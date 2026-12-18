@@ -1,3 +1,4 @@
+import { readTrialPartner, matchesTrialState, type VerifiedTrialPartner } from './verifiedTrialPartner';
 import { readCrownSeries, type CrownSeries } from '../livingWorld7/postCrownSeries';
 import { validChangeover } from './liveChangeover';
 import { sawLostRearGlassReturn } from './rearGlassSetback';
@@ -46,6 +47,17 @@ const verifiedBlocks = new WeakMap<SavedLiveResult, BlockWitness>();
 
 export type VerifiedRearGlassSetback = Readonly<{seq:number; matchId:string; rival:string; career:number; frontier:number}>;
 const verifiedRearGlassSetbacks = new WeakMap<SavedLiveResult, VerifiedRearGlassSetback>();
+
+const verifiedTrialPartners = new WeakMap<SavedLiveResult, VerifiedTrialPartner>();
+
+export function candidateTrialPartner(save:CandidateSave): VerifiedTrialPartner | undefined {
+  const result=save.result;
+  if (result?.source!=='live') return;
+  const fact=verifiedTrialPartners.get(result);
+  if (fact && result.receipt.identity===save.identity && result.receipt.matchId===fact.matchId &&
+      result.record.matchId===fact.matchId && result.record.outcomeDigest===fact.outcomeDigest &&
+      matchesTrialState(save.delta,fact)) return fact;
+}
 
 export interface CandidateSave {
   schema: 'padel.disposable-career';
@@ -188,6 +200,8 @@ function validLiveResult(result: SavedLiveResult, delta: DeltaState, identity: s
     digestOf(delta.world && { ...delta.world, functional: next.world?.functional }) === digestOf(next.world) &&
     digestOf(delta.athlete.partnerChemistry) === digestOf(next.athlete.partnerChemistry));
   if (valid && next) {
+    const trial=readTrialPartner(before,delta,result.record);
+    if (trial) verifiedTrialPartners.set(result,trial);
     rememberLivePpBlock(result, before, next);
     const {setup, matchId, changeover, version} = result.record;
     if (version === 2 && changeover) verifiedChangeovers.set(result, Object.freeze({

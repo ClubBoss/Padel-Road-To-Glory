@@ -1,3 +1,4 @@
+import { trialResultEnabled, type VerifiedTrialPartner } from './verifiedTrialPartner';
 import { crownSeriesEnabled } from '../livingWorld7/postCrownSeries';
 import { changeoverPilotEnabled } from './liveChangeover';
 import { completedTourJournalEnabled } from '../w19/tourJournal';
@@ -92,7 +93,10 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   const [clubSeries] = useState(() => !liveChangeover && finishEnabled && living && premium2 && convergence && inc2V2 &&
     clubhouseUxEnabled(location.pathname,new URLSearchParams(location.search),playtest) &&
     crownSeriesEnabled(location.pathname,location.search));
-  const [career] = useState(() => new CandidateCareer(new IdbAuthority(db), convergence, closure, inc2 ? incExtension(inc2Ladder(), inc2V2 ? 2 : 1) : undefined, talent3 && inc2V2, athletePlan, { crownSeries: clubSeries, liveChangeover }));
+  const [signedTrial] = useState(() => !liveChangeover && finishEnabled && inc2V2 &&
+    clubhouseUxEnabled(location.pathname,new URLSearchParams(location.search),playtest) &&
+    trialResultEnabled(location.pathname,location.search));
+  const [career] = useState(() => new CandidateCareer(new IdbAuthority(db), convergence, closure, inc2 ? incExtension(inc2Ladder(), inc2V2 ? 2 : 1) : undefined, talent3 && inc2V2, athletePlan, { crownSeries: clubSeries, liveChangeover, signedTrial }));
   const [snapshot, setSnapshot] = useState<CandidateSnapshot>();
   // The view projects committed snapshots. Only the current authority revision can issue a write.
   const latest = useRef<CandidateSnapshot | undefined>(undefined);
@@ -106,6 +110,19 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   // Presentation only. A case receipt omits PP paid on an eight-set boundary.
   const [resultPP, setResultPP] = useState<{ seq: number; gain: number }>();
   const [reward, setReward] = useState(false);
+  const [appliedTrial,setAppliedTrial] = useState<VerifiedTrialPartner>();
+  const shownResult=snapshot?.save.result;
+  useEffect(()=>{
+    let current=true;
+    const row=latest.current;
+    if (!reward || !signedTrial || !row || row.save.result!==shownResult || problem) {
+      setAppliedTrial(undefined);
+      return;
+    }
+    void career.readAppliedTrial(row).then(fact=>{if(current) setAppliedTrial(fact);})
+      .catch(()=>{if(current) setAppliedTrial(undefined);});
+    return ()=>{current=false;};
+  },[career,signedTrial,reward,shownResult,problem]);
   const query = new URLSearchParams(location.search);
   const ru = query.get('lang') === 'ru';
   const ux = playtest ? 'wave-x3' : query.get('ux');
@@ -497,6 +514,9 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
         incremental={inc2 && validInc((save as IncSave).inc) ? { inc: (save as IncSave).inc!, cashCents: save.delta.athlete.economy.cashCents,
           act: op => change({ type: 'ext', op }), careerXp: save.rpg?.xp,
           curve: incCurve(configOf((save as IncSave).inc!), (save as IncSave).inc) } : undefined}
+        signedTrialResult={reward && appliedTrial && liveResult?.record.matchId===appliedTrial.matchId ? {
+          fact:appliedTrial,sign:()=>change({type:'sign-trial-partner',matchId:appliedTrial.matchId,partner:appliedTrial.tried}),
+        } : undefined}
         rearGlassSetback={playtest && reward ? verifiedRearGlassSetback(save) : undefined}
         liveRecord={playtest ? liveResult?.record : undefined}
         changeoverRematch={liveChangeover && reward && liveResult?.record.outcome.winner === 'far' ? (

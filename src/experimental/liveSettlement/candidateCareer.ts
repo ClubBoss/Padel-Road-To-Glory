@@ -1,3 +1,4 @@
+import { appliedTrialClaim, signVerifiedTrial, type VerifiedTrialPartner } from './verifiedTrialPartner';
 import { cancelCrownSeries, playCrownSeriesRound, startCrownSeries } from '../livingWorld7/postCrownSeries';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import { validChangeover } from './liveChangeover';
@@ -9,7 +10,7 @@ import { createArchiveCareer } from '../v10g/sportFirst';
 import { startHomeProgram } from '../v10c/development';
 import { advanceDelta, type DeltaAdvanceOptions, DELTA_PLANS, lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch, startDeltaTour, cancelDeltaTour, type DeltaState, type DeltaTourFormat } from '../w19/deltaEngine';
 import { deserializeDelta } from '../w19/deltaStorage';
-import { applyCandidateLive, CANDIDATE_SLOT, decodeCandidate, encodeCandidate, wrapCandidate } from './candidateSave';
+import { applyCandidateLive, candidateTrialPartner, CANDIDATE_SLOT, decodeCandidate, encodeCandidate, wrapCandidate } from './candidateSave';
 import type { CandidateSave } from './candidateSave';
 import type { CareerAuthority, CareerRow } from './authority';
 import { boundLiveSetup, preparedLiveSetup } from './deltaAdapter';
@@ -21,6 +22,7 @@ import { extendCheckpoint } from './isolation';
 import { checkpointScale } from './finishCareer';
 
 export type CandidateAction =
+  | {type:'sign-trial-partner'; matchId:string; partner:string}
   | {type:'crown-series-start'; first:string}
   | {type:'crown-series-round'; id:number; rival:string; plan:MatchPlan}
   | {type:'crown-series-cancel'; id:number}
@@ -108,6 +110,12 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
       if ((side !== 'left' && side !== 'right') || s.athlete.economy.ledgerVersion !== 2 || !save.rpg || !locked.draft || !preparedLiveSetup(locked, save.rpg)) return null;
       return { ...save, delta: { ...locked, draft: { ...locked.draft, courtSideV1: side } }, reservation: nextRevision };
     }
+    case 'sign-trial-partner': {
+      const fact=candidateTrialPartner(save);
+      if (!fact || fact.matchId!==action.matchId || fact.tried!==action.partner) return null;
+      delta=signVerifiedTrial(s,fact);
+      break;
+    }
     case 'crown-series-start': {
       const started=startCrownSeries(s,crownSeries,action.first,nextRevision);
       return started ? {...save,crownSeries:started} : null;
@@ -193,7 +201,7 @@ export class CandidateCareer {
   constructor(private readonly authority: CareerAuthority, private readonly convergence = false, private readonly strictLive = false,
     private readonly extension?: CandidateExtension, private readonly allowCourtSide = false,
     private readonly allowPointPlans = false,
-    private readonly outcomes: Readonly<{ crownSeries?: boolean; liveChangeover?: boolean }> = {}) {}
+    private readonly outcomes: Readonly<{ crownSeries?: boolean; liveChangeover?: boolean; signedTrial?: boolean }> = {}) {}
 
   private advanced(save: CandidateSave, now: number): CandidateSave {
     const next = advance(save, now, this.extension?.progression?.(save));
@@ -261,6 +269,14 @@ export class CandidateCareer {
     return { row, save };
   }
 
+  async readAppliedTrial(snapshot:CandidateSnapshot): Promise<VerifiedTrialPartner | undefined> {
+    if (!this.outcomes.signedTrial) return;
+    const fact=candidateTrialPartner(snapshot.save);
+    if (!fact) return;
+    const claim=await this.authority.claim(fact.slot);
+    return appliedTrialClaim(claim,fact) ? fact : undefined;
+  }
+
   async write(snapshot: CandidateSnapshot, action: CandidateAction): Promise<CandidateWrite> {
     return (await this.writeSnapshot(snapshot, action)).status;
   }
@@ -268,6 +284,12 @@ export class CandidateCareer {
   async writeSnapshot(snapshot: CandidateSnapshot, action: CandidateAction, now?: number):
     Promise<{ status: 'applied'; snapshot: CandidateSnapshot } | { status: Exclude<CandidateWrite, 'applied'> }> {
     if (action.type === 'prepare' && action.courtSideV1 !== undefined && !this.allowCourtSide) return { status: 'rejected' };
+    if (action.type==='sign-trial-partner') {
+      try {
+        const fact=await this.readAppliedTrial(snapshot);
+        if (!fact || fact.matchId!==action.matchId || fact.tried!==action.partner) return {status:'rejected'};
+      } catch { return {status:'unavailable'}; }
+    }
     if (action.type.startsWith('crown-series-') && !this.outcomes.crownSeries) return { status: 'rejected' };
     if (action.type === 'checkpoint' && (!action.checkpoint || !Array.isArray(action.checkpoint.attempts) ||
         (!this.strictLive && (action.checkpoint.changeover || action.finished?.changeover))))

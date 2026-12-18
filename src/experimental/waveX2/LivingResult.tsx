@@ -1,5 +1,6 @@
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import { PLAN_LABELS } from './LivingPlans';
+import { TrialResultDecision, type TrialResultControls } from './TrialResultDecision';
 import { thresholds, type RpgState } from '../../lib/legacies/progression';
 import { AthleteCadenceMeter } from './AthleteCadenceMeter';
 import { arenaCupWinGoal } from './livingCareerProgress';
@@ -66,6 +67,7 @@ interface LivingResultProps {
   onReviewUpgrade?: (id: ModelId, keyboard: boolean) => void;
   onRematch?: () => void;
   onTrain: () => void;
+  trialDecision?: TrialResultControls;
   onReviewCrownSeries?: (keyboard:boolean)=>void;
   changeoverReview?: {from: MatchPlan; to: MatchPlan; open: (keyboard: boolean) => void};
   liveLossSetupReview?: {rival: string; academy?: boolean; open: (keyboard: boolean) => void};
@@ -138,7 +140,7 @@ function qualifyingNext(state: DeltaState, reward: WaveXRewardInfo, record: Live
 export function LivingResult({
   premium2 = false, clubhouse = false, cupAvailableAfterCrown = false, conciseLossResult = false,
   state, reward, liveRecord, resultPP, livePpBlock, rpgGain, athleteRpg, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, canSpendDevelopmentPoint, bankedWinDevelopmentRival, firstWinFreeTraining, trainerInvestment, onDevelopment, t, ru, busy, equipping, equipFailed, problemText,
-  onEquip, onViewGear, onReviewUpgrade, onReviewCrownSeries, onRematch, onTrain, changeoverReview, liveLossSetupReview, liveWinSetupReview, quickControlReview, onNext, nextLive, nextIntent, onHome, story, clubGoalNote,
+  onEquip, onViewGear, onReviewUpgrade, trialDecision, onReviewCrownSeries, onRematch, onTrain, changeoverReview, liveLossSetupReview, liveWinSetupReview, quickControlReview, onNext, nextLive, nextIntent, onHome, story, clubGoalNote,
 }: LivingResultProps) {
   const dialog = useRef<HTMLDivElement>(null);
   const receiptSheet = useRef<HTMLElement>(null);
@@ -691,6 +693,7 @@ export function LivingResult({
             onClick={event => reward.won ? onNext(event.detail === 0, Boolean(titleObjective || seriesFollowup)) : onRematch?.()}>
             <Next size={17} aria-hidden="true" />{primaryLabel}
           </button>}
+          {trialDecision && !problemText && <TrialResultDecision controls={trialDecision} t={t} busy={busy} />}
           {onReviewCrownSeries && !busy && !problemText && <button type="button" className="x2-btn is-quiet"
             data-testid="wx-crown-series-return" onClick={event=>onReviewCrownSeries(event.detail===0)}>
             {t('Back to Crown Club Series','К клубной серии после Короны')}
