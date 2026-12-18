@@ -1095,3 +1095,9 @@
 .glass-academy-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 .glass-academy-actions a, .glass-academy-actions button { min-height: 44px; }
 .glass-academy-stop { position: absolute; bottom: 8px; inset-inline-end: 8px; z-index: 5; min-height: 44px; }
+
+.live-changeover-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.live-changeover-current {
+  position: absolute; z-index: 2; bottom: max(12px, env(safe-area-inset-bottom)); inset-inline-start: 12px;
+  pointer-events: none; border-radius: 6px; padding: 2px 7px; background: var(--practice-panel);
+}

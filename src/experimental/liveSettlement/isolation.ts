@@ -1,3 +1,4 @@
+import { validChangeover } from './liveChangeover';
 import { canonicalJson } from './digest';
 import type { RecorderCheckpoint, LiveMatchRecord } from './record';
 import { DEFAULT_SCALE, LIMITS_V3, attemptsWithinBudget, LiveMatchRecorder, setupDigestOf } from './record';
@@ -55,11 +56,16 @@ export function extendCheckpoint(cp: RecorderCheckpoint, rec: LiveMatchRecorder)
   try {
     const { setup, scale } = rec;
     if (cp.slot !== setup.seed || cp.setupDigest !== setupDigestOf(setup, scale) || !Array.isArray(cp.attempts) || !attemptsWithinBudget(cp.attempts, isPhysicalScale(scale), LIMITS_V3)) return null;
+    const chosen = rec.checkpoint().changeover;
+    if (Object.hasOwn(cp,'changeover') && !validChangeover(cp.changeover,setup,scale,cp.attempts.length)) return null;
+    if (chosen && (!cp.changeover || canonicalJson(cp.changeover) !== canonicalJson(chosen))) return null;
     const offset = rec.attempts.length;
+    if (!chosen && cp.changeover && cp.changeover.afterAttempt < offset) return null;
+    const applyAt = (i: number) => Boolean(chosen || cp.changeover?.afterAttempt !== i || rec.chooseChangeover(cp.changeover.plan));
     if (offset && canonicalJson(rec.attempts) !== canonicalJson(cp.attempts.slice(0, offset))) return null;
     for (let i = offset; i < cp.attempts.length; i += 1) {
       const a = cp.attempts[i]!;
-      if (rec.finished) return null;
+      if (rec.finished || !applyAt(i)) return null;
       const n = rec.next();
       if (n.spec.server !== a.spec.server || n.spec.attempt !== a.spec.attempt || n.spec.deuce !== a.spec.deuce) return null;
       const point = rec.newPoint();
@@ -72,7 +78,7 @@ export function extendCheckpoint(cp: RecorderCheckpoint, rec: LiveMatchRecorder)
       if (!point.result || point.tick !== a.ticks || idx !== a.inputs.length) return null;
       rec.complete(point);
     }
-    return rec.finished ? null : rec;
+    return rec.finished || !applyAt(cp.attempts.length) ? null : rec;
   } catch { return null; }
 }
 type TickMove = Parameters<PracticePoint['step']>[0];

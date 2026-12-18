@@ -1,5 +1,6 @@
 import { cancelCrownSeries, playCrownSeriesRound, startCrownSeries } from '../livingWorld7/postCrownSeries';
 import type { MatchPlan } from '../../core/match/rallyTrace';
+import { validChangeover } from './liveChangeover';
 import { buildPointPlan, pointPlanReviewKey, POINT_PLAN_COST, type PointPlanId } from '../../lib/legacies/pointPlans';
 import { allocate, creditSet, creditTraining, freshRpg, learnAngle, toggleAngle, type Axis } from '../../lib/legacies/progression';
 import { computeChecksum } from '../../adapters/storage/saveStorage';
@@ -174,12 +175,25 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
   return { ...save, delta };
 }
 
+// Quarantine ownership even when a marked row fails ordinary decoding;
+// neither the fallback reset nor a generic corruption recovery can consume it.
+function hasRawLiveChangeover(raw: string): boolean {
+  try {
+    const payload = JSON.parse(JSON.parse(raw).payload);
+    const marked = (value: unknown) => Boolean(value && typeof value === 'object' &&
+      (Object.hasOwn(value,'changeover') || ('version' in value && value.version === 2)));
+    return marked(payload?.interrupted?.checkpoint) || marked(payload?.interrupted?.finished) ||
+      (payload?.result?.source === 'live' && marked(payload.result.record));
+  } catch { return false; }
+}
+
 /** Every browser writer of the disposable career passes through the same IndexedDB row/revision. */
 export class CandidateCareer {
   private replayCursor?: { row: CareerRow; recorder: LiveMatchRecorder };
   constructor(private readonly authority: CareerAuthority, private readonly convergence = false, private readonly strictLive = false,
     private readonly extension?: CandidateExtension, private readonly allowCourtSide = false,
-    private readonly allowPointPlans = false, private readonly allowCrownSeries = false) {}
+    private readonly allowPointPlans = false,
+    private readonly outcomes: Readonly<{ crownSeries?: boolean; liveChangeover?: boolean }> = {}) {}
 
   private advanced(save: CandidateSave, now: number): CandidateSave {
     const next = advance(save, now, this.extension?.progression?.(save));
@@ -191,13 +205,22 @@ export class CandidateCareer {
   private verifyCheckpoint(snapshot: CandidateSnapshot, action: Extract<CandidateAction, { type: 'checkpoint' }>) {
     const setup = preparedLiveSetup(snapshot.save.delta, snapshot.save.rpg);
     const { checkpoint, finished } = action;
-    const prior = snapshot.save.interrupted?.checkpoint.attempts ?? [];
+    const previous = snapshot.save.interrupted?.checkpoint;
+    const prior = previous?.attempts ?? [];
     const scale = setup && checkpointScale(setup, checkpoint);
-    if (!setup || !scale || checkpoint.attempts.length <= prior.length ||
-        canonicalJson(prior) !== canonicalJson(checkpoint.attempts.slice(0, prior.length))) return null;
+    if (!setup || !scale || !Array.isArray(checkpoint.attempts) ||
+        canonicalJson(prior) !== canonicalJson(checkpoint.attempts.slice(0,prior.length))) return null;
+    const choosing = !previous?.changeover && Object.hasOwn(checkpoint,'changeover');
+    if (Object.hasOwn(checkpoint,'changeover') &&
+        (!this.outcomes.liveChangeover || snapshot.save.delta.athlete.economy.ledgerVersion !== 2 ||
+          !validChangeover(checkpoint.changeover,setup,scale,checkpoint.attempts.length))) return null;
+    if (choosing ? !previous || finished || checkpoint.attempts.length !== prior.length ||
+          checkpoint.changeover?.afterAttempt !== prior.length
+        : checkpoint.attempts.length <= prior.length || canonicalJson(previous?.changeover ?? null) !== canonicalJson(checkpoint.changeover ?? null)) return null;
     if (finished) {
       if (checkpoint.slot !== finished.slot || checkpoint.setupDigest !== finished.setupDigest ||
-          canonicalJson(checkpoint.attempts) !== canonicalJson(finished.attempts) || !verifyLiveRecord(finished).ok) return null;
+          canonicalJson(checkpoint.attempts) !== canonicalJson(finished.attempts) ||
+          canonicalJson(checkpoint.changeover ?? null) !== canonicalJson(finished.changeover ?? null) || !verifyLiveRecord(finished).ok) return null;
       return { committed: true } as const;
     }
     const cached = this.replayCursor;
@@ -226,9 +249,15 @@ export class CandidateCareer {
     return row ? this.decodeRow(row) : undefined;
   }
 
+  private acceptsChangeover(save: CandidateSave): boolean {
+    return this.outcomes.liveChangeover || !(save.interrupted?.checkpoint.changeover || save.interrupted?.finished?.version === 2 ||
+      (save.result?.source === 'live' && save.result.record.version === 2));
+  }
+
   private decodeRow(row: CareerRow): CandidateSnapshot {
     const save = decodeCandidate(row.payload);
-    if (!save || this.extension?.incompatible?.(save) || Boolean(save.rpg) !== this.convergence) throw new Error('disposable career could not be verified');
+    if (!save || !this.acceptsChangeover(save) || this.extension?.incompatible?.(save) || Boolean(save.rpg) !== this.convergence)
+      throw new Error('disposable career could not be verified');
     return { row, save };
   }
 
@@ -239,7 +268,10 @@ export class CandidateCareer {
   async writeSnapshot(snapshot: CandidateSnapshot, action: CandidateAction, now?: number):
     Promise<{ status: 'applied'; snapshot: CandidateSnapshot } | { status: Exclude<CandidateWrite, 'applied'> }> {
     if (action.type === 'prepare' && action.courtSideV1 !== undefined && !this.allowCourtSide) return { status: 'rejected' };
-    if (action.type.startsWith('crown-series-') && !this.allowCrownSeries) return { status: 'rejected' };
+    if (action.type.startsWith('crown-series-') && !this.outcomes.crownSeries) return { status: 'rejected' };
+    if (action.type === 'checkpoint' && (!action.checkpoint || !Array.isArray(action.checkpoint.attempts) ||
+        (!this.strictLive && (action.checkpoint.changeover || action.finished?.changeover))))
+      return { status: 'rejected' };
     if (action.type === 'apply-point-plan' && !this.allowPointPlans) return { status: 'rejected' };
     const before = snapshot.save;
     const ext = this.extension;
@@ -277,7 +309,8 @@ export class CandidateCareer {
     if (!current) return 'unavailable';
     if (current.rev !== expectedRev) return 'stale';
     const old = decodeCandidate(current.payload);
-    if (old && this.extension?.incompatible?.(old)) return 'rejected';
+    if (!old && hasRawLiveChangeover(current.payload)) return 'rejected';
+    if (old && (!this.acceptsChangeover(old) || this.extension?.incompatible?.(old))) return 'rejected';
     const oldIdentity = Number(old?.identity) || 0;
     return this.commit(expectedRev, encodeCandidate(this.initial(Math.max(now, oldIdentity + 1))));
   }
@@ -285,11 +318,13 @@ export class CandidateCareer {
   async recoverCorrupt(now = Date.now()): Promise<CandidateWrite> {
     const row = await this.authority.read(CANDIDATE_SLOT).catch(() => undefined);
     if (!row) return 'unavailable';
-    if (decodeCandidate(row.payload)) return 'rejected';
+    if (hasRawLiveChangeover(row.payload) || decodeCandidate(row.payload)) return 'rejected';
     return this.commit(row.rev, encodeCandidate(this.initial(now)));
   }
 
   settle(record: LiveMatchRecord, reservation: number, now?: number) {
+    if (record.changeover && !this.outcomes.liveChangeover)
+      return Promise.resolve({status:'rejected',reason:'schema',recoverable:false} as const);
     return settleLiveAtomic(record, this.authority, {
       careerId: CANDIDATE_SLOT,
       accepts: raw => {
@@ -304,6 +339,8 @@ export class CandidateCareer {
           if (!save || this.extension.incompatible(save)) return false;
         }
         const result = payload.result;
+        if ((record.changeover || payload.interrupted?.checkpoint?.changeover) && payload.reservation === reservation &&
+            (!payload.interrupted?.finished || canonicalJson(payload.interrupted.finished) !== canonicalJson(record))) return false;
         return payload.reservation === reservation || (result?.source === 'live' &&
           result.receipt?.reservation === reservation && result.receipt?.matchId === record.matchId);
       },

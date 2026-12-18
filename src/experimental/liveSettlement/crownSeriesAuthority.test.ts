@@ -32,7 +32,7 @@ it('ordinary Quick and an opted-in round share exact settlement, RPG, archive an
   const setup=async(allowed:boolean)=>{
     const a=new MemoryAuthority();
     await a.adopt(CANDIDATE_SLOT,encodeCandidate(save));
-    return {a,c:new CandidateCareer(a,true,true,ext,true,false,allowed)};
+    return {a,c:new CandidateCareer(a,true,true,ext,true,false,{crownSeries:allowed})};
   };
   const series=await setup(true), normal=await setup(false);
   const [rival,next]=CROWN_SERIES_RIVALS;
@@ -54,7 +54,7 @@ it('ordinary Quick and an opted-in round share exact settlement, RPG, archive an
   expect(await normal.a.claim(save.identity+':delta:'+(save.delta.matchSeq+1))).toBeUndefined();
   expect(await series.a.claim(save.identity+':delta:'+(save.delta.matchSeq+1))).toBeUndefined();
   expect(await series.c.write(start.snapshot,action)).toBe('stale');
-  const restarted=new CandidateCareer(series.a,true,true,ext,true,false,true);
+  const restarted=new CandidateCareer(series.a,true,true,ext,true,false,{crownSeries:true});
   const reopened=await restarted.open();
   expect(reopened.save.crownSeries?.active?.rounds).toHaveLength(1);
   expect(await restarted.write(reopened,action)).toBe('rejected');
