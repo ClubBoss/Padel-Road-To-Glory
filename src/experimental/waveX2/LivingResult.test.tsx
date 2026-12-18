@@ -913,6 +913,7 @@ it('offers the final verified point without hiding the ordinary Live receipt act
   expect(render({liveRecord:{...liveRecord,attempts:[{...liveRecord.attempts[0]!,inputs:[{tick:1} as never]}]}}))
     .toContain('Intervention recorded');
   expect(render({liveRecord:{...liveRecord,slot:'different-career:delta:1'}})).not.toContain('result-set-summary');
+  expect(render({liveRecord:{...liveRecord,slot:'foreign:delta:1',setup:{...liveRecord.setup,seed:'foreign:delta:1'}}})).not.toContain('result-set-summary');
   expect(render({reward:{...reward,champion:true}})).not.toContain('result-set-summary');
   for(const override of [
     {clubhouse:false}, {busy:true}, {problemText:'Reopen Career'}, {reward:{...reward,champion:true}},

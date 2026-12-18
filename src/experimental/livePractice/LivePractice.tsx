@@ -1458,7 +1458,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               <p id="inc2-exit-note">{translated('Resume uses your last saved score. An unfinished rally restarts from serve.',
                 'Игра продолжится с последнего сохранённого счёта. Незавершённый розыгрыш начнётся с подачи.')}</p>
             </> : <p id="inc2-exit-note">{translated(...choiceCopy.leaveSet)}</p>)}
-            {clubhouseHud && experience && !compareAudio && disposable?.onExplicitFeedback && (
+            {courtVenue && experience && !compareAudio && disposable?.onExplicitFeedback && (
               <div className="clubhouse-pause-sound" data-testid="pause-quick-sound">
                 <span>{translated('Court sound', 'Звук корта')}</span>
                 <ClubhouseSoundSwitch enabled={feedback} ru={locale === 'ru'} onToggle={toggleCourtSound} />
