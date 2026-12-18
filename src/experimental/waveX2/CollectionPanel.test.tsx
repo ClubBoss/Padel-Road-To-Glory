@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { equipArchiveModel } from '../bplus/archive';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { prepareDeltaMatch } from '../w19/deltaEngine';
+import { applyPastSeriesCase, pastSeriesCaseQuote } from './pastSeriesCase';
 import { CollectionPanel, collectionCompareReturnTarget, revealGearCollection } from './CollectionPanel';
 
 const owned = '1:racket:rare';
@@ -155,4 +156,26 @@ it('opens only the existing collection shelf and focuses its summary for a keybo
   summary.isConnected = false;
   revealGearCollection(surface, true);
   expect(details.open).toBe(false);
+});
+
+
+it('reviews the earlier series without spending, and renders its saved purchase without issuing another',()=>{
+  const s = {...fresh,cleared:2,archive:{...fresh.archive!,ppHalf:72,revision:14}};
+  const open = vi.fn(async () => undefined);
+  const render = (opts: Partial<Parameters<typeof CollectionPanel>[0]> = {}) => renderToStaticMarkup(<CollectionPanel
+    living reveal initialOpen initialView="set" initialPicked="1:shoes:common" state={s} ru={false}
+    t={(en)=>en} disabled={false} onEquip={()=>{}} openPastSeriesCase={open} {...opts} />);
+  const before=render();
+  expect(before).toContain('Review Sport case');
+  expect(before).toContain('12 PP');
+  expect(before).not.toContain('data-testid="wx-past-series-buy"');
+  expect(render({initialPicked:'3:shoes:common'})).not.toContain('wx-past-series-case');
+  expect(render({initialPicked:'4:shoes:common'})).not.toContain('wx-past-series-case');
+  expect(render({openPastSeriesCase:undefined})).not.toContain('wx-past-series-case');
+  const after = applyPastSeriesCase(s,pastSeriesCaseQuote(s,1)!);
+  const restored = render({state:JSON.parse(JSON.stringify(after))});
+  expect(restored).toContain('Latest saved case receipt');
+  expect(restored).toContain('data-testid="wx-past-series-receipt"');
+  expect(restored).not.toContain('data-testid="wx-past-series-buy"');
+  expect(open).not.toHaveBeenCalled();
 });

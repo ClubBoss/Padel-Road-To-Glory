@@ -36,6 +36,7 @@ import { AthletePlayingProfile } from './AthletePlayingProfile';
 import { EquippedKitSpotlight, KitComparisonStage } from './EquippedKitSpotlight';
 import { AthleteRibbon } from './AthleteRibbon';
 import { CollectionPanel, collectionCompareReturnTarget } from './CollectionPanel';
+import type { OpenPastSeriesCase } from './PastSeriesCasePanel';
 import { KitFittingPanel } from './KitFittingPanel';
 import type { KitFitting } from './kitFitting';
 import { StoryLink } from '../livingCareerV05/LivingCareerExtras';
@@ -112,6 +113,7 @@ export function WaveX2Athlete({
   onConfirmKitFitting,
   ownedKitPresetNamespace,
   onBuyCase,
+  onOpenPastSeriesCase,
   onTrainAxis,
   onToggleHomeProgram,
   onCancelHomeProgram,
@@ -138,6 +140,7 @@ export function WaveX2Athlete({
   onEquipConfirmed?: (id: ModelId) => Promise<boolean>;
   ownedKitPresetNamespace?: string;
   onConfirmKitFitting?: (fitting: KitFitting) => Promise<boolean>;
+  onOpenPastSeriesCase?: OpenPastSeriesCase;
   onBuyCase: (request: { kind: 'sport' } | { kind: 'focus'; slot: ArchiveSlot }) => void;
   /** Slot to open first, e.g. the slot of an item just equipped from a reward. */
   focusSlot?: ArchiveSlot;
@@ -679,6 +682,7 @@ export function WaveX2Athlete({
               target={developmentMatch} presetNamespace={developmentMatch?.mode === 'live' ? ownedKitPresetNamespace : undefined} confirm={onConfirmKitFitting} />}
           {kit && convergence && <LegacyGearSummary state={state} ru={ru} ranks={convergenceGearRanks} showTotals={detailedKitTotals} />}
           {kit && living && <CollectionPanel living reveal recordedHistory={clubhouse} state={state} ru={ru} t={t} disabled={disabled} onEquip={onEquip}
+            openPastSeriesCase={!gearReturn && clubhouse && convergence ? onOpenPastSeriesCase : undefined}
             reviewSlot={gearMatch ? archiveModel(gearMatch.model).slot : undefined}
             onReviewOwned={clubhouse && convergence ? (id, opener) => {
               const pickedSlot = archiveModel(id).slot;

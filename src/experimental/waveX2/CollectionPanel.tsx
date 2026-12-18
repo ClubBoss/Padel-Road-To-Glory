@@ -9,6 +9,7 @@ import { KitIcon, kitSource, catalogKitEnabled, catalogKitSource } from './Playt
 import { AXIS_SHORT, SLOT, compareToEquipped, gearValue } from './gearCompare';
 import { ARENA_NAMES, venueName, type T } from './waveX2Model';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
+import { PastSeriesCasePanel, type OpenPastSeriesCase } from './PastSeriesCasePanel';
 import { currentSeries } from './livingCareerProgress';
 import './livingCareerProgress.css';
 import './collectionShelf.css';
@@ -90,8 +91,9 @@ export function revealGearCollection(surface: HTMLElement | null, keyboard: bool
   if (keyboard) summary.focus({preventScroll:true});
 }
 
-export function CollectionPanel({ reveal = false, living = false, state, ru, t, disabled, onEquip, onSeeCases, onReviewOwned, reviewSlot, initialOpen = false, initialView = 'slot', initialPicked, recordedHistory = false }: {
+export function CollectionPanel({ reveal = false, living = false, state, ru, t, disabled, onEquip, onSeeCases, onReviewOwned, openPastSeriesCase, reviewSlot, initialOpen = false, initialView = 'slot', initialPicked, recordedHistory = false }: {
   reveal?: boolean; living?: boolean; state: DeltaState; ru: boolean; t: T; disabled: boolean; onEquip: (id: ModelId) => void; onSeeCases?: () => void;
+  openPastSeriesCase?: OpenPastSeriesCase;
   onReviewOwned?: (id: ModelId, opener: HTMLButtonElement) => void;
   /** Keep an in-progress receipt handoff in its original equipment slot. */
   reviewSlot?: ArchiveSlot;
@@ -108,7 +110,7 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
   const [pools, setPools] = useState(Boolean(initialPicked && archiveModel(initialPicked).tier !== current));
   const tiers = living && !pools ? [current] : ARCHIVE_TIERS;
   const activeSeries = currentSeries(state);
-  const [tier, setTier] = useState<ArchiveTier>(current);
+  const [tier, setTier] = useState<ArchiveTier>(() => initialPicked ? archiveModel(initialPicked).tier : current);
   const [grade, setGrade] = useState<Grade>('common');
   const [picked, setPicked] = useState<ModelId | undefined>(initialPicked);
   const inspection = useRef<HTMLDivElement>(null);
@@ -247,6 +249,8 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
         <p className="x2-small" data-testid="wx-col-basic" data-count={basic}>
           {t(`Basic set · any rarity, Tier ${shownTier}: ${basic}/6`, `Базовый набор · любая редкость, уровень ${shownTier}: ${basic}/6`)}{basic === 6 ? ' ✓' : ''}
         </p>
+        {living && openPastSeriesCase && shownTier < current && <PastSeriesCasePanel key={`${state.athlete.createdAtMs}:${shownTier}`}
+          state={state} tier={shownTier} disabled={disabled} ru={ru} t={t} openCase={openPastSeriesCase} />}
         <div className="x2-col-chips" role="group" aria-label={t('Rarity set', 'Набор по редкости')}>
           {grades.map(gr => {
             const n = ARCHIVE_MODELS.filter(m => m.tier === shownTier && m.grade === gr && owned.includes(m.id)).length;

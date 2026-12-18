@@ -1,0 +1,78 @@
+import { useRef, useState } from 'react';
+import { archiveSeriesName } from '../bplus/ArchivePanels';
+import { archivePrice, archiveTier, type ArchiveTier } from '../bplus/archive';
+import type { DeltaState } from '../w19/deltaEngine';
+import { ReceiptDraws } from './GearDecision';
+import { isCurrentPastSeriesQuote, latestPastSeriesReceipt, pastSeriesCaseQuote, readPastSeriesReceipt, type PastSeriesQuote } from './pastSeriesCase';
+import type { T } from './waveX2Model';
+
+export type OpenPastSeriesCase = (quote: PastSeriesQuote) => Promise<DeltaState | undefined>;
+
+export function PastSeriesCasePanel({state,tier,disabled,ru,t,openCase}: {
+  state: DeltaState;
+  tier: ArchiveTier;
+  disabled: boolean;
+  ru: boolean;
+  t: T;
+  openCase: OpenPastSeriesCase;
+}) {
+  const archive = state.archive;
+  const [review, setReview] = useState<PastSeriesQuote>();
+  const [saving, setSaving] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const inFlight = useRef(false);
+  if (!archive || archive.mode !== 'sport-stable' || tier >= archiveTier(state.cleared)) return null;
+  const available = pastSeriesCaseQuote(state,tier);
+  const current = review && isCurrentPastSeriesQuote(state,review);
+  const receipt = review && readPastSeriesReceipt(state,review);
+  const history = latestPastSeriesReceipt(state,tier);
+  const saved = receipt ?? history;
+  const selected = archiveSeriesName(t,tier);
+  const price = archivePrice(tier,{kind:'sport'});
+  const pp = (half: number) => new Intl.NumberFormat(ru ? 'ru' : 'en',{maximumFractionDigits:1}).format(half / 2) + ' PP';
+  async function confirm() {
+    if (!review || !current || disabled || inFlight.current || submitted || receipt) return;
+    inFlight.current = true;
+    setSubmitted(true);
+    setSaving(true);
+    // A successful response alone is insufficient; display the receipt from authoritative current state.
+    try { await openCase(review); } catch { /* Resolve through current career readback only. */ }
+    finally { inFlight.current = false; setSaving(false); }
+  }
+  return <div className="x2-list" data-testid="wx-past-series-case">
+    {!review && <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}}
+      data-testid="wx-past-series-review" disabled={!available || disabled} onClick={() => setReview(available)}>
+      {t('Review Sport case', 'Проверить спорт-кейс')} · {price} PP
+    </button>}
+    {!review && !available && archive.ppHalf < 2 * price && <p className="x2-small">
+      {t('You need ', 'Не хватает: ')}{pp(2 * price - archive.ppHalf)}
+    </p>}
+    {review && !submitted && current && <div className="x2-list" data-testid="wx-past-series-quote">
+      <strong>{selected} · {t('Tier', 'Уровень')} {tier} · {price} PP</strong>
+      <span className="x2-small">{t('Balance', 'Баланс')}: {pp(review.balanceHalf)} → {pp(review.balanceHalf - 2 * review.cost)}</span>
+      <span className="x2-small">{t('One random item from this series. A duplicate pays Cash; no specific item is guaranteed.',
+        'Один случайный предмет этой серии. За дубликат начисляются деньги; конкретный предмет не гарантирован.')}</span>
+      <button type="button" className="x2-btn" style={{minHeight:44}} data-testid="wx-past-series-buy"
+        disabled={disabled} onClick={() => void confirm()}>{t('Buy and open', 'Купить и открыть')} · {price} PP</button>
+      <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}} onClick={() => setReview(undefined)}>
+        {t('Cancel', 'Отмена')}
+      </button>
+    </div>}
+    {saving && !receipt && <p role="status">{t('Checking the purchase receipt…','Проверяем чек покупки…')}</p>}
+    {review && !saving && !receipt && (submitted || !current) && <div className="x2-list">
+      <p role="status">{t('Purchase not confirmed here. Check the saved receipt before trying again.',
+        'Покупка здесь не подтверждена. Перед повтором проверьте сохранённый чек.')}</p>
+      <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}} onClick={() => {
+        setReview(undefined);
+        setSubmitted(false);
+      }}>{t('Close review','Закрыть проверку')}</button>
+    </div>}
+    {saved && <div data-testid="wx-past-series-receipt">
+      <strong role="status">{selected} · {receipt ? t('Purchase saved','Покупка сохранена') : t('Latest saved case receipt','Последний сохранённый чек')} · {pp(-saved.ppHalf)}</strong>
+      <ReceiptDraws receipt={saved} equipped={archive.equipped} ru={ru} t={t} compact />
+      {receipt && <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}} onClick={() => {
+        if (!inFlight.current) { setReview(undefined); setSubmitted(false); }
+      }}>{t('Done','Готово')}</button>}
+    </div>}
+  </div>;
+}
