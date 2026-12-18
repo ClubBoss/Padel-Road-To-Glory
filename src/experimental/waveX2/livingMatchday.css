@@ -445,3 +445,7 @@
   min-height: 44px;
   min-width: 44px;
 }
+
+.matchday-pair-warmup { display:flex; flex-wrap:wrap; gap:6px; }
+.matchday-pair-warmup > p { flex:1 0 100%; }
+.matchday-shot-rehearsal .matchday-pair-warmup > .x2-btn { min-width:44px; min-height:44px; white-space:normal; }

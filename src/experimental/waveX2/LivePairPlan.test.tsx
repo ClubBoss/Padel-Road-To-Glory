@@ -35,6 +35,33 @@ function render(props: Partial<Parameters<typeof WaveX2Matchday>[0]> & Pick<Para
 }
 
 describe('Live Matchday pair plan', () => {
+  it('offers two deliberate detached roles for the actual selected Mateo only', async () => {
+    const { fresh,authority } = await createCareer();
+    const base = fresh.save.delta;
+    // Component projection only; no asserted earned receipt or qualification.
+    const state={...base,cleared:1,matchSeq:1,archive:{...base.archive!,owned:['1:racket:rare' as const],
+      equipped:{racket:'1:racket:rare' as const}}};
+    const props={state,intent:matchIntent(state,{kind:'ordinary',name:'Lina & Hugo'}),clubhouse:true,premiumProgram:true};
+    const rpg={...control,sets:1};
+    try {
+      for (const search of ['', '?partnerWarmup1=0','?partnerWarmup1=1&partnerWarmup1=1',
+        '?partnerWarmup1=1&offline=1','?partnerWarmup1=1&proof=1']) {
+        vi.stubGlobal('location',{search});
+        expect(render(props,rpg)).not.toContain('wx-partner-warmup-return');
+      }
+      vi.stubGlobal('location',{search:'?partnerWarmup1=1'});
+      const html=render(props,rpg);
+      expect(html).toContain('wx-partner-warmup-return');
+      expect(html).toContain('wx-partner-warmup-cover');
+      expect(html).not.toContain('wx-own-warmup-dialog');
+      expect(render({...props,state:{...state,trialPartner:'partner_sofia'}},rpg)).not.toContain('wx-partner-warmup-return');
+      expect(render({...props,state:{...state,athlete:{...state.athlete,selectedPartnerId:'partner_sofia'}}},rpg))
+        .not.toContain('wx-partner-warmup-return');
+      expect(render({...props,disabled:true},rpg)).not.toContain('wx-partner-warmup-return');
+      expect(render({...props,pending:true},rpg)).not.toContain('wx-partner-warmup-return');
+    } finally { vi.unstubAllGlobals(); }
+    expect(await authority.read(fresh.row.careerId)).toEqual(fresh.row);
+  });
   it('opens the existing glass rehearsal inside the same unstarted ordinary matchup only after the read-only visit', async () => {
     const {fresh}=await createCareer();
     const state=fresh.save.delta;

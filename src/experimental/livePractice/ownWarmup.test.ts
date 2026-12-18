@@ -51,3 +51,27 @@ it('fails closed for identity, unowned/wrong-slot gear, active development or Ar
   expect(ownWarmup({...s,matchSeq:2},rpg,'Lina & Hugo')).toBeUndefined();
   expect(ownWarmup({...s,cleared:3},rpg,'Lina & Hugo')).toBeUndefined();
 });
+
+it('uses both complementary actual return/cover roles against the stock practice server', async()=>{
+  const {partnerWarmup,partnerWarmupReturn,partnerWarmupServe}=await import('./partnerWarmup');
+  const s=await middle(), before=structuredClone(s);
+  const loaded=partnerWarmup(s,rpg,'Lina & Hugo')!;
+  expect(loaded).toBeDefined();
+  const receivers = [];
+  for (const role of ['return','cover'] as const) {
+    const p=new PracticePoint('serve',16,loaded.setup.styles,loaded.builds,'near',partnerWarmupServe(role),RACKET_CONVERGENCE_V1);
+    const other=role==='return'?p.athletes[1]!:p.athletes[0]!;
+    const oldX=other.x,oldZ=other.z;
+    expect(oldZ).toBeCloseTo(2.6);
+    // Use normal touch input only as the covering athlete in the second run;
+    // the responding Mateo remains an ordinary team-mate, not a scripted hit.
+    while (!p.result && p.tick<1200) p.step(role==='cover' && p.tick>80 && p.tick<100?{x:0,z:.6}:null);
+    receivers.push(partnerWarmupReturn(p.events));
+    if (role==='cover') expect(p.events.some(e=>e.kind==='authority' && e.authority==='manual')).toBe(true);
+    expect(Math.hypot(other.x-oldX,other.z-oldZ)).toBeGreaterThan(.1);
+  }
+  expect(receivers).toEqual(['alex','mateo']);
+  expect(partnerWarmup({...s,trialPartner:'partner_sofia'},rpg,'Lina & Hugo')).toBeUndefined();
+  expect(partnerWarmup({...s,athlete:{...s.athlete,selectedPartnerId:'partner_sofia'}},rpg,'Lina & Hugo')).toBeUndefined();
+  expect(s).toEqual(before);
+});

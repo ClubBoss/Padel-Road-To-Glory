@@ -1,3 +1,4 @@
+import { partnerWarmup, partnerWarmupEnabled, type PartnerWarmupRole } from '../livePractice/partnerWarmup';
 import { OwnWarmupDialog } from './OwnWarmupDialog';
 import { ownWarmup, ownWarmupEnabled } from '../livePractice/ownWarmup';
 import { practiceRehearsalHref } from '../livePractice/practiceRehearsal';
@@ -339,6 +340,19 @@ export function WaveX2Matchday({
     setWarmupSession(undefined);
     requestAnimationFrame(() => warmupOpener.current?.focus({preventScroll:true}));
   }
+  const pairWarmup = showShotRehearsal && partnerWarmupEnabled(releaseQuery?.toString() ?? '') && livePairRpg
+    ? partnerWarmup(state,livePairRpg,rivalName) : undefined;
+  const pairWarmupKey = pairWarmup ? JSON.stringify([state.athlete.createdAtMs,state.matchSeq,state.cleared,rivalName,displayPlan,formation?.side,
+    pairWarmup.builds.alex,pairWarmup.builds.mateo,pairWarmup.equipment]) : undefined;
+  const [pairWarmupSession,setPairWarmupSession] = useState<{key:string;role:PartnerWarmupRole}>();
+  const pairWarmupOpener = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (pairWarmupSession && pairWarmupSession.key !== pairWarmupKey) setPairWarmupSession(undefined);
+  },[pairWarmupKey,pairWarmupSession]);
+  const closePairWarmup = () => {
+    setPairWarmupSession(undefined);
+    requestAnimationFrame(() => pairWarmupOpener.current?.focus({preventScroll:true}));
+  };
   // The dock is often visible while the tactic controls are off-screen.
   // Echo exactly what will be submitted, without another control.
   const launchPreparation = freshMatchup && !disabled && !pending
@@ -581,6 +595,17 @@ export function WaveX2Matchday({
             <p className="x2-small" id="wx-own-warmup-scope">{t('Your permanent attributes and worn kit on a high feed. No techniques, one-set boosts or rewards.',
               'Высокий мяч, ваши постоянные характеристики и экипировка. Без техник, разовой подготовки и наград.')}</p>
           </div>}
+          {pairWarmup && pairWarmupKey && <div className="matchday-pair-warmup">
+            <p className="x2-small" id="wx-partner-warmup-scope">{t('Practise with your regular partner Mateo: return while he covers, or cover while he returns. No rewards.',
+              'Потренируйтесь с постоянным напарником Матео: примите подачу с его страховкой или страхуйте сами. Без наград.')}</p>
+            {(['return','cover'] as const).map(role=><button key={role} className="x2-btn is-small" type="button"
+              data-testid={`wx-partner-warmup-${role}`} aria-describedby="wx-partner-warmup-scope"
+              onClick={event=>{pairWarmupOpener.current=event.currentTarget;setPairWarmupSession({key:pairWarmupKey,role});}}>
+              {role === 'return' ? t('I receive', 'Я принимаю') : t('Mateo receives', 'Матео принимает')}
+            </button>)}
+          </div>}
+          {pairWarmup && pairWarmupSession?.key === pairWarmupKey && pairWarmupSession &&
+            <OwnWarmupDialog loaded={pairWarmup} locale={lang} close={closePairWarmup} partnerRole={pairWarmupSession.role} />}
           {warmup && warmupSession && warmupSession === warmupKey &&
             <OwnWarmupDialog loaded={warmup} locale={lang} close={closeWarmup} />}
 
