@@ -753,7 +753,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         // The first rendered score must use the same restored set as the points and server.
         update({ ...INITIAL_HUD, cue: undefined, result: undefined, matchWinner: undefined, phase: 'ready', scenario, changeover:undefined, changeoverPlan:recorder?.changeover?.plan, academyRun: opts.academyRun, academyResult: undefined, serveHandoff, gameBeat: undefined, rehearsalContact: undefined, pairReply: undefined, practiceBuildResult: undefined,
           ...readyHudScore(display, same, set?.games),
-          ...(set && liveSet ? { set, firstPoint: !liveSet.history.length, manualShot: false, aimLabel: undefined, aimHolding: false } : {}) });
+          ...(set && liveSet ? { set, firstPoint: !liveSet.history.length, manualShot: false, aimLabel: undefined, ...(courtVenue ? { aimHolding: false } : {}) } : {}) });
       }
     }
 
@@ -840,11 +840,11 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             ? { activeSample: point.aimCommand?.phase === 'release' ? aimer.sample() : null } : undefined,
           clubhousePressureCopy) : undefined;
         const aimHolding = Boolean(
-          aimVersion && point.aimCommand && point.aimCommand.phase !== 'release' &&
+          courtVenue && aimVersion && point.aimCommand && point.aimCommand.phase !== 'release' &&
           point.aimCommand.phase !== 'committed' && point.aimCommand.aim,
         );
         if (display.authority !== point.authority || Boolean(display.manualShot) !== manualShot || display.aimLabel !== label || Boolean(display.aimHolding) !== aimHolding) {
-          update({ authority: point.authority, manualShot, aimLabel: label, aimHolding });
+          update({ authority: point.authority, manualShot, aimLabel: label, ...(courtVenue ? { aimHolding } : {}) });
         }
         if (display.phase === 'ready' && !point.ready) update({ phase: 'live' });
         const showCue = (cue: Cue, ttl = 90, cueTier?: Tier) => {

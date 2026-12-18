@@ -460,6 +460,7 @@ export function LivingResult({
   // the ordinary receipt and all original actions in one accessible flow then.
   const adaptiveReceipt = Boolean(ordinaryPlayedFrontier && playedVenue);
   const [moreBelow, setMoreBelow] = useState(false);
+  const scrollCue = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
     const backdrop = dialog.current;
     const sheet = receiptSheet.current;
@@ -471,7 +472,9 @@ export function LivingResult({
     }
     const syncOverflow = () => {
       const shared = sheet.dataset.receiptScroll === 'shared';
-      setMoreBelow(!shared && hasResultOverflowBelow(body));
+      const remains = !shared && hasResultOverflowBelow(body);
+      if (!remains && document.activeElement === scrollCue.current) body.focus({ preventScroll: true });
+      setMoreBelow(remains);
     };
     const measure = () => {
       const maxHeight = Number.parseFloat(getComputedStyle(sheet).maxHeight);
@@ -725,9 +728,11 @@ export function LivingResult({
             type="button"
             className="living-result-scroll-cue"
             data-testid="result-scroll-more"
+            ref={scrollCue}
             onClick={() => {
               const body = receiptBody.current;
               if (!body) return;
+              if (document.activeElement === scrollCue.current) body.focus({ preventScroll: true });
               const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
               body.scrollBy({
                 top: Math.max(160, Math.round(body.clientHeight * 0.65)),

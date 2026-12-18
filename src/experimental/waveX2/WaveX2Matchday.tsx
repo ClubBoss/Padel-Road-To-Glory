@@ -488,6 +488,9 @@ export function WaveX2Matchday({
     <div
       className={`x2-match x2-enter${living ? " living-matchday" : ""}`}
       data-testid="wx-matchday-view"
+      data-ordinary-mobile-flow={clubhouse && matchProgram && !invalid && !isTitle && !arenaEvent &&
+        !selection.elite && !tour && !state.trialPartner && state.cleared < FRONTIERS.length &&
+        (draft ? draft.frontierIndex === state.cleared : live) ? true : undefined}
       data-venue-program={venueProgram || undefined}
       style={{ '--x2-match-bg': `url(${matchBackdrop})`,
         // The established hall remains visible on the same plane while new

@@ -175,14 +175,14 @@
   overflow-wrap: anywhere;
 }
 @media (max-width: 359px) {
-  .x2[data-ux-direction="clubhouse"] .x2-match.living-matchday { gap: 5px; padding-block: 5px 18px; }
-  .x2[data-ux-direction="clubhouse"] .living-matchday .x2-faceoff .x2-side { gap: 2px; }
+  .x2[data-ux-direction="clubhouse"] .x2-match.living-matchday { gap: 8px; padding-block-start: 10px; }
+  .x2[data-ux-direction="clubhouse"] .living-matchday .x2-faceoff .x2-side { gap: 4px; }
   .x2[data-ux-direction="clubhouse"] .living-matchday .x2-side-art .x2-pair:not(.is-wide) {
-    inline-size: min(100%, 40px);
+    inline-size: min(100%, 56px);
     justify-self: center;
   }
   .x2[data-ux-direction="clubhouse"] .living-matchday .x2-side-art .x2-pair.is-wide {
-    inline-size: min(100%, 84px);
+    inline-size: min(100%, 116px);
     justify-self: center;
   }
 }
@@ -313,84 +313,17 @@
   border: 1px solid #c69a7078;
   box-shadow: 0 -10px 22px rgba(9, 16, 17, 0.94);
 }
-/* Clubhouse mobile flow: keep pace selector single-row, preserve 44px touch
-   targets, and free vertical space so Game Plan & Saved-Set cards remain
-   visible and reachable above the sticky launch dock on compact phones. */
-.x2[data-ux-direction="clubhouse"] .living-matchday .x2-pace-choice {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 5px;
-}
-.x2[data-ux-direction="clubhouse"] .living-matchday .x2-pace-choice .x2-btn {
-  min-block-size: 44px;
-  padding: 4px 6px;
-  font-size: 11.5px;
-  line-height: 1.15;
-  letter-spacing: 0.02em;
-}
-.x2[data-ux-direction="clubhouse"] .living-matchday .living-live-launch {
-  padding: 5px 6px;
-  gap: 4px;
-}
-.x2[data-ux-direction="clubhouse"] .living-matchday .living-live-launch > button {
-  min-block-size: 44px;
-  padding: 5px 8px;
-}
-@media (max-height: 640px) {
-  .x2[data-ux-direction="clubhouse"] .x2-match.living-matchday {
-    gap: 5px;
-    padding-block: 5px 18px;
-  }
-  .x2[data-ux-direction="clubhouse"] .club-matchday-venue > .match-program {
-    padding: 4px 8px 2px;
-    gap: 3px;
-  }
-  .x2[data-ux-direction="clubhouse"] [data-testid="wx-format-title"] {
-    font-size: 19px;
-    line-height: 1.05;
-  }
-  .x2[data-ux-direction="clubhouse"] .living-matchday .x2-match-stakes {
-    font-size: 11px;
-    line-height: 1.2;
-  }
-  .x2[data-ux-direction="clubhouse"] [data-testid="wx-vs-stage"] {
-    padding-block: 2px;
-    gap: 2px;
-  }
-  .x2[data-ux-direction="clubhouse"] [data-testid="wx-vs-stage"] .x2-side {
-    padding: 2px 4px;
-  }
-  .x2[data-ux-direction="clubhouse"] .living-matchday .x2-pick > button {
-    min-block-size: 44px;
-    padding-block: 4px;
-  }
-  .x2[data-ux-direction="clubhouse"] .living-matchday .living-plans button {
-    min-block-size: 44px;
-    padding: 4px;
-  }
-  .x2[data-ux-direction="clubhouse"] .living-matchday .matchday-frozen-card {
-    padding: 7px 10px;
-    gap: 2px;
-  }
-  .x2[data-ux-direction="clubhouse"] [data-testid="wx-matchday-view"] [data-testid="wx-draft-actions"] {
-    padding: 6px 8px;
-    gap: 5px;
-  }
-}
 @media (max-width: 359px) {
   .x2[data-ux-direction="clubhouse"] [data-testid="wx-matchday-view"] .x2-dock-action.living-live-launch {
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
     align-items: center;
-    padding: 5px 6px;
-    gap: 4px 6px;
+    padding: 6px 7px;
+    gap: 6px;
     border-radius: 10px 10px 0 0;
   }
-  .x2[data-ux-direction="clubhouse"] .living-matchday .x2-pace-choice .x2-btn {
-    font-size: 10.5px;
-    padding: 3px 4px;
-  }
   .x2[data-ux-direction="clubhouse"] [data-testid="wx-matchday-view"] .x2-dock-action #wx-live-session-note {
-    font-size: .64rem;
-    line-height: 1.15;
+    font-size: .78rem;
+    line-height: 1.3;
     margin: 0;
   }
 }
@@ -535,4 +468,91 @@
 .x2-pace-choice .x2-btn[aria-pressed="true"] {
   border-color: currentColor;
   box-shadow: inset 0 0 0 1px currentColor;
+}
+
+/* Clubhouse mobile flow: keep pace selector single-row, preserve 44px touch
+   targets, and free vertical space so Game Plan & Saved-Set cards remain
+   visible and reachable above the sticky launch dock on compact phones. */
+.x2[data-ux-direction="clubhouse"] .living-matchday[data-testid="wx-matchday-view"][data-ordinary-mobile-flow="true"] .x2-pace-choice {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+.x2[data-ux-direction="clubhouse"] .living-matchday[data-testid="wx-matchday-view"][data-ordinary-mobile-flow="true"] .x2-pace-choice .x2-btn {
+  min-block-size: 44px;
+  padding: 4px 6px;
+  font-size: 11.5px;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+}
+.x2[data-ux-direction="clubhouse"] .living-matchday[data-testid="wx-matchday-view"][data-ordinary-mobile-flow="true"] .living-live-launch {
+  padding: 5px 6px;
+  gap: 4px;
+}
+.x2[data-ux-direction="clubhouse"] .living-matchday[data-testid="wx-matchday-view"][data-ordinary-mobile-flow="true"] .living-live-launch > button {
+  min-block-size: 44px;
+  padding: 5px 8px;
+}
+@media (max-height: 640px) {
+  .x2[data-ux-direction="clubhouse"] .x2-match.living-matchday[data-testid="wx-matchday-view"][data-ordinary-mobile-flow="true"] {
+    gap: 5px;
+    padding-block: 5px 18px;
+  }
+  .x2[data-ux-direction="clubhouse"] [data-testid="wx-matchday-view"][data-ordinary-mobile-flow="true"] .club-matchday-venue > .match-program {
+    padding: 4px 8px 2px;
+    gap: 3px;
+  }
+  .x2[data-ux-direction="clubhouse"] [data-testid="wx-matchday-view"][data-ordinary-mobile-flow="true"] [data-testid="wx-format-title"] {
+    font-size: 19px;
+    line-height: 1.05;
+  }
+  .x2[data-ux-direction="clubhouse"] .living-matchday[data-testid="wx-matchday-view"][data-ordinary-mobile-flow="true"] .x2-match-stakes {
+    font-size: 11px;
+    line-height: 1.2;
+  }
+  .x2[data-ux-direction="clubhouse"] [data-testid="wx-matchday-view"][data-ordinary-mobile-flow="true"] [data-testid="wx-vs-stage"] {
+    padding-block: 2px;
+    gap: 2px;
+  }
+  .x2[data-ux-direction="clubhouse"] [data-testid="wx-matchday-view"][data-ordinary-mobile-flow="true"] [data-testid="wx-vs-stage"] .x2-side {
+    padding: 2px 4px;
+  }
+  .x2[data-ux-direction="clubhouse"] .living-matchday[data-testid="wx-matchday-view"][data-ordinary-mobile-flow="true"] .x2-pick > button {
+    min-block-size: 44px;
+    padding-block: 4px;
+  }
+  .x2[data-ux-direction="clubhouse"] .living-matchday[data-testid="wx-matchday-view"][data-ordinary-mobile-flow="true"] .living-plans button {
+    min-block-size: 44px;
+    padding: 4px;
+  }
+  .x2[data-ux-direction="clubhouse"] .living-matchday[data-testid="wx-matchday-view"][data-ordinary-mobile-flow="true"] .matchday-frozen-card {
+    padding: 7px 10px;
+    gap: 2px;
+  }
+  .x2[data-ux-direction="clubhouse"] [data-testid="wx-matchday-view"][data-ordinary-mobile-flow="true"] [data-testid="wx-draft-actions"] {
+    padding: 6px 8px;
+    gap: 5px;
+  }
+}
+@media (max-width: 359px) {
+  .x2[data-ux-direction="clubhouse"] [data-testid="wx-matchday-view"][data-ordinary-mobile-flow="true"] .x2-dock-action.living-live-launch {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    align-items: center;
+    padding: 5px 6px;
+    gap: 4px 6px;
+    border-radius: 10px 10px 0 0;
+  }
+  .x2[data-ux-direction="clubhouse"] .living-matchday[data-testid="wx-matchday-view"][data-ordinary-mobile-flow="true"] .x2-pace-choice .x2-btn {
+    font-size: 10.5px;
+    padding: 3px 4px;
+  }
+  .x2[data-ux-direction="clubhouse"] [data-testid="wx-matchday-view"][data-ordinary-mobile-flow="true"] .x2-dock-action #wx-live-session-note {
+    font-size: .64rem;
+    line-height: 1.15;
+    margin: 0;
+  }
+}
+@media (max-width: 359px) {
+  .x2[data-ux-direction="clubhouse"] .living-matchday[data-ordinary-mobile-flow="true"] .x2-faceoff .x2-side { gap: 2px; }
+  .x2[data-ux-direction="clubhouse"] .living-matchday[data-ordinary-mobile-flow="true"] .x2-side-art .x2-pair:not(.is-wide) { inline-size: min(100%, 40px); }
+  .x2[data-ux-direction="clubhouse"] .living-matchday[data-ordinary-mobile-flow="true"] .x2-side-art .x2-pair.is-wide { inline-size: min(100%, 84px); }
 }
