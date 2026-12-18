@@ -1,4 +1,5 @@
 import type { MatchPlan } from '../../core/match/rallyTrace';
+import { objectivePreference } from './objectivePreference';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { DELTA_PLANS, lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch, type DeltaState } from '../w19/deltaEngine';
 
@@ -122,4 +123,38 @@ export function earnedCrownSeriesContinuation(state:DeltaState,book:CrownSeries 
   const played=verified?.active?.rounds[0];
   const rival=nextCrownSeriesPair(verified);
   if (played && rival) return { round:2 as const, rival };
+}
+
+
+type DurableCrownPreparation = CrownSeriesPreparation & Readonly<{ version:1; frontier:number }>;
+
+export const crownPreparationPreference = objectivePreference('crown-series-preparation-v1', (value): DurableCrownPreparation | undefined => {
+  if (!value || typeof value !== 'object') return;
+  const x = value as DurableCrownPreparation;
+  if (x.version !== 1 || !integer(x.career) || x.frontier !== FRONTIERS.length ||
+      !integer(x.id,1) || !integer(x.seq,1) || !CROWN_SERIES_RIVALS.includes(x.rival) ||
+      !DELTA_PLANS.includes(x.plan)) return;
+  return { version:1, frontier:x.frontier, career:x.career, id:x.id, seq:x.seq, rival:x.rival, plan:x.plan };
+});
+
+/** Save intent, never a match entitlement. Round 2 needs the verified Round 1 receipt. */
+export function durableCrownPreparation(state:DeltaState, book:CrownSeries | undefined, plan:MatchPlan): DurableCrownPreparation | undefined {
+  if (!earnedCrownSeriesContinuation(state,book)) return;
+  const visit = crownSeriesPreparation(state,book,plan);
+  if (visit) return { version:1, frontier:state.cleared, ...visit };
+}
+
+export function restoreCrownPreparation(state:DeltaState, book:CrownSeries | undefined, saved:DurableCrownPreparation | undefined) {
+  if (!saved || saved.version !== 1 || saved.frontier !== state.cleared ||
+      !earnedCrownSeriesContinuation(state,book)) return;
+  return currentCrownSeriesPreparation(state,book,saved) && saved;
+}
+
+/** Only the same career's current authority view may discard a consumed or cancelled preference. */
+export function shouldDiscardCrownPreparation(state:DeltaState, book:CrownSeries | undefined, saved:DurableCrownPreparation) {
+  if (state.athlete.createdAtMs !== saved.career || state.matchSeq < saved.seq || !canUseCrownSeries(state)) return false;
+  if (state.matchSeq > saved.seq) return true;
+  if (book && book.career !== saved.career) return false;
+  const current = readCrownSeries(book,state);
+  return !current?.active || current.active.id !== saved.id || nextCrownSeriesPair(current) !== saved.rival;
 }

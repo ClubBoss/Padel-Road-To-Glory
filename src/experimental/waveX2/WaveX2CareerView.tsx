@@ -7,7 +7,8 @@ import type { VerifiedTrialPartner } from '../liveSettlement/verifiedTrialPartne
 import { trialResultTarget } from './trialResultTarget';
 import { applyPastSeriesCase, pastSeriesCaseEnabled } from './pastSeriesCase';
 import type { CrownSeriesControls } from '../livingWorld7/CrownClubSeries';
-import { crownSeriesPreparation, currentCrownSeriesPreparation, earnedCrownSeriesContinuation, type CrownSeriesPreparation } from '../livingWorld7/postCrownSeries';
+import { crownPreparationPreference, crownSeriesPreparation, currentCrownSeriesPreparation, durableCrownPreparation,
+  earnedCrownSeriesContinuation, restoreCrownPreparation, shouldDiscardCrownPreparation, type CrownSeriesPreparation } from '../livingWorld7/postCrownSeries';
 import { drillLeg, drillTargetKey, phaseOf, readDrillPlan, restorableDrillSetup } from '../incrementalV02/twoDrillPlan';
 import type { DrillPlanTarget } from '../incrementalV02/HomeDrillItinerary';
 import { sameAcademyRematch } from './academyRematch';
@@ -613,8 +614,17 @@ export function WaveX2CareerView({
   const careerNotes = new URLSearchParams(location.search).get('careerNotes4') === '1';
   const mayNavigateJournal = !disabled && !onReopen && !problemText && !pendingPlay && !modal;
   const [seriesVisit, setSeriesVisit] = useState<CrownSeriesPreparation>();
-  const activeSeriesVisit = currentCrownSeriesPreparation(state,crownSeries?.book,seriesVisit);
   const seriesRouteReady = Boolean(clubhouse && playtest && living && crownSeries && mayNavigateJournal);
+  const seriesPlanNamespace = clubhouse && playtest && living && integrity && crownSeries && !onReopen && !problemText
+    ? presentationNamespace : undefined;
+  const { value:savedSeriesPlan, write:writeSeriesPlan, expire:expireSeriesPlan } = useObjectivePreference(
+    seriesPlanNamespace,state.athlete.createdAtMs,crownPreparationPreference);
+  const recalledSeriesPlan = seriesRouteReady ? restoreCrownPreparation(state,crownSeries?.book,savedSeriesPlan) : undefined;
+  const activeSeriesVisit = currentCrownSeriesPreparation(state,crownSeries?.book,seriesVisit) ?? recalledSeriesPlan;
+  useEffect(() => {
+    if (seriesRouteReady && savedSeriesPlan && shouldDiscardCrownPreparation(state,crownSeries?.book,savedSeriesPlan))
+      expireSeriesPlan(savedSeriesPlan);
+  }, [seriesRouteReady,savedSeriesPlan,state,crownSeries?.book,expireSeriesPlan]);
   const earnedSeriesContinuation = seriesRouteReady && tab === 'home'
     ? earnedCrownSeriesContinuation(state,crownSeries?.book) : undefined;
   const seriesReturnFocus = useRef<boolean | undefined>(undefined);
@@ -1803,12 +1813,21 @@ export function WaveX2CareerView({
             onOpenArenaTours={clubhouse && playtest && living && mayNavigateJournal && !disabled && !state.draft && !state.tour?.active && livingArenaAvailable(state) && deltaTourUnlocked(state)
               ? keyboard => openArenaDrawer(keyboard) : undefined}
             crownSeries={crownSeries && seriesRouteReady ? { ...crownSeries,
-              preparation: { plan:activeSeriesVisit?.plan, open:(sub,selectedPlan,keyboard) => {
-                const visit=crownSeriesPreparation(state,crownSeries.book,selectedPlan);
-                if (!visit) return;
-                setSeriesVisit(visit);
-                goFromControl('athlete',keyboard,sub);
-              } },
+              preparation: { plan:activeSeriesVisit?.plan, savedPlan:recalledSeriesPlan?.plan,
+                remember: seriesPlanNamespace && earnedCrownSeriesContinuation(state,crownSeries.book) ? selectedPlan => {
+                  const target=durableCrownPreparation(state,crownSeries.book,selectedPlan);
+                  if (target) writeSeriesPlan(target);
+                } : undefined,
+                forget: recalledSeriesPlan ? () => {
+                  setSeriesVisit(undefined);
+                  expireSeriesPlan(recalledSeriesPlan);
+                } : undefined,
+                open:(sub,selectedPlan,keyboard) => {
+                  const visit=crownSeriesPreparation(state,crownSeries.book,selectedPlan);
+                  if (!visit) return;
+                  setSeriesVisit(visit);
+                  goFromControl('athlete',keyboard,sub);
+                } },
             } : undefined}
             crownTraining={crownTrainingTarget ? { rival: crownTrainingTarget.rival, open: keyboard => {
               setChoice(undefined);

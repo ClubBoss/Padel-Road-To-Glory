@@ -13,6 +13,9 @@ export type CrownSeriesControls = {
   cancel: (id:number)=>void;
   preparation?: {
     plan?: MatchPlan;
+    savedPlan?: MatchPlan;
+    remember?: (plan:MatchPlan)=>void;
+    forget?: ()=>void;
     open: (tab:'training' | 'equipment',plan:MatchPlan,keyboard:boolean)=>void;
   };
 };
@@ -20,9 +23,11 @@ export type CrownSeriesControls = {
 export function CrownClubSeries({state,controls,t,ru,busy}:{
   state:DeltaState;controls:CrownSeriesControls;t:T;ru:boolean;busy:boolean;
 }) {
-  const [plan,setPlan]=useState<MatchPlan>(controls.preparation?.plan ?? 'balanced');
   const {active,latest}=controls.book ?? {};
   const next=nextCrownSeriesPair(controls.book);
+  const roundKey=active ? `${state.athlete.createdAtMs}/${active.id}/${state.matchSeq}/${next}` : undefined;
+  const [changed,setChanged]=useState<{ roundKey:string | undefined; plan:MatchPlan }>();
+  const plan=changed?.roundKey === roundKey && changed ? changed.plan : controls.preparation?.plan ?? 'balanced';
   const usable=canUseCrownSeries(state) && !busy;
   const labels=PLAN_LABELS[ru?'ru':'en'];
   return <section className="x2-card crown-club-series" data-testid="wx-crown-series" aria-label={t('Crown Club Series','Клубная серия после Короны')}>
@@ -37,10 +42,21 @@ export function CrownClubSeries({state,controls,t,ru,busy}:{
         <strong data-testid="wx-crown-series-next">{t(`Next: ${next}`,`Далее: ${next}`)}</strong>
         <label className="crown-club-series-plan">{t('Game plan','План на игру')}
           <select data-testid="wx-crown-series-plan" value={plan} disabled={!usable}
-            onChange={e=>setPlan(DELTA_PLANS.find(p=>p===e.target.value) ?? 'balanced')}>
+            onChange={e=>{
+              const nextPlan=DELTA_PLANS.find(p=>p===e.target.value);
+              if (!nextPlan || nextPlan === plan) return;
+              setChanged({roundKey,plan:nextPlan});
+              if (controls.preparation?.savedPlan !== undefined) controls.preparation.forget?.();
+            }}>
             {DELTA_PLANS.map(p=><option key={p} value={p}>{labels[p]}</option>)}
           </select>
         </label>
+        {controls.preparation?.remember && <button type="button" className="x2-btn is-quiet" style={{ minHeight:44 }}
+          disabled={!usable} data-testid="wx-crown-series-save-plan"
+          onClick={()=>controls.preparation?.savedPlan === plan ? controls.preparation.forget?.() : controls.preparation?.remember?.(plan)}>
+          {controls.preparation.savedPlan === plan ? t('Forget saved plan', 'Забыть сохранённый план')
+            : t('Remember this plan on this device', 'Запомнить план на этом устройстве')}
+        </button>}
         {controls.preparation && <div className="x2-row">
           <button type="button" className="x2-btn is-quiet" disabled={!usable} data-testid="wx-crown-series-training"
             onClick={event=>controls.preparation?.open('training',plan,event.detail===0)}>{t('Review training','Открыть тренировку')}</button>
