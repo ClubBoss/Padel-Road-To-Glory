@@ -656,6 +656,21 @@ it('offers saved development points after an exact ordinary Live win when the ne
   expect(firstWin).toContain('data-testid="px-review-upgrade"');
   expect(firstWin).toContain('data-testid="wx-reward-next"');
   expect(firstWin.match(/data-testid="result-review-home-investment"/g)).toHaveLength(1);
+  const free = vi.fn();
+  const firstWinFreeTraining = {rival:next.rivalName,open:free};
+  const reserve = render({state:{...earnedState,wins:1},trainerInvestment,firstWinFreeTraining});
+  expect(reserve.match(/data-testid="result-first-win-free-training"/g)).toHaveLength(1);
+  expect(reserve).toContain('Keep Cash · Review free drills');
+  expect(reserve).toContain('wx-reward-next');
+  expect(reserve).toContain('result-review-home-investment');
+  expect(free).not.toHaveBeenCalled();
+  expect(render({state:{...earnedState,wins:1},firstWinFreeTraining})).toContain('result-first-win-free-training');
+  for (const negative of [
+    render({state:earnedState,firstWinFreeTraining}),
+    render({state:{...earnedState,wins:1},firstWinFreeTraining:{...firstWinFreeTraining,rival:'Different pair'}}),
+    render({state:{...earnedState,wins:1},firstWinFreeTraining,reward:{...reward,source:'canonical'}}),
+    render({state:{...earnedState,wins:1},firstWinFreeTraining,busy:true}),
+  ]) expect(negative).not.toContain('result-first-win-free-training');
   expect(invest.indexOf('data-testid="result-review-home-investment"')).toBeGreaterThan(
     invest.indexOf('<footer class="living-result-actions"'));
 

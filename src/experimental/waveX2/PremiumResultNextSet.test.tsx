@@ -6,6 +6,11 @@ import { describe, expect, it } from 'vitest';
 import { decodeCandidate, verifiedLivePpBlock, type CandidateSave } from '../liveSettlement/candidateSave';
 import { LivingResult } from './LivingResult';
 import { nextMatch, type NextMatch } from './waveX2Model';
+import { firstWinFreeTrainingTarget, resultWinDevelopmentTarget } from './resultWinDevelopment';
+import { preparationChoice } from './rematchPreparation';
+import { advanceDevelopment, startHomeProgram } from '../v10c/development';
+import { configOf, incCurve } from '../incrementalV02/state';
+import type { IncSave } from '../incrementalV02/extension';
 
 const base=process.env.PADEL_RESULT_NATIVE_ROOT;
 const noop=()=>{};
@@ -26,19 +31,31 @@ const qualifier=()=>authentic('critical-path/regional-jersey-live/03-terminal.js
 const loss=()=>authentic('critical-path/d04-sofia-corrected-live/04-after-switch-terminal.json',
   'ba330de22a03975b5b6d4b971ba2230fdfd80ac3b72c582299f15b7a025399ef');
 
-function render(s:CandidateSave, opts:{ ru?:boolean; off?:boolean; clubhouse?:boolean; noIntent?:boolean; score?:string; quick?:boolean; intent?:NextMatch }={}) {
+function render(s:CandidateSave, opts:{ ru?:boolean; off?:boolean; clubhouse?:boolean; noIntent?:boolean; score?:string; quick?:boolean; intent?:NextMatch; free?:boolean }={}) {
   const result=s.result;
   if(result?.source!=='live') throw new Error('native Live receipt required');
   const {record,receipt}=result;
   const score=record.outcome.finalScore;
   const intent=opts.noIntent?undefined:opts.intent??nextMatch(s.delta);
-  return renderToStaticMarkup(<LivingResult state={s.delta} liveRecord={record} nextIntent={intent} livePpBlock={verifiedLivePpBlock(s)}
+  const target = opts.free ? reserveTraining(s) : undefined;
+  return renderToStaticMarkup(<LivingResult firstWinFreeTraining={target ? {rival:target.rival,open:noop} : undefined}
+    state={s.delta} liveRecord={record} nextIntent={intent} livePpBlock={verifiedLivePpBlock(s)}
     clubhouse={opts.clubhouse} premium2={!opts.off} experience explainRewardSource
     reward={{source:opts.quick?'canonical':'live',rival:record.setup.rivalName,scoreLabel:opts.score??(score.gamesPlayer+'–'+score.gamesOpponent),
       champion:record.setup.champion,won:record.outcome.winner==='near',cashCents:receipt.cashCents,xp:receipt.xp}}
     t={(en,ru)=>opts.ru?ru:en} ru={Boolean(opts.ru)}
     busy={false} equipFailed={false} nextLive={Boolean(intent?.live)}
     onEquip={noop} onViewGear={noop} onRematch={noop} onTrain={noop} onNext={noop} onHome={noop}/>);
+}
+
+function reserveTraining(s:CandidateSave) {
+  const result=s.result;
+  if (result?.source!=='live') return;
+  const {record}=result, score=record.outcome.finalScore;
+  const proof=resultWinDevelopmentTarget(s.delta,{source:'live',rival:record.setup.rivalName,
+    won:record.outcome.winner==='near',champion:record.setup.champion,scoreLabel:score.gamesPlayer+'–'+score.gamesOpponent},nextMatch(s.delta),
+    {record,latestCredit:s.rpg?.earnedSets.at(-1)});
+  return firstWinFreeTrainingTarget(s.delta,proof);
 }
 
 describe.skipIf(!base)('premium result uses the retained, authentic career without replaying a match',()=>{
@@ -74,6 +91,26 @@ describe.skipIf(!base)('premium result uses the retained, authentic career witho
     expect(after).toContain('Nora &amp; Sam');
     expect(after).toMatch(/data-testid="wx-reward-next"[^>]*aria-label="Play next set"/);
   });
+  it('offers a free standard drill after the genuine first win; lawful application retains both the purse and the same opponent',()=>{
+    const save=first() as IncSave;
+    const target=reserveTraining(save);
+    expect(target?.rival).toBe('Nora & Sam');
+    expect(render(save,{clubhouse:true,free:true})).toContain('result-first-win-free-training');
+    expect(render(save,{clubhouse:true})).not.toContain('result-first-win-free-training');
+    expect(render(loss(),{clubhouse:true,free:true})).not.toContain('result-first-win-free-training');
+    const wallet=save.delta.athlete.economy;
+    const started=startHomeProgram(save.delta,'control',false);
+    expect(started.development?.home?.durationMs).toBe(60_000);
+    expect(started.development?.effort).toEqual(save.delta.development?.effort);
+    const completed=advanceDevelopment(started,60_000,false,incCurve(configOf(save.inc!),save.inc));
+    expect(completed.development?.home).toBeNull();
+    expect(completed.development?.effort).not.toEqual(started.development?.effort);
+    expect(completed.athlete.economy).toEqual(wallet);
+    expect(completed.matchSeq).toBe(save.delta.matchSeq);
+    expect(completed.draft).toBeNull();
+    expect(preparationChoice(completed,target,true)).toEqual({kind:'ordinary',name:'Nora & Sam'});
+  });
+
   it('names the genuine title rival and re-labels the same existing play action after the actual second qualifier',()=>{
     const save=qualifier();
     const native=nextMatch(save.delta);

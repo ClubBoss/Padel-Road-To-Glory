@@ -101,7 +101,7 @@ import { purchasedKitReview } from './purchasedKitReview';
 import { committedTrainingCyclePreparation, committedShortDrillPreparation, crownTrainingPreparation, developmentPreparationTarget, preparationChoice, readPreparationTarget, resultPreparationTarget, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
 import { resultTrainerInvestment } from './resultTrainerInvestment';
 import { homeMoveOutcome, homeMoveTarget, type HomeMoveRequest } from './homeMovePreparation';
-import { resultWinDevelopmentTarget } from './resultWinDevelopment';
+import { firstWinFreeTrainingTarget, resultWinDevelopmentTarget } from './resultWinDevelopment';
 import { currentSchoolSetupVisit, schoolSetupVisitStillMatches, type SchoolSetupVisit } from './schoolSetupVisit';
 
 type ModelId = Parameters<typeof archiveModel>[0];
@@ -498,13 +498,14 @@ export function WaveX2CareerView({
   function prepareFromResult(enterDevelopment = false) {
     if (!preparationNamespace || !rewardInfo) return;
     if (enterDevelopment && developmentPreparationEnabled && !problemText && !onReopen && rewardInfo.won) {
-      if (winDevelopment && preparedIntent?.rivalName !== winDevelopment.rival) {
-        setChoice(undefined);
-        setPlan('balanced');
-        setCourtSide(undefined);
-        rememberPreparation(winDevelopment);
-      }
-      return;
+      if (!winDevelopment) return;
+      if (preparedIntent?.rivalName === winDevelopment.rival)
+        return preparedDevelopment && preparation?.development === 'live' ? preparation : undefined;
+      setChoice(undefined);
+      setPlan('balanced');
+      setCourtSide(undefined);
+      rememberPreparation(winDevelopment);
+      return winDevelopment;
     }
     const target = resolveLossPreparation(enterDevelopment);
     if (target) {
@@ -1558,6 +1559,16 @@ export function WaveX2CareerView({
       )}
       {living && resultB && !blockedReceipt && showReward && rewardInfo && (
         <LivingResult clubhouse={clubhouse} cupAvailableAfterCrown={Boolean(convergence?.cup && !onReopen && !problemText)} preserveLossTraining={incremental?.inc.version === INC_VERSION_V2} explainRewardSource={Boolean(incremental)} conciseLossResult={conciseLossResult} premium2={premium2} experience={experience} newPoint={newPoint && Boolean(convergence)}
+          firstWinFreeTraining={lifestyleB && contextualDrill && nextTrainingUx && completeRpg &&
+            incremental?.curve && convergence && convergence.earth === undefined && !disabled && !pendingPlay &&
+            firstWinFreeTrainingTarget(state, winDevelopment) && winDevelopment &&
+            (preparedIntent?.rivalName !== winDevelopment.rival || preparedDevelopment) ? {rival:winDevelopment.rival,open:() => {
+              const target = prepareFromResult(true);
+              if (!target || target.rival !== winDevelopment.rival || target.development !== 'live') return;
+              setPracticeReturn(target);
+              onDismissReward();
+              openTraining();
+            }} : undefined}
           trainerInvestment={investment && winDevelopment ? {...investment, rival: winDevelopment.rival, open: keyboard => {
             prepareFromResult(true);
             if (preparationNamespace) setTrainerReview({axis: investment.track, namespace: preparationNamespace, target: winDevelopment});

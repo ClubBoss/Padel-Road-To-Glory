@@ -50,6 +50,7 @@ interface LivingResultProps {
   newPoint?: boolean;
   canSpendDevelopmentPoint?: boolean;
   bankedWinDevelopmentRival?: string;
+  firstWinFreeTraining?: { rival: string; open: (keyboard: boolean) => void };
   trainerInvestment?: ResultTrainerInvestment & { rival: string; open: (keyboard: boolean) => void };
   onDevelopment?: () => void;
   t: T;
@@ -132,7 +133,7 @@ function qualifyingNext(state: DeltaState, reward: WaveXRewardInfo, record: Live
 
 export function LivingResult({
   premium2 = false, clubhouse = false, cupAvailableAfterCrown = false, conciseLossResult = false,
-  state, reward, liveRecord, resultPP, livePpBlock, rpgGain, athleteRpg, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, canSpendDevelopmentPoint, bankedWinDevelopmentRival, trainerInvestment, onDevelopment, t, ru, busy, equipping, equipFailed, problemText,
+  state, reward, liveRecord, resultPP, livePpBlock, rpgGain, athleteRpg, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, canSpendDevelopmentPoint, bankedWinDevelopmentRival, firstWinFreeTraining, trainerInvestment, onDevelopment, t, ru, busy, equipping, equipFailed, problemText,
   onEquip, onViewGear, onReviewUpgrade, onRematch, onTrain, liveLossSetupReview, liveWinSetupReview, quickControlReview, onNext, nextLive, nextIntent, onHome, story, clubGoalNote,
 }: LivingResultProps) {
   const dialog = useRef<HTMLDivElement>(null);
@@ -478,7 +479,16 @@ export function LivingResult({
       'Earned case opened automatically. The item and bonus PP amount are random.',
       'Заработанный кейс открыт автоматически. Предмет и размер бонуса PP определяются случайно.',
     )}{showCasePP && compactBreakdown === undefined && <> <span data-testid="wx-result-case-pp">{t(`Case bonus: +${casePP} PP.`, `Бонус кейса: +${casePP} PP.`)}</span></>}</p>;
-  const trainerReview = spendReview && <section className="x2-small" data-testid="result-trainer-investment">
+  const reserveTraining = clubhouse && playedSetup && !busy && !problemText && !state.draft && !state.tour?.active &&
+    reward.source === 'live' && reward.won && !reward.champion && !reward.arenaEvent && state.cleared === 0 && state.wins === 1 &&
+    nextIntent?.live && !nextIntent.champion && !nextIntent.arenaEvent && !nextIntent.elite &&
+    firstWinFreeTraining && firstWinFreeTraining.rival === nextIntent.rivalName && nextIntent.rivalName !== reward.rival
+    ? firstWinFreeTraining : undefined;
+  const reserveAction = reserveTraining && <button type="button" className="x2-btn is-quiet" style={{minHeight:44}}
+    data-testid="result-first-win-free-training" onClick={event => reserveTraining.open(event.detail === 0)}>
+    {t('Keep Cash · Review free drills', 'Сохранить деньги · Бесплатные тренировки')}
+  </button>;
+  const trainerReview = spendReview ? <section className="x2-small" data-testid="result-trainer-investment">
       <strong>{t('Before the next set', 'Перед следующим сетом')} · {spendReview.rival}</strong>
       <p id="result-investment-quote">{t(
         `${AXIS.en[spendReview.track]} trainer · ${formatCashCents(spendReview.cost)} Cash · short drill +${spendReview.from} → +${spendReview.to} effort. Keep ${formatCashCents(spendReview.remaining)} if you buy, or save all your Cash.`,
@@ -488,7 +498,8 @@ export function LivingResult({
         aria-describedby="result-investment-quote" disabled={busy} onClick={event => spendReview.open(event.detail === 0)}>
         {t('Review Home upgrades', 'К улучшениям дома')}
       </button>
-    </section>;
+      {reserveAction}
+    </section> : reserveAction;
   return (
     <div ref={dialog} onKeyDown={keyboardSafe ? keepFocus : undefined} className="x2-sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="x2-result-title">
       <section ref={adaptiveReceipt ? receiptSheet : undefined} className={`x2-sheet is-${tone} x6 beta-result living-result`} data-testid="unified-result" data-premium2={premium2 || undefined} data-wave1-art={wave1Art || undefined} data-source={reward.source} data-outcome={tone} data-club-result={clubhouse || undefined} data-receipt-adaptive={adaptiveReceipt || undefined} data-first-win-gear={prioritizeFirstWinGear || undefined}>

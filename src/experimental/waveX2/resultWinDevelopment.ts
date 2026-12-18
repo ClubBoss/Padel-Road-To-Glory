@@ -1,6 +1,7 @@
 import type { LiveMatchRecord } from '../liveSettlement/record';
 import type { DeltaState } from '../w19/deltaEngine';
 import { preparationChoice, type PreparationTarget } from './rematchPreparation';
+import { AXES, DEVELOPMENT_CAP } from '../v10c/development';
 import { matchIntent, type NextMatch } from './waveX2Model';
 
 type Result = Readonly<{ source: 'live' | 'canonical'; rival: string; won: boolean; champion?: boolean;
@@ -25,4 +26,12 @@ export function resultWinDevelopmentTarget(state: DeltaState, result: Result, ne
   const target: PreparationTarget = { career: state.athlete.createdAtMs, seq: state.matchSeq, frontier: state.cleared,
     rival: intent.rivalName, champion: false, development: "live" };
   if (preparationChoice(state, target, true)) return target;
+}
+
+/** A first ordinary winner may deliberately reserve the purse and train; never consume a session here. */
+export function firstWinFreeTrainingTarget(state: DeltaState, target: PreparationTarget | undefined): PreparationTarget | undefined {
+  if (state.wins !== 1 || state.cleared !== 0 || state.localWins !== 1 || state.training || !state.development ||
+      state.development.home || state.development.coach || !AXES.some(axis=>state.athlete.axes[axis]<DEVELOPMENT_CAP) ||
+      !target || target.champion || target.development!=='live' || !preparationChoice(state,target,true)) return;
+  return target;
 }
