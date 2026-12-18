@@ -127,3 +127,25 @@ export function HomeBuildStrip({ state, rpg, build, onTrain, onAllocate, onOpen,
       data-testid="wx-home-build-open" onClick={event => onOpen(event.detail === 0)}>{t('Build options', 'Варианты билда')}</button>
   </div>;
 }
+
+/** Result → build: names the exact next build step this result made possible and opens it. No write here. */
+export function ResultBuildStep({ state, rpg, build, onOpen, ru, t }: {
+  state: DeltaState;
+  rpg?: RpgState;
+  build: CareerBuild;
+  onOpen: (keyboard: boolean) => void;
+  ru: boolean;
+  t: T;
+}) {
+  const steps = buildSteps(state, rpg, build);
+  const next = steps.pointAxis ? t(`place a point in ${AXIS.en[steps.pointAxis]}`, `вложить очко в «${AXIS.ru[steps.pointAxis]}»`)
+    : steps.learnAngle ? t('learn Soft Angle for free', 'бесплатно изучить «Мягкий угол»')
+    : steps.drillAxis ? t(`free ${AXIS.en[steps.drillAxis]} drill`, `бесплатная тренировка · ${AXIS.ru[steps.drillAxis]}`)
+    : undefined;
+  if (!next) return null;
+  return <p className="living-result-note" data-testid="result-build-step" data-build={build}>
+    {t(`Build ${buildName(build, false)}: next, ${next}.`, `Билд ${buildName(build, true)}: дальше — ${next}.`)}{' '}
+    <button type="button" className="x2-btn is-small is-quiet" style={{ minHeight: 44 }} data-testid="result-build-open"
+      onClick={event => onOpen(event.detail === 0)}>{t('Open build', 'Открыть билд')}</button>
+  </p>;
+}

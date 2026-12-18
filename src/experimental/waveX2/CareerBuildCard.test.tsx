@@ -1,0 +1,44 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { freshRpg } from '../../lib/legacies/progression';
+import { createArchiveCareer } from '../v10g/sportFirst';
+import { CareerBuildCard, HomeBuildStrip, ResultBuildStep } from './CareerBuildCard';
+import { MatchBuildsPanel } from './MatchBuildsPanel';
+
+const t = (en: string) => en;
+const state = createArchiveCareer(1234, 'sport-stable');
+const rpg = { ...freshRpg(), xp: 20, sets: 1 };
+
+describe('career build surfaces', () => {
+  it('asks first, then offers only actions whose existing authority is wired', () => {
+    expect(renderToStaticMarkup(<CareerBuildCard state={state} rpg={rpg} onChoose={() => {}} disabled={false} ru={false} t={t} />))
+      .not.toContain('wx-career-build-point');
+    const bare = renderToStaticMarkup(<CareerBuildCard state={state} rpg={rpg} build="power-control" onChoose={() => {}} disabled={false} ru={false} t={t} />);
+    expect(bare).toContain('Placed Attacker (H2)');
+    expect(bare).not.toContain('wx-career-build-point');
+    const wired = renderToStaticMarkup(<CareerBuildCard state={state} rpg={rpg} build="power-control" onChoose={() => {}}
+      onAllocate={() => {}} onTrain={() => {}} disabled={false} ru={false} t={t} />);
+    expect(wired).toContain('data-testid="wx-career-build-point"');
+    expect(wired).toContain('data-testid="wx-career-build-drill"');
+    expect(wired).not.toContain('wx-career-build-practice');
+    const power = renderToStaticMarkup(<CareerBuildCard state={state} rpg={rpg} build="power" onChoose={() => {}} disabled={false} ru={true} t={(_, ru) => ru} />);
+    expect(power).toContain('specialize=power');
+  });
+
+  it('Home and Result show the same single next step', () => {
+    const home = renderToStaticMarkup(<HomeBuildStrip state={state} rpg={rpg} build="agility" onAllocate={() => {}} onOpen={() => {}} disabled={false} ru={false} t={t} />);
+    expect(home).toContain('data-step="point"');
+    expect(home).toContain('Place a point in Agility');
+    const result = renderToStaticMarkup(<ResultBuildStep state={state} rpg={rpg} build="agility" onOpen={() => {}} ru={false} t={t} />);
+    expect(result).toContain('next, place a point in Agility');
+    expect(renderToStaticMarkup(<HomeBuildStrip state={state} rpg={rpg} onOpen={() => {}} disabled={false} ru={false} t={t} />)).toContain('Choose a build');
+  });
+
+  it('match builds start empty and offer saving the current preparation', () => {
+    const html = renderToStaticMarkup(<MatchBuildsPanel state={state} namespace="test-ns" plan="balanced" sideAvailable
+      disabled={false} onStage={() => {}} confirmKit={async () => false} ru={false} t={t} />);
+    expect(html).toContain('data-testid="wx-match-build-A"');
+    expect(html).toContain('data-state="empty"');
+    expect(html).toContain('Save current as A');
+  });
+});
