@@ -3,11 +3,11 @@ import { archiveModelName } from '../bplus/ArchivePanels';
 import type { ArchiveLoadout } from '../bplus/archive';
 import { DELTA_AXES, type DeltaState } from '../w19/deltaEngine';
 import { SLOT, gearValue, signedGear } from './gearCompare';
-import { createKitFitting, kitFittingCommitted, kitFittingPreview, kitFittingSlots, type KitFitting } from './kitFitting';
+import { createKitComparison, createKitFitting, nextComparedKit, kitFittingCommitted, kitFittingPreview, kitFittingSlots, type KitComparison, type KitFitting } from './kitFitting';
 import type { TrainingMatchTarget } from './TrainingMatchHandoff';
 import { AXIS, type T } from './waveX2Model';
 
-type Request = { kit: KitFitting; rival?: string; mode?: TrainingMatchTarget['mode'] };
+type Request = { kit: KitFitting; rival?: string; mode?: TrainingMatchTarget['mode']; destination?: 'original' | 'alternate' };
 
 export function KitFittingPanel({ state, disabled, ru, t, target, confirm }: {
   state: DeltaState;
@@ -18,6 +18,7 @@ export function KitFittingPanel({ state, disabled, ru, t, target, confirm }: {
   confirm: (fitting: KitFitting) => Promise<boolean>;
 }) {
   const [request, setRequest] = useState<Request>();
+  const [comparison, setComparison] = useState<KitComparison>();
   const [phase, setPhase] = useState<'saving' | 'reported' | 'failed'>();
   const pending = useRef(false);
   const slots = kitFittingSlots(state);
@@ -26,9 +27,11 @@ export function KitFittingPanel({ state, disabled, ru, t, target, confirm }: {
   const sameTarget = !request || (request.rival === target?.rival && request.mode === target?.mode);
   const preview = request && !saved ? kitFittingPreview(state, request.kit) : undefined;
   const waiting = phase === 'saving' || (phase === 'reported' && !saved && Boolean(preview) && sameTarget);
+  const alternate = saved && comparison && sameTarget ? nextComparedKit(state, comparison) : undefined;
   if (slots.length < 2 && !request) return null;
   const change = (slot: keyof ArchiveLoadout, selected: ArchiveLoadout[keyof ArchiveLoadout]) => {
     if (disabled || pending.current || waiting || (request && !preview && !saved)) return;
+    setComparison(undefined);
     const choices = saved ? {} : { ...request?.kit.changes };
     if (selected) choices[slot] = selected;
     else delete choices[slot];
@@ -39,14 +42,18 @@ export function KitFittingPanel({ state, disabled, ru, t, target, confirm }: {
   const clear = () => {
     if (pending.current || waiting) return;
     setPhase(undefined);
+    setComparison(undefined);
     setRequest(undefined);
   };
   const save = async () => {
     if (!request || !preview || disabled || pending.current || waiting || !sameTarget) return;
     pending.current = true;
+    const pair = request.destination ? comparison : createKitComparison(state, request.kit);
     setPhase('saving');
     try {
-      setPhase(await confirm(request.kit) ? 'reported' : 'failed');
+      const committed = await confirm(request.kit);
+      if (committed) setComparison(pair);
+      setPhase(committed ? 'reported' : 'failed');
     } catch {
       setPhase('failed');
     } finally {
@@ -82,12 +89,22 @@ export function KitFittingPanel({ state, disabled, ru, t, target, confirm }: {
         </dl>
         <button type="button" className="x2-cta" style={{ minHeight: 44 }}
           data-testid="wx-kit-fit-confirm" disabled={disabled || waiting} onClick={() => void save()}>
-          {t('Apply this kit', 'Применить комплект')}
+          {request?.destination === 'original' ? t('Equip original kit', 'Надеть исходный комплект')
+            : request?.destination === 'alternate' ? t('Equip alternate kit', 'Надеть альтернативный комплект')
+            : t('Apply this kit', 'Применить комплект')}
         </button>
       </div>}
       {request && <>
         {waiting && <p role="status">{t('Waiting for the saved kit…', 'Ждём сохранения комплекта…')}</p>}
         {saved && <p role="status" data-testid="wx-kit-fit-saved">{t('Kit equipped and saved.', 'Комплект надет и сохранён.')}</p>}
+        {alternate && !disabled && <button type="button" className="x2-btn is-small is-quiet" style={{ minHeight: 44 }}
+          data-testid="wx-kit-fit-review-swap" onClick={() => {
+            if (pending.current) return;
+            setPhase(undefined);
+            setRequest({ kit: alternate.fitting, destination: alternate.destination, rival: target?.rival, mode: target?.mode });
+          }}>{alternate.destination === 'original'
+            ? t('Review original kit', 'Сравнить с исходным комплектом')
+            : t('Review alternate kit', 'Сравнить с альтернативным комплектом')}</button>}
         {!waiting && !saved && (!preview || !sameTarget || phase === 'failed') &&
           <p role="status">{!preview || !sameTarget
             ? t('Your kit or matchup changed. Clear this fitting before trying again.',

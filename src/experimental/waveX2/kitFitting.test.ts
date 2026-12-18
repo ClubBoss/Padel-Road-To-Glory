@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import type { DeltaState } from '../w19/deltaEngine';
-import { applyKitFitting, createKitFitting, kitFittingCommitted, kitFittingEnabled, kitFittingPreview, kitFittingSlots } from './kitFitting';
+import { applyKitFitting, createKitComparison, nextComparedKit, createKitFitting, kitFittingCommitted, kitFittingEnabled, kitFittingPreview, kitFittingSlots } from './kitFitting';
 
 const worn = { racket: '1:racket:common', shoes: '1:shoes:common', overgrip: '1:overgrip:common' } as const;
 const next = { racket: '1:racket:rare', shoes: '1:shoes:rare' } as const;
@@ -40,6 +40,32 @@ describe('existing owned kit fitting (synthetic inventory fixture)', () => {
     expect(kitFittingCommitted(committed, fitting)).toBe(true);
     expect(committed).toEqual({...state, archive:{...state.archive!, revision: 10, equipped:{...worn,...next}}});
     expect(applyKitFitting(committed,fitting)).toBe(committed);
+  });
+
+  it('switches deliberate owned kits back and forth without fees or touching match state', () => {
+    const state = fixture();
+    const fitting = createKitFitting(state,next)!;
+    const pair = createKitComparison(state,fitting)!;
+    const alternate = applyKitFitting(state,fitting);
+    const back = nextComparedKit(alternate,pair)!;
+    expect(back.destination).toBe('original');
+    expect(back.fitting.revision).toBe(10);
+    const original = applyKitFitting(alternate,back.fitting);
+    expect(original).toEqual({...state,archive:{...state.archive!,revision:12}});
+    const forward = nextComparedKit(original,pair)!;
+    expect(forward.destination).toBe('alternate');
+    expect(applyKitFitting(original,forward.fitting).archive?.equipped).toEqual({...worn,...next});
+  });
+
+  it('refuses to represent starter slots as reversible, or carry comparison to another match or third kit', () => {
+    const state = fixture();
+    const starter = {...state,archive:{...state.archive!,equipped:{...worn,shoes:undefined}}};
+    expect(createKitComparison(starter,createKitFitting(starter,next)!)).toBeUndefined();
+    const pair = createKitComparison(state,createKitFitting(state,next)!)!;
+    const third = {...state,archive:{...state.archive!,equipped:{...worn,shoes:next.shoes}}};
+    const revoked = {...state,archive:{...state.archive!,owned:state.archive!.owned.filter(id=>id!==next.shoes)}};
+    for (const invalid of [third,revoked,{...state,matchSeq:state.matchSeq+1},{...state,draft:{} as NonNullable<DeltaState['draft']>}])
+      expect(nextComparedKit(invalid,pair)).toBeUndefined();
   });
 
   it('fails the whole change on wrong slot, unowned, stale or busy state', () => {

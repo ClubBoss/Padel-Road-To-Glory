@@ -67,6 +67,36 @@ export function kitFittingPreview(state: DeltaState, fitting: KitFitting) {
   return { after, before: round(fitting.worn), projected: round(after) };
 }
 
+/** Volatile comparison. Only enabled when the existing equip action can reverse every changed slot. */
+export function createKitComparison(state: DeltaState, fitting: KitFitting) {
+  const entries = verifiedChanges(state, fitting);
+  const preview = kitFittingPreview(state, fitting);
+  if (!entries || !preview || entries.some(([slot]) => !fitting.worn[slot])) return;
+  return { origin: fitting, alternate: preview.after };
+}
+
+export type KitComparison = NonNullable<ReturnType<typeof createKitComparison>>;
+
+export function nextComparedKit(state: DeltaState, pair: KitComparison) {
+  const archive = fittingAvailable(state);
+  if (!archive || !matchFitting(state, pair.origin)) return;
+  const original = pair.origin.worn;
+  const destination: 'original' | 'alternate' | undefined = sameKit(archive.equipped, original) ? 'alternate'
+    : sameKit(archive.equipped, pair.alternate) ? 'original' : undefined;
+  if (!destination) return;
+  // The inactive kit may have become ineligible independently of the active one.
+  const desired = destination === 'original' ? original : pair.alternate;
+  const changes: ArchiveLoadout = {};
+  for (const slot of ARCHIVE_SLOTS) {
+    if (desired[slot] === archive.equipped[slot]) continue;
+    const replacement = desired[slot];
+    if (!replacement) return;
+    changes[slot] = replacement;
+  }
+  const fitting = createKitFitting(state, changes);
+  return fitting ? { fitting, destination } : undefined;
+}
+
 /** Use once inside the existing atomic onDevelop save. No intermediate kit escapes. */
 export function applyKitFitting(state: DeltaState, fitting: KitFitting): DeltaState {
   const entries = verifiedChanges(state, fitting);
