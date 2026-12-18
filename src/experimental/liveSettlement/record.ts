@@ -1,9 +1,10 @@
+import { hasHeroMasteryMark, type HeroMasteryV1 } from '../livePractice/heroMasteryV1';
 import { hasOpponentPolicyMark } from '../livePractice/opponentPolicyV1';
 import { CONTEXTUAL_KERNEL, CONTEXTUAL_SCALE } from '../livePractice/contextualV1';
-import { RACKET_CONVERGENCE_V1, PracticePoint, RACKET_COORDINATION_V1, RACKET_POWER_V1, replayPoint, RULES_VERSION, type ServeSpec, type TickInput } from '../livePractice/simulation';
+import { RACKET_D23_HERO_SOFT_ANGLE_V1, RACKET_CONVERGENCE_V1, PracticePoint, RACKET_COORDINATION_V1, RACKET_POWER_V1, replayPoint, RULES_VERSION, type ServeSpec, type TickInput } from '../livePractice/simulation';
 import { LiveSet } from '../livePractice/liveSet';
 import type { Team } from '../livePractice/ball';
-import { CONVERGENCE_SCALE, PHYSICAL_COORDINATION_SCALE, PHYSICAL_PROGRESSION_SCALE, PHYSICAL_POWER_V1_SCALE, PHYSICAL_POWER_V2_SCALE, physicalExecutionOf, isPhysicalScale, setupBuilds, SPORTING_SETUP_VERSION, type ScaleId, type SportingSetup } from '../livePractice/sportingSetup';
+import { CONVERGENCE_SCALE, PHYSICAL_COORDINATION_SCALE, PHYSICAL_PROGRESSION_SCALE, PHYSICAL_POWER_V1_SCALE, PHYSICAL_POWER_V2_SCALE, executionForSetup, isPhysicalScale, setupBuilds, SPORTING_SETUP_VERSION, validHeroMasterySetup, type ScaleId, type SportingSetup } from '../livePractice/sportingSetup';
 import type { MatchScoreState } from '../../core/match/contracts';
 import { canonicalJson, digestOf, liveSeed } from './digest';
 import { readLiveObjectives, type LiveObjectiveCounts } from '../livePractice/liveObjectives';
@@ -68,7 +69,10 @@ type Replayer = typeof replayPoint;
 const physicalReplay: Replayer = record => replayPoint({ ...record, racketVersion: PHYSICAL_EXECUTION });
 const powerReplay: Replayer = record => replayPoint({ ...record, racketVersion: RACKET_POWER_V1 });
 const SIDE_KERNEL = 'live-kernel-convergence-side-v1';
+/** Only the hero v1 choice is implemented here. New rival behavior requires a new identity. */
+export const HERO_MASTERY_KERNEL_V1 = 'live-kernel-d23-hero-soft-angle-v1' as const;
 const KERNELS = new Map<string, Replayer>([
+  [HERO_MASTERY_KERNEL_V1, r => replayPoint({ ...r, racketVersion: RACKET_D23_HERO_SOFT_ANGLE_V1 })],
   [SIDE_KERNEL, r => replayPoint({ ...r, racketVersion: RACKET_CONVERGENCE_V1 })],
   [CURRENT_KERNEL_VERSION, replayPoint], [CONTEXTUAL_KERNEL, replayPoint],
   [PHYSICAL_COORDINATION_KERNEL, physicalReplay], [PHYSICAL_PROGRESSION_KERNEL, physicalReplay],
@@ -149,7 +153,7 @@ export const setupDigestOf = (setup: SportingSetup, scale: ScaleId) => digestOf(
 const matchIdOf = (setupDigest: string, attempts: readonly AttemptRecord[], outcome: LiveOutcome, changeover?: LiveChangeover) =>
   digestOf({ setupDigest, attempts, outcome, ...(changeover ? {changeover} : {}) });
 
-export interface RecorderCheckpoint { readonly slot: string; readonly setupDigest: string; readonly attempts: readonly AttemptRecord[]; readonly changeover?: LiveChangeover }
+export interface RecorderCheckpoint { readonly heroMasteryV1?: HeroMasteryV1; readonly slot: string; readonly setupDigest: string; readonly attempts: readonly AttemptRecord[]; readonly changeover?: LiveChangeover }
 
 /**
  * What the UI (or a test driver) calls. It does not play points; it hands out the next serve, accepts the finished
@@ -164,6 +168,7 @@ export class LiveMatchRecorder {
   private lastSignature = -100;
   constructor(readonly setup: SportingSetup, readonly scale: ScaleId = DEFAULT_SCALE, readonly limitsVersion: LimitsVersion = DEFAULT_LIMITS_VERSION) {
     if (hasOpponentPolicyMark(setup)) throw new Error('Opponent policy kernel not registered');
+    if (!validHeroMasterySetup(setup,scale)) throw new Error('Unsupported hero mastery preparation');
     this.set = new LiveSet(setup.bo3Leg?.first ?? 'near');
   }
   get limits(): ResourceLimits { return LIMIT_TABLE[this.limitsVersion]; }
@@ -194,7 +199,7 @@ export class LiveMatchRecorder {
   /** The kernel point for the next serve. The UI must play THIS point: seed, styles, builds and serve come from the recorder, never from the UI. */
   newPoint(): PracticePoint {
     const n = this.next();
-    return new PracticePoint('serve', n.seed, n.styles, n.builds, n.receiver, n.spec, physicalExecutionOf(this.scale));
+    return new PracticePoint('serve', n.seed, n.styles, n.builds, n.receiver, n.spec, executionForSetup(this.setup,this.scale));
   }
 
   /** Check the same bounded resource contract during play, before mutating the score. */
@@ -212,7 +217,7 @@ export class LiveMatchRecorder {
   /** True when this recorder handed out exactly this point (seed, styles, builds, serve, execution). Used before adopting an in-flight point. */
   owns(point: PracticePoint): boolean {
     const n = this.next();
-    return !(point.clubRivalReply || point.racketVersion !== (physicalExecutionOf(this.scale)) || point.scenario !== 'serve' || point.seed !== n.seed || point.receiver !== n.receiver
+    return !(point.clubRivalReply || point.racketVersion !== executionForSetup(this.setup,this.scale) || point.scenario !== 'serve' || point.seed !== n.seed || point.receiver !== n.receiver
       || canonicalJson(point.styles) !== canonicalJson(n.styles) || canonicalJson(point.builds) !== canonicalJson(n.builds)
       || !point.serve || point.serve.server !== n.spec.server || point.serve.attempt !== n.spec.attempt || point.serve.deuce !== n.spec.deuce);
   }
@@ -232,13 +237,13 @@ export class LiveMatchRecorder {
     return this.finished;
   }
 
-  checkpoint(): RecorderCheckpoint { return { slot: this.slot, setupDigest: setupDigestOf(this.setup, this.scale), attempts: this.attempts.map(a => ({ ...a })), ...(this.chosen ? {changeover:this.chosen} : {}) }; }
+  checkpoint(): RecorderCheckpoint { return { ...(this.setup.heroMasteryV1 === 1 ? {heroMasteryV1:1 as const} : {}), slot: this.slot, setupDigest: setupDigestOf(this.setup, this.scale), attempts: this.attempts.map(a => ({ ...a })), ...(this.chosen ? {changeover:this.chosen} : {}) }; }
 
   build(): LiveMatchRecord {
     if (!this.finished) throw new Error('set not finished');
     const outcome: LiveOutcome = { winner: this.set.winner!, finalScore: this.set.scoreAfter(), scoredPoints: this.set.history.length };
     const setupDigest = setupDigestOf(this.setup, this.scale);
-    return { schema: LIVE_RECORD_SCHEMA, version: this.chosen ? 2 : LIVE_RECORD_VERSION, ...(this.chosen ? {changeover:this.chosen} : {}), engine: LIVE_ENGINE, rulesVersion: RULES_VERSION, kernelVersion: this.setup.courtSideV1 ? SIDE_KERNEL : kernelOfScale(this.scale), kernelFingerprint: kernelFingerprint(), setupVersion: SPORTING_SETUP_VERSION,
+    return { schema: LIVE_RECORD_SCHEMA, version: this.chosen ? 2 : LIVE_RECORD_VERSION, ...(this.chosen ? {changeover:this.chosen} : {}), engine: LIVE_ENGINE, rulesVersion: RULES_VERSION, kernelVersion: this.setup.heroMasteryV1 === 1 ? HERO_MASTERY_KERNEL_V1 : this.setup.courtSideV1 ? SIDE_KERNEL : kernelOfScale(this.scale), kernelFingerprint: kernelFingerprint(), setupVersion: SPORTING_SETUP_VERSION,
       scale: this.scale, setup: this.setup, setupDigest, slot: this.slot, matchId: matchIdOf(setupDigest, this.attempts, outcome, this.chosen),
       attempts: this.attempts, outcome, outcomeDigest: digestOf(outcome),
       // live-limits-2 records stay byte-identical to what shipped before: the field is only written for a later policy.
@@ -280,8 +285,12 @@ export function checkRecordShape(raw: unknown): VerifyResult | LiveMatchRecord {
   const side = r.setup.courtSideV1;
   if (side !== undefined && ((side !== 'left' && side !== 'right') || r.scale !== CONVERGENCE_SCALE ||
       !r.setup.progression || leg !== undefined)) return reject('unsupported_version', undefined, true);
-  if ((r.kernelVersion === SIDE_KERNEL) !== (side !== undefined)) return reject('kernel_mismatch');
-  const binding = side ? SIDE_KERNEL : BOUND_KERNELS.get(r.scale);
+  if (hasHeroMasteryMark(r) || !validHeroMasterySetup(r.setup,r.scale))
+    return reject('unsupported_version',undefined,true);
+  const hero = r.setup.heroMasteryV1 === 1;
+  if ((r.kernelVersion === HERO_MASTERY_KERNEL_V1) !== hero ||
+      (r.kernelVersion === SIDE_KERNEL) !== (!hero && side !== undefined)) return reject('kernel_mismatch');
+  const binding = hero ? HERO_MASTERY_KERNEL_V1 : side ? SIDE_KERNEL : BOUND_KERNELS.get(r.scale);
   if (binding ? r.kernelVersion !== binding : [...BOUND_KERNELS.values()].includes(r.kernelVersion)) return reject('kernel_mismatch');
   if (!replayerFor(r.kernelVersion)) return reject('kernel_mismatch', undefined, true);
   // An unknown limits policy is kept (recoverable), never reinterpreted under another policy's ceilings.

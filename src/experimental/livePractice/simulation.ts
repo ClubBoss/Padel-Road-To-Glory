@@ -1,4 +1,5 @@
 import { preferSoftAngleA1 } from './softAngleA1';
+import { selectD23AthleteMastery } from './d23AthleteMastery';
 import { contextualContact, type ContextualBuild, type ContextualContact } from './contextualV1';
 import type { AthleteActionKind } from '../integratedMatch/contract';
 import { COURT_WORLD } from '../integratedMatch/courtProjection';
@@ -96,9 +97,11 @@ export const RACKET_POWER_V1 = 'racket-power-v1' as const;
 export const RACKET_CONVERGENCE_V1 = 'racket-convergence-v1' as const;
 /** Unrewarded practice only; never assign this version to a career or Cup recorder. */
 export const RACKET_SOFT_ANGLE_A1 = 'racket-soft-angle-a1' as const;
-export type RacketVersion = typeof RACKET_SOFT_ANGLE_A1 | typeof RACKET_CONVERGENCE_V1 | typeof RACKET_POWER_V1 | typeof RACKET_V1 | typeof RACKET_HELD_V1 | typeof RACKET_PREP_B | typeof RACKET_PREP_C | typeof RACKET_CAPABILITY_V1 | typeof RACKET_COORDINATION_V1;
+/** D23 hero-only ordinary Live; adding opponent policy requires a different identity. */
+export const RACKET_D23_HERO_SOFT_ANGLE_V1 = 'racket-d23-hero-soft-angle-v1' as const;
+export type RacketVersion = typeof RACKET_D23_HERO_SOFT_ANGLE_V1 | typeof RACKET_SOFT_ANGLE_A1 | typeof RACKET_CONVERGENCE_V1 | typeof RACKET_POWER_V1 | typeof RACKET_V1 | typeof RACKET_HELD_V1 | typeof RACKET_PREP_B | typeof RACKET_PREP_C | typeof RACKET_CAPABILITY_V1 | typeof RACKET_COORDINATION_V1;
 export const isCapability = (v?: RacketVersion) => v === RACKET_CAPABILITY_V1 || isCoordination(v);
-export const isCoordination = (v?: RacketVersion) => v === RACKET_SOFT_ANGLE_A1 || v === RACKET_CONVERGENCE_V1 || v === RACKET_COORDINATION_V1 || v === RACKET_POWER_V1;
+export const isCoordination = (v?: RacketVersion) => v === RACKET_D23_HERO_SOFT_ANGLE_V1 || v === RACKET_SOFT_ANGLE_A1 || v === RACKET_CONVERGENCE_V1 || v === RACKET_COORDINATION_V1 || v === RACKET_POWER_V1;
 export const isPreparation = (v?: RacketVersion) => v === RACKET_PREP_B || v === RACKET_PREP_C || isCapability(v);
 export const PREP_TICKS = 24;
 const AIM_HYSTERESIS = 46 / 256;
@@ -936,7 +939,8 @@ export class PracticePoint {
     // Retain baseline fatigue; protect execution only after substantial in-point travel, on hard legal returns.
     // Distinct from Agility speed/reach or Control's unconditional base precision.
     const ordinaryFirst = this.racketVersion === RACKET_SOFT_ANGLE_A1;
-    const progression = (this.racketVersion === RACKET_CONVERGENCE_V1 || ordinaryFirst) && actor.id === 'alex' ? actor.build.progression : undefined;
+    const heroMastery = this.racketVersion === RACKET_D23_HERO_SOFT_ANGLE_V1;
+    const progression = (this.racketVersion === RACKET_CONVERGENCE_V1 || ordinaryFirst || heroMastery) && actor.id === 'alex' ? actor.build.progression : undefined;
     const travelled = actor.travel ?? 0;
     const reserve = progression && (stretch >= 0.65 || offGlass)
       ? clamp((travelled - 24) / 32, 0, 1) * clamp(progression.endurance * 0.1, 0, 0.8) : 0;
@@ -979,7 +983,7 @@ export class PracticePoint {
     // into the ordinary trajectory at depth, on a reach, or without preparation.
     const shortAngle = clamp((6 - Math.abs(target.z)) / 2, 0, 1);
     let timeSaved = 0;
-    if ((this.racketVersion === RACKET_POWER_V1 || this.racketVersion === RACKET_CONVERGENCE_V1 || ordinaryFirst) && stroke.action === 'smash' && !loft && power > 0 && preparation > 0 && comfort > 0 && shortAngle > 0) {
+    if ((this.racketVersion === RACKET_POWER_V1 || this.racketVersion === RACKET_CONVERGENCE_V1 || ordinaryFirst || heroMastery) && stroke.action === 'smash' && !loft && power > 0 && preparation > 0 && comfort > 0 && shortAngle > 0) {
       const quicker = 0.12 * clamp(power, 0, 1) * preparation * comfort * shortAngle;
       const ordinary = { ...this.ball };
       const attackingFlight = { ...this.ball };
@@ -1028,6 +1032,16 @@ export class PracticePoint {
           && preferSoftAngleA1(returnOpportunity(ordinaryFlight, rivals, this.tick),
             returnOpportunity(alternateFlight, rivals, this.tick), committed)) softAngle = angleCandidate;
       }
+    }
+    if (angleCandidate && heroMastery) {
+      const candidate = { x: target.x, z: depth * angleCandidate.toDepth, arc: requestedArc + 0.075 };
+      const choice = selectD23AthleteMastery({
+        contact: 'volley', manual: Boolean(intent || stroke.explicit || this.manualCommitment),
+        enabled: true, incoming: this.ball, paceCap, ordinary: { ...target, arc: requestedArc },
+        option: { option: 'soft-angle', aim: candidate },
+        returnSlack: flight => returnOpportunity({ ...flight.ball }, rivals, this.tick),
+      });
+      softAngle = choice ? angleCandidate : undefined;
     }
     if(softAngle){
       target={...target,z:depth*softAngle.toDepth};

@@ -1,3 +1,4 @@
+import { hasHeroMasteryMark, matchesHeroMasteryMark } from '../livePractice/heroMasteryV1';
 import { hasOpponentPolicyMark } from '../livePractice/opponentPolicyV1';
 import { readTrialPartner, matchesTrialState, type VerifiedTrialPartner } from './verifiedTrialPartner';
 import { readCrownSeries, type CrownSeries } from '../livingWorld7/postCrownSeries';
@@ -6,12 +7,12 @@ import { sawLostRearGlassReturn } from './rearGlassSetback';
 import { axes, availableSp, angleAccess, creditSet, type RpgState } from '../../lib/legacies/progression';
 import { archiveTier } from '../bplus/archive';
 import { computeChecksum } from '../../adapters/storage/saveStorage';
-import { deserializeDelta, deserializeDeltaWithExternalResult, serializeDelta } from '../w19/deltaStorage';
+import { deserializeLiveCandidateDelta, deserializeDeltaWithExternalResult, serializeDelta } from '../w19/deltaStorage';
 import type { DeltaState } from '../w19/deltaEngine';
 import { preparedLiveSetup, settleWithLiveOutcome } from './deltaAdapter';
 import { setupDigestOf, verifyLiveRecord, type LiveMatchRecord, type LiveOutcome, type RecorderCheckpoint } from './record';
 import { digestOf } from './digest';
-import { CONVERGENCE_SCALE, physicalExecutionOf, PHYSICAL_SCALES } from '../livePractice/sportingSetup';
+import { CONVERGENCE_SCALE, executionForSetup, PHYSICAL_SCALES } from '../livePractice/sportingSetup';
 
 export const CANDIDATE_DB = 'padel_wave2_disposable_v1';
 export const CANDIDATE_SLOT = 'active-disposable-career';
@@ -98,7 +99,7 @@ export function encodeCandidate(save: CandidateSave): string {
 }
 
 function makeReceipt(before: DeltaState, after: DeltaState, record: LiveMatchRecord, preparation: string, reservation: number): Receipt {
-  const execution = physicalExecutionOf(record.scale);
+  const execution = executionForSetup(record.setup,record.scale);
   return {
     identity: candidateIdentity(before), seq: after.matchSeq, matchId: record.matchId, setupDigest: record.setupDigest,
     kernelVersion: record.kernelVersion, outcomeDigest: record.outcomeDigest, preparationDigest: digestOf(preparation),
@@ -179,7 +180,7 @@ export function settledLiveChangeover(save: CandidateSave) {
 function validLiveResult(result: SavedLiveResult, delta: DeltaState, identity: string): boolean {
   if (typeof result.preparation !== 'string' || !validRpg(result.preparationRpg)) return false;
   // Preparation is a frozen draft snapshot. Its previous result is deliberately outside this snapshot.
-  const before = deserializeDeltaWithExternalResult(result.preparation, prepared => Boolean(preparedLiveSetup(prepared, result.preparationRpg)));
+  const before = deserializeDeltaWithExternalResult(result.preparation, prepared => Boolean(preparedLiveSetup(prepared, result.preparationRpg)),true);
   if (!before || candidateIdentity(before) !== identity) return false;
   // Reject mixed-version forgery: a v1 career cannot reference a v2 preparation, and a v2 career
   // can reference a v1 preparation ONLY if it migrated at or after that match with valid provenance.
@@ -232,15 +233,24 @@ function markedCandidatePolicy(payload: { result?: SavedResult; interrupted?: Ca
 /** Reset/recovery must recognize reserved data even if runtime decoding cannot read it.
  * On this release neither a known wire shape nor an unknown version may start/replay a set.
  * Raw inspection is limited to the exact authority fields; don't normalize or repair the data. */
+function rawPayload(blob: unknown) {
+  try { return typeof blob === 'string' ? JSON.parse(JSON.parse(blob).payload) : undefined; }
+  catch { return undefined; }
+}
+export const hasRawHeroDraft = (rawDelta: unknown) => hasHeroMasteryMark(rawPayload(rawDelta)?.draft);
+export function hasRawHeroMastery(raw: string): boolean {
+  const save = rawPayload(raw);
+  const record = (r: LiveMatchRecord | undefined) => hasHeroMasteryMark(r) || hasHeroMasteryMark(r?.setup);
+  return Boolean(hasHeroMasteryMark(save) || hasRawHeroDraft(save?.delta) ||
+    hasHeroMasteryMark(save?.interrupted) || hasHeroMasteryMark(save?.interrupted?.checkpoint) ||
+    record(save?.interrupted?.finished) || hasHeroMasteryMark(save?.result) || record(save?.result?.record) ||
+    hasRawHeroDraft(save?.result?.preparation));
+}
 export function hasRawDormantOpponentPolicy(raw: string): boolean {
-  function payload(blob: unknown) {
-    try { return typeof blob === 'string' ? JSON.parse(JSON.parse(blob).payload) : undefined; }
-    catch { return undefined; }
-  }
-  const save = payload(raw);
+  const save = rawPayload(raw);
   return Boolean(markedCandidatePolicy(save) ||
-    hasOpponentPolicyMark(payload(save?.delta)?.draft) ||
-    (save?.result?.source === 'live' && hasOpponentPolicyMark(payload(save.result.preparation)?.draft)));
+    hasOpponentPolicyMark(rawPayload(save?.delta)?.draft) ||
+    (save?.result?.source === 'live' && hasOpponentPolicyMark(rawPayload(save.result.preparation)?.draft)));
 }
 
 /** Validate the legacy career envelope independently of the source-specific latest result. */
@@ -249,12 +259,12 @@ export function decodeCandidate(raw: string): CandidateSave | null {
     const { payload, checksum } = JSON.parse(raw);
     if (typeof payload !== 'string' || computeChecksum(payload) !== checksum) return null;
     const parsed = JSON.parse(payload);
-    if (markedCandidatePolicy(parsed)) return null;
+    if (markedCandidatePolicy(parsed) || hasHeroMasteryMark(parsed) || hasHeroMasteryMark(parsed?.interrupted) || hasHeroMasteryMark(parsed?.result)) return null;
     if (parsed.schema !== 'padel.disposable-career' || parsed.version !== 1 || typeof parsed.delta !== 'string') return null;
     const result: SavedResult | null = parsed.result;
     const delta = result?.source === 'live'
-      ? deserializeDeltaWithExternalResult(parsed.delta, state => validLiveResult(result, state, parsed.identity))
-      : deserializeDelta(parsed.delta);
+      ? deserializeDeltaWithExternalResult(parsed.delta, state => validLiveResult(result, state, parsed.identity),true)
+      : deserializeLiveCandidateDelta(parsed.delta);
     if (!delta || !delta.development || delta.archive?.mode !== 'sport-stable' || parsed.identity !== candidateIdentity(delta)) return null;
     const {crownSeries:rawSeries,...stored}=parsed;
     const crownSeries=readCrownSeries(rawSeries,delta);
@@ -264,6 +274,7 @@ export function decodeCandidate(raw: string): CandidateSave | null {
         (save.earth !== undefined && (!save.rpg || !save.earth || typeof save.earth.id !== 'string' || !save.earth.id.startsWith(save.identity + ':earth:') ||
           save.rpg.claimedTraining.includes(save.earth.id) || !Number.isSafeInteger(save.earth.remaining) ||
           save.earth.remaining < 1 || save.earth.remaining > 60000))) return null;
+    if (hasHeroMasteryMark(delta.draft) && (!preparedLiveSetup(delta,save.rpg) || save.crownSeries?.active)) return null;
     if (result?.source === 'live' && (Boolean(save.rpg) !== Boolean(result.preparationRpg) ||
         (save.rpg && (!save.rpg.earnedSets.includes(result.record.matchId) || result.preparationRpg?.sets !== delta.matchSeq - 1)))) return null;
     if (delta.draft ? !Number.isSafeInteger(save.reservation) || (save.reservation ?? 0) < 1 : save.reservation !== null) return null;
@@ -277,8 +288,15 @@ export function decodeCandidate(raw: string): CandidateSave | null {
     if (save.interrupted) {
       const { checkpoint, finished } = save.interrupted;
       const setup = preparedLiveSetup(delta, save.rpg);
-      const matches = setup && checkpoint?.slot === setup.seed && [...PHYSICAL_SCALES, CONVERGENCE_SCALE, 'pair-relative' as const].some(scale => (!setup.courtSideV1 || scale === CONVERGENCE_SCALE) && checkpoint.setupDigest === setupDigestOf(setup, scale)) &&
+      const matches = setup && checkpoint && matchesHeroMasteryMark(setup,checkpoint) && checkpoint.slot === setup.seed && [...PHYSICAL_SCALES, CONVERGENCE_SCALE, 'pair-relative' as const].some(scale => ((!setup.courtSideV1 && !hasHeroMasteryMark(setup)) || scale === CONVERGENCE_SCALE) && checkpoint.setupDigest === setupDigestOf(setup, scale)) &&
         Array.isArray(checkpoint.attempts);
+      if (hasHeroMasteryMark(setup) || hasHeroMasteryMark(checkpoint) ||
+          hasHeroMasteryMark(finished) || hasHeroMasteryMark(finished?.setup)) {
+        if (!matches || checkpoint.setupDigest !== setupDigestOf(setup,CONVERGENCE_SCALE) ||
+            (finished && (!matchesHeroMasteryMark(setup,finished.setup) ||
+              finished.slot !== checkpoint.slot || finished.setupDigest !== checkpoint.setupDigest ||
+              digestOf(finished.attempts) !== digestOf(checkpoint.attempts) || !verifyLiveRecord(finished).ok))) return null;
+      }
       // Never drop or reinterpret a marked prefix and then replay its consumed attempts.
       if ((checkpoint && Object.hasOwn(checkpoint,'changeover')) ||
           (finished && (finished.version === 2 || Object.hasOwn(finished,'changeover')))) {

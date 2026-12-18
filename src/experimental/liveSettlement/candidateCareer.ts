@@ -1,3 +1,4 @@
+import { hasHeroMasteryMark, isNamedOrdinaryPair, matchesHeroMasteryMark } from '../livePractice/heroMasteryV1';
 import { hasOpponentPolicyMark } from '../livePractice/opponentPolicyV1';
 import { appliedTrialClaim, signVerifiedTrial, type VerifiedTrialPartner } from './verifiedTrialPartner';
 import { cancelCrownSeries, playCrownSeriesRound, startCrownSeries } from '../livingWorld7/postCrownSeries';
@@ -11,7 +12,7 @@ import { createArchiveCareer } from '../v10g/sportFirst';
 import { startHomeProgram } from '../v10c/development';
 import { advanceDelta, type DeltaAdvanceOptions, DELTA_PLANS, lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch, startDeltaTour, cancelDeltaTour, type DeltaState, type DeltaTourFormat } from '../w19/deltaEngine';
 import { deserializeDelta } from '../w19/deltaStorage';
-import { applyCandidateLive, candidateTrialPartner, CANDIDATE_SLOT, decodeCandidate, encodeCandidate, hasRawDormantOpponentPolicy, wrapCandidate } from './candidateSave';
+import { applyCandidateLive, candidateTrialPartner, CANDIDATE_SLOT, decodeCandidate, encodeCandidate, hasRawDormantOpponentPolicy, hasRawHeroDraft, hasRawHeroMastery, wrapCandidate } from './candidateSave';
 import type { CandidateSave } from './candidateSave';
 import type { CareerAuthority, CareerRow } from './authority';
 import { boundLiveSetup, preparedLiveSetup } from './deltaAdapter';
@@ -78,7 +79,7 @@ function advance(save: CandidateSave, now: number, progression?: CandidateProgre
 /** The single time-advance step (exported for tests and engine-only pacing fixtures). */
 export const advanceCandidate = advance;
 
-function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: number): CandidateSave | null {
+function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: number, heroMasteryEnabled = false): CandidateSave | null {
   const s = save.delta;
   let delta = s;
   let crownSeries = save.crownSeries;
@@ -107,9 +108,17 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
       if (prepared === s) return null;
       const locked = lockDeltaTactic(prepared, action.args[1]);
       const side = action.courtSideV1;
-      if (side === undefined) return { ...save, delta: locked, reservation: nextRevision };
-      if ((side !== 'left' && side !== 'right') || s.athlete.economy.ledgerVersion !== 2 || !save.rpg || !locked.draft || !preparedLiveSetup(locked, save.rpg)) return null;
-      return { ...save, delta: { ...locked, draft: { ...locked.draft, courtSideV1: side } }, reservation: nextRevision };
+      const draft = locked.draft;
+      const setup = side !== undefined || heroMasteryEnabled ? preparedLiveSetup(locked, save.rpg) : undefined;
+      if (side !== undefined && ((side !== 'left' && side !== 'right') || s.athlete.economy.ledgerVersion !== 2 || !save.rpg || !draft || !setup)) return null;
+      const hero = heroMasteryEnabled && draft && setup?.progression?.angle === true &&
+        s.athlete.economy.ledgerVersion === 2 && !draft.champion && !draft.arenaEvent && !s.tour?.active &&
+        !s.trialPartner && !save.crownSeries?.active && draft.partnerId === s.athlete.selectedPartnerId &&
+        isNamedOrdinaryPair(s.cleared,draft.rivalName);
+      const delta = draft && (side !== undefined || hero) ? {
+        ...locked, draft: { ...draft, ...(side === undefined ? {} : {courtSideV1:side}), ...(hero ? {heroMasteryV1:1 as const} : {}) },
+      } : locked;
+      return { ...save, delta, reservation: nextRevision };
     }
     case 'sign-trial-partner': {
       const fact=candidateTrialPartner(save);
@@ -135,7 +144,7 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
       return {...save,crownSeries:cancelled.active || cancelled.latest ? cancelled : undefined};
     }
     case 'canonical':
-      if (save.rpg && preparedLiveSetup(s, save.rpg)) return null;
+      if (hasHeroMasteryMark(s.draft) || (save.rpg && preparedLiveSetup(s, save.rpg))) return null;
       if (!save.interrupted?.finished && s.draft?.selected && DELTA_PLANS.includes(s.draft.selected)) delta = settleDeltaMatch(s, s.draft.selected, action.captureTour === true);
       break;
     case 'develop':
@@ -202,7 +211,7 @@ export class CandidateCareer {
   constructor(private readonly authority: CareerAuthority, private readonly convergence = false, private readonly strictLive = false,
     private readonly extension?: CandidateExtension, private readonly allowCourtSide = false,
     private readonly allowPointPlans = false,
-    private readonly outcomes: Readonly<{ crownSeries?: boolean; liveChangeover?: boolean; signedTrial?: boolean }> = {}) {}
+    private readonly outcomes: Readonly<{ crownSeries?: boolean; liveChangeover?: boolean; signedTrial?: boolean; heroMasteryV1?: boolean }> = {}) {}
 
   private advanced(save: CandidateSave, now: number): CandidateSave {
     const next = advance(save, now, this.extension?.progression?.(save));
@@ -227,7 +236,7 @@ export class CandidateCareer {
           checkpoint.changeover?.afterAttempt !== prior.length
         : checkpoint.attempts.length <= prior.length || canonicalJson(previous?.changeover ?? null) !== canonicalJson(checkpoint.changeover ?? null)) return null;
     if (finished) {
-      if (checkpoint.slot !== finished.slot || checkpoint.setupDigest !== finished.setupDigest ||
+      if (!matchesHeroMasteryMark(setup,finished.setup) || checkpoint.slot !== finished.slot || checkpoint.setupDigest !== finished.setupDigest ||
           canonicalJson(checkpoint.attempts) !== canonicalJson(finished.attempts) ||
           canonicalJson(checkpoint.changeover ?? null) !== canonicalJson(finished.changeover ?? null) || !verifyLiveRecord(finished).ok) return null;
       return { committed: true } as const;
@@ -294,17 +303,18 @@ export class CandidateCareer {
     if (action.type.startsWith('crown-series-') && !this.outcomes.crownSeries) return { status: 'rejected' };
     if (action.type === 'checkpoint' && (!action.checkpoint || !Array.isArray(action.checkpoint.attempts) ||
         hasOpponentPolicyMark(action.checkpoint) || hasOpponentPolicyMark(action.finished) || hasOpponentPolicyMark(action.finished?.setup) ||
-        (!this.strictLive && (action.checkpoint.changeover || action.finished?.changeover))))
+        (!this.strictLive && (action.checkpoint.changeover || action.finished?.changeover || hasHeroMasteryMark(action.checkpoint) || hasHeroMasteryMark(action.finished?.setup)))))
       return { status: 'rejected' };
     if (action.type === 'apply-point-plan' && !this.allowPointPlans) return { status: 'rejected' };
     const before = snapshot.save;
     const ext = this.extension;
     if (ext?.incompatible?.(before)) return { status: 'rejected' };
     const progressed = now === undefined || action.type === 'advance' ? before : this.advanced(before, now);
-    let save = !ext ? nextSave(progressed, action, snapshot.row.rev + 1)
+    const heroMastery = this.strictLive && this.outcomes.heroMasteryV1 && !this.outcomes.liveChangeover;
+    let save = !ext ? nextSave(progressed, action, snapshot.row.rev + 1, heroMastery)
       : action.type === 'ext' ? ext.act(ext.reconcile(progressed), action.op)
       : action.type === 'advance' ? (before.delta.draft ? null : this.advanced(before, action.now))
-      : nextSave(progressed, action, snapshot.row.rev + 1);
+      : nextSave(progressed, action, snapshot.row.rev + 1, heroMastery);
     if (!save || save === before) return { status: 'rejected' };
     if (ext) save = ext.reconcile(save);
     try {
@@ -333,7 +343,7 @@ export class CandidateCareer {
     if (!current) return 'unavailable';
     if (current.rev !== expectedRev) return 'stale';
     const old = decodeCandidate(current.payload);
-    if (!old && (hasRawLiveChangeover(current.payload) || hasRawDormantOpponentPolicy(current.payload))) return 'rejected';
+    if (!old && (hasRawLiveChangeover(current.payload) || hasRawDormantOpponentPolicy(current.payload) || hasRawHeroMastery(current.payload))) return 'rejected';
     if (old && (!this.acceptsChangeover(old) || this.extension?.incompatible?.(old))) return 'rejected';
     const oldIdentity = Number(old?.identity) || 0;
     return this.commit(expectedRev, encodeCandidate(this.initial(Math.max(now, oldIdentity + 1))));
@@ -342,7 +352,7 @@ export class CandidateCareer {
   async recoverCorrupt(now = Date.now()): Promise<CandidateWrite> {
     const row = await this.authority.read(CANDIDATE_SLOT).catch(() => undefined);
     if (!row) return 'unavailable';
-    if (hasRawLiveChangeover(row.payload) || hasRawDormantOpponentPolicy(row.payload) || decodeCandidate(row.payload)) return 'rejected';
+    if (hasRawLiveChangeover(row.payload) || hasRawDormantOpponentPolicy(row.payload) || hasRawHeroMastery(row.payload) || decodeCandidate(row.payload)) return 'rejected';
     return this.commit(row.rev, encodeCandidate(this.initial(now)));
   }
 
@@ -363,7 +373,7 @@ export class CandidateCareer {
           if (!save || this.extension.incompatible(save)) return false;
         }
         const result = payload.result;
-        if ((record.changeover || payload.interrupted?.checkpoint?.changeover) && payload.reservation === reservation &&
+        if ((record.changeover || payload.interrupted?.checkpoint?.changeover || hasHeroMasteryMark(record.setup) || hasRawHeroDraft(payload.delta)) && payload.reservation === reservation &&
             (!payload.interrupted?.finished || canonicalJson(payload.interrupted.finished) !== canonicalJson(record))) return false;
         return payload.reservation === reservation || (result?.source === 'live' &&
           result.receipt?.reservation === reservation && result.receipt?.matchId === record.matchId);
