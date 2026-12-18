@@ -8,7 +8,7 @@ import type { DeltaState } from '../w19/deltaEngine';
 import { careerLevel, careerXpThreshold, famePermille, isMilestone, nextMilestone, TRACKS, type Track } from './economy';
 import {
   allAtTierMax, audienceCentsH, configOf, contentBlocked, moveQuote, quote, sponsorCentsH, trackLevel, trackYield,
-  collectable, passiveCapacity, uniqueMilestones, INC_VERSION_V2, type IncOp, type IncState,
+  collectable, homeRankProject, passiveCapacity, uniqueMilestones, INC_VERSION_V2, type IncOp, type IncState,
 } from './state';
 import { movePrice, tierCap, tierStart } from './economy';
 import { choiceCopy } from './choiceCopy';
@@ -138,7 +138,8 @@ function CollectBank({ prop, state, plan, disabled, available, compact, t }: {
   </button>;
 }
 
-export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthCapped, reviewTrainerDrill, movePreparation, fundedRepeat, drillPlan, restoreDrillPlan, lifestyleB = false, clubhouse = false }: {
+export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthCapped, reviewTrainerDrill, movePreparation, fundedRepeat, drillPlan, restoreDrillPlan, rankProjectReview, lifestyleB = false, clubhouse = false }: {
+  rankProjectReview?: { rival: string; open: (axis: PrimaryAxisId, keyboard: boolean, committed?: DeltaState) => void };
   fundedRepeat?: FundedRepeat;
   drillPlan?: DrillPlanTarget;
   restoreDrillPlan?: { rival: string; open: () => void };
@@ -147,6 +148,9 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
   reviewTrainerDrill?: { axis: PrimaryAxisId; open: (keyboard: boolean) => void }; clubhouse?: boolean; earthActive?: boolean; earthCapped?: boolean; prop: IncrementalProp; state: DeltaState; ru: boolean; t: T; disabled: boolean }) {
   const { inc, cashCents, act } = prop;
   const repeatAxis = clubhouse && fundedRepeat && !disabled && !earthActive ? fundedHomeRepeatAxis(inc, state) : undefined;
+  const rankBuyPending = useRef(false);
+  const rankProject = clubhouse && rankProjectReview && !earthActive && !disabled
+    ? AXES.map(axis => homeRankProject(state, inc, axis)).find(plan => plan !== undefined) : undefined;
   const c = configOf(inc);
   const cap = tierCap(c, inc.tier);
   const goal = tierStart(c, inc.tier) + cap + 1; // the level shown on a full trainer in this home
@@ -249,6 +253,32 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
             <Coins size={14} aria-hidden="true" /> <span className="x2-num">+{compact(available)}</span>
           </button>}
       </header>
+      {rankProject && rankProjectReview && <section className="inc2-row" data-testid="inc2-rank-project"
+        aria-label={t('Train for the next rank', 'Тренировка до следующего ранга')}>
+        <div>
+          <strong>{trackCopy(t,rankProject.track)[0]} · {t('Next rank', 'Следующий ранг')} {rankProject.rank+1}</strong>
+          <p className="x2-small">{t('Choose how to train before ', 'Выберите тренировку перед матчем против ')}{rankProjectReview.rival}.
+            {' '}{t('Both routes use the same 60-second drills, started individually.', 'В обоих вариантах занятия по 60 секунд запускаются отдельно.')}</p>
+          <button type="button" className="x2-btn is-quiet" style={{minHeight:44}} data-testid="inc2-rank-project-reserve"
+            onClick={event => {
+              if (!rankBuyPending.current) rankProjectReview.open(rankProject.track,event.detail === 0);
+            }}>{t(`Keep Cash · ${rankProject.keep} drills`, `Сохранить деньги · ${rankProject.keep} занятия`)}</button>
+          <button type="button" className="x2-btn" style={{minHeight:44}} data-testid="inc2-rank-project-buy"
+            onClick={event => {
+              if (rankBuyPending.current) return;
+              const keyboard = event.detail === 0;
+              rankBuyPending.current=true;
+              void Promise.resolve(act({op:'buy',track:rankProject.track,count:1,rankProject})).then(applied => {
+                if (applied && typeof applied === 'object' && 'athlete' in applied) {
+                  const committed = applied as DeltaState;
+                  if (committed.txSeq === rankProject.tx+1 && committed.athlete.economy.cashCents === rankProject.cash-rankProject.cost)
+                    rankProjectReview.open(rankProject.track, keyboard, committed);
+                }
+              }, () => {/* Existing action reports failure. */}).finally(() => {rankBuyPending.current=false;});
+            }}>{t(`Buy one level for ${compact(rankProject.cost)} · ${rankProject.invest} drills`,
+              `Купить уровень за ${compact(rankProject.cost)} · занятий: ${rankProject.invest}`)}</button>
+        </div>
+      </section>}
       {bankPlan && bankTarget && <section data-testid="inc2-bank-investment" className="inc2-row" aria-label={t('Use earned income', 'Использовать накопленный доход')}>
         <small id="inc2-bank-investment-note">
           {t(`Already in the bank: ${formatCashCents(bankPlan.bank)}. Collect only. Buying is separate.`,

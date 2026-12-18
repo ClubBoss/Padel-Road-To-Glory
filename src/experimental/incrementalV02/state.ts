@@ -33,7 +33,8 @@ import {
 import type { RpgState } from '../../lib/legacies/progression';
 import { digestOf } from '../liveSettlement/digest';
 import type { CandidateProgression } from '../liveSettlement/candidateCareer';
-import type { EffortCurve } from '../v10c/development';
+import type { PrimaryAxisId } from '../../core/types';
+import { AXES, DEVELOPMENT_CAP, effortProgress, homeEffort, type EffortCurve } from '../v10c/development';
 import { incomeRate, type DeltaState } from '../w19/deltaEngine';
 import {
   accrue, audienceRate, bankCapacity, bulkQuote, contentFans, CONTROL_160, CONTROL_160_V2, effortRequirement,
@@ -468,7 +469,7 @@ export function reconcile<H extends IncHost>(
 }
 
 export type IncOp =
-  | { op: 'buy'; track: Track; count: number | 'max' }
+  | { op: 'buy'; track: Track; count: number | 'max'; rankProject?: HomeRankProject }
   | { op: 'move' }
   | { op: 'content' }
   | { op: 'cancel-content' }
@@ -481,6 +482,31 @@ export function quote(s: IncState, cash: number, t: Track, count: number | 'max'
   const g = globalOrdinal(c, s.tier, s.local[t] + q.count);
   return { ...q, afterYield: yieldAt(c, g), afterLevel: g + 1 };
 }
+export type HomeRankProject = Readonly<{
+  career: number; seq: number; tx: number; tier: number; track: PrimaryAxisId; trainer: number;
+  rank: number; effort: number; remaining: number; cash: number; cost: number; keep: number; invest: number;
+}>;
+
+/** Existing economic choices only: a single level must remove exactly one full Short. */
+export function homeRankProject(state: DeltaState, inc: IncState, track: PrimaryAxisId): HomeRankProject | undefined {
+  if (inc.version !== INC_VERSION_V2 || !AXES.includes(track) || !state.development || !state.matchSeq ||
+      state.trialPartner || state.tour?.active || inc.content || contentBlocked({delta:state,inc})) return;
+  const rank = state.athlete.axes[track];
+  if (rank >= DEVELOPMENT_CAP) return;
+  const cash = state.athlete.economy.cashCents;
+  const one = quote(inc, cash, track, 1);
+  if (one.count !== 1 || one.cost <= 0) return;
+  const { effort, goal } = effortProgress(state, track, incCurve(configOf(inc), inc));
+  const remaining = goal - effort;
+  if (remaining <= 0) return;
+  const base = homeEffort(state, track);
+  const steps = (yieldAtLevel: number) => Math.ceil(remaining / (base + trainingBonus(base, yieldAtLevel)));
+  const keep = steps(trackYield(inc, track)), invest = steps(one.afterYield);
+  if (keep > 3 || invest < 1 || keep !== invest + 1) return;
+  return {career:state.athlete.createdAtMs, seq:state.matchSeq, tx:state.txSeq, tier:inc.tier, track,
+    trainer:trackLevel(inc, track), rank, effort, remaining, cash, cost:one.cost, keep, invest};
+}
+
 export function moveQuote(s: IncState): number | null {
   return allAtTierMax(s) ? movePrice(configOf(s), s.tier) : null;
 }
@@ -493,6 +519,11 @@ export function act<H extends IncHost>(h: H, o: IncOp, supportedVersion?: IncVer
   switch (o.op) {
     case 'buy': {
       if (d.draft || !TRACKS.includes(o.track) || (o.count !== 'max' && (!Number.isSafeInteger(o.count) || o.count < 1))) return null;
+      if (o.rankProject) {
+        if (o.count !== 1 || h.earth || o.track !== o.rankProject.track) return null;
+        const actual = homeRankProject(d, inc, o.rankProject.track);
+        if (!actual || !(Object.keys(actual) as Array<keyof HomeRankProject>).every(key => actual[key] === o.rankProject?.[key])) return null;
+      }
       const q = quote(inc, d.athlete.economy.cashCents, o.track, o.count);
       if (q.count < 1 || (o.count !== 'max' && q.count !== o.count)) return null;
       const paid = ledgerMove(d, q.cost, 'v02-' + o.track + '-' + q.count, 'inc-debit');

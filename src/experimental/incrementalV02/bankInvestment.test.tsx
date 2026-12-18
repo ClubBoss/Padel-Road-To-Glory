@@ -3,8 +3,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { createInitialLedger } from '../../core/economy/ledger';
 import { wrapCandidate } from '../liveSettlement/candidateSave';
 import { createArchiveCareer } from '../v10g/sportFirst';
-import { startHomeProgram } from '../v10c/development';
-import { moveQuote, act, configOf, INC_VERSION_V2, incCurve, reconcile } from './state';
+import { advanceDevelopment, HOME_MS, startHomeProgram } from '../v10c/development';
+import { moveQuote, act, homeRankProject, configOf, INC_VERSION_V2, incCurve, reconcile } from './state';
 import type { IncSave } from './extension';
 import { IncHomePanel } from './IncHomePanel';
 import { confirmedBankReview, planBankInvestment } from './bankInvestment';
@@ -78,4 +78,44 @@ it('preserves existing economic action ordering: Collect credits only; later Buy
   expect(bought.inc.local.power).toBe(1);
   expect(bought.delta.development).toEqual(h.delta.development);
   expect(confirmedBankReview(offer,bought.inc,bought.delta)).toBeUndefined();
+});
+
+it('composes an existing one-level trainer purchase with two real short drills versus three on the reserve branch',()=>{
+  // Synthetic matched wallet/rank fixture, not a played or earned-career witness.
+  const h=prepared(2100,0);
+  const plan=homeRankProject(h.delta,h.inc,'power')!;
+  expect(plan).toMatchObject({rank:3,remaining:25,cash:2100,cost:2000,keep:3,invest:2});
+  const review={rival:'Nora & Sam',open:vi.fn()};
+  const html=panel(h,{rankProjectReview:review});
+  expect(html).toContain('Keep Cash · 3 drills');
+  expect(html).toContain('2 drills');
+  expect(panel(h)).not.toContain('inc2-rank-project');
+  expect(panel(h,{rankProjectReview:review,disabled:true})).not.toContain('inc2-rank-project');
+  expect(review.open).not.toHaveBeenCalled();
+
+  const op={op:'buy',track:'power',count:1,rankProject:plan} as const;
+  const bought=act(h,op,INC_VERSION_V2)!;
+  expect(bought.delta.athlete.economy.cashCents).toBe(100);
+  expect(bought.delta.txSeq).toBe(h.delta.txSeq+1);
+  expect(act(bought,op,INC_VERSION_V2)).toBeNull();
+  expect(act({...h,delta:{...h.delta,matchSeq:3}},op,INC_VERSION_V2)).toBeNull();
+  expect(act(h,{...op,count:2},INC_VERSION_V2)).toBeNull();
+  expect(homeRankProject(prepared(1999,0).delta,h.inc,'power')).toBeUndefined();
+  const runs=(host:typeof h,count:number)=>{
+    let delta=host.delta;
+    const progression=incCurve(configOf(host.inc),host.inc);
+    for(let index=0;index<count;index++){
+      expect(delta.athlete.axes.power).toBe(3);
+      const active = startHomeProgram(delta,'power');
+      expect(active.development?.home?.remainingMs).toBe(HOME_MS);
+      delta=advanceDevelopment(active,HOME_MS,false,progression);
+    }
+    expect(delta.athlete.axes.power).toBe(4);
+    expect(delta.development?.home).toBeNull();
+    expect(delta.draft).toBeNull();
+    expect(delta.matchSeq).toBe(h.delta.matchSeq);
+    return delta;
+  };
+  expect(runs(h,3).athlete.economy.cashCents).toBe(2100);
+  expect(runs(bought,2).athlete.economy.cashCents).toBe(100);
 });

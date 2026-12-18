@@ -1110,6 +1110,23 @@ export function WaveX2CareerView({
           })();
         },
       } : undefined;
+  const homeRankFlag = lifestyleB && typeof location !== 'undefined' && ['localhost','127.0.0.1','[::1]'].includes(location.hostname) &&
+    new URLSearchParams(location.search).getAll('homeRank1').join(',') === '1';
+  const rankProjectTarget = homeRankFlag && tab === 'home' && preparationNamespace && developmentPreparationEnabled &&
+    completeRpg && convergence && convergence.earth === undefined && !drillOpen && !pendingPlay && !problemText &&
+    !onReopen && !modal && !trialPick && trainingTarget?.live && trainingTarget.ordinaryName === trainingTarget.rivalName &&
+    !trainingTarget.champion && !trainingTarget.arenaEvent && !trainingTarget.elite
+    ? developmentPreparationTarget(state, trainingTarget, 'live', plan, courtSideEnabled ? courtSide : undefined) : undefined;
+  const rankProjectScope = useRef('');
+  rankProjectScope.current = rankProjectTarget ? JSON.stringify([preparationNamespace, rankProjectTarget]) : '';
+  const rankProjectKey = rankProjectScope.current;
+  const rankProjectReview = rankProjectTarget ? {rival:rankProjectTarget.rival, open: (axis:PrimaryAxisId, keyboard:boolean, committed?:DeltaState) => {
+    if (rankProjectScope.current !== rankProjectKey || !preparationChoice(committed ?? state,rankProjectTarget,true)) return;
+    setChoice(undefined);
+    rememberPreparation(rankProjectTarget);
+    setTrainingFocusRequest({axis,keyboard});
+    go('athlete','training');
+  }} : undefined;
   const gearReady = nextTrainingUx && !disabled && incremental?.inc.version === INC_VERSION_V2
     && trainingMode && trainingTarget && !pendingPlay && !state.draft && !state.tour?.active && !onReopen && !problemText;
   const trainingMatch = receipt ? developmentMatch : undefined;
@@ -1375,7 +1392,7 @@ export function WaveX2CareerView({
             onUpgradeHome={() => void onDevelop(improveDeltaHome)}
             onCollect={() => void onDevelop(collectDelta)}
             incremental={incremental ? { tier: incremental.inc.tier, tiers: configOf(incremental.inc).maxTiers,
-              panel: <IncHomePanel clubhouse={clubhouse} reviewTrainerDrill={trainerDrillReview} movePreparation={movePreparation} fundedRepeat={fundedRepeat} drillPlan={drillPlan} restoreDrillPlan={restoreDrillPlan} lifestyleB={lifestyleB && !drillOpen && !problemText && !pendingPlay} earthActive={convergence?.earth !== undefined} earthCapped={Boolean(convergence && convergence.rpg.effort.endurance >= 90)} prop={incremental} state={state} ru={ru} t={t} disabled={disabled || Boolean(onReopen)} /> } : undefined}
+              panel: <IncHomePanel clubhouse={clubhouse} rankProjectReview={rankProjectReview} reviewTrainerDrill={trainerDrillReview} movePreparation={movePreparation} fundedRepeat={fundedRepeat} drillPlan={drillPlan} restoreDrillPlan={restoreDrillPlan} lifestyleB={lifestyleB && !drillOpen && !problemText && !pendingPlay} earthActive={convergence?.earth !== undefined} earthCapped={Boolean(convergence && convergence.rpg.effort.endurance >= 90)} prop={incremental} state={state} ru={ru} t={t} disabled={disabled || Boolean(onReopen)} /> } : undefined}
           />
         )}
         {tab === 'athlete' && athleteTab === 'training' && !premiumAthlete && convergence && <LegacyAthlete cupWithRpg={experience} rpg={convergence.rpg}
