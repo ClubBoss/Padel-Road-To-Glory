@@ -1183,8 +1183,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             onClick={() => controls.current?.back()}>
             {translated('Back to rival profile', 'К профилю соперников')}
           </button>}
-          {disposable && resultStage
-            ? <SetResultAction stage={resultStage} ru={locale === 'ru'} onOpen={disposable.onBack} />
+          {scoreSides
+            ? disposable && resultStage && <SetResultAction stage={resultStage} ru={locale === 'ru'} onOpen={disposable.onBack} />
             : disposable?.rewardReady && hud.set?.winner && <button type="button" onClick={disposable.onBack}>
               {translated('View reward', 'Посмотреть награду')}
             </button>}
