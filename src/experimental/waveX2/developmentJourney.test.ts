@@ -34,4 +34,14 @@ describe('long-term development journey (display only)', () => {
     expect(journeyPhase(state)).toBe('early');
     expect(JSON.stringify(state)).toBe(snapshot);
   });
+
+  it('relates an attribute goal to the free Home route without counting paid help', () => {
+    const state = base();
+    const development = { version: 1, effort: { power: 0, agility: 0, control: 0 }, equipment: [], home: null, coach: null, appointments: 0, rechargeMs: 0 } as NonNullable<DeltaState['development']>;
+    const goal = developmentJourney({ ...state, development }).objectives.find(o => o.id === 'lift-weakest')!;
+    expect(goal.drills).toBeGreaterThan(0);
+    const owned = developmentJourney({ ...state, development: { ...development, equipment: ['power', 'agility', 'control'] } }).objectives.find(o => o.id === 'lift-weakest')!;
+    expect(owned.drills!).toBeLessThan(goal.drills!);
+    expect(developmentJourney({ ...state, development: undefined }).objectives.find(o => o.id === 'lift-weakest')?.drills).toBeUndefined();
+  });
 });

@@ -1,5 +1,5 @@
 import { ARCHIVE_SLOTS, archiveModel } from '../bplus/archive';
-import { AXES, DEVELOPMENT_CAP } from '../v10c/development';
+import { AXES, DEVELOPMENT_CAP, effortProgress, homeEffort, type EffortCurve } from '../v10c/development';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import type { DeltaState } from '../w19/deltaEngine';
 
@@ -9,6 +9,9 @@ export type JourneyObjective = Readonly<{
   kind: 'attribute' | 'kit' | 'career';
   have: number;
   need: number;
+  /** Attribute goals: free Home drills to reach the next rank at the base (unpaid) yield. */
+  axis?: Axis;
+  drills?: number;
   en: string;
   ru: string;
 }>;
@@ -32,7 +35,7 @@ export function journeyPhase(state: DeltaState): JourneyPhase {
  * Up to three open objectives that differ by phase, each backed by an existing record
  * (axis ranks, owned/worn archive items, cleared frontiers, titles). Completed ones drop out.
  */
-export function developmentJourney(state: DeltaState): { phase: JourneyPhase; objectives: JourneyObjective[] } {
+export function developmentJourney(state: DeltaState, curve?: EffortCurve): { phase: JourneyPhase; objectives: JourneyObjective[] } {
   const phase = journeyPhase(state);
   const ranks = AXES.map(axis => ({ axis, rank: state.athlete.axes[axis] }));
   const weakest = [...ranks].sort((a, b) => a.rank - b.rank || AXES.indexOf(a.axis) - AXES.indexOf(b.axis))[0]!;
@@ -47,7 +50,12 @@ export function developmentJourney(state: DeltaState): { phase: JourneyPhase; ob
   const list: JourneyObjective[] = [];
   const raise = (id: string, row: { axis: Axis; rank: number }, kind: string): JourneyObjective => {
     const need = stepFor(row.rank);
-    return { id, kind: 'attribute', have: row.rank, need,
+    let drills: number | undefined;
+    if (state.development && row.rank < DEVELOPMENT_CAP) {
+      const { effort, goal } = effortProgress(state, row.axis, curve), base = homeEffort(state, row.axis);
+      if (goal > effort && base > 0) drills = Math.ceil((goal - effort) / base);
+    }
+    return { id, kind: 'attribute', axis: row.axis, ...(drills ? { drills } : {}), have: row.rank, need,
       en: `${kind} ${NAME.en[row.axis]} to rank ${need}`, ru: `${kind === 'Raise' ? 'Поднять' : 'Углубить'}: ${NAME.ru[row.axis]} до ранга ${need}` };
   };
   if (phase === 'early') {
