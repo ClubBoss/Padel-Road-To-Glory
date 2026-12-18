@@ -1,5 +1,5 @@
 import { hasHeroMasteryMark, isNamedOrdinaryPair } from '../livePractice/heroMasteryV1';
-import { hasOpponentPolicyMark } from '../livePractice/opponentPolicyV1';
+import { hasOpponentPolicyMark, readOpponentPolicyV1 } from '../livePractice/opponentPolicyV1';
 import {talentBit,RPG_AXES} from '../../core/match/rpgEffects';
 import { validArchive } from '../bplus/archive';
 import {validRpg} from '../v10i/rpg';
@@ -31,8 +31,8 @@ export function deserializeDelta(raw: string): DeltaState | null {
 }
 
 /** For a separate versioned format that stores and validates its latest result outside DeltaState. */
-export function deserializeDeltaWithExternalResult(raw: string, verifyResult: (state: DeltaState) => boolean, allowHeroMastery = false): DeltaState | null {
-  return readDelta(raw, verifyResult, allowHeroMastery);
+export function deserializeDeltaWithExternalResult(raw: string, verifyResult: (state: DeltaState) => boolean, allowD23Live = false): DeltaState | null {
+  return readDelta(raw, verifyResult, allowD23Live);
 }
 
 /** CandidateCareer alone owns decoding an unplayed D23 Live preparation. */
@@ -40,7 +40,7 @@ export function deserializeLiveCandidateDelta(raw: string): DeltaState | null {
   return readDelta(raw,undefined,true);
 }
 
-function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => boolean, allowHeroMastery = false): DeltaState | null {
+function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => boolean, allowD23Live = false): DeltaState | null {
   try {
     const envelope = JSON.parse(raw) as { payload?: string; checksum?: string };
     if (typeof envelope.payload !== 'string' || computeChecksum(envelope.payload) !== envelope.checksum) return null;
@@ -178,9 +178,12 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
     } else if (s.matchSeq !== 0 && !verifyExternalResult) return null;
     if (s.draft) {
       const d = s.draft;
-      // No policy may be stripped or reinterpreted by the current Live/Quick decoder.
-      if (hasOpponentPolicyMark(d)) return null;
-      if (hasHeroMasteryMark(d) && (!allowHeroMastery || d.heroMasteryV1 !== 1 || !d.selected ||
+      // D23 marks belong only to eligible, singly versioned Live preparations.
+      if (hasOpponentPolicyMark(d) && (!allowD23Live || !readOpponentPolicyV1(d.opponentPolicyV1) ||
+          hasHeroMasteryMark(d) || !d.selected || d.champion || d.arenaEvent || s.tour?.active ||
+          s.trialPartner || d.partnerId !== s.athlete.selectedPartnerId || s.athlete.economy.ledgerVersion !== 2 ||
+          !s.development || s.archive?.mode !== 'sport-stable' || !isNamedOrdinaryPair(s.cleared,d.rivalName))) return null;
+      if (hasHeroMasteryMark(d) && (!allowD23Live || d.heroMasteryV1 !== 1 || !d.selected ||
           d.champion || d.arenaEvent || s.tour?.active || s.trialPartner || d.partnerId !== s.athlete.selectedPartnerId ||
           s.athlete.economy.ledgerVersion !== 2 || !s.development || s.archive?.mode !== 'sport-stable' ||
           !isNamedOrdinaryPair(s.cleared,d.rivalName))) return null;

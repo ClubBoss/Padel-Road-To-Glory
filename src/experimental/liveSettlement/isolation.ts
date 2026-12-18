@@ -1,11 +1,11 @@
 import { hasHeroMasteryMark, matchesHeroMasteryMark } from '../livePractice/heroMasteryV1';
-import { hasOpponentPolicyMark } from '../livePractice/opponentPolicyV1';
+import { hasOpponentPolicyMark, matchesOpponentPolicyMark, readOpponentPolicyV1 } from '../livePractice/opponentPolicyV1';
 import { validChangeover } from './liveChangeover';
 import { canonicalJson } from './digest';
 import type { RecorderCheckpoint, LiveMatchRecord } from './record';
 import { DEFAULT_SCALE, LIMITS_V3, attemptsWithinBudget, LiveMatchRecorder, setupDigestOf } from './record';
 import type { PracticePoint } from '../livePractice/simulation';
-import { isPhysicalScale, validHeroMasterySetup, type ScaleId, type SportingSetup } from '../livePractice/sportingSetup';
+import { isPhysicalScale, validHeroMasterySetup, validOpponentPolicySetup, type ScaleId, type SportingSetup } from '../livePractice/sportingSetup';
 
 /**
  * Interrupted-match isolation and quarantine. Everything here lives under its own keys and never reads or writes a
@@ -25,11 +25,16 @@ function safeSet(kv: KV, key: string, value: string): boolean { try { kv.setItem
 function safeGet(kv: KV, key: string): string | null { try { return kv.getItem(key); } catch { return null; } }
 
 export function saveCheckpoint(kv: KV, cp: RecorderCheckpoint): boolean {
-  if (hasOpponentPolicyMark(cp) || (hasHeroMasteryMark(cp) && cp.heroMasteryV1 !== 1)) return false;
+  if ((hasOpponentPolicyMark(cp) && (!readOpponentPolicyV1(cp.opponentPolicyV1) || hasHeroMasteryMark(cp) ||
+      Object.hasOwn(cp,'changeover') || !Array.isArray(cp.attempts))) ||
+      (hasHeroMasteryMark(cp) && cp.heroMasteryV1 !== 1)) return false;
   const prior = safeGet(kv, KEYS.inProgress);
   try {
     const stored = prior && JSON.parse(prior) as RecorderCheckpoint;
-    if (stored && (hasOpponentPolicyMark(stored) || (hasHeroMasteryMark(stored) && !matchesHeroMasteryMark(stored,cp)))) return false;
+    if (stored && (hasOpponentPolicyMark(stored) || hasOpponentPolicyMark(cp)) &&
+        (!matchesOpponentPolicyMark(stored,cp) || stored.slot !== cp.slot || stored.setupDigest !== cp.setupDigest ||
+          !Array.isArray(stored.attempts) || canonicalJson(stored.attempts) !== canonicalJson(cp.attempts.slice(0,stored.attempts.length)))) return false;
+    if (stored && hasHeroMasteryMark(stored) && !matchesHeroMasteryMark(stored,cp)) return false;
   }
   catch { /* Preserve existing replacement of unreadable legacy progress. */ }
   const text = JSON.stringify({ v: 1, ...cp });
@@ -46,19 +51,19 @@ export function resumeRecorder(kv: KV, setup: SportingSetup, scale: ScaleId = DE
   if (!raw) return null;
   try {
     const cp = JSON.parse(raw) as RecorderCheckpoint & { v: number };
-    if (hasOpponentPolicyMark(cp) || hasOpponentPolicyMark(setup)) return null;
+    if (!matchesOpponentPolicyMark(setup,cp)) return null;
     if (cp.v === 1) {
       const rec = restoreCheckpoint(cp, setup, scale);
       if (rec) return rec;
     }
-    if (hasHeroMasteryMark(setup) || hasHeroMasteryMark(cp)) return null;
+    if (hasHeroMasteryMark(setup) || hasHeroMasteryMark(cp) || hasOpponentPolicyMark(setup) || hasOpponentPolicyMark(cp)) return null;
   } catch { /* discard unreadable progress */ }
   clearCheckpoint(kv);
   return null;
 }
 
 export function restoreCheckpoint(cp: RecorderCheckpoint, setup: SportingSetup, scale: ScaleId = DEFAULT_SCALE): LiveMatchRecorder | null {
-  if (hasOpponentPolicyMark(cp) || hasOpponentPolicyMark(setup) || !validHeroMasterySetup(setup,scale)) return null;
+  if (!matchesOpponentPolicyMark(setup,cp) || !validOpponentPolicySetup(setup,scale) || !validHeroMasterySetup(setup,scale)) return null;
   return extendCheckpoint(cp, new LiveMatchRecorder(setup, scale));
 }
 
@@ -67,7 +72,7 @@ export function restoreCheckpoint(cp: RecorderCheckpoint, setup: SportingSetup, 
 export function extendCheckpoint(cp: RecorderCheckpoint, rec: LiveMatchRecorder): LiveMatchRecorder | null {
   try {
     const { setup, scale } = rec;
-    if (hasOpponentPolicyMark(cp) || !matchesHeroMasteryMark(setup,cp) || cp.slot !== setup.seed || cp.setupDigest !== setupDigestOf(setup, scale) || !Array.isArray(cp.attempts) || !attemptsWithinBudget(cp.attempts, isPhysicalScale(scale), LIMITS_V3)) return null;
+    if (!matchesOpponentPolicyMark(setup,cp) || (hasOpponentPolicyMark(setup) && Object.hasOwn(cp,'changeover')) || !matchesHeroMasteryMark(setup,cp) || cp.slot !== setup.seed || cp.setupDigest !== setupDigestOf(setup, scale) || !Array.isArray(cp.attempts) || !attemptsWithinBudget(cp.attempts, isPhysicalScale(scale), LIMITS_V3)) return null;
     const chosen = rec.checkpoint().changeover;
     if (Object.hasOwn(cp,'changeover') && !validChangeover(cp.changeover,setup,scale,cp.attempts.length)) return null;
     if (chosen && (!cp.changeover || canonicalJson(cp.changeover) !== canonicalJson(chosen))) return null;

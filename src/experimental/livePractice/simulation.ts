@@ -1,3 +1,5 @@
+import { readOpponentPolicyV1, type OpponentPolicyV1 } from './opponentPolicyV1';
+import { selectD23RivalAlternative, type D23RivalAlternative, type D23RivalIntent } from './d23RivalAdapter';
 import { preferSoftAngleA1 } from './softAngleA1';
 import { selectD23AthleteMastery } from './d23AthleteMastery';
 import { contextualContact, type ContextualBuild, type ContextualContact } from './contextualV1';
@@ -99,9 +101,11 @@ export const RACKET_CONVERGENCE_V1 = 'racket-convergence-v1' as const;
 export const RACKET_SOFT_ANGLE_A1 = 'racket-soft-angle-a1' as const;
 /** D23 hero-only ordinary Live; adding opponent policy requires a different identity. */
 export const RACKET_D23_HERO_SOFT_ANGLE_V1 = 'racket-d23-hero-soft-angle-v1' as const;
-export type RacketVersion = typeof RACKET_D23_HERO_SOFT_ANGLE_V1 | typeof RACKET_SOFT_ANGLE_A1 | typeof RACKET_CONVERGENCE_V1 | typeof RACKET_POWER_V1 | typeof RACKET_V1 | typeof RACKET_HELD_V1 | typeof RACKET_PREP_B | typeof RACKET_PREP_C | typeof RACKET_CAPABILITY_V1 | typeof RACKET_COORDINATION_V1;
+// D23 bounded rival placement only. Later action-family selection requires a new replay identity.
+export const RACKET_D23_RIVAL_PLACEMENT_V1 = 'racket-d23-rival-placement-v1' as const;
+export type RacketVersion = typeof RACKET_D23_RIVAL_PLACEMENT_V1 | typeof RACKET_D23_HERO_SOFT_ANGLE_V1 | typeof RACKET_SOFT_ANGLE_A1 | typeof RACKET_CONVERGENCE_V1 | typeof RACKET_POWER_V1 | typeof RACKET_V1 | typeof RACKET_HELD_V1 | typeof RACKET_PREP_B | typeof RACKET_PREP_C | typeof RACKET_CAPABILITY_V1 | typeof RACKET_COORDINATION_V1;
 export const isCapability = (v?: RacketVersion) => v === RACKET_CAPABILITY_V1 || isCoordination(v);
-export const isCoordination = (v?: RacketVersion) => v === RACKET_D23_HERO_SOFT_ANGLE_V1 || v === RACKET_SOFT_ANGLE_A1 || v === RACKET_CONVERGENCE_V1 || v === RACKET_COORDINATION_V1 || v === RACKET_POWER_V1;
+export const isCoordination = (v?: RacketVersion) => v === RACKET_D23_RIVAL_PLACEMENT_V1 || v === RACKET_D23_HERO_SOFT_ANGLE_V1 || v === RACKET_SOFT_ANGLE_A1 || v === RACKET_CONVERGENCE_V1 || v === RACKET_COORDINATION_V1 || v === RACKET_POWER_V1;
 export const isPreparation = (v?: RacketVersion) => v === RACKET_PREP_B || v === RACKET_PREP_C || isCapability(v);
 export const PREP_TICKS = 24;
 const AIM_HYSTERESIS = 46 / 256;
@@ -361,6 +365,13 @@ function clearFirstBounce(ball: Ball): boolean {
   return false;
 }
 
+function protectedAutoTarget(aim: Direction, depth: number, spread: number, paceFactor: number, safety: number, depthSpread: number): Direction {
+  // Preserve the ordinary scatter margin at the side glass and, when enabled, at the rear wall.
+  const xMax = Math.max(1.5, 4.93 - spread * paceFactor / 2 - safety);
+  const zMax = KERNEL.depthAwareAim ? Math.max(4.5, 9.85 - depthSpread * paceFactor * DEPTH_RISK - DEPTH_SAFETY) : Infinity;
+  return { x: clamp(aim.x, -xMax, xMax), z: depth * Math.min(Math.abs(aim.z), zMax) };
+}
+
 // Reuse R7's forward flight probe, interceptor selection and deliberate deep glass recovery pattern.
 // Reach remains a separate check against the actual live ball and actual athlete on the impact tick.
 function findIntercept(ball: Ball, pair: Athlete[], serveLive = false, coordinated = false, incumbent?: Athlete): Intercept | undefined {
@@ -437,7 +448,14 @@ export class PracticePoint {
   private usedContextualSignature = false;
   private serveState: { spec: ServeSpec; phase: 'ready' | 'drop' | 'flight'; impact: number; settled: boolean; returnTeam: Team } | undefined;
 
-  constructor(readonly scenario: ScenarioId, readonly seed = DEFAULT_SEED, readonly styles: Styles = { near: 'balanced', far: 'balanced' }, readonly builds: Builds = {}, readonly receiver: Team = 'near', readonly serve?: ServeSpec, readonly racketVersion?: RacketVersion, readonly clubRivalReply?: 'lift') {
+  declare readonly opponentPolicyV1?: OpponentPolicyV1;
+
+  constructor(readonly scenario: ScenarioId, readonly seed = DEFAULT_SEED, readonly styles: Styles = { near: 'balanced', far: 'balanced' }, readonly builds: Builds = {}, readonly receiver: Team = 'near', readonly serve?: ServeSpec, readonly racketVersion?: RacketVersion, readonly clubRivalReply?: 'lift', opponentPolicy?: OpponentPolicyV1) {
+    if (racketVersion === RACKET_D23_RIVAL_PLACEMENT_V1) {
+      const frozen = readOpponentPolicyV1(opponentPolicy);
+      if (!frozen || clubRivalReply) throw new Error('Unsupported opponent policy point');
+      this.opponentPolicyV1 = frozen;
+    } else if (opponentPolicy !== undefined) throw new Error('Opponent policy kernel mismatch');
     const start = SCENARIO_START[scenario === 'serve' ? 'reach' : scenario];
     // A far-side reception is the same start rotated half a turn: the near pair feeds, the far pair receives.
     const flip = receiver === 'far' ? -1 : 1;
@@ -940,7 +958,8 @@ export class PracticePoint {
     // Distinct from Agility speed/reach or Control's unconditional base precision.
     const ordinaryFirst = this.racketVersion === RACKET_SOFT_ANGLE_A1;
     const heroMastery = this.racketVersion === RACKET_D23_HERO_SOFT_ANGLE_V1;
-    const progression = (this.racketVersion === RACKET_CONVERGENCE_V1 || ordinaryFirst || heroMastery) && actor.id === 'alex' ? actor.build.progression : undefined;
+    const rivalPlacement = this.racketVersion === RACKET_D23_RIVAL_PLACEMENT_V1;
+    const progression = (this.racketVersion === RACKET_CONVERGENCE_V1 || ordinaryFirst || heroMastery || rivalPlacement) && actor.id === 'alex' ? actor.build.progression : undefined;
     const travelled = actor.travel ?? 0;
     const reserve = progression && (stretch >= 0.65 || offGlass)
       ? clamp((travelled - 24) / 32, 0, 1) * clamp(progression.endurance * 0.1, 0, 0.8) : 0;
@@ -983,7 +1002,7 @@ export class PracticePoint {
     // into the ordinary trajectory at depth, on a reach, or without preparation.
     const shortAngle = clamp((6 - Math.abs(target.z)) / 2, 0, 1);
     let timeSaved = 0;
-    if ((this.racketVersion === RACKET_POWER_V1 || this.racketVersion === RACKET_CONVERGENCE_V1 || ordinaryFirst || heroMastery) && stroke.action === 'smash' && !loft && power > 0 && preparation > 0 && comfort > 0 && shortAngle > 0) {
+    if ((this.racketVersion === RACKET_POWER_V1 || this.racketVersion === RACKET_CONVERGENCE_V1 || ordinaryFirst || heroMastery || rivalPlacement) && stroke.action === 'smash' && !loft && power > 0 && preparation > 0 && comfort > 0 && shortAngle > 0) {
       const quicker = 0.12 * clamp(power, 0, 1) * preparation * comfort * shortAngle;
       const ordinary = { ...this.ball };
       const attackingFlight = { ...this.ball };
@@ -1005,12 +1024,31 @@ export class PracticePoint {
     // Pace and stretch versus execution: scatter widens with the speed this shot needs, and the net margin can be lost (Power and Control help).
     let paceError = KERNEL.paceError ? Math.max(0, needed - PACE_FREE) : 0;
     let paceFactor = 1 + 0.05 * paceError * (1 - 0.15 * power);
-    if (!intent && KERNEL.riskAwareAim) {
-      // Auto knows its pace costs accuracy: keep the aim inside the glass by the scatter this shot will really have.
-      const xMax = Math.max(1.5, 4.93 - spread * paceFactor / 2 - profile.safety);
-      // The same for depth: a ball that lands past the back glass line (or bounces too close to it) is a rear-wall error, so aim in by the expected depth scatter.
-      const zMax = KERNEL.depthAwareAim ? Math.max(4.5, 9.85 - depthSpread * paceFactor * DEPTH_RISK - DEPTH_SAFETY) : Infinity;
-      target = { x: clamp(target.x, -xMax, xMax), z: depth * Math.min(Math.abs(target.z), zMax) };
+    if (!intent && KERNEL.riskAwareAim)
+      target = protectedAutoTarget(target,depth,spread,paceFactor,profile.safety,depthSpread);
+    // Unchanged reach, action, actual contact and RNG. Compare existing corners only
+    // on a confirmed ordinary far contact; normal scatter and error laws still apply.
+    if (rivalPlacement && actor.team === 'far' && !stroke.explicit && (action === 'volley' || offGlass)) {
+      const protect = (aim: Direction) => KERNEL.riskAwareAim
+        ? protectedAutoTarget(aim,depth,spread,paceFactor,profile.safety,depthSpread) : aim;
+      const ordinaryIntent: D23RivalIntent = target.z === protect(corners[0]!).z ? 'deep_corner'
+        : target.z === protect(corners[2]!).z ? 'front_corner' : 'ordinary';
+      const selected = selectD23RivalAlternative(this.opponentPolicyV1, {
+        actor: actor.id, family: offGlass ? 'glass' : 'volley', underPressure: stretch >= 0.95,
+        rivalsAtNet: this.rivalsAtNet(actor.team), ordinaryIntent,
+      }, (wanted): readonly D23RivalAlternative<Direction>[] => {
+        const cornerPair = wanted === 'deep_corner' ? 0 : wanted === 'front_corner' && !offGlass ? 2 : undefined;
+        if (cornerPair === undefined) return [];
+        const legalAim = (aim: Direction) => {
+          const flight = { ...this.ball };
+          return driveToCapped(flight, aim.x, aim.z, requestedArc, actor.team, paceCap) && clearFirstBounce(flight);
+        };
+        const a = corners[cornerPair]!, b = corners[cornerPair + 1]!;
+        const shot = protect(openness(b) > openness(a) ? b : a);
+        // Do not promote a profile to a rescue from an ordinary illegal flight.
+        return [{intent:wanted, shot, legal:legalAim(target) && legalAim(shot)}];
+      });
+      if (selected) target = selected.shot;
     }
     const fromDepth = Math.abs(target.z);
     const angleCandidate = progression?.angle && action === 'volley' && Math.abs(actor.z) <= 3.6 &&
@@ -1118,14 +1156,15 @@ export class PracticePoint {
 
   replayData() {
     if (this.clubRivalReply) throw new Error('Exhibition opponent choices have no standard replay');
-    return { version: RULES_VERSION, scenario: this.scenario, seed: this.seed, styles: this.styles, builds: this.builds, receiver: this.receiver, ...(this.serve ? { serve: this.serve } : {}), ...(this.racketVersion ? { racketVersion: this.racketVersion } : {}), ticks: this.tick,
+    return { version: RULES_VERSION, scenario: this.scenario, seed: this.seed, styles: this.styles, builds: this.builds, receiver: this.receiver, ...(this.serve ? { serve: this.serve } : {}), ...(this.racketVersion ? { racketVersion: this.racketVersion } : {}),
+      ...(this.opponentPolicyV1 ? {opponentPolicyV1:this.opponentPolicyV1} : {}), ticks: this.tick,
       inputs: this.inputs, events: this.events };
   }
 }
 
-export function replayPoint(record: Pick<ReturnType<PracticePoint['replayData']>, 'version' | 'scenario' | 'seed' | 'ticks' | 'inputs'> & { styles?: Styles; builds?: Builds; receiver?: Team; serve?: ServeSpec; racketVersion?: RacketVersion }) {
+export function replayPoint(record: Pick<ReturnType<PracticePoint['replayData']>, 'version' | 'scenario' | 'seed' | 'ticks' | 'inputs'> & { styles?: Styles; builds?: Builds; receiver?: Team; serve?: ServeSpec; racketVersion?: RacketVersion; opponentPolicyV1?: OpponentPolicyV1 }) {
   if (record.version !== RULES_VERSION || (record.racketVersion !== undefined && record.racketVersion !== RACKET_V1 && record.racketVersion !== RACKET_HELD_V1 && !isPreparation(record.racketVersion))) throw new Error('Unsupported practice replay version');
-  const point = new PracticePoint(record.scenario, record.seed, record.styles, record.builds, record.receiver, record.serve, record.racketVersion);
+  const point = new PracticePoint(record.scenario, record.seed, record.styles, record.builds, record.receiver, record.serve, record.racketVersion, undefined, record.opponentPolicyV1);
   let index = 0;
   let move: Direction | null = null;
   let aim: Aim | null = null;

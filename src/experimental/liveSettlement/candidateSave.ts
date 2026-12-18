@@ -1,5 +1,5 @@
 import { hasHeroMasteryMark, matchesHeroMasteryMark } from '../livePractice/heroMasteryV1';
-import { hasOpponentPolicyMark } from '../livePractice/opponentPolicyV1';
+import { hasOpponentPolicyMark, matchesOpponentPolicyMark } from '../livePractice/opponentPolicyV1';
 import { readTrialPartner, matchesTrialState, type VerifiedTrialPartner } from './verifiedTrialPartner';
 import { readCrownSeries, type CrownSeries } from '../livingWorld7/postCrownSeries';
 import { validChangeover } from './liveChangeover';
@@ -225,13 +225,17 @@ const markedPolicyRecord = (record: LiveMatchRecord | undefined) =>
 function markedCandidatePolicy(payload: { result?: SavedResult; interrupted?: CandidateSave['interrupted'] } | null | undefined) {
   const result = payload?.result;
   const interrupted = payload?.interrupted;
-  return hasOpponentPolicyMark(payload) || hasOpponentPolicyMark(interrupted) ||
-    hasOpponentPolicyMark(interrupted?.checkpoint) || markedPolicyRecord(interrupted?.finished) ||
-    (result?.source === 'live' && (hasOpponentPolicyMark(result) || markedPolicyRecord(result.record)));
+  return misplacedOpponentPolicy(payload) || hasOpponentPolicyMark(interrupted?.checkpoint) || markedPolicyRecord(interrupted?.finished) ||
+    (result?.source === 'live' && markedPolicyRecord(result.record));
+}
+
+function misplacedOpponentPolicy(payload: {result?: SavedResult; interrupted?: CandidateSave['interrupted']} | undefined | null) {
+  const { result, interrupted } = payload ?? {};
+  return hasOpponentPolicyMark(payload) || hasOpponentPolicyMark(interrupted) || hasOpponentPolicyMark(interrupted?.finished) ||
+    hasOpponentPolicyMark(result) || (result?.source === 'live' && hasOpponentPolicyMark(result.record));
 }
 
 /** Reset/recovery must recognize reserved data even if runtime decoding cannot read it.
- * On this release neither a known wire shape nor an unknown version may start/replay a set.
  * Raw inspection is limited to the exact authority fields; don't normalize or repair the data. */
 function rawPayload(blob: unknown) {
   try { return typeof blob === 'string' ? JSON.parse(JSON.parse(blob).payload) : undefined; }
@@ -246,11 +250,12 @@ export function hasRawHeroMastery(raw: string): boolean {
     record(save?.interrupted?.finished) || hasHeroMasteryMark(save?.result) || record(save?.result?.record) ||
     hasRawHeroDraft(save?.result?.preparation));
 }
-export function hasRawDormantOpponentPolicy(raw: string): boolean {
+export const hasRawOpponentDraft = (rawDelta: unknown) => hasOpponentPolicyMark(rawPayload(rawDelta)?.draft);
+export function hasRawOpponentPolicy(raw: string): boolean {
   const save = rawPayload(raw);
   return Boolean(markedCandidatePolicy(save) ||
-    hasOpponentPolicyMark(rawPayload(save?.delta)?.draft) ||
-    (save?.result?.source === 'live' && hasOpponentPolicyMark(rawPayload(save.result.preparation)?.draft)));
+    hasRawOpponentDraft(save?.delta) ||
+    (save?.result?.source === 'live' && hasRawOpponentDraft(save.result.preparation)));
 }
 
 /** Validate the legacy career envelope independently of the source-specific latest result. */
@@ -259,7 +264,7 @@ export function decodeCandidate(raw: string): CandidateSave | null {
     const { payload, checksum } = JSON.parse(raw);
     if (typeof payload !== 'string' || computeChecksum(payload) !== checksum) return null;
     const parsed = JSON.parse(payload);
-    if (markedCandidatePolicy(parsed) || hasHeroMasteryMark(parsed) || hasHeroMasteryMark(parsed?.interrupted) || hasHeroMasteryMark(parsed?.result)) return null;
+    if (misplacedOpponentPolicy(parsed) || hasHeroMasteryMark(parsed) || hasHeroMasteryMark(parsed?.interrupted) || hasHeroMasteryMark(parsed?.result)) return null;
     if (parsed.schema !== 'padel.disposable-career' || parsed.version !== 1 || typeof parsed.delta !== 'string') return null;
     const result: SavedResult | null = parsed.result;
     const delta = result?.source === 'live'
@@ -274,7 +279,8 @@ export function decodeCandidate(raw: string): CandidateSave | null {
         (save.earth !== undefined && (!save.rpg || !save.earth || typeof save.earth.id !== 'string' || !save.earth.id.startsWith(save.identity + ':earth:') ||
           save.rpg.claimedTraining.includes(save.earth.id) || !Number.isSafeInteger(save.earth.remaining) ||
           save.earth.remaining < 1 || save.earth.remaining > 60000))) return null;
-    if (hasHeroMasteryMark(delta.draft) && (!preparedLiveSetup(delta,save.rpg) || save.crownSeries?.active)) return null;
+    if ((hasHeroMasteryMark(delta.draft) || hasOpponentPolicyMark(delta.draft)) &&
+        (!preparedLiveSetup(delta,save.rpg) || save.crownSeries?.active)) return null;
     if (result?.source === 'live' && (Boolean(save.rpg) !== Boolean(result.preparationRpg) ||
         (save.rpg && (!save.rpg.earnedSets.includes(result.record.matchId) || result.preparationRpg?.sets !== delta.matchSeq - 1)))) return null;
     if (delta.draft ? !Number.isSafeInteger(save.reservation) || (save.reservation ?? 0) < 1 : save.reservation !== null) return null;
@@ -288,12 +294,16 @@ export function decodeCandidate(raw: string): CandidateSave | null {
     if (save.interrupted) {
       const { checkpoint, finished } = save.interrupted;
       const setup = preparedLiveSetup(delta, save.rpg);
-      const matches = setup && checkpoint && matchesHeroMasteryMark(setup,checkpoint) && checkpoint.slot === setup.seed && [...PHYSICAL_SCALES, CONVERGENCE_SCALE, 'pair-relative' as const].some(scale => ((!setup.courtSideV1 && !hasHeroMasteryMark(setup)) || scale === CONVERGENCE_SCALE) && checkpoint.setupDigest === setupDigestOf(setup, scale)) &&
-        Array.isArray(checkpoint.attempts);
-      if (hasHeroMasteryMark(setup) || hasHeroMasteryMark(checkpoint) ||
+      const matches = setup && checkpoint && matchesHeroMasteryMark(setup,checkpoint) && matchesOpponentPolicyMark(setup,checkpoint) &&
+        checkpoint.slot === setup.seed && [...PHYSICAL_SCALES,CONVERGENCE_SCALE,'pair-relative' as const].some(scale =>
+          ((!setup.courtSideV1 && !hasHeroMasteryMark(setup) && !hasOpponentPolicyMark(setup)) || scale === CONVERGENCE_SCALE) &&
+          checkpoint.setupDigest === setupDigestOf(setup,scale)) && Array.isArray(checkpoint.attempts);
+      const opponent = hasOpponentPolicyMark(setup) || hasOpponentPolicyMark(checkpoint) || markedPolicyRecord(finished);
+      if (opponent || hasHeroMasteryMark(setup) || hasHeroMasteryMark(checkpoint) ||
           hasHeroMasteryMark(finished) || hasHeroMasteryMark(finished?.setup)) {
         if (!matches || checkpoint.setupDigest !== setupDigestOf(setup,CONVERGENCE_SCALE) ||
-            (finished && (!matchesHeroMasteryMark(setup,finished.setup) ||
+            (opponent && Object.hasOwn(checkpoint,'changeover')) ||
+            (finished && (!matchesHeroMasteryMark(setup,finished.setup) || !matchesOpponentPolicyMark(setup,finished.setup) ||
               finished.slot !== checkpoint.slot || finished.setupDigest !== checkpoint.setupDigest ||
               digestOf(finished.attempts) !== digestOf(checkpoint.attempts) || !verifyLiveRecord(finished).ok))) return null;
       }

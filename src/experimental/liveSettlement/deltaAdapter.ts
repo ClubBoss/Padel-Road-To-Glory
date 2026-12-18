@@ -1,6 +1,7 @@
 import { applyRpg, type RpgState } from '../../lib/legacies/progression';
 import { hasHeroMasteryMark } from '../livePractice/heroMasteryV1';
-import { CONVERGENCE_SCALE, sportingSetupFromCareer, validHeroMasterySetup } from '../livePractice/sportingSetup';
+import { hasOpponentPolicyMark } from '../livePractice/opponentPolicyV1';
+import { CONVERGENCE_SCALE, sportingSetupFromCareer, validHeroMasterySetup, validOpponentPolicySetup } from '../livePractice/sportingSetup';
 import { settleDeltaSportingScore, type DeltaState } from '../w19/deltaEngine';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { rewardInput, setupDigestOf, type LiveMatchRecord, type LiveOutcome } from './record';
@@ -11,7 +12,10 @@ export function preparedLiveSetup(s: DeltaState, rpg?: RpgState) {
       s.cleared >= FRONTIERS.length || draft.arenaEvent || s.tour?.active) return null;
   const setup = sportingSetupFromCareer(s);
   const projected = setup && rpg ? applyRpg(setup, rpg) : setup;
-  return projected && hasHeroMasteryMark(draft) && (!rpg || !validHeroMasterySetup(projected,CONVERGENCE_SCALE)) ? null : projected;
+  if (projected && hasHeroMasteryMark(draft) && (!rpg || !validHeroMasterySetup(projected,CONVERGENCE_SCALE))) return null;
+  if (projected && hasOpponentPolicyMark(draft) && (!rpg || !validOpponentPolicySetup(projected,CONVERGENCE_SCALE) ||
+      s.trialPartner || draft.partnerId !== s.athlete.selectedPartnerId)) return null;
+  return projected;
 }
 
 export function boundLiveSetup(s: DeltaState, record: LiveMatchRecord, rpg?: RpgState) {

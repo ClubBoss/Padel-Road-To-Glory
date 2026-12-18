@@ -7,8 +7,9 @@ import type { PrimaryAxes } from '../../core/types';
 import { canPlayChampion, prepareDeltaMatch, type DeltaArenaEvent, type DeltaState } from '../w19/deltaEngine';
 import { CONTEXTUAL_SCALE, contextualBuild } from './contextualV1';
 import { physicalBuildsV1, physicalBuildsV2 } from './physicalV1';
+import { hasOpponentPolicyMark, readOpponentPolicyV1, type OpponentPolicyV1 } from './opponentPolicyV1';
 import { hasHeroMasteryMark, isNamedOrdinaryPair, type HeroMasteryV1 } from './heroMasteryV1';
-import { RACKET_D23_HERO_SOFT_ANGLE_V1, RACKET_CONVERGENCE_V1, RACKET_COORDINATION_V1, RACKET_POWER_V1, type Build, type Builds, type Style, type Styles } from './simulation';
+import { RACKET_D23_RIVAL_PLACEMENT_V1, RACKET_D23_HERO_SOFT_ANGLE_V1, RACKET_CONVERGENCE_V1, RACKET_COORDINATION_V1, RACKET_POWER_V1, type Build, type Builds, type Style, type Styles } from './simulation';
 
 /**
  * Frozen sporting setup derived, read-only, from an existing career (B+ architecture):
@@ -50,6 +51,7 @@ export interface SetupAthlete {
 export interface SportingSetup {
   readonly courtSideV1?: 'left' | 'right';
   readonly heroMasteryV1?: HeroMasteryV1;
+  readonly opponentPolicyV1?: OpponentPolicyV1;
   readonly progression?: Build["progression"];
   readonly version: typeof SPORTING_SETUP_VERSION;
   /** Opt-in short-set series. Absent from all old records. */
@@ -76,8 +78,17 @@ export function validHeroMasterySetup(setup: SportingSetup, scale: ScaleId): boo
   return setup.heroMasteryV1 === 1 && scale === CONVERGENCE_SCALE && setup.progression?.angle === true &&
     setup.champion === false && setup.bo3Leg === undefined && isNamedOrdinaryPair(setup.frontierIndex,setup.rivalName);
 }
+/** Replay consumes the stored pair of policies, not a lookup in today's named roster. */
+export function validOpponentPolicySetup(setup: SportingSetup, scale: ScaleId): boolean {
+  if (!hasOpponentPolicyMark(setup)) return true;
+  return Boolean(readOpponentPolicyV1(setup.opponentPolicyV1) && !hasHeroMasteryMark(setup) &&
+    scale === CONVERGENCE_SCALE && typeof setup.progression?.angle === 'boolean' &&
+    Number.isSafeInteger(setup.progression.endurance) && setup.progression.endurance >= 0 && setup.champion === false && setup.bo3Leg === undefined);
+}
+
 export const executionForSetup = (setup: SportingSetup, scale: ScaleId) =>
-  setup.heroMasteryV1 === 1 ? RACKET_D23_HERO_SOFT_ANGLE_V1 : physicalExecutionOf(scale);
+  setup.heroMasteryV1 === 1 ? RACKET_D23_HERO_SOFT_ANGLE_V1
+    : setup.opponentPolicyV1 ? RACKET_D23_RIVAL_PLACEMENT_V1 : physicalExecutionOf(scale);
 
 const AXES = ['power', 'agility', 'control'] as const;
 const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length;
@@ -181,6 +192,7 @@ export function sportingSetupFromCareer(career: DeltaState, plan: MatchPlan = 'b
     chemistry: career.athlete.partnerChemistry[partner.id] ?? partner.baseChemistry,
     ...(draft.courtSideV1 ? { courtSideV1: draft.courtSideV1 } : {}),
     ...(hasHeroMasteryMark(draft) ? { heroMasteryV1: draft.heroMasteryV1 } : {}),
+    ...(hasOpponentPolicyMark(draft) ? { opponentPolicyV1: readOpponentPolicyV1(draft.opponentPolicyV1) } : {}),
     playerSide: career.athlete.preferredSide as 'left' | 'right',
     athletes: [
       { id: 'hero', name: career.athlete.athleteName, permanent: { ...permanent }, effective: { ...draft.athleteAxes } },

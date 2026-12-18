@@ -76,7 +76,8 @@ function preferred(profile: OpponentProfileId, c: D23RivalContact): D23RivalInte
  * alternate in the kernel's deterministic preference order. Undefined preserves the entire
  * ordinary pipeline (action, scatter draws, movement, stats and execution). No physics here. */
 export function selectD23RivalAlternative<T>(
-  rawPolicy: unknown, contact: D23RivalContact, alternatives: readonly D23RivalAlternative<T>[],
+  rawPolicy: unknown, contact: D23RivalContact,
+  alternatives: readonly D23RivalAlternative<T>[] | ((wanted: D23RivalIntent) => readonly D23RivalAlternative<T>[]),
 ): D23RivalAlternative<T> | undefined {
   const slot = contact.actor === 'mia' ? 0 : contact.actor === 'leo' ? 1 : undefined;
   if (slot === undefined || contact.family === 'serve' ||
@@ -85,5 +86,6 @@ export function selectD23RivalAlternative<T>(
   if (!policy) return;
   const intent = preferred(policy.far[slot], contact);
   if (!intent || intent === contact.ordinaryIntent) return;
-  return alternatives.find(candidate => candidate.intent === intent && candidate.legal === true);
+  const offered = typeof alternatives === 'function' ? alternatives(intent) : alternatives;
+  return offered.find(candidate => candidate.intent === intent && candidate.legal === true);
 }

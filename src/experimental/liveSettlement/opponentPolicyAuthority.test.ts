@@ -12,7 +12,7 @@ import { playLiveSet } from './driver';
 import { checkpointScale } from './finishCareer';
 import { KEYS, resumeRecorder, restoreCheckpoint, saveCheckpoint } from './isolation';
 import { canonicalJson, digestOf } from './digest';
-import { checkRecordShape, LiveMatchRecorder, setupDigestOf, verifyLiveRecord, type LiveMatchRecord } from './record';
+import { checkRecordShape, LiveMatchRecorder, setupDigestOf, verifyLiveRecord, type LiveMatchRecord, type RecorderCheckpoint } from './record';
 
 const now = 1796800400000;
 const pilot = { version: 1, far: ['net_attacker', 'control_player'] } as const;
@@ -71,7 +71,7 @@ describe('D23 dormant ordinary Live authority', () => {
 
   it('does not mint or replay a marked record under the old kernel, even with internally consistent digests', () => {
     const setup = { ...ownRecord.setup, [marker]: pilot };
-    expect(() => new LiveMatchRecorder(setup)).toThrow('Opponent policy kernel not registered');
+    expect(() => new LiveMatchRecorder(setup)).toThrow('Unsupported opponent policy preparation');
     expect(checkRecordShape(reseal({ ...ownRecord, setup }))).toMatchObject({
       ok: false, reason: 'unsupported_version', recoverable: true,
     });
@@ -85,7 +85,7 @@ describe('D23 dormant ordinary Live authority', () => {
     const expanded = next();
     for (const marked of [pilot, { ...pilot, version: 99 }, null]) {
       const injected = { ...expanded, [marker]: marked };
-      expect(await game.write(saved, { type: 'checkpoint', checkpoint: injected })).toBe('rejected');
+      expect(await game.write(saved, { type: 'checkpoint', checkpoint: injected as RecorderCheckpoint })).toBe('rejected');
     }
     const race = await Promise.all([
       game.write(saved, { type: 'checkpoint', checkpoint: expanded }),

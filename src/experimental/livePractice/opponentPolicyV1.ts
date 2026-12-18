@@ -1,4 +1,4 @@
-/** Wire contract only. No D23 kernel is registered until the real selector can replay it. */
+/** Ordered, frozen opponent policy for a versioned ordinary Live kernel. */
 export const OPPONENT_POLICY_FIELD = 'opponentPolicyV1' as const;
 export const OPPONENT_PROFILE_IDS = [
   'net_attacker', 'defensive_retriever', 'lob_specialist', 'power_finisher', 'control_player', 'all_rounder',
@@ -29,3 +29,19 @@ export function readOpponentPolicyV1(raw: unknown): OpponentPolicyV1 | undefined
 /** Presence is checked independently from format so unknown marks fail closed as well. */
 export const hasOpponentPolicyMark = (value: unknown): boolean =>
   Boolean(data(value) && Object.hasOwn(value as object, OPPONENT_POLICY_FIELD));
+
+
+export function clubhouseLiveRivalPlacementEnabled(path: string, host: string, query: URLSearchParams): boolean {
+  return path === '/playtest' && (host === 'localhost' || host === '127.0.0.1') &&
+    query.getAll('rivalPlacement1').length === 1 && query.get('rivalPlacement1') === '1';
+}
+
+export function matchesOpponentPolicyMark(
+  left: { readonly opponentPolicyV1?: OpponentPolicyV1 },
+  right: { readonly opponentPolicyV1?: OpponentPolicyV1 },
+): boolean {
+  if (!hasOpponentPolicyMark(left)) return !hasOpponentPolicyMark(right);
+  if (!hasOpponentPolicyMark(right)) return false;
+  const a = readOpponentPolicyV1(left.opponentPolicyV1), b = readOpponentPolicyV1(right.opponentPolicyV1);
+  return Boolean(a && b && a.far[0] === b.far[0] && a.far[1] === b.far[1]);
+}

@@ -262,6 +262,7 @@ export interface DeltaMatchDraft extends DeltaEncounter {
   readonly courtSideV1?: 'left' | 'right';
   /** Optional D23 Live-only hero execution. Never part of Quick. */
   readonly heroMasteryV1?: 1;
+  readonly opponentPolicyV1?: import('../livePractice/opponentPolicyV1').OpponentPolicyV1;
   plan: MatchPlan;
   selected?: MatchPlan;
   opening?: DeltaOpening;
@@ -819,7 +820,8 @@ export function lockDeltaTactic(s: DeltaState, tactic: MatchPlan): DeltaState {
 /** Exactly one selected continuation is settled. Reloading or replaying cannot award it again. */
 export function settleDeltaMatch(s: DeltaState, tactic: MatchPlan, captureTour = false): DeltaState {
   const d = s.draft;
-  if (!d || !DELTA_PLANS.includes(tactic) || (d.selected && d.selected !== tactic) || (s.archive && !d.selected)) return s;
+  if (!d || Object.hasOwn(d,'opponentPolicyV1') || !DELTA_PLANS.includes(tactic) ||
+      (d.selected && d.selected !== tactic) || (s.archive && !d.selected)) return s;
   return settleEncounter(s, d, d.choices[tactic], d.choices[tactic], captureTour);
 }
 /** Scoring boundary for verified live records. Event-dependent career formats stay on the canonical path. */
