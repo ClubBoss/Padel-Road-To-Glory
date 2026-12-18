@@ -269,6 +269,25 @@
   text-shadow: 0 1px 2px #081210;
 }
 
+/* Regional Clay Circuit (venue index 1): let the sunlit Tuscan clubhouse, bell
+   tower, and terracotta clay surround shine cleanly with dark text backing and crisp pixel-art portraits for Lina & Hugo and Rafa & Bea. */
+.x2[data-ux-direction="clubhouse"] .club-matchday-venue[data-regional-ordinary="true"] {
+  border-color: rgba(232, 152, 98, 0.72);
+  background:
+    linear-gradient(180deg, rgba(28, 19, 15, 0.66) 0%, rgba(36, 22, 16, 0.22) 46%, rgba(28, 22, 18, 0.88) 100%),
+    var(--x2-match-bg, none) center top / cover no-repeat,
+    var(--x2-match-underlay, none) center / cover no-repeat;
+}
+.x2[data-ux-direction="clubhouse"] .club-matchday-venue[data-regional-ordinary="true"] > .match-program {
+  background: linear-gradient(90deg, rgba(36, 23, 17, 0.84), rgba(36, 23, 17, 0.48) 78%, rgba(36, 23, 17, 0.08));
+}
+.x2[data-ux-direction="clubhouse"] .club-matchday-venue[data-regional-ordinary="true"] [data-testid="wx-vs-stage"] {
+  background: linear-gradient(0deg, rgba(30, 22, 18, 0.92), rgba(30, 22, 18, 0.44) 64%, rgba(30, 22, 18, 0.16));
+}
+.x2[data-ux-direction="clubhouse"] .club-matchday-venue[data-regional-ordinary="true"] .x3-bust-tile img {
+  image-rendering: pixelated;
+}
+
 /* Stage 1 Visual-First Matchday polish: structured tactical brief, clean court-side
    receiving selector (fixing the unseparated border artifact), and opaque compact
    sticky launch dock that prevents scrolled text bleed-through at 320x568. */

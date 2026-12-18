@@ -222,3 +222,17 @@ it('offers a no-reward exhibition only for a named recorded ordinary rival in a 
   expect(render(historical, 'Nora & Sam')).not.toContain('lw-play-club-exhibition');
   expect(render({ ...historical, cleared: 0 })).not.toContain('lw-play-club-exhibition');
 });
+
+it('shows the Regional pair portrait and venue only for reached ordinary profiles', () => {
+  const regional = {...base,cleared:1};
+  const render = (state:DeltaState,pair:string) => renderToStaticMarkup(
+    <WorldBook state={state} ru={false} t={tEn} initialProfile={pair} onPreparePair={()=>{}} />);
+  const lina=render(regional,'Lina & Hugo');
+  expect(lina).toContain('data-testid="lw-profile-duo"');
+  expect(lina).toContain('data-testid="lw-profile-art"');
+  expect(lina).toContain('data-testid="lw-prepare-pair"');
+  expect(render(regional,'Rafa & Bea')).toContain('data-testid="lw-profile-duo"');
+  expect(render(base,'Lina & Hugo')).not.toContain('lw-profile-duo');
+  expect(render(regional,'Mia & Leo')).not.toContain('lw-profile-duo');
+  expect(render(regional,'Camila & Diego')).not.toContain('lw-profile-duo');
+});

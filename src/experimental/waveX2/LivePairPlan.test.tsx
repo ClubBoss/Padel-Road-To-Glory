@@ -825,3 +825,20 @@ it('shows saved Head-to-Head record on Matchday only for rivals with recorded se
   expect(frozenHtml).toMatch(/data-testid="wx-frozen-lineup"[^>]*>[^<]*Mateo Vega/);
   expect(frozenHtml).toContain('1 archive kit item locked');
 });
+
+it('scopes clay atmosphere to unopened, ordinary, reached Regional Matchday without replacing Play', async()=>{
+  const {fresh}=await createCareer();
+  const state={...fresh.save.delta,cleared:1};
+  const ordinary=matchIntent(state,{kind:'ordinary',name:'Lina & Hugo'});
+  const props={state,intent:ordinary,clubhouse:true,premiumProgram:true};
+  const markup=render(props);
+  expect(markup).toContain('data-regional-ordinary="true"');
+  expect(markup.match(/data-testid="wx-play-now"/g)).toHaveLength(1);
+  const champion={...state,localWins:2};
+  for (const alternate of [
+    {...props, pending:true}, {...props,clubhouse:false}, {...props,intent:null},
+    {...props,state:fresh.save.delta},
+    {...props,state:prepareDeltaMatch(state,false,'balanced',undefined,false,'Lina & Hugo')},
+    {...props,state:champion,intent:matchIntent(champion,{kind:'title'})},
+  ]) expect(render(alternate)).not.toContain('data-regional-ordinary');
+});

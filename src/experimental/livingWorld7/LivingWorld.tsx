@@ -317,6 +317,23 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
                             <span className="lw-record x2-num" data-tone={tone(pair.record)}>{pair.record ? `${pair.record.won}–${pair.record.lost}` : '—'}</span>
                           </button>
                           {shown && <div className="lw-profile" data-testid="lw-profile">
+                            {club.index === 1 && !pair.champion && (
+                              <div className="lw-profile-duo" data-testid="lw-profile-duo">
+                                <div className="lw-profile-busts" aria-hidden="true">
+                                  <X3PairArt name={pair.name} variant="faceoff" testId="lw-profile-art" />
+                                </div>
+                                <div className="lw-profile-identity">
+                                  <span className="lw-profile-venue">
+                                    {DUET_CLUB_EMBLEMS[club.index] && (
+                                      <CareerArtImg src={DUET_CLUB_EMBLEMS[club.index]!} alt="" width={16} height={16} fallback={null} />
+                                  )}
+                                  {club.venue}
+                                </span>
+                                <strong>{pair.name}</strong>
+                                <small>{pair.style}</small>
+                              </div>
+                            </div>
+                            )}
                             <dl>
                               <div><dt>{t('Recorded sets', 'Учтённые сеты')}</dt><dd className="x2-num">{pair.record
                                 ? t(`${pair.record.won} won · ${pair.record.lost} lost`, `${ruCount(pair.record.won, 'победа', 'победы', 'побед')} · ${ruCount(pair.record.lost, 'поражение', 'поражения', 'поражений')}`)

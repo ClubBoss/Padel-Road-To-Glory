@@ -420,6 +420,9 @@ export function WaveX2Matchday({
   // Venue art and the two actual pairs form one program on valid Clubhouse
   // club routes. Never use a club plate to depict Arena or an unknown save.
   const venueProgram = Boolean(clubhouse && matchProgram && showMatch && !allCleared && !arenaEvent && displayedVenue);
+  const unopenedRegional = venueProgram && displayedVenue?.index === 1 && state.cleared === 1 &&
+    !draft && !pending && !invalid && live && !isTitle && !tour && !state.trialPartner && !selection.elite &&
+    FRONTIERS[1]?.ordinaryRivals.some(pair=>pair.name===rivalName);
   const matchupProgram = <>
       <header className={`x2-split${matchProgram ? " match-program" : ""}`} data-testid={matchProgram ? "wx-match-program" : undefined}>
         <div>
@@ -499,7 +502,8 @@ export function WaveX2Matchday({
           ? { '--x2-match-underlay': `url(${WAVE_X_BACKDROPS.matchday})` } : {}),
       } as CSSProperties}
     >
-      {venueProgram ? <div className="club-matchday-venue" data-testid="wx-venue-program">
+      {venueProgram ? <div className="club-matchday-venue" data-testid="wx-venue-program"
+        data-regional-ordinary={unopenedRegional || undefined}>
         {matchupProgram}
       </div> : matchupProgram}
 
