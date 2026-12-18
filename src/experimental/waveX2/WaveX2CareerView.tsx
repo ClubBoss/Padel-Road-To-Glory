@@ -71,6 +71,7 @@ import { committedComparedKit, compareToEquipped, worthEquipping } from './gearC
 import { resultPpGain, setOutcome } from './economyCopy';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { WaveX2Athlete, type X2AthleteTab } from './WaveX2Athlete';
+import { applyKitFitting, kitFittingCommitted, kitFittingEnabled } from './kitFitting';
 import { revealGearCollection } from './CollectionPanel';
 import type { TrainingFocusRequest } from './trainingFocus';
 import { WaveX2Career } from './WaveX2Career';
@@ -716,6 +717,8 @@ export function WaveX2CareerView({
   // Quick remains an ordinary trial after Crown; only project the existing
   // Matchday capability, never start a match from the partner card.
   const clubhouseV2 = incremental?.inc.version === INC_VERSION_V2 && clubhouse;
+  const allowKitFitting = clubhouseV2 && integrity && typeof location !== 'undefined' &&
+    kitFittingEnabled(location.pathname, location.search);
   const trialPick = developmentMatchMode(state, trialIntent, { clubhouseV2, recovery: false })
     ? trialChoice : undefined;
 
@@ -1211,6 +1214,10 @@ export function WaveX2CareerView({
             onEquipConfirmed={clubhouse && integrity ? async (id: ModelId) =>
               committedComparedKit(id, (await onDevelop(s => s.archive ? equipArchiveModel(s, id, s.archive.revision) : s))?.archive?.equipped)
               : undefined}
+            onConfirmKitFitting={allowKitFitting ? async fitting => {
+              if (disabled || problemText || onReopen || pendingPlay || modal) return false;
+              return kitFittingCommitted(await onDevelop(current => applyKitFitting(current, fitting)), fitting);
+            } : undefined}
             onBuyCase={(req: { kind: 'sport' } | { kind: 'focus'; slot: ArchiveSlot }) =>
               void onDevelop(s => (s.archive ? buyArchiveCase(s, archiveTier(s.cleared), req, s.archive.revision) : s))}
             onTrainAxis={(axis: PrimaryAxisId, extended = false) =>
