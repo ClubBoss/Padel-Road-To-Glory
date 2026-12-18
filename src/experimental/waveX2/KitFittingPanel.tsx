@@ -5,6 +5,7 @@ import { DELTA_AXES, type DeltaState } from '../w19/deltaEngine';
 import { SLOT, gearValue, signedGear } from './gearCompare';
 import { createKitComparison, createKitFitting, nextComparedKit, kitFittingCommitted, kitFittingPreview, kitFittingSlots, type KitComparison, type KitFitting } from './kitFitting';
 import type { TrainingMatchTarget } from './TrainingMatchHandoff';
+import { focusKitFitting, focusableAxes, kitLean } from './kitFocus';
 import { OwnedKitPresets } from './OwnedKitPresetsPanel';
 import { AXIS, type T } from './waveX2Model';
 
@@ -31,6 +32,10 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
   const waiting = phase === 'saving' || (phase === 'reported' && !saved && Boolean(preview) && sameTarget);
   const alternate = saved && comparison && sameTarget ? nextComparedKit(state, comparison) : undefined;
   if (slots.length < 2 && !request) return null;
+  const wornLean = kitLean(state.archive?.equipped ?? {});
+  const leanText = wornLean.lean === 'empty' ? t('Worn kit: starter gear.', 'Надето: стартовое снаряжение.')
+    : wornLean.lean === 'balanced' ? t('Worn kit bonuses are spread across all three axes.', 'Бонусы надетого комплекта распределены по трём осям.')
+    : t(`Worn kit bonuses lean toward ${AXIS.en[wornLean.lean]}.`, `Бонусы надетого комплекта смещены к оси «${AXIS.ru[wornLean.lean]}».`);
   const change = (slot: keyof ArchiveLoadout, selected: ArchiveLoadout[keyof ArchiveLoadout]) => {
     if (disabled || pending.current || waiting || (request && !preview && !saved)) return;
     setComparison(undefined);
@@ -82,6 +87,21 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
           </label>;
         })}
       </div>
+      {!saved && focusableAxes(state).length > 0 && <div data-testid="wx-kit-focus">
+        <p className="x2-small" data-testid="wx-kit-lean">{leanText}</p>
+        <p className="x2-small">{t('Or review owned upgrades for one goal:', 'Или посмотрите свои улучшения под одну цель:')}</p>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+          {focusableAxes(state).map(axis => <button key={axis} type="button" className="x2-btn is-small is-quiet"
+            style={{ minHeight: 44 }} data-testid={`wx-kit-focus-${axis}`} disabled={disabled || waiting || !sameTarget}
+            onClick={() => {
+              const fitting = focusKitFitting(state, axis);
+              if (!fitting || disabled || pending.current || waiting || !sameTarget) return;
+              setComparison(undefined);
+              setPhase(undefined);
+              setRequest({ kit: fitting, rival: target?.rival, mode: target?.mode });
+            }}>{t('Raise ', 'Усилить: ')}{AXIS[lang][axis]}</button>)}
+        </div>
+      </div>}
       {presetNamespace && <OwnedKitPresets key={JSON.stringify([presetNamespace, state.athlete.createdAtMs])}
         namespace={presetNamespace} state={state} preview={sameTarget ? preview?.after : undefined}
         disabled={disabled || waiting || !sameTarget} ru={ru} t={t} review={fitting => {

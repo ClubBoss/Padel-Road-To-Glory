@@ -28,7 +28,11 @@ describe('Equipment fitting entry (synthetic inventory)', () => {
     expect(html).toContain('data-testid="wx-kit-fit-shoes"');
     expect(html).not.toContain('data-testid="wx-kit-fit-confirm"');
     expect(html).not.toContain('data-testid="wx-kit-fit-saved"');
+    expect(html).toContain('data-testid="wx-kit-focus-power"');
+    expect(html).toContain('data-testid="wx-kit-focus-agility"');
+    expect(html).toContain('data-testid="wx-kit-lean"');
     expect(render({},true)).toContain('Подобрать комплект');
+    expect(render({},true)).toContain('Усилить:');
     const open = vi.fn();
     const ordinary = {rival:'Marcos & Elena', mode:'live' as const, open};
     const presets = {ownedKitPresetNamespace:'career-integrity',developmentMatch:ordinary};
