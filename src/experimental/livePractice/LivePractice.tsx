@@ -17,7 +17,7 @@ import { PremiumScore, scoreBeat } from './PremiumScore';
 import { choiceCopy } from '../incrementalV02/choiceCopy';
 import { inc2Enabled } from '../incrementalV02/flag';
 import { softAngleA1Mode } from './softAngleA1';
-import { buildRehearsalSetup, canOfferPracticeRehearsal, practiceBuildChoice, PRACTICE_BUDGET, PRACTICE_FEEDS, practiceRehearsal, practiceRehearsalHref, rehearsalContact, type Rehearsal, type RehearsalContact } from './practiceRehearsal';
+import { buildRehearsalSetup, canOfferPracticeRehearsal, firstPairReply, pairRehearsalHref, pairRehearsalSetup, practiceBuildChoice, practicePairPlan, PRACTICE_BUDGET, PRACTICE_FEEDS, practiceRehearsal, practiceRehearsalHref, rehearsalContact, type ShotRehearsal, type RehearsalContact } from './practiceRehearsal';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, Move, Pause, Play, RotateCcw, Settings, Volume2, VolumeX, X } from 'lucide-react';
 import { PadelMatchRenderer } from '../integratedMatch/PadelMatchRenderer';
@@ -148,6 +148,7 @@ interface PracticeHud {
   result?: PointResult;
   terminal?: Terminal;
   rehearsalContact?: RehearsalContact;
+  pairReply?: { partnerDepth: number };
   practiceBuildResult?: { shotSpeed: number; approachSpeed: number };
   manualShot?: boolean;
   aimLabel?: string;
@@ -379,7 +380,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
     // Only frozen, unrewarded practice fixtures may select this candidate. Never use a real save or a recorder.
     if (!base || careerEntry || base.source === 'career' || query.get('wave3') !== PHYSICAL_V1) return base;
     const choice = practiceBuildChoice(location.pathname, query, careerEntry, base.source);
+    const pairPlan = practicePairPlan(location.pathname, query, careerEntry, base.source);
     const setup = choice ? buildRehearsalSetup(base.setup, choice)
+      : pairPlan ? pairRehearsalSetup(base.setup, pairPlan)
       : angleLab ? base.setup : upgradePhysicalFixture(base.setup, query.get('upgrade'));
     const builds = physicalBuildsV1(setup);
     return { ...base, setup, builds: angleLab
@@ -391,6 +394,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
   const angleLabActive = angleLab && !careerEntry && loadedSetup?.source !== undefined && loadedSetup.source !== 'career';
   const rehearsal = practiceRehearsal(location.pathname, params(), careerEntry, loadedSetup?.source);
   const selectedBuild = practiceBuildChoice(location.pathname, params(), careerEntry, loadedSetup?.source);
+  const pairPlan = practicePairPlan(location.pathname, params(), careerEntry, loadedSetup?.source);
+  const shotRehearsal = rehearsal === 'pair' ? undefined : rehearsal;
   const offerRehearsal = canOfferPracticeRehearsal(location.pathname, params(), careerEntry, loadedSetup?.source);
   const physicalCandidate = physicalCareer || (!careerEntry && Boolean(loadedSetup && loadedSetup.source !== 'career') && params().get('wave3') === PHYSICAL_V1);
   const frozenComparison = !careerEntry && Boolean(loadedSetup && loadedSetup.source !== 'career') && (physicalCandidate || params().get('wave3') === 'control');
@@ -462,6 +467,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
     let matchIndex = 0;
     let liveSet: LiveSet | null = null;
     let recorder: LiveMatchRecorder | null = null;
+    let pairReply: ReturnType<typeof firstPairReply>;
     let practiceApproachSpeed = 0;
     let practiceShotSpeed: number | undefined;
     let point = new PracticePoint('reach', undefined, stylesRef.current, { alex: BUILD_PRESETS[buildRef.current] });
@@ -618,6 +624,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
           : new PracticePoint(feed, opts.match ? 16 + matchIndex * 7 : angleLabSeed,
               frozenComparison ? loaded.current?.setup.styles : stylesRef.current,
               frozenComparison ? loaded.current?.builds : { alex: BUILD_PRESETS[buildRef.current] }, receiver, undefined, racketVersion);
+        pairReply = undefined;
         practiceShotSpeed = undefined;
         practiceApproachSpeed = 0;
         tracker.reset();
@@ -637,7 +644,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
         const serveHandoff = clubhouseHud && spec && liveSet
           ? liveServeHandoff(liveSet.history.at(-1), spec, liveSet.winner) : undefined;
         // The first rendered score must use the same restored set as the points and server.
-        update({ ...INITIAL_HUD, cue: undefined, result: undefined, matchWinner: undefined, phase: 'ready', scenario, serveHandoff, gameBeat: undefined, rehearsalContact: undefined, practiceBuildResult: undefined,
+        update({ ...INITIAL_HUD, cue: undefined, result: undefined, matchWinner: undefined, phase: 'ready', scenario, serveHandoff, gameBeat: undefined, rehearsalContact: undefined, pairReply: undefined, practiceBuildResult: undefined,
           ...readyHudScore(display, same, set?.games),
           ...(set && liveSet ? { set, firstPoint: !liveSet.history.length, manualShot: false, aimLabel: undefined } : {}) });
       }
@@ -662,10 +669,14 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
         playback.run(elapsed, paceRef.current, () => !point.result, () => {
           const aimSample = aimer.sample();
           const direction = aimSample && { x: aimSample.x, y: aimSample.z };
+          const pairEventStart = pairPlan && !pairReply ? point.events.length : undefined;
           const buildEventStart = selectedBuild && practiceShotSpeed === undefined ? point.events.length : undefined;
           point.step(joystick.sample(),
             physicalCandidate ? learnedAim(direction, lobMode, lobLearnedRef.current, isPreparation(racketVersion)) : direction,
             physicalCandidate ? learnedRacket(aimer.sampleRacket(), lobMode, lobLearnedRef.current) : undefined);
+          if (pairEventStart !== undefined && point.events.length > pairEventStart) {
+            pairReply = firstPairReply(point.events, pairEventStart, point.athletes[1]!.z);
+          }
           if (buildEventStart !== undefined) {
             const shot = point.events.slice(buildEventStart).find(event => event.kind === 'stroke' && event.actor === 'alex');
             if (shot?.kind === 'stroke') practiceShotSpeed = shot.speed;
@@ -831,7 +842,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
           } else
           update({ phase: 'ended', authority: 'auto', result: point.result, shots: point.hits, near, far,
             matchWinner: over ? (near > far ? 'near' : 'far') : undefined,
-            rehearsalContact: rehearsal && rehearsalContact(rehearsal, point.events),
+            rehearsalContact: shotRehearsal && rehearsalContact(shotRehearsal, point.events),
+            pairReply,
             practiceBuildResult: selectedBuild && practiceShotSpeed !== undefined
               ? { shotSpeed: practiceShotSpeed, approachSpeed: practiceApproachSpeed } : undefined });
           // Natural closure: the point is scored and frozen; the ball and athletes settle on their own.
@@ -921,7 +933,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
       cancelAnimationFrame(raf);
       controls.current = null;
     };
-  }, [ballNameplateGap, ballOnsetContrast, compareAudio, playtest, experience, heldAimAck, clubhouseHud, clubhousePressureCopy, angleLabActive, angleLabSeed, rehearsal, selectedBuild]);
+  }, [ballNameplateGap, ballOnsetContrast, compareAudio, playtest, experience, heldAimAck, clubhouseHud, clubhousePressureCopy, angleLabActive, angleLabSeed, rehearsal, shotRehearsal, selectedBuild, pairPlan]);
 
   useEffect(() => {
     if (compareAudio) audioSession.current?.configure(audioMode, muted ? 0 : volume / 100);
@@ -931,16 +943,19 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
   const showExitNote = checkpointExit && hud.phase === 'paused' && !menuOpen && !finishing;
   const translated = (en: string, ru: string) => locale === 'ru' ? ru : en;
   const regularPracticeHref = '/practice/live?lang=' + locale;
+  const pairPlanName = { net_pressure: translated('Net Pressure', 'Давление у сетки'), patient_defense: translated('Defend', 'Защита') };
+  const otherPlan = pairPlan === 'net_pressure' ? 'patient_defense' : 'net_pressure';
   const skills = {
     volley: { title: translated('Volley rehearsal', 'Удар с лёта'), launch: translated('Rehearse a volley', 'Потренировать удар с лёта'), goal: translated('Meet the ball before it bounces.', 'Встречайте мяч до отскока.'), made: translated('Alex played a volley', 'Алекс сыграл с лёта') },
     glass: { title: translated('Back-glass rehearsal', 'Игра от заднего стекла'), launch: translated('Rehearse a glass return', 'Потренировать ответ от стекла'), goal: translated('Let the ball rebound off the glass before returning it.', 'Дождитесь отскока от стекла, затем верните мяч.'), made: translated('Alex returned off the glass', 'Алекс вернул мяч после стекла') },
     overhead: { title: translated('Overhead rehearsal', 'Удар над головой'), launch: translated('Rehearse an overhead', 'Потренировать удар над головой'), goal: translated('Get under the high feed for an overhead.', 'Займите позицию под высоким мячом для удара над головой.'), made: translated('Alex played an overhead', 'Алекс сыграл над головой') },
-  } satisfies Record<Rehearsal, { title: string; launch: string; goal: string; made: string }>;
+  } satisfies Record<ShotRehearsal, { title: string; launch: string; goal: string; made: string }>;
   const buildName = { power: translated('Power build', 'Силовая сборка'), agility: translated('Agility build', 'Сборка на ловкость') };
   const otherBuild = selectedBuild === 'power' ? 'agility' : 'power';
   const paceNumber = (speed: number) => speed.toLocaleString(locale, { maximumFractionDigits: 2, minimumFractionDigits: 2 }) + ' ' + translated('m/s', 'м/с');
-  const skill = rehearsal && skills[rehearsal];
-  const rehearsalHelp = skill && skill.goal + ' ' + translated('First contact counts. Aim on the right or watch Auto.', 'Считается первый удар. Прицельтесь справа или наблюдайте за автоигрой.');
+  const skill = shotRehearsal && skills[shotRehearsal];
+  const rehearsalHelp = pairPlan ? translated('Watch where Mateo covers when the opponents hit back. Try both team plans on the same feed.',
+    'Посмотрите, где страхует Матео при ответе соперников. Сравните оба плана на одном мяче.') : skill && skill.goal + ' ' + translated('First contact counts. Aim on the right or watch Auto.', 'Считается первый удар. Прицельтесь справа или наблюдайте за автоигрой.');
   const nearName = exhibitionSetup ? exhibitionSetup.athletes[0].name + ' & ' + exhibitionSetup.athletes[1].name : t.near;
   const farName = exhibitionSetup?.rivalName ?? t.far;
   const exhibitionNote = translated('Exhibition · no career rewards', 'Показательный сет · без наград карьеры');
@@ -1009,7 +1024,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
             aria-describedby={showExitNote ? 'inc2-exit-note' : undefined}
             aria-label={clubhouseHud && checkpointExit && !hud.set?.winner && (live || hud.phase === 'ended' || hud.phase === 'paused')
               ? translated('Pause and leave options', 'Пауза и варианты выхода') : disposable?.returnSurface === 'cup' ? translated('Back to Cup', 'К кубку') : rehearsal ? translated('Back to practice', 'К тренировке') : t.back}><ArrowLeft size={18} aria-hidden="true" /></a>
-          {skill ? <div className="live-practice-rehearsal-title">{skill.title}
+          {pairPlan || skill ? <div className="live-practice-rehearsal-title">{pairPlan ? pairPlanName[pairPlan] : skill && skill.title}
             <small>{selectedBuild ? buildName[selectedBuild] + ' · ' : ''}{translated('No rewards', 'Без наград')}</small></div> : <div className="live-practice-score" role="status" aria-label={`${translated('Your pair', 'Ваша пара')} (${nearName}) ${hud.near}, ${farName} ${hud.far}${(selective || premiumHud) && hud.set
             ? `, ${hud.set.tieBreak ? t.tieBreakWord : goldenPoint ? translated('Golden point, winner takes the game', 'Золотое очко, победитель берёт гейм') : translated('Points', 'Очки')} ${hud.set.points.join('–')}` : ''}`}>
             {premiumHud ? <PremiumScore paired={clubhouseHud} beat={clubhouseHud ? scoreBeat(hud.phase, hud.set, hud.result?.winner, hud.gameBeat) : undefined}
@@ -1094,7 +1109,16 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
         {hud.result && outcomeSurface === 'court' && <div className="live-practice-result" data-final={playtest ? hud.set?.winner : undefined}
           data-point-fault={premiumHud && !hud.set?.winner ? hud.set?.fault : undefined}
           data-game-beat={clubhouseHud && hud.phase === 'ended' ? hud.gameBeat : undefined} role="status">
-          {skill && hud.rehearsalContact ? <>
+          {pairPlan ? <>
+            <strong data-testid="pair-plan-result">{hud.pairReply
+              ? translated(`Mateo at their first reply: ${hud.pairReply.partnerDepth.toLocaleString(locale, { maximumFractionDigits: 2 })} m from the net`,
+                `Матео при первом ответе соперников: ${hud.pairReply.partnerDepth.toLocaleString(locale, { maximumFractionDigits: 2 })} м от сетки`)
+              : translated('No opponent reply to compare', 'Соперники не ответили — сравнить нечего')}</strong>
+            <span>{hud.result.winner === 'near' ? translated('Point won. ', 'Очко выиграно. ') : translated('Point lost. ', 'Очко проиграно. ')}{t.finish[hud.result.reason]}</span>
+            <a className="live-practice-rehearsal-link" href={pairRehearsalHref(locale, otherPlan)}>
+              {translated(`Same feed: ${pairPlanName[otherPlan]}`, `Тот же мяч: ${pairPlanName[otherPlan]}`)}
+            </a>
+          </> : skill && hud.rehearsalContact ? <>
             <strong data-testid="rehearsal-contact">
               {hud.rehearsalContact === 'no-contact' ? translated('Alex did not hit the ball', 'Алекс не коснулся мяча')
                 : hud.rehearsalContact === 'missed' ? translated('Alex’s first shot missed the drill objective', 'Первый удар Алекса не соответствовал заданию')
@@ -1128,7 +1152,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
           {disposable?.rewardReady && hud.set?.winner && <button type="button" onClick={disposable.onBack}>
             {translated('View reward', 'Посмотреть награду')}
           </button>}
-          {selectedBuild && rehearsal && <a className="live-practice-rehearsal-link" href={practiceRehearsalHref(rehearsal, locale, otherBuild)}>
+          {selectedBuild && shotRehearsal && <a className="live-practice-rehearsal-link" href={practiceRehearsalHref(shotRehearsal, locale, otherBuild)}>
             {translated(`Same feed: ${buildName[otherBuild]}`, `Тот же мяч: ${buildName[otherBuild]}`)}
           </a>}
           {!disposable && (mode === 'scenario' || hud.matchWinner || hud.set?.winner) && <button type="button" onClick={() => mode === 'set' ? controls.current?.startSet() : mode === 'match' ? controls.current?.startMatch() : controls.current?.start(hud.scenario)}><RotateCcw size={16} aria-hidden="true" />{mode === 'set' ? t.newSet : mode === 'match' ? t.newMatch : rehearsal ? translated('Repeat feed', 'Повторить мяч') : t.playAgain}</button>}
@@ -1216,20 +1240,28 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet } 
             : translated('Ordinary comparison.', 'Сравнение: обычный удар.')}
         </p>}
         {rehearsal && <p className="live-practice-help">{rehearsalHelp}</p>}
-        {offerRehearsal && <fieldset className="live-practice-rehearsals"><legend>{translated('Shot rehearsal · no rewards', 'Тренировка ударов · без наград')}</legend>
-          {(Object.keys(skills) as Rehearsal[]).filter(id => id !== rehearsal).map(id =>
+        {offerRehearsal && !pairPlan && <fieldset className="live-practice-rehearsals"><legend>{translated('Shot rehearsal · no rewards', 'Тренировка ударов · без наград')}</legend>
+          {(Object.keys(skills) as ShotRehearsal[]).filter(id => id !== rehearsal).map(id =>
             <a key={id} className="live-practice-rehearsal-link" href={practiceRehearsalHref(id, locale, selectedBuild)}>{skills[id].launch}</a>)}
           {rehearsal && <a className="live-practice-rehearsal-link" href={regularPracticeHref}>{translated('Back to practice', 'К тренировке')}</a>}
         </fieldset>}
-        {offerRehearsal && <fieldset className="live-practice-rehearsals">
+        {offerRehearsal && !pairPlan && <fieldset className="live-practice-rehearsals">
           <legend>{translated('Compare builds · no rewards', 'Сравнение сборок · без наград')}</legend>
           <p className="live-practice-help">{translated(`Same feed and team, +${PRACTICE_BUDGET} practice points in one attribute. Watch Auto to compare like for like, or try your own input.`,
             `Одинаковый мяч и состав, +${PRACTICE_BUDGET} тренировочных очков в один атрибут. Сравните в автоигре или попробуйте ручное управление.`)}</p>
           {(['power', 'agility'] as const).filter(choice => choice !== selectedBuild).map(choice =>
             <a key={choice} className="live-practice-rehearsal-link"
-              href={practiceRehearsalHref(rehearsal ?? 'overhead', locale, choice)}>{buildName[choice]}</a>)}
-          {selectedBuild && rehearsal && <a className="live-practice-rehearsal-link"
-            href={practiceRehearsalHref(rehearsal, locale)}>{translated('Standard rehearsal', 'Обычная тренировка')}</a>}
+              href={practiceRehearsalHref(shotRehearsal ?? 'overhead', locale, choice)}>{buildName[choice]}</a>)}
+          {selectedBuild && shotRehearsal && <a className="live-practice-rehearsal-link"
+            href={practiceRehearsalHref(shotRehearsal, locale)}>{translated('Standard rehearsal', 'Обычная тренировка')}</a>}
+        </fieldset>}
+        {offerRehearsal && <fieldset className="live-practice-rehearsals">
+          <legend>{translated('Compare pair plans · no rewards', 'Сравнить планы пары · без наград')}</legend>
+          <p className="live-practice-help">{translated('Same athletes, same ball. See how the plan changes where your partner covers.',
+            'Те же спортсмены и тот же мяч. Посмотрите, как план меняет позицию партнёра.')}</p>
+          {(['net_pressure', 'patient_defense'] as const).filter(plan => plan !== pairPlan).map(plan =>
+            <a key={plan} className="live-practice-rehearsal-link" href={pairRehearsalHref(locale, plan)}>{pairPlanName[plan]}</a>)}
+          {pairPlan && <a className="live-practice-rehearsal-link" href={regularPracticeHref}>{translated('Back to practice', 'К тренировке')}</a>}
         </fieldset>}
         {!careerEntry && !rehearsal && <><div className="live-practice-scenarios" role="group" aria-label={t.choose}>
           {SCENARIOS.map(id => (
