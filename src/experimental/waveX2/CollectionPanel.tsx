@@ -12,6 +12,8 @@ import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { PastSeriesCasePanel, type OpenPastSeriesCase } from './PastSeriesCasePanel';
 import { pastSeriesCaseQuote, type PastSeriesQuote } from './pastSeriesCase';
 import { currentSeries } from './livingCareerProgress';
+import { CollectionSetFitting } from './CollectionKitReview';
+import type { KitFitting } from './kitFitting';
 import './livingCareerProgress.css';
 import './collectionShelf.css';
 
@@ -92,9 +94,10 @@ export function revealGearCollection(surface: HTMLElement | null, keyboard: bool
   if (keyboard) summary.focus({preventScroll:true});
 }
 
-export function CollectionPanel({ reveal = false, living = false, state, ru, t, disabled, onEquip, onSeeCases, onReviewOwned, openPastSeriesCase, reviewSlot, initialOpen = false, initialView = 'slot', initialPicked, recordedHistory = false }: {
+export function CollectionPanel({ reveal = false, living = false, state, ru, t, disabled, onEquip, onSeeCases, onReviewOwned, openPastSeriesCase, onFitCollection, reviewSlot, initialOpen = false, initialView = 'slot', initialPicked, recordedHistory = false }: {
   reveal?: boolean; living?: boolean; state: DeltaState; ru: boolean; t: T; disabled: boolean; onEquip: (id: ModelId) => void; onSeeCases?: () => void;
   openPastSeriesCase?: OpenPastSeriesCase;
+  onFitCollection?: (fitting: KitFitting) => Promise<boolean>;
   onReviewOwned?: (id: ModelId, opener: HTMLButtonElement) => void;
   /** Keep an in-progress receipt handoff in its original equipment slot. */
   reviewSlot?: ArchiveSlot;
@@ -281,6 +284,8 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
         </div>
         <p className="x2-small">{t(`Prestige set · exact rarity: ${archiveIdentityName(t, g)} ${ARCHIVE_MODELS.filter(m => m.tier === shownTier && m.grade === g && owned.includes(m.id)).length}/6`,
           `Престижный набор · точная редкость: ${archiveIdentityName(t, g)} ${ARCHIVE_MODELS.filter(m => m.tier === shownTier && m.grade === g && owned.includes(m.id)).length}/6`)}</p>
+        {living && onFitCollection && <CollectionSetFitting key={`${state.athlete.createdAtMs}:${shownTier}:${g}`}
+          state={state} tier={shownTier} grade={g} disabled={disabled} ru={ru} t={t} confirm={onFitCollection} />}
       </>
     );
   };

@@ -707,6 +707,8 @@ export function WaveX2Athlete({
           {kit && convergence && <LegacyGearSummary state={state} ru={ru} ranks={convergenceGearRanks} showTotals={detailedKitTotals} />}
           {kit && living && <CollectionPanel living reveal recordedHistory={clubhouse} state={state} ru={ru} t={t} disabled={disabled} onEquip={onEquip}
             openPastSeriesCase={!gearReturn && clubhouse && convergence ? onOpenPastSeriesCase : undefined}
+            onFitCollection={!gearReturn && !gearMatch && clubhouse && convergence && !equipInFlight.current &&
+              equipAttempt?.phase !== 'saving' ? onConfirmKitFitting : undefined}
             reviewSlot={gearMatch ? archiveModel(gearMatch.model).slot : undefined}
             onReviewOwned={clubhouse && convergence ? (id, opener) => {
               const pickedSlot = archiveModel(id).slot;

@@ -12,6 +12,7 @@ export type KitFitting = Readonly<{
   revision: number;
   worn: Readonly<ArchiveLoadout>;
   changes: Readonly<ArchiveLoadout>;
+  scope?: 'ordinary-collection';
 }>;
 
 function fittingAvailable(state: DeltaState) {
@@ -36,9 +37,14 @@ const sameKit = (a: Readonly<ArchiveLoadout>, b: Readonly<ArchiveLoadout>) => AR
 const matchFitting = (state: DeltaState, fitting: KitFitting) =>
   state.athlete.createdAtMs === fitting.career && state.matchSeq === fitting.matchSeq && state.cleared === fitting.frontier;
 
+export function ordinaryCollectionFittingAvailable(state: DeltaState) {
+  return !state.draft && !state.trialPartner && !state.tour?.active && !state.sportResearch;
+}
+
 function verifiedChanges(state: DeltaState, fitting: KitFitting) {
   const archive = fittingAvailable(state);
-  if (!archive || !matchFitting(state, fitting) || archive.revision !== fitting.revision || !sameKit(archive.equipped, fitting.worn)) return;
+  if (!archive || !matchFitting(state, fitting) || archive.revision !== fitting.revision || !sameKit(archive.equipped, fitting.worn) ||
+      (fitting.scope === 'ordinary-collection' && !ordinaryCollectionFittingAvailable(state))) return;
   const entries = Object.entries(fitting.changes) as [Slot, Id][];
   if (!entries.length || archive.revision > Number.MAX_SAFE_INTEGER - entries.length ||
       entries.some(([slot, id]) => !ARCHIVE_SLOTS.includes(slot) || archiveModel(id)?.slot !== slot ||
@@ -46,12 +52,12 @@ function verifiedChanges(state: DeltaState, fitting: KitFitting) {
   return entries;
 }
 
-export function createKitFitting(state: DeltaState, choices: Readonly<ArchiveLoadout>): KitFitting | undefined {
+export function createKitFitting(state: DeltaState, choices: Readonly<ArchiveLoadout>, scope?: KitFitting['scope']): KitFitting | undefined {
   const archive = fittingAvailable(state);
   if (!archive) return;
   const candidate: KitFitting = {
     career: state.athlete.createdAtMs, matchSeq: state.matchSeq, frontier: state.cleared, revision: archive.revision,
-    worn: { ...archive.equipped }, changes: { ...choices },
+    worn: { ...archive.equipped }, changes: { ...choices }, ...(scope ? {scope} : {}),
   };
   return verifiedChanges(state, candidate) ? candidate : undefined;
 }
