@@ -35,6 +35,20 @@ function render(props: Partial<Parameters<typeof WaveX2Matchday>[0]> & Pick<Para
 }
 
 describe('Live Matchday pair plan', () => {
+  it('opens the existing glass rehearsal inside the same unstarted ordinary matchup only after the read-only visit', async () => {
+    const {fresh}=await createCareer();
+    const state=fresh.save.delta;
+    const props={state,intent:matchIntent(state,{kind:'ordinary',name:'Nora & Sam'}),clubhouse:true,premiumProgram:true};
+    const guided=render({...props,academyPractice:true,academyRematchCue:true},control);
+    expect(guided).toMatch(/<details[^>]* open=""[^>]*data-testid="wx-optional-shot-rehearsal"/);
+    expect(guided).toContain('wx-academy-rematch-cue');
+    expect(guided).toContain('wx-glass-academy-link');
+    expect(guided).toContain('Nora &amp; Sam');
+    expect(render({...props,academyPractice:false,academyRematchCue:true},control)).not.toContain('wx-academy-rematch-cue');
+    expect(render({...props,academyPractice:true,academyRematchCue:true,pending:true},control)).not.toContain('wx-academy-rematch-cue');
+    expect(render({...props,academyPractice:true,academyRematchCue:true,intent:matchIntent(state,{kind:'title'})},control))
+      .not.toContain('wx-academy-rematch-cue');
+  });
   it('opens only the optional glass Academy without transporting career or save data', async () => {
     const { fresh } = await createCareer();
     const state = fresh.save.delta;

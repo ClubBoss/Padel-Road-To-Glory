@@ -1,3 +1,4 @@
+import { sawLostRearGlassReturn } from './rearGlassSetback';
 import { axes, availableSp, angleAccess, creditSet, type RpgState } from '../../lib/legacies/progression';
 import { archiveTier } from '../bplus/archive';
 import { computeChecksum } from '../../adapters/storage/saveStorage';
@@ -40,6 +41,9 @@ type BlockWitness = {
 // Readback evidence, not save state. Populated only on the already verified decode
 // path using its signed preparation and the native settlement it already computed.
 const verifiedBlocks = new WeakMap<SavedLiveResult, BlockWitness>();
+
+export type VerifiedRearGlassSetback = Readonly<{seq:number; matchId:string; rival:string; career:number; frontier:number}>;
+const verifiedRearGlassSetbacks = new WeakMap<SavedLiveResult, VerifiedRearGlassSetback>();
 
 export interface CandidateSave {
   schema: 'padel.disposable-career';
@@ -134,6 +138,15 @@ export function verifiedLivePpBlock(save: CandidateSave): VerifiedLivePpBlock | 
   return w.block;
 }
 
+export function verifiedRearGlassSetback(save: CandidateSave): VerifiedRearGlassSetback | undefined {
+  const {result,delta} = save;
+  if (result?.source !== 'live' || delta.draft || delta.tour?.active || delta.last) return;
+  const fact = verifiedRearGlassSetbacks.get(result);
+  if (fact?.seq === delta.matchSeq && fact.career === delta.athlete.createdAtMs && fact.frontier === delta.cleared &&
+      result.receipt.identity === save.identity && result.record.matchId === fact.matchId &&
+      result.receipt.matchId === fact.matchId) return fact;
+}
+
 function validLiveResult(result: SavedLiveResult, delta: DeltaState, identity: string): boolean {
   if (typeof result.preparation !== 'string' || !validRpg(result.preparationRpg)) return false;
   // Preparation is a frozen draft snapshot. Its previous result is deliberately outside this snapshot.
@@ -158,7 +171,15 @@ function validLiveResult(result: SavedLiveResult, delta: DeltaState, identity: s
     (delta.world?.functional?.storyRead ?? 0) >= (next.world?.functional?.storyRead ?? 0) &&
     digestOf(delta.world && { ...delta.world, functional: next.world?.functional }) === digestOf(next.world) &&
     digestOf(delta.athlete.partnerChemistry) === digestOf(next.athlete.partnerChemistry));
-  if (valid && next) rememberLivePpBlock(result, before, next);
+  if (valid && next) {
+    rememberLivePpBlock(result, before, next);
+    const {setup, matchId} = result.record;
+    if (replay.ok && replay.outcome.winner === 'far' && !setup.champion && !setup.bo3Leg &&
+        setup.frontierIndex === delta.cleared && sawLostRearGlassReturn(replay.points)) {
+      verifiedRearGlassSetbacks.set(result,Object.freeze({seq:next.matchSeq,matchId,rival:setup.rivalName,
+        career:before.athlete.createdAtMs,frontier:setup.frontierIndex}));
+    }
+  }
   return valid;
 }
 

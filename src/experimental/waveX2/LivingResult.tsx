@@ -63,7 +63,7 @@ interface LivingResultProps {
   onReviewUpgrade?: (id: ModelId, keyboard: boolean) => void;
   onRematch?: () => void;
   onTrain: () => void;
-  liveLossSetupReview?: {rival: string; open: (keyboard: boolean) => void};
+  liveLossSetupReview?: {rival: string; academy?: boolean; open: (keyboard: boolean) => void};
   liveWinSetupReview?: {rival: string; open: (keyboard: boolean) => void};
   quickControlReview?: {rival: string; succeeded: number; attempts: number; open: (keyboard: boolean) => void};
   onNext: (keyboard: boolean, titleObjective: boolean) => void;
@@ -350,6 +350,9 @@ export function LivingResult({
     !shownNext.arenaEvent && shownNext.ordinaryName === shownNext.rivalName &&
     shownNext.rivalName !== reward.rival && liveWinSetupReview?.rival === shownNext.rivalName
     ? liveWinSetupReview : undefined;
+  const resultObservation = lossSetup?.academy ? t(
+    'In one rally, your pair didn’t return the ball after it came off your back glass.',
+    'В одном розыгрыше ваша пара не вернула мяч от заднего стекла.') : observation;
   const setupReview = winSetup ?? lossSetup;
   const titleObjective = titleFrontier?.champion.name === reward.rival && state.archive?.mode === 'sport-stable' &&
     state.world?.functional && !state.tour?.active && Number.isSafeInteger(state.localWins) && state.localWins >= 0
@@ -544,7 +547,7 @@ export function LivingResult({
               <strong dir="ltr">{terminalTie[0]}–{terminalTie[1]}</strong>
             </div>}
             {!prioritizeFirstWinGear && preparationNote}
-            {observation && <p className={premium2 ? "living-result-note living-result-observation" : "living-result-note"} id={quickCoach ? quickControlNoteId : undefined} data-testid="living-result-note">{observation}</p>}
+            {resultObservation && <p className={premium2 ? "living-result-note living-result-observation" : "living-result-note"} id={quickCoach ? quickControlNoteId : undefined} data-testid="living-result-note">{resultObservation}</p>}
             {inspectFinal && <ResultFinalPointReview key={`${inspectFinal.matchId}:${ru}`} live={inspectFinal} t={t} />}
           </Scorecard>
 

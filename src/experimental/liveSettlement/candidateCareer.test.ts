@@ -8,7 +8,7 @@ import { deserializeDelta, serializeDelta } from '../w19/deltaStorage';
 import { canPlayChampion, lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch, settleDeltaSportingScore } from '../w19/deltaEngine';
 import { MemoryAuthority } from './authority';
 import { CandidateCareer } from './candidateCareer';
-import { CANDIDATE_SLOT, decodeCandidate, encodeCandidate } from './candidateSave';
+import { CANDIDATE_SLOT, decodeCandidate, encodeCandidate, verifiedRearGlassSetback } from './candidateSave';
 import { preparedLiveSetup } from './deltaAdapter';
 import { restoreCheckpoint } from './isolation';
 import { playLiveSet } from './driver';
@@ -60,6 +60,22 @@ describe('disposable career authority', () => {
     const canonical = (await career.open()).save;
     expect(canonical).toMatchObject({ result: { source: 'canonical' }, delta: { matchSeq: 2 } });
     expect(canonical.delta.last?.match.events.length).toBeGreaterThan(0);
+  });
+
+  it('projects a verified rear-glass setback from the existing ordinary receipt, without storing a new field', async () => {
+    const career = new CandidateCareer(new MemoryAuthority());
+    const {setup,reservation} = await prepare(career);
+    // Predefined test-only policy in a fresh memory career; no real player/save.
+    const record = playLiveSet(setup, undefined, 'wander', 0);
+    expect(record.outcome.winner).toBe('far');
+    expect((await career.settle(record,reservation)).status).toBe('applied');
+    const saved=await career.open();
+    expect(verifiedRearGlassSetback(saved.save)).toMatchObject({rival:setup.rivalName,matchId:record.matchId,seq:1});
+    expect(encodeCandidate(saved.save)).not.toContain('rearGlassSetback');
+    const restored=decodeCandidate(encodeCandidate(saved.save))!;
+    expect(verifiedRearGlassSetback(restored)).toEqual(verifiedRearGlassSetback(saved.save));
+    expect(verifiedRearGlassSetback({...restored,delta:{...restored.delta,matchSeq:2}})).toBeUndefined();
+    expect(verifiedRearGlassSetback({...restored,identity:'other-career'})).toBeUndefined();
   });
 
   it('keeps the verified live result while the RPG journal, training and equipment advance', async () => {

@@ -94,6 +94,7 @@ export function WaveX2Matchday({
   schoolPrepCue,
   clubGoalNote,
   academyPractice = false,
+  academyRematchCue = false,
   earthRemainingMs,
   onStartLive,
   onCanonical,
@@ -133,6 +134,7 @@ export function WaveX2Matchday({
   schoolPrepCue?: ReactNode;
   clubGoalNote?: string;
   academyPractice?: boolean;
+  academyRematchCue?: boolean;
   earthRemainingMs?: number;
   onQuick: (sel: MatchSelection) => void;
   onStartLive: () => void;
@@ -542,10 +544,14 @@ export function WaveX2Matchday({
         {previousArenaPlan && <p className="x2-small" data-testid="wx-arena-plan-recall">
           {t('Last loss with this pairing:', 'План в прошлом проигрыше этим составом:')} {PLAN_LABELS[lang][previousArenaPlan]}.
         </p>}
-        {showShotRehearsal && <details className="matchday-shot-rehearsal" data-testid="wx-optional-shot-rehearsal">
+        {showShotRehearsal && <details className="matchday-shot-rehearsal" open={academyPractice && academyRematchCue || undefined} data-testid="wx-optional-shot-rehearsal">
           <summary>{t('Optional shot practice', 'Необязательная тренировка ударов')}</summary>
           <p className="x2-small">{t('Opens a separate tab with a practice athlete. Connection required; no rewards.',
             'Отдельная вкладка с тренировочным игроком. Нужен интернет; наград нет.')}</p>
+          {academyPractice && academyRematchCue && <p className="x2-small" data-testid="wx-academy-rematch-cue">
+            {t('In one rally against this pair, you didn’t return the ball after it came off your back glass. Try the Academy drill or play the rematch.',
+              'В одном розыгрыше с этой парой вы не вернули мяч от заднего стекла. Можно попробовать упражнение Академии или сыграть реванш.')}
+          </p>}
           <a href={practiceRehearsalHref('volley', lang)} target="_blank" rel="noopener noreferrer">{t('Volley', 'Удар с лёта')}</a>
           <a href={academyPractice ? academyHref(lang) : practiceRehearsalHref('glass', lang)} target="_blank" rel="noopener noreferrer"
             data-testid={academyPractice ? 'wx-glass-academy-link' : undefined}>

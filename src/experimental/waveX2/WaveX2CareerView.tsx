@@ -1,3 +1,4 @@
+import { sameAcademyRematch } from './academyRematch';
 import { useObjectivePreference } from '../livingWorld7/useObjectivePreference';
 import { partnershipPreference, partnershipPursuit, startPartnershipPursuit } from '../livingWorld7/partnershipPursuit';
 import { clubGoalPreference, clubGoalResultNote, currentClubGoal, matchesClubGoal, startClubGoalPin } from '../livingWorld7/clubGoal';
@@ -20,7 +21,7 @@ import { deriveUniverseContext } from '../livingUniverse/universeContext';
 import { getUniverseSport } from '../livingUniverse/universeSport';
 import { schoolLivePreparation } from '../livingUniverse/universeSport';
 import { getUniverseStory } from '../livingUniverse/universeStory';
-import type { VerifiedLivePpBlock } from '../liveSettlement/candidateSave';
+import type { VerifiedLivePpBlock, VerifiedRearGlassSetback } from '../liveSettlement/candidateSave';
 import { EarthTraining } from './EarthTraining';
 import type { AthleteTrainerBudgetControls } from '../incrementalV02/AthleteTrainerBudget';
 import { angleAccess, availableSp, level, permanentRank, type RpgState } from '../../lib/legacies/progression';
@@ -142,6 +143,7 @@ export function WaveX2CareerView({
   rewardInfo,
   resultPP,
   livePpBlock,
+  rearGlassSetback,
   showReward,
   problemText,
   liveCheckpointProblem = false,
@@ -198,6 +200,7 @@ export function WaveX2CareerView({
   finished?: LiveMatchRecord;
   resultPP?: number;
   livePpBlock?: VerifiedLivePpBlock;
+  rearGlassSetback?: VerifiedRearGlassSetback;
   rewardInfo?: WaveXRewardInfo;
   showReward: boolean;
   problemText?: string;
@@ -511,8 +514,10 @@ export function WaveX2CareerView({
     return target;
   }
 
+  const [academyVisit, setAcademyVisit] = useState<VerifiedRearGlassSetback>();
   const go = (next: Tab, sub?: X2AthleteTab) => {
     setUniversePrep(undefined);
+    if (next !== 'matchday') setAcademyVisit(undefined);
     if (next !== 'home') setTrainerReview(undefined);
     if (next !== 'athlete' || sub !== 'talents') setPointPlanDetour(undefined);
     draftReturnCanceled.current = true;
@@ -728,6 +733,14 @@ export function WaveX2CareerView({
   // Quick remains an ordinary trial after Crown; only project the existing
   // Matchday capability, never start a match from the partner card.
   const clubhouseV2 = incremental?.inc.version === INC_VERSION_V2 && clubhouse;
+  const academyQuery = new URLSearchParams(location.search);
+  const academyPractice = clubhouseV2 && academyQuery.getAll('academy1').length === 1 && academyQuery.get('academy1') === '1';
+  const academyOnline = academyPractice && premium2 && courtSideEnabled && Boolean(convergence?.rpg) && !academyQuery.has('offline') && !academyQuery.has('localoffline') && !(completeRpg && convergence?.earth);
+  const academyLossTarget = lossSetupReview && matchIntent(state,{kind:'ordinary',name:lossSetupReview.rival});
+  const academyObserved = academyOnline && !disabled && !onReopen && !pendingPlay && !problemText &&
+    sameAcademyRematch(state,rearGlassSetback,lossSetupReview,academyLossTarget);
+  const academyRematchCue = academyOnline && mayNavigateJournal &&
+    sameAcademyRematch(state,academyVisit,preparation,matchdayIntent);
   const allowKitFitting = clubhouseV2 && integrity && typeof location !== 'undefined' &&
     kitFittingEnabled(location.pathname, location.search);
   const trialPick = developmentMatchMode(state, trialIntent, { clubhouseV2, recovery: false })
@@ -1303,8 +1316,8 @@ export function WaveX2CareerView({
         {tab === 'matchday' && (
           <WaveX2Matchday
             clubhouse={clubhouse}
-            academyPractice={clubhouseV2 && new URLSearchParams(location.search).getAll('academy1').length === 1 &&
-              new URLSearchParams(location.search).get('academy1') === '1'}
+            academyPractice={academyPractice}
+            academyRematchCue={academyRematchCue}
             premiumProgram={premium2}
             clubGoalNote={followedClub && mayNavigateJournal && matchesClubGoal(matchdayIntent, followedClub)
               ? t(`Club goal · ${followedClub.progress.value}/${followedClub.progress.max} pairs beaten`,
@@ -1571,8 +1584,9 @@ export function WaveX2CareerView({
             void (!(matchIntent(state)?.live) ? quick(rematch, clubhouse) : play(rematch, clubhouse));
           } : undefined}
           liveLossSetupReview={lossSetupReview?.development === 'live' && !lossSetupReview.champion
-            ? { rival: lossSetupReview.rival, open: keyboard => {
+            ? { rival: lossSetupReview.rival, academy: academyObserved, open: keyboard => {
               if (prepareFromResult(true)?.development !== 'live') return;
+              setAcademyVisit(academyObserved ? rearGlassSetback : undefined);
               onDismissReward();
               goFromControl('matchday', keyboard);
             } } : undefined}

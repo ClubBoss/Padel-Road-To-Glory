@@ -17,7 +17,7 @@ import { cupPresentationCarry, cupReturnToCareer } from '../convergenceCup/prese
 import { withPinnedRelease } from '../offlineRoute';
 import { cupEntryBlock } from '../convergenceCup/legaciesCup';
 import { CandidateCareer, type CandidateAction, type CandidateSnapshot } from './candidateCareer';
-import { verifiedLivePpBlock } from './candidateSave';
+import { verifiedLivePpBlock, verifiedRearGlassSetback } from './candidateSave';
 import { preparedLiveSetup } from './deltaAdapter';
 import { samePreparedCourt } from './currentCourt';
 import { readCourtReturn, type CourtReturnOwner } from './courtReturn';
@@ -480,6 +480,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
         incremental={inc2 && validInc((save as IncSave).inc) ? { inc: (save as IncSave).inc!, cashCents: save.delta.athlete.economy.cashCents,
           act: op => change({ type: 'ext', op }), careerXp: save.rpg?.xp,
           curve: incCurve(configOf((save as IncSave).inc!), (save as IncSave).inc) } : undefined}
+        rearGlassSetback={playtest && reward ? verifiedRearGlassSetback(save) : undefined}
         liveRecord={playtest ? liveResult?.record : undefined}
         state={state}
         ru={ru}
