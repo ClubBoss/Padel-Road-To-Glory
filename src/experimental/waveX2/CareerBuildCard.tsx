@@ -1,0 +1,93 @@
+import type { PrimaryAxisId } from '../../core/types';
+import { availableSp, type RpgState } from '../../lib/legacies/progression';
+import type { DeltaState } from '../w19/deltaEngine';
+import { AthleteTrainerBudget, type AthleteTrainerBudgetControls } from '../incrementalV02/AthleteTrainerBudget';
+import { buildPracticeHref, BUILD_SITUATIONS } from './buildChoice';
+import { BUILD_MASTERY_TARGET, CAREER_BUILDS, buildAxes, buildProgress, buildSteps, isHybridBuild, type CareerBuild } from './careerBuild';
+import { AXIS, type T } from './waveX2Model';
+
+const FEED: Record<'overhead' | 'glass' | 'volley', [string, string]> = {
+  overhead: ['high ball', 'высокий мяч'], glass: ['glass rebound', 'отскок от стекла'], volley: ['volley', 'удар с лёта'],
+};
+
+export function buildName(build: CareerBuild, ru: boolean): string {
+  const lang = ru ? 'ru' : 'en';
+  return buildAxes(build).map(a => AXIS[lang][a]).join(' + ');
+}
+
+/**
+ * Choose what the athlete becomes, then take the next real step toward it. Every button is an existing
+ * authorized action (free drill, live point, Soft Angle learn, trainer purchase with its own spend-or-save
+ * quote, owned-kit fitting review). The choice itself is a local preference and changes nothing on court.
+ */
+export function CareerBuildCard({ state, rpg, build, onChoose, onTrain, onAllocate, onLearnAngle, onFitKit, trainerBudget, disabled, ru, t }: {
+  state: DeltaState;
+  rpg?: RpgState;
+  build?: CareerBuild;
+  onChoose: (build: CareerBuild | undefined) => void;
+  onTrain?: (axis: PrimaryAxisId) => void;
+  onAllocate?: (axis: PrimaryAxisId) => void;
+  onLearnAngle?: () => void;
+  onFitKit?: (axis: PrimaryAxisId) => void;
+  trainerBudget?: AthleteTrainerBudgetControls;
+  disabled: boolean;
+  ru: boolean;
+  t: T;
+}) {
+  const lang = ru ? 'ru' : 'en';
+  const steps = build ? buildSteps(state, rpg, build) : undefined;
+  const progress = build ? buildProgress(state, rpg, build) : [];
+  const target = build ? BUILD_MASTERY_TARGET[build] : undefined;
+  const free = rpg ? availableSp(rpg) : 0;
+  const pure = (['power', 'agility', 'control'] as const);
+  const hybrid = CAREER_BUILDS.filter(isHybridBuild);
+  const chip = (id: CareerBuild) => <button key={id} type="button" className={`x2-btn is-small ${build === id ? '' : 'is-quiet'}`}
+    style={{ minHeight: 44 }} aria-pressed={build === id} data-testid={`wx-career-build-${id}`} disabled={disabled}
+    onClick={() => onChoose(build === id ? undefined : id)}>{buildName(id, ru)}</button>;
+  return <section className="x2-card" data-testid="wx-career-build" data-build={build ?? 'none'} lang={lang}>
+    <p className="x2-eyebrow">{t('Your build', 'Ваш билд')}</p>
+    <div role="group" aria-label={t('Single focus', 'Одна ось')} style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 6 }}>
+      {pure.map(chip)}
+    </div>
+    <div role="group" aria-label={t('Two-axis build', 'Две оси')} style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 6, marginTop: 6 }}>
+      {hybrid.map(chip)}
+    </div>
+    {!build && <p className="x2-small">{t('Pick one axis to specialise, or two to combine. Drills, points, trainers and owned kit then follow the build you choose. You can change it any time; nothing already earned is lost.',
+      'Выберите одну ось для специализации или две для сочетания. Тренировки, очки, тренажёры и комплект будут следовать билду. Билд можно сменить в любой момент, заработанное сохраняется.')}</p>}
+    {build && steps && target && <div className="x2-list" style={{ marginTop: 8 }}>
+      <ul className="x2-small" data-testid="wx-career-build-progress" style={{ margin: 0, paddingLeft: 18 }}>
+        {progress.map(p => <li key={p.axis} data-axis={p.axis}>
+          {t(`${AXIS.en[p.axis]}: base ${p.base}/${p.cap} · live rank +${p.live}`, `${AXIS.ru[p.axis]}: база ${p.base}/${p.cap} · живой ранг +${p.live}`)}
+        </li>)}
+      </ul>
+      <p className="x2-small" data-testid="wx-career-build-target">
+        {t(`Mastery direction: ${target.en} (${target.id}). Its court option is not released yet; your ranks already count toward it.`,
+          `Направление мастерства: ${target.ru} (${target.id}). Игровая опция ещё не выпущена; ранги уже идут в зачёт.`)}
+      </p>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+        {steps.pointAxis && onAllocate && <button type="button" className="x2-btn is-small" style={{ minHeight: 44 }} disabled={disabled}
+          data-testid="wx-career-build-point" onClick={() => onAllocate(steps.pointAxis!)}>
+          {t(`Place 1 of ${free} free points in ${AXIS.en[steps.pointAxis]}`, `Вложить 1 из ${free} очков в «${AXIS.ru[steps.pointAxis]}»`)}</button>}
+        {steps.learnAngle && onLearnAngle && <button type="button" className="x2-btn is-small" style={{ minHeight: 44 }} disabled={disabled}
+          data-testid="wx-career-build-angle" onClick={onLearnAngle}>{t('Learn Soft Angle · free', 'Изучить «Мягкий угол» · бесплатно')}</button>}
+        {steps.drillAxis && onTrain && <button type="button" className="x2-btn is-small" style={{ minHeight: 44 }} disabled={disabled}
+          data-testid="wx-career-build-drill" onClick={() => onTrain(steps.drillAxis!)}>
+          {t(`Free ${AXIS.en[steps.drillAxis]} drill`, `Бесплатная тренировка · ${AXIS.ru[steps.drillAxis]}`)}</button>}
+        {steps.kitAxis && onFitKit && <button type="button" className="x2-btn is-small is-quiet" style={{ minHeight: 44 }} disabled={disabled}
+          data-testid="wx-career-build-kit" onClick={() => onFitKit(steps.kitAxis!)}>
+          {t(`Review owned kit for ${AXIS.en[steps.kitAxis]}`, `Свой комплект под «${AXIS.ru[steps.kitAxis]}»`)}</button>}
+      </div>
+      {!steps.pointAxis && !steps.learnAngle && !steps.drillAxis && !steps.kitAxis &&
+        <p className="x2-small" data-testid="wx-career-build-waiting">{t('No build step is open right now. Play a set to earn the next point or finish the current program.',
+          'Сейчас шагов по билду нет. Сыграйте сет, чтобы заработать очко, или завершите текущее занятие.')}</p>}
+      {steps.drillAxis && trainerBudget && <AthleteTrainerBudget state={state} axis={steps.drillAxis} controls={trainerBudget} ru={ru} t={t} disabled={disabled}/>}
+      {(build === 'power' || build === 'agility') && <p className="x2-small" data-testid="wx-career-build-practice">
+        {t('Feel it first: ', 'Сначала попробуйте: ')}
+        <a href={buildPracticeHref(build, 'helps', lang)} target="_blank" rel="noopener noreferrer">{FEED[BUILD_SITUATIONS[build].helps][ru ? 1 : 0]}</a>
+        {' · '}{t('counter-case: ', 'контрпример: ')}
+        <a href={buildPracticeHref(build, 'notBetter', lang)} target="_blank" rel="noopener noreferrer">{FEED[BUILD_SITUATIONS[build].notBetter][ru ? 1 : 0]}</a>
+        {t(' (separate practice tab, not your save).', ' (отдельная тренировка, не ваше сохранение).')}
+      </p>}
+    </div>}
+  </section>;
+}

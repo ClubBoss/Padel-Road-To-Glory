@@ -1,4 +1,6 @@
 import { localTrainingFocusEnabled, readBuildChoice, writeBuildChoice, type BuildChoice } from './buildChoice';
+import { careerBuildEnabled, readCareerBuild, writeCareerBuild, type CareerBuild } from './careerBuild';
+import { CareerBuildCard } from './CareerBuildCard';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import type { VerifiedTrialPartner } from '../liveSettlement/verifiedTrialPartner';
 import { trialResultTarget } from './trialResultTarget';
@@ -824,6 +826,21 @@ export function WaveX2CareerView({
   };
   const allowKitFitting = clubhouseV2 && integrity && typeof location !== 'undefined' &&
     kitFittingEnabled(location.pathname, location.search);
+  // Career build (careerBuild1): an optional local direction preference. Its actions reuse existing authorities.
+  const careerBuildNamespace = playtest && clubhouseV2 && convergence && integrity && !state.trialPartner &&
+    typeof location !== 'undefined' && careerBuildEnabled(location) ? presentationNamespace : undefined;
+  const careerBuildScope = careerBuildNamespace ? `${careerBuildNamespace}:${state.athlete.createdAtMs}` : undefined;
+  const [careerBuildPref, setCareerBuildPref] = useState<{ scope: string; build?: CareerBuild }>();
+  const careerBuild = careerBuildScope ? (careerBuildPref?.scope === careerBuildScope ? careerBuildPref.build
+    : readCareerBuild(careerBuildNamespace, state.athlete.createdAtMs)) : undefined;
+  const chooseCareerBuild = (build: CareerBuild | undefined) => {
+    if (careerBuildScope && writeCareerBuild(careerBuildNamespace, state.athlete.createdAtMs, build))
+      setCareerBuildPref({ scope: careerBuildScope, build });
+  };
+  const [careerBuildKitAxis, setCareerBuildKitAxis] = useState<PrimaryAxisId>();
+  const careerBuildBusy = disabled || pendingPlay || Boolean(modal) || Boolean(problemText) || Boolean(onReopen);
+  const careerBuildDrillOpen = !careerBuildBusy && !state.draft && !state.tour?.active && !state.training &&
+    Boolean(state.development) && !state.development?.home && !state.development?.coach && convergence?.earth === undefined;
   async function commitKitFitting(fitting: KitFitting) {
     if (disabled || problemText || onReopen || pendingPlay || modal) return false;
     return kitFittingCommitted(await onDevelop(current => applyKitFitting(current, fitting)), fitting);
@@ -1509,6 +1526,17 @@ export function WaveX2CareerView({
             onConfirmKitFitting={allowKitFitting ? commitKitFitting : undefined}
             buildChoice={buildChoice}
             onBuildChoice={buildNamespace ? chooseBuild : undefined}
+            preferKitAxis={careerBuild ? careerBuildKitAxis : undefined}
+            careerBuildCard={careerBuildNamespace && convergence ? <CareerBuildCard state={state} rpg={convergence.rpg}
+              build={careerBuild} onChoose={chooseCareerBuild} disabled={careerBuildBusy} ru={ru} t={t}
+              trainerBudget={careerBuildDrillOpen ? trainerBudget : undefined}
+              onTrain={careerBuildDrillOpen ? axis => lifestyleB && chosenDrillSelection.current
+                ? void startPrimaryHomeDrill(axis, false)
+                : void onDevelop(s => (s.development ? startHomeProgram(s, axis, false) : startDeltaTraining(s, axis))) : undefined}
+              onAllocate={!careerBuildBusy && !state.draft ? axis => convergence.act({ type: 'allocate', axis }) : undefined}
+              onLearnAngle={!careerBuildBusy && !state.draft ? () => convergence.act({ type: 'learn-angle' }) : undefined}
+              onFitKit={allowKitFitting && !careerBuildBusy ? axis => { setCareerBuildKitAxis(axis); chooseAthleteSubtab('equipment'); } : undefined}
+            /> : undefined}
             onBuyCase={(req: { kind: 'sport' } | { kind: 'focus'; slot: ArchiveSlot }) =>
               void onDevelop(s => (s.archive ? buyArchiveCase(s, archiveTier(s.cleared), req, s.archive.revision) : s))}
             onOpenPastSeriesCase={allowPastSeriesCase ? quote => onDevelop(current => applyPastSeriesCase(current, quote)) : undefined}

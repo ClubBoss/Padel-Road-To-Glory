@@ -1,0 +1,114 @@
+import { describe, expect, it } from 'vitest';
+import { allocate, freshRpg, type RpgState } from '../../lib/legacies/progression';
+import { createArchiveCareer } from '../v10g/sportFirst';
+import { applyKitFitting } from './kitFitting';
+import {
+  buildAxes, buildSteps, careerBuildEnabled, readCareerBuild, readMatchRecipes, reviewMatchRecipe, sameRecipe,
+  saveMatchRecipe, writeCareerBuild, type MatchRecipe,
+} from './careerBuild';
+
+const A = { overgrip: '1:overgrip:rare', shorts: '2:shorts:rare' } as const;
+const B = { overgrip: '2:overgrip:rare', shorts: '2:shorts:common' } as const;
+function fixture() {
+  const base = createArchiveCareer(1234, 'sport-stable');
+  return { ...base, archive: { ...base.archive!, revision: 14, owned: [...Object.values(A), ...Object.values(B)], equipped: A } };
+}
+function store() {
+  const m = new Map<string, string>();
+  return { m, getItem: (id: string) => m.get(id) ?? null, setItem: (id: string, v: string) => { m.set(id, v); }, removeItem: (id: string) => { m.delete(id); } };
+}
+const rpgWith = (xp: number, sets = 1): RpgState => ({ ...freshRpg(), xp, sets });
+
+describe('career build direction', () => {
+  it('is local-only, scoped to one career, and fails closed on bad data', () => {
+    const p = store();
+    expect(writeCareerBuild('ns', 1, 'agility-control', p)).toBe(true);
+    expect(readCareerBuild('ns', 1, p)).toBe('agility-control');
+    expect(readCareerBuild('ns', 2, p)).toBeUndefined();
+    expect(readCareerBuild('other', 1, p)).toBeUndefined();
+    expect(writeCareerBuild('ns', 1, 'endurance' as never, p)).toBe(false);
+    p.m.set([...p.m.keys()][0]!, '{bad');
+    expect(readCareerBuild('ns', 1, p)).toBeUndefined();
+    expect(writeCareerBuild('ns', 1, undefined, p)).toBe(true);
+    expect(p.m.size).toBe(0);
+  });
+
+  it('is enabled only on loopback /playtest with the exact flag', () => {
+    const at = (hostname: string, search: string, pathname = '/playtest') => careerBuildEnabled({ hostname, search, pathname });
+    expect(at('127.0.0.1', '?careerBuild1=1')).toBe(true);
+    expect(at('example.com', '?careerBuild1=1')).toBe(false);
+    expect(at('127.0.0.1', '?careerBuild1=1&careerBuild1=1')).toBe(false);
+    expect(at('127.0.0.1', '?careerBuild1=1', '/')).toBe(false);
+    expect(at('127.0.0.1', '?careerBuild1=1&offline=1')).toBe(false);
+  });
+
+  it('routes each next step to an existing action on the weakest build axis', () => {
+    const s = fixture();
+    expect(buildAxes('power-control')).toEqual(['power', 'control']);
+    const none = buildSteps(s, rpgWith(0), 'power-control');
+    expect(none.pointAxis).toBeUndefined();
+    const lowest = s.athlete.axes.power <= s.athlete.axes.control ? 'power' : 'control';
+    expect(none.drillAxis).toBe(lowest);
+    // Two free points: both go to the build, the lower permanent rank first, and the second evens it out.
+    const rpg = rpgWith(20);
+    const first = buildSteps(s, rpg, 'agility-control').pointAxis!;
+    const after = allocate(rpg, first);
+    const second = buildSteps(s, after, 'agility-control').pointAxis;
+    expect(new Set([first, second])).toEqual(new Set(['agility', 'control']));
+    // Soft Angle is offered only to Control builds, and only once the existing learn rule is met.
+    const controlRank = allocate(rpgWith(10), 'control');
+    expect(buildSteps(s, controlRank, 'power-control').learnAngle).toBe(true);
+    expect(buildSteps(s, controlRank, 'power-agility').learnAngle).toBe(false);
+    expect(buildSteps(s, { ...controlRank, learnedAngle: true }, 'control').learnAngle).toBe(false);
+    // Capped axes do not get a drill; the other build axis still does.
+    const capped = { ...s, athlete: { ...s.athlete, axes: { ...s.athlete.axes, power: 30 } } };
+    expect(buildSteps(capped, rpg, 'power-control').drillAxis).toBe('control');
+    expect(buildSteps(capped, rpg, 'power').drillAxis).toBeUndefined();
+  });
+});
+
+describe('portable match builds', () => {
+  const recipe = (kit: MatchRecipe['kit'], plan: MatchRecipe['plan'] = 'net_pressure', side?: 'left' | 'right'): MatchRecipe =>
+    ({ plan, ...(side ? { side } : {}), kit });
+
+  it('saves two builds, revalidates the kit, and equips through the existing atomic fitting only', () => {
+    const s = fixture(), p = store();
+    const snapshot = JSON.stringify(s);
+    expect(saveMatchRecipe('ns', s.athlete.createdAtMs, 'A', recipe(A, 'net_pressure', 'left'), p)).toBe(true);
+    expect(saveMatchRecipe('ns', s.athlete.createdAtMs, 'B', recipe(B, 'patient_defense'), p)).toBe(true);
+    const saved = readMatchRecipes('ns', s.athlete.createdAtMs, p);
+    expect(saved.A?.side).toBe('left');
+    expect(JSON.stringify(s)).toBe(snapshot);
+    expect(reviewMatchRecipe(s, saved.A!, true)).toMatchObject({ kind: 'ready', kit: 'current' });
+    const b = reviewMatchRecipe(s, saved.B!, true);
+    if (b.kind !== 'ready' || b.kit !== 'review') throw new Error('B should need a fitting');
+    const worn = applyKitFitting(s, b.fitting.fitting);
+    expect(worn.archive?.equipped).toEqual(B);
+    expect(sameRecipe(saved.B, recipe(worn.archive!.equipped, 'patient_defense'))).toBe(true);
+    expect(reviewMatchRecipe(worn, saved.B!, true)).toMatchObject({ kind: 'ready', kit: 'current' });
+  });
+
+  it('marks a whole build stale when its kit or side is no longer available; no partial apply', () => {
+    const s = fixture(), p = store();
+    saveMatchRecipe('ns', s.athlete.createdAtMs, 'B', recipe(B, 'balanced', 'right'), p);
+    const saved = readMatchRecipes('ns', s.athlete.createdAtMs, p).B!;
+    const lost = { ...s, archive: { ...s.archive!, owned: s.archive!.owned.filter(id => id !== B.shorts) } };
+    expect(reviewMatchRecipe(lost, saved, true).kind).toBe('stale');
+    expect(reviewMatchRecipe(s, saved, false).kind).toBe('stale');
+    expect(reviewMatchRecipe({ ...s, draft: {} as NonNullable<typeof s.draft> }, saved, true).kind).toBe('stale');
+  });
+
+  it('keeps the worn kit for kit-free builds and preserves corrupt or foreign data untouched', () => {
+    const s = fixture(), p = store();
+    expect(saveMatchRecipe('ns', s.athlete.createdAtMs, 'A', recipe({}), p)).toBe(true);
+    const a = readMatchRecipes('ns', s.athlete.createdAtMs, p).A!;
+    expect(reviewMatchRecipe(s, a, true)).toMatchObject({ kind: 'ready', kit: 'current' });
+    expect(readMatchRecipes('ns', s.athlete.createdAtMs + 1, p)).toEqual({});
+    const id = [...p.m.keys()][0]!;
+    p.m.set(id, JSON.stringify({ version: 2, career: s.athlete.createdAtMs, recipes: {} }));
+    expect(saveMatchRecipe('ns', s.athlete.createdAtMs, 'B', recipe(B), p)).toBe(false);
+    expect(JSON.parse(p.m.get(id)!).version).toBe(2);
+    expect(saveMatchRecipe('ns', s.athlete.createdAtMs, 'A', { plan: 'smash' as never, kit: A }, p)).toBe(false);
+    expect(saveMatchRecipe('ns', s.athlete.createdAtMs, 'A', recipe({ shorts: '1:overgrip:rare' } as never), p)).toBe(false);
+  });
+});

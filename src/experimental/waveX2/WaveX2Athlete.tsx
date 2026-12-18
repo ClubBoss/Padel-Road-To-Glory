@@ -118,6 +118,8 @@ export function WaveX2Athlete({
   ownedKitPresetNamespace,
   buildChoice,
   onBuildChoice,
+  careerBuildCard,
+  preferKitAxis,
   onBuyCase,
   onOpenPastSeriesCase,
   onTrainAxis,
@@ -148,6 +150,10 @@ export function WaveX2Athlete({
   /** Optional local build preference; omitted unless the career view supplies the scoped store. */
   buildChoice?: BuildChoice;
   onBuildChoice?: (choice: BuildChoice | undefined) => void;
+  /** Optional career build card (careerBuild1); replaces the detached training-focus card when supplied. */
+  careerBuildCard?: ReactNode;
+  /** Axis the career build asked the kit fitting to list first. */
+  preferKitAxis?: PrimaryAxisId;
   onConfirmKitFitting?: (fitting: KitFitting) => Promise<boolean>;
   onOpenPastSeriesCase?: OpenPastSeriesCase;
   onBuyCase: (request: { kind: 'sport' } | { kind: 'focus'; slot: ArchiveSlot }) => void;
@@ -525,7 +531,9 @@ export function WaveX2Athlete({
       {playtest && convergence && tab === 'training' && <DevelopmentJourney state={state} t={t} ru={ru} curve={curve}
         onTrain={disabled || earthActive || state.draft || state.tour?.active || state.training || !state.development || state.development.home || state.development.coach ? undefined : axis => onTrainAxis(axis, false)}/>}
 
-      {playtest && convergence && tab === 'training' && onBuildChoice && <BuildChoiceCard choice={buildChoice} onChoose={onBuildChoice} ru={ru} t={t}
+      {playtest && convergence && tab === 'training' && careerBuildCard}
+
+      {playtest && convergence && tab === 'training' && !careerBuildCard && onBuildChoice && <BuildChoiceCard choice={buildChoice} onChoose={onBuildChoice} ru={ru} t={t}
         onTrain={disabled || earthActive || state.draft || state.tour?.active || state.training || !state.development || state.development.home || state.development.coach || (buildChoice && state.athlete.axes[buildChoice] >= DEVELOPMENT_CAP) ? undefined : axis => onTrainAxis(axis, false)}
         onGear={buildChoice && onConfirmKitFitting && focusKitFitting(state, buildChoice) ? () => onTab('equipment') : undefined}/>}
 
@@ -695,7 +703,7 @@ export function WaveX2Athlete({
 
           {kit && clubhouse && convergence && onConfirmKitFitting && !gearReturn &&
             <KitFittingPanel state={state} disabled={disabled || equipAttempt?.phase === 'saving'} ru={ru} t={t}
-              target={developmentMatch} presetNamespace={developmentMatch?.mode === 'live' ? ownedKitPresetNamespace : undefined} confirm={onConfirmKitFitting} preferAxis={buildChoice} />}
+              target={developmentMatch} presetNamespace={developmentMatch?.mode === 'live' ? ownedKitPresetNamespace : undefined} confirm={onConfirmKitFitting} preferAxis={preferKitAxis ?? buildChoice} />}
           {kit && convergence && <LegacyGearSummary state={state} ru={ru} ranks={convergenceGearRanks} showTotals={detailedKitTotals} />}
           {kit && living && <CollectionPanel living reveal recordedHistory={clubhouse} state={state} ru={ru} t={t} disabled={disabled} onEquip={onEquip}
             openPastSeriesCase={!gearReturn && clubhouse && convergence ? onOpenPastSeriesCase : undefined}

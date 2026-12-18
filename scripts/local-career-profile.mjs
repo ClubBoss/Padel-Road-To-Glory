@@ -14,7 +14,7 @@ const features = ['world7', 'talent3', 'lifeB', 'gearFitting', 'sessionPace1'];
 // Journal/notes stay earned; objectives follow the actual World and Journal gates.
 // Gear and roster still require existing transactions; the Crown series is ordinary post-title Quick only.
 const fullFeatures = ['living5', 'careerNotes4', 'universe4', 'partnership1', 'clubGoal1',
-  'pastSeriesCase', 'trialSign1', 'clubSeries1', 'clubExhibition1'];
+  'pastSeriesCase', 'trialSign1', 'clubSeries1', 'clubExhibition1', 'careerBuild1'];
 
 export function localCareerUrl({ port = 5197, lang = 'en', disable = [], profile = 'base' } = {}) {
   if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('Invalid local port');
