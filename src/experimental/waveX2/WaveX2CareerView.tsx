@@ -750,8 +750,8 @@ export function WaveX2CareerView({
   }
   const selectedForFundedRepeat = shortDrillSelection.current ??
     (preparedDevelopment && preparation?.development === 'live' && preparedIntent === trainingTarget ? preparation : undefined);
-  const fundedRepeat = tab === 'home' && !drillOpen && clubhouseV2 && contextualDrill &&
-    typeof location !== 'undefined' && fundedHomeRepeatEnabled(location.search, location.pathname) &&
+  const lifestyleB = typeof location !== 'undefined' && fundedHomeRepeatEnabled(location.search, location.pathname);
+  const fundedRepeat = tab === 'home' && !drillOpen && clubhouseV2 && contextualDrill && lifestyleB &&
     developmentPreparationEnabled && trainingMode === 'live' && selectedForFundedRepeat &&
     !selectedForFundedRepeat.champion && Boolean(preparationNamespace) &&
     convergence && convergence.earth === undefined && !disabled && !pendingPlay && !modal && !onReopen && !problemText && incremental
@@ -1103,7 +1103,7 @@ export function WaveX2CareerView({
             onUpgradeHome={() => void onDevelop(improveDeltaHome)}
             onCollect={() => void onDevelop(collectDelta)}
             incremental={incremental ? { tier: incremental.inc.tier, tiers: configOf(incremental.inc).maxTiers,
-              panel: <IncHomePanel clubhouse={clubhouse} reviewTrainerDrill={trainerDrillReview} movePreparation={movePreparation} fundedRepeat={fundedRepeat} earthActive={convergence?.earth !== undefined} earthCapped={Boolean(convergence && convergence.rpg.effort.endurance >= 90)} prop={incremental} state={state} ru={ru} t={t} disabled={disabled || Boolean(onReopen)} /> } : undefined}
+              panel: <IncHomePanel clubhouse={clubhouse} reviewTrainerDrill={trainerDrillReview} movePreparation={movePreparation} fundedRepeat={fundedRepeat} lifestyleB={lifestyleB && !drillOpen && !problemText && !pendingPlay} earthActive={convergence?.earth !== undefined} earthCapped={Boolean(convergence && convergence.rpg.effort.endurance >= 90)} prop={incremental} state={state} ru={ru} t={t} disabled={disabled || Boolean(onReopen)} /> } : undefined}
           />
         )}
         {tab === 'athlete' && athleteTab === 'training' && !premiumAthlete && convergence && <LegacyAthlete cupWithRpg={experience} rpg={convergence.rpg}

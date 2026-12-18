@@ -102,8 +102,9 @@ function FundedHomeRepeat({ axis, target, t }: { axis: PrimaryAxisId; target: Fu
   </div>;
 }
 
-export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthCapped, reviewTrainerDrill, movePreparation, fundedRepeat, clubhouse = false }: {
+export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthCapped, reviewTrainerDrill, movePreparation, fundedRepeat, lifestyleB = false, clubhouse = false }: {
   fundedRepeat?: FundedRepeat;
+  lifestyleB?: boolean;
   movePreparation?: { rival: string; phase: 'hold' | 'moved'; open: (keyboard: boolean) => void; relocate: () => void };
   reviewTrainerDrill?: { axis: PrimaryAxisId; open: (keyboard: boolean) => void }; clubhouse?: boolean; earthActive?: boolean; earthCapped?: boolean; prop: IncrementalProp; state: DeltaState; ru: boolean; t: T; disabled: boolean }) {
   const { inc, cashCents, act } = prop;
@@ -128,6 +129,16 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
   const lvl = xp === undefined ? null : careerLevel(c, xp);
   const loc = ru ? 'ru' : 'en';
   const compact = (cents: number) => formatCompactCashCents(cents, loc);
+  const computerFans = contentFans(c, trackYield(inc, 'computer'), milestones, inc.fans);
+  const clipReady = lifestyleB && moveChoice && state.matchSeq > 0 &&
+    !busy && !clipBlocked && !inc.content && !state.tour?.active;
+  const computerOne = quote(inc, cashCents, 'computer', 1);
+  const fundedFans = contentFans(c, computerOne.afterYield, milestones, inc.fans);
+  const afterComputer = clipReady && inc.last?.kind === 'buy' && inc.last.track === 'computer' &&
+    inc.last.level === trackLevel(inc, 'computer');
+  const compareComputer = clipReady && !afterComputer && computerOne.count === 1 && fundedFans > computerFans;
+  const clipDecision = compareComputer || afterComputer;
+  const clipSeconds = c.contentMs / 1000;
   // Read-only Clubhouse summary cues derived strictly from existing authority:
   // affordable trainer count (non-capped tracks only) and passive hourly rate.
   const affordableTracks = clubhouse && !busy ? TRACKS.filter(k => {
@@ -202,6 +213,33 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
       {repeatAxis && fundedRepeat && <FundedHomeRepeat key={`${state.athlete.createdAtMs}/${state.matchSeq}/${repeatAxis}/${fundedRepeat.rival}`}
         axis={repeatAxis} target={fundedRepeat} t={t} />}
 
+      {clipDecision && <section data-testid="inc2-computer-clip-choice" aria-label={t('Computer and clips', 'Компьютер и ролики')}>
+        <div className="inc2-row">
+          <button type="button" className="x2-btn is-small" data-testid="inc2-clip"
+            onClick={() => act({op:'content'})}>
+            <Video size={14} aria-hidden="true" /> {afterComputer
+              ? t(`Record with upgraded Computer · ${clipSeconds}s · +${computerFans} fans`,
+                `Снять на улучшенном компьютере · ${clipSeconds} с · +${computerFans} фанатов`)
+              : t(`Record · ${clipSeconds}s · +${computerFans} fans`, `Снять · ${clipSeconds} с · +${computerFans} фанатов`)}
+            {compareComputer && <small>{t(`Keep ${formatCashCents(cashCents)}`, `Останется ${formatCashCents(cashCents)}`)}</small>}
+          </button>
+          {compareComputer && <button type="button" className="x2-btn is-small is-quiet" data-testid="inc2-buy-computer"
+            aria-describedby="inc2-inline-computer-consequence" onClick={event => {
+              const keyboard = event.detail === 0;
+              void Promise.resolve(act({ op:'buy', track:'computer', count:1 })).then(saved => {
+                if (saved && keyboard) requestAnimationFrame(() => {
+                  document.querySelector<HTMLButtonElement>('[data-testid="inc2-computer-clip-choice"] [data-testid="inc2-clip"]')?.focus();
+                });
+              }, () => { /* The shared career action owns failure reporting. */ });
+            }}>
+            {t(`Buy Computer Lv ${computerOne.afterLevel} · ${formatCashCents(computerOne.cost)}`,
+              `Купить компьютер ур. ${computerOne.afterLevel} · ${formatCashCents(computerOne.cost)}`)}
+            <small id="inc2-inline-computer-consequence">{t(`+${fundedFans} fans per clip · ${formatCashCents(cashCents - computerOne.cost)} left`,
+              `+${fundedFans} фанатов за ролик · останется ${formatCashCents(cashCents - computerOne.cost)}`)}</small>
+          </button>}
+        </div>
+      </section>}
+
       {trainerChoices(<ul className="inc2-tracks">
         {TRACKS.map(k => {
           const Icon = ICON[k];
@@ -225,9 +263,10 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
           // Keep/buy/max are evaluated at the same current fan count, not a
           // promise about a clip that is already recording or the next match.
           const computerBudgetId = clubhouse && inc.version === 2 && k === 'computer' &&
-            !busy && !clipBlocked && !inc.content && one.count === 1 ? 'inc2-computer-budget' : undefined;
+            !busy && !clipBlocked && !inc.content && one.count === 1 && (!compareComputer || max.count >= 2)
+            ? 'inc2-computer-budget' : undefined;
           const computerChoices = computerBudgetId ? [
-            { name: t('Buy 1', 'Купить 1'), fans: perSession(one.afterYield), remaining: cashCents - one.cost },
+            ...(!compareComputer ? [{ name: t('Buy 1', 'Купить 1'), fans: perSession(one.afterYield), remaining: cashCents - one.cost }] : []),
             ...(max.count >= 2 ? [{ name: t('Max', 'Макс.'), fans: perSession(max.afterYield), remaining: cashCents - max.cost }] : []),
           ] : [];
           // A capped attribute can still be the last property prerequisite;
@@ -273,8 +312,8 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
                   <b>{name}</b>
                   {!computerBudgetId && <small>{capped ? t(...choiceCopy.capped) : <>{benefit} <span className="x2-num">+{perSession(y)}</span>{nextY !== null && <> → <span className={'x2-num' + (isMilestone(c, nextLvl) ? ' inc2-ms' : '')}>+{perSession(nextY)}</span></>}</>}</small>}
                   {computerBudgetId && <small id={computerBudgetId} data-testid={computerBudgetId}>
-                    {t(`At ${inc.fans} fans: keep +${perSession(y)} per clip`, `При ${inc.fans} фанатах: без покупки +${perSession(y)} за ролик`)}
-                    {computerChoices.map(choice => <span key={choice.name}><br />{choice.name} +{choice.fans} · {t(
+                    {!compareComputer && t(`At ${inc.fans} fans: keep +${perSession(y)} per clip`, `При ${inc.fans} фанатах: без покупки +${perSession(y)} за ролик`)}
+                    {computerChoices.map((choice, index) => <span key={choice.name}>{(!compareComputer || index > 0) && <br />}{choice.name} +{choice.fans} · {t(
                       `${formatCashCents(choice.remaining)} left`, `останется ${formatCashCents(choice.remaining)}`,
                     )}</span>)}
                   </small>}
@@ -305,13 +344,13 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
                   : alternate ? <>{maxAlternate === alternate ? t(...choiceCopy.bothLater) : t(...choiceCopy.later)}: {trackCopy(t, alternate)[0]}</>
                   : ms && milestoneRate && !capped ? <><Star size={11} aria-hidden="true" /> {t(`Level ${ms}: ${mult(milestoneRate)} boost`, `Уровень ${ms}: буст ${mult(milestoneRate)}`)}</> : null}</small>
                 {!full && <>
-                  <button type="button" className="x2-btn is-small" data-testid={`inc2-buy-${k}`} disabled={busy || one.count < 1}
+                  {(k !== 'computer' || !compareComputer) && <button type="button" className="x2-btn is-small" data-testid={`inc2-buy-${k}`} disabled={busy || one.count < 1}
                     aria-describedby={[purchaseNote, rankPlanId, computerBudgetId, homeOnlyId, oneReserveId].filter(Boolean).join(' ') || undefined}
                     onClick={() => act({ op: 'buy', track: k, count: 1 })}
                     title={formatCashCents(price)}
                     aria-label={t(`Buy ${name} level ${nextLvl} for ${formatCashCents(price)}`, `Купить ${name}, уровень ${nextLvl}, за ${formatCashCents(price)}`)}>
                     <span className="x2-num">{compact(price)}</span>
-                  </button>
+                  </button>}
                   <button type="button" className="x2-btn is-small is-quiet" data-testid={`inc2-max-${k}`} disabled={busy || max.count < 2}
                     aria-describedby={[maxNote, rankPlanId, computerBudgetId, homeOnlyId, maxReserveId].filter(Boolean).join(' ') || undefined}
                     onClick={() => act({ op: 'buy', track: k, count: max.count })}
@@ -340,15 +379,15 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
         })}
       </ul>)}
 
-      <div className="inc2-row">
+      {!clipDecision && <div className="inc2-row">
         {inc.content
           ? <button type="button" className="x2-btn is-small is-quiet" data-testid="inc2-clip-cancel" disabled={busy} onClick={() => act({ op: 'cancel-content' })}>
               <Video size={14} aria-hidden="true" /> {clipBlocked ? t(...choiceCopy.pending) : t(`Recording · ${Math.ceil(inc.content.remainingMs / 1000)} s`, `Запись · ${Math.ceil(inc.content.remainingMs / 1000)} с`)} · {t(...choiceCopy.cancel)}
             </button>
           : <button type="button" className="x2-btn is-small" data-testid="inc2-clip" disabled={busy || clipBlocked} onClick={() => act({ op: 'content' })}>
-              <Video size={14} aria-hidden="true" /> {t('Record a clip', 'Снять ролик')} · {c.contentMs / 1000}{t('s', ' с')} · +{contentFans(c, trackYield(inc,'computer'), milestones, inc.fans)} {t('fans','фанатов')}
+              <Video size={14} aria-hidden="true" /> {t('Record a clip', 'Снять ролик')} · {c.contentMs / 1000}{t('s', ' с')} · +{computerFans} {t('fans','фанатов')}
             </button>}
-      </div>
+      </div>}
 
       <div className={'inc2-move' + (move !== null ? ' is-ready' : '')} data-testid="inc2-move-row">
         {move !== null
