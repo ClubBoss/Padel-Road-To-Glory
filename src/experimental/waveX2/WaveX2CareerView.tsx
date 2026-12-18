@@ -5,7 +5,7 @@ import { LivePractice } from '../livePractice/LivePractice';
 import type { LoadedSetup } from '../livePractice/careerSetup';
 import { CONVERGENCE_SCALE } from '../livePractice/sportingSetup';
 import { HELD_FAMILY_V2 } from '../livePractice/joystick';
-import { clubExhibitionEnabled, clubExhibitionSetup } from '../livingWorld7/clubExhibition';
+import { canUseClubRivalChoices, clubExhibitionEnabled, clubExhibitionSetup } from '../livingWorld7/clubExhibition';
 import { ClubhouseSoundSwitch } from '../livePractice/ClubhouseSoundSwitch';
 import { careerArenaDrawer } from './careerArenaNavigation';
 import { clubSetChoices } from './ClubSetPlanning';
@@ -579,7 +579,7 @@ export function WaveX2CareerView({
     setOpenArena(true);
   };
   const [clubExhibition, setClubExhibition] = useState<{
-    loaded: LoadedSetup; plan: MatchPlan; career: number; seq: number; opener: HTMLButtonElement; keyboard: boolean;
+    loaded: LoadedSetup; plan: MatchPlan; rivalChoices: boolean; career: number; seq: number; opener: HTMLButtonElement; keyboard: boolean;
   }>();
   const exhibitionReturn = useRef<{ opener: HTMLButtonElement; keyboard: boolean } | undefined>(undefined);
   const exhibitionQuery = location.search;
@@ -962,7 +962,7 @@ export function WaveX2CareerView({
       : exhibitionSide === 'right' ? t('Receive right', 'Приём справа') : undefined].filter(Boolean).join(' · ');
   return (<>
     {exhibitionActive && <LivePractice disposable={{
-      kind: 'club-exhibition', loaded: exhibitionActive.loaded,
+      kind: 'club-exhibition', loaded: exhibitionActive.loaded, rivalChoices: exhibitionActive.rivalChoices,
       physical: true, physicalScale: CONVERGENCE_SCALE, aimVersion: HELD_FAMILY_V2,
       experience, premium2, visualMode: 'premium-v1', unified: true, playtest: true,
       notice: t(`Club exhibition vs ${exhibitionActive.loaded.setup.rivalName} · ${exhibitionPlanLabel} · no rewards or career progress`,
@@ -1411,10 +1411,12 @@ export function WaveX2CareerView({
               goFromControl('athlete', keyboard, 'training');
             } } : undefined}
             rivalExhibition={exhibitionAvailable ? { search: exhibitionQuery, sideEnabled: courtSideEnabled,
-              open: (club, rival, exhibitionPlan, exhibitionSide, opener, keyboard) => {
+              open: (club, rival, exhibitionPlan, exhibitionSide, rivalChoices, opener, keyboard) => {
               const loaded = clubExhibitionSetup(state, club, rival, exhibitionPlan, courtSideEnabled ? exhibitionSide : undefined);
               if (!loaded) return;
-              setClubExhibition({ loaded, plan: exhibitionPlan, career: state.athlete.createdAtMs, seq: state.matchSeq, opener, keyboard });
+              setClubExhibition({ loaded, plan: exhibitionPlan,
+                rivalChoices: rivalChoices && canUseClubRivalChoices(state, club, rival, exhibitionQuery),
+                career: state.athlete.createdAtMs, seq: state.matchSeq, opener, keyboard });
             } } : undefined}
             sweepFollow={followClubGoalEnabled && mayNavigateJournal && presentationNamespace &&
               (followedClub || startClubGoalPin(state)) ? { progress: followedClub?.progress, toggle: () => {

@@ -107,7 +107,7 @@ export function WaveX2Career({
   onOpenArenaTours?: (keyboard: boolean) => void;
   onOpenCollection?: (keyboard: boolean) => void;
   sweepFollow?: { toggle: () => void; progress?: { value: number; max: number } };
-  rivalExhibition?: { search: string; sideEnabled: boolean; open: (club: number, rival: string, plan: MatchPlan, side: CourtSide | undefined, opener: HTMLButtonElement, keyboard: boolean) => void };
+  rivalExhibition?: { search: string; sideEnabled: boolean; open: (club: number, rival: string, plan: MatchPlan, side: CourtSide | undefined, rivalChoices: boolean, opener: HTMLButtonElement, keyboard: boolean) => void };
   crownTraining?: { rival: string; open: (keyboard: boolean) => void };
   onPlanClubSet?: (name: string, keyboard: boolean) => void;
   earnedArrivalIntent?: NextMatch | null;

@@ -299,11 +299,12 @@ type ExhibitionPresentation = Pick<DisposableLiveSet,
 
 /** Explicitly nonrecording session. No checkpoint, attempt, finish or reward interfaces. */
 export type StandaloneClubExhibition = ExhibitionPresentation
-  & { kind: 'club-exhibition' }
+  & { kind: 'club-exhibition'; rivalChoices?: boolean }
   & { [K in Exclude<keyof DisposableLiveSet, keyof ExhibitionPresentation | 'kind'>]?: never };
 
 export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | StandaloneClubExhibition } = {}) {
   const clubExhibition = disposable?.kind === 'club-exhibition';
+  const clubRivalChoices = Boolean(clubExhibition && disposable.rivalChoices);
   const [locale, setLocale] = useState(getLocale);
   const [hud, setHud] = useState(INITIAL_HUD);
   const transferred = useRef(false);
@@ -364,7 +365,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     if (compareAudio && !haptics) vibrate(0);
   }, [compareAudio, haptics]);
   const proof = useRef<HTMLOutputElement>(null);
-  const isProof = new URLSearchParams(location.search).get('proof') === '1';
+  const isProof = !clubRivalChoices && new URLSearchParams(location.search).get('proof') === '1';
   const rendererLocale = useRef(locale);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuTrigger = useRef<HTMLButtonElement>(null);
@@ -641,7 +642,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         const receiver = opts.match && matchIndex % 2 === 1 ? 'far' : 'near';
         const spec = opts.set && liveSet ? liveSet.next() : undefined;
         point = clubExhibition && opts.set && liveSet && loaded.current
-          ? clubExhibitionRally(loaded.current, liveSet, matchIndex)
+          ? clubExhibitionRally(loaded.current, liveSet, matchIndex, clubRivalChoices)
           : recorder && opts.set ? recorder.newPoint() : spec
           ? new PracticePoint('serve', 16 + matchIndex * 7, loaded.current?.setup.styles ?? stylesRef.current, loaded.current?.builds ?? { alex: BUILD_PRESETS[buildRef.current] }, 'near', { server: spec.server, attempt: spec.attempt, deuce: spec.deuce }, racketVersion)
           : new PracticePoint(feed, opts.match ? 16 + matchIndex * 7 : angleLabSeed,
@@ -956,7 +957,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       cancelAnimationFrame(raf);
       controls.current = null;
     };
-  }, [ballNameplateGap, ballOnsetContrast, compareAudio, playtest, experience, heldAimAck, clubhouseHud, clubhousePressureCopy, angleLabActive, angleLabSeed, rehearsal, shotRehearsal, selectedBuild, pairPlan, clubExhibition]);
+  }, [ballNameplateGap, ballOnsetContrast, compareAudio, playtest, experience, heldAimAck, clubhouseHud, clubhousePressureCopy, angleLabActive, angleLabSeed, rehearsal, shotRehearsal, selectedBuild, pairPlan, clubExhibition, clubRivalChoices]);
 
   useEffect(() => {
     if (compareAudio) audioSession.current?.configure(audioMode, muted ? 0 : volume / 100);
@@ -982,7 +983,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const nearName = exhibitionSetup ? exhibitionSetup.athletes[0].name + ' & ' + exhibitionSetup.athletes[1].name : t.near;
   const farName = exhibitionSetup?.rivalName ?? t.far;
   const exhibitionNote = translated('Exhibition · no career rewards', 'Показательный сет · без наград карьеры');
-  const clubExhibitionLabel = clubExhibition ? translated('Exhibition · No rewards', 'Показательный сет · Без наград') : undefined;
+  const clubExhibitionLabel = clubExhibition ? clubRivalChoices
+    ? translated('Exhibition · Rival lob trial · No rewards', 'Показательный сет · Защитная свеча · Без наград')
+    : translated('Exhibition · No rewards', 'Показательный сет · Без наград') : undefined;
   const score = disposable?.playtest || hud.set?.winner === 'near' ? `${hud.near}–${hud.far}` : `${hud.far}–${hud.near}`;
   const available = hud.phase !== 'loading' && hud.phase !== 'error';
   const live = hud.phase === 'live' || hud.phase === 'ready';

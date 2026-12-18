@@ -286,3 +286,10 @@ div.lw-road-stop{cursor:default}
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+.lw-exhibition-style {
+  display: flex; align-items: center; gap: 10px; min-block-size: 44px;
+  padding: 4px 8px; cursor: pointer;
+}
+.lw-exhibition-style input { inline-size: 18px; block-size: 18px; flex: 0 0 auto; }
+.lw-exhibition-style small { display: block; }

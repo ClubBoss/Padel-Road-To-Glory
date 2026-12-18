@@ -192,7 +192,7 @@ export class LiveMatchRecorder {
   /** True when this recorder handed out exactly this point (seed, styles, builds, serve, execution). Used before adopting an in-flight point. */
   owns(point: PracticePoint): boolean {
     const n = this.next();
-    return !(point.racketVersion !== (physicalExecutionOf(this.scale)) || point.scenario !== 'serve' || point.seed !== n.seed || point.receiver !== n.receiver
+    return !(point.clubRivalReply || point.racketVersion !== (physicalExecutionOf(this.scale)) || point.scenario !== 'serve' || point.seed !== n.seed || point.receiver !== n.receiver
       || canonicalJson(point.styles) !== canonicalJson(n.styles) || canonicalJson(point.builds) !== canonicalJson(n.builds)
       || !point.serve || point.serve.server !== n.spec.server || point.serve.attempt !== n.spec.attempt || point.serve.deuce !== n.spec.deuce);
   }

@@ -17,7 +17,7 @@ import { afterCrown, clubPlace, earnedClubArrival, honours, lastMeeting, liveTit
 import { ChapterVoice, ClubMentor } from './ClubBoard';
 import { SeasonCard } from './SeasonCard';
 import { cleanSweep, clubLegacy, rivalBond, rivalStrength } from './seasonModel';
-import { canPlayClubExhibition, clubExhibitionEnabled } from './clubExhibition';
+import { canPlayClubExhibition, canUseClubRivalChoices, clubExhibitionEnabled } from './clubExhibition';
 import './livingWorld.css';
 
 type OpenChapter = (chapter: number, opener: HTMLButtonElement) => void;
@@ -97,12 +97,13 @@ function ClubHead({ locked, open, onToggle, children }: { locked: boolean; open:
 }
 
 /** The circuit as a world: every club, its place and school, and the pairs the career has reached. */
-function ClubExhibitionPreparation({ ru, t, allowSide, open }: {
-  ru: boolean; t: T; allowSide: boolean;
-  open: (plan: MatchPlan, side: CourtSide | undefined, opener: HTMLButtonElement, keyboard: boolean) => void;
+function ClubExhibitionPreparation({ ru, t, allowSide, allowRivalChoices, open }: {
+  ru: boolean; t: T; allowSide: boolean; allowRivalChoices: boolean;
+  open: (plan: MatchPlan, side: CourtSide | undefined, rivalChoices: boolean, opener: HTMLButtonElement, keyboard: boolean) => void;
 }) {
   const [plan, setPlan] = useState<MatchPlan>('balanced');
   const [side, setSide] = useState<CourtSide>();
+  const [rivalChoices, setRivalChoices] = useState(false);
   const hintId = useId();
   return <div className="lw-exhibition-preparation" data-testid="lw-exhibition-preparation">
     <strong>{t('Exhibition plan', 'План на показательный сет')}</strong>
@@ -117,10 +118,17 @@ function ClubExhibitionPreparation({ ru, t, allowSide, open }: {
             ? t('Receive right', 'Приём справа') : t('Default', 'Обычно') }
         </button>)}
     </div>}
+    {allowRivalChoices && <label className="lw-exhibition-style">
+      <input type="checkbox" data-testid="lw-exhibition-rival-choices" checked={rivalChoices}
+        onChange={event => setRivalChoices(event.currentTarget.checked)} />
+      <span>{t('Try their defensive lob', 'Попробовать игру против их защитной свечи')}
+        <small>{t('They may lift a low ball instead of driving it.', 'На низкий мяч соперники могут ответить свечой вместо плоского удара.')}</small>
+      </span>
+    </label>}
     <small id={hintId}>{t('No rewards or career progress. Your next match setup stays unchanged.',
       'Без наград и прогресса карьеры. Настройки следующего матча не изменятся.')}</small>
     <button type="button" className="x2-btn is-small lw-action-btn" data-testid="lw-play-club-exhibition"
-      onClick={event => open(plan, allowSide ? side : undefined, event.currentTarget, event.detail === 0)}>
+      onClick={event => open(plan, allowSide ? side : undefined, allowRivalChoices && rivalChoices, event.currentTarget, event.detail === 0)}>
       <Swords size={15} aria-hidden="true" /> {t('Play exhibition set', 'Сыграть показательный сет')}
     </button>
   </div>;
@@ -136,7 +144,7 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
   initialProfile?: string;
   exhibitSearch?: string;
   exhibitSide?: boolean;
-  onExhibition?: (club: number, rival: string, plan: MatchPlan, side: CourtSide | undefined, opener: HTMLButtonElement, keyboard: boolean) => void;
+  onExhibition?: (club: number, rival: string, plan: MatchPlan, side: CourtSide | undefined, rivalChoices: boolean, opener: HTMLButtonElement, keyboard: boolean) => void;
 }) {
   const clubs = worldBook(state, ru);
   const reached = clubs.flatMap(c => c.pairs);
@@ -331,8 +339,10 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
                             })()}
                             {onExhibition && !disabled && clubExhibitionEnabled(exhibitSearch ?? '') &&
                               canPlayClubExhibition(state, club.index, pair.name) &&
-                              <ClubExhibitionPreparation ru={ru} t={t} allowSide={exhibitSide} open={(plan, side, opener, keyboard) =>
-                                onExhibition(club.index, pair.name, plan, side, opener, keyboard)} />}
+                              <ClubExhibitionPreparation ru={ru} t={t} allowSide={exhibitSide}
+                                allowRivalChoices={canUseClubRivalChoices(state, club.index, pair.name, exhibitSearch ?? '')}
+                                open={(plan, side, rivalChoices, opener, keyboard) =>
+                                  onExhibition(club.index, pair.name, plan, side, rivalChoices, opener, keyboard)} />}
                             {story !== undefined && <div className="lw-profile-story">
                               <span>{t('In your Journal', 'В вашем дневнике')}</span>
                               <StoryLink state={state} ru={ru} chapter={story} onOpen={onOpenChapter} testId="lw-profile-story" />

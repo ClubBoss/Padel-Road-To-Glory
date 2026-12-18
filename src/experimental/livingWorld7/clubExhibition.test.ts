@@ -3,7 +3,7 @@ import { createArchiveCareer } from '../v10g/sportFirst';
 import { initializeFunctionalWorld, recordCareerWorld } from '../v10d/career';
 import { LiveSet } from '../livePractice/liveSet';
 import { clubExhibitionRally } from '../livePractice/clubExhibitionRally';
-import { canPlayClubExhibition, clubExhibitionEnabled, clubExhibitionSetup } from './clubExhibition';
+import { canPlayClubExhibition, canUseClubRivalChoices, clubExhibitionEnabled, clubExhibitionSetup } from './clubExhibition';
 import type { DeltaState } from '../w19/deltaEngine';
 
 const base = initializeFunctionalWorld(createArchiveCareer(1700000000000, 'sport-stable'));
@@ -87,4 +87,27 @@ it('rehearses either receiving role at the same seed without adding a stat or ta
     builds: { ...left.builds, alex: { ...left.builds.alex, courtSideV1: 'right' } } });
   expect(clubExhibitionSetup(advanced, 0, 'Mia & Leo', 'balanced')?.setup.courtSideV1).toBeUndefined();
   expect(JSON.stringify(advanced)).toBe(pinned);
+});
+
+
+it('opts into a recognized remembered retriever only, while preserving the same real match inputs', () => {
+  const search = '?clubExhibition1=1&clubRivalChoices1=1';
+  const earned = withMeeting(advanced, 'Nora & Sam');
+  const saved = JSON.stringify(earned);
+  expect(canUseClubRivalChoices(earned, 0, 'Nora & Sam', search)).toBe(true);
+  expect(canUseClubRivalChoices(advanced, 0, 'Nora & Sam', search)).toBe(false);
+  expect(canUseClubRivalChoices(earned, 0, 'Mia & Leo', search)).toBe(false);
+  for (const wrong of ['?clubRivalChoices1=1', '?clubExhibition1=1', search+'&clubRivalChoices1=1', search+'&offline=pin']) {
+    expect(canUseClubRivalChoices(earned, 0, 'Nora & Sam', wrong)).toBe(false);
+  }
+  const loaded = clubExhibitionSetup(earned, 0, 'Nora & Sam', 'balanced', 'left')!;
+  const old = clubExhibitionRally(loaded, new LiveSet(), 0);
+  const opted = clubExhibitionRally(loaded, new LiveSet(), 0, true);
+  expect(old.clubRivalReply).toBeUndefined();
+  expect(opted.clubRivalReply).toBe('lift');
+  expect(opted.builds).toEqual(old.builds);
+  expect(opted.serve).toEqual(old.serve);
+  expect(opted.styles).toEqual(old.styles);
+  expect(opted.seed).toBe(old.seed);
+  expect(JSON.stringify(earned)).toBe(saved);
 });

@@ -1,3 +1,4 @@
+import { getRivalProfile } from '../../core/match/rivalProfiles';
 import type { CourtSide } from '../../core/types';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import { mapNativeArchiveToEquipmentLoadout, resolveNativeActorIdentity } from '../integratedMatch/contract';
@@ -22,6 +23,18 @@ export function canPlayClubExhibition(state: DeltaState, clubIndex: number, riva
   const names = pair.name.split(' & ');
   return Boolean(record && record.played <= state.matchSeq - state.world.importedSets &&
     names.length === 2 && names.every(name => resolveNativeActorIdentity(name, false, 'far').supported));
+}
+
+/** Second, explicit prototype gate. Remembered, named Glass Retrievers may
+ * vary one legal low-ball response; default exhibitions stay unchanged. */
+export function canUseClubRivalChoices(state: DeltaState, clubIndex: number, rival: string, search: string): boolean {
+  const flags = new URLSearchParams(search);
+  if (flags.get('clubExhibition1') !== '1' || flags.getAll('clubExhibition1').length !== 1 ||
+      flags.get('clubRivalChoices1') !== '1' || flags.getAll('clubRivalChoices1').length !== 1 ||
+      flags.has('offline') || flags.has('localoffline') ||
+      !canPlayClubExhibition(state, clubIndex, rival)) return false;
+  const pair = FRONTIERS[clubIndex]?.ordinaryRivals.find(candidate => candidate.name === rival);
+  return Boolean(pair && getRivalProfile(rival, pair.axes).styleKind === 'glass_retrievers');
 }
 
 /** Uses the normal read-only sporting projection on a private, transient copy.

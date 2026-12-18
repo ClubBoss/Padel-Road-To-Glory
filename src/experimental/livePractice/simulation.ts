@@ -175,7 +175,7 @@ export interface Athlete extends Direction {
 export interface Terminal { kind: 'winner' | 'unforced_error' | 'forced_error' | 'service_fault'; actor: ActorId; team: Team; action: AthleteActionKind }
 export type PracticeEvent =
   | ({ kind: 'surface'; tick: number } & Contact)
-  | { kind: 'stroke'; tick: number; actor: ActorId; action: AthleteActionKind; x: number; y: number; z: number; reach: number; offGlass: boolean; speed: number; stretch: number; incoming: number; requested?: Gesture; resolved?: Gesture | 'auto'; contextual?: ContextualContact; target?: Direction; preparation?: number; recoveryTicks?: number; reserve?: number; softAngle?: { fromDepth:number;toDepth:number }; powerAttack?: { availablePace: number; timeSaved: number } }
+  | { kind: 'stroke'; tick: number; actor: ActorId; action: AthleteActionKind; x: number; y: number; z: number; reach: number; offGlass: boolean; speed: number; stretch: number; incoming: number; clubRivalLift?: true; requested?: Gesture; resolved?: Gesture | 'auto'; contextual?: ContextualContact; target?: Direction; preparation?: number; recoveryTicks?: number; reserve?: number; softAngle?: { fromDepth:number;toDepth:number }; powerAttack?: { availablePace: number; timeSaved: number } }
   | ({ kind: 'point'; tick: number; terminal?: Terminal } & PointResult)
   | { kind: 'serve'; tick: number; actor: ActorId; attempt: 1 | 2; deuce: boolean; x: number; y: number; z: number; speed: number; requested?: Gesture }
   | { kind: 'authority'; tick: number; authority: Authority; x: number; z: number; vx: number; vz: number }
@@ -434,7 +434,7 @@ export class PracticePoint {
   private usedContextualSignature = false;
   private serveState: { spec: ServeSpec; phase: 'ready' | 'drop' | 'flight'; impact: number; settled: boolean; returnTeam: Team } | undefined;
 
-  constructor(readonly scenario: ScenarioId, readonly seed = DEFAULT_SEED, readonly styles: Styles = { near: 'balanced', far: 'balanced' }, readonly builds: Builds = {}, readonly receiver: Team = 'near', readonly serve?: ServeSpec, readonly racketVersion?: RacketVersion) {
+  constructor(readonly scenario: ScenarioId, readonly seed = DEFAULT_SEED, readonly styles: Styles = { near: 'balanced', far: 'balanced' }, readonly builds: Builds = {}, readonly receiver: Team = 'near', readonly serve?: ServeSpec, readonly racketVersion?: RacketVersion, readonly clubRivalReply?: 'lift') {
     const start = SCENARIO_START[scenario === 'serve' ? 'reach' : scenario];
     // A far-side reception is the same start rotated half a turn: the near pair feeds, the far pair receives.
     const flip = receiver === 'far' ? -1 : 1;
@@ -655,6 +655,21 @@ export class PracticePoint {
         stroke = { ...stroke, action: chooseStroke(actor, this.ball, STYLE_PROFILES[this.styles[actor.team]].lobDepth, this.rivalsAtNet(actor.team)) };
         actor.stroke = stroke;
       }
+      let clubRivalLift = false;
+      // Exhibition-only: choose a lob from the same actual low, legal ground
+      // contact. A prediction cannot override a now-mandatory glass, high,
+      // net or volley choice; use the normal contact law and actual ball.
+      if (this.clubRivalReply === 'lift' && actor.team === 'far' && this.ball.y < 0.76 &&
+          (stroke.action === 'forehand' || stroke.action === 'backhand') && !this.ball.offGlass) {
+        // Same eligible ground window as the ordinary stroke; use the team's
+        // real style, not a new profile or invented opponent position.
+        const actual = chooseStroke(actor, this.ball, STYLE_PROFILES[this.styles.far].lobDepth, this.rivalsAtNet('far'));
+        if (actual === 'forehand' || actual === 'backhand') {
+          stroke = { ...stroke, action: 'lob' };
+          actor.stroke = stroke;
+          clubRivalLift = true;
+        }
+      }
       if (preparing && actor === alex && stroke.explicit && this.aimIntent) {
         stroke = { ...stroke, action: this.intentStroke(actor, this.ball, this.aimIntent) };
         actor.stroke = stroke;
@@ -663,7 +678,7 @@ export class PracticePoint {
       const incoming = Math.hypot(this.ball.vx, this.ball.vy, this.ball.vz);
       const shot = this.hit(actor, stroke);
       this.events.push({ kind: 'stroke', tick: this.tick, actor: actor.id, action: stroke.action, x, y, z, reach, offGlass,
-        speed: Math.hypot(this.ball.vx, this.ball.vy, this.ball.vz), stretch: reach / reachOf(actor), incoming, ...shot, ...(preparing ? { preparation: stroke.preparation ?? 0, recoveryTicks: stroke.end - stroke.impact } : {}) });
+        speed: Math.hypot(this.ball.vx, this.ball.vy, this.ball.vz), stretch: reach / reachOf(actor), incoming, ...shot, ...(clubRivalLift ? { clubRivalLift: true as const } : {}), ...(preparing ? { preparation: stroke.preparation ?? 0, recoveryTicks: stroke.end - stroke.impact } : {}) });
       stroke.madeContact = true;
       this.hits += 1;
       return;
@@ -1088,6 +1103,7 @@ export class PracticePoint {
   }
 
   replayData() {
+    if (this.clubRivalReply) throw new Error('Exhibition opponent choices have no standard replay');
     return { version: RULES_VERSION, scenario: this.scenario, seed: this.seed, styles: this.styles, builds: this.builds, receiver: this.receiver, ...(this.serve ? { serve: this.serve } : {}), ...(this.racketVersion ? { racketVersion: this.racketVersion } : {}), ticks: this.tick,
       inputs: this.inputs, events: this.events };
   }
