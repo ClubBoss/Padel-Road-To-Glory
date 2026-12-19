@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { allocate, availableSp, creditSet, creditTraining, freshRpg, learnAngle, toggleAngle, type RpgState } from '../../lib/legacies/progression';
 import { BASE_RACKET_V1, CONTROL_RACKET_V2, POWER_RACKET_V2 } from '../bplus/racketChoiceV1';
 import { createArchiveCareer } from '../v10g/sportFirst';
-import { readPreparationTarget, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
+import { ordinaryBuildPreparation, preparationChoice, readPreparationTarget, sameOrdinaryLivePreparation, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
+import { matchIntent } from './waveX2Model';
 import { applyKitFitting } from './kitFitting';
 import {
   buildAxes, buildLiveAxes, buildSteps, enduranceProgress, careerBuildEnabled, recipePreparationUpdate, readCareerBuild, readMatchRecipes, reviewMatchRecipe, sameRecipe,
@@ -226,4 +227,26 @@ describe('integrated ordinary Live recipes', () => {
     expect(reviewMatchRecipe(s,attack,true).kind).toBe('stale');
     expect(reviewMatchRecipe(s,attack,true,base).kind).toBe('ready');
   });
+});
+
+
+it('keeps an explicitly chosen pre-Crown ordinary build across reload without retargeting a stale confirmation',()=>{
+  const state = {...fixture(),matchSeq:1};
+  const chosen = matchIntent(state,{kind:'ordinary',name:'Mia & Leo'});
+  const other = matchIntent(state,{kind:'ordinary',name:'Nora & Sam'});
+  const reviewed = ordinaryBuildPreparation(state,chosen,'balanced','left')!;
+  const latest = ordinaryBuildPreparation(state,chosen,'balanced','left')!;
+  const unrelated = ordinaryBuildPreparation(state,other,'balanced','left')!;
+  const selected = recipePreparationUpdate(reviewed,sameOrdinaryLivePreparation(reviewed,latest),true,true,'net_pressure','right')!;
+  const local = store();
+  writePreparationTarget('career',selected,local);
+  expect(readPreparationTarget('career',local)).toMatchObject({career:state.athlete.createdAtMs,seq:1,frontier:0,
+    rival:'Mia & Leo',champion:false,development:'live',plan:'net_pressure',side:'right'});
+  expect(preparationChoice(state,readPreparationTarget('career',local),true)).toEqual({kind:'ordinary',name:'Mia & Leo'});
+  expect(recipePreparationUpdate(reviewed,sameOrdinaryLivePreparation(reviewed,unrelated),true,true,'net_pressure','right')).toBeUndefined();
+  expect(recipePreparationUpdate(reviewed,sameOrdinaryLivePreparation(reviewed,{...reviewed,side:'right'}),true,true,'net_pressure','right')).toBeUndefined();
+  expect(ordinaryBuildPreparation({...state,cleared:4},chosen,'net_pressure','right')).toBeUndefined();
+  expect(ordinaryBuildPreparation({...state,draft:{} as NonNullable<typeof state.draft>},chosen,'net_pressure','right')).toBeUndefined();
+  expect(ordinaryBuildPreparation(state,{...chosen!,champion:true},'net_pressure','right')).toBeUndefined();
+  expect(ordinaryBuildPreparation(state,{...chosen!,ordinaryName:'Nora & Sam'},'net_pressure','right')).toBeUndefined();
 });

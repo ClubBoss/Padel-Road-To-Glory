@@ -131,7 +131,7 @@ import { TalentWorkbench } from '../talentV03/TalentWorkbench';
 import { clubhouseUxEnabled, readLivingMute, readLivingStorySeen, writeLivingMute, writeLivingStorySeen } from './livingSession';
 
 import { purchasedKitReview } from './purchasedKitReview';
-import { committedTrainingCyclePreparation, committedShortDrillPreparation, crownTrainingPreparation, developmentPreparationTarget, preparationChoice, readPreparationTarget, resultPreparationTarget, sameOrdinaryLivePreparation, standaloneLivePreparation, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
+import { committedTrainingCyclePreparation, committedShortDrillPreparation, crownTrainingPreparation, developmentPreparationTarget, ordinaryBuildPreparation, preparationChoice, readPreparationTarget, resultPreparationTarget, sameOrdinaryLivePreparation, standaloneLivePreparation, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
 import { startReviewedPausedFocusCoach } from './pausedFocusCoach';
 import { resultTrainerInvestment } from './resultTrainerInvestment';
 import { homeMoveOutcome, homeMoveTarget, type HomeMoveRequest } from './homeMovePreparation';
@@ -446,6 +446,10 @@ export function WaveX2CareerView({
   }
 
   function stageMatchBuild(nextPlan: MatchPlan, nextSide: 'left' | 'right' | undefined) {
+    const earlyTarget=earlyBuildReview && recipePreparationUpdate(earlyBuildReview,
+      sameOrdinaryLivePreparation(earlyBuildReview,latestEarlyBuildReview.current),true,
+      Boolean(courtSideEnabled),nextPlan,nextSide);
+    if (earlyBuildReview && !earlyTarget) return; // The player changed matchup or already started.
     setPlan(nextPlan);
     if (courtSideEnabled) setCourtSide(nextSide);
     if (crownMasteryMatchday && matchdayIntent?.postCrownOrdinaryLive === true) {
@@ -455,6 +459,11 @@ export function WaveX2CareerView({
         rememberPreparation(target);
         setChoice(undefined);
       }
+      return;
+    }
+    if (earlyTarget) {
+      rememberPreparation(earlyTarget);
+      setChoice(undefined);
       return;
     }
     const target = recipePreparationUpdate(preparation, Boolean(preparedIntent),
@@ -1056,6 +1065,12 @@ export function WaveX2CareerView({
   const careerBuildNamespace = playtest && clubhouseV2 && convergence && integrity && !state.trialPartner &&
     !state.tour?.active && !state.draft && state.sportResearch !== 'durable-arena' &&
     typeof location !== 'undefined' && careerBuildEnabled(location) ? presentationNamespace : undefined;
+  const earlyBuildReview = careerBuildNamespace && allowKitFitting && developmentPreparationEnabled && preparationNamespace && tab==='matchday' &&
+    !openArena && !modal && !onReopen && !problemText
+    ? ordinaryBuildPreparation(state,matchdayIntent,plan,courtSideEnabled ? courtSide : undefined) : undefined;
+  const latestEarlyBuildReview = useRef(earlyBuildReview);
+  latestEarlyBuildReview.current=earlyBuildReview;
+
   const earnedAir = crownMastery?.book?.disciplines?.find(proof=>proof.technique==='rush');
   const airComparison = careerEvolution && careerBuildNamespace && allowKitFitting && applyMatchRecipe &&
     crownMastery?.available && postCrownLive && convergence && earnedAir && !problemText && !onReopen
@@ -2096,7 +2111,7 @@ export function WaveX2CareerView({
               state.archive?.mode === 'sport-stable' && state.development && !state.tour?.active && !state.draft &&
               matchdayIntent && (matchdayIntent.live || crownMasteryMatchday) && matchdayIntent.ordinaryName === matchdayIntent.rivalName &&
               !matchdayIntent.champion && !matchdayIntent.arenaEvent && !matchdayIntent.elite && !trialPick
-              ? <MatchBuildsPanel state={state} namespace={careerBuildNamespace} plan={plan}
+              ? <MatchBuildsPanel key={earlyBuildReview?.rival} state={state} namespace={careerBuildNamespace} plan={plan}
                   side={courtSideEnabled ? courtSide : undefined} sideAvailable={Boolean(courtSideEnabled)}
                   disabled={disabled || pendingPlay || matchdayKitSaving} ru={ru} t={t} confirmKit={commitMatchdayKit}
                   rpg={applyMatchRecipe && crownMasteryMatchday ? convergence?.rpg : undefined}

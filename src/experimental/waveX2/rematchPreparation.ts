@@ -67,6 +67,16 @@ export function developmentPreparationTarget(state: DeltaState, rival: { rivalNa
   if (preparationChoice(state, target, true, postCrownLive)) return target;
 }
 
+/** Capture only a currently editable ordinary pre-Crown Live opponent.
+ * An explicit Use Build action can carry that preparation before a draft exists. */
+export function ordinaryBuildPreparation(state:DeltaState, intent:NextMatch|null|undefined,
+  plan:MatchPlan, side?:'left'|'right'):PreparationTarget|undefined {
+  if (!intent?.live || !intent.ordinaryName || intent.ordinaryName!==intent.rivalName ||
+      intent.champion || intent.arenaEvent || intent.elite || state.cleared>=FRONTIERS.length ||
+      state.draft || state.tour?.active || state.trialPartner) return;
+  return developmentPreparationTarget(state,intent,'live',plan,side);
+}
+
 /** A separate local preference, never the automatic tab-local detour. */
 export function standaloneLivePreparation(state: DeltaState, candidate?: PreparationTarget, explicitChoice?: MatchChoice): PreparationTarget | undefined {
   if (!state.development || state.archive?.mode !== 'sport-stable' || !candidate || candidate.development !== 'live' || candidate.champion || !candidate.plan ||
