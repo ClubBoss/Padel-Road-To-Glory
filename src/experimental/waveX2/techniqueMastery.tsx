@@ -26,15 +26,7 @@ export function masteryLine(rpg: RpgState, technique: TechniqueId, t: T): string
       ` Следующий при ${axisName(t, technique)} ${next}: ${tierReach(technique, (tier + 1) as 2 | 3, t)}.`);
 }
 
-export function earthSynergyLine(rpg: RpgState, t: T): string | undefined {
-  const endurance = permanentRank(rpg, 'endurance');
-  if (endurance <= 0) return;
-  return t(`Earth ${endurance}: late in a long point, an equipped technique stays available a little further into a stretch (under evaluation).`,
-    `Земля ${endurance}: в конце долгого розыгрыша оснащённый приём остаётся доступным при чуть большем выносе (эффект оценивается).`);
-}
-
 export function TechniqueMastery({ rpg, technique, t }: { rpg: RpgState; technique: TechniqueId; t: T }) {
-  const earth = earthSynergyLine(rpg, t);
   const tier = permanentRank(rpg, techniqueAxis[technique]) < 1 ? 0 : techniqueTier(rpg, technique);
   return <div className="legacy-technique-mastery" data-testid={`technique-mastery-${technique}`} data-tier={tier}
     style={{ display: 'grid', gap: 4, marginTop: 8 }}>
@@ -42,7 +34,6 @@ export function TechniqueMastery({ rpg, technique, t }: { rpg: RpgState; techniq
     <small>{technique === 'angle'
       ? t('Water rank counts development points in Control plus Control training ranks.', 'Ранг Воды — очки развития в Контроле плюс ранги тренировки Контроля.')
       : t('Air rank counts development points in Agility plus Agility training ranks.', 'Ранг Воздуха — очки развития в Ловкости плюс ранги тренировки Ловкости.')}</small>
-    {earth && <small data-testid={`technique-earth-${technique}`}>{earth}</small>}
     <small>{t('Every tier still plays the ordinary shot unless the court read says the return gets harder. Manual shots are never changed.',
       'На любом уровне остаётся обычный удар, если по расположению ответ не станет труднее. Ручные удары не меняются.')}</small>
   </div>;

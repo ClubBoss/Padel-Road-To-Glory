@@ -9,9 +9,9 @@ import { canPlayChampion, prepareDeltaMatch, type DeltaArenaEvent, type DeltaSta
 import { CONTEXTUAL_SCALE, contextualBuild } from './contextualV1';
 import { physicalBuildsV1, physicalBuildsV2 } from './physicalV1';
 import { hasOpponentPolicyMark, readOpponentPolicyV1, type OpponentPolicyV1 } from './opponentPolicyV1';
-import { hasHeroMasteryMark, INTEGRATED_RPG_V1, INTEGRATED_RPG_V2, INTEGRATED_RPG_V3, isCombinedRpgMark, isIntegratedRpgMark, isNamedOrdinaryPair, type HeroMasteryV1 } from './heroMasteryV1';
+import { hasHeroMasteryMark, INTEGRATED_RPG_V1, INTEGRATED_RPG_V2, INTEGRATED_RPG_V3, INTEGRATED_RPG_V4, isMasteredRpgMark, isCombinedRpgMark, isIntegratedRpgMark, isNamedOrdinaryPair, type HeroMasteryV1 } from './heroMasteryV1';
 import { isHeroTendency } from './d23RivalAdapter';
-import { RACKET_D23_RPG_V3, RACKET_D23_RPG_V2, RACKET_D23_RPG_V1, RACKET_D23_RIVAL_PLACEMENT_V1, RACKET_D23_HERO_SOFT_ANGLE_V1, RACKET_CONVERGENCE_V1, RACKET_COORDINATION_V1, RACKET_POWER_V1, type Build, type Builds, type Style, type Styles } from './simulation';
+import { RACKET_D23_RPG_V4, RACKET_D23_RPG_V3, RACKET_D23_RPG_V2, RACKET_D23_RPG_V1, RACKET_D23_RIVAL_PLACEMENT_V1, RACKET_D23_HERO_SOFT_ANGLE_V1, RACKET_CONVERGENCE_V1, RACKET_COORDINATION_V1, RACKET_POWER_V1, type Build, type Builds, type Style, type Styles } from './simulation';
 
 /**
  * Frozen sporting setup derived, read-only, from an existing career (B+ architecture):
@@ -79,9 +79,9 @@ export interface SportingSetup {
 export function validHeroMasterySetup(setup: SportingSetup, scale: ScaleId): boolean {
   if (!hasHeroMasteryMark(setup)) return setup.progression?.tendency === undefined && setup.progression?.mastery === undefined;
   const tendency = setup.progression?.tendency;
-  // Mastery tiers exist only on v3, only above tier 1, and only for an equipped technique.
+  // Mastery tiers exist only on v3/v4, only above tier 1, and only for an equipped technique.
   const mastery = setup.progression?.mastery;
-  if (mastery !== undefined && (setup.heroMasteryV1 !== INTEGRATED_RPG_V3 || !validMasteryV3(mastery, setup.progression))) return false;
+  if (mastery !== undefined && (!isMasteredRpgMark(setup.heroMasteryV1) || !validMasteryV3(mastery, setup.progression))) return false;
   const common = scale === CONVERGENCE_SCALE && setup.champion === false && setup.bo3Leg === undefined &&
     isNamedOrdinaryPair(setup.frontierIndex,setup.rivalName);
   if (setup.heroMasteryV1 === 1) return common && setup.progression?.angle === true && tendency === undefined;
@@ -121,7 +121,7 @@ export function validLiveRacketVariantSetup(setup:SportingSetup, scale:ScaleId):
 }
 
 export const executionForSetup = (setup: SportingSetup, scale: ScaleId) =>
-  setup.heroMasteryV1 === INTEGRATED_RPG_V3 ? RACKET_D23_RPG_V3 : setup.heroMasteryV1 === INTEGRATED_RPG_V2 ? RACKET_D23_RPG_V2 : setup.heroMasteryV1 === INTEGRATED_RPG_V1 ? RACKET_D23_RPG_V1 : setup.heroMasteryV1 === 1 ? RACKET_D23_HERO_SOFT_ANGLE_V1
+  setup.heroMasteryV1 === INTEGRATED_RPG_V4 ? RACKET_D23_RPG_V4 : setup.heroMasteryV1 === INTEGRATED_RPG_V3 ? RACKET_D23_RPG_V3 : setup.heroMasteryV1 === INTEGRATED_RPG_V2 ? RACKET_D23_RPG_V2 : setup.heroMasteryV1 === INTEGRATED_RPG_V1 ? RACKET_D23_RPG_V1 : setup.heroMasteryV1 === 1 ? RACKET_D23_HERO_SOFT_ANGLE_V1
     : setup.opponentPolicyV1 ? RACKET_D23_RIVAL_PLACEMENT_V1 : physicalExecutionOf(scale);
 
 const AXES = ['power', 'agility', 'control'] as const;

@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { applyRpg, availableSp, freshRpg, type RpgState } from '../../lib/legacies/progression';
 import { CONTROL_RACKET_V1, POWER_RACKET_V1, racketVariantDelta } from '../bplus/racketChoiceV1';
 import { stageSetup } from './careerSetup';
-import { PracticePoint, RACKET_D23_RPG_V2, RACKET_D23_RPG_V3, type Build } from './simulation';
+import { PracticePoint, RACKET_D23_RPG_V2, RACKET_D23_RPG_V4, type Build } from './simulation';
 import { CONVERGENCE_SCALE, setupBuilds, validHeroMasterySetup, type SportingSetup } from './sportingSetup';
 import type { OpponentPolicyV1 } from './opponentPolicyV1';
 
 // DISPOSABLE CONTROLLED COMPARISON FIXTURE.
 // Hand-written late-career RPG states with the same 8-point budget (the current level cap), applied to the
 // existing intermediate stage setup with fixed seeds and three pairs from the existing rival roster. These are
-// engineering measurements of the v3 kernel, not earned progression, balance evidence or player acceptance.
+// engineering measurements of the v4 kernel, not earned progression, balance evidence or player acceptance.
 const base = stageSetup('intermediate').setup;
 const opponents = {
   netAttackers: { version: 1, far: ['net_attacker', 'power_finisher'] },
@@ -32,7 +32,7 @@ const servers = ['alex', 'mateo', 'mia', 'leo'] as const;
 const styleOf = (policy: OpponentPolicyV1) => ({ near: 'balanced' as const,
   far: policy === opponents.netAttackers ? 'attacking' as const : policy === opponents.lobbers ? 'defensive' as const : 'balanced' as const });
 function prepared(rpg: RpgState, policy: OpponentPolicyV1, racket?: typeof CONTROL_RACKET_V1 | typeof POWER_RACKET_V1): SportingSetup {
-  let s = applyRpg({ ...base, heroMasteryV1: 4, opponentPolicyV1: policy }, rpg, true, true);
+  let s = applyRpg({ ...base, heroMasteryV1: 5, opponentPolicyV1: policy }, rpg, true, true);
   if (racket) {
     const d = racketVariantDelta(racket), [h, ...rest] = s.athletes;
     s = { ...s, athletes: [{ ...h, effective: { power: h.effective.power + d.power / 100, agility: h.effective.agility + d.agility / 100,
@@ -40,7 +40,7 @@ function prepared(rpg: RpgState, policy: OpponentPolicyV1, racket?: typeof CONTR
   }
   return s;
 }
-function play(setup: SportingSetup, i: number, kernel: typeof RACKET_D23_RPG_V3 | typeof RACKET_D23_RPG_V2 = RACKET_D23_RPG_V3, progression?: Build['progression']) {
+function play(setup: SportingSetup, i: number, kernel: typeof RACKET_D23_RPG_V4 | typeof RACKET_D23_RPG_V2 = RACKET_D23_RPG_V4, progression?: Build['progression']) {
   const b = setupBuilds(setup, CONVERGENCE_SCALE);
   const builds = progression ? { ...b, alex: { ...b.alex!, progression } } : b;
   const p = new PracticePoint('serve', 5000 + i * 11, styleOf(setup.opponentPolicyV1!), builds, 'near',
@@ -50,7 +50,7 @@ function play(setup: SportingSetup, i: number, kernel: typeof RACKET_D23_RPG_V3 
 }
 const techniquePoint = (p: PracticePoint) => p.events.some(e => e.kind === 'stroke' && e.actor === 'alex' && Boolean(e.tendency || e.softAngle));
 
-describe('Integrated RPG v3: mastery tiers and equal-budget builds', () => {
+describe('Integrated RPG v4: mastery tiers and equal-budget builds', () => {
   it('spends the same 8-point budget in every fixture and freezes the expected tiers', () => {
     for (const rpg of Object.values(BUILDS)) expect(availableSp(rpg)).toBe(0);
     const tiers = Object.fromEntries(Object.entries(BUILDS).map(([k, rpg]) => [k, prepared(rpg, opponents.netAttackers!).progression?.mastery]));
@@ -66,8 +66,8 @@ describe('Integrated RPG v3: mastery tiers and equal-budget builds', () => {
     expect(setup.progression?.mastery).toBeUndefined();
     let fired = 0;
     for (let i = 0; i < 80; i += 1) {
-      const v3 = play(setup, i), v2 = play(setup, i, RACKET_D23_RPG_V2);
-      expect(v3.events).toEqual(v2.events);
+      const v4 = play(setup, i), v2 = play(setup, i, RACKET_D23_RPG_V2);
+      expect(v4.events).toEqual(v2.events);
       fired += +techniquePoint(v3);
     }
     expect(fired).toBeGreaterThan(0);
@@ -79,7 +79,7 @@ describe('Integrated RPG v3: mastery tiers and equal-budget builds', () => {
       const setup = prepared(late({ control: 1, agility: 1 }), opponents.netAttackers!);
       let n = 0, tier = 0;
       for (let i = 0; i < N; i += 1) {
-        const p = play(setup, i, RACKET_D23_RPG_V3, progression);
+        const p = play(setup, i, RACKET_D23_RPG_V4, progression);
         n += +techniquePoint(p);
         tier += +p.events.some(e => e.kind === 'stroke' && e.masteryWindow === 'tier');
       }
@@ -100,7 +100,7 @@ describe('Integrated RPG v3: mastery tiers and equal-budget builds', () => {
     let manual = 0;
     for (let i = 0; i < 40; i += 1) {
       const p = new PracticePoint('serve', 5000 + i * 11, styleOf(setup.opponentPolicyV1!), b, 'near',
-        { server: servers[i % 4], attempt: 1, deuce: i % 2 === 0 }, RACKET_D23_RPG_V3, undefined, setup.opponentPolicyV1);
+        { server: servers[i % 4], attempt: 1, deuce: i % 2 === 0 }, RACKET_D23_RPG_V4, undefined, setup.opponentPolicyV1);
       while (!p.result && p.tick < 14000) p.step(null, { x: 0.1, y: 0.9 }, { held: true });
       for (const e of p.events) if (e.kind === 'stroke' && e.actor === 'alex' && e.requested) {
         manual += 1; expect(e.tendency).toBeUndefined(); expect(e.softAngle).toBeUndefined(); expect(e.masteryWindow).toBeUndefined();

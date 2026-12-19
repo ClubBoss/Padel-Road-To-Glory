@@ -2,7 +2,7 @@ import { hasLiveRacketVariantV1 } from '../bplus/racketChoiceV1';
 import { hasHeroMasteryMark, isCombinedRpgMark, isHeroMasteryValue, type HeroMasteryV1 } from '../livePractice/heroMasteryV1';
 import { hasOpponentPolicyMark, matchesOpponentPolicyMark, readOpponentPolicyV1, type OpponentPolicyV1 } from '../livePractice/opponentPolicyV1';
 import { CONTEXTUAL_KERNEL, CONTEXTUAL_SCALE } from '../livePractice/contextualV1';
-import { RACKET_D23_RPG_V3, RACKET_D23_RPG_V2, RACKET_D23_RPG_V1, RACKET_D23_RIVAL_PLACEMENT_V1, RACKET_D23_HERO_SOFT_ANGLE_V1, RACKET_CONVERGENCE_V1, PracticePoint, RACKET_COORDINATION_V1, RACKET_POWER_V1, replayPoint, RULES_VERSION, type ServeSpec, type TickInput } from '../livePractice/simulation';
+import { RACKET_D23_RPG_V4, RACKET_D23_RPG_V3, RACKET_D23_RPG_V2, RACKET_D23_RPG_V1, RACKET_D23_RIVAL_PLACEMENT_V1, RACKET_D23_HERO_SOFT_ANGLE_V1, RACKET_CONVERGENCE_V1, PracticePoint, RACKET_COORDINATION_V1, RACKET_POWER_V1, replayPoint, RULES_VERSION, type ServeSpec, type TickInput } from '../livePractice/simulation';
 import { LiveSet } from '../livePractice/liveSet';
 import type { Team } from '../livePractice/ball';
 import { CONVERGENCE_SCALE, PHYSICAL_COORDINATION_SCALE, PHYSICAL_PROGRESSION_SCALE, PHYSICAL_POWER_V1_SCALE, PHYSICAL_POWER_V2_SCALE, executionForSetup, isPhysicalScale, setupBuilds, SPORTING_SETUP_VERSION, validHeroMasterySetup, validLiveRacketVariantSetup, validOpponentPolicySetup, type ScaleId, type SportingSetup } from '../livePractice/sportingSetup';
@@ -77,10 +77,12 @@ export const D23_RIVAL_PLACEMENT_KERNEL_V1 = 'live-kernel-d23-rival-placement-v1
 export const D23_RPG_KERNEL_V1 = 'live-kernel-d23-rpg-v1' as const;
 export const D23_RPG_KERNEL_V2 = 'live-kernel-d23-rpg-v2' as const;
 /** v2 plus technique mastery tiers frozen from permanent ranks (heroMasteryV1: 4). */
+export const D23_RPG_KERNEL_V4 = 'live-kernel-d23-rpg-v4' as const;
 export const D23_RPG_KERNEL_V3 = 'live-kernel-d23-rpg-v3' as const;
 const KERNELS = new Map<string, Replayer>([
   [D23_RIVAL_PLACEMENT_KERNEL_V1, r => replayPoint({ ...r, racketVersion: RACKET_D23_RIVAL_PLACEMENT_V1 })],
   [D23_RPG_KERNEL_V2, r => replayPoint({ ...r, racketVersion: RACKET_D23_RPG_V2 })],
+  [D23_RPG_KERNEL_V4, r => replayPoint({ ...r, racketVersion: RACKET_D23_RPG_V4 })],
   [D23_RPG_KERNEL_V3, r => replayPoint({ ...r, racketVersion: RACKET_D23_RPG_V3 })],
   [D23_RPG_KERNEL_V1, r => replayPoint({ ...r, racketVersion: RACKET_D23_RPG_V1 })],
   [HERO_MASTERY_KERNEL_V1, r => replayPoint({ ...r, racketVersion: RACKET_D23_HERO_SOFT_ANGLE_V1 })],
@@ -259,7 +261,7 @@ export class LiveMatchRecorder {
     if (!this.finished) throw new Error('set not finished');
     const outcome: LiveOutcome = { winner: this.set.winner!, finalScore: this.set.scoreAfter(), scoredPoints: this.set.history.length };
     const setupDigest = setupDigestOf(this.setup, this.scale);
-    return { schema: LIVE_RECORD_SCHEMA, version: this.chosen ? 2 : LIVE_RECORD_VERSION, ...(this.chosen ? {changeover:this.chosen} : {}), engine: LIVE_ENGINE, rulesVersion: RULES_VERSION, kernelVersion: this.setup.heroMasteryV1 === 4 ? D23_RPG_KERNEL_V3 : this.setup.heroMasteryV1 === 3 ? D23_RPG_KERNEL_V2 : this.setup.heroMasteryV1 === 2 ? D23_RPG_KERNEL_V1 : this.setup.heroMasteryV1 === 1 ? HERO_MASTERY_KERNEL_V1 : this.setup.opponentPolicyV1 ? D23_RIVAL_PLACEMENT_KERNEL_V1 : this.setup.courtSideV1 ? SIDE_KERNEL : kernelOfScale(this.scale), kernelFingerprint: kernelFingerprint(), setupVersion: SPORTING_SETUP_VERSION,
+    return { schema: LIVE_RECORD_SCHEMA, version: this.chosen ? 2 : LIVE_RECORD_VERSION, ...(this.chosen ? {changeover:this.chosen} : {}), engine: LIVE_ENGINE, rulesVersion: RULES_VERSION, kernelVersion: this.setup.heroMasteryV1 === 5 ? D23_RPG_KERNEL_V4 : this.setup.heroMasteryV1 === 4 ? D23_RPG_KERNEL_V3 : this.setup.heroMasteryV1 === 3 ? D23_RPG_KERNEL_V2 : this.setup.heroMasteryV1 === 2 ? D23_RPG_KERNEL_V1 : this.setup.heroMasteryV1 === 1 ? HERO_MASTERY_KERNEL_V1 : this.setup.opponentPolicyV1 ? D23_RIVAL_PLACEMENT_KERNEL_V1 : this.setup.courtSideV1 ? SIDE_KERNEL : kernelOfScale(this.scale), kernelFingerprint: kernelFingerprint(), setupVersion: SPORTING_SETUP_VERSION,
       scale: this.scale, setup: this.setup, setupDigest, slot: this.slot, matchId: matchIdOf(setupDigest, this.attempts, outcome, this.chosen),
       attempts: this.attempts, outcome, outcomeDigest: digestOf(outcome),
       // live-limits-2 records stay byte-identical to what shipped before: the field is only written for a later policy.
@@ -308,16 +310,17 @@ export function checkRecordShape(raw: unknown): VerifyResult | LiveMatchRecord {
     return reject('unsupported_version',undefined,true);
   const combined = r.setup.heroMasteryV1 === 3;
   const mastered = r.setup.heroMasteryV1 === 4;
+  const safeTiers = r.setup.heroMasteryV1 === 5;
   const integrated = r.setup.heroMasteryV1 === 2;
   const hero = r.setup.heroMasteryV1 === 1;
-  const rival = hasOpponentPolicyMark(r.setup) && !integrated && !combined && !mastered;
-  if ((r.kernelVersion === D23_RPG_KERNEL_V3) !== mastered ||
+  const rival = hasOpponentPolicyMark(r.setup) && !integrated && !combined && !mastered && !safeTiers;
+  if ((r.kernelVersion === D23_RPG_KERNEL_V4) !== safeTiers || (r.kernelVersion === D23_RPG_KERNEL_V3) !== mastered ||
       (r.kernelVersion === D23_RPG_KERNEL_V2) !== combined ||
       (r.kernelVersion === D23_RPG_KERNEL_V1) !== integrated ||
       (r.kernelVersion === HERO_MASTERY_KERNEL_V1) !== hero ||
       (r.kernelVersion === D23_RIVAL_PLACEMENT_KERNEL_V1) !== rival ||
-      (r.kernelVersion === SIDE_KERNEL) !== (!mastered && !combined && !integrated && !hero && !rival && side !== undefined)) return reject('kernel_mismatch');
-  const binding = mastered ? D23_RPG_KERNEL_V3 : combined ? D23_RPG_KERNEL_V2 : integrated ? D23_RPG_KERNEL_V1 : hero ? HERO_MASTERY_KERNEL_V1 : rival ? D23_RIVAL_PLACEMENT_KERNEL_V1 : side ? SIDE_KERNEL : BOUND_KERNELS.get(r.scale);
+      (r.kernelVersion === SIDE_KERNEL) !== (!safeTiers && !mastered && !combined && !integrated && !hero && !rival && side !== undefined)) return reject('kernel_mismatch');
+  const binding = safeTiers ? D23_RPG_KERNEL_V4 : mastered ? D23_RPG_KERNEL_V3 : combined ? D23_RPG_KERNEL_V2 : integrated ? D23_RPG_KERNEL_V1 : hero ? HERO_MASTERY_KERNEL_V1 : rival ? D23_RIVAL_PLACEMENT_KERNEL_V1 : side ? SIDE_KERNEL : BOUND_KERNELS.get(r.scale);
   if (binding ? r.kernelVersion !== binding : [...BOUND_KERNELS.values()].includes(r.kernelVersion)) return reject('kernel_mismatch');
   if (!replayerFor(r.kernelVersion)) return reject('kernel_mismatch', undefined, true);
   // An unknown limits policy is kept (recoverable), never reinterpreted under another policy's ceilings.

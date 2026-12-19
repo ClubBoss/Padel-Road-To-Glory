@@ -27,6 +27,7 @@ import { resolveEquipmentSlotArt } from '../waveX/waveXAssets';
 import { WaveX3AthleteHero } from '../waveX3/WaveX3AthleteHero';
 import { ALEX_X3_BUST_THUMB, resolveX3EquipmentSlotArt } from '../waveX3/waveX3Assets';
 import { KitIcon, kitSource, partnerPortrait } from './PlaytestKit';
+import { partnerMatchupFit } from './partnerMatchupFit';
 import { AXIS, trainingClock, type T } from './waveX2Model';
 import { TrainingMatchHandoff, type TrainingMatchTarget } from './TrainingMatchHandoff';
 import { AthleteTrainerBudget, type AthleteTrainerBudgetControls } from '../incrementalV02/AthleteTrainerBudget';
@@ -101,6 +102,7 @@ export function WaveX2Athlete({
   latestSetCredit,
   premiumAthlete,
   clubhouse = false,
+  nextRivalName,
   progressionPanel,
   talentWorkbench,
   gearFocusRecovery = false,
@@ -178,6 +180,7 @@ export function WaveX2Athlete({
   premiumAthlete?: boolean;
   /** Drill first in the Clubhouse; the existing Result focus still opens allocation directly. */
   clubhouse?: boolean;
+  nextRivalName?: string;
   progressionPanel?: ReactNode;
   /** Opt-in V0.3 Talent & Specialization UX prototype (default off). */
   talentWorkbench?: ReactNode;
@@ -1119,6 +1122,8 @@ export function WaveX2Athlete({
                     ).join(' · ')}</p>
                   </details>;
                   const locked = disabled || !state.cleared || Boolean(state.draft);
+                  const matchupFit = clubhouse && nextRivalName && (selected || state.cleared > 0)
+                    ? partnerMatchupFit(p.name, axes, nextRivalName, t) : undefined;
                   if (playtest && selected) return (
                     <div key={p.id} className="x7-duo" data-testid={`wx-partner-${p.id}`}>
                       <div className="x3-duo-stack" aria-hidden="true">
@@ -1135,6 +1140,7 @@ export function WaveX2Athlete({
                         <b>{truthUi ? t('Current', 'Сейчас') : p.name.split(' ')[0]}</b>
                         {DELTA_AXES.map(a => <span key={a}>{AXIS[lang][a]} <b data-testid={truthUi ? `wx-partner-axis-${a}` : undefined}>{axes[a]}</b></span>)}
                       </div>
+                      {matchupFit && <p className="x2-small" style={{ gridColumn: '1 / -1', margin: 0 }} data-testid={`wx-partner-matchup-fit-${p.id}`}>{matchupFit}</p>}
                       {axisBreakdown}
                     </div>
                   );
@@ -1151,6 +1157,7 @@ export function WaveX2Athlete({
                         <p className="x2-small x2-num">
                           {t('Chemistry', 'Сыгранность')} {chem} · {truthUi && t('Current: ', 'Сейчас: ')}{AXIS_SHORT[lang].power} {axes.power} · {AXIS_SHORT[lang].agility} {axes.agility} · {AXIS_SHORT[lang].control} {axes.control}
                         </p>
+                        {matchupFit && <p className="x2-small" data-testid={`wx-partner-matchup-fit-${p.id}`}>{matchupFit}</p>}
                         {storyLink}
                         {partnerNow && !selected && state.cleared > 0 && careerPartnerEligible(state, p.id) && (!clubhouse || !locked) && (
                           <p className="x2-small x2-num" data-testid={`inc2-compare-${p.id}`}>{clubhouse && currentPartner

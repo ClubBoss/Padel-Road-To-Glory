@@ -7,6 +7,8 @@ import { MatchdayLiveKit } from './MatchdayLiveKit';
 import { activeTourBrief } from './activeTourBrief';
 import { tourFormatBrief } from './tourFormatBrief';
 import { d23RivalProfileBrief } from '../livePractice/d23RivalAdapter';
+import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
+import { partnerMatchupFit } from './partnerMatchupFit';
 import { matchupRead } from './matchupRead';
 import { arenaPlanRecall } from './arenaPlanRecall';
 import { arenaCupWinGoal } from './livingCareerProgress';
@@ -416,6 +418,9 @@ export function WaveX2Matchday({
   // crosses to the near left lane; naming the slot does not predict contact.
   const firstReceiver = freshMatchup && !isTitle && !arenaEvent && freshMatchup.receivingSide
     ? freshMatchup.receivingSide === 'left' ? t('You', 'Вы') : freshMatchup.partnerName : undefined;
+  const partnerFit = rivalProfileBrief && freshMatchup && freshMatchup.receivingSide
+    ? partnerMatchupFit(partner.name, getPartnerGrowth(state.athlete, partner.id).effectiveAxes, rivalName, t)
+    : undefined;
   const lanes = pairPlan?.receivingSide === 'left'
     ? t(`You on the left, ${pairPlan.partnerName} on the right. Serve rotation stays the same.`, `Вы слева, ${pairPlan.partnerName} справа. Порядок подачи не меняется.`)
     : pairPlan?.receivingSide === 'right'
@@ -748,7 +753,7 @@ export function WaveX2Matchday({
               {t(`First return position in their service games: ${firstReceiver}.`, `На первом приёме в геймах соперников: ${firstReceiver}.`)}
             </strong>{' '}</>}
             {lanes
-              ? lanes + t(' Tap again to reset.', ' Нажмите ещё раз для сброса.')
+              ? lanes + t(' Tap again to reset.', ' Нажмите ещё раз для сброса.') + (partnerFit ? ' ' + partnerFit : '')
               : receiveLabel
                 ? t(`${receiveLabel}. Tap again to reset. Serve as usual.`, `${receiveLabel}. Нажми ещё раз для сброса. Подача как обычно.`)
               : t('Default formation. Pick a side or play as usual.', pairPlan

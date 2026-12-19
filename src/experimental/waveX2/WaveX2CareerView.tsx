@@ -1556,6 +1556,7 @@ export function WaveX2CareerView({
         {tab === 'athlete' && (
           <WaveX2Athlete
             clubhouse={clubhouse}
+            nextRivalName={integratedRpg && !state.draft && intent?.live && !intent.champion && !intent.arenaEvent && !intent.elite ? intent.rivalName : undefined}
             liveReceivingSide={courtSideEnabled}
             curve={incremental?.curve}
             truthfulTrainingDraft={truthfulTrainingDraft}

@@ -23,6 +23,7 @@ import { DUET_CLUB_EMBLEMS } from '../duetVisualExcellence/careerArt';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { canReviewOrdinaryLivePoint, reviewClubLiveSet } from '../waveX3/LastSetReplay';
 import { canReviewTitleFinalLivePoint } from '../livePractice/titleFinalCourt';
+import { setSportingDebriefLines } from '../livePractice/liveMatchReadout';
 import { ReceiptDraws } from './GearDecision';
 import { resultPpGain, setOutcome } from './economyCopy';
 import { firstDefeatNote } from './livingResultNote';
@@ -112,6 +113,14 @@ function ResultFinalPointReview({ live, t }: { live: LiveMatchRecord; t: T }) {
             `Контакты на приёме: ${role.returns} · Удары после стекла: ${role.glass}`)}</dd>
         </Fragment>)}</dl>
       </section>}
+      {review && (() => {
+        const debrief = setSportingDebriefLines(review.readout, live.setup.rivalName, t);
+        return debrief ? <section data-testid="result-sporting-breakdown">
+          <strong>{t('Set sporting breakdown', 'Спортивный разбор сета')}</strong>
+          <p>{debrief.own}</p>
+          <p>{debrief.rival}</p>
+        </section> : null;
+      })()}
     </div>}
   </>;
 }

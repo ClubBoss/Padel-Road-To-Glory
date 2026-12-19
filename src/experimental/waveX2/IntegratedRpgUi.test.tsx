@@ -77,13 +77,13 @@ describe('Integrated RPG v3 technique mastery UI', () => {
     expect(await athlete(equipped, false)).not.toContain('technique-mastery');
     expect(await athlete(locked, true)).toContain('Mastery 0/3: starts at Air rank 1, rises at 3 and 5.');
   });
-  it('shows the Earth window only with permanent Endurance, and on the Matchday build lines', async () => {
+  it('labels only the existing provisional Earth reserve in Matchday', async () => {
     expect(await athlete(equipped, true)).not.toContain('technique-earth-rush');
     const earth: RpgState = { ...equipped, ranks: { ...equipped.ranks, endurance: 2 } };
-    expect(await athlete(earth, true)).toContain('Earth 2: late in a long point');
+    expect(await athlete(earth, true)).not.toContain('technique-earth-rush');
     const lines = integratedLiveBuildLines(earth, undefined, en);
     expect(lines.find(l => l.startsWith('Air'))).toContain('mastery 1/3');
-    expect(lines.find(l => l.startsWith('Earth'))).toContain('equipped techniques stay available');
+    expect(lines.find(l => l.startsWith('Earth'))).toContain('under evaluation');
     expect(integratedLiveBuildLines(tier3Air, undefined, en).find(l => l.startsWith('Air'))).toContain('mastery 3/3: also stretched volleys');
   });
 });

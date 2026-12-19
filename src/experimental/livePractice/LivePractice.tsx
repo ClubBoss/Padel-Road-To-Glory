@@ -1,5 +1,8 @@
 import { ordinaryCourtVenue } from './ordinaryCourtVenue';
 import { titleFinalCourtVenue } from './titleFinalCourt';
+import { isCombinedRpgMark } from './heroMasteryV1';
+import { d23RivalProfileBrief } from './d23RivalAdapter';
+import { gameOneChangeoverSummary, summarizeLivePoints, type LiveSetReadout } from './liveMatchReadout';
 import { glassReturnActor, glassReturnName, mergeGlassReturnActor } from './glassReturnReadout';
 import { changeoverResumeDisposition, CHANGEOVER_PLANS } from '../liveSettlement/liveChangeover';
 import { styleForPlan } from './sportingSetup';
@@ -164,7 +167,7 @@ interface PracticeHud {
   terminal?: Terminal;
   rehearsalContact?: RehearsalContact;
   academyRun?: AcademyMode;
-  changeover?: { activeStyle: string; pending?: boolean };
+  changeover?: { activeStyle: string; pending?: boolean; readout?: LiveSetReadout };
   changeoverPlan?: MatchPlan;
   academyResult?: 'demo' | 'manual' | 'no-command' | 'missed' | 'not-saved';
   pairReply?: { partnerDepth: number };
@@ -548,6 +551,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     let point = new PracticePoint('reach', undefined, stylesRef.current, { alex: BUILD_PRESETS[buildRef.current] });
     let display = INITIAL_HUD;
     let contacts: ContactEvent[] = [];
+    let gameOnePoints: { events: PracticeEvent[] }[] | undefined;
     let eventIndex = 0;
     let cueUntilTick = -1;
     let auditTick = -1;
@@ -688,6 +692,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           ? (saved && restoreCheckpoint(saved, setup, physicalCareer ? (disposable?.physicalScale ?? PHYSICAL_COORDINATION_SCALE) : undefined)) || new LiveMatchRecorder(setup, physicalCareer ? (disposable?.physicalScale ?? PHYSICAL_COORDINATION_SCALE) : undefined)
           : null;
         liveSet = recorder?.set ?? new LiveSet(!clubExhibition && params().get('first') === 'far' ? 'far' : 'near');
+        gameOnePoints = allowChangeover && !saved?.attempts.length ? [] : undefined;
         if (audit) delete audit.dataset.record;
         begin('reach', { match: false, keepScore: false, set: true });
         if (allowChangeover && recorder?.changeoverAvailable) update({changeover:{activeStyle:recorder.setup.styles.near}});
@@ -988,6 +993,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           const over = modeRef.current === 'match' && Math.max(near, far) >= MATCH_TARGET;
           if (liveSet && modeRef.current === 'set') {
             const attempt = liveSet.next().attempt;
+            if (liveSet.games.near + liveSet.games.far === 0 && point.result.reason !== 'service_fault') {
+              gameOnePoints?.push({ events: [...point.events] });
+            }
             if (recorder) {
               recorder.complete(point);
               const record = recorder.finished ? recorder.build() : undefined;
@@ -1017,7 +1025,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               else if (nextGameBeat) audio.playCadence(nextGameBeat === 'near' ? 'game_win' : 'game_loss');
             }
             update({ phase: 'ended', authority: 'auto', result: point.result, shots: point.hits, near: liveSet.games.near, far: liveSet.games.far,
-              terminal, changeover:allowChangeover && recorder?.changeoverAvailable ? {activeStyle:recorder.setup.styles.near} : undefined,
+              terminal, changeover:allowChangeover && recorder?.changeoverAvailable ? {activeStyle:recorder.setup.styles.near, readout: gameOnePoints?.length ? summarizeLivePoints(gameOnePoints) : undefined} : undefined,
               gameBeat: nextGameBeat,
               set: settled, cue: fault ? 'fault' : display.cue });
           } else {
@@ -1466,6 +1474,14 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             <strong>{translated('Changeover','Смена тактики')}</strong>
             <span>{translated('The first game is over. Keep your plan or change it once for the rest of the set.',
               'Первый гейм завершён. Оставьте план или смените его один раз до конца сета.')}</span>
+            {hud.changeover.readout && (() => {
+              const summary = gameOneChangeoverSummary(hud.changeover.readout, farName, translated);
+              return summary ? <span className="live-changeover-read" data-testid="live-changeover-read">{summary}</span> : null;
+            })()}
+            {(() => {
+              const brief = isCombinedRpgMark(disposable?.loaded.setup.heroMasteryV1) ? d23RivalProfileBrief(farName, translated) : undefined;
+              return brief ? <small className="live-changeover-profile" data-testid="live-changeover-profile">{brief}</small> : null;
+            })()}
             <div className="live-changeover-actions">
               {CHANGEOVER_PLANS.map(plan => <button key={plan} type="button" data-testid={`live-changeover-${plan}`}
                 disabled={hud.changeover?.pending || styleForPlan(plan) === hud.changeover?.activeStyle}

@@ -50,8 +50,8 @@ export function integratedLiveBuildLines(rpg: RpgState, racket: RacketModelChoic
     lines.push(t(`Air · Net Rush, mastery ${tier}/3: ${tierSummary('rush', tier, t)}`, `Воздух · атака у сетки, мастерство ${tier}/3: ${tierSummary('rush', tier, t)}`));
   }
   const endurance = permanentRank(rpg, 'endurance');
-  if (endurance > 0) lines.push(t(`Earth · Endurance ${endurance}: steadier stretched or off-glass returns late in long points${angle || rush ? ', and equipped techniques stay available a little further into a late stretch' : ''} (under evaluation)`,
-    `Земля · Выносливость ${endurance}: ровнее трудные возвраты в конце долгих розыгрышей${angle || rush ? ', а оснащённые приёмы доступны при чуть большем выносе' : ''} (эффект оценивается)`));
+  if (endurance > 0) lines.push(t(`Earth · Endurance ${endurance}: steadier stretched or off-glass returns late in long points (under evaluation)`,
+    `Земля · Выносливость ${endurance}: ровнее трудные возвраты в конце долгих розыгрышей (эффект оценивается)`));
   const rival = techniqueRivalLine(rpg, rivalName, t);
   if (rival) lines.push(rival);
   return lines;
