@@ -304,3 +304,19 @@ div.lw-road-stop{cursor:default}
 }
 .lw-exhibition-style input { inline-size: 18px; block-size: 18px; flex: 0 0 auto; }
 .lw-exhibition-style small { display: block; }
+
+.lw-mentor-return {
+  display: grid;
+  gap: 8px;
+  min-inline-size: 0;
+  padding: 10px;
+  border: 1px solid rgba(157,228,212,.24);
+  border-radius: 12px;
+}
+.lw-mentor-return p { margin: 0; }
+.lw-mentor-opponent { display: grid; gap: 4px; min-inline-size: 0; }
+.lw-mentor-opponent select { inline-size: 100%; min-block-size: 44px; }
+.lw-mentor-options { display: flex; flex-wrap: wrap; gap: 6px; }
+.lw-mentor-options button, .lw-mentor-return > .lw-action-btn { min-block-size: 44px; }
+.lw-mentor-options [aria-pressed="true"] { border-color: currentColor; }
+.lw-mentor-return > .lw-action-btn { justify-self: start; }

@@ -1,0 +1,76 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { createArchiveCareer } from '../v10g/sportFirst';
+import { initializeFunctionalWorld, recordCareerWorld } from '../v10d/career';
+import { LiveSet } from '../livePractice/liveSet';
+import { clubExhibitionRally } from '../livePractice/clubExhibitionRally';
+import type { DeltaState } from '../w19/deltaEngine';
+import { clubExhibitionSetup } from './clubExhibition';
+import { WorldBook } from './LivingWorld';
+import { mentorReturn } from './mentorReturn';
+
+const base = initializeFunctionalWorld(createArchiveCareer(1700000000000, 'sport-stable'));
+const record = (s: DeltaState, name: string, won: boolean) =>
+  ({ ...s, world: recordCareerWorld(s, name, false, won), matchSeq: s.matchSeq + 1 });
+const earned = record(record({ ...base, cleared: 1, titles: 1 }, 'Mia & Leo', true), 'Nora & Sam', false);
+const EN = (en: string) => en;
+const RU = (_en: string, ru: string) => ru;
+
+describe('school return exhibitions', () => {
+  it('prioritizes a real trailing rivalry but keeps all lawful old-club opponents selectable', () => {
+    const view = mentorReturn(earned, 0)!;
+    expect(view.school).toBe('tide');
+    expect(view.rivals).toEqual([
+      { name: 'Nora & Sam', won: 0, lost: 1 },
+      { name: 'Mia & Leo', won: 1, lost: 0 },
+    ]);
+    expect(view.lesson).toBe('patient_defense');
+    expect(view.compare).toBe('balanced');
+  });
+
+  it('does not surface a fake unlock, unreachable rival, or protected set', () => {
+    expect(mentorReturn(base, 0)).toBeUndefined();
+    expect(mentorReturn({ ...earned, titles: 0 }, 0)).toBeUndefined();
+    expect(mentorReturn({ ...earned, draft: {} as NonNullable<DeltaState['draft']> }, 0)).toBeUndefined();
+    expect(mentorReturn({ ...earned, tour: { active: {} } as NonNullable<DeltaState['tour']> }, 0)).toBeUndefined();
+    expect(mentorReturn(record({ ...earned, cleared: 4, titles: 4 }, 'Bruno & Alba', true), 3)).toBeUndefined();
+    expect(mentorReturn(record({ ...base, cleared: 1, titles: 1 }, 'Inez & Dani', true), 0)).toBeUndefined();
+    const imported = { ...earned, world: { ...earned.world!, importedSets: earned.matchSeq } };
+    expect(mentorReturn(imported, 0)).toBeUndefined();
+  });
+
+  it('makes the school prompt change an actual rally setup without writing the career', () => {
+    const before = JSON.stringify(earned);
+    const tide = mentorReturn(earned, 0)!;
+    const [a, b] = [tide.lesson, tide.compare].map(plan => {
+      const loaded = clubExhibitionSetup(earned, 0, tide.rivals[0]!.name, plan)!;
+      return { setup: loaded.setup, rally: clubExhibitionRally(loaded, new LiveSet('far'), 0) };
+    });
+    expect(a.setup).toMatchObject({ rivalName: 'Nora & Sam', champion: false, frontierIndex: 0 });
+    expect(a.rally.seed).toBe(b.rally.seed);
+    expect(a.rally.styles.near).toBe('defensive');
+    expect(b.rally.styles.near).toBe('balanced');
+    expect(JSON.stringify(earned)).toBe(before);
+  });
+
+  it('does not promise return exhibitions for unrepresented identities even after a real title', () => {
+    const regional = record({ ...earned, cleared: 2, titles: 2 }, 'Lina & Hugo', false);
+    expect(mentorReturn(regional, 1)).toBeUndefined();
+    const coastal = record({ ...regional, cleared: 3, titles: 3 }, 'Nadia & Victor', false);
+    expect(mentorReturn(coastal, 2)).toBeUndefined();
+  });
+
+  it('stays off by default and replaces the duplicate pair launch only when the mentor route is available', () => {
+    const props = { state: earned, initialProfile: 'Nora & Sam', exhibitSearch: '?clubExhibition1=1', exhibitSide: true, onExhibition: () => {} };
+    const normal = renderToStaticMarkup(<WorldBook {...props} ru={false} t={EN} />);
+    expect(normal).toContain('lw-play-club-exhibition');
+    expect(normal).not.toContain('lw-mentor-return');
+    const challenger = renderToStaticMarkup(<WorldBook {...props} ru t={RU} mentorInvitations />);
+    expect(challenger).toContain('data-testid="lw-mentor-return-0"');
+    expect(challenger).toContain('Елена');
+    expect(challenger).toContain('без наград');
+    expect(challenger.match(/data-testid="lw-play-club-exhibition"/g)).toHaveLength(1);
+    expect(renderToStaticMarkup(<WorldBook {...props} onExhibition={undefined} ru={false} t={EN} mentorInvitations />))
+      .not.toContain('lw-mentor-return');
+  });
+});
