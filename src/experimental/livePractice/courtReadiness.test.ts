@@ -50,3 +50,11 @@ it('coalesces Settings with OS-level interruptions into one normal ready pause',
   expect(gate.settingsOpened('paused', true, true)).toBe(false);
   expect(gate.holdLoadedCourt('ready', false)).toBe(false);
 });
+
+it('transfers a Settings interruption recorded before court controls install into the first load only', () => {
+  const gate = new CourtReadiness(true, false, true);
+  expect(gate.holdLoadedCourt('ready', false)).toBe(true);
+  expect(gate.holdLoadedCourt('ready', false)).toBe(false);
+  expect(new CourtReadiness(true, false, false).holdLoadedCourt('ready', false)).toBe(false);
+  expect(new CourtReadiness(false, false, true).holdLoadedCourt('ready', false)).toBe(false);
+});

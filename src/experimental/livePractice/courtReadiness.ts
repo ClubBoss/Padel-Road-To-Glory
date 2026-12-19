@@ -5,8 +5,8 @@ import { pauseForCourtSettings } from './pausedPointClosure';
 export class CourtReadiness {
   private interruptedLoading: boolean;
 
-  constructor(private readonly enabled: boolean, initiallyHidden: boolean) {
-    this.interruptedLoading = enabled && initiallyHidden;
+  constructor(private readonly enabled: boolean, initiallyHidden: boolean, earlySettingsOpened = false) {
+    this.interruptedLoading = enabled && (initiallyHidden || earlySettingsOpened);
   }
 
   interrupt(phase: string): void {

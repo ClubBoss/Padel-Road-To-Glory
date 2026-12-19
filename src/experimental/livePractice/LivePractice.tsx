@@ -403,6 +403,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const isProof = !personalWarmup && !clubRivalChoices && new URLSearchParams(location.search).get('proof') === '1';
   const rendererLocale = useRef(locale);
   const [menuOpen, setMenuOpen] = useState(false);
+  const settingsBeforeCourtControls = useRef(false);
   const menuTrigger = useRef<HTMLButtonElement>(null);
   const menuClose = useRef<HTMLButtonElement>(null);
   const pauseResume = useRef<HTMLButtonElement>(null);
@@ -586,7 +587,11 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     observer.observe(court);
     resize();
 
-    const readiness = new CourtReadiness(clubhouseHud, document.hidden);
+    const readiness = new CourtReadiness(clubhouseHud, document.hidden,
+      holdOrdinarySettingsLoad && settingsBeforeCourtControls.current);
+    // Only this effect generation owns the captured intent. Closing the menu
+    // before setup or art completion must not cancel the one-shot interruption.
+    settingsBeforeCourtControls.current = false;
 
     function pause() {
       readiness.interrupt(display.phase);
@@ -1266,8 +1271,10 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             </button>
             <button type="button" ref={menuTrigger} aria-label={t.menu} aria-expanded={menuOpen} onClick={() => {
                 if (!menuOpen) {
-                  if (holdOrdinarySettingsLoad) controls.current?.pauseForSettings();
-                  else if (pauseForCourtSettings(hud.phase, Boolean(clubhouseHud && disposable?.onFinish && !hud.set?.winner))) {
+                  if (holdOrdinarySettingsLoad) {
+                    if (controls.current) controls.current.pauseForSettings();
+                    else if (hud.phase === 'loading') settingsBeforeCourtControls.current = true;
+                  } else if (pauseForCourtSettings(hud.phase, Boolean(clubhouseHud && disposable?.onFinish && !hud.set?.winner))) {
                     controls.current?.togglePause();
                   }
                 }
