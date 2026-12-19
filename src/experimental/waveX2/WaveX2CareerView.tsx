@@ -118,6 +118,8 @@ import '../redesignDirections/clubhouseOutcome.css';
 import { HomeDrill, confirmedHomeDrillStart, useDrillReceipt } from './HomeDrill';
 import { fundedHomeRepeatAxis, fundedHomeRepeatEnabled, IncHomePanel, sponsorMatchGoal, type IncrementalProp } from '../incrementalV02/IncHomePanel';
 import { lateEarthEffect, lateEarthMark, readLateEarth, rememberLateEarth } from './lateEarthReview';
+import { beginLateJourney, currentLateJourney, lateJourneyObjective, readLateJourney, recordedLateFollowUp, writeLateJourney, type LateJourney } from './lateCareerJourney';
+import { LateCareerJourneyCard } from './LateCareerJourneyCard';
 import { earthTrainingGoal } from './earthTrainingProgress';
 import { EARTH_EFFORT } from '../liveSettlement/candidateCareer';
 import { incProgression, configOf, INC_VERSION_V2, moveQuote } from '../incrementalV02/state';
@@ -371,6 +373,15 @@ export function WaveX2CareerView({
     : undefined;
   const earthMatchEffect = convergence && earthMatchTarget
     ? lateEarthEffect(earthLink, earthMatchTarget, convergence.rpg, convergence.earthSessionId) : undefined;
+  const [lateJourney,setLateJourney] = useState(() => readLateJourney(earthLinkScope));
+  const lateJourneyCurrent = earthLinkScope && careerEvolution && postCrownLive && !onReopen && !problemText
+    ? currentLateJourney(state,lateJourney,rewardInfo,liveRecord,convergence?.rpg.earnedSets.at(-1)) : undefined;
+  const journeyEarthEffect = lateJourneyCurrent && convergence
+    ? lateEarthEffect(earthLink,lateJourneyCurrent.origin,convergence.rpg,convergence.earthSessionId) : undefined;
+  const journeyObjective = journeyEarthEffect?.kind==='completed' && lateJourneyCurrent
+    ? lateJourneyObjective(state,lateJourneyCurrent,crownMastery?.book) : undefined;
+  const journeyFollowUp = earthLinkScope
+    ? recordedLateFollowUp(state,lateJourney,rewardInfo,liveRecord,convergence?.rpg.earnedSets) : undefined;
   const crownMasteryMatchday = Boolean(crownMastery?.book && crownMastery.available &&
     matchdayIntent?.postCrownOrdinaryLive === true && !state.draft && !openArena && !problemText && !onReopen);
   const staminaMatchday = staminaCareer && matchdayIntent?.live && !matchdayIntent.champion &&
@@ -388,10 +399,22 @@ export function WaveX2CareerView({
     }
   }, [preparationNamespace, preparation, preparedChoice, preserveRematchPlan, state.draft, developmentPreparationEnabled, rematchPreparation]);
 
+  function storeLateJourney(journey:LateJourney) {
+    if (!earthLinkScope) return;
+    writeLateJourney(earthLinkScope,journey);
+    setLateJourney(journey);
+  }
+
   function rememberPreparation(target?: PreparationTarget) {
     if (!preparationNamespace) return;
     setPreparation(target);
     writePreparationTarget(preparationNamespace, target);
+    const follow=lateJourneyCurrent?.followUp;
+    if (follow && target?.development==='live' && !target.champion && target.plan &&
+        target.rival===follow.rival && target.seq===follow.seq && target.career===follow.career &&
+        target.frontier===follow.frontier && (follow.plan!==target.plan || follow.side!==target.side)) {
+      storeLateJourney({...lateJourneyCurrent,followUp:{...follow,plan:target.plan,side:target.side}});
+    }
   }
 
   function selectMatchdayPlan(nextPlan: MatchPlan) {
@@ -1066,6 +1089,9 @@ export function WaveX2CareerView({
     const side = courtSideEnabled ? liveRecord.setup.courtSideV1 : undefined;
     const target = developmentPreparationTarget(state, {rivalName, champion:false}, 'live', opening, side, true);
     if (!target) return;
+    const startJourney = earthLinkScope && rewardInfo &&
+      beginLateJourney(state,rewardInfo,liveRecord,convergence?.rpg.earnedSets.at(-1),target);
+    if (startJourney && lateJourney?.matchId!==startJourney.matchId) storeLateJourney(startJourney);
     setChoice(undefined);
     setPlan(opening);
     if (courtSideEnabled) setCourtSide(side);
@@ -1074,6 +1100,24 @@ export function WaveX2CareerView({
     if (destination === 'matchday') goFromControl('matchday', keyboard);
     else goFromControl('athlete', keyboard, destination === 'techniques' ? 'talents' : 'training');
   }
+  function openJourneySetup(useFollowUp:boolean,keyboard:boolean) {
+    if (!prioritizeLateChoice() || !lateJourneyCurrent || !journeyObjective) return;
+    const target = useFollowUp ? lateJourneyCurrent.followUp ?? journeyObjective.target : lateJourneyCurrent.origin;
+    if (!preparationChoice(state,target,true,true)) return;
+    if (useFollowUp && !lateJourneyCurrent.followUp) storeLateJourney({...lateJourneyCurrent,followUp:target});
+    else if (!useFollowUp && lateJourneyCurrent.followUp) storeLateJourney({...lateJourneyCurrent,followUp:undefined});
+    setChoice(undefined);
+    setPlan(target.plan);
+    if (courtSideEnabled) setCourtSide(target.side);
+    rememberPreparation(target);
+    goFromControl('matchday',keyboard);
+  }
+
+  function prioritizeLateChoice() {
+    return earthLinkScope && !disabled && !pendingPlay && !modal && !problemText && !onReopen &&
+      !state.draft && !state.tour?.active && !state.trialPartner && !openArena && !crownSeries?.book?.active;
+  }
+
   const allowPastSeriesCase = clubhouseV2 && playtest && living && integrity &&
     !modal && !problemText && !onReopen && !pendingPlay && typeof location !== 'undefined' &&
     pastSeriesCaseEnabled(location.pathname, location.search);
@@ -1868,6 +1912,11 @@ export function WaveX2CareerView({
             {t('Backyard Control racket worn · ordinary Live: −0.20 Power, +0.20 Control.',
                'В экипировке Backyard Control · обычный Live: −0,20 силы, +0,20 контроля.')}
           </p>}
+        {(tab==='matchday' || tab==='career' || (tab==='home' && lateJourneyCurrent?.followUp)) &&
+          prioritizeLateChoice() && lateJourneyCurrent && journeyObjective &&
+          <LateCareerJourneyCard journey={lateJourneyCurrent} objective={journeyObjective}
+            ready={Boolean(lateJourneyCurrent.followUp)} ru={ru} t={t}
+            prepare={keyboard=>openJourneySetup(true,keyboard)} rematch={keyboard=>openJourneySetup(false,keyboard)} />}
         {tab === 'matchday' && crownMasteryMatchday && matchdayIntent && !modal && !disabled && !pendingPlay && (
           <section className="x2-card" data-testid="crown-mastery-matchday">
             <p className="x2-small">{crownMastery?.book?.rounds.some(round => round.rival === matchdayIntent.rivalName)
@@ -2276,6 +2325,7 @@ export function WaveX2CareerView({
           onEquip={id => { void inlineEquip(id); }}
           onReviewUpgrade={reviewUpgrade}
           onViewGear={id => { onDismissReward(); setFocusSlot(archiveModel(id).slot); go('athlete', 'equipment'); }}
+          lateJourneyOutcome={journeyFollowUp}
           postCrownTacticalReview={careerEvolution && postCrownLive && preparationNamespace && !problemText && !onReopen ? {
             returnToPreparation: keyboard => openTacticalReview('matchday', keyboard),
             openDevelopment: (focus, keyboard) => openTacticalReview(focus, keyboard),
