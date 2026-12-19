@@ -39,8 +39,8 @@ export function CrownClubSeries({state,controls,t,ru,busy}:{
   const nextRecord=next ? headToHead(next) : undefined;
   return <section className="x2-card crown-club-series" data-testid="wx-crown-series" aria-label={t('Crown Club Series','Клубная серия после Короны')}>
     <h3 className="x2-h3">{t('Crown Club Series','Клубная серия после Короны')}</h3>
-    <p className="x2-small">{t('Your four-club Live season is complete. Continue with two ordinary Quick sets against different pairs. Every result counts, including a loss. No new entry rights.',
-      'Live-сезон четырёх клубов завершён. Дальше — два обычных быстрых сета с разными парами. Считается каждый результат, включая поражение. Новых допусков нет.')}</p>
+    <p className="x2-small">{t('Two ordinary Quick sets against different pairs. Wins and losses count. No new entry rights.',
+      'Два обычных быстрых сета против разных пар. Засчитываются и победы, и поражения. Новых допусков нет.')}</p>
     {active ? <>
       {active.rounds.length>0 && <ol className="crown-club-series-scores">
         {active.rounds.map(round=><li key={round.seq}>{round.rival} · {round.gamesFor}–{round.gamesAgainst}</li>)}

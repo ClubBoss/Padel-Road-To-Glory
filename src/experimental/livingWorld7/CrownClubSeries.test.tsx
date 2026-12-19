@@ -15,7 +15,10 @@ it('makes an intentional ordered series playable with stock opponents and no ext
   const noop=()=>{};
   const render=(controls:Parameters<typeof CrownClubSeries>[0]['controls'])=>renderToStaticMarkup(
     <CrownClubSeries state={state} controls={controls} t={en=>en} ru={false} busy={false}/>);
-  expect(render({start:noop,play:noop,cancel:noop})).toContain('wx-crown-series-start-0');
+  const offers = render({start:noop,play:noop,cancel:noop});
+  expect(offers).toContain('wx-crown-series-start-0');
+  expect(offers).toContain('Two ordinary Quick sets against different pairs');
+  expect(offers).not.toContain('Live season is complete');
   expect(render({book,start:noop,play:noop,cancel:noop})).toContain(`Play Quick set vs ${first!.replace('&','&amp;')}`);
   const leg=playCrownSeriesRound(state,book,1,first!,'balanced')!;
   const html=render({book:leg.book,start:noop,play:noop,cancel:noop});
