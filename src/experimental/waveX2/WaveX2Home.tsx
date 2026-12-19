@@ -11,7 +11,7 @@ import './clubhouseHome.css';
 import { TrainingMatchHandoff, type DrillContinuation, type TrainingMatchTarget } from './TrainingMatchHandoff';
 import { savedSetCopy, type SavedSetPhase } from './savedSetPresentation';
 import { HOME_MS } from '../v10c/development';
-import { angleAccess, availableSp, type RpgState } from '../../lib/legacies/progression';
+import { angleAccess, availableSp, effortRank, netRushAccess, nextTierRank, permanentRank, techniqueAxis, techniqueTier, thresholds, type RpgState, type TechniqueId } from '../../lib/legacies/progression';
 import { SavedAthleteCadence } from './AthletePlayingProfile';
 import type { DrillReceipt } from './drillProgress';
 import type { CSSProperties, ReactNode } from 'react';
@@ -105,7 +105,7 @@ export function WaveX2Home({
   earthRemainingMs?: number;
   onOpenEarthTraining?: (keyboard: boolean) => void;
   drillStatusButton?: boolean;
-  athleteDevelopment?: { rpg: RpgState; open: (keyboard: boolean) => void; reviewSoftAngle?: () => void };
+  athleteDevelopment?: { rpg: RpgState; open: (keyboard: boolean) => void; reviewSoftAngle?: () => void; reviewNetRush?: () => void; showMastery?: boolean };
   drillReceipt?: DrillReceipt;
   trainingMatch?: TrainingMatchTarget;
   drillContinuation?: DrillContinuation;
@@ -414,9 +414,23 @@ export function WaveX2Home({
       </section>
       {showTrainingMatch && <TrainingMatchHandoff receipt={drillReceipt} target={trainingMatch} continuation={continuation || undefined} ru={ru} t={t} />}
       {clubhouse && athleteDevelopment && (() => {
-        const freeSp = availableSp(athleteDevelopment.rpg);
+        const { rpg, showMastery } = athleteDevelopment;
+        const freeSp = availableSp(rpg);
         const angleReady = !state.draft && angleAccess(athleteDevelopment.rpg) && !athleteDevelopment.rpg.learnedAngle;
         const reviewSoftAngle = angleReady && !disabled && !busyPlay && athleteDevelopment.reviewSoftAngle;
+        const canReview = !state.draft && !state.tour?.active && !disabled && !busyPlay;
+        const reviewNetRush = showMastery && canReview && !angleReady && netRushAccess(rpg) && !rpg.learnedNetRush && athleteDevelopment.reviewNetRush;
+        // Select one reachable mastery step; existing XP, drills and point actions remain authoritative.
+        const nextMastery = showMastery && canReview && !angleReady && !reviewNetRush
+          ? (['angle', 'rush'] as const).flatMap((technique: TechniqueId) => {
+            const learned = technique === 'angle' ? rpg.learnedAngle && angleAccess(rpg) : rpg.learnedNetRush && netRushAccess(rpg);
+            const axis = techniqueAxis[technique];
+            const rank = nextTierRank(rpg, technique);
+            const permanent = permanentRank(rpg, axis);
+            const potential = permanent + Math.max(0, freeSp) + thresholds.filter(xp => xp > rpg.xp).length + 2 - effortRank(rpg, axis);
+            return learned && rank !== undefined && rank <= potential
+              ? [{ technique, rank, missing: rank - permanent, tier: techniqueTier(rpg, technique) + 1 }] : [];
+          }).sort((a, b) => a.missing - b.missing)[0] : undefined;
         return <div className="x2-card x2-row" data-testid="home-athlete-development">
           <div className="clubhouse-home-dev-copy">
             <SavedAthleteCadence rpg={athleteDevelopment.rpg} t={t} />
@@ -425,6 +439,15 @@ export function WaveX2Home({
               {t('Review Soft Angle · free to learn', 'К «Мягкому углу» · изучение бесплатно')}
             </button> : angleReady && <small className="clubhouse-home-angle-ready" data-testid="home-soft-angle-ready">
               {t('Soft Angle ready to learn · free', '«Мягкий угол» доступен бесплатно')}
+            </small>}
+            {reviewNetRush && <button type="button" className="x2-btn is-small is-quiet" style={{ minHeight: 44 }}
+              data-testid="home-review-net-rush" onClick={reviewNetRush}>
+              {t('Review Net Rush · free to learn', 'К атаке у сетки · изучение бесплатно')}
+            </button>}
+            {nextMastery && <small className="clubhouse-home-angle-ready" data-testid="home-next-mastery">
+              {nextMastery.technique === 'angle'
+                ? t(`Soft Angle mastery ${nextMastery.tier} · Water rank ${nextMastery.rank}`, `«Мягкий угол», мастерство ${nextMastery.tier} · ранг Воды ${nextMastery.rank}`)
+                : t(`Net Rush mastery ${nextMastery.tier} · Air rank ${nextMastery.rank}`, `Атака у сетки, мастерство ${nextMastery.tier} · ранг Воздуха ${nextMastery.rank}`)}
             </small>}
           </div>
           {freeSp > 0
@@ -435,7 +458,7 @@ export function WaveX2Home({
                   ? t('Review 1 development point', 'К 1 очку развития')
                   : t(`Review ${freeSp} development points`, `К очкам развития (${freeSp})`)}
               </button>
-            : !reviewSoftAngle && !active && !earth && !showTrainingMatch && <button type="button" className="x2-btn is-small" style={{minHeight:44}}
+            : !reviewSoftAngle && !reviewNetRush && !active && !earth && !showTrainingMatch && <button type="button" className="x2-btn is-small" style={{minHeight:44}}
                 onClick={event => athleteDevelopment.open(event.detail === 0)}>
                 {t('Choose a drill', 'Выбрать тренировку')}
               </button>}

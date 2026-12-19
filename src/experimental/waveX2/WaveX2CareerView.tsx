@@ -41,7 +41,7 @@ import { getUniverseStory } from '../livingUniverse/universeStory';
 import type { VerifiedLivePpBlock, VerifiedRearGlassSetback } from '../liveSettlement/candidateSave';
 import { EarthTraining } from './EarthTraining';
 import type { AthleteTrainerBudgetControls } from '../incrementalV02/AthleteTrainerBudget';
-import { angleAccess, availableSp, level, permanentRank, type Axis, type RpgState } from '../../lib/legacies/progression';
+import { angleAccess, availableSp, level, netRushAccess, permanentRank, type Axis, type RpgState } from '../../lib/legacies/progression';
 import type { CandidateAction } from '../liveSettlement/candidateCareer';
 import { tideSoftAngleDecision } from './LegacyPier';
 import { LegacyAthlete } from './LegacyAthlete';
@@ -822,9 +822,9 @@ export function WaveX2CareerView({
     if (axis !== 'endurance' || completeRpg) setFocusAxis(axis);
     goFromControl('athlete', keyboard, 'training');
   };
-  const homeTechniqueRequest = useRef(false);
-  function revealAthleteTechnique(allowDisabled = false) {
-    const control = routeContent.current?.querySelector<HTMLButtonElement>('[data-testid="convergence-angle"]');
+  const homeTechniqueRequest = useRef<'angle' | 'rush' | undefined>(undefined);
+  function revealAthleteTechnique(allowDisabled = false, target: 'angle' | 'rush' = 'angle') {
+    const control = routeContent.current?.querySelector<HTMLButtonElement>(target === 'rush' ? '[data-testid="convergence-net-rush"]' : '[data-testid="convergence-angle"]');
     const technique = control?.closest('details');
     const attributes = technique?.parentElement?.closest<HTMLDetailsElement>('details.em2-progression');
     if (!control || (!allowDisabled && control.disabled) || !technique || !attributes) return false;
@@ -845,10 +845,11 @@ export function WaveX2CareerView({
     return true;
   }
   useEffect(() => {
-    if (!homeTechniqueRequest.current) return;
-    homeTechniqueRequest.current = false;
+    const technique = homeTechniqueRequest.current;
+    if (!technique) return;
+    homeTechniqueRequest.current = undefined;
     if (tab !== 'athlete' || athleteTab !== 'training' || modal || onReopen || problemText || pendingPlay) return;
-    revealAthleteTechnique();
+    revealAthleteTechnique(false, technique);
   }, [tab, athleteTab, modal, onReopen, problemText, pendingPlay]);
   const openAllocationFromResult = useRef(false);
   const resultFocus = useRef<'attributes' | 'training' | undefined>(undefined);
@@ -1519,9 +1520,15 @@ export function WaveX2CareerView({
                 goFromControl('athlete', keyboard, 'training');
               }, reviewSoftAngle: !disabled && !modal && !onReopen && !problemText && !pendingPlay &&
                 angleAccess(convergence.rpg) && !convergence.rpg.learnedAngle ? () => {
-                  homeTechniqueRequest.current = true;
+                  homeTechniqueRequest.current = 'angle';
                   go('athlete', 'training');
-                } : undefined } : undefined}
+                } : undefined,
+                showMastery: integratedRpg && Boolean(careerBuildScope),
+                reviewNetRush: integratedRpg && careerBuildScope && !disabled && !modal && !onReopen && !problemText && !pendingPlay &&
+                  netRushAccess(convergence.rpg) && !convergence.rpg.learnedNetRush ? () => {
+                    homeTechniqueRequest.current = 'rush';
+                    go('athlete', 'training');
+                  } : undefined } : undefined}
             earthRemainingMs={completeRpg && !onReopen && !problemText ? convergence?.earth : undefined}
             onOpenEarthTraining={keyboard => goFromControl('athlete', keyboard, 'training')}
             drillStatusButton={contextualDrill}

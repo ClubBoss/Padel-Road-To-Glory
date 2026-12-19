@@ -364,3 +364,20 @@ it('keeps Play next to the optional, actionable Crown series continuation', () =
     {state:{...crown,draft:{rivalName:'Bruno & Alba'} as NonNullable<typeof crown.draft>}},
   ]) expect(show(block)).not.toContain(marker);
 });
+
+it('reuses the Home development row for one reachable technique, without a second goal panel', () => {
+  const rpg = {...freshRpg(), xp:12, sets:1, ranks:{...freshRpg().ranks, agility:1}};
+  const base = {state, playtest:true, living:true, experience:true, premium2:true, clubhouse:true,
+    ru:false, t, disabled:false, busyPlay:false, onPlay:noop, onOpenMatchday:noop, onOpenWardrobe:noop,
+    onOpenTraining:noop, onUpgradeHome:noop, onCollect:noop};
+  const render = (props = {}, learned = false, locked = false) => renderToStaticMarkup(<WaveX2Home {...base} {...props}
+    athleteDevelopment={{rpg:{...rpg,...(learned ? {learnedNetRush:true as const} : {})}, open:noop,
+      reviewNetRush:locked ? undefined : noop, showMastery:!locked}} />);
+  expect(render()).toContain('Review Net Rush');
+  expect(render()).not.toContain('Choose a drill');
+  expect(render({busyPlay:true})).not.toContain('home-review-net-rush');
+  expect(render({}, false, true)).not.toContain('home-review-net-rush');
+  expect(render({}, true)).toContain('Net Rush mastery 2 · Air rank 3');
+  expect(render({}, true)).not.toContain('home-review-net-rush');
+  expect(render().match(/data-testid="home-athlete-development"/g)).toHaveLength(1);
+});
