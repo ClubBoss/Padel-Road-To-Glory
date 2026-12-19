@@ -2,16 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { BASE_RACKET_V1, CONTROL_RACKET_V1, POWER_RACKET_V1 } from '../bplus/racketChoiceV1';
 import { incExtension } from '../incrementalV02/extension';
 import { clubhouseLiveIntegratedRpgEnabled } from '../livePractice/heroMasteryV1';
-import { RACKET_D23_RPG_V2 } from '../livePractice/simulation';
+import { RACKET_D23_RPG_V3 } from '../livePractice/simulation';
 import { CONVERGENCE_SCALE, executionForSetup, validLiveRacketVariantSetup } from '../livePractice/sportingSetup';
-import { availableSp } from '../../lib/legacies/progression';
+import { availableSp, permanentRank, techniqueTier } from '../../lib/legacies/progression';
 import { MemoryAuthority } from './authority';
 import { CandidateCareer } from './candidateCareer';
 import { decodeCandidate, encodeCandidate } from './candidateSave';
 import { preparedLiveSetup } from './deltaAdapter';
 import { checkpointScale } from './finishCareer';
 import { restoreCheckpoint } from './isolation';
-import { D23_RPG_KERNEL_V2, LiveMatchRecorder, verifyLiveRecord } from './record';
+import { D23_RPG_KERNEL_V2, D23_RPG_KERNEL_V3, LiveMatchRecorder, verifyLiveRecord } from './record';
 
 // DISPOSABLE ENGINEERING FIXTURE: a fresh in-memory career created by this test only.
 // Every point, award and choice below is produced by the real authority from zero; nothing
@@ -55,11 +55,12 @@ describe('D23 Integrated Sporting RPG v1 authority', () => {
 
     // 1. Every admitted ordinary Live set is bound to the integrated kernel, even before any option.
     const first = await playOne(g);
-    expect(first.prep.save.delta.draft?.heroMasteryV1).toBe(3);
-    expect(executionForSetup(first.setup, CONVERGENCE_SCALE)).toBe(RACKET_D23_RPG_V2);
+    expect(first.prep.save.delta.draft?.heroMasteryV1).toBe(4);
+    expect(executionForSetup(first.setup, CONVERGENCE_SCALE)).toBe(RACKET_D23_RPG_V3);
     expect(first.setup.opponentPolicyV1).toBeDefined(); // the existing rival profile roster, unchanged
     expect(first.setup.progression?.tendency).toBeUndefined();
-    expect(first.record.kernelVersion).toBe(D23_RPG_KERNEL_V2);
+    expect(first.record.kernelVersion).toBe(D23_RPG_KERNEL_V3);
+    expect(first.setup.progression?.mastery).toBeUndefined(); // nothing equipped, no tier
     expect(verifyLiveRecord(first.record)).toMatchObject({ ok: true });
 
     // 2. Earned racket offer from the real first-win case, then the integrated-only Power model.
@@ -91,8 +92,9 @@ describe('D23 Integrated Sporting RPG v1 authority', () => {
     expect(await g.write(equipped, { type: 'prepare', args: [false, 'balanced'] })).toBe('applied');
     const staged = await g.open(now);
     const setup = setupOf(staged);
-    expect(setup.heroMasteryV1).toBe(3);
+    expect(setup.heroMasteryV1).toBe(4);
     expect(setup.progression?.tendency).toBe('net_attacker');
+    expect(setup.progression?.mastery).toBeUndefined(); // Agility 1: tier 1, the v2 behaviour
     expect(setup.racketVariantV1).toBe(POWER_RACKET_V1);
     const { racketChoiceV1: _choice, ...plainArchive } = staged.save.delta.archive!;
     const plain = preparedLiveSetup({ ...staged.save.delta, archive: plainArchive }, staged.save.rpg)!;
@@ -110,12 +112,12 @@ describe('D23 Integrated Sporting RPG v1 authority', () => {
     expect(await g.write(beforeChange, { type: 'checkpoint', checkpoint: rec.checkpoint() })).toBe('applied');
     const resumed = await integrated(store, true).open(now);
     const cp = resumed.save.interrupted!.checkpoint;
-    expect(cp.heroMasteryV1).toBe(3);
+    expect(cp.heroMasteryV1).toBe(4);
     expect(checkpointScale(setupOf(resumed), cp)).toBe(CONVERGENCE_SCALE);
     expect(restoreCheckpoint(cp, setupOf(resumed), CONVERGENCE_SCALE)?.checkpoint()).toEqual(cp);
     while (!rec.finished) advance();
     const final = rec.build();
-    expect(final.kernelVersion).toBe(D23_RPG_KERNEL_V2);
+    expect(final.kernelVersion).toBe(D23_RPG_KERNEL_V3);
     expect(final.changeover?.plan).toBe('patient_defense');
     expect(verifyLiveRecord(final)).toMatchObject({ ok: true });
     expect(verifyLiveRecord({ ...final, kernelVersion: 'live-kernel-d23-hero-soft-angle-v1' })).toMatchObject({ ok: false, reason: 'kernel_mismatch' });
@@ -125,14 +127,70 @@ describe('D23 Integrated Sporting RPG v1 authority', () => {
     const warm = await g.open(now);
     expect(encodeCandidate(warm.save)).toBe(warm.row.payload);
     expect(warm.save.rpg).toMatchObject({ learnedNetRush: true, activeNetRush: true });
-    expect(warm.save.result).toMatchObject({ source: 'live', record: { setup: { racketVariantV1: POWER_RACKET_V1, heroMasteryV1: 3 } } });
+    expect(warm.save.result).toMatchObject({ source: 'live', record: { setup: { racketVariantV1: POWER_RACKET_V1, heroMasteryV1: 4 } } });
 
     // 6. Unequipping refunds the point; the next preparation drops the option.
     expect(await g.write(warm, { type: 'toggle-net-rush' })).toBe('applied');
     const off = await g.open(now);
     expect(off.save.rpg?.activeNetRush).toBeUndefined();
     expect(availableSp(off.save.rpg!)).toBe(availableSp(warm.save.rpg!) + 1);
-  }, 60000);
+
+    // 7. Long-term mastery: more earned Agility raises Net Rush to tier 2 at permanent rank 3.
+    // The tier is frozen into the preparation and replayed on v3; no item, currency or usage count raises it.
+    let grow = await g.open(now);
+    for (let i = 0; i < 14 && permanentRank(grow.save.rpg!, 'agility') < 3; i += 1) {
+      if (availableSp(grow.save.rpg!) > 0) expect(await g.write(grow, { type: 'allocate', axis: 'agility' })).toBe('applied');
+      else await playOne(g);
+      grow = await g.open(now);
+    }
+    expect(techniqueTier(grow.save.rpg!, 'rush')).toBe(2);
+    for (let i = 0; i < 6 && availableSp(grow.save.rpg!) < 1; i += 1) { await playOne(g); grow = await g.open(now); }
+    expect(await g.write(grow, { type: 'toggle-net-rush' })).toBe('applied');
+    expect(await g.write(await g.open(now), { type: 'prepare', args: [false, 'balanced'] })).toBe('applied');
+    const tiered = await g.open(now);
+    const tierSetup = setupOf(tiered);
+    expect(tierSetup.progression?.mastery).toEqual({ rush: 2 });
+    const tierRec = new LiveMatchRecorder(tierSetup, CONVERGENCE_SCALE);
+    while (!tierRec.finished) { const p = tierRec.newPoint(); while (!p.result && tierRec.withinBudget(p)) p.step(null); tierRec.complete(p); }
+    const tierRecord = tierRec.build();
+    expect(tierRecord.kernelVersion).toBe(D23_RPG_KERNEL_V3);
+    expect(verifyLiveRecord(tierRecord)).toMatchObject({ ok: true });
+    // A tier can never ride on an earlier identity.
+    expect(verifyLiveRecord({ ...tierRecord, kernelVersion: D23_RPG_KERNEL_V2 })).toMatchObject({ ok: false });
+    expect(() => new LiveMatchRecorder({ ...tierSetup, heroMasteryV1: 3 }, CONVERGENCE_SCALE)).toThrow();
+    expect(await g.write(tiered, { type: 'checkpoint', checkpoint: tierRec.checkpoint(), finished: tierRecord })).toBe('applied');
+    expect(await g.settle(tierRecord, tiered.save.reservation!)).toMatchObject({ status: 'applied' });
+
+    // 7b. The chain continues to the highest tier inside the current level cap: Agility 5 at level 6.
+    let deep = await g.open(now);
+    for (let i = 0; i < 24 && permanentRank(deep.save.rpg!, 'agility') < 5; i += 1) {
+      if (availableSp(deep.save.rpg!) > 0) expect(await g.write(deep, { type: 'allocate', axis: 'agility' })).toBe('applied');
+      else await playOne(g);
+      deep = await g.open(now);
+    }
+    expect(techniqueTier(deep.save.rpg!, 'rush')).toBe(3);
+    expect(deep.save.rpg!.activeNetRush).toBe(true);
+    expect(await g.write(deep, { type: 'prepare', args: [false, 'balanced'] })).toBe('applied');
+    const top = await g.open(now);
+    expect(setupOf(top).progression?.mastery).toEqual({ rush: 3 });
+    const topRec = new LiveMatchRecorder(setupOf(top), CONVERGENCE_SCALE);
+    while (!topRec.finished) { const p = topRec.newPoint(); while (!p.result && topRec.withinBudget(p)) p.step(null); topRec.complete(p); }
+    const topRecord = topRec.build();
+    expect(verifyLiveRecord(topRecord)).toMatchObject({ ok: true });
+    expect(await g.write(top, { type: 'checkpoint', checkpoint: topRec.checkpoint(), finished: topRecord })).toBe('applied');
+    expect(await g.settle(topRecord, top.save.reservation!)).toMatchObject({ status: 'applied' });
+    const reload = await integrated(store, true).open(now);
+    expect(techniqueTier(reload.save.rpg!, 'rush')).toBe(3);
+    expect(reload.save.result).toMatchObject({ source: 'live', record: { setup: { heroMasteryV1: 4, progression: { mastery: { rush: 3 } } } } });
+
+    // 8. A v2 preparation (heroMasteryV1: 3) from an earlier candidate save still records and verifies on v2.
+    const { mastery: _m, ...v2Progression } = tierSetup.progression!;
+    const v2 = new LiveMatchRecorder({ ...tierSetup, heroMasteryV1: 3, progression: v2Progression }, CONVERGENCE_SCALE);
+    while (!v2.finished) { const p = v2.newPoint(); while (!p.result && v2.withinBudget(p)) p.step(null); v2.complete(p); }
+    const v2Record = v2.build();
+    expect(v2Record.kernelVersion).toBe(D23_RPG_KERNEL_V2);
+    expect(verifyLiveRecord(v2Record)).toMatchObject({ ok: true });
+  }, 120000);
 
   it('keeps every earlier route closed to the integrated options', async () => {
     const store = new MemoryAuthority();

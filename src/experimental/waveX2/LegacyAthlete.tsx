@@ -1,3 +1,4 @@
+import { TechniqueMastery } from './techniqueMastery';
 import { PointPlans, type ControlPlanReview } from './PointPlans';
 import { useId, useRef, useState } from 'react';
 import { allocate, angleAccess, availableSp, axes, level, netRushAccess, permanentRank, thresholds, type Axis, type RpgState } from '../../lib/legacies/progression';
@@ -184,6 +185,7 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
         onClick={() => act({type:rpg.learnedAngle ? 'toggle-angle' : 'learn-angle'})}>
         {rpg.activeAngle ? t('Unequip · return 1 point', 'Снять · вернуть 1 очко') : rpg.learnedAngle ? t('Equip · use 1 point', 'Оснастить · занять 1 очко') : t('Learn Soft Angle · free', 'Изучить Мягкий угол · бесплатно')}
       </button>
+      {integratedRpg && <TechniqueMastery rpg={rpg} technique="angle" t={t} />}
       </div>
       {integratedRpg && <div className="legacy-technique" data-testid="convergence-net-rush-block">
       <strong>{t('Net Rush · Air','Атака у сетки · Воздух')}</strong>
@@ -197,6 +199,7 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
         onClick={() => act({type:rpg.learnedNetRush ? 'toggle-net-rush' : 'learn-net-rush'})}>
         {rpg.activeNetRush ? t('Unequip · return 1 point', 'Снять · вернуть 1 очко') : rpg.learnedNetRush ? t('Equip · use 1 point', 'Оснастить · занять 1 очко') : t('Learn Net Rush · free', 'Изучить атаку у сетки · бесплатно')}
       </button>
+      <TechniqueMastery rpg={rpg} technique="rush" t={t} />
       </div>}
     </details>
     </div>

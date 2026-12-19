@@ -36,10 +36,26 @@ export function toggleNetRush(s:RpgState):RpgState{
   if(s.activeNetRush){const {activeNetRush:_off,...rest}=s;return rest;}
   return netRushAccess(s)&&s.learnedNetRush&&availableSp(s)>0?{...s,activeNetRush:true}:s;
 }
-/** `integrated` adds options only the Integrated RPG kernel executes; other kernels never receive them. */
-export function applyRpg(setup:SportingSetup,s:RpgState,integrated=false):SportingSetup{
+/** Technique mastery (Integrated RPG v3): the permanent rank of the technique's element sets its tier.
+ * Tier 1 from rank 1 (the learning gate), tier 2 from rank 3, tier 3 from rank 5. No separate mastery
+ * currency, usage grind or item can raise it (D19/D30: effectiveness follows permanent attributes). */
+export const MASTERY_TIER_RANKS=[1,3,5] as const;
+export type MasteryTier=1|2|3;
+export const masteryTier=(rank:number):MasteryTier=>rank>=5?3:rank>=3?2:1;
+export type TechniqueId='angle'|'rush';
+export const techniqueAxis:Readonly<Record<TechniqueId,Axis>>={angle:'control',rush:'agility'};
+export const techniqueTier=(s:RpgState,t:TechniqueId)=>masteryTier(permanentRank(s,techniqueAxis[t]));
+/** Permanent rank still needed for the next tier, or undefined at tier 3. */
+export const nextTierRank=(s:RpgState,t:TechniqueId):number|undefined=>{const tier=techniqueTier(s,t);return tier===1?MASTERY_TIER_RANKS[1]:tier===2?MASTERY_TIER_RANKS[2]:undefined;};
+/** `integrated` adds options only the Integrated RPG kernel executes; other kernels never receive them.
+ * `mastery` (v3 only) freezes the tier of each equipped technique into the preparation. */
+export function applyRpg(setup:SportingSetup,s:RpgState,integrated=false,mastery=false):SportingSetup{
   const [hero,...rest]=setup.athletes;
   const add=(x:typeof hero.effective)=>({power:x.power+permanentRank(s,'power'),agility:x.agility+permanentRank(s,'agility'),control:x.control+permanentRank(s,'control')});
   const rush=integrated&&s.activeNetRush===true&&s.learnedNetRush===true&&netRushAccess(s);
-  return {...setup,progression:{endurance:permanentRank(s,'endurance'),angle:s.activeAngle&&s.learnedAngle&&angleAccess(s),...(rush?{tendency:'net_attacker' as const}:{})},athletes:[{...hero,permanent:add(hero.permanent),effective:add(hero.effective)},...rest]};
+  const angle=s.activeAngle&&s.learnedAngle&&angleAccess(s);
+  const tiers:{angle?:2|3;rush?:2|3}={};
+  if(integrated&&mastery&&angle&&techniqueTier(s,'angle')>1)tiers.angle=techniqueTier(s,'angle') as 2|3;
+  if(integrated&&mastery&&rush&&techniqueTier(s,'rush')>1)tiers.rush=techniqueTier(s,'rush') as 2|3;
+  return {...setup,progression:{endurance:permanentRank(s,'endurance'),angle,...(rush?{tendency:'net_attacker' as const}:{}),...(Object.keys(tiers).length?{mastery:tiers}:{})},athletes:[{...hero,permanent:add(hero.permanent),effective:add(hero.effective)},...rest]};
 }

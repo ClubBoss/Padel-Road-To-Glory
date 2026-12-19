@@ -1686,7 +1686,7 @@ export function WaveX2CareerView({
         )}
         {tab === 'matchday' && integratedRpg && convergence && !problemText && !onReopen && !state.tour?.active && !state.trialPartner &&
           matchdayIntent?.live && !matchdayIntent.champion && !matchdayIntent.arenaEvent &&
-          <IntegratedLiveBuild rpg={convergence.rpg} racket={state.archive?.equipped.racket === BASE_RACKET_V1 ? state.archive?.racketChoiceV1?.selected : undefined} t={t}/>}
+          <IntegratedLiveBuild rpg={convergence.rpg} racket={state.archive?.equipped.racket === BASE_RACKET_V1 ? state.archive?.racketChoiceV1?.selected : undefined} t={t} rivalName={matchdayIntent.rivalName}/>}
         {tab === 'matchday' && showRacketChoice && !integratedRpg && !problemText && !onReopen && !state.tour?.active && !state.trialPartner &&
           state.archive?.racketChoiceV1?.selected === CONTROL_RACKET_V1 && state.archive.equipped.racket === BASE_RACKET_V1 &&
           matchdayIntent?.live && !matchdayIntent.champion && !matchdayIntent.arenaEvent &&

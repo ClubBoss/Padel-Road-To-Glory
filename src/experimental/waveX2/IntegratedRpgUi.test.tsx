@@ -60,3 +60,45 @@ describe('Integrated Sporting RPG candidate UI', () => {
     expect(integratedLiveBuildLines({ ...equipped, sets: 0 }, undefined, en)).toEqual([]);
   });
 });
+
+describe('Integrated RPG v3 technique mastery UI', () => {
+  const tier3Air: RpgState = { ...equipped, xp: 95, ranks: { ...equipped.ranks, agility: 5 } };
+  it('names the current tier, the next permanent rank and its reach, EN and RU', async () => {
+    const t1 = await athlete(equipped, true);
+    expect(t1).toContain('data-tier="1"');
+    expect(t1).toContain('Mastery 1/3 (Air rank 1): unhurried volleys at the net. Next at Air rank 3: also a drop off the back glass');
+    const t3 = await athlete(tier3Air, true);
+    expect(t3).toContain('Mastery 3/3 (Air rank 5)');
+    expect(t3).toContain('Highest tier.');
+    expect(await athlete(tier3Air, true, true)).toContain('Мастерство 3/3 (ранг Воздуха 5)');
+    // Training effort ranks count as permanent rank (30 and 90 effort).
+    const trained: RpgState = { ...equipped, effort: { ...equipped.effort, agility: 90 } };
+    expect(await athlete(trained, true)).toContain('Mastery 2/3 (Air rank 3)');
+    expect(await athlete(equipped, false)).not.toContain('technique-mastery');
+    expect(await athlete(locked, true)).toContain('Mastery 0/3: starts at Air rank 1, rises at 3 and 5.');
+  });
+  it('shows the Earth window only with permanent Endurance, and on the Matchday build lines', async () => {
+    expect(await athlete(equipped, true)).not.toContain('technique-earth-rush');
+    const earth: RpgState = { ...equipped, ranks: { ...equipped.ranks, endurance: 2 } };
+    expect(await athlete(earth, true)).toContain('Earth 2: late in a long point');
+    const lines = integratedLiveBuildLines(earth, undefined, en);
+    expect(lines.find(l => l.startsWith('Air'))).toContain('mastery 1/3');
+    expect(lines.find(l => l.startsWith('Earth'))).toContain('equipped techniques stay available');
+    expect(integratedLiveBuildLines(tier3Air, undefined, en).find(l => l.startsWith('Air'))).toContain('mastery 3/3: also stretched volleys');
+  });
+});
+
+describe('Live build read against the named pair', () => {
+  it('follows the kernel preconditions for the equipped techniques, never a result', async () => {
+    const { techniqueRivalLine } = await import('./IntegratedLiveBuild');
+    expect(techniqueRivalLine(freshRpg(), 'Lina & Hugo', en)).toBeUndefined(); // nothing equipped
+    expect(techniqueRivalLine(equipped, 'Lina & Hugo', en)).toContain('they come forward');
+    expect(techniqueRivalLine(equipped, 'Lina & Hugo', en)).toContain('not guaranteed');
+    expect(techniqueRivalLine(equipped, 'Nora & Sam', en)).toContain('expect fewer volleys at the net');
+    const tier2: RpgState = { ...equipped, xp: 50, ranks: { ...equipped.ranks, agility: 3 } };
+    expect(techniqueRivalLine(tier2, 'Nora & Sam', en)).toContain('drop off the back glass');
+    expect(techniqueRivalLine(equipped, 'Mia & Leo', ru)).toContain('смешанная пара');
+    expect(techniqueRivalLine(equipped, 'Unknown pair', en)).toBeUndefined();
+    expect(integratedLiveBuildLines(equipped, undefined, en, 'Lina & Hugo').at(-1)).toContain('Against Lina & Hugo');
+  });
+});

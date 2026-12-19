@@ -1,11 +1,15 @@
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 
 export const HERO_MASTERY_FIELD = 'heroMasteryV1' as const;
-/** 1: d23 hero Soft Angle (frozen). 2: D23 Integrated Sporting RPG v1 (any admitted ordinary Live). */
-export type HeroMasteryV1 = 1 | 2 | 3;
+/** 1: d23 hero Soft Angle (frozen). 2: D23 Integrated Sporting RPG v1 (any admitted ordinary Live).
+ * 3: v2, combined with the six rival profiles and changeover. 4: v3, v2 plus technique mastery tiers. */
+export type HeroMasteryV1 = 1 | 2 | 3 | 4;
 export const INTEGRATED_RPG_V1 = 2 as const;
 export const INTEGRATED_RPG_V2 = 3 as const;
-export const isIntegratedRpgMark = (value: unknown): value is 2 | 3 => value === 2 || value === 3;
+export const INTEGRATED_RPG_V3 = 4 as const;
+export const isIntegratedRpgMark = (value: unknown): value is 2 | 3 | 4 => value === 2 || value === 3 || value === 4;
+/** v2 and v3 share the rival-profile, changeover and record rules; v3 adds mastery tiers. */
+export const isCombinedRpgMark = (value: unknown): value is 3 | 4 => value === 3 || value === 4;
 export const isHeroMasteryValue = (value: unknown): value is HeroMasteryV1 => value === 1 || isIntegratedRpgMark(value);
 
 /** Local Integrated Sporting RPG candidate; its own save namespace. Never selected by replay. */
@@ -25,7 +29,7 @@ export const hasHeroMasteryMark = (value: unknown): boolean =>
 export const isNamedOrdinaryPair = (frontier: number, rival: string): boolean =>
   Number.isInteger(frontier) && Boolean(FRONTIERS[frontier]?.ordinaryRivals.some(pair => pair.name === rival));
 
-/** Marker values other than exact numeric 1, 2 or 3 are preserved as unsupported. */
+/** Marker values other than exact numeric 1 to 4 are preserved as unsupported. */
 export function matchesHeroMasteryMark(
   setup: { readonly heroMasteryV1?: HeroMasteryV1 }, other: { readonly heroMasteryV1?: HeroMasteryV1 },
 ): boolean {
