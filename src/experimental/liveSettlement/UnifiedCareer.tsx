@@ -564,6 +564,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
           : undefined}
         showRacketChoice={racketChoiceV1 || integratedRpgV1}
         integratedRpg={integratedRpgV1} staminaCareer={staminaCareer}
+        careerEvolution={crownMastery}
         crownMastery={crownMastery && save.rpg && state.cleared === FRONTIERS.length ? {
           book: save.crownMastery, available: canOpenCrownMastery(save),
           start: () => { void change({ type: 'crown-mastery-start' }); },

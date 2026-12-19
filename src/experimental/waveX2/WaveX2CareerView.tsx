@@ -187,6 +187,7 @@ export function WaveX2CareerView({
   onCanonical,
   crownSeries,
   crownMastery,
+  careerEvolution = false,
   onDiscard,
   onRecover,
   incremental,
@@ -256,6 +257,7 @@ export function WaveX2CareerView({
   onCanonical: () => Promise<unknown>;
   crownSeries?: CrownSeriesControls;
   crownMastery?: { book?: CrownMastery; available: boolean; start: () => void };
+  careerEvolution?: boolean;
   onDiscard: () => Promise<unknown>;
   onRecover: () => Promise<unknown>;
   /** V0.2 incremental slice (flag-gated, disposable save only). */
@@ -1674,6 +1676,7 @@ export function WaveX2CareerView({
               <>
               {schoolPrepCue}
               <TalentWorkbench
+                careerMastery={careerEvolution}
                 staminaCareer={staminaCareer} integratedRpg={integratedRpg}
                 rpg={convergence.rpg}
                 delta={state}
@@ -2021,6 +2024,7 @@ export function WaveX2CareerView({
                   goFromControl('athlete',keyboard,sub);
                 } },
             } : undefined}
+            careerEvolution={careerEvolution}
             crownMasteryPanel={crownMastery && clubhouse && !problemText && !onReopen
               ? <CrownMasteryCard t={t} ru={ru} book={crownMastery.book}
                   available={Boolean(crownMastery.available && postCrownLive && !disabled && !pendingPlay && !modal && preparationNamespace)}

@@ -77,6 +77,7 @@ export function WaveX2Career({
   partnershipControls,
   crownTraining,
   crownMasteryPanel,
+  careerEvolution = false,
   crownSeries,
   postCrownLive = false,
   onPlanClubSet,
@@ -122,6 +123,7 @@ export function WaveX2Career({
   rivalExhibition?: { search: string; hostname: string; sideEnabled: boolean; open: (club: number, rival: string, plan: MatchPlan, side: CourtSide | undefined, rivalChoices: boolean, opener: HTMLButtonElement, keyboard: boolean, gear?: ClubExhibitionGear) => void };
   crownSeries?: CrownSeriesControls;
   crownMasteryPanel?: ReactNode;
+  careerEvolution?: boolean;
   crownTraining?: { rival: string; open: (keyboard: boolean) => void };
   postCrownLive?: boolean;
   onPlanClubSet?: (name: string, keyboard: boolean) => void;
@@ -236,6 +238,7 @@ export function WaveX2Career({
         onReviewTechnique={disabled || state.draft || state.tour?.active ? undefined : onReviewTechnique} />}
       {livingWorld && <WorldBook state={state} ru={ru} t={t} onOpenChapter={onOpenChapter}
         onPreparePair={onPrepareWorldPair} nextIntent={earnedArrivalIntent} liveTitleRecord={liveTitleRecord} disabled={disabled} showSeason={false}
+        mentorInvitations={careerEvolution}
         exhibitSearch={rivalExhibition?.search} exhibitHost={rivalExhibition?.hostname} exhibitSide={rivalExhibition?.sideEnabled} onExhibition={rivalExhibition?.open} />}
 
       {playtest && !state.draft && (liveRecord || state.last) && (
