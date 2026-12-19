@@ -1,0 +1,42 @@
+import { nextTierRank, permanentRank, techniqueAxis, techniqueTier, type RpgState, type TechniqueId } from '../../lib/legacies/progression';
+import type { T } from './waveX2Model';
+
+/** Integrated RPG v3 technique mastery copy. Read-only: each line mirrors what applyRpg freezes into the
+ * next ordinary Live preparation (tier from permanent rank; Earth window from permanent Endurance). */
+const axisName = (t: T, technique: TechniqueId) => technique === 'angle' ? t('Control', 'Контроль') : t('Agility', 'Ловкость');
+
+export function tierReach(technique: TechniqueId, tier: 1 | 2 | 3, t: T): string {
+  if (technique === 'angle') return tier === 1 ? t('short volleys close to the net', 'короткие удары с лёта у самой сетки')
+    : tier === 2 ? t('also volleys aimed deep, angled to land within 4 m', 'также удары с лёта в глубину, переведённые в угол не дальше 4 м')
+    : t('also faster balls, wider stretches and a step further from the net', 'также быстрые мячи, широкий вынос и шаг дальше от сетки');
+  return tier === 1 ? t('unhurried volleys at the net', 'спокойные удары с лёта у сетки')
+    : tier === 2 ? t('also a drop off the back glass while both opponents stay back', 'также укороченный после заднего стекла, пока оба соперника сзади')
+    : t('also stretched volleys', 'также удары с лёта в широком выносе');
+}
+
+export function masteryLine(rpg: RpgState, technique: TechniqueId, t: T): string {
+  const tier = techniqueTier(rpg, technique), rank = permanentRank(rpg, techniqueAxis[technique]);
+  const next = nextTierRank(rpg, technique);
+  const now = t(`Mastery ${tier}/3 (${axisName(t, technique)} ${rank}): ${tierReach(technique, tier, t)}.`,
+    `Мастерство ${tier}/3 (${axisName(t, technique)} ${rank}): ${tierReach(technique, tier, t)}.`);
+  return next === undefined ? now + t(' Highest tier.', ' Высший уровень.')
+    : now + t(` Next at ${axisName(t, technique)} ${next}: ${tierReach(technique, (tier + 1) as 2 | 3, t)}.`,
+      ` Следующий при ${axisName(t, technique)} ${next}: ${tierReach(technique, (tier + 1) as 2 | 3, t)}.`);
+}
+
+export function earthSynergyLine(rpg: RpgState, t: T): string | undefined {
+  const endurance = permanentRank(rpg, 'endurance');
+  if (endurance <= 0) return;
+  return t(`Earth ${endurance}: late in a long point, an equipped technique stays available a little further into a stretch (under evaluation).`,
+    `Земля ${endurance}: в конце долгого розыгрыша оснащённый приём остаётся доступным при чуть большем выносе (эффект оценивается).`);
+}
+
+export function TechniqueMastery({ rpg, technique, t }: { rpg: RpgState; technique: TechniqueId; t: T }) {
+  const earth = earthSynergyLine(rpg, t);
+  return <div className="legacy-technique-mastery" data-testid={`technique-mastery-${technique}`} data-tier={techniqueTier(rpg, technique)}>
+    <small>{masteryLine(rpg, technique, t)}</small>
+    {earth && <small data-testid={`technique-earth-${technique}`}>{earth}</small>}
+    <small>{t('Every tier still plays the ordinary shot unless the court read says the return gets harder. Manual shots are never changed.',
+      'На любом уровне остаётся обычный удар, если по расположению ответ не станет труднее. Ручные удары не меняются.')}</small>
+  </div>;
+}
