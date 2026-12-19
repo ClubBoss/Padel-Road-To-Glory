@@ -1,7 +1,7 @@
 import { staminaCareerBenefit } from '../waveX2/staminaCareerCopy';
 import { ArrowDown, Check, Droplets, Flame, GitMerge, Lock, Mountain, RotateCcw, Sparkles, Target, Wind } from 'lucide-react';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { angleAccess, axes, type RpgState } from '../../lib/legacies/progression';
+import { angleAccess, axes, type RpgState, type TechniqueId } from '../../lib/legacies/progression';
 import type { CandidateAction } from '../liveSettlement/candidateCareer';
 import type { DeltaState } from '../w19/deltaEngine';
 import {
@@ -35,6 +35,7 @@ import {
 } from './schema';
 import { closestMasteryRoute, masteryRouteOf } from './masteryPath';
 import { LiveTechniqueChoice } from './LiveTechniqueChoice';
+import { LiveSpecializations, type SpecializationFluency } from './LiveSpecializations';
 import './talentV03.css';
 
 const TABS: readonly TalentTabId[] = ['control', 'power', 'agility', 'endurance', 'hybrid'];
@@ -56,6 +57,9 @@ export interface TalentWorkbenchProps {
   integratedRpg?: boolean;
   /** Explicit isolated post-M5 profile from the career authority. */
   careerMastery?: boolean;
+  /** Presence begins only after Crown Mastery; values come from settled career proofs. */
+  specializationFluency?: SpecializationFluency;
+  onApplySpecialization?: (technique: TechniqueId) => void;
   /** Namespace for isolated preview-only localStorage persistence (never touches IndexedDB saves). */
   storageNamespace?: string;
   /** Optional controlled initial preview build (for tests/fixtures). */
@@ -86,6 +90,8 @@ function CareerWorkbench({
   staminaCareer = false,
   integratedRpg = false,
   careerMastery = false,
+  specializationFluency,
+  onApplySpecialization,
 }: TalentWorkbenchProps) {
   const uid = useId();
   const t = (en: string, local: string) => (ru ? local : en);
@@ -231,6 +237,9 @@ function CareerWorkbench({
       data-schema-version={TALENT_GRAPH_V1.version}
       aria-label={t('V0.3 Talent & Specialization Workbench', 'Мастерская талантов и специализаций V0.3')}
     >
+      {liveChoice && specializationFluency && onApplySpecialization && <LiveSpecializations rpg={rpg} ru={ru}
+        fluency={specializationFluency} onApply={onApplySpecialization}
+        disabled={wait || Boolean(delta.tour?.active || delta.trialPartner || delta.sportResearch)} />}
       {liveChoice ? <LiveTechniqueChoice rpg={rpg} ru={ru} frozen={inMatch}
         disabled={disabled || Boolean(delta.tour?.active || delta.trialPartner || delta.sportResearch)} act={act} /> :
       <div className="t3-club-live" data-live-technique={liveTechnique}>
