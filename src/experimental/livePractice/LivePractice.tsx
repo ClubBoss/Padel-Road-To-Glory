@@ -186,6 +186,8 @@ interface Controls {
   startMatch: () => void;
   startSet: () => void;
   togglePause: () => void;
+  pauseForSettings: () => void;
+  resume: () => void;
   back: () => void;
   leavePaused: () => void;
   finish: () => void;
@@ -361,6 +363,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const clubhouseHud = clubhouseCourtEnabled(params(), location.pathname, premiumHud);
   const courtVenue = ordinaryCourtVenue(Boolean(clubhouseHud && continuousPresentation && !disposable?.kind &&
     disposable?.onAttempt && !changeoverPilot), disposable?.loaded.setup);
+  const holdOrdinarySettingsLoad = Boolean(courtVenue && disposable?.onFinish && disposable.returnSurface !== 'cup');
   const clubhousePressureCopy = clubhouseHud && disposable?.aimVersion === HELD_FAMILY_V2;
   const visualModeRef = useRef(visualMode);
   visualModeRef.current = visualMode;
@@ -599,6 +602,16 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       playback.reset();
     }
 
+    function resume() {
+      if (transferred.current || display.phase !== 'paused') return;
+      if (pausedClosureAt !== undefined) {
+        closureDoneAt = resumeClosureDoneAt(closureDoneAt, pausedClosureAt, performance.now());
+        pausedClosureAt = undefined;
+      }
+      update({ phase: point.result ? 'ended' : point.ready ? 'ready' : 'live' });
+      lastTime = null;
+    }
+
     function stopPlayback() {
       transferred.current = true;
       cancelAnimationFrame(raf);
@@ -705,15 +718,17 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       },
       togglePause() {
         if (transferred.current) return;
-        if (display.phase === 'paused') {
-          if (pausedClosureAt !== undefined) {
-            closureDoneAt = resumeClosureDoneAt(closureDoneAt, pausedClosureAt, performance.now());
-            pausedClosureAt = undefined;
-          }
-          update({ phase: point.result ? 'ended' : point.ready ? 'ready' : 'live' });
-          lastTime = null;
-        } else pause();
+        if (display.phase === 'paused') resume();
+        else pause();
       },
+      pauseForSettings() {
+        if (transferred.current) return;
+        // Use current court state, not the HUD from the last React render:
+        // platform interruption may already have paused this frame.
+        if (readiness.settingsOpened(display.phase, Boolean(clubhouseHud && disposable?.onFinish && !display.set?.winner),
+          holdOrdinarySettingsLoad)) pause();
+      },
+      resume,
       cycleSpeed() {
         if (!fastForward) return;
         const next = playback.next(manualState());
@@ -1110,7 +1125,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       cancelAnimationFrame(raf);
       controls.current = null;
     };
-  }, [ballNameplateGap, ballOnsetContrast, compareAudio, playtest, experience, heldAimAck, clubhouseHud, clubhousePressureCopy, angleLabActive, angleLabSeed, rehearsal, shotRehearsal, selectedBuild, pairPlan, clubExhibition, clubRivalChoices, academy, personalWarmup, partnerRole]);
+  }, [ballNameplateGap, ballOnsetContrast, compareAudio, playtest, experience, heldAimAck, clubhouseHud, clubhousePressureCopy, holdOrdinarySettingsLoad, angleLabActive, angleLabSeed, rehearsal, shotRehearsal, selectedBuild, pairPlan, clubExhibition, clubRivalChoices, academy, personalWarmup, partnerRole]);
 
   useEffect(() => {
     if (compareAudio) audioSession.current?.configure(audioMode, muted ? 0 : volume / 100);
@@ -1250,8 +1265,11 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               {hud.phase === 'paused' ? <Play size={17} aria-hidden="true" /> : <Pause size={17} aria-hidden="true" />}
             </button>
             <button type="button" ref={menuTrigger} aria-label={t.menu} aria-expanded={menuOpen} onClick={() => {
-                if (!menuOpen && pauseForCourtSettings(hud.phase, Boolean(clubhouseHud && disposable?.onFinish && !hud.set?.winner))) {
-                  controls.current?.togglePause();
+                if (!menuOpen) {
+                  if (holdOrdinarySettingsLoad) controls.current?.pauseForSettings();
+                  else if (pauseForCourtSettings(hud.phase, Boolean(clubhouseHud && disposable?.onFinish && !hud.set?.winner))) {
+                    controls.current?.togglePause();
+                  }
                 }
                 setMenuOpen(o => !o);
               }}>
@@ -1679,7 +1697,12 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             <button type="button" lang="en" aria-label="English" aria-pressed={locale === 'en'} onClick={() => setLocale('en')}>EN</button>
             <button type="button" lang="ru" aria-label="Русский" aria-pressed={locale === 'ru'} onClick={() => setLocale('ru')}>RU</button>
           </div>
-          <button type="button" onClick={() => { dismissMenu(true); if (hud.phase === 'paused') controls.current?.togglePause(); }}><Play size={15} aria-hidden="true" />{t.resume}</button>
+          <button type="button" disabled={holdOrdinarySettingsLoad && hud.phase === 'loading'}
+            onClick={() => {
+              dismissMenu(true);
+              if (holdOrdinarySettingsLoad) controls.current?.resume();
+              else if (hud.phase === 'paused') controls.current?.togglePause();
+            }}><Play size={15} aria-hidden="true" />{t.resume}</button>
         </div>
       </aside>}
       {isProof && <output hidden ref={proof} data-testid="live-practice-proof" />}
