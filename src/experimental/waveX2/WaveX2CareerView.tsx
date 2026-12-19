@@ -1506,7 +1506,8 @@ export function WaveX2CareerView({
     && trainingMode && trainingTarget && !pendingPlay && !state.draft && !state.tour?.active && !onReopen && !problemText;
   // An exact prepared Crown Live route already has its own return control.
   // Do not offer the generic late Quick shortcut as a conflicting next action.
-  const exactCrownTrainingReturn = crownMasteryMatchday && preparedDevelopment && Boolean(earthMatchTarget) &&
+  const exactCrownTrainingReturn = crownMasteryMatchday && preparedDevelopment &&
+    Boolean(earthMatchTarget && sameOrdinaryLivePreparation(earthMatchTarget,preparation)) &&
     tab==='athlete' && athleteTab==='training';
   const trainingMatch = receipt && !exactCrownTrainingReturn ? developmentMatch : undefined;
   const openEarnedSchoolTraining = (schoolAxis: PrimaryAxisId | 'endurance', keyboard = false) => {

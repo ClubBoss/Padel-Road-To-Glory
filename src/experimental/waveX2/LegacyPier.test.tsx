@@ -1,6 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
+import { incExtension } from '../incrementalV02/extension';
+import { wrapCandidate } from '../liveSettlement/candidateSave';
+import { developmentMatchMode } from './developmentMatchReturn';
+import { developmentPreparationTarget, sameOrdinaryLivePreparation } from './rematchPreparation';
+import { matchIntent } from './waveX2Model';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { canPlayChampion, lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch } from '../w19/deltaEngine';
 import { LegacyPier, earnedSchoolChapter, type TideActions } from './LegacyPier';
@@ -184,5 +189,24 @@ it('blocks school training during a pending route and uses the existing same-dec
   expect(entry).toContain('if (!mayNavigateJournal || state.draft || state.tour?.active) return');
   expect(entry).toContain('setTrainingFocusRequest({ axis: schoolAxis, keyboard })');
   expect(entry).not.toMatch(/setChoice\(|rememberPreparation\(|onDevelop\(/);
-  expect(view).toContain('developmentMatch={clubhouseV2 && !trainingTarget?.arenaEvent ? developmentMatch : undefined}');
+  // Keep the generic school/development return, except when the dedicated
+  // Crown Live control already owns this exact prepared decision.
+  expect(view).toMatch(/developmentMatch=\{clubhouseV2\s*&&\s*!trainingTarget\?\.arenaEvent\s*&&\s*!exactCrownTrainingReturn\s*\?\s*developmentMatch\s*:\s*undefined\}/);
+  expect(view).toMatch(/const exactCrownTrainingReturn\s*=\s*crownMasteryMatchday\s*&&\s*preparedDevelopment\s*&&\s*Boolean\(earthMatchTarget\s*&&\s*sameOrdinaryLivePreparation\(earthMatchTarget,\s*preparation\)\)\s*&&\s*tab\s*===\s*'athlete'\s*&&\s*athleteTab\s*===\s*'training'/);
+  expect(view).toMatch(/const trainingMatch\s*=\s*receipt\s*&&\s*!exactCrownTrainingReturn\s*\?\s*developmentMatch\s*:\s*undefined/);
+});
+
+it('distinguishes the saved Quick decision from the exact Crown Live training return', () => {
+  const initial=incExtension('phase2-200',2).prepareInitial!(wrapCandidate(createArchiveCareer(1797000000000,'sport-stable'))).delta;
+  const state={...initial,cleared:4,matchSeq:26};
+  const intent=matchIntent(state,{kind:'ordinary',name:'Bruno & Alba'},true);
+  expect(intent?.postCrownOrdinaryLive).toBe(true); // Admission is not the selected mode.
+  expect(developmentMatchMode(state,intent,{clubhouseV2:true,recovery:false})).toBe('quick');
+  const quick=developmentPreparationTarget(state,intent!,'quick','net_pressure',undefined,true)!;
+  const live=developmentPreparationTarget(state,intent!,'live','net_pressure','right',true)!;
+  expect(quick.development).toBe('quick');
+  expect(live.development).toBe('live');
+  expect(sameOrdinaryLivePreparation(live,quick)).toBe(false);
+  expect(sameOrdinaryLivePreparation(live,{...live,side:'left'})).toBe(false);
+  expect(sameOrdinaryLivePreparation(live,live)).toBe(true);
 });
