@@ -121,6 +121,7 @@ import '../redesignDirections/clubhouseOutcome.css';
 import { HomeDrill, confirmedHomeDrillStart, useDrillReceipt } from './HomeDrill';
 import { fundedHomeRepeatAxis, fundedHomeRepeatEnabled, IncHomePanel, sponsorMatchGoal, type IncrementalProp } from '../incrementalV02/IncHomePanel';
 import { lateEarthEffect, lateEarthMark, readLateEarth, rememberLateEarth } from './lateEarthReview';
+import { lateMovementEffect, linkedMovementStart, readLateMovement, rememberLateMovement } from './lateMovementReview';
 import { beginLateJourney, currentLateJourney, lateJourneyObjective, readLateJourney, recordedLateFollowUp, writeLateJourney, type LateJourney } from './lateCareerJourney';
 import { LateCareerJourneyCard } from './LateCareerJourneyCard';
 import { earthTrainingGoal } from './earthTrainingProgress';
@@ -376,6 +377,12 @@ export function WaveX2CareerView({
     : undefined;
   const earthMatchEffect = convergence && earthMatchTarget
     ? lateEarthEffect(earthLink, earthMatchTarget, convergence.rpg, convergence.earthSessionId) : undefined;
+  const [movementLink,setMovementLink] = useState(() => readLateMovement(earthLinkScope));
+  const movementEffect = lateMovementEffect(state,earthMatchTarget,movementLink,incremental?.curve);
+  const movementReviewAllowed = Boolean(earthMatchTarget && !state.training && !convergence?.earthSessionId &&
+    (movementEffect?.kind==='active' || (!state.development?.home && !state.development?.coach &&
+      state.athlete.axes.agility<DEVELOPMENT_CAP)));
+
   const [lateJourney,setLateJourney] = useState(() => readLateJourney(earthLinkScope));
   const lateJourneyCurrent = earthLinkScope && careerEvolution && postCrownLive && !onReopen && !problemText
     ? currentLateJourney(state,lateJourney,rewardInfo,liveRecord,convergence?.rpg.earnedSets.at(-1)) : undefined;
@@ -1274,6 +1281,22 @@ export function WaveX2CareerView({
       return true;
     });
   }
+  async function startCrownMovementShort() {
+    if (!earthLinkScope || !preparationNamespace || !earthMatchTarget || !preparedDevelopment || !crownMasteryMatchday ||
+        !movementReviewAllowed || movementEffect?.kind==='active' || !reviewRouteAvailable() ||
+        !sameOrdinaryLivePreparation(earthMatchTarget,preparation)) return false;
+    const target=earthMatchTarget;
+    const id=crypto.randomUUID()+':0';
+    const next=await onDevelop(current =>
+      !current.development?.coach && preparationChoice(current,target,true,true) &&
+      sameOrdinaryLivePreparation(target,readPreparationTarget(preparationNamespace))
+        ? startHomeProgram(current,'agility',false,id) : current);
+    const mark=linkedMovementStart(state,next,target,id,incremental?.curve);
+    if (!mark) return false;
+    rememberLateMovement(earthLinkScope,mark);
+    setMovementLink(mark);
+    return true;
+  }
   function startPrimaryCoach(axis: PrimaryAxisId) {
     const cycle = !disabled && convergence?.earth === undefined ? chosenDrillSelection.current : undefined;
     return onDevelop(s => startCoach(s, axis)).then(ok => {
@@ -1481,7 +1504,11 @@ export function WaveX2CareerView({
   }} : undefined;
   const gearReady = nextTrainingUx && !disabled && incremental?.inc.version === INC_VERSION_V2
     && trainingMode && trainingTarget && !pendingPlay && !state.draft && !state.tour?.active && !onReopen && !problemText;
-  const trainingMatch = receipt ? developmentMatch : undefined;
+  // An exact prepared Crown Live route already has its own return control.
+  // Do not offer the generic late Quick shortcut as a conflicting next action.
+  const exactCrownTrainingReturn = crownMasteryMatchday && preparedDevelopment && Boolean(earthMatchTarget) &&
+    tab==='athlete' && athleteTab==='training';
+  const trainingMatch = receipt && !exactCrownTrainingReturn ? developmentMatch : undefined;
   const openEarnedSchoolTraining = (schoolAxis: PrimaryAxisId | 'endurance', keyboard = false) => {
     if (!clubhouseV2 || !developmentPreparationEnabled) {
       openSchoolTraining(schoolAxis, keyboard);
@@ -1910,14 +1937,17 @@ export function WaveX2CareerView({
             onBuyCase={(req: { kind: 'sport' } | { kind: 'focus'; slot: ArchiveSlot }) =>
               void onDevelop(s => (s.archive ? buyArchiveCase(s, archiveTier(s.cleared), req, s.archive.revision) : s))}
             onOpenPastSeriesCase={allowPastSeriesCase ? quote => onDevelop(current => applyPastSeriesCase(current, quote)) : undefined}
-            onTrainAxis={(axis: PrimaryAxisId, extended = false) => lifestyleB && chosenDrillSelection.current
+            onTrainAxis={(axis: PrimaryAxisId, extended = false) => axis==='agility' && !extended && crownMasteryMatchday &&
+              movementReviewAllowed && preparedDevelopment && earthMatchTarget &&
+              sameOrdinaryLivePreparation(earthMatchTarget,preparation)
+              ? void startCrownMovementShort() : lifestyleB && chosenDrillSelection.current
               ? void startPrimaryHomeDrill(axis, extended)
               : void onDevelop(s => (s.development ? startHomeProgram(s, axis, extended) : startDeltaTraining(s, axis)))}
             onToggleHomeProgram={() => void onDevelop(toggleHomeProgram)}
             drillReceipt={nextTrainingUx ? receipt : undefined}
             trainerBudget={trainerBudget}
             trainingMatch={trainingMatch}
-            developmentMatch={clubhouseV2 && !trainingTarget?.arenaEvent ? developmentMatch : undefined}
+            developmentMatch={clubhouseV2 && !trainingTarget?.arenaEvent && !exactCrownTrainingReturn ? developmentMatch : undefined}
             onCancelHomeProgram={() => void onDevelop(cancelHomeProgram)}
             onBuyHomeEquipment={incremental ? undefined : (axis: PrimaryAxisId) => void onDevelop(s => buyHomeTrainingEquipment(s, axis))}
             onStartCoach={(axis: PrimaryAxisId) => lifestyleB && chosenDrillSelection.current
@@ -1959,6 +1989,33 @@ export function WaveX2CareerView({
                   'Для второго победного плана начните с другой тактики. Обычный сет доступен и так.')
                 : t('Try your plan in a Live set. Quick Result does not advance Crown Mastery.',
                   'Испытайте план на корте. Быстрый результат не продвигает испытание.')}</p>
+            {earthMatchTarget && (movementEffect || movementReviewAllowed) && <div data-testid="late-movement-match-link">
+              {movementEffect?.kind==='completed' && <p role="status" className="x2-small" data-testid="late-movement-match-receipt"
+                data-before={movementEffect.before} data-rank={movementEffect.rank}>
+                {t(`Short Agility drill completed: +${movementEffect.effort} effort.`,
+                  `Короткая тренировка ловкости завершена: +${movementEffect.effort} усилий.`)}
+                {' '}{movementEffect.rank>movementEffect.before
+                  ? t(`Base Agility ${movementEffect.before} → ${movementEffect.rank} applies in this Live setup.`,
+                    `Базовая ловкость ${movementEffect.before} → ${movementEffect.rank} действует в этой настройке матча.`)
+                  : t('Base Agility is unchanged. Effort counts toward the next level.',
+                    'Базовая ловкость пока не изменилась. Усилия идут в зачёт следующего уровня.')}
+              </p>}
+              {movementEffect?.kind==='uncredited' && <p className="x2-small" data-testid="late-movement-no-credit">
+                {t('No completed movement drill to credit here. Your matchup is still ready.',
+                  'Для этой подготовки нет зачтённой тренировки движения. Настройка матча сохранена.')}
+              </p>}
+              {movementEffect?.kind==='active' && <p className="x2-small">
+                {movementEffect.paused ? t('Movement drill paused. No credit yet.', 'Тренировка движения на паузе. Начислений пока нет.')
+                  : t('Movement drill running. No credit yet.', 'Тренировка движения идёт. Начислений пока нет.')}
+              </p>}
+              {movementReviewAllowed && <button className="x2-btn is-quiet" style={{minHeight:44}} type="button"
+                data-testid="late-movement-review-rival" onClick={event => {
+                  rememberPreparation(earthMatchTarget);
+                  setChoice(undefined);
+                  setTrainingFocusRequest({axis:'agility',keyboard:event.detail===0});
+                  go('athlete','training');
+                }}>{t('Review movement preparation', 'Подготовка движения')}</button>}
+            </div>}
             {earthMatchTarget && (earthGoalForMatch !== undefined || earthMatchEffect) && <div data-testid="late-earth-match-link">
               {earthMatchEffect?.kind === 'completed' && <p role="status" className="x2-small" data-testid="late-earth-match-receipt"
                 data-before={earthMatchEffect.before} data-rank={earthMatchEffect.rank}>
