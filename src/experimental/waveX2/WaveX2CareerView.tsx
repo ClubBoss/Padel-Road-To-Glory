@@ -1696,9 +1696,6 @@ export function WaveX2CareerView({
             onChoosePerk={(axis: PrimaryAxisId) => void onDevelop(s => chooseDeltaPerk(s, axis))}
           />
         )}
-        {tab === 'matchday' && integratedRpg && convergence && !problemText && !onReopen && !state.tour?.active && !state.trialPartner &&
-          matchdayIntent?.live && !matchdayIntent.champion && !matchdayIntent.arenaEvent &&
-          <IntegratedLiveBuild rpg={convergence.rpg} racket={state.archive?.equipped.racket === BASE_RACKET_V1 ? state.archive?.racketChoiceV1?.selected : undefined} t={t} rivalName={matchdayIntent.rivalName}/>}
         {tab === 'matchday' && showRacketChoice && !integratedRpg && !problemText && !onReopen && !state.tour?.active && !state.trialPartner &&
           state.archive?.racketChoiceV1?.selected === CONTROL_RACKET_V1 && state.archive.equipped.racket === BASE_RACKET_V1 &&
           matchdayIntent?.live && !matchdayIntent.champion && !matchdayIntent.arenaEvent &&
@@ -1780,6 +1777,9 @@ export function WaveX2CareerView({
             onCancelTour={() => void onDevelop(cancelDeltaTour)}
           />
         )}
+        {tab === 'matchday' && integratedRpg && convergence && !problemText && !onReopen && !state.tour?.active && !state.trialPartner &&
+          matchdayIntent?.live && !matchdayIntent.champion && !matchdayIntent.arenaEvent &&
+          <IntegratedLiveBuild rpg={convergence.rpg} racket={state.archive?.equipped.racket === BASE_RACKET_V1 ? state.archive?.racketChoiceV1?.selected : undefined} t={t} rivalName={matchdayIntent.rivalName}/>}
         {tab === 'career' && clubhouse && !convergence?.cup && !onReopen && !problemText &&
           new URLSearchParams(location.search).get('cupRoad5') === '1' &&
           <CupEntryBlocked reason={cupBlocked} t={t} />}
