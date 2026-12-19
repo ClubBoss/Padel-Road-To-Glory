@@ -175,8 +175,17 @@ export function titleProgress(state: DeltaState): { wins: number; needed: number
 /** The equipment case earned by the set that was just settled, if any (receipt values unchanged). */
 export function earnedCaseForLastSet(state: DeltaState): ArchiveCase | undefined {
   const cases = state.archive?.cases ?? [];
-  const last = cases[cases.length - 1];
-  return last && last.kind === 'earned' && last.seq === state.matchSeq ? last : undefined;
+  // A later purchase can share the settled set's sequence without replacing its award.
+  // The archive is ordered by sequence; do not fall back to an older set.
+  let earned: ArchiveCase | undefined;
+  for (let i = cases.length - 1; i >= 0; i--) {
+    const receipt = cases[i]!;
+    if (receipt.seq !== state.matchSeq) break;
+    if (receipt.kind !== 'earned') continue;
+    if (earned) return undefined;
+    earned = receipt;
+  }
+  return earned;
 }
 
 export const ARENA_NAMES: Record<'en' | 'ru', Record<DeltaArenaEvent, string>> = {

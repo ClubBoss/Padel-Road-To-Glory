@@ -266,7 +266,8 @@ describe('living result receipt', () => {
       ...earned, cashCents: 120, draws: [{ id: '1:shoes:rare', duplicate: true }],
     };
     const paid: ArchiveCase = {
-      kind: 'sport', seq: state.matchSeq, tier: 1, ppHalf: -24, cashCents: 0, draws: earned.draws,
+      kind: 'sport', seq: state.matchSeq, tier: 1, ppHalf: -24, cashCents: 0,
+      draws: [{ id:'1:jersey:common', duplicate:false }],
     };
     for (const ru of [false, true]) {
       const render = (cases: ArchiveCase[], overrides: Partial<React.ComponentProps<typeof LivingResult>> = {}) =>
@@ -285,8 +286,9 @@ describe('living result receipt', () => {
       expect(render([duplicate], { reward: { ...reward, scoreLabel: 'unknown' } })).not.toContain('wx-result-purse');
       expect(render([duplicate], { reward: { ...reward, source: 'live' } })).not.toContain('wx-result-case-pp');
       expect(render([duplicate], { explainRewardSource: false })).not.toContain('wx-result-purse');
-      expect(render([duplicate, paid])).not.toContain(matchCash);
-      expect(render([duplicate, paid])).not.toContain('wx-result-case-pp');
+      // A purchase made after the same set does not replace its earned receipt or affect the breakdown.
+      expect(render([duplicate, paid])).toBe(repeated);
+      expect(render([paid])).toBe(render([]));
     }
   });
 

@@ -1,9 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
-import { prepareDeltaMatch } from '../w19/deltaEngine';
-import { type ArchiveCase } from '../bplus/archive';
+import { advanceDelta, canPlayChampion, improveDeltaAxis, lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch } from '../w19/deltaEngine';
+import { deserializeDelta, serializeDelta } from '../w19/deltaStorage';
+import { archiveModel, archivePurchaseAllowed, buyArchiveCase, type ArchiveCase } from '../bplus/archive';
+import { startHomeProgram } from '../v10c/development';
 import { compareToEquipped } from './gearCompare';
 import { confirmReceiptPreparation, equipFromReceipt, receiptAction } from './resultReceipt';
+import { earnedCaseForLastSet } from './waveX2Model';
 
 function fixture() {
   const state = createArchiveCareer(1000, 'sport-stable');
@@ -43,6 +46,62 @@ describe('beta receipt actions', () => {
     expect(b.matchSeq).toBe(1);
     expect(b.archive!.revision).toBe(s.archive!.revision + 2);
   });
+  it('keeps the actual earned receipt and its equip review after a legal case purchase at the same set', () => {
+    // Fixed disposable engine career. Both the earned receipt and available PP come from normal transactions.
+    let s = createArchiveCareer(1796700000800, 'sport-stable');
+    const request = { kind: 'sport' } as const;
+    for (let i = 0; i < 6; i++) {
+      const axes = ['power', 'agility', 'control'] as const;
+      const axis = [...axes].sort((a,b) => s.athlete.axes[a] - s.athlete.axes[b])[0]!;
+      s = improveDeltaAxis(advanceDelta(startHomeProgram(s, axis, true), s.clockMs + 300_000), axis);
+      s = settleDeltaMatch(lockDeltaTactic(prepareDeltaMatch(s, canPlayChampion(s), 'balanced'), 'balanced'), 'balanced');
+      const latest = s.archive!.cases.at(-1);
+      if (latest?.kind === 'earned' && latest.seq === s.matchSeq && latest.draws.some(draw => !draw.duplicate) &&
+          archivePurchaseAllowed(s, 1, request, s.archive!.revision)) break;
+    }
+    const original = s.archive!.cases.at(-1)!;
+    expect(original).toMatchObject({ kind: 'earned', seq: s.matchSeq });
+    expect(earnedCaseForLastSet(s)).toBe(original);
+    const model = original.draws.find(draw => !draw.duplicate)!.id;
+    const bought = buyArchiveCase(s, 1, request, s.archive!.revision);
+    expect(bought.matchSeq).toBe(s.matchSeq);
+    expect(bought.archive!.cases).toHaveLength(s.archive!.cases.length + 1);
+    expect(bought.archive!.cases.at(-1)).toMatchObject({kind:'sport', seq:s.matchSeq, ppHalf:-24});
+    const restored = deserializeDelta(serializeDelta(bought));
+    expect(restored).not.toBeNull();
+    expect(restored!.last).toEqual(s.last);
+    expect(earnedCaseForLastSet(restored!)).toEqual(original);
+    expect(equipFromReceipt(s, model)(restored!)).toBe(restored!); // The pre-purchase action is stale.
+    const reviewed = equipFromReceipt(restored!, model)(restored!);
+    expect(reviewed.archive!.equipped).toEqual({ [archiveModel(model).slot]: model });
+    expect(reviewed.archive!.cases).toBe(restored!.archive!.cases);
+    expect(reviewed.archive!.ppHalf).toBe(restored!.archive!.ppHalf);
+    expect(reviewed.athlete).toBe(restored!.athlete);
+  });
+
+  it('does not relabel an older award or a current paid case as the current earned receipt', () => {
+    const s = fixture();
+    const bought: ArchiveCase = {
+      kind:'sport', seq:s.matchSeq + 1, tier:1, ppHalf:-24, cashCents:0,
+      draws:[{id:'1:jersey:common', duplicate:false}],
+    };
+    const next = {...s, matchSeq:s.matchSeq + 1, archive:{...s.archive!, cases:[...s.archive!.cases, bought]}};
+    expect(earnedCaseForLastSet(next)).toBeUndefined();
+    expect(equipFromReceipt(next, '1:shoes:rare')(next)).toBe(next);
+  });
+
+  it('fails closed for inconsistent multiple earned receipts for the same set', () => {
+    const s = fixture();
+    const first = s.archive!.cases[0]!;
+    const duplicateClaim: ArchiveCase = {
+      kind:'earned', milestone:'milestone:first-win', seq:s.matchSeq, tier:1, ppHalf:6, cashCents:0,
+      draws:[{id:'1:jersey:common', duplicate:false}],
+    };
+    const ambiguous = {...s, archive:{...s.archive!, cases:[first, duplicateClaim]}};
+    expect(earnedCaseForLastSet(ambiguous)).toBeUndefined();
+    expect(equipFromReceipt(ambiguous, '1:shoes:rare')(ambiguous)).toBe(ambiguous);
+  });
+
   it('fences duplicates, unrelated items and a different set', () => {
     const s = fixture();
     expect(equipFromReceipt(s, '1:racket:epic')(s)).toBe(s);
