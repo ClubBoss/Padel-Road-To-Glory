@@ -1,4 +1,5 @@
 import { ordinaryCourtVenue } from './ordinaryCourtVenue';
+import { glassReturnActor, glassReturnName, mergeGlassReturnActor } from './glassReturnReadout';
 import { changeoverResumeDisposition, CHANGEOVER_PLANS } from '../liveSettlement/liveChangeover';
 import { styleForPlan } from './sportingSetup';
 import type { MatchPlan } from '../../core/match/rallyTrace';
@@ -154,6 +155,7 @@ interface PracticeHud {
   authority: Authority;
   cue?: Cue;
   cueTier?: Tier;
+  glassActor?: ActorId;
   shots: number;
   matchWinner?: 'near' | 'far';
   result?: PointResult;
@@ -558,7 +560,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     }
 
     function update(change: Partial<PracticeHud>) {
-      display = { ...display, ...(change.cue !== undefined && !('cueTier' in change) ? { cueTier: undefined, ...change } : change) };
+      const glassActor = mergeGlassReturnActor(display.glassActor,change);
+      display = { ...display, ...(change.cue !== undefined && !('cueTier' in change) ? { cueTier: undefined, ...change } : change), glassActor };
       setHud(display);
     }
 
@@ -864,9 +867,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           update({ authority: point.authority, manualShot, aimLabel: label, ...(courtVenue ? { aimHolding } : {}) });
         }
         if (display.phase === 'ready' && !point.ready) update({ phase: 'live' });
-        const showCue = (cue: Cue, ttl = 90, cueTier?: Tier) => {
+        const showCue = (cue: Cue, ttl = 90, cueTier?: Tier, glassActor?: ActorId) => {
           cueUntilTick = point.tick + ttl;
-          update(cueTier ? { cue, cueTier } : { cue });
+          update(cueTier ? { cue, cueTier } : { cue, glassActor });
         };
         for (; eventIndex < point.events.length; eventIndex += 1) {
           const event = point.events[eventIndex];
@@ -883,7 +886,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           if (clubhousePresentation && clearSurfaceCueAtContact(display.cue, event)) {
             update({ cue: undefined, cueTier: undefined });
           }
-          if (event.kind === 'stroke' && event.offGlass) showCue('recovery', 95);
+          if (event.kind === 'stroke' && event.offGlass)
+            showCue('recovery', 95, undefined, glassReturnActor(event,Boolean(courtVenue),Boolean(point.result)));
           if (audio) {
             const tone = experience ? courtTone(event, point.serve?.attempt) : baselineTone(event, point.serve?.attempt);
             const impact = clubhouseHud ? spatialCourtImpact(event, point.events[eventIndex - 1], continuousCourt, clubhousePresentation) : courtImpact(event);
@@ -1144,6 +1148,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     (live || hud.phase === 'paused') && !finishing;
   const authority = live && hud.manualShot ? 'shot' : hud.authority;
   const priority = liveReadoutPriority(hud.cue, Boolean(hud.aimLabel && (authority === 'manual' || clubhouseHud && hud.cue === 'softAngle')), clubhouseHud);
+  const recoveryActor = courtVenue && hud.cue === 'recovery' ? hud.glassActor : undefined;
   const showIntentInMode = !(clubhouseHud && isResolvedSwingCue(hud.cue));
   const handoff = manualHandoffReadout({ clubhouse: clubhouseHud, phase: hud.phase, authority,
     speed: pacing.speed, speedEnabled: fastForward, cue: hud.cue, aimLabel: hud.aimLabel });
@@ -1277,9 +1282,11 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             )}
             {hud.phase === 'live' && priority === 'aim' && authority === 'manual' && <span>{hud.aimLabel}</span>}
             {hud.phase === 'live' && priority === 'cue' && hud.cue && (
-              <span className="live-practice-cue" data-tier={hud.cueTier ?? 'normal'} data-cue={clubhouseHud ? hud.cue : undefined}>{hud.cue === 'partnerReturn' && exhibition?.names?.mateo
-                ? translated(`${exhibition.names.mateo} kept it in play`, `${exhibition.names.mateo}: мяч в игре`)
-                : t[hud.cue]}</span>
+              <span className="live-practice-cue" data-tier={hud.cueTier ?? 'normal'} data-cue={clubhouseHud ? hud.cue : undefined}
+                data-glass-actor={recoveryActor}>{recoveryActor ? `${glassReturnName(loadedSetup,recoveryActor,translated)} · ${t.recovery}`
+                  : hud.cue === 'partnerReturn' && exhibition?.names?.mateo
+                    ? translated(`${exhibition.names.mateo} kept it in play`, `${exhibition.names.mateo}: мяч в игре`)
+                    : t[hud.cue]}</span>
             )}
             {courtVenue && hud.phase === 'live' && hud.shots >= 6 && (
               <span className="live-rally-pill" data-testid="live-rally-counter">
