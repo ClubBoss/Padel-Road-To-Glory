@@ -2,7 +2,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { initializeFunctionalWorld, recordCareerWorld } from '../v10d/career';
-import type { DeltaState } from '../w19/deltaEngine';
+import { lockDeltaTactic, prepareDeltaMatch, settleDeltaSportingScore, type DeltaState } from '../w19/deltaEngine';
+import { CONVERGENCE_SCALE } from '../livePractice/sportingSetup';
+import { preparedLiveSetup } from '../liveSettlement/deltaAdapter';
 import type { LiveMatchRecord } from "../liveSettlement/record";
 
 import { MeetingLine, ruCount, TitleMomentCard, WorldBook } from './LivingWorld';
@@ -212,4 +214,58 @@ it('offers the same title preparation for a matching authoritative Live loss wit
   expect(render(live,{...state,matchSeq:4})).not.toContain('lw-title-moment');
   expect(render({...live,setup:{...live.setup,champion:false}})).not.toContain('lw-title-moment');
   expect(render(live,{...state,localWins:0})).not.toContain('lw-moment-prepare-title');
+});
+
+
+describe('earned Live title handoff', () => {
+  // A structural contract fixture around the existing settlement adapter, not a
+  // human match, persisted player save, or new title-earning evidence.
+  const prepared = lockDeltaTactic(prepareDeltaMatch({ ...base, localWins: 2, wins: 2, matchSeq: 2 }, true, 'balanced'), 'balanced');
+  const finalScore = {
+    gamesPlayer: 4, gamesOpponent: 2, setsWonPlayer: 1, setsWonOpponent: 0,
+    pointDisplayPlayer: '0', pointDisplayOpponent: '0', isTieBreak: false, servingPair: 'player_pair',
+  } as const;
+  const earned = settleDeltaSportingScore(prepared, { winner: 'player_pair', finalScore });
+  const setup = preparedLiveSetup(prepared)!;
+  const record = { slot: setup.seed, scale: CONVERGENCE_SCALE, setup,
+    outcome: { winner: 'near', finalScore } } as unknown as LiveMatchRecord;
+  const render = (state = earned, live = record, ru = false, intent = nextMatch(earned)) =>
+    renderToStaticMarkup(<TitleMomentCard state={state} liveRecord={live} ru={ru} t={ru ? tRu : tEn}
+      nextIntent={intent} onPrepare={() => undefined} onOpenChapter={() => undefined} />);
+
+  it('connects a newly settled Live title to the earned Journal and real next-club preparation', () => {
+    expect(earned).toMatchObject({ cleared: 1, titles: 1, matchSeq: 3, draft: null, last: null });
+    expect(earned.archive!.cases).toContainEqual(expect.objectContaining({ kind: 'earned', milestone: 'milestone:title:1', seq: 3, tier: 1 }));
+    const en = render();
+    expect(en).toContain('You beat Inez &amp; Dani');
+    expect(en).toContain('4–2');
+    expect(en).toContain('data-testid="lw-moment-story"');
+    expect(en).toContain('data-testid="lw-moment-prepare-arrival"');
+    expect(en).toContain('Prepare your club debut vs Rafa &amp; Bea');
+    expect(render(earned, record, true)).toContain('Подготовка к первому матчу клуба: Rafa &amp; Bea');
+    expect(render(earned, record, false, { ...nextMatch(earned), live: false })).not.toContain('lw-moment-prepare-arrival');
+  });
+
+  it('does not duplicate the immediate title handoff in the World Book, but keeps the later return path', () => {
+    const renderBook = (state: DeltaState) => renderToStaticMarkup(
+      <WorldBook state={state} ru={false} t={tEn} liveTitleRecord={record} nextIntent={nextMatch(state)}
+        onPreparePair={() => undefined} onOpenChapter={() => undefined} />);
+    expect(renderBook(earned)).not.toContain('lw-earned-arrival');
+    expect(renderBook({ ...earned, matchSeq: 4 })).toContain('lw-earned-arrival');
+  });
+
+  it('does not treat another career, event, partial series, stale state or mismatched award as a title win', () => {
+    const renderTitle = (state: DeltaState, live = record) => expect(render(state, live)).not.toContain('data-kind="won"');
+    renderTitle(earned, { ...record, slot: 'other:delta:3' });
+    renderTitle(earned, { ...record, setup: { ...setup, frontierIndex: 1 } });
+    renderTitle(earned, { ...record, setup: { ...setup, champion: false } });
+    renderTitle(earned, { ...record, setup: { ...setup, bo3Leg: { version: 'bo3-rpg-v2', ordinal: 1, first: 'near' } } });
+    renderTitle(earned, { ...record, outcome: { ...record.outcome, finalScore: { ...finalScore, setsWonPlayer: 0 } } });
+    renderTitle({ ...earned, matchSeq: 4 });
+    renderTitle({ ...earned, draft: prepared.draft });
+    renderTitle({ ...earned, cleared: 0 });
+    renderTitle({ ...earned, archive: { ...earned.archive!, cases: [] } });
+    renderTitle({ ...earned, archive: { ...earned.archive!, cases: [...earned.archive!.cases, ...earned.archive!.cases] } });
+    renderTitle({ ...earned, archive: { ...earned.archive!, cases: earned.archive!.cases.map(x => ({ ...x, seq: 2 })) } });
+  });
 });

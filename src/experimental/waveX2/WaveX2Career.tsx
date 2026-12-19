@@ -134,6 +134,7 @@ export function WaveX2Career({
   // Stale/unavailable authority can leave the old snapshot mounted. Only the
   // established score-only replay is shown while that snapshot needs reopening.
   const reviewCurrentLive = clubhouse && !disabled && liveRecord?.setup.seq === state.matchSeq && !state.tour?.active;
+  const liveTitleRecord = onPrepareWorldPair && reviewCurrentLive ? liveRecord : undefined;
   const progress = titleProgress(state);
   const road = sportingGoal(state, ru, t);
   const current = FRONTIERS[state.cleared];
@@ -159,7 +160,7 @@ export function WaveX2Career({
     <div className={playtest ? 'x2-enter x6 x7-career' : 'x2-enter'} style={{ display: 'flex', flexDirection: 'column', gap: 12 }} data-testid="wx-career-hub">
 
       {livingWorld && <TitleMomentCard state={state} ru={ru} t={t} onOpenChapter={onOpenChapter}
-        liveRecord={onPrepareWorldPair && reviewCurrentLive ? liveRecord : undefined}
+        liveRecord={liveTitleRecord}
         nextIntent={earnedArrivalIntent} onPrepare={disabled ? undefined : onPrepareWorldPair} />}
       {living ? <LivingCareerHeader clubhouse={clubhouse} world={livingWorld} livingV05={livingV05} state={state} ru={ru} t={t} intent={intent} disabled={disabled} onGoPlay={onGoPlay} onResumeOrdinaryLive={onResumeOrdinaryLive} /> : <section className="x2-card" data-testid="wx-career-now">
         <span className="x2-eyebrow">{t('Your road', 'Ваш путь')} · {t('titles', 'титулы')} {state.cleared}/{FRONTIERS.length}</span>
@@ -229,7 +230,7 @@ export function WaveX2Career({
         learnedTechnique={learnedTechnique}
         onReviewTechnique={disabled || state.draft || state.tour?.active ? undefined : onReviewTechnique} />}
       {livingWorld && <WorldBook state={state} ru={ru} t={t} onOpenChapter={onOpenChapter}
-        onPreparePair={onPrepareWorldPair} nextIntent={earnedArrivalIntent} disabled={disabled} showSeason={false}
+        onPreparePair={onPrepareWorldPair} nextIntent={earnedArrivalIntent} liveTitleRecord={liveTitleRecord} disabled={disabled} showSeason={false}
         exhibitSearch={rivalExhibition?.search} exhibitHost={rivalExhibition?.hostname} exhibitSide={rivalExhibition?.sideEnabled} onExhibition={rivalExhibition?.open} />}
 
       {playtest && !state.draft && (liveRecord || state.last) && (

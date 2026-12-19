@@ -14,7 +14,7 @@ import { duetMatchdayBackdrop } from '../duetVisualExcellence/matchdayArt';
 import { StoryLink } from '../livingCareerV05/LivingCareerExtras';
 import { rivalChapter, titleChapter } from '../livingCareerV05/livingV05';
 import { ARENA_NAMES, livingArenaAvailable, matchIntent, titleProgress, type MatchChoice, type NextMatch, type T } from '../waveX2/waveX2Model';
-import { afterCrown, clubPlace, earnedClubArrival, honours, lastMeeting, liveTitleLossMoment, meeting, titleMoment, worldBook, type SetRecord } from './worldModel';
+import { afterCrown, clubPlace, earnedClubArrival, honours, lastMeeting, liveTitleLossMoment, liveTitleWinMoment, meeting, titleMoment, worldBook, type SetRecord } from './worldModel';
 import { ChapterVoice, ClubMentor } from './ClubBoard';
 import { SeasonCard } from './SeasonCard';
 import { cleanSweep, clubLegacy, rivalBond, rivalStrength } from './seasonModel';
@@ -147,10 +147,11 @@ function ClubExhibitionPreparation({ ru, t, allowSide, allowRivalChoices, gearOp
   </div>;
 }
 
-export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextIntent, disabled = false, showSeason = true, initialProfile, exhibitSearch, exhibitHost, exhibitSide = false, onExhibition }: {
+export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextIntent, liveTitleRecord, disabled = false, showSeason = true, initialProfile, exhibitSearch, exhibitHost, exhibitSide = false, onExhibition }: {
   state: DeltaState; ru: boolean; t: T; onOpenChapter?: OpenChapter;
   onPreparePair?: (choice: MatchChoice, keyboard: boolean) => void;
   nextIntent?: NextMatch | null;
+  liveTitleRecord?: LiveMatchRecord;
   disabled?: boolean;
   showSeason?: boolean;
   /** Static-render seam only; live views always start collapsed. */
@@ -230,7 +231,7 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
           const isOpen = locked || openClub === club.index;
           const teaser = club.status === 'locked' && club.index === state.cleared + 1;
           const backdrop = club.status !== 'locked' || teaser ? duetMatchdayBackdrop(club.index, true) : null;
-          const arrival = isOpen && (onOpenChapter || onPreparePair) ? earnedClubArrival(state, club, ru) : undefined;
+          const arrival = isOpen && (onOpenChapter || onPreparePair) ? earnedClubArrival(state, club, ru, liveTitleRecord) : undefined;
           const arrivalPick = arrival && !disabled && onPreparePair ? liveOrdinaryPick(state, nextIntent) : undefined;
           const chapterAlreadyOpen = arrival && club.pairs.some(pair => pair.name === profile && rivalChapter(state, pair.name) === arrival.chapter);
           const sweep = !locked && cleanSweep(state, club.index);
@@ -408,7 +409,7 @@ export function TitleMomentCard({ state, ru, t, onOpenChapter, nextIntent, onPre
   state: DeltaState; ru: boolean; t: T; onOpenChapter?: OpenChapter;
   nextIntent?: NextMatch | null; onPrepare?: (choice: MatchChoice, keyboard: boolean) => void; liveRecord?: LiveMatchRecord;
 }) {
-  const m = titleMoment(state, ru) ?? liveTitleLossMoment(state, ru, liveRecord);
+  const m = titleMoment(state, ru) ?? liveTitleWinMoment(state, ru, liveRecord) ?? liveTitleLossMoment(state, ru, liveRecord);
   if (!m) return null;
   const won = m.kind === 'won';
   const art = won && m.next ? duetMatchdayBackdrop(m.next.index, true) : duetMatchdayBackdrop(m.clubIndex, true);

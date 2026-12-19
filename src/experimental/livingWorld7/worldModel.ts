@@ -92,14 +92,14 @@ export function worldBook(state: DeltaState, ru: boolean): WorldClub[] {
 
 /** The latest earned title opened the current club; the older receipt may
  * outlive the title result card, but never unlocks or retells a new chapter. */
-export function earnedClubArrival(state: DeltaState, club: WorldClub, ru: boolean): { from: string; chapter: number } | undefined {
+export function earnedClubArrival(state: DeltaState, club: WorldClub, ru: boolean, live?: LiveMatchRecord): { from: string; chapter: number } | undefined {
   if (club.status !== 'current' || club.index !== state.cleared || club.index < 1 || state.draft || state.tour?.active) return;
   const prior = FRONTIERS[club.index - 1];
   const awards = state.archive?.cases.filter(c => c.kind === 'earned' && c.milestone === `milestone:title:${club.index}`);
   if (!prior || awards?.length !== 1) return;
   const award = awards[0]!;
   if (!Number.isSafeInteger(award.seq) || award.seq < 1 || award.seq > state.matchSeq || award.tier !== club.index) return;
-  if (award.seq === state.matchSeq && titleMoment(state, ru)?.kind === 'won') return;
+  if (award.seq === state.matchSeq && (titleMoment(state, ru)?.kind === 'won' || liveTitleWinMoment(state, ru, live))) return;
   const chapter = titleChapter(state, club.index - 1);
   if (chapter !== undefined) return { from: venueName(prior.name, ru), chapter };
 }
@@ -186,6 +186,17 @@ export interface TitleMoment {
   next?: { index: number; venue: string; school: string };
 }
 
+function wonTitleMoment(clubIndex: number, opponent: string, score: string, ru: boolean): TitleMoment | undefined {
+  const club = FRONTIERS[clubIndex];
+  if (!club || club.champion.name !== opponent) return;
+  const nextClub = FRONTIERS[clubIndex + 1];
+  const nextSchool = nextClub && getUniverseStory(ru ? 'ru' : 'en').schools.find(s => s.id === SCHOOL_IDS[clubIndex + 1]);
+  return {
+    kind: 'won', clubIndex, venue: venueName(club.name, ru), opponent, score,
+    next: nextClub && nextSchool ? { index: clubIndex + 1, venue: venueName(nextClub.name, ru), school: nextSchool.name } : undefined,
+  };
+}
+
 /**
  * A title-set moment derived from the saved last receipt, with the same guard the
  * season ladder uses for its clincher line. A lost title set says only that this
@@ -198,17 +209,8 @@ export function titleMoment(state: DeltaState, ru: boolean): TitleMoment | undef
   if (m.seed !== state.athlete.createdAtMs + ':delta:' + state.matchSeq) return undefined;
   const score = lastMeeting(state, m.opponentName)?.score;
   if (!score) return undefined;
-  const story = getUniverseStory(ru ? 'ru' : 'en');
   if (last.advanced && m.winner === 'player_pair') {
-    const i = state.cleared - 1;
-    const club = FRONTIERS[i];
-    if (!club || club.champion.name !== m.opponentName) return undefined;
-    const nextClub = FRONTIERS[i + 1];
-    const nextSchool = nextClub && story.schools.find(s => s.id === SCHOOL_IDS[i + 1]);
-    return {
-      kind: 'won', clubIndex: i, venue: venueName(club.name, ru), opponent: m.opponentName, score,
-      next: nextClub && nextSchool ? { index: i + 1, venue: venueName(nextClub.name, ru), school: nextSchool.name } : undefined,
-    };
+    return wonTitleMoment(state.cleared - 1, m.opponentName, score, ru);
   }
   if (!last.advanced && m.winner === 'opponent_pair') {
     const club = FRONTIERS[state.cleared];
@@ -216,6 +218,25 @@ export function titleMoment(state: DeltaState, ru: boolean): TitleMoment | undef
     return { kind: 'lost', clubIndex: state.cleared, venue: venueName(club.name, ru), opponent: m.opponentName, score, record: recordedSets(state, m.opponentName) };
   }
   return undefined;
+}
+
+/** Only promote the host's latest committed Live club result when that exact
+ * set advanced the frontier and earned the unique existing title milestone.
+ * A set win in an unfinished title series is not a title. */
+export function liveTitleWinMoment(state: DeltaState, ru: boolean, live: LiveMatchRecord | undefined): TitleMoment | undefined {
+  if (!live || !Number.isSafeInteger(state.matchSeq) || state.matchSeq < 1 || state.last || state.draft ||
+      state.tour?.active || state.archive?.mode !== 'sport-stable' ||
+      live.scale !== CONVERGENCE_SCALE || !live.setup.champion || live.setup.bo3Leg ||
+      live.setup.seq !== state.matchSeq || live.setup.frontierIndex + 1 !== state.cleared ||
+      live.slot !== state.athlete.createdAtMs + ':delta:' + state.matchSeq || live.setup.seed !== live.slot ||
+      live.outcome.winner !== 'near') return;
+  const score = live.outcome.finalScore;
+  if (!score || score.setsWonPlayer !== 1 || score.setsWonOpponent !== 0 ||
+      !Number.isSafeInteger(score.gamesPlayer) || !Number.isSafeInteger(score.gamesOpponent) ||
+      score.gamesOpponent < 0 || score.gamesPlayer <= score.gamesOpponent) return;
+  const awards = state.archive.cases.filter(c => c.kind === 'earned' && c.milestone === `milestone:title:${state.cleared}`);
+  if (awards.length !== 1 || awards[0]!.seq !== state.matchSeq || awards[0]!.tier !== state.cleared) return;
+  return wonTitleMoment(live.setup.frontierIndex, live.setup.rivalName, `${score.gamesPlayer}–${score.gamesOpponent}`, ru);
 }
 
 /** The active career host already binds this to its committed latest receipt.
