@@ -2,7 +2,7 @@ import {renderToStaticMarkup} from 'react-dom/server';
 import {expect,it} from 'vitest';
 import {createArchiveCareer} from '../v10g/sportFirst';
 import {CrownClubSeries} from './CrownClubSeries';
-import {crownSeriesEnabled,startCrownSeries,CROWN_SERIES_RIVALS,playCrownSeriesRound} from './postCrownSeries';
+import {crownSeriesEnabled,startCrownSeries,CROWN_SERIES_RIVALS,nextCrownSeriesPair,playCrownSeriesRound} from './postCrownSeries';
 
 it('makes an intentional ordered series playable with stock opponents and no extra grants',()=>{
   expect(crownSeriesEnabled('/playtest','?clubSeries1=1')).toBe(true);
@@ -34,4 +34,23 @@ it('offers stock training and equipment only once an active round exists and res
   expect(html(book)).toContain('value="net_pressure" selected=""');
   expect(html(book,true)).toMatch(/disabled="" data-testid="wx-crown-series-training"/);
   expect(html(undefined)).not.toContain('data-testid="wx-crown-series-training"');
+});
+
+it('labels actual wins and losses for available Crown Quick opponents, not simulated Live tactics',()=>{
+  const [first,second]=CROWN_SERIES_RIVALS;
+  const base=createArchiveCareer(1000,'sport-stable');
+  const state={...base,cleared:4,titles:4,wins:4,matchSeq:10,
+    world:{...base.world!,rivals:{[first!]:{played:3,won:2}}}};
+  const book=startCrownSeries(state,undefined,first!,5)!;
+  const noop=()=>{};
+  const html=(active:typeof book|undefined,ru=false)=>renderToStaticMarkup(<CrownClubSeries state={state} ru={ru}
+    t={(en,translated)=>ru?translated:en} busy={false} controls={{book:active,start:noop,play:noop,cancel:noop}}/>);
+  expect(html(undefined)).toContain('2 wins · 1 loss');
+  expect(html(undefined)).not.toContain('wx-crown-series-start-record-1');
+  expect(html(book)).toContain('2 wins · 1 loss');
+  expect(html(book,true)).toContain('Побед: 2 · поражений: 1');
+  expect(html(book)).toContain(`Play Quick set vs ${first!.replace('&','&amp;')}`);
+  expect(html(book)).not.toContain('wx-crown-series-style');
+  const leg=playCrownSeriesRound(state,book,5,first!,'balanced')!;
+  expect(nextCrownSeriesPair(leg.book)).toBe(second);
 });

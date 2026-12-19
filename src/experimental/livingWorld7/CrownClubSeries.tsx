@@ -3,6 +3,7 @@ import type { MatchPlan } from '../../core/match/rallyTrace';
 import {DELTA_PLANS,type DeltaState} from '../w19/deltaEngine';
 import {PLAN_LABELS} from '../waveX2/LivingPlans';
 import type {T} from '../waveX2/waveX2Model';
+import {recordedSets} from './worldModel';
 import {canUseCrownSeries,CROWN_SERIES_RIVALS,nextCrownSeriesPair,type CrownSeries} from './postCrownSeries';
 import './crownClubSeries.css';
 
@@ -30,16 +31,25 @@ export function CrownClubSeries({state,controls,t,ru,busy}:{
   const plan=changed?.roundKey === roundKey && changed ? changed.plan : controls.preparation?.plan ?? 'balanced';
   const usable=canUseCrownSeries(state) && !busy;
   const labels=PLAN_LABELS[ru?'ru':'en'];
+  const headToHead=(name:string)=>{
+    const r=recordedSets(state,name);
+    return r && t(`${r.won} ${r.won===1?'win':'wins'} · ${r.lost} ${r.lost===1?'loss':'losses'}`,
+      `Побед: ${r.won} · поражений: ${r.lost}`);
+  };
+  const nextRecord=next ? headToHead(next) : undefined;
   return <section className="x2-card crown-club-series" data-testid="wx-crown-series" aria-label={t('Crown Club Series','Клубная серия после Короны')}>
     <h3 className="x2-h3">{t('Crown Club Series','Клубная серия после Короны')}</h3>
-    <p className="x2-small">{t('Two different opponents in ordinary Quick sets. Each result counts, including a loss. Standard match rewards only; no new entry rights.',
-      'Две разные пары в обычных быстрых сетах. Считается каждый результат, в том числе поражение. Только обычные награды за матч; новых допусков нет.')}</p>
+    <p className="x2-small">{t('Your four-club Live season is complete. Continue with two ordinary Quick sets against different pairs. Every result counts, including a loss. No new entry rights.',
+      'Live-сезон четырёх клубов завершён. Дальше — два обычных быстрых сета с разными парами. Считается каждый результат, включая поражение. Новых допусков нет.')}</p>
     {active ? <>
       {active.rounds.length>0 && <ol className="crown-club-series-scores">
         {active.rounds.map(round=><li key={round.seq}>{round.rival} · {round.gamesFor}–{round.gamesAgainst}</li>)}
       </ol>}
       {next && <>
-        <strong data-testid="wx-crown-series-next">{t(`Next: ${next}`,`Далее: ${next}`)}</strong>
+        <div>
+          <strong data-testid="wx-crown-series-next">{t(`Next: ${next}`,`Далее: ${next}`)}</strong>
+          {nextRecord && <small className="x2-small" data-testid="wx-crown-series-h2h"> · {nextRecord}</small>}
+        </div>
         <label className="crown-club-series-plan">{t('Game plan','План на игру')}
           <select data-testid="wx-crown-series-plan" value={plan} disabled={!usable}
             onChange={e=>{
@@ -69,10 +79,14 @@ export function CrownClubSeries({state,controls,t,ru,busy}:{
       <button className="x2-btn is-quiet" type="button" disabled={!usable} data-testid="wx-crown-series-cancel"
         onClick={()=>controls.cancel(active.id)}>{t('Leave series · keep played results','Выйти из серии · сохранить сыгранное')}</button>
     </> : <div className="crown-club-series-start">
-      {CROWN_SERIES_RIVALS.map((rival,index)=><button key={rival} className="x2-btn is-quiet" type="button" disabled={!usable}
-        data-testid={`wx-crown-series-start-${index}`} onClick={()=>controls.start(rival)}>
-        {t(`Start with ${rival}`,`Начать с ${rival}`)}
-      </button>)}
+      {CROWN_SERIES_RIVALS.map((rival,index)=>{
+        const record=headToHead(rival);
+        return <button key={rival} className="x2-btn is-quiet" type="button" disabled={!usable}
+          data-testid={`wx-crown-series-start-${index}`} onClick={()=>controls.start(rival)}>
+          {t(`Start with ${rival}`,`Начать с ${rival}`)}
+          {record && <span className="x2-small" data-testid={`wx-crown-series-start-record-${index}`}> · {record}</span>}
+        </button>;
+      })}
     </div>}
     {!usable && !busy && <p className="x2-small">{t('Finish the current match, Tour or partner trial first.','Сначала завершите текущий матч, тур или пробный сет.')}</p>}
     {latest && <div data-testid="wx-crown-series-terminal">
