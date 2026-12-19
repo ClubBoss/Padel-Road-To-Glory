@@ -74,3 +74,24 @@ describe('school return exhibitions', () => {
       .not.toContain('lw-mentor-return');
   });
 });
+
+it('bridges earned Tide preparation to the same career workbench without claiming exhibition mastery', () => {
+  const props = { state: earned, initialProfile: 'Nora & Sam', exhibitSearch: '?clubExhibition1=1', exhibitSide: true, onExhibition: () => {} };
+  const mentorDisciplines = { readiness: { angle: 'fluency-required', rush: 'equipped' } as const, open: () => {} };
+  const defaultTide = renderToStaticMarkup(<WorldBook {...props} ru={false} t={EN} mentorInvitations />);
+  expect(defaultTide).not.toContain('lw-mentor-disciplines');
+  const active = renderToStaticMarkup(<WorldBook {...props} ru={false} t={EN} mentorInvitations mentorDisciplines={mentorDisciplines} />);
+  expect(active).toMatch(/data-testid="lw-mentor-discipline-angle" data-readiness="fluency-required"/);
+  expect(active).toMatch(/data-testid="lw-mentor-discipline-rush" data-readiness="equipped"/);
+  expect(active).toContain('Needs ordinary Live evidence after the fourth title');
+  expect(active).toContain('Equipped for ordinary Live');
+  expect(active).toContain('This exhibition rehearses positioning only');
+  expect(active.match(/data-testid="lw-play-club-exhibition"/g)).toHaveLength(1);
+  expect(renderToStaticMarkup(<WorldBook {...props} ru t={RU} mentorInvitations mentorDisciplines={mentorDisciplines} />))
+    .toContain('Нужно подтверждение в обычном Live после четвёртого титула');
+  for (const unavailable of [{disabled: true}, {state: base}, {exhibitSearch: ''}, {mentorInvitations: false}]) {
+    const blocked = renderToStaticMarkup(<WorldBook {...props} ru={false} t={EN} mentorInvitations
+      mentorDisciplines={mentorDisciplines} {...unavailable} />);
+    expect(blocked).not.toContain('lw-mentor-discipline-angle');
+  }
+});

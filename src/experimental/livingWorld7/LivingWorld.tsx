@@ -1,5 +1,6 @@
 import { clubExhibitionGearOptions, type ClubExhibitionGear } from './clubExhibitionGear';
 import type { CourtSide } from '../../core/types';
+import type { TechniqueId } from '../../lib/legacies/progression';
 import { LivingPlans, PLAN_LABELS } from '../waveX2/LivingPlans';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { LiveMatchRecord } from '../liveSettlement/record';
@@ -150,9 +151,51 @@ function ClubExhibitionPreparation({ ru, t, allowSide, allowRivalChoices, gearOp
 
 type OpenExhibition = (club: number, rival: string, plan: MatchPlan, side: CourtSide | undefined, rivalChoices: boolean, opener: HTMLButtonElement, keyboard: boolean, gear?: ClubExhibitionGear) => void;
 
-function MentorReturn({ state, club, view, t, ru, search, host, allowSide, onOpen, onOpenChapter }: {
+type DisciplineReadiness = 'rank-required' | 'learning-required' | 'fluency-required' | 'point-required' | 'ready' | 'equipped';
+
+/** Read-only view of the real career workbench. An exhibition never learns,
+ * equips or proves a discipline; only the authoritative ordinary Live path can. */
+export type MentorDisciplineBridge = Readonly<{
+  readiness: Readonly<Record<TechniqueId, DisciplineReadiness>>;
+  open: (technique: TechniqueId, keyboard: boolean) => void;
+}>;
+
+function MentorDisciplines({ bridge, t }: { bridge: MentorDisciplineBridge; t: T }) {
+  const options = [
+    { id: 'angle', name: t('Water · Soft Angle', 'Вода · Мягкий угол'),
+      cue: t('Look for room to place a short diagonal volley.', 'Ищите место для короткого удара с лёта по диагонали.') },
+    { id: 'rush', name: t('Air · Net Rush', 'Воздух · Атака у сетки'),
+      cue: t('Look for the opening into the front corner.', 'Ищите возможность сыграть в передний угол.') },
+  ] as const;
+  const status: Record<DisciplineReadiness, string> = {
+    'rank-required': t('Needs permanent rank', 'Нужен постоянный ранг'),
+    'learning-required': t('Technique not learned', 'Приём не изучен'),
+    'fluency-required': t('Needs ordinary Live evidence after the fourth title', 'Нужно подтверждение в обычном Live после четвёртого титула'),
+    'point-required': t('Needs a free point', 'Нужно свободное очко'),
+    ready: t('Available to equip', 'Можно оснастить'),
+    equipped: t('Equipped for ordinary Live', 'Оснащена для обычного Live'),
+  };
+  return <details className="lw-mentor-disciplines" data-testid="lw-mentor-disciplines">
+    <summary data-testid="lw-mentor-disciplines-open">{t('Prepare a career specialization', 'Подготовить специализацию для карьеры')}</summary>
+    <small>{t('This exhibition rehearses positioning only. Build and prove your specialization in the regular career.',
+      'Здесь отрабатывается только расстановка. Развивайте и подтверждайте специализацию в обычной карьере.')}</small>
+    {options.map(({id, name, cue}) => {
+      const readiness = bridge.readiness[id];
+      return <div className="lw-mentor-discipline" key={id}>
+        <small>{cue}</small>
+        <button type="button" className="x2-btn is-small" data-testid={`lw-mentor-discipline-${id}`}
+          data-readiness={readiness} onClick={event => bridge.open(id, event.detail === 0)}>
+          <strong>{name}</strong><span>{status[readiness]}</span>
+        </button>
+      </div>;
+    })}
+  </details>;
+}
+
+function MentorReturn({ state, club, view, t, ru, search, host, allowSide, onOpen, onOpenChapter, disciplines }: {
   state: DeltaState; club: number; view: NonNullable<ReturnType<typeof mentorReturn>>;
   t: T; ru: boolean; search: string; host: string; allowSide: boolean; onOpen: OpenExhibition; onOpenChapter?: OpenChapter;
+  disciplines?: MentorDisciplineBridge;
 }) {
   const [rivalChoice, setRivalChoice] = useState<string>();
   const [preset, setPreset] = useState<'lesson' | 'compare' | 'custom'>('lesson');
@@ -196,11 +239,12 @@ function MentorReturn({ state, club, view, t, ru, search, host, allowSide, onOpe
       : <ClubExhibitionPreparation key={rival.name} ru={ru} t={t} allowSide={allowSide}
           allowRivalChoices={choices} gearOptions={clubExhibitionGearOptions(state, search, host)}
           open={(plan, side, rivalChoices, opener, keyboard, gear) => onOpen(club, rival.name, plan, side, rivalChoices, opener, keyboard, gear)} />}
+    {disciplines && <MentorDisciplines bridge={disciplines} t={t} />}
     {chapter !== undefined && <StoryLink state={state} ru={ru} chapter={chapter} onOpen={onOpenChapter} testId="lw-mentor-chapter" />}
   </div>;
 }
 
-export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextIntent, liveTitleRecord, disabled = false, showSeason = true, initialProfile, exhibitSearch, exhibitHost, exhibitSide = false, onExhibition, mentorInvitations = false }: {
+export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextIntent, liveTitleRecord, disabled = false, showSeason = true, initialProfile, exhibitSearch, exhibitHost, exhibitSide = false, onExhibition, mentorInvitations = false, mentorDisciplines }: {
   state: DeltaState; ru: boolean; t: T; onOpenChapter?: OpenChapter;
   onPreparePair?: (choice: MatchChoice, keyboard: boolean) => void;
   nextIntent?: NextMatch | null;
@@ -214,6 +258,7 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
   exhibitSide?: boolean;
   onExhibition?: OpenExhibition;
   mentorInvitations?: boolean;
+  mentorDisciplines?: MentorDisciplineBridge;
 }) {
   const clubs = worldBook(state, ru);
   const reached = clubs.flatMap(c => c.pairs);
@@ -337,7 +382,7 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
                 </div>}
                 {club.status !== 'locked' && <ClubMentor index={club.index} ru={ru} />}
                 {invitation && onExhibition && <MentorReturn state={state} club={club.index} view={invitation}
-                  t={t} ru={ru} host={exhibitHost ?? ''} search={exhibitSearch ?? ''} allowSide={exhibitSide} onOpen={onExhibition} onOpenChapter={onOpenChapter} />}
+                  t={t} ru={ru} host={exhibitHost ?? ''} search={exhibitSearch ?? ''} allowSide={exhibitSide} onOpen={onExhibition} onOpenChapter={onOpenChapter} disciplines={mentorDisciplines} />}
                 {(() => {
                   const legacy = clubLegacy(state, club.index);
                   if (!legacy) return null;
