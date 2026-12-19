@@ -47,7 +47,7 @@ import { X3PairArt } from '../waveX3/X3PairArt';
 import { PairArt } from './PairArt';
 import { LivingPlans, PLAN_LABELS } from './LivingPlans';
 import { usesTitleSeries } from '../v10d/career';
-import { savedSetCopy, savedSetPhase } from './savedSetPresentation';
+import { blockedRecordedSet, savedSetCopy, savedSetPhase } from './savedSetPresentation';
 import { livePairPlan } from './livePairPlan';
 import './livingMatchday.css';
 import { activePartner, ARENA_NAMES, firstWinCaseGoal, livingArenaAvailable, pairStyle, titleProgress, styleTail, venueName, type MatchChoice, type MatchSelection, type NextMatch, type T } from './waveX2Model';
@@ -196,6 +196,17 @@ export function WaveX2Matchday({
     candidateDraft.seq === state.matchSeq + 1 && candidateDraft.frontierIndex === state.cleared &&
     FRONTIERS[state.cleared]?.champion.name === candidateDraft.rivalName);
   const needsDiscardConfirmation = Boolean(safeDraftExit && (checkpoint?.attempts.length || protectOrdinaryLiveDraft || protectTitleLiveDraft));
+  const blockedSet = blockedRecordedSet(candidateDraft, {
+    confirmedDiscard: Boolean(clubhouse && integratedSporting && canPlayLive && needsDiscardConfirmation && checkpoint?.attempts.length),
+    checkpointFailed: liveCheckpointProblem, finished: Boolean(finished),
+  });
+  const resumeFromKeyboard = useRef(false);
+  useEffect(() => {
+    if (blockedSet && !disabled && resumeFromKeyboard.current) {
+      resumeFromKeyboard.current = false;
+      returnAction.current?.focus();
+    }
+  }, [blockedSet, disabled]);
   useEffect(() => {
     if (!focusAfterDiscard.current || state.draft || disabled) return;
     focusAfterDiscard.current = false;
@@ -930,8 +941,9 @@ export function WaveX2Matchday({
           </>
         ) : (
           <>
-            {canPlayLive && !finished && (
-              <button type="button" className="x2-cta is-block" data-testid="wx-play-live" ref={returnAction} disabled={disabled} onClick={onStartLive}>
+            {canPlayLive && !finished && !blockedSet && (
+              <button type="button" className="x2-cta is-block" data-testid="wx-play-live" ref={returnAction} disabled={disabled}
+                onClick={event => { resumeFromKeyboard.current = event.detail === 0; onStartLive(); }}>
                 <Play size={18} aria-hidden="true" />
                  {savedPhase === 'blocked' ? t('Try resuming live set', 'Попробовать продолжить сет')
                   : checkpoint?.attempts.length ? t('Resume live set', 'Продолжить сет') : t('Play live set', 'Играть сет')}
@@ -949,6 +961,7 @@ export function WaveX2Matchday({
                   {t('Quick result', 'Быстрый результат')}
                 </button>}
                 <button type="button" className="x2-btn is-quiet" data-testid="wx-cancel-prep" disabled={disabled}
+                  ref={blockedSet ? returnAction : undefined} aria-describedby={blockedSet ? 'wx-saved-set-status' : undefined}
                   onClick={event => {
                     if (needsDiscardConfirmation) discardDialog.current?.showModal();
                     else discard(event.detail === 0);
@@ -958,7 +971,7 @@ export function WaveX2Matchday({
                 </button>
               </div>
             )}
-            {savedSet ? <p className="x2-small" data-testid="wx-saved-set-status">{savedSet.detail}</p>
+            {savedSet ? <p className="x2-small" id="wx-saved-set-status" data-testid="wx-saved-set-status">{savedSet.detail}</p>
               : checkpoint?.attempts.length ? (
               <p className="x2-small">{t('Played points are saved. The active point restarts.', 'Сыгранные очки сохранены. Текущий розыгрыш начнётся заново.')}</p>
             ) : null}

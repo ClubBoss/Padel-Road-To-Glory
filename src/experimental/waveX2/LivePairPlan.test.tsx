@@ -714,6 +714,38 @@ it('never promises that a failed Live checkpoint can resume or is fresh setup, e
   expect(await authority.read(fresh.row.careerId)).toEqual(persisted.row);
 });
 
+it('offers the existing confirmed discard instead of a dead retry only for a known blocked ordinary recorded checkpoint', async () => {
+  const authority = new MemoryAuthority();
+  const career = new CandidateCareer(authority, true, true, incExtension('phase2-200', 2), true, false,
+    { integratedRpgV1: true, integratedDepthPilot: true, staminaCareer: true });
+  const fresh = await career.open(careerStart);
+  expect(await career.write(fresh, { type: 'prepare', args: [false, 'balanced'], courtSideV1: 'right' })).toBe('applied');
+  const persisted = await career.open();
+  const state = persisted.save.delta;
+  expect(state.draft).toMatchObject({ champion: false, heroMasteryV1: 6, staminaCareerV1: 1 });
+  const checkpoint: NonNullable<Parameters<typeof WaveX2Matchday>[0]['checkpoint']> = {
+    slot: 'view-fixture', setupDigest: 'failed-restore-fixture',
+    attempts: [{ spec: { server: 'alex', deuce: true, attempt: 1 }, ticks: 1, inputs: [] }],
+  };
+  const view = (props: Partial<Parameters<typeof WaveX2Matchday>[0]> = {}) =>
+    render({ state, clubhouse: true, premiumProgram: true, safeDraftExit: true, integratedSporting: true,
+      checkpoint, ...props }, persisted.save.rpg);
+  expect(view()).toContain('Resume live set');
+  for (const lang of [{}, { ru: true, t: tRu }]) {
+    const failed = view({ liveCheckpointProblem: true, ...lang });
+    expect(failed).not.toContain('data-testid="wx-play-live"');
+    expect(failed).not.toContain('data-testid="wx-canonical-result"');
+    expect(failed).toContain('data-testid="wx-discard-dialog"');
+    expect(failed).toContain('data-testid="wx-discard-keep"');
+    expect(failed).toContain('data-testid="wx-discard-confirm"');
+  }
+  expect(view({ integratedSporting: false, liveCheckpointProblem: true })).toContain('Try resuming live set');
+  const done = view({ liveCheckpointProblem: true, finished: {} as NonNullable<Parameters<typeof WaveX2Matchday>[0]['finished']> });
+  expect(done).toContain('data-testid="wx-recover-live"');
+  expect(done).not.toContain('data-testid="wx-discard-dialog"');
+  expect(await authority.read(persisted.row.careerId)).toEqual(persisted.row);
+});
+
 it('shows actual Arena cup lock progress ahead of the qualifying ordinary Quick action, never an unsupported cup', async () => {
   const { fresh } = await createCareer();
   const crown = {...fresh.save.delta,cleared:4,localWins:0,sportResearch:undefined};

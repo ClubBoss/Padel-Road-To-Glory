@@ -104,7 +104,7 @@ import { applyKitFitting, kitFittingCommitted, kitFittingEnabled, type KitFittin
 import { revealGearCollection } from './CollectionPanel';
 import type { TrainingFocusRequest } from './trainingFocus';
 import { WaveX2Career } from './WaveX2Career';
-import { savedSetPhase } from './savedSetPresentation';
+import { blockedRecordedSet, blockedRecordedSetCopy, savedSetPhase } from './savedSetPresentation';
 import { WaveX2Home } from './WaveX2Home';
 import { livingArenaAvailable, WaveX2Matchday } from './WaveX2Matchday';
 import { earnedCaseForLastSet, matchIntent, nextMatch, rematchSelection, type MatchChoice, type MatchSelection, type T } from './waveX2Model';
@@ -1653,7 +1653,10 @@ export function WaveX2CareerView({
       />}
       {problemText && !blockedReceipt && !(clubhouse && living && resultB && modal) && (
         <div role="alert" className="x2-alert">
-          <span>{clubhouse && liveCheckpointProblem && !finished
+          <span>{blockedRecordedSet(state.draft, {
+            confirmedDiscard: Boolean(clubhouse && integratedRpg && canPlayLive && safeDraftExit && checkpoint?.attempts.length),
+            checkpointFailed: Boolean(liveCheckpointProblem), finished: Boolean(finished),
+          }) ? blockedRecordedSetCopy(t) : clubhouse && liveCheckpointProblem && !finished
             ? t('This saved Live set could not be resumed. A Quick result is not available for this set.',
               'Сохранённый живой сет не удалось продолжить. Быстрый результат для него недоступен.')
             : problemText}</span>

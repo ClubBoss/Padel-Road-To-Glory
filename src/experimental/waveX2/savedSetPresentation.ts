@@ -1,4 +1,25 @@
+import { isCombinedRpgMark } from '../livePractice/heroMasteryV1';
+import type { DeltaMatchDraft } from '../w19/deltaEngine';
 import type { T } from './waveX2Model';
+
+type RecordedDraft = Pick<DeltaMatchDraft, 'selected' | 'champion' | 'arenaEvent' | 'heroMasteryV1'>;
+
+/** Only the known failed replay of an ordinary recorded setup, never a
+ * loading/storage interruption, a finished receipt, or a legacy Quick set. */
+export function blockedRecordedSet(draft: RecordedDraft | null | undefined, state: {
+  confirmedDiscard: boolean; checkpointFailed: boolean; finished: boolean;
+}): boolean {
+  return Boolean(state.confirmedDiscard && state.checkpointFailed && !state.finished &&
+    draft?.selected && draft.champion === false && draft.arenaEvent === undefined &&
+    isCombinedRpgMark(draft.heroMasteryV1));
+}
+
+export function blockedRecordedSetCopy(t: T) {
+  return t(
+    'This saved Live set could not be resumed. To prepare again, choose Discard set and confirm. The rest of your career is kept.',
+    'Сохранённый сет не удалось продолжить. Чтобы подготовиться заново, удалите этот сет через подтверждение. Остальной прогресс карьеры сохранится.',
+  );
+}
 
 export type SavedSetPhase = 'prepared' | 'paused' | 'result' | 'quick' | 'blocked';
 
