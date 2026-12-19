@@ -7,6 +7,7 @@ import type { CandidateSave } from '../liveSettlement/candidateSave';
 import type { LiveMatchRecord } from '../liveSettlement/record';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { DELTA_PLANS, postCrownOrdinaryLivePair } from '../w19/deltaEngine';
+import { readCrownDisciplines, type CrownDisciplineProof } from './crownDisciplines';
 import { CROWN_SERIES_RIVALS } from './postCrownSeries';
 
 export const CROWN_MASTERY_FLAG = 'careerMastery1';
@@ -22,6 +23,7 @@ export type CrownMasteryRound = Readonly<{
 }>;
 export type CrownMastery = Readonly<{
   version: 1; career: string; startedAfter: number; rounds: readonly CrownMasteryRound[];
+  disciplines?: readonly CrownDisciplineProof[];
 }>;
 
 export function suggestedCrownPlan(rival: string, used?: MatchPlan): MatchPlan {
@@ -82,7 +84,7 @@ function parseRound(value: unknown): CrownMasteryRound | undefined {
 
 export function readCrownMastery(value: unknown, save: CandidateSave): CrownMastery | undefined {
   if (!value || typeof value !== 'object' || !save.rpg || save.delta.cleared !== FRONTIERS.length) return;
-  const { version, career, startedAfter, rounds } = value as CrownMastery;
+  const { version, career, startedAfter, rounds, disciplines } = value as CrownMastery;
   if (version !== 1 || career !== save.identity || !Number.isSafeInteger(startedAfter) || startedAfter < FRONTIERS.length ||
       startedAfter > save.delta.matchSeq || !Array.isArray(rounds) || rounds.length > 2) return;
   const accepted: CrownMasteryRound[] = [];
@@ -100,5 +102,8 @@ export function readCrownMastery(value: unknown, save: CandidateSave): CrownMast
     }
     accepted.push(round);
   }
-  return {version, career, startedAfter, rounds: accepted};
+  const proved = disciplines === undefined || accepted.length !== 2 ? undefined
+    : readCrownDisciplines(disciplines, save, accepted[1]!.seq);
+  if (disciplines !== undefined && !proved) return;
+  return {version, career, startedAfter, rounds: accepted,...(proved ? {disciplines:proved} : {})};
 }

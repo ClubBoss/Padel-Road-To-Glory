@@ -4,12 +4,14 @@ import { hasHeroMasteryMark, INTEGRATED_RPG_V4, INTEGRATED_RPG_V5, isCombinedRpg
 import { d23RivalPolicyForOrdinaryLive } from '../livePractice/d23RivalAdapter';
 import { hasOpponentPolicyMark, matchesOpponentPolicyMark } from '../livePractice/opponentPolicyV1';
 import { appliedTrialClaim, signVerifiedTrial, type VerifiedTrialPartner } from './verifiedTrialPartner';
-import { advanceCrownMastery, beginCrownMastery } from '../livingWorld7/crownMastery';
+import { earnedCrownDisciplines } from '../livingWorld7/crownDisciplines';
+import { applyLiveSpecialization } from '../talentV03/liveSpecialization';
+import { advanceCrownMastery, beginCrownMastery, canOpenCrownMastery } from '../livingWorld7/crownMastery';
 import { cancelCrownSeries, playCrownSeriesRound, startCrownSeries } from '../livingWorld7/postCrownSeries';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import { validChangeover } from './liveChangeover';
 import { buildPointPlan, pointPlanReviewKey, POINT_PLAN_COST, type PointPlanId } from '../../lib/legacies/pointPlans';
-import { allocate, creditSet, creditTraining, freshRpg, learnAngle, learnNetRush, toggleAngle, toggleNetRush, type Axis } from '../../lib/legacies/progression';
+import { allocate, creditSet, creditTraining, freshRpg, learnAngle, learnNetRush, toggleAngle, toggleNetRush, type Axis, type TechniqueId } from '../../lib/legacies/progression';
 import { computeChecksum } from '../../adapters/storage/saveStorage';
 import { archiveTier, buyArchiveCase, equipArchiveModel } from '../bplus/archive';
 import { createArchiveCareer } from '../v10g/sportFirst';
@@ -29,6 +31,7 @@ import { checkpointScale } from './finishCareer';
 
 export type CandidateAction =
   | {type:'crown-mastery-start'}
+  | {type:'apply-live-specialization'; technique:TechniqueId}
   | {type:'choose-racket-v1'; reviewed:RacketReviewV1; model:RacketModelChoiceV1; revision:number}
   | {type:'sign-trial-partner'; matchId:string; partner:string}
   | {type:'crown-series-start'; first:string}
@@ -164,6 +167,14 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
       if (!fact || fact.matchId!==action.matchId || fact.tried!==action.partner) return null;
       delta=signVerifiedTrial(s,fact);
       break;
+    }
+    case 'apply-live-specialization': {
+      if (!save.rpg || save.reservation !== null || !canOpenCrownMastery(save) ||
+          (action.technique !== 'angle' && action.technique !== 'rush')) return null;
+      const fluent = save.crownMastery?.career === save.identity &&
+        Boolean(save.crownMastery.disciplines?.some(proof=>proof.technique===action.technique));
+      const rpg = applyLiveSpecialization(save.rpg,action.technique,fluent);
+      return rpg !== save.rpg ? {...save,rpg} : null;
     }
     case 'crown-mastery-start': {
       const mastery = beginCrownMastery(save);
@@ -349,7 +360,7 @@ export class CandidateCareer {
 
   async writeSnapshot(snapshot: CandidateSnapshot, action: CandidateAction, now?: number):
     Promise<{ status: 'applied'; snapshot: CandidateSnapshot } | { status: Exclude<CandidateWrite, 'applied'> }> {
-    if (action.type === 'crown-mastery-start' && !this.masteryPilot) return { status: 'rejected' };
+    if ((action.type === 'crown-mastery-start' || action.type === 'apply-live-specialization') && !this.masteryPilot) return { status: 'rejected' };
     if (action.type === 'choose-racket-v1' && !this.allowsRacketChoice()) return {status:'rejected'};
     if (action.type === 'prepare' && action.courtSideV1 !== undefined && !this.allowCourtSide) return { status: 'rejected' };
     if (action.type==='sign-trial-partner') {
@@ -447,7 +458,7 @@ export class CandidateCareer {
         return payload.reservation === reservation || (result?.source === 'live' &&
           result.receipt?.reservation === reservation && result.receipt?.matchId === record.matchId);
       },
-      mutate: (verifiedRecord, outcome) => raw => {
+      mutate: (verifiedRecord, outcome, points) => raw => {
         const save = decodeCandidate(raw,this.staminaPilot,this.masteryPilot);
         if (!save) throw new Error('invalid disposable career');
         if (save.result?.source === 'live' && save.result.receipt.matchId === verifiedRecord.matchId) return { reject: 'already' };
@@ -466,7 +477,10 @@ export class CandidateCareer {
         }
         const mastered = this.masteryPilot && next.crownMastery
           ? { ...next, crownMastery: advanceCrownMastery(next, verifiedRecord) } : next;
-        return { payload: encodeCandidate(this.extension ? this.extension.reconcile(mastered) : mastered) };
+        const disciplines = this.masteryPilot ? earnedCrownDisciplines(mastered,verifiedRecord,points) : undefined;
+        const prepared = disciplines && mastered.crownMastery
+          ? {...mastered,crownMastery:{...mastered.crownMastery,disciplines}} : mastered;
+        return { payload: encodeCandidate(this.extension ? this.extension.reconcile(prepared) : prepared) };
       },
     });
   }

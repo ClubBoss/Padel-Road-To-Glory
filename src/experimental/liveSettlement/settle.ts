@@ -3,7 +3,7 @@ import type { ApplyResult } from './career';
 import { hasReceipt, type CareerStore } from './career';
 import { careerIdentityOf, liveMutation } from './career';
 import { syncMirror, type CareerAuthority, type KVLike, type SettleArgs } from './authority';
-import { verifyLiveRecord, type LiveMatchRecord, type LiveOutcome, type RejectReason } from './record';
+import { verifyLiveRecord, type LiveMatchRecord, type LiveOutcome, type RejectReason, type VerifyResult } from './record';
 
 /**
  * Settlement orchestration. In THIS branch persistent live rewards are disabled: the career application only records a
@@ -93,13 +93,13 @@ export async function reconcile(deps: ReconcileDeps): Promise<{ finished: string
  * writer elsewhere fails closed at the authority, and a non-adopting writer that clobbers the localStorage copy is repaired
  * from the authority by `syncMirror`. `applied` is final, not provisional.
  */
-export async function settleLiveAtomic(record: LiveMatchRecord, authority: CareerAuthority, opts: { owner?: string; now?: () => number; kv?: KVLike; mutate?: (record: LiveMatchRecord, outcome: LiveOutcome) => SettleArgs['mutate']; careerId?: string; accepts?: SettleArgs['accepts'] } = {}): Promise<SettleStatus> {
+export async function settleLiveAtomic(record: LiveMatchRecord, authority: CareerAuthority, opts: { owner?: string; now?: () => number; kv?: KVLike; mutate?: (record: LiveMatchRecord, outcome: LiveOutcome, points: Extract<VerifyResult, {ok:true}>['points']) => SettleArgs['mutate']; careerId?: string; accepts?: SettleArgs['accepts'] } = {}): Promise<SettleStatus> {
   const verified = verifyLiveRecord(record);
   if (!verified.ok) return { status: 'rejected', reason: verified.reason, recoverable: verified.recoverable };
   let res;
   try {
     res = await authority.settle({ careerId: opts.careerId ?? careerIdentityOf(record.slot), slot: record.slot, matchId: record.matchId, outcomeDigest: record.outcomeDigest,
-      owner: opts.owner ?? newOwner(), at: (opts.now ?? Date.now)(), mutate: opts.mutate?.(record, verified.outcome) ?? liveMutation(record), accepts: opts.accepts });
+      owner: opts.owner ?? newOwner(), at: (opts.now ?? Date.now)(), mutate: opts.mutate?.(record, verified.outcome, verified.points) ?? liveMutation(record), accepts: opts.accepts });
   } catch { return { status: 'pending', matchId: record.matchId, reason: 'error' }; }
   if (opts.kv && (res.status === 'applied' || res.status === 'duplicate')) await syncMirror(authority, opts.careerId ?? careerIdentityOf(record.slot), opts.kv);
   switch (res.status) {

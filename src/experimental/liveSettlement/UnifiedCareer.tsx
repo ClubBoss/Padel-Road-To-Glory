@@ -568,6 +568,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
         crownMastery={crownMastery && save.rpg && state.cleared === FRONTIERS.length ? {
           book: save.crownMastery, available: canOpenCrownMastery(save),
           start: () => { void change({ type: 'crown-mastery-start' }); },
+          specialize: technique => change({type:'apply-live-specialization',technique}),
         } : undefined}
         closure={closure}
         experience={experience}

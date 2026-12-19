@@ -1,6 +1,8 @@
+import { writeFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { creditSet, freshRpg, level } from '../../lib/legacies/progression';
 import { incExtension } from '../incrementalV02/extension';
+import { legalDisciplinePoint } from '../livingWorld7/crownDisciplines';
 import { advanceCrownMastery } from '../livingWorld7/crownMastery';
 import { CROWN_SERIES_RIVALS } from '../livingWorld7/postCrownSeries';
 import { CONVERGENCE_SCALE } from '../livePractice/sportingSetup';
@@ -32,8 +34,7 @@ function earnedFourthTitle(): CandidateSave {
 }
 const fixture=earnedFourthTitle();
 
-async function open(save:CandidateSave, crownMastery=true) {
-  const authority=new MemoryAuthority();
+async function open(save:CandidateSave, crownMastery=true, authority=new MemoryAuthority()) {
   await authority.adopt(CANDIDATE_SLOT,encodeCandidate(save));
   return new CandidateCareer(authority,true,true,ext,true,false,{
     integratedRpgV1:true,integratedDepthPilot:true,staminaCareer:true,crownMastery,
@@ -88,7 +89,8 @@ it('credits only distinct verified Live wins with contrasting opening plans and 
   expect(first.finished.save.crownMastery?.rounds).toEqual([
     {rival:bruno,matchId:first.record.matchId,seq:first.record.setup.seq,plan:'patient_defense',side:'left',angle:0,rush:0},
   ]);
-  const reopened=await open(first.finished.save);
+  const authority = new MemoryAuthority();
+  const reopened=await open(first.finished.save,true,authority);
   const second=await live(reopened,santi,'net_pressure','right');
   expect(second.record.outcome.winner).toBe('near');
   expect(second.finished.save.crownMastery?.rounds.map(g=>[g.rival,g.plan,g.side])).toEqual([
@@ -109,6 +111,52 @@ it('credits only distinct verified Live wins with contrasting opening plans and 
   const book=tampered.crownMastery!;
   const fake={...tampered,crownMastery:{...book,rounds:[book.rounds[0]!,{...book.rounds[1]!,plan:'balanced' as const}]}};
   expect(decodeCandidate(encodeCandidate(fake),true,true)).toBeNull();
+
+  // Continue the same bounded engineered career at the existing cap. Use its
+  // eight already earned points through public CandidateCareer writes only.
+  expect(await reopened.write(await reopened.open(),{type:'apply-live-specialization',technique:'angle'})).toBe('rejected');
+  for (let i=0; i<3; i++) for (const axis of ['control','agility'] as const)
+    expect(await reopened.write(await reopened.open(),{type:'allocate',axis})).toBe('applied');
+  for (const type of ['learn-angle','learn-net-rush','toggle-angle','toggle-net-rush'] as const)
+    expect(await reopened.write(await reopened.open(),{type})).toBe('applied');
+  const before=await reopened.open();
+  expect(before.save.crownMastery?.disciplines).toBeUndefined();
+  const played=await live(reopened,santi,'net_pressure','left');
+  const verified=verifyLiveRecord(played.record);
+  if (!verified.ok) throw new Error('proof record invalid');
+  const airPoint=legalDisciplinePoint(verified.points,'rush');
+  expect(airPoint).toBe(20);
+  expect(legalDisciplinePoint(verified.points,'angle')).toBeUndefined();
+  const after=await reopened.open();
+  if (process.env.PADEL_CROWN_DISCIPLINE_EVIDENCE) {
+    writeFileSync(process.env.PADEL_CROWN_DISCIPLINE_EVIDENCE,JSON.stringify({
+      scope:'engine-authored disposable four-title carrier; no owner save, human/device evidence, or distribution',
+      before:before.row,after:after.row,record:played.record,claim:await authority.claim(played.record.slot),
+    }));
+  }
+  expect(after.save.crownMastery?.disciplines).toEqual([{
+    technique:'rush',rival:santi,matchId:played.record.matchId,seq:played.record.setup.seq,plan:'net_pressure',
+    side:'left',tier:2,point:20,
+  }]);
+  expect(after.save.rpg!.xp).toBe(168 + (played.record.outcome.winner==='near' ? 12 : 10));
+  expect(after.save.delta.titles).toBe(before.save.delta.titles);
+  expect(after.save.delta.arenaMedals).toEqual(before.save.delta.arenaMedals);
+  expect(encodeCandidate(after.save)).toBe(after.row.payload);
+  expect(await reopened.write(after,{type:'apply-live-specialization',technique:'angle'})).toBe('rejected');
+  expect(await reopened.write(after,{type:'apply-live-specialization',technique:'rush'})).toBe('applied');
+  const air=await reopened.open();
+  expect(air.save.rpg).toMatchObject({learnedAngle:true,learnedNetRush:true,activeNetRush:true,activeAngle:false});
+  expect(air.save.rpg?.ranks).toEqual(before.save.rpg?.ranks);
+  expect(air.save.rpg?.earnedSets).toEqual(after.save.rpg?.earnedSets);
+  expect(air.save.delta).toEqual(after.save.delta);
+  expect(await reopened.write(air,{type:'prepare',postCrownLive:true,args:[false,'net_pressure',undefined,false,santi]})).toBe('applied');
+  const draft=await reopened.open();
+  expect(await reopened.write(draft,{type:'apply-live-specialization',technique:'rush'})).toBe('rejected');
+  expect(preparedLiveSetup(draft.save.delta,draft.save.rpg)?.progression).toMatchObject({angle:false,tendency:'net_attacker',mastery:{rush:2}});
+  const wrongMatch={...after.save,crownMastery:{...after.save.crownMastery!,
+    disciplines:[{...after.save.crownMastery!.disciplines![0]!,matchId:before.save.rpg!.earnedSets.at(-1)!}]}};
+  expect(decodeCandidate(encodeCandidate(wrongMatch),true,true)).toBeNull();
+
 });
 
 it('keeps ordinary Quick at its old authority and never treats it as mastery', async () => {

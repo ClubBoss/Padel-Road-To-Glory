@@ -12,6 +12,8 @@ import type { VerifiedTrialPartner } from '../liveSettlement/verifiedTrialPartne
 import { trialResultTarget } from './trialResultTarget';
 import { applyPastSeriesCase, pastSeriesCaseEnabled } from './pastSeriesCase';
 import { CrownMasteryCard } from '../livingWorld7/CrownMasteryCard';
+import type { CrownDisciplineProof } from '../livingWorld7/crownDisciplines';
+import { liveSpecializationOption } from '../talentV03/liveSpecialization';
 import type { CrownMastery } from '../livingWorld7/crownMastery';
 import type { CrownSeriesControls } from '../livingWorld7/CrownClubSeries';
 import { canRememberCrownPreparation, crownPreparationPreference, crownSeriesPreparation, currentCrownSeriesPreparation, durableCrownPreparation,
@@ -257,7 +259,8 @@ export function WaveX2CareerView({
   sessionPace?: boolean;
   onCanonical: () => Promise<unknown>;
   crownSeries?: CrownSeriesControls;
-  crownMastery?: { book?: CrownMastery; available: boolean; start: () => void };
+  crownMastery?: { book?: CrownMastery; available: boolean; start: () => void;
+    specialize: (technique: TechniqueId) => Promise<DeltaState | undefined> };
   careerEvolution?: boolean;
   onDiscard: () => Promise<unknown>;
   onRecover: () => Promise<unknown>;
@@ -424,6 +427,21 @@ export function WaveX2CareerView({
     if (courtSideEnabled) setCourtSide(side);
     rememberPreparation(target);
     goFromControl('matchday', keyboard);
+  }
+
+  async function prepareCrownDiscipline(proof: CrownDisciplineProof, keyboard: boolean) {
+    if (!convergence || !crownMastery?.available || !crownMastery.book?.disciplines?.includes(proof) ||
+        !preparationNamespace || !developmentPreparationEnabled || !postCrownLive ||
+        disabled || pendingPlay || modal || onReopen || problemText) return;
+    const option = liveSpecializationOption(convergence.rpg,proof.technique,true);
+    if (option.status !== 'ready' && option.status !== 'equipped') return;
+    if (!developmentPreparationTarget(state,{rivalName:proof.rival,champion:false},'live',proof.plan,proof.side,true)) return;
+    if (option.status === 'ready') {
+      const committed = await crownMastery.specialize(proof.technique);
+      if (!committed || committed.matchSeq !== state.matchSeq || committed.athlete.createdAtMs !== state.athlete.createdAtMs ||
+          committed.draft || committed.tour?.active) return;
+    }
+    prepareCrownMasteryRival(proof.rival,proof.plan,proof.side,keyboard);
   }
 
   function chooseMatchday(choice: MatchChoice) {
@@ -2056,7 +2074,9 @@ export function WaveX2CareerView({
             crownMasteryPanel={crownMastery && clubhouse && !problemText && !onReopen
               ? <CrownMasteryCard t={t} ru={ru} book={crownMastery.book}
                   available={Boolean(crownMastery.available && postCrownLive && !disabled && !pendingPlay && !modal && preparationNamespace)}
-                  start={crownMastery.start} prepare={prepareCrownMasteryRival} /> : undefined}
+                  start={crownMastery.start} prepare={prepareCrownMasteryRival}
+                  discipline={convergence ? {rpg:convergence.rpg,prepare:prepareCrownDiscipline,
+                    review: keyboard=>goFromControl('athlete',keyboard,'talents')} : undefined} /> : undefined}
             crownTraining={crownTrainingTarget ? { rival: crownTrainingTarget.rival, open: keyboard => {
               setChoice(undefined);
               rememberPreparation(crownTrainingTarget);

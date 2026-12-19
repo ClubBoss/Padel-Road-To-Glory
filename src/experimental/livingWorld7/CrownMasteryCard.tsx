@@ -1,4 +1,7 @@
 import type { MatchPlan } from '../../core/match/rallyTrace';
+import { level, thresholds, type RpgState } from '../../lib/legacies/progression';
+import { liveSpecializationOption } from '../talentV03/liveSpecialization';
+import type { CrownDisciplineProof } from './crownDisciplines';
 import { PLAN_LABELS } from '../waveX2/LivingPlans';
 import type { T } from '../waveX2/waveX2Model';
 import { CROWN_SERIES_RIVALS } from './postCrownSeries';
@@ -10,9 +13,11 @@ const preparationCue = (rival: string, t: T) => rival === CROWN_SERIES_RIVALS[0]
   : t('Santi varies placement and height; Clara looks for overhead finishes.',
     'Санти меняет направление и высоту ударов, Клара ищет шанс завершить розыгрыш сверху.');
 
-export function CrownMasteryCard({ book, available, ru, t, start, prepare }: {
+export function CrownMasteryCard({ book, available, ru, t, start, prepare, discipline }: {
   book?: CrownMastery; available: boolean; ru: boolean; t: T; start: () => void;
   prepare: (rival: string, plan: MatchPlan, side: 'left' | 'right' | undefined, keyboard: boolean) => void;
+  discipline?: {rpg:RpgState; prepare: (proof: CrownDisciplineProof, keyboard: boolean) => void;
+    review: (keyboard: boolean) => void };
 }) {
   const tactic = (plan: MatchPlan) => PLAN_LABELS[ru ? 'ru' : 'en'][plan];
   const complete = book?.rounds.length === 2;
@@ -52,6 +57,51 @@ export function CrownMasteryCard({ book, available, ru, t, start, prepare }: {
           </li>;
         })}
       </ul>
+      {complete && discipline && <section className="mt-3" aria-label={t('Career specializations','Карьерные специализации')}>
+        <h4 className="x2-h3">{t('Career specializations','Карьерные специализации')}</h4>
+        {level(discipline.rpg) < thresholds.length ? <p className="x2-small">
+          {t('At the existing level cap, prove an equipped Tier 2 technique in ordinary Live.',
+            'На предельном уровне примените в обычном сете на корте оснащённый приём II ступени.')}
+        </p> : <>
+          <p className="x2-small">{t('Make a playable shot with the equipped technique in ordinary Live. Winning the set is not required.',
+            'В обычном сете на корте сыграйте оснащённым приёмом так, чтобы мяч остался в игре. Победа не нужна.')}</p>
+          <ul className="grid gap-3">
+            {(['angle','rush'] as const).map(technique => {
+              const label = technique === 'angle' ? t('Water · Soft Angle','Вода · Мягкий угол')
+                : t('Air · Net Rush','Воздух · Рывок к сетке');
+              const other = technique === 'angle' ? t('Net Rush','Рывок к сетке') : t('Soft Angle','Мягкий угол');
+              const proof = book.disciplines?.find(candidate=>candidate.technique===technique);
+              const option=liveSpecializationOption(discipline.rpg,technique,Boolean(proof));
+              return <li key={technique} className="x2-inset" data-testid={`crown-discipline-${technique}`}>
+                <strong>{label}</strong>
+                {proof ? <>
+                  <p className="x2-small">{t(
+                    `Verified vs ${proof.rival}, point ${proof.point} · Tier ${proof.tier} · opening plan: ${tactic(proof.plan)}`,
+                    `Подтверждено против ${proof.rival}, розыгрыш ${proof.point} · ступень ${proof.tier} · план: ${tactic(proof.plan)}`)}</p>
+                  {option.status === 'ready' && option.releasesOther && <p className="x2-small">
+                    {t(`Preparing this discipline stows ${other}. Both techniques remain learned. No extra point is spent.`,
+                      `Подготовка снимет приём «${other}». Оба приёма останутся изученными. Дополнительное очко не расходуется.`)}
+                  </p>}
+                  {option.status === 'ready' || option.status === 'equipped'
+                    ? <button className="x2-btn" style={{minHeight:44}} type="button" data-testid="crown-discipline-prepare"
+                        data-technique={technique} disabled={!available}
+                        onClick={event=>discipline.prepare(proof,event.detail===0)}>
+                        {option.status === 'equipped' ? t('Recall this setup','Вернуть эту подготовку')
+                          : t('Equip and recall setup','Оснастить и вернуть подготовку')}
+                      </button>
+                    : <p className="x2-small">{t('Review your current ranks and point budget before equipping.',
+                      'Перед оснащением проверьте текущие ранги и доступные очки.')}</p>}
+                </> : <p className="x2-small">{t('Requires Tier 2 or 3 and a playable application on court.',
+                  'Требуется II или III ступень и успешное применение на корте.')}</p>}
+              </li>;
+            })}
+          </ul>
+          <button type="button" className="x2-btn is-quiet" style={{minHeight:44}} data-testid="crown-discipline-review"
+            disabled={!available} onClick={event=>discipline.review(event.detail===0)}>
+            {t('Review ranks and techniques','К рангам и приёмам')}
+          </button>
+        </>}
+      </section>}
     </> : <button type="button" className="x2-btn" style={{minHeight:44}} data-testid="crown-mastery-start"
       disabled={!available} onClick={start}>{t('Take on the challenge', 'Принять вызов')}</button>}
     {!available && <p className="x2-small">{t('Finish your current activity to prepare another set.',
