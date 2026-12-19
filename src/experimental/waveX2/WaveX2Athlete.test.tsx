@@ -443,3 +443,21 @@ it('flags a real owned Clubhouse upgrade on the existing slot, never during a sa
   expect(render(false)).not.toContain('data-owned-upgrade');
   expect(render(true,{...state,draft:prepareDeltaMatch(state,false,'balanced').draft})).not.toContain('data-owned-upgrade');
 });
+
+it('makes the optional coach discoverable without starting another Home drill while Focus is paused', () => {
+  const noOp = () => {};
+  const state = toggleHomeProgram(startHomeProgram(createArchiveCareer(1000, 'sport-stable'), 'power', true));
+  const render = (s = state, open = true) =>
+    renderToStaticMarkup(<WaveX2Athlete state={s} clubhouse playtest convergence integrity tab="training"
+      disabled={false} ru={false} t={en => en} onCoachPausedHome={open ? noOp : undefined}
+      onTab={noOp} onEquip={noOp} onBuyCase={noOp} onTrainAxis={noOp} onToggleHomeProgram={noOp}
+      onCancelHomeProgram={noOp} onStartCoach={noOp} onImproveAxis={noOp} onSelectSide={noOp}
+      onInviteTrial={noOp} onSwitchPartner={noOp} onChoosePerk={noOp}/>);
+  const html = render();
+  expect(html).toContain('wx-parked-focus-coach');
+  expect(html).toMatch(/data-testid="wx-coach-power"[^>]* disabled=""/);
+  expect(html).toMatch(/data-testid="wx-train-power"[^>]* disabled=""/);
+  expect(render(state, false)).not.toContain('wx-parked-focus-coach');
+  expect(render(toggleHomeProgram(state))).not.toContain('wx-parked-focus-coach');
+  expect(render(startCoach(state,'control'))).not.toContain('wx-parked-focus-coach');
+});

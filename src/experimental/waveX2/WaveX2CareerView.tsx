@@ -116,6 +116,7 @@ import { clubhouseUxEnabled, readLivingMute, readLivingStorySeen, writeLivingMut
 
 import { purchasedKitReview } from './purchasedKitReview';
 import { committedTrainingCyclePreparation, committedShortDrillPreparation, crownTrainingPreparation, developmentPreparationTarget, preparationChoice, readPreparationTarget, resultPreparationTarget, sameOrdinaryLivePreparation, standaloneLivePreparation, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
+import { startReviewedPausedFocusCoach } from './pausedFocusCoach';
 import { resultTrainerInvestment } from './resultTrainerInvestment';
 import { homeMoveOutcome, homeMoveTarget, type HomeMoveRequest } from './homeMovePreparation';
 import { firstWinFreeTrainingTarget, resultWinDevelopmentTarget } from './resultWinDevelopment';
@@ -1664,6 +1665,11 @@ export function WaveX2CareerView({
             onBuyHomeEquipment={incremental ? undefined : (axis: PrimaryAxisId) => void onDevelop(s => buyHomeTrainingEquipment(s, axis))}
             onStartCoach={(axis: PrimaryAxisId) => lifestyleB && chosenDrillSelection.current
               ? void startPrimaryCoach(axis) : void onDevelop(s => startCoach(s, axis))}
+            onCoachPausedHome={lifestyleB && preparationNamespace && preparation?.development === 'live' &&
+              !preparation.champion && preparedIntent?.rivalName === preparation.rival && !crownSeries?.book?.active &&
+              convergence?.earth === undefined && reviewRouteAvailable()
+              ? axis => void onDevelop(current => startReviewedPausedFocusCoach(current, state, axis, preparation,
+                  readPreparationTarget(preparationNamespace))) : undefined}
             onImproveAxis={(axis: PrimaryAxisId) => void onDevelop(s => improveDeltaAxis(s, axis))}
             onSelectSide={(side: CourtSide) => void onDevelop(s => selectDeltaSide(s, side))}
             onInviteTrial={(id: string) => void onDevelop(s => inviteDeltaTrial(s, id))}

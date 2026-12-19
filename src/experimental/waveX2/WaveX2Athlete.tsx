@@ -32,6 +32,7 @@ import { TrainingMatchHandoff, type TrainingMatchTarget } from './TrainingMatchH
 import { AthleteTrainerBudget, type AthleteTrainerBudgetControls } from '../incrementalV02/AthleteTrainerBudget';
 import type { DrillReceipt } from './drillProgress';
 import { requestedTrainingAxis, type TrainingFocusRequest } from './trainingFocus';
+import { pausedFocusCoachQuote } from './pausedFocusCoach';
 import { purchasedKitReview } from './purchasedKitReview';
 import { ReceiptDraws } from './GearDecision';
 import { focusBlock, ppSetProgress, sportCaseReserve } from './economyCopy';
@@ -127,6 +128,7 @@ export function WaveX2Athlete({
   onCancelHomeProgram,
   onBuyHomeEquipment,
   onStartCoach,
+  onCoachPausedHome,
   onImproveAxis,
   onSelectSide,
   onInviteTrial,
@@ -197,6 +199,7 @@ export function WaveX2Athlete({
   /** Omitted in the V0.2 slice, where Home trainers replace the one-off gear. */
   onBuyHomeEquipment?: (axis: PrimaryAxisId) => void;
   onStartCoach: (axis: PrimaryAxisId) => void;
+  onCoachPausedHome?: (axis: PrimaryAxisId) => void;
   onImproveAxis: (axis: PrimaryAxisId) => void;
   onSelectSide: (side: CourtSide) => void;
   onInviteTrial: (id: string) => void;
@@ -408,6 +411,7 @@ export function WaveX2Athlete({
 
   const program = state.development?.home;
   const activeCoach = state.development?.coach;
+  const offerPausedCoach = clubhouse && training && !disabled && !earthActive && onCoachPausedHome;
   const focusExistingDrill = (selected: PrimaryAxisId) => {
     setAxis(selected);
     athleteView.current?.querySelector<HTMLElement>(`[data-testid="wx-axis-${selected}"]`)?.focus();
@@ -858,6 +862,11 @@ export function WaveX2Athlete({
               {clubhouse && training && axis !== program.axis && <button type="button" className="x2-btn is-small" style={{minHeight:44}}
                 data-testid="wx-view-home-drill" onClick={() => focusExistingDrill(program.axis)}>{t('View saved home drill', 'К сохранённой домашней тренировке')}</button>}
               {convergence && <small className="x2-small" data-testid="wx-drill-stop-disclosure">{t('Stopping discards only this unfinished drill. Earned effort stays.', 'Остановка отменит только это занятие. Накопленные усилия сохранятся.')}</small>}
+              {offerPausedCoach && DELTA_AXES.some(a => pausedFocusCoachQuote(state, a)) &&
+                <small className="x2-small" data-testid="wx-parked-focus-coach">
+                  {t('Choose another skill to use a free coach visit. This drill stays paused.',
+                    'Выберите другой навык для бесплатного занятия с тренером. Эта тренировка останется на паузе.')}
+                </small>}
             </div>
           )}
 
@@ -877,8 +886,10 @@ export function WaveX2Athlete({
               const { effort, goal } = effortProgress(state, a, curve);
               const busy = earthActive || capped || (training && Boolean(state.training)) || Boolean(state.development?.home || state.development?.coach || state.draft);
               const gear = Boolean(state.development?.equipment.includes(a));
-              const canCoach = Boolean(state.development && state.development.appointments > 0 && !busy);
-              const coachQuote = convergence && canCoach ? startCoach(state, a).development?.coach : undefined;
+              const regularCoach = Boolean(state.development && state.development.appointments > 0 && !busy);
+              const pausedCoach = offerPausedCoach ? pausedFocusCoachQuote(state, a) : undefined;
+              const canCoach = regularCoach || Boolean(pausedCoach);
+              const coachQuote = pausedCoach ?? (convergence && regularCoach ? startCoach(state, a).development?.coach : undefined);
               const currentEffort = homeCredit(state, a, false, curve);
               const trainer = training && convergence && curve && !onBuyHomeEquipment;
               const focusEffort = homeCredit(state, a, true, curve);
@@ -915,7 +926,7 @@ export function WaveX2Athlete({
               };
               const canPreviewChoices = trainer && !busy && !disabled && focusEffort > 0;
               const focusImpact = canPreviewChoices ? impact(creditEffort(state, a, focusEffort, curve)) : undefined;
-              const coachImpact = canPreviewChoices && coachQuote ? impact(creditEffort(state, a, coachQuote.effort, curve)) : undefined;
+              const coachImpact = (canPreviewChoices || pausedCoach) && coachQuote ? impact(creditEffort(state, a, coachQuote.effort, curve)) : undefined;
               const improvedEffort = state.development ? homeEffort({
                 ...state, development: {...state.development, equipment: [...state.development.equipment, a]}
               }, a) : currentEffort;
@@ -989,10 +1000,11 @@ export function WaveX2Athlete({
                       <button type="button" className="x2-btn" data-testid={`wx-train-ext-${a}`} aria-describedby={focusImpact ? `wx-focus-impact-${a}` : undefined} disabled={disabled || busy} onClick={() => onTrainAxis(a, true)}>
                         {(state.world?.functional ? FOCUSED_HOME_MS : EXTENDED_HOME_MS) / 60000} {t('min focus', 'мин фокус')} · +{focusEffort}{convergence && t(' effort', ' усилий')}
                       </button>
-                      <button type="button" className="x2-btn" data-testid={`wx-coach-${a}`} aria-describedby={coachImpact ? `wx-coach-impact-${a}` : undefined} disabled={disabled || !canCoach} onClick={() => onStartCoach(a)}>
+                      <button type="button" className="x2-btn" data-testid={`wx-coach-${a}`} aria-describedby={coachImpact ? `wx-coach-impact-${a}` : undefined} disabled={disabled || !canCoach} onClick={() => pausedCoach ? onCoachPausedHome?.(a) : onStartCoach(a)}>
                         {coachQuote
                           ? t(`Coach ${COACH_MS / 1000}s · +${coachQuote.effort} effort`, `Тренер ${COACH_MS / 1000} с · +${coachQuote.effort} усилий`)
                           : <>{t('Coach', 'Тренер')} {state.development?.appointments ?? 0}/{COACH_CAP}</>}
+                        {pausedCoach && <small>{t('1 free visit · Home drill stays paused', '1 бесплатный визит · домашняя тренировка останется на паузе')}</small>}
                       </button>
                     </div>
                     {(focusImpact || coachImpact) && <p className="x2-small">
