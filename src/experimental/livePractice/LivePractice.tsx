@@ -12,7 +12,7 @@ import { academyHref, academyRoute, assessBackGlass, clearAcademy, isAcademyStor
 import { sameVisibleCourtFrame, type VisibleCourtFrame } from './visibleCourtFrame';
 import { pointOutcomeSurface } from './pointOutcomeSurface';
 import { courtResultStage, frozenScoreSides, SetResultAction } from './courtResultContinuity';
-import { earnedGameBeat } from './gameBeat';
+import { earnedGameBeat, settledCourtScoreCues, type CourtPointTone } from './gameBeat';
 import { CourtReadiness } from './courtReadiness';
 import { closureFrame, pauseForCourtSettings, resumeClosureDoneAt, settledPointHoldMs } from './pausedPointClosure';
 import { liveSetStatus } from './goldenPoint';
@@ -905,6 +905,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           cueUntilTick = point.tick + ttl;
           update({ cue, cueTier, glassActor, shotActor });
         };
+        const scoreCadence = Boolean(activeVenue && audio && playback.speed === 1 && liveSet && modeRef.current === 'set');
+        let pointTone: CourtPointTone | undefined;
         for (; eventIndex < point.events.length; eventIndex += 1) {
           const event = point.events[eventIndex];
           if (event.kind === 'surface') {
@@ -929,7 +931,11 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             const tone = experience ? courtTone(event, point.serve?.attempt) : baselineTone(event, point.serve?.attempt);
             const impact = clubhouseHud ? spatialCourtImpact(event, point.events[eventIndex - 1], continuousCourt, clubhousePresentation) : courtImpact(event);
             if (tone || impact) foregroundSound = true;
-            audio.play(tone, impact);
+            if (scoreCadence && event.kind === 'point' && (tone === 'point_win' || tone === 'point_loss')) {
+              // Keep material contacts immediate; defer only the point tone to the settled score.
+              pointTone = tone;
+              if (impact) audio.play(undefined, impact);
+            } else audio.play(tone, impact);
             if (hapticsRef.current) {
               const pattern = racketHaptic(event);
               if (pattern) vibrate(pattern);
@@ -1019,10 +1025,11 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             if (fault) update({ cue: 'fault' });
             const settled = liveSetStatus(liveSet, fault);
             const nextGameBeat = clubhouseHud ? earnedGameBeat(display.set, settled, point.result.winner) : undefined;
-            if (activeVenue && audio && playback.speed === 1) {
-              if (fault === 'fault') audio.playCadence('fault');
-              else if (settled.winner) audio.playCadence(settled.winner === 'near' ? 'set_win' : 'set_loss');
-              else if (nextGameBeat) audio.playCadence(nextGameBeat === 'near' ? 'game_win' : 'game_loss');
+            if (scoreCadence && audio) {
+              for (const cue of settledCourtScoreCues(settled, nextGameBeat, pointTone)) {
+                if (cue === 'point_win' || cue === 'point_loss') audio.play(cue);
+                else audio.playCadence(cue);
+              }
             }
             update({ phase: 'ended', authority: 'auto', result: point.result, shots: point.hits, near: liveSet.games.near, far: liveSet.games.far,
               terminal, changeover:allowChangeover && recorder?.changeoverAvailable ? {activeStyle:recorder.setup.styles.near, readout: gameOnePoints?.length ? summarizeLivePoints(gameOnePoints) : undefined} : undefined,
