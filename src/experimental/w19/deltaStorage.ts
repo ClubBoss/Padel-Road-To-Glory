@@ -1,4 +1,5 @@
-import { hasHeroMasteryMark, isCombinedRpgMark, isHeroMasteryValue, isIntegratedRpgMark, isNamedOrdinaryPair } from '../livePractice/heroMasteryV1';
+import { hasStaminaCareerMark } from '../livePractice/unifiedStamina';
+import { INTEGRATED_RPG_V5, hasHeroMasteryMark, isCombinedRpgMark, isHeroMasteryValue, isIntegratedRpgMark, isNamedOrdinaryPair } from '../livePractice/heroMasteryV1';
 import { hasOpponentPolicyMark, readOpponentPolicyV1 } from '../livePractice/opponentPolicyV1';
 import {talentBit,RPG_AXES} from '../../core/match/rpgEffects';
 import { validArchive } from '../bplus/archive';
@@ -178,6 +179,7 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
     } else if (s.matchSeq !== 0 && !verifyExternalResult) return null;
     if (s.draft) {
       const d = s.draft;
+      if (hasStaminaCareerMark(d) && (!allowD23Live || d.staminaCareerV1 !== 1 || d.heroMasteryV1 !== INTEGRATED_RPG_V5 || d.arenaElite || !hasOpponentPolicyMark(d))) return null;
       // D23 marks belong only to eligible, singly versioned Live preparations.
       if (hasOpponentPolicyMark(d) && (!allowD23Live || !readOpponentPolicyV1(d.opponentPolicyV1) ||
           (hasHeroMasteryMark(d) && !isIntegratedRpgMark(d.heroMasteryV1)) || !d.selected || d.champion || d.arenaEvent || s.tour?.active ||

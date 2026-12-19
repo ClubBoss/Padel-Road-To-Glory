@@ -15,3 +15,14 @@ export function unifiedStaminaQuery(url: URL, key: 'unifiedStamina' | 'unifiedSt
     [...url.searchParams.keys()].every(k=>[key,'proof','lang'].includes(k))
       ? url.searchParams.get(key) as 'control' | '0' | '4' : undefined;
 }
+
+/** The setup/draft marker contains no mutable stamina state. */
+export const hasStaminaCareerMark = (value: unknown): boolean =>
+  Boolean(value && typeof value === 'object' && Object.hasOwn(value, 'staminaCareerV1'));
+export const staminaCareerEnabled = (pathname: string, hostname: string, query: URLSearchParams): boolean =>
+  pathname === '/playtest' && (hostname === '127.0.0.1' || hostname === 'localhost') &&
+  ['staminaCareer1', 'rpgLive1', 'rpgDepth1'].every(key => query.getAll(key).length === 1 && query.get(key) === '1');
+export const staminaAfterAttempt = (athletes: readonly { id: ActorId; staminaV1?: number }[], scored: boolean): StaminaV1 => {
+  if (athletes.some(a => !Number.isFinite(a.staminaV1))) throw new Error('Missing derived stamina');
+  return Object.freeze(Object.fromEntries(athletes.map(a => [a.id, recoverStamina(a.staminaV1!, scored ? 10 : 4)]))) as StaminaV1;
+};

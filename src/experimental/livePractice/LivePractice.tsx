@@ -341,6 +341,7 @@ export type StandaloneOwnWarmup = ExhibitionPresentation
 export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | StandaloneClubExhibition | StandaloneOwnWarmup } = {}) {
   const staminaV2 = disposable === undefined ? unifiedStaminaQuery(new URL(location.href), 'unifiedStamina2') : undefined;
   const staminaMode = staminaV2 ?? (disposable === undefined ? unifiedStaminaQuery(new URL(location.href)) : undefined);
+  const careerStamina = disposable?.loaded.setup.staminaCareerV1 === 1;
   const staminaOutput = useRef<HTMLOutputElement>(null);
   const changeoverPilot = Boolean(disposable?.changeoverPilot);
   const allowChangeover = changeoverPilot || Boolean(disposable?.allowChangeover);
@@ -1109,8 +1110,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       }, pack, width, height, courtFirstStage(width, height, computeCourtStageRect(width, height, 'Cplus')), {
         locale, reducedMotion, showContactOverlay: false, elapsedSec: shown.tick * STEP, ballNameplateGap, ballNameplateCutout: ballOnsetContrast,
       });
-      if (staminaOutput.current && staminaMode) {
-        const values = point.athletes.map(a => `${copy[locale].names[a.id]} ${Math.round((a.staminaV1 ?? 1) * 100)}%`).join(' · ');
+      if (staminaOutput.current && (staminaMode || careerStamina)) {
+        const values = point.athletes.map(a => `${(exhibitionRef.current?.names?.[a.id] ?? copy[locale].names[a.id])} ${Math.round((a.staminaV1 ?? 1) * 100)}%`).join(' · ');
         if (staminaOutput.current.textContent !== values) staminaOutput.current.textContent = values;
       }
       if (audit && auditTick !== point.tick) {
@@ -1285,8 +1286,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         <div className="live-practice-stick" ref={stick} hidden aria-hidden="true" />
         <div className="live-practice-stick live-practice-aim" ref={aimStick} hidden aria-hidden="true" />
         <div className="live-practice-hud-stack">
-          {staminaMode && <div className="unified-stamina">
-            <strong>{translated('Practice only · no rewards', 'Тренировка · без наград')} · E{staminaMode === 'control' ? '—' : staminaMode}</strong>
+          {(staminaMode || careerStamina) && <div className="unified-stamina">
+            <strong>{careerStamina ? translated('Stamina · local career pilot', 'Выносливость · локальный пилот') : translated('Practice only · no rewards', 'Тренировка · без наград') + ' · E' + (staminaMode === 'control' ? '—' : staminaMode)}</strong>
             <output aria-live="off" ref={staminaOutput} data-testid="unified-stamina" aria-label={translated('Match stamina by athlete', 'Выносливость по спортсменам')} />
           </div>}
         <header className="live-practice-top" data-selective={selective || undefined}>

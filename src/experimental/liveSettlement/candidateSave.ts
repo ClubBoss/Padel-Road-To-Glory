@@ -1,3 +1,4 @@
+import { hasStaminaCareerMark } from '../livePractice/unifiedStamina';
 import { awardRacketChoiceV1, hasLiveRacketVariantV1, hasRacketChoiceV1 } from '../bplus/racketChoiceV1';
 import { hasHeroMasteryMark, INTEGRATED_RPG_V5, isCombinedRpgMark, isIntegratedRpgMark, isNamedOrdinaryPair, matchesHeroMasteryMark } from '../livePractice/heroMasteryV1';
 import { hasOpponentPolicyMark, matchesOpponentPolicyMark } from '../livePractice/opponentPolicyV1';
@@ -277,12 +278,24 @@ export function hasRawOpponentPolicy(raw: string): boolean {
     (save?.result?.source === 'live' && hasRawOpponentDraft(save.result.preparation)));
 }
 
+export function hasRawStaminaCareer(raw: string): boolean {
+  const payload = rawPayload(raw);
+  return hasStaminaCareerMark(payload) || hasStaminaCareerMark(rawPayload(payload?.delta)?.draft) ||
+    hasStaminaCareerMark(payload?.interrupted) || hasStaminaCareerMark(payload?.interrupted?.checkpoint) ||
+    hasStaminaCareerMark(payload?.interrupted?.finished) || hasStaminaCareerMark(payload?.interrupted?.finished?.setup) ||
+    hasStaminaCareerMark(payload?.result) || hasStaminaCareerMark(payload?.result?.record) ||
+    hasStaminaCareerMark(payload?.result?.record?.setup) || hasStaminaCareerMark(rawPayload(payload?.result?.preparation)?.draft);
+}
+
 /** Validate the legacy career envelope independently of the source-specific latest result. */
-export function decodeCandidate(raw: string): CandidateSave | null {
+export function decodeCandidate(raw: string, allowStaminaCareer = false): CandidateSave | null {
   try {
     const { payload, checksum } = JSON.parse(raw);
     if (typeof payload !== 'string' || computeChecksum(payload) !== checksum) return null;
     const parsed = JSON.parse(payload);
+    if ((!allowStaminaCareer && hasRawStaminaCareer(raw)) || hasStaminaCareerMark(parsed) ||
+        hasStaminaCareerMark(parsed?.interrupted) || hasStaminaCareerMark(parsed?.interrupted?.checkpoint) ||
+        hasStaminaCareerMark(parsed?.result)) return null;
     if (misplacedOpponentPolicy(parsed) || hasHeroMasteryMark(parsed) || hasHeroMasteryMark(parsed?.interrupted) || hasHeroMasteryMark(parsed?.result)) return null;
     if (parsed.schema !== 'padel.disposable-career' || parsed.version !== 1 || typeof parsed.delta !== 'string') return null;
     const result: SavedResult | null = parsed.result;

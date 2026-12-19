@@ -5,7 +5,7 @@ import { canonicalJson } from './digest';
 import type { RecorderCheckpoint, LiveMatchRecord } from './record';
 import { DEFAULT_SCALE, LIMITS_V3, attemptsWithinBudget, LiveMatchRecorder, setupDigestOf } from './record';
 import type { PracticePoint } from '../livePractice/simulation';
-import { isPhysicalScale, validHeroMasterySetup, validLiveRacketVariantSetup, validOpponentPolicySetup, type ScaleId, type SportingSetup } from '../livePractice/sportingSetup';
+import { isPhysicalScale, validHeroMasterySetup, validStaminaCareerSetup, validLiveRacketVariantSetup, validOpponentPolicySetup, type ScaleId, type SportingSetup } from '../livePractice/sportingSetup';
 
 /**
  * Interrupted-match isolation and quarantine. Everything here lives under its own keys and never reads or writes a
@@ -63,7 +63,7 @@ export function resumeRecorder(kv: KV, setup: SportingSetup, scale: ScaleId = DE
 }
 
 export function restoreCheckpoint(cp: RecorderCheckpoint, setup: SportingSetup, scale: ScaleId = DEFAULT_SCALE): LiveMatchRecorder | null {
-  if (!matchesOpponentPolicyMark(setup,cp) || !validOpponentPolicySetup(setup,scale) || !validLiveRacketVariantSetup(setup,scale) || !validHeroMasterySetup(setup,scale)) return null;
+  if (!matchesOpponentPolicyMark(setup,cp) || !validOpponentPolicySetup(setup,scale) || !validLiveRacketVariantSetup(setup,scale) || !validHeroMasterySetup(setup,scale) || !validStaminaCareerSetup(setup,scale)) return null;
   return extendCheckpoint(cp, new LiveMatchRecorder(setup, scale));
 }
 

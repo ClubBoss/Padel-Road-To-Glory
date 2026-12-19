@@ -2,7 +2,7 @@ import { BASE_RACKET_V1, isLiveRacketVariantV1, racketVariantDelta } from '../bp
 import { applyRpg, type RpgState } from '../../lib/legacies/progression';
 import { hasHeroMasteryMark, INTEGRATED_RPG_V5, isMasteredRpgMark, isNamedOrdinaryPair } from '../livePractice/heroMasteryV1';
 import { hasOpponentPolicyMark } from '../livePractice/opponentPolicyV1';
-import { CONVERGENCE_SCALE, isIntegratedRpgSetup, sportingSetupFromCareer, validHeroMasterySetup, validOpponentPolicySetup, type SportingSetup } from '../livePractice/sportingSetup';
+import { CONVERGENCE_SCALE, isIntegratedRpgSetup, sportingSetupFromCareer, validHeroMasterySetup, validStaminaCareerSetup, validOpponentPolicySetup, type SportingSetup } from '../livePractice/sportingSetup';
 import { isPostCrownOrdinaryLiveDraft, settleDeltaSportingScore, type DeltaState } from '../w19/deltaEngine';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { rewardInput, setupDigestOf, type LiveMatchRecord, type LiveOutcome } from './record';
@@ -17,6 +17,7 @@ export function preparedLiveSetup(s: DeltaState, rpg?: RpgState):SportingSetup|n
   if (projected && hasHeroMasteryMark(draft) && (!rpg || !validHeroMasterySetup(projected,CONVERGENCE_SCALE))) return null;
   if (projected && hasOpponentPolicyMark(draft) && (!rpg || !validOpponentPolicySetup(projected,CONVERGENCE_SCALE) ||
       s.trialPartner || draft.partnerId !== s.athlete.selectedPartnerId)) return null;
+  if (projected && !validStaminaCareerSetup(projected,CONVERGENCE_SCALE)) return null;
   const choice = s.archive.racketChoiceV1;
   const model = choice?.selected;
   // The new IDs are only an input to the next ordinary V5 match, never to a past record.
