@@ -117,6 +117,8 @@ import '../redesignDirections/clubhouse.css';
 import '../redesignDirections/clubhouseOutcome.css';
 import { HomeDrill, confirmedHomeDrillStart, useDrillReceipt } from './HomeDrill';
 import { fundedHomeRepeatAxis, fundedHomeRepeatEnabled, IncHomePanel, sponsorMatchGoal, type IncrementalProp } from '../incrementalV02/IncHomePanel';
+import { lateEarthEffect, lateEarthMark, readLateEarth, rememberLateEarth } from './lateEarthReview';
+import { earthTrainingGoal } from './earthTrainingProgress';
 import { EARTH_EFFORT } from '../liveSettlement/candidateCareer';
 import { incProgression, configOf, INC_VERSION_V2, moveQuote } from '../incrementalV02/state';
 import { TalentWorkbench } from '../talentV03/TalentWorkbench';
@@ -184,6 +186,7 @@ export function WaveX2CareerView({
   onDismissReward,
   onDevelop,
   applyMatchRecipe,
+  startPreparedEarth,
   onPrepare,
   onStartLive,
   sessionPace,
@@ -255,6 +258,7 @@ export function WaveX2CareerView({
   onDismissReward: (committedPreparation?: DeltaState) => void;
   onDevelop: (fn: (s: DeltaState) => DeltaState) => Promise<DeltaState | undefined>;
   applyMatchRecipe?: (recipe: MatchRecipe, rival: string) => Promise<boolean>;
+  startPreparedEarth?: () => Promise<string | undefined>;
   onPrepare: (champion: boolean, plan: MatchPlan, arenaEvent?: DeltaArenaEvent, elite?: boolean, ordinaryName?: string, courtSideV1?: 'left' | 'right', postCrownLive?: true) => Promise<DeltaState | undefined>;
   onStartLive: (preparedPace?: DeltaState) => void;
   sessionPace?: boolean;
@@ -359,6 +363,14 @@ export function WaveX2CareerView({
     angle: crownMastery.book.disciplines?.some(proof => proof.technique === 'angle') === true,
     rush: crownMastery.book.disciplines?.some(proof => proof.technique === 'rush') === true,
   } : undefined;
+  const earthLinkScope = careerEvolution && staminaCareer && startPreparedEarth ? preparationNamespace : undefined;
+  const [earthLink, setEarthLink] = useState(() => readLateEarth(earthLinkScope));
+  const earthGoalForMatch = convergence ? earthTrainingGoal(convergence.rpg.effort.endurance) : undefined;
+  const earthMatchTarget = earthLinkScope && postCrownLive && matchdayIntent?.postCrownOrdinaryLive === true
+    ? developmentPreparationTarget(state, matchdayIntent, 'live', plan, courtSideEnabled ? courtSide : undefined, true)
+    : undefined;
+  const earthMatchEffect = convergence && earthMatchTarget
+    ? lateEarthEffect(earthLink, earthMatchTarget, convergence.rpg, convergence.earthSessionId) : undefined;
   const crownMasteryMatchday = Boolean(crownMastery?.book && crownMastery.available &&
     matchdayIntent?.postCrownOrdinaryLive === true && !state.draft && !openArena && !problemText && !onReopen);
   const staminaMatchday = staminaCareer && matchdayIntent?.live && !matchdayIntent.champion &&
@@ -1710,7 +1722,20 @@ export function WaveX2CareerView({
             gearFocusRecovery={rematchPreparation}
             detailedKitTotals={detailedKitTotals}
             earthTraining={completeRpg && convergence ? <EarthTraining staminaCareer={staminaCareer} credit={incremental ? EARTH_EFFORT + (incProgression(configOf(incremental.inc), incremental.inc).enduranceBonus?.(EARTH_EFFORT) ?? 0) : undefined} rpg={convergence.rpg} state={state}
-              remaining={convergence.earth} disabled={disabled} act={convergence.act} t={t} ru={ru} trainerBudget={trainerBudget}/> : undefined}
+              remaining={convergence.earth} disabled={disabled} act={action => {
+                if (action.type !== 'train-earth' || !startPreparedEarth || !earthMatchTarget || !earthLinkScope ||
+                    !preparedDevelopment || !preparation || disabled || Boolean(problemText || onReopen || pendingPlay || modal)) {
+                  convergence.act(action);
+                  return;
+                }
+                const before = convergence.rpg;
+                void startPreparedEarth().then(session => {
+                  if (!session) return;
+                  const mark = lateEarthMark(earthMatchTarget, session, before);
+                  rememberLateEarth(earthLinkScope, mark);
+                  setEarthLink(mark);
+                });
+              }} t={t} ru={ru} trainerBudget={trainerBudget}/> : undefined}
             earthActive={completeRpg && convergence?.earth !== undefined}
             progressionPanel={premiumAthlete && convergence ? <details className="em2-progression" ref={node => {
               if (node && openAllocationFromResult.current) {
@@ -1853,6 +1878,26 @@ export function WaveX2CareerView({
                   'Для второго победного плана начните с другой тактики. Обычный сет доступен и так.')
                 : t('Try your plan in a Live set. Quick Result does not advance Crown Mastery.',
                   'Испытайте план на корте. Быстрый результат не продвигает испытание.')}</p>
+            {earthMatchTarget && (earthGoalForMatch !== undefined || earthMatchEffect) && <div data-testid="late-earth-match-link">
+              {earthMatchEffect?.kind === 'completed' && <p role="status" className="x2-small" data-testid="late-earth-match-receipt"
+                data-before={earthMatchEffect.before} data-rank={earthMatchEffect.rank}>
+                {t(`Completed Earth drill: +${earthMatchEffect.effort} effort.`, `Тренировка Земли завершена: +${earthMatchEffect.effort} усилий.`)}
+                {' '}{earthMatchEffect.rank > earthMatchEffect.before
+                  ? t(`Endurance ${earthMatchEffect.before} → ${earthMatchEffect.rank}.`, `Выносливость ${earthMatchEffect.before} → ${earthMatchEffect.rank}.`)
+                  : t('Rank unchanged; effort counts toward the next rank.', 'Ранг пока не изменился: усилия идут в зачёт следующего ранга.')}
+                {earthMatchEffect.lowerCost && <> {t('The same demanding action now uses less Stamina in Live.',
+                  'То же трудное действие на корте теперь расходует меньше запаса сил.')}</>}
+              </p>}
+              {earthMatchEffect?.kind === 'active' && <p className="x2-small">
+                {t('Earth drill is still running. No rank credit yet.', 'Тренировка ещё идёт. Ранг пока не начислен.')}</p>}
+              {(earthGoalForMatch !== undefined || earthMatchEffect?.kind === 'active') && <button className="x2-btn is-quiet" style={{minHeight:44}}
+                type="button" data-testid="late-earth-review-rival" onClick={event => {
+                  rememberPreparation(earthMatchTarget);
+                  setChoice(undefined);
+                  setTrainingFocusRequest({axis:'endurance', keyboard:event.detail === 0});
+                  go('athlete','training');
+                }}>{t(`Review Endurance vs ${earthMatchTarget.rival}`, `Выносливость против ${earthMatchTarget.rival}`)}</button>}
+            </div>}
             <button className="x2-btn is-quiet" style={{minHeight:44}} type="button" data-testid="crown-mastery-review-talents"
               onClick={event => {
                 const target = developmentPreparationTarget(state, matchdayIntent, 'live', plan,

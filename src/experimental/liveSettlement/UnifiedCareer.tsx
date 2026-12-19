@@ -583,6 +583,14 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
         rpgGain={rpgGain}
         newPoint={Boolean(experience && save.rpg && liveResult?.preparationRpg && level(save.rpg) > level(liveResult.preparationRpg))}
         cupBlocked={cupBlocked}
+        startPreparedEarth={crownMastery && staminaCareer ? async () => {
+          const before = latest.current?.save;
+          if (!before || before.earth || before.delta.draft || before.interrupted) return;
+          const delta = await change({type:'train-earth'});
+          const after = latest.current?.save;
+          if (delta && after?.delta === delta && after.identity === before.identity &&
+              after.delta.matchSeq === before.delta.matchSeq) return after.earth?.id;
+        } : undefined}
         convergence={convergence && save.rpg ? { rpg: save.rpg, earth: save.earth?.remaining, earthSessionId: save.earth?.id, athletePlan,
           act: action => { void change(action); },
           cup: !liveChangeover && !racketChoiceV1 && !integratedRpgV1 && cupBlocked === undefined ? withPinnedRelease('/convergence/cup?lang=' + (ru ? 'ru' : 'en') + (closure ? '&closure=1' : '') + (experience ? '&experience=1&finish=1&beta=1&living=1&integrity=1&legacies=1&convergence=1' : '') + (quickWins ? '&quickwins=1' : '') + (premium2 ? '&premium2=1' : '') + (complete ? '&complete=1' : '') + (grand ? '&grand=1' : '') + (floors ? '&floors=1' : '') + (wave1 ? '&wave1=1' : '') + (continuous ? '&continuous=1' : '') + (pexNext ? '&next=1' : '') + (pexFollow ? '&follow=1' : '') + (pexJourneys ? '&journeys=1' : '') + (pexOutcomes ? '&outcomes=1' : '') + inc2Carry(location.search) + talent3Carry(location.search) + cupPresentationCarry(location.search, experience, pexOutcomes), location.search) : undefined } : undefined}
