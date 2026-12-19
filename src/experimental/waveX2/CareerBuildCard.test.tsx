@@ -25,6 +25,31 @@ describe('career build surfaces', () => {
     expect(power).toContain('specialize=power');
   });
 
+  it('continues earned Soft Angle to existing review and diverts one-click last-point spends', () => {
+    const learned = { ...rpg, learnedAngle: true, ranks: { ...rpg.ranks, control: 1 } };
+    const noop = () => {};
+    const props = { state, rpg: learned, build: 'control' as const, disabled: false, ru: false, t };
+    const initial = renderToStaticMarkup(<CareerBuildCard {...props} onChoose={noop}
+      onAllocate={noop} onReviewPoint={noop} onReviewAngle={noop}/>);
+    expect(initial).toContain('Review Soft Angle for Live');
+    expect(initial).toContain('data-testid="wx-career-build-review-point"');
+    expect(initial).not.toContain('data-testid="wx-career-build-point"');
+    const home = renderToStaticMarkup(<HomeBuildStrip {...props} onAllocate={noop} onOpen={noop}/>);
+    expect(home).toContain('data-step="review"');
+    expect(home).not.toContain('data-testid="wx-home-build-point"');
+    const result = renderToStaticMarkup(<ResultBuildStep {...props} onOpen={noop}/>);
+    expect(result).toContain('review the development point or Soft Angle');
+    const noAuthority = renderToStaticMarkup(<CareerBuildCard {...props} onAllocate={noop} onChoose={noop}/>);
+    expect(noAuthority).not.toContain('data-testid="wx-career-build-point"');
+    expect(noAuthority).not.toContain('data-testid="wx-career-build-review-point"');
+    expect(noAuthority).not.toContain('data-testid="wx-career-build-review-angle"');
+    const unavailable = renderToStaticMarkup(<CareerBuildCard
+      {...props} state={{ ...state, draft: {} as NonNullable<typeof state.draft> }}
+      onReviewAngle={noop} onReviewPoint={noop} onAllocate={noop} onChoose={noop}/>);
+    expect(unavailable).not.toContain('data-testid="wx-career-build-review-angle"');
+    expect(unavailable).not.toContain('data-testid="wx-career-build-point"');
+  });
+
   it('offers Endurance through its existing Earth route', () => {
     const endurance = renderToStaticMarkup(<CareerBuildCard state={state} rpg={rpg} build="endurance" onChoose={() => {}}
       onAllocate={() => {}} onEarth={() => {}} onTrain={() => {}} disabled={false} ru={false} t={t} />);

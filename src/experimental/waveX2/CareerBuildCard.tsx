@@ -1,5 +1,5 @@
 import type { PrimaryAxisId } from '../../core/types';
-import { availableSp, type Axis, type RpgState } from '../../lib/legacies/progression';
+import { angleAccess, availableSp, type Axis, type RpgState } from '../../lib/legacies/progression';
 import type { DeltaState } from '../w19/deltaEngine';
 import { AthleteTrainerBudget, type AthleteTrainerBudgetControls } from '../incrementalV02/AthleteTrainerBudget';
 import { buildPracticeHref, BUILD_SITUATIONS } from './buildChoice';
@@ -19,17 +19,19 @@ export function buildName(build: CareerBuild, ru: boolean): string {
 
 /**
  * Choose what the athlete becomes, then take the next real step toward it. Every button is an existing
- * authorized action (free drill, live point, Soft Angle learn, trainer purchase with its own spend-or-save
+ * authorized action (free drill, live point, Soft Angle learn/review, trainer purchase with its own spend-or-save
  * quote, owned-kit fitting review). The choice itself is a local preference and changes nothing on court.
  */
-export function CareerBuildCard({ state, rpg, build, onChoose, onTrain, onAllocate, onLearnAngle, onEarth, onFitKit, trainerBudget, disabled, ru, t }: {
+export function CareerBuildCard({ state, rpg, build, onChoose, onTrain, onAllocate, onReviewPoint, onLearnAngle, onReviewAngle, onEarth, onFitKit, trainerBudget, disabled, ru, t }: {
   state: DeltaState;
   rpg?: RpgState;
   build?: CareerBuild;
   onChoose: (build: CareerBuild | undefined) => void;
   onTrain?: (axis: PrimaryAxisId) => void;
   onAllocate?: (axis: Axis) => void;
+  onReviewPoint?: (axis: Axis) => void;
   onLearnAngle?: () => void;
+  onReviewAngle?: () => void;
   /** Existing train-earth action: the 60s Earth (Endurance) program. */
   onEarth?: () => void;
   onFitKit?: (axis: PrimaryAxisId) => void;
@@ -76,13 +78,21 @@ export function CareerBuildCard({ state, rpg, build, onChoose, onTrain, onAlloca
           `Направление мастерства: ${target.ru} (${target.id}). Игровая опция ещё не выпущена; ранги уже идут в зачёт.`)}
       </p>}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-        {steps.pointAxis && onAllocate && <button type="button" className="x2-btn is-small" style={{ minHeight: 44 }} disabled={disabled}
+        {steps.pointAxis && steps.pointNeedsTechniqueReview && onReviewPoint && <button type="button" className="x2-btn is-small" style={{ minHeight: 44 }} disabled={disabled}
+          data-testid="wx-career-build-review-point" onClick={() => onReviewPoint(steps.pointAxis!)}>
+          {t('Review last free point', 'Выбрать, как использовать последнее свободное очко')}</button>}
+        {steps.pointAxis && !steps.pointNeedsTechniqueReview && onAllocate && <button type="button" className="x2-btn is-small" style={{ minHeight: 44 }} disabled={disabled}
           data-testid="wx-career-build-point" onClick={() => onAllocate(steps.pointAxis!)}>
           {t(`Place 1 of ${free} free points in ${axisLabel(steps.pointAxis, false)}`, `Вложить 1 из ${free} очков в «${axisLabel(steps.pointAxis, true)}»`)}</button>}
         {steps.earthDrill && onEarth && <button type="button" className="x2-btn is-small" style={{ minHeight: 44 }} disabled={disabled}
           data-testid="wx-career-build-earth" onClick={onEarth}>{t('Free Earth training · 60s', 'Бесплатная тренировка «Земли» · 60 с')}</button>}
         {steps.learnAngle && onLearnAngle && <button type="button" className="x2-btn is-small" style={{ minHeight: 44 }} disabled={disabled}
           data-testid="wx-career-build-angle" onClick={onLearnAngle}>{t('Learn Soft Angle · free', 'Изучить «Мягкий угол» · бесплатно')}</button>}
+        {steps.angleReview && onReviewAngle && <button type="button" className="x2-btn is-small is-quiet" style={{ minHeight: 44 }} disabled={disabled}
+          data-testid="wx-career-build-review-angle" data-angle={steps.angleReview} onClick={onReviewAngle}>
+          {steps.angleReview === 'equip' ? t('Review Soft Angle for Live', 'Посмотреть «Мягкий угол» для Live')
+            : steps.angleReview === 'equipped' ? t('Review equipped Soft Angle', 'Посмотреть оснащённый «Мягкий угол»')
+            : t('Soft Angle · learned', '«Мягкий угол» · изучен')}</button>}
         {steps.drillAxis && onTrain && <button type="button" className="x2-btn is-small" style={{ minHeight: 44 }} disabled={disabled}
           data-testid="wx-career-build-drill" onClick={() => onTrain(steps.drillAxis!)}>
           {t(`Free ${AXIS.en[steps.drillAxis]} drill`, `Бесплатная тренировка · ${AXIS.ru[steps.drillAxis]}`)}</button>}
@@ -90,7 +100,7 @@ export function CareerBuildCard({ state, rpg, build, onChoose, onTrain, onAlloca
           data-testid="wx-career-build-kit" onClick={() => onFitKit(steps.kitAxis!)}>
           {t(`Review owned kit for ${AXIS.en[steps.kitAxis]}`, `Свой комплект под «${AXIS.ru[steps.kitAxis]}»`)}</button>}
       </div>
-      {!steps.pointAxis && !steps.learnAngle && !steps.earthDrill && !steps.drillAxis && !steps.kitAxis &&
+      {!steps.pointAxis && !steps.learnAngle && !steps.angleReview && !steps.earthDrill && !steps.drillAxis && !steps.kitAxis &&
         <p className="x2-small" data-testid="wx-career-build-waiting">{t('No build step is open right now. Play a set to earn the next point or finish the current program.',
           'Сейчас шагов по билду нет. Сыграйте сет, чтобы заработать очко, или завершите текущее занятие.')}</p>}
       {steps.drillAxis && trainerBudget && <AthleteTrainerBudget state={state} axis={steps.drillAxis} controls={trainerBudget} ru={ru} t={t} disabled={disabled}/>}
@@ -129,8 +139,12 @@ export function HomeBuildStrip({ state, rpg, build, onTrain, onAllocate, onEarth
       data-testid="wx-home-build-open" onClick={event => onOpen(event.detail === 0)}>{t('Choose a build', 'Выбрать билд')}</button>
   </div>;
   const steps = buildSteps(state, rpg, build);
-  const step = steps.pointAxis && onAllocate
-    ? { id: 'point', label: t(`Place a point in ${axisLabel(steps.pointAxis, false)}`, `Очко в «${axisLabel(steps.pointAxis, true)}»`), run: () => onAllocate(steps.pointAxis!) }
+  const step = steps.pointNeedsTechniqueReview
+    ? { id: 'review', label: t('Review point options', 'К вариантам вложения'), run: onOpen }
+    : steps.angleReview === 'equip'
+      ? { id: 'angle', label: t('Review Soft Angle for Live', 'Посмотреть «Мягкий угол» для Live'), run: onOpen }
+    : steps.pointAxis && onAllocate
+      ? { id: 'point', label: t(`Place a point in ${axisLabel(steps.pointAxis, false)}`, `Очко в «${axisLabel(steps.pointAxis, true)}»`), run: () => onAllocate(steps.pointAxis!) }
     : steps.earthDrill && onEarth ? { id: 'earth', label: t('Free Earth training · 60s', 'Тренировка «Земли» · 60 с'), run: onEarth }
     : steps.drillAxis && onTrain ? { id: 'drill', label: t(`Free ${AXIS.en[steps.drillAxis]} drill`, `Тренировка · ${AXIS.ru[steps.drillAxis]}`), run: () => onTrain(steps.drillAxis!) }
     : undefined;
@@ -138,9 +152,10 @@ export function HomeBuildStrip({ state, rpg, build, onTrain, onAllocate, onEarth
     style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
     <small className="x2-eyebrow" style={{ flex: '1 1 100%' }}>{t(`Build: ${buildName(build, false)}`, `Билд: ${buildName(build, true)}`)}</small>
     {step && <button type="button" className="x2-btn is-small" style={{ minHeight: 44 }} disabled={disabled}
-      data-testid={`wx-home-build-${step.id}`} onClick={step.run}>{step.label}</button>}
-    <button type="button" className="x2-btn is-small is-quiet" style={{ minHeight: 44 }} disabled={disabled}
-      data-testid="wx-home-build-open" onClick={event => onOpen(event.detail === 0)}>{t('Build options', 'Варианты билда')}</button>
+      data-testid={`wx-home-build-${step.id}`} onClick={event => step.run(event.detail === 0)}>{step.label}</button>}
+    {step?.id !== 'review' && step?.id !== 'angle' &&
+      <button type="button" className="x2-btn is-small is-quiet" style={{ minHeight: 44 }} disabled={disabled}
+        data-testid="wx-home-build-open" onClick={event => onOpen(event.detail === 0)}>{t('Build options', 'Варианты билда')}</button>}
   </div>;
 }
 
@@ -154,7 +169,11 @@ export function ResultBuildStep({ state, rpg, build, onOpen, ru, t }: {
   t: T;
 }) {
   const steps = buildSteps(state, rpg, build);
-  const next = steps.pointAxis ? t(`place a point in ${axisLabel(steps.pointAxis, false)}`, `вложить очко в «${axisLabel(steps.pointAxis, true)}»`)
+  const next = steps.pointNeedsTechniqueReview
+    ? rpg && angleAccess(rpg) ? t('review the development point or Soft Angle', 'выбрать вложение очка или «Мягкий угол»')
+      : t('review what investing unlocks', 'посмотреть, что откроет вложение очка')
+    : steps.angleReview === 'equip' ? t('review Soft Angle for Live', 'посмотреть «Мягкий угол» для Live')
+    : steps.pointAxis ? t(`place a point in ${axisLabel(steps.pointAxis, false)}`, `вложить очко в «${axisLabel(steps.pointAxis, true)}»`)
     : steps.learnAngle ? t('learn Soft Angle for free', 'бесплатно изучить «Мягкий угол»')
     : steps.earthDrill ? t('free Earth training', 'бесплатная тренировка «Земли»')
     : steps.drillAxis ? t(`free ${AXIS.en[steps.drillAxis]} drill`, `бесплатная тренировка · ${AXIS.ru[steps.drillAxis]}`)

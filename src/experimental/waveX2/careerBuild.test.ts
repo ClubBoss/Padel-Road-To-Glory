@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allocate, freshRpg, type RpgState } from '../../lib/legacies/progression';
+import { allocate, availableSp, creditSet, creditTraining, freshRpg, learnAngle, toggleAngle, type RpgState } from '../../lib/legacies/progression';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { readPreparationTarget, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
 import { applyKitFitting } from './kitFitting';
@@ -67,6 +67,27 @@ describe('career build direction', () => {
     const capped = { ...s, athlete: { ...s.athlete, axes: { ...s.athlete.axes, power: 30 } } };
     expect(buildSteps(capped, rpg, 'power-control').drillAxis).toBe('control');
     expect(buildSteps(capped, rpg, 'power').drillAxis).toBeUndefined();
+  });
+
+  it('reserves the last earned point for a deliberate choice between a permanent rank and a refundable technique', () => {
+    const s = fixture();
+    const loss = creditSet(freshRpg(), { id: 'ordinary-set', won: false });
+    const earned = creditTraining(loss, { id: 'water-drill', axis: 'control', effort: 30 });
+    const learned = learnAngle(earned);
+    expect(availableSp(learned)).toBe(1);
+    expect(buildSteps(s, learned, 'control')).toMatchObject({ pointNeedsTechniqueReview: true, angleReview: 'equip' });
+    expect(buildSteps(s, learned, 'power').pointNeedsTechniqueReview).toBe(true);
+    expect(buildSteps(s, earned, 'control')).toMatchObject({ pointNeedsTechniqueReview: true, learnAngle: true });
+    const chosen = toggleAngle(learned);
+    expect(availableSp(chosen)).toBe(0);
+    expect(buildSteps(s, chosen, 'control')).toMatchObject({ pointNeedsTechniqueReview: false, angleReview: 'equipped' });
+    const spent = allocate(learned, 'control');
+    expect(buildSteps(s, spent, 'control')).toMatchObject({ pointNeedsTechniqueReview: false, angleReview: 'needs-point' });
+    expect(buildSteps(s, loss, 'power').pointNeedsTechniqueReview).toBe(false);
+    expect(buildSteps(s, loss, 'control').pointNeedsTechniqueReview).toBe(true);
+    expect(buildSteps(s, earned, 'control').angleReview).toBeUndefined();
+    expect(buildSteps(s, {...learned, xp: 20}, 'control').pointNeedsTechniqueReview).toBe(false);
+    expect(buildSteps({...s, draft: {} as NonNullable<typeof s.draft>}, learned, 'control').angleReview).toBeUndefined();
   });
 
   it('builds Endurance only through the existing Earth route and live points', () => {

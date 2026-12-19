@@ -39,7 +39,7 @@ import { getUniverseStory } from '../livingUniverse/universeStory';
 import type { VerifiedLivePpBlock, VerifiedRearGlassSetback } from '../liveSettlement/candidateSave';
 import { EarthTraining } from './EarthTraining';
 import type { AthleteTrainerBudgetControls } from '../incrementalV02/AthleteTrainerBudget';
-import { angleAccess, availableSp, level, permanentRank, type RpgState } from '../../lib/legacies/progression';
+import { angleAccess, availableSp, level, permanentRank, type Axis, type RpgState } from '../../lib/legacies/progression';
 import type { CandidateAction } from '../liveSettlement/candidateCareer';
 import { tideSoftAngleDecision } from './LegacyPier';
 import { LegacyAthlete } from './LegacyAthlete';
@@ -803,18 +803,32 @@ export function WaveX2CareerView({
     goFromControl('athlete', keyboard, 'training');
   };
   const homeTechniqueRequest = useRef(false);
+  function revealAthleteTechnique(allowDisabled = false) {
+    const control = routeContent.current?.querySelector<HTMLButtonElement>('[data-testid="convergence-angle"]');
+    const technique = control?.closest('details');
+    const attributes = technique?.parentElement?.closest<HTMLDetailsElement>('details.em2-progression');
+    if (!control || (!allowDisabled && control.disabled) || !technique || !attributes) return false;
+    attributes.open = true;
+    technique.open = true;
+    const focus = control.disabled ? technique.querySelector<HTMLElement>('summary') : control;
+    focus?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    focus?.focus({ preventScroll: true });
+    return true;
+  }
+  function revealAthletePoint(axis: Axis) {
+    const control = routeContent.current?.querySelector<HTMLButtonElement>(`[data-testid="convergence-allocate-${axis}"]`);
+    const attributes = control?.closest<HTMLDetailsElement>('details.em2-progression');
+    if (!control || control.disabled || !attributes) return false;
+    attributes.open = true;
+    control.scrollIntoView({ block: 'center', behavior: 'instant' });
+    control.focus({ preventScroll: true });
+    return true;
+  }
   useEffect(() => {
     if (!homeTechniqueRequest.current) return;
     homeTechniqueRequest.current = false;
     if (tab !== 'athlete' || athleteTab !== 'training' || modal || onReopen || problemText || pendingPlay) return;
-    const control = routeContent.current?.querySelector<HTMLButtonElement>('[data-testid="convergence-angle"]');
-    const technique = control?.closest('details');
-    const attributes = technique?.parentElement?.closest<HTMLDetailsElement>('details.em2-progression');
-    if (!control || control.disabled || !technique || !attributes) return;
-    attributes.open = true;
-    technique.open = true;
-    control.scrollIntoView({ block: 'center', behavior: 'instant' });
-    control.focus({ preventScroll: true });
+    revealAthleteTechnique();
   }, [tab, athleteTab, modal, onReopen, problemText, pendingPlay]);
   const openAllocationFromResult = useRef(false);
   const resultFocus = useRef<'attributes' | 'training' | undefined>(undefined);
@@ -1148,6 +1162,17 @@ export function WaveX2CareerView({
       go('athlete', 'training');
     } } : undefined;
   const reviewAllocation = completeRpg && nextTrainingUx && incremental?.inc.version === INC_VERSION_V2;
+  // The build detour keeps the same editable ordinary Live fixture, not a draft
+  // or a second path to learning/equipment. Existing Attributes owns both writes.
+  function keepBuildReviewPreparation() {
+    if (trainingMode !== 'live' || !developmentPreparationEnabled || !preparationNamespace ||
+        !matchdayIntent?.live || matchdayIntent.champion || matchdayIntent.arenaEvent || matchdayIntent.elite ||
+        matchdayIntent.ordinaryName !== matchdayIntent.rivalName || state.trialPartner || state.tour?.active || state.draft) return;
+    const target = developmentPreparationTarget(state, matchdayIntent, 'live', plan, courtSideEnabled ? courtSide : undefined);
+    if (!target) return;
+    rememberPreparation(target);
+    setChoice(undefined);
+  }
   const trainerBudget: AthleteTrainerBudgetControls | undefined =
     nextTrainingUx && incremental?.inc.version === INC_VERSION_V2 && !problemText && !onReopen
       ? { inc: incremental.inc, buy: axis => { void incremental.act({ op: 'buy', track: axis, count: 1 }); } }
@@ -1600,7 +1625,11 @@ export function WaveX2CareerView({
               trainerBudget={careerBuildDrillOpen ? trainerBudget : undefined}
               onTrain={careerBuildDrillOpen ? careerBuildTrain : undefined}
               onAllocate={!careerBuildBusy && !state.draft ? axis => convergence.act({ type: 'allocate', axis }) : undefined}
-              onLearnAngle={!careerBuildBusy && !state.draft ? () => convergence.act({ type: 'learn-angle' }) : undefined}
+              onReviewPoint={reviewAllocation && !careerBuildBusy && !state.draft && !state.tour?.active
+                ? axis => { if (revealAthletePoint(axis)) keepBuildReviewPreparation(); } : undefined}
+              onLearnAngle={!careerBuildBusy && !state.draft && !state.tour?.active ? () => convergence.act({ type: 'learn-angle' }) : undefined}
+              onReviewAngle={premiumAthlete && !careerBuildBusy && !state.draft && !state.tour?.active
+                ? () => { if (revealAthleteTechnique(true)) keepBuildReviewPreparation(); } : undefined}
               onEarth={careerBuildDrillOpen && completeRpg ? () => convergence.act({ type: 'train-earth' }) : undefined}
               onFitKit={allowKitFitting && !careerBuildBusy ? axis => { setCareerBuildKitAxis(axis); chooseAthleteSubtab('equipment'); } : undefined}
             /> : undefined}

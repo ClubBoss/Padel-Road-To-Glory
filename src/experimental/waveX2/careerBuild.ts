@@ -1,6 +1,6 @@
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { PrimaryAxisId } from '../../core/types';
-import { angleAccess, availableSp, permanentRank, type Axis, type RpgState } from '../../lib/legacies/progression';
+import { allocate, angleAccess, availableSp, permanentRank, type Axis, type RpgState } from '../../lib/legacies/progression';
 import { ARCHIVE_SLOTS, archiveModel, type ArchiveLoadout } from '../bplus/archive';
 import { DEVELOPMENT_CAP } from '../v10c/development';
 import type { DeltaState } from '../w19/deltaEngine';
@@ -101,6 +101,10 @@ export type BuildSteps = Readonly<{
   pointAxis?: Axis;
   /** Soft Angle can be learned now, free, through the existing rule (Control builds only). */
   learnAngle: boolean;
+  /** Finishing this allocation could leave an eligible optional technique without its one refundable point. */
+  pointNeedsTechniqueReview: boolean;
+  /** Review only: the existing progression screen owns actual learning and equipment. */
+  angleReview?: 'equip' | 'equipped' | 'needs-point';
   /** Endurance build: the existing 60s Earth program still adds effort toward the next training rank. */
   earthDrill: boolean;
   /** Build axis with an owned, strictly better worn-kit fitting. */
@@ -116,15 +120,21 @@ export function buildSteps(state: DeltaState, rpg: RpgState | undefined, build: 
   const drillable = axes.filter(a => state.athlete.axes[a] < DEVELOPMENT_CAP);
   const drillAxis = lowest(drillable, a => state.athlete.axes[a]);
   const live = buildLiveAxes(build);
-  const pointAxis = rpg && availableSp(rpg) > 0
+  const editable = !state.draft && !state.tour?.active;
+  const pointAxis = editable && rpg && availableSp(rpg) > 0
     ? live.reduce<Axis | undefined>((best, a) => (best === undefined || permanentRank(rpg, a) < permanentRank(rpg, best) ? a : best), undefined)
     : undefined;
   const control = axes.includes('control');
-  const learnAngle = Boolean(rpg && control && !rpg.learnedAngle && angleAccess(rpg));
+  const learnAngle = Boolean(editable && rpg && control && !rpg.learnedAngle && angleAccess(rpg));
+  const pointNeedsTechniqueReview = Boolean(rpg && pointAxis && availableSp(rpg) === 1 && !rpg.activeAngle &&
+    (angleAccess(rpg) || angleAccess(allocate(rpg, pointAxis))));
+  const angleReview = editable && rpg && control && rpg.learnedAngle && angleAccess(rpg)
+    ? rpg.activeAngle ? 'equipped' : availableSp(rpg) > 0 ? 'equip' : 'needs-point'
+    : undefined;
   const earthDrill = Boolean(rpg && build === 'endurance' && earthTrainingGoal(rpg.effort.endurance) !== undefined);
   const fittable = axes.filter(a => focusKitFitting(state, a));
   const kitAxis = fittable.includes(drillAxis ?? axes[0]!) ? (drillAxis ?? axes[0]) : fittable[0];
-  return { drillAxis, pointAxis, learnAngle, earthDrill, kitAxis };
+  return { drillAxis, pointAxis, learnAngle, pointNeedsTechniqueReview, angleReview, earthDrill, kitAxis };
 }
 
 // ---------- Portable match builds (Mastery v2 X1 preparation function, plan/side/owned kit only) ----------
