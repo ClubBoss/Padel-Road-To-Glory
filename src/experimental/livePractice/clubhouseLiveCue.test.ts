@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PracticePoint, RACKET_CONVERGENCE_V1 } from "./simulation";
 
-import { clubhouseGlassCue, clearSurfaceCueAtContact, fastAutoTouchHint, appliedSoftAngle, heldAimHoldCue, isManualResolutionCue, isResolvedSwingCue, liveRallyCounterVisible, liveReadoutPriority, manualHandoffReadout, manualReturnCue, mergeShotCueActor, missedSwingCue, rallyShotCue, surfaceCueSubordinatedToManual } from './clubhouseLiveCue';
+import { appliedNetRush, clubhouseGlassCue, clearSurfaceCueAtContact, fastAutoTouchHint, appliedSoftAngle, heldAimHoldCue, isManualResolutionCue, isResolvedSwingCue, liveRallyCounterVisible, liveReadoutPriority, manualHandoffReadout, manualReturnCue, mergeShotCueActor, missedSwingCue, rallyShotCue, surfaceCueSubordinatedToManual } from './clubhouseLiveCue';
 
 describe('Clubhouse live readout', () => {
   it('shows a real missed or downgraded swing in the existing cue slot rather than held aim', () => {
@@ -263,5 +263,10 @@ describe('ordinary Clubhouse match-legibility subordination', () => {
     expect(mergeShotCueActor('mia', { cue: undefined })).toBeUndefined();
     expect(mergeShotCueActor('mia', { phase: 'paused' })).toBeUndefined();
     expect(mergeShotCueActor('mia', { phase: 'ended' })).toBeUndefined();
+
+    expect(appliedNetRush(stroke('forehand', 'alex', { tendency: 'net_attacker' }))).toBe(true);
+    expect(appliedNetRush(stroke('forehand', 'alex', { tendency: 'net_attacker', incoming: 0 }))).toBe(false);
+    expect(appliedNetRush(stroke('forehand', 'mia', { tendency: 'net_attacker' }))).toBe(false);
+    expect(appliedNetRush(stroke('forehand', 'alex'))).toBe(false);
   });
 });

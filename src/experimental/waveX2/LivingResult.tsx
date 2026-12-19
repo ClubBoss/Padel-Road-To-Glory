@@ -245,10 +245,14 @@ export function LivingResult({
     : playedSetup?.courtSideV1 === 'right' ? t('Right', 'Справа') : undefined;
   const playedPlan = [playedStyle, playedSide,
     playedSetup?.progression?.angle === true ? t('Soft Angle equipped', 'Мягкий угол выбран') : undefined,
+    playedSetup?.progression?.tendency === 'net_attacker' ? t('Net Rush equipped', 'Атака у сетки выбрана') : undefined,
   ].filter(Boolean).join(' · ');
   // Authoritative set-summary facts derived strictly from the committed LiveMatchRecord.
-  const setSummaryFacts = playedVenue && liveRecord?.version === 1 && liveRecord.setup.seed === liveRecord.slot &&
-    canReviewOrdinaryLivePoint(liveRecord, true) ? (() => {
+  const validTitleSummary = Boolean(playedSetup?.champion && reward.champion && !reward.arenaEvent &&
+    liveRecord && liveRecord.setup.champion && liveRecord.setup.rivalName === reward.rival &&
+    canReviewTitleFinalLivePoint(liveRecord, true));
+  const setSummaryFacts = (playedVenue || validTitleSummary) && liveRecord?.version === 1 && liveRecord.setup.seed === liveRecord.slot &&
+    (playedVenue ? canReviewOrdinaryLivePoint(liveRecord, true) : validTitleSummary) ? (() => {
     const points = liveRecord.outcome.scoredPoints;
     const totalSec = Math.max(1, Math.round(liveRecord.attempts.reduce((sum, a) => sum + a.ticks, 0) / 60));
     const mins = Math.floor(totalSec / 60);

@@ -99,6 +99,12 @@ export function appliedSoftAngle(event: PracticeEvent) {
     angle.toDepth > 0 && angle.fromDepth > angle.toDepth);
 }
 
+/** True when Alex executed a learned Air Net Rush volley on the integrated RPG kernel. */
+export function appliedNetRush(event: PracticeEvent): boolean {
+  return event.kind === 'stroke' && event.actor === 'alex' && event.incoming > 0 &&
+    event.tendency === 'net_attacker';
+}
+
 /** Held-aim contract cue for ordinary Clubhouse sets: clarifies that the player
  * keeps holding the right-zone aim until contact (opposite of left-zone steering). */
 export function heldAimHoldCue(input: {
