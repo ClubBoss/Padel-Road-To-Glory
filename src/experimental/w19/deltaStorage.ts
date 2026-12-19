@@ -180,10 +180,10 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
       const d = s.draft;
       // D23 marks belong only to eligible, singly versioned Live preparations.
       if (hasOpponentPolicyMark(d) && (!allowD23Live || !readOpponentPolicyV1(d.opponentPolicyV1) ||
-          hasHeroMasteryMark(d) || !d.selected || d.champion || d.arenaEvent || s.tour?.active ||
+          (hasHeroMasteryMark(d) && d.heroMasteryV1 !== 2) || !d.selected || d.champion || d.arenaEvent || s.tour?.active ||
           s.trialPartner || d.partnerId !== s.athlete.selectedPartnerId || s.athlete.economy.ledgerVersion !== 2 ||
           !s.development || s.archive?.mode !== 'sport-stable' || !isNamedOrdinaryPair(s.cleared,d.rivalName))) return null;
-      if (hasHeroMasteryMark(d) && (!allowD23Live || d.heroMasteryV1 !== 1 || !d.selected ||
+      if (hasHeroMasteryMark(d) && (!allowD23Live || (d.heroMasteryV1 !== 1 && d.heroMasteryV1 !== 2) || !d.selected ||
           d.champion || d.arenaEvent || s.tour?.active || s.trialPartner || d.partnerId !== s.athlete.selectedPartnerId ||
           s.athlete.economy.ledgerVersion !== 2 || !s.development || s.archive?.mode !== 'sport-stable' ||
           !isNamedOrdinaryPair(s.cleared,d.rivalName))) return null;

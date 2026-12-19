@@ -1,27 +1,34 @@
 import { useState } from 'react';
-import { BASE_RACKET_V1, CONTROL_RACKET_V1, type RacketChoiceV1, type RacketModelChoiceV1 } from '../bplus/racketChoiceV1';
+import { CONTROL_RACKET_V1, POWER_RACKET_V1, racketModelsV1, type RacketChoiceV1, type RacketModelChoiceV1 } from '../bplus/racketChoiceV1';
 import type { T } from './waveX2Model';
 
-export function RacketChoicePanel({offer,disabled,choose,t}: {
-  offer:RacketChoiceV1; disabled:boolean; choose(model:RacketModelChoiceV1):void; t:T;
+export function RacketChoicePanel({offer,disabled,choose,t,integrated=false}: {
+  offer:RacketChoiceV1; disabled:boolean; choose(model:RacketModelChoiceV1):void; t:T; integrated?:boolean;
 }) {
   const [review,setReview] = useState<RacketModelChoiceV1>();
   const model = (id:RacketModelChoiceV1) => id === CONTROL_RACKET_V1
     ? t('Backyard Control racket','Ракетка Backyard Control')
+    : id === POWER_RACKET_V1 ? t('Backyard Power racket','Ракетка Backyard Power')
     : t('Standard Backyard racket','Стандартная ракетка Backyard');
+  const effect = (id:RacketModelChoiceV1) => id === CONTROL_RACKET_V1
+    ? t('When worn: trade 0.20 Power for 0.20 Control in ordinary Live. Quick and title play retain the standard stats.',
+      'В экипировке: −0,20 силы, +0,20 контроля в обычных Live. В быстрых и титульных матчах характеристики стандартные.')
+    : id === POWER_RACKET_V1 ? t('When worn: trade 0.20 Control for 0.20 Power in ordinary Live. Quick and title play retain the standard stats.',
+      'В экипировке: −0,20 контроля, +0,20 силы в обычных Live. В быстрых и титульных матчах характеристики стандартные.')
+    : t('Standard stats kept.','Стандартные характеристики сохранены.');
   return <section className="x2-card" aria-label={t('Your earned racket','Заработанная ракетка')} data-testid="wx-racket-choice">
     {offer.selected ? <>
       <h3>{model(offer.selected)}</h3>
-      <p className="x2-small">{offer.selected === CONTROL_RACKET_V1
-        ? t('When worn: trade 0.20 Power for 0.20 Control in ordinary Live. Quick and title play retain the standard stats.',
-          'В экипировке: −0,20 силы, +0,20 контроля в обычных Live. В быстрых и титульных матчах характеристики стандартные.')
-        : t('Standard stats kept.','Стандартные характеристики сохранены.')}</p>
+      <p className="x2-small">{effect(offer.selected)}</p>
     </> : <>
       <h3>{t('Choose your earned Backyard racket','Выберите заработанную ракетку Backyard')}</h3>
-      <p className="x2-small">{t('One earned racket, one permanent choice. Control trades 0.20 Power for 0.20 Control in ordinary Live. No PP cost. Leave this panel to choose later.',
-        'Одна заработанная ракетка, один постоянный выбор. Control меняет 0,20 силы на 0,20 контроля в обычных Live. Без затрат PP. Можно выбрать позже.')}</p>
+      <p className="x2-small">{integrated
+        ? t('One earned racket, one permanent choice, same total stats. Control trades 0.20 Power for 0.20 Control, Power the reverse, in ordinary Live. No PP cost. Leave this panel to choose later.',
+          'Одна заработанная ракетка, один постоянный выбор, сумма характеристик та же. Control меняет 0,20 силы на 0,20 контроля, Power наоборот, в обычных Live. Без затрат PP. Можно выбрать позже.')
+        : t('One earned racket, one permanent choice. Control trades 0.20 Power for 0.20 Control in ordinary Live. No PP cost. Leave this panel to choose later.',
+          'Одна заработанная ракетка, один постоянный выбор. Control меняет 0,20 силы на 0,20 контроля в обычных Live. Без затрат PP. Можно выбрать позже.')}</p>
       <div role="group" aria-label={t('Racket model','Модель ракетки')}>
-        {([BASE_RACKET_V1,CONTROL_RACKET_V1] as const).map(id=><button type="button" key={id} className="x2-btn is-small"
+        {racketModelsV1(integrated).map(id=><button type="button" key={id} className="x2-btn is-small"
           style={{minHeight:44}} disabled={disabled} aria-pressed={review===id} onClick={()=>setReview(id)}>{model(id)}</button>)}
       </div>
       {review && <div role="group" aria-label={t('Review this permanent choice','Подтвердить постоянный выбор')}>

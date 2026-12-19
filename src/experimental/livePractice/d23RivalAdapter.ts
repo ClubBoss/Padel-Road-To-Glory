@@ -72,6 +72,24 @@ function preferred(profile: OpponentProfileId, c: D23RivalContact): D23RivalInte
   }
 }
 
+/** Integrated RPG v1 hero specializations: the same ordinary-first preferences as two existing profiles. */
+export const HERO_TENDENCIES = ['net_attacker'] as const;
+export type HeroTendency = typeof HERO_TENDENCIES[number];
+export const isHeroTendency = (value: unknown): value is HeroTendency => HERO_TENDENCIES.some(id => id === value);
+
+/** Hero side of the same contract: the learned tendency names the profile, the kernel offers
+ * only exact legal alternatives, and undefined keeps the ordinary pipeline unchanged. */
+export function selectD23HeroTendency<T>(
+  tendency: HeroTendency, contact: D23RivalContact,
+  alternatives: (wanted: D23RivalIntent) => readonly D23RivalAlternative<T>[],
+): D23RivalAlternative<T> | undefined {
+  if (contact.actor !== 'alex' || !isHeroTendency(tendency) || contact.family === 'serve' ||
+      typeof contact.underPressure !== 'boolean' || typeof contact.rivalsAtNet !== 'boolean') return;
+  const intent = preferred(tendency, contact);
+  if (!intent || intent === contact.ordinaryIntent) return;
+  return alternatives(intent).find(candidate => candidate.intent === intent && candidate.legal === true);
+}
+
 /** At an already lawful, reachable far-side Auto impact, accept only an exact, existing legal
  * alternate in the kernel's deterministic preference order. Undefined preserves the entire
  * ordinary pipeline (action, scatter draws, movement, stats and execution). No physics here. */

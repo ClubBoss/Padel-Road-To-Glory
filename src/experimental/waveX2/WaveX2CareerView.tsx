@@ -1,5 +1,6 @@
 import { BASE_RACKET_V1, CONTROL_RACKET_V1, type RacketModelChoiceV1 } from '../bplus/racketChoiceV1';
 import { RacketChoicePanel } from './RacketChoicePanel';
+import { IntegratedLiveBuild } from './IntegratedLiveBuild';
 import { localTrainingFocusEnabled, readBuildChoice, writeBuildChoice, type BuildChoice } from './buildChoice';
 import { careerBuildEnabled, recipePreparationUpdate, readCareerBuild, writeCareerBuild, type CareerBuild } from './careerBuild';
 import { CareerBuildCard, HomeBuildStrip, ResultBuildStep } from './CareerBuildCard';
@@ -135,6 +136,7 @@ export function WaveX2CareerView({
   presentationNamespace,
   chooseRacket,
   showRacketChoice = false,
+  integratedRpg = false,
   convergence,
   cupBlocked,
   closure = false,
@@ -220,6 +222,8 @@ export function WaveX2CareerView({
   t: T;
   chooseRacket?: (model:RacketModelChoiceV1)=>void;
   showRacketChoice?: boolean;
+  /** Integrated Sporting RPG candidate (own save namespace). */
+  integratedRpg?: boolean;
   disabled: boolean;
   languageHref: string;
   canPlayLive: boolean;
@@ -1536,7 +1540,7 @@ export function WaveX2CareerView({
                 <IncHomePanel sponsorMatch={sponsorMatch} clubhouse={clubhouse} rankProjectReview={rankProjectReview} reviewTrainerDrill={trainerDrillReview} movePreparation={movePreparation} fundedRepeat={fundedRepeat} drillPlan={drillPlan} restoreDrillPlan={restoreDrillPlan} lifestyleB={lifestyleB && !drillOpen && !problemText && !pendingPlay} earthActive={convergence?.earth !== undefined} earthCapped={Boolean(convergence && convergence.rpg.effort.endurance >= 90)} prop={incremental} state={state} ru={ru} t={t} disabled={disabled || Boolean(onReopen)} /></> } : undefined}
           />
         )}
-        {tab === 'athlete' && athleteTab === 'training' && !premiumAthlete && convergence && <LegacyAthlete cupWithRpg={experience} rpg={convergence.rpg}
+        {tab === 'athlete' && athleteTab === 'training' && !premiumAthlete && convergence && <LegacyAthlete integratedRpg={integratedRpg} cupWithRpg={experience} rpg={convergence.rpg}
           delta={state} remaining={convergence.earth} disabled={disabled} ru={ru} act={convergence.act} />}
         {tab === 'athlete' && athleteTab === 'partner' && returnFromPartnerReview && (
           <button type="button" className="x2-btn" style={{minHeight:44}} data-testid="wx-return-partner-preparation"
@@ -1546,7 +1550,7 @@ export function WaveX2CareerView({
         )}
         {tab === 'athlete' && athleteTab === 'equipment' && showRacketChoice && state.archive?.racketChoiceV1 &&
           (state.archive.racketChoiceV1.selected || chooseRacket) && !state.draft && !state.tour?.active && !state.trialPartner &&
-          <RacketChoicePanel key={state.archive.racketChoiceV1.matchId} offer={state.archive.racketChoiceV1} t={t}
+          <RacketChoicePanel integrated={integratedRpg} key={state.archive.racketChoiceV1.matchId} offer={state.archive.racketChoiceV1} t={t}
             disabled={disabled || pendingPlay || Boolean(modal || onReopen || problemText)}
             choose={model=>chooseRacket?.(model)}/>}
         {tab === 'athlete' && (
@@ -1572,7 +1576,7 @@ export function WaveX2CareerView({
                 {availableSp(convergence.rpg) > 0 && <b>+{availableSp(convergence.rpg)} {t('to invest','к вложению')}</b>}
                 {convergence.earth !== undefined && <small>{t('Endurance','Выносливость')} · {Math.ceil(convergence.earth / 1000)}{t('s',' с')}</small>}
               </summary>
-              <LegacyAthlete cupWithRpg clubhouseCadence={clubhouse} directEarthTraining={completeRpg} rpg={convergence.rpg} delta={state} remaining={convergence.earth}
+              <LegacyAthlete integratedRpg={integratedRpg} cupWithRpg clubhouseCadence={clubhouse} directEarthTraining={completeRpg} rpg={convergence.rpg} delta={state} remaining={convergence.earth}
                 reviewPermanentAllocation={reviewAllocation}
                 comparePointPlans={reviewAllocation && convergence.athletePlan}
                 controlPlan={controlPlan}
@@ -1680,7 +1684,10 @@ export function WaveX2CareerView({
             onChoosePerk={(axis: PrimaryAxisId) => void onDevelop(s => chooseDeltaPerk(s, axis))}
           />
         )}
-        {tab === 'matchday' && showRacketChoice && !problemText && !onReopen && !state.tour?.active && !state.trialPartner &&
+        {tab === 'matchday' && integratedRpg && convergence && !problemText && !onReopen && !state.tour?.active && !state.trialPartner &&
+          matchdayIntent?.live && !matchdayIntent.champion && !matchdayIntent.arenaEvent &&
+          <IntegratedLiveBuild rpg={convergence.rpg} racket={state.archive?.equipped.racket === BASE_RACKET_V1 ? state.archive?.racketChoiceV1?.selected : undefined} t={t}/>}
+        {tab === 'matchday' && showRacketChoice && !integratedRpg && !problemText && !onReopen && !state.tour?.active && !state.trialPartner &&
           state.archive?.racketChoiceV1?.selected === CONTROL_RACKET_V1 && state.archive.equipped.racket === BASE_RACKET_V1 &&
           matchdayIntent?.live && !matchdayIntent.champion && !matchdayIntent.arenaEvent &&
           <p className="x2-card x2-small" data-testid="wx-racket-ordinary-live">

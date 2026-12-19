@@ -5,7 +5,7 @@ import { readTrialPartner, matchesTrialState, type VerifiedTrialPartner } from '
 import { readCrownSeries, type CrownSeries } from '../livingWorld7/postCrownSeries';
 import { validChangeover } from './liveChangeover';
 import { sawLostRearGlassReturn } from './rearGlassSetback';
-import { axes, availableSp, angleAccess, creditSet, type RpgState } from '../../lib/legacies/progression';
+import { axes, availableSp, angleAccess, creditSet, netRushAccess, type RpgState } from '../../lib/legacies/progression';
 import { archiveTier } from '../bplus/archive';
 import { computeChecksum } from '../../adapters/storage/saveStorage';
 import { deserializeLiveCandidateDelta, deserializeDeltaWithExternalResult, serializeDelta } from '../w19/deltaStorage';
@@ -83,7 +83,9 @@ export function validRpg(s: RpgState | undefined): boolean {
     s.sets === s.earnedSets.length && s.xp >= s.sets * 10 && s.xp <= s.sets * 12 &&
     uniqueIds(s.claimedTraining) && s.ranks && s.effort && axes.every(k => int(s.ranks[k]) && int(s.effort[k])) &&
     typeof s.learnedAngle === 'boolean' && typeof s.activeAngle === 'boolean' &&
-    (!s.activeAngle || s.learnedAngle && angleAccess(s)) && availableSp(s) >= 0);
+    (!s.activeAngle || s.learnedAngle && angleAccess(s)) &&
+    (!Object.hasOwn(s,'learnedNetRush') || s.learnedNetRush === true) && (!Object.hasOwn(s,'activeNetRush') || s.activeNetRush === true) &&
+    (!s.activeNetRush || (s.learnedNetRush === true && netRushAccess(s))) && availableSp(s) >= 0);
 }
 
 export const candidateIdentity = (delta: DeltaState) => String(delta.athlete.createdAtMs);
@@ -117,7 +119,8 @@ export function applyCandidateLive(save: CandidateSave, record: LiveMatchRecord,
   const offerPermitted = racketChoice && save.rpg && save.delta.athlete.economy.ledgerVersion === 2 &&
     draft && !draft.champion && !draft.arenaEvent && !save.delta.tour?.active && !save.delta.trialPartner &&
     !save.crownSeries?.active && draft.partnerId === save.delta.athlete.selectedPartnerId &&
-    isNamedOrdinaryPair(save.delta.cleared,draft.rivalName) && !hasHeroMasteryMark(draft) && !hasOpponentPolicyMark(draft);
+    isNamedOrdinaryPair(save.delta.cleared,draft.rivalName) &&
+    (draft.heroMasteryV1 === 2 || (!hasHeroMasteryMark(draft) && !hasOpponentPolicyMark(draft)));
   const archive = offerPermitted && save.delta.archive && next.archive
     ? awardRacketChoiceV1(save.delta.archive,next.archive,next.matchSeq,record.matchId) : next.archive;
   return { ...save, delta: archive === next.archive ? next : {...next,archive}, reservation: null, interrupted: null,

@@ -1,7 +1,7 @@
 import { advanceBall, driveToCapped, otherTeam, sideOf, type Ball, type Position } from './ball';
 import { preferSoftAngleA1 } from './softAngleA1';
 
-export type MasteryOption = 'soft-angle' | 'recovery-reset' | 'net-closer';
+export type MasteryOption = 'soft-angle' | 'recovery-reset' | 'net-closer' | 'bandeja-bite';
 export type MasteryContact = 'volley' | 'glass-return' | 'overhead' | 'other';
 export interface MasteryAim {
   readonly x: number;
@@ -34,7 +34,7 @@ export interface MasteryContext {
   resetMargin?(flight: ProjectedMasteryFlight): number | undefined;
 }
 const expectedContact: Record<MasteryOption, MasteryContact> = {
-  'soft-angle': 'volley', 'recovery-reset': 'glass-return', 'net-closer': 'overhead',
+  'soft-angle': 'volley', 'recovery-reset': 'glass-return', 'net-closer': 'overhead', 'bandeja-bite': 'overhead',
 };
 
 /** Evaluate without mutating the live ball or consuming RNG. Legal nominal bounce

@@ -33,5 +33,6 @@ export function pointPlanPreview(rpg: RpgState, id: PointPlanId) {
 export function pointPlanReviewKey(rpg: RpgState, createdAtMs: number, matchSeq: number): string {
   return JSON.stringify([createdAtMs, matchSeq, rpg.xp, rpg.sets,
     ...(['power', 'agility', 'control', 'endurance'] as const).flatMap(axis => [rpg.ranks[axis], rpg.effort[axis]]),
-    rpg.learnedAngle, rpg.activeAngle]);
+    rpg.learnedAngle, rpg.activeAngle,
+    ...(rpg.learnedNetRush || rpg.activeNetRush ? [rpg.learnedNetRush === true, rpg.activeNetRush === true] : [])]);
 }

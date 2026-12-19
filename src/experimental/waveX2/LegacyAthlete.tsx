@@ -1,6 +1,6 @@
 import { PointPlans, type ControlPlanReview } from './PointPlans';
 import { useId, useRef, useState } from 'react';
-import { allocate, angleAccess, availableSp, axes, level, permanentRank, thresholds, type Axis, type RpgState } from '../../lib/legacies/progression';
+import { allocate, angleAccess, availableSp, axes, level, netRushAccess, permanentRank, thresholds, type Axis, type RpgState } from '../../lib/legacies/progression';
 import type { CandidateAction } from '../liveSettlement/candidateCareer';
 import type { DeltaState } from '../w19/deltaEngine';
 import { archiveBonus } from '../bplus/archive';
@@ -16,11 +16,13 @@ const copy = {
   endurance: ['Earth · Endurance', 'Земля · Выносливость'],
 } as const;
 
-export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWithRpg = false, directEarthTraining = false, reviewPermanentAllocation = false, ordinaryQuickPrep = false, preparedReturn, clubhouseCadence = false, comparePointPlans = false, controlPlan }: {
+export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWithRpg = false, directEarthTraining = false, reviewPermanentAllocation = false, ordinaryQuickPrep = false, preparedReturn, clubhouseCadence = false, comparePointPlans = false, controlPlan, integratedRpg = false }: {
   preparedReturn?: TrainingMatchTarget;
   clubhouseCadence?: boolean;
   comparePointPlans?: boolean;
   controlPlan?: ControlPlanReview;
+  /** Integrated Sporting RPG candidate: a second equal-budget specialization (Air / Net Rush). */
+  integratedRpg?: boolean;
   rpg: RpgState; delta: DeltaState; remaining?: number; disabled: boolean; ru: boolean;
   act: (a: CandidateAction) => void; cupWithRpg?: boolean; directEarthTraining?: boolean; reviewPermanentAllocation?: boolean; ordinaryQuickPrep?: boolean;
 }) {
@@ -183,6 +185,19 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
         {rpg.activeAngle ? t('Unequip · return 1 point', 'Снять · вернуть 1 очко') : rpg.learnedAngle ? t('Equip · use 1 point', 'Оснастить · занять 1 очко') : t('Learn Soft Angle · free', 'Изучить Мягкий угол · бесплатно')}
       </button>
       </div>
+      {integratedRpg && <div className="legacy-technique" data-testid="convergence-net-rush-block">
+      <strong>{t('Net Rush · Air','Атака у сетки · Воздух')}</strong>
+      <small data-testid="convergence-net-rush-state">{rpg.activeNetRush ? t('Equipped · 1 point in use','Оснащена · занято 1 очко')
+        : rpg.learnedNetRush ? t('Learned · not equipped','Изучена · не оснащена')
+        : netRushAccess(rpg) ? t('Ready to learn · free','Можно изучить · бесплатно')
+        : t('Locked · finish a set and raise permanent Agility','Закрыта · завершите сет и повысьте постоянную Ловкость')}</small>
+      <p>{t('In Auto, an unhurried volley at the net goes to the short front corner when the court read says the return gets harder. Same cost as Soft Angle; Manual shots are never changed. Ordinary Live sets only.',
+        'В Авто спокойный удар с лёта у сетки идёт в короткий передний угол, если по расположению соперникам будет труднее ответить. Цена как у «Мягкого угла»; ручные удары не меняются. Только обычные Live-сеты.')}</p>
+      <button type="button" data-testid="convergence-net-rush" disabled={wait || (!rpg.learnedNetRush ? !netRushAccess(rpg) : !rpg.activeNetRush && free===0)}
+        onClick={() => act({type:rpg.learnedNetRush ? 'toggle-net-rush' : 'learn-net-rush'})}>
+        {rpg.activeNetRush ? t('Unequip · return 1 point', 'Снять · вернуть 1 очко') : rpg.learnedNetRush ? t('Equip · use 1 point', 'Оснастить · занять 1 очко') : t('Learn Net Rush · free', 'Изучить атаку у сетки · бесплатно')}
+      </button>
+      </div>}
     </details>
     </div>
   </section>;

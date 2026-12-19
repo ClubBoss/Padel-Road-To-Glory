@@ -1,4 +1,4 @@
-import { CONTROL_RACKET_V1, hasLiveRacketVariantV1 } from '../bplus/racketChoiceV1';
+import { hasLiveRacketVariantV1, isLiveRacketVariantV1, type LiveRacketVariantV1 } from '../bplus/racketChoiceV1';
 import { getRivalProfile } from '../../core/match/rivalProfiles';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import { rpgMatchInput } from '../v10i/rpg';
@@ -9,8 +9,9 @@ import { canPlayChampion, prepareDeltaMatch, type DeltaArenaEvent, type DeltaSta
 import { CONTEXTUAL_SCALE, contextualBuild } from './contextualV1';
 import { physicalBuildsV1, physicalBuildsV2 } from './physicalV1';
 import { hasOpponentPolicyMark, readOpponentPolicyV1, type OpponentPolicyV1 } from './opponentPolicyV1';
-import { hasHeroMasteryMark, isNamedOrdinaryPair, type HeroMasteryV1 } from './heroMasteryV1';
-import { RACKET_D23_RIVAL_PLACEMENT_V1, RACKET_D23_HERO_SOFT_ANGLE_V1, RACKET_CONVERGENCE_V1, RACKET_COORDINATION_V1, RACKET_POWER_V1, type Build, type Builds, type Style, type Styles } from './simulation';
+import { hasHeroMasteryMark, INTEGRATED_RPG_V1, isNamedOrdinaryPair, type HeroMasteryV1 } from './heroMasteryV1';
+import { isHeroTendency } from './d23RivalAdapter';
+import { RACKET_D23_RPG_V1, RACKET_D23_RIVAL_PLACEMENT_V1, RACKET_D23_HERO_SOFT_ANGLE_V1, RACKET_CONVERGENCE_V1, RACKET_COORDINATION_V1, RACKET_POWER_V1, type Build, type Builds, type Style, type Styles } from './simulation';
 
 /**
  * Frozen sporting setup derived, read-only, from an existing career (B+ architecture):
@@ -51,7 +52,7 @@ export interface SetupAthlete {
 }
 export interface SportingSetup {
   readonly courtSideV1?: 'left' | 'right';
-  readonly racketVariantV1?: typeof import('../bplus/racketChoiceV1').CONTROL_RACKET_V1;
+  readonly racketVariantV1?: LiveRacketVariantV1;
   readonly heroMasteryV1?: HeroMasteryV1;
   readonly opponentPolicyV1?: OpponentPolicyV1;
   readonly progression?: Build["progression"];
@@ -76,29 +77,39 @@ export interface SportingSetup {
 
 /** The sporting replay identity derives from the frozen preparation, not the UI. */
 export function validHeroMasterySetup(setup: SportingSetup, scale: ScaleId): boolean {
-  if (!hasHeroMasteryMark(setup)) return true;
-  return setup.heroMasteryV1 === 1 && scale === CONVERGENCE_SCALE && setup.progression?.angle === true &&
-    setup.champion === false && setup.bo3Leg === undefined && isNamedOrdinaryPair(setup.frontierIndex,setup.rivalName);
+  if (!hasHeroMasteryMark(setup)) return setup.progression?.tendency === undefined;
+  const tendency = setup.progression?.tendency;
+  const common = scale === CONVERGENCE_SCALE && setup.champion === false && setup.bo3Leg === undefined &&
+    isNamedOrdinaryPair(setup.frontierIndex,setup.rivalName);
+  if (setup.heroMasteryV1 === 1) return common && setup.progression?.angle === true && tendency === undefined;
+  // Integrated RPG v1: every admitted ordinary Live set, with or without a learned option equipped.
+  return setup.heroMasteryV1 === INTEGRATED_RPG_V1 && common && typeof setup.progression?.angle === 'boolean' &&
+    Number.isSafeInteger(setup.progression.endurance) && setup.progression.endurance >= 0 &&
+    (tendency === undefined || isHeroTendency(tendency));
 }
+export const isIntegratedRpgSetup = (setup: { readonly heroMasteryV1?: HeroMasteryV1 } | undefined): boolean =>
+  setup?.heroMasteryV1 === INTEGRATED_RPG_V1;
 /** Replay consumes the stored pair of policies, not a lookup in today's named roster. */
 export function validOpponentPolicySetup(setup: SportingSetup, scale: ScaleId): boolean {
   if (!hasOpponentPolicyMark(setup)) return true;
-  return Boolean(readOpponentPolicyV1(setup.opponentPolicyV1) && !hasHeroMasteryMark(setup) &&
+  return Boolean(readOpponentPolicyV1(setup.opponentPolicyV1) && (!hasHeroMasteryMark(setup) || isIntegratedRpgSetup(setup)) &&
     scale === CONVERGENCE_SCALE && typeof setup.progression?.angle === 'boolean' &&
     Number.isSafeInteger(setup.progression.endurance) && setup.progression.endurance >= 0 && setup.champion === false && setup.bo3Leg === undefined);
 }
 
 /** Additional equipment identity; execution still uses the recorded effective axes and normal kernel. */
 export function validLiveRacketVariantSetup(setup:SportingSetup, scale:ScaleId):boolean {
-  return !hasLiveRacketVariantV1(setup) || (
-    setup.racketVariantV1 === CONTROL_RACKET_V1 && scale === CONVERGENCE_SCALE &&
+  if (!hasLiveRacketVariantV1(setup)) return true;
+  const integrated = isIntegratedRpgSetup(setup);
+  // The Power model exists only inside the integrated candidate; v1 keeps its single Control model.
+  return isLiveRacketVariantV1(setup.racketVariantV1, integrated) && scale === CONVERGENCE_SCALE &&
     setup.champion === false && setup.bo3Leg === undefined && Boolean(setup.progression) &&
-    !hasHeroMasteryMark(setup) && !hasOpponentPolicyMark(setup) &&
-    isNamedOrdinaryPair(setup.frontierIndex,setup.rivalName));
+    (integrated || (!hasHeroMasteryMark(setup) && !hasOpponentPolicyMark(setup))) &&
+    isNamedOrdinaryPair(setup.frontierIndex,setup.rivalName);
 }
 
 export const executionForSetup = (setup: SportingSetup, scale: ScaleId) =>
-  setup.heroMasteryV1 === 1 ? RACKET_D23_HERO_SOFT_ANGLE_V1
+  setup.heroMasteryV1 === INTEGRATED_RPG_V1 ? RACKET_D23_RPG_V1 : setup.heroMasteryV1 === 1 ? RACKET_D23_HERO_SOFT_ANGLE_V1
     : setup.opponentPolicyV1 ? RACKET_D23_RIVAL_PLACEMENT_V1 : physicalExecutionOf(scale);
 
 const AXES = ['power', 'agility', 'control'] as const;

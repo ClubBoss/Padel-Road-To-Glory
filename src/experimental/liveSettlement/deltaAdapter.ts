@@ -1,8 +1,8 @@
-import { BASE_RACKET_V1, CONTROL_RACKET_V1, racketVariantDelta } from '../bplus/racketChoiceV1';
+import { BASE_RACKET_V1, isLiveRacketVariantV1, racketVariantDelta } from '../bplus/racketChoiceV1';
 import { applyRpg, type RpgState } from '../../lib/legacies/progression';
 import { hasHeroMasteryMark, isNamedOrdinaryPair } from '../livePractice/heroMasteryV1';
 import { hasOpponentPolicyMark } from '../livePractice/opponentPolicyV1';
-import { CONVERGENCE_SCALE, sportingSetupFromCareer, validHeroMasterySetup, validOpponentPolicySetup, type SportingSetup } from '../livePractice/sportingSetup';
+import { CONVERGENCE_SCALE, isIntegratedRpgSetup, sportingSetupFromCareer, validHeroMasterySetup, validOpponentPolicySetup, type SportingSetup } from '../livePractice/sportingSetup';
 import { settleDeltaSportingScore, type DeltaState } from '../w19/deltaEngine';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { rewardInput, setupDigestOf, type LiveMatchRecord, type LiveOutcome } from './record';
@@ -12,21 +12,24 @@ export function preparedLiveSetup(s: DeltaState, rpg?: RpgState):SportingSetup|n
   if (!draft?.selected || !s.development || s.archive?.mode !== 'sport-stable' ||
       s.cleared >= FRONTIERS.length || draft.arenaEvent || s.tour?.active) return null;
   const setup = sportingSetupFromCareer(s);
-  const projected = setup && rpg ? applyRpg(setup, rpg) : setup;
+  const integrated = isIntegratedRpgSetup(draft);
+  const projected = setup && rpg ? applyRpg(setup, rpg, integrated) : setup;
   if (projected && hasHeroMasteryMark(draft) && (!rpg || !validHeroMasterySetup(projected,CONVERGENCE_SCALE))) return null;
   if (projected && hasOpponentPolicyMark(draft) && (!rpg || !validOpponentPolicySetup(projected,CONVERGENCE_SCALE) ||
       s.trialPartner || draft.partnerId !== s.athlete.selectedPartnerId)) return null;
   const choice = s.archive.racketChoiceV1;
-  if (!projected || !rpg || s.athlete.economy.ledgerVersion !== 2 || choice?.selected !== CONTROL_RACKET_V1 ||
-      rpg.earnedSets[choice.seq-1] !== choice.matchId || draft.archiveLoadout?.racket !== BASE_RACKET_V1 || draft.champion ||
-      s.trialPartner || draft.partnerId !== s.athlete.selectedPartnerId || hasHeroMasteryMark(draft) || hasOpponentPolicyMark(draft) ||
+  const model = choice?.selected;
+  if (!projected || !rpg || s.athlete.economy.ledgerVersion !== 2 || !isLiveRacketVariantV1(model, integrated) ||
+      rpg.earnedSets[choice!.seq-1] !== choice!.matchId || draft.archiveLoadout?.racket !== BASE_RACKET_V1 || draft.champion ||
+      s.trialPartner || draft.partnerId !== s.athlete.selectedPartnerId ||
+      (!integrated && (hasHeroMasteryMark(draft) || hasOpponentPolicyMark(draft))) ||
       !isNamedOrdinaryPair(s.cleared,draft.rivalName)) return projected;
   // This exact effective vector and the distinct equipment ID are part of the
   // setup digest. Quick/archive still use the original owned base family's stats.
   const [hero, ...others] = projected.athletes;
-  const offset = racketVariantDelta();
+  const offset = racketVariantDelta(model);
   const axis = (key:keyof typeof offset) => (Math.round(hero.effective[key]*100)+offset[key])/100;
-  return {...projected,racketVariantV1:CONTROL_RACKET_V1,
+  return {...projected,racketVariantV1:model,
     athletes:[{...hero,effective:{power:axis('power'),agility:axis('agility'),control:axis('control')}}, ...others]};
 }
 

@@ -1,4 +1,4 @@
-import { hasHeroMasteryMark, matchesHeroMasteryMark } from '../livePractice/heroMasteryV1';
+import { hasHeroMasteryMark, isHeroMasteryValue, matchesHeroMasteryMark } from '../livePractice/heroMasteryV1';
 import { hasOpponentPolicyMark, matchesOpponentPolicyMark, readOpponentPolicyV1 } from '../livePractice/opponentPolicyV1';
 import { validChangeover } from './liveChangeover';
 import { canonicalJson } from './digest';
@@ -25,9 +25,9 @@ function safeSet(kv: KV, key: string, value: string): boolean { try { kv.setItem
 function safeGet(kv: KV, key: string): string | null { try { return kv.getItem(key); } catch { return null; } }
 
 export function saveCheckpoint(kv: KV, cp: RecorderCheckpoint): boolean {
-  if ((hasOpponentPolicyMark(cp) && (!readOpponentPolicyV1(cp.opponentPolicyV1) || hasHeroMasteryMark(cp) ||
+  if ((hasOpponentPolicyMark(cp) && (!readOpponentPolicyV1(cp.opponentPolicyV1) || (hasHeroMasteryMark(cp) && cp.heroMasteryV1 !== 2) ||
       Object.hasOwn(cp,'changeover') || !Array.isArray(cp.attempts))) ||
-      (hasHeroMasteryMark(cp) && cp.heroMasteryV1 !== 1)) return false;
+      (hasHeroMasteryMark(cp) && (!isHeroMasteryValue(cp.heroMasteryV1) || (cp.heroMasteryV1 === 2 && Object.hasOwn(cp,'changeover'))))) return false;
   const prior = safeGet(kv, KEYS.inProgress);
   try {
     const stored = prior && JSON.parse(prior) as RecorderCheckpoint;
