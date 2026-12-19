@@ -20,7 +20,7 @@ import { frozenCourtBrief, frozenCourtPartner } from './frozenCourtBrief';
 import { FrozenCourtPausePortrait } from './FrozenCourtPausePortrait';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { readyServiceMarker } from '../integratedMatch/readyServiceMarker';
-import { appliedSoftAngle, clearSurfaceCueAtContact, clubhouseGlassCue, fastAutoTouchHint, heldAimHoldCue, isManualReturnCue, isResolvedSwingCue, liveReadoutPriority, manualHandoffReadout, manualReturnCue, missedSwingCue } from './clubhouseLiveCue';
+import { appliedSoftAngle, clearSurfaceCueAtContact, clubhouseGlassCue, fastAutoTouchHint, heldAimHoldCue, isManualReturnCue, isResolvedSwingCue, liveRallyCounterVisible, liveReadoutPriority, manualHandoffReadout, manualReturnCue, missedSwingCue, surfaceCueSubordinatedToManual } from './clubhouseLiveCue';
 import { wrapCourtSettingsFocus } from './courtSettingsFocus';
 import { PremiumScore, scoreBeat } from './PremiumScore';
 import { choiceCopy } from '../incrementalV02/choiceCopy';
@@ -879,7 +879,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             else if (event.surface === 'floor' && !point.result && !display.cue) showCue('floor', 75);
             if (clubhousePresentation) {
               const rebound = clubhouseGlassCue(event, Boolean(point.result));
-              if (rebound) showCue(rebound, 85);
+              if (rebound && !surfaceCueSubordinatedToManual(
+                event.tick < cueUntilTick ? display.cue : undefined, Boolean(courtVenue))) showCue(rebound, 85);
             } else if (event.surface === 'glass' && event.wall?.startsWith('rear') && !point.result) showCue('rearGlass', 85);
           }
           if (event.kind === 'whiff') showCue(missedSwingCue(event, clubhouseHud), 85);
@@ -915,7 +916,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             // Authentic cues only: each comes from a real contact, never from presentation alone.
             if (event.actor === 'alex' && event.requested === 'pressure' && event.resolved !== 'pressure') showCue('downgrade', 95);
             else if ((clubhouseHud || angleLabActive) && appliedSoftAngle(event)) showCue('softAngle', 85);
-            else if (returnCue) showCue(returnCue, 44);
+            else if (returnCue) showCue(returnCue, courtVenue ? 64 : 44);
             else if (physicalCandidate && event.actor === 'alex' && event.resolved === 'finesse') showCue('lob', 85);
             else {
               // Intensity comes from the real ball speed of the real contact: normal, strong (over 24 m/s), exceptional (over 30).
@@ -1288,7 +1289,16 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
                     ? translated(`${exhibition.names.mateo} kept it in play`, `${exhibition.names.mateo}: мяч в игре`)
                     : t[hud.cue]}</span>
             )}
-            {courtVenue && hud.phase === 'live' && hud.shots >= 6 && (
+            {liveRallyCounterVisible({
+              ordinaryClubhouse: Boolean(courtVenue),
+              phase: hud.phase,
+              shots: hud.shots,
+              priority,
+              aimLabel: hud.aimLabel,
+              showAimHoldCue,
+              releaseHint: handoff.releaseHint,
+              cue: hud.cue,
+            }) && (
               <span className="live-rally-pill" data-testid="live-rally-counter">
                 {translated(`${hud.shots} shots`, `${hud.shots} уд.`)}
               </span>

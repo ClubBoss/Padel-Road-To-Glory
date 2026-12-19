@@ -1083,6 +1083,12 @@
   color: #e4fff7;
   box-shadow: 0 2px 10px rgba(10, 26, 24, 0.55);
 }
+.live-practice[data-ordinary-court-fx="true"][data-ux-direction="clubhouse"] .playtest-status > .live-practice-authority[data-mode="shot"] {
+  background: rgba(50, 36, 21, 0.95);
+  border-color: rgba(244, 198, 124, 0.78);
+  color: #ffefc9;
+  box-shadow: 0 2px 10px rgba(16, 12, 8, 0.52);
+}
 .live-practice[data-ux-direction="clubhouse"] .playtest-status > .live-practice-cue:is([data-cue="rearGlass"], [data-cue="recovery"], [data-cue="recoveryWin"]) {
   border-color: #82d9ef;
   color: #e2f9ff;

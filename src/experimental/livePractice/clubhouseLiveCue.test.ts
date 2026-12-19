@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { PracticePoint } from "./simulation";
+import { PracticePoint, RACKET_CONVERGENCE_V1 } from "./simulation";
 
-import { clubhouseGlassCue, clearSurfaceCueAtContact, fastAutoTouchHint, appliedSoftAngle, heldAimHoldCue, isResolvedSwingCue, liveReadoutPriority, manualHandoffReadout, manualReturnCue, missedSwingCue } from './clubhouseLiveCue';
+import { clubhouseGlassCue, clearSurfaceCueAtContact, fastAutoTouchHint, appliedSoftAngle, heldAimHoldCue, isManualResolutionCue, isResolvedSwingCue, liveRallyCounterVisible, liveReadoutPriority, manualHandoffReadout, manualReturnCue, missedSwingCue, surfaceCueSubordinatedToManual } from './clubhouseLiveCue';
 
 describe('Clubhouse live readout', () => {
   it('shows a real missed or downgraded swing in the existing cue slot rather than held aim', () => {
@@ -181,5 +181,65 @@ describe('held-aim hold-until-hit cue in ordinary Clubhouse sets', () => {
       expect(heldAimHoldCue({ ...holding, cue })).toBe(false);
     }
     expect(heldAimHoldCue({ ...holding, cue: 'floor' })).toBe(true);
+  });
+});
+
+describe('ordinary Clubhouse match-legibility subordination', () => {
+  it('keeps surface rebounds subordinate to active Manual resolution cues on the ordinary Clubhouse court', () => {
+    for (const cue of ['whiff', 'downgrade', 'swingOutOfReach', 'swingNotPlayable', 'manualReturn', 'manualLob', 'manualPressure']) {
+      expect(isManualResolutionCue(cue)).toBe(true);
+      expect(surfaceCueSubordinatedToManual(cue, true)).toBe(true);
+      expect(surfaceCueSubordinatedToManual(cue, false)).toBe(false);
+    }
+    for (const cue of [undefined, 'floor', 'rearGlass', 'sideGlass', 'recovery', 'smash', 'softAngle', 'takeover', 'partnerReturn']) {
+      expect(isManualResolutionCue(cue)).toBe(false);
+      expect(surfaceCueSubordinatedToManual(cue, true)).toBe(false);
+    }
+  });
+
+  it('preserves a real missed-swing cue across the immediately following glass rebound in a deterministic glass rally', () => {
+    const point = new PracticePoint('glass', 8, undefined, undefined, 'near', undefined, RACKET_CONVERGENCE_V1);
+    let cue: string | undefined;
+    let preservedAcrossGlass = false;
+    for (let tick = 1; tick <= 220 && !point.result && !preservedAcrossGlass; tick += 1) {
+      const before = point.events.length;
+      const racket = tick === 73 ? { held: false, swing: null } : { held: false };
+      point.step(null, null, racket);
+      for (const event of point.events.slice(before)) {
+        if (event.kind === 'whiff') cue = missedSwingCue(event, true);
+        if (event.kind === 'surface') {
+          const rebound = clubhouseGlassCue(event, Boolean(point.result));
+          if (rebound) {
+            if (surfaceCueSubordinatedToManual(cue, true)) preservedAcrossGlass = true;
+            else cue = rebound;
+          }
+        }
+      }
+    }
+    expect(preservedAcrossGlass).toBe(true);
+    expect(cue).toBe('swingOutOfReach');
+  });
+
+  it('keeps the informational rally counter subordinate to Manual aim, Manual resolution, release hints and live cues', () => {
+    const base = {
+      ordinaryClubhouse: true,
+      phase: 'live',
+      shots: 6,
+      priority: undefined as 'aim' | 'cue' | undefined,
+      aimLabel: undefined as string | undefined,
+      showAimHoldCue: false,
+      releaseHint: false,
+      cue: undefined as string | undefined,
+    };
+    expect(liveRallyCounterVisible(base)).toBe(true);
+    expect(liveRallyCounterVisible({ ...base, shots: 5 })).toBe(false);
+    expect(liveRallyCounterVisible({ ...base, ordinaryClubhouse: false })).toBe(false);
+    expect(liveRallyCounterVisible({ ...base, phase: 'ready' })).toBe(false);
+    expect(liveRallyCounterVisible({ ...base, aimLabel: 'Aim: pressure · deep' })).toBe(false);
+    expect(liveRallyCounterVisible({ ...base, showAimHoldCue: true })).toBe(false);
+    expect(liveRallyCounterVisible({ ...base, releaseHint: true })).toBe(false);
+    expect(liveRallyCounterVisible({ ...base, priority: 'cue', cue: 'recovery' })).toBe(false);
+    expect(liveRallyCounterVisible({ ...base, cue: 'manualPressure' })).toBe(false);
+    expect(liveRallyCounterVisible({ ...base, cue: 'swingOutOfReach' })).toBe(false);
   });
 });

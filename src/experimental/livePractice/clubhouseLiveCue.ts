@@ -20,6 +20,17 @@ export function isManualReturnCue(cue?: string) {
   return cue === 'manualReturn' || cue === 'manualLob' || cue === 'manualPressure';
 }
 
+/** True while a real Manual outcome (confirmed hit, downgrade, or miss) owns the cue slot. */
+export const isManualResolutionCue = (cue?: string) =>
+  isResolvedSwingCue(cue) || isManualReturnCue(cue);
+
+/** Informational surface cues (floor/glass) stay subordinate to an active Manual
+ * resolution cue on the ordinary Clubhouse court so a glass rebound never wipes out
+ * the player's own swing result. */
+export function surfaceCueSubordinatedToManual(activeCue: string | undefined, ordinaryClubhouse: boolean): boolean {
+  return ordinaryClubhouse && isManualResolutionCue(activeCue);
+}
+
 export function manualReturnCue(
   event: Extract<PracticeEvent, { kind: 'stroke' }>,
   shot: Pick<NonNullable<Athlete['stroke']>, 'explicit' | 'impact' | 'madeContact'> | null,
@@ -101,6 +112,25 @@ export function heldAimHoldCue(input: {
   if (!input.ordinaryClubhouse || !input.heldAimMode) return false;
   if (input.phase !== 'live' || !input.aimHolding) return false;
   if (input.authority === 'manual') return false;
-  if (isResolvedSwingCue(input.cue) || isManualReturnCue(input.cue)) return false;
+  if (isManualResolutionCue(input.cue)) return false;
+  return true;
+}
+
+/** Ordinary Clubhouse live-readout subordination: keep the informational rally
+ * counter below Manual aim, Manual resolution, release hints, and active rally cues
+ * so mobile live status never stacks extra pills over the court. */
+export function liveRallyCounterVisible(input: {
+  ordinaryClubhouse: boolean;
+  phase: string;
+  shots: number;
+  priority?: 'aim' | 'cue';
+  aimLabel?: string;
+  showAimHoldCue: boolean;
+  releaseHint: boolean;
+  cue?: string;
+}): boolean {
+  if (!input.ordinaryClubhouse || input.phase !== 'live' || input.shots < 6) return false;
+  if (input.aimLabel || input.showAimHoldCue || input.releaseHint) return false;
+  if (input.priority === 'cue' || isManualResolutionCue(input.cue)) return false;
   return true;
 }
