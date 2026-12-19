@@ -1,21 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
-import { archiveSeriesName } from '../bplus/ArchivePanels';
-import { archivePrice, archiveTier, type ArchiveTier } from '../bplus/archive';
+import { archiveModelName, archiveSeriesName } from '../bplus/ArchivePanels';
+import { ARCHIVE_MODELS, archivePrice, archiveTier, type ArchiveTier } from '../bplus/archive';
 import type { DeltaState } from '../w19/deltaEngine';
 import { ReceiptDraws } from './GearDecision';
 import { isCurrentPastSeriesQuote, latestPastSeriesReceipt, pastSeriesCaseQuote, readPastSeriesReceipt, type PastSeriesQuote } from './pastSeriesCase';
 import type { T } from './waveX2Model';
 
+type ModelId = typeof ARCHIVE_MODELS[number]['id'];
+
 export type OpenPastSeriesCase = (quote: PastSeriesQuote) => Promise<DeltaState | undefined>;
 
-export function PastSeriesCasePanel({state,tier,disabled,ru,t,openCase,initialHandoff}: {
+export function PastSeriesCasePanel({state,tier,disabled,ru,t,openCase,initialHandoff,onKeepTarget}: {
   state: DeltaState;
   tier: ArchiveTier;
   disabled: boolean;
   ru: boolean;
   t: T;
   openCase: OpenPastSeriesCase;
-  initialHandoff?: { quote:PastSeriesQuote; keyboard:boolean };
+  initialHandoff?: { quote:PastSeriesQuote; keyboard:boolean; target?:ModelId };
+  onKeepTarget?: (target:ModelId, keyboard:boolean) => void;
 }) {
   const archive = state.archive;
   const admittedHandoff = initialHandoff?.quote.tier === tier ? initialHandoff : undefined;
@@ -38,6 +41,9 @@ export function PastSeriesCasePanel({state,tier,disabled,ru,t,openCase,initialHa
   const history = latestPastSeriesReceipt(state,tier);
   const saved = receipt ?? history;
   const selected = archiveSeriesName(t,tier);
+  const owned = new Set(archive.owned);
+  const pool = ARCHIVE_MODELS.filter(model => model.tier === tier && !owned.has(model.id));
+  const target = pool.find(model => model.id === admittedHandoff?.target)?.id;
   const price = archivePrice(tier,{kind:'sport'});
   const pp = (half: number) => new Intl.NumberFormat(ru ? 'ru' : 'en',{maximumFractionDigits:1}).format(half / 2) + ' PP';
   async function confirm() {
@@ -61,12 +67,20 @@ export function PastSeriesCasePanel({state,tier,disabled,ru,t,openCase,initialHa
     {review && !submitted && current && <div className="x2-list" data-testid="wx-past-series-quote">
       <strong>{selected} · {t('Tier', 'Уровень')} {tier} · {price} PP</strong>
       <span className="x2-small">{t('Balance', 'Баланс')}: {pp(review.balanceHalf)} → {pp(review.balanceHalf - 2 * review.cost)}</span>
-      <span className="x2-small">{t('One random item from this series. A duplicate pays Cash; no specific item is guaranteed.',
-        'Один случайный предмет этой серии. За дубликат начисляются деньги; конкретный предмет не гарантирован.')}</span>
+      {target && <span className="x2-small" data-testid="wx-past-series-target">{t('You were looking for:', 'Вы искали:')} <strong>{archiveModelName(t,target,true)}</strong></span>}
+      <span className="x2-small">{pool.length
+        ? t(`One random item. ${pool.length} unowned models remain in this series; no specific item is guaranteed. A duplicate pays Cash.`,
+          `Один случайный предмет. В серии ещё не собрано: ${pool.length}; конкретный предмет не гарантирован. За дубликат начисляются деньги.`)
+        : t('No new model remains in this series. This case can only return a duplicate.',
+          'В этой серии уже собраны все модели. В кейсе будет только дубликат.')}</span>
       <button type="button" className="x2-btn" style={{minHeight:44}} data-testid="wx-past-series-buy"
         disabled={disabled} onClick={() => void confirm()}>{t('Buy and open', 'Купить и открыть')} · {price} PP</button>
-      <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}} onClick={() => setReview(undefined)}>
-        {t('Cancel', 'Отмена')}
+      <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}}
+        data-testid="wx-past-series-keep" onClick={event => {
+          setReview(undefined);
+          if (target) onKeepTarget?.(target,event.detail===0);
+        }}>
+        {t(`Keep ${pp(review.balanceHalf)}`, `Сохранить ${pp(review.balanceHalf)}`)}
       </button>
     </div>}
     {saving && !receipt && <p role="status">{t('Checking the purchase receipt…','Проверяем чек покупки…')}</p>}

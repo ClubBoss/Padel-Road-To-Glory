@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { createInitialLedger, MAX_TECHNICAL_LEDGER_CENTS } from '../../core/economy/ledger';
 import { createArchiveCareer } from '../v10g/sportFirst';
-import { lockDeltaTactic, prepareDeltaMatch, settleDeltaSportingScore, type DeltaState } from '../w19/deltaEngine';
+import { lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch, settleDeltaSportingScore, type DeltaState } from '../w19/deltaEngine';
 import { matchIntent } from '../waveX2/waveX2Model';
 import * as Home from './IncHomePanel';
 import { freshInc, INC_VERSION_V2, moveQuote, type IncState } from './state';
@@ -96,6 +96,48 @@ describe('Home sponsorship and the move budget', () => {
     expect(html).toContain('Short by $30 Cash · $5 still needed after collecting available income');
     expect(html).toContain('data-testid="inc2-move" disabled');
     expect(render(true)).not.toContain('data-testid="inc2-sponsor-match"');
+    expect(act).not.toHaveBeenCalled();
+    expect(open).not.toHaveBeenCalled();
+  });
+});
+
+describe('earned sponsor change on the existing Home return', () => {
+  it('opens and updates a contract only on a newly earned sporting threshold, not another match', () => {
+    const s = s0();
+    const first = win(s,matchIntent(s));
+    expect(Home.earnedSponsorStep(s)).toBeUndefined();
+    expect(Home.earnedSponsorStep(first)).toEqual({kind:'first-win',rival:'Mia & Leo',before:0,after:600});
+    const qualified = win(first,matchIntent(first));
+    expect(Home.earnedSponsorStep(qualified)).toBeUndefined();
+    const champion = win(qualified,matchIntent(qualified));
+    // Physical Live settlement intentionally retains no practice payload. The actual milestone is still durable.
+    expect(champion.last).toBeNull();
+    expect(Home.earnedSponsorStep(champion)).toEqual({kind:'club-title',rival:matchIntent(qualified)!.rivalName,before:600,after:1200});
+    const unsupported = {...champion,archive:{...champion.archive!,cases:champion.archive!.cases.filter(c => c.seq !== champion.matchSeq)}};
+    expect(Home.earnedSponsorStep(unsupported)).toBeUndefined();
+    expect(Home.earnedSponsorStep({...champion,matchSeq:champion.matchSeq+1})).toBeUndefined();
+    const tuned = {...s,athlete:{...s.athlete,axes:{power:3,agility:24,control:25}}};
+    const quick = settleDeltaMatch(lockDeltaTactic(prepareDeltaMatch(tuned,false,'balanced',undefined,false,'Mia & Leo'),'balanced'),'balanced');
+    expect(Home.earnedSponsorStep(quick)?.rival).toBe('Mia & Leo');
+  });
+
+  it('uses the existing contract preparation and bank controls alongside one earned step', () => {
+    const s=s0();
+    const state=win(s,matchIntent(s));
+    const inc=freshInc(state,'phase2-200',undefined,INC_VERSION_V2);
+    const goal=Home.sponsorMatchGoal(state)!;
+    const act=vi.fn(),open=vi.fn();
+    const render = (lifestyleB=true,disabled=false) => renderToStaticMarkup(<Home.IncHomePanel clubhouse
+      lifestyleB={lifestyleB} disabled={disabled} state={state} ru={false} t={en=>en}
+      prop={{inc,cashCents:state.athlete.economy.cashCents,act}} sponsorMatch={{goal,open}}/>);
+    const html=render();
+    expect(html).toContain('data-testid="inc2-earned-sponsor-step"');
+    expect(html).toContain('First win vs Mia &amp; Leo');
+    expect(html).toContain('$0 → $6/h');
+    expect(html.match(/data-testid="inc2-sponsor-match"/g)).toHaveLength(1);
+    expect(html.match(/data-testid="inc2-collect"/g)).toHaveLength(1);
+    expect(render(false)).not.toContain('inc2-earned-sponsor-step');
+    expect(render(true,true)).not.toContain('inc2-earned-sponsor-step');
     expect(act).not.toHaveBeenCalled();
     expect(open).not.toHaveBeenCalled();
   });

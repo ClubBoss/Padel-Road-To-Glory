@@ -116,7 +116,7 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
   const activeSeries = currentSeries(state);
   const [tier, setTier] = useState<ArchiveTier>(() => initialPicked ? archiveModel(initialPicked).tier : current);
   const [grade, setGrade] = useState<Grade>('common');
-  const [caseHandoff, setCaseHandoff] = useState<{ quote:PastSeriesQuote; keyboard:boolean }>();
+  const [caseHandoff, setCaseHandoff] = useState<{ quote:PastSeriesQuote; keyboard:boolean; target:ModelId }>();
   const [picked, setPicked] = useState<ModelId | undefined>(initialPicked);
   const inspection = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -208,7 +208,7 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
               setPools(true);
               setTier(m.tier);
               setGrade(m.grade);
-              setCaseHandoff({quote:pastQuote,keyboard:event.detail===0});
+              setCaseHandoff({quote:pastQuote,keyboard:event.detail===0,target:picked});
               setView('set');
             }}>
             {t('Review this series’ Sport case', 'Проверить спорт-кейс этой серии')} · {pastQuote.cost} PP
@@ -268,7 +268,19 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
         </p>
         {living && openPastSeriesCase && shownTier < current && <PastSeriesCasePanel key={`${state.athlete.createdAtMs}:${shownTier}`}
           state={state} tier={shownTier} disabled={disabled} ru={ru} t={t} openCase={openPastSeriesCase}
-          initialHandoff={caseHandoff?.quote.tier === shownTier ? caseHandoff : undefined} />}
+          initialHandoff={caseHandoff?.quote.tier === shownTier ? caseHandoff : undefined}
+          onKeepTarget={(target,keyboard) => {
+            setSlot(archiveModel(target).slot);
+            setPicked(target);
+            setCaseHandoff(undefined);
+            setView('slot');
+            window.requestAnimationFrame(() => {
+              const button = inspection.current?.querySelector<HTMLButtonElement>('[data-testid="wx-col-review-past-case"]');
+              if (!button || !collectionCompareReturnTarget(button,null)) return;
+              button.scrollIntoView({block:'nearest'});
+              if (keyboard) button.focus({preventScroll:true});
+            });
+          }} />}
         <div className="x2-col-chips" role="group" aria-label={t('Rarity set', 'Набор по редкости')}>
           {grades.map(gr => {
             const n = ARCHIVE_MODELS.filter(m => m.tier === shownTier && m.grade === gr && owned.includes(m.id)).length;

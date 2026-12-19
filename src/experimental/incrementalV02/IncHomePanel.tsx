@@ -103,6 +103,24 @@ export function sponsorMatchGoal(state: DeltaState): SponsorMatchGoal | undefine
   return { ...base, kind: usesTitleSeries(state) && state.world.series.won === 0 ? 'title-series' : 'title-win' };
 }
 
+/** Binding to the newest earned milestone proves the step after Live as well
+ * as Quick: Live deliberately has no DeltaState.last practice receipt. */
+export function earnedSponsorStep(state: DeltaState) {
+  const {last,archive,world}=state;
+  if (!world?.functional || archive?.mode !== 'sport-stable' || state.matchSeq < 1 ||
+      (last && (last.match.winner !== 'player_pair' || last.arenaEvent || last.arenaElite))) return;
+  const kind = state.wins === 1 && state.cleared === 0 && !last?.champion ? 'first-win'
+    : state.cleared > 0 && (!last || (last.champion && last.advanced)) ? 'club-title' : undefined;
+  if (!kind) return;
+  const id = kind === 'first-win' ? 'milestone:first-win' : `milestone:title:${state.cleared}`;
+  if (!archive.cases.some(c => c.kind === 'earned' && c.seq === state.matchSeq && c.milestone === id)) return;
+  const rival = last?.match.opponentName ?? (kind === 'club-title' ? FRONTIERS[state.cleared - 1]?.champion.name
+    : Object.entries(world.rivals).find(([,record]) => record.won === 1)?.[0]);
+  const before = sponsorCentsH(kind === 'first-win' ? {...state,wins:0} : {...state,cleared:state.cleared - 1});
+  const after = sponsorCentsH(state);
+  if (after > before) return {kind,rival,before,after};
+}
+
 export function homeMoveFunding(state: DeltaState, inc: IncState, price: number | null) {
   const inWallet = price === null ? 0 : Math.max(0, price - state.athlete.economy.cashCents);
   if (!inWallet) return;
@@ -289,6 +307,7 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
   const clipBlocked = earthActive || contentBlocked({ delta: state, inc });
   const available = collectable(inc, state);
   const aud = audienceCentsH(inc), spon = sponsorCentsH(state);
+  const earnedSponsor = lifestyleB && moveChoice && !busy && !state.tour?.active ? earnedSponsorStep(state) : undefined;
   const gain = gainLine(inc, t);
   const milestones = uniqueMilestones(state);
   const repeats = inc.reputation?.repeatTitles ?? 0;
@@ -325,9 +344,11 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
         ? t(`${affordableTracks} affordable · ${ready}/5`, `Доступно: ${affordableTracks} · ${ready}/5`)
         : ready > 0 ? `${ready}/5` : null;
   const totalHourly = aud + spon;
-  const figuresStatus = clubhouse && (inc.fans > 0 || totalHourly > 0)
-    ? `${inc.fans} ${t('fans', 'фан.')}${totalHourly > 0 ? ` · ${compact(totalHourly)}/${t('h', 'ч')}` : ''}`
-    : null;
+  const figuresStatus = earnedSponsor
+    ? t(`Sponsor now ${compact(earnedSponsor.after)}/h`, `Спонсор: ${compact(earnedSponsor.after)}/ч`)
+    : clubhouse && (inc.fans > 0 || totalHourly > 0)
+      ? `${inc.fans} ${t('fans', 'фан.')}${totalHourly > 0 ? ` · ${compact(totalHourly)}/${t('h', 'ч')}` : ''}`
+      : null;
   // Only optional purchases move. Income, gains, recording and relocation
   // remain shown and use their existing authority.
   const trainerChoices = (list: ReactNode) => clubhouse
@@ -629,7 +650,19 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
           {figuresStatus && <small className="clubhouse-home-summary-cue x2-num" data-testid="inc2-figures-status">{figuresStatus}</small>}
           <ChevronDown size={16} aria-hidden="true" />
         </summary>
-        <div>{figures}{(!funding || funding.afterCollect === 0) && sponsor}</div>
+        <div>
+          {earnedSponsor && <p className="inc2-income" data-testid="inc2-earned-sponsor-step">
+            <strong>{earnedSponsor.kind === 'first-win'
+              ? earnedSponsor.rival ? t(`First win vs ${earnedSponsor.rival}`, `Первая победа над ${earnedSponsor.rival}`)
+                : t('First win','Первая победа')
+              : earnedSponsor.rival ? t(`Club title vs ${earnedSponsor.rival}`, `Клубный титул в матче с ${earnedSponsor.rival}`)
+                : t('Club title','Клубный титул')}</strong>
+            {' · '}{t('Sponsor', 'Спонсор')} <span className="x2-num">
+              {formatCashCents(earnedSponsor.before)} → {formatCashCents(earnedSponsor.after)}/{t('h', 'ч')}
+            </span>.
+          </p>}
+          {figures}{(!funding || funding.afterCollect === 0) && sponsor}
+        </div>
       </details>}
     </section>
   );

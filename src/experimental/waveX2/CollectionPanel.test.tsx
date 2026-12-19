@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { equipArchiveModel } from '../bplus/archive';
+import { ARCHIVE_MODELS, equipArchiveModel } from '../bplus/archive';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { prepareDeltaMatch } from '../w19/deltaEngine';
 import { applyPastSeriesCase, pastSeriesCaseQuote, readPastSeriesReceipt } from './pastSeriesCase';
@@ -218,4 +218,29 @@ it('opens an eligible earlier item’s exact series review from By Slot, not a p
     `data-testid="wx-col-model-${other}" data-state="past"`);
   expect(show({state:restored,initialView:'set',initialPicked:other})).toContain('Latest saved case receipt');
   expect(open).not.toHaveBeenCalled();
+});
+
+it('keeps the named past-series purchase target, gives a real reserve option, and distinguishes a finished pool', () => {
+  const state={...fresh,cleared:2,archive:{...fresh.archive!,ppHalf:72,revision:14}};
+  const open=vi.fn(async () => undefined);
+  const keep=vi.fn();
+  const quote=pastSeriesCaseQuote(state,1)!;
+  const model='1:shoes:common';
+  const render = (s=state, target: typeof ARCHIVE_MODELS[number]['id']=model, ru=false) => renderToStaticMarkup(<PastSeriesCasePanel state={s} tier={1}
+    disabled={false} ru={ru} t={(en,local)=>ru?local:en} openCase={open} initialHandoff={{quote,keyboard:true,target}}
+    onKeepTarget={keep} />);
+  const initial=render();
+  expect(initial).toContain('data-testid="wx-past-series-target"');
+  expect(initial).toContain('You were looking for');
+  expect(initial).toContain('data-testid="wx-past-series-keep"');
+  expect(initial).toContain('Keep 36 PP');
+  expect(initial).toContain('no specific item is guaranteed');
+  expect(render(state,model,true)).toContain('Сохранить 36 PP');
+  expect(render(state,'2:shoes:common')).not.toContain('data-testid="wx-past-series-target"');
+  const complete={...state,archive:{...state.archive,owned:ARCHIVE_MODELS.filter(m=>m.tier===1).map(m=>m.id)}};
+  const saturated=render(complete);
+  expect(saturated).not.toContain('data-testid="wx-past-series-target"');
+  expect(saturated).toContain('No new model remains in this series.');
+  expect(open).not.toHaveBeenCalled();
+  expect(keep).not.toHaveBeenCalled();
 });
