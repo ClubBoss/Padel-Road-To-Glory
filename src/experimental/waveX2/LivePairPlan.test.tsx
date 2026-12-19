@@ -66,6 +66,15 @@ describe('Live Matchday pair plan', () => {
     expect(html).toContain('Play Live set');
     expect(html).toContain('data-testid="wx-play-event"');
     expect(html).toContain('A win in either mode counts toward Arena qualification.');
+    expect(html).toMatch(/data-testid="wx-side-right"[^>]*aria-pressed="true"/);
+    const liveButton = html.match(/data-testid="wx-post-crown-live"[^>]*>(.*?)<\/button>/)?.[1];
+    const quickButton = html.match(/data-testid="wx-play-event"[^>]*>(.*?)<\/button>/)?.[1];
+    expect(liveButton).toContain('Receive right');
+    expect(quickButton).not.toContain('Receive');
+    expect(render({ ...props, ru:true, t:tRu, formation:{side:'left', select:noop} })).toContain('Приём слева');
+    expect(render({ ...props, formation:undefined })).not.toContain('data-testid="wx-side-right"');
+    expect(render({ ...props, intent:ordinary })).not.toContain('data-testid="wx-side-right"');
+    expect(render({ ...props, intent:{...intent,champion:true} })).not.toContain('data-testid="wx-side-right"');
     expect(render({ ...props, pending: true })).toMatch(/data-testid="wx-post-crown-live"[^>]*disabled/);
     expect(render({ ...props, intent: ordinary })).not.toContain(live);
     expect(render({ ...props, intent: { ...intent, champion: true } })).not.toContain(live);

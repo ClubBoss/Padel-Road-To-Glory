@@ -353,6 +353,14 @@ export function WaveX2CareerView({
 
   function selectMatchdaySide(side: 'left' | 'right' | undefined) {
     setCourtSide(side);
+    if (courtSideEnabled && matchdayIntent?.postCrownOrdinaryLive === true) {
+      const target = developmentPreparationTarget(state, matchdayIntent, 'live', plan, side, postCrownLive);
+      if (target) {
+        rememberPreparation(target);
+        setChoice(undefined);
+      }
+      return;
+    }
     if (preparedDevelopment && preparation?.development === 'live') rememberPreparation({ ...preparation, side });
   }
 
@@ -427,7 +435,7 @@ export function WaveX2CareerView({
     }
     setPendingPlay(true);
     const write = crownLiveRequested
-      ? onPrepare(sel.champion, plan, sel.arenaEvent, sel.elite, sel.ordinaryName, undefined, true)
+      ? onPrepare(sel.champion, plan, sel.arenaEvent, sel.elite, sel.ordinaryName, courtSideEnabled ? courtSide : undefined, true)
       : onPrepare(sel.champion, plan, sel.arenaEvent, sel.elite, sel.ordinaryName, courtSideEnabled ? courtSide : undefined);
     const prepared = fromReceipt ? await confirmReceiptPreparation(write, onDismissReward) : await write;
     if (!prepared) setPendingPlay(false);
@@ -587,7 +595,7 @@ export function WaveX2CareerView({
       setChoice(undefined);
       if (target === crownLiveRematch && target.plan) {
         setPlan(target.plan);
-        setCourtSide(undefined);
+        setCourtSide(courtSideEnabled ? target.side : undefined);
       }
       rememberPreparation(target);
     }

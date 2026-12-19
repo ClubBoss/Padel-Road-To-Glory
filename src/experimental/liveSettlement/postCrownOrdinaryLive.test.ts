@@ -110,6 +110,9 @@ it('keeps the frozen ordinary set and v4 identity across pause, reopen and one r
 it('retains old ordinary Quick and Crown Series, and Live uses the same qualification and reward rules for the same score', async () => {
   const { c } = await open();
   const before = await c.open();
+  // A selected receiving side is scoped to the explicit Live action. It must
+  // not be accepted as part of the otherwise unchanged ordinary Quick draft.
+  expect(await c.write(before, { type: 'prepare', args: [...prepare.args], courtSideV1: 'left' })).toBe('rejected');
   expect(await c.write(before, { type: 'prepare', args: [...prepare.args] })).toBe('applied');
   const quick = await c.open();
   expect(preparedLiveSetup(quick.save.delta, quick.save.rpg)).toBeNull();

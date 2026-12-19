@@ -276,7 +276,7 @@ export function WaveX2Matchday({
   // Once Play owns the preparation, the remaining controls must not suggest
   // the player can replace the already submitted rival or tactic.
   const livePreparationBusy = clubhouse && matchProgram && (live || crownLiveChoice) && !arenaEvent && !invalid && (pending || disabled);
-  const receivingSide = live && !draft && !invalid ? formation?.side : undefined;
+  const receivingSide = (live || crownLiveChoice) && !draft && !invalid ? formation?.side : undefined;
   const receiveLabel = receivingSide === 'left' ? t('Receive left', 'Приём слева')
     : receivingSide === 'right' ? t('Receive right', 'Приём справа') : null;
   const showSessionNote = canPauseAndLeave && clubhouse && matchProgram && liveOnly && live &&
@@ -732,7 +732,7 @@ export function WaveX2Matchday({
         {!freshMatchup && prepRead && <p className="x2-small" data-testid="wx-live-pair-strengths">{prepRead}</p>}
       </section>
 
-      {formation && live && !draft && !invalid && (
+      {formation && (live || crownLiveChoice) && !draft && !invalid && (
         <section className="matchday-receive">
           <span className="x2-eyebrow">{t('Receive & recover · next Live set', pairPlan ? 'Приём и возврат на позицию · следующий сет Live' : 'Приём и возврат · следующий сет Live')}</span>
           <div className={receivingDiagram ? "x2-seg matchday-receiving-diagram" : "x2-seg"} role="group"
@@ -907,7 +907,9 @@ export function WaveX2Matchday({
                 style={{ minHeight: 44 }} aria-describedby={arenaWinGoal ? "wx-arena-win-progress" : undefined}
                 disabled={disabled || pending || invalid} onClick={() => onPlay(selection, undefined, true)}>
                 <Play size={15} aria-hidden="true" />
-                {pending ? t('Heading to court…', 'Выходим на корт…') : t('Play Live set', 'Играть сет на корте')}
+                {pending ? t('Heading to court…', 'Выходим на корт…') : <>
+                  {t('Play Live set', 'Играть сет на корте')}{receiveLabel && <> · {receiveLabel}</>}
+                </>}
               </button>
             )}
             {showSessionNote && <p className="x2-small" id="wx-live-session-note" data-testid="wx-live-session-note">

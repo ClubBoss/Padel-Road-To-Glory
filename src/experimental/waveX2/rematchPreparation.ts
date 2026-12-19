@@ -57,13 +57,14 @@ export function preparationChoice(state: DeltaState, target?: PreparationTarget,
 
 /** Snapshot the editable route only, after checking that it is still a legal match. */
 export function developmentPreparationTarget(state: DeltaState, rival: { rivalName: string; champion: boolean },
-  development: 'live' | 'quick', plan: MatchPlan, side?: 'left' | 'right'): PreparationTarget | undefined {
+  development: 'live' | 'quick', plan: MatchPlan, side?: 'left' | 'right',
+  postCrownLive = false): PreparationTarget | undefined {
   const target = {
     career: state.athlete.createdAtMs, seq: state.matchSeq, frontier: state.cleared,
     rival: rival.rivalName, champion: rival.champion, development, plan,
     ...(development === 'live' && side ? { side } : {}),
   };
-  if (preparationChoice(state, target, true)) return target;
+  if (preparationChoice(state, target, true, postCrownLive)) return target;
 }
 
 /** A separate local preference, never the automatic tab-local detour. */
@@ -164,7 +165,8 @@ export function resultPreparationTarget(
   if (postCrownLive && exactPostCrownLiveResult(state, result, live, liveDevelopment?.latestCredit)) {
     const style = live!.setup.styles.near;
     const plan = style === 'defensive' ? 'patient_defense' : style === 'attacking' ? 'net_pressure' : 'balanced';
-    const prep = { ...target, development: 'live', plan } as const;
+    const side = live!.setup.courtSideV1;
+    const prep = { ...target, development: 'live', plan, ...(side ? { side } : {}) } as const;
     return preparationChoice(state, prep, true, true) ? prep : undefined;
   }
   const score = live?.outcome.finalScore;

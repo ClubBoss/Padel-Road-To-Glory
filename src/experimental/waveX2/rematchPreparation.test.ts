@@ -245,13 +245,18 @@ it('returns an exact post-Crown Live loss to the same editable named plan, never
   // Presentation contract fixture. The host supplies a previously verified, committed record.
   const slot = now + ':delta:1';
   const record = { matchId:'credited-live', slot, scale:CONVERGENCE_SCALE,
-    setup:{seq:1, seed:slot, rivalName:result.rival, frontierIndex:3, champion:false, heroMasteryV1:5, styles:{near:'defensive'}},
+    setup:{seq:1, seed:slot, rivalName:result.rival, frontierIndex:3, champion:false, heroMasteryV1:5, courtSideV1:'right', styles:{near:'defensive'}},
     outcome:{winner:'far',finalScore:{setsWonPlayer:0,setsWonOpponent:1,gamesPlayer:2,gamesOpponent:4}} } as unknown as NonNullable<NonNullable<Parameters<typeof resultPreparationTarget>[2]['liveDevelopment']>['record']>;
   const options = { legacy:true, quickDevelopment:true, postCrownLive:true,
     liveDevelopment:{ record, latestCredit:'credited-live', plan:'balanced' as const } };
   const prep = resultPreparationTarget(crown,result,options);
-  expect(prep).toEqual({career:now, seq:1, frontier:4, rival:'Bruno & Alba', champion:false, development:'live', plan:'patient_defense'});
-  const restored = readPreparationTarget('one',{getItem:()=>JSON.stringify(prep)});
+  expect(prep).toEqual({career:now, seq:1, frontier:4, rival:'Bruno & Alba', champion:false, development:'live', plan:'patient_defense', side:'right'});
+  const left = developmentPreparationTarget(crown,{rivalName:'Bruno & Alba',champion:false},'live','net_pressure','left',true);
+  expect(left).toMatchObject({rival:'Bruno & Alba',plan:'net_pressure', side:'left'});
+  const restored = readPreparationTarget('one',{getItem:()=>JSON.stringify(left)});
+  expect(restored?.side).toBe('left');
+  expect(developmentPreparationTarget(crown,{rivalName:'Bruno & Alba',champion:false},'quick','net_pressure','left',true)?.side).toBeUndefined();
+  expect(developmentPreparationTarget(crown,{rivalName:'Bruno & Alba',champion:false},'live','net_pressure','left')).toBeUndefined();
   expect(preparationChoice(crown,restored,true,true)).toEqual({kind:'ordinary',name:'Bruno & Alba'});
   expect(preparationChoice(crown,restored,true)).toBeUndefined();
   expect(preparationChoice({...crown,matchSeq:2},restored,true,true)).toBeUndefined();
