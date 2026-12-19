@@ -86,3 +86,18 @@ describe('Integrated RPG v3 technique mastery UI', () => {
     expect(integratedLiveBuildLines(tier3Air, undefined, en).find(l => l.startsWith('Air'))).toContain('mastery 3/3: also stretched volleys');
   });
 });
+
+describe('Live build read against the named pair', () => {
+  it('follows the kernel preconditions for the equipped techniques, never a result', async () => {
+    const { techniqueRivalLine } = await import('./IntegratedLiveBuild');
+    expect(techniqueRivalLine(freshRpg(), 'Lina & Hugo', en)).toBeUndefined(); // nothing equipped
+    expect(techniqueRivalLine(equipped, 'Lina & Hugo', en)).toContain('they come forward');
+    expect(techniqueRivalLine(equipped, 'Lina & Hugo', en)).toContain('not guaranteed');
+    expect(techniqueRivalLine(equipped, 'Nora & Sam', en)).toContain('expect fewer volleys at the net');
+    const tier2: RpgState = { ...equipped, xp: 50, ranks: { ...equipped.ranks, agility: 3 } };
+    expect(techniqueRivalLine(tier2, 'Nora & Sam', en)).toContain('drop off the back glass');
+    expect(techniqueRivalLine(equipped, 'Mia & Leo', ru)).toContain('смешанная пара');
+    expect(techniqueRivalLine(equipped, 'Unknown pair', en)).toBeUndefined();
+    expect(integratedLiveBuildLines(equipped, undefined, en, 'Lina & Hugo').at(-1)).toContain('Against Lina & Hugo');
+  });
+});

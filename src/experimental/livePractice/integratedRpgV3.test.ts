@@ -40,7 +40,7 @@ function prepared(rpg: RpgState, policy: OpponentPolicyV1, racket?: typeof CONTR
   }
   return s;
 }
-function play(setup: SportingSetup, i: number, kernel = RACKET_D23_RPG_V3, progression?: Build['progression']) {
+function play(setup: SportingSetup, i: number, kernel: typeof RACKET_D23_RPG_V3 | typeof RACKET_D23_RPG_V2 = RACKET_D23_RPG_V3, progression?: Build['progression']) {
   const b = setupBuilds(setup, CONVERGENCE_SCALE);
   const builds = progression ? { ...b, alex: { ...b.alex!, progression } } : b;
   const p = new PracticePoint('serve', 5000 + i * 11, styleOf(setup.opponentPolicyV1!), builds, 'near',
