@@ -213,6 +213,19 @@ it('restores a standalone local ordinary Live plan only when exact scope and cur
   ]) expect(standaloneLivePreparation(blocked,restored)).toBeUndefined();
 });
 
+it('restores the exact saved ordinary pair after explicitly reselecting it from a title-ready default', () => {
+  const regional = { ...state, cleared: 2, localWins: 2 };
+  const rival = 'Marcos & Elena';
+  const saved = developmentPreparationTarget(regional, { rivalName: rival, champion: false }, 'live', 'patient_defense', 'right');
+  expect(matchIntent(regional)?.champion).toBe(true);
+  expect(saved).toMatchObject({ rival, plan: 'patient_defense', side: 'right' });
+  expect(standaloneLivePreparation(regional, saved, { kind: 'ordinary', name: rival })).toEqual(saved);
+  expect(standaloneLivePreparation(regional, saved, { kind: 'ordinary', name: 'Nadia & Victor' })).toBeUndefined();
+  expect(standaloneLivePreparation(regional, saved, { kind: 'title' })).toBeUndefined();
+  expect(standaloneLivePreparation({ ...regional, matchSeq: regional.matchSeq + 1 }, saved,
+    { kind: 'ordinary', name: rival })).toBeUndefined();
+});
+
 it('accepts saved plan readback without depending on JSON field order', () => {
   const authored = developmentPreparationTarget(state, {rivalName:target.rival, champion:false}, 'live', 'net_pressure', 'left')!;
   let raw = '';

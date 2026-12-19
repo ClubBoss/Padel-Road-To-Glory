@@ -983,7 +983,7 @@ export function WaveX2CareerView({
     matchdayIntent.ordinaryName === matchdayIntent.rivalName &&
     !matchdayIntent.champion && !matchdayIntent.arenaEvent && !matchdayIntent.elite
     ? standaloneLivePreparation(state, developmentPreparationTarget(state, matchdayIntent, 'live', plan, courtSide)) : undefined;
-  const standaloneRestore = standaloneCandidate && !choice ? standaloneLivePreparation(state, savedStandalone) : undefined;
+  const standaloneRestore = standaloneCandidate ? standaloneLivePreparation(state, savedStandalone, choice) : undefined;
   const standaloneControls = standaloneNamespace && standaloneCandidate ? {
     message: standaloneMessage,
     save: () => {
@@ -1004,7 +1004,7 @@ export function WaveX2CareerView({
       select: () => {
         if (matchdayKitWrite.current) return;
         let restored: PreparationTarget | undefined;
-        try { restored = standaloneLivePreparation(state, readPreparationTarget(standaloneNamespace, window.localStorage)); }
+        try { restored = standaloneLivePreparation(state, readPreparationTarget(standaloneNamespace, window.localStorage), choice); }
         catch { /* Unavailable storage does not affect play. */ }
         if (!sameOrdinaryLivePreparation(standaloneRestore, restored) || !restored?.plan) {
           setSavedStandalone(restored);
