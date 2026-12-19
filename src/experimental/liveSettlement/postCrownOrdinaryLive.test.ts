@@ -6,6 +6,7 @@ import { INTEGRATED_RPG_V4 } from '../livePractice/heroMasteryV1';
 import { CONVERGENCE_SCALE } from '../livePractice/sportingSetup';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { canPlayChampion, lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch, settleDeltaSportingScore } from '../w19/deltaEngine';
+import { exactPostCrownLiveResult } from '../waveX2/rematchPreparation';
 import { matchIntent } from '../waveX2/waveX2Model';
 import { MemoryAuthority } from './authority';
 import { CandidateCareer, type CandidateAction } from './candidateCareer';
@@ -94,6 +95,16 @@ it('keeps the frozen ordinary set and v4 identity across pause, reopen and one r
   expect(after.save.delta.tour).toEqual(fixture.delta.tour);
   expect(canPlayChampion(after.save.delta)).toBe(false); // one win is not two
   expect(after.save.rpg?.earnedSets.at(-1)).toBe(result.matchId);
+  expect(after.save.result?.source).toBe('live');
+  if (after.save.result?.source !== 'live') throw new Error('missing Live receipt');
+  const { record, receipt } = after.save.result;
+  const score = record.outcome.finalScore;
+  const fact = {
+    source:'live' as const, rival:record.setup.rivalName, won:record.outcome.winner === 'near', cashCents:receipt.cashCents,
+    scoreLabel:`${score.gamesPlayer}–${score.gamesOpponent}`,
+  };
+  expect(exactPostCrownLiveResult(after.save.delta, fact, record, after.save.rpg?.earnedSets.at(-1))).toBe(true);
+  expect(exactPostCrownLiveResult(after.save.delta, { ...fact, rival:other! }, record, after.save.rpg?.earnedSets.at(-1))).toBe(false);
 });
 
 it('retains old ordinary Quick and Crown Series, and Live uses the same qualification and reward rules for the same score', async () => {

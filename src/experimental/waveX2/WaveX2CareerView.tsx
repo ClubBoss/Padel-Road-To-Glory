@@ -319,7 +319,7 @@ export function WaveX2CareerView({
   const [preparation, setPreparation] = useState(() =>
     preparationNamespace ? readPreparationTarget(preparationNamespace) : undefined);
   const preparedChoice = preparationNamespace && (preparation?.development ? developmentPreparationEnabled : rematchPreparation)
-    ? preparationChoice(state, preparation, developmentPreparationEnabled) : undefined;
+    ? preparationChoice(state, preparation, developmentPreparationEnabled, postCrownLive) : undefined;
   const [courtSide, setCourtSide] = useState<'left' | 'right' | undefined>(() =>
     courtSideEnabled && preparedChoice ? preparation?.side : undefined);
   const [plan, setPlan] = useState<MatchPlan>(() => state.draft?.plan
@@ -525,6 +525,15 @@ export function WaveX2CareerView({
   }, [tab, modal, state.athlete.createdAtMs, state.matchSeq, state.draft]);
   const blockedReceipt = integrity && modal && Boolean(onReopen);
   const rematch = rewardInfo && rematchSelection(state, rewardInfo, playtest);
+  // An ordinary Live loss must never make the next explicitly dual-mode set a
+  // hidden Quick settlement. An unverifiable old/modal state fails closed.
+  const crownLiveLoss = state.cleared === FRONTIERS.length && rewardInfo?.source === 'live' &&
+    !rewardInfo.won && !rewardInfo.champion && !rewardInfo.arenaEvent;
+  const crownLiveRematch = crownLiveLoss && postCrownLive && preparationNamespace && !disabled && !pendingPlay &&
+    !onReopen && !problemText && rematch && rewardInfo ? resultPreparationTarget(state, rewardInfo, {
+      legacy:false, quickDevelopment:false, postCrownLive:true,
+      liveDevelopment:{ record:liveRecord, latestCredit:convergence?.rpg.earnedSets.at(-1), plan },
+    }) : undefined;
 
   const winDevelopment = modal && preparationNamespace && developmentPreparationEnabled && !problemText && !onReopen && rewardInfo?.won
     ? resultWinDevelopmentTarget(state, rewardInfo, next, {
@@ -549,7 +558,7 @@ export function WaveX2CareerView({
     if (request.keyboard) details.querySelector('summary')?.focus({preventScroll:true});
   }, [tab, modal]);
 
-  const resolveLossPreparation = (enterDevelopment: boolean) => rewardInfo && rematch
+  const resolveLossPreparation = (enterDevelopment: boolean) => crownLiveLoss ? crownLiveRematch : rewardInfo && rematch
     ? resultPreparationTarget(state, rewardInfo, {
         legacy: rematchPreparation,
         quickDevelopment: enterDevelopment && developmentPreparationEnabled && !problemText && !onReopen,
@@ -576,6 +585,10 @@ export function WaveX2CareerView({
     const target = resolveLossPreparation(enterDevelopment);
     if (target) {
       setChoice(undefined);
+      if (target === crownLiveRematch && target.plan) {
+        setPlan(target.plan);
+        setCourtSide(undefined);
+      }
       rememberPreparation(target);
     }
     return target;
@@ -606,6 +619,12 @@ export function WaveX2CareerView({
       else keyboardDestination.current = next;
     }
     go(next, sub);
+  }
+
+  function reviewCrownLiveRematch(keyboard: boolean) {
+    if (!crownLiveRematch || prepareFromResult(true) !== crownLiveRematch) return;
+    onDismissReward();
+    goFromControl('matchday', keyboard);
   }
 
   useEffect(() => {
@@ -2050,7 +2069,8 @@ export function WaveX2CareerView({
           onEquip={id => { void inlineEquip(id); }}
           onReviewUpgrade={reviewUpgrade}
           onViewGear={id => { onDismissReward(); setFocusSlot(archiveModel(id).slot); go('athlete', 'equipment'); }}
-          onRematch={rematch ? () => {
+          crownLiveRematchReview={Boolean(crownLiveRematch)}
+          onRematch={crownLiveLoss ? crownLiveRematch ? reviewCrownLiveRematch : undefined : rematch ? () => {
             if (!clubhouse) onDismissReward();
             void (!(matchIntent(state)?.live) ? quick(rematch, clubhouse) : play(rematch, clubhouse));
           } : undefined}
@@ -2092,7 +2112,7 @@ export function WaveX2CareerView({
             onDismissReward(state);
             goFromControl('matchday', keyboard);
           }} : undefined}
-          liveLossSetupReview={lossSetupReview?.development === 'live' && !lossSetupReview.champion
+          liveLossSetupReview={!crownLiveLoss && lossSetupReview?.development === 'live' && !lossSetupReview.champion
             ? { rival: lossSetupReview.rival, academy: academyObserved, open: keyboard => {
               if (prepareFromResult(true)?.development !== 'live') return;
               setAcademyVisit(academyObserved ? rearGlassSetback : undefined);
@@ -2249,17 +2269,21 @@ export function WaveX2CareerView({
               )}
               {tone === 'defeat' ? (
                 <div className="x2-row">
-                  {rematch && (
+                  {rematch && (!crownLiveLoss || crownLiveRematch) && (
                     <button
                       type="button"
                       autoFocus={playtest}
                       className={!playtest && equipCandidate ? 'x2-btn' : 'x2-cta is-block'}
                       data-testid="wx-reward-rematch"
                       disabled={disabled}
-                      onClick={() => { onDismissReward(); void (playtest && !(integrity ? matchIntent(state)?.live : nextMatch(state).live) ? quick(rematch) : play(rematch)); }}
+                      onClick={event => {
+                        if (crownLiveLoss) { reviewCrownLiveRematch(event.detail === 0); return; }
+                        onDismissReward();
+                        void (playtest && !(integrity ? matchIntent(state)?.live : nextMatch(state).live) ? quick(rematch) : play(rematch));
+                      }}
                     >
                       <RotateCcw size={16} aria-hidden="true" />
-                      {t('Rematch', 'Реванш')}{playtest && ` · ${rewardInfo.rival}`}
+                      {crownLiveRematch ? t('Review rematch setup', 'К настройкам реванша') : t('Rematch', 'Реванш')}{playtest && ` · ${rewardInfo.rival}`}
                     </button>
                   )}
                   <button type="button" className="x2-btn" data-testid="wx-reward-train" onClick={() => { onDismissReward(); openTraining(); }}>

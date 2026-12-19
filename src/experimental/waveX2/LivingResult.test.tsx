@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { stageSetup } from '../livePractice/careerSetup';
 import { CONVERGENCE_SCALE, PHYSICAL_POWER_V1_SCALE } from '../livePractice/sportingSetup';
 import { playLiveSet } from '../liveSettlement/driver';
-import { verifyLiveRecord } from '../liveSettlement/record';
+import { verifyLiveRecord, type LiveMatchRecord } from '../liveSettlement/record';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import type { ArchiveCase } from '../bplus/archive';
 import type { WaveXRewardInfo } from '../waveX/WaveXCareerView';
@@ -76,6 +76,30 @@ describe('living result receipt', () => {
     expect(render({}, { ...reward, won: false })).not.toContain('result-arena-cup-progress');
     expect(render({}, reward, false)).not.toContain('result-arena-cup-progress');
     expect(render()).toContain('data-testid="wx-reward-next"');
+  });
+
+  it('labels an explicit late Live rematch review and reports only attributable ordinary qualifying wins', () => {
+    // Presentation-only receipt fixture; no protected event or played history.
+    const fresh = createArchiveCareer(1000, 'sport-stable');
+    const state = { ...fresh, cleared:4, titles:4, matchSeq:22, localWins:2,
+      athlete:{...fresh.athlete,economy:{...fresh.athlete.economy,ledgerVersion:2 as const}} };
+    const slot = '1000:delta:22', rival = 'Bruno & Alba', matchId = 'late-live';
+    const setup = {...stageSetup('early').setup, seed:slot, seq:22, champion:false, frontierIndex:3, rivalName:rival, heroMasteryV1:5 as const};
+    const record = {matchId, slot, setup, scale:CONVERGENCE_SCALE, attempts:[], outcome:{
+      winner:'near', finalScore:{gamesPlayer:4,gamesOpponent:2,setsWonPlayer:1,setsWonOpponent:0,isTieBreak:false},
+    }} as unknown as LiveMatchRecord;
+    const reward = {...loss, rival, won:true, scoreLabel:'4–2'};
+    const render = (confirmed:boolean, ru = false) => renderToStaticMarkup(
+      <LivingResult {...actions} clubhouse explainRewardSource nextLive={false} state={state} liveRecord={record}
+        athleteRpg={{...freshRpg(),earnedSets:[confirmed ? matchId : 'quick:22']}}
+        t={(en, local)=>ru ? local : en} ru={ru} reward={reward} />);
+    expect(render(true)).toContain('Ordinary qualifying wins · 2/2');
+    expect(render(true,true)).toContain('Победы в отборочных сетах · 2/2');
+    expect(render(true)).not.toContain('Arena cups available');
+    expect(render(false)).not.toContain('Ordinary qualifying wins');
+    const losing = renderToStaticMarkup(<LivingResult {...actions} clubhouse explainRewardSource
+      nextLive={false} state={state} reward={{...loss,rival}} crownLiveRematchReview />);
+    expect(losing).toContain('aria-label="Review rematch setup · Bruno &amp; Alba"');
   });
 
   it('offers banked development after an exact ordinary Arena Quick loss without claiming a new point', () => {

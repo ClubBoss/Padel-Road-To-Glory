@@ -3,6 +3,7 @@ import { createArchiveCareer } from '../v10g/sportFirst';
 import { lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch } from '../w19/deltaEngine';
 import { committedTrainingCyclePreparation, committedShortDrillPreparation, developmentPreparationTarget, sameOrdinaryLivePreparation, standaloneLivePreparation, resultPreparationTarget, preparationChoice, readPreparationTarget, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
 import { advanceDevelopment, cancelHomeProgram, startCoach, startHomeProgram, toggleHomeProgram } from '../v10c/development';
+import { CONVERGENCE_SCALE } from '../livePractice/sportingSetup';
 import { matchIntent } from './waveX2Model';
 
 
@@ -235,4 +236,26 @@ it('accepts saved plan readback without depending on JSON field order', () => {
   expect(sameOrdinaryLivePreparation(authored, readback)).toBe(true);
   expect(sameOrdinaryLivePreparation(authored, {...readback!,side:'right'})).toBe(false);
   expect(sameOrdinaryLivePreparation(authored, undefined)).toBe(false);
+});
+
+it('returns an exact post-Crown Live loss to the same editable named plan, never a Quick-only fallback', () => {
+  const crown = { ...state, cleared: 4, titles: 4,
+    athlete: { ...state.athlete, economy: { ...state.athlete.economy, ledgerVersion: 2 as const } } };
+  const result = { source:'live' as const, rival:'Bruno & Alba', won:false, champion:false, scoreLabel:'2–4', cashCents:100 };
+  // Presentation contract fixture. The host supplies a previously verified, committed record.
+  const slot = now + ':delta:1';
+  const record = { matchId:'credited-live', slot, scale:CONVERGENCE_SCALE,
+    setup:{seq:1, seed:slot, rivalName:result.rival, frontierIndex:3, champion:false, heroMasteryV1:5, styles:{near:'defensive'}},
+    outcome:{winner:'far',finalScore:{setsWonPlayer:0,setsWonOpponent:1,gamesPlayer:2,gamesOpponent:4}} } as unknown as NonNullable<NonNullable<Parameters<typeof resultPreparationTarget>[2]['liveDevelopment']>['record']>;
+  const options = { legacy:true, quickDevelopment:true, postCrownLive:true,
+    liveDevelopment:{ record, latestCredit:'credited-live', plan:'balanced' as const } };
+  const prep = resultPreparationTarget(crown,result,options);
+  expect(prep).toEqual({career:now, seq:1, frontier:4, rival:'Bruno & Alba', champion:false, development:'live', plan:'patient_defense'});
+  const restored = readPreparationTarget('one',{getItem:()=>JSON.stringify(prep)});
+  expect(preparationChoice(crown,restored,true,true)).toEqual({kind:'ordinary',name:'Bruno & Alba'});
+  expect(preparationChoice(crown,restored,true)).toBeUndefined();
+  expect(preparationChoice({...crown,matchSeq:2},restored,true,true)).toBeUndefined();
+  expect(resultPreparationTarget(crown,result,{...options,postCrownLive:false})).toBeUndefined();
+  expect(resultPreparationTarget(crown,result,{...options,liveDevelopment:{...options.liveDevelopment,latestCredit:'stale'}})).toBeUndefined();
+  expect(resultPreparationTarget(crown,{...result,champion:true},options)).toBeUndefined();
 });

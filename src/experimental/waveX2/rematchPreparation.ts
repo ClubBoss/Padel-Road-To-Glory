@@ -1,7 +1,9 @@
 import type { PrimaryAxisId } from '../../core/types';
 import { AXES, DEVELOPMENT_CAP, HOME_MS, startCoach, startHomeProgram } from '../v10c/development';
 import type { MatchPlan } from '../../core/match/rallyTrace';
-import { DELTA_PLANS, type DeltaState } from '../w19/deltaEngine';
+import { DELTA_PLANS, postCrownOrdinaryLivePair, type DeltaState } from '../w19/deltaEngine';
+import { INTEGRATED_RPG_V4, INTEGRATED_RPG_V5 } from '../livePractice/heroMasteryV1';
+import { CONVERGENCE_SCALE } from '../livePractice/sportingSetup';
 import type { LiveMatchRecord } from '../liveSettlement/record';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { developmentMatchMode } from './developmentMatchReturn';
@@ -38,15 +40,17 @@ export function writePreparationTarget(namespace: string, target?: PreparationTa
   } catch { /* Keep navigation usable when tab storage is unavailable. */ }
 }
 
-export function preparationChoice(state: DeltaState, target?: PreparationTarget, includeDevelopment = false): MatchChoice | undefined {
+export function preparationChoice(state: DeltaState, target?: PreparationTarget, includeDevelopment = false,
+  postCrownLive = false): MatchChoice | undefined {
   if (!target || state.draft || target.career !== state.athlete.createdAtMs ||
       target.seq !== state.matchSeq || target.frontier !== state.cleared) return;
   if (!rematchSelection(state, target, true)) return;
   const choice: MatchChoice = target.champion ? { kind: 'title' } : { kind: 'ordinary', name: target.rival };
-  const intent = matchIntent(state, choice);
+  const intent = matchIntent(state, choice, postCrownLive);
   if (target.development) {
-    return includeDevelopment && intent?.rivalName === target.rival &&
-      developmentMatchMode(state, intent, { clubhouseV2: true, recovery: false }) === target.development ? choice : undefined;
+    const exactMode = developmentMatchMode(state, intent, { clubhouseV2: true, recovery: false }) === target.development;
+    const lateLiveChoice = target.development === 'live' && intent?.postCrownOrdinaryLive === true;
+    return includeDevelopment && intent?.rivalName === target.rival && (exactMode || lateLiveChoice) ? choice : undefined;
   }
   return intent?.live && intent.rivalName === target.rival ? choice : undefined;
 }
@@ -120,14 +124,34 @@ export function committedShortDrillPreparation(requested: PreparationTarget | un
   if (preparationChoice(committed, requested, true)) return requested;
 }
 
+type ResultFact = { source: 'live' | 'canonical'; rival: string; won: boolean; champion?: boolean;
+  arenaEvent?: unknown; cashCents: number; scoreLabel: string };
+type LiveResultFact = Pick<LiveMatchRecord, 'matchId' | 'setup' | 'outcome' | 'slot' | 'scale'>;
+
+/** Only the exact latest credited ordinary Live outcome, not a title, Cup,
+ * other career, imported Quick result or earlier set. The host owns decoding. */
+export function exactPostCrownLiveResult(state: DeltaState, result: ResultFact, record?: LiveResultFact, latestCredit?: string): boolean {
+  if (result.source !== 'live' || result.champion || result.arenaEvent || state.draft || state.last ||
+      !postCrownOrdinaryLivePair(state, result.rival) || !latestCredit || record?.matchId !== latestCredit ||
+      record.scale !== CONVERGENCE_SCALE) return false;
+  const { setup, outcome, slot } = record;
+  const score = outcome.finalScore;
+  return setup.champion === false && !setup.bo3Leg &&
+    (setup.heroMasteryV1 === INTEGRATED_RPG_V4 || setup.heroMasteryV1 === INTEGRATED_RPG_V5) &&
+    setup.frontierIndex === FRONTIERS.length - 1 && setup.seq === state.matchSeq && state.matchSeq > 0 &&
+    slot === state.athlete.createdAtMs + ':delta:' + state.matchSeq && setup.seed === slot &&
+    setup.rivalName === result.rival && outcome.winner === (result.won ? 'near' : 'far') &&
+    score.setsWonPlayer === Number(result.won) && score.setsWonOpponent === Number(!result.won) &&
+    result.scoreLabel === `${score.gamesPlayer}–${score.gamesOpponent}`;
+}
+
 /** Retain the settled rival as a presentation hint, never as a reserved match. */
 export function resultPreparationTarget(
   state: DeltaState,
-  result: { source: 'live' | 'canonical'; rival: string; won: boolean; champion?: boolean;
-    arenaEvent?: unknown; cashCents: number; scoreLabel: string },
-  { legacy, quickDevelopment, liveDevelopment }: {
-    legacy: boolean; quickDevelopment: boolean;
-    liveDevelopment?: { record?: Pick<LiveMatchRecord, 'matchId' | 'setup' | 'outcome'>; latestCredit?: string;
+  result: ResultFact,
+  { legacy, quickDevelopment, liveDevelopment, postCrownLive = false }: {
+    legacy: boolean; quickDevelopment: boolean; postCrownLive?: boolean;
+    liveDevelopment?: { record?: LiveResultFact; latestCredit?: string;
       plan: MatchPlan; side?: 'left' | 'right' };
   },
 ): PreparationTarget | undefined {
@@ -137,6 +161,12 @@ export function resultPreparationTarget(
   // Carry current editable preparation through Develop/reload, never copy a prior
   // frozen side over a user's current choice or start a set from the receipt.
   const live = liveDevelopment?.record;
+  if (postCrownLive && exactPostCrownLiveResult(state, result, live, liveDevelopment?.latestCredit)) {
+    const style = live!.setup.styles.near;
+    const plan = style === 'defensive' ? 'patient_defense' : style === 'attacking' ? 'net_pressure' : 'balanced';
+    const prep = { ...target, development: 'live', plan } as const;
+    return preparationChoice(state, prep, true, true) ? prep : undefined;
+  }
   const score = live?.outcome.finalScore;
   if (liveDevelopment && result.source === 'live' && !result.champion &&
     live?.matchId && live.matchId === liveDevelopment.latestCredit &&

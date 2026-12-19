@@ -22,6 +22,7 @@ import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
 import { DUET_CLUB_EMBLEMS } from '../duetVisualExcellence/careerArt';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { canReviewOrdinaryLivePoint, reviewClubLiveSet } from '../waveX3/LastSetReplay';
+import { exactPostCrownLiveResult } from './rematchPreparation';
 import { canReviewTitleFinalLivePoint } from '../livePractice/titleFinalCourt';
 import { setSportingDebriefLines } from '../livePractice/liveMatchReadout';
 import { ReceiptDraws } from './GearDecision';
@@ -67,7 +68,8 @@ interface LivingResultProps {
   onEquip: (id: ModelId) => void;
   onViewGear: (id: ModelId) => void;
   onReviewUpgrade?: (id: ModelId, keyboard: boolean) => void;
-  onRematch?: () => void;
+  onRematch?: (keyboard: boolean) => void;
+  crownLiveRematchReview?: boolean;
   onTrain: () => void;
   trialDecision?: TrialResultControls;
   onReviewCrownSeries?: (keyboard:boolean)=>void;
@@ -166,7 +168,7 @@ function qualifyingNext(state: DeltaState, reward: WaveXRewardInfo, record: Live
 export function LivingResult({
   premium2 = false, clubhouse = false, cupAvailableAfterCrown = false, conciseLossResult = false,
   state, reward, liveRecord, resultPP, livePpBlock, rpgGain, athleteRpg, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, canSpendDevelopmentPoint, bankedWinDevelopmentRival, firstWinFreeTraining, trainerInvestment, onDevelopment, t, ru, busy, equipping, equipFailed, problemText,
-  onEquip, onViewGear, onReviewUpgrade, trialDecision, onReviewCrownSeries, onRematch, onTrain, changeoverReview, liveLossSetupReview, liveWinSetupReview, quickControlReview, onNext, nextLive, nextIntent, onHome, story, buildStep, clubGoalNote,
+  onEquip, onViewGear, onReviewUpgrade, trialDecision, onReviewCrownSeries, onRematch, crownLiveRematchReview, onTrain, changeoverReview, liveLossSetupReview, liveWinSetupReview, quickControlReview, onNext, nextLive, nextIntent, onHome, story, buildStep, clubGoalNote,
 }: LivingResultProps) {
   const dialog = useRef<HTMLDivElement>(null);
   const receiptSheet = useRef<HTMLElement>(null);
@@ -322,9 +324,13 @@ export function LivingResult({
     !state.draft && !state.tour?.active && state.sportResearch !== 'durable-arena' &&
     state.last && !state.last.champion && !state.last.arenaEvent &&
     state.last.match.seed === state.athlete.createdAtMs + ':delta:' + state.matchSeq;
-  const arenaCupProgress = ordinaryArenaQuick && reward.won && state.last?.match.winner === 'player_pair' && (state.localWins === 1
-    ? arenaCupWinGoal(state, ru, t)
-    : state.localWins === 2 ? t('Arena cups available', 'Кубки арены доступны') : undefined);
+  const arenaCupProgress = reward.won && exactSource && (state.localWins === 1 || state.localWins === 2)
+    ? ordinaryArenaQuick && state.last?.match.winner === 'player_pair'
+      ? state.localWins === 1 ? arenaCupWinGoal(state, ru, t) : t('Arena cups available', 'Кубки арены доступны')
+      : clubhouse && !problemText && exactPostCrownLiveResult(state, reward, liveRecord, athleteRpg?.earnedSets.at(-1))
+        ? t(`Ordinary qualifying wins · ${state.localWins}/2`, `Победы в отборочных сетах · ${state.localWins}/2`)
+        : undefined
+    : undefined;
   // Completed tours drop their active rounds. Never infer a completed circuit
   // from lifetime totals. A new tour retains the old receipt, so the active
   // rounds must confirm the exact set before attributing it to this tour.
@@ -422,7 +428,7 @@ export function LivingResult({
     : tone === 'milestone' || importedLeg ? t('See your road', 'Ваш путь') : reward.won
     ? qualification?.titleReady ? t('Play title set', 'Сыграть титульный сет')
       : nextLive ? t('Play next set', 'Следующий сет') : t('Matchday', 'Матч')
-    : t('Rematch', 'Реванш');
+    : crownLiveRematchReview ? t('Review rematch setup', 'К настройкам реванша') : t('Rematch', 'Реванш');
   const Next = tone === 'milestone' || importedLeg ? Map : reward.won ? ArrowRight : RotateCcw;
 
   // This closing strip narrates the existing primary action, not a new route.
@@ -789,7 +795,7 @@ export function LivingResult({
             data-testid={reward.won ? 'wx-reward-next' : 'wx-reward-rematch'} disabled={busy}
             aria-label={reward.won ? qualification?.titleReady ? `${primaryLabel} · ${qualification.rival}` : primaryLabel : `${primaryLabel} · ${reward.rival}`}
             aria-describedby={titleObjective ? titleObjectiveId : firstWinRetry ? firstWinRetryId : recapNext && reward.won && !qualification?.titleReady ? recapDestinationId : undefined}
-            onClick={event => reward.won ? onNext(event.detail === 0, Boolean(titleObjective || seriesFollowup)) : onRematch?.()}>
+            onClick={event => reward.won ? onNext(event.detail === 0, Boolean(titleObjective || seriesFollowup)) : onRematch?.(event.detail === 0)}>
             <Next size={17} aria-hidden="true" />{primaryLabel}
           </button>}
           {trialDecision && !problemText && <TrialResultDecision controls={trialDecision} t={t} busy={busy} />}
