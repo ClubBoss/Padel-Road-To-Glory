@@ -1,6 +1,6 @@
 import { racketChoiceEnabled } from '../bplus/racketChoiceV1';
 import { clubhouseLiveRivalPlacementEnabled } from '../livePractice/opponentPolicyV1';
-import { clubhouseLiveHeroMasteryEnabled, clubhouseLiveIntegratedRpgEnabled } from '../livePractice/heroMasteryV1';
+import { clubhouseLiveHeroMasteryEnabled, clubhouseLiveIntegratedRpgEnabled, isCombinedRpgMark } from '../livePractice/heroMasteryV1';
 import { trialResultEnabled, type VerifiedTrialPartner } from './verifiedTrialPartner';
 import { crownSeriesEnabled } from '../livingWorld7/postCrownSeries';
 import { openingPace, sessionPaceEnabled } from '../waveX2/sessionPace';
@@ -389,7 +389,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
           return 'failed';
         } finally { locked.current = false; }
       } : undefined,
-      unified: true, playtest, rewardReady, changeoverPilot: liveChangeover || court.loaded.setup.heroMasteryV1 === 3,
+      unified: true, playtest, rewardReady, changeoverPilot: liveChangeover || isCombinedRpgMark(court.loaded.setup.heroMasteryV1),
 
       onAttempt: (checkpoint, record) => recordAttempt(court.reservation, checkpoint, record),
       onBack: leaveCourt,
@@ -566,7 +566,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
         } : undefined}
         rearGlassSetback={playtest && reward ? verifiedRearGlassSetback(save) : undefined}
         liveRecord={playtest ? liveResult?.record : undefined}
-        readSettledChangeover={reward && liveResult && (liveChangeover || liveResult.record.setup.heroMasteryV1 === 3) ? (
+        readSettledChangeover={reward && liveResult && (liveChangeover || isCombinedRpgMark(liveResult.record.setup.heroMasteryV1)) ? (
           expected => {
             const current = latest.current?.save;
             return !locked.current && current?.delta === expected && current.result === liveResult

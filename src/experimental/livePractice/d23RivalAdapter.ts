@@ -117,15 +117,32 @@ export const HERO_TENDENCIES = ['net_attacker'] as const;
 export type HeroTendency = typeof HERO_TENDENCIES[number];
 export const isHeroTendency = (value: unknown): value is HeroTendency => HERO_TENDENCIES.some(id => id === value);
 
+/** Integrated RPG v3 only: the tier earned from the permanent axis rank of the technique's element.
+ * Tier 1 is exactly the v1/v2 preference. Higher tiers widen where the same preference may be tried;
+ * the kernel still offers only legal alternatives that the ordinary court probe finds harder to return. */
+export type HeroMasteryTier = 1 | 2 | 3;
+function preferredMastered(tendency: HeroTendency, c: D23RivalContact, tier: HeroMasteryTier): D23RivalIntent | undefined {
+  if (tendency === 'net_attacker') {
+    // Tier 2 (Air rank 3): also the short corner from a ball off the back glass, only while both
+    // opponents stay back (a drop against a pair already at the net is not offered).
+    if (c.family === 'glass' && tier >= 2 && !c.rivalsAtNet) return 'front_corner';
+    // Tier 3 (Air rank 5): also a stretched volley.
+    if (c.family === 'volley' && (!c.underPressure || tier >= 3)) return 'front_corner';
+    return;
+  }
+  return preferred(tendency, c);
+}
+
 /** Hero side of the same contract: the learned tendency names the profile, the kernel offers
  * only exact legal alternatives, and undefined keeps the ordinary pipeline unchanged. */
 export function selectD23HeroTendency<T>(
   tendency: HeroTendency, contact: D23RivalContact,
   alternatives: (wanted: D23RivalIntent) => readonly D23RivalAlternative<T>[],
+  mastery?: HeroMasteryTier,
 ): D23RivalAlternative<T> | undefined {
   if (contact.actor !== 'alex' || !isHeroTendency(tendency) || contact.family === 'serve' ||
       typeof contact.underPressure !== 'boolean' || typeof contact.rivalsAtNet !== 'boolean') return;
-  const intent = preferred(tendency, contact);
+  const intent = mastery === undefined ? preferred(tendency, contact) : preferredMastered(tendency, contact, mastery);
   if (!intent || intent === contact.ordinaryIntent) return;
   return alternatives(intent).find(candidate => candidate.intent === intent && candidate.legal === true);
 }

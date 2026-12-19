@@ -3,6 +3,7 @@ import { titleFinalCourtVenue } from './titleFinalCourt';
 import { glassReturnActor, glassReturnName, mergeGlassReturnActor } from './glassReturnReadout';
 import { changeoverResumeDisposition, CHANGEOVER_PLANS } from '../liveSettlement/liveChangeover';
 import { styleForPlan } from './sportingSetup';
+import { isCombinedRpgMark } from './heroMasteryV1';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import { partnerWarmupReturn, partnerWarmupServe, type PartnerWarmupRole } from './partnerWarmup';
 import { academyHref, academyRoute, assessBackGlass, clearAcademy, isAcademyStorageKey, readAcademy, recordAcademy, type AcademyMode } from './glassAcademy';
@@ -364,7 +365,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     visualMode === 'premium-v1');
   const clubhouseHud = clubhouseCourtEnabled(params(), location.pathname, premiumHud);
   const courtVenue = ordinaryCourtVenue(Boolean(clubhouseHud && continuousPresentation && !disposable?.kind &&
-    disposable?.onAttempt && (!changeoverPilot || disposable.loaded.setup.heroMasteryV1 === 3)), disposable?.loaded.setup);
+    disposable?.onAttempt && (!changeoverPilot || isCombinedRpgMark(disposable.loaded.setup.heroMasteryV1))), disposable?.loaded.setup);
   const titleFinalVenue = titleFinalCourtVenue(Boolean(clubhouseHud && continuousPresentation && !disposable?.kind &&
     disposable?.onAttempt && !changeoverPilot), disposable?.loaded.setup);
   const activeVenue = courtVenue ?? titleFinalVenue;
