@@ -4,11 +4,11 @@ import { isNamedOrdinaryPair } from '../livePractice/heroMasteryV1';
 import { RacketChoicePanel } from './RacketChoicePanel';
 import { IntegratedLiveBuild } from './IntegratedLiveBuild';
 import { localTrainingFocusEnabled, readBuildChoice, writeBuildChoice, type BuildChoice } from './buildChoice';
-import { careerBuildEnabled, MATCH_PLANS, recipePreparationUpdate, readCareerBuild, writeCareerBuild, type CareerBuild, type MatchRecipe } from './careerBuild';
+import { careerBuildEnabled, MATCH_PLANS, recipePreparationUpdate, readCareerBuild, readMatchRecipes, sameRecipe, writeCareerBuild, type CareerBuild, type MatchRecipe } from './careerBuild';
 import { CareerBuildCard, HomeBuildStrip, ResultBuildStep } from './CareerBuildCard';
 import { MatchBuildsPanel } from './MatchBuildsPanel';
 import { CrownAirComparisonCard } from './CrownAirComparisonCard';
-import { buildCrownAirComparison, saveNewCrownAirComparison } from './crownAirComparison';
+import { buildCrownAirComparison, saveNewCrownAirComparison, transferCrownAirComparison } from './crownAirComparison';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import type { VerifiedTrialPartner } from '../liveSettlement/verifiedTrialPartner';
 import { trialResultTarget } from './trialResultTarget';
@@ -1053,6 +1053,10 @@ export function WaveX2CareerView({
   const airComparison = careerEvolution && careerBuildNamespace && allowKitFitting && applyMatchRecipe &&
     crownMastery?.available && postCrownLive && convergence && earnedAir && !problemText && !onReopen
     ? buildCrownAirComparison(state,convergence.rpg,earnedAir,Boolean(courtSideEnabled)) : undefined;
+  const reviewCrownAirTransfer = () => airComparison && convergence && crownMastery?.book
+    ? transferCrownAirComparison(state,convergence.rpg,crownMastery.book,
+        readMatchRecipes(careerBuildNamespace,state.athlete.createdAtMs),Boolean(courtSideEnabled)) : undefined;
+  const airTransfer = tab==='career' ? reviewCrownAirTransfer() : undefined;
   const careerBuildScope = careerBuildNamespace ? `${careerBuildNamespace}:${state.athlete.createdAtMs}` : undefined;
   const [careerBuildPref, setCareerBuildPref] = useState<{ scope: string; build?: CareerBuild }>();
   const careerBuild = careerBuildScope ? (careerBuildPref?.scope === careerBuildScope ? careerBuildPref.build
@@ -1079,14 +1083,29 @@ export function WaveX2CareerView({
       setMatchdayKitSaving(false);
     }
   }
-  async function commitCrownMatchRecipe(recipe: MatchRecipe) {
-    if (!applyMatchRecipe || !crownMasteryMatchday || matchdayKitWrite.current || quickBusy.current ||
-        !matchdayIntent?.rivalName || disabled || pendingPlay || modal || onReopen || problemText ||
+  async function commitReviewedCrownRecipe(recipe: MatchRecipe,rival: string) {
+    if (!applyMatchRecipe || matchdayKitWrite.current || quickBusy.current ||
+        disabled || pendingPlay || modal || onReopen || problemText ||
         (recipe.side && !courtSideEnabled)) return false;
     matchdayKitWrite.current = true;
     setMatchdayKitSaving(true);
-    try { return await applyMatchRecipe(recipe, matchdayIntent.rivalName); }
+    try { return await applyMatchRecipe(recipe, rival); }
     finally { matchdayKitWrite.current = false; setMatchdayKitSaving(false); }
+  }
+  async function commitCrownMatchRecipe(recipe: MatchRecipe) {
+    return Boolean(crownMasteryMatchday && matchdayIntent?.rivalName &&
+      await commitReviewedCrownRecipe(recipe,matchdayIntent.rivalName));
+  }
+  async function applyCrownAirTransfer(slot:'A'|'B',keyboard:boolean) {
+    if (!airTransfer || !preparationNamespace || !developmentPreparationEnabled || !postCrownLive ||
+        !crownMastery?.available || tab!=='career') return false;
+    const checked=reviewCrownAirTransfer();
+    if (!checked || checked.target.rival!==airTransfer.target.rival || !sameRecipe(checked[slot],airTransfer[slot])) return false;
+    // The existing durable action authorizes gear and technique together. Only
+    // after successful readback do we reuse the already-supported exact preparation.
+    if (!await commitReviewedCrownRecipe(checked[slot],checked.target.rival)) return false;
+    prepareCrownMasteryRival(checked.target.rival,checked[slot].plan,checked[slot].side,keyboard);
+    return true;
   }
   function openTacticalReview(destination: 'matchday' | 'techniques' | 'training', keyboard: boolean) {
     if (!careerEvolution || !liveRecord || !postCrownLive || !preparationNamespace || onReopen || problemText ||
@@ -2218,7 +2237,8 @@ export function WaveX2CareerView({
                     review: keyboard=>goFromControl('athlete',keyboard,'talents'),
                     airComparison: airComparison && careerBuildNamespace && preparationNamespace && developmentPreparationEnabled
                       ? <CrownAirComparisonCard comparison={airComparison} namespace={careerBuildNamespace}
-                          career={state.athlete.createdAtMs} t={t} ru={ru} disabled={disabled || pendingPlay || modal}
+                          career={state.athlete.createdAtMs} t={t} ru={ru} disabled={disabled || pendingPlay || modal || matchdayKitSaving}
+                          transfer={airTransfer} applyTransfer={airTransfer ? applyCrownAirTransfer : undefined}
                           save={()=> !disabled && !pendingPlay && !modal && !matchdayKitWrite.current &&
                             saveNewCrownAirComparison(careerBuildNamespace,state.athlete.createdAtMs,airComparison)}
                           open={keyboard=>prepareCrownMasteryRival(airComparison.rival,airComparison.a.plan,
