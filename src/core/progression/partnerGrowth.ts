@@ -21,6 +21,7 @@ export interface PartnerGrowthSummary {
   played: number;
   wins: number;
   nextMilestoneHint: string | null;
+  nextMilestone: Readonly<{ chemistry: number; played: number; wins: number }> | null;
 }
 
 const PARTNER_SPECIALTY: Record<string, [keyof PrimaryAxes, keyof PrimaryAxes, keyof PrimaryAxes]> = {
@@ -37,17 +38,26 @@ const RANK_LABELS = [
   'Championship Pair',
 ] as const;
 
+const REQUIREMENTS = [
+  { chemistry: 55, played: 2, wins: 0 },
+  { chemistry: 68, played: 5, wins: 2 },
+  { chemistry: 82, played: 9, wins: 5 },
+  { chemistry: 94, played: 15, wins: 9 },
+] as const;
+
 export function getPartnerGrowth(state: AthleteState, partnerId: string): PartnerGrowthSummary {
   const partner = PARTNERS_CATALOG[partnerId] ?? PARTNERS_CATALOG.partner_mateo!;
   const chem = state.partnerChemistry[partner.id] ?? partner.baseChemistry;
   const record = pairRecord(state, partner.id);
   const { played, wins } = record;
 
-  let rank: 0 | 1 | 2 | 3 | 4 = 0;
-  if (chem >= 94 && played >= 15 && wins >= 9) rank = 4;
-  else if (chem >= 82 && played >= 9 && wins >= 5) rank = 3;
-  else if (chem >= 68 && played >= 5 && wins >= 2) rank = 2;
-  else if (chem >= 55 && played >= 2) rank = 1;
+  let rank: PartnerGrowthSummary['rank'] = 0;
+  for (const [index, requirement] of REQUIREMENTS.entries()) {
+    if (chem >= requirement.chemistry && played >= requirement.played && wins >= requirement.wins) {
+      rank = (index + 1) as PartnerGrowthSummary['rank'];
+    }
+  }
+  const nextMilestone = rank === 4 ? null : REQUIREMENTS[rank];
 
   const [primary, secondary, tertiary] = PARTNER_SPECIALTY[partner.id] ?? ['control', 'agility', 'power'];
   const bonus: PrimaryAxes = { power: 0, agility: 0, control: 0 };
@@ -60,16 +70,10 @@ export function getPartnerGrowth(state: AthleteState, partnerId: string): Partne
   if (rank >= 3) bonus[primary] += 1;
   if (rank >= 4) bonus[secondary] += 1;
 
-  const nextMilestoneHint =
-    rank === 0
-      ? `Next rank (Synced Pair): ${Math.min(chem, 55)}/55 chem · ${Math.min(played, 2)}/2 matches`
-      : rank === 1
-        ? `Next rank (Trusted Duo): ${Math.min(chem, 68)}/68 chem · ${Math.min(played, 5)}/5 matches · ${Math.min(wins, 2)}/2 wins`
-        : rank === 2
-          ? `Next rank (Circuit Tandem): ${Math.min(chem, 82)}/82 chem · ${Math.min(played, 9)}/9 matches · ${Math.min(wins, 5)}/5 wins`
-          : rank === 3
-            ? `Next rank (Championship Pair): ${Math.min(chem, 94)}/94 chem · ${Math.min(played, 15)}/15 matches · ${Math.min(wins, 9)}/9 wins`
-            : null;
+  const nextMilestoneHint = nextMilestone
+    ? `Next rank (${RANK_LABELS[rank + 1]}): ${Math.min(chem, nextMilestone.chemistry)}/${nextMilestone.chemistry} chem · ${Math.min(played, nextMilestone.played)}/${nextMilestone.played} matches` +
+      (nextMilestone.wins ? ` · ${Math.min(wins, nextMilestone.wins)}/${nextMilestone.wins} wins` : '')
+    : null;
 
   return {
     rank,
@@ -85,5 +89,6 @@ export function getPartnerGrowth(state: AthleteState, partnerId: string): Partne
     played,
     wins,
     nextMilestoneHint,
+    nextMilestone,
   };
 }

@@ -1134,6 +1134,15 @@ export function WaveX2Athlete({
                         <span className="x2-eyebrow"><UserCheck size={14} aria-hidden="true" /> {t('Current pair', 'В паре')}</span>
                         <h3 className="x2-h3">{state.athlete.athleteName} &amp; {p.name}</h3>
                         <strong>{t('Chemistry', 'Сыгранность')} {chem}</strong>
+                        {clubhouse && growth && <div className="x2-small" data-testid="wx-current-partner-growth">
+                          <strong>{t(`Duo rank ${growth.rank}/4`, `Уровень пары ${growth.rank}/4`)}</strong>
+                          {growth.nextMilestone ? <details>
+                            <summary>{t('Next duo rank', 'Следующий уровень пары')}</summary>
+                            <p>{t('Chemistry', 'Сыгранность')}: {Math.min(chem, growth.nextMilestone.chemistry)}/{growth.nextMilestone.chemistry}
+                              {' · '}{t('Sets together', 'Сеты вместе')}: {Math.min(growth.played, growth.nextMilestone.played)}/{growth.nextMilestone.played}
+                              {growth.nextMilestone.wins > 0 && <> · {t('Wins together', 'Победы вместе')}: {Math.min(growth.wins, growth.nextMilestone.wins)}/{growth.nextMilestone.wins}</>}</p>
+                          </details> : <p>{t('Highest duo rank reached', 'Достигнут высший уровень пары')}</p>}
+                        </div>}
                         {onOpenChapter && storyLink}
                       </div>
                       <div className="x7-axes">

@@ -305,6 +305,22 @@ it('names the current comparison, distinguishes a switch from a trial, and withh
     expect(compare('sofia')).toContain('+4');
     expect(compare('sofia')).toContain(ru ? 'Сыгранность +14' : 'Chemistry +14');
     expect(compare('lucas')).toContain(ru ? 'Проба вместо Mateo Vega' : 'Trial vs Mateo Vega');
+    expect(html).toContain(ru ? 'Уровень пары 0/4' : 'Duo rank 0/4');
+    expect(html).toContain(ru ? 'Сыгранность: 42/55' : 'Chemistry: 42/55');
+    expect(html).toContain(ru ? 'Сеты вместе: 0/2' : 'Sets together: 0/2');
+    expect(html.match(/data-testid="wx-current-partner-growth"/g)).toHaveLength(1);
+    expect(render({clubhouse:false})).not.toContain('wx-current-partner-growth');
+    const withSofia = render({state:{...state,athlete:{...state.athlete,selectedPartnerId:'partner_sofia'}}});
+    expect(withSofia).toContain(ru ? 'Уровень пары 1/4' : 'Duo rank 1/4');
+    expect(withSofia).toContain(ru ? 'Победы вместе: 1/2' : 'Wins together: 1/2');
+    expect(withSofia).toContain('8 + 1 = 9');
+    const max = {...state,athlete:{...state.athlete,selectedPartnerId:'partner_sofia',
+      partnerChemistry:{...state.athlete.partnerChemistry,partner_sofia:94},
+      story:{...state.athlete.story,pairHistory:{partner_sofia:{played:15,wins:9,sessions:0}}},
+    }};
+    expect(render({state:max})).toContain(ru ? 'Достигнут высший уровень пары' : 'Highest duo rank reached');
+
+
     expect(render({disabled:true})).not.toContain('inc2-compare-partner_');
     expect(render({state:{...state,draft:{rivalName:'Mia & Leo'}} as typeof state})).not.toContain('inc2-compare-partner_');
   }
