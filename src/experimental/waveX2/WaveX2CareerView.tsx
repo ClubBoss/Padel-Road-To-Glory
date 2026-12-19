@@ -10,7 +10,7 @@ import { trialResultTarget } from './trialResultTarget';
 import { applyPastSeriesCase, pastSeriesCaseEnabled } from './pastSeriesCase';
 import type { CrownSeriesControls } from '../livingWorld7/CrownClubSeries';
 import { canRememberCrownPreparation, crownPreparationPreference, crownSeriesPreparation, currentCrownSeriesPreparation, durableCrownPreparation,
-  clearCrownPreparation, crownSeriesHomeContinuation, rememberFirstCrownPreparation, restoreCrownPreparation, shouldDiscardCrownPreparation,
+  clearCrownPreparation, crownSeriesHomeContinuation, rememberCrownPreparation, restoreCrownPreparation, shouldDiscardCrownPreparation,
   type CrownSeriesPreparation, type DurableCrownPreparation } from '../livingWorld7/postCrownSeries';
 import { drillLeg, drillTargetKey, phaseOf, readDrillPlan, restorableDrillSetup } from '../incrementalV02/twoDrillPlan';
 import type { DrillPlanTarget } from '../incrementalV02/HomeDrillItinerary';
@@ -1880,13 +1880,8 @@ export function WaveX2CareerView({
                 remember: seriesPlanNamespace && canRememberCrownPreparation(state,crownSeries.book) ? selectedPlan => {
                   const target=durableCrownPreparation(state,crownSeries.book,selectedPlan);
                   if (!target) return;
-                  if (crownSeries.book?.active?.rounds.length === 0) {
-                    const saved=rememberFirstCrownPreparation(seriesPlanNamespace,target);
-                    setChangedSeriesPlan({namespace:seriesPlanNamespace,career:seriesCareer,value:saved ? target : undefined});
-                  } else {
-                    crownPreparationPreference.write(seriesPlanNamespace,target);
-                    setChangedSeriesPlan({namespace:seriesPlanNamespace,career:seriesCareer,value:target});
-                  }
+                  const saved=rememberCrownPreparation(seriesPlanNamespace,target);
+                  setChangedSeriesPlan({namespace:seriesPlanNamespace,career:seriesCareer,value:saved ? target : undefined});
                 } : undefined,
                 forget: recalledSeriesPlan ? () => {
                   setSeriesVisit(undefined);

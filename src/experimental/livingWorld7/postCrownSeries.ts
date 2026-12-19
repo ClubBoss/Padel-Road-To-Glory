@@ -150,9 +150,9 @@ export const crownPreparationPreference = objectivePreference('crown-series-prep
   return { version:1, frontier:x.frontier, career:x.career, id:x.id, seq:x.seq, rival:x.rival, plan:x.plan };
 });
 
-/** Check the latest preference at the first-round Remember gesture. This is a
+/** Check the latest preference at each explicit Remember gesture. This is a
  * local presentation check, not a lock or a mutation of career authority. */
-export function rememberFirstCrownPreparation(namespace:string, next:DurableCrownPreparation, storage?:ObjectiveRead & ObjectiveWrite) {
+export function rememberCrownPreparation(namespace:string, next:DurableCrownPreparation, storage?:ObjectiveRead & ObjectiveWrite) {
   const latest = crownPreparationPreference.read(namespace,storage);
   if (latest?.career === next.career &&
       (latest.seq > next.seq || (latest.seq === next.seq &&

@@ -18,7 +18,7 @@ it('restores only the explicit plan for a genuine unplayed second round while de
   const map = new Map<string,string>();
   const storage = { getItem: (k:string) => map.get(k) ?? null, setItem: (k:string,v:string) => { map.set(k,v); }, removeItem: (k:string) => { map.delete(k); } };
   expect(plan.crownPreparationPreference.read('test', storage)).toBeUndefined();
-  plan.crownPreparationPreference.write('test', saved, storage);
+  expect(plan.rememberCrownPreparation('test',saved,storage)).toBe(true);
   expect(plan.crownPreparationPreference.read('different', storage)).toBeUndefined();
   const trained = advanceDevelopment(startHomeProgram(delta,'power',true), FOCUSED_HOME_MS, false);
   expect(trained.athlete.axes.power).toBeGreaterThan(delta.athlete.axes.power);
@@ -111,7 +111,7 @@ it('reads the latest preference before an old first-round tab can replace or cle
   const latest = plan.durableCrownPreparation(delta,book,'patient_defense')!;
   const store = planStore();
   plan.crownPreparationPreference.write('career',latest,store);
-  const accepted = plan.rememberFirstCrownPreparation('career',stale,store);
+  const accepted = plan.rememberCrownPreparation('career',stale,store);
   expect(plan.crownPreparationPreference.read('career',store)).toEqual(latest);
   expect(accepted).toBe(false);
   expect(plan.clearCrownPreparation('career',stale,store)).toBe(false);
@@ -126,23 +126,34 @@ it('also preserves a same-sequence restarted series, while allowing an explicit 
   const replacement = plan.durableCrownPreparation(crown,restarted,'balanced')!;
   const store = planStore();
   plan.crownPreparationPreference.write('career',stale,store);
-  expect(plan.rememberFirstCrownPreparation('career',latest,store)).toBe(true);
+  expect(plan.rememberCrownPreparation('career',latest,store)).toBe(true);
   expect(plan.shouldDiscardCrownPreparation(crown,initial,latest)).toBe(false);
   expect(plan.shouldDiscardCrownPreparation(crown,undefined,latest,stale)).toBe(false);
   expect(plan.shouldDiscardCrownPreparation(crown,undefined,latest)).toBe(false);
   expect(plan.shouldDiscardCrownPreparation(crown,undefined,stale,stale)).toBe(true);
-  expect(plan.rememberFirstCrownPreparation('career',stale,store)).toBe(false);
+  expect(plan.rememberCrownPreparation('career',stale,store)).toBe(false);
   expect(plan.clearCrownPreparation('career',stale,store)).toBe(false);
-  expect(plan.rememberFirstCrownPreparation('career',replacement,store)).toBe(true);
+  expect(plan.rememberCrownPreparation('career',replacement,store)).toBe(true);
   expect(plan.clearCrownPreparation('career',latest,store)).toBe(false);
   expect(plan.crownPreparationPreference.read('career',store)).toEqual(replacement);
   expect(plan.clearCrownPreparation('career',replacement,store)).toBe(true);
   expect(plan.crownPreparationPreference.read('career',store)).toBeUndefined();
 });
 
-it('does not acknowledge first-round memory when the optional browser store declined persistence', () => {
+it('does not acknowledge memory when the optional browser store declined persistence', () => {
   const { crown,initial } = secondRound();
   const next = plan.durableCrownPreparation(crown,initial,'net_pressure')!;
   const store = { ...planStore(), setItem:() => { throw new Error('unavailable'); } };
-  expect(plan.rememberFirstCrownPreparation('career',next,store)).toBe(false);
+  expect(plan.rememberCrownPreparation('career',next,store)).toBe(false);
+});
+
+it('protects a newer first round from the old second-round Remember gesture after a same-sequence restart', () => {
+  const { delta,book } = secondRound();
+  const replacement = startCrownSeries(delta,cancelCrownSeries(delta,book,3),CROWN_SERIES_RIVALS[1]!,4)!;
+  const stale = plan.durableCrownPreparation(delta,book,'net_pressure')!;
+  const latest = plan.durableCrownPreparation(delta,replacement,'patient_defense')!;
+  const store = planStore();
+  plan.crownPreparationPreference.write('career',latest,store);
+  expect(plan.rememberCrownPreparation('career',stale,store)).toBe(false);
+  expect(plan.crownPreparationPreference.read('career',store)).toEqual(latest);
 });
