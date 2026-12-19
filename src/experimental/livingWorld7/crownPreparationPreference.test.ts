@@ -47,7 +47,8 @@ it('expires cancellation, a different series or a consumed round, but not a tran
   const saved=plan.durableCrownPreparation(delta,book,'patient_defense')!;
   const finished=playCrownSeriesRound(delta,book,3,saved.rival,'balanced')!;
   expect(plan.shouldDiscardCrownPreparation(finished.delta,finished.book,saved)).toBe(true);
-  expect(plan.shouldDiscardCrownPreparation(delta,cancelCrownSeries(delta,book,3),saved)).toBe(true);
+  expect(plan.shouldDiscardCrownPreparation(delta,cancelCrownSeries(delta,book,3),saved,saved)).toBe(true);
+  expect(plan.shouldDiscardCrownPreparation(delta,cancelCrownSeries(delta,book,3),saved)).toBe(false);
   expect(plan.shouldDiscardCrownPreparation(delta,{ ...book, active:{ ...book.active!, id:4 } },saved)).toBe(true);
   expect(plan.shouldDiscardCrownPreparation({...delta,matchSeq:delta.matchSeq-1},undefined,saved)).toBe(false);
   expect(plan.shouldDiscardCrownPreparation({...delta,athlete:{...delta.athlete,createdAtMs:1}},undefined,saved)).toBe(false);
@@ -93,4 +94,55 @@ it('requires an exact explicit first-round plan on Home, and keeps the existing 
   expect(plan.crownSeriesHomeContinuation({...crown,draft:{} as NonNullable<typeof crown.draft>},initial,saved)).toBeUndefined();
   expect(plan.crownSeriesHomeContinuation(crown,{...initial,active:{...initial.active!,id:4}},saved)).toBeUndefined();
   expect(plan.crownSeriesHomeContinuation(crown,{...initial,active:{...initial.active!,first:CROWN_SERIES_RIVALS[0]!}},saved)).toBeUndefined();
+});
+
+function planStore() {
+  const values = new Map<string,string>();
+  return {
+    getItem:(key:string) => values.get(key) ?? null,
+    setItem:(key:string,value:string) => { values.set(key,value); },
+    removeItem:(key:string) => { values.delete(key); },
+  };
+}
+
+it('reads the latest preference before an old first-round tab can replace or clear a remembered second round', () => {
+  const { crown,initial,delta,book } = secondRound();
+  const stale = plan.durableCrownPreparation(crown,initial,'net_pressure')!;
+  const latest = plan.durableCrownPreparation(delta,book,'patient_defense')!;
+  const store = planStore();
+  plan.crownPreparationPreference.write('career',latest,store);
+  const accepted = plan.rememberFirstCrownPreparation('career',stale,store);
+  expect(plan.crownPreparationPreference.read('career',store)).toEqual(latest);
+  expect(accepted).toBe(false);
+  expect(plan.clearCrownPreparation('career',stale,store)).toBe(false);
+  expect(plan.crownPreparationPreference.read('career',store)).toEqual(latest);
+});
+
+it('also preserves a same-sequence restarted series, while allowing an explicit same-exact-round update', () => {
+  const { crown,initial } = secondRound();
+  const restarted = startCrownSeries(crown,cancelCrownSeries(crown,initial,3),CROWN_SERIES_RIVALS[0]!,4)!;
+  const stale = plan.durableCrownPreparation(crown,initial,'net_pressure')!;
+  const latest = plan.durableCrownPreparation(crown,restarted,'patient_defense')!;
+  const replacement = plan.durableCrownPreparation(crown,restarted,'balanced')!;
+  const store = planStore();
+  plan.crownPreparationPreference.write('career',stale,store);
+  expect(plan.rememberFirstCrownPreparation('career',latest,store)).toBe(true);
+  expect(plan.shouldDiscardCrownPreparation(crown,initial,latest)).toBe(false);
+  expect(plan.shouldDiscardCrownPreparation(crown,undefined,latest,stale)).toBe(false);
+  expect(plan.shouldDiscardCrownPreparation(crown,undefined,latest)).toBe(false);
+  expect(plan.shouldDiscardCrownPreparation(crown,undefined,stale,stale)).toBe(true);
+  expect(plan.rememberFirstCrownPreparation('career',stale,store)).toBe(false);
+  expect(plan.clearCrownPreparation('career',stale,store)).toBe(false);
+  expect(plan.rememberFirstCrownPreparation('career',replacement,store)).toBe(true);
+  expect(plan.clearCrownPreparation('career',latest,store)).toBe(false);
+  expect(plan.crownPreparationPreference.read('career',store)).toEqual(replacement);
+  expect(plan.clearCrownPreparation('career',replacement,store)).toBe(true);
+  expect(plan.crownPreparationPreference.read('career',store)).toBeUndefined();
+});
+
+it('does not acknowledge first-round memory when the optional browser store declined persistence', () => {
+  const { crown,initial } = secondRound();
+  const next = plan.durableCrownPreparation(crown,initial,'net_pressure')!;
+  const store = { ...planStore(), setItem:() => { throw new Error('unavailable'); } };
+  expect(plan.rememberFirstCrownPreparation('career',next,store)).toBe(false);
 });

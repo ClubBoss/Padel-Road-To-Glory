@@ -1,5 +1,5 @@
 import type { MatchPlan } from '../../core/match/rallyTrace';
-import { objectivePreference } from './objectivePreference';
+import { objectivePreference, resetObjectiveIfCurrent, type ObjectiveRead, type ObjectiveWrite } from './objectivePreference';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { DELTA_PLANS, lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch, type DeltaState } from '../w19/deltaEngine';
 
@@ -134,7 +134,12 @@ export function earnedCrownSeriesContinuation(state: DeltaState, book: CrownSeri
 }
 
 
-type DurableCrownPreparation = CrownSeriesPreparation & Readonly<{ version:1; frontier:number }>;
+export type DurableCrownPreparation = CrownSeriesPreparation & Readonly<{ version:1; frontier:number }>;
+
+function exactCrownPreparation(a:DurableCrownPreparation, b:DurableCrownPreparation | undefined) {
+  return Boolean(b && a.version === b.version && a.frontier === b.frontier && a.career === b.career &&
+    a.seq === b.seq && a.id === b.id && a.rival === b.rival && a.plan === b.plan);
+}
 
 export const crownPreparationPreference = objectivePreference('crown-series-preparation-v1', (value): DurableCrownPreparation | undefined => {
   if (!value || typeof value !== 'object') return;
@@ -144,6 +149,22 @@ export const crownPreparationPreference = objectivePreference('crown-series-prep
       !DELTA_PLANS.includes(x.plan)) return;
   return { version:1, frontier:x.frontier, career:x.career, id:x.id, seq:x.seq, rival:x.rival, plan:x.plan };
 });
+
+/** Check the latest preference at the first-round Remember gesture. This is a
+ * local presentation check, not a lock or a mutation of career authority. */
+export function rememberFirstCrownPreparation(namespace:string, next:DurableCrownPreparation, storage?:ObjectiveRead & ObjectiveWrite) {
+  const latest = crownPreparationPreference.read(namespace,storage);
+  if (latest?.career === next.career &&
+      (latest.seq > next.seq || (latest.seq === next.seq &&
+        (latest.id > next.id || (latest.id === next.id && latest.rival !== next.rival))))) return false;
+  crownPreparationPreference.write(namespace,next,storage);
+  return exactCrownPreparation(next,crownPreparationPreference.read(namespace,storage));
+}
+
+export function clearCrownPreparation(namespace:string, stale:DurableCrownPreparation, storage?:ObjectiveRead & ObjectiveWrite) {
+  return resetObjectiveIfCurrent(stale,() => crownPreparationPreference.read(namespace,storage),
+    () => crownPreparationPreference.write(namespace,undefined,storage));
+}
 
 export function canRememberCrownPreparation(state: DeltaState, book: CrownSeries | undefined) {
   return Boolean(verifiedPendingCrownRound(state, book));
@@ -171,10 +192,15 @@ export function crownSeriesHomeContinuation(state: DeltaState, book: CrownSeries
 }
 
 /** Only the same career's current authority view may discard a consumed or cancelled preference. */
-export function shouldDiscardCrownPreparation(state:DeltaState, book:CrownSeries | undefined, saved:DurableCrownPreparation) {
+export function shouldDiscardCrownPreparation(state:DeltaState, book:CrownSeries | undefined, saved:DurableCrownPreparation,
+  previouslyRecalled?:DurableCrownPreparation) {
   if (state.athlete.createdAtMs !== saved.career || state.matchSeq < saved.seq || !canUseCrownSeries(state)) return false;
   if (state.matchSeq > saved.seq) return true;
   if (book && book.career !== saved.career) return false;
   const current = readCrownSeries(book,state);
-  return !current?.active || current.active.id !== saved.id || nextCrownSeriesPair(current) !== saved.rival;
+  // No active series at the same sequence is ambiguous after a stale reopen.
+  // Only expire the plan this mounted authority view actually recalled before it vanished.
+  if (!current?.active) return exactCrownPreparation(saved,previouslyRecalled);
+  if (current.active.id < saved.id) return false;
+  return current.active.id > saved.id || nextCrownSeriesPair(current) !== saved.rival;
 }

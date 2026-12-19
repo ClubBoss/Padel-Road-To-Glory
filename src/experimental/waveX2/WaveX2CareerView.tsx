@@ -10,7 +10,8 @@ import { trialResultTarget } from './trialResultTarget';
 import { applyPastSeriesCase, pastSeriesCaseEnabled } from './pastSeriesCase';
 import type { CrownSeriesControls } from '../livingWorld7/CrownClubSeries';
 import { canRememberCrownPreparation, crownPreparationPreference, crownSeriesPreparation, currentCrownSeriesPreparation, durableCrownPreparation,
-  crownSeriesHomeContinuation, restoreCrownPreparation, shouldDiscardCrownPreparation, type CrownSeriesPreparation } from '../livingWorld7/postCrownSeries';
+  clearCrownPreparation, crownSeriesHomeContinuation, rememberFirstCrownPreparation, restoreCrownPreparation, shouldDiscardCrownPreparation,
+  type CrownSeriesPreparation, type DurableCrownPreparation } from '../livingWorld7/postCrownSeries';
 import { drillLeg, drillTargetKey, phaseOf, readDrillPlan, restorableDrillSetup } from '../incrementalV02/twoDrillPlan';
 import type { DrillPlanTarget } from '../incrementalV02/HomeDrillItinerary';
 import { sameAcademyRematch } from './academyRematch';
@@ -45,7 +46,7 @@ import { tideSoftAngleDecision } from './LegacyPier';
 import { LegacyAthlete } from './LegacyAthlete';
 import { LEGACIES_DB } from "./livingSession";
 import { Award, Dumbbell, Home, Map as MapIcon, Play, RotateCcw, Shield, Swords, Trophy, User, Volume2, VolumeX } from 'lucide-react';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useMemo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { HomeStorySheet, LivingStoryJournal, LivingStoryTeaser } from '../livingStory/LivingStory';
 import { soundFx } from '../../adapters/audio/soundFx';
 import { formatCashCents, formatCompactCashCents } from '../../core/economy/ledger';
@@ -623,14 +624,28 @@ export function WaveX2CareerView({
   const seriesRouteReady = Boolean(clubhouse && playtest && living && crownSeries && mayNavigateJournal);
   const seriesPlanNamespace = clubhouse && playtest && living && integrity && crownSeries && !onReopen && !problemText
     ? presentationNamespace : undefined;
-  const { value:savedSeriesPlan, write:writeSeriesPlan, expire:expireSeriesPlan } = useObjectivePreference(
-    seriesPlanNamespace,state.athlete.createdAtMs,crownPreparationPreference);
+  const seriesCareer = state.athlete.createdAtMs;
+  const storedSeriesPlan = useMemo(() => seriesPlanNamespace ? crownPreparationPreference.read(seriesPlanNamespace) : undefined,
+    [seriesPlanNamespace,seriesCareer]);
+  const [changedSeriesPlan,setChangedSeriesPlan] = useState<{namespace:string; career:number; value:DurableCrownPreparation | undefined}>();
+  const savedSeriesPlan = seriesPlanNamespace && changedSeriesPlan?.namespace === seriesPlanNamespace &&
+    changedSeriesPlan.career === seriesCareer ? changedSeriesPlan.value : storedSeriesPlan;
+  const expireSeriesPlan = useCallback((stale:DurableCrownPreparation) => {
+    if (!seriesPlanNamespace) return;
+    clearCrownPreparation(seriesPlanNamespace,stale);
+    setChangedSeriesPlan({namespace:seriesPlanNamespace,career:seriesCareer,value:undefined});
+  }, [seriesPlanNamespace,seriesCareer]);
   const recalledSeriesPlan = seriesRouteReady ? restoreCrownPreparation(state,crownSeries?.book,savedSeriesPlan) : undefined;
   const activeSeriesVisit = currentCrownSeriesPreparation(state,crownSeries?.book,seriesVisit) ?? recalledSeriesPlan;
+  const lastRecalledSeriesPlan = useRef<{namespace:string; plan:DurableCrownPreparation} | undefined>(undefined);
   useEffect(() => {
-    if (seriesRouteReady && savedSeriesPlan && shouldDiscardCrownPreparation(state,crownSeries?.book,savedSeriesPlan))
+    if (!seriesRouteReady) return;
+    const witnessed = lastRecalledSeriesPlan.current?.namespace === seriesPlanNamespace ? lastRecalledSeriesPlan.current?.plan : undefined;
+    lastRecalledSeriesPlan.current = recalledSeriesPlan && seriesPlanNamespace
+      ? {namespace:seriesPlanNamespace,plan:recalledSeriesPlan} : undefined;
+    if (savedSeriesPlan && shouldDiscardCrownPreparation(state,crownSeries?.book,savedSeriesPlan,witnessed))
       expireSeriesPlan(savedSeriesPlan);
-  }, [seriesRouteReady,savedSeriesPlan,state,crownSeries?.book,expireSeriesPlan]);
+  }, [seriesRouteReady,seriesPlanNamespace,recalledSeriesPlan,savedSeriesPlan,state,crownSeries?.book,expireSeriesPlan]);
   const seriesHomeContinuation = seriesRouteReady && tab === 'home'
     ? crownSeriesHomeContinuation(state,crownSeries?.book,savedSeriesPlan) : undefined;
   const seriesReturnFocus = useRef<boolean | undefined>(undefined);
@@ -1864,7 +1879,14 @@ export function WaveX2CareerView({
               preparation: { plan:activeSeriesVisit?.plan, savedPlan:recalledSeriesPlan?.plan,
                 remember: seriesPlanNamespace && canRememberCrownPreparation(state,crownSeries.book) ? selectedPlan => {
                   const target=durableCrownPreparation(state,crownSeries.book,selectedPlan);
-                  if (target) writeSeriesPlan(target);
+                  if (!target) return;
+                  if (crownSeries.book?.active?.rounds.length === 0) {
+                    const saved=rememberFirstCrownPreparation(seriesPlanNamespace,target);
+                    setChangedSeriesPlan({namespace:seriesPlanNamespace,career:seriesCareer,value:saved ? target : undefined});
+                  } else {
+                    crownPreparationPreference.write(seriesPlanNamespace,target);
+                    setChangedSeriesPlan({namespace:seriesPlanNamespace,career:seriesCareer,value:target});
+                  }
                 } : undefined,
                 forget: recalledSeriesPlan ? () => {
                   setSeriesVisit(undefined);
