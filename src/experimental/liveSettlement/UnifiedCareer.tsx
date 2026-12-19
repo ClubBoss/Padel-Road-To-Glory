@@ -389,7 +389,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
           return 'failed';
         } finally { locked.current = false; }
       } : undefined,
-      unified: true, playtest, rewardReady, changeoverPilot: liveChangeover,
+      unified: true, playtest, rewardReady, changeoverPilot: liveChangeover || court.loaded.setup.heroMasteryV1 === 3,
 
       onAttempt: (checkpoint, record) => recordAttempt(court.reservation, checkpoint, record),
       onBack: leaveCourt,
@@ -566,7 +566,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
         } : undefined}
         rearGlassSetback={playtest && reward ? verifiedRearGlassSetback(save) : undefined}
         liveRecord={playtest ? liveResult?.record : undefined}
-        readSettledChangeover={liveChangeover && reward && liveResult ? (
+        readSettledChangeover={reward && liveResult && (liveChangeover || liveResult.record.setup.heroMasteryV1 === 3) ? (
           expected => {
             const current = latest.current?.save;
             return !locked.current && current?.delta === expected && current.result === liveResult

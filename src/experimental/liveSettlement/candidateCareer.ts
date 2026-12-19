@@ -255,7 +255,7 @@ export class CandidateCareer {
         canonicalJson(prior) !== canonicalJson(checkpoint.attempts.slice(0,prior.length))) return null;
     const choosing = !previous?.changeover && Object.hasOwn(checkpoint,'changeover');
     if (Object.hasOwn(checkpoint,'changeover') &&
-        (!this.outcomes.liveChangeover || snapshot.save.delta.athlete.economy.ledgerVersion !== 2 ||
+        (!this.allowsChangeover(setup.heroMasteryV1) || snapshot.save.delta.athlete.economy.ledgerVersion !== 2 ||
           !validChangeover(checkpoint.changeover,setup,scale,checkpoint.attempts.length))) return null;
     if (choosing ? !previous || finished || checkpoint.attempts.length !== prior.length ||
           checkpoint.changeover?.afterAttempt !== prior.length
@@ -292,9 +292,16 @@ export class CandidateCareer {
     return row ? this.decodeRow(row) : undefined;
   }
 
+  private allowsChangeover(mark: unknown) {
+    return Boolean(this.outcomes.liveChangeover || (this.outcomes.integratedRpgV1 && mark === 3));
+  }
+
   private acceptsChangeover(save: CandidateSave): boolean {
-    return this.outcomes.liveChangeover || !(save.interrupted?.checkpoint.changeover || save.interrupted?.finished?.version === 2 ||
-      (save.result?.source === 'live' && save.result.record.version === 2));
+    const interrupted = save.interrupted;
+    const result = save.result?.source === 'live' ? save.result.record : undefined;
+    return (!interrupted?.checkpoint.changeover || this.allowsChangeover(interrupted.checkpoint.heroMasteryV1)) &&
+      (interrupted?.finished?.version !== 2 || this.allowsChangeover(interrupted.finished.setup.heroMasteryV1)) &&
+      (result?.version !== 2 || this.allowsChangeover(result.setup.heroMasteryV1));
   }
 
   private decodeRow(row: CareerRow): CandidateSnapshot {
@@ -391,7 +398,7 @@ export class CandidateCareer {
   }
 
   settle(record: LiveMatchRecord, reservation: number, now?: number) {
-    if (record.changeover && !this.outcomes.liveChangeover)
+    if (record.changeover && !this.allowsChangeover(record.setup?.heroMasteryV1))
       return Promise.resolve({status:'rejected',reason:'schema',recoverable:false} as const);
     return settleLiveAtomic(record, this.authority, {
       careerId: CANDIDATE_SLOT,

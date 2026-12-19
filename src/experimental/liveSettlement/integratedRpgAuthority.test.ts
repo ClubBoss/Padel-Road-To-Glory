@@ -51,7 +51,7 @@ describe('D23 Integrated Sporting RPG v1 authority', () => {
 
   it('develops, specializes, equips an earned racket model and plays verified Live in one save', async () => {
     const store = new MemoryAuthority();
-    const g = integrated(store, true, true);
+    const g = integrated(store, true);
 
     // 1. Every admitted ordinary Live set is bound to the integrated kernel, even before any option.
     const first = await playOne(g);
@@ -108,7 +108,7 @@ describe('D23 Integrated Sporting RPG v1 authority', () => {
     const beforeChange = await g.open(now);
     expect(rec.chooseChangeover('patient_defense')).toBe(true);
     expect(await g.write(beforeChange, { type: 'checkpoint', checkpoint: rec.checkpoint() })).toBe('applied');
-    const resumed = await integrated(store, true, true).open(now);
+    const resumed = await integrated(store, true).open(now);
     const cp = resumed.save.interrupted!.checkpoint;
     expect(cp.heroMasteryV1).toBe(3);
     expect(checkpointScale(setupOf(resumed), cp)).toBe(CONVERGENCE_SCALE);
