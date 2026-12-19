@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BASE_RACKET_V1, CONTROL_RACKET_V1, POWER_RACKET_V1 } from '../bplus/racketChoiceV1';
 import { incExtension } from '../incrementalV02/extension';
 import { clubhouseLiveIntegratedRpgEnabled } from '../livePractice/heroMasteryV1';
-import { RACKET_D23_RPG_V3 } from '../livePractice/simulation';
+import { RACKET_D23_RPG_V4 } from '../livePractice/simulation';
 import { CONVERGENCE_SCALE, executionForSetup, validLiveRacketVariantSetup } from '../livePractice/sportingSetup';
 import { availableSp, permanentRank, techniqueTier } from '../../lib/legacies/progression';
 import { MemoryAuthority } from './authority';
@@ -56,7 +56,7 @@ describe('D23 Integrated Sporting RPG v1 authority', () => {
     // 1. Every admitted ordinary Live set is bound to the integrated kernel, even before any option.
     const first = await playOne(g);
     expect(first.prep.save.delta.draft?.heroMasteryV1).toBe(5);
-    expect(executionForSetup(first.setup, CONVERGENCE_SCALE)).toBe(RACKET_D23_RPG_V3);
+    expect(executionForSetup(first.setup, CONVERGENCE_SCALE)).toBe(RACKET_D23_RPG_V4);
     expect(first.setup.opponentPolicyV1).toBeDefined(); // the existing rival profile roster, unchanged
     expect(first.setup.progression?.tendency).toBeUndefined();
     expect(first.record.kernelVersion).toBe(D23_RPG_KERNEL_V4);
