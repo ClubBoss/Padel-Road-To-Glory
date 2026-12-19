@@ -156,7 +156,7 @@ export function WaveX2Home({
   const arenaWinGoal = clubhouse && playtest && living ? arenaCupWinGoal(state, ru, t) : undefined;
   const preparedArenaRival = arenaWinGoal && preparedDevelopment && !next?.live &&
     next?.ordinaryName === rival && Boolean(rival) && !next?.arenaEvent && !next?.champion;
-  const quickOnly = !activeTour && eventChoice && (explicitChoice || preparedArenaRival) && Boolean(next);
+  const quickOnly = !activeTour && eventChoice && !next?.postCrownOrdinaryLive && (explicitChoice || preparedArenaRival) && Boolean(next);
   const ticketVenue = arenaWinGoal ? livingDestination(state, ru, t, next).title : road.venue;
   const savedSetLabel = clubhouse && savedSet ? savedSetCopy(savedSet, t).label : undefined;
   const goal = draftOpen ? savedSetLabel ? t('Saved set', 'Сохранённый сет') : t('Match in progress', 'Матч начат') : next === null ? t('Choose an available opponent', 'Выберите доступного соперника')
@@ -193,7 +193,8 @@ export function WaveX2Home({
   ) : (
     <button type="button" className="x2-cta is-block" data-testid="wx-home-play" onClick={event => onOpenMatchday(event.detail === 0)}>
       <Swords size={18} aria-hidden="true" />
-      {next === null ? t('Choose opponent', 'Выбрать соперника') : arenaWinGoal ? t('Open Arena match setup', 'Открыть подготовку к матчу Арены') : quickOnly ? t('Matchday', 'К матчу') : t('Choose event', 'Выбрать турнир')}
+      {next === null ? t('Choose opponent', 'Выбрать соперника') : next?.postCrownOrdinaryLive ? t('Choose Live or Quick', 'Выбрать Live или быстрый сет')
+        : arenaWinGoal ? t('Open Arena match setup', 'Открыть подготовку к матчу Арены') : quickOnly ? t('Matchday', 'К матчу') : t('Choose event', 'Выбрать турнир')}
     </button>
   );
 

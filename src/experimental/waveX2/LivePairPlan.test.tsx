@@ -54,6 +54,27 @@ describe('Live Matchday pair plan', () => {
     expect(await authority.read(fresh.row.careerId)).toEqual(fresh.row);
   });
 
+  it('keeps the existing Crown Quick action and offers Live only for a checked ordinary intent', async () => {
+    const { fresh, authority } = await createCareer();
+    const state = { ...fresh.save.delta, cleared: 4, titles: 4, localWins: 0 };
+    const ordinary = matchIntent(state, { kind: 'ordinary', name: 'Bruno & Alba' })!;
+    const intent = { ...ordinary, postCrownOrdinaryLive: true as const };
+    const props = { state, intent, clubhouse: true, premiumProgram: true, integratedSporting: true };
+    const live = 'data-testid="wx-post-crown-live"';
+    const html = render(props);
+    expect(html).toContain(live);
+    expect(html).toContain('Play Live set');
+    expect(html).toContain('data-testid="wx-play-event"');
+    expect(html).toContain('A win in either mode counts toward Arena qualification.');
+    expect(render({ ...props, pending: true })).toMatch(/data-testid="wx-post-crown-live"[^>]*disabled/);
+    expect(render({ ...props, intent: ordinary })).not.toContain(live);
+    expect(render({ ...props, intent: { ...intent, champion: true } })).not.toContain(live);
+    expect(render({ ...props, intent: { ...intent, arenaEvent: 'glass' } })).not.toContain(live);
+    expect(render({ ...props, state: { ...state, trialPartner: 'partner_sofia' } })).not.toContain(live);
+    expect(render({ ...props, state: prepareDeltaMatch(state, false, 'balanced', undefined, false, 'Bruno & Alba') })).not.toContain(live);
+    expect(await authority.read(fresh.row.careerId)).toEqual(fresh.row);
+  });
+
   it('exposes deliberate save and restore only on fresh editable Matchday', async () => {
     const { fresh, authority } = await createCareer();
     const state = fresh.save.delta;

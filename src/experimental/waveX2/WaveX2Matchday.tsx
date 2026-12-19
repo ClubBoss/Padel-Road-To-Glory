@@ -149,7 +149,7 @@ export function WaveX2Matchday({
   liveCheckpointProblem?: boolean;
   pending: boolean;
   onSelectPlan: (p: MatchPlan) => void;
-  onPlay: (sel: MatchSelection, pace?: 3) => void;
+  onPlay: (sel: MatchSelection, pace?: 3, postCrownLive?: true) => void;
   sessionPace?: boolean;
   liveOnly?: boolean;
   formation?: {side?: 'left' | 'right'; select: (side: 'left' | 'right' | undefined) => void};
@@ -185,8 +185,10 @@ export function WaveX2Matchday({
   // recorded attempts as an existing reservation, never as permission to edit it.
   const protectOrdinaryLiveDraft = Boolean(safeDraftExit && clubhouse && playtest && living && premiumProgram && canPlayLive &&
     candidateDraft?.selected && !candidateDraft.champion && !candidateDraft.arenaEvent && !state.tour?.active &&
-    candidateDraft.seq === state.matchSeq + 1 && candidateDraft.frontierIndex === state.cleared &&
-    FRONTIERS[state.cleared]?.ordinaryRivals.some(rival => rival.name === candidateDraft.rivalName));
+    candidateDraft.seq === state.matchSeq + 1 &&
+    (candidateDraft.frontierIndex === state.cleared ||
+      (state.cleared === FRONTIERS.length && intent?.live === true && candidateDraft.frontierIndex === deltaFrontier(state).index)) &&
+    FRONTIERS[candidateDraft.frontierIndex]?.ordinaryRivals.some(rival => rival.name === candidateDraft.rivalName));
   const protectTitleLiveDraft = Boolean(safeDraftExit && clubhouse && playtest && living && premiumProgram && canPlayLive &&
     candidateDraft?.selected && candidateDraft.champion && !candidateDraft.arenaEvent && !state.tour?.active &&
     candidateDraft.seq === state.matchSeq + 1 && candidateDraft.frontierIndex === state.cleared &&
@@ -267,9 +269,13 @@ export function WaveX2Matchday({
   const tourPlans = playtest && arenaEvent && state.tour?.active
     ? deltaTourAllowedPlans(state.tour, arenaEvent) : undefined;
   const live = intent?.live ?? (!arenaEvent && !allCleared && !state.tour?.active);
+  const crownLiveChoice = integratedSporting && clubhouse && matchProgram && allCleared &&
+    intent?.postCrownOrdinaryLive === true && !live && !draft && !invalid && !isTitle && !arenaEvent &&
+    !tour && !state.trialPartner && !selection.elite &&
+    intent.ordinaryName === rivalName && ordinary.some(pair => pair.name === rivalName);
   // Once Play owns the preparation, the remaining controls must not suggest
   // the player can replace the already submitted rival or tactic.
-  const livePreparationBusy = clubhouse && matchProgram && live && !arenaEvent && !invalid && (pending || disabled);
+  const livePreparationBusy = clubhouse && matchProgram && (live || crownLiveChoice) && !arenaEvent && !invalid && (pending || disabled);
   const receivingSide = live && !draft && !invalid ? formation?.side : undefined;
   const receiveLabel = receivingSide === 'left' ? t('Receive left', 'Приём слева')
     : receivingSide === 'right' ? t('Receive right', 'Приём справа') : null;
@@ -475,7 +481,9 @@ export function WaveX2Matchday({
           <h2 className="x2-title" data-testid="wx-format-title">{formatTitle}</h2>
           {clubStakes && <p className="x2-small x2-match-stakes" id="wx-club-match-stakes" aria-live="polite"
             data-testid="wx-club-match-stakes">{clubStakes}</p>}
-          {arenaWinGoal && <p className="x2-small x2-match-stakes" id="wx-arena-win-progress">{arenaWinGoal}</p>}
+          {arenaWinGoal && <p className="x2-small x2-match-stakes" id="wx-arena-win-progress">{arenaWinGoal}
+            {crownLiveChoice && <> · {t('A win in either mode counts toward Arena qualification.', 'Победа в любом режиме засчитывается в отборе на Арену.')}</>}
+          </p>}
         </div>
         {matchProgram ? (draft ? <span className="match-program-label">{t('Lineup saved', 'Состав сохранён')}</span> : null) : <span className="x2-chip x2-num" aria-label={t('Career wins and losses', 'Победы и поражения в карьере')}>
           <Trophy size={12} aria-hidden="true" />
@@ -869,7 +877,7 @@ export function WaveX2Matchday({
         </details>
       )}
 
-      <div className={`x2-dock-action${living && live && !draft ? " living-live-launch" : ""}`} data-testid={draft ? 'wx-draft-actions' : 'wx-play-actions'}>
+      <div className={`x2-dock-action${living && (live || crownLiveChoice) && !draft ? " living-live-launch" : ""}`} data-testid={draft ? 'wx-draft-actions' : 'wx-play-actions'}>
         {!draft ? (
           <>
             {paceScope && <div className="x2-pace-choice" role="group"
@@ -892,6 +900,14 @@ export function WaveX2Matchday({
               <button type="button" className="x2-cta is-block" data-testid="wx-play-event" ref={nextPlay} aria-describedby={arenaWinGoal ? "wx-arena-win-progress" : undefined} disabled={disabled || pending || invalid} onClick={() => onQuick(selection)}>
                 <FastForward size={18} aria-hidden="true" />
                 {liveOnly ? t('Quick · classic rules', 'Быстрый · классические правила') : playtest ? t('Quick result', 'Быстрый результат') : arenaEvent ? t('Play cup', 'Играть кубок') : t('Play event set', 'Играть сет')}
+              </button>
+            )}
+            {crownLiveChoice && (
+              <button type="button" className="x2-btn" data-testid="wx-post-crown-live"
+                style={{ minHeight: 44 }} aria-describedby={arenaWinGoal ? "wx-arena-win-progress" : undefined}
+                disabled={disabled || pending || invalid} onClick={() => onPlay(selection, undefined, true)}>
+                <Play size={15} aria-hidden="true" />
+                {pending ? t('Heading to court…', 'Выходим на корт…') : t('Play Live set', 'Играть сет на корте')}
               </button>
             )}
             {showSessionNote && <p className="x2-small" id="wx-live-session-note" data-testid="wx-live-session-note">

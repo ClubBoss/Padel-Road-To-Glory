@@ -68,3 +68,14 @@ it('retains a title-ready choice only for an exact played tied or trailing curre
   expect(render({...ready, cleared:4})).toBe('');
   expect(render({...ready, world:undefined})).toBe('');
 });
+
+it('keeps the ordinary Live and Quick pair picker reachable after Arena is already available', () => {
+  const crowned = { ...initial, cleared: 4, titles: 4, localWins: 2,
+    athlete: { ...initial.athlete, economy: { ...initial.athlete.economy, ledgerVersion: 2 as const } } };
+  const html = renderToStaticMarkup(<ClubSetPlanning state={crowned} ru t={t} onChoose={() => {}} postCrownLive />);
+  expect(html).toContain('data-mode="live-or-quick"');
+  expect(html).toContain('Bruno &amp; Alba');
+  expect(html).toContain('Santi &amp; Clara');
+  expect(html).not.toContain('Helena &amp; Marco');
+  expect(render(crowned)).toBe('');
+});

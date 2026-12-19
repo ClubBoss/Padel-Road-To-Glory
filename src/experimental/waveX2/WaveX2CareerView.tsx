@@ -137,6 +137,7 @@ export function WaveX2CareerView({
   chooseRacket,
   showRacketChoice = false,
   integratedRpg = false,
+  postCrownLive = false,
   convergence,
   cupBlocked,
   closure = false,
@@ -224,6 +225,7 @@ export function WaveX2CareerView({
   showRacketChoice?: boolean;
   /** Integrated Sporting RPG candidate (own save namespace). */
   integratedRpg?: boolean;
+  postCrownLive?: boolean;
   disabled: boolean;
   languageHref: string;
   canPlayLive: boolean;
@@ -240,7 +242,7 @@ export function WaveX2CareerView({
   onReopen?: () => void | Promise<void>;
   onDismissReward: (committedPreparation?: DeltaState) => void;
   onDevelop: (fn: (s: DeltaState) => DeltaState) => Promise<DeltaState | undefined>;
-  onPrepare: (champion: boolean, plan: MatchPlan, arenaEvent?: DeltaArenaEvent, elite?: boolean, ordinaryName?: string, courtSideV1?: 'left' | 'right') => Promise<DeltaState | undefined>;
+  onPrepare: (champion: boolean, plan: MatchPlan, arenaEvent?: DeltaArenaEvent, elite?: boolean, ordinaryName?: string, courtSideV1?: 'left' | 'right', postCrownLive?: true) => Promise<DeltaState | undefined>;
   onStartLive: (preparedPace?: DeltaState) => void;
   sessionPace?: boolean;
   onCanonical: () => Promise<unknown>;
@@ -322,10 +324,10 @@ export function WaveX2CareerView({
     courtSideEnabled && preparedChoice ? preparation?.side : undefined);
   const [plan, setPlan] = useState<MatchPlan>(() => state.draft?.plan
     ?? ((preserveRematchPlan || preparation?.development) && preparedChoice ? preparation?.plan : undefined) ?? 'balanced');
-  const intent = integrity ? matchIntent(state, choice) : undefined;
+  const intent = integrity ? matchIntent(state, choice, postCrownLive) : undefined;
   // Carry is only a default for Matchday and the explicitly relabeled Home action.
   // Explicit opponent choices always win; no other entry changes its behavior.
-  const preparedIntent = !choice && preparedChoice ? matchIntent(state, preparedChoice) : undefined;
+  const preparedIntent = !choice && preparedChoice ? matchIntent(state, preparedChoice, postCrownLive) : undefined;
   const preparedDevelopment = Boolean(preparedIntent && preparation?.development);
   const matchdayIntent = preparedIntent ?? intent;
   useEffect(() => {
@@ -373,7 +375,7 @@ export function WaveX2CareerView({
     rememberPreparation();
     setChoice(choice);
   }
-  const next = intent === undefined ? nextMatch(state) : intent;
+  const next = intent === undefined ? nextMatch(state, postCrownLive) : intent;
   const [reopening, setReopening] = useState(false);
 
   async function reopenReceipt() {
@@ -403,8 +405,11 @@ export function WaveX2CareerView({
 
   const matchdayKitWrite = useRef(false);
   const [matchdayKitSaving, setMatchdayKitSaving] = useState(false);
-  const play = async (sel: MatchSelection, fromReceipt = false, pace?: 3) => {
+  const play = async (sel: MatchSelection, fromReceipt = false, pace?: 3, crownLiveRequested?: true) => {
     if (matchdayKitWrite.current) return;
+    if (crownLiveRequested && (state.draft || quickBusy.current || disabled || pendingPlay || modal || onReopen || problemText ||
+        matchdayIntent?.postCrownOrdinaryLive !== true || sel.champion || sel.arenaEvent || sel.elite ||
+        sel.ordinaryName !== matchdayIntent.ordinaryName)) return;
     if (state.draft) {
       if (canPlayLive && !finished) onStartLive();
       return;
@@ -421,8 +426,9 @@ export function WaveX2CareerView({
       return;
     }
     setPendingPlay(true);
-    const write = onPrepare(sel.champion, plan, sel.arenaEvent, sel.elite, sel.ordinaryName,
-      courtSideEnabled ? courtSide : undefined);
+    const write = crownLiveRequested
+      ? onPrepare(sel.champion, plan, sel.arenaEvent, sel.elite, sel.ordinaryName, undefined, true)
+      : onPrepare(sel.champion, plan, sel.arenaEvent, sel.elite, sel.ordinaryName, courtSideEnabled ? courtSide : undefined);
     const prepared = fromReceipt ? await confirmReceiptPreparation(write, onDismissReward) : await write;
     if (!prepared) setPendingPlay(false);
   };
@@ -612,7 +618,8 @@ export function WaveX2CareerView({
 
   function openMatchday(keyboard = false) {
     goFromControl('matchday', keyboard);
-    if (!preparedDevelopment && living && !choice && !state.tour?.active && livingArenaAvailable(state)) setOpenArena(true);
+    if (!preparedDevelopment && living && !choice && !state.tour?.active && !matchdayIntent?.postCrownOrdinaryLive &&
+        livingArenaAvailable(state)) setOpenArena(true);
   }
 
   const openEarnedChapter = livingV05 && !state.draft && !onReopen ? (id: number, opener?: HTMLButtonElement) => {
@@ -1767,7 +1774,7 @@ export function WaveX2CareerView({
             pending={pendingPlay}
             onSelectPlan={selectMatchdayPlan}
             sessionPace={sessionPace}
-            onPlay={(sel, pace) => void play(sel, false, pace)}
+            onPlay={(sel, pace, crownLive) => void play(sel, false, pace, crownLive)}
             onQuick={sel => void quick(sel)}
             onStartLive={() => onStartLive()}
             onCanonical={() => void onCanonical()}
@@ -1882,8 +1889,9 @@ export function WaveX2CareerView({
             onCancelStudy={() => void onDevelop(cancelDeltaStudy)}
             onDismissChapter={() => void onDevelop(dismissDeltaChapter)}
             intent={intent}
+            postCrownLive={postCrownLive}
             onPlanClubSet={clubhouse && playtest && living && mayNavigateJournal && !preparation ? (name, keyboard) => {
-              if (!clubSetChoices(state).some(pair => pair.name === name)) return;
+              if (!clubSetChoices(state, postCrownLive).some(pair => pair.name === name)) return;
               setChoice({kind:'ordinary', name});
               goFromControl('matchday', keyboard);
             } : undefined}
@@ -1970,8 +1978,9 @@ export function WaveX2CareerView({
               } : undefined}
             onResumeOrdinaryLive={playtest && clubhouse && living && continuousCareerRoutes &&
               state.draft && !state.draft.champion && !state.draft.arenaEvent && !state.draft.arenaElite && !state.tour?.active &&
-              state.draft.frontierIndex === state.cleared &&
-              FRONTIERS[state.cleared]?.ordinaryRivals.some(pair => pair.name === state.draft?.rivalName) &&
+              (state.draft.frontierIndex === state.cleared ||
+                (state.cleared === FRONTIERS.length && intent?.live === true && state.draft.frontierIndex === deltaFrontier(state).index)) &&
+              FRONTIERS[state.draft.frontierIndex]?.ordinaryRivals.some(pair => pair.name === state.draft?.rivalName) &&
               canPlayLive && (checkpoint?.attempts.length ?? 0) > 0 &&
               !finished && !disabled && !pendingPlay && !modal && !onReopen && !problemText && !liveCheckpointProblem
                 ? () => onStartLive() : undefined}

@@ -77,6 +77,7 @@ export function WaveX2Career({
   partnershipControls,
   crownTraining,
   crownSeries,
+  postCrownLive = false,
   onPlanClubSet,
   onPrepareWorldPair,
   earnedArrivalIntent,
@@ -120,6 +121,7 @@ export function WaveX2Career({
   rivalExhibition?: { search: string; hostname: string; sideEnabled: boolean; open: (club: number, rival: string, plan: MatchPlan, side: CourtSide | undefined, rivalChoices: boolean, opener: HTMLButtonElement, keyboard: boolean, gear?: ClubExhibitionGear) => void };
   crownSeries?: CrownSeriesControls;
   crownTraining?: { rival: string; open: (keyboard: boolean) => void };
+  postCrownLive?: boolean;
   onPlanClubSet?: (name: string, keyboard: boolean) => void;
   earnedArrivalIntent?: NextMatch | null;
   onPrepareWorldPair?: (choice: MatchChoice, keyboard: boolean) => void;
@@ -209,7 +211,7 @@ export function WaveX2Career({
         <CrownClubSeries state={state} controls={crownSeries} ru={ru} t={t} busy={disabled} />}
       {livingWorld && partnershipControls && <PartnershipPursuit state={state} t={t} controls={partnershipControls} />}
       {clubhouse && living && !disabled && onPlanClubSet &&
-        <ClubSetPlanning state={state} ru={ru} t={t} onChoose={onPlanClubSet} />}
+        <ClubSetPlanning state={state} ru={ru} t={t} onChoose={onPlanClubSet} postCrownLive={postCrownLive} />}
       {clubhouseWorld ? (
         <section className="clubhouse-career-world" aria-label={t('Clubhouse world', 'Мир клуба')} data-testid="wx-career-world">
           <header className="clubhouse-career-world-heading">
