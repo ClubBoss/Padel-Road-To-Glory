@@ -331,7 +331,7 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
           const teaser = club.status === 'locked' && club.index === state.cleared + 1;
           const backdrop = club.status !== 'locked' || teaser ? duetMatchdayBackdrop(club.index, true) : null;
           const arrival = isOpen && (onOpenChapter || onPreparePair) ? earnedClubArrival(state, club, ru, liveTitleRecord) : undefined;
-          const arrivalPick = arrival && !disabled && onPreparePair ? liveOrdinaryPick(state, nextIntent) : undefined;
+          const arrivalPick = arrival && !disabled && onPreparePair ? earnedArrivalPick(state, nextIntent) : undefined;
           const chapterAlreadyOpen = arrival && club.pairs.some(pair => pair.name === profile && rivalChapter(state, pair.name) === arrival.chapter);
           const sweep = !locked && cleanSweep(state, club.index);
           const invitation = isOpen && club.status === 'won' && !disabled && mentorInvitations && onExhibition &&
@@ -500,11 +500,17 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
   );
 }
 
-function liveOrdinaryPick(state: DeltaState, intent?: NextMatch | null) {
+/** The caller already proved an earned arrival. A previous club's explicit
+ * title choice can become null on settlement; read the new ordinary default
+ * without replacing any non-null preparation or touching career state. */
+function earnedArrivalPick(state: DeltaState, preferred?: NextMatch | null) {
+  if (state.draft || state.tour?.active) return;
+  const intent = preferred ?? matchIntent(state);
   const name = intent?.ordinaryName;
-  if (!name || !intent.live || intent.champion || intent.rivalName !== name || state.draft || state.tour?.active) return;
+  if (!name || !intent.live || intent.champion || intent.arenaEvent || intent.elite || intent.rivalName !== name) return;
   const pick = { kind: 'ordinary', name } as const;
-  return matchIntent(state, pick)?.live ? pick : undefined;
+  const current = matchIntent(state, pick);
+  return current?.live && !current.champion && !current.arenaEvent && current.rivalName === name ? pick : undefined;
 }
 
 /** An earned title-set moment at the top of Career, from the saved last receipt only. */
@@ -517,7 +523,7 @@ export function TitleMomentCard({ state, ru, t, onOpenChapter, nextIntent, onPre
   const won = m.kind === 'won';
   const art = won && m.next ? duetMatchdayBackdrop(m.next.index, true) : duetMatchdayBackdrop(m.clubIndex, true);
   const chapter = won ? titleChapter(state, m.clubIndex) : undefined;
-  const arrivalPick = won && m.next?.index === state.cleared ? liveOrdinaryPick(state, nextIntent) : undefined;
+  const arrivalPick = won && m.next?.index === state.cleared ? earnedArrivalPick(state, nextIntent) : undefined;
   const intent = !won && !state.tour?.active && canPlayChampion(state) ? matchIntent(state, { kind: 'title' }) : undefined;
   const titleRematch = intent?.live === true && intent.rivalName === m.opponent;
   return (

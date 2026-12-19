@@ -96,11 +96,16 @@ describe('title moment', () => {
     const s = receipt({ ...base, cleared: 1 }, 'Inez & Dani', true, { advanced: true });
     const nextIntent = nextMatch(s);
     const onPrepare = () => undefined;
-    const render = (state = s, intent = nextIntent, enabled = true) =>
+    const render = (state = s, intent: ReturnType<typeof nextMatch> | null = nextIntent, enabled = true) =>
       renderToStaticMarkup(<TitleMomentCard state={state} ru={false} t={tEn} nextIntent={intent} onPrepare={enabled ? onPrepare : undefined} />);
     expect(render()).toContain('lw-moment-prepare-arrival');
     expect(render()).toContain(`Prepare your club debut vs ${nextIntent.rivalName.replace('&', '&amp;')}`);
-    expect(render(s, nextIntent, false)).not.toContain('lw-moment-prepare-arrival');
+    // Advancing retires an explicit title choice; host projection can stay null
+    // until focus returns to Matchday, but Career still knows the next legal set.
+    expect(render(s, null)).toContain(`Prepare your club debut vs ${nextIntent.rivalName.replace('&', '&amp;')}`);
+    expect(render(s, null, false)).not.toContain('lw-moment-prepare-arrival');
+    expect(render({...s, tour:{active:{}} as NonNullable<DeltaState['tour']>}, null)).not.toContain('lw-moment-prepare-arrival');
+    expect(render(s, {...nextIntent, arenaEvent:'glass'})).not.toContain('lw-moment-prepare-arrival');
     expect(render(s, { ...nextIntent, ordinaryName: 'Inez & Dani' })).not.toContain('lw-moment-prepare-arrival');
     expect(render(s, { ...nextIntent, live: false })).not.toContain('lw-moment-prepare-arrival');
     expect(render(receipt({ ...s, cleared: 0 }, 'Inez & Dani', false))).not.toContain('lw-moment-prepare-arrival');
@@ -183,13 +188,16 @@ it('keeps the earned arrival chapter available in its current club after a newer
   const canonical = { ...state, matchSeq: 10, last: null };
   const upcoming = nextMatch(canonical);
   expect(render(canonical)).toContain('lw-earned-arrival');
-  const renderAction = (s: DeltaState, disabled = false) =>
-    renderToStaticMarkup(<WorldBook state={s} ru={false} t={tEn} nextIntent={upcoming}
+  const renderAction = (s: DeltaState, disabled = false, intent: ReturnType<typeof nextMatch> | null = upcoming) =>
+    renderToStaticMarkup(<WorldBook state={s} ru={false} t={tEn} nextIntent={intent}
       onPreparePair={() => undefined} disabled={disabled} />);
   expect(renderAction(canonical)).toContain('lw-arrival-prepare');
   expect(renderAction(canonical)).toContain(`Prepare club set vs ${upcoming.rivalName.replace('&', '&amp;')}`);
   expect(renderAction(canonical)).not.toContain('club debut');
   expect(renderAction(canonical, true)).not.toContain('lw-arrival-prepare');
+  expect(renderAction(canonical, false, null)).toContain(`Prepare club set vs ${upcoming.rivalName.replace('&', '&amp;')}`);
+  expect(renderAction({...canonical, localWins:2}, false, null)).not.toContain('lw-arrival-prepare');
+  expect(renderAction(canonical, false, {...upcoming, live:false})).not.toContain('lw-arrival-prepare');
   expect(renderAction({ ...canonical, archive: { ...archive, cases: [] } })).not.toContain('lw-arrival-prepare');
   expect(render(receipt({ ...state, matchSeq: 10 }, 'Camila & Diego', true, { advanced: true }))).not.toContain('lw-earned-arrival');
   for (const other of [
