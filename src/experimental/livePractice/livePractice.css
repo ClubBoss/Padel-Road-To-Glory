@@ -1314,3 +1314,21 @@
   position: absolute; z-index: 2; bottom: max(12px, env(safe-area-inset-bottom)); inset-inline-start: 12px;
   pointer-events: none; border-radius: 6px; padding: 2px 7px; background: var(--practice-panel);
 }
+
+.unified-stamina {
+  position: absolute;
+  z-index: 2;
+  inset: auto 8px max(10px, env(safe-area-inset-bottom));
+  width: max-content;
+  max-width: calc(100% - 16px);
+  margin-inline: auto;
+  padding: 4px 9px;
+  border-radius: 9px;
+  background: var(--practice-panel);
+  color: var(--practice-ink);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  pointer-events: none;
+}
+.unified-stamina output { display: block; color: var(--practice-accent); }

@@ -1,3 +1,4 @@
+import { fullStamina, recoverStamina, unifiedStaminaQuery, type StaminaV1 } from './unifiedStamina';
 import { ordinaryCourtVenue } from './ordinaryCourtVenue';
 import { titleFinalCourtVenue } from './titleFinalCourt';
 import { isCombinedRpgMark } from './heroMasteryV1';
@@ -54,7 +55,7 @@ import { LiveSet } from './liveSet';
 import { PHYSICAL_COORDINATION_SCALE, executionForSetup, type ScaleId } from './sportingSetup';
 import { LocomotionTracker, resolveAll } from './locomotion';
 import { practiceFrame, type BallGuide, type ContactEvent } from './practiceFrame';
-import { HOLDOUT_SCENARIOS, type ActorId, type Direction, type PracticeEvent, type Terminal, PointClosure, PracticePoint, replayPoint, RACKET_V1, RACKET_HELD_V1, RACKET_PREP_B, RACKET_PREP_C, RACKET_CAPABILITY_V1, RACKET_COORDINATION_V1, RACKET_SOFT_ANGLE_A1, isPreparation, SCENARIOS, STEP, STYLES, BUILD_PRESETS, type Authority, type Scenario, type ScenarioId, type Style, type Styles } from './simulation';
+import { HOLDOUT_SCENARIOS, type ActorId, type Direction, type PracticeEvent, type Terminal, PointClosure, PracticePoint, replayPoint, RACKET_POWER_V1, RACKET_UNIFIED_STAMINA_V1, RACKET_V1, RACKET_HELD_V1, RACKET_PREP_B, RACKET_PREP_C, RACKET_CAPABILITY_V1, RACKET_COORDINATION_V1, RACKET_SOFT_ANGLE_A1, isPreparation, SCENARIOS, STEP, STYLES, BUILD_PRESETS, type Authority, type Scenario, type ScenarioId, type Style, type Styles } from './simulation';
 import { isDecisiveGlassReturn, pointFeedback } from '../waveX3/playtestFeedback';
 import type { Finish, PointResult } from './ball';
 import { ballOnsetContrastEnabled, continuousCourtPresentationEnabled, courtFeel, courtFeelEnabled, courtTone, wave1CourtReadabilityEnabled } from './courtFeel';
@@ -338,6 +339,8 @@ export type StandaloneOwnWarmup = ExhibitionPresentation
   & { [K in Exclude<keyof DisposableLiveSet, keyof ExhibitionPresentation | 'kind'>]?: never };
 
 export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | StandaloneClubExhibition | StandaloneOwnWarmup } = {}) {
+  const staminaMode = disposable === undefined ? unifiedStaminaQuery(new URL(location.href)) : undefined;
+  const staminaOutput = useRef<HTMLOutputElement>(null);
   const changeoverPilot = Boolean(disposable?.changeoverPilot);
   const allowChangeover = changeoverPilot || Boolean(disposable?.allowChangeover);
   const personalWarmup = disposable?.kind === 'own-warmup';
@@ -466,12 +469,12 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const pairPlan = practicePairPlan(location.pathname, params(), careerEntry, loadedSetup?.source);
   const shotRehearsal = rehearsal === 'pair' ? undefined : rehearsal;
   const offerRehearsal = canOfferPracticeRehearsal(location.pathname, params(), careerEntry, loadedSetup?.source);
-  const physicalCandidate = physicalCareer || (!careerEntry && Boolean(loadedSetup && loadedSetup.source !== 'career') && params().get('wave3') === PHYSICAL_V1);
+  const physicalCandidate = Boolean(staminaMode) || physicalCareer || (!careerEntry && Boolean(loadedSetup && loadedSetup.source !== 'career') && params().get('wave3') === PHYSICAL_V1);
   const frozenComparison = !careerEntry && Boolean(loadedSetup && loadedSetup.source !== 'career') && (physicalCandidate || params().get('wave3') === 'control');
-  const lobMode: LobLearningMode = !personalWarmup && !angleLabActive && !disposable?.unified && params().get('lob') === 'unlock' ? 'unlock' : 'guided';
-  const [lobLearned, setLobLearned] = useState(() => physicalCandidate && !angleLabActive && !rehearsal && !personalWarmup && !disposable?.unified && readLobLearning(localStorage));
+  const lobMode: LobLearningMode = !staminaMode && !personalWarmup && !angleLabActive && !disposable?.unified && params().get('lob') === 'unlock' ? 'unlock' : 'guided';
+  const [lobLearned, setLobLearned] = useState(() => physicalCandidate && !staminaMode && !angleLabActive && !rehearsal && !personalWarmup && !disposable?.unified && readLobLearning(localStorage));
   const lobLearnedRef = useRef(lobLearned);
-  const racketVersion = physicalCareer && disposable ? executionForSetup(disposable.loaded.setup,disposable.physicalScale ?? PHYSICAL_COORDINATION_SCALE) : angleLabActive ? RACKET_SOFT_ANGLE_A1 : physicalCandidate ? (params().get('capability') === '2' ? RACKET_COORDINATION_V1 : params().get('capability') === '1' ? RACKET_CAPABILITY_V1 : params().get('prep') === 'b' ? RACKET_PREP_B : params().get('prep') === 'c' ? RACKET_PREP_C : params().get('racket') === 'release' ? RACKET_V1 : RACKET_HELD_V1) : undefined;
+  const racketVersion = staminaMode ? staminaMode === 'control' ? RACKET_POWER_V1 : RACKET_UNIFIED_STAMINA_V1 : physicalCareer && disposable ? executionForSetup(disposable.loaded.setup,disposable.physicalScale ?? PHYSICAL_COORDINATION_SCALE) : angleLabActive ? RACKET_SOFT_ANGLE_A1 : physicalCandidate ? (params().get('capability') === '2' ? RACKET_COORDINATION_V1 : params().get('capability') === '1' ? RACKET_CAPABILITY_V1 : params().get('prep') === 'b' ? RACKET_PREP_B : params().get('prep') === 'c' ? RACKET_PREP_C : params().get('racket') === 'release' ? RACKET_V1 : RACKET_HELD_V1) : undefined;
   const careerEntryRef = useRef(careerEntry);
   const [exhibition] = useState(() => {
     if (!loadedSetup?.equipment) return undefined;
@@ -483,7 +486,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     } };
   });
   const exhibitionRef = useRef(exhibition);
-  const [mode, setMode] = useState<'scenario' | 'match' | 'set'>(() => { if (personalWarmup) return 'scenario'; if (careerEntry) return 'set'; if (angleLabActive || rehearsal) return 'scenario'; const m = params().get('mode') ?? (params().get('setup') ? 'set' : null); return m === 'match' || m === 'set' ? m : 'scenario'; });
+  const [mode, setMode] = useState<'scenario' | 'match' | 'set'>(() => { if (personalWarmup) return 'scenario'; if (careerEntry || staminaMode) return 'set'; if (angleLabActive || rehearsal) return 'scenario'; const m = params().get('mode') ?? (params().get('setup') ? 'set' : null); return m === 'match' || m === 'set' ? m : 'scenario'; });
   const modeRef = useRef(mode);
   useEffect(() => { modeRef.current = mode; }, [mode]);
   const [moments, setMoments] = useState<'restrained' | 'enhanced'>(() => params().get('moments') === 'enhanced' ? 'enhanced' : 'restrained');
@@ -594,7 +597,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     const active = () => !display.changeover && (!academy || display.academyRun === 'manual') && !transferred.current && (display.phase === 'ready' || display.phase === 'live');
     // Independent pointer ownership: left of the split steers Alex, right of it aims his next shot.
     const joystick = new CourtJoystick(court, stick.current!, active, x => x < AIM_ZONE_START);
-    const aimVersion = isPreparation(racketVersion) ? (angleLabActive || rehearsal ? HELD_FAMILY_V2 : disposable?.aimVersion) : undefined;
+    const aimVersion = isPreparation(racketVersion) ? (staminaMode || angleLabActive || rehearsal ? HELD_FAMILY_V2 : disposable?.aimVersion) : undefined;
     const aimer = new CourtJoystick(court, aimStick.current!, active, x => x >= AIM_ZONE_START, physicalCandidate, isPreparation(racketVersion), aimVersion);
     const observer = new ResizeObserver(resize);
     observer.observe(court);
@@ -768,15 +771,19 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         const feed: ScenarioId = rehearsal ? PRACTICE_FEEDS[rehearsal] : opts.match ? MATCH_ORDER[matchIndex % MATCH_ORDER.length] : drill === 'attack' ? 'prep_attack' : drill === 'volley' ? 'prep_volley' : drill === 'high' ? 'high' : scenario;
         const receiver = opts.match && matchIndex % 2 === 1 ? 'far' : 'near';
         const spec = opts.set && liveSet ? liveSet.next() : undefined;
+        const stamina = staminaMode && staminaMode !== 'control' ? same && (opts.set || opts.match) && point.unifiedStaminaV1
+          ? Object.fromEntries(point.athletes.map(a => [a.id, recoverStamina(a.staminaV1 ?? 1, spec?.attempt === 2 ? 4 : 10)])) as StaminaV1
+          : fullStamina() : undefined;
+        const staminaBuilds = staminaMode ? {alex:{...BUILD_PRESETS.balanced,progression:{endurance:staminaMode === '4' ? 4 : 0,angle:false}}} : undefined;
         point = partnerRole && loaded.current
           ? new PracticePoint('serve', 16, loaded.current.setup.styles, loaded.current.builds, 'near', partnerWarmupServe(partnerRole), racketVersion)
           : clubExhibition && opts.set && liveSet && loaded.current
           ? clubExhibitionRally(loaded.current, liveSet, matchIndex, clubRivalChoices)
           : recorder && opts.set ? recorder.newPoint() : spec
-          ? new PracticePoint('serve', 16 + matchIndex * 7, loaded.current?.setup.styles ?? stylesRef.current, loaded.current?.builds ?? { alex: BUILD_PRESETS[buildRef.current] }, 'near', { server: spec.server, attempt: spec.attempt, deuce: spec.deuce }, racketVersion)
+          ? new PracticePoint('serve', 16 + matchIndex * 7, loaded.current?.setup.styles ?? stylesRef.current, staminaBuilds ?? loaded.current?.builds ?? { alex: BUILD_PRESETS[buildRef.current] }, 'near', { server: spec.server, attempt: spec.attempt, deuce: spec.deuce }, racketVersion, undefined, undefined, stamina)
           : new PracticePoint(feed, opts.match ? 16 + matchIndex * 7 : angleLabSeed,
               frozenComparison || personalWarmup ? loaded.current?.setup.styles : stylesRef.current,
-              frozenComparison || personalWarmup ? loaded.current?.builds : { alex: BUILD_PRESETS[buildRef.current] }, receiver, undefined, racketVersion);
+              staminaBuilds ?? (frozenComparison || personalWarmup ? loaded.current?.builds : { alex: BUILD_PRESETS[buildRef.current] }), receiver, undefined, racketVersion, undefined, undefined, stamina);
         pairReply = undefined;
         practiceShotSpeed = undefined;
         practiceApproachSpeed = 0;
@@ -1101,6 +1108,10 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       }, pack, width, height, courtFirstStage(width, height, computeCourtStageRect(width, height, 'Cplus')), {
         locale, reducedMotion, showContactOverlay: false, elapsedSec: shown.tick * STEP, ballNameplateGap, ballNameplateCutout: ballOnsetContrast,
       });
+      if (staminaOutput.current && staminaMode) {
+        const values = point.athletes.map(a => `${copy[locale].names[a.id]} ${Math.round((a.staminaV1 ?? 1) * 100)}%`).join(' · ');
+        if (staminaOutput.current.textContent !== values) staminaOutput.current.textContent = values;
+      }
       if (audit && auditTick !== point.tick) {
         const trace = (p: PracticePoint) => JSON.stringify({ ...p.replayData(), result: p.result, athletes: p.athletes, ball: p.ball });
         const live = trace(point);
@@ -1273,6 +1284,10 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         <div className="live-practice-stick" ref={stick} hidden aria-hidden="true" />
         <div className="live-practice-stick live-practice-aim" ref={aimStick} hidden aria-hidden="true" />
         <div className="live-practice-hud-stack">
+          {staminaMode && <div className="unified-stamina">
+            <strong>{translated('Practice only · no rewards', 'Тренировка · без наград')} · E{staminaMode === 'control' ? '—' : staminaMode}</strong>
+            <output aria-live="off" ref={staminaOutput} data-testid="unified-stamina" aria-label={translated('Match stamina by athlete', 'Выносливость по спортсменам')} />
+          </div>}
         <header className="live-practice-top" data-selective={selective || undefined}>
           <a href={disposable ? location.pathname + location.search : (rehearsal ? regularPracticeHref : locale === 'ru' ? '/?lang=ru' : '/')}
             onClick={disposable && (event => { event.preventDefault(); if (controls.current) controls.current.back();
@@ -1737,7 +1752,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         {!rehearsal && frozenComparison && loadedSetup && <fieldset><legend>{translated('Career fixture', 'Карьерная конфигурация')}</legend>
           <p className="live-practice-help">{loadedSetup.source} · P {loadedSetup.setup.athletes[0].effective.power.toFixed(1)} · A {loadedSetup.setup.athletes[0].effective.agility.toFixed(1)} · C {loadedSetup.setup.athletes[0].effective.control.toFixed(1)}</p>
         </fieldset>}
-        {!careerEntry && !frozenComparison && <><fieldset className="live-practice-four"><legend>{t.buildTitle}</legend>
+        {!careerEntry && !frozenComparison && !staminaMode && <><fieldset className="live-practice-four"><legend>{t.buildTitle}</legend>
           {(Object.keys(BUILD_PRESETS) as Array<keyof typeof BUILD_PRESETS>).map(b => <button key={b} type="button" data-build={b} aria-pressed={alexBuild === b}
             onClick={() => setAlexBuild(b)}>{t.builds[b]}</button>)}
         </fieldset>
