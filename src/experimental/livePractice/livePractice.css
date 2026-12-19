@@ -1345,3 +1345,13 @@
   overflow-wrap: anywhere;
 }
 .unified-stamina-career output { display: inline; }
+
+/* The stamina row may have four long names. Do not let its intrinsic size
+   widen the shared pause track (and the Continue/Leave targets) at 320px. */
+.live-finish:has(> .unified-stamina-career) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.live-finish:has(> .unified-stamina-career) > * {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
