@@ -1,0 +1,103 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { allocate, availableSp, creditSet, freshRpg, learnAngle, learnNetRush, type RpgState } from '../../lib/legacies/progression';
+import { MemoryAuthority } from '../liveSettlement/authority';
+import { CandidateCareer } from '../liveSettlement/candidateCareer';
+import { CANDIDATE_SLOT, encodeCandidate, wrapCandidate } from '../liveSettlement/candidateSave';
+import { preparedLiveSetup } from '../liveSettlement/deltaAdapter';
+import { incExtension } from '../incrementalV02/extension';
+import { createArchiveCareer } from '../v10g/sportFirst';
+import { canPlayChampion, lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch } from '../w19/deltaEngine';
+import { LiveTechniqueChoice, liveTechniqueOption } from './LiveTechniqueChoice';
+import { freshTalentBuildV1 } from './planner';
+import { TalentWorkbench } from './TalentWorkbench';
+
+const state = createArchiveCareer(1000, 'sport-stable');
+const learned: RpgState = {...freshRpg(), xp: 70, sets: 6,
+  ranks: {power: 0, agility: 1, control: 3, endurance: 0},
+  learnedAngle: true, learnedNetRush: true};
+const initialPlan = freshTalentBuildV1();
+const markup = (rpg = learned, options: {careerMastery?: boolean; staminaCareer?: boolean; draft?: boolean; ru?: boolean} = {}) =>
+  renderToStaticMarkup(<TalentWorkbench rpg={rpg} delta={options.draft ? prepareDeltaMatch(state, false, 'balanced') : state}
+    ru={options.ru ?? false} disabled={false} integratedRpg staminaCareer={options.staminaCareer} careerMastery={options.careerMastery}
+    initialPlan={initialPlan} act={() => {}}/>);
+
+describe('two permanent-technique choices, one existing live budget', () => {
+  it('only shows the actionable comparison in the full Stamina challenger, separate from preview', () => {
+    expect(markup(learned, {staminaCareer:true})).not.toContain('career-mastery-live-techniques');
+    expect(markup(learned, {careerMastery:true})).not.toContain('career-mastery-live-techniques');
+    const html = markup(learned, {careerMastery:true, staminaCareer:true});
+    expect(html).toContain('career-mastery-live-techniques');
+    expect(html).toContain('Preview layout');
+    expect(html).not.toContain('t3-live-soft-angle-btn'); // a single place to change Live loadout
+    expect(html).toMatch(/data-testid="career-mastery-technique-angle" data-status="ready-to-equip" data-tier="2"/);
+    expect(html).toMatch(/data-testid="career-mastery-technique-rush" data-status="ready-to-equip" data-tier="1"/);
+    expect(html).toContain('Manual shot choices are not replaced');
+    expect(markup(learned, {careerMastery:true, staminaCareer:true, ru:true})).toContain('Очки развития');
+  });
+
+  it('does not count gear, copy preview SP or allow edits to a frozen set', () => {
+    const rookie = {...freshRpg(), xp:50, sets:1};
+    expect(liveTechniqueOption(rookie, 'rush')).toMatchObject({status:'locked', rank:0, tier:0});
+    expect(liveTechniqueOption({...rookie, ranks:{...rookie.ranks, agility:1}}, 'rush'))
+      .toMatchObject({status:'ready-to-learn', action:{type:'learn-net-rush'}});
+    const prepared = markup(learned, {careerMastery:true, staminaCareer:true, draft:true});
+    expect(prepared).toMatch(/data-testid="career-mastery-technique-angle-action"[^>]*disabled=""/);
+    expect(prepared).toMatch(/data-testid="career-mastery-technique-rush-action"[^>]*disabled=""/);
+    expect(prepared).toContain('The prepared set keeps its original loadout');
+    const explicitTour = renderToStaticMarkup(<LiveTechniqueChoice rpg={learned} frozen={false} disabled ru={false} act={() => {}}/>);
+    expect(explicitTour).toMatch(/data-testid="career-mastery-technique-rush-action"[^>]*disabled=""/);
+  });
+
+  it('passes real authority actions and freezes different authentic inputs without buying or spending twice', async () => {
+    // Same deterministic engineering route as the base post-Crown Live contract:
+    // all titles and XP credit earned through engine settlement, no personal save.
+    const extension = incExtension('phase2-200', 2);
+    const base = wrapCandidate(createArchiveCareer(1796800400000, 'sport-stable'));
+    const start = extension.prepareInitial!(base).delta;
+    let delta = {...start, athlete:{...start.athlete, axes:{power:23, agility:24, control:25}}};
+    let rpg = freshRpg();
+    for (let i = 0; i < 24 && delta.cleared < 4; i++) {
+      const next = settleDeltaMatch(lockDeltaTactic(prepareDeltaMatch(delta, canPlayChampion(delta), 'balanced'), 'balanced'), 'balanced');
+      rpg = creditSet(rpg, {id:'quick:' + next.matchSeq, won:next.wins > delta.wins});
+      delta =next;
+    }
+    expect(delta.titles).toBe(4);
+    for (const axis of ['control','control','control','agility'] as const) rpg = allocate(rpg, axis);
+    while (availableSp(rpg) > 1) rpg = allocate(rpg, 'power');
+    rpg = learnNetRush(learnAngle(rpg));
+    expect(availableSp(rpg)).toBe(1);
+    const baseSave = extension.reconcile({...wrapCandidate(delta), rpg});
+    const game = async (save = baseSave) => {
+      const authority = new MemoryAuthority();
+      await authority.adopt(CANDIDATE_SLOT, encodeCandidate(save));
+      return new CandidateCareer(authority, true, true, extension, true, false,
+        {integratedRpgV1:true, integratedDepthPilot:true, staminaCareer:true});
+    };
+    const c = await game();
+    const prepare = async (save: typeof baseSave) => {
+      const disposable = await game(save);
+      const open = await disposable.open();
+      expect(await disposable.write(open,{type:'prepare',postCrownLive:true,courtSideV1:'left',
+        args:[false,'patient_defense',undefined,false,'Bruno & Alba']})).toBe('applied');
+      const draft = await disposable.open();
+      return preparedLiveSetup(draft.save.delta,draft.save.rpg);
+    };
+    const initial = await c.open();
+    const angle = liveTechniqueOption(initial.save.rpg!, 'angle').action!;
+    expect(await c.write(initial, angle)).toBe('applied');
+    const water = await c.open();
+    expect(availableSp(water.save.rpg!)).toBe(0);
+    expect(liveTechniqueOption(water.save.rpg!, 'rush').status).toBe('needs-point');
+    expect(await prepare(water.save)).toMatchObject({staminaCareerV1:1, progression:{angle:true, mastery:{angle:2}}});
+    expect(await c.write(water, liveTechniqueOption(water.save.rpg!, 'angle').action!)).toBe('applied');
+    const released = await c.open();
+    expect(released.save.rpg?.learnedAngle).toBe(true);
+    expect(availableSp(released.save.rpg!)).toBe(1);
+    expect(await c.write(released, liveTechniqueOption(released.save.rpg!, 'rush').action!)).toBe('applied');
+    const air = await c.open();
+    expect((await prepare(air.save))?.progression).toMatchObject({angle:false, tendency:'net_attacker'});
+    expect(air.save.delta).toEqual(initial.save.delta);
+    expect(availableSp(air.save.rpg!)).toBe(0);
+  });
+});

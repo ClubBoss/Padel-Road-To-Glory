@@ -34,6 +34,7 @@ import {
   type TalentTabId,
 } from './schema';
 import { closestMasteryRoute, masteryRouteOf } from './masteryPath';
+import { LiveTechniqueChoice } from './LiveTechniqueChoice';
 import './talentV03.css';
 
 const TABS: readonly TalentTabId[] = ['control', 'power', 'agility', 'endurance', 'hybrid'];
@@ -53,6 +54,8 @@ export interface TalentWorkbenchProps {
   ru: boolean;
   staminaCareer?: boolean;
   integratedRpg?: boolean;
+  /** Explicit isolated post-M5 profile from the career authority. */
+  careerMastery?: boolean;
   /** Namespace for isolated preview-only localStorage persistence (never touches IndexedDB saves). */
   storageNamespace?: string;
   /** Optional controlled initial preview build (for tests/fixtures). */
@@ -82,6 +85,7 @@ function CareerWorkbench({
   pointPlanReturn,
   staminaCareer = false,
   integratedRpg = false,
+  careerMastery = false,
 }: TalentWorkbenchProps) {
   const uid = useId();
   const t = (en: string, local: string) => (ru ? local : en);
@@ -124,6 +128,7 @@ function CareerWorkbench({
 
   const inMatch = Boolean(delta.draft);
   const wait = disabled || inMatch;
+  const liveChoice = careerMastery && staminaCareer && integratedRpg;
   const perm = permanentAxesOf(rpg, delta);
   const kit = kitBonusOf(delta);
   const budget = talentBudgetOf(rpg, plan, TALENT_GRAPH_V1);
@@ -226,6 +231,8 @@ function CareerWorkbench({
       data-schema-version={TALENT_GRAPH_V1.version}
       aria-label={t('V0.3 Talent & Specialization Workbench', 'Мастерская талантов и специализаций V0.3')}
     >
+      {liveChoice ? <LiveTechniqueChoice rpg={rpg} ru={ru} frozen={inMatch}
+        disabled={disabled || Boolean(delta.tour?.active || delta.trialPartner || delta.sportResearch)} act={act} /> :
       <div className="t3-club-live" data-live-technique={liveTechnique}>
         <Target size={20} aria-hidden="true" />
         <div>
@@ -236,7 +243,7 @@ function CareerWorkbench({
         <button type="button" className="t3-club-review" onClick={reviewSoftAngle}>
           {t('Review technique','К приёму')}
         </button>
-      </div>
+      </div>}
       {/* 1. Compact Header & Separate Budgets */}
       <header className="t3-head">
         <div className="t3-head-row">
@@ -316,10 +323,11 @@ function CareerWorkbench({
       {/* 2. Active Match Loadout Bar (Limited 3-Slot Cap) */}
       <div className="t3-loadout" data-testid="t3-loadout-bar" data-used={loadout.usedSlots} data-cap={loadout.cap}>
         <div className="t3-loadout-head">
-          <strong>{t('Active Loadout', 'Активный набор')}</strong>
+          <strong>{liveChoice ? t('Preview layout', 'Слоты превью') : t('Active Loadout', 'Активный набор')}</strong>
           <span>
             {loadout.usedSlots}/{loadout.cap} {t('slots', 'слотов')} ·{' '}
-            {loadout.liveSoftAngleActive ? t('1 live on court', '1 работает на корте') : t('0 live on court', '0 на корте')}
+            {liveChoice ? t('separate from Live equipment', 'отдельно от оснащения Live')
+              : loadout.liveSoftAngleActive ? t('1 live on court', '1 работает на корте') : t('0 live on court', '0 на корте')}
           </span>
         </div>
 
@@ -334,7 +342,7 @@ function CareerWorkbench({
                   data-testid="t3-slot-live"
                   onClick={() => focusNode('water_soft_angle')}
                 >
-                  <span className="t3-slot-tag">{t('LIVE · COURT', 'РАБОТАЕТ · КОРТ')}</span>
+                  <span className="t3-slot-tag">{liveChoice ? t('LIVE REFERENCE', 'ССЫЛКА НА LIVE') : t('LIVE · COURT', 'РАБОТАЕТ · КОРТ')}</span>
                   <span className="t3-slot-name">{t('Soft Angle', 'Мягкий угол')}</span>
                 </button>
               );
@@ -351,7 +359,7 @@ function CareerWorkbench({
                   data-testid="t3-slot-live"
                   onClick={() => focusNode('water_soft_angle')}
                 >
-                  <span className="t3-slot-tag">{t('LIVE SLOT', 'ЖИВОЙ СЛОТ')}</span>
+                  <span className="t3-slot-tag">{liveChoice ? t('LIVE REFERENCE', 'ССЫЛКА НА LIVE') : t('LIVE SLOT', 'ЖИВОЙ СЛОТ')}</span>
                   <span className="t3-slot-name">{t('Soft Angle off', 'Мягкий угол снят')}</span>
                 </button>
               );
@@ -655,7 +663,7 @@ function CareerWorkbench({
 
         {/* Interactive Action Buttons */}
         <div className="t3-actions">
-          {selectedNode.liveBinding === 'soft_angle' ? (
+          {selectedNode.liveBinding === 'soft_angle' ? liveChoice ? null : (
             <button
               type="button"
               className="t3-primary-btn"

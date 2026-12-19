@@ -685,3 +685,44 @@
 
 /* The base workbench has no additional headline; the Clubhouse skin opts in. */
 .t3-club-live { display: none; }
+
+/* Live techniques use career SP, never the preview tree's token balance or slot rules. */
+.t3-live-choice {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid #52766d;
+  border-radius: 12px;
+  background: #193337;
+}
+.t3-live-choice h3, .t3-live-choice p {
+  margin: 0;
+}
+.t3-live-choice p, .t3-live-choice small {
+  color: #cee3d8;
+  font-size: .78rem;
+  line-height: 1.4;
+}
+.t3-live-choice-budget {
+  padding: 5px 8px;
+  border-radius: 7px;
+  background: #11272c;
+}
+.t3-live-choice-grid {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+}
+.t3-live-choice-option {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid #36615a;
+  border-radius: 8px;
+}
+.t3-live-choice-option[data-status='equipped'] { border-color: #87c8a7; }
+.t3-live-choice-option header { display: flex; gap: 4px 8px; align-items: baseline; flex-wrap: wrap; }
+.t3-live-choice-option button { text-align: start; }
