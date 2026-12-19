@@ -1,4 +1,4 @@
-import { advanceStamina, recoverStamina, staminaFatigue, fullStamina, type StaminaV1 } from './unifiedStamina';
+import { advanceStamina, recoverStamina, staminaFatigue, staminaFatigueV2, fullStamina, type StaminaV1 } from './unifiedStamina';
 import { readOpponentPolicyV1, type OpponentPolicyV1 } from './opponentPolicyV1';
 import { selectD23HeroTendency, selectD23RivalAlternative, type D23RivalAlternative, type D23RivalIntent, type HeroMasteryTier, type HeroTendency } from './d23RivalAdapter';
 import { preferSoftAngleA1 } from './softAngleA1';
@@ -99,6 +99,8 @@ export const RACKET_COORDINATION_V1 = 'racket-coordination-v1' as const;
 export const RACKET_POWER_V1 = 'racket-power-v1' as const;
 /** Local unrewarded H62 experiment; not registered with career settlement. */
 export const RACKET_UNIFIED_STAMINA_V1 = 'racket-unified-stamina-v1' as const;
+export const RACKET_UNIFIED_STAMINA_V2 = 'racket-unified-stamina-v2' as const;
+const isUnifiedStamina = (v?: RacketVersion) => v === RACKET_UNIFIED_STAMINA_V1 || v === RACKET_UNIFIED_STAMINA_V2;
 export const RACKET_CONVERGENCE_V1 = 'racket-convergence-v1' as const;
 /** Unrewarded practice only; never assign this version to a career or Cup recorder. */
 export const RACKET_SOFT_ANGLE_A1 = 'racket-soft-angle-a1' as const;
@@ -116,9 +118,9 @@ export const RACKET_D23_RPG_V4 = 'racket-d23-rpg-v4' as const;
 export const RACKET_D23_RPG_V5 = 'racket-d23-rpg-v5' as const;
 export const RACKET_D23_RPG_V3 = 'racket-d23-rpg-v3' as const;
 export const RACKET_D23_RIVAL_PROFILES_V1 = 'racket-d23-rival-profiles-v1' as const;
-export type RacketVersion = typeof RACKET_UNIFIED_STAMINA_V1 | typeof RACKET_D23_RPG_V5 | typeof RACKET_D23_RPG_V4 | typeof RACKET_D23_RPG_V3 | typeof RACKET_D23_RPG_V2 | typeof RACKET_D23_RIVAL_PROFILES_V1 | typeof RACKET_D23_RPG_V1 | typeof RACKET_D23_RIVAL_PLACEMENT_V1 | typeof RACKET_D23_HERO_SOFT_ANGLE_V1 | typeof RACKET_SOFT_ANGLE_A1 | typeof RACKET_CONVERGENCE_V1 | typeof RACKET_POWER_V1 | typeof RACKET_V1 | typeof RACKET_HELD_V1 | typeof RACKET_PREP_B | typeof RACKET_PREP_C | typeof RACKET_CAPABILITY_V1 | typeof RACKET_COORDINATION_V1;
+export type RacketVersion = typeof RACKET_UNIFIED_STAMINA_V2 | typeof RACKET_UNIFIED_STAMINA_V1 | typeof RACKET_D23_RPG_V5 | typeof RACKET_D23_RPG_V4 | typeof RACKET_D23_RPG_V3 | typeof RACKET_D23_RPG_V2 | typeof RACKET_D23_RIVAL_PROFILES_V1 | typeof RACKET_D23_RPG_V1 | typeof RACKET_D23_RIVAL_PLACEMENT_V1 | typeof RACKET_D23_HERO_SOFT_ANGLE_V1 | typeof RACKET_SOFT_ANGLE_A1 | typeof RACKET_CONVERGENCE_V1 | typeof RACKET_POWER_V1 | typeof RACKET_V1 | typeof RACKET_HELD_V1 | typeof RACKET_PREP_B | typeof RACKET_PREP_C | typeof RACKET_CAPABILITY_V1 | typeof RACKET_COORDINATION_V1;
 export const isCapability = (v?: RacketVersion) => v === RACKET_CAPABILITY_V1 || isCoordination(v);
-export const isCoordination = (v?: RacketVersion) => v === RACKET_UNIFIED_STAMINA_V1 || v === RACKET_D23_RPG_V5 || v === RACKET_D23_RPG_V4 || v === RACKET_D23_RPG_V3 || v === RACKET_D23_RPG_V2 || v === RACKET_D23_RIVAL_PROFILES_V1 || v === RACKET_D23_RPG_V1 || v === RACKET_D23_RIVAL_PLACEMENT_V1 || v === RACKET_D23_HERO_SOFT_ANGLE_V1 || v === RACKET_SOFT_ANGLE_A1 || v === RACKET_CONVERGENCE_V1 || v === RACKET_COORDINATION_V1 || v === RACKET_POWER_V1;
+export const isCoordination = (v?: RacketVersion) => isUnifiedStamina(v) || v === RACKET_D23_RPG_V5 || v === RACKET_D23_RPG_V4 || v === RACKET_D23_RPG_V3 || v === RACKET_D23_RPG_V2 || v === RACKET_D23_RIVAL_PROFILES_V1 || v === RACKET_D23_RPG_V1 || v === RACKET_D23_RIVAL_PLACEMENT_V1 || v === RACKET_D23_HERO_SOFT_ANGLE_V1 || v === RACKET_SOFT_ANGLE_A1 || v === RACKET_CONVERGENCE_V1 || v === RACKET_COORDINATION_V1 || v === RACKET_POWER_V1;
 export const isPreparation = (v?: RacketVersion) => v === RACKET_PREP_B || v === RACKET_PREP_C || isCapability(v);
 export const PREP_TICKS = 24;
 const AIM_HYSTERESIS = 46 / 256;
@@ -149,14 +151,15 @@ const axis = (v: number) => (Math.max(-2.5, Math.min(12.5, v)) - 5) / 5;
 /** Exertion in a point, 0..1: metres run over FATIGUE_METERS, softened by Agility. */
 export const FATIGUE_METERS = 80;
 const exertion = (a: { build: Build; travel?: number }) => KERNEL.fatigue ? Math.min(1, (a.travel ?? 0) / FATIGUE_METERS) * (1 - 0.25 * axis(a.build.agility)) : 0;
-type ExecutionAthlete = { build: Build; travel?: number; staminaV1?: number };
+type ExecutionAthlete = { build: Build; travel?: number; staminaV1?: number; staminaV2?: true };
 // Use the larger load, never stack it with the existing point-local travel term.
 const activeLoad = (a: ExecutionAthlete) => a.staminaV1 === undefined ? exertion(a) : Math.max(exertion(a), staminaFatigue(a.staminaV1));
-const speedOf = (a: ExecutionAthlete) => SPEED * (1 + 0.08 * axis(a.build.agility)) * (1 - 0.14 * activeLoad(a));
-const accelOf = (a: ExecutionAthlete) => ACCELERATION * (1 + 0.12 * axis(a.build.agility)) * (1 - 0.1 * activeLoad(a));
+const v2Load = (a: ExecutionAthlete) => a.staminaV2 ? staminaFatigueV2(a.staminaV1 ?? 1) : 0;
+const speedOf = (a: ExecutionAthlete) => SPEED * (1 + 0.08 * axis(a.build.agility)) * (1 - (a.staminaV2 ? Math.max(.14 * exertion(a), .24 * v2Load(a)) : .14 * activeLoad(a)));
+const accelOf = (a: ExecutionAthlete) => ACCELERATION * (1 + 0.12 * axis(a.build.agility)) * (1 - (a.staminaV2 ? Math.max(.10 * exertion(a), .20 * v2Load(a)) : .10 * activeLoad(a)));
 /** Chemistry shortens (above 60) or lengthens (below 60) a partner's reading of the shot by up to a tick or two. */
 const syncTicks = (a: { build: Build }) => a.build.sync === undefined ? 0 : Math.max(-2, Math.min(2, Math.round((a.build.sync - 60) / 25)));
-export const reachOf = (a: { build: Build }) => REACH * (1 + 0.05 * axis(a.build.agility));
+export const reachOf = (a: ExecutionAthlete) => REACH * (1 + 0.05 * axis(a.build.agility)) * (a.staminaV2 ? 1 - .16 * v2Load(a) : 1);
 export const AIM_BUFFER_TICKS = 120;
 export const PRESSURE_ARC = 0.46;
 const PRESSURE_DEPTH = 7.0;
@@ -194,6 +197,7 @@ export interface Athlete extends Direction {
   stroke: Stroke | null;
   preparation?: number;
   staminaV1?: number;
+  staminaV2?: true;
   preparationAction?: AthleteActionKind;
   preparationMobility?: number;
 }
@@ -512,13 +516,16 @@ export class PracticePoint {
     if ((this.builds.alex?.courtSideV1 ?? this.builds.alex?.contextual?.side) === 'right') {
       for (const a of this.athletes.filter(a => a.team === 'near')) Object.assign(a, { x: -a.x, lane: -a.lane });
     }
-    if ((racketVersion === RACKET_UNIFIED_STAMINA_V1) !== (stamina !== undefined)) throw new Error('Unified Stamina practice identity mismatch');
+    if (isUnifiedStamina(racketVersion) !== (stamina !== undefined)) throw new Error('Unified Stamina practice identity mismatch');
     if (stamina !== undefined) {
-      if (racketVersion !== RACKET_UNIFIED_STAMINA_V1 || opponentPolicy || clubRivalReply ||
+      if (!isUnifiedStamina(racketVersion) || opponentPolicy || clubRivalReply ||
         !Object.keys(fullStamina()).every(id => Number.isFinite(stamina[id as ActorId]) && stamina[id as ActorId] >= 0 && stamina[id as ActorId] <= 1))
         throw new Error('Unsupported Unified Stamina practice replay');
       this.unifiedStaminaV1 = Object.freeze({...stamina});
-      for (const actor of this.athletes) actor.staminaV1 = stamina[actor.id];
+      for (const actor of this.athletes) {
+        actor.staminaV1 = stamina[actor.id];
+        if (racketVersion === RACKET_UNIFIED_STAMINA_V2) actor.staminaV2 = true;
+      }
     }
     if (serve) this.setUpServe(serve);
     this.rng = seed >>> 0 || 1;
@@ -984,7 +991,8 @@ export class PracticePoint {
     const power = axis(actor.build.power) - .25 * fatigue;
     // Contact comfort: 1 for a ball in the hitting zone, falling to 0 as the athlete stretches. Fast shots need comfort, continuously.
     const comfort = Math.max(0, Math.min(1, 1 - stretch / 0.95));
-    let control = axis(actor.build.control) - .28 * fatigue;
+    let control = axis(actor.build.control) - (actor.staminaV2 ? 0 : .28 * fatigue);
+    const staminaScatter = 1 + .55 * v2Load(actor);
     let target: Direction = open;
     let arc = loft ? 1.52 : attacking ? Math.max(0.42, profile.attackArc * (1 - 0.06 * power)) : profile.safeArc;
     let requested: Gesture | undefined;
@@ -1028,7 +1036,7 @@ export class PracticePoint {
     const earthWindow = this.racketVersion === RACKET_D23_RPG_V3 && actor.id === 'alex' ? EARTH_WINDOW * reserve : 0;
     const mastery = masteryV3 && actor.id === 'alex' ? progression?.mastery : undefined;
     let masteryWindow: 'tier' | 'earth' | undefined;
-    const spread = ((loft ? 0.62 : 0.8) + 1.55 * stretch * stretch + 0.021 * pace + hard * 0.035 * running) * (this.racketVersion ? 1 : profile.risk) * (1 - 0.22 * control) * glassHarder * (1 + 0.5 * executionLoad) * (1 + (loft ? 0.10 : 0.05) * (1 - preparation));
+    const spread = ((loft ? 0.62 : 0.8) + 1.55 * stretch * stretch + 0.021 * pace + hard * 0.035 * running) * (this.racketVersion ? 1 : profile.risk) * (1 - 0.22 * control) * glassHarder * (1 + 0.5 * executionLoad) * staminaScatter * (1 + (loft ? 0.10 : 0.05) * (1 - preparation));
     if (!intent && KERNEL.riskAwareAim) {
       // Auto keeps the aim away from the side glass by half its own expected scatter plus the style's safety margin.
       const xMax = Math.max(1.5, 4.93 - spread / 2 - profile.safety);
@@ -1049,7 +1057,7 @@ export class PracticePoint {
         target = { x: clamp(best.x, -xMax, xMax), z: best.z };
       }
     }
-    const depthSpread = (1.2 + (KERNEL.contactCost ? DEPTH_SCATTER * stretch * stretch + 0.06 * running : 0)) * glassHarder * (1 - 0.15 * control) * (1 + 0.5 * executionLoad);
+    const depthSpread = (1.2 + (KERNEL.contactCost ? DEPTH_SCATTER * stretch * stretch + 0.06 * running : 0)) * glassHarder * (1 - 0.15 * control) * (1 + 0.5 * executionLoad) * staminaScatter;
     // Families by contact: a bandeja is controlled and slower; a smash is fast but bounded by what a human arm produces (about 34 m/s).
     if (stroke.action === 'bandeja' && !intent) arc = Math.max(arc, 0.8);
     if (isPreparation(this.racketVersion) && !loft) {
@@ -1059,6 +1067,7 @@ export class PracticePoint {
       arc *= 1 + (compact ? 0.10 : 0.48) * (1 - preparation) * (0.35 + 0.65 * comfort);
     }
     let paceCap = stroke.action === 'smash' ? PACE_CAP_SMASH : stroke.action === 'bandeja' ? PACE_CAP_BANDEJA : Infinity;
+    if (actor.staminaV2 && Number.isFinite(paceCap)) paceCap *= 1 - .32 * v2Load(actor);
     const probe = { ...this.ball };
     const capability = isCapability(this.racketVersion);
     // A short overhead has room below the exact speed ceiling. A stable, prepared
@@ -1066,7 +1075,7 @@ export class PracticePoint {
     // into the ordinary trajectory at depth, on a reach, or without preparation.
     const shortAngle = clamp((6 - Math.abs(target.z)) / 2, 0, 1);
     let timeSaved = 0;
-    if ((this.racketVersion === RACKET_UNIFIED_STAMINA_V1 || this.racketVersion === RACKET_POWER_V1 || this.racketVersion === RACKET_CONVERGENCE_V1 || ordinaryFirst || heroMastery || rivalPlacement || rpgKernel || rivalProfiles) && stroke.action === 'smash' && !loft && power > 0 && preparation > 0 && comfort > 0 && shortAngle > 0) {
+    if ((isUnifiedStamina(this.racketVersion) || this.racketVersion === RACKET_POWER_V1 || this.racketVersion === RACKET_CONVERGENCE_V1 || ordinaryFirst || heroMastery || rivalPlacement || rpgKernel || rivalProfiles) && stroke.action === 'smash' && !loft && power > 0 && preparation > 0 && comfort > 0 && shortAngle > 0) {
       const quicker = 0.12 * clamp(power, 0, 1) * preparation * comfort * shortAngle * (1 - .20 * fatigue);
       const ordinary = { ...this.ball };
       const attackingFlight = { ...this.ball };
