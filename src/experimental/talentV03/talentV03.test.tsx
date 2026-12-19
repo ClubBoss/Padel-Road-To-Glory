@@ -320,3 +320,13 @@ describe('V0.3 Talent & Specialization Experience (isolated opt-in)', () => {
     expect(setupAfterPreview).toEqual(setupOn);
   });
 });
+
+it('recommends the same missing earned rank shown on the live talent checklist', () => {
+  const delta = createArchiveCareer(1000, 'sport-stable');
+  const rpg = earnedRpg(1, ['endurance']);
+  const html = renderToStaticMarkup(<TalentWorkbench rpg={rpg} delta={delta} disabled={false} ru={false}
+    staminaCareer initialPlan={freshTalentBuildV1()} act={() => {}} />);
+  expect(html).toContain('Closest unlock: Soft Angle · ranks needed 1');
+  expect(html).not.toContain('Closest unlock: Soft Angle · ranks met');
+  expect(html).toContain('Permanent Water / Control: 0/1');
+});

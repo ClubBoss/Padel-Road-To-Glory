@@ -1,4 +1,5 @@
 import { TechniqueMastery } from './techniqueMastery';
+import { staminaCareerBenefit } from './staminaCareerCopy';
 import { PointPlans, type ControlPlanReview } from './PointPlans';
 import { useId, useRef, useState } from 'react';
 import { allocate, angleAccess, availableSp, axes, level, netRushAccess, permanentRank, thresholds, type Axis, type RpgState } from '../../lib/legacies/progression';
@@ -17,11 +18,12 @@ const copy = {
   endurance: ['Earth · Endurance', 'Земля · Выносливость'],
 } as const;
 
-export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWithRpg = false, directEarthTraining = false, reviewPermanentAllocation = false, ordinaryQuickPrep = false, preparedReturn, clubhouseCadence = false, comparePointPlans = false, controlPlan, integratedRpg = false }: {
+export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWithRpg = false, directEarthTraining = false, reviewPermanentAllocation = false, ordinaryQuickPrep = false, preparedReturn, clubhouseCadence = false, comparePointPlans = false, controlPlan, integratedRpg = false, staminaCareer = false }: {
   preparedReturn?: TrainingMatchTarget;
   clubhouseCadence?: boolean;
   comparePointPlans?: boolean;
   controlPlan?: ControlPlanReview;
+  staminaCareer?: boolean;
   /** Integrated Sporting RPG candidate: a second equal-budget specialization (Air / Net Rush). */
   integratedRpg?: boolean;
   rpg: RpgState; delta: DeltaState; remaining?: number; disabled: boolean; ru: boolean;
@@ -37,7 +39,7 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
   const angleState = rpg.activeAngle ? t('Equipped · 1 point in use','Оснащён · занято 1 очко')
     : rpg.learnedAngle ? t('Learned · not equipped','Изучен · не оснащён')
     : canLearn ? t('Ready to learn · free','Можно изучить · бесплатно')
-    : t('Locked · finish a set and raise permanent Control','Закрыт · завершите сет и повысьте постоянный Контроль');
+    : t('Locked · finish 1 set and reach permanent Control rank 1','Закрыт · завершите 1 сет и достигните постоянного ранга Контроля 1');
   const wait = disabled || Boolean(delta.draft);
   const showQuickPrep = ordinaryQuickPrep && !wait;
   const liveStatLegend = useId();
@@ -163,14 +165,14 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
         <div><dt>{t('Power','Сила')}</dt><dd>{t('Pace on harder shots.','Скорость сильных ударов.')}</dd></div>
         <div><dt>{t('Agility','Ловкость')}</dt><dd>{t('Movement and reach.','Движение и радиус.')}</dd></div>
         <div><dt>{t('Control','Контроль')}</dt><dd>{t('Less shot scatter.','Меньше разброс ударов.')}</dd></div>
-        <div><dt>{t('Endurance','Выносливость')}</dt><dd>{t('May steady some difficult returns after sustained movement. No speed or reach bonus.','Может снизить разброс на некоторых сложных возвратах после долгого движения. Скорость и радиус не меняются.')}</dd></div>
+        <div><dt>{t('Endurance','Выносливость')}</dt><dd>{staminaCareer ? staminaCareerBenefit(t) : t('May steady some difficult returns after sustained movement. No speed or reach bonus.','Может снизить разброс на некоторых сложных возвратах после долгого движения. Скорость и радиус не меняются.')}</dd></div>
       </dl>
     </details>}
     <details ref={techniqueDetails}>
       <summary>{integratedRpg ? t('Techniques · Soft Angle, Net Rush','Приёмы · «Мягкий угол», атака у сетки') : directEarthTraining ? t('Soft Angle technique','Приём «Мягкий угол»') : t('Endurance and techniques', 'Выносливость и приёмы')}</summary>
       <p>{cupWithRpg ? t('Live career and the exhibition Cup use your ranks and active technique. Cup preparation is frozen at entry. Quick uses classic rules.', 'Матчи Live и выставочный кубок учитывают ранги и активный приём. В кубке подготовка фиксируется при входе. Быстрый режим использует классические правила.') : t('New ranks and Soft Angle affect on-court career sets, including Auto and Finish. Quick and the Cup use classic rules.', 'Новые ранги и Мягкий угол действуют в матчах карьеры на корте, включая Авто и Доиграть. Быстрый режим и Кубок используют классические правила.')}</p>
       {!directEarthTraining && <>
-      <p>{t('Earth may steady some demanding returns. Speed and reach stay the same.', 'Земля может уменьшить разброс при некоторых сложных возвратах. Скорость и радиус не меняются.')}</p>
+      <p>{staminaCareer ? staminaCareerBenefit(t) : t('Earth may steady some demanding returns. Speed and reach stay the same.', 'Земля может уменьшить разброс при некоторых сложных возвратах. Скорость и радиус не меняются.')}</p>
       <p data-testid="earth-effort">{t('Earth effort','Усилие Земли')}: {nextEarth ? earthEffort + ' / ' + nextEarth : t('Both drill ranks earned','Оба ранга тренировки получены')}
         {remaining !== undefined && ' · ' + Math.ceil(remaining/1000) + t(' s left',' с осталось')}</p>
       <button type="button" data-testid="convergence-earth" disabled={wait || (remaining === undefined && (rpg.effort.endurance >= 90 || Boolean(delta.development?.home || delta.development?.coach || delta.training)))} onClick={() => act({type:remaining === undefined ? 'train-earth' : 'cancel-earth'})}>
@@ -192,8 +194,10 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
       <small data-testid="convergence-net-rush-state">{rpg.activeNetRush ? t('Equipped · 1 point in use','Оснащена · занято 1 очко')
         : rpg.learnedNetRush ? t('Learned · not equipped','Изучена · не оснащена')
         : netRushAccess(rpg) ? t('Ready to learn · free','Можно изучить · бесплатно')
-        : t('Locked · finish a set and raise permanent Agility','Закрыта · завершите сет и повысьте постоянную Ловкость')}</small>
-      <p>{t('In Auto, an unhurried volley at the net goes to the short front corner when the court read says the return gets harder. Same cost as Soft Angle; Manual shots are never changed. Ordinary Live sets only.',
+        : t('Locked · finish 1 set and reach permanent Agility rank 1','Закрыта · завершите 1 сет и достигните постоянного ранга Ловкости 1')}</small>
+      <p>{staminaCareer ? t('In Auto, an unhurried volley at the net can go to the short front corner when the court read says the return gets harder. Net Rush does not replace your Manual shot choice. Ordinary Live sets only.',
+        'В Авто спокойный удар с лёта у сетки может уйти в короткий передний угол, если соперникам будет труднее ответить. Атака у сетки не меняет ваш выбор удара в ручном режиме. Только обычные Live-сеты.')
+        : t('In Auto, an unhurried volley at the net goes to the short front corner when the court read says the return gets harder. Same cost as Soft Angle; Manual shots are never changed. Ordinary Live sets only.',
         'В Авто спокойный удар с лёта у сетки идёт в короткий передний угол, если по расположению соперникам будет труднее ответить. Цена как у «Мягкого угла»; ручные удары не меняются. Только обычные Live-сеты.')}</p>
       <button type="button" data-testid="convergence-net-rush" disabled={wait || (!rpg.learnedNetRush ? !netRushAccess(rpg) : !rpg.activeNetRush && free===0)}
         onClick={() => act({type:rpg.learnedNetRush ? 'toggle-net-rush' : 'learn-net-rush'})}>

@@ -1,4 +1,6 @@
 import { BASE_RACKET_V1, CONTROL_RACKET_V1, type RacketModelChoiceV1 } from '../bplus/racketChoiceV1';
+import { d23RivalProfilePair } from '../livePractice/d23RivalAdapter';
+import { isNamedOrdinaryPair } from '../livePractice/heroMasteryV1';
 import { RacketChoicePanel } from './RacketChoicePanel';
 import { IntegratedLiveBuild } from './IntegratedLiveBuild';
 import { localTrainingFocusEnabled, readBuildChoice, writeBuildChoice, type BuildChoice } from './buildChoice';
@@ -70,6 +72,7 @@ import {
   improveDeltaHome,
   inviteDeltaTrial,
   pauseDeltaStudy,
+  postCrownOrdinaryLivePair,
   selectDeltaSide,
   startDeltaStudy,
   startDeltaTour,
@@ -137,6 +140,7 @@ export function WaveX2CareerView({
   chooseRacket,
   showRacketChoice = false,
   integratedRpg = false,
+  staminaCareer = false,
   postCrownLive = false,
   convergence,
   cupBlocked,
@@ -225,6 +229,7 @@ export function WaveX2CareerView({
   showRacketChoice?: boolean;
   /** Integrated Sporting RPG candidate (own save namespace). */
   integratedRpg?: boolean;
+  staminaCareer?: boolean;
   postCrownLive?: boolean;
   disabled: boolean;
   languageHref: string;
@@ -330,6 +335,11 @@ export function WaveX2CareerView({
   const preparedIntent = !choice && preparedChoice ? matchIntent(state, preparedChoice, postCrownLive) : undefined;
   const preparedDevelopment = Boolean(preparedIntent && preparation?.development);
   const matchdayIntent = preparedIntent ?? intent;
+  const staminaMatchday = staminaCareer && matchdayIntent?.live && !matchdayIntent.champion &&
+    !matchdayIntent.arenaEvent && !matchdayIntent.elite && !state.tour?.active && !state.trialPartner &&
+    !crownSeries?.book?.active && state.athlete.economy.ledgerVersion === 2 && Boolean(d23RivalProfilePair(matchdayIntent.rivalName)) &&
+    (isNamedOrdinaryPair(state.cleared, matchdayIntent.rivalName) ||
+      (postCrownLive && Boolean(postCrownOrdinaryLivePair(state, matchdayIntent.rivalName))));
   useEffect(() => {
     if (preparationNamespace && preparation && !preparedChoice &&
        (preparation.development ? developmentPreparationEnabled : rematchPreparation)) {
@@ -1585,7 +1595,7 @@ export function WaveX2CareerView({
                 <IncHomePanel sponsorMatch={sponsorMatch} clubhouse={clubhouse} rankProjectReview={rankProjectReview} reviewTrainerDrill={trainerDrillReview} movePreparation={movePreparation} fundedRepeat={fundedRepeat} drillPlan={drillPlan} restoreDrillPlan={restoreDrillPlan} lifestyleB={lifestyleB && !drillOpen && !problemText && !pendingPlay} earthActive={convergence?.earth !== undefined} earthCapped={Boolean(convergence && convergence.rpg.effort.endurance >= 90)} prop={incremental} state={state} ru={ru} t={t} disabled={disabled || Boolean(onReopen)} /></> } : undefined}
           />
         )}
-        {tab === 'athlete' && athleteTab === 'training' && !premiumAthlete && convergence && <LegacyAthlete integratedRpg={integratedRpg} cupWithRpg={experience} rpg={convergence.rpg}
+        {tab === 'athlete' && athleteTab === 'training' && !premiumAthlete && convergence && <LegacyAthlete staminaCareer={staminaCareer} integratedRpg={integratedRpg} cupWithRpg={experience} rpg={convergence.rpg}
           delta={state} remaining={convergence.earth} disabled={disabled} ru={ru} act={convergence.act} />}
         {tab === 'athlete' && athleteTab === 'partner' && returnFromPartnerReview && (
           <button type="button" className="x2-btn" style={{minHeight:44}} data-testid="wx-return-partner-preparation"
@@ -1608,7 +1618,7 @@ export function WaveX2CareerView({
             premiumAthlete={premiumAthlete}
             gearFocusRecovery={rematchPreparation}
             detailedKitTotals={detailedKitTotals}
-            earthTraining={completeRpg && convergence ? <EarthTraining credit={incremental ? EARTH_EFFORT + (incProgression(configOf(incremental.inc), incremental.inc).enduranceBonus?.(EARTH_EFFORT) ?? 0) : undefined} rpg={convergence.rpg} state={state}
+            earthTraining={completeRpg && convergence ? <EarthTraining staminaCareer={staminaCareer} credit={incremental ? EARTH_EFFORT + (incProgression(configOf(incremental.inc), incremental.inc).enduranceBonus?.(EARTH_EFFORT) ?? 0) : undefined} rpg={convergence.rpg} state={state}
               remaining={convergence.earth} disabled={disabled} act={convergence.act} t={t} ru={ru} trainerBudget={trainerBudget}/> : undefined}
             earthActive={completeRpg && convergence?.earth !== undefined}
             progressionPanel={premiumAthlete && convergence ? <details className="em2-progression" ref={node => {
@@ -1622,7 +1632,7 @@ export function WaveX2CareerView({
                 {availableSp(convergence.rpg) > 0 && <b>+{availableSp(convergence.rpg)} {t('to invest','к вложению')}</b>}
                 {convergence.earth !== undefined && <small>{t('Endurance','Выносливость')} · {Math.ceil(convergence.earth / 1000)}{t('s',' с')}</small>}
               </summary>
-              <LegacyAthlete integratedRpg={integratedRpg} cupWithRpg clubhouseCadence={clubhouse} directEarthTraining={completeRpg} rpg={convergence.rpg} delta={state} remaining={convergence.earth}
+              <LegacyAthlete staminaCareer={staminaCareer} integratedRpg={integratedRpg} cupWithRpg clubhouseCadence={clubhouse} directEarthTraining={completeRpg} rpg={convergence.rpg} delta={state} remaining={convergence.earth}
                 reviewPermanentAllocation={reviewAllocation}
                 comparePointPlans={reviewAllocation && convergence.athletePlan}
                 controlPlan={controlPlan}
@@ -1636,6 +1646,7 @@ export function WaveX2CareerView({
               <>
               {schoolPrepCue}
               <TalentWorkbench
+                staminaCareer={staminaCareer}
                 rpg={convergence.rpg}
                 delta={state}
                 disabled={disabled}
@@ -1687,7 +1698,7 @@ export function WaveX2CareerView({
             buildChoice={buildChoice}
             onBuildChoice={buildNamespace ? chooseBuild : undefined}
             preferKitAxis={careerBuild ? careerBuildKitAxis : undefined}
-            careerBuildCard={careerBuildNamespace && convergence ? <CareerBuildCard state={state} rpg={convergence.rpg}
+            careerBuildCard={careerBuildNamespace && convergence ? <CareerBuildCard staminaCareer={staminaCareer} state={state} rpg={convergence.rpg}
               build={careerBuild} onChoose={chooseCareerBuild} disabled={careerBuildBusy} ru={ru} t={t}
               trainerBudget={careerBuildDrillOpen ? trainerBudget : undefined}
               onTrain={careerBuildDrillOpen ? careerBuildTrain : undefined}
@@ -1812,8 +1823,8 @@ export function WaveX2CareerView({
           />
         )}
         {tab === 'matchday' && integratedRpg && convergence && !problemText && !onReopen && !state.tour?.active && !state.trialPartner &&
-          matchdayIntent?.live && !matchdayIntent.champion && !matchdayIntent.arenaEvent &&
-          <IntegratedLiveBuild rpg={convergence.rpg} racket={state.archive?.equipped.racket === BASE_RACKET_V1 ? state.archive?.racketChoiceV1?.selected : undefined} t={t} rivalName={matchdayIntent.rivalName}/>}
+          matchdayIntent?.live && !matchdayIntent.champion && !matchdayIntent.arenaEvent && (!staminaCareer || staminaMatchday) &&
+          <IntegratedLiveBuild staminaCareer={staminaMatchday} rpg={convergence.rpg} racket={state.archive?.equipped.racket === BASE_RACKET_V1 ? state.archive?.racketChoiceV1?.selected : undefined} t={t} rivalName={matchdayIntent.rivalName}/>}
         {tab === 'career' && clubhouse && !convergence?.cup && !onReopen && !problemText &&
           new URLSearchParams(location.search).get('cupRoad5') === '1' &&
           <CupEntryBlocked reason={cupBlocked} t={t} />}

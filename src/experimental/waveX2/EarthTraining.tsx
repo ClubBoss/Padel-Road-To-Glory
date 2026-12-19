@@ -1,4 +1,5 @@
 import { Mountain, Play, X } from 'lucide-react';
+import { staminaCareerBenefit } from './staminaCareerCopy';
 import { permanentRank, type RpgState } from '../../lib/legacies/progression';
 import { EARTH_EFFORT, type CandidateAction } from '../liveSettlement/candidateCareer';
 import type { DeltaState } from '../w19/deltaEngine';
@@ -7,7 +8,8 @@ import { EARTH_SESSION_SECONDS, earthTrainingGoal } from './earthTrainingProgres
 import { AthleteTrainerBudget, type AthleteTrainerBudgetControls } from '../incrementalV02/AthleteTrainerBudget';
 import { INC_VERSION_V2 } from '../incrementalV02/state';
 
-export function EarthTraining({credit = EARTH_EFFORT, rpg, state, remaining, disabled, act, t, ru = false, trainerBudget}: {
+export function EarthTraining({credit = EARTH_EFFORT, rpg, state, remaining, disabled, act, t, ru = false, trainerBudget, staminaCareer = false}: {
+  staminaCareer?: boolean;
   credit?: number; rpg: RpgState; state: DeltaState; remaining?: number; disabled: boolean;
   act: (action: CandidateAction) => void; t: T;
   ru?: boolean; trainerBudget?: AthleteTrainerBudgetControls;
@@ -26,9 +28,10 @@ export function EarthTraining({credit = EARTH_EFFORT, rpg, state, remaining, dis
         {goal && <progress aria-label={t('Endurance effort','Усилия на выносливость')} value={effort} max={goal}/>}
       </div>
     </div>
+    {staminaCareer && <small>{staminaCareerBenefit(t)}</small>}
     {remaining !== undefined
       ? <strong role="status">{state.draft ? t('Paused during match','Пауза на время матча') : t('Training','Тренировка')} · {Math.ceil(remaining/1000)}{t('s',' с')}</strong>
-      : <small>{otherActive ? t('Finish the active session first.','Сначала завершите текущее занятие.') : budget ? t('Completed drills build permanent Endurance rank.','Завершённые занятия повышают постоянный ранг выносливости.') : t('Can steady difficult returns after sustained movement.','Может снизить разброс сложных возвратов после долгого движения.')}</small>}
+      : <small>{otherActive ? t('Finish the active session first.','Сначала завершите текущее занятие.') : budget || staminaCareer ? t('Completed drills build permanent Endurance rank.','Завершённые занятия повышают постоянный ранг выносливости.') : t('Can steady difficult returns after sustained movement.','Может снизить разброс сложных возвратов после долгого движения.')}</small>}
     {remaining !== undefined && <small data-testid="earth-unfinished-note">{state.draft
       ? t('Waiting for the match to end.', 'Продолжится после окончания матча.')
       : t('Can finish while you’re away.', 'Может завершиться без вас.')} {t('Cancelling keeps earned effort only.', 'Отмена сохраняет только накопленные усилия.')}</small>}

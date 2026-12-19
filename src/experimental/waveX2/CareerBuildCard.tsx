@@ -1,4 +1,5 @@
 import type { PrimaryAxisId } from '../../core/types';
+import { staminaCareerBenefit } from './staminaCareerCopy';
 import { angleAccess, availableSp, type Axis, type RpgState } from '../../lib/legacies/progression';
 import type { DeltaState } from '../w19/deltaEngine';
 import { AthleteTrainerBudget, type AthleteTrainerBudgetControls } from '../incrementalV02/AthleteTrainerBudget';
@@ -22,7 +23,8 @@ export function buildName(build: CareerBuild, ru: boolean): string {
  * authorized action (free drill, live point, Soft Angle learn/review, trainer purchase with its own spend-or-save
  * quote, owned-kit fitting review). The choice itself is a local preference and changes nothing on court.
  */
-export function CareerBuildCard({ state, rpg, build, onChoose, onTrain, onAllocate, onReviewPoint, onLearnAngle, onReviewAngle, onEarth, onFitKit, trainerBudget, disabled, ru, t }: {
+export function CareerBuildCard({ state, rpg, build, onChoose, onTrain, onAllocate, onReviewPoint, onLearnAngle, onReviewAngle, onEarth, onFitKit, trainerBudget, disabled, ru, t, staminaCareer = false }: {
+  staminaCareer?: boolean;
   state: DeltaState;
   rpg?: RpgState;
   build?: CareerBuild;
@@ -71,7 +73,7 @@ export function CareerBuildCard({ state, rpg, build, onChoose, onTrain, onAlloca
           : t(`Endurance: live rank +${endurance.live} · Earth training complete`, `Выносливость: живой ранг +${endurance.live} · тренировка «Земли» завершена`)}</li>}
       </ul>
       {build === 'endurance' && <p className="x2-small" data-testid="wx-career-build-endurance-effect">
-        {t('In career Live sets, Endurance can steady hard stretched or off-glass returns after a long run in the same point. It adds no speed or reach. Its effect is still under evaluation.',
+        {staminaCareer ? staminaCareerBenefit(t) : t('In career Live sets, Endurance can steady hard stretched or off-glass returns after a long run in the same point. It adds no speed or reach. Its effect is still under evaluation.',
           'В живых сетах карьеры выносливость может снизить разброс трудных возвратов в растяжке или от стекла после долгого бега в розыгрыше. Скорости и радиуса не добавляет. Эффект ещё оценивается.')}</p>}
       {target && <p className="x2-small" data-testid="wx-career-build-target">
         {t(`Mastery direction: ${target.en} (${target.id}). Its court option is not released yet; your ranks already count toward it.`,

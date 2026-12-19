@@ -27,7 +27,7 @@ const offer: RacketChoiceV1 = { version: 1, caseIndex: 0, seq: 1, matchId: 'disp
 describe('Integrated Sporting RPG candidate UI', () => {
   it('offers Net Rush only in the integrated candidate, with locked, ready and equipped states', async () => {
     expect(await athlete(ready, false)).not.toContain('convergence-net-rush-block');
-    expect(await athlete(locked, true)).toContain('Locked · finish a set and raise permanent Agility');
+    expect(await athlete(locked, true)).toContain('Locked · finish 1 set and reach permanent Agility rank 1');
     const r = await athlete(ready, true);
     expect(r).toContain('Ready to learn · free');
     expect(r).toContain('Learn Net Rush · free');
@@ -120,5 +120,18 @@ describe('Live build read against the named pair', () => {
     expect(techniqueRivalLine(equipped, 'Mia & Leo', ru)).toContain('смешанная пара');
     expect(techniqueRivalLine(equipped, 'Unknown pair', en)).toBeUndefined();
     expect(integratedLiveBuildLines(equipped, undefined, en, 'Lina & Hugo').at(-1)).toContain('Against Lina & Hugo');
+  });
+});
+
+describe('local ordinary Live stamina explanations', () => {
+  it('shows the current effect even at rank zero and does not imply overriding Manual choice', () => {
+    const pilot = renderToStaticMarkup(<IntegratedLiveBuild rpg={freshRpg()} t={en} staminaCareer />);
+    expect(pilot).toContain('fatigue reduces shot power, movement speed and reach, and shot accuracy');
+    expect(pilot).toContain('Manual still follows your shot choice');
+    expect(pilot).not.toContain('Manual shots are never changed');
+    const russian = renderToStaticMarkup(<IntegratedLiveBuild rpg={freshRpg()} t={ru} staminaCareer />);
+    expect(russian).toContain('Высокая выносливость замедляет расход запаса');
+    const legacy = renderToStaticMarkup(<IntegratedLiveBuild rpg={freshRpg()} t={en} />);
+    expect(legacy).not.toContain('Higher Endurance spends less stamina');
   });
 });

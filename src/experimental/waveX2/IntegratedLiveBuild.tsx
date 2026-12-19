@@ -1,4 +1,5 @@
 import { CONTROL_RACKET_V1, POWER_RACKET_V1, type RacketModelChoiceV1 } from '../bplus/racketChoiceV1';
+import { staminaCareerBenefit } from './staminaCareerCopy';
 import { angleAccess, netRushAccess, permanentRank, techniqueTier, type RpgState, type TechniqueId } from '../../lib/legacies/progression';
 import type { T } from './waveX2Model';
 import { d23RivalProfilePair } from '../livePractice/d23RivalAdapter';
@@ -36,7 +37,7 @@ export function techniqueRivalLine(rpg: RpgState, rivalName: string | undefined,
     `Против ${rivalName}: смешанная пара. Приёмы срабатывают только там, где ответ соперникам становится труднее.`);
 }
 
-export function integratedLiveBuildLines(rpg: RpgState, racket: RacketModelChoiceV1 | undefined, t: T, rivalName?: string): string[] {
+export function integratedLiveBuildLines(rpg: RpgState, racket: RacketModelChoiceV1 | undefined, t: T, rivalName?: string, staminaCareer = false): string[] {
   const lines: string[] = [];
   const racketDepth = racketDepthCopy(racket,t);
   if (racketDepth) lines.push(t(`Racket: ${racketDepth.name} (${racketDepth.trade}). ${racketDepth.use}`,
@@ -54,21 +55,25 @@ export function integratedLiveBuildLines(rpg: RpgState, racket: RacketModelChoic
     lines.push(t(`Air · Net Rush, mastery ${tier}/3: ${tierSummary('rush', tier, t)}`, `Воздух · атака у сетки, мастерство ${tier}/3: ${tierSummary('rush', tier, t)}`));
   }
   const endurance = permanentRank(rpg, 'endurance');
-  if (endurance > 0) lines.push(t(`Earth · Endurance ${endurance}: steadier stretched or off-glass returns late in long points (under evaluation)`,
+  if (staminaCareer) lines.push(staminaCareerBenefit(t));
+  else if (endurance > 0) lines.push(t(`Earth · Endurance ${endurance}: steadier stretched or off-glass returns late in long points (under evaluation)`,
     `Земля · Выносливость ${endurance}: ровнее трудные возвраты в конце долгих розыгрышей (эффект оценивается)`));
   const rival = techniqueRivalLine(rpg, rivalName, t);
   if (rival) lines.push(rival);
   return lines;
 }
 
-export function IntegratedLiveBuild({ rpg, racket, t, rivalName }: { rpg: RpgState; racket?: RacketModelChoiceV1; t: T; rivalName?: string }) {
-  const lines = integratedLiveBuildLines(rpg, racket, t, rivalName);
+export function IntegratedLiveBuild({ rpg, racket, t, rivalName, staminaCareer = false }: { staminaCareer?: boolean; rpg: RpgState; racket?: RacketModelChoiceV1; t: T; rivalName?: string }) {
+  const lines = integratedLiveBuildLines(rpg, racket, t, rivalName, staminaCareer);
   return <section className="x2-card x2-small" data-testid="wx-integrated-live-build" aria-label={t('Live build for this set', 'Сборка на этот Live-сет')}>
     <strong>{t('Live build for this set', 'Сборка на этот Live-сет')}</strong>
     {lines.length ? <ul>{lines.map(line => <li key={line}>{line}</li>)}</ul>
       : <p>{t('Ordinary shots only. Learn and equip Soft Angle or Net Rush in Athlete, or choose your earned racket in Equipment.',
         'Только обычные удары. Изучите и оснастите «Мягкий угол» или атаку у сетки в разделе спортсмена, или выберите заработанную ракетку в экипировке.')}</p>}
-    <p>{racketDepthCopy(racket,t)
+    <p>{staminaCareer
+      ? t('Manual still follows your shot choice. Fatigue affects execution in Auto and Manual. Quick and protected matches keep their usual rules.',
+        'В ручном режиме удар по-прежнему выбираете вы. Усталость влияет на исполнение и в Авто, и в ручном режиме. Быстрые и защищённые матчи идут по обычным правилам.')
+      : racketDepthCopy(racket,t)
       ? t('The racket does not choose a Manual shot for you. Quick and title sets use their usual rules.',
         'Ракетка не выбирает удар за вас в ручном режиме. Быстрые и титульные сеты идут по обычным правилам.')
       : t('Manual shots are never changed. Quick and title sets use their usual rules.', 'Ручные удары не меняются. Быстрые и титульные сеты идут по обычным правилам.')}</p>

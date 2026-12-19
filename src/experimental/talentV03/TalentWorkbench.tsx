@@ -50,6 +50,7 @@ export interface TalentWorkbenchProps {
   delta: DeltaState;
   disabled: boolean;
   ru: boolean;
+  staminaCareer?: boolean;
   /** Namespace for isolated preview-only localStorage persistence (never touches IndexedDB saves). */
   storageNamespace?: string;
   /** Optional controlled initial preview build (for tests/fixtures). */
@@ -77,6 +78,7 @@ function CareerWorkbench({
   onTrainAxis,
   onOpenPartners,
   pointPlanReturn,
+  staminaCareer = false,
 }: TalentWorkbenchProps) {
   const uid = useId();
   const t = (en: string, local: string) => (ru ? local : en);
@@ -247,8 +249,10 @@ function CareerWorkbench({
 
         {closest && <button type="button" className="t3-link-btn" style={{ minHeight: 44 }} data-testid="t3-closest-route"
           onClick={() => focusNode(closest.node.id)}>
-          {t('Closest unlock', 'Ближайший узел')}: {pick(closest.node.name)}
+          {closest.engineGate === 'live' ? t('Closest unlock', 'Ближайший узел') : t('Closest preview unlock', 'Ближайший узел превью')}: {pick(closest.node.name)}
           {closest.totalRankMissing > 0 ? ` · ${t('ranks needed', 'нужно рангов')} ${closest.totalRankMissing}` : ` · ${t('ranks met', 'ранги набраны')}`}
+          {closest.liveSetsMissing > 0 && ` · ${t('finish 1 career set', 'завершите 1 сет карьеры')}`}
+          {inMatch && ` · ${t('changes after the set', 'изменения после сета')}`}
         </button>}
 
         <div className="t3-budgets">
@@ -628,12 +632,16 @@ function CareerWorkbench({
             {route.totalRankMissing > 0
               ? ` · ${t('permanent ranks still needed', 'нужно постоянных рангов')}: ${route.totalRankMissing}`
               : ` · ${t('ranks met', 'ранги набраны')}`}
+            {route.liveSetsMissing > 0 && ` · ${t('finish 1 career set', 'завершите 1 сет карьеры')}`}
             {route.talentPoints.need > 0 ? ` · ${t('preview points', 'очки превью')} ${route.talentPoints.free}/${route.talentPoints.need}` : ''}
           </p>}
           <p className="t3-route-gate">{route.engineGate === 'live'
             ? t('Live effect when learned, equipped and the shot qualifies.', 'Эффект в Live, если приём изучен, экипирован и подходит удару.')
             : route.engineGate === 'earth_hold'
-              ? t('Court effect: none. Endurance mechanics are on hold, so this stays a preview.', 'Эффект на корте: нет. Механика Выносливости на паузе, поэтому это только превью.')
+              ? (staminaCareer
+                ? t('This preview talent does not change ordinary Live stamina. Endurance rank does; this talent is not implemented on court.',
+                  'Этот талант превью не меняет запас в обычных Live-сетах. На него влияет ранг Выносливости; сам талант на корте не реализован.')
+                : t('Court effect: none. This preview talent is not implemented on court.', 'Эффекта на корте нет: этот талант превью не реализован.'))
               : t('Court effect: none yet. Needs a separately approved sporting version; earning ranks will not turn it on.', 'Эффект на корте: пока нет. Нужна отдельно утверждённая спортивная версия; ранги её не включат.')}</p>
         </div>
         {!wait && pointPlanReturn && selectedNode.liveBinding === 'soft_angle' && rpg.activeAngle &&

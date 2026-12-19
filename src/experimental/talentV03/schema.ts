@@ -128,8 +128,8 @@ export const TALENT_GRAPH_V1: TalentGraphConfigV1 = {
         ru: 'Подготовленный короткий удар с лёта по диагонали целится ближе.',
       },
       detailCopy: {
-        en: 'Live on-court technique. Uses your real progression: finish 1 set and raise permanent Control to learn free, then toggle equip with 1 live point. It can still miss or be returned.',
-        ru: 'Рабочий приём на корте. Подключён к реальному прогрессу: завершите 1 сет и поднимите постоянный Контроль, чтобы изучить бесплатно, затем оснащайте за 1 живое очко. Возможны ошибка или ответ соперника.',
+        en: 'Live on-court technique. Uses your real progression: finish 1 set and reach permanent Control rank 1 to learn free, then toggle equip with 1 live point. It can still miss or be returned.',
+        ru: 'Рабочий приём на корте. Подключён к реальному прогрессу: завершите 1 сет и достигните постоянного ранга Контроля 1, чтобы изучить бесплатно, затем оснащайте за 1 живое очко. Возможны ошибка или ответ соперника.',
       },
       minPermanent: { control: 1 },
       requiresNodes: [],
@@ -355,8 +355,8 @@ export const TALENT_GRAPH_V1: TalentGraphConfigV1 = {
         ru: 'Концепт-вершина: выдержка в самых длинных розыгрышах.',
       },
       detailCopy: {
-        en: 'Future Earth capstone concept. Awaits approved V0.3 Endurance mechanics; zero physics changes in this prototype.',
-        ru: 'Концепт вершины Земли. Ждёт утверждения механики Выносливости V0.3; физика в этом прототипе не меняется.',
+        en: 'Future Earth capstone concept. This preview talent has no on-court effect.',
+        ru: 'Концепт вершины Земли. Этот талант превью не действует на корте.',
       },
       minPermanent: { endurance: 3 },
       requiresNodes: ['earth_deep_reset'],

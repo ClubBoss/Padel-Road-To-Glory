@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allocate, creditSet, freshRpg } from '../../lib/legacies/progression';
+import { allocate, creditSet, creditTraining, freshRpg } from '../../lib/legacies/progression';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { allocatePreviewNode, freshTalentBuildV1 } from './planner';
 import { closestMasteryRoute, engineGateOf, masteryRouteOf } from './masteryPath';
@@ -36,5 +36,23 @@ describe('mastery route (read-only precise gates)', () => {
     expect(closest).toBeDefined();
     expect(closest!.unlocked).toBe(false);
     expect(JSON.stringify([rpg, plan])).toBe(snapshot);
+  });
+});
+
+describe('live technique route matches its actual eligibility', () => {
+  it('does not count base Control or an Endurance point toward live Soft Angle', () => {
+    const rpg = allocate(creditSet(freshRpg(), { id: 's1', won: true }), 'endurance');
+    const soft = node('water_soft_angle');
+    const route = masteryRouteOf(soft, rpg, delta, freshTalentBuildV1());
+    expect(route.rankDeficit.control).toEqual({ need: 1, have: 0, missing: 1 });
+    expect(route.totalRankMissing).toBe(1);
+    expect(route.liveSetsMissing).toBe(0);
+    expect(closestMasteryRoute(rpg, delta, freshTalentBuildV1())?.node.id).toBe('water_soft_angle');
+  });
+  it('surfaces the first-set requirement even when Control is trained first', () => {
+    const rpg = creditTraining(freshRpg(), { id: 'drill', axis: 'control', effort: 30 });
+    const route = masteryRouteOf(node('water_soft_angle'), rpg, delta, freshTalentBuildV1());
+    expect(route.totalRankMissing).toBe(0);
+    expect(route.liveSetsMissing).toBe(1);
   });
 });

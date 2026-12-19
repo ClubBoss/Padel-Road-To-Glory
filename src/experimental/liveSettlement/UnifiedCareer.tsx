@@ -555,7 +555,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
           ? model => { const a = state.archive!; void change({type:'choose-racket-v1',reviewed:a.racketChoiceV1!,model,revision:a.revision}); }
           : undefined}
         showRacketChoice={racketChoiceV1 || integratedRpgV1}
-        integratedRpg={integratedRpgV1}
+        integratedRpg={integratedRpgV1} staminaCareer={staminaCareer}
         closure={closure}
         experience={experience}
         premium2={premium2}
