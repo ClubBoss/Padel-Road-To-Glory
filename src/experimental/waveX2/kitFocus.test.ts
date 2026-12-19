@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import type { DeltaState } from '../w19/deltaEngine';
 import { focusKitFitting, focusableAxes, kitLean } from './kitFocus';
-import { applyKitFitting, kitFittingPreview } from './kitFitting';
+import { applyKitFitting, createKitFitting, kitFittingPreview } from './kitFitting';
 
 function fixture(): DeltaState {
   const base = createArchiveCareer(1000, 'sport-stable');
@@ -40,4 +40,37 @@ describe('goal-focused owned kit fitting', () => {
     expect(focusKitFitting({ ...state, draft: {} as NonNullable<DeltaState['draft']> }, 'power')).toBeUndefined();
     expect(focusKitFitting({ ...state, archive: undefined }, 'power')).toBeUndefined();
   });
+});
+
+it('fills only untouched fitting slots for a role without replacing a chosen item or taking a new match',()=>{
+  const s=fixture(), before=JSON.stringify(s);
+  // Keep deliberately chosen grip regardless of what the Agility auto-fit would propose.
+  const ownedChoice=createKitFitting(s,{overgrip:'1:overgrip:rare'})!;
+  const next=focusKitFitting(s,'agility',ownedChoice)!;
+  expect(next.changes).toEqual({overgrip:'1:overgrip:rare',shoes:'1:shoes:rare',racket:'1:racket:rare'});
+  const baseline=kitFittingPreview(s,ownedChoice)!;
+  const proposed=kitFittingPreview(s,next)!;
+  expect(proposed.projected.control).toBeGreaterThan(baseline.projected.control);
+  expect(proposed.projected.agility).toBeGreaterThan(baseline.projected.agility);
+  expect(JSON.stringify(s)).toBe(before);
+  const equipped=applyKitFitting(s,next);
+  expect(equipped.archive?.equipped).toEqual(proposed.after);
+  expect(equipped.archive?.owned).toEqual(s.archive?.owned);
+  expect(equipped.archive?.ppHalf).toBe(s.archive?.ppHalf);
+  expect(equipped.athlete.economy).toBe(s.athlete.economy);
+  expect(equipped.matchSeq).toBe(s.matchSeq);
+  expect(applyKitFitting(equipped,next)).toBe(equipped);
+});
+
+it('does not replace a purposely selected lower Agility item, show a duplicate fill, or salvage a stale fitting',()=>{
+  const s=fixture();
+  const base={...s,archive:{...s.archive!,equipped:{...s.archive!.equipped,shoes:undefined}}};
+  const handPicked=createKitFitting(base,{shoes:'1:shoes:common',racket:'1:racket:rare'})!;
+  expect(focusKitFitting(base,'agility',handPicked)).toBeUndefined();
+  expect(focusableAxes(base,handPicked)).toEqual(['power','control']);
+  const control=focusKitFitting(base,'control',handPicked)!;
+  expect(control.changes).toMatchObject({shoes:'1:shoes:common',racket:'1:racket:rare',overgrip:'1:overgrip:rare',wristband:'1:wristband:common'});
+  const stale={...base,archive:{...base.archive,revision:base.archive.revision+1}};
+  expect(focusKitFitting(stale,'control',handPicked)).toBeUndefined();
+  expect(focusKitFitting(base,'control',{...handPicked,changes:{shoes:'1:shoes:epic'}})).toBeUndefined();
 });

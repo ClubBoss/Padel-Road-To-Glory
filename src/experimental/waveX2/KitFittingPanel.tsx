@@ -33,6 +33,7 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
   const preview = request && !saved ? kitFittingPreview(state, request.kit) : undefined;
   const waiting = phase === 'saving' || (phase === 'reported' && !saved && Boolean(preview) && sameTarget);
   const alternate = saved && comparison && sameTarget ? nextComparedKit(state, comparison) : undefined;
+  const focusChoices = !saved && sameTarget && (!request || preview) ? focusableAxes(state, request?.kit) : [];
   if (slots.length < 2 && !request) return null;
   const wornLean = kitLean(state.archive?.equipped ?? {});
   const leanText = wornLean.lean === 'empty' ? t('Worn kit has no recorded bonuses.', 'У надетого комплекта нет учтённых бонусов.')
@@ -89,14 +90,16 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
           </label>;
         })}
       </div>
-      {!saved && focusableAxes(state).length > 0 && <div data-testid="wx-kit-focus">
+      {focusChoices.length > 0 && <div data-testid="wx-kit-focus">
         <p className="x2-small" data-testid="wx-kit-lean">{leanText}</p>
-        <p className="x2-small">{t('Or review owned upgrades for one goal:', 'Или посмотрите свои улучшения под одну цель:')}</p>
+        <p className="x2-small">{request
+          ? t('Own choices stay. Fill other slots for one goal:', 'Выбранные вещи останутся. Дополните другие слоты под цель:')
+          : t('Or review owned upgrades for one goal:', 'Или посмотрите свои улучшения под одну цель:')}</p>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-          {[...focusableAxes(state)].sort((a, b) => Number(b === preferAxis) - Number(a === preferAxis)).map(axis => <button key={axis} type="button" className="x2-btn is-small is-quiet"
+          {[...focusChoices].sort((a, b) => Number(b === preferAxis) - Number(a === preferAxis)).map(axis => <button key={axis} type="button" className="x2-btn is-small is-quiet"
             style={{ minHeight: 44 }} data-testid={`wx-kit-focus-${axis}`} disabled={disabled || waiting || !sameTarget}
             onClick={() => {
-              const fitting = focusKitFitting(state, axis);
+              const fitting = focusKitFitting(state, axis, request?.kit);
               if (!fitting || disabled || pending.current || waiting || !sameTarget) return;
               setComparison(undefined);
               setPhase(undefined);

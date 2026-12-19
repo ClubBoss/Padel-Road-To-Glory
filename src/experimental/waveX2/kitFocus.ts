@@ -1,7 +1,7 @@
 import { ARCHIVE_SLOTS, archiveModel, type ArchiveLoadout } from '../bplus/archive';
 import { DELTA_AXES, type DeltaState } from '../w19/deltaEngine';
 import { gearValue } from './gearCompare';
-import { createKitFitting, kitFittingSlots, type KitFitting } from './kitFitting';
+import { createKitFitting, kitFittingPreview, kitFittingSlots, type KitFitting } from './kitFitting';
 
 export type KitAxis = typeof DELTA_AXES[number];
 type Bonus = Record<KitAxis, number>;
@@ -25,14 +25,16 @@ export function kitLean(kit: Readonly<ArchiveLoadout>): { lean: KitAxis | 'balan
 /**
  * One owned-only fitting that raises a single chosen axis: in each slot that actually carries the axis,
  * take the owned alternative with the largest strictly higher bonus on it. Slots that do not feed the
- * axis are left untouched, so no other worn slot is silently traded away. Review/apply stays with the
- * existing fitting flow; this only proposes a selection.
+ * axis are left untouched. When continuing an exact preview, even a better alternative cannot
+ * replace an already selected item. Review/apply stays with the existing fitting authority.
  */
-export function focusKitFitting(state: DeltaState, axis: KitAxis): KitFitting | undefined {
+export function focusKitFitting(state: DeltaState, axis: KitAxis, selected?: KitFitting): KitFitting | undefined {
   const archive = state.archive;
-  if (!archive) return;
-  const changes: ArchiveLoadout = {};
+  if (!archive || (selected && !kitFittingPreview(state,selected))) return;
+  const changes: ArchiveLoadout = { ...selected?.changes };
+  let added = false;
   for (const { slot, models } of kitFittingSlots(state)) {
+    if (changes[slot]) continue;
     const worn = archive.equipped[slot];
     const base = worn ? archiveModel(worn).bonus[axis] : 0;
     let best: Id | undefined, bestValue = base;
@@ -40,11 +42,11 @@ export function focusKitFitting(state: DeltaState, axis: KitAxis): KitFitting | 
       const value = archiveModel(id).bonus[axis];
       if (value > bestValue + 1e-9) { best = id as Id; bestValue = value; }
     }
-    if (best) changes[slot] = best;
+    if (best) { changes[slot] = best; added = true; }
   }
-  return Object.keys(changes).length ? createKitFitting(state, changes) : undefined;
+  return added ? createKitFitting(state, changes, selected?.scope) : undefined;
 }
 
 /** Axes that have an available owned upgrade, in display order. */
-export const focusableAxes = (state: DeltaState): KitAxis[] =>
-  DELTA_AXES.filter(axis => focusKitFitting(state, axis));
+export const focusableAxes = (state: DeltaState, selected?: KitFitting): KitAxis[] =>
+  DELTA_AXES.filter(axis => focusKitFitting(state, axis, selected));
