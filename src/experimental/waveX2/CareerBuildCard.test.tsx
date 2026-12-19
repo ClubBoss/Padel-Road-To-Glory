@@ -1,9 +1,10 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { freshRpg } from '../../lib/legacies/progression';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { CareerBuildCard, HomeBuildStrip, ResultBuildStep } from './CareerBuildCard';
 import { MatchBuildsPanel } from './MatchBuildsPanel';
+import { saveMatchRecipe } from './careerBuild';
 
 const t = (en: string) => en;
 const state = createArchiveCareer(1234, 'sport-stable');
@@ -87,4 +88,30 @@ it('carries only the exact ordinary Live preparation on the existing Result buil
   const view = readFileSync(new URL('./WaveX2CareerView.tsx',import.meta.url),'utf8');
   const open = view.slice(view.indexOf('buildStep={careerBuildNamespace'),view.indexOf('story={<LivingStoryTeaser'));
   expect(open).toMatch(/if \(winDevelopment \|\| \(!rewardInfo\.won && lossSetupReview\?\.development === 'live' && !lossSetupReview\.champion\)\)\s*prepareFromResult\(true\);[\s\S]*?onDismissReward\(\);\s*goFromControl\('athlete', keyboard, 'training'\)/);
+});
+
+it('renders Air and ordinary choices in the existing A/B slots only behind atomic confirmation', () => {
+  const data = new Map<string,string>();
+  const localStorage = {getItem: (k:string) => data.get(k) ?? null, setItem:(k:string,v:string)=>void data.set(k,v), removeItem:(k:string)=>void data.delete(k)};
+  const kit = {racket:'2:racket:rare'} as const;
+  const stocked = {...state,archive:{...state.archive!,owned:[kit.racket],equipped:kit}};
+  const earned = {...freshRpg(),xp:160,sets:16,ranks:{power:2,agility:3,control:2,endurance:0},learnedNetRush:true as const};
+  const now = stocked.athlete.createdAtMs;
+  expect(saveMatchRecipe('qa',now,'A',{plan:'patient_defense',side:'left',kit,technique:'rush'},localStorage)).toBe(true);
+  expect(saveMatchRecipe('qa',now,'B',{plan:'balanced',side:'right',kit,technique:'none'},localStorage)).toBe(true);
+  const base = {state:stocked,namespace:'qa',plan:'balanced' as const,sideAvailable:true,disabled:false,
+    onStage:()=>undefined,confirmKit:async()=>true,ru:false,t};
+  vi.stubGlobal('window',{localStorage});
+  try {
+    const html = renderToStaticMarkup(<MatchBuildsPanel {...base} rpg={earned} fluency={{rush:true}} confirmRecipe={async()=>true}/>);
+    expect(html).toMatch(/data-testid="wx-match-build-A" data-state="ready" data-technique="rush" data-racket="2:racket:rare"/);
+    expect(html).toContain('Net Rush 2/3');
+    expect(html).toContain('Ordinary shots only');
+    expect(html).toContain('Racket P/A/C');
+    expect(html).toContain('wx-match-build-use-A');
+    const stale = renderToStaticMarkup(<MatchBuildsPanel {...base} rpg={earned} confirmRecipe={async()=>true}/>);
+    expect(stale).toMatch(/data-testid="wx-match-build-A" data-state="stale"/);
+    expect(stale).not.toContain('wx-match-build-use-A');
+    expect(renderToStaticMarkup(<MatchBuildsPanel {...base}/>)).not.toContain('wx-match-build-use-A');
+  } finally { vi.unstubAllGlobals(); }
 });

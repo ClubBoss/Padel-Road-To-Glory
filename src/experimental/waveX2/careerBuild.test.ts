@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { allocate, availableSp, creditSet, creditTraining, freshRpg, learnAngle, toggleAngle, type RpgState } from '../../lib/legacies/progression';
+import { BASE_RACKET_V1, CONTROL_RACKET_V2, POWER_RACKET_V2 } from '../bplus/racketChoiceV1';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { readPreparationTarget, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
 import { applyKitFitting } from './kitFitting';
 import {
   buildAxes, buildLiveAxes, buildSteps, enduranceProgress, careerBuildEnabled, recipePreparationUpdate, readCareerBuild, readMatchRecipes, reviewMatchRecipe, sameRecipe,
-  saveMatchRecipe, writeCareerBuild, type MatchRecipe,
+  projectMatchRecipe, recipeRacketModel, recipeTechnique, saveMatchRecipe, writeCareerBuild, type MatchRecipe,
 } from './careerBuild';
 
 const A = { overgrip: '1:overgrip:rare', shorts: '2:shorts:rare' } as const;
@@ -147,9 +148,9 @@ describe('portable match builds', () => {
     expect(reviewMatchRecipe(s, a, true)).toMatchObject({ kind: 'ready', kit: 'current' });
     expect(readMatchRecipes('ns', s.athlete.createdAtMs + 1, p)).toEqual({});
     const id = [...p.m.keys()][0]!;
-    p.m.set(id, JSON.stringify({ version: 2, career: s.athlete.createdAtMs, recipes: {} }));
+    p.m.set(id, JSON.stringify({ version: 3, career: s.athlete.createdAtMs, recipes: {} }));
     expect(saveMatchRecipe('ns', s.athlete.createdAtMs, 'B', recipe(B), p)).toBe(false);
-    expect(JSON.parse(p.m.get(id)!).version).toBe(2);
+    expect(JSON.parse(p.m.get(id)!).version).toBe(3);
     expect(saveMatchRecipe('ns', s.athlete.createdAtMs, 'A', { plan: 'smash' as never, kit: A }, p)).toBe(false);
     expect(saveMatchRecipe('ns', s.athlete.createdAtMs, 'A', recipe({ shorts: '1:overgrip:rare' } as never), p)).toBe(false);
   });
@@ -164,4 +165,65 @@ it('stores plan and side together in one existing preparation preference, and ke
   expect(recipePreparationUpdate(target,false,true,true,'net_pressure','left')).toBeUndefined();
   expect(recipePreparationUpdate(target,true,false,true,'net_pressure','left')).toBeUndefined();
   expect(recipePreparationUpdate(target,true,true,false,'net_pressure','left')?.side).toBe('right');
+});
+
+describe('integrated ordinary Live recipes', () => {
+  const first = {...A, racket: BASE_RACKET_V1};
+  const second = {...B, racket: '2:racket:rare'} as const;
+  const id = '1234567890abcd';
+  const profile = (rush = false): RpgState => ({...freshRpg(), xp:170, sets:16, earnedSets:[id],
+    ranks:{power:2,control:2,agility:3,endurance:0}, learnedAngle:true, learnedNetRush:true,
+    ...(rush ? {activeNetRush:true as const} : {})});
+  function stocked() {
+    const s = fixture();
+    return {...s, archive:{...s.archive!, equipped:first, owned:[...s.archive!.owned, BASE_RACKET_V1, second.racket],
+      cases:[{kind:'earned',tier:1,seq:1,milestone:'milestone:first-win',
+        draws:[{id:BASE_RACKET_V1,duplicate:false}],ppHalf:0,cashCents:0}] as NonNullable<typeof s.archive>['cases'],
+      racketChoiceV1:{version:2 as const,issuedUnder:'integrated-rpg-v5' as const, selected:POWER_RACKET_V2,seq:1,caseIndex:0,matchId:id}}};
+  }
+  it('keeps additive fields in the existing slots and never treats an old omitted technique as none', () => {
+    const s = stocked(), p = store(), rpg = profile(true);
+    const rawA: MatchRecipe = {plan:'net_pressure',side:'left',kit:first,technique:'rush',racketModel:POWER_RACKET_V2};
+    const rawB: MatchRecipe = {plan:'patient_defense',side:'right',kit:second,technique:'none'};
+    expect(recipeTechnique(rpg)).toBe('rush');
+    expect(recipeRacketModel(s,rpg,first)).toBe(POWER_RACKET_V2);
+    const legacy: MatchRecipe = {plan:'balanced',kit:{}};
+    expect(saveMatchRecipe('ns',s.athlete.createdAtMs,'B',legacy,p)).toBe(true);
+    expect(JSON.parse([...p.m.values()][0]!).version).toBe(1);
+    expect(saveMatchRecipe('ns',s.athlete.createdAtMs,'A',rawA,p)).toBe(true);
+    expect(JSON.parse([...p.m.values()][0]!).version).toBe(2);
+    expect(readMatchRecipes('ns',s.athlete.createdAtMs,p)).toEqual({A:rawA,B:legacy});
+    expect(saveMatchRecipe('ns',s.athlete.createdAtMs,'B',rawB,p)).toBe(true);
+    expect(readMatchRecipes('ns',s.athlete.createdAtMs,p)).toEqual({A:rawA,B:rawB});
+    expect(saveMatchRecipe('ns',s.athlete.createdAtMs,'B',{...rawB,technique:'unexpected'} as never,p)).toBe(false);
+    const old: MatchRecipe = {plan:'balanced',kit:{}};
+    expect(projectMatchRecipe(s,rpg,old,true)).toEqual({state:s,rpg});
+    expect(sameRecipe(old,{...old,technique:'none'})).toBe(true);
+    expect(sameRecipe(rawA,{...rawA,technique:'none'})).toBe(false);
+  });
+  it('validates every part before proposing a combined A/B mutation and preserves inventory, rewards and saved tuning', () => {
+    const s = stocked(), base = profile(true), before = JSON.stringify([s,base]);
+    const quiet: MatchRecipe = {plan:'patient_defense',side:'right',kit:second,technique:'none'};
+    const attack: MatchRecipe = {plan:'net_pressure',side:'left',kit:first,technique:'rush',racketModel:POWER_RACKET_V2};
+    const b = projectMatchRecipe(s,base,quiet,true)!;
+    expect(b.state.archive?.equipped).toEqual(second);
+    expect(b.rpg.activeNetRush).toBeUndefined();
+    expect(availableSp(b.rpg)).toBe(1);
+    expect(projectMatchRecipe(b.state,b.rpg,attack,true)).toBeUndefined();
+    expect(projectMatchRecipe(b.state,b.rpg,{...attack,technique:'angle'},true,{angle:true,rush:true})).toBeUndefined();
+    expect(projectMatchRecipe(b.state,b.rpg,{...attack,racketModel:CONTROL_RACKET_V2},true,{rush:true})).toBeUndefined();
+    expect(projectMatchRecipe(b.state,{...b.rpg,earnedSets:['other']},attack,true,{rush:true})).toBeUndefined();
+    expect(projectMatchRecipe(b.state,b.rpg,attack,false,{rush:true})).toBeUndefined();
+    expect(projectMatchRecipe({...s,archive:{...s.archive!,owned:[BASE_RACKET_V1,...Object.values(A)]}},base,quiet,true)).toBeUndefined();
+    const a = projectMatchRecipe(b.state,b.rpg,attack,true,{rush:true})!;
+    expect(a.state.archive?.equipped).toEqual(first);
+    expect(a.state.archive?.owned).toEqual(s.archive!.owned);
+    expect(a.state.archive?.racketChoiceV1).toEqual(s.archive!.racketChoiceV1);
+    expect(a.state.athlete).toEqual(s.athlete);
+    expect(a.rpg).toEqual(base);
+    expect(a.state.draft).toBeNull();
+    expect(JSON.stringify([s,base])).toBe(before);
+    expect(reviewMatchRecipe(s,attack,true).kind).toBe('stale');
+    expect(reviewMatchRecipe(s,attack,true,base).kind).toBe('ready');
+  });
 });

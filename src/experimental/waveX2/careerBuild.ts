@@ -1,10 +1,14 @@
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { PrimaryAxisId } from '../../core/types';
-import { allocate, angleAccess, availableSp, permanentRank, type Axis, type RpgState } from '../../lib/legacies/progression';
+import { allocate, angleAccess, availableSp, permanentRank, toggleAngle, toggleNetRush, type Axis, type RpgState } from '../../lib/legacies/progression';
 import { ARCHIVE_SLOTS, archiveModel, type ArchiveLoadout } from '../bplus/archive';
+import { BASE_RACKET_V1, isLiveRacketVariantV1, readRacketChoiceV1, type RacketModelChoiceV1 } from '../bplus/racketChoiceV1';
+import { applyLiveSpecialization } from '../talentV03/liveSpecialization';
+import type { SpecializationFluency } from '../talentV03/LiveSpecializations';
 import { DEVELOPMENT_CAP } from '../v10c/development';
 import type { DeltaState } from '../w19/deltaEngine';
 import { focusKitFitting } from './kitFocus';
+import { applyKitFitting, ordinaryCollectionFittingAvailable } from './kitFitting';
 import { reviewKitPreset } from './ownedKitPresets';
 import { earthTrainingGoal } from './earthTrainingProgress';
 import type { PreparationTarget } from './rematchPreparation';
@@ -137,12 +141,19 @@ export function buildSteps(state: DeltaState, rpg: RpgState | undefined, build: 
   return { drillAxis, pointAxis, learnAngle, pointNeedsTechniqueReview, angleReview, earthDrill, kitAxis };
 }
 
-// ---------- Portable match builds (Mastery v2 X1 preparation function, plan/side/owned kit only) ----------
+// ---------- Portable ordinary Live builds (existing A/B slots; optional exact talent & tuning pins) ----------
 
 export const MATCH_PLANS: readonly MatchPlan[] = ['balanced', 'net_pressure', 'patient_defense'];
 export type RecipeSlot = 'A' | 'B';
-/** `kit` empty means the build keeps whatever kit is worn (only plan and side are staged). */
-export type MatchRecipe = Readonly<{ plan: MatchPlan; side?: 'left' | 'right'; kit: Readonly<ArchiveLoadout> }>;
+/** Legacy slots omit technique and racketModel, meaning keep the current talent and tuning.
+ * The tuning pin is an assertion of the one already earned Backyard model, never an equip/retune action. */
+export type RecipeTechnique = 'none' | 'angle' | 'rush' | 'both';
+const RECIPE_TECHNIQUES: readonly RecipeTechnique[] = ['none','angle','rush','both'];
+export type MatchRecipe = Readonly<{
+  plan: MatchPlan; side?: 'left' | 'right'; kit: Readonly<ArchiveLoadout>;
+  technique?: RecipeTechnique; racketModel?: RacketModelChoiceV1;
+}>;
+export type { SpecializationFluency };
 type Recipes = Partial<Record<RecipeSlot, MatchRecipe>>;
 
 function catalogKit(value: unknown): value is ArchiveLoadout {
@@ -151,22 +162,30 @@ function catalogKit(value: unknown): value is ArchiveLoadout {
     archiveModel(id as Parameters<typeof archiveModel>[0])?.slot === slot);
 }
 function validRecipe(value: unknown): value is MatchRecipe {
-  return object(value) && MATCH_PLANS.includes(value.plan as MatchPlan) &&
-    (value.side === undefined || value.side === 'left' || value.side === 'right') &&
-    (catalogKit(value.kit) || (object(value.kit) && Object.keys(value.kit).length === 0));
+  if (!object(value) || !Object.hasOwn(value,'plan') || !Object.hasOwn(value,'kit') ||
+      Object.keys(value).some(key => !['plan','side','kit','technique','racketModel'].includes(key)) ||
+      !MATCH_PLANS.includes(value.plan as MatchPlan) ||
+      (value.side !== undefined && value.side !== 'left' && value.side !== 'right') ||
+      !(catalogKit(value.kit) || (object(value.kit) && Object.keys(value.kit).length === 0))) return false;
+  const kit = value.kit as ArchiveLoadout;
+  return (!Object.hasOwn(value,'technique') || RECIPE_TECHNIQUES.includes(value.technique as RecipeTechnique)) &&
+    (!Object.hasOwn(value,'racketModel') || kit.racket === BASE_RACKET_V1 &&
+      (value.racketModel === BASE_RACKET_V1 || isLiveRacketVariantV1(value.racketModel, true, true)));
 }
 
-function decodeRecipes(raw: string | null, career: number): Recipes | undefined {
-  if (raw === null) return {};
+type RecipeEnvelope = {version: 1 | 2; recipes: Recipes};
+function decodeRecipes(raw: string | null, career: number): RecipeEnvelope | undefined {
+  if (raw === null) return {version:1, recipes:{}};
   const data: unknown = JSON.parse(raw);
-  if (!object(data) || data.version !== 1 || data.career !== career || !object(data.recipes) ||
-      Object.entries(data.recipes).some(([slot, r]) => (slot !== 'A' && slot !== 'B') || !validRecipe(r))) return;
-  return data.recipes as Recipes;
+  if (!object(data) || (data.version !== 1 && data.version !== 2) || data.career !== career || !object(data.recipes) ||
+      Object.entries(data.recipes).some(([slot, r]) => (slot !== 'A' && slot !== 'B') || !validRecipe(r) ||
+        (data.version === 1 && (r.technique !== undefined || r.racketModel !== undefined)))) return;
+  return {version:data.version, recipes:data.recipes as Recipes};
 }
 
 export function readMatchRecipes(namespace: string | undefined, career: number, storage?: Read): Recipes {
   if (!namespace || !Number.isSafeInteger(career)) return {};
-  try { return decodeRecipes((storage ?? window.localStorage).getItem(recipeKey(namespace, career)), career) ?? {}; }
+  try { return decodeRecipes((storage ?? window.localStorage).getItem(recipeKey(namespace, career)), career)?.recipes ?? {}; }
   catch { return {}; }
 }
 
@@ -177,8 +196,12 @@ export function saveMatchRecipe(namespace: string | undefined, career: number, s
     const target = storage ?? window.localStorage, id = recipeKey(namespace, career);
     const current = decodeRecipes(target.getItem(id), career);
     if (!current) return false;
-    const clean: MatchRecipe = { plan: recipe.plan, ...(recipe.side ? { side: recipe.side } : {}), kit: { ...recipe.kit } };
-    const raw = JSON.stringify({ version: 1, career, recipes: { ...current, [slot]: clean } });
+    const clean: MatchRecipe = { plan: recipe.plan, ...(recipe.side ? { side: recipe.side } : {}), kit: { ...recipe.kit },
+      ...(recipe.technique === undefined ? {} : {technique:recipe.technique}),
+      ...(recipe.racketModel === undefined ? {} : {racketModel:recipe.racketModel}) };
+    // Old code deliberately does not apply a newer slot partially on rollback.
+    const version = current.version === 2 || clean.technique !== undefined || clean.racketModel !== undefined ? 2 : 1;
+    const raw = JSON.stringify({ version, career, recipes: { ...current.recipes, [slot]: clean } });
     target.setItem(id, raw);
     return target.getItem(id) === raw;
   } catch { return false; }
@@ -189,20 +212,64 @@ export type RecipeReview =
   | { kind: 'ready'; recipe: MatchRecipe; kit: 'review'; fitting: NonNullable<ReturnType<typeof reviewKitPreset>> & { kind: 'review' } }
   | { kind: 'stale'; recipe: MatchRecipe };
 
-/**
- * Revalidate a saved build against the current career before anything is staged. The kit must still be
- * owned and reachable with the existing equip action; otherwise the whole recipe is stale (no partial apply).
- */
-export function reviewMatchRecipe(state: DeltaState, recipe: MatchRecipe, sideAvailable: boolean): RecipeReview {
-  if (recipe.side && !sideAvailable) return { kind: 'stale', recipe };
+function reviewRecipeKit(state: DeltaState, recipe: MatchRecipe, sideAvailable: boolean): RecipeReview {
+  if (!validRecipe(recipe) || (recipe.side && !sideAvailable)) return { kind: 'stale', recipe };
   if (!Object.keys(recipe.kit).length) return { kind: 'ready', recipe, kit: 'current' };
   const kit = reviewKitPreset(state, recipe.kit);
   if (!kit) return { kind: 'stale', recipe };
   return kit.kind === 'current' ? { kind: 'ready', recipe, kit: 'current' } : { kind: 'ready', recipe, kit: 'review', fitting: kit };
 }
 
+export function recipeTechnique(rpg: RpgState): RecipeTechnique {
+  return rpg.activeAngle ? rpg.activeNetRush ? 'both' : 'angle' : rpg.activeNetRush ? 'rush' : 'none';
+}
+
+export function recipeRacketModel(state: DeltaState, rpg: RpgState, kit: MatchRecipe['kit']): RacketModelChoiceV1 | undefined {
+  const archive = state.archive;
+  if (kit.racket !== BASE_RACKET_V1 || archive?.mode !== 'sport-stable' || !archive.owned.includes(BASE_RACKET_V1)) return;
+  if (archive.racketChoiceV1 === undefined) return BASE_RACKET_V1;
+  const offer = readRacketChoiceV1(archive.racketChoiceV1, archive);
+  if (!offer || rpg.earnedSets[offer.seq - 1] !== offer.matchId) return;
+  return offer.selected ?? BASE_RACKET_V1;
+}
+
+/** Project both persistent slices before the existing authority commits them together once.
+ * Caller also binds the review to a current authenticated ordinary Live reservation context.
+ * Legacy omitted technique is not equivalent to an explicit request for ordinary shots only. */
+export function projectMatchRecipe(state: DeltaState, rpg: RpgState, recipe: MatchRecipe, sideAvailable: boolean,
+  fluency?: SpecializationFluency): {state: DeltaState; rpg: RpgState} | undefined {
+  if (!ordinaryCollectionFittingAvailable(state) || state.archive?.mode !== 'sport-stable') return;
+  const review = reviewRecipeKit(state, recipe, sideAvailable);
+  if (review.kind !== 'ready') return;
+  if (recipe.racketModel !== undefined && recipeRacketModel(state, rpg, recipe.kit) !== recipe.racketModel) return;
+  let nextRpg = rpg;
+  if (recipe.technique !== undefined && recipe.technique !== recipeTechnique(rpg)) {
+    if (recipe.technique === 'none') {
+      if (nextRpg.activeAngle) nextRpg = toggleAngle(nextRpg);
+      if (nextRpg.activeNetRush) nextRpg = toggleNetRush(nextRpg);
+    } else if (recipe.technique === 'rush') {
+      nextRpg = applyLiveSpecialization(rpg, 'rush', fluency?.rush === true);
+    } else return; // Wave 3 does not activate unapproved Water/dual recipes.
+    if (recipeTechnique(nextRpg) !== recipe.technique || availableSp(nextRpg) < 0) return;
+  }
+  const nextState = review.kit === 'review' ? applyKitFitting(state, review.fitting.fitting) : state;
+  if (review.kit === 'review' && nextState === state) return;
+  return {state:nextState, rpg:nextRpg};
+}
+
+/** Older preparation stays backward compatible. An extended slot is unavailable
+ * outside the full recipe authority, and every stored field must still resolve. */
+export function reviewMatchRecipe(state: DeltaState, recipe: MatchRecipe, sideAvailable: boolean,
+  rpg?: RpgState, fluency?: SpecializationFluency): RecipeReview {
+  const review = reviewRecipeKit(state, recipe, sideAvailable);
+  if (review.kind === 'stale') return review;
+  return (recipe.technique !== undefined || recipe.racketModel !== undefined || rpg) &&
+    (!rpg || !projectMatchRecipe(state, rpg, recipe, sideAvailable, fluency)) ? {kind:'stale', recipe} : review;
+}
+
 export const sameRecipe = (a: MatchRecipe | undefined, b: MatchRecipe | undefined) => Boolean(a && b &&
-  a.plan === b.plan && a.side === b.side && (!Object.keys(a.kit).length || ARCHIVE_SLOTS.every(slot => a.kit[slot] === b.kit[slot])));
+  a.plan === b.plan && a.side === b.side && (!Object.keys(a.kit).length || ARCHIVE_SLOTS.every(slot => a.kit[slot] === b.kit[slot])) &&
+  (a.technique === undefined || a.technique === b.technique) && (a.racketModel === undefined || a.racketModel === b.racketModel));
 
 /** Consolidate plan + side into one preference write; a second spread of old setup would undo the plan. */
 export function recipePreparationUpdate(preparation: PreparationTarget | undefined, prepared: boolean,
