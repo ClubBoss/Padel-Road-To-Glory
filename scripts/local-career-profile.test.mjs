@@ -91,6 +91,21 @@ describe('explicit full career composition', () => {
   });
 });
 
+describe('explicit local stamina career', () => {
+  it('adds only the tested ordinary V5 stamina flags without changing legacy launch', () => {
+    const normal = localCareerUrl({profile:'full', integrated:true});
+    const stamina = localCareerUrl({profile:'full', staminaCareer:true});
+    expect(stamina.searchParams.getAll('staminaCareer1')).toEqual(['1']);
+    expect(stamina.searchParams.getAll('rpgDepth1')).toEqual(['1']);
+    expect(stamina.searchParams.has('proof')).toBe(false);
+    stamina.searchParams.delete('staminaCareer1');
+    stamina.searchParams.delete('rpgDepth1');
+    expect(stamina.href).toBe(normal.href);
+    expect(() => localCareerUrl({staminaCareer:true})).toThrow(/profile=full/);
+    expect(() => localCareerUrl({profile:'full', staminaCareer:true, disable:['talent3']})).toThrow(/feature set/);
+  });
+});
+
 describe('exact local career artifact preview', () => {
   const html = '<!doctype html><title>exact build</title>';
   const exactHash = createHash('sha256').update(html).digest('hex');
@@ -138,6 +153,16 @@ describe('exact local career artifact preview', () => {
     expect(run.status,run.stderr).toBe(0);
     expect(run.stdout).toContain(localCareerUrl({port:5500,profile:'full',integrated:true}).href);
     expect(cli(args,html + 'changed').stdout).not.toContain('VITE_LAUNCH');
+  });
+
+  it('starts stamina only as an exact loopback preview', () => {
+    const args = ['--profile=full', '--stamina-career', '--port=5500'];
+    expect(cli(args).stderr).toMatch(/requires --preview/);
+    const run = cli([...args, '--preview', `--html-sha256=${exactHash}`]);
+    expect(run.status, run.stderr).toBe(0);
+    expect(run.stdout).toContain(localCareerUrl({ port: 5500, profile:'full', staminaCareer:true }).href);
+    expect(run.stdout).toContain('VITE_LAUNCH ["preview","--outDir","dist","--host","127.0.0.1","--port","5500","--strictPort"]');
+    expect(run.stdout).toContain('prior playtest saves are unchanged');
   });
 
   it.each([

@@ -1090,7 +1090,15 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       const reducedMotion = reduced.matches;
       const shown = closureFrame(point, closure, display.phase, clubhouseHud);
       const key = { point, tick: shown.tick, locale, reducedMotion, phase: clubhouseHud ? display.phase : undefined };
-      if (sameVisibleCourtFrame(lastFrame, key)) return;
+      const unchangedFrame = sameVisibleCourtFrame(lastFrame, key);
+      const reserveOutput = staminaOutput.current;
+      // Pause and court own separate layout slots. Seed a remounted readout
+      // even if the frozen canvas has no new frame to paint.
+      if (reserveOutput && (!unchangedFrame || !reserveOutput.textContent) && (staminaMode || careerStamina)) {
+        const values = point.athletes.map(a => `${(exhibitionRef.current?.names?.[a.id] ?? copy[locale].names[a.id])} ${Math.round((a.staminaV1 ?? 1) * 100)}%`).join(' · ');
+        if (reserveOutput.textContent !== values) reserveOutput.textContent = values;
+      }
+      if (unchangedFrame) return;
       lastFrame = key;
       ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
       const frame = practiceFrame(shown, rehearsal ? 0 : display.near + display.far - Number(Boolean(point.result)), pack, contacts, locale,
@@ -1110,10 +1118,6 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       }, pack, width, height, courtFirstStage(width, height, computeCourtStageRect(width, height, 'Cplus')), {
         locale, reducedMotion, showContactOverlay: false, elapsedSec: shown.tick * STEP, ballNameplateGap, ballNameplateCutout: ballOnsetContrast,
       });
-      if (staminaOutput.current && (staminaMode || careerStamina)) {
-        const values = point.athletes.map(a => `${(exhibitionRef.current?.names?.[a.id] ?? copy[locale].names[a.id])} ${Math.round((a.staminaV1 ?? 1) * 100)}%`).join(' · ');
-        if (staminaOutput.current.textContent !== values) staminaOutput.current.textContent = values;
-      }
       if (audit && auditTick !== point.tick) {
         const trace = (p: PracticePoint) => JSON.stringify({ ...p.replayData(), result: p.result, athletes: p.athletes, ball: p.ball });
         const live = trace(point);
@@ -1279,6 +1283,12 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const equipmentTag = visualMode === 'premium-v1' && exhibition?.equipment
     ? `${exhibition.equipment.racket}:${exhibition.equipment.jersey}:${exhibition.equipment.overgrip}:${exhibition.equipment.wristband}`
     : undefined;
+  const careerStaminaReadout = careerStamina && !menuOpen && !finishing && !hud.set?.winner
+    ? <div className="unified-stamina unified-stamina-career">
+        <strong>{translated('Stamina', 'Выносливость')}</strong>{' '}
+        <output aria-live="off" ref={staminaOutput} data-testid="unified-stamina" aria-label={translated('Match stamina by athlete', 'Выносливость по спортсменам')} />
+      </div>
+    : null;
   return (
     <main className="live-practice" data-ordinary-court-fx={Boolean(activeVenue) || undefined} data-title-final-court={Boolean(titleFinalVenue) || undefined} data-playtest={playtest || undefined} data-experience={experience || undefined} data-premium2={disposable?.premium2 || undefined} data-premium-hud={premiumHud || undefined} data-ux-direction={clubhouseHud ? 'clubhouse' : undefined} data-aim-version={rehearsal ? HELD_FAMILY_V2 : disposable?.aimVersion} lang={locale} data-phase={hud.phase} data-speed={fastForward ? pacing.speed : undefined} data-visual={visualMode} data-equipment={equipmentTag} data-menu={menuOpen} data-exhibition={careerEntry && !disposable || undefined} data-wave3={physicalCandidate ? racketVersion : undefined} data-soft-angle-a1={angleLabActive ? angleLab : undefined} data-volley-rehearsal={rehearsal === 'volley' || undefined} data-rehearsal={rehearsal} data-academy={academy || undefined} data-academy-run={hud.academyRun} data-own-warmup={personalWarmup || undefined} data-partner-warmup={partnerRole}>
       <div className="live-practice-court" inert={Boolean(finishing) || (clubhouseHud && menuOpen)} data-testid="live-practice-court" ref={surface} aria-label={t.arena}>
@@ -1286,8 +1296,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         <div className="live-practice-stick" ref={stick} hidden aria-hidden="true" />
         <div className="live-practice-stick live-practice-aim" ref={aimStick} hidden aria-hidden="true" />
         <div className="live-practice-hud-stack">
-          {(staminaMode || careerStamina) && <div className="unified-stamina">
-            <strong>{careerStamina ? translated('Stamina · local career pilot', 'Выносливость · локальный пилот') : translated('Practice only · no rewards', 'Тренировка · без наград') + ' · E' + (staminaMode === 'control' ? '—' : staminaMode)}</strong>
+          {staminaMode && <div className="unified-stamina">
+            <strong>{translated('Practice only · no rewards', 'Тренировка · без наград') + ' · E' + (staminaMode === 'control' ? '—' : staminaMode)}</strong>
             <output aria-live="off" ref={staminaOutput} data-testid="unified-stamina" aria-label={translated('Match stamina by athlete', 'Выносливость по спортсменам')} />
           </div>}
         <header className="live-practice-top" data-selective={selective || undefined}>
@@ -1395,6 +1405,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             {handoff.releaseHint && <span>{translated('Release to return to Auto', 'Отпустите для автоигры')}</span>}
           </div>
         )}
+        {live && careerStaminaReadout}
         </div>
         {playtest && live && (hud.firstPoint || (zoneGuide && hud.phase === 'ready')) && authority === 'auto' && !pacing.locked && (
           zoneGuide ? <div className="playtest-guidance court-zone-guide" role="img" aria-label={guidance + ' ' + swing}
@@ -1591,6 +1602,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
                   <b>{feedbackLine.title}</b>{feedbackLine.detail && <span>{feedbackLine.detail}</span>}
                 </p>}
             </header>}
+            {careerStaminaReadout}
             <button type="button" className="live-finish-resume" ref={pauseResume} onClick={() => controls.current?.togglePause()}>
               <Play size={16} aria-hidden="true"/>{t.resume}
             </button>

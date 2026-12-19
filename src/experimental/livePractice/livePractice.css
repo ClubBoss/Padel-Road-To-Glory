@@ -1332,3 +1332,16 @@
   pointer-events: none;
 }
 .unified-stamina output { display: block; color: var(--practice-accent); }
+
+/* Career reserves share the HUD/paused-dialog flow instead of competing with
+   the court's independent bottom-stage overlays and terminal Result. */
+.unified-stamina-career {
+  position: static;
+  box-sizing: border-box;
+  max-inline-size: calc(100% - 16px);
+  margin: 4px auto 0;
+  padding: 3px 7px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.unified-stamina-career output { display: inline; }

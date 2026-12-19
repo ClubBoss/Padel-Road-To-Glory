@@ -16,10 +16,12 @@ const features = ['world7', 'talent3', 'lifeB', 'gearFitting', 'sessionPace1'];
 const fullFeatures = ['living5', 'careerNotes4', 'universe4', 'partnership1', 'clubGoal1',
   'pastSeriesCase', 'trialSign1', 'clubSeries1', 'clubExhibition1', 'careerBuild1'];
 
-export function localCareerUrl({ port = 5197, lang = 'en', disable = [], profile = 'base', integrated = false } = {}) {
+export function localCareerUrl({ port = 5197, lang = 'en', disable = [], profile = 'base', integrated = false, staminaCareer = false } = {}) {
   if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('Invalid local port');
   if (lang !== 'en' && lang !== 'ru') throw new Error('Language must be en or ru');
   if (profile !== 'base' && profile !== 'full') throw new Error('Profile must be base or full');
+  if (staminaCareer && profile !== 'full') throw new Error('Stamina career requires --profile=full');
+  if (staminaCareer && disable.length) throw new Error('Stamina career requires the verified full feature set');
   const allowed = profile === 'full' ? [...features, ...fullFeatures] : features;
   if (disable.some(flag => !allowed.includes(flag))) throw new Error('Unknown optional feature');
   const url = new URL('/playtest', `http://127.0.0.1:${port}`);
@@ -32,7 +34,11 @@ export function localCareerUrl({ port = 5197, lang = 'en', disable = [], profile
         (disable.includes('world7') || disable.includes('living5'))) continue;
     url.searchParams.set(flag, '1');
   }
-  if (integrated) url.searchParams.set('rpgLive1', '1');
+  if (integrated || staminaCareer) url.searchParams.set('rpgLive1', '1');
+  if (staminaCareer) {
+    url.searchParams.set('rpgDepth1', '1');
+    url.searchParams.set('staminaCareer1', '1');
+  }
   return url;
 }
 
@@ -46,6 +52,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     else if (arg.startsWith('--lang=')) options.lang = arg.slice(7);
     else if (arg.startsWith('--profile=')) options.profile = arg.slice(10);
     else if (arg === '--integrated') options.integrated = true;
+    else if (arg === '--stamina-career') options.staminaCareer = true;
     else if (arg === '--preview') preview = true;
     else if (arg.startsWith('--html-sha256=')) {
       if (expectedHash !== undefined) throw new Error('Supply --html-sha256 only once');
@@ -54,6 +61,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     else throw new Error(`Unknown input: ${arg}`);
   }
   const url = localCareerUrl(options);
+  if (options.staminaCareer && !preview) throw new Error('--stamina-career requires --preview');
   if (preview) {
     if (expectedHash === undefined) throw new Error('--preview requires --html-sha256=<expected digest>');
     if (!/^[0-9a-f]{64}$/i.test(expectedHash)) throw new Error('--html-sha256 must be 64 hexadecimal characters');
@@ -70,7 +78,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   } else if (expectedHash !== undefined) {
     throw new Error('--html-sha256 is only valid with --preview');
   }
-  const storage = options.integrated
+  const storage = options.staminaCareer
+    ? 'Local ordinary Live stamina career. Uses a separate save for this browser and port; prior playtest saves are unchanged.'
+    : options.integrated
     ? 'Integrated sporting career. Uses its existing isolated save for this browser and port; normal career is unchanged.'
     : 'Uses the existing local incremental playtest save for this browser and port. Use a separate profile for a fresh career.';
   console.log(`Local career: ${url.href}\n${storage}`);
