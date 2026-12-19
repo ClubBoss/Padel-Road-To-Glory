@@ -4,7 +4,7 @@ import { isNamedOrdinaryPair } from '../livePractice/heroMasteryV1';
 import { RacketChoicePanel } from './RacketChoicePanel';
 import { IntegratedLiveBuild } from './IntegratedLiveBuild';
 import { localTrainingFocusEnabled, readBuildChoice, writeBuildChoice, type BuildChoice } from './buildChoice';
-import { careerBuildEnabled, recipePreparationUpdate, readCareerBuild, writeCareerBuild, type CareerBuild } from './careerBuild';
+import { careerBuildEnabled, MATCH_PLANS, recipePreparationUpdate, readCareerBuild, writeCareerBuild, type CareerBuild, type MatchRecipe } from './careerBuild';
 import { CareerBuildCard, HomeBuildStrip, ResultBuildStep } from './CareerBuildCard';
 import { MatchBuildsPanel } from './MatchBuildsPanel';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
@@ -29,7 +29,7 @@ import { livingWorldEnabled } from '../livingWorld7/worldModel';
 import { PLAN_LABELS } from './LivingPlans';
 import { LivePractice } from '../livePractice/LivePractice';
 import type { LoadedSetup } from '../livePractice/careerSetup';
-import { CONVERGENCE_SCALE } from '../livePractice/sportingSetup';
+import { CONVERGENCE_SCALE, styleForPlan } from '../livePractice/sportingSetup';
 import { HELD_FAMILY_V2 } from '../livePractice/joystick';
 import { canUseClubRivalChoices, clubExhibitionEnabled, clubExhibitionSetup } from '../livingWorld7/clubExhibition';
 import { ClubhouseSoundSwitch } from '../livePractice/ClubhouseSoundSwitch';
@@ -183,6 +183,7 @@ export function WaveX2CareerView({
   onReopen,
   onDismissReward,
   onDevelop,
+  applyMatchRecipe,
   onPrepare,
   onStartLive,
   sessionPace,
@@ -253,6 +254,7 @@ export function WaveX2CareerView({
   onReopen?: () => void | Promise<void>;
   onDismissReward: (committedPreparation?: DeltaState) => void;
   onDevelop: (fn: (s: DeltaState) => DeltaState) => Promise<DeltaState | undefined>;
+  applyMatchRecipe?: (recipe: MatchRecipe, rival: string) => Promise<boolean>;
   onPrepare: (champion: boolean, plan: MatchPlan, arenaEvent?: DeltaArenaEvent, elite?: boolean, ordinaryName?: string, courtSideV1?: 'left' | 'right', postCrownLive?: true) => Promise<DeltaState | undefined>;
   onStartLive: (preparedPace?: DeltaState) => void;
   sessionPace?: boolean;
@@ -1031,6 +1033,34 @@ export function WaveX2CareerView({
       matchdayKitWrite.current = false;
       setMatchdayKitSaving(false);
     }
+  }
+  async function commitCrownMatchRecipe(recipe: MatchRecipe) {
+    if (!applyMatchRecipe || !crownMasteryMatchday || matchdayKitWrite.current || quickBusy.current ||
+        !matchdayIntent?.rivalName || disabled || pendingPlay || modal || onReopen || problemText ||
+        (recipe.side && !courtSideEnabled)) return false;
+    matchdayKitWrite.current = true;
+    setMatchdayKitSaving(true);
+    try { return await applyMatchRecipe(recipe, matchdayIntent.rivalName); }
+    finally { matchdayKitWrite.current = false; setMatchdayKitSaving(false); }
+  }
+  function openTacticalReview(destination: 'matchday' | 'techniques' | 'training', keyboard: boolean) {
+    if (!careerEvolution || !liveRecord || !postCrownLive || !preparationNamespace || onReopen || problemText ||
+        resultBusy || quickBusy.current || state.draft || state.tour?.active ||
+        liveRecord.setup.seq !== state.matchSeq || liveRecord.setup.champion ||
+        liveRecord.matchId !== convergence?.rpg.earnedSets.at(-1)) return;
+    const rivalName = liveRecord.setup.rivalName;
+    const opening = MATCH_PLANS.find(value => styleForPlan(value) === liveRecord.setup.styles.near);
+    if (!opening) return;
+    const side = courtSideEnabled ? liveRecord.setup.courtSideV1 : undefined;
+    const target = developmentPreparationTarget(state, {rivalName, champion:false}, 'live', opening, side, true);
+    if (!target) return;
+    setChoice(undefined);
+    setPlan(opening);
+    if (courtSideEnabled) setCourtSide(side);
+    rememberPreparation(target);
+    onDismissReward();
+    if (destination === 'matchday') goFromControl('matchday', keyboard);
+    else goFromControl('athlete', keyboard, destination === 'techniques' ? 'talents' : 'training');
   }
   const allowPastSeriesCase = clubhouseV2 && playtest && living && integrity &&
     !modal && !problemText && !onReopen && !pendingPlay && typeof location !== 'undefined' &&
@@ -1885,6 +1915,9 @@ export function WaveX2CareerView({
               ? <MatchBuildsPanel state={state} namespace={careerBuildNamespace} plan={plan}
                   side={courtSideEnabled ? courtSide : undefined} sideAvailable={Boolean(courtSideEnabled)}
                   disabled={disabled || pendingPlay || matchdayKitSaving} ru={ru} t={t} confirmKit={commitMatchdayKit}
+                  rpg={applyMatchRecipe && crownMasteryMatchday ? convergence?.rpg : undefined}
+                  fluency={specializationFluency}
+                  confirmRecipe={applyMatchRecipe && crownMasteryMatchday ? commitCrownMatchRecipe : undefined}
                   onStage={stageMatchBuild} /> : undefined}
             onReviewPartner={reviewLivePartner}
             onReviewTraining={reviewMatchdayTraining}
@@ -2198,6 +2231,10 @@ export function WaveX2CareerView({
           onEquip={id => { void inlineEquip(id); }}
           onReviewUpgrade={reviewUpgrade}
           onViewGear={id => { onDismissReward(); setFocusSlot(archiveModel(id).slot); go('athlete', 'equipment'); }}
+          postCrownTacticalReview={careerEvolution && postCrownLive && preparationNamespace && !problemText && !onReopen ? {
+            returnToPreparation: keyboard => openTacticalReview('matchday', keyboard),
+            openDevelopment: (focus, keyboard) => openTacticalReview(focus, keyboard),
+          } : undefined}
           crownLiveRematchReview={Boolean(crownLiveRematch)}
           onRematch={crownLiveLoss ? crownLiveRematch ? reviewCrownLiveRematch : undefined : rematch ? () => {
             if (!clubhouse) onDismissReward();
