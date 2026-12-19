@@ -1646,7 +1646,7 @@ export function WaveX2CareerView({
               <>
               {schoolPrepCue}
               <TalentWorkbench
-                staminaCareer={staminaCareer}
+                staminaCareer={staminaCareer} integratedRpg={integratedRpg}
                 rpg={convergence.rpg}
                 delta={state}
                 disabled={disabled}

@@ -31,7 +31,7 @@ describe('Integrated Sporting RPG candidate UI', () => {
     const r = await athlete(ready, true);
     expect(r).toContain('Ready to learn · free');
     expect(r).toContain('Learn Net Rush · free');
-    expect(r).toContain('Manual shots are never changed');
+    expect(r).toContain('Technique mastery never overrides your Manual shot choice');
     const e = await athlete(equipped, true);
     expect(e).toContain('Equipped · 1 point in use');
     expect(e).toContain('Unequip · return 1 point');

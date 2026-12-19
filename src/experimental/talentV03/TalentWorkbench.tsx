@@ -1,3 +1,4 @@
+import { staminaCareerBenefit } from '../waveX2/staminaCareerCopy';
 import { ArrowDown, Check, Droplets, Flame, GitMerge, Lock, Mountain, RotateCcw, Sparkles, Target, Wind } from 'lucide-react';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { angleAccess, axes, type RpgState } from '../../lib/legacies/progression';
@@ -51,6 +52,7 @@ export interface TalentWorkbenchProps {
   disabled: boolean;
   ru: boolean;
   staminaCareer?: boolean;
+  integratedRpg?: boolean;
   /** Namespace for isolated preview-only localStorage persistence (never touches IndexedDB saves). */
   storageNamespace?: string;
   /** Optional controlled initial preview build (for tests/fixtures). */
@@ -79,6 +81,7 @@ function CareerWorkbench({
   onOpenPartners,
   pointPlanReturn,
   staminaCareer = false,
+  integratedRpg = false,
 }: TalentWorkbenchProps) {
   const uid = useId();
   const t = (en: string, local: string) => (ru ? local : en);
@@ -447,7 +450,7 @@ function CareerWorkbench({
                     {t('Permanent', 'Постоянно')} {perm[activeTab]}
                     {kitVal > 0 ? ` (+${Number(kitVal.toFixed(2))} ${t('kit excl.', 'экип. не учт.')})` : ''}
                   </span>
-                  <p>{pick(spec.liveCourtRole)}</p>
+                  <p>{staminaCareer && activeTab === 'endurance' ? staminaCareerBenefit(t) : pick(spec.liveCourtRole)}</p>
                 </>
               );
             })()
@@ -763,9 +766,12 @@ function CareerWorkbench({
               {duet.free > 0 && (
                 <p>
                   <b>{t('Permanent:', 'Навсегда:')}</b>{' '}
-                  {t(
-                    'a point placed in an attribute stays there for this career. Soft Angle is the only live use that gives its point back.',
-                    'очко в характеристике остаётся до конца карьеры. Только «Мягкий угол» возвращает своё очко.',
+                  {integratedRpg ? t(
+                    'An attribute point is permanent. Unequipping Soft Angle or Net Rush returns the point it was using.',
+                    'Очко в характеристике остаётся навсегда. При снятии «Мягкого угла» или атаки у сетки занятое очко возвращается.',
+                  ) : t(
+                    'An attribute point is permanent. Unequipping Soft Angle returns the point it was using.',
+                    'Очко в характеристике остаётся навсегда. При снятии «Мягкого угла» занятое очко возвращается.',
                   )}
                 </p>
               )}
@@ -833,8 +839,8 @@ function CareerWorkbench({
         <div className="t3-disclosure-body">
           <p className="t3-node-desc">
             {t(
-              '1) Permanent stats come from training and current allocation; gear bonuses never satisfy talent prerequisites. 2) Soft Angle is connected live to on-court sets. 3) Concept nodes preview the separate Talent Point budget, once-learned permanence, 3-slot loadout, hybrids, and between-match respec without changing physics, Endurance, or saves.',
-              '1) Постоянные параметры растут от тренировок и текущих очков; бонусы экипировки не открывают таланты. 2) «Мягкий угол» подключён к реальным матчам. 3) Концепт-узлы показывают отдельный бюджет ОТ, сохранность изученных приёмов, 3 слота, гибриды и пересборку между матчами без изменения физики, Выносливости и сохранений.',
+              `1) Permanent stats come from training and current allocation; gear bonuses never satisfy talent prerequisites. 2) Soft Angle is a working Live technique${integratedRpg ? ' and Net Rush works in ordinary Live' : ''}. 3) Concept nodes preview the separate Talent Point budget, once-learned permanence, 3-slot loadout, hybrids, and between-match respec without changing physics, Endurance, or saves.`,
+              `1) Постоянные параметры растут от тренировок и текущих очков; бонусы экипировки не открывают таланты. 2) «Мягкий угол» работает в Live${integratedRpg ? ', а атака у сетки — в обычных Live-сетах' : ''}. 3) Концепт-узлы показывают отдельный бюджет ОТ, сохранность изученных приёмов, 3 слота, гибриды и пересборку между матчами без изменения физики, Выносливости и сохранений.`,
             )}
           </p>
         </div>

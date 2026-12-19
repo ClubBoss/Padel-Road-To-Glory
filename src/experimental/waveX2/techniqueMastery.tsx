@@ -34,7 +34,7 @@ export function TechniqueMastery({ rpg, technique, t }: { rpg: RpgState; techniq
     <small>{technique === 'angle'
       ? t('Water rank counts development points in Control plus Control training ranks.', 'Ранг Воды — очки развития в Контроле плюс ранги тренировки Контроля.')
       : t('Air rank counts development points in Agility plus Agility training ranks.', 'Ранг Воздуха — очки развития в Ловкости плюс ранги тренировки Ловкости.')}</small>
-    <small>{t('Every tier still plays the ordinary shot unless the court read says the return gets harder. Manual shots are never changed.',
-      'На любом уровне остаётся обычный удар, если по расположению ответ не станет труднее. Ручные удары не меняются.')}</small>
+    <small>{t('Every tier still plays the ordinary shot unless the court read says the return gets harder. Technique mastery never overrides your Manual shot choice.',
+      'На любом уровне остаётся обычный удар, если по расположению ответ не станет труднее. Мастерство приёма не меняет выбранный вами удар в ручном режиме.')}</small>
   </div>;
 }
