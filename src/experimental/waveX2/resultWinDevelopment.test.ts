@@ -5,8 +5,8 @@ import { startHomeProgram } from "../v10c/development";
 import { expect, it } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import type { LiveMatchRecord } from '../liveSettlement/record';
-import { preparationChoice } from './rematchPreparation';
-import { resultWinDevelopmentTarget } from './resultWinDevelopment';
+import { preparationChoice, readPreparationTarget, writePreparationTarget } from './rematchPreparation';
+import { resultWinDevelopmentTarget, resultGearPreparationTarget } from './resultWinDevelopment';
 import { matchIntent } from './waveX2Model';
 
 const state = { ...createArchiveCareer(1000, 'sport-stable'), matchSeq: 1, localWins: 1 };
@@ -48,4 +48,26 @@ it('offers only an affordable primary trainer that raises real drill yield, whil
     resultTrainerInvestment(startHomeProgram(balances,'power'),inc,5000,48),
     resultTrainerInvestment({...balances,athlete:{...balances.athlete,axes:{power:30,agility:30,control:30}}},inc,5000,48),
   ]) expect(unsupported).toBeUndefined();
+});
+
+it('preserves the verified next set through earned gear review even when the player reloads before Match setup', () => {
+  const verified = resultWinDevelopmentTarget(state, result, next, proof);
+  const prepared = resultGearPreparationTarget(state, verified, next);
+  expect(prepared).toMatchObject({ rival: 'Nora & Sam', development: 'live', champion: false });
+  const memory = new Map<string, string>();
+  writePreparationTarget('same earned gear career', prepared, {
+    setItem: (key, value) => { memory.set(key, value); },
+    removeItem: key => { memory.delete(key); },
+  });
+  const restored = readPreparationTarget('same earned gear career', { getItem: key => memory.get(key) ?? null });
+  expect(preparationChoice({ ...state, clockMs: 3000 }, restored, true)).toEqual({ kind: 'ordinary', name: 'Nora & Sam' });
+  expect(restored?.plan).toBeUndefined();
+  expect(restored?.side).toBeUndefined();
+  expect(preparationChoice({ ...state, matchSeq: 2 }, restored, true)).toBeUndefined();
+
+  expect(resultGearPreparationTarget(state, undefined, next)).toBeUndefined();
+  expect(resultGearPreparationTarget(state, verified, matchIntent(state, {kind:'ordinary',name:'Mia & Leo'}))).toBeUndefined();
+  expect(resultGearPreparationTarget(state, verified, { ...next, champion: true })).toBeUndefined();
+  expect(resultGearPreparationTarget(state, verified, { ...next, live: false })).toBeUndefined();
+  expect(resultGearPreparationTarget({ ...state, trialPartner:'partner_sofia' }, verified, next)).toBeUndefined();
 });

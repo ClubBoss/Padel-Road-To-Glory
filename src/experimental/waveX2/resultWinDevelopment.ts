@@ -28,6 +28,16 @@ export function resultWinDevelopmentTarget(state: DeltaState, result: Result, ne
   if (preparationChoice(state, target, true)) return target;
 }
 
+/** Use the verified Result return only when Gear is reviewing that same ordinary Live matchup. */
+export function resultGearPreparationTarget(state: DeltaState, verifiedWin: PreparationTarget | undefined,
+  viewed: NextMatch | null | undefined): PreparationTarget | undefined {
+  if (!verifiedWin || verifiedWin.champion || verifiedWin.development !== 'live' || state.trialPartner || state.tour?.active ||
+      !viewed?.live || viewed.champion || viewed.arenaEvent || viewed.elite ||
+      viewed.ordinaryName !== viewed.rivalName || viewed.rivalName !== verifiedWin.rival ||
+      !preparationChoice(state, verifiedWin, true)) return;
+  return verifiedWin;
+}
+
 /** A first ordinary winner may deliberately reserve the purse and train; never consume a session here. */
 export function firstWinFreeTrainingTarget(state: DeltaState, target: PreparationTarget | undefined): PreparationTarget | undefined {
   if (state.wins !== 1 || state.cleared !== 0 || state.localWins !== 1 || state.training || !state.development ||

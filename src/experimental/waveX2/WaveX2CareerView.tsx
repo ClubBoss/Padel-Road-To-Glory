@@ -120,7 +120,7 @@ import { committedTrainingCyclePreparation, committedShortDrillPreparation, crow
 import { startReviewedPausedFocusCoach } from './pausedFocusCoach';
 import { resultTrainerInvestment } from './resultTrainerInvestment';
 import { homeMoveOutcome, homeMoveTarget, type HomeMoveRequest } from './homeMovePreparation';
-import { firstWinFreeTrainingTarget, resultWinDevelopmentTarget } from './resultWinDevelopment';
+import { firstWinFreeTrainingTarget, resultGearPreparationTarget, resultWinDevelopmentTarget } from './resultWinDevelopment';
 import { currentSchoolSetupVisit, schoolSetupVisitStillMatches, type SchoolSetupVisit } from './schoolSetupVisit';
 
 type ModelId = Parameters<typeof archiveModel>[0];
@@ -1290,6 +1290,10 @@ export function WaveX2CareerView({
   const reviewUpgrade = gearReady && rewardInfo?.source === 'live' && rewardInfo.won && earned
     ? (model: ModelId, keyboard: boolean) => {
       if (!earned.draws.some(draw => !draw.duplicate && draw.id === model) || !state.archive?.owned.includes(model)) return;
+      // Keep the explicitly chosen detour if app reloads after review or equip,
+      // before the player uses the existing Match setup control.
+      if (!choice && !crownSeries?.book?.active && resultGearPreparationTarget(state, winDevelopment, trainingTarget))
+        prepareFromResult(true);
       setGearReturn({ model, career: state.athlete.createdAtMs, seq: state.matchSeq, frontier: state.cleared,
         rival: trainingTarget.rivalName, champion: trainingTarget.champion });
       onDismissReward();
