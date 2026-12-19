@@ -27,7 +27,7 @@ export function LiveSpecializations({rpg, fluency, ru, disabled, onApply}: {
         const name = water ? t('Water specialist','Специализация Воды') : t('Air specialist','Специализация Воздуха');
         const current = option.status === 'equipped';
         return <article key={technique} className="t3-live-choice-option"
-          data-testid={`career-mastery-specialization-${technique}`} data-status={option.status}>
+          tabIndex={-1} data-testid={`career-mastery-specialization-${technique}`} data-status={option.status}>
           <header><strong>{name}</strong><small>{water ? t('Soft Angle','Мягкий угол') : t('Net Rush','Атака у сетки')}</small></header>
           <p>{water
             ? t('Can shorten a suitable deeper volley into an angle.', 'Может укоротить подходящий удар с лёта в глубину под углом.')

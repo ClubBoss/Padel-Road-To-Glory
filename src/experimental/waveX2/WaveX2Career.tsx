@@ -1,3 +1,4 @@
+import type { MentorDisciplineBridge } from '../livingWorld7/LivingWorld';
 import type { ClubExhibitionGear } from '../livingWorld7/clubExhibitionGear';
 import { CrownClubSeries, type CrownSeriesControls } from '../livingWorld7/CrownClubSeries';
 import { CompletedTourJournal } from './CompletedTourJournal';
@@ -78,6 +79,7 @@ export function WaveX2Career({
   crownTraining,
   crownMasteryPanel,
   careerEvolution = false,
+  mentorDisciplines,
   crownSeries,
   postCrownLive = false,
   onPlanClubSet,
@@ -124,6 +126,7 @@ export function WaveX2Career({
   crownSeries?: CrownSeriesControls;
   crownMasteryPanel?: ReactNode;
   careerEvolution?: boolean;
+  mentorDisciplines?: MentorDisciplineBridge;
   crownTraining?: { rival: string; open: (keyboard: boolean) => void };
   postCrownLive?: boolean;
   onPlanClubSet?: (name: string, keyboard: boolean) => void;
@@ -238,7 +241,7 @@ export function WaveX2Career({
         onReviewTechnique={disabled || state.draft || state.tour?.active ? undefined : onReviewTechnique} />}
       {livingWorld && <WorldBook state={state} ru={ru} t={t} onOpenChapter={onOpenChapter}
         onPreparePair={onPrepareWorldPair} nextIntent={earnedArrivalIntent} liveTitleRecord={liveTitleRecord} disabled={disabled} showSeason={false}
-        mentorInvitations={careerEvolution}
+        mentorInvitations={careerEvolution} mentorDisciplines={mentorDisciplines}
         exhibitSearch={rivalExhibition?.search} exhibitHost={rivalExhibition?.hostname} exhibitSide={rivalExhibition?.sideEnabled} onExhibition={rivalExhibition?.open} />}
 
       {playtest && !state.draft && (liveRecord || state.last) && (

@@ -23,6 +23,7 @@ import { sameAcademyRematch } from './academyRematch';
 import { useObjectivePreference } from '../livingWorld7/useObjectivePreference';
 import { partnershipPreference, partnershipPursuit, startPartnershipPursuit } from '../livingWorld7/partnershipPursuit';
 import { clubGoalHomeLine, clubGoalOrdinaryTarget, clubGoalPreference, clubGoalResultNote, currentClubGoal, matchesClubGoal, startClubGoalPin } from '../livingWorld7/clubGoal';
+import { liveSpecializationOption } from '../talentV03/liveSpecialization';
 import { livingWorldEnabled } from '../livingWorld7/worldModel';
 import { PLAN_LABELS } from './LivingPlans';
 import { LivePractice } from '../livePractice/LivePractice';
@@ -45,7 +46,7 @@ import { getUniverseStory } from '../livingUniverse/universeStory';
 import type { VerifiedLivePpBlock, VerifiedRearGlassSetback } from '../liveSettlement/candidateSave';
 import { EarthTraining } from './EarthTraining';
 import type { AthleteTrainerBudgetControls } from '../incrementalV02/AthleteTrainerBudget';
-import { angleAccess, availableSp, level, netRushAccess, permanentRank, type Axis, type RpgState } from '../../lib/legacies/progression';
+import { angleAccess, availableSp, level, netRushAccess, permanentRank, type Axis, type RpgState, type TechniqueId } from '../../lib/legacies/progression';
 import type { CandidateAction } from '../liveSettlement/candidateCareer';
 import { tideSoftAngleDecision } from './LegacyPier';
 import { LegacyAthlete } from './LegacyAthlete';
@@ -280,6 +281,15 @@ export function WaveX2CareerView({
   const routeLabel = { home: t('Home', 'Дом'), athlete: t('Athlete', 'Атлет'), matchday: t('Matchday', 'Матч'), career: t('Career', 'Карьера') };
   const [pointPlanDetour, setPointPlanDetour] = useState<PreparationTarget>();
   const [athleteTab, setAthleteTab] = useState<X2AthleteTab>('equipment');
+  const masteryDestination = useRef<{technique: TechniqueId; keyboard: boolean}>(undefined);
+  useEffect(() => {
+    if (tab !== 'athlete' || athleteTab !== 'talents' || !masteryDestination.current) return;
+    const request = masteryDestination.current;
+    masteryDestination.current = undefined;
+    const section = routeContent.current?.querySelector<HTMLElement>(`[data-testid="career-mastery-specialization-${request.technique}"]`);
+    section?.scrollIntoView({ block: 'nearest' });
+    if (request.keyboard) section?.focus({ preventScroll: true });
+  }, [tab, athleteTab]);
   function chooseAthleteSubtab(next: X2AthleteTab) {
     if (next !== 'talents') { setUniversePrep(undefined); setPointPlanDetour(undefined); }
     if (next !== 'equipment') crownCollectionRequest.current = undefined;
@@ -341,6 +351,10 @@ export function WaveX2CareerView({
   const preparedIntent = !choice && preparedChoice ? matchIntent(state, preparedChoice, postCrownLive) : undefined;
   const preparedDevelopment = Boolean(preparedIntent && preparation?.development);
   const matchdayIntent = preparedIntent ?? intent;
+  const specializationFluency = careerEvolution && crownMastery?.book?.rounds.length === 2 ? {
+    angle: crownMastery.book.disciplines?.some(proof => proof.technique === 'angle') === true,
+    rush: crownMastery.book.disciplines?.some(proof => proof.technique === 'rush') === true,
+  } : undefined;
   const crownMasteryMatchday = Boolean(crownMastery?.book && crownMastery.available &&
     matchdayIntent?.postCrownOrdinaryLive === true && !state.draft && !openArena && !problemText && !onReopen);
   const staminaMatchday = staminaCareer && matchdayIntent?.live && !matchdayIntent.champion &&
@@ -1677,6 +1691,9 @@ export function WaveX2CareerView({
               {schoolPrepCue}
               <TalentWorkbench
                 careerMastery={careerEvolution}
+                specializationFluency={specializationFluency}
+                onApplySpecialization={specializationFluency
+                  ? technique => convergence.act({type:'apply-live-specialization',technique}) : undefined}
                 staminaCareer={staminaCareer} integratedRpg={integratedRpg}
                 rpg={convergence.rpg}
                 delta={state}
@@ -2025,6 +2042,17 @@ export function WaveX2CareerView({
                 } },
             } : undefined}
             careerEvolution={careerEvolution}
+            mentorDisciplines={specializationFluency && convergence && crownMastery?.available &&
+              !disabled && !pendingPlay && !problemText && !onReopen ? {
+              readiness: {
+                angle: liveSpecializationOption(convergence.rpg, 'angle', specializationFluency.angle).status,
+                rush: liveSpecializationOption(convergence.rpg, 'rush', specializationFluency.rush).status,
+              },
+              open: (technique, keyboard) => {
+                masteryDestination.current = {technique, keyboard};
+                goFromControl('athlete', false, 'talents');
+              },
+            } : undefined}
             crownMasteryPanel={crownMastery && clubhouse && !problemText && !onReopen
               ? <CrownMasteryCard t={t} ru={ru} book={crownMastery.book}
                   available={Boolean(crownMastery.available && postCrownLive && !disabled && !pendingPlay && !modal && preparationNamespace)}
