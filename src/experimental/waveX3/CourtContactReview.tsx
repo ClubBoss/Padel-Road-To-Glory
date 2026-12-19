@@ -1,0 +1,83 @@
+import { useState } from 'react';
+import { COURT_WORLD } from '../integratedMatch/courtProjection';
+import type { AthleteActionKind } from '../integratedMatch/contract';
+import type { Surface } from '../livePractice/ball';
+import type { LiveMatchRecord } from '../liveSettlement/record';
+import type { T } from '../waveX2/waveX2Model';
+import type { CourtContactClip } from './courtContactClips';
+
+const shotLabels: Partial<Record<AthleteActionKind, [string,string]>> = {
+  serve:['Serve','Подача'],
+  forehand:['Forehand','Справа'],
+  backhand:['Backhand','Слева'],
+  lob:['Lob','Свеча'],
+  volley_fh:['Forehand volley','С лёта справа'],
+  volley_bh:['Backhand volley','С лёта слева'],
+  bandeja:['Bandeja','Бандеха'],
+  smash:['Smash','Смэш'],
+};
+const surfaceLabels:Record<Surface,[string,string]> = {
+  floor:['Bounce','Отскок от пола'], net:['Net contact','Касание сетки'],
+  glass:['Glass contact','Отскок от стекла'],mesh:['Mesh contact','Касание решётки'],out:['Out','Аут'],
+};
+const actorIndex={alex:0,mateo:1,mia:2,leo:3} as const;
+const { HALF_W, HALF_L, SERVICE_LINE_Z } = COURT_WORLD;
+
+function stepLabel(step:CourtContactClip['steps'][number],setup:LiveMatchRecord['setup'],t:T) {
+  if (step.kind==='surface') return t(...surfaceLabels[step.surface]);
+  const index=actorIndex[step.actor];
+  const farNames=setup.rivalName.split(' & ');
+  const actor=(index>=2 && farNames.length===2 ? farNames[index-2]?.trim() : undefined) ||
+    setup.athletes[index].name;
+  const shot=step.kind==='serve' ? t('Serve','Подача') :
+    step.offGlass ? t('Return off glass','Ответ после стекла') :
+    t(...(shotLabels[step.action] ?? ['Shot','Удар']));
+  return `${actor} · ${shot}`;
+}
+
+export function CourtContactReview({clips,setup,t}:{
+  clips:readonly CourtContactClip[]; setup:LiveMatchRecord['setup']; t:T;
+}) {
+  const [selection,setSelection]=useState({kind:clips[0]?.kind, step:clips[0]?.focus ?? 0});
+  const clip=clips.find(candidate=>candidate.kind===selection.kind) ?? clips[0];
+  if (!clip) return null;
+  const index=Math.min(selection.step,clip.steps.length-1);
+  const step=clip.steps[index];
+  const kindLabel=(kind:CourtContactClip['kind'])=>kind==='glass'
+    ? t('Off the glass','После стекла') : t('At the net','У сетки');
+  const label=stepLabel(step,setup,t);
+
+  return <section className="x2-contact-review" aria-label={t('Recorded court contacts','Контакты записанного розыгрыша')}>
+    <strong>{t('See the rally contacts','Контакты на корте')}</strong>
+    <div className="x2-contact-review-controls">
+      {clips.map(candidate=><button key={candidate.kind} type="button" className="x2-btn is-quiet"
+        aria-pressed={candidate.kind===clip.kind}
+        onClick={()=>setSelection({kind:candidate.kind,step:candidate.focus})}>
+        {kindLabel(candidate.kind)}
+      </button>)}
+    </div>
+    <div className="x2-contact-review-figure">
+      <svg className="x2-contact-review-court" role="img" aria-label={t(`${label} · overhead court`,`${label} · корт сверху`)}
+        viewBox={`-${HALF_W+1} -${HALF_L+1} ${2*(HALF_W+1)} ${2*(HALF_L+1)}`}>
+        <rect x={-HALF_W} y={-HALF_L} width={2*HALF_W} height={2*HALF_L} rx=".08"
+          fill="#142b39" stroke="#92afc1" strokeWidth=".13" />
+        <path d={`M${-HALF_W} 0H${HALF_W} M${-HALF_W} ${-SERVICE_LINE_Z}H${HALF_W} M${-HALF_W} ${SERVICE_LINE_Z}H${HALF_W} M0 ${-SERVICE_LINE_Z}V${SERVICE_LINE_Z}`}
+          fill="none" stroke="#92afc1" strokeWidth=".11" />
+        {clip.steps.slice(0,index).map((previous,i)=><circle key={i} cx={previous.x} cy={previous.z} r=".24" fill="#8dd4dd" opacity=".56"/>)}
+        <circle cx={step.x} cy={step.z} r=".44" fill="#ffdb80" stroke="#0f212b" strokeWidth=".12"/>
+      </svg>
+      <div className="x2-contact-review-caption">
+        <small>{t('Your side at the bottom. Recorded contacts, not ball flight.',
+          'Ваша половина внизу. Показаны контакты, не траектория.')}</small>
+        <p><strong>{label}</strong><br />
+          {t(`Point ${clip.point} · contact ${index+1}/${clip.steps.length}`,`Очко ${clip.point} · контакт ${index+1}/${clip.steps.length}`)}</p>
+      </div>
+    </div>
+    <div className="x2-contact-review-controls">
+      <button type="button" className="x2-btn is-quiet" disabled={index===0}
+        onClick={()=>setSelection({kind:clip.kind,step:index-1})}>{t('Previous contact','Предыдущий')}</button>
+      <button type="button" className="x2-btn is-quiet" disabled={index===clip.steps.length-1}
+        onClick={()=>setSelection({kind:clip.kind,step:index+1})}>{t('Next contact','Следующий')}</button>
+    </div>
+  </section>;
+}

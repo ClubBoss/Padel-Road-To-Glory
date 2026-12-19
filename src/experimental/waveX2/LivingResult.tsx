@@ -21,6 +21,7 @@ import type { WaveXRewardInfo } from '../waveX/WaveXCareerView';
 import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
 import { DUET_CLUB_EMBLEMS } from '../duetVisualExcellence/careerArt';
 import { X3PairArt } from '../waveX3/X3PairArt';
+import { CourtContactReview } from '../waveX3/CourtContactReview';
 import { canReviewOrdinaryLivePoint, reviewClubLiveSet } from '../waveX3/LastSetReplay';
 import { exactPostCrownLiveResult } from './rematchPreparation';
 import { canReadPostCrownTacticalReview, type LateTacticalFacts, type PostCrownTacticalActions } from './postCrownTacticalReview';
@@ -148,6 +149,8 @@ function ResultFinalPointReview({ live, t, ru, lateTactical }: {
     {open && <div id={id} className="living-result-note" data-testid="result-final-point-details" aria-live="polite">
       {review?.final ? <><strong>{review.final.title}</strong>{review.final.detail && <div>{review.final.detail}</div>}</>
         : t('Point details unavailable for this set.', 'Разбор очка для этого сета недоступен.')}
+      {lateTactical && review?.contactClips && review.contactClips.length>0 &&
+        <CourtContactReview clips={review.contactClips} setup={live.setup} t={t} />}
       {lateTactical && review?.lateTactical && <LateTacticalDetail facts={review.lateTactical} actions={lateTactical} ru={ru} t={t} />}
       {!lateTactical && review && review.roles.some(role => role.returns || role.glass) && <section data-testid="result-pair-roles">
         <strong>{t('Pair contacts · replay of scored points', 'Контакты пары · повтор зачётных очков')}</strong>

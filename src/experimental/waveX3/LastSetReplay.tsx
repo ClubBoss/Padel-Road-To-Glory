@@ -9,6 +9,7 @@ import { CONVERGENCE_SCALE } from '../livePractice/sportingSetup';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { isDecisiveGlassReturn, pointFeedback } from './playtestFeedback';
 import type { T } from '../waveX2/waveX2Model';
+import { courtContactClips } from './courtContactClips';
 import { projectLateTacticalReview } from '../waveX2/postCrownTacticalReview';
 
 type ReplayFrame = { score: MatchScoreState; feedback?: ReturnType<typeof pointFeedback> };
@@ -64,7 +65,10 @@ export function reviewClubLiveSet(live: LiveMatchRecord, t: T, lateTactical = fa
     final: reviewedFrames(live, replay.points.slice(-1), t)[0]?.feedback,
     roles: pairRoleCounts(replay.points),
     readout,
-    ...(lateTactical ? {lateTactical:projectLateTacticalReview(live.setup,replay.points,live.changeover?.plan,readout)} : {}),
+    ...(lateTactical && canReviewOrdinaryLivePoint(live, true) ? {
+      lateTactical:projectLateTacticalReview(live.setup,replay.points,live.changeover?.plan,readout),
+      contactClips:courtContactClips(replay.points),
+    } : {}),
   };
 }
 
