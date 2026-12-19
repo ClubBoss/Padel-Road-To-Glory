@@ -2095,6 +2095,8 @@ export function WaveX2CareerView({
             !rewardInfo.champion && !rewardInfo.arenaEvent && liveRecord?.setup.rivalName === rewardInfo.rival &&
             !resultBusy && !pendingPlay && !onReopen && !problemText
             ? <ResultBuildStep state={state} rpg={convergence.rpg} build={careerBuild} ru={ru} t={t} onOpen={keyboard => {
+              if (winDevelopment || (!rewardInfo.won && lossSetupReview?.development === 'live' && !lossSetupReview.champion))
+                prepareFromResult(true);
               onDismissReward();
               goFromControl('athlete', keyboard, 'training');
             }} /> : undefined}

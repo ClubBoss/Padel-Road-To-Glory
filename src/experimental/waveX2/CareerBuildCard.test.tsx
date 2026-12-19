@@ -79,3 +79,12 @@ describe('career build surfaces', () => {
     expect(html).toContain('Save current as A');
   });
 });
+
+it('carries only the exact ordinary Live preparation on the existing Result build action', async () => {
+  // The result receipt/choice contracts have independent runtime tests. This
+  // checks that the separate Build shortcut uses them before dismissing Result.
+  const { readFileSync } = await import('node:fs');
+  const view = readFileSync(new URL('./WaveX2CareerView.tsx',import.meta.url),'utf8');
+  const open = view.slice(view.indexOf('buildStep={careerBuildNamespace'),view.indexOf('story={<LivingStoryTeaser'));
+  expect(open).toMatch(/if \(winDevelopment \|\| \(!rewardInfo\.won && lossSetupReview\?\.development === 'live' && !lossSetupReview\.champion\)\)\s*prepareFromResult\(true\);[\s\S]*?onDismissReward\(\);\s*goFromControl\('athlete', keyboard, 'training'\)/);
+});
