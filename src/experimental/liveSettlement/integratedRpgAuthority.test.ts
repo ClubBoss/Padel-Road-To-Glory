@@ -161,6 +161,28 @@ describe('D23 Integrated Sporting RPG v1 authority', () => {
     expect(await g.write(tiered, { type: 'checkpoint', checkpoint: tierRec.checkpoint(), finished: tierRecord })).toBe('applied');
     expect(await g.settle(tierRecord, tiered.save.reservation!)).toMatchObject({ status: 'applied' });
 
+    // 7b. The chain continues to the highest tier inside the current level cap: Agility 5 at level 6.
+    let deep = await g.open(now);
+    for (let i = 0; i < 24 && permanentRank(deep.save.rpg!, 'agility') < 5; i += 1) {
+      if (availableSp(deep.save.rpg!) > 0) expect(await g.write(deep, { type: 'allocate', axis: 'agility' })).toBe('applied');
+      else await playOne(g);
+      deep = await g.open(now);
+    }
+    expect(techniqueTier(deep.save.rpg!, 'rush')).toBe(3);
+    expect(deep.save.rpg!.activeNetRush).toBe(true);
+    expect(await g.write(deep, { type: 'prepare', args: [false, 'balanced'] })).toBe('applied');
+    const top = await g.open(now);
+    expect(setupOf(top).progression?.mastery).toEqual({ rush: 3 });
+    const topRec = new LiveMatchRecorder(setupOf(top), CONVERGENCE_SCALE);
+    while (!topRec.finished) { const p = topRec.newPoint(); while (!p.result && topRec.withinBudget(p)) p.step(null); topRec.complete(p); }
+    const topRecord = topRec.build();
+    expect(verifyLiveRecord(topRecord)).toMatchObject({ ok: true });
+    expect(await g.write(top, { type: 'checkpoint', checkpoint: topRec.checkpoint(), finished: topRecord })).toBe('applied');
+    expect(await g.settle(topRecord, top.save.reservation!)).toMatchObject({ status: 'applied' });
+    const reload = await integrated(store, true).open(now);
+    expect(techniqueTier(reload.save.rpg!, 'rush')).toBe(3);
+    expect(reload.save.result).toMatchObject({ source: 'live', record: { setup: { heroMasteryV1: 4, progression: { mastery: { rush: 3 } } } } });
+
     // 8. A v2 preparation (heroMasteryV1: 3) from an earlier candidate save still records and verifies on v2.
     const { mastery: _m, ...v2Progression } = tierSetup.progression!;
     const v2 = new LiveMatchRecorder({ ...tierSetup, heroMasteryV1: 3, progression: v2Progression }, CONVERGENCE_SCALE);
