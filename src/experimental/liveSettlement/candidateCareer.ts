@@ -7,7 +7,8 @@ import { appliedTrialClaim, signVerifiedTrial, type VerifiedTrialPartner } from 
 import { earnedCrownDisciplines } from '../livingWorld7/crownDisciplines';
 import { applyLiveSpecialization } from '../talentV03/liveSpecialization';
 import { advanceCrownMastery, beginCrownMastery, canOpenCrownMastery } from '../livingWorld7/crownMastery';
-import { cancelCrownSeries, playCrownSeriesRound, startCrownSeries } from '../livingWorld7/postCrownSeries';
+import { projectMatchRecipe, type MatchRecipe } from '../waveX2/careerBuild';
+import { CROWN_SERIES_RIVALS, cancelCrownSeries, playCrownSeriesRound, startCrownSeries } from '../livingWorld7/postCrownSeries';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import { validChangeover } from './liveChangeover';
 import { buildPointPlan, pointPlanReviewKey, POINT_PLAN_COST, type PointPlanId } from '../../lib/legacies/pointPlans';
@@ -29,7 +30,17 @@ import { canonicalJson } from './digest';
 import { extendCheckpoint } from './isolation';
 import { checkpointScale } from './finishCareer';
 
+export type LiveMatchRecipeAction = {
+  type: 'apply-live-match-recipe';
+  recipe: MatchRecipe;
+  rival: string;
+  career: string;
+  seq: number;
+  archiveRevision: number;
+};
+
 export type CandidateAction =
+  | LiveMatchRecipeAction
   | {type:'crown-mastery-start'}
   | {type:'apply-live-specialization'; technique:TechniqueId}
   | {type:'choose-racket-v1'; reviewed:RacketReviewV1; model:RacketModelChoiceV1; revision:number}
@@ -358,8 +369,44 @@ export class CandidateCareer {
     return (await this.writeSnapshot(snapshot, action)).status;
   }
 
+  /**
+   * Validate the current durable row, not a projected view snapshot. Unlike generic
+   * development actions, reviewing a recipe never advances the clock or reconciles
+   * progress: its only permissible write is the existing owned kit + live technique.
+   */
+  private async applyLiveMatchRecipe(snapshot: CandidateSnapshot, action: LiveMatchRecipeAction): Promise<
+    { status: 'applied'; snapshot: CandidateSnapshot } | { status: Exclude<CandidateWrite, 'applied'> }> {
+    if (!this.masteryPilot) return { status: 'rejected' };
+    try {
+      const row = await this.authority.read(CANDIDATE_SLOT);
+      if (!row) return { status: 'unavailable' };
+      if (row.rev !== snapshot.row.rev || row.payload !== snapshot.row.payload) return { status: 'stale' };
+      const current = this.decodeRow(row);
+      const { save } = current;
+      if (!save.rpg || save.reservation !== null || save.identity !== action.career ||
+          save.delta.matchSeq !== action.seq || !save.delta.archive ||
+          save.delta.archive.revision !== action.archiveRevision || !canOpenCrownMastery(save) ||
+          !CROWN_SERIES_RIVALS.includes(action.rival) || !postCrownOrdinaryLivePair(save.delta, action.rival))
+        return { status: 'rejected' };
+      const disciplines = save.crownMastery?.career === save.identity ? save.crownMastery.disciplines : undefined;
+      const projected = projectMatchRecipe(save.delta, save.rpg, action.recipe, this.allowCourtSide, {
+        rush: disciplines?.some(proof => proof.technique === 'rush') ?? false,
+      });
+      if (!projected) return { status: 'rejected' };
+      if (projected.state === save.delta && projected.rpg === save.rpg)
+        return { status: 'applied', snapshot: current };
+      const next = { ...save, delta: projected.state, rpg: projected.rpg };
+      const payload = encodeCandidate(next);
+      const committed = await this.authority.commit(CANDIDATE_SLOT, row.rev, payload);
+      return committed.ok
+        ? { status: 'applied', snapshot: { save: next, row: { ...row, rev: committed.rev, payload } } }
+        : { status: 'stale' };
+    } catch { return { status: 'unavailable' }; }
+  }
+
   async writeSnapshot(snapshot: CandidateSnapshot, action: CandidateAction, now?: number):
     Promise<{ status: 'applied'; snapshot: CandidateSnapshot } | { status: Exclude<CandidateWrite, 'applied'> }> {
+    if (action.type === 'apply-live-match-recipe') return this.applyLiveMatchRecipe(snapshot, action);
     if ((action.type === 'crown-mastery-start' || action.type === 'apply-live-specialization') && !this.masteryPilot) return { status: 'rejected' };
     if (action.type === 'choose-racket-v1' && !this.allowsRacketChoice()) return {status:'rejected'};
     if (action.type === 'prepare' && action.courtSideV1 !== undefined && !this.allowCourtSide) return { status: 'rejected' };

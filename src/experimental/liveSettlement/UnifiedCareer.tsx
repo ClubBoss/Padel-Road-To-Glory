@@ -565,6 +565,12 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
         showRacketChoice={racketChoiceV1 || integratedRpgV1}
         integratedRpg={integratedRpgV1} staminaCareer={staminaCareer}
         careerEvolution={crownMastery}
+        applyMatchRecipe={crownMastery && save.rpg && state.archive && state.cleared === FRONTIERS.length && canOpenCrownMastery(save)
+          ? async (recipe, rival) => Boolean(await change({
+              type: 'apply-live-match-recipe', recipe, rival, career: save.identity,
+              seq: state.matchSeq, archiveRevision: state.archive!.revision,
+            }))
+          : undefined}
         crownMastery={crownMastery && save.rpg && state.cleared === FRONTIERS.length ? {
           book: save.crownMastery, available: canOpenCrownMastery(save),
           start: () => { void change({ type: 'crown-mastery-start' }); },

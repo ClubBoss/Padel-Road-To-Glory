@@ -149,9 +149,28 @@ it('credits only distinct verified Live wins with contrasting opening plans and 
   expect(air.save.rpg?.ranks).toEqual(before.save.rpg?.ranks);
   expect(air.save.rpg?.earnedSets).toEqual(after.save.rpg?.earnedSets);
   expect(air.save.delta).toEqual(after.save.delta);
-  expect(await reopened.write(air,{type:'prepare',postCrownLive:true,args:[false,'net_pressure',undefined,false,santi]})).toBe('applied');
-  const draft=await reopened.open();
-  expect(await reopened.write(draft,{type:'apply-live-specialization',technique:'rush'})).toBe('rejected');
+  // Reuse this already verified Air II witness; no separate match is needed to
+  // prove that durable readiness can restore an explicit recipe after a reopen.
+  const airRecipe = (current: typeof air, technique: 'none'|'rush') => ({
+    type:'apply-live-match-recipe' as const, rival:santi, career:current.save.identity,
+    seq:current.save.delta.matchSeq, archiveRevision:current.save.delta.archive!.revision,
+    recipe:{kit:current.save.delta.archive!.equipped, plan:'net_pressure' as const, side:'left' as const, technique},
+  });
+  expect(await reopened.write(air,airRecipe(air,'none'))).toBe('applied');
+  const quiet=await reopened.open();
+  expect(quiet.save.rpg?.activeNetRush).toBeUndefined();
+  const afterReload=await open(quiet.save);
+  const saved=await afterReload.open();
+  expect(await afterReload.write(saved,airRecipe(saved,'rush'))).toBe('applied');
+  const recollected=await afterReload.open();
+  expect(recollected.save.rpg).toEqual(air.save.rpg);
+  expect(recollected.save.delta).toEqual(air.save.delta);
+  expect(recollected.save.result).toEqual(air.save.result);
+  expect(recollected.save.crownMastery).toEqual(air.save.crownMastery);
+  expect(await reopened.write(air,{type:'prepare',postCrownLive:true,args:[false,'net_pressure',undefined,false,santi]})).toBe('stale');
+  expect(await afterReload.write(recollected,{type:'prepare',postCrownLive:true,args:[false,'net_pressure',undefined,false,santi]})).toBe('applied');
+  const draft=await afterReload.open();
+  expect(await afterReload.write(draft,{type:'apply-live-specialization',technique:'rush'})).toBe('rejected');
   expect(preparedLiveSetup(draft.save.delta,draft.save.rpg)?.progression).toMatchObject({angle:false,tendency:'net_attacker',mastery:{rush:2}});
   const wrongMatch={...after.save,crownMastery:{...after.save.crownMastery!,
     disciplines:[{...after.save.crownMastery!.disciplines![0]!,matchId:before.save.rpg!.earnedSets.at(-1)!}]}};
