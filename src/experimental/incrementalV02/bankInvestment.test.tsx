@@ -7,7 +7,7 @@ import { advanceDevelopment, HOME_MS, startHomeProgram } from '../v10c/developme
 import { moveQuote, act, homeRankProject, configOf, INC_VERSION_V2, incCurve, reconcile } from './state';
 import type { IncSave } from './extension';
 import { IncHomePanel } from './IncHomePanel';
-import { confirmedBankReview, planBankInvestment } from './bankInvestment';
+import { confirmedBankReview, planBankInvestment, recentCollectedRankProject } from './bankInvestment';
 
 const date=1_800_000_000_000;
 const v2Ledger=(cents: number)=>({...createInitialLedger(cents,2),incAuthority:{spentCents:0,refundedCents:0}} as const);
@@ -118,4 +118,47 @@ it('composes an existing one-level trainer purchase with two real short drills v
   };
   expect(runs(h,3).athlete.economy.cashCents).toBe(2100);
   expect(runs(bought,2).athlete.economy.cashCents).toBe(100);
+});
+
+it('offers a specific spend or reserve choice only from the last saved collect transaction', () => {
+  const before=prepared();
+  const collected=act(before,{op:'collect'},INC_VERSION_V2)!;
+  const funded=recentCollectedRankProject(collected.inc,collected.delta)!;
+  expect(funded.cents).toBe(200);
+  expect(funded.project).toMatchObject({cash:2100,cost:2000,track:'power',keep:3,invest:2});
+  const op={op:'buy',track:funded.project.track,count:1,rankProject:funded.project} as const;
+  expect(recentCollectedRankProject(before.inc,before.delta)).toBeUndefined();
+  expect(recentCollectedRankProject(collected.inc,{...collected.delta,txSeq:collected.delta.txSeq+1})).toBeUndefined();
+  expect(recentCollectedRankProject({...collected.inc,last:{kind:'match',fans:4}},collected.delta)).toBeUndefined();
+  expect(recentCollectedRankProject(collected.inc,startHomeProgram(collected.delta,'control'))).toBeUndefined();
+  const purchase=act(collected,op,INC_VERSION_V2)!;
+  expect(purchase.delta.athlete.economy.cashCents).toBe(100);
+  expect(purchase.inc.local.power).toBe(1);
+  expect(recentCollectedRankProject(purchase.inc,purchase.delta)).toBeUndefined();
+  expect(act(purchase,op,INC_VERSION_V2)).toBeNull();
+
+  const current = {...collected, inc:{...collected.inc,last:{kind:'collect' as const,cents:50}}};
+  expect(recentCollectedRankProject(current.inc,current.delta)).toBeUndefined(); // it was affordable before
+});
+
+it('shows one combined rank choice on the challenger and never shows spending before collection', () => {
+  vi.stubGlobal('location',{pathname:'/playtest',hostname:'127.0.0.1',search:'?rpgLive1=1&rpgDepth1=1&staminaCareer1=1&careerMastery1=1'});
+  try {
+    const before=prepared();
+    const collected=act(before,{op:'collect'},INC_VERSION_V2)!;
+    const proof='data-testid="inc2-collected-rank-project"';
+    const review={rival:'Nora & Sam',open:vi.fn()};
+    expect(panel(before)).not.toContain(proof);
+    expect(panel(collected,{earthActive:true})).not.toContain(proof);
+    expect(panel(collected,{lifestyleB:false})).not.toContain(proof);
+    expect(panel(collected,{ru:true})).toContain('Покупки ещё не было.');
+    const html=panel(collected,{rankProjectReview:review});
+    expect(html.match(/data-testid="inc2-rank-project"/g)).toHaveLength(1);
+    expect(html).toContain(proof);
+    expect(html).toContain('Keep Cash · 3 drills');
+    expect(html).toContain('Buy one level for $20 · 2 drills');
+    expect(html).toContain('After buying: $1 Cash left');
+    expect(panel(collected)).toContain('You can play without training or buying.');
+    expect(review.open).not.toHaveBeenCalled();
+  } finally { vi.unstubAllGlobals(); }
 });
