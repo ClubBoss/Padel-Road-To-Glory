@@ -16,12 +16,12 @@ export default defineConfig(() => {
       {
         name: 'exclude-reference-and-unverified-art',
         apply: 'build',
-        closeBundle(error?: Error): void {
-          if (error) {
-            return;
-          }
+        writeBundle(output): void {
+          // Use the resolved directory actually written, including approved package variants.
+          const outDir = output.dir ?? (output.file ? path.dirname(output.file) : undefined);
+          if (!outDir) throw new Error('Build output directory is required for asset exclusion');
           for (const folder of ['aistudio', 'sprites', 'w17']) {
-            fs.rmSync(path.resolve(rootDir, 'dist/assets', folder), {recursive: true, force: true});
+            fs.rmSync(path.resolve(rootDir, outDir, 'assets', folder), {recursive: true, force: true});
           }
         },
       },
