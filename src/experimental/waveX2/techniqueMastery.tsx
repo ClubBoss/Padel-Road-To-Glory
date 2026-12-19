@@ -3,7 +3,8 @@ import type { T } from './waveX2Model';
 
 /** Integrated RPG v3 technique mastery copy. Read-only: each line mirrors what applyRpg freezes into the
  * next ordinary Live preparation (tier from permanent rank; Earth window from permanent Endurance). */
-const axisName = (t: T, technique: TechniqueId) => technique === 'angle' ? t('Control', 'Контроль') : t('Agility', 'Ловкость');
+// The element rank (development points plus training ranks), not the attribute total shown on the athlete card.
+const axisName = (t: T, technique: TechniqueId) => technique === 'angle' ? t('Water rank', 'ранг Воды') : t('Air rank', 'ранг Воздуха');
 
 export function tierReach(technique: TechniqueId, tier: 1 | 2 | 3, t: T): string {
   if (technique === 'angle') return tier === 1 ? t('short volleys close to the net', 'короткие удары с лёта у самой сетки')
@@ -17,6 +18,7 @@ export function tierReach(technique: TechniqueId, tier: 1 | 2 | 3, t: T): string
 export function masteryLine(rpg: RpgState, technique: TechniqueId, t: T): string {
   const tier = techniqueTier(rpg, technique), rank = permanentRank(rpg, techniqueAxis[technique]);
   const next = nextTierRank(rpg, technique);
+  if (rank < 1) return t(`Mastery 0/3: starts at ${axisName(t, technique)} 1, rises at 3 and 5.`, `Мастерство 0/3: с ${axisName(t, technique)} 1, растёт на 3 и 5.`);
   const now = t(`Mastery ${tier}/3 (${axisName(t, technique)} ${rank}): ${tierReach(technique, tier, t)}.`,
     `Мастерство ${tier}/3 (${axisName(t, technique)} ${rank}): ${tierReach(technique, tier, t)}.`);
   return next === undefined ? now + t(' Highest tier.', ' Высший уровень.')
@@ -33,8 +35,13 @@ export function earthSynergyLine(rpg: RpgState, t: T): string | undefined {
 
 export function TechniqueMastery({ rpg, technique, t }: { rpg: RpgState; technique: TechniqueId; t: T }) {
   const earth = earthSynergyLine(rpg, t);
-  return <div className="legacy-technique-mastery" data-testid={`technique-mastery-${technique}`} data-tier={techniqueTier(rpg, technique)}>
+  const tier = permanentRank(rpg, techniqueAxis[technique]) < 1 ? 0 : techniqueTier(rpg, technique);
+  return <div className="legacy-technique-mastery" data-testid={`technique-mastery-${technique}`} data-tier={tier}
+    style={{ display: 'grid', gap: 4, marginTop: 8 }}>
     <small>{masteryLine(rpg, technique, t)}</small>
+    <small>{technique === 'angle'
+      ? t('Water rank counts development points in Control plus Control training ranks.', 'Ранг Воды — очки развития в Контроле плюс ранги тренировки Контроля.')
+      : t('Air rank counts development points in Agility plus Agility training ranks.', 'Ранг Воздуха — очки развития в Ловкости плюс ранги тренировки Ловкости.')}</small>
     {earth && <small data-testid={`technique-earth-${technique}`}>{earth}</small>}
     <small>{t('Every tier still plays the ordinary shot unless the court read says the return gets harder. Manual shots are never changed.',
       'На любом уровне остаётся обычный удар, если по расположению ответ не станет труднее. Ручные удары не меняются.')}</small>

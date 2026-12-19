@@ -66,15 +66,16 @@ describe('Integrated RPG v3 technique mastery UI', () => {
   it('names the current tier, the next permanent rank and its reach, EN and RU', async () => {
     const t1 = await athlete(equipped, true);
     expect(t1).toContain('data-tier="1"');
-    expect(t1).toContain('Mastery 1/3 (Agility 1): unhurried volleys at the net. Next at Agility 3: also a drop off the back glass');
+    expect(t1).toContain('Mastery 1/3 (Air rank 1): unhurried volleys at the net. Next at Air rank 3: also a drop off the back glass');
     const t3 = await athlete(tier3Air, true);
-    expect(t3).toContain('Mastery 3/3 (Agility 5)');
+    expect(t3).toContain('Mastery 3/3 (Air rank 5)');
     expect(t3).toContain('Highest tier.');
-    expect(await athlete(tier3Air, true, true)).toContain('Мастерство 3/3 (Ловкость 5)');
+    expect(await athlete(tier3Air, true, true)).toContain('Мастерство 3/3 (ранг Воздуха 5)');
     // Training effort ranks count as permanent rank (30 and 90 effort).
     const trained: RpgState = { ...equipped, effort: { ...equipped.effort, agility: 90 } };
-    expect(await athlete(trained, true)).toContain('Mastery 2/3 (Agility 3)');
+    expect(await athlete(trained, true)).toContain('Mastery 2/3 (Air rank 3)');
     expect(await athlete(equipped, false)).not.toContain('technique-mastery');
+    expect(await athlete(locked, true)).toContain('Mastery 0/3: starts at Air rank 1, rises at 3 and 5.');
   });
   it('shows the Earth window only with permanent Endurance, and on the Matchday build lines', async () => {
     expect(await athlete(equipped, true)).not.toContain('technique-earth-rush');
