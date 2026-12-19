@@ -597,8 +597,9 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
         }}
         onDevelop={fn => change({ type: 'develop', change: fn })}
         courtSideEnabled={talent3 && inc2V2}
-        onPrepare={(champion, plan, arenaEvent, elite, ordinaryName, courtSideV1) =>
-          change({ type: 'prepare', args: [champion, plan, arenaEvent, elite, ordinaryName], courtSideV1 })}
+        postCrownLive={integratedRpgV1 && !save.crownSeries?.active}
+        onPrepare={(champion, plan, arenaEvent, elite, ordinaryName, courtSideV1, postCrownLive) =>
+          change({ type: 'prepare', args: [champion, plan, arenaEvent, elite, ordinaryName], courtSideV1, postCrownLive })}
         onStartLive={start}
         sessionPace={sessionPace}
         crownSeries={clubSeries ? {
