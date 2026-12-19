@@ -1,3 +1,4 @@
+import type { MatchPlan } from '../../core/match/rallyTrace';
 import { schoolLivePreparation } from '../livingUniverse/universeSport';
 import type { DeltaState } from '../w19/deltaEngine';
 import { matchIntent, type NextMatch } from './waveX2Model';
@@ -22,6 +23,19 @@ export function currentSchoolSetupVisit(
   if (!actual?.live || actual.rivalName !== intent.rivalName || actual.champion !== intent.champion) return;
   return {school, career:state.athlete.createdAtMs, seq:state.matchSeq, frontier:state.cleared,
     rival:actual.rivalName, champion:actual.champion};
+}
+
+/** An explicit, optional choice on the current school's existing field
+ * note. A previous preparation, trial or title keeps the neutral route. */
+export function earnedSchoolTactic(
+  state: DeltaState, school: string, currentSchool: string | undefined,
+  intent: NextMatch | null | undefined, sideEnabled: boolean, remembered: boolean,
+): Readonly<{plan: MatchPlan; visit: SchoolSetupVisit}> | undefined {
+  const plan = school === 'kiln' ? 'net_pressure' : school === 'bedrock' ? 'patient_defense' : undefined;
+  if (!plan || remembered || state.trialPartner || state.titles === 0 || state.titles !== state.cleared ||
+      !intent?.ordinaryName || intent.ordinaryName !== intent.rivalName || intent.champion) return;
+  const visit = currentSchoolSetupVisit(state, school, currentSchool, intent, sideEnabled);
+  return visit ? {plan, visit} : undefined;
 }
 
 export function schoolSetupVisitStillMatches(

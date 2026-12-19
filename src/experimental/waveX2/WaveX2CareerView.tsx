@@ -135,7 +135,7 @@ import { startReviewedPausedFocusCoach } from './pausedFocusCoach';
 import { resultTrainerInvestment } from './resultTrainerInvestment';
 import { homeMoveOutcome, homeMoveTarget, type HomeMoveRequest } from './homeMovePreparation';
 import { firstWinFreeTrainingTarget, resultGearPreparationTarget, resultWinDevelopmentTarget } from './resultWinDevelopment';
-import { currentSchoolSetupVisit, schoolSetupVisitStillMatches, type SchoolSetupVisit } from './schoolSetupVisit';
+import { currentSchoolSetupVisit, earnedSchoolTactic, schoolSetupVisitStillMatches, type SchoolSetupVisit } from './schoolSetupVisit';
 
 type ModelId = Parameters<typeof archiveModel>[0];
 type Tab = 'home' | 'athlete' | 'matchday' | 'career';
@@ -2132,11 +2132,18 @@ export function WaveX2CareerView({
                   }
                   if (school !== 'slipstream' && school !== 'kiln' && school !== 'bedrock') return;
                   if (clubhouse && !schoolLivePreparation(school, matchdayIntent, courtSideEnabled)) return;
-                  return { label: clubhouse ? t('Open Live match setup', 'Открыть подготовку к матчу Live')
-                    : t('Open match setup', 'Открыть подготовку к матчу'), rivalName: matchdayIntent?.rivalName, run: keyboard => {
+                  const sideEnabled = Boolean(courtSideEnabled);
+                  const staged = clubhouse && careerEvolution && mayNavigateJournal && !matchdayKitSaving
+                    ? earnedSchoolTactic(state, school, reachedSchool, matchdayIntent, sideEnabled, Boolean(preparedIntent)) : undefined;
+                  const visit = staged?.visit ?? (clubhouse
+                    ? currentSchoolSetupVisit(state, school, reachedSchool, matchdayIntent, sideEnabled) : undefined);
+                  const schoolPlan = staged && PLAN_LABELS[ru ? 'ru' : 'en'][staged.plan];
+                  return { label: schoolPlan ? t(`Prepare with ${schoolPlan}`, `Подготовка: ${schoolPlan}`)
+                    : clubhouse ? t('Open Live match setup', 'Открыть подготовку к матчу Live')
+                      : t('Open match setup', 'Открыть подготовку к матчу'), rivalName: matchdayIntent?.rivalName, run: keyboard => {
+                    if (staged && !matchdayKitWrite.current) selectMatchdayPlan(staged.plan);
                     goFromControl('matchday', keyboard);
-                    setUniversePrep({ school, tab: 'matchday', keyboard,
-                      visit: clubhouse ? currentSchoolSetupVisit(state, school, reachedSchool, matchdayIntent, Boolean(courtSideEnabled)) : undefined });
+                    setUniversePrep({ school, tab: 'matchday', keyboard, visit });
                   } };
                 }} /> : undefined}
             story={living ? <LivingStoryJournal {...earnedJournal}
