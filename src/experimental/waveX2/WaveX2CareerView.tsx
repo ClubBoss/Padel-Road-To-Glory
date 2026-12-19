@@ -11,6 +11,8 @@ import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import type { VerifiedTrialPartner } from '../liveSettlement/verifiedTrialPartner';
 import { trialResultTarget } from './trialResultTarget';
 import { applyPastSeriesCase, pastSeriesCaseEnabled } from './pastSeriesCase';
+import { CrownMasteryCard } from '../livingWorld7/CrownMasteryCard';
+import type { CrownMastery } from '../livingWorld7/crownMastery';
 import type { CrownSeriesControls } from '../livingWorld7/CrownClubSeries';
 import { canRememberCrownPreparation, crownPreparationPreference, crownSeriesPreparation, currentCrownSeriesPreparation, durableCrownPreparation,
   clearCrownPreparation, crownSeriesHomeContinuation, rememberCrownPreparation, restoreCrownPreparation, shouldDiscardCrownPreparation,
@@ -184,6 +186,7 @@ export function WaveX2CareerView({
   sessionPace,
   onCanonical,
   crownSeries,
+  crownMastery,
   onDiscard,
   onRecover,
   incremental,
@@ -252,6 +255,7 @@ export function WaveX2CareerView({
   sessionPace?: boolean;
   onCanonical: () => Promise<unknown>;
   crownSeries?: CrownSeriesControls;
+  crownMastery?: { book?: CrownMastery; available: boolean; start: () => void };
   onDiscard: () => Promise<unknown>;
   onRecover: () => Promise<unknown>;
   /** V0.2 incremental slice (flag-gated, disposable save only). */
@@ -335,6 +339,8 @@ export function WaveX2CareerView({
   const preparedIntent = !choice && preparedChoice ? matchIntent(state, preparedChoice, postCrownLive) : undefined;
   const preparedDevelopment = Boolean(preparedIntent && preparation?.development);
   const matchdayIntent = preparedIntent ?? intent;
+  const crownMasteryMatchday = Boolean(crownMastery?.book && crownMastery.available &&
+    matchdayIntent?.postCrownOrdinaryLive === true && !state.draft && !openArena && !problemText && !onReopen);
   const staminaMatchday = staminaCareer && matchdayIntent?.live && !matchdayIntent.champion &&
     !matchdayIntent.arenaEvent && !matchdayIntent.elite && !state.tour?.active && !state.trialPartner &&
     !crownSeries?.book?.active && state.athlete.economy.ledgerVersion === 2 && Boolean(d23RivalProfilePair(matchdayIntent.rivalName)) &&
@@ -377,9 +383,31 @@ export function WaveX2CareerView({
   function stageMatchBuild(nextPlan: MatchPlan, nextSide: 'left' | 'right' | undefined) {
     setPlan(nextPlan);
     if (courtSideEnabled) setCourtSide(nextSide);
+    if (crownMasteryMatchday && matchdayIntent?.postCrownOrdinaryLive === true) {
+      const target = developmentPreparationTarget(state, matchdayIntent, 'live', nextPlan,
+        courtSideEnabled ? nextSide : undefined, true);
+      if (target) {
+        rememberPreparation(target);
+        setChoice(undefined);
+      }
+      return;
+    }
     const target = recipePreparationUpdate(preparation, Boolean(preparedIntent),
       Boolean(preserveRematchPlan || preparedDevelopment), Boolean(courtSideEnabled), nextPlan, nextSide);
     if (target) rememberPreparation(target);
+  }
+
+  function prepareCrownMasteryRival(rival: string, nextPlan: MatchPlan, side: 'left' | 'right' | undefined, keyboard: boolean) {
+    if (!preparationNamespace || !developmentPreparationEnabled || !postCrownLive ||
+        !crownMastery?.book || !crownMastery.available || disabled || pendingPlay || modal || onReopen || problemText) return;
+    const target = developmentPreparationTarget(state, { rivalName: rival, champion: false },
+      'live', nextPlan, courtSideEnabled ? side : undefined, true);
+    if (!target) return;
+    setChoice(undefined);
+    setPlan(nextPlan);
+    if (courtSideEnabled) setCourtSide(side);
+    rememberPreparation(target);
+    goFromControl('matchday', keyboard);
   }
 
   function chooseMatchday(choice: MatchChoice) {
@@ -1748,6 +1776,32 @@ export function WaveX2CareerView({
             {t('Backyard Control racket worn · ordinary Live: −0.20 Power, +0.20 Control.',
                'В экипировке Backyard Control · обычный Live: −0,20 силы, +0,20 контроля.')}
           </p>}
+        {tab === 'matchday' && crownMasteryMatchday && matchdayIntent && !modal && !disabled && !pendingPlay && (
+          <section className="x2-card" data-testid="crown-mastery-matchday">
+            <p className="x2-small">{crownMastery?.book?.rounds.some(round => round.rival === matchdayIntent.rivalName)
+              ? t('A winning setup is saved in Career. Current equipment and techniques apply.',
+                'Победный план сохранён в Карьере. Используются текущая экипировка и приёмы.')
+              : crownMastery?.book?.rounds[0]?.plan === plan
+                ? t('Choose a different opening plan to earn the second setup. You can still play this set normally.',
+                  'Для второго победного плана начните с другой тактики. Обычный сет доступен и так.')
+                : t('Try your plan in a Live set. Quick Result does not advance Crown Mastery.',
+                  'Испытайте план на корте. Быстрый результат не продвигает испытание.')}</p>
+            <button className="x2-btn is-quiet" style={{minHeight:44}} type="button" data-testid="crown-mastery-review-talents"
+              onClick={event => {
+                const target = developmentPreparationTarget(state, matchdayIntent, 'live', plan,
+                  courtSideEnabled ? courtSide : undefined, true);
+                if (!target || !preparationNamespace) return;
+                rememberPreparation(target);
+                setChoice(undefined);
+                goFromControl('athlete',event.detail === 0,'talents');
+              }}>{t('Review equipped techniques', 'Проверить оснащённые приёмы')}</button>
+          </section>
+        )}
+        {tab === 'athlete' && crownMasteryMatchday && preparedDevelopment && matchdayIntent && !modal &&
+          <button type="button" className="x2-btn is-quiet" style={{minHeight:44}} data-testid="crown-mastery-return"
+            disabled={disabled || pendingPlay} onClick={event => goFromControl('matchday',event.detail === 0)}>
+            {t(`Back to Live preparation vs ${matchdayIntent.rivalName}`, `К подготовке на корте: ${matchdayIntent.rivalName}`)}
+          </button>}
         {tab === 'matchday' && (
           <WaveX2Matchday
             integratedSporting={integratedRpg}
@@ -1779,16 +1833,17 @@ export function WaveX2CareerView({
             plan={plan}
             intent={matchdayIntent}
             onChoose={integrity ? chooseMatchday : undefined}
+            crownMasteryKit={crownMasteryMatchday}
             matchdayKit={allowKitFitting && !problemText && !onReopen && !modal && convergence &&
               state.archive?.mode === 'sport-stable' && state.development && !state.tour?.active && !state.draft &&
-              matchdayIntent?.live && matchdayIntent.ordinaryName === matchdayIntent.rivalName &&
+              matchdayIntent && (matchdayIntent.live || crownMasteryMatchday) && matchdayIntent.ordinaryName === matchdayIntent.rivalName &&
               !matchdayIntent.champion && !matchdayIntent.arenaEvent && !matchdayIntent.elite && !trialPick
               ? <KitFittingPanel key={JSON.stringify([state.athlete.createdAtMs, state.matchSeq, state.cleared, matchdayIntent.rivalName])}
                   state={state} disabled={disabled || pendingPlay} ru={ru} t={t}
                   presetNamespace={presentationNamespace} confirm={commitMatchdayKit} /> : undefined}
             matchBuilds={careerBuildNamespace && allowKitFitting && !problemText && !onReopen && !modal &&
               state.archive?.mode === 'sport-stable' && state.development && !state.tour?.active && !state.draft &&
-              matchdayIntent?.live && matchdayIntent.ordinaryName === matchdayIntent.rivalName &&
+              matchdayIntent && (matchdayIntent.live || crownMasteryMatchday) && matchdayIntent.ordinaryName === matchdayIntent.rivalName &&
               !matchdayIntent.champion && !matchdayIntent.arenaEvent && !matchdayIntent.elite && !trialPick
               ? <MatchBuildsPanel state={state} namespace={careerBuildNamespace} plan={plan}
                   side={courtSideEnabled ? courtSide : undefined} sideAvailable={Boolean(courtSideEnabled)}
@@ -1966,6 +2021,10 @@ export function WaveX2CareerView({
                   goFromControl('athlete',keyboard,sub);
                 } },
             } : undefined}
+            crownMasteryPanel={crownMastery && clubhouse && !problemText && !onReopen
+              ? <CrownMasteryCard t={t} ru={ru} book={crownMastery.book}
+                  available={Boolean(crownMastery.available && postCrownLive && !disabled && !pendingPlay && !modal && preparationNamespace)}
+                  start={crownMastery.start} prepare={prepareCrownMasteryRival} /> : undefined}
             crownTraining={crownTrainingTarget ? { rival: crownTrainingTarget.rival, open: keyboard => {
               setChoice(undefined);
               rememberPreparation(crownTrainingTarget);
@@ -2107,6 +2166,20 @@ export function WaveX2CareerView({
               goFromControl('matchday',keyboard);
             },
           } : undefined}
+          crownMasteryProgress={rewardInfo.source === 'live' && !problemText && !onReopen &&
+            crownMastery?.book?.rounds.at(-1)?.seq === state.matchSeq &&
+            crownMastery.book.rounds.at(-1)?.matchId === liveRecord?.matchId ? {
+              total: crownMastery.book.rounds.length,
+              open: keyboard => {
+                onDismissReward();
+                goFromControl('career', keyboard);
+                requestAnimationFrame(() => {
+                  const card = routeContent.current?.querySelector<HTMLElement>('[data-testid="crown-mastery"]');
+                  card?.scrollIntoView({block:'start'});
+                  if (keyboard) card?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus({preventScroll:true});
+                });
+              },
+            } : undefined}
           onReviewCrownSeries={crownSeries && rewardInfo.source==='canonical' && !rewardInfo.arenaEvent && !rewardInfo.champion &&
             [crownSeries.book?.active,crownSeries.book?.latest].some(entry=>{
               const last=entry?.rounds.at(-1);

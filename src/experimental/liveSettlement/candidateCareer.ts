@@ -4,6 +4,7 @@ import { hasHeroMasteryMark, INTEGRATED_RPG_V4, INTEGRATED_RPG_V5, isCombinedRpg
 import { d23RivalPolicyForOrdinaryLive } from '../livePractice/d23RivalAdapter';
 import { hasOpponentPolicyMark, matchesOpponentPolicyMark } from '../livePractice/opponentPolicyV1';
 import { appliedTrialClaim, signVerifiedTrial, type VerifiedTrialPartner } from './verifiedTrialPartner';
+import { advanceCrownMastery, beginCrownMastery } from '../livingWorld7/crownMastery';
 import { cancelCrownSeries, playCrownSeriesRound, startCrownSeries } from '../livingWorld7/postCrownSeries';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import { validChangeover } from './liveChangeover';
@@ -15,7 +16,7 @@ import { createArchiveCareer } from '../v10g/sportFirst';
 import { startHomeProgram } from '../v10c/development';
 import { advanceDelta, type DeltaAdvanceOptions, DELTA_PLANS, lockDeltaTactic, postCrownOrdinaryLivePair, prepareDeltaMatch, settleDeltaMatch, startDeltaTour, cancelDeltaTour, type DeltaState, type DeltaTourFormat } from '../w19/deltaEngine';
 import { deserializeDelta } from '../w19/deltaStorage';
-import { applyCandidateLive, candidateTrialPartner, CANDIDATE_SLOT, decodeCandidate, encodeCandidate, hasRawOpponentPolicy, hasRawOpponentDraft, hasRawHeroDraft, hasRawHeroMastery, hasRawRacketChoice, hasRawStaminaCareer, wrapCandidate } from './candidateSave';
+import { applyCandidateLive, candidateTrialPartner, CANDIDATE_SLOT, decodeCandidate, encodeCandidate, hasRawOpponentPolicy, hasRawOpponentDraft, hasRawHeroDraft, hasRawHeroMastery, hasRawRacketChoice, hasRawStaminaCareer, hasRawCrownMastery, wrapCandidate } from './candidateSave';
 import type { CandidateSave } from './candidateSave';
 import type { CareerAuthority, CareerRow } from './authority';
 import { boundLiveSetup, preparedLiveSetup } from './deltaAdapter';
@@ -27,6 +28,7 @@ import { extendCheckpoint } from './isolation';
 import { checkpointScale } from './finishCareer';
 
 export type CandidateAction =
+  | {type:'crown-mastery-start'}
   | {type:'choose-racket-v1'; reviewed:RacketReviewV1; model:RacketModelChoiceV1; revision:number}
   | {type:'sign-trial-partner'; matchId:string; partner:string}
   | {type:'crown-series-start'; first:string}
@@ -163,6 +165,10 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
       delta=signVerifiedTrial(s,fact);
       break;
     }
+    case 'crown-mastery-start': {
+      const mastery = beginCrownMastery(save);
+      return mastery ? {...save, crownMastery: mastery} : null;
+    }
     case 'crown-series-start': {
       const started=startCrownSeries(s,crownSeries,action.first,nextRevision);
       return started ? {...save,crownSeries:started} : null;
@@ -250,7 +256,7 @@ export class CandidateCareer {
   constructor(private readonly authority: CareerAuthority, private readonly convergence = false, private readonly strictLive = false,
     private readonly extension?: CandidateExtension, private readonly allowCourtSide = false,
     private readonly allowPointPlans = false,
-    private readonly outcomes: Readonly<{ crownSeries?: boolean; liveChangeover?: boolean; signedTrial?: boolean; heroMasteryV1?: boolean; rivalPlacementV1?: boolean; racketChoiceV1?: boolean; integratedRpgV1?: boolean; integratedDepthPilot?: boolean; staminaCareer?: boolean }> = {}) {}
+    private readonly outcomes: Readonly<{ crownSeries?: boolean; liveChangeover?: boolean; signedTrial?: boolean; heroMasteryV1?: boolean; rivalPlacementV1?: boolean; racketChoiceV1?: boolean; integratedRpgV1?: boolean; integratedDepthPilot?: boolean; staminaCareer?: boolean; crownMastery?: boolean }> = {}) {}
 
   private advanced(save: CandidateSave, now: number): CandidateSave {
     const next = advance(save, now, this.extension?.progression?.(save));
@@ -320,8 +326,10 @@ export class CandidateCareer {
 
   private get staminaPilot() { return Boolean(this.strictLive && this.outcomes.integratedRpgV1 && this.outcomes.integratedDepthPilot && this.outcomes.staminaCareer); }
 
+  private get masteryPilot() { return Boolean(this.staminaPilot && this.outcomes.crownMastery); }
+
   private decodeRow(row: CareerRow): CandidateSnapshot {
-    const save = decodeCandidate(row.payload,this.staminaPilot);
+    const save = decodeCandidate(row.payload,this.staminaPilot,this.masteryPilot);
     if (!save || !this.acceptsChangeover(save) || this.extension?.incompatible?.(save) || Boolean(save.rpg) !== this.convergence)
       throw new Error('disposable career could not be verified');
     return { row, save };
@@ -341,6 +349,7 @@ export class CandidateCareer {
 
   async writeSnapshot(snapshot: CandidateSnapshot, action: CandidateAction, now?: number):
     Promise<{ status: 'applied'; snapshot: CandidateSnapshot } | { status: Exclude<CandidateWrite, 'applied'> }> {
+    if (action.type === 'crown-mastery-start' && !this.masteryPilot) return { status: 'rejected' };
     if (action.type === 'choose-racket-v1' && !this.allowsRacketChoice()) return {status:'rejected'};
     if (action.type === 'prepare' && action.courtSideV1 !== undefined && !this.allowCourtSide) return { status: 'rejected' };
     if (action.type==='sign-trial-partner') {
@@ -400,8 +409,8 @@ export class CandidateCareer {
     const current = await this.authority.read(CANDIDATE_SLOT).catch(() => undefined);
     if (!current) return 'unavailable';
     if (current.rev !== expectedRev) return 'stale';
-    const old = decodeCandidate(current.payload,this.staminaPilot);
-    if (!old && (hasRawLiveChangeover(current.payload) || hasRawOpponentPolicy(current.payload) || hasRawHeroMastery(current.payload) || hasRawRacketChoice(current.payload) || hasRawStaminaCareer(current.payload))) return 'rejected';
+    const old = decodeCandidate(current.payload,this.staminaPilot,this.masteryPilot);
+    if (!old && (hasRawLiveChangeover(current.payload) || hasRawOpponentPolicy(current.payload) || hasRawHeroMastery(current.payload) || hasRawRacketChoice(current.payload) || hasRawStaminaCareer(current.payload) || hasRawCrownMastery(current.payload))) return 'rejected';
     if (old && (!this.acceptsChangeover(old) || this.extension?.incompatible?.(old))) return 'rejected';
     const oldIdentity = Number(old?.identity) || 0;
     return this.commit(expectedRev, encodeCandidate(this.initial(Math.max(now, oldIdentity + 1))));
@@ -410,7 +419,7 @@ export class CandidateCareer {
   async recoverCorrupt(now = Date.now()): Promise<CandidateWrite> {
     const row = await this.authority.read(CANDIDATE_SLOT).catch(() => undefined);
     if (!row) return 'unavailable';
-    if (hasRawLiveChangeover(row.payload) || hasRawOpponentPolicy(row.payload) || hasRawHeroMastery(row.payload) || hasRawRacketChoice(row.payload) || hasRawStaminaCareer(row.payload) || decodeCandidate(row.payload,this.staminaPilot)) return 'rejected';
+    if (hasRawLiveChangeover(row.payload) || hasRawOpponentPolicy(row.payload) || hasRawHeroMastery(row.payload) || hasRawRacketChoice(row.payload) || hasRawStaminaCareer(row.payload) || hasRawCrownMastery(row.payload) || decodeCandidate(row.payload,this.staminaPilot,this.masteryPilot)) return 'rejected';
     return this.commit(row.rev, encodeCandidate(this.initial(now)));
   }
 
@@ -428,7 +437,7 @@ export class CandidateCareer {
         // The envelope contains a serialized Delta, not the decoded host the
         // economy compatibility check needs.
         if (this.extension?.incompatible) {
-          const save = decodeCandidate(raw,this.staminaPilot);
+          const save = decodeCandidate(raw,this.staminaPilot,this.masteryPilot);
           if (!save || this.extension.incompatible(save)) return false;
         }
         const result = payload.result;
@@ -439,7 +448,7 @@ export class CandidateCareer {
           result.receipt?.reservation === reservation && result.receipt?.matchId === record.matchId);
       },
       mutate: (verifiedRecord, outcome) => raw => {
-        const save = decodeCandidate(raw,this.staminaPilot);
+        const save = decodeCandidate(raw,this.staminaPilot,this.masteryPilot);
         if (!save) throw new Error('invalid disposable career');
         if (save.result?.source === 'live' && save.result.receipt.matchId === verifiedRecord.matchId) return { reject: 'already' };
         const progressed = now === undefined ? save : this.advanced(save, now);
@@ -455,7 +464,9 @@ export class CandidateCareer {
           }
           return { reject: 'superseded' };
         }
-        return { payload: encodeCandidate(this.extension ? this.extension.reconcile(next) : next) };
+        const mastered = this.masteryPilot && next.crownMastery
+          ? { ...next, crownMastery: advanceCrownMastery(next, verifiedRecord) } : next;
+        return { payload: encodeCandidate(this.extension ? this.extension.reconcile(mastered) : mastered) };
       },
     });
   }

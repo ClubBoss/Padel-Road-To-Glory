@@ -76,6 +76,7 @@ export function WaveX2Career({
   sweepFollow,
   partnershipControls,
   crownTraining,
+  crownMasteryPanel,
   crownSeries,
   postCrownLive = false,
   onPlanClubSet,
@@ -120,6 +121,7 @@ export function WaveX2Career({
   sweepFollow?: { toggle: () => void; progress?: { value: number; max: number } };
   rivalExhibition?: { search: string; hostname: string; sideEnabled: boolean; open: (club: number, rival: string, plan: MatchPlan, side: CourtSide | undefined, rivalChoices: boolean, opener: HTMLButtonElement, keyboard: boolean, gear?: ClubExhibitionGear) => void };
   crownSeries?: CrownSeriesControls;
+  crownMasteryPanel?: ReactNode;
   crownTraining?: { rival: string; open: (keyboard: boolean) => void };
   postCrownLive?: boolean;
   onPlanClubSet?: (name: string, keyboard: boolean) => void;
@@ -193,6 +195,7 @@ export function WaveX2Career({
         </div>
       </section>}
 
+      {crownMasteryPanel}
       {livingWorld && (state.cleared === FRONTIERS.length
         ? <AfterCrown state={state} ru={ru} t={t} disabled={disabled} training={crownTraining}
             onPrepareRematch={onPrepareAfterCrownRematch} onOpenArenaCup={onOpenArenaCup}

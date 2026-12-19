@@ -72,6 +72,7 @@ interface LivingResultProps {
   crownLiveRematchReview?: boolean;
   onTrain: () => void;
   trialDecision?: TrialResultControls;
+  crownMasteryProgress?: { total: number; open: (keyboard: boolean) => void };
   onReviewCrownSeries?: (keyboard:boolean)=>void;
   changeoverReview?: {rival: string; from: MatchPlan; to: MatchPlan; open: (keyboard: boolean) => void};
   liveLossSetupReview?: {rival: string; academy?: boolean; open: (keyboard: boolean) => void};
@@ -168,7 +169,7 @@ function qualifyingNext(state: DeltaState, reward: WaveXRewardInfo, record: Live
 export function LivingResult({
   premium2 = false, clubhouse = false, cupAvailableAfterCrown = false, conciseLossResult = false,
   state, reward, liveRecord, resultPP, livePpBlock, rpgGain, athleteRpg, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, canSpendDevelopmentPoint, bankedWinDevelopmentRival, firstWinFreeTraining, trainerInvestment, onDevelopment, t, ru, busy, equipping, equipFailed, problemText,
-  onEquip, onViewGear, onReviewUpgrade, trialDecision, onReviewCrownSeries, onRematch, crownLiveRematchReview, onTrain, changeoverReview, liveLossSetupReview, liveWinSetupReview, quickControlReview, onNext, nextLive, nextIntent, onHome, story, buildStep, clubGoalNote,
+  onEquip, onViewGear, onReviewUpgrade, trialDecision, crownMasteryProgress, onReviewCrownSeries, onRematch, crownLiveRematchReview, onTrain, changeoverReview, liveLossSetupReview, liveWinSetupReview, quickControlReview, onNext, nextLive, nextIntent, onHome, story, buildStep, clubGoalNote,
 }: LivingResultProps) {
   const dialog = useRef<HTMLDivElement>(null);
   const receiptSheet = useRef<HTMLElement>(null);
@@ -799,6 +800,12 @@ export function LivingResult({
             <Next size={17} aria-hidden="true" />{primaryLabel}
           </button>}
           {trialDecision && !problemText && <TrialResultDecision controls={trialDecision} t={t} busy={busy} />}
+          {crownMasteryProgress && !busy && !problemText && <button type="button" className="x2-btn is-quiet"
+            style={{minHeight:44}} data-testid="crown-mastery-live-result"
+            onClick={event => crownMasteryProgress.open(event.detail === 0)}>
+            {t(`Winning setup saved · Crown Mastery ${crownMasteryProgress.total}/2`,
+              `Победный план сохранён · Мастерство ${crownMasteryProgress.total}/2`)}
+          </button>}
           {onReviewCrownSeries && !busy && !problemText && <button type="button" className="x2-btn is-quiet"
             data-testid="wx-crown-series-return" onClick={event=>onReviewCrownSeries(event.detail===0)}>
             {t('Back to Crown Club Series','К клубной серии после Короны')}

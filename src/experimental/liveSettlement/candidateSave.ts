@@ -3,6 +3,7 @@ import { awardRacketChoiceV1, hasLiveRacketVariantV1, hasRacketChoiceV1 } from '
 import { hasHeroMasteryMark, INTEGRATED_RPG_V5, isCombinedRpgMark, isIntegratedRpgMark, isNamedOrdinaryPair, matchesHeroMasteryMark } from '../livePractice/heroMasteryV1';
 import { hasOpponentPolicyMark, matchesOpponentPolicyMark } from '../livePractice/opponentPolicyV1';
 import { readTrialPartner, matchesTrialState, type VerifiedTrialPartner } from './verifiedTrialPartner';
+import { readCrownMastery, type CrownMastery } from '../livingWorld7/crownMastery';
 import { readCrownSeries, type CrownSeries } from '../livingWorld7/postCrownSeries';
 import { validChangeover } from './liveChangeover';
 import { sawLostRearGlassReturn } from './rearGlassSetback';
@@ -71,6 +72,7 @@ export interface CandidateSave {
   result: SavedResult | null;
   reservation: number | null;
   crownSeries?: CrownSeries;
+  crownMastery?: CrownMastery;
   rpg?: RpgState;
   earth?: { remaining: number; id: string };
   interrupted: { checkpoint: RecorderCheckpoint; finished?: LiveMatchRecord } | null;
@@ -288,12 +290,18 @@ export function hasRawStaminaCareer(raw: string): boolean {
 }
 
 /** Validate the legacy career envelope independently of the source-specific latest result. */
-export function decodeCandidate(raw: string, allowStaminaCareer = false): CandidateSave | null {
+export const hasRawCrownMastery = (raw: string) => {
+  const payload = rawPayload(raw);
+  return Boolean(payload && Object.hasOwn(payload,'crownMastery'));
+};
+
+export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCrownMastery = false): CandidateSave | null {
   try {
     const { payload, checksum } = JSON.parse(raw);
     if (typeof payload !== 'string' || computeChecksum(payload) !== checksum) return null;
     const parsed = JSON.parse(payload);
-    if ((!allowStaminaCareer && hasRawStaminaCareer(raw)) || hasStaminaCareerMark(parsed) ||
+    if ((!allowCrownMastery && Object.hasOwn(parsed ?? {}, 'crownMastery')) ||
+        (!allowStaminaCareer && hasRawStaminaCareer(raw)) || hasStaminaCareerMark(parsed) ||
         hasStaminaCareerMark(parsed?.interrupted) || hasStaminaCareerMark(parsed?.interrupted?.checkpoint) ||
         hasStaminaCareerMark(parsed?.result)) return null;
     if (misplacedOpponentPolicy(parsed) || hasHeroMasteryMark(parsed) || hasHeroMasteryMark(parsed?.interrupted) || hasHeroMasteryMark(parsed?.result)) return null;
@@ -304,6 +312,7 @@ export function decodeCandidate(raw: string, allowStaminaCareer = false): Candid
       : deserializeLiveCandidateDelta(parsed.delta);
     if (!delta || !delta.development || delta.archive?.mode !== 'sport-stable' || parsed.identity !== candidateIdentity(delta)) return null;
     const {crownSeries:rawSeries,...stored}=parsed;
+    const rawMastery: unknown = stored.crownMastery;
     const crownSeries=readCrownSeries(rawSeries,delta);
     const save: CandidateSave = {...stored,delta,...(crownSeries ? {crownSeries} : {})};
     if (delta.draft?.courtSideV1 && !save.rpg) return null;
@@ -326,6 +335,12 @@ export function decodeCandidate(raw: string, allowStaminaCareer = false): Candid
     } else if (result.source === 'canonical') {
       if (!delta.last) return null;
     } else if (result.source !== 'live') return null;
+
+    if (rawMastery !== undefined) {
+      const crownMastery = readCrownMastery(rawMastery, save);
+      if (!crownMastery || !allowStaminaCareer) return null;
+      save.crownMastery = crownMastery;
+    }
 
     // A checkpoint is recoverable data. A bad checkpoint must never hide a valid career.
     if (save.interrupted) {
