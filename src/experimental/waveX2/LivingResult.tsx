@@ -23,6 +23,7 @@ import { DUET_CLUB_EMBLEMS } from '../duetVisualExcellence/careerArt';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { canReviewOrdinaryLivePoint, reviewClubLiveSet } from '../waveX3/LastSetReplay';
 import { exactPostCrownLiveResult } from './rematchPreparation';
+import { canReadPostCrownTacticalReview, type LateTacticalFacts, type PostCrownTacticalActions } from './postCrownTacticalReview';
 import { canReviewTitleFinalLivePoint } from '../livePractice/titleFinalCourt';
 import { setSportingDebriefLines } from '../livePractice/liveMatchReadout';
 import { ReceiptDraws } from './GearDecision';
@@ -72,6 +73,7 @@ interface LivingResultProps {
   crownLiveRematchReview?: boolean;
   onTrain: () => void;
   trialDecision?: TrialResultControls;
+  postCrownTacticalReview?: PostCrownTacticalActions;
   crownMasteryProgress?: { total: number; open: (keyboard: boolean) => void };
   onReviewCrownSeries?: (keyboard:boolean)=>void;
   changeoverReview?: {rival: string; from: MatchPlan; to: MatchPlan; open: (keyboard: boolean) => void};
@@ -89,13 +91,49 @@ interface LivingResultProps {
 }
 
 /** Keep Result and its actions mounted; verification is read-only and only on request. */
-function ResultFinalPointReview({ live, t }: { live: LiveMatchRecord; t: T }) {
+function LateTacticalDetail({facts,actions,ru,t}: {
+  facts: LateTacticalFacts; actions: PostCrownTacticalActions; ru:boolean; t:T;
+}) {
+  const plan=(id:MatchPlan)=>PLAN_LABELS[ru?'ru':'en'][id];
+  return <section data-testid="post-crown-tactical-detail">
+    <strong>{t('Tactical review · this set', 'Тактический разбор · этот сет')}</strong>
+    {(facts.openingPlan || facts.side || facts.racketProfile) && <p>
+      {[
+        facts.openingPlan ? t(`Opening: ${plan(facts.openingPlan)}`,`Начальный план: ${plan(facts.openingPlan)}`) : '',
+        facts.changeoverPlan ? t(`Changeover: ${plan(facts.changeoverPlan)}`,`После смены: ${plan(facts.changeoverPlan)}`) : '',
+        facts.side ? (facts.side==='left' ? t('Receive left','Приём слева') : t('Receive right','Приём справа')) : '',
+        facts.racketProfile === 'power' ? t('Recorded racket tuning: Power','Настройка ракетки в сете: сила')
+          : facts.racketProfile === 'control' ? t('Recorded racket tuning: Control','Настройка ракетки в сете: контроль') : '',
+      ].filter(Boolean).join(' · ')}
+    </p>}
+    <p>{t(`Pair volleys: ${facts.ownVolleys} · glass contacts: ${facts.ownGlassReturns} (${facts.partner}: ${facts.partnerGlassReturns})`,
+      `Удары с лёта пары: ${facts.ownVolleys} · от стекла: ${facts.ownGlassReturns} (${facts.partner}: ${facts.partnerGlassReturns})`)}</p>
+    {(facts.rivalLobs>0 || facts.rivalShortVolleys>0) && <p>
+      {t(`Rivals · lobs: ${facts.rivalLobs} · short volleys: ${facts.rivalShortVolleys}`,
+        `Соперники · свечи: ${facts.rivalLobs} · короткие удары с лёта: ${facts.rivalShortVolleys}`)}</p>}
+    {facts.netRush>0 && <p>{t(`Net Rush contacts: ${facts.netRush}`,`Рывок к сетке: применений ${facts.netRush}`)}</p>}
+    <div className="x2-row" style={{flexWrap:'wrap'}}>
+      <button className="x2-btn is-quiet" style={{minHeight:44}} type="button" data-testid="post-crown-tactical-development"
+        onClick={event=>actions.openDevelopment(facts.focus,event.detail===0)}>
+        {facts.focus==='techniques' ? t('Review your net technique','К приёмам у сетки') : t('Review available drills','К доступным тренировкам')}
+      </button>
+      <button className="x2-btn is-quiet" style={{minHeight:44}} type="button" data-testid="post-crown-tactical-preparation"
+        onClick={event=>actions.returnToPreparation(event.detail===0)}>
+        {t('Review this matchup','К подготовке к этой встрече')}
+      </button>
+    </div>
+  </section>;
+}
+
+function ResultFinalPointReview({ live, t, ru, lateTactical }: {
+  live: LiveMatchRecord; t: T; ru:boolean; lateTactical?: PostCrownTacticalActions;
+}) {
   const [open, setOpen] = useState(false);
   const [review, setReview] = useState<ReturnType<typeof reviewClubLiveSet> | null>();
   const id = useId();
   function toggle() {
     if (!open && review === undefined) {
-      setReview(reviewClubLiveSet(live, t) ?? null);
+      setReview(reviewClubLiveSet(live,t,Boolean(lateTactical)) ?? null);
     }
     setOpen(value => !value);
   }
@@ -103,12 +141,14 @@ function ResultFinalPointReview({ live, t }: { live: LiveMatchRecord; t: T }) {
     <button type="button" className="x2-btn is-quiet" style={{minHeight:44}}
       data-testid="result-review-final-point" aria-expanded={open} aria-controls={open ? id : undefined}
       onClick={toggle}>
-      {open ? t('Hide final point', 'Скрыть последнее очко') : t('Review final point', 'Разобрать последнее очко')}
+      {open ? (lateTactical ? t('Hide tactical review','Скрыть разбор') : t('Hide final point', 'Скрыть последнее очко'))
+        : (lateTactical ? t('Review final point and tactics','Разбор последнего очка и тактики') : t('Review final point', 'Разобрать последнее очко'))}
     </button>
     {open && <div id={id} className="living-result-note" data-testid="result-final-point-details" aria-live="polite">
       {review?.final ? <><strong>{review.final.title}</strong>{review.final.detail && <div>{review.final.detail}</div>}</>
         : t('Point details unavailable for this set.', 'Разбор очка для этого сета недоступен.')}
-      {review && review.roles.some(role => role.returns || role.glass) && <section data-testid="result-pair-roles">
+      {lateTactical && review?.lateTactical && <LateTacticalDetail facts={review.lateTactical} actions={lateTactical} ru={ru} t={t} />}
+      {!lateTactical && review && review.roles.some(role => role.returns || role.glass) && <section data-testid="result-pair-roles">
         <strong>{t('Pair contacts · replay of scored points', 'Контакты пары · повтор зачётных очков')}</strong>
         <dl>{review.roles.map((role, index) => <Fragment key={index}>
           <dt>{live.setup.athletes[index]?.name}</dt>
@@ -116,7 +156,7 @@ function ResultFinalPointReview({ live, t }: { live: LiveMatchRecord; t: T }) {
             `Контакты на приёме: ${role.returns} · Удары после стекла: ${role.glass}`)}</dd>
         </Fragment>)}</dl>
       </section>}
-      {review && (() => {
+      {!lateTactical && review && (() => {
         const debrief = setSportingDebriefLines(review.readout, live.setup.rivalName, t);
         return debrief ? <section data-testid="result-sporting-breakdown">
           <strong>{t('Set sporting breakdown', 'Спортивный разбор сета')}</strong>
@@ -169,7 +209,7 @@ function qualifyingNext(state: DeltaState, reward: WaveXRewardInfo, record: Live
 export function LivingResult({
   premium2 = false, clubhouse = false, cupAvailableAfterCrown = false, conciseLossResult = false,
   state, reward, liveRecord, resultPP, livePpBlock, rpgGain, athleteRpg, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, canSpendDevelopmentPoint, bankedWinDevelopmentRival, firstWinFreeTraining, trainerInvestment, onDevelopment, t, ru, busy, equipping, equipFailed, problemText,
-  onEquip, onViewGear, onReviewUpgrade, trialDecision, crownMasteryProgress, onReviewCrownSeries, onRematch, crownLiveRematchReview, onTrain, changeoverReview, liveLossSetupReview, liveWinSetupReview, quickControlReview, onNext, nextLive, nextIntent, onHome, story, buildStep, clubGoalNote,
+  onEquip, onViewGear, onReviewUpgrade, trialDecision, postCrownTacticalReview, crownMasteryProgress, onReviewCrownSeries, onRematch, crownLiveRematchReview, onTrain, changeoverReview, liveLossSetupReview, liveWinSetupReview, quickControlReview, onNext, nextLive, nextIntent, onHome, story, buildStep, clubGoalNote,
 }: LivingResultProps) {
   const dialog = useRef<HTMLDivElement>(null);
   const receiptSheet = useRef<HTMLElement>(null);
@@ -226,6 +266,9 @@ export function LivingResult({
       (reward.champion && liveRecord.setup.champion && liveRecord.setup.rivalName === reward.rival &&
         canReviewTitleFinalLivePoint(liveRecord, true)))
     ? liveRecord : undefined;
+  const lateTactical = postCrownTacticalReview && inspectFinal &&
+    canReadPostCrownTacticalReview(state,reward,inspectFinal,athleteRpg?.earnedSets.at(-1))
+    ? postCrownTacticalReview : undefined;
   // Integrated careers normally award a title in one set. An imported
   // best-of-three still has to finish; show its matching saved leg, not a trophy.
   const oldSeries = state.world?.lastSeries;
@@ -650,7 +693,7 @@ export function LivingResult({
             </div>}
             {!prioritizeFirstWinGear && preparationNote}
             {resultObservation && <p className={premium2 ? "living-result-note living-result-observation" : "living-result-note"} id={quickCoach ? quickControlNoteId : undefined} data-testid="living-result-note">{resultObservation}</p>}
-            {inspectFinal && <ResultFinalPointReview key={`${inspectFinal.matchId}:${ru}`} live={inspectFinal} t={t} />}
+            {inspectFinal && <ResultFinalPointReview key={`${inspectFinal.matchId}:${ru}`} live={inspectFinal} t={t} ru={ru} lateTactical={lateTactical} />}
           </Scorecard>
 
           <div className="x2-gains" aria-label={t('Set rewards', 'Награды за сет')}>

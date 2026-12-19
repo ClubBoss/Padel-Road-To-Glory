@@ -1,0 +1,62 @@
+import { expect, it } from 'vitest';
+import type { PracticeEvent } from '../livePractice/simulation';
+import { CONTROL_RACKET_V2 } from '../bplus/racketChoiceV1';
+import type { SportingSetup } from '../livePractice/sportingSetup';
+import { D23_STAMINA_CAREER_KERNEL, type LiveMatchRecord } from '../liveSettlement/record';
+import { createArchiveCareer } from '../v10g/sportFirst';
+import { incExtension } from '../incrementalV02/extension';
+import { wrapCandidate } from '../liveSettlement/candidateSave';
+import { CONVERGENCE_SCALE } from '../livePractice/sportingSetup';
+import { INTEGRATED_RPG_V5 } from '../livePractice/heroMasteryV1';
+import { canReadPostCrownTacticalReview, projectLateTacticalReview } from './postCrownTacticalReview';
+
+const hit: PracticeEvent = {
+  kind:'stroke',tick:25,actor:'alex',action:'volley_fh',x:0,y:1,z:2,stretch:.1,incoming:14,
+  reach:.7,offGlass:false,speed:12,tendency:'net_attacker',
+};
+const glass: PracticeEvent = {...hit,actor:'mateo',action:'forehand',offGlass:true,tendency:undefined,tick:51};
+const finish: PracticeEvent = {kind:'surface',surface:'floor',team:'far',tick:42,x:1,y:0,z:-1};
+const setup: Pick<SportingSetup,'styles'|'racketVariantV1'|'athletes'> = {
+  styles: {near:'attacking',far:'balanced'},
+  athletes:[{id:'hero',name:'Alex'},{id:'partner',name:'Recorded Mateo'},{id:'rival_a',name:'Rival A'},{id:'rival_b',name:'Rival B'}]
+    .map(athlete=>({...athlete,effective:{power:1,agility:1,control:1},permanent:{power:1,agility:1,control:1}})) as unknown as SportingSetup['athletes'],
+};
+const points = (events:PracticeEvent[]) => [{events,result:{winner:'near' as const,reason:'second_bounce' as const}}];
+
+it('distinguishes occurred Net Rush from equip and names only frozen partner/racket facts', () => {
+  const observed=projectLateTacticalReview({...setup,racketVariantV1:CONTROL_RACKET_V2},points([hit,finish,glass]),'patient_defense');
+  expect(observed).toMatchObject({partner:'Recorded Mateo',openingPlan:'net_pressure',changeoverPlan:'patient_defense',
+    racketProfile:'control',ownVolleys:1,partnerGlassReturns:1,netRush:1,focus:'techniques'});
+  expect(projectLateTacticalReview(setup,points([{...hit,tendency:undefined},finish,glass]))).toMatchObject({
+    racketProfile:undefined,ownVolleys:1,partnerGlassReturns:1,netRush:0,focus:'training',
+  });
+});
+
+it('does not call an executed shot playable when the recorded first surface was an error', () => {
+  expect(projectLateTacticalReview(setup,points([hit,{...finish,surface:'net'}]))).toMatchObject({
+    netRush:1,airPlayable:false,focus:'training',
+  });
+});
+
+it('offers tactical review only for the latest evidenced ordinary post-Crown Live receipt',()=>{
+  const initial=incExtension('phase2-200',2).prepareInitial!(wrapCandidate(createArchiveCareer(1796800400000,'sport-stable'))).delta;
+  const state={...initial,cleared:4,matchSeq:15};
+  const slot=state.athlete.createdAtMs+':delta:15';
+  const rival='Santi & Clara', id='exact-live-id';
+  const reward={source:'live' as const,rival,won:false,cashCents:2000,scoreLabel:'2–4'};
+  // Receipt gate fixture only; audited rally facts still demand verifyLiveRecord.
+  const record={
+    kernelVersion:D23_STAMINA_CAREER_KERNEL,scale:CONVERGENCE_SCALE,matchId:id,slot,
+    setup:{...setup,rivalName:rival,seed:slot,seq:15,frontierIndex:3,champion:false,
+      staminaCareerV1:1,heroMasteryV1:INTEGRATED_RPG_V5},
+    outcome:{winner:'far',finalScore:{gamesPlayer:2,gamesOpponent:4,setsWonPlayer:0,setsWonOpponent:1}},
+  } as unknown as LiveMatchRecord;
+  expect(canReadPostCrownTacticalReview(state,reward,record,id)).toBe(true);
+  expect(canReadPostCrownTacticalReview(state,{...reward,source:'canonical'},record,id)).toBe(false);
+  expect(canReadPostCrownTacticalReview(state,{...reward,scoreLabel:'4–2'},record,id)).toBe(false);
+  expect(canReadPostCrownTacticalReview(state,{...reward,arenaEvent:'glass'},record,id)).toBe(false);
+  expect(canReadPostCrownTacticalReview(state,reward,record,'another-credited-id')).toBe(false);
+  expect(canReadPostCrownTacticalReview({...state,matchSeq:16},reward,record,id)).toBe(false);
+  expect(canReadPostCrownTacticalReview(state,reward,{...record,setup:{...record.setup,champion:true}},id)).toBe(false);
+  expect(canReadPostCrownTacticalReview(state,reward,{...record,kernelVersion:'legacy'},id)).toBe(false);
+});
