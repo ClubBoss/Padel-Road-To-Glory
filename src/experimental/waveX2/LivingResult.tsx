@@ -21,7 +21,8 @@ import type { WaveXRewardInfo } from '../waveX/WaveXCareerView';
 import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
 import { DUET_CLUB_EMBLEMS } from '../duetVisualExcellence/careerArt';
 import { X3PairArt } from '../waveX3/X3PairArt';
-import { canReviewOrdinaryLivePoint, reviewOrdinarySet } from '../waveX3/LastSetReplay';
+import { canReviewOrdinaryLivePoint, reviewClubLiveSet } from '../waveX3/LastSetReplay';
+import { canReviewTitleFinalLivePoint } from '../livePractice/titleFinalCourt';
 import { ReceiptDraws } from './GearDecision';
 import { resultPpGain, setOutcome } from './economyCopy';
 import { firstDefeatNote } from './livingResultNote';
@@ -86,11 +87,11 @@ interface LivingResultProps {
 /** Keep Result and its actions mounted; verification is read-only and only on request. */
 function ResultFinalPointReview({ live, t }: { live: LiveMatchRecord; t: T }) {
   const [open, setOpen] = useState(false);
-  const [review, setReview] = useState<ReturnType<typeof reviewOrdinarySet> | null>();
+  const [review, setReview] = useState<ReturnType<typeof reviewClubLiveSet> | null>();
   const id = useId();
   function toggle() {
     if (!open && review === undefined) {
-      setReview(reviewOrdinarySet(live, t) ?? null);
+      setReview(reviewClubLiveSet(live, t) ?? null);
     }
     setOpen(value => !value);
   }
@@ -207,10 +208,12 @@ export function LivingResult({
   const playedVenue = ordinaryPlayedFrontier?.ordinaryRivals.some(pair => pair.name === reward.rival)
     ? ordinaryPlayedFrontier : undefined;
   const playedVenueArt = playedVenue ? DUET_CLUB_EMBLEMS[playedVenue.index] : undefined;
-  const inspectFinal = liveRecord && playedSetup && !busy && !state.tour?.active &&
-    !reward.champion && !reward.arenaEvent &&
+  const inspectFinal = liveRecord && playedSetup && !busy && !state.tour?.active && !reward.arenaEvent &&
     liveRecord.slot === `${state.athlete.createdAtMs}:delta:${state.matchSeq}` &&
-    canReviewOrdinaryLivePoint(liveRecord, true) ? liveRecord : undefined;
+    ((!reward.champion && canReviewOrdinaryLivePoint(liveRecord, true)) ||
+      (reward.champion && liveRecord.setup.champion && liveRecord.setup.rivalName === reward.rival &&
+        canReviewTitleFinalLivePoint(liveRecord, true)))
+    ? liveRecord : undefined;
   // Integrated careers normally award a title in one set. An imported
   // best-of-three still has to finish; show its matching saved leg, not a trophy.
   const oldSeries = state.world?.lastSeries;

@@ -156,7 +156,9 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
       return {...save,crownSeries:cancelled.active || cancelled.latest ? cancelled : undefined};
     }
     case 'canonical':
-      if (hasHeroMasteryMark(s.draft) || hasOpponentPolicyMark(s.draft) || (save.rpg && preparedLiveSetup(s, save.rpg))) return null;
+      if (hasHeroMasteryMark(s.draft) || hasOpponentPolicyMark(s.draft) ||
+          (s.draft?.champion && !s.draft.arenaEvent && preparedLiveSetup(s, save.rpg)) ||
+          (save.rpg && preparedLiveSetup(s, save.rpg))) return null;
       if (!save.interrupted?.finished && s.draft?.selected && DELTA_PLANS.includes(s.draft.selected)) delta = settleDeltaMatch(s, s.draft.selected, action.captureTour === true);
       break;
     case 'develop':

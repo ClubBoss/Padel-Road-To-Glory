@@ -1949,9 +1949,11 @@ export function WaveX2CareerView({
                 goFromControl('matchday', keyboard);
               } : undefined}
             onResumeOrdinaryLive={playtest && clubhouse && living && continuousCareerRoutes &&
-              state.draft && !state.draft.champion && !state.draft.arenaEvent && !state.draft.arenaElite && !state.tour?.active &&
+              state.draft && !state.draft.arenaEvent && !state.draft.arenaElite && !state.tour?.active &&
               state.draft.frontierIndex === state.cleared &&
-              FRONTIERS[state.cleared]?.ordinaryRivals.some(pair => pair.name === state.draft?.rivalName) &&
+              (state.draft.champion
+                ? FRONTIERS[state.cleared]?.champion.name === state.draft.rivalName
+                : FRONTIERS[state.cleared]?.ordinaryRivals.some(pair => pair.name === state.draft?.rivalName)) &&
               canPlayLive && (checkpoint?.attempts.length ?? 0) > 0 &&
               !finished && !disabled && !pendingPlay && !modal && !onReopen && !problemText && !liveCheckpointProblem
                 ? () => onStartLive() : undefined}
