@@ -1,5 +1,6 @@
 import { CHAPTERS } from '../v10f/story';
-import { deltaChapterCount, type DeltaArenaEvent, type DeltaState } from '../w19/deltaEngine';
+import { deltaChapterCount, postCrownOrdinaryLivePair, type DeltaArenaEvent, type DeltaState } from '../w19/deltaEngine';
+import type { NextMatch } from '../waveX2/waveX2Model';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 
 export interface LivingStoryResult {
@@ -80,6 +81,14 @@ export function livingStory(state: DeltaState, ru: boolean, restoredCanon = fals
     text: (restoredCanon ? restored[id] ?? bodies[id] : bodies[id])![localized],
     milestone: milestones[id]![localized],
   }));
+}
+
+/** Matchday still offers Quick by default after Crown. Only its admitted
+ * ordinary Live alternative can replace the Journal's otherwise gated goal. */
+export function postCrownJournalRival(state: DeltaState, intent: NextMatch | null | undefined): string | undefined {
+  if (state.draft || !intent?.postCrownOrdinaryLive || intent.live || intent.champion || intent.arenaEvent || intent.elite ||
+      intent.ordinaryName !== intent.rivalName || !postCrownOrdinaryLivePair(state, intent.rivalName)) return;
+  return intent.rivalName;
 }
 
 /** We can attribute a chapter to a settled first win or the champion just

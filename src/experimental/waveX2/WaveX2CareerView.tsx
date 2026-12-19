@@ -55,6 +55,7 @@ import { LEGACIES_DB } from "./livingSession";
 import { Award, Dumbbell, Home, Map as MapIcon, Play, RotateCcw, Shield, Swords, Trophy, User, Volume2, VolumeX } from 'lucide-react';
 import { useCallback, useMemo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { HomeStorySheet, LivingStoryJournal, LivingStoryTeaser } from '../livingStory/LivingStory';
+import { postCrownJournalRival } from '../livingStory/storyModel';
 import { soundFx } from '../../adapters/audio/soundFx';
 import { formatCashCents, formatCompactCashCents } from '../../core/economy/ledger';
 import type { MatchPlan } from '../../core/match/rallyTrace';
@@ -878,11 +879,14 @@ export function WaveX2CareerView({
     journalMatchday.ordinaryName === journalMatchday.rivalName &&
     FRONTIERS[state.cleared]?.ordinaryRivals.some(pair => pair.name === journalMatchday.rivalName)
     ? journalMatchday.rivalName : undefined;
+  const journalCrownRival = careerEvolution && integratedRpg && postCrownLive
+    ? postCrownJournalRival(state, journalMatchday) : undefined;
   const earnedJournal = {
     restoredCanon: livingV05,
     careerNotes,
-    onOpenNext: clubhouse && livingV05 && mayNavigateJournal && journalMatchday?.live && !journalMatchday.arenaEvent &&
-      !state.draft && !state.tour?.active ? openMatchday : undefined,
+    postCrownOrdinaryRival: journalCrownRival,
+    onOpenNext: clubhouse && livingV05 && mayNavigateJournal && !state.draft && !state.tour?.active &&
+      ((journalMatchday?.live && !journalMatchday.arenaEvent) || journalCrownRival) ? openMatchday : undefined,
     onOpenArena: clubhouse && livingV05 && mayNavigateJournal && livingArenaAvailable(state) ? openArenaDrawer : undefined,
     onOpenSofia: livingV05 && careerNotes && (clubhouse ? mayNavigateJournal : !disabled && !onReopen)
       ? (keyboard: boolean) => {

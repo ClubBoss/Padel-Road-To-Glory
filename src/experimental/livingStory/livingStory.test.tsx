@@ -5,7 +5,7 @@ import { createArchiveCareer } from '../v10g/sportFirst';
 import { canPlayChampion, deltaFrontier, inviteDeltaTrial, lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch } from '../w19/deltaEngine';
 import { HomeStorySheet, LivingStoryJournal, LivingStoryTeaser } from './LivingStory';
 import { matchIntent, nextMatch } from '../waveX2/waveX2Model';
-import { isStoryResult, livingStory } from './storyModel';
+import { isStoryResult, livingStory, postCrownJournalRival } from './storyModel';
 
 const fresh = () => createArchiveCareer(1797000000000, 'sport-stable');
 const noop = () => {};
@@ -303,6 +303,49 @@ it('uses the same editable Matchday intent and guards the Journal return without
   expect(source).toContain('const matchdayIntent = preparedIntent ?? intent;');
   expect(source).toContain('const journalMatchday = matchdayIntent === undefined ? next : matchdayIntent;');
   expect(source).toContain('const mayNavigateJournal = !disabled && !onReopen && !problemText && !pendingPlay && !modal;');
-  expect(source).toMatch(/onOpenNext: clubhouse && livingV05 && mayNavigateJournal && journalMatchday\?\.live && !journalMatchday.arenaEvent &&\s*!state.draft && !state.tour\?\.active \? openMatchday : undefined/);
+  expect(source).toMatch(/const journalCrownRival = careerEvolution && integratedRpg && postCrownLive\s+\? postCrownJournalRival\(state, journalMatchday\) : undefined/);
+  expect(source).toMatch(/onOpenNext: clubhouse && livingV05 && mayNavigateJournal && !state.draft && !state.tour\?\.active &&\s+\(\(journalMatchday\?\.live && !journalMatchday.arenaEvent\) \|\| journalCrownRival\) \? openMatchday : undefined/);
   expect(source).toMatch(/function openMatchday\(keyboard = false\) \{\s*goFromControl\('matchday', keyboard\);/);
+});
+
+it('requires the existing exact post-Crown ordinary authority rather than a guessed rival or Quick result', () => {
+  const base = fresh();
+  const crown = {...base, cleared: 4, titles: 4, wins: 12, matchSeq: 16,
+    athlete: {...base.athlete, economy: {...base.athlete.economy, ledgerVersion: 2 as const}}};
+  const [first, second] = deltaFrontier(crown).ordinaryRivals;
+  const actual = matchIntent(crown, {kind:'ordinary', name:second!.name}, true)!;
+  expect(actual).toMatchObject({live:false, postCrownOrdinaryLive:true, ordinaryName:second!.name});
+  expect(postCrownJournalRival(crown, actual)).toBe(second!.name);
+  expect(postCrownJournalRival(crown, null)).toBeUndefined();
+  expect(postCrownJournalRival(crown, {...actual, postCrownOrdinaryLive:undefined})).toBeUndefined();
+  expect(postCrownJournalRival(crown, {...actual, ordinaryName:first!.name})).toBeUndefined();
+  expect(postCrownJournalRival(crown, {...actual, champion:true})).toBeUndefined();
+  expect(postCrownJournalRival(crown, {...actual, arenaEvent:'glass'})).toBeUndefined();
+  expect(postCrownJournalRival(crown, {...actual, elite:true})).toBeUndefined();
+  expect(postCrownJournalRival(crown, {...actual, rivalName:'Mia & Leo', ordinaryName:'Mia & Leo'})).toBeUndefined();
+  expect(postCrownJournalRival({...crown,draft:{} as NonNullable<typeof crown.draft>}, actual)).toBeUndefined();
+  expect(postCrownJournalRival({...crown,trialPartner:'partner_sofia'}, actual)).toBeUndefined();
+  expect(postCrownJournalRival({...crown,sportResearch:'durable-arena'}, actual)).toBeUndefined();
+});
+
+it('resumes the exact ordinary Live setup from the latest earned Crown page without advertising a cup', () => {
+  const crown = {...fresh(), cleared: 4, titles: 4, wins: 12, matchSeq: 16};
+  const rival = deltaFrontier(crown).ordinaryRivals[1]!.name;
+  const show = (props: Partial<Parameters<typeof LivingStoryJournal>[0]> = {}) => renderToStaticMarkup(
+    <LivingStoryJournal state={crown} ru={false} restoredCanon expanded onToggle={noop}
+      onOpenNext={noop} postCrownOrdinaryRival={rival} {...props} />);
+  const escaped = rival.replaceAll('&', '&amp;');
+  const en = show();
+  expect(en).toContain('Open Live setup vs ' + escaped);
+  expect(en).toContain('<strong>' + escaped + '</strong>');
+  expect(en).not.toContain('Club objective');
+  expect(en).not.toContain('living-story-open-arena');
+  expect(en.match(/living-story-open-matchday/g)).toHaveLength(1);
+  expect(show({ru:true})).toContain('Открыть подготовку на корте: ' + escaped);
+  expect(show({initialChapter:4,onOpenNext:undefined})).not.toContain('living-story-open-matchday');
+  expect(show({initialChapter:4})).not.toContain('living-story-open-matchday');
+  expect(show({state:{...crown,draft:{} as NonNullable<typeof crown.draft>}})).not.toContain('living-story-open-matchday');
+  expect(show({state:{...crown,tour:{active:{}} as NonNullable<typeof crown.tour>}})).not.toContain('living-story-open-matchday');
+  expect(show({state:{...crown,localWins:2},onOpenArena:noop})).toContain('living-story-open-arena');
+  expect(show({state:{...crown,localWins:2},onOpenArena:noop})).not.toContain('living-story-open-matchday');
 });

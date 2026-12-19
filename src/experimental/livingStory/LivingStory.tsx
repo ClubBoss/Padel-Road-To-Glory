@@ -20,6 +20,7 @@ type JournalProps = StoryProps & {
   onOpenSofia?: (keyboard: boolean) => void;
   onOpenSchool?: { name: string; run: () => void };
   onOpenNext?: (keyboard: boolean) => void;
+  postCrownOrdinaryRival?: string;
   onOpenArena?: (keyboard: boolean) => void;
 };
 export function LivingStoryTeaser({ state, ru, seen = 0, context = 'home', result, onOpen }: StoryProps & {
@@ -41,7 +42,7 @@ export function LivingStoryTeaser({ state, ru, seen = 0, context = 'home', resul
 
 /** Inline and skippable: disclosure does not gate play or change save data.
  * The local presentation acknowledgement belongs to the surrounding view. */
-export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onToggle, onCloseFocus, onOpenSofia, onOpenNext, onOpenArena, onOpenSchool, firstWinNextRival, currentOrdinaryRival, initialChapter, preciseRead = false, honestGoal = false, restoredCanon = false, careerNotes = false }: JournalProps & {
+export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onToggle, onCloseFocus, onOpenSofia, onOpenNext, onOpenArena, onOpenSchool, firstWinNextRival, currentOrdinaryRival, postCrownOrdinaryRival, initialChapter, preciseRead = false, honestGoal = false, restoredCanon = false, careerNotes = false }: JournalProps & {
   onSeen?: (count: number) => void;
   initialChapter?: number;
   firstWinNextRival?: string;
@@ -114,8 +115,9 @@ export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onTo
   const next = sportingGoal(state, ru, t);
   const gate = honestGoal && !state.draft && !canPlayChampion(state) ? livingDestination(state, ru, t, undefined) : undefined;
   const nextGoal = gate && !gate.club ? `${gate.titleTrack} · ${gate.count}/${gate.goal}` : next.goal;
-  const namedOrdinary = entry.id > 0 && entry.id === latest.id && !state.draft && !state.tour?.active && !arenaNext && onOpenNext
-    ? currentOrdinaryRival : undefined;
+  const canOpenMatchday = entry.id > 0 && entry.id === latest.id && !state.draft && !state.tour?.active && !arenaNext && onOpenNext;
+  const crownRival = canOpenMatchday && restoredCanon && (entry.id === 5 || entry.id === 6) ? postCrownOrdinaryRival : undefined;
+  const namedOrdinary = canOpenMatchday ? crownRival ?? currentOrdinaryRival : undefined;
   function close() {
     setSelected(undefined);
     if (!preciseRead) onSeen?.(chapters.length);
@@ -179,17 +181,16 @@ export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onTo
         </div>}
         <div className="living-story-next">
           <span>{t('On court next', 'Дальше на корте')}</span><strong>{namedOrdinary ?? nextGoal}</strong>
-          {namedOrdinary && <small>{t('Club objective', 'Цель клуба')} · {nextGoal}</small>}
+          {namedOrdinary && !crownRival && <small>{t('Club objective', 'Цель клуба')} · {nextGoal}</small>}
           {arenaNext && <button type="button" className="x2-btn is-small is-quiet" data-testid="living-story-open-arena"
             onClick={event => { close(); onOpenArena?.(event.detail === 0); }}>{arenaNext}</button>}
-          {!arenaNext && onOpenNext && entry.id > 0 && entry.id === latest.id && !state.draft && !state.tour?.active &&
+          {canOpenMatchday &&
             <button type="button" className="x2-btn is-small is-quiet" data-testid="living-story-open-matchday"
-              onClick={event => { close(); onOpenNext(event.detail === 0); }}>
-              {entry.id === 1 && firstWinNextRival
-                ? t(`Prepare vs ${firstWinNextRival}`, `Подготовка: ${firstWinNextRival}`)
-                : namedOrdinary
-                  ? t(`Open setup vs ${namedOrdinary}`, `Открыть подготовку: ${namedOrdinary}`)
-                  : t('Open Matchday', 'Открыть «Матч»')}
+              onClick={event => { close(); canOpenMatchday(event.detail === 0); }}>
+              {crownRival ? t(`Open Live setup vs ${crownRival}`, `Открыть подготовку на корте: ${crownRival}`)
+                : entry.id === 1 && firstWinNextRival ? t(`Prepare vs ${firstWinNextRival}`, `Подготовка: ${firstWinNextRival}`)
+                  : namedOrdinary ? t(`Open setup vs ${namedOrdinary}`, `Открыть подготовку: ${namedOrdinary}`)
+                    : t('Open Matchday', 'Открыть «Матч»')}
             </button>}
         </div>
         <button type="button" className="x2-btn is-small is-quiet" onClick={close}>{t('Close journal', 'Закрыть дневник')}</button>
