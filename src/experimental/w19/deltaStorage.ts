@@ -15,7 +15,7 @@ import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { computeChecksum, validateAthleteState } from '../../adapters/storage/saveStorage';
 import { ledgerCapFor, validIncRefundAuthority, validLegacyProvenance } from '../../core/economy/ledger';
 import { validRecordedMatch } from '../../core/match/recordedMatchValidation';
-import { DELTA_ARENA_EVENTS, deltaArenaRival, DELTA_AXES, DELTA_EDITIONS, DELTA_PERKS, DELTA_PLANS, DELTA_TIER_MAX, DELTA_REVIEW_BATCH, DELTA_TOUR_FORMATS, canPlayChampion, deltaChapterCount, deltaCupObjective, deltaEliteUnlocked, deltaFrontier, deltaRival, effectiveAxes, deltaTourFeatured, deltaTourUnlocked, prepareDeltaMatch, gearCost, gearLimit, incomeCapacity, type DeltaState } from './deltaEngine';
+import { DELTA_ARENA_EVENTS, deltaArenaRival, DELTA_AXES, DELTA_EDITIONS, DELTA_PERKS, DELTA_PLANS, DELTA_TIER_MAX, DELTA_REVIEW_BATCH, DELTA_TOUR_FORMATS, canPlayChampion, deltaChapterCount, deltaCupObjective, deltaEliteUnlocked, deltaFrontier, deltaRival, effectiveAxes, deltaTourFeatured, deltaTourUnlocked, isPostCrownOrdinaryLiveDraft, prepareDeltaMatch, gearCost, gearLimit, incomeCapacity, type DeltaState } from './deltaEngine';
 import { readTourJournal } from './tourJournal';
 export const DELTA_SAVE_KEY = 'padel_road_to_glory_experiment_delta_v1';
 export function serializeDelta(state: DeltaState): string {
@@ -182,13 +182,15 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
       if (hasOpponentPolicyMark(d) && (!allowD23Live || !readOpponentPolicyV1(d.opponentPolicyV1) ||
           (hasHeroMasteryMark(d) && !isIntegratedRpgMark(d.heroMasteryV1)) || !d.selected || d.champion || d.arenaEvent || s.tour?.active ||
           s.trialPartner || d.partnerId !== s.athlete.selectedPartnerId || s.athlete.economy.ledgerVersion !== 2 ||
-          !s.development || s.archive?.mode !== 'sport-stable' || !isNamedOrdinaryPair(s.cleared,d.rivalName))) return null;
+          !s.development || s.archive?.mode !== 'sport-stable' || !isNamedOrdinaryPair(d.frontierIndex,d.rivalName))) return null;
       if (hasHeroMasteryMark(d) && (!allowD23Live || !isHeroMasteryValue(d.heroMasteryV1) || (isCombinedRpgMark(d.heroMasteryV1) && !readOpponentPolicyV1(d.opponentPolicyV1)) || !d.selected ||
           d.champion || d.arenaEvent || s.tour?.active || s.trialPartner || d.partnerId !== s.athlete.selectedPartnerId ||
           s.athlete.economy.ledgerVersion !== 2 || !s.development || s.archive?.mode !== 'sport-stable' ||
-          !isNamedOrdinaryPair(s.cleared,d.rivalName))) return null;
+          !isNamedOrdinaryPair(d.frontierIndex,d.rivalName))) return null;
+      if (s.cleared >= FRONTIERS.length && (d.courtSideV1 !== undefined || hasHeroMasteryMark(d) || hasOpponentPolicyMark(d)) &&
+          !isPostCrownOrdinaryLiveDraft(s)) return null;
       if (d.courtSideV1 !== undefined && ((d.courtSideV1 !== 'left' && d.courtSideV1 !== 'right') ||
-          !d.selected || s.athlete.economy.ledgerVersion !== 2 || !s.development || s.archive?.mode !== 'sport-stable' || s.cleared >= 4 || d.arenaEvent || s.tour?.active)) return null;
+          !d.selected || s.athlete.economy.ledgerVersion !== 2 || !s.development || s.archive?.mode !== 'sport-stable' || d.arenaEvent || s.tour?.active)) return null;
       if (d.arenaEvent !== undefined && (s.cleared !== 4 || !d.champion || d.opening !== 'club' ||
         !DELTA_ARENA_EVENTS.includes(d.arenaEvent))) return null;
       if (d.arenaObjectiveVersion !== undefined && (!d.arenaEvent ||

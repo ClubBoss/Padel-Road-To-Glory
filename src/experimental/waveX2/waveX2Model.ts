@@ -11,6 +11,8 @@ import {
   deltaEliteUnlocked,
   DELTA_ARENA_EVENTS,
   deltaRival,
+  isPostCrownOrdinaryLiveDraft,
+  postCrownOrdinaryLivePair,
   deltaTourUnlocked,
   type DeltaArenaEvent,
   type DeltaState,
@@ -58,10 +60,12 @@ export interface NextMatch extends MatchSelection {
   readonly rivalStyle?: string;
   /** True when the prepared set can be played live (otherwise it settles canonically). */
   readonly live: boolean;
+  /** An exact alternative to the current post-Crown ordinary Quick choice. */
+  readonly postCrownOrdinaryLive?: true;
 }
 
 /** The set one tap on Play will prepare. Mirrors the engine defaults; never invents an opponent. */
-export function nextMatch(state: DeltaState): NextMatch {
+export function nextMatch(state: DeltaState, postCrownLive = false): NextMatch {
   const championReady = canPlayChampion(state);
   const allCleared = state.cleared >= FRONTIERS.length;
   if (championReady) {
@@ -76,6 +80,7 @@ export function nextMatch(state: DeltaState): NextMatch {
     rivalStyle: ordinary.style,
     ordinaryName: state.world?.functional ? ordinary.name : undefined,
     live: !allCleared && !state.tour?.active,
+    ...(postCrownLive && postCrownOrdinaryLivePair(state, ordinary.name) ? { postCrownOrdinaryLive: true as const } : {}),
   };
 }
 
@@ -84,19 +89,21 @@ export type MatchChoice = { readonly kind: 'ordinary'; readonly name: string }
   | { readonly kind: 'cup'; readonly event: DeltaArenaEvent };
 
 /** A read-only playtest projection. Never silently substitutes an invalid explicit choice. */
-export function matchIntent(state: DeltaState, choice?: MatchChoice): NextMatch | null {
+export function matchIntent(state: DeltaState, choice?: MatchChoice, postCrownLive = false): NextMatch | null {
   const { draft } = state;
   const arena = state.cleared >= FRONTIERS.length;
   const live = !arena && !state.tour?.active;
   if (draft) return {
     champion: draft.champion, arenaEvent: draft.arenaEvent,
-    rivalName: draft.rivalName, rivalStyle: pairStyle(draft.rivalName), live: live && !draft.arenaEvent,
+    rivalName: draft.rivalName, rivalStyle: pairStyle(draft.rivalName),
+    live: (live && !draft.arenaEvent) || (postCrownLive && isPostCrownOrdinaryLiveDraft(state)),
   };
-  if (!choice) return nextMatch(state);
+  if (!choice) return nextMatch(state, postCrownLive);
   if (choice.kind === 'ordinary') {
     const rival = deltaFrontier(state).ordinaryRivals.find(r => r.name === choice.name);
     if (!state.world?.functional || !rival) return null;
-    return { champion: false, rivalName: rival.name, rivalStyle: rival.style, ordinaryName: rival.name, live };
+    return { champion: false, rivalName: rival.name, rivalStyle: rival.style, ordinaryName: rival.name, live,
+      ...(postCrownLive && postCrownOrdinaryLivePair(state, rival.name) ? { postCrownOrdinaryLive: true as const } : {}) };
   }
   if (!canPlayChampion(state)) return null;
   if (choice.kind === 'title') {

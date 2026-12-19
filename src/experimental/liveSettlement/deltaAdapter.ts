@@ -3,14 +3,14 @@ import { applyRpg, type RpgState } from '../../lib/legacies/progression';
 import { hasHeroMasteryMark, isMasteredRpgMark, isNamedOrdinaryPair } from '../livePractice/heroMasteryV1';
 import { hasOpponentPolicyMark } from '../livePractice/opponentPolicyV1';
 import { CONVERGENCE_SCALE, isIntegratedRpgSetup, sportingSetupFromCareer, validHeroMasterySetup, validOpponentPolicySetup, type SportingSetup } from '../livePractice/sportingSetup';
-import { settleDeltaSportingScore, type DeltaState } from '../w19/deltaEngine';
+import { isPostCrownOrdinaryLiveDraft, settleDeltaSportingScore, type DeltaState } from '../w19/deltaEngine';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { rewardInput, setupDigestOf, type LiveMatchRecord, type LiveOutcome } from './record';
 
 export function preparedLiveSetup(s: DeltaState, rpg?: RpgState):SportingSetup|null {
   const draft = s.draft;
   if (!draft?.selected || !s.development || s.archive?.mode !== 'sport-stable' ||
-      s.cleared >= FRONTIERS.length || draft.arenaEvent || s.tour?.active) return null;
+      (s.cleared >= FRONTIERS.length && !isPostCrownOrdinaryLiveDraft(s)) || draft.arenaEvent || s.tour?.active) return null;
   const setup = sportingSetupFromCareer(s);
   const integrated = isIntegratedRpgSetup(draft);
   const projected = setup && rpg ? applyRpg(setup, rpg, integrated, isMasteredRpgMark(draft.heroMasteryV1)) : setup;
@@ -23,7 +23,7 @@ export function preparedLiveSetup(s: DeltaState, rpg?: RpgState):SportingSetup|n
       rpg.earnedSets[choice!.seq-1] !== choice!.matchId || draft.archiveLoadout?.racket !== BASE_RACKET_V1 || draft.champion ||
       s.trialPartner || draft.partnerId !== s.athlete.selectedPartnerId ||
       (!integrated && (hasHeroMasteryMark(draft) || hasOpponentPolicyMark(draft))) ||
-      !isNamedOrdinaryPair(s.cleared,draft.rivalName)) return projected;
+      !isNamedOrdinaryPair(draft.frontierIndex,draft.rivalName)) return projected;
   // This exact effective vector and the distinct equipment ID are part of the
   // setup digest. Quick/archive still use the original owned base family's stats.
   const [hero, ...others] = projected.athletes;

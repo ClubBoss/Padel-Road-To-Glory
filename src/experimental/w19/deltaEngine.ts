@@ -27,6 +27,8 @@ import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { AthleteState, BackgroundId, CourtSide, PrimaryAxes, PrimaryAxisId } from '../../core/types';
 import { recordPairProgress } from '../../core/world/pairHistory';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
+import { INTEGRATED_RPG_V4 } from '../livePractice/heroMasteryV1';
+import { readOpponentPolicyV1 } from '../livePractice/opponentPolicyV1';
 
 export const DELTA_CAP_MS = 8 * 60 * 60 * 1000;
 export const DELTA_AXES = ['power', 'agility', 'control'] as const;
@@ -322,6 +324,24 @@ export function createDelta(now: number, background: BackgroundId = 'cafe_runner
 export function deltaFrontier(s: DeltaState) {
   return FRONTIERS[Math.min(s.cleared, FRONTIERS.length - 1)]!;
 }
+// D06: the existing ordinary final-club roster, never an Arena/Cup/title route.
+export function postCrownOrdinaryLivePair(s: DeltaState, rivalName: string | undefined): boolean {
+  return Boolean(s.cleared === FRONTIERS.length && s.development && s.archive?.mode === 'sport-stable' &&
+    s.world?.functional && s.athlete.economy.ledgerVersion === 2 && !s.tour?.active &&
+    !s.trialPartner && s.sportResearch === undefined &&
+    deltaFrontier(s).ordinaryRivals.some(rival => rival.name === rivalName));
+}
+
+/** Only the existing frozen v4 ordinary execution is new to this phase. An
+ * unmarked archived Quick draft remains Quick, including after a reopen. */
+export function isPostCrownOrdinaryLiveDraft(s: DeltaState): boolean {
+  const d = s.draft;
+  return Boolean(d && d.champion === false && !d.arenaEvent && !d.arenaElite && d.selected &&
+    d.frontierIndex === deltaFrontier(s).index && d.partnerId === s.athlete.selectedPartnerId &&
+    d.heroMasteryV1 === INTEGRATED_RPG_V4 && readOpponentPolicyV1(d.opponentPolicyV1) &&
+    postCrownOrdinaryLivePair(s, d.rivalName));
+}
+
 export function deltaRival(s: DeltaState, champion: boolean, opening: DeltaOpening = 'club', arenaEvent?: DeltaArenaEvent, elite = false, ordinaryName?: string) {
   const f = deltaFrontier(s);
   const choice = !champion&&s.world?.functional&&ordinaryName ? f.ordinaryRivals.findIndex(r=>r.name===ordinaryName) : -1;
@@ -828,7 +848,7 @@ export function settleDeltaMatch(s: DeltaState, tactic: MatchPlan, captureTour =
 export function settleDeltaSportingScore(s: DeltaState, score: SportingScore): DeltaState {
   const d = s.draft;
   if (!d?.selected || !s.development || s.archive?.mode !== 'sport-stable' ||
-      s.cleared >= FRONTIERS.length || d.arenaEvent || s.tour?.active) return s;
+      (s.cleared >= FRONTIERS.length && !isPostCrownOrdinaryLiveDraft(s)) || d.arenaEvent || s.tour?.active) return s;
   return settleEncounter(s, d, score);
 }
 

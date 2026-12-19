@@ -12,7 +12,7 @@ import { computeChecksum } from '../../adapters/storage/saveStorage';
 import { archiveTier, buyArchiveCase, equipArchiveModel } from '../bplus/archive';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { startHomeProgram } from '../v10c/development';
-import { advanceDelta, type DeltaAdvanceOptions, DELTA_PLANS, lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch, startDeltaTour, cancelDeltaTour, type DeltaState, type DeltaTourFormat } from '../w19/deltaEngine';
+import { advanceDelta, type DeltaAdvanceOptions, DELTA_PLANS, lockDeltaTactic, postCrownOrdinaryLivePair, prepareDeltaMatch, settleDeltaMatch, startDeltaTour, cancelDeltaTour, type DeltaState, type DeltaTourFormat } from '../w19/deltaEngine';
 import { deserializeDelta } from '../w19/deltaStorage';
 import { applyCandidateLive, candidateTrialPartner, CANDIDATE_SLOT, decodeCandidate, encodeCandidate, hasRawOpponentPolicy, hasRawOpponentDraft, hasRawHeroDraft, hasRawHeroMastery, hasRawRacketChoice, wrapCandidate } from './candidateSave';
 import type { CandidateSave } from './candidateSave';
@@ -31,7 +31,7 @@ export type CandidateAction =
   | {type:'crown-series-start'; first:string}
   | {type:'crown-series-round'; id:number; rival:string; plan:MatchPlan}
   | {type:'crown-series-cancel'; id:number}
-  | { type: 'prepare'; courtSideV1?: 'left' | 'right'; args: Parameters<typeof prepareDeltaMatch> extends [unknown, ...infer Args] ? Args : never }
+  | { type: 'prepare'; courtSideV1?: 'left' | 'right'; postCrownLive?: true; args: Parameters<typeof prepareDeltaMatch> extends [unknown, ...infer Args] ? Args : never }
   | { type: 'canonical'; captureTour?: true }
   | { type: 'develop'; change: (state: DeltaState) => DeltaState }
   | { type: 'buy' }
@@ -121,11 +121,22 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
     case 'cancel-earth':
       return save.earth && !s.draft ? { ...save, earth: undefined } : null;
     case 'prepare': {
+      if (action.postCrownLive && (!integratedRpg || !save.rpg || save.crownSeries?.active || save.interrupted ||
+          action.args[0] !== false || action.args[2] !== undefined || action.args[3] ||
+          !postCrownOrdinaryLivePair(s, action.args[4]))) return null;
       const prepared = prepareDeltaMatch(s, ...action.args);
       if (prepared === s) return null;
       const locked = lockDeltaTactic(prepared, action.args[1]);
       const side = action.courtSideV1;
       const draft = locked.draft;
+      if (action.postCrownLive) {
+        if (!draft || (side !== undefined && side !== 'left' && side !== 'right')) return null;
+        const policy = d23RivalPolicyForOrdinaryLive(draft, true);
+        if (!policy) return null;
+        const delta = { ...locked, draft: { ...draft, heroMasteryV1: INTEGRATED_RPG_V4, opponentPolicyV1: policy,
+          ...(side === undefined ? {} : { courtSideV1: side }) } };
+        return preparedLiveSetup(delta, save.rpg) ? { ...save, delta, reservation: nextRevision } : null;
+      }
       const setup = side !== undefined || heroMasteryEnabled || rivalPlacementEnabled || integratedRpg ? preparedLiveSetup(locked, save.rpg) : undefined;
       if (side !== undefined && ((side !== 'left' && side !== 'right') || s.athlete.economy.ledgerVersion !== 2 || !save.rpg || !draft || !setup)) return null;
       const ordinary = Boolean(draft && setup && save.rpg &&
