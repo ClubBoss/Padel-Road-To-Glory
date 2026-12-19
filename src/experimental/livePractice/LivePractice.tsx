@@ -1090,6 +1090,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         ...(readyServer ? { readyServer } : {}),
         ...(readyServeBox ? { readyServeBox } : {}),
         ...(activeVenue ? { venue: activeVenue, ordinaryCourtFx: true } : {}),
+        ...(courtVenue ? { ordinaryContactReadability: true } : {}),
       }, pack, width, height, courtFirstStage(width, height, computeCourtStageRect(width, height, 'Cplus')), {
         locale, reducedMotion, showContactOverlay: false, elapsedSec: shown.tick * STEP, ballNameplateGap, ballNameplateCutout: ballOnsetContrast,
       });

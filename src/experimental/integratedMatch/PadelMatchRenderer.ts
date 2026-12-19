@@ -71,6 +71,8 @@ export type MatchRenderFrame = Omit<IntegratedMatchFrame, 'source' | 'diagnostic
   /** Presentation-only career club/title venue atmosphere (never alters projection or ball visibility). */
   readonly venue?: CourtVenueSpec;
   readonly ordinaryCourtFx?: true;
+  /** Admitted ordinary Live only. Venue FX may also be used by title courts. */
+  readonly ordinaryContactReadability?: true;
   /** A recent authoritative visible event. Never sourced from an aim/landing forecast. */
   readonly observedCourtMark?: {
     readonly kind: 'contact' | 'bounce' | 'glass' | 'net';
@@ -82,6 +84,21 @@ export type MatchRenderFrame = Omit<IntegratedMatchFrame, 'source' | 'diagnostic
   };
   readonly source: IntegratedMatchFrame['source'] | 'live-practice';
 };
+
+/** Limit the enhanced face pass to the real striker and the existing
+ * one-contact presentation window; no aim estimate or replay marker qualifies. */
+function ordinaryContactStriker(frame: MatchRenderFrame): string | undefined {
+  const contact = frame.contact;
+  const impact = contact?.kernelContact;
+  const mark = frame.observedCourtMark;
+  if (!frame.ordinaryContactReadability || frame.source !== 'live-practice' || !frame.ordinaryCourtFx ||
+      !contact?.nativeImpactTimestampRecorded || contact.measurementOrigin !== 'live-kernel-tick' ||
+      contact.shot === 'serve' || !impact || mark?.kind !== 'contact' || contact.actorId !== frame.activeActorId) return;
+  const age = impact.renderTick - impact.tick;
+  if (!Number.isInteger(age) || age < 0 || age > 2 || mark.age !== age ||
+      mark.x !== impact.x || mark.y !== impact.y || mark.z !== impact.z) return;
+  return contact.actorId;
+}
 
 /** Keep occlusion, racket-face ghost and paint in sync (CSS px only). */
 function ballRadiusPx(frame: MatchRenderFrame, stage: StageRect, position: ProjectedPoint) {
@@ -313,6 +330,8 @@ export class PadelMatchRenderer {
     const layouts = frame.actors
       .map((actor) => this.layoutAthlete(actor, ballScreen, frame, pack, stage, framing, options))
       .filter((l): l is AthleteLayout => l !== null);
+    const recordedStriker = visibleFlight ? ordinaryContactStriker(frame) : undefined;
+    const protectedStriker = recordedStriker && layouts.some(l => l.actor.id === recordedStriker) ? recordedStriker : undefined;
 
     // LAYER 2: Ground FX — Turf bounce ripples, ground shadows, Alex own-athlete turf marker
     this.renderGroundLayer(ctx, frame, stage, framing, options, layouts);
@@ -328,22 +347,23 @@ export class PadelMatchRenderer {
     }
 
     // LAYERS 3–6: athletes, ball, net and impact effects in camera-relative depth order.
-    this.renderDepthSorted(ctx, frame, layouts, ballScreen, stage, framing, options, ballGapLive, groundOnsetContrast);
+    this.renderDepthSorted(ctx, frame, layouts, ballScreen, stage, framing, options, ballGapLive, groundOnsetContrast, protectedStriker);
 
     this.renderGlassPlaneHighlight(ctx, frame, stage, framing, 'rear_near');
 
     // LAYER 7: Subtle Foreground Near Rear-Glass Glaze
     this.renderForegroundNearGlassGlaze(ctx, stage, framing, frame.visualMode === 'premium-v1', venue);
     const protectSurfaceRebound = Boolean(visibleFlight && (observed?.kind === 'glass' || observed?.kind === 'net'));
+    const protectOrdinaryContact = Boolean(protectedStriker);
     let ballOutline: BallOutline | undefined;
-    if ((observed?.kind === 'contact' && (ballGapLive || groundOnsetContrast)) ||
+    if ((observed?.kind === 'contact' && (ballGapLive || groundOnsetContrast || protectOrdinaryContact)) ||
       (visibleFlight && options.ballNameplateCutout) || regionalPlateClear || protectSurfaceRebound) {
       const radius = ballRadiusPx(frame, stage, ballScreen) + ballRimWidth(frame, ballGapLive);
       const squash = options.reducedMotion ? 1 : (frame.ball.squash || 1);
       ballOutline = { x: ballScreen.x, y: ballScreen.y, rx: radius * (2 - squash) + 0.25, ry: radius * squash + 0.25 };
     }
     if (observed && observed.kind !== 'bounce') this.renderObservedCourtMark(ctx, observed, stage, framing, options.reducedMotion, Boolean(frame.continuousPresentation),
-      ballGapLive || groundOnsetContrast || protectSurfaceRebound ? ballOutline : undefined);
+      ballGapLive || groundOnsetContrast || protectSurfaceRebound || protectOrdinaryContact ? ballOutline : undefined);
 
     // LAYER 8: Crisp Turf Nameplates + Optional Dev-Only Contact Overlay
     // Give the owner tag first claim to its foot anchor. A close partner
@@ -1179,6 +1199,7 @@ export class PadelMatchRenderer {
     options: RendererOptions,
     ballContrast: boolean,
     groundOnsetContrast: boolean,
+    protectedStriker?: string,
   ): void {
     type Item = { key: number; order: number; draw: () => void };
     const items: Item[] = [];
@@ -1249,7 +1270,11 @@ export class PadelMatchRenderer {
         order: 0,
         draw: () => {
           this.drawAthleteLayout(ctx, l, options, between === l ? drawBall : undefined, Boolean(frame.wave1Readability));
-          if (ghostOver === l) this.renderBallThroughFace(ctx, frame, ballScreen, stage, l);
+          const localContact = protectedStriker === l.actor.id;
+          if (ghostOver === l || (localContact && between === l &&
+              this.faceCovers(l, ballScreen, ballRadiusPx(frame, stage, ballScreen)))) {
+            this.renderBallThroughFace(ctx, frame, ballScreen, stage, l, localContact);
+          }
         },
       });
     }
@@ -1308,6 +1333,7 @@ export class PadelMatchRenderer {
     bp: ProjectedPoint,
     stage: StageRect,
     l: AthleteLayout,
+    localContact: boolean,
   ): void {
     const radius = ballRadiusPx(frame, stage, bp);
     const e = this.faceEllipse(l);
@@ -1315,11 +1341,32 @@ export class PadelMatchRenderer {
     ctx.beginPath();
     ctx.ellipse(e.x, e.y, e.along, e.across, e.angle, 0, Math.PI * 2);
     ctx.clip();
-    ctx.globalAlpha = 0.5 * (frame.ball.opacity ?? 1);
-    ctx.fillStyle = '#e6f43c';
-    ctx.beginPath();
-    ctx.arc(bp.x, bp.y, radius * 0.86, 0, Math.PI * 2);
-    ctx.fill();
+    const ballAlpha = frame.ball.opacity ?? 1;
+    if (localContact) {
+      // Preserve figure-ground ball separation against the striker's racket face at
+      // contact without changing ball coordinates, silhouette size, or body occlusion.
+      ctx.globalAlpha = 0.92 * ballAlpha;
+      ctx.fillStyle = '#151c27';
+      ctx.beginPath();
+      ctx.arc(bp.x, bp.y, radius + ballRimWidth(frame, false), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 0.96 * ballAlpha;
+      ctx.fillStyle = '#e6f43c';
+      ctx.beginPath();
+      ctx.arc(bp.x, bp.y, radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 0.9 * ballAlpha;
+      ctx.fillStyle = '#effa5c';
+      ctx.beginPath();
+      ctx.arc(bp.x - radius * 0.24, bp.y - radius * 0.24, radius * 0.36, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.globalAlpha = 0.5 * ballAlpha;
+      ctx.fillStyle = '#e6f43c';
+      ctx.beginPath();
+      ctx.arc(bp.x, bp.y, radius * 0.86, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.restore();
   }
 
