@@ -16,7 +16,7 @@ const features = ['world7', 'talent3', 'lifeB', 'gearFitting', 'sessionPace1'];
 const fullFeatures = ['living5', 'careerNotes4', 'universe4', 'partnership1', 'clubGoal1',
   'pastSeriesCase', 'trialSign1', 'clubSeries1', 'clubExhibition1', 'careerBuild1'];
 
-export function localCareerUrl({ port = 5197, lang = 'en', disable = [], profile = 'base' } = {}) {
+export function localCareerUrl({ port = 5197, lang = 'en', disable = [], profile = 'base', integrated = false } = {}) {
   if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('Invalid local port');
   if (lang !== 'en' && lang !== 'ru') throw new Error('Language must be en or ru');
   if (profile !== 'base' && profile !== 'full') throw new Error('Profile must be base or full');
@@ -32,6 +32,7 @@ export function localCareerUrl({ port = 5197, lang = 'en', disable = [], profile
         (disable.includes('world7') || disable.includes('living5'))) continue;
     url.searchParams.set(flag, '1');
   }
+  if (integrated) url.searchParams.set('rpgLive1', '1');
   return url;
 }
 
@@ -44,6 +45,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     else if (arg.startsWith('--port=')) options.port = Number(arg.slice(7));
     else if (arg.startsWith('--lang=')) options.lang = arg.slice(7);
     else if (arg.startsWith('--profile=')) options.profile = arg.slice(10);
+    else if (arg === '--integrated') options.integrated = true;
     else if (arg === '--preview') preview = true;
     else if (arg.startsWith('--html-sha256=')) {
       if (expectedHash !== undefined) throw new Error('Supply --html-sha256 only once');
@@ -68,7 +70,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   } else if (expectedHash !== undefined) {
     throw new Error('--html-sha256 is only valid with --preview');
   }
-  console.log(`Local career: ${url.href}\nUses the existing local incremental playtest save for this browser and port. Use a separate profile for a fresh career.`);
+  const storage = options.integrated
+    ? 'Integrated sporting career. Uses its existing isolated save for this browser and port; normal career is unchanged.'
+    : 'Uses the existing local incremental playtest save for this browser and port. Use a separate profile for a fresh career.';
+  console.log(`Local career: ${url.href}\n${storage}`);
   const vite = fileURLToPath(new URL('../node_modules/vite/bin/vite.js', import.meta.url));
   const serverArgs = ['--host', '127.0.0.1', '--port', url.port, '--strictPort'];
   if (preview) serverArgs.unshift('preview', '--outDir', 'dist');

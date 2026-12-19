@@ -312,7 +312,9 @@ export interface DisposableLiveSet {
   premium2?: boolean;
   onExplicitFeedback?: (enabled: boolean) => void;
   onAttempt: (checkpoint: RecorderCheckpoint, finished?: LiveMatchRecord) => void | Promise<boolean>;
+  /** Legacy isolated presentation, independent of the combined court’s tactical feature. */
   changeoverPilot?: boolean;
+  allowChangeover?: boolean;
   onFinish?: (recorder: LiveMatchRecorder, active?: PracticePoint) => Promise<FinishResult>;
   onBack: () => void;
   returnSurface?: 'cup';
@@ -334,6 +336,7 @@ export type StandaloneOwnWarmup = ExhibitionPresentation
 
 export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | StandaloneClubExhibition | StandaloneOwnWarmup } = {}) {
   const changeoverPilot = Boolean(disposable?.changeoverPilot);
+  const allowChangeover = changeoverPilot || Boolean(disposable?.allowChangeover);
   const personalWarmup = disposable?.kind === 'own-warmup';
   const partnerRole = personalWarmup ? disposable.partnerRole : undefined;
   const clubExhibition = disposable?.kind === 'club-exhibition';
@@ -364,7 +367,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     visualMode === 'premium-v1');
   const clubhouseHud = clubhouseCourtEnabled(params(), location.pathname, premiumHud);
   const courtVenue = ordinaryCourtVenue(Boolean(clubhouseHud && continuousPresentation && !disposable?.kind &&
-    disposable?.onAttempt && (!changeoverPilot || disposable.loaded.setup.heroMasteryV1 === 3)), disposable?.loaded.setup);
+    disposable?.onAttempt && !changeoverPilot), disposable?.loaded.setup);
   const titleFinalVenue = titleFinalCourtVenue(Boolean(clubhouseHud && continuousPresentation && !disposable?.kind &&
     disposable?.onAttempt && !changeoverPilot), disposable?.loaded.setup);
   const activeVenue = courtVenue ?? titleFinalVenue;
@@ -633,7 +636,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
 
     controls.current = {
       chooseChangeover(plan) {
-        if (!changeoverPilot || !display.changeover || display.changeover.pending || !recorder || !disposable?.onAttempt ||
+        if (!allowChangeover || !display.changeover || display.changeover.pending || !recorder || !disposable?.onAttempt ||
             !recorder.changeoverAvailable || transferred.current) return;
         if (!plan) { update({changeover:undefined}); return; }
         if (!recorder.chooseChangeover(plan)) return;
@@ -687,7 +690,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         liveSet = recorder?.set ?? new LiveSet(!clubExhibition && params().get('first') === 'far' ? 'far' : 'near');
         if (audit) delete audit.dataset.record;
         begin('reach', { match: false, keepScore: false, set: true });
-        if (changeoverPilot && recorder?.changeoverAvailable) update({changeover:{activeStyle:recorder.setup.styles.near}});
+        if (allowChangeover && recorder?.changeoverAvailable) update({changeover:{activeStyle:recorder.setup.styles.near}});
       },
       start(scenario) {
         if (academy) return;
@@ -1013,7 +1016,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               else if (nextGameBeat) audio.playCadence(nextGameBeat === 'near' ? 'game_win' : 'game_loss');
             }
             update({ phase: 'ended', authority: 'auto', result: point.result, shots: point.hits, near: liveSet.games.near, far: liveSet.games.far,
-              terminal, changeover:changeoverPilot && recorder?.changeoverAvailable ? {activeStyle:recorder.setup.styles.near} : undefined,
+              terminal, changeover:allowChangeover && recorder?.changeoverAvailable ? {activeStyle:recorder.setup.styles.near} : undefined,
               gameBeat: nextGameBeat,
               set: settled, cue: fault ? 'fault' : display.cue });
           } else {

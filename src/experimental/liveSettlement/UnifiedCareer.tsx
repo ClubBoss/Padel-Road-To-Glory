@@ -91,13 +91,15 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
     const query = new URLSearchParams(location.search);
     return closure && inc2V2 && query.getAll('athletePlan1').length === 1 && query.get('athletePlan1') === '1';
   });
-  const [liveChangeover] = useState(() => closure && inc2 && inc2V2 && clubhouseUxEnabled(location.pathname,
+  const [legacyChangeoverRequested] = useState(() => closure && inc2 && inc2V2 && clubhouseUxEnabled(location.pathname,
     new URLSearchParams(location.search), playtest && living && premium2 && convergence) &&
     changeoverPilotEnabled(new URLSearchParams(location.search)));
   // D23 Integrated Sporting RPG v1: one candidate composing hero mastery, rival profiles and racket models.
   const [integratedRpgV1] = useState(() => closure && inc2 && inc2V2 &&
     clubhouseUxEnabled(location.pathname,new URLSearchParams(location.search),playtest && living && premium2 && convergence) &&
     clubhouseLiveIntegratedRpgEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)));
+  // An old pilot bookmark must not strip career features from the unified entry.
+  const liveChangeover = legacyChangeoverRequested && !integratedRpgV1;
   const [heroMasteryV1] = useState(() => closure && inc2 && inc2V2 && !liveChangeover && !integratedRpgV1 &&
     clubhouseUxEnabled(location.pathname,new URLSearchParams(location.search),playtest && living && premium2 && convergence) &&
     clubhouseLiveHeroMasteryEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)));
@@ -389,7 +391,8 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
           return 'failed';
         } finally { locked.current = false; }
       } : undefined,
-      unified: true, playtest, rewardReady, changeoverPilot: liveChangeover || court.loaded.setup.heroMasteryV1 === 3,
+      unified: true, playtest, rewardReady, changeoverPilot: liveChangeover,
+      allowChangeover: court.loaded.setup.heroMasteryV1 === 3,
 
       onAttempt: (checkpoint, record) => recordAttempt(court.reservation, checkpoint, record),
       onBack: leaveCourt,

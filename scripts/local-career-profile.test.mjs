@@ -13,6 +13,7 @@ import { pastSeriesCaseEnabled } from '../src/experimental/waveX2/pastSeriesCase
 import { trialResultEnabled } from '../src/experimental/liveSettlement/verifiedTrialPartner';
 import { crownSeriesEnabled } from '../src/experimental/livingWorld7/postCrownSeries';
 import { describe, expect, it } from 'vitest';
+import { clubhouseLiveIntegratedRpgEnabled } from '../src/experimental/livePractice/heroMasteryV1';
 import { localCareerUrl } from './local-career-profile.mjs';
 import { sessionPaceEnabled } from '../src/experimental/waveX2/sessionPace';
 import { kitFittingEnabled } from '../src/experimental/waveX2/kitFitting';
@@ -68,6 +69,16 @@ describe('explicit full career composition', () => {
     expect(['cup','cupRoad5','arena','liveChangeover1','offline','savekey','proof','academy1','inc2ladder']
       .some(flag => full.searchParams.has(flag))).toBe(false);
   });
+  it('opens the single integrated career without enabling any older isolated pilot', () => {
+    const url = localCareerUrl({profile:'full', integrated:true});
+    const normal = localCareerUrl({profile:'full'});
+    expect(normal.searchParams.has('rpgLive1')).toBe(false);
+    expect(clubhouseLiveIntegratedRpgEnabled(url.pathname,url.hostname,url.searchParams)).toBe(true);
+    expect(['heroMastery1','rivalPlacement1','liveChangeover1','racketChoice1','arena','cup']
+      .some(flag => url.searchParams.has(flag))).toBe(false);
+    url.searchParams.delete('rpgLive1');
+    expect(url.href).toBe(normal.href);
+  });
   it('respects explicit disables without adding inactive dependent flags', () => {
     const url = localCareerUrl({profile:'full', disable:['living5','pastSeriesCase']});
     expect(['living5','universe4','clubGoal1','partnership1','pastSeriesCase'].some(flag=>url.searchParams.has(flag))).toBe(false);
@@ -119,6 +130,14 @@ describe('exact local career artifact preview', () => {
     expect(run.status, run.stderr).toBe(0);
     expect(run.stdout).toContain(localCareerUrl({ port: 5500, profile: 'full' }).href);
     expect(run.stdout).toContain('VITE_LAUNCH ["preview","--outDir","dist","--host","127.0.0.1","--port","5500","--strictPort"]');
+  });
+
+  it('prints the exact integrated entry and continues to verify the bundle hash', () => {
+    const args = ['--preview', `--html-sha256=${exactHash}`, '--port=5500', '--profile=full', '--integrated'];
+    const run = cli(args);
+    expect(run.status,run.stderr).toBe(0);
+    expect(run.stdout).toContain(localCareerUrl({port:5500,profile:'full',integrated:true}).href);
+    expect(cli(args,html + 'changed').stdout).not.toContain('VITE_LAUNCH');
   });
 
   it.each([
