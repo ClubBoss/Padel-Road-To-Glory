@@ -207,6 +207,22 @@ export function saveMatchRecipe(namespace: string | undefined, career: number, s
   } catch { return false; }
 }
 
+/** Write the two matched empty-slot preferences in one operation. A pre-existing
+ * build, unreadable preference or future format never gets replaced here. */
+export function saveEmptyAirComparisonRecipes(namespace:string,career:number,a:MatchRecipe,b:MatchRecipe,storage?:Write) {
+  if (!namespace || !Number.isSafeInteger(career) || !validRecipe(a) || !validRecipe(b) ||
+      a.technique!=='rush' || b.technique!=='none' || a.plan!==b.plan || a.side!==b.side ||
+      a.racketModel!==b.racketModel || !ARCHIVE_SLOTS.every(slot=>a.kit[slot]===b.kit[slot])) return false;
+  try {
+    const target=storage ?? window.localStorage, id=recipeKey(namespace,career);
+    const current=decodeRecipes(target.getItem(id),career);
+    if (!current || current.recipes.A || current.recipes.B) return false;
+    const raw=JSON.stringify({version:2,career,recipes:{A:a,B:b}});
+    target.setItem(id,raw);
+    return target.getItem(id)===raw;
+  } catch { return false; }
+}
+
 export type RecipeReview =
   | { kind: 'ready'; recipe: MatchRecipe; kit: 'current' }
   | { kind: 'ready'; recipe: MatchRecipe; kit: 'review'; fitting: NonNullable<ReturnType<typeof reviewKitPreset>> & { kind: 'review' } }

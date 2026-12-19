@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import { level, thresholds, type RpgState } from '../../lib/legacies/progression';
 import { liveSpecializationOption } from '../talentV03/liveSpecialization';
@@ -17,7 +18,7 @@ export function CrownMasteryCard({ book, available, ru, t, start, prepare, disci
   book?: CrownMastery; available: boolean; ru: boolean; t: T; start: () => void;
   prepare: (rival: string, plan: MatchPlan, side: 'left' | 'right' | undefined, keyboard: boolean) => void;
   discipline?: {rpg:RpgState; prepare: (proof: CrownDisciplineProof, keyboard: boolean) => void;
-    review: (keyboard: boolean) => void };
+    review: (keyboard: boolean) => void; airComparison?: ReactNode };
 }) {
   const tactic = (plan: MatchPlan) => PLAN_LABELS[ru ? 'ru' : 'en'][plan];
   const complete = book?.rounds.length === 2;
@@ -91,6 +92,7 @@ export function CrownMasteryCard({ book, available, ru, t, start, prepare, disci
                       </button>
                     : <p className="x2-small">{t('Review your current ranks and point budget before equipping.',
                       'Перед оснащением проверьте текущие ранги и доступные очки.')}</p>}
+                  {technique==='rush' && discipline.airComparison}
                 </> : <p className="x2-small">{t('Requires Tier 2 or 3 and a playable application on court.',
                   'Требуется II или III ступень и успешное применение на корте.')}</p>}
               </li>;
