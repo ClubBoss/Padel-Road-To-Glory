@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PracticePoint, RACKET_CONVERGENCE_V1 } from "./simulation";
 
-import { clubhouseGlassCue, clearSurfaceCueAtContact, fastAutoTouchHint, appliedSoftAngle, heldAimHoldCue, isManualResolutionCue, isResolvedSwingCue, liveRallyCounterVisible, liveReadoutPriority, manualHandoffReadout, manualReturnCue, missedSwingCue, surfaceCueSubordinatedToManual } from './clubhouseLiveCue';
+import { clubhouseGlassCue, clearSurfaceCueAtContact, fastAutoTouchHint, appliedSoftAngle, heldAimHoldCue, isManualResolutionCue, isResolvedSwingCue, liveRallyCounterVisible, liveReadoutPriority, manualHandoffReadout, manualReturnCue, mergeShotCueActor, missedSwingCue, rallyShotCue, surfaceCueSubordinatedToManual } from './clubhouseLiveCue';
 
 describe('Clubhouse live readout', () => {
   it('shows a real missed or downgraded swing in the existing cue slot rather than held aim', () => {
@@ -241,5 +241,27 @@ describe('ordinary Clubhouse match-legibility subordination', () => {
     expect(liveRallyCounterVisible({ ...base, priority: 'cue', cue: 'recovery' })).toBe(false);
     expect(liveRallyCounterVisible({ ...base, cue: 'manualPressure' })).toBe(false);
     expect(liveRallyCounterVisible({ ...base, cue: 'swingOutOfReach' })).toBe(false);
+  });
+
+  it('attributes real lob, bandeja, and smash contacts on Clubhouse live courts and clears actor across phase/cue changes', () => {
+    const stroke = (action: 'lob' | 'bandeja' | 'smash' | 'forehand', actor: 'alex' | 'mateo' | 'mia' | 'leo', extra = {}) => ({
+      kind: 'stroke' as const, tick: 40, actor, action, x: 0, y: 1.5, z: -4,
+      reach: 0.5, offGlass: false, speed: 18, stretch: 0.4, incoming: 12, ...extra,
+    });
+    expect(rallyShotCue(stroke('lob', 'leo'), true, false)).toEqual({ cue: 'lob', actor: 'leo' });
+    expect(rallyShotCue(stroke('bandeja', 'mia'), true, false)).toEqual({ cue: 'bandeja', actor: 'mia' });
+    expect(rallyShotCue(stroke('smash', 'mateo'), true, false)).toEqual({ cue: 'smash', actor: 'mateo' });
+    expect(rallyShotCue(stroke('forehand', 'alex'), true, false)).toBeUndefined();
+    expect(rallyShotCue(stroke('lob', 'leo', { incoming: 0 }), true, false)).toBeUndefined();
+    expect(rallyShotCue(stroke('lob', 'leo', { offGlass: true }), true, false)).toBeUndefined();
+    expect(rallyShotCue(stroke('lob', 'leo'), false, false)).toBeUndefined();
+    expect(rallyShotCue(stroke('lob', 'leo'), true, true)).toBeUndefined();
+
+    expect(mergeShotCueActor(undefined, { cue: 'bandeja', shotActor: 'mia' })).toBe('mia');
+    expect(mergeShotCueActor('mia', {})).toBe('mia');
+    expect(mergeShotCueActor('mia', { cue: 'floor' })).toBeUndefined();
+    expect(mergeShotCueActor('mia', { cue: undefined })).toBeUndefined();
+    expect(mergeShotCueActor('mia', { phase: 'paused' })).toBeUndefined();
+    expect(mergeShotCueActor('mia', { phase: 'ended' })).toBeUndefined();
   });
 });

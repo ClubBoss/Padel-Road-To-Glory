@@ -21,7 +21,7 @@ import { frozenCourtBrief, frozenCourtPartner } from './frozenCourtBrief';
 import { FrozenCourtPausePortrait } from './FrozenCourtPausePortrait';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { readyServiceMarker } from '../integratedMatch/readyServiceMarker';
-import { appliedSoftAngle, clearSurfaceCueAtContact, clubhouseGlassCue, fastAutoTouchHint, heldAimHoldCue, isManualReturnCue, isResolvedSwingCue, liveRallyCounterVisible, liveReadoutPriority, manualHandoffReadout, manualReturnCue, missedSwingCue, surfaceCueSubordinatedToManual } from './clubhouseLiveCue';
+import { appliedSoftAngle, clearSurfaceCueAtContact, clubhouseGlassCue, fastAutoTouchHint, heldAimHoldCue, isManualReturnCue, isResolvedSwingCue, liveRallyCounterVisible, liveReadoutPriority, manualHandoffReadout, manualReturnCue, mergeShotCueActor, missedSwingCue, rallyShotCue, surfaceCueSubordinatedToManual } from './clubhouseLiveCue';
 import { wrapCourtSettingsFocus } from './courtSettingsFocus';
 import { PremiumScore, scoreBeat } from './PremiumScore';
 import { choiceCopy } from '../incrementalV02/choiceCopy';
@@ -61,7 +61,7 @@ import './livePractice.css';
 
 type Locale = 'en' | 'ru';
 type Phase = 'loading' | 'ready' | 'live' | 'paused' | 'ended' | 'error';
-type Cue = 'lob' | 'whiff' | 'swingOutOfReach' | 'swingNotPlayable' | 'partnerReturn' | 'fault' | 'floor' | 'rearGlass' | 'sideGlass' | 'recovery' | 'downgrade' | 'smash' | 'recoveryWin' | 'winner' | 'takeover' | 'softAngle' | 'manualReturn' | 'manualLob' | 'manualPressure';
+type Cue = 'lob' | 'bandeja' | 'whiff' | 'swingOutOfReach' | 'swingNotPlayable' | 'partnerReturn' | 'fault' | 'floor' | 'rearGlass' | 'sideGlass' | 'recovery' | 'downgrade' | 'smash' | 'recoveryWin' | 'winner' | 'takeover' | 'softAngle' | 'manualReturn' | 'manualLob' | 'manualPressure';
 type Tier = 'normal' | 'strong' | 'exceptional';
 const copy = {
   en: {
@@ -84,7 +84,7 @@ const copy = {
     youMove: 'Left: move', aimHint: 'Right: aim · up pressure · down soft', feedback: 'Sound and haptics', playAgain: 'Play again', pause: 'Pause', resume: 'Resume', restart: 'Restart',
     error: 'The court couldn’t load.', reload: 'Reload',
     arena: 'Live practice court', nearWin: 'Alex & Mateo win the point', farWin: 'Mia & Leo win the point',
-    lob: 'Lob', whiff: 'Missed swing', swingOutOfReach: 'Ball out of reach', swingNotPlayable: 'Ball not playable', partnerReturn: 'Partner kept it in play', floor: 'First bounce', rearGlass: 'Rear glass', sideGlass: 'Side glass', recovery: 'Returned off glass',
+    lob: 'Lob', bandeja: 'Bandeja', whiff: 'Missed swing', swingOutOfReach: 'Ball out of reach', swingNotPlayable: 'Ball not playable', partnerReturn: 'Partner kept it in play', floor: 'First bounce', rearGlass: 'Rear glass', sideGlass: 'Side glass', recovery: 'Returned off glass',
     downgrade: 'Pressure not possible here: placed shot', smash: 'Smash', recoveryWin: 'Great recovery', winner: 'Winner', moments: 'Moments', momentNames: { restrained: 'Restrained', enhanced: 'Enhanced' },
     guide: 'Ball guide', guideNames: { off: 'Off', landing: 'Landing', path: 'Path' }, longRally: 'shots in the rally',
     softAngle: 'Soft Angle used', manualReturn: 'Your return', manualLob: 'Your lob', manualPressure: 'Your pressure shot',
@@ -125,7 +125,7 @@ const copy = {
     youMove: 'Слева: движение', aimHint: 'Справа: прицел · вверх сильно · вниз мягко', feedback: 'Звук и вибрация', playAgain: 'Сыграть снова', pause: 'Пауза', resume: 'Продолжить', restart: 'Начать заново',
     error: 'Не удалось загрузить корт.', reload: 'Перезагрузить',
     arena: 'Корт для тренировки', nearWin: 'Алекс и Матео выиграли очко', farWin: 'Мия и Лео выиграли очко',
-    lob: 'Свеча', whiff: 'Промах', swingOutOfReach: 'Не дотянулись до мяча', swingNotPlayable: 'Нельзя сыграть этот мяч', partnerReturn: 'Пара продолжает розыгрыш', floor: 'Первый отскок', rearGlass: 'Заднее стекло', sideGlass: 'Боковое стекло', recovery: 'Возврат от стекла',
+    lob: 'Свеча', bandeja: 'Бандеха', whiff: 'Промах', swingOutOfReach: 'Не дотянулись до мяча', swingNotPlayable: 'Нельзя сыграть этот мяч', partnerReturn: 'Пара продолжает розыгрыш', floor: 'Первый отскок', rearGlass: 'Заднее стекло', sideGlass: 'Боковое стекло', recovery: 'Возврат от стекла',
     downgrade: 'Сильный удар здесь невозможен: обычный удар', smash: 'Смэш', recoveryWin: 'Отличный возврат', winner: 'Победный удар', moments: 'Эффекты', momentNames: { restrained: 'Сдержанно', enhanced: 'Ярче' },
     guide: 'Подсказка мяча', guideNames: { off: 'Выкл', landing: 'Приземление', path: 'Траектория' }, longRally: 'ударов в розыгрыше',
     softAngle: 'Сыгран «Мягкий угол»', manualReturn: 'Ваш удар', manualLob: 'Ваша свеча', manualPressure: 'Ваш атакующий удар',
@@ -157,6 +157,7 @@ interface PracticeHud {
   cue?: Cue;
   cueTier?: Tier;
   glassActor?: ActorId;
+  shotActor?: ActorId;
   shots: number;
   matchWinner?: 'near' | 'far';
   result?: PointResult;
@@ -521,7 +522,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     const continuousCourt = premium && continuousPresentation;
     const clubhousePresentation = clubhouseHud && continuousCourt;
     const tracker = new LocomotionTracker(premium, continuousCourt, clubhousePresentation);
-    const audio = (compareAudio || experience) ? new CourtSound(courtVenue ? venueIsIndoor(courtVenue) : clubhousePresentation) : null;
+    const audio = (compareAudio || experience) ? new CourtSound(activeVenue ? venueIsIndoor(activeVenue) : clubhousePresentation) : null;
     if (experience && audio) {
       audio.configure('court', feedbackRef.current ? 0.72 : 0);
       // Play/Resume was already a gesture in the parent career when available.
@@ -569,7 +570,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
 
     function update(change: Partial<PracticeHud>) {
       const glassActor = mergeGlassReturnActor(display.glassActor,change);
-      display = { ...display, ...(change.cue !== undefined && !('cueTier' in change) ? { cueTier: undefined, ...change } : change), glassActor };
+      const shotActor = mergeShotCueActor(display.shotActor, change);
+      display = { ...display, ...(change.cue !== undefined && !('cueTier' in change) ? { cueTier: undefined, ...change } : change), glassActor, shotActor };
       setHud(display);
     }
 
@@ -891,9 +893,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           update({ authority: point.authority, manualShot, aimLabel: label, ...(activeVenue ? { aimHolding } : {}) });
         }
         if (display.phase === 'ready' && !point.ready) update({ phase: 'live' });
-        const showCue = (cue: Cue, ttl = 90, cueTier?: Tier, glassActor?: ActorId) => {
+        const showCue = (cue: Cue, ttl = 90, cueTier?: Tier, glassActor?: ActorId, shotActor?: ActorId) => {
           cueUntilTick = point.tick + ttl;
-          update(cueTier ? { cue, cueTier } : { cue, glassActor });
+          update(cueTier ? { cue, cueTier, shotActor } : { cue, glassActor, shotActor });
         };
         for (; eventIndex < point.events.length; eventIndex += 1) {
           const event = point.events[eventIndex];
@@ -941,11 +943,19 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             if (event.actor === 'alex' && event.requested === 'pressure' && event.resolved !== 'pressure') showCue('downgrade', 95);
             else if ((clubhouseHud || angleLabActive) && appliedSoftAngle(event)) showCue('softAngle', 85);
             else if (returnCue) showCue(returnCue, activeVenue ? 64 : 44);
-            else if (physicalCandidate && event.actor === 'alex' && event.resolved === 'finesse') showCue('lob', 85);
-            else {
-              // Intensity comes from the real ball speed of the real contact: normal, strong (over 24 m/s), exceptional (over 30).
-              const tier: Tier = event.speed > 30 ? 'exceptional' : event.speed > 24 ? 'strong' : 'normal';
-              if ((!physicalCandidate || event.action === 'smash') && (tier === 'exceptional' || (tier === 'strong' && momentsRef.current === 'enhanced'))) showCue('smash', 100, tier);
+            else if (event.offGlass) {
+              // Off-glass recovery was already attributed above; do not overwrite it with generic pace/lob cues.
+            } else {
+              const liveShot = rallyShotCue(event, Boolean(activeVenue), Boolean(point.result));
+              if (liveShot) {
+                const tier: Tier = liveShot.cue === 'smash' ? (event.speed > 30 ? 'exceptional' : event.speed > 24 ? 'strong' : 'normal') : 'normal';
+                showCue(liveShot.cue, liveShot.cue === 'smash' ? 95 : 80, tier === 'normal' ? undefined : tier, undefined, liveShot.actor);
+              } else if (physicalCandidate && event.actor === 'alex' && event.resolved === 'finesse') showCue('lob', 85);
+              else {
+                // Intensity comes from the real ball speed of the real contact: normal, strong (over 24 m/s), exceptional (over 30).
+                const tier: Tier = event.speed > 30 ? 'exceptional' : event.speed > 24 ? 'strong' : 'normal';
+                if ((!physicalCandidate || event.action === 'smash') && (tier === 'exceptional' || (tier === 'strong' && momentsRef.current === 'enhanced'))) showCue('smash', 100, tier);
+              }
             }
           }
         }
@@ -1067,7 +1077,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         ...(readyServeBox ? { readyServeBox } : {}),
         ...(activeVenue ? { venue: activeVenue, ordinaryCourtFx: true } : {}),
       }, pack, width, height, courtFirstStage(width, height, computeCourtStageRect(width, height, 'Cplus')), {
-        locale, reducedMotion, showContactOverlay: false, elapsedSec: shown.tick * STEP, ballNameplateGap, ballNameplateCutout: ballOnsetContrast,
+        locale, reducedMotion, showContactOverlay: false, elapsedSec: shown.tick * STEP, ballNameplateGap, ballNameplateCutout: ballOnsetContrast || Boolean(activeVenue),
       });
       if (audit && auditTick !== point.tick) {
         const trace = (p: PracticePoint) => JSON.stringify({ ...p.replayData(), result: p.result, athletes: p.athletes, ball: p.ball });
@@ -1176,6 +1186,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const authority = live && hud.manualShot ? 'shot' : hud.authority;
   const priority = liveReadoutPriority(hud.cue, Boolean(hud.aimLabel && (authority === 'manual' || clubhouseHud && hud.cue === 'softAngle')), clubhouseHud);
   const recoveryActor = activeVenue && hud.cue === 'recovery' ? hud.glassActor : undefined;
+  const shotCueActor = activeVenue && (hud.cue === 'lob' || hud.cue === 'bandeja' || hud.cue === 'smash') ? hud.shotActor : undefined;
   const showIntentInMode = !(clubhouseHud && isResolvedSwingCue(hud.cue));
   const handoff = manualHandoffReadout({ clubhouse: clubhouseHud, phase: hud.phase, authority,
     speed: pacing.speed, speedEnabled: fastForward, cue: hud.cue, aimLabel: hud.aimLabel });
@@ -1317,7 +1328,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             {hud.phase === 'live' && priority === 'aim' && authority === 'manual' && <span>{hud.aimLabel}</span>}
             {hud.phase === 'live' && priority === 'cue' && hud.cue && (
               <span className="live-practice-cue" data-tier={hud.cueTier ?? 'normal'} data-cue={clubhouseHud ? hud.cue : undefined}
-                data-glass-actor={recoveryActor}>{recoveryActor ? `${glassReturnName(loadedSetup,recoveryActor,translated)} · ${t.recovery}`
+                data-glass-actor={recoveryActor} data-shot-actor={shotCueActor}>{recoveryActor ? `${glassReturnName(loadedSetup,recoveryActor,translated)} · ${t.recovery}`
+                  : shotCueActor ? `${glassReturnName(loadedSetup, shotCueActor, translated)} · ${t[hud.cue]}`
                   : hud.cue === 'partnerReturn' && exhibition?.names?.mateo
                     ? translated(`${exhibition.names.mateo} kept it in play`, `${exhibition.names.mateo}: мяч в игре`)
                     : t[hud.cue]}</span>

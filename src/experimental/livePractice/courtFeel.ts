@@ -54,7 +54,7 @@ export function courtFeel(frame: MatchRenderFrame, point: Pick<PracticePoint, 't
   const path = guide === 'path';
   const trackedFlight = continuousPresentation && frame.visualMode === 'premium-v1';
   const racketAccent = expressiveContacts && returning ? racketContactAccent(returning) : undefined;
-  const flightColor = (racketAccent && RACKET_CONTACT_COLOR[racketAccent]) ?? accent ?? (trackedFlight && returning?.action === 'lob' ? '#b8f0ff' : '#fff3a6');
+  const flightColor = (racketAccent && RACKET_CONTACT_COLOR[racketAccent]) ?? accent ?? (trackedFlight && returning?.action === 'lob' ? '#b8f0ff' : trackedFlight && expressiveContacts && returning?.action === 'bandeja' ? '#d4f3ff' : '#fff3a6');
   const samples = reduced ? 4 : racketAccent === 'touch' ? 6 : racketAccent === 'recovery' ? 8
     : softAngle ? 7 : accent ? 11 : 7;
   // Event receipt, not forecast. One observed mark only; a newer floor/wall,

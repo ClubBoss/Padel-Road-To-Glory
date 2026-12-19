@@ -232,4 +232,10 @@ it('draws the same name and ball position, then restores the label once the ball
     { ...mid, strokeIndex: 0 }]) {
     expect(render(hidden, false, 3.3, true, true, view).clips).toEqual([]);
   }
+
+  // Clubhouse live courts pass ballNameplateCutout to suppress overlapping nameplate pixels without shifting labels.
+  const clubhouseLive = render({ ...mid, ordinaryCourtFx: true }, false, 3.4, true, true, view);
+  expect(clubhouseLive.text).toEqual(flagOff.text);
+  expect(clubhouseLive.clips).toEqual(['evenodd']);
+  expect(render({ ...mid, ordinaryCourtFx: true, isHoldingPoint: true }, false, 3.5, true, true, view).clips).toEqual([]);
 });
