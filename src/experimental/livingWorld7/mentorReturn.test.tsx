@@ -1,5 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { incExtension } from '../incrementalV02/extension';
+import { wrapCandidate } from '../liveSettlement/candidateSave';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { initializeFunctionalWorld, recordCareerWorld } from '../v10d/career';
 import { LiveSet } from '../livePractice/liveSet';
@@ -8,6 +10,9 @@ import type { DeltaState } from '../w19/deltaEngine';
 import { clubExhibitionSetup } from './clubExhibition';
 import { WorldBook } from './LivingWorld';
 import { mentorReturn } from './mentorReturn';
+import { crownMentorPreparation } from './crownMentorPreparation';
+import { FRONTIERS } from '../w181/idleBattlerEngine';
+import { matchIntent } from '../waveX2/waveX2Model';
 
 const base = initializeFunctionalWorld(createArchiveCareer(1700000000000, 'sport-stable'));
 const record = (s: DeltaState, name: string, won: boolean) =>
@@ -94,4 +99,27 @@ it('bridges earned Tide preparation to the same career workbench without claimin
       mentorDisciplines={mentorDisciplines} {...unavailable} />);
     expect(blocked).not.toContain('lw-mentor-discipline-angle');
   }
+});
+
+
+it('offers the late tactics only within the existing earned mentor, without an older club start button',()=>{
+  const title = (s:DeltaState,index:number) => ({...s,matchSeq:s.matchSeq+1,
+    world:recordCareerWorld(s,FRONTIERS[index]!.champion.name,true,true)});
+  const full=incExtension('phase2-200',2).prepareInitial!(wrapCandidate(base)).delta;
+  const late = record(title(title({...full,cleared:4,titles:4},2),3),'Bruno & Alba',false);
+  const intent=matchIntent(late,{kind:'ordinary',name:'Bruno & Alba'},true);
+  const visits=['kiln','bedrock'].flatMap(school=>{
+    const visit=crownMentorPreparation(late,school,intent,'right');
+    return visit ? [visit] : [];
+  });
+  expect(visits).toHaveLength(2);
+  const mount=(schoolIndex:number,ru:boolean,disabled=false) => renderToStaticMarkup(
+    <WorldBook state={late} initialProfile={FRONTIERS[schoolIndex]!.champion.name}
+      crownMentorChoices={{visits,open:()=>{}}} ru={ru} t={ru?RU:EN} disabled={disabled} />);
+  const kiln=mount(2,false);
+  expect(kiln).toContain('data-testid="lw-crown-mentor-plan-kiln" data-rival="Bruno &amp; Alba" data-plan="net_pressure"');
+  expect(kiln).not.toContain('lw-crown-mentor-plan-bedrock');
+  expect(kiln).not.toContain('lw-play-club-exhibition');
+  expect(mount(3,true)).toContain('data-testid="lw-crown-mentor-plan-bedrock" data-rival="Bruno &amp; Alba" data-plan="patient_defense"');
+  expect(mount(2,false,true)).not.toContain('lw-crown-mentor-plan-kiln');
 });

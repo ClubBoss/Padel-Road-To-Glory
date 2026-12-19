@@ -21,6 +21,7 @@ import { SeasonCard } from './SeasonCard';
 import { cleanSweep, clubLegacy, rivalBond, rivalStrength } from './seasonModel';
 import { canPlayClubExhibition, canUseClubRivalChoices, clubExhibitionEnabled } from './clubExhibition';
 import { mentorReturn } from './mentorReturn';
+import type { CrownMentorVisit } from './crownMentorPreparation';
 import './livingWorld.css';
 
 type OpenChapter = (chapter: number, opener: HTMLButtonElement) => void;
@@ -244,7 +245,12 @@ function MentorReturn({ state, club, view, t, ru, search, host, allowSide, onOpe
   </div>;
 }
 
-export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextIntent, liveTitleRecord, disabled = false, showSeason = true, initialProfile, exhibitSearch, exhibitHost, exhibitSide = false, onExhibition, mentorInvitations = false, mentorDisciplines }: {
+export type CrownMentorChoices = Readonly<{
+  visits: readonly CrownMentorVisit[];
+  open: (visit:CrownMentorVisit, keyboard:boolean)=>void;
+}>;
+
+export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextIntent, liveTitleRecord, disabled = false, showSeason = true, initialProfile, exhibitSearch, exhibitHost, exhibitSide = false, onExhibition, mentorInvitations = false, mentorDisciplines, crownMentorChoices }: {
   state: DeltaState; ru: boolean; t: T; onOpenChapter?: OpenChapter;
   onPreparePair?: (choice: MatchChoice, keyboard: boolean) => void;
   nextIntent?: NextMatch | null;
@@ -259,6 +265,7 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
   onExhibition?: OpenExhibition;
   mentorInvitations?: boolean;
   mentorDisciplines?: MentorDisciplineBridge;
+  crownMentorChoices?: CrownMentorChoices;
 }) {
   const clubs = worldBook(state, ru);
   const reached = clubs.flatMap(c => c.pairs);
@@ -336,6 +343,8 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
           const sweep = !locked && cleanSweep(state, club.index);
           const invitation = isOpen && club.status === 'won' && !disabled && mentorInvitations && onExhibition &&
             clubExhibitionEnabled(exhibitSearch ?? '') ? mentorReturn(state, club.index) : undefined;
+          const crownLesson = isOpen && club.status==='won' && !disabled
+            ? crownMentorChoices?.visits.find(visit=>visit.club===club.index && visit.school===club.school.id) : undefined;
           return (
             <li key={club.index} data-status={club.status} data-school={club.school.id} data-testid={`lw-club-${club.index}`}>
               <ClubHead locked={locked} open={isOpen} onToggle={() => setOpenClub(isOpen ? -1 : club.index)}>
@@ -381,6 +390,13 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
                   </button>}
                 </div>}
                 {club.status !== 'locked' && <ClubMentor index={club.index} ru={ru} />}
+                {crownLesson && crownMentorChoices && <button type="button" className="x2-btn is-small lw-action-btn"
+                  style={{minHeight:44}} data-testid={`lw-crown-mentor-plan-${crownLesson.school}`}
+                  data-rival={crownLesson.target.rival} data-plan={crownLesson.target.plan}
+                  onClick={event=>crownMentorChoices.open(crownLesson,event.detail===0)}>
+                  {t(`Prepare ${PLAN_LABELS[ru?'ru':'en'][crownLesson.target.plan]} vs ${crownLesson.target.rival}`,
+                    `Подготовка против ${crownLesson.target.rival}: ${PLAN_LABELS[ru?'ru':'en'][crownLesson.target.plan]}`)}
+                </button>}
                 {invitation && onExhibition && <MentorReturn state={state} club={club.index} view={invitation}
                   t={t} ru={ru} host={exhibitHost ?? ''} search={exhibitSearch ?? ''} allowSide={exhibitSide} onOpen={onExhibition} onOpenChapter={onOpenChapter} disciplines={mentorDisciplines} />}
                 {(() => {

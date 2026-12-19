@@ -136,6 +136,7 @@ import { startReviewedPausedFocusCoach } from './pausedFocusCoach';
 import { resultTrainerInvestment } from './resultTrainerInvestment';
 import { homeMoveOutcome, homeMoveTarget, type HomeMoveRequest } from './homeMovePreparation';
 import { firstWinFreeTrainingTarget, resultGearPreparationTarget, resultWinDevelopmentTarget } from './resultWinDevelopment';
+import { crownMentorPreparation, crownMentorReturn, type CrownMentorVisit } from '../livingWorld7/crownMentorPreparation';
 import { currentSchoolSetupVisit, earnedSchoolTactic, schoolSetupVisitStillMatches, type SchoolSetupVisit } from './schoolSetupVisit';
 
 type ModelId = Parameters<typeof archiveModel>[0];
@@ -285,7 +286,7 @@ export function WaveX2CareerView({
   const clubhouse = typeof window !== 'undefined' && clubhouseUxEnabled(window.location.pathname,
     new URLSearchParams(window.location.search), playtest && living && premium2 && Boolean(convergence));
   const [tab, setTab] = useState<Tab>(() => (state.draft ? 'matchday' : returnFromCup ? 'career' : 'home'));
-  const [universePrep, setUniversePrep] = useState<{ school: string; tab: 'athlete' | 'matchday'; keyboard: boolean; visit?: SchoolSetupVisit }>();
+  const [universePrep, setUniversePrep] = useState<{ school: string; tab: 'athlete' | 'matchday'; keyboard: boolean; visit?: SchoolSetupVisit; mentorVisit?: CrownMentorVisit }>();
   const routeContent = useRef<HTMLElement>(null);
   const crownCollectionRequest = useRef<{ career: number; seq: number; keyboard: boolean } | undefined>(undefined);
   const universeCueRef = useRef<HTMLElement>(null);
@@ -1605,9 +1606,32 @@ export function WaveX2CareerView({
     ? tideSoftAngleDecision(state, convergence.rpg, trainingTarget) : undefined;
 
   const reachedSchool = universeContext?.schoolProgress.find(school => school.status === 'current')?.id;
+  const crownMentorReady = careerEvolution && postCrownLive && clubhouse && living && livingV05 &&
+    livingWorldEnabled(exhibitionQuery) && mayNavigateJournal && crownMastery?.available &&
+    preparationNamespace && developmentPreparationEnabled && !matchdayKitSaving;
+  const selectedMentorSide=courtSideEnabled ? courtSide : undefined;
+  const reviewCrownMentor = (school:string) => crownMentorReady
+    ? crownMentorPreparation(state,school,matchdayIntent,selectedMentorSide,preparation) : undefined;
+  const crownMentorVisits=tab==='career' ? ['kiln','bedrock'].flatMap(school=> {
+    const visit=reviewCrownMentor(school);
+    return visit ? [visit] : [];
+  }): [];
+  function applyCrownMentor(offer:CrownMentorVisit,keyboard:boolean) {
+    const current=tab==='career' && reviewCrownMentor(offer.school);
+    if (!current || matchdayKitWrite.current || current.anchor!==offer.anchor ||
+        !sameOrdinaryLivePreparation(current.target,offer.target)) return;
+    setChoice(undefined);
+    setPlan(current.target.plan);
+    rememberPreparation(current.target);
+    goFromControl('matchday',keyboard);
+    setUniversePrep({school:current.school,tab:'matchday',keyboard,mentorVisit:current});
+  }
+  const returnMentorAnchor=crownMentorReady && universeCue?.mentorVisit
+    ? crownMentorReturn(state,universeCue.mentorVisit,matchdayIntent,preparation,plan,selectedMentorSide) : undefined;
   const schoolReturn = clubhouse && mayNavigateJournal && universeCue?.tab === 'matchday' &&
     schoolSetupVisitStillMatches(universeCue.visit, state, reachedSchool, matchdayIntent, Boolean(courtSideEnabled));
-  const schoolPrepCue = universeCue && universeSchool && !disabled && !state.draft && !state.tour?.active && !modal && !onReopen && (
+  const schoolPrepCue = universeCue && universeSchool && (!universeCue.mentorVisit || returnMentorAnchor) &&
+    !disabled && !state.draft && !state.tour?.active && !modal && !onReopen && (
           <aside ref={universeCueRef} tabIndex={-1} className="universe-prep-cue" data-testid="universe-prep-cue" aria-label={t('Optional school cue', 'Подсказка школы')}>
             <div>
               <small>{t('Look for this on court', 'На что смотреть в игре')}</small>
@@ -1617,6 +1641,11 @@ export function WaveX2CareerView({
                 go('career');
                 requestJournalSchool(request => request + 1);
               }}>{t(`Back to ${universeSchool.name}`, `Назад: школа «${universeSchool.name}»`)}</button>}
+              {returnMentorAnchor && <button type="button" className="x2-btn is-quiet" style={{minHeight:44}}
+                data-testid="wx-return-to-earned-mentor" onClick={() => {
+                  matchdayRivalProfile.current=returnMentorAnchor;
+                  go('career');
+                }}>{t(`Return to ${universeSchool.name}`, `Вернуться в школу «${universeSchool.name}»`)}</button>}
             </div>
             <button type="button" className="x2-btn is-quiet" onClick={event => {
               if (event.detail === 0) routeContent.current?.focus({ preventScroll: true });
@@ -2298,6 +2327,7 @@ export function WaveX2CareerView({
                 } },
             } : undefined}
             careerEvolution={careerEvolution}
+            crownMentorChoices={crownMentorVisits.length ? {visits:crownMentorVisits,open:applyCrownMentor} : undefined}
             mentorDisciplines={specializationFluency && convergence && crownMastery?.available &&
               !disabled && !pendingPlay && !problemText && !onReopen ? {
               readiness: {
