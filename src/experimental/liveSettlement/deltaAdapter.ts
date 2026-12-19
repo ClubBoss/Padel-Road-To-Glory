@@ -1,6 +1,6 @@
 import { BASE_RACKET_V1, isLiveRacketVariantV1, racketVariantDelta } from '../bplus/racketChoiceV1';
 import { applyRpg, type RpgState } from '../../lib/legacies/progression';
-import { hasHeroMasteryMark, isMasteredRpgMark, isNamedOrdinaryPair } from '../livePractice/heroMasteryV1';
+import { hasHeroMasteryMark, INTEGRATED_RPG_V5, isMasteredRpgMark, isNamedOrdinaryPair } from '../livePractice/heroMasteryV1';
 import { hasOpponentPolicyMark } from '../livePractice/opponentPolicyV1';
 import { CONVERGENCE_SCALE, isIntegratedRpgSetup, sportingSetupFromCareer, validHeroMasterySetup, validOpponentPolicySetup, type SportingSetup } from '../livePractice/sportingSetup';
 import { isPostCrownOrdinaryLiveDraft, settleDeltaSportingScore, type DeltaState } from '../w19/deltaEngine';
@@ -19,7 +19,9 @@ export function preparedLiveSetup(s: DeltaState, rpg?: RpgState):SportingSetup|n
       s.trialPartner || draft.partnerId !== s.athlete.selectedPartnerId)) return null;
   const choice = s.archive.racketChoiceV1;
   const model = choice?.selected;
-  if (!projected || !rpg || s.athlete.economy.ledgerVersion !== 2 || !isLiveRacketVariantV1(model, integrated) ||
+  // The new IDs are only an input to the next ordinary V5 match, never to a past record.
+  const allowRacketV2 = choice?.version === 2 && draft.heroMasteryV1 === INTEGRATED_RPG_V5;
+  if (!projected || !rpg || s.athlete.economy.ledgerVersion !== 2 || !isLiveRacketVariantV1(model, integrated, allowRacketV2) ||
       rpg.earnedSets[choice!.seq-1] !== choice!.matchId || draft.archiveLoadout?.racket !== BASE_RACKET_V1 || draft.champion ||
       s.trialPartner || draft.partnerId !== s.athlete.selectedPartnerId ||
       (!integrated && (hasHeroMasteryMark(draft) || hasOpponentPolicyMark(draft))) ||

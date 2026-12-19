@@ -27,7 +27,7 @@ import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { AthleteState, BackgroundId, CourtSide, PrimaryAxes, PrimaryAxisId } from '../../core/types';
 import { recordPairProgress } from '../../core/world/pairHistory';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
-import { INTEGRATED_RPG_V4 } from '../livePractice/heroMasteryV1';
+import { INTEGRATED_RPG_V4, INTEGRATED_RPG_V5, type HeroMasteryV1 } from '../livePractice/heroMasteryV1';
 import { readOpponentPolicyV1 } from '../livePractice/opponentPolicyV1';
 
 export const DELTA_CAP_MS = 8 * 60 * 60 * 1000;
@@ -263,7 +263,7 @@ export interface DeltaMatchDraft extends DeltaEncounter {
   /** Live-only formation, never the canonical side-fit input. Omitted from legacy drafts. */
   readonly courtSideV1?: 'left' | 'right';
   /** Optional D23 Live-only hero execution. Never part of Quick. */
-  readonly heroMasteryV1?: 1 | 2 | 3 | 4 | 5;
+  readonly heroMasteryV1?: HeroMasteryV1;
   readonly opponentPolicyV1?: import('../livePractice/opponentPolicyV1').OpponentPolicyV1;
   plan: MatchPlan;
   selected?: MatchPlan;
@@ -332,13 +332,13 @@ export function postCrownOrdinaryLivePair(s: DeltaState, rivalName: string | und
     deltaFrontier(s).ordinaryRivals.some(rival => rival.name === rivalName));
 }
 
-/** Only the existing frozen v4 ordinary execution is new to this phase. An
+/** Only the versioned v4 ordinary execution and its local v5 successor are admitted. An
  * unmarked archived Quick draft remains Quick, including after a reopen. */
 export function isPostCrownOrdinaryLiveDraft(s: DeltaState): boolean {
   const d = s.draft;
   return Boolean(d && d.champion === false && !d.arenaEvent && !d.arenaElite && d.selected &&
     d.frontierIndex === deltaFrontier(s).index && d.partnerId === s.athlete.selectedPartnerId &&
-    d.heroMasteryV1 === INTEGRATED_RPG_V4 && readOpponentPolicyV1(d.opponentPolicyV1) &&
+    (d.heroMasteryV1 === INTEGRATED_RPG_V4 || d.heroMasteryV1 === INTEGRATED_RPG_V5) && readOpponentPolicyV1(d.opponentPolicyV1) &&
     postCrownOrdinaryLivePair(s, d.rivalName));
 }
 

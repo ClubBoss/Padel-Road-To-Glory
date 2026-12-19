@@ -1,4 +1,4 @@
-import { hasLiveRacketVariantV1, isLiveRacketVariantV1, type LiveRacketVariantV1 } from '../bplus/racketChoiceV1';
+import { POWER_RACKET_V2, CONTROL_RACKET_V2, hasLiveRacketVariantV1, isLiveRacketVariantV1, type LiveRacketVariantV1 } from '../bplus/racketChoiceV1';
 import { getRivalProfile } from '../../core/match/rivalProfiles';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import { rpgMatchInput } from '../v10i/rpg';
@@ -9,9 +9,9 @@ import { canPlayChampion, prepareDeltaMatch, type DeltaArenaEvent, type DeltaSta
 import { CONTEXTUAL_SCALE, contextualBuild } from './contextualV1';
 import { physicalBuildsV1, physicalBuildsV2 } from './physicalV1';
 import { hasOpponentPolicyMark, readOpponentPolicyV1, type OpponentPolicyV1 } from './opponentPolicyV1';
-import { hasHeroMasteryMark, INTEGRATED_RPG_V1, INTEGRATED_RPG_V2, INTEGRATED_RPG_V3, INTEGRATED_RPG_V4, isMasteredRpgMark, isCombinedRpgMark, isIntegratedRpgMark, isNamedOrdinaryPair, type HeroMasteryV1 } from './heroMasteryV1';
+import { hasHeroMasteryMark, INTEGRATED_RPG_V1, INTEGRATED_RPG_V2, INTEGRATED_RPG_V3, INTEGRATED_RPG_V4, INTEGRATED_RPG_V5, isMasteredRpgMark, isCombinedRpgMark, isIntegratedRpgMark, isNamedOrdinaryPair, type HeroMasteryV1 } from './heroMasteryV1';
 import { isHeroTendency } from './d23RivalAdapter';
-import { RACKET_D23_RPG_V4, RACKET_D23_RPG_V3, RACKET_D23_RPG_V2, RACKET_D23_RPG_V1, RACKET_D23_RIVAL_PLACEMENT_V1, RACKET_D23_HERO_SOFT_ANGLE_V1, RACKET_CONVERGENCE_V1, RACKET_COORDINATION_V1, RACKET_POWER_V1, type Build, type Builds, type Style, type Styles } from './simulation';
+import { RACKET_D23_RPG_V5, RACKET_D23_RPG_V4, RACKET_D23_RPG_V3, RACKET_D23_RPG_V2, RACKET_D23_RPG_V1, RACKET_D23_RIVAL_PLACEMENT_V1, RACKET_D23_HERO_SOFT_ANGLE_V1, RACKET_CONVERGENCE_V1, RACKET_COORDINATION_V1, RACKET_POWER_V1, type Build, type Builds, type Style, type Styles } from './simulation';
 
 /**
  * Frozen sporting setup derived, read-only, from an existing career (B+ architecture):
@@ -79,7 +79,7 @@ export interface SportingSetup {
 export function validHeroMasterySetup(setup: SportingSetup, scale: ScaleId): boolean {
   if (!hasHeroMasteryMark(setup)) return setup.progression?.tendency === undefined && setup.progression?.mastery === undefined;
   const tendency = setup.progression?.tendency;
-  // Mastery tiers exist only on v3/v4, only above tier 1, and only for an equipped technique.
+  // Mastery tiers exist only on v3 and later, only above tier 1, and only for an equipped technique.
   const mastery = setup.progression?.mastery;
   if (mastery !== undefined && (!isMasteredRpgMark(setup.heroMasteryV1) || !validMasteryV3(mastery, setup.progression))) return false;
   const common = scale === CONVERGENCE_SCALE && setup.champion === false && setup.bo3Leg === undefined &&
@@ -114,13 +114,14 @@ export function validLiveRacketVariantSetup(setup:SportingSetup, scale:ScaleId):
   if (!hasLiveRacketVariantV1(setup)) return true;
   const integrated = isIntegratedRpgSetup(setup);
   // The Power model exists only inside the integrated candidate; v1 keeps its single Control model.
-  return isLiveRacketVariantV1(setup.racketVariantV1, integrated) && scale === CONVERGENCE_SCALE &&
+  return isLiveRacketVariantV1(setup.racketVariantV1, integrated, setup.heroMasteryV1 === INTEGRATED_RPG_V5) && scale === CONVERGENCE_SCALE &&
     setup.champion === false && setup.bo3Leg === undefined && Boolean(setup.progression) &&
     (integrated || (!hasHeroMasteryMark(setup) && !hasOpponentPolicyMark(setup))) &&
     isNamedOrdinaryPair(setup.frontierIndex,setup.rivalName);
 }
 
 export const executionForSetup = (setup: SportingSetup, scale: ScaleId) =>
+  setup.heroMasteryV1 === INTEGRATED_RPG_V5 ? RACKET_D23_RPG_V5 :
   setup.heroMasteryV1 === INTEGRATED_RPG_V4 ? RACKET_D23_RPG_V4 : setup.heroMasteryV1 === INTEGRATED_RPG_V3 ? RACKET_D23_RPG_V3 : setup.heroMasteryV1 === INTEGRATED_RPG_V2 ? RACKET_D23_RPG_V2 : setup.heroMasteryV1 === INTEGRATED_RPG_V1 ? RACKET_D23_RPG_V1 : setup.heroMasteryV1 === 1 ? RACKET_D23_HERO_SOFT_ANGLE_V1
     : setup.opponentPolicyV1 ? RACKET_D23_RIVAL_PLACEMENT_V1 : physicalExecutionOf(scale);
 
@@ -171,15 +172,19 @@ function pairRelative(hero: PrimaryAxes, partner: PrimaryAxes, rival: PrimaryAxe
 
 /** Kernel builds for the four athletes of a setup. */
 export function setupBuilds(setup: SportingSetup, scale: ScaleId = 'pair-relative', pointIndex = 0, lastSignature = -100): Builds {
+  const racketProfileV2 = scale === CONVERGENCE_SCALE && setup.heroMasteryV1 === INTEGRATED_RPG_V5 &&
+    validLiveRacketVariantSetup(setup,scale) ? (setup.racketVariantV1 === POWER_RACKET_V2 ? 'power'
+      : setup.racketVariantV1 === CONTROL_RACKET_V2 ? 'control' : undefined) : undefined;
+  const profile = racketProfileV2 ? {racketProfileV2} as const : {};
   if (setup.courtSideV1 !== undefined) {
     if (scale !== CONVERGENCE_SCALE || setup.bo3Leg || !setup.progression ||
         (setup.courtSideV1 !== 'left' && setup.courtSideV1 !== 'right')) throw new Error('invalid Live formation');
     const b = physicalBuildsV1(setup);
-    return {...b, alex: {...b.alex!, progression: setup.progression, courtSideV1: setup.courtSideV1}};
+    return {...b, alex: {...b.alex!, progression: setup.progression, courtSideV1: setup.courtSideV1, ...profile}};
   }
   if(scale === CONVERGENCE_SCALE){
     const b=physicalBuildsV1(setup);
-    return setup.progression?{...b,alex:{...b.alex!,progression:setup.progression}}:b;
+    return setup.progression?{...b,alex:{...b.alex!,progression:setup.progression,...profile}}:b;
   }
   if (scale === PHYSICAL_COORDINATION_SCALE || scale === PHYSICAL_POWER_V1_SCALE) return physicalBuildsV1(setup);
   if (scale === PHYSICAL_PROGRESSION_SCALE || scale === PHYSICAL_POWER_V2_SCALE) return physicalBuildsV2(setup);

@@ -1,5 +1,5 @@
 import { awardRacketChoiceV1, hasLiveRacketVariantV1, hasRacketChoiceV1 } from '../bplus/racketChoiceV1';
-import { hasHeroMasteryMark, isCombinedRpgMark, isIntegratedRpgMark, isNamedOrdinaryPair, matchesHeroMasteryMark } from '../livePractice/heroMasteryV1';
+import { hasHeroMasteryMark, INTEGRATED_RPG_V5, isCombinedRpgMark, isIntegratedRpgMark, isNamedOrdinaryPair, matchesHeroMasteryMark } from '../livePractice/heroMasteryV1';
 import { hasOpponentPolicyMark, matchesOpponentPolicyMark } from '../livePractice/opponentPolicyV1';
 import { readTrialPartner, matchesTrialState, type VerifiedTrialPartner } from './verifiedTrialPartner';
 import { readCrownSeries, type CrownSeries } from '../livingWorld7/postCrownSeries';
@@ -122,7 +122,7 @@ export function applyCandidateLive(save: CandidateSave, record: LiveMatchRecord,
     isNamedOrdinaryPair(save.delta.cleared,draft.rivalName) &&
     (isIntegratedRpgMark(draft.heroMasteryV1) || (!hasHeroMasteryMark(draft) && !hasOpponentPolicyMark(draft)));
   const archive = offerPermitted && save.delta.archive && next.archive
-    ? awardRacketChoiceV1(save.delta.archive,next.archive,next.matchSeq,record.matchId) : next.archive;
+    ? awardRacketChoiceV1(save.delta.archive,next.archive,next.matchSeq,record.matchId,record.setup.heroMasteryV1 === INTEGRATED_RPG_V5 ? 2 : 1) : next.archive;
   return { ...save, delta: archive === next.archive ? next : {...next,archive}, reservation: null, interrupted: null,
     ...(save.rpg ? {rpg: creditSet(save.rpg, {id: record.matchId, won: outcome.winner === 'near'})} : {}),
     result: { source: 'live', record, preparation, ...(save.rpg ? { preparationRpg: save.rpg } : {}), receipt: makeReceipt(save.delta, next, record, preparation, save.reservation) } };
@@ -300,7 +300,9 @@ export function decodeCandidate(raw: string): CandidateSave | null {
           save.earth.remaining < 1 || save.earth.remaining > 60000))) return null;
     const choice = delta.archive.racketChoiceV1;
     if (choice && (save.rpg?.earnedSets[choice.seq-1] !== choice.matchId ||
-        delta.athlete.economy.ledgerVersion !== 2 || delta.matchSeq < choice.seq)) return null;
+        delta.athlete.economy.ledgerVersion !== 2 || delta.matchSeq < choice.seq ||
+        (choice.version === 2 && delta.matchSeq === choice.seq &&
+          (result?.source !== 'live' || result.record.setup.heroMasteryV1 !== INTEGRATED_RPG_V5)))) return null;
     if ((hasHeroMasteryMark(delta.draft) || hasOpponentPolicyMark(delta.draft)) &&
         (!preparedLiveSetup(delta,save.rpg) || save.crownSeries?.active)) return null;
     if (result?.source === 'live' && (Boolean(save.rpg) !== Boolean(result.preparationRpg) ||

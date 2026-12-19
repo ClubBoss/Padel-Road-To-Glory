@@ -110,11 +110,12 @@ export const RACKET_D23_RPG_V1 = 'racket-d23-rpg-v1' as const;
 export const RACKET_D23_RPG_V2 = 'racket-d23-rpg-v2' as const;
 /** v2 plus technique mastery tiers from permanent ranks and the Earth late-point window. */
 export const RACKET_D23_RPG_V4 = 'racket-d23-rpg-v4' as const;
+export const RACKET_D23_RPG_V5 = 'racket-d23-rpg-v5' as const;
 export const RACKET_D23_RPG_V3 = 'racket-d23-rpg-v3' as const;
 export const RACKET_D23_RIVAL_PROFILES_V1 = 'racket-d23-rival-profiles-v1' as const;
-export type RacketVersion = typeof RACKET_D23_RPG_V4 | typeof RACKET_D23_RPG_V3 | typeof RACKET_D23_RPG_V2 | typeof RACKET_D23_RIVAL_PROFILES_V1 | typeof RACKET_D23_RPG_V1 | typeof RACKET_D23_RIVAL_PLACEMENT_V1 | typeof RACKET_D23_HERO_SOFT_ANGLE_V1 | typeof RACKET_SOFT_ANGLE_A1 | typeof RACKET_CONVERGENCE_V1 | typeof RACKET_POWER_V1 | typeof RACKET_V1 | typeof RACKET_HELD_V1 | typeof RACKET_PREP_B | typeof RACKET_PREP_C | typeof RACKET_CAPABILITY_V1 | typeof RACKET_COORDINATION_V1;
+export type RacketVersion = typeof RACKET_D23_RPG_V5 | typeof RACKET_D23_RPG_V4 | typeof RACKET_D23_RPG_V3 | typeof RACKET_D23_RPG_V2 | typeof RACKET_D23_RIVAL_PROFILES_V1 | typeof RACKET_D23_RPG_V1 | typeof RACKET_D23_RIVAL_PLACEMENT_V1 | typeof RACKET_D23_HERO_SOFT_ANGLE_V1 | typeof RACKET_SOFT_ANGLE_A1 | typeof RACKET_CONVERGENCE_V1 | typeof RACKET_POWER_V1 | typeof RACKET_V1 | typeof RACKET_HELD_V1 | typeof RACKET_PREP_B | typeof RACKET_PREP_C | typeof RACKET_CAPABILITY_V1 | typeof RACKET_COORDINATION_V1;
 export const isCapability = (v?: RacketVersion) => v === RACKET_CAPABILITY_V1 || isCoordination(v);
-export const isCoordination = (v?: RacketVersion) => v === RACKET_D23_RPG_V4 || v === RACKET_D23_RPG_V3 || v === RACKET_D23_RPG_V2 || v === RACKET_D23_RIVAL_PROFILES_V1 || v === RACKET_D23_RPG_V1 || v === RACKET_D23_RIVAL_PLACEMENT_V1 || v === RACKET_D23_HERO_SOFT_ANGLE_V1 || v === RACKET_SOFT_ANGLE_A1 || v === RACKET_CONVERGENCE_V1 || v === RACKET_COORDINATION_V1 || v === RACKET_POWER_V1;
+export const isCoordination = (v?: RacketVersion) => v === RACKET_D23_RPG_V5 || v === RACKET_D23_RPG_V4 || v === RACKET_D23_RPG_V3 || v === RACKET_D23_RPG_V2 || v === RACKET_D23_RIVAL_PROFILES_V1 || v === RACKET_D23_RPG_V1 || v === RACKET_D23_RIVAL_PLACEMENT_V1 || v === RACKET_D23_HERO_SOFT_ANGLE_V1 || v === RACKET_SOFT_ANGLE_A1 || v === RACKET_CONVERGENCE_V1 || v === RACKET_COORDINATION_V1 || v === RACKET_POWER_V1;
 export const isPreparation = (v?: RacketVersion) => v === RACKET_PREP_B || v === RACKET_PREP_C || isCapability(v);
 export const PREP_TICKS = 24;
 const AIM_HYSTERESIS = 46 / 256;
@@ -131,7 +132,7 @@ export type Gesture = 'pressure' | 'finesse' | 'placed';
 /** Match axes on the kernel scale (1-10, 5 neutral). `sync` is the partner's pair chemistry (0-100), read only for the second athlete of a pair. */
 /** Integrated RPG v3 only. Tier 1 is absent; each tier is frozen at preparation from permanent ranks. */
 export type RpgMasteryV3 = { readonly angle?: 2 | 3; readonly rush?: 2 | 3 };
-export interface Build { courtSideV1?: 'left' | 'right'; progression?: { endurance:number; angle:boolean; tendency?: HeroTendency; mastery?: RpgMasteryV3 }; power: number; agility: number; control: number; sync?: number; contextual?: ContextualBuild }
+export interface Build { racketProfileV2?: 'power' | 'control'; courtSideV1?: 'left' | 'right'; progression?: { endurance:number; angle:boolean; tendency?: HeroTendency; mastery?: RpgMasteryV3 }; power: number; agility: number; control: number; sync?: number; contextual?: ContextualBuild }
 export const NEUTRAL_BUILD: Build = { power: 5, agility: 5, control: 5 };
 export const BUILD_PRESETS = {
   balanced: { power: 5, agility: 5, control: 5 },
@@ -470,13 +471,13 @@ export class PracticePoint {
   declare readonly opponentPolicyV1?: OpponentPolicyV1;
 
   constructor(readonly scenario: ScenarioId, readonly seed = DEFAULT_SEED, readonly styles: Styles = { near: 'balanced', far: 'balanced' }, readonly builds: Builds = {}, readonly receiver: Team = 'near', readonly serve?: ServeSpec, readonly racketVersion?: RacketVersion, readonly clubRivalReply?: 'lift', opponentPolicy?: OpponentPolicyV1) {
-    if (racketVersion === RACKET_D23_RIVAL_PLACEMENT_V1 || racketVersion === RACKET_D23_RIVAL_PROFILES_V1 || racketVersion === RACKET_D23_RPG_V2 || racketVersion === RACKET_D23_RPG_V3 || racketVersion === RACKET_D23_RPG_V4 || (racketVersion === RACKET_D23_RPG_V1 && opponentPolicy !== undefined)) {
+    if (racketVersion === RACKET_D23_RIVAL_PLACEMENT_V1 || racketVersion === RACKET_D23_RIVAL_PROFILES_V1 || racketVersion === RACKET_D23_RPG_V2 || racketVersion === RACKET_D23_RPG_V3 || racketVersion === RACKET_D23_RPG_V4 || racketVersion === RACKET_D23_RPG_V5 || (racketVersion === RACKET_D23_RPG_V1 && opponentPolicy !== undefined)) {
       const frozen = readOpponentPolicyV1(opponentPolicy);
       if (!frozen || clubRivalReply) throw new Error('Unsupported opponent policy point');
       this.opponentPolicyV1 = frozen;
     } else if (opponentPolicy !== undefined) throw new Error('Opponent policy kernel mismatch');
-    if (racketVersion !== RACKET_D23_RPG_V1 && racketVersion !== RACKET_D23_RPG_V2 && racketVersion !== RACKET_D23_RPG_V3 && racketVersion !== RACKET_D23_RPG_V4 && builds.alex?.progression?.tendency !== undefined) throw new Error('A hero tendency needs the integrated RPG kernel');
-    if (racketVersion !== RACKET_D23_RPG_V3 && racketVersion !== RACKET_D23_RPG_V4 && builds.alex?.progression?.mastery !== undefined) throw new Error('Technique mastery needs a mastery-compatible integrated RPG kernel');
+    if (racketVersion !== RACKET_D23_RPG_V1 && racketVersion !== RACKET_D23_RPG_V2 && racketVersion !== RACKET_D23_RPG_V3 && racketVersion !== RACKET_D23_RPG_V4 && racketVersion !== RACKET_D23_RPG_V5 && builds.alex?.progression?.tendency !== undefined) throw new Error('A hero tendency needs the integrated RPG kernel');
+    if (racketVersion !== RACKET_D23_RPG_V3 && racketVersion !== RACKET_D23_RPG_V4 && racketVersion !== RACKET_D23_RPG_V5 && builds.alex?.progression?.mastery !== undefined) throw new Error('Technique mastery needs a mastery-compatible integrated RPG kernel');
     const start = SCENARIO_START[scenario === 'serve' ? 'reach' : scenario];
     // A far-side reception is the same start rotated half a turn: the near pair feeds, the far pair receives.
     const flip = receiver === 'far' ? -1 : 1;
@@ -983,7 +984,7 @@ export class PracticePoint {
     // Distinct from Agility speed/reach or Control's unconditional base precision.
     const ordinaryFirst = this.racketVersion === RACKET_SOFT_ANGLE_A1;
     const heroMastery = this.racketVersion === RACKET_D23_HERO_SOFT_ANGLE_V1;
-    const masteryV4 = this.racketVersion === RACKET_D23_RPG_V4;
+    const masteryV4 = this.racketVersion === RACKET_D23_RPG_V4 || this.racketVersion === RACKET_D23_RPG_V5;
     const masteryV3 = this.racketVersion === RACKET_D23_RPG_V3 || masteryV4;
     const combinedRpg = this.racketVersion === RACKET_D23_RPG_V2 || masteryV3;
     const rpgKernel = this.racketVersion === RACKET_D23_RPG_V1 || combinedRpg;
@@ -1236,8 +1237,17 @@ export class PracticePoint {
       paceFactor = 1 + 0.05 * paceError * (1 - 0.15 * power);
     }
     const sloppy = KERNEL.paceError ? this.random() * (0.3 * stretch * stretch + 0.014 * paceError * (1 - 0.15 * power)) * (1 - 0.2 * control) : 0;
-    const targetX = target.x + (this.random() - 0.5) * spread * paceFactor;
-    const targetZ = target.z + depth * (this.random() - 0.5) * depthSpread * paceFactor;
+    // The newly earned same-tier models trade specific sporting strengths. Only the
+    // opt-in v5 Alex execution may use them; neither changes selected stroke, intended
+    // target, RNG order, legal conditions, or any old racket/record.
+    const model = this.racketVersion === RACKET_D23_RPG_V5 && actor.id === 'alex'
+      ? actor.build.racketProfileV2 : undefined;
+    const landingSpread = model === 'control' && offGlass ? 0.8 : 1;
+    const targetX = target.x + (this.random() - 0.5) * spread * paceFactor * landingSpread;
+    const targetZ = target.z + depth * (this.random() - 0.5) * depthSpread * paceFactor * landingSpread;
+    const powerOverhead = model === 'power' && !loft && !offGlass && stroke.action === 'smash' &&
+      preparation >= 0.8 && stretch <= 0.75;
+    if (powerOverhead) requestedArc *= 0.95;
     // Re-resolve against the actual scattered landing, not just the nominal aim.
     // Scatter still applies and can produce a sporting fault.
     if (capability) driveToCapped(this.ball, targetX, targetZ, requestedArc, actor.team, paceCap, NET_MARGIN - sloppy);

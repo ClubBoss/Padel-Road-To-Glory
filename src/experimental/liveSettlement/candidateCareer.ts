@@ -1,5 +1,5 @@
 import { chooseRacketV1, hasLiveRacketVariantV1, type RacketModelChoiceV1, type RacketReviewV1 } from '../bplus/racketChoiceV1';
-import { hasHeroMasteryMark, INTEGRATED_RPG_V4, isCombinedRpgMark, isNamedOrdinaryPair, matchesHeroMasteryMark } from '../livePractice/heroMasteryV1';
+import { hasHeroMasteryMark, INTEGRATED_RPG_V4, INTEGRATED_RPG_V5, isCombinedRpgMark, isNamedOrdinaryPair, matchesHeroMasteryMark } from '../livePractice/heroMasteryV1';
 import { d23RivalPolicyForOrdinaryLive } from '../livePractice/d23RivalAdapter';
 import { hasOpponentPolicyMark, matchesOpponentPolicyMark } from '../livePractice/opponentPolicyV1';
 import { appliedTrialClaim, signVerifiedTrial, type VerifiedTrialPartner } from './verifiedTrialPartner';
@@ -84,15 +84,16 @@ function advance(save: CandidateSave, now: number, progression?: CandidateProgre
 /** The single time-advance step (exported for tests and engine-only pacing fixtures). */
 export const advanceCandidate = advance;
 
-function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: number, heroMasteryEnabled = false, rivalPlacementEnabled = false, integratedRpg = false): CandidateSave | null {
+function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: number, heroMasteryEnabled = false, rivalPlacementEnabled = false, integratedRpg = false, integratedDepthPilot = false): CandidateSave | null {
   const s = save.delta;
+  const integratedMark = integratedDepthPilot ? INTEGRATED_RPG_V5 : INTEGRATED_RPG_V4;
   let delta = s;
   let crownSeries = save.crownSeries;
   switch (action.type) {
     case 'choose-racket-v1': {
       if (!save.rpg || !s.archive || s.athlete.economy.ledgerVersion !== 2 || s.draft || s.tour?.active ||
           s.trialPartner || save.interrupted || save.crownSeries?.active) return null;
-      const archive = chooseRacketV1(s.archive,action.reviewed,action,integratedRpg);
+      const archive = chooseRacketV1(s.archive,action.reviewed,action,integratedRpg,integratedDepthPilot);
       return archive === s.archive ? null : {...save,delta:{...s,archive}};
     }
     case 'apply-point-plan': {
@@ -133,7 +134,7 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
         if (!draft || (side !== undefined && side !== 'left' && side !== 'right')) return null;
         const policy = d23RivalPolicyForOrdinaryLive(draft, true);
         if (!policy) return null;
-        const delta = { ...locked, draft: { ...draft, heroMasteryV1: INTEGRATED_RPG_V4, opponentPolicyV1: policy,
+        const delta = { ...locked, draft: { ...draft, heroMasteryV1: integratedMark, opponentPolicyV1: policy,
           ...(side === undefined ? {} : { courtSideV1: side }) } };
         return preparedLiveSetup(delta, save.rpg) ? { ...save, delta, reservation: nextRevision } : null;
       }
@@ -150,7 +151,7 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
         ? d23RivalPolicyForOrdinaryLive(setup ?? undefined,ordinary) : undefined;
       const delta = draft && (side !== undefined || hero || opponent || integrated) ? {
         ...locked, draft: { ...draft, ...(side === undefined ? {} : {courtSideV1:side}),
-          ...((integrated && opponent) ? {heroMasteryV1:INTEGRATED_RPG_V4} : hero ? {heroMasteryV1:1 as const} : {}), ...(opponent ? {opponentPolicyV1:opponent} : {}) },
+          ...((integrated && opponent) ? {heroMasteryV1:integratedMark} : hero ? {heroMasteryV1:1 as const} : {}), ...(opponent ? {opponentPolicyV1:opponent} : {}) },
       } : locked;
       return { ...save, delta, reservation: nextRevision };
     }
@@ -247,7 +248,7 @@ export class CandidateCareer {
   constructor(private readonly authority: CareerAuthority, private readonly convergence = false, private readonly strictLive = false,
     private readonly extension?: CandidateExtension, private readonly allowCourtSide = false,
     private readonly allowPointPlans = false,
-    private readonly outcomes: Readonly<{ crownSeries?: boolean; liveChangeover?: boolean; signedTrial?: boolean; heroMasteryV1?: boolean; rivalPlacementV1?: boolean; racketChoiceV1?: boolean; integratedRpgV1?: boolean }> = {}) {}
+    private readonly outcomes: Readonly<{ crownSeries?: boolean; liveChangeover?: boolean; signedTrial?: boolean; heroMasteryV1?: boolean; rivalPlacementV1?: boolean; racketChoiceV1?: boolean; integratedRpgV1?: boolean; integratedDepthPilot?: boolean }> = {}) {}
 
   private advanced(save: CandidateSave, now: number): CandidateSave {
     const next = advance(save, now, this.extension?.progression?.(save));
@@ -356,12 +357,13 @@ export class CandidateCareer {
     if (ext?.incompatible?.(before)) return { status: 'rejected' };
     const progressed = now === undefined || action.type === 'advance' ? before : this.advanced(before, now);
     const integrated = Boolean(this.strictLive && this.outcomes.integratedRpgV1);
+    const depthPilot = integrated && this.outcomes.integratedDepthPilot === true;
     const heroMastery = this.strictLive && this.outcomes.heroMasteryV1 && !this.outcomes.liveChangeover && !integrated;
     const opponent = this.strictLive && this.outcomes.rivalPlacementV1 && !this.outcomes.liveChangeover && !heroMastery && !integrated;
-    let save = !ext ? nextSave(progressed, action, snapshot.row.rev + 1, heroMastery, opponent, integrated)
+    let save = !ext ? nextSave(progressed, action, snapshot.row.rev + 1, heroMastery, opponent, integrated, depthPilot)
       : action.type === 'ext' ? ext.act(ext.reconcile(progressed), action.op)
       : action.type === 'advance' ? (before.delta.draft ? null : this.advanced(before, action.now))
-      : nextSave(progressed, action, snapshot.row.rev + 1, heroMastery, opponent, integrated);
+      : nextSave(progressed, action, snapshot.row.rev + 1, heroMastery, opponent, integrated, depthPilot);
     if (!save || save === before) return { status: 'rejected' };
     if (ext) save = ext.reconcile(save);
     try {

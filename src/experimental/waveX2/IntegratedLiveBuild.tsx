@@ -2,6 +2,7 @@ import { CONTROL_RACKET_V1, POWER_RACKET_V1, type RacketModelChoiceV1 } from '..
 import { angleAccess, netRushAccess, permanentRank, techniqueTier, type RpgState, type TechniqueId } from '../../lib/legacies/progression';
 import type { T } from './waveX2Model';
 import { d23RivalProfilePair } from '../livePractice/d23RivalAdapter';
+import { racketDepthCopy } from './racketDepthCopy';
 
 const tierSummary = (technique: TechniqueId, tier: 1 | 2 | 3, t: T) => technique === 'angle'
   ? [t('prepared short volleys near the net can aim closer', 'подготовленные короткие удары с лёта у сетки уходят ближе'),
@@ -37,7 +38,10 @@ export function techniqueRivalLine(rpg: RpgState, rivalName: string | undefined,
 
 export function integratedLiveBuildLines(rpg: RpgState, racket: RacketModelChoiceV1 | undefined, t: T, rivalName?: string): string[] {
   const lines: string[] = [];
-  if (racket === CONTROL_RACKET_V1) lines.push(t('Racket: Backyard Control (−0.20 Power, +0.20 Control)', 'Ракетка: Backyard Control (−0,20 силы, +0,20 контроля)'));
+  const racketDepth = racketDepthCopy(racket,t);
+  if (racketDepth) lines.push(t(`Racket: ${racketDepth.name} (${racketDepth.trade}). ${racketDepth.use}`,
+    `Ракетка: ${racketDepth.name} (${racketDepth.trade}). ${racketDepth.use}`));
+  else if (racket === CONTROL_RACKET_V1) lines.push(t('Racket: Backyard Control (−0.20 Power, +0.20 Control)', 'Ракетка: Backyard Control (−0,20 силы, +0,20 контроля)'));
   else if (racket === POWER_RACKET_V1) lines.push(t('Racket: Backyard Power (+0.20 Power, −0.20 Control)', 'Ракетка: Backyard Power (+0,20 силы, −0,20 контроля)'));
   const angle = rpg.activeAngle && rpg.learnedAngle && angleAccess(rpg);
   const rush = rpg.activeNetRush && rpg.learnedNetRush && netRushAccess(rpg);
@@ -64,6 +68,9 @@ export function IntegratedLiveBuild({ rpg, racket, t, rivalName }: { rpg: RpgSta
     {lines.length ? <ul>{lines.map(line => <li key={line}>{line}</li>)}</ul>
       : <p>{t('Ordinary shots only. Learn and equip Soft Angle or Net Rush in Athlete, or choose your earned racket in Equipment.',
         'Только обычные удары. Изучите и оснастите «Мягкий угол» или атаку у сетки в разделе спортсмена, или выберите заработанную ракетку в экипировке.')}</p>}
-    <p>{t('Manual shots are never changed. Quick and title sets use their usual rules.', 'Ручные удары не меняются. Быстрые и титульные сеты идут по обычным правилам.')}</p>
+    <p>{racketDepthCopy(racket,t)
+      ? t('The racket does not choose a Manual shot for you. Quick and title sets use their usual rules.',
+        'Ракетка не выбирает удар за вас в ручном режиме. Быстрые и титульные сеты идут по обычным правилам.')
+      : t('Manual shots are never changed. Quick and title sets use their usual rules.', 'Ручные удары не меняются. Быстрые и титульные сеты идут по обычным правилам.')}</p>
   </section>;
 }

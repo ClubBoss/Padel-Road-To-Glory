@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { BASE_RACKET_V1, CONTROL_RACKET_V1, POWER_RACKET_V1 } from '../bplus/racketChoiceV1';
+import { BASE_RACKET_V1, CONTROL_RACKET_V1, POWER_RACKET_V1, POWER_RACKET_V2 } from '../bplus/racketChoiceV1';
 import { incExtension } from '../incrementalV02/extension';
-import { clubhouseLiveIntegratedRpgEnabled } from '../livePractice/heroMasteryV1';
+import { clubhouseLiveDepthPilotEnabled, clubhouseLiveIntegratedRpgEnabled } from '../livePractice/heroMasteryV1';
 import { RACKET_D23_RPG_V4 } from '../livePractice/simulation';
 import { CONVERGENCE_SCALE, executionForSetup, validLiveRacketVariantSetup } from '../livePractice/sportingSetup';
 import { availableSp, permanentRank, techniqueTier } from '../../lib/legacies/progression';
@@ -47,6 +47,57 @@ describe('D23 Integrated Sporting RPG v1 authority', () => {
       ['/convergence/cup', '127.0.0.1', 'rpgLive1=1'], ['/playtest', '1.2.3.4', 'rpgLive1=1'],
       ['/playtest', 'localhost', 'rpgLive1=1&rpgLive1=1'], ['/playtest', 'localhost', 'rpgLive1=0'], ['/playtest', '127.0.0.1', ''],
     ]) expect(clubhouseLiveIntegratedRpgEnabled(path!, host!, new URLSearchParams(query))).toBe(false);
+  });
+
+  it('keeps depth off outside one exact loopback playtest opt-in', () => {
+    const local = (str: string) => new URLSearchParams(str);
+    expect(clubhouseLiveDepthPilotEnabled('/playtest', '127.0.0.1', local('rpgLive1=1&rpgDepth1=1'))).toBe(true);
+    expect(clubhouseLiveDepthPilotEnabled('/playtest', 'localhost', local('rpgDepth1=1'))).toBe(false);
+    expect(clubhouseLiveDepthPilotEnabled('/playtest', 'localhost', local('rpgLive1=1&rpgDepth1=1&rpgDepth1=1'))).toBe(false);
+    expect(clubhouseLiveDepthPilotEnabled('/convergence/cup', 'localhost', local('rpgLive1=1&rpgDepth1=1'))).toBe(false);
+    expect(clubhouseLiveDepthPilotEnabled('/playtest', 'example.com', local('rpgLive1=1&rpgDepth1=1'))).toBe(false);
+  });
+
+  it('binds only fresh pilot ordinary preparations to v5 and preserves a v4 replay in the same store', async () => {
+    const store = new MemoryAuthority();
+    const v4 = await playOne(integrated(store));
+    expect(v4.record.kernelVersion).toBe(D23_RPG_KERNEL_V4);
+    const pilot = new CandidateCareer(store, true, true, extension, true, false,
+      { integratedRpgV1: true, integratedDepthPilot: true });
+    const v5 = await playOne(pilot);
+    expect(v5.setup.heroMasteryV1).toBe(6);
+    expect(v5.record.kernelVersion).toBe('live-kernel-d23-rpg-v5');
+    expect(verifyLiveRecord(v5.record)).toMatchObject({ ok: true });
+    expect(verifyLiveRecord(v4.record)).toMatchObject({ ok: true });
+    expect(verifyLiveRecord({ ...v5.record, kernelVersion: D23_RPG_KERNEL_V4 })).toMatchObject({ ok: false, reason: 'kernel_mismatch' });
+    expect(verifyLiveRecord({ ...v4.record, kernelVersion: v5.record.kernelVersion })).toMatchObject({ ok: false, reason: 'kernel_mismatch' });
+    const warm = await pilot.open(now);
+    expect(decodeCandidate(encodeCandidate(warm.save))).toEqual(warm.save);
+  });
+
+  it('issues the two new models only from a verified pilot win; freezes the selected model with unchanged ownership', async () => {
+    const g = new CandidateCareer(new MemoryAuthority(), true, true, extension, true, false,
+      { integratedRpgV1: true, integratedDepthPilot: true });
+    let won = await g.open(now);
+    for (let i=0; i<6 && !won.save.delta.archive?.racketChoiceV1; i++) {
+      await playOne(g);
+      won = await g.open(now);
+    }
+    const archive = won.save.delta.archive!;
+    const offer = archive.racketChoiceV1!;
+    expect(offer).toMatchObject({ version:2, issuedUnder:'integrated-rpg-v5' });
+    const choose = {type:'choose-racket-v1' as const, reviewed:offer, revision:archive.revision, model:POWER_RACKET_V2};
+    expect(await g.write(won, choose)).toBe('applied');
+    const chosen = await g.open(now);
+    expect(chosen.save.delta.archive?.owned).toEqual(archive.owned);
+    expect(chosen.save.delta.archive?.ppHalf).toBe(archive.ppHalf);
+    expect(await g.write(chosen,{ ...choose, revision:chosen.save.delta.archive!.revision,model:BASE_RACKET_V1 })).toBe('rejected');
+    expect(await g.write(chosen,{type:'equip',model:BASE_RACKET_V1})).toBe('applied');
+    const active = await playOne(g);
+    expect(active.setup.racketVariantV1).toBe(POWER_RACKET_V2);
+    expect(verifyLiveRecord(active.record)).toMatchObject({ok:true});
+    expect(validLiveRacketVariantSetup({...active.setup,heroMasteryV1:5},CONVERGENCE_SCALE)).toBe(false);
+    expect((await g.open(now)).save.delta.archive?.racketChoiceV1?.selected).toBe(POWER_RACKET_V2);
   });
 
   it('develops, specializes, equips an earned racket model and plays verified Live in one save', async () => {

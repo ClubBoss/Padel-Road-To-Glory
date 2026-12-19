@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { CONTROL_RACKET_V1, POWER_RACKET_V1, type RacketChoiceV1 } from '../bplus/racketChoiceV1';
+import { CONTROL_RACKET_V1, CONTROL_RACKET_V2, POWER_RACKET_V1, POWER_RACKET_V2, type RacketChoiceV1 } from '../bplus/racketChoiceV1';
 import { freshRpg, type RpgState } from '../../lib/legacies/progression';
 import { MemoryAuthority } from '../liveSettlement/authority';
 import { CandidateCareer } from '../liveSettlement/candidateCareer';
@@ -45,6 +45,26 @@ describe('Integrated Sporting RPG candidate UI', () => {
     const pilot = renderToStaticMarkup(<RacketChoicePanel offer={offer} disabled={false} choose={noOp} t={en} />);
     expect(pilot).toContain('Backyard Control racket');
     expect(pilot).not.toContain('Backyard Power racket');
+  });
+
+  it('explains what the actual V2 offer trades before the player commits, in EN and RU', () => {
+    const now = {...offer,version:2,issuedUnder:'integrated-rpg-v5'} as const;
+    const english = renderToStaticMarkup(<RacketChoicePanel offer={now} disabled={false} choose={noOp} t={en} integrated />);
+    expect(english).toContain('Backyard Drive');
+    expect(english).toContain('Backyard Precision');
+    expect(english).toContain('pace on prepared overheads');
+    expect(english).toContain('placement after the glass');
+    expect(english).toContain('same total stats');
+    expect(english).not.toContain('Power the reverse');
+    const russian = renderToStaticMarkup(<RacketChoicePanel offer={{...now,selected:CONTROL_RACKET_V2}}
+      disabled={false} choose={noOp} t={ru} integrated />);
+    expect(russian).toContain('−0,60 силы');
+    expect(russian).toContain('+0,60 контроля');
+    expect(russian).toContain('после стекла');
+    const live = renderToStaticMarkup(<IntegratedLiveBuild rpg={freshRpg()} t={en} racket={POWER_RACKET_V2}/>);
+    expect(live).toContain('Backyard Drive (+0.60 Power, −0.60 Control)');
+    expect(live).toContain('Quick and title sets use their usual rules.');
+    expect(live).not.toContain('Manual shots are never changed');
   });
 
   it('lists exactly what the next ordinary Live set executes', () => {
