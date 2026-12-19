@@ -1,4 +1,5 @@
-import { hasHeroMasteryMark, matchesHeroMasteryMark } from '../livePractice/heroMasteryV1';
+import { awardRacketChoiceV1, hasLiveRacketVariantV1, hasRacketChoiceV1 } from '../bplus/racketChoiceV1';
+import { hasHeroMasteryMark, isNamedOrdinaryPair, matchesHeroMasteryMark } from '../livePractice/heroMasteryV1';
 import { hasOpponentPolicyMark, matchesOpponentPolicyMark } from '../livePractice/opponentPolicyV1';
 import { readTrialPartner, matchesTrialState, type VerifiedTrialPartner } from './verifiedTrialPartner';
 import { readCrownSeries, type CrownSeries } from '../livingWorld7/postCrownSeries';
@@ -108,11 +109,18 @@ function makeReceipt(before: DeltaState, after: DeltaState, record: LiveMatchRec
   };
 }
 
-export function applyCandidateLive(save: CandidateSave, record: LiveMatchRecord, outcome: LiveOutcome): CandidateSave | null {
+export function applyCandidateLive(save: CandidateSave, record: LiveMatchRecord, outcome: LiveOutcome, racketChoice = false): CandidateSave | null {
   const next = settleWithLiveOutcome(save.delta, record, outcome, save.rpg);
   if (!next || save.reservation === null) return null;
   const preparation = serializeDelta({ ...save.delta, last: null });
-  return { ...save, delta: next, reservation: null, interrupted: null,
+  const draft = save.delta.draft;
+  const offerPermitted = racketChoice && save.rpg && save.delta.athlete.economy.ledgerVersion === 2 &&
+    draft && !draft.champion && !draft.arenaEvent && !save.delta.tour?.active && !save.delta.trialPartner &&
+    !save.crownSeries?.active && draft.partnerId === save.delta.athlete.selectedPartnerId &&
+    isNamedOrdinaryPair(save.delta.cleared,draft.rivalName) && !hasHeroMasteryMark(draft) && !hasOpponentPolicyMark(draft);
+  const archive = offerPermitted && save.delta.archive && next.archive
+    ? awardRacketChoiceV1(save.delta.archive,next.archive,next.matchSeq,record.matchId) : next.archive;
+  return { ...save, delta: archive === next.archive ? next : {...next,archive}, reservation: null, interrupted: null,
     ...(save.rpg ? {rpg: creditSet(save.rpg, {id: record.matchId, won: outcome.winner === 'near'})} : {}),
     result: { source: 'live', record, preparation, ...(save.rpg ? { preparationRpg: save.rpg } : {}), receipt: makeReceipt(save.delta, next, record, preparation, save.reservation) } };
 }
@@ -242,6 +250,14 @@ function rawPayload(blob: unknown) {
   catch { return undefined; }
 }
 export const hasRawHeroDraft = (rawDelta: unknown) => hasHeroMasteryMark(rawPayload(rawDelta)?.draft);
+/** Never treat unknown acquired-choice bytes as a disposable legacy parse failure. */
+export function hasRawRacketChoice(raw:string):boolean {
+  const save = rawPayload(raw);
+  return hasRacketChoiceV1(rawPayload(save?.delta)?.archive) ||
+    hasRacketChoiceV1(rawPayload(save?.result?.preparation)?.archive) ||
+    hasLiveRacketVariantV1(save?.result?.record?.setup) || hasLiveRacketVariantV1(save?.interrupted?.finished?.setup);
+}
+
 export function hasRawHeroMastery(raw: string): boolean {
   const save = rawPayload(raw);
   const record = (r: LiveMatchRecord | undefined) => hasHeroMasteryMark(r) || hasHeroMasteryMark(r?.setup);
@@ -279,6 +295,9 @@ export function decodeCandidate(raw: string): CandidateSave | null {
         (save.earth !== undefined && (!save.rpg || !save.earth || typeof save.earth.id !== 'string' || !save.earth.id.startsWith(save.identity + ':earth:') ||
           save.rpg.claimedTraining.includes(save.earth.id) || !Number.isSafeInteger(save.earth.remaining) ||
           save.earth.remaining < 1 || save.earth.remaining > 60000))) return null;
+    const choice = delta.archive.racketChoiceV1;
+    if (choice && (save.rpg?.earnedSets[choice.seq-1] !== choice.matchId ||
+        delta.athlete.economy.ledgerVersion !== 2 || delta.matchSeq < choice.seq)) return null;
     if ((hasHeroMasteryMark(delta.draft) || hasOpponentPolicyMark(delta.draft)) &&
         (!preparedLiveSetup(delta,save.rpg) || save.crownSeries?.active)) return null;
     if (result?.source === 'live' && (Boolean(save.rpg) !== Boolean(result.preparationRpg) ||
@@ -296,14 +315,15 @@ export function decodeCandidate(raw: string): CandidateSave | null {
       const setup = preparedLiveSetup(delta, save.rpg);
       const matches = setup && checkpoint && matchesHeroMasteryMark(setup,checkpoint) && matchesOpponentPolicyMark(setup,checkpoint) &&
         checkpoint.slot === setup.seed && [...PHYSICAL_SCALES,CONVERGENCE_SCALE,'pair-relative' as const].some(scale =>
-          ((!setup.courtSideV1 && !hasHeroMasteryMark(setup) && !hasOpponentPolicyMark(setup)) || scale === CONVERGENCE_SCALE) &&
+          ((!setup.courtSideV1 && !hasHeroMasteryMark(setup) && !hasOpponentPolicyMark(setup) && !hasLiveRacketVariantV1(setup)) || scale === CONVERGENCE_SCALE) &&
           checkpoint.setupDigest === setupDigestOf(setup,scale)) && Array.isArray(checkpoint.attempts);
       const opponent = hasOpponentPolicyMark(setup) || hasOpponentPolicyMark(checkpoint) || markedPolicyRecord(finished);
-      if (opponent || hasHeroMasteryMark(setup) || hasHeroMasteryMark(checkpoint) ||
+      const racket = hasLiveRacketVariantV1(setup) || hasLiveRacketVariantV1(finished?.setup);
+      if (opponent || racket || hasHeroMasteryMark(setup) || hasHeroMasteryMark(checkpoint) ||
           hasHeroMasteryMark(finished) || hasHeroMasteryMark(finished?.setup)) {
         if (!matches || checkpoint.setupDigest !== setupDigestOf(setup,CONVERGENCE_SCALE) ||
-            (opponent && Object.hasOwn(checkpoint,'changeover')) ||
-            (finished && (!matchesHeroMasteryMark(setup,finished.setup) || !matchesOpponentPolicyMark(setup,finished.setup) ||
+            ((opponent || racket) && Object.hasOwn(checkpoint,'changeover')) ||
+            (finished && ((racket && setup.racketVariantV1 !== finished.setup?.racketVariantV1) || !matchesHeroMasteryMark(setup,finished.setup) || !matchesOpponentPolicyMark(setup,finished.setup) ||
               finished.slot !== checkpoint.slot || finished.setupDigest !== checkpoint.setupDigest ||
               digestOf(finished.attempts) !== digestOf(checkpoint.attempts) || !verifyLiveRecord(finished).ok))) return null;
       }

@@ -1,3 +1,4 @@
+import { CONTROL_RACKET_V1, hasLiveRacketVariantV1 } from '../bplus/racketChoiceV1';
 import { getRivalProfile } from '../../core/match/rivalProfiles';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import { rpgMatchInput } from '../v10i/rpg';
@@ -50,6 +51,7 @@ export interface SetupAthlete {
 }
 export interface SportingSetup {
   readonly courtSideV1?: 'left' | 'right';
+  readonly racketVariantV1?: typeof import('../bplus/racketChoiceV1').CONTROL_RACKET_V1;
   readonly heroMasteryV1?: HeroMasteryV1;
   readonly opponentPolicyV1?: OpponentPolicyV1;
   readonly progression?: Build["progression"];
@@ -84,6 +86,15 @@ export function validOpponentPolicySetup(setup: SportingSetup, scale: ScaleId): 
   return Boolean(readOpponentPolicyV1(setup.opponentPolicyV1) && !hasHeroMasteryMark(setup) &&
     scale === CONVERGENCE_SCALE && typeof setup.progression?.angle === 'boolean' &&
     Number.isSafeInteger(setup.progression.endurance) && setup.progression.endurance >= 0 && setup.champion === false && setup.bo3Leg === undefined);
+}
+
+/** Additional equipment identity; execution still uses the recorded effective axes and normal kernel. */
+export function validLiveRacketVariantSetup(setup:SportingSetup, scale:ScaleId):boolean {
+  return !hasLiveRacketVariantV1(setup) || (
+    setup.racketVariantV1 === CONTROL_RACKET_V1 && scale === CONVERGENCE_SCALE &&
+    setup.champion === false && setup.bo3Leg === undefined && Boolean(setup.progression) &&
+    !hasHeroMasteryMark(setup) && !hasOpponentPolicyMark(setup) &&
+    isNamedOrdinaryPair(setup.frontierIndex,setup.rivalName));
 }
 
 export const executionForSetup = (setup: SportingSetup, scale: ScaleId) =>

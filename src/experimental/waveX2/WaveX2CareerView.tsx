@@ -1,3 +1,5 @@
+import { BASE_RACKET_V1, CONTROL_RACKET_V1, type RacketModelChoiceV1 } from '../bplus/racketChoiceV1';
+import { RacketChoicePanel } from './RacketChoicePanel';
 import { localTrainingFocusEnabled, readBuildChoice, writeBuildChoice, type BuildChoice } from './buildChoice';
 import { careerBuildEnabled, recipePreparationUpdate, readCareerBuild, writeCareerBuild, type CareerBuild } from './careerBuild';
 import { CareerBuildCard, HomeBuildStrip, ResultBuildStep } from './CareerBuildCard';
@@ -129,6 +131,8 @@ export function WaveX2CareerView({
   living = false,
   truthUi = false,
   presentationNamespace,
+  chooseRacket,
+  showRacketChoice = false,
   convergence,
   cupBlocked,
   closure = false,
@@ -212,6 +216,8 @@ export function WaveX2CareerView({
   state: DeltaState;
   ru: boolean;
   t: T;
+  chooseRacket?: (model:RacketModelChoiceV1)=>void;
+  showRacketChoice?: boolean;
   disabled: boolean;
   languageHref: string;
   canPlayLive: boolean;
@@ -1496,6 +1502,11 @@ export function WaveX2CareerView({
             {t(`Back to ${returnFromPartnerReview.rivalName} setup`, `К подготовке: ${returnFromPartnerReview.rivalName}`)}
           </button>
         )}
+        {tab === 'athlete' && athleteTab === 'equipment' && showRacketChoice && state.archive?.racketChoiceV1 &&
+          (state.archive.racketChoiceV1.selected || chooseRacket) && !state.draft && !state.tour?.active && !state.trialPartner &&
+          <RacketChoicePanel key={state.archive.racketChoiceV1.matchId} offer={state.archive.racketChoiceV1} t={t}
+            disabled={disabled || pendingPlay || Boolean(modal || onReopen || problemText)}
+            choose={model=>chooseRacket?.(model)}/>}
         {tab === 'athlete' && (
           <WaveX2Athlete
             clubhouse={clubhouse}
@@ -1618,6 +1629,13 @@ export function WaveX2CareerView({
             onChoosePerk={(axis: PrimaryAxisId) => void onDevelop(s => chooseDeltaPerk(s, axis))}
           />
         )}
+        {tab === 'matchday' && showRacketChoice && !problemText && !onReopen && !state.tour?.active && !state.trialPartner &&
+          state.archive?.racketChoiceV1?.selected === CONTROL_RACKET_V1 && state.archive.equipped.racket === BASE_RACKET_V1 &&
+          matchdayIntent?.live && !matchdayIntent.champion && !matchdayIntent.arenaEvent &&
+          <p className="x2-card x2-small" data-testid="wx-racket-ordinary-live">
+            {t('Backyard Control racket worn · ordinary Live: −0.20 Power, +0.20 Control.',
+               'В экипировке Backyard Control · обычный Live: −0,20 силы, +0,20 контроля.')}
+          </p>}
         {tab === 'matchday' && (
           <WaveX2Matchday
             clubhouse={clubhouse}

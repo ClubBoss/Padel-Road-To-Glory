@@ -1,3 +1,4 @@
+import { chooseRacketV1, hasLiveRacketVariantV1, type RacketModelChoiceV1, type RacketReviewV1 } from '../bplus/racketChoiceV1';
 import { hasHeroMasteryMark, isNamedOrdinaryPair, matchesHeroMasteryMark } from '../livePractice/heroMasteryV1';
 import { d23RivalPolicyForOrdinaryLive } from '../livePractice/d23RivalAdapter';
 import { hasOpponentPolicyMark, matchesOpponentPolicyMark } from '../livePractice/opponentPolicyV1';
@@ -13,7 +14,7 @@ import { createArchiveCareer } from '../v10g/sportFirst';
 import { startHomeProgram } from '../v10c/development';
 import { advanceDelta, type DeltaAdvanceOptions, DELTA_PLANS, lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch, startDeltaTour, cancelDeltaTour, type DeltaState, type DeltaTourFormat } from '../w19/deltaEngine';
 import { deserializeDelta } from '../w19/deltaStorage';
-import { applyCandidateLive, candidateTrialPartner, CANDIDATE_SLOT, decodeCandidate, encodeCandidate, hasRawOpponentPolicy, hasRawOpponentDraft, hasRawHeroDraft, hasRawHeroMastery, wrapCandidate } from './candidateSave';
+import { applyCandidateLive, candidateTrialPartner, CANDIDATE_SLOT, decodeCandidate, encodeCandidate, hasRawOpponentPolicy, hasRawOpponentDraft, hasRawHeroDraft, hasRawHeroMastery, hasRawRacketChoice, wrapCandidate } from './candidateSave';
 import type { CandidateSave } from './candidateSave';
 import type { CareerAuthority, CareerRow } from './authority';
 import { boundLiveSetup, preparedLiveSetup } from './deltaAdapter';
@@ -25,6 +26,7 @@ import { extendCheckpoint } from './isolation';
 import { checkpointScale } from './finishCareer';
 
 export type CandidateAction =
+  | {type:'choose-racket-v1'; reviewed:RacketReviewV1; model:RacketModelChoiceV1; revision:number}
   | {type:'sign-trial-partner'; matchId:string; partner:string}
   | {type:'crown-series-start'; first:string}
   | {type:'crown-series-round'; id:number; rival:string; plan:MatchPlan}
@@ -85,6 +87,12 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
   let delta = s;
   let crownSeries = save.crownSeries;
   switch (action.type) {
+    case 'choose-racket-v1': {
+      if (!save.rpg || !s.archive || s.athlete.economy.ledgerVersion !== 2 || s.draft || s.tour?.active ||
+          s.trialPartner || save.interrupted || save.crownSeries?.active) return null;
+      const archive = chooseRacketV1(s.archive,action.reviewed,action);
+      return archive === s.archive ? null : {...save,delta:{...s,archive}};
+    }
     case 'apply-point-plan': {
       if (!save.rpg || s.athlete.economy.ledgerVersion !== 2 || s.draft || save.interrupted || s.tour?.active ||
           action.cost !== POINT_PLAN_COST || action.reviewed !== pointPlanReviewKey(save.rpg, s.athlete.createdAtMs, s.matchSeq)) return null;
@@ -215,7 +223,7 @@ export class CandidateCareer {
   constructor(private readonly authority: CareerAuthority, private readonly convergence = false, private readonly strictLive = false,
     private readonly extension?: CandidateExtension, private readonly allowCourtSide = false,
     private readonly allowPointPlans = false,
-    private readonly outcomes: Readonly<{ crownSeries?: boolean; liveChangeover?: boolean; signedTrial?: boolean; heroMasteryV1?: boolean; rivalPlacementV1?: boolean }> = {}) {}
+    private readonly outcomes: Readonly<{ crownSeries?: boolean; liveChangeover?: boolean; signedTrial?: boolean; heroMasteryV1?: boolean; rivalPlacementV1?: boolean; racketChoiceV1?: boolean }> = {}) {}
 
   private advanced(save: CandidateSave, now: number): CandidateSave {
     const next = advance(save, now, this.extension?.progression?.(save));
@@ -297,6 +305,7 @@ export class CandidateCareer {
 
   async writeSnapshot(snapshot: CandidateSnapshot, action: CandidateAction, now?: number):
     Promise<{ status: 'applied'; snapshot: CandidateSnapshot } | { status: Exclude<CandidateWrite, 'applied'> }> {
+    if (action.type === 'choose-racket-v1' && !this.allowsRacketChoice()) return {status:'rejected'};
     if (action.type === 'prepare' && action.courtSideV1 !== undefined && !this.allowCourtSide) return { status: 'rejected' };
     if (action.type==='sign-trial-partner') {
       try {
@@ -344,12 +353,17 @@ export class CandidateCareer {
     return this.commit(expectedRev, payload);
   }
 
+  private allowsRacketChoice():boolean {
+    return Boolean(this.strictLive && this.outcomes.racketChoiceV1 && !this.outcomes.liveChangeover &&
+      !this.outcomes.heroMasteryV1 && !this.outcomes.rivalPlacementV1);
+  }
+
   async reset(expectedRev: number, now = Date.now()): Promise<CandidateWrite> {
     const current = await this.authority.read(CANDIDATE_SLOT).catch(() => undefined);
     if (!current) return 'unavailable';
     if (current.rev !== expectedRev) return 'stale';
     const old = decodeCandidate(current.payload);
-    if (!old && (hasRawLiveChangeover(current.payload) || hasRawOpponentPolicy(current.payload) || hasRawHeroMastery(current.payload))) return 'rejected';
+    if (!old && (hasRawLiveChangeover(current.payload) || hasRawOpponentPolicy(current.payload) || hasRawHeroMastery(current.payload) || hasRawRacketChoice(current.payload))) return 'rejected';
     if (old && (!this.acceptsChangeover(old) || this.extension?.incompatible?.(old))) return 'rejected';
     const oldIdentity = Number(old?.identity) || 0;
     return this.commit(expectedRev, encodeCandidate(this.initial(Math.max(now, oldIdentity + 1))));
@@ -358,7 +372,7 @@ export class CandidateCareer {
   async recoverCorrupt(now = Date.now()): Promise<CandidateWrite> {
     const row = await this.authority.read(CANDIDATE_SLOT).catch(() => undefined);
     if (!row) return 'unavailable';
-    if (hasRawLiveChangeover(row.payload) || hasRawOpponentPolicy(row.payload) || hasRawHeroMastery(row.payload) || decodeCandidate(row.payload)) return 'rejected';
+    if (hasRawLiveChangeover(row.payload) || hasRawOpponentPolicy(row.payload) || hasRawHeroMastery(row.payload) || hasRawRacketChoice(row.payload) || decodeCandidate(row.payload)) return 'rejected';
     return this.commit(row.rev, encodeCandidate(this.initial(now)));
   }
 
@@ -380,7 +394,7 @@ export class CandidateCareer {
         }
         const result = payload.result;
         if ((record.changeover || payload.interrupted?.checkpoint?.changeover || hasHeroMasteryMark(record.setup) || hasRawHeroDraft(payload.delta) ||
-            hasOpponentPolicyMark(record.setup) || hasRawOpponentDraft(payload.delta)) && payload.reservation === reservation &&
+            hasOpponentPolicyMark(record.setup) || hasRawOpponentDraft(payload.delta) || hasLiveRacketVariantV1(record.setup)) && payload.reservation === reservation &&
             (!payload.interrupted?.finished || canonicalJson(payload.interrupted.finished) !== canonicalJson(record))) return false;
         return payload.reservation === reservation || (result?.source === 'live' &&
           result.receipt?.reservation === reservation && result.receipt?.matchId === record.matchId);
@@ -390,7 +404,7 @@ export class CandidateCareer {
         if (!save) throw new Error('invalid disposable career');
         if (save.result?.source === 'live' && save.result.receipt.matchId === verifiedRecord.matchId) return { reject: 'already' };
         const progressed = now === undefined ? save : this.advanced(save, now);
-        const next = applyCandidateLive(progressed, verifiedRecord, outcome);
+        const next = applyCandidateLive(progressed, verifiedRecord, outcome,this.allowsRacketChoice());
         if (!next) {
           // A bound v2 set can still be unpaid (purse or duplicate exceeds ledger room).
           // Superseded would permanently consume the slot. Abort to the existing pending path.

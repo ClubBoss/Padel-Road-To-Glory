@@ -1,3 +1,4 @@
+import { hasRacketChoiceV1, readRacketChoiceV1, type RacketChoiceV1 } from './racketChoiceV1';
 import { Mulberry32Rng } from '../../adapters/rng/prng';
 import {
   creditCash,
@@ -61,6 +62,7 @@ export interface ArchiveProgress {
   version: 1;
   mode: ArchiveMode;
   revision: number;
+  racketChoiceV1?: RacketChoiceV1;
   ppHalf: number;
   carryHalf: number;
   // Stable candidate only: one compact eligibility bit per actually settled set.
@@ -319,7 +321,8 @@ export function validArchive(s: DeltaState): boolean {
       JSON.stringify(replay.dry) !== JSON.stringify(p.dry) || JSON.stringify(replay.focus) !== JSON.stringify(p.focus)) return false;
   const validLoadout = (loadout: ArchiveLoadout | undefined, owned: readonly ModelId[]) => Boolean(loadout &&
     !Array.isArray(loadout) && typeof loadout === 'object' && Object.entries(loadout).every(([slot, id]) => MODELS.get(id)?.slot === slot && owned.includes(id)));
-  if (!validLoadout(p.equipped, p.owned)) return false;
+  if (!validLoadout(p.equipped, p.owned) ||
+      (hasRacketChoiceV1(p) && !readRacketChoiceV1(p.racketChoiceV1,p))) return false;
   if (s.draft && JSON.stringify(s.draft.archiveLoadout) !== JSON.stringify(p.equipped)) return false;
   if (s.last) {
     const priorOwned = p.cases.filter(c => c.seq < s.matchSeq).flatMap(c => c.draws.map(item => item.id));

@@ -1,7 +1,8 @@
+import { hasLiveRacketVariantV1 } from '../bplus/racketChoiceV1';
 import { matchesHeroMasteryMark, hasHeroMasteryMark } from '../livePractice/heroMasteryV1';
 import { hasOpponentPolicyMark, matchesOpponentPolicyMark } from '../livePractice/opponentPolicyV1';
 import type { PracticePoint } from '../livePractice/simulation';
-import { CONVERGENCE_SCALE, PHYSICAL_SCALES, validOpponentPolicySetup, type SportingSetup } from '../livePractice/sportingSetup';
+import { CONVERGENCE_SCALE, PHYSICAL_SCALES, validLiveRacketVariantSetup, validOpponentPolicySetup, type SportingSetup } from '../livePractice/sportingSetup';
 import { canonicalJson } from './digest';
 import { AutoFinisher } from './finishAuto';
 import { setupDigestOf, type LiveMatchRecorder, type LiveMatchRecord, type RecorderCheckpoint } from './record';
@@ -13,9 +14,10 @@ type SaveAttempt = (checkpoint: RecorderCheckpoint, finished?: LiveMatchRecord) 
  * Keep that scale on resume. The checkpoint resource policy, unlike the kernel, upgrades to v3. */
 export function checkpointScale(setup: SportingSetup, checkpoint: RecorderCheckpoint) {
   if (!checkpoint || !matchesOpponentPolicyMark(setup,checkpoint) || !matchesHeroMasteryMark(setup,checkpoint) ||
-      (hasOpponentPolicyMark(setup) && (!validOpponentPolicySetup(setup,CONVERGENCE_SCALE) || Object.hasOwn(checkpoint,'changeover')))) return;
+      (hasOpponentPolicyMark(setup) && (!validOpponentPolicySetup(setup,CONVERGENCE_SCALE) || Object.hasOwn(checkpoint,'changeover'))) ||
+      (hasLiveRacketVariantV1(setup) && (!validLiveRacketVariantSetup(setup,CONVERGENCE_SCALE) || Object.hasOwn(checkpoint,'changeover')))) return;
   return [...PHYSICAL_SCALES, CONVERGENCE_SCALE, 'pair-relative' as const].find(scale =>
-    ((!setup.courtSideV1 && !hasHeroMasteryMark(setup) && !hasOpponentPolicyMark(setup)) || scale === CONVERGENCE_SCALE) && setupDigestOf(setup, scale) === checkpoint.setupDigest);
+    ((!setup.courtSideV1 && !hasHeroMasteryMark(setup) && !hasOpponentPolicyMark(setup) && !hasLiveRacketVariantV1(setup)) || scale === CONVERGENCE_SCALE) && setupDigestOf(setup, scale) === checkpoint.setupDigest);
 }
 
 /** The caller must first stop playback and drain every queued write. This checks the

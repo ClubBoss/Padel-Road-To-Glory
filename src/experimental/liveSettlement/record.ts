@@ -1,10 +1,11 @@
+import { hasLiveRacketVariantV1 } from '../bplus/racketChoiceV1';
 import { hasHeroMasteryMark, type HeroMasteryV1 } from '../livePractice/heroMasteryV1';
 import { hasOpponentPolicyMark, matchesOpponentPolicyMark, readOpponentPolicyV1, type OpponentPolicyV1 } from '../livePractice/opponentPolicyV1';
 import { CONTEXTUAL_KERNEL, CONTEXTUAL_SCALE } from '../livePractice/contextualV1';
 import { RACKET_D23_RIVAL_PLACEMENT_V1, RACKET_D23_HERO_SOFT_ANGLE_V1, RACKET_CONVERGENCE_V1, PracticePoint, RACKET_COORDINATION_V1, RACKET_POWER_V1, replayPoint, RULES_VERSION, type ServeSpec, type TickInput } from '../livePractice/simulation';
 import { LiveSet } from '../livePractice/liveSet';
 import type { Team } from '../livePractice/ball';
-import { CONVERGENCE_SCALE, PHYSICAL_COORDINATION_SCALE, PHYSICAL_PROGRESSION_SCALE, PHYSICAL_POWER_V1_SCALE, PHYSICAL_POWER_V2_SCALE, executionForSetup, isPhysicalScale, setupBuilds, SPORTING_SETUP_VERSION, validHeroMasterySetup, validOpponentPolicySetup, type ScaleId, type SportingSetup } from '../livePractice/sportingSetup';
+import { CONVERGENCE_SCALE, PHYSICAL_COORDINATION_SCALE, PHYSICAL_PROGRESSION_SCALE, PHYSICAL_POWER_V1_SCALE, PHYSICAL_POWER_V2_SCALE, executionForSetup, isPhysicalScale, setupBuilds, SPORTING_SETUP_VERSION, validHeroMasterySetup, validLiveRacketVariantSetup, validOpponentPolicySetup, type ScaleId, type SportingSetup } from '../livePractice/sportingSetup';
 import type { MatchScoreState } from '../../core/match/contracts';
 import { canonicalJson, digestOf, liveSeed } from './digest';
 import { readLiveObjectives, type LiveObjectiveCounts } from '../livePractice/liveObjectives';
@@ -170,6 +171,7 @@ export class LiveMatchRecorder {
   private lastSignature = -100;
   constructor(readonly setup: SportingSetup, readonly scale: ScaleId = DEFAULT_SCALE, readonly limitsVersion: LimitsVersion = DEFAULT_LIMITS_VERSION) {
     if (!validOpponentPolicySetup(setup,scale)) throw new Error('Unsupported opponent policy preparation');
+    if (!validLiveRacketVariantSetup(setup,scale)) throw new Error('Unsupported racket variant preparation');
     if (hasOpponentPolicyMark(setup))
       this.setup = Object.freeze({ ...setup, opponentPolicyV1: readOpponentPolicyV1(setup.opponentPolicyV1) });
     if (!validHeroMasterySetup(setup,scale)) throw new Error('Unsupported hero mastery preparation');
@@ -187,7 +189,7 @@ export class LiveMatchRecorder {
   }
 
   chooseChangeover(value: unknown): boolean {
-    if (hasOpponentPolicyMark(this.setup)) return false;
+    if (hasOpponentPolicyMark(this.setup) || hasLiveRacketVariantV1(this.setup)) return false;
     const plan = CHANGEOVER_PLANS.find(candidate => candidate === value);
     if (!plan || !this.changeoverAvailable || styleForPlan(plan) === this.setup.styles.near) return false;
     this.chosen = Object.freeze({version:1,afterAttempt:this.attempts.length,plan});
@@ -292,7 +294,9 @@ export function checkRecordShape(raw: unknown): VerifyResult | LiveMatchRecord {
   const side = r.setup.courtSideV1;
   if (side !== undefined && ((side !== 'left' && side !== 'right') || r.scale !== CONVERGENCE_SCALE ||
       !r.setup.progression || leg !== undefined)) return reject('unsupported_version', undefined, true);
-  if (hasHeroMasteryMark(r) || !validHeroMasterySetup(r.setup,r.scale))
+  if (hasHeroMasteryMark(r) || !validHeroMasterySetup(r.setup,r.scale) ||
+      hasLiveRacketVariantV1(r) || !validLiveRacketVariantSetup(r.setup,r.scale) ||
+      (hasLiveRacketVariantV1(r.setup) && r.version !== LIVE_RECORD_VERSION))
     return reject('unsupported_version',undefined,true);
   const hero = r.setup.heroMasteryV1 === 1;
   const rival = hasOpponentPolicyMark(r.setup);

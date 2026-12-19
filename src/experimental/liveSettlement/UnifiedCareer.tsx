@@ -1,3 +1,4 @@
+import { racketChoiceEnabled } from '../bplus/racketChoiceV1';
 import { clubhouseLiveRivalPlacementEnabled } from '../livePractice/opponentPolicyV1';
 import { clubhouseLiveHeroMasteryEnabled } from '../livePractice/heroMasteryV1';
 import { trialResultEnabled, type VerifiedTrialPartner } from './verifiedTrialPartner';
@@ -99,7 +100,10 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   const [rivalPlacementV1] = useState(() => closure && inc2 && inc2V2 && !liveChangeover && !heroMasteryV1 &&
     clubhouseUxEnabled(location.pathname,new URLSearchParams(location.search),playtest && living && premium2 && convergence) &&
     clubhouseLiveRivalPlacementEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)));
-  const db = heroMasteryV1 ? inc2CareerDb() + '_d23_hero_mastery_v1'
+  const [racketChoiceV1] = useState(() => closure && inc2 && inc2V2 && !liveChangeover && !heroMasteryV1 && !rivalPlacementV1 &&
+    clubhouseUxEnabled(location.pathname,new URLSearchParams(location.search),playtest && living && premium2 && convergence) &&
+    racketChoiceEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)));
+  const db = racketChoiceV1 ? inc2CareerDb() + '_d23_racket_choice_v1' : heroMasteryV1 ? inc2CareerDb() + '_d23_hero_mastery_v1'
     : rivalPlacementV1 ? inc2CareerDb() + '_d23_rival_placement_v1' : liveChangeover ? inc2CareerDb() + '_live_changeover_v1' : inc2 ? inc2CareerDb() : pexOutcomes ? PEX_OUTCOMES_CAREER_DB : pexJourneys ? PEX_JOURNEYS_CAREER_DB : pexFollow ? PEX_FOLLOW_CAREER_DB : pexNext ? PEX_NEXT_CAREER_DB : continuous ? PEX_CONTINUOUS_CAREER_DB : wave1 ? PEX_WAVE1_CAREER_DB : floors ? QUALITY_FLOORS_CAREER_DB : grand ? GRAND_QUALITY_CAREER_DB : complete ? COMPLETION_CAREER_DB : premium2 ? PREMIUM_EXPERIENCE_CAREER_DB : quickWins ? QUICK_WINS_CAREER_DB : experience ? 'padel_legacies_experience_v1' : closure ? 'padel_legacies_closure_v1' : convergence ? 'padel_legacies_convergence_v1' : legacies ? LEGACIES_DB : truthUi ? PRODUCT_INTEGRITY_DB : living ? LIVING_DB : beta ? 'padel_grand_beta_v1' : finishEnabled ? FINISH_DB : playtest ? PLAYTEST_DB : UNIFIED_CAREER_DB;
   const receiptKey = db + ':pending-receipt';
   const [sessionPace] = useState(() => {
@@ -113,7 +117,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   const [signedTrial] = useState(() => !liveChangeover && finishEnabled && inc2V2 &&
     clubhouseUxEnabled(location.pathname,new URLSearchParams(location.search),playtest) &&
     trialResultEnabled(location.pathname,location.search));
-  const [career] = useState(() => new CandidateCareer(new IdbAuthority(db), convergence, closure, inc2 ? incExtension(inc2Ladder(), inc2V2 ? 2 : 1) : undefined, talent3 && inc2V2, athletePlan, { crownSeries: clubSeries, liveChangeover, signedTrial, heroMasteryV1, rivalPlacementV1 }));
+  const [career] = useState(() => new CandidateCareer(new IdbAuthority(db), convergence, closure, inc2 ? incExtension(inc2Ladder(), inc2V2 ? 2 : 1) : undefined, talent3 && inc2V2, athletePlan, { crownSeries: clubSeries, liveChangeover, signedTrial, heroMasteryV1, rivalPlacementV1, racketChoiceV1 }));
   const [snapshot, setSnapshot] = useState<CandidateSnapshot>();
   // The view projects committed snapshots. Only the current authority revision can issue a write.
   const latest = useRef<CandidateSnapshot | undefined>(undefined);
@@ -485,6 +489,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   if (ru) query.delete('lang'); else query.set('lang', 'ru');
   const normalRoute = new URLSearchParams(location.search);
   normalRoute.delete('liveChangeover1');
+  normalRoute.delete('racketChoice1');
   const normalCareerHref = location.pathname + (normalRoute.size ? '?' + normalRoute : '');
   const languageHref = location.pathname + (query.size ? '?' + query : '');
   const view: UnifiedCareerView = {
@@ -511,6 +516,11 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
           {t('Live changeover pilot · separate local career. Your normal save is untouched.', 'Пилот смены тактики · отдельная локальная карьера. Обычное сохранение не затронуто.')}
           {' '}<a className="underline inline-block min-h-11" href={normalCareerHref}>{t('Back to normal career','К обычной карьере')}</a>
         </aside>}
+        {racketChoiceV1 && <aside role="note" className="text-sm p-3 bg-slate-900 text-white" data-testid="racket-choice-pilot-notice">
+          {t('Earned racket pilot · separate local career. Your normal save is untouched.',
+             'Пилот ракетки · отдельная локальная карьера. Обычное сохранение не затронуто.')}
+          {' '}<a className="underline inline-block min-h-11" href={normalCareerHref}>{t('Back to normal career','К обычной карьере')}</a>
+        </aside>}
         <WaveX2CareerView returnFromCup={!save.interrupted && cupReturnToCareer(location.search, experience && convergence && playtest)} conciseLossResult={floors} rematchPreparation={wave1} keyboardRouteFocus={continuous} detailedKitTotals={continuous} continuousCareerRoutes={continuous} preciseJournalRead={pexNext} honestJournalGoal={pexNext} nextTrainingUx={pexNext} safeDraftExit={pexNext} focusDraftReturn={pexNext && focusDraftReturn} truthfulSchoolDraft={pexFollow} truthfulTrainingDraft={pexFollow} preserveRematchPlan={pexJourneys} preserveDeclinedRematch={pexOutcomes}
         livingV05={isLivingV05(playtest, pexOutcomes, query)}
         uxVariant={ux}
@@ -522,6 +532,10 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
         living={living}
         truthUi={truthUi}
         presentationNamespace={db}
+        chooseRacket={racketChoiceV1 && state.archive?.racketChoiceV1 && !state.archive.racketChoiceV1.selected
+          ? model => { const a = state.archive!; void change({type:'choose-racket-v1',reviewed:a.racketChoiceV1!,model,revision:a.revision}); }
+          : undefined}
+        showRacketChoice={racketChoiceV1}
         closure={closure}
         experience={experience}
         premium2={premium2}
@@ -531,7 +545,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
         cupBlocked={cupBlocked}
         convergence={convergence && save.rpg ? { rpg: save.rpg, earth: save.earth?.remaining, earthSessionId: save.earth?.id, athletePlan,
           act: action => { void change(action); },
-          cup: !liveChangeover && cupBlocked === undefined ? withPinnedRelease('/convergence/cup?lang=' + (ru ? 'ru' : 'en') + (closure ? '&closure=1' : '') + (experience ? '&experience=1&finish=1&beta=1&living=1&integrity=1&legacies=1&convergence=1' : '') + (quickWins ? '&quickwins=1' : '') + (premium2 ? '&premium2=1' : '') + (complete ? '&complete=1' : '') + (grand ? '&grand=1' : '') + (floors ? '&floors=1' : '') + (wave1 ? '&wave1=1' : '') + (continuous ? '&continuous=1' : '') + (pexNext ? '&next=1' : '') + (pexFollow ? '&follow=1' : '') + (pexJourneys ? '&journeys=1' : '') + (pexOutcomes ? '&outcomes=1' : '') + inc2Carry(location.search) + talent3Carry(location.search) + cupPresentationCarry(location.search, experience, pexOutcomes), location.search) : undefined } : undefined}
+          cup: !liveChangeover && !racketChoiceV1 && cupBlocked === undefined ? withPinnedRelease('/convergence/cup?lang=' + (ru ? 'ru' : 'en') + (closure ? '&closure=1' : '') + (experience ? '&experience=1&finish=1&beta=1&living=1&integrity=1&legacies=1&convergence=1' : '') + (quickWins ? '&quickwins=1' : '') + (premium2 ? '&premium2=1' : '') + (complete ? '&complete=1' : '') + (grand ? '&grand=1' : '') + (floors ? '&floors=1' : '') + (wave1 ? '&wave1=1' : '') + (continuous ? '&continuous=1' : '') + (pexNext ? '&next=1' : '') + (pexFollow ? '&follow=1' : '') + (pexJourneys ? '&journeys=1' : '') + (pexOutcomes ? '&outcomes=1' : '') + inc2Carry(location.search) + talent3Carry(location.search) + cupPresentationCarry(location.search, experience, pexOutcomes), location.search) : undefined } : undefined}
         talent3={talent3}
         incremental={inc2 && validInc((save as IncSave).inc) ? { inc: (save as IncSave).inc!, cashCents: save.delta.athlete.economy.cashCents,
           act: op => change({ type: 'ext', op }), careerXp: save.rpg?.xp,
