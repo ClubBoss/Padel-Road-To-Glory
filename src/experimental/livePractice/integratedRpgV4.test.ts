@@ -68,7 +68,7 @@ describe('Integrated RPG v4: mastery tiers and equal-budget builds', () => {
     for (let i = 0; i < 80; i += 1) {
       const v4 = play(setup, i), v2 = play(setup, i, RACKET_D23_RPG_V2);
       expect(v4.events).toEqual(v2.events);
-      fired += +techniquePoint(v3);
+      fired += +techniquePoint(v4);
     }
     expect(fired).toBeGreaterThan(0);
   }, 60000);
