@@ -357,6 +357,7 @@ it('keeps Play next to the optional, actionable Crown series continuation', () =
   expect(html).toContain('data-testid="wx-home-play"');
   expect(html).toContain(marker);
   expect(html).toContain('Club Series · Round 2 vs Bruno &amp; Alba');
+  expect(show({crownSeriesResume:{round:1,rival:'Santi & Clara',open:noop}})).toContain('Club Series · Round 1 vs Santi &amp; Clara');
   expect(show({ru:true,t:(_,ru)=>ru})).toContain('Клубная серия · раунд 2 против Bruno &amp; Alba');
   for (const block of [{disabled:true},{busyPlay:true},{clubhouse:false},{living:false},{crownSeriesResume:undefined},
     {state:{...crown,trialPartner:'partner_sofia'}},

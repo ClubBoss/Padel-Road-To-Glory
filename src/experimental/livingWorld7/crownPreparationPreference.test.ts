@@ -11,9 +11,8 @@ function secondRound() {
 }
 
 it('restores only the explicit plan for a genuine unplayed second round while development is retained', () => {
-  const { crown, initial, delta, book } = secondRound();
+  const { delta, book } = secondRound();
   expect(plan).toHaveProperty('durableCrownPreparation');
-  expect(plan.durableCrownPreparation(crown, initial, 'net_pressure')).toBeUndefined();
   const saved = plan.durableCrownPreparation(delta, book, 'patient_defense')!;
   expect(saved).toMatchObject({ version:1, career:1000, frontier:4, seq:11, id:3, rival:CROWN_SERIES_RIVALS[0], plan:'patient_defense' });
   const map = new Map<string,string>();
@@ -53,4 +52,45 @@ it('expires cancellation, a different series or a consumed round, but not a tran
   expect(plan.shouldDiscardCrownPreparation({...delta,matchSeq:delta.matchSeq-1},undefined,saved)).toBe(false);
   expect(plan.shouldDiscardCrownPreparation({...delta,athlete:{...delta.athlete,createdAtMs:1}},undefined,saved)).toBe(false);
   expect(plan.shouldDiscardCrownPreparation({...delta,draft:{} as NonNullable<typeof delta.draft>},book,saved)).toBe(false);
+});
+
+
+it('lets players reopen an explicitly remembered, still untouched first round without creating a match', () => {
+  // An isolated engine contract fixture, not a played or restored player's save.
+  const crown = {...createArchiveCareer(2000,'sport-stable'), cleared:4,titles:4,wins:4,matchSeq:9};
+  const first = CROWN_SERIES_RIVALS[0]!;
+  const book = startCrownSeries(crown,undefined,first,21)!;
+  expect(book.active?.rounds).toEqual([]);
+  expect(plan.earnedCrownSeriesContinuation(crown,book)).toBeUndefined();
+  expect(plan.canRememberCrownPreparation(crown,book)).toBe(true);
+  expect(plan.canRememberCrownPreparation(crown,undefined)).toBe(false);
+  expect(plan.durableCrownPreparation(crown,undefined,'net_pressure')).toBeUndefined();
+  const stateBefore = JSON.stringify(crown);
+  const saved = plan.durableCrownPreparation(crown,book,'net_pressure')!;
+  expect(saved).toEqual({version:1,frontier:4,career:2000,id:21,seq:9,rival:first,plan:'net_pressure'});
+  const key = new Map<string,string>();
+  const storage = {getItem:(k:string) => key.get(k) ?? null, setItem:(k:string,v:string) => {key.set(k,v);}, removeItem:(k:string) => {key.delete(k);}};
+  plan.crownPreparationPreference.write('first',saved,storage);
+  const restored = plan.crownPreparationPreference.read('first',storage);
+  expect(plan.restoreCrownPreparation(crown,book,restored)).toEqual(saved);
+  expect(JSON.stringify(crown)).toBe(stateBefore);
+  expect(crown.draft).toBeNull();
+  expect(book.active?.rounds).toEqual([]);
+});
+
+it('requires an exact explicit first-round plan on Home, and keeps the existing earned Round 2 shortcut', () => {
+  const { crown, initial, delta, book } = secondRound();
+  const saved=plan.durableCrownPreparation(crown,initial,'patient_defense');
+  expect(plan.crownSeriesHomeContinuation(crown,initial,undefined)).toBeUndefined();
+  expect(plan.crownSeriesHomeContinuation(crown,initial,saved)).toEqual({round:1,rival:CROWN_SERIES_RIVALS[1]});
+  expect(plan.crownSeriesHomeContinuation(delta,book,undefined)).toEqual({round:2,rival:CROWN_SERIES_RIVALS[0]});
+  expect(plan.restoreCrownPreparation(delta,book,saved)).toBeUndefined();
+  expect(plan.crownSeriesHomeContinuation(delta,book,saved)).toEqual({round:2,rival:CROWN_SERIES_RIVALS[0]});
+  expect(plan.crownSeriesHomeContinuation(crown,cancelCrownSeries(crown,initial,3),saved)).toBeUndefined();
+  expect(plan.crownSeriesHomeContinuation({ ...crown, matchSeq:crown.matchSeq+1 },initial,saved)).toBeUndefined();
+  expect(plan.crownSeriesHomeContinuation({...crown,athlete:{...crown.athlete,createdAtMs:123}},initial,saved)).toBeUndefined();
+  expect(plan.crownSeriesHomeContinuation({...crown,sportResearch:'durable-arena'},initial,saved)).toBeUndefined();
+  expect(plan.crownSeriesHomeContinuation({...crown,draft:{} as NonNullable<typeof crown.draft>},initial,saved)).toBeUndefined();
+  expect(plan.crownSeriesHomeContinuation(crown,{...initial,active:{...initial.active!,id:4}},saved)).toBeUndefined();
+  expect(plan.crownSeriesHomeContinuation(crown,{...initial,active:{...initial.active!,first:CROWN_SERIES_RIVALS[0]!}},saved)).toBeUndefined();
 });

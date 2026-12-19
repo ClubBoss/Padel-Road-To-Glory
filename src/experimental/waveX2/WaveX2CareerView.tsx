@@ -9,8 +9,8 @@ import type { VerifiedTrialPartner } from '../liveSettlement/verifiedTrialPartne
 import { trialResultTarget } from './trialResultTarget';
 import { applyPastSeriesCase, pastSeriesCaseEnabled } from './pastSeriesCase';
 import type { CrownSeriesControls } from '../livingWorld7/CrownClubSeries';
-import { crownPreparationPreference, crownSeriesPreparation, currentCrownSeriesPreparation, durableCrownPreparation,
-  earnedCrownSeriesContinuation, restoreCrownPreparation, shouldDiscardCrownPreparation, type CrownSeriesPreparation } from '../livingWorld7/postCrownSeries';
+import { canRememberCrownPreparation, crownPreparationPreference, crownSeriesPreparation, currentCrownSeriesPreparation, durableCrownPreparation,
+  crownSeriesHomeContinuation, restoreCrownPreparation, shouldDiscardCrownPreparation, type CrownSeriesPreparation } from '../livingWorld7/postCrownSeries';
 import { drillLeg, drillTargetKey, phaseOf, readDrillPlan, restorableDrillSetup } from '../incrementalV02/twoDrillPlan';
 import type { DrillPlanTarget } from '../incrementalV02/HomeDrillItinerary';
 import { sameAcademyRematch } from './academyRematch';
@@ -631,8 +631,8 @@ export function WaveX2CareerView({
     if (seriesRouteReady && savedSeriesPlan && shouldDiscardCrownPreparation(state,crownSeries?.book,savedSeriesPlan))
       expireSeriesPlan(savedSeriesPlan);
   }, [seriesRouteReady,savedSeriesPlan,state,crownSeries?.book,expireSeriesPlan]);
-  const earnedSeriesContinuation = seriesRouteReady && tab === 'home'
-    ? earnedCrownSeriesContinuation(state,crownSeries?.book) : undefined;
+  const seriesHomeContinuation = seriesRouteReady && tab === 'home'
+    ? crownSeriesHomeContinuation(state,crownSeries?.book,savedSeriesPlan) : undefined;
   const seriesReturnFocus = useRef<boolean | undefined>(undefined);
   useLayoutEffect(() => {
     if (tab !== 'career' || seriesReturnFocus.current === undefined) return;
@@ -1472,8 +1472,9 @@ export function WaveX2CareerView({
             omitUncommittedLineup={preserveDeclinedRematch}
             intent={homeIntent}
             clubGoalLine={mayNavigateJournal ? clubGoalHomeLine(followedClub, preparedDevelopment ? undefined : homeIntent, ru) : undefined}
-            crownSeriesResume={earnedSeriesContinuation ? { ...earnedSeriesContinuation, open:keyboard => {
-              if (!seriesRouteReady || earnedCrownSeriesContinuation(state,crownSeries?.book)?.rival !== earnedSeriesContinuation.rival) return;
+            crownSeriesResume={seriesHomeContinuation ? { ...seriesHomeContinuation, open:keyboard => {
+              const current = seriesRouteReady ? crownSeriesHomeContinuation(state,crownSeries?.book,savedSeriesPlan) : undefined;
+              if (!current || current.round !== seriesHomeContinuation.round || current.rival !== seriesHomeContinuation.rival) return;
               seriesReturnFocus.current=keyboard;
               go('career');
             } } : undefined}
@@ -1861,7 +1862,7 @@ export function WaveX2CareerView({
               ? keyboard => openArenaDrawer(keyboard) : undefined}
             crownSeries={crownSeries && seriesRouteReady ? { ...crownSeries,
               preparation: { plan:activeSeriesVisit?.plan, savedPlan:recalledSeriesPlan?.plan,
-                remember: seriesPlanNamespace && earnedCrownSeriesContinuation(state,crownSeries.book) ? selectedPlan => {
+                remember: seriesPlanNamespace && canRememberCrownPreparation(state,crownSeries.book) ? selectedPlan => {
                   const target=durableCrownPreparation(state,crownSeries.book,selectedPlan);
                   if (target) writeSeriesPlan(target);
                 } : undefined,

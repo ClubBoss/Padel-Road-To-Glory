@@ -116,13 +116,21 @@ export function readCrownSeries(raw:unknown,state:DeltaState):CrownSeries | unde
 }
 
 
-/** Home detours into a real continuation only after one accepted ordinary result. */
-export function earnedCrownSeriesContinuation(state:DeltaState,book:CrownSeries | undefined) {
+function verifiedPendingCrownRound(state: DeltaState, book: CrownSeries | undefined) {
   if (!canUseCrownSeries(state)) return;
-  const verified=readCrownSeries(book,state);
-  const played=verified?.active?.rounds[0];
-  const rival=nextCrownSeriesPair(verified);
-  if (played && rival) return { round:2 as const, rival };
+  const verified = readCrownSeries(book, state);
+  const entry = verified?.active;
+  const rival = nextCrownSeriesPair(verified);
+  if (!entry || !rival) return;
+  if (entry.rounds.length === 1) return { round:2 as const, rival };
+  // Only the same exact, explicitly opened and not-yet-played first round.
+  if (entry.startSeq === state.matchSeq && state.matchSeq > 0) return { round:1 as const, rival };
+}
+
+/** The earned Round 2 shortcut does not require a remembered plan. */
+export function earnedCrownSeriesContinuation(state: DeltaState, book: CrownSeries | undefined) {
+  const next = verifiedPendingCrownRound(state, book);
+  return next?.round === 2 ? next : undefined;
 }
 
 
@@ -137,17 +145,29 @@ export const crownPreparationPreference = objectivePreference('crown-series-prep
   return { version:1, frontier:x.frontier, career:x.career, id:x.id, seq:x.seq, rival:x.rival, plan:x.plan };
 });
 
-/** Save intent, never a match entitlement. Round 2 needs the verified Round 1 receipt. */
+export function canRememberCrownPreparation(state: DeltaState, book: CrownSeries | undefined) {
+  return Boolean(verifiedPendingCrownRound(state, book));
+}
+
+/** Save deliberate intent, never a match entitlement or an ordinary result. */
 export function durableCrownPreparation(state:DeltaState, book:CrownSeries | undefined, plan:MatchPlan): DurableCrownPreparation | undefined {
-  if (!earnedCrownSeriesContinuation(state,book)) return;
+  if (!canRememberCrownPreparation(state,book)) return;
   const visit = crownSeriesPreparation(state,book,plan);
   if (visit) return { version:1, frontier:state.cleared, ...visit };
 }
 
 export function restoreCrownPreparation(state:DeltaState, book:CrownSeries | undefined, saved:DurableCrownPreparation | undefined) {
   if (!saved || saved.version !== 1 || saved.frontier !== state.cleared ||
-      !earnedCrownSeriesContinuation(state,book)) return;
+      !verifiedPendingCrownRound(state,book)) return;
   return currentCrownSeriesPreparation(state,book,saved) && saved;
+}
+
+/** Before the first result, Home offers a return only on the player's explicit
+ * remembered exact plan. The previously earned Round 2 route is unchanged. */
+export function crownSeriesHomeContinuation(state: DeltaState, book: CrownSeries | undefined, saved: DurableCrownPreparation | undefined) {
+  const next = verifiedPendingCrownRound(state, book);
+  if (next?.round === 2) return next;
+  return next?.round === 1 && restoreCrownPreparation(state,book,saved) ? next : undefined;
 }
 
 /** Only the same career's current authority view may discard a consumed or cancelled preference. */

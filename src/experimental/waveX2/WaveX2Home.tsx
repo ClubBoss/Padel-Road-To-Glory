@@ -114,7 +114,7 @@ export function WaveX2Home({
   /** V0.2 incremental slice (flag-gated): its home tier drives the room art, and its panel replaces the cosmetic move and sponsor chip. */
   incremental?: { tier: number; tiers: number; panel: ReactNode };
   clubGoalLine?: string;
-  crownSeriesResume?: { round:2; rival:string; open:(keyboard:boolean)=>void };
+  crownSeriesResume?: { round:1 | 2; rival:string; open:(keyboard:boolean)=>void };
 }) {
   const tier = Math.max(0, Math.min(3, incremental ? incremental.tier : state.housing));
   const plate = resolveX2RoomPlate(tier);
