@@ -244,3 +244,47 @@ it('keeps the named past-series purchase target, gives a real reserve option, an
   expect(open).not.toHaveBeenCalled();
   expect(keep).not.toHaveBeenCalled();
 });
+
+describe('real zero-PP path from a missing collection item', () => {
+  const earlyWanted = '1:shoes:rare';
+  const earlyOwned = '1:shoes:common';
+  const lateWanted = '3:shoes:rare';
+  const lateOwned = '4:shoes:common';
+  const early = {...fresh, archive:{...fresh.archive!,owned:[earlyOwned] as typeof inventory.archive.owned,ppHalf:6}};
+  const late={...fresh,cleared:4,archive:{...fresh.archive!,owned:[earlyOwned,lateOwned] as typeof inventory.archive.owned,ppHalf:226,
+    equipped:{shoes:earlyOwned} as typeof inventory.archive.equipped}};
+  const inspect = (state: typeof fresh, model:Parameters<typeof CollectionPanel>[0]['initialPicked'], opt:Partial<Parameters<typeof CollectionPanel>[0]>={})=> {
+    const review = vi.fn();
+    const equip=vi.fn();
+    const buy=vi.fn();
+    const html = renderToStaticMarkup(<CollectionPanel initialOpen initialPicked={model} living reveal state={state}
+      ru={false} t={x=>x} disabled={false} onEquip={equip} onReviewOwned={review} openPastSeriesCase={buy} {...opt}/>);
+    expect(review).not.toHaveBeenCalled();
+    expect(equip).not.toHaveBeenCalled();
+    expect(buy).not.toHaveBeenCalled();
+    return html;
+  };
+  it('opens real owned comparison even before a case is affordable, and does not fake an equip or a draw',()=>{
+    const html=inspect(early,earlyWanted);
+    expect(html).toContain(`data-testid="wx-col-use-owned" data-model="${earlyOwned}"`);
+    expect(html).toContain('Compare owned option');
+    expect(html).toContain('0 PP');
+    expect(html).not.toContain('data-testid="wx-col-equip"');
+  });
+  it('shows the actual later owned improvement alongside the original legal case path',()=>{
+    const html=inspect(late,lateWanted);
+    const match = html.match(/data-testid="wx-col-use-owned" data-model="[^"]+"/)?.[0];
+    expect(match).toBe(`data-testid="wx-col-use-owned" data-model="${lateOwned}"`);
+    expect(html).toContain('data-testid="wx-col-review-past-case"');
+    expect(html).toContain('36 PP'); // unchanged tier-3 price
+    expect(html).not.toContain('data-testid="wx-past-series-buy"');
+  });
+  it('never substitutes a future, weaker, tuned-racket or frozen item',()=>{
+    const eq={...late,archive:{...late.archive,equipped:{shoes:lateOwned} as typeof late.archive.equipped}};
+    const tuned={...late,archive:{...late.archive,owned:['1:racket:common'] as typeof late.archive.owned,
+      racketChoiceV1:{} as NonNullable<typeof late.archive.racketChoiceV1>}};
+    for (const html of [inspect(early,'2:shoes:common'),inspect(eq,lateWanted),inspect(tuned,'2:racket:common'),
+      inspect(early,earlyWanted,{reviewSlot:'shorts'}),inspect(early,earlyWanted,{disabled:true}),
+      inspect(prepareDeltaMatch(early,false,'balanced'),earlyWanted)]) expect(html).not.toContain('data-testid="wx-col-use-owned"');
+  });
+});

@@ -39,6 +39,23 @@ export function collectionState(s: DeltaState, id: ModelId): CollectionState {
   return m.tier > current ? 'locked' : m.tier < current ? 'past' : 'missing';
 }
 
+/** A safe no-PP comparison, not a prediction of what a case will drop. */
+function ownedCollectionAlternative(state:DeltaState, wanted:ModelId) {
+  const archive=state.archive;
+  const target=archiveModel(wanted);
+  if (archive?.mode !== 'sport-stable' || state.draft || state.tour?.active ||
+      target.tier > archiveTier(state.cleared) || archive.owned.includes(wanted) ||
+      (target.slot === 'racket' && archive.racketChoiceV1)) return;
+  const interested = DELTA_AXES.reduce((axis,other) => target.bonus[other] > target.bonus[axis] ? other : axis);
+  if (compareToEquipped(archive.equipped,wanted).deltas[interested] <= 0) return;
+  return archive.owned.flatMap(id => {
+    if (archiveModel(id).slot !== target.slot) return [];
+    const comparison=compareToEquipped(archive.equipped,id);
+    return comparison.verdict === 'starter' || comparison.verdict === 'upgrade'
+      ? [{id,improvement:comparison.deltas[interested]}] : [];
+  }).sort((a,b) => b.improvement - a.improvement || a.id.localeCompare(b.id))[0]?.id;
+}
+
 export function collectionSummary(s: DeltaState) {
   const owned = s.archive?.owned ?? [];
   const prestige = ARCHIVE_TIERS.flatMap(tier => gradesFor(tier).map(grade =>
@@ -170,6 +187,8 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
     const mine = st === 'owned' || st === 'equipped';
     const origin = living && mine ? collectionOrigin(state, picked, t, ru) : undefined;
     const missingCurrent = living && st === 'missing';
+    const alternative = living && onReviewOwned && !disabled && (st === 'missing' || st === 'past') &&
+      (!reviewSlot || m.slot === reviewSlot) ? ownedCollectionAlternative(state,picked) : undefined;
     const pastQuote = view === 'slot' && living && openPastSeriesCase && !disabled && st === 'past'
       ? pastSeriesCaseQuote(state,m.tier) : undefined;
     const coveredSlots = missingCurrent ? basicCollectionSlots(owned, m.tier) : undefined;
@@ -199,6 +218,11 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
               : catalogArt ? t('Collection art · stats only on court.', 'Рисунок в коллекции · на корте меняются только характеристики.')
               : t('Slot icon · stats only, not drawn on court yet.', 'Значок слота · только характеристики, на корте пока не рисуется.')}
           </span>
+          {alternative && onReviewOwned && <button type="button" className="x2-btn is-small is-quiet"
+            style={{minHeight:44}} data-testid="wx-col-use-owned" data-model={alternative}
+            onClick={event => onReviewOwned(alternative,event.currentTarget)}>
+            {t('Compare owned option · 0 PP', 'Сравнить свой предмет · 0 PP')} · {archiveModelName(t,alternative)}
+          </button>}
           {living && st === 'missing' && onSeeCases && <button type="button" className="x2-btn is-small is-quiet"
             style={{minHeight:44}} data-testid="wx-col-see-cases" onClick={onSeeCases}>
             {t('See current cases', 'Смотреть текущие кейсы')}
