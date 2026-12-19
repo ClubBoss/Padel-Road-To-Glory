@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BASE_RACKET_V1, CONTROL_RACKET_V1, POWER_RACKET_V1 } from '../bplus/racketChoiceV1';
 import { incExtension } from '../incrementalV02/extension';
 import { clubhouseLiveIntegratedRpgEnabled } from '../livePractice/heroMasteryV1';
-import { RACKET_D23_RPG_V1 } from '../livePractice/simulation';
+import { RACKET_D23_RPG_V2 } from '../livePractice/simulation';
 import { CONVERGENCE_SCALE, executionForSetup, validLiveRacketVariantSetup } from '../livePractice/sportingSetup';
 import { availableSp } from '../../lib/legacies/progression';
 import { MemoryAuthority } from './authority';
@@ -11,15 +11,15 @@ import { decodeCandidate, encodeCandidate } from './candidateSave';
 import { preparedLiveSetup } from './deltaAdapter';
 import { checkpointScale } from './finishCareer';
 import { restoreCheckpoint } from './isolation';
-import { D23_RPG_KERNEL_V1, LiveMatchRecorder, verifyLiveRecord } from './record';
+import { D23_RPG_KERNEL_V2, LiveMatchRecorder, verifyLiveRecord } from './record';
 
 // DISPOSABLE ENGINEERING FIXTURE: a fresh in-memory career created by this test only.
 // Every point, award and choice below is produced by the real authority from zero; nothing
 // here is an owner save or earned progression of a real player.
 const now = 1797000023000;
 const extension = incExtension('phase2-200', 2);
-const integrated = (store: MemoryAuthority, flag = true) =>
-  new CandidateCareer(store, true, true, extension, true, false, { integratedRpgV1: flag });
+const integrated = (store: MemoryAuthority, flag = true, changeover = false) =>
+  new CandidateCareer(store, true, true, extension, true, false, { integratedRpgV1: flag, liveChangeover: changeover });
 const racketOnly = (store: MemoryAuthority) =>
   new CandidateCareer(store, true, true, extension, true, false, { racketChoiceV1: true });
 const setupOf = (snapshot: Awaited<ReturnType<CandidateCareer['open']>>) =>
@@ -51,15 +51,15 @@ describe('D23 Integrated Sporting RPG v1 authority', () => {
 
   it('develops, specializes, equips an earned racket model and plays verified Live in one save', async () => {
     const store = new MemoryAuthority();
-    const g = integrated(store);
+    const g = integrated(store, true, true);
 
     // 1. Every admitted ordinary Live set is bound to the integrated kernel, even before any option.
     const first = await playOne(g);
-    expect(first.prep.save.delta.draft?.heroMasteryV1).toBe(2);
-    expect(executionForSetup(first.setup, CONVERGENCE_SCALE)).toBe(RACKET_D23_RPG_V1);
+    expect(first.prep.save.delta.draft?.heroMasteryV1).toBe(3);
+    expect(executionForSetup(first.setup, CONVERGENCE_SCALE)).toBe(RACKET_D23_RPG_V2);
     expect(first.setup.opponentPolicyV1).toBeDefined(); // the existing rival profile roster, unchanged
     expect(first.setup.progression?.tendency).toBeUndefined();
-    expect(first.record.kernelVersion).toBe(D23_RPG_KERNEL_V1);
+    expect(first.record.kernelVersion).toBe(D23_RPG_KERNEL_V2);
     expect(verifyLiveRecord(first.record)).toMatchObject({ ok: true });
 
     // 2. Earned racket offer from the real first-win case, then the integrated-only Power model.
@@ -91,7 +91,7 @@ describe('D23 Integrated Sporting RPG v1 authority', () => {
     expect(await g.write(equipped, { type: 'prepare', args: [false, 'balanced'] })).toBe('applied');
     const staged = await g.open(now);
     const setup = setupOf(staged);
-    expect(setup.heroMasteryV1).toBe(2);
+    expect(setup.heroMasteryV1).toBe(3);
     expect(setup.progression?.tendency).toBe('net_attacker');
     expect(setup.racketVariantV1).toBe(POWER_RACKET_V1);
     const { racketChoiceV1: _choice, ...plainArchive } = staged.save.delta.archive!;
@@ -102,16 +102,21 @@ describe('D23 Integrated Sporting RPG v1 authority', () => {
     // 5. Interrupt, resume from the saved checkpoint, finish, verify and settle exactly once.
     const rec = new LiveMatchRecorder(setup, CONVERGENCE_SCALE);
     const advance = () => { const p = rec.newPoint(); while (!p.result && rec.withinBudget(p)) p.step(null); rec.complete(p); };
-    advance();
+    while (!rec.changeoverAvailable && !rec.finished) advance();
+    expect(rec.changeoverAvailable).toBe(true);
     expect(await g.write(staged, { type: 'checkpoint', checkpoint: rec.checkpoint() })).toBe('applied');
-    const resumed = await integrated(store, false).open(now);
+    const beforeChange = await g.open(now);
+    expect(rec.chooseChangeover('patient_defense')).toBe(true);
+    expect(await g.write(beforeChange, { type: 'checkpoint', checkpoint: rec.checkpoint() })).toBe('applied');
+    const resumed = await integrated(store, true, true).open(now);
     const cp = resumed.save.interrupted!.checkpoint;
-    expect(cp.heroMasteryV1).toBe(2);
+    expect(cp.heroMasteryV1).toBe(3);
     expect(checkpointScale(setupOf(resumed), cp)).toBe(CONVERGENCE_SCALE);
     expect(restoreCheckpoint(cp, setupOf(resumed), CONVERGENCE_SCALE)?.checkpoint()).toEqual(cp);
     while (!rec.finished) advance();
     const final = rec.build();
-    expect(final.kernelVersion).toBe(D23_RPG_KERNEL_V1);
+    expect(final.kernelVersion).toBe(D23_RPG_KERNEL_V2);
+    expect(final.changeover?.plan).toBe('patient_defense');
     expect(verifyLiveRecord(final)).toMatchObject({ ok: true });
     expect(verifyLiveRecord({ ...final, kernelVersion: 'live-kernel-d23-hero-soft-angle-v1' })).toMatchObject({ ok: false, reason: 'kernel_mismatch' });
     expect(await g.write(resumed, { type: 'checkpoint', checkpoint: rec.checkpoint(), finished: final })).toBe('applied');
@@ -120,7 +125,7 @@ describe('D23 Integrated Sporting RPG v1 authority', () => {
     const warm = await g.open(now);
     expect(encodeCandidate(warm.save)).toBe(warm.row.payload);
     expect(warm.save.rpg).toMatchObject({ learnedNetRush: true, activeNetRush: true });
-    expect(warm.save.result).toMatchObject({ source: 'live', record: { setup: { racketVariantV1: POWER_RACKET_V1, heroMasteryV1: 2 } } });
+    expect(warm.save.result).toMatchObject({ source: 'live', record: { setup: { racketVariantV1: POWER_RACKET_V1, heroMasteryV1: 3 } } });
 
     // 6. Unequipping refunds the point; the next preparation drops the option.
     expect(await g.write(warm, { type: 'toggle-net-rush' })).toBe('applied');

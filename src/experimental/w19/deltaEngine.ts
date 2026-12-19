@@ -261,7 +261,7 @@ export interface DeltaMatchDraft extends DeltaEncounter {
   /** Live-only formation, never the canonical side-fit input. Omitted from legacy drafts. */
   readonly courtSideV1?: 'left' | 'right';
   /** Optional D23 Live-only hero execution. Never part of Quick. */
-  readonly heroMasteryV1?: 1 | 2;
+  readonly heroMasteryV1?: 1 | 2 | 3;
   readonly opponentPolicyV1?: import('../livePractice/opponentPolicyV1').OpponentPolicyV1;
   plan: MatchPlan;
   selected?: MatchPlan;

@@ -1,5 +1,5 @@
 import { awardRacketChoiceV1, hasLiveRacketVariantV1, hasRacketChoiceV1 } from '../bplus/racketChoiceV1';
-import { hasHeroMasteryMark, isNamedOrdinaryPair, matchesHeroMasteryMark } from '../livePractice/heroMasteryV1';
+import { hasHeroMasteryMark, isIntegratedRpgMark, isNamedOrdinaryPair, matchesHeroMasteryMark } from '../livePractice/heroMasteryV1';
 import { hasOpponentPolicyMark, matchesOpponentPolicyMark } from '../livePractice/opponentPolicyV1';
 import { readTrialPartner, matchesTrialState, type VerifiedTrialPartner } from './verifiedTrialPartner';
 import { readCrownSeries, type CrownSeries } from '../livingWorld7/postCrownSeries';
@@ -120,7 +120,7 @@ export function applyCandidateLive(save: CandidateSave, record: LiveMatchRecord,
     draft && !draft.champion && !draft.arenaEvent && !save.delta.tour?.active && !save.delta.trialPartner &&
     !save.crownSeries?.active && draft.partnerId === save.delta.athlete.selectedPartnerId &&
     isNamedOrdinaryPair(save.delta.cleared,draft.rivalName) &&
-    (draft.heroMasteryV1 === 2 || (!hasHeroMasteryMark(draft) && !hasOpponentPolicyMark(draft)));
+    (isIntegratedRpgMark(draft.heroMasteryV1) || (!hasHeroMasteryMark(draft) && !hasOpponentPolicyMark(draft)));
   const archive = offerPermitted && save.delta.archive && next.archive
     ? awardRacketChoiceV1(save.delta.archive,next.archive,next.matchSeq,record.matchId) : next.archive;
   return { ...save, delta: archive === next.archive ? next : {...next,archive}, reservation: null, interrupted: null,
@@ -325,7 +325,7 @@ export function decodeCandidate(raw: string): CandidateSave | null {
       if (opponent || racket || hasHeroMasteryMark(setup) || hasHeroMasteryMark(checkpoint) ||
           hasHeroMasteryMark(finished) || hasHeroMasteryMark(finished?.setup)) {
         if (!matches || checkpoint.setupDigest !== setupDigestOf(setup,CONVERGENCE_SCALE) ||
-            ((opponent || racket) && Object.hasOwn(checkpoint,'changeover')) ||
+            (setup.heroMasteryV1 !== 3 && (opponent || racket) && Object.hasOwn(checkpoint,'changeover')) ||
             (finished && ((racket && setup.racketVariantV1 !== finished.setup?.racketVariantV1) || !matchesHeroMasteryMark(setup,finished.setup) || !matchesOpponentPolicyMark(setup,finished.setup) ||
               finished.slot !== checkpoint.slot || finished.setupDigest !== checkpoint.setupDigest ||
               digestOf(finished.attempts) !== digestOf(checkpoint.attempts) || !verifyLiveRecord(finished).ok))) return null;

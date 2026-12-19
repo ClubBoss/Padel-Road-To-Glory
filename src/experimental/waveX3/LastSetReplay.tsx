@@ -3,6 +3,7 @@ import type { MatchScoreState } from '../../core/match/contracts';
 import type { PracticeMatch } from '../../core/match/practiceMatch';
 import { verifyLiveRecord, type LiveMatchRecord } from '../liveSettlement/record';
 import type { LivePoint } from '../livePractice/liveObjectives';
+import { canReviewTitleFinalLivePoint } from '../livePractice/titleFinalCourt';
 import { CONVERGENCE_SCALE } from '../livePractice/sportingSetup';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { isDecisiveGlassReturn, pointFeedback } from './playtestFeedback';
@@ -46,6 +47,14 @@ export function pairRoleCounts(points: readonly Pick<LivePoint, 'events'>[]) {
 
 export function reviewOrdinarySet(live: LiveMatchRecord, t: T) {
   if (!canReviewOrdinaryLivePoint(live, true)) return;
+  const replay = verifyLiveRecord(live);
+  if (!replay.ok || !replay.points.length) return;
+  return { final: reviewedFrames(live, replay.points.slice(-1), t)[0]?.feedback,
+    roles: pairRoleCounts(replay.points) };
+}
+
+export function reviewClubLiveSet(live: LiveMatchRecord, t: T) {
+  if (!canReviewOrdinaryLivePoint(live, true) && !canReviewTitleFinalLivePoint(live, true)) return;
   const replay = verifyLiveRecord(live);
   if (!replay.ok || !replay.points.length) return;
   return { final: reviewedFrames(live, replay.points.slice(-1), t)[0]?.feedback,

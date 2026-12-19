@@ -95,7 +95,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
     new URLSearchParams(location.search), playtest && living && premium2 && convergence) &&
     changeoverPilotEnabled(new URLSearchParams(location.search)));
   // D23 Integrated Sporting RPG v1: one candidate composing hero mastery, rival profiles and racket models.
-  const [integratedRpgV1] = useState(() => closure && inc2 && inc2V2 && !liveChangeover &&
+  const [integratedRpgV1] = useState(() => closure && inc2 && inc2V2 &&
     clubhouseUxEnabled(location.pathname,new URLSearchParams(location.search),playtest && living && premium2 && convergence) &&
     clubhouseLiveIntegratedRpgEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)));
   const [heroMasteryV1] = useState(() => closure && inc2 && inc2V2 && !liveChangeover && !integratedRpgV1 &&
@@ -517,7 +517,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
     } : undefined;
     if (ux === 'wave-x2' || ux === 'wave-x3') {
       return <Suspense fallback={living ? <main className={frame}><p role="status">{t('Opening your career…', 'Открываем карьеру…')}</p></main> : null}>
-        {liveChangeover && <aside role="note" className="text-sm p-3 bg-slate-900 text-white" data-testid="changeover-pilot-notice">
+        {liveChangeover && !integratedRpgV1 && <aside role="note" className="text-sm p-3 bg-slate-900 text-white" data-testid="changeover-pilot-notice">
           {t('Live changeover pilot · separate local career. Your normal save is untouched.', 'Пилот смены тактики · отдельная локальная карьера. Обычное сохранение не затронуто.')}
           {' '}<a className="underline inline-block min-h-11" href={normalCareerHref}>{t('Back to normal career','К обычной карьере')}</a>
         </aside>}

@@ -15,6 +15,46 @@ const roster: Readonly<Partial<Record<string, OpponentPolicyV1['far']>>> = {
   'Santi & Clara': ['control_player', 'power_finisher'],
 };
 
+/** Named Club Champions mapped to the same reusable 6 D23 profiles (read-only metadata & future title kernel). */
+const championRoster: Readonly<Partial<Record<string, OpponentPolicyV1['far']>>> = {
+  'Inez & Dani': ['power_finisher', 'control_player'],
+  'Camila & Diego': ['net_attacker', 'control_player'],
+  'Valeria & Tomas': ['defensive_retriever', 'lob_specialist'],
+  'Helena & Marco': ['net_attacker', 'power_finisher'],
+};
+
+type T = (en: string, ru: string) => string;
+
+/** Read-only lookup of the ordered D23 profile pair for any named club pair (ordinary or champion). */
+export function d23RivalProfilePair(rivalName: string): OpponentPolicyV1['far'] | undefined {
+  if (Object.hasOwn(roster, rivalName)) return roster[rivalName];
+  if (Object.hasOwn(championRoster, rivalName)) return championRoster[rivalName];
+  return undefined;
+}
+
+function profileTrait(profile: OpponentProfileId, t: T): string {
+  switch (profile) {
+    case 'net_attacker': return t('attacks short front-corner volleys', 'атакует короткими ударами с лёта в передние углы');
+    case 'defensive_retriever': return t('digs balls deep off the glass and lobs under pressure', 'глубоко возвращает от стекла и поднимает свечу под давлением');
+    case 'lob_specialist': return t('lobs deep over net rushers', 'перебрасывает глубокой свечой при выходе к сетке');
+    case 'power_finisher': return t('drives deep volleys and finishes overheads with smashes', 'бьёт глубоко с лёта и завершает высокие мячи смэшем');
+    case 'control_player': return t('places deep bandejas and patient corners', 'контролирует высокие мячи бандехой и бьёт в глубокие углы');
+    case 'all_rounder': return t('plays balanced all-court rallies', 'играет ровно по всему корту');
+  }
+}
+
+/** Concise 1-line sporting identity for named pairs with distinct D23 profiles (returns undefined for Mia & Leo all-rounders). */
+export function d23RivalProfileBrief(rivalName: string, t: T): string | undefined {
+  const pair = d23RivalProfilePair(rivalName);
+  if (!pair || (pair[0] === 'all_rounder' && pair[1] === 'all_rounder')) return undefined;
+  const parts = rivalName.split(' & ');
+  if (parts.length !== 2) return undefined;
+  const [first, second] = parts;
+  if (pair[0] === 'all_rounder') return `${second} ${profileTrait(pair[1], t)}.`;
+  if (pair[1] === 'all_rounder') return `${first} ${profileTrait(pair[0], t)}.`;
+  return `${first} ${profileTrait(pair[0], t)}; ${second} ${profileTrait(pair[1], t)}.`;
+}
+
 type RivalSetup = Pick<SportingSetup, 'champion' | 'bo3Leg' | 'frontierIndex' | 'rivalName'>;
 
 /** Only the caller can affirm existing ordinary Live admission at new match preparation.

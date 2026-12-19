@@ -11,7 +11,7 @@ export function changeoverPilotEnabled(q: URLSearchParams): boolean {
     !['proof','offline','localoffline','savekey','entry','cup','arena'].some(key => q.has(key));
 }
 export function changeoverSetupAllowed(setup: SportingSetup, scale: ScaleId): boolean {
-  return scale === CONVERGENCE_SCALE && setup.champion === false && !setup.bo3Leg &&
+  return setup.heroMasteryV1 !== 2 && scale === CONVERGENCE_SCALE && setup.champion === false && !setup.bo3Leg &&
     Number.isSafeInteger(setup.frontierIndex) && setup.frontierIndex >= 0 && setup.frontierIndex < FRONTIERS.length - 1 &&
     (setup.styles?.near === 'balanced' || setup.styles?.near === 'attacking' || setup.styles?.near === 'defensive') &&
     (setup.styles?.far === 'balanced' || setup.styles?.far === 'attacking' || setup.styles?.far === 'defensive') &&

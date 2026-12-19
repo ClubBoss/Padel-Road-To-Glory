@@ -1696,6 +1696,7 @@ export function WaveX2CareerView({
           </p>}
         {tab === 'matchday' && (
           <WaveX2Matchday
+            integratedSporting={integratedRpg}
             clubhouse={clubhouse}
             academyPractice={academyPractice}
             academyRematchCue={academyRematchCue}

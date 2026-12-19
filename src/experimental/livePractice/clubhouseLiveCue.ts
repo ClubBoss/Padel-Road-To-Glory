@@ -1,4 +1,4 @@
-import type { Athlete, PracticeEvent } from './simulation';
+import type { ActorId, Athlete, PracticeEvent } from './simulation';
 
 /** Same recorded collision drives the compact cue; terminal events own their own readout. */
 export function clubhouseGlassCue(event: Extract<PracticeEvent, { kind: 'surface' }>, pointEnded: boolean) {
@@ -133,4 +133,29 @@ export function liveRallyCounterVisible(input: {
   if (input.aimLabel || input.showAimHoldCue || input.releaseHint) return false;
   if (input.priority === 'cue' || isManualResolutionCue(input.cue)) return false;
   return true;
+}
+
+export type RallyShotCueKind = 'lob' | 'bandeja' | 'smash';
+
+/** Authoritative in-rally shot readout for Clubhouse live courts (lob, bandeja, smash).
+ * Subordinate to Manual resolution and off-glass recovery cues; never triggers on serves. */
+export function rallyShotCue(
+  event: PracticeEvent,
+  eligible: boolean,
+  pointEnded: boolean,
+): { readonly cue: RallyShotCueKind; readonly actor: ActorId } | undefined {
+  if (!eligible || pointEnded || event.kind !== 'stroke' || event.incoming <= 0 || event.offGlass) return;
+  if (event.action === 'bandeja') return { cue: 'bandeja', actor: event.actor };
+  if (event.action === 'smash') return { cue: 'smash', actor: event.actor };
+  if (event.action === 'lob') return { cue: 'lob', actor: event.actor };
+}
+
+/** Local to the current live shot cue; clears immediately on pause, end, ready, or cue replacement. */
+export function mergeShotCueActor(
+  previous: ActorId | undefined,
+  change: { cue?: string; shotActor?: ActorId; phase?: string },
+): ActorId | undefined {
+  if (change.phase !== undefined && change.phase !== 'live') return;
+  if (!('cue' in change)) return previous;
+  return change.cue === 'lob' || change.cue === 'bandeja' || change.cue === 'smash' ? change.shotActor : undefined;
 }

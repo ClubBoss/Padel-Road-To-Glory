@@ -6,6 +6,7 @@ import { academyHref } from '../livePractice/glassAcademy';
 import { MatchdayLiveKit } from './MatchdayLiveKit';
 import { activeTourBrief } from './activeTourBrief';
 import { tourFormatBrief } from './tourFormatBrief';
+import { d23RivalProfileBrief } from '../livePractice/d23RivalAdapter';
 import { matchupRead } from './matchupRead';
 import { arenaPlanRecall } from './arenaPlanRecall';
 import { arenaCupWinGoal } from './livingCareerProgress';
@@ -67,6 +68,7 @@ const LIVE_STRENGTH = {
 export { livingArenaAvailable } from './waveX2Model';
 
 export function WaveX2Matchday({
+  integratedSporting = false,
   isX3 = false,
   playtest = false,
   premiumProgram = false,
@@ -115,6 +117,7 @@ export function WaveX2Matchday({
   onStartTour,
   onCancelTour,
 }: {
+  integratedSporting?: boolean;
   isX3?: boolean;
   playtest?: boolean;
   premiumProgram?: boolean;
@@ -182,7 +185,11 @@ export function WaveX2Matchday({
     candidateDraft?.selected && !candidateDraft.champion && !candidateDraft.arenaEvent && !state.tour?.active &&
     candidateDraft.seq === state.matchSeq + 1 && candidateDraft.frontierIndex === state.cleared &&
     FRONTIERS[state.cleared]?.ordinaryRivals.some(rival => rival.name === candidateDraft.rivalName));
-  const needsDiscardConfirmation = Boolean(safeDraftExit && (checkpoint?.attempts.length || protectOrdinaryLiveDraft));
+  const protectTitleLiveDraft = Boolean(safeDraftExit && clubhouse && playtest && living && premiumProgram && canPlayLive &&
+    candidateDraft?.selected && candidateDraft.champion && !candidateDraft.arenaEvent && !state.tour?.active &&
+    candidateDraft.seq === state.matchSeq + 1 && candidateDraft.frontierIndex === state.cleared &&
+    FRONTIERS[state.cleared]?.champion.name === candidateDraft.rivalName);
+  const needsDiscardConfirmation = Boolean(safeDraftExit && (checkpoint?.attempts.length || protectOrdinaryLiveDraft || protectTitleLiveDraft));
   useEffect(() => {
     if (!focusAfterDiscard.current || state.draft || disabled) return;
     focusAfterDiscard.current = false;
@@ -268,6 +275,12 @@ export function WaveX2Matchday({
     !draft && !invalid && !disabled && !pending && !isTitle && !arenaEvent && !intent?.elite && !tour &&
     state.archive?.mode === 'sport-stable' && Boolean(state.development && intent?.live &&
       intent.ordinaryName === rivalName && FRONTIERS[state.cleared]?.ordinaryRivals.some(r => r.name === rivalName));
+  const titleFinalLive = Boolean(isTitle && live && !arenaEvent && !allCleared && !tour && !selection.elite &&
+    FRONTIERS[state.cleared]?.champion.name === rivalName);
+  const titleFinalDraft = Boolean(draft?.champion && !draft.arenaEvent && canPlayLive && !allCleared && !tour &&
+    FRONTIERS[draft.frontierIndex]?.champion.name === draft.rivalName);
+  const showTitleLiveNote = Boolean((liveOnly || integratedSporting) && clubhouse && matchProgram && titleFinalLive && !draft && !invalid && !disabled && !pending &&
+    state.archive?.mode === 'sport-stable' && state.development);
   const paceScope = sessionPace && showSessionNote && state.cleared < FRONTIERS.length - 1
     ? JSON.stringify([state.athlete.createdAtMs, state.matchSeq, state.cleared, rivalName, partner.id, receivingSide, plan]) : undefined;
   const [pace, setPace] = useState<{ scope?: string; faster: boolean }>({ faster:false });
@@ -334,11 +347,13 @@ export function WaveX2Matchday({
         : t('You can play this set, but a win with this plan won’t count toward the Styles Tour.',
           'Сыграть можно, но победа с этим планом не засчитается в Тур стилей.')
     : undefined;
-  const otherPlan = pairPlan ? (pairPlan.rivalStyle === 'defensive'
+  const rivalProfileBrief = integratedSporting && pairPlan && !draft && !isTitle && !arenaEvent && !tour && !selection.elite ? d23RivalProfileBrief(rivalName, t) : undefined;
+  const baseOtherPlan = pairPlan ? (pairPlan.rivalStyle === 'defensive'
     ? t(`${rivalName} tend to set up deeper.`, `${rivalName} чаще располагаются в глубине.`)
     : pairPlan.rivalStyle === 'attacking'
       ? t(`${rivalName} tend to set up closer to the net.`, `${rivalName} чаще располагаются ближе к сетке.`)
       : t(`${rivalName} adjust their depth to your pair’s positioning.`, `${rivalName} меняют глубину в зависимости от позиции вашей пары.`)) : undefined;
+  const otherPlan = baseOtherPlan && rivalProfileBrief ? `${baseOtherPlan} ${rivalProfileBrief}` : baseOtherPlan;
   const prepRead = pairPlan?.strengths
     ? t('Each player’s strength. You: ', 'Сильная сторона каждого. Вы: ') + LIVE_STRENGTH[lang][pairPlan.strengths.hero]
       + `. ${pairPlan.partnerName}: ${LIVE_STRENGTH[lang][pairPlan.strengths.partner]}.`
@@ -617,7 +632,7 @@ export function WaveX2Matchday({
           <strong>{t('Your pair', 'Ваша пара')}:</strong> {LIVE_PLAN_HINT[lang][displayPlan]}<br />
           <span data-testid="wx-live-pair-style">{otherPlan}</span>
           {prepRead && <><br /><span data-testid="wx-live-pair-strengths">{prepRead}</span></>}
-          <br /><strong>{t('Watch the rally', 'В розыгрыше')}:</strong> <span data-testid="wx-live-matchup-read">{matchupRead(displayPlan, freshMatchup.rivalStyle, t)}</span>
+          <br /><strong>{t('Watch the rally', 'В розыгрыше')}:</strong> <span data-testid="wx-live-matchup-read">{matchupRead(displayPlan, freshMatchup.rivalStyle, t, rivalProfileBrief ? rivalName : undefined)}</span>
           {quickRecall && <><br /><span data-testid="wx-live-quick-recall">
             {t(`Last Quick set: lost ${quickRecall.score} · ${PLAN_LABELS[lang][quickRecall.tactic]}.`,
               `Последний быстрый сет: поражение ${quickRecall.score} · ${PLAN_LABELS[lang][quickRecall.tactic]}.`)}{' '}
@@ -861,7 +876,7 @@ export function WaveX2Matchday({
             </div>}
             {live ? (
               <button type="button" className="x2-cta is-block" data-testid="wx-play-now" ref={nextPlay}
-                aria-describedby={[clubStakes && 'wx-club-match-stakes', showSessionNote && 'wx-live-session-note'].filter(Boolean).join(' ') || undefined}
+                aria-describedby={[clubStakes && 'wx-club-match-stakes', showSessionNote && 'wx-live-session-note', showTitleLiveNote && 'wx-title-live-note'].filter(Boolean).join(' ') || undefined}
                 disabled={disabled || pending || invalid} onClick={() => onPlay(selection, quicker ? 3 : undefined)}>
                 <Play size={18} aria-hidden="true" />
                 {!pending && launchPreparation
@@ -877,7 +892,11 @@ export function WaveX2Matchday({
             {showSessionNote && <p className="x2-small" id="wx-live-session-note" data-testid="wx-live-session-note">
               {t('Pause and leave to continue later from the saved score.', 'Поставьте сет на паузу и выйдите, чтобы потом продолжить с сохранённого счёта.')}
             </p>}
-            {live && !liveOnly && (
+            {showTitleLiveNote && <p className="x2-small" id="wx-title-live-note" data-testid="wx-title-live-note">
+              {t('Played live in Auto (1×–3×) or Manual. Pause and leave anytime to resume from the saved score.',
+                'Финал проходит на корте в Авто (1×–3×) или вручную. Пауза сохраняет счёт для продолжения.')}
+            </p>}
+            {live && !liveOnly && !(integratedSporting && titleFinalLive) && (
               <button type="button" className="x2-btn is-quiet" data-testid="wx-quick-result" disabled={disabled || pending || invalid} onClick={() => onQuick(selection)}>
                 <FastForward size={15} aria-hidden="true" />
                 {t('Quick result', 'Быстрый результат')}
@@ -900,7 +919,7 @@ export function WaveX2Matchday({
               </button>
             ) : (
               <div className="x2-row">
-                {(!liveOnly || !canPlayLive) && <button type="button" className={canPlayLive ? 'x2-btn is-quiet' : 'x2-cta is-block'} data-testid="wx-canonical-result" disabled={disabled} onClick={onCanonical}>
+                {((!liveOnly && !(integratedSporting && titleFinalDraft)) || !canPlayLive) && <button type="button" className={canPlayLive ? 'x2-btn is-quiet' : 'x2-cta is-block'} data-testid="wx-canonical-result" disabled={disabled} onClick={onCanonical}>
                   <FastForward size={15} aria-hidden="true" />
                   {t('Quick result', 'Быстрый результат')}
                 </button>}
@@ -926,11 +945,11 @@ export function WaveX2Matchday({
           aria-labelledby="living-discard-title" aria-describedby="living-discard-note">
           <div className="living-discard-content">
             <h2 id="living-discard-title">{t('Discard this set?', 'Удалить этот сет?')}</h2>
-            {protectOrdinaryLiveDraft && <p data-testid="wx-discard-preparation">
+            {(protectOrdinaryLiveDraft || protectTitleLiveDraft) && <p data-testid="wx-discard-preparation">
               {draft.rivalName} · {PLAN_LABELS[lang][draft.selected ?? draft.plan]} · {draft.courtSideV1 === 'left' ? t('Receive left', 'Приём слева')
                 : draft.courtSideV1 === 'right' ? t('Receive right', 'Приём справа') : t('Default formation', 'Обычная расстановка')}
             </p>}
-            <p id="living-discard-note">{protectOrdinaryLiveDraft && !liveCheckpointProblem && !checkpoint?.attempts.length
+            <p id="living-discard-note">{(protectOrdinaryLiveDraft || protectTitleLiveDraft) && !liveCheckpointProblem && !checkpoint?.attempts.length
               ? t('The saved setup will be discarded. No point attempts are recorded.', 'Подготовка будет удалена. Сыгранных попыток пока не записано.')
               : t('Saved progress in this set will be lost.', 'Сохранённый прогресс в этом сете будет потерян.')}</p>
             <button type="button" autoFocus className="x2-cta is-block" data-testid="wx-discard-keep"

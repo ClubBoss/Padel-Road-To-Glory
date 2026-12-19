@@ -107,9 +107,11 @@ export const RACKET_D23_RIVAL_PLACEMENT_V1 = 'racket-d23-rival-placement-v1' as 
  * optional frozen rival placement policy, and the recorded effective racket vector. New replay identity;
  * every earlier version above stays byte-identical. Ordinary career Live only. */
 export const RACKET_D23_RPG_V1 = 'racket-d23-rpg-v1' as const;
-export type RacketVersion = typeof RACKET_D23_RPG_V1 | typeof RACKET_D23_RIVAL_PLACEMENT_V1 | typeof RACKET_D23_HERO_SOFT_ANGLE_V1 | typeof RACKET_SOFT_ANGLE_A1 | typeof RACKET_CONVERGENCE_V1 | typeof RACKET_POWER_V1 | typeof RACKET_V1 | typeof RACKET_HELD_V1 | typeof RACKET_PREP_B | typeof RACKET_PREP_C | typeof RACKET_CAPABILITY_V1 | typeof RACKET_COORDINATION_V1;
+export const RACKET_D23_RPG_V2 = 'racket-d23-rpg-v2' as const;
+export const RACKET_D23_RIVAL_PROFILES_V1 = 'racket-d23-rival-profiles-v1' as const;
+export type RacketVersion = typeof RACKET_D23_RPG_V2 | typeof RACKET_D23_RIVAL_PROFILES_V1 | typeof RACKET_D23_RPG_V1 | typeof RACKET_D23_RIVAL_PLACEMENT_V1 | typeof RACKET_D23_HERO_SOFT_ANGLE_V1 | typeof RACKET_SOFT_ANGLE_A1 | typeof RACKET_CONVERGENCE_V1 | typeof RACKET_POWER_V1 | typeof RACKET_V1 | typeof RACKET_HELD_V1 | typeof RACKET_PREP_B | typeof RACKET_PREP_C | typeof RACKET_CAPABILITY_V1 | typeof RACKET_COORDINATION_V1;
 export const isCapability = (v?: RacketVersion) => v === RACKET_CAPABILITY_V1 || isCoordination(v);
-export const isCoordination = (v?: RacketVersion) => v === RACKET_D23_RPG_V1 || v === RACKET_D23_RIVAL_PLACEMENT_V1 || v === RACKET_D23_HERO_SOFT_ANGLE_V1 || v === RACKET_SOFT_ANGLE_A1 || v === RACKET_CONVERGENCE_V1 || v === RACKET_COORDINATION_V1 || v === RACKET_POWER_V1;
+export const isCoordination = (v?: RacketVersion) => v === RACKET_D23_RPG_V2 || v === RACKET_D23_RIVAL_PROFILES_V1 || v === RACKET_D23_RPG_V1 || v === RACKET_D23_RIVAL_PLACEMENT_V1 || v === RACKET_D23_HERO_SOFT_ANGLE_V1 || v === RACKET_SOFT_ANGLE_A1 || v === RACKET_CONVERGENCE_V1 || v === RACKET_COORDINATION_V1 || v === RACKET_POWER_V1;
 export const isPreparation = (v?: RacketVersion) => v === RACKET_PREP_B || v === RACKET_PREP_C || isCapability(v);
 export const PREP_TICKS = 24;
 const AIM_HYSTERESIS = 46 / 256;
@@ -186,7 +188,7 @@ export interface Athlete extends Direction {
 export interface Terminal { kind: 'winner' | 'unforced_error' | 'forced_error' | 'service_fault'; actor: ActorId; team: Team; action: AthleteActionKind }
 export type PracticeEvent =
   | ({ kind: 'surface'; tick: number } & Contact)
-  | { kind: 'stroke'; tick: number; actor: ActorId; action: AthleteActionKind; x: number; y: number; z: number; reach: number; offGlass: boolean; speed: number; stretch: number; incoming: number; clubRivalLift?: true; requested?: Gesture; resolved?: Gesture | 'auto'; contextual?: ContextualContact; target?: Direction; preparation?: number; recoveryTicks?: number; reserve?: number; softAngle?: { fromDepth:number;toDepth:number }; tendency?: HeroTendency; powerAttack?: { availablePace: number; timeSaved: number } }
+  | { kind: 'stroke'; tick: number; actor: ActorId; action: AthleteActionKind; x: number; y: number; z: number; reach: number; offGlass: boolean; speed: number; stretch: number; incoming: number; clubRivalLift?: true; requested?: Gesture; resolved?: Gesture | 'auto'; contextual?: ContextualContact; target?: Direction; preparation?: number; recoveryTicks?: number; reserve?: number; softAngle?: { fromDepth:number;toDepth:number }; tendency?: HeroTendency; rivalDecision?: D23RivalIntent; powerAttack?: { availablePace: number; timeSaved: number } }
   | ({ kind: 'point'; tick: number; terminal?: Terminal } & PointResult)
   | { kind: 'serve'; tick: number; actor: ActorId; attempt: 1 | 2; deuce: boolean; x: number; y: number; z: number; speed: number; requested?: Gesture }
   | { kind: 'authority'; tick: number; authority: Authority; x: number; z: number; vx: number; vz: number }
@@ -456,12 +458,12 @@ export class PracticePoint {
   declare readonly opponentPolicyV1?: OpponentPolicyV1;
 
   constructor(readonly scenario: ScenarioId, readonly seed = DEFAULT_SEED, readonly styles: Styles = { near: 'balanced', far: 'balanced' }, readonly builds: Builds = {}, readonly receiver: Team = 'near', readonly serve?: ServeSpec, readonly racketVersion?: RacketVersion, readonly clubRivalReply?: 'lift', opponentPolicy?: OpponentPolicyV1) {
-    if (racketVersion === RACKET_D23_RIVAL_PLACEMENT_V1 || (racketVersion === RACKET_D23_RPG_V1 && opponentPolicy !== undefined)) {
+    if (racketVersion === RACKET_D23_RIVAL_PLACEMENT_V1 || racketVersion === RACKET_D23_RIVAL_PROFILES_V1 || racketVersion === RACKET_D23_RPG_V2 || (racketVersion === RACKET_D23_RPG_V1 && opponentPolicy !== undefined)) {
       const frozen = readOpponentPolicyV1(opponentPolicy);
       if (!frozen || clubRivalReply) throw new Error('Unsupported opponent policy point');
       this.opponentPolicyV1 = frozen;
     } else if (opponentPolicy !== undefined) throw new Error('Opponent policy kernel mismatch');
-    if (racketVersion !== RACKET_D23_RPG_V1 && builds.alex?.progression?.tendency !== undefined) throw new Error('A hero tendency needs the integrated RPG kernel');
+    if (racketVersion !== RACKET_D23_RPG_V1 && racketVersion !== RACKET_D23_RPG_V2 && builds.alex?.progression?.tendency !== undefined) throw new Error('A hero tendency needs the integrated RPG kernel');
     const start = SCENARIO_START[scenario === 'serve' ? 'reach' : scenario];
     // A far-side reception is the same start rotated half a turn: the near pair feeds, the far pair receives.
     const flip = receiver === 'far' ? -1 : 1;
@@ -704,6 +706,10 @@ export class PracticePoint {
       const { x, y, z, offGlass } = this.ball;
       const incoming = Math.hypot(this.ball.vx, this.ball.vy, this.ball.vz);
       const shot = this.hit(actor, stroke);
+      if (shot.action && shot.action !== stroke.action) {
+        stroke = { ...stroke, action: shot.action };
+        actor.stroke = stroke;
+      }
       this.events.push({ kind: 'stroke', tick: this.tick, actor: actor.id, action: stroke.action, x, y, z, reach, offGlass,
         speed: Math.hypot(this.ball.vx, this.ball.vy, this.ball.vz), stretch: reach / reachOf(actor), incoming, ...shot, ...(clubRivalLift ? { clubRivalLift: true as const } : {}), ...(preparing ? { preparation: stroke.preparation ?? 0, recoveryTicks: stroke.end - stroke.impact } : {}) });
       stroke.madeContact = true;
@@ -927,7 +933,7 @@ export class PracticePoint {
     return { requested, resolved, target, loft, arc };
   }
 
-  private hit(actor: Athlete, stroke: Stroke): { requested?: Gesture; resolved?: Gesture | 'auto'; contextual?: ContextualContact; target?: Direction; reserve?: number; softAngle?: { fromDepth:number;toDepth:number }; tendency?: HeroTendency; powerAttack?: { availablePace: number; timeSaved: number } } {
+  private hit(actor: Athlete, stroke: Stroke): { requested?: Gesture; resolved?: Gesture | 'auto'; contextual?: ContextualContact; target?: Direction; reserve?: number; softAngle?: { fromDepth:number;toDepth:number }; tendency?: HeroTendency; action?: AthleteActionKind; rivalDecision?: D23RivalIntent; powerAttack?: { availablePace: number; timeSaved: number } } {
     const { profile, attacking, loft: initialLoft, depth, corners, openness, open, rivals } = this.targetContext(actor, this.ball, stroke.action);
     const offGlass = this.ball.offGlass;
     let loft = initialLoft;
@@ -964,9 +970,11 @@ export class PracticePoint {
     // Distinct from Agility speed/reach or Control's unconditional base precision.
     const ordinaryFirst = this.racketVersion === RACKET_SOFT_ANGLE_A1;
     const heroMastery = this.racketVersion === RACKET_D23_HERO_SOFT_ANGLE_V1;
-    const rpgKernel = this.racketVersion === RACKET_D23_RPG_V1;
-    const rivalPlacement = this.racketVersion === RACKET_D23_RIVAL_PLACEMENT_V1 || (rpgKernel && this.opponentPolicyV1 !== undefined);
-    const progression = (this.racketVersion === RACKET_CONVERGENCE_V1 || ordinaryFirst || heroMastery || rivalPlacement || rpgKernel) && actor.id === 'alex' ? actor.build.progression : undefined;
+    const combinedRpg = this.racketVersion === RACKET_D23_RPG_V2;
+    const rpgKernel = this.racketVersion === RACKET_D23_RPG_V1 || combinedRpg;
+    const rivalProfiles = this.racketVersion === RACKET_D23_RIVAL_PROFILES_V1 || combinedRpg;
+    const rivalPlacement = this.racketVersion === RACKET_D23_RIVAL_PLACEMENT_V1 || (this.racketVersion === RACKET_D23_RPG_V1 && this.opponentPolicyV1 !== undefined);
+    const progression = (this.racketVersion === RACKET_CONVERGENCE_V1 || ordinaryFirst || heroMastery || rivalPlacement || rpgKernel || rivalProfiles) && actor.id === 'alex' ? actor.build.progression : undefined;
     const travelled = actor.travel ?? 0;
     const reserve = progression && (stretch >= 0.65 || offGlass)
       ? clamp((travelled - 24) / 32, 0, 1) * clamp(progression.endurance * 0.1, 0, 0.8) : 0;
@@ -1001,7 +1009,7 @@ export class PracticePoint {
       // Preparation helps most on comfortable attacking contacts, not stretched saves.
       arc *= 1 + (compact ? 0.10 : 0.48) * (1 - preparation) * (0.35 + 0.65 * comfort);
     }
-    const paceCap = stroke.action === 'smash' ? PACE_CAP_SMASH : stroke.action === 'bandeja' ? PACE_CAP_BANDEJA : Infinity;
+    let paceCap = stroke.action === 'smash' ? PACE_CAP_SMASH : stroke.action === 'bandeja' ? PACE_CAP_BANDEJA : Infinity;
     const probe = { ...this.ball };
     const capability = isCapability(this.racketVersion);
     // A short overhead has room below the exact speed ceiling. A stable, prepared
@@ -1009,7 +1017,7 @@ export class PracticePoint {
     // into the ordinary trajectory at depth, on a reach, or without preparation.
     const shortAngle = clamp((6 - Math.abs(target.z)) / 2, 0, 1);
     let timeSaved = 0;
-    if ((this.racketVersion === RACKET_POWER_V1 || this.racketVersion === RACKET_CONVERGENCE_V1 || ordinaryFirst || heroMastery || rivalPlacement || rpgKernel) && stroke.action === 'smash' && !loft && power > 0 && preparation > 0 && comfort > 0 && shortAngle > 0) {
+    if ((this.racketVersion === RACKET_POWER_V1 || this.racketVersion === RACKET_CONVERGENCE_V1 || ordinaryFirst || heroMastery || rivalPlacement || rpgKernel || rivalProfiles) && stroke.action === 'smash' && !loft && power > 0 && preparation > 0 && comfort > 0 && shortAngle > 0) {
       const quicker = 0.12 * clamp(power, 0, 1) * preparation * comfort * shortAngle;
       const ordinary = { ...this.ball };
       const attackingFlight = { ...this.ball };
@@ -1033,6 +1041,8 @@ export class PracticePoint {
     let paceFactor = 1 + 0.05 * paceError * (1 - 0.15 * power);
     if (!intent && KERNEL.riskAwareAim)
       target = protectedAutoTarget(target,depth,spread,paceFactor,profile.safety,depthSpread);
+    let profileAction: AthleteActionKind | undefined;
+    let rivalDecision: D23RivalIntent | undefined;
     // Unchanged reach, action, actual contact and RNG. Compare existing corners only
     // on a confirmed ordinary far contact; normal scatter and error laws still apply.
     // Integrated RPG: the hero's learned specialization reuses the same ordinary-first corner
@@ -1074,6 +1084,74 @@ export class PracticePoint {
       const selected = heroTendency ? selectD23HeroTendency(heroTendency, contact, verified)
         : selectD23RivalAlternative(this.opponentPolicyV1, contact, offer);
       if (selected) { target = selected.shot; if (heroTendency) tendency = heroTendency; }
+    } else if (rivalProfiles && actor.team === 'far' && !stroke.explicit) {
+      // Full D23 6-profile behavior across all four non-serve rally contact families
+      // (glass, volley, ground -> pressure_lob, overhead -> smash / bandeja).
+      // Preserves reach, legality checks, RNG draw count, and all_rounder exact identity.
+      const family: 'glass' | 'volley' | 'overhead' | 'ground' | undefined = offGlass ? 'glass'
+        : action === 'volley' ? 'volley'
+        : stroke.action === 'smash' || stroke.action === 'bandeja' ? 'overhead'
+        : stroke.action === 'forehand' || stroke.action === 'backhand' || stroke.action === 'lob' ? 'ground'
+        : undefined;
+      if (family) {
+        const protect = (aim: Direction) => KERNEL.riskAwareAim
+          ? protectedAutoTarget(aim, depth, spread, paceFactor, profile.safety, depthSpread) : aim;
+        const underPressure = family === 'ground' ? (stretch >= 0.65 || pace >= 20)
+          : family === 'overhead' ? (stretch >= 0.72 || Math.abs(actor.z) >= 7.2)
+          : stretch >= 0.95;
+        const ordinaryIntent: D23RivalIntent = family === 'overhead'
+          ? (stroke.action === 'smash' ? 'smash' : 'bandeja')
+          : family === 'ground'
+            ? (loft ? 'pressure_lob' : 'ordinary')
+            : target.z === protect(corners[0]!).z ? 'deep_corner'
+              : target.z === protect(corners[2]!).z ? 'front_corner' : 'ordinary';
+        type ProfileShot = { target: Direction; arc: number; paceCap: number; loft?: boolean; action?: AthleteActionKind };
+        const legalFlight = (aim: Direction, shotArc: number, shotCap: number) => {
+          const flight = { ...this.ball };
+          return driveToCapped(flight, aim.x, aim.z, shotArc, actor.team, shotCap) && clearFirstBounce(flight);
+        };
+        const selected = selectD23RivalAlternative<ProfileShot>(this.opponentPolicyV1, {
+          actor: actor.id, family, underPressure,
+          rivalsAtNet: this.rivalsAtNet(actor.team), ordinaryIntent,
+        }, (wanted): readonly D23RivalAlternative<ProfileShot>[] => {
+          const ordinaryLegal = legalFlight(target, requestedArc, paceCap);
+          if (!ordinaryLegal) return [];
+          if (wanted === 'deep_corner' || (wanted === 'front_corner' && !offGlass)) {
+            const cornerPair = wanted === 'deep_corner' ? 0 : 2;
+            const a = corners[cornerPair]!, b = corners[cornerPair + 1]!;
+            const shotTarget = protect(openness(b) > openness(a) ? b : a);
+            return [{ intent: wanted, shot: { target: shotTarget, arc: requestedArc, paceCap }, legal: legalFlight(shotTarget, requestedArc, paceCap) }];
+          }
+          if (wanted === 'pressure_lob' && family === 'ground') {
+            const a = corners[0]!, b = corners[1]!;
+            const shotTarget = protect(openness(b) > openness(a) ? b : a);
+            const lobArc = 1.52;
+            return [{ intent: wanted, shot: { target: shotTarget, arc: lobArc, paceCap: Infinity, loft: true, action: 'lob' }, legal: legalFlight(shotTarget, lobArc, Infinity) }];
+          }
+          if (wanted === 'smash' && family === 'overhead') {
+            const best = corners.reduce((a, b) => openness(b) > openness(a) ? b : a);
+            const shotTarget = protect(best);
+            const smashArc = Math.max(0.28, 0.34 - 0.05 * power) + COMFORT_SMASH * (1 - comfort);
+            return [{ intent: wanted, shot: { target: shotTarget, arc: smashArc, paceCap: PACE_CAP_SMASH, action: 'smash' }, legal: legalFlight(shotTarget, smashArc, PACE_CAP_SMASH) }];
+          }
+          if (wanted === 'bandeja' && family === 'overhead') {
+            const a = corners[0]!, b = corners[1]!;
+            const shotTarget = protect(openness(b) > openness(a) ? b : a);
+            const bandejaArc = Math.max(requestedArc, 0.85);
+            return [{ intent: wanted, shot: { target: shotTarget, arc: bandejaArc, paceCap: PACE_CAP_BANDEJA, action: 'bandeja' }, legal: legalFlight(shotTarget, bandejaArc, PACE_CAP_BANDEJA) }];
+          }
+          return [];
+        });
+        if (selected) {
+          target = selected.shot.target;
+          requestedArc = selected.shot.arc;
+          arc = selected.shot.arc;
+          paceCap = selected.shot.paceCap;
+          if (selected.shot.loft) loft = true;
+          if (selected.shot.action) profileAction = selected.shot.action;
+          if (combinedRpg) rivalDecision = selected.intent;
+        }
+      }
     }
     const fromDepth = Math.abs(target.z);
     const angleCandidate = progression?.angle && action === 'volley' && Math.abs(actor.z) <= 3.6 &&
@@ -1136,7 +1214,7 @@ export class PracticePoint {
     this.misread = { x: this.perceive() * 2 * PERCEPTION_ERROR * this.ball.vx + this.perceive() * 2.4, z: this.perceive() * 2 * PERCEPTION_ERROR * this.ball.vz };
     this.plan = undefined;
     this.coverage = undefined;
-    return { ...(intent ? { requested, resolved } : {}), ...(contextual ? { contextual } : {}), ...(this.racketVersion ? { target } : {}), ...(reserve ? { reserve } : {}), ...(softAngle ? { softAngle } : {}), ...(tendency ? { tendency } : {}), ...(timeSaved > 0 ? { powerAttack: { availablePace: needed, timeSaved } } : {}) };
+    return { ...(intent ? { requested, resolved } : {}), ...(contextual ? { contextual } : {}), ...(this.racketVersion ? { target } : {}), ...(reserve ? { reserve } : {}), ...(softAngle ? { softAngle } : {}), ...(tendency ? { tendency } : {}), ...(timeSaved > 0 ? { powerAttack: { availablePace: needed, timeSaved } } : {}), ...(profileAction ? { action: profileAction } : {}), ...(rivalDecision ? { rivalDecision } : {}) };
   }
 
   /** Read-only feedback for the held-family adapter. An explicit windup locks its

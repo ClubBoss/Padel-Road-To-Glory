@@ -139,7 +139,7 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
         ? d23RivalPolicyForOrdinaryLive(setup ?? undefined,ordinary) : undefined;
       const delta = draft && (side !== undefined || hero || opponent || integrated) ? {
         ...locked, draft: { ...draft, ...(side === undefined ? {} : {courtSideV1:side}),
-          ...(integrated ? {heroMasteryV1:2 as const} : hero ? {heroMasteryV1:1 as const} : {}), ...(opponent ? {opponentPolicyV1:opponent} : {}) },
+          ...((integrated && opponent) ? {heroMasteryV1:3 as const} : hero ? {heroMasteryV1:1 as const} : {}), ...(opponent ? {opponentPolicyV1:opponent} : {}) },
       } : locked;
       return { ...save, delta, reservation: nextRevision };
     }
@@ -167,7 +167,9 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
       return {...save,crownSeries:cancelled.active || cancelled.latest ? cancelled : undefined};
     }
     case 'canonical':
-      if (hasHeroMasteryMark(s.draft) || hasOpponentPolicyMark(s.draft) || (save.rpg && preparedLiveSetup(s, save.rpg))) return null;
+      if (hasHeroMasteryMark(s.draft) || hasOpponentPolicyMark(s.draft) ||
+          (integratedRpg && s.draft?.champion && !s.draft.arenaEvent && preparedLiveSetup(s, save.rpg)) ||
+          (save.rpg && preparedLiveSetup(s, save.rpg))) return null;
       if (!save.interrupted?.finished && s.draft?.selected && DELTA_PLANS.includes(s.draft.selected)) delta = settleDeltaMatch(s, s.draft.selected, action.captureTour === true);
       break;
     case 'develop':
@@ -335,7 +337,7 @@ export class CandidateCareer {
     const ext = this.extension;
     if (ext?.incompatible?.(before)) return { status: 'rejected' };
     const progressed = now === undefined || action.type === 'advance' ? before : this.advanced(before, now);
-    const integrated = Boolean(this.strictLive && this.outcomes.integratedRpgV1 && !this.outcomes.liveChangeover);
+    const integrated = Boolean(this.strictLive && this.outcomes.integratedRpgV1);
     const heroMastery = this.strictLive && this.outcomes.heroMasteryV1 && !this.outcomes.liveChangeover && !integrated;
     const opponent = this.strictLive && this.outcomes.rivalPlacementV1 && !this.outcomes.liveChangeover && !heroMastery && !integrated;
     let save = !ext ? nextSave(progressed, action, snapshot.row.rev + 1, heroMastery, opponent, integrated)
@@ -366,8 +368,8 @@ export class CandidateCareer {
   }
 
   private allowsRacketChoice():boolean {
-    return Boolean(this.strictLive && !this.outcomes.liveChangeover && (this.outcomes.integratedRpgV1 ||
-      (this.outcomes.racketChoiceV1 && !this.outcomes.heroMasteryV1 && !this.outcomes.rivalPlacementV1)));
+    return Boolean(this.strictLive && (this.outcomes.integratedRpgV1 ||
+      (!this.outcomes.liveChangeover && this.outcomes.racketChoiceV1 && !this.outcomes.heroMasteryV1 && !this.outcomes.rivalPlacementV1)));
   }
 
   async reset(expectedRev: number, now = Date.now()): Promise<CandidateWrite> {
