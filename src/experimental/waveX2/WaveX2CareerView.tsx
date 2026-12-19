@@ -13,7 +13,6 @@ import { trialResultTarget } from './trialResultTarget';
 import { applyPastSeriesCase, pastSeriesCaseEnabled } from './pastSeriesCase';
 import { CrownMasteryCard } from '../livingWorld7/CrownMasteryCard';
 import type { CrownDisciplineProof } from '../livingWorld7/crownDisciplines';
-import { liveSpecializationOption } from '../talentV03/liveSpecialization';
 import type { CrownMastery } from '../livingWorld7/crownMastery';
 import type { CrownSeriesControls } from '../livingWorld7/CrownClubSeries';
 import { canRememberCrownPreparation, crownPreparationPreference, crownSeriesPreparation, currentCrownSeriesPreparation, durableCrownPreparation,
