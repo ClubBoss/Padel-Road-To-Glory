@@ -2,7 +2,7 @@ import { hasLiveRacketVariantV1 } from '../bplus/racketChoiceV1';
 import { hasHeroMasteryMark, type HeroMasteryV1 } from '../livePractice/heroMasteryV1';
 import { hasOpponentPolicyMark, matchesOpponentPolicyMark, readOpponentPolicyV1, type OpponentPolicyV1 } from '../livePractice/opponentPolicyV1';
 import { CONTEXTUAL_KERNEL, CONTEXTUAL_SCALE } from '../livePractice/contextualV1';
-import { RACKET_D23_RIVAL_PLACEMENT_V1, RACKET_D23_HERO_SOFT_ANGLE_V1, RACKET_CONVERGENCE_V1, PracticePoint, RACKET_COORDINATION_V1, RACKET_POWER_V1, replayPoint, RULES_VERSION, type ServeSpec, type TickInput } from '../livePractice/simulation';
+import { RACKET_D23_RIVAL_PROFILES_V1, RACKET_D23_RIVAL_PLACEMENT_V1, RACKET_D23_HERO_SOFT_ANGLE_V1, RACKET_CONVERGENCE_V1, PracticePoint, RACKET_COORDINATION_V1, RACKET_POWER_V1, replayPoint, RULES_VERSION, type ServeSpec, type TickInput } from '../livePractice/simulation';
 import { LiveSet } from '../livePractice/liveSet';
 import type { Team } from '../livePractice/ball';
 import { CONVERGENCE_SCALE, PHYSICAL_COORDINATION_SCALE, PHYSICAL_PROGRESSION_SCALE, PHYSICAL_POWER_V1_SCALE, PHYSICAL_POWER_V2_SCALE, executionForSetup, isPhysicalScale, setupBuilds, SPORTING_SETUP_VERSION, validHeroMasterySetup, validLiveRacketVariantSetup, validOpponentPolicySetup, type ScaleId, type SportingSetup } from '../livePractice/sportingSetup';
@@ -73,7 +73,9 @@ const SIDE_KERNEL = 'live-kernel-convergence-side-v1';
 /** Only the hero v1 choice is implemented here. New rival behavior requires a new identity. */
 export const HERO_MASTERY_KERNEL_V1 = 'live-kernel-d23-hero-soft-angle-v1' as const;
 export const D23_RIVAL_PLACEMENT_KERNEL_V1 = 'live-kernel-d23-rival-placement-v1' as const;
+export const D23_RIVAL_PROFILES_KERNEL_V1 = 'live-kernel-d23-rival-profiles-v1' as const;
 const KERNELS = new Map<string, Replayer>([
+  [D23_RIVAL_PROFILES_KERNEL_V1, r => replayPoint({ ...r, racketVersion: RACKET_D23_RIVAL_PROFILES_V1 })],
   [D23_RIVAL_PLACEMENT_KERNEL_V1, r => replayPoint({ ...r, racketVersion: RACKET_D23_RIVAL_PLACEMENT_V1 })],
   [HERO_MASTERY_KERNEL_V1, r => replayPoint({ ...r, racketVersion: RACKET_D23_HERO_SOFT_ANGLE_V1 })],
   [SIDE_KERNEL, r => replayPoint({ ...r, racketVersion: RACKET_CONVERGENCE_V1 })],

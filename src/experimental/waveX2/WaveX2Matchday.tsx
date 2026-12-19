@@ -6,6 +6,7 @@ import { academyHref } from '../livePractice/glassAcademy';
 import { MatchdayLiveKit } from './MatchdayLiveKit';
 import { activeTourBrief } from './activeTourBrief';
 import { tourFormatBrief } from './tourFormatBrief';
+import { d23RivalProfileBrief } from '../livePractice/d23RivalAdapter';
 import { matchupRead } from './matchupRead';
 import { arenaPlanRecall } from './arenaPlanRecall';
 import { arenaCupWinGoal } from './livingCareerProgress';
@@ -334,11 +335,13 @@ export function WaveX2Matchday({
         : t('You can play this set, but a win with this plan won’t count toward the Styles Tour.',
           'Сыграть можно, но победа с этим планом не засчитается в Тур стилей.')
     : undefined;
-  const otherPlan = pairPlan ? (pairPlan.rivalStyle === 'defensive'
+  const rivalProfileBrief = pairPlan && !draft ? d23RivalProfileBrief(rivalName, t) : undefined;
+  const baseOtherPlan = pairPlan ? (pairPlan.rivalStyle === 'defensive'
     ? t(`${rivalName} tend to set up deeper.`, `${rivalName} чаще располагаются в глубине.`)
     : pairPlan.rivalStyle === 'attacking'
       ? t(`${rivalName} tend to set up closer to the net.`, `${rivalName} чаще располагаются ближе к сетке.`)
       : t(`${rivalName} adjust their depth to your pair’s positioning.`, `${rivalName} меняют глубину в зависимости от позиции вашей пары.`)) : undefined;
+  const otherPlan = baseOtherPlan && rivalProfileBrief ? `${baseOtherPlan} ${rivalProfileBrief}` : baseOtherPlan;
   const prepRead = pairPlan?.strengths
     ? t('Each player’s strength. You: ', 'Сильная сторона каждого. Вы: ') + LIVE_STRENGTH[lang][pairPlan.strengths.hero]
       + `. ${pairPlan.partnerName}: ${LIVE_STRENGTH[lang][pairPlan.strengths.partner]}.`
@@ -617,7 +620,7 @@ export function WaveX2Matchday({
           <strong>{t('Your pair', 'Ваша пара')}:</strong> {LIVE_PLAN_HINT[lang][displayPlan]}<br />
           <span data-testid="wx-live-pair-style">{otherPlan}</span>
           {prepRead && <><br /><span data-testid="wx-live-pair-strengths">{prepRead}</span></>}
-          <br /><strong>{t('Watch the rally', 'В розыгрыше')}:</strong> <span data-testid="wx-live-matchup-read">{matchupRead(displayPlan, freshMatchup.rivalStyle, t)}</span>
+          <br /><strong>{t('Watch the rally', 'В розыгрыше')}:</strong> <span data-testid="wx-live-matchup-read">{matchupRead(displayPlan, freshMatchup.rivalStyle, t, rivalName)}</span>
           {quickRecall && <><br /><span data-testid="wx-live-quick-recall">
             {t(`Last Quick set: lost ${quickRecall.score} · ${PLAN_LABELS[lang][quickRecall.tactic]}.`,
               `Последний быстрый сет: поражение ${quickRecall.score} · ${PLAN_LABELS[lang][quickRecall.tactic]}.`)}{' '}
