@@ -622,7 +622,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       const between = disposable?.onFinish && display.phase === 'ended' && !display.set?.winner;
       if (transferred.current || (!between && display.phase !== 'live' && display.phase !== 'ready')) return;
       if (clubhouseHud && between && closure) pausedClosureAt = performance.now();
-      update({ phase: 'paused', authority: 'auto' });
+      update({ phase: 'paused', authority: 'auto',
+        ...(courtVenue ? { aimHolding: false, aimLabel: undefined, manualShot: !point.result && point.racketCommitment } : {}) });
       lastTime = null;
       playback.reset();
     }
@@ -897,7 +898,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           return true;
         });
         if (overBudget) return;
-        const manualShot = Boolean(playtest && point.authority === 'auto' && point.manualCommitment);
+        const manualShot = Boolean(playtest && (courtVenue ? !point.result && point.racketCommitment : point.authority === 'auto' && point.manualCommitment));
         // HELD_FAMILY_V2's sample() only reads; a release, cancel, or separating
         // gesture yields null even before the next simulation step. Never sample another mode here.
         const label = aimVersion ? heldAimFeedback(point, rendererLocale.current,
@@ -1224,12 +1225,12 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const live = hud.phase === 'live' || hud.phase === 'ready';
   const goldenPoint = clubhouseHud && Boolean(hud.set?.golden) &&
     (live || hud.phase === 'paused') && !finishing;
-  const authority = live && hud.manualShot ? 'shot' : hud.authority;
+  const authority = live && hud.authority === 'auto' && hud.manualShot ? 'shot' : hud.authority;
   const recoveryActor = activeVenue && hud.cue === 'recovery' ? hud.glassActor : undefined;
   const shotCueActor = activeVenue && (hud.cue === 'lob' || hud.cue === 'bandeja' || hud.cue === 'smash') ? hud.shotActor : undefined;
   const showIntentInMode = !(clubhouseHud && isResolvedSwingCue(hud.cue));
   const handoff = manualHandoffReadout({ clubhouse: clubhouseHud, phase: hud.phase, authority,
-    speed: pacing.speed, speedEnabled: fastForward, cue: hud.cue, aimLabel: hud.aimLabel });
+    speed: pacing.speed, speedEnabled: fastForward, cue: hud.cue, aimLabel: hud.aimLabel, racketPending: hud.manualShot });
   const modeLabel = hud.phase === 'paused' ? t.paused : handoff.takeover ? t.takeover : authority === 'manual' ? translated('Manual move', 'Движение вручную')
     : live && showIntentInMode && hud.aimLabel ? hud.aimLabel : authority === 'shot' ? translated('Manual shot', 'Удар вручную') : t.auto;
   const showFastTouchHint = fastAutoTouchHint({

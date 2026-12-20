@@ -98,6 +98,24 @@ describe('held-family-v2 (pointer interpretation only)', () => {
     stickInput.destroy();
   });
 
+  it('keeps a sampled swing committed after movement lifts, without changing recorded input', () => {
+    const point = make();
+    while (point.ready) point.step(null);
+    const move = { x: .125, z: 0 };
+    point.step(move, null, { held: false });
+    expect(point.authority).toBe('manual');
+    expect(point.manualCommitment).toBe(true);
+    expect(point.racketCommitment).toBe(false);
+    point.step(move, null, { held: false, swing: null });
+    expect(point.authority).toBe('manual');
+    expect(point.racketCommitment).toBe(true);
+    point.step(null, null, { held: false });
+    expect(point.authority).toBe('auto');
+    expect(point.manualCommitment).toBe(true);
+    expect(point.racketCommitment).toBe(true);
+    expect(replayPoint(point.replayData()).replayData()).toEqual(point.replayData());
+  });
+
   it('Finish preserves legacy zero and canonical shallow inputs without introducing a new kernel', () => {
     const setup = stageSetup('early').setup;
     for (const centerAim of [{ x: 0, y: 0 }, hold(0, hold(1))]) {

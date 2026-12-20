@@ -559,8 +559,13 @@ export class PracticePoint {
    * in flight or a buffered aim that has not been used. Fast-forward is refused while this is true.
    */
   get manualCommitment(): boolean {
+    return this.authority === 'manual' || this.racketCommitment;
+  }
+
+  /** Distinguish the right-zone obligation from simultaneous left-zone steering. */
+  get racketCommitment(): boolean {
     const stroke = this.athletes[0]?.stroke;
-    return this.authority === 'manual' || this.racketHeld || Boolean(stroke?.explicit && this.tick < stroke.end)
+    return this.racketHeld || Boolean(stroke?.explicit && this.tick < stroke.end)
       || Boolean(this.aimIntent && this.tick <= this.aimUntil);
   }
 

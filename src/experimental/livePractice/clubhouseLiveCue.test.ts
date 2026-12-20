@@ -35,6 +35,9 @@ describe('Clubhouse handoff in the existing status', () => {
     expect(manualHandoffReadout({...moving,cue:'whiff'})).toEqual({takeover:false, releaseHint:false});
     expect(manualHandoffReadout({...moving,phase:'ready'})).toEqual({takeover:true, releaseHint:false});
     expect(manualHandoffReadout({...moving,authority:'shot'})).toEqual({takeover:true, releaseHint:false});
+    // Steering and a pending right-zone shot can coexist on a touch screen.
+    expect(manualHandoffReadout({...moving,racketPending:true})).toEqual({takeover:true, releaseHint:false});
+    expect(manualHandoffReadout({...moving,racketPending:false})).toEqual({takeover:true, releaseHint:true});
   });
 });
 

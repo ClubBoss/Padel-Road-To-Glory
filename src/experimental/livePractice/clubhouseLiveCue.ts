@@ -68,14 +68,15 @@ export function manualHandoffReadout(input: {
   speedEnabled: boolean;
   cue?: string;
   aimLabel?: string;
+  racketPending?: boolean;
 }) {
-  const { clubhouse, phase, authority, speed, speedEnabled, cue, aimLabel } = input;
+  const { clubhouse, phase, authority, speed, speedEnabled, cue, aimLabel, racketPending } = input;
   const active = clubhouse && (phase === 'live' || phase === 'ready') && authority !== 'auto';
   return {
     takeover: active && speedEnabled && speed === 1 && cue === 'takeover' && !aimLabel,
     // Steering only. A committed racket action must resolve before Auto;
     // describing hand release as an immediate handoff would be wrong there.
-    releaseHint: active && phase === 'live' && authority === 'manual' && !aimLabel && (!cue || cue === 'takeover'),
+    releaseHint: active && phase === 'live' && authority === 'manual' && !racketPending && !aimLabel && (!cue || cue === 'takeover'),
   };
 }
 
