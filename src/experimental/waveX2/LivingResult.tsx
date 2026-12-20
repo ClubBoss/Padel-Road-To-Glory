@@ -504,6 +504,13 @@ export function LivingResult({
   const titleObjective = titleFrontier?.champion.name === reward.rival && state.archive?.mode === 'sport-stable' &&
     state.world?.functional && !state.tour?.active && Number.isSafeInteger(state.localWins) && state.localWins >= 0
       ? livingDestination(state, ru, t, shownNext) : undefined;
+  // The duplicate is specific to the gear case, not the title or the purse.
+  // Only a bound first-title result with a real Career destination gets this treatment.
+  const firstTitleDuplicate = Boolean(titleObjective && !importedLeg && showPurse &&
+    state.cleared === 1 && state.titles === 1 &&
+    liveRecord?.slot === `${state.athlete.createdAtMs}:delta:${state.matchSeq}` &&
+    earned?.kind === 'earned' && earned.milestone === 'milestone:title:1' &&
+    earned.draws.length > 0 && earned.draws.every(draw => draw.duplicate));
   const seriesFollowup = importedLeg && shownNext?.live && shownNext.champion && shownNext.rivalName === seriesTitle
     ? seriesTitle : undefined;
   const primaryLabel = seriesFollowup ? oldSeries?.lost === 1 ? t('See deciding set', 'К решающему сету')
@@ -640,10 +647,13 @@ export function LivingResult({
       </div>
       <b>{qualification.wins}/2<span className="sr-only"> {t('qualifying wins','побед в отборе')}</span></b>
     </div>;
-  const caseSourceNote = explainRewardSource && <p className="living-result-note" data-testid="earned-case-source">{sourceLabel && `${sourceLabel} · `}{t(
-      'Earned case opened automatically. The item and bonus PP amount are random.',
-      'Заработанный кейс открыт автоматически. Предмет и размер бонуса PP определяются случайно.',
-    )}{showCasePP && compactBreakdown === undefined && <> <span data-testid="wx-result-case-pp">{t(`Case bonus: +${casePP} PP.`, `Бонус кейса: +${casePP} PP.`)}</span></>}</p>;
+  const caseSourceNote = explainRewardSource && <p className="living-result-note" data-testid="earned-case-source">{
+    firstTitleDuplicate ? t('Title case: duplicate gear. No new item.', 'Титульный кейс: дубликат. Нового предмета нет.')
+      : <>{sourceLabel && `${sourceLabel} · `}{t(
+        'Earned case opened automatically. The item and bonus PP amount are random.',
+        'Заработанный кейс открыт автоматически. Предмет и размер бонуса PP определяются случайно.',
+      )}</>
+    }{showCasePP && compactBreakdown === undefined && <> <span data-testid="wx-result-case-pp">{t(`Case bonus: +${casePP} PP.`, `Бонус кейса: +${casePP} PP.`)}</span></>}</p>;
   const reserveTraining = clubhouse && playedSetup && !busy && !problemText && !state.draft && !state.tour?.active &&
     reward.source === 'live' && reward.won && !reward.champion && !reward.arenaEvent && state.cleared === 0 && state.wins === 1 &&
     nextIntent?.live && !nextIntent.champion && !nextIntent.arenaEvent && !nextIntent.elite &&
@@ -741,8 +751,18 @@ export function LivingResult({
               sameMateo={inspectFinal.setup.partnerId==='partner_mateo' && state.athlete.selectedPartnerId==='partner_mateo' && !state.trialPartner} />}
           </Scorecard>
 
+          {firstTitleDuplicate && titleObjective && <div className="living-result-title-progress" data-testid="result-first-title-next">
+            <Trophy size={16} aria-hidden="true" />
+            <div>
+              <strong>{t(`Next: ${titleObjective.title}`, `Далее: ${titleObjective.title}`)}</strong>
+              <small id={titleObjectiveId} data-testid="result-title-objective">
+                {titleObjective.titleTrack} · {titleObjective.count}/{titleObjective.goal}
+                {titleObjective.destination && <> · {t(`Next opponents: ${titleObjective.destination}`, `Следующие соперники: ${titleObjective.destination}`)}</>}
+              </small>
+            </div>
+          </div>}
           <div className="x2-gains" aria-label={t('Set rewards', 'Награды за сет')}>
-            <div className="x2-gain" data-zero={totalCash === 0 ? 'true' : undefined}><span><Coins size={13} aria-hidden="true" />{showPurse && duplicateCash === 0 ? t('Match Cash', 'Деньги за сет') : t('Cash', 'Деньги')}</span><strong>+{formatCashCents(totalCash)}</strong></div>
+            <div className="x2-gain" data-zero={totalCash === 0 ? 'true' : undefined}><span><Coins size={13} aria-hidden="true" />{showPurse && (duplicateCash === 0 || firstTitleDuplicate) ? t('Match Cash', 'Деньги за сет') : t('Cash', 'Деньги')}</span><strong>+{formatCashCents(firstTitleDuplicate ? setCash : totalCash)}</strong></div>
             <div className="x2-gain" data-zero={(rpgGain ?? reward.xp) === 0 ? 'true' : undefined}><span><Zap size={13} aria-hidden="true" />{rpgGain === undefined ? "XP" : t("Athlete XP","Опыт атлета")}</span><strong data-testid="wx-athlete-xp">+{rpgGain ?? reward.xp}</strong></div>
             <div className="x2-gain" data-zero={pp === 0 ? 'true' : undefined}><span><Sparkles size={13} aria-hidden="true" />PP</span><strong>+{pp}</strong></div>
             {earnedXp !== undefined && nextXp !== undefined && <div className="club-result-athlete-cadence">
@@ -769,7 +789,7 @@ export function LivingResult({
               t(' tour rounds counted', ' раундов тура засчитано')
             }</span></b>
           </section>}
-          {showPurse && duplicateCash > 0 && <p className="x2-small x2-set-line" data-testid="wx-result-purse">
+          {showPurse && duplicateCash > 0 && !firstTitleDuplicate && <p className="x2-small x2-set-line" data-testid="wx-result-purse">
             {t('Match Cash', 'Деньги за сет')} · +{formatCashCents(setCash)}
           </p>}
           {compactBreakdown !== undefined && <div className="club-result-breakdown" aria-label={t('Point reward sources', 'Источники PP')}>
@@ -859,7 +879,7 @@ export function LivingResult({
           </button>
         )}
         <footer ref={adaptiveReceipt ? receiptFooter : undefined} className="living-result-actions" data-receipt-route={recapNext ? tone : undefined}>
-          {recapNext && (
+          {recapNext && !firstTitleDuplicate && (
             <section className="club-result-road" data-testid="result-rivalry-road"
               aria-label={t('From this set to what comes next', 'От этого сета к следующему шагу')}>
               <div><small>{t('Completed set', 'Завершённый сет')}</small><strong>{reward.rival}</strong></div>

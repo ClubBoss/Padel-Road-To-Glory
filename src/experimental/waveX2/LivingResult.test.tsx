@@ -758,6 +758,32 @@ it('hands an exact earned club title to the existing next objective, not a new m
   expect(html).toContain('aria-label="Next: Regional Clay Circuit"');
   expect(html).toContain('Regional Clay Circuit');
   expect(html).toContain('Club wins to unlock title set · 0/2');
+  const duplicate = {...state,archive:{...state.archive!,owned:['1:racket:common'] as NonNullable<typeof state.archive>['owned'],cases:[{
+    ...state.archive!.cases[0]!,ppHalf:6,cashCents:200,draws:[{id:'1:racket:common' as const,duplicate:true}],
+  }]}};
+  const scoped = {...record,slot:`${state.athlete.createdAtMs}:delta:${state.matchSeq}`};
+  const dupReward = {...reward,cashCents:4800};
+  const dup = render({state:duplicate,reward:dupReward,liveRecord:scoped});
+  expect(dup).toContain('Title case: duplicate gear. No new item.');
+  expect(dup).toContain('data-testid="wx-duplicate-cash"');
+  expect(dup.indexOf('Title won')).toBeLessThan(dup.indexOf('data-testid="result-first-title-next"'));
+  expect(dup.indexOf('data-testid="result-first-title-next"')).toBeLessThan(dup.indexOf('Match Cash'));
+  expect(dup.indexOf('Match Cash')).toBeLessThan(dup.indexOf('Title case: duplicate gear.'));
+  expect(dup).toContain('+$46');
+  expect(dup).toContain('+$2');
+  expect(dup).not.toContain('+$48');
+  expect(dup.match(/data-testid="wx-reward-next"/g)).toHaveLength(1);
+  expect(dup.match(/data-testid="result-title-objective"/g)).toHaveLength(1);
+  expect(dup).not.toContain('data-testid="wx-result-purse"');
+  expect(dup).not.toContain('Earned case opened automatically.');
+  expect(render({state:duplicate,reward:dupReward,liveRecord:scoped,ru:true,t:(_en,ru)=>ru})).toContain('Титульный кейс: дубликат.');
+  for (const check of [
+    render({state:duplicate,reward:dupReward,liveRecord:record}),
+    render({state:duplicate,reward:{...dupReward,source:'canonical'}}),
+    render({state:duplicate,reward:dupReward,liveRecord:scoped,problemText:'Reopen'}),
+    render({state:{...duplicate,archive:{...duplicate.archive,cases:[{...duplicate.archive.cases[0]!,
+      cashCents:0,draws:[{id:'1:jersey:common',duplicate:false}]}]}},reward:dupReward,liveRecord:scoped}),
+  ]) expect(check).not.toContain('data-testid="result-first-title-next"');
   const authority = matchIntent(state)!;
   expect(html).toContain(`Next opponents: ${authority.rivalName.replace('&', '&amp;')}`);
   const staleIntent = render({nextIntent:{...authority, rivalName:'Mia & Leo'}});
