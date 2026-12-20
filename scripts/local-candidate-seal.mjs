@@ -1,0 +1,81 @@
+// Local reproducibility proof, not a signature, a save backup, or release permission.
+import { execFileSync, spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { lstatSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve, sep } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const root=fileURLToPath(new URL('../',import.meta.url));
+const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
+
+function readTree(dir, prefix='') {
+  const files=[];
+  for(const name of readdirSync(dir).sort()) {
+    const path=prefix+name;
+    const full=join(dir,name), entry=lstatSync(full);
+    if(entry.isDirectory()) files.push(...readTree(full,path+'/'));
+    else if(entry.isFile()) files.push({path,sha256:digest(readFileSync(full))});
+    else throw Error('Not a regular build file: '+path);
+  }
+  return files;
+}
+export function makeCandidateSeal(dir,{commit,tree}) {
+  if(!/^[0-9a-f]{40}$/.test(commit??'') || !/^[0-9a-f]{40}$/.test(tree??''))throw Error('Expected exact Git checkpoint');
+  const files=readTree(dir);
+  for(const path of ['index.html','third-party-licenses.md']) {
+    if(!files.some(file=>file.path===path))throw Error('Missing required build file: '+path);
+  }
+  return {version:1,commit,tree,files};
+}
+export function verifyCandidateSeal(dir,seal,identity) {
+  if(seal?.version!==1 || !Array.isArray(seal.files) ||
+      seal.commit!==identity.commit || seal.tree!==identity.tree)throw Error('Candidate checkpoint does not match the checked-out source.');
+  const actual=makeCandidateSeal(dir,identity).files;
+  const byPath=new Map(actual.map(file=>[file.path,file.sha256]));
+  for(const {path,sha256} of seal.files) {
+    if(typeof path!=='string' || !/^[0-9a-f]{64}$/.test(sha256??'') || byPath.get(path)!==sha256)throw Error('Missing or changed build file: '+path);
+    byPath.delete(path);
+  }
+  if(byPath.size)throw Error('Unsealed build file: '+byPath.keys().next().value);
+  return {count:actual.length,htmlHash:actual.find(file=>file.path==='index.html').sha256};
+}
+
+const git=(...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8'}).trim();
+function source() {
+  if(git('status','--porcelain','--untracked-files=normal','--','.',':(exclude)node_modules'))throw Error('Resolve uncommitted source changes before sealing or launching.');
+  return {commit:git('rev-parse','HEAD'),tree:git('rev-parse','HEAD^{tree}')};
+}
+
+if(process.argv[1] && import.meta.url===pathToFileURL(resolve(process.argv[1])).href) {
+  try {
+    const [mode,manifestArg,...options]=process.argv.slice(2);
+    if(!['seal','verify','launch'].includes(mode) || !manifestArg || manifestArg.startsWith('-') ||
+        (mode!=='launch' && options.length)) {
+      throw Error('Usage: node scripts/local-candidate-seal.mjs seal|verify|launch /path/to/candidate.json [--port=5197] [--lang=en|ru] [--a633-career]');
+    }
+    const manifest=resolve(manifestArg),dist=join(root,'dist');
+    if(manifest===dist || manifest.startsWith(dist+sep))throw Error('Keep the seal outside dist so it is never served.');
+    const identity=source();
+    if(mode==='seal') {
+      execFileSync('npm',['run','build'],{cwd:root,stdio:'inherit'});
+      const after=source();
+      if(identity.commit!==after.commit || identity.tree!==after.tree)throw Error('Checkout moved during build; do not seal.');
+      const seal=makeCandidateSeal(dist,identity);
+      writeFileSync(manifest,JSON.stringify(seal,null,2)+'\n',{flag:'wx',mode:0o600});
+      console.log(`Sealed ${seal.files.length} files for ${identity.commit}.`);
+    } else {
+      const {count,htmlHash}=verifyCandidateSeal(dist,JSON.parse(readFileSync(manifest,'utf8')),identity);
+      console.log(`Verified ${count} build files for ${identity.commit}.`);
+      if(mode==='launch') {
+        if(options.some(x=>!/^(--port=\d{4,5}|--lang=(en|ru)|--a633-career)$/.test(x)))throw Error('Only local port, language and explicit local A633 are selectable.');
+        const child=spawn(process.execPath,[join(root,'scripts/local-career-profile.mjs'),'--profile=full',
+          '--stamina-career','--career-mastery','--preview','--html-sha256='+htmlHash,...options],{cwd:root,stdio:'inherit'});
+        child.on('error',error=>{console.error(error.message);process.exitCode=1;});
+        child.on('exit',code=>{process.exitCode=code??1;});
+      }
+    }
+  } catch(error) {
+    console.error(error.message);
+    process.exitCode=1;
+  }
+}
