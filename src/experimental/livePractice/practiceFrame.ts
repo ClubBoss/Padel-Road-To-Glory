@@ -1,5 +1,6 @@
 import { COURT_WORLD } from '../integratedMatch/courtProjection';
 import { DEFAULT_HERO_EQUIPMENT, DEFAULT_PARTNER_EQUIPMENT, DEFAULT_RIVAL_EQUIPMENT, resolveNativeActorIdentity, type EquipmentLoadout } from '../integratedMatch/contract';
+import type { LiveAthleteIdentity } from './liveAthleteIdentity';
 import type { MatchRenderFrame } from '../integratedMatch/PadelMatchRenderer';
 import { resolveIdentityActionBank, type PadelSpritePack } from '../integratedMatch/spriteAtlas';
 import { resolveRegionalIdentity } from '../integratedMatch/regionalSprites';
@@ -85,7 +86,7 @@ export function predictPath(point: PracticePoint): Array<{ x: number; y: number;
 export function practiceFrame(point: PracticePoint, pointIndex: number, pack: PadelSpritePack,
   contacts: readonly ContactEvent[], locale: keyof typeof NAMES,
   loco: ReadonlyMap<string, Locomotion>, trail: ReadonlyArray<{ x: number; y: number; z: number }> = [], guide: BallGuide = 'landing', exhibition?: { names?: Record<keyof typeof NAMES.en, string>; equipment: EquipmentLoadout },
-  visualMode?: MatchRenderFrame['visualMode'], lockWindup = false, reducedMotion = false, experience = false, continuousCourt = false, clubhousePresentation = false, ordinaryCourtFx = false): MatchRenderFrame {
+  visualMode?: MatchRenderFrame['visualMode'], lockWindup = false, reducedMotion = false, experience = false, continuousCourt = false, clubhousePresentation = false, ordinaryCourtFx = false, athleteIdentity?: LiveAthleteIdentity): MatchRenderFrame {
   const enhanced = Boolean(visualMode);
   const premium = visualMode === 'premium-v1';
   const aim = point.aimPreview(lockWindup);
@@ -169,7 +170,7 @@ export function practiceFrame(point: PracticePoint, pointIndex: number, pack: Pa
       const hero = actor.id === 'alex';
       const equipment = hero ? exhibition?.equipment ?? DEFAULT_HERO_EQUIPMENT :
         actor.team === 'near' ? DEFAULT_PARTNER_EQUIPMENT : DEFAULT_RIVAL_EQUIPMENT;
-      const displayName = exhibition?.names?.[actor.id] ?? NAMES[locale][actor.id];
+      const displayName = (hero ? athleteIdentity?.name : undefined) ?? exhibition?.names?.[actor.id] ?? NAMES[locale][actor.id];
       const appearance = exhibition?.names ? resolveNativeActorIdentity(displayName, hero, actor.team) : { identity: actor.id, supported: true };
       const motion = loco.get(actor.id)!;
       // The kernel logs serve as a forehand stroke plus a separate serve event.
@@ -227,6 +228,8 @@ export function practiceFrame(point: PracticePoint, pointIndex: number, pack: Pa
       }
       return {
         id: actor.id, identity: appearance.identity, identitySupported: appearance.supported, isHero: hero, displayName,
+        ...(hero && athleteIdentity?.name ? { customizedHeroName: true as const } : {}),
+        ...(hero && athleteIdentity?.kitColor && athleteIdentity.kitColor !== 'original' ? { heroKitColor: athleteIdentity.kitColor } : {}),
         team: actor.team, handedness: 'right', position: { mode: 'world-3d', x: actor.x, z: actor.z, jumpY: 0 },
         action, actionProgress, stridePhase: motion.stridePhase,
         kinematics: { leanRad: motion.leanRad, crouchPx, shufflePx: clubhousePresentation && action === 'ready' ? 0 : motion.shufflePx,

@@ -3,7 +3,7 @@ import { inBodyScreenEnvelope } from './bodyScreenEnvelope';
 import { splitFlightAtNet } from './flightDepth';
 import { serviceMarkerStrokes } from './readyServiceMarker';
 import { resolveVenueAtmosphere, serviceBoxCorners, type CourtVenueSpec } from './venueAtmosphere';
-import { castBankFromPack, castNameplateAccent, getCastTintedSprite, resolveCastVisualProfile, type CastVisualProfile } from './castIdentity';
+import { castBankFromPack, castNameplateAccent, compactHeroNameplate, getCastTintedSprite, heroKitTint, resolveCastVisualProfile, type CastVisualProfile } from './castIdentity';
 import { resolveRegionalIdentity } from './regionalSprites';
 import {
   COURT_WORLD,
@@ -240,6 +240,7 @@ function normalizeAngleDelta(delta: number): number {
 export class PadelMatchRenderer {
   public lastContactTelemetry: RenderedContactTelemetry | null = null;
   private readonly shuffleSprites = new WeakMap<ProcessedSprite, Map<number, HTMLCanvasElement>>();
+  private readonly heroTintedBodies = new WeakMap<HTMLCanvasElement, ProcessedSprite>();
   private readonly castTintSprites = new WeakMap<ProcessedSprite, Map<string, HTMLCanvasElement>>();
   private readonly actorMetricsMap = new Map<string, ActorRenderMetrics>();
   private readonly reachMemory = new Map<string, ReachMemory>();
@@ -1423,9 +1424,16 @@ export class PadelMatchRenderer {
       if (l.leanRad !== 0) ctx.rotate(l.leanRad);
       ctx.imageSmoothingEnabled = false;
       const step = actor.kinematics?.shuffleStep;
-      const baseSprite = l.castProfile
-        ? { ...sprite, canvas: getCastTintedSprite(this.castTintSprites, sprite, l.castProfile) }
-        : sprite;
+      const heroTint = heroKitTint(actor);
+      let baseSprite = l.castProfile ? { ...sprite, canvas: getCastTintedSprite(this.castTintSprites, sprite, l.castProfile) } : sprite;
+      if (heroTint) {
+        const canvas = getCastTintedSprite(this.castTintSprites, sprite, heroTint);
+        if (canvas !== sprite.canvas) {
+          // Reuse the same tinted sprite identity so the existing shuffle cache stays hot.
+          baseSprite = this.heroTintedBodies.get(canvas) ?? { ...sprite, canvas };
+          this.heroTintedBodies.set(canvas, baseSprite);
+        }
+      }
       const body = actor.action === 'ready' && step && !options.reducedMotion
         ? shuffleSprite(this.shuffleSprites, baseSprite, step) : baseSprite.canvas;
       ctx.drawImage(body, l.localDrawX, l.localDrawY, l.drawW, l.drawH);
@@ -2314,11 +2322,14 @@ export class PadelMatchRenderer {
     const isHero = actor.isHero;
     const fontSize = Math.max(8.5, Math.round((isHero ? 10.5 : 9.2) * (0.74 + 0.28 * foot.scale)));
     const youTag = locale === 'ru' ? 'ВЫ' : 'YOU';
-    const label = isHero ? `${actor.displayName} · ${youTag}` : actor.displayName;
     const serverDotW = isServer ? 8 : 0;
 
     ctx.save();
     ctx.font = `700 ${fontSize}px system-ui, -apple-system, sans-serif`;
+    const label = isHero
+      ? actor.customizedHeroName ? compactHeroNameplate(actor.displayName, youTag, stage.width * .36, text => ctx.measureText(text).width)
+        : `${actor.displayName} · ${youTag}`
+      : actor.displayName;
     const textW = ctx.measureText(label).width;
     const padX = isHero ? 6.5 : 5;
     const boxW = textW + padX * 2 + serverDotW;

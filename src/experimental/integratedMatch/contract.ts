@@ -81,11 +81,16 @@ export type NativeLogicalPosition = {
   readonly feetY: number;
 };
 
+export type HeroKitColor = 'original' | 'tide' | 'sunset';
+
 export interface PresentationActorState {
   readonly id: string;
   readonly identity: AthleteIdentityId;
   readonly identitySupported: boolean;
   readonly isHero: boolean;
+  /** Cosmetic only. The earned equipment and authored motion bank do not change. */
+  readonly customizedHeroName?: true;
+  readonly heroKitColor?: Exclude<HeroKitColor, 'original'>;
   readonly displayName: string;
   readonly team: 'near' | 'far';
   readonly handedness: 'right';

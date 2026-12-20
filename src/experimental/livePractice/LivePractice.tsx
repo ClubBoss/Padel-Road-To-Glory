@@ -1,3 +1,5 @@
+import type { LiveAthleteIdentity } from './liveAthleteIdentity';
+export type { LiveAthleteIdentity } from './liveAthleteIdentity';
 import { isRacketModelV2 } from '../bplus/racketChoiceV1';
 import { fullStamina, recoverStamina, unifiedStaminaQuery, type StaminaV1 } from './unifiedStamina';
 import { ordinaryCourtVenue } from './ordinaryCourtVenue';
@@ -300,6 +302,7 @@ const getLocale = (): Locale => new URLSearchParams(location.search).get('lang')
 export interface DisposableLiveSet {
   kind?: never;
   loaded: LoadedSetup;
+  athleteIdentity?: LiveAthleteIdentity;
   checkpoint?: RecorderCheckpoint;
   openingPace?: 3;
   /** Wave IV.B: play under the physical racket-coordination-v1 execution and record it (default off). */
@@ -383,6 +386,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const titleFinalVenue = titleFinalCourtVenue(Boolean(clubhouseHud && continuousPresentation && !disposable?.kind &&
     disposable?.onAttempt && !changeoverPilot), disposable?.loaded.setup);
   const activeVenue = courtVenue ?? titleFinalVenue;
+  const [athleteIdentity] = useState(() => courtVenue ? disposable?.athleteIdentity : undefined);
   const ordinaryPauseOwner = Boolean(courtVenue && disposable?.onFinish);
   const holdOrdinarySettingsLoad = Boolean(activeVenue && disposable?.onFinish && disposable.returnSurface !== 'cup');
   const clubhousePressureCopy = clubhouseHud && disposable?.aimVersion === HELD_FAMILY_V2;
@@ -1138,14 +1142,14 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       // Pause and court own separate layout slots. Seed a remounted readout
       // even if the frozen canvas has no new frame to paint.
       if (reserveOutput && (!unchangedFrame || !reserveOutput.textContent) && (staminaMode || careerStamina)) {
-        const values = point.athletes.map(a => `${(exhibitionRef.current?.names?.[a.id] ?? copy[locale].names[a.id])} ${Math.round((a.staminaV1 ?? 1) * 100)}%`).join(' · ');
+        const values = point.athletes.map(a => `${((a.id === 'alex' ? athleteIdentity?.name : undefined) ?? exhibitionRef.current?.names?.[a.id] ?? copy[locale].names[a.id])} ${Math.round((a.staminaV1 ?? 1) * 100)}%`).join(' · ');
         if (reserveOutput.textContent !== values) reserveOutput.textContent = values;
       }
       if (unchangedFrame) return;
       lastFrame = key;
       ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
       const frame = practiceFrame(shown, rehearsal ? 0 : display.near + display.far - Number(Boolean(point.result)), pack, contacts, locale,
-        resolveAll(tracker, shown), tracker.ballTrail(shown, visualModeRef.current ? 11 : 9), guideRef.current, exhibitionRef.current, visualModeRef.current, Boolean(aimVersion), reducedMotion, experience, continuousCourt, clubhousePresentation, Boolean(activeVenue));
+        resolveAll(tracker, shown), tracker.ballTrail(shown, visualModeRef.current ? 11 : 9), guideRef.current, exhibitionRef.current, visualModeRef.current, Boolean(aimVersion), reducedMotion, experience, continuousCourt, clubhousePresentation, Boolean(activeVenue), athleteIdentity);
       const presented = selective ? courtFeel(frame, shown, guideRef.current, reducedMotion, wave1Readability, continuousPresentation, ballOnsetContrast, clubhousePresentation) : frame;
       const readyServer = readyServiceMarker(clubhouseHud && shown === point && !point.result,
         display.phase, point.ready, point.serve, display.set);
@@ -1226,7 +1230,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       cancelAnimationFrame(raf);
       controls.current = null;
     };
-  }, [ballNameplateGap, ballOnsetContrast, compareAudio, playtest, experience, heldAimAck, clubhouseHud, clubhousePressureCopy, holdOrdinarySettingsLoad, angleLabActive, angleLabSeed, rehearsal, shotRehearsal, selectedBuild, pairPlan, clubExhibition, clubRivalChoices, academy, personalWarmup, partnerRole, tunedWarmupPolicy]);
+  }, [ballNameplateGap, ballOnsetContrast, compareAudio, playtest, experience, heldAimAck, clubhouseHud, clubhousePressureCopy, holdOrdinarySettingsLoad, angleLabActive, angleLabSeed, rehearsal, shotRehearsal, selectedBuild, pairPlan, clubExhibition, clubRivalChoices, academy, personalWarmup, partnerRole, tunedWarmupPolicy, athleteIdentity]);
 
   useEffect(() => {
     if (compareAudio) audioSession.current?.configure(audioMode, muted ? 0 : volume / 100);
@@ -1255,7 +1259,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const skill = shotRehearsal && skills[shotRehearsal];
   const rehearsalHelp = pairPlan ? translated('Watch where Mateo covers when the opponents hit back. Try both team plans on the same feed.',
     'Посмотрите, где страхует Матео при ответе соперников. Сравните оба плана на одном мяче.') : skill && skill.goal + ' ' + translated('First contact counts. Aim on the right or watch Auto.', 'Считается первый удар. Прицельтесь справа или наблюдайте за автоигрой.');
-  const nearName = exhibitionSetup ? exhibitionSetup.athletes[0].name + ' & ' + exhibitionSetup.athletes[1].name : t.near;
+  const nearName = exhibitionSetup ? (athleteIdentity?.name ?? exhibitionSetup.athletes[0].name) + ' & ' + exhibitionSetup.athletes[1].name : t.near;
   const farName = exhibitionSetup?.rivalName ?? t.far;
   const exhibitionNote = translated('Exhibition · no career rewards', 'Показательный сет · без наград карьеры');
   const clubExhibitionLabel = clubExhibition ? clubRivalChoices
@@ -1336,7 +1340,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       </div>
     : null;
   return (
-    <main className="live-practice" data-ordinary-court-fx={Boolean(activeVenue) || undefined} data-title-final-court={Boolean(titleFinalVenue) || undefined} data-playtest={playtest || undefined} data-experience={experience || undefined} data-premium2={disposable?.premium2 || undefined} data-premium-hud={premiumHud || undefined} data-ux-direction={clubhouseHud ? 'clubhouse' : undefined} data-aim-version={rehearsal ? HELD_FAMILY_V2 : disposable?.aimVersion} lang={locale} data-phase={hud.phase} data-speed={fastForward ? pacing.speed : undefined} data-visual={visualMode} data-equipment={equipmentTag} data-menu={menuOpen} data-exhibition={careerEntry && !disposable || undefined} data-wave3={physicalCandidate ? racketVersion : undefined} data-soft-angle-a1={angleLabActive ? angleLab : undefined} data-volley-rehearsal={rehearsal === 'volley' || undefined} data-rehearsal={rehearsal} data-academy={academy || undefined} data-academy-run={hud.academyRun} data-own-warmup={personalWarmup || undefined} data-partner-warmup={partnerRole}>
+    <main className="live-practice" data-ordinary-court-fx={Boolean(activeVenue) || undefined} data-athlete-kit-color={athleteIdentity?.kitColor === 'original' ? undefined : athleteIdentity?.kitColor} data-title-final-court={Boolean(titleFinalVenue) || undefined} data-playtest={playtest || undefined} data-experience={experience || undefined} data-premium2={disposable?.premium2 || undefined} data-premium-hud={premiumHud || undefined} data-ux-direction={clubhouseHud ? 'clubhouse' : undefined} data-aim-version={rehearsal ? HELD_FAMILY_V2 : disposable?.aimVersion} lang={locale} data-phase={hud.phase} data-speed={fastForward ? pacing.speed : undefined} data-visual={visualMode} data-equipment={equipmentTag} data-menu={menuOpen} data-exhibition={careerEntry && !disposable || undefined} data-wave3={physicalCandidate ? racketVersion : undefined} data-soft-angle-a1={angleLabActive ? angleLab : undefined} data-volley-rehearsal={rehearsal === 'volley' || undefined} data-rehearsal={rehearsal} data-academy={academy || undefined} data-academy-run={hud.academyRun} data-own-warmup={personalWarmup || undefined} data-partner-warmup={partnerRole}>
       <div className="live-practice-court" inert={Boolean(finishing) || (clubhouseHud && menuOpen)} data-testid="live-practice-court" ref={surface} aria-label={t.arena}>
         <canvas ref={canvas} aria-hidden="true" />
         <div className="live-practice-stick" ref={stick} hidden aria-hidden="true" />

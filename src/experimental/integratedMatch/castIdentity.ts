@@ -1,4 +1,4 @@
-import type { AthleteIdentityId, PresentationActorState } from './contract';
+import type { AthleteIdentityId, HeroKitColor, PresentationActorState } from './contract';
 import type { PadelSpritePack, ProcessedSprite } from './spriteAtlas';
 
 export interface CastVisualProfile {
@@ -11,6 +11,15 @@ export interface CastVisualProfile {
   readonly kitTintStrength?: number;
   /** Nameplate rim accent color matching the athlete's team/club identity. */
   readonly accentColor: string;
+}
+
+type KitTint = Pick<CastVisualProfile, 'key' | 'kitTintRgb' | 'kitTintStrength'>;
+const HERO_KIT_TINTS: Readonly<Record<Exclude<HeroKitColor, 'original'>, KitTint>> = {
+  tide: { key: 'hero-tide', kitTintRgb: [72, 197, 216], kitTintStrength: 0.8 },
+  sunset: { key: 'hero-sunset', kitTintRgb: [239, 159, 91], kitTintStrength: 0.8 },
+};
+export function heroKitTint(actor: Pick<PresentationActorState, 'id' | 'isHero' | 'heroKitColor'>): KitTint | undefined {
+  return actor.id === 'alex' && actor.isHero && actor.heroKitColor ? HERO_KIT_TINTS[actor.heroKitColor] : undefined;
 }
 
 const CAST_PROFILES: Readonly<Record<string, CastVisualProfile>> = {
@@ -264,6 +273,17 @@ export function castNameplateAccent(actor: Pick<PresentationActorState, 'display
   return resolveCastVisualProfile(actor.displayName, actor.team, actor.id).accentColor;
 }
 
+/** Keep the YOU tag and court legibility for a player-authored long name.
+ * Default actor nameplates (and ARIA labels) still have their existing text. */
+export function compactHeroNameplate(name: string, youTag: string, width: number, measure: (text: string) => number): string {
+  const suffix = ' · ' + youTag;
+  const full = name + suffix;
+  if (measure(full) <= width) return full;
+  const glyphs = Array.from(name);
+  while (glyphs.length && measure(glyphs.join('').trimEnd() + '…' + suffix) > width) glyphs.pop();
+  return glyphs.length ? glyphs.join('').trimEnd() + '…' + suffix : youTag;
+}
+
 function isLikelySkinTone(r: number, g: number, b: number): boolean {
   return r > 125 && g > 72 && b > 48 && r > g + 14 && g > b + 6 && r - b < 135;
 }
@@ -276,7 +296,7 @@ function isLikelySkinTone(r: number, g: number, b: number): boolean {
 export function getCastTintedSprite(
   cache: WeakMap<ProcessedSprite, Map<string, HTMLCanvasElement>>,
   sprite: ProcessedSprite,
-  profile: CastVisualProfile,
+  profile: KitTint,
 ): HTMLCanvasElement {
   if (!profile.kitTintRgb || !profile.kitTintStrength || typeof document === 'undefined') {
     return sprite.canvas;

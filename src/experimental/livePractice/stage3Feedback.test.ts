@@ -57,3 +57,17 @@ it('admits only a literal ordinary Clubhouse pair for new per-frame court effect
   expect(ordinaryCourtVenue(true,{...setup,rivalName:'Inez & Dani'})).toBeUndefined();
   expect(ordinaryCourtVenue(true,{...setup,frontierIndex:1})).toBeUndefined();
 });
+
+it('projects a chosen name and tint to the original hero on Court without changing motion, gear or game data', () => {
+  const point = new PracticePoint('reach');
+  const motion = resolveAll(new LocomotionTracker(true,true,true), point);
+  const frame = (identity?:{name?:string;kitColor?:'tide'|'original'}) => practiceFrame(point, 1, stubPack, [], 'en',
+    motion, [], 'landing', undefined, 'premium-v1', false, false, false, false, false, true, identity);
+  const replay = JSON.stringify(point.replayData());
+  const base = frame(), chosen=frame({name:'Nina',kitColor:'tide'});
+  const [hero,...other] = chosen.actors;
+  expect(hero).toEqual({...base.actors[0],displayName:'Nina',customizedHeroName:true,heroKitColor:'tide'});
+  expect(other).toEqual(base.actors.slice(1));
+  expect(frame({kitColor:'original'})).toEqual(base);
+  expect(JSON.stringify(point.replayData())).toBe(replay);
+});
