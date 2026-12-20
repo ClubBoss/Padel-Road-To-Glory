@@ -17,10 +17,10 @@ const learned: RpgState = {...freshRpg(), xp: 70, sets: 6,
   ranks: {power: 0, agility: 1, control: 3, endurance: 0},
   learnedAngle: true, learnedNetRush: true};
 const initialPlan = freshTalentBuildV1();
-const markup = (rpg = learned, options: {careerMastery?: boolean; staminaCareer?: boolean; draft?: boolean; ru?: boolean} = {}) =>
+const markup = (rpg = learned, options: {careerMastery?: boolean; staminaCareer?: boolean; draft?: boolean; ru?: boolean; disabled?: boolean; train?: boolean} = {}) =>
   renderToStaticMarkup(<TalentWorkbench rpg={rpg} delta={options.draft ? prepareDeltaMatch(state, false, 'balanced') : state}
-    ru={options.ru ?? false} disabled={false} integratedRpg staminaCareer={options.staminaCareer} careerMastery={options.careerMastery}
-    initialPlan={initialPlan} act={() => {}}/>);
+    ru={options.ru ?? false} disabled={options.disabled ?? false} integratedRpg staminaCareer={options.staminaCareer} careerMastery={options.careerMastery}
+    initialPlan={initialPlan} act={() => {}} onTrainAxis={options.train ? () => {} : undefined}/>);
 
 describe('two permanent-technique choices, one existing live budget', () => {
   it('only shows the actionable comparison in the full Stamina challenger, separate from preview', () => {
@@ -47,6 +47,24 @@ describe('two permanent-technique choices, one existing live budget', () => {
     expect(prepared).toContain('The prepared set keeps its original loadout');
     const explicitTour = renderToStaticMarkup(<LiveTechniqueChoice rpg={learned} frozen={false} disabled ru={false} act={() => {}}/>);
     expect(explicitTour).toMatch(/data-testid="career-mastery-technique-rush-action"[^>]*disabled=""/);
+  });
+
+  it('offers the existing ranked training route from the working Live cards only when the rank is the blocker', () => {
+    const mode = { careerMastery: true, staminaCareer: true, train: true };
+    const rookie = {...freshRpg(), xp: 10, sets: 1 };
+    const html = markup(rookie, mode);
+    expect(html).toContain('data-testid="career-mastery-technique-rush-train-agility"');
+    expect(html).toContain('data-testid="career-mastery-technique-angle-train-control"');
+    expect(markup(rookie, {...mode, ru:true})).toContain('К тренировкам: Ловкость');
+    for (const h of [
+      markup(freshRpg(), mode),
+      markup(rookie, {...mode, draft:true}),
+      markup(rookie, {...mode, disabled:true}),
+      markup(rookie, {...mode, train:false}),
+      markup(rookie, {...mode, careerMastery:false}),
+      markup(learned, mode),
+      markup({...learned, xp: 50, ranks: {...learned.ranks, power: 1}}, mode),
+    ]) expect(h).not.toMatch(/data-testid="career-mastery-technique-(?:angle|rush)-train-/);
   });
 
   it('passes real authority actions and freezes different authentic inputs without buying or spending twice', async () => {

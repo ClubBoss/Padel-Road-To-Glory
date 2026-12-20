@@ -249,7 +249,7 @@ function CareerWorkbench({
         fluency={specializationFluency} onApply={onApplySpecialization}
         disabled={wait || Boolean(delta.tour?.active || delta.trialPartner || delta.sportResearch)} />}
       {liveChoice ? <LiveTechniqueChoice rpg={rpg} ru={ru} frozen={inMatch}
-        disabled={disabled || Boolean(delta.tour?.active || delta.trialPartner || delta.sportResearch)} act={act} /> :
+        disabled={disabled || Boolean(delta.tour?.active || delta.trialPartner || delta.sportResearch)} act={act} onTrainAxis={onTrainAxis} /> :
       <div className="t3-club-live" data-live-technique={liveTechnique}>
         <Target size={20} aria-hidden="true" />
         <div>

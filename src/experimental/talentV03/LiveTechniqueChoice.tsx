@@ -25,12 +25,13 @@ export function liveTechniqueOption(rpg: RpgState, technique: TechniqueId) {
   return {rank, tier: rank > 0 ? techniqueTier(rpg, technique) : 0 as const, nextRank: rank > 0 ? nextTierRank(rpg, technique) : 1, status, action};
 }
 
-export function LiveTechniqueChoice({rpg, ru, disabled, frozen, act}: {
+export function LiveTechniqueChoice({rpg, ru, disabled, frozen, act, onTrainAxis}: {
   rpg: RpgState;
   ru: boolean;
   disabled: boolean;
   frozen: boolean;
   act: (action: CandidateAction) => void;
+  onTrainAxis?: (axis: (typeof techniqueAxis)[TechniqueId], keyboard: boolean) => void;
 }) {
   const heading = useId();
   const t = (en: string, local: string) => ru ? local : en;
@@ -61,10 +62,18 @@ export function LiveTechniqueChoice({rpg, ru, disabled, frozen, act}: {
           <small>{tier !== 0 ? `${t('Tier','Уровень')} ${tier}/3: ${tierReach(id, tier, t)}.`
             : t('Unlocked by permanent rank, not kit.', 'Открывается постоянным рангом, не снаряжением.')}
           {tier > 0 && nextRank !== undefined && ` ${t('Next tier at rank', 'Следующий уровень на ранге')} ${nextRank}.`}</small>
-          {status === 'locked' ? <small>
-            {rpg.sets <= 0 && t('Finish one career set. ', 'Завершите один сет карьеры. ')}
-            {rank < 1 && t('Reach permanent rank 1 in this attribute.', 'Получите постоянный ранг 1 по этой характеристике.')}
-          </small> : status === 'needs-point' ? <small>{using.length
+          {status === 'locked' ? <>
+            <small>
+              {rpg.sets <= 0 && t('Finish one career set. ', 'Завершите один сет карьеры. ')}
+              {rank < 1 && t('Reach permanent rank 1 in this attribute.', 'Получите постоянный ранг 1 по этой характеристике.')}
+            </small>
+            {rpg.sets > 0 && rank < 1 && !disabled && !frozen && onTrainAxis &&
+              <button type="button" className="t3-link-btn" style={{ minHeight: 44 }}
+                data-testid={`career-mastery-technique-${id}-train-${techniqueAxis[id]}`}
+                onClick={event => onTrainAxis(techniqueAxis[id], event.detail === 0)}>
+                {t(`Review ${axis} training`, `К тренировкам: ${axis}`)}
+              </button>}
+          </> : status === 'needs-point' ? <small>{using.length
             ? t('Free a point by removing an equipped technique. Learned techniques stay learned.',
               'Освободите очко, сняв оснащённый приём. Изученные приёмы сохраняются.')
             : t('Equipping needs one free development point.', 'Для оснащения нужно одно свободное очко развития.')}</small>
