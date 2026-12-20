@@ -507,7 +507,11 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const careerEntryRef = useRef(careerEntry);
   const [exhibition] = useState(() => {
     if (!loadedSetup?.equipment) return undefined;
-    if (personalWarmup) return {equipment:loadedSetup.equipment};
+    if (personalWarmup) return {
+      equipment:loadedSetup.equipment,
+      ...(partnerRole ? {names:{...copy[locale].names,
+        mateo:partnerWarmupName(loadedSetup.setup.partnerId,locale==='ru')}} : {}),
+    };
     const [mia, leo] = loadedSetup.setup.rivalName.split(' & ');
     return { equipment: loadedSetup.equipment, names: {
       alex: loadedSetup.setup.athletes[0].name, mateo: loadedSetup.setup.athletes[1].name,
