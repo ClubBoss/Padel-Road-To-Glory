@@ -143,3 +143,30 @@ it('uses the selected receiving half when rehearsing both roles with a regular s
   }
   expect(JSON.stringify(selected)).toBe(before);
 });
+
+it('plays the selected pair plan on the same fixture and leaves all partner, gear and side inputs alone',async()=>{
+  const {partnerWarmup,partnerWarmupServe}=await import('./partnerWarmup');
+  const career=await middle();
+  const selected={...career,athlete:{...career.athlete,selectedPartnerId:'partner_sofia',story:{...career.athlete.story,
+    pairHistory:{partner_sofia:{played:1,wins:0,sessions:0}}}}};
+  const snapshot=JSON.stringify(selected);
+  const attack=partnerWarmup(selected,rpg,'Lina & Hugo','left','net_pressure')!;
+  const defend=partnerWarmup(selected,rpg,'Lina & Hugo','left','patient_defense')!;
+  expect(attack.setup.styles.near).toBe('attacking');
+  expect(defend.setup.styles.near).toBe('defensive');
+  expect(attack).toEqual({...defend,setup:{...defend.setup,styles:{...defend.setup.styles,near:'attacking'}}});
+  const run=(loaded:typeof attack)=>{
+    const p=new PracticePoint('serve',16,loaded.setup.styles,loaded.builds,'near',
+      partnerWarmupServe('return','left'),RACKET_CONVERGENCE_V1);
+    while(!p.result && p.tick<180) p.step(null);
+    const stroke=p.events.find(e=>e.kind==='stroke' && (e.actor==='alex' || e.actor==='mateo'));
+    return {p,stroke};
+  };
+  const a=run(attack), d=run(defend);
+  expect(a.stroke?.kind).toBe('stroke');
+  expect(d.stroke?.kind).toBe('stroke');
+  expect(a.stroke).toMatchObject({actor:'alex',action:'forehand'});
+  expect(d.stroke).toMatchObject({actor:'alex',action:'lob'});
+  expect(a.stroke?.tick).toBe(d.stroke?.tick);
+  expect(JSON.stringify(selected)).toBe(snapshot);
+});
