@@ -1,3 +1,4 @@
+import { hasA633CareerMark } from '../livePractice/a633Career';
 import { hasStaminaCareerMark } from '../livePractice/unifiedStamina';
 import { awardRacketChoiceV1, hasLiveRacketVariantV1, hasRacketChoiceV1 } from '../bplus/racketChoiceV1';
 import { hasHeroMasteryMark, INTEGRATED_RPG_V5, isCombinedRpgMark, isIntegratedRpgMark, isNamedOrdinaryPair, matchesHeroMasteryMark } from '../livePractice/heroMasteryV1';
@@ -299,11 +300,10 @@ export function hasRawOpponentPolicy(raw: string): boolean {
 
 export function hasRawStaminaCareer(raw: string): boolean {
   const payload = rawPayload(raw);
-  return hasStaminaCareerMark(payload) || hasStaminaCareerMark(rawPayload(payload?.delta)?.draft) ||
-    hasStaminaCareerMark(payload?.interrupted) || hasStaminaCareerMark(payload?.interrupted?.checkpoint) ||
-    hasStaminaCareerMark(payload?.interrupted?.finished) || hasStaminaCareerMark(payload?.interrupted?.finished?.setup) ||
-    hasStaminaCareerMark(payload?.result) || hasStaminaCareerMark(payload?.result?.record) ||
-    hasStaminaCareerMark(payload?.result?.record?.setup) || hasStaminaCareerMark(rawPayload(payload?.result?.preparation)?.draft);
+  return [payload, rawPayload(payload?.delta)?.draft, payload?.interrupted, payload?.interrupted?.checkpoint,
+    payload?.interrupted?.finished, payload?.interrupted?.finished?.setup, payload?.result, payload?.result?.record,
+    payload?.result?.record?.setup, rawPayload(payload?.result?.preparation)?.draft]
+    .some(value => hasStaminaCareerMark(value) || hasA633CareerMark(value));
 }
 
 /** Validate the legacy career envelope independently of the source-specific latest result. */
@@ -312,11 +312,16 @@ export const hasRawCrownMastery = (raw: string) => {
   return Boolean(payload && Object.hasOwn(payload,'crownMastery'));
 };
 
-export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCrownMastery = false): CandidateSave | null {
+export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCrownMastery = false, allowA633Career = false): CandidateSave | null {
   try {
     const { payload, checksum } = JSON.parse(raw);
     if (typeof payload !== 'string' || computeChecksum(payload) !== checksum) return null;
     const parsed = JSON.parse(payload);
+    const misplacedA633 = [parsed, parsed?.interrupted, parsed?.interrupted?.checkpoint, parsed?.interrupted?.finished,
+      parsed?.result, parsed?.result?.record].some(hasA633CareerMark);
+    const a633Bound = [rawPayload(parsed?.delta)?.draft, parsed?.interrupted?.finished?.setup,
+      parsed?.result?.record?.setup, rawPayload(parsed?.result?.preparation)?.draft].some(hasA633CareerMark);
+    if (misplacedA633 || (a633Bound && (!allowA633Career || !allowStaminaCareer || !allowCrownMastery))) return null;
     if ((!allowCrownMastery && Object.hasOwn(parsed ?? {}, 'crownMastery')) ||
         (!allowStaminaCareer && hasRawStaminaCareer(raw)) || hasStaminaCareerMark(parsed) ||
         hasStaminaCareerMark(parsed?.interrupted) || hasStaminaCareerMark(parsed?.interrupted?.checkpoint) ||

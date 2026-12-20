@@ -165,6 +165,19 @@ describe('exact local career artifact preview', () => {
     expect(run.stdout).toContain('prior playtest saves are unchanged');
   });
 
+  it('starts the A633 review profile only with exact loopback Stamina + Crown Mastery flags', () => {
+    const flags = ['--profile=full','--stamina-career','--career-mastery','--port=5500'];
+    const normal = localCareerUrl({port:5500,profile:'full',staminaCareer:true,careerMastery:true});
+    expect(normal.searchParams.has('a633Career1')).toBe(false);
+    expect(() => localCareerUrl({profile:'full',staminaCareer:true,a633Career:true})).toThrow(/career-mastery/);
+    expect(cli([...flags,'--a633-career']).stderr).toMatch(/requires --preview/);
+    const run = cli([...flags,'--a633-career','--preview',`--html-sha256=${exactHash}`]);
+    expect(run.status,run.stderr).toBe(0);
+    expect(run.stdout).toContain(normal.href + '&a633Career1=1');
+    expect(run.stdout).toContain('A633 local career challenger');
+    expect(run.stdout).toContain('127.0.0.1');
+  });
+
   it.each([
     [['--preview'], html, /requires --html-sha256/],
     [['--preview', '--html-sha256=bad'], html, /64 hexadecimal characters/],

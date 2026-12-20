@@ -1355,3 +1355,81 @@
   min-inline-size: 0;
   overflow-wrap: anywhere;
 }
+
+/* Opt-in reach/preparation proof: use the existing status line, never the ball layer. */
+.live-practice .live-reach-prep-cue {
+  border-inline-start: 2px solid currentColor;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.live-practice .live-reach-prep-warmup .live-reach-prep-cue {
+  padding: 3px 7px;
+  background: var(--practice-panel);
+}
+
+/* One fixed grouped mark for real preparation; no filling, progress or motion. */
+.live-practice .live-reach-held-mark {
+  display: inline-block;
+  width: 11px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 2px 2px 0;
+  border-radius: 3px 3px 0 0;
+  margin-inline-end: 4px;
+  vertical-align: 1px;
+}
+
+/* The warm-up heading can wrap at 320px. Flow the optional cue under that
+   actual heading rather than assuming the fixed one-line status offset. */
+.live-practice .live-practice-hud-stack:has(> .live-reach-prep-warmup) {
+  display: block;
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  pointer-events: none;
+}
+.live-practice .live-practice-hud-stack:has(> .live-reach-prep-warmup) > .live-practice-top {
+  position: relative;
+}
+.live-practice .live-practice-hud-stack > .live-reach-prep-warmup {
+  position: static;
+  margin: 4px 8px 0;
+}
+
+.live-practice .live-reach-preparation-meter {
+  width: 26px;
+  height: 9px;
+  vertical-align: 1px;
+  margin-inline-end: 4px;
+  accent-color: currentColor;
+  pointer-events: none;
+}
+
+.live-practice .live-reach-geometry-note {
+  display: block;
+  color: var(--practice-muted);
+  font-size: 10px;
+}
+
+.live-practice .live-a633-aim-risk {
+  display: grid;
+  gap: 1px;
+  margin-block: 3px;
+}
+.live-practice .live-a633-aim-risk small {
+  color: var(--practice-muted);
+}
+
+/* Local ordinary-career diagnostics never take tactical controls or score space. */
+.live-practice .live-a633-career-note {
+  display: block;
+  margin: 2px 8px;
+  padding: 2px 5px;
+  max-width: max-content;
+  color: var(--practice-muted);
+  background: var(--practice-panel);
+  overflow-wrap: anywhere;
+  font-size: 10px;
+  line-height: 1.2;
+  pointer-events: none;
+}

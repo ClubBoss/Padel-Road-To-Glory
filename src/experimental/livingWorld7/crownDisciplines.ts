@@ -6,7 +6,7 @@ import { INTEGRATED_RPG_V5 } from '../livePractice/heroMasteryV1';
 import type { LivePoint } from '../livePractice/liveObjectives';
 import { CONVERGENCE_SCALE, styleForPlan } from '../livePractice/sportingSetup';
 import type { CandidateSave } from '../liveSettlement/candidateSave';
-import { D23_STAMINA_CAREER_KERNEL, LIMITS, type LiveMatchRecord } from '../liveSettlement/record';
+import { isStaminaCareerRecord, LIMITS, type LiveMatchRecord } from '../liveSettlement/record';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { DELTA_PLANS } from '../w19/deltaEngine';
 import { CROWN_SERIES_RIVALS } from './postCrownSeries';
@@ -41,7 +41,7 @@ function loadoutFact(save: CandidateSave, record: LiveMatchRecord, technique: Te
   if (save.result?.source !== 'live' || save.result.record !== record || !save.result.preparationRpg ||
       level(save.result.preparationRpg) < thresholds.length ||
       save.delta.cleared !== FRONTIERS.length || !CROWN_SERIES_RIVALS.includes(setup.rivalName) ||
-      record.kernelVersion !== D23_STAMINA_CAREER_KERNEL || record.scale !== CONVERGENCE_SCALE ||
+      !isStaminaCareerRecord(record) || record.scale !== CONVERGENCE_SCALE ||
       setup.heroMasteryV1 !== INTEGRATED_RPG_V5 || setup.staminaCareerV1 !== 1 ||
       setup.champion || setup.bo3Leg || setup.frontierIndex !== FRONTIERS.length - 1 ||
       setup.seq !== save.delta.matchSeq || setup.seed !== `${save.identity}:delta:${setup.seq}` ||

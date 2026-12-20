@@ -1,3 +1,4 @@
+import { A633_CAREER_FLAG, a633CareerEnabled } from '../livePractice/a633Career';
 import { athleteDisplayNameKey, athleteKitColorKey, readAthleteDisplayName, readAthleteKitColor } from '../waveX2/athleteDisplayName';
 import { staminaCareerEnabled } from '../livePractice/unifiedStamina';
 import { racketChoiceEnabled } from '../bplus/racketChoiceV1';
@@ -107,6 +108,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   const [staminaCareer] = useState(() => integratedDepthPilot && staminaCareerEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)));
   const [crownMastery] = useState(() => staminaCareer && crownMasteryEnabled(
     location.pathname, location.hostname, new URLSearchParams(location.search)));
+  const [a633Career] = useState(() => crownMastery && a633CareerEnabled(location.pathname, location.hostname, new URLSearchParams(location.search)));
   // An old pilot bookmark must not strip career features from the unified entry.
   const liveChangeover = legacyChangeoverRequested && !integratedRpgV1;
   const [heroMasteryV1] = useState(() => closure && inc2 && inc2V2 && !liveChangeover && !integratedRpgV1 &&
@@ -118,7 +120,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   const [racketChoiceV1] = useState(() => closure && inc2 && inc2V2 && !liveChangeover && !heroMasteryV1 && !rivalPlacementV1 && !integratedRpgV1 &&
     clubhouseUxEnabled(location.pathname,new URLSearchParams(location.search),playtest && living && premium2 && convergence) &&
     racketChoiceEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)));
-  const db = integratedRpgV1 ? inc2CareerDb() + (staminaCareer ? (crownMastery ? '_d23_stamina_pilot_v1_career_mastery_v1' : '_d23_stamina_pilot_v1') : integratedDepthPilot ? '_d23_depth_pilot_v1' : '_d23_rpg_v1') : racketChoiceV1 ? inc2CareerDb() + '_d23_racket_choice_v1' : heroMasteryV1 ? inc2CareerDb() + '_d23_hero_mastery_v1'
+  const db = integratedRpgV1 ? inc2CareerDb() + (staminaCareer ? (crownMastery ? (a633Career ? '_d23_stamina_pilot_v1_career_mastery_a633_v1' : '_d23_stamina_pilot_v1_career_mastery_v1') : '_d23_stamina_pilot_v1') : integratedDepthPilot ? '_d23_depth_pilot_v1' : '_d23_rpg_v1') : racketChoiceV1 ? inc2CareerDb() + '_d23_racket_choice_v1' : heroMasteryV1 ? inc2CareerDb() + '_d23_hero_mastery_v1'
     : rivalPlacementV1 ? inc2CareerDb() + '_d23_rival_placement_v1' : liveChangeover ? inc2CareerDb() + '_live_changeover_v1' : inc2 ? inc2CareerDb() : pexOutcomes ? PEX_OUTCOMES_CAREER_DB : pexJourneys ? PEX_JOURNEYS_CAREER_DB : pexFollow ? PEX_FOLLOW_CAREER_DB : pexNext ? PEX_NEXT_CAREER_DB : continuous ? PEX_CONTINUOUS_CAREER_DB : wave1 ? PEX_WAVE1_CAREER_DB : floors ? QUALITY_FLOORS_CAREER_DB : grand ? GRAND_QUALITY_CAREER_DB : complete ? COMPLETION_CAREER_DB : premium2 ? PREMIUM_EXPERIENCE_CAREER_DB : quickWins ? QUICK_WINS_CAREER_DB : experience ? 'padel_legacies_experience_v1' : closure ? 'padel_legacies_closure_v1' : convergence ? 'padel_legacies_convergence_v1' : legacies ? LEGACIES_DB : truthUi ? PRODUCT_INTEGRITY_DB : living ? LIVING_DB : beta ? 'padel_grand_beta_v1' : finishEnabled ? FINISH_DB : playtest ? PLAYTEST_DB : UNIFIED_CAREER_DB;
   const receiptKey = db + ':pending-receipt';
   const [sessionPace] = useState(() => {
@@ -132,7 +134,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   const [signedTrial] = useState(() => !liveChangeover && finishEnabled && inc2V2 &&
     clubhouseUxEnabled(location.pathname,new URLSearchParams(location.search),playtest) &&
     trialResultEnabled(location.pathname,location.search));
-  const [career] = useState(() => new CandidateCareer(new IdbAuthority(db), convergence, closure, inc2 ? incExtension(inc2Ladder(), inc2V2 ? 2 : 1) : undefined, talent3 && inc2V2, athletePlan, { crownSeries: clubSeries, liveChangeover, signedTrial, heroMasteryV1, rivalPlacementV1, racketChoiceV1, integratedRpgV1, integratedDepthPilot, staminaCareer, crownMastery }));
+  const [career] = useState(() => new CandidateCareer(new IdbAuthority(db), convergence, closure, inc2 ? incExtension(inc2Ladder(), inc2V2 ? 2 : 1) : undefined, talent3 && inc2V2, athletePlan, { crownSeries: clubSeries, liveChangeover, signedTrial, heroMasteryV1, rivalPlacementV1, racketChoiceV1, integratedRpgV1, integratedDepthPilot, staminaCareer, crownMastery, a633Career }));
   const [snapshot, setSnapshot] = useState<CandidateSnapshot>();
   // The view projects committed snapshots. Only the current authority revision can issue a write.
   const latest = useRef<CandidateSnapshot | undefined>(undefined);
@@ -542,6 +544,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   normalRoute.delete('rpgLive1');
   normalRoute.delete('rpgDepth1');
   normalRoute.delete('staminaCareer1');
+  normalRoute.delete(A633_CAREER_FLAG);
   normalRoute.delete(CROWN_MASTERY_FLAG);
   const normalCareerHref = location.pathname + (normalRoute.size ? '?' + normalRoute : '');
   const languageHref = location.pathname + (query.size ? '?' + query : '');

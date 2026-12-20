@@ -1,3 +1,4 @@
+import { rehearsalAngleDispersion } from './rehearsalAngleDispersion';
 import { advanceStamina, recoverStamina, staminaFatigue, staminaFatigueV2, fullStamina, type StaminaV1 } from './unifiedStamina';
 import { readOpponentPolicyV1, type OpponentPolicyV1 } from './opponentPolicyV1';
 import { selectD23HeroTendency, selectD23RivalAlternative, type D23RivalAlternative, type D23RivalIntent, type HeroMasteryTier, type HeroTendency } from './d23RivalAdapter';
@@ -86,6 +87,16 @@ export type ActorId = 'alex' | 'mateo' | 'mia' | 'leo';
 
 export interface Direction { x: number; z: number }
 export type Authority = 'auto' | 'manual';
+/** Actual aimed practice contact, in court metres. Bounds describe the sampled
+ * target, not the ball's observed landing, return odds, or a future shot. */
+export type RehearsalAimRisk = Readonly<{
+  tick: number;
+  aim: Readonly<Direction>;
+  lateralHalfSpan: number;
+  depthHalfSpan: number;
+  overlapsSideWall: boolean;
+  overlapsRearWall: boolean;
+}>;
 /** Optional shot intent. x: lateral placement (-1 left .. 1 right). y: gesture, up (-1) requests pressure, down (+1) a softer, higher shot. */
 export interface Aim { x: number; y: number }
 export interface RacketInput { held: boolean; swing?: Aim | null }
@@ -96,13 +107,20 @@ export const RACKET_PREP_C = 'racket-prep-c-v1' as const;
 export const RACKET_CAPABILITY_V1 = 'racket-capability-v1' as const;
 /** Wave IV.A2: capability-v1 plus doubles coordination (best-opportunity fallback in interception planning). */
 export const RACKET_COORDINATION_V1 = 'racket-coordination-v1' as const;
+/** A633 opt-in, non-serving, unscored laboratory: no career or record alias. */
+export const RACKET_A633_LAB_V1 = 'racket-a633-preparation-risk-v1' as const;
+/** Geometry-corrected A633 laboratory. Keep the original pilot replay exact. */
+export const RACKET_A633_LAB_V2 = 'racket-a633-preparation-risk-v2' as const;
 export const RACKET_POWER_V1 = 'racket-power-v1' as const;
 /** Local unrewarded H62 experiment; not registered with career settlement. */
 export const RACKET_UNIFIED_STAMINA_V1 = 'racket-unified-stamina-v1' as const;
 export const RACKET_UNIFIED_STAMINA_V2 = 'racket-unified-stamina-v2' as const;
 export const RACKET_D23_STAMINA_CAREER = 'racket-d23-rpg-stamina-1' as const;
-const v5Features = (v?: RacketVersion) => v === RACKET_D23_RPG_V5 || v === RACKET_D23_STAMINA_CAREER;
-const isUnifiedStamina = (v?: RacketVersion) => v === RACKET_UNIFIED_STAMINA_V1 || v === RACKET_UNIFIED_STAMINA_V2 || v === RACKET_D23_STAMINA_CAREER;
+// Isolated local A633 ordinary Live only. Archived Stamina and lab identities are immutable.
+export const RACKET_D23_STAMINA_A633_CAREER = 'racket-d23-rpg-stamina-a633-1' as const;
+const isStaminaCareer = (v?: RacketVersion) => v === RACKET_D23_STAMINA_CAREER || v === RACKET_D23_STAMINA_A633_CAREER;
+const v5Features = (v?: RacketVersion) => v === RACKET_D23_RPG_V5 || isStaminaCareer(v);
+const isUnifiedStamina = (v?: RacketVersion) => v === RACKET_UNIFIED_STAMINA_V1 || v === RACKET_UNIFIED_STAMINA_V2 || isStaminaCareer(v);
 export const RACKET_CONVERGENCE_V1 = 'racket-convergence-v1' as const;
 /** Unrewarded practice only; never assign this version to a career or Cup recorder. */
 export const RACKET_SOFT_ANGLE_A1 = 'racket-soft-angle-a1' as const;
@@ -120,9 +138,10 @@ export const RACKET_D23_RPG_V4 = 'racket-d23-rpg-v4' as const;
 export const RACKET_D23_RPG_V5 = 'racket-d23-rpg-v5' as const;
 export const RACKET_D23_RPG_V3 = 'racket-d23-rpg-v3' as const;
 export const RACKET_D23_RIVAL_PROFILES_V1 = 'racket-d23-rival-profiles-v1' as const;
-export type RacketVersion = typeof RACKET_D23_STAMINA_CAREER | typeof RACKET_UNIFIED_STAMINA_V2 | typeof RACKET_UNIFIED_STAMINA_V1 | typeof RACKET_D23_RPG_V5 | typeof RACKET_D23_RPG_V4 | typeof RACKET_D23_RPG_V3 | typeof RACKET_D23_RPG_V2 | typeof RACKET_D23_RIVAL_PROFILES_V1 | typeof RACKET_D23_RPG_V1 | typeof RACKET_D23_RIVAL_PLACEMENT_V1 | typeof RACKET_D23_HERO_SOFT_ANGLE_V1 | typeof RACKET_SOFT_ANGLE_A1 | typeof RACKET_CONVERGENCE_V1 | typeof RACKET_POWER_V1 | typeof RACKET_V1 | typeof RACKET_HELD_V1 | typeof RACKET_PREP_B | typeof RACKET_PREP_C | typeof RACKET_CAPABILITY_V1 | typeof RACKET_COORDINATION_V1;
+export type RacketVersion = typeof RACKET_A633_LAB_V2 | typeof RACKET_A633_LAB_V1 | typeof RACKET_D23_STAMINA_A633_CAREER | typeof RACKET_D23_STAMINA_CAREER | typeof RACKET_UNIFIED_STAMINA_V2 | typeof RACKET_UNIFIED_STAMINA_V1 | typeof RACKET_D23_RPG_V5 | typeof RACKET_D23_RPG_V4 | typeof RACKET_D23_RPG_V3 | typeof RACKET_D23_RPG_V2 | typeof RACKET_D23_RIVAL_PROFILES_V1 | typeof RACKET_D23_RPG_V1 | typeof RACKET_D23_RIVAL_PLACEMENT_V1 | typeof RACKET_D23_HERO_SOFT_ANGLE_V1 | typeof RACKET_SOFT_ANGLE_A1 | typeof RACKET_CONVERGENCE_V1 | typeof RACKET_POWER_V1 | typeof RACKET_V1 | typeof RACKET_HELD_V1 | typeof RACKET_PREP_B | typeof RACKET_PREP_C | typeof RACKET_CAPABILITY_V1 | typeof RACKET_COORDINATION_V1;
 export const isCapability = (v?: RacketVersion) => v === RACKET_CAPABILITY_V1 || isCoordination(v);
-export const isCoordination = (v?: RacketVersion) => isUnifiedStamina(v) || v === RACKET_D23_RPG_V5 || v === RACKET_D23_RPG_V4 || v === RACKET_D23_RPG_V3 || v === RACKET_D23_RPG_V2 || v === RACKET_D23_RIVAL_PROFILES_V1 || v === RACKET_D23_RPG_V1 || v === RACKET_D23_RIVAL_PLACEMENT_V1 || v === RACKET_D23_HERO_SOFT_ANGLE_V1 || v === RACKET_SOFT_ANGLE_A1 || v === RACKET_CONVERGENCE_V1 || v === RACKET_COORDINATION_V1 || v === RACKET_POWER_V1;
+const isA633Lab = (v?: RacketVersion) => v === RACKET_A633_LAB_V1 || v === RACKET_A633_LAB_V2;
+export const isCoordination = (v?: RacketVersion) => isA633Lab(v) || isUnifiedStamina(v) || v === RACKET_D23_RPG_V5 || v === RACKET_D23_RPG_V4 || v === RACKET_D23_RPG_V3 || v === RACKET_D23_RPG_V2 || v === RACKET_D23_RIVAL_PROFILES_V1 || v === RACKET_D23_RPG_V1 || v === RACKET_D23_RIVAL_PLACEMENT_V1 || v === RACKET_D23_HERO_SOFT_ANGLE_V1 || v === RACKET_SOFT_ANGLE_A1 || v === RACKET_CONVERGENCE_V1 || v === RACKET_COORDINATION_V1 || v === RACKET_POWER_V1;
 export const isPreparation = (v?: RacketVersion) => v === RACKET_PREP_B || v === RACKET_PREP_C || isCapability(v);
 export const PREP_TICKS = 24;
 const AIM_HYSTERESIS = 46 / 256;
@@ -463,6 +482,7 @@ function coverageTarget(cover: Athlete, partner: Athlete, chase: Direction, widt
 export class PracticePoint {
   readonly athletes: Athlete[];
   readonly events: PracticeEvent[] = [];
+  private aimedRehearsalRisk?: RehearsalAimRisk;
   readonly inputs: TickInput[] = [];
   readonly ball: Ball;
   tick = 0;
@@ -491,6 +511,12 @@ export class PracticePoint {
   declare readonly opponentPolicyV1?: OpponentPolicyV1;
 
   constructor(readonly scenario: ScenarioId, readonly seed = DEFAULT_SEED, readonly styles: Styles = { near: 'balanced', far: 'balanced' }, readonly builds: Builds = {}, readonly receiver: Team = 'near', readonly serve?: ServeSpec, readonly racketVersion?: RacketVersion, readonly clubRivalReply?: 'lift', opponentPolicy?: OpponentPolicyV1, stamina?: StaminaV1) {
+    if (isA633Lab(racketVersion) &&
+        ((scenario !== 'glass' && scenario !== 'prep_attack') || serve || clubRivalReply || opponentPolicy || stamina))
+      throw new Error('A633 supports unscored glass and overhead rehearsals only');
+    if (racketVersion === RACKET_D23_STAMINA_A633_CAREER &&
+        (scenario !== 'serve' || !serve || !stamina || !opponentPolicy || clubRivalReply))
+      throw new Error('A633 career needs a served point with Unified Stamina and a frozen opponent policy');
     if (racketVersion === RACKET_D23_RIVAL_PLACEMENT_V1 || racketVersion === RACKET_D23_RIVAL_PROFILES_V1 || racketVersion === RACKET_D23_RPG_V2 || racketVersion === RACKET_D23_RPG_V3 || racketVersion === RACKET_D23_RPG_V4 || v5Features(racketVersion) || (racketVersion === RACKET_D23_RPG_V1 && opponentPolicy !== undefined)) {
       const frozen = readOpponentPolicyV1(opponentPolicy);
       if (!frozen || clubRivalReply) throw new Error('Unsupported opponent policy point');
@@ -520,7 +546,7 @@ export class PracticePoint {
     }
     if (isUnifiedStamina(racketVersion) !== (stamina !== undefined)) throw new Error('Unified Stamina practice identity mismatch');
     if (stamina !== undefined) {
-      if (!isUnifiedStamina(racketVersion) || (opponentPolicy && racketVersion !== RACKET_D23_STAMINA_CAREER) || clubRivalReply ||
+      if (!isUnifiedStamina(racketVersion) || (opponentPolicy && !isStaminaCareer(racketVersion)) || clubRivalReply ||
         !Object.keys(fullStamina()).every(id => Number.isFinite(stamina[id as ActorId]) && stamina[id as ActorId] >= 0 && stamina[id as ActorId] <= 1))
         throw new Error('Unsupported Unified Stamina practice replay');
       this.unifiedStaminaV1 = Object.freeze({...stamina});
@@ -667,7 +693,13 @@ export class PracticePoint {
         const autoPrepare = !userOwns && actor === chaser && plan && actor.team === receiving
           && !reacting && distance(actor, chaseTarget) < 1.15 && (!plan.ball.offGlass || this.ball.offGlass);
         const wants = !actor.stroke && (userOwns ? !this.heldConsumed : autoPrepare);
-        actor.preparation = wants && !(actor === alex && released) ? Math.min(1, (actor.preparation ?? 0) + 1 / PREP_TICKS) : 0;
+        // Same law for each athlete, whether a player or Auto requests preparation.
+        const prepRate = isA633Lab(this.racketVersion)
+          ? 1 + 0.24 * clamp((actor.build.power - 1) / 9, 0, 1)
+          : this.racketVersion === RACKET_D23_STAMINA_A633_CAREER
+            ? 1 + 0.24 * clamp((actor.build.power - 1) / 9 - 0.25 * staminaFatigue(actor.staminaV1 ?? 1), 0, 1)
+            : 1;
+        actor.preparation = wants && !(actor === alex && released) ? Math.min(1, (actor.preparation ?? 0) + prepRate / PREP_TICKS) : 0;
         actor.preparationMobility = (this.racketVersion === RACKET_PREP_C || isCapability(this.racketVersion)) ? preparationMobility(actor.preparation) : 1;
         actor.preparationAction = wants ? this.intentStroke(actor, plan?.ball ?? this.ball, userOwns ? aim : null) : undefined;
       }
@@ -1035,7 +1067,7 @@ export class PracticePoint {
     const rivalPlacement = this.racketVersion === RACKET_D23_RIVAL_PLACEMENT_V1 || (this.racketVersion === RACKET_D23_RPG_V1 && this.opponentPolicyV1 !== undefined);
     const progression = (this.racketVersion === RACKET_CONVERGENCE_V1 || ordinaryFirst || heroMastery || rivalPlacement || rpgKernel || rivalProfiles) && actor.id === 'alex' ? actor.build.progression : undefined;
     const travelled = actor.travel ?? 0;
-    const reserve = this.racketVersion !== RACKET_D23_STAMINA_CAREER && progression && (stretch >= 0.65 || offGlass)
+    const reserve = !isStaminaCareer(this.racketVersion) && progression && (stretch >= 0.65 || offGlass)
       ? clamp((travelled - 24) / 32, 0, 1) * clamp(progression.endurance * 0.1, 0, 0.8) : 0;
     const executionLoad = exertion(actor) * (1-reserve);
     // v3: the same reserve that steadies a late stretched return also keeps a learned technique
@@ -1287,7 +1319,29 @@ export class PracticePoint {
     const model = v5Features(this.racketVersion) && actor.id === 'alex'
       ? actor.build.racketProfileV2 : undefined;
     const landingSpread = model === 'control' && offGlass ? 0.8 : 1;
-    const targetX = target.x + (this.random() - 0.5) * spread * paceFactor * landingSpread;
+    // Optional lab only: ambitious lateral angles have less room for execution
+    // error. Control dampens the additional lateral scatter, never choosing a shot.
+    const angleDispersion = this.racketVersion === RACKET_A633_LAB_V2 || this.racketVersion === RACKET_D23_STAMINA_A633_CAREER
+      ? rehearsalAngleDispersion(this.ball, target, actor.build.control)
+      : this.racketVersion === RACKET_A633_LAB_V1
+      ? 1 + 0.20 * clamp((Math.abs(target.x) - 3.2) / 0.9, 0, 1) *
+        (1 - 0.6 * clamp((actor.build.control - 1) / 9, 0, 1))
+      : 1;
+    if (actor.id === 'alex' && (this.racketVersion === RACKET_D23_STAMINA_A633_CAREER ||
+        ((this.racketVersion === RACKET_COORDINATION_V1 || this.racketVersion === RACKET_CONVERGENCE_V1 ||
+          isA633Lab(this.racketVersion)) && !this.serve && !this.clubRivalReply &&
+          (this.scenario === 'glass' || this.scenario === 'prep_attack')))) {
+      // Optional readout after a committed explicit contact, never a prediction.
+      // ±0.5 bounds the centred draws below; do not sample or change them.
+      if (intent && stroke.explicit) {
+        const lateralHalfSpan = 0.5 * spread * paceFactor * landingSpread * angleDispersion;
+        const depthHalfSpan = 0.5 * depthSpread * paceFactor * landingSpread;
+        this.aimedRehearsalRisk = { tick: this.tick, aim: { ...target }, lateralHalfSpan, depthHalfSpan,
+          overlapsSideWall: Math.abs(target.x) + lateralHalfSpan >= COURT_WORLD.HALF_W - COURT_WORLD.BALL_RADIUS,
+          overlapsRearWall: Math.abs(target.z) + depthHalfSpan >= COURT_WORLD.HALF_L - COURT_WORLD.BALL_RADIUS };
+      } else this.aimedRehearsalRisk = undefined;
+    }
+    const targetX = target.x + (this.random() - 0.5) * spread * paceFactor * landingSpread * angleDispersion;
     const targetZ = target.z + depth * (this.random() - 0.5) * depthSpread * paceFactor * landingSpread;
     const powerOverhead = model === 'power' && !loft && !offGlass && stroke.action === 'smash' &&
       preparation >= 0.8 && stretch <= 0.75;
@@ -1306,6 +1360,12 @@ export class PracticePoint {
     this.plan = undefined;
     this.coverage = undefined;
     return { ...(intent ? { requested, resolved } : {}), ...(contextual ? { contextual } : {}), ...(this.racketVersion ? { target } : {}), ...(reserve ? { reserve } : {}), ...(softAngle ? { softAngle } : {}), ...(tendency ? { tendency } : {}), ...(timeSaved > 0 ? { powerAttack: { availablePace: needed, timeSaved } } : {}), ...(profileAction ? { action: profileAction } : {}), ...(rivalDecision ? { rivalDecision } : {}), ...(masteryWindow ? { masteryWindow } : {}) };
+  }
+
+  /** Last explicitly aimed Alex contact in the approved lab or local A633 career, never serialized. */
+  lastRehearsalAimRisk(): RehearsalAimRisk | undefined {
+    const found = this.aimedRehearsalRisk;
+    return found && { ...found, aim: { ...found.aim } };
   }
 
   /** Read-only feedback for the held-family adapter. An explicit windup locks its

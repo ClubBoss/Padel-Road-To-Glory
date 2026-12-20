@@ -1,3 +1,4 @@
+import { hasA633CareerMark } from './a633Career';
 import { hasStaminaCareerMark } from './unifiedStamina';
 import { POWER_RACKET_V2, CONTROL_RACKET_V2, hasLiveRacketVariantV1, isLiveRacketVariantV1, type LiveRacketVariantV1 } from '../bplus/racketChoiceV1';
 import { getRivalProfile } from '../../core/match/rivalProfiles';
@@ -12,7 +13,7 @@ import { physicalBuildsV1, physicalBuildsV2 } from './physicalV1';
 import { hasOpponentPolicyMark, readOpponentPolicyV1, type OpponentPolicyV1 } from './opponentPolicyV1';
 import { hasHeroMasteryMark, INTEGRATED_RPG_V1, INTEGRATED_RPG_V2, INTEGRATED_RPG_V3, INTEGRATED_RPG_V4, INTEGRATED_RPG_V5, isMasteredRpgMark, isCombinedRpgMark, isIntegratedRpgMark, isNamedOrdinaryPair, type HeroMasteryV1 } from './heroMasteryV1';
 import { isHeroTendency } from './d23RivalAdapter';
-import { RACKET_D23_STAMINA_CAREER, RACKET_D23_RPG_V5, RACKET_D23_RPG_V4, RACKET_D23_RPG_V3, RACKET_D23_RPG_V2, RACKET_D23_RPG_V1, RACKET_D23_RIVAL_PLACEMENT_V1, RACKET_D23_HERO_SOFT_ANGLE_V1, RACKET_CONVERGENCE_V1, RACKET_COORDINATION_V1, RACKET_POWER_V1, type Build, type Builds, type Style, type Styles } from './simulation';
+import { RACKET_D23_STAMINA_A633_CAREER, RACKET_D23_STAMINA_CAREER, RACKET_D23_RPG_V5, RACKET_D23_RPG_V4, RACKET_D23_RPG_V3, RACKET_D23_RPG_V2, RACKET_D23_RPG_V1, RACKET_D23_RIVAL_PLACEMENT_V1, RACKET_D23_HERO_SOFT_ANGLE_V1, RACKET_CONVERGENCE_V1, RACKET_COORDINATION_V1, RACKET_POWER_V1, type Build, type Builds, type Style, type Styles } from './simulation';
 
 /**
  * Frozen sporting setup derived, read-only, from an existing career (B+ architecture):
@@ -55,6 +56,7 @@ export interface SportingSetup {
   readonly courtSideV1?: 'left' | 'right';
   readonly racketVariantV1?: LiveRacketVariantV1;
   readonly staminaCareerV1?: 1;
+  readonly a633CareerV1?: 1;
   readonly heroMasteryV1?: HeroMasteryV1;
   readonly opponentPolicyV1?: OpponentPolicyV1;
   readonly progression?: Build["progression"];
@@ -123,13 +125,14 @@ export function validLiveRacketVariantSetup(setup:SportingSetup, scale:ScaleId):
 }
 
 export const validStaminaCareerSetup = (setup: SportingSetup, scale: ScaleId): boolean =>
-  !hasStaminaCareerMark(setup) || (setup.staminaCareerV1 === 1 && scale === CONVERGENCE_SCALE &&
+  (!hasA633CareerMark(setup) || (setup.a633CareerV1 === 1 && setup.staminaCareerV1 === 1)) &&
+  (!hasStaminaCareerMark(setup) || (setup.staminaCareerV1 === 1 && scale === CONVERGENCE_SCALE &&
     setup.heroMasteryV1 === INTEGRATED_RPG_V5 && setup.champion === false && setup.bo3Leg === undefined &&
     Boolean(readOpponentPolicyV1(setup.opponentPolicyV1)) && Boolean(setup.progression) &&
-    isNamedOrdinaryPair(setup.frontierIndex,setup.rivalName));
+    isNamedOrdinaryPair(setup.frontierIndex,setup.rivalName)));
 
 export const executionForSetup = (setup: SportingSetup, scale: ScaleId) =>
-  setup.staminaCareerV1 === 1 && validStaminaCareerSetup(setup,scale) ? RACKET_D23_STAMINA_CAREER :
+  setup.staminaCareerV1 === 1 && validStaminaCareerSetup(setup,scale) ? setup.a633CareerV1 === 1 ? RACKET_D23_STAMINA_A633_CAREER : RACKET_D23_STAMINA_CAREER :
   setup.heroMasteryV1 === INTEGRATED_RPG_V5 ? RACKET_D23_RPG_V5 :
   setup.heroMasteryV1 === INTEGRATED_RPG_V4 ? RACKET_D23_RPG_V4 : setup.heroMasteryV1 === INTEGRATED_RPG_V3 ? RACKET_D23_RPG_V3 : setup.heroMasteryV1 === INTEGRATED_RPG_V2 ? RACKET_D23_RPG_V2 : setup.heroMasteryV1 === INTEGRATED_RPG_V1 ? RACKET_D23_RPG_V1 : setup.heroMasteryV1 === 1 ? RACKET_D23_HERO_SOFT_ANGLE_V1
     : setup.opponentPolicyV1 ? RACKET_D23_RIVAL_PLACEMENT_V1 : physicalExecutionOf(scale);
@@ -239,6 +242,7 @@ export function sportingSetupFromCareer(career: DeltaState, plan: MatchPlan = 'b
     partnerId: partner.id,
     chemistry: career.athlete.partnerChemistry[partner.id] ?? partner.baseChemistry,
     ...(draft.courtSideV1 ? { courtSideV1: draft.courtSideV1 } : {}),
+    ...(hasA633CareerMark(draft) ? { a633CareerV1: draft.a633CareerV1 } : {}),
     ...(hasStaminaCareerMark(draft) ? { staminaCareerV1: draft.staminaCareerV1 } : {}),
     ...(hasHeroMasteryMark(draft) ? { heroMasteryV1: draft.heroMasteryV1 } : {}),
     ...(hasOpponentPolicyMark(draft) ? { opponentPolicyV1: readOpponentPolicyV1(draft.opponentPolicyV1) } : {}),

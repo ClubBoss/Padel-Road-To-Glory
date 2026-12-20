@@ -9,7 +9,7 @@ import { INTEGRATED_RPG_V5 } from '../livePractice/heroMasteryV1';
 import { summarizeLivePoints, type LiveSetReadout } from '../livePractice/liveMatchReadout';
 import type { LivePoint } from '../livePractice/liveObjectives';
 import { styleForPlan, type SportingSetup } from '../livePractice/sportingSetup';
-import { D23_STAMINA_CAREER_KERNEL, type LiveMatchRecord } from '../liveSettlement/record';
+import { isStaminaCareerRecord, type LiveMatchRecord } from '../liveSettlement/record';
 import { DELTA_PLANS, type DeltaState } from '../w19/deltaEngine';
 import { exactPostCrownLiveResult, preparationChoice, sameOrdinaryLivePreparation, type PreparationTarget } from './rematchPreparation';
 
@@ -25,7 +25,7 @@ type ReceiptFact = Parameters<typeof exactPostCrownLiveResult>[1];
 
 /** This only checks receipt binding. A useful breakdown still needs explicit replay verification. */
 export function canReadPostCrownTacticalReview(state: DeltaState, reward: ReceiptFact, record?: LiveMatchRecord, credit?: string) {
-  return Boolean(record?.kernelVersion === D23_STAMINA_CAREER_KERNEL && record.setup.staminaCareerV1 === 1 &&
+  return Boolean(record && isStaminaCareerRecord(record) && record.setup.staminaCareerV1 === 1 &&
     record.setup.heroMasteryV1 === INTEGRATED_RPG_V5 && exactPostCrownLiveResult(state,reward,record,credit));
 }
 

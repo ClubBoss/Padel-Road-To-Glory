@@ -17,6 +17,9 @@ export function heldAimV2(raw: Direction, previous: Aim | null): Aim | null {
 
 const DEAD_ZONE = 8;
 const MAX_THROW = 48;
+// Hysteresis: the optional lab cancel never turns a shallow initial aim into a cancel.
+const CANCEL_ARM_ZONE = 18;
+const CANCEL_RETURN_ZONE = 6;
 
 /** Pointer ownership is scoped to the court. The simulation samples intent at its own clock. */
 export class CourtJoystick {
@@ -27,13 +30,13 @@ export class CourtJoystick {
   private pendingSwing: Direction | null | undefined;
   private swingAfterRelease = false;
   private releasePending = false;
-  private pointer: { id: number; began: number; x: number; y: number; dragged: boolean } | null = null;
+  private pointer: { id: number; began: number; x: number; y: number; dragged: boolean; cancelArmed?: boolean } | null = null;
   private readonly listeners = new AbortController();
 
   constructor(private readonly court: HTMLElement, private readonly stick: HTMLElement, private readonly enabled: () => boolean,
     private readonly zone: (fractionX: number) => boolean = () => true,
     private readonly racket = false, private readonly preparation = false,
-    private readonly aimVersion?: typeof HELD_FAMILY_V2) {
+    private readonly aimVersion?: typeof HELD_FAMILY_V2, private readonly cancelToNeutral = false) {
     const options = { signal: this.listeners.signal };
     court.addEventListener('pointerdown', this.down, options);
     court.addEventListener('pointermove', this.move, options);
@@ -62,6 +65,15 @@ export class CourtJoystick {
     const x = event.clientX - pointer.x;
     const z = event.clientY - pointer.y;
     const length = Math.hypot(x, z);
+    if (this.cancelToNeutral && this.preparation && this.aimVersion === HELD_FAMILY_V2) {
+      if (pointer.cancelArmed && length <= CANCEL_RETURN_ZONE) {
+        // Use the existing sampled release with no swing. A previously queued
+        // tap belongs to another gesture and must still be delivered once.
+        this.releaseKeepingQueuedSwing();
+        return;
+      }
+      if (length >= CANCEL_ARM_ZONE) pointer.cancelArmed = true;
+    }
     pointer.dragged ||= length >= DEAD_ZONE;
     if (!pointer.dragged) return;
     // An intentional drag owns movement until release. Returning to center commands braking.
@@ -85,16 +97,10 @@ export class CourtJoystick {
     if (event.type === 'lostpointercapture' && this.court.hasPointerCapture(event.pointerId)) return;
     const pointer = this.pointer;
     const direction = this.intent;
-    const queued = this.pendingSwing;
-    const queuedAfterRelease = this.swingAfterRelease;
     // A new gesture may finish before the kernel samples the old pointer-up.
     // It must not be mistaken for the tap of the old, possibly consumed hold.
     const followsOldHold = Boolean(this.aimVersion && this.releasePending);
-    this.release();
-    if (this.aimVersion) {
-      this.pendingSwing = queued;
-      this.swingAfterRelease = queuedAfterRelease;
-    }
+    this.releaseKeepingQueuedSwing();
     // Only a normal pointer-up commits a shot. Lost capture and cancellation never do.
     if (this.racket && event.type === 'pointerup') {
       // A fast touch can release outside the dead zone without an intervening
@@ -108,6 +114,16 @@ export class CourtJoystick {
       else if (!this.preparation && direction && Math.hypot(direction.x, direction.z) > 0) this.pendingSwing = direction;
     }
   };
+
+  private releaseKeepingQueuedSwing(): void {
+    const queued = this.pendingSwing;
+    const queuedAfterRelease = this.swingAfterRelease;
+    this.release();
+    if (this.aimVersion) {
+      this.pendingSwing = queued;
+      this.swingAfterRelease = queuedAfterRelease;
+    }
+  }
 
   // A tap followed by a new press in one tick belongs to the old gesture.
   // Sample one released tick (including that tap), then admit the new hold.

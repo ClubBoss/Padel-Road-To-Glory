@@ -1,6 +1,8 @@
+import { isA633CareerFeedback } from './reachPrepFeedback';
+import { fullStamina } from './unifiedStamina';
 import { describe, expect, it } from 'vitest';
 import { CourtJoystick, HELD_FAMILY_V2, heldAimV2 } from './joystick';
-import { PracticePoint, RACKET_POWER_V1, replayPoint, type Aim } from './simulation';
+import { PracticePoint, RACKET_D23_STAMINA_A633_CAREER, RACKET_D23_STAMINA_CAREER, RACKET_POWER_V1, replayPoint, type Aim } from './simulation';
 import { stageSetup } from './careerSetup';
 import { PHYSICAL_POWER_V1_SCALE } from './sportingSetup';
 import { LiveMatchRecorder, verifyLiveRecord } from '../liveSettlement/record';
@@ -11,20 +13,57 @@ const hold = (dy: number, previous: Aim | null = null, x = 0) => heldAimV2({ x, 
 const make = () => new PracticePoint('glass', 16, undefined, undefined, 'near', undefined, RACKET_POWER_V1);
 const step = (p: PracticePoint, aim: Aim | null) => p.step(null, aim, { held: true });
 
-function pointerRig() {
+function pointerRig(cancelToNeutral = false) {
   const court = Object.assign(new EventTarget(), {
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 320, height: 640 }),
     setPointerCapture() {}, hasPointerCapture: () => false,
   }) as unknown as HTMLElement;
   const props = new Map<string, string>();
   const stick = { style: { setProperty: props.set.bind(props), removeProperty: props.delete.bind(props) } } as unknown as HTMLElement;
-  const input = new CourtJoystick(court, stick, () => true, () => true, true, true, HELD_FAMILY_V2);
+  const input = new CourtJoystick(court, stick, () => true, () => true, true, true, HELD_FAMILY_V2, cancelToNeutral);
   const send = (type: string, pointerId: number, y = 0) => court.dispatchEvent(Object.assign(new Event(type),
     { pointerId, clientX: 250, clientY: 300 + y, button: 0 }));
   return {input, send, sample:()=>[input.sample(), input.sampleRacket()] as const};
 }
 
 describe('held-family-v2 (pointer interpretation only)', () => {
+  it('cancels the opt-in aimed hold at center with an existing idle frame, no phantom swing', () => {
+    const p = pointerRig(true);
+    p.send('pointerdown', 1);
+    p.send('pointermove', 1, -42);
+    expect(p.sample()).toEqual([{ x: 0, z: -218 / 256 }, { held: true }]);
+    p.send('pointermove', 1, -9);
+    expect(p.sample()[1]).toEqual({ held: true }); // still outside the cancel center
+    p.send('pointermove', 1);
+    expect(p.sample()).toEqual([null, { held: false }]);
+    p.send('pointerup', 1);
+    expect(p.sample()).toEqual([null, { held: false }]);
+    p.send('pointerdown', 2);
+    p.send('pointerup', 2);
+    expect(p.sample()).toEqual([null, { held:false, swing:null }]); // quick tap stays lawful
+  });
+
+  it('leaves shallow unarmed aim and default profile recentering unchanged', () => {
+    for (const [opt, travel] of [[true, -12], [false, -42]] as const) {
+      const p = pointerRig(opt);
+      p.send('pointerdown', 1);
+      p.send('pointermove', 1, travel);
+      expect(p.sample()[1]).toEqual({ held:true });
+      p.send('pointermove', 1);
+      const [direction,racket]=p.sample();
+      expect(direction?.z).toBeLessThan(0);
+      expect(racket).toEqual({ held:true });
+    }
+  });
+
+  it('does not discard an already queued quick tap when cancelling the following drag', () => {
+    const p=pointerRig(true);
+    p.send('pointerdown',1);p.send('pointerup',1);
+    p.send('pointerdown',2);p.send('pointermove',2,-36);p.send('pointermove',2);
+    expect(p.sample()).toEqual([null,{held:false,swing:null}]);
+    expect(p.sample()).toEqual([null,{held:false}]);
+  });
+
   it('initial neutrality is not a drive; a first ±9 px vertical drag chooses its own shallow family', () => {
     expect(heldAimV2(center, null)).toBeNull();
     expect(hold(1 / 40)).toEqual({ x: 0, y: 46 / 256 });
@@ -224,4 +263,71 @@ describe('held-family-v2 (pointer interpretation only)', () => {
       expect(verifyLiveRecord(JSON.parse(JSON.stringify(record))).ok).toBe(true);
     }
   });
+});
+
+it('scopes neutral cancellation to A633 ordinary career and serializes the existing clean release', () => {
+  const frozen = {a633CareerV1:1,staminaCareerV1:1,champion:false};
+  for (const version of [RACKET_D23_STAMINA_A633_CAREER,RACKET_D23_STAMINA_CAREER] as const) {
+    const cancel=isA633CareerFeedback({ordinary:true,execution:version,frozen});
+    const rig=pointerRig(cancel);
+    const point=new PracticePoint('serve',16,undefined,undefined,'near',{server:'mia',deuce:true,attempt:1},
+      version,undefined,{version:1,far:['all_rounder','defensive_retriever']},fullStamina());
+    const advance=()=>{
+      const [aim,racket]=rig.sample();
+      point.step(null,aim && {x:aim.x,y:aim.z},racket);
+    };
+    while(point.tick<145) advance();
+    rig.send('pointerdown',1); rig.send('pointermove',1,-42);
+    advance(); advance();
+    expect(point.athletes[0]?.preparation).toBeGreaterThan(0);
+    expect(point.athletes[0]?.stroke).toBeNull();
+    const before=point.tick;
+    rig.send('pointermove',1);
+    if(cancel) {
+      // A rapid re-press must not swallow the clean release of the old hold.
+      rig.send('pointerdown',2); rig.send('pointermove',2,42);
+      advance();
+      expect(point.inputs.at(-1)).toEqual({tick:before+1,move:null,aim:null,racket:{held:false}});
+      expect(point.athletes[0]?.preparation).toBe(0);
+      expect(point.athletes[0]?.stroke?.explicit).not.toBe(true);
+      rig.send('pointerup',1);
+      advance();
+      expect(point.inputs.at(-1)?.racket).toEqual({held:true});
+      expect(point.inputs.at(-1)?.aim?.y).toBeGreaterThan(0);
+    } else {
+      advance();
+      expect(point.aimCommand?.phase).toBe('holding');
+      expect(point.aimCommand?.aim?.y).toBeLessThan(0);
+      expect(point.athletes[0]?.preparation).toBeGreaterThan(0);
+    }
+    expect(point.inputs.some(tick=>tick.racket && Object.hasOwn(tick.racket,'swing'))).toBe(false);
+    const resumed=replayPoint(JSON.parse(JSON.stringify(point.replayData())));
+    expect(resumed.replayData()).toEqual(point.replayData());
+    expect(resumed.events).toEqual(point.events);
+    rig.input.destroy();
+  }
+});
+
+it('keeps an already committed A633 stroke when the player returns the pointer to center', () => {
+  const rig=pointerRig(true);
+  const point=new PracticePoint('serve',16,undefined,undefined,'near',{server:'mia',deuce:true,attempt:1},
+    RACKET_D23_STAMINA_A633_CAREER,undefined,{version:1,far:['all_rounder','defensive_retriever']},fullStamina());
+  const advance=()=>{
+    const [aim,racket]=rig.sample();
+    point.step(null,aim && {x:aim.x,y:aim.z},racket);
+  };
+  while(point.tick<145) advance();
+  rig.send('pointerdown',1); rig.send('pointermove',1,-42);
+  while(!point.result && point.tick<560 && !point.athletes[0]?.stroke?.explicit) advance();
+  const committed=point.athletes[0]?.stroke;
+  expect(committed?.explicit).toBe(true);
+  rig.send('pointermove',1);
+  advance();
+  expect(point.athletes[0]?.stroke).toMatchObject({start:committed?.start,impact:committed?.impact,explicit:true});
+  rig.send('pointerup',1);
+  while(!point.result && point.tick<=committed!.impact+1) advance();
+  expect(point.events.filter(event=>event.kind==='stroke' && event.actor==='alex' && event.tick===committed!.impact)).toHaveLength(1);
+  expect(point.inputs.some(tick=>tick.racket && Object.hasOwn(tick.racket,'swing'))).toBe(false);
+  expect(replayPoint(point.replayData()).events).toEqual(point.events);
+  rig.input.destroy();
 });

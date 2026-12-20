@@ -73,6 +73,8 @@ export type MatchRenderFrame = Omit<IntegratedMatchFrame, 'source' | 'diagnostic
   readonly ordinaryCourtFx?: true;
   /** Admitted ordinary Live only. Venue FX may also be used by title courts. */
   readonly ordinaryContactReadability?: true;
+  /** Isolated A633: effective lateral ground reach, not a legal contact prediction. */
+  readonly heldHeroGroundReach?: number;
   /** A recent authoritative visible event. Never sourced from an aim/landing forecast. */
   readonly observedCourtMark?: {
     readonly kind: 'contact' | 'bounce' | 'glass' | 'net';
@@ -336,6 +338,28 @@ export class PadelMatchRenderer {
 
     // LAYER 2: Ground FX — Turf bounce ripples, ground shadows, Alex own-athlete turf marker
     this.renderGroundLayer(ctx, frame, stage, framing, options, layouts);
+    const heldReach = frame.heldHeroGroundReach;
+    if (heldReach && Number.isFinite(heldReach) && heldReach > 0 && !frame.isHoldingPoint) {
+      const hero = frame.actors.find(actor => actor.id === 'alex' && actor.isHero);
+      if (hero?.position.mode === 'world-3d') {
+        const {x,z} = hero.position;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 245, 215, .75)';
+        ctx.lineWidth = 1.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        for (const sign of [-1,1]) {
+          const edge = x + sign * heldReach;
+          if (Math.abs(edge) > COURT_WORLD.HALF_W) continue;
+          const a = projectCourtToStage(edge,0,z-.15,stage,framing);
+          const b = projectCourtToStage(edge,0,z+.15,stage,framing);
+          ctx.moveTo(a.x,a.y);
+          ctx.lineTo(b.x,b.y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
     if (frame.visualMode === 'premium-v1' && frame.aimPreview) {
       this.renderAimPreview(ctx, frame.aimPreview, stage, framing, options);
     }

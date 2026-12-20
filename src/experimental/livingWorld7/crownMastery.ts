@@ -2,7 +2,6 @@ import type { MatchPlan } from '../../core/match/rallyTrace';
 import { d23RivalPolicyForOrdinaryLive } from '../livePractice/d23RivalAdapter';
 import { INTEGRATED_RPG_V5 } from '../livePractice/heroMasteryV1';
 import { CONVERGENCE_SCALE, styleForPlan } from '../livePractice/sportingSetup';
-import { staminaCareerEnabled } from '../livePractice/unifiedStamina';
 import type { CandidateSave } from '../liveSettlement/candidateSave';
 import type { LiveMatchRecord } from '../liveSettlement/record';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
@@ -10,12 +9,7 @@ import { DELTA_PLANS, postCrownOrdinaryLivePair } from '../w19/deltaEngine';
 import { readCrownDisciplines, type CrownDisciplineProof } from './crownDisciplines';
 import { CROWN_SERIES_RIVALS } from './postCrownSeries';
 
-export const CROWN_MASTERY_FLAG = 'careerMastery1';
-export function crownMasteryEnabled(path: string, host: string, query: URLSearchParams) {
-  return staminaCareerEnabled(path, host, query) && query.getAll(CROWN_MASTERY_FLAG).length === 1 &&
-    query.get(CROWN_MASTERY_FLAG) === '1' &&
-    !['offline','localoffline','entry','proof','seed','savekey','mode'].some(key => query.has(key));
-}
+export { CROWN_MASTERY_FLAG, crownMasteryEnabled } from './crownMasteryFlag';
 
 export type CrownMasteryRound = Readonly<{
   rival: string; matchId: string; seq: number; plan: MatchPlan; side?: 'left' | 'right';

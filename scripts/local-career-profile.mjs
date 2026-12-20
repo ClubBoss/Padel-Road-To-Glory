@@ -16,10 +16,11 @@ const features = ['world7', 'talent3', 'lifeB', 'gearFitting', 'sessionPace1'];
 const fullFeatures = ['living5', 'careerNotes4', 'universe4', 'partnership1', 'clubGoal1',
   'pastSeriesCase', 'trialSign1', 'clubSeries1', 'clubExhibition1', 'careerBuild1'];
 
-export function localCareerUrl({ port = 5197, lang = 'en', disable = [], profile = 'base', integrated = false, staminaCareer = false, careerMastery = false } = {}) {
+export function localCareerUrl({ port = 5197, lang = 'en', disable = [], profile = 'base', integrated = false, staminaCareer = false, careerMastery = false, a633Career = false } = {}) {
   if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('Invalid local port');
   if (lang !== 'en' && lang !== 'ru') throw new Error('Language must be en or ru');
   if (profile !== 'base' && profile !== 'full') throw new Error('Profile must be base or full');
+  if (a633Career && (!careerMastery || !staminaCareer)) throw new Error('A633 requires --career-mastery and --stamina-career');
   if (careerMastery && !staminaCareer) throw new Error('Career mastery requires --stamina-career');
   if (staminaCareer && profile !== 'full') throw new Error('Stamina career requires --profile=full');
   if (staminaCareer && disable.length) throw new Error('Stamina career requires the verified full feature set');
@@ -41,6 +42,7 @@ export function localCareerUrl({ port = 5197, lang = 'en', disable = [], profile
     url.searchParams.set('staminaCareer1', '1');
   }
   if (careerMastery) url.searchParams.set('careerMastery1', '1');
+  if (a633Career) url.searchParams.set('a633Career1', '1');
   return url;
 }
 
@@ -54,6 +56,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     else if (arg.startsWith('--lang=')) options.lang = arg.slice(7);
     else if (arg.startsWith('--profile=')) options.profile = arg.slice(10);
     else if (arg === '--integrated') options.integrated = true;
+    else if (arg === '--a633-career') options.a633Career = true;
     else if (arg === '--career-mastery') options.careerMastery = true;
     else if (arg === '--stamina-career') options.staminaCareer = true;
     else if (arg === '--preview') preview = true;
@@ -81,7 +84,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   } else if (expectedHash !== undefined) {
     throw new Error('--html-sha256 is only valid with --preview');
   }
-  const storage = options.careerMastery
+  const storage = options.a633Career
+    ? 'A633 local career challenger for Manager review. Separate ordinary-Live save; no existing profile is changed.'
+    : options.careerMastery
     ? 'Post-M5 Crown Mastery challenger. Fresh isolated career; the accepted M5 save is unchanged.'
     : options.staminaCareer
     ? 'Local ordinary Live stamina career. Uses a separate save for this browser and port; prior playtest saves are unchanged.'
