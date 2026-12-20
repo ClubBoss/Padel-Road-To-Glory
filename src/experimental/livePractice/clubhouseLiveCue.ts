@@ -7,10 +7,25 @@ export function clubhouseGlassCue(event: Extract<PracticeEvent, { kind: 'surface
   if (event.wall === 'rear_near' || event.wall === 'rear_far') return 'rearGlass';
 }
 
+/**
+ * The tape can slow a still-live ball without ending the point. Only this
+ * actual surface event may announce it; a scored fault owns the result UI.
+ */
+export function ordinaryNetTouchCue(event: PracticeEvent, input: {
+  ordinary: boolean;
+  pointEnded: boolean;
+  serveOpening: boolean;
+  manualAction: boolean;
+  cue?: string;
+}) {
+  return input.ordinary && !input.pointEnded && !input.serveOpening && !input.manualAction &&
+    !isManualResolutionCue(input.cue) && event.kind === 'surface' && event.surface === 'net' ? 'netTouch' : undefined;
+}
+
 /** A new contact owns the next flight. On ordinary Live this also retires the previous technique badge. */
 export function clearPriorFlightCueAtContact(cue: string | undefined, event: PracticeEvent, ordinaryLive = false) {
   return event.kind === 'stroke' && (cue === 'floor' || cue === 'rearGlass' || cue === 'sideGlass' || cue === 'recovery' ||
-    (ordinaryLive && (cue === 'softAngle' || cue === 'netRush')));
+    (ordinaryLive && (cue === 'softAngle' || cue === 'netRush' || cue === 'netTouch')));
 }
 
 /** A committed swing has resolved; held intent must not cover its result. */
@@ -48,7 +63,7 @@ export function missedSwingCue(event: Extract<PracticeEvent, { kind: 'whiff' }>,
   return event.reason === 'unreachable' ? 'swingOutOfReach' : 'swingNotPlayable';
 }
 
-const informationalFlightCues = new Set(['floor', 'rearGlass', 'sideGlass', 'recovery', 'lob', 'bandeja', 'smash', 'partnerReturn']);
+const informationalFlightCues = new Set(['floor', 'rearGlass', 'sideGlass', 'netTouch', 'recovery', 'lob', 'bandeja', 'smash', 'partnerReturn']);
 
 export function liveReadoutPriority(cue: string | undefined, hasAimLabel: boolean, clubhouse: boolean, showingHoldInstruction = false) {
   if (clubhouse && (isResolvedSwingCue(cue) || isManualReturnCue(cue))) return 'cue';

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { courtImpact } from './sportingFeedback';
 import { PracticePoint, RACKET_CONVERGENCE_V1 } from "./simulation";
 
-import { appliedNetRush, clubhouseGlassCue, clearPriorFlightCueAtContact, fastAutoTouchHint, appliedSoftAngle, heldAimHoldCue, isManualResolutionCue, isResolvedSwingCue, liveRallyCounterVisible, liveReadoutPriority, manualHandoffReadout, manualReturnCue, mergeShotCueActor, missedSwingCue, rallyShotCue, surfaceCueSubordinatedToManual } from './clubhouseLiveCue';
+import { appliedNetRush, clubhouseGlassCue, clearPriorFlightCueAtContact, fastAutoTouchHint, appliedSoftAngle, heldAimHoldCue, isManualResolutionCue, isResolvedSwingCue, liveRallyCounterVisible, liveReadoutPriority, manualHandoffReadout, manualReturnCue, mergeShotCueActor, missedSwingCue, ordinaryNetTouchCue, rallyShotCue, surfaceCueSubordinatedToManual } from './clubhouseLiveCue';
 
 describe('Clubhouse live readout', () => {
   it('shows a real missed or downgraded swing in the existing cue slot rather than held aim', () => {
@@ -308,4 +309,21 @@ describe('ordinary Live right-zone guidance during a rapid contact sequence', ()
     }
     expect(liveReadoutPriority('rearGlass',false,false,true)).toBe('cue');
   });
+});
+
+
+it('puts an actual continuing ordinary net touch in the same feedback slot without stealing a pending player action', () => {
+  const tape = {kind:'surface',surface:'net',tick:41,x:.4,y:.92,z:0,team:'near'} as const;
+  const plain = {ordinary:true,pointEnded:false,serveOpening:false,manualAction:false};
+  expect(ordinaryNetTouchCue(tape,plain)).toBe('netTouch');
+  expect(courtImpact(tape)?.kind).toBe('net');
+  expect(ordinaryNetTouchCue(tape,{...plain,cue:'rearGlass'})).toBe('netTouch');
+  for(const change of [{ordinary:false},{pointEnded:true},{serveOpening:true},{manualAction:true},{cue:'manualPressure'},{cue:'whiff'}])
+    expect(ordinaryNetTouchCue(tape,{...plain,...change})).toBeUndefined();
+  expect(ordinaryNetTouchCue({...tape,surface:'floor'},plain)).toBeUndefined();
+  const reply = {kind:'stroke',actor:'mateo',action:'forehand',tick:45,x:.3,y:.7,z:1,
+    reach:.3,offGlass:false,speed:14,incoming:11,stretch:.4} as const;
+  expect(clearPriorFlightCueAtContact('netTouch',reply,true)).toBe(true);
+  expect(clearPriorFlightCueAtContact('netTouch',tape,true)).toBe(false);
+  expect(liveReadoutPriority('netTouch',false,true,true)).toBeUndefined(); // hold instruction still wins
 });
