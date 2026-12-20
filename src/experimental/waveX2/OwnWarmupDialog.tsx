@@ -6,8 +6,8 @@ import type { LoadedSetup } from '../livePractice/careerSetup';
 
 const LivePractice = lazy(() => import('../livePractice/LivePractice').then(module => ({default:module.LivePractice})));
 
-export function OwnWarmupDialog({ loaded, locale, close, partnerRole, contactDrill, cancel, notice }: {
-  loaded: LoadedSetup; locale: 'en' | 'ru'; close: () => void; cancel?: () => void; notice?: string;
+export function OwnWarmupDialog({ loaded, locale, close, partnerRole, contactDrill, cancel, notice, returnTo }: {
+  loaded: LoadedSetup; locale: 'en' | 'ru'; close: () => void; cancel?: () => void; notice?: string; returnTo?: 'racket-choice';
 } & ({partnerRole?: PartnerWarmupRole; contactDrill?: never} | {partnerRole?: never; contactDrill: 'glass' | 'volley'})) {
   const dialog = useRef<HTMLDialogElement>(null);
   const ru = locale === 'ru';
@@ -24,16 +24,17 @@ export function OwnWarmupDialog({ loaded, locale, close, partnerRole, contactDri
     return () => { document.title = title; document.documentElement.lang = language; };
   }, []);
   return <dialog ref={dialog} className="matchday-own-warmup" data-testid="wx-own-warmup-dialog"
-    aria-label={contactDrill && !tuned ? ru ? 'Тренировка по эпизоду' : 'Practice after review'
+    data-trial-racket={returnTo==='racket-choice' && tuned ? loaded.setup.racketVariantV1 : undefined}
+    aria-label={returnTo==='racket-choice' ? (ru ? 'Проба ракетки' : 'Try racket') : contactDrill && !tuned ? ru ? 'Тренировка по эпизоду' : 'Practice after review'
       : partnerRole ? ru ? `Тренировка в паре: ${partnerName}` : `Practice with ${partnerName}`
       : ru ? 'Разминка своим атлетом' : 'Warm up with your athlete'}
     onCancel={event => { event.preventDefault(); (cancel ?? close)(); }}>
     <Suspense fallback={<div className="matchday-own-warmup-loading">
       <p role="status">{ru ? 'Корт загружается…' : 'Loading practice court…'}</p>
-      <button type="button" autoFocus onClick={close}>{ru ? 'К подготовке матча' : 'Back to Matchday'}</button>
+      <button type="button" autoFocus onClick={close}>{returnTo==='racket-choice' ? ru ? 'К выбору ракетки' : 'Back to racket choice' : ru ? 'К подготовке матча' : 'Back to Matchday'}</button>
     </div>}>
       <LivePractice disposable={{kind:'own-warmup',locale,loaded,...(contactDrill ? {contactDrill} : {partnerRole}),physical:true,physicalScale:contactDrill && !tuned ? PHYSICAL_COORDINATION_SCALE : CONVERGENCE_SCALE,visualMode:'premium-v1',
-        onBack:()=>onBack.current(),notice:notice ?? (contactDrill ? ru
+        onBack:()=>onBack.current(),returnTo,notice:notice ?? (contactDrill ? ru
           ? 'Стандартная подача мяча и тренировочный атлет. Это не повтор очка. Без наград.'
           : 'Standard feed and practice athlete. This is not a replay. No rewards.' : partnerRole ? ru
           ? 'Тренировочная подача, не соперники матча. Без очков карьеры и наград.'

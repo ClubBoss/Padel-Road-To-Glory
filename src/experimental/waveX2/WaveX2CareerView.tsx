@@ -2,6 +2,7 @@ import { BASE_RACKET_V1, CONTROL_RACKET_V1, type RacketModelChoiceV1 } from '../
 import { d23RivalProfilePair } from '../livePractice/d23RivalAdapter';
 import { isNamedOrdinaryPair } from '../livePractice/heroMasteryV1';
 import { RacketChoicePanel } from './RacketChoicePanel';
+import { earnedRacketTrial, earnedRacketTrialEnabled } from './earnedRacketTrial';
 import { IntegratedLiveBuild } from './IntegratedLiveBuild';
 import { localTrainingFocusEnabled, readBuildChoice, writeBuildChoice, type BuildChoice } from './buildChoice';
 import { careerBuildEnabled, MATCH_PLANS, recipePreparationUpdate, readCareerBuild, readMatchRecipes, sameRecipe, writeCareerBuild, type CareerBuild, type MatchRecipe } from './careerBuild';
@@ -1888,8 +1889,16 @@ export function WaveX2CareerView({
         )}
         {tab === 'athlete' && athleteTab === 'equipment' && showRacketChoice && state.archive?.racketChoiceV1 &&
           (state.archive.racketChoiceV1.selected || chooseRacket) && !state.draft && !state.tour?.active && !state.trialPartner &&
-          <RacketChoicePanel integrated={integratedRpg} key={state.archive.racketChoiceV1.matchId} offer={state.archive.racketChoiceV1} t={t}
+          <RacketChoicePanel integrated={integratedRpg} key={state.archive.racketChoiceV1.matchId} offer={state.archive.racketChoiceV1} t={t} ru={ru}
             disabled={disabled || pendingPlay || Boolean(modal || onReopen || problemText)}
+            trial={integratedRpg && convergence && convergence.earth===undefined &&
+              !crownSeries?.book?.active && !matchdayKitSaving && chooseRacket &&
+              typeof location!=='undefined' && earnedRacketTrialEnabled(location) ? {
+                scope:JSON.stringify([state.athlete.createdAtMs,state.matchSeq,state.archive.revision,convergence.rpg.ranks,convergence.rpg.effort]),
+                load:model=>pendingPlay || disabled || modal || openArena || onReopen || problemText ||
+                  quickBusy.current || matchdayKitWrite.current ? undefined
+                  : earnedRacketTrial(state,convergence.rpg,state.archive!.racketChoiceV1!,model),
+              } : undefined}
             choose={model=>chooseRacket?.(model)}/>}
         {tab === 'athlete' && (
           <WaveX2Athlete
