@@ -323,8 +323,12 @@ export class CandidateCareer {
   }
 
   async open(now = Date.now()): Promise<CandidateSnapshot> {
-    const row = await this.authority.read(CANDIDATE_SLOT) ??
-      await this.authority.adopt(CANDIDATE_SLOT, encodeCandidate(this.initial(now)));
+    const current=await this.authority.read(CANDIDATE_SLOT);
+    if (current) return this.decodeRow(current);
+    const fresh=encodeCandidate(this.initial(now));
+    const row=this.outcomes.staminaCareer
+      ? await this.authority.adopt(CANDIDATE_SLOT,fresh,{rejectIfLedgerExists:true})
+      : await this.authority.adopt(CANDIDATE_SLOT,fresh);
     return this.decodeRow(row);
   }
 

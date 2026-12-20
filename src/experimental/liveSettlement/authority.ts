@@ -63,10 +63,16 @@ export function settleDecision(claim: ClaimRow | undefined, career: CareerRow | 
   return { claim: { ...base, state: 'applied' }, career: next, result: { status: 'applied', rev: next.rev } };
 }
 
+type AdoptionGuard = Readonly<{
+  /** For a dedicated single-career database only. A remaining settlement means
+   * missing progress, not first launch. Never use the ledger as a backup. */
+  rejectIfLedgerExists:true;
+}>;
+
 export interface CareerAuthority {
   read(careerId: string): Promise<CareerRow | undefined>;
   /** Create the authority row from an existing save, once. Returns the row (existing or new). */
-  adopt(careerId: string, payload: string): Promise<CareerRow>;
+  adopt(careerId: string, payload: string, guard?:AdoptionGuard): Promise<CareerRow>;
   commit(careerId: string, expectedRev: number, payload: string): Promise<CommitResult>;
   settle(args: SettleArgs): Promise<AtomicResult>;
   claim(slot: string): Promise<ClaimRow | undefined>;
@@ -87,7 +93,15 @@ export class MemoryAuthority implements CareerAuthority {
   private careers = new Map<string, StoredCareer>();
   private claims = new Map<string, ClaimRow>();
   async read(id: string) { return active(this.careers.get(id)); }
-  async adopt(id: string, payload: string) { const cur = this.careers.get(id); if (cur?.retired) throw new AuthorityError('unavailable'); if (cur) return cur; const row = { careerId: id, rev: 1, payload }; this.careers.set(id, row); return row; }
+  async adopt(id:string,payload:string,guard?:AdoptionGuard) {
+    const cur=this.careers.get(id);
+    if (cur?.retired) throw new AuthorityError('unavailable');
+    if (cur) return cur;
+    if (guard?.rejectIfLedgerExists && this.claims.size) throw new AuthorityError('unavailable');
+    const row={careerId:id,rev:1,payload};
+    this.careers.set(id,row);
+    return row;
+  }
   async commit(id: string, expectedRev: number, payload: string) { const { next, result } = commitDecision(active(this.careers.get(id)), expectedRev, payload, id); if (next) this.careers.set(id, next); return result; }
   async settle(a: SettleArgs) {
     const current = this.careers.get(a.careerId);
@@ -169,8 +183,28 @@ export class IdbAuthority implements CareerAuthority {
     };
   }
   read(id: string) { return this.txn<CareerRow | undefined>(['career'], (s, done) => this.get<StoredCareer>(s.career, id, v => done(active(v))), 'readonly'); }
-  adopt(id: string, payload: string) {
-    return this.txn<CareerRow>(['career'], (s, done) => this.get<StoredCareer>(s.career, id, cur => { if (cur?.retired) throw new AuthorityError('unavailable'); if (cur) { done(cur); return; } const row = { careerId: id, rev: 1, payload }; s.career.put(row); done(row); }));
+  adopt(id:string,payload:string,guard?:AdoptionGuard) {
+    // Read the missing slot and surviving ledger in the same transaction as
+    // creation, so competing opens cannot slip between the check and write.
+    const guarded=guard?.rejectIfLedgerExists===true;
+    return this.txn<CareerRow>(guarded?['career','claims']:['career'],(s,done)=>
+      this.get<StoredCareer>(s.career,id,cur=>{
+        if (cur?.retired) throw new AuthorityError('unavailable');
+        if (cur) { done(cur); return; }
+        const create=()=>{
+          const row={careerId:id,rev:1,payload};
+          s.career.put(row);
+          done(row);
+        };
+        if (!guarded) { create(); return; }
+        const cursor=s.claims.openKeyCursor();
+        cursor.onsuccess=()=>{
+          try {
+            if(cursor.result) s.career.transaction.abort();
+            else create();
+          } catch { s.career.transaction.abort(); }
+        };
+      }));
   }
   commit(id: string, expectedRev: number, payload: string) {
     return this.txn<CommitResult>(['career'], (s, done) => this.get<StoredCareer>(s.career, id, cur => { const { next, result } = commitDecision(active(cur), expectedRev, payload, id); if (next) s.career.put(next); done(result); }));
