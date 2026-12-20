@@ -27,6 +27,7 @@ import { X3PairArt } from '../waveX3/X3PairArt';
 import { readyServiceMarker } from '../integratedMatch/readyServiceMarker';
 import { appliedNetRush, appliedSoftAngle, clearSurfaceCueAtContact, clubhouseGlassCue, fastAutoTouchHint, heldAimHoldCue, isManualReturnCue, isResolvedSwingCue, liveRallyCounterVisible, liveReadoutPriority, manualHandoffReadout, manualReturnCue, mergeShotCueActor, missedSwingCue, rallyShotCue, surfaceCueSubordinatedToManual } from './clubhouseLiveCue';
 import { wrapCourtSettingsFocus } from './courtSettingsFocus';
+import { courtPauseFocusTarget, type CourtPauseFocusIntent } from './courtPauseFocus';
 import { PremiumScore, scoreBeat } from './PremiumScore';
 import { choiceCopy } from '../incrementalV02/choiceCopy';
 import { inc2Enabled } from '../incrementalV02/flag';
@@ -191,7 +192,7 @@ interface Controls {
   start: (scenario: Scenario) => void;
   startMatch: () => void;
   startSet: () => void;
-  togglePause: () => void;
+  togglePause: (focus?: boolean) => void;
   pauseForSettings: () => void;
   resume: () => void;
   back: () => void;
@@ -381,6 +382,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const titleFinalVenue = titleFinalCourtVenue(Boolean(clubhouseHud && continuousPresentation && !disposable?.kind &&
     disposable?.onAttempt && !changeoverPilot), disposable?.loaded.setup);
   const activeVenue = courtVenue ?? titleFinalVenue;
+  const ordinaryPauseOwner = Boolean(courtVenue && disposable?.onFinish);
   const holdOrdinarySettingsLoad = Boolean(activeVenue && disposable?.onFinish && disposable.returnSurface !== 'cup');
   const clubhousePressureCopy = clubhouseHud && disposable?.aimVersion === HELD_FAMILY_V2;
   const visualModeRef = useRef(visualMode);
@@ -426,6 +428,29 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const menuClose = useRef<HTMLButtonElement>(null);
   const pauseResume = useRef<HTMLButtonElement>(null);
   const pauseLeave = useRef<HTMLButtonElement>(null);
+  const pauseToolbar = useRef<HTMLButtonElement>(null);
+  const finishStatus = useRef<HTMLParagraphElement>(null);
+  const finishReopen = useRef<HTMLButtonElement>(null);
+  const pauseFocusIntent = useRef<CourtPauseFocusIntent | undefined>(undefined);
+  useEffect(() => {
+    if (!ordinaryPauseOwner) return;
+    const moveFocus = () => {
+      const target = courtPauseFocusTarget(pauseFocusIntent.current, {
+        phase: hud.phase, menu: menuOpen, hidden: document.hidden, finishing,
+      });
+      const control = target === 'continue' ? pauseResume.current
+        : target === 'toolbar' ? pauseToolbar.current
+        : target === 'finishing' ? finishStatus.current
+        : target === 'reopen' ? finishReopen.current : undefined;
+      if (!control) return;
+      control.focus({ preventScroll: true });
+      // The async finish status is replaced by recovery only if saving fails.
+      if (target !== 'finishing') pauseFocusIntent.current = undefined;
+    };
+    moveFocus();
+    document.addEventListener('visibilitychange', moveFocus);
+    return () => document.removeEventListener('visibilitychange', moveFocus);
+  }, [ordinaryPauseOwner, hud.phase, menuOpen, finishing]);
   const dismissMenu = (resume = false) => {
     setMenuOpen(false);
     requestAnimationFrame(() => {
@@ -715,6 +740,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         // A completed point in visual follow-through is already in the recorder.
         stopPlayback();
         performance.mark('finish-request');
+        if (ordinaryPauseOwner) pauseFocusIntent.current = 'finish';
         setFinishing('running');
         void disposable.onFinish(recorder, point.result ? undefined : point).then(result => {
           if (!abort.signal.aborted && result !== 'finished') setFinishing(result);
@@ -729,8 +755,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         const action = courtBackAction({ checkpointExit: clubhouseHud && checkpointExit, phase: display.phase,
           completedSet: Boolean(display.set?.winner), transferred: transferred.current });
         if (action === 'pause') {
+          if (ordinaryPauseOwner) pauseFocusIntent.current = 'pause';
           pause();
-          requestAnimationFrame(() => pauseResume.current?.focus({ preventScroll: true }));
+          if (!ordinaryPauseOwner) requestAnimationFrame(() => pauseResume.current?.focus({ preventScroll: true }));
         } else if (action === 'focus-choice') {
           pauseLeave.current?.focus({ preventScroll: true });
         } else if (action === 'leave') {
@@ -743,10 +770,15 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         stopPlayback();
         disposable.onBack();
       },
-      togglePause() {
+      togglePause(focus) {
         if (transferred.current) return;
-        if (display.phase === 'paused') resume();
-        else pause();
+        if (display.phase === 'paused') {
+          if (ordinaryPauseOwner && focus) pauseFocusIntent.current = 'resume';
+          resume();
+        } else {
+          if (ordinaryPauseOwner && focus) pauseFocusIntent.current = 'pause';
+          pause();
+        }
       },
       pauseForSettings() {
         if (transferred.current) return;
@@ -1336,8 +1368,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               disabled={!available || pacing.locked} aria-describedby="live-practice-speed-help"
               aria-label={pacing.locked ? t.speedLocked : t.speedNext(pacing.speed)}
               onClick={() => controls.current?.cycleSpeed()}>{pacing.speed}×</button>}
-            <button type="button" disabled={!available || (hud.phase === 'ended' && (!disposable?.onFinish || Boolean(hud.set?.winner)))} aria-label={hud.phase === 'paused' ? t.resume : t.pause}
-              onClick={() => controls.current?.togglePause()}>
+            <button type="button" ref={pauseToolbar} disabled={!available || (hud.phase === 'ended' && (!disposable?.onFinish || Boolean(hud.set?.winner)))} aria-label={hud.phase === 'paused' ? t.resume : t.pause}
+              onClick={() => controls.current?.togglePause(true)}>
               {hud.phase === 'paused' ? <Play size={17} aria-hidden="true" /> : <Pause size={17} aria-hidden="true" />}
             </button>
             <button type="button" ref={menuTrigger} aria-label={t.menu} aria-expanded={menuOpen} onClick={() => {
@@ -1608,7 +1640,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
                 </p>}
             </header>}
             {careerStaminaReadout}
-            <button type="button" className="live-finish-resume" ref={pauseResume} onClick={() => controls.current?.togglePause()}>
+            <button type="button" className="live-finish-resume" ref={pauseResume} onClick={() => controls.current?.togglePause(true)}>
               <Play size={16} aria-hidden="true"/>{t.resume}
             </button>
             {!hud.changeover && <>
@@ -1631,14 +1663,14 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               </div>
             )}
           </> : finishing === 'running' ? (
-            <p role="status" data-testid="finish-status">{translated('Finishing and saving your set…', 'Доигрываем и сохраняем сет…')}</p>
+            <p role="status" ref={finishStatus} tabIndex={ordinaryPauseOwner ? -1 : undefined} data-testid="finish-status">{translated('Finishing and saving your set…', 'Доигрываем и сохраняем сет…')}</p>
           ) : <>
             <p role="alert">{finishing === 'resource_limit'
               ? translated('Rally limit reached. Reopen to resume from the last saved serve.', 'Лимит розыгрыша. Продолжите с последней сохранённой подачи.')
               : disposable.notice || (disposable.returnSurface === 'cup'
                 ? translated('Could not confirm the result. Reopen the saved Cup.', 'Не удалось подтвердить результат. Откройте сохранённый кубок.')
                 : translated('Could not confirm the result. Reopen the saved career.', 'Не удалось подтвердить результат. Откройте сохранённую карьеру.'))}</p>
-            <button type="button" data-testid="finish-reopen" onClick={disposable.onBack}>
+            <button type="button" ref={finishReopen} data-testid="finish-reopen" onClick={disposable.onBack}>
               {disposable.returnSurface === 'cup' ? translated('Reopen Cup', 'Открыть кубок заново')
                 : translated('Reopen career', 'Открыть карьеру заново')}
             </button>
