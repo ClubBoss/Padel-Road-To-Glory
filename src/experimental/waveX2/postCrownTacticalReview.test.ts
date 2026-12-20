@@ -29,7 +29,7 @@ const points = (events:PracticeEvent[]) => [{events,result:{winner:'near' as con
 it('distinguishes occurred Net Rush from equip and names only frozen partner/racket facts', () => {
   const observed=projectLateTacticalReview({...setup,racketVariantV1:CONTROL_RACKET_V2},points([hit,finish,glass]),'patient_defense');
   expect(observed).toMatchObject({partner:'Recorded Mateo',openingPlan:'net_pressure',changeoverPlan:'patient_defense',
-    racketProfile:'control',ownVolleys:1,partnerGlassReturns:1,netRush:1,focus:'techniques'});
+    racketProfile:'control',ownVolleys:1,partnerGlassReturns:1,netRush:1,netRushPoint:1,focus:'techniques'});
   expect(projectLateTacticalReview(setup,points([{...hit,tendency:undefined},finish,glass]))).toMatchObject({
     racketProfile:undefined,ownVolleys:1,partnerGlassReturns:1,netRush:0,focus:'training',
   });
@@ -37,8 +37,19 @@ it('distinguishes occurred Net Rush from equip and names only frozen partner/rac
 
 it('does not call an executed shot playable when the recorded first surface was an error', () => {
   expect(projectLateTacticalReview(setup,points([hit,{...finish,surface:'net'}]))).toMatchObject({
-    netRush:1,airPlayable:false,focus:'training',
+    netRush:1,netRushPoint:undefined,airPlayable:false,focus:'training',
   });
+});
+
+it('identifies the first playable learned contact by its real scored point, not an earlier action or error', () => {
+  const notApplied={...hit,tendency:undefined};
+  const net={...finish,surface:'net' as const};
+  const contact=projectLateTacticalReview(setup,[
+    ...points([notApplied,finish]), ...points([hit,net]), ...points([hit,finish]), ...points([hit,finish]),
+  ]);
+  expect(contact.netRushPoint).toBe(3);
+  expect(projectLateTacticalReview(setup,points([{...hit,actor:'mateo'},finish])).netRushPoint).toBeUndefined();
+  expect(projectLateTacticalReview(setup,points([{...hit,incoming:0},finish])).netRushPoint).toBeUndefined();
 });
 
 it('offers tactical review only for the latest evidenced ordinary post-Crown Live receipt',()=>{

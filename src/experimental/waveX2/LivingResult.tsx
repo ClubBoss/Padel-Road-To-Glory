@@ -129,6 +129,11 @@ function LateTacticalDetail({facts,actions,ru,t}: {
         onClick={event=>actions.openDevelopment(facts.focus,event.detail===0)}>
         {facts.focus==='techniques' ? t('Review your net technique','К приёмам у сетки') : t('Review available drills','К доступным тренировкам')}
       </button>
+      {facts.netRushPoint !== undefined && actions.openNetRushPreparation &&
+        <button className="x2-btn is-quiet" style={{minHeight:44}} type="button" data-testid="result-net-rush-practice-link"
+          onClick={event=>actions.openNetRushPreparation?.(event.detail===0)}>
+          {t(`Practice Net Rush · point ${facts.netRushPoint}`, `Отработать рывок к сетке · очко ${facts.netRushPoint}`)}
+        </button>}
       <button className="x2-btn is-quiet" style={{minHeight:44}} type="button" data-testid="post-crown-tactical-preparation"
         onClick={event=>actions.returnToPreparation(event.detail===0,compareGlassKit)}>
         {compareGlassKit ? t('Compare a Control kit for this rematch','Сравнить комплект на контроль для реванша')

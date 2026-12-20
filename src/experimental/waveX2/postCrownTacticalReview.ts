@@ -16,6 +16,7 @@ import { exactPostCrownLiveResult, preparationChoice, sameOrdinaryLivePreparatio
 export type LateTacticalFocus = 'techniques' | 'training';
 export type PostCrownTacticalActions = {
   glassKitAvailable?: boolean;
+  openNetRushPreparation?: (keyboard: boolean) => void;
   returnToPreparation: (keyboard: boolean, compareGlassKit?: boolean) => void;
   practiceAvailable?: boolean;
   mentorLessons?: {offers:readonly CrownMentorVisit[]; apply:(offer:CrownMentorVisit,keyboard:boolean)=>void};
@@ -56,7 +57,8 @@ export function projectLateTacticalReview(setup: DetailSetup, points: readonly L
     }
     if (event.actor === 'mateo' && event.offGlass) partnerGlassReturns++;
   }
-  const airPlayable = legalDisciplinePoint(points,'rush') !== undefined;
+  const netRushPoint = legalDisciplinePoint(points,'rush');
+  const airPlayable = netRushPoint !== undefined;
   const focus: LateTacticalFocus = airPlayable ? 'techniques' : 'training';
   return {
     openingPlan: DELTA_PLANS.find(plan => styleForPlan(plan) === setup.styles.near),
@@ -65,7 +67,7 @@ export function projectLateTacticalReview(setup: DetailSetup, points: readonly L
       : setup.racketVariantV1 === POWER_RACKET_V2 ? 'power' as const : undefined,
     ownVolleys, athleteGlassReturns, partnerGlassReturns, ownGlassReturns: read.near.glassReturns,
     rivalLobs: read.far.lobs, rivalShortVolleys: read.far.frontCorners,
-    netRush: read.near.netRushes, airPlayable, focus,
+    netRush: read.near.netRushes, netRushPoint, airPlayable, focus,
   };
 }
 export type LateTacticalFacts = ReturnType<typeof projectLateTacticalReview>;

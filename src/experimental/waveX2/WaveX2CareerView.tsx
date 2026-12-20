@@ -1,3 +1,5 @@
+import { netRushWarmup } from '../livePractice/netRushWarmup';
+import { staminaCareerEnabled } from '../livePractice/unifiedStamina';
 import { firstResultGlassPreparation } from './firstResultGlassPractice';
 import { AthleteDisplayName, useAthleteDisplayName, useAthleteKitColor } from './AthleteDisplayNameEditor';
 import { athleteDisplayNameKey, athleteKitColorKey } from './athleteDisplayName';
@@ -130,7 +132,7 @@ import { HomeDrill, confirmedHomeDrillStart, useDrillReceipt } from './HomeDrill
 import { fundedHomeRepeatAxis, fundedHomeRepeatEnabled, IncHomePanel, sponsorMatchGoal, type IncrementalProp } from '../incrementalV02/IncHomePanel';
 import { lateEarthEffect, lateEarthMark, readLateEarth, rememberLateEarth } from './lateEarthReview';
 import { lateMovementEffect, linkedMovementStart, readLateMovement, rememberLateMovement } from './lateMovementReview';
-import { allowsGlassKitPreparation, glassContactKitFitting, resultMentorLessons } from './postCrownTacticalReview';
+import { allowsGlassKitPreparation, canReadPostCrownTacticalReview, glassContactKitFitting, resultMentorLessons } from './postCrownTacticalReview';
 import { beginLateJourney, currentLateJourney, earnedLateJourneyObjective, readLateJourney, recordedLateFollowUp, writeLateJourney, type LateJourney } from './lateCareerJourney';
 import { LateCareerJourneyCard } from './LateCareerJourneyCard';
 import { earthTrainingGoal } from './earthTrainingProgress';
@@ -1183,7 +1185,32 @@ export function WaveX2CareerView({
   const resultGlassKitTarget = liveRecord && resultGlassKitOpening && developmentPreparationTarget(state,
     {rivalName:liveRecord.setup.rivalName,champion:false},'live',resultGlassKitOpening,
     courtSideEnabled ? liveRecord.setup.courtSideV1 : undefined,true);
-  function openTacticalReview(destination: 'matchday' | 'techniques' | 'training', keyboard: boolean, compareGlassKit = false) {
+  const rushReviewFocus = useRef<{ target: PreparationTarget; keyboard: boolean } | undefined>(undefined);
+  useLayoutEffect(() => {
+    const request = rushReviewFocus.current;
+    if (!request || tab !== 'matchday' || modal) return;
+    rushReviewFocus.current = undefined;
+    if (!sameOrdinaryLivePreparation(request.target, preparation)) return;
+    const button = routeContent.current?.querySelector<HTMLButtonElement>('[data-testid="wx-net-rush-practice"]');
+    if (!button || button.disabled) return;
+    button.scrollIntoView({block:'nearest', behavior:'instant'});
+    if (request.keyboard) button.focus({preventScroll:true});
+  }, [tab, modal, preparation]);
+  function canOpenResultRush(target: PreparationTarget) {
+    const query = new URLSearchParams(location.search);
+    return Boolean(careerEvolution && clubhouse && playtest && living && premium2 && integratedRpg && convergence && !convergence.earth &&
+      !disabled && !pendingPlay && !onReopen && !problemText && !openArena && !crownSeries?.book?.active &&
+      !resultBusy && !quickBusy.current && !matchdayKitWrite.current && preparationNamespace &&
+      rewardInfo && liveRecord && canReadPostCrownTacticalReview(state,rewardInfo,liveRecord,convergence.rpg.earnedSets.at(-1)) &&
+      (!liveRecord.setup.courtSideV1 || courtSideEnabled) &&
+      !['offline','localoffline','proof'].some(key=>query.has(key)) &&
+      staminaCareerEnabled(location.pathname,location.hostname,query) &&
+      (!optedInToLocalSetup.current || (plan===target.plan && courtSide===target.side)) &&
+      allowsGlassKitPreparation(state,target,Boolean(choice),preparation,readPreparationTarget(preparationNamespace)) &&
+      target.plan === 'net_pressure' && netRushWarmup(state,convergence.rpg,target.rival,target.plan));
+  }
+  function openTacticalReview(destination: 'matchday' | 'techniques' | 'training', keyboard: boolean,
+    compareGlassKit = false, focusRush = false) {
     if (!careerEvolution || !liveRecord || !postCrownLive || !preparationNamespace || onReopen || problemText ||
         resultBusy || quickBusy.current || state.draft || state.tour?.active ||
         liveRecord.setup.seq !== state.matchSeq || liveRecord.setup.champion ||
@@ -1193,7 +1220,9 @@ export function WaveX2CareerView({
     if (!opening) return;
     const side = courtSideEnabled ? liveRecord.setup.courtSideV1 : undefined;
     const target = developmentPreparationTarget(state, {rivalName, champion:false}, 'live', opening, side, true);
-    if (!target || (compareGlassKit && (destination !== 'matchday' || !canCompareResultGlassKit(target)))) return;
+    if (!target || (compareGlassKit && (destination !== 'matchday' || !canCompareResultGlassKit(target))) ||
+        (focusRush && (destination !== 'matchday' || !canOpenResultRush(target)))) return;
+    if (focusRush) rushReviewFocus.current = {target,keyboard};
     const startJourney = earthLinkScope && rewardInfo &&
       beginLateJourney(state,rewardInfo,liveRecord,convergence?.rpg.earnedSets.at(-1),target);
     if (startJourney && lateJourney?.matchId!==startJourney.matchId) storeLateJourney(startJourney);
@@ -2679,6 +2708,8 @@ export function WaveX2CareerView({
               !academyQuery.has('offline') && !academyQuery.has('localoffline'),
             mentorLessons: {offers:reviewResultMentors(),apply:applyResultMentor},
             glassKitAvailable: Boolean(resultGlassKitTarget && canCompareResultGlassKit(resultGlassKitTarget)),
+            openNetRushPreparation: resultGlassKitTarget && canOpenResultRush(resultGlassKitTarget)
+              ? keyboard => openTacticalReview('matchday', keyboard, false, true) : undefined,
             returnToPreparation: (keyboard, compare) => openTacticalReview('matchday', keyboard, compare),
             openDevelopment: (focus, keyboard) => openTacticalReview(focus, keyboard),
           } : undefined}
