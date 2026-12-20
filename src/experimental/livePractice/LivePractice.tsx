@@ -17,6 +17,7 @@ import { sameVisibleCourtFrame, type VisibleCourtFrame } from './visibleCourtFra
 import { pointOutcomeSurface } from './pointOutcomeSurface';
 import { courtResultStage, frozenScoreSides, SetResultAction } from './courtResultContinuity';
 import { earnedGameBeat, settledCourtScoreCues, type CourtPointTone } from './gameBeat';
+import { bindCourtOrientationPause } from './courtOrientation';
 import { CourtReadiness } from './courtReadiness';
 import { closureFrame, pauseForCourtSettings, resumeClosureDoneAt, settledPointHoldMs } from './pausedPointClosure';
 import { liveSetStatus } from './goldenPoint';
@@ -1225,7 +1226,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     }, options);
     window.addEventListener('blur', pause, options);
     window.addEventListener('pagehide', pause, options);
-    window.addEventListener('orientationchange', pause, options);
+    bindCourtOrientationPause(window,window.screen.orientation,ordinaryPauseOwner,pause,abort.signal);
     document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); }, options);
     return () => {
       abort.abort();
@@ -1237,7 +1238,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       cancelAnimationFrame(raf);
       controls.current = null;
     };
-  }, [ballNameplateGap, ballOnsetContrast, compareAudio, playtest, experience, heldAimAck, clubhouseHud, clubhousePressureCopy, holdOrdinarySettingsLoad, angleLabActive, angleLabSeed, rehearsal, shotRehearsal, selectedBuild, pairPlan, clubExhibition, clubRivalChoices, academy, personalWarmup, partnerRole, tunedWarmupPolicy, athleteIdentity]);
+  }, [ballNameplateGap, ballOnsetContrast, compareAudio, playtest, experience, heldAimAck, clubhouseHud, clubhousePressureCopy, holdOrdinarySettingsLoad, ordinaryPauseOwner, angleLabActive, angleLabSeed, rehearsal, shotRehearsal, selectedBuild, pairPlan, clubExhibition, clubRivalChoices, academy, personalWarmup, partnerRole, tunedWarmupPolicy, athleteIdentity]);
 
   useEffect(() => {
     if (compareAudio) audioSession.current?.configure(audioMode, muted ? 0 : volume / 100);
