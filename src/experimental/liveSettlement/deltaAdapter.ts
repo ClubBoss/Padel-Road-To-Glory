@@ -1,11 +1,44 @@
-import { BASE_RACKET_V1, isLiveRacketVariantV1, racketVariantDelta } from '../bplus/racketChoiceV1';
+import { d23RivalPolicyForOrdinaryLive } from '../livePractice/d23RivalAdapter';
+import { BASE_RACKET_V1, isLiveRacketVariantV1, isRacketModelV2, racketVariantDelta, readRacketChoiceV1 } from '../bplus/racketChoiceV1';
 import { applyRpg, type RpgState } from '../../lib/legacies/progression';
 import { hasHeroMasteryMark, INTEGRATED_RPG_V5, isMasteredRpgMark, isNamedOrdinaryPair } from '../livePractice/heroMasteryV1';
 import { hasOpponentPolicyMark } from '../livePractice/opponentPolicyV1';
 import { CONVERGENCE_SCALE, isIntegratedRpgSetup, sportingSetupFromCareer, validHeroMasterySetup, validStaminaCareerSetup, validOpponentPolicySetup, type SportingSetup } from '../livePractice/sportingSetup';
-import { isPostCrownOrdinaryLiveDraft, settleDeltaSportingScore, type DeltaState } from '../w19/deltaEngine';
+import { deltaFrontier, isPostCrownOrdinaryLiveDraft, postCrownOrdinaryLivePair, settleDeltaSportingScore, type DeltaMatchDraft, type DeltaState } from '../w19/deltaEngine';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { rewardInput, setupDigestOf, type LiveMatchRecord, type LiveOutcome } from './record';
+
+type RacketMatch = Pick<DeltaMatchDraft,'archiveLoadout'|'champion'|'frontierIndex'|'heroMasteryV1'|'opponentPolicyV1'|'partnerId'|'rivalName'>;
+
+/** The same read-only selection rule is used for frozen sporting input and Matchday display. */
+function selectedLiveRacket(s: DeltaState, rpg: RpgState | undefined, match: RacketMatch) {
+  const choice = s.archive && readRacketChoiceV1(s.archive.racketChoiceV1,s.archive);
+  const model = choice?.selected;
+  const integrated = isIntegratedRpgSetup(match);
+  const allowRacketV2 = choice?.version === 2 && match.heroMasteryV1 === INTEGRATED_RPG_V5;
+  if (!rpg || s.athlete.economy.ledgerVersion !== 2 || !isLiveRacketVariantV1(model, integrated, allowRacketV2) ||
+      rpg.earnedSets[choice!.seq-1] !== choice!.matchId || match.archiveLoadout?.racket !== BASE_RACKET_V1 || match.champion ||
+      s.trialPartner || match.partnerId !== s.athlete.selectedPartnerId ||
+      (!integrated && (hasHeroMasteryMark(match) || hasOpponentPolicyMark(match))) ||
+      !isNamedOrdinaryPair(match.frontierIndex,match.rivalName)) return;
+  return model;
+}
+
+export function nextOrdinaryRacketTuning(s: DeltaState, rpg: RpgState | undefined,
+  current: {rivalName: string; ordinaryName?: string; live: boolean; postCrownOrdinaryLive?: true;
+    champion: boolean; arenaEvent?: unknown; elite?: boolean}, depthPilot: boolean) {
+  if (!depthPilot || !s.development || !s.world?.functional || s.archive?.mode !== 'sport-stable' ||
+      s.draft || s.tour?.active || s.trialPartner || s.sportResearch || current.champion || current.arenaEvent || current.elite ||
+      !current.ordinaryName || current.ordinaryName !== current.rivalName) return;
+  if (s.cleared >= FRONTIERS.length ? current.postCrownOrdinaryLive !== true ||
+      !postCrownOrdinaryLivePair(s,current.rivalName) : !current.live) return;
+  const base = {frontierIndex:deltaFrontier(s).index,rivalName:current.rivalName,champion:false,bo3Leg:undefined};
+  const opponentPolicyV1 = d23RivalPolicyForOrdinaryLive(base,true);
+  if (!opponentPolicyV1) return;
+  const model = selectedLiveRacket(s,rpg,{...base,opponentPolicyV1,heroMasteryV1:INTEGRATED_RPG_V5,
+    archiveLoadout:s.archive.equipped,partnerId:s.athlete.selectedPartnerId});
+  return isRacketModelV2(model) ? model : undefined;
+}
 
 export function preparedLiveSetup(s: DeltaState, rpg?: RpgState):SportingSetup|null {
   const draft = s.draft;
@@ -18,15 +51,8 @@ export function preparedLiveSetup(s: DeltaState, rpg?: RpgState):SportingSetup|n
   if (projected && hasOpponentPolicyMark(draft) && (!rpg || !validOpponentPolicySetup(projected,CONVERGENCE_SCALE) ||
       s.trialPartner || draft.partnerId !== s.athlete.selectedPartnerId)) return null;
   if (projected && !validStaminaCareerSetup(projected,CONVERGENCE_SCALE)) return null;
-  const choice = s.archive.racketChoiceV1;
-  const model = choice?.selected;
-  // The new IDs are only an input to the next ordinary V5 match, never to a past record.
-  const allowRacketV2 = choice?.version === 2 && draft.heroMasteryV1 === INTEGRATED_RPG_V5;
-  if (!projected || !rpg || s.athlete.economy.ledgerVersion !== 2 || !isLiveRacketVariantV1(model, integrated, allowRacketV2) ||
-      rpg.earnedSets[choice!.seq-1] !== choice!.matchId || draft.archiveLoadout?.racket !== BASE_RACKET_V1 || draft.champion ||
-      s.trialPartner || draft.partnerId !== s.athlete.selectedPartnerId ||
-      (!integrated && (hasHeroMasteryMark(draft) || hasOpponentPolicyMark(draft))) ||
-      !isNamedOrdinaryPair(draft.frontierIndex,draft.rivalName)) return projected;
+  const model = selectedLiveRacket(s,rpg,draft);
+  if (!projected || !model) return projected;
   // This exact effective vector and the distinct equipment ID are part of the
   // setup digest. Quick/archive still use the original owned base family's stats.
   const [hero, ...others] = projected.athletes;

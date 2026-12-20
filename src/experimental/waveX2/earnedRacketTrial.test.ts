@@ -1,3 +1,4 @@
+import { nextOrdinaryRacketTuning } from '../liveSettlement/deltaAdapter';
 import { describe, expect, it } from 'vitest';
 import { BASE_RACKET_V1, CONTROL_RACKET_V2, POWER_RACKET_V2 } from '../bplus/racketChoiceV1';
 import { creditSet, freshRpg } from '../../lib/legacies/progression';
@@ -63,4 +64,19 @@ describe('bounded C2 earned offer trial',()=>{
     expect(earnedRacketTrial(state,{...rpg,earnedSets:[]},offer,POWER_RACKET_V2)).toBeUndefined();
     expect(earnedRacketTrial(state,rpg,{version:1,caseIndex:0,seq:1,matchId},POWER_RACKET_V2)).toBeUndefined();
   });
+});
+
+it('forecasts the active V5 tuning only on the worn earned ordinary Live setup',async()=>{
+  const s=await sample(), archive=s.archive!;
+  const live={rivalName:'Mia & Leo',ordinaryName:'Mia & Leo',champion:false,live:true};
+  for (const model of [POWER_RACKET_V2,CONTROL_RACKET_V2] as const) {
+    const empty={...s,archive:{...archive,racketChoiceV1:{...offer,selected:model}}};
+    const worn={...empty,archive:{...empty.archive,equipped:{racket:BASE_RACKET_V1}}};
+    expect(nextOrdinaryRacketTuning(worn,rpg,live,true)).toBe(model);
+    expect(nextOrdinaryRacketTuning(empty,rpg,live,true)).toBeUndefined();
+    for(const scope of [{live:false},{champion:true},{arenaEvent:'glass'},{elite:true},{ordinaryName:'Nora & Sam'}])
+      expect(nextOrdinaryRacketTuning(worn,rpg,{...live,...scope},true)).toBeUndefined();
+    expect(nextOrdinaryRacketTuning(worn,rpg,live,false)).toBeUndefined();
+    expect(nextOrdinaryRacketTuning(worn,{...rpg,earnedSets:['wrong']},live,true)).toBeUndefined();
+  }
 });

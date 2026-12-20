@@ -1,3 +1,5 @@
+import { BASE_RACKET_V1, type LiveRacketVariantV1 } from '../bplus/racketChoiceV1';
+import { racketDepthCopy } from './racketDepthCopy';
 import { ARCHIVE_SLOTS, archiveModel, type ArchiveLoadout } from '../bplus/archive';
 import { archiveModelName } from '../bplus/ArchivePanels';
 import { ItemPortrait } from '../bplus/ArtSlice';
@@ -10,17 +12,22 @@ import './matchdayLiveKit.css';
 
 const matchAxes = ['power', 'agility', 'control'] as const;
 
-export function MatchdayLiveKit({ racket: equippedRacket, equipped, angle, build, ru, t, catalogArt }: {
+export function MatchdayLiveKit({ racket: equippedRacket, equipped, angle, build, ru, t, catalogArt, activeTuning }: {
   racket?: ArchiveLoadout['racket'];
   /** Fresh ordinary Live only; must not use mutable inventory for a saved set. */
   equipped?: ArchiveLoadout;
   catalogArt?: boolean;
   angle: boolean;
+  activeTuning?: LiveRacketVariantV1;
   build?: NonNullable<ReturnType<typeof livePairPlan>>['build'];
   ru: boolean;
   t: T;
 }) {
   const racket = equippedRacket && archiveModel(equippedRacket)?.slot === 'racket' ? equippedRacket : undefined;
+  const tuning = racket === BASE_RACKET_V1 ? racketDepthCopy(activeTuning,t) : undefined;
+  const tuningReadout = tuning && <small data-testid="wx-live-worn-racket-tuning">
+    {tuning.name} · {tuning.trade}. {tuning.use}
+  </small>;
   const lang = ru ? 'ru' : 'en';
   const labels = AXIS[lang];
   const coverage = equipped && buildEquipmentCoverageReport(mapNativeArchiveToEquipmentLoadout(equipped));
@@ -46,7 +53,7 @@ export function MatchdayLiveKit({ racket: equippedRacket, equipped, angle, build
       </summary>
       {racket && !items.length && <div data-testid="wx-live-kit-racket" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <ItemPortrait slot="racket" id={racket} />
-        <span>{t('Racket equipped:', 'Выбранная ракетка:')} {archiveModelName(t, racket, true)}</span>
+        <span>{t('Racket equipped:', 'Выбранная ракетка:')} {archiveModelName(t, racket, true)}{tuningReadout}</span>
       </div>}
       {items.length > 0 && <ul className="matchday-live-worn-items" data-testid="wx-live-worn-items"
         aria-label={t('Items worn for this setup', 'Надетые предметы для этого сета')}>
@@ -56,7 +63,7 @@ export function MatchdayLiveKit({ racket: equippedRacket, equipped, angle, build
             <KitIcon slot={slot} id={id} catalogArt={catalogArt} fallback={<ItemPortrait slot={slot} id={id} />}/>
           </span>
           <span><small>{SLOT[lang][slot]}</small><strong>{archiveModelName(t, id, true)}</strong>
-            {detail && <small>{detail}</small>}</span>
+            {detail && <small>{detail}</small>}{slot === 'racket' && tuningReadout}</span>
         </li>)}
       </ul>}
       {worn && <p data-testid="wx-live-worn-input"><strong>{t('Worn kit', 'Надетое снаряжение')}:</strong> {worn}</p>}

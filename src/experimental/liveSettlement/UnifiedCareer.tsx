@@ -601,7 +601,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
           ? model => { const a = state.archive!; void change({type:'choose-racket-v1',reviewed:a.racketChoiceV1!,model,revision:a.revision}); }
           : undefined}
         showRacketChoice={racketChoiceV1 || integratedRpgV1}
-        integratedRpg={integratedRpgV1} staminaCareer={staminaCareer}
+        integratedRpg={integratedRpgV1} integratedDepthPilot={integratedDepthPilot} staminaCareer={staminaCareer}
         careerEvolution={crownMastery}
         applyMatchRecipe={crownMastery && save.rpg && state.archive && state.cleared === FRONTIERS.length && canOpenCrownMastery(save)
           ? async (recipe, rival) => Boolean(await change({

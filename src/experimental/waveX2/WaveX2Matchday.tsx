@@ -1,3 +1,4 @@
+import type { LiveRacketVariantV1 } from '../bplus/racketChoiceV1';
 import { netRushWarmup } from '../livePractice/netRushWarmup';
 import { AthleteKitAccent } from './AthleteKitAccent';
 import type { AthleteKitColor } from './athleteDisplayName';
@@ -80,6 +81,7 @@ export { livingArenaAvailable } from './waveX2Model';
 
 export function WaveX2Matchday({
   integratedSporting = false,
+  ordinaryRacketTuning,
   athleteDisplayName, athleteKitColor,
   isX3 = false,
   playtest = false,
@@ -132,6 +134,7 @@ export function WaveX2Matchday({
   onCancelTour,
 }: {
   integratedSporting?: boolean;
+  ordinaryRacketTuning?: LiveRacketVariantV1;
   isX3?: boolean;
   playtest?: boolean;
   premiumProgram?: boolean;
@@ -397,6 +400,7 @@ export function WaveX2Matchday({
       + `. ${pairPlan.partnerName}: ${LIVE_STRENGTH[lang][pairPlan.strengths.partner]}.`
     : undefined;
   const freshMatchup = clubhouse && !draft && pairPlan;
+  const kitBuild = freshMatchup ? freshMatchup.build : undefined;
   // Practice is not an offline-pinned route; never cross release boundaries.
   const releaseQuery = typeof location === 'undefined' ? undefined : new URLSearchParams(location.search);
   const showShotRehearsal = Boolean(!releaseQuery?.has('offline') && !releaseQuery?.has('localoffline') && freshMatchup && matchProgram && !invalid && !disabled && !pending &&
@@ -752,7 +756,9 @@ export function WaveX2Matchday({
               {...(tuningWarmup?.drill ? { contactDrill:tuningWarmup.drill } : {})} />}
 
         </details>}
-        {freshMatchup && <MatchdayLiveKit racket={state.archive?.equipped.racket} equipped={freshMatchup.build ? state.archive?.equipped : undefined} angle={equippedSoftAngle} build={freshMatchup.build} ru={ru} t={t} />}
+        {(freshMatchup || (ordinaryRacketTuning && crownLiveChoice)) && <MatchdayLiveKit
+          racket={state.archive?.equipped.racket} equipped={kitBuild || ordinaryRacketTuning ? state.archive?.equipped : undefined}
+          activeTuning={ordinaryRacketTuning} angle={equippedSoftAngle} build={kitBuild} ru={ru} t={t} />}
         {standaloneControls && clubhouse && !draft && !invalid && !disabled && !pending && !arenaEvent && !tour &&
           ((!isTitle && (live || (standaloneControls.lateLive && crownLiveChoice))) || standaloneControls.neutralRestore) && <details data-testid="wx-standalone-preparation">
           <summary style={{minHeight:44}}>{standaloneControls.neutralRestore ? t('Saved ordinary Live plan', 'Сохранённый план обычного Live')

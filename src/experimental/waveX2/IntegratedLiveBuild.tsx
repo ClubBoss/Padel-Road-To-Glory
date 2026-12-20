@@ -63,12 +63,13 @@ export function integratedLiveBuildLines(rpg: RpgState, racket: RacketModelChoic
   return lines;
 }
 
-export function IntegratedLiveBuild({ rpg, racket, t, rivalName, staminaCareer = false }: { staminaCareer?: boolean; rpg: RpgState; racket?: RacketModelChoiceV1; t: T; rivalName?: string }) {
+export function IntegratedLiveBuild({ rpg, racket, t, rivalName, staminaCareer = false, racketInKit = false }: { racketInKit?: boolean; staminaCareer?: boolean; rpg: RpgState; racket?: RacketModelChoiceV1; t: T; rivalName?: string }) {
   const lines = integratedLiveBuildLines(rpg, racket, t, rivalName, staminaCareer);
   return <section className="x2-card x2-small" data-testid="wx-integrated-live-build" aria-label={t('Live build for this set', 'Сборка на этот Live-сет')}>
     <strong>{t('Live build for this set', 'Сборка на этот Live-сет')}</strong>
     {lines.length ? <ul>{lines.map(line => <li key={line}>{line}</li>)}</ul>
-      : <p>{t('Ordinary shots only. Learn and equip Soft Angle or Net Rush in Athlete, or choose your earned racket in Equipment.',
+      : <p>{racketInKit ? t('No special techniques equipped. See My Live setup for the racket tuning.',
+        'Особые приёмы не оснащены. Настройка ракетки указана в разделе подготовки к Live.') : t('Ordinary shots only. Learn and equip Soft Angle or Net Rush in Athlete, or choose your earned racket in Equipment.',
         'Только обычные удары. Изучите и оснастите «Мягкий угол» или атаку у сетки в разделе спортсмена, или выберите заработанную ракетку в экипировке.')}</p>}
     <p>{staminaCareer
       ? t('Manual still follows your shot choice. Fatigue affects execution in Auto and Manual. Quick and protected matches keep their usual rules.',

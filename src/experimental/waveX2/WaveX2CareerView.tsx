@@ -1,9 +1,10 @@
 import { netRushWarmup } from '../livePractice/netRushWarmup';
 import { staminaCareerEnabled } from '../livePractice/unifiedStamina';
+import { nextOrdinaryRacketTuning } from '../liveSettlement/deltaAdapter';
 import { firstResultGlassPreparation } from './firstResultGlassPractice';
 import { AthleteDisplayName, useAthleteDisplayName, useAthleteKitColor } from './AthleteDisplayNameEditor';
 import { athleteDisplayNameKey, athleteKitColorKey } from './athleteDisplayName';
-import { BASE_RACKET_V1, CONTROL_RACKET_V1, type RacketModelChoiceV1 } from '../bplus/racketChoiceV1';
+import { BASE_RACKET_V1, CONTROL_RACKET_V1, isRacketModelV2, type RacketModelChoiceV1 } from '../bplus/racketChoiceV1';
 import { d23RivalProfilePair } from '../livePractice/d23RivalAdapter';
 import { isNamedOrdinaryPair } from '../livePractice/heroMasteryV1';
 import { RacketChoicePanel } from './RacketChoicePanel';
@@ -165,6 +166,7 @@ export function WaveX2CareerView({
   chooseRacket,
   showRacketChoice = false,
   integratedRpg = false,
+  integratedDepthPilot = false,
   staminaCareer = false,
   postCrownLive = false,
   convergence,
@@ -258,6 +260,7 @@ export function WaveX2CareerView({
   showRacketChoice?: boolean;
   /** Integrated Sporting RPG candidate (own save namespace). */
   integratedRpg?: boolean;
+  integratedDepthPilot?: boolean;
   staminaCareer?: boolean;
   postCrownLive?: boolean;
   disabled: boolean;
@@ -661,6 +664,9 @@ export function WaveX2CareerView({
   const duplicateCash = earned?.cashCents ?? 0;
   const totalCash = (rewardInfo?.cashCents ?? 0) + (playtest && rewardInfo?.source === 'canonical' ? duplicateCash : 0);
   const modal = playtest && showReward && Boolean(rewardInfo);
+  const ordinaryRacketTuning = matchdayIntent && !problemText && !onReopen && !modal && !openArena &&
+    !crownSeries?.book?.active && !disabled && !pendingPlay
+    ? nextOrdinaryRacketTuning(state,convergence?.rpg,matchdayIntent,integratedDepthPilot) : undefined;
   // A same-tab Result dismissal also has to wait until the landmark is no longer inert.
   useLayoutEffect(() => {
     if (modal || keyboardDestination.current !== tab) return;
@@ -2289,6 +2295,7 @@ export function WaveX2CareerView({
           <WaveX2Matchday
             athleteDisplayName={athleteName.value} athleteKitColor={athleteKit.value}
             integratedSporting={integratedRpg}
+            ordinaryRacketTuning={ordinaryRacketTuning}
             clubhouse={clubhouse}
             academyPractice={academyPractice}
             academyRematchCue={academyRematchCue}
@@ -2372,7 +2379,8 @@ export function WaveX2CareerView({
         )}
         {tab === 'matchday' && integratedRpg && convergence && !problemText && !onReopen && !state.tour?.active && !state.trialPartner &&
           matchdayIntent?.live && !matchdayIntent.champion && !matchdayIntent.arenaEvent && (!staminaCareer || staminaMatchday) &&
-          <IntegratedLiveBuild staminaCareer={staminaMatchday} rpg={convergence.rpg} racket={state.archive?.equipped.racket === BASE_RACKET_V1 ? state.archive?.racketChoiceV1?.selected : undefined} t={t} rivalName={matchdayIntent.rivalName}/>}
+          <IntegratedLiveBuild racketInKit={Boolean(ordinaryRacketTuning)} staminaCareer={staminaMatchday} rpg={convergence.rpg} racket={state.archive?.equipped.racket === BASE_RACKET_V1 && !isRacketModelV2(state.archive?.racketChoiceV1?.selected)
+            ? state.archive?.racketChoiceV1?.selected : undefined} t={t} rivalName={matchdayIntent.rivalName}/>}
         {tab === 'career' && clubhouse && !convergence?.cup && !onReopen && !problemText &&
           new URLSearchParams(location.search).get('cupRoad5') === '1' &&
           <CupEntryBlocked reason={cupBlocked} t={t} />}
