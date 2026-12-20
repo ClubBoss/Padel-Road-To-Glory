@@ -1,4 +1,4 @@
-import { createContext, useContext, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { archiveModelName } from '../bplus/ArchivePanels';
 import type { ArchiveLoadout } from '../bplus/archive';
 import { DELTA_AXES, type DeltaState } from '../w19/deltaEngine';
@@ -8,9 +8,13 @@ import type { TrainingMatchTarget } from './TrainingMatchHandoff';
 import { focusKitFitting, focusableAxes, kitLean } from './kitFocus';
 import { OwnedKitPresets } from './OwnedKitPresetsPanel';
 import { AXIS, type T } from './waveX2Model';
+import { OwnWarmupDialog } from './OwnWarmupDialog';
+import type { kitWarmup } from './kitWarmup';
 
 /** Only the guarded ordinary Matchday mount offers a one-slot racket fitting. */
-export const MatchdayKitFittingScope = createContext(false);
+export const MatchdayKitFittingScope = createContext<{
+  warmup?: { key: string; project: (fitting: KitFitting) => ReturnType<typeof kitWarmup> };
+} | undefined>(undefined);
 
 type Request = { kit: KitFitting; rival?: string; mode?: TrainingMatchTarget['mode']; destination?: 'original' | 'alternate' };
 
@@ -29,6 +33,8 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
   const [comparison, setComparison] = useState<KitComparison>();
   const [phase, setPhase] = useState<'saving' | 'reported' | 'failed'>();
   const pending = useRef(false);
+  const [warmupSession, setWarmupSession] = useState<{ key: string; kit: 'worn' | 'proposed' }>();
+  const warmupOpener = useRef<HTMLButtonElement | null>(null);
   const slots = kitFittingSlots(state);
   const matchday = useContext(MatchdayKitFittingScope);
   const singleOwnedRacket = matchday && slots.length === 1 && slots[0]?.slot === 'racket' &&
@@ -40,6 +46,16 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
   const waiting = phase === 'saving' || (phase === 'reported' && !saved && Boolean(preview) && sameTarget);
   const alternate = saved && comparison && sameTarget ? nextComparedKit(state, comparison) : undefined;
   const focusChoices = !saved && sameTarget && (!request || preview) ? focusableAxes(state, request?.kit) : [];
+  const warmups = !disabled && !waiting && sameTarget && preview && request && matchday?.warmup?.project(request.kit);
+  const warmupKey = warmups && JSON.stringify([matchday?.warmup?.key, request?.kit, warmups.worn.builds.alex, warmups.proposed.builds.alex]);
+  const liveWarmup = warmupSession && warmups && warmupSession.key === warmupKey ? warmups[warmupSession.kit] : undefined;
+  useEffect(() => {
+    if (warmupSession && warmupSession.key !== warmupKey) setWarmupSession(undefined);
+  }, [warmupSession, warmupKey]);
+  const closeWarmup = () => {
+    setWarmupSession(undefined);
+    requestAnimationFrame(() => warmupOpener.current?.focus({preventScroll:true}));
+  };
   if (slots.length < 2 && !singleOwnedRacket && !request) return null;
   const wornLean = kitLean(state.archive?.equipped ?? {});
   const leanText = wornLean.lean === 'empty' ? t('Worn kit has no recorded bonuses.', 'У надетого комплекта нет учтённых бонусов.')
@@ -128,6 +144,22 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
             {preview.before[axis]} → {preview.projected[axis]} · {signedGear(gearValue(preview.projected[axis] - preview.before[axis]))}
           </dd></div>)}
         </dl>
+        {warmupKey && <div data-testid="wx-kit-fit-practice">
+          <p className="x2-small">{t('Try either kit on the same high-ball drill. No equipment changes or rewards.',
+            'Попробуйте любой комплект в одной и той же тренировке высокого мяча. Без смены экипировки и наград.')}</p>
+          {(['worn','proposed'] as const).map(kit => <button key={kit} type="button" className="x2-btn is-small is-quiet"
+            style={{minHeight:44}} data-testid={'wx-kit-practice-' + kit}
+            onClick={event => {
+              if (pending.current) return;
+              warmupOpener.current = event.currentTarget;
+              setWarmupSession({key:warmupKey,kit});
+            }}>{kit === 'worn' ? t('Try worn kit', 'Проверить надетый комплект') : t('Try proposed kit', 'Проверить выбранный комплект')}</button>)}
+          {liveWarmup && <OwnWarmupDialog loaded={liveWarmup} locale={lang} close={closeWarmup}
+            notice={(warmupSession?.kit === 'proposed' ? t('Proposed kit.', 'Выбранный комплект.')
+              : t('Worn kit.', 'Надетый комплект.')) + ' ' +
+              t('Same high-ball feed and permanent attributes. No techniques, one-set boosts or rewards.',
+                'Тот же высокий мяч и постоянные характеристики. Без приёмов, разовой подготовки и наград.')} />}
+        </div>}
         <button type="button" className="x2-cta" style={{ minHeight: 44 }}
           data-testid="wx-kit-fit-confirm" disabled={disabled || waiting} onClick={() => void save()}>
           {request?.destination === 'original' ? t('Equip original kit', 'Надеть исходный комплект')

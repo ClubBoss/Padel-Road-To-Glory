@@ -5,8 +5,8 @@ import type { LoadedSetup } from '../livePractice/careerSetup';
 
 const LivePractice = lazy(() => import('../livePractice/LivePractice').then(module => ({default:module.LivePractice})));
 
-export function OwnWarmupDialog({ loaded, locale, close, partnerRole, contactDrill, cancel }: {
-  loaded: LoadedSetup; locale: 'en' | 'ru'; close: () => void; cancel?: () => void;
+export function OwnWarmupDialog({ loaded, locale, close, partnerRole, contactDrill, cancel, notice }: {
+  loaded: LoadedSetup; locale: 'en' | 'ru'; close: () => void; cancel?: () => void; notice?: string;
 } & ({partnerRole?: PartnerWarmupRole; contactDrill?: never} | {partnerRole?: never; contactDrill: 'glass' | 'volley'})) {
   const dialog = useRef<HTMLDialogElement>(null);
   const ru = locale === 'ru';
@@ -30,13 +30,13 @@ export function OwnWarmupDialog({ loaded, locale, close, partnerRole, contactDri
       <button type="button" autoFocus onClick={close}>{ru ? 'К подготовке матча' : 'Back to Matchday'}</button>
     </div>}>
       <LivePractice disposable={{kind:'own-warmup',locale,loaded,...(contactDrill ? {contactDrill} : {partnerRole}),physical:true,physicalScale:contactDrill ? PHYSICAL_COORDINATION_SCALE : CONVERGENCE_SCALE,visualMode:'premium-v1',
-        onBack:()=>onBack.current(),notice:contactDrill ? ru
+        onBack:()=>onBack.current(),notice:notice ?? (contactDrill ? ru
           ? 'Стандартная подача мяча и тренировочный атлет. Это не повтор очка. Без наград.'
           : 'Standard feed and practice athlete. This is not a replay. No rewards.' : partnerRole ? ru
           ? 'Тренировочная подача, не соперники матча. Без очков карьеры и наград.'
           : 'Practice serve, not your next opponents. No career credit or rewards.' : ru
           ? 'Удар над головой · ваши постоянные характеристики и экипировка. Тренировочная подача, не соперники матча. Без техник, разовой подготовки и наград.'
-          : 'Overhead feed · your permanent attributes and worn kit. Practice players, not your next opponents. No techniques, one-set boosts or rewards.'}} />
+          : 'Overhead feed · your permanent attributes and worn kit. Practice players, not your next opponents. No techniques, one-set boosts or rewards.')}} />
     </Suspense>
   </dialog>;
 }
