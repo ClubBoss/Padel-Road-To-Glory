@@ -375,6 +375,41 @@ export function attemptsWithinBudget(attempts: readonly unknown[], allowRacket =
  * What it cannot prove: that inputs came from a human rather than a bot (local single-player save).
  */
 export function verifyLiveRecord(raw: unknown, now: () => number = () => Date.now()): VerifyResult {
+  return verifyRecord(raw, now);
+}
+
+export type ReviewPairPose = Readonly<{
+  alex: Readonly<{x: number; z: number}>;
+  mateo: Readonly<{x: number; z: number}>;
+}>;
+
+// Opt in from the opened Result only. Freeze the inputs of each verified scored
+// point (not each attempt), then replay just the selected contact ticks using
+// exactly the same kernel/setup as verification, including stamina/changeover.
+// These coordinates are presentation, not new settlement evidence.
+export function reviewLiveRecord(raw: unknown) {
+  const inputs: Parameters<Replayer>[0][] = [];
+  const result = verifyRecord(raw, Date.now, inputs);
+  if (!result.ok) return result;
+  const record = raw as LiveMatchRecord;
+  const replay = replayerFor(record.kernelVersion)!;
+  return { ...result, pairAt(scoredPoint: number, ticks: readonly number[]): ReadonlyMap<number,ReviewPairPose> {
+    const poses = new Map<number,ReviewPairPose>();
+    const input = inputs[scoredPoint];
+    if (!input || !ticks.length || ticks.length > 12 ||
+        ticks.some(tick => !Number.isSafeInteger(tick) || tick<1 || tick>input.ticks)) return poses;
+    const wanted = new Set(ticks);
+    replay({ ...input, ticks: Math.max(...ticks), inspectTick: point => {
+      if (!wanted.has(point.tick)) return;
+      const alex = point.athletes.find(actor => actor.id === 'alex');
+      const mateo = point.athletes.find(actor => actor.id === 'mateo');
+      if (alex && mateo) poses.set(point.tick, {alex:{x:alex.x,z:alex.z}, mateo:{x:mateo.x,z:mateo.z}});
+    } });
+    return poses;
+  }};
+}
+
+function verifyRecord(raw: unknown, now: () => number, scoredInputs?: Parameters<Replayer>[0][]): VerifyResult {
   const shaped = checkRecordShape(raw);
   if ('ok' in shaped) return shaped;
   const r = shaped;
@@ -396,16 +431,20 @@ export function verifyLiveRecord(raw: unknown, now: () => number = () => Date.no
     const expected = strip(set.next());
     if (expected.server !== a.spec.server || expected.attempt !== a.spec.attempt || expected.deuce !== a.spec.deuce) return reject('schedule', i);
     const builds = legacyBuilds ?? setupBuilds(r.setup, r.scale, set.history.length, lastSignature);
-    const point = replay({ version: RULES_VERSION, scenario: 'serve', seed: liveSeed(r.setup.seed, i), ticks: a.ticks + TICK_TOLERANCE, inputs: a.inputs as TickInput[],
+    const input: Parameters<Replayer>[0] = { version: RULES_VERSION, scenario: 'serve', seed: liveSeed(r.setup.seed, i), ticks: a.ticks + TICK_TOLERANCE, inputs: a.inputs as TickInput[],
       styles, builds, receiver: 'near', serve: expected,
-      ...(r.setup.opponentPolicyV1 ? {opponentPolicyV1:r.setup.opponentPolicyV1} : {}), ...(stamina ? {unifiedStaminaV1:stamina} : {}) });
+      ...(r.setup.opponentPolicyV1 ? {opponentPolicyV1:r.setup.opponentPolicyV1} : {}), ...(stamina ? {unifiedStaminaV1:stamina} : {}) };
+    const point = replay(input);
     if (!point.result) return reject('replay_unfinished', i);
     // Outcome-level check: engines may end the same point a few frames apart, so the end tick is verified within a tolerance, not exactly.
     if (Math.abs(point.tick - a.ticks) > TICK_TOLERANCE) return reject('tick_mismatch', i);
     if (r.scale === CONTEXTUAL_SCALE && point.events.some(e => e.kind === 'stroke' && e.contextual?.signature)) lastSignature = set.history.length;
     const scored = set.record(point.result, point.hits);
     if (stamina) stamina = staminaAfterAttempt(point.athletes, Boolean(scored));
-    if (scored) points.push({ events: point.events, result: point.result, scoreAfter: set.scoreAfter() });
+    if (scored) {
+      points.push({ events: point.events, result: point.result, scoreAfter: set.scoreAfter() });
+      scoredInputs?.push(input);
+    }
   }
   if (!set.winner) return reject('not_finished');
   const outcome: LiveOutcome = { winner: set.winner, finalScore: set.scoreAfter(), scoredPoints: set.history.length };

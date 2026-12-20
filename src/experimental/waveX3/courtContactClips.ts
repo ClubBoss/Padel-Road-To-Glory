@@ -1,12 +1,13 @@
 import type { LivePoint } from '../livePractice/liveObjectives';
+import type { ReviewPairPose } from '../liveSettlement/record';
 import type { PracticeEvent } from '../livePractice/simulation';
 
 type CourtContact = Extract<PracticeEvent, { kind: 'stroke' | 'serve' | 'surface' }>;
-export type CourtContactClip = { kind:'glass'|'net'; point:number; steps:readonly CourtContact[]; focus:number };
+export type CourtContactClip = { kind:'glass'|'net'; point:number; steps:readonly CourtContact[]; focus:number; pairAt?: ReadonlyMap<number,ReviewPairPose> };
 
-// A small read-only projection of already-verified events, not another replay
-// or a reconstruction of motion between contacts.
-export function courtContactClips(points: readonly Pick<LivePoint,'events'>[]): CourtContactClip[] {
+// Select the clips before asking for position samples, never a trajectory.
+export function courtContactClips(points: readonly Pick<LivePoint,'events'>[],
+  samplePair?: (point:number,ticks:readonly number[]) => ReadonlyMap<number,ReviewPairPose>): CourtContactClip[] {
   let glass: CourtContactClip | undefined;
   let net: CourtContactClip | undefined;
   for (let i=points.length-1; i>=0 && (!glass || !net); i--) {
@@ -36,5 +37,13 @@ export function courtContactClips(points: readonly Pick<LivePoint,'events'>[]): 
       }
     }
   }
-  return [glass,net].filter((clip):clip is CourtContactClip=>clip!==undefined);
+  const clips = [glass,net].filter((clip):clip is CourtContactClip=>clip!==undefined);
+  if (!samplePair) return clips;
+  const samples = new Map<number,ReadonlyMap<number,ReviewPairPose>>();
+  // Both situations can come from the same point. Sample that point only once.
+  for (const {point} of clips) if (!samples.has(point)) {
+    const ticks = [...new Set(clips.filter(clip=>clip.point===point).flatMap(clip=>clip.steps.map(step=>step.tick)))];
+    samples.set(point, samplePair(point-1,ticks));
+  }
+  return clips.map(clip=>({...clip,pairAt:samples.get(clip.point)}));
 }

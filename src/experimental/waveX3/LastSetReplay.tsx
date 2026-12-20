@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { MatchScoreState } from '../../core/match/contracts';
 import type { PracticeMatch } from '../../core/match/practiceMatch';
-import { verifyLiveRecord, type LiveMatchRecord } from '../liveSettlement/record';
+import { reviewLiveRecord, verifyLiveRecord, type LiveMatchRecord } from '../liveSettlement/record';
 import type { LivePoint } from '../livePractice/liveObjectives';
 import { canReviewTitleFinalLivePoint } from '../livePractice/titleFinalCourt';
 import { summarizeLivePoints } from '../livePractice/liveMatchReadout';
@@ -58,16 +58,17 @@ export function reviewOrdinarySet(live: LiveMatchRecord, t: T) {
 
 export function reviewClubLiveSet(live: LiveMatchRecord, t: T, lateTactical = false) {
   if (!canReviewOrdinaryLivePoint(live, true) && !canReviewTitleFinalLivePoint(live, true)) return;
-  const replay = verifyLiveRecord(live);
+  const inspect = lateTactical && canReviewOrdinaryLivePoint(live, true) ? reviewLiveRecord(live) : undefined;
+  const replay = inspect ?? verifyLiveRecord(live);
   if (!replay.ok || !replay.points.length) return;
   const readout = summarizeLivePoints(replay.points);
   return {
     final: reviewedFrames(live, replay.points.slice(-1), t)[0]?.feedback,
     roles: pairRoleCounts(replay.points),
     readout,
-    ...(lateTactical && canReviewOrdinaryLivePoint(live, true) ? {
+    ...(inspect?.ok ? {
       lateTactical:projectLateTacticalReview(live.setup,replay.points,live.changeover?.plan,readout),
-      contactClips:courtContactClips(replay.points),
+      contactClips:courtContactClips(replay.points, inspect.pairAt),
     } : {}),
   };
 }

@@ -470,6 +470,7 @@
 .x2-contact-review-controls button { min-height: 44px; }
 .x2-contact-review-controls button[aria-pressed="true"] { outline: 1px solid currentColor; outline-offset: -2px; }
 .x2-contact-review-figure { display: flex; align-items: center; gap: 10px; }
-.x2-contact-review-court { flex: 0 1 84px; display: block; min-width: 0; width: 84px; max-width: 34%; height: auto; }
+.x2-contact-review-court { flex: 0 1 100px; display: block; min-width: 0; width: 100px; max-width: 37%; height: auto; }
+.x2-contact-review-pair { list-style: none; padding: 0; margin: 5px 0 0; font-size: .85em; }
 .x2-contact-review-caption { min-width: 0; overflow-wrap: anywhere; }
 .x2-contact-review-caption p { margin: 6px 0 0; }

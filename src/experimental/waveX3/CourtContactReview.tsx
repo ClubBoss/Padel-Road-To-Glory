@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { COURT_WORLD } from '../integratedMatch/courtProjection';
 import type { AthleteActionKind } from '../integratedMatch/contract';
+import type { Gesture } from '../livePractice/simulation';
 import type { Surface } from '../livePractice/ball';
 import type { LiveMatchRecord } from '../liveSettlement/record';
 import type { T } from '../waveX2/waveX2Model';
@@ -15,6 +16,9 @@ const shotLabels: Partial<Record<AthleteActionKind, [string,string]>> = {
   volley_bh:['Backhand volley','С лёта слева'],
   bandeja:['Bandeja','Бандеха'],
   smash:['Smash','Смэш'],
+};
+const gestureLabels:Record<Gesture|'auto',[string,string]> = {
+  pressure:['Pressure','Давление'], finesse:['Finesse','Мягкий удар'], placed:['Placement','Удар по месту'], auto:['Auto','Авто'],
 };
 const surfaceLabels:Record<Surface,[string,string]> = {
   floor:['Bounce','Отскок от пола'], net:['Net contact','Касание сетки'],
@@ -47,6 +51,16 @@ export function CourtContactReview({clips,setup,t,onPractice}:{
   const kindLabel=(kind:CourtContactClip['kind'])=>kind==='glass'
     ? t('Off the glass','После стекла') : t('At the net','У сетки');
   const label=stepLabel(step,setup,t);
+  const positions=clip.pairAt?.get(step.tick);
+  const pair=positions ? (['alex','mateo'] as const).map((actor,i)=>({
+    ...positions[actor], actor, name:setup.athletes[i].name, number:i+1,
+    color:i===0 ? '#81e3e0' : '#dfa9ff',
+  })) : [];
+  const manual=step.kind==='stroke' && step.actor==='alex' && step.requested && step.resolved
+    ? {requested:t(...gestureLabels[step.requested]),resolved:t(...gestureLabels[step.resolved]),
+        shot:t(...(shotLabels[step.action] ?? ['Shot','Удар']))}
+    : undefined;
+  const meters=(depth:number) => new Intl.NumberFormat(t('en','ru'),{maximumFractionDigits:1}).format(Math.abs(depth));
 
   return <section className="x2-contact-review" aria-label={t('Recorded court contacts','Контакты записанного розыгрыша')}>
     <strong>{t('See the rally contacts','Контакты на корте')}</strong>
@@ -65,13 +79,28 @@ export function CourtContactReview({clips,setup,t,onPractice}:{
         <path d={`M${-HALF_W} 0H${HALF_W} M${-HALF_W} ${-SERVICE_LINE_Z}H${HALF_W} M${-HALF_W} ${SERVICE_LINE_Z}H${HALF_W} M0 ${-SERVICE_LINE_Z}V${SERVICE_LINE_Z}`}
           fill="none" stroke="#92afc1" strokeWidth=".11" />
         {clip.steps.slice(0,index).map((previous,i)=><circle key={i} cx={previous.x} cy={previous.z} r=".24" fill="#8dd4dd" opacity=".56"/>)}
-        <circle cx={step.x} cy={step.z} r=".44" fill="#ffdb80" stroke="#0f212b" strokeWidth=".12"/>
+        {pair.map(player=><g key={player.actor} data-testid={`result-court-position-${player.actor}`}
+          transform={`translate(${player.x} ${player.z})`}>
+          <circle r=".47" fill="#142b39" stroke={player.color} strokeWidth=".23"/>
+          <text textAnchor="middle" dominantBaseline="central" fontSize=".68" fontWeight="bold" fill={player.color}>{player.number}</text>
+        </g>)}
+        <circle cx={step.x} cy={step.z} r=".36" fill="#ffdb80" stroke="#0f212b" strokeWidth=".12"/>
       </svg>
       <div className="x2-contact-review-caption">
         <small>{t('Your side at the bottom. Recorded contacts, not ball flight.',
           'Ваша половина внизу. Показаны контакты, не траектория.')}</small>
         <p><strong>{label}</strong><br />
           {t(`Point ${clip.point} · contact ${index+1}/${clip.steps.length}`,`Очко ${clip.point} · контакт ${index+1}/${clip.steps.length}`)}</p>
+        {pair.length>0 && <ul className="x2-contact-review-pair" aria-label={t('Pair positions at contact','Позиции пары при контакте')}>
+          {pair.map(player=><li key={player.actor}>
+            <strong>{player.number}. {player.name}</strong>{' · '}
+            {t(`${meters(player.z)} m from the net`,`${meters(player.z)} м от сетки`)}
+          </li>)}
+        </ul>}
+        {manual && <p data-testid="result-court-manual-gesture">
+          <small>{t('Manual request','Запрос вручную')}: {manual.requested}<br/>
+          {t('Played','Выполнено')}: {manual.resolved} · {manual.shot}</small>
+        </p>}
       </div>
     </div>
     <div className="x2-contact-review-controls">

@@ -1351,7 +1351,7 @@ export class PracticePoint {
   }
 }
 
-export function replayPoint(record: Pick<ReturnType<PracticePoint['replayData']>, 'version' | 'scenario' | 'seed' | 'ticks' | 'inputs'> & { styles?: Styles; builds?: Builds; receiver?: Team; serve?: ServeSpec; racketVersion?: RacketVersion; opponentPolicyV1?: OpponentPolicyV1; unifiedStaminaV1?: StaminaV1 }) {
+export function replayPoint(record: Pick<ReturnType<PracticePoint['replayData']>, 'version' | 'scenario' | 'seed' | 'ticks' | 'inputs'> & { styles?: Styles; builds?: Builds; receiver?: Team; serve?: ServeSpec; racketVersion?: RacketVersion; opponentPolicyV1?: OpponentPolicyV1; unifiedStaminaV1?: StaminaV1; inspectTick?: (point: Readonly<PracticePoint>) => void }) {
   if (record.version !== RULES_VERSION || (record.racketVersion !== undefined && record.racketVersion !== RACKET_V1 && record.racketVersion !== RACKET_HELD_V1 && !isPreparation(record.racketVersion))) throw new Error('Unsupported practice replay version');
   const point = new PracticePoint(record.scenario, record.seed, record.styles, record.builds, record.receiver, record.serve, record.racketVersion, undefined, record.opponentPolicyV1, record.unifiedStaminaV1);
   let index = 0;
@@ -1366,6 +1366,7 @@ export function replayPoint(record: Pick<ReturnType<PracticePoint['replayData']>
       if (input.racket) { held = input.racket.held; swing = input.racket.swing; }
     }
     point.step(move, aim, record.racketVersion ? { held, ...(swing === undefined ? {} : { swing }) } : undefined);
+    record.inspectTick?.(point);
   }
   return point;
 }

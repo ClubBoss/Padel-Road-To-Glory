@@ -5,7 +5,7 @@ import { LiveSet } from '../livePractice/liveSet';
 import { stageSetup, STAGE_IDS } from '../livePractice/careerSetup';
 import { digestOf } from './digest';
 import { playLiveSet } from './driver';
-import { TICK_TOLERANCE, LIVE_ENGINE, LiveMatchRecorder, checkRecordShape, CURRENT_KERNEL_VERSION, PINNED_FINGERPRINT, kernelDrifted, kernelFingerprint, registerKernelVersion, rewardInput, verifyLiveRecord, type LiveMatchRecord } from './record';
+import { TICK_TOLERANCE, LIVE_ENGINE, LiveMatchRecorder, checkRecordShape, CURRENT_KERNEL_VERSION, PINNED_FINGERPRINT, kernelDrifted, kernelFingerprint, registerKernelVersion, rewardInput, reviewLiveRecord, verifyLiveRecord, type LiveMatchRecord } from './record';
 import { PracticePoint, replayPoint } from '../livePractice/simulation';
 
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v));
@@ -39,6 +39,30 @@ describe('live match record', () => {
       if (result.ok) expect(digestOf(result.outcome)).toBe(records[stage].outcomeDigest);
       expect(digestOf(playLiveSet(stageSetup(stage).setup))).toBe(digestOf(records[stage]));
     }
+  });
+
+  it('samples selected positions only for a verified scored point; settlement output is unchanged', () => {
+    const r = records.early;
+    const baseline = verifyLiveRecord(r, () => 0);
+    const review = reviewLiveRecord(r);
+    expect(review.ok && baseline.ok).toBe(true);
+    if (!review.ok || !baseline.ok) throw new Error('Expected verified record');
+    expect(review.points).toEqual(baseline.points);
+    expect(Object.keys(baseline)).not.toContain('pairAt');
+    const alexStrike = (event:typeof review.points[number]['events'][number]) =>
+      event.kind === 'stroke' && event.actor === 'alex' && event.incoming > 0;
+    const point = review.points.findIndex(p => p.events.some(alexStrike));
+    const contact = review.points[point]?.events.find(alexStrike);
+    if (!contact || contact.kind !== 'stroke') throw new Error('Expected actual Alex contact');
+    const pose = review.pairAt(point, [contact.tick]).get(contact.tick);
+    expect(pose).toBeDefined();
+    // Athlete and ball positions differ, but their displacement is the recorded reach.
+    // Reach includes height, so horizontal distance cannot exceed it.
+    expect(Math.hypot(pose!.alex.x-contact.x,pose!.alex.z-contact.z)).toBeLessThanOrEqual(contact.reach+1e-8);
+    expect(pose!.mateo).not.toEqual(pose!.alex);
+    expect(review.pairAt(point,[contact.tick]).get(contact.tick)).toEqual(pose);
+    expect(review.pairAt(-1,[contact.tick]).size).toBe(0);
+    expect(reviewLiveRecord({...r,outcomeDigest:'changed'})).toMatchObject({ok:false});
   });
 
   it('exposes only winner and final score to the reward path', () => {

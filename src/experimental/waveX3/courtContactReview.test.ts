@@ -53,6 +53,27 @@ describe('verified Result court contact review', () => {
     expect(render([],en,onPractice)).not.toContain('result-contact-practice');
   });
 
+  it('samples each selected scored point once and shows both athletes and an explicit manual request', () => {
+    const setup=stageSetup('early').setup;
+    const manual={...returned,actor:'alex' as const,requested:'pressure' as const,resolved:'placed' as const};
+    const calls:Array<{point:number;ticks:readonly number[]}>=[];
+    const poses={alex:{x:-2.4,z:7.4},mateo:{x:1.5,z:2.7}};
+    const clips=courtContactClips([{events:[glass,manual,volley]}],(point,ticks)=>{
+      calls.push({point,ticks});
+      return new Map([[manual.tick,poses]]);
+    });
+    expect(calls).toEqual([{point:0,ticks:[6,9,12]}]);
+    const html=renderToStaticMarkup(createElement(CourtContactReview,{setup,clips,t:(en:string)=>en}));
+    expect(html).toContain('data-testid="result-court-position-alex" transform="translate(-2.4 7.4)"');
+    expect(html).toContain('data-testid="result-court-position-mateo" transform="translate(1.5 2.7)"');
+    expect(html).toContain('Placement · Backhand');
+    expect(html).toContain('Pressure');
+    const auto=renderToStaticMarkup(createElement(CourtContactReview,{setup,t:(en:string)=>en,
+      clips:courtContactClips([{events:[glass,returned]}])}));
+    expect(auto).not.toContain('result-court-manual-gesture');
+    expect(auto).not.toContain('result-court-position-alex');
+  });
+
   it('keeps net and glass shortcuts even if they occurred in the same scored point', () => {
     const clips = courtContactClips([{events:[glass,returned,volley]}]);
     expect(clips.map(({kind,point,focus})=>[kind,point,focus])).toEqual([['glass',1,1],['net',1,2]]);
