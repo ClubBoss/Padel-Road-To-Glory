@@ -12,6 +12,7 @@ import { exactPostCrownLiveResult } from './rematchPreparation';
 export type LateTacticalFocus = 'techniques' | 'training';
 export type PostCrownTacticalActions = {
   returnToPreparation: (keyboard: boolean) => void;
+  practiceAvailable?: boolean;
   openDevelopment: (focus: LateTacticalFocus, keyboard: boolean) => void;
 };
 type ReceiptFact = Parameters<typeof exactPostCrownLiveResult>[1];

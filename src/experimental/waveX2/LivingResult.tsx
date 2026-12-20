@@ -1,3 +1,6 @@
+import { OwnWarmupDialog } from './OwnWarmupDialog';
+import { stageSetup } from '../livePractice/careerSetup';
+import { physicalBuildsV1 } from '../livePractice/physicalV1';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import { PLAN_LABELS } from './LivingPlans';
 import { TrialResultDecision, type TrialResultControls } from './TrialResultDecision';
@@ -133,6 +136,12 @@ function ResultFinalPointReview({ live, t, ru, lateTactical }: {
   const [open, setOpen] = useState(false);
   const [review, setReview] = useState<ReturnType<typeof reviewClubLiveSet> | null>();
   const id = useId();
+  const [drill,setDrill] = useState<{shot:'glass' | 'volley'; keyboard:boolean; fixture:ReturnType<typeof stageSetup>}>();
+  function startDrill(kind:'glass' | 'net',keyboard:boolean) {
+    if (!lateTactical?.practiceAvailable) return;
+    const base=stageSetup('intermediate');
+    setDrill({shot:kind==='glass' ? 'glass' : 'volley',keyboard,fixture:{...base,builds:physicalBuildsV1(base.setup)}});
+  }
   function toggle() {
     if (!open && review === undefined) {
       setReview(reviewClubLiveSet(live,t,Boolean(lateTactical)) ?? null);
@@ -150,7 +159,8 @@ function ResultFinalPointReview({ live, t, ru, lateTactical }: {
       {review?.final ? <><strong>{review.final.title}</strong>{review.final.detail && <div>{review.final.detail}</div>}</>
         : t('Point details unavailable for this set.', 'Разбор очка для этого сета недоступен.')}
       {lateTactical && review?.contactClips && review.contactClips.length>0 &&
-        <CourtContactReview clips={review.contactClips} setup={live.setup} t={t} />}
+        <CourtContactReview clips={review.contactClips} setup={live.setup} t={t}
+          onPractice={lateTactical.practiceAvailable ? startDrill : undefined} />}
       {lateTactical && review?.lateTactical && <LateTacticalDetail facts={review.lateTactical} actions={lateTactical} ru={ru} t={t} />}
       {!lateTactical && review && review.roles.some(role => role.returns || role.glass) && <section data-testid="result-pair-roles">
         <strong>{t('Pair contacts · replay of scored points', 'Контакты пары · повтор зачётных очков')}</strong>
@@ -169,6 +179,12 @@ function ResultFinalPointReview({ live, t, ru, lateTactical }: {
         </section> : null;
       })()}
     </div>}
+    {lateTactical?.practiceAvailable && drill &&
+      <OwnWarmupDialog loaded={drill.fixture} locale={ru ? 'ru' : 'en'} contactDrill={drill.shot}
+        cancel={()=>setDrill(undefined)} close={()=>{
+          setDrill(undefined);
+          lateTactical.returnToPreparation(drill.keyboard);
+        }} />}
   </>;
 }
 
@@ -224,7 +240,8 @@ export function LivingResult({
   const quickControlNoteId = useId();
   const firstWinRetryId = useId();
   function keepFocus(e: KeyboardEvent<HTMLDivElement>) {
-    if (e.key !== 'Tab') return;
+    // A native practice dialog has its own top-layer focus containment.
+    if (e.key !== 'Tab' || (e.target as HTMLElement).closest('dialog[open]')) return;
     const items = [...(dialog.current?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], [data-testid=next-result-summary]') ?? [])]
       .filter(el => !el.hidden && el.getClientRects().length > 0);
     if (!items.length) return;

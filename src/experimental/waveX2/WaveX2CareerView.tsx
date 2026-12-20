@@ -2477,6 +2477,8 @@ export function WaveX2CareerView({
           onViewGear={id => { onDismissReward(); setFocusSlot(archiveModel(id).slot); go('athlete', 'equipment'); }}
           lateJourneyOutcome={journeyFollowUp}
           postCrownTacticalReview={careerEvolution && postCrownLive && preparationNamespace && !problemText && !onReopen ? {
+            practiceAvailable: !resultBusy && !pendingPlay && !state.draft && !state.tour?.active &&
+              !academyQuery.has('offline') && !academyQuery.has('localoffline'),
             returnToPreparation: keyboard => openTacticalReview('matchday', keyboard),
             openDevelopment: (focus, keyboard) => openTacticalReview(focus, keyboard),
           } : undefined}

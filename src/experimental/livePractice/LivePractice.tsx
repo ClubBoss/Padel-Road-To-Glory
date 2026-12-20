@@ -335,7 +335,8 @@ export type StandaloneClubExhibition = ExhibitionPresentation
   & { [K in Exclude<keyof DisposableLiveSet, keyof ExhibitionPresentation | 'kind'>]?: never };
 
 export type StandaloneOwnWarmup = ExhibitionPresentation
-  & { kind: 'own-warmup'; locale: 'en' | 'ru'; partnerRole?: PartnerWarmupRole }
+  & { kind: 'own-warmup'; locale: 'en' | 'ru' }
+  & ({partnerRole?: PartnerWarmupRole; contactDrill?: never} | {partnerRole?: never; contactDrill: 'glass' | 'volley'})
   & { [K in Exclude<keyof DisposableLiveSet, keyof ExhibitionPresentation | 'kind'>]?: never };
 
 export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | StandaloneClubExhibition | StandaloneOwnWarmup } = {}) {
@@ -347,6 +348,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const allowChangeover = changeoverPilot || Boolean(disposable?.allowChangeover);
   const personalWarmup = disposable?.kind === 'own-warmup';
   const partnerRole = personalWarmup ? disposable.partnerRole : undefined;
+  const contactDrill = personalWarmup ? disposable.contactDrill : undefined;
   const clubExhibition = disposable?.kind === 'club-exhibition';
   const clubRivalChoices = Boolean(clubExhibition && disposable.rivalChoices);
   const [locale, setLocale] = useState(() => disposable?.kind === 'own-warmup' ? disposable.locale : getLocale());
@@ -466,7 +468,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const academy = academyRoute(location.pathname, params(), careerEntry, loadedSetup?.source);
   const [academyProgress, setAcademyProgress] = useState(() => academy ? readAcademy() : {demo:false,manual:false});
   const [academyResetProblem, setAcademyResetProblem] = useState(false);
-  const rehearsal = personalWarmup ? partnerRole ? undefined : 'overhead' : academy ? 'glass' : practiceRehearsal(location.pathname, params(), careerEntry, loadedSetup?.source);
+  const rehearsal = personalWarmup ? partnerRole ? undefined : contactDrill ?? 'overhead' : academy ? 'glass' : practiceRehearsal(location.pathname, params(), careerEntry, loadedSetup?.source);
   const selectedBuild = practiceBuildChoice(location.pathname, params(), careerEntry, loadedSetup?.source);
   const pairPlan = practicePairPlan(location.pathname, params(), careerEntry, loadedSetup?.source);
   const shotRehearsal = rehearsal === 'pair' ? undefined : rehearsal;
@@ -1309,7 +1311,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               ? translated('Pause and leave options', 'Пауза и варианты выхода') : personalWarmup ? translated('Back to Matchday', 'К подготовке матча') : clubExhibition ? translated('Back to rival profile', 'К профилю соперников') : disposable?.returnSurface === 'cup' ? translated('Back to Cup', 'К кубку') : rehearsal ? translated('Back to practice', 'К тренировке') : t.back}><ArrowLeft size={18} aria-hidden="true" /></a>
           {pairPlan || skill || partnerRole ? <div className="live-practice-rehearsal-title">{partnerRole
             ? translated('Practice with Mateo', 'Тренировка с Матео')
-            : personalWarmup ? translated('Your athlete · warm-up', 'Разминка своим атлетом') : pairPlan ? pairPlanName[pairPlan] : skill && skill.title}
+            : personalWarmup && !contactDrill ? translated('Your athlete · warm-up', 'Разминка своим атлетом') : pairPlan ? pairPlanName[pairPlan] : skill && skill.title}
             <small>{selectedBuild ? buildName[selectedBuild] + ' · ' : ''}{translated('No rewards', 'Без наград')}</small></div> : <div className="live-practice-score" data-club-exhibition={clubExhibition || undefined} role="status" aria-label={`${clubExhibitionLabel ? clubExhibitionLabel + ' · ' : ''}${translated('Your pair', 'Ваша пара')} (${nearName}) ${hud.near}, ${farName} ${hud.far}${(selective || premiumHud) && hud.set
             ? `, ${hud.set.tieBreak ? t.tieBreakWord : goldenPoint ? translated('Golden point, winner takes the game', 'Золотое очко, победитель берёт гейм') : translated('Points', 'Очки')} ${hud.set.points.join('–')}` : ''}`}>
             {clubExhibitionLabel && <small className="live-club-exhibition-label" data-testid="live-club-exhibition-label">{clubExhibitionLabel}</small>}

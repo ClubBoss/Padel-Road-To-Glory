@@ -36,6 +36,23 @@ describe('verified Result court contact review', () => {
     expect(html).not.toContain('Mia ·');
   });
 
+  it('only offers a standard drill when invited by the eligible Result, for the selected contact type', () => {
+    const setup=stageSetup('early').setup;
+    const glassClips=courtContactClips([{events:[glass,returned]}]);
+    const netClips=courtContactClips([{events:[volley]}]);
+    const onPractice=()=>{};
+    const en=(text:string)=>text;
+    const ru=(_text:string, local:string)=>local;
+    const render=(clips:typeof glassClips,t:(english:string,russian:string)=>string,onPracticeAction?:typeof onPractice)=>
+      renderToStaticMarkup(createElement(CourtContactReview,{setup,clips,t,onPractice:onPracticeAction}));
+    expect(render(glassClips,en)).not.toContain('result-contact-practice');
+    expect(render(glassClips,en,onPractice)).toContain('Practice a return off glass');
+    expect(render(netClips,en,onPractice)).toContain('Practice a volley');
+    expect(render(netClips,en,onPractice)).toContain('Standard drill, no rewards');
+    expect(render(netClips,ru,onPractice)).toContain('Потренировать удар с лёта');
+    expect(render([],en,onPractice)).not.toContain('result-contact-practice');
+  });
+
   it('keeps net and glass shortcuts even if they occurred in the same scored point', () => {
     const clips = courtContactClips([{events:[glass,returned,volley]}]);
     expect(clips.map(({kind,point,focus})=>[kind,point,focus])).toEqual([['glass',1,1],['net',1,2]]);

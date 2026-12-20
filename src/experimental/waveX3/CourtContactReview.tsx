@@ -35,8 +35,9 @@ function stepLabel(step:CourtContactClip['steps'][number],setup:LiveMatchRecord[
   return `${actor} · ${shot}`;
 }
 
-export function CourtContactReview({clips,setup,t}:{
+export function CourtContactReview({clips,setup,t,onPractice}:{
   clips:readonly CourtContactClip[]; setup:LiveMatchRecord['setup']; t:T;
+  onPractice?: (kind: CourtContactClip['kind'], keyboard: boolean) => void;
 }) {
   const [selection,setSelection]=useState({kind:clips[0]?.kind, step:clips[0]?.focus ?? 0});
   const clip=clips.find(candidate=>candidate.kind===selection.kind) ?? clips[0];
@@ -79,5 +80,14 @@ export function CourtContactReview({clips,setup,t}:{
       <button type="button" className="x2-btn is-quiet" disabled={index===clip.steps.length-1}
         onClick={()=>setSelection({kind:clip.kind,step:index+1})}>{t('Next contact','Следующий')}</button>
     </div>
+    {onPractice && <div className="x2-contact-review-controls">
+      <button type="button" className="x2-btn is-quiet" data-testid="result-contact-practice"
+        onClick={event=>onPractice(clip.kind,event.detail===0)}>
+        {clip.kind==='glass' ? t('Practice a return off glass','Потренировать ответ после стекла')
+          : t('Practice a volley','Потренировать удар с лёта')}
+      </button>
+      <small>{t('Standard drill, no rewards. Return to this matchup when you leave.',
+        'Стандартное упражнение без наград. После выхода — подготовка к этой встрече.')}</small>
+    </div>}
   </section>;
 }
