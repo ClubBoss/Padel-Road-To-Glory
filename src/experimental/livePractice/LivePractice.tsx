@@ -1,3 +1,4 @@
+import { isRacketModelV2 } from '../bplus/racketChoiceV1';
 import { fullStamina, recoverStamina, unifiedStaminaQuery, type StaminaV1 } from './unifiedStamina';
 import { ordinaryCourtVenue } from './ordinaryCourtVenue';
 import { titleFinalCourtVenue } from './titleFinalCourt';
@@ -56,7 +57,7 @@ import { LiveSet } from './liveSet';
 import { PHYSICAL_COORDINATION_SCALE, executionForSetup, type ScaleId } from './sportingSetup';
 import { LocomotionTracker, resolveAll } from './locomotion';
 import { practiceFrame, type BallGuide, type ContactEvent } from './practiceFrame';
-import { HOLDOUT_SCENARIOS, type ActorId, type Direction, type PracticeEvent, type Terminal, PointClosure, PracticePoint, replayPoint, RACKET_POWER_V1, RACKET_UNIFIED_STAMINA_V1, RACKET_UNIFIED_STAMINA_V2, RACKET_V1, RACKET_HELD_V1, RACKET_PREP_B, RACKET_PREP_C, RACKET_CAPABILITY_V1, RACKET_COORDINATION_V1, RACKET_SOFT_ANGLE_A1, isPreparation, SCENARIOS, STEP, STYLES, BUILD_PRESETS, type Authority, type Scenario, type ScenarioId, type Style, type Styles } from './simulation';
+import { HOLDOUT_SCENARIOS, type ActorId, type Direction, type PracticeEvent, type Terminal, PointClosure, PracticePoint, replayPoint, RACKET_D23_RPG_V5, RACKET_POWER_V1, RACKET_UNIFIED_STAMINA_V1, RACKET_UNIFIED_STAMINA_V2, RACKET_V1, RACKET_HELD_V1, RACKET_PREP_B, RACKET_PREP_C, RACKET_CAPABILITY_V1, RACKET_COORDINATION_V1, RACKET_SOFT_ANGLE_A1, isPreparation, SCENARIOS, STEP, STYLES, BUILD_PRESETS, type Authority, type Scenario, type ScenarioId, type Style, type Styles } from './simulation';
 import { isDecisiveGlassReturn, pointFeedback } from '../waveX3/playtestFeedback';
 import type { Finish, PointResult } from './ball';
 import { ballOnsetContrastEnabled, continuousCourtPresentationEnabled, courtFeel, courtFeelEnabled, courtTone, wave1CourtReadabilityEnabled } from './courtFeel';
@@ -504,6 +505,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const [lobLearned, setLobLearned] = useState(() => physicalCandidate && !staminaMode && !angleLabActive && !rehearsal && !personalWarmup && !disposable?.unified && readLobLearning(localStorage));
   const lobLearnedRef = useRef(lobLearned);
   const racketVersion = staminaMode ? staminaMode === 'control' ? RACKET_POWER_V1 : staminaV2 ? RACKET_UNIFIED_STAMINA_V2 : RACKET_UNIFIED_STAMINA_V1 : physicalCareer && disposable ? executionForSetup(disposable.loaded.setup,disposable.physicalScale ?? PHYSICAL_COORDINATION_SCALE) : angleLabActive ? RACKET_SOFT_ANGLE_A1 : physicalCandidate ? (params().get('capability') === '2' ? RACKET_COORDINATION_V1 : params().get('capability') === '1' ? RACKET_CAPABILITY_V1 : params().get('prep') === 'b' ? RACKET_PREP_B : params().get('prep') === 'c' ? RACKET_PREP_C : params().get('racket') === 'release' ? RACKET_V1 : RACKET_HELD_V1) : undefined;
+  const tunedWarmupPolicy = personalWarmup && !partnerRole && loadedSetup?.source !== 'career' &&
+    racketVersion === RACKET_D23_RPG_V5 && isRacketModelV2(loadedSetup?.setup.racketVariantV1)
+    ? loadedSetup?.setup.opponentPolicyV1 : undefined;
   const careerEntryRef = useRef(careerEntry);
   const [exhibition] = useState(() => {
     if (!loadedSetup?.equipment) return undefined;
@@ -824,7 +828,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           ? new PracticePoint('serve', 16 + matchIndex * 7, loaded.current?.setup.styles ?? stylesRef.current, staminaBuilds ?? loaded.current?.builds ?? { alex: BUILD_PRESETS[buildRef.current] }, 'near', { server: spec.server, attempt: spec.attempt, deuce: spec.deuce }, racketVersion, undefined, undefined, stamina)
           : new PracticePoint(feed, opts.match ? 16 + matchIndex * 7 : angleLabSeed,
               frozenComparison || personalWarmup ? loaded.current?.setup.styles : stylesRef.current,
-              staminaBuilds ?? (frozenComparison || personalWarmup ? loaded.current?.builds : { alex: BUILD_PRESETS[buildRef.current] }), receiver, undefined, racketVersion, undefined, undefined, stamina);
+              staminaBuilds ?? (frozenComparison || personalWarmup ? loaded.current?.builds : { alex: BUILD_PRESETS[buildRef.current] }), receiver, undefined, racketVersion, undefined, tunedWarmupPolicy, stamina);
         pairReply = undefined;
         practiceShotSpeed = undefined;
         practiceApproachSpeed = 0;
@@ -1222,7 +1226,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       cancelAnimationFrame(raf);
       controls.current = null;
     };
-  }, [ballNameplateGap, ballOnsetContrast, compareAudio, playtest, experience, heldAimAck, clubhouseHud, clubhousePressureCopy, holdOrdinarySettingsLoad, angleLabActive, angleLabSeed, rehearsal, shotRehearsal, selectedBuild, pairPlan, clubExhibition, clubRivalChoices, academy, personalWarmup, partnerRole]);
+  }, [ballNameplateGap, ballOnsetContrast, compareAudio, playtest, experience, heldAimAck, clubhouseHud, clubhousePressureCopy, holdOrdinarySettingsLoad, angleLabActive, angleLabSeed, rehearsal, shotRehearsal, selectedBuild, pairPlan, clubExhibition, clubRivalChoices, academy, personalWarmup, partnerRole, tunedWarmupPolicy]);
 
   useEffect(() => {
     if (compareAudio) audioSession.current?.configure(audioMode, muted ? 0 : volume / 100);

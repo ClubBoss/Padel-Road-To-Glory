@@ -1,6 +1,9 @@
 import { partnerWarmup, partnerWarmupEnabled, partnerWarmupName, type PartnerWarmupRole } from '../livePractice/partnerWarmup';
 import { OwnWarmupDialog } from './OwnWarmupDialog';
 import { ownWarmup, ownWarmupEnabled } from '../livePractice/ownWarmup';
+import { staminaCareerEnabled } from '../livePractice/unifiedStamina';
+import { tunedRacketWarmup } from './tunedRacketWarmup';
+import { racketDepthCopy } from './racketDepthCopy';
 import { practiceRehearsalHref } from '../livePractice/practiceRehearsal';
 import { academyHref } from '../livePractice/glassAcademy';
 import { MatchdayLiveKit } from './MatchdayLiveKit';
@@ -389,8 +392,14 @@ export function WaveX2Matchday({
     !allCleared && !isTitle && !arenaEvent && !tour && !state.training && !earthRemainingMs && !selection.elite && intent?.live &&
     intent.ordinaryName === rivalName && FRONTIERS[state.cleared]?.ordinaryRivals.some(rival => rival.name === rivalName));
   const ownWarmupAllowed = showShotRehearsal && ownWarmupEnabled(releaseQuery?.toString() ?? '');
-  const warmup = ownWarmupAllowed && livePairRpg
-    ? ownWarmup(state, livePairRpg, rivalName) : undefined;
+  const tuningWarmup = ownWarmupAllowed && integratedSporting && livePairRpg && releaseQuery &&
+      typeof location !== 'undefined' && staminaCareerEnabled(location.pathname,location.hostname,releaseQuery)
+    ? tunedRacketWarmup(state,livePairRpg,rivalName) : undefined;
+  const tuningCopy = tuningWarmup && racketDepthCopy(tuningWarmup.model,t);
+  const tuningNotice = tuningCopy && t(`${tuningCopy.name} · ${tuningCopy.use} Standard practice feed, not ${rivalName}. No techniques, match boosts or rewards.`,
+    `${tuningCopy.name} · ${tuningCopy.use} Стандартный тренировочный мяч, не матч против ${rivalName}. Без приёмов, матчевых усилений и наград.`);
+  const warmup = tuningWarmup?.loaded ?? (ownWarmupAllowed && livePairRpg
+    ? ownWarmup(state, livePairRpg, rivalName) : undefined);
   const warmupKey = warmup ? JSON.stringify([state.athlete.createdAtMs,state.matchSeq,state.cleared,rivalName,displayPlan,formation?.side,
     warmup.builds.alex,warmup.equipment]) : undefined;
   const [warmupSession, setWarmupSession] = useState<string>();
@@ -699,7 +708,7 @@ export function WaveX2Matchday({
               aria-describedby="wx-own-warmup-scope" onClick={() => setWarmupSession(warmupKey)}>
               {t('Warm up with my athlete', 'Размяться своим атлетом')}
             </button>
-            <p className="x2-small" id="wx-own-warmup-scope">{t('Your permanent attributes and worn kit on a high feed. No techniques, one-set boosts or rewards.',
+            <p className="x2-small" id="wx-own-warmup-scope">{tuningNotice ?? t('Your permanent attributes and worn kit on a high feed. No techniques, one-set boosts or rewards.',
               'Высокий мяч, ваши постоянные характеристики и экипировка. Без техник, разовой подготовки и наград.')}</p>
           </div>}
           {pairWarmup && pairWarmupKey && <div className="matchday-pair-warmup">
@@ -714,7 +723,8 @@ export function WaveX2Matchday({
           {pairWarmup && pairWarmupSession?.key === pairWarmupKey && pairWarmupSession &&
             <OwnWarmupDialog loaded={pairWarmup} locale={lang} close={closePairWarmup} partnerRole={pairWarmupSession.role} />}
           {warmup && warmupSession && warmupSession === warmupKey &&
-            <OwnWarmupDialog loaded={warmup} locale={lang} close={closeWarmup} />}
+            <OwnWarmupDialog loaded={warmup} locale={lang} close={closeWarmup} notice={tuningNotice}
+              {...(tuningWarmup?.drill ? { contactDrill:tuningWarmup.drill } : {})} />}
 
         </details>}
         {freshMatchup && <MatchdayLiveKit racket={state.archive?.equipped.racket} equipped={freshMatchup.build ? state.archive?.equipped : undefined} angle={equippedSoftAngle} build={freshMatchup.build} ru={ru} t={t} />}
