@@ -173,6 +173,40 @@ describe('Live Matchday pair plan', () => {
     expect(await authority.read(fresh.row.careerId)).toEqual(fresh.row);
   });
 
+  it('allows first owned gear and a single non-racket swap directly on editable ordinary Matchday',async()=>{
+    const {fresh,authority}=await createCareer();
+    const base=fresh.save.delta,rival='Mia & Leo';
+    const verify=(state:typeof base,slot:'racket'|'shoes',expected:string)=>{
+      const confirm=vi.fn(async()=>true);
+      const payload=<KitFittingPanel state={state} disabled={false} ru={false} t={tr} confirm={confirm}/>;
+      const props={state,intent:matchIntent(state,{kind:'ordinary',name:rival})!,matchdayKit:payload,
+        clubhouse:true,premiumProgram:true};
+      const html=render(props,control);
+      const marker=`data-testid="wx-kit-fit-${slot}"`;
+      expect(html).toContain(marker);
+      expect(html).toContain('Fit owned gear');
+      expect(html).toContain(expected);
+      expect(renderToStaticMarkup(payload)).not.toContain(marker);
+      expect(render({...props,state:{...state,draft:{} as NonNullable<typeof state.draft>}},control)).not.toContain(marker);
+      expect(confirm).not.toHaveBeenCalled();
+    };
+    // Pure model fixture: no unlock, settlement, claim or spend.
+    const first = {...base,archive:{...base.archive!,owned:['1:racket:common' as const],equipped:{}}};
+    verify(first,'racket','Keep starter');
+    const firstFit=createKitFitting(first,{racket:'1:racket:common'})!;
+    expect(createKitComparison(first,firstFit)).toBeUndefined(); // Starting empty is not a reversible owned item.
+    const fitted=applyKitFitting(first,firstFit);
+    expect(fitted).toEqual({...first,archive:{...first.archive,equipped:{racket:'1:racket:common'},revision:first.archive.revision+1}});
+    const shoes={...base,archive:{...base.archive!,owned:['1:shoes:common','1:shoes:rare'] as ('1:shoes:common'|'1:shoes:rare')[],
+      equipped:{shoes:'1:shoes:common' as const}}};
+    verify(shoes,'shoes','Keep:');
+    const shoesFit=createKitFitting(shoes,{shoes:'1:shoes:rare'})!;
+    const comparison=createKitComparison(shoes,shoesFit)!;
+    const swapped=applyKitFitting(shoes,shoesFit);
+    expect(applyKitFitting(swapped,nextComparedKit(swapped,comparison)!.fitting).archive?.equipped).toEqual(shoes.archive.equipped);
+    expect(await authority.read(fresh.row.careerId)).toEqual(fresh.row);
+  });
+
   it('only adds owned-kit practice inside the existing own-warmup opt-in', async () => {
     const {fresh} = await createCareer();
     const base = fresh.save.delta;

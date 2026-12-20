@@ -11,7 +11,7 @@ import { AXIS, type T } from './waveX2Model';
 import { OwnWarmupDialog } from './OwnWarmupDialog';
 import type { kitWarmup } from './kitWarmup';
 
-/** Only the guarded ordinary Matchday mount offers a one-slot racket fitting. */
+/** Only the guarded ordinary Matchday mount offers a one-slot fitting. */
 export const MatchdayKitFittingScope = createContext<{
   warmup?: { key: string; project: (fitting: KitFitting) => ReturnType<typeof kitWarmup> };
 } | undefined>(undefined);
@@ -37,8 +37,9 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
   const warmupOpener = useRef<HTMLButtonElement | null>(null);
   const slots = kitFittingSlots(state);
   const matchday = useContext(MatchdayKitFittingScope);
-  const singleOwnedRacket = matchday && slots.length === 1 && slots[0]?.slot === 'racket' &&
-    Boolean(state.archive?.equipped.racket);
+  const singleMatchdaySlot = matchday && slots.length === 1 ? slots[0]?.slot : undefined;
+  const singleWorn = singleMatchdaySlot && state.archive?.equipped[singleMatchdaySlot];
+  const singleOwnedRacket = singleMatchdaySlot === 'racket' && Boolean(singleWorn);
   const lang = ru ? 'ru' : 'en';
   const saved = phase === 'reported' && request && kitFittingCommitted(state, request.kit);
   const sameTarget = !request || (request.rival === target?.rival && request.mode === target?.mode);
@@ -56,7 +57,7 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
     setWarmupSession(undefined);
     requestAnimationFrame(() => warmupOpener.current?.focus({preventScroll:true}));
   };
-  if (slots.length < 2 && !singleOwnedRacket && !request) return null;
+  if (slots.length < 2 && !singleMatchdaySlot && !request) return null;
   const wornLean = kitLean(state.archive?.equipped ?? {});
   const leanText = wornLean.lean === 'empty' ? t('Worn kit has no recorded bonuses.', 'У надетого комплекта нет учтённых бонусов.')
     : wornLean.lean === 'balanced' ? t('No single bonus dominates the worn kit.', 'В надетом комплекте нет явно ведущего бонуса.')
@@ -94,10 +95,16 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
   };
   return (
     <details className="x2-card" data-testid="wx-kit-fitting">
-      <summary style={{ minHeight: 44 }}>{singleOwnedRacket ? t('Compare owned rackets', 'Сравнить свои ракетки') : t('Fit a match kit', 'Подобрать комплект')}</summary>
+      <summary style={{ minHeight: 44 }}>{singleOwnedRacket ? t('Compare owned rackets', 'Сравнить свои ракетки')
+        : singleMatchdaySlot ? t('Fit owned gear', 'Подобрать свою экипировку') : t('Fit a match kit', 'Подобрать комплект')}</summary>
       <p className="x2-small">{singleOwnedRacket ? t('Compare with the worn racket without leaving Matchday.',
-        'Сравните с надетой ракеткой, не выходя из подготовки к матчу.') : t('Try several owned swaps together. Nothing is equipped until you apply the kit.',
-        'Сравните несколько своих вещей вместе. Комплект не изменится, пока вы его не примените.')}</p>
+        'Сравните с надетой ракеткой, не выходя из подготовки к матчу.') : singleMatchdaySlot ? singleWorn
+        ? t('Compare owned gear with the worn item. Apply it only if you want to use it.',
+          'Сравните свою вещь с надетой. Применяйте только если хотите её использовать.')
+        : t('Compare your owned gear with the starter slot. Nothing is equipped until you apply it.',
+          'Сравните свою вещь со стартовой экипировкой. Она не изменится, пока вы не примените выбор.')
+        : t('Try several owned swaps together. Nothing is equipped until you apply the kit.',
+          'Сравните несколько своих вещей вместе. Комплект не изменится, пока вы его не примените.')}</p>
       <div className="x2-list">
         {slots.map(({ slot, models }) => {
           const equipped = state.archive?.equipped[slot];
