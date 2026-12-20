@@ -19,12 +19,12 @@ const render=(patch:Partial<Parameters<typeof WorldBook>[0]> = {}) => renderToSt
   <WorldBook state={state} ru={false} t={en=>en} onPreparePair={onPreparePair} showSeason={false}
     latestCareerLiveRecord={record} {...patch}/>);
 
-it('combines honest current totals and latest loss with the existing lawful named preparation',()=>{
+it('reports honest current totals and latest loss without overriding ordinary preparation',()=>{
   const markup=render();
   expect(markup).toContain('data-testid="lw-career-chronicle"');
   expect(markup).toContain('0 wins · 1 loss');
   expect(markup).toContain('2–4');
-  expect(markup).toContain('Prepare vs Mia &amp; Leo');
+  expect(markup).not.toContain('data-testid="lw-chronicle-prepare"');
   expect(onPreparePair).not.toHaveBeenCalled();
 });
 
@@ -51,6 +51,8 @@ it('shows earned honors and honest imported history, using the existing validate
   expect(html).toContain('individual results may be missing');
   expect(html).toContain('data-testid="lw-chronicle-honors"');
   expect(html).toContain('Prepare Live vs Santi &amp; Clara');
+  expect(render({state:late,latestCareerLiveRecord:live,postCrownRivalPreparation:{...controls,canPrepare:()=>false}}))
+    .not.toContain('data-testid="lw-chronicle-prepare"');
   expect(render({state:late,latestCareerLiveRecord:live})).not.toContain('data-testid="lw-chronicle-prepare"');
   expect(JSON.stringify(late)).toBe(before);
   expect(open).not.toHaveBeenCalled();

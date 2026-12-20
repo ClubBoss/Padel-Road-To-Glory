@@ -23,7 +23,7 @@ import { cleanSweep, clubLegacy, rivalBond, rivalStrength } from './seasonModel'
 import { canPlayClubExhibition, canUseClubRivalChoices, clubExhibitionEnabled } from './clubExhibition';
 import { mentorReturn } from './mentorReturn';
 import type { CrownMentorVisit } from './crownMentorPreparation';
-import { careerChronicle, chronicleOrdinaryPick } from './careerChronicle';
+import { careerChronicle } from './careerChronicle';
 import './livingWorld.css';
 
 type OpenChapter = (chapter: number, opener: HTMLButtonElement) => void;
@@ -278,7 +278,6 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
 }) {
   const chronicle = careerChronicle(state,latestCareerLiveRecord);
   const latest = chronicle.latest;
-  const recentPick = !disabled && onPreparePair ? chronicleOrdinaryPick(state,latest,nextIntent) : undefined;
   const crownRecall = latest?.ordinary && !disabled && !state.draft && !state.tour?.active && !state.trialPartner &&
     postCrownRivalPreparation?.canPrepare(latest.rival) ? latest.rival : undefined;
   const clubs = worldBook(state, ru);
@@ -366,10 +365,6 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
           <strong>{t('Latest set', 'Последний сет')}</strong>{': '}{latest.rival} · {latest.score} · {latest.won ? t('Won','Победа') : t('Lost','Поражение')}
         </p> : <p className="x2-small">{state.matchSeq===0 ? t('No career sets yet.', 'В карьере пока нет сыгранных сетов.')
           : t('Latest set details not recorded.', 'Подробности последнего сета не записаны.')}</p>}
-        {recentPick && onPreparePair && <button type="button" className="x2-btn is-small lw-action-btn" style={{minHeight:44}}
-          data-testid="lw-chronicle-prepare" onClick={event=>onPreparePair(recentPick,event.detail===0)}>
-          {t(`Prepare vs ${recentPick.name}`, `Подготовка против ${recentPick.name}`)}
-        </button>}
         {crownRecall && postCrownRivalPreparation && <button type="button" className="x2-btn is-small lw-action-btn" style={{minHeight:44}}
           data-testid="lw-chronicle-prepare" onClick={event=>postCrownRivalPreparation.open(crownRecall,event.detail===0)}>
           {t(`Prepare Live vs ${crownRecall}`, `Подготовка к Live против ${crownRecall}`)}

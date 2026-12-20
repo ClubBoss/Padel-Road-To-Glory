@@ -2,7 +2,6 @@ import type { LiveMatchRecord } from '../liveSettlement/record';
 import { earnedHonors } from '../livingCareerV05/livingV05';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import type { DeltaState } from '../w19/deltaEngine';
-import { matchIntent, type NextMatch } from '../waveX2/waveX2Model';
 import { lastMeeting } from './worldModel';
 
 interface CareerSet {
@@ -40,13 +39,4 @@ export function careerChronicle(state: DeltaState, live?: LiveMatchRecord) {
   const imported=state.world?.importedSets;
   return {total,imported:Number.isSafeInteger(imported) && imported!>0 ? imported : undefined,
     honors:earnedHonors(state),latest:total ? latestSet(state,live) : undefined};
-}
-
-/** Earlier lawful Matchday only. Crown uses the existing separate strict controller. */
-export function chronicleOrdinaryPick(state:DeltaState, latest:CareerSet|undefined, selected?: NextMatch|null) {
-  if (!latest?.ordinary || state.draft || state.tour?.active || state.trialPartner || state.sportResearch ||
-      (selected && (selected.rivalName!==latest.rival || selected.champion || selected.arenaEvent || selected.elite))) return;
-  const pick={kind:'ordinary',name:latest.rival} as const;
-  const intent=matchIntent(state,pick);
-  if (intent?.live && !intent.champion && !intent.arenaEvent && !intent.elite && intent.ordinaryName===latest.rival) return pick;
 }
