@@ -1,5 +1,6 @@
 import type { CareerRow } from './authority';
 import type { CandidateCareer, CandidateSnapshot } from './candidateCareer';
+import type { KnownCareer } from './reopenKnownCareer';
 
 export type CourtReturnOwner = Readonly<{ row: CareerRow; identity: string; reservation: number }>;
 
@@ -8,7 +9,7 @@ type CourtReturn = { current: CandidateSnapshot; reward: boolean } | { problem: 
 /** Leaving an already opened court must not adopt another career or pick a
  * replacement set. A newer verified snapshot of this same set is allowed. */
 export async function readCourtReturn(career: Pick<CandidateCareer, 'readExisting'>,
-  owner: CourtReturnOwner, acknowledged?: CandidateSnapshot): Promise<CourtReturn> {
+  owner: CourtReturnOwner, acknowledged?: KnownCareer): Promise<CourtReturn> {
   try {
     const current = await career.readExisting();
     if (!current) return { problem: 'unavailable' };

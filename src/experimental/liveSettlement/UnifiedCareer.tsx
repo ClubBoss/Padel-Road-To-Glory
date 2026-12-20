@@ -32,6 +32,7 @@ import { settledLiveChangeover, verifiedLivePpBlock, verifiedRearGlassSetback } 
 import { preparedLiveSetup } from './deltaAdapter';
 import { samePreparedCourt } from './currentCourt';
 import { readCourtReturn, type CourtReturnOwner } from './courtReturn';
+import { reopenKnownCareer, type KnownCareer } from './reopenKnownCareer';
 import { checkpointScale, finishCareer } from './finishCareer';
 import { restoreCheckpoint } from './isolation';
 import type { LiveMatchRecord, RecorderCheckpoint } from './record';
@@ -134,6 +135,9 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   const [snapshot, setSnapshot] = useState<CandidateSnapshot>();
   // The view projects committed snapshots. Only the current authority revision can issue a write.
   const latest = useRef<CandidateSnapshot | undefined>(undefined);
+  // Keep a read-only anchor when a failed write/return invalidates latest.
+  // This is scoped to the isolated Stamina profile: a fresh visit can still start a career.
+  const knownCareer = useRef<KnownCareer | undefined>(undefined);
   const [court, setCourt] = useState<Court>();
   const [focusDraftReturn, setFocusDraftReturn] = useState(false);
   // Drain completed serve attempts before reopening preparation or showing a reward.
@@ -170,12 +174,20 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
       setResultPP({ seq: after.matchSeq, gain: (after.archive.ppHalf - before.archive.ppHalf) / 2 });
     }
     latest.current = next;
+    if (staminaCareer) knownCareer.current = { row: next.row, save: { identity: next.save.identity } };
     setSnapshot(next);
   }
 
   async function reopen() {
     try {
-      const opened = await career.open();
+      const recovered = staminaCareer && knownCareer.current
+        ? await reopenKnownCareer(career, knownCareer.current) : { current: await career.open() };
+      if ('problem' in recovered) {
+        latest.current = undefined;
+        setProblem(recovered.problem);
+        return;
+      }
+      const opened = recovered.current;
       publish(opened);
       if (finishEnabled) {
         const { result, delta } = opened.save;
@@ -261,7 +273,15 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
     const result = await transaction;
     if (finishEnabled) performance.mark('finish-settle-end');
     if (result.status === 'applied' || (result.status === 'duplicate' && result.applied)) {
-      const opened = await career.open();
+      const recovered = staminaCareer
+        ? knownCareer.current ? await reopenKnownCareer(career, knownCareer.current) : { problem: 'unavailable' as const }
+        : { current: await career.open() };
+      if ('problem' in recovered) {
+        latest.current = undefined;
+        setProblem(recovered.problem);
+        return false;
+      }
+      const opened = recovered.current;
       if (finishEnabled) {
         performance.mark('finish-reopen-end');
         const committed = opened.save.result;
@@ -276,7 +296,11 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
       setProblem(undefined);
       return true;
     }
-    setProblem('unavailable');
+    if (staminaCareer && (result.status === 'orphaned' || result.status === 'conflict' ||
+        result.status === 'superseded' || (result.status === 'pending' && result.reason === 'authority_missing'))) {
+      latest.current = undefined;
+      setProblem(result.status === 'pending' ? 'unavailable' : 'stale');
+    } else setProblem('unavailable');
     return false;
   }
 
@@ -291,6 +315,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
         return false;
       }
       latest.current = result.snapshot;
+      if (staminaCareer) knownCareer.current = { row: result.snapshot.row, save: { identity: result.snapshot.save.identity } };
       return finished ? settle(finished, reservation) : true;
     }).catch(() => {
       latest.current = undefined;
@@ -319,7 +344,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
     void (async () => {
       try {
         await queue.current;
-        const returned = await readCourtReturn(career, owner, latest.current);
+        const returned = await readCourtReturn(career, owner, knownCareer.current ?? latest.current);
         if ('problem' in returned) {
           latest.current = undefined;
           setProblem(returned.problem);
