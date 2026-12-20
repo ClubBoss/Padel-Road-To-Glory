@@ -163,7 +163,7 @@ export function resultPreparationTarget(
   { legacy, quickDevelopment, liveDevelopment, postCrownLive = false }: {
     legacy: boolean; quickDevelopment: boolean; postCrownLive?: boolean;
     liveDevelopment?: { record?: LiveResultFact; latestCredit?: string;
-      plan: MatchPlan; side?: 'left' | 'right' };
+      plan: MatchPlan; side?: 'left' | 'right'; reviewFrozenOpening?: { sideEnabled: boolean } };
   },
 ): PreparationTarget | undefined {
   if (result.won || result.arenaEvent || !rematchSelection(state, { rival: result.rival, champion: result.champion }, true)) return;
@@ -185,8 +185,21 @@ export function resultPreparationTarget(
     live.setup.seq === state.matchSeq && live.setup.rivalName === result.rival &&
     live.outcome.winner === 'far' && score?.setsWonPlayer === 0 && score.setsWonOpponent === 1 &&
     result.scoreLabel === `${score.gamesPlayer}–${score.gamesOpponent}`) {
-    const prep = { ...target, development: 'live' as const, plan: liveDevelopment.plan,
-      ...(liveDevelopment.side ? { side: liveDevelopment.side } : {}) };
+    // Only the explicit ordinary rematch review can recover opening controls
+    // that no longer exist in memory after a cold receipt reopen.
+    const openingReview = liveDevelopment.reviewFrozenOpening;
+    const slot = `${target.career}:delta:${target.seq}`;
+    const opening = openingReview && !state.tour?.active && !state.trialPartner &&
+      state.sportResearch !== 'durable-arena' && target.frontier < FRONTIERS.length &&
+      live.setup.champion === false && !live.setup.bo3Leg && !('arenaEvent' in live.setup) &&
+      live.setup.frontierIndex === target.frontier && live.slot === slot && live.setup.seed === slot
+      ? live.setup.styles?.near : undefined;
+    const plan = opening === 'attacking' ? 'net_pressure' : opening === 'defensive' ? 'patient_defense'
+      : opening === 'balanced' ? 'balanced' : liveDevelopment.plan;
+    const frozenSide = live.setup.courtSideV1;
+    const side = opening ? openingReview?.sideEnabled && (frozenSide === 'left' || frozenSide === 'right')
+      ? frozenSide : undefined : liveDevelopment.side;
+    const prep = { ...target, development: 'live' as const, plan, ...(side ? { side } : {}) };
     if (preparationChoice(state, prep, true)) return prep;
   }
   if (legacy && preparationChoice(state, target)) return target;

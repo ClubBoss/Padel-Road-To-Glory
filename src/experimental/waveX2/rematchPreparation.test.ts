@@ -264,3 +264,27 @@ it('returns an exact post-Crown Live loss to the same editable named plan, never
   expect(resultPreparationTarget(crown,result,{...options,liveDevelopment:{...options.liveDevelopment,latestCredit:'stale'}})).toBeUndefined();
   expect(resultPreparationTarget(crown,{...result,champion:true},options)).toBeUndefined();
 });
+
+it('recalls a cold ordinary loss opening only on the explicit setup review and from the matching settled receipt', () => {
+  const result = {source:'live' as const,rival:target.rival,won:false,scoreLabel:'2–4',cashCents:0};
+  const record = {matchId:'latest-ordinary',slot:`${now}:delta:1`,setup:{
+    seq:1,seed:`${now}:delta:1`,frontierIndex:0,rivalName:target.rival,champion:false,
+    courtSideV1:'right',styles:{near:'attacking',far:'balanced'},
+  },outcome:{winner:'far',finalScore:{setsWonPlayer:0,setsWonOpponent:1,gamesPlayer:2,gamesOpponent:4}}} as unknown as
+    NonNullable<NonNullable<Parameters<typeof resultPreparationTarget>[2]['liveDevelopment']>['record']>;
+  const current = {record,latestCredit:record.matchId,plan:'balanced' as const};
+  const gates = {legacy:false,quickDevelopment:false,liveDevelopment:current};
+  expect(resultPreparationTarget(state,result,gates)).toEqual({...target,development:'live',plan:'balanced'});
+  const explicit = { ...current, reviewFrozenOpening:{sideEnabled:true} };
+  const review = (liveDevelopment = explicit) => resultPreparationTarget(state,result,{...gates,liveDevelopment});
+  expect(review()).toEqual({...target,development:'live',plan:'net_pressure',side:'right'});
+  expect(review({...explicit,reviewFrozenOpening:{sideEnabled:false}}))
+    .toEqual({...target,development:'live',plan:'net_pressure'});
+  expect(resultPreparationTarget(state,result,{...gates,liveDevelopment:{...current,plan:'patient_defense',side:'left'}}))
+    .toEqual({...target,development:'live',plan:'patient_defense',side:'left'});
+  expect(review({...explicit,latestCredit:'different'})).toBeUndefined();
+  for (const setup of [{...record.setup, champion:true}, {...record.setup, frontierIndex:3}, {...record.setup, arenaEvent:'glass' as const}, {...record.setup,seed:'another'}]) {
+    expect(review({...explicit,record:{...record,setup}})).toEqual({...target,development:'live',plan:'balanced'});
+  }
+  expect(resultPreparationTarget(state,{...result,source:'canonical'},{...gates,liveDevelopment:explicit})).toBeUndefined();
+});

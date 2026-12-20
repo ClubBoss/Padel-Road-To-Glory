@@ -436,12 +436,15 @@ export function WaveX2CareerView({
     }
   }
 
+  const optedInToLocalSetup = useRef(false);
   function selectMatchdayPlan(nextPlan: MatchPlan) {
+    optedInToLocalSetup.current = true;
     setPlan(nextPlan);
     if ((preserveRematchPlan || preparedDevelopment) && preparation && preparedIntent) rememberPreparation({ ...preparation, plan: nextPlan });
   }
 
   function selectMatchdaySide(side: 'left' | 'right' | undefined) {
+    optedInToLocalSetup.current = true;
     setCourtSide(side);
     if (courtSideEnabled && matchdayIntent?.postCrownOrdinaryLive === true) {
       const target = developmentPreparationTarget(state, matchdayIntent, 'live', plan, side, postCrownLive);
@@ -459,6 +462,7 @@ export function WaveX2CareerView({
       sameOrdinaryLivePreparation(earlyBuildReview,latestEarlyBuildReview.current),true,
       Boolean(courtSideEnabled),nextPlan,nextSide);
     if (earlyBuildReview && !earlyTarget) return; // The player changed matchup or already started.
+    optedInToLocalSetup.current = true;
     setPlan(nextPlan);
     if (courtSideEnabled) setCourtSide(nextSide);
     if (crownMasteryMatchday && matchdayIntent?.postCrownOrdinaryLive === true) {
@@ -702,19 +706,21 @@ export function WaveX2CareerView({
     if (request.keyboard) details.querySelector('summary')?.focus({preventScroll:true});
   }, [tab, modal]);
 
-  const resolveLossPreparation = (enterDevelopment: boolean) => crownLiveLoss ? crownLiveRematch : rewardInfo && rematch
+  const resolveLossPreparation = (enterDevelopment: boolean, reviewOpening = false) => crownLiveLoss ? crownLiveRematch : rewardInfo && rematch
     ? resultPreparationTarget(state, rewardInfo, {
         legacy: rematchPreparation,
         quickDevelopment: enterDevelopment && developmentPreparationEnabled && !problemText && !onReopen,
         liveDevelopment: enterDevelopment && developmentPreparationEnabled && !problemText && !onReopen
           ? { record: liveRecord, latestCredit: convergence?.rpg.earnedSets.at(-1), plan,
-            side: courtSideEnabled ? courtSide : undefined } : undefined,
+            side: courtSideEnabled ? courtSide : undefined,
+            ...(reviewOpening && !optedInToLocalSetup.current && !choice && !preparedIntent && plan === 'balanced' && !courtSide
+              ? { reviewFrozenOpening: { sideEnabled: Boolean(courtSideEnabled) } } : {}) } : undefined,
       })
     : undefined;
   const lossSetupReview = modal && preparationNamespace && !disabled && !pendingPlay && !state.tour?.active
     ? resolveLossPreparation(true) : undefined;
 
-  function prepareFromResult(enterDevelopment = false) {
+  function prepareFromResult(enterDevelopment = false, reviewOpening = false) {
     if (!preparationNamespace || !rewardInfo) return;
     if (enterDevelopment && developmentPreparationEnabled && !problemText && !onReopen && rewardInfo.won) {
       if (!winDevelopment) return;
@@ -726,10 +732,10 @@ export function WaveX2CareerView({
       rememberPreparation(winDevelopment);
       return winDevelopment;
     }
-    const target = resolveLossPreparation(enterDevelopment);
+    const target = resolveLossPreparation(enterDevelopment, reviewOpening);
     if (target) {
       setChoice(undefined);
-      if (target === crownLiveRematch && target.plan) {
+      if ((target === crownLiveRematch || (reviewOpening && target.development === 'live')) && target.plan) {
         setPlan(target.plan);
         setCourtSide(courtSideEnabled ? target.side : undefined);
       }
@@ -2613,7 +2619,7 @@ export function WaveX2CareerView({
           }} : undefined}
           liveLossSetupReview={!crownLiveLoss && lossSetupReview?.development === 'live' && !lossSetupReview.champion
             ? { rival: lossSetupReview.rival, academy: academyObserved, open: keyboard => {
-              if (prepareFromResult(true)?.development !== 'live') return;
+              if (prepareFromResult(true, true)?.development !== 'live') return;
               setAcademyVisit(academyObserved ? rearGlassSetback : undefined);
               onDismissReward();
               goFromControl('matchday', keyboard);
