@@ -23,6 +23,7 @@ import { cleanSweep, clubLegacy, rivalBond, rivalStrength } from './seasonModel'
 import { canPlayClubExhibition, canUseClubRivalChoices, clubExhibitionEnabled } from './clubExhibition';
 import { mentorReturn } from './mentorReturn';
 import type { CrownMentorVisit } from './crownMentorPreparation';
+import { careerChronicle, chronicleOrdinaryPick } from './careerChronicle';
 import './livingWorld.css';
 
 type OpenChapter = (chapter: number, opener: HTMLButtonElement) => void;
@@ -256,11 +257,12 @@ export type PostCrownRivalPreparation = Readonly<{
   open: (rival: string, keyboard: boolean) => void;
 }>;
 
-export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextIntent, liveTitleRecord, disabled = false, showSeason = true, initialProfile, exhibitSearch, exhibitHost, exhibitSide = false, onExhibition, mentorInvitations = false, mentorDisciplines, crownMentorChoices, postCrownRivalPreparation }: {
+export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextIntent, liveTitleRecord, latestCareerLiveRecord, disabled = false, showSeason = true, initialProfile, exhibitSearch, exhibitHost, exhibitSide = false, onExhibition, mentorInvitations = false, mentorDisciplines, crownMentorChoices, postCrownRivalPreparation }: {
   state: DeltaState; ru: boolean; t: T; onOpenChapter?: OpenChapter;
   onPreparePair?: (choice: MatchChoice, keyboard: boolean) => void;
   nextIntent?: NextMatch | null;
   liveTitleRecord?: LiveMatchRecord;
+  latestCareerLiveRecord?: LiveMatchRecord;
   disabled?: boolean;
   showSeason?: boolean;
   /** Static-render seam only; live views always start collapsed. */
@@ -274,6 +276,11 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
   crownMentorChoices?: CrownMentorChoices;
   postCrownRivalPreparation?: PostCrownRivalPreparation;
 }) {
+  const chronicle = careerChronicle(state,latestCareerLiveRecord);
+  const latest = chronicle.latest;
+  const recentPick = !disabled && onPreparePair ? chronicleOrdinaryPick(state,latest,nextIntent) : undefined;
+  const crownRecall = latest?.ordinary && !disabled && !state.draft && !state.tour?.active && !state.trialPartner &&
+    postCrownRivalPreparation?.canPrepare(latest.rival) ? latest.rival : undefined;
   const clubs = worldBook(state, ru);
   const reached = clubs.flatMap(c => c.pairs);
   const met = reached.filter(p => p.record).length;
@@ -337,6 +344,37 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
           {sweeps > 0 && <span data-testid="lw-book-sweeps">{t(` · clean sweeps ${sweeps} of ${clubs.length}`, ` · клубов, где обыграны все пары: ${sweeps} из ${clubs.length}`)}</span>}
         </p>
       </header>
+      <details className="x2-inset" data-testid="lw-career-chronicle">
+        <summary style={{minHeight:44,alignContent:'center'}}>
+          {t('Career record', 'Летопись карьеры')}
+          {chronicle.total && <> · {chronicle.total.wins}–{chronicle.total.losses}</>}
+        </summary>
+        <p className="x2-small" data-testid="lw-chronicle-totals">{chronicle.total
+          ? t(`${chronicle.total.wins} ${chronicle.total.wins===1?'win':'wins'} · ${chronicle.total.losses} ${chronicle.total.losses===1?'loss':'losses'}`,
+              `${ruCount(chronicle.total.wins,'победа','победы','побед')} · ${ruCount(chronicle.total.losses,'поражение','поражения','поражений')}`)
+          : t('Career totals not recorded.', 'Итоги карьеры не записаны.')}</p>
+        {chronicle.imported && <p className="x2-small" data-testid="lw-chronicle-imported">
+          {t('Earlier sets count in career totals, but some individual results may be missing.',
+             'Ранние сеты входят в итог карьеры, но часть отдельных результатов может отсутствовать.')}
+        </p>}
+        {chronicle.honors.length>0 && <p className="x2-small" data-testid="lw-chronicle-honors">
+          <strong>{t('Earned honors', 'Заработанные достижения')}</strong>{': '}
+          {chronicle.honors.map(honor=>honor.kind==='club' ? clubs[honor.index]?.venue ?? honor.name
+            : ARENA_NAMES[ru?'ru':'en'][honor.event]).join(' · ')}
+        </p>}
+        {latest ? <p className="x2-small" data-testid="lw-chronicle-latest">
+          <strong>{t('Latest set', 'Последний сет')}</strong>{': '}{latest.rival} · {latest.score} · {latest.won ? t('Won','Победа') : t('Lost','Поражение')}
+        </p> : <p className="x2-small">{state.matchSeq===0 ? t('No career sets yet.', 'В карьере пока нет сыгранных сетов.')
+          : t('Latest set details not recorded.', 'Подробности последнего сета не записаны.')}</p>}
+        {recentPick && onPreparePair && <button type="button" className="x2-btn is-small lw-action-btn" style={{minHeight:44}}
+          data-testid="lw-chronicle-prepare" onClick={event=>onPreparePair(recentPick,event.detail===0)}>
+          {t(`Prepare vs ${recentPick.name}`, `Подготовка против ${recentPick.name}`)}
+        </button>}
+        {crownRecall && postCrownRivalPreparation && <button type="button" className="x2-btn is-small lw-action-btn" style={{minHeight:44}}
+          data-testid="lw-chronicle-prepare" onClick={event=>postCrownRivalPreparation.open(crownRecall,event.detail===0)}>
+          {t(`Prepare Live vs ${crownRecall}`, `Подготовка к Live против ${crownRecall}`)}
+        </button>}
+      </details>
       {showSeason && <SeasonCard state={state} ru={ru} t={t} onPreparePair={onPreparePair} disabled={disabled} />}
       <ol className="lw-clubs">
         {clubs.map(club => {

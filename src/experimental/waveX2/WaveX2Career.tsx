@@ -244,7 +244,7 @@ export function WaveX2Career({
         learnedTechnique={learnedTechnique}
         onReviewTechnique={disabled || state.draft || state.tour?.active ? undefined : onReviewTechnique} />}
       {livingWorld && <WorldBook state={state} ru={ru} t={t} onOpenChapter={onOpenChapter}
-        onPreparePair={onPrepareWorldPair} postCrownRivalPreparation={postCrownRivalPreparation} nextIntent={earnedArrivalIntent} liveTitleRecord={liveTitleRecord} disabled={disabled} showSeason={false}
+        onPreparePair={onPrepareWorldPair} postCrownRivalPreparation={postCrownRivalPreparation} nextIntent={earnedArrivalIntent} liveTitleRecord={liveTitleRecord} latestCareerLiveRecord={liveRecord} disabled={disabled} showSeason={false}
         mentorInvitations={careerEvolution} mentorDisciplines={mentorDisciplines} crownMentorChoices={crownMentorChoices}
         exhibitSearch={rivalExhibition?.search} exhibitHost={rivalExhibition?.hostname} exhibitSide={rivalExhibition?.sideEnabled} onExhibition={rivalExhibition?.open} />}
 
