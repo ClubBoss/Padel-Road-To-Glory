@@ -1396,6 +1396,14 @@
   margin: 4px 8px 0;
 }
 
+/* Neutral aim cancellation confirmation pill (high contrast, works in mute & reduced-motion). */
+.live-practice .playtest-status > .live-aim-cancel-cue {
+  border-color: rgba(196, 222, 238, 0.58);
+  background: rgba(20, 34, 46, 0.94);
+  color: #e4f3fc;
+  font-weight: 600;
+}
+
 .live-practice .live-reach-preparation-meter {
   width: 26px;
   height: 9px;

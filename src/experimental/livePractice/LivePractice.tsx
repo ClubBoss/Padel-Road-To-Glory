@@ -1,3 +1,4 @@
+import { a633CancelCue, buildA633ReachVisual } from './a633Presentation';
 import { wornRacketContact, type WornRacketContact } from './wornRacketContact';
 import { isNetRushWarmup } from './netRushWarmup';
 import type { LiveAthleteIdentity } from './liveAthleteIdentity';
@@ -190,6 +191,7 @@ interface PracticeHud {
   reachHeld?: boolean;
   reachAim?: 'lob' | 'pressure';
   reachLevel?: number;
+  a633Cancelled?: boolean;
   preparedOverhead?: ReturnType<typeof preparedOverheadContact>;
   wornRacketResult?: WornRacketContact;
   rehearsalAimRisk?: ReturnType<PracticePoint['lastRehearsalAimRisk']>;
@@ -667,7 +669,15 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     // Independent pointer ownership: left of the split steers Alex, right of it aims his next shot.
     const joystick = new CourtJoystick(court, stick.current!, active, x => x < AIM_ZONE_START);
     const aimVersion = isPreparation(racketVersion) ? (staminaMode || angleLabActive || rehearsal ? HELD_FAMILY_V2 : disposable?.aimVersion) : undefined;
-    const aimer = new CourtJoystick(court, aimStick.current!, active, x => x >= AIM_ZONE_START, physicalCandidate, isPreparation(racketVersion), aimVersion, reachPrepTest);
+    let a633CancelledAt: number | undefined;
+    const aimer = new CourtJoystick(court, aimStick.current!, active, x => x >= AIM_ZONE_START,
+      physicalCandidate, isPreparation(racketVersion), aimVersion, reachPrepTest, () => {
+        // Notify only for an acknowledged, still-uncommitted hold. Pointer loss
+        // and attempts to cancel a committed shot never claim a cancellation.
+        if (reachPrepTest && display.phase === 'live' && !point.result &&
+            point.aimCommand?.phase === 'holding' && (point.athletes[0]?.preparation ?? 0)>0)
+          a633CancelledAt = point.tick;
+      });
     const observer = new ResizeObserver(resize);
     observer.observe(court);
     resize();
@@ -688,8 +698,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       const between = disposable?.onFinish && display.phase === 'ended' && !display.set?.winner;
       if (transferred.current || (!between && display.phase !== 'live' && display.phase !== 'ready')) return;
       if (clubhouseHud && between && closure) pausedClosureAt = performance.now();
-      if (reachPrepTest) reachPrepVisibleAfter = point.tick;
-      update({ phase: 'paused', authority: 'auto', ...(reachPrepTest ? { reachPrep: undefined, reachHeld: false, reachAim: undefined, reachLevel: undefined, preparedOverhead: undefined, rehearsalAimRisk: undefined } : {}),
+      if (reachPrepTest) { reachPrepVisibleAfter = point.tick; a633CancelledAt = undefined; }
+      update({ phase: 'paused', authority: 'auto', ...(reachPrepTest ? { reachPrep: undefined, reachHeld: false, reachAim: undefined, reachLevel: undefined, a633Cancelled:false, preparedOverhead: undefined, rehearsalAimRisk: undefined } : {}),
         ...(courtVenue ? { aimHolding: false, aimLabel: undefined, manualShot: !point.result && point.racketCommitment } : {}) });
       lastTime = null;
       playback.reset();
@@ -872,6 +882,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         contacts = [];
         eventIndex = 0;
         reachPrepVisibleAfter = -1;
+        a633CancelledAt = undefined;
         cueUntilTick = -1;
         auditTick = -1;
         if (audit) {
@@ -884,7 +895,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         const serveHandoff = clubhouseHud && spec && liveSet
           ? liveServeHandoff(liveSet.history.at(-1), spec, liveSet.winner) : undefined;
         // The first rendered score must use the same restored set as the points and server.
-        update({ ...INITIAL_HUD, cue: undefined, ...(reachPrepTest ? { reachPrep: undefined, reachHeld: false, reachAim: undefined, reachLevel: undefined, preparedOverhead: undefined, rehearsalAimRisk: undefined } : {}), result: undefined, matchWinner: undefined, phase: 'ready', scenario, changeover:undefined, changeoverPlan:recorder?.changeover?.plan, academyRun: opts.academyRun, academyResult: undefined, serveHandoff, gameBeat: undefined, rehearsalContact: undefined, wornRacketResult: undefined, rushPracticeApplied: undefined, pairReply: undefined, practiceBuildResult: undefined,
+        update({ ...INITIAL_HUD, cue: undefined, ...(reachPrepTest ? { reachPrep: undefined, reachHeld: false, reachAim: undefined, reachLevel: undefined, a633Cancelled:false, preparedOverhead: undefined, rehearsalAimRisk: undefined } : {}), result: undefined, matchWinner: undefined, phase: 'ready', scenario, changeover:undefined, changeoverPlan:recorder?.changeover?.plan, academyRun: opts.academyRun, academyResult: undefined, serveHandoff, gameBeat: undefined, rehearsalContact: undefined, wornRacketResult: undefined, rushPracticeApplied: undefined, pairReply: undefined, practiceBuildResult: undefined,
           ...readyHudScore(display, same, set?.games),
           ...(set && liveSet ? { set, firstPoint: !liveSet.history.length, manualShot: false, aimLabel: undefined, ...(activeVenue ? { aimHolding: false } : {}) } : {}) });
       }
@@ -1082,8 +1093,12 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             heldPreparationVisible({ phase:point.aimCommand?.phase, hasCurrentAim:Boolean(aimer.sample()), preparation:alex?.preparation });
           const reachAim = reachHeld ? heldPreparationAim(point.aimCommand?.aim?.y) : undefined;
           const reachLevel = reachHeld ? preparationTenth(alex?.preparation) : undefined;
+          if (reachHeld || reachPrep === 'committed' || reachPrep === 'contact') a633CancelledAt = undefined;
+          const a633Cancelled = a633CancelCue({tick:point.tick,cancelledAt:a633CancelledAt,active:eligible&&!display.changeover,
+            phase:display.phase,priority:Boolean(display.cue && display.cue !== 'takeover'),commandPhase:point.aimCommand?.phase});
           if (display.reachPrep !== reachPrep || Boolean(display.reachHeld) !== reachHeld || display.reachAim !== reachAim ||
-              display.reachLevel !== reachLevel) update({ reachPrep, reachHeld, reachAim, reachLevel });
+              display.reachLevel !== reachLevel || Boolean(display.a633Cancelled)!==a633Cancelled)
+            update({ reachPrep, reachHeld, reachAim, reachLevel, a633Cancelled });
         }
         // Automatic catch-up may drain several ticks. Don't let Alex's
         // incidental steps precede or mask recorded contact/point cues.
@@ -1215,11 +1230,18 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       const readyServeBox = activeVenue && shown === point && !point.result && display.phase === 'ready' && point.ready && point.serve
         ? { server: point.serve.server, deuce: point.serve.deuce, attempt: point.serve.attempt }
         : undefined;
+      const alex=point.athletes[0];
+      const a633Reach=reachPrepTest && alex && display.phase==='live' && !point.ready && !point.result &&
+        playback.speed===1 && !display.changeover && (!display.cue || display.cue==='takeover') &&
+        (display.reachHeld || display.reachPrep==='committed')
+        ? buildA633ReachVisual({groundReach:reachOf(alex),preparation:alex.preparation,
+            strokePreparation:alex.stroke?.preparation,commandPhase:point.aimCommand?.phase,aimY:point.aimCommand?.aim?.y})
+        : undefined;
       renderer.render(ctx!, {
         ...presented,
-        ...(reachPrepTest && display.phase === 'live' && display.reachHeld && !point.result &&
-            !display.changeover && (!display.cue || display.cue === 'takeover') && point.athletes[0] &&
-            aimer.sample() ? { heldHeroGroundReach: reachOf(point.athletes[0]) } : {}),
+        ...(a633Reach ? {a633Reach} : {}),
+        ...(display.a633Cancelled && a633CancelledAt !== undefined && display.phase === 'live' && !point.result
+          ? {a633CancelProgress:(point.tick-a633CancelledAt)/32} : {}),
         ...(readyServer ? { readyServer } : {}),
         ...(readyServeBox ? { readyServeBox } : {}),
         ...(activeVenue ? { venue: activeVenue, ordinaryCourtFx: true } : {}),
@@ -1539,6 +1561,11 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             </span>}
             {reachPrepReadout && <span className="live-reach-prep-cue" data-testid="live-reach-prep-cue"
               data-cue-state={reachPrepReadout} aria-live="off">{reachPrepText[reachPrepReadout]}</span>}
+            {reachPrepTest && hud.a633Cancelled && hud.phase === 'live' && !showAimHoldCue && !reachPrepReadout && !menuOpen && (
+              <span className="live-aim-cancel-cue" data-testid="a633-cancel-cue" aria-live="off">
+                {translated('Aim cancelled', 'Прицел отменён')}
+              </span>
+            )}
             {showAimHoldCue && (
               <span className="live-aim-hold-cue" data-testid="live-aim-hold-cue" data-preparing={reachHeld || undefined}>
                 {reachHeld && <i className="live-reach-held-mark" data-testid="live-reach-held-preparation" aria-hidden="true" />}{reachMeter}

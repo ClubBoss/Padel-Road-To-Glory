@@ -1,3 +1,4 @@
+import type { A633ReachVisual } from '../livePractice/a633Presentation';
 import { shuffleSprite } from './shuffleSprite';
 import { inBodyScreenEnvelope } from './bodyScreenEnvelope';
 import { splitFlightAtNet } from './flightDepth';
@@ -75,6 +76,10 @@ export type MatchRenderFrame = Omit<IntegratedMatchFrame, 'source' | 'diagnostic
   readonly ordinaryContactReadability?: true;
   /** Isolated A633: effective lateral ground reach, not a legal contact prediction. */
   readonly heldHeroGroundReach?: number;
+  /** Isolated A633: authoritative reach footprint & earned preparation state around Alex. */
+  readonly a633Reach?: A633ReachVisual;
+  /** Isolated A633: 0..1 collapse progress immediately after neutral aim cancellation. */
+  readonly a633CancelProgress?: number;
   /** A recent authoritative visible event. Never sourced from an aim/landing forecast. */
   readonly observedCourtMark?: {
     readonly kind: 'contact' | 'bounce' | 'glass' | 'net';
@@ -338,8 +343,10 @@ export class PadelMatchRenderer {
 
     // LAYER 2: Ground FX — Turf bounce ripples, ground shadows, Alex own-athlete turf marker
     this.renderGroundLayer(ctx, frame, stage, framing, options, layouts);
-    const heldReach = frame.heldHeroGroundReach;
-    if (heldReach && Number.isFinite(heldReach) && heldReach > 0 && !frame.isHoldingPoint) {
+    if (frame.a633Reach && !frame.isHoldingPoint) {
+      this.renderA633ReachAndPrep(ctx, frame, frame.a633Reach, stage, framing);
+    } else if (frame.heldHeroGroundReach && Number.isFinite(frame.heldHeroGroundReach) && frame.heldHeroGroundReach > 0 && !frame.isHoldingPoint) {
+      const heldReach = frame.heldHeroGroundReach;
       const hero = frame.actors.find(actor => actor.id === 'alex' && actor.isHero);
       if (hero?.position.mode === 'world-3d') {
         const {x,z} = hero.position;
@@ -359,6 +366,9 @@ export class PadelMatchRenderer {
         ctx.stroke();
         ctx.restore();
       }
+    }
+    if (frame.a633CancelProgress !== undefined && frame.a633CancelProgress >= 0 && frame.a633CancelProgress < 1 && !frame.isHoldingPoint && !options.reducedMotion) {
+      this.renderA633CancelPulse(ctx, frame, frame.a633CancelProgress, stage, framing);
     }
     if (frame.visualMode === 'premium-v1' && frame.aimPreview) {
       this.renderAimPreview(ctx, frame.aimPreview, stage, framing, options);
@@ -1487,6 +1497,126 @@ export class PadelMatchRenderer {
       drawRacket();
       drawGripFingers();
     }
+  }
+
+  /** Isolated A633: understated turf footprint at exact authoritative `reachOf(alex)`
+   * plus a grounded preparation arc around Alex's feet so the player never has to
+   * look away from the ball to read readiness or commitment. */
+  private renderA633ReachAndPrep(
+    ctx: CanvasRenderingContext2D,
+    frame: MatchRenderFrame,
+    reach: A633ReachVisual,
+    stage: StageRect,
+    framing: CourtFramingMode,
+  ): void {
+    const hero = frame.actors.find(actor => actor.id === 'alex' && actor.isHero);
+    if (!hero || hero.position.mode !== 'world-3d') return;
+    const { x, z } = hero.position;
+    const center = projectCourtToStage(x, 0, z, stage, framing);
+    const leftEdgeX = Math.max(-COURT_WORLD.HALF_W, x - reach.groundReach);
+    const rightEdgeX = Math.min(COURT_WORLD.HALF_W, x + reach.groundReach);
+    const leftPt = projectCourtToStage(leftEdgeX, 0, z, stage, framing);
+    const rightPt = projectCourtToStage(rightEdgeX, 0, z, stage, framing);
+    const rx = Math.abs(rightPt.x - leftPt.x) * 0.5;
+    const ry = rx * 0.36;
+    const cx = (leftPt.x + rightPt.x) * 0.5;
+    const cy = center.y + 1.2;
+
+    const committed = reach.phase === 'committed';
+    const intentColor =
+      reach.intent === 'pressure' ? '#ff9a5a' : reach.intent === 'lob' ? '#7dd3fc' : '#ffe08a';
+
+    ctx.save();
+    // 1. Subtle ground reach zone (reflects actual Agility + fatigue via reachOf(alex))
+    ctx.fillStyle = intentColor;
+    ctx.globalAlpha = committed ? 0.13 : 0.08;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Dashed perimeter indicating effective lateral reach (not a guaranteed contact)
+    ctx.strokeStyle = 'rgba(255, 245, 215, 0.44)';
+    ctx.globalAlpha = committed ? 0.72 : 0.56;
+    ctx.lineWidth = Math.max(1, 1.25 * center.scale);
+    ctx.setLineDash([Math.max(2.5, 3.5 * center.scale), Math.max(2.5, 3 * center.scale)]);
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Crisp left/right reach edge ticks clamped to court sidewalls
+    ctx.strokeStyle = 'rgba(255, 245, 215, 0.85)';
+    ctx.globalAlpha = 0.85;
+    ctx.lineWidth = Math.max(1.3, 1.6 * center.scale);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (const sign of [-1, 1] as const) {
+      const edge = x + sign * reach.groundReach;
+      if (Math.abs(edge) > COURT_WORLD.HALF_W) continue;
+      const a = projectCourtToStage(edge, 0, z - 0.18, stage, framing);
+      const b = projectCourtToStage(edge, 0, z + 0.18, stage, framing);
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+    }
+    ctx.stroke();
+
+    // 2. Grounded preparation progress arc along the net-facing front rim of the reach ellipse
+    const prep = Math.max(0, Math.min(1, reach.preparation));
+    if (prep > 0.02) {
+      const span = Math.PI * 0.78; // symmetrical front arc facing the incoming ball
+      const arcMid = -Math.PI * 0.5;
+      const halfFill = span * 0.5 * prep;
+      // Dark backing track for contrast over blue turf
+      ctx.strokeStyle = 'rgba(8, 18, 30, 0.65)';
+      ctx.globalAlpha = 0.8;
+      ctx.lineWidth = Math.max(2.6, 3.4 * center.scale);
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx * 0.96, ry * 0.96, 0, arcMid - span * 0.5, arcMid + span * 0.5);
+      ctx.stroke();
+
+      // Earned preparation fill
+      ctx.strokeStyle = committed ? '#fff7d6' : intentColor;
+      ctx.globalAlpha = committed ? 0.96 : 0.9;
+      ctx.lineWidth = Math.max(1.8, 2.4 * center.scale);
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx * 0.96, ry * 0.96, 0, arcMid - halfFill, arcMid + halfFill);
+      ctx.stroke();
+
+      if (committed) {
+        ctx.strokeStyle = intentColor;
+        ctx.globalAlpha = 0.55;
+        ctx.lineWidth = Math.max(1.2, 1.5 * center.scale);
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx * 1.08, ry * 1.08, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  /** Brief understated collapsing neutral ring on the turf confirming a cancelled aim. */
+  private renderA633CancelPulse(
+    ctx: CanvasRenderingContext2D,
+    frame: MatchRenderFrame,
+    progress: number,
+    stage: StageRect,
+    framing: CourtFramingMode,
+  ): void {
+    const hero = frame.actors.find(actor => actor.id === 'alex' && actor.isHero);
+    if (!hero || hero.position.mode !== 'world-3d') return;
+    const center = projectCourtToStage(hero.position.x, 0, hero.position.z, stage, framing);
+    const shrink = 1 - progress * 0.55;
+    const rx = Math.max(8, 24 * center.scale * shrink);
+    const ry = rx * 0.36;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(216, 232, 242, 0.85)';
+    ctx.globalAlpha = Math.max(0, (1 - progress) * 0.72);
+    ctx.lineWidth = Math.max(1.1, 1.6 * center.scale);
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.ellipse(center.x, center.y + 1.2, rx, ry, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
   }
 
   private renderAimPreview(

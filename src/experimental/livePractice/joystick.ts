@@ -36,7 +36,8 @@ export class CourtJoystick {
   constructor(private readonly court: HTMLElement, private readonly stick: HTMLElement, private readonly enabled: () => boolean,
     private readonly zone: (fractionX: number) => boolean = () => true,
     private readonly racket = false, private readonly preparation = false,
-    private readonly aimVersion?: typeof HELD_FAMILY_V2, private readonly cancelToNeutral = false) {
+    private readonly aimVersion?: typeof HELD_FAMILY_V2, private readonly cancelToNeutral = false,
+    private readonly onCancel?: () => void) {
     const options = { signal: this.listeners.signal };
     court.addEventListener('pointerdown', this.down, options);
     court.addEventListener('pointermove', this.move, options);
@@ -70,6 +71,7 @@ export class CourtJoystick {
         // Use the existing sampled release with no swing. A previously queued
         // tap belongs to another gesture and must still be delivered once.
         this.releaseKeepingQueuedSwing();
+        this.onCancel?.();
         return;
       }
       if (length >= CANCEL_ARM_ZONE) pointer.cancelArmed = true;
