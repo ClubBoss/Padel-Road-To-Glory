@@ -1276,19 +1276,42 @@ export function WaveX2CareerView({
     setStandaloneMessage(undefined);
   }, [standaloneNamespace, state.athlete.createdAtMs, state.matchSeq, state.cleared]);
   const standaloneAllowed = standaloneNamespace && tab === 'matchday' && courtSideEnabled &&
-    !preparation && !trialPick && !matchdayKitSaving && reviewRouteAvailable() && convergence?.earth === undefined;
-  const standaloneCandidate = standaloneAllowed && matchdayIntent?.live &&
-    matchdayIntent.ordinaryName === matchdayIntent.rivalName &&
-    !matchdayIntent.champion && !matchdayIntent.arenaEvent && !matchdayIntent.elite
-    ? standaloneLivePreparation(state, developmentPreparationTarget(state, matchdayIntent, 'live', plan, courtSide)) : undefined;
-  const standaloneRestore = standaloneCandidate ? standaloneLivePreparation(state, savedStandalone, choice) : undefined;
-  const standaloneControls = standaloneNamespace && standaloneCandidate ? {
+    !trialPick && !matchdayKitSaving && reviewRouteAvailable() && convergence?.earth === undefined;
+  const crownStandalone = Boolean(standaloneAllowed && state.cleared === FRONTIERS.length &&
+    postCrownLive && crownMastery?.book && crownMastery.available && developmentPreparationEnabled &&
+    !openArena && !crownSeries?.book?.active && !state.sportResearch &&
+    (matchdayIntent?.postCrownOrdinaryLive === true || (!choice && !preparedIntent)));
+  const crownStandaloneTarget = crownStandalone && matchdayIntent?.postCrownOrdinaryLive === true ? standaloneLivePreparation(state,
+    developmentPreparationTarget(state,matchdayIntent,'live',plan,courtSide,true),choice,true) : undefined;
+  const allowsStandaloneTarget = (target:PreparationTarget) => !crownStandalone ||
+    [preparation, preparationNamespace ? readPreparationTarget(preparationNamespace) : undefined].every(existing =>
+      !preparationChoice(state,existing,true,true) || sameOrdinaryLivePreparation(target,existing));
+  const standaloneCandidate = crownStandaloneTarget
+    ? ((choice?.kind === 'ordinary' || preparedDevelopment) && allowsStandaloneTarget(crownStandaloneTarget)
+      ? crownStandaloneTarget : undefined)
+    : standaloneAllowed && !preparation && matchdayIntent?.live && matchdayIntent.ordinaryName === matchdayIntent.rivalName &&
+      !matchdayIntent.champion && !matchdayIntent.arenaEvent && !matchdayIntent.elite
+      ? standaloneLivePreparation(state, developmentPreparationTarget(state, matchdayIntent, 'live', plan, courtSide)) : undefined;
+  const savedStandaloneTarget = standaloneLivePreparation(state, savedStandalone, choice, crownStandalone);
+  const standaloneRestore = (standaloneCandidate || crownStandalone) && savedStandaloneTarget &&
+    allowsStandaloneTarget(savedStandaloneTarget) ? savedStandaloneTarget : undefined;
+  const standaloneControls = standaloneNamespace && (standaloneCandidate || standaloneRestore) ? {
     message: standaloneMessage,
-    save: () => {
-      if (matchdayKitWrite.current) return;
+    lateLive: crownStandalone,
+    neutralRestore: Boolean(crownStandalone && !choice && !preparedIntent && standaloneRestore),
+    save: standaloneCandidate ? () => {
+      if (matchdayKitWrite.current || quickBusy.current || !allowsStandaloneTarget(standaloneCandidate)) return;
       try {
+        if (crownStandalone) {
+          const current = standaloneLivePreparation(state,readPreparationTarget(standaloneNamespace,window.localStorage),undefined,true);
+          if ((current || savedStandalone) && (!current || !sameOrdinaryLivePreparation(current,savedStandalone))) {
+            setSavedStandalone(current);
+            setStandaloneMessage('unavailable');
+            return;
+          }
+        }
         writePreparationTarget(standaloneNamespace, standaloneCandidate, window.localStorage);
-        const saved = standaloneLivePreparation(state, readPreparationTarget(standaloneNamespace, window.localStorage));
+        const saved = standaloneLivePreparation(state, readPreparationTarget(standaloneNamespace, window.localStorage),undefined,crownStandalone);
         if (sameOrdinaryLivePreparation(standaloneCandidate, saved)) {
           setSavedStandalone(saved);
           setStandaloneMessage('saved');
@@ -1296,20 +1319,26 @@ export function WaveX2CareerView({
         }
       } catch { /* Unavailable storage does not affect play. */ }
       setStandaloneMessage('unavailable');
-    },
+    } : undefined,
     restore: standaloneRestore ? {
       rival: standaloneRestore.rival,
       select: () => {
-        if (matchdayKitWrite.current) return;
+        if (matchdayKitWrite.current || quickBusy.current || !allowsStandaloneTarget(standaloneRestore)) return;
         let restored: PreparationTarget | undefined;
-        try { restored = standaloneLivePreparation(state, readPreparationTarget(standaloneNamespace, window.localStorage), choice); }
+        try { restored = standaloneLivePreparation(state, readPreparationTarget(standaloneNamespace, window.localStorage), choice, crownStandalone); }
         catch { /* Unavailable storage does not affect play. */ }
         if (!sameOrdinaryLivePreparation(standaloneRestore, restored) || !restored?.plan) {
           setSavedStandalone(restored);
           setStandaloneMessage('unavailable');
           return;
         }
-        setChoice({kind:'ordinary', name:restored.rival});
+        if (crownStandalone) {
+          // A bookmark is navigation only. Keep Live explicit and keep Quick independently available.
+          if (!preparationNamespace) return;
+          setPreparation(restored);
+          writePreparationTarget(preparationNamespace,restored);
+          setChoice(undefined);
+        } else setChoice({kind:'ordinary', name:restored.rival});
         setPlan(restored.plan);
         setCourtSide(restored.side);
         setStandaloneMessage('restored');

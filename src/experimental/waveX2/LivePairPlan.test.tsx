@@ -147,6 +147,25 @@ describe('Live Matchday pair plan', () => {
     expect(await authority.read(fresh.row.careerId)).toEqual(fresh.row);
   });
 
+  it('restores an ordinary Live bookmark explicitly from a neutral title-ready Crown landing', async () => {
+    const {fresh,authority} = await createCareer();
+    const state = {...fresh.save.delta,cleared:4,titles:4,localWins:3};
+    const select=vi.fn();
+    const card={lateLive:true,neutralRestore:true,restore:{rival:'Santi & Clara',select}};
+    const props={state,clubhouse:true,premiumProgram:true,integratedSporting:true,
+      intent:matchIntent(state,undefined,true),standaloneControls:card};
+    expect(props.intent?.champion).toBe(true);
+    const html=render(props,control);
+    expect(html).toContain('Saved ordinary Live plan');
+    expect(html).toContain('Restore Live plan vs Santi &amp; Clara');
+    expect(html).not.toContain('wx-standalone-save');
+    expect(render({...props,standaloneControls:{...card,neutralRestore:false}},control)).not.toContain('wx-standalone-restore');
+    expect(render({...props,disabled:true},control)).not.toContain('wx-standalone-restore');
+    expect(render({...props,intent:{...props.intent!,arenaEvent:'glass'}},control)).not.toContain('wx-standalone-restore');
+    expect(select).not.toHaveBeenCalled();
+    expect(await authority.read(fresh.row.careerId)).toEqual(fresh.row);
+  });
+
   it('offers the training detour only for fresh editable ordinary Live preparation', async () => {
     const { fresh, authority } = await createCareer();
     const state = fresh.save.delta;

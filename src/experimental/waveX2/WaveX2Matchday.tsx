@@ -150,7 +150,7 @@ export function WaveX2Matchday({
   /** Optional portable match builds (careerBuild1), shown with the kit controls on ordinary Live. */
   matchBuilds?: ReactNode;
   crownMasteryKit?: boolean;
-  standaloneControls?: { message?: 'saved' | 'restored' | 'unavailable'; save: () => void; restore?: { rival: string; select: () => void } };
+  standaloneControls?: { message?: 'saved' | 'restored' | 'unavailable'; lateLive?: boolean; neutralRestore?: boolean; save?: () => void; restore?: { rival: string; select: () => void } };
   onReviewTraining?: (keyboard: boolean) => void;
   onReviewTechniques?: (keyboard: boolean) => void;
   onReviewPartner?: (keyboard: boolean) => void;
@@ -742,17 +742,20 @@ export function WaveX2Matchday({
 
         </details>}
         {freshMatchup && <MatchdayLiveKit racket={state.archive?.equipped.racket} equipped={freshMatchup.build ? state.archive?.equipped : undefined} angle={equippedSoftAngle} build={freshMatchup.build} ru={ru} t={t} />}
-        {standaloneControls && clubhouse && !draft && live && !invalid && !disabled && !pending &&
-          !isTitle && !arenaEvent && !tour && <details data-testid="wx-standalone-preparation">
-          <summary style={{minHeight:44}}>{t('Plan for later', 'План на потом')}</summary>
+        {standaloneControls && clubhouse && !draft && !invalid && !disabled && !pending && !arenaEvent && !tour &&
+          ((!isTitle && (live || (standaloneControls.lateLive && crownLiveChoice))) || standaloneControls.neutralRestore) && <details data-testid="wx-standalone-preparation">
+          <summary style={{minHeight:44}}>{standaloneControls.neutralRestore ? t('Saved ordinary Live plan', 'Сохранённый план обычного Live')
+            : t('Plan for later', 'План на потом')}</summary>
           <p className="x2-small">{t('Save the opponent, tactic and court side. Your current partner and worn kit still apply.',
             'Сохраняются соперник, тактика и сторона. Напарник и экипировка берутся из текущего состава.')}</p>
           {standaloneControls.restore && <button type="button" className="x2-btn is-small" style={{minHeight:44}}
             onClick={standaloneControls.restore.select} data-testid="wx-standalone-restore">
-            {t('Restore vs ', 'Восстановить план против ')}{standaloneControls.restore.rival}
+            {standaloneControls.lateLive ? t('Restore Live plan vs ', 'Восстановить план Live против ')
+              : t('Restore vs ', 'Восстановить план против ')}{standaloneControls.restore.rival}
           </button>}
-          <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}}
-            onClick={standaloneControls.save} data-testid="wx-standalone-save">{t('Save this plan', 'Сохранить этот план')}</button>
+          {standaloneControls.save && <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}}
+            onClick={standaloneControls.save} data-testid="wx-standalone-save">{standaloneControls.lateLive
+            ? t('Save this Live plan', 'Сохранить этот план Live') : t('Save this plan', 'Сохранить этот план')}</button>}
           {standaloneControls.message && <p role="status">{standaloneControls.message === 'saved'
             ? t('Plan saved on this device.', 'План сохранён на этом устройстве.')
             : standaloneControls.message === 'restored' ? t('Plan restored. No match started.', 'План восстановлен. Матч не начат.')

@@ -78,11 +78,13 @@ export function ordinaryBuildPreparation(state:DeltaState, intent:NextMatch|null
 }
 
 /** A separate local preference, never the automatic tab-local detour. */
-export function standaloneLivePreparation(state: DeltaState, candidate?: PreparationTarget, explicitChoice?: MatchChoice): PreparationTarget | undefined {
+export function standaloneLivePreparation(state: DeltaState, candidate?: PreparationTarget, explicitChoice?: MatchChoice,
+  postCrownLive = false): PreparationTarget | undefined {
   if (!state.development || state.archive?.mode !== 'sport-stable' || !candidate || candidate.development !== 'live' || candidate.champion || !candidate.plan ||
       (explicitChoice && (explicitChoice.kind !== 'ordinary' || explicitChoice.name !== candidate.rival)) ||
       state.trialPartner || state.tour?.active || state.training || state.development?.home || state.development?.coach ||
-      !preparationChoice(state, candidate, true)) return;
+      (state.cleared >= FRONTIERS.length && (!postCrownLive || !candidate.side || !postCrownOrdinaryLivePair(state, candidate.rival))) ||
+      !preparationChoice(state, candidate, true, postCrownLive)) return;
   return candidate;
 }
 
