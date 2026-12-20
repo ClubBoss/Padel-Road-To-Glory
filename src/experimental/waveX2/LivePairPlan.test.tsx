@@ -57,7 +57,7 @@ describe('Live Matchday pair plan', () => {
     expect(await authority.read(fresh.row.careerId)).toEqual(fresh.row);
   });
 
-  it('keeps the existing Crown Quick action and offers Live only for a checked ordinary intent', async () => {
+  it('prioritizes checked ordinary Crown Live while keeping Quick and all other routes intact', async () => {
     const { fresh, authority } = await createCareer();
     const state = { ...fresh.save.delta, cleared: 4, titles: 4, localWins: 0 };
     const ordinary = matchIntent(state, { kind: 'ordinary', name: 'Bruno & Alba' })!;
@@ -67,7 +67,12 @@ describe('Live Matchday pair plan', () => {
     const html = render(props);
     expect(html).toContain(live);
     expect(html).toContain('Play Live set');
-    expect(html).toContain('data-testid="wx-play-event"');
+    const quick = 'data-testid="wx-play-event"';
+    expect(html).toContain(quick);
+    expect(html.indexOf(live)).toBeLessThan(html.indexOf(quick));
+    expect(html).toMatch(/<button[^>]*class="x2-cta is-block"[^>]*data-testid="wx-post-crown-live"/);
+    expect(html).toMatch(/<button[^>]*class="x2-btn is-quiet"[^>]*data-testid="wx-play-event"/);
+    expect(render({...props,intent:ordinary})).toMatch(/<button[^>]*class="x2-cta is-block"[^>]*data-testid="wx-play-event"/);
     expect(html).toContain('A win in either mode counts toward Arena qualification.');
     expect(html).toMatch(/data-testid="wx-side-right"[^>]*aria-pressed="true"/);
     const liveButton = html.match(/data-testid="wx-post-crown-live"[^>]*>(.*?)<\/button>/)?.[1];

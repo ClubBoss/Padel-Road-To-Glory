@@ -927,20 +927,24 @@ export function WaveX2Matchday({
                   ? <span>{playLabel}<small data-testid="wx-play-receive">{launchPreparation}</small></span>
                   : playLabel}
               </button>
-            ) : (
-              <button type="button" className="x2-cta is-block" data-testid="wx-play-event" ref={nextPlay} aria-describedby={arenaWinGoal ? "wx-arena-win-progress" : undefined} disabled={disabled || pending || invalid} onClick={() => onQuick(selection)}>
-                <FastForward size={18} aria-hidden="true" />
-                {liveOnly ? t('Quick · classic rules', 'Быстрый · классические правила') : playtest ? t('Quick result', 'Быстрый результат') : arenaEvent ? t('Play cup', 'Играть кубок') : t('Play event set', 'Играть сет')}
-              </button>
-            )}
-            {crownLiveChoice && (
-              <button type="button" className="x2-btn" data-testid="wx-post-crown-live"
+            ) : crownLiveChoice ? (
+              <button type="button" className="x2-cta is-block" data-testid="wx-post-crown-live" ref={nextPlay}
                 style={{ minHeight: 44 }} aria-describedby={arenaWinGoal ? "wx-arena-win-progress" : undefined}
                 disabled={disabled || pending || invalid} onClick={() => onPlay(selection, undefined, true)}>
                 <Play size={15} aria-hidden="true" />
                 {pending ? t('Heading to court…', 'Выходим на корт…') : <>
                   {t('Play Live set', 'Играть сет на корте')}{receiveLabel && <> · {receiveLabel}</>}
                 </>}
+              </button>
+            ) : null}
+            {!live && (
+              <button type="button" className={crownLiveChoice ? 'x2-btn is-quiet' : 'x2-cta is-block'}
+                data-testid="wx-play-event" ref={crownLiveChoice ? undefined : nextPlay}
+                style={crownLiveChoice ? { minHeight:44 } : undefined}
+                aria-describedby={arenaWinGoal ? "wx-arena-win-progress" : undefined}
+                disabled={disabled || pending || invalid} onClick={() => onQuick(selection)}>
+                <FastForward size={18} aria-hidden="true" />
+                {liveOnly ? t('Quick · classic rules', 'Быстрый · классические правила') : playtest ? t('Quick result', 'Быстрый результат') : arenaEvent ? t('Play cup', 'Играть кубок') : t('Play event set', 'Играть сет')}
               </button>
             )}
             {showSessionNote && <p className="x2-small" id="wx-live-session-note" data-testid="wx-live-session-note">
