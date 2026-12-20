@@ -1,9 +1,9 @@
 import { effortRank, type RpgState } from '../../lib/legacies/progression';
 import type { PrimaryAxisId } from '../../core/types';
-import { advanceDevelopment, AXES, type EffortCurve, type Program } from '../v10c/development';
+import { advanceDevelopment, AXES, FOCUSED_HOME_MS, type EffortCurve, type Program } from '../v10c/development';
 import type { DeltaState } from '../w19/deltaEngine';
 
-export type DrillReceipt = { axis: PrimaryAxisId | 'endurance'; gain: number; effort: number };
+export type DrillReceipt = { axis: PrimaryAxisId | 'endurance'; gain: number; effort: number; parkedCoach?: { career:number; seq:number; home:Program } };
 
 /** Never infer +1 from a disappearing timer (it might be a user cancellation).
  * Use the actual development projection to identify the committed change.
@@ -23,6 +23,26 @@ export function completedDrill(before: DeltaState, after: DeltaState, curve?: Ef
   if (!gain && now.effort[axis] === prev.effort[axis]) return;
   const bonus = curve ? ended.reduce((n,p) => n+Math.max(0, Math.floor(curve.bonus(p, p === prev.home ? 'home' : 'coach'))),0) : 0;
   return { axis, gain, effort: ended.reduce((n,p) => n+p.effort,0) + bonus };
+}
+
+function sameParkedFocus(a?: Program | null, b?: Program | null) {
+  return Boolean(a?.paused && b?.paused && a.axis===b.axis && a.remainingMs===b.remainingMs &&
+    a.durationMs===b.durationMs && a.effort===b.effort && a.drillId===b.drillId);
+}
+
+export function completedParkedCoach(before: DeltaState, after: DeltaState, curve?: EffortCurve): DrillReceipt | undefined {
+  const home = before.development?.home;
+  if (!home || home.durationMs!==FOCUSED_HOME_MS || !before.development?.coach || before.training || after.training || after.development?.coach ||
+      before.athlete.createdAtMs!==after.athlete.createdAtMs ||
+      !sameParkedFocus(home,after.development?.home)) return;
+  const receipt = completedDrill(before,after,curve);
+  return receipt && {...receipt,parkedCoach:{career:after.athlete.createdAtMs,seq:after.matchSeq,home}};
+}
+
+export function parkedCoachReceiptVisible(state: DeltaState, receipt?: DrillReceipt) {
+  const mark=receipt?.parkedCoach;
+  return Boolean(mark && !state.draft && !state.training && !state.development?.coach &&
+    state.athlete.createdAtMs===mark.career && state.matchSeq===mark.seq && sameParkedFocus(mark.home,state.development?.home));
 }
 
 export type EarthDrillState = { rpg: RpgState; sessionId?: string };

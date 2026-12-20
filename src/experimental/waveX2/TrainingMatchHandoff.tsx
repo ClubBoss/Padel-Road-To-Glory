@@ -1,4 +1,5 @@
-import type { DrillReceipt } from './drillProgress';
+import { parkedCoachReceiptVisible, type DrillReceipt } from './drillProgress';
+import type { DeltaState } from '../w19/deltaEngine';
 import { AXIS, type T } from './waveX2Model';
 
 export type TrainingMatchTarget = { rival: string; mode?: 'live' | 'quick'; open: (keyboard: boolean) => void };
@@ -50,4 +51,13 @@ export function TrainingMatchHandoff({ receipt, target, continuation, t, ru }: {
       </div>}
     </section>
   );
+}
+
+export function ParkedCoachReceipt({state,receipt,t,ru}: {state:DeltaState;receipt?:DrillReceipt;t:T;ru:boolean}) {
+  if (!receipt || receipt.axis==='endurance' || !parkedCoachReceiptVisible(state,receipt)) return null;
+  const axis=AXIS[ru ? 'ru' : 'en'][receipt.axis];
+  return <p className="x2-small" role="status" data-testid="wx-parked-coach-receipt">
+    {t(`Coach complete · ${axis}: +${receipt.effort} effort`, `Тренер: занятие завершено · ${axis}: +${receipt.effort} усилий`)}
+    {receipt.gain > 0 && t(` · rank +${receipt.gain}`, ` · ранг +${receipt.gain}`)}
+  </p>;
 }

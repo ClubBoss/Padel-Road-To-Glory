@@ -8,8 +8,8 @@ import {
 } from '../v10c/development';
 import type { DeltaState } from '../w19/deltaEngine';
 import { AXIS, trainingClock, type T } from './waveX2Model';
-import type { TrainingMatchTarget } from './TrainingMatchHandoff';
-import { completedDrill, completedEarthDrill, type DrillReceipt, type EarthDrillState } from './drillProgress';
+import { ParkedCoachReceipt, type TrainingMatchTarget } from './TrainingMatchHandoff';
+import { completedDrill, completedEarthDrill, completedParkedCoach, parkedCoachReceiptVisible, type DrillReceipt, type EarthDrillState } from './drillProgress';
 import { ALEX_X3_BUST_THUMB } from '../waveX3/waveX3Assets';
 import { permanentRank, type RpgState } from '../../lib/legacies/progression';
 import './homeDrill.css';
@@ -21,16 +21,19 @@ export function useDrillReceipt(state: DeltaState, enabled: boolean, curve?: Eff
   useEffect(() => {
     const old = previous.current, current = rpg && { rpg, sessionId };
     previous.current = { state, earth: current };
-    if (!enabled || state.draft || state.training || state.development?.coach || state.development?.home || sessionId ||
+    if (!enabled || state.draft || state.training || state.development?.coach || (state.development?.home && !state.development.home.paused) || sessionId ||
         old.state.athlete.createdAtMs !== state.athlete.createdAtMs || old.state.matchSeq !== state.matchSeq) {
       setReceipt(undefined);
+    } else if (state.development?.home?.paused) {
+      const completed=completedParkedCoach(old.state,state,curve);
+      setReceipt(currentReceipt => completed ?? (parkedCoachReceiptVisible(state,currentReceipt) ? currentReceipt : undefined));
     } else if (old.earth?.sessionId) {
       setReceipt(completedEarthDrill(old.state, state, old.earth, current));
     } else if (old.state !== state && (old.state.development?.coach || old.state.development?.home)) {
       setReceipt(completedDrill(old.state, state, curve));
     }
   }, [enabled, state, curve, rpg, sessionId]);
-  return enabled ? receipt : undefined;
+  return enabled && (!receipt?.parkedCoach || parkedCoachReceiptVisible(state,receipt)) ? receipt : undefined;
 }
 
 /** Resolve only the committed new plan, not a no-op or a different saved career. */
@@ -156,6 +159,7 @@ export function HomeDrill({curve, rpg, earthSeconds, completeRpg, nextTrainingUx
           {comparePrograms && developed > 0 && <> · {t(`Development +${developed}`, `Развитие +${developed}`)}</>}</small>
       </div>
       {program ? <>
+        {nextTrainingUx && !earthRunning && <ParkedCoachReceipt state={state} receipt={receipt} t={t} ru={ru} />}
         <div className="hd-timer" data-testid="hd-timer">
           <strong>{stoppedClock ? trainingClock(state,program,t) + (nextTrainingUx ? ' · ' + clock : '') : clock}</strong>
           <span>{capped ? t('Max','Макс') : t(`+${completion} effort on completion`,`+${completion} усилий по завершении`)}</span>

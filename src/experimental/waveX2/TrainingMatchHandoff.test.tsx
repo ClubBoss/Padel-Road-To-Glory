@@ -1,7 +1,9 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
-import { startHomeProgram } from '../v10c/development';
+import { advanceDevelopment, startCoach, startHomeProgram, toggleHomeProgram } from '../v10c/development';
+import { completedParkedCoach, parkedCoachReceiptVisible } from './drillProgress';
+import { HomeDrill } from './HomeDrill';
 import { WaveX2Home } from './WaveX2Home';
 import { WaveX2Athlete } from './WaveX2Athlete';
 
@@ -141,4 +143,35 @@ it('keeps a completed drill actionable on Clubhouse Home even without an eligibl
     {...opts,drillReceipt:{axis:'endurance' as const,gain:0,effort:19}},
     {...opts,drillReceipt:undefined},
   ]) expect(home(blocked)).not.toContain('training-review-axis');
+});
+
+it('keeps the verified Coach credit visible beside the unchanged parked Focus and never offers a new setup', () => {
+  const focus = toggleHomeProgram(startHomeProgram(state, 'power', true));
+  const coaching = startCoach(focus, 'control');
+  const saved = advanceDevelopment(coaching, 30_000, false);
+  expect(saved.development?.home).toEqual(focus.development?.home);
+  expect(saved.development?.home?.paused).toBe(true);
+  const receipt = completedParkedCoach(coaching, saved);
+  expect(receipt).toMatchObject({axis:'control', effort:24});
+  expect(completedParkedCoach(saved,saved)).toBeUndefined();
+  const shortCoach = startCoach(toggleHomeProgram(startHomeProgram(state,'power')),'control');
+  expect(completedParkedCoach(shortCoach,advanceDevelopment(shortCoach,30_000,false))).toBeUndefined();
+  expect(completedParkedCoach(coaching,{...saved,development:{...saved.development!,effort:coaching.development!.effort}})).toBeUndefined();
+  expect(completedParkedCoach(coaching,toggleHomeProgram(saved))).toBeUndefined();
+  expect(parkedCoachReceiptVisible(saved,receipt)).toBe(true);
+  expect(parkedCoachReceiptVisible(toggleHomeProgram(saved),receipt)).toBe(false);
+  expect(parkedCoachReceiptVisible(startCoach(saved,'agility'),receipt)).toBe(false);
+  expect(parkedCoachReceiptVisible({...saved,matchSeq:saved.matchSeq+1},receipt)).toBe(false);
+  const changedFocus={...saved,development:{...saved.development!,home:{...saved.development!.home!,remainingMs:123_000}}};
+  expect(parkedCoachReceiptVisible(changedFocus,receipt)).toBe(false);
+  const english = athlete({state:saved,clubhouse:true,drillReceipt:receipt,trainingMatch:handoff});
+  expect(english).toContain('Coach complete · Control: +24 effort');
+  expect(english).toContain('aria-label="Resume"');
+  expect(english).not.toContain('training-match-setup');
+  expect(athlete({state:toggleHomeProgram(saved),clubhouse:true,drillReceipt:receipt})).not.toContain('Coach complete');
+  const sheet=renderToStaticMarkup(<HomeDrill state={saved} ru t={ru} open nextTrainingUx disabled={false} receipt={receipt}
+    onClose={noOp} onTrain={noOp} onCoach={noOp} onToggle={noOp} onStop={noOp} onOptions={noOp} />);
+  expect(sheet).toContain('Тренер: занятие завершено · Контроль: +24 усилий');
+  expect(sheet).toContain('Продолжить');
+  expect(sheet).not.toContain('hd-decline-practice');
 });

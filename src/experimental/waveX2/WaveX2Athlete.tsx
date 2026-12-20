@@ -29,7 +29,7 @@ import { ALEX_X3_BUST_THUMB, resolveX3EquipmentSlotArt } from '../waveX3/waveX3A
 import { KitIcon, kitSource, partnerPortrait } from './PlaytestKit';
 import { partnerMatchupFit } from './partnerMatchupFit';
 import { AXIS, trainingClock, type T } from './waveX2Model';
-import { TrainingMatchHandoff, type TrainingMatchTarget } from './TrainingMatchHandoff';
+import { ParkedCoachReceipt, TrainingMatchHandoff, type TrainingMatchTarget } from './TrainingMatchHandoff';
 import { AthleteTrainerBudget, type AthleteTrainerBudgetControls } from '../incrementalV02/AthleteTrainerBudget';
 import type { DrillReceipt } from './drillProgress';
 import { requestedTrainingAxis, type TrainingFocusRequest } from './trainingFocus';
@@ -853,6 +853,7 @@ export function WaveX2Athlete({
                 <strong>{t('Drilling', 'Тренировка')}: {AXIS[lang][program.axis]}</strong>
                 <p className="x2-small x2-num">{integrity ? visibleDrillClock(program) : program.paused ? t('Paused', 'Пауза') : `${Math.ceil(program.remainingMs / 1000)}s`} · {convergence ? t(`+${completion} effort on completion`, `+${completion} усилий по завершении`) : <>+{completion}{playtest && t(' effort', ' усилий')}</>}</p>
               </div>
+              {clubhouse && training && !earthActive && <ParkedCoachReceipt state={state} receipt={drillReceipt} t={t} ru={ru} />}
               <div className="x2-row">
                 <button type="button" className="x2-btn is-small" data-testid="wx-home-toggle" style={convergence ? {minHeight:44,minWidth:44} : undefined} disabled={disabled || (training && Boolean(state.draft || state.development?.coach))} onClick={onToggleHomeProgram} aria-label={program.paused ? t('Resume', 'Продолжить') : t('Pause', 'Пауза')}>
                   {program.paused ? <Play size={14} aria-hidden="true" /> : <Pause size={14} aria-hidden="true" />}
