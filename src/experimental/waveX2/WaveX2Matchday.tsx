@@ -388,7 +388,8 @@ export function WaveX2Matchday({
   const showShotRehearsal = Boolean(!releaseQuery?.has('offline') && !releaseQuery?.has('localoffline') && freshMatchup && matchProgram && !invalid && !disabled && !pending &&
     !allCleared && !isTitle && !arenaEvent && !tour && !state.training && !earthRemainingMs && !selection.elite && intent?.live &&
     intent.ordinaryName === rivalName && FRONTIERS[state.cleared]?.ordinaryRivals.some(rival => rival.name === rivalName));
-  const warmup = showShotRehearsal && ownWarmupEnabled(releaseQuery?.toString() ?? '') && livePairRpg
+  const ownWarmupAllowed = showShotRehearsal && ownWarmupEnabled(releaseQuery?.toString() ?? '');
+  const warmup = ownWarmupAllowed && livePairRpg
     ? ownWarmup(state, livePairRpg, rivalName) : undefined;
   const warmupKey = warmup ? JSON.stringify([state.athlete.createdAtMs,state.matchSeq,state.cleared,rivalName,displayPlan,formation?.side,
     warmup.builds.alex,warmup.equipment]) : undefined;
@@ -740,7 +741,7 @@ export function WaveX2Matchday({
             {t('Train before this set', 'Тренировка перед сетом')}
           </button>}
         {matchBuilds && !draft && (live || (crownMasteryKit && crownLiveChoice)) && !invalid && !isTitle && !arenaEvent && !tour && matchBuilds}
-        {matchdayKit && !draft && (live || (crownMasteryKit && crownLiveChoice)) && !invalid && !isTitle && !arenaEvent && !tour && <div data-testid="wx-matchday-kit"><MatchdayKitFittingScope value={{ warmup: showShotRehearsal && livePairRpg ? {
+        {matchdayKit && !draft && (live || (crownMasteryKit && crownLiveChoice)) && !invalid && !isTitle && !arenaEvent && !tour && <div data-testid="wx-matchday-kit"><MatchdayKitFittingScope value={{ warmup: ownWarmupAllowed && livePairRpg ? {
           key: JSON.stringify([state.athlete.createdAtMs, state.matchSeq, state.cleared, rivalName, displayPlan, formation?.side]),
           project: (fitting: KitFitting) => kitWarmup(state, livePairRpg, rivalName, fitting),
         } : undefined }}>{matchdayKit}</MatchdayKitFittingScope></div>}

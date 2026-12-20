@@ -9,7 +9,8 @@ import { PracticePoint } from '../livePractice/simulation';
 import { CandidateCareer } from '../liveSettlement/candidateCareer';
 import { MemoryAuthority } from '../liveSettlement/authority';
 import { preparedLiveSetup } from '../liveSettlement/deltaAdapter';
-import { KitFittingPanel } from './KitFittingPanel';
+import { useContext } from 'react';
+import { KitFittingPanel, MatchdayKitFittingScope } from './KitFittingPanel';
 import { applyKitFitting, createKitComparison, createKitFitting, nextComparedKit } from './kitFitting';
 import { WaveX2Matchday } from './WaveX2Matchday';
 import { matchIntent } from './waveX2Model';
@@ -163,6 +164,27 @@ describe('Live Matchday pair plan', () => {
     expect(confirm).not.toHaveBeenCalled();
     expect(select).not.toHaveBeenCalled();
     expect(await authority.read(fresh.row.careerId)).toEqual(fresh.row);
+  });
+
+  it('only adds owned-kit practice inside the existing own-warmup opt-in', async () => {
+    const {fresh} = await createCareer();
+    const base = fresh.save.delta;
+    const state = {...base,cleared:1,matchSeq:1};
+    const intent = matchIntent(state,{kind:'ordinary',name:'Lina & Hugo'})!;
+    function Probe() {
+      const scope = useContext(MatchdayKitFittingScope);
+      return <span data-test-warmup={scope?.warmup ? 'enabled' : 'off'} />;
+    }
+    const props = {state,intent,matchdayKit:<Probe/>,clubhouse:true,premiumProgram:true};
+    try {
+      for (const search of ['', '?ownWarmup1=1&ownWarmup1=1','?ownWarmup1=1&proof=1',
+        '?ownWarmup1=1&offline=1','?ownWarmup1=1&mode=set']) {
+        vi.stubGlobal('location',{search});
+        expect(render(props,control)).toContain('data-test-warmup="off"');
+      }
+      vi.stubGlobal('location',{search:'?ownWarmup1=1'});
+      expect(render(props,control)).toContain('data-test-warmup="enabled"');
+    } finally { vi.unstubAllGlobals(); }
   });
 
   it('offers two deliberate detached roles for the actual selected Mateo only', async () => {
