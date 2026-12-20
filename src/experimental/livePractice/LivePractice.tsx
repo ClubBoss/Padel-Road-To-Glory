@@ -26,7 +26,7 @@ import { frozenCourtBrief, frozenCourtPartner } from './frozenCourtBrief';
 import { FrozenCourtPausePortrait } from './FrozenCourtPausePortrait';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { readyServiceMarker } from '../integratedMatch/readyServiceMarker';
-import { appliedNetRush, appliedSoftAngle, clearSurfaceCueAtContact, clubhouseGlassCue, fastAutoTouchHint, heldAimHoldCue, isManualReturnCue, isResolvedSwingCue, liveRallyCounterVisible, liveReadoutPriority, manualHandoffReadout, manualReturnCue, mergeShotCueActor, missedSwingCue, rallyShotCue, surfaceCueSubordinatedToManual } from './clubhouseLiveCue';
+import { appliedNetRush, appliedSoftAngle, clearPriorFlightCueAtContact, clubhouseGlassCue, fastAutoTouchHint, heldAimHoldCue, isManualReturnCue, isResolvedSwingCue, liveRallyCounterVisible, liveReadoutPriority, manualHandoffReadout, manualReturnCue, mergeShotCueActor, missedSwingCue, rallyShotCue, surfaceCueSubordinatedToManual } from './clubhouseLiveCue';
 import { wrapCourtSettingsFocus } from './courtSettingsFocus';
 import { courtPauseFocusTarget, type CourtPauseFocusIntent } from './courtPauseFocus';
 import { PremiumScore, scoreBeat } from './PremiumScore';
@@ -972,7 +972,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             } else if (event.surface === 'glass' && event.wall?.startsWith('rear') && !point.result) showCue('rearGlass', 85);
           }
           if (event.kind === 'whiff') showCue(missedSwingCue(event, clubhouseHud), 85);
-          if (clubhousePresentation && clearSurfaceCueAtContact(display.cue, event)) {
+          if ((clubhousePresentation || courtVenue) && clearPriorFlightCueAtContact(display.cue, event, Boolean(courtVenue))) {
             update({ cue: undefined, cueTier: undefined });
           }
           if (courtVenue && event.kind === 'stroke' && display.shotActor)

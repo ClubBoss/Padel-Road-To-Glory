@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PracticePoint, RACKET_CONVERGENCE_V1 } from "./simulation";
 
-import { appliedNetRush, clubhouseGlassCue, clearSurfaceCueAtContact, fastAutoTouchHint, appliedSoftAngle, heldAimHoldCue, isManualResolutionCue, isResolvedSwingCue, liveRallyCounterVisible, liveReadoutPriority, manualHandoffReadout, manualReturnCue, mergeShotCueActor, missedSwingCue, rallyShotCue, surfaceCueSubordinatedToManual } from './clubhouseLiveCue';
+import { appliedNetRush, clubhouseGlassCue, clearPriorFlightCueAtContact, fastAutoTouchHint, appliedSoftAngle, heldAimHoldCue, isManualResolutionCue, isResolvedSwingCue, liveRallyCounterVisible, liveReadoutPriority, manualHandoffReadout, manualReturnCue, mergeShotCueActor, missedSwingCue, rallyShotCue, surfaceCueSubordinatedToManual } from './clubhouseLiveCue';
 
 describe('Clubhouse live readout', () => {
   it('shows a real missed or downgraded swing in the existing cue slot rather than held aim', () => {
@@ -127,11 +127,25 @@ describe('actual glass rebounds in the compact live readout', () => {
     const stroke = { kind:'stroke', tick:30, actor:'alex', action:'forehand', x:0, y:.6, z:7,
       reach:.4, incoming:8, speed:16, stretch:.2, offGlass:false } as const;
     for (const cue of ['floor','rearGlass','sideGlass','recovery']) {
-      expect(clearSurfaceCueAtContact(cue, stroke)).toBe(true);
-      expect(clearSurfaceCueAtContact(cue, {...glass,tick:30})).toBe(false);
+      expect(clearPriorFlightCueAtContact(cue, stroke)).toBe(true);
+      expect(clearPriorFlightCueAtContact(cue, {...glass,tick:30})).toBe(false);
     }
-    expect(clearSurfaceCueAtContact('softAngle', stroke)).toBe(false);
-    expect(clearSurfaceCueAtContact('manualReturn', stroke)).toBe(false);
+    expect(clearPriorFlightCueAtContact('softAngle', stroke)).toBe(false);
+    expect(clearPriorFlightCueAtContact('manualReturn', stroke)).toBe(false);
+  });
+
+  it('retires the prior technique on the next ordinary contact, even one without a named shot cue', () => {
+    const reply = { kind:'stroke', tick:30, actor:'mia', action:'forehand', x:0, y:.6, z:-7,
+      reach:.4, incoming:8, speed:16, stretch:.2, offGlass:false } as const;
+    expect(rallyShotCue(reply, true, false)).toBeUndefined();
+    for (const technique of ['softAngle', 'netRush']) {
+      expect(clearPriorFlightCueAtContact(technique, reply, true)).toBe(true);
+      expect(clearPriorFlightCueAtContact(technique, {...reply, actor:'mateo'}, true)).toBe(true);
+      expect(clearPriorFlightCueAtContact(technique, {...glass, tick:29}, true)).toBe(false);
+      expect(clearPriorFlightCueAtContact(technique, reply, false)).toBe(false);
+    }
+    expect(clearPriorFlightCueAtContact('swingOutOfReach', reply, true)).toBe(false);
+    expect(clearPriorFlightCueAtContact('downgrade', reply, true)).toBe(false);
   });
 });
 
@@ -144,7 +158,7 @@ it('uses existing glass practice seed 8 to witness side rebounds and a new conta
     const before = point.events.length;
     point.step(null);
     for (const event of point.events.slice(before)) {
-      if (clearSurfaceCueAtContact(cue, event)) {
+      if (clearPriorFlightCueAtContact(cue, event)) {
         cue = undefined;
         nextContact = true;
       }

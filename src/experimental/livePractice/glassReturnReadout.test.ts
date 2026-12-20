@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { LoadedSetup } from './careerSetup';
 import { glassReturnActor, glassReturnName, mergeGlassReturnActor } from './glassReturnReadout';
-import { clearSurfaceCueAtContact, clubhouseGlassCue, liveReadoutPriority } from './clubhouseLiveCue';
+import { clearPriorFlightCueAtContact, clubhouseGlassCue, liveReadoutPriority } from './clubhouseLiveCue';
 import type { PracticeEvent } from './simulation';
 
 // Extracted from 6cdae4e ordinary natural 1× EN320 settled trajectory evidence,
@@ -113,7 +113,7 @@ describe('single ordinary glass-return HUD attribution',()=>{
     const previous=mergeGlassReturnActor(undefined,{cue:'recovery',glassActor:glassReturnActor(rear.stroke,true,false)});
     expect(previous).toBe('mateo');
     expect(mergeGlassReturnActor(previous,{phase:'live'})).toBe('mateo');
-    expect(clearSurfaceCueAtContact('recovery',side.stroke)).toBe(true);
+    expect(clearPriorFlightCueAtContact('recovery',side.stroke)).toBe(true);
     for(const next of [{cue:undefined},{cue:'recovery'},{cue:'smash'},{cue:'manualLob'},{phase:'paused'},{phase:'ready'},{phase:'ended'},{phase:'error'}]){
       expect(mergeGlassReturnActor(previous,next)).toBeUndefined();
     }

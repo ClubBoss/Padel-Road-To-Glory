@@ -7,9 +7,10 @@ export function clubhouseGlassCue(event: Extract<PracticeEvent, { kind: 'surface
   if (event.wall === 'rear_near' || event.wall === 'rear_far') return 'rearGlass';
 }
 
-/** A new contact owns the next flight, so don't leave the previous bounce on screen. */
-export function clearSurfaceCueAtContact(cue: string | undefined, event: PracticeEvent) {
-  return event.kind === 'stroke' && (cue === 'floor' || cue === 'rearGlass' || cue === 'sideGlass' || cue === 'recovery');
+/** A new contact owns the next flight. On ordinary Live this also retires the previous technique badge. */
+export function clearPriorFlightCueAtContact(cue: string | undefined, event: PracticeEvent, ordinaryLive = false) {
+  return event.kind === 'stroke' && (cue === 'floor' || cue === 'rearGlass' || cue === 'sideGlass' || cue === 'recovery' ||
+    (ordinaryLive && (cue === 'softAngle' || cue === 'netRush')));
 }
 
 /** A committed swing has resolved; held intent must not cover its result. */
