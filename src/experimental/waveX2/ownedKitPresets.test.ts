@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
-import { applyKitFitting, createKitFitting, kitFittingPreview } from './kitFitting';
+import { applyKitFitting, createKitComparison, createKitFitting, kitFittingPreview, nextComparedKit } from './kitFitting';
 import { readKitPresets, readStoredKitPresets, saveKitPreset, reviewKitPreset, reviewOlderKitWithNewGear } from './ownedKitPresets';
 
 const A = {overgrip:'1:overgrip:rare', shorts:'2:shorts:rare'} as const;
@@ -74,6 +74,21 @@ describe('two retained owned match kits',()=>{
     expect(reviewOlderKitWithNewGear(grown,A)).toBeUndefined(); // No change; not a fitting.
     expect(reviewOlderKitWithNewGear({...grown,draft:{} as NonNullable<typeof grown.draft>},B)).toBeUndefined();
     expect(reviewOlderKitWithNewGear({...grown,archive:{...grown.archive,owned:grown.archive.owned.filter(item=>item!==B.shorts)}},B)).toBeUndefined();
+  });
+
+  it('keeps an older kit comparison ordinary-only when swapping back',()=>{
+    const s=fixture();
+    const shoes = '1:shoes:common' as const;
+    const grown={...s,archive:{...s.archive!,owned:[...s.archive!.owned,shoes],equipped:{...A,shoes}}};
+    const {fitting}=reviewOlderKitWithNewGear(grown,B)!;
+    const comparison=createKitComparison(grown,fitting)!;
+    const fitted=applyKitFitting(grown,fitting);
+    const swap=nextComparedKit(fitted,comparison)!;
+    expect(swap.fitting.scope).toBe('ordinary-collection');
+    expect(applyKitFitting(fitted,swap.fitting).archive?.equipped).toEqual({...A,shoes});
+    const research={...fitted,sportResearch:'durable-arena' as const};
+    expect(nextComparedKit(research,comparison)).toBeUndefined();
+    expect(applyKitFitting(research,swap.fitting)).toBe(research);
   });
 
   it('fails closed on pending or unverified preparations, corrupt preferences and denied storage',()=>{

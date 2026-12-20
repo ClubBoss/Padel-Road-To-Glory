@@ -99,7 +99,7 @@ export function nextComparedKit(state: DeltaState, pair: KitComparison) {
     if (!replacement) return;
     changes[slot] = replacement;
   }
-  const fitting = createKitFitting(state, changes);
+  const fitting = createKitFitting(state, changes, pair.origin.scope);
   return fitting ? { fitting, destination } : undefined;
 }
 
