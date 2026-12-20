@@ -254,6 +254,7 @@ export type CrownMentorChoices = Readonly<{
 
 export type PostCrownRivalPreparation = Readonly<{
   canPrepare: (rival: string) => boolean;
+  development?: { rival:string; matchId:string; axis:'agility'|'endurance'; open:(keyboard:boolean)=>void };
   open: (rival: string, keyboard: boolean) => void;
 }>;
 
@@ -280,6 +281,9 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
   const latest = chronicle.latest;
   const crownRecall = latest?.ordinary && !disabled && !state.draft && !state.tour?.active && !state.trialPartner &&
     postCrownRivalPreparation?.canPrepare(latest.rival) ? latest.rival : undefined;
+  const candidateDevelopment = postCrownRivalPreparation?.development;
+  const chronicleDevelopment = crownRecall && latest?.won && candidateDevelopment?.rival===crownRecall &&
+    candidateDevelopment.matchId===latestCareerLiveRecord?.matchId ? candidateDevelopment : undefined;
   const clubs = worldBook(state, ru);
   const reached = clubs.flatMap(c => c.pairs);
   const met = reached.filter(p => p.record).length;
@@ -368,6 +372,13 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
         {crownRecall && postCrownRivalPreparation && <button type="button" className="x2-btn is-small lw-action-btn" style={{minHeight:44}}
           data-testid="lw-chronicle-prepare" onClick={event=>postCrownRivalPreparation.open(crownRecall,event.detail===0)}>
           {t(`Prepare Live vs ${crownRecall}`, `Подготовка к Live против ${crownRecall}`)}
+        </button>}
+        {chronicleDevelopment && <button type="button" className="x2-btn is-small lw-action-btn" style={{minHeight:44}}
+          data-testid="lw-chronicle-training" data-axis={chronicleDevelopment.axis}
+          onClick={event=>chronicleDevelopment.open(event.detail===0)}>
+          {chronicleDevelopment.axis==='agility'
+            ? t('Review movement for this setup', 'Подготовка движения к этому сету')
+            : t('Review endurance for this setup', 'Выносливость к этому сету')}
         </button>}
       </details>
       {showSeason && <SeasonCard state={state} ru={ru} t={t} onPreparePair={onPreparePair} disabled={disabled} />}

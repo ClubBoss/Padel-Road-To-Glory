@@ -5,6 +5,7 @@ import { createArchiveCareer } from '../v10g/sportFirst';
 import { initializeFunctionalWorld, recordCareerWorld } from '../v10d/career';
 import { incExtension } from '../incrementalV02/extension';
 import { wrapCandidate } from '../liveSettlement/candidateSave';
+import { chronicleWinningRound } from './careerChronicle';
 import { crownRivalPreparation } from './crownRivalPreparation';
 import { WorldBook } from './LivingWorld';
 
@@ -55,5 +56,34 @@ it('shows earned honors and honest imported history, using the existing validate
     .not.toContain('data-testid="lw-chronicle-prepare"');
   expect(render({state:late,latestCareerLiveRecord:live})).not.toContain('data-testid="lw-chronicle-prepare"');
   expect(JSON.stringify(late)).toBe(before);
+  expect(open).not.toHaveBeenCalled();
+});
+
+it('offers existing setup-linked development alongside the guarded rematch only for the recorded win',()=>{
+  const start=incExtension('phase2-200',2).prepareInitial!(wrapCandidate(fresh)).delta;
+  const crownRival='Santi & Clara';
+  const initial={...start,matchSeq:12,wins:9,cleared:4,titles:4};
+  const late={...initial,world:recordCareerWorld(initial,crownRival,false,true)};
+  const live={...record,slot:'1000:delta:12',
+    setup:{...record.setup,rivalName:crownRival,frontierIndex:3,seq:12,seed:'1000:delta:12',
+      courtSideV1:'right' as const,styles:{near:'attacking' as const,far:'balanced' as const}},
+    outcome:{...record.outcome,winner:'near' as const,finalScore:{...record.outcome.finalScore,gamesPlayer:4,gamesOpponent:2,setsWonPlayer:1,setsWonOpponent:0}}};
+  const round={rival:crownRival,seq:12,matchId:live.matchId,side:'right' as const,plan:'net_pressure' as const,angle:0,rush:0} as const;
+  const book={version:1 as const,career:'1000',startedAfter:10,rounds:[round]};
+  expect(chronicleWinningRound(late,live,book)).toBe(round);
+  expect(chronicleWinningRound(late,live,{...book,career:'different'})).toBeUndefined();
+  expect(chronicleWinningRound(late,live,{...book,rounds:[{...round,matchId:'older'}]})).toBeUndefined();
+  expect(chronicleWinningRound(late,live,{...book,rounds:[{...round,side:'left'}]})).toBeUndefined();
+  expect(chronicleWinningRound(late,live,{...book,rounds:[{...round,plan:'balanced'}]})).toBeUndefined();
+  const open=vi.fn();
+  const controls={canPrepare:()=>true,open,development:{rival:crownRival,matchId:live.matchId,axis:'endurance' as const,open}};
+  const html=render({state:late,latestCareerLiveRecord:live,postCrownRivalPreparation:controls});
+  expect(html).toContain('data-testid="lw-chronicle-training" data-axis="endurance"');
+  expect(html).toContain('Review endurance for this setup');
+  expect(html).toContain('Prepare Live vs Santi &amp; Clara');
+  expect(render({state:late,latestCareerLiveRecord:{...live,matchId:'another'},postCrownRivalPreparation:controls}))
+    .not.toContain('lw-chronicle-training');
+  expect(render({state:late,latestCareerLiveRecord:live,postCrownRivalPreparation:{...controls,canPrepare:()=>false}}))
+    .not.toContain('lw-chronicle-training');
   expect(open).not.toHaveBeenCalled();
 });

@@ -1,3 +1,5 @@
+import { styleForPlan } from '../livePractice/sportingSetup';
+import type { CrownMastery } from './crownMastery';
 import type { LiveMatchRecord } from '../liveSettlement/record';
 import { earnedHonors } from '../livingCareerV05/livingV05';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
@@ -39,4 +41,14 @@ export function careerChronicle(state: DeltaState, live?: LiveMatchRecord) {
   const imported=state.world?.importedSets;
   return {total,imported:Number.isSafeInteger(imported) && imported!>0 ? imported : undefined,
     honors:earnedHonors(state),latest:total ? latestSet(state,live) : undefined};
+}
+
+
+export function chronicleWinningRound(state: DeltaState, live: LiveMatchRecord | undefined, book: CrownMastery | undefined) {
+  const last=latestSet(state,live);
+  if (!last?.ordinary || !last.won || !live || state.last || state.cleared!==FRONTIERS.length ||
+      book?.career!==String(state.athlete.createdAtMs)) return;
+  return book.rounds.find(round=>round.seq===state.matchSeq && round.seq>book.startedAfter &&
+    round.matchId===live.matchId && round.rival===last.rival && round.side===live.setup.courtSideV1 &&
+    styleForPlan(round.plan)===live.setup.styles.near);
 }

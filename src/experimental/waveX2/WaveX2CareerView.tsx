@@ -17,6 +17,7 @@ import type { VerifiedTrialPartner } from '../liveSettlement/verifiedTrialPartne
 import { trialResultTarget } from './trialResultTarget';
 import { applyPastSeriesCase, pastSeriesCaseEnabled } from './pastSeriesCase';
 import { CrownMasteryCard } from '../livingWorld7/CrownMasteryCard';
+import { chronicleWinningRound } from '../livingWorld7/careerChronicle';
 import { crownTrainingRecall } from '../livingWorld7/crownTrainingRecall';
 import type { CrownMasteryRound } from '../livingWorld7/crownMastery';
 import type { CrownDisciplineProof } from '../livingWorld7/crownDisciplines';
@@ -1382,6 +1383,16 @@ export function WaveX2CareerView({
     ? crownTrainingRecall(state,crownMastery.book,round,convergence.rpg,{
         sideEnabled:Boolean(courtSideEnabled),earthAvailable:earthGoalForMatch!==undefined,remembered:preparation,
       }) : undefined;
+  function openWinningTraining(round:CrownMasteryRound, keyboard:boolean) {
+    if (matchdayKitWrite.current || quickBusy.current) return;
+    const review=reviewWinningTraining(round);
+    if (!review) return;
+    setPlan(review.target.plan);
+    if (courtSideEnabled) setCourtSide(review.target.side);
+    rememberPreparation(review.target);
+    setTrainingFocusRequest({axis:review.axis,keyboard});
+    go('athlete','training');
+  }
   function reviewRouteAvailable() {
     return !disabled && !pendingPlay && !onReopen && !problemText && !modal && !state.draft && !state.tour?.active;
   }
@@ -1696,6 +1707,9 @@ export function WaveX2CareerView({
     ? (rival:string) => crownRivalPreparation(state,rival,{plan,side:courtSide,sideEnabled:Boolean(courtSideEnabled),
         selected:choice,remembered:preparation})
     : undefined;
+  const winningChronicleRound = chronicleWinningRound(state,liveRecord,crownMastery?.book);
+  const chronicleDevelopment = winningChronicleRound && prepareWorldCrownRival?.(winningChronicleRound.rival)
+    ? reviewWinningTraining(winningChronicleRound) : undefined;
   const reviewCrownMentor = (school:string) => crownMentorReady
     ? crownMentorPreparation(state,school,matchdayIntent,selectedMentorSide,preparation) : undefined;
   const crownMentorVisits=tab==='career' ? ['kiln','bedrock'].flatMap(school=> {
@@ -2406,6 +2420,14 @@ export function WaveX2CareerView({
             } : undefined}
             postCrownRivalPreparation={prepareWorldCrownRival ? {
               canPrepare: rival => Boolean(prepareWorldCrownRival(rival)),
+              development: winningChronicleRound && chronicleDevelopment ? {
+                rival:winningChronicleRound.rival, matchId:winningChronicleRound.matchId, axis:chronicleDevelopment.axis,
+                open:keyboard=>{
+                  const round=chronicleWinningRound(state,liveRecord,crownMastery?.book);
+                  if (round && round===winningChronicleRound && prepareWorldCrownRival(round.rival))
+                    openWinningTraining(round,keyboard);
+                },
+              } : undefined,
               open: (rival,keyboard) => {
                 if (matchdayKitWrite.current || quickBusy.current) return;
                 const target=prepareWorldCrownRival(rival);
@@ -2461,16 +2483,7 @@ export function WaveX2CareerView({
               ? <CrownMasteryCard t={t} ru={ru} book={crownMastery.book}
                   available={Boolean(crownMastery.available && postCrownLive && !disabled && !pendingPlay && !modal && preparationNamespace)}
                   start={crownMastery.start} prepare={prepareCrownMasteryRival}
-                  training={{axis: round=>reviewWinningTraining(round)?.axis,open:(round,keyboard)=> {
-                    if (matchdayKitWrite.current || quickBusy.current) return;
-                    const review=reviewWinningTraining(round);
-                    if (!review) return;
-                    setPlan(review.target.plan);
-                    if (courtSideEnabled) setCourtSide(review.target.side);
-                    rememberPreparation(review.target);
-                    setTrainingFocusRequest({axis:review.axis,keyboard});
-                    go('athlete','training');
-                  }}}
+                  training={{axis: round=>reviewWinningTraining(round)?.axis,open:openWinningTraining}}
                   discipline={convergence ? {rpg:convergence.rpg,prepare:prepareCrownDiscipline,
                     review: keyboard=>goFromControl('athlete',keyboard,'talents'),
                     airComparison: airComparison && careerBuildNamespace && preparationNamespace && developmentPreparationEnabled
