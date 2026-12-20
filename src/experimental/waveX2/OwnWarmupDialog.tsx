@@ -1,3 +1,4 @@
+import { isNetRushWarmup } from '../livePractice/netRushWarmup';
 import { partnerWarmupName, type PartnerWarmupRole } from '../livePractice/partnerWarmup';
 import { lazy, Suspense, useLayoutEffect, useRef } from 'react';
 import { isRacketModelV2 } from '../bplus/racketChoiceV1';
@@ -13,6 +14,7 @@ export function OwnWarmupDialog({ loaded, locale, close, partnerRole, contactDri
   const ru = locale === 'ru';
   const tuned = isRacketModelV2(loaded.setup.racketVariantV1) &&
     validLiveRacketVariantSetup(loaded.setup,CONVERGENCE_SCALE);
+  const netRush = isNetRushWarmup(loaded,contactDrill);
   const partnerName=partnerWarmupName(loaded.setup.partnerId,ru);
   // The court binds onBack once when mounted; forward it to the latest guard.
   const onBack = useRef(close);
@@ -25,7 +27,7 @@ export function OwnWarmupDialog({ loaded, locale, close, partnerRole, contactDri
   }, []);
   return <dialog ref={dialog} className="matchday-own-warmup" data-testid="wx-own-warmup-dialog"
     data-trial-racket={returnTo==='racket-choice' && tuned ? loaded.setup.racketVariantV1 : undefined}
-    aria-label={returnTo==='racket-choice' ? (ru ? 'Проба ракетки' : 'Try racket') : contactDrill && !tuned ? ru ? 'Тренировка по эпизоду' : 'Practice after review'
+    aria-label={returnTo==='racket-choice' ? (ru ? 'Проба ракетки' : 'Try racket') : netRush ? (ru ? 'Тренировка атаки у сетки' : 'Net Rush practice') : contactDrill && !tuned ? ru ? 'Тренировка по эпизоду' : 'Practice after review'
       : partnerRole ? ru ? `Тренировка в паре: ${partnerName}` : `Practice with ${partnerName}`
       : ru ? 'Разминка своим атлетом' : 'Warm up with your athlete'}
     onCancel={event => { event.preventDefault(); (cancel ?? close)(); }}>
@@ -33,7 +35,7 @@ export function OwnWarmupDialog({ loaded, locale, close, partnerRole, contactDri
       <p role="status">{ru ? 'Корт загружается…' : 'Loading practice court…'}</p>
       <button type="button" autoFocus onClick={close}>{returnTo==='racket-choice' ? ru ? 'К выбору ракетки' : 'Back to racket choice' : ru ? 'К подготовке матча' : 'Back to Matchday'}</button>
     </div>}>
-      <LivePractice disposable={{kind:'own-warmup',locale,loaded,...(contactDrill ? {contactDrill} : {partnerRole}),physical:true,physicalScale:contactDrill && !tuned ? PHYSICAL_COORDINATION_SCALE : CONVERGENCE_SCALE,visualMode:'premium-v1',
+      <LivePractice disposable={{kind:'own-warmup',locale,loaded,...(contactDrill ? {contactDrill} : {partnerRole}),physical:true,physicalScale:contactDrill && !tuned && !netRush ? PHYSICAL_COORDINATION_SCALE : CONVERGENCE_SCALE,visualMode:'premium-v1',
         onBack:()=>onBack.current(),returnTo,notice:notice ?? (contactDrill ? ru
           ? 'Стандартная подача мяча и тренировочный атлет. Это не повтор очка. Без наград.'
           : 'Standard feed and practice athlete. This is not a replay. No rewards.' : partnerRole ? ru

@@ -1,3 +1,4 @@
+import { isNetRushWarmup } from './netRushWarmup';
 import type { LiveAthleteIdentity } from './liveAthleteIdentity';
 export type { LiveAthleteIdentity } from './liveAthleteIdentity';
 import { isRacketModelV2 } from '../bplus/racketChoiceV1';
@@ -172,6 +173,7 @@ interface PracticeHud {
   result?: PointResult;
   terminal?: Terminal;
   rehearsalContact?: RehearsalContact;
+  rushPracticeApplied?: boolean;
   academyRun?: AcademyMode;
   changeover?: { activeStyle: string; pending?: boolean; readout?: LiveSetReadout };
   changeoverPlan?: MatchPlan;
@@ -510,8 +512,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const [lobLearned, setLobLearned] = useState(() => physicalCandidate && !staminaMode && !angleLabActive && !rehearsal && !personalWarmup && !disposable?.unified && readLobLearning(localStorage));
   const lobLearnedRef = useRef(lobLearned);
   const racketVersion = staminaMode ? staminaMode === 'control' ? RACKET_POWER_V1 : staminaV2 ? RACKET_UNIFIED_STAMINA_V2 : RACKET_UNIFIED_STAMINA_V1 : physicalCareer && disposable ? executionForSetup(disposable.loaded.setup,disposable.physicalScale ?? PHYSICAL_COORDINATION_SCALE) : angleLabActive ? RACKET_SOFT_ANGLE_A1 : physicalCandidate ? (params().get('capability') === '2' ? RACKET_COORDINATION_V1 : params().get('capability') === '1' ? RACKET_CAPABILITY_V1 : params().get('prep') === 'b' ? RACKET_PREP_B : params().get('prep') === 'c' ? RACKET_PREP_C : params().get('racket') === 'release' ? RACKET_V1 : RACKET_HELD_V1) : undefined;
+  const rushPractice = personalWarmup && isNetRushWarmup(loadedSetup,contactDrill);
   const tunedWarmupPolicy = personalWarmup && !partnerRole && loadedSetup?.source !== 'career' &&
-    racketVersion === RACKET_D23_RPG_V5 && isRacketModelV2(loadedSetup?.setup.racketVariantV1)
+    racketVersion === RACKET_D23_RPG_V5 && (rushPractice || isRacketModelV2(loadedSetup?.setup.racketVariantV1))
     ? loadedSetup?.setup.opponentPolicyV1 : undefined;
   const careerEntryRef = useRef(careerEntry);
   const [exhibition] = useState(() => {
@@ -854,7 +857,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         const serveHandoff = clubhouseHud && spec && liveSet
           ? liveServeHandoff(liveSet.history.at(-1), spec, liveSet.winner) : undefined;
         // The first rendered score must use the same restored set as the points and server.
-        update({ ...INITIAL_HUD, cue: undefined, result: undefined, matchWinner: undefined, phase: 'ready', scenario, changeover:undefined, changeoverPlan:recorder?.changeover?.plan, academyRun: opts.academyRun, academyResult: undefined, serveHandoff, gameBeat: undefined, rehearsalContact: undefined, pairReply: undefined, practiceBuildResult: undefined,
+        update({ ...INITIAL_HUD, cue: undefined, result: undefined, matchWinner: undefined, phase: 'ready', scenario, changeover:undefined, changeoverPlan:recorder?.changeover?.plan, academyRun: opts.academyRun, academyResult: undefined, serveHandoff, gameBeat: undefined, rehearsalContact: undefined, rushPracticeApplied: undefined, pairReply: undefined, practiceBuildResult: undefined,
           ...readyHudScore(display, same, set?.games),
           ...(set && liveSet ? { set, firstPoint: !liveSet.history.length, manualShot: false, aimLabel: undefined, ...(activeVenue ? { aimHolding: false } : {}) } : {}) });
       }
@@ -1022,7 +1025,10 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             // Authentic cues only: each comes from a real contact, never from presentation alone.
             if (event.actor === 'alex' && event.requested === 'pressure' && event.resolved !== 'pressure') showCue('downgrade', 95);
             else if ((clubhouseHud || angleLabActive) && appliedSoftAngle(event)) showCue('softAngle', 85);
-            else if (courtVenue && appliedNetRush(event)) showCue('netRush', 85);
+            else if ((courtVenue || rushPractice) && appliedNetRush(event)) {
+              showCue('netRush', 85);
+              if (rushPractice) update({rushPracticeApplied:true});
+            }
             else if (returnCue) showCue(returnCue, activeVenue ? 64 : 44);
             else if (courtVenue && event.offGlass) {
               // Off-glass recovery was already attributed above; do not overwrite it with generic pace/lob cues.
@@ -1238,7 +1244,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       cancelAnimationFrame(raf);
       controls.current = null;
     };
-  }, [ballNameplateGap, ballOnsetContrast, compareAudio, playtest, experience, heldAimAck, clubhouseHud, clubhousePressureCopy, holdOrdinarySettingsLoad, ordinaryPauseOwner, angleLabActive, angleLabSeed, rehearsal, shotRehearsal, selectedBuild, pairPlan, clubExhibition, clubRivalChoices, academy, personalWarmup, partnerRole, tunedWarmupPolicy, athleteIdentity]);
+  }, [ballNameplateGap, ballOnsetContrast, compareAudio, playtest, experience, heldAimAck, clubhouseHud, clubhousePressureCopy, holdOrdinarySettingsLoad, ordinaryPauseOwner, angleLabActive, angleLabSeed, rehearsal, shotRehearsal, selectedBuild, pairPlan, clubExhibition, clubRivalChoices, academy, personalWarmup, partnerRole, rushPractice, tunedWarmupPolicy, athleteIdentity]);
 
   useEffect(() => {
     if (compareAudio) audioSession.current?.configure(audioMode, muted ? 0 : volume / 100);
@@ -1436,7 +1442,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             )}
             {hud.phase === 'live' && priority === 'aim' && authority === 'manual' && <span>{hud.aimLabel}</span>}
             {hud.phase === 'live' && priority === 'cue' && hud.cue && (
-              <span className="live-practice-cue" data-tier={hud.cueTier ?? 'normal'} data-cue={clubhouseHud ? hud.cue : undefined}
+              <span className="live-practice-cue" data-tier={hud.cueTier ?? 'normal'} data-cue={(clubhouseHud || rushPractice) ? hud.cue : undefined}
                 data-glass-actor={recoveryActor} data-shot-actor={shotCueActor}>{recoveryActor ? `${glassReturnName(loadedSetup,recoveryActor,translated)} · ${t.recovery}`
                   : shotCueActor ? `${glassReturnName(loadedSetup, shotCueActor, translated)} · ${t[hud.cue]}`
                   : hud.cue === 'partnerReturn' && exhibition?.names?.mateo
@@ -1523,6 +1529,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             </strong>
             {hud.practiceBuildResult && <span data-testid="practice-build-result">
               {translated('Shot', 'Удар')} {paceNumber(hud.practiceBuildResult.shotSpeed)} · {translated('Peak run before shot', 'Пиковая скорость до удара')} {paceNumber(hud.practiceBuildResult.approachSpeed)}
+            </span>}
+            {rushPractice && hud.rushPracticeApplied && <span data-testid="practice-net-rush-applied">
+              {translated('Your equipped Net Rush was used on a return.', 'Ваш оснащённый приём сработал на возврате.')}
             </span>}
             {personalWarmup && <span>{disposable.notice}</span>}
             <span data-testid="rehearsal-point-outcome">

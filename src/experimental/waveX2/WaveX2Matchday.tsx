@@ -1,3 +1,4 @@
+import { netRushWarmup } from '../livePractice/netRushWarmup';
 import { AthleteKitAccent } from './AthleteKitAccent';
 import type { AthleteKitColor } from './athleteDisplayName';
 import { partnerWarmup, partnerWarmupEnabled, partnerWarmupName, type PartnerWarmupRole } from '../livePractice/partnerWarmup';
@@ -412,11 +413,17 @@ export function WaveX2Matchday({
     ? ownWarmup(state, livePairRpg, rivalName) : undefined);
   const warmupKey = warmup ? JSON.stringify([state.athlete.createdAtMs,state.matchSeq,state.cleared,rivalName,displayPlan,formation?.side,
     warmup.builds.alex,warmup.equipment]) : undefined;
+  const rushWarmup = crownLiveChoice && !disabled && !pending && !earthRemainingMs && livePairRpg && releaseQuery &&
+      !['offline','localoffline','proof'].some(key=>releaseQuery.has(key)) &&
+      typeof location !== 'undefined' && staminaCareerEnabled(location.pathname,location.hostname,releaseQuery)
+    ? netRushWarmup(state,livePairRpg,rivalName,displayPlan) : undefined;
+  const rushWarmupKey = rushWarmup ? JSON.stringify(['net-rush',state.athlete.createdAtMs,state.matchSeq,rivalName,
+    displayPlan,receivingSide,rushWarmup.builds.alex]) : undefined;
   const [warmupSession, setWarmupSession] = useState<string>();
   const warmupOpener = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    if (warmupSession && warmupSession !== warmupKey) setWarmupSession(undefined);
-  }, [warmupKey,warmupSession]);
+    if (warmupSession && warmupSession !== warmupKey && warmupSession !== rushWarmupKey) setWarmupSession(undefined);
+  }, [warmupKey,rushWarmupKey,warmupSession]);
   function closeWarmup() {
     setWarmupSession(undefined);
     requestAnimationFrame(() => warmupOpener.current?.focus({preventScroll:true}));
@@ -767,6 +774,16 @@ export function WaveX2Matchday({
             data-testid="wx-matchday-review-techniques" onClick={event => onReviewTechniques(event.detail === 0)}>
             {t('Review techniques', 'Проверить приёмы')}
           </button>}
+        {rushWarmup && rushWarmupKey && <>
+          <button type="button" ref={warmupOpener} className="x2-btn is-small is-quiet" style={{minHeight:44}}
+            data-testid="wx-net-rush-practice" onClick={()=>setWarmupSession(rushWarmupKey)}>
+            {t('Practice Net Rush', 'Тренировать атаку у сетки')}
+          </button>
+          {warmupSession === rushWarmupKey && <OwnWarmupDialog loaded={rushWarmup} locale={lang}
+            contactDrill="volley" close={closeWarmup}
+            notice={t('Standard volley feed. Let Auto play to see when your equipped technique is used. Not your next opponents, no rewards.',
+                      'Стандартный мяч с лёта. Оставьте Авто, чтобы увидеть, когда сработает оснащённый приём. Это не ваши следующие соперники. Без наград.')} />}
+        </>}
         {onReviewTraining && clubhouse && !draft && live && !invalid && !disabled && !pending &&
           !isTitle && !arenaEvent && !tour &&
           <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}}

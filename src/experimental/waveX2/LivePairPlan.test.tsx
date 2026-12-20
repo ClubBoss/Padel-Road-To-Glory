@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { freshRpg, toggleNetRush, type RpgState } from '../../lib/legacies/progression';
+import { allocate, creditSet, freshRpg, learnNetRush, toggleNetRush, type RpgState } from '../../lib/legacies/progression';
 import { incExtension } from '../incrementalV02/extension';
 import { setupBuilds, CONVERGENCE_SCALE, physicalExecutionOf } from '../livePractice/sportingSetup';
 import { DELTA_ARENA_EVENTS, deltaFrontier, deltaTourAllowedPlans, deltaTourFeatured, lockDeltaTactic, prepareDeltaMatch, startDeltaTour } from '../w19/deltaEngine';
@@ -1183,5 +1183,34 @@ it('keeps the learned-technique review tied to an explicit lawful ordinary Crown
     {...props,intent:{...intent,champion:true}},
     {...props,intent:{...intent,arenaEvent:'glass' as const}},
   ]) expect(render(blocked,rpg)).not.toContain(marker);
+  expect(await authority.read(fresh.row.careerId)).toEqual(fresh.row);
+});
+
+
+it('offers equipped Net Rush practice only on the exact local ready Crown Net Pressure setup', async () => {
+  const {fresh,authority}=await createCareer();
+  const state={...fresh.save.delta,cleared:4,titles:4,matchSeq:5,localWins:0};
+  const intent=matchIntent(state,{kind:'ordinary',name:'Santi & Clara'},true)!;
+  const earned=[1,2,3,4,5].reduce((s,id)=>creditSet(s,{id:String(id),won:false}),freshRpg());
+  const learned=learnNetRush([1,2,3].reduce(s=>allocate(s,'agility'),earned));
+  const equipped=toggleNetRush(learned);
+  const props={state,intent,clubhouse:true,premiumProgram:true,integratedSporting:true,onReviewTechniques:noop};
+  const local='http:'+'//localhost/playtest?staminaCareer1=1&rpgLive1=1&rpgDepth1=1';
+  const practice='data-testid="wx-net-rush-practice"';
+  try {
+    vi.stubGlobal('location',new URL(local));
+    const ready=render(props,equipped);
+    expect(ready).toContain(practice);
+    expect(ready).toContain('data-testid="wx-post-crown-live"');
+    expect(ready).not.toContain('wx-own-warmup-dialog');
+    expect(render(props,learned)).not.toContain(practice);
+    expect(render({...props,plan:'balanced'},equipped)).not.toContain(practice);
+    expect(render({...props,pending:true},equipped)).not.toContain(practice);
+    expect(render({...props,intent:{...intent,postCrownOrdinaryLive:undefined}},equipped)).not.toContain(practice);
+    for(const url of [local+'&proof=1',local.replace('localhost','example.test'), local.split('?')[0]!]){
+      vi.stubGlobal('location',new URL(url));
+      expect(render(props,equipped)).not.toContain(practice);
+    }
+  } finally { vi.unstubAllGlobals(); }
   expect(await authority.read(fresh.row.careerId)).toEqual(fresh.row);
 });
