@@ -40,6 +40,30 @@ function render(props: Partial<Parameters<typeof WaveX2Matchday>[0]> & Pick<Para
 }
 
 describe('Live Matchday pair plan', () => {
+  it('offers closed reversible help after the primary action on the first playable ordinary Live setup only', async () => {
+    const { fresh, authority } = await createCareer();
+    const state = fresh.save.delta;
+    const intent = matchIntent(state, { kind:'ordinary', name:'Mia & Leo' })!;
+    const onPlay = vi.fn();
+    const props = { state, intent, clubhouse:true, premiumProgram:true, canPauseAndLeave:true, onPlay };
+    const marker = 'data-testid="wx-first-live-help"';
+    const html = render(props);
+    expect(html).toContain(marker);
+    expect(html).toMatch(/<details[^>]*data-testid="wx-first-live-help"[^>]*>/);
+    expect(html).not.toMatch(/<details[^>]*data-testid="wx-first-live-help"[^>]*open/);
+    expect(html.indexOf('data-testid="wx-play-now"')).toBeLessThan(html.indexOf(marker));
+    expect(html).toContain('New to Live? Quick guide');
+    expect(render({ ...props, ru:true, t:tRu })).toContain('Первый сет на корте?');
+    expect(render({ ...props, state:{ ...state, matchSeq:1 } })).not.toContain(marker);
+    expect(render({ ...props, state:prepareDeltaMatch(state,false,'balanced') })).not.toContain(marker);
+    expect(render({ ...props, intent:{ ...intent, live:false } })).not.toContain(marker);
+    expect(render({ ...props, intent:{ ...intent, champion:true } })).not.toContain(marker);
+    expect(render({ ...props, pending:true })).not.toContain(marker);
+    expect(render({ ...props, disabled:true })).not.toContain(marker);
+    expect(onPlay).not.toHaveBeenCalled();
+    expect(await authority.read(fresh.row.careerId)).toEqual(fresh.row);
+  });
+
   it('keeps the goal opponent an explicit ordinary setup choice without changing Play, title or saved set', async () => {
     const {fresh, authority} = await createCareer();
     const state = fresh.save.delta;

@@ -304,6 +304,9 @@ export function WaveX2Matchday({
     !draft && !invalid && !disabled && !pending && !isTitle && !arenaEvent && !intent?.elite && !tour &&
     state.archive?.mode === 'sport-stable' && Boolean(state.development && intent?.live &&
       intent.ordinaryName === rivalName && FRONTIERS[state.cleared]?.ordinaryRivals.some(r => r.name === rivalName));
+  const firstLiveHelp = Boolean(clubhouse && matchProgram && state.matchSeq === 0 && state.cleared === 0 &&
+    intent?.live && !draft && !invalid && !disabled && !pending && !isTitle && !arenaEvent &&
+    !tour && !intent.elite && intent.ordinaryName === rivalName && ordinary.some(pair => pair.name === rivalName));
   const titleFinalLive = Boolean(isTitle && live && !arenaEvent && !allCleared && !tour && !selection.elite &&
     FRONTIERS[state.cleared]?.champion.name === rivalName);
   const titleFinalDraft = Boolean(draft?.champion && !draft.arenaEvent && canPlayLive && !allCleared && !tour &&
@@ -1010,6 +1013,17 @@ export function WaveX2Matchday({
           </>
         )}
       </div>
+      {firstLiveHelp && <details className="living-first-live-help" data-testid="wx-first-live-help">
+        <summary data-testid="wx-first-live-help-toggle">{t('New to Live? Quick guide', 'Первый сет на корте? Краткая подсказка')}</summary>
+        <ul data-testid="wx-first-live-help-body">
+          <li>{t('Let Auto play while you watch. On court, Manual is optional.',
+            'Начните с автоигры и наблюдайте. Ручное управление на корте необязательно.')}</li>
+          <li>{t('In a rally, a ball that bounces on the court and then off the glass can still be returned before its second bounce.',
+            'В розыгрыше мяч, отскочивший от корта, а затем от стекла, можно вернуть до второго отскока от корта.')}</li>
+          {showSessionNote && <li>{t('Pause and leave if you need a break. You can resume from the saved score.',
+            'Если нужно прерваться, поставьте сет на паузу и выйдите. Позже продолжите с сохранённого счёта.')}</li>}
+        </ul>
+      </details>}
       {draft && !finished && needsDiscardConfirmation && (
         <dialog ref={discardDialog} className="living-discard-set" data-testid="wx-discard-dialog"
           aria-labelledby="living-discard-title" aria-describedby="living-discard-note">

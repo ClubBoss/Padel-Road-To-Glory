@@ -607,3 +607,23 @@
   .x2[data-ux-direction="clubhouse"] .living-matchday[data-ordinary-mobile-flow="true"] .x2-side-art .x2-pair:not(.is-wide) { inline-size: min(100%, 40px); }
   .x2[data-ux-direction="clubhouse"] .living-matchday[data-ordinary-mobile-flow="true"] .x2-side-art .x2-pair.is-wide { inline-size: min(100%, 84px); }
 }
+
+.living-first-live-help summary {
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 11px 8px;
+  cursor: pointer;
+}
+.living-first-live-help summary:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+.living-first-live-help ul {
+  margin: 0 0 8px;
+  padding-inline-start: 26px;
+  padding-inline-end: 8px;
+  font-size: .875rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.living-first-live-help li + li { margin-top: 6px; }
