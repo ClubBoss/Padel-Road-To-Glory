@@ -111,6 +111,30 @@ describe('held-family-v2 (pointer interpretation only)', () => {
     stickInput.destroy();
   });
 
+  it('does not deliver a neutral shot when a fast hold ends outside the dead zone without a move sample', () => {
+    const point=make(), { input, send, sample }=pointerRig();
+    while(point.ready) point.step(null);
+    for(const [id,endY] of [[1,24],[2,-24]]) {
+      send('pointerdown',id);
+      send('pointerup',id,endY);
+      const [direction,racket]=sample();
+      point.step(null,direction && {x:direction.x,y:direction.z},racket);
+      expect(direction).toBeNull();
+      expect(racket).toEqual({held:false});
+    }
+    expect(point.inputs.some(entry=>Object.hasOwn(entry.racket??{},'swing'))).toBe(false);
+    send('pointerdown',3);
+    send('pointerup',3,7);
+    expect(sample()).toEqual([null,{held:false,swing:null}]);
+    send('pointerdown',4);
+    send('pointerup',4,Number.NaN);
+    send('pointerdown',5); // The released drag must not consume the previous legitimate tap.
+    send('pointerup',5,24);
+    expect(sample()).toEqual([null,{held:false,swing:null}]);
+    expect(sample()).toEqual([null,{held:false}]);
+    input.destroy();
+  });
+
   it('lets a distinct tap choose the next shot after releasing a recovered spent hold before the next sample', () => {
     const point = make(), {input, send, sample} = pointerRig();
     const advance = () => {

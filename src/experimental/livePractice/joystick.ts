@@ -97,7 +97,11 @@ export class CourtJoystick {
     }
     // Only a normal pointer-up commits a shot. Lost capture and cancellation never do.
     if (this.racket && event.type === 'pointerup') {
-      if (!pointer.dragged && (!this.preparation || event.timeStamp - pointer.began < 150)) {
+      // A fast touch can release outside the dead zone without an intervening
+      // move event. It wasn't a tap, and an unseen drag never committed aim.
+      const unseenDrag = this.aimVersion === HELD_FAMILY_V2 &&
+        Math.hypot(event.clientX - pointer.x, event.clientY - pointer.y) >= DEAD_ZONE;
+      if (!pointer.dragged && !unseenDrag && (!this.preparation || event.timeStamp - pointer.began < 150)) {
         this.pendingSwing = null;
         this.swingAfterRelease = followsOldHold;
       }
