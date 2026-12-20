@@ -1,3 +1,5 @@
+import { AthleteDisplayName, useAthleteDisplayName } from './AthleteDisplayNameEditor';
+import { athleteDisplayNameKey } from './athleteDisplayName';
 import { BASE_RACKET_V1, CONTROL_RACKET_V1, type RacketModelChoiceV1 } from '../bplus/racketChoiceV1';
 import { d23RivalProfilePair } from '../livePractice/d23RivalAdapter';
 import { isNamedOrdinaryPair } from '../livePractice/heroMasteryV1';
@@ -849,6 +851,9 @@ export function WaveX2CareerView({
   const followClubGoalEnabled = Boolean(clubhouse && playtest && living && integrity && livingV05 && presentationNamespace &&
     livingWorldEnabled(location.search) && new URLSearchParams(location.search).get('clubGoal1') === '1');
   const careerIdentity = state.athlete.createdAtMs;
+  const displayNameScope=playtest && clubhouse && careerEvolution && integratedRpg && staminaCareer
+    ? athleteDisplayNameKey(presentationNamespace,careerIdentity) : undefined;
+  const athleteName=useAthleteDisplayName(displayNameScope);
   const goalStorageReady = !problemText && !onReopen;
   const partnership = useObjectivePreference(partnershipEnabled && goalStorageReady ? presentationNamespace : undefined,
     careerIdentity, partnershipPreference);
@@ -1852,6 +1857,7 @@ export function WaveX2CareerView({
         className={`x2-main ${tab === 'home' || tab === 'matchday' ? 'is-bleed' : ''}`}>
         {tab === 'home' && (
           <WaveX2Home
+            displayName={athleteName.value}
             clubhouse={clubhouse}
             premium2={premium2}
             complete={complete}
@@ -1950,6 +1956,8 @@ export function WaveX2CareerView({
             choose={model=>chooseRacket?.(model)}/>}
         {tab === 'athlete' && (
           <WaveX2Athlete
+            displayNameEditor={displayNameScope && !disabled && !pendingPlay && !onReopen && !problemText && !state.draft && !state.tour?.active
+              ? <AthleteDisplayName key={displayNameScope} {...athleteName} fallback={state.athlete.athleteName} t={t} /> : undefined}
             clubhouse={clubhouse}
             nextRivalName={integratedRpg && !state.draft && intent?.live && !intent.champion && !intent.arenaEvent && !intent.elite ? intent.rivalName : undefined}
             liveReceivingSide={courtSideEnabled}

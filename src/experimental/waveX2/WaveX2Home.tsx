@@ -73,7 +73,9 @@ export function WaveX2Home({
   incremental,
   clubGoalLine,
   crownSeriesResume,
+  displayName,
 }: {
+  displayName?: string;
   isX3?: boolean;
   playtest?: boolean;
   living?: boolean;
@@ -272,7 +274,7 @@ export function WaveX2Home({
     <div className="x2-room-plaque">
           <div>
             {clubhouse ? <div className="clubhouse-home-byline">
-              <span className="clubhouse-home-resident" data-testid="clubhouse-resident">{state.athlete.athleteName}</span>
+              <span className="clubhouse-home-resident" data-testid="clubhouse-resident">{displayName ?? state.athlete.athleteName}</span>
               <span className="x2-eyebrow">{t('Home', 'Дом')} · {incremental ? `${incremental.tier + 1}/${incremental.tiers}` : `${tier + 1}/4`}</span>
             </div> : <span className="x2-eyebrow">{t('Home', 'Дом')} · {incremental ? `${incremental.tier + 1}/${incremental.tiers}` : `${tier + 1}/4`}</span>}
             <h2 className="x2-title">{roomName}</h2>

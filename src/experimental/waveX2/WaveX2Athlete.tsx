@@ -80,6 +80,7 @@ export function WaveX2Athlete({
   playtest = false,
   integrity = false,
   state,
+  displayNameEditor,
   ru,
   t,
   disabled,
@@ -143,6 +144,7 @@ export function WaveX2Athlete({
   playtest?: boolean;
   integrity?: boolean;
   state: DeltaState;
+  displayNameEditor?: ReactNode;
   ru: boolean;
   t: T;
   disabled: boolean;
@@ -496,6 +498,7 @@ export function WaveX2Athlete({
 
       <div role="tabpanel" id={`${tabId}-panel`} aria-labelledby={`${tabId}-${tab}`}
         style={{ display: 'flex', flexDirection: 'column', gap: panelSpacing }}>
+      {training && displayNameEditor}
       {developmentMatch && !disabled && !state.draft && !state.training && !state.development?.home &&
         !state.development?.coach && !earthActive && !pairing && !gearReturn && !(training && drillReceipt && (trainingMatch || creditedContinuation)) &&
         <div className="x2-row">
