@@ -775,7 +775,11 @@ it('hands an exact earned club title to the existing next objective, not a new m
   expect(dup.match(/data-testid="wx-reward-next"/g)).toHaveLength(1);
   expect(dup.match(/data-testid="result-title-objective"/g)).toHaveLength(1);
   expect(dup).not.toContain('data-testid="wx-result-purse"');
-  expect(dup).not.toContain('Earned case opened automatically.');
+  expect(dup.match(/Earned case opened automatically\./g)).toHaveLength(1);
+  expect(dup).toContain('The item and bonus PP amount are random.');
+  expect(dup.indexOf('Title case: duplicate gear.')).toBeLessThan(dup.indexOf('Earned case opened automatically.'));
+  const zeroPurse = render({state:duplicate,reward:{...dupReward,cashCents:200},liveRecord:scoped});
+  expect(zeroPurse).toMatch(/class="x2-gain" data-zero="true"><span>[^<]*<svg[\s\S]*?Match Cash<\/span><strong>\+\$0<\/strong>/);
   expect(render({state:duplicate,reward:dupReward,liveRecord:scoped,ru:true,t:(_en,ru)=>ru})).toContain('Титульный кейс: дубликат.');
   for (const check of [
     render({state:duplicate,reward:dupReward,liveRecord:record}),

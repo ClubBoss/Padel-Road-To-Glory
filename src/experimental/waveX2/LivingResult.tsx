@@ -511,6 +511,7 @@ export function LivingResult({
     liveRecord?.slot === `${state.athlete.createdAtMs}:delta:${state.matchSeq}` &&
     earned?.kind === 'earned' && earned.milestone === 'milestone:title:1' &&
     earned.draws.length > 0 && earned.draws.every(draw => draw.duplicate));
+  const displayedCash = firstTitleDuplicate ? setCash : totalCash;
   const seriesFollowup = importedLeg && shownNext?.live && shownNext.champion && shownNext.rivalName === seriesTitle
     ? seriesTitle : undefined;
   const primaryLabel = seriesFollowup ? oldSeries?.lost === 1 ? t('See deciding set', 'К решающему сету')
@@ -648,12 +649,12 @@ export function LivingResult({
       <b>{qualification.wins}/2<span className="sr-only"> {t('qualifying wins','побед в отборе')}</span></b>
     </div>;
   const caseSourceNote = explainRewardSource && <p className="living-result-note" data-testid="earned-case-source">{
-    firstTitleDuplicate ? t('Title case: duplicate gear. No new item.', 'Титульный кейс: дубликат. Нового предмета нет.')
-      : <>{sourceLabel && `${sourceLabel} · `}{t(
+    firstTitleDuplicate ? t('Title case: duplicate gear. No new item.', 'Титульный кейс: дубликат. Нового предмета нет.') + ' '
+      : sourceLabel ? `${sourceLabel} · ` : ''
+    }{t(
         'Earned case opened automatically. The item and bonus PP amount are random.',
         'Заработанный кейс открыт автоматически. Предмет и размер бонуса PP определяются случайно.',
-      )}</>
-    }{showCasePP && compactBreakdown === undefined && <> <span data-testid="wx-result-case-pp">{t(`Case bonus: +${casePP} PP.`, `Бонус кейса: +${casePP} PP.`)}</span></>}</p>;
+      )}{showCasePP && compactBreakdown === undefined && <> <span data-testid="wx-result-case-pp">{t(`Case bonus: +${casePP} PP.`, `Бонус кейса: +${casePP} PP.`)}</span></>}</p>;
   const reserveTraining = clubhouse && playedSetup && !busy && !problemText && !state.draft && !state.tour?.active &&
     reward.source === 'live' && reward.won && !reward.champion && !reward.arenaEvent && state.cleared === 0 && state.wins === 1 &&
     nextIntent?.live && !nextIntent.champion && !nextIntent.arenaEvent && !nextIntent.elite &&
@@ -762,7 +763,7 @@ export function LivingResult({
             </div>
           </div>}
           <div className="x2-gains" aria-label={t('Set rewards', 'Награды за сет')}>
-            <div className="x2-gain" data-zero={totalCash === 0 ? 'true' : undefined}><span><Coins size={13} aria-hidden="true" />{showPurse && (duplicateCash === 0 || firstTitleDuplicate) ? t('Match Cash', 'Деньги за сет') : t('Cash', 'Деньги')}</span><strong>+{formatCashCents(firstTitleDuplicate ? setCash : totalCash)}</strong></div>
+            <div className="x2-gain" data-zero={displayedCash === 0 ? 'true' : undefined}><span><Coins size={13} aria-hidden="true" />{showPurse && (duplicateCash === 0 || firstTitleDuplicate) ? t('Match Cash', 'Деньги за сет') : t('Cash', 'Деньги')}</span><strong>+{formatCashCents(displayedCash)}</strong></div>
             <div className="x2-gain" data-zero={(rpgGain ?? reward.xp) === 0 ? 'true' : undefined}><span><Zap size={13} aria-hidden="true" />{rpgGain === undefined ? "XP" : t("Athlete XP","Опыт атлета")}</span><strong data-testid="wx-athlete-xp">+{rpgGain ?? reward.xp}</strong></div>
             <div className="x2-gain" data-zero={pp === 0 ? 'true' : undefined}><span><Sparkles size={13} aria-hidden="true" />PP</span><strong>+{pp}</strong></div>
             {earnedXp !== undefined && nextXp !== undefined && <div className="club-result-athlete-cadence">
