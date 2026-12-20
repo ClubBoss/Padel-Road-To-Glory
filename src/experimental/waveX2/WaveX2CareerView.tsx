@@ -141,6 +141,7 @@ import { startReviewedPausedFocusCoach } from './pausedFocusCoach';
 import { resultTrainerInvestment } from './resultTrainerInvestment';
 import { homeMoveOutcome, homeMoveTarget, type HomeMoveRequest } from './homeMovePreparation';
 import { firstWinFreeTrainingTarget, resultGearPreparationTarget, resultWinDevelopmentTarget } from './resultWinDevelopment';
+import { crownRivalPreparation } from '../livingWorld7/crownRivalPreparation';
 import { crownMentorPreparation, crownMentorReturn, type CrownMentorVisit } from '../livingWorld7/crownMentorPreparation';
 import { currentSchoolSetupVisit, earnedSchoolTactic, schoolSetupVisitStillMatches, type SchoolSetupVisit } from './schoolSetupVisit';
 
@@ -1666,6 +1667,12 @@ export function WaveX2CareerView({
     goFromControl('matchday',keyboard);
     setUniversePrep({school:current.school,tab:'matchday',keyboard,mentorVisit:current});
   }
+  const prepareWorldCrownRival = tab==='career' && careerEvolution && postCrownLive && preparationNamespace &&
+    developmentPreparationEnabled && mayNavigateJournal && !disabled && !pendingPlay && !modal && !openArena &&
+    !state.draft && !state.tour?.active && !crownSeries?.book?.active && !matchdayKitSaving
+    ? (rival:string) => crownRivalPreparation(state,rival,{plan,side:courtSide,sideEnabled:Boolean(courtSideEnabled),
+        selected:choice,remembered:preparation})
+    : undefined;
   const reviewCrownMentor = (school:string) => crownMentorReady
     ? crownMentorPreparation(state,school,matchdayIntent,selectedMentorSide,preparation) : undefined;
   const crownMentorVisits=tab==='career' ? ['kiln','bedrock'].flatMap(school=> {
@@ -2365,6 +2372,19 @@ export function WaveX2CareerView({
               if (matchIntent(state, pick)?.live !== true) return;
               chooseMatchday(pick);
               goFromControl('matchday', keyboard);
+            } : undefined}
+            postCrownRivalPreparation={prepareWorldCrownRival ? {
+              canPrepare: rival => Boolean(prepareWorldCrownRival(rival)),
+              open: (rival,keyboard) => {
+                if (matchdayKitWrite.current || quickBusy.current) return;
+                const target=prepareWorldCrownRival(rival);
+                if (!target) return;
+                setChoice(undefined);
+                setPlan(target.plan ?? 'balanced');
+                if (courtSideEnabled) setCourtSide(target.side);
+                rememberPreparation(target);
+                goFromControl('matchday',keyboard);
+              },
             } : undefined}
             onPrepareAfterCrownRematch={clubhouse && playtest && living && mayNavigateJournal && !disabled && !state.draft && !state.tour?.active ? (rivalName, keyboard) => {
               const pick: MatchChoice = { kind: 'ordinary', name: rivalName };

@@ -1,3 +1,4 @@
+import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { clubExhibitionGearOptions, type ClubExhibitionGear } from './clubExhibitionGear';
 import type { CourtSide } from '../../core/types';
 import type { TechniqueId } from '../../lib/legacies/progression';
@@ -250,7 +251,12 @@ export type CrownMentorChoices = Readonly<{
   open: (visit:CrownMentorVisit, keyboard:boolean)=>void;
 }>;
 
-export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextIntent, liveTitleRecord, disabled = false, showSeason = true, initialProfile, exhibitSearch, exhibitHost, exhibitSide = false, onExhibition, mentorInvitations = false, mentorDisciplines, crownMentorChoices }: {
+export type PostCrownRivalPreparation = Readonly<{
+  canPrepare: (rival: string) => boolean;
+  open: (rival: string, keyboard: boolean) => void;
+}>;
+
+export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextIntent, liveTitleRecord, disabled = false, showSeason = true, initialProfile, exhibitSearch, exhibitHost, exhibitSide = false, onExhibition, mentorInvitations = false, mentorDisciplines, crownMentorChoices, postCrownRivalPreparation }: {
   state: DeltaState; ru: boolean; t: T; onOpenChapter?: OpenChapter;
   onPreparePair?: (choice: MatchChoice, keyboard: boolean) => void;
   nextIntent?: NextMatch | null;
@@ -266,6 +272,7 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
   mentorInvitations?: boolean;
   mentorDisciplines?: MentorDisciplineBridge;
   crownMentorChoices?: CrownMentorChoices;
+  postCrownRivalPreparation?: PostCrownRivalPreparation;
 }) {
   const clubs = worldBook(state, ru);
   const reached = clubs.flatMap(c => c.pairs);
@@ -488,6 +495,14 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
                                 <Swords size={15} aria-hidden="true" /> {t(`Prepare match vs ${pair.name}`, `Подготовка: ${pair.name}`)}
                               </button>;
                             })()}
+                            {club.index === FRONTIERS.length - 1 && club.status === 'won' && pair.record &&
+                              !pair.champion && !disabled && !state.draft && !state.tour?.active &&
+                              postCrownRivalPreparation?.canPrepare(pair.name) &&
+                              <button type="button" className="x2-btn is-small lw-action-btn" style={{minHeight:44}}
+                                data-testid="lw-prepare-crown-live-rival"
+                                onClick={event => postCrownRivalPreparation.open(pair.name, event.detail === 0)}>
+                                <Swords size={15} aria-hidden="true" /> {t(`Prepare Live vs ${pair.name}`, `Подготовка к Live против ${pair.name}`)}
+                              </button>}
                             {!invitation && onExhibition && !disabled && clubExhibitionEnabled(exhibitSearch ?? '') &&
                               canPlayClubExhibition(state, club.index, pair.name) &&
                               <ClubExhibitionPreparation ru={ru} t={t} allowSide={exhibitSide}

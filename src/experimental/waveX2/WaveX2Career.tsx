@@ -36,7 +36,7 @@ import { PairArt } from './PairArt';
 import { DUET_CLUB_EMBLEMS, DUET_CUP_MEDALS } from '../duetVisualExcellence/careerArt';
 import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
 import './clubhouseCareer.css';
-import { AfterCrown, TitleMomentCard, WorldBook } from '../livingWorld7/LivingWorld';
+import { AfterCrown, TitleMomentCard, WorldBook, type PostCrownRivalPreparation } from '../livingWorld7/LivingWorld';
 import { PartnershipPursuit, type PartnershipPursuitControls } from '../livingWorld7/PartnershipPursuitPanel';
 import { SeasonCard } from '../livingWorld7/SeasonCard';
 import { ClubBoard } from '../livingWorld7/ClubBoard';
@@ -85,6 +85,7 @@ export function WaveX2Career({
   postCrownLive = false,
   onPlanClubSet,
   onPrepareWorldPair,
+  postCrownRivalPreparation,
   earnedArrivalIntent,
   onPrepareAfterCrownRematch,
   livingV05 = false,
@@ -134,6 +135,7 @@ export function WaveX2Career({
   onPlanClubSet?: (name: string, keyboard: boolean) => void;
   earnedArrivalIntent?: NextMatch | null;
   onPrepareWorldPair?: (choice: MatchChoice, keyboard: boolean) => void;
+  postCrownRivalPreparation?: PostCrownRivalPreparation;
   onPrepareAfterCrownRematch?: (rivalName: string, keyboard: boolean) => void;
   livingV05?: boolean;
   techniqueProgress?: RpgState;
@@ -242,7 +244,7 @@ export function WaveX2Career({
         learnedTechnique={learnedTechnique}
         onReviewTechnique={disabled || state.draft || state.tour?.active ? undefined : onReviewTechnique} />}
       {livingWorld && <WorldBook state={state} ru={ru} t={t} onOpenChapter={onOpenChapter}
-        onPreparePair={onPrepareWorldPair} nextIntent={earnedArrivalIntent} liveTitleRecord={liveTitleRecord} disabled={disabled} showSeason={false}
+        onPreparePair={onPrepareWorldPair} postCrownRivalPreparation={postCrownRivalPreparation} nextIntent={earnedArrivalIntent} liveTitleRecord={liveTitleRecord} disabled={disabled} showSeason={false}
         mentorInvitations={careerEvolution} mentorDisciplines={mentorDisciplines} crownMentorChoices={crownMentorChoices}
         exhibitSearch={rivalExhibition?.search} exhibitHost={rivalExhibition?.hostname} exhibitSide={rivalExhibition?.sideEnabled} onExhibition={rivalExhibition?.open} />}
 

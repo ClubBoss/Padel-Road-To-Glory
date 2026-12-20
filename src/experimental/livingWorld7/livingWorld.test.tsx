@@ -1,8 +1,12 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { incExtension } from '../incrementalV02/extension';
+import { wrapCandidate } from '../liveSettlement/candidateSave';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { initializeFunctionalWorld, recordCareerWorld } from '../v10d/career';
 import type { DeltaState } from '../w19/deltaEngine';
+import { developmentPreparationTarget, preparationChoice } from '../waveX2/rematchPreparation';
+import { crownRivalPreparation } from './crownRivalPreparation';
 import { AfterCrown, MeetingLine, WorldBook } from './LivingWorld';
 import { afterCrown, livingWorldEnabled, meeting, recordedSets, worldBook } from './worldModel';
 
@@ -235,4 +239,47 @@ it('shows the Regional pair portrait and venue only for reached ordinary profile
   expect(render(base,'Lina & Hugo')).not.toContain('lw-profile-duo');
   expect(render(regional,'Mia & Leo')).not.toContain('lw-profile-duo');
   expect(render(regional,'Camila & Diego')).not.toContain('lw-profile-duo');
+});
+
+
+it('lets a played eligible rival profile return to the court after Crown, not the champion or an old club', () => {
+  const seed=incExtension('phase2-200',2).prepareInitial!(wrapCandidate(createArchiveCareer(1000,'sport-stable'))).delta;
+  const state=play(play(play({...seed,cleared:4,titles:4,matchSeq:10},'Santi & Clara',false),'Mia & Leo',true),
+    'Helena & Marco',true);
+  const available={canPrepare:()=>true,open:()=>{}};
+  const render = (initialProfile:string, overrides:Partial<Parameters<typeof WorldBook>[0]>={}) =>
+    renderToStaticMarkup(<WorldBook state={state} ru={false} t={tEn} initialProfile={initialProfile}
+      postCrownRivalPreparation={available} {...overrides}/>);
+  expect(render('Santi & Clara')).toContain('Prepare Live vs Santi &amp; Clara');
+  expect(render('Santi & Clara',{ru:true,t:tRu})).toContain('Подготовка к Live против Santi &amp; Clara');
+  expect(render('Mia & Leo')).not.toContain('lw-prepare-crown-live-rival');
+  expect(render('Helena & Marco')).not.toContain('lw-prepare-crown-live-rival');
+  expect(render('Bruno & Alba')).not.toContain('lw-prepare-crown-live-rival');
+  expect(render('Santi & Clara',{state:{...state,draft:{} as never}})).not.toContain('lw-prepare-crown-live-rival');
+  expect(render('Santi & Clara',{disabled:true})).not.toContain('lw-prepare-crown-live-rival');
+  expect(render('Santi & Clara',{postCrownRivalPreparation:undefined})).not.toContain('lw-prepare-crown-live-rival');
+});
+
+
+it('projects the exact ordinary rival without overriding an existing author-selected setup', () => {
+  const seed=incExtension('phase2-200',2).prepareInitial!(wrapCandidate(createArchiveCareer(1000,'sport-stable'))).delta;
+  const state=play(play({...seed,cleared:4,titles:4,matchSeq:10},'Santi & Clara',false),'Bruno & Alba',true);
+  const opts={plan:'net_pressure',side:'right',sideEnabled:true} as const;
+  const exact=crownRivalPreparation(state,'Santi & Clara',opts);
+  expect(exact).toMatchObject({rival:'Santi & Clara',plan:'net_pressure',side:'right',development:'live',champion:false});
+  expect(preparationChoice(state,exact,true,true)).toEqual({kind:'ordinary',name:'Santi & Clara'});
+  const keep=crownRivalPreparation(state,'Santi & Clara',{...opts,plan:'balanced',side:undefined,remembered:exact});
+  expect(keep).toEqual(exact);
+  expect(crownRivalPreparation(state,'Santi & Clara',{...opts,sideEnabled:false,remembered:exact})?.side).toBeUndefined();
+  const conflicting=crownRivalPreparation(state,'Bruno & Alba',opts);
+  expect(crownRivalPreparation(state,'Santi & Clara',{...opts,remembered:conflicting})).toBeUndefined();
+  expect(crownRivalPreparation(state,'Santi & Clara',{...opts,selected:{kind:'ordinary',name:'Bruno & Alba'}})).toBeUndefined();
+  const quick=developmentPreparationTarget(state,{rivalName:'Santi & Clara',champion:false},'quick','balanced',undefined,true);
+  expect(quick).toBeTruthy();
+  expect(crownRivalPreparation(state,'Santi & Clara',{...opts,remembered:quick})).toBeUndefined();
+  expect(crownRivalPreparation({...state,sportResearch:'durable-arena'},'Santi & Clara',opts)).toBeUndefined();
+  expect(crownRivalPreparation({...state,tour:{active:{}} as never},'Santi & Clara',opts)).toBeUndefined();
+  expect(crownRivalPreparation({...state,draft:{} as never},'Santi & Clara',opts)).toBeUndefined();
+  expect(crownRivalPreparation(state,'Helena & Marco',opts)).toBeUndefined();
+  expect(crownRivalPreparation({...state,titles:3},'Santi & Clara',opts)).toBeUndefined();
 });
