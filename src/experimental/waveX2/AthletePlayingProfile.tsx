@@ -17,10 +17,16 @@ const courtRole = {
 export function SavedAthleteCadence({ rpg, t }: { rpg: RpgState; t: T }) {
   const target = thresholds[level(rpg)];
   return <div className="x2-small" data-testid="saved-athlete-cadence">
-    <span>{t('Athlete XP', 'XP атлета')} {rpg.xp}{target ? `/${target}` : ''}</span>
-    {target ? <AthleteCadenceMeter xp={rpg.xp} target={target}
-      label={t('XP toward next point', 'Опыт до следующего очка')} />
-      : <small> · {t('All development points earned', 'Все очки развития получены')}</small>}
+    {target ? <>
+      <span>{t('Athlete XP', 'XP атлета')} {rpg.xp}/{target}</span>
+      <AthleteCadenceMeter xp={rpg.xp} target={target}
+        label={t('XP toward next point', 'Опыт до следующего очка')} />
+    </> : <>
+      {/* Past the last point, raw XP no longer changes anything; say where growth continues instead. */}
+      <span>{t(`Athlete Lv ${thresholds.length} · all development points earned`, `Ур. атлета ${thresholds.length} · все очки развития получены`)}</span>
+      <small> · {t('Growth continues through base drills, Endurance sessions and technique mastery.',
+        'Рост продолжается через базовые тренировки, занятия Выносливостью и мастерство приёмов.')}</small>
+    </>}
   </div>;
 }
 

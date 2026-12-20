@@ -162,6 +162,32 @@ describe('after the Crown (P06)', () => {
     expect(render(eligible, false, false, {...late, draft:{rivalName:'Bruno & Alba'} as NonNullable<DeltaState['draft']>})).not.toContain('lw-after-rival-live');
   });
 
+  it('suggests one next objective from existing goals, folds the rest, and keeps ordinary Live separate', () => {
+    const noop = () => undefined;
+    let late = { ...base, cleared: 4, titles: 4, localWins: 0 } as DeltaState;
+    late = play(play(late, 'Bruno & Alba', false), 'Bruno & Alba', false);
+    const prep = { canPrepare: (r: string) => r === 'Bruno & Alba', open: noop } as never;
+    const mastery = { id: 'mastery:Santi & Clara', kind: 'mastery' as const, title: 'Crown Mastery · 1/2', detail: 'Next: Santi & Clara on court',
+      label: 'Prepare · Balanced', act: noop };
+    const athleteNext = { id: 'athlete:endurance', kind: 'athlete' as const, title: 'Endurance rank 1', detail: '0/30', label: 'Open Endurance training', act: noop };
+    const render = (props: Partial<Parameters<typeof AfterCrown>[0]> = {}, ru = false) => renderToStaticMarkup(<AfterCrown state={late} ru={ru}
+      t={ru ? tRu : tEn} postCrownRivalPreparation={prep} onOpenCollection={noop} {...props} />);
+    // Played goals first: Crown Mastery, then a Live rematch, then athlete growth.
+    expect(render({ mastery, athlete: { rows: null, open: true, next: athleteNext } })).toMatch(/data-testid="lw-after-next" data-kind="mastery"/);
+    expect(render({ athlete: { rows: null, open: true, next: athleteNext } })).toMatch(/data-testid="lw-after-next" data-kind="rival"/);
+    expect(render({ postCrownRivalPreparation: undefined, athlete: { rows: null, open: true, next: athleteNext } }))
+      .toMatch(/data-testid="lw-after-next" data-kind="athlete"/);
+    const html = render({ mastery });
+    expect(html).toContain('data-testid="lw-after-all"');
+    expect(html).toContain('lw-after-rival-live'); // every goal stays reachable in the fold
+    expect(html).toContain('an ordinary Live set stays available on the Match tab');
+    expect(render({ mastery }, true)).toContain('Что дальше');
+    // No suggestion while acting is not allowed; the list stays as before, unfolded.
+    const busy = render({ mastery, disabled: true });
+    expect(busy).not.toContain('lw-after-next');
+    expect(busy).not.toContain('lw-after-all');
+  });
+
   it('connects actionable post-Crown goals (rival rematch, unlocked cups/tours, collection) while keeping blocked Arena entry honest', () => {
     const noop = () => undefined;
     // Arena entry locked (localWins < 2): cup action stays hidden, rival rematch and collection remain valid

@@ -144,6 +144,19 @@
     width: min(95cqw, 134cqh, 310px);
   }
 }
+@media (max-width: 359px) and (max-height: 620px) {
+  .x2[data-ux-direction="clubhouse"] .clubhouse-home .x2-room-plaque {
+    padding: .32rem .75rem .18rem;
+  }
+  .x2[data-ux-direction="clubhouse"] .clubhouse-home .premium-home-stage {
+    flex-basis: 146px;
+    min-height: 138px;
+  }
+  .x2[data-ux-direction="clubhouse"] .clubhouse-home .x2-ticket {
+    padding: 8px 10px 6px;
+    gap: 6px;
+  }
+}
 .x2[data-ux-direction="clubhouse"] .clubhouse-home .x2-hotspot {
   box-shadow: 0 4px 12px rgba(8, 13, 14, 0.56), inset 0 1px 0 rgba(255, 234, 198, 0.16);
 }

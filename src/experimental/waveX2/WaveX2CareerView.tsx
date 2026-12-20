@@ -25,7 +25,9 @@ import { chronicleWinningRound } from '../livingWorld7/careerChronicle';
 import { crownTrainingRecall } from '../livingWorld7/crownTrainingRecall';
 import type { CrownMasteryRound } from '../livingWorld7/crownMastery';
 import type { CrownDisciplineProof } from '../livingWorld7/crownDisciplines';
-import type { CrownMastery } from '../livingWorld7/crownMastery';
+import { suggestedCrownPlan, type CrownMastery } from '../livingWorld7/crownMastery';
+import { CROWN_SERIES_RIVALS } from '../livingWorld7/postCrownSeries';
+import type { ObjectiveCandidate } from '../livingWorld7/nextObjective';
 import type { CrownSeriesControls } from '../livingWorld7/CrownClubSeries';
 import { canRememberCrownPreparation, crownPreparationPreference, crownSeriesPreparation, currentCrownSeriesPreparation, durableCrownPreparation,
   clearCrownPreparation, crownSeriesHomeContinuation, rememberCrownPreparation, restoreCrownPreparation, shouldDiscardCrownPreparation,
@@ -149,6 +151,8 @@ import { resultTrainerInvestment } from './resultTrainerInvestment';
 import { homeMoveOutcome, homeMoveTarget, type HomeMoveRequest } from './homeMovePreparation';
 import { firstWinFreeTrainingTarget, resultGearPreparationTarget, resultWinDevelopmentTarget } from './resultWinDevelopment';
 import { crownRivalPreparation } from '../livingWorld7/crownRivalPreparation';
+import { athleteHorizon } from './athleteHorizon';
+import { athleteObjective, PostCrownAthleteGoals, type AthleteGoalRoutes } from './PostCrownAthleteGoals';
 import { crownMentorPreparation, crownMentorReturn, type CrownMentorVisit } from '../livingWorld7/crownMentorPreparation';
 import { currentSchoolSetupVisit, earnedSchoolTactic, schoolSetupVisitStillMatches, type SchoolSetupVisit } from './schoolSetupVisit';
 
@@ -1695,6 +1699,29 @@ export function WaveX2CareerView({
     }
     openSchoolTraining(schoolAxis, keyboard);
   };
+  // After the Crown: the athlete goals the saved build can still pursue, and the ones it cannot.
+  const afterCrownAthleteGoals = convergence && clubhouse && state.cleared === FRONTIERS.length
+    ? athleteHorizon(state, convergence.rpg, { integrated: integratedRpg, curve: incremental?.curve }) : undefined;
+  const afterCrownAthleteRoutes: AthleteGoalRoutes = {
+    talents: talent3 ? keyboard => goFromControl('athlete', keyboard, 'talents') : undefined,
+    train: completeRpg && clubhouseV2 ? (axis, keyboard) => openEarnedSchoolTraining(axis, keyboard) : undefined,
+  };
+  // The unfinished Crown Mastery round is the first suggested post-Crown objective when it can be prepared now.
+  const masteryReady = Boolean(crownMastery && clubhouse && !problemText && !onReopen && crownMastery.available && postCrownLive &&
+    !disabled && !pendingPlay && !modal && preparationNamespace);
+  const masteryRival = crownMastery?.book && crownMastery.book.rounds.length < 2
+    ? CROWN_SERIES_RIVALS.find(rival => !crownMastery.book!.rounds.some(round => round.rival === rival)) : undefined;
+  const afterCrownMastery: ObjectiveCandidate | undefined = !masteryReady || !crownMastery ? undefined
+    : !crownMastery.book ? { id: 'mastery:start', kind: 'mastery', title: t('Crown Mastery', 'Мастерство после Короны'),
+      detail: t('Beat both Crown pairs with two different opening plans.', 'Обыграйте обе пары Короны с двумя разными стартовыми планами.'),
+      label: t('Take on the challenge', 'Принять вызов'), act: () => crownMastery.start() }
+    : masteryRival ? { id: 'mastery:' + masteryRival, kind: 'mastery',
+      title: t(`Crown Mastery · ${crownMastery.book.rounds.length}/2`, `Мастерство после Короны · ${crownMastery.book.rounds.length}/2`),
+      detail: t(`Next: ${masteryRival} on court`, `Дальше: ${masteryRival} на корте`),
+      label: t(`Prepare · ${PLAN_LABELS.en[suggestedCrownPlan(masteryRival, crownMastery.book.rounds[0]?.plan)]}`,
+        `Подготовка · ${PLAN_LABELS.ru[suggestedCrownPlan(masteryRival, crownMastery.book.rounds[0]?.plan)]}`),
+      act: keyboard => prepareCrownMasteryRival(masteryRival, suggestedCrownPlan(masteryRival, crownMastery.book!.rounds[0]?.plan), undefined, keyboard) }
+    : undefined;
   const declinePractice = drillOpen && tab === 'home' && practiceReturn?.development === 'live' && !practiceReturn.champion &&
     practiceReturn === preparation && preparedIntent?.rivalName === practiceReturn.rival && developmentMatch?.mode === 'live' &&
     developmentMatch.rival === practiceReturn.rival ? { ...developmentMatch, open: (keyboard: boolean) => {
@@ -2562,6 +2589,15 @@ export function WaveX2CareerView({
                 masteryDestination.current = {technique, keyboard};
                 goFromControl('athlete', false, 'talents');
               },
+            } : undefined}
+            afterCrownMastery={afterCrownMastery}
+            afterCrownAthlete={afterCrownAthleteGoals && afterCrownAthleteGoals.length ? {
+              open: afterCrownAthleteGoals.some(goal => goal.route !== undefined),
+              next: athleteObjective(afterCrownAthleteGoals, afterCrownAthleteRoutes, t,
+                !mayNavigateJournal || Boolean(state.draft || state.tour?.active)),
+              rows: <PostCrownAthleteGoals goals={afterCrownAthleteGoals} t={t}
+                disabled={!mayNavigateJournal || Boolean(state.draft || state.tour?.active)}
+                routes={afterCrownAthleteRoutes} />,
             } : undefined}
             crownMasteryPanel={crownMastery && clubhouse && !problemText && !onReopen
               ? <CrownMasteryCard t={t} ru={ru} book={crownMastery.book}

@@ -36,6 +36,7 @@ import { PairArt } from './PairArt';
 import { DUET_CLUB_EMBLEMS, DUET_CUP_MEDALS } from '../duetVisualExcellence/careerArt';
 import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
 import './clubhouseCareer.css';
+import type { ObjectiveCandidate } from '../livingWorld7/nextObjective';
 import { AfterCrown, TitleMomentCard, WorldBook, type PostCrownRivalPreparation } from '../livingWorld7/LivingWorld';
 import { PartnershipPursuit, type PartnershipPursuitControls } from '../livingWorld7/PartnershipPursuitPanel';
 import { SeasonCard } from '../livingWorld7/SeasonCard';
@@ -78,6 +79,8 @@ export function WaveX2Career({
   partnershipControls,
   crownTraining,
   crownMasteryPanel,
+  afterCrownAthlete,
+  afterCrownMastery,
   careerEvolution = false,
   mentorDisciplines,
   crownMentorChoices,
@@ -127,6 +130,9 @@ export function WaveX2Career({
   rivalExhibition?: { search: string; hostname: string; sideEnabled: boolean; open: (club: number, rival: string, plan: MatchPlan, side: CourtSide | undefined, rivalChoices: boolean, opener: HTMLButtonElement, keyboard: boolean, gear?: ClubExhibitionGear) => void };
   crownSeries?: CrownSeriesControls;
   crownMasteryPanel?: ReactNode;
+  /** Athlete development rows for the After the Crown list (athlete layer). */
+  afterCrownAthlete?: { rows: ReactNode; open: boolean; next?: ObjectiveCandidate };
+  afterCrownMastery?: ObjectiveCandidate;
   careerEvolution?: boolean;
   mentorDisciplines?: MentorDisciplineBridge;
   crownMentorChoices?: CrownMentorChoices;
@@ -208,7 +214,7 @@ export function WaveX2Career({
       {livingWorld && (state.cleared === FRONTIERS.length
         ? <AfterCrown state={state} ru={ru} t={t} disabled={disabled} training={crownTraining}
             onPrepareRematch={onPrepareAfterCrownRematch} postCrownRivalPreparation={postCrownRivalPreparation} onOpenArenaCup={onOpenArenaCup}
-            onOpenArenaTours={onOpenArenaTours} onOpenCollection={onOpenCollection} />
+            onOpenArenaTours={onOpenArenaTours} onOpenCollection={onOpenCollection} athlete={afterCrownAthlete} mastery={afterCrownMastery} />
         : state.cleared >= 0 && state.cleared < FRONTIERS.length &&
           <details className="clubhouse-career-practice" data-testid="wx-career-club-goals">
             <summary><span>{sweepFollow?.progress

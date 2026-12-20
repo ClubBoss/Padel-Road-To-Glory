@@ -9,7 +9,7 @@ import { crownMasteryEnabled } from '../livingWorld7/crownMastery';
 import { usesTitleSeries } from '../v10d/career';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { matchIntent, titleProgress, type MatchChoice } from '../waveX2/waveX2Model';
-import { careerLevel, careerXpThreshold, famePermille, isMilestone, nextMilestone, TRACKS, type Track } from './economy';
+import { careerLevel, careerXpThreshold, famePermille, LEGACY_XP_THRESHOLDS, isMilestone, nextMilestone, TRACKS, type Track } from './economy';
 import {
   allAtTierMax, audienceCentsH, configOf, contentBlocked, moveQuote, quote, sponsorCentsH, trackLevel, trackYield,
   collectable, homeRankProject, passiveCapacity, uniqueMilestones, INC_VERSION_V2, type HomeRankProject, type IncOp, type IncState,
@@ -363,7 +363,11 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
     : list;
   const athleteLevel = (inline: boolean) => lvl !== null && xp !== undefined && (
     <small className={inline ? undefined : 'clubhouse-home-level'} data-testid="inc2-career-level">
-      {inline && ' · '}{t(`Athlete Lv ${lvl}`, `Ур. атлета ${lvl}`)} <span className="x2-num">{xp}/{careerXpThreshold(c, lvl + 1)} XP</span>
+      {inline && ' · '}{lvl >= LEGACY_XP_THRESHOLDS.length
+        // Development points stop at the last legacy threshold; higher display levels granted nothing.
+        ? t(`Athlete Lv ${LEGACY_XP_THRESHOLDS.length} · all development points earned`,
+            `Ур. атлета ${LEGACY_XP_THRESHOLDS.length} · все очки развития получены`)
+        : <>{t(`Athlete Lv ${lvl}`, `Ур. атлета ${lvl}`)} <span className="x2-num">{xp}/{careerXpThreshold(c, lvl + 1)} XP</span></>}
     </small>
   );
   const figures = <>

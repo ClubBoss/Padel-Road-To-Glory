@@ -124,6 +124,8 @@ export interface RendererOptions {
   readonly locale?: 'en' | 'ru';
   readonly ballNameplateGap?: boolean;
   readonly ballNameplateCutout?: boolean;
+  /** Presentation-only accessibility: bolder ball rim, clearer shadow ring, and shape-coded team markers. */
+  readonly highContrastCourt?: boolean;
 }
 
 interface ActorRenderMetrics {
@@ -423,7 +425,7 @@ export class PadelMatchRenderer {
       const regionalCutout = regionalId && pack?.regional?.[regionalId] ? ballOutline : undefined;
       this.renderTurfNameplate(ctx, actor, foot, stage, options.locale ?? 'en', frame.visualMode === 'premium-v1', plates, clearBallPlate, Boolean(options.ballNameplateCutout), ballOutline,
         frame.lastHitterId === actor.id, Boolean(frame.ordinaryCourtFx && frame.readyServer?.server === actor.id), Boolean(frame.ordinaryCourtFx), regionalCutout,
-        actor.isHero && !frame.isHoldingPoint ? frame.a633Reach : undefined);
+        actor.isHero && !frame.isHoldingPoint ? frame.a633Reach : undefined, Boolean(options.highContrastCourt));
     }
 
     // Measure actual rendered racket sweet-spot to ball separation WITHOUT modifying ball coordinates!
@@ -736,6 +738,13 @@ export class PadelMatchRenderer {
           ctx.beginPath();
           ctx.ellipse(ballGround.x, ballGround.y, brx, brx * 0.44, 0, 0, Math.PI * 2);
           ctx.fill();
+          if (options.highContrastCourt) {
+            ctx.strokeStyle = `rgba(255, 252, 210, ${0.78 * ballAlpha})`;
+            ctx.lineWidth = Math.max(1.1, 1.35 * ballGround.scale);
+            ctx.beginPath();
+            ctx.ellipse(ballGround.x, ballGround.y, brx * 1.48, brx * 0.64, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          }
           ctx.restore();
         } else {
           const hFactor = Math.max(0.32, 1 - pos.y * 0.16);
@@ -2381,23 +2390,23 @@ export class PadelMatchRenderer {
       ctx.fill();
     }
 
-    ctx.fillStyle = '#151c27';
+    ctx.fillStyle = options.highContrastCourt ? '#070c14' : '#151c27';
     ctx.beginPath();
     // A narrow opaque edge against tape and bright kit, not a larger lime
     // ball or a second head. Keep original position, silhouette and depth.
-    ctx.arc(0, 0, radius + ballRimWidth(frame, ballContrast), 0, Math.PI * 2);
+    ctx.arc(0, 0, radius + ballRimWidth(frame, ballContrast) + (options.highContrastCourt ? 0.85 : 0), 0, Math.PI * 2);
     ctx.fill();
 
-    if (groundOnsetContrast) {
+    if (groundOnsetContrast || options.highContrastCourt) {
       // Reuse the contrast palette inside the actual ball rim. No larger
       // silhouette, above-sprite redraw, impact halo or predicted center.
-      ctx.fillStyle = '#efff6e';
+      ctx.fillStyle = options.highContrastCourt ? '#ffffff' : '#efff6e';
       ctx.beginPath();
-      ctx.arc(0, 0, radius + Math.min(0.75, ballRimWidth(frame, ballContrast) * 0.48), 0, Math.PI * 2);
+      ctx.arc(0, 0, radius + Math.min(options.highContrastCourt ? 0.85 : 0.75, ballRimWidth(frame, ballContrast) * (options.highContrastCourt ? 0.52 : 0.48)), 0, Math.PI * 2);
       ctx.fill();
     }
 
-    ctx.fillStyle = '#e6f43c';
+    ctx.fillStyle = options.highContrastCourt ? '#faff4d' : '#e6f43c';
     ctx.beginPath();
     ctx.arc(0, 0, radius, 0, Math.PI * 2);
     ctx.fill();
@@ -2435,11 +2444,13 @@ export class PadelMatchRenderer {
     castAccent = false,
     regionalCutout?: BallOutline,
     a633Reach?: A633ReachVisual,
+    highContrastCourt = false,
   ): void {
     const isHero = actor.isHero;
     const fontSize = Math.max(8.5, Math.round((isHero ? 10.5 : 9.2) * (0.74 + 0.28 * foot.scale)));
     const youTag = locale === 'ru' ? 'ВЫ' : 'YOU';
     const serverDotW = isServer ? 8 : 0;
+    const shapeMarkerW = highContrastCourt && !isHero ? 9 : 0;
 
     ctx.save();
     ctx.font = `700 ${fontSize}px system-ui, -apple-system, sans-serif`;
@@ -2449,7 +2460,7 @@ export class PadelMatchRenderer {
       : actor.displayName;
     const textW = ctx.measureText(label).width;
     const padX = isHero ? 6.5 : 5;
-    const boxW = textW + padX * 2 + serverDotW;
+    const boxW = textW + padX * 2 + serverDotW + shapeMarkerW;
     const boxH = fontSize + 5;
     const bx = Math.max(stage.x + 4, Math.min(stage.x + stage.width - boxW - 4, foot.x - boxW * 0.5));
     let by = Math.min(stage.y + stage.height - boxH - 4, foot.y + 4.5 * foot.scale);
@@ -2535,7 +2546,25 @@ export class PadelMatchRenderer {
     ctx.fillStyle = lastHitter ? '#101c27' : isHero ? '#fde6b0' : '#dce7f3';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(label, bx + (boxW + serverDotW) * 0.5, by + boxH * 0.5 + 0.5);
+    ctx.fillText(label, bx + (boxW + serverDotW + shapeMarkerW) * 0.5, by + boxH * 0.5 + 0.5);
+    if (shapeMarkerW > 0) {
+      const mx = bx + padX + serverDotW + 3;
+      const my = by + boxH * 0.5;
+      ctx.fillStyle = lastHitter ? '#101c27' : actor.team === 'near' ? '#8ce9e4' : '#ffb48a';
+      ctx.beginPath();
+      if (actor.team === 'near') {
+        // Circle marker for partner / near pair (shape-coded beyond color alone)
+        ctx.arc(mx, my, 2.5, 0, Math.PI * 2);
+      } else {
+        // Diamond marker for opponents / far pair (shape-coded beyond color alone)
+        ctx.moveTo(mx, my - 3.1);
+        ctx.lineTo(mx + 3.1, my);
+        ctx.lineTo(mx, my + 3.1);
+        ctx.lineTo(mx - 3.1, my);
+        ctx.closePath();
+      }
+      ctx.fill();
+    }
     if (isServer) {
       ctx.fillStyle = lastHitter ? '#101c27' : '#ffe08a';
       ctx.beginPath();

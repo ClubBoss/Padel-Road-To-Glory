@@ -49,6 +49,15 @@ describe('two permanent-technique choices, one existing live budget', () => {
     expect(explicitTour).toMatch(/data-testid="career-mastery-technique-rush-action"[^>]*disabled=""/);
   });
 
+  it('does not advise a capped build into a state where neither technique can be equipped', () => {
+    const mode = { careerMastery: true, staminaCareer: true, train: true };
+    const capped = {...freshRpg(), xp: 160, sets: 16, ranks: {...freshRpg().ranks, control: 7}, learnedAngle: true, activeAngle: true};
+    const html = markup(capped, mode);
+    expect(html).not.toContain('Unequip Soft Angle to free a point');
+    expect(html).toContain('neither technique could be equipped');
+    expect(markup(capped, {...mode, ru: true})).toContain('ни один приём нельзя будет оснастить');
+  });
+
   it('routes the early Net Rush rank blocker to permanent Agility, not training', () => {
     const mode = { careerMastery: true, staminaCareer: true, train: true };
     const rookie = {...freshRpg(), xp: 10, sets: 1 };

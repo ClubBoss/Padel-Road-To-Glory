@@ -1,6 +1,6 @@
 import { staminaCareerBenefit } from '../waveX2/staminaCareerCopy';
 import { ArrowDown, Check, Droplets, Flame, GitMerge, Lock, Mountain, RotateCcw, Sparkles, Target, Wind } from 'lucide-react';
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { angleAccess, axes, type RpgState, type TechniqueId } from '../../lib/legacies/progression';
 import type { CandidateAction } from '../liveSettlement/candidateCareer';
 import type { DeltaState } from '../w19/deltaEngine';
@@ -261,6 +261,9 @@ function CareerWorkbench({
           {t('Review technique','К приёму')}
         </button>
       </div>}
+      {/* In the integrated career the Live chooser above is the whole playable choice. The V0.3 concept
+          graph stays available, folded and labelled, so its preview numbers are not read as match ranks. */}
+      <PreviewFold fold={liveChoice} t={t}>
       {/* 1. Compact Header & Separate Budgets */}
       <header className="t3-head">
         <div className="t3-head-row">
@@ -870,8 +873,21 @@ function CareerWorkbench({
           </p>
         </div>
       </details>
+      </PreviewFold>
     </section>
   );
+}
+
+function PreviewFold({ fold, t, children }: { fold: boolean; t: (en: string, ru: string) => string; children: ReactNode }) {
+  if (!fold) return <>{children}</>;
+  return <details className="t3-preview-fold" data-testid="t3-preview-fold">
+    <summary style={{ minHeight: 44 }}>
+      <span>{t('Future talents · design preview', 'Будущие таланты · превью дизайна')}</span>
+      <small>{t(' Not used in matches. Preview points are separate from your development points.',
+        ' В матчах не используется. Очки превью не связаны с вашими очками развития.')}</small>
+    </summary>
+    {children}
+  </details>;
 }
 
 export { FAMILY_SPECS, freshTalentBuildV1 };

@@ -91,7 +91,11 @@ export function LiveTechniqueChoice({rpg, ru, disabled, frozen, act, onTrainAxis
               {rank < 1 && t('Reach permanent rank 1 in this attribute.', 'Получите постоянный ранг 1 по этой характеристике.')}
             </small>
             {id === 'rush' && eligibleDelta && free === 0 &&
-              <small>{rpg.learnedAngle && rpg.activeAngle && angleAccess(rpg)
+              <small>{rpg.learnedAngle && rpg.activeAngle && angleAccess(rpg) && level(rpg) >= thresholds.length
+                // At the point cap the freed point would be spent on Agility, leaving none to equip either technique.
+                ? t('All 8 development points are invested. Opening Net Rush would use Soft Angle\'s point, and then neither technique could be equipped. Keeping your current build is the playable choice.',
+                    'Все 8 очков развития вложены. Открытие атаки у сетки заберёт очко «Мягкого угла», и тогда ни один приём нельзя будет оснастить. Текущая сборка остаётся играбельным выбором.')
+                : rpg.learnedAngle && rpg.activeAngle && angleAccess(rpg)
                 ? t('Unequip Soft Angle to free a point, or keep it and play your current build.',
                     'Снимите «Мягкий угол», чтобы освободить очко, или продолжайте с текущей сборкой.')
                 : level(rpg) >= thresholds.length

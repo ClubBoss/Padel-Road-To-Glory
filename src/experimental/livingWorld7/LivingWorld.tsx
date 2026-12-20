@@ -24,6 +24,7 @@ import { canPlayClubExhibition, canUseClubRivalChoices, clubExhibitionEnabled } 
 import { mentorReturn } from './mentorReturn';
 import type { CrownMentorVisit } from './crownMentorPreparation';
 import { careerChronicle } from './careerChronicle';
+import { nextObjective, type ObjectiveCandidate } from './nextObjective';
 import './livingWorld.css';
 
 type OpenChapter = (chapter: number, opener: HTMLButtonElement) => void;
@@ -640,8 +641,12 @@ export function TitleMomentCard({ state, ru, t, onOpenChapter, nextIntent, onPre
 }
 
 /** P06: after the Crown, optional goals taken only from the saved record. No new rewards. */
-export function AfterCrown({ state, ru, t, disabled = false, training, onPrepareRematch, postCrownRivalPreparation, onOpenArenaCup, onOpenArenaTours, onOpenCollection }: {
+export function AfterCrown({ state, ru, t, disabled = false, training, onPrepareRematch, postCrownRivalPreparation, onOpenArenaCup, onOpenArenaTours, onOpenCollection, athlete, mastery }: {
   state: DeltaState; ru: boolean; t: T; disabled?: boolean;
+  /** Athlete development rows (owned by the athlete layer); `open` counts toward the open-goals line. */
+  athlete?: { rows: ReactNode; open: boolean; next?: ObjectiveCandidate };
+  /** Unfinished Crown Mastery round, when one can be prepared now. */
+  mastery?: ObjectiveCandidate;
   training?: { rival: string; open: (keyboard: boolean) => void };
   onPrepareRematch?: (rivalName: string, keyboard: boolean) => void;
   postCrownRivalPreparation?: PostCrownRivalPreparation;
@@ -655,7 +660,25 @@ export function AfterCrown({ state, ru, t, disabled = false, training, onPrepare
   const arenaOpen = livingArenaAvailable(state);
   const collection = state.archive && onOpenCollection ? collectionSummary(state) : undefined;
   const collectionOpen = collection !== undefined && collection.owned < collection.total;
-  const hasOpenGoals = collectionOpen || items.some(item => !item.done);
+  const hasOpenGoals = collectionOpen || Boolean(athlete?.open) || items.some(item => !item.done);
+  const pending = items.filter(item => !item.done);
+  const rival = pending.find(item => item.kind === 'rival' && postCrownRivalPreparation?.canPrepare(item.id.slice('rival:'.length)));
+  const cup = arenaOpen && onOpenArenaCup ? pending.find(item => item.kind === 'cup') : undefined;
+  const tour = arenaOpen && deltaTourUnlocked(state) && onOpenArenaTours ? pending.find(item => item.kind === 'tour') : undefined;
+  const next = canAct ? nextObjective([
+    mastery,
+    rival && { id: rival.id, kind: 'rival', title: rival.title, detail: rival.detail,
+      label: t(`Prepare Live rematch vs ${rival.id.slice('rival:'.length)}`, `Подготовка к Live-реваншу против ${rival.id.slice('rival:'.length)}`),
+      act: keyboard => postCrownRivalPreparation?.open(rival.id.slice('rival:'.length), keyboard) },
+    athlete?.next,
+    collectionOpen ? { id: 'collection', kind: 'collection', title: t('Gear collection', 'Коллекция экипировки'),
+      detail: t(`${collection!.owned}/${collection!.total} items`, `${collection!.owned}/${collection!.total} предм.`),
+      label: t('Open gear collection', 'Открыть коллекцию экипировки'), act: onOpenCollection } : undefined,
+    cup && { id: cup.id, kind: 'cup', title: cup.title, detail: cup.detail, label: t('Open cup', 'К кубку'),
+      act: keyboard => onOpenArenaCup?.(cup.id.slice('cup:'.length) as DeltaArenaEvent, keyboard) },
+    tour && { id: tour.id, kind: 'tour', title: tour.title, detail: tour.detail, label: t('Open tours', 'К турам'), act: onOpenArenaTours },
+  ]) : undefined;
+  const openCount = pending.length + (collectionOpen ? 1 : 0) + (athlete?.open ? 1 : 0);
   return (
     <section className="x2-card lw-after" data-testid="lw-after-crown" aria-label={t('After the Crown', 'После Короны')}>
       <p className="x2-eyebrow">{t('Four club titles won', 'Четыре клубных титула взяты')}</p>
@@ -663,7 +686,16 @@ export function AfterCrown({ state, ru, t, disabled = false, training, onPrepare
       <p className="x2-small">{hasOpenGoals
         ? t('Optional goals from your own record. They add no new rewards.', 'Цели по желанию из вашей собственной истории. Новых наград они не дают.')
         : t('Every goal in your record is complete.', 'Все цели из вашей истории выполнены.')}</p>
-      <ul>
+      {next && <div className="x2-inset" data-testid="lw-after-next" data-kind={next.kind}>
+        <p className="x2-eyebrow">{t('Suggested next', 'Что дальше')}</p>
+        <strong>{next.title}</strong>
+        <p className="x2-small x2-num">{next.detail}</p>
+        <button type="button" className="x2-btn" style={{ minHeight: 44 }} data-testid="lw-after-next-action"
+          onClick={event => next.act?.(event.detail === 0)}>{next.label}</button>
+        <p className="x2-small">{t('Or simply play: an ordinary Live set stays available on the Match tab.',
+          'Или просто играйте: обычный сет на корте всегда доступен на вкладке «Матч».')}</p>
+      </div>}
+      <AfterCrownList fold={Boolean(next)} summary={t(`All goals · ${openCount} open`, `Все цели · открыто: ${openCount}`)}>
         {canAct && training && (
           <li data-kind="training">
             <span className="lw-after-icon" aria-hidden="true"><Dumbbell size={15} /></span>
@@ -678,6 +710,7 @@ export function AfterCrown({ state, ru, t, disabled = false, training, onPrepare
             </span>
           </li>
         )}
+        {athlete?.rows}
         {items.map(item => {
           const rival = item.kind === 'rival' ? item.id.slice('rival:'.length) : undefined;
           const canPrepareLive = canAct && !item.done && rival && postCrownRivalPreparation?.canPrepare(rival);
@@ -733,7 +766,14 @@ export function AfterCrown({ state, ru, t, disabled = false, training, onPrepare
             </span>
           </li>
         )}
-      </ul>
+      </AfterCrownList>
     </section>
   );
+}
+
+/** With a suggested objective the full goal list stays one tap away instead of competing with it. */
+function AfterCrownList({ fold, summary, children }: { fold: boolean; summary: string; children: ReactNode }) {
+  return fold
+    ? <details data-testid="lw-after-all"><summary style={{ minHeight: 44 }}>{summary}</summary><ul>{children}</ul></details>
+    : <ul>{children}</ul>;
 }

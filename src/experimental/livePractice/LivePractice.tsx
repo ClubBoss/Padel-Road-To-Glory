@@ -10,6 +10,7 @@ import { titleFinalCourtVenue } from './titleFinalCourt';
 import { isCombinedRpgMark } from './heroMasteryV1';
 import { d23RivalProfileBrief } from './d23RivalAdapter';
 import { gameOneChangeoverSummary, summarizeLivePoints, type LiveSetReadout } from './liveMatchReadout';
+import { readHighContrastCourt, writeHighContrastCourt } from './courtContrastPref';
 import { a633CareerRiskVisible, heldPreparationAim, isA633CareerFeedback, heldPreparationVisible, preparationTenth, preparedOverheadContact, reachPrepCue, reachPrepFeedbackEnabled, visibleReachPrepCue, type ReachPrepCue } from './reachPrepFeedback';
 import { glassReturnActor, glassReturnName, mergeGlassReturnActor } from './glassReturnReadout';
 import { changeoverResumeDisposition, CHANGEOVER_PLANS } from '../liveSettlement/liveChangeover';
@@ -399,6 +400,10 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     disposable?.onAttempt && !changeoverPilot), disposable?.loaded.setup);
   const titleFinalVenue = titleFinalCourtVenue(Boolean(clubhouseHud && continuousPresentation && !disposable?.kind &&
     disposable?.onAttempt && !changeoverPilot), disposable?.loaded.setup);
+  // User opt-in is available for ordinary local Live on either approved
+  // profile, not protected matches, practice modes or old court surfaces.
+  const allowCourtContrast=Boolean(courtVenue && disposable?.unified && disposable.onFinish &&
+    disposable.loaded.source==='career' && disposable.returnSurface!=='cup');
   const activeVenue = courtVenue ?? titleFinalVenue;
   const [athleteIdentity] = useState(() => activeVenue ? disposable?.athleteIdentity : undefined);
   const ordinaryPauseOwner = Boolean(courtVenue && disposable?.onFinish);
@@ -418,6 +423,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const stick = useRef<HTMLDivElement>(null);
   const aimStick = useRef<HTMLDivElement>(null);
   const [feedback, setFeedback] = useState(() => params().get('fx') !== '0' && (!selective || !soundFx.isMuted()));
+  const [highContrastCourt, setHighContrastCourt] = useState(() => readHighContrastCourt());
+  const highContrastRef = useRef(highContrastCourt);
+  highContrastRef.current = allowCourtContrast && highContrastCourt;
   const feedbackRef = useRef(feedback);
   const [compareAudio] = useState(() => !disposable?.playtest && params().get('audio') === 'compare');
   const [audioMode, setAudioMode] = useState<CourtAudioMode>('synth');
@@ -638,6 +646,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     let height = 0;
     let dpr = 1;
     let lastFrame: VisibleCourtFrame | null = null;
+    let lastHighContrast: boolean | undefined;
 
     const manualState = () => ({ input: joystick.engaged() || aimer.engaged(), commitment: !point.result && point.manualCommitment });
     function showPacing() {
@@ -1211,7 +1220,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       const reducedMotion = reduced.matches;
       const shown = closureFrame(point, closure, display.phase, clubhouseHud);
       const key = { point, tick: shown.tick, locale, reducedMotion, phase: clubhouseHud ? display.phase : undefined };
-      const unchangedFrame = sameVisibleCourtFrame(lastFrame, key);
+      const unchangedFrame = sameVisibleCourtFrame(lastFrame, key) && lastHighContrast === highContrastRef.current;
       const reserveOutput = staminaOutput.current;
       // Pause and court own separate layout slots. Seed a remounted readout
       // even if the frozen canvas has no new frame to paint.
@@ -1221,6 +1230,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       }
       if (unchangedFrame) return;
       lastFrame = key;
+      lastHighContrast = highContrastRef.current;
       ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
       const frame = practiceFrame(shown, rehearsal ? 0 : display.near + display.far - Number(Boolean(point.result)), pack, contacts, locale,
         resolveAll(tracker, shown), tracker.ballTrail(shown, visualModeRef.current ? 11 : 9), guideRef.current, exhibitionRef.current, visualModeRef.current, Boolean(aimVersion), reducedMotion, experience, continuousCourt, clubhousePresentation, Boolean(activeVenue), athleteIdentity);
@@ -1247,7 +1257,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         ...(activeVenue ? { venue: activeVenue, ordinaryCourtFx: true } : {}),
         ...(courtVenue ? { ordinaryContactReadability: true } : {}),
       }, pack, width, height, courtFirstStage(width, height, computeCourtStageRect(width, height, 'Cplus')), {
-        locale, reducedMotion, showContactOverlay: false, elapsedSec: shown.tick * STEP, ballNameplateGap, ballNameplateCutout: ballOnsetContrast,
+        locale, reducedMotion, showContactOverlay: false, elapsedSec: shown.tick * STEP, ballNameplateGap, ballNameplateCutout: ballOnsetContrast, highContrastCourt: highContrastRef.current,
       });
       if (audit && auditTick !== point.tick) {
         const trace = (p: PracticePoint) => JSON.stringify({ ...p.replayData(), result: p.result, athletes: p.athletes, ball: p.ball });
@@ -1890,6 +1900,27 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               {feedback ? <Volume2 size={17} aria-hidden="true" /> : <VolumeX size={17} aria-hidden="true" />}
               {feedback ? translated('On', 'Вкл') : translated('Off', 'Выкл')}
             </button>}
+        </fieldset>}
+        {allowCourtContrast && <fieldset className="live-practice-sound">
+          <legend>{translated('High-contrast court', 'Высокий контраст корта')}</legend>
+          <button
+            type="button"
+            role="switch"
+            data-testid="court-high-contrast-switch"
+            aria-label={translated('High-contrast court', 'Высокий контраст корта')}
+            aria-checked={highContrastCourt}
+            onClick={() => {
+              const next = !highContrastCourt;
+              highContrastRef.current = next;
+              setHighContrastCourt(next);
+              writeHighContrastCourt(next);
+            }}
+          >
+            {highContrastCourt ? translated('On', 'Вкл') : translated('Off', 'Выкл')}
+          </button>
+          <p className="live-practice-help">
+            {translated('Bolder ball rim and shape-coded pair tags.', 'Чёткий контур мяча и значки пар по форме.')}
+          </p>
         </fieldset>}
 
         {angleLabActive && <p className="live-practice-help" data-testid="soft-angle-a1-practice">
