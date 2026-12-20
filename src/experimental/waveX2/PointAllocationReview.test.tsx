@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { creditSet, freshRpg } from '../../lib/legacies/progression';
+import { allocate, creditSet, freshRpg, learnNetRush, netRushAccess, toggleNetRush } from '../../lib/legacies/progression';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { prepareDeltaMatch } from '../w19/deltaEngine';
 import { LegacyAthlete } from './LegacyAthlete';
@@ -25,6 +25,24 @@ describe('A permanent point has an explicit, truthful, optional review', () => {
     expect(html).toContain('Equipping still needs a free point');
     expect(html).toContain('Keep point');
     expect(html).not.toContain('Technique equipped');
+  });
+  it('separates the first earned Air rank from the next point needed to equip Net Rush', () => {
+    const before = JSON.stringify(earned);
+    const review = (rpg: typeof earned) => renderToStaticMarkup(<PointAllocationReview choice={pointAllocationPreview(rpg,delta,'agility')!}
+      netRush onInvest={noop} onKeep={noop} t={text} />);
+    expect(review(earned)).toContain('Learn Net Rush for free after investing. Equipping still needs another development point.');
+    const second = creditSet(earned, {id:'second-finished-set',won:false});
+    expect(review(second)).toContain('One more free point equips it for Live.');
+    expect(review({...earned,xp:160,ranks:{...earned.ranks,power:7}})).toContain('can learn Net Rush but cannot equip it');
+    expect(review({...second,xp:35,ranks:{...second.ranks,control:1},learnedAngle:true,activeAngle:true}))
+      .toContain('free the point used by Soft Angle');
+    expect(JSON.stringify(earned)).toBe(before);
+    const ranked = allocate(earned,'agility');
+    expect(netRushAccess(ranked)).toBe(true);
+    const learned = learnNetRush(ranked);
+    expect(learned.learnedNetRush).toBe(true);
+    expect(toggleNetRush(learned)).toBe(learned);
+    expect(toggleNetRush(creditSet(learned,{id:'second-finished-set',won:false})).activeNetRush).toBe(true);
   });
   it('keeps equipped gear separate and flags loss of the final available point only when true', () => {
     const equipped={...delta,archive:{...delta.archive!,equipped:{overgrip:'1:overgrip:rare' as const}}};

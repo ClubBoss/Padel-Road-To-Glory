@@ -49,22 +49,30 @@ describe('two permanent-technique choices, one existing live budget', () => {
     expect(explicitTour).toMatch(/data-testid="career-mastery-technique-rush-action"[^>]*disabled=""/);
   });
 
-  it('offers the existing ranked training route from the working Live cards only when the rank is the blocker', () => {
+  it('routes the early Net Rush rank blocker to permanent Agility, not training', () => {
     const mode = { careerMastery: true, staminaCareer: true, train: true };
     const rookie = {...freshRpg(), xp: 10, sets: 1 };
     const html = markup(rookie, mode);
-    expect(html).toContain('data-testid="career-mastery-technique-rush-train-agility"');
+    expect(html).toContain('data-testid="career-mastery-technique-rush-review-agility"');
+    expect(html).not.toContain('career-mastery-technique-rush-train-agility');
+    expect(html).toContain('Review permanent Agility');
+    expect(html).not.toContain('allocate-confirm');
     expect(html).toContain('data-testid="career-mastery-technique-angle-train-control"');
-    expect(markup(rookie, {...mode, ru:true})).toContain('К тренировкам: Ловкость');
+    expect(markup(rookie, {...mode, ru:true})).toContain('Вложение в Ловкость');
+    const noSp = markup(allocate(rookie, 'power'), mode);
+    expect(noSp).toContain('Earn a development point through career sets');
+    expect(noSp).not.toContain('career-mastery-technique-rush-review-agility');
+    expect(markup({...rookie,xp:160,ranks:{...rookie.ranks,power:8}}, mode)).toContain('has invested all its development points');
+    expect(markup({...rookie,xp:20,ranks:{...rookie.ranks,control:1},learnedAngle:true,activeAngle:true}, mode))
+      .toContain('Unequip Soft Angle to free a point');
     for (const h of [
       markup(freshRpg(), mode),
       markup(rookie, {...mode, draft:true}),
       markup(rookie, {...mode, disabled:true}),
-      markup(rookie, {...mode, train:false}),
       markup(rookie, {...mode, careerMastery:false}),
       markup(learned, mode),
       markup({...learned, xp: 50, ranks: {...learned.ranks, power: 1}}, mode),
-    ]) expect(h).not.toMatch(/data-testid="career-mastery-technique-(?:angle|rush)-train-/);
+    ]) expect(h).not.toMatch(/data-testid="career-mastery-technique-(?:angle-train|rush-review)-/);
   });
 
   it('passes real authority actions and freezes different authentic inputs without buying or spending twice', async () => {

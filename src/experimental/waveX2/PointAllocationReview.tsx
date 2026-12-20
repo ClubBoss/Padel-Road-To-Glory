@@ -1,4 +1,4 @@
-import { allocate, angleAccess, availableSp, level, permanentRank, thresholds,
+import { allocate, angleAccess, availableSp, level, netRushAccess, permanentRank, thresholds,
   type Axis, type RpgState } from '../../lib/legacies/progression';
 import { archiveBonus } from '../bplus/archive';
 import type { DeltaState } from '../w19/deltaEngine';
@@ -28,15 +28,19 @@ export function pointAllocationPreview(rpg: RpgState, delta: DeltaState, axis: A
   const remaining = availableSp(next);
   return { axis, current: base + permanentRank(rpg, axis), after: base + permanentRank(next, axis),
     kit, remaining, finalPoint: remaining === 0 && level(next) === thresholds.length,
-    angleBefore: angleStatus(rpg), angleAfter: angleStatus(next) };
+    angleBefore: angleStatus(rpg), angleAfter: angleStatus(next),
+    unlocksNetRush: !netRushAccess(rpg) && netRushAccess(next), netRushLearned: next.learnedNetRush === true,
+    canFreeRpgPoint: next.activeAngle && next.learnedAngle && angleAccess(next) };
 }
 
-export function PointAllocationReview({ choice, t, onInvest, onKeep, onReviewTechnique }: {
+export function PointAllocationReview({ choice, t, onInvest, onKeep, onReviewTechnique, netRush = false, detailId = 'allocate-review-detail' }: {
   choice: NonNullable<ReturnType<typeof pointAllocationPreview>>;
   t: T;
   onInvest: () => void;
   onKeep: () => void;
   onReviewTechnique?: () => void;
+  netRush?: boolean;
+  detailId?: string;
 }) {
   const name = t(names[choice.axis][0], names[choice.axis][1]);
   const rank = t(`${name}: permanent rank ${choice.current} → ${choice.after}`,
@@ -58,10 +62,22 @@ export function PointAllocationReview({ choice, t, onInvest, onKeep, onReviewTec
   const techniqueAlternative = onReviewTechnique &&
     (choice.angleBefore === 'can-equip' || choice.angleBefore === 'learn-and-equip') &&
     (choice.angleAfter === 'needs-point' || choice.angleAfter === 'learn-no-point');
+  const rush = netRush && choice.unlocksNetRush ? [
+    !choice.netRushLearned && t('Learn Net Rush for free after investing.','После вложения можно бесплатно изучить атаку у сетки.'),
+    choice.remaining > 0
+      ? t('One more free point equips it for Live.','Ещё одно свободное очко позволит оснастить приём для Live.')
+      : choice.canFreeRpgPoint
+        ? t('You can equip it if you free the point used by Soft Angle.',
+            'Приём можно оснастить, освободив очко, занятое «Мягким углом».')
+        : choice.finalPoint
+          ? t('This is the last point, so this build can learn Net Rush but cannot equip it.',
+              'Это последнее очко: сборка сможет изучить атаку у сетки, но не сможет оснастить её.')
+          : t('Equipping still needs another development point.','Для оснащения понадобится ещё одно очко развития.'),
+  ].filter(Boolean).join(' ') : undefined;
   const kit = Number(choice.kit.toFixed(3));
   const signedKit = kit > 0 ? '+'+kit : String(kit);
   return <div className="legacy-point-review" data-testid="allocate-review">
-    <div role="status" id="allocate-review-detail" className="legacy-point-detail">
+    <div role="status" id={detailId} className="legacy-point-detail">
       <strong>{rank}</strong>
       <small>{kit !== 0 && <>{t(`Gear bonus ${signedKit} unchanged`, `Бонус экипировки ${signedKit} не изменится`)} · </>}
         {choice.remaining === 1 ? t('1 development point left','Останется 1 очко развития')
@@ -69,12 +85,13 @@ export function PointAllocationReview({ choice, t, onInvest, onKeep, onReviewTec
       <small>{t('Investing is permanent. You can keep the point and still play or train.',
         'Вложение необратимо. Можно сохранить очко и всё равно играть или тренироваться.')}</small>
       {angle && <small>{angle}</small>}
+      {rush && <small>{rush}</small>}
     </div>
     <div className="legacy-point-actions">
-      <button type="button" data-testid="allocate-confirm" aria-describedby="allocate-review-detail" onClick={onInvest}>
+      <button type="button" data-testid="allocate-confirm" aria-describedby={detailId} style={netRush ? {minHeight:44} : undefined} onClick={onInvest}>
         {t(`Invest 1 point in ${name}`, `Вложить 1 очко: ${name}`)}
       </button>
-      <button type="button" data-testid="allocate-keep" onClick={onKeep}>{t('Keep point','Сохранить очко')}</button>
+      <button type="button" data-testid="allocate-keep" style={netRush ? {minHeight:44} : undefined} onClick={onKeep}>{t('Keep point','Сохранить очко')}</button>
       {techniqueAlternative && <button type="button" data-testid="allocate-review-technique" onClick={onReviewTechnique}>
         {t('Review Soft Angle for Live', 'Посмотреть «Мягкий угол» для Live')}
       </button>}
