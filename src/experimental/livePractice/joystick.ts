@@ -25,6 +25,7 @@ export class CourtJoystick {
   private sampledHold = false;
   private sampledManual = false;
   private pendingSwing: Direction | null | undefined;
+  private swingAfterRelease = false;
   private releasePending = false;
   private pointer: { id: number; began: number; x: number; y: number; dragged: boolean } | null = null;
   private readonly listeners = new AbortController();
@@ -85,11 +86,21 @@ export class CourtJoystick {
     const pointer = this.pointer;
     const direction = this.intent;
     const queued = this.pendingSwing;
+    const queuedAfterRelease = this.swingAfterRelease;
+    // A new gesture may finish before the kernel samples the old pointer-up.
+    // It must not be mistaken for the tap of the old, possibly consumed hold.
+    const followsOldHold = Boolean(this.aimVersion && this.releasePending);
     this.release();
-    if (this.aimVersion) this.pendingSwing = queued;
+    if (this.aimVersion) {
+      this.pendingSwing = queued;
+      this.swingAfterRelease = queuedAfterRelease;
+    }
     // Only a normal pointer-up commits a shot. Lost capture and cancellation never do.
     if (this.racket && event.type === 'pointerup') {
-      if (!pointer.dragged && (!this.preparation || event.timeStamp - pointer.began < 150)) this.pendingSwing = null;
+      if (!pointer.dragged && (!this.preparation || event.timeStamp - pointer.began < 150)) {
+        this.pendingSwing = null;
+        this.swingAfterRelease = followsOldHold;
+      }
       else if (!this.preparation && direction && Math.hypot(direction.x, direction.z) > 0) this.pendingSwing = direction;
     }
   };
@@ -101,6 +112,12 @@ export class CourtJoystick {
   }
 
   sampleRacket(): RacketInput {
+    if (this.aimVersion && this.releasePending && this.swingAfterRelease) {
+      this.releasePending = false;
+      this.sampledHold = false;
+      this.swingAfterRelease = false;
+      return { held: false };
+    }
     const held = this.pointer !== null && !(this.aimVersion && this.separating());
     if (this.aimVersion) {
       this.releasePending = false;
@@ -130,6 +147,7 @@ export class CourtJoystick {
     const pointer = this.pointer;
     this.pointer = null;
     this.pendingSwing = undefined;
+    this.swingAfterRelease = false;
     this.intent = null;
     this.selected = null;
     this.releasePending ||= this.sampledManual || this.sampledHold;
