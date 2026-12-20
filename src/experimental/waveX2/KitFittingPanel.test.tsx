@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import type { DeltaState } from '../w19/deltaEngine';
 import { KitFittingPanel, MatchdayKitFittingScope } from './KitFittingPanel';
+import { createKitFitting } from './kitFitting';
 import { WaveX2Athlete } from './WaveX2Athlete';
 
 describe('Equipment fitting entry (synthetic inventory)', () => {
@@ -76,6 +77,25 @@ describe('Equipment fitting entry (synthetic inventory)', () => {
       expect(confirm).not.toHaveBeenCalled();
       expect(setItem).not.toHaveBeenCalled();
     } finally { vi.unstubAllGlobals(); }
+  });
+
+  it('opens a valid handed-off fitting as a draft only, and discards a stale archive revision', () => {
+    const base = createArchiveCareer(1000, 'sport-stable');
+    const state: DeltaState = {...base,archive:{...base.archive!,
+      owned:['1:racket:common','1:overgrip:common'], equipped:{racket:'1:racket:common'},
+    }};
+    const fitting = createKitFitting(state, {overgrip:'1:overgrip:common'}, 'ordinary-collection')!;
+    const confirm = vi.fn(async () => true);
+    const render = (current: DeltaState) => renderToStaticMarkup(
+      <MatchdayKitFittingScope.Provider value={{}}>
+        <KitFittingPanel state={current} disabled={false} ru={false} t={en => en}
+          confirm={confirm} initialFitting={fitting} />
+      </MatchdayKitFittingScope.Provider>);
+    expect(render(state)).toContain('data-testid="wx-kit-fit-preview"');
+    expect(render(state)).toContain('data-testid="wx-kit-fit-confirm"');
+    expect(render(state)).not.toContain('data-testid="wx-kit-fit-saved"');
+    expect(render({...state,archive:{...state.archive!,revision:state.archive!.revision + 1}})).not.toContain('data-testid="wx-kit-fit-preview"');
+    expect(confirm).not.toHaveBeenCalled();
   });
 
 });

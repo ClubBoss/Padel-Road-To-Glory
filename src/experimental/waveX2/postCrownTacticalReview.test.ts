@@ -1,3 +1,4 @@
+import { kitFittingPreview } from './kitFitting';
 import { expect, it } from 'vitest';
 import type { PracticeEvent } from '../livePractice/simulation';
 import { CONTROL_RACKET_V2 } from '../bplus/racketChoiceV1';
@@ -10,7 +11,7 @@ import { CONVERGENCE_SCALE } from '../livePractice/sportingSetup';
 import { INTEGRATED_RPG_V5 } from '../livePractice/heroMasteryV1';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { developmentPreparationTarget } from './rematchPreparation';
-import { canReadPostCrownTacticalReview, projectLateTacticalReview, resultMentorLessons } from './postCrownTacticalReview';
+import { canReadPostCrownTacticalReview, glassContactKitFitting, projectLateTacticalReview, resultMentorLessons } from './postCrownTacticalReview';
 
 const hit: PracticeEvent = {
   kind:'stroke',tick:25,actor:'alex',action:'volley_fh',x:0,y:1,z:2,stretch:.1,incoming:14,
@@ -77,4 +78,23 @@ it('offers tactical review only for the latest evidenced ordinary post-Crown Liv
   expect(canReadPostCrownTacticalReview({...state,matchSeq:16},reward,record,id)).toBe(false);
   expect(canReadPostCrownTacticalReview(state,reward,{...record,setup:{...record.setup,champion:true}},id)).toBe(false);
   expect(canReadPostCrownTacticalReview(state,reward,{...record,kernelVersion:'legacy'},id)).toBe(false);
+});
+
+it('uses an actual athlete glass contact, not the partner or the opponent', () => {
+  expect(projectLateTacticalReview(setup,points([glass,{...glass,actor:'mia'}])).athleteGlassReturns).toBe(0);
+  expect(projectLateTacticalReview(setup,points([{...glass,actor:'alex'}])).athleteGlassReturns).toBe(1);
+});
+
+it('projects one owned Control accessory for review, without replacing the equipped racket or writing', () => {
+  const initial=incExtension('phase2-200',2).prepareInitial!(wrapCandidate(createArchiveCareer(1796800400000,'sport-stable'))).delta;
+  const state={...initial,archive:{...initial.archive!,owned:['1:racket:rare','4:racket:rare','1:overgrip:common','1:overgrip:rare'] as NonNullable<typeof initial.archive>['owned'],
+    equipped:{racket:'1:racket:rare',overgrip:'1:overgrip:common'} as const}};
+  const candidate=glassContactKitFitting(state)!;
+  const projection=kitFittingPreview(state,candidate)!;
+  expect(candidate.changes).toEqual({overgrip:'1:overgrip:rare'});
+  expect(projection.projected.control).toBeGreaterThan(projection.before.control);
+  expect(projection.after.racket).toBe(state.archive.equipped.racket);
+  expect(state.archive.equipped.overgrip).toBe('1:overgrip:common');
+  expect(glassContactKitFitting({...state,draft:{} as NonNullable<typeof state.draft>})).toBeUndefined();
+  expect(glassContactKitFitting({...state,archive:{...state.archive,owned:['1:racket:rare','4:racket:rare','1:overgrip:common']}})).toBeUndefined();
 });

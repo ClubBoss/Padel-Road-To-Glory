@@ -101,6 +101,7 @@ function LateTacticalDetail({facts,actions,ru,t}: {
   facts: LateTacticalFacts; actions: PostCrownTacticalActions; ru:boolean; t:T;
 }) {
   const plan=(id:MatchPlan)=>PLAN_LABELS[ru?'ru':'en'][id];
+  const compareGlassKit = facts.athleteGlassReturns > 0 && actions.glassKitAvailable === true;
   return <section data-testid="post-crown-tactical-detail">
     <strong>{t('Tactical review · this set', 'Тактический разбор · этот сет')}</strong>
     {(facts.openingPlan || facts.side || facts.racketProfile) && <p>
@@ -124,8 +125,9 @@ function LateTacticalDetail({facts,actions,ru,t}: {
         {facts.focus==='techniques' ? t('Review your net technique','К приёмам у сетки') : t('Review available drills','К доступным тренировкам')}
       </button>
       <button className="x2-btn is-quiet" style={{minHeight:44}} type="button" data-testid="post-crown-tactical-preparation"
-        onClick={event=>actions.returnToPreparation(event.detail===0)}>
-        {t('Review this matchup','К подготовке к этой встрече')}
+        onClick={event=>actions.returnToPreparation(event.detail===0,compareGlassKit)}>
+        {compareGlassKit ? t('Compare a Control kit for this rematch','Сравнить комплект на контроль для реванша')
+          : t('Review this matchup','К подготовке к этой встрече')}
       </button>
     </div>
     {actions.mentorLessons && actions.mentorLessons.offers.length>0 && <section data-testid="result-earned-mentor-lessons">

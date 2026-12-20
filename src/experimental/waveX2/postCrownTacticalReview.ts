@@ -1,3 +1,4 @@
+import { createKitFitting, kitFittingPreview, kitFittingSlots } from './kitFitting';
 import type { CourtSide } from '../../core/types';
 import { crownMentorPreparation, type CrownMentorVisit } from '../livingWorld7/crownMentorPreparation';
 import { matchIntent } from './waveX2Model';
@@ -14,7 +15,8 @@ import { exactPostCrownLiveResult, type PreparationTarget } from './rematchPrepa
 
 export type LateTacticalFocus = 'techniques' | 'training';
 export type PostCrownTacticalActions = {
-  returnToPreparation: (keyboard: boolean) => void;
+  glassKitAvailable?: boolean;
+  returnToPreparation: (keyboard: boolean, compareGlassKit?: boolean) => void;
   practiceAvailable?: boolean;
   mentorLessons?: {offers:readonly CrownMentorVisit[]; apply:(offer:CrownMentorVisit,keyboard:boolean)=>void};
   openDevelopment: (focus: LateTacticalFocus, keyboard: boolean) => void;
@@ -45,10 +47,13 @@ type DetailSetup = Pick<SportingSetup,'styles'|'courtSideV1'|'racketVariantV1'|'
 /** Describes resolved replay events, never present-day kit or comparative strength. */
 export function projectLateTacticalReview(setup: DetailSetup, points: readonly LivePoint[], changeoverPlan?: MatchPlan,
   read: LiveSetReadout = summarizeLivePoints(points)) {
-  let ownVolleys = 0, partnerGlassReturns = 0;
+  let ownVolleys = 0, partnerGlassReturns = 0, athleteGlassReturns = 0;
   for (const {events} of points) for (const event of events) {
     if (event.kind !== 'stroke' || event.incoming <= 0 || (event.actor !== 'alex' && event.actor !== 'mateo')) continue;
     if (event.action === 'volley_fh' || event.action === 'volley_bh') ownVolleys++;
+    if (event.offGlass && (event.action === 'forehand' || event.action === 'backhand')) {
+      if (event.actor === 'alex') athleteGlassReturns++;
+    }
     if (event.actor === 'mateo' && event.offGlass) partnerGlassReturns++;
   }
   const airPlayable = legalDisciplinePoint(points,'rush') !== undefined;
@@ -58,9 +63,28 @@ export function projectLateTacticalReview(setup: DetailSetup, points: readonly L
     changeoverPlan, side: setup.courtSideV1, partner: setup.athletes[1].name,
     racketProfile: setup.racketVariantV1 === CONTROL_RACKET_V2 ? 'control' as const
       : setup.racketVariantV1 === POWER_RACKET_V2 ? 'power' as const : undefined,
-    ownVolleys, partnerGlassReturns, ownGlassReturns: read.near.glassReturns,
+    ownVolleys, athleteGlassReturns, partnerGlassReturns, ownGlassReturns: read.near.glassReturns,
     rivalLobs: read.far.lobs, rivalShortVolleys: read.far.frontCorners,
     netRush: read.near.netRushes, airPlayable, focus,
   };
 }
 export type LateTacticalFacts = ReturnType<typeof projectLateTacticalReview>;
+
+/** Compare one already owned non-racket item. Avoid inferring actual shot benefits
+ * or projecting a different versioned racket's effects from archive bonuses. */
+export function glassContactKitFitting(state: DeltaState) {
+  if (!state.development || state.trialPartner || state.sportResearch || state.training ||
+      state.development.home || state.development.coach) return;
+  let best: ReturnType<typeof createKitFitting>, bestControl = 0;
+  for (const { slot, models } of kitFittingSlots(state)) {
+    if (slot === 'racket') continue;
+    for (const id of models) {
+      const fitting = createKitFitting(state, { [slot]: id }, 'ordinary-collection');
+      if (!fitting) continue;
+      const preview = kitFittingPreview(state, fitting);
+      const gain = preview ? preview.projected.control - preview.before.control : 0;
+      if (gain > bestControl) { bestControl = gain; best = fitting; }
+    }
+  }
+  return best;
+}

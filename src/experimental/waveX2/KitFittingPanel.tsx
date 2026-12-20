@@ -18,9 +18,10 @@ export const MatchdayKitFittingScope = createContext<{
 
 type Request = { kit: KitFitting; rival?: string; mode?: TrainingMatchTarget['mode']; destination?: 'original' | 'alternate' };
 
-export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespace, confirm, preferAxis }: {
+export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespace, confirm, preferAxis, initialFitting }: {
   /** The build chosen on the Athlete tab: its kit goal is listed first. Only reorders and labels. */
   preferAxis?: 'power' | 'agility' | 'control';
+  initialFitting?: KitFitting;
   state: DeltaState;
   disabled: boolean;
   ru: boolean;
@@ -29,7 +30,12 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
   presetNamespace?: string;
   confirm: (fitting: KitFitting) => Promise<boolean>;
 }) {
-  const [request, setRequest] = useState<Request>();
+  const [request, setRequest] = useState<Request | undefined>(() => initialFitting && kitFittingPreview(state, initialFitting)
+    ? { kit: initialFitting, rival: target?.rival, mode: target?.mode } : undefined);
+  const outerDetails = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (initialFitting && outerDetails.current) outerDetails.current.open = true;
+  }, [initialFitting]);
   const [comparison, setComparison] = useState<KitComparison>();
   const [phase, setPhase] = useState<'saving' | 'reported' | 'failed'>();
   const pending = useRef(false);
@@ -94,7 +100,7 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
     }
   };
   return (
-    <details className="x2-card" data-testid="wx-kit-fitting">
+    <details ref={outerDetails} className="x2-card" data-testid="wx-kit-fitting">
       <summary style={{ minHeight: 44 }}>{singleOwnedRacket ? t('Compare owned rackets', 'Сравнить свои ракетки')
         : singleMatchdaySlot ? t('Fit owned gear', 'Подобрать свою экипировку') : t('Fit a match kit', 'Подобрать комплект')}</summary>
       <p className="x2-small">{singleOwnedRacket ? t('Compare with the worn racket without leaving Matchday.',
