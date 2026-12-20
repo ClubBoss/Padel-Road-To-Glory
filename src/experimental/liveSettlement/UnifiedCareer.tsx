@@ -1,3 +1,4 @@
+import { athleteDisplayNameKey, athleteKitColorKey, readAthleteDisplayName, readAthleteKitColor } from '../waveX2/athleteDisplayName';
 import { staminaCareerEnabled } from '../livePractice/unifiedStamina';
 import { racketChoiceEnabled } from '../bplus/racketChoiceV1';
 import { clubhouseLiveRivalPlacementEnabled } from '../livePractice/opponentPolicyV1';
@@ -50,7 +51,7 @@ const scale = PHYSICAL_POWER_V1_SCALE;
 const button = 'min-h-[44px] rounded-lg px-3 py-2 text-sm font-semibold padel-control';
 const frame = 'min-h-[100dvh] max-w-[460px] mx-auto p-3 text-[var(--padel-paper)]';
 
-type Court = Pick<DisposableLiveSet, 'loaded' | 'checkpoint' | 'openingPace'> & { reservation: number; scale: ScaleId; returnOwner?: CourtReturnOwner };
+type Court = Pick<DisposableLiveSet, 'loaded' | 'checkpoint' | 'openingPace' | 'athleteIdentity'> & { reservation: number; scale: ScaleId; returnOwner?: CourtReturnOwner };
 type Problem = 'stale' | 'unavailable' | 'rejected' | 'checkpoint';
 
 const PLAYTEST_DB = 'padel_wave_x4_playtest_v1';
@@ -403,7 +404,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   if (court) {
     const rewardReady = !draft && Boolean(liveResult);
     return <LivePractice disposable={{
-      loaded: court.loaded, checkpoint: court.checkpoint, openingPace: court.openingPace,
+      loaded: court.loaded, checkpoint: court.checkpoint, openingPace: court.openingPace, athleteIdentity: court.athleteIdentity,
       physical: isPhysicalScale(court.scale), physicalScale: court.scale, fastForward: true, visualMode: 'premium-v1',
       experience,
       premium2,
@@ -458,8 +459,12 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
     setProblem(undefined);
     window.scrollTo(0, 0);
     setFocusDraftReturn(false);
+    // Freeze presentation for this mount; do not add preferences to the recorded sporting setup.
+    const name = crownMastery && !delta.draft?.arenaEvent ? readAthleteDisplayName(athleteDisplayNameKey(db, delta.athlete.createdAtMs)) : undefined;
+    const kitColor = crownMastery && !delta.draft?.arenaEvent ? readAthleteKitColor(athleteKitColorKey(db, delta.athlete.createdAtMs)) : undefined;
     setCourt({
       reservation, checkpoint, scale: courtScale, openingPace: faster,
+      athleteIdentity: name || kitColor ? { name, kitColor } : undefined,
       returnOwner: bindReturn ? { row: current.row, identity: save.identity, reservation } : undefined,
       loaded: { setup, builds: setupBuilds(setup, courtScale), source: 'career',
         equipment: mapNativeArchiveToEquipmentLoadout(delta.draft?.archiveLoadout) },

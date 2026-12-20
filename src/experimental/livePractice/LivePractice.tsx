@@ -386,7 +386,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const titleFinalVenue = titleFinalCourtVenue(Boolean(clubhouseHud && continuousPresentation && !disposable?.kind &&
     disposable?.onAttempt && !changeoverPilot), disposable?.loaded.setup);
   const activeVenue = courtVenue ?? titleFinalVenue;
-  const [athleteIdentity] = useState(() => courtVenue ? disposable?.athleteIdentity : undefined);
+  const [athleteIdentity] = useState(() => activeVenue ? disposable?.athleteIdentity : undefined);
   const ordinaryPauseOwner = Boolean(courtVenue && disposable?.onFinish);
   const holdOrdinarySettingsLoad = Boolean(activeVenue && disposable?.onFinish && disposable.returnSurface !== 'cup');
   const clubhousePressureCopy = clubhouseHud && disposable?.aimVersion === HELD_FAMILY_V2;
