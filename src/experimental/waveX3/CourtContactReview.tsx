@@ -5,7 +5,8 @@ import type { Gesture } from '../livePractice/simulation';
 import type { Surface } from '../livePractice/ball';
 import type { LiveMatchRecord } from '../liveSettlement/record';
 import type { T } from '../waveX2/waveX2Model';
-import type { CourtContactClip } from './courtContactClips';
+import { complementaryPracticeRole, type CourtContactClip } from './courtContactClips';
+import type { PartnerWarmupRole } from '../livePractice/partnerWarmup';
 
 const shotLabels: Partial<Record<AthleteActionKind, [string,string]>> = {
   serve:['Serve','Подача'],
@@ -39,8 +40,9 @@ function stepLabel(step:CourtContactClip['steps'][number],setup:LiveMatchRecord[
   return `${actor} · ${shot}`;
 }
 
-export function CourtContactReview({clips,setup,t,onPractice}:{
+export function CourtContactReview({clips,setup,t,onPractice,onPairPractice}:{
   clips:readonly CourtContactClip[]; setup:LiveMatchRecord['setup']; t:T;
+  onPairPractice?: (role:PartnerWarmupRole,keyboard:boolean) => void;
   onPractice?: (kind: CourtContactClip['kind'], keyboard: boolean) => void;
 }) {
   const [selection,setSelection]=useState({kind:clips[0]?.kind, step:clips[0]?.focus ?? 0});
@@ -52,6 +54,7 @@ export function CourtContactReview({clips,setup,t,onPractice}:{
     ? t('Off the glass','После стекла') : t('At the net','У сетки');
   const label=stepLabel(step,setup,t);
   const positions=clip.pairAt?.get(step.tick);
+  const otherRole=positions && onPairPractice ? complementaryPracticeRole(step) : undefined;
   const pair=positions ? (['alex','mateo'] as const).map((actor,i)=>({
     ...positions[actor], actor, name:setup.athletes[i].name, number:i+1,
     color:i===0 ? '#81e3e0' : '#dfa9ff',
@@ -115,6 +118,11 @@ export function CourtContactReview({clips,setup,t,onPractice}:{
         {clip.kind==='glass' ? t('Practice a return off glass','Потренировать ответ после стекла')
           : t('Practice a volley','Потренировать удар с лёта')}
       </button>
+      {otherRole && onPairPractice && <button type="button" className="x2-btn is-quiet"
+        data-testid="result-contact-pair-practice" data-role={otherRole} onClick={event=>onPairPractice(otherRole,event.detail===0)}>
+        {otherRole==='cover' ? t('Cover for Mateo on a practice serve','Подстраховать Матео на тренировочной подаче')
+          : t('Receive with Mateo covering','Принять подачу со страховкой Матео')}
+      </button>}
       <small>{t('Standard drill, no rewards. Return to this matchup when you leave.',
         'Стандартное упражнение без наград. После выхода — подготовка к этой встрече.')}</small>
     </div>}

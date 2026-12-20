@@ -3,8 +3,10 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { stageSetup } from '../livePractice/careerSetup';
 import { CourtContactReview } from './CourtContactReview';
 import { describe, expect, it } from 'vitest';
-import type { PracticeEvent } from '../livePractice/simulation';
-import { courtContactClips } from './courtContactClips';
+import { PracticePoint, RACKET_CONVERGENCE_V1, type PracticeEvent } from '../livePractice/simulation';
+import { physicalBuildsV1 } from '../livePractice/physicalV1';
+import { partnerWarmupReturn, partnerWarmupServe } from '../livePractice/partnerWarmup';
+import { complementaryPracticeRole, courtContactClips } from './courtContactClips';
 
 const glass: PracticeEvent = { kind:'surface', tick:6, x:-2, y:1.2, z:9.96, team:'near', surface:'glass', wall:'rear_near' };
 const returned: Extract<PracticeEvent,{kind:'stroke'}> = { kind:'stroke', tick:9, x:-2, y:1.1, z:8, actor:'mateo',
@@ -79,6 +81,33 @@ describe('verified Result court contact review', () => {
       clips:courtContactClips([{events:[glass,returned]}])}));
     expect(auto).not.toContain('result-court-manual-gesture');
     expect(auto).not.toContain('result-court-position-alex');
+  });
+
+  it('offers the opposite role only from observed near returns, beside the ordinary drill', () => {
+    const setup=stageSetup('intermediate').setup;
+    const positions={alex:{x:-2.4,z:7.4},mateo:{x:1.5,z:2.7}};
+    const show=(actor:'alex'|'mateo'|'mia',eligible=true)=>{
+      const clip=courtContactClips([{events:[glass,{...returned,actor}]}],()=>new Map([[returned.tick,positions]]));
+      return renderToStaticMarkup(createElement(CourtContactReview,{setup,clips:clip,t:(en:string)=>en,
+        onPractice:()=>{},onPairPractice:eligible?()=>{}:undefined}));
+    };
+    expect(show('alex')).toContain('data-testid="result-contact-pair-practice" data-role="cover"');
+    expect(show('mateo')).toContain('data-testid="result-contact-pair-practice" data-role="return"');
+    expect(show('mia')).not.toContain('result-contact-pair-practice');
+    expect(show('alex',false)).not.toContain('result-contact-pair-practice');
+    expect(show('alex',false)).toContain('result-contact-practice');
+    expect(complementaryPracticeRole({...returned,actor:'alex',incoming:0})).toBeUndefined();
+  });
+
+  it('the stock complementary drills exchange the actual legal receiver without career builds', () => {
+    const fixture=stageSetup('intermediate');
+    const received=(['return','cover'] as const).map(role=>{
+      const point=new PracticePoint('serve',16,fixture.setup.styles,physicalBuildsV1(fixture.setup),'near',
+        partnerWarmupServe(role),RACKET_CONVERGENCE_V1);
+      while (!point.result && point.tick<1200) point.step(null);
+      return partnerWarmupReturn(point.events);
+    });
+    expect(received).toEqual(['alex','mateo']);
   });
 
   it('keeps net and glass shortcuts even if they occurred in the same scored point', () => {

@@ -1,3 +1,4 @@
+import type { PartnerWarmupRole } from '../livePractice/partnerWarmup';
 import { OwnWarmupDialog } from './OwnWarmupDialog';
 import { stageSetup } from '../livePractice/careerSetup';
 import { physicalBuildsV1 } from '../livePractice/physicalV1';
@@ -142,17 +143,20 @@ function LateTacticalDetail({facts,actions,ru,t}: {
   </section>;
 }
 
-function ResultFinalPointReview({ live, t, ru, lateTactical }: {
-  live: LiveMatchRecord; t: T; ru:boolean; lateTactical?: PostCrownTacticalActions;
+function ResultFinalPointReview({ live, t, ru, lateTactical, sameMateo }: {
+  live: LiveMatchRecord; t: T; ru:boolean; lateTactical?: PostCrownTacticalActions; sameMateo?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [review, setReview] = useState<ReturnType<typeof reviewClubLiveSet> | null>();
   const id = useId();
-  const [drill,setDrill] = useState<{shot:'glass' | 'volley'; keyboard:boolean; fixture:ReturnType<typeof stageSetup>}>();
-  function startDrill(kind:'glass' | 'net',keyboard:boolean) {
-    if (!lateTactical?.practiceAvailable) return;
+  type Drill = {contactDrill:'glass'|'volley';partnerRole?:never} | {partnerRole:PartnerWarmupRole;contactDrill?:never};
+  const [drill,setDrill] = useState<{mode:Drill;keyboard:boolean;fixture:ReturnType<typeof stageSetup>}>();
+  function startDrill(mode:Drill,keyboard:boolean) {
+    if (!lateTactical?.practiceAvailable || (mode.partnerRole && !sameMateo)) return;
+    // Always a standard generic practice setup. Do not reuse the earned
+    // own-warmup projection, current kit, partner growth, or career seed.
     const base=stageSetup('intermediate');
-    setDrill({shot:kind==='glass' ? 'glass' : 'volley',keyboard,fixture:{...base,builds:physicalBuildsV1(base.setup)}});
+    setDrill({mode,keyboard,fixture:{...base,builds:physicalBuildsV1(base.setup)}});
   }
   function toggle() {
     if (!open && review === undefined) {
@@ -172,7 +176,8 @@ function ResultFinalPointReview({ live, t, ru, lateTactical }: {
         : t('Point details unavailable for this set.', 'Разбор очка для этого сета недоступен.')}
       {lateTactical && review?.contactClips && review.contactClips.length>0 &&
         <CourtContactReview clips={review.contactClips} setup={live.setup} t={t}
-          onPractice={lateTactical.practiceAvailable ? startDrill : undefined} />}
+          onPractice={lateTactical.practiceAvailable ? (kind,keyboard)=>startDrill({contactDrill:kind==='glass'?'glass':'volley'},keyboard) : undefined}
+          onPairPractice={lateTactical.practiceAvailable && sameMateo ? (role,keyboard)=>startDrill({partnerRole:role},keyboard) : undefined} />}
       {lateTactical && review?.lateTactical && <LateTacticalDetail facts={review.lateTactical} actions={lateTactical} ru={ru} t={t} />}
       {!lateTactical && review && review.roles.some(role => role.returns || role.glass) && <section data-testid="result-pair-roles">
         <strong>{t('Pair contacts · replay of scored points', 'Контакты пары · повтор зачётных очков')}</strong>
@@ -191,8 +196,8 @@ function ResultFinalPointReview({ live, t, ru, lateTactical }: {
         </section> : null;
       })()}
     </div>}
-    {lateTactical?.practiceAvailable && drill &&
-      <OwnWarmupDialog loaded={drill.fixture} locale={ru ? 'ru' : 'en'} contactDrill={drill.shot}
+    {lateTactical?.practiceAvailable && drill && (!drill.mode.partnerRole || sameMateo) &&
+      <OwnWarmupDialog loaded={drill.fixture} locale={ru ? 'ru' : 'en'} {...drill.mode}
         cancel={()=>setDrill(undefined)} close={()=>{
           setDrill(undefined);
           lateTactical.returnToPreparation(drill.keyboard);
@@ -730,7 +735,8 @@ export function LivingResult({
               {t(`Follow-up played vs ${lateJourneyOutcome.rival} with ${PLAN_LABELS.en[lateJourneyOutcome.opening]}. Review the rallies before adapting again.`,
                 `Сет против ${lateJourneyOutcome.rival} сыгран с планом «${PLAN_LABELS.ru[lateJourneyOutcome.opening]}». Перед новым выбором разберите розыгрыши.`)}
             </p>}
-            {inspectFinal && <ResultFinalPointReview key={`${inspectFinal.matchId}:${ru}`} live={inspectFinal} t={t} ru={ru} lateTactical={lateTactical} />}
+            {inspectFinal && <ResultFinalPointReview key={`${inspectFinal.matchId}:${ru}`} live={inspectFinal} t={t} ru={ru} lateTactical={lateTactical}
+              sameMateo={inspectFinal.setup.partnerId==='partner_mateo' && state.athlete.selectedPartnerId==='partner_mateo' && !state.trialPartner} />}
           </Scorecard>
 
           <div className="x2-gains" aria-label={t('Set rewards', 'Награды за сет')}>

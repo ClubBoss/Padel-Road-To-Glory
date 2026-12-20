@@ -1,9 +1,16 @@
+import type { PartnerWarmupRole } from '../livePractice/partnerWarmup';
 import type { LivePoint } from '../livePractice/liveObjectives';
 import type { ReviewPairPose } from '../liveSettlement/record';
 import type { PracticeEvent } from '../livePractice/simulation';
 
 type CourtContact = Extract<PracticeEvent, { kind: 'stroke' | 'serve' | 'surface' }>;
 export type CourtContactClip = { kind:'glass'|'net'; point:number; steps:readonly CourtContact[]; focus:number; pairAt?: ReadonlyMap<number,ReviewPairPose> };
+
+/** Complement the actor on an actual near-side return, not a serve or a rival shot. */
+export function complementaryPracticeRole(step: CourtContact): PartnerWarmupRole | undefined {
+  if (step.kind!=='stroke' || step.incoming<=0) return;
+  return step.actor==='alex' ? 'cover' : step.actor==='mateo' ? 'return' : undefined;
+}
 
 // Select the clips before asking for position samples, never a trajectory.
 export function courtContactClips(points: readonly Pick<LivePoint,'events'>[],
