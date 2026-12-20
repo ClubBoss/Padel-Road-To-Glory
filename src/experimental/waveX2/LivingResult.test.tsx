@@ -726,13 +726,24 @@ it('keeps the first-win goal with the real rematch after a matching ordinary Liv
   state.archive!.eligibility = '1';
   const base = playLiveSet(stageSetup('advanced').setup, PHYSICAL_POWER_V1_SCALE, 'idle');
   // Presentation fixture only; the exact score/outcome/setup gates are exercised here.
-  const record = {...base, setup:{...base.setup, seq:1, frontierIndex:0, rivalName:loss.rival, champion:false},
+  const record = {...base, slot:`${state.athlete.createdAtMs}:delta:1`, setup:{...base.setup, seq:1, frontierIndex:0, rivalName:loss.rival, champion:false},
     outcome:{...base.outcome, winner:'far' as const, finalScore:{...base.outcome.finalScore,
       gamesPlayer:1, gamesOpponent:4, setsWonPlayer:0, setsWonOpponent:1}}};
   const render = (props: Partial<Parameters<typeof LivingResult>[0]> = {}) => renderToStaticMarkup(
     <LivingResult {...actions} clubhouse explainRewardSource state={state} reward={loss} liveRecord={record} {...props}/>);
   expect(render()).toContain('Win a set to earn your first gear case.');
-  expect(render()).toContain('data-testid="wx-reward-rematch"');
+  const html=render({liveLossSetupReview:{rival:loss.rival,open:noOp}});
+  expect(html).toContain('data-testid="wx-reward-rematch"');
+  expect(html).toContain('Review training before a rematch');
+  expect(html.match(/data-testid="wx-reward-train"/g)).toHaveLength(1);
+  expect(html.indexOf('data-testid="wx-reward-rematch"')).toBeLessThan(html.indexOf('data-testid="result-first-loss-choices"'));
+  expect(html.indexOf('data-testid="result-first-loss-choices"')).toBeLessThan(html.indexOf('data-testid="wx-reward-review-rematch"'));
+  expect(render({ru:true,t:(_en,ru)=>ru})).toContain('К тренировкам перед реваншем');
+  for (const change of [{liveRecord:{...record,slot:'another:delta:1'}},
+    {state:{...state,matchSeq:2},liveRecord:{...record,slot:`${state.athlete.createdAtMs}:delta:2`,setup:{...record.setup,seq:2}}},
+    {reward:{...loss,source:'canonical' as const}}, {busy:true}, {problemText:'Reopen'}, {onRematch:undefined}]) {
+    expect(render(change)).not.toContain('result-first-loss-choices');
+  }
   expect(render({ru:true,t:(_en,ru) => ru})).toContain('Выиграйте сет, чтобы получить первый кейс экипировки.');
   for (const change of [{busy:true}, {problemText:'Reopen'}, {onRematch:undefined}, {clubhouse:false},
     {state:{...state,wins:1}}, {reward:{...loss,won:true}}, {reward:{...loss,source:'canonical' as const}},

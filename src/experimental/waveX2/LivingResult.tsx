@@ -473,12 +473,17 @@ export function LivingResult({
     nextIntent?.live && !nextIntent.champion && !nextIntent.arenaEvent && !nextIntent.elite &&
     nextIntent.rivalName === trainerInvestment.rival && nextIntent.rivalName !== reward.rival ? trainerInvestment : undefined;
   const showTraining = !reward.won && (!canAllocate || preserveLossTraining);
+  const firstLossTrainingChoice = Boolean(playedVenue?.index === 0 && !reward.won &&
+    state.matchSeq === 1 && state.wins === 0 && !busy && onRematch && showTraining);
   const quickTrainingFirst = ordinaryArenaQuick && !reward.won && state.last?.match.winner === 'opponent_pair' && preserveLossTraining;
   const trainAction = showTraining && <button type="button" className="x2-btn" data-testid="wx-reward-train" disabled={busy}
     aria-describedby={quickCoach ? quickControlNoteId : undefined}
+    aria-label={firstLossTrainingChoice ? t('Review training before a rematch', 'К тренировкам перед реваншем') : undefined}
+    style={firstLossTrainingChoice ? {minHeight:44} : undefined}
     onClick={event => quickCoach ? quickCoach.open(event.detail === 0) : onTrain()}>
     <Dumbbell size={15} aria-hidden="true" />{quickCoach
-      ? t('Review Control drills', 'К тренировкам контроля') : t('Train', 'Тренировка')}
+      ? t('Review Control drills', 'К тренировкам контроля') : firstLossTrainingChoice
+        ? t('Review training', 'К тренировкам') : t('Train', 'Тренировка')}
   </button>;
   const immediateAction = reward.won ? onNext : onRematch;
   const lossSetup = clubhouse && !busy && !problemText && !state.draft && !state.tour?.active &&
@@ -676,6 +681,22 @@ export function LivingResult({
       </button>
       {reserveAction}
     </section> : reserveAction;
+  const secondaryActions = (
+    <div className={canAllocate && showTraining ? "living-result-secondary has-three" : "living-result-secondary"}
+      data-testid={firstLossTrainingChoice ? "result-first-loss-choices" : undefined}>
+      {(quickTrainingFirst || firstLossTrainingChoice) && trainAction}
+      {canAllocate && <button type="button" className={quickTrainingFirst ? 'x2-btn is-quiet' : 'x2-btn'}
+        data-testid="result-development" aria-describedby={savedWinHint ? "result-banked-win-development" : undefined} disabled={busy} onClick={onDevelopment}>
+        {savedWinAllocation ? t('Use saved development points', 'Вложить сохранённые очки')
+          : quickTrainingFirst ? t('Live development', 'Развитие для Live') : t('Develop athlete', 'Развить атлета')}
+      </button>}
+      {!quickTrainingFirst && !firstLossTrainingChoice && trainAction}
+      <button type="button" autoFocus={!adaptiveReceipt && !immediateAction && !prioritizeFirstWinGear}
+        ref={!adaptiveReceipt && !immediateAction && prioritizeFirstWinGear ? focusFirstWinAction : undefined} className="x2-btn is-quiet" data-testid="wx-reward-home" disabled={busy} onClick={event => onHome(event.detail === 0)}>
+        <Home size={15} aria-hidden="true" />{t('Home', 'Домой')}
+      </button>
+    </div>
+  );
   return (
     <div ref={dialog} onKeyDown={keyboardSafe ? keepFocus : undefined} className="x2-sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="x2-result-title">
       <section ref={adaptiveReceipt ? receiptSheet : undefined} className={`x2-sheet is-${tone} x6 beta-result living-result`} data-testid="unified-result" data-premium2={premium2 || undefined} data-wave1-art={wave1Art || undefined} data-source={reward.source} data-outcome={tone} data-club-result={clubhouse || undefined} data-receipt-adaptive={adaptiveReceipt || undefined} data-first-win-gear={prioritizeFirstWinGear || undefined}>
@@ -908,6 +929,7 @@ export function LivingResult({
             onClick={event => reward.won ? onNext(event.detail === 0, Boolean(titleObjective || seriesFollowup)) : onRematch?.(event.detail === 0)}>
             <Next size={17} aria-hidden="true" />{primaryLabel}
           </button>}
+          {firstLossTrainingChoice && secondaryActions}
           {trialDecision && !problemText && <TrialResultDecision controls={trialDecision} t={t} busy={busy} />}
           {crownMasteryProgress && !busy && !problemText && <button type="button" className="x2-btn is-quiet"
             style={{minHeight:44}} data-testid="crown-mastery-live-result"
@@ -940,19 +962,7 @@ export function LivingResult({
           </button>}
           {savedWinHint && <p className="x2-small" id="result-banked-win-development" data-testid="result-banked-win-development">{savedWinHint}</p>}
           {!prioritizeFirstWinGear && trainerReview}
-          <div className={canAllocate && showTraining ? "living-result-secondary has-three" : "living-result-secondary"}>
-            {quickTrainingFirst && trainAction}
-            {canAllocate && <button type="button" className={quickTrainingFirst ? 'x2-btn is-quiet' : 'x2-btn'}
-              data-testid="result-development" aria-describedby={savedWinHint ? "result-banked-win-development" : undefined} disabled={busy} onClick={onDevelopment}>
-              {savedWinAllocation ? t('Use saved development points', 'Вложить сохранённые очки')
-                : quickTrainingFirst ? t('Live development', 'Развитие для Live') : t('Develop athlete', 'Развить атлета')}
-            </button>}
-            {!quickTrainingFirst && trainAction}
-            <button type="button" autoFocus={!adaptiveReceipt && !immediateAction && !prioritizeFirstWinGear}
-              ref={!adaptiveReceipt && !immediateAction && prioritizeFirstWinGear ? focusFirstWinAction : undefined} className="x2-btn is-quiet" data-testid="wx-reward-home" disabled={busy} onClick={event => onHome(event.detail === 0)}>
-              <Home size={15} aria-hidden="true" />{t('Home', 'Домой')}
-            </button>
-          </div>
+          {!firstLossTrainingChoice && secondaryActions}
         </footer>
       </section>
     </div>
