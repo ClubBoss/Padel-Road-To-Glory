@@ -4,6 +4,7 @@ import { ownWarmup, ownWarmupEnabled } from '../livePractice/ownWarmup';
 import { practiceRehearsalHref } from '../livePractice/practiceRehearsal';
 import { academyHref } from '../livePractice/glassAcademy';
 import { MatchdayLiveKit } from './MatchdayLiveKit';
+import { MatchdayKitFittingScope } from './KitFittingPanel';
 import { activeTourBrief } from './activeTourBrief';
 import { tourFormatBrief } from './tourFormatBrief';
 import { d23RivalProfileBrief } from '../livePractice/d23RivalAdapter';
@@ -736,7 +737,7 @@ export function WaveX2Matchday({
             {t('Train before this set', 'Тренировка перед сетом')}
           </button>}
         {matchBuilds && !draft && (live || (crownMasteryKit && crownLiveChoice)) && !invalid && !isTitle && !arenaEvent && !tour && matchBuilds}
-        {matchdayKit && !draft && (live || (crownMasteryKit && crownLiveChoice)) && !invalid && !isTitle && !arenaEvent && !tour && <div data-testid="wx-matchday-kit">{matchdayKit}</div>}
+        {matchdayKit && !draft && (live || (crownMasteryKit && crownLiveChoice)) && !invalid && !isTitle && !arenaEvent && !tour && <div data-testid="wx-matchday-kit"><MatchdayKitFittingScope value={true}>{matchdayKit}</MatchdayKitFittingScope></div>}
         {!freshMatchup && equippedSoftAngle && <p className="x2-small" data-testid="wx-live-soft-angle">
           <strong>{t('Soft Angle equipped', '«Мягкий угол» оснащён')}</strong>{' · '}
           {t('On the court, look for a prepared short cross-court volley near the net. The technique can shorten that shot.',

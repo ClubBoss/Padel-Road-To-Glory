@@ -9,6 +9,8 @@ import { PracticePoint } from '../livePractice/simulation';
 import { CandidateCareer } from '../liveSettlement/candidateCareer';
 import { MemoryAuthority } from '../liveSettlement/authority';
 import { preparedLiveSetup } from '../liveSettlement/deltaAdapter';
+import { KitFittingPanel } from './KitFittingPanel';
+import { applyKitFitting, createKitComparison, createKitFitting, nextComparedKit } from './kitFitting';
 import { WaveX2Matchday } from './WaveX2Matchday';
 import { matchIntent } from './waveX2Model';
 
@@ -128,6 +130,38 @@ describe('Live Matchday pair plan', () => {
     expect(render(props,control)).not.toContain(marker);
     expect(render({...props,matchdayKit:payload,intent:{...props.intent!, champion:true}},control)).not.toContain(marker);
     expect(render({...props,matchdayKit:payload,state:prepareDeltaMatch(state,false,'balanced')},control)).not.toContain(marker);
+    expect(await authority.read(fresh.row.careerId)).toEqual(fresh.row);
+  });
+
+  it('fits and reverses a single owned racket change without losing Matchday setup', async () => {
+    const {fresh,authority} = await createCareer();
+    const base = fresh.save.delta;
+    // Component and preparation fixture only: no award, purchase, or match.
+    const worn = '1:racket:common';
+    const alternate = '1:racket:rare';
+    const state = {...base,archive:{...base.archive!,owned:[worn,alternate],equipped:{racket:worn}}} as typeof base;
+    const rival = 'Mia & Leo';
+    const select = vi.fn();
+    const confirm = vi.fn(async () => true);
+    const payload = <KitFittingPanel state={state} disabled={false} ru={false} t={tr} confirm={confirm} />;
+    const intent = matchIntent(state,{kind:'ordinary',name:rival})!;
+    const props = {state,intent,matchdayKit:payload,clubhouse:true,premiumProgram:true,formation:{side:'right' as const,select}};
+    const marker='data-testid="wx-kit-fit-racket"';
+    expect(render(props,control)).toContain(marker);
+    expect(render(props,control)).toContain('Compare owned rackets');
+    expect(render(props,control)).toMatch(/data-testid="wx-side-right"[^>]*aria-pressed="true"/);
+    expect(renderToStaticMarkup(payload)).not.toContain(marker);
+    expect(render({...props,intent:{...intent,champion:true}},control)).not.toContain(marker);
+    const fitting = createKitFitting(state,{racket:alternate})!;
+    const pair = createKitComparison(state,fitting)!;
+    const fitted = applyKitFitting(state,fitting);
+    const prepared = prepareDeltaMatch(fitted,false,'net_pressure',undefined,false,rival);
+    expect(prepared.draft).toMatchObject({rivalName:rival,archiveLoadout:{racket:alternate}});
+    expect(render({...props,state:prepared},control)).not.toContain(marker);
+    expect(applyKitFitting(fitted,nextComparedKit(fitted,pair)!.fitting).archive?.equipped.racket).toBe(worn);
+    expect(fitted).toEqual({...state,archive:{...state.archive,revision:state.archive!.revision+1,equipped:{racket:alternate}}});
+    expect(confirm).not.toHaveBeenCalled();
+    expect(select).not.toHaveBeenCalled();
     expect(await authority.read(fresh.row.careerId)).toEqual(fresh.row);
   });
 
