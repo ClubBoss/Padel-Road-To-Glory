@@ -53,6 +53,13 @@ describe('verified Result court contact review', () => {
     expect(render([],en,onPractice)).not.toContain('result-contact-practice');
   });
 
+  it('prefers the latest own-pair net volley over a newer opponent volley', () => {
+    const played={...volley,actor:'mateo' as const,z:2,tick:22};
+    const newer={...volley,tick:33};
+    const clips=courtContactClips([{events:[played]},{events:[newer]}]);
+    expect(clips.map(({kind,point,steps})=>[kind,point,steps[0]])).toEqual([['net',1,played]]);
+  });
+
   it('samples each selected scored point once and shows both athletes and an explicit manual request', () => {
     const setup=stageSetup('early').setup;
     const manual={...returned,actor:'alex' as const,requested:'pressure' as const,resolved:'placed' as const};

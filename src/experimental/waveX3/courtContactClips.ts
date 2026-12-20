@@ -10,6 +10,7 @@ export function courtContactClips(points: readonly Pick<LivePoint,'events'>[],
   samplePair?: (point:number,ticks:readonly number[]) => ReadonlyMap<number,ReviewPairPose>): CourtContactClip[] {
   let glass: CourtContactClip | undefined;
   let net: CourtContactClip | undefined;
+  let rivalNet: CourtContactClip | undefined;
   for (let i=points.length-1; i>=0 && (!glass || !net); i--) {
     const hits = points[i].events.filter((event):event is CourtContact =>
       (event.kind==='stroke' || event.kind==='serve' || event.kind==='surface') &&
@@ -21,7 +22,9 @@ export function courtContactClips(points: readonly Pick<LivePoint,'events'>[],
       const event=hits[j];
       if (event.kind!=='stroke') continue;
       if (!net && Math.abs(event.z)<=3.9 && (event.action==='volley_fh' || event.action==='volley_bh')) {
-        net=clip('net',j,Math.max(0,j-3));
+        // Show the player's doubles decision when there is one; otherwise keep the latest rival example.
+        if (event.actor==='alex' || event.actor==='mateo') net=clip('net',j,Math.max(0,j-3));
+        else if (!rivalNet) rivalNet=clip('net',j,Math.max(0,j-3));
       }
       if (!glass && event.offGlass) {
         // Require the recorded glass contact on this actual incoming shot.
@@ -37,7 +40,7 @@ export function courtContactClips(points: readonly Pick<LivePoint,'events'>[],
       }
     }
   }
-  const clips = [glass,net].filter((clip):clip is CourtContactClip=>clip!==undefined);
+  const clips = [glass,net ?? rivalNet].filter((clip):clip is CourtContactClip=>clip!==undefined);
   if (!samplePair) return clips;
   const samples = new Map<number,ReadonlyMap<number,ReviewPairPose>>();
   // Both situations can come from the same point. Sample that point only once.
