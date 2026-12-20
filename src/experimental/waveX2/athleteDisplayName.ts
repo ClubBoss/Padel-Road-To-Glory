@@ -31,3 +31,30 @@ export function writeAthleteDisplayName(key: string, expected: string | undefine
     return readAthleteDisplayName(key,store) === (name || undefined);
   } catch { return false; }
 }
+
+export const ATHLETE_KIT_COLORS = ['original','tide','sunset'] as const;
+export type AthleteKitColor = (typeof ATHLETE_KIT_COLORS)[number];
+
+export function athleteKitColorKey(namespace: string | undefined, career: number) {
+  if (!namespace || !Number.isSafeInteger(career) || career <= 0) return;
+  return 'padel:athlete-kit-color:v1:' + JSON.stringify([namespace,career]);
+}
+
+export function readAthleteKitColor(key?: string, storage?: Pick<Storage,'getItem'>): AthleteKitColor | undefined {
+  if (!key) return;
+  try {
+    const raw=(storage ?? window.localStorage).getItem(key);
+    if (raw === 'tide' || raw === 'sunset') return raw;
+  } catch { return undefined; }
+}
+
+export function writeAthleteKitColor(key: string, expected: AthleteKitColor | undefined, value: string, storage?: NameStorage) {
+  if (value !== 'original' && value !== 'tide' && value !== 'sunset') return false;
+  try {
+    const store=storage ?? window.localStorage;
+    if (readAthleteKitColor(key,store) !== expected) return false;
+    if (value === 'original') store.removeItem(key);
+    else store.setItem(key,value);
+    return readAthleteKitColor(key,store) === (value === 'original' ? undefined : value);
+  } catch { return false; }
+}

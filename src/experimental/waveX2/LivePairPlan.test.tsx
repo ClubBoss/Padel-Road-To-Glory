@@ -64,6 +64,18 @@ describe('Live Matchday pair plan', () => {
     expect(await authority.read(fresh.row.careerId)).toEqual(fresh.row);
   });
 
+  it('applies the cosmetic identity to Alex only without changing the prepared opponent or launch action', async () => {
+    const {fresh,authority}=await createCareer();
+    const state=fresh.save.delta;
+    const props={state,intent:matchIntent(state,{kind:'ordinary',name:'Mia & Leo'}),clubhouse:true,premiumProgram:true};
+    const view=render({...props,athleteDisplayName:'<Elmar>',athleteKitColor:'sunset'});
+    expect(view).toContain('wx-matchday-athlete-name">&lt;Elmar&gt;');
+    expect(view).toContain('data-athlete-kit-color="sunset"');
+    expect(view).toContain('wx-selected-rival-name">Mia &amp; Leo');
+    expect(view).toContain('data-testid="wx-play-now"');
+    expect(await authority.read(fresh.row.careerId)).toEqual(fresh.row);
+  });
+
   it('keeps the goal opponent an explicit ordinary setup choice without changing Play, title or saved set', async () => {
     const {fresh, authority} = await createCareer();
     const state = fresh.save.delta;

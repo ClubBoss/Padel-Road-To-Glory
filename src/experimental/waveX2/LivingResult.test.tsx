@@ -24,6 +24,19 @@ const actions = { t, ru: false, busy: false, equipFailed: false, nextLive: true,
   onViewGear: noOp, onRematch: noOp, onTrain: noOp, onNext: noOp, onHome: noOp };
 
 describe('living result receipt', () => {
+  it('shows the current visual identity separately from the score and rival record', () => {
+    const state=createArchiveCareer(1000,'sport-stable');
+    const view=(athleteDisplayName?:string)=>renderToStaticMarkup(<LivingResult {...actions} clubhouse state={state} reward={loss}
+      athleteDisplayName={athleteDisplayName} athleteKitColor={athleteDisplayName ? 'tide' : undefined} />);
+    expect(view()).not.toContain('wx-result-athlete-profile');
+    const personalized=view('<Elmar>');
+    expect(personalized).toContain('wx-result-athlete-name">&lt;Elmar&gt;');
+    expect(personalized).toContain('data-athlete-kit-color="tide"');
+    expect(personalized).toMatch(/data-testid="wx-result-score">1–4/);
+    expect(personalized).toContain('Nora &amp; Sam');
+    expect(state.athlete.athleteName).toBe('Alex');
+  });
+
   it('separates current Arena tour points from the exact set result without inferring a final', () => {
     const fresh = createArchiveCareer(1000, 'sport-stable');
     const sample = settleDeltaMatch(lockDeltaTactic(prepareDeltaMatch(fresh, false, 'balanced'), 'balanced'), 'balanced');

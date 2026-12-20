@@ -1,3 +1,5 @@
+import { AthleteKitAccent } from './AthleteKitAccent';
+import type { AthleteKitColor } from './athleteDisplayName';
 import { partnerWarmup, partnerWarmupEnabled, partnerWarmupName, type PartnerWarmupRole } from '../livePractice/partnerWarmup';
 import { OwnWarmupDialog } from './OwnWarmupDialog';
 import { ownWarmup, ownWarmupEnabled } from '../livePractice/ownWarmup';
@@ -77,6 +79,7 @@ export { livingArenaAvailable } from './waveX2Model';
 
 export function WaveX2Matchday({
   integratedSporting = false,
+  athleteDisplayName, athleteKitColor,
   isX3 = false,
   playtest = false,
   premiumProgram = false,
@@ -138,6 +141,8 @@ export function WaveX2Matchday({
   canPauseAndLeave?: boolean;
   focusDraftReturn?: boolean;
   state: DeltaState;
+  athleteDisplayName?: string;
+  athleteKitColor?: AthleteKitColor;
   plan: MatchPlan;
   intent?: NextMatch | null;
   onChoose?: (choice: MatchChoice) => void;
@@ -527,15 +532,17 @@ export function WaveX2Matchday({
         <div className="x2-side is-ally">
           {matchProgram && <span className="match-program-role">{t("Your pair", "Ваша пара")}</span>}
           <div className="x2-side-art">
-            <div className={`x2-pair ${isX3 ? 'x3-bust-tile is-ally-bust' : ''}`}>
-              <img src={isX3 ? ALEX_X3_BUST : ALEX_PORTRAIT} alt={state.athlete.athleteName} decoding="async" />
+            <div className={`x2-pair ${isX3 ? 'x3-bust-tile is-ally-bust' : ''}${athleteKitColor && athleteKitColor !== 'original' ? ' x2-athlete-accent-portrait' : ''}`}
+              data-athlete-kit-color={athleteKitColor}>
+              <img src={isX3 ? ALEX_X3_BUST : ALEX_PORTRAIT} alt={athleteDisplayName ?? state.athlete.athleteName} decoding="async" />
             </div>
             <div className={`x2-pair ${isX3 ? 'x3-bust-tile is-ally-bust' : ''}`}>
               <img src={partnerPortrait(partner.id, playtest)} alt={partner.name} decoding="async" />
             </div>
           </div>
           <div>
-            <div className="x2-side-name">{state.athlete.athleteName} & {partner.name.split(' ')[0]}</div>
+            <div className="x2-side-name" data-testid="wx-matchday-athlete-pair"><span data-testid="wx-matchday-athlete-name">{athleteDisplayName ?? state.athlete.athleteName}</span> & {partner.name.split(' ')[0]}</div>
+            <AthleteKitAccent color={athleteKitColor} t={t} />
             <div className="x2-side-sub">
               {pairPlan && draft ? t('Pair for this set', 'Пара на этот сет') : partner.id !== state.athlete.selectedPartnerId
                 ? t('Trial partner', 'Пробный напарник')

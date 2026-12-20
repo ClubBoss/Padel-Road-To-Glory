@@ -1,3 +1,5 @@
+import { AthleteKitAccent } from './AthleteKitAccent';
+import type { AthleteKitColor } from './athleteDisplayName';
 import type { PartnerWarmupRole } from '../livePractice/partnerWarmup';
 import { OwnWarmupDialog } from './OwnWarmupDialog';
 import { stageSetup } from '../livePractice/careerSetup';
@@ -44,6 +46,8 @@ import './livingResult.css';
 type ModelId = ArchiveCase['draws'][number]['id'];
 
 interface LivingResultProps {
+  athleteDisplayName?: string;
+  athleteKitColor?: AthleteKitColor;
   clubhouse?: boolean;
   cupAvailableAfterCrown?: boolean;
   premium2?: boolean;
@@ -246,6 +250,7 @@ function qualifyingNext(state: DeltaState, reward: WaveXRewardInfo, record: Live
 }
 
 export function LivingResult({
+  athleteDisplayName, athleteKitColor,
   premium2 = false, clubhouse = false, cupAvailableAfterCrown = false, conciseLossResult = false,
   state, reward, liveRecord, resultPP, livePpBlock, rpgGain, athleteRpg, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, canSpendDevelopmentPoint, bankedWinDevelopmentRival, firstWinFreeTraining, trainerInvestment, onDevelopment, t, ru, busy, equipping, equipFailed, problemText,
   onEquip, onViewGear, onReviewUpgrade, trialDecision, postCrownTacticalReview, lateJourneyOutcome, crownMasteryProgress, onReviewCrownSeries, onRematch, crownLiveRematchReview, onTrain, changeoverReview, liveLossSetupReview, liveWinSetupReview, quickControlReview, onNext, nextLive, nextIntent, onHome, story, buildStep, clubGoalNote,
@@ -747,6 +752,11 @@ export function LivingResult({
                 <strong>{reward.rival}</strong>
               </div>
             </div>}
+            {clubhouse && (athleteDisplayName || (athleteKitColor && athleteKitColor !== 'original')) &&
+              <p className="x2-small x2-current-result-athlete" data-testid="wx-result-athlete-profile">
+                {t('Your profile:', 'Ваш профиль:')} <strong data-testid="wx-result-athlete-name">{athleteDisplayName ?? state.athlete.athleteName}</strong>{' '}
+                <AthleteKitAccent color={athleteKitColor} t={t} />
+              </p>}
             {setSummaryFacts && (
               <div className="living-result-set-summary" data-testid="result-set-summary">
                 <span>{setSummaryFacts.pointsLabel}</span>

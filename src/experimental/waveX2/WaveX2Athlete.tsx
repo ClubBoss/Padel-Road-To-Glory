@@ -1,3 +1,4 @@
+import type { AthleteKitColor } from './athleteDisplayName';
 import { focusKitFitting } from './kitFocus';
 import { DevelopmentJourney } from './JourneyGoalsCard';
 import { BuildChoiceCard } from './BuildChoiceCard';
@@ -80,7 +81,7 @@ export function WaveX2Athlete({
   playtest = false,
   integrity = false,
   state,
-  displayNameEditor,
+  displayNameEditor, displayName, athleteKitColor,
   ru,
   t,
   disabled,
@@ -145,6 +146,8 @@ export function WaveX2Athlete({
   integrity?: boolean;
   state: DeltaState;
   displayNameEditor?: ReactNode;
+  displayName?: string;
+  athleteKitColor?: AthleteKitColor;
   ru: boolean;
   t: T;
   disabled: boolean;
@@ -566,7 +569,7 @@ export function WaveX2Athlete({
             <div className="x2-hero-court" aria-hidden="true" />
             <div className="x2-hero-grid">
               <div className="x2-hero-col">{LEFT.map(slotTile)}</div>
-              <div className="x2-hero-figure">
+              <div className="x2-hero-figure" data-athlete-kit-color={athleteKitColor}>
                 {isX3 ? (
                   <WaveX3AthleteHero equipped={equipped} pose="showcase" className="" testId="wx-hero-athlete" />
                 ) : (
@@ -948,7 +951,7 @@ export function WaveX2Athlete({
               return (
                 <div key={a} className={training ? "x2-axis-card club-selected-drill" : "x2-axis-card"}>
                   {training ? <>
-                    <div className={premiumAthlete ? "x6-stage em2-drill-stage" : "x6-stage"}>
+                    <div className={premiumAthlete ? "x6-stage em2-drill-stage" : "x6-stage"} data-athlete-kit-color={athleteKitColor}>
                       <WaveX3AthleteHero equipped={equipped} pose="showcase" className="" testId="wx-drill-athlete" />
                       <div>
                         <span className="x2-eyebrow">{earthTraining ? ({power:t('Shot pace','Скорость удара'),agility:t('Court coverage','Движение по корту'),control:t('Shot placement','Точность удара')}[a]) : t('Permanent', 'Навык')}</span>
@@ -1136,7 +1139,7 @@ export function WaveX2Athlete({
                       </div>
                       <div className="club-current-pair">
                         <span className="x2-eyebrow"><UserCheck size={14} aria-hidden="true" /> {t('Current pair', 'В паре')}</span>
-                        <h3 className="x2-h3">{state.athlete.athleteName} &amp; {p.name}</h3>
+                        <h3 className="x2-h3">{displayName ?? state.athlete.athleteName} &amp; {p.name}</h3>
                         <strong>{t('Chemistry', 'Сыгранность')} {chem}</strong>
                         {clubhouse && growth && <div className="x2-small" data-testid="wx-current-partner-growth">
                           <strong>{t(`Duo rank ${growth.rank}/4`, `Уровень пары ${growth.rank}/4`)}</strong>
@@ -1165,7 +1168,7 @@ export function WaveX2Athlete({
                         <img src={partnerPortrait(p.id, playtest)} alt="" />
                       </div> : <img src={partnerPortrait(p.id, playtest)} alt={p.name} />}
                       <div>
-                        <strong>{featuredTrial === p.id ? `${state.athlete.athleteName} & ${p.name}` : p.name}</strong>
+                        <strong>{featuredTrial === p.id ? `${displayName ?? state.athlete.athleteName} & ${p.name}` : p.name}</strong>
                         {playtest && !state.cleared && <span className="x2-small"> · {t('Locked', 'Закрыто')}</span>}
                         <p className="x2-small x2-num">
                           {t('Chemistry', 'Сыгранность')} {chem} · {truthUi && t('Current: ', 'Сейчас: ')}{AXIS_SHORT[lang].power} {axes.power} · {AXIS_SHORT[lang].agility} {axes.agility} · {AXIS_SHORT[lang].control} {axes.control}

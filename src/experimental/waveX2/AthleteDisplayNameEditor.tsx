@@ -1,10 +1,12 @@
 import { useCallback, useId, useRef, useState, useSyncExternalStore } from 'react';
-import { ATHLETE_DISPLAY_NAME_MAX, readAthleteDisplayName, writeAthleteDisplayName } from './athleteDisplayName';
+import { ATHLETE_DISPLAY_NAME_MAX, ATHLETE_KIT_COLORS, readAthleteDisplayName, writeAthleteDisplayName, readAthleteKitColor, writeAthleteKitColor } from './athleteDisplayName';
+import { AthleteKitAccent } from './AthleteKitAccent';
 import type { T } from './waveX2Model';
 
 const signal='padel-athlete-display-name';
 const empty=()=>undefined;
-export function useAthleteDisplayName(key?: string) {
+function useAthletePresentation<V extends string>(key:string|undefined, read:(key?:string)=>V|undefined,
+  write:(key:string,expected:V|undefined,input:string)=>boolean) {
   const current=useRef(key);
   current.current=key;
   const subscribe=useCallback((update:()=>void)=>{
@@ -15,13 +17,13 @@ export function useAthleteDisplayName(key?: string) {
     window.addEventListener(signal,local);
     return ()=>{window.removeEventListener('storage',storage);window.removeEventListener(signal,local);};
   },[key]);
-  const snapshot=useCallback(()=>readAthleteDisplayName(key),[key]);
+  const snapshot=useCallback(()=>read(key),[key,read]);
   const value=useSyncExternalStore(subscribe,snapshot,empty);
-  const save=async (expected: string|undefined, input: string) => {
+  const save=async (expected: V|undefined, input: string) => {
     if (!key || !navigator.locks) return false;
     try {
       return await navigator.locks.request(key,()=>{
-        if (current.current!==key || !writeAthleteDisplayName(key,expected,input)) return false;
+        if (current.current!==key || !write(key,expected,input)) return false;
         window.dispatchEvent(new CustomEvent(signal,{detail:key}));
         return true;
       });
@@ -30,12 +32,22 @@ export function useAthleteDisplayName(key?: string) {
   return {value,save};
 }
 
-type EditorProps = ReturnType<typeof useAthleteDisplayName> & {fallback: string; t:T};
-export function AthleteDisplayName({value,save,fallback,t}: EditorProps) {
+export function useAthleteDisplayName(key?:string) {
+  return useAthletePresentation(key,readAthleteDisplayName,writeAthleteDisplayName);
+}
+
+export function useAthleteKitColor(key?:string) {
+  return useAthletePresentation(key,readAthleteKitColor,writeAthleteKitColor);
+}
+
+type EditorProps = ReturnType<typeof useAthleteDisplayName> & {fallback: string; t:T; kit?:ReturnType<typeof useAthleteKitColor>};
+export function AthleteDisplayName({value,save,fallback,t,kit}: EditorProps) {
   const input=useId();
   const [edit,setEdit]=useState<{expected?:string;draft:string}>();
   const [error,setError]=useState(false);
   const [pending,setPending]=useState(false);
+  const [kitPending,setKitPending]=useState(false);
+  const [kitError,setKitError]=useState(false);
   const editButton=useRef<HTMLButtonElement>(null);
   const close=()=>{setEdit(undefined);setError(false);requestAnimationFrame(()=>editButton.current?.focus());};
   return <section className="x2-card" data-testid="wx-athlete-display-name" aria-label={t('Athlete profile name','Имя в профиле атлета')}>
@@ -54,8 +66,8 @@ export function AthleteDisplayName({value,save,fallback,t}: EditorProps) {
       setPending(false);
       if (ok) close(); else setError(true);
     }}>
-      <p>{t('Shown on Athlete and Home on this device. Court and replay names do not change.',
-        'Отображается у Атлета и на главной на этом устройстве. Имя на корте и в повторах не меняется.')}</p>
+      <p>{t('Your personal name stays on this device. Saved results and replays keep their original names.',
+        'Имя хранится на этом устройстве. В записях матчей и повторах имена не меняются.')}</p>
       <label htmlFor={input}>{t('Profile name','Имя в профиле')}</label>
       <input id={input} autoFocus className="x2-btn" style={{minHeight:44,maxWidth:'100%'}} maxLength={ATHLETE_DISPLAY_NAME_MAX}
         data-testid="wx-athlete-display-name-input" value={edit.draft} disabled={pending}
@@ -67,5 +79,21 @@ export function AthleteDisplayName({value,save,fallback,t}: EditorProps) {
       </div>
       {error && <p role="alert">{t('Name not saved. Reopen the editor before trying again.','Имя не сохранено. Откройте редактор заново и повторите попытку.')}</p>}
     </form>}
+    {kit && <fieldset className="x2-athlete-kit-colors" data-testid="wx-athlete-kit-colors">
+      <legend>{t('Kit accent','Цвет экипировки')}</legend>
+      <p className="x2-small">{t('Appearance only. No changes to your gear or attributes.',
+        'Только внешний вид. Экипировка и характеристики не меняются.')}</p>
+      <div className="x2-row">
+        {ATHLETE_KIT_COLORS.map(color=><button key={color} type="button" className="x2-btn is-quiet"
+          style={{minHeight:44}} data-testid={`wx-athlete-kit-${color}`} aria-pressed={(kit.value ?? 'original') === color}
+          disabled={kitPending} onClick={async ()=>{
+            if (kitPending || (kit.value ?? 'original') === color) return;
+            setKitPending(true);setKitError(false);
+            const ok=await kit.save(kit.value,color);
+            setKitPending(false);setKitError(!ok);
+          }}><AthleteKitAccent color={color} t={t} showOriginal /></button>)}
+      </div>
+      {kitError && <p role="alert">{t('Color not saved. Try again.', 'Цвет не сохранён. Повторите попытку.')}</p>}
+    </fieldset>}
   </section>;
 }

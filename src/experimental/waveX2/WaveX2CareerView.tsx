@@ -1,5 +1,5 @@
-import { AthleteDisplayName, useAthleteDisplayName } from './AthleteDisplayNameEditor';
-import { athleteDisplayNameKey } from './athleteDisplayName';
+import { AthleteDisplayName, useAthleteDisplayName, useAthleteKitColor } from './AthleteDisplayNameEditor';
+import { athleteDisplayNameKey, athleteKitColorKey } from './athleteDisplayName';
 import { BASE_RACKET_V1, CONTROL_RACKET_V1, type RacketModelChoiceV1 } from '../bplus/racketChoiceV1';
 import { d23RivalProfilePair } from '../livePractice/d23RivalAdapter';
 import { isNamedOrdinaryPair } from '../livePractice/heroMasteryV1';
@@ -855,6 +855,8 @@ export function WaveX2CareerView({
   const displayNameScope=playtest && clubhouse && careerEvolution && integratedRpg && staminaCareer
     ? athleteDisplayNameKey(presentationNamespace,careerIdentity) : undefined;
   const athleteName=useAthleteDisplayName(displayNameScope);
+  const kitColorScope=displayNameScope ? athleteKitColorKey(presentationNamespace,careerIdentity) : undefined;
+  const athleteKit=useAthleteKitColor(kitColorScope);
   const goalStorageReady = !problemText && !onReopen;
   const partnership = useObjectivePreference(partnershipEnabled && goalStorageReady ? presentationNamespace : undefined,
     careerIdentity, partnershipPreference);
@@ -1871,7 +1873,7 @@ export function WaveX2CareerView({
         className={`x2-main ${tab === 'home' || tab === 'matchday' ? 'is-bleed' : ''}`}>
         {tab === 'home' && (
           <WaveX2Home
-            displayName={athleteName.value}
+            displayName={athleteName.value} athleteKitColor={athleteKit.value}
             clubhouse={clubhouse}
             premium2={premium2}
             complete={complete}
@@ -1970,8 +1972,9 @@ export function WaveX2CareerView({
             choose={model=>chooseRacket?.(model)}/>}
         {tab === 'athlete' && (
           <WaveX2Athlete
+            displayName={athleteName.value} athleteKitColor={athleteKit.value}
             displayNameEditor={displayNameScope && !disabled && !pendingPlay && !onReopen && !problemText && !state.draft && !state.tour?.active
-              ? <AthleteDisplayName key={displayNameScope} {...athleteName} fallback={state.athlete.athleteName} t={t} /> : undefined}
+              ? <AthleteDisplayName key={displayNameScope} {...athleteName} kit={kitColorScope ? athleteKit : undefined} fallback={state.athlete.athleteName} t={t} /> : undefined}
             clubhouse={clubhouse}
             nextRivalName={integratedRpg && !state.draft && intent?.live && !intent.champion && !intent.arenaEvent && !intent.elite ? intent.rivalName : undefined}
             liveReceivingSide={courtSideEnabled}
@@ -2212,6 +2215,7 @@ export function WaveX2CareerView({
           </button>}
         {tab === 'matchday' && (
           <WaveX2Matchday
+            athleteDisplayName={athleteName.value} athleteKitColor={athleteKit.value}
             integratedSporting={integratedRpg}
             clubhouse={clubhouse}
             academyPractice={academyPractice}
@@ -2584,7 +2588,7 @@ export function WaveX2CareerView({
         </div>
       )}
       {living && resultB && !blockedReceipt && showReward && rewardInfo && (
-        <LivingResult clubhouse={clubhouse} cupAvailableAfterCrown={Boolean(convergence?.cup && !onReopen && !problemText)} preserveLossTraining={incremental?.inc.version === INC_VERSION_V2} explainRewardSource={Boolean(incremental)} conciseLossResult={conciseLossResult} premium2={premium2} experience={experience} newPoint={newPoint && Boolean(convergence)}
+        <LivingResult athleteDisplayName={athleteName.value} athleteKitColor={athleteKit.value} clubhouse={clubhouse} cupAvailableAfterCrown={Boolean(convergence?.cup && !onReopen && !problemText)} preserveLossTraining={incremental?.inc.version === INC_VERSION_V2} explainRewardSource={Boolean(incremental)} conciseLossResult={conciseLossResult} premium2={premium2} experience={experience} newPoint={newPoint && Boolean(convergence)}
           firstWinFreeTraining={lifestyleB && contextualDrill && nextTrainingUx && completeRpg &&
             incremental?.curve && convergence && convergence.earth === undefined && !disabled && !pendingPlay &&
             firstWinFreeTrainingTarget(state, winDevelopment) && winDevelopment &&

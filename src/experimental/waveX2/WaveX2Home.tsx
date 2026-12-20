@@ -1,3 +1,5 @@
+import { AthleteKitAccent } from './AthleteKitAccent';
+import type { AthleteKitColor } from './athleteDisplayName';
 import { arenaCupWinGoal, livingDestination } from './livingCareerProgress';
 import './freezeExperience.css';
 import { ClubRunway } from '../convergenceCup/ClubRunway';
@@ -73,9 +75,10 @@ export function WaveX2Home({
   incremental,
   clubGoalLine,
   crownSeriesResume,
-  displayName,
+  displayName, athleteKitColor,
 }: {
   displayName?: string;
+  athleteKitColor?: AthleteKitColor;
   isX3?: boolean;
   playtest?: boolean;
   living?: boolean;
@@ -228,6 +231,7 @@ export function WaveX2Home({
           <div className="x2-room-shadow" style={{ left: `${plate.athlete.left}%`, bottom: `${plate.athlete.bottom}%` }} aria-hidden="true" />
           <div
             className="x2-room-athlete"
+            data-athlete-kit-color={athleteKitColor}
             aria-hidden={clubhouse || undefined}
             style={{ left: `${plate.athlete.left}%`, bottom: `${plate.athlete.bottom}%`, height: `${plate.athlete.height * (clubhouse ? 1.18 : 1.06)}%` }}
           >
@@ -275,6 +279,7 @@ export function WaveX2Home({
           <div>
             {clubhouse ? <div className="clubhouse-home-byline">
               <span className="clubhouse-home-resident" data-testid="clubhouse-resident">{displayName ?? state.athlete.athleteName}</span>
+              <AthleteKitAccent color={athleteKitColor} t={t} />
               <span className="x2-eyebrow">{t('Home', 'Дом')} · {incremental ? `${incremental.tier + 1}/${incremental.tiers}` : `${tier + 1}/4`}</span>
             </div> : <span className="x2-eyebrow">{t('Home', 'Дом')} · {incremental ? `${incremental.tier + 1}/${incremental.tiers}` : `${tier + 1}/4`}</span>}
             <h2 className="x2-title">{roomName}</h2>

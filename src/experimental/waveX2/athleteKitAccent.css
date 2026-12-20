@@ -1,0 +1,35 @@
+.x2-athlete-kit-accent {
+  display: inline-flex;
+  gap: .35em;
+  align-items: center;
+  white-space: nowrap;
+}
+.x2-athlete-kit-colors {
+  min-inline-size: 0;
+  margin: .5rem 0 0;
+  padding: 0;
+  border: 0;
+}
+.x2-athlete-kit-colors legend { font-weight: 600; }
+.x2-athlete-kit-colors .x2-row { flex-wrap: wrap; }
+.x2-athlete-kit-colors button[aria-pressed="true"] { outline: 1px solid currentColor; }
+[data-athlete-kit-color="tide"] { --x2-athlete-accent: #48c5d8; }
+[data-athlete-kit-color="sunset"] { --x2-athlete-accent: #ef9f5b; }
+.x2-athlete-kit-swatch {
+  inline-size: .65em;
+  block-size: .65em;
+  flex: none;
+  border-radius: 50%;
+  background: var(--x2-athlete-accent, transparent);
+  border: 1px solid currentColor;
+}
+.x2-athlete-accent-portrait {
+  border-radius: inherit;
+  box-shadow: inset 0 -3px var(--x2-athlete-accent);
+}
+.x2-current-result-athlete { overflow-wrap: anywhere; }
+.x2-room-athlete[data-athlete-kit-color] > [data-testid="wx-room-athlete"],
+.x2-hero-figure[data-athlete-kit-color] > [data-testid="wx-hero-athlete"],
+.x6-stage[data-athlete-kit-color] > [data-testid="wx-drill-athlete"] {
+  filter: drop-shadow(-1px 0 0 var(--x2-athlete-accent)) drop-shadow(1px 0 0 var(--x2-athlete-accent));
+}
