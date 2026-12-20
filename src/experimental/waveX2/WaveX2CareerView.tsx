@@ -1365,10 +1365,13 @@ export function WaveX2CareerView({
   function reviewRouteAvailable() {
     return !disabled && !pendingPlay && !onReopen && !problemText && !modal && !state.draft && !state.tour?.active;
   }
+  const explicitCrownTechniqueSetup = postCrownLive && matchdayIntent?.postCrownOrdinaryLive === true &&
+    (choice?.kind === 'ordinary' || (preparedIntent === matchdayIntent && preparation?.development === 'live'));
   const ordinaryTechniqueSetup = convergence && careerEvolution && staminaCareer && integratedRpg && talent3 &&
-    clubhouseV2 && developmentPreparationEnabled && trainingMode === 'live' && reviewRouteAvailable() &&
-    !openArena && !matchdayKitSaving
-    ? ordinaryTechniquePreparation(state, convergence.rpg, matchdayIntent, plan, courtSideEnabled ? courtSide : undefined)
+    clubhouseV2 && developmentPreparationEnabled && (trainingMode === 'live' || explicitCrownTechniqueSetup) && reviewRouteAvailable() &&
+    !openArena && !matchdayKitSaving && !crownSeries?.book?.active
+    ? ordinaryTechniquePreparation(state, convergence.rpg, matchdayIntent, plan, courtSideEnabled ? courtSide : undefined,
+        explicitCrownTechniqueSetup)
     : undefined;
   const reviewMatchdayTechniques = ordinaryTechniqueSetup && !quickBusy.current ? (keyboard: boolean) => {
     setTechniqueDetour(ordinaryTechniqueSetup);

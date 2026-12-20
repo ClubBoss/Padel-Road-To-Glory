@@ -746,7 +746,8 @@ export function WaveX2Matchday({
             : standaloneControls.message === 'restored' ? t('Plan restored. No match started.', 'План восстановлен. Матч не начат.')
             : t('Saved plan is unavailable.', 'Сохранённый план недоступен.')}</p>}
         </details>}
-        {onReviewTechniques && freshMatchup && !allCleared && !isTitle && !arenaEvent && !tour &&
+        {onReviewTechniques && ((freshMatchup && !allCleared) || crownLiveChoice) && !pending && !disabled &&
+          !isTitle && !arenaEvent && !tour &&
           <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}}
             data-testid="wx-matchday-review-techniques" onClick={event => onReviewTechniques(event.detail === 0)}>
             {t('Review techniques', 'Проверить приёмы')}

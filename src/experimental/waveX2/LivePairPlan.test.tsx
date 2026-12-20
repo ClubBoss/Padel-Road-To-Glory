@@ -1097,3 +1097,36 @@ it('keeps the exact opponent, plan and side after unequipping, not after a diffe
   expect(ordinaryTechniquePreparation(prepareDeltaMatch(state,false,'balanced'),learned,
     named('Mia & Leo'),'net_pressure','right')).toBeUndefined();
 });
+
+it('keeps the learned-technique review tied to an explicit lawful ordinary Crown Live setup', async () => {
+  const {fresh,authority}=await createCareer();
+  const state={...fresh.save.delta,cleared:4,titles:4,localWins:0};
+  const intent=matchIntent(state,{kind:'ordinary',name:'Bruno & Alba'},true)!;
+  const rpg={...control,sets:1,learnedAngle:true,activeAngle:true};
+  const project=(s=state,i=intent,explicit=true,r=rpg)=>ordinaryTechniquePreparation(s,r,i,'patient_defense','left',explicit);
+  const exact=project();
+  expect(exact).toMatchObject({rival:'Bruno & Alba',plan:'patient_defense',side:'left',development:'live',frontier:4});
+  expect(sameOrdinaryLivePreparation(exact!,project(state,intent,true,{...rpg,activeAngle:false}))).toBe(true);
+  expect(project(state,intent,false)).toBeUndefined();
+  expect(project(state,{...intent,postCrownOrdinaryLive:undefined})).toBeUndefined();
+  expect(project(state,{...intent,champion:true})).toBeUndefined();
+  expect(project(state,{...intent,elite:true})).toBeUndefined();
+  expect(project(state,{...intent,arenaEvent:'glass'})).toBeUndefined();
+  expect(project(state,{...intent,rivalName:'Mia & Leo',ordinaryName:'Mia & Leo'})).toBeUndefined();
+  expect(project({...state,trialPartner:'partner_sofia'})).toBeUndefined();
+  expect(project(prepareDeltaMatch(state,false,'balanced',undefined,false,'Bruno & Alba'))).toBeUndefined();
+  expect(project(state,intent,true,{...rpg,learnedAngle:false})).toBeUndefined();
+  const props={state,intent,clubhouse:true,premiumProgram:true,integratedSporting:true,onReviewTechniques:noop};
+  const marker='data-testid="wx-matchday-review-techniques"';
+  expect(render(props,rpg)).toContain(marker);
+  expect(render({...props,ru:true,t:tRu},rpg)).toContain('Проверить приёмы');
+  for(const blocked of [
+    {...props,onReviewTechniques:undefined},
+    {...props,pending:true},
+    {...props,disabled:true},
+    {...props,intent:{...intent,postCrownOrdinaryLive:undefined}},
+    {...props,intent:{...intent,champion:true}},
+    {...props,intent:{...intent,arenaEvent:'glass' as const}},
+  ]) expect(render(blocked,rpg)).not.toContain(marker);
+  expect(await authority.read(fresh.row.careerId)).toEqual(fresh.row);
+});
