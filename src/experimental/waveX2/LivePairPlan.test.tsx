@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { freshRpg, type RpgState } from '../../lib/legacies/progression';
+import { freshRpg, toggleNetRush, type RpgState } from '../../lib/legacies/progression';
 import { incExtension } from '../incrementalV02/extension';
 import { setupBuilds, CONVERGENCE_SCALE, physicalExecutionOf } from '../livePractice/sportingSetup';
 import { DELTA_ARENA_EVENTS, deltaFrontier, deltaTourAllowedPlans, deltaTourFeatured, lockDeltaTactic, prepareDeltaMatch, startDeltaTour } from '../w19/deltaEngine';
@@ -13,6 +13,8 @@ import { useContext } from 'react';
 import { KitFittingPanel, MatchdayKitFittingScope } from './KitFittingPanel';
 import { applyKitFitting, createKitComparison, createKitFitting, nextComparedKit } from './kitFitting';
 import { WaveX2Matchday } from './WaveX2Matchday';
+import { ordinaryTechniquePreparation } from './ordinaryTechniqueReview';
+import { sameOrdinaryLivePreparation } from './rematchPreparation';
 import { matchIntent } from './waveX2Model';
 
 const noop = () => undefined;
@@ -1022,4 +1024,42 @@ it('offers recorded ordinary H2H and a Career profile jump without exposing prot
   expect(render({ ...props, intent: unrecorded })).not.toMatch(jump);
   expect(onInspectRival).not.toHaveBeenCalled();
   expect(await authority.read(fresh.row.careerId)).toEqual(fresh.row);
+});
+
+it('opens the existing technique review only from editable ordinary Live setup', async () => {
+  const {fresh} = await createCareer();
+  const state = fresh.save.delta;
+  const intent = matchIntent(state,{kind:'ordinary',name:'Mia & Leo'});
+  const props = {state, intent, clubhouse:true, premiumProgram:true, onReviewTechniques:noop};
+  const marker='data-testid="wx-matchday-review-techniques"';
+  const html = render(props, control);
+  expect(html).toContain(marker);
+  expect(html).toContain('Review techniques');
+  expect(render({...props,ru:true,t:tRu},control)).toContain('Проверить приёмы');
+  expect(render({...props,onReviewTechniques:undefined},control)).not.toContain(marker);
+  expect(render({...props,pending:true},control)).not.toContain(marker);
+  expect(render({...props,intent:{...intent!,champion:true}},control)).not.toContain(marker);
+  expect(render({...props,state:prepareDeltaMatch(state,false,'balanced')},control)).not.toContain(marker);
+});
+
+
+it('keeps the exact opponent, plan and side after unequipping, not after a different or frozen setup', async () => {
+  const {fresh} = await createCareer();
+  const state = fresh.save.delta;
+  const named = (name: string) => matchIntent(state,{kind:'ordinary',name});
+  const learned: RpgState = {...freshRpg(),sets:1, learnedNetRush:true, activeNetRush:true,
+    ranks:{power:0,agility:1,control:0,endurance:0}};
+  const target = ordinaryTechniquePreparation(state,learned,named('Mia & Leo'),'net_pressure','right')!;
+  expect(target).toMatchObject({rival:'Mia & Leo',plan:'net_pressure',side:'right',development:'live'});
+  const unequipped = toggleNetRush(learned);
+  expect(sameOrdinaryLivePreparation(target,
+    ordinaryTechniquePreparation(state,unequipped,named('Mia & Leo'),'net_pressure','right'))).toBe(true);
+  expect(sameOrdinaryLivePreparation(target,
+    ordinaryTechniquePreparation(state,unequipped,named('Nora & Sam'),'net_pressure','right'))).toBe(false);
+  expect(sameOrdinaryLivePreparation(target,
+    ordinaryTechniquePreparation(state,unequipped,named('Mia & Leo'),'balanced','right'))).toBe(false);
+  expect(ordinaryTechniquePreparation(state,{...learned,ranks:{...learned.ranks,agility:0}},
+    named('Mia & Leo'),'net_pressure','right')).toBeUndefined();
+  expect(ordinaryTechniquePreparation(prepareDeltaMatch(state,false,'balanced'),learned,
+    named('Mia & Leo'),'net_pressure','right')).toBeUndefined();
 });

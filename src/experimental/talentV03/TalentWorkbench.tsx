@@ -69,6 +69,7 @@ export interface TalentWorkbenchProps {
   onOpenPartners?: () => void;
   /** Return only from an explicit earned Control plan; no match start. */
   pointPlanReturn?: { rival: string; open: (keyboard: boolean) => void };
+  ordinaryTechniqueReturn?: { rival: string; open: (keyboard: boolean) => void };
 }
 
 export function TalentWorkbench(props: TalentWorkbenchProps) {
@@ -87,6 +88,7 @@ function CareerWorkbench({
   onTrainAxis,
   onOpenPartners,
   pointPlanReturn,
+  ordinaryTechniqueReturn,
   staminaCareer = false,
   integratedRpg = false,
   careerMastery = false,
@@ -237,6 +239,12 @@ function CareerWorkbench({
       data-schema-version={TALENT_GRAPH_V1.version}
       aria-label={t('V0.3 Talent & Specialization Workbench', 'Мастерская талантов и специализаций V0.3')}
     >
+      {liveChoice && ordinaryTechniqueReturn && !wait && !inMatch &&
+        <button type="button" className="x2-btn is-quiet" style={{minHeight:44}} data-testid="wx-technique-return"
+          onClick={event => ordinaryTechniqueReturn.open(event.detail === 0)}>
+          {t(`Back to Live preparation vs ${ordinaryTechniqueReturn.rival}`,
+            `К подготовке на корте: ${ordinaryTechniqueReturn.rival}`)}
+        </button>}
       {liveChoice && specializationFluency && onApplySpecialization && <LiveSpecializations rpg={rpg} ru={ru}
         fluency={specializationFluency} onApply={onApplySpecialization}
         disabled={wait || Boolean(delta.tour?.active || delta.trialPartner || delta.sportResearch)} />}

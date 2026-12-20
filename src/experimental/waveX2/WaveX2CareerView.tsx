@@ -42,6 +42,7 @@ import { careerArenaDrawer } from './careerArenaNavigation';
 import { clubSetChoices } from './ClubSetPlanning';
 import { CupEntryBlocked } from '../convergenceCup/CupEntryBlocked';
 import type { CupEntryBlock } from '../convergenceCup/legaciesCup';
+import { ordinaryTechniquePreparation } from './ordinaryTechniqueReview';
 import { developmentMatchMode } from './developmentMatchReturn';
 import { quickLobTrainingChoice } from './quickLobTrainingChoice';
 import { LivingUniverse, livingUniverseEnabled } from '../livingUniverse/LivingUniverse';
@@ -299,6 +300,7 @@ export function WaveX2CareerView({
   const keyboardDestination = useRef<Tab | undefined>(returnFromCup && !state.draft ? 'career' : undefined);
   const routeLabel = { home: t('Home', 'Дом'), athlete: t('Athlete', 'Атлет'), matchday: t('Matchday', 'Матч'), career: t('Career', 'Карьера') };
   const [pointPlanDetour, setPointPlanDetour] = useState<PreparationTarget>();
+  const [techniqueDetour, setTechniqueDetour] = useState<PreparationTarget>();
   const [athleteTab, setAthleteTab] = useState<X2AthleteTab>('equipment');
   const masteryDestination = useRef<{technique: TechniqueId; keyboard: boolean}>(undefined);
   useEffect(() => {
@@ -741,7 +743,10 @@ export function WaveX2CareerView({
     setUniversePrep(undefined);
     if (next !== 'matchday') setAcademyVisit(undefined);
     if (next !== 'home') setTrainerReview(undefined);
-    if (next !== 'athlete' || sub !== 'talents') setPointPlanDetour(undefined);
+    if (next !== 'athlete' || sub !== 'talents') {
+      setPointPlanDetour(undefined);
+      setTechniqueDetour(undefined);
+    }
     draftReturnCanceled.current = true;
     if (next !== 'athlete' || sub !== 'equipment') {
       setGearReturn(undefined);
@@ -1353,6 +1358,18 @@ export function WaveX2CareerView({
   function reviewRouteAvailable() {
     return !disabled && !pendingPlay && !onReopen && !problemText && !modal && !state.draft && !state.tour?.active;
   }
+  const ordinaryTechniqueSetup = convergence && careerEvolution && staminaCareer && integratedRpg && talent3 &&
+    clubhouseV2 && developmentPreparationEnabled && trainingMode === 'live' && reviewRouteAvailable() &&
+    !openArena && !matchdayKitSaving
+    ? ordinaryTechniquePreparation(state, convergence.rpg, matchdayIntent, plan, courtSideEnabled ? courtSide : undefined)
+    : undefined;
+  const reviewMatchdayTechniques = ordinaryTechniqueSetup && !quickBusy.current ? (keyboard: boolean) => {
+    setTechniqueDetour(ordinaryTechniqueSetup);
+    goFromControl('athlete', keyboard, 'talents');
+  } : undefined;
+  const returnFromTechniqueReview = tab === 'athlete' && athleteTab === 'talents' && techniqueDetour &&
+    sameOrdinaryLivePreparation(techniqueDetour, ordinaryTechniqueSetup) && !quickBusy.current
+    ? techniqueDetour : undefined;
   const pointPlanReturn = pointPlanDetour && controlPlan?.key === JSON.stringify(pointPlanDetour) &&
     convergence?.rpg.activeAngle && convergence.rpg.learnedAngle && angleAccess(convergence.rpg) ? {
       rival:pointPlanDetour.rival,
@@ -1970,6 +1987,8 @@ export function WaveX2CareerView({
                 }}
                 onOpenPartners={() => chooseAthleteSubtab('partner')}
                 pointPlanReturn={pointPlanReturn}
+                ordinaryTechniqueReturn={returnFromTechniqueReview ? {rival:returnFromTechniqueReview.rival,
+                  open:keyboard => goFromControl('matchday', keyboard)} : undefined}
               />
               </>
             ) : undefined}
@@ -2190,6 +2209,7 @@ export function WaveX2CareerView({
                   onStage={stageMatchBuild} /> : undefined}
             onReviewPartner={reviewLivePartner}
             onReviewTraining={reviewMatchdayTraining}
+            onReviewTechniques={reviewMatchdayTechniques}
             onInspectRival={clubhouse && playtest && living && livingV05 && mayNavigateJournal && !universeCue &&
               !matchdayKitSaving && typeof window !== 'undefined' && livingWorldEnabled(window.location.search) ? (name, keyboard) => {
                 matchdayRivalProfile.current = name;

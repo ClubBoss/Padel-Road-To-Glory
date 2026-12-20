@@ -101,3 +101,13 @@ describe('two permanent-technique choices, one existing live budget', () => {
     expect(availableSp(air.save.rpg!)).toBe(0);
   });
 });
+
+
+it('puts the named ordinary Live return next to the existing choices even while both techniques are unequipped', () => {
+  const html = renderToStaticMarkup(<TalentWorkbench rpg={learned} delta={state} ru={false} disabled={false}
+    integratedRpg staminaCareer careerMastery initialPlan={initialPlan} act={() => {}}
+    ordinaryTechniqueReturn={{rival:'Mia & Leo',open:() => {}}}/>);
+  expect(html).toContain('Back to Live preparation vs Mia &amp; Leo');
+  expect(html.indexOf('wx-technique-return')).toBeLessThan(html.indexOf('career-mastery-live-techniques'));
+  expect(markup(learned,{staminaCareer:true,careerMastery:true})).not.toContain('wx-technique-return');
+});
