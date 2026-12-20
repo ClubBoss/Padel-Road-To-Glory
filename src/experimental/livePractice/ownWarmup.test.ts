@@ -75,3 +75,45 @@ it('uses both complementary actual return/cover roles against the stock practice
   expect(partnerWarmup({...s,athlete:{...s.athlete,selectedPartnerId:'partner_sofia'}},rpg,'Lina & Hugo')).toBeUndefined();
   expect(s).toEqual(before);
 });
+
+it('uses an already signed partner’s real build in the same no-stakes feed without expanding the warmup gate',async()=>{
+  const {partnerWarmup,partnerWarmupReturn,partnerWarmupServe,partnerWarmupName}=await import('./partnerWarmup');
+  const {getPartnerGrowth}=await import('../../core/progression/partnerGrowth');
+  const mateo=await middle();
+  const selectedSofia={...mateo,athlete:{...mateo.athlete,selectedPartnerId:'partner_sofia'}};
+  expect(partnerWarmup(selectedSofia,rpg,'Lina & Hugo')).toBeUndefined();
+  const sofia={...selectedSofia,athlete:{...selectedSofia.athlete,story:{...selectedSofia.athlete.story,
+    pairHistory:{partner_sofia:{played:1,wins:0,sessions:0}}}}};
+  const cached=JSON.stringify(sofia);
+  const a=partnerWarmup(mateo,rpg,'Lina & Hugo')!;
+  const b=partnerWarmup(sofia,rpg,'Lina & Hugo')!;
+  expect(b.setup.partnerId).toBe('partner_sofia');
+  expect(b.setup.athletes[1].name).toBe('Sofia Navarro');
+  expect(partnerWarmupName(b.setup.partnerId,true)).toBe('София');
+  const growth=getPartnerGrowth(sofia.athlete,b.setup.partnerId);
+  expect(b.builds.mateo).toEqual(physicalBuildV1(growth.effectiveAxes,growth.chemistry));
+  expect(b.builds.alex).toEqual(a.builds.alex);
+  expect(b.builds.mia).toEqual(a.builds.mia);
+  expect(b.builds.leo).toEqual(a.builds.leo);
+  expect(b.equipment).toEqual(a.equipment);
+  expect(b.setup.styles).toEqual(a.setup.styles);
+  const run=(fixture:typeof b,role:'return'|'cover')=>{
+    const point=new PracticePoint('serve',16,fixture.setup.styles,fixture.builds,'near',
+      partnerWarmupServe(role),RACKET_CONVERGENCE_V1);
+    while (!point.result && point.tick<1200) point.step(null);
+    return {returned:partnerWarmupReturn(point.events),
+      contact:point.events.find(e=>e.kind==='stroke' && e.actor==='mateo')};
+  };
+  expect(run(b,'return').returned).toBe('alex');
+  const aCover=run(a,'cover'), bCover=run(b,'cover');
+  expect(aCover.returned).toBe('mateo');
+  expect(bCover.returned).toBe('mateo');
+  const c=aCover.contact, d=bCover.contact;
+  if (c?.kind!=='stroke' || d?.kind!=='stroke') throw new Error('Missing matched legal return');
+  expect(c.tick).toBe(d.tick);
+  expect(c.action).toBe(d.action);
+  expect(Math.abs(c.reach-d.reach)).toBeGreaterThan(.1);
+  expect(partnerWarmup({...sofia,cleared:3},rpg,'Lina & Hugo')).toBeUndefined();
+  expect(partnerWarmup({...sofia,trialPartner:'partner_mateo'},rpg,'Lina & Hugo')).toBeUndefined();
+  expect(JSON.stringify(sofia)).toBe(cached);
+});

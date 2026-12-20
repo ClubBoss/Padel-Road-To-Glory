@@ -8,7 +8,7 @@ import { glassReturnActor, glassReturnName, mergeGlassReturnActor } from './glas
 import { changeoverResumeDisposition, CHANGEOVER_PLANS } from '../liveSettlement/liveChangeover';
 import { styleForPlan } from './sportingSetup';
 import type { MatchPlan } from '../../core/match/rallyTrace';
-import { partnerWarmupReturn, partnerWarmupServe, type PartnerWarmupRole } from './partnerWarmup';
+import { partnerWarmupName, partnerWarmupReturn, partnerWarmupServe, type PartnerWarmupRole } from './partnerWarmup';
 import { academyHref, academyRoute, assessBackGlass, clearAcademy, isAcademyStorageKey, readAcademy, recordAcademy, type AcademyMode } from './glassAcademy';
 import { sameVisibleCourtFrame, type VisibleCourtFrame } from './visibleCourtFrame';
 import { pointOutcomeSurface } from './pointOutcomeSurface';
@@ -1232,6 +1232,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     : undefined;
   const showExitNote = checkpointExit && hud.phase === 'paused' && !menuOpen && !finishing;
   const translated = (en: string, ru: string) => locale === 'ru' ? ru : en;
+  const warmupPartnerName=partnerWarmupName(loadedSetup?.setup.partnerId,locale==='ru');
   const regularPracticeHref = '/practice/live?lang=' + locale;
   const pairPlanName = { net_pressure: translated('Net Pressure', 'Давление у сетки'), patient_defense: translated('Defend', 'Защита') };
   const otherPlan = pairPlan === 'net_pressure' ? 'patient_defense' : 'net_pressure';
@@ -1345,7 +1346,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             aria-label={clubhouseHud && checkpointExit && !hud.set?.winner && (live || hud.phase === 'ended' || hud.phase === 'paused')
               ? translated('Pause and leave options', 'Пауза и варианты выхода') : personalWarmup ? translated('Back to Matchday', 'К подготовке матча') : clubExhibition ? translated('Back to rival profile', 'К профилю соперников') : disposable?.returnSurface === 'cup' ? translated('Back to Cup', 'К кубку') : rehearsal ? translated('Back to practice', 'К тренировке') : t.back}><ArrowLeft size={18} aria-hidden="true" /></a>
           {pairPlan || skill || partnerRole ? <div className="live-practice-rehearsal-title">{partnerRole
-            ? translated('Practice with Mateo', 'Тренировка с Матео')
+            ? translated(`Practice with ${warmupPartnerName}`, `Тренировка в паре: ${warmupPartnerName}`)
             : personalWarmup && !contactDrill ? translated('Your athlete · warm-up', 'Разминка своим атлетом') : pairPlan ? pairPlanName[pairPlan] : skill && skill.title}
             <small>{selectedBuild ? buildName[selectedBuild] + ' · ' : ''}{translated('No rewards', 'Без наград')}</small></div> : <div className="live-practice-score" data-club-exhibition={clubExhibition || undefined} role="status" aria-label={`${clubExhibitionLabel ? clubExhibitionLabel + ' · ' : ''}${translated('Your pair', 'Ваша пара')} (${nearName}) ${hud.near}, ${farName} ${hud.far}${(selective || premiumHud) && hud.set
             ? `, ${hud.set.tieBreak ? t.tieBreakWord : goldenPoint ? translated('Golden point, winner takes the game', 'Золотое очко, победитель берёт гейм') : translated('Points', 'Очки')} ${hud.set.points.join('–')}` : ''}`}>
@@ -1468,8 +1469,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           onClick={() => location.reload()}>{t.reload}</button>}
         {!playtest && hud.cue && (hud.phase === 'live' || (hud.phase === 'ended' && hud.cueTier)) && <span className="live-practice-cue" data-tier={hud.cueTier ?? 'normal'}>{t[hud.cue]}</span>}
         {partnerRole && !hud.result && <span className="live-practice-cue" data-testid="partner-warmup-role">
-          {partnerRole === 'return' ? translated('You receive. Mateo covers.', 'Вы принимаете. Матео страхует.')
-            : translated('Mateo receives. Move Alex to cover.', 'Матео принимает. Двигайте Алекса для страховки.')}
+          {partnerRole === 'return' ? translated(`You receive. ${warmupPartnerName} covers.`, `Вы принимаете. ${warmupPartnerName} страхует.`)
+            : translated(`${warmupPartnerName} receives. Move Alex to cover.`, `${warmupPartnerName} принимает. Двигайте Алекса для страховки.`)}
         </span>}
         {!hud.changeover && !academy && hud.result && outcomeSurface === 'court' && <div className="live-practice-result" data-final={playtest ? hud.set?.winner : undefined}
           data-set-outcome={activeVenue && hud.set?.winner ? (hud.set.winner === 'near' ? 'win' : 'loss') : undefined}
@@ -1478,7 +1479,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           {partnerRole ? <>
             <strong data-testid="partner-warmup-return" data-returner={hud.partnerReturner ?? 'none'}>
               {hud.partnerReturner === 'alex' ? translated('Alex made the return', 'Алекс вернул подачу')
-                : hud.partnerReturner === 'mateo' ? translated('Mateo made the return', 'Матео вернул подачу')
+                : hud.partnerReturner === 'mateo' ? translated(`Return by ${warmupPartnerName}`, `Подачу принял игрок: ${warmupPartnerName}`)
                 : translated('No legal return on this feed', 'Подачу не удалось принять')}
             </strong>
             <span>{disposable?.notice}</span>

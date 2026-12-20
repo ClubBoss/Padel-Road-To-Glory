@@ -1,3 +1,4 @@
+import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
 import type { RpgState } from '../../lib/legacies/progression';
 import type { DeltaState } from '../w19/deltaEngine';
@@ -14,13 +15,28 @@ export function partnerWarmupEnabled(search: string) {
   return ownWarmupEnabled(q.toString());
 }
 
-/** Only the skin/actor that the current renderer genuinely depicts. */
+export function partnerWarmupName(id: string | undefined, ru: boolean) {
+  if (id==='partner_sofia') return ru ? 'София' : 'Sofia';
+  if (id==='partner_lucas') return ru ? 'Лукас' : 'Lucas';
+  return ru ? 'Матео' : 'Mateo';
+}
+
+/** Existing gate, selected regular partner only. Non-default partners must
+ * already have played with the athlete; preview does not invite or sign one.
+ * The stock practice cast keeps the generic near-partner slot, but its build
+ * comes from the actual selected member of the pair. */
 export function partnerWarmup(state: DeltaState, rpg: RpgState, rival: string) {
-  if (state.athlete.selectedPartnerId !== 'partner_mateo' || state.trialPartner) return;
+  const id=state.athlete.selectedPartnerId;
+  if (state.trialPartner || !Object.hasOwn(PARTNERS_CATALOG,id) ||
+      (id!=='partner_mateo' && !state.athlete.story.pairHistory?.[id]?.played)) return;
   const loaded = ownWarmup(state,rpg,rival);
   if (!loaded) return;
-  const mateo = getPartnerGrowth(state.athlete,'partner_mateo');
-  return {...loaded,builds:{...loaded.builds,mateo:physicalBuildV1(mateo.effectiveAxes,mateo.chemistry)}};
+  const partner=PARTNERS_CATALOG[id]!;
+  const growth = getPartnerGrowth(state.athlete,id);
+  const [alex,partnerSlot,rivalA,rivalB]=loaded.setup.athletes;
+  return {...loaded,setup:{...loaded.setup,partnerId:id,chemistry:growth.chemistry,
+    athletes:[alex,{...partnerSlot,name:partner.name,permanent:growth.effectiveAxes,effective:growth.effectiveAxes},rivalA,rivalB] as const},
+    builds:{...loaded.builds,mateo:physicalBuildV1(growth.effectiveAxes,growth.chemistry)}};
 }
 
 export function partnerWarmupServe(role: PartnerWarmupRole): ServeSpec {

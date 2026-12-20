@@ -1,4 +1,4 @@
-import { partnerWarmup, partnerWarmupEnabled, type PartnerWarmupRole } from '../livePractice/partnerWarmup';
+import { partnerWarmup, partnerWarmupEnabled, partnerWarmupName, type PartnerWarmupRole } from '../livePractice/partnerWarmup';
 import { OwnWarmupDialog } from './OwnWarmupDialog';
 import { ownWarmup, ownWarmupEnabled } from '../livePractice/ownWarmup';
 import { practiceRehearsalHref } from '../livePractice/practiceRehearsal';
@@ -402,7 +402,8 @@ export function WaveX2Matchday({
   const pairWarmup = showShotRehearsal && partnerWarmupEnabled(releaseQuery?.toString() ?? '') && livePairRpg
     ? partnerWarmup(state,livePairRpg,rivalName) : undefined;
   const pairWarmupKey = pairWarmup ? JSON.stringify([state.athlete.createdAtMs,state.matchSeq,state.cleared,rivalName,displayPlan,formation?.side,
-    pairWarmup.builds.alex,pairWarmup.builds.mateo,pairWarmup.equipment]) : undefined;
+    pairWarmup.setup.partnerId,pairWarmup.builds.alex,pairWarmup.builds.mateo,pairWarmup.equipment]) : undefined;
+  const warmupPartnerName=partnerWarmupName(pairWarmup?.setup.partnerId,ru);
   const [pairWarmupSession,setPairWarmupSession] = useState<{key:string;role:PartnerWarmupRole}>();
   const pairWarmupOpener = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -699,12 +700,12 @@ export function WaveX2Matchday({
               'Высокий мяч, ваши постоянные характеристики и экипировка. Без техник, разовой подготовки и наград.')}</p>
           </div>}
           {pairWarmup && pairWarmupKey && <div className="matchday-pair-warmup">
-            <p className="x2-small" id="wx-partner-warmup-scope">{t('Practise with your regular partner Mateo: return while he covers, or cover while he returns. No rewards.',
-              'Потренируйтесь с постоянным напарником Матео: примите подачу с его страховкой или страхуйте сами. Без наград.')}</p>
+            <p className="x2-small" id="wx-partner-warmup-scope">{t(`Practice pair: Alex + ${warmupPartnerName}. Choose who receives and who covers. No rewards.`,
+              `Тренировочная пара: Алекс + ${warmupPartnerName}. Выберите, кто принимает, а кто страхует. Без наград.`)}</p>
             {(['return','cover'] as const).map(role=><button key={role} className="x2-btn is-small" type="button"
               data-testid={`wx-partner-warmup-${role}`} aria-describedby="wx-partner-warmup-scope"
               onClick={event=>{pairWarmupOpener.current=event.currentTarget;setPairWarmupSession({key:pairWarmupKey,role});}}>
-              {role === 'return' ? t('I receive', 'Я принимаю') : t('Mateo receives', 'Матео принимает')}
+              {role === 'return' ? t('I receive', 'Я принимаю') : t(`${warmupPartnerName} receives`, `${warmupPartnerName} принимает`)}
             </button>)}
           </div>}
           {pairWarmup && pairWarmupSession?.key === pairWarmupKey && pairWarmupSession &&

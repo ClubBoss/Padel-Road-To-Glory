@@ -1,4 +1,4 @@
-import type { PartnerWarmupRole } from '../livePractice/partnerWarmup';
+import { partnerWarmupName, type PartnerWarmupRole } from '../livePractice/partnerWarmup';
 import { lazy, Suspense, useLayoutEffect, useRef } from 'react';
 import { CONVERGENCE_SCALE, PHYSICAL_COORDINATION_SCALE } from '../livePractice/sportingSetup';
 import type { LoadedSetup } from '../livePractice/careerSetup';
@@ -10,6 +10,7 @@ export function OwnWarmupDialog({ loaded, locale, close, partnerRole, contactDri
 } & ({partnerRole?: PartnerWarmupRole; contactDrill?: never} | {partnerRole?: never; contactDrill: 'glass' | 'volley'})) {
   const dialog = useRef<HTMLDialogElement>(null);
   const ru = locale === 'ru';
+  const partnerName=partnerWarmupName(loaded.setup.partnerId,ru);
   // The court binds onBack once when mounted; forward it to the latest guard.
   const onBack = useRef(close);
   useLayoutEffect(() => { onBack.current = close; }, [close]);
@@ -21,7 +22,7 @@ export function OwnWarmupDialog({ loaded, locale, close, partnerRole, contactDri
   }, []);
   return <dialog ref={dialog} className="matchday-own-warmup" data-testid="wx-own-warmup-dialog"
     aria-label={contactDrill ? ru ? 'Тренировка по эпизоду' : 'Practice after review'
-      : partnerRole ? ru ? 'Тренировка с Матео' : 'Practice with Mateo'
+      : partnerRole ? ru ? `Тренировка в паре: ${partnerName}` : `Practice with ${partnerName}`
       : ru ? 'Разминка своим атлетом' : 'Warm up with your athlete'}
     onCancel={event => { event.preventDefault(); (cancel ?? close)(); }}>
     <Suspense fallback={<div className="matchday-own-warmup-loading">
