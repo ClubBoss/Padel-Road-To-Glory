@@ -14,6 +14,8 @@ import type { VerifiedTrialPartner } from '../liveSettlement/verifiedTrialPartne
 import { trialResultTarget } from './trialResultTarget';
 import { applyPastSeriesCase, pastSeriesCaseEnabled } from './pastSeriesCase';
 import { CrownMasteryCard } from '../livingWorld7/CrownMasteryCard';
+import { crownTrainingRecall } from '../livingWorld7/crownTrainingRecall';
+import type { CrownMasteryRound } from '../livingWorld7/crownMastery';
 import type { CrownDisciplineProof } from '../livingWorld7/crownDisciplines';
 import type { CrownMastery } from '../livingWorld7/crownMastery';
 import type { CrownSeriesControls } from '../livingWorld7/CrownClubSeries';
@@ -1341,6 +1343,12 @@ export function WaveX2CareerView({
         goFromControl('athlete', keyboard, 'talents');
       },
     } : undefined;
+  const reviewWinningTraining = (round:CrownMasteryRound) => tab==='career' && postCrownLive && earthLinkScope && completeRpg &&
+    preparationNamespace && developmentPreparationEnabled && crownMastery?.available && crownMastery.book &&
+    convergence && convergence.earth===undefined && !choice && !matchdayKitSaving && !openArena && reviewRouteAvailable()
+    ? crownTrainingRecall(state,crownMastery.book,round,convergence.rpg,{
+        sideEnabled:Boolean(courtSideEnabled),earthAvailable:earthGoalForMatch!==undefined,remembered:preparation,
+      }) : undefined;
   function reviewRouteAvailable() {
     return !disabled && !pendingPlay && !onReopen && !problemText && !modal && !state.draft && !state.tour?.active;
   }
@@ -2367,6 +2375,16 @@ export function WaveX2CareerView({
               ? <CrownMasteryCard t={t} ru={ru} book={crownMastery.book}
                   available={Boolean(crownMastery.available && postCrownLive && !disabled && !pendingPlay && !modal && preparationNamespace)}
                   start={crownMastery.start} prepare={prepareCrownMasteryRival}
+                  training={{axis: round=>reviewWinningTraining(round)?.axis,open:(round,keyboard)=> {
+                    if (matchdayKitWrite.current || quickBusy.current) return;
+                    const review=reviewWinningTraining(round);
+                    if (!review) return;
+                    setPlan(review.target.plan);
+                    if (courtSideEnabled) setCourtSide(review.target.side);
+                    rememberPreparation(review.target);
+                    setTrainingFocusRequest({axis:review.axis,keyboard});
+                    go('athlete','training');
+                  }}}
                   discipline={convergence ? {rpg:convergence.rpg,prepare:prepareCrownDiscipline,
                     review: keyboard=>goFromControl('athlete',keyboard,'talents'),
                     airComparison: airComparison && careerBuildNamespace && preparationNamespace && developmentPreparationEnabled

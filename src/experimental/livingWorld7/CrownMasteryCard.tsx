@@ -6,7 +6,7 @@ import type { CrownDisciplineProof } from './crownDisciplines';
 import { PLAN_LABELS } from '../waveX2/LivingPlans';
 import type { T } from '../waveX2/waveX2Model';
 import { CROWN_SERIES_RIVALS } from './postCrownSeries';
-import { suggestedCrownPlan, type CrownMastery } from './crownMastery';
+import { suggestedCrownPlan, type CrownMastery, type CrownMasteryRound } from './crownMastery';
 
 const preparationCue = (rival: string, t: T) => rival === CROWN_SERIES_RIVALS[0]
   ? t('Bruno looks for overhead finishes; Alba attacks short volleys.',
@@ -14,9 +14,11 @@ const preparationCue = (rival: string, t: T) => rival === CROWN_SERIES_RIVALS[0]
   : t('Santi varies placement and height; Clara looks for overhead finishes.',
     'Санти меняет направление и высоту ударов, Клара ищет шанс завершить розыгрыш сверху.');
 
-export function CrownMasteryCard({ book, available, ru, t, start, prepare, discipline }: {
+export function CrownMasteryCard({ book, available, ru, t, start, prepare, training, discipline }: {
   book?: CrownMastery; available: boolean; ru: boolean; t: T; start: () => void;
   prepare: (rival: string, plan: MatchPlan, side: 'left' | 'right' | undefined, keyboard: boolean) => void;
+  training?: { axis: (round:CrownMasteryRound) => 'agility'|'endurance'|undefined;
+    open: (round:CrownMasteryRound, keyboard:boolean) => void };
   discipline?: {rpg:RpgState; prepare: (proof: CrownDisciplineProof, keyboard: boolean) => void;
     review: (keyboard: boolean) => void; airComparison?: ReactNode };
 }) {
@@ -38,6 +40,7 @@ export function CrownMasteryCard({ book, available, ru, t, start, prepare, disci
         {CROWN_SERIES_RIVALS.map(rival => {
           const won = book.rounds.find(round => round.rival === rival);
           const plan = won?.plan ?? suggestedCrownPlan(rival,book.rounds[0]?.plan);
+          const drill=won && available ? training?.axis(won) : undefined;
           return <li key={rival} className="x2-inset">
             <strong>{rival}</strong>
             <p className="x2-small">{won
@@ -55,6 +58,12 @@ export function CrownMasteryCard({ book, available, ru, t, start, prepare, disci
               {won ? (won.side ? t('Recall plan and side', 'Вернуть план и сторону') : t('Recall opening plan', 'Вернуть стартовый план'))
                 : t(`Prepare · ${tactic(plan)}`, `Подготовка · ${tactic(plan)}`)}
             </button>
+            {won && drill && training && <button type="button" className="x2-btn is-quiet" style={{minHeight:44}}
+              data-testid="crown-mastery-train" data-rival={rival} data-axis={drill}
+              onClick={event => training.open(won,event.detail===0)}>
+              {drill==='agility' ? t('Review movement for this setup','Подготовка движения к этому сету')
+                : t('Review endurance for this setup','Выносливость к этому сету')}
+            </button>}
           </li>;
         })}
       </ul>
