@@ -11,7 +11,7 @@ import { CONVERGENCE_SCALE } from '../livePractice/sportingSetup';
 import { INTEGRATED_RPG_V5 } from '../livePractice/heroMasteryV1';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { developmentPreparationTarget } from './rematchPreparation';
-import { canReadPostCrownTacticalReview, glassContactKitFitting, projectLateTacticalReview, resultMentorLessons } from './postCrownTacticalReview';
+import { allowsGlassKitPreparation, canReadPostCrownTacticalReview, glassContactKitFitting, projectLateTacticalReview, resultMentorLessons } from './postCrownTacticalReview';
 
 const hit: PracticeEvent = {
   kind:'stroke',tick:25,actor:'alex',action:'volley_fh',x:0,y:1,z:2,stretch:.1,incoming:14,
@@ -71,6 +71,14 @@ it('offers tactical review only for the latest evidenced ordinary post-Crown Liv
   const another=developmentPreparationTarget(reached,{rivalName:'Bruno & Alba',champion:false},'live','balanced','right',true);
   expect(another).toBeDefined();
   expect(resultMentorLessons(reached,reward,record,id,'right',another)).toEqual([]);
+  const intended=accepted[0]!.target;
+  expect(allowsGlassKitPreparation(reached,intended,false,undefined)).toBe(true);
+  expect(allowsGlassKitPreparation(reached,intended,false,intended)).toBe(true);
+  expect(allowsGlassKitPreparation(reached,intended,true,intended)).toBe(false);
+  expect(allowsGlassKitPreparation(reached,intended,false,undefined,quick)).toBe(false);
+  expect(allowsGlassKitPreparation(reached,intended,false,another)).toBe(false);
+  expect(allowsGlassKitPreparation(reached,intended,false,{...intended,side:'left'})).toBe(false);
+  expect(allowsGlassKitPreparation(reached,intended,false,{...intended,plan:'balanced'})).toBe(false);
   expect(canReadPostCrownTacticalReview(state,{...reward,source:'canonical'},record,id)).toBe(false);
   expect(canReadPostCrownTacticalReview(state,{...reward,scoreLabel:'4–2'},record,id)).toBe(false);
   expect(canReadPostCrownTacticalReview(state,{...reward,arenaEvent:'glass'},record,id)).toBe(false);
@@ -82,7 +90,9 @@ it('offers tactical review only for the latest evidenced ordinary post-Crown Liv
 
 it('uses an actual athlete glass contact, not the partner or the opponent', () => {
   expect(projectLateTacticalReview(setup,points([glass,{...glass,actor:'mia'}])).athleteGlassReturns).toBe(0);
-  expect(projectLateTacticalReview(setup,points([{...glass,actor:'alex'}])).athleteGlassReturns).toBe(1);
+  expect(projectLateTacticalReview(setup,points([{...glass,actor:'alex'}])).athleteGlassReturns).toBe(0);
+  expect(projectLateTacticalReview(setup,points([{...glass,actor:'alex',action:'glass_recover_fh'},
+    {...glass,actor:'alex',action:'glass_recover_bh'},{...glass,actor:'mia',action:'glass_recover_fh'}])).athleteGlassReturns).toBe(2);
 });
 
 it('projects one owned Control accessory for review, without replacing the equipped racket or writing', () => {

@@ -11,7 +11,7 @@ import type { LivePoint } from '../livePractice/liveObjectives';
 import { styleForPlan, type SportingSetup } from '../livePractice/sportingSetup';
 import { D23_STAMINA_CAREER_KERNEL, type LiveMatchRecord } from '../liveSettlement/record';
 import { DELTA_PLANS, type DeltaState } from '../w19/deltaEngine';
-import { exactPostCrownLiveResult, type PreparationTarget } from './rematchPreparation';
+import { exactPostCrownLiveResult, preparationChoice, sameOrdinaryLivePreparation, type PreparationTarget } from './rematchPreparation';
 
 export type LateTacticalFocus = 'techniques' | 'training';
 export type PostCrownTacticalActions = {
@@ -51,7 +51,7 @@ export function projectLateTacticalReview(setup: DetailSetup, points: readonly L
   for (const {events} of points) for (const event of events) {
     if (event.kind !== 'stroke' || event.incoming <= 0 || (event.actor !== 'alex' && event.actor !== 'mateo')) continue;
     if (event.action === 'volley_fh' || event.action === 'volley_bh') ownVolleys++;
-    if (event.offGlass && (event.action === 'forehand' || event.action === 'backhand')) {
+    if (event.offGlass && (event.action === 'glass_recover_fh' || event.action === 'glass_recover_bh')) {
       if (event.actor === 'alex') athleteGlassReturns++;
     }
     if (event.actor === 'mateo' && event.offGlass) partnerGlassReturns++;
@@ -87,4 +87,11 @@ export function glassContactKitFitting(state: DeltaState) {
     }
   }
   return best;
+}
+
+/** Don't replace a valid separately selected preparation for an optional comparison. */
+export function allowsGlassKitPreparation(state: DeltaState, intended: PreparationTarget,
+  explicit: boolean, ...existing: (PreparationTarget | undefined)[]) {
+  return !explicit && existing.every(current => !preparationChoice(state, current, true, true) ||
+    sameOrdinaryLivePreparation(intended, current));
 }

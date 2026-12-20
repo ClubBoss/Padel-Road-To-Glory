@@ -126,7 +126,7 @@ import { HomeDrill, confirmedHomeDrillStart, useDrillReceipt } from './HomeDrill
 import { fundedHomeRepeatAxis, fundedHomeRepeatEnabled, IncHomePanel, sponsorMatchGoal, type IncrementalProp } from '../incrementalV02/IncHomePanel';
 import { lateEarthEffect, lateEarthMark, readLateEarth, rememberLateEarth } from './lateEarthReview';
 import { lateMovementEffect, linkedMovementStart, readLateMovement, rememberLateMovement } from './lateMovementReview';
-import { glassContactKitFitting, resultMentorLessons } from './postCrownTacticalReview';
+import { allowsGlassKitPreparation, glassContactKitFitting, resultMentorLessons } from './postCrownTacticalReview';
 import { beginLateJourney, currentLateJourney, earnedLateJourneyObjective, readLateJourney, recordedLateFollowUp, writeLateJourney, type LateJourney } from './lateCareerJourney';
 import { LateCareerJourneyCard } from './LateCareerJourneyCard';
 import { earthTrainingGoal } from './earthTrainingProgress';
@@ -1152,6 +1152,15 @@ export function WaveX2CareerView({
   const resultGlassKit = allowKitFitting && developmentPreparationEnabled && convergence && crownMastery?.book &&
     crownMastery.available && !disabled && !pendingPlay && !onReopen && !problemText && !openArena && !crownSeries?.book?.active
     ? glassContactKitFitting(state) : undefined;
+  function canCompareResultGlassKit(target: PreparationTarget) {
+    return Boolean(resultGlassKit && preparationNamespace && !resultBusy && !quickBusy.current &&
+      !matchdayKitWrite.current && allowsGlassKitPreparation(state, target, Boolean(choice),
+        preparation, readPreparationTarget(preparationNamespace)));
+  }
+  const resultGlassKitOpening = liveRecord && MATCH_PLANS.find(value => styleForPlan(value) === liveRecord.setup.styles.near);
+  const resultGlassKitTarget = liveRecord && resultGlassKitOpening && developmentPreparationTarget(state,
+    {rivalName:liveRecord.setup.rivalName,champion:false},'live',resultGlassKitOpening,
+    courtSideEnabled ? liveRecord.setup.courtSideV1 : undefined,true);
   function openTacticalReview(destination: 'matchday' | 'techniques' | 'training', keyboard: boolean, compareGlassKit = false) {
     if (!careerEvolution || !liveRecord || !postCrownLive || !preparationNamespace || onReopen || problemText ||
         resultBusy || quickBusy.current || state.draft || state.tour?.active ||
@@ -1162,7 +1171,7 @@ export function WaveX2CareerView({
     if (!opening) return;
     const side = courtSideEnabled ? liveRecord.setup.courtSideV1 : undefined;
     const target = developmentPreparationTarget(state, {rivalName, champion:false}, 'live', opening, side, true);
-    if (!target) return;
+    if (!target || (compareGlassKit && (destination !== 'matchday' || !canCompareResultGlassKit(target)))) return;
     const startJourney = earthLinkScope && rewardInfo &&
       beginLateJourney(state,rewardInfo,liveRecord,convergence?.rpg.earnedSets.at(-1),target);
     if (startJourney && lateJourney?.matchId!==startJourney.matchId) storeLateJourney(startJourney);
@@ -2219,7 +2228,8 @@ export function WaveX2CareerView({
                   state={state} disabled={disabled || pendingPlay} ru={ru} t={t}
                   presetNamespace={presentationNamespace} confirm={commitMatchdayKit}
                   initialFitting={glassKitReturn && crownMasteryMatchday &&
-                    matchdayIntent.rivalName === glassKitReturn.target.rival &&
+                    matchdayIntent.rivalName === glassKitReturn.target.rival && !choice &&
+                    plan === glassKitReturn.target.plan && (courtSideEnabled ? courtSide : undefined) === glassKitReturn.target.side &&
                     sameOrdinaryLivePreparation(glassKitReturn.target, preparedDevelopment ? preparation : undefined)
                     ? glassKitReturn.fitting : undefined} /> : undefined}
             matchBuilds={careerBuildNamespace && allowKitFitting && !problemText && !onReopen && !modal &&
@@ -2590,7 +2600,7 @@ export function WaveX2CareerView({
             practiceAvailable: !resultBusy && !pendingPlay && !state.draft && !state.tour?.active &&
               !academyQuery.has('offline') && !academyQuery.has('localoffline'),
             mentorLessons: {offers:reviewResultMentors(),apply:applyResultMentor},
-            glassKitAvailable: Boolean(resultGlassKit),
+            glassKitAvailable: Boolean(resultGlassKitTarget && canCompareResultGlassKit(resultGlassKitTarget)),
             returnToPreparation: (keyboard, compare) => openTacticalReview('matchday', keyboard, compare),
             openDevelopment: (focus, keyboard) => openTacticalReview(focus, keyboard),
           } : undefined}

@@ -16,7 +16,7 @@ export const MatchdayKitFittingScope = createContext<{
   warmup?: { key: string; project: (fitting: KitFitting) => ReturnType<typeof kitWarmup> };
 } | undefined>(undefined);
 
-type Request = { kit: KitFitting; rival?: string; mode?: TrainingMatchTarget['mode']; destination?: 'original' | 'alternate' };
+type Request = { kit: KitFitting; rival?: string; mode?: TrainingMatchTarget['mode']; destination?: 'original' | 'alternate'; seed?: KitFitting };
 
 export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespace, confirm, preferAxis, initialFitting }: {
   /** The build chosen on the Athlete tab: its kit goal is listed first. Only reorders and labels. */
@@ -30,8 +30,8 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
   presetNamespace?: string;
   confirm: (fitting: KitFitting) => Promise<boolean>;
 }) {
-  const [request, setRequest] = useState<Request | undefined>(() => initialFitting && kitFittingPreview(state, initialFitting)
-    ? { kit: initialFitting, rival: target?.rival, mode: target?.mode } : undefined);
+  const [storedRequest, setRequest] = useState<Request | undefined>(() => initialFitting && kitFittingPreview(state, initialFitting)
+    ? { kit: initialFitting, seed: initialFitting, rival: target?.rival, mode: target?.mode } : undefined);
   const outerDetails = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     if (initialFitting && outerDetails.current) outerDetails.current.open = true;
@@ -39,6 +39,15 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
   const [comparison, setComparison] = useState<KitComparison>();
   const [phase, setPhase] = useState<'saving' | 'reported' | 'failed'>();
   const pending = useRef(false);
+  const seedExpired = Boolean(storedRequest?.seed && storedRequest.seed !== initialFitting);
+  const request = seedExpired ? undefined : storedRequest;
+  useEffect(() => {
+    if (seedExpired) {
+      setRequest(undefined);
+      setComparison(undefined);
+      setPhase(undefined);
+    }
+  }, [seedExpired]);
   const [warmupSession, setWarmupSession] = useState<{ key: string; kit: 'worn' | 'proposed' }>();
   const warmupOpener = useRef<HTMLButtonElement | null>(null);
   const slots = kitFittingSlots(state);
@@ -76,7 +85,7 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
     else delete choices[slot];
     const kit = createKitFitting(state, choices);
     setPhase(undefined);
-    setRequest(kit ? { kit, rival: target?.rival, mode: target?.mode } : undefined);
+    setRequest(kit ? { kit, seed: request?.seed, rival: target?.rival, mode: target?.mode } : undefined);
   };
   const clear = () => {
     if (pending.current || waiting) return;
@@ -139,7 +148,7 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
               if (!fitting || disabled || pending.current || waiting || !sameTarget) return;
               setComparison(undefined);
               setPhase(undefined);
-              setRequest({ kit: fitting, rival: target?.rival, mode: target?.mode });
+              setRequest({ kit: fitting, seed: request?.seed, rival: target?.rival, mode: target?.mode });
             }}>{t('Raise ', 'Усилить: ')}{AXIS[lang][axis]}{axis === preferAxis ? t(' · training focus', ' · цель тренировки') : ''}</button>)}
         </div>
       </div>}
