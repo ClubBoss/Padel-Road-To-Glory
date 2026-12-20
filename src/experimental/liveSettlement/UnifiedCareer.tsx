@@ -32,7 +32,7 @@ import { settledLiveChangeover, verifiedLivePpBlock, verifiedRearGlassSetback } 
 import { preparedLiveSetup } from './deltaAdapter';
 import { samePreparedCourt } from './currentCourt';
 import { readCourtReturn, type CourtReturnOwner } from './courtReturn';
-import { reopenKnownCareer, type KnownCareer } from './reopenKnownCareer';
+import { openTabCareer, rememberTabCareer, reopenKnownCareer, type KnownCareer } from './reopenKnownCareer';
 import { checkpointScale, finishCareer } from './finishCareer';
 import { restoreCheckpoint } from './isolation';
 import type { LiveMatchRecord, RecorderCheckpoint } from './record';
@@ -136,7 +136,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   // The view projects committed snapshots. Only the current authority revision can issue a write.
   const latest = useRef<CandidateSnapshot | undefined>(undefined);
   // Keep a read-only anchor when a failed write/return invalidates latest.
-  // This is scoped to the isolated Stamina profile: a fresh visit can still start a career.
+  // The same tab can reopen its observed Stamina career without creating a replacement.
   const knownCareer = useRef<KnownCareer | undefined>(undefined);
   const [court, setCourt] = useState<Court>();
   const [focusDraftReturn, setFocusDraftReturn] = useState(false);
@@ -167,21 +167,27 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   const waveX = ux === 'wave-x' || ux === 'wave-x2' || ux === 'wave-x3';
   const t = (en: string, translated: string) => ru ? translated : en;
 
+  function observeCareer(next: CandidateSnapshot) {
+    latest.current = next;
+    if (!staminaCareer) return;
+    knownCareer.current = { row: next.row, save: { identity: next.save.identity } };
+    rememberTabCareer(db,knownCareer.current);
+  }
+
   function publish(next: CandidateSnapshot, atomicQuickRound = false) {
     const before = latest.current?.save.delta;
     const after = next.save.delta;
     if (playtest && before && (before.draft || atomicQuickRound) && after.matchSeq === before.matchSeq + 1 && before.archive && after.archive) {
       setResultPP({ seq: after.matchSeq, gain: (after.archive.ppHalf - before.archive.ppHalf) / 2 });
     }
-    latest.current = next;
-    if (staminaCareer) knownCareer.current = { row: next.row, save: { identity: next.save.identity } };
+    observeCareer(next);
     setSnapshot(next);
   }
 
   async function reopen() {
     try {
-      const recovered = staminaCareer && knownCareer.current
-        ? await reopenKnownCareer(career, knownCareer.current) : { current: await career.open() };
+      const recovered = staminaCareer
+        ? await openTabCareer(career,db,knownCareer.current) : { current: await career.open() };
       if ('problem' in recovered) {
         latest.current = undefined;
         setProblem(recovered.problem);
@@ -314,8 +320,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
         setProblem(result.status);
         return false;
       }
-      latest.current = result.snapshot;
-      if (staminaCareer) knownCareer.current = { row: result.snapshot.row, save: { identity: result.snapshot.save.identity } };
+      observeCareer(result.snapshot);
       return finished ? settle(finished, reservation) : true;
     }).catch(() => {
       latest.current = undefined;
@@ -480,7 +485,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
           setProblem(current ? 'stale' : 'unavailable');
           return;
         }
-        latest.current = current;
+        observeCareer(current);
         const pace = openingPace({ enabled:sessionPace, current:expected.save.delta, prepared:preparedPace,
           fresh:!expected.save.interrupted && !current.save.interrupted,
           ordinary:!setup.champion && !setup.bo3Leg && !current.save.delta.draft?.arenaEvent &&
