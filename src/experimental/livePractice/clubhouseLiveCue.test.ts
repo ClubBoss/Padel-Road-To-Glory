@@ -270,3 +270,25 @@ describe('ordinary Clubhouse match-legibility subordination', () => {
     expect(appliedNetRush(stroke('forehand', 'alex'))).toBe(false);
   });
 });
+
+describe('ordinary Live right-zone guidance during a rapid contact sequence', () => {
+  const waiting = {ordinaryClubhouse:true, heldAimMode:true, phase:'live', authority:'shot', aimHolding:true} as const;
+
+  it('uses the held-aim instruction alone while glass or a new ball flight is still informational', () => {
+    for (const cue of ['floor','sideGlass','rearGlass','recovery','bandeja','smash','partnerReturn']) {
+      const hold = heldAimHoldCue({...waiting,cue});
+      expect(hold).toBe(true);
+      expect(liveReadoutPriority(cue,false,true,hold)).toBeUndefined();
+      expect(liveReadoutPriority(cue,false,true,false)).toBe('cue');
+    }
+  });
+
+  it('leaves an actual resolution visible and does not change the legacy readout', () => {
+    for (const cue of ['manualLob','manualPressure','swingOutOfReach','downgrade']) {
+      const hold = heldAimHoldCue({...waiting,cue});
+      expect(hold).toBe(false);
+      expect(liveReadoutPriority(cue,true,true,hold)).toBe('cue');
+    }
+    expect(liveReadoutPriority('rearGlass',false,false,true)).toBe('cue');
+  });
+});

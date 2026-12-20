@@ -47,9 +47,14 @@ export function missedSwingCue(event: Extract<PracticeEvent, { kind: 'whiff' }>,
   return event.reason === 'unreachable' ? 'swingOutOfReach' : 'swingNotPlayable';
 }
 
-export function liveReadoutPriority(cue: string | undefined, hasAimLabel: boolean, clubhouse: boolean) {
+const informationalFlightCues = new Set(['floor', 'rearGlass', 'sideGlass', 'recovery', 'lob', 'bandeja', 'smash', 'partnerReturn']);
+
+export function liveReadoutPriority(cue: string | undefined, hasAimLabel: boolean, clubhouse: boolean, showingHoldInstruction = false) {
   if (clubhouse && (isResolvedSwingCue(cue) || isManualReturnCue(cue))) return 'cue';
   if (hasAimLabel) return 'aim';
+  // The player still has to hold this input. Don't wrap contextual ball-flight
+  // notes around that instruction on a small court; sound/graphics still play.
+  if (clubhouse && showingHoldInstruction && cue && informationalFlightCues.has(cue)) return;
   return cue && cue !== 'takeover' ? 'cue' : undefined;
 }
 

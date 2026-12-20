@@ -1225,7 +1225,6 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const goldenPoint = clubhouseHud && Boolean(hud.set?.golden) &&
     (live || hud.phase === 'paused') && !finishing;
   const authority = live && hud.manualShot ? 'shot' : hud.authority;
-  const priority = liveReadoutPriority(hud.cue, Boolean(hud.aimLabel && (authority === 'manual' || clubhouseHud && hud.cue === 'softAngle')), clubhouseHud);
   const recoveryActor = activeVenue && hud.cue === 'recovery' ? hud.glassActor : undefined;
   const shotCueActor = activeVenue && (hud.cue === 'lob' || hud.cue === 'bandeja' || hud.cue === 'smash') ? hud.shotActor : undefined;
   const showIntentInMode = !(clubhouseHud && isResolvedSwingCue(hud.cue));
@@ -1249,6 +1248,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     aimHolding: Boolean(hud.aimHolding),
     cue: hud.cue,
   });
+  const priority = liveReadoutPriority(hud.cue,
+    Boolean(hud.aimLabel && (authority === 'manual' || clubhouseHud && hud.cue === 'softAngle')),
+    clubhouseHud, showAimHoldCue);
   const pressureIntentInCopy = heldAimAck || clubhousePressureCopy;
   const holdAim = translated('Hold aim until contact', 'Держи прицел до удара');
   const swing = holdAimGuide
