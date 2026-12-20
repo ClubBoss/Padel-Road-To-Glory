@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { BASE_RACKET_V1, type LiveRacketVariantV1 } from '../bplus/racketChoiceV1';
 import { racketDepthCopy } from './racketDepthCopy';
 import { ARCHIVE_SLOTS, archiveModel, type ArchiveLoadout } from '../bplus/archive';
@@ -12,13 +13,14 @@ import './matchdayLiveKit.css';
 
 const matchAxes = ['power', 'agility', 'control'] as const;
 
-export function MatchdayLiveKit({ racket: equippedRacket, equipped, angle, build, ru, t, catalogArt, activeTuning }: {
+export function MatchdayLiveKit({ racket: equippedRacket, equipped, angle, build, ru, t, catalogArt, activeTuning, practice }: {
   racket?: ArchiveLoadout['racket'];
   /** Fresh ordinary Live only; must not use mutable inventory for a saved set. */
   equipped?: ArchiveLoadout;
   catalogArt?: boolean;
   angle: boolean;
   activeTuning?: LiveRacketVariantV1;
+  practice?: ReactNode;
   build?: NonNullable<ReturnType<typeof livePairPlan>>['build'];
   ru: boolean;
   t: T;
@@ -66,6 +68,7 @@ export function MatchdayLiveKit({ racket: equippedRacket, equipped, angle, build
             {detail && <small>{detail}</small>}{slot === 'racket' && tuningReadout}</span>
         </li>)}
       </ul>}
+      {tuning && practice}
       {worn && <p data-testid="wx-live-worn-input"><strong>{t('Worn kit', 'Надетое снаряжение')}:</strong> {worn}</p>}
       {developed && <p data-testid="wx-live-developed-input"><strong>{t('Permanent development', 'Постоянное развитие')}:</strong> {developed}</p>}
       {build?.oneSet && <p data-testid="wx-live-one-set-input"><strong>{t('Next set only', 'Только на следующий сет')}:</strong> {labels[build.oneSet]}</p>}

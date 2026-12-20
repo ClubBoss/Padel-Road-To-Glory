@@ -1,3 +1,4 @@
+import { d23RivalPolicyForOrdinaryLive } from './d23RivalAdapter';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import { applyRpg, netRushAccess, techniqueTier, type RpgState } from '../../lib/legacies/progression';
 import { deltaFrontier, effectiveAxes, postCrownOrdinaryLivePair, type DeltaState } from '../w19/deltaEngine';
@@ -8,8 +9,27 @@ import { CONVERGENCE_SCALE, setupBuilds, validHeroMasterySetup, type SportingSet
 /** Authenticated Matchday snapshot → standard no-save feed. Only the equipped
  * technique's earned tier participates; no Stamina, tuning or one-set boost.
  */
+type OrdinaryPracticeTarget = {rivalName:string;ordinaryName?:string;champion:boolean;live:boolean;
+  postCrownOrdinaryLive?:true;arenaEvent?:unknown;elite?:boolean};
+
+export function ordinaryNetRushWarmup(state:DeltaState,rpg:RpgState,target:OrdinaryPracticeTarget,plan:MatchPlan) {
+  if (target.champion || target.arenaEvent || target.elite || target.rivalName!==target.ordinaryName) return;
+  if (target.postCrownOrdinaryLive === true) return netRushWarmup(state,rpg,target.rivalName,plan);
+  const frontier = deltaFrontier(state);
+  if (state.cleared!==frontier.index || !target.live || !state.world?.functional ||
+      !d23RivalPolicyForOrdinaryLive({frontierIndex:frontier.index,rivalName:target.rivalName,champion:false},true)) return;
+  return projectNetRushFeed(state,rpg,target.rivalName,plan);
+}
+
 export function netRushWarmup(state: DeltaState, rpg: RpgState, rival: string, plan: MatchPlan): LoadedSetup | undefined {
-  if (plan !== 'net_pressure' || !postCrownOrdinaryLivePair(state,rival) || state.draft || state.training ||
+  if (!postCrownOrdinaryLivePair(state,rival)) return;
+  return projectNetRushFeed(state,rpg,rival,plan);
+}
+
+function projectNetRushFeed(state: DeltaState, rpg: RpgState, rival: string, plan: MatchPlan): LoadedSetup | undefined {
+  if (plan !== 'net_pressure' || !state.development || state.archive?.mode !== 'sport-stable' ||
+      state.athlete.economy.ledgerVersion !== 2 || state.tour?.active || state.trialPartner || state.sportResearch ||
+      state.draft || state.training ||
       state.development?.home || state.development?.coach || rpg.sets !== state.matchSeq ||
       !rpg.learnedNetRush || !rpg.activeNetRush || !netRushAccess(rpg)) return;
   const tier = techniqueTier(rpg,'rush');

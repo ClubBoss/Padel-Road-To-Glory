@@ -1,3 +1,4 @@
+import { wornRacketContact, type WornRacketContact } from './wornRacketContact';
 import { isNetRushWarmup } from './netRushWarmup';
 import type { LiveAthleteIdentity } from './liveAthleteIdentity';
 export type { LiveAthleteIdentity } from './liveAthleteIdentity';
@@ -190,6 +191,7 @@ interface PracticeHud {
   reachAim?: 'lob' | 'pressure';
   reachLevel?: number;
   preparedOverhead?: ReturnType<typeof preparedOverheadContact>;
+  wornRacketResult?: WornRacketContact;
   rehearsalAimRisk?: ReturnType<PracticePoint['lastRehearsalAimRisk']>;
   firstPoint?: boolean;
   serveHandoff?: ActorId;
@@ -533,6 +535,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     execution: racketVersion, frozen: disposable?.loaded.setup,
   });
   const reachPrepTest = reachPrepCareer || reachPrepRehearsal;
+  const wornRacketModel = personalWarmup && disposable?.returnTo !== 'racket-choice' &&
+    isRacketModelV2(loadedSetup?.setup.racketVariantV1) ? loadedSetup.builds.alex?.racketProfileV2 : undefined;
   const tunedWarmupPolicy = personalWarmup && !partnerRole && loadedSetup?.source !== 'career' &&
     racketVersion === RACKET_D23_RPG_V5 && (rushPractice || isRacketModelV2(loadedSetup?.setup.racketVariantV1))
     ? loadedSetup?.setup.opponentPolicyV1 : undefined;
@@ -880,7 +884,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         const serveHandoff = clubhouseHud && spec && liveSet
           ? liveServeHandoff(liveSet.history.at(-1), spec, liveSet.winner) : undefined;
         // The first rendered score must use the same restored set as the points and server.
-        update({ ...INITIAL_HUD, cue: undefined, ...(reachPrepTest ? { reachPrep: undefined, reachHeld: false, reachAim: undefined, reachLevel: undefined, preparedOverhead: undefined, rehearsalAimRisk: undefined } : {}), result: undefined, matchWinner: undefined, phase: 'ready', scenario, changeover:undefined, changeoverPlan:recorder?.changeover?.plan, academyRun: opts.academyRun, academyResult: undefined, serveHandoff, gameBeat: undefined, rehearsalContact: undefined, rushPracticeApplied: undefined, pairReply: undefined, practiceBuildResult: undefined,
+        update({ ...INITIAL_HUD, cue: undefined, ...(reachPrepTest ? { reachPrep: undefined, reachHeld: false, reachAim: undefined, reachLevel: undefined, preparedOverhead: undefined, rehearsalAimRisk: undefined } : {}), result: undefined, matchWinner: undefined, phase: 'ready', scenario, changeover:undefined, changeoverPlan:recorder?.changeover?.plan, academyRun: opts.academyRun, academyResult: undefined, serveHandoff, gameBeat: undefined, rehearsalContact: undefined, wornRacketResult: undefined, rushPracticeApplied: undefined, pairReply: undefined, practiceBuildResult: undefined,
           ...readyHudScore(display, same, set?.games),
           ...(set && liveSet ? { set, firstPoint: !liveSet.history.length, manualShot: false, aimLabel: undefined, ...(activeVenue ? { aimHolding: false } : {}) } : {}) });
       }
@@ -1158,6 +1162,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             update({ phase: 'ended', academyRun:undefined, academyResult, authority: 'auto', result: point.result, shots: point.hits, near, far,
               matchWinner: over ? (near > far ? 'near' : 'far') : undefined,
               rehearsalContact: shotRehearsal && rehearsalContact(shotRehearsal, point.events),
+              wornRacketResult: wornRacketContact(wornRacketModel,point.events),
               ...(reachPrepTest && rehearsal === 'overhead' ? { preparedOverhead:preparedOverheadContact(point.events) } : {}),
               ...(reachPrepTest && (reachPrepWarmup || reachPrepFixed) ? {rehearsalAimRisk:point.lastRehearsalAimRisk()} : {}),
               pairReply,
@@ -1287,7 +1292,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       cancelAnimationFrame(raf);
       controls.current = null;
     };
-  }, [ballNameplateGap, ballOnsetContrast, compareAudio, playtest, experience, heldAimAck, clubhouseHud, clubhousePressureCopy, holdOrdinarySettingsLoad, ordinaryPauseOwner, angleLabActive, angleLabSeed, rehearsal, shotRehearsal, selectedBuild, pairPlan, clubExhibition, clubRivalChoices, academy, personalWarmup, partnerRole, rushPractice, tunedWarmupPolicy, athleteIdentity, reachPrepTest, reachPrepWarmup, reachPrepFixed, reachPrepRehearsal, reachPrepCareer]);
+  }, [ballNameplateGap, ballOnsetContrast, compareAudio, playtest, experience, heldAimAck, clubhouseHud, clubhousePressureCopy, holdOrdinarySettingsLoad, ordinaryPauseOwner, angleLabActive, angleLabSeed, rehearsal, shotRehearsal, selectedBuild, pairPlan, clubExhibition, clubRivalChoices, academy, personalWarmup, partnerRole, rushPractice, wornRacketModel, tunedWarmupPolicy, athleteIdentity, reachPrepTest, reachPrepWarmup, reachPrepFixed, reachPrepRehearsal, reachPrepCareer]);
 
   useEffect(() => {
     if (compareAudio) audioSession.current?.configure(audioMode, muted ? 0 : volume / 100);
@@ -1625,6 +1630,18 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             </span>}
             {rushPractice && hud.rushPracticeApplied && <span data-testid="practice-net-rush-applied">
               {translated('Your equipped Net Rush was used on a return.', 'Ваш оснащённый приём сработал на возврате.')}
+            </span>}
+            {hud.wornRacketResult && <span data-testid="worn-racket-contact" data-contact={hud.wornRacketResult.kind}>
+              {hud.wornRacketResult.kind === 'smash'
+                ? translated(`Actual smash pace: ${paceNumber(hud.wornRacketResult.pace)}`, `Скорость мяча после смэша: ${paceNumber(hud.wornRacketResult.pace)}`)
+                : hud.wornRacketResult.kind === 'glass'
+                ? hud.wornRacketResult.landingError === undefined
+                  ? translated('Return off the glass · no clean first bounce measured.', 'Возврат от стекла · чистый первый отскок не измерен.')
+                  : translated(`Return off the glass · ${riskSize(hud.wornRacketResult.landingError)} m from the aim at first bounce.`,
+                    `Возврат от стекла · первый отскок в ${riskSize(hud.wornRacketResult.landingError)} м от цели.`)
+                : wornRacketModel === 'power'
+                  ? translated('No smash on this ball. Try the high feed again.', 'Смэша не было. Попробуйте ещё раз на высоком мяче.')
+                  : translated('No return after the glass. Let the ball rebound before hitting.', 'Не было возврата от стекла. Дождитесь отскока, прежде чем ударить.')}
             </span>}
             {hud.preparedOverhead && <span data-testid="a633-prepared-overhead" data-shot={hud.preparedOverhead}>
               {hud.preparedOverhead === 'smash' ? translated('Prepared smash', 'Подготовленный смэш')

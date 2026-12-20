@@ -3,7 +3,7 @@ import {allocate, creditSet, freshRpg, learnNetRush, toggleNetRush} from '../../
 import {incExtension} from '../incrementalV02/extension';
 import {MemoryAuthority} from '../liveSettlement/authority';
 import {CandidateCareer} from '../liveSettlement/candidateCareer';
-import {netRushWarmup} from './netRushWarmup';
+import {netRushWarmup,ordinaryNetRushWarmup} from './netRushWarmup';
 import {CONVERGENCE_SCALE, executionForSetup} from './sportingSetup';
 import {RACKET_D23_RPG_V5} from './simulation';
 
@@ -29,4 +29,14 @@ it('never creates access from a target name alone, stale budget, unequipped tech
   expect(netRushWarmup(eligible,equipped,'Mia & Leo','net_pressure')).toBeUndefined();
   expect(netRushWarmup({...eligible,matchSeq:6},equipped,'Santi & Clara','net_pressure')).toBeUndefined();
   expect(netRushWarmup({...eligible,trialPartner:'partner_sofia'},equipped,'Santi & Clara','net_pressure')).toBeUndefined();
+});
+it('offers the same real Net Rush feed before Crown on an admitted ordinary Live choice only',async()=>{
+  const ready={...await late(),cleared:0,titles:0};
+  const ordinary={rivalName:'Mia & Leo',ordinaryName:'Mia & Leo',champion:false,live:true};
+  expect(ordinaryNetRushWarmup(ready,equipped,ordinary,'net_pressure')?.builds.alex?.progression)
+    .toMatchObject({tendency:'net_attacker',mastery:{rush:2}});
+  for(const flag of [{champion:true},{live:false},{arenaEvent:'glass'},{ordinaryName:'Santi & Clara'}, {elite:true}])
+    expect(ordinaryNetRushWarmup(ready,equipped,{...ordinary,...flag},'net_pressure')).toBeUndefined();
+  expect(ordinaryNetRushWarmup(ready,learned,ordinary,'net_pressure')).toBeUndefined();
+  expect(ordinaryNetRushWarmup(ready,equipped,ordinary,'patient_defense')).toBeUndefined();
 });

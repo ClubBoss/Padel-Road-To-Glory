@@ -1,24 +1,27 @@
-import { CONTROL_RACKET_V2, BASE_RACKET_V1, isRacketModelV2, racketVariantDelta, readRacketChoiceV1, type LiveRacketVariantV1 } from '../bplus/racketChoiceV1';
+import { CONTROL_RACKET_V2, isRacketModelV2, racketVariantDelta, type LiveRacketVariantV1 } from '../bplus/racketChoiceV1';
 import { permanentRank, type RpgState } from '../../lib/legacies/progression';
 import { INTEGRATED_RPG_V5 } from '../livePractice/heroMasteryV1';
-import type { LoadedSetup } from '../livePractice/careerSetup';
-import { ownWarmup } from '../livePractice/ownWarmup';
+import { stageSetup, type LoadedSetup } from '../livePractice/careerSetup';
+import { mapNativeArchiveToEquipmentLoadout } from '../integratedMatch/contract';
+import { nextOrdinaryRacketTuning } from '../liveSettlement/deltaAdapter';
 import { CONVERGENCE_SCALE, setupBuilds, validLiveRacketVariantSetup, type SportingSetup } from '../livePractice/sportingSetup';
-import { effectiveAxes, type DeltaState } from '../w19/deltaEngine';
+import { deltaFrontier, effectiveAxes, type DeltaState } from '../w19/deltaEngine';
 
-/** Only projects an existing earned choice. The setup is a disposable feed;
- * no stamina ledger, named opponent policy, record, or career write is mounted. */
-export function tunedRacketWarmup(state: DeltaState, rpg: RpgState, rival: string) {
-  const archive = state.archive;
-  const choice = archive && readRacketChoiceV1(archive.racketChoiceV1, archive);
-  const model = choice?.selected;
-  if (choice?.version !== 2 || !isRacketModelV2(model) || archive?.equipped.racket !== BASE_RACKET_V1 ||
-      rpg.earnedSets[choice.seq - 1] !== choice.matchId || state.trialPartner || state.sportResearch) return;
-  const warmup = ownWarmup(state, rpg, rival);
-  const loaded = warmup && projectTunedRacketFeed(state,rpg,{
-    ...warmup,setup:{...warmup.setup,rivalName:rival,frontierIndex:state.cleared,champion:false},
+/** The legal live selector owns the model. A rehearsal neither equips another
+ * racket nor reserves the set; it can be used at any admitted career stage. */
+export function ordinaryTunedRacketWarmup(state:DeltaState,rpg:RpgState,
+  context:Parameters<typeof nextOrdinaryRacketTuning>[2], shown:LiveRacketVariantV1|undefined) {
+  if (!shown || rpg.sets !== state.matchSeq || state.training ||
+      state.development?.home || state.development?.coach) return;
+  const model = nextOrdinaryRacketTuning(state,rpg,context,true);
+  if (!model || model !== shown) return;
+  const base=stageSetup('intermediate');
+  const loaded=projectTunedRacketFeed(state,rpg,{
+    ...base,
+    equipment:mapNativeArchiveToEquipmentLoadout(state.archive?.equipped),
+    setup:{...base.setup,rivalName:context.rivalName,frontierIndex:deltaFrontier(state).index,champion:false},
   },model);
-  return loaded ? { loaded, model, drill:model === CONTROL_RACKET_V2 ? 'glass' as const : undefined } : undefined;
+  return loaded ? {loaded,model,drill:model===CONTROL_RACKET_V2?'glass' as const:undefined} : undefined;
 }
 
 /** Private sandbox projection shared by a worn-model warmup and an unspent offer trial.

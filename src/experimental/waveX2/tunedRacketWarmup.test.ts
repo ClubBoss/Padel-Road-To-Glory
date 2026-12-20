@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { BASE_RACKET_V1, CONTROL_RACKET_V2, POWER_RACKET_V2 } from '../bplus/racketChoiceV1';
+import { BASE_RACKET_V1, CONTROL_RACKET_V2, POWER_RACKET_V2, isRacketModelV2 } from '../bplus/racketChoiceV1';
 import { creditSet, freshRpg } from '../../lib/legacies/progression';
 import { CandidateCareer } from '../liveSettlement/candidateCareer';
 import { MemoryAuthority } from '../liveSettlement/authority';
@@ -8,7 +8,7 @@ import { advanceBall } from '../livePractice/ball';
 import { PracticePoint, RACKET_D23_RPG_V5, STEP } from '../livePractice/simulation';
 import { CONVERGENCE_SCALE, executionForSetup } from '../livePractice/sportingSetup';
 import type { DeltaState } from '../w19/deltaEngine';
-import { tunedRacketWarmup } from './tunedRacketWarmup';
+import { ordinaryTunedRacketWarmup } from './tunedRacketWarmup';
 
 const matchId='c0ffee12345678';
 const rpg=creditSet(freshRpg(),{id:matchId,won:true});
@@ -22,7 +22,7 @@ async function fixture(model: typeof POWER_RACKET_V2 | typeof CONTROL_RACKET_V2)
     racketChoiceV1:{version:2,issuedUnder:'integrated-rpg-v5',caseIndex:0,seq:1,matchId,selected:model}}};
 }
 
-function contact(loaded: NonNullable<ReturnType<typeof tunedRacketWarmup>>['loaded'], glass:boolean) {
+function contact(loaded: NonNullable<ReturnType<typeof ordinaryTunedRacketWarmup>>['loaded'], glass:boolean) {
   const version=executionForSetup(loaded.setup,CONVERGENCE_SCALE);
   expect(version).toBe(RACKET_D23_RPG_V5);
   const p=new PracticePoint(glass?'glass':'prep_attack',16,loaded.setup.styles,loaded.builds,'near',undefined,version,undefined,loaded.setup.opponentPolicyV1);
@@ -42,6 +42,11 @@ function contact(loaded: NonNullable<ReturnType<typeof tunedRacketWarmup>>['load
   }
   throw Error('No Alex contact');
 }
+
+const tunedRacketWarmup=(state:DeltaState,progress:typeof rpg,rivalName:string)=>{
+  const model=state.archive?.racketChoiceV1?.selected;
+  return ordinaryTunedRacketWarmup(state,progress,{rivalName,ordinaryName:rivalName,live:true,champion:false},isRacketModelV2(model)?model:undefined);
+};
 
 it('passes the validated model into the existing court execution on the two relevant feeds',async()=>{
   const d=await fixture(POWER_RACKET_V2), p=await fixture(CONTROL_RACKET_V2), before=structuredClone([d,p]);
@@ -70,4 +75,32 @@ it('rejects missing receipts, wrong earned history, starter/old versions and ine
   expect(tunedRacketWarmup({...s,archive:{...archive,racketChoiceV1:{version:1,caseIndex:0,seq:1,matchId,
     selected:'1:racket:common:control-v1'}}},rpg,'Lina & Hugo')).toBeUndefined();
   expect(tunedRacketWarmup({...s,trialPartner:'partner_sofia'},rpg,'Lina & Hugo')).toBeUndefined();
+});
+
+it('lets an athlete practice their actual worn tuning as soon as Live adopts it, and after Crown',async()=>{
+  for (const model of [POWER_RACKET_V2,CONTROL_RACKET_V2] as const) {
+    const earned=await fixture(model);
+    const start={...earned,cleared:0};
+    const crown={...earned,cleared:4,titles:4};
+    const current=(rivalName:string,late=false)=>({rivalName,ordinaryName:rivalName,champion:false,
+      live:!late,...(late?{postCrownOrdinaryLive:true as const}:{})});
+    const before=structuredClone([start,crown]);
+    for (const [save,rival,late] of [[start,'Mia & Leo',false],[crown,'Santi & Clara',true]] as const) {
+      const context=current(rival,late);
+      const warmup=ordinaryTunedRacketWarmup(save,rpg,context,model);
+      expect(warmup?.model).toBe(model);
+      expect(warmup?.loaded.setup.racketVariantV1).toBe(model);
+      expect(warmup?.loaded.setup.progression).toEqual({angle:false,endurance:0});
+      expect(warmup?.loaded.setup.staminaCareerV1).toBeUndefined();
+      expect(warmup?.loaded.source).not.toBe('career');
+      expect(contact(warmup!.loaded,model===CONTROL_RACKET_V2).hit).toMatchObject(
+        model===CONTROL_RACKET_V2 ? {actor:'alex',offGlass:true} : {actor:'alex',action:'smash'});
+      expect(ordinaryTunedRacketWarmup(save,rpg,{...context,champion:true},model)).toBeUndefined();
+      expect(ordinaryTunedRacketWarmup(save,rpg,{...context,live:false,postCrownOrdinaryLive:undefined},model)).toBeUndefined();
+      expect(ordinaryTunedRacketWarmup(save,rpg,context,model===CONTROL_RACKET_V2?POWER_RACKET_V2:CONTROL_RACKET_V2)).toBeUndefined();
+      expect(ordinaryTunedRacketWarmup(save,rpg,context,undefined)).toBeUndefined();
+      expect(ordinaryTunedRacketWarmup({...save,training:{} as NonNullable<DeltaState['training']>},rpg,context,model)).toBeUndefined();
+    }
+    expect([start,crown]).toEqual(before);
+  }
 });
