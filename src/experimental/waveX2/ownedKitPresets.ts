@@ -1,6 +1,6 @@
 import { ARCHIVE_SLOTS, archiveModel, type ArchiveLoadout } from '../bplus/archive';
 import type { DeltaState } from '../w19/deltaEngine';
-import { createKitFitting } from './kitFitting';
+import { createKitFitting, ordinaryCollectionFittingAvailable } from './kitFitting';
 
 export type PresetSlot = 'A' | 'B';
 type Kits = Partial<Record<PresetSlot, ArchiveLoadout>>;
@@ -41,18 +41,39 @@ export function reviewKitPreset(state: DeltaState, supplied: ArchiveLoadout) {
   return fitting ? { kind: 'review', fitting } as const : undefined;
 }
 
-export function readKitPresets(namespace: string, state: DeltaState, storage?: Read): Kits {
+export function readStoredKitPresets(namespace: string, state: DeltaState, storage?: Read): Kits {
   const career = state.athlete.createdAtMs;
   if (!namespace || !Number.isSafeInteger(career)) return {};
   try {
-    const current = decode((storage ?? window.localStorage).getItem(key(namespace, career)), career);
-    const owned: Kits = {};
-    for (const slot of ['A', 'B'] as const) {
-      const kit = current?.[slot];
-      if (kit && reviewKitPreset(state, kit)) owned[slot] = kit;
-    }
-    return owned;
+    return decode((storage ?? window.localStorage).getItem(key(namespace, career)), career) ?? {};
   } catch { return {}; }
+}
+
+export function readKitPresets(namespace: string, state: DeltaState, storage?: Read): Kits {
+  const current = readStoredKitPresets(namespace, state, storage);
+  const owned: Kits = {};
+  for (const slot of ['A', 'B'] as const) {
+    const kit = current[slot];
+    if (kit && reviewKitPreset(state, kit)) owned[slot] = kit;
+  }
+  return owned;
+}
+
+/** An explicit fitting proposal, never exact recall or a replacement saved preset. */
+export function reviewOlderKitWithNewGear(state: DeltaState, supplied: ArchiveLoadout) {
+  const archive = state.archive;
+  if (!archive || !ordinaryCollectionFittingAvailable(state) || !catalogKit(supplied)) return;
+  const retained: ArchiveLoadout = {};
+  const changes: ArchiveLoadout = {};
+  for (const slot of ARCHIVE_SLOTS) {
+    const wanted = supplied[slot], worn = archive.equipped[slot];
+    if (wanted && (!worn || !archive.owned.includes(wanted))) return;
+    if (!wanted && worn) retained[slot] = worn;
+    if (wanted && wanted !== worn) changes[slot] = wanted;
+  }
+  if (!Object.keys(retained).length) return;
+  const fitting = createKitFitting(state, changes, 'ordinary-collection');
+  return fitting ? { fitting, retained } : undefined;
 }
 
 /** Optional local UI preference. No career, archive or inventory transaction is performed. */

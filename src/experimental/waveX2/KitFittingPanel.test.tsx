@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import type { DeltaState } from '../w19/deltaEngine';
+import { KitFittingPanel, MatchdayKitFittingScope } from './KitFittingPanel';
 import { WaveX2Athlete } from './WaveX2Athlete';
 
 describe('Equipment fitting entry (synthetic inventory)', () => {
@@ -52,4 +53,29 @@ describe('Equipment fitting entry (synthetic inventory)', () => {
     expect(confirm).not.toHaveBeenCalled();
     expect(JSON.stringify(state)).toBe(before);
   });
+
+  it('offers an older saved kit only in the ordinary Matchday fitting, marking new gear as retained', () => {
+    const base = createArchiveCareer(1000, 'sport-stable');
+    const worn = {racket:'1:racket:common', shoes:'1:shoes:common'} as const;
+    const state: DeltaState = {...base,archive:{...base.archive!,
+      owned:[worn.racket, worn.shoes, '1:racket:rare'], equipped:worn,
+    }};
+    const setItem = vi.fn();
+    vi.stubGlobal('window', {localStorage: {getItem: () => JSON.stringify({version:1,career:1000,
+      kits:{A:{racket:'1:racket:rare'}}}), setItem}});
+    try {
+      const confirm = vi.fn(async () => true);
+      const panel = <KitFittingPanel state={state} disabled={false} ru={false} t={en => en}
+        presetNamespace="ordinary" confirm={confirm} />;
+      const html = renderToStaticMarkup(<MatchdayKitFittingScope.Provider value={{}}>{panel}</MatchdayKitFittingScope.Provider>);
+      expect(html).toContain('data-testid="wx-owned-kit-older-review-A"');
+      expect(html).toContain('keeping newly equipped gear');
+      expect(html).not.toContain('data-testid="wx-owned-kit-review-A"');
+      expect(html).not.toContain('data-testid="wx-kit-fit-confirm"');
+      expect(renderToStaticMarkup(panel)).not.toContain('data-testid="wx-owned-kit-older-review-A"');
+      expect(confirm).not.toHaveBeenCalled();
+      expect(setItem).not.toHaveBeenCalled();
+    } finally { vi.unstubAllGlobals(); }
+  });
+
 });

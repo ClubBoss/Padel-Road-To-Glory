@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { applyKitFitting, createKitFitting, kitFittingPreview } from './kitFitting';
-import { readKitPresets, saveKitPreset, reviewKitPreset } from './ownedKitPresets';
+import { readKitPresets, readStoredKitPresets, saveKitPreset, reviewKitPreset, reviewOlderKitWithNewGear } from './ownedKitPresets';
 
 const A = {overgrip:'1:overgrip:rare', shorts:'2:shorts:rare'} as const;
 const B = {overgrip:'2:overgrip:rare', shorts:'2:shorts:common'} as const;
@@ -51,6 +51,29 @@ describe('two retained owned match kits',()=>{
     expect(reviewKitPreset(missing,B)).toBeUndefined();
     expect(reviewKitPreset({...s,draft:{} as NonNullable<typeof s.draft>},B)).toBeUndefined();
     expect(readKitPresets('ordinary',s,p)).toEqual({A});
+  });
+
+  it('offers an explicit ordinary fitting after a new slot fills, without replacing exact recall or writing',()=>{
+    const s=fixture(), p=store();
+    expect(saveKitPreset('ordinary',s,'B',B,p)).toBe(true);
+    const shoes = '1:shoes:common' as const;
+    const grown={...s,archive:{...s.archive!,revision:15,owned:[...s.archive!.owned,shoes],equipped:{...A,shoes}}};
+    const raw = [...p.m.values()][0];
+    expect(readKitPresets('ordinary',grown,p)).toEqual({});
+    expect(readStoredKitPresets('ordinary',grown,p)).toEqual({B});
+    expect(reviewKitPreset(grown,B)).toBeUndefined();
+    const proposal=reviewOlderKitWithNewGear(grown,B)!;
+    expect(proposal.retained).toEqual({shoes});
+    expect(proposal.fitting.changes).toEqual(B);
+    expect(proposal.fitting.scope).toBe('ordinary-collection');
+    expect(kitFittingPreview(grown,proposal.fitting)?.after).toEqual({...B,shoes});
+    expect(grown.archive.equipped).toEqual({...A,shoes});
+    expect(applyKitFitting(grown,proposal.fitting).archive?.equipped).toEqual({...B,shoes});
+    expect([...p.m.values()][0]).toBe(raw);
+    expect(reviewOlderKitWithNewGear(s,B)).toBeUndefined();
+    expect(reviewOlderKitWithNewGear(grown,A)).toBeUndefined(); // No change; not a fitting.
+    expect(reviewOlderKitWithNewGear({...grown,draft:{} as NonNullable<typeof grown.draft>},B)).toBeUndefined();
+    expect(reviewOlderKitWithNewGear({...grown,archive:{...grown.archive,owned:grown.archive.owned.filter(item=>item!==B.shorts)}},B)).toBeUndefined();
   });
 
   it('fails closed on pending or unverified preparations, corrupt preferences and denied storage',()=>{

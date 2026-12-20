@@ -138,7 +138,8 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
         </div>
       </div>}
       {presetNamespace && <OwnedKitPresets key={JSON.stringify([presetNamespace, state.athlete.createdAtMs])}
-        namespace={presetNamespace} state={state} preview={sameTarget ? preview?.after : undefined}
+        namespace={presetNamespace} state={state} allowOlderKitPreview={Boolean(matchday)}
+        preview={sameTarget ? preview?.after : undefined}
         disabled={disabled || waiting || !sameTarget} ru={ru} t={t} review={fitting => {
           if (disabled || pending.current || waiting || !sameTarget) return;
           setPhase(undefined);
