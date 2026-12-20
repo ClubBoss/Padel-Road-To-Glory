@@ -1260,6 +1260,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const rehearsalHelp = pairPlan ? translated('Watch where Mateo covers when the opponents hit back. Try both team plans on the same feed.',
     'Посмотрите, где страхует Матео при ответе соперников. Сравните оба плана на одном мяче.') : skill && skill.goal + ' ' + translated('First contact counts. Aim on the right or watch Auto.', 'Считается первый удар. Прицельтесь справа или наблюдайте за автоигрой.');
   const nearName = exhibitionSetup ? (athleteIdentity?.name ?? exhibitionSetup.athletes[0].name) + ' & ' + exhibitionSetup.athletes[1].name : t.near;
+  const playerLabel = (actor: keyof typeof t.names) =>
+    (actor === 'alex' ? athleteIdentity?.name : undefined) ?? exhibition?.names?.[actor] ?? t.names[actor];
   const farName = exhibitionSetup?.rivalName ?? t.far;
   const exhibitionNote = translated('Exhibition · no career rewards', 'Показательный сет · без наград карьеры');
   const clubExhibitionLabel = clubExhibition ? clubRivalChoices
@@ -1413,9 +1415,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             )}
             {hud.phase === 'ready' && <span className="live-practice-serve">
               {clubhouseHud && hud.serveHandoff === hud.set.server && hud.set.attempt === 1
-                ? translated(`New server · ${exhibition?.names?.[hud.set.server] ?? t.names[hud.set.server]}`,
-                  `Смена подачи · ${exhibition?.names?.[hud.set.server] ?? t.names[hud.set.server]}`)
-                : t.serves(exhibition?.names?.[hud.set.server] ?? t.names[hud.set.server], hud.set.attempt)}
+                ? translated(`New server · ${playerLabel(hud.set.server)}`,
+                  `Смена подачи · ${playerLabel(hud.set.server)}`)
+                : t.serves(playerLabel(hud.set.server), hud.set.attempt)}
             </span>}
             {activeVenue && hud.phase === 'ready' && hud.set.setPoint && (
               <span className="live-rally-pill" data-testid="live-set-point-cue" data-side={hud.set.setPoint}>
@@ -1471,7 +1473,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         )}
         {!playtest && exhibitionSetup && <span className="live-practice-exhibition">{disposable?.unified ? translated('Career set', 'Сет карьеры') : disposable ? translated('Disposable career set', 'Тестовый сет карьеры') : exhibitionNote}</span>}
         {hud.phase === 'loading' && <span className="live-practice-float" role="status">{t.loading}</span>}
-        {!playtest && hud.set && !hud.set.winner && (hud.phase === 'ready' || hud.phase === 'live') && <span className="live-practice-serve" role="status">{t.serves(exhibition?.names?.[hud.set.server] ?? t.names[hud.set.server], hud.set.attempt)}{loaded.current ? ` · ${loaded.current.setup.rivalName}` : ''}</span>}
+        {!playtest && hud.set && !hud.set.winner && (hud.phase === 'ready' || hud.phase === 'live') && <span className="live-practice-serve" role="status">{t.serves(playerLabel(hud.set.server), hud.set.attempt)}{loaded.current ? ` · ${loaded.current.setup.rivalName}` : ''}</span>}
         {!playtest && !rehearsal && hud.phase === 'ready' && <span className="live-practice-float live-practice-hint">{t.youMove}</span>}
         {rehearsal && !academy && hud.phase === 'ready' && <span className="live-practice-rehearsal-hint">{rehearsalHelp}</span>}
         {!playtest && !rehearsal && hud.phase === 'ready' && <span className="live-practice-aim-hint" aria-hidden="true">{physicalCandidate ? (isPreparation(racketVersion) ? translated('Right: tap or hold · up direct · down lob', 'Справа: взмах или удержание · вверх удар · вниз свеча') : racketVersion === RACKET_HELD_V1 ? translated('Right: tap to swing · hold aim for contact', 'Справа: взмах · удерживать прицел для удара') : translated('Right: tap to swing · drag and release to aim', 'Справа: нажать для взмаха · направить и отпустить')) : t.aimHint}</span>}
