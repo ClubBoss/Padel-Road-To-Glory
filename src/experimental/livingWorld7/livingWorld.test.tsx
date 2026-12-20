@@ -141,6 +141,27 @@ describe('after the Crown (P06)', () => {
     expect(html).not.toMatch(/<button/);
   });
 
+  it('opens the exact guarded Live rivalry from the trailing goal, distinct from Quick', () => {
+    const noop = () => undefined;
+    let late = { ...base, cleared: 4, titles: 4, localWins: 0 } as DeltaState;
+    late = play(play(late, 'Bruno & Alba', false), 'Santi & Clara', true);
+    const eligible = (rival: string): boolean => rival === 'Bruno & Alba';
+    const render = (canPrepare = eligible, disabled = false, ru = false, state = late) =>
+      renderToStaticMarkup(<AfterCrown state={state} ru={ru} t={ru ? tRu : tEn} disabled={disabled}
+        onPrepareRematch={noop} onOpenArenaCup={noop} postCrownRivalPreparation={{canPrepare, open:noop}} />);
+    const html = render();
+    expect(html).toContain('Even the score with Bruno &amp; Alba');
+    expect(html).toContain('Prepare Live rematch vs Bruno &amp; Alba');
+    expect(html).not.toContain('Prepare Live rematch vs Santi');
+    expect(html.indexOf('lw-after-rival-live')).toBeLessThan(html.indexOf('lw-after-rival-action'));
+    expect(html).not.toContain('lw-after-cup-action');
+    expect(render(() => false)).not.toContain('lw-after-rival-live');
+    expect(render(() => false)).toContain('lw-after-rival-action');
+    expect(render(eligible, true)).not.toContain('lw-after-rival-live');
+    expect(render(eligible, false, true)).toContain('Подготовка к Live-реваншу против Bruno &amp; Alba');
+    expect(render(eligible, false, false, {...late, draft:{rivalName:'Bruno & Alba'} as NonNullable<DeltaState['draft']>})).not.toContain('lw-after-rival-live');
+  });
+
   it('connects actionable post-Crown goals (rival rematch, unlocked cups/tours, collection) while keeping blocked Arena entry honest', () => {
     const noop = () => undefined;
     // Arena entry locked (localWins < 2): cup action stays hidden, rival rematch and collection remain valid

@@ -640,10 +640,11 @@ export function TitleMomentCard({ state, ru, t, onOpenChapter, nextIntent, onPre
 }
 
 /** P06: after the Crown, optional goals taken only from the saved record. No new rewards. */
-export function AfterCrown({ state, ru, t, disabled = false, training, onPrepareRematch, onOpenArenaCup, onOpenArenaTours, onOpenCollection }: {
+export function AfterCrown({ state, ru, t, disabled = false, training, onPrepareRematch, postCrownRivalPreparation, onOpenArenaCup, onOpenArenaTours, onOpenCollection }: {
   state: DeltaState; ru: boolean; t: T; disabled?: boolean;
   training?: { rival: string; open: (keyboard: boolean) => void };
   onPrepareRematch?: (rivalName: string, keyboard: boolean) => void;
+  postCrownRivalPreparation?: PostCrownRivalPreparation;
   onOpenArenaCup?: (event: DeltaArenaEvent, keyboard: boolean) => void;
   onOpenArenaTours?: (keyboard: boolean) => void;
   onOpenCollection?: (keyboard: boolean) => void;
@@ -678,6 +679,8 @@ export function AfterCrown({ state, ru, t, disabled = false, training, onPrepare
           </li>
         )}
         {items.map(item => {
+          const rival = item.kind === 'rival' ? item.id.slice('rival:'.length) : undefined;
+          const canPrepareLive = canAct && !item.done && rival && postCrownRivalPreparation?.canPrepare(rival);
           const action = !canAct || item.done ? null
             : item.kind === 'rival' && onPrepareRematch ? (
               <button type="button" className="x2-btn is-small is-quiet lw-after-btn" data-testid="lw-after-rival-action"
@@ -703,6 +706,10 @@ export function AfterCrown({ state, ru, t, disabled = false, training, onPrepare
               <span className="lw-after-copy">
                 <strong>{item.title}</strong>
                 <small>{item.detail}</small>
+                {canPrepareLive && <button type="button" className="x2-btn is-small lw-after-btn" style={{minHeight:44}}
+                  data-testid="lw-after-rival-live" onClick={event => postCrownRivalPreparation?.open(rival, event.detail === 0)}>
+                  {t(`Prepare Live rematch vs ${rival}`, `Подготовка к Live-реваншу против ${rival}`)}
+                </button>}
                 {action}
               </span>
             </li>

@@ -207,7 +207,7 @@ export function WaveX2Career({
       {crownMasteryPanel}
       {livingWorld && (state.cleared === FRONTIERS.length
         ? <AfterCrown state={state} ru={ru} t={t} disabled={disabled} training={crownTraining}
-            onPrepareRematch={onPrepareAfterCrownRematch} onOpenArenaCup={onOpenArenaCup}
+            onPrepareRematch={onPrepareAfterCrownRematch} postCrownRivalPreparation={postCrownRivalPreparation} onOpenArenaCup={onOpenArenaCup}
             onOpenArenaTours={onOpenArenaTours} onOpenCollection={onOpenCollection} />
         : state.cleared >= 0 && state.cleared < FRONTIERS.length &&
           <details className="clubhouse-career-practice" data-testid="wx-career-club-goals">
