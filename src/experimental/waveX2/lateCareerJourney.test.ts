@@ -1,11 +1,13 @@
 import { expect, it } from 'vitest';
+import { advanceDevelopment, cancelHomeProgram, startHomeProgram } from '../v10c/development';
+import { lateMovementEffect, linkedMovementStart } from './lateMovementReview';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { incExtension } from '../incrementalV02/extension';
 import { wrapCandidate } from '../liveSettlement/candidateSave';
 import { D23_STAMINA_CAREER_KERNEL, type LiveMatchRecord } from '../liveSettlement/record';
 import { CONVERGENCE_SCALE } from '../livePractice/sportingSetup';
 import { INTEGRATED_RPG_V5 } from '../livePractice/heroMasteryV1';
-import { beginLateJourney, currentLateJourney, lateJourneyObjective, readLateJourney, recordedLateFollowUp, writeLateJourney } from './lateCareerJourney';
+import { beginLateJourney, currentLateJourney, earnedLateJourneyObjective, lateJourneyObjective, readLateJourney, recordedLateFollowUp, writeLateJourney } from './lateCareerJourney';
 import { developmentPreparationTarget } from './rematchPreparation';
 
 const initial=incExtension('phase2-200',2).prepareInitial!(wrapCandidate(createArchiveCareer(1796800400000,'sport-stable'))).delta;
@@ -55,4 +57,22 @@ it('stores an editable in-tab handoff; only the real matching follow-up yields r
   expect(recordedLateFollowUp(next,restored,{...reward,rival:other},checked,credits.slice(1))).toBeUndefined();
   expect(recordedLateFollowUp(next,restored,{...reward,rival:other},{...checked,setup:{...checked.setup,courtSideV1:'right'}},credits)).toBeUndefined();
   expect(recordedLateFollowUp({...next,matchSeq:17},restored,{...reward,rival:other},checked,credits)).toBeUndefined();
+});
+
+it('offers a real second opponent after linked ordinary Agility, never before the same drill is credited',()=>{
+  const started=beginLateJourney(state,reward,live(),sourceId,origin)!;
+  const drill='4501068b-58ba-4d61-86b8-000000000000:0';
+  const committed=startHomeProgram(state,'agility',false,drill);
+  const mark=linkedMovementStart(state,committed,origin,drill);
+  expect(mark).toBeDefined();
+  const choose=(candidate:typeof state)=>earnedLateJourneyObjective(candidate,started,undefined,
+    lateMovementEffect(candidate,origin,mark));
+  expect(choose(committed)).toBeUndefined();
+  expect(choose(cancelHomeProgram(committed))).toBeUndefined();
+  const earned=advanceDevelopment(committed,60_000,false);
+  expect(choose(earned)).toMatchObject({development:'movement',
+    objective:{target:{rival:other,development:'live',champion:false,side:'left',plan:'patient_defense'}}});
+  expect(choose({...earned,matchSeq:16})).toBeUndefined();
+  expect(earnedLateJourneyObjective(earned,started,undefined,lateMovementEffect(earned,{...origin,side:'right'},mark)))
+    .toBeUndefined();
 });

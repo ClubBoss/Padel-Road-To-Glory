@@ -1,3 +1,6 @@
+import type { CourtSide } from '../../core/types';
+import { crownMentorPreparation, type CrownMentorVisit } from '../livingWorld7/crownMentorPreparation';
+import { matchIntent } from './waveX2Model';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import { CONTROL_RACKET_V2, POWER_RACKET_V2 } from '../bplus/racketChoiceV1';
 import { legalDisciplinePoint } from '../livingWorld7/crownDisciplines';
@@ -7,12 +10,13 @@ import type { LivePoint } from '../livePractice/liveObjectives';
 import { styleForPlan, type SportingSetup } from '../livePractice/sportingSetup';
 import { D23_STAMINA_CAREER_KERNEL, type LiveMatchRecord } from '../liveSettlement/record';
 import { DELTA_PLANS, type DeltaState } from '../w19/deltaEngine';
-import { exactPostCrownLiveResult } from './rematchPreparation';
+import { exactPostCrownLiveResult, type PreparationTarget } from './rematchPreparation';
 
 export type LateTacticalFocus = 'techniques' | 'training';
 export type PostCrownTacticalActions = {
   returnToPreparation: (keyboard: boolean) => void;
   practiceAvailable?: boolean;
+  mentorLessons?: {offers:readonly CrownMentorVisit[]; apply:(offer:CrownMentorVisit,keyboard:boolean)=>void};
   openDevelopment: (focus: LateTacticalFocus, keyboard: boolean) => void;
 };
 type ReceiptFact = Parameters<typeof exactPostCrownLiveResult>[1];
@@ -21,6 +25,19 @@ type ReceiptFact = Parameters<typeof exactPostCrownLiveResult>[1];
 export function canReadPostCrownTacticalReview(state: DeltaState, reward: ReceiptFact, record?: LiveMatchRecord, credit?: string) {
   return Boolean(record?.kernelVersion === D23_STAMINA_CAREER_KERNEL && record.setup.staminaCareerV1 === 1 &&
     record.setup.heroMasteryV1 === INTEGRATED_RPG_V5 && exactPostCrownLiveResult(state,reward,record,credit));
+}
+
+/** An earned lesson is an alternative for the same settled Live opponent,
+ * not a new qualification or a recommendation inferred from the score. */
+export function resultMentorLessons(state:DeltaState,reward:ReceiptFact,record:LiveMatchRecord|undefined,credit:string|undefined,
+  side: CourtSide|undefined, remembered:PreparationTarget|undefined):CrownMentorVisit[] {
+  if (!record || !canReadPostCrownTacticalReview(state,reward,record,credit)) return [];
+  const rival=record.setup.rivalName;
+  const intent=matchIntent(state,{kind:'ordinary',name:rival},true);
+  return ['kiln','bedrock'].flatMap(school=>{
+    const visit=crownMentorPreparation(state,school,intent,side,remembered);
+    return visit && styleForPlan(visit.target.plan)!==record.setup.styles.near ? [visit] : [];
+  });
 }
 
 type DetailSetup = Pick<SportingSetup,'styles'|'courtSideV1'|'racketVariantV1'|'athletes'>;

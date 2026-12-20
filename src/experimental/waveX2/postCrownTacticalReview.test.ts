@@ -8,7 +8,9 @@ import { incExtension } from '../incrementalV02/extension';
 import { wrapCandidate } from '../liveSettlement/candidateSave';
 import { CONVERGENCE_SCALE } from '../livePractice/sportingSetup';
 import { INTEGRATED_RPG_V5 } from '../livePractice/heroMasteryV1';
-import { canReadPostCrownTacticalReview, projectLateTacticalReview } from './postCrownTacticalReview';
+import { FRONTIERS } from '../w181/idleBattlerEngine';
+import { developmentPreparationTarget } from './rematchPreparation';
+import { canReadPostCrownTacticalReview, projectLateTacticalReview, resultMentorLessons } from './postCrownTacticalReview';
 
 const hit: PracticeEvent = {
   kind:'stroke',tick:25,actor:'alex',action:'volley_fh',x:0,y:1,z:2,stretch:.1,incoming:14,
@@ -52,6 +54,22 @@ it('offers tactical review only for the latest evidenced ordinary post-Crown Liv
     outcome:{winner:'far',finalScore:{gamesPlayer:2,gamesOpponent:4,setsWonPlayer:0,setsWonOpponent:1}},
   } as unknown as LiveMatchRecord;
   expect(canReadPostCrownTacticalReview(state,reward,record,id)).toBe(true);
+  const reached={...state,titles:4,world:{...initial.world!,rivals:{
+    [FRONTIERS[2]!.champion.name]:{played:1,won:1},
+    [FRONTIERS[3]!.champion.name]:{played:1,won:1},
+    [rival]:{played:2,won:1},
+  }}};
+  const accepted=resultMentorLessons(reached,reward,record,id,'right',undefined);
+  expect(accepted).toMatchObject([{school:'bedrock',target:{rival,plan:'patient_defense',side:'right',development:'live',champion:false}}]);
+  expect(resultMentorLessons(state,reward,record,id,'right',undefined)).toEqual([]);
+  expect(resultMentorLessons(reached,reward,{...record,setup:{...record.setup,champion:true}},id,'right',undefined)).toEqual([]);
+  expect(resultMentorLessons(reached,reward,record,'another-credit','right',undefined)).toEqual([]);
+  const quick=developmentPreparationTarget(reached,{rivalName:rival,champion:false},'quick','balanced',undefined,true);
+  expect(quick).toBeDefined();
+  expect(resultMentorLessons(reached,reward,record,id,'right',quick)).toEqual([]);
+  const another=developmentPreparationTarget(reached,{rivalName:'Bruno & Alba',champion:false},'live','balanced','right',true);
+  expect(another).toBeDefined();
+  expect(resultMentorLessons(reached,reward,record,id,'right',another)).toEqual([]);
   expect(canReadPostCrownTacticalReview(state,{...reward,source:'canonical'},record,id)).toBe(false);
   expect(canReadPostCrownTacticalReview(state,{...reward,scoreLabel:'4–2'},record,id)).toBe(false);
   expect(canReadPostCrownTacticalReview(state,{...reward,arenaEvent:'glass'},record,id)).toBe(false);

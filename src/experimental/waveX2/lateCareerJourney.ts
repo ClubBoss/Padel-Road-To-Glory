@@ -77,6 +77,15 @@ export function lateJourneyObjective(state:DeltaState, journey:LateJourney, book
   return {target,reason};
 }
 
+/** A valid origin/journey is still required; a started or cancelled drill is
+ * not enough to offer the next-choice route as an earned training follow-up. */
+export function earnedLateJourneyObjective(state:DeltaState,journey:LateJourney|undefined,
+  earth:{kind:string}|undefined,movement:{kind:string}|undefined,book?:CrownMastery) {
+  const development=earth?.kind==='completed' ? 'earth' : movement?.kind==='completed' ? 'movement' : undefined;
+  const objective=development && journey ? lateJourneyObjective(state,journey,book) : undefined;
+  return development && objective ? {development,objective} as const : undefined;
+}
+
 /** A hint may be dismissed or edited; only the actual next verified receipt can
  * say the selected ordinary preparation was used. No claim about causation. */
 export function recordedLateFollowUp(state:DeltaState, journey:LateJourney|undefined, reward:WaveXRewardInfo|undefined,

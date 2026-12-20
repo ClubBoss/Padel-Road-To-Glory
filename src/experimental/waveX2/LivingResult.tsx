@@ -127,6 +127,18 @@ function LateTacticalDetail({facts,actions,ru,t}: {
         {t('Review this matchup','К подготовке к этой встрече')}
       </button>
     </div>
+    {actions.mentorLessons && actions.mentorLessons.offers.length>0 && <section data-testid="result-earned-mentor-lessons">
+      <strong>{t('Try a lesson you earned against this pair','Попробуйте заработанный урок против этой пары')}</strong>
+      <p>{t('Start with the lesson’s plan and the side you received on in this set. Your current gear stays on.',
+        'Начните с планом школы и стороной приёма из этого сета. Текущая экипировка останется на атлете.')}</p>
+      <div className="x2-row" style={{flexWrap:'wrap'}}>
+        {actions.mentorLessons.offers.map(offer=><button key={offer.school} type="button" className="x2-btn is-quiet"
+          style={{minHeight:44}} data-testid={`result-mentor-plan-${offer.school}`}
+          onClick={event=>actions.mentorLessons?.apply(offer,event.detail===0)}>
+          {offer.school==='kiln' ? 'Kiln' : 'Bedrock'} · {plan(offer.target.plan)}
+        </button>)}
+      </div>
+    </section>}
   </section>;
 }
 

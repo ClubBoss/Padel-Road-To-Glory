@@ -8,8 +8,8 @@ const labels = (plan:MatchPlan,ru:boolean)=>PLAN_LABELS[ru?'ru':'en'][plan];
 const sideName = (side:'left'|'right'|undefined,t:T) => side==='left'
   ? t('receive left','приём слева') : side==='right' ? t('receive right','приём справа') : t('default receiving side','обычная сторона приёма');
 
-export function LateCareerJourneyCard({journey,objective,ready,ru,t,prepare,rematch}: {
-  journey:LateJourney; objective:Objective; ready:boolean; ru:boolean; t:T;
+export function LateCareerJourneyCard({journey,objective,development,ready,ru,t,prepare,rematch}: {
+  journey:LateJourney; objective:Objective; development:'earth' | 'movement'; ready:boolean; ru:boolean; t:T;
   prepare:(keyboard:boolean)=>void; rematch:(keyboard:boolean)=>void;
 }) {
   const target=journey.followUp ?? objective.target;
@@ -24,7 +24,9 @@ export function LateCareerJourneyCard({journey,objective,ready,ru,t,prepare,rema
       : t('A different pair gives you another sporting test for the same athlete.',
         'Другая пара поможет проверить подготовку того же атлета в иной игре.')}</p>
     <p className="x2-small">
-      {t('Completed Earth effort stays with your athlete.', 'Усилия за пройденную тренировку Земли остаются с атлетом.')}
+      {development==='earth'
+        ? t('Completed Earth effort stays with your athlete.', 'Усилия за пройденную тренировку Земли остаются с атлетом.')
+        : t('Your earned Agility training carries into either matchup.', 'Прогресс ловкости за тренировку сохраняется для любой встречи.')}
       {' '}{labels(target.plan,ru)} · {sideName(target.side,t)}
     </p>
     <div className="x2-row" style={{flexWrap:'wrap'}}>
