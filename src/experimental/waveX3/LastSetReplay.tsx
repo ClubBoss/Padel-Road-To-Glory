@@ -68,7 +68,7 @@ export function reviewClubLiveSet(live: LiveMatchRecord, t: T, lateTactical = fa
     readout,
     ...(inspect?.ok ? {
       lateTactical:projectLateTacticalReview(live.setup,replay.points,live.changeover?.plan,readout),
-      contactClips:courtContactClips(replay.points, inspect.pairAt),
+      contactClips:courtContactClips(replay.points, inspect.pairAt, true),
     } : {}),
   };
 }

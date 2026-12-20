@@ -1,3 +1,4 @@
+import { appliedNetRush, appliedSoftAngle } from '../livePractice/clubhouseLiveCue';
 import { useState } from 'react';
 import { COURT_WORLD } from '../integratedMatch/courtProjection';
 import type { AthleteActionKind } from '../integratedMatch/contract';
@@ -43,15 +44,16 @@ function stepLabel(step:CourtContactClip['steps'][number],setup:LiveMatchRecord[
 export function CourtContactReview({clips,setup,t,onPractice,onPairPractice}:{
   clips:readonly CourtContactClip[]; setup:LiveMatchRecord['setup']; t:T;
   onPairPractice?: (role:PartnerWarmupRole,keyboard:boolean) => void;
-  onPractice?: (kind: CourtContactClip['kind'], keyboard: boolean) => void;
+  onPractice?: (kind: 'glass'|'net', keyboard: boolean) => void;
 }) {
   const [selection,setSelection]=useState({kind:clips[0]?.kind, step:clips[0]?.focus ?? 0});
   const clip=clips.find(candidate=>candidate.kind===selection.kind) ?? clips[0];
   if (!clip) return null;
   const index=Math.min(selection.step,clip.steps.length-1);
   const step=clip.steps[index];
-  const kindLabel=(kind:CourtContactClip['kind'])=>kind==='glass'
-    ? t('Off the glass','После стекла') : t('At the net','У сетки');
+  const kindLabel=(kind:CourtContactClip['kind'])=>kind==='glass' ? t('Off the glass','После стекла')
+    : kind==='rush' ? t('Net Rush','Рывок к сетке') : kind==='angle' ? t('Soft Angle','Мягкий угол') : t('At the net','У сетки');
+  const practiceKind=clip.kind==='glass'||clip.kind==='net'?clip.kind:undefined;
   const label=stepLabel(step,setup,t);
   const positions=clip.pairAt?.get(step.tick);
   const otherRole=positions && onPairPractice ? complementaryPracticeRole(step) : undefined;
@@ -63,12 +65,15 @@ export function CourtContactReview({clips,setup,t,onPractice,onPairPractice}:{
     ? {requested:t(...gestureLabels[step.requested]),resolved:t(...gestureLabels[step.resolved]),
         shot:t(...(shotLabels[step.action] ?? ['Shot','Удар']))}
     : undefined;
+  const technique=step.kind==='stroke' && step.incoming>0 && index===clip.focus &&
+    (clip.kind==='rush' && appliedNetRush(step) || clip.kind==='angle' && appliedSoftAngle(step)) ? clip.kind : undefined;
+  const response=technique ? clip.steps[index+1] : undefined;
   const meters=(depth:number) => new Intl.NumberFormat(t('en','ru'),{maximumFractionDigits:1}).format(Math.abs(depth));
 
   return <section className="x2-contact-review" aria-label={t('Recorded court contacts','Контакты записанного розыгрыша')}>
     <strong>{t('See the rally contacts','Контакты на корте')}</strong>
     <div className="x2-contact-review-controls">
-      {clips.map(candidate=><button key={candidate.kind} type="button" className="x2-btn is-quiet"
+      {clips.map(candidate=><button key={candidate.kind} type="button" className="x2-btn is-quiet" data-testid={`court-clip-${candidate.kind}`}
         aria-pressed={candidate.kind===clip.kind}
         onClick={()=>setSelection({kind:candidate.kind,step:candidate.focus})}>
         {kindLabel(candidate.kind)}
@@ -100,6 +105,15 @@ export function CourtContactReview({clips,setup,t,onPractice,onPairPractice}:{
             {t(`${meters(player.z)} m from the net`,`${meters(player.z)} м от сетки`)}
           </li>)}
         </ul>}
+        {technique && response && <p data-testid="result-technique-contact">
+          <strong>{kindLabel(technique)}</strong>{' · '}
+          {response.kind==='stroke' ? t('The rival returned it before the bounce.', 'Соперник ответил до отскока.')
+            : t('Landed in play. Step forward to see where.', 'Мяч остался в игре. Следующий шаг покажет отскок.')}
+          {technique==='angle' && step.kind==='stroke' && step.softAngle && <small>
+            {' '}{t(`Target depth ${meters(step.softAngle.fromDepth)} → ${meters(step.softAngle.toDepth)} m.`,
+                    `Глубина цели ${meters(step.softAngle.fromDepth)} → ${meters(step.softAngle.toDepth)} м.`)}
+          </small>}
+        </p>}
         {manual && <p data-testid="result-court-manual-gesture">
           <small>{t('Manual request','Запрос вручную')}: {manual.requested}<br/>
           {t('Played','Выполнено')}: {manual.resolved} · {manual.shot}</small>
@@ -112,9 +126,9 @@ export function CourtContactReview({clips,setup,t,onPractice,onPairPractice}:{
       <button type="button" className="x2-btn is-quiet" disabled={index===clip.steps.length-1}
         onClick={()=>setSelection({kind:clip.kind,step:index+1})}>{t('Next contact','Следующий')}</button>
     </div>
-    {onPractice && <div className="x2-contact-review-controls">
+    {onPractice && practiceKind && <div className="x2-contact-review-controls">
       <button type="button" className="x2-btn is-quiet" data-testid="result-contact-practice"
-        onClick={event=>onPractice(clip.kind,event.detail===0)}>
+        onClick={event=>onPractice(practiceKind,event.detail===0)}>
         {clip.kind==='glass' ? t('Practice a return off glass','Потренировать ответ после стекла')
           : t('Practice a volley','Потренировать удар с лёта')}
       </button>
