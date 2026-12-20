@@ -344,7 +344,7 @@ export class PadelMatchRenderer {
     // LAYER 2: Ground FX — Turf bounce ripples, ground shadows, Alex own-athlete turf marker
     this.renderGroundLayer(ctx, frame, stage, framing, options, layouts);
     if (frame.a633Reach && !frame.isHoldingPoint) {
-      this.renderA633ReachAndPrep(ctx, frame, frame.a633Reach, stage, framing);
+      this.renderA633ReachFootprint(ctx, frame, frame.a633Reach, stage, framing);
     } else if (frame.heldHeroGroundReach && Number.isFinite(frame.heldHeroGroundReach) && frame.heldHeroGroundReach > 0 && !frame.isHoldingPoint) {
       const heldReach = frame.heldHeroGroundReach;
       const hero = frame.actors.find(actor => actor.id === 'alex' && actor.isHero);
@@ -422,7 +422,8 @@ export class PadelMatchRenderer {
       const regionalId = regionalPlateClear && actor.team === 'far' ? resolveRegionalIdentity(actor.displayName) : undefined;
       const regionalCutout = regionalId && pack?.regional?.[regionalId] ? ballOutline : undefined;
       this.renderTurfNameplate(ctx, actor, foot, stage, options.locale ?? 'en', frame.visualMode === 'premium-v1', plates, clearBallPlate, Boolean(options.ballNameplateCutout), ballOutline,
-        frame.lastHitterId === actor.id, Boolean(frame.ordinaryCourtFx && frame.readyServer?.server === actor.id), Boolean(frame.ordinaryCourtFx), regionalCutout);
+        frame.lastHitterId === actor.id, Boolean(frame.ordinaryCourtFx && frame.readyServer?.server === actor.id), Boolean(frame.ordinaryCourtFx), regionalCutout,
+        actor.isHero && !frame.isHoldingPoint ? frame.a633Reach : undefined);
     }
 
     // Measure actual rendered racket sweet-spot to ball separation WITHOUT modifying ball coordinates!
@@ -1499,10 +1500,9 @@ export class PadelMatchRenderer {
     }
   }
 
-  /** Isolated A633: understated turf footprint at exact authoritative `reachOf(alex)`
-   * plus a grounded preparation arc around Alex's feet so the player never has to
-   * look away from the ball to read readiness or commitment. */
-  private renderA633ReachAndPrep(
+  /** Isolated A633: clean lateral ground reach span at exact authoritative `reachOf(alex)`.
+   * Intentionally separated from preparation (which lives on Alex's nameplate clear of legs/joystick). */
+  private renderA633ReachFootprint(
     ctx: CanvasRenderingContext2D,
     frame: MatchRenderFrame,
     reach: A633ReachVisual,
@@ -1512,84 +1512,46 @@ export class PadelMatchRenderer {
     const hero = frame.actors.find(actor => actor.id === 'alex' && actor.isHero);
     if (!hero || hero.position.mode !== 'world-3d') return;
     const { x, z } = hero.position;
-    const center = projectCourtToStage(x, 0, z, stage, framing);
     const leftEdgeX = Math.max(-COURT_WORLD.HALF_W, x - reach.groundReach);
     const rightEdgeX = Math.min(COURT_WORLD.HALF_W, x + reach.groundReach);
     const leftPt = projectCourtToStage(leftEdgeX, 0, z, stage, framing);
     const rightPt = projectCourtToStage(rightEdgeX, 0, z, stage, framing);
-    const rx = Math.abs(rightPt.x - leftPt.x) * 0.5;
-    const ry = rx * 0.36;
-    const cx = (leftPt.x + rightPt.x) * 0.5;
-    const cy = center.y + 1.2;
-
     const committed = reach.phase === 'committed';
-    const intentColor =
-      reach.intent === 'pressure' ? '#ff9a5a' : reach.intent === 'lob' ? '#7dd3fc' : '#ffe08a';
 
     ctx.save();
-    // 1. Subtle ground reach zone (reflects actual Agility + fatigue via reachOf(alex))
-    ctx.fillStyle = intentColor;
-    ctx.globalAlpha = committed ? 0.13 : 0.08;
+    // 1. Faint dashed lateral reach baseline connecting left and right reach edges
+    ctx.strokeStyle = committed ? 'rgba(255, 247, 214, 0.56)' : 'rgba(220, 240, 250, 0.36)';
+    ctx.lineWidth = Math.max(1, 1.2 * leftPt.scale);
+    ctx.setLineDash([Math.max(3, 4 * leftPt.scale), Math.max(3, 3.5 * leftPt.scale)]);
     ctx.beginPath();
-    ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Dashed perimeter indicating effective lateral reach (not a guaranteed contact)
-    ctx.strokeStyle = 'rgba(255, 245, 215, 0.44)';
-    ctx.globalAlpha = committed ? 0.72 : 0.56;
-    ctx.lineWidth = Math.max(1, 1.25 * center.scale);
-    ctx.setLineDash([Math.max(2.5, 3.5 * center.scale), Math.max(2.5, 3 * center.scale)]);
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+    ctx.moveTo(leftPt.x, leftPt.y);
+    ctx.lineTo(rightPt.x, rightPt.y);
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Crisp left/right reach edge ticks clamped to court sidewalls
-    ctx.strokeStyle = 'rgba(255, 245, 215, 0.85)';
-    ctx.globalAlpha = 0.85;
-    ctx.lineWidth = Math.max(1.3, 1.6 * center.scale);
+    // 2. Crisp angled corner-bracket ticks at both lateral reach edges (clamped to court sidewalls)
     ctx.lineCap = 'round';
-    ctx.beginPath();
+    ctx.lineJoin = 'round';
     for (const sign of [-1, 1] as const) {
       const edge = x + sign * reach.groundReach;
       if (Math.abs(edge) > COURT_WORLD.HALF_W) continue;
-      const a = projectCourtToStage(edge, 0, z - 0.18, stage, framing);
-      const b = projectCourtToStage(edge, 0, z + 0.18, stage, framing);
-      ctx.moveTo(a.x, a.y);
-      ctx.lineTo(b.x, b.y);
-    }
-    ctx.stroke();
-
-    // 2. Grounded preparation progress arc along the net-facing front rim of the reach ellipse
-    const prep = Math.max(0, Math.min(1, reach.preparation));
-    if (prep > 0.02) {
-      const span = Math.PI * 0.78; // symmetrical front arc facing the incoming ball
-      const arcMid = -Math.PI * 0.5;
-      const halfFill = span * 0.5 * prep;
-      // Dark backing track for contrast over blue turf
-      ctx.strokeStyle = 'rgba(8, 18, 30, 0.65)';
-      ctx.globalAlpha = 0.8;
-      ctx.lineWidth = Math.max(2.6, 3.4 * center.scale);
+      const front = projectCourtToStage(edge, 0, z - 0.24, stage, framing);
+      const back = projectCourtToStage(edge, 0, z + 0.24, stage, framing);
+      const inward = projectCourtToStage(edge - sign * 0.22, 0, z - 0.24, stage, framing);
+      const inwardBack = projectCourtToStage(edge - sign * 0.22, 0, z + 0.24, stage, framing);
+      // Dark contrast backing so the bracket pops cleanly over blue turf
+      ctx.strokeStyle = 'rgba(10, 22, 34, 0.72)';
+      ctx.lineWidth = Math.max(2.6, 3.2 * front.scale);
       ctx.beginPath();
-      ctx.ellipse(cx, cy, rx * 0.96, ry * 0.96, 0, arcMid - span * 0.5, arcMid + span * 0.5);
+      ctx.moveTo(inward.x, inward.y);
+      ctx.lineTo(front.x, front.y);
+      ctx.lineTo(back.x, back.y);
+      ctx.lineTo(inwardBack.x, inwardBack.y);
       ctx.stroke();
 
-      // Earned preparation fill
-      ctx.strokeStyle = committed ? '#fff7d6' : intentColor;
-      ctx.globalAlpha = committed ? 0.96 : 0.9;
-      ctx.lineWidth = Math.max(1.8, 2.4 * center.scale);
-      ctx.beginPath();
-      ctx.ellipse(cx, cy, rx * 0.96, ry * 0.96, 0, arcMid - halfFill, arcMid + halfFill);
+      ctx.strokeStyle = committed ? '#fff7d6' : 'rgba(244, 248, 252, 0.92)';
+      ctx.lineWidth = Math.max(1.3, 1.65 * front.scale);
       ctx.stroke();
-
-      if (committed) {
-        ctx.strokeStyle = intentColor;
-        ctx.globalAlpha = 0.55;
-        ctx.lineWidth = Math.max(1.2, 1.5 * center.scale);
-        ctx.beginPath();
-        ctx.ellipse(cx, cy, rx * 1.08, ry * 1.08, 0, 0, Math.PI * 2);
-        ctx.stroke();
-      }
     }
     ctx.restore();
   }
@@ -2472,6 +2434,7 @@ export class PadelMatchRenderer {
     isServer = false,
     castAccent = false,
     regionalCutout?: BallOutline,
+    a633Reach?: A633ReachVisual,
   ): void {
     const isHero = actor.isHero;
     const fontSize = Math.max(8.5, Math.round((isHero ? 10.5 : 9.2) * (0.74 + 0.28 * foot.scale)));
@@ -2578,6 +2541,37 @@ export class PadelMatchRenderer {
       ctx.beginPath();
       ctx.arc(bx + padX + 2.5, by + boxH * 0.5, 2.3, 0, Math.PI * 2);
       ctx.fill();
+    }
+    // Isolated A633: crisp accumulated-preparation bar attached flush beneath Alex's
+    // nameplate, separate from the lateral reach brackets.
+    if (isHero && a633Reach) {
+      const barH = 4;
+      const barY = Math.min(stage.y + stage.height - barH - 2, by + boxH + 2);
+      const barX = bx + 2;
+      const barW = Math.max(18, boxW - 4);
+      const prep = Math.max(0, Math.min(1, a633Reach.preparation));
+      const committed = a633Reach.phase === 'committed';
+      const fillColor = committed
+        ? '#fff7d6'
+        : a633Reach.intent === 'pressure'
+          ? '#ff9a5a'
+          : a633Reach.intent === 'lob'
+            ? '#7dd3fc'
+            : '#ffe08a';
+      ctx.fillStyle = 'rgba(10, 20, 30, 0.92)';
+      ctx.strokeStyle = 'rgba(244, 200, 122, 0.55)';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.roundRect(barX, barY, barW, barH, 2);
+      ctx.fill();
+      ctx.stroke();
+      const fillW = (barW - 2) * prep;
+      if (fillW > 0.5) {
+        ctx.fillStyle = fillColor;
+        ctx.beginPath();
+        ctx.roundRect(barX + 1, barY + 1, fillW, barH - 2, 1.2);
+        ctx.fill();
+      }
     }
     ctx.restore();
   }
