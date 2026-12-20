@@ -6,7 +6,7 @@ import { readTrialPartner, matchesTrialState, type VerifiedTrialPartner } from '
 import { readCrownMastery, type CrownMastery } from '../livingWorld7/crownMastery';
 import { readCrownSeries, type CrownSeries } from '../livingWorld7/postCrownSeries';
 import { validChangeover } from './liveChangeover';
-import { sawLostRearGlassReturn } from './rearGlassSetback';
+import { sawAthleteGlassReturn, sawLostRearGlassReturn } from './rearGlassSetback';
 import { axes, availableSp, angleAccess, creditSet, netRushAccess, type RpgState } from '../../lib/legacies/progression';
 import { archiveTier } from '../bplus/archive';
 import { computeChecksum } from '../../adapters/storage/saveStorage';
@@ -52,6 +52,18 @@ const verifiedBlocks = new WeakMap<SavedLiveResult, BlockWitness>();
 
 export type VerifiedRearGlassSetback = Readonly<{seq:number; matchId:string; rival:string; career:number; frontier:number}>;
 const verifiedRearGlassSetbacks = new WeakMap<SavedLiveResult, VerifiedRearGlassSetback>();
+
+export type VerifiedFirstGlassLesson = Readonly<{matchId:string; rival:string; career:number}>;
+const verifiedFirstGlassLessons = new WeakMap<SavedLiveResult, VerifiedFirstGlassLesson>();
+
+export function verifiedFirstGlassLesson(save:CandidateSave): VerifiedFirstGlassLesson | undefined {
+  const {result,delta}=save;
+  if (result?.source!=='live' || save.reservation || save.interrupted || delta.matchSeq!==1 ||
+      delta.cleared!==0 || delta.last || delta.draft || delta.tour?.active || delta.trialPartner) return;
+  const fact=verifiedFirstGlassLessons.get(result);
+  if (fact && fact.career===delta.athlete.createdAtMs && result.receipt.identity===save.identity &&
+      result.receipt.seq===1 && result.receipt.matchId===fact.matchId && result.record.matchId===fact.matchId) return fact;
+}
 
 const verifiedTrialPartners = new WeakMap<SavedLiveResult, VerifiedTrialPartner>();
 
@@ -224,6 +236,11 @@ function validLiveResult(result: SavedLiveResult, delta: DeltaState, identity: s
       from: setup.styles.near === 'attacking' ? 'net_pressure' : setup.styles.near === 'defensive' ? 'patient_defense' : 'balanced',
       to: changeover.plan,
     }));
+    if (replay.ok && before.matchSeq===0 && before.cleared===0 && delta.cleared===0 &&
+        setup.seq===1 && setup.frontierIndex===0 && !before.trialPartner && !setup.champion && !setup.bo3Leg &&
+        isNamedOrdinaryPair(setup.frontierIndex,setup.rivalName) && sawAthleteGlassReturn(replay.points)) {
+      verifiedFirstGlassLessons.set(result,Object.freeze({matchId,rival:setup.rivalName,career:before.athlete.createdAtMs}));
+    }
     if (replay.ok && replay.outcome.winner === 'far' && !setup.champion && !setup.bo3Leg &&
         setup.frontierIndex === delta.cleared && sawLostRearGlassReturn(replay.points)) {
       verifiedRearGlassSetbacks.set(result,Object.freeze({seq:next.matchSeq,matchId,rival:setup.rivalName,

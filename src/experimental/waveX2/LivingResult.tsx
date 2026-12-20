@@ -66,6 +66,7 @@ interface LivingResultProps {
   newPoint?: boolean;
   canSpendDevelopmentPoint?: boolean;
   bankedWinDevelopmentRival?: string;
+  firstGlassPractice?: {rival:string; prepare:(keyboard:boolean)=>boolean};
   firstWinFreeTraining?: { rival: string; open: (keyboard: boolean) => void };
   trainerInvestment?: ResultTrainerInvestment & { rival: string; open: (keyboard: boolean) => void };
   onDevelopment?: () => void;
@@ -146,6 +147,25 @@ function LateTacticalDetail({facts,actions,ru,t}: {
         </button>)}
       </div>
     </section>}
+  </section>;
+}
+
+function FirstGlassPractice({ next, t, ru }: {next:NonNullable<LivingResultProps['firstGlassPractice']>;t:T;ru:boolean}){
+  const [drill,setDrill]=useState<{fixture:ReturnType<typeof stageSetup>;keyboard:boolean}>();
+  const opener=useRef<HTMLButtonElement>(null);
+  const cancel=()=>{setDrill(undefined);requestAnimationFrame(()=>opener.current?.focus({preventScroll:true}));};
+  return <section className="living-result-note" data-testid="result-first-glass-lesson">
+    <p>{t('You returned a ball off the glass in this set. Try the same kind of shot on a practice feed.',
+      'В этом сете вы сыграли мяч после отскока от стекла. Попробуйте такой удар на тренировке.')}</p>
+    <button ref={opener} type="button" className="x2-btn is-quiet" style={{minHeight:44}}
+      data-testid="result-first-glass-practice" onClick={event=>{
+        const base=stageSetup('intermediate');
+        setDrill({fixture:{...base,builds:physicalBuildsV1(base.setup)},keyboard:event.detail===0});
+      }}>{t('Try a glass return','Попробовать удар от стекла')}</button>
+    {drill && <OwnWarmupDialog loaded={drill.fixture} locale={ru?'ru':'en'} contactDrill="glass"
+      notice={t(`Standard practice feed, not a replay. No rewards. Back to Matchday prepares vs ${next.rival} without starting a match.`,
+        `Стандартная тренировка, не повтор очка. Без наград. Назад к подготовке: ${next.rival}; матч не начнётся.`)}
+      cancel={cancel} close={()=>{if (!next.prepare(drill.keyboard)) cancel(); else setDrill(undefined);}} />}
   </section>;
 }
 
@@ -252,7 +272,7 @@ function qualifyingNext(state: DeltaState, reward: WaveXRewardInfo, record: Live
 export function LivingResult({
   athleteDisplayName, athleteKitColor,
   premium2 = false, clubhouse = false, cupAvailableAfterCrown = false, conciseLossResult = false,
-  state, reward, liveRecord, resultPP, livePpBlock, rpgGain, athleteRpg, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, canSpendDevelopmentPoint, bankedWinDevelopmentRival, firstWinFreeTraining, trainerInvestment, onDevelopment, t, ru, busy, equipping, equipFailed, problemText,
+  state, reward, liveRecord, resultPP, livePpBlock, rpgGain, athleteRpg, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, canSpendDevelopmentPoint, bankedWinDevelopmentRival, firstGlassPractice, firstWinFreeTraining, trainerInvestment, onDevelopment, t, ru, busy, equipping, equipFailed, problemText,
   onEquip, onViewGear, onReviewUpgrade, trialDecision, postCrownTacticalReview, lateJourneyOutcome, crownMasteryProgress, onReviewCrownSeries, onRematch, crownLiveRematchReview, onTrain, changeoverReview, liveLossSetupReview, liveWinSetupReview, quickControlReview, onNext, nextLive, nextIntent, onHome, story, buildStep, clubGoalNote,
 }: LivingResultProps) {
   const dialog = useRef<HTMLDivElement>(null);
@@ -779,6 +799,8 @@ export function LivingResult({
               {t(`Follow-up played vs ${lateJourneyOutcome.rival} with ${PLAN_LABELS.en[lateJourneyOutcome.opening]}. Review the rallies before adapting again.`,
                 `Сет против ${lateJourneyOutcome.rival} сыгран с планом «${PLAN_LABELS.ru[lateJourneyOutcome.opening]}». Перед новым выбором разберите розыгрыши.`)}
             </p>}
+            {firstGlassPractice && inspectFinal && playedVenue?.index===0 && state.matchSeq===1 &&
+              <FirstGlassPractice key={inspectFinal.matchId} next={firstGlassPractice} t={t} ru={ru} />}
             {inspectFinal && <ResultFinalPointReview key={`${inspectFinal.matchId}:${ru}`} live={inspectFinal} t={t} ru={ru} lateTactical={lateTactical}
               sameMateo={inspectFinal.setup.partnerId==='partner_mateo' && state.athlete.selectedPartnerId==='partner_mateo' && !state.trialPartner} />}
           </Scorecard>

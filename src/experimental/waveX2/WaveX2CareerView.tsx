@@ -1,3 +1,4 @@
+import { firstResultGlassPreparation } from './firstResultGlassPractice';
 import { AthleteDisplayName, useAthleteDisplayName, useAthleteKitColor } from './AthleteDisplayNameEditor';
 import { athleteDisplayNameKey, athleteKitColorKey } from './athleteDisplayName';
 import { BASE_RACKET_V1, CONTROL_RACKET_V1, type RacketModelChoiceV1 } from '../bplus/racketChoiceV1';
@@ -53,7 +54,7 @@ import { deriveUniverseContext } from '../livingUniverse/universeContext';
 import { getUniverseSport } from '../livingUniverse/universeSport';
 import { schoolLivePreparation } from '../livingUniverse/universeSport';
 import { getUniverseStory } from '../livingUniverse/universeStory';
-import type { VerifiedLivePpBlock, VerifiedRearGlassSetback } from '../liveSettlement/candidateSave';
+import type { VerifiedFirstGlassLesson, VerifiedLivePpBlock, VerifiedRearGlassSetback } from '../liveSettlement/candidateSave';
 import { EarthTraining } from './EarthTraining';
 import type { AthleteTrainerBudgetControls } from '../incrementalV02/AthleteTrainerBudget';
 import { angleAccess, availableSp, level, netRushAccess, permanentRank, type Axis, type RpgState, type TechniqueId } from '../../lib/legacies/progression';
@@ -193,7 +194,7 @@ export function WaveX2CareerView({
   rewardInfo,
   resultPP,
   livePpBlock,
-  rearGlassSetback,
+  rearGlassSetback, firstGlassLesson,
   signedTrialResult,
   showReward,
   problemText,
@@ -265,6 +266,7 @@ export function WaveX2CareerView({
   resultPP?: number;
   livePpBlock?: VerifiedLivePpBlock;
   rearGlassSetback?: VerifiedRearGlassSetback;
+  firstGlassLesson?: VerifiedFirstGlassLesson;
   signedTrialResult?: {fact:VerifiedTrialPartner; sign:()=>Promise<DeltaState | undefined>};
   rewardInfo?: WaveXRewardInfo;
   showReward: boolean;
@@ -1076,6 +1078,18 @@ export function WaveX2CareerView({
     sameAcademyRematch(state,rearGlassSetback,lossSetupReview,academyLossTarget);
   const academyRematchCue = academyOnline && mayNavigateJournal &&
     sameAcademyRematch(state,academyVisit,preparation,matchdayIntent);
+  const getFirstGlassTarget = () => {
+    if (!modal || !clubhouseV2 || !integratedRpg || !staminaCareer || !preparationNamespace || !rewardInfo ||
+        rewardInfo.source!=='live' || rewardInfo.champion || rewardInfo.arenaEvent || resultBusy ||
+        quickBusy.current || pendingPlay || problemText || onReopen || choice || openArena || academyObserved ||
+        state.training || state.development?.home || state.development?.coach || convergence?.earth ||
+        academyQuery.has('offline') || academyQuery.has('localoffline')) return;
+    const target=rewardInfo.won ? winDevelopment : resolveLossPreparation(true,true);
+    if (rewardInfo.won && optedInToLocalSetup.current && !preparedIntent) return;
+    return firstResultGlassPreparation(state,firstGlassLesson,liveRecord,target,preparation,
+      readPreparationTarget(preparationNamespace));
+  };
+  const firstGlassTarget=getFirstGlassTarget();
   const buildNamespace = playtest && clubhouse && convergence && integrity && !disabled && !pendingPlay &&
     !modal && !problemText && !onReopen && !state.draft && !state.trialPartner && !state.tour?.active &&
     state.cleared < FRONTIERS.length && typeof location !== 'undefined' && localTrainingFocusEnabled(location)
@@ -2589,6 +2603,16 @@ export function WaveX2CareerView({
       )}
       {living && resultB && !blockedReceipt && showReward && rewardInfo && (
         <LivingResult athleteDisplayName={athleteName.value} athleteKitColor={athleteKit.value} clubhouse={clubhouse} cupAvailableAfterCrown={Boolean(convergence?.cup && !onReopen && !problemText)} preserveLossTraining={incremental?.inc.version === INC_VERSION_V2} explainRewardSource={Boolean(incremental)} conciseLossResult={conciseLossResult} premium2={premium2} experience={experience} newPoint={newPoint && Boolean(convergence)}
+          firstGlassPractice={firstGlassTarget ? {rival:firstGlassTarget.rival, prepare:keyboard=>{
+            const target=getFirstGlassTarget();
+            if (!target || !sameOrdinaryLivePreparation(firstGlassTarget,target)) return false;
+            setPlan(target.plan ?? 'balanced');
+            if (courtSideEnabled) setCourtSide(target.side);
+            rememberPreparation(target);
+            onDismissReward();
+            goFromControl('matchday',keyboard);
+            return true;
+          }} : undefined}
           firstWinFreeTraining={lifestyleB && contextualDrill && nextTrainingUx && completeRpg &&
             incremental?.curve && convergence && convergence.earth === undefined && !disabled && !pendingPlay &&
             firstWinFreeTrainingTarget(state, winDevelopment) && winDevelopment &&

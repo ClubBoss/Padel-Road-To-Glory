@@ -745,6 +745,14 @@ it('keeps the first-win goal with the real rematch after a matching ordinary Liv
   const render = (props: Partial<Parameters<typeof LivingResult>[0]> = {}) => renderToStaticMarkup(
     <LivingResult {...actions} clubhouse explainRewardSource state={state} reward={loss} liveRecord={record} {...props}/>);
   expect(render()).toContain('Win a set to earn your first gear case.');
+  const firstGlassPractice={rival:loss.rival,prepare:()=>false};
+  const help=render({firstGlassPractice,liveRecord:{...record,scale:CONVERGENCE_SCALE}});
+  expect(help).toContain('data-testid="result-first-glass-practice"');
+  expect(help).toContain('You returned a ball off the glass in this set.');
+  expect(help.indexOf('result-first-glass-practice')).toBeLessThan(help.indexOf('result-review-final-point'));
+  expect(help).not.toContain('wx-own-warmup-dialog');
+  expect(render({firstGlassPractice,problemText:'Reopen'})).not.toContain('result-first-glass-practice');
+  expect(render({firstGlassPractice,state:{...state,matchSeq:2},liveRecord:{...record,slot:`${state.athlete.createdAtMs}:delta:2`,setup:{...record.setup,seq:2}}})).not.toContain('result-first-glass-practice');
   const html=render({liveLossSetupReview:{rival:loss.rival,open:noOp}});
   expect(html).toContain('data-testid="wx-reward-rematch"');
   expect(html).toContain('Review training before a rematch');

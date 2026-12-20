@@ -19,3 +19,10 @@ export function sawLostRearGlassReturn(points: readonly LivePoint[]) {
     return false;
   });
 }
+
+/** Actual incoming-ball recovery by the player's athlete, not a score inference. */
+export function sawAthleteGlassReturn(points: readonly Pick<LivePoint,'events'>[]) {
+  return points.some(({events})=>events.some(event=>event.kind==='stroke' &&
+    event.actor==='alex' && event.incoming>0 && event.offGlass &&
+    (event.action==='glass_recover_fh' || event.action==='glass_recover_bh')));
+}

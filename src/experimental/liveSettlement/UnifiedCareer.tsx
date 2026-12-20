@@ -29,7 +29,7 @@ import { cupPresentationCarry, cupReturnToCareer } from '../convergenceCup/prese
 import { withPinnedRelease } from '../offlineRoute';
 import { cupEntryBlock } from '../convergenceCup/legaciesCup';
 import { CandidateCareer, type CandidateAction, type CandidateSnapshot } from './candidateCareer';
-import { settledLiveChangeover, verifiedLivePpBlock, verifiedRearGlassSetback } from './candidateSave';
+import { settledLiveChangeover, verifiedFirstGlassLesson, verifiedLivePpBlock, verifiedRearGlassSetback } from './candidateSave';
 import { preparedLiveSetup } from './deltaAdapter';
 import { samePreparedCourt } from './currentCourt';
 import { readCourtReturn, type CourtReturnOwner } from './courtReturn';
@@ -636,6 +636,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
         signedTrialResult={reward && appliedTrial && liveResult?.record.matchId===appliedTrial.matchId ? {
           fact:appliedTrial,sign:()=>change({type:'sign-trial-partner',matchId:appliedTrial.matchId,partner:appliedTrial.tried}),
         } : undefined}
+        firstGlassLesson={playtest && reward ? verifiedFirstGlassLesson(save) : undefined}
         rearGlassSetback={playtest && reward ? verifiedRearGlassSetback(save) : undefined}
         liveRecord={playtest ? liveResult?.record : undefined}
         readSettledChangeover={reward && liveResult && (liveChangeover || isCombinedRpgMark(liveResult.record.setup.heroMasteryV1)) ? (
