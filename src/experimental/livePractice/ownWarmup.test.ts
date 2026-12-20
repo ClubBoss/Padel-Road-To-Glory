@@ -117,3 +117,29 @@ it('uses an already signed partner’s real build in the same no-stakes feed wit
   expect(partnerWarmup({...sofia,trialPartner:'partner_mateo'},rpg,'Lina & Hugo')).toBeUndefined();
   expect(JSON.stringify(sofia)).toBe(cached);
 });
+
+it('uses the selected receiving half when rehearsing both roles with a regular signed partner',async()=>{
+  const {partnerWarmup,partnerWarmupReturn,partnerWarmupServe}=await import('./partnerWarmup');
+  const career=await middle();
+  const selected={...career,athlete:{...career.athlete,selectedPartnerId:'partner_sofia',story:{...career.athlete.story,
+    pairHistory:{partner_sofia:{played:1,wins:0,sessions:0}}}}};
+  const before=JSON.stringify(selected);
+  for (const side of ['left','right'] as const) {
+    const loaded=partnerWarmup(selected,rpg,'Lina & Hugo',side)!;
+    expect(loaded.setup.courtSideV1).toBe(side);
+    expect(loaded.builds.alex?.courtSideV1).toBe(side);
+    const lane=side==='left'?-1:1;
+    for (const role of ['return','cover'] as const) {
+      const p=new PracticePoint('serve',16,loaded.setup.styles,loaded.builds,'near',
+        partnerWarmupServe(role,loaded.setup.courtSideV1),RACKET_CONVERGENCE_V1);
+      const [alex,sofia]=p.athletes;
+      expect(Math.sign(alex!.x)).toBe(lane);
+      expect(Math.sign(sofia!.x)).toBe(-lane);
+      expect([alex!.z,sofia!.z]).toEqual(role==='return'?[8,2.6]:[2.6,8]);
+      while (!p.result && p.tick<1200) p.step(null);
+      expect(p.events.some(e=>e.kind==='surface' && e.surface==='floor' && e.team==='near')).toBe(true);
+      expect(partnerWarmupReturn(p.events)).toBe(role==='return'?'alex':'mateo');
+    }
+  }
+  expect(JSON.stringify(selected)).toBe(before);
+});

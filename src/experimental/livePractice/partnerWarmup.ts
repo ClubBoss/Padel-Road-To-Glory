@@ -1,4 +1,5 @@
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
+import type { CourtSide } from '../../core/types';
 import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
 import type { RpgState } from '../../lib/legacies/progression';
 import type { DeltaState } from '../w19/deltaEngine';
@@ -25,7 +26,7 @@ export function partnerWarmupName(id: string | undefined, ru: boolean) {
  * already have played with the athlete; preview does not invite or sign one.
  * The stock practice cast keeps the generic near-partner slot, but its build
  * comes from the actual selected member of the pair. */
-export function partnerWarmup(state: DeltaState, rpg: RpgState, rival: string) {
+export function partnerWarmup(state: DeltaState, rpg: RpgState, rival: string, side?: CourtSide) {
   const id=state.athlete.selectedPartnerId;
   if (state.trialPartner || !Object.hasOwn(PARTNERS_CATALOG,id) ||
       (id!=='partner_mateo' && !state.athlete.story.pairHistory?.[id]?.played)) return;
@@ -35,14 +36,16 @@ export function partnerWarmup(state: DeltaState, rpg: RpgState, rival: string) {
   const growth = getPartnerGrowth(state.athlete,id);
   const [alex,partnerSlot,rivalA,rivalB]=loaded.setup.athletes;
   return {...loaded,setup:{...loaded.setup,partnerId:id,chemistry:growth.chemistry,
+    ...(side ? {courtSideV1:side} : {}),
     athletes:[alex,{...partnerSlot,name:partner.name,permanent:growth.effectiveAxes,effective:growth.effectiveAxes},rivalA,rivalB] as const},
-    builds:{...loaded.builds,mateo:physicalBuildV1(growth.effectiveAxes,growth.chemistry)}};
+    builds:{...loaded.builds, ...(side ? {alex:{...loaded.builds.alex!,courtSideV1:side}} : {}),
+      mateo:physicalBuildV1(growth.effectiveAxes,growth.chemistry)}};
 }
 
-export function partnerWarmupServe(role: PartnerWarmupRole): ServeSpec {
+export function partnerWarmupServe(role: PartnerWarmupRole, side?: CourtSide): ServeSpec {
   // Fixed practice server; existing diagonal service boxes put the other
   // near-side athlete in the complementary cover position, not the same drill.
-  return {server:'mia',attempt:1,deuce:role === 'return'};
+  return {server:'mia',attempt:1,deuce:(role === 'return') !== (side === 'right')};
 }
 
 export function partnerWarmupReturn(events: readonly PracticeEvent[]) {

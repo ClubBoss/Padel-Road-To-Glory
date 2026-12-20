@@ -821,7 +821,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           : fullStamina() : undefined;
         const staminaBuilds = staminaMode ? {alex:{...BUILD_PRESETS.balanced,progression:{endurance:staminaMode === '4' ? 4 : 0,angle:false}}} : undefined;
         point = partnerRole && loaded.current
-          ? new PracticePoint('serve', 16, loaded.current.setup.styles, loaded.current.builds, 'near', partnerWarmupServe(partnerRole), racketVersion)
+          ? new PracticePoint('serve', 16, loaded.current.setup.styles, loaded.current.builds, 'near', partnerWarmupServe(partnerRole, loaded.current.setup.courtSideV1), racketVersion)
           : clubExhibition && opts.set && liveSet && loaded.current
           ? clubExhibitionRally(loaded.current, liveSet, matchIndex, clubRivalChoices)
           : recorder && opts.set ? recorder.newPoint() : spec

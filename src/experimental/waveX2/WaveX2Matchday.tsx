@@ -414,7 +414,7 @@ export function WaveX2Matchday({
     requestAnimationFrame(() => warmupOpener.current?.focus({preventScroll:true}));
   }
   const pairWarmup = showShotRehearsal && partnerWarmupEnabled(releaseQuery?.toString() ?? '') && livePairRpg
-    ? partnerWarmup(state,livePairRpg,rivalName) : undefined;
+    ? partnerWarmup(state,livePairRpg,rivalName,pairPlan?.receivingSide) : undefined;
   const pairWarmupKey = pairWarmup ? JSON.stringify([state.athlete.createdAtMs,state.matchSeq,state.cleared,rivalName,displayPlan,formation?.side,
     pairWarmup.setup.partnerId,pairWarmup.builds.alex,pairWarmup.builds.mateo,pairWarmup.equipment]) : undefined;
   const warmupPartnerName=partnerWarmupName(pairWarmup?.setup.partnerId,ru);
@@ -713,9 +713,11 @@ export function WaveX2Matchday({
             <p className="x2-small" id="wx-own-warmup-scope">{tuningNotice ?? t('Your permanent attributes and worn kit on a high feed. No techniques, one-set boosts or rewards.',
               'Высокий мяч, ваши постоянные характеристики и экипировка. Без техник, разовой подготовки и наград.')}</p>
           </div>}
-          {pairWarmup && pairWarmupKey && <div className="matchday-pair-warmup">
+          {pairWarmup && pairWarmupKey && <div className="matchday-pair-warmup" data-receiving-side={pairWarmup.setup.courtSideV1}>
             <p className="x2-small" id="wx-partner-warmup-scope">{t(`Practice pair: Alex + ${warmupPartnerName}. Choose who receives and who covers. No rewards.`,
-              `Тренировочная пара: Алекс + ${warmupPartnerName}. Выберите, кто принимает, а кто страхует. Без наград.`)}</p>
+              `Тренировочная пара: Алекс + ${warmupPartnerName}. Выберите, кто принимает, а кто страхует. Без наград.`)}
+              {pairWarmup.setup.courtSideV1 === 'right' ? t(' You play on the right.', ' Вы играете справа.')
+                : pairWarmup.setup.courtSideV1 === 'left' ? t(' You play on the left.', ' Вы играете слева.') : null}</p>
             {(['return','cover'] as const).map(role=><button key={role} className="x2-btn is-small" type="button"
               data-testid={`wx-partner-warmup-${role}`} aria-describedby="wx-partner-warmup-scope"
               onClick={event=>{pairWarmupOpener.current=event.currentTarget;setPairWarmupSession({key:pairWarmupKey,role});}}>
