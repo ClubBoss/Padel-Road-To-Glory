@@ -22,6 +22,7 @@ export function TalentBranchHeader({
   title,
   freePoints,
   equippedCount,
+  maxSlots,
   equippedNames,
   heading,
   t,
@@ -29,6 +30,7 @@ export function TalentBranchHeader({
   title: string;
   freePoints: number;
   equippedCount: number;
+  maxSlots?: number;
   equippedNames: readonly string[];
   heading: string;
   t: T;
@@ -45,7 +47,7 @@ export function TalentBranchHeader({
           <small>{t('Development points free', 'Свободных очков развития')}</small>
         </span>
         <span className="rx-talent-pill is-slots">
-          <strong>{equippedCount}</strong>
+          <strong>{maxSlots === undefined ? equippedCount : equippedCount + '/' + maxSlots}</strong>
           <small>{t('Equipped', 'Оснащены')}: {equippedNames.join(' + ') || t('None', 'нет')}</small>
         </span>
       </div>

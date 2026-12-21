@@ -2350,6 +2350,8 @@ export function WaveX2CareerView({
               <TalentWorkbench
                 careerMastery={careerEvolution}
                 flatDrivePilot={flatDrivePilot}
+                ordinaryTechniquePilot={careerEvolution && staminaCareer && driveRpg?.techniqueProfileV1 === 'ordinary-techniques-v1'
+                  ? {locked:driveLocked || openArena || matchdayKitSaving} : undefined}
                 postCapWaterTraining={Boolean(elementTrainingAvailable)}
                 specializationFluency={specializationFluency}
                 onApplySpecialization={specializationFluency

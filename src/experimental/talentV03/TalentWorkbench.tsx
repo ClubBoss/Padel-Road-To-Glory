@@ -36,6 +36,7 @@ import {
 import { closestMasteryRoute, masteryRouteOf } from './masteryPath';
 import type { FlatDrivePilotView } from './FlatDrivePilotChoice';
 import { LiveTechniqueChoice } from './LiveTechniqueChoice';
+import { OrdinaryTechniqueTree } from './OrdinaryTechniqueTree';
 import { LiveSpecializations, type SpecializationFluency } from './LiveSpecializations';
 import './talentV03.css';
 
@@ -69,6 +70,7 @@ export interface TalentWorkbenchProps {
   onTrainAxis?: (axis: FamilyId, keyboard: boolean) => void;
   postCapWaterTraining?: boolean;
   flatDrivePilot?: FlatDrivePilotView;
+  ordinaryTechniquePilot?: { locked: boolean };
   onOpenPartners?: () => void;
   /** Return only from an explicit earned Control plan; no match start. */
   pointPlanReturn?: { rival: string; open: (keyboard: boolean) => void };
@@ -91,6 +93,7 @@ function CareerWorkbench({
   onTrainAxis,
   postCapWaterTraining,
   flatDrivePilot,
+  ordinaryTechniquePilot,
   onOpenPartners,
   pointPlanReturn,
   ordinaryTechniqueReturn,
@@ -142,6 +145,7 @@ function CareerWorkbench({
   const inMatch = Boolean(delta.draft);
   const wait = disabled || inMatch;
   const liveChoice = careerMastery && staminaCareer && integratedRpg;
+  const techniqueTree = liveChoice && rpg.techniqueProfileV1 === 'ordinary-techniques-v1' ? ordinaryTechniquePilot : undefined;
   const perm = permanentAxesOf(rpg, delta);
   const kit = kitBonusOf(delta);
   const budget = talentBudgetOf(rpg, plan, TALENT_GRAPH_V1);
@@ -250,10 +254,11 @@ function CareerWorkbench({
           {t(`Back to Live preparation vs ${ordinaryTechniqueReturn.rival}`,
             `К подготовке на корте: ${ordinaryTechniqueReturn.rival}`)}
         </button>}
-      {liveChoice && specializationFluency && onApplySpecialization && <LiveSpecializations rpg={rpg} ru={ru}
+      {liveChoice && !techniqueTree && specializationFluency && onApplySpecialization && <LiveSpecializations rpg={rpg} ru={ru}
         fluency={specializationFluency} onApply={onApplySpecialization}
         disabled={wait || Boolean(delta.tour?.active || delta.trialPartner || delta.sportResearch)} />}
-      {liveChoice ? <LiveTechniqueChoice rpg={rpg} delta={delta} ru={ru} frozen={inMatch}
+      {techniqueTree ? <OrdinaryTechniqueTree rpg={rpg} ru={ru} locked={techniqueTree.locked || wait} act={act} /> :
+      liveChoice ? <LiveTechniqueChoice rpg={rpg} delta={delta} ru={ru} frozen={inMatch}
         disabled={disabled || Boolean(delta.tour?.active || delta.trialPartner || delta.sportResearch)} act={act} postCapWaterTraining={postCapWaterTraining}
         flatDrivePilot={flatDrivePilot} /> :
       <div className="t3-club-live" data-live-technique={liveTechnique}>

@@ -1,0 +1,51 @@
+import type { TechniqueIdV1 } from '../athleteMastery9/techniqueRegistryV1';
+
+type Localized = readonly [en: string, ru: string];
+type ShotCopy = Readonly<{ name: Localized; family: Localized; contact: Localized }>;
+const copy: Record<TechniqueIdV1, ShotCopy> = {
+  soft_angle: {
+    name: ['Soft Angle', 'Мягкий угол'], family: ['Water', 'Вода'],
+    contact: ['A prepared volley near the net may land shorter on the diagonal.',
+      'Подготовленный удар с лёта у сетки может лечь короче по диагонали.'],
+  },
+  net_rush: {
+    name: ['Net Rush', 'Атака у сетки'], family: ['Air', 'Воздух'],
+    contact: ['A comfortable volley near the net may find a short open corner.',
+      'Удобный удар с лёта у сетки может уйти в короткий открытый угол.'],
+  },
+  flat_drive: {
+    name: ['Flat Drive', 'Плоский драйв'], family: ['Fire', 'Огонь'],
+    contact: ['A prepared groundstroke from the back of the court may take a flatter route into open space.',
+      'Подготовленный удар с задней линии может полететь ниже в свободную зону.'],
+  },
+  reset_lob: {
+    name: ['Reset Lob', 'Свеча для восстановления'], family: ['Earth', 'Земля'],
+    contact: ['A difficult deep ball may become a lob over opponents pressing the net, giving you time to recover.',
+      'Сложный мяч в глубине можно вернуть свечой через соперников у сетки, чтобы успеть вернуться в позицию.'],
+  },
+  overhead_finish: {
+    name: ['Overhead Finish', 'Добивание сверху'], family: ['Fire × Air', 'Огонь × Воздух'],
+    contact: ['A well-prepared overhead may become a smash into open court.',
+      'Удобный подготовленный удар сверху может стать смэшем в свободную зону.'],
+  },
+  patient_bandeja: {
+    name: ['Patient Bandeja', 'Терпеливая бандеха'], family: ['Water × Earth', 'Вода × Земля'],
+    contact: ['A difficult overhead may become a controlled, deep bandeja instead of a risky smash.',
+      'Вместо рискованного смэша сложный мяч сверху можно сыграть контролируемой бандехой в глубину.'],
+  },
+  glass_counter: {
+    name: ['Glass Counter', 'Контратака от стекла'], family: ['Air × Earth', 'Воздух × Земля'],
+    contact: ['A rear-glass return may go deep into an open corner when the opponents press forward.',
+      'После заднего стекла мяч может уйти в глубокий открытый угол, когда соперники идут к сетке.'],
+  },
+};
+
+/** This is only copy. Court callers must use the engine's applied event, never equipped/eligible state. */
+export function ordinaryTechniqueName(id: TechniqueIdV1, ru: boolean): string {
+  return copy[id].name[ru ? 1 : 0];
+}
+
+export function ordinaryTechniqueDescription(id: TechniqueIdV1, ru: boolean) {
+  const lang = ru ? 1 : 0;
+  return { name: copy[id].name[lang], family: copy[id].family[lang], contact: copy[id].contact[lang] };
+}
