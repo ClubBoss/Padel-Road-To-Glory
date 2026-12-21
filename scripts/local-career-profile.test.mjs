@@ -178,6 +178,28 @@ describe('exact local career artifact preview', () => {
     expect(run.stdout).toContain('127.0.0.1');
   });
 
+  it('activates the narrative only in the explicit Closed Alpha preview and leaves ordinary launch alone', () => {
+    const full = {profile:'full', staminaCareer:true, careerMastery:true, port:5932};
+    const ordinary = localCareerUrl(full);
+    const alpha = localCareerUrl({...full,closedAlpha:true});
+    expect(alpha.origin).toBe('http://127.0.0.1:5932');
+    expect(alpha.searchParams.get('world7')).toBe('1');
+    expect(alpha.searchParams.get('closedAlpha1')).toBe('1');
+    expect(alpha.searchParams.get('career8')).toBe('1');
+    alpha.searchParams.delete('closedAlpha1');
+    alpha.searchParams.delete('career8');
+    expect(alpha.href).toBe(ordinary.href);
+    expect(() => localCareerUrl({...full,closedAlpha:true,a633Career:true})).toThrow(/Closed Alpha/);
+    expect(() => localCareerUrl({...full,closedAlpha:true,elementTraining:true})).toThrow(/Closed Alpha/);
+    const args = ['--profile=full','--stamina-career','--career-mastery','--closed-alpha'];
+    expect(cli(args).stderr).toMatch(/requires --preview/);
+    const run = cli([...args,'--preview',`--html-sha256=${exactHash}`]);
+    expect(run.status, run.stderr).toBe(0);
+    expect(run.stdout).toContain('closedAlpha1=1&career8=1');
+    expect(run.stdout).toContain('127.0.0.1:5932');
+    expect(run.stdout).toContain('Closed Alpha narrative review only');
+  });
+
   it('starts element training only on its isolated exact local career preview', () => {
     const baseline={port:5500,profile:'full',staminaCareer:true,careerMastery:true};
     const flags=['--profile=full','--stamina-career','--career-mastery','--port=5500','--element-training'];

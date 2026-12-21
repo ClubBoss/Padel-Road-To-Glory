@@ -52,7 +52,7 @@ if(process.argv[1] && import.meta.url===pathToFileURL(resolve(process.argv[1])).
     const [mode,manifestArg,...options]=process.argv.slice(2);
     if(!['seal','verify','launch','journeys'].includes(mode) || !manifestArg || manifestArg.startsWith('-') ||
         (mode==='journeys' ? options.length!==1 || options[0].startsWith('-') : mode!=='launch' && options.length)) {
-      throw Error('Usage: node scripts/local-candidate-seal.mjs seal|verify|launch /path/to/candidate.json [--port=5197] [--lang=en|ru] [--a633-career]; or journeys /path/to/candidate.json /path/to/journeys.json');
+      throw Error('Usage: node scripts/local-candidate-seal.mjs seal|verify|launch /path/to/candidate.json [--port=5197] [--lang=en|ru] [--a633-career|--closed-alpha]; or journeys /path/to/candidate.json /path/to/journeys.json');
     }
     const manifest=resolve(manifestArg),dist=join(root,'dist');
     if(manifest===dist || manifest.startsWith(dist+sep))throw Error('Keep the seal outside dist so it is never served.');
@@ -86,7 +86,7 @@ if(process.argv[1] && import.meta.url===pathToFileURL(resolve(process.argv[1])).
       const {count,htmlHash}=verifyCandidateSeal(dist,JSON.parse(readFileSync(manifest,'utf8')),identity);
       console.log(`Verified ${count} build files for ${identity.commit}.`);
       if(mode==='launch') {
-        if(options.some(x=>!/^(--port=\d{4,5}|--lang=(en|ru)|--a633-career)$/.test(x)))throw Error('Only local port, language and explicit local A633 are selectable.');
+        if(options.some(x=>!/^(--port=\d{4,5}|--lang=(en|ru)|--a633-career|--closed-alpha)$/.test(x)))throw Error('Only local port, language and explicit local A633 or Closed Alpha are selectable.');
         const child=spawn(process.execPath,[join(root,'scripts/local-career-profile.mjs'),'--profile=full',
           '--stamina-career','--career-mastery','--preview','--html-sha256='+htmlHash,...options],{cwd:root,stdio:'inherit'});
         child.on('error',error=>{console.error(error.message);process.exitCode=1;});

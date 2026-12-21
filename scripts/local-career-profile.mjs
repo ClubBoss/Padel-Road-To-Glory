@@ -16,10 +16,12 @@ const features = ['world7', 'talent3', 'lifeB', 'gearFitting', 'sessionPace1'];
 const fullFeatures = ['living5', 'careerNotes4', 'universe4', 'partnership1', 'clubGoal1',
   'pastSeriesCase', 'trialSign1', 'clubSeries1', 'clubExhibition1', 'careerBuild1'];
 
-export function localCareerUrl({ port = 5197, lang = 'en', disable = [], profile = 'base', integrated = false, staminaCareer = false, careerMastery = false, a633Career = false, elementTraining = false } = {}) {
+export function localCareerUrl({ port = 5197, lang = 'en', disable = [], profile = 'base', integrated = false, staminaCareer = false, careerMastery = false, a633Career = false, elementTraining = false, closedAlpha = false } = {}) {
   if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('Invalid local port');
   if (lang !== 'en' && lang !== 'ru') throw new Error('Language must be en or ru');
   if (profile !== 'base' && profile !== 'full') throw new Error('Profile must be base or full');
+  if (closedAlpha && (profile !== 'full' || !staminaCareer || !careerMastery || a633Career || elementTraining))
+    throw new Error('Closed Alpha requires full Stamina + Career Mastery without A633 or element training');
   if (a633Career && (!careerMastery || !staminaCareer)) throw new Error('A633 requires --career-mastery and --stamina-career');
   if (elementTraining && (!careerMastery || a633Career)) throw new Error('Element training requires --career-mastery without --a633-career');
   if (careerMastery && !staminaCareer) throw new Error('Career mastery requires --stamina-career');
@@ -45,16 +47,21 @@ export function localCareerUrl({ port = 5197, lang = 'en', disable = [], profile
   if (careerMastery) url.searchParams.set('careerMastery1', '1');
   if (a633Career) url.searchParams.set('a633Career1', '1');
   if (elementTraining) url.searchParams.set('elementTraining1', '1');
+  if (closedAlpha) {
+    url.searchParams.set('closedAlpha1', '1');
+    url.searchParams.set('career8', '1');
+  }
   return url;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const options = { disable: [] };
   let preview = false;
+  let explicitPort = false;
   let expectedHash;
   for (const arg of process.argv.slice(2)) {
     if (arg.startsWith('--disable=')) options.disable.push(arg.slice(10));
-    else if (arg.startsWith('--port=')) options.port = Number(arg.slice(7));
+    else if (arg.startsWith('--port=')) { options.port = Number(arg.slice(7)); explicitPort = true; }
     else if (arg.startsWith('--lang=')) options.lang = arg.slice(7);
     else if (arg.startsWith('--profile=')) options.profile = arg.slice(10);
     else if (arg === '--integrated') options.integrated = true;
@@ -62,6 +69,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     else if (arg === '--a633-career') options.a633Career = true;
     else if (arg === '--career-mastery') options.careerMastery = true;
     else if (arg === '--stamina-career') options.staminaCareer = true;
+    else if (arg === '--closed-alpha') options.closedAlpha = true;
     else if (arg === '--preview') preview = true;
     else if (arg.startsWith('--html-sha256=')) {
       if (expectedHash !== undefined) throw new Error('Supply --html-sha256 only once');
@@ -69,6 +77,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     }
     else throw new Error(`Unknown input: ${arg}`);
   }
+  if (options.closedAlpha && !explicitPort) options.port = 5932;
   const url = localCareerUrl(options);
   if (options.staminaCareer && !preview) throw new Error('--stamina-career requires --preview');
   if (preview) {
@@ -87,7 +96,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   } else if (expectedHash !== undefined) {
     throw new Error('--html-sha256 is only valid with --preview');
   }
-  const storage = options.elementTraining
+  const storage = options.closedAlpha
+    ? 'Closed Alpha narrative review only. Use a fresh local browser context and dedicated port; ordinary launch is unchanged.'
+    : options.elementTraining
     ? 'Cap-only element training challenger. Free sessions after level cap, separate local save; other profiles are unchanged.'
     : options.a633Career
     ? 'A633 local career challenger for Manager review. Separate ordinary-Live save; no existing profile is changed.'
