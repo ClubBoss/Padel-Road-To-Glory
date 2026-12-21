@@ -10,7 +10,7 @@ import type { DeltaState } from '../w19/deltaEngine';
 import { clubExhibitionSetup } from './clubExhibition';
 import { WorldBook } from './LivingWorld';
 import { mentorReturn } from './mentorReturn';
-import { crownMentorPreparation } from './crownMentorPreparation';
+import { crownMentorPreparation, crownMentorVisits } from './crownMentorPreparation';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { matchIntent } from '../waveX2/waveX2Model';
 
@@ -138,4 +138,23 @@ it('opens the same lawful school practice setup from the recorded old rival’s 
     {state:{...earned,draft:{} as NonNullable<DeltaState['draft']>}},
     {state:{...earned,world:{...earned.world!,importedSets:earned.matchSeq}}},
   ]) expect(render(option)).not.toContain('lw-review-mentor-rival');
+});
+
+
+it('keeps the already selected pair as the default and displays an opponent chooser only with a real alternative',()=>{
+  const full=incExtension('phase2-200',2).prepareInitial!(wrapCandidate(base)).delta;
+  const title=FRONTIERS[3]!.champion.name;
+  const state=record(record(record({...full,cleared:4,titles:4},title,true),'Santi & Clara',false),'Bruno & Alba',true);
+  const intent=matchIntent(state,{kind:'ordinary',name:'Santi & Clara'},true);
+  const visits=crownMentorVisits(state,'bedrock',intent,'right');
+  const open=()=>{throw Error('Preview must not prepare a match');};
+  const html=(choices=visits,disabled=false,ru=false)=>renderToStaticMarkup(<WorldBook state={state} initialProfile={title}
+    crownMentorChoices={{visits:choices,open}} ru={ru} t={ru?RU:EN} disabled={disabled} />);
+  expect(html()).toContain('data-testid="lw-crown-mentor-pair-bedrock"');
+  expect(html()).toContain('<option value="Santi &amp; Clara" selected="">');
+  expect(html()).toContain('<option value="Bruno &amp; Alba">');
+  expect(html()).toContain('data-testid="lw-crown-mentor-plan-bedrock" data-rival="Santi &amp; Clara" data-plan="patient_defense"');
+  expect(html(visits,false,true)).toContain('Выберите знакомую пару для этого урока');
+  expect(html(visits.slice(0,1))).not.toContain('lw-crown-mentor-pair-bedrock');
+  expect(html(visits,true)).not.toContain('lw-crown-mentor-plan-bedrock');
 });

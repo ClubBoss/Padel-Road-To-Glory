@@ -161,7 +161,7 @@ import { firstWinFreeTrainingTarget, resultGearPreparationTarget, resultWinDevel
 import { crownRivalPreparation } from '../livingWorld7/crownRivalPreparation';
 import { athleteHorizon } from './athleteHorizon';
 import { athleteObjective, PostCrownAthleteGoals, type AthleteGoalRoutes } from './PostCrownAthleteGoals';
-import { crownMentorPreparation, crownMentorReturn, type CrownMentorVisit } from '../livingWorld7/crownMentorPreparation';
+import { crownMentorVisits, crownMentorReturn, type CrownMentorVisit } from '../livingWorld7/crownMentorPreparation';
 import { currentSchoolSetupVisit, earnedSchoolTactic, schoolSetupVisitStillMatches, type SchoolSetupVisit } from './schoolSetupVisit';
 
 type ModelId = Parameters<typeof archiveModel>[0];
@@ -1938,15 +1938,12 @@ export function WaveX2CareerView({
   const chronicleDevelopment = winningChronicleRound && prepareWorldCrownRival?.(winningChronicleRound.rival)
     ? reviewWinningTraining(winningChronicleRound) : undefined;
   const reviewCrownMentor = (school:string) => crownMentorReady
-    ? crownMentorPreparation(state,school,matchdayIntent,selectedMentorSide,preparation) : undefined;
-  const crownMentorVisits=tab==='career' ? ['kiln','bedrock'].flatMap(school=> {
-    const visit=reviewCrownMentor(school);
-    return visit ? [visit] : [];
-  }): [];
+    ? crownMentorVisits(state,school,matchdayIntent,selectedMentorSide,preparation) : [];
+  const earnedMentorVisits=tab==='career' ? ['kiln','bedrock'].flatMap(reviewCrownMentor) : [];
   function applyCrownMentor(offer:CrownMentorVisit,keyboard:boolean) {
-    const current=tab==='career' && reviewCrownMentor(offer.school);
-    if (!current || matchdayKitWrite.current || current.anchor!==offer.anchor ||
-        !sameOrdinaryLivePreparation(current.target,offer.target)) return;
+    const current=tab==='career' && reviewCrownMentor(offer.school).find(visit=>
+      visit.anchor===offer.anchor && sameOrdinaryLivePreparation(visit.target,offer.target));
+    if (!current || matchdayKitWrite.current) return;
     setChoice(undefined);
     setPlan(current.target.plan);
     rememberPreparation(current.target);
@@ -2718,7 +2715,7 @@ export function WaveX2CareerView({
                 } },
             } : undefined}
             careerEvolution={careerEvolution}
-            crownMentorChoices={crownMentorVisits.length ? {visits:crownMentorVisits,open:applyCrownMentor} : undefined}
+            crownMentorChoices={earnedMentorVisits.length ? {visits:earnedMentorVisits,open:applyCrownMentor} : undefined}
             mentorDisciplines={specializationFluency && convergence && crownMastery?.available &&
               !disabled && !pendingPlay && !problemText && !onReopen ? {
               readiness: {

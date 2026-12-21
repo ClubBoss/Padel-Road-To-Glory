@@ -37,6 +37,22 @@ export function crownMentorPreparation(state:DeltaState,school:string,intent:Nex
   if (target) return {school,club:source.index,anchor,target:{...target,plan}};
 }
 
+/** Keep the active ordinary setup first. Offer a second route only through
+ * the same earned mentor authority; previewing another pair admits nothing. */
+export function crownMentorVisits(state:DeltaState,school:string,intent:NextMatch|null|undefined,side?:CourtSide,
+  remembered?:PreparationTarget):CrownMentorVisit[] {
+  const active=crownMentorPreparation(state,school,intent,side,remembered);
+  if (!active) return [];
+  const options=[active];
+  for (const pair of FRONTIERS.at(-1)?.ordinaryRivals ?? []) {
+    if (pair.name===active.target.rival) continue;
+    const next=matchIntent(state,{kind:'ordinary',name:pair.name},true);
+    const alternate=crownMentorPreparation(state,school,next,side,remembered);
+    if (alternate) options.push(alternate);
+  }
+  return options;
+}
+
 /** Return to the previous school only if the exact Live detour is still current.
  * A different plan, side, selected pair or reservation invalidates the shortcut. */
 export function crownMentorReturn(state:DeltaState,visit:CrownMentorVisit,intent:NextMatch|null|undefined,

@@ -2,10 +2,11 @@ import { expect, it } from 'vitest';
 import { incExtension } from '../incrementalV02/extension';
 import { wrapCandidate } from '../liveSettlement/candidateSave';
 import { createArchiveCareer } from '../v10g/sportFirst';
+import type { DeltaState } from '../w19/deltaEngine';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { developmentPreparationTarget, preparationChoice, readPreparationTarget, writePreparationTarget } from '../waveX2/rematchPreparation';
 import { matchIntent } from '../waveX2/waveX2Model';
-import { crownMentorPreparation, crownMentorReturn } from './crownMentorPreparation';
+import { crownMentorPreparation, crownMentorReturn, crownMentorVisits } from './crownMentorPreparation';
 
 const seed=incExtension('phase2-200',2).prepareInitial!(wrapCandidate(createArchiveCareer(1796800400000,'sport-stable'))).delta;
 const state={...seed,cleared:4,titles:4,matchSeq:15,world:{...seed.world!,rivals:{
@@ -52,4 +53,21 @@ it('returns to the exact source school only while the same earned plan and side 
   expect(crownMentorReturn(state,current,bruno,current.target,'net_pressure','left')).toBeUndefined();
   expect(crownMentorReturn(state,current,santi,current.target,'net_pressure','right')).toBeUndefined();
   expect(crownMentorReturn({...state,matchSeq:16},current,bruno,current.target,'net_pressure','right')).toBeUndefined();
+});
+
+
+it('allows a previous mentor to prepare either actually known ordinary pair without replacing a saved set',()=>{
+  const choices=crownMentorVisits(state,'kiln',santi,'left');
+  expect(choices.map(v=>[v.target.rival,v.target.plan,v.target.side])).toEqual([
+    ['Santi & Clara','net_pressure','left'],['Bruno & Alba','net_pressure','left'],
+  ]);
+  expect(crownMentorVisits(state,'bedrock',bruno,'right').map(v=>[v.target.rival,v.target.plan])).toEqual([
+    ['Bruno & Alba','patient_defense'],['Santi & Clara','patient_defense'],
+  ]);
+  expect(crownMentorVisits(state,'kiln',santi,'left',choices[0]!.target)).toEqual([choices[0]]);
+  const unplayed:DeltaState={...state,world:{...state.world!,rivals:Object.fromEntries(
+    Object.entries(state.world!.rivals).filter(([rival])=>rival!=='Bruno & Alba'),
+  )}};
+  expect(crownMentorVisits(unplayed,'kiln',santi,'left').map(v=>v.target.rival)).toEqual(['Santi & Clara']);
+  expect(crownMentorVisits(state,'kiln',{...santi,champion:true},'left')).toEqual([]);
 });

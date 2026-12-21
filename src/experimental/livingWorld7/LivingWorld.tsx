@@ -298,6 +298,7 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
   // Ephemeral setup choice only. A club change or a stale choice may not
   // overwrite eligibility or change the actual career record.
   const [mentorOpponent, setMentorOpponent] = useState<{club:number; rival:string}>();
+  const [crownMentorOpponent,setCrownMentorOpponent]=useState<{club:number;career:number;seq:number;rival:string}>();
   const book = useRef<HTMLElement>(null);
   function reviewMentorRival(club: number, rival: string, keyboard: boolean) {
     setMentorOpponent({club,rival});
@@ -425,8 +426,11 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
           const sweep = !locked && cleanSweep(state, club.index);
           const invitation = isOpen && club.status === 'won' && !disabled && mentorInvitations && onExhibition &&
             clubExhibitionEnabled(exhibitSearch ?? '') ? mentorReturn(state, club.index) : undefined;
-          const crownLesson = isOpen && club.status==='won' && !disabled
-            ? crownMentorChoices?.visits.find(visit=>visit.club===club.index && visit.school===club.school.id) : undefined;
+          const crownLessons = isOpen && club.status==='won' && !disabled
+            ? crownMentorChoices?.visits.filter(visit=>visit.club===club.index && visit.school===club.school.id) ?? [] : [];
+          const reviewedRival = crownMentorOpponent?.club===club.index && crownMentorOpponent.career===state.athlete.createdAtMs &&
+            crownMentorOpponent.seq===state.matchSeq ? crownMentorOpponent.rival : undefined;
+          const crownLesson = crownLessons.find(visit=>visit.target.rival===reviewedRival) ?? crownLessons[0];
           return (
             <li key={club.index} data-status={club.status} data-school={club.school.id} data-testid={`lw-club-${club.index}`}>
               <ClubHead locked={locked} open={isOpen} onToggle={() => setOpenClub(isOpen ? -1 : club.index)}>
@@ -477,13 +481,26 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
                     : t('Title earned. Clinching score not recorded here.', 'Титул взят. Счёт решающего сета здесь не записан.')}
                 </p>}
                 {club.status !== 'locked' && <ClubMentor index={club.index} ru={ru} />}
-                {crownLesson && crownMentorChoices && <button type="button" className="x2-btn is-small lw-action-btn"
-                  style={{minHeight:44}} data-testid={`lw-crown-mentor-plan-${crownLesson.school}`}
-                  data-rival={crownLesson.target.rival} data-plan={crownLesson.target.plan}
-                  onClick={event=>crownMentorChoices.open(crownLesson,event.detail===0)}>
-                  {t(`Prepare ${PLAN_LABELS[ru?'ru':'en'][crownLesson.target.plan]} vs ${crownLesson.target.rival}`,
-                    `Подготовка против ${crownLesson.target.rival}: ${PLAN_LABELS[ru?'ru':'en'][crownLesson.target.plan]}`)}
-                </button>}
+                {crownLesson && crownMentorChoices && <>
+                  {crownLessons.length>1 && <label className="lw-mentor-opponent">
+                    {t('Choose a familiar pair for this lesson', 'Выберите знакомую пару для этого урока')}
+                    <select data-testid={`lw-crown-mentor-pair-${crownLesson.school}`} style={{minHeight:44}}
+                      value={crownLesson.target.rival} onChange={event=>{
+                        const selected=event.target.value;
+                        if (crownLessons.some(visit=>visit.target.rival===selected))
+                          setCrownMentorOpponent({club:club.index,career:state.athlete.createdAtMs,seq:state.matchSeq,rival:selected});
+                      }}>
+                      {crownLessons.map(visit=><option key={visit.target.rival} value={visit.target.rival}>{visit.target.rival}</option>)}
+                    </select>
+                  </label>}
+                  <button type="button" className="x2-btn is-small lw-action-btn"
+                    style={{minHeight:44}} data-testid={`lw-crown-mentor-plan-${crownLesson.school}`}
+                    data-rival={crownLesson.target.rival} data-plan={crownLesson.target.plan}
+                    onClick={event=>crownMentorChoices.open(crownLesson,event.detail===0)}>
+                    {t(`Prepare ${PLAN_LABELS[ru?'ru':'en'][crownLesson.target.plan]} vs ${crownLesson.target.rival}`,
+                      `Подготовка против ${crownLesson.target.rival}: ${PLAN_LABELS[ru?'ru':'en'][crownLesson.target.plan]}`)}
+                  </button>
+                </>}
                 {invitation && onExhibition && <MentorReturn state={state} club={club.index} view={invitation}
                   t={t} ru={ru} host={exhibitHost ?? ''} search={exhibitSearch ?? ''} allowSide={exhibitSide} onOpen={onExhibition} onOpenChapter={onOpenChapter} disciplines={mentorDisciplines}
                   rivalChoice={mentorOpponent?.club===club.index ? mentorOpponent.rival : undefined}
