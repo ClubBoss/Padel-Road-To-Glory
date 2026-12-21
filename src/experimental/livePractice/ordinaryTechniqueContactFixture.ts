@@ -1,0 +1,68 @@
+import type { Ball } from './ball';
+import { PracticePoint, type Aim, type Build, type PracticeEvent, type RacketVersion } from './simulation';
+import { fullStamina } from './unifiedStamina';
+
+type Actor = PracticePoint['athletes'][number];
+type Strike = NonNullable<Actor['stroke']>;
+type Location = Pick<Actor, 'x' | 'z'>;
+type StrokeEvent = Extract<PracticeEvent, { kind: 'stroke' }>;
+
+export interface AuthoredContact {
+  seed: number;
+  ball: Ball;
+  places: readonly [Location, Location, Location, Location];
+  action: Strike['action'];
+  preparation?: number;
+  power?: number;
+  stamina?: number;
+}
+type Commitment = { explicit: true; aim?: Aim };
+
+/**
+ * Controlled engine fixture only. Starts after an ordinary serve and immediately before
+ * collision. This drives actual reach, contact and outgoing flight, but is intentionally
+ * not a whole-point replay, legitimate athlete unlock, or measure of usage frequency.
+ */
+export function playAuthoredContact(
+  fixture: AuthoredContact,
+  version: RacketVersion,
+  overrides: Pick<Build, 'progression' | 'techniqueLoadoutV1'>,
+  manual?: Commitment,
+) {
+  const point = new PracticePoint('serve', fixture.seed, { near:'balanced', far:'balanced' },
+    { alex:{ power:fixture.power ?? 7, agility:5, control:5, ...overrides } },
+    'near', { server:'mia', deuce:true, attempt:1 }, version,
+    undefined, { version:1, far:['all_rounder','defensive_retriever'] }, fullStamina());
+  point.tick = 179;
+  point['lastHit'] = 141;
+  point['serveState']!.phase = 'flight';
+  point['serveState']!.settled = true;
+  Object.assign(point.ball, fixture.ball);
+  point.athletes.forEach((actor,i) => Object.assign(actor, fixture.places[i],
+    { vx:0, vz:0, stroke:null, staminaV1:fixture.stamina ?? .88, travel:8 }));
+  point.athletes[0]!.stroke = { action:fixture.action, start:175, impact:180, end:195,
+    madeContact:false, preparation:fixture.preparation ?? .7, ...(manual ? { explicit:true } : {}) };
+  if (manual?.aim) {
+    point['aimIntent'] = manual.aim;
+    point['aimUntil'] = 180;
+  }
+  point.step(null);
+  const isContact = (e: PracticeEvent): e is StrokeEvent => e.kind === 'stroke';
+  const own = point.events.filter(isContact).find(e => e.actor==='alex');
+  if (!own) throw new Error('Authored input did not make a reachable contact through step');
+  const launch = { vx:point.ball.vx, vy:point.ball.vy, vz:point.ball.vz };
+  const rivalReply = (e: PracticeEvent): e is StrokeEvent =>
+    isContact(e) && (e.actor==='mia' || e.actor==='leo') && e.tick>own.tick;
+  while(!point.result && point.tick<380 && !point.events.some(rivalReply)) point.step(null);
+  return {
+    own, launch, result:point.result,
+    reply:point.events.find(rivalReply),
+    bounce:point.events.find(e=>e.kind==='surface' && e.surface==='floor' && e.tick>own.tick),
+  };
+}
+
+export const flatDriveContact: AuthoredContact = {
+  seed:16, action:'forehand',
+  ball:{x:-1.9,y:.91,z:7.15,vx:-1.4,vy:1.6,vz:11.4,hitter:'far',bounced:true,offGlass:false},
+  places:[{x:-2,z:7.44},{x:2,z:4.9},{x:-2.5,z:-5},{x:1.3,z:-3.2}],
+};
