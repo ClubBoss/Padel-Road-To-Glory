@@ -1,3 +1,4 @@
+import { captureLocalePreparation, localePreparationNamespace, unmodifiedLocaleClick, validLocalePreparation } from './localePreparation';
 import { netRushWarmup } from '../livePractice/netRushWarmup';
 import { staminaCareerEnabled } from '../livePractice/unifiedStamina';
 import { nextOrdinaryRacketTuning } from '../liveSettlement/deltaAdapter';
@@ -378,7 +379,15 @@ export function WaveX2CareerView({
   const [gearReturn, setGearReturn] = useState<{ model: ModelId; career: number; seq: number; frontier: number; rival: string; champion: boolean; titleLive?: true; purchaseIndex?: number; purchaseReviewId?: number; keyboard?: boolean }>();
   const quickBusy = useRef(false);
   const [glassKitReturn, setGlassKitReturn] = useState<{ target: PreparationTarget; fitting: KitFitting }>();
-  const [choice, setChoice] = useState<MatchChoice>();
+  const [localeOpening] = useState(() => {
+    if (!staminaCareer || typeof window === 'undefined' || onReopen || problemText) return;
+    const key = localePreparationNamespace(presentationNamespace, document.referrer, window.location.href);
+    if (key) return { key, target: validLocalePreparation(state, readPreparationTarget(key)) };
+  });
+  // Read in the initializer but consume after mount, so both Strict Mode initializers agree.
+  useEffect(() => { if (localeOpening) writePreparationTarget(localeOpening.key); }, [localeOpening]);
+  const [choice, setChoice] = useState<MatchChoice | undefined>(() => localeOpening?.target
+    ? { kind:'ordinary', name:localeOpening.target.rival } : undefined);
   const [openArena, setOpenArena] = useState(false);
   const homeMoveRequest = useRef<HomeMoveRequest & { namespace: string } | undefined>(undefined);
   const developmentPreparationEnabled = Boolean(clubhouse && nextTrainingUx && continuousCareerRoutes && integrity &&
@@ -392,9 +401,11 @@ export function WaveX2CareerView({
     ? preparationChoice(state, preparation, developmentPreparationEnabled, postCrownLive) : undefined;
   // The restored hint is the current preparation on the first render, so its own validity check decides.
   const [carryNotice, setCarryNotice] = useState(() => returnNotice(state, carriedPreparation, Boolean(preparedChoice)));
+  const keptLocaleOpening = choice?.kind === 'ordinary' && choice.name === localeOpening?.target?.rival &&
+    state.matchSeq === localeOpening.target.seq && state.cleared === localeOpening.target.frontier;
   const [courtSide, setCourtSide] = useState<'left' | 'right' | undefined>(() =>
-    courtSideEnabled && preparedChoice ? preparation?.side : undefined);
-  const [plan, setPlan] = useState<MatchPlan>(() => state.draft?.plan
+    courtSideEnabled ? (localeOpening?.target ? localeOpening.target.side : preparedChoice ? preparation?.side : undefined) : undefined);
+  const [plan, setPlan] = useState<MatchPlan>(() => state.draft?.plan ?? localeOpening?.target?.plan
     ?? ((preserveRematchPlan || preparation?.development) && preparedChoice ? preparation?.plan : undefined) ?? 'balanced');
   const intent = integrity ? matchIntent(state, choice, postCrownLive) : undefined;
   // Carry is only a default for Matchday and the explicitly relabeled Home action.
@@ -444,12 +455,12 @@ export function WaveX2CareerView({
   useEffect(() => {
     if (preparationNamespace && preparation && !preparedChoice &&
        (preparation.development ? developmentPreparationEnabled : rematchPreparation)) {
-      if ((preserveRematchPlan || preparation.development) && preparation.plan && !state.draft) setPlan('balanced');
-      if (preparation.development && !state.draft) setCourtSide(undefined);
+      if ((preserveRematchPlan || preparation.development) && preparation.plan && !state.draft && !keptLocaleOpening) setPlan('balanced');
+      if (preparation.development && !state.draft && !keptLocaleOpening) setCourtSide(undefined);
       writePreparationTarget(preparationNamespace);
       setPreparation(undefined);
     }
-  }, [preparationNamespace, preparation, preparedChoice, preserveRematchPlan, state.draft, developmentPreparationEnabled, rematchPreparation]);
+  }, [preparationNamespace, preparation, preparedChoice, preserveRematchPlan, state.draft, developmentPreparationEnabled, rematchPreparation, keptLocaleOpening]);
 
   // Mirror after every commit, so a cleared, used or replaced hint never comes back on return.
   useEffect(() => { mirrorReturnCarry(preparationNamespace); });
@@ -504,7 +515,7 @@ export function WaveX2CareerView({
     }
   }
 
-  const optedInToLocalSetup = useRef(false);
+  const optedInToLocalSetup = useRef(Boolean(localeOpening?.target));
   function selectMatchdayPlan(nextPlan: MatchPlan) {
     optedInToLocalSetup.current = true;
     setPlan(nextPlan);
@@ -2071,7 +2082,16 @@ export function WaveX2CareerView({
           >
             {muted ? <VolumeX size={16} aria-hidden="true" /> : <Volume2 size={16} aria-hidden="true" />}
           </button>}
-          <a className="x2-icon-btn" href={languageHref} aria-label={t('Switch to Russian', 'Переключиться на английский')}>{ru ? 'EN' : 'RU'}</a>
+          <a className="x2-icon-btn" href={languageHref} aria-label={t('Switch to Russian', 'Переключиться на английский')}
+            onClick={event => {
+              if (!staminaCareer || !unmodifiedLocaleClick(event)) return;
+              const key = localePreparationNamespace(presentationNamespace, window.location.href, event.currentTarget.href);
+              if (!key) return;
+              const target = tab === 'matchday' && reviewRouteAvailable() && !openArena && !academyVisit &&
+                !universePrep && !trialPick && !quickBusy.current && !matchdayKitWrite.current
+                ? captureLocalePreparation(state, choice, plan, courtSideEnabled ? courtSide : undefined) : undefined;
+              writePreparationTarget(key, target);
+            }}>{ru ? 'EN' : 'RU'}</a>
         </div>
       </header>
 
