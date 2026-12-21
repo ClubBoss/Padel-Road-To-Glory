@@ -166,8 +166,8 @@ it('shows the whole Live build for an owned swap, without passing off a preview 
   const props = {state:equipped, gearMatch:target, clubhouse:true, detailedKitTotals:true, convergenceGearRanks:{power:2}};
   for (const [locale, t] of [[false, en], [true, ru]] as const) {
     const view = gear({...props,ru:locale,t});
-    expect(view).toContain(locale ? 'Параметры Live: надето → если надеть' : 'Live build: worn → if equipped');
-    expect(view).toMatch(/wx-compare-values[\s\S]*?<dd>[6-9][\d.]* → <b>[6-9][\d.]*<\/b>/);
+    expect(view).toContain(locale ? 'Параметры для Live: надето → если надеть' : 'Live inputs: worn → if equipped');
+    expect(view).toMatch(/wx-compare-values[\s\S]*?growth-comparison-power[\s\S]*?<span>[6-9][\d.]* → <b>[6-9][\d.]*<\/b>/);
     expect(view).toContain('data-kit-status="review"');
     expect(gear({...props,clubhouse:false})).not.toContain('wx-compare-kit-label');
     expect(gear({...props, state:{...equipped,draft:{} as NonNullable<typeof state.draft>}}))

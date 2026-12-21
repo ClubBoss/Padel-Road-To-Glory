@@ -19,7 +19,7 @@ describe('A permanent point has an explicit, truthful, optional review', () => {
     expect(p).toMatchObject({ axis:'control', current:5, after:6, remaining:0, angleAfter:'learn-no-point' });
     expect(JSON.stringify(earned)).toBe(before);
     const html=renderToStaticMarkup(<PointAllocationReview choice={p} onInvest={noop} onKeep={noop} t={text} />);
-    expect(html).toContain('Control: permanent rank 5 → 6');
+    expect(html).toContain('Control: development rank 0 → 1');
     expect(html).toContain('0 development points left');
     expect(html).toContain('Learn Soft Angle for free');
     expect(html).toContain('Equipping still needs a free point');
@@ -51,7 +51,7 @@ describe('A permanent point has an explicit, truthful, optional review', () => {
     expect(p.kit).toBeCloseTo(0.845,8);
     expect(p).toMatchObject({ current:6, after:7, remaining:0, finalPoint:true, angleAfter:'needs-point' });
     const html=renderToStaticMarkup(<PointAllocationReview choice={p} onInvest={noop} onKeep={noop} t={text} />);
-    expect(html).toContain('Gear bonus +0.845 unchanged');
+    expect(html).toContain('Worn kit bonus +0.845 unchanged');
     expect(html).toContain('This build will have no free point left to equip Soft Angle');
     const active={...cap,ranks:{...cap.ranks,power:2},activeAngle:true};
     const allowed=pointAllocationPreview(active,equipped,'endurance')!;

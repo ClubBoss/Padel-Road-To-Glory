@@ -3,6 +3,7 @@ import { allocate, angleAccess, availableSp, level, netRushAccess, permanentRank
 import { archiveBonus } from '../bplus/archive';
 import type { DeltaState } from '../w19/deltaEngine';
 import type { T } from './waveX2Model';
+import { GrowthComparison, growthComparison } from './GrowthComparison';
 
 const names = {
   power: ['Power','Сила'], agility: ['Agility','Ловкость'],
@@ -26,7 +27,11 @@ export function pointAllocationPreview(rpg: RpgState, delta: DeltaState, axis: A
   const base = axis === 'endurance' ? 0 : delta.athlete.axes[axis];
   const kit = axis === 'endurance' ? 0 : archiveBonus(delta.archive?.equipped ?? {})[axis];
   const remaining = availableSp(next);
-  return { axis, current: base + permanentRank(rpg, axis), after: base + permanentRank(next, axis),
+  const rankBefore = permanentRank(rpg, axis), rankAfter = permanentRank(next, axis);
+  return { axis, current: base + rankBefore, after: base + rankAfter,
+    rankBefore, rankAfter,
+    comparison: axis === 'endurance' || !delta.archive ? undefined
+      : growthComparison({ axis, base, beforeRank: rankBefore, afterRank: rankAfter, beforeKit: kit }),
     kit, remaining, finalPoint: remaining === 0 && level(next) === thresholds.length,
     angleBefore: angleStatus(rpg), angleAfter: angleStatus(next),
     unlocksNetRush: !netRushAccess(rpg) && netRushAccess(next), netRushLearned: next.learnedNetRush === true,
@@ -43,8 +48,8 @@ export function PointAllocationReview({ choice, t, onInvest, onKeep, onReviewTec
   detailId?: string;
 }) {
   const name = t(names[choice.axis][0], names[choice.axis][1]);
-  const rank = t(`${name}: permanent rank ${choice.current} → ${choice.after}`,
-    `${name}: постоянный ранг ${choice.current} → ${choice.after}`);
+  const rank = t(`${name}: development rank ${choice.rankBefore} → ${choice.rankAfter}`,
+    `${name}: ранг развития ${choice.rankBefore} → ${choice.rankAfter}`);
   const angle = choice.angleAfter === choice.angleBefore ? undefined : {
     locked: undefined, equipped: undefined,
     'learn-no-point': choice.finalPoint
@@ -79,7 +84,8 @@ export function PointAllocationReview({ choice, t, onInvest, onKeep, onReviewTec
   return <div className="legacy-point-review" data-testid="allocate-review">
     <div role="status" id={detailId} className="legacy-point-detail">
       <strong>{rank}</strong>
-      <small>{kit !== 0 && <>{t(`Gear bonus ${signedKit} unchanged`, `Бонус экипировки ${signedKit} не изменится`)} · </>}
+      {choice.comparison && <GrowthComparison comparison={choice.comparison} t={t} />}
+      <small>{!choice.comparison && kit !== 0 && <>{t(`Gear bonus ${signedKit} unchanged`, `Бонус экипировки ${signedKit} не изменится`)} · </>}
         {choice.remaining === 1 ? t('1 development point left','Останется 1 очко развития')
           : t(`${choice.remaining} development points left`, `Остаток очков развития: ${choice.remaining}`)}</small>
       <small>{t('Investing is permanent. You can keep the point and still play or train.',

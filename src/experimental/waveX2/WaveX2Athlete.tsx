@@ -1,3 +1,4 @@
+import { GrowthComparison, growthComparison, growthComparisonScope } from './GrowthComparison';
 import type { AthleteKitColor } from './athleteDisplayName';
 import { focusKitFitting } from './kitFocus';
 import { DevelopmentJourney } from './JourneyGoalsCard';
@@ -639,15 +640,17 @@ export function WaveX2Athlete({
                       } : {})}>
                       {clubhouse && kit && <KitComparisonStage slot={m.slot} worn={equippedId} alternative={m.id} t={t}/>}
                       {showWholeKit && <p className="x2-small" data-testid="wx-compare-kit-label">{t(
-                        'Live build: worn → if equipped', 'Параметры Live: надето → если надеть',
-                      )}</p>}
+                        'Live inputs: worn → if equipped', 'Параметры для Live: надето → если надеть',
+                      )}. {growthComparisonScope(t)}</p>}
                       <dl data-testid="wx-compare-values" style={{ display:'grid', gridTemplateColumns:'repeat(3,minmax(0,1fr))', gap:4, marginBlock:8 }}>
                         {DELTA_AXES.map(a => {
-                          const trained = perm[a] + (convergenceGearRanks?.[a] ?? 0);
-                          const before = currentKit ? trained + currentKit[a] : (equippedId ? archiveModel(equippedId).bonus[a] : 0);
-                          const after = comparedKit ? trained + comparedKit[a] : m.bonus[a];
+                          const build = currentKit && comparedKit ? growthComparison({
+                            axis: a, base: perm[a], beforeRank: convergenceGearRanks?.[a] ?? 0,
+                            beforeKit: currentKit[a], afterKit: comparedKit[a],
+                          }) : undefined;
+                          const before = equippedId ? archiveModel(equippedId).bonus[a] : 0;
                           return <div key={a}><dt>{AXIS[lang][a]}</dt><dd>
-                            {gearValue(before)} → <b>{gearValue(after)}</b>
+                            {build ? <GrowthComparison comparison={build} t={t} compact /> : <>{gearValue(before)} → <b>{gearValue(m.bonus[a])}</b></>}
                             {detailedKitTotals && <small style={{display:'block'}} data-testid={`wx-compare-delta-${a}`}>{signedGear(comparison.deltas[a])}</small>}
                           </dd></div>;
                         })}
