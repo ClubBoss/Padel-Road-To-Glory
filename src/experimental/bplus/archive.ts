@@ -66,6 +66,7 @@ export interface ArchiveProgress {
   revision: number;
   racketChoiceV1?: RacketChoiceV1;
   equipmentMastery?: 1;
+  outfitStyles?: 1;
   ppHalf: number;
   carryHalf: number;
   // Stable candidate only: one compact eligibility bit per actually settled set.
@@ -221,11 +222,11 @@ export function equipArchiveModel(s: DeltaState, id: ModelId, revision: number):
   return { ...s, archive: { ...p, revision: revision + 1, equipped: { ...p.equipped, [slot]: id } } };
 }
 
-export function initEquipmentMastery(s:DeltaState):DeltaState {
+export function initEquipmentMastery(s:DeltaState, outfitStyles = false):DeltaState {
   const p=s.archive;
   // The profile arms only during fresh career construction before any draw.
   return !p || p.mode!=='sport-stable' || s.matchSeq!==0 || s.txSeq!==0 || s.draft || p.cases.length || p.equipmentMastery
-    ? s : {...s,archive:{...p,equipmentMastery:1}};
+    ? s : {...s,archive:{...p,equipmentMastery:1,...(outfitStyles?{outfitStyles:1 as const}:{})}};
 }
 
 function nativeMilestones(s: DeltaState): Set<string> {
@@ -270,6 +271,7 @@ export function validArchive(s: DeltaState): boolean {
   const prov = s.athlete.economy.legacyProvenance;
   let replay = freshArchive(p.mode);
   const mastery=p.equipmentMastery;
+  if (p.outfitStyles !== undefined && (p.outfitStyles !== 1 || mastery !== 1)) return false;
   if(mastery!==undefined){
     if(mastery!==1 || p.mode!=='sport-stable' || !isExpandedLedger(s.athlete.economy) || prov) return false;
     replay={...replay,equipmentMastery:1};

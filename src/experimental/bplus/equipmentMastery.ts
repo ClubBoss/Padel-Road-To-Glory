@@ -2,12 +2,17 @@ import type { PrimaryAxes } from '../../core/types';
 import type { ArchiveCase, ArchiveLoadout, ArchiveProgress, ArchiveTier, ModelId } from './archive';
 
 export const EQUIPMENT_MASTERY_DB_SUFFIX = '_equipment_mastery_auto_test_v1';
+export const OUTFIT_STYLES_DB_SUFFIX = '_outfit_styles_alpha_v1';
 export const EQUIPMENT_MASTERY_THRESHOLDS = [0,1,3,6,10] as const;
 const RATES = [0,4,7,9,10] as const;
 export type ChestReceipt={version:1; bonusPpHalf:number; pricePpHalf:number};
 export function equipmentMasteryEnabled(path:string,host:string,query:URLSearchParams) {
   return path==='/playtest' && (host==='127.0.0.1'||host==='localhost'||host==='[::1]') &&
     query.getAll('equipment-mastery').length===1 && query.get('equipment-mastery')==='1';
+}
+export function outfitStylesEnabled(path:string,host:string,query:URLSearchParams) {
+  return equipmentMasteryEnabled(path,host,query) && ['closedAlpha1','world7','career8','outfitStyles1'].every(flag =>
+    query.getAll(flag).length===1 && query.get(flag)==='1');
 }
 export function masteryChest(tier:ArchiveTier,earned:boolean,roll:number):ChestReceipt {
   return {version:1,

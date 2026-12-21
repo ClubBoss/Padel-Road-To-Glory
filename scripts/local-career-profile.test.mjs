@@ -220,6 +220,19 @@ describe('exact local career artifact preview', () => {
     expect(run.stdout).toContain('Isolated Equipment Mastery save');
   });
 
+  it('arms outfit styles only in their separately flagged, exact loopback preview', () => {
+    const base = {profile:'full', staminaCareer:true, careerMastery:true, closedAlpha:true, equipmentMastery:true};
+    expect(localCareerUrl(base).searchParams.has('outfitStyles1')).toBe(false);
+    expect(() => localCareerUrl({...base,closedAlpha:false,outfitStyles:true})).toThrow(/closed-alpha/);
+    expect(() => localCareerUrl({...base,equipmentMastery:false,outfitStyles:true})).toThrow(/equipment-mastery/);
+    const args = ['--profile=full','--stamina-career','--career-mastery','--closed-alpha','--equipment-mastery','--outfit-styles'];
+    const run = cli([...args,'--preview',`--html-sha256=${exactHash}`]);
+    expect(run.status,run.stderr).toBe(0);
+    expect(run.stdout).toContain(localCareerUrl({...base,outfitStyles:true,port:5934}).href);
+    expect(run.stdout).toContain('Isolated Outfit Styles test');
+    expect(cli(args).stderr).toMatch(/requires --preview/);
+  });
+
   it('starts element training only on its isolated exact local career preview', () => {
     const baseline={port:5500,profile:'full',staminaCareer:true,careerMastery:true};
     const flags=['--profile=full','--stamina-career','--career-mastery','--port=5500','--element-training'];
