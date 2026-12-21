@@ -220,6 +220,19 @@ describe('exact local career artifact preview', () => {
     expect(run.stdout).toContain('Isolated Equipment Mastery save');
   });
 
+  it('gates Flat Drive to a sealed, separate Closed Alpha launch', () => {
+    const base = {profile:'full',staminaCareer:true,careerMastery:true,closedAlpha:true};
+    expect(localCareerUrl(base).searchParams.has('flatDrive1')).toBe(false);
+    expect(() => localCareerUrl({...base,closedAlpha:false,flatDrive:true})).toThrow(/closed-alpha/);
+    expect(() => localCareerUrl({...base,equipmentMastery:true,flatDrive:true})).toThrow(/other challenger/);
+    const args=['--profile=full','--stamina-career','--career-mastery','--closed-alpha','--flat-drive'];
+    expect(cli(args).stderr).toMatch(/requires --preview/);
+    const run=cli([...args,'--preview',`--html-sha256=${exactHash}`]);
+    expect(run.status,run.stderr).toBe(0);
+    expect(run.stdout).toContain(localCareerUrl({...base,flatDrive:true,port:5936}).href);
+    expect(run.stdout).toContain('Isolated Flat Drive test');
+  });
+
   it('arms outfit styles only in their separately flagged, exact loopback preview', () => {
     const base = {profile:'full', staminaCareer:true, careerMastery:true, closedAlpha:true, equipmentMastery:true};
     expect(localCareerUrl(base).searchParams.has('outfitStyles1')).toBe(false);
