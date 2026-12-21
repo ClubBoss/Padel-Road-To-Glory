@@ -627,3 +627,27 @@
   overflow-wrap: anywhere;
 }
 .living-first-live-help li + li { margin-top: 6px; }
+
+/* First-set help uses the spare programme header cell, ahead of the action rails.
+   Keep the real match stakes full-width and leave ordinary Play where it was. */
+.living-matchday .match-program.has-first-live-help {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(112px, 39%);
+  align-items: start;
+}
+.living-matchday .match-program.has-first-live-help > .x2-match-stakes,
+.living-matchday .match-program.has-first-live-help > .living-first-live-help[open] {
+  grid-column: 1 / -1;
+}
+.living-matchday .match-program.has-first-live-help > .living-first-live-help {
+  color: var(--club-linen, var(--x2-text));
+  border: 1px solid var(--x2-line-strong);
+  border-radius: 8px;
+  background: #192627;
+}
+.living-matchday .match-program.has-first-live-help > .living-first-live-help > summary {
+  font-size: .78rem;
+  line-height: 1.2;
+  padding-block: 6px;
+  align-content: center;
+}

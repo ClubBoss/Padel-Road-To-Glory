@@ -526,8 +526,26 @@ export function WaveX2Matchday({
   const unopenedRegional = venueProgram && displayedVenue?.index === 1 && state.cleared === 1 &&
     !draft && !pending && !invalid && live && !isTitle && !tour && !state.trialPartner && !selection.elite &&
     FRONTIERS[1]?.ordinaryRivals.some(pair=>pair.name===rivalName);
+  const programStakes = <>
+    {clubStakes && <p className="x2-small x2-match-stakes" id="wx-club-match-stakes" aria-live="polite"
+      data-testid="wx-club-match-stakes">{clubStakes}</p>}
+    {arenaWinGoal && <p className="x2-small x2-match-stakes" id="wx-arena-win-progress">{arenaWinGoal}
+      {crownLiveChoice && <> · {t('A win in either mode counts toward Arena qualification.', 'Победа в любом режиме засчитывается в отборе на Арену.')}</>}
+    </p>}
+  </>;
+  const firstLiveGuide = firstLiveHelp ? <details className="living-first-live-help" data-testid="wx-first-live-help">
+      <summary data-testid="wx-first-live-help-toggle">{t('New to Live? Quick guide', 'Первый сет на корте? Краткая подсказка')}</summary>
+      <ul data-testid="wx-first-live-help-body">
+        <li>{t('Let Auto play while you watch. On court, Manual is optional.',
+          'Начните с автоигры и наблюдайте. Ручное управление на корте необязательно.')}</li>
+        <li>{t('In a rally, a ball that bounces on the court and then off the glass can still be returned before its second bounce.',
+          'В розыгрыше мяч, отскочивший от корта, а затем от стекла, можно вернуть до второго отскока от корта.')}</li>
+        {showSessionNote && <li>{t('Pause and leave if you need a break. You can resume from the saved score.',
+          'Если нужно прерваться, поставьте сет на паузу и выйдите. Позже продолжите с сохранённого счёта.')}</li>}
+      </ul>
+    </details> : undefined;
   const matchupProgram = <>
-      <header className={`x2-split${matchProgram ? " match-program" : ""}`} data-testid={matchProgram ? "wx-match-program" : undefined}>
+      <header className={`x2-split${matchProgram ? " match-program" : ""}${firstLiveGuide ? " has-first-live-help" : ""}`} data-testid={matchProgram ? "wx-match-program" : undefined}>
         <div>
           <span className="x2-eyebrow club-venue-eyebrow">
             {clubhouse && displayedVenue && DUET_CLUB_EMBLEMS[displayedVenue.index] && (
@@ -536,12 +554,10 @@ export function WaveX2Matchday({
             <span>{displayedVenue ? venueName(displayedVenue.name, ru) : t('Saved match', 'Сохранённый матч')}{!venueProgram && ` · ${t('Matchday', 'Матч')}`}</span>
           </span>
           <h2 className="x2-title" data-testid="wx-format-title">{formatTitle}</h2>
-          {clubStakes && <p className="x2-small x2-match-stakes" id="wx-club-match-stakes" aria-live="polite"
-            data-testid="wx-club-match-stakes">{clubStakes}</p>}
-          {arenaWinGoal && <p className="x2-small x2-match-stakes" id="wx-arena-win-progress">{arenaWinGoal}
-            {crownLiveChoice && <> · {t('A win in either mode counts toward Arena qualification.', 'Победа в любом режиме засчитывается в отборе на Арену.')}</>}
-          </p>}
+          {!firstLiveGuide && programStakes}
         </div>
+        {firstLiveGuide}
+        {firstLiveGuide && programStakes}
         {matchProgram ? (draft ? <span className="match-program-label">{t('Lineup saved', 'Состав сохранён')}</span> : null) : <span className="x2-chip x2-num" aria-label={t('Career wins and losses', 'Победы и поражения в карьере')}>
           <Trophy size={12} aria-hidden="true" />
           {state.wins}–{Math.max(0, state.matchSeq - state.wins)}
@@ -708,17 +724,6 @@ export function WaveX2Matchday({
             </button>
           ))}
         </div>}
-        {firstLiveHelp && <details className="living-first-live-help" data-testid="wx-first-live-help">
-          <summary data-testid="wx-first-live-help-toggle">{t('New to Live? Quick guide', 'Первый сет на корте? Краткая подсказка')}</summary>
-          <ul data-testid="wx-first-live-help-body">
-            <li>{t('Let Auto play while you watch. On court, Manual is optional.',
-              'Начните с автоигры и наблюдайте. Ручное управление на корте необязательно.')}</li>
-            <li>{t('In a rally, a ball that bounces on the court and then off the glass can still be returned before its second bounce.',
-              'В розыгрыше мяч, отскочивший от корта, а затем от стекла, можно вернуть до второго отскока от корта.')}</li>
-            {showSessionNote && <li>{t('Pause and leave if you need a break. You can resume from the saved score.',
-              'Если нужно прерваться, поставьте сет на паузу и выйдите. Позже продолжите с сохранённого счёта.')}</li>}
-          </ul>
-        </details>}
         <p className="x2-small" id={living ? 'living-plan-hint' : undefined} aria-live={living ? 'polite' : undefined} data-testid={living ? 'wx-tactic-hint' : undefined}>{freshMatchup ? <>
           <strong>{t('Your pair', 'Ваша пара')}:</strong> {LIVE_PLAN_HINT[lang][displayPlan]}<br />
           <span data-testid="wx-live-pair-style">{otherPlan}</span>
