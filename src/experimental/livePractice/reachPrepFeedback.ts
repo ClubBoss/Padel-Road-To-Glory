@@ -41,6 +41,15 @@ export function heldPreparationVisible(input: {
     Number.isFinite(input.preparation) && input.preparation! > 0;
 }
 
+/** The engine owns the mobility multiplier. The HUD only reports an active
+ * penalty during an actual Manual hold, never inferred from the meter. */
+export function a633HoldingSlowsMovement(input: {
+  career: boolean; held: boolean; preparationMobility?: number;
+}): boolean {
+  const value = input.preparationMobility;
+  return input.career && input.held && value !== undefined && Number.isFinite(value) && value > 0 && value < 1;
+}
+
 export function preparationTenth(preparation?: number): number | undefined {
   if (preparation === undefined || !Number.isFinite(preparation) || preparation < 0 || preparation > 1) return;
   return Math.round(preparation * 10);

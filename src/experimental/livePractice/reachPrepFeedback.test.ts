@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { a633CareerRiskVisible, heldPreparationAim, isA633CareerFeedback, heldPreparationVisible, preparationTenth, preparedOverheadContact, reachPrepCue, reachPrepFeedbackEnabled, visibleReachPrepCue } from './reachPrepFeedback';
+import { a633CareerRiskVisible, a633HoldingSlowsMovement, heldPreparationAim, isA633CareerFeedback, heldPreparationVisible, preparationTenth, preparedOverheadContact, reachPrepCue, reachPrepFeedbackEnabled, visibleReachPrepCue } from './reachPrepFeedback';
 import { practiceRehearsal, practiceRehearsalHref } from './practiceRehearsal';
-import { PracticePoint, RACKET_CONVERGENCE_V1 } from './simulation';
+import { fullStamina } from './unifiedStamina';
+import { PracticePoint, RACKET_CONVERGENCE_V1, RACKET_D23_STAMINA_A633_CAREER, replayPoint } from './simulation';
 
 describe('local reach and swing feedback', () => {
   it('requires one exact loopback opt-in on playtest and rejects incompatible flags', () => {
@@ -114,4 +115,36 @@ describe('frozen ordinary A633 career feedback only', () => {
       {pace:2},{menu:true},{priority:true},{hasRisk:false}])
       expect(a633CareerRiskVisible({...race,...denied})).toBe(false);
   });
+});
+
+it('reports the engine mobility penalty only during an admitted A633 Manual hold', () => {
+  const snapshot = {career:true, held:true, preparationMobility:0.85};
+  expect(a633HoldingSlowsMovement(snapshot)).toBe(true);
+  for (const invalid of [{career:false},{held:false},{preparationMobility:undefined},
+    {preparationMobility:NaN},{preparationMobility:1},{preparationMobility:0},
+    {preparationMobility:-1}]) {
+    expect(a633HoldingSlowsMovement({...snapshot,...invalid})).toBe(false);
+  }
+});
+
+it('observes held slowdown and cancellation in a served Unified Stamina point without altering its replay', () => {
+  const p = new PracticePoint('serve',16,undefined,undefined,'near',
+    {server:'mia',deuce:true,attempt:1},RACKET_D23_STAMINA_A633_CAREER,undefined,
+    {version:1,far:['all_rounder','defensive_retriever']},fullStamina());
+  const mobilityCue = () => a633HoldingSlowsMovement({
+    career:true,held:p.aimCommand?.phase==='holding',preparationMobility:p.athletes[0]?.preparationMobility,
+  });
+  while (!p.result && p.tick < 560 && !mobilityCue()) {
+    const held = p.tick > 145;
+    p.step(null,held?{x:-0.35,y:-0.7}:null,{held});
+  }
+  expect(mobilityCue()).toBe(true);
+  expect(p.athletes[0]?.stroke).toBeNull();
+  p.step({x:0.2,z:0},null,{held:false});
+  expect(mobilityCue()).toBe(false);
+  expect(p.authority).toBe('manual');
+  expect(p.athletes[0]?.preparationMobility).toBe(1);
+  while (!p.result && p.tick < 1800) p.step(null,null,{held:false});
+  expect(p.result).toBeDefined();
+  expect(replayPoint(p.replayData()).events).toEqual(p.events);
 });

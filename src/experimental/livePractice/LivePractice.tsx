@@ -12,7 +12,7 @@ import { isCombinedRpgMark } from './heroMasteryV1';
 import { d23RivalProfileBrief } from './d23RivalAdapter';
 import { gameOneChangeoverSummary, summarizeLivePoints, type LiveSetReadout } from './liveMatchReadout';
 import { readHighContrastCourt, writeHighContrastCourt } from './courtContrastPref';
-import { a633CareerRiskVisible, heldPreparationAim, isA633CareerFeedback, heldPreparationVisible, preparationTenth, preparedOverheadContact, reachPrepCue, reachPrepFeedbackEnabled, visibleReachPrepCue, type ReachPrepCue } from './reachPrepFeedback';
+import { a633CareerRiskVisible, a633HoldingSlowsMovement, heldPreparationAim, isA633CareerFeedback, heldPreparationVisible, preparationTenth, preparedOverheadContact, reachPrepCue, reachPrepFeedbackEnabled, visibleReachPrepCue, type ReachPrepCue } from './reachPrepFeedback';
 import { glassReturnActor, glassReturnName, mergeGlassReturnActor } from './glassReturnReadout';
 import { changeoverResumeDisposition, CHANGEOVER_PLANS } from '../liveSettlement/liveChangeover';
 import { styleForPlan } from './sportingSetup';
@@ -195,6 +195,7 @@ interface PracticeHud {
   reachHeld?: boolean;
   reachAim?: 'lob' | 'pressure';
   reachLevel?: number;
+  a633MoveSlowed?: boolean;
   a633Cancelled?: boolean;
   preparedOverhead?: ReturnType<typeof preparedOverheadContact>;
   wornRacketResult?: WornRacketContact;
@@ -714,7 +715,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       if (transferred.current || (!between && display.phase !== 'live' && display.phase !== 'ready')) return;
       if (clubhouseHud && between && closure) pausedClosureAt = performance.now();
       if (reachPrepTest) { reachPrepVisibleAfter = point.tick; a633CancelledAt = undefined; }
-      update({ phase: 'paused', authority: 'auto', ...(reachPrepTest ? { reachPrep: undefined, reachHeld: false, reachAim: undefined, reachLevel: undefined, a633Cancelled:false, preparedOverhead: undefined, rehearsalAimRisk: undefined } : {}),
+      update({ phase: 'paused', authority: 'auto', ...(reachPrepTest ? { reachPrep: undefined, reachHeld: false, reachAim: undefined, reachLevel: undefined, a633MoveSlowed: false, a633Cancelled:false, preparedOverhead: undefined, rehearsalAimRisk: undefined } : {}),
         ...(courtVenue ? { aimHolding: false, aimLabel: undefined, manualShot: !point.result && point.racketCommitment } : {}) });
       lastTime = null;
       playback.reset();
@@ -910,7 +911,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         const serveHandoff = clubhouseHud && spec && liveSet
           ? liveServeHandoff(liveSet.history.at(-1), spec, liveSet.winner) : undefined;
         // The first rendered score must use the same restored set as the points and server.
-        update({ ...INITIAL_HUD, cue: undefined, ...(reachPrepTest ? { reachPrep: undefined, reachHeld: false, reachAim: undefined, reachLevel: undefined, a633Cancelled:false, preparedOverhead: undefined, rehearsalAimRisk: undefined } : {}), result: undefined, matchWinner: undefined, phase: 'ready', scenario, changeover:undefined, changeoverPlan:recorder?.changeover?.plan, academyRun: opts.academyRun, academyResult: undefined, serveHandoff, gameBeat: undefined, rehearsalContact: undefined, wornRacketResult: undefined, rushPracticeApplied: undefined, pairReply: undefined, practiceBuildResult: undefined,
+        update({ ...INITIAL_HUD, cue: undefined, ...(reachPrepTest ? { reachPrep: undefined, reachHeld: false, reachAim: undefined, reachLevel: undefined, a633MoveSlowed: false, a633Cancelled:false, preparedOverhead: undefined, rehearsalAimRisk: undefined } : {}), result: undefined, matchWinner: undefined, phase: 'ready', scenario, changeover:undefined, changeoverPlan:recorder?.changeover?.plan, academyRun: opts.academyRun, academyResult: undefined, serveHandoff, gameBeat: undefined, rehearsalContact: undefined, wornRacketResult: undefined, rushPracticeApplied: undefined, pairReply: undefined, practiceBuildResult: undefined,
           ...readyHudScore(display, same, set?.games),
           ...(set && liveSet ? { set, firstPoint: !liveSet.history.length, manualShot: false, aimLabel: undefined, ...(activeVenue ? { aimHolding: false } : {}) } : {}) });
       }
@@ -1114,12 +1115,16 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             heldPreparationVisible({ phase:point.aimCommand?.phase, hasCurrentAim:Boolean(aimer.sample()), preparation:alex?.preparation });
           const reachAim = reachHeld ? heldPreparationAim(point.aimCommand?.aim?.y) : undefined;
           const reachLevel = reachHeld ? preparationTenth(alex?.preparation) : undefined;
+          const a633MoveSlowed = a633HoldingSlowsMovement({
+            career:reachPrepCareer, held:reachHeld, preparationMobility:alex?.preparationMobility,
+          });
           if (reachHeld || reachPrep === 'committed' || reachPrep === 'contact') a633CancelledAt = undefined;
           const a633Cancelled = a633CancelCue({tick:point.tick,cancelledAt:a633CancelledAt,active:eligible&&!display.changeover,
             phase:display.phase,priority:Boolean(display.cue && display.cue !== 'takeover'),commandPhase:point.aimCommand?.phase});
           if (display.reachPrep !== reachPrep || Boolean(display.reachHeld) !== reachHeld || display.reachAim !== reachAim ||
-              display.reachLevel !== reachLevel || Boolean(display.a633Cancelled)!==a633Cancelled)
-            update({ reachPrep, reachHeld, reachAim, reachLevel, a633Cancelled });
+              display.reachLevel !== reachLevel || Boolean(display.a633MoveSlowed)!==a633MoveSlowed ||
+              Boolean(display.a633Cancelled)!==a633Cancelled)
+            update({ reachPrep, reachHeld, reachAim, reachLevel, a633MoveSlowed, a633Cancelled });
         }
         // Automatic catch-up may drain several ticks. Don't let Alex's
         // incidental steps precede or mask recorded contact/point cues.
@@ -1439,7 +1444,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     committed: translated('Swing committed', 'Замах начат'),
     contact: translated('Ball reached', 'Контакт с мячом'),
   };
-  const pressureIntentInCopy = heldAimAck || clubhousePressureCopy;
+  const moveSlowed = reachHeld && hud.a633MoveSlowed;
+  const moveSlowedText = translated('Movement slowed', 'Движение замедлено');
+  const pressureIntentInCopy = reachPrepCareer || heldAimAck || clubhousePressureCopy;
   const holdAim = translated('Hold aim until contact', 'Держи прицел до удара');
   const swing = reachPrepTest
     ? translated('Tap to swing. Drag to prepare and aim. Return to center before the swing to cancel.',
@@ -1583,7 +1590,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
                   : translated('Rival set point', 'Сетбол соперников')}
               </span>
             )}
-            {hud.phase === 'live' && priority === 'aim' && authority === 'manual' && <span>{hud.aimLabel}</span>}
+            {hud.phase === 'live' && priority === 'aim' && authority === 'manual' && <span>{hud.aimLabel}
+              {moveSlowed && <span data-testid="a633-preparation-mobility"> · {moveSlowedText}</span>}</span>}
             {hud.phase === 'live' && priority === 'cue' && hud.cue && (
               <span className="live-practice-cue" data-tier={hud.cueTier ?? 'normal'} data-cue={(clubhouseHud || rushPractice) ? hud.cue : undefined}
                 data-glass-actor={recoveryActor} data-shot-actor={shotCueActor}>{recoveryActor ? `${glassReturnName(loadedSetup,recoveryActor,translated)} · ${t.recovery}`
@@ -1605,6 +1613,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             {showAimHoldCue && (
               <span className="live-aim-hold-cue" data-testid="live-aim-hold-cue" data-preparing={reachHeld || undefined}>
                 {reachHeld && <i className="live-reach-held-mark" data-testid="live-reach-held-preparation" aria-hidden="true" />}{reachMeter}
+                {moveSlowed && <span data-testid="a633-preparation-mobility">{moveSlowedText} · </span>}
                 {reachHeld && reachPrepTest ? translated('Center to cancel', 'В центр: отмена') : translated('Hold until hit', 'Держите до удара')}
               </span>
             )}
