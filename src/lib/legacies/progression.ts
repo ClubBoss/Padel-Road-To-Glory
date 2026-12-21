@@ -8,6 +8,7 @@ export type RpgState=Readonly<{
   claimedTraining:readonly string[]; learnedAngle:boolean; activeAngle:boolean;
   /** Integrated RPG candidate only (Air / Net Rush). Absent from every earlier save. */
   learnedNetRush?:true; activeNetRush?:true;
+  flatDrivePilotV1?:1; flatDriveOrdinaryMatch?:string; learnedFlatDrive?:true; activeFlatDrive?:true;
 }>;
 const zero=()=>({power:0,agility:0,control:0,endurance:0});
 export const freshRpg=():RpgState=>({version:1,xp:0,ranks:zero(),effort:zero(),sets:0,earnedSets:[],claimedTraining:[],learnedAngle:false,activeAngle:false});
@@ -19,7 +20,7 @@ export const ELEMENT_TRAINING_EFFORT_CAP=90;
 export const canTrainElementAtCap=(s:RpgState)=>level(s)===thresholds.length;
 export const elementSessionAxis=(id:unknown):ElementTrainingAxis|undefined=>
   typeof id==='string' ? /^\d+:earth:[1-9]\d*:(power|agility|control)$/.exec(id)?.[1] as ElementTrainingAxis|undefined : undefined;
-export const availableSp=(s:RpgState)=>level(s)-axes.reduce((n,k)=>n+s.ranks[k],0)-Number(s.activeAngle)-Number(s.activeNetRush===true);
+export const availableSp=(s:RpgState)=>level(s)-axes.reduce((n,k)=>n+s.ranks[k],0)-Number(s.activeAngle)-Number(s.activeNetRush===true)-Number(s.activeFlatDrive===true);
 export function creditSet(s:RpgState,{id,won}:{id:string;won:boolean}):RpgState {
   if(!id||s.earnedSets.includes(id))return s;
   return {...s,xp:s.xp+(won?12:10),sets:s.sets+1,earnedSets:[...s.earnedSets,id]};
@@ -32,6 +33,15 @@ export function creditTraining(s:RpgState,{id,axis,effort}:{id:string;axis:Axis;
 export const effortRank=(s:RpgState,axis:Axis)=> Number(s.effort[axis]>=30) + Number(s.effort[axis]>=90);
 export const permanentRank=(s:RpgState,axis:Axis)=>s.ranks[axis]+effortRank(s,axis);
 export const allocate=(s:RpgState,k:Axis):RpgState=>availableSp(s)>0?{...s,ranks:{...s.ranks,[k]:s.ranks[k]+1}}:s;
+export const flatDriveAccess=(s:RpgState)=>s.flatDrivePilotV1===1 &&
+  typeof s.flatDriveOrdinaryMatch==='string' && s.earnedSets.includes(s.flatDriveOrdinaryMatch) &&
+  permanentRank(s,'power')>=2;
+export const learnFlatDrive=(s:RpgState):RpgState=>flatDriveAccess(s)&&!s.learnedFlatDrive?{...s,learnedFlatDrive:true}:s;
+export function toggleFlatDrive(s:RpgState):RpgState {
+  if(s.flatDrivePilotV1!==1) return s;
+  if(s.activeFlatDrive){const {activeFlatDrive:_off,...rest}=s;return rest;}
+  return flatDriveAccess(s)&&s.learnedFlatDrive&&availableSp(s)>0?{...s,activeFlatDrive:true}:s;
+}
 export const angleAccess=(s:RpgState)=>s.sets>0&&permanentRank(s,'control')>0;
 export const learnAngle=(s:RpgState):RpgState=>angleAccess(s)?{...s,learnedAngle:true}:s;
 export const toggleAngle=(s:RpgState):RpgState=>s.activeAngle||(angleAccess(s)&&s.learnedAngle&&availableSp(s)>0)?{...s,activeAngle:!s.activeAngle}:s;

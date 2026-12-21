@@ -9,7 +9,7 @@ import { readCrownMastery, type CrownMastery } from '../livingWorld7/crownMaster
 import { readCrownSeries, type CrownSeries } from '../livingWorld7/postCrownSeries';
 import { validChangeover } from './liveChangeover';
 import { sawAthleteGlassReturn, sawLostRearGlassReturn } from './rearGlassSetback';
-import { axes, availableSp, angleAccess, creditSet, netRushAccess, type RpgState } from '../../lib/legacies/progression';
+import { axes, availableSp, angleAccess, creditSet, flatDriveAccess, netRushAccess, type RpgState } from '../../lib/legacies/progression';
 import { archiveTier } from '../bplus/archive';
 import { computeChecksum } from '../../adapters/storage/saveStorage';
 import { deserializeLiveCandidateDelta, deserializeDeltaWithExternalResult, serializeDelta } from '../w19/deltaStorage';
@@ -92,6 +92,25 @@ export interface CandidateSave {
   interrupted: { checkpoint: RecorderCheckpoint; finished?: LiveMatchRecord } | null;
 }
 
+const flatDriveRpgKeys = ['flatDrivePilotV1','flatDriveOrdinaryMatch','learnedFlatDrive','activeFlatDrive'] as const;
+const hasFlatDriveRpg = (rpg: unknown) => Boolean(rpg && typeof rpg === 'object' &&
+  flatDriveRpgKeys.some(key=>Object.hasOwn(rpg,key)));
+const hasFlatDriveSetup = (setup: unknown) => Boolean(setup && typeof setup === 'object' && Object.hasOwn(setup,'flatDrivePilotV1'));
+
+function validFlatDriveRpg(rpg: RpgState) {
+  if (!hasFlatDriveRpg(rpg)) return true;
+  return rpg.flatDrivePilotV1===1 &&
+    (!Object.hasOwn(rpg,'flatDriveOrdinaryMatch') || (typeof rpg.flatDriveOrdinaryMatch==='string' &&
+      /^[a-f0-9]{14}$/.test(rpg.flatDriveOrdinaryMatch) && rpg.earnedSets.includes(rpg.flatDriveOrdinaryMatch))) &&
+    (!Object.hasOwn(rpg,'learnedFlatDrive') || (rpg.learnedFlatDrive===true && flatDriveAccess(rpg))) &&
+    (!Object.hasOwn(rpg,'activeFlatDrive') || (rpg.activeFlatDrive===true && rpg.learnedFlatDrive===true));
+}
+function flatDriveWitness(rpg: RpgState | undefined, record: LiveMatchRecord): string | undefined {
+  return rpg?.flatDrivePilotV1===1
+    ? rpg.flatDriveOrdinaryMatch ?? (hasFlatDriveSetup(record.setup) ? record.matchId : undefined)
+    : undefined;
+}
+
 export function validRpg(s: RpgState | undefined): boolean {
   if (s === undefined) return true;
   const int = (x: unknown) => typeof x === 'number' && Number.isSafeInteger(x) && x >= 0;
@@ -102,7 +121,7 @@ export function validRpg(s: RpgState | undefined): boolean {
     typeof s.learnedAngle === 'boolean' && typeof s.activeAngle === 'boolean' &&
     (!s.activeAngle || s.learnedAngle && angleAccess(s)) &&
     (!Object.hasOwn(s,'learnedNetRush') || s.learnedNetRush === true) && (!Object.hasOwn(s,'activeNetRush') || s.activeNetRush === true) &&
-    (!s.activeNetRush || (s.learnedNetRush === true && netRushAccess(s))) && availableSp(s) >= 0);
+    (!s.activeNetRush || (s.learnedNetRush === true && netRushAccess(s))) && validFlatDriveRpg(s) && availableSp(s) >= 0);
 }
 
 export const candidateIdentity = (delta: DeltaState) => String(delta.athlete.createdAtMs);
@@ -140,8 +159,9 @@ export function applyCandidateLive(save: CandidateSave, record: LiveMatchRecord,
     (isIntegratedRpgMark(draft.heroMasteryV1) || (!hasHeroMasteryMark(draft) && !hasOpponentPolicyMark(draft)));
   const archive = offerPermitted && save.delta.archive && next.archive
     ? awardRacketChoiceV1(save.delta.archive,next.archive,next.matchSeq,record.matchId,record.setup.heroMasteryV1 === INTEGRATED_RPG_V5 ? 2 : 1) : next.archive;
+  const witness=flatDriveWitness(save.rpg,record);
   return { ...save, delta: archive === next.archive ? next : {...next,archive}, reservation: null, interrupted: null,
-    ...(save.rpg ? {rpg: creditSet(save.rpg, {id: record.matchId, won: outcome.winner === 'near'})} : {}),
+    ...(save.rpg ? {rpg: {...creditSet(save.rpg, {id: record.matchId, won: outcome.winner === 'near'}), ...(witness?{flatDriveOrdinaryMatch:witness}:{})}} : {}),
     result: { source: 'live', record, preparation, ...(save.rpg ? { preparationRpg: save.rpg } : {}), receipt: makeReceipt(save.delta, next, record, preparation, save.reservation) } };
 }
 
@@ -323,8 +343,13 @@ export const hasRawEquipmentMastery=(raw:string)=>{const parsed=rawPayload(raw);
   return [rawPayload(parsed?.delta),rawPayload(parsed?.result?.preparation)].some(x=>['equipmentMastery','outfitStyles','outfitPacing'].some(mark => Object.hasOwn(x?.archive??{},mark)));
 };
 
+export const hasRawFlatDrivePilot=(raw:string)=>{
+  const parsed=rawPayload(raw);
+  return [parsed?.rpg,parsed?.result?.preparationRpg].some(hasFlatDriveRpg) ||
+    [parsed?.result?.record?.setup,parsed?.interrupted?.finished?.setup].some(hasFlatDriveSetup);
+};
 export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCrownMastery = false, allowA633Career = false,
-  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false): CandidateSave | null {
+  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false): CandidateSave | null {
   try {
     const { payload, checksum } = JSON.parse(raw);
     if (typeof payload !== 'string' || computeChecksum(payload) !== checksum) return null;
@@ -342,6 +367,12 @@ export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCr
     if (misplacedOpponentPolicy(parsed) || hasHeroMasteryMark(parsed) || hasHeroMasteryMark(parsed?.interrupted) || hasHeroMasteryMark(parsed?.result)) return null;
     if (parsed.schema !== 'padel.disposable-career' || parsed.version !== 1 || typeof parsed.delta !== 'string') return null;
     const result: SavedResult | null = parsed.result;
+    const flatDriveActive=allowFlatDrive && allowStaminaCareer && allowCrownMastery && !allowA633Career && !allowElementTraining && !allowEquipmentMastery;
+    if (flatDriveActive ? parsed.rpg?.flatDrivePilotV1!==1 : hasRawFlatDrivePilot(raw)) return null;
+    if (result?.source==='live' && flatDriveActive &&
+        (result.preparationRpg?.flatDrivePilotV1!==1 ||
+         parsed.rpg?.flatDriveOrdinaryMatch!==flatDriveWitness(result.preparationRpg,result.record))) return null;
+
     const delta = result?.source === 'live'
       ? deserializeDeltaWithExternalResult(parsed.delta, state => validLiveResult(result, state, parsed.identity),true)
       : deserializeLiveCandidateDelta(parsed.delta);

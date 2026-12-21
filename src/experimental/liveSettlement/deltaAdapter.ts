@@ -3,7 +3,7 @@ import { alphaOutfitBonus } from '../bplus/alphaOutfits';
 import { masteryLoadoutBonus } from '../bplus/equipmentMastery';
 import { d23RivalPolicyForOrdinaryLive } from '../livePractice/d23RivalAdapter';
 import { BASE_RACKET_V1, isLiveRacketVariantV1, isRacketModelV2, racketVariantDelta, readRacketChoiceV1 } from '../bplus/racketChoiceV1';
-import { applyRpg, type RpgState } from '../../lib/legacies/progression';
+import { applyRpg, flatDriveAccess, masteryTier, permanentRank, type RpgState } from '../../lib/legacies/progression';
 import { hasHeroMasteryMark, INTEGRATED_RPG_V5, isMasteredRpgMark, isNamedOrdinaryPair } from '../livePractice/heroMasteryV1';
 import { hasOpponentPolicyMark } from '../livePractice/opponentPolicyV1';
 import { CONVERGENCE_SCALE, isIntegratedRpgSetup, sportingSetupFromCareer, validHeroMasterySetup, validStaminaCareerSetup, validOpponentPolicySetup, type SportingSetup } from '../livePractice/sportingSetup';
@@ -54,11 +54,22 @@ export function preparedLiveSetup(s: DeltaState, rpg?: RpgState):SportingSetup|n
       (s.cleared >= FRONTIERS.length && !isPostCrownOrdinaryLiveDraft(s)) || draft.arenaEvent || s.tour?.active) return null;
   const setup = sportingSetupFromCareer(s);
   const integrated = isIntegratedRpgSetup(draft);
-  const projected = setup && rpg ? applyRpg(setup, rpg, integrated, isMasteredRpgMark(draft.heroMasteryV1)) : setup;
+  let projected = setup && rpg ? applyRpg(setup, rpg, integrated, isMasteredRpgMark(draft.heroMasteryV1)) : setup;
   if (projected && hasHeroMasteryMark(draft) && (!rpg || !validHeroMasterySetup(projected,CONVERGENCE_SCALE))) return null;
   if (projected && hasOpponentPolicyMark(draft) && (!rpg || !validOpponentPolicySetup(projected,CONVERGENCE_SCALE) ||
       s.trialPartner || draft.partnerId !== s.athlete.selectedPartnerId)) return null;
   if (projected && !validStaminaCareerSetup(projected,CONVERGENCE_SCALE)) return null;
+  if (projected && rpg?.flatDrivePilotV1===1 && !s.archive.equipmentMastery && projected.progression &&
+      !draft.champion && !projected.bo3Leg && !draft.a633CareerV1 && draft.staminaCareerV1===1 &&
+      draft.heroMasteryV1===INTEGRATED_RPG_V5 && !s.trialPartner && !s.sportResearch &&
+      draft.partnerId===s.athlete.selectedPartnerId && isNamedOrdinaryPair(draft.frontierIndex,draft.rivalName)) {
+    const tier=rpg.activeFlatDrive && rpg.learnedFlatDrive && flatDriveAccess(rpg)
+      ? masteryTier(permanentRank(rpg,'power')) : undefined;
+    projected = {
+      ...projected, flatDrivePilotV1:1,
+      progression:{...projected.progression,...(tier===undefined?{}:{flatDrive:tier})},
+    } as SportingSetup; // The court donor independently declares and validates the frozen fields.
+  }
   const model = selectedLiveRacket(s,rpg,draft);
   if (projected && !model && s.archive.equipmentMastery && !draft.champion && !draft.a633CareerV1 &&
       draft.staminaCareerV1 === 1 && draft.heroMasteryV1 === INTEGRATED_RPG_V5 &&
