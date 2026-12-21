@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   creditSet, creditTraining, developmentBlock, developmentBudget, developmentSessionsEarned, freshRpg,
-  learnTechniqueV1, permanentRank, toggleTechniqueV1, validDevelopment, type RpgState,
+  learnTechniqueV1, level, availableSp, permanentRank, toggleTechniqueV1, validDevelopment, type RpgState,
 } from '../../lib/legacies/progression';
 import { incExtension } from '../incrementalV02/extension';
 import { createArchiveCareer } from '../v10g/sportFirst';
@@ -9,6 +9,9 @@ import { lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch } from '../w19/del
 import { MemoryAuthority } from '../liveSettlement/authority';
 import { CandidateCareer, type CandidateAction } from '../liveSettlement/candidateCareer';
 import { CANDIDATE_SLOT, decodeCandidate, encodeCandidate, wrapCandidate, type CandidateSave } from '../liveSettlement/candidateSave';
+import { CONVERGENCE_SCALE } from '../livePractice/sportingSetup';
+import { preparedLiveSetup } from '../liveSettlement/deltaAdapter';
+import { LiveMatchRecorder, verifyLiveRecord } from '../liveSettlement/record';
 import { athleteDevelopmentEnabled } from './athleteDevelopmentFlag';
 import { advancedGoal, developmentStatus, sessionsFor } from './development';
 import { TECHNIQUE_PROFILE_V1, techniqueTierV1 } from './techniqueRegistryV1';
@@ -102,7 +105,7 @@ function stage(n: number): CandidateSave {
     delta = settleDeltaMatch(lockDeltaTactic(prepareDeltaMatch(delta, false, 'balanced'), 'balanced'), 'balanced');
     rpg = creditSet(rpg, { id: (i + 1).toString(16).padStart(14, '0'), won: delta.wins > wins });
   }
-  return ext.reconcile({ ...save, ...wrapCandidate(delta), rpg: signed(rpg) });
+  return ext.reconcile({ ...save, ...wrapCandidate(delta), rpg: { ...signed(rpg), athleteDevelopmentV1: 1 } });
 }
 async function local(save: CandidateSave, athleteDevelopment = true) {
   const authority = new MemoryAuthority();
@@ -110,7 +113,7 @@ async function local(save: CandidateSave, athleteDevelopment = true) {
   const game = new CandidateCareer(authority, true, true, ext, true, false, {
     integratedRpgV1: true, integratedDepthPilot: true, staminaCareer: true, crownMastery: true, techniqueMastery: true, athleteDevelopment,
   });
-  return { game, write: async (a: CandidateAction) => game.write(await game.open(), a) };
+  return { game, authority, write: async (a: CandidateAction) => game.write(await game.open(), a) };
 }
 const decode = (raw: string, dev: boolean) => decodeCandidate(raw, true, true, false, dev, false, false, false, false, true, dev);
 
@@ -121,11 +124,86 @@ describe('Athlete Development write authority', () => {
     expect(developmentSessionsEarned(at.rpg!)).toBeGreaterThan(0);
     expect(decode(encodeCandidate(at), true)).not.toBeNull();
     const train = { type: 'train-element', axis: 'agility' } as const;
-    expect(await (await local(at, false)).write(train)).toBe('rejected');
+    const ordinary = { ...at, rpg: { ...at.rpg! } };
+    delete ordinary.rpg.athleteDevelopmentV1;
+    expect(await (await local(ordinary, false)).write(train)).toBe('rejected');
     expect(await (await local(at)).write(train)).toBe('applied');
     const over: CandidateSave = { ...at, rpg: { ...at.rpg!, effort: { ...at.rpg!.effort, power: 90, agility: 30 } } };
     expect(decode(encodeCandidate(over), true)).toBeNull();
     const unearned = { ...at, rpg: { ...at.rpg!, claimedTraining: Array.from({ length: 40 }, (_, i) => `${at.identity}:earth:${i + 2}:control`) } };
     expect(decode(encodeCandidate(unearned), true)).toBeNull();
   });
+});
+
+it('binds a fresh and progressed save to the exact Development profile without overwriting another profile', async () => {
+  const stageSave = stage(0);
+  const {game,authority} = await local(stageSave);
+  const row = (await game.open()).row;
+  expect(decode(row.payload,false)).toBeNull();
+  const other = new CandidateCareer(authority,true,true,ext,true,false,{
+    integratedRpgV1:true,integratedDepthPilot:true,staminaCareer:true,crownMastery:true,techniqueMastery:true,
+  });
+  await expect(other.open()).rejects.toThrow('could not be verified');
+  expect(await other.reset(row.rev)).toBe('rejected');
+  expect(await other.recoverCorrupt()).toBe('rejected');
+  expect(await authority.read(CANDIDATE_SLOT)).toEqual(row);
+  expect(await game.reset(row.rev)).toBe('applied');
+  expect((await game.open()).save.rpg).toHaveProperty('athleteDevelopmentV1',1);
+  const ordinary = await other.writeSnapshot(await game.open(),{type:'train-earth'});
+  expect(ordinary.status).toBe('rejected');
+  const stripped = { ...stageSave, rpg: {...stageSave.rpg!} };
+  delete stripped.rpg.athleteDevelopmentV1;
+  expect(decode(encodeCandidate(stripped),true)).toBeNull();
+});
+
+it('restores a legitimately opened free drill and credits the same drill only once without adding SP', async () => {
+  const at = stage(18);
+  const {game,write} = await local(at);
+  expect(await write({type:'train-element',axis:'agility'})).toBe('applied');
+  const buying = (await game.open()).save;
+  expect(buying.earth?.remaining).toBe(60_000);
+  const malformed = {...buying, earth:{...buying.earth!,id:`${buying.identity}:earth:1:agility`},
+    rpg:{...buying.rpg!,effort:{...buying.rpg!.effort,power:15*developmentSessionsEarned(buying.rpg!)},
+      claimedTraining:Array.from({length:developmentSessionsEarned(buying.rpg!)},(_,i)=>`${buying.identity}:earth:${i+2}:power`)}};
+  expect(decode(encodeCandidate(malformed),true)).toBeNull();
+  const done = buying.delta.clockMs + 60_000;
+  expect(await write({type:'advance',now:done})).toBe('applied');
+  const next = (await game.open()).save;
+  expect(next.earth).toBeUndefined();
+  expect(next.rpg?.effort.agility).toBe(15);
+  expect(next.rpg?.claimedTraining).toEqual([buying.earth?.id]);
+  expect(next.rpg?.xp).toBe(at.rpg?.xp);
+  expect(level(next.rpg!)).toBe(level(at.rpg!));
+  expect(availableSp(next.rpg!)).toBe(availableSp(at.rpg!));
+  await write({type:'advance',now:done+60_000});
+  expect((await game.open()).save.rpg).toEqual(next.rpg);
+});
+
+it('keeps the post-cap marker in the frozen preparation of an actual signed Live set', async () => {
+  const {game,authority,write}=await local(stage(0));
+  expect(await write({type:'prepare',args:[false,'balanced']})).toBe('applied');
+  const reserved=await game.open();
+  expect(await write({type:'train-element',axis:'control'})).toBe('rejected');
+  const setup=preparedLiveSetup(reserved.save.delta,reserved.save.rpg)!;
+  const rec=new LiveMatchRecorder(setup,CONVERGENCE_SCALE);
+  while(!rec.finished){
+    const point=rec.newPoint();
+    while(!point.result&&rec.withinBudget(point))point.step(null);
+    rec.complete(point);
+  }
+  const record=rec.build();
+  expect(verifyLiveRecord(record).ok).toBe(true);
+  expect(await write({type:'checkpoint',checkpoint:rec.checkpoint(),finished:record})).toBe('applied');
+  const other=new CandidateCareer(authority,true,true,ext,true,false,{
+    integratedRpgV1:true,integratedDepthPilot:true,staminaCareer:true,crownMastery:true,techniqueMastery:true,
+  });
+  expect((await other.settle(record,reserved.save.reservation!)).status).not.toBe('applied');
+  expect(await game.settle(record,reserved.save.reservation!)).toMatchObject({status:'applied'});
+  expect(await game.settle(record,reserved.save.reservation!)).toMatchObject({status:'duplicate'});
+  const after=(await game.open()).save;
+  if(after.result?.source!=='live')throw Error('missing signed result');
+  expect(after.result.preparationRpg?.athleteDevelopmentV1).toBe(1);
+  const prep={...after.result.preparationRpg!};
+  delete prep.athleteDevelopmentV1;
+  expect(decode(encodeCandidate({...after,result:{...after.result,preparationRpg:prep}}),true)).toBeNull();
 });

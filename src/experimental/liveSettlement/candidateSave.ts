@@ -1,6 +1,6 @@
 import { TECHNIQUE_PROFILE_V1, TECHNIQUE_ACTIVE_CAP_V1, techniqueAdmittedV1, type TechniqueIdV1 } from '../athleteMastery9/techniqueRegistryV1';
 import { techniqueAccessV1, techniqueEquippedCountV1, techniqueProfileSignedOrdinary } from '../../lib/legacies/progression';
-import { canTrainElementAtCap, elementSessionAxis, validDevelopment } from '../../lib/legacies/progression';
+import { canTrainElementAtCap, elementSessionAxis, bindsAthleteDevelopment, developmentBlock, validDevelopmentHistory } from '../../lib/legacies/progression';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { hasA633CareerMark } from '../livePractice/a633Career';
 import { hasStaminaCareerMark } from '../livePractice/unifiedStamina';
@@ -255,6 +255,8 @@ function validLiveResult(result: SavedLiveResult, delta: DeltaState, identity: s
   // Preparation is a frozen draft snapshot. Its previous result is deliberately outside this snapshot.
   const before = deserializeDeltaWithExternalResult(result.preparation, prepared => Boolean(preparedLiveSetup(prepared, result.preparationRpg)),true);
   if (!before || candidateIdentity(before) !== identity) return false;
+  if (result.preparationRpg?.athleteDevelopmentV1===1 &&
+      !validDevelopmentHistory(result.preparationRpg,before.cleared>=FRONTIERS.length,identity)) return false;
   // Reject mixed-version forgery: a v1 career cannot reference a v2 preparation, and a v2 career
   // can reference a v1 preparation ONLY if it migrated at or after that match with valid provenance.
   const deltaV2 = delta.athlete.economy.ledgerVersion === 2;
@@ -378,6 +380,10 @@ export const hasRawTechniqueMastery=(raw:string)=>{
   return [parsed?.rpg,parsed?.result?.preparationRpg].some(hasTechniqueRpg) ||
     [parsed?.result?.record?.setup,parsed?.interrupted?.finished?.setup].some(hasTechniqueSetup);
 };
+export const hasRawAthleteDevelopment=(raw:string)=>{
+  const parsed=rawPayload(raw);
+  return [parsed?.rpg,parsed?.result?.preparationRpg].some(rpg=>Object.hasOwn(rpg??{},'athleteDevelopmentV1'));
+};
 export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCrownMastery = false, allowA633Career = false,
   allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment=false): CandidateSave | null {
   try {
@@ -399,7 +405,10 @@ export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCr
     const result: SavedResult | null = parsed.result;
     if(allowFlatDrive&&allowTechniqueMastery)return null;
     // Athlete Development is the one profile that carries both the technique loadout and post-cap element training.
-    if(allowDevelopment&&(!allowTechniqueMastery||!allowElementTraining))return null;
+    if(allowDevelopment&&(!allowTechniqueMastery||!allowElementTraining||!allowStaminaCareer||!allowCrownMastery||
+        allowA633Career||allowEquipmentMastery||allowOutfitStyles||allowOutfitPacing))return null;
+    if(!bindsAthleteDevelopment(parsed.rpg,allowDevelopment) ||
+       (result?.source==='live' && !bindsAthleteDevelopment(result.preparationRpg,allowDevelopment))) return null;
     const sharedActive=allowTechniqueMastery&&allowStaminaCareer&&allowCrownMastery&&!allowA633Career&&(!allowElementTraining||allowDevelopment)&&!allowEquipmentMastery;
     if (sharedActive ? parsed.rpg?.techniqueProfileV1!==TECHNIQUE_PROFILE_V1 : hasRawTechniqueMastery(raw)) return null;
     if(result?.source==='live'&&sharedActive&&(result.preparationRpg?.techniqueProfileV1!==TECHNIQUE_PROFILE_V1 ||
@@ -431,11 +440,16 @@ export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCr
     const save: CandidateSave = {...stored,delta,...(crownSeries ? {crownSeries} : {})};
     if (delta.draft?.courtSideV1 && !save.rpg) return null;
     if (hasElementTraining(save) && (!save.rpg || !canTrainElementAtCap(save.rpg))) return null;
-    if (allowDevelopment && save.rpg && !validDevelopment(save.rpg, delta.cleared >= FRONTIERS.length)) return null;
     if (!validRpg(save.rpg) || (save.rpg && save.rpg.sets !== delta.matchSeq) ||
         (save.earth !== undefined && (!save.rpg || !save.earth || typeof save.earth.id !== 'string' || !save.earth.id.startsWith(save.identity + ':earth:') ||
           save.rpg.claimedTraining.includes(save.earth.id) || !Number.isSafeInteger(save.earth.remaining) ||
           save.earth.remaining < 1 || save.earth.remaining > 60000))) return null;
+    if (allowDevelopment && save.rpg) {
+      const crowned=delta.cleared>=FRONTIERS.length;
+      const activeAxis=elementSessionAxis(save.earth?.id);
+      if (!validDevelopmentHistory(save.rpg,crowned,save.identity) ||
+          (activeAxis && developmentBlock(save.rpg,activeAxis,crowned))) return null;
+    }
     const choice = delta.archive.racketChoiceV1;
     if (choice && (save.rpg?.earnedSets[choice.seq-1] !== choice.matchId ||
         delta.athlete.economy.ledgerVersion !== 2 || delta.matchSeq < choice.seq ||

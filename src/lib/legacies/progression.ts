@@ -12,6 +12,7 @@ export type RpgState=Readonly<{
   learnedNetRush?:true; activeNetRush?:true;
   flatDrivePilotV1?:1; flatDriveOrdinaryMatch?:string; learnedFlatDrive?:true; activeFlatDrive?:true;
   techniqueProfileV1?:typeof TECHNIQUE_PROFILE_V1;
+  athleteDevelopmentV1?:1;
   techniqueOrdinaryMatch?:string;
   learnedTechniqueIdsV1?:readonly TechniqueIdV1[];
   activeTechniqueIdsV1?:readonly TechniqueIdV1[];
@@ -139,3 +140,18 @@ export function developmentBlock(s:RpgState,axis:ElementTrainingAxis,crowned:boo
 /** A stored Athlete Development state never exceeds its budget or the sessions its post-cap XP has earned. */
 export const validDevelopment=(s:RpgState,crowned:boolean)=>
   developmentRanksUsed(s)<=developmentBudget(crowned)&&developmentSessionsClaimed(s)<=developmentSessionsEarned(s);
+
+/** Fresh profile only; an unrelated or malformed marker is never accepted as ordinary data. */
+export function bindsAthleteDevelopment(s:RpgState|undefined,enabled:boolean):boolean{
+  return enabled ? s?.athleteDevelopmentV1===1 : !Object.hasOwn(s??{},'athleteDevelopmentV1');
+}
+
+/** P/A/C effort in this fresh profile comes only from its exactly-once, fixed 15-effort drills.
+ * Endurance uses the old Earth path and its independent extension bonus; do not reprice it. */
+export function validDevelopmentHistory(s:RpgState,crowned:boolean,identity:string):boolean{
+  return validDevelopment(s,crowned) && ELEMENT_TRAINING_AXES.every(axis=>{
+    const drillIds=s.claimedTraining.filter(id=>elementSessionAxis(id)===axis);
+    return s.effort[axis]===drillIds.length*15 && s.effort[axis]<=ELEMENT_TRAINING_EFFORT_CAP &&
+      drillIds.every(id=>id.startsWith(identity+':earth:'));
+  });
+}
