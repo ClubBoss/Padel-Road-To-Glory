@@ -32,3 +32,34 @@ it('holds launch after a modern-only orientation change, without starting playba
   }, win, doc, orientation);
   await expect(loaded).resolves.toEqual({view:'ready',interrupted:true});
 });
+
+it('cancels a queued court mount without admitting a late resolved view or error', async () => {
+  const win = new EventTarget();
+  const doc = Object.assign(new EventTarget(), {hidden:false});
+  for (const late of ['success','failure'] as const) {
+    const request = new AbortController();
+    let complete!: () => void;
+    const opening = loadCourtView(() => new Promise<string>((resolve,reject) => {
+      complete = () => late === 'success' ? resolve('stale view') : reject(Error('stale failure'));
+    }), win, doc, undefined, request.signal);
+    request.abort();
+    complete();
+    await expect(opening).resolves.toBeUndefined();
+  }
+});
+
+it('remembers a blur after the module resolves but before re-reading the reserved set', async () => {
+  const win = new EventTarget();
+  const doc = Object.assign(new EventTarget(), {hidden:false});
+  let verified!: () => void;
+  const reading = new Promise<void>(resolve => { verified = resolve; });
+  const opening = loadCourtView(async () => {
+    const module = await Promise.resolve('loaded');
+    await reading;
+    return module;
+  }, win, doc, undefined, new AbortController().signal);
+  await Promise.resolve();
+  win.dispatchEvent(new Event('blur'));
+  verified();
+  await expect(opening).resolves.toEqual({view:'loaded',interrupted:true});
+});

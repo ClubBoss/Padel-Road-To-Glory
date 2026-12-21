@@ -151,6 +151,10 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   // The same tab can reopen its observed Stamina career without creating a replacement.
   const knownCareer = useRef<KnownCareer | undefined>(undefined);
   const [court, setCourt] = useState<Court>();
+  const [openingCourt, setOpeningCourt] = useState(false);
+  const courtRequest = useRef<AbortController | undefined>(undefined);
+  useEffect(() => () => { courtRequest.current?.abort(); }, []);
+
   const [focusDraftReturn, setFocusDraftReturn] = useState(false);
   // Drain completed serve attempts before reopening preparation or showing a reward.
   const queue = useRef(Promise.resolve());
@@ -400,8 +404,6 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   const problemText = problem === 'stale' ? t('Career changed in another tab. Reopen to continue.', 'Карьера изменилась в другой вкладке. Откройте её заново.')
     : problem === 'unavailable' ? t('Could not access or verify this career.', 'Не удалось прочитать или проверить эту карьеру.')
     : problem === 'checkpoint' ? t('This live checkpoint could not be resumed. You can use the canonical result.', 'Не удалось продолжить живой сет. Можно выбрать обычный результат.')
-    : problem === 'court-load' ? t('The court did not load. Your saved set is unchanged. Try opening it again, or reload this tab.',
-      'Корт не загрузился. Сохранённый сет не изменился. Попробуйте открыть его ещё раз или перезагрузить вкладку.')
     : problem === 'rejected' ? t('This action is unavailable right now.', 'Это действие сейчас недоступно.') : '';
   const save = snapshot?.save;
   const state = save?.delta;
@@ -451,6 +453,21 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
       notice: problemText,
     }}/>;
   }
+  if (draft && (openingCourt || problem === 'court-load')) {
+    return <main className={frame}>
+      <section className="space-y-3" aria-labelledby="court-open-title">
+        <h1 id="court-open-title" className="text-lg font-semibold">{openingCourt ? t('Opening court', 'Открываем корт')
+          : t('Court did not load', 'Корт не загрузился')}</h1>
+        <p role={openingCourt ? 'status' : 'alert'}>{openingCourt
+          ? t('Your saved set will be available if you go back.', 'Если вернуться, сохранённый сет останется доступен.')
+          : t('Your saved set is unchanged. Reopen this tab to continue it.', 'Сохранённый сет не изменился. Откройте эту вкладку заново, чтобы продолжить.')}</p>
+        <button type="button" className={button + ' sunny-primary'} autoFocus
+          onClick={openingCourt ? abandonCourtOpening : () => location.reload()}>
+          {openingCourt ? t('Back to saved set', 'К сохранённому сету') : t('Reopen saved set', 'Открыть сохранённый сет заново')}
+        </button>
+      </section>
+    </main>;
+  }
   if (!state && staminaCareer && (problem === 'stale' || problem === 'unavailable')) return <main className={frame}>
     <CareerRecoverySupport t={t} problem={problem} profile={a633Career ? 'a633' : crownMastery ? 'career-mastery' : 'stamina'}
       onReopen={() => void reopen()} />
@@ -488,23 +505,37 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
         equipment: mapNativeArchiveToEquipmentLoadout(delta.draft?.archiveLoadout) },
     });
   }
+  function abandonCourtOpening() {
+    if (!courtRequest.current) return;
+    courtRequest.current.abort();
+    courtRequest.current = undefined;
+    setOpeningCourt(false);
+    setFocusDraftReturn(true);
+    locked.current = false;
+    setBusy(false);
+  }
   function start(preparedPace?: DeltaState) {
     const expected = latest.current;
     if (!expected?.save.reservation || !setup || locked.current) return;
     const verifyOwnership = clubhouseUxEnabled(location.pathname, query, playtest && living && premium2 && convergence && Boolean(expected.save.rpg));
+    const request = new AbortController();
+    courtRequest.current = request;
     locked.current = true;
     setBusy(true);
+    setOpeningCourt(true);
     void (async () => {
       try {
         // A failed asset import is not a failed save; leave the same reservation
         // and its ordinary Resume action in place, with no recorder mounted.
-        const { view: opened, interrupted } = await loadCourtView(async () => {
+        const loaded = await loadCourtView(async () => {
           const View = await importCourt().catch(() => undefined);
-          if (!View) return undefined;
+          if (!View || request.signal.aborted) return undefined;
           if (!verifyOwnership) return { View, current: expected };
           await queue.current;
           return { View, current: await career.readExisting() };
-        }, window, document, window.screen.orientation);
+        }, window, document, window.screen.orientation, request.signal);
+        if (!loaded || request.signal.aborted || courtRequest.current !== request) return;
+        const { view: opened, interrupted } = loaded;
         if (!opened) { setProblem('court-load'); return; }
         const presentation = { view:opened.View, interrupted };
         // Legacy surfaces retain their existing single-tab rule.
@@ -524,11 +555,17 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
             Boolean(FRONTIERS[setup.frontierIndex]?.ordinaryRivals.some(pair=>pair.name === setup.rivalName)) });
         mountCourt(current, presentation, true, pace === 3 ? 3 : undefined);
       } catch {
-        latest.current = undefined;
-        setProblem('unavailable');
+        if (!request.signal.aborted && courtRequest.current === request) {
+          latest.current = undefined;
+          setProblem('unavailable');
+        }
       } finally {
-        locked.current = false;
-        setBusy(false);
+        if (!request.signal.aborted && courtRequest.current === request) {
+          courtRequest.current = undefined;
+          setOpeningCourt(false);
+          locked.current = false;
+          setBusy(false);
+        }
       }
     })();
   }
