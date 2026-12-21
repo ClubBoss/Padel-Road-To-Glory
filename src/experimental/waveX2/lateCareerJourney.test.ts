@@ -1,4 +1,8 @@
 import { expect, it } from 'vitest';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { LateCareerJourneyCard } from './LateCareerJourneyCard';
+import { mirrorReturnCarry, restoreReturnCarry } from './returnCarry';
 import { advanceDevelopment, cancelHomeProgram, startHomeProgram } from '../v10c/development';
 import { lateMovementEffect, linkedMovementStart } from './lateMovementReview';
 import { createArchiveCareer } from '../v10g/sportFirst';
@@ -7,8 +11,8 @@ import { wrapCandidate } from '../liveSettlement/candidateSave';
 import { D23_STAMINA_CAREER_KERNEL, type LiveMatchRecord } from '../liveSettlement/record';
 import { CONVERGENCE_SCALE } from '../livePractice/sportingSetup';
 import { INTEGRATED_RPG_V5 } from '../livePractice/heroMasteryV1';
-import { beginLateJourney, currentLateJourney, earnedLateJourneyObjective, lateJourneyObjective, readLateJourney, recordedLateFollowUp, writeLateJourney } from './lateCareerJourney';
-import { developmentPreparationTarget } from './rematchPreparation';
+import { beginLateJourney, currentLateJourney, earnedLateJourneyObjective, lateJourneyObjective, lateReceiptJourney, readLateJourney, recordedLateFollowUp, writeLateJourney } from './lateCareerJourney';
+import { developmentPreparationTarget, writePreparationTarget } from './rematchPreparation';
 
 const initial=incExtension('phase2-200',2).prepareInitial!(wrapCandidate(createArchiveCareer(1796800400000,'sport-stable'))).delta;
 const state={...initial,cleared:4,matchSeq:15};
@@ -75,4 +79,58 @@ it('offers a real second opponent after linked ordinary Agility, never before th
   expect(choose({...earned,matchSeq:16})).toBeUndefined();
   expect(earnedLateJourneyObjective(earned,started,undefined,lateMovementEffect(earned,{...origin,side:'right'},mark)))
     .toBeUndefined();
+});
+
+
+const withHistory={...state,titles:4,world:{...state.world!,rivals:{[rival]:{played:3,won:2},[other]:{played:2,won:2}}}};
+const chooseOptions={sideEnabled:true,offerUnselected:true};
+
+it('uses a credited loss against a familiar rival for a contrasting ordinary set even without a training credit',()=>{
+  const next=lateReceiptJourney(withHistory,reward,live(),sourceId,chooseOptions);
+  expect(next).toMatchObject({
+    development:'played', previous:{won:false,score:'2–4'}, otherRecord:{won:2,lost:0},
+    journey:{origin,matchId:sourceId}, objective:{target:{rival:other,plan:'patient_defense',side:'left',development:'live'}},
+  });
+  const markup=renderToStaticMarkup(createElement(LateCareerJourneyCard,{
+    journey:next!.journey,objective:next!.objective,development:next!.development,previous:next!.previous,
+    otherRecord:next!.otherRecord,ready:false,ru:false,t:(en:string)=>en,prepare(){},rematch(){},
+  }));
+  expect(markup).toContain('Lost 2–4');
+  expect(markup).toContain('Net pressure');
+  expect(markup).toContain('2 won · 0 lost');
+  expect(markup).toContain('Keep rematch vs Santi &amp; Clara');
+  expect(markup).not.toContain('Your earned Agility');
+});
+
+it('restores only an explicitly reviewed contrasting preparation in a fresh session and never replaces another selection',()=>{
+  const selected=lateReceiptJourney(withHistory,reward,live(),sourceId,chooseOptions)!;
+  const followUp=selected.objective.target;
+  const storage=()=>{
+    const values=new Map<string,string>();
+    return {getItem:(k:string)=>values.get(k)??null,setItem:(k:string,v:string)=>{values.set(k,v);},removeItem:(k:string)=>{values.delete(k);}};
+  };
+  const originTab=storage(),device=storage(),nextTab=storage();
+  const changed={...followUp,plan:'balanced' as const,side:'right' as const};
+  writeLateJourney('career:local',{...selected.journey,followUp:changed},originTab);
+  writePreparationTarget('career:local',changed,originTab);
+  mirrorReturnCarry('career:local',originTab,device);
+  const prepared=restoreReturnCarry('career:local',nextTab,device);
+  const saved=readLateJourney('career:local',nextTab);
+  expect(prepared).toEqual(changed);
+  expect(lateReceiptJourney(withHistory,reward,live(),sourceId,{...chooseOptions,offerUnselected:false,saved,prepared})?.journey.followUp)
+    .toEqual(changed);
+  expect(lateReceiptJourney(withHistory,reward,live(),sourceId,{...chooseOptions,saved,prepared:{...changed,plan:'net_pressure'}})).toBeUndefined();
+  expect(lateReceiptJourney(withHistory,reward,live(),sourceId,{...chooseOptions,saved,prepared:origin})).toBeUndefined();
+  expect(lateReceiptJourney(withHistory,reward,live(),sourceId,{...chooseOptions,saved,explicitChoice:true})).toBeUndefined();
+  expect(lateReceiptJourney({...withHistory,matchSeq:16},reward,live(),sourceId,{...chooseOptions,saved,prepared})).toBeUndefined();
+  expect(lateReceiptJourney(withHistory,reward,live(),sourceId,{...chooseOptions,offerUnselected:false})).toBeUndefined();
+});
+
+it('does not turn missing history, Quick, a title, a mismatched credit, or research into an ordinary follow-up',()=>{
+  expect(lateReceiptJourney(state,reward,live(),sourceId,chooseOptions)).toBeUndefined();
+  expect(lateReceiptJourney(withHistory,{...reward,source:'canonical'},live(),sourceId,chooseOptions)).toBeUndefined();
+  expect(lateReceiptJourney(withHistory,reward,live({champion:true}),sourceId,chooseOptions)).toBeUndefined();
+  expect(lateReceiptJourney(withHistory,reward,live(),nextId,chooseOptions)).toBeUndefined();
+  expect(lateReceiptJourney({...withHistory,sportResearch:'durable-arena'},reward,live(),sourceId,chooseOptions)).toBeUndefined();
+  expect(lateReceiptJourney(withHistory,reward,live(),sourceId,{...chooseOptions,sideEnabled:false})).toBeUndefined();
 });

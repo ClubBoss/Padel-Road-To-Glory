@@ -5,9 +5,9 @@ import { CROWN_SERIES_RIVALS } from '../livingWorld7/postCrownSeries';
 import { recordedSets } from '../livingWorld7/worldModel';
 import { styleForPlan } from '../livePractice/sportingSetup';
 import type { LiveMatchRecord } from '../liveSettlement/record';
-import type { DeltaState } from '../w19/deltaEngine';
+import { DELTA_PLANS, type DeltaState } from '../w19/deltaEngine';
 import { canReadPostCrownTacticalReview } from './postCrownTacticalReview';
-import { developmentPreparationTarget, preparationChoice, type PreparationTarget } from './rematchPreparation';
+import { developmentPreparationTarget, preparationChoice, sameOrdinaryLivePreparation, type PreparationTarget } from './rematchPreparation';
 import type { WaveXRewardInfo } from '../waveX/WaveXCareerView';
 
 type Ordinary = PreparationTarget & Readonly<{ development: 'live'; champion: false; plan: MatchPlan }>;
@@ -84,6 +84,39 @@ export function earnedLateJourneyObjective(state:DeltaState,journey:LateJourney|
   const development=earth?.kind==='completed' ? 'earth' : movement?.kind==='completed' ? 'movement' : undefined;
   const objective=development && journey ? lateJourneyObjective(state,journey,book) : undefined;
   return development && objective ? {development,objective} as const : undefined;
+}
+
+type ReceiptJourneyOptions = Readonly<{
+  sideEnabled: boolean; offerUnselected: boolean; explicitChoice?: boolean;
+  saved?: LateJourney; prepared?: PreparationTarget; book?: CrownMastery;
+}>;
+
+/** Offer a contrasting familiar opponent from the actual last ordinary Live result.
+ * This is a choice, not a reward for playing or a claim that a rank/plan caused the score.
+ * An existing preparation wins unless it is this exact journey's opted-in follow-up. */
+export function lateReceiptJourney(state:DeltaState,reward:WaveXRewardInfo|undefined,record:LiveMatchRecord|undefined,
+  credit:string|undefined,opts:ReceiptJourneyOptions) {
+  if (!reward || !record || opts.explicitChoice || (!opts.sideEnabled && record.setup.courtSideV1) ||
+      !canReadPostCrownTacticalReview(state,reward,record,credit)) return;
+  const played=DELTA_PLANS.find(plan=>styleForPlan(plan)===record.setup.styles.near);
+  if (!played) return;
+  const target=developmentPreparationTarget(state,{rivalName:record.setup.rivalName,champion:false},
+    'live',played,record.setup.courtSideV1,true);
+  const began=target && beginLateJourney(state,reward,record,credit,target);
+  if (!began) return;
+  const other=lateJourneyObjective(state,began,opts.book);
+  const originRecord=recordedSets(state,began.origin.rival);
+  const otherRecord=recordedSets(state,other?.target.rival);
+  const historyLimit=state.matchSeq-(state.world?.importedSets ?? 0);
+  if (!other || !originRecord || !otherRecord || originRecord.played+otherRecord.played>historyLimit ||
+      (reward.won ? originRecord.won : originRecord.lost)<1) return;
+  const pending=preparationChoice(state,opts.prepared,true,true);
+  const saved=currentLateJourney(state,opts.saved,reward,record,credit);
+  const retain=pending && saved?.followUp && saved.followUp.rival===other.target.rival &&
+    sameOrdinaryLivePreparation(saved.followUp,opts.prepared);
+  if (!retain && (pending || !opts.offerUnselected)) return;
+  return {journey:retain && saved ? saved : began, objective:other, development:'played',
+    previous:{won:reward.won,score:reward.scoreLabel}, otherRecord} as const;
 }
 
 /** A hint may be dismissed or edited; only the actual next verified receipt can

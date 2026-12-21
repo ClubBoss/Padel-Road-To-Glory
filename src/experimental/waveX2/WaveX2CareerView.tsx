@@ -139,7 +139,7 @@ import { fundedHomeRepeatAxis, fundedHomeRepeatEnabled, IncHomePanel, sponsorMat
 import { lateEarthEffect, lateEarthMark, readLateEarth, rememberLateEarth } from './lateEarthReview';
 import { lateMovementEffect, linkedMovementStart, readLateMovement, rememberLateMovement } from './lateMovementReview';
 import { allowsGlassKitPreparation, canReadPostCrownTacticalReview, glassContactKitFitting, resultMentorLessons } from './postCrownTacticalReview';
-import { beginLateJourney, currentLateJourney, earnedLateJourneyObjective, readLateJourney, recordedLateFollowUp, writeLateJourney, type LateJourney } from './lateCareerJourney';
+import { beginLateJourney, currentLateJourney, earnedLateJourneyObjective, lateReceiptJourney, readLateJourney, recordedLateFollowUp, writeLateJourney, type LateJourney } from './lateCareerJourney';
 import { LateCareerJourneyCard } from './LateCareerJourneyCard';
 import { earthTrainingGoal } from './earthTrainingProgress';
 import { EARTH_EFFORT } from '../liveSettlement/candidateCareer';
@@ -427,8 +427,7 @@ export function WaveX2CareerView({
     ? lateEarthEffect(earthLink,lateJourneyCurrent.origin,convergence.rpg,convergence.earthSessionId) : undefined;
   const journeyMovementEffect = lateJourneyCurrent
     ? lateMovementEffect(state,lateJourneyCurrent.origin,movementLink,incremental?.curve) : undefined;
-  const nextJourney = earnedLateJourneyObjective(state,lateJourneyCurrent,journeyEarthEffect,journeyMovementEffect,crownMastery?.book);
-  const journeyObjective = nextJourney?.objective;
+  const earnedJourney = earnedLateJourneyObjective(state,lateJourneyCurrent,journeyEarthEffect,journeyMovementEffect,crownMastery?.book);
   const journeyFollowUp = earthLinkScope
     ? recordedLateFollowUp(state,lateJourney,rewardInfo,liveRecord,convergence?.rpg.earnedSets) : undefined;
   const crownMasteryMatchday = Boolean(crownMastery?.book && crownMastery.available &&
@@ -704,6 +703,14 @@ export function WaveX2CareerView({
   const duplicateCash = earned?.cashCents ?? 0;
   const totalCash = (rewardInfo?.cashCents ?? 0) + (playtest && rewardInfo?.source === 'canonical' ? duplicateCash : 0);
   const modal = playtest && showReward && Boolean(rewardInfo);
+  const receiptJourney = !earnedJourney && prioritizeLateChoice()
+    ? lateReceiptJourney(state,rewardInfo,liveRecord,convergence?.rpg.earnedSets.at(-1),{
+      saved:lateJourneyCurrent,prepared:preparation,explicitChoice:Boolean(choice),
+      sideEnabled:Boolean(courtSideEnabled),offerUnselected:tab==='career',book:crownMastery?.book,
+    }) : undefined;
+  const visibleJourney = receiptJourney?.journey ?? lateJourneyCurrent;
+  const nextJourney = earnedJourney ?? receiptJourney;
+  const journeyObjective = nextJourney?.objective;
   const ordinaryRacketTuning = matchdayIntent && !problemText && !onReopen && !modal && !openArena &&
     !crownSeries?.book?.active && !disabled && !pendingPlay
     ? nextOrdinaryRacketTuning(state,convergence?.rpg,matchdayIntent,integratedDepthPilot) : undefined;
@@ -1328,11 +1335,12 @@ export function WaveX2CareerView({
     else goFromControl('athlete', keyboard, destination === 'techniques' ? 'talents' : 'training');
   }
   function openJourneySetup(useFollowUp:boolean,keyboard:boolean) {
-    if (!prioritizeLateChoice() || !lateJourneyCurrent || !journeyObjective) return;
-    const target = useFollowUp ? lateJourneyCurrent.followUp ?? journeyObjective.target : lateJourneyCurrent.origin;
+    if (!prioritizeLateChoice() || !visibleJourney || !journeyObjective || matchdayKitWrite.current || quickBusy.current) return;
+    const target = useFollowUp ? visibleJourney.followUp ?? journeyObjective.target : visibleJourney.origin;
     if (!preparationChoice(state,target,true,true)) return;
-    if (useFollowUp && !lateJourneyCurrent.followUp) storeLateJourney({...lateJourneyCurrent,followUp:target});
-    else if (!useFollowUp && lateJourneyCurrent.followUp) storeLateJourney({...lateJourneyCurrent,followUp:undefined});
+    // Only explicit review creates a carried preference. Nothing here reserves a set.
+    if (useFollowUp && !visibleJourney.followUp) storeLateJourney({...visibleJourney,followUp:target});
+    else if (!useFollowUp && visibleJourney.followUp) storeLateJourney({...visibleJourney,followUp:undefined});
     setChoice(undefined);
     setPlan(target.plan);
     if (courtSideEnabled) setCourtSide(target.side);
@@ -2372,10 +2380,11 @@ export function WaveX2CareerView({
             {t('Backyard Control racket worn · ordinary Live: −0.20 Power, +0.20 Control.',
                'В экипировке Backyard Control · обычный Live: −0,20 силы, +0,20 контроля.')}
           </p>}
-        {(tab==='matchday' || tab==='career' || (tab==='home' && lateJourneyCurrent?.followUp)) &&
-          prioritizeLateChoice() && lateJourneyCurrent && nextJourney &&
-          <LateCareerJourneyCard journey={lateJourneyCurrent} objective={nextJourney.objective} development={nextJourney.development}
-            ready={Boolean(lateJourneyCurrent.followUp)} ru={ru} t={t}
+        {(tab==='matchday' || tab==='career' || (tab==='home' && visibleJourney?.followUp)) &&
+          prioritizeLateChoice() && visibleJourney && nextJourney &&
+          <LateCareerJourneyCard journey={visibleJourney} objective={nextJourney.objective} development={nextJourney.development}
+            previous={receiptJourney?.previous} otherRecord={receiptJourney?.otherRecord}
+            ready={Boolean(visibleJourney.followUp)} ru={ru} t={t}
             prepare={keyboard=>openJourneySetup(true,keyboard)} rematch={keyboard=>openJourneySetup(false,keyboard)} />}
         {tab === 'matchday' && crownMasteryMatchday && matchdayIntent && !modal && !disabled && !pendingPlay && (
           <section className="x2-card" data-testid="crown-mastery-matchday">
