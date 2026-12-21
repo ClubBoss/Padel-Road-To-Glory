@@ -110,7 +110,7 @@ export function WaveX2Home({
   earthRemainingMs?: number;
   onOpenEarthTraining?: (keyboard: boolean) => void;
   drillStatusButton?: boolean;
-  athleteDevelopment?: { rpg: RpgState; open: (keyboard: boolean) => void; reviewSoftAngle?: () => void; reviewNetRush?: () => void; showMastery?: boolean };
+  athleteDevelopment?: { rpg: RpgState; open: (keyboard: boolean) => void; reviewSoftAngle?: () => void; reviewNetRush?: () => void; showMastery?: boolean; elementTraining?: boolean };
   drillReceipt?: DrillReceipt;
   trainingMatch?: TrainingMatchTarget;
   drillContinuation?: DrillContinuation;
@@ -422,7 +422,7 @@ export function WaveX2Home({
       </section>
       {showTrainingMatch && <TrainingMatchHandoff receipt={drillReceipt} target={trainingMatch} continuation={continuation || undefined} ru={ru} t={t} />}
       {clubhouse && athleteDevelopment && (() => {
-        const { rpg, showMastery } = athleteDevelopment;
+        const { rpg, showMastery, elementTraining } = athleteDevelopment;
         const freeSp = availableSp(rpg);
         const angleReady = !state.draft && angleAccess(athleteDevelopment.rpg) && !athleteDevelopment.rpg.learnedAngle;
         const reviewSoftAngle = angleReady && !disabled && !busyPlay && athleteDevelopment.reviewSoftAngle;
@@ -435,7 +435,10 @@ export function WaveX2Home({
             const axis = techniqueAxis[technique];
             const rank = nextTierRank(rpg, technique);
             const permanent = permanentRank(rpg, axis);
-            const potential = permanent + Math.max(0, freeSp) + thresholds.filter(xp => xp > rpg.xp).length + 2 - effortRank(rpg, axis);
+            // Base drills improve base attributes, not these permanent technique ranks.
+            // Reserve future training ranks only in the opt-in profile that can actually earn them.
+            const trainingRanks = elementTraining ? Math.max(0, 2 - effortRank(rpg, axis)) : 0;
+            const potential = permanent + Math.max(0, freeSp) + thresholds.filter(xp => xp > rpg.xp).length + trainingRanks;
             return learned && rank !== undefined && rank <= potential
               ? [{ technique, rank, missing: rank - permanent, tier: techniqueTier(rpg, technique) + 1 }] : [];
           }).sort((a, b) => a.missing - b.missing)[0] : undefined;

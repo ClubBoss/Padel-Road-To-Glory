@@ -22,10 +22,10 @@ export function SavedAthleteCadence({ rpg, t }: { rpg: RpgState; t: T }) {
       <AthleteCadenceMeter xp={rpg.xp} target={target}
         label={t('XP toward next point', 'Опыт до следующего очка')} />
     </> : <>
-      {/* Past the last point, raw XP no longer changes anything; say where growth continues instead. */}
+      {/* The career can continue, but more set XP cannot mint another development point. */}
       <span>{t(`Athlete Lv ${thresholds.length} · all development points earned`, `Ур. атлета ${thresholds.length} · все очки развития получены`)}</span>
-      <small> · {t('Growth continues through base drills, Endurance sessions and technique mastery.',
-        'Рост продолжается через базовые тренировки, занятия Выносливостью и мастерство приёмов.')}</small>
+      <small> · {t('More match XP does not earn another development point.',
+        'Дальнейший опыт за матчи не даёт новых очков развития.')}</small>
     </>}
   </div>;
 }

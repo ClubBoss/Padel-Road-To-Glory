@@ -2153,6 +2153,7 @@ export function WaveX2CareerView({
                   go('athlete', 'training');
                 } : undefined,
                 showMastery: integratedRpg && Boolean(careerBuildScope),
+                elementTraining: elementTrainingV1,
                 reviewNetRush: integratedRpg && careerBuildScope && !disabled && !modal && !onReopen && !problemText && !pendingPlay &&
                   netRushAccess(convergence.rpg) && !convergence.rpg.learnedNetRush ? () => {
                     homeTechniqueRequest.current = 'rush';

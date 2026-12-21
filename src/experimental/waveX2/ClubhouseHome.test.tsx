@@ -1,4 +1,4 @@
-import { freshRpg } from "../../lib/legacies/progression";
+import { allocate, availableSp, creditSet, freshRpg, learnAngle, toggleAngle, type RpgState } from "../../lib/legacies/progression";
 
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -380,4 +380,35 @@ it('reuses the Home development row for one reachable technique, without a secon
   expect(render({}, true)).toContain('Net Rush mastery 2 · Air rank 3');
   expect(render({}, true)).not.toContain('home-review-net-rush');
   expect(render().match(/data-testid="home-athlete-development"/g)).toHaveLength(1);
+});
+
+
+it('uses the existing loss receipt and honest Control budget for a single Home mastery target', () => {
+  const base = {state, playtest:true, living:true, experience:true, premium2:true, clubhouse:true,
+    ru:false, t, disabled:false, busyPlay:false, onPlay:noop, onOpenMatchday:noop, onOpenWardrobe:noop,
+    onOpenTraining:noop, onUpgradeHome:noop, onCollect:noop};
+  const show=(rpg:RpgState,elementTraining=false)=>renderToStaticMarkup(<WaveX2Home {...base}
+    athleteDevelopment={{rpg,open:noop,showMastery:true,reviewSoftAngle:noop,elementTraining}}/>);
+  const loss=creditSet(freshRpg(),{id:'lost-ordinary-1',won:false});
+  expect(loss.xp).toBe(10);
+  expect(availableSp(loss)).toBe(1);
+  expect(show(loss)).toContain('Review 1 development point');
+  expect(show(loss)).not.toContain('home-review-soft-angle');
+  const control=allocate(loss,'control');
+  expect(show(control)).toContain('Review Soft Angle · free to learn');
+  const learned=learnAngle(control);
+  expect(availableSp(learned)).toBe(0);
+  expect(toggleAngle(learned)).toBe(learned);
+  expect(show(learned)).toContain('Soft Angle mastery 2 · Water rank 3');
+  expect(show(learned)).not.toContain('home-review-soft-angle');
+  const anotherLoss=creditSet(learned,{id:'lost-ordinary-2',won:false});
+  expect(availableSp(anotherLoss)).toBe(1);
+  expect(toggleAngle(anotherLoss).activeAngle).toBe(true);
+
+  const finishedBudget={...learned,xp:160,ranks:{...learned.ranks,control:3,power:5}};
+  expect(show(finishedBudget)).not.toContain('home-next-mastery');
+  expect(show(finishedBudget)).toContain('home-athlete-development');
+  expect(show(finishedBudget,true)).toContain('Soft Angle mastery 3 · Water rank 5');
+  const wastedEffort={...finishedBudget,ranks:{...finishedBudget.ranks,control:2,power:6},effort:{...finishedBudget.effort,control:30}};
+  expect(show(wastedEffort,true)).not.toContain('home-next-mastery');
 });
