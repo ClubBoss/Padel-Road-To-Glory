@@ -2290,14 +2290,17 @@ export class PadelMatchRenderer {
       const r = (8 + (1 - intensity) * 9) * p.scale;
       ctx.save();
       ctx.translate(p.x, p.y);
-      ctx.strokeStyle = '#b5f6ff';
-      ctx.lineWidth = 1.8;
       ctx.lineCap = 'round';
       ctx.globalAlpha = intensity;
       for (const sign of [-1, 1]) {
         ctx.beginPath();
         ctx.ellipse(0, 0, r, r * 0.57, side ? Math.PI / 2 : 0,
           sign * Math.PI / 2 - 0.87, sign * Math.PI / 2 + 0.87);
+        ctx.strokeStyle = '#0d2230';
+        ctx.lineWidth = 3.4;
+        ctx.stroke();
+        ctx.strokeStyle = '#c2f8ff';
+        ctx.lineWidth = 1.9;
         ctx.stroke();
       }
       ctx.restore();
@@ -2330,20 +2333,20 @@ export class PadelMatchRenderer {
     a: ProjectedPoint, b: ProjectedPoint, fraction: number, scale: number): void {
     const enhanced = Boolean(frame.visualMode);
     const alpha = (frame.ball.opacity ?? 1) * fraction;
-    const width = Math.max(1, (enhanced ? 4.1 : 3.8) * scale * fraction);
+    const width = Math.max(1.1, (enhanced ? 4.3 : 3.9) * scale * fraction);
     ctx.save();
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(a.x, a.y);
     ctx.lineTo(b.x, b.y);
     if (enhanced) {
-      ctx.strokeStyle = '#0c1622';
-      ctx.globalAlpha = alpha * 0.24;
-      ctx.lineWidth = width + 1.4;
+      ctx.strokeStyle = '#0a141f';
+      ctx.globalAlpha = alpha * 0.34;
+      ctx.lineWidth = width + 1.8;
       ctx.stroke();
     }
     ctx.strokeStyle = frame.ball.trailColor;
-    ctx.globalAlpha = alpha * (frame.readingDepth ? 0.48 : enhanced ? 0.58 : 0.42);
+    ctx.globalAlpha = alpha * (frame.readingDepth ? 0.58 : enhanced ? 0.66 : 0.48);
     ctx.lineWidth = width;
     ctx.stroke();
     ctx.restore();
