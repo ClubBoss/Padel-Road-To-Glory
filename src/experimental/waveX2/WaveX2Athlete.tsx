@@ -640,9 +640,9 @@ export function WaveX2Athlete({
                         tabIndex: -1, role: 'group', 'aria-label': archiveModelName(t, m.id, true),
                       } : {})}>
                       {clubhouse && kit && <KitComparisonStage slot={m.slot} worn={equippedId} alternative={m.id} t={t}/>}
-                      {showWholeKit && <p className="x2-small" data-testid="wx-compare-kit-label">{t(
-                        'Live inputs: worn → if equipped', 'Параметры для Live: надето → если надеть',
-                      )}. {growthComparisonScope(t)}</p>}
+                      {showWholeKit && <p className="x2-small" data-testid="wx-compare-kit-label">{state.archive?.equipmentMastery
+                        ? t('Base gear comparison before Merge. Worn Merge is counted in ordinary Live setup.', 'Сравнение базовой экипировки до улучшений. Бонус улучшений учтён в подготовке обычного Live.')
+                        : t('Live inputs: worn → if equipped', 'Параметры для Live: надето → если надеть')}. {growthComparisonScope(t)}</p>}
                       <dl data-testid="wx-compare-values" style={{ display:'grid', gridTemplateColumns:'repeat(3,minmax(0,1fr))', gap:4, marginBlock:8 }}>
                         {DELTA_AXES.map(a => {
                           const build = currentKit && comparedKit ? growthComparison({

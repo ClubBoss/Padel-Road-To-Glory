@@ -1,6 +1,6 @@
 import { ARCHIVE_GRADES, ARCHIVE_SLOTS, ARCHIVE_TIERS, archiveModel, type ArchiveProgress } from './archive';
 import { archiveModelName, archiveSeriesName } from './ArchivePanels';
-import { EQUIPMENT_MASTERY_THRESHOLDS, masteryCopies, masteryLevel, masteryRate, upgradeBonus } from './equipmentMastery';
+import { EQUIPMENT_MASTERY_THRESHOLDS, masteryCopies, masteryLevel, masteryRate, masteryLoadoutBonus } from './equipmentMastery';
 
 export function EquipmentMasteryPanel({archive,ru}:{archive:ArchiveProgress;ru:boolean}) {
   if(archive.equipmentMastery!==1) return null;
@@ -8,13 +8,16 @@ export function EquipmentMasteryPanel({archive,ru}:{archive:ArchiveProgress;ru:b
   const gradeName={common:t('Common','Обычные'),rare:t('Rare','Редкие'),epic:t('Epic','Эпические'),legendary:t('Legendary','Легендарные')};
   const axes={power:t('Power','Сила'),agility:t('Agility','Ловкость'),control:t('Control','Контроль')};
   const progress=masteryCopies(archive.cases);
+  const wornTotal=masteryLoadoutBonus(archive,archive.equipped,id=>archiveModel(id).bonus);
   return <details className="padel-panel rounded-xl p-3" data-testid="equipment-mastery">
     <summary>{t('Equipment Mastery (local test)','Мастерство экипировки (локальная проба)')}</summary>
     <p>{t('Each chest grants one item and Cash, with a chance of PP. An exact duplicate automatically upgrades that item over time. Past Cash payouts do not become copies.',
       'В каждом кейсе один предмет и деньги, иногда PP. Точный дубликат автоматически развивает этот предмет. Уже выплаченные деньги не превращаются в копии.')}</p>
     <p>{t('Bonuses apply to worn items in ordinary Live only. No full-set bonus.','Улучшения действуют только на надетые вещи в обычном Live. Бонуса за полный комплект нет.')}</p>
+    <p data-testid="equipment-mastery-total">{t('Total worn Merge bonus after rounding: ','Всего от улучшений надетых вещей после округления: ')}
+      {(Object.keys(wornTotal) as (keyof typeof wornTotal)[]).filter(axis=>wornTotal[axis]>0).map(axis=>axes[axis]+' +'+(wornTotal[axis]/100).toLocaleString(ru?'ru-RU':'en-US')).join(' · ') || t('none','нет')}</p>
     <ul>{archive.owned.map(id=>{
-      const copies=progress.get(id)??0,level=masteryLevel(copies),extra=upgradeBonus(archiveModel(id).bonus,copies);
+      const copies=progress.get(id)??0,level=masteryLevel(copies);
       const next=level===5?10:EQUIPMENT_MASTERY_THRESHOLDS[level];
       const worn=archive.equipped[archiveModel(id).slot]===id;
       return <li key={id} className="py-2" data-testid={'equipment-mastery-item-'+id}>
@@ -22,8 +25,8 @@ export function EquipmentMasteryPanel({archive,ru}:{archive:ArchiveProgress;ru:b
         {worn&&<span> · {t('Worn','Надето')}</span>}
         <p>{level<5?t(`${copies}/${next} exact duplicates toward the next level`,
           `${copies}/${next} точных дубликатов до следующего уровня`):t('Maximum level · extra copies do not add power','Максимальный уровень · лишние копии не усиливают предмет')}</p>
-        {level>1&&<p>{t(`+${masteryRate(copies)}% to this item’s existing bonuses`,`+${masteryRate(copies)}% к бонусам этого предмета`)}{': '}
-          {(Object.keys(extra) as (keyof typeof extra)[]).filter(axis=>extra[axis]>0).map(axis=>axes[axis]+' +'+extra[axis].toLocaleString(ru?'ru-RU':'en-US',{maximumFractionDigits:3})).join(' · ')}</p>}
+        {level>1&&<p>{t(`+${masteryRate(copies)}% to this item’s existing bonuses, before rounding the worn kit`,
+          `+${masteryRate(copies)}% к бонусам предмета до округления надетого комплекта`)}</p>}
       </li>;
     })}</ul>
     <h3>{t('Collections','Коллекции')}</h3>
