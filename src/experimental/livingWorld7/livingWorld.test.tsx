@@ -172,6 +172,10 @@ describe('after the Crown (P06)', () => {
     const athleteNext = { id: 'athlete:endurance', kind: 'athlete' as const, title: 'Endurance rank 1', detail: '0/30', label: 'Open Endurance training', act: noop };
     const render = (props: Partial<Parameters<typeof AfterCrown>[0]> = {}, ru = false) => renderToStaticMarkup(<AfterCrown state={late} ru={ru}
       t={ru ? tRu : tEn} postCrownRivalPreparation={prep} onOpenCollection={noop} {...props} />);
+    const prepared = { id: 'prepared:Santi & Clara', kind: 'prepared' as const, title: 'Your prepared set vs Santi & Clara',
+      detail: 'Net pressure · receive right', label: 'Continue match setup', act: noop };
+    expect(render({ mastery, prepared })).toMatch(/data-testid="lw-after-next" data-kind="prepared"/);
+    expect(render({ mastery, prepared })).toContain('Your prepared set vs Santi &amp; Clara');
     // Played goals first: Crown Mastery, then a Live rematch, then athlete growth.
     expect(render({ mastery, athlete: { rows: null, open: true, next: athleteNext } })).toMatch(/data-testid="lw-after-next" data-kind="mastery"/);
     expect(render({ athlete: { rows: null, open: true, next: athleteNext } })).toMatch(/data-testid="lw-after-next" data-kind="rival"/);

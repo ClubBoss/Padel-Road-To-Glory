@@ -102,6 +102,7 @@ export function WaveX2Matchday({
   onInspectRival,
   standaloneControls,
   matchdayKit,
+  nextSetLedger,
   matchBuilds,
   crownMasteryKit,
   ru,
@@ -151,6 +152,8 @@ export function WaveX2Matchday({
   intent?: NextMatch | null;
   onChoose?: (choice: MatchChoice) => void;
   matchdayKit?: ReactNode;
+  /** Read-only: what the next ordinary Live set will use, by how long each part lasts. */
+  nextSetLedger?: ReactNode;
   /** Optional portable match builds (careerBuild1), shown with the kit controls on ordinary Live. */
   matchBuilds?: ReactNode;
   crownMasteryKit?: boolean;
@@ -409,6 +412,7 @@ export function WaveX2Matchday({
   const ownWarmupAllowed = showShotRehearsal && ownWarmupEnabled(releaseQuery?.toString() ?? '');
   const localSportingPractice = integratedSporting && !invalid && !disabled && !pending && !earthRemainingMs &&
     !draft && !state.training && livePairRpg && releaseQuery &&
+    !['proof', 'offline', 'localoffline'].some(key => releaseQuery.has(key)) &&
     typeof location !== 'undefined' && staminaCareerEnabled(location.pathname,location.hostname,releaseQuery);
   const tuningWarmup = localSportingPractice && livePairRpg && intent && (showShotRehearsal || crownLiveChoice)
     ? ordinaryTunedRacketWarmup(state,livePairRpg,intent,ordinaryRacketTuning) : undefined;
@@ -811,6 +815,7 @@ export function WaveX2Matchday({
           key: JSON.stringify([state.athlete.createdAtMs, state.matchSeq, state.cleared, rivalName, displayPlan, formation?.side]),
           project: (fitting: KitFitting) => kitWarmup(state, livePairRpg, rivalName, fitting),
         } : undefined }}>{matchdayKit}</MatchdayKitFittingScope></div>}
+        {nextSetLedger && !draft && (live || crownLiveChoice) && !invalid && !isTitle && !arenaEvent && !tour && nextSetLedger}
         {!freshMatchup && equippedSoftAngle && <p className="x2-small" data-testid="wx-live-soft-angle">
           <strong>{t('Soft Angle equipped', '«Мягкий угол» оснащён')}</strong>{' · '}
           {t('On the court, look for a prepared short cross-court volley near the net. The technique can shorten that shot.',

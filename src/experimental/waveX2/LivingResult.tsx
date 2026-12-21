@@ -1,3 +1,4 @@
+import { careerResultReaction } from './careerResultReaction';
 import { AthleteKitAccent } from './AthleteKitAccent';
 import type { AthleteKitColor } from './athleteDisplayName';
 import type { PartnerWarmupRole } from '../livePractice/partnerWarmup';
@@ -671,6 +672,16 @@ export function LivingResult({
       setMoreBelow(false);
     };
   }, [adaptiveReceipt, state.matchSeq, reward.rival]);
+  const careerReaction = clubhouse && !problemText && !state.tour?.active && !reward.arenaEvent
+    ? careerResultReaction({
+        won: reward.won,
+        rival: reward.rival,
+        firstCareerWin: Boolean(reward.won && state.cleared === 0 && state.wins === 1),
+        titleClubName: titleFrontier ? venueName(titleFrontier.name, ru) : undefined,
+        titleUnlockedNextRival: qualification?.titleReady ? qualification.rival : undefined,
+        t,
+      })
+    : undefined;
   const preparationNote = playedPlan && <p className="living-result-note club-result-played-plan" data-testid="result-played-plan">
     <span>{t('Set preparation', 'Подготовка к сету')}</span> <strong>{playedPlan}</strong>
   </p>;
@@ -782,6 +793,15 @@ export function LivingResult({
                 {t('Your profile:', 'Ваш профиль:')} <strong data-testid="wx-result-athlete-name">{athleteDisplayName ?? state.athlete.athleteName}</strong>{' '}
                 <AthleteKitAccent color={athleteKitColor} t={t} />
               </p>}
+            {careerReaction && (
+              <p
+                className="living-result-career-reaction"
+                data-testid="wx-result-career-reaction"
+                data-reaction-kind={careerReaction.kind}
+              >
+                {careerReaction.text}
+              </p>
+            )}
             {setSummaryFacts && (
               <div className="living-result-set-summary" data-testid="result-set-summary">
                 <span>{setSummaryFacts.pointsLabel}</span>

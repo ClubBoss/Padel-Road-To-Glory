@@ -166,6 +166,25 @@
 .x2[data-ux-direction="clubhouse"] .clubhouse-home .x2-ticket .x2-pair.is-rival {
   border-color: #e49c8294;
 }
+/* Authoritative 1-line rival or earned-milestone reaction inside the Result scorecard. */
+.living-result .living-result-career-reaction {
+  margin: 0;
+  padding: 5px 9px;
+  border-inline-start: 2px solid var(--x2-gold, #e7c07b);
+  border-radius: 0 6px 6px 0;
+  background: rgba(231, 192, 123, 0.08);
+  color: #f4e6ce;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.living-result .living-result-career-reaction[data-reaction-kind="title"],
+.living-result .living-result-career-reaction[data-reaction-kind="title-unlocked"],
+.living-result .living-result-career-reaction[data-reaction-kind="first-win"] {
+  border-inline-start-color: #9be4cf;
+  background: rgba(155, 228, 207, 0.1);
+  color: #e7fbf4;
+  font-weight: 550;
+}
 .x2[data-ux-direction="clubhouse"] .clubhouse-home [data-testid="home-athlete-development"] {
   display: flex;
   flex-direction: row;

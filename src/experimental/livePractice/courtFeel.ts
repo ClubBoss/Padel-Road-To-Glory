@@ -57,9 +57,11 @@ export function courtFeel(frame: MatchRenderFrame, point: Pick<PracticePoint, 't
   const flightColor = (racketAccent && RACKET_CONTACT_COLOR[racketAccent]) ?? accent ?? (trackedFlight && returning?.action === 'lob' ? '#b8f0ff' : '#fff3a6');
   const samples = reduced ? 4 : racketAccent === 'touch' ? 6 : racketAccent === 'recovery' ? 8
     : softAngle ? 7 : accent ? 11 : 7;
-  // Event receipt, not forecast. One observed mark only; a newer floor/wall,
-  // net fault or terminal event supersedes the previous visible contact cue.
+  // Event receipt, not forecast. Primary observed mark plus an optional
+  // close-succession partner mark (contact <-> glass within 12 ticks) so rapid
+  // off-glass returns or contact-into-glass sequences stay distinguishable.
   const observed = wave1Readability ? observedCourtMark(point, trackedFlight && !frame.isHoldingPoint) : undefined;
+  const secondaryObserved = wave1Readability && observed ? secondaryObservedCourtMark(point, observed) : undefined;
   // Other visual modes still supply the old untimed history.
   const outgoingSamples = !trackedFlight && !reduced && continuousPresentation && observed
     ? Math.min(samples, Math.max(1, Math.ceil(observed.age / 2))) : samples;
@@ -78,7 +80,7 @@ export function courtFeel(frame: MatchRenderFrame, point: Pick<PracticePoint, 't
       ...(groundOnset ? { groundOnsetContrast: true } : {}),
       ...(softAngle && !groundOnset ? { softAngleContact: true } : {}),
       ...(racketAccent ? { racketAccent } : {}),
-    } : observed, ...(continuousPresentation ? { continuousPresentation } : {}) } : {}),
+    } : observed, ...(secondaryObserved ? { secondaryCourtMark: secondaryObserved } : {}), ...(continuousPresentation ? { continuousPresentation } : {}) } : {}),
     impactBurst: !wave1Readability && !reduced && returning && burst && (accent || burst.progress < 0.6) ? {
       ...burst,
       color: accent ?? '#fff6d6',
@@ -114,6 +116,34 @@ export function observedCourtMark(point: Pick<PracticePoint, 'tick' | 'events'>,
       if (e.surface === 'glass') return { kind: 'glass', x: e.x, y: e.y, z: e.z, age,
         sidePlane: e.wall === 'side_left' || e.wall === 'side_right' };
       return;
+    }
+  }
+}
+
+/** Preserve an immediately preceding glass rebound or racket contact when both
+ * occur in close succession (<= 12 ticks) so off-glass returns stay readable. */
+export function secondaryObservedCourtMark(
+  point: Pick<PracticePoint, 'tick' | 'events'>,
+  primary: NonNullable<MatchRenderFrame['observedCourtMark']>,
+): MatchRenderFrame['observedCourtMark'] {
+  if (primary.kind !== 'contact' && primary.kind !== 'glass') return;
+  const want = primary.kind === 'contact' ? 'glass' : 'contact';
+  const primaryTick = point.tick - primary.age;
+  for (let i = point.events.length - 1; i >= 0; i--) {
+    const e = point.events[i]!;
+    if (e.tick >= primaryTick) continue;
+    const gap = primaryTick - e.tick;
+    const age = point.tick - e.tick;
+    if (gap > 12 || age >= 16 || e.kind === 'point' || e.kind === 'whiff' ||
+        (e.kind === 'surface' && (e.surface === 'net' || e.surface === 'mesh'))) return;
+    if (want === 'contact' && e.kind === 'stroke') {
+      return { kind: 'contact', x: e.x, y: e.y, z: e.z, age };
+    }
+    if (want === 'glass' && e.kind === 'surface' && e.surface === 'glass') {
+      return {
+        kind: 'glass', x: e.x, y: e.y, z: e.z, age,
+        sidePlane: e.wall === 'side_left' || e.wall === 'side_right',
+      };
     }
   }
 }

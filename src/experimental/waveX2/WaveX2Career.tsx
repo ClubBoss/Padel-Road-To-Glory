@@ -81,6 +81,7 @@ export function WaveX2Career({
   crownMasteryPanel,
   afterCrownAthlete,
   afterCrownMastery,
+  afterCrownPrepared,
   careerEvolution = false,
   mentorDisciplines,
   crownMentorChoices,
@@ -133,6 +134,7 @@ export function WaveX2Career({
   /** Athlete development rows for the After the Crown list (athlete layer). */
   afterCrownAthlete?: { rows: ReactNode; open: boolean; next?: ObjectiveCandidate };
   afterCrownMastery?: ObjectiveCandidate;
+  afterCrownPrepared?: ObjectiveCandidate;
   careerEvolution?: boolean;
   mentorDisciplines?: MentorDisciplineBridge;
   crownMentorChoices?: CrownMentorChoices;
@@ -214,7 +216,7 @@ export function WaveX2Career({
       {livingWorld && (state.cleared === FRONTIERS.length
         ? <AfterCrown state={state} ru={ru} t={t} disabled={disabled} training={crownTraining}
             onPrepareRematch={onPrepareAfterCrownRematch} postCrownRivalPreparation={postCrownRivalPreparation} onOpenArenaCup={onOpenArenaCup}
-            onOpenArenaTours={onOpenArenaTours} onOpenCollection={onOpenCollection} athlete={afterCrownAthlete} mastery={afterCrownMastery} />
+            onOpenArenaTours={onOpenArenaTours} onOpenCollection={onOpenCollection} athlete={afterCrownAthlete} mastery={afterCrownMastery} prepared={afterCrownPrepared} />
         : state.cleared >= 0 && state.cleared < FRONTIERS.length &&
           <details className="clubhouse-career-practice" data-testid="wx-career-club-goals">
             <summary><span>{sweepFollow?.progress

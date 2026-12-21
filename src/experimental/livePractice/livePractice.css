@@ -988,6 +988,19 @@
 .live-practice[data-ux-direction="clubhouse"] .paired-score[data-score-beat="serve"][data-score-side="far"] .paired-score-value.paired-score-right {
   box-shadow: inset 0 1px var(--score-beat-ink);
 }
+/* Make actual point score changes unmistakable in both mute and reduced-motion without covering the court. */
+.live-practice[data-ux-direction="clubhouse"] .paired-score[data-score-beat="point"][data-score-side="near"] .paired-score-point.paired-score-left {
+  color: #e6fff6;
+  background: rgba(168, 223, 207, 0.22);
+  border-radius: 3px;
+  box-shadow: inset 0 -2px #a8dfcf;
+}
+.live-practice[data-ux-direction="clubhouse"] .paired-score[data-score-beat="point"][data-score-side="far"] .paired-score-point.paired-score-right {
+  color: #fff2e8;
+  background: rgba(239, 188, 153, 0.22);
+  border-radius: 3px;
+  box-shadow: inset 0 -2px #efbc99;
+}
 
 /* Clubhouse touch feedback stays beneath the thumb. Distinct shapes separate
    movement and the held shot request without another panel or animation. */

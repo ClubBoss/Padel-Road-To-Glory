@@ -641,12 +641,14 @@ export function TitleMomentCard({ state, ru, t, onOpenChapter, nextIntent, onPre
 }
 
 /** P06: after the Crown, optional goals taken only from the saved record. No new rewards. */
-export function AfterCrown({ state, ru, t, disabled = false, training, onPrepareRematch, postCrownRivalPreparation, onOpenArenaCup, onOpenArenaTours, onOpenCollection, athlete, mastery }: {
+export function AfterCrown({ state, ru, t, disabled = false, training, onPrepareRematch, postCrownRivalPreparation, onOpenArenaCup, onOpenArenaTours, onOpenCollection, athlete, mastery, prepared }: {
   state: DeltaState; ru: boolean; t: T; disabled?: boolean;
   /** Athlete development rows (owned by the athlete layer); `open` counts toward the open-goals line. */
   athlete?: { rows: ReactNode; open: boolean; next?: ObjectiveCandidate };
   /** Unfinished Crown Mastery round, when one can be prepared now. */
   mastery?: ObjectiveCandidate;
+  /** The ordinary Live set the player already prepared (rival, plan, side), when it still applies. */
+  prepared?: ObjectiveCandidate;
   training?: { rival: string; open: (keyboard: boolean) => void };
   onPrepareRematch?: (rivalName: string, keyboard: boolean) => void;
   postCrownRivalPreparation?: PostCrownRivalPreparation;
@@ -666,6 +668,7 @@ export function AfterCrown({ state, ru, t, disabled = false, training, onPrepare
   const cup = arenaOpen && onOpenArenaCup ? pending.find(item => item.kind === 'cup') : undefined;
   const tour = arenaOpen && deltaTourUnlocked(state) && onOpenArenaTours ? pending.find(item => item.kind === 'tour') : undefined;
   const next = canAct ? nextObjective([
+    prepared,
     mastery,
     rival && { id: rival.id, kind: 'rival', title: rival.title, detail: rival.detail,
       label: t(`Prepare Live rematch vs ${rival.id.slice('rival:'.length)}`, `Подготовка к Live-реваншу против ${rival.id.slice('rival:'.length)}`),

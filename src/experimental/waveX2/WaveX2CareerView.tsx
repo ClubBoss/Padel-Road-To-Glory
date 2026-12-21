@@ -145,6 +145,9 @@ import { TalentWorkbench } from '../talentV03/TalentWorkbench';
 import { clubhouseUxEnabled, readLivingMute, readLivingStorySeen, writeLivingMute, writeLivingStorySeen } from './livingSession';
 
 import { purchasedKitReview } from './purchasedKitReview';
+import { mirrorReturnCarry, restoreReturnCarry, returnNotice } from './returnCarry';
+import { ReturnCarryNotice } from './ReturnCarryNotice';
+import { NextSetLedger, nextSetLedger } from './NextSetLedger';
 import { committedTrainingCyclePreparation, committedShortDrillPreparation, crownTrainingPreparation, developmentPreparationTarget, ordinaryBuildPreparation, preparationChoice, readPreparationTarget, resultPreparationTarget, sameOrdinaryLivePreparation, standaloneLivePreparation, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
 import { startReviewedPausedFocusCoach } from './pausedFocusCoach';
 import { resultTrainerInvestment } from './resultTrainerInvestment';
@@ -374,10 +377,14 @@ export function WaveX2CareerView({
   const developmentPreparationEnabled = Boolean(clubhouse && nextTrainingUx && continuousCareerRoutes && integrity &&
     closure && incremental?.inc.version === INC_VERSION_V2);
   const preparationNamespace = (rematchPreparation || developmentPreparationEnabled) && integrity ? presentationNamespace : undefined;
+  // On a fresh session, bring back the tab-local preparation hints this career left (navigation only).
+  const [carriedPreparation] = useState(() => restoreReturnCarry(preparationNamespace));
   const [preparation, setPreparation] = useState(() =>
     preparationNamespace ? readPreparationTarget(preparationNamespace) : undefined);
   const preparedChoice = preparationNamespace && (preparation?.development ? developmentPreparationEnabled : rematchPreparation)
     ? preparationChoice(state, preparation, developmentPreparationEnabled, postCrownLive) : undefined;
+  // The restored hint is the current preparation on the first render, so its own validity check decides.
+  const [carryNotice, setCarryNotice] = useState(() => returnNotice(state, carriedPreparation, Boolean(preparedChoice)));
   const [courtSide, setCourtSide] = useState<'left' | 'right' | undefined>(() =>
     courtSideEnabled && preparedChoice ? preparation?.side : undefined);
   const [plan, setPlan] = useState<MatchPlan>(() => state.draft?.plan
@@ -419,6 +426,10 @@ export function WaveX2CareerView({
     ? recordedLateFollowUp(state,lateJourney,rewardInfo,liveRecord,convergence?.rpg.earnedSets) : undefined;
   const crownMasteryMatchday = Boolean(crownMastery?.book && crownMastery.available &&
     matchdayIntent?.postCrownOrdinaryLive === true && !state.draft && !openArena && !problemText && !onReopen);
+  // After the Crown, every ordinary Live set can be prepared with owned gear, not only Crown Mastery rounds.
+  // The fitting is the existing reviewed, atomic equip; the match builds stay Crown Mastery only.
+  const postCrownKitChoice = Boolean(postCrownLive && matchdayIntent?.postCrownOrdinaryLive === true && !state.draft &&
+    !openArena && !problemText && !onReopen && !crownSeries?.book?.active && !state.sportResearch);
   const staminaMatchday = staminaCareer && matchdayIntent?.live && !matchdayIntent.champion &&
     !matchdayIntent.arenaEvent && !matchdayIntent.elite && !state.tour?.active && !state.trialPartner &&
     !crownSeries?.book?.active && state.athlete.economy.ledgerVersion === 2 && Boolean(d23RivalProfilePair(matchdayIntent.rivalName)) &&
@@ -433,6 +444,9 @@ export function WaveX2CareerView({
       setPreparation(undefined);
     }
   }, [preparationNamespace, preparation, preparedChoice, preserveRematchPlan, state.draft, developmentPreparationEnabled, rematchPreparation]);
+
+  // Mirror after every commit, so a cleared, used or replaced hint never comes back on return.
+  useEffect(() => { mirrorReturnCarry(preparationNamespace); });
 
   function storeLateJourney(journey:LateJourney) {
     if (!earthLinkScope) return;
@@ -1709,6 +1723,11 @@ export function WaveX2CareerView({
   // The unfinished Crown Mastery round is the first suggested post-Crown objective when it can be prepared now.
   const masteryReady = Boolean(crownMastery && clubhouse && !problemText && !onReopen && crownMastery.available && postCrownLive &&
     !disabled && !pendingPlay && !modal && preparationNamespace);
+  // A Crown Mastery round for the rival the player already prepared keeps the player's plan and side.
+  const ownPreparation = (rival: string) => preparedDevelopment && preparation?.development === 'live' && !preparation.champion &&
+    preparation.rival === rival ? preparation : undefined;
+  const masteryPlan = (rival: string) => ownPreparation(rival)?.plan ?? suggestedCrownPlan(rival, crownMastery?.book?.rounds[0]?.plan);
+  const masterySide = (rival: string) => ownPreparation(rival)?.side;
   const masteryRival = crownMastery?.book && crownMastery.book.rounds.length < 2
     ? CROWN_SERIES_RIVALS.find(rival => !crownMastery.book!.rounds.some(round => round.rival === rival)) : undefined;
   const afterCrownMastery: ObjectiveCandidate | undefined = !masteryReady || !crownMastery ? undefined
@@ -1718,10 +1737,19 @@ export function WaveX2CareerView({
     : masteryRival ? { id: 'mastery:' + masteryRival, kind: 'mastery',
       title: t(`Crown Mastery · ${crownMastery.book.rounds.length}/2`, `Мастерство после Короны · ${crownMastery.book.rounds.length}/2`),
       detail: t(`Next: ${masteryRival} on court`, `Дальше: ${masteryRival} на корте`),
-      label: t(`Prepare · ${PLAN_LABELS.en[suggestedCrownPlan(masteryRival, crownMastery.book.rounds[0]?.plan)]}`,
-        `Подготовка · ${PLAN_LABELS.ru[suggestedCrownPlan(masteryRival, crownMastery.book.rounds[0]?.plan)]}`),
-      act: keyboard => prepareCrownMasteryRival(masteryRival, suggestedCrownPlan(masteryRival, crownMastery.book!.rounds[0]?.plan), undefined, keyboard) }
+      label: t(`Prepare · ${PLAN_LABELS.en[masteryPlan(masteryRival)]}`, `Подготовка · ${PLAN_LABELS.ru[masteryPlan(masteryRival)]}`),
+      act: keyboard => prepareCrownMasteryRival(masteryRival, masteryPlan(masteryRival), masterySide(masteryRival), keyboard) }
     : undefined;
+  // The set the player already prepared leads After the Crown: it is their choice, and it still applies.
+  const preparedLate = preparedDevelopment && preparation?.development === 'live' && !preparation.champion &&
+    preparedIntent?.postCrownOrdinaryLive === true && mayNavigateJournal ? preparation : undefined;
+  const afterCrownPrepared: ObjectiveCandidate | undefined = preparedLate ? { id: 'prepared:' + preparedLate.rival, kind: 'prepared',
+    title: t(`Your prepared set vs ${preparedLate.rival}`, `Ваш подготовленный сет против ${preparedLate.rival}`),
+    detail: [preparedLate.plan ? PLAN_LABELS[ru ? 'ru' : 'en'][preparedLate.plan] : undefined,
+      preparedLate.side === 'left' ? t('receive left', 'приём слева') : preparedLate.side === 'right' ? t('receive right', 'приём справа') : undefined,
+      t('Live or Quick stays your choice', 'Live или быстрый сет — на ваш выбор')].filter(Boolean).join(' · '),
+    label: t('Continue match setup', 'Продолжить подготовку к матчу'),
+    act: keyboard => goFromControl('matchday', keyboard) } : undefined;
   const declinePractice = drillOpen && tab === 'home' && practiceReturn?.development === 'live' && !practiceReturn.champion &&
     practiceReturn === preparation && preparedIntent?.rivalName === practiceReturn.rival && developmentMatch?.mode === 'live' &&
     developmentMatch.rival === practiceReturn.rival ? { ...developmentMatch, open: (keyboard: boolean) => {
@@ -1976,6 +2004,8 @@ export function WaveX2CareerView({
         tabIndex={keyboardRouteFocus || returnFromCup ? -1 : undefined}
         data-testid={keyboardRouteFocus ? 'wx-route-content' : undefined}
         className={`x2-main ${tab === 'home' || tab === 'matchday' ? 'is-bleed' : ''}`}>
+        {tab === 'home' && carryNotice && !state.draft && !onReopen && !problemText &&
+          <ReturnCarryNotice notice={carryNotice} ru={ru} t={t} onDismiss={() => setCarryNotice(undefined)} />}
         {tab === 'home' && (
           <WaveX2Home
             displayName={athleteName.value} athleteKitColor={athleteKit.value}
@@ -2351,10 +2381,14 @@ export function WaveX2CareerView({
             plan={plan}
             intent={matchdayIntent}
             onChoose={integrity ? chooseMatchday : undefined}
-            crownMasteryKit={crownMasteryMatchday}
+            crownMasteryKit={crownMasteryMatchday || postCrownKitChoice}
+            nextSetLedger={matchdayIntent && !state.draft && matchdayIntent.ordinaryName === matchdayIntent.rivalName &&
+              !matchdayIntent.champion && !matchdayIntent.arenaEvent && !matchdayIntent.elite && !trialPick && !problemText && !onReopen
+              ? <NextSetLedger rows={nextSetLedger(state, convergence?.rpg, plan, courtSideEnabled ? courtSide : undefined, incremental?.curve)} ru={ru} t={t} />
+              : undefined}
             matchdayKit={allowKitFitting && !problemText && !onReopen && !modal && convergence &&
               state.archive?.mode === 'sport-stable' && state.development && !state.tour?.active && !state.draft &&
-              matchdayIntent && (matchdayIntent.live || crownMasteryMatchday) && matchdayIntent.ordinaryName === matchdayIntent.rivalName &&
+              matchdayIntent && (matchdayIntent.live || crownMasteryMatchday || postCrownKitChoice) && matchdayIntent.ordinaryName === matchdayIntent.rivalName &&
               !matchdayIntent.champion && !matchdayIntent.arenaEvent && !matchdayIntent.elite && !trialPick
               ? <KitFittingPanel key={JSON.stringify([state.athlete.createdAtMs, state.matchSeq, state.cleared, matchdayIntent.rivalName])}
                   state={state} disabled={disabled || pendingPlay} ru={ru} t={t}
@@ -2591,6 +2625,7 @@ export function WaveX2CareerView({
               },
             } : undefined}
             afterCrownMastery={afterCrownMastery}
+            afterCrownPrepared={afterCrownPrepared}
             afterCrownAthlete={afterCrownAthleteGoals && afterCrownAthleteGoals.length ? {
               open: afterCrownAthleteGoals.some(goal => goal.route !== undefined),
               next: athleteObjective(afterCrownAthleteGoals, afterCrownAthleteRoutes, t,

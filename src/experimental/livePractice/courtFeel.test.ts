@@ -161,6 +161,23 @@ describe('private court feedback', () => {
     }
     expect(faults.size).toBe(2);
   });
+  it('preserves a close-succession glass rebound alongside an immediate racket contact without masking either', () => {
+    const offGlassStroke: PracticeEvent = {
+      kind: 'stroke', tick: 10, actor: 'alex', action: 'forehand', x: 1, y: 1, z: 8,
+      reach: 1.5, speed: 20, incoming: 16, stretch: 0.4, offGlass: true,
+    };
+    const glassHit: PracticeEvent = {
+      kind: 'surface', surface: 'glass', wall: 'rear_near', team: 'near', tick: 5, x: 1.2, y: 1.1, z: 9.8,
+    };
+    const presented = courtFeel(
+      { ...frame, visualMode: 'premium-v1' },
+      { tick: 12, events: [glassHit, offGlassStroke] },
+      'landing', false, true, true,
+    );
+    expect(presented.observedCourtMark?.kind).toBe('contact');
+    expect(presented.secondaryCourtMark?.kind).toBe('glass');
+    expect(presented.secondaryCourtMark?.age).toBe(7);
+  });
 });
 
 it('keeps a real continuing net tape hit legible without motion or implying a terminal net fault', () => {

@@ -89,6 +89,8 @@ export type MatchRenderFrame = Omit<IntegratedMatchFrame, 'source' | 'diagnostic
     readonly softAngleContact?: boolean;
     readonly racketAccent?: RacketContactAccent;
   };
+  /** Optional paired close-succession mark (contact <-> glass) so rapid off-glass sequences stay distinct. */
+  readonly secondaryCourtMark?: MatchRenderFrame['observedCourtMark'];
   readonly source: IntegratedMatchFrame['source'] | 'live-practice';
 };
 
@@ -398,6 +400,10 @@ export class PadelMatchRenderer {
       const radius = ballRadiusPx(frame, stage, ballScreen) + ballRimWidth(frame, ballGapLive);
       const squash = options.reducedMotion ? 1 : (frame.ball.squash || 1);
       ballOutline = { x: ballScreen.x, y: ballScreen.y, rx: radius * (2 - squash) + 0.25, ry: radius * squash + 0.25 };
+    }
+    if (frame.secondaryCourtMark && frame.secondaryCourtMark.kind !== 'bounce') {
+      this.renderObservedCourtMark(ctx, frame.secondaryCourtMark, stage, framing, options.reducedMotion, Boolean(frame.continuousPresentation),
+        ballGapLive || groundOnsetContrast || protectSurfaceRebound || protectOrdinaryContact ? ballOutline : undefined);
     }
     if (observed && observed.kind !== 'bounce') this.renderObservedCourtMark(ctx, observed, stage, framing, options.reducedMotion, Boolean(frame.continuousPresentation),
       ballGapLive || groundOnsetContrast || protectSurfaceRebound || protectOrdinaryContact ? ballOutline : undefined);
