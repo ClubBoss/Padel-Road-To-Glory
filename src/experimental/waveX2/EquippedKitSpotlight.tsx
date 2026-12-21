@@ -6,6 +6,7 @@ import { gearValue, SLOT } from './gearCompare';
 import { KitIcon } from './PlaytestKit';
 import { AXIS, type T } from './waveX2Model';
 import './equippedKitSpotlight.css';
+import { CollectionItemArt, CollectionItemIdentity } from './CollectionItemIdentity';
 
 export function EquippedKitSpotlight({ slot, id, mode, ru, t }: {
   slot: ArchiveSlot;
@@ -18,10 +19,11 @@ export function EquippedKitSpotlight({ slot, id, mode, ru, t }: {
   const item = id ? archiveModel(id) : undefined;
   const bonuses = item ? DELTA_AXES.filter(axis => item.bonus[axis] > 0) : [];
   return <div className="club-worn-item equipped-kit-spotlight" data-testid="equipped-kit-spotlight">
-    <div className="equipped-kit-art" aria-hidden="true"><KitIcon slot={slot} id={id}/></div>
+    <div className="equipped-kit-art" aria-hidden="true">{id ? <CollectionItemArt id={id} /> : <KitIcon slot={slot} />}</div>
     <div className="equipped-kit-detail">
       <span className="x2-eyebrow">{SLOT[lang][slot]} · {t('equipped', 'надето')}</span>
       <h3 className="x2-h3 x2-rarity">{id ? archiveModelName(t, id, true) : t('Starter kit', 'Стартовый комплект')}</h3>
+      {id && <CollectionItemIdentity id={id} t={t} />}
       <p className="x2-small" data-testid="wx-slot-honesty">{mode === 'authored_geometry'
         ? t('Racket shape is shown on court.', 'На корте видна форма ракетки.')
         : mode === 'palette_layer'

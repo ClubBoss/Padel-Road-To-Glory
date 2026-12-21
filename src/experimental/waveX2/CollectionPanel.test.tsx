@@ -288,3 +288,17 @@ describe('real zero-PP path from a missing collection item', () => {
       inspect(prepareDeltaMatch(early,false,'balanced'),earlyWanted)]) expect(html).not.toContain('data-testid="wx-col-use-owned"');
   });
 });
+
+it.each([false, true])('keeps racket and grip independent from apparel coverage, ru=%s', ru => {
+  const state: typeof fresh = {...fresh, archive:{...fresh.archive!,
+    owned:['1:jersey:common','1:shoes:common','1:shorts:rare','1:racket:common'],
+    equipped:{racket:'1:racket:common'}}};
+  const html = renderToStaticMarkup(<CollectionPanel reveal living initialOpen initialView="set"
+    initialPicked="1:racket:common" state={state} ru={ru} t={(en,local)=>ru?local:en} disabled={false} onEquip={()=>{}} />);
+  expect(html).toContain(ru ? 'Одежда собрана: 2/4' : 'Apparel collected: 2/4');
+  expect(html).toContain(ru ? 'Ракетка: Есть' : 'Racket: Owned');
+  expect(html).toMatch(ru ? /(?:Обмотка|Овергрип): Нет/ : /(?:Overgrip|Grip): Not owned/);
+  expect(html).toContain('alpha-item-identity');
+  expect(html).toContain('/assets/unified-career/reward-common.webp');
+  expect(html).not.toMatch(/Set bonus|Бонус комплекта|wx-col-equip/);
+});
