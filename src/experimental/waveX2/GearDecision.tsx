@@ -51,6 +51,9 @@ export function ReceiptDraws({ receipt, equipped, archive, ru, t, compact = fals
             <CollectionItemArt id={d.id} compact={compact} />
             <div>
               <span className="x2-eyebrow x2-rarity">{d.duplicate ? t('Duplicate', 'Дубликат') : t('New gear', 'Новое снаряжение')}</span>
+              {d.protection==='apparel' && <span className="x2-small" data-testid="wx-apparel-protection">
+                {t('Filled a missing outfit slot', 'Заполнен недостающий слот комплекта')}
+              </span>}
               <strong style={{ display: 'block', fontSize: 15 }}>{archiveModelName(t, d.id, true)}</strong>
               <CollectionItemIdentity id={d.id} t={t} />
               {!plain && !kitSource({ slot: m.slot, id: d.id }) && <span className="x2-small">{t('Slot icon', 'Значок слота')} </span>}

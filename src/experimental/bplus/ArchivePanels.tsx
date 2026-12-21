@@ -91,6 +91,7 @@ export function ArchiveReceipt({ receipt, t, state, onKit }: { receipt: ArchiveC
       {archiveModelName(t, item.id, stable)} · {item.duplicate ? t('Duplicate', 'Дубликат') : t('Added to collection', 'Добавлено в коллекцию')}
       {item.duplicate && (() => { const line = datedDuplicateLine(state, receipt, item.id, t); return line && <p>{line}</p>; })()}
       {item.protection === 'focus' && ' · ' + t('Focus guarantee', 'Целевая гарантия')}
+      {item.protection === 'apparel' && ' · ' + t('Filled a missing outfit slot', 'Заполнен недостающий слот комплекта')}
       {stable && !item.duplicate && state && (() => { const d = modelDelta(state,item.id); return <p className="text-xs mt-1">{d.current===item.id ? t('Equipped','Экипировано') : d.upgrade ? t('Upgrade vs equipped: ','Улучшение к текущему: ') + t('P/A/C ','С/Л/К ') + d.values.map(signed).join(' / ') : t('Collection model · no sporting upgrade','Модель для коллекции · без спортивного улучшения')}</p>; })()}
     </li>)}</ul>
     <p>{pilotCaseRewards(receipt, t) ?? <>{receipt.ppHalf > 0 ? '+' : ''}{receipt.ppHalf / 2} PP
@@ -273,6 +274,7 @@ export function ExperienceReceipt({receipt,state,action,active,t,history=false,f
       <div className="min-w-0"><p className="text-xs text-[var(--padel-muted)]">{draw.duplicate?t('Duplicate','Дубликат'):t('New model','Новая модель')} · {receipt.kind==='earned'?t('Earned case','Заработанный кейс'):t('Sport case','Спортивный кейс')}</p><h3 className="font-bold">{finalUx?localize(t,series[model.tier])+' · '+localize(t,identity[model.grade])+' '+localize(t,slots[model.slot]):archiveModelName(t,draw.id,true)}</h3>{finalUx&&<p className="text-sm">{localize(t,grades[model.grade])} · {tierLabel(t,model.tier)}</p>}</div>
     </div>
     {identityProof&&draw.id==='1:jersey:common'&&!draw.duplicate&&!history&&<div className="kit-identity-receipt" data-testid="kit-identity-receipt"><svg viewBox="-26 -55 52 58" aria-hidden="true" className="kit-identity-art"><MasterclassAthlete athlete="hero" pose="ready" artDirection={artDirection} {...artKit(archive.equipped)}/></svg><div className="min-w-0"><strong>{state.athlete.athleteName}</strong><p className="text-sm">{compactIdentity?t('Wearing now','Сейчас надето'):t('Current equipped kit','Текущий комплект')}</p><p className="text-xs" aria-live="polite">{compactIdentity?(equipped?t('New jersey','Новая футболка'):t('Previous jersey','Прежняя футболка')):equipped?t('Backyard Rally Jersey equipped','Футболка Backyard Rally надета'):t('Jersey not equipped','Новая футболка не надета')}</p></div></div>}
+    {draw.protection==='apparel' && <p className="text-xs">{t('Filled a missing outfit slot','Заполнен недостающий слот комплекта')}</p>}
     {!draw.duplicate && <div className="text-sm" data-testid="archive-item-comparison">
       <p className="text-xs">{equipped?t('Equipped attributes','Характеристики экипировки'):t('Equipped → new','Текущая → новая')}</p>
       {axes.map((axis,i)=><p key={axis}>{labels[i]}: {equipped?Number(model.bonus[axis].toFixed(2)):<>{Number(previous[axis].toFixed(2))} → {Number(model.bonus[axis].toFixed(2))} ({signed(comparison.values[i]!)})</>}</p>)}

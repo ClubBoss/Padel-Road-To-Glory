@@ -88,7 +88,7 @@ export function AlphaOutfitStyles({state,tier,t,ru,disabled,confirm}:{
 export function OutfitInsigniaShelf({state,t}:{state:DeltaState;t:T}) {
   if(state.archive?.outfitStyles!==1)return null;
   const earned=describeAlphaOutfitStyles(state.archive).filter(style=>style.collected);
-  const rarity=state.archive.outfitPacing===1?describeAlphaRarityOutfits(state.archive).filter(outfit=>outfit.collected):[];
+  const rarity=state.archive.outfitPacing===2?describeAlphaRarityOutfits(state.archive).filter(outfit=>outfit.collected):[];
   if(!earned.length&&!rarity.length)return null;
   return <section className="x2-inset" data-testid="alpha-outfit-insignias" aria-label={t('Earned collection insignia','Заработанные знаки коллекции')}>
     <strong>{t('Earned collection insignia','Заработанные знаки коллекции')}</strong>

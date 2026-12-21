@@ -8,7 +8,7 @@ import {SLOT} from './gearCompare';
 import type {T} from './waveX2Model';
 
 export function rarityOutfitFitting(state:DeltaState,id:AlphaRarityOutfit['id']){
-  if(state.archive?.outfitPacing!==1)return;
+  if(state.archive?.outfitPacing!==2)return;
   const outfit=describeAlphaRarityOutfits(state.archive).find(o=>o.id===id);
   if(!outfit?.collected||outfit.fullyWorn||outfit.tier>archiveTier(state.cleared))return;
   const changes:ArchiveLoadout={};
@@ -22,7 +22,7 @@ export function AlphaRarityOutfits({state,tier,t,ru,disabled,confirm}:{
   const [request,setRequest]=useState<{outfit:AlphaRarityOutfit;fit:KitFitting}>();
   const [phase,setPhase]=useState<'saving'|'done'|'failed'>();
   const busy=useRef(false);
-  if(state.archive?.outfitPacing!==1)return null;
+  if(state.archive?.outfitPacing!==2)return null;
   const rows=describeAlphaRarityOutfits(state.archive).filter(x=>x.tier===tier);
   if(!rows.length)return null;
   const preview=request&&kitFittingPreview(state,request.fit);

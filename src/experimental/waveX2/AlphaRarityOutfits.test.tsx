@@ -10,7 +10,7 @@ const fresh=createArchiveCareer(1796800400000,'sport-stable');
 const owned:ArchiveProgress['owned']=['1:jersey:common','1:shorts:common','1:shoes:common','1:wristband:common',
  '1:shoes:rare','1:racket:rare','1:overgrip:common'];
 const state={...fresh,archive:{...fresh.archive!,equipmentMastery:1 as const,outfitStyles:1 as const,
- outfitPacing:1 as const,owned,equipped:{shoes:'1:shoes:rare' as const,racket:'1:racket:rare' as const,overgrip:'1:overgrip:common' as const}}};
+ outfitPacing:2 as const,owned,equipped:{shoes:'1:shoes:rare' as const,racket:'1:racket:rare' as const,overgrip:'1:overgrip:common' as const}}};
 const t=(en:string)=>en;
 it('shows a permanent 4/4 Common insignia without implying an extra sporting bonus',()=>{
  const html=renderToStaticMarkup(<AlphaRarityOutfits state={state} tier={1} t={t} ru={false} disabled={false} confirm={async()=>true}/>);
