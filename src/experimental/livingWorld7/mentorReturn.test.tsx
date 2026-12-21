@@ -123,3 +123,19 @@ it('offers the late tactics only within the existing earned mentor, without an o
   expect(mount(3,true)).toContain('data-testid="lw-crown-mentor-plan-bedrock" data-rival="Bruno &amp; Alba" data-plan="patient_defense"');
   expect(mount(2,false,true)).not.toContain('lw-crown-mentor-plan-kiln');
 });
+it('opens the same lawful school practice setup from the recorded old rival’s dossier, not straight into a set',()=>{
+  const play=()=>{throw Error('Review must not launch an exhibition')};
+  const props={state:earned,initialProfile:'Mia & Leo',exhibitSearch:'?clubExhibition1=1',onExhibition:play,mentorInvitations:true};
+  const render=(over:Partial<Parameters<typeof WorldBook>[0]>={}, ru=false)=>
+    renderToStaticMarkup(<WorldBook {...props} ru={ru} t={ru?RU:EN} {...over}/>);
+  const html=render();
+  expect(html).toMatch(/data-testid="lw-review-mentor-rival" data-rival="Mia &amp; Leo"/);
+  expect(html).toContain('Review Tide practice vs Mia &amp; Leo');
+  expect(html.match(/data-testid="lw-play-club-exhibition"/g)).toHaveLength(1);
+  expect(render({},true)).toContain('Тренировка Tide против Mia &amp; Leo');
+  for(const option of [
+    {initialProfile:'Inez & Dani'}, {exhibitSearch:''}, {disabled:true}, {onExhibition:undefined},
+    {state:{...earned,draft:{} as NonNullable<DeltaState['draft']>}},
+    {state:{...earned,world:{...earned.world!,importedSets:earned.matchSeq}}},
+  ]) expect(render(option)).not.toContain('lw-review-mentor-rival');
+});

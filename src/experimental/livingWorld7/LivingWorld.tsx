@@ -197,26 +197,25 @@ function MentorDisciplines({ bridge, t }: { bridge: MentorDisciplineBridge; t: T
   </details>;
 }
 
-function MentorReturn({ state, club, view, t, ru, search, host, allowSide, onOpen, onOpenChapter, disciplines }: {
+function MentorReturn({ state, club, view, t, ru, search, host, allowSide, onOpen, onOpenChapter, disciplines, rivalChoice, onRivalChoice }: {
   state: DeltaState; club: number; view: NonNullable<ReturnType<typeof mentorReturn>>;
   t: T; ru: boolean; search: string; host: string; allowSide: boolean; onOpen: OpenExhibition; onOpenChapter?: OpenChapter;
-  disciplines?: MentorDisciplineBridge;
+  disciplines?: MentorDisciplineBridge; rivalChoice?: string; onRivalChoice: (name: string) => void;
 }) {
-  const [rivalChoice, setRivalChoice] = useState<string>();
   const [preset, setPreset] = useState<'lesson' | 'compare' | 'custom'>('lesson');
   const rival = view.rivals.find(r => r.name === rivalChoice) ?? view.rivals[0]!;
   const planName = PLAN_LABELS[ru ? 'ru' : 'en'];
   const selected = preset === 'custom' ? undefined : view[preset];
   const chapter = onOpenChapter ? titleChapter(state, club) : undefined;
   const choices = canUseClubRivalChoices(state, club, rival.name, search);
-  return <div className="lw-mentor-return" data-testid={`lw-mentor-return-${club}`}>
+  return <div className="lw-mentor-return" data-testid={`lw-mentor-return-${club}`} data-rival={rival.name}>
     <strong>{t('Return for a school challenge', 'Вернитесь на тренировку школы')}</strong>
     <span className="x2-small">{t('Compare how deep your pair waits and how much room you have to return.',
       'Сравните глубину позиции пары и свободное место на приёме.')}</span>
     {view.rivals.length > 1
       ? <label className="lw-mentor-opponent">
           <span>{t('Known opponents', 'Знакомые соперники')}</span>
-          <select data-testid="lw-mentor-rival" value={rival.name} onChange={event => setRivalChoice(event.target.value)}>
+          <select data-testid="lw-mentor-rival" value={rival.name} onChange={event => { if (view.rivals.some(known=>known.name===event.target.value)) onRivalChoice(event.target.value); }}>
             {view.rivals.map(r => <option key={r.name} value={r.name}>{r.name} · {r.won}–{r.lost}</option>)}
           </select>
         </label>
@@ -296,7 +295,18 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
   const sweeps = clubs.filter(c => c.status !== 'locked' && cleanSweep(state, c.index)).length;
   const [openClub, setOpenClub] = useState<number>(() => clubs.find(club => club.pairs.some(pair => pair.name === initialProfile))?.index ?? Math.min(state.cleared, clubs.length - 1));
   const [profile, setProfile] = useState<string | undefined>(initialProfile);
+  // Ephemeral setup choice only. A club change or a stale choice may not
+  // overwrite eligibility or change the actual career record.
+  const [mentorOpponent, setMentorOpponent] = useState<{club:number; rival:string}>();
   const book = useRef<HTMLElement>(null);
+  function reviewMentorRival(club: number, rival: string, keyboard: boolean) {
+    setMentorOpponent({club,rival});
+    requestAnimationFrame(() => {
+      const panel=book.current?.querySelector<HTMLElement>(`[data-testid="lw-mentor-return-${club}"][data-rival="${CSS.escape(rival)}"]`);
+      panel?.scrollIntoView({block:'nearest'});
+      if (keyboard) panel?.querySelector<HTMLElement>('select[data-testid="lw-mentor-rival"], button[data-testid="lw-mentor-lesson"]')?.focus({preventScroll:true});
+    });
+  }
   function jumpToClub(index: number, keyboard: boolean, fromTitle = false) {
     setOpenClub(index);
     if (fromTitle) setProfile(undefined);
@@ -475,7 +485,9 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
                     `Подготовка против ${crownLesson.target.rival}: ${PLAN_LABELS[ru?'ru':'en'][crownLesson.target.plan]}`)}
                 </button>}
                 {invitation && onExhibition && <MentorReturn state={state} club={club.index} view={invitation}
-                  t={t} ru={ru} host={exhibitHost ?? ''} search={exhibitSearch ?? ''} allowSide={exhibitSide} onOpen={onExhibition} onOpenChapter={onOpenChapter} disciplines={mentorDisciplines} />}
+                  t={t} ru={ru} host={exhibitHost ?? ''} search={exhibitSearch ?? ''} allowSide={exhibitSide} onOpen={onExhibition} onOpenChapter={onOpenChapter} disciplines={mentorDisciplines}
+                  rivalChoice={mentorOpponent?.club===club.index ? mentorOpponent.rival : undefined}
+                  onRivalChoice={rival=>setMentorOpponent({club:club.index,rival})} />}
                 {(() => {
                   const legacy = clubLegacy(state, club.index);
                   if (!legacy) return null;
@@ -572,6 +584,12 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
                                 data-testid="lw-prepare-crown-live-rival"
                                 onClick={event => postCrownRivalPreparation.open(pair.name, event.detail === 0)}>
                                 <Swords size={15} aria-hidden="true" /> {t(`Prepare Live vs ${pair.name}`, `Подготовка к Live против ${pair.name}`)}
+                              </button>}
+                            {invitation && !pair.champion && invitation.rivals.some(rival=>rival.name===pair.name) &&
+                              <button type="button" className="x2-btn is-small lw-action-btn" style={{minHeight:44}}
+                                data-testid="lw-review-mentor-rival" data-rival={pair.name}
+                                onClick={event=>reviewMentorRival(club.index,pair.name,event.detail===0)}>
+                                {t(`Review Tide practice vs ${pair.name}`, `Тренировка Tide против ${pair.name}`)}
                               </button>}
                             {!invitation && onExhibition && !disabled && clubExhibitionEnabled(exhibitSearch ?? '') &&
                               canPlayClubExhibition(state, club.index, pair.name) &&
