@@ -190,7 +190,7 @@ export function WaveX2Career({
   const clubhouseWorld = clubhouse && living && Boolean(story || universe || legacies);
   // The first club's optional story should be discoverable without displacing
   // direct sport or copying a second noticeboard elsewhere in Career.
-  const earlyStoryBoard = livingWorld && clubhouseWorld && Boolean(story && onOpenChapter) &&
+  const earlyStoryBoard = !careerLife && livingWorld && clubhouseWorld && Boolean(story && onOpenChapter) &&
     state.cleared === 0 && !disabled && !state.draft && !state.tour?.active;
   const schoolPractice = legacies && <LegacyPier restoredCanon={livingV05} premiumStory={premiumStory}
     state={state} ru={ru} tideActions={tideActions} curve={curve} />;
