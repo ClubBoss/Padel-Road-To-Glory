@@ -156,3 +156,31 @@ it('surfaces actionable Soft Angle and near-cap specialization cues only when el
   expect(renderToStaticMarkup(<LegacyAthlete {...base} rpg={learnable} delta={prepareDeltaMatch(delta, false, 'balanced')} />)).not.toContain('legacy-specialization-cue');
   expect(renderToStaticMarkup(<LegacyAthlete {...base} rpg={learnable} reviewPermanentAllocation={false} />)).not.toContain('legacy-specialization-cue');
 });
+
+it('previews the actual earned Net Rush alternative to spending the last free point in EN/RU', () => {
+  const eligible = learnNetRush(allocate(creditSet(earned,{id:'second-rush-set',won:false}),'agility'));
+  const choice = pointAllocationPreview(eligible,delta,'power')!;
+  const review = (state: typeof eligible, netRush = true, ru = false) => renderToStaticMarkup(
+    <PointAllocationReview choice={pointAllocationPreview(state,delta,'power')!} netRush={netRush}
+      onInvest={noop} onKeep={noop} onReviewNetRush={noop} t={(en,local)=>ru?local:en} />);
+  expect(choice).toMatchObject({rushCompetes:true, remaining:0, rushTierBefore:1});
+  expect(review(eligible)).toContain('Review Net Rush for Live');
+  expect(review(eligible,true,true)).toContain('Вложение использует последнее свободное очко.');
+  expect(review(eligible,true,true)).toContain('Посмотреть атаку у сетки для Live');
+  expect(review(eligible,false)).not.toContain('allocate-review-net-rush');
+  expect(review({...eligible,xp:35})).not.toContain('allocate-review-net-rush');
+  expect(review({...eligible,learnedNetRush:undefined,ranks:{...eligible.ranks,agility:0,power:1}}))
+    .not.toContain('allocate-review-net-rush');
+  expect(eligible.activeNetRush).toBeUndefined(); // no preview reserves the point
+});
+
+it('exposes an equipped Net Rush tier transition only for a qualifying permanent investment', () => {
+  const equipped = {...earned,xp:160,ranks:{power:1,control:1,agility:4,endurance:0},learnedNetRush:true,activeNetRush:true} as const;
+  const review = (axis:'agility'|'power', ru = false) => renderToStaticMarkup(
+    <PointAllocationReview choice={pointAllocationPreview(equipped,delta,axis)!} netRush
+      onInvest={noop} onKeep={noop} onReviewNetRush={noop} t={(en,local)=>ru?local:en} />);
+  expect(review('agility')).toContain('Net Rush tier 2 → 3: also stretched volleys.');
+  expect(review('agility',true)).toContain('Атака у сетки: уровень 2 → 3');
+  expect(review('agility')).not.toContain('allocate-review-net-rush');
+  expect(review('power')).not.toContain('allocate-rush-tier-gain');
+});

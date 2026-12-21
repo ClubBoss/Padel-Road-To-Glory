@@ -47,15 +47,26 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
   const budgetFocus = useRef<HTMLElement>(null);
   const techniqueDetails = useRef<HTMLDetailsElement>(null);
   const techniqueControl = useRef<HTMLButtonElement>(null);
+  const rushHeading = useRef<HTMLElement>(null);
+  const [rushReview, setRushReview] = useState<{key:string;axis:Axis;opener:HTMLButtonElement}>();
   const controls = useRef<Partial<Record<Axis, HTMLButtonElement>>>({});
   const [picked, setPicked] = useState<{ axis: Axis; key: string }>();
   // Passive clock ticks are deliberately not part of the key: the reviewed rank,
   // point budget, technique and worn kit stay valid only while these inputs match.
   const key = reviewPermanentAllocation ? JSON.stringify([delta.athlete.createdAtMs,delta.matchSeq,rpg.xp,rpg.sets,
-    rpg.ranks,rpg.effort,rpg.learnedAngle,rpg.activeAngle,delta.athlete.axes,delta.archive?.equipped]) : '';
+    rpg.ranks,rpg.effort,rpg.learnedAngle,rpg.activeAngle,rpg.learnedNetRush,rpg.activeNetRush,delta.athlete.axes,delta.archive?.equipped]) : '';
   const selection = reviewPermanentAllocation && !wait && picked?.key === key
     ? pointAllocationPreview(rpg, delta, picked.axis) : null;
+  const reviewingRush = integratedRpg && selection?.rushCompetes && rushReview?.key === key &&
+    rushReview.axis === selection.axis ? rushReview : undefined;
+  function reviewNetRush(opener: HTMLButtonElement) {
+    if (!integratedRpg || !selection?.rushCompetes || wait || !techniqueDetails.current) return;
+    setRushReview({key,axis:selection.axis,opener});
+    techniqueDetails.current.open = true;
+    rushHeading.current?.focus();
+  }
   function review(axis: Axis) {
+    setRushReview(undefined);
     if (reviewPermanentAllocation) {
       if (!wait && free > 0) setPicked({ axis, key });
     } else act({type:'allocate',axis});
@@ -136,8 +147,9 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
       })}
     </div>
     {selection && <PointAllocationReview choice={selection} t={t} onInvest={invest}
-      onReviewTechnique={openTechniqueSection}
+      onReviewTechnique={openTechniqueSection} netRush={integratedRpg} onReviewNetRush={reviewNetRush}
       onKeep={() => {
+        setRushReview(undefined);
         setPicked(undefined);
         controls.current[selection.axis]?.focus({preventScroll:true});
       }} />}
@@ -190,7 +202,12 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
       {integratedRpg && <TechniqueMastery rpg={rpg} technique="angle" t={t} />}
       </div>
       {integratedRpg && <div className="legacy-technique" data-testid="convergence-net-rush-block">
-      <strong>{t('Net Rush · Air','Атака у сетки · Воздух')}</strong>
+      <strong tabIndex={-1} ref={rushHeading}>{t('Net Rush · Air','Атака у сетки · Воздух')}</strong>
+      {reviewingRush && <button type="button" data-testid="allocate-back-from-net-rush" style={{minHeight:44}}
+        onClick={()=>{
+          setRushReview(undefined);
+          reviewingRush.opener.focus();
+        }}>{t('Back to point decision','К выбору вложения')}</button>}
       <small data-testid="convergence-net-rush-state">{rpg.activeNetRush ? t('Equipped · 1 point in use','Оснащена · занято 1 очко')
         : rpg.learnedNetRush ? t('Learned · not equipped','Изучена · не оснащена')
         : netRushAccess(rpg) ? t('Ready to learn · free','Можно изучить · бесплатно')

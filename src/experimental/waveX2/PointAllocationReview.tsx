@@ -1,9 +1,10 @@
-import { allocate, angleAccess, availableSp, level, netRushAccess, permanentRank, thresholds,
+import { allocate, angleAccess, availableSp, level, netRushAccess, permanentRank, techniqueTier, thresholds,
   type Axis, type RpgState } from '../../lib/legacies/progression';
 import { archiveBonus } from '../bplus/archive';
 import type { DeltaState } from '../w19/deltaEngine';
 import type { T } from './waveX2Model';
 import { GrowthComparison, growthComparison } from './GrowthComparison';
+import { tierReach } from './techniqueMastery';
 
 const names = {
   power: ['Power','Сила'], agility: ['Agility','Ловкость'],
@@ -35,15 +36,20 @@ export function pointAllocationPreview(rpg: RpgState, delta: DeltaState, axis: A
     kit, remaining, finalPoint: remaining === 0 && level(next) === thresholds.length,
     angleBefore: angleStatus(rpg), angleAfter: angleStatus(next),
     unlocksNetRush: !netRushAccess(rpg) && netRushAccess(next), netRushLearned: next.learnedNetRush === true,
+    rushCompetes: remaining === 0 && netRushAccess(rpg) && rpg.activeNetRush !== true,
+    rushTierBefore: netRushAccess(rpg) ? techniqueTier(rpg, 'rush') : undefined,
+    rushTierAfter: netRushAccess(next) ? techniqueTier(next, 'rush') : undefined,
+    rushAlreadyEquipped: rpg.activeNetRush === true,
     canFreeRpgPoint: next.activeAngle && next.learnedAngle && angleAccess(next) };
 }
 
-export function PointAllocationReview({ choice, t, onInvest, onKeep, onReviewTechnique, netRush = false, detailId = 'allocate-review-detail' }: {
+export function PointAllocationReview({ choice, t, onInvest, onKeep, onReviewTechnique, onReviewNetRush, netRush = false, detailId = 'allocate-review-detail' }: {
   choice: NonNullable<ReturnType<typeof pointAllocationPreview>>;
   t: T;
   onInvest: () => void;
   onKeep: () => void;
   onReviewTechnique?: () => void;
+  onReviewNetRush?: (opener: HTMLButtonElement) => void;
   netRush?: boolean;
   detailId?: string;
 }) {
@@ -79,6 +85,9 @@ export function PointAllocationReview({ choice, t, onInvest, onKeep, onReviewTec
               'Это последнее очко: сборка сможет изучить атаку у сетки, но не сможет оснастить её.')
           : t('Equipping still needs another development point.','Для оснащения понадобится ещё одно очко развития.'),
   ].filter(Boolean).join(' ') : undefined;
+  const reviewRush = netRush && choice.rushCompetes && onReviewNetRush;
+  const rushTierGain = netRush && choice.rushTierBefore && choice.rushTierAfter &&
+    choice.rushTierAfter > choice.rushTierBefore ? choice.rushTierAfter : undefined;
   const kit = Number(choice.kit.toFixed(3));
   const signedKit = kit > 0 ? '+'+kit : String(kit);
   return <div className="legacy-point-review" data-testid="allocate-review">
@@ -92,12 +101,24 @@ export function PointAllocationReview({ choice, t, onInvest, onKeep, onReviewTec
         'Вложение необратимо. Можно сохранить очко и всё равно играть или тренироваться.')}</small>
       {angle && <small>{angle}</small>}
       {rush && <small>{rush}</small>}
+      {rushTierGain && <small data-testid="allocate-rush-tier-gain">
+        {t(`Net Rush tier ${choice.rushTierBefore} → ${rushTierGain}: ${tierReach('rush',rushTierGain,t)}.`,
+          `Атака у сетки: уровень ${choice.rushTierBefore} → ${rushTierGain}, ${tierReach('rush',rushTierGain,t)}.`)}
+        {' '}{choice.rushAlreadyEquipped
+          ? t('Only when Auto finds the opening.','Только если Авто находит возможность.')
+          : t('Applies only if equipped and Auto finds the opening.','Действует только при оснащении, если Авто находит возможность.')}
+      </small>}
+      {reviewRush && <small data-testid="allocate-rush-point-tradeoff">{t(
+        'Keep this point to equip Net Rush, or spend it on a permanent rank. Investing uses your last free point.',
+        'Сохраните очко для атаки у сетки или вложите его в постоянный ранг. Вложение использует последнее свободное очко.')}</small>}
     </div>
     <div className="legacy-point-actions">
       <button type="button" data-testid="allocate-confirm" aria-describedby={detailId} style={netRush ? {minHeight:44} : undefined} onClick={onInvest}>
         {t(`Invest 1 point in ${name}`, `Вложить 1 очко: ${name}`)}
       </button>
       <button type="button" data-testid="allocate-keep" style={netRush ? {minHeight:44} : undefined} onClick={onKeep}>{t('Keep point','Сохранить очко')}</button>
+      {reviewRush && <button type="button" data-testid="allocate-review-net-rush" style={{minHeight:44}}
+        onClick={event=>reviewRush(event.currentTarget)}>{t('Review Net Rush for Live','Посмотреть атаку у сетки для Live')}</button>}
       {techniqueAlternative && <button type="button" data-testid="allocate-review-technique" onClick={onReviewTechnique}>
         {t('Review Soft Angle for Live', 'Посмотреть «Мягкий угол» для Live')}
       </button>}
