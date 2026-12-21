@@ -17,14 +17,14 @@ import { level } from '../../lib/legacies/progression';
 import { formatCashCents } from '../../core/economy/ledger';
 import { mapNativeArchiveToEquipmentLoadout } from '../integratedMatch/contract';
 import { HELD_FAMILY_V2 } from '../livePractice/joystick';
-import { LivePractice, type DisposableLiveSet } from '../livePractice/LivePractice';
+import type { LivePractice, DisposableLiveSet } from '../livePractice/LivePractice';
 import { CONVERGENCE_SCALE, PHYSICAL_POWER_V1_SCALE, isPhysicalScale, setupBuilds, type ScaleId } from '../livePractice/sportingSetup';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import type { DeltaState } from '../w19/deltaEngine';
 import { DeltaView, type UnifiedCareerView } from '../w19/DeltaView';
 import { clubhouseUxEnabled, isLivingCareer, isProductIntegrity, LEGACIES_DB, LIVING_DB, PRODUCT_INTEGRITY_DB, writeLivingMute } from '../waveX2/livingSession';
 import { WaveXCareerView } from '../waveX/WaveXCareerView';
-import { AthleteEquipmentPreview } from './AthleteEquipmentPreview';
+import { loadCourtView } from './courtViewLoad';
 import { IdbAuthority } from './authority';
 import { isExperienceQuickWins, isPremiumExperience, isMaximumCompletion, isGrandQuality, isQualityFloors, isProductWave1, isProductContinuous, isProductNext, isProductFollow, isProductJourneys, isProductOutcomes, PEX_OUTCOMES_CAREER_DB, PEX_JOURNEYS_CAREER_DB, PEX_FOLLOW_CAREER_DB, PEX_NEXT_CAREER_DB, PEX_CONTINUOUS_CAREER_DB, PEX_WAVE1_CAREER_DB, QUALITY_FLOORS_CAREER_DB, GRAND_QUALITY_CAREER_DB, COMPLETION_CAREER_DB, PREMIUM_EXPERIENCE_CAREER_DB, QUICK_WINS_CAREER_DB } from '../experienceQuickWins';
 import { cupPresentationCarry, cupReturnToCareer } from '../convergenceCup/presentationCarry';
@@ -48,14 +48,19 @@ import { talent3Carry, talent3Enabled } from '../talentV03/flag';
 
 // Wave X.2 is opt-in (?ux=wave-x2): load it on demand so the default and Wave X.1 routes keep their bundle size.
 const WaveX2CareerView = lazy(() => import('../waveX2/WaveX2CareerView').then(m => ({ default: m.WaveX2CareerView })));
+// This legacy kit canvas is decorative; it must not pull court art into Home.
+const AthleteEquipmentPreview = lazy(() => import('./AthleteEquipmentPreview').then(m => ({ default:m.AthleteEquipmentPreview }))
+  .catch(() => ({ default:() => <></> })));
+const importCourt = () => import('../livePractice/LivePractice').then(m => m.LivePractice);
+
 
 export const UNIFIED_CAREER_DB = 'padel_wave9_unified_career_v1';
 const scale = PHYSICAL_POWER_V1_SCALE;
 const button = 'min-h-[44px] rounded-lg px-3 py-2 text-sm font-semibold padel-control';
 const frame = 'min-h-[100dvh] max-w-[460px] mx-auto p-3 text-[var(--padel-paper)]';
 
-type Court = Pick<DisposableLiveSet, 'loaded' | 'checkpoint' | 'openingPace' | 'athleteIdentity'> & { reservation: number; scale: ScaleId; returnOwner?: CourtReturnOwner };
-type Problem = 'stale' | 'unavailable' | 'rejected' | 'checkpoint';
+type Court = Pick<DisposableLiveSet, 'loaded' | 'checkpoint' | 'openingPace' | 'athleteIdentity' | 'pauseOnMount'> & { View: typeof LivePractice; reservation: number; scale: ScaleId; returnOwner?: CourtReturnOwner };
+type Problem = 'stale' | 'unavailable' | 'rejected' | 'checkpoint' | 'court-load';
 
 const PLAYTEST_DB = 'padel_wave_x4_playtest_v1';
 
@@ -395,6 +400,8 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   const problemText = problem === 'stale' ? t('Career changed in another tab. Reopen to continue.', 'Карьера изменилась в другой вкладке. Откройте её заново.')
     : problem === 'unavailable' ? t('Could not access or verify this career.', 'Не удалось прочитать или проверить эту карьеру.')
     : problem === 'checkpoint' ? t('This live checkpoint could not be resumed. You can use the canonical result.', 'Не удалось продолжить живой сет. Можно выбрать обычный результат.')
+    : problem === 'court-load' ? t('The court did not load. Your saved set is unchanged. Try opening it again, or reload this tab.',
+      'Корт не загрузился. Сохранённый сет не изменился. Попробуйте открыть его ещё раз или перезагрузить вкладку.')
     : problem === 'rejected' ? t('This action is unavailable right now.', 'Это действие сейчас недоступно.') : '';
   const save = snapshot?.save;
   const state = save?.delta;
@@ -409,8 +416,9 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
 
   if (court) {
     const rewardReady = !draft && Boolean(liveResult);
-    return <LivePractice disposable={{
-      loaded: court.loaded, checkpoint: court.checkpoint, openingPace: court.openingPace, athleteIdentity: court.athleteIdentity,
+    const View = court.View;
+    return <View disposable={{
+      loaded: court.loaded, checkpoint: court.checkpoint, openingPace: court.openingPace, athleteIdentity: court.athleteIdentity, pauseOnMount: court.pauseOnMount,
       physical: isPhysicalScale(court.scale), physicalScale: court.scale, fastForward: true, visualMode: 'premium-v1',
       experience,
       premium2,
@@ -455,7 +463,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   const setup = draft ? preparedLiveSetup(state, save.rpg) : null;
   const cupBlocked = convergence ? cupEntryBlock(save, closure) : undefined;
   const disabled = busy || !latest.current;
-  function mountCourt(current: CandidateSnapshot, bindReturn = false, faster?: 3) {
+  function mountCourt(current: CandidateSnapshot, presentation: { view: typeof LivePractice; interrupted: boolean }, bindReturn = false, faster?: 3) {
     const { save } = current;
     const { reservation, delta } = save;
     const setup = preparedLiveSetup(delta, save.rpg);
@@ -473,7 +481,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
     const name = crownMastery && !delta.draft?.arenaEvent ? readAthleteDisplayName(athleteDisplayNameKey(db, delta.athlete.createdAtMs)) : undefined;
     const kitColor = crownMastery && !delta.draft?.arenaEvent ? readAthleteKitColor(athleteKitColorKey(db, delta.athlete.createdAtMs)) : undefined;
     setCourt({
-      reservation, checkpoint, scale: courtScale, openingPace: faster,
+      View:presentation.view, pauseOnMount:presentation.interrupted, reservation, checkpoint, scale: courtScale, openingPace: faster,
       athleteIdentity: name || kitColor ? { name, kitColor } : undefined,
       returnOwner: bindReturn ? { row: current.row, identity: save.identity, reservation } : undefined,
       loaded: { setup, builds: setupBuilds(setup, courtScale), source: 'career',
@@ -483,17 +491,25 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   function start(preparedPace?: DeltaState) {
     const expected = latest.current;
     if (!expected?.save.reservation || !setup || locked.current) return;
-    // Legacy surfaces preserve their existing single-tab behavior.
-    if (!clubhouseUxEnabled(location.pathname, query, playtest && living && premium2 && convergence && Boolean(expected.save.rpg))) {
-      mountCourt(expected);
-      return;
-    }
+    const verifyOwnership = clubhouseUxEnabled(location.pathname, query, playtest && living && premium2 && convergence && Boolean(expected.save.rpg));
     locked.current = true;
     setBusy(true);
     void (async () => {
       try {
-        await queue.current;
-        const current = await career.readExisting();
+        // A failed asset import is not a failed save; leave the same reservation
+        // and its ordinary Resume action in place, with no recorder mounted.
+        const { view: opened, interrupted } = await loadCourtView(async () => {
+          const View = await importCourt().catch(() => undefined);
+          if (!View) return undefined;
+          if (!verifyOwnership) return { View, current: expected };
+          await queue.current;
+          return { View, current: await career.readExisting() };
+        }, window, document, window.screen.orientation);
+        if (!opened) { setProblem('court-load'); return; }
+        const presentation = { view:opened.View, interrupted };
+        // Legacy surfaces retain their existing single-tab rule.
+        if (!verifyOwnership) { mountCourt(expected, presentation); return; }
+        const { current } = opened;
         const local = latest.current;
         if (!samePreparedCourt(expected, local) || !samePreparedCourt(local, current)) {
           latest.current = undefined;
@@ -506,7 +522,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
           ordinary:!setup.champion && !setup.bo3Leg && !current.save.delta.draft?.arenaEvent &&
             !current.save.delta.tour?.active && setup.frontierIndex < FRONTIERS.length - 1 &&
             Boolean(FRONTIERS[setup.frontierIndex]?.ordinaryRivals.some(pair=>pair.name === setup.rivalName)) });
-        mountCourt(current, true, pace === 3 ? 3 : undefined);
+        mountCourt(current, presentation, true, pace === 3 ? 3 : undefined);
       } catch {
         latest.current = undefined;
         setProblem('unavailable');
@@ -518,7 +534,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   }
   const preparation = draft ? <section className="padel-inset rounded-xl p-3 flex flex-col gap-3" data-testid="unified-preparation">
     <h2 className="font-bold">{t('Match preparation', 'Подготовка к матчу')}</h2>
-    <AthleteEquipmentPreview state={state} loadoutSource={draft.archiveLoadout} ru={ru} t={t}/>
+    <Suspense fallback={null}><AthleteEquipmentPreview state={state} loadoutSource={draft.archiveLoadout} ru={ru} t={t}/></Suspense>
     {setup && !finished && <button type="button" className={button + ' sunny-primary'} disabled={disabled} onClick={() => start()}>
       {checkpoint?.attempts.length ? t('Resume live set', 'Продолжить живой сет') : t('Play live set', 'Сыграть живой сет')}
     </button>}

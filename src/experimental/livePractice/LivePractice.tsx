@@ -322,6 +322,8 @@ export interface DisposableLiveSet {
   athleteIdentity?: LiveAthleteIdentity;
   checkpoint?: RecorderCheckpoint;
   openingPace?: 3;
+  /** The platform interrupted this ordinary entry while the court module was downloading. */
+  pauseOnMount?: boolean;
   /** Wave IV.B: play under the physical racket-coordination-v1 execution and record it (default off). */
   physical?: boolean;
   /** Wave V.A: which physical scale the disposable career records under (default physical-coordination-v1). */
@@ -695,7 +697,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     resize();
 
     const readiness = new CourtReadiness(clubhouseHud, document.hidden,
-      holdOrdinarySettingsLoad && settingsBeforeCourtControls.current);
+      Boolean(disposable?.pauseOnMount) || (holdOrdinarySettingsLoad && settingsBeforeCourtControls.current));
     // Only this effect generation owns the captured intent. Closing the menu
     // before setup or art completion must not cancel the one-shot interruption.
     settingsBeforeCourtControls.current = false;

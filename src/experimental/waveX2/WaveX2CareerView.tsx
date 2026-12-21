@@ -43,7 +43,7 @@ import { clubGoalHomeLine, clubGoalOrdinaryTarget, clubGoalPreference, clubGoalR
 import { liveSpecializationOption } from '../talentV03/liveSpecialization';
 import { livingWorldEnabled } from '../livingWorld7/worldModel';
 import { PLAN_LABELS } from './LivingPlans';
-import { LivePractice } from '../livePractice/LivePractice';
+import type { StandaloneClubExhibition } from '../livePractice/LivePractice';
 import type { LoadedSetup } from '../livePractice/careerSetup';
 import { CONVERGENCE_SCALE, styleForPlan } from '../livePractice/sportingSetup';
 import { HELD_FAMILY_V2 } from '../livePractice/joystick';
@@ -71,7 +71,7 @@ import { tideSoftAngleDecision } from './LegacyPier';
 import { LegacyAthlete } from './LegacyAthlete';
 import { LEGACIES_DB } from "./livingSession";
 import { Award, Dumbbell, Home, Map as MapIcon, Play, RotateCcw, Shield, Swords, Trophy, User, Volume2, VolumeX } from 'lucide-react';
-import { useCallback, useMemo, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useMemo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { HomeStorySheet, LivingStoryJournal, LivingStoryTeaser } from '../livingStory/LivingStory';
 import { postCrownJournalRival } from '../livingStory/storyModel';
 import { soundFx } from '../../adapters/audio/soundFx';
@@ -167,6 +167,21 @@ import { currentSchoolSetupVisit, earnedSchoolTactic, schoolSetupVisitStillMatch
 
 type ModelId = Parameters<typeof archiveModel>[0];
 type Tab = 'home' | 'athlete' | 'matchday' | 'career';
+
+function ExhibitionCourtWait({ t, onBack, failed }: { t: T; onBack: () => void; failed?: boolean }) {
+  return <main className="min-h-dvh max-w-[460px] mx-auto p-4">
+    <p role={failed ? 'alert' : 'status'}>{failed ? t('The exhibition court did not load.', 'Показательный корт не загрузился.')
+      : t('Loading exhibition court…', 'Загружаем показательный корт…')}</p>
+    <button type="button" autoFocus className="min-h-11 padel-control" onClick={onBack}>
+      {t('Back to rival profile', 'К профилю соперников')}
+    </button>
+  </main>;
+}
+
+const ExhibitionCourt = lazy(() => import('../livePractice/LivePractice')
+  .then(({ LivePractice }) => ({ default: ({ disposable }: { t: T; disposable: StandaloneClubExhibition }) => <LivePractice disposable={disposable}/> }))
+  .catch(() => ({ default: ({ t, disposable }: { t: T; disposable: StandaloneClubExhibition }) =>
+    <ExhibitionCourtWait t={t} onBack={disposable.onBack} failed/> })));
 
 export function WaveX2CareerView({
   uxVariant = 'wave-x2',
@@ -2025,18 +2040,20 @@ export function WaveX2CareerView({
   const exhibitionPlanLabel = exhibitionActive && [PLAN_LABELS[ru ? 'ru' : 'en'][exhibitionActive.plan],
     exhibitionSide === 'left' ? t('Receive left', 'Приём слева')
       : exhibitionSide === 'right' ? t('Receive right', 'Приём справа') : undefined].filter(Boolean).join(' · ');
+  const returnFromExhibition = () => {
+    exhibitionReturn.current = exhibitionActive ?? undefined;
+    setClubExhibition(undefined);
+  };
   return (<>
-    {exhibitionActive && <LivePractice disposable={{
+    {exhibitionActive && <Suspense fallback={<ExhibitionCourtWait t={t} onBack={returnFromExhibition}/>}>
+    <ExhibitionCourt t={t} disposable={{
       kind: 'club-exhibition', loaded: exhibitionActive.loaded, rivalChoices: exhibitionActive.rivalChoices,
       physical: true, physicalScale: CONVERGENCE_SCALE, aimVersion: HELD_FAMILY_V2,
       experience, premium2, visualMode: 'premium-v1', unified: true, playtest: true,
       notice: t(`Club exhibition vs ${exhibitionActive.loaded.setup.rivalName} · ${exhibitionPlanLabel} · no rewards or career progress`,
         `Показательный сет: ${exhibitionActive.loaded.setup.rivalName} · ${exhibitionPlanLabel} · без наград и прогресса карьеры`),
-      onBack: () => {
-        exhibitionReturn.current = exhibitionActive;
-        setClubExhibition(undefined);
-      },
-    }} />}
+      onBack: returnFromExhibition,
+    }} /></Suspense>}
     <div
       className="x2"
       style={exhibitionActive ? { display: 'none' } : undefined}

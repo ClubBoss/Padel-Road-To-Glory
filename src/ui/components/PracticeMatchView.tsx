@@ -3,7 +3,7 @@ import { PurseBreakdown } from '../../experimental/v10a/SunnyUi';
 import type { RacketSpecs } from '../../core/types';
 import { MasterclassResultScene, type DeltaCelebration } from '../../experimental/w19/visual/MasterclassResultScene';
 import { MasterclassRewardFeedback } from '../../experimental/w19/visual/MasterclassRewardFeedback';
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowRight,
   Flame,
@@ -39,7 +39,7 @@ import type { MatchPlan, RallyStroke } from '../../core/match/rallyTrace';
 import type { ComebackPlaybook, RivalProfile } from '../../core/match/rivalProfiles';
 import { formatShotBadge, RallyCourt, rallyFlight, strokeDurationMs, recordedLobDepth } from './RallyCourt';
 import { RivalPairPortrait } from './RivalPairPortrait';
-import { IntegratedMatchStage } from '../../experimental/integratedMatch/IntegratedMatchStage';
+import type { IntegratedMatchStageProps } from '../../experimental/integratedMatch/IntegratedMatchStage';
 import {
   buildEquipmentCoverageReport,
   mapNativeArchiveToEquipmentLoadout,
@@ -50,6 +50,13 @@ import {
   integratedStrokeDurationMs,
 } from '../../experimental/integratedMatch/nativeMatchAdapter';
 import '../../experimental/integratedMatch/integratedMatch.css';
+
+// Older replay presentation may draw its existing SVG court while authored
+// canvas resources arrive; it never blocks the ordinary career shell.
+const IntegratedMatchStage = lazy(() => import('../../experimental/integratedMatch/IntegratedMatchStage')
+  .then(m => ({ default:m.IntegratedMatchStage }))
+  .catch(() => ({ default:({ legacyFallback }:IntegratedMatchStageProps) => <>{legacyFallback}</> })));
+
 
 const buttonStyle = 'min-h-[44px] rounded-xl px-3 py-2 text-xs font-bold padel-control';
 const SPEEDS: readonly PlaybackSpeed[] = [1, 2, 4];
@@ -1111,7 +1118,7 @@ export function PracticeMatchView({
               className={`integrated-court-frame ${tensionLabel ? 'integrated-court-frame-tension' : ''}`}
               data-art-live-court={artDirection || undefined}
             >
-              <IntegratedMatchStage
+              <Suspense fallback={legacySvgCourt}><IntegratedMatchStage
                 match={match}
                 pointIndex={shown}
                 strokeIndex={step}
@@ -1128,7 +1135,7 @@ export function PracticeMatchView({
                 matchDebug={integratedMatchDebug}
                 forceLegacy={integratedForceLegacy}
                 legacyFallback={legacySvgCourt}
-              />
+              /></Suspense>
             </div>
           )}
 
