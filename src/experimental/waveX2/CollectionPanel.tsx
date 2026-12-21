@@ -14,6 +14,7 @@ import { PastSeriesCasePanel, type OpenPastSeriesCase } from './PastSeriesCasePa
 import { pastSeriesCaseQuote, type PastSeriesQuote } from './pastSeriesCase';
 import { currentSeries } from './livingCareerProgress';
 import { CollectionSetFitting } from './CollectionKitReview';
+import { AlphaOutfitFitting } from './AlphaOutfitFitting';
 import type { KitFitting } from './kitFitting';
 import './livingCareerProgress.css';
 import './collectionShelf.css';
@@ -330,7 +331,9 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
         </div>
         <p className="x2-small">{t(`Prestige set · exact rarity: ${archiveIdentityName(t, g)} ${ARCHIVE_MODELS.filter(m => m.tier === shownTier && m.grade === g && owned.includes(m.id)).length}/6`,
           `Престижный набор · точная редкость: ${archiveIdentityName(t, g)} ${ARCHIVE_MODELS.filter(m => m.tier === shownTier && m.grade === g && owned.includes(m.id)).length}/6`)}</p>
-        {living && onFitCollection && <CollectionSetFitting key={`${state.athlete.createdAtMs}:${shownTier}:${g}`}
+        {living && state.archive?.equipmentMastery === 1 && <AlphaOutfitFitting key={`${state.athlete.createdAtMs}:${shownTier}`}
+          state={state} tier={shownTier} disabled={disabled} ru={ru} t={t} confirm={onFitCollection} />}
+        {living && state.archive?.equipmentMastery !== 1 && onFitCollection && <CollectionSetFitting key={`${state.athlete.createdAtMs}:${shownTier}:${g}`}
           state={state} tier={shownTier} grade={g} disabled={disabled} ru={ru} t={t} confirm={onFitCollection} />}
       </>
     );

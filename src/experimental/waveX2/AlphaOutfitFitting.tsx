@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { archiveModel, type ArchiveLoadout, type ArchiveTier } from '../bplus/archive';
+import { archiveModel, archiveTier, type ArchiveLoadout, type ArchiveTier } from '../bplus/archive';
 import { archiveModelName, archiveSeriesName } from '../bplus/ArchivePanels';
 import { describeAlphaOutfits } from '../bplus/alphaOutfits';
 import type { DeltaState } from '../w19/deltaEngine';
@@ -8,8 +8,8 @@ import { createKitFitting, kitFittingCommitted, kitFittingPreview, type KitFitti
 import type { T } from './waveX2Model';
 
 // Existing atomic fitting action, never a reward, a purchase, or a sport multiplier.
-function outfitReview(state: DeltaState, outfit: ReturnType<typeof describeAlphaOutfits>[number]) {
-  if (!outfit.collected || outfit.fullyWorn) return;
+export function outfitReview(state: DeltaState, outfit: ReturnType<typeof describeAlphaOutfits>[number]) {
+  if (!outfit.collected || outfit.fullyWorn || outfit.tier > archiveTier(state.cleared)) return;
   const changes: ArchiveLoadout = {};
   for (const piece of outfit.slots) {
     const id = piece.wornId ?? piece.ownedIds.at(-1);
