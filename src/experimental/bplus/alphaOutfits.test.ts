@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ALPHA_OUTFIT_SLOTS, describeAlphaOutfits } from './alphaOutfits';
-import { ARCHIVE_MODELS, freshArchive, type ArchiveProgress } from './archive';
+import { ALPHA_OUTFIT_SLOTS, activeAlphaOutfitStyle, alphaOutfitBonus, describeAlphaOutfits, describeAlphaOutfitStyles } from './alphaOutfits';
+import { ARCHIVE_MODELS, archiveBonus, archiveModel, freshArchive, type ArchiveProgress } from './archive';
 
 describe('isolated four-piece named archive outfit recognition', () => {
   const set = { ...freshArchive('sport-stable'), owned: [
@@ -45,5 +45,67 @@ describe('isolated four-piece named archive outfit recognition', () => {
     const tierTwo = ARCHIVE_MODELS.filter(x => x.tier === 2 && x.grade === 'common').map(x => x.id);
     expect(describeAlphaOutfits({ owned: tierTwo, equipped: {} }).map(x => [x.tier, x.ownedCount, x.collected]))
       .toEqual([[2, 4, true]]);
+  });
+});
+
+describe('isolated exact Movement and Precision outfit recipes', () => {
+  const movement = ['1:jersey:common', '1:shorts:rare', '1:shoes:rare', '1:wristband:common'] as const;
+  const precision = ['1:jersey:rare', '1:shorts:common', '1:shoes:common', '1:wristband:rare'] as const;
+  const rackets = ['1:racket:common', '1:racket:rare'] as const;
+  const grip = '1:overgrip:epic' as const;
+  const wornMovement = { jersey: movement[0], shorts: movement[1], shoes: movement[2], wristband: movement[3] };
+  const wornPrecision = { jersey: precision[0], shorts: precision[1], shoes: precision[2], wristband: precision[3] };
+  const wornMixed = { jersey: movement[0], shorts: precision[1], shoes: movement[2], wristband: precision[3] };
+  const owned = [...new Set([...movement, ...precision, ...rackets, grip])];
+
+  it('keeps the same budget and exact existing model identity, highlighting both available styles', () => {
+    const options = describeAlphaOutfitStyles({ owned, equipped: {} });
+    expect(options.map(r => [r.id, r.pieces.map(p => p.id), r.ownedCount, r.wornCount]))
+      .toEqual([['movement', movement, 4, 0], ['precision', precision, 4, 0]]);
+    for (const option of options) {
+      expect(option.pieces.map(p => archiveModel(p.id).grade).sort()).toEqual(['common', 'common', 'rare', 'rare']);
+      expect(option.pieces.some(p => /racket|overgrip/.test(p.id))).toBe(false);
+    }
+    expect(describeAlphaOutfitStyles({ owned: ['1:racket:rare'], equipped: {} })).toEqual([]);
+  });
+
+  it('applies bounded distinct contributions, independently of racket and grip', () => {
+    for (const racket of rackets) {
+      const independentGear = { racket, overgrip: grip };
+      const agile = { owned, equipped: { ...wornMovement, ...independentGear } };
+      expect(activeAlphaOutfitStyle(agile)?.id).toBe('movement');
+      expect(alphaOutfitBonus(agile)).toEqual({ agility: .1, control: 0 });
+      const controlled = { owned, equipped: { ...wornPrecision, ...independentGear } };
+      expect(activeAlphaOutfitStyle(controlled)?.id).toBe('precision');
+      expect(alphaOutfitBonus(controlled)).toEqual({ agility: 0, control: .1 });
+    }
+  });
+
+  it('does not grant a bonus merely for owning a set, mixing a kit or wearing unowned IDs', () => {
+    const mixed = { owned, equipped: wornMixed };
+    expect(describeAlphaOutfitStyles(mixed).map(r => [r.ownedCount, r.wornCount])).toEqual([[4, 2], [4, 2]]);
+    expect(alphaOutfitBonus(mixed)).toEqual({ agility: 0, control: 0 });
+    expect(alphaOutfitBonus({ owned: [...movement.slice(0, 3)], equipped: wornMovement })).toEqual({ agility: 0, control: 0 });
+    expect(alphaOutfitBonus()).toEqual({ agility: 0, control: 0 });
+  });
+
+  it('puts the same-budget mixed alternative between the specialties on both axes', () => {
+    const total = (equipped: ArchiveProgress['equipped']) => {
+      const base = archiveBonus(equipped);
+      const fit = alphaOutfitBonus({ owned, equipped });
+      return { agility: base.agility + fit.agility, control: base.control + fit.control };
+    };
+    expect(Object.values(wornMixed).map(id => archiveModel(id).grade).sort()).toEqual(['common', 'common', 'rare', 'rare']);
+    const mov = total(wornMovement), prec = total(wornPrecision), hybrid = total(wornMixed);
+    expect(mov.agility).toBeGreaterThan(hybrid.agility);
+    expect(prec.control).toBeGreaterThan(hybrid.control);
+    expect(hybrid.agility).toBeGreaterThan(prec.agility);
+    expect(hybrid.control).toBeGreaterThan(mov.control);
+    expect(mov.agility).toBeCloseTo(2.335);
+    expect(mov.control).toBeCloseTo(.89);
+    expect(prec.agility).toBeCloseTo(1.905);
+    expect(prec.control).toBeCloseTo(1.05);
+    expect(hybrid.agility).toBeCloseTo(2.1);
+    expect(hybrid.control).toBeCloseTo(.98);
   });
 });
