@@ -159,8 +159,12 @@ export function resultMilestone(state: DeltaState, won: boolean, ru: boolean): s
   const sets = state.matchSeq;
   if (won && (WIN_RUNGS as readonly number[]).includes(state.wins)) return t(`Career win ${state.wins}`, `Победа №${state.wins} в карьере`);
   if ((SET_RUNGS as readonly number[]).includes(sets)) return t(`Career set ${sets}`, `Сет №${sets} в карьере`);
+  const partner = partnerLine(state);
+  if (partner && (PARTNER_SET_RUNGS as readonly number[]).includes(partner.played))
+    return t(`${partner.played} sets with ${partner.name}`, `${partner.played} сетов с напарником ${partner.name}`);
   return undefined;
 }
+export const PARTNER_SET_RUNGS = [5, 15, 30, 75, 150, 300] as const;
 
 export interface LegacyRival { name: string; champion: boolean; record?: SetRecord; target: number }
 

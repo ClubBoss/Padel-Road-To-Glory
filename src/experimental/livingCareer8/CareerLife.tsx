@@ -93,13 +93,18 @@ export function LegacyPaths({ state, ru, t, disabled, canPrepare, onPrepare }: {
 }
 
 /** Result: what this set changed in the recorded head-to-head, plus a career rung if exactly reached. */
-export function ResultHistoryLine({ state, rival, won, ru }: { state: DeltaState; rival: string; won: boolean; ru: boolean }) {
+export function ResultHistoryLine({ state, rival, won, ru, titleWon = false }: { state: DeltaState; rival: string; won: boolean; ru: boolean; titleWon?: boolean }) {
   const history = resultHistory(state, rival, won, ru);
-  if (!history) return null;
-  return <p className="lc-result-history" data-testid="lc-result-history" data-kind={history.kind}>
-    <Swords size={13} aria-hidden="true" /><span>{history.text}</span>
-    {history.milestone && <b data-testid="lc-result-milestone">{history.milestone}</b>}
-  </p>;
+  const status = titleWon && won ? athleteStatus(state, ru) : undefined;
+  if (!history && !status) return null;
+  return <>
+    {status && <p className="lc-result-status" data-testid="lc-result-status"><Trophy size={14} aria-hidden="true" />
+      <span><small>{ru ? 'Новый статус' : 'New status'}</small><strong>{status.title}</strong></span></p>}
+    {history && <p className="lc-result-history" data-testid="lc-result-history" data-kind={history.kind}>
+      <Swords size={13} aria-hidden="true" /><span>{history.text}</span>
+      {history.milestone && <b data-testid="lc-result-milestone">{history.milestone}</b>}
+    </p>}
+  </>;
 }
 
 /** Fresh Home: one line from the approved first chapter, optional and below Play. */

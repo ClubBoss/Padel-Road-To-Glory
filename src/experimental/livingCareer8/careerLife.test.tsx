@@ -95,6 +95,11 @@ describe('result history (R45/R46)', () => {
     expect(resultMilestone(make({ wins: 5, matchSeq: 8 }), false, false)).toBeUndefined();
     expect(resultMilestone(make({ wins: 4, matchSeq: 10 }), false, false)).toBe('Career set 10');
     expect(resultMilestone(make({ wins: 4, matchSeq: 11 }), true, false)).toBeUndefined();
+    const id = base.athlete.selectedPartnerId;
+    const withPartner = (played: number) => ({ ...make({ wins: 4, matchSeq: 17 }), athlete: { ...base.athlete,
+      story: { ...base.athlete.story, pairHistory: { [id]: { played, wins: 4, sessions: 0 } } } } }) as DeltaState;
+    expect(resultMilestone(withPartner(15), false, false)).toMatch(/^15 sets with /);
+    expect(resultMilestone(withPartner(16), false, false)).toBeUndefined();
   });
 
   it('fixes the Masters quote lookup without touching other pairs', () => {
@@ -152,6 +157,12 @@ describe('render (EN/RU, static)', () => {
     const line = renderToStaticMarkup(<ResultHistoryLine state={make({ wins: 5, matchSeq: 8 }, { 'Mia & Leo': { played: 3, won: 1 } })} rival="Mia & Leo" won ru={false} />);
     expect(line).toContain('data-kind="breakthrough"');
     expect(line).toContain('Career win 5');
+    const title = renderToStaticMarkup(<ResultHistoryLine state={make({ wins: 3, matchSeq: 4, cleared: 1 }, { 'Inez & Dani': { played: 2, won: 1 } })} rival="Inez & Dani" won titleWon ru={false} />);
+    expect(title).toContain('data-testid="lc-result-status"');
+    expect(title).toContain('Municipal Club champion');
+    expect(title).toContain('data-kind="breakthrough"');
+    const lost = renderToStaticMarkup(<ResultHistoryLine state={make({ wins: 2, matchSeq: 4 }, { 'Inez & Dani': { played: 2, won: 0 } })} rival="Inez & Dani" won={false} titleWon ru={false} />);
+    expect(lost).not.toContain('lc-result-status');
     expect(renderToStaticMarkup(<OpeningPin state={fresh} ru={false} onOpen={() => {}} />)).toContain('lc-opening-pin');
     expect(renderToStaticMarkup(<OpeningPin state={fresh} ru={false} />)).toBe('');
   });
