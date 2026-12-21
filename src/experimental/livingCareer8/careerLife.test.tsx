@@ -189,7 +189,7 @@ describe('render (EN/RU, static)', () => {
     expect(active).toContain('Club member');
     // The nearest reachable goal replaces the bare head-to-head line (journey wave).
     expect(active).toContain('lc-home-goal');
-    expect(active).toContain('Club wins 1/2');
+    expect(active).toContain('Answer Mia &amp; Leo');
     expect(active).not.toContain('lc-home-rivalry');
     expect(render(progressed, true, 2)).toContain('Дневник');
     expect(render(make({wins:1, matchSeq:1}, {'Mia & Leo': {played:1, won:1}}))).not.toContain('lc-home-rivalry');

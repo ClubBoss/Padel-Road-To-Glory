@@ -4,7 +4,7 @@ import { recordedSets, type SetRecord } from '../livingWorld7/worldModel';
 import { cleanSweep } from '../livingWorld7/seasonModel';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { canPlayChampion, DELTA_ARENA_EVENTS, type DeltaState } from '../w19/deltaEngine';
-import { ARENA_NAMES, livingArenaAvailable, matchIntent, nextMatch, rematchSelection, titleProgress, venueName, type MatchChoice } from '../waveX2/waveX2Model';
+import { ARENA_NAMES, livingArenaAvailable, matchIntent, rematchSelection, titleProgress, venueName, type MatchChoice } from '../waveX2/waveX2Model';
 import { careerMilestones, PAIR_WIN_RUNGS, PARTNER_SET_RUNGS, winsWord } from './lifeModel';
 
 /**
@@ -76,11 +76,10 @@ function titleGoal(state: DeltaState, t: Tr, ru: boolean): JourneyGoal | undefin
   if (p.ready && canPlayChampion(state)) return { kind: 'title', remaining: 0,
     title: t(`${venue} title set`, `Титульный сет: ${venue}`), detail: t('Open now', 'Открыт сейчас'),
     pick: livePick(state, { kind: 'title' }) };
-  const next = nextMatch(state);
-  const pick = next.ordinaryName ? livePick(state, { kind: 'ordinary', name: next.ordinaryName }) : undefined;
+  // Any club win counts, so Play already serves this goal; the rival goal carries the one specific action.
   return { kind: 'title', remaining: p.needed - p.wins, progress: { value: p.wins, max: p.needed },
     title: t(`Open the ${venue} title set`, `Открыть титульный сет: ${venue}`),
-    detail: t(`Club wins ${p.wins}/${p.needed}`, `Побед в клубе ${p.wins}/${p.needed}`), pick };
+    detail: t(`Club wins ${p.wins}/${p.needed}`, `Побед в клубе ${p.wins}/${p.needed}`) };
 }
 
 export type RivalAngle = 'answer' | 'decider' | 'first' | 'defend' | 'rung';
@@ -170,6 +169,12 @@ export function partnerIdentity(state: DeltaState, ru: boolean): PartnerIdentity
   };
 }
 
+/** The meter follows whichever requirement is furthest from done, so a full bar never hides the real blocker. */
+const furthest = (parts: Array<[number, number]>) => {
+  const [value, max] = parts.filter(([, m]) => m > 0).sort((a, b) => a[0] / a[1] - b[0] / b[1])[0] ?? [1, 1];
+  return { value: Math.min(value, max), max };
+};
+
 function partnerGoal(state: DeltaState, t: Tr, ru: boolean): JourneyGoal | undefined {
   const p = partnerIdentity(state, ru);
   if (!p) return undefined;
@@ -182,7 +187,7 @@ function partnerGoal(state: DeltaState, t: Tr, ru: boolean): JourneyGoal | undef
     const chem = Math.max(0, Math.ceil((p.next.needChemistry - p.next.chemistry) / 2));
     return { kind: 'partner', remaining: Math.max(sets, wins, chem, 1),
       title: t(`${p.next.label} with ${p.name}`, `${p.next.label} с ${p.name}`), detail: parts.join(' · '),
-      progress: { value: Math.min(p.played, p.next.needPlayed), max: p.next.needPlayed } };
+      progress: furthest([[p.played, p.next.needPlayed], [p.wins, p.next.needWins], [p.next.chemistry, p.next.needChemistry]]) };
   }
   const target = PARTNER_SET_RUNGS.find(r => r > p.played);
   return target ? { kind: 'partner', remaining: target - p.played, progress: { value: p.played, max: target },

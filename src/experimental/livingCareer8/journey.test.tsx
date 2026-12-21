@@ -73,7 +73,7 @@ describe('partner identity', () => {
     expect(p.next).toMatchObject({ label: 'Trusted duo', needPlayed: 5, needWins: 2, needChemistry: 68 });
     expect(partnerIdentity(withPartner(fresh, 3, 1, 60), true)!.rankLabel).toBe('Сыгранная пара');
     const goal = journeyGoals(withPartner(make({ cleared: 1, wins: 5, matchSeq: 8 }), 3, 1, 60), false).find(g => g.kind === 'partner');
-    expect(goal).toMatchObject({ title: expect.stringMatching(/^Trusted duo with /), progress: { value: 3, max: 5 } });
+    expect(goal).toMatchObject({ title: expect.stringMatching(/^Trusted duo with /), progress: { value: 1, max: 2 } });
   });
 });
 
@@ -136,6 +136,10 @@ describe('render (EN/RU, static)', () => {
     expect(line).toContain('data-testid="lc-result-payoff"');
     expect(line).toContain('data-testid="lc-result-status"');
     expect(line).not.toContain('First win over them');
+    expect(line).not.toContain('lc-result-next');
+    const ordinary = renderToStaticMarkup(<ResultHistoryLine state={make({ wins: 2, matchSeq: 3, localWins: 1 }, { 'Mia & Leo': { played: 2, won: 1 } })} rival="Mia & Leo" won ru />);
+    expect(ordinary).toContain('data-testid="lc-result-next"');
+    expect(ordinary).toContain('Дальше');
     const legacy = renderToStaticMarkup(<LegacyPaths state={crown({ 'Bruno & Alba': { played: 6, won: 3 } })} ru={false} t={tEn} />);
     expect(legacy).toContain('lc-legacy-rungs-Bruno &amp; Alba');
     expect(legacy).not.toContain('lc-legacy-rungs-Santi');

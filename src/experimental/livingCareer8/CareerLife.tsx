@@ -159,7 +159,8 @@ export function HomeCareerBrief({ state, ru, seen = 0, onOpen }: {
   const hook = openingHook(state, ru);
   const status = athleteStatus(state, ru);
   const { best, toughest } = rivalSignatures(state);
-  const goal = hook ? undefined : journeyGoals(state, ru, 1)[0];
+  // Home's Play and club objective already carry the title gate; show the nearest goal they do not.
+  const goal = hook ? undefined : journeyGoals(state, ru).find(g => g.kind !== 'title');
   const rivalry = goal ? undefined : [toughest, best].find(candidate => candidate && candidate.record.played > 1);
   return <aside className="lc-home-brief" data-testid="lc-home-brief" aria-label={t('Your story', 'Ваша история')}>
     {status && status.id !== 'newcomer' && <p className="lc-home-status" data-testid="lc-home-status">
