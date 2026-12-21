@@ -19,3 +19,13 @@ Examples from existing local checkpoints:
 | `ceab4c09 → 6890cf04` | Career/World tests, existing FAST smoke and applicable existing Career browser route. |
 | `4572c3d0 → ef22ab21` | Archived ordinary-contact tests only; no game or browser startup. |
 | `6890cf04 → 67ee40b7` | Full/manual: the candidate-sealing entry changed alongside evidence helpers. |
+
+## One repeatable wave
+
+Use [rival challenge authoring](rival-challenge-authoring.md) for a reusable review question,
+[the private fixture vault](fixture-vault.md) to select existing evidence, and this planner to find
+affected tests. Update a draft or manifest rather than branching on an athlete's name. Put report
+generation after the existing runner assertions. If a comparison is absent, record the missing
+condition, not a fabricated witness or a reason to replay a whole set. Prioritize a new player
+decision, a real defect, or a shared dependency over a marginal repeat. Run consolidated existing
+gates before acceptance; local tooling never attests device, human, V, or release acceptance.

@@ -32,6 +32,12 @@ const definitions = [
   { id:'journey-evidence', paths:['scripts/qa/journey-evidence.mjs','scripts/qa/journey-evidence.md'],
     checks:[unit('journey-evidence-tests',['scripts/qa/journey-evidence.test.mjs'])],
   },
+  { id:'rival-authoring', paths:['scripts/qa/rival-challenge-authoring.ts','scripts/qa/rival-challenge-authoring.md'],
+    checks:[unit('rival-authoring-tests',['scripts/qa/rival-challenge-authoring.test.ts'])],
+  },
+  { id:'fixture-vault', paths:['scripts/qa/fixture-vault.ts','scripts/qa/fixture-vault.md'],
+    checks:[unit('fixture-vault-tests',['scripts/qa/fixture-vault.test.ts'])],
+  },
   { id:'diff-planner',paths:['scripts/qa/affected-checks.mjs','scripts/qa/affected-checks.md'],
     checks:[{id:'diff-planner-tests',tests:['scripts/qa/affected-checks.test.mjs'],command:'node --test scripts/qa/affected-checks.test.mjs'}],
   },
@@ -57,6 +63,12 @@ export function planAffectedChecks(changes, {availablePaths}={}) {
     else if (!domain) fallback.push({path,reason:'unmapped-or-shared'});
     else found.add(domain);
   }
+  // The vault and draft validator reuse the actual readers, not copied schemas.
+  if (found.has('archived-contact')) {
+    found.add('rival-authoring');
+    found.add('fixture-vault');
+  }
+  if (found.has('journey-evidence')) found.add('fixture-vault');
   const groups = definitions.filter(d=>found.has(d.id));
   const candidates = new Map(groups.flatMap(d=>d.checks.map(check=>[check.id,check])));
   if (availablePaths) for (const check of candidates.values()) {
