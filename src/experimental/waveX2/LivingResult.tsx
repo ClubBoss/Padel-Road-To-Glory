@@ -1,3 +1,4 @@
+import { ChestRevealStage } from '../rewardExperience/ChestRevealStage';
 import { masteryDuplicateOutcome } from '../bplus/equipmentMastery';
 import { careerResultReaction } from './careerResultReaction';
 import { AthleteKitAccent } from './AthleteKitAccent';
@@ -928,6 +929,10 @@ export function LivingResult({
           </p>}
           {earned && <div className="living-result-draws">
             {!prioritizeFirstWinGear && caseSourceNote}
+            <ChestRevealStage receipt={earned} archive={state.archive} enabled={clubhouse && !problemText}
+              title={t('Earned case', 'Заработанный кейс')} ru={ru} t={t}
+              fresh={Boolean(exactSource && reward.source === 'live' && liveRecord?.slot === `${state.athlete.createdAtMs}:delta:${state.matchSeq}` && rewardMotion)}
+              externalSkip={showRewardAccent}>
             <ReceiptDraws plain={experience} resultCash={firstTitleDuplicate ? 'separate' : 'included'} receipt={earned} archive={state.archive} equipped={state.archive?.equipped ?? {}} t={t} ru={ru}
               action={(draw, comparison) => {
                 const promoted=masteryDuplicateOutcome(state.archive,earned,draw.id)?.kind==='promoted';
@@ -970,6 +975,7 @@ export function LivingResult({
                   </button>
                 </div>;
               }} />
+            </ChestRevealStage>
             {prioritizeFirstWinGear && caseSourceNote}
           </div>}
           {prioritizeFirstWinGear && preparationNote}
