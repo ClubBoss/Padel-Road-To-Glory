@@ -1,10 +1,12 @@
 import { useRef, useState } from 'react';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import { techniqueTier, type RpgState } from '../../lib/legacies/progression';
-import { archiveModel, type ArchiveLoadout } from '../bplus/archive';
+import { archiveBonus,archiveModel, type ArchiveLoadout } from '../bplus/archive';
 import { archiveModelName } from '../bplus/ArchivePanels';
 import { CONTROL_RACKET_V1, POWER_RACKET_V1, isLiveRacketVariantV1, racketVariantDelta } from '../bplus/racketChoiceV1';
-import type { DeltaState } from '../w19/deltaEngine';
+import {deltaFrontier,type DeltaState} from '../w19/deltaEngine';
+import {d23RivalPolicyForOrdinaryLive} from '../livePractice/d23RivalAdapter';
+import {rivalPolicyRallyRead} from './matchupRead';
 import { kitLean } from './kitFocus';
 import type { KitFitting } from './kitFitting';
 import {
@@ -24,7 +26,7 @@ const PLAN: Record<MatchPlan, [string, string]> = {
  * using one goes through a single career review for kit and talent before plan/side
  * can be staged. The historical kit-only action remains unchanged elsewhere.
  */
-export function MatchBuildsPanel({ state, namespace, plan, side, sideAvailable, disabled, onStage, confirmKit, rpg, fluency, confirmRecipe, ru, t }: {
+export function MatchBuildsPanel({ state, namespace, plan, side, sideAvailable, disabled, onStage, confirmKit, rpg, fluency, confirmRecipe, ordinaryComparison, ru, t }: {
   state: DeltaState;
   namespace: string;
   plan: MatchPlan;
@@ -37,6 +39,7 @@ export function MatchBuildsPanel({ state, namespace, plan, side, sideAvailable, 
   fluency?: SpecializationFluency;
   /** One authorized atomic kit + technique check for ordinary Live challenger. */
   confirmRecipe?: (recipe: MatchRecipe) => Promise<boolean>;
+  ordinaryComparison?: Readonly<{rival:string;apply:(recipe:MatchRecipe)=>Promise<boolean>}>;
   ru: boolean;
   t: T;
 }) {
@@ -53,6 +56,17 @@ export function MatchBuildsPanel({ state, namespace, plan, side, sideAvailable, 
   const current: MatchRecipe = { plan, ...(side ? { side } : {}), kit: worn,
     ...(recipeRpg ? {technique:recipeTechnique(recipeRpg)} : {}), ...(racketModel ? {racketModel} : {}) };
   const lang = ru ? 'ru' : 'en';
+  const policy = ordinaryComparison && d23RivalPolicyForOrdinaryLive({
+    champion:false,rivalName:ordinaryComparison.rival,frontierIndex:deltaFrontier(state).index,
+  },true);
+  const kitTradeoff=(r:MatchRecipe)=>{
+    if (!Object.keys(r.kit).length) return;
+    const before=archiveBonus(worn),after=archiveBonus(r.kit);
+    return (['power','agility','control'] as const).flatMap(axis=>{
+      const delta=gearValue(after[axis]-before[axis]);
+      return Number(delta) ? [`${AXIS[lang][axis]} ${Number(delta)>0 ? '+' : ''}${delta}`] : [];
+    }).join(' · ');
+  };
   const describe = (r: MatchRecipe) => {
     const lean = kitLean(r.kit).lean;
     const kit = !Object.keys(r.kit).length ? t('keeps worn kit', 'комплект без изменений')
@@ -81,7 +95,7 @@ export function MatchBuildsPanel({ state, namespace, plan, side, sideAvailable, 
   };
   const save = (slot: RecipeSlot) => {
     if (disabled || busy.current) return;
-    const ok = (!recipeRpg || reviewMatchRecipe(state,current,sideAvailable,recipeRpg,fluency).kind === 'ready') &&
+    const ok = ((!recipeRpg && !ordinaryComparison) || reviewMatchRecipe(state,current,sideAvailable,recipeRpg,fluency).kind === 'ready') &&
       saveMatchRecipe(namespace, career, slot, current);
     setMessage({ slot, kind: ok ? 'saved' : 'unavailable' });
     setVersion(v => v + 1);
@@ -94,17 +108,21 @@ export function MatchBuildsPanel({ state, namespace, plan, side, sideAvailable, 
     busy.current = true;
     setSaving(true);
     try {
-      const saved = recipeRpg && confirmRecipe ? await confirmRecipe(recipe)
+      const saved = ordinaryComparison ? await ordinaryComparison.apply(recipe)
+        : recipeRpg && confirmRecipe ? await confirmRecipe(recipe)
         : review.kit === 'current' || await confirmKit(review.fitting.fitting);
       if (!saved) { setMessage({ slot, kind: 'failed' }); return; }
-      onStage(recipe.plan, sideAvailable ? recipe.side : undefined);
+      if (!ordinaryComparison) onStage(recipe.plan, sideAvailable ? recipe.side : undefined);
       setMessage({ slot, kind: 'used' });
     } catch { setMessage({ slot, kind: 'failed' }); }
     finally { busy.current = false; setSaving(false); }
   };
   return <section className="x2-card" data-testid="wx-match-builds" lang={lang} aria-busy={saving}>
     <p className="x2-eyebrow">{t('Match builds', 'Сборки на матч')}</p>
-    <p className="x2-small">{recipeRpg
+    <p className="x2-small">{ordinaryComparison
+      ? t(`Compare your saved kit and openings for ${ordinaryComparison.rival}. Techniques stay equipped. Each option changes preparation, not your result.`,
+          `Сравните свои комплекты и тактики против ${ordinaryComparison.rival}. Приёмы остаются оснащёнными. Выбор меняет подготовку, а не результат.`)
+      : recipeRpg
       ? t('Save two preparations for ordinary Live. Using one checks the kit and technique together; the match does not start.',
         'Сохраните две подготовки для обычного Live. Применение проверяет комплект и приём вместе; матч не начинается.')
       : t('Keep two contrasting preparations and use either against any rival. Using one re-checks your owned kit first; no match starts.',
@@ -113,6 +131,8 @@ export function MatchBuildsPanel({ state, namespace, plan, side, sideAvailable, 
       {(['A', 'B'] as const).map(slot => {
         const recipe = recipes[slot];
         const review = recipe && reviewMatchRecipe(state, recipe, sideAvailable, recipeRpg, fluency);
+        const cue=review?.kind==='ready' && policy ? rivalPolicyRallyRead(recipe!.plan,policy,t) : undefined;
+        const trade=ordinaryComparison && recipe && review?.kind==='ready' ? kitTradeoff(recipe) : undefined;
         const active = review?.kind === 'ready' && sameRecipe(recipe, current);
         const mayReplace = !active || (recipeRpg && (recipe?.technique === undefined ||
           (racketModel !== undefined && recipe?.racketModel === undefined)));
@@ -124,7 +144,15 @@ export function MatchBuildsPanel({ state, namespace, plan, side, sideAvailable, 
           <strong>{t(`Build ${slot}`, `Сборка ${slot}`)}{active && <small>{t(' · in use', ' · выбрана')}</small>}</strong>
           <small>{recipe ? describe(recipe) : t('Empty', 'Пусто')}</small>
           {recipeRpg && recipe && <small>{details(recipe)}</small>}
-          {review?.kind === 'stale' && <small>{recipeRpg ? t('The saved kit, side or technique cannot be restored here. Replace it with the current setup.',
+          {cue && <small data-testid={`wx-match-build-opening-${slot}`}>{cue}</small>}
+          {trade && <small data-testid={`wx-match-build-kit-tradeoff-${slot}`}>
+            {t(`Worn kit difference: ${trade}. Existing tuning follows its own model.`,
+              `Разница с надетым комплектом: ${trade}. Настройка относится к своей модели ракетки.`)}
+          </small>}
+          {review?.kind === 'stale' && <small>{ordinaryComparison && (recipe?.technique !== undefined || recipe?.racketModel !== undefined)
+            ? t('This saved build needs its original technique or tuning review. It cannot be applied here.',
+                'Для этой сборки нужен исходный допуск к приёму или настройке. Здесь применить её нельзя.')
+            : recipeRpg ? t('The saved kit, side or technique cannot be restored here. Replace it with the current setup.',
             'Сохранённые комплект, сторону или приём здесь восстановить нельзя. Замените сборку текущей подготовкой.')
             : t('Its kit is no longer owned or wearable. Save the current setup to replace it.',
               'Её комплект больше недоступен. Сохраните текущую подготовку вместо неё.')}</small>}
@@ -141,7 +169,7 @@ export function MatchBuildsPanel({ state, namespace, plan, side, sideAvailable, 
               : t('Plan, side and kit are set. Press Play when ready.', 'План, сторона и комплект выбраны. Нажмите «Играть», когда будете готовы.')
             : note === 'stale' ? recipeRpg ? t('Not applied: this preparation is no longer available.', 'Не применено: эта подготовка больше недоступна.')
               : t('Not applied: this build no longer fits your current kit or side options.', 'Не применено: сборка больше не подходит к комплекту или стороне.')
-            : note === 'failed' ? recipeRpg ? t('Preparation was not applied. Reopen and try again.', 'Подготовка не применена. Откройте снова и повторите.')
+            : note === 'failed' ? (recipeRpg || ordinaryComparison) ? t('Preparation was not applied. Reopen and try again.', 'Подготовка не применена. Откройте снова и повторите.')
               : t('Not applied: the kit could not be saved. Nothing changed.', 'Не применено: комплект не сохранён. Ничего не изменилось.')
             : t('Could not save on this device.', 'Не удалось сохранить на этом устройстве.')}</p>}
         </div>;

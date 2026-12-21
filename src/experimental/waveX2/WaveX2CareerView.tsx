@@ -11,7 +11,7 @@ import { RacketChoicePanel } from './RacketChoicePanel';
 import { earnedRacketTrial, earnedRacketTrialEnabled } from './earnedRacketTrial';
 import { IntegratedLiveBuild } from './IntegratedLiveBuild';
 import { localTrainingFocusEnabled, readBuildChoice, writeBuildChoice, type BuildChoice } from './buildChoice';
-import { careerBuildEnabled, MATCH_PLANS, recipePreparationUpdate, readCareerBuild, readMatchRecipes, sameRecipe, writeCareerBuild, type CareerBuild, type MatchRecipe } from './careerBuild';
+import { careerBuildEnabled, MATCH_PLANS, recipePreparationUpdate, reviewMatchRecipe, readCareerBuild, readMatchRecipes, sameRecipe, writeCareerBuild, type CareerBuild, type MatchRecipe } from './careerBuild';
 import { CareerBuildCard, HomeBuildStrip, ResultBuildStep } from './CareerBuildCard';
 import { MatchBuildsPanel } from './MatchBuildsPanel';
 import { CrownAirComparisonCard } from './CrownAirComparisonCard';
@@ -152,6 +152,7 @@ import { mirrorReturnCarry, restoreReturnCarry, returnNotice } from './returnCar
 import { ReturnCarryNotice } from './ReturnCarryNotice';
 import { NextSetLedger, nextSetLedger } from './NextSetLedger';
 import { preparationChoices, preparationOutcome, previewPreparation, readPreparationMark, writePreparationMark, type PreparationKind } from './setPreparation';
+import { postCrownKitBuildPreparation,stagePostCrownKitBuild } from './postCrownKitBuild';
 import { committedTrainingCyclePreparation, committedShortDrillPreparation, crownTrainingPreparation, developmentPreparationTarget, ordinaryBuildPreparation, preparationChoice, readPreparationTarget, resultPreparationTarget, sameOrdinaryLivePreparation, standaloneLivePreparation, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
 import { startReviewedPausedFocusCoach } from './pausedFocusCoach';
 import { resultTrainerInvestment } from './resultTrainerInvestment';
@@ -433,7 +434,7 @@ export function WaveX2CareerView({
   const crownMasteryMatchday = Boolean(crownMastery?.book && crownMastery.available &&
     matchdayIntent?.postCrownOrdinaryLive === true && !state.draft && !openArena && !problemText && !onReopen);
   // After the Crown, every ordinary Live set can be prepared with owned gear, not only Crown Mastery rounds.
-  // The fitting is the existing reviewed, atomic equip; the match builds stay Crown Mastery only.
+  // Fitting and ordinary kit-only presets reuse the reviewed equip. Advanced recipes remain Crown Mastery only.
   const postCrownKitChoice = Boolean(postCrownLive && matchdayIntent?.postCrownOrdinaryLive === true && !state.draft &&
     !openArena && !problemText && !onReopen && !crownSeries?.book?.active && !state.sportResearch);
   const staminaMatchday = staminaCareer && matchdayIntent?.live && !matchdayIntent.champion &&
@@ -1171,6 +1172,11 @@ export function WaveX2CareerView({
     ? ordinaryBuildPreparation(state,matchdayIntent,plan,courtSideEnabled ? courtSide : undefined) : undefined;
   const latestEarlyBuildReview = useRef(earlyBuildReview);
   latestEarlyBuildReview.current=earlyBuildReview;
+  const lateKitBuildReview=careerBuildNamespace && allowKitFitting && developmentPreparationEnabled && preparationNamespace &&
+    tab==='matchday' && postCrownKitChoice && !crownMasteryMatchday && !modal
+    ? postCrownKitBuildPreparation(state,matchdayIntent,true,plan,courtSideEnabled ? courtSide : undefined) : undefined;
+  const latestLateKitBuildReview=useRef(lateKitBuildReview);
+  latestLateKitBuildReview.current=lateKitBuildReview;
 
   const earnedAir = crownMastery?.book?.disciplines?.find(proof=>proof.technique==='rush');
   const airComparison = careerEvolution && careerBuildNamespace && allowKitFitting && applyMatchRecipe &&
@@ -1203,6 +1209,33 @@ export function WaveX2CareerView({
     try { return await commitKitFitting(fitting); }
     finally {
       matchdayKitWrite.current = false;
+      setMatchdayKitSaving(false);
+    }
+  }
+  async function applyLateKitBuild(recipe:MatchRecipe) {
+    const target=lateKitBuildReview;
+    if (!target || !sameOrdinaryLivePreparation(target,latestLateKitBuildReview.current) || matchdayKitWrite.current ||
+        quickBusy.current || disabled || pendingPlay || modal || onReopen || problemText) return false;
+    const sides=Boolean(courtSideEnabled);
+    const checked=reviewMatchRecipe(state,recipe,sides);
+    if (checked.kind!=='ready') return false;
+    matchdayKitWrite.current=true;
+    setMatchdayKitSaving(true);
+    try {
+      const fitted=checked.kit==='current' ? state : await onDevelop(current =>
+        sameOrdinaryLivePreparation(target,latestLateKitBuildReview.current) && preparationChoice(current,target,true,true)
+          ? applyKitFitting(current,checked.fitting.fitting) : current);
+      if (!fitted || (checked.kit==='review' && !kitFittingCommitted(fitted,checked.fitting.fitting))) return false;
+      const next=stagePostCrownKitBuild(fitted,target,latestLateKitBuildReview.current,recipe,sides);
+      if (!next?.plan) return false;
+      optedInToLocalSetup.current=true;
+      setPlan(next.plan);
+      if (sides) setCourtSide(next.side);
+      rememberPreparation(next);
+      setChoice(undefined);
+      return true;
+    } finally {
+      matchdayKitWrite.current=false;
       setMatchdayKitSaving(false);
     }
   }
@@ -2471,13 +2504,14 @@ export function WaveX2CareerView({
                     ? glassKitReturn.fitting : undefined} /> : undefined}
             matchBuilds={careerBuildNamespace && allowKitFitting && !problemText && !onReopen && !modal &&
               state.archive?.mode === 'sport-stable' && state.development && !state.tour?.active && !state.draft &&
-              matchdayIntent && (matchdayIntent.live || crownMasteryMatchday) && matchdayIntent.ordinaryName === matchdayIntent.rivalName &&
+              matchdayIntent && (matchdayIntent.live || crownMasteryMatchday || lateKitBuildReview) && matchdayIntent.ordinaryName === matchdayIntent.rivalName &&
               !matchdayIntent.champion && !matchdayIntent.arenaEvent && !matchdayIntent.elite && !trialPick
-              ? <MatchBuildsPanel key={earlyBuildReview?.rival} state={state} namespace={careerBuildNamespace} plan={plan}
+              ? <MatchBuildsPanel key={earlyBuildReview?.rival ?? lateKitBuildReview?.rival} state={state} namespace={careerBuildNamespace} plan={plan}
                   side={courtSideEnabled ? courtSide : undefined} sideAvailable={Boolean(courtSideEnabled)}
                   disabled={disabled || pendingPlay || matchdayKitSaving} ru={ru} t={t} confirmKit={commitMatchdayKit}
                   rpg={applyMatchRecipe && crownMasteryMatchday ? convergence?.rpg : undefined}
                   fluency={specializationFluency}
+                  ordinaryComparison={lateKitBuildReview ? {rival:lateKitBuildReview.rival,apply:applyLateKitBuild} : undefined}
                   confirmRecipe={applyMatchRecipe && crownMasteryMatchday ? commitCrownMatchRecipe : undefined}
                   onStage={stageMatchBuild} /> : undefined}
             onReviewPartner={reviewLivePartner}
