@@ -1,4 +1,6 @@
-import { renderToStaticMarkup } from 'react-dom/server';
+import { PassThrough } from 'node:stream';
+import type { ReactNode } from 'react';
+import { renderToPipeableStream, renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { simulatePracticeMatch } from '../../core/match/practiceMatch';
 import { PracticeMatchView } from '../../ui/components/PracticeMatchView';
@@ -9,6 +11,21 @@ import { createArchiveCareer } from '../v10g/sportFirst';
 import { careerVariant, isIntegratedMatchRoute } from '../v8c/variant';
 import { lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch } from '../w19/deltaEngine';
 import { deserializeDelta, serializeDelta } from '../w19/deltaStorage';
+
+function renderAfterSuspense(view: ReactNode): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const output = new PassThrough();
+    output.setEncoding('utf8');
+    let html = '';
+    output.on('data', (part: string) => { html += part; });
+    output.on('end', () => resolve(html));
+    output.on('error', reject);
+    const stream = renderToPipeableStream(view, {
+      onAllReady: () => stream.pipe(output),
+      onError: reject,
+    });
+  });
+}
 
 describe('Integrated Native Match Challenger — Parity, Save Isolation & UI', () => {
   it('integrates into the authoritative working-main route/save namespace while keeping experimental saves isolated and recoverable', () => {
@@ -79,7 +96,7 @@ describe('Integrated Native Match Challenger — Parity, Save Isolation & UI', (
     expect(settledTwice.archive?.ppHalf).toBe(settledB.archive?.ppHalf);
   });
 
-  it('renders consolidated single-athlete match HUD in EN and RU, hides dev diagnostics by default, and supports reduced motion', () => {
+  it('keeps the replay usable while its canvas loads, then renders the integrated EN and reduced-motion RU HUD', async () => {
     const career = createArchiveCareer(1_735_000_000_000, 'sport-stable');
     const match = simulatePracticeMatch(
       career.athlete,
@@ -99,12 +116,12 @@ describe('Integrated Native Match Challenger — Parity, Save Isolation & UI', (
       wristband: '1:wristband:common',
     });
 
-    const enHtml = renderToStaticMarkup(
+    const replay = (locale: 'en' | 'ru', reducedMotion: boolean) => (
       <PracticeMatchView
         match={match}
-        locale="en"
+        locale={locale}
         kitStage={1}
-        reducedMotion={false}
+        reducedMotion={reducedMotion}
         onClose={() => undefined}
         presentationTier="local"
         artDirection="raster"
@@ -115,13 +132,30 @@ describe('Integrated Native Match Challenger — Parity, Save Isolation & UI', (
         integratedMatch
         heroEquipment={heroEquip}
         athleteAxes={career.athlete.axes}
-        rivalAxes={{ power: 4, agility: 4, control: 4 }}
-      />,
+        rivalAxes={locale === 'en' ? { power: 4, agility: 4, control: 4 } : undefined}
+      />
     );
+
+    // The synchronous render cannot await the dynamic import, which should
+    // leave the score and the playable legacy presentation in place.
+    const pendingHtml = renderToStaticMarkup(replay('en', false));
+    expect(pendingHtml).toContain('data-testid="rally-court"');
+    expect(pendingHtml).toContain('data-testid="integrated-score-header"');
+    expect(pendingHtml).not.toContain('data-testid="integrated-match-stage"');
+
+    // Resolve the real Suspense boundary using the real lazy component,
+    // not a mock renderer or a static import that hides the loading state.
+    const streamed = await renderAfterSuspense(replay('en', false));
+    expect(streamed).toContain('data-testid="integrated-match-stage"');
+    // Streaming can include the original shell and a replacement segment.
+    // Render the same, now resolved React.lazy to inspect settled markup.
+    const enHtml = renderToStaticMarkup(replay('en', false));
 
     expect(enHtml).toContain('data-integrated-match="true"');
     expect(enHtml).toContain('data-testid="integrated-score-header"');
     expect(enHtml).toContain('data-testid="integrated-match-stage"');
+    expect(enHtml).toContain('class="integrated-court-canvas"');
+    expect(enHtml).not.toContain('data-testid="rally-court"');
     expect(enHtml).toContain('data-testid="integrated-hero-strip"');
     expect(enHtml).toContain('Alex');
     expect(enHtml).toContain('Backyard Rally');
@@ -130,26 +164,12 @@ describe('Integrated Native Match Challenger — Parity, Save Isolation & UI', (
     // Dev-only diagnostics MUST NOT appear by default
     expect(enHtml).not.toContain('data-testid="integrated-match-debug"');
 
-    const ruHtml = renderToStaticMarkup(
-      <PracticeMatchView
-        match={match}
-        locale="ru"
-        kitStage={1}
-        reducedMotion
-        onClose={() => undefined}
-        presentationTier="local"
-        artDirection="raster"
-        finalUx
-        consolidatedPresentation
-        refinedPresentation
-        visual
-        integratedMatch
-        heroEquipment={heroEquip}
-        athleteAxes={career.athlete.axes}
-      />,
-    );
+    const ruHtml = renderToStaticMarkup(replay('ru', true));
 
     expect(ruHtml).toContain('data-integrated-match="true"');
+    expect(ruHtml).toContain('data-testid="integrated-match-stage"');
+    expect(ruHtml).toContain('aria-label="Парный матч на корте:');
+    expect(ruHtml).not.toContain('data-testid="rally-court"');
     expect(ruHtml).toContain('Бэкъярд Ралли');
     expect(ruHtml).toContain('Играть'); // Reduced motion starts paused cleanly
     expect(ruHtml).toContain('Итог');
