@@ -71,3 +71,14 @@ it('allows a previous mentor to prepare either actually known ordinary pair with
   expect(crownMentorVisits(unplayed,'kiln',santi,'left').map(v=>v.target.rival)).toEqual(['Santi & Clara']);
   expect(crownMentorVisits(state,'kiln',{...santi,champion:true},'left')).toEqual([]);
 });
+
+it('finds earned ordinary rivals from Career without an active setup only when the caller positively permits that',()=>{
+  expect(crownMentorVisits(state,'kiln',undefined,'right')).toEqual([]);
+  const available=crownMentorVisits(state,'kiln',undefined,'right',undefined,true);
+  expect(available.map(v=>[v.target.rival,v.target.plan,v.target.side])).toEqual(
+    FRONTIERS.at(-1)!.ordinaryRivals.map(rival=>[rival.name,'net_pressure','right']),
+  );
+  expect(crownMentorVisits(state,'kiln',undefined,'right',available[0]!.target,true)).toEqual([]);
+  expect(crownMentorVisits({...state,titles:3},'kiln',undefined,'right',undefined,true)).toEqual([]);
+  expect(crownMentorVisits({...state,draft:{} as NonNullable<typeof state.draft>},'kiln',undefined,'right',undefined,true)).toEqual([]);
+});

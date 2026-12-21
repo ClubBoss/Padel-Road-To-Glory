@@ -40,12 +40,12 @@ export function crownMentorPreparation(state:DeltaState,school:string,intent:Nex
 /** Keep the active ordinary setup first. Offer a second route only through
  * the same earned mentor authority; previewing another pair admits nothing. */
 export function crownMentorVisits(state:DeltaState,school:string,intent:NextMatch|null|undefined,side?:CourtSide,
-  remembered?:PreparationTarget):CrownMentorVisit[] {
+  remembered?:PreparationTarget,allowUnselected=false):CrownMentorVisit[] {
   const active=crownMentorPreparation(state,school,intent,side,remembered);
-  if (!active) return [];
-  const options=[active];
+  if (!active && (!allowUnselected || remembered)) return [];
+  const options:CrownMentorVisit[]=active ? [active] : [];
   for (const pair of FRONTIERS.at(-1)?.ordinaryRivals ?? []) {
-    if (pair.name===active.target.rival) continue;
+    if (pair.name===active?.target.rival) continue;
     const next=matchIntent(state,{kind:'ordinary',name:pair.name},true);
     const alternate=crownMentorPreparation(state,school,next,side,remembered);
     if (alternate) options.push(alternate);

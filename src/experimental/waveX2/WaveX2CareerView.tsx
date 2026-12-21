@@ -1937,8 +1937,15 @@ export function WaveX2CareerView({
   const winningChronicleRound = chronicleWinningRound(state,liveRecord,crownMastery?.book);
   const chronicleDevelopment = winningChronicleRound && prepareWorldCrownRival?.(winningChronicleRound.rival)
     ? reviewWinningTraining(winningChronicleRound) : undefined;
-  const reviewCrownMentor = (school:string) => crownMentorReady
-    ? crownMentorVisits(state,school,matchdayIntent,selectedMentorSide,preparation) : [];
+  // A projected default is not a chosen set. Only this empty Career state
+  // may ask the earned mentor for a fresh list of available opponents.
+  const mentorCanSelectFresh = integrity && tab==='career' && !choice && !preparation && !openArena &&
+    !disabled && !pendingPlay && !modal && !onReopen && !problemText && !state.draft && !state.tour?.active;
+  const reviewCrownMentor = (school:string) => {
+    if (!crownMentorReady) return [];
+    const visits=crownMentorVisits(state,school,matchdayIntent,selectedMentorSide,preparation,mentorCanSelectFresh);
+    return choice ? visits.filter(visit=>visit.target.rival===matchdayIntent?.rivalName) : visits;
+  };
   const earnedMentorVisits=tab==='career' ? ['kiln','bedrock'].flatMap(reviewCrownMentor) : [];
   function applyCrownMentor(offer:CrownMentorVisit,keyboard:boolean) {
     const current=tab==='career' && reviewCrownMentor(offer.school).find(visit=>
