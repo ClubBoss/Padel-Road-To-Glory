@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch } from '../w19/deltaEngine';
@@ -278,7 +279,7 @@ it('returns an exact post-Crown Live loss to the same editable named plan, never
   expect(resultPreparationTarget(crown,{...result,champion:true},options)).toBeUndefined();
 });
 
-it('recalls a cold ordinary loss opening only on the explicit setup review and from the matching settled receipt', () => {
+it('recalls a cold ordinary loss opening only for an opted-in return to the matching settled receipt', () => {
   const result = {source:'live' as const,rival:target.rival,won:false,scoreLabel:'2–4',cashCents:0};
   const record = {matchId:'latest-ordinary',slot:`${now}:delta:1`,setup:{
     seq:1,seed:`${now}:delta:1`,frontierIndex:0,rivalName:target.rival,champion:false,
@@ -300,4 +301,45 @@ it('recalls a cold ordinary loss opening only on the explicit setup review and f
     expect(review({...explicit,record:{...record,setup}})).toEqual({...target,development:'live',plan:'balanced'});
   }
   expect(resultPreparationTarget(state,{...result,source:'canonical'},{...gates,liveDevelopment:explicit})).toBeUndefined();
+});
+
+it('carries the verified opening on the optional Home Training and decline path, not the immediate play action', () => {
+  const host = readFileSync(new URL('./WaveX2CareerView.tsx', import.meta.url), 'utf8');
+  // The existing deliberate decline returns the exact still-valid kept review.
+  expect(host).toMatch(/practiceReturn === preparation && preparedIntent\?\.rivalName === practiceReturn\.rival && developmentMatch\?\.mode === 'live'/);
+  expect(host).toMatch(/onTrain=\{\(\) => \{[^}]*?const target = prepareFromResult\(true, contextualDrill\);[\s\S]*?setPracticeReturn\(contextualDrill && target\?\.development === 'live' && !target\.champion \? target : undefined\)/);
+  expect(host).toMatch(/onRematch=\{crownLiveLoss \? crownLiveRematch \? reviewCrownLiveRematch : undefined : rematch \? \(\) => \{[\s\S]*?void \(!\(matchIntent\(state\)\?\.live\) \? quick\(rematch, clubhouse\) : play\(rematch, clubhouse\)\);/);
+  expect(host).toMatch(/reviewOpening && !optedInToLocalSetup\.current && !choice && !preparedIntent && plan === 'balanced' && !courtSide/);
+
+  // Controlled settled-fact fixture, not a newly earned game, browser journey or replay result.
+  const progressed = {...state,cleared:1,titles:1,matchSeq:5};
+  const rival = 'Rafa & Bea', slot = `${now}:delta:5`;
+  const result = {source:'live' as const,rival,won:false,scoreLabel:'2–4',cashCents:0};
+  const record = {matchId:'latest-ordinary',slot,setup:{
+    seq:5,seed:slot,frontierIndex:1,rivalName:rival,champion:false,
+    courtSideV1:'left',styles:{near:'defensive',far:'balanced'},
+  },outcome:{winner:'far',finalScore:{setsWonPlayer:0,setsWonOpponent:1,gamesPlayer:2,gamesOpponent:4}}} as unknown as
+    NonNullable<NonNullable<Parameters<typeof resultPreparationTarget>[2]['liveDevelopment']>['record']>;
+  const liveDevelopment = {record,latestCredit:record.matchId,plan:'balanced' as const,reviewFrozenOpening:{sideEnabled:true}};
+  const flags = {legacy:false,quickDevelopment:false,liveDevelopment};
+  const chosen = resultPreparationTarget(progressed,result,flags);
+  expect(chosen).toMatchObject({rival,development:'live',plan:'patient_defense',side:'left'});
+  const originals = JSON.stringify({progressed,record,result});
+  const session = new Map<string,string>();
+  const storage = {getItem:(key:string)=>session.get(key)??null,setItem:(key:string,value:string)=>{session.set(key,value);},
+    removeItem:(key:string)=>{session.delete(key);}};
+  writePreparationTarget('ordinary-training-review',chosen,storage);
+  const declined = readPreparationTarget('ordinary-training-review',storage);
+  expect(declined).toEqual(chosen);
+  const eligible = preparationChoice(progressed,declined,true);
+  expect(eligible).toEqual({kind:'ordinary',name:rival});
+  expect(matchIntent(progressed,eligible)).toMatchObject({rivalName:rival,live:true,champion:false});
+  expect(JSON.stringify({progressed,record,result})).toBe(originals);
+  // A prior explicit current choice must not be replaced by the historical plan or side.
+  const explicit = {...liveDevelopment,plan:'net_pressure' as const, side:'right' as const,reviewFrozenOpening:undefined};
+  expect(resultPreparationTarget(progressed,result,{...flags,liveDevelopment:explicit}))
+    .toMatchObject({rival,development:'live',plan:'net_pressure',side:'right'});
+  expect(resultPreparationTarget({...progressed,draft:{} as NonNullable<typeof progressed.draft>},result,flags)).toBeUndefined();
+  expect(resultPreparationTarget(progressed,{...result,champion:true},flags)).toBeUndefined();
+  expect(resultPreparationTarget(progressed,{...result,source:'canonical'},flags)).toBeUndefined();
 });

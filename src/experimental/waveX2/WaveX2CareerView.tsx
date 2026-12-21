@@ -2996,7 +2996,9 @@ export function WaveX2CareerView({
             go('athlete', 'training');
           }} : undefined}
           onTrain={() => {
-            const target = prepareFromResult(true);
+            // Training is also an explicit review detour. Preserve the same
+            // editable opening when the player declines and returns to setup.
+            const target = prepareFromResult(true, contextualDrill);
             setPracticeReturn(contextualDrill && target?.development === 'live' && !target.champion ? target : undefined);
             if (rematchPreparation && contextualDrill) resultFocus.current = 'training';
             onDismissReward();

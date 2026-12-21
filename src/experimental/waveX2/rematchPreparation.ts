@@ -198,8 +198,8 @@ export function resultPreparationTarget(
     live.setup.seq === state.matchSeq && live.setup.rivalName === result.rival &&
     live.outcome.winner === 'far' && score?.setsWonPlayer === 0 && score.setsWonOpponent === 1 &&
     result.scoreLabel === `${score.gamesPlayer}–${score.gamesOpponent}`) {
-    // Only the explicit ordinary rematch review can recover opening controls
-    // that no longer exist in memory after a cold receipt reopen.
+    // An explicit ordinary review that returns to the rematch can recover
+    // opening controls no longer in memory after a cold receipt reopen.
     const openingReview = liveDevelopment.reviewFrozenOpening;
     const slot = `${target.career}:delta:${target.seq}`;
     const opening = openingReview && !state.tour?.active && !state.trialPartner &&
