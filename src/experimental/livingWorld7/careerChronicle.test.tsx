@@ -87,3 +87,28 @@ it('offers existing setup-linked development alongside the guarded rematch only 
     .not.toContain('lw-chronicle-training');
   expect(open).not.toHaveBeenCalled();
 });
+
+it('connects the recorded ordinary rival to its exact Live score and the existing lawful preparation',()=>{
+  const open=render({initialProfile:rival});
+  expect(open).toContain('data-testid="lw-chronicle-rival"');
+  expect(open).toContain('aria-label="Open pair profile: Mia &amp; Leo"');
+  expect(open).toMatch(/data-testid="lw-profile-last"[^>]*><dt>Last set<\/dt><dd[^>]*>Lost 2–4</);
+  expect(open).toContain('data-testid="lw-prepare-pair"');
+  expect(open).not.toContain('data-testid="lw-chronicle-prepare"');
+  expect(render({initialProfile:'Nora & Sam'})).not.toContain('data-testid="lw-profile-last"');
+  const busy=render({initialProfile:rival,state:{...state,draft:{} as never}});
+  expect(busy).toContain('data-testid="lw-profile-last"');
+  expect(busy).not.toContain('data-testid="lw-prepare-pair"');
+});
+
+it('does not connect another career, a protected result, or an unrecorded head-to-head',()=>{
+  for(const props of [
+    {latestCareerLiveRecord:{...record,slot:'2000:delta:1'}},
+    {latestCareerLiveRecord:{...record,setup:{...record.setup,champion:true}}},
+    {state:{...state,world:{...state.world!,rivals:{}}}},
+  ]){
+    const html=render({initialProfile:rival,...props});
+    expect(html).not.toContain('data-testid="lw-chronicle-rival"');
+    expect(html).not.toContain('data-testid="lw-profile-last"');
+  }
+});

@@ -29,6 +29,7 @@ import './livingWorld.css';
 
 type OpenChapter = (chapter: number, opener: HTMLButtonElement) => void;
 const FOCUS_EVENT = 'lw-focus-pair';
+const openPairProfile = (name: string) => window.dispatchEvent(new CustomEvent(FOCUS_EVENT, { detail: name }));
 export const ruCount = (n: number, one: string, few: string, many: string) => {
   const d = n % 10, h = n % 100;
   return `${n} ${d === 1 && h !== 11 ? one : d >= 2 && d <= 4 && (h < 12 || h > 14) ? few : many}`;
@@ -39,7 +40,7 @@ const tone = (r?: SetRecord) => !r ? 'none' : r.won > r.lost ? 'lead' : r.won < 
 export function MeetingLine({ state, name, ru }: { state: DeltaState; name?: string; ru: boolean }) {
   const m = meeting(state, name, ru);
   if (!m || !name) return null;
-  const open = () => window.dispatchEvent(new CustomEvent(FOCUS_EVENT, { detail: name }));
+  const open = () => openPairProfile(name);
   return (
     <button type="button" className="lw-meeting" data-tone={m.tone} data-testid="lw-meeting" onClick={open}
       aria-label={`${m.label}: ${m.text}. ${m.answer ? m.answer + '. ' : ''}${ru ? 'Открыть профиль пары' : 'Open pair profile'}`}>
@@ -287,6 +288,9 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
     candidateDevelopment.matchId===latestCareerLiveRecord?.matchId ? candidateDevelopment : undefined;
   const clubs = worldBook(state, ru);
   const reached = clubs.flatMap(c => c.pairs);
+  // Link only the known, reached, ordinary pair. Reviewing history never implies rematch eligibility.
+  const recordedOpponent = latest?.ordinary && reached.find(pair => !pair.champion && pair.name === latest.rival &&
+    pair.record && (latest.won ? pair.record.won : pair.record.lost) > 0);
   const met = reached.filter(p => p.record).length;
   const sweeps = clubs.filter(c => c.status !== 'locked' && cleanSweep(state, c.index)).length;
   const [openClub, setOpenClub] = useState<number>(() => clubs.find(club => club.pairs.some(pair => pair.name === initialProfile))?.index ?? Math.min(state.cleared, clubs.length - 1));
@@ -367,7 +371,11 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
             : ARENA_NAMES[ru?'ru':'en'][honor.event]).join(' · ')}
         </p>}
         {latest ? <p className="x2-small" data-testid="lw-chronicle-latest">
-          <strong>{t('Latest set', 'Последний сет')}</strong>{': '}{latest.rival} · {latest.score} · {latest.won ? t('Won','Победа') : t('Lost','Поражение')}
+          <strong>{t('Latest set', 'Последний сет')}</strong>{': '}{recordedOpponent
+            ? <button type="button" className="lw-record-rival" data-testid="lw-chronicle-rival"
+                aria-label={t(`Open pair profile: ${latest.rival}`, `Открыть профиль пары: ${latest.rival}`)}
+                onClick={() => openPairProfile(latest.rival)}>{latest.rival}</button>
+            : latest.rival} · {latest.score} · {latest.won ? t('Won','Победа') : t('Lost','Поражение')}
         </p> : <p className="x2-small">{state.matchSeq===0 ? t('No career sets yet.', 'В карьере пока нет сыгранных сетов.')
           : t('Latest set details not recorded.', 'Подробности последнего сета не записаны.')}</p>}
         {crownRecall && postCrownRivalPreparation && <button type="button" className="x2-btn is-small lw-action-btn" style={{minHeight:44}}
@@ -472,7 +480,7 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
                   <ul className="lw-pairs">
                     {club.pairs.map(pair => {
                       const shown = profile === pair.name;
-                      const last = lastMeeting(state, pair.name);
+                      const last = recordedOpponent && recordedOpponent.name === pair.name ? latest : lastMeeting(state, pair.name);
                       const story = rivalChapter(state, pair.name);
                       const beaten = pair.champion && club.status === 'won';
                       const bond = rivalBond(state, pair.name, ru);
