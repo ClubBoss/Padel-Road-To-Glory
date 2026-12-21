@@ -366,7 +366,11 @@ export function LivingResult({
     oldSeries.frontier === state.cleared && oldSeries.seq === state.matchSeq && oldSeries.won === 1 &&
     (oldSeries.lost === 0 || oldSeries.lost === 1) && state.world.series.won === 1 && state.world.series.lost === oldSeries.lost && !earned);
   const tone = reward.won ? (!importedLeg && (reward.champion || reward.arenaEvent) ? 'milestone' : 'victory') : 'defeat';
-  const title = importedLeg ? t('Title set won', 'Титульный сет выигран')
+  const firstCareerWin = Boolean(playedVenue?.index === 0 && reward.won && state.wins === 1 &&
+    earned?.kind === 'earned' && earned.tier === 1 && earned.milestone === 'milestone:first-win' &&
+    earned.draws.some(draw => !draw.duplicate && state.archive?.owned.includes(draw.id)));
+  const title = firstCareerWin ? t('First career win', 'Первая победа в карьере')
+    : importedLeg ? t('Title set won', 'Титульный сет выигран')
     : tone === 'milestone' ? (reward.arenaEvent ? t('Cup won', 'Кубок взят') : t('Title won', 'Титул взят'))
     : reward.won ? t('Set won', 'Сет выигран') : t('Set lost', 'Сет проигран');
   const Sign = tone === 'milestone' ? Trophy : reward.won ? Award : Shield;
@@ -692,7 +696,7 @@ export function LivingResult({
     ? careerResultReaction({
         won: reward.won,
         rival: reward.rival,
-        firstCareerWin: Boolean(reward.won && state.cleared === 0 && state.wins === 1),
+        firstCareerWin,
         titleClubName: titleFrontier ? venueName(titleFrontier.name, ru) : undefined,
         titleUnlockedNextRival: qualification?.titleReady ? qualification.rival : undefined,
         t,
@@ -756,7 +760,7 @@ export function LivingResult({
   );
   return (
     <div ref={dialog} onKeyDown={keyboardSafe ? keepFocus : undefined} className="x2-sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="x2-result-title">
-      <section ref={adaptiveReceipt ? receiptSheet : undefined} className={`x2-sheet is-${tone} x6 beta-result living-result`} data-testid="unified-result" data-premium2={premium2 || undefined} data-wave1-art={wave1Art || undefined} data-source={reward.source} data-outcome={tone} data-club-result={clubhouse || undefined} data-receipt-adaptive={adaptiveReceipt || undefined} data-first-win-gear={prioritizeFirstWinGear || undefined}>
+      <section ref={adaptiveReceipt ? receiptSheet : undefined} className={`x2-sheet is-${tone} x6 beta-result living-result`} data-testid="unified-result" data-premium2={premium2 || undefined} data-wave1-art={wave1Art || undefined} data-source={reward.source} data-outcome={tone} data-result-recognition={firstCareerWin ? 'first-win' : titleArt ? 'club-title' : undefined} data-club-result={clubhouse || undefined} data-receipt-adaptive={adaptiveReceipt || undefined} data-first-win-gear={prioritizeFirstWinGear || undefined}>
         <div className="living-result-main" ref={adaptiveReceipt ? receiptBody : undefined} {...(adaptiveReceipt && !accessibleSummary ? { tabIndex: -1 } : undefined)} {...(accessibleSummary && {
           'data-testid': 'next-result-summary',
           tabIndex: 0,

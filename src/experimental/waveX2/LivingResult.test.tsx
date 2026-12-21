@@ -699,6 +699,24 @@ it('offers saved development points after an exact ordinary Live win when the ne
   expect(firstWin.indexOf('data-testid="earned-case-source"')).toBeGreaterThan(drawAt);
   expect(firstWin.indexOf('data-testid="result-played-plan"')).toBeGreaterThan(drawAt);
   expect(firstWin).toContain('data-first-win-gear="true"');
+  const firstOutcome = { ...earnedState, wins:1 };
+  const proof = {...liveRecord, slot:`${state.athlete.createdAtMs}:delta:1`};
+  const recognized = render({ state:firstOutcome, liveRecord:proof });
+  expect(recognized).toContain('data-result-recognition="first-win"');
+  expect(recognized).toContain('First career win');
+  expect(recognized).toContain('wx-reward-item');
+  expect(recognized).toContain('wx-reward-next');
+  const russian = render({ state:firstOutcome, liveRecord:proof, ru:true, t:(_en, ru)=>ru });
+  expect(russian).toContain('Первая победа в карьере');
+  for (const patch of [
+    { state:firstOutcome },
+    { liveRecord:proof },
+    { state:{...firstOutcome, archive:{...firstOutcome.archive!,owned:[]}},liveRecord:proof },
+    { state:{...firstOutcome, archive:{...firstOutcome.archive!,cases:[{...shorts,seq:0}]}},liveRecord:proof },
+    { state:firstOutcome, liveRecord:proof, reward:{...reward,scoreLabel:'4–0'} },
+    { state:firstOutcome, liveRecord:proof, problemText:'Reopen' },
+  ]) expect(render(patch)).not.toContain('data-result-recognition="first-win"');
+
   expect(firstWin.match(/<button[^>]*data-testid="wx-reward-next"[^>]*>/)?.[0]).not.toContain('autofocus');
   expect(firstWin).toContain('data-testid="px-review-upgrade"');
   expect(firstWin).toContain('data-testid="wx-reward-next"');

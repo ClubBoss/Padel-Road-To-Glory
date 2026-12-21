@@ -331,13 +331,6 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .living-result[data-club-result] .living-result-actions[data-receipt-route] > .club-result-road::after {
-    animation: club-settled-line 180ms ease-out both;
-  }
-  @keyframes club-settled-line { from {transform: scaleX(0)} to {transform: scaleX(1)} }
-}
-
 /* Same left-to-right pair order as the court scoreboard. No delayed actions. */
 .living-result .club-result-terminal-tiebreak {
   display: flex;
