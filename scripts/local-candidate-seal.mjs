@@ -2,7 +2,8 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { lstatSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, resolve, sep } from 'node:path';
+import { dirname, join, resolve, sep } from 'node:path';
+import { assessJourneys } from './qa/journey-evidence.mjs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
@@ -49,9 +50,9 @@ function source() {
 if(process.argv[1] && import.meta.url===pathToFileURL(resolve(process.argv[1])).href) {
   try {
     const [mode,manifestArg,...options]=process.argv.slice(2);
-    if(!['seal','verify','launch'].includes(mode) || !manifestArg || manifestArg.startsWith('-') ||
-        (mode!=='launch' && options.length)) {
-      throw Error('Usage: node scripts/local-candidate-seal.mjs seal|verify|launch /path/to/candidate.json [--port=5197] [--lang=en|ru] [--a633-career]');
+    if(!['seal','verify','launch','journeys'].includes(mode) || !manifestArg || manifestArg.startsWith('-') ||
+        (mode==='journeys' ? options.length!==1 || options[0].startsWith('-') : mode!=='launch' && options.length)) {
+      throw Error('Usage: node scripts/local-candidate-seal.mjs seal|verify|launch /path/to/candidate.json [--port=5197] [--lang=en|ru] [--a633-career]; or journeys /path/to/candidate.json /path/to/journeys.json');
     }
     const manifest=resolve(manifestArg),dist=join(root,'dist');
     if(manifest===dist || manifest.startsWith(dist+sep))throw Error('Keep the seal outside dist so it is never served.');
@@ -63,6 +64,24 @@ if(process.argv[1] && import.meta.url===pathToFileURL(resolve(process.argv[1])).
       const seal=makeCandidateSeal(dist,identity);
       writeFileSync(manifest,JSON.stringify(seal,null,2)+'\n',{flag:'wx',mode:0o600});
       console.log(`Sealed ${seal.files.length} files for ${identity.commit}.`);
+    } else if(mode==='journeys') {
+      // Dist stays read-only. No launcher, browser, or player state can be reached here.
+      let result;
+      try {
+        const seal=JSON.parse(readFileSync(manifest,'utf8'));
+        const {htmlHash}=verifyCandidateSeal(dist,seal,identity);
+        const html=readFileSync(join(dist,'index.html'),'utf8');
+        const [entry]=html.match(/<script\b[^>]*\bsrc=["']\/assets\/index-[a-zA-Z0-9_.-]+\.js["'][^>]*>/g) ?? [];
+        const entryPath=entry?.match(/["']\/(assets\/index-[a-zA-Z0-9_.-]+\.js)["']/)?.[1];
+        const entryHash=entryPath && seal.files.find(file=>file.path===entryPath)?.sha256;
+        const journeyPath=resolve(options[0]);
+        const journey=JSON.parse(readFileSync(journeyPath,'utf8'));
+        result=assessJourneys(dirname(journeyPath),journey,identity,{htmlHash,entryHash});
+      } catch {
+        result={ok:false, scope:'local evidence only', candidate:identity, reason:'seal-or-journey-manifest-unavailable'};
+      }
+      console.log(JSON.stringify(result,null,2));
+      if(!result.ok)process.exitCode=1;
     } else {
       const {count,htmlHash}=verifyCandidateSeal(dist,JSON.parse(readFileSync(manifest,'utf8')),identity);
       console.log(`Verified ${count} build files for ${identity.commit}.`);
