@@ -1,3 +1,4 @@
+import { ChestRevealStage, isPaidChestRevealFresh, paidChestRevealRequest } from '../rewardExperience/ChestRevealStage';
 import { careerLifeEnabled } from '../livingCareer8/lifeModel';
 import { activeAlphaOutfitStyle } from '../bplus/alphaOutfits';
 import { outfitStyleLiveBonus } from '../liveSettlement/deltaAdapter';
@@ -175,7 +176,7 @@ export function WaveX2Athlete({
   preferKitAxis?: PrimaryAxisId;
   onConfirmKitFitting?: (fitting: KitFitting) => Promise<boolean>;
   onOpenPastSeriesCase?: OpenPastSeriesCase;
-  onBuyCase: (request: { kind: 'sport' } | { kind: 'focus'; slot: ArchiveSlot }) => void;
+  onBuyCase: (request: { kind: 'sport' } | { kind: 'focus'; slot: ArchiveSlot }) => Promise<boolean> | void;
   /** Slot to open first, e.g. the slot of an item just equipped from a reward. */
   focusSlot?: ArchiveSlot;
   gearMatch?: RewardGearMatch;
@@ -372,6 +373,20 @@ export function WaveX2Athlete({
   const lastBought = lastCase && lastCase.kind !== 'earned' && lastCase.seq === state.matchSeq ? lastCase : undefined;
   const equippedId = equipped[slot];
   const alphaPresentation = clubhouse && typeof window !== 'undefined' && careerLifeEnabled(window.location);
+  const [paidReveal, setPaidReveal] = useState<ReturnType<typeof paidChestRevealRequest>>();
+  const paidRevealEpoch = useRef(0);
+  useLayoutEffect(() => {
+    if (tab === 'equipment' && !state.draft) return;
+    paidRevealEpoch.current++;
+    setPaidReveal(undefined);
+  }, [tab, state.draft]);
+  async function buyCase(request: Parameters<typeof onBuyCase>[0]) {
+    const epoch = ++paidRevealEpoch.current;
+    const pending = alphaPresentation ? paidChestRevealRequest(state, request, tier) : undefined;
+    setPaidReveal(undefined);
+    if (await onBuyCase(request) === true && epoch === paidRevealEpoch.current && pending) setPaidReveal(pending);
+  }
+
   const mastery = archive?.equipmentMastery === 1 ? archive : undefined;
   const copies = mastery ? masteryCopies(mastery.cases) : undefined;
   const styleArchive = alphaPresentation && mastery?.outfitStyles === 1 ? mastery : undefined;
@@ -826,11 +841,11 @@ export function WaveX2Athlete({
               `После покупки останется ${String(caseReserve.afterPP).replace('.', ',')} PP. Если сохранить PP, уже хватит ${caseReserve.nextCost} PP на кейс, когда откроется уровень ${caseReserve.nextTier}.`,
             )}</p>}
             <div className="x2-row">
-              <button type="button" className="x2-btn" aria-describedby={caseReserve ? 'inc2-case-note inc2-case-reserve' : curve ? 'inc2-case-note' : undefined} data-testid="wx-buy-case" disabled={disabled || !canSport} onClick={() => onBuyCase(sportReq)}>
+              <button type="button" className="x2-btn" aria-describedby={caseReserve ? 'inc2-case-note inc2-case-reserve' : curve ? 'inc2-case-note' : undefined} data-testid="wx-buy-case" disabled={disabled || !canSport} onClick={() => void buyCase(sportReq)}>
                 <Package size={15} aria-hidden="true" />
                 {t('Sport case', 'Спорт-кейс')} · {sportCost} PP
               </button>
-              <button type="button" className="x2-btn is-quiet" data-testid="wx-buy-targeted-case" aria-describedby={unavailableFocusMode ? 'wx-focus-mode-description' : undefined} disabled={disabled || !canFocus} onClick={() => onBuyCase(focusReq)}>
+              <button type="button" className="x2-btn is-quiet" data-testid="wx-buy-targeted-case" aria-describedby={unavailableFocusMode ? 'wx-focus-mode-description' : undefined} disabled={disabled || !canFocus} onClick={() => void buyCase(focusReq)}>
                 <Target size={15} aria-hidden="true" />
                 {unavailableFocusMode ? t('Focus case', 'Целевой кейс') : <>{kit && t('Focus · ', 'Фокус · ')}{SLOT[lang][slot]} · {focusCost} PP</>}
               </button>
@@ -838,6 +853,9 @@ export function WaveX2Athlete({
             {kit && lastBought && (
               <div className="x2-case-receipt" data-testid="wx-case-receipt">
                 <span className="x2-eyebrow" role="status">{lastBought.kind === 'focus' ? t('Focus case opened', 'Целевой кейс открыт') : t('Sport case opened', 'Спорт-кейс открыт')}{!lastBought.masteryChest && ` · ${lastBought.ppHalf / 2} PP`}</span>
+                <ChestRevealStage receipt={lastBought} archive={archive} enabled={alphaPresentation} compact
+                  fresh={isPaidChestRevealFresh(state, paidReveal, lastBought)} ru={ru} t={t}
+                  title={lastBought.kind === 'focus' ? t('Focus case', 'Целевой кейс') : t('Sport case', 'Спорт-кейс')}>
                 <ReceiptDraws receipt={lastBought} archive={state.archive} equipped={equipped} ru={ru} t={t} compact
                   action={onReviewPurchasedKit && !disabled ? draw =>
                     draw.id !== gearReturn?.model && equipped[archiveModel(draw.id).slot] !== draw.id &&
@@ -849,6 +867,7 @@ export function WaveX2Athlete({
                         {t('Compare purchased gear', 'Сравнить покупку')}
                         </button> : null
                     : undefined} />
+                </ChestRevealStage>
               </div>
             )}
             {kit && !canFocus && (
