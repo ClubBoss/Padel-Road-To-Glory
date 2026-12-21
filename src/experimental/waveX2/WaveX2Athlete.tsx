@@ -34,6 +34,7 @@ import { ParkedCoachReceipt, TrainingMatchHandoff, type TrainingMatchTarget } fr
 import { AthleteTrainerBudget, type AthleteTrainerBudgetControls } from '../incrementalV02/AthleteTrainerBudget';
 import type { DrillReceipt } from './drillProgress';
 import { requestedTrainingAxis, type TrainingFocusRequest } from './trainingFocus';
+import { trainingRankRoutes, type TrainingRankRoute } from './trainingRankRoutes';
 import { pausedFocusCoachQuote } from './pausedFocusCoach';
 import { purchasedKitReview } from './purchasedKitReview';
 import { ReceiptDraws } from './GearDecision';
@@ -923,16 +924,17 @@ export function WaveX2Athlete({
               const earnedWidth = capped ? 100 : goal > 0 ? Math.min(100, effort / goal * 100) : 0;
               const pendingWidth = clubhouse && pending !== null && goal > 0 && !capped && !state.draft
                 ? Math.min(100, (effort + pending) / goal * 100) : 0;
-              const remaining = goal - effort;
-              const focusMs = state.world?.functional ? FOCUSED_HOME_MS : EXTENDED_HOME_MS;
-              // Compare complete free routes to the first rank threshold at current yields.
-              // A pending drill, frozen draft or disabled action is not an available route.
-              const compareRoutes = clubhouse && trainer && state.development && !busy && !disabled &&
-                remaining > 0 && currentEffort > 0 && focusEffort > 0;
-              const route = (credit: number, durationMs: number) => {
-                const count = Math.ceil(remaining / credit);
-                const minutes = count * durationMs / 60000;
-                return t(`${count} × · ${minutes} min training`, `${count} × · ${minutes} мин занятий`);
+              // Read-only choices. Keep the shared coach visit unless spending one actually saves time.
+              const routes = clubhouse && trainer && curve && !busy && !disabled
+                ? trainingRankRoutes(state, a, curve, regularCoach) : undefined;
+              const describeRoute = ({short, focus, coach, ms}: TrainingRankRoute) => {
+                const actions = [coach ? t('Coach', 'Тренер') : '',
+                  short ? t(`Short ×${short}`, `Короткая ×${short}`) : '',
+                  focus ? t(`Focus ×${focus}`, `Фокус ×${focus}`) : ''].filter(Boolean).join(' + ');
+                const seconds = ms / 1_000, mins = Math.floor(seconds / 60), rest = seconds % 60;
+                const time = [mins ? t(`${mins} min`, `${mins} мин`) : '',
+                  rest ? t(`${rest}s`, `${rest} с`) : ''].filter(Boolean).join(' ');
+                return `${actions} · ${time}`;
               };
               const canPreviewChoices = trainer && !busy && !disabled && focusEffort > 0;
               const focusImpact = canPreviewChoices ? impact(creditEffort(state, a, focusEffort, curve)) : undefined;
@@ -980,10 +982,12 @@ export function WaveX2Athlete({
                       </span>}
                       {!preview && program?.axis===a && <> · {t('On completion', 'По завершении')} +{completion}</>}
                     </p>}
-                    {compareRoutes && <p className="x2-small" data-testid="wx-training-rank-plan">
-                      <strong>{t(`Reach rank ${shownRank + 1} for free`, `Бесплатно до ранга ${shownRank + 1}`)}</strong><br />
-                      {t('Short only', 'Только короткие')} {route(currentEffort, HOME_MS)}<br />
-                      {t('Focus only', 'Только фокус')} {route(focusEffort, focusMs)}
+                    {routes && <p className="x2-small" data-testid="wx-training-rank-plan">
+                      <strong>{t(`Next base rank ${routes.nextBaseRank} · training time`, `Базовый ранг ${routes.nextBaseRank} · время занятий`)}</strong><br />
+                      {t('At Home:', 'Дома:')} {describeRoute(routes.home)}
+                      {routes.oneVisit && <span data-testid="wx-training-rank-plan-coach"><br />
+                        {t('Use 1 free visit:', 'Один бесплатный визит:')} {describeRoute(routes.oneVisit)}
+                      </span>}
                     </p>}
                     <button type="button" className="x2-cta club-drill-primary" style={convergence ? {minHeight:44}:undefined} data-testid={`wx-train-${a}`} disabled={disabled || busy} onClick={() => onTrainAxis(a, false)}>
                       <Play size={16} aria-hidden="true" />

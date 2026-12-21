@@ -167,9 +167,14 @@ it('previews lawful Short, Focus and Coach effects and carried effort from the s
     expect(html).toContain('aria-describedby="wx-coach-impact-power"');
     expect(html).not.toContain('wx-training-rank-plan');
     const plan = renderToStaticMarkup(<WaveX2Athlete {...props} clubhouse />);
-    expect(plan).toContain(ru ? 'Бесплатно до ранга 5' : 'Reach rank 5 for free');
-    expect(plan).toContain(ru ? 'Только короткие 2 × · 2 мин занятий' : 'Short only 2 × · 2 min training');
-    expect(plan).toMatch(ru ? /Только фокус 1 × · (5|30) мин занятий/ : /Focus only 1 × · (5|30) min training/);
+    expect(plan).toContain(ru ? 'Базовый ранг 5 · время занятий' : 'Next base rank 5 · training time');
+    expect(plan).toContain(ru ? 'Дома: Короткая ×2 · 2 мин' : 'At Home: Short ×2 · 2 min');
+    expect(plan).toContain(ru ? 'Один бесплатный визит: Тренер · 30 с' : 'Use 1 free visit: Coach · 30s');
+    const mixed = renderToStaticMarkup(<WaveX2Athlete {...props} clubhouse curve={{...curve, requirement: () => 30}} />);
+    expect(mixed).toContain(ru ? 'Один бесплатный визит: Тренер + Короткая ×1 · 1 мин 30 с' : 'Use 1 free visit: Coach + Short ×1 · 1 min 30s');
+    const exhausted = renderToStaticMarkup(<WaveX2Athlete {...props} clubhouse state={{...state,development:{...state.development!, appointments:0}}} />);
+    expect(exhausted).toContain('wx-training-rank-plan');
+    expect(exhausted).not.toContain('wx-training-rank-plan-coach');
     expect(renderToStaticMarkup(<WaveX2Athlete {...props} clubhouse disabled />)).not.toContain('wx-training-rank-plan');
     expect(renderToStaticMarkup(<WaveX2Athlete {...props} clubhouse state={startHomeProgram(state, 'power')} />)).not.toContain('wx-training-rank-plan');
     const agility=renderToStaticMarkup(<WaveX2Athlete {...props} focusAxis="agility" />);
