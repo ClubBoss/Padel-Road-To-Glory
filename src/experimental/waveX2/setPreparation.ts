@@ -51,14 +51,18 @@ export function preparationChoices(state: DeltaState, curve?: EffortCurve): { co
 }
 
 /** A tab-local note of the preparation the player started from the Matchday, carried across a return. */
-export type PreparationMark = Readonly<{ career: number; seq: number; rival: string; kind: PreparationKind; axis: PrimaryAxisId; from: number; to: number }>;
+export type PreparationMark = Readonly<{ career: number; seq: number; rival: string; kind: PreparationKind; axis: PrimaryAxisId; from: number; to: number;
+  /** Optional navigation evidence: the exact effort before choosing the option and its projected endpoint. */
+  position?: { before: number; after: number };
+}>;
 export const PREPARATION_MARK_SUFFIX = ':set-preparation-v1';
 
 export function readPreparationMark(namespace: string, storage: Pick<Storage, 'getItem'> | undefined = globalThis.sessionStorage): PreparationMark | undefined {
   try {
     const x = JSON.parse(storage?.getItem(namespace + PREPARATION_MARK_SUFFIX) ?? 'null') as PreparationMark | null;
     if (!x || typeof x !== 'object' || !Number.isSafeInteger(x.career) || !Number.isSafeInteger(x.seq) || typeof x.rival !== 'string' ||
-        (x.kind !== 'coach' && x.kind !== 'home') || !AXES.includes(x.axis) || !Number.isFinite(x.from) || !Number.isFinite(x.to)) return;
+        (x.kind !== 'coach' && x.kind !== 'home') || !AXES.includes(x.axis) || !Number.isFinite(x.from) || !Number.isFinite(x.to) ||
+        (x.position !== undefined && (!x.position || ![x.position.before, x.position.after].every(n => Number.isSafeInteger(n) && n >= 0)))) return;
     return x;
   } catch { return; }
 }
@@ -70,12 +74,17 @@ export function writePreparationMark(namespace: string, mark: PreparationMark | 
   } catch { /* storage unavailable: the choice stays visible only in this view */ }
 }
 
+function atPreparationStart(state: DeltaState, mark: PreparationMark, curve?: EffortCurve) {
+  return state.athlete.axes[mark.axis] === mark.from && (!mark.position ||
+    effortProgress(state, mark.axis, curve).effort === mark.position.before);
+}
+
 /** Both Stop controls use the same committed action. Forget its navigation-only note only
  * when the authority actually removed the matching saved drill, never on a rejected
  * write or a timer that had genuinely finished before Stop was applied. */
 export async function cancelPreparedHomeDrill(namespace: string | undefined,
   develop: (change: (state: DeltaState) => DeltaState) => Promise<DeltaState | undefined>,
-  storage?: Pick<Storage, 'getItem' | 'removeItem'>): Promise<boolean> {
+  storage?: Pick<Storage, 'getItem' | 'removeItem'>, curve?: EffortCurve): Promise<boolean> {
   // Presentation storage failure must never block a real Stop.
   let prefs = storage;
   if (namespace && !prefs) {
@@ -87,7 +96,8 @@ export async function cancelPreparedHomeDrill(namespace: string | undefined,
     if (next !== before && namespace && prefs) {
       const mark = readPreparationMark(namespace, prefs);
       if (mark?.kind === 'home' && mark.career === before.athlete.createdAtMs &&
-          mark.seq === before.matchSeq && mark.axis === before.development?.home?.axis) cancelled = mark;
+          mark.seq === before.matchSeq && mark.axis === before.development?.home?.axis &&
+          atPreparationStart(before, mark, curve)) cancelled = mark;
     }
     return next;
   });
@@ -106,18 +116,22 @@ export type PreparationOutcome = Readonly<
   | { phase: 'played'; mark: PreparationMark; base: number; won: boolean; score: string; rival: string }>;
 
 /**
- * What became of the started preparation, from authoritative state only. Before the set: still running, or
- * finished with the base value the set will freeze. After exactly one more ordinary Live set: the permanent
+ * Current progress against the saved preparation positions, not proof of which activity caused the credit.
+ * Before the set: in progress, or report the current base the set will freeze. After exactly one more ordinary Live set: the permanent
  * value that set's verified record froze (minus the permanent development rank, to compare with the base
  * attribute the training raised), with its recorded score. Anything else is no longer this journey.
  */
 export function preparationOutcome(state: DeltaState, mark: PreparationMark | undefined,
-  record?: Pick<LiveMatchRecord, 'setup' | 'slot' | 'outcome'>, rpg?: RpgState, selectedRival?: string): PreparationOutcome | undefined {
-  if (!mark || mark.career !== state.athlete.createdAtMs) return;
+  record?: Pick<LiveMatchRecord, 'setup' | 'slot' | 'outcome'>, rpg?: RpgState, selectedRival?: string, curve?: EffortCurve): PreparationOutcome | undefined {
+  if (!mark?.position || mark.career !== state.athlete.createdAtMs) return;
   if (state.matchSeq === mark.seq && !state.draft) {
     if (selectedRival !== undefined && selectedRival !== mark.rival) return;
-    return state.development?.[mark.kind]?.axis === mark.axis ? { phase: 'running', mark }
-      : { phase: 'ready', mark, base: state.athlete.axes[mark.axis] };
+    const base = state.athlete.axes[mark.axis];
+    if (atPreparationStart(state, mark, curve)) {
+      return state.development?.[mark.kind]?.axis === mark.axis ? { phase: 'running', mark } : undefined;
+    }
+    return base === mark.to && effortProgress(state, mark.axis, curve).effort === mark.position.after
+      ? { phase: 'ready', mark, base } : undefined;
   }
   const hero = record?.setup.athletes.find(a => a.id === 'hero');
   const slot = state.athlete.createdAtMs + ':delta:' + state.matchSeq;

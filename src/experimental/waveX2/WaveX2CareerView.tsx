@@ -151,7 +151,7 @@ import { purchasedKitReview } from './purchasedKitReview';
 import { mirrorReturnCarry, restoreReturnCarry, returnNotice } from './returnCarry';
 import { ReturnCarryNotice } from './ReturnCarryNotice';
 import { NextSetLedger, nextSetLedger } from './NextSetLedger';
-import { cancelPreparedHomeDrill, preparationChoices, preparationOutcome, previewPreparation, readPreparationMark, writePreparationMark, type PreparationKind } from './setPreparation';
+import { cancelPreparedHomeDrill, preparationChoices, preparationOutcome, previewPreparation, readPreparationMark, writePreparationMark, type PreparationKind, type PreparationMark } from './setPreparation';
 import { postCrownKitBuildPreparation,stagePostCrownKitBuild } from './postCrownKitBuild';
 import { committedTrainingCyclePreparation, committedShortDrillPreparation, crownTrainingPreparation, developmentPreparationTarget, editableOrdinaryLivePreparation, ordinaryBuildPreparation, preparationChoice, readPreparationTarget, resultPreparationTarget, sameOrdinaryLivePreparation, standaloneLivePreparation, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
 import { startReviewedPausedFocusCoach } from './pausedFocusCoach';
@@ -463,14 +463,24 @@ export function WaveX2CareerView({
     if (!preview) return;
     setSetPreparationBusy(true);
     try {
-      const ok = await onDevelop(current => kind === 'coach' ? startCoach(current, axis) : startHomeProgram(current, axis, false));
-      if (ok?.development?.[kind]?.axis !== axis || !preparationNamespace) return;
-      writePreparationMark(preparationNamespace, { career: ok.athlete.createdAtMs, seq: ok.matchSeq, rival, kind, axis, from: preview.from, to: preview.to });
+      let mark: PreparationMark | undefined;
+      const ok = await onDevelop(current => {
+        const currentPreview = previewPreparation(current, kind, axis, incremental?.curve);
+        if (currentPreview) mark = {
+          career: current.athlete.createdAtMs, seq: current.matchSeq, rival, kind, axis,
+          from: currentPreview.from, to: currentPreview.to,
+          position: { before: effortProgress(current, axis, incremental?.curve).effort, after: currentPreview.effortAfter },
+        };
+        return kind === 'coach' ? startCoach(current, axis) : startHomeProgram(current, axis, false);
+      });
+      if (ok?.development?.[kind]?.axis !== axis || !preparationNamespace || !mark ||
+          ok.athlete.createdAtMs !== mark.career || ok.matchSeq !== mark.seq) return;
+      writePreparationMark(preparationNamespace, mark);
       setPreparationMarkVersion(v => v + 1);
     } finally { setSetPreparationBusy(false); }
   }
   function stopHomeDrill() {
-    void cancelPreparedHomeDrill(preparationNamespace, onDevelop).then(cleared => {
+    void cancelPreparedHomeDrill(preparationNamespace, onDevelop, undefined, incremental?.curve).then(cleared => {
       if (!cleared) return;
       mirrorReturnCarry(preparationNamespace);
       setPreparationMarkVersion(value => value + 1);
@@ -2507,7 +2517,7 @@ export function WaveX2CareerView({
                 prepare={preparationNamespace && state.development ? {
                   rival: matchdayIntent.rivalName,
                   choices: disabled || convergence?.earth !== undefined ? undefined : preparationChoices(state, incremental?.curve),
-                  outcome: preparationOutcome(state, readPreparationMark(preparationNamespace), liveRecord, convergence?.rpg, matchdayIntent.rivalName),
+                  outcome: preparationOutcome(state, readPreparationMark(preparationNamespace), liveRecord, convergence?.rpg, matchdayIntent.rivalName, incremental?.curve),
                   busy: setPreparationBusy || disabled,
                   onPrepare: (kind, axis) => void prepareBeforeSet(kind, axis, matchdayIntent.rivalName),
                 } : undefined} />

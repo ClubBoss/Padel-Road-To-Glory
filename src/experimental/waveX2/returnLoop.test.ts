@@ -13,7 +13,7 @@ import { canPlayChampion, deltaFrontier, postCrownOrdinaryLivePair } from '../w1
 import { developmentPreparationTarget, preparationChoice } from './rematchPreparation';
 import { mirrorReturnCarry, restoreReturnCarry, returnNotice } from './returnCarry';
 import { changesThisSet, preparationChoices, preparationOutcome, previewPreparation, type PreparationPreview } from './setPreparation';
-import { startCoach, startHomeProgram } from '../v10c/development';
+import { effortProgress, startCoach, startHomeProgram } from '../v10c/development';
 import { permanentRank } from '../../lib/legacies/progression';
 
 class Mem implements Storage {
@@ -115,14 +115,16 @@ describe('earn → develop → prepare → play, across a return', () => {
     // started only by an explicit player action. First the honest case: a Home drill that does not change this set.
     const curve = incExtension('phase2-200', 2).progression!(next).advance.curve;
     const start = async (p: PreparationPreview) => {
+      const before = (await open()).save.delta;
       expect(await write({ type: 'develop', change: s => p.kind === 'coach' ? startCoach(s, p.axis) : startHomeProgram(s, p.axis, false) })).toBe('applied');
-      const mark = { career: next.delta.athlete.createdAtMs, seq: (await open()).save.delta.matchSeq, rival, kind: p.kind, axis: p.axis, from: p.from, to: p.to };
-      expect(preparationOutcome((await open()).save.delta, mark)).toMatchObject({ phase: 'running' });
+      const mark = { career: next.delta.athlete.createdAtMs, seq: (await open()).save.delta.matchSeq, rival, kind: p.kind, axis: p.axis, from: p.from, to: p.to,
+        position:{before:effortProgress(before,p.axis,curve).effort, after:p.effortAfter} };
+      expect(preparationOutcome((await open()).save.delta, mark, undefined, undefined, rival, curve)).toMatchObject({ phase: 'running' });
       now += p.durationMs;
       expect(await write({ type: 'advance', now })).toBe('applied');
       const done = (await open()).save.delta;
       expect(done.athlete.axes[p.axis]).toBe(p.to);
-      expect(preparationOutcome(done, mark)).toMatchObject({ phase: 'ready', base: p.to });
+      expect(preparationOutcome(done, mark, undefined, undefined, rival, curve)).toMatchObject({ phase: 'ready', base: p.to });
       return mark;
     };
     const idle = (await open()).save.delta;

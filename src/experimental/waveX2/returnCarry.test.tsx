@@ -73,7 +73,7 @@ describe('return carry (navigation hints survive closing the app)', () => {
 });
 
 describe('committed home-drill return', () => {
-  const mark = { career: 7, seq: 28, rival: prep.rival, kind: 'home', axis: 'control', from: 11, to: 11 } as const;
+  const mark = { career: 7, seq: 28, rival: prep.rival, kind: 'home', axis: 'control', from: 11, to: 11, position:{ before:0, after:12 } } as const;
   const idle = initializeDevelopment(state({ athlete: { createdAtMs:7, axes:{ power:4, agility:6, control:11 } } as never }));
   const active = startHomeProgram(idle, 'control');
   function prefs() {
@@ -112,6 +112,26 @@ describe('committed home-drill return', () => {
     expect(credited.development?.effort.control).toBeGreaterThan(active.development!.effort.control);
   });
 
+  it('preserves the credited first action when stopping an unrelated same-axis second drill', async () => {
+    const { tab, durable } = prefs();
+    const credited = advanceDevelopment(active, 60_000, false);
+    const independent = startHomeProgram(credited, mark.axis);
+    expect(credited.athlete.axes.control).toBe(11); // The first action earned effort but no new base rank.
+    expect(independent.development?.home?.axis).toBe(mark.axis);
+    let after = independent;
+    expect(await cancelPreparedHomeDrill(NS, async change => (after = change(after)), tab)).toBe(false);
+    mirrorReturnCarry(NS, tab, durable);
+    const fresh = new Mem();
+    expect(restoreReturnCarry(NS, fresh, durable)).toEqual(prep);
+    expect(readPreparationMark(NS, fresh)).toEqual(mark);
+    expect(after.development?.home).toBeNull();
+    expect(after.development?.effort.control).toBe(12);
+    expect(preparationOutcome(after, mark, undefined, undefined, prep.rival)).toMatchObject({phase:'ready',base:11});
+    const outdated = {...mark,position:undefined};
+    expect(preparationOutcome(after,outdated,undefined,undefined,prep.rival)).toBeUndefined();
+    expect(preparationOutcome(idle,mark,undefined,undefined,prep.rival)).toBeUndefined();
+  });
+
   it('leaves real stopping available when navigation storage is unavailable', async () => {
     const unavailable = { getItem: () => { throw Error('blocked preference storage'); }, removeItem: () => {} };
     let saved = active;
@@ -144,7 +164,7 @@ describe('committed home-drill return', () => {
     const view = readFileSync(new URL('./WaveX2CareerView.tsx', import.meta.url), 'utf8');
     expect(view).toContain('onStop={stopHomeDrill}');
     expect(view).toContain('onCancelHomeProgram={stopHomeDrill}');
-    expect(view).toContain('preparationOutcome(state, readPreparationMark(preparationNamespace), liveRecord, convergence?.rpg, matchdayIntent.rivalName)');
+    expect(view).toContain('preparationOutcome(state, readPreparationMark(preparationNamespace), liveRecord, convergence?.rpg, matchdayIntent.rivalName, incremental?.curve)');
   });
 });
 
@@ -192,10 +212,11 @@ describe('play now or prepare first', () => {
     const mark = { career: 7, seq: 29, rival: 'Bruno & Alba', kind: 'home', axis: 'control', from: 11, to: 11 } as const;
     const ready = renderToStaticMarkup(<NextSetLedger rows={rows} ru={false} t={tEn} prepare={{ rival: 'Bruno & Alba',
       outcome: { phase: 'ready', mark, base: 11 } }} />);
-    expect(ready).toContain('Your Home drill finished: Control stays 11 for this set.');
+    expect(ready).toContain('Control is still 11 for this set.');
+    expect(ready).not.toContain('drill finished');
     const played = renderToStaticMarkup(<NextSetLedger rows={rows} ru t={tRu} prepare={{ rival: 'Bruno & Alba',
       outcome: { phase: 'played', mark: { ...mark, kind: 'coach', to: 12 }, base: 12, won: true, score: '4–1', rival: 'Bruno & Alba' } }} />);
-    expect(played).toContain('Прошлый сет против Bruno &amp; Alba: победа 4–1. В нём: Контроль 12 (11 до тренировки)');
+    expect(played).toContain('Прошлый сет против Bruno &amp; Alba: победа 4–1. В нём: Контроль 12 (при выборе подготовки — 11)');
   });
 });
 

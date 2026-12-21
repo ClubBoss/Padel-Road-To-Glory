@@ -119,20 +119,18 @@ export function NextSetLedger({ rows, ru, t, prepare }: { rows: NextSetLedgerRow
 
 function SetPreparationOutcome({ outcome, t }: { outcome: Exclude<PreparationOutcome, { phase: 'running' }>; t: T }) {
   const name = t(AXIS[outcome.mark.axis][0], AXIS[outcome.mark.axis][1]);
-  const what = outcome.mark.kind === 'coach' ? t('coach session', 'занятие с тренером') : t('Home drill', 'домашняя тренировка');
-  const doneRu = outcome.mark.kind === 'coach' ? 'Занятие с тренером завершено' : 'Домашняя тренировка завершена';
   const raised = outcome.base > outcome.mark.from;
   if (outcome.phase === 'ready') return <li data-testid="next-set-prepared" data-changes={raised ? 'this-set' : 'later'}>
-    {raised ? t(`Your ${what} finished: ${name} ${outcome.mark.from} → ${fmt(outcome.base)}. This set will use it.`,
-      `${doneRu}: ${name} ${outcome.mark.from} → ${fmt(outcome.base)}. Этот сет это учтёт.`)
-      : t(`Your ${what} finished: ${name} stays ${fmt(outcome.base)} for this set. The effort counts toward a later point.`,
-        `${doneRu}: ${name} остаётся ${fmt(outcome.base)} в этом сете. Усилие пойдёт на следующее очко.`)}
+    {raised ? t(`Current base: ${name} ${fmt(outcome.base)} (was ${outcome.mark.from} when you chose preparation). This set will use it.`,
+      `Текущая база: ${name} ${fmt(outcome.base)} (при выборе подготовки — ${outcome.mark.from}). Этот сет её учтёт.`)
+      : t(`${name} is still ${fmt(outcome.base)} for this set. Saved effort counts toward a later point.`,
+        `${name} остаётся ${fmt(outcome.base)} в этом сете. Сохранённое усилие пойдёт на следующее очко.`)}
   </li>;
   return <li data-testid="next-set-last-prepared" data-changes={raised ? 'this-set' : 'later'}>
     {t(`Last set vs ${outcome.rival}: ${outcome.won ? 'won' : 'lost'} ${outcome.score}. It used ${name} ${fmt(outcome.base)}`,
       `Прошлый сет против ${outcome.rival}: ${outcome.won ? 'победа' : 'поражение'} ${outcome.score}. В нём: ${name} ${fmt(outcome.base)}`)}
-    {raised ? t(` (${outcome.mark.from} before your ${what}). One base point is a small edge; the score alone does not show it decided the set.`,
-      ` (${outcome.mark.from} до тренировки). Одно базовое очко даёт небольшое преимущество; один счёт не доказывает, что оно решило сет.`)
-      : t(`, unchanged by your ${what}; that effort pays off later.`, `, тренировка этого не изменила; усилие окупится позже.`)}
+    {raised ? t(` (was ${outcome.mark.from} when you chose preparation). The score alone does not show what decided the set.`,
+      ` (при выборе подготовки — ${outcome.mark.from}). Один счёт не доказывает, что решило сет.`)
+      : t(`, unchanged since you chose preparation.`, `, без изменения с момента выбора подготовки.`)}
   </li>;
 }
