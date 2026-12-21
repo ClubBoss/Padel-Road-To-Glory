@@ -1,4 +1,4 @@
-import { techniqueMasteryEnabled, TECHNIQUE_MASTERY_DB_SUFFIX } from '../athleteMastery9/techniqueMasteryFlag';
+import { techniqueMasteryEnabled, TECHNIQUE_MASTERY_DB_SUFFIX, unifiedAlphaEnabled, UNIFIED_ALPHA_FLAG, UNIFIED_ALPHA_DB_SUFFIX } from '../athleteMastery9/techniqueMasteryFlag';
 import { longAthleteEnabled, LONG_ATHLETE_DB_SUFFIX, athleteDevelopmentEnabled, ATHLETE_DEVELOPMENT_DB_SUFFIX, ATHLETE_DEVELOPMENT_FLAG } from '../athleteMastery9/athleteDevelopmentFlag';
 import { flatDrivePilotEnabled, FLAT_DRIVE_DB_SUFFIX } from '../athleteMastery9/flatDriveFlag';
 import { EquipmentMasteryPanel } from '../bplus/EquipmentMasteryPanel';
@@ -81,6 +81,14 @@ function rememberReceipt(receiptKey: string, value?: string) {
 }
 
 export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
+  const q = new URLSearchParams(location.search);
+  if (q.has(UNIFIED_ALPHA_FLAG) && (!playtest || !unifiedAlphaEnabled(location.pathname,location.hostname,q)))
+    return <main role="alert">{q.get('lang')==='ru'?'Неверный локальный профиль Closed Alpha. Сохранение не открыто.':'Invalid local Closed Alpha profile. No save was opened.'}</main>;
+  return <UnifiedCareerProfile playtest={playtest} />;
+}
+
+function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
+  const [unifiedAlpha] = useState(()=>unifiedAlphaEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)));
   const [finishEnabled] = useState(() => playtest && new URLSearchParams(location.search).get('finish') === '1');
   const [beta] = useState(() => finishEnabled && new URLSearchParams(location.search).get('beta') === '1');
   const [living] = useState(() => isLivingCareer(beta, new URLSearchParams(location.search)));
@@ -141,12 +149,12 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   const [outfitPacing] = useState(() => outfitStyles && outfitPacingEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)));
   const [flatDrivePilot] = useState(() => crownMastery && !a633Career && !elementTraining && !equipmentMastery &&
     flatDrivePilotEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)));
-  const [techniqueMastery] = useState(() => crownMastery && !a633Career && !elementTraining && !equipmentMastery && !flatDrivePilot &&
+  const [techniqueMastery] = useState(() => crownMastery && !a633Career && !elementTraining && (!equipmentMastery || unifiedAlpha) && !flatDrivePilot &&
     techniqueMasteryEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)));
   const [athleteDevelopment] = useState(() => techniqueMastery &&
     athleteDevelopmentEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)));
   const [longAthlete] = useState(() => athleteDevelopment && longAthleteEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)));
-  const db = baseDb + (elementTraining ? ELEMENT_TRAINING_DB_SUFFIX : '') + (equipmentMastery ? EQUIPMENT_MASTERY_DB_SUFFIX : '') + (outfitStyles ? OUTFIT_STYLES_DB_SUFFIX : '') + (outfitPacing ? OUTFIT_PACING_DB_SUFFIX : '') + (flatDrivePilot ? FLAT_DRIVE_DB_SUFFIX : '') + (techniqueMastery ? TECHNIQUE_MASTERY_DB_SUFFIX : '') + (longAthlete ? LONG_ATHLETE_DB_SUFFIX : athleteDevelopment ? ATHLETE_DEVELOPMENT_DB_SUFFIX : '');
+  const db = baseDb + (unifiedAlpha ? UNIFIED_ALPHA_DB_SUFFIX : ((elementTraining ? ELEMENT_TRAINING_DB_SUFFIX : '') + (equipmentMastery ? EQUIPMENT_MASTERY_DB_SUFFIX : '') + (outfitStyles ? OUTFIT_STYLES_DB_SUFFIX : '') + (outfitPacing ? OUTFIT_PACING_DB_SUFFIX : '') + (flatDrivePilot ? FLAT_DRIVE_DB_SUFFIX : '') + (techniqueMastery ? TECHNIQUE_MASTERY_DB_SUFFIX : '') + (longAthlete ? LONG_ATHLETE_DB_SUFFIX : athleteDevelopment ? ATHLETE_DEVELOPMENT_DB_SUFFIX : '')));
   const receiptKey = db + ':pending-receipt';
   const [sessionPace] = useState(() => {
     const route = new URLSearchParams(location.search);
@@ -159,7 +167,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   const [signedTrial] = useState(() => !liveChangeover && finishEnabled && inc2V2 &&
     clubhouseUxEnabled(location.pathname,new URLSearchParams(location.search),playtest) &&
     trialResultEnabled(location.pathname,location.search));
-  const [career] = useState(() => new CandidateCareer(new IdbAuthority(db), convergence, closure, inc2 ? incExtension(inc2Ladder(), inc2V2 ? 2 : 1) : undefined, talent3 && inc2V2, athletePlan, { crownSeries: clubSeries, liveChangeover, signedTrial, heroMasteryV1, rivalPlacementV1, racketChoiceV1, integratedRpgV1, integratedDepthPilot, staminaCareer, crownMastery, a633Career, elementTrainingV1:elementTraining,equipmentMastery,outfitStyles,outfitPacing,flatDrivePilot,techniqueMastery,athleteDevelopment:longAthlete?2:athleteDevelopment }));
+  const [career] = useState(() => new CandidateCareer(new IdbAuthority(db), convergence, closure, inc2 ? incExtension(inc2Ladder(), inc2V2 ? 2 : 1) : undefined, talent3 && inc2V2, athletePlan, { crownSeries: clubSeries, liveChangeover, signedTrial, heroMasteryV1, rivalPlacementV1, racketChoiceV1, integratedRpgV1, integratedDepthPilot, staminaCareer, crownMastery, a633Career, elementTrainingV1:elementTraining,equipmentMastery,outfitStyles,outfitPacing,flatDrivePilot,techniqueMastery,athleteDevelopment:unifiedAlpha?3:longAthlete?2:athleteDevelopment }));
   const [snapshot, setSnapshot] = useState<CandidateSnapshot>();
   // The view projects committed snapshots. Only the current authority revision can issue a write.
   const latest = useRef<CandidateSnapshot | undefined>(undefined);
@@ -631,6 +639,8 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   normalRoute.delete(ELEMENT_TRAINING_FLAG);
   normalRoute.delete(ATHLETE_DEVELOPMENT_FLAG);
   normalRoute.delete('equipment-mastery');
+  if (unifiedAlpha) for (const flag of [UNIFIED_ALPHA_FLAG,'longAthlete1','techniqueMastery1','outfitStyles1','outfitPacing2'])
+    normalRoute.delete(flag);
   const normalCareerHref = location.pathname + (normalRoute.size ? '?' + normalRoute : '');
   const languageHref = location.pathname + (query.size ? '?' + query : '');
   const view: UnifiedCareerView = {
@@ -658,7 +668,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
           {' '}<a href={normalCareerHref}>{t('Back to normal career','К обычной карьере')}</a>
         </aside>}
         {crownMastery && <aside role="note" className="cgx-diagnostic-strip" data-testid="crown-mastery-profile">
-          {athleteDevelopment ? t('Athlete Development challenger · techniques and earned training after level 8 · separate local career. Your usual save is unchanged.',
+          {unifiedAlpha ? t('Unified Closed Alpha · equipment, techniques and long athlete development share this separate local career.', 'Единая Closed Alpha · экипировка, приёмы и долгое развитие в одной отдельной локальной карьере.') : athleteDevelopment ? t('Athlete Development challenger · techniques and earned training after level 8 · separate local career. Your usual save is unchanged.',
              'Испытание «Развитие атлета» · приёмы и заработанные тренировки после 8 уровня · отдельная локальная карьера. Обычное сохранение не затронуто.')
            : elementTraining ? t('Element training after level cap · separate local career. Your usual save is unchanged.',
              'Тренировка стихий после максимального уровня · отдельная локальная карьера. Обычное сохранение не затронуто.')

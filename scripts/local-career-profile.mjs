@@ -16,7 +16,13 @@ const features = ['world7', 'talent3', 'lifeB', 'gearFitting', 'sessionPace1'];
 const fullFeatures = ['living5', 'careerNotes4', 'universe4', 'partnership1', 'clubGoal1',
   'pastSeriesCase', 'trialSign1', 'clubSeries1', 'clubExhibition1', 'careerBuild1'];
 
-export function localCareerUrl({ port = 5197, lang = 'en', disable = [], profile = 'base', integrated = false, staminaCareer = false, careerMastery = false, a633Career = false, elementTraining = false, closedAlpha = false, equipmentMastery = false, outfitStyles = false, outfitPacing = false, flatDrive = false, techniqueMastery = false, athleteDevelopment = false, longAthlete = false } = {}) {
+export function localCareerUrl({ port = 5197, lang = 'en', disable = [], profile = 'base', integrated = false, staminaCareer = false, careerMastery = false, a633Career = false, elementTraining = false, closedAlpha = false, equipmentMastery = false, outfitStyles = false, outfitPacing = false, flatDrive = false, techniqueMastery = false, athleteDevelopment = false, longAthlete = false, unifiedAlpha = false } = {}) {
+  if (unifiedAlpha) {
+    if (profile!=='full' || disable.length || integrated || a633Career || elementTraining || flatDrive ||
+        equipmentMastery || outfitStyles || outfitPacing || techniqueMastery || athleteDevelopment || longAthlete)
+      throw new Error('Unified Closed Alpha is a dedicated profile; no other challenger flags may be mixed.');
+    closedAlpha = staminaCareer = careerMastery = equipmentMastery = outfitStyles = outfitPacing = techniqueMastery = athleteDevelopment = longAthlete = true;
+  }
   if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('Invalid local port');
   if (lang !== 'en' && lang !== 'ru') throw new Error('Language must be en or ru');
   if (profile !== 'base' && profile !== 'full') throw new Error('Profile must be base or full');
@@ -24,7 +30,7 @@ export function localCareerUrl({ port = 5197, lang = 'en', disable = [], profile
     throw new Error('Closed Alpha requires full Stamina + Career Mastery without A633 or element training');
   if (a633Career && (!careerMastery || !staminaCareer)) throw new Error('A633 requires --career-mastery and --stamina-career');
   if (elementTraining && (!careerMastery || a633Career)) throw new Error('Element training requires --career-mastery without --a633-career');
-  if (techniqueMastery && (!closedAlpha || flatDrive || equipmentMastery || a633Career || elementTraining))
+  if (techniqueMastery && (!closedAlpha || flatDrive || (equipmentMastery && !unifiedAlpha) || a633Career || elementTraining))
     throw new Error('Technique Mastery requires unmodified --closed-alpha without other challenger flags');
   if (athleteDevelopment && !techniqueMastery) throw new Error('Athlete Development requires --technique-mastery');
   if (flatDrive && (!closedAlpha || equipmentMastery || a633Career || elementTraining)) throw new Error('Flat Drive requires unmodified --closed-alpha without other challenger flags');
@@ -63,6 +69,7 @@ export function localCareerUrl({ port = 5197, lang = 'en', disable = [], profile
   if (outfitPacing) url.searchParams.set('outfitPacing2', '1');
   if (flatDrive) url.searchParams.set('flatDrive1','1');
   if (techniqueMastery) url.searchParams.set('techniqueMastery1','1');
+  if (unifiedAlpha) url.searchParams.set('unifiedAlpha1','1');
   if (longAthlete) { if (!athleteDevelopment) throw new Error('Long Athlete requires Athlete Development'); url.searchParams.set('longAthlete1','1'); }
   if (athleteDevelopment) url.searchParams.set('athleteDevelopment1','1');
   return url;
@@ -91,6 +98,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     else if (arg === '--career-mastery') options.careerMastery = true;
     else if (arg === '--stamina-career') options.staminaCareer = true;
     else if (arg === '--closed-alpha') options.closedAlpha = true;
+    else if (arg === '--unified-closed-alpha') options.unifiedAlpha = options.closedAlpha = options.staminaCareer = options.careerMastery = true;
     else if (arg === '--preview') preview = true;
     else if (arg.startsWith('--html-sha256=')) {
       if (expectedHash !== undefined) throw new Error('Supply --html-sha256 only once');
@@ -98,7 +106,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     }
     else throw new Error(`Unknown input: ${arg}`);
   }
-  if (options.closedAlpha && !explicitPort) options.port = options.longAthlete ? 5939 : options.athleteDevelopment ? 5938 : options.techniqueMastery ? 5937 : options.flatDrive ? 5936 : options.outfitPacing ? 5935 : options.outfitStyles ? 5934 : options.equipmentMastery ? 5933 : 5932;
+  if (options.closedAlpha && !explicitPort) options.port = options.unifiedAlpha ? 5940 : options.longAthlete ? 5939 : options.athleteDevelopment ? 5938 : options.techniqueMastery ? 5937 : options.flatDrive ? 5936 : options.outfitPacing ? 5935 : options.outfitStyles ? 5934 : options.equipmentMastery ? 5933 : 5932;
   const url = localCareerUrl(options);
   if (options.staminaCareer && !preview) throw new Error('--stamina-career requires --preview');
   if (preview) {
@@ -117,7 +125,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   } else if (expectedHash !== undefined) {
     throw new Error('--html-sha256 is only valid with --preview');
   }
-  const storage = options.longAthlete ? 'Isolated Long Athlete profile; no effect on other saves.' : options.athleteDevelopment
+  const storage = options.unifiedAlpha ? 'Unified Closed Alpha: dedicated local save, legacy profiles untouched.' : options.longAthlete ? 'Isolated Long Athlete profile; no effect on other saves.' : options.athleteDevelopment
     ? 'Isolated Athlete Development challenger: techniques plus earned training after level 8; fresh separate save, with no effect on other profiles.'
     : options.techniqueMastery
     ? 'Isolated Technique Mastery; fresh separate save, with no effect on other profiles.'

@@ -1,6 +1,6 @@
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
-import { angleAccess, availableSp, athleteLevel, nextAthleteXp, permanentRank, type RpgState } from '../../lib/legacies/progression';
+import { hasLongAthlete, angleAccess, availableSp, athleteLevel, nextAthleteXp, permanentRank, type RpgState } from '../../lib/legacies/progression';
 import { archiveBonus } from '../bplus/archive';
 import { DELTA_AXES, type DeltaState } from '../w19/deltaEngine';
 import { AthleteCadenceMeter } from './AthleteCadenceMeter';
@@ -20,7 +20,7 @@ export function SavedAthleteCadence({ rpg, t }: { rpg: RpgState; t: T }) {
     {target ? <>
       <span>{t('Athlete XP', 'XP атлета')} {rpg.xp}/{target}</span>
       <AthleteCadenceMeter xp={rpg.xp} target={target}
-        label={rpg.athleteDevelopmentV1===2?t('XP toward next level','Опыт до следующего уровня'):t('XP toward next point', 'Опыт до следующего очка')} />
+        label={hasLongAthlete(rpg)?t('XP toward next level','Опыт до следующего уровня'):t('XP toward next point', 'Опыт до следующего очка')} />
     </> : <>
       {/* The career can continue, but more set XP cannot mint another development point. */}
       <span>{t(`Athlete Lv ${athleteLevel(rpg)} · all development points earned`, `Ур. атлета ${athleteLevel(rpg)} · все очки развития получены`)}</span>

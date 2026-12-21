@@ -1,3 +1,4 @@
+import { ARCHIVE_SLOTS, archiveModel, type ModelId } from '../bplus/archive';
 import { validTechniqueLoadoutV1, type TechniqueLoadoutV1 } from '../athleteMastery9/techniqueRegistryV1';
 import { hasA633CareerMark } from './a633Career';
 import { hasStaminaCareerMark } from './unifiedStamina';
@@ -59,6 +60,8 @@ export interface SportingSetup {
   readonly staminaCareerV1?: 1;
   readonly a633CareerV1?: 1;
   readonly flatDrivePilotV1?: 1;
+  readonly unifiedAlphaV1?: 1;
+  readonly unifiedKitV1?: readonly { readonly id: ModelId; readonly level: 1|2|3|4|5 }[];
   readonly techniqueLoadoutV1?: TechniqueLoadoutV1;
   readonly heroMasteryV1?: HeroMasteryV1;
   readonly opponentPolicyV1?: OpponentPolicyV1;
@@ -145,7 +148,23 @@ export function validFlatDrivePilotSetup(setup: SportingSetup, scale: ScaleId): 
 export const hasTechniqueLoadoutV1 = (value: unknown): boolean =>
   Boolean(value && typeof value === 'object' && Object.hasOwn(value, 'techniqueLoadoutV1'));
 
+export const hasUnifiedAlphaMark = (value: unknown): boolean =>
+  Boolean(value && typeof value === 'object' && Object.hasOwn(value,'unifiedAlphaV1'));
+
 export function validTechniqueCareerSetup(setup: SportingSetup, scale: ScaleId): boolean {
+  const kit = setup.unifiedKitV1;
+  if (hasUnifiedAlphaMark(setup)) {
+    if (setup.unifiedAlphaV1!==1 || !hasTechniqueLoadoutV1(setup) ||
+        !Array.isArray(kit) || kit.length>ARCHIVE_SLOTS.length) return false;
+    let lastSlot=-1;
+    for (const item of kit) {
+      const model=item && typeof item.id==='string' ? archiveModel(item.id) : undefined;
+      const slot=model ? ARCHIVE_SLOTS.indexOf(model.slot) : -1;
+      if (slot<=lastSlot || Object.keys(item).length!==2 ||
+          !Number.isInteger(item.level) || item.level<1 || item.level>5) return false;
+      lastSlot=slot;
+    }
+  } else if (Object.hasOwn(setup,'unifiedKitV1')) return false;
   if (!hasTechniqueLoadoutV1(setup)) return true;
   const { techniqueLoadoutV1: loadout, progression } = setup;
   if (!validTechniqueLoadoutV1(loadout) || !progression || setup.staminaCareerV1 !== 1 ||

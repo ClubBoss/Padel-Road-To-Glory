@@ -2,7 +2,7 @@ import { TechniqueMastery } from './techniqueMastery';
 import { staminaCareerBenefit } from './staminaCareerCopy';
 import { PointPlans, type ControlPlanReview } from './PointPlans';
 import { useId, useRef, useState } from 'react';
-import { allocate, angleAccess, availableSp, axes, athleteLevel, nextAthleteXp, nextAthletePointXp, level, netRushAccess, permanentRank, techniqueAccessV1, techniqueLearnedV1, thresholds, type Axis, type RpgState } from '../../lib/legacies/progression';
+import { hasLongAthlete, allocate, angleAccess, availableSp, axes, athleteLevel, nextAthleteXp, nextAthletePointXp, level, netRushAccess, permanentRank, techniqueAccessV1, techniqueLearnedV1, thresholds, type Axis, type RpgState } from '../../lib/legacies/progression';
 import { TECHNIQUE_ADMITTED_IDS_V1 } from '../athleteMastery9/techniqueRegistryV1';
 import { ordinaryTechniqueName } from '../talentV03/ordinaryTechniqueCopy';
 import type { CandidateAction } from '../liveSettlement/candidateCareer';
@@ -89,7 +89,7 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
     details.open = true;
     if (action && !action.disabled && !wait) action.focus();
   }
-  const nearCap = rpg.athleteDevelopmentV1!==2 && level(rpg) >= thresholds.length - 1;
+  const nearCap = !hasLongAthlete(rpg) && level(rpg) >= thresholds.length - 1;
   const specializationCue = !wait && reviewPermanentAllocation && !selection ? (
     canLearn && !rpg.learnedAngle
       ? {
@@ -114,15 +114,15 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
 
   return <section className="legacy-athlete" data-testid="convergence-athlete" aria-label={t('Four Legacies athlete','Атлет четырёх школ')}>
     <div className="legacy-athlete-header"><strong>{t('Athlete','Атлет')} · {t('Level','Ур.')} {n}</strong><b data-testid="convergence-budget" ref={budgetFocus} tabIndex={reviewPermanentAllocation ? -1 : undefined}>{free > 0 && !wait ? t('Allocate: ', 'Вложить: ') : t('Points: ', 'Очки: ')}{free}</b></div>
-    {rpg.athleteDevelopmentV1===2 && nextPoint!==undefined && rpg.xp>=160 && <small>{t("Next development point at","Следующее очко развития при")} {nextPoint} XP</small>}
-    {rpg.athleteDevelopmentV1===2 && nextPoint===undefined && <small>{t("All development points earned. Further levels mark career experience.","Все очки развития получены. Дальнейшие уровни отражают опыт карьеры.")}</small>}
+    {hasLongAthlete(rpg) && nextPoint!==undefined && rpg.xp>=160 && <small>{t("Next development point at","Следующее очко развития при")} {nextPoint} XP</small>}
+    {hasLongAthlete(rpg) && nextPoint===undefined && <small>{t("All development points earned. Further levels mark career experience.","Все очки развития получены. Дальнейшие уровни отражают опыт карьеры.")}</small>}
     <div className="legacy-cadence" data-testid="convergence-cadence">
       {nextXp ? <>
         {clubhouseCadence
-          ? <AthleteCadenceMeter label={rpg.athleteDevelopmentV1===2?t('XP toward next level','Опыт до следующего уровня'):t('XP toward next point','Опыт до следующего очка')} xp={rpg.xp} target={nextXp} />
-          : <progress aria-label={rpg.athleteDevelopmentV1===2?t('XP toward next level','Опыт до следующего уровня'):t('XP toward next point','Опыт до следующего очка')} value={rpg.xp} max={nextXp} />}
+          ? <AthleteCadenceMeter label={hasLongAthlete(rpg)?t('XP toward next level','Опыт до следующего уровня'):t('XP toward next point','Опыт до следующего очка')} xp={rpg.xp} target={nextXp} />
+          : <progress aria-label={hasLongAthlete(rpg)?t('XP toward next level','Опыт до следующего уровня'):t('XP toward next point','Опыт до следующего очка')} value={rpg.xp} max={nextXp} />}
         <small>{t('Athlete XP','XP атлета')} {rpg.xp}/{nextXp} · {t('Win +12 XP, loss +10 XP', 'Победа +12 XP, поражение +10 XP')}</small>
-      </> : <small>{rpg.athleteDevelopmentV1===2?t('All development points earned. Sets still advance career goals.', 'Все очки развития получены. Сеты продолжают двигать карьеру.'):t('All 8 points earned. Sets still advance career goals; XP no longer grants points.', 'Все 8 очков получены. Сеты двигают карьеру, но опыт больше не даёт очков.')}</small>}
+      </> : <small>{hasLongAthlete(rpg)?t('All development points earned. Sets still advance career goals.', 'Все очки развития получены. Сеты продолжают двигать карьеру.'):t('All 8 points earned. Sets still advance career goals; XP no longer grants points.', 'Все 8 очков получены. Сеты двигают карьеру, но опыт больше не даёт очков.')}</small>}
     </div>
     {showQuickPrep && <p className="x2-small" data-testid="convergence-quick-prep"><strong>{t(
       `Quick base ranks: Power ${delta.athlete.axes.power} · Agility ${delta.athlete.axes.agility} · Control ${delta.athlete.axes.control}`,

@@ -10,7 +10,7 @@ import { physicalBuildsV1 } from '../livePractice/physicalV1';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import { PLAN_LABELS } from './LivingPlans';
 import { TrialResultDecision, type TrialResultControls } from './TrialResultDecision';
-import { nextAthleteXp, thresholds, type RpgState } from '../../lib/legacies/progression';
+import { hasLongAthlete, nextAthleteXp, thresholds, type RpgState } from '../../lib/legacies/progression';
 import { AthleteCadenceMeter } from './AthleteCadenceMeter';
 import { arenaCupWinGoal } from './livingCareerProgress';
 import { Fragment } from 'react';
@@ -447,7 +447,7 @@ export function LivingResult({
     !state.draft && !problemText && !newPoint && rpgGain === (reward.won ? 12 : 10) && athleteRpg &&
     athleteRpg.earnedSets.at(-1) === cadenceCredit &&
     Number.isSafeInteger(athleteRpg.xp) && athleteRpg.xp >= rpgGain &&
-    (athleteRpg.athleteDevelopmentV1===2 || !thresholds.some(n => athleteRpg.xp - rpgGain < n && n <= athleteRpg.xp))
+    (hasLongAthlete(athleteRpg) || !thresholds.some(n => athleteRpg.xp - rpgGain < n && n <= athleteRpg.xp))
     ? athleteRpg.xp : undefined;
   const nextXp = earnedXp !== undefined ? athleteRpg && nextAthleteXp(athleteRpg) : undefined;
   // The owner of the actual Career link decides availability. A hint may describe
@@ -889,9 +889,9 @@ export function LivingResult({
             <div className="x2-gain" data-zero={pp === 0 ? 'true' : undefined}><span><Sparkles size={13} aria-hidden="true" />PP</span><strong>+{pp}</strong></div>
             {earnedXp !== undefined && nextXp !== undefined && <div className="club-result-athlete-cadence">
               <AthleteCadenceMeter xp={earnedXp} target={nextXp} earned={rpgGain}
-                label={athleteRpg?.athleteDevelopmentV1===2?t('XP toward next level','Опыт до следующего уровня'):t('XP toward next point', 'Опыт до следующего очка')} />
+                label={hasLongAthlete(athleteRpg)?t('XP toward next level','Опыт до следующего уровня'):t('XP toward next point', 'Опыт до следующего очка')} />
               <small data-testid="wx-athlete-xp-next-point">{t(
-                `${earnedXp}/${nextXp} to next ${athleteRpg?.athleteDevelopmentV1===2?"level":"point"}`, `${earnedXp}/${nextXp} до ${athleteRpg?.athleteDevelopmentV1===2?"уровня":"очка развития"}`,
+                `${earnedXp}/${nextXp} to next ${hasLongAthlete(athleteRpg)?"level":"point"}`, `${earnedXp}/${nextXp} до ${hasLongAthlete(athleteRpg)?"уровня":"очка развития"}`,
               )}</small>
             </div>}
           </div>

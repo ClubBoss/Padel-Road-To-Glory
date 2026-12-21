@@ -14,6 +14,7 @@ import { trialResultEnabled } from '../src/experimental/liveSettlement/verifiedT
 import { crownSeriesEnabled } from '../src/experimental/livingWorld7/postCrownSeries';
 import { describe, expect, it } from 'vitest';
 import { clubhouseLiveIntegratedRpgEnabled } from '../src/experimental/livePractice/heroMasteryV1';
+import { unifiedAlphaEnabled, techniqueMasteryEnabled } from '../src/experimental/athleteMastery9/techniqueMasteryFlag';
 import { localCareerUrl } from './local-career-profile.mjs';
 import { sessionPaceEnabled } from '../src/experimental/waveX2/sessionPace';
 import { kitFittingEnabled } from '../src/experimental/waveX2/kitFitting';
@@ -231,6 +232,32 @@ describe('exact local career artifact preview', () => {
     expect(run.status,run.stderr).toBe(0);
     expect(run.stdout).toContain(localCareerUrl({...base,techniqueMastery:true,port:5937}).href);
     expect(run.stdout).toContain('Isolated Technique Mastery');
+  });
+
+  it('launches one sealed combined profile, refusing incomplete/ambiguous routes and legacy flag mixing', () => {
+    const url=localCareerUrl({profile:'full',unifiedAlpha:true,port:5940});
+    const {pathname,hostname,searchParams}=url;
+    expect(unifiedAlphaEnabled(pathname,hostname,searchParams)).toBe(true);
+    expect(techniqueMasteryEnabled(pathname,hostname,searchParams)).toBe(true);
+    expect(unifiedAlphaEnabled(pathname,'example.com',searchParams)).toBe(false);
+    for(const flag of ['a633Career1','dualStamina1','elementTraining1','flatDrive1','equipment-mastery']) {
+      const q=new URLSearchParams(searchParams);
+      q.append(flag,'1');
+      expect(unifiedAlphaEnabled(pathname,hostname,q)).toBe(false);
+    }
+    for(const flag of ['unifiedAlpha1','longAthlete1','techniqueMastery1','outfitPacing2','outcomes']) {
+      const q=new URLSearchParams(searchParams);
+      q.delete(flag);
+      expect(unifiedAlphaEnabled(pathname,hostname,q)).toBe(false);
+      expect(techniqueMasteryEnabled(pathname,hostname,q)).toBe(false);
+    }
+    expect(()=>localCareerUrl({profile:'full',staminaCareer:true,careerMastery:true,closedAlpha:true,equipmentMastery:true,techniqueMastery:true})).toThrow();
+    expect(()=>localCareerUrl({profile:'full',unifiedAlpha:true,a633Career:true})).toThrow();
+    const args=['--profile=full','--unified-closed-alpha'];
+    expect(cli(args).stderr).toMatch(/requires --preview/);
+    const run=cli([...args,'--preview',`--html-sha256=${exactHash}`]);
+    expect(run.status,run.stderr).toBe(0);
+    expect(run.stdout).toContain(url.href);
   });
 
   it('gates Flat Drive to a sealed, separate Closed Alpha launch', () => {

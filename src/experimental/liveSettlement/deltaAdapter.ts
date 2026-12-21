@@ -1,7 +1,7 @@
 import { TECHNIQUE_PROFILE_V1, TECHNIQUE_IDS_V1, techniqueTierV1, type TechniqueLoadoutV1 } from '../athleteMastery9/techniqueRegistryV1';
-import { archiveModel, type ArchiveLoadout, type ArchiveProgress } from '../bplus/archive';
+import { ARCHIVE_SLOTS, archiveModel, type ArchiveLoadout, type ArchiveProgress } from '../bplus/archive';
 import { alphaOutfitBonus } from '../bplus/alphaOutfits';
-import { masteryLoadoutBonus } from '../bplus/equipmentMastery';
+import { masteryCopies, masteryLevel, masteryLoadoutBonus } from '../bplus/equipmentMastery';
 import { d23RivalPolicyForOrdinaryLive } from '../livePractice/d23RivalAdapter';
 import { BASE_RACKET_V1, isLiveRacketVariantV1, isRacketModelV2, racketVariantDelta, readRacketChoiceV1 } from '../bplus/racketChoiceV1';
 import { applyRpg, flatDriveAccess, masteryTier, permanentRank, techniqueAccessV1, techniqueEquippedV1, techniqueLearnedV1, type RpgState } from '../../lib/legacies/progression';
@@ -71,7 +71,10 @@ export function preparedLiveSetup(s: DeltaState, rpg?: RpgState):SportingSetup|n
       progression:{...projected.progression,...(tier===undefined?{}:{flatDrive:tier})},
     } as SportingSetup; // The court donor independently declares and validates the frozen fields.
   }
-  if (projected && rpg?.techniqueProfileV1===TECHNIQUE_PROFILE_V1 && !s.archive.equipmentMastery && projected.progression &&
+  if (projected && rpg?.techniqueProfileV1===TECHNIQUE_PROFILE_V1 &&
+      (rpg.athleteDevelopmentV1===3
+        ? s.archive.equipmentMastery===1 && s.archive.outfitStyles===1 && s.archive.outfitPacing===2
+        : !s.archive.equipmentMastery) && projected.progression &&
       !draft.champion && !projected.bo3Leg && !draft.a633CareerV1 && draft.staminaCareerV1===1 &&
       draft.heroMasteryV1===INTEGRATED_RPG_V5 && !s.trialPartner && !s.sportResearch &&
       draft.partnerId===s.athlete.selectedPartnerId && isNamedOrdinaryPair(draft.frontierIndex,draft.rivalName)) {
@@ -80,7 +83,13 @@ export function preparedLiveSetup(s: DeltaState, rpg?: RpgState):SportingSetup|n
       return tier&&techniqueEquippedV1(rpg,id)&&techniqueLearnedV1(rpg,id)&&techniqueAccessV1(rpg,id)?[{id,tier}]:[];
     });
     const techniqueLoadoutV1:TechniqueLoadoutV1={profile:TECHNIQUE_PROFILE_V1,active};
-    projected={...projected,techniqueLoadoutV1} as SportingSetup;
+    const unified = rpg.athleteDevelopmentV1===3;
+    const copies = unified ? masteryCopies(s.archive.cases) : undefined;
+    const kit = copies && ARCHIVE_SLOTS.flatMap(slot => {
+      const id=draft.archiveLoadout?.[slot];
+      return id ? [{id,level:masteryLevel(copies.get(id)??0)}] : [];
+    });
+    projected={...projected,techniqueLoadoutV1,...(kit?{unifiedAlphaV1:1 as const,unifiedKitV1:kit}:{})};
   }
   const model = selectedLiveRacket(s,rpg,draft);
   if (projected && !model && s.archive.equipmentMastery && !draft.champion && !draft.a633CareerV1 &&

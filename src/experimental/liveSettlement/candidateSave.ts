@@ -384,13 +384,13 @@ export const hasRawAthleteDevelopment=(raw:string)=>{
   const parsed=rawPayload(raw);
   return [parsed?.rpg,parsed?.result?.preparationRpg].some(rpg=>Object.hasOwn(rpg??{},'athleteDevelopmentV1'));
 };
-export function rawBindsAthleteDevelopment(raw:string,profile:boolean|2):boolean{
+export function rawBindsAthleteDevelopment(raw:string,profile:boolean|2|3):boolean{
   const parsed=rawPayload(raw);
   return bindsAthleteDevelopment(parsed?.rpg,profile) &&
     (parsed?.result?.source!=='live'||bindsAthleteDevelopment(parsed.result.preparationRpg,profile));
 }
 export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCrownMastery = false, allowA633Career = false,
-  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2=false): CandidateSave | null {
+  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2|3=false): CandidateSave | null {
   try {
     const { payload, checksum } = JSON.parse(raw);
     if (typeof payload !== 'string' || computeChecksum(payload) !== checksum) return null;
@@ -411,10 +411,12 @@ export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCr
     if(allowFlatDrive&&allowTechniqueMastery)return null;
     // Athlete Development is the one profile that carries both the technique loadout and post-cap element training.
     if(allowDevelopment&&(!allowTechniqueMastery||!allowElementTraining||!allowStaminaCareer||!allowCrownMastery||
-        allowA633Career||allowEquipmentMastery||allowOutfitStyles||allowOutfitPacing))return null;
+        allowA633Career || (allowDevelopment===3
+          ? !allowEquipmentMastery || !allowOutfitStyles || !allowOutfitPacing
+          : allowEquipmentMastery || allowOutfitStyles || allowOutfitPacing))) return null;
     if(!bindsAthleteDevelopment(parsed.rpg,allowDevelopment) ||
        (result?.source==='live' && !bindsAthleteDevelopment(result.preparationRpg,allowDevelopment))) return null;
-    const sharedActive=allowTechniqueMastery&&allowStaminaCareer&&allowCrownMastery&&!allowA633Career&&(!allowElementTraining||allowDevelopment)&&!allowEquipmentMastery;
+    const sharedActive=allowTechniqueMastery&&allowStaminaCareer&&allowCrownMastery&&!allowA633Career&&(!allowElementTraining||allowDevelopment)&&(!allowEquipmentMastery||allowDevelopment===3);
     if (sharedActive ? parsed.rpg?.techniqueProfileV1!==TECHNIQUE_PROFILE_V1 : hasRawTechniqueMastery(raw)) return null;
     if(result?.source==='live'&&sharedActive&&(result.preparationRpg?.techniqueProfileV1!==TECHNIQUE_PROFILE_V1 ||
         parsed.rpg?.techniqueOrdinaryMatch!==techniqueWitness(result.preparationRpg,result.record)))return null;

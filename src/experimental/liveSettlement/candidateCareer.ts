@@ -316,7 +316,10 @@ export class CandidateCareer {
   constructor(private readonly authority: CareerAuthority, private readonly convergence = false, private readonly strictLive = false,
     private readonly extension?: CandidateExtension, private readonly allowCourtSide = false,
     private readonly allowPointPlans = false,
-    private readonly outcomes: Readonly<{ crownSeries?: boolean; liveChangeover?: boolean; signedTrial?: boolean; heroMasteryV1?: boolean; rivalPlacementV1?: boolean; racketChoiceV1?: boolean; integratedRpgV1?: boolean; integratedDepthPilot?: boolean; staminaCareer?: boolean; crownMastery?: boolean; a633Career?: boolean; elementTrainingV1?:boolean; equipmentMastery?:boolean; outfitStyles?:boolean; outfitPacing?:boolean; flatDrivePilot?:boolean; techniqueMastery?:boolean; athleteDevelopment?:boolean|2 }> = {}) {}
+    private readonly outcomes: Readonly<{ crownSeries?: boolean; liveChangeover?: boolean; signedTrial?: boolean; heroMasteryV1?: boolean; rivalPlacementV1?: boolean; racketChoiceV1?: boolean; integratedRpgV1?: boolean; integratedDepthPilot?: boolean; staminaCareer?: boolean; crownMastery?: boolean; a633Career?: boolean; elementTrainingV1?:boolean; equipmentMastery?:boolean; outfitStyles?:boolean; outfitPacing?:boolean; flatDrivePilot?:boolean; techniqueMastery?:boolean; athleteDevelopment?:boolean|2|3 }> = {}) {
+    if (outcomes.athleteDevelopment===3 && (!convergence || !this.techniqueMasteryPilot || !this.outfitPacingPilot))
+      throw new Error('Unified Closed Alpha requires the full dedicated authority profile.');
+  }
 
   private advanced(save: CandidateSave, now: number): CandidateSave {
     const next = advance(save, now, this.extension?.progression?.(save),this.elementTrainingPilot||Boolean(this.developmentPilot));
@@ -359,7 +362,7 @@ export class CandidateCareer {
     const save = wrapCandidate(this.equipmentMasteryPilot ? initEquipmentMastery(initial,this.outfitStylePilot,this.outfitPacingPilot) : initial);
     const rpg = freshRpg();
     const base = this.convergence ? { ...save, rpg: this.flatDrivePilot ? {...rpg,flatDrivePilotV1:1 as const} :
-      this.techniqueMasteryPilot ? {...rpg,techniqueProfileV1:TECHNIQUE_PROFILE_V1,...(this.developmentPilot?{athleteDevelopmentV1:this.developmentPilot===2?2 as const:1 as const}:{})} : rpg } : save;
+      this.techniqueMasteryPilot ? {...rpg,techniqueProfileV1:TECHNIQUE_PROFILE_V1,...(this.developmentPilot?{athleteDevelopmentV1:this.developmentPilot===true?1 as const:this.developmentPilot}:{})} : rpg } : save;
     return this.extension?.prepareInitial ? this.extension.prepareInitial(base) : base;
   }
 
@@ -396,7 +399,8 @@ export class CandidateCareer {
   private get outfitPacingPilot(){return Boolean(this.outfitStylePilot && this.outcomes.outfitPacing);}
   private get outfitStylePilot(){return Boolean(this.equipmentMasteryPilot && this.outcomes.outfitStyles);}
   private get techniqueMasteryPilot(){return Boolean(this.masteryPilot && !this.a633Pilot && !this.elementTrainingPilot &&
-    !this.equipmentMasteryPilot && !this.outcomes.flatDrivePilot && this.outcomes.techniqueMastery);}
+    !this.outcomes.flatDrivePilot && this.outcomes.techniqueMastery &&
+    (this.outcomes.athleteDevelopment===3 ? this.outfitPacingPilot : !this.equipmentMasteryPilot));}
   private get flatDrivePilot(){return Boolean(this.masteryPilot && !this.a633Pilot && !this.elementTrainingPilot &&
     !this.equipmentMasteryPilot && !this.outcomes.techniqueMastery && this.outcomes.flatDrivePilot);}
   private get equipmentMasteryPilot(){return Boolean(this.masteryPilot && !this.a633Pilot && !this.elementTrainingPilot && this.outcomes.equipmentMastery);}

@@ -12,7 +12,7 @@ export type RpgState=Readonly<{
   learnedNetRush?:true; activeNetRush?:true;
   flatDrivePilotV1?:1; flatDriveOrdinaryMatch?:string; learnedFlatDrive?:true; activeFlatDrive?:true;
   techniqueProfileV1?:typeof TECHNIQUE_PROFILE_V1;
-  athleteDevelopmentV1?:1|2;
+  athleteDevelopmentV1?:1|2|3;
   techniqueOrdinaryMatch?:string;
   learnedTechniqueIdsV1?:readonly TechniqueIdV1[];
   activeTechniqueIdsV1?:readonly TechniqueIdV1[];
@@ -25,15 +25,16 @@ export const level=(s:RpgState)=>thresholds.filter(n=>n<=s.xp).length;
 export const LONG_ATHLETE_THRESHOLDS:readonly number[] = Object.freeze([
   ...thresholds,...Array.from({length:92},(_,i)=>160+Math.ceil(12*Math.expm1((i+1)*Math.log1p(.02))/.02)),
 ]);
+export const hasLongAthlete=(s:RpgState|undefined)=>s?.athleteDevelopmentV1===2 || s?.athleteDevelopmentV1===3;
 export const LONG_ATHLETE_POINT_LEVELS = [12,25,45] as const;
-export const athleteThresholds=(s:RpgState):readonly number[]=>s.athleteDevelopmentV1===2?LONG_ATHLETE_THRESHOLDS:thresholds;
+export const athleteThresholds=(s:RpgState):readonly number[]=>hasLongAthlete(s)?LONG_ATHLETE_THRESHOLDS:thresholds;
 export const athleteLevel=(s:RpgState)=>athleteThresholds(s).filter(n=>n<=s.xp).length;
 export const nextAthleteXp=(s:RpgState)=>athleteThresholds(s).find(n=>n>s.xp);
 export const nextAthletePointXp=(s:RpgState)=>thresholds.find(n=>n>s.xp) ??
-  (s.athleteDevelopmentV1===2?LONG_ATHLETE_POINT_LEVELS.map(l=>LONG_ATHLETE_THRESHOLDS[l-1]).find(n=>n>s.xp):undefined);
-export const earnedSp=(s:RpgState)=>level(s)+(s.athleteDevelopmentV1===2?
+  (hasLongAthlete(s)?LONG_ATHLETE_POINT_LEVELS.map(l=>LONG_ATHLETE_THRESHOLDS[l-1]).find(n=>n>s.xp):undefined);
+export const earnedSp=(s:RpgState)=>level(s)+(hasLongAthlete(s)?
   LONG_ATHLETE_POINT_LEVELS.filter(l=>LONG_ATHLETE_THRESHOLDS[l-1]<=s.xp).length:0);
-export const remainingSp=(s:RpgState)=>thresholds.length+(s.athleteDevelopmentV1===2?LONG_ATHLETE_POINT_LEVELS.length:0)-earnedSp(s);
+export const remainingSp=(s:RpgState)=>thresholds.length+(hasLongAthlete(s)?LONG_ATHLETE_POINT_LEVELS.length:0)-earnedSp(s);
 export const ELEMENT_TRAINING_AXES=['power','agility','control'] as const;
 export type ElementTrainingAxis=typeof ELEMENT_TRAINING_AXES[number];
 export const ELEMENT_TRAINING_EFFORT_CAP=90;
@@ -155,8 +156,8 @@ export const validDevelopment=(s:RpgState,crowned:boolean)=>
   developmentRanksUsed(s)<=developmentBudget(crowned)&&developmentSessionsClaimed(s)<=developmentSessionsEarned(s);
 
 /** Fresh profile only; an unrelated or malformed marker is never accepted as ordinary data. */
-export function bindsAthleteDevelopment(s:RpgState|undefined,enabled:boolean|2):boolean{
-  return enabled ? s?.athleteDevelopmentV1===(enabled===2?2:1) : !Object.hasOwn(s??{},'athleteDevelopmentV1');
+export function bindsAthleteDevelopment(s:RpgState|undefined,enabled:boolean|2|3):boolean{
+  return enabled ? s?.athleteDevelopmentV1===(enabled===true?1:enabled) : !Object.hasOwn(s??{},'athleteDevelopmentV1');
 }
 
 /** P/A/C effort in this fresh profile comes only from its exactly-once, fixed 15-effort drills.
