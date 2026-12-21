@@ -1,4 +1,5 @@
 import { ChestRevealStage, isPaidChestRevealFresh, paidChestRevealRequest } from '../rewardExperience/ChestRevealStage';
+import { AthleteSpecializationCard } from '../athleteMastery9/AthleteSpecializationCard';
 import { careerLifeEnabled } from '../livingCareer8/lifeModel';
 import { activeAlphaOutfitStyle } from '../bplus/alphaOutfits';
 import { outfitStyleLiveBonus } from '../liveSettlement/deltaAdapter';
@@ -539,6 +540,8 @@ export function WaveX2Athlete({
       <div role="tabpanel" id={`${tabId}-panel`} aria-labelledby={`${tabId}-${tab}`}
         style={{ display: 'flex', flexDirection: 'column', gap: panelSpacing }}>
       {training && displayNameEditor}
+      {training && clubhouse && playingRpg?.techniqueProfileV1 === 'ordinary-techniques-v1' &&
+        <AthleteSpecializationCard rpg={playingRpg} delta={state} ru={ru} t={t} /> }
       {developmentMatch && !disabled && !state.draft && !state.training && !state.development?.home &&
         !state.development?.coach && !earthActive && !pairing && !gearReturn && !(training && drillReceipt && (trainingMatch || creditedContinuation)) &&
         <div className="x2-row">

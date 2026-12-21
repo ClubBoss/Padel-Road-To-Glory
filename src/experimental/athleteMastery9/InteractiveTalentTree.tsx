@@ -1,0 +1,496 @@
+import { Check, Droplets, Flame, GitMerge, Lock, Mountain, Sparkles, Wind } from 'lucide-react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
+import {
+  availableSp,
+  permanentRank,
+  techniqueAccessV1,
+  techniqueEquippedCountV1,
+  techniqueEquippedV1,
+  techniqueLearnedV1,
+  techniqueProfileSignedOrdinary,
+  type Axis,
+  type RpgState,
+} from '../../lib/legacies/progression';
+import {
+  TECHNIQUE_ACTIVE_CAP_V1,
+  TECHNIQUE_IDS_V1,
+  TECHNIQUE_REQUIREMENTS_V1,
+  techniqueAdmittedV1,
+  techniqueTierV1,
+  type TechniqueIdV1,
+} from './techniqueRegistryV1';
+import type { CandidateAction } from '../liveSettlement/candidateCareer';
+import {
+  TalentBranchRail,
+  TalentNodeCard,
+  type TalentVisualFamily,
+  type TalentVisualStatus,
+} from '../rewardExperience/TalentTreePrimitives';
+import { ordinaryTechniqueDescription, ordinaryTechniqueName } from '../talentV03/ordinaryTechniqueCopy';
+
+const STAT_NAMES: Record<Axis, readonly [string, string]> = {
+  power: ['Power', 'Сила'],
+  agility: ['Agility', 'Ловкость'],
+  control: ['Control', 'Контроль'],
+  endurance: ['Endurance', 'Выносливость'],
+};
+
+const ROOT_PILLARS: readonly { readonly axis: Axis; readonly en: string; readonly ru: string; readonly x: number }[] = [
+  { axis: 'power', en: 'Fire', ru: 'Огонь', x: 12.5 },
+  { axis: 'agility', en: 'Air', ru: 'Воздух', x: 37.5 },
+  { axis: 'control', en: 'Water', ru: 'Вода', x: 62.5 },
+  { axis: 'endurance', en: 'Earth', ru: 'Земля', x: 87.5 },
+];
+
+const CORE_NODES: readonly { readonly id: TechniqueIdV1; readonly x: number; readonly parents: readonly Axis[] }[] = [
+  { id: 'flat_drive', x: 12.5, parents: ['power'] },
+  { id: 'net_rush', x: 37.5, parents: ['agility'] },
+  { id: 'soft_angle', x: 62.5, parents: ['control'] },
+  { id: 'reset_lob', x: 87.5, parents: ['endurance'] },
+];
+
+const HYBRID_NODES: readonly { readonly id: TechniqueIdV1; readonly x: number; readonly parents: readonly Axis[] }[] = [
+  { id: 'overhead_finish', x: 25, parents: ['power', 'agility'] },
+  { id: 'glass_counter', x: 50, parents: ['agility', 'endurance'] },
+  { id: 'patient_bandeja', x: 75, parents: ['control', 'endurance'] },
+];
+
+const PILLAR_X: Record<Axis, number> = { power: 12.5, agility: 37.5, control: 62.5, endurance: 87.5 };
+
+function AxisIcon({ axis, size = 14 }: { axis: Axis | 'hybrid'; size?: number }) {
+  if (axis === 'power') return <Flame size={size} aria-hidden="true" />;
+  if (axis === 'agility') return <Wind size={size} aria-hidden="true" />;
+  if (axis === 'control') return <Droplets size={size} aria-hidden="true" />;
+  if (axis === 'endurance') return <Mountain size={size} aria-hidden="true" />;
+  return <GitMerge size={size} aria-hidden="true" />;
+}
+
+/**
+ * Original Interactive Visual Athlete Talent Tree (Priority 1).
+ *
+ * Strictly projects authoritative `TECHNIQUE_IDS_V1`, `TECHNIQUE_ADMITTED_IDS_V1`,
+ * `TECHNIQUE_REQUIREMENTS_V1`, `techniqueAccessV1`, `techniqueLearnedV1`, `techniqueEquippedV1`,
+ * and `techniqueTierV1`:
+ * - Interactive visual constellation graph linking the 4 permanent pillars to 5 evidenced techniques
+ *   and 2 clearly marked planned-only future nodes (zero fabricated effects or disallowed actions).
+ * - 3-slot Active Loadout dock + wrap-safe SP counter (zero overflow at 320px/393px).
+ * - Tapping any node highlights its branch pathway and focuses its interactive action card.
+ * - Preserves every `ordinary-technique-<id>` and `ordinary-technique-<id>-action` test contract.
+ */
+export function InteractiveTalentTree({
+  rpg,
+  ru,
+  locked,
+  act,
+}: {
+  rpg: RpgState;
+  ru: boolean;
+  locked: boolean;
+  act: (action: CandidateAction) => void;
+}) {
+  const heading = useId();
+  const [selectedId, setSelectedId] = useState<TechniqueIdV1>('flat_drive');
+  const [branchFilter, setBranchFilter] = useState<'all' | Axis | 'hybrid'>('all');
+  const detailRefs = useRef<Partial<Record<TechniqueIdV1, HTMLDivElement>>>({});
+  const [focusRequest, setFocusRequest] = useState<{id:TechniqueIdV1; keyboard:boolean}>();
+  useLayoutEffect(() => {
+    if (!focusRequest) return;
+    const target = detailRefs.current[focusRequest.id];
+    const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target?.scrollIntoView?.({block:'nearest',behavior:focusRequest.keyboard || reduced ? 'auto' : 'smooth'});
+    if (focusRequest.keyboard) target?.focus({preventScroll:true});
+  }, [focusRequest]);
+
+  if (rpg.techniqueProfileV1 !== 'ordinary-techniques-v1') return null;
+
+  const t = (en: string, local: string) => (ru ? local : en);
+  const free = availableSp(rpg);
+  const used = techniqueEquippedCountV1(rpg);
+  const witness = techniqueProfileSignedOrdinary(rpg);
+
+  const equippedIds = TECHNIQUE_IDS_V1.filter(id => techniqueAdmittedV1(id) && techniqueEquippedV1(rpg, id));
+  const equippedNames = equippedIds.map(id => ordinaryTechniqueName(id, ru));
+
+  function evaluateTechnique(id: TechniqueIdV1) {
+    const copy = ordinaryTechniqueDescription(id, ru);
+    const requirements = Object.entries(TECHNIQUE_REQUIREMENTS_V1[id]) as [Axis, number][];
+    const family: TalentVisualFamily = requirements.length === 1 ? requirements[0]![0] : 'hybrid';
+    const stats = requirements.map(
+      ([axis, needed]) => STAT_NAMES[axis][ru ? 1 : 0] + ' ' + permanentRank(rpg, axis) + '/' + needed,
+    );
+    const admitted = techniqueAdmittedV1(id);
+    const access = admitted && techniqueAccessV1(rpg, id);
+    const learned = admitted && techniqueLearnedV1(rpg, id);
+    const equipped = learned && techniqueEquippedV1(rpg, id);
+    const needsSlot = used >= TECHNIQUE_ACTIVE_CAP_V1;
+    const status = !admitted
+      ? 'planned'
+      : !access
+        ? 'locked'
+        : equipped
+          ? 'equipped'
+          : !learned
+            ? 'ready-to-learn'
+            : needsSlot
+              ? 'needs-slot'
+              : free < 1
+                ? 'needs-point'
+                : 'ready-to-equip';
+    const tone: TalentVisualStatus =
+      status === 'planned' || status === 'locked'
+        ? 'locked'
+        : status === 'equipped'
+          ? 'equipped'
+          : status === 'needs-slot' || status === 'needs-point'
+            ? 'needs-point'
+            : 'ready';
+    const badge =
+      status === 'planned'
+        ? t('Not in this pilot', 'Не входит в этот тест')
+        : status === 'locked'
+          ? t('Locked', 'Закрыт')
+          : status === 'equipped'
+            ? t('Equipped', 'Оснащён')
+            : status === 'ready-to-learn'
+              ? t('Ready to learn', 'Можно изучить')
+              : status === 'needs-slot'
+                ? t('No free slot', 'Нет свободного слота')
+                : status === 'needs-point'
+                  ? t('Needs a point', 'Нужно очко')
+                  : t('Ready to equip', 'Можно оснастить');
+    const tier = access ? (techniqueTierV1(id, axis => permanentRank(rpg, axis)) ?? 0) : 0;
+    const action: CandidateAction | undefined =
+      status === 'ready-to-learn'
+        ? { type: 'learn-technique-v1', id }
+        : status === 'equipped' || status === 'ready-to-equip'
+          ? { type: 'toggle-technique-v1', id }
+          : undefined;
+    const actionLabel =
+      status === 'ready-to-learn'
+        ? t('Learn for free', 'Изучить бесплатно')
+        : status === 'equipped'
+          ? t('Unequip · return 1 point', 'Снять · вернуть 1 очко')
+          : t('Equip · use 1 point', 'Оснастить · занять 1 очко');
+
+    return { id, copy, requirements, family, stats, admitted, access, learned, equipped, status, tone, badge, tier, action, actionLabel };
+  }
+
+  const allNodes = TECHNIQUE_IDS_V1.map(evaluateTechnique);
+  const byId = new Map(allNodes.map(n => [n.id, n]));
+  const selectedParents = new Set(Object.keys(TECHNIQUE_REQUIREMENTS_V1[selectedId]) as Axis[]);
+
+  function selectTreeNode(id: TechniqueIdV1, keyboard: boolean) {
+    setSelectedId(id);
+    setBranchFilter('all');
+    setFocusRequest({id,keyboard});
+  }
+
+  function matchesFilter(node: ReturnType<typeof evaluateTechnique>): boolean {
+    if (branchFilter === 'all') return true;
+    if (branchFilter === 'hybrid') return node.requirements.length > 1;
+    return node.requirements.some(([axis]) => axis === branchFilter);
+  }
+
+  return (
+    <section
+      className="t3-live-choice am9-tree-shell"
+      aria-labelledby={heading}
+      data-testid="ordinary-technique-tree-v1"
+    >
+      <small className="x2-small">{t('Techniques are Auto-only in this pilot. Manual shot choices stay yours.',
+        'В этом тесте приёмы работают только в Авто. В ручном режиме удар выбираете вы.')}</small>
+      {/* 1. Wrap-safe Interactive Header + 3-Slot Active Loadout Dock */}
+      <header className="am9-tree-head">
+        <div className="am9-tree-title-row">
+          <div className="am9-tree-title">
+            <Sparkles size={15} aria-hidden="true" />
+            <h3 id={heading}>{t('Athlete technique tree', 'Дерево приёмов спортсмена')}</h3>
+          </div>
+          <span
+            className={`am9-sp-chip${free > 0 ? ' is-ready' : ''}`}
+            data-testid="rx-talent-sp-pill"
+            role="status"
+          >
+            <strong>{free}</strong>
+            <small>{t('SP free', 'ОЧК своб.')}</small>
+          </span>
+        </div>
+
+        <div className="am9-loadout-dock" data-testid="am9-loadout-dock">
+          <div className="am9-loadout-dock-meta" role="status">
+            <span className="am9-dock-label">{t('Equipped', 'Оснащены')}</span>
+            <strong className="x2-num">
+              {used}/{TECHNIQUE_ACTIVE_CAP_V1}
+            </strong>
+            <span className="sr-only">{equippedNames.join(' + ') || t('None', 'нет')}</span>
+          </div>
+          <div className="am9-slot-pills">
+            {Array.from({ length: TECHNIQUE_ACTIVE_CAP_V1 }, (_, idx) => {
+              const id = equippedIds[idx];
+              if (!id) {
+                return (
+                  <span key={idx} className="am9-loadout-slot is-empty">
+                    {t('Open slot', 'Свободно')}
+                  </span>
+                );
+              }
+              const info = byId.get(id)!;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  className={`am9-loadout-slot is-filled is-${info.family}`}
+                  onClick={event => selectTreeNode(id,event.detail === 0)}
+                >
+                  <AxisIcon axis={info.family} size={11} />
+                  <span>{info.copy.name}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </header>
+
+      {/* 2. Original Interactive Visual Tree Canvas (Roots -> Core -> Hybrid) */}
+      <div className="am9-constellation" data-testid="am9-talent-constellation" aria-label={t('Interactive skill tree map', 'Интерактивная карта приёмов')}>
+        {/* Row 1: 4 Permanent Element Roots */}
+        <div className="am9-tree-row am9-roots-row">
+          {ROOT_PILLARS.map(pillar => {
+            const rank = permanentRank(rpg, pillar.axis);
+            const active = selectedParents.has(pillar.axis) || branchFilter === pillar.axis;
+            return (
+              <button
+                key={pillar.axis}
+                type="button"
+                className={`am9-root-node is-${pillar.axis}${active ? ' is-lit' : ''}${rank > 0 ? ' has-rank' : ''}`}
+                data-testid={`am9-root-${pillar.axis}`}
+                aria-pressed={branchFilter === pillar.axis}
+                onClick={() => setBranchFilter(branchFilter === pillar.axis ? 'all' : pillar.axis)}
+              >
+                <span className="am9-root-icon">
+                  <AxisIcon axis={pillar.axis} size={14} />
+                </span>
+                <span className="am9-root-name">{ru ? pillar.ru : pillar.en}</span>
+                <strong className="am9-root-rank x2-num">{t('R', 'Р')}{rank}</strong>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* SVG Branch Connectors: Roots -> Core Row */}
+        <svg className="am9-connectors" viewBox="0 0 100 22" preserveAspectRatio="none" aria-hidden="true">
+          {CORE_NODES.map(node => {
+            const info = byId.get(node.id)!;
+            const px = PILLAR_X[node.parents[0]!];
+            const lit = selectedId === node.id || info.equipped || info.status === 'ready-to-learn' || info.status === 'ready-to-equip';
+            return (
+              <line
+                key={node.id}
+                x1={px}
+                y1={0}
+                x2={node.x}
+                y2={22}
+                className={`am9-edge is-${info.family}${lit ? ' is-lit' : ''}${!info.admitted ? ' is-planned' : ''}`}
+              />
+            );
+          })}
+        </svg>
+
+        {/* Row 2: 4 Core Single-Axis Technique Nodes */}
+        <div className="am9-tree-row am9-core-row">
+          {CORE_NODES.map(node => {
+            const info = byId.get(node.id)!;
+            return (
+              <button
+                key={node.id}
+                type="button"
+                className={`am9-map-node is-${info.family} is-${info.status}${selectedId === node.id ? ' is-selected' : ''}`}
+                data-testid={`am9-map-node-${node.id}`}
+                aria-pressed={selectedId === node.id}
+                onClick={event => selectTreeNode(node.id,event.detail === 0)}
+              >
+                <span className="am9-map-orb">
+                  {info.equipped ? (
+                    <Check size={14} aria-hidden="true" />
+                  ) : !info.admitted || info.status === 'locked' ? (
+                    <Lock size={13} aria-hidden="true" />
+                  ) : (
+                    <AxisIcon axis={info.family} size={14} />
+                  )}
+                </span>
+                <span className="am9-map-name">{info.copy.name}</span>
+                <span className="am9-map-meta x2-num">
+                  {!info.admitted ? t('Planned', 'В плане') : info.tier > 0 ? `${t('T', 'У')}${info.tier}/3` : info.stats[0]?.split(' ').at(-1)}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* SVG Cross-Branch Converging Connectors: Pillars -> Hybrid Mastery Row */}
+        <svg className="am9-connectors is-hybrid" viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true">
+          {HYBRID_NODES.flatMap(node => {
+            const info = byId.get(node.id)!;
+            const lit = selectedId === node.id || info.equipped || info.status === 'ready-to-learn' || info.status === 'ready-to-equip';
+            return node.parents.map(parent => (
+              <path
+                key={`${node.id}-${parent}`}
+                d={`M ${PILLAR_X[parent]} 0 C ${PILLAR_X[parent]} 14, ${node.x} 14, ${node.x} 28`}
+                fill="none"
+                className={`am9-edge is-hybrid${lit ? ' is-lit' : ''}${!info.admitted ? ' is-planned' : ''}`}
+              />
+            ));
+          })}
+        </svg>
+
+        {/* Row 3: 3 Cross-Branch Hybrid Mastery Nodes */}
+        <div className="am9-tree-row am9-hybrid-row">
+          {HYBRID_NODES.map(node => {
+            const info = byId.get(node.id)!;
+            return (
+              <button
+                key={node.id}
+                type="button"
+                className={`am9-map-node is-hybrid is-${info.status}${selectedId === node.id ? ' is-selected' : ''}`}
+                data-testid={`am9-map-node-${node.id}`}
+                aria-pressed={selectedId === node.id}
+                onClick={event => selectTreeNode(node.id,event.detail === 0)}
+              >
+                <span className="am9-map-orb">
+                  {info.equipped ? (
+                    <Check size={14} aria-hidden="true" />
+                  ) : !info.admitted || info.status === 'locked' ? (
+                    <Lock size={13} aria-hidden="true" />
+                  ) : (
+                    <GitMerge size={14} aria-hidden="true" />
+                  )}
+                </span>
+                <span className="am9-map-name">{info.copy.name}</span>
+                <span className="am9-map-meta x2-num">
+                  {!info.admitted ? t('Planned', 'В плане') : info.tier > 0 ? `${t('T', 'У')}${info.tier}/3` : t('2+2', '2+2')}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Concise branch filter bar */}
+      <div className="am9-filter-strip" role="group" aria-label={t('Filter techniques by branch', 'Фильтр по ветке')}>
+        {(
+          [
+            ['all', t('All (7)', 'Все (7)')],
+            ['power', t('Fire', 'Огонь')],
+            ['agility', t('Air', 'Воздух')],
+            ['control', t('Water', 'Вода')],
+            ['endurance', t('Earth', 'Земля')],
+            ['hybrid', t('Hybrid', 'Гибрид')],
+          ] as const
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            className="am9-filter-pill"
+            aria-pressed={branchFilter === key}
+            onClick={() => setBranchFilter(key)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {locked && (
+        <p className="am9-locked-note">
+          {t('Techniques can be changed between sets when the career is ready.', 'Приёмы можно менять между сетами, когда карьера готова к следующей игре.')}
+        </p>
+      )}
+
+      {/* 3. Interactive Node Cards (selected node highlighted; all 7 mounted cleanly with exact test contracts) */}
+      <TalentBranchRail label={t('Ordinary Live techniques', 'Приёмы для обычного Live')}>
+        {allNodes.map(info => {
+          const hidden = !matchesFilter(info);
+          const isSelected = selectedId === info.id;
+          return (
+            <div
+              key={info.id}
+              className={`am9-node-wrap${isSelected ? ' is-selected' : ''}${!info.admitted ? ' is-planned' : ''}`}
+              hidden={hidden}
+              ref={el => { if (el) detailRefs.current[info.id] = el; else delete detailRefs.current[info.id]; }}
+              tabIndex={-1}
+              role="group"
+              aria-label={info.copy.name}
+            >
+              <TalentNodeCard
+                family={info.family}
+                rawStatus={info.status}
+                status={info.tone}
+                tier={info.tier}
+                maxTier={info.admitted ? 3 : 0}
+                elementLabel={info.copy.family}
+                statLabel={info.stats.join(' · ')}
+                badgeLabel={info.badge}
+                testId={'ordinary-technique-' + info.id}
+              >
+                <header className="am9-node-card-head">
+                  <strong>{info.copy.name}</strong>
+                  {info.tier > 0 && <small className="am9-tier-pill">{t('Tier', 'Уровень')} {info.tier}/3</small>}
+                </header>
+                <p className="am9-node-contact">{info.copy.contact}</p>
+                {info.admitted && (
+                  <div className="am9-node-cost-row">
+                    <span>
+                      {info.equipped
+                        ? t('1 refundable SP in use', 'Занято 1 возвратное очко')
+                        : info.learned
+                          ? t('Learned · 1 refundable SP to equip', 'Изучен · 1 возвратное очко за слот')
+                          : t('Free to learn · 1 refundable SP to equip', 'Изучение бесплатно · 1 возвратное очко за слот')}
+                    </span>
+                  </div>
+                )}
+                {!info.admitted && (
+                  <small className="am9-planned-tag">
+                    {t('Planned only. Does not change your game.', 'Пока только в плане. Не влияет на игру.')}
+                  </small>
+                )}
+                {info.admitted && !witness && (
+                  <small className="am9-witness-note">
+                    {t('Complete one ordinary Live set first.', 'Сначала завершите обычный Live-сет.')}
+                  </small>
+                )}
+                {info.action && (
+                  <button
+                    className={`t3-link-btn am9-node-action${info.status === 'equipped' ? ' is-unequip' : ' is-primary'}`}
+                    type="button"
+                    disabled={locked}
+                    aria-label={info.copy.name + ': ' + info.actionLabel}
+                    data-testid={'ordinary-technique-' + info.id + '-action'}
+                    onClick={() => { if (!locked && info.action) act(info.action); }}
+                  >
+                    {info.actionLabel}
+                  </button>
+                )}
+              </TalentNodeCard>
+            </div>
+          );
+        })}
+      </TalentBranchRail>
+
+      {/* 4. Concise Contextual Disclosure (replaces permanent text wall while preserving exact rules) */}
+      <details className="rx-train-details am9-tree-rules">
+        <summary>{t('How techniques & refundable points work', 'Как работают приёмы и возвратные очки')}</summary>
+        <p className="x2-small">
+          {t(
+            'Finish an ordinary Live set and invest in permanent ranks to learn techniques. Equipment bonuses do not qualify.',
+            'Сыграйте обычный Live-сет и вложитесь в постоянные ранги. Бонусы экипировки не открывают приёмы.',
+          )}
+        </p>
+        <p className="x2-small">
+          {t(
+            'Learning is free. Equipping uses one point until you remove the technique. Auto may use an equipped technique when the shot fits; Manual choices stay yours.',
+            'Само изучение бесплатно. Оснащённый приём занимает одно очко, пока вы не снимете его. Авто может применить приём в подходящей ситуации; в ручном режиме удар выбираете вы.',
+          )}
+        </p>
+      </details>
+    </section>
+  );
+}

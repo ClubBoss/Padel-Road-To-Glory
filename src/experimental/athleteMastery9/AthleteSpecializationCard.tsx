@@ -1,0 +1,329 @@
+import { Compass, Droplets, Flame, GitMerge, Mountain, Shield, Sparkles, Wind } from 'lucide-react';
+import { useState } from 'react';
+import {
+  availableSp,
+  permanentRank,
+  techniqueEquippedV1,
+  techniqueLearnedV1,
+  type Axis,
+  type RpgState,
+} from '../../lib/legacies/progression';
+import { archiveBonus } from '../bplus/archive';
+import {
+  TECHNIQUE_ACTIVE_CAP_V1,
+  TECHNIQUE_ADMITTED_IDS_V1,
+  TECHNIQUE_REQUIREMENTS_V1,
+  techniqueAdmittedV1,
+  techniqueTierV1,
+} from './techniqueRegistryV1';
+import { ordinaryTechniqueName } from '../talentV03/ordinaryTechniqueCopy';
+import type { DeltaState } from '../w19/deltaEngine';
+import { gearValue } from '../waveX2/gearCompare';
+import type { T } from '../waveX2/waveX2Model';
+
+interface BuildPathSpec {
+  readonly id: 'fire' | 'air' | 'water' | 'hybrid';
+  readonly axes: readonly Axis[];
+  readonly techniques: readonly ('flat_drive' | 'net_rush' | 'soft_angle' | 'overhead_finish' | 'glass_counter')[];
+  readonly enName: string;
+  readonly ruName: string;
+  readonly enStrength: string;
+  readonly ruStrength: string;
+}
+
+const BUILD_PATHS: readonly BuildPathSpec[] = [
+  {
+    id: 'fire',
+    axes: ['power'],
+    techniques: ['flat_drive', 'overhead_finish'],
+    enName: 'Fire · Power',
+    ruName: 'Огонь · Сила',
+    enStrength: 'Harder groundstroke pace & flatter drives from the back court.',
+    ruStrength: 'Выше скорость ударов и плоские драйвы с задней линии.',
+  },
+  {
+    id: 'air',
+    axes: ['agility'],
+    techniques: ['net_rush', 'overhead_finish', 'glass_counter'],
+    enName: 'Air · Agility',
+    ruName: 'Воздух · Ловкость',
+    enStrength: 'Faster court coverage, front-corner volleys & hybrid finishes.',
+    ruStrength: 'Быстрее движение по корту, удары в передний угол и гибридные приёмы.',
+  },
+  {
+    id: 'water',
+    axes: ['control'],
+    techniques: ['soft_angle'],
+    enName: 'Water · Control',
+    ruName: 'Вода · Контроль',
+    enStrength: 'Tighter shot placement & shorter diagonal volleys near the net.',
+    ruStrength: 'Меньше разброс и более короткие диагональные удары с лёта.',
+  },
+  {
+    id: 'hybrid',
+    axes: ['power', 'agility', 'endurance'],
+    techniques: ['overhead_finish', 'glass_counter'],
+    enName: 'Hybrid · Cross-Branch',
+    ruName: 'Гибрид · Межветоч.',
+    enStrength: 'Combines two permanent ranks to unlock Overhead Finish or Glass Counter.',
+    ruStrength: 'Сочетает два постоянных ранга для Добивания сверху или Контратаки от стекла.',
+  },
+];
+
+const AXES_META: readonly {
+  readonly axis: Axis;
+  readonly enName: string;
+  readonly ruName: string;
+  readonly enRole: string;
+  readonly ruRole: string;
+}[] = [
+  { axis: 'power', enName: 'Power', ruName: 'Сила', enRole: 'Pace', ruRole: 'Скорость' },
+  { axis: 'agility', enName: 'Agility', ruName: 'Ловкость', enRole: 'Reach', ruRole: 'Движение' },
+  { axis: 'control', enName: 'Control', ruName: 'Контроль', enRole: 'Accuracy', ruRole: 'Точность' },
+  { axis: 'endurance', enName: 'Endurance', ruName: 'Выносл.', enRole: 'Steadiness', ruRole: 'Стойкость' },
+];
+
+function AxisGlyph({ axis, size = 13 }: { axis: Axis; size?: number }) {
+  if (axis === 'power') return <Flame size={size} aria-hidden="true" />;
+  if (axis === 'agility') return <Wind size={size} aria-hidden="true" />;
+  if (axis === 'control') return <Droplets size={size} aria-hidden="true" />;
+  return <Mountain size={size} aria-hidden="true" />;
+}
+
+export function deriveAthleteArchetype(rpg: RpgState, ru: boolean): { title: string; family: Axis | 'hybrid' | 'balanced' } {
+  const ranks = {
+    power: permanentRank(rpg, 'power'),
+    agility: permanentRank(rpg, 'agility'),
+    control: permanentRank(rpg, 'control'),
+    endurance: permanentRank(rpg, 'endurance'),
+  };
+  const total = ranks.power + ranks.agility + ranks.control + ranks.endurance;
+  if (total === 0) return { title: ru ? 'Стартовый универсал' : 'All-Court Rookie', family: 'balanced' };
+  const hasHybrid =
+    (rpg.techniqueProfileV1 === 'ordinary-techniques-v1' &&
+      (techniqueEquippedV1(rpg, 'overhead_finish') || techniqueEquippedV1(rpg, 'glass_counter'))) ||
+    (ranks.power >= 2 && ranks.agility >= 2) ||
+    (ranks.agility >= 2 && ranks.endurance >= 2);
+  if (hasHybrid) return { title: ru ? 'Гибридный мастер' : 'Hybrid Specialist', family: 'hybrid' };
+  const entries = (Object.entries(ranks) as [Axis, number][]).sort((a, b) => b[1] - a[1]);
+  const [topAxis, topVal] = entries[0]!;
+  const secondVal = entries[1]![1];
+  if (topVal === secondVal) return { title: ru ? 'Сбалансированный игрок' : 'Balanced Contender', family: 'balanced' };
+  if (topAxis === 'power') return { title: ru ? 'Силовой нападающий (Огонь)' : 'Fire Power Striker', family: 'power' };
+  if (topAxis === 'agility') return { title: ru ? 'Мастер сетки (Воздух)' : 'Air Net-Rusher', family: 'agility' };
+  if (topAxis === 'control') return { title: ru ? 'Тактик точности (Вода)' : 'Water Placement Tactician', family: 'control' };
+  return { title: ru ? 'Стойкий защитник (Земля)' : 'Earth Baseline Anchor', family: 'endurance' };
+}
+
+/**
+ * Athlete Specialization & Permanent-vs-Gear Clarity Card (Priority 2).
+ *
+ * Strictly read-only projection of permanent ranks (`permanentRank`), worn gear (`archiveBonus`),
+ * and admitted equipped techniques (`techniqueEquippedV1`). Never mixes gear into technique
+ * eligibility and never invents unapproved multipliers.
+ */
+export function AthleteSpecializationCard({
+  rpg,
+  delta,
+  ru,
+  t,
+}: {
+  rpg: RpgState;
+  delta: DeltaState;
+  ru: boolean;
+  t: T;
+}) {
+  const [compareId, setCompareId] = useState<BuildPathSpec['id'] | undefined>(undefined);
+  const archetype = deriveAthleteArchetype(rpg, ru);
+  const gear = archiveBonus(delta.archive?.equipped ?? {});
+  const free = availableSp(rpg);
+  const isV1 = rpg.techniqueProfileV1 === 'ordinary-techniques-v1';
+
+  const activeTechniques = isV1
+    ? TECHNIQUE_ADMITTED_IDS_V1.filter(id => techniqueEquippedV1(rpg, id)).map(id => ({
+        id,
+        name: ordinaryTechniqueName(id, ru),
+        tier: techniqueTierV1(id, axis => permanentRank(rpg, axis)) ?? 1,
+      }))
+    : [
+        ...(rpg.learnedAngle && rpg.activeAngle ? [{ id: 'soft_angle' as const, name: ordinaryTechniqueName('soft_angle', ru), tier: 1 as const }] : []),
+        ...(rpg.learnedNetRush && rpg.activeNetRush ? [{ id: 'net_rush' as const, name: ordinaryTechniqueName('net_rush', ru), tier: 1 as const }] : []),
+      ];
+
+  const compared = compareId ? BUILD_PATHS.find(p => p.id === compareId) : undefined;
+
+  return (
+    <section
+      className="am9-spec-card"
+      data-testid="am9-specialization-card"
+      data-archetype={archetype.family}
+      aria-label={t('Athlete specialization', 'Специализация спортсмена')}
+    >
+      <header className="am9-spec-head">
+        <div>
+          <span className="am9-spec-kicker">
+            <Compass size={12} aria-hidden="true" />
+            <span>{t('Specialization by permanent ranks', 'Специализация по постоянным рангам')}</span>
+          </span>
+          <strong className="am9-spec-title" data-testid="am9-archetype-title">{archetype.title}</strong>
+        </div>
+        <span className={`am9-sp-chip${free > 0 ? ' is-ready' : ''}`} data-testid="am9-spec-sp">
+          <Sparkles size={11} aria-hidden="true" />
+          <strong>{free}</strong>
+          <small>{t('SP', 'ОЧК')}</small>
+        </span>
+      </header>
+
+      {/* Permanent Ranks vs Gear Bonus clear visual distinction */}
+      <div className="am9-pillar-list" data-testid="am9-permanent-vs-gear">
+        {AXES_META.map(meta => {
+          const perm = permanentRank(rpg, meta.axis);
+          const base = meta.axis === 'endurance' ? 0 : delta.athlete.axes[meta.axis];
+          const gearBonus = meta.axis === 'endurance' ? 0 : gear[meta.axis];
+          const permPct = Math.min(100, Math.round((perm / 5) * 100));
+          const gearPct = gearBonus > 0 ? Math.min(40, Math.max(8, Math.round((gearBonus / 4) * 40))) : 0;
+          return (
+            <div key={meta.axis} className={`am9-pillar-row is-${meta.axis}`} data-testid={`am9-pillar-${meta.axis}`}>
+              <div className="am9-pillar-label">
+                <AxisGlyph axis={meta.axis} size={13} />
+                <span>{ru ? meta.ruName : meta.enName}</span>
+                <small>{ru ? meta.ruRole : meta.enRole}</small>
+              </div>
+              <div className="am9-pillar-track" aria-hidden="true">
+                <span className="am9-pillar-fill is-perm" style={{ width: `${permPct}%` }} />
+                {gearPct > 0 && (
+                  <span
+                    className="am9-pillar-fill is-gear"
+                    style={{ left: `${Math.min(100 - gearPct, permPct)}%`, width: `${gearPct}%` }}
+                  />
+                )}
+              </div>
+              <div className="am9-pillar-nums x2-num">
+                <strong title={t('Permanent rank (unlocks techniques)', 'Постоянный ранг (открывает приёмы)')}>
+                  {t('R', 'Р')}{perm}
+                </strong>
+                {meta.axis !== 'endurance' && (
+                  <span className="am9-pillar-eff">
+                    {gearValue(base + perm)}
+                    {gearBonus > 0.01 && <em>+{gearValue(gearBonus)}</em>}
+                  </span>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="am9-legend" data-testid="am9-rank-gear-legend">
+        <span><i className="is-perm" aria-hidden="true" />{t('Permanent rank (unlocks techniques)', 'Постоянный ранг (открывает приёмы)')}</span>
+        <span><i className="is-gear" aria-hidden="true" />{t('Worn item bonuses (do not unlock techniques)', 'Бонусы надетых вещей (не открывают приёмы)')}</span>
+      </div>
+
+      {/* Active techniques summary */}
+      <div className="am9-equipped-strip">
+        <span className="am9-equipped-label">
+          <Shield size={12} aria-hidden="true" />
+          {t('Active techniques', 'Активные приёмы')}{' '}
+          <strong className="x2-num">{activeTechniques.length}/{isV1 ? TECHNIQUE_ACTIVE_CAP_V1 : 2}</strong>
+        </span>
+        {activeTechniques.length > 0 ? (
+          <div className="am9-tech-chips">
+            {activeTechniques.map(item => (
+              <span key={item.id} className={`am9-tech-pill is-${item.id}`}>
+                {item.name} · {t('T', 'У')}{item.tier}
+              </span>
+            ))}
+          </div>
+        ) : (
+          <small className="am9-muted">{t('None equipped yet', 'Пока не оснащены')}</small>
+        )}
+      </div>
+
+      {/* Interactive specialization comparator */}
+      <div className="am9-compare-bar" role="group" aria-label={t('Compare specializations', 'Сравнить специализации')}>
+        {BUILD_PATHS.map(path => (
+          <button
+            key={path.id}
+            type="button"
+            className={`am9-compare-chip is-${path.id}`}
+            data-testid={`am9-compare-path-${path.id}`}
+            aria-pressed={compareId === path.id}
+            onClick={() => setCompareId(compareId === path.id ? undefined : path.id)}
+          >
+            {path.id === 'hybrid' ? <GitMerge size={12} aria-hidden="true" /> : <AxisGlyph axis={path.axes[0]!} size={12} />}
+            <span>{ru ? path.ruName.split(' · ')[0] : path.enName.split(' · ')[0]}</span>
+          </button>
+        ))}
+      </div>
+
+      {compared && (
+        <div className={`am9-compare-detail is-${compared.id}`} data-testid="am9-compare-detail">
+          <strong>{ru ? compared.ruName : compared.enName}</strong>
+          <p>{ru ? compared.ruStrength : compared.enStrength}</p>
+          <div className="am9-compare-techs">
+            {compared.techniques.filter(techniqueAdmittedV1).map(id => {
+              const learned = isV1 && techniqueLearnedV1(rpg, id);
+              const equipped = isV1 && techniqueEquippedV1(rpg, id);
+              const needs = AXES_META.flatMap(axis => {
+                const minimum = (TECHNIQUE_REQUIREMENTS_V1[id] as Partial<Record<Axis,number>>)[axis.axis];
+                return minimum === undefined ? [] : [(ru ? axis.ruName : axis.enName) + ' ' + minimum];
+              }).join(' + ');
+              return (
+                <span key={id} className={`am9-compare-tech${equipped ? ' is-on' : learned ? ' is-learned' : ''}`}>
+                  {ordinaryTechniqueName(id, ru)}: {needs}
+                  {equipped ? ` · ${t('On', 'Акт.')}` : learned ? ` · ${t('Known', 'Изуч.')}` : ''}
+                </span>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/**
+ * Compact read-only equipped techniques bar for Matchday preparation (Priority 5).
+ * Connects the Talent Tree directly to the upcoming ordinary Live set without altering authority.
+ */
+export function MatchdayTechniqueStrip({
+  rpg,
+  ru,
+  t,
+}: {
+  rpg?: RpgState;
+  ru: boolean;
+  t: T;
+}) {
+  if (!rpg || rpg.techniqueProfileV1 !== 'ordinary-techniques-v1') return null;
+  const active = TECHNIQUE_ADMITTED_IDS_V1.filter(id => techniqueEquippedV1(rpg, id));
+
+  return (
+    <div className="am9-matchday-strip" data-testid="am9-matchday-techniques">
+      <div className="am9-matchday-strip-copy">
+        <span className="am9-matchday-strip-kicker">
+          <Sparkles size={12} aria-hidden="true" />
+          <span>
+            {t('Live techniques', 'Приёмы на Live')} · {active.length}/{TECHNIQUE_ACTIVE_CAP_V1}
+          </span>
+        </span>
+        {active.length > 0 ? (
+          <div className="am9-tech-chips">
+            {active.map(id => {
+              const tier = techniqueTierV1(id, axis => permanentRank(rpg, axis)) ?? 1;
+              return (
+                <span key={id} className={`am9-tech-pill is-${id}`}>
+                  {ordinaryTechniqueName(id, ru)} · {t('T', 'У')}{tier}
+                </span>
+              );
+            })}
+          </div>
+        ) : (
+          <small className="am9-muted">
+            {t('No techniques equipped for this set', 'Приёмы на этот сет не выбраны')}
+          </small>
+        )}
+      </div>
+    </div>
+  );
+}

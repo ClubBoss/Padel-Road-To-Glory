@@ -1,0 +1,744 @@
+/* ---------- 1. INTERACTIVE TALENT TREE (Priority 1) ---------- */
+.am9-tree-shell {
+  display: grid;
+  gap: 10px;
+  padding: 10px !important;
+}
+
+.am9-tree-head {
+  display: grid;
+  gap: 8px;
+}
+
+.am9-tree-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.am9-tree-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.am9-tree-title svg {
+  color: #dbfa53;
+  flex: none;
+}
+
+.am9-tree-title h3 {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.2;
+  color: #f3faf7;
+}
+
+.am9-sp-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #e2efea;
+  font-size: 12px;
+  flex: none;
+}
+
+.am9-sp-chip.is-ready {
+  background: rgba(219, 250, 83, 0.2);
+  border-color: rgba(219, 250, 83, 0.55);
+  color: #f4ffb0;
+}
+
+.am9-sp-chip small {
+  font-size: 9.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.am9-loadout-dock {
+  display: grid;
+  gap: 6px;
+  padding: 8px 9px;
+  border-radius: 11px;
+  background: rgba(9, 16, 20, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.am9-loadout-dock-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+  color: #a8c2bb;
+}
+
+.am9-dock-label {
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.am9-slot-pills {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.am9-loadout-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 4px 6px;
+  border-radius: 8px;
+  font-size: 10.5px;
+  font-weight: 700;
+  border: 1px dashed rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.03);
+  color: #8ea8a1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.am9-loadout-slot span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.am9-loadout-slot.is-filled {
+  border-style: solid;
+  border-color: rgba(219, 250, 83, 0.52);
+  background: rgba(219, 250, 83, 0.14);
+  color: #f3ffb2;
+  cursor: pointer;
+}
+
+.am9-loadout-slot.is-filled.is-power { border-color: rgba(251, 146, 60, 0.6); background: rgba(251, 146, 60, 0.16); color: #fed7aa; }
+.am9-loadout-slot.is-filled.is-agility { border-color: rgba(134, 239, 172, 0.6); background: rgba(134, 239, 172, 0.16); color: #bbf7d0; }
+.am9-loadout-slot.is-filled.is-control { border-color: rgba(103, 232, 249, 0.6); background: rgba(103, 232, 249, 0.16); color: #cffafe; }
+.am9-loadout-slot.is-filled.is-hybrid { border-color: rgba(247, 201, 106, 0.65); background: rgba(247, 201, 106, 0.16); color: #fef08a; }
+
+/* Constellation Skill Graph */
+.am9-constellation {
+  display: grid;
+  gap: 0;
+  padding: 10px 7px;
+  border-radius: 13px;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(219, 250, 83, 0.08), transparent 62%),
+    linear-gradient(180deg, rgba(12, 22, 27, 0.96), rgba(8, 15, 19, 0.98));
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.am9-tree-row {
+  display: grid;
+  gap: 5px;
+  align-items: stretch;
+}
+
+.am9-roots-row,
+.am9-core-row {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.am9-hybrid-row {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding-inline: 8px;
+}
+
+.am9-root-node {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 3px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: #cfe0db;
+  cursor: pointer;
+  min-height: 54px;
+  min-width: 0;
+}
+
+.am9-root-node.is-power { --am9-ax: #fb923c; }
+.am9-root-node.is-agility { --am9-ax: #86efac; }
+.am9-root-node.is-control { --am9-ax: #67e8f9; }
+.am9-root-node.is-endurance { --am9-ax: #fcd34d; }
+
+.am9-root-node.has-rank,
+.am9-root-node.is-lit {
+  border-color: color-mix(in srgb, var(--am9-ax) 65%, transparent);
+  background: color-mix(in srgb, var(--am9-ax) 14%, rgba(12, 22, 27, 0.92));
+}
+
+.am9-root-icon {
+  color: var(--am9-ax);
+  display: grid;
+  place-items: center;
+}
+
+.am9-root-name {
+  font-size: 9.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.am9-root-rank {
+  font-size: 11px;
+  color: #f4faf7;
+}
+
+.am9-connectors {
+  width: 100%;
+  height: 20px;
+  display: block;
+}
+
+.am9-connectors.is-hybrid {
+  height: 26px;
+}
+
+.am9-edge {
+  stroke: rgba(255, 255, 255, 0.18);
+  stroke-width: 1.4;
+  vector-effect: non-scaling-stroke;
+}
+
+.am9-edge.is-planned {
+  stroke-dasharray: 2.5 2.5;
+  opacity: 0.55;
+}
+
+.am9-edge.is-lit {
+  stroke: #dbfa53;
+  stroke-width: 2;
+}
+
+.am9-edge.is-lit.is-power { stroke: #fb923c; }
+.am9-edge.is-lit.is-agility { stroke: #86efac; }
+.am9-edge.is-lit.is-control { stroke: #67e8f9; }
+.am9-edge.is-lit.is-hybrid { stroke: #fde047; }
+
+.am9-map-node {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 3px;
+  padding: 6px 3px 5px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(16, 27, 32, 0.92);
+  color: #e4f0ec;
+  cursor: pointer;
+  min-height: 66px;
+  min-width: 0;
+  text-align: center;
+}
+
+.am9-map-node.is-planned {
+  border-style: dashed;
+  opacity: 0.58;
+  background: rgba(12, 19, 23, 0.72);
+}
+
+.am9-map-node.is-selected {
+  outline: 2px solid #dbfa53;
+  outline-offset: 1px;
+}
+
+.am9-map-node.is-equipped {
+  border-color: rgba(219, 250, 83, 0.72);
+  background: linear-gradient(180deg, rgba(219, 250, 83, 0.18), rgba(14, 25, 29, 0.95));
+}
+
+.am9-map-node.is-ready-to-learn,
+.am9-map-node.is-ready-to-equip {
+  border-color: rgba(74, 222, 128, 0.65);
+  background: linear-gradient(180deg, rgba(74, 222, 128, 0.15), rgba(14, 25, 29, 0.95));
+}
+
+.am9-map-orb {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.08);
+  color: #d6e4df;
+}
+
+.am9-map-node.is-power .am9-map-orb { color: #fb923c; background: rgba(251, 146, 60, 0.16); }
+.am9-map-node.is-agility .am9-map-orb { color: #86efac; background: rgba(134, 239, 172, 0.16); }
+.am9-map-node.is-control .am9-map-orb { color: #67e8f9; background: rgba(103, 232, 249, 0.16); }
+.am9-map-node.is-endurance .am9-map-orb { color: #fcd34d; background: rgba(252, 211, 77, 0.16); }
+.am9-map-node.is-hybrid .am9-map-orb { color: #fde047; background: rgba(253, 224, 71, 0.16); }
+.am9-map-node.is-equipped .am9-map-orb { color: #121c19; background: #dbfa53; }
+
+.am9-map-name {
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.15;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  max-width: 100%;
+}
+
+.am9-map-meta {
+  font-size: 9px;
+  font-weight: 800;
+  color: #9bb8b1;
+}
+
+.am9-filter-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.am9-filter-pill {
+  min-height: 32px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: #bfd3cd;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.am9-filter-pill[aria-pressed='true'] {
+  background: rgba(219, 250, 83, 0.18);
+  border-color: rgba(219, 250, 83, 0.52);
+  color: #f4ffb0;
+}
+
+.am9-node-wrap.is-selected > .rx-talent-node {
+  border-color: rgba(219, 250, 83, 0.65);
+  box-shadow: 0 0 0 1px rgba(219, 250, 83, 0.25), 0 6px 18px rgba(0, 0, 0, 0.28);
+}
+
+.am9-node-wrap.is-planned > .rx-talent-node {
+  border-style: dashed;
+  opacity: 0.72;
+}
+
+.am9-node-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.am9-node-card-head strong {
+  font-size: 14px;
+  color: #f3faf7;
+}
+
+.am9-tier-pill {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  background: rgba(247, 201, 106, 0.18);
+  border: 1px solid rgba(247, 201, 106, 0.45);
+  color: #fde68a;
+}
+
+.am9-node-contact {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.38;
+  color: #cde0da;
+}
+
+.am9-node-cost-row {
+  font-size: 11px;
+  color: #9cb9b1;
+}
+
+.am9-planned-tag {
+  font-size: 11px;
+  color: #97aea8;
+  font-style: italic;
+}
+
+.am9-witness-note {
+  font-size: 11px;
+  color: #fcd34d;
+}
+
+.am9-node-action {
+  margin-top: 4px;
+  min-height: 44px;
+  width: 100%;
+  justify-content: center;
+  font-weight: 800;
+}
+
+.am9-node-action.is-primary {
+  background: linear-gradient(180deg, #f3d497, #ddb569) !important;
+  color: #161d1b !important;
+  border-color: #f5dfb0 !important;
+}
+
+.am9-node-action.is-unequip {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #e9f4f0 !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
+}
+
+.am9-locked-note {
+  margin: 0;
+  padding: 7px 9px;
+  border-radius: 9px;
+  background: rgba(252, 211, 77, 0.12);
+  border: 1px solid rgba(252, 211, 77, 0.34);
+  font-size: 11.5px;
+  color: #fde68a;
+}
+
+/* ---------- 2. ATHLETE SPECIALIZATION CARD (Priority 2) ---------- */
+.am9-spec-card {
+  display: grid;
+  gap: 9px;
+  padding: 11px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(16, 28, 33, 0.94), rgba(10, 18, 22, 0.96));
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.am9-spec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.am9-spec-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #9bb9b2;
+}
+
+.am9-spec-title {
+  display: block;
+  font-size: 14.5px;
+  color: #f4faf7;
+  margin-top: 1px;
+}
+
+.am9-pillar-list {
+  display: grid;
+  gap: 6px;
+}
+
+.am9-pillar-row {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) 74px;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+}
+
+.am9-pillar-label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  color: #e4f0ec;
+  font-weight: 700;
+}
+
+.am9-pillar-label small {
+  display: none;
+}
+
+.am9-pillar-row.is-power .am9-pillar-label svg { color: #fb923c; }
+.am9-pillar-row.is-agility .am9-pillar-label svg { color: #86efac; }
+.am9-pillar-row.is-control .am9-pillar-label svg { color: #67e8f9; }
+.am9-pillar-row.is-endurance .am9-pillar-label svg { color: #fcd34d; }
+
+.am9-pillar-track {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.09);
+  overflow: hidden;
+}
+
+.am9-pillar-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: 999px;
+}
+
+.am9-pillar-row.is-power .am9-pillar-fill.is-perm { background: linear-gradient(90deg, #ea580c, #fb923c); }
+.am9-pillar-row.is-agility .am9-pillar-fill.is-perm { background: linear-gradient(90deg, #22c55e, #86efac); }
+.am9-pillar-row.is-control .am9-pillar-fill.is-perm { background: linear-gradient(90deg, #06b6d4, #67e8f9); }
+.am9-pillar-row.is-endurance .am9-pillar-fill.is-perm { background: linear-gradient(90deg, #d97706, #fcd34d); }
+
+.am9-pillar-fill.is-gear {
+  background: repeating-linear-gradient(135deg, #f7c96a 0 3px, #b48a3e 3px 6px);
+}
+
+.am9-pillar-nums {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.am9-pillar-nums strong {
+  font-size: 11px;
+  color: #f3faf7;
+}
+
+.am9-pillar-eff {
+  font-size: 10.5px;
+  color: #a6c0b8;
+}
+
+.am9-pillar-eff em {
+  font-style: normal;
+  color: #f7c96a;
+  font-weight: 700;
+}
+
+.am9-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 10px;
+  color: #98b4ac;
+}
+
+.am9-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.am9-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 5px;
+  border-radius: 999px;
+}
+
+.am9-legend i.is-perm { background: #67e8f9; }
+.am9-legend i.is-gear { background: #f7c96a; }
+
+.am9-equipped-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-top: 7px;
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.am9-equipped-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #cde0da;
+}
+
+.am9-tech-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.am9-tech-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  background: rgba(219, 250, 83, 0.14);
+  border: 1px solid rgba(219, 250, 83, 0.38);
+  color: #eefba3;
+}
+
+.am9-tech-pill.is-flat_drive { background: rgba(251, 146, 60, 0.18); border-color: rgba(251, 146, 60, 0.45); color: #fed7aa; }
+.am9-tech-pill.is-net_rush { background: rgba(134, 239, 172, 0.16); border-color: rgba(134, 239, 172, 0.45); color: #bbf7d0; }
+.am9-tech-pill.is-soft_angle { background: rgba(103, 232, 249, 0.16); border-color: rgba(103, 232, 249, 0.45); color: #cffafe; }
+.am9-tech-pill.is-overhead_finish { background: rgba(253, 224, 71, 0.18); border-color: rgba(253, 224, 71, 0.5); color: #fef08a; }
+.am9-tech-pill.is-glass_counter { background: rgba(94, 234, 212, 0.16); border-color: rgba(94, 234, 212, 0.48); color: #ccfbf1; }
+
+.am9-muted {
+  font-size: 11px;
+  color: #93afa8;
+}
+
+.am9-inline-link {
+  margin-left: auto;
+  min-height: 30px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.06);
+  color: #e9f4f0;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.am9-compare-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.am9-compare-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 34px;
+  padding: 4px 5px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  background: rgba(255, 255, 255, 0.04);
+  color: #cde0da;
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.am9-compare-chip[aria-pressed='true'] {
+  border-color: rgba(219, 250, 83, 0.56);
+  background: rgba(219, 250, 83, 0.14);
+  color: #f5ffb3;
+}
+
+.am9-compare-detail {
+  display: grid;
+  gap: 5px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: rgba(8, 15, 19, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 11.5px;
+}
+
+.am9-compare-detail p {
+  margin: 0;
+  color: #d6e6e1;
+}
+
+.am9-compare-detail small {
+  color: #9cb9b1;
+  font-size: 10.5px;
+}
+
+.am9-compare-techs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.am9-compare-tech {
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.06);
+  color: #c2d6d0;
+}
+
+.am9-compare-tech.is-on {
+  background: rgba(219, 250, 83, 0.2);
+  color: #f3ffb2;
+}
+
+.am9-compare-tech.is-learned {
+  background: rgba(74, 222, 128, 0.18);
+  color: #bbf7d0;
+}
+
+/* ---------- 3. MATCHDAY TECHNIQUE STRIP (Priority 5) ---------- */
+.am9-matchday-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, rgba(16, 28, 33, 0.94), rgba(11, 20, 24, 0.96));
+  border: 1px solid rgba(219, 250, 83, 0.26);
+}
+
+.am9-matchday-strip-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.am9-matchday-strip-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #dbfa53;
+}
+
+
+/* Scoped to the local technique pilot: do not restyle the ordinary athlete,
+ * court HUD, application actions, or unrelated width/format controls. */
+.am9-tree-shell .rx-talent-header,
+.am9-tree-shell .rx-talent-header-pills {
+  flex-wrap: wrap;
+}
+.am9-tree-shell .rx-talent-pill {
+  max-width: 100%;
+  white-space: normal;
+}
+.am9-tree-shell button, .am9-spec-card button {
+  min-height: 44px;
+}
+.am9-node-wrap:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.am9-axis-unlock-hint {
+  display: block;
+  font-size: 0.7rem;
+  line-height: 1.2;
+}

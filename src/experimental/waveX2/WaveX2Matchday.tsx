@@ -1,3 +1,4 @@
+import { MatchdayTechniqueStrip } from '../athleteMastery9/AthleteSpecializationCard';
 import { careerLifeEnabled } from '../livingCareer8/lifeModel';
 import './closedAlphaVisual.css';
 import { clubBiomeForStage } from '../megaWave2/ClosedAlphaWorld';
@@ -703,6 +704,9 @@ export function WaveX2Matchday({
       ))}
 
       <section className="x2-card is-flat matchday-game-plan" style={{ padding: 0, border: 0 }}>
+        {clubhouse && !pending && !disabled && !state.trialPartner && !state.sportResearch &&
+          (live || crownLiveChoice) && rivalPolicy &&
+          livePairRpg?.sets === state.matchSeq && <MatchdayTechniqueStrip rpg={livePairRpg} ru={ru} t={t} />}
         {schoolPrepCue}
         {clubGoalNote && <p className="x2-small" data-testid="wx-matchday-club-goal">{clubGoalNote}</p>}
         {clubGoalChoice && !draft && live && !isTitle && !arenaEvent && !tour && !invalid && !disabled && !pending &&

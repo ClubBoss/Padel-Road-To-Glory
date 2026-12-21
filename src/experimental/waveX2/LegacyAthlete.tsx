@@ -2,7 +2,9 @@ import { TechniqueMastery } from './techniqueMastery';
 import { staminaCareerBenefit } from './staminaCareerCopy';
 import { PointPlans, type ControlPlanReview } from './PointPlans';
 import { useId, useRef, useState } from 'react';
-import { allocate, angleAccess, availableSp, axes, level, netRushAccess, permanentRank, thresholds, type Axis, type RpgState } from '../../lib/legacies/progression';
+import { allocate, angleAccess, availableSp, axes, level, netRushAccess, permanentRank, techniqueAccessV1, techniqueLearnedV1, thresholds, type Axis, type RpgState } from '../../lib/legacies/progression';
+import { TECHNIQUE_ADMITTED_IDS_V1 } from '../athleteMastery9/techniqueRegistryV1';
+import { ordinaryTechniqueName } from '../talentV03/ordinaryTechniqueCopy';
 import type { CandidateAction } from '../liveSettlement/candidateCareer';
 import type { DeltaState } from '../w19/deltaEngine';
 import { archiveBonus } from '../bplus/archive';
@@ -134,15 +136,21 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
         const [element, name] = copy[axis][ru ? 1 : 0].split(' · ');
         const rank = core + (kit ? ' +' + Number(kit.toFixed(3)) : '');
         const ready = !wait && free > 0;
+        const reviewRpg = ready && rpg.techniqueProfileV1 === 'ordinary-techniques-v1' &&
+          !delta.tour?.active && !delta.trialPartner && !delta.sportResearch ? allocate(rpg,axis) : undefined;
+        const unlock = reviewRpg && TECHNIQUE_ADMITTED_IDS_V1
+          .filter(id => !techniqueLearnedV1(rpg,id) && !techniqueAccessV1(rpg,id) && techniqueAccessV1(reviewRpg,id))
+          .map(id=>ordinaryTechniqueName(id,ru)).join(' · ');
         return <button type="button" data-axis={axis} key={axis} data-testid={'convergence-allocate-' + axis}
           ref={node => { if (node) controls.current[axis]=node; else delete controls.current[axis]; }}
           disabled={wait || free === 0 || (reviewPermanentAllocation && free < 0)} onClick={() => review(axis)}
           aria-pressed={reviewPermanentAllocation ? selection?.axis === axis : undefined}
           aria-describedby={[showQuickPrep && liveStatLegend, selection?.axis === axis && 'allocate-review-detail'].filter(Boolean).join(' ') || undefined}
           aria-label={(ready ? reviewPermanentAllocation ? t('Review permanent point: ', 'Проверить вложение очка: ')
-            : t('Invest a point: ', 'Вложить очко: ') : '') + copy[axis][ru ? 1 : 0] + ' ' + rank}>
+            : t('Invest a point: ', 'Вложить очко: ') : '') + copy[axis][ru ? 1 : 0] + ' ' + rank + (unlock ? t('. Opens: ', '. Откроет: ') + unlock : '')}>
           <span>{element}</span><strong>{rank}</strong>
           <b>{name}</b>{ready && <i aria-hidden="true">+</i>}
+          {unlock && <small className="am9-axis-unlock-hint" data-testid={'am9-axis-unlock-'+axis}>→ {unlock}</small>}
         </button>;
       })}
     </div>
