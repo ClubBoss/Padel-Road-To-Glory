@@ -119,3 +119,32 @@ describe('play now or prepare first', () => {
     expect(played).toContain('Прошлый сет против Bruno &amp; Alba: победа 4–1. В нём: Контроль 12 (11 до тренировки)');
   });
 });
+
+describe('next set ledger respects the active development session and permanent cap', () => {
+  const stateWithAxes = (power: number, agility: number, control: number) => ({
+    athlete: { axes: { power, agility, control } }, archive: { equipped: {} }, development: {},
+  }) as unknown as DeltaState;
+  const home = { kind: 'home', axis: 'control', durationMs: 60_000, from: 11, to: 12, effortAfter: 0, goal: 65 } as const;
+  it.each([
+    { axis: 'endurance', ru: false, label: 'Endurance training', time: '42s left' },
+    { axis: 'control', ru: true, label: 'Тренировка стихии: Контроль', time: 'осталось 42 с' },
+  ] as const)('shows pending $axis without a competing preparation or a premature Live gain', ({ axis, ru, label, time }) => {
+    const rows = nextSetLedger(stateWithAxes(4, 6, 11), undefined, 'balanced', undefined, undefined, { axis, remainingMs: 41_500 });
+    const html = renderToStaticMarkup(<NextSetLedger rows={rows} ru={ru} t={ru ? tRu : tEn}
+      prepare={{ rival: 'Bruno & Alba', choices: { home }, onPrepare: () => {} }} />);
+    expect(html).toContain(label);
+    expect(html).toContain(time);
+    expect(html).toContain(ru ? 'Незавершённая тренировка не даёт бонуса' : 'Unfinished training adds nothing');
+    expect(html).not.toContain('next-set-prepare-home-start');
+    expect(html).not.toContain(ru ? 'Тренировка не идёт' : 'No training running');
+  });
+  it('does not promise a home drill will raise a fully capped base, but keeps normal valid drill choices', () => {
+    const capped = renderToStaticMarkup(<NextSetLedger rows={nextSetLedger(stateWithAxes(30, 30, 30), undefined, 'balanced')} ru={false} t={tEn} />);
+    expect(capped).toContain('Base attributes are at their training limit');
+    expect(capped).not.toContain('adds effort toward the next permanent base point');
+    const open = renderToStaticMarkup(<NextSetLedger rows={nextSetLedger(stateWithAxes(30, 30, 11), undefined, 'balanced')} ru={false} t={tEn}
+      prepare={{ rival: 'Bruno & Alba', choices: { home }, onPrepare: () => {} }} />);
+    expect(open).toContain('next-set-prepare-home-start');
+    expect(open).not.toContain('Base attributes are at their training limit');
+  });
+});

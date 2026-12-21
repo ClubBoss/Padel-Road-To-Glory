@@ -459,8 +459,9 @@ export function WaveX2CareerView({
   const [setPreparationBusy, setSetPreparationBusy] = useState(false);
   const [, setPreparationMarkVersion] = useState(0);
   async function prepareBeforeSet(kind: PreparationKind, axis: PrimaryAxisId, rival: string) {
+    if (convergence?.earth !== undefined || setPreparationBusy) return;
     const preview = previewPreparation(state, kind, axis, incremental?.curve);
-    if (!preview || setPreparationBusy) return;
+    if (!preview) return;
     setSetPreparationBusy(true);
     try {
       const ok = await onDevelop(current => kind === 'coach' ? startCoach(current, axis) : startHomeProgram(current, axis, false));
@@ -2485,10 +2486,11 @@ export function WaveX2CareerView({
             crownMasteryKit={crownMasteryMatchday || postCrownKitChoice}
             nextSetLedger={matchdayIntent && !state.draft && matchdayIntent.ordinaryName === matchdayIntent.rivalName &&
               !matchdayIntent.champion && !matchdayIntent.arenaEvent && !matchdayIntent.elite && !trialPick && !problemText && !onReopen
-              ? <NextSetLedger rows={nextSetLedger(state, convergence?.rpg, plan, courtSideEnabled ? courtSide : undefined, incremental?.curve)} ru={ru} t={t}
+              ? <NextSetLedger rows={nextSetLedger(state, convergence?.rpg, plan, courtSideEnabled ? courtSide : undefined, incremental?.curve,
+                  convergence?.earth === undefined ? undefined : { axis: activeElement ?? 'endurance', remainingMs: convergence.earth })} ru={ru} t={t}
                 prepare={preparationNamespace && state.development ? {
                   rival: matchdayIntent.rivalName,
-                  choices: disabled ? undefined : preparationChoices(state, incremental?.curve),
+                  choices: disabled || convergence?.earth !== undefined ? undefined : preparationChoices(state, incremental?.curve),
                   outcome: preparationOutcome(state, readPreparationMark(preparationNamespace), liveRecord, convergence?.rpg),
                   busy: setPreparationBusy || disabled,
                   onPrepare: (kind, axis) => void prepareBeforeSet(kind, axis, matchdayIntent.rivalName),

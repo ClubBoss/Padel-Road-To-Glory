@@ -3,7 +3,7 @@ import type { PrimaryAxisId } from '../../core/types';
 import { permanentRank, type RpgState } from '../../lib/legacies/progression';
 import { archiveBonus } from '../bplus/archive';
 import type { DeltaState } from '../w19/deltaEngine';
-import { effortProgress, type EffortCurve } from '../v10c/development';
+import { DEVELOPMENT_CAP, effortProgress, type EffortCurve } from '../v10c/development';
 import { PLAN_LABELS } from './LivingPlans';
 import type { T } from './waveX2Model';
 import { changesThisSet, type PreparationKind, type PreparationOutcome, type PreparationPreview } from './setPreparation';
@@ -12,22 +12,28 @@ const AXES: readonly PrimaryAxisId[] = ['power', 'agility', 'control'];
 const AXIS: Record<PrimaryAxisId, [string, string]> = { power: ['Power', 'Сила'], agility: ['Agility', 'Ловкость'], control: ['Control', 'Контроль'] };
 const fmt = (n: number) => (Math.round(n * 100) / 100).toFixed(2).replace(/\.?0+$/, '');
 
+type RankSession = Readonly<{ axis: PrimaryAxisId | 'endurance'; remainingMs: number }>;
+
 export type NextSetLedgerRows = Readonly<{
   oneSet: { plan: MatchPlan; side?: 'left' | 'right' };
   base: Record<PrimaryAxisId, number>;
   kit: Record<PrimaryAxisId, number>;
   ranks: { power: number; agility: number; control: number; endurance: number } | undefined;
+  baseTrainingMaxed: boolean;
+  rankSession?: RankSession;
   training?: { kind: 'home' | 'coach'; axis: PrimaryAxisId; remainingMs: number; paused: boolean; adds: number; effort: number; goal: number };
 }>;
 
 /** Read-only: what the next ordinary Live set will freeze, grouped by how long each part lasts. */
 export function nextSetLedger(state: DeltaState, rpg: RpgState | undefined, plan: MatchPlan, side?: 'left' | 'right',
-  curve?: EffortCurve): NextSetLedgerRows {
+  curve?: EffortCurve, rankSession?: RankSession): NextSetLedgerRows {
   const program = state.development?.home ?? state.development?.coach;
   const kind = state.development?.home ? 'home' : 'coach';
   return {
     oneSet: { plan, ...(side ? { side } : {}) },
     base: { ...state.athlete.axes },
+    baseTrainingMaxed: Boolean(state.development && AXES.every(axis => state.athlete.axes[axis] >= DEVELOPMENT_CAP)),
+    ...(rankSession ? { rankSession } : {}),
     kit: archiveBonus(state.archive?.equipped ?? {}),
     ranks: rpg ? { power: permanentRank(rpg, 'power'), agility: permanentRank(rpg, 'agility'), control: permanentRank(rpg, 'control'),
       endurance: permanentRank(rpg, 'endurance') } : undefined,
@@ -52,6 +58,11 @@ export function NextSetLedger({ rows, ru, t, prepare }: { rows: NextSetLedgerRow
   const base = AXES.map(axis => `${l(AXIS[axis])} ${fmt(rows.base[axis])}`).join(' · ');
   const r = rows.ranks;
   const seconds = rows.training ? Math.ceil(rows.training.remainingMs / 1000) : 0;
+  const rankSession = rows.rankSession;
+  const rankSeconds = rankSession ? Math.ceil(rankSession.remainingMs / 1000) : 0;
+  const rankSessionName = rankSession?.axis === 'endurance' ? t('Endurance training', 'Тренировка выносливости')
+    : rankSession ? t(`Element training: ${l(AXIS[rankSession.axis])}`, `Тренировка стихии: ${l(AXIS[rankSession.axis])}`) : undefined;
+  const canOfferPreparation = !rows.training && !rankSession && !rows.baseTrainingMaxed;
   return <section className="x2-inset" data-testid="next-set-ledger" aria-label={t('What this set uses', 'Что войдёт в этот сет')}>
     <p className="x2-eyebrow">{t('What this Live set uses', 'Что войдёт в этот сет')}</p>
     <ul className="x2-small x2-num">
@@ -63,10 +74,16 @@ export function NextSetLedger({ rows, ru, t, prepare }: { rows: NextSetLedgerRow
         {t(`Power ${r.power} · Agility ${r.agility} · Control ${r.control} · Endurance ${r.endurance}`,
           `Сила ${r.power} · Ловкость ${r.agility} · Контроль ${r.control} · Выносливость ${r.endurance}`)}</li>}
       {prepare?.outcome && prepare.outcome.phase !== 'running' && <SetPreparationOutcome outcome={prepare.outcome} t={t} />}
-      <li data-testid="next-set-training">{rows.training
+      <li data-testid="next-set-training">{rankSession
+        ? t(`${rankSessionName} · ${rankSeconds}s left. Unfinished training adds nothing to this set. The session pauses during play; on completion it earns effort toward a permanent development rank.`,
+          `${rankSessionName} · осталось ${rankSeconds} с. Незавершённая тренировка не даёт бонуса в этом сете. Во время игры занятие на паузе; по завершении усилия пойдут к постоянному рангу развития.`)
+        : rows.training
         ? t(`${rows.training.kind === 'coach' ? 'Coach session' : 'Home drill'} for ${l(AXIS[rows.training.axis])}: ${rows.training.paused ? 'paused' : `${seconds}s left`}, then +${rows.training.adds} effort (now ${rows.training.effort}/${rows.training.goal}). The base point rises only when effort reaches the goal. Training pauses during a set, so only a rise before you start counts here.`,
           `${rows.training.kind === 'coach' ? 'Занятие с тренером' : 'Домашняя тренировка'}: ${l(AXIS[rows.training.axis])}, ${rows.training.paused ? 'на паузе' : `осталось ${seconds} с`}, затем +${rows.training.adds} усилия (сейчас ${rows.training.effort}/${rows.training.goal}). Базовое очко растёт, только когда усилие достигнет цели. Во время сета тренировка стоит на паузе, поэтому здесь учтётся только рост до начала.`)
-        : prepare?.choices && (prepare.choices.coach || prepare.choices.home)
+        : rows.baseTrainingMaxed
+          ? t('Base attributes are at their training limit. Your completed development ranks are listed above.',
+            'Базовые характеристики достигли предела тренировок. Полученные ранги развития показаны выше.')
+          : prepare?.choices && (prepare.choices.coach || prepare.choices.home)
           ? [prepare.choices.coach, prepare.choices.home].some(p => p && changesThisSet(p))
             ? t(`Before you play ${prepare.rival}: play now, or prepare first. Play stays available; unfinished training is not included.`,
               `Перед сетом против ${prepare.rival}: играйте сразу или сначала подготовьтесь. Игра доступна всегда; незавершённая тренировка не учитывается.`)
@@ -75,7 +92,7 @@ export function NextSetLedger({ rows, ru, t, prepare }: { rows: NextSetLedgerRow
           : t('No training running. A free Home drill adds effort toward the next permanent base point.',
             'Тренировка не идёт. Бесплатная домашняя тренировка добавляет усилие к следующему постоянному базовому очку.')}</li>
     </ul>
-    {!rows.training && prepare?.choices && <ul className="x2-small x2-num" data-testid="next-set-prepare">
+    {canOfferPreparation && prepare?.choices && <ul className="x2-small x2-num" data-testid="next-set-prepare">
       {([prepare.choices.coach, prepare.choices.home].filter(Boolean) as PreparationPreview[]).map(p => {
         const name = l(AXIS[p.axis]);
         const how = p.kind === 'coach'
