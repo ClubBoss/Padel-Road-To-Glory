@@ -1,0 +1,131 @@
+import { describe, expect, it } from 'vitest';
+import {
+  creditSet, creditTraining, developmentBlock, developmentBudget, developmentSessionsEarned, freshRpg,
+  learnTechniqueV1, permanentRank, toggleTechniqueV1, validDevelopment, type RpgState,
+} from '../../lib/legacies/progression';
+import { incExtension } from '../incrementalV02/extension';
+import { createArchiveCareer } from '../v10g/sportFirst';
+import { lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch } from '../w19/deltaEngine';
+import { MemoryAuthority } from '../liveSettlement/authority';
+import { CandidateCareer, type CandidateAction } from '../liveSettlement/candidateCareer';
+import { CANDIDATE_SLOT, decodeCandidate, encodeCandidate, wrapCandidate, type CandidateSave } from '../liveSettlement/candidateSave';
+import { athleteDevelopmentEnabled } from './athleteDevelopmentFlag';
+import { advancedGoal, developmentStatus, sessionsFor } from './development';
+import { TECHNIQUE_PROFILE_V1, techniqueTierV1 } from './techniqueRegistryV1';
+
+// Controlled fixtures: canonical deterministic settlement, never a saved player or evidence of enjoyment.
+const ext = incExtension('phase2-200', 2);
+const now = 1797000023000;
+const sets = (n: number, base = freshRpg()) =>
+  Array.from({ length: n }, (_, i) => i).reduce((r, i) => creditSet(r, { id: (i + 1).toString(16).padStart(14, '0'), won: true }), base);
+const signed = (r: RpgState): RpgState => ({ ...r, techniqueProfileV1: TECHNIQUE_PROFILE_V1, techniqueOrdinaryMatch: r.earnedSets[0] });
+const session = (r: RpgState, axis: 'power' | 'agility' | 'control', k: number) =>
+  creditTraining(r, { id: `1797000023000:earth:${k}:${axis}`, axis, effort: 15 });
+
+describe('Athlete Development: bounded, earned post-cap training', () => {
+  it('opens only after the level cap, one session per 10 XP after it', () => {
+    expect(developmentSessionsEarned(sets(13))).toBe(0);       // level 8 needs 160 XP (12 per won set)
+    const cap = sets(14);
+    expect(cap.xp).toBe(168);
+    expect(developmentSessionsEarned(cap)).toBe(0);
+    expect(developmentSessionsEarned(sets(16))).toBe(3);       // 192 XP: 32 after the cap
+    expect(developmentBlock(sets(13), 'power', false)).toBe('cap');
+    expect(developmentBlock(cap, 'power', false)).toBe('earn');
+    expect(developmentBlock(sets(15), 'power', false)).toBeUndefined();
+  });
+
+  it('shares one budget of training ranks: 2 after the cap, 4 after the Crown, at most 2 per element', () => {
+    expect(developmentBudget(false)).toBe(2);
+    expect(developmentBudget(true)).toBe(4);
+    let r = sets(40);
+    for (let k = 1; k <= 6; k++) r = session(r, 'power', k);    // 90 effort: power +2
+    expect(permanentRank(r, 'power')).toBe(2);
+    expect(developmentBlock(r, 'power', true)).toBe('element');
+    expect(developmentBlock(r, 'agility', false)).toBe('budget');
+    expect(developmentBlock(r, 'agility', true)).toBeUndefined();
+    for (let k = 7; k <= 12; k++) r = session(r, 'agility', k);
+    expect(validDevelopment(r, true)).toBe(true);
+    expect(validDevelopment(r, false)).toBe(false);
+    expect(developmentBlock(r, 'control', true)).toBe('budget');
+    expect(developmentStatus(r, true)).toMatchObject({ used: 4, budget: 4, claimed: 12 });
+  });
+
+  it('a stored state cannot claim more sessions than post-cap XP earned', () => {
+    let r = sets(15);                                          // 180 XP: two sessions
+    r = session(session(r, 'control', 1), 'control', 2);
+    expect(validDevelopment(r, false)).toBe(true);
+    expect(validDevelopment(session(r, 'control', 3), false)).toBe(false);
+  });
+
+  it('a developed Fire × Air champion can reach Overhead Finish 3/3 only after the Crown, and builds stay distinct', () => {
+    let r = signed(sets(16));
+    r = { ...r, ranks: { power: 2, agility: 2, control: 0, endurance: 0 } };
+    r = learnTechniqueV1(r, 'overhead_finish');
+    r = toggleTechniqueV1(r, 'overhead_finish');
+    expect(techniqueTierV1('overhead_finish', a => permanentRank(r, a))).toBe(1);
+    const before = advancedGoal(r, false)!;
+    expect(before).toMatchObject({ id: 'overhead_finish', to: 3, ranks: 4, afterCrown: true });
+    expect(before.sessions).toBe(12);
+    expect(advancedGoal(r, true)).toMatchObject({ id: 'overhead_finish', to: 3, ranks: 4, afterCrown: false });
+    let k = 0;
+    for (const axis of ['power', 'agility'] as const) for (let i = 0; i < 6; i++) r = session(r, axis, ++k);
+    expect(techniqueTierV1('overhead_finish', a => permanentRank(r, a))).toBe(3);
+    expect(advancedGoal(r, true)).toBeUndefined();
+    // The same budget cannot also deepen Control: specializations do not converge.
+    expect(developmentBlock(r, 'control', true)).toBe('budget');
+    expect(permanentRank(r, 'control')).toBe(0);
+  });
+
+  it('counts the existing element drill: 2 sessions to the first rank, 6 to the second', () => {
+    const r = sets(20);
+    expect(sessionsFor(r, 'power', 1)).toBe(2);
+    expect(sessionsFor(r, 'power', 2)).toBe(6);
+    expect(sessionsFor(r, 'power', 3)).toBe(Infinity);
+  });
+
+  it('is an exact loopback opt-in on top of the technique pilot', () => {
+    const q = 'closedAlpha1=1&career8=1&world7=1&staminaCareer1=1&careerMastery1=1&techniqueMastery1=1&athleteDevelopment1=1';
+    const on = (s: string, host = '127.0.0.1') => athleteDevelopmentEnabled('/playtest', host, new URLSearchParams(s));
+    expect(on(q)).toBe(true);
+    expect(on(q.replace('&techniqueMastery1=1', ''))).toBe(false);
+    expect(on(q + '&elementTraining1=1')).toBe(false);
+    expect(on(q + '&athleteDevelopment1=1')).toBe(false);
+    expect(on(q, 'padel.example')).toBe(false);
+  });
+});
+
+function stage(n: number): CandidateSave {
+  const save = ext.prepareInitial!(wrapCandidate(createArchiveCareer(now, 'sport-stable')));
+  let delta = save.delta, rpg = freshRpg();
+  for (let i = 0; i < n; i++) {
+    const wins = delta.wins;
+    delta = settleDeltaMatch(lockDeltaTactic(prepareDeltaMatch(delta, false, 'balanced'), 'balanced'), 'balanced');
+    rpg = creditSet(rpg, { id: (i + 1).toString(16).padStart(14, '0'), won: delta.wins > wins });
+  }
+  return ext.reconcile({ ...save, ...wrapCandidate(delta), rpg: signed(rpg) });
+}
+async function local(save: CandidateSave, athleteDevelopment = true) {
+  const authority = new MemoryAuthority();
+  await authority.adopt(CANDIDATE_SLOT, encodeCandidate(save));
+  const game = new CandidateCareer(authority, true, true, ext, true, false, {
+    integratedRpgV1: true, integratedDepthPilot: true, staminaCareer: true, crownMastery: true, techniqueMastery: true, athleteDevelopment,
+  });
+  return { game, write: async (a: CandidateAction) => game.write(await game.open(), a) };
+}
+const decode = (raw: string, dev: boolean) => decodeCandidate(raw, true, true, false, dev, false, false, false, false, true, dev);
+
+describe('Athlete Development write authority', () => {
+  it('accepts an earned session only in the opt-in profile and rejects tampered budgets', async () => {
+    const at = stage(18);
+    expect(at.delta.cleared).toBeLessThan(4);
+    expect(developmentSessionsEarned(at.rpg!)).toBeGreaterThan(0);
+    expect(decode(encodeCandidate(at), true)).not.toBeNull();
+    const train = { type: 'train-element', axis: 'agility' } as const;
+    expect(await (await local(at, false)).write(train)).toBe('rejected');
+    expect(await (await local(at)).write(train)).toBe('applied');
+    const over: CandidateSave = { ...at, rpg: { ...at.rpg!, effort: { ...at.rpg!.effort, power: 90, agility: 30 } } };
+    expect(decode(encodeCandidate(over), true)).toBeNull();
+    const unearned = { ...at, rpg: { ...at.rpg!, claimedTraining: Array.from({ length: 40 }, (_, i) => `${at.identity}:earth:${i + 2}:control`) } };
+    expect(decode(encodeCandidate(unearned), true)).toBeNull();
+  });
+});

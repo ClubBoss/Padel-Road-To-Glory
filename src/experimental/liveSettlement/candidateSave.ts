@@ -1,6 +1,7 @@
 import { TECHNIQUE_PROFILE_V1, TECHNIQUE_ACTIVE_CAP_V1, techniqueAdmittedV1, type TechniqueIdV1 } from '../athleteMastery9/techniqueRegistryV1';
 import { techniqueAccessV1, techniqueEquippedCountV1, techniqueProfileSignedOrdinary } from '../../lib/legacies/progression';
-import { canTrainElementAtCap, elementSessionAxis } from '../../lib/legacies/progression';
+import { canTrainElementAtCap, elementSessionAxis, validDevelopment } from '../../lib/legacies/progression';
+import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { hasA633CareerMark } from '../livePractice/a633Career';
 import { hasStaminaCareerMark } from '../livePractice/unifiedStamina';
 import { awardRacketChoiceV1, hasLiveRacketVariantV1, hasRacketChoiceV1 } from '../bplus/racketChoiceV1';
@@ -378,7 +379,7 @@ export const hasRawTechniqueMastery=(raw:string)=>{
     [parsed?.result?.record?.setup,parsed?.interrupted?.finished?.setup].some(hasTechniqueSetup);
 };
 export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCrownMastery = false, allowA633Career = false,
-  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false): CandidateSave | null {
+  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment=false): CandidateSave | null {
   try {
     const { payload, checksum } = JSON.parse(raw);
     if (typeof payload !== 'string' || computeChecksum(payload) !== checksum) return null;
@@ -397,7 +398,9 @@ export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCr
     if (parsed.schema !== 'padel.disposable-career' || parsed.version !== 1 || typeof parsed.delta !== 'string') return null;
     const result: SavedResult | null = parsed.result;
     if(allowFlatDrive&&allowTechniqueMastery)return null;
-    const sharedActive=allowTechniqueMastery&&allowStaminaCareer&&allowCrownMastery&&!allowA633Career&&!allowElementTraining&&!allowEquipmentMastery;
+    // Athlete Development is the one profile that carries both the technique loadout and post-cap element training.
+    if(allowDevelopment&&(!allowTechniqueMastery||!allowElementTraining))return null;
+    const sharedActive=allowTechniqueMastery&&allowStaminaCareer&&allowCrownMastery&&!allowA633Career&&(!allowElementTraining||allowDevelopment)&&!allowEquipmentMastery;
     if (sharedActive ? parsed.rpg?.techniqueProfileV1!==TECHNIQUE_PROFILE_V1 : hasRawTechniqueMastery(raw)) return null;
     if(result?.source==='live'&&sharedActive&&(result.preparationRpg?.techniqueProfileV1!==TECHNIQUE_PROFILE_V1 ||
         parsed.rpg?.techniqueOrdinaryMatch!==techniqueWitness(result.preparationRpg,result.record)))return null;
@@ -428,6 +431,7 @@ export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCr
     const save: CandidateSave = {...stored,delta,...(crownSeries ? {crownSeries} : {})};
     if (delta.draft?.courtSideV1 && !save.rpg) return null;
     if (hasElementTraining(save) && (!save.rpg || !canTrainElementAtCap(save.rpg))) return null;
+    if (allowDevelopment && save.rpg && !validDevelopment(save.rpg, delta.cleared >= FRONTIERS.length)) return null;
     if (!validRpg(save.rpg) || (save.rpg && save.rpg.sets !== delta.matchSeq) ||
         (save.earth !== undefined && (!save.rpg || !save.earth || typeof save.earth.id !== 'string' || !save.earth.id.startsWith(save.identity + ':earth:') ||
           save.rpg.claimedTraining.includes(save.earth.id) || !Number.isSafeInteger(save.earth.remaining) ||

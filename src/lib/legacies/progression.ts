@@ -112,3 +112,30 @@ export function applyRpg(setup:SportingSetup,s:RpgState,integrated=false,mastery
   if(integrated&&mastery&&rush&&techniqueTier(s,'rush')>1)tiers.rush=techniqueTier(s,'rush') as 2|3;
   return {...setup,progression:{endurance:permanentRank(s,'endurance'),angle,...(rush?{tendency:'net_attacker' as const}:{}),...(Object.keys(tiers).length?{mastery:tiers}:{})},athletes:[{...hero,permanent:add(hero.permanent),effective:add(hero.effective)},...rest]};
 }
+
+/**
+ * Athlete Development challenger (post-cap, flag athleteDevelopment1 on the ordinary technique pilot). It reuses the
+ * existing element-training law (free session, +15 effort, a permanent rank at 30 and 90 effort, at most two per
+ * element) and bounds it so builds stay distinct: training ranks across Power, Agility and Control share one budget
+ * (2 after the level cap, 4 after the Crown), and each session must be earned by play: every 10 XP earned after the
+ * cap opens one session. No currency, respec, new points or gear can qualify a rank.
+ */
+export const DEVELOPMENT_XP_PER_SESSION=10;
+export const developmentBudget=(crowned:boolean)=>crowned?4:2;
+export const developmentRanksUsed=(s:RpgState)=>ELEMENT_TRAINING_AXES.reduce((n,a)=>n+effortRank(s,a),0);
+export const developmentSessionsClaimed=(s:RpgState)=>s.claimedTraining.filter(id=>elementSessionAxis(id)!==undefined).length;
+export const developmentSessionsEarned=(s:RpgState)=>
+  canTrainElementAtCap(s)?Math.max(0,Math.floor((s.xp-thresholds[thresholds.length-1])/DEVELOPMENT_XP_PER_SESSION)):0;
+export type DevelopmentBlock='cap'|'element'|'budget'|'earn';
+/** Why the next session on this element is not open, or undefined when it is. */
+export function developmentBlock(s:RpgState,axis:ElementTrainingAxis,crowned:boolean):DevelopmentBlock|undefined{
+  if(!canTrainElementAtCap(s))return 'cap';
+  if(s.effort[axis]>=ELEMENT_TRAINING_EFFORT_CAP)return 'element';
+  // Below the element cap a session always works toward one new rank, so it must fit in the shared budget.
+  if(developmentRanksUsed(s)+1>developmentBudget(crowned))return 'budget';
+  if(developmentSessionsClaimed(s)>=developmentSessionsEarned(s))return 'earn';
+  return undefined;
+}
+/** A stored Athlete Development state never exceeds its budget or the sessions its post-cap XP has earned. */
+export const validDevelopment=(s:RpgState,crowned:boolean)=>
+  developmentRanksUsed(s)<=developmentBudget(crowned)&&developmentSessionsClaimed(s)<=developmentSessionsEarned(s);

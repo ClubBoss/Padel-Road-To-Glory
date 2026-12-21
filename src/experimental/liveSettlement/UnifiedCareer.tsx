@@ -1,4 +1,5 @@
 import { techniqueMasteryEnabled, TECHNIQUE_MASTERY_DB_SUFFIX } from '../athleteMastery9/techniqueMasteryFlag';
+import { athleteDevelopmentEnabled, ATHLETE_DEVELOPMENT_DB_SUFFIX, ATHLETE_DEVELOPMENT_FLAG } from '../athleteMastery9/athleteDevelopmentFlag';
 import { flatDrivePilotEnabled, FLAT_DRIVE_DB_SUFFIX } from '../athleteMastery9/flatDriveFlag';
 import { EquipmentMasteryPanel } from '../bplus/EquipmentMasteryPanel';
 import { equipmentMasteryEnabled, EQUIPMENT_MASTERY_DB_SUFFIX, outfitStylesEnabled, OUTFIT_STYLES_DB_SUFFIX, outfitPacingEnabled, OUTFIT_PACING_DB_SUFFIX } from '../bplus/equipmentMastery';
@@ -142,7 +143,9 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
     flatDrivePilotEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)));
   const [techniqueMastery] = useState(() => crownMastery && !a633Career && !elementTraining && !equipmentMastery && !flatDrivePilot &&
     techniqueMasteryEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)));
-  const db = baseDb + (elementTraining ? ELEMENT_TRAINING_DB_SUFFIX : '') + (equipmentMastery ? EQUIPMENT_MASTERY_DB_SUFFIX : '') + (outfitStyles ? OUTFIT_STYLES_DB_SUFFIX : '') + (outfitPacing ? OUTFIT_PACING_DB_SUFFIX : '') + (flatDrivePilot ? FLAT_DRIVE_DB_SUFFIX : '') + (techniqueMastery ? TECHNIQUE_MASTERY_DB_SUFFIX : '');
+  const [athleteDevelopment] = useState(() => techniqueMastery &&
+    athleteDevelopmentEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)));
+  const db = baseDb + (elementTraining ? ELEMENT_TRAINING_DB_SUFFIX : '') + (equipmentMastery ? EQUIPMENT_MASTERY_DB_SUFFIX : '') + (outfitStyles ? OUTFIT_STYLES_DB_SUFFIX : '') + (outfitPacing ? OUTFIT_PACING_DB_SUFFIX : '') + (flatDrivePilot ? FLAT_DRIVE_DB_SUFFIX : '') + (techniqueMastery ? TECHNIQUE_MASTERY_DB_SUFFIX : '') + (athleteDevelopment ? ATHLETE_DEVELOPMENT_DB_SUFFIX : '');
   const receiptKey = db + ':pending-receipt';
   const [sessionPace] = useState(() => {
     const route = new URLSearchParams(location.search);
@@ -155,7 +158,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   const [signedTrial] = useState(() => !liveChangeover && finishEnabled && inc2V2 &&
     clubhouseUxEnabled(location.pathname,new URLSearchParams(location.search),playtest) &&
     trialResultEnabled(location.pathname,location.search));
-  const [career] = useState(() => new CandidateCareer(new IdbAuthority(db), convergence, closure, inc2 ? incExtension(inc2Ladder(), inc2V2 ? 2 : 1) : undefined, talent3 && inc2V2, athletePlan, { crownSeries: clubSeries, liveChangeover, signedTrial, heroMasteryV1, rivalPlacementV1, racketChoiceV1, integratedRpgV1, integratedDepthPilot, staminaCareer, crownMastery, a633Career, elementTrainingV1:elementTraining,equipmentMastery,outfitStyles,outfitPacing,flatDrivePilot,techniqueMastery }));
+  const [career] = useState(() => new CandidateCareer(new IdbAuthority(db), convergence, closure, inc2 ? incExtension(inc2Ladder(), inc2V2 ? 2 : 1) : undefined, talent3 && inc2V2, athletePlan, { crownSeries: clubSeries, liveChangeover, signedTrial, heroMasteryV1, rivalPlacementV1, racketChoiceV1, integratedRpgV1, integratedDepthPilot, staminaCareer, crownMastery, a633Career, elementTrainingV1:elementTraining,equipmentMastery,outfitStyles,outfitPacing,flatDrivePilot,techniqueMastery,athleteDevelopment }));
   const [snapshot, setSnapshot] = useState<CandidateSnapshot>();
   // The view projects committed snapshots. Only the current authority revision can issue a write.
   const latest = useRef<CandidateSnapshot | undefined>(undefined);
@@ -625,6 +628,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   normalRoute.delete(A633_CAREER_FLAG);
   normalRoute.delete(CROWN_MASTERY_FLAG);
   normalRoute.delete(ELEMENT_TRAINING_FLAG);
+  normalRoute.delete(ATHLETE_DEVELOPMENT_FLAG);
   normalRoute.delete('equipment-mastery');
   const normalCareerHref = location.pathname + (normalRoute.size ? '?' + normalRoute : '');
   const languageHref = location.pathname + (query.size ? '?' + query : '');
@@ -653,7 +657,9 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
           {' '}<a href={normalCareerHref}>{t('Back to normal career','К обычной карьере')}</a>
         </aside>}
         {crownMastery && <aside role="note" className="cgx-diagnostic-strip" data-testid="crown-mastery-profile">
-          {elementTraining ? t('Element training after level cap · separate local career. Your usual save is unchanged.',
+          {athleteDevelopment ? t('Athlete Development challenger · techniques and earned training after level 8 · separate local career. Your usual save is unchanged.',
+             'Испытание «Развитие атлета» · приёмы и заработанные тренировки после 8 уровня · отдельная локальная карьера. Обычное сохранение не затронуто.')
+           : elementTraining ? t('Element training after level cap · separate local career. Your usual save is unchanged.',
              'Тренировка стихий после максимального уровня · отдельная локальная карьера. Обычное сохранение не затронуто.')
            : t('Crown Mastery challenger · separate local career. Your M5 save is unchanged.',
              'Испытание после Короны · отдельная локальная карьера. Сохранение M5 не затронуто.')}
@@ -685,7 +691,8 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
         showRacketChoice={!equipmentMastery && (racketChoiceV1 || integratedRpgV1)}
         integratedRpg={integratedRpgV1} integratedDepthPilot={integratedDepthPilot} staminaCareer={staminaCareer}
         careerEvolution={crownMastery}
-        elementTrainingV1={elementTraining}
+        elementTrainingV1={elementTraining || athleteDevelopment}
+        athleteDevelopmentV1={athleteDevelopment}
         equipmentMasteryPanel={equipmentMastery && state.archive?.equipmentMastery ? <EquipmentMasteryPanel
           archive={state.archive} ru={ru} /> : undefined}
         applyMatchRecipe={crownMastery && save.rpg && state.archive && state.cleared === FRONTIERS.length && canOpenCrownMastery(save)

@@ -202,6 +202,7 @@ export function WaveX2CareerView({
   integratedDepthPilot = false,
   staminaCareer = false,
   elementTrainingV1 = false,
+  athleteDevelopmentV1 = false,
   postCrownLive = false,
   convergence,
   cupBlocked,
@@ -299,6 +300,8 @@ export function WaveX2CareerView({
   integratedDepthPilot?: boolean;
   staminaCareer?: boolean;
   elementTrainingV1?:boolean;
+  /** Athlete Development challenger: bounded, earned post-cap training on the technique pilot. */
+  athleteDevelopmentV1?: boolean;
   postCrownLive?: boolean;
   disabled: boolean;
   languageHref: string;
@@ -2305,7 +2308,8 @@ export function WaveX2CareerView({
             elementTraining={elementTrainingAvailable && convergence ? <ElementTraining rpg={convergence.rpg} state={state}
               runningId={convergence.earthSessionId} remaining={convergence.earth}
               disabled={disabled || Boolean(problemText || onReopen || pendingPlay || modal || crownSeries?.book?.active)}
-              act={convergence.act} t={t} integrated={integratedRpg} /> : undefined}
+              act={convergence.act} t={t} integrated={integratedRpg}
+              development={athleteDevelopmentV1 ? { crowned: state.cleared >= FRONTIERS.length } : undefined} /> : undefined}
             elementActive={Boolean(activeElement)}
             earthTraining={completeRpg && convergence ? <EarthTraining staminaCareer={staminaCareer} credit={incremental ? EARTH_EFFORT + (incProgression(configOf(incremental.inc), incremental.inc).enduranceBonus?.(EARTH_EFFORT) ?? 0) : undefined} rpg={convergence.rpg} state={state}
               remaining={earthRemaining} disabled={disabled || Boolean(activeElement)} act={action => {
