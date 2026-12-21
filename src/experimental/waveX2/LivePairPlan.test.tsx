@@ -40,18 +40,21 @@ function render(props: Partial<Parameters<typeof WaveX2Matchday>[0]> & Pick<Para
 }
 
 describe('Live Matchday pair plan', () => {
-  it('offers closed reversible help after the primary action on the first playable ordinary Live setup only', async () => {
+  it('finds closed optional first-set help alongside the game plan and before advanced preparation', async () => {
     const { fresh, authority } = await createCareer();
     const state = fresh.save.delta;
     const intent = matchIntent(state, { kind:'ordinary', name:'Mia & Leo' })!;
     const onPlay = vi.fn();
-    const props = { state, intent, clubhouse:true, premiumProgram:true, canPauseAndLeave:true, onPlay };
+    const props = { state, intent, clubhouse:true, premiumProgram:true, canPauseAndLeave:true, onPlay,
+      nextSetLedger:<div data-testid="advanced-preparation">Detailed advanced preparation</div> };
     const marker = 'data-testid="wx-first-live-help"';
     const html = render(props);
     expect(html).toContain(marker);
     expect(html).toMatch(/<details[^>]*data-testid="wx-first-live-help"[^>]*>/);
     expect(html).not.toMatch(/<details[^>]*data-testid="wx-first-live-help"[^>]*open/);
-    expect(html.indexOf('data-testid="wx-play-now"')).toBeLessThan(html.indexOf(marker));
+    expect(html).toContain('data-testid="wx-play-now"');
+    expect(html.indexOf('data-testid="wx-plan-balanced"')).toBeLessThan(html.indexOf(marker));
+    expect(html.indexOf('data-testid="advanced-preparation"')).toBeGreaterThan(html.indexOf(marker));
     expect(html).toContain('New to Live? Quick guide');
     expect(render({ ...props, ru:true, t:tRu })).toContain('Первый сет на корте?');
     expect(render({ ...props, state:{ ...state, matchSeq:1 } })).not.toContain(marker);

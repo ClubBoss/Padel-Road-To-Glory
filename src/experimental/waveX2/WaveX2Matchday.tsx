@@ -24,7 +24,7 @@ import { arenaPlanRecall } from './arenaPlanRecall';
 import { arenaCupWinGoal } from './livingCareerProgress';
 import { angleAccess } from '../../lib/legacies/progression';
 import { MatchdayTrainingCommitment } from './MatchdayTrainingCommitment';
-import { revealFocusedReceivingSide } from './matchdayFocus';
+import { revealFocusedMatchdayControl } from './matchdayFocus';
 import { partnerPortrait } from './PlaytestKit';
 import { ChevronDown, ChevronRight, FastForward, Play, RotateCcw, Swords, Trophy, X } from 'lucide-react';
 import { meeting, recordedSets } from '../livingWorld7/worldModel';
@@ -602,6 +602,14 @@ export function WaveX2Matchday({
         !selection.elite && !tour && !state.trialPartner && state.cleared < FRONTIERS.length &&
         (draft ? draft.frontierIndex === state.cleared : live) ? true : undefined}
       data-venue-program={venueProgram || undefined}
+      onFocus={event => {
+        // Keep keyboard preparation visible above the existing action and Career rails.
+        const control = event.target;
+        if (control instanceof HTMLElement && control.matches('button:not(:disabled), summary, a[href]') &&
+          control.matches(':focus-visible') && !control.closest('dialog, .x2-dock-action')) {
+          revealFocusedMatchdayControl(control);
+        }
+      }}
       style={{ '--x2-match-bg': `url(${matchBackdrop})`,
         // The established hall remains visible on the same plane while new
         // venue art streams in; neither loading nor errors move the pairs.
@@ -700,6 +708,17 @@ export function WaveX2Matchday({
             </button>
           ))}
         </div>}
+        {firstLiveHelp && <details className="living-first-live-help" data-testid="wx-first-live-help">
+          <summary data-testid="wx-first-live-help-toggle">{t('New to Live? Quick guide', 'Первый сет на корте? Краткая подсказка')}</summary>
+          <ul data-testid="wx-first-live-help-body">
+            <li>{t('Let Auto play while you watch. On court, Manual is optional.',
+              'Начните с автоигры и наблюдайте. Ручное управление на корте необязательно.')}</li>
+            <li>{t('In a rally, a ball that bounces on the court and then off the glass can still be returned before its second bounce.',
+              'В розыгрыше мяч, отскочивший от корта, а затем от стекла, можно вернуть до второго отскока от корта.')}</li>
+            {showSessionNote && <li>{t('Pause and leave if you need a break. You can resume from the saved score.',
+              'Если нужно прерваться, поставьте сет на паузу и выйдите. Позже продолжите с сохранённого счёта.')}</li>}
+          </ul>
+        </details>}
         <p className="x2-small" id={living ? 'living-plan-hint' : undefined} aria-live={living ? 'polite' : undefined} data-testid={living ? 'wx-tactic-hint' : undefined}>{freshMatchup ? <>
           <strong>{t('Your pair', 'Ваша пара')}:</strong> {LIVE_PLAN_HINT[lang][displayPlan]}<br />
           <span data-testid="wx-live-pair-style">{otherPlan}</span>
@@ -841,10 +860,6 @@ export function WaveX2Matchday({
                 disabled={disabled || pending || invalid} aria-pressed={formation.side === side}
                 aria-label={receivingDiagram ? (side === 'left' ? t('Choose left receiving side', 'Выбрать приём слева')
                   : t('Choose right receiving side', 'Выбрать приём справа')) : undefined}
-                onFocus={event => {
-                  const control = event.currentTarget;
-                  if (control.matches(':focus-visible')) revealFocusedReceivingSide(control);
-                }}
                 onClick={() => formation.select(formation.side === side ? undefined : side)}>
                 {receivingDiagram
                   ? <span>{side === 'left' ? t('Left', 'Слева') : t('Right', 'Справа')}</span>
@@ -1068,17 +1083,6 @@ export function WaveX2Matchday({
           </>
         )}
       </div>
-      {firstLiveHelp && <details className="living-first-live-help" data-testid="wx-first-live-help">
-        <summary data-testid="wx-first-live-help-toggle">{t('New to Live? Quick guide', 'Первый сет на корте? Краткая подсказка')}</summary>
-        <ul data-testid="wx-first-live-help-body">
-          <li>{t('Let Auto play while you watch. On court, Manual is optional.',
-            'Начните с автоигры и наблюдайте. Ручное управление на корте необязательно.')}</li>
-          <li>{t('In a rally, a ball that bounces on the court and then off the glass can still be returned before its second bounce.',
-            'В розыгрыше мяч, отскочивший от корта, а затем от стекла, можно вернуть до второго отскока от корта.')}</li>
-          {showSessionNote && <li>{t('Pause and leave if you need a break. You can resume from the saved score.',
-            'Если нужно прерваться, поставьте сет на паузу и выйдите. Позже продолжите с сохранённого счёта.')}</li>}
-        </ul>
-      </details>}
       {draft && !finished && needsDiscardConfirmation && (
         <dialog ref={discardDialog} className="living-discard-set" data-testid="wx-discard-dialog"
           aria-labelledby="living-discard-title" aria-describedby="living-discard-note">

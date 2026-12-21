@@ -11,14 +11,14 @@ export function focusScrollCorrection(target: Band, visible: Band): number {
 }
 
 /** Read only the existing Matchday shell and scroll its actual scroll owner. */
-export function revealFocusedReceivingSide(control: HTMLButtonElement) {
+export function revealFocusedMatchdayControl(control: HTMLElement) {
   const doc = control.ownerDocument;
   const view = doc.defaultView;
   if (!view) return;
 
   // Let native focus scrolling settle first, and never pull focus back to a departed view.
   view.requestAnimationFrame(() => {
-    if (doc.activeElement !== control || control.disabled || !control.matches(':focus-visible')) return;
+    if (doc.activeElement !== control || control.matches(':disabled') || !control.matches(':focus-visible')) return;
     const match = control.closest('[data-testid="wx-matchday-view"]');
     const shell = match?.closest('.x2');
     if (!shell) return;
