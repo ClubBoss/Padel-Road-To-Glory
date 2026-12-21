@@ -1,3 +1,5 @@
+import { TECHNIQUE_PROFILE_V1, TECHNIQUE_REQUIREMENTS_V1, TECHNIQUE_ACTIVE_CAP_V1,
+  techniqueAdmittedV1, type TechniqueIdV1 } from '../../experimental/athleteMastery9/techniqueRegistryV1';
 import type { SportingSetup } from '../../experimental/livePractice/sportingSetup';
 
 export const axes=['power','agility','control','endurance'] as const;
@@ -9,6 +11,10 @@ export type RpgState=Readonly<{
   /** Integrated RPG candidate only (Air / Net Rush). Absent from every earlier save. */
   learnedNetRush?:true; activeNetRush?:true;
   flatDrivePilotV1?:1; flatDriveOrdinaryMatch?:string; learnedFlatDrive?:true; activeFlatDrive?:true;
+  techniqueProfileV1?:typeof TECHNIQUE_PROFILE_V1;
+  techniqueOrdinaryMatch?:string;
+  learnedTechniqueIdsV1?:readonly TechniqueIdV1[];
+  activeTechniqueIdsV1?:readonly TechniqueIdV1[];
 }>;
 const zero=()=>({power:0,agility:0,control:0,endurance:0});
 export const freshRpg=():RpgState=>({version:1,xp:0,ranks:zero(),effort:zero(),sets:0,earnedSets:[],claimedTraining:[],learnedAngle:false,activeAngle:false});
@@ -20,7 +26,7 @@ export const ELEMENT_TRAINING_EFFORT_CAP=90;
 export const canTrainElementAtCap=(s:RpgState)=>level(s)===thresholds.length;
 export const elementSessionAxis=(id:unknown):ElementTrainingAxis|undefined=>
   typeof id==='string' ? /^\d+:earth:[1-9]\d*:(power|agility|control)$/.exec(id)?.[1] as ElementTrainingAxis|undefined : undefined;
-export const availableSp=(s:RpgState)=>level(s)-axes.reduce((n,k)=>n+s.ranks[k],0)-Number(s.activeAngle)-Number(s.activeNetRush===true)-Number(s.activeFlatDrive===true);
+export const availableSp=(s:RpgState)=>level(s)-axes.reduce((n,k)=>n+s.ranks[k],0)-Number(s.activeAngle)-Number(s.activeNetRush===true)-Number(s.activeFlatDrive===true)-(s.techniqueProfileV1===TECHNIQUE_PROFILE_V1?(s.activeTechniqueIdsV1?.length??0):0);
 export function creditSet(s:RpgState,{id,won}:{id:string;won:boolean}):RpgState {
   if(!id||s.earnedSets.includes(id))return s;
   return {...s,xp:s.xp+(won?12:10),sets:s.sets+1,earnedSets:[...s.earnedSets,id]};
@@ -42,15 +48,46 @@ export function toggleFlatDrive(s:RpgState):RpgState {
   if(s.activeFlatDrive){const {activeFlatDrive:_off,...rest}=s;return rest;}
   return flatDriveAccess(s)&&s.learnedFlatDrive&&availableSp(s)>0?{...s,activeFlatDrive:true}:s;
 }
+export const techniqueProfileSignedOrdinary=(s:RpgState)=>s.techniqueProfileV1===TECHNIQUE_PROFILE_V1 &&
+  typeof s.techniqueOrdinaryMatch==='string' && s.earnedSets.includes(s.techniqueOrdinaryMatch);
+export const techniqueEquippedCountV1=(s:RpgState)=>Number(s.activeAngle)+Number(s.activeNetRush===true)+(s.activeTechniqueIdsV1?.length??0);
+const mayAddLegacyTechnique=(s:RpgState)=>s.techniqueProfileV1!==TECHNIQUE_PROFILE_V1 ||
+  techniqueProfileSignedOrdinary(s)&&techniqueEquippedCountV1(s)<TECHNIQUE_ACTIVE_CAP_V1;
+export const techniqueLearnedV1=(s:RpgState,id:TechniqueIdV1)=>id==='soft_angle'?s.learnedAngle:
+  id==='net_rush'?s.learnedNetRush===true:Boolean(s.learnedTechniqueIdsV1?.includes(id));
+export const techniqueEquippedV1=(s:RpgState,id:TechniqueIdV1)=>id==='soft_angle'?s.activeAngle:
+  id==='net_rush'?s.activeNetRush===true:Boolean(s.activeTechniqueIdsV1?.includes(id));
+export const techniqueAccessV1=(s:RpgState,id:TechniqueIdV1)=>techniqueProfileSignedOrdinary(s) && techniqueAdmittedV1(id) &&
+  (Object.entries(TECHNIQUE_REQUIREMENTS_V1[id]) as [Axis,number][]).every(([axis,min])=>permanentRank(s,axis)>=min);
+export function learnTechniqueV1(s:RpgState,id:TechniqueIdV1):RpgState {
+  if(!techniqueAccessV1(s,id)||techniqueLearnedV1(s,id))return s;
+  if(id==='soft_angle')return learnAngle(s);
+  if(id==='net_rush')return learnNetRush(s);
+  return {...s,learnedTechniqueIdsV1:[...(s.learnedTechniqueIdsV1??[]),id].sort()};
+}
+export function toggleTechniqueV1(s:RpgState,id:TechniqueIdV1):RpgState {
+  if(s.techniqueProfileV1!==TECHNIQUE_PROFILE_V1||!techniqueAdmittedV1(id))return s;
+  if(!techniqueEquippedV1(s,id)&&(!techniqueAccessV1(s,id)||!techniqueLearnedV1(s,id)||availableSp(s)<1||
+      techniqueEquippedCountV1(s)>=TECHNIQUE_ACTIVE_CAP_V1))return s;
+  if(id==='soft_angle')return toggleAngle(s);
+  if(id==='net_rush')return toggleNetRush(s);
+  if(s.activeTechniqueIdsV1?.includes(id)) {
+    const {activeTechniqueIdsV1,...rest}=s;
+    const next=activeTechniqueIdsV1.filter(x=>x!==id);
+    return next.length?{...rest,activeTechniqueIdsV1:next}:rest;
+  }
+  return {...s,activeTechniqueIdsV1:[...(s.activeTechniqueIdsV1??[]),id].sort()};
+}
+
 export const angleAccess=(s:RpgState)=>s.sets>0&&permanentRank(s,'control')>0;
-export const learnAngle=(s:RpgState):RpgState=>angleAccess(s)?{...s,learnedAngle:true}:s;
-export const toggleAngle=(s:RpgState):RpgState=>s.activeAngle||(angleAccess(s)&&s.learnedAngle&&availableSp(s)>0)?{...s,activeAngle:!s.activeAngle}:s;
+export const learnAngle=(s:RpgState):RpgState=>angleAccess(s)&&(s.techniqueProfileV1!==TECHNIQUE_PROFILE_V1||techniqueProfileSignedOrdinary(s))?{...s,learnedAngle:true}:s;
+export const toggleAngle=(s:RpgState):RpgState=>s.activeAngle||(angleAccess(s)&&s.learnedAngle&&availableSp(s)>0&&mayAddLegacyTechnique(s))?{...s,activeAngle:!s.activeAngle}:s;
 /** Air / Net Rush: the same earned budget as Soft Angle (one finished set, permanent Agility, then one refundable live point). */
 export const netRushAccess=(s:RpgState)=>s.sets>0&&permanentRank(s,'agility')>0;
-export const learnNetRush=(s:RpgState):RpgState=>netRushAccess(s)&&!s.learnedNetRush?{...s,learnedNetRush:true}:s;
+export const learnNetRush=(s:RpgState):RpgState=>netRushAccess(s)&&!s.learnedNetRush&&(s.techniqueProfileV1!==TECHNIQUE_PROFILE_V1||techniqueProfileSignedOrdinary(s))?{...s,learnedNetRush:true}:s;
 export function toggleNetRush(s:RpgState):RpgState{
   if(s.activeNetRush){const {activeNetRush:_off,...rest}=s;return rest;}
-  return netRushAccess(s)&&s.learnedNetRush&&availableSp(s)>0?{...s,activeNetRush:true}:s;
+  return netRushAccess(s)&&s.learnedNetRush&&availableSp(s)>0&&mayAddLegacyTechnique(s)?{...s,activeNetRush:true}:s;
 }
 /** Technique mastery (Integrated RPG v3): the permanent rank of the technique's element sets its tier.
  * Tier 1 from rank 1 (the learning gate), tier 2 from rank 3, tier 3 from rank 5. No separate mastery

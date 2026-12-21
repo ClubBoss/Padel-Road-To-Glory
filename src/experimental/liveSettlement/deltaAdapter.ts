@@ -1,9 +1,10 @@
+import { TECHNIQUE_PROFILE_V1, TECHNIQUE_IDS_V1, techniqueTierV1, type TechniqueLoadoutV1 } from '../athleteMastery9/techniqueRegistryV1';
 import { archiveModel, type ArchiveLoadout, type ArchiveProgress } from '../bplus/archive';
 import { alphaOutfitBonus } from '../bplus/alphaOutfits';
 import { masteryLoadoutBonus } from '../bplus/equipmentMastery';
 import { d23RivalPolicyForOrdinaryLive } from '../livePractice/d23RivalAdapter';
 import { BASE_RACKET_V1, isLiveRacketVariantV1, isRacketModelV2, racketVariantDelta, readRacketChoiceV1 } from '../bplus/racketChoiceV1';
-import { applyRpg, flatDriveAccess, masteryTier, permanentRank, type RpgState } from '../../lib/legacies/progression';
+import { applyRpg, flatDriveAccess, masteryTier, permanentRank, techniqueAccessV1, techniqueEquippedV1, techniqueLearnedV1, type RpgState } from '../../lib/legacies/progression';
 import { hasHeroMasteryMark, INTEGRATED_RPG_V5, isMasteredRpgMark, isNamedOrdinaryPair } from '../livePractice/heroMasteryV1';
 import { hasOpponentPolicyMark } from '../livePractice/opponentPolicyV1';
 import { CONVERGENCE_SCALE, isIntegratedRpgSetup, sportingSetupFromCareer, validHeroMasterySetup, validStaminaCareerSetup, validOpponentPolicySetup, type SportingSetup } from '../livePractice/sportingSetup';
@@ -69,6 +70,17 @@ export function preparedLiveSetup(s: DeltaState, rpg?: RpgState):SportingSetup|n
       ...projected, flatDrivePilotV1:1,
       progression:{...projected.progression,...(tier===undefined?{}:{flatDrive:tier})},
     } as SportingSetup; // The court donor independently declares and validates the frozen fields.
+  }
+  if (projected && rpg?.techniqueProfileV1===TECHNIQUE_PROFILE_V1 && !s.archive.equipmentMastery && projected.progression &&
+      !draft.champion && !projected.bo3Leg && !draft.a633CareerV1 && draft.staminaCareerV1===1 &&
+      draft.heroMasteryV1===INTEGRATED_RPG_V5 && !s.trialPartner && !s.sportResearch &&
+      draft.partnerId===s.athlete.selectedPartnerId && isNamedOrdinaryPair(draft.frontierIndex,draft.rivalName)) {
+    const active=[...TECHNIQUE_IDS_V1].sort().flatMap(id=>{
+      const tier=techniqueTierV1(id,axis=>permanentRank(rpg,axis));
+      return tier&&techniqueEquippedV1(rpg,id)&&techniqueLearnedV1(rpg,id)&&techniqueAccessV1(rpg,id)?[{id,tier}]:[];
+    });
+    const techniqueLoadoutV1:TechniqueLoadoutV1={profile:TECHNIQUE_PROFILE_V1,active};
+    projected={...projected,techniqueLoadoutV1} as SportingSetup;
   }
   const model = selectedLiveRacket(s,rpg,draft);
   if (projected && !model && s.archive.equipmentMastery && !draft.champion && !draft.a633CareerV1 &&

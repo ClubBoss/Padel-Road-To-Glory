@@ -1,3 +1,5 @@
+import { TECHNIQUE_PROFILE_V1, TECHNIQUE_ACTIVE_CAP_V1, techniqueAdmittedV1, type TechniqueIdV1 } from '../athleteMastery9/techniqueRegistryV1';
+import { techniqueAccessV1, techniqueEquippedCountV1, techniqueProfileSignedOrdinary } from '../../lib/legacies/progression';
 import { canTrainElementAtCap, elementSessionAxis } from '../../lib/legacies/progression';
 import { hasA633CareerMark } from '../livePractice/a633Career';
 import { hasStaminaCareerMark } from '../livePractice/unifiedStamina';
@@ -111,6 +113,27 @@ function flatDriveWitness(rpg: RpgState | undefined, record: LiveMatchRecord): s
     : undefined;
 }
 
+const techniqueRpgKeys=['techniqueProfileV1','techniqueOrdinaryMatch','learnedTechniqueIdsV1','activeTechniqueIdsV1'] as const;
+const hasTechniqueRpg=(rpg:unknown)=>Boolean(rpg && typeof rpg==='object' && techniqueRpgKeys.some(k=>Object.hasOwn(rpg,k)));
+const hasTechniqueSetup=(setup:unknown)=>Boolean(setup && typeof setup==='object' && Object.hasOwn(setup,'techniqueLoadoutV1'));
+function validTechniqueRpg(s:RpgState):boolean {
+  if(!hasTechniqueRpg(s))return true;
+  const validIds=(ids:unknown):ids is TechniqueIdV1[]=>Array.isArray(ids)&&ids.length>0&&
+    ids.every((id,i)=>id!=='soft_angle'&&id!=='net_rush'&&techniqueAdmittedV1(id)&&(i===0||ids[i-1]<id));
+  return !hasFlatDriveRpg(s)&&s.techniqueProfileV1===TECHNIQUE_PROFILE_V1&&
+    (!Object.hasOwn(s,'techniqueOrdinaryMatch')||
+      (typeof s.techniqueOrdinaryMatch==='string'&&/^[a-f0-9]{14}$/.test(s.techniqueOrdinaryMatch)&&techniqueProfileSignedOrdinary(s)))&&
+    (!s.learnedAngle||techniqueAccessV1(s,'soft_angle'))&&(!s.learnedNetRush||techniqueAccessV1(s,'net_rush'))&&
+    (!Object.hasOwn(s,'learnedTechniqueIdsV1')||(validIds(s.learnedTechniqueIdsV1)&&s.learnedTechniqueIdsV1.every(id=>techniqueAccessV1(s,id))))&&
+    (!Object.hasOwn(s,'activeTechniqueIdsV1')||(validIds(s.activeTechniqueIdsV1)&&s.activeTechniqueIdsV1.every(id=>s.learnedTechniqueIdsV1?.includes(id))))&&
+    techniqueEquippedCountV1(s)<=TECHNIQUE_ACTIVE_CAP_V1;
+}
+function techniqueWitness(rpg:RpgState|undefined,record:LiveMatchRecord):string|undefined {
+  return rpg?.techniqueProfileV1===TECHNIQUE_PROFILE_V1
+    ? rpg.techniqueOrdinaryMatch??(hasTechniqueSetup(record.setup)?record.matchId:undefined)
+    :undefined;
+}
+
 export function validRpg(s: RpgState | undefined): boolean {
   if (s === undefined) return true;
   const int = (x: unknown) => typeof x === 'number' && Number.isSafeInteger(x) && x >= 0;
@@ -121,7 +144,7 @@ export function validRpg(s: RpgState | undefined): boolean {
     typeof s.learnedAngle === 'boolean' && typeof s.activeAngle === 'boolean' &&
     (!s.activeAngle || s.learnedAngle && angleAccess(s)) &&
     (!Object.hasOwn(s,'learnedNetRush') || s.learnedNetRush === true) && (!Object.hasOwn(s,'activeNetRush') || s.activeNetRush === true) &&
-    (!s.activeNetRush || (s.learnedNetRush === true && netRushAccess(s))) && validFlatDriveRpg(s) && availableSp(s) >= 0);
+    (!s.activeNetRush || (s.learnedNetRush === true && netRushAccess(s))) && validFlatDriveRpg(s) && validTechniqueRpg(s) && availableSp(s) >= 0);
 }
 
 export const candidateIdentity = (delta: DeltaState) => String(delta.athlete.createdAtMs);
@@ -160,8 +183,9 @@ export function applyCandidateLive(save: CandidateSave, record: LiveMatchRecord,
   const archive = offerPermitted && save.delta.archive && next.archive
     ? awardRacketChoiceV1(save.delta.archive,next.archive,next.matchSeq,record.matchId,record.setup.heroMasteryV1 === INTEGRATED_RPG_V5 ? 2 : 1) : next.archive;
   const witness=flatDriveWitness(save.rpg,record);
+  const sharedWitness=techniqueWitness(save.rpg,record);
   return { ...save, delta: archive === next.archive ? next : {...next,archive}, reservation: null, interrupted: null,
-    ...(save.rpg ? {rpg: {...creditSet(save.rpg, {id: record.matchId, won: outcome.winner === 'near'}), ...(witness?{flatDriveOrdinaryMatch:witness}:{})}} : {}),
+    ...(save.rpg ? {rpg: {...creditSet(save.rpg, {id: record.matchId, won: outcome.winner === 'near'}), ...(witness?{flatDriveOrdinaryMatch:witness}:{}), ...(sharedWitness?{techniqueOrdinaryMatch:sharedWitness}:{})}} : {}),
     result: { source: 'live', record, preparation, ...(save.rpg ? { preparationRpg: save.rpg } : {}), receipt: makeReceipt(save.delta, next, record, preparation, save.reservation) } };
 }
 
@@ -348,8 +372,13 @@ export const hasRawFlatDrivePilot=(raw:string)=>{
   return [parsed?.rpg,parsed?.result?.preparationRpg].some(hasFlatDriveRpg) ||
     [parsed?.result?.record?.setup,parsed?.interrupted?.finished?.setup].some(hasFlatDriveSetup);
 };
+export const hasRawTechniqueMastery=(raw:string)=>{
+  const parsed=rawPayload(raw);
+  return [parsed?.rpg,parsed?.result?.preparationRpg].some(hasTechniqueRpg) ||
+    [parsed?.result?.record?.setup,parsed?.interrupted?.finished?.setup].some(hasTechniqueSetup);
+};
 export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCrownMastery = false, allowA633Career = false,
-  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false): CandidateSave | null {
+  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false): CandidateSave | null {
   try {
     const { payload, checksum } = JSON.parse(raw);
     if (typeof payload !== 'string' || computeChecksum(payload) !== checksum) return null;
@@ -367,6 +396,11 @@ export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCr
     if (misplacedOpponentPolicy(parsed) || hasHeroMasteryMark(parsed) || hasHeroMasteryMark(parsed?.interrupted) || hasHeroMasteryMark(parsed?.result)) return null;
     if (parsed.schema !== 'padel.disposable-career' || parsed.version !== 1 || typeof parsed.delta !== 'string') return null;
     const result: SavedResult | null = parsed.result;
+    if(allowFlatDrive&&allowTechniqueMastery)return null;
+    const sharedActive=allowTechniqueMastery&&allowStaminaCareer&&allowCrownMastery&&!allowA633Career&&!allowElementTraining&&!allowEquipmentMastery;
+    if (sharedActive ? parsed.rpg?.techniqueProfileV1!==TECHNIQUE_PROFILE_V1 : hasRawTechniqueMastery(raw)) return null;
+    if(result?.source==='live'&&sharedActive&&(result.preparationRpg?.techniqueProfileV1!==TECHNIQUE_PROFILE_V1 ||
+        parsed.rpg?.techniqueOrdinaryMatch!==techniqueWitness(result.preparationRpg,result.record)))return null;
     const flatDriveActive=allowFlatDrive && allowStaminaCareer && allowCrownMastery && !allowA633Career && !allowElementTraining && !allowEquipmentMastery;
     if (flatDriveActive ? parsed.rpg?.flatDrivePilotV1!==1 : hasRawFlatDrivePilot(raw)) return null;
     if (result?.source==='live' && flatDriveActive &&

@@ -6,5 +6,5 @@ export function flatDrivePilotEnabled(path:string, host:string, query:URLSearchP
     const values=query.getAll(flag);
     if (values.length !== 1 || values[0] !== '1') return false;
   }
-  return ['a633Career1','elementTraining1','equipment-mastery','outfitStyles1','outfitPacing2'].every(flag=>!query.has(flag));
+  return ['a633Career1','elementTraining1','equipment-mastery','outfitStyles1','outfitPacing2','techniqueMastery1'].every(flag=>!query.has(flag));
 }

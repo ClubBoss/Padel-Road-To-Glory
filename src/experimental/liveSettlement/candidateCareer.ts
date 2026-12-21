@@ -1,3 +1,5 @@
+import { TECHNIQUE_PROFILE_V1, techniqueAdmittedV1, type TechniqueIdV1 } from '../athleteMastery9/techniqueRegistryV1';
+import { learnTechniqueV1, toggleTechniqueV1 } from '../../lib/legacies/progression';
 import { learnFlatDrive, toggleFlatDrive } from '../../lib/legacies/progression';
 import { hasStaminaCareerMark } from '../livePractice/unifiedStamina';
 import { chooseRacketV1, hasLiveRacketVariantV1, type RacketModelChoiceV1, type RacketReviewV1 } from '../bplus/racketChoiceV1';
@@ -20,7 +22,7 @@ import { createArchiveCareer } from '../v10g/sportFirst';
 import { startHomeProgram } from '../v10c/development';
 import { advanceDelta, type DeltaAdvanceOptions, DELTA_PLANS, lockDeltaTactic, postCrownOrdinaryLivePair, prepareDeltaMatch, settleDeltaMatch, startDeltaTour, cancelDeltaTour, type DeltaState, type DeltaTourFormat } from '../w19/deltaEngine';
 import { deserializeDelta } from '../w19/deltaStorage';
-import { applyCandidateLive, candidateTrialPartner, CANDIDATE_SLOT, decodeCandidate, encodeCandidate, hasRawOpponentPolicy, hasRawOpponentDraft, hasRawHeroDraft, hasRawHeroMastery, hasRawRacketChoice, hasRawStaminaCareer, hasRawCrownMastery, hasRawElementTraining, hasRawEquipmentMastery, hasRawFlatDrivePilot, wrapCandidate } from './candidateSave';
+import { applyCandidateLive, candidateTrialPartner, CANDIDATE_SLOT, decodeCandidate, encodeCandidate, hasRawOpponentPolicy, hasRawOpponentDraft, hasRawHeroDraft, hasRawHeroMastery, hasRawRacketChoice, hasRawStaminaCareer, hasRawCrownMastery, hasRawElementTraining, hasRawEquipmentMastery, hasRawFlatDrivePilot, hasRawTechniqueMastery, wrapCandidate } from './candidateSave';
 import type { CandidateSave } from './candidateSave';
 import type { CareerAuthority, CareerRow } from './authority';
 import { boundLiveSetup, preparedLiveSetup } from './deltaAdapter';
@@ -41,6 +43,7 @@ export type LiveMatchRecipeAction = {
 };
 
 export type CandidateAction =
+  | {type:'learn-technique-v1'|'toggle-technique-v1'; id:TechniqueIdV1}
   | {type:'learn-flat-drive' | 'toggle-flat-drive'}
   | LiveMatchRecipeAction
   | {type:'crown-mastery-start'}
@@ -106,6 +109,11 @@ function advance(save: CandidateSave, now: number, progression?: CandidateProgre
 /** The single time-advance step (exported for tests and engine-only pacing fixtures). */
 export const advanceCandidate = (save:CandidateSave,now:number,progression?:CandidateProgression) => advance(save,now,progression);
 
+function techniqueWriteLocked(save:CandidateSave):boolean {
+  const s=save.delta;
+  return Boolean(s.draft || save.reservation!==null || save.interrupted ||
+    s.tour?.active || s.trialPartner || s.sportResearch || save.crownSeries?.active);
+}
 function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: number, heroMasteryEnabled = false, rivalPlacementEnabled = false, integratedRpg = false, integratedDepthPilot = false, staminaCareer = false, a633Career = false, elementTraining = false): CandidateSave | null {
   const s = save.delta;
   const integratedMark = integratedDepthPilot ? INTEGRATED_RPG_V5 : INTEGRATED_RPG_V4;
@@ -128,6 +136,7 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
     case 'learn-angle':
     case 'toggle-angle': {
       if (!save.rpg || s.draft) return null;
+      if (action.type!=='allocate' && save.rpg.techniqueProfileV1===TECHNIQUE_PROFILE_V1 && techniqueWriteLocked(save)) return null;
       const rpg = action.type === 'allocate' ? allocate(save.rpg, action.axis) :
         action.type === 'learn-angle' ? learnAngle(save.rpg) : toggleAngle(save.rpg);
       return rpg === save.rpg ? null : { ...save, rpg };
@@ -135,8 +144,15 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
     case 'learn-net-rush':
     case 'toggle-net-rush': {
       if (!integratedRpg || !save.rpg || s.draft) return null;
+      if (save.rpg.techniqueProfileV1===TECHNIQUE_PROFILE_V1 && techniqueWriteLocked(save)) return null;
       const rpg = action.type === 'learn-net-rush' ? learnNetRush(save.rpg) : toggleNetRush(save.rpg);
       return rpg === save.rpg ? null : { ...save, rpg };
+    }
+    case 'learn-technique-v1':
+    case 'toggle-technique-v1': {
+      if (save.rpg?.techniqueProfileV1!==TECHNIQUE_PROFILE_V1 || techniqueWriteLocked(save) || !techniqueAdmittedV1(action.id)) return null;
+      const rpg=action.type==='learn-technique-v1'?learnTechniqueV1(save.rpg,action.id):toggleTechniqueV1(save.rpg,action.id);
+      return rpg===save.rpg?null:{...save,rpg};
     }
     case 'learn-flat-drive':
     case 'toggle-flat-drive': {
@@ -201,6 +217,7 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
     case 'apply-live-specialization': {
       if (!save.rpg || save.reservation !== null || !canOpenCrownMastery(save) ||
           (action.technique !== 'angle' && action.technique !== 'rush')) return null;
+      if (save.rpg.techniqueProfileV1===TECHNIQUE_PROFILE_V1 && techniqueWriteLocked(save)) return null;
       const fluent = save.crownMastery?.career === save.identity &&
         Boolean(save.crownMastery.disciplines?.some(proof=>proof.technique===action.technique));
       const rpg = applyLiveSpecialization(save.rpg,action.technique,fluent);
@@ -297,7 +314,7 @@ export class CandidateCareer {
   constructor(private readonly authority: CareerAuthority, private readonly convergence = false, private readonly strictLive = false,
     private readonly extension?: CandidateExtension, private readonly allowCourtSide = false,
     private readonly allowPointPlans = false,
-    private readonly outcomes: Readonly<{ crownSeries?: boolean; liveChangeover?: boolean; signedTrial?: boolean; heroMasteryV1?: boolean; rivalPlacementV1?: boolean; racketChoiceV1?: boolean; integratedRpgV1?: boolean; integratedDepthPilot?: boolean; staminaCareer?: boolean; crownMastery?: boolean; a633Career?: boolean; elementTrainingV1?:boolean; equipmentMastery?:boolean; outfitStyles?:boolean; outfitPacing?:boolean; flatDrivePilot?:boolean }> = {}) {}
+    private readonly outcomes: Readonly<{ crownSeries?: boolean; liveChangeover?: boolean; signedTrial?: boolean; heroMasteryV1?: boolean; rivalPlacementV1?: boolean; racketChoiceV1?: boolean; integratedRpgV1?: boolean; integratedDepthPilot?: boolean; staminaCareer?: boolean; crownMastery?: boolean; a633Career?: boolean; elementTrainingV1?:boolean; equipmentMastery?:boolean; outfitStyles?:boolean; outfitPacing?:boolean; flatDrivePilot?:boolean; techniqueMastery?:boolean }> = {}) {}
 
   private advanced(save: CandidateSave, now: number): CandidateSave {
     const next = advance(save, now, this.extension?.progression?.(save),this.elementTrainingPilot);
@@ -339,7 +356,8 @@ export class CandidateCareer {
     const initial=createArchiveCareer(now, 'sport-stable');
     const save = wrapCandidate(this.equipmentMasteryPilot ? initEquipmentMastery(initial,this.outfitStylePilot,this.outfitPacingPilot) : initial);
     const rpg = freshRpg();
-    const base = this.convergence ? { ...save, rpg: this.flatDrivePilot ? {...rpg,flatDrivePilotV1:1 as const} : rpg } : save;
+    const base = this.convergence ? { ...save, rpg: this.flatDrivePilot ? {...rpg,flatDrivePilotV1:1 as const} :
+      this.techniqueMasteryPilot ? {...rpg,techniqueProfileV1:TECHNIQUE_PROFILE_V1} : rpg } : save;
     return this.extension?.prepareInitial ? this.extension.prepareInitial(base) : base;
   }
 
@@ -375,8 +393,10 @@ export class CandidateCareer {
 
   private get outfitPacingPilot(){return Boolean(this.outfitStylePilot && this.outcomes.outfitPacing);}
   private get outfitStylePilot(){return Boolean(this.equipmentMasteryPilot && this.outcomes.outfitStyles);}
+  private get techniqueMasteryPilot(){return Boolean(this.masteryPilot && !this.a633Pilot && !this.elementTrainingPilot &&
+    !this.equipmentMasteryPilot && !this.outcomes.flatDrivePilot && this.outcomes.techniqueMastery);}
   private get flatDrivePilot(){return Boolean(this.masteryPilot && !this.a633Pilot && !this.elementTrainingPilot &&
-    !this.equipmentMasteryPilot && this.outcomes.flatDrivePilot);}
+    !this.equipmentMasteryPilot && !this.outcomes.techniqueMastery && this.outcomes.flatDrivePilot);}
   private get equipmentMasteryPilot(){return Boolean(this.masteryPilot && !this.a633Pilot && !this.elementTrainingPilot && this.outcomes.equipmentMastery);}
   private get masteryPilot() { return Boolean(this.staminaPilot && this.outcomes.crownMastery); }
 
@@ -385,7 +405,7 @@ export class CandidateCareer {
   private get elementTrainingPilot() { return Boolean(this.masteryPilot && !this.a633Pilot && this.outcomes.elementTrainingV1); }
 
   private decodeRow(row: CareerRow): CandidateSnapshot {
-    const save = decodeCandidate(row.payload,this.staminaPilot,this.masteryPilot,this.a633Pilot,this.elementTrainingPilot,this.equipmentMasteryPilot,this.outfitStylePilot,this.outfitPacingPilot,this.flatDrivePilot);
+    const save = decodeCandidate(row.payload,this.staminaPilot,this.masteryPilot,this.a633Pilot,this.elementTrainingPilot,this.equipmentMasteryPilot,this.outfitStylePilot,this.outfitPacingPilot,this.flatDrivePilot,this.techniqueMasteryPilot);
     if (!save || !this.acceptsChangeover(save) || this.extension?.incompatible?.(save) || Boolean(save.rpg) !== this.convergence)
       throw new Error('disposable career could not be verified');
     return { row, save };
@@ -440,6 +460,7 @@ export class CandidateCareer {
 
   async writeSnapshot(snapshot: CandidateSnapshot, action: CandidateAction, now?: number):
     Promise<{ status: 'applied'; snapshot: CandidateSnapshot } | { status: Exclude<CandidateWrite, 'applied'> }> {
+    if ((action.type === 'learn-technique-v1' || action.type === 'toggle-technique-v1') && !this.techniqueMasteryPilot) return {status:'rejected'};
     if ((action.type === 'learn-flat-drive' || action.type === 'toggle-flat-drive') && !this.flatDrivePilot) return {status:'rejected'};
     if (action.type === 'apply-live-match-recipe') return this.applyLiveMatchRecipe(snapshot, action);
     if ((action.type === 'crown-mastery-start' || action.type === 'apply-live-specialization') && !this.masteryPilot) return { status: 'rejected' };
@@ -503,7 +524,7 @@ export class CandidateCareer {
     const current = await this.authority.read(CANDIDATE_SLOT).catch(() => undefined);
     if (!current) return 'unavailable';
     if (current.rev !== expectedRev) return 'stale';
-    const old = decodeCandidate(current.payload,this.staminaPilot,this.masteryPilot,this.a633Pilot,this.elementTrainingPilot,this.equipmentMasteryPilot,this.outfitStylePilot,this.outfitPacingPilot,this.flatDrivePilot);
+    const old = decodeCandidate(current.payload,this.staminaPilot,this.masteryPilot,this.a633Pilot,this.elementTrainingPilot,this.equipmentMasteryPilot,this.outfitStylePilot,this.outfitPacingPilot,this.flatDrivePilot,this.techniqueMasteryPilot);
     if (!old && (hasRawLiveChangeover(current.payload) || hasRawOpponentPolicy(current.payload) || hasRawHeroMastery(current.payload) || hasRawRacketChoice(current.payload) || hasRawStaminaCareer(current.payload) || hasRawCrownMastery(current.payload) || hasRawElementTraining(current.payload) || hasRawEquipmentMastery(current.payload))) return 'rejected';
     if (old && (!this.acceptsChangeover(old) || this.extension?.incompatible?.(old))) return 'rejected';
     const oldIdentity = Number(old?.identity) || 0;
@@ -513,7 +534,7 @@ export class CandidateCareer {
   async recoverCorrupt(now = Date.now()): Promise<CandidateWrite> {
     const row = await this.authority.read(CANDIDATE_SLOT).catch(() => undefined);
     if (!row) return 'unavailable';
-    if (hasRawLiveChangeover(row.payload) || hasRawOpponentPolicy(row.payload) || hasRawHeroMastery(row.payload) || hasRawRacketChoice(row.payload) || hasRawStaminaCareer(row.payload) || hasRawCrownMastery(row.payload) || hasRawElementTraining(row.payload) || hasRawEquipmentMastery(row.payload) || hasRawFlatDrivePilot(row.payload) || decodeCandidate(row.payload,this.staminaPilot,this.masteryPilot,this.a633Pilot,this.elementTrainingPilot,this.equipmentMasteryPilot,this.outfitStylePilot,this.outfitPacingPilot,this.flatDrivePilot)) return 'rejected';
+    if (hasRawLiveChangeover(row.payload) || hasRawOpponentPolicy(row.payload) || hasRawHeroMastery(row.payload) || hasRawRacketChoice(row.payload) || hasRawStaminaCareer(row.payload) || hasRawCrownMastery(row.payload) || hasRawElementTraining(row.payload) || hasRawEquipmentMastery(row.payload) || hasRawFlatDrivePilot(row.payload) || hasRawTechniqueMastery(row.payload) || decodeCandidate(row.payload,this.staminaPilot,this.masteryPilot,this.a633Pilot,this.elementTrainingPilot,this.equipmentMasteryPilot,this.outfitStylePilot,this.outfitPacingPilot,this.flatDrivePilot,this.techniqueMasteryPilot)) return 'rejected';
     return this.commit(row.rev, encodeCandidate(this.initial(now)));
   }
 
@@ -531,7 +552,7 @@ export class CandidateCareer {
         // The envelope contains a serialized Delta, not the decoded host the
         // economy compatibility check needs.
         if (this.extension?.incompatible) {
-          const save = decodeCandidate(raw,this.staminaPilot,this.masteryPilot,this.a633Pilot,this.elementTrainingPilot,this.equipmentMasteryPilot,this.outfitStylePilot,this.outfitPacingPilot,this.flatDrivePilot);
+          const save = decodeCandidate(raw,this.staminaPilot,this.masteryPilot,this.a633Pilot,this.elementTrainingPilot,this.equipmentMasteryPilot,this.outfitStylePilot,this.outfitPacingPilot,this.flatDrivePilot,this.techniqueMasteryPilot);
           if (!save || this.extension.incompatible(save)) return false;
         }
         const result = payload.result;
@@ -542,7 +563,7 @@ export class CandidateCareer {
           result.receipt?.reservation === reservation && result.receipt?.matchId === record.matchId);
       },
       mutate: (verifiedRecord, outcome, points) => raw => {
-        const save = decodeCandidate(raw,this.staminaPilot,this.masteryPilot,this.a633Pilot,this.elementTrainingPilot,this.equipmentMasteryPilot,this.outfitStylePilot,this.outfitPacingPilot,this.flatDrivePilot);
+        const save = decodeCandidate(raw,this.staminaPilot,this.masteryPilot,this.a633Pilot,this.elementTrainingPilot,this.equipmentMasteryPilot,this.outfitStylePilot,this.outfitPacingPilot,this.flatDrivePilot,this.techniqueMasteryPilot);
         if (!save) throw new Error('invalid disposable career');
         if (save.result?.source === 'live' && save.result.receipt.matchId === verifiedRecord.matchId) return { reject: 'already' };
         const progressed = now === undefined ? save : this.advanced(save, now);
