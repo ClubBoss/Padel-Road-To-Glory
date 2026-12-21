@@ -108,6 +108,21 @@ function LateTacticalDetail({facts,actions,ru,t}: {
 }) {
   const plan=(id:MatchPlan)=>PLAN_LABELS[ru?'ru':'en'][id];
   const compareGlassKit = facts.athleteGlassReturns > 0 && actions.glassKitAvailable === true;
+  const exchange = facts.rivalExchange;
+  const returner = exchange && exchange.reply!=='unreturned'
+    ? exchange.returner==='mateo' ? facts.partner : t('You', 'Вы') : undefined;
+  const exchangeText = exchange ? exchange.shot==='pressure_lob'
+    ? exchange.reply==='unreturned'
+      ? t(`Point ${exchange.point}: The rivals’ lob reached your back glass and bounced twice before a return.`,
+          `Очко ${exchange.point}: свеча соперников дошла до заднего стекла и дважды отскочила без ответа.`)
+      : t(`Point ${exchange.point}: The rivals lobbed; back-glass return by ${returner}.`,
+          `Очко ${exchange.point}: после свечи соперников мяч от заднего стекла вернул игрок: ${returner}.`)
+    : exchange.reply==='unreturned'
+      ? t(`Point ${exchange.point}: Their volley landed in your front half and bounced twice before a return.`,
+          `Очко ${exchange.point}: удар соперников с лёта приземлился в передней половине вашей стороны и остался без ответа.`)
+      : t(`Point ${exchange.point}: Their volley landed in your front half; return by ${returner}.`,
+          `Очко ${exchange.point}: удар соперников с лёта в переднюю половину вашей стороны вернул игрок: ${returner}.`)
+    : undefined;
   return <section data-testid="post-crown-tactical-detail">
     <strong>{t('Tactical review · this set', 'Тактический разбор · этот сет')}</strong>
     {(facts.openingPlan || facts.side || facts.racketProfile) && <p>
@@ -121,7 +136,8 @@ function LateTacticalDetail({facts,actions,ru,t}: {
     </p>}
     <p>{t(`Pair volleys: ${facts.ownVolleys} · glass contacts: ${facts.ownGlassReturns} (${facts.partner}: ${facts.partnerGlassReturns})`,
       `Удары с лёта пары: ${facts.ownVolleys} · от стекла: ${facts.ownGlassReturns} (${facts.partner}: ${facts.partnerGlassReturns})`)}</p>
-    {(facts.rivalLobs>0 || facts.rivalShortVolleys>0) && <p>
+    {exchangeText && <p data-testid="post-crown-rival-exchange">{exchangeText}</p>}
+    {!exchangeText && (facts.rivalLobs>0 || facts.rivalShortVolleys>0) && <p>
       {t(`Rivals · lobs: ${facts.rivalLobs} · short volleys: ${facts.rivalShortVolleys}`,
         `Соперники · свечи: ${facts.rivalLobs} · короткие удары с лёта: ${facts.rivalShortVolleys}`)}</p>}
     {facts.netRush>0 && <p>{t(`Net Rush contacts: ${facts.netRush}`,`Рывок к сетке: применений ${facts.netRush}`)}</p>}

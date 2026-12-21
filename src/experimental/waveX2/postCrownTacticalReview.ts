@@ -1,4 +1,5 @@
 import { createKitFitting, kitFittingPreview, kitFittingSlots } from './kitFitting';
+import { COURT_WORLD } from '../integratedMatch/courtProjection';
 import type { CourtSide } from '../../core/types';
 import { crownMentorPreparation, type CrownMentorVisit } from '../livingWorld7/crownMentorPreparation';
 import { matchIntent } from './waveX2Model';
@@ -45,6 +46,49 @@ export function resultMentorLessons(state:DeltaState,reward:ReceiptFact,record:L
 
 type DetailSetup = Pick<SportingSetup,'styles'|'courtSideV1'|'racketVariantV1'|'athletes'>;
 
+type RivalExchange = {point:number;shot:'pressure_lob'|'front_corner'} &
+  ({reply:'rear_glass'|'returned';returner:'alex'|'mateo'} | {reply:'unreturned'});
+
+/** One ordered opponent choice and its immediate consequence in the same scored point. */
+function firstRivalExchange(points:readonly LivePoint[]):RivalExchange|undefined {
+  for (const [p,{events,result}] of points.entries()) {
+    for (const [i,shot] of events.entries()) {
+      if (shot.kind!=='stroke' || (shot.actor!=='mia' && shot.actor!=='leo') || shot.incoming<=0) continue;
+      const lob = shot.rivalDecision==='pressure_lob' && shot.action==='lob';
+      const short = shot.rivalDecision==='front_corner' && (shot.action==='volley_fh' || shot.action==='volley_bh');
+      if (!lob && !short) continue;
+      const observed = {point:p+1,shot:lob ? 'pressure_lob' as const : 'front_corner' as const};
+      let bounces=0, rear=false;
+      for (let j=i+1;j<events.length;j++) {
+        const event=events[j]!;
+        if (event.kind==='surface') {
+          // Omit ambiguous tapes and wrong-side or illegal first surfaces.
+          if (event.team!=='near') break;
+          if (event.surface==='floor') {
+            if (bounces===0 && short && event.z>COURT_WORLD.HALF_L/2) break;
+            bounces++;
+          } else if (event.surface==='glass' && bounces===1) {
+            if (event.wall==='rear_near') rear=true;
+          } else break;
+        } else if (event.kind==='stroke') {
+          const returner=event.actor;
+          if (bounces===1 && (returner==='alex' || returner==='mateo') && event.incoming>0 &&
+              (lob ? rear && event.offGlass : !event.offGlass))
+            return {...observed,reply:lob ? 'rear_glass' : 'returned',returner};
+          break;
+        } else if (event.kind==='point') {
+          if (bounces===2 && (!lob || rear) && event.reason==='second_bounce' &&
+              result.reason===event.reason && event.winner==='far' && result.winner==='far' &&
+              event.terminal?.kind==='winner' && event.terminal.team==='far' &&
+              event.terminal.actor===shot.actor && event.terminal.action===shot.action)
+            return {...observed,reply:'unreturned'};
+          break;
+        }
+      }
+    }
+  }
+}
+
 /** Describes resolved replay events, never present-day kit or comparative strength. */
 export function projectLateTacticalReview(setup: DetailSetup, points: readonly LivePoint[], changeoverPlan?: MatchPlan,
   read: LiveSetReadout = summarizeLivePoints(points)) {
@@ -67,6 +111,7 @@ export function projectLateTacticalReview(setup: DetailSetup, points: readonly L
       : setup.racketVariantV1 === POWER_RACKET_V2 ? 'power' as const : undefined,
     ownVolleys, athleteGlassReturns, partnerGlassReturns, ownGlassReturns: read.near.glassReturns,
     rivalLobs: read.far.lobs, rivalShortVolleys: read.far.frontCorners,
+    rivalExchange:firstRivalExchange(points),
     netRush: read.near.netRushes, netRushPoint, airPlayable, focus,
   };
 }

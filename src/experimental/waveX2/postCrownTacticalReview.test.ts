@@ -119,3 +119,28 @@ it('projects one owned Control accessory for review, without replacing the equip
   expect(glassContactKitFitting({...state,draft:{} as NonNullable<typeof state.draft>})).toBeUndefined();
   expect(glassContactKitFitting({...state,archive:{...state.archive,owned:['1:racket:rare','4:racket:rare','1:overgrip:common']}})).toBeUndefined();
 });
+
+it('connects a rival choice to only its immediate verified return or point-ending bounce', () => {
+  const rival: PracticeEvent = {...hit, tick:42, actor:'mia', action:'lob', rivalDecision:'pressure_lob'};
+  const bounce: PracticeEvent = {...finish, tick:46, team:'near',z:8.6};
+  const pane: PracticeEvent = {...bounce,tick:49,surface:'glass',wall:'rear_near'};
+  const reply: PracticeEvent = {...glass,tick:55};
+  expect(projectLateTacticalReview(setup, [
+    ...points([hit]), ...points([rival,bounce,pane,reply]),
+  ]).rivalExchange).toEqual({point:2,shot:'pressure_lob',reply:'rear_glass',returner:'mateo'});
+  const short = {...rival, action:'volley_fh' as const, rivalDecision:'front_corner' as const};
+  const last: PracticeEvent = {kind:'point',tick:75,winner:'far',reason:'second_bounce',
+    terminal:{kind:'winner',team:'far',actor:'mia',action:'volley_fh'}};
+  expect(projectLateTacticalReview(setup, [{events:[short,{...bounce,z:2.2},{...bounce,tick:75,z:3.5},last],
+    result:{winner:'far',reason:'second_bounce'}}]).rivalExchange).toEqual({
+    point:1,shot:'front_corner',reply:'unreturned',
+  });
+  for (const events of [
+    [rival,pane,bounce,reply], // glass before a lawful floor bounce
+    [rival,bounce,reply], // unsupported glass claim
+    [rival,bounce,{...rival,tick:50,rivalDecision:undefined},reply],
+    [{...rival,action:'forehand' as const},bounce,pane,reply],
+    [{...rival,incoming:0},bounce,pane,reply], // never a serve
+    [short,{...bounce,z:7},{...bounce,tick:75},last], // chosen short, didn't land short
+  ]) expect(projectLateTacticalReview(setup,points(events)).rivalExchange).toBeUndefined();
+});
