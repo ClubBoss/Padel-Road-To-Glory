@@ -10,6 +10,9 @@ export type TechniqueLoadoutV1 = Readonly<{
   active: readonly Readonly<{id: TechniqueIdV1; tier: TechniqueTierV1}>[];
 }>;
 export const TECHNIQUE_ACTIVE_CAP_V1 = 3;
+// Candidates whose controlled legal contacts made the reply materially easier
+// remain design entries only. They may not be learned, equipped, or replayed.
+export const TECHNIQUE_ADMITTED_IDS_V1 = ['flat_drive','glass_counter','net_rush','overhead_finish','soft_angle'] as const satisfies readonly TechniqueIdV1[];
 export const TECHNIQUE_REQUIREMENTS_V1 = {
   flat_drive: {power:2}, glass_counter: {agility:2,endurance:2},
   net_rush: {agility:1}, overhead_finish: {power:2,agility:2},
@@ -17,7 +20,7 @@ export const TECHNIQUE_REQUIREMENTS_V1 = {
 } as const satisfies Readonly<Record<TechniqueIdV1,Readonly<Partial<Record<TechniqueRankAxisV1,number>>>>>;
 
 export function techniqueAdmittedV1(id: unknown): id is TechniqueIdV1 {
-  return typeof id==='string' && (TECHNIQUE_IDS_V1 as readonly string[]).includes(id);
+  return typeof id==='string' && (TECHNIQUE_ADMITTED_IDS_V1 as readonly string[]).includes(id);
 }
 
 /** No bonuses, item rarity, match mode or UI values may qualify a permanent rank. */
