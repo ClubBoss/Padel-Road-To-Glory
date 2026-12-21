@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { allocate, creditSet, freshRpg, learnNetRush, toggleNetRush, type RpgState } from '../../lib/legacies/progression';
+import { allocate, creditSet, freshRpg, learnAngle, learnNetRush, toggleAngle, toggleNetRush, type RpgState } from '../../lib/legacies/progression';
 import { incExtension } from '../incrementalV02/extension';
 import { setupBuilds, CONVERGENCE_SCALE, physicalExecutionOf } from '../livePractice/sportingSetup';
 import { DELTA_ARENA_EVENTS, deltaFrontier, deltaTourAllowedPlans, deltaTourFeatured, lockDeltaTactic, prepareDeltaMatch, startDeltaTour } from '../w19/deltaEngine';
@@ -1233,5 +1233,44 @@ it('offers equipped Net Rush practice only on the exact local ready Crown Net Pr
       expect(render(props,equipped)).not.toContain(practice);
     }
   } finally { vi.unstubAllGlobals(); }
+  expect(await authority.read(fresh.row.careerId)).toEqual(fresh.row);
+});
+
+it('reads a Crown Live plan with the actual earned technique and first return role, without preparing or promising contact', async () => {
+  const {fresh,authority}=await createCareer();
+  const state={...fresh.save.delta,cleared:4,titles:4,matchSeq:5,localWins:0};
+  const earned=[1,2,3,4,5].reduce((s,id)=>creditSet(s,{id:String(id),won:false}),freshRpg());
+  const rush=toggleNetRush(learnNetRush([1,2,3].reduce(s=>allocate(s,'agility'),earned)));
+  const angle=toggleAngle(learnAngle(allocate(earned,'control')));
+  const selected=matchIntent(state,{kind:'ordinary',name:'Santi & Clara'},true)!;
+  const other=matchIntent(state,{kind:'ordinary',name:'Bruno & Alba'},true)!;
+  const onPlay=vi.fn(), onStartLive=vi.fn();
+  const props={state,intent:selected,clubhouse:true,premiumProgram:true,integratedSporting:true,onPlay,onStartLive};
+  const cue='data-testid="wx-crown-equipped-technique"';
+  const santi=render(props,rush), bruno=render({...props,intent:other},rush);
+  expect(santi).toContain('volleys and smashes on any short lob');
+  expect(bruno).toContain('front-corner volleys');
+  expect(santi).toContain(cue);
+  expect(santi).toContain('Net Rush II');
+  expect(santi).toContain('only while both rivals stay back');
+  expect(santi).toContain('First return position in their service games: Mateo');
+  expect(render({...props,formation:{side:'left',select:noop}},rush)).toContain('First return position in their service games: You');
+  const safe=render({...props,plan:'patient_defense'},rush);
+  expect(safe).toContain('placement duels');
+  expect(safe).toContain('A deeper start leaves more court to cover before the volley');
+  const control=render({...props,plan:'balanced'},angle);
+  expect(control).toContain('Soft Angle');
+  expect(control).toContain('prepared short cross-court volley');
+  expect(render({...props,ru:true,t:tRu},rush)).toContain('только если оба соперника остались в глубине');
+  for(const blocked of [
+    {...props,pending:true}, {...props,disabled:true}, {...props,integratedSporting:false},
+    {...props,intent:{...selected,postCrownOrdinaryLive:undefined}},
+    {...props,intent:{...selected,champion:true}},
+    {...props,intent:{...selected,arenaEvent:'glass' as const}},
+  ]) expect(render(blocked,rush)).not.toContain(cue);
+  expect(render(props,learnNetRush(allocate(earned,'agility')))).not.toContain(cue);
+  expect(render(props,{...rush,sets:0})).not.toContain(cue);
+  expect(onPlay).not.toHaveBeenCalled();
+  expect(onStartLive).not.toHaveBeenCalled();
   expect(await authority.read(fresh.row.careerId)).toEqual(fresh.row);
 });

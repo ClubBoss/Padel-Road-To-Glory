@@ -19,7 +19,7 @@ import { tourFormatBrief } from './tourFormatBrief';
 import { d23RivalPolicyForOrdinaryLive, d23RivalProfileBrief } from '../livePractice/d23RivalAdapter';
 import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
 import { partnerMatchupFit } from './partnerMatchupFit';
-import { matchupRead, rivalPolicyRallyRead } from './matchupRead';
+import { equippedTechniqueRead, matchupRead, rivalPolicyRallyRead } from './matchupRead';
 import { arenaPlanRecall } from './arenaPlanRecall';
 import { arenaCupWinGoal } from './livingCareerProgress';
 import { angleAccess } from '../../lib/legacies/progression';
@@ -406,6 +406,9 @@ export function WaveX2Matchday({
     : undefined;
   const freshMatchup = clubhouse && !draft && pairPlan;
   const crownOpeningRead = crownLiveChoice && !disabled && !pending ? rivalPolicyRallyRead(displayPlan,rivalPolicy,t) : undefined;
+  const crownTechnique = crownOpeningRead && livePairRpg && livePairRpg.sets === state.matchSeq &&
+    state.archive?.mode === 'sport-stable' && state.development && state.athlete.economy.ledgerVersion === 2
+    ? equippedTechniqueRead(displayPlan, livePairRpg, t) : undefined;
   const kitBuild = freshMatchup ? freshMatchup.build : undefined;
   // Practice is not an offline-pinned route; never cross release boundaries.
   const releaseQuery = typeof location === 'undefined' ? undefined : new URLSearchParams(location.search);
@@ -479,15 +482,19 @@ export function WaveX2Matchday({
   const receivingDiagram = clubhouse ? pairPlan : undefined;
   // The opponents open each ordinary service game from deuce. That serve
   // crosses to the near left lane; naming the slot does not predict contact.
-  const firstReceiver = freshMatchup && !isTitle && !arenaEvent && freshMatchup.receivingSide
-    ? freshMatchup.receivingSide === 'left' ? t('You', 'Вы') : freshMatchup.partnerName : undefined;
-  const partnerFit = rivalProfileBrief && freshMatchup && freshMatchup.receivingSide
+  const projectedSide = freshMatchup ? freshMatchup.receivingSide
+    : crownOpeningRead ? receivingSide : undefined;
+  const firstReceiver = !isTitle && !arenaEvent && projectedSide
+    ? projectedSide === 'left' ? t('You', 'Вы') : partner.name : undefined;
+  const partnerFit = rivalProfileBrief && projectedSide
     ? partnerMatchupFit(partner.name, getPartnerGrowth(state.athlete, partner.id).effectiveAxes, rivalName, t)
     : undefined;
-  const lanes = pairPlan?.receivingSide === 'left'
-    ? t(`You on the left, ${pairPlan.partnerName} on the right. Serve rotation stays the same.`, `Вы слева, ${pairPlan.partnerName} справа. Порядок подачи не меняется.`)
-    : pairPlan?.receivingSide === 'right'
-      ? t(`You on the right, ${pairPlan.partnerName} on the left. Serve rotation stays the same.`, `Вы справа, ${pairPlan.partnerName} слева. Порядок подачи не меняется.`)
+  const shownSide = pairPlan?.receivingSide ?? (crownOpeningRead ? receivingSide : undefined);
+  const shownPartner = pairPlan?.partnerName ?? partner.name;
+  const lanes = shownSide === 'left'
+    ? t(`You on the left, ${shownPartner} on the right. Serve rotation stays the same.`, `Вы слева, ${shownPartner} справа. Порядок подачи не меняется.`)
+    : shownSide === 'right'
+      ? t(`You on the right, ${shownPartner} on the left. Serve rotation stays the same.`, `Вы справа, ${shownPartner} слева. Порядок подачи не меняется.`)
       : undefined;
 
   const frozenLivePreparation = clubhouse && matchProgram && draft && canPlayLive;
@@ -745,6 +752,9 @@ export function WaveX2Matchday({
         {crownOpeningRead && !freshMatchup && <p className="x2-small">
           <strong>{t('In ordinary Live', 'На корте в обычном сете')}:</strong>{' '}
           <span data-testid="wx-live-matchup-read">{crownOpeningRead}</span>
+          {crownTechnique && <><br /><span data-testid="wx-crown-equipped-technique">
+            <strong>{crownTechnique.name}</strong>{' · '}{crownTechnique.cue}
+          </span></>}
         </p>}
         {previousArenaPlan && <p className="x2-small" data-testid="wx-arena-plan-recall">
           {t('Last loss with this pairing:', 'План в прошлом проигрыше этим составом:')} {PLAN_LABELS[lang][previousArenaPlan]}.

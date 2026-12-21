@@ -1,4 +1,5 @@
 import type { MatchPlan } from '../../core/match/rallyTrace';
+import { angleAccess, netRushAccess, techniqueTier, type RpgState } from '../../lib/legacies/progression';
 import { readOpponentPolicyV1 } from '../livePractice/opponentPolicyV1';
 import type { livePairPlan } from './livePairPlan';
 import type { T } from './waveX2Model';
@@ -101,4 +102,28 @@ export function matchupRead(plan: MatchPlan, rival: PairPlan['rivalStyle'], t: T
   if (rival === 'attacking') return t('As they come forward, watch for the moment your pair can move up together.', 'Когда соперники выходят вперёд, ищите момент, чтобы подняться к сетке вместе.');
   if (rival === 'defensive') return t('They tend to play deeper; watch which short ball lets both of you move up without splitting.', 'Они чаще играют в глубине. Смотрите, какой короткий мяч позволит выйти вперёд обоим, не разрывая пару.');
   return t('When your pair changes depth, watch how their pair answers and whether you keep the middle covered.', 'Когда вы меняете глубину, следите за ответом соперников и за тем, остаётся ли центр закрытым.');
+}
+
+/** Read the equipped technique and the eligible contact family. The current
+ * plan changes positioning, not eligibility, inputs or guaranteed activation. */
+export function equippedTechniqueRead(plan: MatchPlan, rpg: RpgState, t: T) {
+  const rush = rpg.activeNetRush && rpg.learnedNetRush && netRushAccess(rpg);
+  const angle = rpg.activeAngle && rpg.learnedAngle && angleAccess(rpg);
+  if (rush && (plan === 'net_pressure' || !angle)) {
+    const rank = techniqueTier(rpg, 'rush');
+    const level = rank === 3 ? 'III' : rank === 2 ? 'II' : 'I';
+    const opening = plan === 'patient_defense'
+      ? t('A deeper start leaves more court to cover before the volley. ', 'Из глубины до удара с лёта нужно покрыть больше корта. ')
+      : '';
+    const contact = rank === 1
+      ? t('Net Rush can use a comfortable volley for a short corner.', 'Приём может направить удобный удар с лёта в короткий угол.')
+      : t('Look for a short corner on a volley, or after the back glass only while both rivals stay back.',
+          'Ищите короткий угол с лёта, а после заднего стекла — только если оба соперника остались в глубине.');
+    return {name: t(`Net Rush ${level}`, `Атака у сетки ${level}`), cue: `${opening}${contact}`};
+  }
+  if (angle) return {
+    name: t('Soft Angle', 'Мягкий угол'),
+    cue: t('Look for a prepared short cross-court volley near the net; the technique can shorten that shot.',
+      'У сетки ищите подготовленный короткий диагональный удар с лёта: приём может укоротить такой удар.'),
+  };
 }
