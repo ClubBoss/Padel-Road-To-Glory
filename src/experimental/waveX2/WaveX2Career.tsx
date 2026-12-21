@@ -9,7 +9,7 @@ import { angleAccess, type RpgState } from '../../lib/legacies/progression';
 import { arenaEpilogueChapter } from '../livingCareerV05/livingV05';
 import { LegacyPier, type TideActions } from "./LegacyPier";
 import type { EffortCurve } from "../v10c/development";
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { HonorShelf, StoryLink } from '../livingCareerV05/LivingCareerExtras';
 import { ClubSetPlanning } from './ClubSetPlanning';
 import { LivingCareerHeader, LivingCareerLadder } from './LivingCareerHeader';
@@ -36,7 +36,7 @@ import { PairArt } from './PairArt';
 import { DUET_CLUB_EMBLEMS, DUET_CUP_MEDALS } from '../duetVisualExcellence/careerArt';
 import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
 import './clubhouseCareer.css';
-import type { ObjectiveCandidate } from '../livingWorld7/nextObjective';
+import { crownSeriesCareerObjective, type ObjectiveCandidate } from '../livingWorld7/nextObjective';
 import { AfterCrown, TitleMomentCard, WorldBook, type PostCrownRivalPreparation } from '../livingWorld7/LivingWorld';
 import { PartnershipPursuit, type PartnershipPursuitControls } from '../livingWorld7/PartnershipPursuitPanel';
 import { SeasonCard } from '../livingWorld7/SeasonCard';
@@ -151,6 +151,7 @@ export function WaveX2Career({
   onOpenChapter?: (chapter: number, opener: HTMLButtonElement) => void;
   intent?: NextMatch | null;
 }) {
+  const route = useRef<HTMLDivElement>(null);
   const lang = ru ? 'ru' : 'en';
   // Stale/unavailable authority can leave the old snapshot mounted. Only the
   // established score-only replay is shown while that snapshot needs reopening.
@@ -173,12 +174,18 @@ export function WaveX2Career({
   const learnedTechnique = seasonChronicle && legacies && state.archive?.mode === 'sport-stable' &&
     techniqueProgress?.learnedAngle === true && angleAccess(techniqueProgress);
   const livingWorld = seasonChronicle && playtest && typeof window !== 'undefined' && livingWorldEnabled(window.location.search);
+  const crownSeriesVisible = Boolean(crownSeries && clubhouse && playtest && living && state.cleared === FRONTIERS.length);
+  const afterCrownSeries = !disabled && crownSeriesVisible ? crownSeriesCareerObjective(state,crownSeries?.book,t,keyboard => {
+    const card = route.current?.querySelector<HTMLElement>('[data-testid="wx-crown-series"]');
+    if (keyboard) card?.querySelector<HTMLSelectElement>('[data-testid="wx-crown-series-plan"]:enabled')?.focus({preventScroll:true});
+    card?.scrollIntoView({block:'start'});
+  }) : undefined;
   const clubhouseWorld = clubhouse && living && Boolean(story || universe || legacies);
   const schoolPractice = legacies && <LegacyPier restoredCanon={livingV05} premiumStory={premiumStory}
     state={state} ru={ru} tideActions={tideActions} curve={curve} />;
 
   return (
-    <div className={playtest ? 'x2-enter x6 x7-career' : 'x2-enter'} style={{ display: 'flex', flexDirection: 'column', gap: 12 }} data-testid="wx-career-hub">
+    <div ref={route} className={playtest ? 'x2-enter x6 x7-career' : 'x2-enter'} style={{ display: 'flex', flexDirection: 'column', gap: 12 }} data-testid="wx-career-hub">
 
       {livingWorld && <TitleMomentCard state={state} ru={ru} t={t} onOpenChapter={onOpenChapter}
         liveRecord={liveTitleRecord}
@@ -216,7 +223,7 @@ export function WaveX2Career({
       {livingWorld && (state.cleared === FRONTIERS.length
         ? <AfterCrown state={state} ru={ru} t={t} disabled={disabled} training={crownTraining}
             onPrepareRematch={onPrepareAfterCrownRematch} postCrownRivalPreparation={postCrownRivalPreparation} onOpenArenaCup={onOpenArenaCup}
-            onOpenArenaTours={onOpenArenaTours} onOpenCollection={onOpenCollection} athlete={afterCrownAthlete} mastery={afterCrownMastery} prepared={afterCrownPrepared} />
+            onOpenArenaTours={onOpenArenaTours} onOpenCollection={onOpenCollection} athlete={afterCrownAthlete} mastery={afterCrownMastery} prepared={afterCrownPrepared} series={afterCrownSeries} />
         : state.cleared >= 0 && state.cleared < FRONTIERS.length &&
           <details className="clubhouse-career-practice" data-testid="wx-career-club-goals">
             <summary><span>{sweepFollow?.progress
@@ -227,7 +234,7 @@ export function WaveX2Career({
               followSweep={sweepFollow?.toggle} following={Boolean(sweepFollow?.progress)} />
           </details>)}
 
-      {crownSeries && clubhouse && playtest && living && state.cleared === FRONTIERS.length &&
+      {crownSeries && crownSeriesVisible &&
         <CrownClubSeries state={state} controls={crownSeries} ru={ru} t={t} busy={disabled} />}
       {livingWorld && partnershipControls && <PartnershipPursuit state={state} t={t} controls={partnershipControls} />}
       {clubhouse && living && !disabled && onPlanClubSet &&

@@ -192,6 +192,26 @@ describe('after the Crown (P06)', () => {
     expect(busy).not.toContain('lw-after-all');
   });
 
+  it('points to an unfinished earned Quick round before optional new development but preserves explicit preparation', () => {
+    const open = () => { throw Error('Render cannot open a match'); };
+    const series = { id: 'crown-series', kind: 'series' as const, title: 'Crown Club Series',
+      detail: 'Round 2 vs Bruno & Alba · Quick Result', label: 'Review round setup', act: open };
+    const mastery = { id: 'mastery', kind: 'mastery' as const, title: 'Mastery', detail: 'Live',
+      label: 'Open', act: open };
+    const prepared = { ...mastery, id: 'prepared', kind: 'prepared' as const };
+    const late = { ...base, cleared: 4, titles: 4 };
+    const render = (props: Partial<Parameters<typeof AfterCrown>[0]> = {}) => renderToStaticMarkup(
+      <AfterCrown state={late} ru={false} t={tEn} mastery={mastery} series={series} {...props} />);
+    const html = render();
+    expect(html).toMatch(/data-testid="lw-after-next" data-kind="series"/);
+    expect(html).toContain('Round 2 vs Bruno &amp; Alba · Quick Result');
+    expect(html).toContain('Review round setup');
+    expect(html).toContain('Other goals');
+    expect(render({prepared})).toMatch(/data-testid="lw-after-next" data-kind="prepared"/);
+    expect(render({disabled:true})).not.toContain('Review round setup');
+    expect(render({state:{...late, draft:{} as NonNullable<DeltaState['draft']>}})).not.toContain('Review round setup');
+  });
+
   it('connects actionable post-Crown goals (rival rematch, unlocked cups/tours, collection) while keeping blocked Arena entry honest', () => {
     const noop = () => undefined;
     // Arena entry locked (localWins < 2): cup action stays hidden, rival rematch and collection remain valid

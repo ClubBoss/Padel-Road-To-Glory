@@ -666,12 +666,14 @@ export function TitleMomentCard({ state, ru, t, onOpenChapter, nextIntent, onPre
 }
 
 /** P06: after the Crown, optional goals taken only from the saved record. No new rewards. */
-export function AfterCrown({ state, ru, t, disabled = false, training, onPrepareRematch, postCrownRivalPreparation, onOpenArenaCup, onOpenArenaTours, onOpenCollection, athlete, mastery, prepared }: {
+export function AfterCrown({ state, ru, t, disabled = false, training, onPrepareRematch, postCrownRivalPreparation, onOpenArenaCup, onOpenArenaTours, onOpenCollection, athlete, mastery, prepared, series }: {
   state: DeltaState; ru: boolean; t: T; disabled?: boolean;
   /** Athlete development rows (owned by the athlete layer); `open` counts toward the open-goals line. */
   athlete?: { rows: ReactNode; open: boolean; next?: ObjectiveCandidate };
   /** Unfinished Crown Mastery round, when one can be prepared now. */
   mastery?: ObjectiveCandidate;
+  /** Verified existing Quick series continuation, separate from Live Crown Mastery. */
+  series?: ObjectiveCandidate;
   /** The ordinary Live set the player already prepared (rival, plan, side), when it still applies. */
   prepared?: ObjectiveCandidate;
   training?: { rival: string; open: (keyboard: boolean) => void };
@@ -687,13 +689,14 @@ export function AfterCrown({ state, ru, t, disabled = false, training, onPrepare
   const arenaOpen = livingArenaAvailable(state);
   const collection = state.archive && onOpenCollection ? collectionSummary(state) : undefined;
   const collectionOpen = collection !== undefined && collection.owned < collection.total;
-  const hasOpenGoals = collectionOpen || Boolean(athlete?.open) || items.some(item => !item.done);
+  const hasOpenGoals = Boolean(series?.act) || collectionOpen || Boolean(athlete?.open) || items.some(item => !item.done);
   const pending = items.filter(item => !item.done);
   const rival = pending.find(item => item.kind === 'rival' && postCrownRivalPreparation?.canPrepare(item.id.slice('rival:'.length)));
   const cup = arenaOpen && onOpenArenaCup ? pending.find(item => item.kind === 'cup') : undefined;
   const tour = arenaOpen && deltaTourUnlocked(state) && onOpenArenaTours ? pending.find(item => item.kind === 'tour') : undefined;
   const next = canAct ? nextObjective([
     prepared,
+    series,
     mastery,
     rival && { id: rival.id, kind: 'rival', title: rival.title, detail: rival.detail,
       label: t(`Prepare Live rematch vs ${rival.id.slice('rival:'.length)}`, `Подготовка к Live-реваншу против ${rival.id.slice('rival:'.length)}`),
@@ -720,10 +723,14 @@ export function AfterCrown({ state, ru, t, disabled = false, training, onPrepare
         <p className="x2-small x2-num">{next.detail}</p>
         <button type="button" className="x2-btn" style={{ minHeight: 44 }} data-testid="lw-after-next-action"
           onClick={event => next.act?.(event.detail === 0)}>{next.label}</button>
-        <p className="x2-small">{t('Or simply play: an ordinary Live set stays available on the Match tab.',
-          'Или просто играйте: обычный сет на корте всегда доступен на вкладке «Матч».')}</p>
+        <p className="x2-small">{next.kind === 'series'
+          ? t('Review your plan before playing. This does not start the set.', 'Проверьте план перед игрой. Сет не начнётся.')
+          : t('Or simply play: an ordinary Live set stays available on the Match tab.',
+              'Или просто играйте: обычный сет на корте всегда доступен на вкладке «Матч».')}</p>
       </div>}
-      <AfterCrownList fold={Boolean(next)} summary={t(`All goals · ${openCount} open`, `Все цели · открыто: ${openCount}`)}>
+      <AfterCrownList fold={Boolean(next)} summary={next?.kind === 'series'
+        ? t(`Other goals · ${openCount} open`, `Другие цели · открыто: ${openCount}`)
+        : t(`All goals · ${openCount} open`, `Все цели · открыто: ${openCount}`)}>
         {canAct && training && (
           <li data-kind="training">
             <span className="lw-after-icon" aria-hidden="true"><Dumbbell size={15} /></span>
