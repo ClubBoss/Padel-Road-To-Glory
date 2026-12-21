@@ -1,3 +1,4 @@
+import { masteryDuplicateOutcome } from '../bplus/equipmentMastery';
 import { captureLocalePreparation, localePreparationNamespace, unmodifiedLocaleClick, validLocalePreparation } from './localePreparation';
 import { netRushWarmup } from '../livePractice/netRushWarmup';
 import { staminaCareerEnabled } from '../livePractice/unifiedStamina';
@@ -1900,7 +1901,7 @@ export function WaveX2CareerView({
     }} : undefined;
   const reviewUpgrade = gearReady && rewardInfo?.source === 'live' && rewardInfo.won && earned
     ? (model: ModelId, keyboard: boolean) => {
-      if (!earned.draws.some(draw => !draw.duplicate && draw.id === model) || !state.archive?.owned.includes(model)) return;
+      if (!earned.draws.some(draw => draw.id===model && (!draw.duplicate || masteryDuplicateOutcome(state.archive,earned,model)?.kind==='promoted')) || !state.archive?.owned.includes(model)) return;
       // Keep the explicitly chosen detour if app reloads after review or equip,
       // before the player uses the existing Match setup control.
       if (!choice && !crownSeries?.book?.active && resultGearPreparationTarget(state, winDevelopment, trainingTarget))
@@ -3137,7 +3138,7 @@ export function WaveX2CareerView({
                     : t('Practice set · Cash and XP only, not counted for PP', 'Тренировочный сет · только Cash и XP, без зачёта PP')}
               </p>
             )}
-            {playtest && earned && <ReceiptDraws receipt={earned} equipped={state.archive?.equipped ?? {}} ru={ru} t={t}
+            {playtest && earned && <ReceiptDraws receipt={earned} archive={state.archive} equipped={state.archive?.equipped ?? {}} ru={ru} t={t}
               action={!resultB ? undefined : (draw, comparison) => {
                 const action = receiptAction(draw.duplicate, comparison.verdict);
                 if (action === 'none') return null;

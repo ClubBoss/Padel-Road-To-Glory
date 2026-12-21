@@ -1,3 +1,4 @@
+import { masteryDuplicateOutcome } from '../bplus/equipmentMastery';
 import { careerResultReaction } from './careerResultReaction';
 import { AthleteKitAccent } from './AthleteKitAccent';
 import type { AthleteKitColor } from './athleteDisplayName';
@@ -18,7 +19,7 @@ import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { partnerPortrait } from './PlaytestKit';
 import { formatResultCash } from './resultNumbers';
 import { archiveModelName } from '../bplus/ArchivePanels';
-import { archiveTier, type ArchiveCase } from '../bplus/archive';
+import { archiveModel, archiveTier, type ArchiveCase } from '../bplus/archive';
 import { continuousCourtPresentationEnabled, wave1CourtReadabilityEnabled } from '../livePractice/courtFeel';
 import type { VerifiedLivePpBlock } from '../liveSettlement/candidateSave';
 import type { LiveMatchRecord } from '../liveSettlement/record';
@@ -902,8 +903,15 @@ export function LivingResult({
           </p>}
           {earned && <div className="living-result-draws">
             {!prioritizeFirstWinGear && caseSourceNote}
-            <ReceiptDraws plain={experience} resultCash={firstTitleDuplicate ? 'separate' : 'included'} receipt={earned} equipped={state.archive?.equipped ?? {}} t={t} ru={ru}
+            <ReceiptDraws plain={experience} resultCash={firstTitleDuplicate ? 'separate' : 'included'} receipt={earned} archive={state.archive} equipped={state.archive?.equipped ?? {}} t={t} ru={ru}
               action={(draw, comparison) => {
+                const promoted=masteryDuplicateOutcome(state.archive,earned,draw.id)?.kind==='promoted';
+                if(promoted && onReviewUpgrade && state.archive?.equipped[archiveModel(draw.id).slot]!==draw.id){
+                  return <button type="button" className="x2-btn is-quiet" data-testid="px-review-merged-gear"
+                    disabled={busy || Boolean(state.draft)} onClick={event=>onReviewUpgrade(draw.id,event.detail===0)}>
+                    {t('Compare upgraded gear','Сравнить улучшенный предмет')}
+                  </button>;
+                }
                 const action = receiptAction(draw.duplicate, comparison.verdict);
                 if (action === 'none' || action === 'worn') return null;
                 // An owned trade-off/alternative should open a comparison, not

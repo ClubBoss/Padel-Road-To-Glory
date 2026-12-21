@@ -1,7 +1,8 @@
+import { masteryDuplicateOutcome, MASTERY_ROMAN } from '../bplus/equipmentMastery';
 import type { ReactNode } from 'react';
 import { formatCashCents } from '../../core/economy/ledger';
 import { archiveModelName } from '../bplus/ArchivePanels';
-import { archiveModel, type ArchiveCase, type ArchiveLoadout } from '../bplus/archive';
+import { archiveModel, type ArchiveCase, type ArchiveLoadout, type ArchiveProgress } from '../bplus/archive';
 import { KitIcon, kitSource } from './PlaytestKit';
 import { compareToEquipped, gearDeltaText, gearVerdictText, type GearComparison } from './gearCompare';
 import { formatResultCash, formatResultGear } from './resultNumbers';
@@ -25,8 +26,8 @@ export function GearDeltaLine({ c, ru, t, testId = 'wx-gear-delta', compare = fa
  * Receipt rows for one real case. Each draw keeps its own identity; duplicate Cash is the
  * receipt's single aggregate (already credited), shown once and never allocated per item.
  */
-export function ReceiptDraws({ receipt, equipped, ru, t, compact = false, plain = false, resultCash, action }: {
-  receipt: ArchiveCase; equipped: ArchiveLoadout; ru: boolean; t: T; compact?: boolean; plain?: boolean;
+export function ReceiptDraws({ receipt, equipped, archive, ru, t, compact = false, plain = false, resultCash, action }: {
+  receipt: ArchiveCase; equipped: ArchiveLoadout; archive?:ArchiveProgress; ru: boolean; t: T; compact?: boolean; plain?: boolean;
   resultCash?: 'included' | 'separate';
   action?: (draw: ArchiveCase['draws'][number], c: GearComparison) => ReactNode;
 }) {
@@ -35,6 +36,13 @@ export function ReceiptDraws({ receipt, equipped, ru, t, compact = false, plain 
     <>
       {receipt.draws.map((d, i) => {
         const m = archiveModel(d.id);
+        const event=masteryDuplicateOutcome(archive,receipt,d.id);
+        const level=event?MASTERY_ROMAN[event.level-1]:undefined;
+        const masteryText=event?.kind==='max'?t('Already at maximum Level V. No extra power.', 'Уже максимальный уровень V. Усиления нет.')
+          : event?.kind==='promoted' ? t(`Upgraded to Level ${level}: +${event.rate}% to this item’s bonuses in ordinary Live when worn.`,
+            `Теперь уровень ${level}: +${event.rate}% к бонусам надетого предмета в обычном Live.`)
+          : event ? t(`Merge progress ${event.copies}/${event.next} toward Level ${MASTERY_ROMAN.at(event.level)}; current bonus unchanged.`,
+            `Прогресс улучшения ${event.copies}/${event.next} до уровня ${MASTERY_ROMAN.at(event.level)}; бонус пока не изменился.`) : undefined;
         const c = d.duplicate ? undefined : compareToEquipped(equipped, d.id);
         return (
           <div key={`${i}:${d.id}`} className={`x2-unlock x2-r-${m.grade}${compact ? ' is-compact' : ''}`}
@@ -47,12 +55,13 @@ export function ReceiptDraws({ receipt, equipped, ru, t, compact = false, plain 
               {c ? (action && c.verdict === 'equipped'
                 ? <span role="status" data-testid="px-equipped"><GearDeltaLine plain={plain} c={c} ru={ru} t={t} signed={signed} /></span>
                 : <GearDeltaLine plain={plain} c={c} ru={ru} t={t} signed={signed} />) : (
-                <span className="x2-small" data-testid="wx-duplicate-note">
-                  {receipt.masteryChest ? t('Exact copy counted for Merge if below maximum', 'Точная копия учитывается для улучшения до максимума') : equipped[m.slot] === d.id ? t('Already owned · equipped', 'Уже есть · надето') : t('Already owned', 'Уже есть в коллекции')}
+                <span className="x2-small" data-testid="wx-duplicate-note" data-merge={event?.kind}>
+                  {masteryText ?? (receipt.masteryChest ? t('Exact copy counted for Merge if below maximum', 'Точная копия учитывается для улучшения до максимума') : equipped[m.slot] === d.id ? t('Already owned · equipped', 'Уже есть · надето') : t('Already owned', 'Уже есть в коллекции'))}
                 </span>
               )}
             </div>
             {c && action?.(d, c)}
+            {event?.kind==='promoted' && !c && action?.(d,compareToEquipped(equipped,d.id))}
           </div>
         );
       })}

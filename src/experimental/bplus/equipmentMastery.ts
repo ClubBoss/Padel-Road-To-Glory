@@ -44,3 +44,15 @@ export function masteryLoadoutBonus(p:ArchiveProgress, kit:ArchiveLoadout | unde
   }
   return {power:Math.round(sum.power*100),agility:Math.round(sum.agility*100),control:Math.round(sum.control*100)};
 }
+
+/** Exact observed chest boundary; later duplicates must not change historical presentation. */
+export function masteryDuplicateOutcome(p:ArchiveProgress|undefined, receipt:ArchiveCase, id:ModelId) {
+  if(p?.equipmentMastery!==1 || !receipt.masteryChest || !receipt.draws.some(draw=>draw.duplicate&&draw.id===id))return;
+  const index=p.cases.indexOf(receipt);
+  if(index<0)return;
+  const before=masteryCopies(p.cases.slice(0,index)).get(id)??0;
+  const copies=Math.min(10,before+1), level=masteryLevel(copies);
+  return {kind:before===10?'max':level>masteryLevel(before)?'promoted':'progress', level,copies,
+    next:level===5?10:EQUIPMENT_MASTERY_THRESHOLDS[level],rate:masteryRate(copies)} as const;
+}
+export const MASTERY_ROMAN=['I','II','III','IV','V'] as const;

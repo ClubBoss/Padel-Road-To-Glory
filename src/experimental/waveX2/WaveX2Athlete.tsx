@@ -1,3 +1,4 @@
+import { masteryCopies, masteryLevel, masteryRate, masteryLoadoutBonus, MASTERY_ROMAN } from '../bplus/equipmentMastery';
 import { GrowthComparison, growthComparison, growthComparisonScope } from './GrowthComparison';
 import type { AthleteKitColor } from './athleteDisplayName';
 import { focusKitFitting } from './kitFocus';
@@ -460,6 +461,8 @@ export function WaveX2Athlete({
     : ['equipment', 'training', 'partner'];
 
   const panelSpacing = training || kit ? 7 : 12;
+  const mastery=state.archive?.equipmentMastery===1?state.archive:undefined;
+  const copies=mastery?masteryCopies(mastery.cases):undefined;
 
   return (
     <div ref={athleteView} className={pairing ? 'x2-enter x6 x7-pairing' : training || kit ? 'x2-enter x6' : 'x2-enter'} style={{ display: 'flex', flexDirection: 'column', gap: panelSpacing }} data-testid="wx-equipment-view" data-athlete-tab={tab} lang={lang}>
@@ -624,11 +627,23 @@ export function WaveX2Athlete({
                   const on = equippedId === m.id;
                   const diff = bonusSum(m.id) - bonusSum(equippedId);
                   const comparison = compareToEquipped(equipped, m.id);
+                  const proposed={...equipped,[m.slot]:m.id};
+                  const trialComparison=mastery && compareId===m.id && !state.draft && !state.tour?.active && !state.trialPartner;
+                  const level=copies?masteryLevel(copies.get(m.id)??0):undefined;
+                  const rate=copies?masteryRate(copies.get(m.id)??0):0;
+                  const wornLevel=copies&&equippedId?masteryLevel(copies.get(equippedId)??0):undefined;
+                  const ordinaryTotals=trialComparison ? [equipped,proposed].map(items=>{
+                    const base=archiveBonus(items);
+                    const plus=masteryLoadoutBonus(mastery,items,id=>archiveModel(id).bonus);
+                    return {power:Math.round(base.power*100)+plus.power,
+                      agility:Math.round(base.agility*100)+plus.agility,control:Math.round(base.control*100)+plus.control};
+                  }):undefined;
                   const showWholeKit = clubhouse && detailedKitTotals && convergenceGearRanks && compareId === m.id && !state.draft;
                   const currentKit = showWholeKit ? archiveBonus(equipped) : undefined;
                   const comparedKit = showWholeKit ? archiveBonus({...equipped, [m.slot]: m.id}) : undefined;
                   if (convergence && !on) return <div key={m.id} className={`x2-card x2-r-${m.grade}`}>
                     <strong>{archiveModelName(t,m.id,true)}</strong>
+                    {level&&<p className="x2-small" data-testid="wx-merge-item-level">{t('Level','Уровень')} {MASTERY_ROMAN[level-1]}{rate>0?' · +'+rate+'%':''}</p>}
                     <p className="x2-small">{premiumAthlete && compareId===m.id ? gearVerdictShort(comparison,t) : <>{gearVerdictShort(comparison,t)} · {gearDeltaText(comparison,ru)}</>}</p>
                     <button type="button" className="x2-btn" style={{minHeight:44}} aria-expanded={compareId===m.id}
                       data-testid={`wx-compare-${m.id}`} onClick={() => {
@@ -656,6 +671,15 @@ export function WaveX2Athlete({
                           </dd></div>;
                         })}
                       </dl>
+                      {ordinaryTotals&&<div className="x2-small" data-testid="wx-merge-compare">
+                        <strong>{t('Ordinary Live only: total worn kit bonuses','Только обычный Live: суммарные бонусы комплекта')}</strong>
+                        <p>{t('Worn','Надето')}{wornLevel?' · '+t('Level','Уровень')+' '+MASTERY_ROMAN[wornLevel-1]:''}
+                        {' → '}{t('If equipped','Если надеть')}{level?' · '+t('Level','Уровень')+' '+MASTERY_ROMAN[level-1]:''}</p>
+                        <p>{DELTA_AXES.map(axis=>AXIS[lang][axis]+': '+(ordinaryTotals[0]![axis]/100).toLocaleString(lang)+' → '+(ordinaryTotals[1]![axis]/100).toLocaleString(lang)).join(' · ')}</p>
+                        <p>{ordinaryTotals.every(x=>DELTA_AXES.every(axis=>x[axis]===ordinaryTotals[0]![axis]))
+                          ? t('Same rounded totals. Keep your current kit if you prefer.','Одинаково после округления. Можно оставить текущий комплект.')
+                          : t('Keep your current kit or equip this item. Quick and title sets use base gear.','Оставьте текущий комплект или наденьте этот предмет. В быстрых и титульных сетах действуют базовые бонусы.')}</p>
+                      </div>}
                       <button type="button" className="x2-cta" style={{minHeight:44}} data-testid={`wx-equip-${m.id}`}
                         disabled={disabled || Boolean(state.draft) || equipAttempt?.phase === 'saving'} onClick={event => {
                           // Do not say Equip succeeded here; the visible kit still derives from committed state.
@@ -779,14 +803,14 @@ export function WaveX2Athlete({
             </div>
             {kit && lastBought && (
               <div className="x2-case-receipt" data-testid="wx-case-receipt">
-                <span className="x2-eyebrow" role="status">{lastBought.kind === 'focus' ? t('Focus case opened', 'Целевой кейс открыт') : t('Sport case opened', 'Спорт-кейс открыт')} · {lastBought.ppHalf / 2} PP</span>
-                <ReceiptDraws receipt={lastBought} equipped={equipped} ru={ru} t={t} compact
+                <span className="x2-eyebrow" role="status">{lastBought.kind === 'focus' ? t('Focus case opened', 'Целевой кейс открыт') : t('Sport case opened', 'Спорт-кейс открыт')}{!lastBought.masteryChest && ` · ${lastBought.ppHalf / 2} PP`}</span>
+                <ReceiptDraws receipt={lastBought} archive={state.archive} equipped={equipped} ru={ru} t={t} compact
                   action={onReviewPurchasedKit && !disabled ? draw =>
                     draw.id !== gearReturn?.model && equipped[archiveModel(draw.id).slot] !== draw.id &&
                     purchasedKitReview(state, draw.id) !== undefined
                       ? <button type="button" className="x2-btn is-quiet" style={{minHeight:44}}
                         data-testid="wx-review-purchased-kit"
-                        aria-label={`${t('Compare purchased gear', 'Сравнить покупку')} · ${archiveModelName(t, draw.id, true)}`}
+                        aria-label={`${draw.duplicate?t('Compare upgraded gear','Сравнить улучшенный предмет'):t('Compare purchased gear', 'Сравнить покупку')} · ${archiveModelName(t, draw.id, true)}`}
                         onClick={event => onReviewPurchasedKit(draw.id, event.detail === 0)}>
                         {t('Compare purchased gear', 'Сравнить покупку')}
                         </button> : null

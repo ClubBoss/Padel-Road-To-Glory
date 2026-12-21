@@ -94,7 +94,7 @@ export function PastSeriesCasePanel({state,tier,disabled,ru,t,openCase,initialHa
     </div>}
     {saved && <div data-testid="wx-past-series-receipt">
       <strong role="status">{selected} · {receipt ? t('Purchase saved','Покупка сохранена') : t('Latest saved case receipt','Последний сохранённый чек')} · {pp(-saved.ppHalf)}</strong>
-      <ReceiptDraws receipt={saved} equipped={archive.equipped} ru={ru} t={t} compact />
+      <ReceiptDraws receipt={saved} archive={archive} equipped={archive.equipped} ru={ru} t={t} compact />
       {receipt && <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}} onClick={() => {
         if (!inFlight.current) { setReview(undefined); setSubmitted(false); }
       }}>{t('Done','Готово')}</button>}
