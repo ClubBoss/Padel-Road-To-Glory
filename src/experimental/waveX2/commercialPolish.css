@@ -294,3 +294,103 @@
     line-height: 1.32;
   }
 }
+
+
+/* ==========================================================================
+   CGX Wave 3 — Emotional Sporting Moments, Club Atmospheres & Living World
+   ========================================================================== */
+
+/* Distinct Club Atmospheres on Career Destination Card */
+.x2[data-ux-direction="clubhouse"] [data-testid="wx-career-now"][data-club-stage="1"] {
+  background: radial-gradient(ellipse at 100% 0%, #633d2c 0%, #372623 50%, #221d20 100%);
+  border-color: rgba(232, 146, 98, 0.54);
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="wx-career-now"][data-club-stage="2"] {
+  background: radial-gradient(ellipse at 100% 0%, #24505e 0%, #1c323b 50%, #16242b 100%);
+  border-color: rgba(132, 206, 224, 0.5);
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="wx-career-now"][data-club-stage="3"] {
+  background: radial-gradient(ellipse at 100% 0%, #5a4622 0%, #2d2922 50%, #1a2124 100%);
+  border-color: rgba(244, 202, 118, 0.62);
+}
+.x2[data-ux-direction="clubhouse"] [data-testid="wx-career-now"][data-club-stage="4"] {
+  background: radial-gradient(ellipse at 100% 0%, #5e481e 0%, #25221d 48%, #151b20 100%);
+  border-color: rgba(248, 212, 132, 0.72);
+  box-shadow: 0 12px 28px rgba(6, 10, 12, 0.56), inset 0 1px 0 rgba(255, 232, 174, 0.24);
+}
+
+/* Earned Milestones, Honors & Medals Prestige */
+.x2[data-ux-direction="clubhouse"] [data-testid="wx-road-earned"] {
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: linear-gradient(120deg, rgba(64, 50, 26, 0.92), rgba(34, 46, 40, 0.92));
+  border: 1px solid rgba(244, 202, 118, 0.56);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.16);
+}
+.x2[data-ux-direction="clubhouse"] .x2-medal.is-won {
+  background: linear-gradient(160deg, #523e1f, #28231c 75%);
+  border-color: rgba(246, 206, 122, 0.62);
+  box-shadow: inset 0 1px 0 rgba(255, 238, 192, 0.22), 0 4px 12px rgba(6, 10, 12, 0.36);
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-encounter {
+  border-radius: 10px;
+  box-shadow: 0 4px 14px rgba(6, 12, 14, 0.32);
+}
+
+/* Emotional Result Atmospheres — Victory, Earned Title, Constructive Loss */
+.x2[data-ux-direction="clubhouse"] .living-result.is-victory .living-result-scorecard {
+  background: linear-gradient(135deg, #214e46, #1b3634 62%, #243027);
+  border-block-start: 3px solid #7ddac4;
+  box-shadow: inset 0 1px 0 rgba(164, 238, 220, 0.28), 0 8px 22px rgba(6, 14, 14, 0.38);
+}
+.x2[data-ux-direction="clubhouse"] .living-result.is-milestone .living-result-scorecard {
+  background: linear-gradient(135deg, #57411e, #2f2a22 55%, #1d2828);
+  border-block-start: 3px solid #f7ce7a;
+  box-shadow: inset 0 1px 0 rgba(255, 236, 184, 0.34), 0 10px 26px rgba(10, 10, 8, 0.48);
+}
+.x2[data-ux-direction="clubhouse"] .living-result.is-milestone .club-result-earned-crest {
+  border-radius: 10px;
+  padding: 2px;
+  background: radial-gradient(circle, rgba(247, 206, 122, 0.32), rgba(247, 206, 122, 0.04));
+  border: 1px solid rgba(247, 206, 122, 0.65);
+}
+.x2[data-ux-direction="clubhouse"] .living-result.is-defeat .living-result-scorecard {
+  background: linear-gradient(135deg, #322f2d, #232f32 68%, #1b2528);
+  border-block-start: 3px solid #c4a488;
+}
+.x2[data-ux-direction="clubhouse"] .living-result.is-defeat :is(.living-result-observation, [data-testid="result-build-step"]) {
+  padding: 7px 10px;
+  border-radius: 8px;
+  border-inline-start: 3px solid var(--club-copper, #e4a978);
+  background: rgba(228, 169, 120, 0.08);
+  color: #f0e4d2;
+}
+
+/* Meaningful New Gear Acquisition Spotlight (Zero Blocking Popups) */
+.x2[data-ux-direction="clubhouse"] .living-result[data-club-result] .living-result-draws .x2-unlock[data-duplicate="no"] {
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(228, 169, 120, 0.44);
+  background: linear-gradient(135deg, rgba(46, 40, 32, 0.88), rgba(24, 36, 36, 0.94));
+  box-shadow: inset 0 1px 0 rgba(255, 236, 198, 0.14), 0 6px 16px rgba(6, 10, 12, 0.34);
+}
+.x2[data-ux-direction="clubhouse"] .living-result[data-club-result] .x2-unlock[data-duplicate="no"] > img {
+  border-radius: 8px;
+  background: radial-gradient(ellipse at center, rgba(244, 206, 134, 0.28), rgba(34, 52, 48, 0.65) 72%, transparent 100%);
+}
+.x2[data-ux-direction="clubhouse"] .living-result[data-club-result] .x2-unlock.x2-r-rare[data-duplicate="no"] {
+  border-color: rgba(78, 168, 255, 0.58);
+}
+.x2[data-ux-direction="clubhouse"] .living-result[data-club-result] .x2-unlock.x2-r-epic[data-duplicate="no"] {
+  border-color: rgba(176, 124, 255, 0.62);
+}
+.x2[data-ux-direction="clubhouse"] .living-result[data-club-result] .x2-unlock.x2-r-legendary[data-duplicate="no"] {
+  border-color: rgba(255, 181, 71, 0.72);
+}
+
+/* Reduced-motion safe entrance parity */
+@media (prefers-reduced-motion: reduce) {
+  .x2[data-ux-direction="clubhouse"] .living-result .x2-unlock {
+    animation: none;
+  }
+}

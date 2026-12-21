@@ -82,7 +82,7 @@ export function LivingCareerHeader({
         </div>
       );
   return (
-    <section className={`x2-card lc-destination${nextPortrait ? " has-clubhouse-encounter" : ""}`} data-testid="wx-career-now">
+    <section className={`x2-card lc-destination${nextPortrait ? " has-clubhouse-encounter" : ""}`} data-testid="wx-career-now" data-club-stage={Math.min(state.cleared, FRONTIERS.length)}>
       {venueBackdrop ? <div className="lc-venue-window" data-testid="wx-career-venue-window">
         <CareerArtImg src={venueBackdrop} alt="" className="lc-venue-art" aria-hidden="true" loading="lazy" decoding="async" fallback={null} />
         {header}
