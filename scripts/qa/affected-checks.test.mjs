@@ -1,4 +1,4 @@
-import { test } from 'node:test';
+import { it as test } from 'vitest';
 import assert from 'node:assert/strict';
 import { planAffectedChecks, parseGitChanges } from './affected-checks.mjs';
 
@@ -61,4 +61,11 @@ test('recommends every consumer of the reused archive and journey readers withou
   assert.deepEqual(head.domains,['journey-evidence','rival-authoring','fixture-vault','archive-comparator']);
   assert.ok(head.recommendations.some(check=>check.id==='fixture-vault-tests'));
   assert.ok(head.mandatory.some(check=>check.id==='deep'));
+});
+
+test('recommends the standard Vitest runner for the planner tests', () => {
+  const plan = planAffectedChecks([{status:'M',path:'scripts/qa/affected-checks.mjs'}]);
+  assert.equal(plan.mode,'targeted');
+  assert.equal(plan.recommendations.find(check=>check.id==='diff-planner-tests')?.command,
+    'npm test -- scripts/qa/affected-checks.test.mjs');
 });

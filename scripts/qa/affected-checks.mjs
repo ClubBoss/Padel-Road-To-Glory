@@ -42,7 +42,7 @@ const definitions = [
     checks:[unit('archive-comparator-tests',['scripts/qa/archive-comparator.test.ts'])],
   },
   { id:'diff-planner',paths:['scripts/qa/affected-checks.mjs','scripts/qa/affected-checks.md'],
-    checks:[{id:'diff-planner-tests',tests:['scripts/qa/affected-checks.test.mjs'],command:'node --test scripts/qa/affected-checks.test.mjs'}],
+    checks:[unit('diff-planner-tests',['scripts/qa/affected-checks.test.mjs'])],
   },
 ];
 const scoped = new Map(definitions.flatMap(d=>[...d.paths,...d.checks.flatMap(c=>c.tests ?? [])].map(path=>[path,d.id])));
