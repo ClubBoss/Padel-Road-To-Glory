@@ -237,7 +237,7 @@ export function WaveX2Career({
           </details>)}
 
       {crownSeries && crownSeriesVisible &&
-        <CrownClubSeries state={state} controls={crownSeries} ru={ru} t={t} busy={disabled} />}
+        <CrownClubSeries state={state} controls={crownSeries} ru={ru} t={t} busy={disabled} terminalLive={postCrownRivalPreparation} />}
       {livingWorld && partnershipControls && <PartnershipPursuit state={state} t={t} controls={partnershipControls} />}
       {clubhouse && living && !disabled && onPlanClubSet &&
         <ClubSetPlanning state={state} ru={ru} t={t} onChoose={onPlanClubSet} postCrownLive={postCrownLive} />}

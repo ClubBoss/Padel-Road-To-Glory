@@ -4,7 +4,7 @@ import {DELTA_PLANS,type DeltaState} from '../w19/deltaEngine';
 import {PLAN_LABELS} from '../waveX2/LivingPlans';
 import type {T} from '../waveX2/waveX2Model';
 import {recordedSets} from './worldModel';
-import {canUseCrownSeries,CROWN_SERIES_RIVALS,nextCrownSeriesPair,type CrownSeries} from './postCrownSeries';
+import {canUseCrownSeries,CROWN_SERIES_RIVALS,nextCrownSeriesPair,readCrownSeries,type CrownSeries} from './postCrownSeries';
 import './crownClubSeries.css';
 
 export type CrownSeriesControls = {
@@ -21,8 +21,10 @@ export type CrownSeriesControls = {
   };
 };
 
-export function CrownClubSeries({state,controls,t,ru,busy}:{
+export function CrownClubSeries({state,controls,t,ru,busy,terminalLive}:{
   state:DeltaState;controls:CrownSeriesControls;t:T;ru:boolean;busy:boolean;
+  /** Existing ordinary Live eligibility and preparation; a Quick result never grants admission. */
+  terminalLive?: {canPrepare:(rival:string)=>boolean;open:(rival:string,keyboard:boolean)=>void};
 }) {
   const {active,latest}=controls.book ?? {};
   const next=nextCrownSeriesPair(controls.book);
@@ -30,6 +32,8 @@ export function CrownClubSeries({state,controls,t,ru,busy}:{
   const [changed,setChanged]=useState<{ roundKey:string | undefined; plan:MatchPlan }>();
   const plan=changed?.roundKey === roundKey && changed ? changed.plan : controls.preparation?.plan ?? 'balanced';
   const usable=canUseCrownSeries(state) && !busy;
+  const eligibleLive = usable && !active && terminalLive && readCrownSeries(controls.book,state)?.latest?.id === latest?.id
+    ? terminalLive : undefined;
   const labels=PLAN_LABELS[ru?'ru':'en'];
   const headToHead=(name:string)=>{
     const r=recordedSets(state,name);
@@ -92,7 +96,16 @@ export function CrownClubSeries({state,controls,t,ru,busy}:{
     {latest && <div data-testid="wx-crown-series-terminal">
       <strong>{t('Last completed series','Последняя завершённая серия')}</strong>
       <ol className="crown-club-series-scores">
-        {latest.rounds.map(round=><li key={round.seq}>{round.rival} · {round.gamesFor}–{round.gamesAgainst}</li>)}
+        {latest.rounds.map(round=><li key={round.seq}>
+          <span>{round.rival} · {round.gamesFor}–{round.gamesAgainst}</span>
+          {!round.won && eligibleLive?.canPrepare(round.rival) && <button type="button" className="x2-btn is-quiet"
+            style={{minHeight:44}} data-testid="wx-crown-series-live-rematch" data-rival={round.rival}
+            onClick={event=>{
+              if (eligibleLive.canPrepare(round.rival)) eligibleLive.open(round.rival,event.detail===0);
+            }}>
+            {t(`Prepare Live rematch vs ${round.rival}`, `Подготовить Live-реванш: ${round.rival}`)}
+          </button>}
+        </li>)}
       </ol>
       <p className="x2-small">{t(`Sets won: ${latest.rounds.filter(r=>r.won).length} of ${latest.rounds.length}.`,
         `Побед: ${latest.rounds.filter(r=>r.won).length} из ${latest.rounds.length}.`)}</p>

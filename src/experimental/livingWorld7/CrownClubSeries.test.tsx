@@ -57,3 +57,36 @@ it('labels actual wins and losses for available Crown Quick opponents, not simul
   const leg=playCrownSeriesRound(state,book,5,first!,'balanced')!;
   expect(nextCrownSeriesPair(leg.book)).toBe(second);
 });
+
+it('lets a completed Quick loss open the same lawful pair in Live, without restarting its series',()=>{
+  const base=createArchiveCareer(1000,'sport-stable');
+  const [first,second]=CROWN_SERIES_RIVALS;
+  const state={...base,cleared:4,titles:4,matchSeq:12,
+    world:{...base.world!,rivals:{[first!]:{played:1,won:0},[second!]:{played:1,won:0}}},last:null};
+  // An older signed series no longer owns the current receipt. Use the normal decoder's
+  // stored history branch, not an artificial new sporting settlement.
+  const advanced={...state,matchSeq:13};
+  const book={version:1 as const,career:state.athlete.createdAtMs,latest:{id:5,startSeq:10,first:first!,rounds:[
+    {rival:first!,seq:11,gamesFor:0,gamesAgainst:4,won:false},
+    {rival:second!,seq:12,gamesFor:1,gamesAgainst:4,won:false},
+  ]}};
+  const noop=()=>{};
+  const html=(opts:Partial<Parameters<typeof CrownClubSeries>[0]>={},controls:Partial<Parameters<typeof CrownClubSeries>[0]['controls']>={})=>
+    renderToStaticMarkup(<CrownClubSeries state={advanced} ru={false} t={(en)=>en} busy={false}
+      controls={{book,start:noop,cancel:noop,play:noop,...controls}}
+      terminalLive={{canPrepare:()=>true,open:noop}} {...opts}/>);
+  expect(html().match(/data-testid="wx-crown-series-live-rematch"/g)).toHaveLength(2);
+  const onlySecond=html({terminalLive:{canPrepare:rival=>rival===second,open:noop}});
+  expect(onlySecond.match(/data-testid="wx-crown-series-live-rematch"/g)).toHaveLength(1);
+  expect(onlySecond).toContain(`data-rival="${second!.replace('&','&amp;')}"`);
+  const settledWin={ ...book,latest:{...book.latest,rounds:[
+    {...book.latest.rounds[0]!,won:true,gamesFor:4,gamesAgainst:0},book.latest.rounds[1]!,
+  ]}};
+  expect(html({state:{...advanced,world:{...advanced.world!,rivals:{
+    ...advanced.world!.rivals,[first!]:{played:1,won:1},
+  }}}},{book:settledWin}).match(/data-testid="wx-crown-series-live-rematch"/g)).toHaveLength(1);
+  for (const denied of [html({busy:true}),html({terminalLive:undefined}),html({state}),
+    html({}, {book:{...book,career:9999}}),
+    html({}, {book:{...book,active:{id:6,startSeq:13,first:second!,rounds:[]}}})])
+    expect(denied).not.toContain('wx-crown-series-live-rematch');
+});
