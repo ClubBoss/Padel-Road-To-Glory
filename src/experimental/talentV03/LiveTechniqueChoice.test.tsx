@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { allocate, availableSp, creditSet, freshRpg, learnAngle, learnNetRush, type RpgState } from '../../lib/legacies/progression';
 import { MemoryAuthority } from '../liveSettlement/authority';
 import { CandidateCareer } from '../liveSettlement/candidateCareer';
@@ -36,6 +36,24 @@ describe('two permanent-technique choices, one existing live budget', () => {
     expect(html).toMatch(/data-testid="career-mastery-technique-rush" data-status="ready-to-equip" data-tier="1"/);
     expect(html).toContain('Manual shot choices are not replaced');
     expect(markup(learned, {careerMastery:true, staminaCareer:true, ru:true})).toContain('Очки развития');
+  });
+
+  it('renders only the existing authoritative technique nodes with the dedicated Alpha tree', () => {
+    const mode = {careerMastery:true, staminaCareer:true};
+    expect(markup(learned, mode)).not.toContain('rx-talent-branch-header');
+    try {
+      vi.stubGlobal('window', {location:{pathname:'/playtest', hostname:'127.0.0.1', search:'?closedAlpha1=1&career8=1&world7=1'}});
+      const active = {...learned, activeAngle:true};
+      const alpha = markup(active, mode);
+      expect(alpha).toContain('rx-talent-branch-header');
+      expect(alpha.match(/data-talent-primitive="node"/g)).toHaveLength(2);
+      expect(alpha).toMatch(/career-mastery-technique-angle" data-status="equipped" data-tier="2"/);
+      expect(alpha).toContain('Soft Angle');
+      expect(markup(active, {...mode,draft:true})).toMatch(/data-testid="career-mastery-technique-angle-action"[^>]*disabled=""/);
+      expect(markup(active, {...mode,ru:true})).toContain('Воздух · Ловкость 1');
+      const rookie = {...freshRpg(), xp:10, sets:1};
+      expect(markup(rookie,mode)).toContain('career-mastery-technique-rush-review-agility');
+    } finally { vi.unstubAllGlobals(); }
   });
 
   it('does not count gear, copy preview SP or allow edits to a frozen set', () => {

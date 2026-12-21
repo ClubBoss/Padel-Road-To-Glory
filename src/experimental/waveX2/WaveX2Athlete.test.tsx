@@ -1,6 +1,8 @@
+import { freshRpg } from '../../lib/legacies/progression';
+import { describeAlphaOutfitStyles } from '../bplus/alphaOutfits';
 import type { MatchScoreState } from '../../core/match/contracts';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { canPlayChampion, lockDeltaTactic, prepareDeltaMatch, settleDeltaSportingScore } from '../w19/deltaEngine';
 import { WaveX2Athlete } from './WaveX2Athlete';
@@ -8,6 +10,33 @@ import { athleteTabFromKey } from './athleteTabNavigation';
 import { creditEffort, startCoach, startHomeProgram, toggleHomeProgram } from '../v10c/development';
 
 describe('athlete gear copy', () => {
+  it('shows the real equipped style and separate permanent Endurance without an invented total', () => {
+    const noop = () => {};
+    const fresh = createArchiveCareer(1000, 'sport-stable');
+    const base = {...fresh.archive!, equipmentMastery:1 as const, outfitStyles:1 as const, owned: [...fresh.archive!.owned, '1:shoes:common' as const]};
+    const recipe = describeAlphaOutfitStyles(base).find(s=>s.id==='movement')!;
+    const archive = {...base, owned:[...new Set([...base.owned,...recipe.pieces.map(p=>p.id)])],
+      equipped:Object.fromEntries(recipe.pieces.map(piece=>[piece.slot,piece.id]))};
+    const state = {...fresh, archive};
+    const playingRpg = {...freshRpg(), effort:{...freshRpg().effort,endurance:30}};
+    const render = (owned = state, ru = false) => renderToStaticMarkup(<WaveX2Athlete
+      playtest clubhouse state={owned} ru={ru} disabled={false} tab="equipment" playingRpg={playingRpg} t={(en, loc)=>ru?loc:en}
+      onTab={noop} onEquip={noop} onBuyCase={noop} onTrainAxis={noop} onToggleHomeProgram={noop} onCancelHomeProgram={noop}
+      onBuyHomeEquipment={noop} onStartCoach={noop} onImproveAxis={noop} onSelectSide={noop} onInviteTrial={noop}
+      onSwitchPartner={noop} onChoosePerk={noop}/>);
+    expect(render()).not.toContain('rx-athlete-outfit-status');
+    try {
+      vi.stubGlobal('window', {location:{pathname:'/playtest',hostname:'127.0.0.1',search:'?closedAlpha1=1&career8=1&world7=1'}});
+      const html=render();
+      expect(html).toContain('Worn gear · base item bonuses');
+      expect(html).toContain('Permanent Endurance rank · 1');
+      expect(html).toContain('Movement outfit');
+      expect(html).toContain('eligible ordinary Live only');
+      expect(render(state,true)).toContain('Комплект «Подвижность»');
+      expect(render({...state,archive:{...archive,equipped:{}}})).toContain('Mixed kit · no outfit-style bonus');
+    } finally { vi.unstubAllGlobals(); }
+  });
+
   it('names unavailable Focus without implying that saving PP opens it in either locale', () => {
     const noOp = () => {};
     const state = createArchiveCareer(1000, 'sport-stable');

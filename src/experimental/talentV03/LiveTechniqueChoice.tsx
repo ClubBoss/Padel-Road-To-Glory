@@ -1,3 +1,5 @@
+import { careerLifeEnabled } from '../livingCareer8/lifeModel';
+import { TalentBranchHeader, TalentBranchRail, TalentNodeCard } from '../rewardExperience/TalentTreePrimitives';
 import { useId, useRef, useState } from 'react';
 import {
   angleAccess, availableSp, level, netRushAccess, nextTierRank, permanentRank, techniqueAxis, techniqueTier, thresholds,
@@ -51,11 +53,17 @@ export function LiveTechniqueChoice({rpg, ru, disabled, frozen, act, delta, post
   const eligibleDelta = rpg.sets > 0 && !disabled && !frozen && delta && !delta.draft &&
     !delta.training && !delta.tour?.active && !delta.sportResearch && !delta.trialPartner ? delta : undefined;
   const atCap = level(rpg) === thresholds.length;
+  const visualTree = typeof window !== 'undefined' && careerLifeEnabled(window.location);
   function closeRankReview() {
     setRankReview(undefined);
     rankReviewOpener.current?.focus({preventScroll:true});
   }
+  const renderOptions = (cards: React.ReactNode) => visualTree
+    ? <TalentBranchRail label={t('Available Live techniques', 'Доступные приёмы Live')}>{cards}</TalentBranchRail>
+    : <div className="t3-live-choice-grid">{cards}</div>;
   return <section className="t3-live-choice" aria-labelledby={heading} data-testid="career-mastery-live-techniques">
+    {visualTree ? <TalentBranchHeader heading={heading} title={t('Your Live techniques', 'Ваши приёмы для Live')}
+      freePoints={free} equippedCount={using.length} equippedNames={using} t={t} /> : <>
     <h3 id={heading}>{t('Your Live techniques', 'Ваши приёмы для Live')}</h3>
     <p>{t('Same athlete, different options. Compare them before your next ordinary Live set.',
       'Один спортсмен, разные варианты. Сравните их перед следующим обычным Live-сетом.')}</p>
@@ -63,10 +71,10 @@ export function LiveTechniqueChoice({rpg, ru, disabled, frozen, act, delta, post
       {t('Development points free', 'Очки развития: свободно')}: <strong>{free}</strong>
       {' · '}{t('Equipped', 'Оснащены')}: {using.join(' + ') || t('None', 'нет')}
     </p>
+    </>}
     {frozen && <p>{t('The prepared set keeps its original loadout. Change techniques between sets.',
       'Подготовленный сет сохраняет прежний набор. Меняйте приёмы между сетами.')}</p>}
-    <div className="t3-live-choice-grid">
-      {built.map(({id, rank, tier, nextRank, status, action}) => {
+    {renderOptions(built.map(({id, rank, tier, nextRank, status, action}) => {
         const axis = id === 'angle' ? t('Control', 'Контроль') : t('Agility', 'Ловкость');
         const element = id === 'angle' ? t('Water', 'Вода') : t('Air', 'Воздух');
         const needsRank = status === 'locked' && rank < 1;
@@ -76,10 +84,9 @@ export function LiveTechniqueChoice({rpg, ru, disabled, frozen, act, delta, post
           id, eligibleDelta.athlete.createdAtMs, eligibleDelta.matchSeq, rankChoice, rpg,
         ]) : undefined;
         const reviewedRank = Boolean(rankKey && rankReview === rankKey);
-        return <article key={id} className="t3-live-choice-option" data-testid={`career-mastery-technique-${id}`}
-          data-status={status} data-tier={tier}>
+        const contents = <>
           <header><strong ref={node => { techniqueLabels.current[id] = node; }} tabIndex={-1}>{names[id]}</strong>
-            <small>{element} · {axis} {rank}</small></header>
+            {!visualTree && <small>{element} · {axis} {rank}</small>}</header>
           <p>{id === 'angle'
             ? t('Shortens a suitable volley into an angle.', 'Укорачивает подходящий удар с лёта под углом.')
             : t('Looks for a front-corner opening.', 'Ищет возможность сыграть в передний угол.')}</p>
@@ -152,9 +159,17 @@ export function LiveTechniqueChoice({rpg, ru, disabled, frozen, act, delta, post
               : status === 'ready-to-learn' ? t('Learn for free', 'Изучить бесплатно')
               : t('Equip · use 1 point', 'Оснастить · занять 1 очко')}
           </button>}
-        </article>;
-      })}
-    </div>
+        </>;
+        if (!visualTree) return <article key={id} className="t3-live-choice-option" data-testid={`career-mastery-technique-${id}`}
+          data-status={status} data-tier={tier}>{contents}</article>;
+        const tone = status === 'equipped' ? 'equipped' : status === 'ready-to-learn' || status === 'ready-to-equip' ? 'ready'
+          : status === 'needs-point' ? 'needs-point' : 'locked';
+        const badge = status === 'equipped' ? t('Equipped', 'Оснащён') : status === 'ready-to-learn' ? t('Ready to learn', 'Можно изучить')
+          : status === 'ready-to-equip' ? t('Ready to equip', 'Можно оснастить') : status === 'needs-point' ? t('Needs a point', 'Нужно очко')
+          : t('Locked', 'Закрыт');
+        return <TalentNodeCard key={id} family={id === 'angle' ? 'control' : 'agility'} status={tone} rawStatus={status} tier={tier}
+          elementLabel={element} statLabel={`${axis} ${rank}`} badgeLabel={badge} testId={`career-mastery-technique-${id}`}>{contents}</TalentNodeCard>;
+      }))}
     <small>{t('Auto only uses a technique when the return gets harder. Manual shot choices are not replaced.',
       'Авто применяет приём только когда ответ усложняется. Выбранные вручную удары не подменяются.')}</small>
   </section>;

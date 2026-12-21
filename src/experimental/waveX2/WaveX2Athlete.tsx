@@ -1,3 +1,6 @@
+import { careerLifeEnabled } from '../livingCareer8/lifeModel';
+import { activeAlphaOutfitStyle } from '../bplus/alphaOutfits';
+import { outfitStyleLiveBonus } from '../liveSettlement/deltaAdapter';
 import { OutfitInsigniaShelf } from './AlphaOutfitStyles';
 import { masteryCopies, masteryLevel, masteryRate, masteryLoadoutBonus, MASTERY_ROMAN } from '../bplus/equipmentMastery';
 import { GrowthComparison, growthComparison, growthComparisonScope } from './GrowthComparison';
@@ -6,7 +9,7 @@ import { focusKitFitting } from './kitFocus';
 import { DevelopmentJourney } from './JourneyGoalsCard';
 import { BuildChoiceCard } from './BuildChoiceCard';
 import type { BuildChoice } from './buildChoice';
-import { availableSp, type RpgState } from '../../lib/legacies/progression';
+import { availableSp, permanentRank, type RpgState } from '../../lib/legacies/progression';
 import { choiceCopy } from '../incrementalV02/choiceCopy';
 import './maxAthlete.css';
 import './freezeExperience.css';
@@ -368,6 +371,13 @@ export function WaveX2Athlete({
   const lastCase = archive?.cases.at(-1);
   const lastBought = lastCase && lastCase.kind !== 'earned' && lastCase.seq === state.matchSeq ? lastCase : undefined;
   const equippedId = equipped[slot];
+  const alphaPresentation = clubhouse && typeof window !== 'undefined' && careerLifeEnabled(window.location);
+  const mastery = archive?.equipmentMastery === 1 ? archive : undefined;
+  const copies = mastery ? masteryCopies(mastery.cases) : undefined;
+  const styleArchive = alphaPresentation && mastery?.outfitStyles === 1 ? mastery : undefined;
+  const wornStyle = styleArchive ? activeAlphaOutfitStyle(styleArchive) : undefined;
+  const styleBonus = wornStyle ? outfitStyleLiveBonus(styleArchive) : undefined;
+  const wornBonus = alphaPresentation && kit && archive ? archiveBonus(equipped) : undefined;
 
   const slotItems = owned
     .map(id => archiveModel(id))
@@ -383,6 +393,7 @@ export function WaveX2Athlete({
   const slotTile = (s: ArchiveSlot) => {
     const id = equipped[s];
     const grade = id ? archiveModel(id).grade : undefined;
+    const wornLevel = alphaPresentation && kit && id && copies ? MASTERY_ROMAN[masteryLevel(copies.get(id) ?? 0) - 1] : undefined;
     const art = slotArt(s, id);
     // Antigravity KitCommand's useful signal, attached to the existing slot.
     // It neither recommends a tactic nor changes the established equip action.
@@ -403,7 +414,7 @@ export function WaveX2Athlete({
         data-owned-upgrade={hasOwnedUpgrade || undefined}
         data-pilot-icon={art.pilotPixelArt ? 'yes' : undefined}
         aria-pressed={slot === s}
-        aria-label={`${SLOT[lang][s]}: ${id ? archiveModelName(t, id) : t('starter', 'стартовый')}${hasOwnedUpgrade ? ' · ' + t('Owned upgrade available', 'Есть улучшение в коллекции') : ''}`}
+        aria-label={`${SLOT[lang][s]}: ${id ? archiveModelName(t, id) : t('starter', 'стартовый')}${wornLevel ? ' · ' + t('Level', 'Уровень') + ' ' + wornLevel : ''}${hasOwnedUpgrade ? ' · ' + t('Owned upgrade available', 'Есть улучшение в коллекции') : ''}`}
         onClick={() => {
           setSlot(s);
           setCompareId(undefined);
@@ -415,6 +426,7 @@ export function WaveX2Athlete({
           });
         }}
       >
+        {wornLevel && wornLevel !== 'I' && <span className="rx-slot-lv-pill x2-num" aria-hidden="true">{wornLevel}</span>}
         {kit && id && <span className="alpha-slot-tier" aria-hidden="true">{t('T', 'У')}{archiveModel(id).tier}</span>}
         {kit ? <KitIcon slot={s} id={id} /> : <img src={art.src} alt="" aria-hidden="true" />}
         {hasOwnedUpgrade && <span className="collection-owned-upgrade" aria-hidden="true">▲</span>}
@@ -463,13 +475,11 @@ export function WaveX2Athlete({
     : ['equipment', 'training', 'partner'];
 
   const panelSpacing = training || kit ? 7 : 12;
-  const mastery=state.archive?.equipmentMastery===1?state.archive:undefined;
-  const copies=mastery?masteryCopies(mastery.cases):undefined;
 
   return (
     <div ref={athleteView} className={pairing ? 'x2-enter x6 x7-pairing' : training || kit ? 'x2-enter x6' : 'x2-enter'} style={{ display: 'flex', flexDirection: 'column', gap: panelSpacing }} data-testid="wx-equipment-view" data-athlete-tab={tab} lang={lang}>
       {clubhouse && convergence && detailedKitTotals && convergenceGearRanks && <AthletePlayingProfile
-        state={state} ranks={convergenceGearRanks} ru={ru} t={t} rpg={playingRpg}
+        state={state} ranks={convergenceGearRanks} ru={ru} t={t} rpg={playingRpg} compact={alphaPresentation}
         openAttributes={!disabled && progressionPanel ? () => {
           if (tab === 'training') openAttributes();
           else {
@@ -590,6 +600,26 @@ export function WaveX2Athlete({
               </div>
               <div className="x2-hero-col">{RIGHT.map(slotTile)}</div>
             </div>
+            {wornBonus && <>
+              <p className="x2-small">{t('Worn gear · base item bonuses', 'Надетое снаряжение · базовые бонусы вещей')}</p>
+              <div className="mega-athlete-compact-stats" data-testid="mega-athlete-compact-stats">
+                {DELTA_AXES.map(key => <div className="mega-athlete-stat-pill" key={key} aria-label={AXIS[lang][key]}>
+                  <span>{AXIS_SHORT[lang][key]}</span><strong className="x2-num">+{gearValue(wornBonus[key])}</strong>
+                </div>)}
+              </div>
+              {playingRpg && <small className="x2-small" data-testid="rx-athlete-endurance-rank">
+                {t('Permanent Endurance rank', 'Постоянный ранг выносливости')} · {permanentRank(playingRpg, 'endurance')}
+              </small>}
+            </>}
+            {alphaPresentation && kit && styleArchive && <p className={`rx-athlete-outfit-status${wornStyle ? '' : ' is-mixed'}`} data-testid="rx-athlete-outfit-status">
+              <strong>{wornStyle
+                ? wornStyle.id === 'movement' ? t('Movement outfit', 'Комплект «Подвижность»') : t('Precision outfit', 'Комплект «Точность»')
+                : t('Mixed kit · no outfit-style bonus', 'Смешанный комплект · без бонуса стиля')}</strong>
+              {wornStyle && styleBonus && <small>{' · '}{wornStyle.id === 'movement'
+                ? t(`+${gearValue(styleBonus.agility)} Agility`, `+${gearValue(styleBonus.agility)} к ловкости`)
+                : t(`+${gearValue(styleBonus.control)} Control`, `+${gearValue(styleBonus.control)} к контролю`)}
+                {' · '}{t('eligible ordinary Live only', 'только в допущенных обычных Live-сетах')}</small>}
+            </p>}
           </section>
 
           <section className={`x2-card ${equippedId ? `x2-r-${archiveModel(equippedId).grade}` : ''}`} data-testid="wx-slot-detail" data-club-kit={experience && kit ? (alternatives > 0 ? 'alternatives' : 'worn') : undefined} ref={detailRef} key={kit ? slot : undefined}>

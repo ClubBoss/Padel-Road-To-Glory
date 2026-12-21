@@ -30,9 +30,10 @@ export function SavedAthleteCadence({ rpg, t }: { rpg: RpgState; t: T }) {
   </div>;
 }
 
-export function AthletePlayingProfile({state, ranks, rpg, ru, t, openTraining, openGear, openAttributes, openTalents, openPartner}: {
+export function AthletePlayingProfile({state, ranks, rpg, ru, t, openTraining, openGear, openAttributes, openTalents, openPartner, compact = false}: {
   state: DeltaState; ranks: Ranks; ru: boolean; t: T;
   rpg?: RpgState;
+  compact?: boolean;
   openTraining?: () => void; openGear?: () => void;
   openAttributes?: () => void; openTalents?: () => void; openPartner?: () => void;
 }) {
@@ -60,7 +61,7 @@ export function AthletePlayingProfile({state, ranks, rpg, ru, t, openTraining, o
     : !rpg.learnedAngle ? t('Free to learn; equipping uses one point.', 'Изучение бесплатное; оснащение стоит одно очко.')
     : !rpg.activeAngle && points === 0 ? t('Need one free point to equip.', 'Для оснащения нужно одно свободное очко.')
     : undefined;
-  return <>
+  const content = <>
     {rpg && <SavedAthleteCadence rpg={rpg} t={t} />}
     <details className="em2-progression" data-testid="wx-playing-profile">
       <summary>{t('How I play', 'Моя игра')}{rpg?.learnedAngle && rpg.activeAngle && angleAccess(rpg)
@@ -115,4 +116,5 @@ export function AthletePlayingProfile({state, ranks, rpg, ru, t, openTraining, o
       </div>}
     </details>
   </>;
+  return compact ? <div className="mega-playing-bar">{content}</div> : content;
 }
