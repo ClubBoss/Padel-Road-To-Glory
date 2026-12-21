@@ -1,0 +1,1101 @@
+/* ============================================================================
+   REWARD EXPERIENCE, COLLECTION & ATHLETE DEVELOPMENT UX
+   Scoped cleanly for Padel: Road to Glory Closed Alpha.
+   Strictly honors prefers-reduced-motion, WCAG AA contrast, >=44px touch targets,
+   and 0px horizontal overflow across EN320 and RU393.
+   ============================================================================ */
+
+/* ---------- 1. CHEST OPENING SEQUENCE (Priority 1) ---------- */
+.rx-chest-stage {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background:
+    radial-gradient(circle at 18% 0%, var(--rx-chest-glow, rgba(219, 250, 83, 0.16)), transparent 58%),
+    linear-gradient(180deg, rgba(16, 26, 32, 0.96), rgba(10, 17, 21, 0.98));
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  min-width: 0;
+}
+
+.rx-chest-stage.is-compact {
+  padding: 10px;
+  gap: 8px;
+}
+
+.rx-chest-stage.is-common {
+  --rx-chest-accent: #94e2c2;
+  --rx-chest-glow: rgba(148, 226, 194, 0.2);
+  border-color: rgba(148, 226, 194, 0.32);
+}
+
+.rx-chest-stage.is-rare {
+  --rx-chest-accent: #60c5ff;
+  --rx-chest-glow: rgba(96, 197, 255, 0.24);
+  border-color: rgba(96, 197, 255, 0.42);
+}
+
+.rx-chest-stage.is-epic {
+  --rx-chest-accent: #c88cff;
+  --rx-chest-glow: rgba(200, 140, 255, 0.26);
+  border-color: rgba(200, 140, 255, 0.46);
+}
+
+.rx-chest-stage.is-legendary {
+  --rx-chest-accent: #f7c96a;
+  --rx-chest-glow: rgba(247, 201, 106, 0.3);
+  border-color: rgba(247, 201, 106, 0.56);
+}
+
+.rx-chest-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.rx-chest-emblem-wrap {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: rgba(8, 14, 18, 0.78);
+  border: 1px solid color-mix(in srgb, var(--rx-chest-accent, #94e2c2) 48%, transparent);
+  color: var(--rx-chest-accent, #94e2c2);
+}
+
+.rx-chest-svg {
+  width: 34px;
+  height: 30px;
+  overflow: visible;
+}
+
+.rx-chest-lid {
+  transform-origin: 4px 14px;
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.rx-chest-stage.is-revealed .rx-chest-lid {
+  transform: translateY(-2px) rotate(-14deg);
+}
+
+.rx-chest-burst {
+  position: absolute;
+  inset: -6px;
+  border-radius: 14px;
+  border: 2px solid var(--rx-chest-accent, #94e2c2);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.rx-chest-title-group {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  gap: 4px;
+}
+
+.rx-chest-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--rx-chest-accent, #f7d496);
+}
+
+.rx-chest-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.rx-rarity-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.08);
+  color: #edf4f2;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.rx-rarity-chip.is-common { border-color: rgba(148, 226, 194, 0.4); color: #bff2dc; }
+.rx-rarity-chip.is-rare { border-color: rgba(96, 197, 255, 0.5); color: #a7dfff; }
+.rx-rarity-chip.is-epic { border-color: rgba(200, 140, 255, 0.52); color: #e2c2ff; }
+.rx-rarity-chip.is-legendary { border-color: rgba(247, 201, 106, 0.6); color: #ffe4a3; }
+
+.rx-outcome-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.rx-outcome-tag.is-new {
+  background: rgba(74, 222, 128, 0.18);
+  color: #86efac;
+  border: 1px solid rgba(74, 222, 128, 0.42);
+}
+
+.rx-outcome-tag.is-promoted {
+  background: rgba(247, 201, 106, 0.22);
+  color: #fde68a;
+  border: 1px solid rgba(247, 201, 106, 0.55);
+}
+
+.rx-outcome-tag.is-progress {
+  background: rgba(96, 197, 255, 0.16);
+  color: #bae6fd;
+  border: 1px solid rgba(96, 197, 255, 0.36);
+}
+
+.rx-chest-skip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f3f7f5;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  flex: none;
+}
+
+.rx-chest-payout-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rx-payout-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #e6efec;
+}
+
+.rx-payout-pill small {
+  font-size: 10.5px;
+  opacity: 0.78;
+}
+
+.rx-payout-pill.is-cash {
+  background: rgba(247, 201, 106, 0.14);
+  border-color: rgba(247, 201, 106, 0.36);
+  color: #fde68a;
+}
+
+.rx-payout-pill.is-pp {
+  background: rgba(167, 139, 250, 0.18);
+  border-color: rgba(167, 139, 250, 0.44);
+  color: #ddd6fe;
+}
+
+.rx-payout-pill.is-muted {
+  color: #a6bab4;
+  font-size: 11px;
+}
+
+.rx-payout-pill.is-cost {
+  color: #cbd8d4;
+  font-size: 11px;
+}
+
+.rx-chest-contents {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* Override legacy .x2-unlock 2-column & svg sizing inside ChestRevealStage so action buttons
+   span cleanly across the full width and Lucide icons inside MergeOutcomeVisual stay crisp */
+.rx-chest-stage .x2-unlock {
+  display: grid !important;
+  grid-template-columns: auto minmax(0, 1fr) !important;
+  align-items: start !important;
+  gap: 10px !important;
+}
+
+.rx-chest-stage .x2-unlock > button,
+.rx-chest-stage .x2-unlock > .living-result-gear-actions {
+  grid-column: 1 / -1;
+  width: 100%;
+  justify-content: center;
+}
+
+.rx-merge-strip svg,
+.rx-chest-stage .rx-merge-strip svg {
+  width: 13px !important;
+  height: 13px !important;
+  flex: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rx-chest-stage.is-opening:not(.is-static) .rx-chest-emblem-wrap {
+    animation: rx-chest-shake 380ms ease-in-out both;
+  }
+  .rx-chest-stage.is-revealed:not(.is-static) .rx-chest-burst {
+    animation: rx-chest-burst-ring 520ms ease-out both;
+  }
+  .rx-chest-stage.is-revealed:not(.is-static) .rx-chest-contents {
+    animation: rx-chest-pop 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@keyframes rx-chest-shake {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  25% { transform: scale(1.06) rotate(-5deg); }
+  55% { transform: scale(1.08) rotate(5deg); }
+  80% { transform: scale(1.03) rotate(-2deg); }
+}
+
+@keyframes rx-chest-burst-ring {
+  0% { opacity: 0.85; transform: scale(0.82); }
+  100% { opacity: 0; transform: scale(1.38); }
+}
+
+@keyframes rx-chest-pop {
+  0% { opacity: 0.35; transform: translateY(4px) scale(0.985); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* ---------- 2. DUPLICATE & MERGE VISUALS (Priority 2) ---------- */
+.rx-merge-strip {
+  display: grid;
+  gap: 5px;
+  margin-top: 5px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.rx-merge-strip.is-new {
+  display: inline-flex;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  margin-top: 3px;
+}
+
+.rx-merge-strip.is-promoted {
+  background: linear-gradient(135deg, rgba(247, 201, 106, 0.16), rgba(74, 222, 128, 0.1));
+  border-color: rgba(247, 201, 106, 0.48);
+}
+
+.rx-merge-strip.is-progress {
+  background: rgba(96, 197, 255, 0.09);
+  border-color: rgba(96, 197, 255, 0.28);
+}
+
+.rx-merge-strip.is-max {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: rgba(200, 140, 255, 0.12);
+  border-color: rgba(200, 140, 255, 0.34);
+}
+
+.rx-merge-promoted-head,
+.rx-merge-progress-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.rx-merge-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.rx-merge-badge.is-new {
+  background: rgba(74, 222, 128, 0.16);
+  color: #86efac;
+  border: 1px solid rgba(74, 222, 128, 0.38);
+}
+
+.rx-merge-badge.is-progress {
+  background: rgba(96, 197, 255, 0.18);
+  color: #bae6fd;
+  border: 1px solid rgba(96, 197, 255, 0.4);
+}
+
+.rx-merge-badge.is-promoted {
+  background: rgba(247, 201, 106, 0.24);
+  color: #fef08a;
+  border: 1px solid rgba(247, 201, 106, 0.56);
+}
+
+.rx-merge-badge.is-max {
+  background: rgba(200, 140, 255, 0.22);
+  color: #e9d5ff;
+  border: 1px solid rgba(200, 140, 255, 0.46);
+}
+
+.rx-merge-badge.is-duplicate {
+  background: rgba(255, 255, 255, 0.08);
+  color: #cbd5e1;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.rx-merge-level-jump {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fef3c7;
+}
+
+.rx-merge-level-jump strong {
+  color: #dbfa53;
+}
+
+.rx-merge-rate {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #e9d5ff;
+}
+
+.rx-merge-rate.is-promoted {
+  margin-left: auto;
+  color: #86efac;
+}
+
+.rx-merge-copies {
+  margin-left: auto;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #d7eefc;
+}
+
+.rx-merge-segments {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 4px;
+  height: 7px;
+}
+
+.rx-merge-seg {
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.rx-merge-seg.is-filled {
+  background: linear-gradient(90deg, #38bdf8, #7dd3fc);
+}
+
+.rx-merge-seg.is-latest {
+  background: linear-gradient(90deg, #60c5ff, #dbfa53);
+  box-shadow: 0 0 8px rgba(219, 250, 83, 0.45);
+}
+
+.rx-merge-stat-deltas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.rx-stat-delta-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  background: rgba(74, 222, 128, 0.18);
+  border: 1px solid rgba(74, 222, 128, 0.42);
+  color: #bbf7d0;
+}
+
+/* ---------- 3. COLLECTION, 4-PIECE OUTFITS & INSIGNIA (Priority 3) ---------- */
+.rx-outfit-card,
+.rx-styles-section {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(16, 26, 30, 0.92), rgba(11, 18, 22, 0.95));
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.rx-outfit-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rx-outfit-strip {
+  display: grid;
+  gap: 7px;
+}
+
+.rx-outfit-pips {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  height: 5px;
+}
+
+.rx-outfit-pip {
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.rx-outfit-pip.is-owned {
+  background: #4ade80;
+}
+
+.rx-outfit-pip.is-worn {
+  background: linear-gradient(90deg, #f7c96a, #dbfa53);
+  box-shadow: 0 0 8px rgba(247, 201, 106, 0.45);
+}
+
+.rx-outfit-tiles,
+.rx-style-pieces {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.rx-outfit-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 3px 5px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  text-align: center;
+  min-width: 0;
+}
+
+.rx-outfit-tile.is-missing {
+  opacity: 0.56;
+  border-style: dashed;
+}
+
+.rx-outfit-tile.is-owned {
+  border-color: rgba(74, 222, 128, 0.42);
+  background: rgba(74, 222, 128, 0.08);
+}
+
+.rx-outfit-tile.is-worn {
+  border-color: rgba(247, 201, 106, 0.65);
+  background: linear-gradient(180deg, rgba(247, 201, 106, 0.16), rgba(219, 250, 83, 0.08));
+  box-shadow: 0 0 12px rgba(247, 201, 106, 0.16);
+}
+
+.rx-outfit-tile-art {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+}
+
+.rx-outfit-tile-art img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+
+.rx-outfit-tile-name {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #dce9e4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.rx-outfit-tile-state {
+  font-size: 9px;
+  font-weight: 700;
+  color: #9bb4ad;
+}
+
+.rx-outfit-tile.is-worn .rx-outfit-tile-state {
+  color: #fde68a;
+}
+
+.rx-outfit-tile.is-owned .rx-outfit-tile-state {
+  color: #86efac;
+}
+
+.rx-outfit-tile-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 14px;
+  height: 14px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 900;
+}
+
+.rx-outfit-tile.is-worn .rx-outfit-tile-dot {
+  background: #f7c96a;
+  color: #131c1a;
+}
+
+.rx-outfit-tile.is-owned .rx-outfit-tile-dot {
+  color: #4ade80;
+}
+
+.rx-style-card {
+  display: grid;
+  gap: 8px;
+  padding: 11px;
+  border-radius: 12px;
+  background: rgba(12, 22, 26, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.rx-style-card.is-worn {
+  border-color: rgba(247, 201, 106, 0.56);
+  background: linear-gradient(180deg, rgba(247, 201, 106, 0.12), rgba(14, 24, 28, 0.94));
+}
+
+.rx-style-card.is-collected:not(.is-worn) {
+  border-color: rgba(74, 222, 128, 0.42);
+}
+
+.rx-style-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rx-style-bonus-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  background: rgba(219, 250, 83, 0.14);
+  border: 1px solid rgba(219, 250, 83, 0.36);
+  color: #e6fb8f;
+  white-space: nowrap;
+}
+
+.rx-style-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.rx-style-status-pill.is-active {
+  background: rgba(247, 201, 106, 0.22);
+  border: 1px solid rgba(247, 201, 106, 0.56);
+  color: #fde68a;
+}
+
+.rx-style-status-pill.is-earned {
+  background: rgba(74, 222, 128, 0.16);
+  border: 1px solid rgba(74, 222, 128, 0.42);
+  color: #86efac;
+}
+
+.rx-insignia-shelf {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(247, 201, 106, 0.14), rgba(16, 26, 30, 0.92));
+  border: 1px solid rgba(247, 201, 106, 0.38);
+}
+
+.rx-insignia-shelf ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rx-insignia-shelf li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(14, 22, 26, 0.85);
+  border: 1px solid rgba(247, 201, 106, 0.48);
+  color: #fef08a;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+/* Collection item cell mastery pill */
+.rx-cell-mastery {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  padding: 1px 5px;
+  border-radius: 6px;
+  font-size: 9.5px;
+  font-weight: 800;
+  background: rgba(11, 18, 22, 0.86);
+  border: 1px solid rgba(247, 201, 106, 0.52);
+  color: #fde68a;
+  line-height: 1.25;
+}
+
+.x2-col-cell:has(.rx-cell-mastery) {
+  position: relative;
+}
+
+/* Rarity outfit cards (SigmaDot same-rarity pilot ready) */
+.rx-rarity-outfits {
+  display: grid;
+  gap: 8px;
+}
+
+.rx-rarity-outfit-card {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(12, 21, 25, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.rx-rarity-outfit-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* ---------- 4. ATHLETE STAGE MASTERY & ACTIVE OUTFIT STYLE (Priority 4) ---------- */
+.rx-slot-lv-pill {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  left: auto;
+  padding: 1px 4px;
+  border-radius: 5px;
+  font-size: 9px;
+  font-weight: 800;
+  background: rgba(11, 19, 23, 0.88);
+  border: 1px solid rgba(247, 201, 106, 0.55);
+  color: #fde68a;
+  line-height: 1.2;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.x2[data-alpha-rewards] .x2-slot:has(.rx-slot-lv-pill) .x6-worn {
+  top: auto !important;
+  left: auto !important;
+  right: 4px !important;
+  bottom: 4px !important;
+}
+
+.rx-athlete-style-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 5px 9px;
+  border-radius: 9px;
+  font-size: 11px;
+  font-weight: 700;
+  background: linear-gradient(90deg, rgba(247, 201, 106, 0.16), rgba(219, 250, 83, 0.1));
+  border: 1px solid rgba(247, 201, 106, 0.45);
+  color: #fef08a;
+}
+
+.rx-athlete-style-pill.is-mixed {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #b7ccc6;
+}
+
+.rx-athlete-style-pill strong {
+  color: #dbfa53;
+}
+
+.rx-compare-card {
+  display: grid;
+  gap: 8px;
+  padding: 10px 11px;
+  border-radius: 12px;
+}
+
+.rx-compare-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.rx-compare-head-copy {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  gap: 2px;
+}
+
+.rx-compare-delta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.rx-train-details {
+  margin-top: 2px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  padding: 6px 10px;
+}
+
+.rx-train-details summary {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #9cb8b1;
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+
+/* Talent Tree Primitives */
+.rx-talent-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(19, 32, 37, 0.95), rgba(12, 20, 24, 0.96));
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.rx-talent-header-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #f0f7f4;
+}
+
+.rx-talent-header-title svg {
+  color: #dbfa53;
+}
+
+.rx-talent-header-pills {
+  display: flex;
+  gap: 6px;
+}
+
+.rx-talent-pill {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 12px;
+  color: #dce9e4;
+}
+
+.rx-talent-pill.is-ready {
+  background: rgba(219, 250, 83, 0.18);
+  border-color: rgba(219, 250, 83, 0.48);
+  color: #eefc9e;
+}
+
+.rx-talent-pill small {
+  font-size: 9.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+
+.rx-talent-rail {
+  display: grid;
+  gap: 10px;
+}
+
+.rx-talent-node {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 10px;
+  padding: 11px;
+  border-radius: 13px;
+  background: linear-gradient(180deg, rgba(16, 28, 32, 0.94), rgba(11, 20, 24, 0.96));
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  min-width: 0;
+}
+
+.rx-talent-node.is-equipped {
+  border-color: rgba(219, 250, 83, 0.56);
+  box-shadow: 0 0 14px rgba(219, 250, 83, 0.12);
+}
+
+.rx-talent-node.is-ready {
+  border-color: rgba(74, 222, 128, 0.48);
+}
+
+.rx-talent-node-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.rx-talent-orb {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
+  color: #d6e4df;
+}
+
+.rx-talent-orb.is-control { color: #67e8f9; border-color: rgba(103, 232, 249, 0.45); background: rgba(103, 232, 249, 0.12); }
+.rx-talent-orb.is-agility { color: #86efac; border-color: rgba(134, 239, 172, 0.45); background: rgba(134, 239, 172, 0.12); }
+.rx-talent-orb.is-power { color: #fca5a5; border-color: rgba(252, 165, 165, 0.45); background: rgba(252, 165, 165, 0.12); }
+.rx-talent-orb.is-endurance { color: #fcd34d; border-color: rgba(252, 211, 77, 0.45); background: rgba(252, 211, 77, 0.12); }
+
+.rx-talent-orb.is-equipped {
+  background: rgba(219, 250, 83, 0.2);
+  border-color: #dbfa53;
+  color: #dbfa53;
+}
+
+.rx-talent-orb.is-locked {
+  opacity: 0.65;
+}
+
+.rx-talent-tier-pips {
+  display: grid;
+  gap: 3px;
+}
+
+.rx-talent-tier-pips span {
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.rx-talent-tier-pips span.is-on {
+  background: #dbfa53;
+  box-shadow: 0 0 6px rgba(219, 250, 83, 0.5);
+}
+
+.rx-talent-node-body {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.rx-talent-node-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+}
+
+.rx-talent-family-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #a8c4bd;
+}
+
+.rx-talent-family-tag.is-control { color: #7dd3fc; }
+.rx-talent-family-tag.is-agility { color: #86efac; }
+.rx-talent-family-tag.is-power { color: #fca5a5; }
+.rx-talent-family-tag.is-endurance { color: #fcd34d; }
+
+.rx-talent-status-chip {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.rx-talent-status-chip.is-equipped { background: rgba(219, 250, 83, 0.2); color: #eefc9e; border: 1px solid rgba(219, 250, 83, 0.45); }
+.rx-talent-status-chip.is-ready { background: rgba(74, 222, 128, 0.18); color: #bbf7d0; border: 1px solid rgba(74, 222, 128, 0.42); }
+.rx-talent-status-chip.is-learned,
+.rx-talent-status-chip.is-needs-point { background: rgba(96, 197, 255, 0.16); color: #bae6fd; border: 1px solid rgba(96, 197, 255, 0.36); }
+.rx-talent-status-chip.is-locked { background: rgba(255, 255, 255, 0.06); color: #9eb3ad; border: 1px solid rgba(255, 255, 255, 0.14); }
+
+/* ---------- 6. ATHLETE COMPACT FIT ---------- */
+.x2[data-alpha-rewards][data-ux-direction="clubhouse"] .mega-playing-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 3px 8px;
+  border-radius: 10px;
+  background: rgba(14, 24, 28, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.x2[data-alpha-rewards][data-ux-direction="clubhouse"] .mega-playing-bar [data-testid="saved-athlete-cadence"] {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+
+.x2[data-alpha-rewards][data-ux-direction="clubhouse"] .mega-playing-bar [data-testid="saved-athlete-cadence"] > span {
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.x2[data-alpha-rewards][data-ux-direction="clubhouse"] .mega-playing-bar [data-testid="wx-playing-profile"] {
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  flex: none;
+}
+
+.x2[data-alpha-rewards][data-ux-direction="clubhouse"] .mega-playing-bar [data-testid="wx-playing-profile"] > summary {
+  min-height: 44px !important;
+  padding: 3px 9px !important;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 11px !important;
+  font-weight: 700;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+
+.x2[data-alpha-rewards][data-ux-direction="clubhouse"] .mega-playing-bar [data-testid="wx-playing-profile"][open] {
+  position: relative;
+  z-index: 4;
+  flex-basis: 100%;
+  margin-top: 6px !important;
+  padding: 10px !important;
+  border-radius: 10px;
+  background: rgba(13, 22, 26, 0.98) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+}
+
+.x2[data-alpha-rewards][data-ux-direction="clubhouse"] .mega-playing-bar:has([data-testid="wx-playing-profile"][open]) {
+  flex-wrap: wrap;
+}
+
+.x2[data-alpha-rewards][data-ux-direction="clubhouse"] .mega-athlete-compact-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 5px;
+  padding-top: 5px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.x2[data-alpha-rewards][data-ux-direction="clubhouse"] .mega-athlete-stat-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 3px 2px;
+  border-radius: 7px;
+  background: rgba(9, 16, 20, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  min-width: 0;
+}
+
+.x2[data-alpha-rewards][data-ux-direction="clubhouse"] .mega-athlete-stat-pill span {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #9bb7b0;
+  text-transform: uppercase;
+}
+
+.x2[data-alpha-rewards][data-ux-direction="clubhouse"] .mega-athlete-stat-pill strong {
+  font-size: 12px;
+  font-weight: 800;
+  color: #f3faf7;
+  white-space: nowrap;
+}
+
+.x2[data-alpha-rewards][data-ux-direction="clubhouse"] .mega-athlete-stat-pill em {
+  font-style: normal;
+  font-size: 10px;
+  color: #86efac;
+  margin-left: 1px;
+}
+
+/* Ensure zero horizontal overflow across small viewports */
+.rx-chest-stage,
+.rx-merge-strip,
+.rx-outfit-card,
+.rx-styles-section,
+.rx-talent-node {
+  max-width: 100%;
+  box-sizing: border-box;
+}

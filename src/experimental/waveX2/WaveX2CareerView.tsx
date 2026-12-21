@@ -1,3 +1,4 @@
+import '../rewardExperience/rewardExperience.css';
 import { masteryDuplicateOutcome } from '../bplus/equipmentMastery';
 import { captureLocalePreparation, localePreparationNamespace, unmodifiedLocaleClick, validLocalePreparation } from './localePreparation';
 import { netRushWarmup } from '../livePractice/netRushWarmup';
@@ -2066,6 +2067,7 @@ export function WaveX2CareerView({
       inert={Boolean(exhibitionActive) || undefined}
       data-testid="unified-career"
       data-ux-direction={clubhouse ? "clubhouse" : undefined}
+      data-alpha-rewards={typeof location!=='undefined' && careerLifeEnabled(location) || undefined}
       data-beta={resultB || undefined}
       data-living={living || undefined}
       data-truth-ui={truthUi || undefined}
@@ -2405,8 +2407,8 @@ export function WaveX2CareerView({
               onEarth={careerBuildDrillOpen && completeRpg ? () => convergence.act({ type: 'train-earth' }) : undefined}
               onFitKit={allowKitFitting && !careerBuildBusy ? axis => { setCareerBuildKitAxis(axis); chooseAthleteSubtab('equipment'); } : undefined}
             /> : undefined}
-            onBuyCase={(req: { kind: 'sport' } | { kind: 'focus'; slot: ArchiveSlot }) =>
-              void onDevelop(s => (s.archive ? buyArchiveCase(s, archiveTier(s.cleared), req, s.archive.revision) : s))}
+            onBuyCase={async (req: { kind: 'sport' } | { kind: 'focus'; slot: ArchiveSlot }) =>
+              Boolean(await onDevelop(s => (s.archive ? buyArchiveCase(s, archiveTier(s.cleared), req, s.archive.revision) : s)))}
             onOpenPastSeriesCase={allowPastSeriesCase ? quote => onDevelop(current => applyPastSeriesCase(current, quote)) : undefined}
             onTrainAxis={(axis: PrimaryAxisId, extended = false) => axis==='agility' && !extended && crownMasteryMatchday &&
               movementReviewAllowed && preparedDevelopment && earthMatchTarget &&
