@@ -118,7 +118,8 @@ export const RACKET_UNIFIED_STAMINA_V2 = 'racket-unified-stamina-v2' as const;
 export const RACKET_D23_STAMINA_CAREER = 'racket-d23-rpg-stamina-1' as const;
 // Isolated local A633 ordinary Live only. Archived Stamina and lab identities are immutable.
 export const RACKET_D23_STAMINA_A633_CAREER = 'racket-d23-rpg-stamina-a633-1' as const;
-const isStaminaCareer = (v?: RacketVersion) => v === RACKET_D23_STAMINA_CAREER || v === RACKET_D23_STAMINA_A633_CAREER;
+export const RACKET_D23_STAMINA_FLAT_DRIVE = 'racket-d23-rpg-stamina-flat-drive-1' as const;
+const isStaminaCareer = (v?: RacketVersion) => v === RACKET_D23_STAMINA_CAREER || v === RACKET_D23_STAMINA_A633_CAREER || v === RACKET_D23_STAMINA_FLAT_DRIVE;
 const v5Features = (v?: RacketVersion) => v === RACKET_D23_RPG_V5 || isStaminaCareer(v);
 const isUnifiedStamina = (v?: RacketVersion) => v === RACKET_UNIFIED_STAMINA_V1 || v === RACKET_UNIFIED_STAMINA_V2 || isStaminaCareer(v);
 export const RACKET_CONVERGENCE_V1 = 'racket-convergence-v1' as const;
@@ -138,7 +139,7 @@ export const RACKET_D23_RPG_V4 = 'racket-d23-rpg-v4' as const;
 export const RACKET_D23_RPG_V5 = 'racket-d23-rpg-v5' as const;
 export const RACKET_D23_RPG_V3 = 'racket-d23-rpg-v3' as const;
 export const RACKET_D23_RIVAL_PROFILES_V1 = 'racket-d23-rival-profiles-v1' as const;
-export type RacketVersion = typeof RACKET_A633_LAB_V2 | typeof RACKET_A633_LAB_V1 | typeof RACKET_D23_STAMINA_A633_CAREER | typeof RACKET_D23_STAMINA_CAREER | typeof RACKET_UNIFIED_STAMINA_V2 | typeof RACKET_UNIFIED_STAMINA_V1 | typeof RACKET_D23_RPG_V5 | typeof RACKET_D23_RPG_V4 | typeof RACKET_D23_RPG_V3 | typeof RACKET_D23_RPG_V2 | typeof RACKET_D23_RIVAL_PROFILES_V1 | typeof RACKET_D23_RPG_V1 | typeof RACKET_D23_RIVAL_PLACEMENT_V1 | typeof RACKET_D23_HERO_SOFT_ANGLE_V1 | typeof RACKET_SOFT_ANGLE_A1 | typeof RACKET_CONVERGENCE_V1 | typeof RACKET_POWER_V1 | typeof RACKET_V1 | typeof RACKET_HELD_V1 | typeof RACKET_PREP_B | typeof RACKET_PREP_C | typeof RACKET_CAPABILITY_V1 | typeof RACKET_COORDINATION_V1;
+export type RacketVersion = typeof RACKET_D23_STAMINA_FLAT_DRIVE | typeof RACKET_A633_LAB_V2 | typeof RACKET_A633_LAB_V1 | typeof RACKET_D23_STAMINA_A633_CAREER | typeof RACKET_D23_STAMINA_CAREER | typeof RACKET_UNIFIED_STAMINA_V2 | typeof RACKET_UNIFIED_STAMINA_V1 | typeof RACKET_D23_RPG_V5 | typeof RACKET_D23_RPG_V4 | typeof RACKET_D23_RPG_V3 | typeof RACKET_D23_RPG_V2 | typeof RACKET_D23_RIVAL_PROFILES_V1 | typeof RACKET_D23_RPG_V1 | typeof RACKET_D23_RIVAL_PLACEMENT_V1 | typeof RACKET_D23_HERO_SOFT_ANGLE_V1 | typeof RACKET_SOFT_ANGLE_A1 | typeof RACKET_CONVERGENCE_V1 | typeof RACKET_POWER_V1 | typeof RACKET_V1 | typeof RACKET_HELD_V1 | typeof RACKET_PREP_B | typeof RACKET_PREP_C | typeof RACKET_CAPABILITY_V1 | typeof RACKET_COORDINATION_V1;
 export const isCapability = (v?: RacketVersion) => v === RACKET_CAPABILITY_V1 || isCoordination(v);
 const isA633Lab = (v?: RacketVersion) => v === RACKET_A633_LAB_V1 || v === RACKET_A633_LAB_V2;
 export const isCoordination = (v?: RacketVersion) => isA633Lab(v) || isUnifiedStamina(v) || v === RACKET_D23_RPG_V5 || v === RACKET_D23_RPG_V4 || v === RACKET_D23_RPG_V3 || v === RACKET_D23_RPG_V2 || v === RACKET_D23_RIVAL_PROFILES_V1 || v === RACKET_D23_RPG_V1 || v === RACKET_D23_RIVAL_PLACEMENT_V1 || v === RACKET_D23_HERO_SOFT_ANGLE_V1 || v === RACKET_SOFT_ANGLE_A1 || v === RACKET_CONVERGENCE_V1 || v === RACKET_COORDINATION_V1 || v === RACKET_POWER_V1;
@@ -158,7 +159,7 @@ export type Gesture = 'pressure' | 'finesse' | 'placed';
 /** Match axes on the kernel scale (1-10, 5 neutral). `sync` is the partner's pair chemistry (0-100), read only for the second athlete of a pair. */
 /** Integrated RPG v3 only. Tier 1 is absent; each tier is frozen at preparation from permanent ranks. */
 export type RpgMasteryV3 = { readonly angle?: 2 | 3; readonly rush?: 2 | 3 };
-export interface Build { racketProfileV2?: 'power' | 'control'; courtSideV1?: 'left' | 'right'; progression?: { endurance:number; angle:boolean; tendency?: HeroTendency; mastery?: RpgMasteryV3 }; power: number; agility: number; control: number; sync?: number; contextual?: ContextualBuild }
+export interface Build { racketProfileV2?: 'power' | 'control'; courtSideV1?: 'left' | 'right'; progression?: { endurance:number; angle:boolean; tendency?: HeroTendency; mastery?: RpgMasteryV3; flatDrive?: 1 | 2 | 3 }; power: number; agility: number; control: number; sync?: number; contextual?: ContextualBuild }
 export const NEUTRAL_BUILD: Build = { power: 5, agility: 5, control: 5 };
 export const BUILD_PRESETS = {
   balanced: { power: 5, agility: 5, control: 5 },
@@ -233,7 +234,7 @@ export interface Athlete extends Direction {
 export interface Terminal { kind: 'winner' | 'unforced_error' | 'forced_error' | 'service_fault'; actor: ActorId; team: Team; action: AthleteActionKind }
 export type PracticeEvent =
   | ({ kind: 'surface'; tick: number } & Contact)
-  | { kind: 'stroke'; tick: number; actor: ActorId; action: AthleteActionKind; x: number; y: number; z: number; reach: number; offGlass: boolean; speed: number; stretch: number; incoming: number; clubRivalLift?: true; requested?: Gesture; resolved?: Gesture | 'auto'; contextual?: ContextualContact; target?: Direction; preparation?: number; recoveryTicks?: number; reserve?: number; softAngle?: { fromDepth:number;toDepth:number }; tendency?: HeroTendency; rivalDecision?: D23RivalIntent; powerAttack?: { availablePace: number; timeSaved: number }; masteryWindow?: 'tier' | 'earth' }
+  | { kind: 'stroke'; tick: number; actor: ActorId; action: AthleteActionKind; x: number; y: number; z: number; reach: number; offGlass: boolean; speed: number; stretch: number; incoming: number; clubRivalLift?: true; requested?: Gesture; resolved?: Gesture | 'auto'; contextual?: ContextualContact; target?: Direction; preparation?: number; recoveryTicks?: number; reserve?: number; softAngle?: { fromDepth:number;toDepth:number }; tendency?: HeroTendency; rivalDecision?: D23RivalIntent; powerAttack?: { availablePace: number; timeSaved: number }; masteryWindow?: 'tier' | 'earth'; technique?: 'flat_drive' }
   | ({ kind: 'point'; tick: number; terminal?: Terminal } & PointResult)
   | { kind: 'serve'; tick: number; actor: ActorId; attempt: 1 | 2; deuce: boolean; x: number; y: number; z: number; speed: number; requested?: Gesture }
   | { kind: 'authority'; tick: number; authority: Authority; x: number; z: number; vx: number; vz: number }
@@ -514,6 +515,16 @@ export class PracticePoint {
     if (isA633Lab(racketVersion) &&
         ((scenario !== 'glass' && scenario !== 'prep_attack') || serve || clubRivalReply || opponentPolicy || stamina))
       throw new Error('A633 supports unscored glass and overhead rehearsals only');
+    if (racketVersion === RACKET_D23_STAMINA_FLAT_DRIVE &&
+        (scenario !== 'serve' || !serve || !stamina || !opponentPolicy || clubRivalReply))
+      throw new Error('Flat Drive pilot needs a served point with Unified Stamina and a frozen opponent policy');
+    for (const [id, build] of Object.entries(builds)) {
+      const progression = build.progression;
+      if (progression && Object.hasOwn(progression, 'flatDrive') &&
+          (racketVersion !== RACKET_D23_STAMINA_FLAT_DRIVE || id !== 'alex' ||
+           (progression.flatDrive !== 1 && progression.flatDrive !== 2 && progression.flatDrive !== 3)))
+        throw new Error('Flat Drive needs a bound hero pilot setup');
+    }
     if (racketVersion === RACKET_D23_STAMINA_A633_CAREER &&
         (scenario !== 'serve' || !serve || !stamina || !opponentPolicy || clubRivalReply))
       throw new Error('A633 career needs a served point with Unified Stamina and a frozen opponent policy');
@@ -1020,7 +1031,7 @@ export class PracticePoint {
     return { requested, resolved, target, loft, arc };
   }
 
-  private hit(actor: Athlete, stroke: Stroke): { requested?: Gesture; resolved?: Gesture | 'auto'; contextual?: ContextualContact; target?: Direction; reserve?: number; softAngle?: { fromDepth:number;toDepth:number }; tendency?: HeroTendency; action?: AthleteActionKind; rivalDecision?: D23RivalIntent; powerAttack?: { availablePace: number; timeSaved: number }; masteryWindow?: 'tier' | 'earth' } {
+  private hit(actor: Athlete, stroke: Stroke): { requested?: Gesture; resolved?: Gesture | 'auto'; contextual?: ContextualContact; target?: Direction; reserve?: number; softAngle?: { fromDepth:number;toDepth:number }; tendency?: HeroTendency; action?: AthleteActionKind; rivalDecision?: D23RivalIntent; powerAttack?: { availablePace: number; timeSaved: number }; masteryWindow?: 'tier' | 'earth'; technique?: 'flat_drive' } {
     const { profile, attacking, loft: initialLoft, depth, corners, openness, open, rivals } = this.targetContext(actor, this.ball, stroke.action);
     const offGlass = this.ball.offGlass;
     let loft = initialLoft;
@@ -1260,6 +1271,36 @@ export class PracticePoint {
         }
       }
     }
+    // Flat Drive pilot only: the original ordinary-first alternative, no new RNG draws.
+    // Auto may pick a legal open corner, but never replaces a committed Manual choice.
+    const flat = this.racketVersion === RACKET_D23_STAMINA_FLAT_DRIVE && actor.id === 'alex'
+      ? progression?.flatDrive : undefined;
+    let technique: 'flat_drive' | undefined;
+    if (flat && !intent && !stroke.explicit && !this.manualCommitment && !tendency && !offGlass && !loft &&
+        (stroke.action === 'forehand' || stroke.action === 'backhand') && Math.abs(actor.z) >= 4 &&
+        stretch < [0.6, 0.72, 0.84][flat - 1]! && this.ball.y > 0.4) {
+      const options = [{ x: -profile.margin, z: depth * PRESSURE_DEPTH },
+        { x: profile.margin, z: depth * PRESSURE_DEPTH }, ...corners.slice(2)];
+      const best = options.reduce((a, b) => openness(b) > openness(a) ? b : a);
+      if (openness(best) > profile.openSpace * [0.8, 0.65, 0.5][flat - 1]! &&
+          (best.x !== target.x || best.z !== target.z)) {
+        const chosen = KERNEL.riskAwareAim ? protectedAutoTarget(best, depth, spread, paceFactor, profile.safety, depthSpread) : best;
+        const chosenArc = Math.max(0.3, PRESSURE_ARC - 0.07 * power) + COMFORT_PRESSURE * (1 - comfort);
+        const ordinaryFlight = { ...this.ball }, alternateFlight = { ...this.ball };
+        if (driveToCapped(ordinaryFlight, target.x, target.z, requestedArc, actor.team, paceCap) &&
+            clearFirstBounce(ordinaryFlight) &&
+            driveToCapped(alternateFlight, chosen.x, chosen.z, chosenArc, actor.team, paceCap) &&
+            clearFirstBounce(alternateFlight)) {
+          const ordinarySlack = returnOpportunity(ordinaryFlight, rivals, this.tick);
+          const alternateSlack = returnOpportunity(alternateFlight, rivals, this.tick);
+          if (Number.isFinite(ordinarySlack) && Number.isFinite(alternateSlack) &&
+              preferSoftAngleA1(ordinarySlack, alternateSlack, false)) {
+            target = chosen; requestedArc = chosenArc; arc = chosenArc;
+            technique = 'flat_drive';
+          }
+        }
+      }
+    }
     const fromDepth = Math.abs(target.z);
     const angleTier = masteryV3 ? (mastery?.angle ?? 1) : 1;
     // Tier 2 (Water rank 3): also from a deep ordinary target, landing no deeper than 4 m.
@@ -1359,7 +1400,7 @@ export class PracticePoint {
     this.misread = { x: this.perceive() * 2 * PERCEPTION_ERROR * this.ball.vx + this.perceive() * 2.4, z: this.perceive() * 2 * PERCEPTION_ERROR * this.ball.vz };
     this.plan = undefined;
     this.coverage = undefined;
-    return { ...(intent ? { requested, resolved } : {}), ...(contextual ? { contextual } : {}), ...(this.racketVersion ? { target } : {}), ...(reserve ? { reserve } : {}), ...(softAngle ? { softAngle } : {}), ...(tendency ? { tendency } : {}), ...(timeSaved > 0 ? { powerAttack: { availablePace: needed, timeSaved } } : {}), ...(profileAction ? { action: profileAction } : {}), ...(rivalDecision ? { rivalDecision } : {}), ...(masteryWindow ? { masteryWindow } : {}) };
+    return { ...(intent ? { requested, resolved } : {}), ...(contextual ? { contextual } : {}), ...(this.racketVersion ? { target } : {}), ...(reserve ? { reserve } : {}), ...(softAngle ? { softAngle } : {}), ...(tendency ? { tendency } : {}), ...(timeSaved > 0 ? { powerAttack: { availablePace: needed, timeSaved } } : {}), ...(profileAction ? { action: profileAction } : {}), ...(rivalDecision ? { rivalDecision } : {}), ...(masteryWindow ? { masteryWindow } : {}), ...(technique ? { technique } : {}) };
   }
 
   /** Last explicitly aimed Alex contact in the approved lab or local A633 career, never serialized. */
