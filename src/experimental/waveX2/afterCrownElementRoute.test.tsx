@@ -24,10 +24,10 @@ it('takes a post-Crown tier upgrade to the exact free element path instead of of
   expect(renderToStaticMarkup(<ul><PostCrownAthleteGoals goals={[next]} routes={{element,talents}} t={t}/></ul>)).toContain('Review free Air training');
 });
 
-it('recomputes the successor after earned effort and keeps opt-out careers on their original route',()=>{
+it('recomputes the successor after earned effort and names the exact point shortage for opt-out careers',()=>{
   expect(goal({...cap,effort:{...cap.effort,agility:75}})).toMatchObject({elementSessions:1,haveRank:4});
   expect(goal({...cap,effort:{...cap.effort,agility:90}})).toBeUndefined();
-  expect(goal(cap,false)).toMatchObject({route:'talents'});
+  expect(goal(cap,false)).toMatchObject({haveRank:3,needRank:5,blocked:'no-rank',rankGap:{rankNeeded:2,freeNow:1,futurePoints:0}});
 });
 
 it('does not promise a tier when neither offered route can reach it, or a rank before opt-in eligibility',()=>{

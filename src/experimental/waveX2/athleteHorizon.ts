@@ -15,10 +15,13 @@ import type { PrimaryAxisId } from '../../core/types';
  * A goal that the current rules cannot reach is returned as `blocked` with its exact reason, so the
  * player is never sent to an action that cannot change it.
  */
+type ReadOnlyRankGap=Readonly<{rankNeeded:number;freeNow:number;futurePoints:number;freeTrainingRanks:number}>;
+
 type ElementRoute = { elementAxis?: ElementTrainingAxis; elementSessions?: number };
 export type AthleteGoal = Readonly<
   | { kind: 'technique'; technique: TechniqueId; tier: 1 | 2; needRank: number; haveRank: number;
-      route?: 'talents' | 'element'; blocked?: 'points-invested' | 'no-rank' | 'rank-unreachable' } & ElementRoute
+      route?: 'talents' | 'element'; blocked?: 'points-invested' | 'no-rank' | 'rank-unreachable';
+      rankGap?:ReadOnlyRankGap } & ElementRoute
   | { kind: 'learn'; technique: TechniqueId; route?: 'talents' | 'element'; blocked?: 'points-invested' | 'no-rank' | 'rank-unreachable' } & ElementRoute
   | { kind: 'endurance'; rank: 0 | 1; effort: number; goal: 30 | 90; sessions: number; route: 'training' }
   | { kind: 'base'; axis: PrimaryAxisId; rank: number; drills?: number; route: 'training' }
@@ -58,12 +61,11 @@ export function athleteHorizon(state: DeltaState, rpg: RpgState, opts: Readonly<
       const need = next - rank;
       // This opt-in level-cap path can reach a technique tier without allocating a point.
       // A single spare point is not a full route when the next tier is two ranks away.
-      const route = elementAtCap
-        ? canAdd >= need ? elementRoute(need)
-          : points >= need ? {route:'talents' as const}
-          : {blocked:'rank-unreachable' as const}
-        : free ? {route:'talents' as const}
-          : {blocked:pointsInvested(rpg) ? 'points-invested' as const : 'no-rank' as const};
+      const route = canAdd >= need ? elementRoute(need)
+        : points >= need ? {route:'talents' as const}
+        : {blocked:elementAtCap ? 'rank-unreachable' as const :
+          pointsInvested(rpg) ? 'points-invested' as const : 'no-rank' as const,
+          rankGap:{rankNeeded:need,freeNow:points,futurePoints:thresholds.length-level(rpg),freeTrainingRanks:Math.max(0,canAdd)}};
       goals.push({kind:'technique',technique,tier,needRank:next,haveRank:rank,...route});
     } else if (rpg.sets > 0) {
       goals.push({ kind: 'learn', technique,

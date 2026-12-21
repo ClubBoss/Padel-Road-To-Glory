@@ -67,7 +67,20 @@ function athleteGoalView(goal: AthleteGoal, routes: AthleteGoalRoutes, t: T): Go
     action=t(`Review free ${l(ELEMENT_NAME[goal.technique])} training`, `К бесплатной тренировке ${l(ELEMENT_NAME[goal.technique])}`);
     run=routes.element && (keyboard=>routes.element?.(axis,keyboard));
   }
-  if (blocked === 'rank-unreachable') {
+  if (goal.kind==='technique' && blocked && goal.rankGap) {
+    const {rankNeeded,freeNow,futurePoints,freeTrainingRanks}=goal.rankGap;
+    const count=(n:number)=>String(n);
+    const need=t(`Ranks still needed: ${count(rankNeeded)}. Development points free now: ${count(freeNow)}.`,
+      `Ещё нужно рангов: ${count(rankNeeded)}. Свободных очков развития: ${count(freeNow)}.`);
+    const possible=Math.max(0,freeNow)+futurePoints+freeTrainingRanks;
+    const next=possible<rankNeeded ? t('This build cannot reach that tier with its remaining development now.',
+      'Оставшегося развития этой сборки недостаточно для этой ступени.')
+      : futurePoints>0 ? t('More career development is needed. No need to spend a point now.',
+        'Сначала нужно дальнейшее развитие в карьере. Сейчас тратить очко не нужно.')
+      : t(`Training ranks still available: ${count(freeTrainingRanks)}. Neither route alone reaches this tier.`,
+        `Доступно рангов от тренировок: ${count(freeTrainingRanks)}. По отдельности этих путей недостаточно.`);
+    detail += ' · '+need+' '+next;
+  } else if (blocked === 'rank-unreachable') {
     detail += ' · ' + t('Neither available route reaches this tier on its own.', 'Ни один доступный путь сам по себе не даёт эту ступень.');
   } else if (blocked === 'points-invested') {
     const axis = goal.kind === 'technique' || goal.kind === 'learn' ? l(AXIS[TECHNIQUE_AXIS[goal.technique]]) : '';
