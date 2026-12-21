@@ -412,6 +412,7 @@ export function WaveX2Athlete({
           });
         }}
       >
+        {kit && id && <span className="alpha-slot-tier" aria-hidden="true">{t('T', 'У')}{archiveModel(id).tier}</span>}
         {kit ? <KitIcon slot={s} id={id} /> : <img src={art.src} alt="" aria-hidden="true" />}
         {hasOwnedUpgrade && <span className="collection-owned-upgrade" aria-hidden="true">▲</span>}
         {kit && id && <Check className="x6-worn" size={13} aria-hidden="true" />}

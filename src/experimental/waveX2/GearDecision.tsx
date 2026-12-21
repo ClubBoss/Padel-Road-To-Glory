@@ -2,7 +2,8 @@ import type { ReactNode } from 'react';
 import { formatCashCents } from '../../core/economy/ledger';
 import { archiveModelName } from '../bplus/ArchivePanels';
 import { archiveModel, type ArchiveCase, type ArchiveLoadout } from '../bplus/archive';
-import { KitIcon, kitSource } from './PlaytestKit';
+import { kitSource } from './PlaytestKit';
+import { CollectionItemArt, CollectionItemIdentity } from './CollectionItemIdentity';
 import { compareToEquipped, gearDeltaText, gearVerdictText, type GearComparison } from './gearCompare';
 import { formatResultCash, formatResultGear } from './resultNumbers';
 import type { T } from './waveX2Model';
@@ -39,10 +40,11 @@ export function ReceiptDraws({ receipt, equipped, ru, t, compact = false, plain 
         return (
           <div key={`${i}:${d.id}`} className={`x2-unlock x2-r-${m.grade}${compact ? ' is-compact' : ''}`}
             data-testid={compact ? 'wx-case-draw' : 'wx-reward-item'} data-model={d.id} data-duplicate={d.duplicate ? 'yes' : 'no'} data-verdict={c?.verdict}>
-            <KitIcon slot={m.slot} id={d.id} />
+            <CollectionItemArt id={d.id} compact={compact} />
             <div>
               <span className="x2-eyebrow x2-rarity">{d.duplicate ? t('Duplicate', 'Дубликат') : t('New gear', 'Новое снаряжение')}</span>
               <strong style={{ display: 'block', fontSize: 15 }}>{archiveModelName(t, d.id, true)}</strong>
+              <CollectionItemIdentity id={d.id} t={t} />
               {!plain && !kitSource({ slot: m.slot, id: d.id }) && <span className="x2-small">{t('Slot icon', 'Значок слота')} </span>}
               {c ? (action && c.verdict === 'equipped'
                 ? <span role="status" data-testid="px-equipped"><GearDeltaLine plain={plain} c={c} ru={ru} t={t} signed={signed} /></span>
