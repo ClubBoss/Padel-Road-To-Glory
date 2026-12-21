@@ -1,3 +1,6 @@
+import { ordinaryAppliedTechnique } from '../talentV03/ordinaryTechniqueContact';
+import { ordinaryTechniqueName } from '../talentV03/ordinaryTechniqueCopy';
+import type { TechniqueIdV1 } from '../athleteMastery9/techniqueRegistryV1';
 import { careerLifeEnabled } from '../livingCareer8/lifeModel';
 import { a633CancelCue, buildA633ReachVisual } from './a633Presentation';
 import { wornRacketContact, type WornRacketContact } from './wornRacketContact';
@@ -78,7 +81,7 @@ import './livePractice.css';
 
 type Locale = 'en' | 'ru';
 type Phase = 'loading' | 'ready' | 'live' | 'paused' | 'ended' | 'error';
-type Cue = 'lob' | 'bandeja' | 'whiff' | 'swingOutOfReach' | 'swingNotPlayable' | 'partnerReturn' | 'fault' | 'floor' | 'netTouch' | 'rearGlass' | 'sideGlass' | 'recovery' | 'downgrade' | 'smash' | 'recoveryWin' | 'winner' | 'takeover' | 'softAngle' | 'netRush' | 'manualReturn' | 'manualLob' | 'manualPressure';
+type Cue = 'lob' | 'bandeja' | 'whiff' | 'swingOutOfReach' | 'swingNotPlayable' | 'partnerReturn' | 'fault' | 'floor' | 'netTouch' | 'rearGlass' | 'sideGlass' | 'recovery' | 'downgrade' | 'smash' | 'recoveryWin' | 'winner' | 'takeover' | 'softAngle' | 'netRush' | 'appliedTechnique' | 'manualReturn' | 'manualLob' | 'manualPressure';
 type Tier = 'normal' | 'strong' | 'exceptional';
 const copy = {
   en: {
@@ -104,7 +107,7 @@ const copy = {
     lob: 'Lob', bandeja: 'Bandeja', whiff: 'Missed swing', swingOutOfReach: 'Ball out of reach', swingNotPlayable: 'Ball not playable', partnerReturn: 'Partner kept it in play', floor: 'First bounce', netTouch: 'Net touch · live', rearGlass: 'Rear glass', sideGlass: 'Side glass', recovery: 'Returned off glass',
     downgrade: 'Pressure not possible here: placed shot', smash: 'Smash', recoveryWin: 'Great recovery', winner: 'Winner', moments: 'Moments', momentNames: { restrained: 'Restrained', enhanced: 'Enhanced' },
     guide: 'Ball guide', guideNames: { off: 'Off', landing: 'Landing', path: 'Path' }, longRally: 'shots in the rally',
-    softAngle: 'Soft Angle used', netRush: 'Net Rush', manualReturn: 'Your return', manualLob: 'Your lob', manualPressure: 'Your pressure shot',
+    softAngle: 'Soft Angle used', netRush: 'Net Rush', appliedTechnique: 'Technique used', manualReturn: 'Your return', manualLob: 'Your lob', manualPressure: 'Your pressure shot',
     takeover: 'You have control · 1×', speed: (s: number) => `Auto speed ${s}×`, speedNext: (s: number) => `Auto speed ${s}×. Switch to ${s === 3 ? 1 : s + 1}×`,
     speedLocked: 'Auto speed 1×. Release the controls to speed up', speedHelp: 'Speed 2× and 3× fast-forward Auto play. Touching the court returns to 1× at once.',
     scenarios: {
@@ -145,7 +148,7 @@ const copy = {
     lob: 'Свеча', bandeja: 'Бандеха', whiff: 'Промах', swingOutOfReach: 'Не дотянулись до мяча', swingNotPlayable: 'Нельзя сыграть этот мяч', partnerReturn: 'Пара продолжает розыгрыш', floor: 'Первый отскок', netTouch: 'Сетка · мяч в игре', rearGlass: 'Заднее стекло', sideGlass: 'Боковое стекло', recovery: 'Возврат от стекла',
     downgrade: 'Сильный удар здесь невозможен: обычный удар', smash: 'Смэш', recoveryWin: 'Отличный возврат', winner: 'Победный удар', moments: 'Эффекты', momentNames: { restrained: 'Сдержанно', enhanced: 'Ярче' },
     guide: 'Подсказка мяча', guideNames: { off: 'Выкл', landing: 'Приземление', path: 'Траектория' }, longRally: 'ударов в розыгрыше',
-    softAngle: 'Сыгран «Мягкий угол»', netRush: 'Атака у сетки', manualReturn: 'Ваш удар', manualLob: 'Ваша свеча', manualPressure: 'Ваш атакующий удар',
+    softAngle: 'Сыгран «Мягкий угол»', netRush: 'Атака у сетки', appliedTechnique: 'Приём сыгран', manualReturn: 'Ваш удар', manualLob: 'Ваша свеча', manualPressure: 'Ваш атакующий удар',
     takeover: 'Управление у вас · 1×', speed: (s: number) => `Скорость авто ${s}×`, speedNext: (s: number) => `Скорость авто ${s}×. Переключить на ${s === 3 ? 1 : s + 1}×`,
     speedLocked: 'Скорость авто 1×. Отпустите управление, чтобы ускорить', speedHelp: 'Скорость 2× и 3× ускоряет автоигру. Касание корта сразу возвращает 1×.',
     scenarios: {
@@ -173,6 +176,7 @@ interface PracticeHud {
   authority: Authority;
   cue?: Cue;
   cueTier?: Tier;
+  appliedTechnique?: TechniqueIdV1;
   glassActor?: ActorId;
   shotActor?: ActorId;
   shots: number;
@@ -668,7 +672,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     function update(change: Partial<PracticeHud>) {
       const glassActor = mergeGlassReturnActor(display.glassActor,change);
       const shotActor = mergeShotCueActor(display.shotActor, change);
-      display = { ...display, ...(change.cue !== undefined && !('cueTier' in change) ? { cueTier: undefined, ...change } : change), glassActor, shotActor };
+      const appliedTechnique = 'cue' in change ? change.appliedTechnique : display.appliedTechnique;
+      display = { ...display, ...(change.cue !== undefined && !('cueTier' in change) ? { cueTier: undefined, ...change } : change), glassActor, shotActor, appliedTechnique };
       setHud(display);
     }
 
@@ -1015,9 +1020,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           update({ authority: point.authority, manualShot, aimLabel: label, ...(activeVenue ? { aimHolding } : {}) });
         }
         if (display.phase === 'ready' && !point.ready) update({ phase: 'live' });
-        const showCue = (cue: Cue, ttl = 90, cueTier?: Tier, glassActor?: ActorId, shotActor?: ActorId) => {
+        const showCue = (cue: Cue, ttl = 90, cueTier?: Tier, glassActor?: ActorId, shotActor?: ActorId, appliedTechnique?: TechniqueIdV1) => {
           cueUntilTick = point.tick + ttl;
-          update({ cue, cueTier, glassActor, shotActor });
+          update({ cue, cueTier, glassActor, shotActor, appliedTechnique });
         };
         const scoreCadence = Boolean(activeVenue && audio && playback.speed === 1 && liveSet && modeRef.current === 'set');
         const drainStartIndex = eventIndex;
@@ -1079,11 +1084,13 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               update({ cue: undefined, cueTier: undefined });
             }
             const returnCue = clubhousePresentation && !point.result ? manualReturnCue(event, point.athletes[0]!.stroke) : undefined;
-            if (clubhouseHud && event.actor === 'alex' && (isResolvedSwingCue(display.cue) || display.cue === 'softAngle' || display.cue === 'netRush')) {
+            if (clubhouseHud && event.actor === 'alex' && (isResolvedSwingCue(display.cue) || display.cue === 'softAngle' || display.cue === 'netRush' || display.cue === 'appliedTechnique')) {
               update({ cue: undefined, cueTier: undefined });
             }
             // Authentic cues only: each comes from a real contact, never from presentation alone.
-            if (event.actor === 'alex' && event.requested === 'pressure' && event.resolved !== 'pressure') showCue('downgrade', 95);
+            const applied = courtVenue ? ordinaryAppliedTechnique(event, disposable?.loaded.setup) : undefined;
+            if (applied) showCue('appliedTechnique', 85, undefined, undefined, undefined, applied);
+            else if (event.actor === 'alex' && event.requested === 'pressure' && event.resolved !== 'pressure') showCue('downgrade', 95);
             else if ((clubhouseHud || angleLabActive) && appliedSoftAngle(event)) showCue('softAngle', 85);
             else if ((courtVenue || rushPractice) && appliedNetRush(event)) {
               showCue('netRush', 85);
@@ -1598,7 +1605,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
                   : shotCueActor ? `${glassReturnName(loadedSetup, shotCueActor, translated)} · ${t[hud.cue]}`
                   : hud.cue === 'partnerReturn' && exhibition?.names?.mateo
                     ? translated(`${exhibition.names.mateo} kept it in play`, `${exhibition.names.mateo}: мяч в игре`)
-                    : t[hud.cue]}</span>
+                    : hud.cue === 'appliedTechnique' && hud.appliedTechnique
+                      ? ordinaryTechniqueName(hud.appliedTechnique, locale === 'ru') : t[hud.cue]}</span>
             )}
             {showRallyCounter && <span className="live-rally-pill" data-testid="live-rally-counter">
               {translated(`${hud.shots} shots`, `${hud.shots} уд.`)}

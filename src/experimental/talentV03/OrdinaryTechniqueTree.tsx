@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import {
   availableSp, permanentRank, techniqueAccessV1, techniqueEquippedCountV1, techniqueEquippedV1, techniqueLearnedV1,
-  type Axis, type RpgState,
+  techniqueProfileSignedOrdinary, type Axis, type RpgState,
 } from '../../lib/legacies/progression';
 import {
   TECHNIQUE_ACTIVE_CAP_V1, TECHNIQUE_IDS_V1, TECHNIQUE_REQUIREMENTS_V1,
@@ -28,7 +28,7 @@ export function OrdinaryTechniqueTree({ rpg, ru, locked, act }: {
   const t = (en: string, local: string) => ru ? local : en;
   const free = availableSp(rpg);
   const used = techniqueEquippedCountV1(rpg);
-  const witness = rpg.techniqueOrdinaryMatch && rpg.earnedSets.includes(rpg.techniqueOrdinaryMatch);
+  const witness = techniqueProfileSignedOrdinary(rpg);
   const equippedNames = TECHNIQUE_IDS_V1.filter(id => techniqueAdmittedV1(id) && techniqueEquippedV1(rpg, id))
     .map(id => ordinaryTechniqueName(id, ru));
 
@@ -56,7 +56,7 @@ export function OrdinaryTechniqueTree({ rpg, ru, locked, act }: {
           : needsSlot ? 'needs-slot' : free < 1 ? 'needs-point' : 'ready-to-equip';
         const tone: TalentVisualStatus = status === 'planned' || status === 'locked' ? 'locked'
           : status === 'equipped' ? 'equipped' : status === 'needs-slot' || status === 'needs-point' ? 'needs-point' : 'ready';
-        const badge = status === 'planned' ? t('Not playable yet', 'Пока не в игре')
+        const badge = status === 'planned' ? t('Not in this pilot', 'Не входит в этот тест')
           : status === 'locked' ? t('Locked', 'Закрыт') : status === 'equipped' ? t('Equipped', 'Оснащён')
           : status === 'ready-to-learn' ? t('Ready to learn', 'Можно изучить')
           : status === 'needs-slot' ? t('No free slot', 'Нет свободного слота')
