@@ -66,9 +66,12 @@ export function PastSeriesCasePanel({state,tier,disabled,ru,t,openCase,initialHa
     </p>}
     {review && !submitted && current && <div className="x2-list" data-testid="wx-past-series-quote">
       <strong>{selected} · {t('Tier', 'Уровень')} {tier} · {price} PP</strong>
-      <span className="x2-small">{t('Balance', 'Баланс')}: {pp(review.balanceHalf)} → {pp(review.balanceHalf - 2 * review.cost)}</span>
+      <span className="x2-small">{archive.equipmentMastery?t('Balance after full price, before any PP bonus','Баланс после полной цены, до бонусных PP'):t('Balance', 'Баланс')}: {pp(review.balanceHalf)} → {pp(review.balanceHalf - 2 * review.cost)}</span>
       {target && <span className="x2-small" data-testid="wx-past-series-target">{t('You were looking for:', 'Вы искали:')} <strong>{archiveModelName(t,target,true)}</strong></span>}
-      <span className="x2-small">{pool.length
+      <span className="x2-small">{archive.equipmentMastery
+        ? t(`One random item, guaranteed Cash and a chance of bonus PP. Exact duplicates advance Merge below the cap. Unowned models remaining: ${pool.length}.`,
+          `Один случайный предмет, гарантированные деньги и шанс бонусных PP. Точные дубликаты развивают предмет до максимума. Несобранных моделей: ${pool.length}.`)
+        : pool.length
         ? t(`One random item. ${pool.length} unowned models remain in this series; no specific item is guaranteed. A duplicate pays Cash.`,
           `Один случайный предмет. В серии ещё не собрано: ${pool.length}; конкретный предмет не гарантирован. За дубликат начисляются деньги.`)
         : t('No new model remains in this series. This case can only return a duplicate.',
@@ -93,7 +96,7 @@ export function PastSeriesCasePanel({state,tier,disabled,ru,t,openCase,initialHa
       }}>{t('Close review','Закрыть проверку')}</button>
     </div>}
     {saved && <div data-testid="wx-past-series-receipt">
-      <strong role="status">{selected} · {receipt ? t('Purchase saved','Покупка сохранена') : t('Latest saved case receipt','Последний сохранённый чек')} · {pp(-saved.ppHalf)}</strong>
+      <strong role="status">{selected} · {receipt ? t('Purchase saved','Покупка сохранена') : t('Latest saved case receipt','Последний сохранённый чек')} · {saved.masteryChest?t('price','цена')+' '+pp(saved.masteryChest.pricePpHalf):pp(-saved.ppHalf)}</strong>
       <ReceiptDraws receipt={saved} archive={archive} equipped={archive.equipped} ru={ru} t={t} compact />
       {receipt && <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}} onClick={() => {
         if (!inFlight.current) { setReview(undefined); setSubmitted(false); }

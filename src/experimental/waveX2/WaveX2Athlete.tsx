@@ -644,7 +644,8 @@ export function WaveX2Athlete({
                   if (convergence && !on) return <div key={m.id} className={`x2-card x2-r-${m.grade}`}>
                     <strong>{archiveModelName(t,m.id,true)}</strong>
                     {level&&<p className="x2-small" data-testid="wx-merge-item-level">{t('Level','Уровень')} {MASTERY_ROMAN[level-1]}{rate>0?' · +'+rate+'%':''}</p>}
-                    <p className="x2-small">{premiumAthlete && compareId===m.id ? gearVerdictShort(comparison,t) : <>{gearVerdictShort(comparison,t)} · {gearDeltaText(comparison,ru)}</>}</p>
+                    <p className="x2-small">{mastery ? <>{t('Base comparison','Сравнение базовых бонусов')} · {gearDeltaText(comparison,ru)}</>
+                      : premiumAthlete && compareId===m.id ? gearVerdictShort(comparison,t) : <>{gearVerdictShort(comparison,t)} · {gearDeltaText(comparison,ru)}</>}</p>
                     <button type="button" className="x2-btn" style={{minHeight:44}} aria-expanded={compareId===m.id}
                       data-testid={`wx-compare-${m.id}`} onClick={() => {
                         clearCollectionReview();
@@ -786,7 +787,7 @@ export function WaveX2Athlete({
               <Package size={20} color="var(--x2-r-rare)" aria-hidden="true" />
             </div>
             <div className="x2-meter"><span style={{ width: `${Math.min(100, (pp / sportCost) * 100)}%`, background: 'var(--x2-r-rare)' }} /></div>
-            {curve && <p className="x2-small" id="inc2-case-note">{t(...choiceCopy.draw)}</p>}
+            {curve && <p className="x2-small" id="inc2-case-note">{mastery?t('One random item, guaranteed Cash and a chance of bonus PP. Exact duplicates advance Merge below the cap.', 'Один случайный предмет, гарантированные деньги и шанс бонусных PP. Точные дубликаты развивают предмет до максимума.'):t(...choiceCopy.draw)}</p>}
             {caseReserve && <p className="x2-small" id="inc2-case-reserve">{t(
               `Buying leaves ${caseReserve.afterPP} PP. If you save, you already have the ${caseReserve.nextCost} PP needed once Tier ${caseReserve.nextTier} unlocks.`,
               `После покупки останется ${String(caseReserve.afterPP).replace('.', ',')} PP. Если сохранить PP, уже хватит ${caseReserve.nextCost} PP на кейс, когда откроется уровень ${caseReserve.nextTier}.`,
@@ -843,11 +844,11 @@ export function WaveX2Athlete({
                     <li>{t('Every 8 counted sets award PP. Win or take a game in an eligible match. Rematches can count while qualifying for a title.', 'Каждые 8 зачётных сетов дают PP. Выиграйте сет или возьмите гейм в подходящем матче. Реванши могут засчитываться до допуска к титулу.')}</li>
                     <li>{t('Scoreless losses do not count. Eligible title and Arena Cup sets can count.', 'Сухие поражения не засчитываются. Подходящие титульные сеты и сеты Кубка арены могут засчитываться.')}</li>
                   </> : <>
-                    <li>{t('Milestone wins open an earned case: gear plus PP.', 'Победы-вехи открывают заработанный кейс: снаряжение и PP.')}</li>
+                    <li>{mastery?t('Milestone wins open an earned case: gear, Cash and a chance of bonus PP.', 'Победы-вехи открывают кейс: предмет, деньги и шанс бонусных PP.'):t('Milestone wins open an earned case: gear plus PP.', 'Победы-вехи открывают заработанный кейс: снаряжение и PP.')}</li>
                     <li>{t('Every 8 counted sets pay PP. A set counts against a rival, title or cup you still need, if you win or take a game.', 'Каждые 8 зачётных сетов дают PP. Сет засчитывается против ещё нужного соперника, титула или кубка, если вы выиграли или взяли гейм.')}</li>
                     <li>{t('Replays and scoreless sets still pay Cash and XP, but no PP.', 'Повторы и сухие поражения дают Cash и XP, но не PP.')}</li>
                   </>}
-                  <li>{t(`Sport case: one Tier ${tier} item for ${sportCost} PP. A duplicate pays Cash instead.`, `Спорт-кейс: один предмет уровня ${tier} за ${sportCost} PP. Дубликат приносит Cash.`)}</li>
+                  <li>{mastery?t(`Sport case: one Tier ${tier} item for ${sportCost} PP, plus guaranteed Cash and a chance of bonus PP.`, `Спорт-кейс: один предмет уровня ${tier} за ${sportCost} PP, гарантированные деньги и шанс бонусных PP.`):t(`Sport case: one Tier ${tier} item for ${sportCost} PP. A duplicate pays Cash instead.`, `Спорт-кейс: один предмет уровня ${tier} за ${sportCost} PP. Дубликат приносит Cash.`)}</li>
                 </ul>
               </details>
             )}
