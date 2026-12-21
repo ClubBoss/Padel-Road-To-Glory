@@ -259,7 +259,12 @@ export function ExperienceReceipt({receipt,state,action,active,t,history=false,f
     </div>}
     {!draw.duplicate && (equipped||kept) && <p className="text-sm">{equipped?t('Equipped','Экипировано'):t('Current equipment kept','Текущая экипировка сохранена')}</p>}
     <p className="text-sm">{localize(t,series[receipt.tier])} · {count}/{total} {t('collected','в коллекции')}</p>
-    <p className="text-xs">{receipt.ppHalf>0?'+':''}{receipt.ppHalf/2} PP{draw.duplicate?' · +'+formatCashCents(receipt.cashCents)+' '+t('duplicate compensation','компенсация за дубликат'):''}</p>
+    <p className="text-xs">{receipt.masteryChest ? [
+      t('Guaranteed chest Cash','Гарантированные деньги из кейса')+' +'+formatCashCents(receipt.cashCents),
+      ...(receipt.masteryChest.pricePpHalf?[t('Case price','Цена кейса')+' '+receipt.masteryChest.pricePpHalf/2+' PP']:[]),
+      receipt.masteryChest.bonusPpHalf?'+'+receipt.masteryChest.bonusPpHalf/2+' PP':t('No bonus PP','Нет бонусных PP'),
+      ...(draw.duplicate?[t('Merge progress below maximum','Прогресс улучшения до максимума')]:[]),
+    ].join(' · ') : <>{receipt.ppHalf>0?'+':''}{receipt.ppHalf/2} PP{draw.duplicate?' · +'+formatCashCents(receipt.cashCents)+' '+t('duplicate compensation','компенсация за дубликат'):''}</>}</p>
   </section>;
 }
 

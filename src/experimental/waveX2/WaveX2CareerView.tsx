@@ -236,6 +236,7 @@ export function WaveX2CareerView({
   onDismissReward,
   onDevelop,
   applyMatchRecipe,
+  equipmentMasteryPanel,
   startPreparedEarth,
   onPrepare,
   onStartLive,
@@ -278,6 +279,7 @@ export function WaveX2CareerView({
   rpgGain?: number;
   newPoint?: boolean;
   cupBlocked?: CupEntryBlock;
+  equipmentMasteryPanel?: import('react').ReactNode;
   convergence?: { rpg: RpgState; earth?: number; earthSessionId?: string; athletePlan?: boolean; act: (action: CandidateAction) => void; cup?: string };
   liveRecord?: LiveMatchRecord;
   readSettledChangeover?: (expected: DeltaState) => Readonly<{from: MatchPlan; to: MatchPlan}> | undefined;
@@ -2267,6 +2269,7 @@ export function WaveX2CareerView({
             choose={model=>chooseRacket?.(model)}/>}
         {tab === 'athlete' && (
           <WaveX2Athlete
+            equipmentMasteryPanel={equipmentMasteryPanel}
             displayName={athleteName.value} athleteKitColor={athleteKit.value}
             displayNameEditor={displayNameScope && !disabled && !pendingPlay && !onReopen && !problemText && !state.draft && !state.tour?.active
               ? <AthleteDisplayName key={displayNameScope} {...athleteName} kit={kitColorScope ? athleteKit : undefined} fallback={state.athlete.athleteName} t={t} /> : undefined}
@@ -2552,7 +2555,7 @@ export function WaveX2CareerView({
             nextSetLedger={matchdayIntent && !state.draft && matchdayIntent.ordinaryName === matchdayIntent.rivalName &&
               !matchdayIntent.champion && !matchdayIntent.arenaEvent && !matchdayIntent.elite && !trialPick && !problemText && !onReopen
               ? <NextSetLedger rows={nextSetLedger(state, convergence?.rpg, plan, courtSideEnabled ? courtSide : undefined, incremental?.curve,
-                  convergence?.earth === undefined ? undefined : { axis: activeElement ?? 'endurance', remainingMs: convergence.earth })} ru={ru} t={t}
+                  convergence?.earth === undefined ? undefined : { axis: activeElement ?? 'endurance', remainingMs: convergence.earth }, Boolean(equipmentMasteryPanel && (matchdayIntent.live || crownMasteryMatchday || postCrownKitChoice)))} ru={ru} t={t}
                 prepare={preparationNamespace && state.development ? {
                   rival: matchdayIntent.rivalName,
                   choices: disabled || convergence?.earth !== undefined ? undefined : preparationChoices(state, incremental?.curve),

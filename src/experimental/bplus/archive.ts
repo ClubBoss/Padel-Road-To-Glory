@@ -1,3 +1,4 @@
+import { masteryChest, masteryChestCash, type ChestReceipt } from './equipmentMastery';
 import { hasRacketChoiceV1, readRacketChoiceV1, type RacketChoiceV1 } from './racketChoiceV1';
 import { Mulberry32Rng } from '../../adapters/rng/prng';
 import {
@@ -21,7 +22,7 @@ export type ArchiveMode = 'sport' | 'focus' | 'sport-stable';
 export type ArchiveTier = typeof ARCHIVE_TIERS[number];
 export type ArchiveSlot = typeof ARCHIVE_SLOTS[number];
 type ArchiveGrade = typeof ARCHIVE_GRADES[number];
-type ModelId = `${ArchiveTier}:${ArchiveSlot}:${ArchiveGrade}`;
+export type ModelId = `${ArchiveTier}:${ArchiveSlot}:${ArchiveGrade}`;
 export type ArchiveLoadout = Partial<Record<ArchiveSlot, ModelId>>;
 
 const VECTORS: Record<ArchiveSlot, PrimaryAxes> = {
@@ -56,6 +57,7 @@ export type ArchiveCase = CaseSource & {
   draws: Draw[];
   ppHalf: number;
   cashCents: number;
+  masteryChest?: ChestReceipt;
 };
 
 export interface ArchiveProgress {
@@ -63,6 +65,7 @@ export interface ArchiveProgress {
   mode: ArchiveMode;
   revision: number;
   racketChoiceV1?: RacketChoiceV1;
+  equipmentMastery?: 1;
   ppHalf: number;
   carryHalf: number;
   // Stable candidate only: one compact eligibility bit per actually settled set.
@@ -151,10 +154,12 @@ function settleCase(p: ArchiveProgress, seed: number, source: CaseSource, tier: 
       if (!owned.has(target)) focus[target] = misses + 1;
     }
   }
-  const ppHalf = source.kind === 'earned' ? 2 * tier * (ppRoll < 75 ? 3 : 7) : -2 * archivePrice(tier, source);
-  const cashCents = Math.min(cashRoom, draws.reduce((sum, item) => sum + (item.duplicate
+  const chest = p.equipmentMastery===1 ? masteryChest(tier,source.kind==='earned',ppRoll) : undefined;
+  const ppHalf=chest?chest.bonusPpHalf-chest.pricePpHalf:
+    source.kind === 'earned' ? 2 * tier * (ppRoll < 75 ? 3 : 7) : -2 * archivePrice(tier, source);
+  const cashCents = chest?masteryChestCash(tier):Math.min(cashRoom, draws.reduce((sum, item) => sum + (item.duplicate
     ? Math.floor(tierPurse(tier - 1) * DUPLICATE_PERCENT[archiveModel(item.id).grade] / 100) : 0), 0));
-  const receipt: ArchiveCase = { ...source, tier, seq, draws, ppHalf, cashCents };
+  const receipt: ArchiveCase = { ...source, tier, seq, draws, ppHalf, cashCents, ...(chest?{masteryChest:chest}:{}) };
   return { ...p, owned: [...owned], focus, ppHalf: p.ppHalf + ppHalf, cases: [...p.cases, receipt],
     dry: { ...p.dry, [tier]: draws.every(item => item.duplicate) ? Math.min(2, (p.dry[tier] ?? 0) + 1) : 0 } };
 }
@@ -216,6 +221,13 @@ export function equipArchiveModel(s: DeltaState, id: ModelId, revision: number):
   return { ...s, archive: { ...p, revision: revision + 1, equipped: { ...p.equipped, [slot]: id } } };
 }
 
+export function initEquipmentMastery(s:DeltaState):DeltaState {
+  const p=s.archive;
+  // The profile arms only during fresh career construction before any draw.
+  return !p || p.mode!=='sport-stable' || s.matchSeq!==0 || s.txSeq!==0 || s.draft || p.cases.length || p.equipmentMastery
+    ? s : {...s,archive:{...p,equipmentMastery:1}};
+}
+
 function nativeMilestones(s: DeltaState): Set<string> {
   const expected = new Set<string>();
   for (let chapter = 0; chapter < ARCHIVE_TIERS.length; chapter++) {
@@ -257,6 +269,11 @@ export function validArchive(s: DeltaState): boolean {
   const cap = ledgerCapFor(s.athlete.economy);
   const prov = s.athlete.economy.legacyProvenance;
   let replay = freshArchive(p.mode);
+  const mastery=p.equipmentMastery;
+  if(mastery!==undefined){
+    if(mastery!==1 || p.mode!=='sport-stable' || !isExpandedLedger(s.athlete.economy) || prov) return false;
+    replay={...replay,equipmentMastery:1};
+  }
   let seq = 0;
   let cleared = 0;
   let cash = 0;
@@ -291,9 +308,11 @@ export function validArchive(s: DeltaState): boolean {
     replay = settleCase(replay, s.athlete.createdAtMs, source, entry.tier, seq, cap);
     const actual = replay.cases.at(-1)!;
     if (actual.ppHalf !== entry.ppHalf || JSON.stringify(actual.draws) !== JSON.stringify(entry.draws) ||
+        JSON.stringify(actual.masteryChest)!==JSON.stringify(entry.masteryChest) ||
         !Number.isSafeInteger(entry.cashCents) || entry.cashCents < 0 || entry.cashCents > actual.cashCents) return false;
     const hasProvClip = Boolean(prov?.clippedArchiveCases && Object.hasOwn(prov.clippedArchiveCases, caseIdx));
     if (entry.cashCents !== actual.cashCents) {
+      if(mastery) return false;
       const allowedByCurrentCap = s.athlete.economy.lifetimeEarnedCents === cap;
       const allowedByLegacyProv = Boolean(
         s.athlete.economy.ledgerVersion === 2 &&

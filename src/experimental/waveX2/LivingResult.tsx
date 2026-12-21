@@ -492,7 +492,7 @@ export function LivingResult({
   const setCash = reward.source === 'canonical' ? reward.cashCents : reward.cashCents - duplicateCash;
   const showPurse = exactSource && !caseShadowed && Number.isSafeInteger(setCash) && setCash >= 0 &&
     Number.isSafeInteger(duplicateCash) && duplicateCash >= 0 && setCash + duplicateCash === totalCash &&
-    (duplicateCash === 0 || earned?.draws.some(draw => draw.duplicate));
+    (duplicateCash === 0 || earned?.masteryChest || earned?.draws.some(draw => draw.duplicate));
   const casePP = (earned?.ppHalf ?? 0) / 2;
   const showCasePP = exactSource && sourceLabel && Number.isSafeInteger(earned?.ppHalf) && casePP > 0 &&
     pp === casePP + (outcome?.kind === 'counted' ? outcome.awarded : 0);
@@ -561,7 +561,7 @@ export function LivingResult({
   const firstTitleDuplicate = Boolean(titleObjective && !importedLeg && showPurse &&
     state.cleared === 1 && state.titles === 1 &&
     liveRecord?.slot === `${state.athlete.createdAtMs}:delta:${state.matchSeq}` &&
-    earned?.kind === 'earned' && earned.milestone === 'milestone:title:1' &&
+    earned?.kind === 'earned' && !earned.masteryChest && earned.milestone === 'milestone:title:1' &&
     earned.draws.length > 0 && earned.draws.every(draw => draw.duplicate));
   const displayedCash = firstTitleDuplicate ? setCash : totalCash;
   const seriesFollowup = importedLeg && shownNext?.live && shownNext.champion && shownNext.rivalName === seriesTitle

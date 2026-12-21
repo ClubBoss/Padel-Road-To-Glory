@@ -83,7 +83,7 @@ export function WaveX2Athlete({
   playtest = false,
   integrity = false,
   state,
-  displayNameEditor, displayName, athleteKitColor,
+  displayNameEditor, displayName, athleteKitColor, equipmentMasteryPanel,
   ru,
   t,
   disabled,
@@ -149,6 +149,7 @@ export function WaveX2Athlete({
   playtest?: boolean;
   integrity?: boolean;
   state: DeltaState;
+  equipmentMasteryPanel?: import('react').ReactNode;
   displayNameEditor?: ReactNode;
   displayName?: string;
   athleteKitColor?: AthleteKitColor;
@@ -730,6 +731,7 @@ export function WaveX2Athlete({
             <KitFittingPanel state={state} disabled={disabled || equipAttempt?.phase === 'saving'} ru={ru} t={t}
               target={developmentMatch} presetNamespace={developmentMatch?.mode === 'live' ? ownedKitPresetNamespace : undefined} confirm={onConfirmKitFitting} preferAxis={preferKitAxis ?? buildChoice} />}
           {kit && convergence && <LegacyGearSummary state={state} ru={ru} ranks={convergenceGearRanks} showTotals={detailedKitTotals} />}
+          {kit && equipmentMasteryPanel}
           {kit && living && <CollectionPanel living reveal recordedHistory={clubhouse} state={state} ru={ru} t={t} disabled={disabled} onEquip={onEquip}
             openPastSeriesCase={!gearReturn && clubhouse && convergence ? onOpenPastSeriesCase : undefined}
             onFitCollection={!gearReturn && !gearMatch && clubhouse && convergence && !equipInFlight.current &&

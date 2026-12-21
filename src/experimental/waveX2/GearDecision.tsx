@@ -48,7 +48,7 @@ export function ReceiptDraws({ receipt, equipped, ru, t, compact = false, plain 
                 ? <span role="status" data-testid="px-equipped"><GearDeltaLine plain={plain} c={c} ru={ru} t={t} signed={signed} /></span>
                 : <GearDeltaLine plain={plain} c={c} ru={ru} t={t} signed={signed} />) : (
                 <span className="x2-small" data-testid="wx-duplicate-note">
-                  {equipped[m.slot] === d.id ? t('Already owned · equipped', 'Уже есть · надето') : t('Already owned', 'Уже есть в коллекции')}
+                  {receipt.masteryChest ? t('Exact copy counted for Merge if below maximum', 'Точная копия учитывается для улучшения до максимума') : equipped[m.slot] === d.id ? t('Already owned · equipped', 'Уже есть · надето') : t('Already owned', 'Уже есть в коллекции')}
                 </span>
               )}
             </div>
@@ -56,9 +56,13 @@ export function ReceiptDraws({ receipt, equipped, ru, t, compact = false, plain 
           </div>
         );
       })}
+      {receipt.masteryChest && <p className="x2-small" data-testid="wx-mastery-chest-points">
+        {receipt.masteryChest.pricePpHalf>0?t('Case price: ','Цена кейса: ')+receipt.masteryChest.pricePpHalf/2+' PP · ':null}
+        {receipt.masteryChest.bonusPpHalf>0?'+'+receipt.masteryChest.bonusPpHalf/2+' PP '+t('from this chest','из этого кейса'):t('No bonus PP in this chest','В этом кейсе нет бонусных PP')}
+      </p>}
       {receipt.cashCents > 0 && (
         <p className="x2-small x2-dup-cash" data-testid="wx-duplicate-cash">
-          {receipt.draws.filter(d => d.duplicate).length > 1 ? t('Duplicates', 'Дубликаты') : t('Duplicate', 'Дубликат')}
+          {receipt.masteryChest ? t('Guaranteed chest Cash', 'Гарантированные деньги из кейса') : receipt.draws.filter(d => d.duplicate).length > 1 ? t('Duplicates', 'Дубликаты') : t('Duplicate', 'Дубликат')}
           {' → '}+{resultCash ? formatResultCash(receipt.cashCents, ru) : formatCashCents(receipt.cashCents)}{' · '}
           {resultCash === 'separate' ? t('credited separately from Match Cash', 'зачислено отдельно от денег за сет')
             : compact ? t('added to Cash', 'зачислено в деньги') : t('included in Cash above', 'уже в сумме выше')}
