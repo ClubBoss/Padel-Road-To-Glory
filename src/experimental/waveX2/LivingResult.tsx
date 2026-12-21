@@ -929,7 +929,7 @@ export function LivingResult({
           </p>}
           {earned && <div className="living-result-draws">
             {!prioritizeFirstWinGear && caseSourceNote}
-            <ChestRevealStage receipt={earned} archive={state.archive} enabled={clubhouse && !problemText}
+            <ChestRevealStage receipt={earned} archive={state.archive} enabled={careerLifeResult}
               title={t('Earned case', 'Заработанный кейс')} ru={ru} t={t}
               fresh={Boolean(exactSource && reward.source === 'live' && liveRecord?.slot === `${state.athlete.createdAtMs}:delta:${state.matchSeq}` && rewardMotion)}
               externalSkip={showRewardAccent}>
