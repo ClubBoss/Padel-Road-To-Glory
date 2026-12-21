@@ -27,39 +27,33 @@ export function liveTechniqueOption(rpg: RpgState, technique: TechniqueId) {
   return {rank, tier: rank > 0 ? techniqueTier(rpg, technique) : 0 as const, nextRank: rank > 0 ? nextTierRank(rpg, technique) : 1, status, action};
 }
 
-export function LiveTechniqueChoice({rpg, ru, disabled, frozen, act, onTrainAxis, delta}: {
+export function LiveTechniqueChoice({rpg, ru, disabled, frozen, act, delta, postCapWaterTraining = false}: {
   rpg: RpgState;
   delta?: DeltaState;
   ru: boolean;
   disabled: boolean;
   frozen: boolean;
   act: (action: CandidateAction) => void;
-  onTrainAxis?: (axis: (typeof techniqueAxis)[TechniqueId], keyboard: boolean) => void;
+  postCapWaterTraining?: boolean;
 }) {
   const heading = useId();
   const reviewDetails = useId();
-  const [airReview, setAirReview] = useState<string>();
-  const airReviewOpener = useRef<HTMLButtonElement>(null);
-  const airLabel = useRef<HTMLElement>(null);
+  const [rankReview, setRankReview] = useState<string>();
+  const rankReviewOpener = useRef<HTMLButtonElement>(null);
+  const techniqueLabels = useRef<Partial<Record<TechniqueId, HTMLElement | null>>>({});
   const t = (en: string, local: string) => ru ? local : en;
   const free = availableSp(rpg);
   const built = options.map(id => ({id, ...liveTechniqueOption(rpg, id)}));
   const names = {angle:t('Soft Angle','Мягкий угол'), rush:t('Net Rush','Атака у сетки')};
   const using = built.filter(option => option.status === 'equipped').map(option => names[option.id]);
-  const lockedAir = rpg.sets > 0 && permanentRank(rpg,'agility') < 1;
-  // Home and Coach train the base athlete; only this existing RPG investment
-  // qualifies the permanent technique rank. Keep its confirmation explicit.
-  const eligibleDelta = lockedAir && !disabled && !frozen && delta && !delta.draft &&
+  // Ordinary Home and Coach improve the base athlete, not either technique's
+  // permanent rank. Allocation is the existing earned action on this screen.
+  const eligibleDelta = rpg.sets > 0 && !disabled && !frozen && delta && !delta.draft &&
     !delta.training && !delta.tour?.active && !delta.sportResearch && !delta.trialPartner ? delta : undefined;
-  const airChoice = eligibleDelta ? pointAllocationPreview(rpg,eligibleDelta,'agility') : undefined;
-  const airKey = airChoice && eligibleDelta ? JSON.stringify([
-    eligibleDelta.athlete.createdAtMs,eligibleDelta.matchSeq,rpg.xp,rpg.ranks,rpg.effort,
-    rpg.learnedNetRush,eligibleDelta.archive?.equipped,airChoice,
-  ]) : undefined;
-  const reviewedAir = Boolean(airKey && airReview === airKey);
-  function closeAirReview() {
-    setAirReview(undefined);
-    airReviewOpener.current?.focus({preventScroll:true});
+  const atCap = level(rpg) === thresholds.length;
+  function closeRankReview() {
+    setRankReview(undefined);
+    rankReviewOpener.current?.focus({preventScroll:true});
   }
   return <section className="t3-live-choice" aria-labelledby={heading} data-testid="career-mastery-live-techniques">
     <h3 id={heading}>{t('Your Live techniques', 'Ваши приёмы для Live')}</h3>
@@ -75,9 +69,16 @@ export function LiveTechniqueChoice({rpg, ru, disabled, frozen, act, onTrainAxis
       {built.map(({id, rank, tier, nextRank, status, action}) => {
         const axis = id === 'angle' ? t('Control', 'Контроль') : t('Agility', 'Ловкость');
         const element = id === 'angle' ? t('Water', 'Вода') : t('Air', 'Воздух');
+        const needsRank = status === 'locked' && rank < 1;
+        const rankAxis = techniqueAxis[id];
+        const rankChoice = needsRank && eligibleDelta ? pointAllocationPreview(rpg, eligibleDelta, rankAxis) : undefined;
+        const rankKey = rankChoice && eligibleDelta ? JSON.stringify([
+          id, eligibleDelta.athlete.createdAtMs, eligibleDelta.matchSeq, rankChoice, rpg,
+        ]) : undefined;
+        const reviewedRank = Boolean(rankKey && rankReview === rankKey);
         return <article key={id} className="t3-live-choice-option" data-testid={`career-mastery-technique-${id}`}
           data-status={status} data-tier={tier}>
-          <header><strong ref={id === 'rush' ? airLabel : undefined} tabIndex={id === 'rush' ? -1 : undefined}>{names[id]}</strong>
+          <header><strong ref={node => { techniqueLabels.current[id] = node; }} tabIndex={-1}>{names[id]}</strong>
             <small>{element} · {axis} {rank}</small></header>
           <p>{id === 'angle'
             ? t('Shortens a suitable volley into an angle.', 'Укорачивает подходящий удар с лёта под углом.')
@@ -91,37 +92,54 @@ export function LiveTechniqueChoice({rpg, ru, disabled, frozen, act, onTrainAxis
               {rank < 1 && t('Reach permanent rank 1 in this attribute.', 'Получите постоянный ранг 1 по этой характеристике.')}
             </small>
             {id === 'rush' && eligibleDelta && free === 0 &&
-              <small>{rpg.learnedAngle && rpg.activeAngle && angleAccess(rpg) && level(rpg) >= thresholds.length
+              <small>{rpg.learnedAngle && rpg.activeAngle && angleAccess(rpg) && atCap
                 // At the point cap the freed point would be spent on Agility, leaving none to equip either technique.
                 ? t('All 8 development points are invested. Opening Net Rush would use Soft Angle\'s point, and then neither technique could be equipped. Keeping your current build is the playable choice.',
                     'Все 8 очков развития вложены. Открытие атаки у сетки заберёт очко «Мягкого угла», и тогда ни один приём нельзя будет оснастить. Текущая сборка остаётся играбельным выбором.')
                 : rpg.learnedAngle && rpg.activeAngle && angleAccess(rpg)
                 ? t('Unequip Soft Angle to free a point, or keep it and play your current build.',
                     'Снимите «Мягкий угол», чтобы освободить очко, или продолжайте с текущей сборкой.')
-                : level(rpg) >= thresholds.length
+                : atCap
                   ? t('This build has invested all its development points. You can still play without Net Rush.',
                       'В этой сборке все очки вложены. Можно играть и без атаки у сетки.')
                   : t('Earn a development point through career sets. Home and Coach train your base Agility, not this technique rank.',
                       'Заработайте очко развития в карьерных сетах. Дом и тренер развивают базовую ловкость, не этот ранг приёма.')}</small>}
-            {id === 'rush' && airKey && <>
-              <button type="button" ref={airReviewOpener} className="t3-link-btn" style={{ minHeight:44 }}
-                data-testid="career-mastery-technique-rush-review-agility" aria-expanded={reviewedAir}
-                onClick={()=>setAirReview(reviewedAir ? undefined : airKey)}>
-                {t('Review permanent Agility','Вложение в Ловкость')}
+            {id === 'angle' && needsRank && rpg.sets > 0 && <>
+              <small>{t('Home and Coach train your base Control, not the rank Soft Angle needs.',
+                'Дом и тренер развивают базовый Контроль, а не ранг, нужный для «Мягкого угла».')}</small>
+              {eligibleDelta && free === 0 && <small>{rpg.activeNetRush && rpg.learnedNetRush && netRushAccess(rpg)
+                ? atCap
+                  ? t('Unequipping Net Rush frees a point for Control. If you invest it, neither technique can be equipped with your remaining points.',
+                      'Снятие атаки у сетки освободит очко для Контроля. Если его вложить, оставшихся очков не хватит для оснащения ни одного приёма.')
+                  : t('Unequip Net Rush to free a point for Control, or keep it and play your current build.',
+                      'Снимите атаку у сетки, чтобы освободить очко для Контроля, или продолжайте с текущей сборкой.')
+                : atCap
+                  ? t('The points in this build are already invested. You can still play without Soft Angle.',
+                      'Очки этой сборки уже вложены. Можно играть и без «Мягкого угла».')
+                  : t('Earn a development point through career sets to invest in Control.',
+                      'Заработайте очко развития в карьерных сетах и вложите его в Контроль.')}</small>}
+              {postCapWaterTraining && atCap && <small>{t(
+                'Water training can earn permanent Control at the level cap. Find it under Training → Element training. Equipping still needs a free point.',
+                'На предельном уровне тренировка Воды повышает постоянный Контроль: Тренировка → Тренировка стихий. Для оснащения всё равно нужно свободное очко.')}</small>}
+            </>}
+            {rankKey && <>
+              <button type="button" className="t3-link-btn" style={{ minHeight:44 }}
+                data-testid={id === 'rush' ? 'career-mastery-technique-rush-review-agility' : 'career-mastery-technique-angle-review-control'}
+                aria-expanded={reviewedRank}
+                onClick={event=>{
+                  rankReviewOpener.current = event.currentTarget;
+                  setRankReview(reviewedRank ? undefined : rankKey);
+                }}>
+                {id === 'rush' ? t('Review permanent Agility','Вложение в Ловкость')
+                  : t('Review permanent Control','Вложение в Контроль')}
               </button>
-              {reviewedAir && airChoice && <PointAllocationReview choice={airChoice} t={t}
-                detailId={reviewDetails} netRush onKeep={closeAirReview} onInvest={()=>{
-                  setAirReview(undefined);
-                  airLabel.current?.focus({preventScroll:true});
-                  act({type:'allocate',axis:'agility'});
+              {reviewedRank && rankChoice && <PointAllocationReview choice={rankChoice} t={t}
+                detailId={reviewDetails} netRush={id === 'rush'} onKeep={closeRankReview} onInvest={()=>{
+                  setRankReview(undefined);
+                  techniqueLabels.current[id]?.focus({preventScroll:true});
+                  act({type:'allocate',axis:rankAxis});
                 }} />}
             </>}
-            {id === 'angle' && rpg.sets > 0 && rank < 1 && !disabled && !frozen && onTrainAxis &&
-              <button type="button" className="t3-link-btn" style={{ minHeight: 44 }}
-                data-testid={`career-mastery-technique-${id}-train-${techniqueAxis[id]}`}
-                onClick={event => onTrainAxis(techniqueAxis[id], event.detail === 0)}>
-                {t(`Review ${axis} training`, `К тренировкам: ${axis}`)}
-              </button>}
           </> : status === 'needs-point' ? <small>{using.length
             ? t('Free a point by removing an equipped technique. Learned techniques stay learned.',
               'Освободите очко, сняв оснащённый приём. Изученные приёмы сохраняются.')

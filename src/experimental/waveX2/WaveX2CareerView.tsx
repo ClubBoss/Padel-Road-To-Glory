@@ -2287,6 +2287,7 @@ export function WaveX2CareerView({
               {schoolPrepCue}
               <TalentWorkbench
                 careerMastery={careerEvolution}
+                postCapWaterTraining={Boolean(elementTrainingAvailable)}
                 specializationFluency={specializationFluency}
                 onApplySpecialization={specializationFluency
                   ? technique => convergence.act({type:'apply-live-specialization',technique}) : undefined}

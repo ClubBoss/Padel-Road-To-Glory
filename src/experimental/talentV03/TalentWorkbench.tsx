@@ -66,6 +66,7 @@ export interface TalentWorkbenchProps {
   initialPlan?: TalentBuildStateV1;
   act: (action: CandidateAction) => void;
   onTrainAxis?: (axis: FamilyId, keyboard: boolean) => void;
+  postCapWaterTraining?: boolean;
   onOpenPartners?: () => void;
   /** Return only from an explicit earned Control plan; no match start. */
   pointPlanReturn?: { rival: string; open: (keyboard: boolean) => void };
@@ -86,6 +87,7 @@ function CareerWorkbench({
   initialPlan,
   act,
   onTrainAxis,
+  postCapWaterTraining,
   onOpenPartners,
   pointPlanReturn,
   ordinaryTechniqueReturn,
@@ -249,7 +251,7 @@ function CareerWorkbench({
         fluency={specializationFluency} onApply={onApplySpecialization}
         disabled={wait || Boolean(delta.tour?.active || delta.trialPartner || delta.sportResearch)} />}
       {liveChoice ? <LiveTechniqueChoice rpg={rpg} delta={delta} ru={ru} frozen={inMatch}
-        disabled={disabled || Boolean(delta.tour?.active || delta.trialPartner || delta.sportResearch)} act={act} onTrainAxis={onTrainAxis} /> :
+        disabled={disabled || Boolean(delta.tour?.active || delta.trialPartner || delta.sportResearch)} act={act} postCapWaterTraining={postCapWaterTraining} /> :
       <div className="t3-club-live" data-live-technique={liveTechnique}>
         <Target size={20} aria-hidden="true" />
         <div>

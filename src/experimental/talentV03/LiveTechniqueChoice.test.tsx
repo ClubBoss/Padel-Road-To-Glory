@@ -9,6 +9,7 @@ import { incExtension } from '../incrementalV02/extension';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { canPlayChampion, lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch } from '../w19/deltaEngine';
 import { LiveTechniqueChoice, liveTechniqueOption } from './LiveTechniqueChoice';
+import { pointAllocationPreview } from '../waveX2/PointAllocationReview';
 import { freshTalentBuildV1 } from './planner';
 import { TalentWorkbench } from './TalentWorkbench';
 
@@ -17,10 +18,11 @@ const learned: RpgState = {...freshRpg(), xp: 70, sets: 6,
   ranks: {power: 0, agility: 1, control: 3, endurance: 0},
   learnedAngle: true, learnedNetRush: true};
 const initialPlan = freshTalentBuildV1();
-const markup = (rpg = learned, options: {careerMastery?: boolean; staminaCareer?: boolean; draft?: boolean; ru?: boolean; disabled?: boolean; train?: boolean} = {}) =>
+const markup = (rpg = learned, options: {careerMastery?: boolean; staminaCareer?: boolean; draft?: boolean; ru?: boolean; disabled?: boolean; train?: boolean; postCapWaterTraining?: boolean} = {}) =>
   renderToStaticMarkup(<TalentWorkbench rpg={rpg} delta={options.draft ? prepareDeltaMatch(state, false, 'balanced') : state}
     ru={options.ru ?? false} disabled={options.disabled ?? false} integratedRpg staminaCareer={options.staminaCareer} careerMastery={options.careerMastery}
-    initialPlan={initialPlan} act={() => {}} onTrainAxis={options.train ? () => {} : undefined}/>);
+    initialPlan={initialPlan} act={() => {}} onTrainAxis={options.train ? () => {} : undefined}
+    postCapWaterTraining={options.postCapWaterTraining}/>);
 
 describe('two permanent-technique choices, one existing live budget', () => {
   it('only shows the actionable comparison in the full Stamina challenger, separate from preview', () => {
@@ -66,7 +68,7 @@ describe('two permanent-technique choices, one existing live budget', () => {
     expect(html).not.toContain('career-mastery-technique-rush-train-agility');
     expect(html).toContain('Review permanent Agility');
     expect(html).not.toContain('allocate-confirm');
-    expect(html).toContain('data-testid="career-mastery-technique-angle-train-control"');
+    expect(html).not.toContain('data-testid="career-mastery-technique-angle-train-control"');
     expect(markup(rookie, {...mode, ru:true})).toContain('Вложение в Ловкость');
     const noSp = markup(allocate(rookie, 'power'), mode);
     expect(noSp).toContain('Earn a development point through career sets');
@@ -81,7 +83,37 @@ describe('two permanent-technique choices, one existing live budget', () => {
       markup(rookie, {...mode, careerMastery:false}),
       markup(learned, mode),
       markup({...learned, xp: 50, ranks: {...learned.ranks, power: 1}}, mode),
-    ]) expect(h).not.toMatch(/data-testid="career-mastery-technique-(?:angle-train|rush-review)-/);
+    ]) expect(h).not.toMatch(/data-testid="career-mastery-technique-(?:angle-review|angle-train|rush-review)-/);
+  });
+
+  it('takes ordinary locked Soft Angle to permanent Control, not a base drill', () => {
+    const mode = { careerMastery:true, staminaCareer:true, train:true, postCapWaterTraining:true };
+    const rookie = { ...freshRpg(), xp:12, sets:1 };
+    const contents = markup(rookie, mode);
+    expect(contents).toContain('career-mastery-technique-angle-review-control');
+    expect(contents).toContain('Review permanent Control');
+    expect(contents).toContain('Home and Coach train your base Control, not the rank Soft Angle needs.');
+    expect(contents).not.toMatch(/career-mastery-technique-angle-train-control|Water training can earn|allocate-confirm/);
+    expect(markup(rookie, {...mode,ru:true})).toContain('Вложение в Контроль');
+    const quote = pointAllocationPreview(rookie, state, 'control');
+    expect(quote).toMatchObject({rankBefore:0,rankAfter:1,remaining:0,angleAfter:'learn-no-point'});
+    expect(liveTechniqueOption(allocate(rookie,'control'),'angle').status).toBe('ready-to-learn');
+    expect(liveTechniqueOption(learnAngle(allocate(rookie,'control')),'angle').status).toBe('needs-point');
+  });
+
+  it('explains empty budgets and the separate capped Water route without showing a false action', () => {
+    const mode = { careerMastery:true, staminaCareer:true, train:true };
+    const empty = allocate({...freshRpg(),xp:12,sets:1},'power');
+    const noPoint = markup(empty, mode);
+    expect(noPoint).toContain('Earn a development point through career sets to invest in Control.');
+    expect(noPoint).not.toMatch(/career-mastery-technique-angle-review-control|career-mastery-technique-angle-train-control/);
+    const capped = {...empty,xp:160,ranks:{...empty.ranks,power:8}};
+    expect(markup(capped, mode)).toContain('The points in this build are already invested. You can still play without Soft Angle.');
+    expect(markup(capped, mode)).not.toContain('Water training can earn');
+    const optedIn = markup(capped, {...mode,postCapWaterTraining:true});
+    expect(optedIn).toContain('Water training can earn permanent Control at the level cap');
+    expect(optedIn).toContain('Equipping still needs a free point');
+    expect(optedIn).not.toMatch(/career-mastery-technique-angle-review-control|career-mastery-technique-angle-train-control/);
   });
 
   it('passes real authority actions and freezes different authentic inputs without buying or spending twice', async () => {
