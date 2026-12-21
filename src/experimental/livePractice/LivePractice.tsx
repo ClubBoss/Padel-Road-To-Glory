@@ -20,7 +20,7 @@ import { partnerWarmupName, partnerWarmupReturn, partnerWarmupServe, type Partne
 import { academyHref, academyRoute, assessBackGlass, clearAcademy, isAcademyStorageKey, readAcademy, recordAcademy, type AcademyMode } from './glassAcademy';
 import { sameVisibleCourtFrame, type VisibleCourtFrame } from './visibleCourtFrame';
 import { pointOutcomeSurface } from './pointOutcomeSurface';
-import { OrdinaryLiveAnnouncement } from './OrdinaryLiveAnnouncement';
+import { OrdinaryLiveAnnouncement, ordinaryLiveOutcome } from './OrdinaryLiveAnnouncement';
 import { courtResultStage, frozenScoreSides, SetResultAction } from './courtResultContinuity';
 import { earnedGameBeat, settledCourtScoreCues, type CourtPointTone } from './gameBeat';
 import { bindCourtOrientationPause } from './courtOrientation';
@@ -1467,11 +1467,12 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     : translated('Points', 'Очки');
   const spokenScore = `${translated('Games', 'Геймы')} ${hud.near}–${hud.far}${
     hud.set && !hud.set.winner ? `, ${pointsName} ${hud.set.points.join('–')}` : ''}`;
-  const spokenOutcome = hud.set?.winner ? (hud.set.winner === 'near' ? translated('Set won', 'Сет выигран')
-    : translated('Set lost', 'Сет проигран')) : feedbackLine?.title;
   const resultStage = courtResultStage({ eligible: ordinaryRecordedCourt && Boolean(scoreSides),
     winner: Boolean(hud.set?.winner), rewardReady: Boolean(disposable?.rewardReady), phase: hud.phase,
     recovering: Boolean(finishing || menuOpen || disposable?.notice) });
+  const spokenOutcome = announceOrdinaryScore
+    ? ordinaryLiveOutcome({ feedback: feedbackLine, setWinner: hud.set?.winner, resultStage }, translated)
+    : undefined;
   function toggleCourtSound() {
     const enabled = !feedback;
     // Resume within the trusted gesture; effects may run too late on phones.
