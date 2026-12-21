@@ -1,13 +1,14 @@
-import { contentFans, tierCap } from "./economy";
+import { contentFans, globalOrdinal, price, tierCap, TRACKS } from "./economy";
 import { formatCashCents } from "../../core/economy/ledger";
 
-import { createInitialLedger } from '../../core/economy/ledger';
+import { createInitialLedger, creditCash } from '../../core/economy/ledger';
 import { AthleteTrainerBudget } from './AthleteTrainerBudget';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { IncHomePanel } from './IncHomePanel';
-import { act, INC_VERSION_V2, freshInc, incCurve, configOf, moveQuote, trackYield, quote, uniqueMilestones, type IncState } from './state';
+import { enableExpandedLedgerOnFreshDelta } from './ledgerMigration';
+import { act, INC_VERSION_V2, freshInc, incCurve, configOf, investedCents, moveQuote, trackYield, quote, uniqueMilestones, type IncState } from './state';
 import { HomeDrill } from '../waveX2/HomeDrill';
 import { initializeDevelopment, startHomeProgram } from '../v10c/development';
 import { WaveX2Athlete } from '../waveX2/WaveX2Athlete';
@@ -217,4 +218,40 @@ it('shows exact Cash left on feasible trainer options without replacing their op
   expect(render(1)).not.toContain('id="inc2-buy-reserve-power"');
   expect(render(cash,false,false)).not.toContain('id="inc2-buy-reserve-power"');
   expect(render(cash,false,true,true)).not.toContain('id="inc2-buy-reserve-power"');
+});
+
+it('warns before Cash spending at the final home when a trainer cannot improve the capped athlete', () => {
+  // Deliberately funded configuration fixture. All upgrade and move debits
+  // use real authority; this is not evidence of naturally reaching Home 8.
+  const start = enableExpandedLedgerOnFreshDelta(initializeDevelopment(createArchiveCareer(1000, 'sport-stable')));
+  const base = {...start, athlete:{...start.athlete, axes:{...start.athlete.axes,power:30}}};
+  const inc = freshInc(base, 'phase2-200', undefined, INC_VERSION_V2);
+  const c = configOf(inc), final = c.maxTiers - 1;
+  const firstPrice = price(c, globalOrdinal(c,final,0));
+  const cash = investedCents(c,final,inc.local) + firstPrice + 123;
+  const funded = creditCash(base.athlete.economy,cash-base.athlete.economy.cashCents,'delta:1:final-home-tech-fixture');
+  expect(funded.applied).toBe(true);
+  let host = {inc,delta:{...base,txSeq:1,athlete:{...base.athlete,economy:funded.ledger}}};
+  for (let tier=0; tier<final; tier++) {
+    for (const track of TRACKS) host=act(host,{op:'buy',track,count:tierCap(c,tier)},INC_VERSION_V2)!;
+    host=act(host,{op:'move'},INC_VERSION_V2)!;
+  }
+  expect(host.inc.tier).toBe(final);
+  expect(host.delta.athlete.economy.cashCents).toBe(firstPrice+123);
+  expect(moveQuote(host.inc)).toBeNull();
+  const render = (ru: boolean, level: number) => renderToStaticMarkup(<IncHomePanel clubhouse ru={ru}
+    t={(en,local)=>ru?local:en} disabled={false}
+    state={{...host.delta,athlete:{...host.delta.athlete,axes:{...host.delta.athlete.axes,power:level}}}}
+    prop={{inc:host.inc,cashCents:firstPrice+123,act:noop}} />);
+  const en=render(false,30);
+  expect(en).toContain('Buying cannot improve this capped attribute or unlock another home.');
+  expect(en).not.toContain('Training maxed · counts toward moving only');
+  expect(en).toMatch(/data-testid="inc2-buy-power" aria-describedby="[^"]*inc2-home-final-power[^"]*inc2-buy-reserve-power"/);
+  expect(en).toContain('$1.23 left');
+  expect(render(true,30)).toContain('Покупка не повысит характеристику и не откроет новый дом.');
+  expect(render(false,29)).not.toContain('inc2-home-final-power');
+  const bought=act(host,{op:'buy',track:'power',count:1},INC_VERSION_V2);
+  expect(bought?.delta.athlete.economy.cashCents).toBe(123);
+  expect(bought?.delta.athlete.axes.power).toBe(30);
+  expect(bought?.inc.tier).toBe(final);
 });

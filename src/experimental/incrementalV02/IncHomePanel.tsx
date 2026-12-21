@@ -499,6 +499,7 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
           // investing is optional and does not increase the athlete's rank.
           const lastHomeGap = capped && lastTrack === k && !busy && one.count === 1 ? cap - inc.local[k] : undefined;
           const homeOnlyId = lastHomeGap ? `inc2-home-only-${k}` : undefined;
+          const finalHomeCapId = moveChoice && !hasNextHome && capped ? `inc2-home-final-${k}` : undefined;
           const maxFinishesHome = !!lastHomeGap && max.count >= 2 && max.count === lastHomeGap;
           const nextHomePrice = lastHomeGap ? movePrice(c, inc.tier) : null;
           const moveAfterMax = nextHomePrice === null ? null : nextHomePrice - (cashCents - max.cost);
@@ -536,7 +537,10 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
                 <Icon size={18} aria-hidden="true" />
                 <div className="inc2-track-name">
                   <b>{name}</b>
-                  {!computerBudgetId && <small>{capped ? t(...choiceCopy.capped) : <>{benefit} <span className="x2-num">+{perSession(y)}</span>{nextY !== null && <> → <span className={'x2-num' + (isMilestone(c, nextLvl) ? ' inc2-ms' : '')}>+{perSession(nextY)}</span></>}</>}</small>}
+                  {!computerBudgetId && <small id={finalHomeCapId}>{capped ? finalHomeCapId
+                    ? t('Buying cannot improve this capped attribute or unlock another home.',
+                      'Покупка не повысит характеристику и не откроет новый дом.')
+                    : t(...choiceCopy.capped) : <>{benefit} <span className="x2-num">+{perSession(y)}</span>{nextY !== null && <> → <span className={'x2-num' + (isMilestone(c, nextLvl) ? ' inc2-ms' : '')}>+{perSession(nextY)}</span></>}</>}</small>}
                   {computerBudgetId && <small id={computerBudgetId} data-testid={computerBudgetId}>
                     {!compareComputer && t(`At ${inc.fans} fans: keep +${perSession(y)} per clip`, `При ${inc.fans} фанатах: без покупки +${perSession(y)} за ролик`)}
                     {computerChoices.map((choice, index) => <span key={choice.name}>{(!compareComputer || index > 0) && <br />}{choice.name} +{choice.fans} · {t(
@@ -571,14 +575,14 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
                   : ms && milestoneRate && !capped ? <><Star size={11} aria-hidden="true" /> {t(`Level ${ms}: ${mult(milestoneRate)} boost`, `Уровень ${ms}: буст ${mult(milestoneRate)}`)}</> : null}</small>
                 {!full && <>
                   {(k !== 'computer' || !compareComputer) && <button type="button" className="x2-btn is-small" data-testid={`inc2-buy-${k}`} disabled={busy || one.count < 1}
-                    aria-describedby={[purchaseNote, rankPlanId, computerBudgetId, homeOnlyId, oneReserveId].filter(Boolean).join(' ') || undefined}
+                    aria-describedby={[purchaseNote, rankPlanId, computerBudgetId, homeOnlyId, finalHomeCapId, oneReserveId].filter(Boolean).join(' ') || undefined}
                     onClick={() => act({ op: 'buy', track: k, count: 1 })}
                     title={formatCashCents(price)}
                     aria-label={t(`Buy ${name} level ${nextLvl} for ${formatCashCents(price)}`, `Купить ${name}, уровень ${nextLvl}, за ${formatCashCents(price)}`)}>
                     <span className="x2-num">{compact(price)}</span>
                   </button>}
                   <button type="button" className="x2-btn is-small is-quiet" data-testid={`inc2-max-${k}`} disabled={busy || max.count < 2}
-                    aria-describedby={[maxNote, rankPlanId, computerBudgetId, homeOnlyId, maxReserveId].filter(Boolean).join(' ') || undefined}
+                    aria-describedby={[maxNote, rankPlanId, computerBudgetId, homeOnlyId, finalHomeCapId, maxReserveId].filter(Boolean).join(' ') || undefined}
                     onClick={() => act({ op: 'buy', track: k, count: max.count })}
                     title={formatCashCents(max.cost)}
                     aria-label={t(`Buy ${max.count} levels of ${name} for ${formatCashCents(max.cost)}`, `Купить ${max.count} ур. «${name}» за ${formatCashCents(max.cost)}`)}>
