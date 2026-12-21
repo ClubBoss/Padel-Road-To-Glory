@@ -1,3 +1,4 @@
+import { writeFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { describeAlphaOutfitStyles } from '../bplus/alphaOutfits';
 import { archivePurchaseAllowed, buyArchiveCase } from '../bplus/archive';
@@ -58,6 +59,11 @@ it('keeps Merge-only saves separate and freezes only the earned worn outfit in r
   expect(wornArchive.ppHalf).toBe(before.save.delta.archive!.ppHalf);
   expect(worn.save.delta.athlete.economy).toEqual(before.save.delta.athlete.economy);
   expect(outfitStyleLiveBonus(wornArchive)).toEqual(earned.bonus);
+  // The caller must choose a new isolated path; this never writes a real browser profile.
+  if (process.env.PADEL_OUTFIT_STYLE_QA_ROW) writeFileSync(process.env.PADEL_OUTFIT_STYLE_QA_ROW,
+    JSON.stringify({row:worn.row,claims:[],witness:{style:earned.id,tier:earned.tier,seq:worn.save.delta.matchSeq,
+      pieces:earned.pieces.map(piece=>piece.id),bonus:earned.bonus}}),{flag:'wx'});
+
   expect(outfitStyleLiveBonus(wornArchive,{...wornArchive.equipped,[earned.pieces[0]!.slot]:undefined})).toEqual({agility:0,control:0});
   const rival=deltaFrontier(worn.save.delta).ordinaryRivals[0]!.name;
   expect(await career.write(worn,{type:'prepare',args:[false,'balanced',undefined,false,rival],...(worn.save.delta.cleared===4?{postCrownLive:true as const}:{})})).toBe('applied');
