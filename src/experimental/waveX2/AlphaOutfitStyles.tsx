@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
-import { describeAlphaOutfitStyles, type AlphaOutfitStyle } from '../bplus/alphaOutfits';
+import { describeAlphaOutfitStyles, describeAlphaRarityOutfits, type AlphaOutfitStyle } from '../bplus/alphaOutfits';
 import { archiveTier, type ArchiveLoadout, type ArchiveTier } from '../bplus/archive';
-import { archiveModelName, archiveSeriesName } from '../bplus/ArchivePanels';
+import { archiveIdentityName, archiveModelName, archiveSeriesName } from '../bplus/ArchivePanels';
 import type { DeltaState } from '../w19/deltaEngine';
 import { SLOT } from './gearCompare';
 import { createKitFitting, kitFittingCommitted, kitFittingPreview, type KitFitting } from './kitFitting';
@@ -88,10 +88,13 @@ export function AlphaOutfitStyles({state,tier,t,ru,disabled,confirm}:{
 export function OutfitInsigniaShelf({state,t}:{state:DeltaState;t:T}) {
   if(state.archive?.outfitStyles!==1)return null;
   const earned=describeAlphaOutfitStyles(state.archive).filter(style=>style.collected);
-  if(!earned.length)return null;
+  const rarity=state.archive.outfitPacing===1?describeAlphaRarityOutfits(state.archive).filter(outfit=>outfit.collected):[];
+  if(!earned.length&&!rarity.length)return null;
   return <section className="x2-inset" data-testid="alpha-outfit-insignias" aria-label={t('Earned collection insignia','Заработанные знаки коллекции')}>
     <strong>{t('Earned collection insignia','Заработанные знаки коллекции')}</strong>
     <ul className="x2-small">{earned.map(style=><li key={`${style.tier}:${style.id}`}>
-      {archiveSeriesName(t,style.tier)} · {styleName(style.id,t)}</li>)}</ul>
+      {archiveSeriesName(t,style.tier)} · {styleName(style.id,t)}</li>)}
+      {rarity.map(outfit=><li key={outfit.id} data-testid={`alpha-earned-rarity-${outfit.id}`}>
+        {archiveSeriesName(t,outfit.tier)} · {archiveIdentityName(t,outfit.rarity)}</li>)}</ul>
   </section>;
 }
