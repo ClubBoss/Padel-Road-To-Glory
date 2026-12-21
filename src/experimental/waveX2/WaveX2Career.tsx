@@ -82,6 +82,7 @@ export function WaveX2Career({
   afterCrownAthlete,
   afterCrownMastery,
   afterCrownPrepared,
+  afterCrownTitleGear,
   careerEvolution = false,
   mentorDisciplines,
   crownMentorChoices,
@@ -135,6 +136,7 @@ export function WaveX2Career({
   afterCrownAthlete?: { rows: ReactNode; open: boolean; next?: ObjectiveCandidate };
   afterCrownMastery?: ObjectiveCandidate;
   afterCrownPrepared?: ObjectiveCandidate;
+  afterCrownTitleGear?: ObjectiveCandidate;
   careerEvolution?: boolean;
   mentorDisciplines?: MentorDisciplineBridge;
   crownMentorChoices?: CrownMentorChoices;
@@ -223,7 +225,7 @@ export function WaveX2Career({
       {livingWorld && (state.cleared === FRONTIERS.length
         ? <AfterCrown state={state} ru={ru} t={t} disabled={disabled} training={crownTraining}
             onPrepareRematch={onPrepareAfterCrownRematch} postCrownRivalPreparation={postCrownRivalPreparation} onOpenArenaCup={onOpenArenaCup}
-            onOpenArenaTours={onOpenArenaTours} onOpenCollection={onOpenCollection} athlete={afterCrownAthlete} mastery={afterCrownMastery} prepared={afterCrownPrepared} series={afterCrownSeries} />
+            onOpenArenaTours={onOpenArenaTours} onOpenCollection={onOpenCollection} athlete={afterCrownAthlete} mastery={afterCrownMastery} prepared={afterCrownPrepared} series={afterCrownSeries} titleGear={afterCrownTitleGear} />
         : state.cleared >= 0 && state.cleared < FRONTIERS.length &&
           <details className="clubhouse-career-practice" data-testid="wx-career-club-goals">
             <summary><span>{sweepFollow?.progress

@@ -28,6 +28,7 @@ import type { CrownDisciplineProof } from '../livingWorld7/crownDisciplines';
 import { suggestedCrownPlan, type CrownMastery } from '../livingWorld7/crownMastery';
 import { CROWN_SERIES_RIVALS } from '../livingWorld7/postCrownSeries';
 import type { ObjectiveCandidate } from '../livingWorld7/nextObjective';
+import { crownTitleGear } from '../livingWorld7/crownTitleGear';
 import type { CrownSeriesControls } from '../livingWorld7/CrownClubSeries';
 import { canRememberCrownPreparation, crownPreparationPreference, crownSeriesPreparation, currentCrownSeriesPreparation, durableCrownPreparation,
   clearCrownPreparation, crownSeriesHomeContinuation, rememberCrownPreparation, restoreCrownPreparation, shouldDiscardCrownPreparation,
@@ -110,7 +111,7 @@ import { resolveX3EquipmentSlotArt } from '../waveX3/waveX3Assets';
 import { firstServes } from '../waveX3/playtestFeedback';
 import { KitIcon, kitSource } from './PlaytestKit';
 import { ReceiptDraws } from './GearDecision';
-import { committedComparedKit, compareToEquipped, worthEquipping } from './gearCompare';
+import { committedComparedKit, compareToEquipped, gearDeltaText, worthEquipping } from './gearCompare';
 import { resultPpGain, setOutcome } from './economyCopy';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { WaveX2Athlete, type X2AthleteTab } from './WaveX2Athlete';
@@ -122,7 +123,7 @@ import { WaveX2Career } from './WaveX2Career';
 import { blockedRecordedSet, blockedRecordedSetCopy, savedSetPhase } from './savedSetPresentation';
 import { WaveX2Home } from './WaveX2Home';
 import { livingArenaAvailable, WaveX2Matchday } from './WaveX2Matchday';
-import { earnedCaseForLastSet, matchIntent, nextMatch, rematchSelection, type MatchChoice, type MatchSelection, type T } from './waveX2Model';
+import { earnedCaseForLastSet, matchIntent, nextMatch, rematchSelection, venueName, type MatchChoice, type MatchSelection, type T } from './waveX2Model';
 import { confirmReceiptPreparation, equipFromReceipt, receiptAction } from './resultReceipt';
 import './waveX2.css';
 import './betaResult.css';
@@ -1765,6 +1766,24 @@ export function WaveX2CareerView({
       t('Live or Quick stays your choice', 'Live или быстрый сет — на ваш выбор')].filter(Boolean).join(' · '),
     label: t('Continue match setup', 'Продолжить подготовку к матчу'),
     act: keyboard => goFromControl('matchday', keyboard) } : undefined;
+  const reviewOwnedTitleGear = () => tab==='career' && canOpenCrownCollection && gearReady &&
+    !openArena && !crownSeries?.book?.active && !state.sportResearch && !matchdayKitSaving &&
+    trainingMode==='live' && trainingTarget?.postCrownOrdinaryLive && trainingTarget.ordinaryName===trainingTarget.rivalName
+    ? crownTitleGear(state) : undefined;
+  const ownedTitleGear = reviewOwnedTitleGear();
+  const afterCrownTitleGear: ObjectiveCandidate | undefined = ownedTitleGear && {
+    id: 'title-gear:' + ownedTitleGear.model, kind: 'title-gear',
+    title: archiveModelName(t, ownedTitleGear.model, true),
+    detail: `${t('From your title at', 'Из титульного кейса:')} ${venueName(FRONTIERS[ownedTitleGear.club]!.name, ru)} · ${gearDeltaText(ownedTitleGear.comparison, ru)}`,
+    label: t('Compare with worn kit', 'Сравнить с надетым'),
+    act: keyboard => {
+      if (matchdayKitWrite.current || quickBusy.current || !trainingTarget || reviewOwnedTitleGear()?.model!==ownedTitleGear.model) return;
+      setGearReturn({model:ownedTitleGear.model, career:state.athlete.createdAtMs, seq:state.matchSeq,
+        frontier:state.cleared, rival:trainingTarget.rivalName, champion:false, keyboard});
+      setFocusSlot(archiveModel(ownedTitleGear.model).slot);
+      goFromControl('athlete', keyboard, 'equipment');
+    },
+  };
   const declinePractice = drillOpen && tab === 'home' && practiceReturn?.development === 'live' && !practiceReturn.champion &&
     practiceReturn === preparation && preparedIntent?.rivalName === practiceReturn.rival && developmentMatch?.mode === 'live' &&
     developmentMatch.rival === practiceReturn.rival ? { ...developmentMatch, open: (keyboard: boolean) => {
@@ -2648,6 +2667,7 @@ export function WaveX2CareerView({
             } : undefined}
             afterCrownMastery={afterCrownMastery}
             afterCrownPrepared={afterCrownPrepared}
+            afterCrownTitleGear={afterCrownTitleGear}
             afterCrownAthlete={afterCrownAthleteGoals && afterCrownAthleteGoals.length ? {
               open: afterCrownAthleteGoals.some(goal => goal.route !== undefined),
               next: athleteObjective(afterCrownAthleteGoals, afterCrownAthleteRoutes, t,

@@ -7,7 +7,7 @@ import { earnedCrownSeriesContinuation, type CrownSeries } from './postCrownSeri
  * It adds no goal, reward, timer or obligation: every candidate is an existing optional goal with an
  * existing, currently lawful action. Ordinary Live stays the separate Play control.
  */
-export type ObjectiveKind = 'prepared' | 'series' | 'mastery' | 'rival' | 'athlete' | 'collection' | 'cup' | 'tour';
+export type ObjectiveKind = 'prepared' | 'series' | 'mastery' | 'rival' | 'athlete' | 'title-gear' | 'collection' | 'cup' | 'tour';
 export type ObjectiveCandidate = Readonly<{
   id: string;
   kind: ObjectiveKind;
@@ -18,8 +18,8 @@ export type ObjectiveCandidate = Readonly<{
 }>;
 
 /** The player's own prepared set first, then played goals (started Quick series, Crown Mastery, a trailing rival on court), athlete growth,
- * collection and events. */
-export const OBJECTIVE_ORDER: readonly ObjectiveKind[] = ['prepared', 'series', 'mastery', 'rival', 'athlete', 'collection', 'cup', 'tour'];
+ * compare an owned title item, collection and events. */
+export const OBJECTIVE_ORDER: readonly ObjectiveKind[] = ['prepared', 'series', 'mastery', 'rival', 'athlete', 'title-gear', 'collection', 'cup', 'tour'];
 
 export function nextObjective(candidates: readonly (ObjectiveCandidate | undefined)[]): ObjectiveCandidate | undefined {
   const actionable = candidates.filter((c): c is ObjectiveCandidate => Boolean(c?.act));

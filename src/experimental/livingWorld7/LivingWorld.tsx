@@ -666,7 +666,7 @@ export function TitleMomentCard({ state, ru, t, onOpenChapter, nextIntent, onPre
 }
 
 /** P06: after the Crown, optional goals taken only from the saved record. No new rewards. */
-export function AfterCrown({ state, ru, t, disabled = false, training, onPrepareRematch, postCrownRivalPreparation, onOpenArenaCup, onOpenArenaTours, onOpenCollection, athlete, mastery, prepared, series }: {
+export function AfterCrown({ state, ru, t, disabled = false, training, onPrepareRematch, postCrownRivalPreparation, onOpenArenaCup, onOpenArenaTours, onOpenCollection, athlete, mastery, prepared, series, titleGear }: {
   state: DeltaState; ru: boolean; t: T; disabled?: boolean;
   /** Athlete development rows (owned by the athlete layer); `open` counts toward the open-goals line. */
   athlete?: { rows: ReactNode; open: boolean; next?: ObjectiveCandidate };
@@ -674,6 +674,8 @@ export function AfterCrown({ state, ru, t, disabled = false, training, onPrepare
   mastery?: ObjectiveCandidate;
   /** Verified existing Quick series continuation, separate from Live Crown Mastery. */
   series?: ObjectiveCandidate;
+  /** Existing owned item, exact current compare-to-kit route; no cost or reward. */
+  titleGear?: ObjectiveCandidate;
   /** The ordinary Live set the player already prepared (rival, plan, side), when it still applies. */
   prepared?: ObjectiveCandidate;
   training?: { rival: string; open: (keyboard: boolean) => void };
@@ -689,7 +691,7 @@ export function AfterCrown({ state, ru, t, disabled = false, training, onPrepare
   const arenaOpen = livingArenaAvailable(state);
   const collection = state.archive && onOpenCollection ? collectionSummary(state) : undefined;
   const collectionOpen = collection !== undefined && collection.owned < collection.total;
-  const hasOpenGoals = Boolean(series?.act) || collectionOpen || Boolean(athlete?.open) || items.some(item => !item.done);
+  const hasOpenGoals = Boolean(series?.act || titleGear?.act) || collectionOpen || Boolean(athlete?.open) || items.some(item => !item.done);
   const pending = items.filter(item => !item.done);
   const rival = pending.find(item => item.kind === 'rival' && postCrownRivalPreparation?.canPrepare(item.id.slice('rival:'.length)));
   const cup = arenaOpen && onOpenArenaCup ? pending.find(item => item.kind === 'cup') : undefined;
@@ -702,6 +704,7 @@ export function AfterCrown({ state, ru, t, disabled = false, training, onPrepare
       label: t(`Prepare Live rematch vs ${rival.id.slice('rival:'.length)}`, `Подготовка к Live-реваншу против ${rival.id.slice('rival:'.length)}`),
       act: keyboard => postCrownRivalPreparation?.open(rival.id.slice('rival:'.length), keyboard) },
     athlete?.next,
+    titleGear,
     collectionOpen ? { id: 'collection', kind: 'collection', title: t('Gear collection', 'Коллекция экипировки'),
       detail: t(`${collection!.owned}/${collection!.total} items`, `${collection!.owned}/${collection!.total} предм.`),
       label: t('Open gear collection', 'Открыть коллекцию экипировки'), act: onOpenCollection } : undefined,
@@ -709,7 +712,8 @@ export function AfterCrown({ state, ru, t, disabled = false, training, onPrepare
       act: keyboard => onOpenArenaCup?.(cup.id.slice('cup:'.length) as DeltaArenaEvent, keyboard) },
     tour && { id: tour.id, kind: 'tour', title: tour.title, detail: tour.detail, label: t('Open tours', 'К турам'), act: onOpenArenaTours },
   ]) : undefined;
-  const openCount = pending.length + (collectionOpen ? 1 : 0) + (athlete?.open ? 1 : 0);
+  const otherTitleGear = canAct && titleGear?.act && next?.kind !== 'title-gear' ? titleGear : undefined;
+  const openCount = pending.length + (collectionOpen ? 1 : 0) + (athlete?.open ? 1 : 0) + (otherTitleGear ? 1 : 0);
   return (
     <section className="x2-card lw-after" data-testid="lw-after-crown" aria-label={t('After the Crown', 'После Короны')}>
       <p className="x2-eyebrow">{t('Four club titles won', 'Четыре клубных титула взяты')}</p>
@@ -725,10 +729,12 @@ export function AfterCrown({ state, ru, t, disabled = false, training, onPrepare
           onClick={event => next.act?.(event.detail === 0)}>{next.label}</button>
         <p className="x2-small">{next.kind === 'series'
           ? t('Review your plan before playing. This does not start the set.', 'Проверьте план перед игрой. Сет не начнётся.')
+          : next.kind === 'title-gear'
+            ? t('Already owned. Compare first, then keep or change your kit. No set starts.', 'Предмет уже ваш. Сначала сравните, затем оставьте или смените комплект. Сет не начнётся.')
           : t('Or simply play: an ordinary Live set stays available on the Match tab.',
               'Или просто играйте: обычный сет на корте всегда доступен на вкладке «Матч».')}</p>
       </div>}
-      <AfterCrownList fold={Boolean(next)} summary={next?.kind === 'series'
+      <AfterCrownList fold={Boolean(next)} summary={next?.kind === 'series' || next?.kind === 'title-gear'
         ? t(`Other goals · ${openCount} open`, `Другие цели · открыто: ${openCount}`)
         : t(`All goals · ${openCount} open`, `Все цели · открыто: ${openCount}`)}>
         {canAct && training && (
@@ -746,6 +752,19 @@ export function AfterCrown({ state, ru, t, disabled = false, training, onPrepare
           </li>
         )}
         {athlete?.rows}
+        {otherTitleGear && (
+          <li data-kind="title-gear" data-testid="lw-after-title-gear">
+            <span className="lw-after-icon" aria-hidden="true"><Package size={15} /></span>
+            <span className="lw-after-copy">
+              <strong>{otherTitleGear.title}</strong>
+              <small className="x2-num">{otherTitleGear.detail}</small>
+              <button type="button" className="x2-btn is-small is-quiet lw-after-btn" style={{minHeight:44}}
+                data-testid="lw-after-title-gear-action" onClick={event => otherTitleGear.act?.(event.detail===0)}>
+                {otherTitleGear.label}
+              </button>
+            </span>
+          </li>
+        )}
         {items.map(item => {
           const rival = item.kind === 'rival' ? item.id.slice('rival:'.length) : undefined;
           const canPrepareLive = canAct && !item.done && rival && postCrownRivalPreparation?.canPrepare(rival);

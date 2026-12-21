@@ -14,5 +14,8 @@ describe('post-Crown next objective', () => {
     // The player's own prepared set leads; an unactionable one never does.
     expect(nextObjective([c('mastery'), c('prepared')])?.kind).toBe('prepared');
     expect(nextObjective([c('mastery'), c('prepared', false)])?.kind).toBe('mastery');
+    expect(nextObjective([c('collection'), c('title-gear')])?.kind).toBe('title-gear');
+    expect(nextObjective([c('title-gear'), c('athlete')])?.kind).toBe('athlete');
+    expect(nextObjective([c('title-gear', false), c('collection')])?.kind).toBe('collection');
   });
 });

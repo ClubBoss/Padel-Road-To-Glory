@@ -212,6 +212,26 @@ describe('after the Crown (P06)', () => {
     expect(render({state:{...late, draft:{} as NonNullable<DeltaState['draft']>}})).not.toContain('Review round setup');
   });
 
+  it('keeps gear earned at a title actionable without duplicating or overriding an explicit match setup', () => {
+    const action = () => { throw Error('Rendering must not start gear review'); };
+    const titleGear = { id:'title-gear:grip', kind:'title-gear' as const, title:'Tour Grip',
+      detail:'From your title at Champions Arena', label:'Compare with worn kit', act:action };
+    const prepared = { id:'prepared:rival', kind:'prepared' as const, title:'Your match setup',
+      detail:'Left · Balanced', label:'Continue', act:action };
+    const state = { ...base, cleared: 4, titles: 4 };
+    const render = (props: Partial<Parameters<typeof AfterCrown>[0]> = {}) => renderToStaticMarkup(
+      <AfterCrown state={state} ru={false} t={tEn} titleGear={titleGear} onOpenCollection={action} {...props}/>);
+    const suggestion = render();
+    expect(suggestion).toMatch(/data-testid="lw-after-next" data-kind="title-gear"/);
+    expect(suggestion).toContain('Compare first, then keep or change your kit');
+    expect(suggestion).not.toContain('lw-after-title-gear-action');
+    const pick = render({prepared});
+    expect(pick).toMatch(/data-testid="lw-after-next" data-kind="prepared"/);
+    expect(pick).toContain('lw-after-title-gear-action');
+    expect(pick).toContain('lw-after-collection-action');
+    expect(render({disabled:true,prepared})).not.toContain('Compare with worn kit');
+  });
+
   it('connects actionable post-Crown goals (rival rematch, unlocked cups/tours, collection) while keeping blocked Arena entry honest', () => {
     const noop = () => undefined;
     // Arena entry locked (localWins < 2): cup action stays hidden, rival rematch and collection remain valid
