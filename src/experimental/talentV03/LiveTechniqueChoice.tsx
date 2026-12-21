@@ -1,3 +1,4 @@
+import { FlatDrivePilotChoice, type FlatDrivePilotView } from './FlatDrivePilotChoice';
 import { careerLifeEnabled } from '../livingCareer8/lifeModel';
 import { TalentBranchHeader, TalentBranchRail, TalentNodeCard } from '../rewardExperience/TalentTreePrimitives';
 import { useId, useRef, useState } from 'react';
@@ -29,7 +30,7 @@ export function liveTechniqueOption(rpg: RpgState, technique: TechniqueId) {
   return {rank, tier: rank > 0 ? techniqueTier(rpg, technique) : 0 as const, nextRank: rank > 0 ? nextTierRank(rpg, technique) : 1, status, action};
 }
 
-export function LiveTechniqueChoice({rpg, ru, disabled, frozen, act, delta, postCapWaterTraining = false}: {
+export function LiveTechniqueChoice({rpg, ru, disabled, frozen, act, delta, postCapWaterTraining = false, flatDrivePilot}: {
   rpg: RpgState;
   delta?: DeltaState;
   ru: boolean;
@@ -37,6 +38,7 @@ export function LiveTechniqueChoice({rpg, ru, disabled, frozen, act, delta, post
   frozen: boolean;
   act: (action: CandidateAction) => void;
   postCapWaterTraining?: boolean;
+  flatDrivePilot?: FlatDrivePilotView;
 }) {
   const heading = useId();
   const reviewDetails = useId();
@@ -54,6 +56,10 @@ export function LiveTechniqueChoice({rpg, ru, disabled, frozen, act, delta, post
     !delta.training && !delta.tour?.active && !delta.sportResearch && !delta.trialPartner ? delta : undefined;
   const atCap = level(rpg) === thresholds.length;
   const visualTree = typeof window !== 'undefined' && careerLifeEnabled(window.location);
+  const drive = visualTree ? flatDrivePilot : undefined;
+  const power = permanentRank(rpg, 'power');
+  if (drive?.unlocked && drive.earnedOrdinary && drive.learned && drive.equipped && power >= 2)
+    using.push(t('Flat Drive', 'Плоский драйв'));
   function closeRankReview() {
     setRankReview(undefined);
     rankReviewOpener.current?.focus({preventScroll:true});
@@ -74,7 +80,7 @@ export function LiveTechniqueChoice({rpg, ru, disabled, frozen, act, delta, post
     </>}
     {frozen && <p>{t('The prepared set keeps its original loadout. Change techniques between sets.',
       'Подготовленный сет сохраняет прежний набор. Меняйте приёмы между сетами.')}</p>}
-    {renderOptions(built.map(({id, rank, tier, nextRank, status, action}) => {
+    {renderOptions(<>{built.map(({id, rank, tier, nextRank, status, action}) => {
         const axis = id === 'angle' ? t('Control', 'Контроль') : t('Agility', 'Ловкость');
         const element = id === 'angle' ? t('Water', 'Вода') : t('Air', 'Воздух');
         const needsRank = status === 'locked' && rank < 1;
@@ -169,7 +175,9 @@ export function LiveTechniqueChoice({rpg, ru, disabled, frozen, act, delta, post
           : t('Locked', 'Закрыт');
         return <TalentNodeCard key={id} family={id === 'angle' ? 'control' : 'agility'} status={tone} rawStatus={status} tier={tier}
           elementLabel={element} statLabel={`${axis} ${rank}`} badgeLabel={badge} testId={`career-mastery-technique-${id}`}>{contents}</TalentNodeCard>;
-      }))}
+      })}
+      {drive && <FlatDrivePilotChoice pilot={drive} power={power} free={free} locked={disabled || frozen} t={t} />}
+    </>)}
     <small>{t('Auto only uses a technique when the return gets harder. Manual shot choices are not replaced.',
       'Авто применяет приём только когда ответ усложняется. Выбранные вручную удары не подменяются.')}</small>
   </section>;

@@ -34,6 +34,7 @@ import {
   type TalentTabId,
 } from './schema';
 import { closestMasteryRoute, masteryRouteOf } from './masteryPath';
+import type { FlatDrivePilotView } from './FlatDrivePilotChoice';
 import { LiveTechniqueChoice } from './LiveTechniqueChoice';
 import { LiveSpecializations, type SpecializationFluency } from './LiveSpecializations';
 import './talentV03.css';
@@ -67,6 +68,7 @@ export interface TalentWorkbenchProps {
   act: (action: CandidateAction) => void;
   onTrainAxis?: (axis: FamilyId, keyboard: boolean) => void;
   postCapWaterTraining?: boolean;
+  flatDrivePilot?: FlatDrivePilotView;
   onOpenPartners?: () => void;
   /** Return only from an explicit earned Control plan; no match start. */
   pointPlanReturn?: { rival: string; open: (keyboard: boolean) => void };
@@ -88,6 +90,7 @@ function CareerWorkbench({
   act,
   onTrainAxis,
   postCapWaterTraining,
+  flatDrivePilot,
   onOpenPartners,
   pointPlanReturn,
   ordinaryTechniqueReturn,
@@ -251,7 +254,8 @@ function CareerWorkbench({
         fluency={specializationFluency} onApply={onApplySpecialization}
         disabled={wait || Boolean(delta.tour?.active || delta.trialPartner || delta.sportResearch)} />}
       {liveChoice ? <LiveTechniqueChoice rpg={rpg} delta={delta} ru={ru} frozen={inMatch}
-        disabled={disabled || Boolean(delta.tour?.active || delta.trialPartner || delta.sportResearch)} act={act} postCapWaterTraining={postCapWaterTraining} /> :
+        disabled={disabled || Boolean(delta.tour?.active || delta.trialPartner || delta.sportResearch)} act={act} postCapWaterTraining={postCapWaterTraining}
+        flatDrivePilot={flatDrivePilot} /> :
       <div className="t3-club-live" data-live-technique={liveTechnique}>
         <Target size={20} aria-hidden="true" />
         <div>

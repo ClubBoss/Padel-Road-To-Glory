@@ -67,7 +67,7 @@ import type { VerifiedFirstGlassLesson, VerifiedLivePpBlock, VerifiedRearGlassSe
 import { EarthTraining } from './EarthTraining';
 import { ElementTraining } from './ElementTraining';
 import type { AthleteTrainerBudgetControls } from '../incrementalV02/AthleteTrainerBudget';
-import { angleAccess, availableSp, canTrainElementAtCap, elementSessionAxis, level, netRushAccess, permanentRank, type Axis, type RpgState, type TechniqueId } from '../../lib/legacies/progression';
+import { angleAccess, availableSp, canTrainElementAtCap, elementSessionAxis, flatDriveAccess, level, netRushAccess, permanentRank, type Axis, type RpgState, type TechniqueId } from '../../lib/legacies/progression';
 import type { CandidateAction } from '../liveSettlement/candidateCareer';
 import { tideSoftAngleDecision } from './LegacyPier';
 import { LegacyAthlete } from './LegacyAthlete';
@@ -149,6 +149,7 @@ import { LateCareerJourneyCard } from './LateCareerJourneyCard';
 import { earthTrainingGoal } from './earthTrainingProgress';
 import { EARTH_EFFORT } from '../liveSettlement/candidateCareer';
 import { incProgression, configOf, INC_VERSION_V2, moveQuote } from '../incrementalV02/state';
+import type { FlatDrivePilotView } from '../talentV03/FlatDrivePilotChoice';
 import { TalentWorkbench } from '../talentV03/TalentWorkbench';
 import { clubhouseUxEnabled, readLivingMute, readLivingStorySeen, writeLivingMute, writeLivingStorySeen } from './livingSession';
 
@@ -916,6 +917,18 @@ export function WaveX2CareerView({
 
   const careerNotes = new URLSearchParams(location.search).get('careerNotes4') === '1';
   const mayNavigateJournal = !disabled && !onReopen && !problemText && !pendingPlay && !modal;
+  const driveRpg = convergence?.rpg;
+  const driveLocked = !mayNavigateJournal || Boolean(state.draft || state.trialPartner || state.tour?.active ||
+    state.sportResearch || crownSeries?.book?.active);
+  const flatDrivePilot: FlatDrivePilotView | undefined = careerEvolution && staminaCareer && convergence && driveRpg?.flatDrivePilotV1 === 1 ? {
+    unlocked: flatDriveAccess(driveRpg),
+    earnedOrdinary: typeof driveRpg.flatDriveOrdinaryMatch === 'string' && driveRpg.earnedSets.includes(driveRpg.flatDriveOrdinaryMatch),
+    learned: driveRpg.learnedFlatDrive === true,
+    equipped: driveRpg.activeFlatDrive === true,
+    locked: driveLocked,
+    learn: () => { if (!driveLocked) convergence.act({type:'learn-flat-drive'}); },
+    toggle: () => { if (!driveLocked) convergence.act({type:'toggle-flat-drive'}); },
+  } : undefined;
   const [seriesVisit, setSeriesVisit] = useState<CrownSeriesPreparation>();
   const seriesRouteReady = Boolean(clubhouse && playtest && living && crownSeries && mayNavigateJournal);
   const seriesPlanNamespace = clubhouse && playtest && living && integrity && crownSeries && !onReopen && !problemText
@@ -2336,6 +2349,7 @@ export function WaveX2CareerView({
               {schoolPrepCue}
               <TalentWorkbench
                 careerMastery={careerEvolution}
+                flatDrivePilot={flatDrivePilot}
                 postCapWaterTraining={Boolean(elementTrainingAvailable)}
                 specializationFluency={specializationFluency}
                 onApplySpecialization={specializationFluency
