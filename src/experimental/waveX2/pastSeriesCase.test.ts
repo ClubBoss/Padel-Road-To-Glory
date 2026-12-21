@@ -65,3 +65,36 @@ describe('earlier-series cases use the existing archive transaction',()=>{
     expect(applyPastSeriesCase(before,{...quote,cost:1})).toBe(before);
   });
 });
+
+it('confirms the genuine 1 PP pilot refund after deducting the full 12 PP price, with no duplicate commit',()=>{
+  let verified=false, zero=false;
+  for(let seed=1;seed<=64 && !(verified&&zero);seed++){
+    const baseline=fixture();
+    // Same scoped transaction fixture as the legacy quote tests, using its real seeded draw.
+    const before={...baseline,athlete:{...baseline.athlete,createdAtMs:seed},
+      archive:{...baseline.archive,equipmentMastery:1 as const}};
+    const quote=pastSeriesCaseQuote(before,1)!;
+    const after=applyPastSeriesCase(before,quote);
+    const receipt=after.archive?.cases.at(-1);
+    if(receipt?.masteryChest?.bonusPpHalf===0){
+      expect(quote.cost).toBe(12);
+      expect(receipt).toMatchObject({cashCents:25,ppHalf:-24,masteryChest:{pricePpHalf:24,bonusPpHalf:0}});
+      expect(readPastSeriesReceipt(after,quote)).toEqual(receipt);
+      expect(after.archive?.ppHalf).toBe(48);
+      zero=true;
+      continue;
+    }
+    if(receipt?.masteryChest?.bonusPpHalf!==2)continue;
+    expect(after.archive?.ppHalf).toBe(50);
+    expect(readPastSeriesReceipt(after,quote)).toEqual(receipt);
+    expect(receipt).toMatchObject({cashCents:25,ppHalf:-22,masteryChest:{pricePpHalf:24,bonusPpHalf:2}});
+    expect(applyPastSeriesCase(after,quote)).toBe(after);
+    expect(readPastSeriesReceipt({...after,archive:{...after.archive!,ppHalf:48}},quote)).toBeUndefined();
+    expect(readPastSeriesReceipt({...after,archive:{...after.archive!,ppHalf:52,
+      cases:[{...receipt,ppHalf:-20,masteryChest:{...receipt.masteryChest,bonusPpHalf:4}}]}},quote)).toBeUndefined();
+    expect(readPastSeriesReceipt({...after,archive:{...after.archive!,
+      cases:[{...receipt,masteryChest:undefined}]}},quote)).toBeUndefined();
+    verified=true;
+  }
+  expect({verified,zero}).toEqual({verified:true,zero:true});
+});

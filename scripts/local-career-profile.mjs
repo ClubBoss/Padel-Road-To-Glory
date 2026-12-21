@@ -16,7 +16,7 @@ const features = ['world7', 'talent3', 'lifeB', 'gearFitting', 'sessionPace1'];
 const fullFeatures = ['living5', 'careerNotes4', 'universe4', 'partnership1', 'clubGoal1',
   'pastSeriesCase', 'trialSign1', 'clubSeries1', 'clubExhibition1', 'careerBuild1'];
 
-export function localCareerUrl({ port = 5197, lang = 'en', disable = [], profile = 'base', integrated = false, staminaCareer = false, careerMastery = false, a633Career = false, elementTraining = false, closedAlpha = false } = {}) {
+export function localCareerUrl({ port = 5197, lang = 'en', disable = [], profile = 'base', integrated = false, staminaCareer = false, careerMastery = false, a633Career = false, elementTraining = false, closedAlpha = false, equipmentMastery = false, outfitStyles = false, outfitPacing = false } = {}) {
   if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('Invalid local port');
   if (lang !== 'en' && lang !== 'ru') throw new Error('Language must be en or ru');
   if (profile !== 'base' && profile !== 'full') throw new Error('Profile must be base or full');
@@ -24,6 +24,9 @@ export function localCareerUrl({ port = 5197, lang = 'en', disable = [], profile
     throw new Error('Closed Alpha requires full Stamina + Career Mastery without A633 or element training');
   if (a633Career && (!careerMastery || !staminaCareer)) throw new Error('A633 requires --career-mastery and --stamina-career');
   if (elementTraining && (!careerMastery || a633Career)) throw new Error('Element training requires --career-mastery without --a633-career');
+  if (outfitPacing && !outfitStyles) throw new Error('Outfit pacing requires --outfit-styles');
+  if (outfitStyles && (!closedAlpha || !equipmentMastery)) throw new Error('Outfit styles require --closed-alpha and --equipment-mastery');
+  if (equipmentMastery && (!careerMastery || a633Career || elementTraining)) throw new Error('Equipment mastery requires plain --career-mastery without A633 or element training');
   if (careerMastery && !staminaCareer) throw new Error('Career mastery requires --stamina-career');
   if (staminaCareer && profile !== 'full') throw new Error('Stamina career requires --profile=full');
   if (staminaCareer && disable.length) throw new Error('Stamina career requires the verified full feature set');
@@ -51,6 +54,9 @@ export function localCareerUrl({ port = 5197, lang = 'en', disable = [], profile
     url.searchParams.set('closedAlpha1', '1');
     url.searchParams.set('career8', '1');
   }
+  if (equipmentMastery) url.searchParams.set('equipment-mastery', '1');
+  if (outfitStyles) url.searchParams.set('outfitStyles1', '1');
+  if (outfitPacing) url.searchParams.set('outfitPacing2', '1');
   return url;
 }
 
@@ -65,6 +71,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     else if (arg.startsWith('--lang=')) options.lang = arg.slice(7);
     else if (arg.startsWith('--profile=')) options.profile = arg.slice(10);
     else if (arg === '--integrated') options.integrated = true;
+    else if (arg === '--equipment-mastery') options.equipmentMastery = true;
+    else if (arg === '--outfit-styles') options.outfitStyles = true;
+    else if (arg === '--outfit-pacing') options.outfitPacing = true;
     else if (arg === '--element-training') options.elementTraining = true;
     else if (arg === '--a633-career') options.a633Career = true;
     else if (arg === '--career-mastery') options.careerMastery = true;
@@ -77,7 +86,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     }
     else throw new Error(`Unknown input: ${arg}`);
   }
-  if (options.closedAlpha && !explicitPort) options.port = 5932;
+  if (options.closedAlpha && !explicitPort) options.port = options.outfitPacing ? 5935 : options.outfitStyles ? 5934 : options.equipmentMastery ? 5933 : 5932;
   const url = localCareerUrl(options);
   if (options.staminaCareer && !preview) throw new Error('--stamina-career requires --preview');
   if (preview) {
@@ -96,7 +105,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   } else if (expectedHash !== undefined) {
     throw new Error('--html-sha256 is only valid with --preview');
   }
-  const storage = options.closedAlpha
+  const storage = options.outfitPacing
+    ? 'Isolated Outfit Pacing test, separate from Outfit Styles, Merge-only and ordinary saves.'
+    : options.outfitStyles
+    ? 'Isolated Outfit Styles test, separate from Merge-only and ordinary saves.'
+    : options.equipmentMastery
+    ? 'Isolated Equipment Mastery save. Old paid duplicates do not become Merge progress. Use a dedicated local port.'
+    : options.closedAlpha
     ? 'Closed Alpha narrative review only. Use a fresh local browser context and dedicated port; ordinary launch is unchanged.'
     : options.elementTraining
     ? 'Cap-only element training challenger. Free sessions after level cap, separate local save; other profiles are unchanged.'

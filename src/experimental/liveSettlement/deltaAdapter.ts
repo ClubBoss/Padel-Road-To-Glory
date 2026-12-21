@@ -1,3 +1,6 @@
+import { archiveModel, type ArchiveLoadout, type ArchiveProgress } from '../bplus/archive';
+import { alphaOutfitBonus } from '../bplus/alphaOutfits';
+import { masteryLoadoutBonus } from '../bplus/equipmentMastery';
 import { d23RivalPolicyForOrdinaryLive } from '../livePractice/d23RivalAdapter';
 import { BASE_RACKET_V1, isLiveRacketVariantV1, isRacketModelV2, racketVariantDelta, readRacketChoiceV1 } from '../bplus/racketChoiceV1';
 import { applyRpg, type RpgState } from '../../lib/legacies/progression';
@@ -40,6 +43,11 @@ export function nextOrdinaryRacketTuning(s: DeltaState, rpg: RpgState | undefine
   return isRacketModelV2(model) ? model : undefined;
 }
 
+export function outfitStyleLiveBonus(archive: ArchiveProgress | undefined, equipped: ArchiveLoadout | undefined = archive?.equipped) {
+  return archive?.equipmentMastery === 1 && archive.outfitStyles === 1 && equipped
+    ? alphaOutfitBonus({owned:archive.owned,equipped}) : {agility:0,control:0};
+}
+
 export function preparedLiveSetup(s: DeltaState, rpg?: RpgState):SportingSetup|null {
   const draft = s.draft;
   if (!draft?.selected || !s.development || s.archive?.mode !== 'sport-stable' ||
@@ -52,6 +60,20 @@ export function preparedLiveSetup(s: DeltaState, rpg?: RpgState):SportingSetup|n
       s.trialPartner || draft.partnerId !== s.athlete.selectedPartnerId)) return null;
   if (projected && !validStaminaCareerSetup(projected,CONVERGENCE_SCALE)) return null;
   const model = selectedLiveRacket(s,rpg,draft);
+  if (projected && !model && s.archive.equipmentMastery && !draft.champion && !draft.a633CareerV1 &&
+      draft.staminaCareerV1 === 1 && draft.heroMasteryV1 === INTEGRATED_RPG_V5 &&
+      !s.trialPartner && draft.partnerId === s.athlete.selectedPartnerId &&
+      isNamedOrdinaryPair(draft.frontierIndex,draft.rivalName)) {
+    const bonus=masteryLoadoutBonus(s.archive,draft.archiveLoadout,id=>archiveModel(id).bonus);
+    const style = outfitStyleLiveBonus(s.archive, draft.archiveLoadout);
+    bonus.agility += Math.round(style.agility * 100);
+    bonus.control += Math.round(style.control * 100);
+    if(bonus.power || bonus.agility || bonus.control) {
+      const [hero,...others]=projected.athletes;
+      const axis=(key:keyof typeof bonus)=>(Math.round(hero.effective[key]*100)+bonus[key])/100;
+      return {...projected,athletes:[{...hero,effective:{power:axis('power'),agility:axis('agility'),control:axis('control')}},...others]};
+    }
+  }
   if (!projected || !model) return projected;
   // This exact effective vector and the distinct equipment ID are part of the
   // setup digest. Quick/archive still use the original owned base family's stats.

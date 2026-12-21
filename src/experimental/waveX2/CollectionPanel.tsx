@@ -1,3 +1,4 @@
+import { masteryCopies } from '../bplus/equipmentMastery';
 import { useEffect, useId, useRef, useState } from 'react';
 import { archiveIdentityName, archiveModelName, archiveSeriesName, basicCollectionSlots } from '../bplus/ArchivePanels';
 import {
@@ -13,10 +14,13 @@ import { PastSeriesCasePanel, type OpenPastSeriesCase } from './PastSeriesCasePa
 import { pastSeriesCaseQuote, type PastSeriesQuote } from './pastSeriesCase';
 import { currentSeries } from './livingCareerProgress';
 import { CollectionSetFitting } from './CollectionKitReview';
+import { AlphaOutfitFitting } from './AlphaOutfitFitting';
+import { AlphaOutfitStyles } from './AlphaOutfitStyles';
+import { AlphaRarityOutfits } from './AlphaRarityOutfits';
 import type { KitFitting } from './kitFitting';
 import './livingCareerProgress.css';
 import './collectionShelf.css';
-import { CollectionItemArt, CollectionItemIdentity } from './CollectionItemIdentity';
+import { CollectionItemArt, CollectionItemIdentity, CollectionItemMastery } from './CollectionItemIdentity';
 
 type ModelId = Parameters<typeof archiveModel>[0];
 type Grade = typeof ARCHIVE_GRADES[number];
@@ -186,6 +190,7 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
     const art = kitSource({ slot: m.slot, id: picked });
     const catalogArt = catalogKitSource({ slot: m.slot, id: picked }, catalogKitEnabled());
     const mine = st === 'owned' || st === 'equipped';
+    const mastery = living && mine && state.archive?.equipmentMastery === 1 ? state.archive : undefined;
     const origin = living && mine ? collectionOrigin(state, picked, t, ru) : undefined;
     const missingCurrent = living && st === 'missing';
     const alternative = living && onReviewOwned && !disabled && (st === 'missing' || st === 'past') &&
@@ -206,6 +211,7 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
         <div>
           <strong className="x2-rarity">{archiveModelName(t, picked, true)}</strong>
           {living && <CollectionItemIdentity id={picked} t={t} />}
+          {mastery && <CollectionItemMastery copies={masteryCopies(mastery.cases).get(picked) ?? 0} t={t} />}
           <span className="x2-small" style={{ display: 'block' }}>{stateText(st, m)}</span>
           {origin && <span className="x2-small" style={{ display: 'block' }} data-testid="wx-col-source">{origin}</span>}
           <span className="x2-small x2-num" style={{ display: 'block' }}>
@@ -327,7 +333,13 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
         </div>
         <p className="x2-small">{t(`Prestige set · exact rarity: ${archiveIdentityName(t, g)} ${ARCHIVE_MODELS.filter(m => m.tier === shownTier && m.grade === g && owned.includes(m.id)).length}/6`,
           `Престижный набор · точная редкость: ${archiveIdentityName(t, g)} ${ARCHIVE_MODELS.filter(m => m.tier === shownTier && m.grade === g && owned.includes(m.id)).length}/6`)}</p>
-        {living && onFitCollection && <CollectionSetFitting key={`${state.athlete.createdAtMs}:${shownTier}:${g}`}
+        {living && state.archive?.outfitPacing === 2 && <AlphaRarityOutfits key={`${state.athlete.createdAtMs}:${shownTier}:rarity`}
+          state={state} tier={shownTier} ru={ru} t={t} disabled={disabled} confirm={onFitCollection} />}
+        {living && state.archive?.outfitStyles === 1 && <AlphaOutfitStyles key={`${state.athlete.createdAtMs}:${shownTier}:styles`}
+          state={state} tier={shownTier} disabled={disabled} ru={ru} t={t} confirm={onFitCollection} />}
+        {living && state.archive?.equipmentMastery === 1 && state.archive.outfitPacing !== 2 && <AlphaOutfitFitting key={`${state.athlete.createdAtMs}:${shownTier}`}
+          state={state} tier={shownTier} disabled={disabled} ru={ru} t={t} confirm={onFitCollection} />}
+        {living && state.archive?.equipmentMastery !== 1 && onFitCollection && <CollectionSetFitting key={`${state.athlete.createdAtMs}:${shownTier}:${g}`}
           state={state} tier={shownTier} grade={g} disabled={disabled} ru={ru} t={t} confirm={onFitCollection} />}
       </>
     );
