@@ -42,7 +42,9 @@ import { PartnershipPursuit, type PartnershipPursuitControls } from '../livingWo
 import { SeasonCard } from '../livingWorld7/SeasonCard';
 import { ClubBoard } from '../livingWorld7/ClubBoard';
 import { livingWorldEnabled } from '../livingWorld7/worldModel';
-import { ARENA_NAMES, currentObjective, livingArenaAvailable, sportingGoal, stageLabel, styleTail, titleProgress, venueName, type MatchChoice, type NextMatch, type T } from './waveX2Model';
+import { ARENA_NAMES, currentObjective, livingArenaAvailable, rematchSelection, sportingGoal, stageLabel, styleTail, titleProgress, venueName, type MatchChoice, type NextMatch, type T } from './waveX2Model';
+import { AthleteCareerCard, LegacyPaths } from '../livingCareer8/CareerLife';
+import { careerLifeEnabled } from '../livingCareer8/lifeModel';
 
 /** Career is a road: where you are, what is next, what you have won. Systems sit behind disclosure. */
 export function WaveX2Career({
@@ -98,6 +100,7 @@ export function WaveX2Career({
   onReviewTechnique,
   onOpenChapter,
   intent,
+  athleteName,
 }: {
   isX3?: boolean;
   playtest?: boolean;
@@ -152,6 +155,7 @@ export function WaveX2Career({
   onReviewTechnique?: (keyboard: boolean) => void;
   onOpenChapter?: (chapter: number, opener: HTMLButtonElement) => void;
   intent?: NextMatch | null;
+  athleteName?: string;
 }) {
   const route = useRef<HTMLDivElement>(null);
   const lang = ru ? 'ru' : 'en';
@@ -176,6 +180,7 @@ export function WaveX2Career({
   const learnedTechnique = seasonChronicle && legacies && state.archive?.mode === 'sport-stable' &&
     techniqueProgress?.learnedAngle === true && angleAccess(techniqueProgress);
   const livingWorld = seasonChronicle && playtest && typeof window !== 'undefined' && livingWorldEnabled(window.location.search);
+  const careerLife = livingWorld && careerLifeEnabled(window.location.search);
   const crownSeriesVisible = Boolean(crownSeries && clubhouse && playtest && living && state.cleared === FRONTIERS.length);
   const afterCrownSeries = !disabled && crownSeriesVisible ? crownSeriesCareerObjective(state,crownSeries?.book,t,keyboard => {
     const card = route.current?.querySelector<HTMLElement>('[data-testid="wx-crown-series"]');
@@ -224,6 +229,7 @@ export function WaveX2Career({
           </button>
         </div>
       </section>}
+      {careerLife && <AthleteCareerCard state={state} name={athleteName ?? state.athlete.athleteName} ru={ru} t={t} />}
 
       {earlyStoryBoard && <ClubBoard state={state} ru={ru} t={t} onOpenChapter={onOpenChapter} entryHook />}
 
@@ -241,6 +247,8 @@ export function WaveX2Career({
             <SeasonCard state={state} ru={ru} t={t} onPreparePair={onPrepareWorldPair} disabled={disabled}
               followSweep={sweepFollow?.toggle} following={Boolean(sweepFollow?.progress)} />
           </details>)}
+      {careerLife && <LegacyPaths state={state} ru={ru} t={t} disabled={disabled || Boolean(state.draft) || Boolean(state.tour?.active)}
+        canPrepare={(name: string) => Boolean(rematchSelection(state, { rival: name }, true))} onPrepare={onPrepareAfterCrownRematch} />}
 
       {crownSeries && crownSeriesVisible &&
         <CrownClubSeries state={state} controls={crownSeries} ru={ru} t={t} busy={disabled} terminalLive={postCrownRivalPreparation} />}

@@ -73,6 +73,8 @@ import { LEGACIES_DB } from "./livingSession";
 import { Award, Dumbbell, Home, Map as MapIcon, Play, RotateCcw, Shield, Swords, Trophy, User, Volume2, VolumeX } from 'lucide-react';
 import { lazy, Suspense, useCallback, useMemo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { HomeStorySheet, LivingStoryJournal, LivingStoryTeaser } from '../livingStory/LivingStory';
+import { OpeningPin } from '../livingCareer8/CareerLife';
+import { careerLifeEnabled } from '../livingCareer8/lifeModel';
 import { postCrownJournalRival } from '../livingStory/storyModel';
 import { soundFx } from '../../adapters/audio/soundFx';
 import { formatCashCents, formatCompactCashCents } from '../../core/economy/ledger';
@@ -2179,6 +2181,8 @@ export function WaveX2CareerView({
             onOpenStory={living && !state.draft && !onReopen
               ? experience ? () => setHomeStory(true) : storySeen < deltaChapterCount(state) ? openLivingJournal : undefined
               : undefined}
+            storyPin={living && experience && !state.draft && !onReopen && careerLifeEnabled(location.search)
+              ? <OpeningPin state={state} ru={ru} onOpen={() => setHomeStory(true)} /> : undefined}
             playtest={playtest}
             isX3={isX3}
             state={state}
@@ -2630,6 +2634,7 @@ export function WaveX2CareerView({
         {tab === 'career' && (
           <WaveX2Career
             clubhouse={clubhouse}
+            athleteName={athleteName.value}
             curve={incremental?.curve}
             premiumStory={premium2}
             legacies={truthUi && (Boolean(convergence) || presentationNamespace === LEGACIES_DB)}

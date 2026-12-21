@@ -44,6 +44,7 @@ export function WaveX2Home({
   complete = false,
   clubhouse = false,
   onOpenStory,
+  storyPin,
   onOpenChapter,
   recentSet,
   state,
@@ -88,6 +89,8 @@ export function WaveX2Home({
   complete?: boolean;
   clubhouse?: boolean;
   onOpenStory?: () => void;
+  /** career8: optional one-line story pin below Play on a fresh career. */
+  storyPin?: ReactNode;
   onOpenChapter?: (chapter: number) => void;
   recentSet?: RecentHomeSet;
   state: DeltaState;
@@ -358,6 +361,7 @@ export function WaveX2Home({
         </div>
 
         {actionBeforeLineup && actions}
+        {actionBeforeLineup && !draftOpen && storyPin}
         {playtest && (!experience || Boolean(drillLabel && !showTrainingMatch)) && <div className="x2-set-progress" data-testid="wx-set-progress">
           {experience ? null : last ? (
             <span className="lh-last" data-testid="lh-last-set" data-won={last.won}>

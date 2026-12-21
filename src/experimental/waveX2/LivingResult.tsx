@@ -43,6 +43,8 @@ import { needsSharedReceiptScroll } from './receiptAccess';
 import { ARENA_NAMES, AXIS, earnedCaseForLastSet, firstWinCaseGoal, matchIntent, venueName, type NextMatch, type T } from './waveX2Model';
 import { livingDestination } from './livingCareerProgress';
 import './livingResult.css';
+import { ResultHistoryLine } from '../livingCareer8/CareerLife';
+import { careerLifeEnabled, REACTION_ALIASES } from '../livingCareer8/lifeModel';
 
 type ModelId = ArchiveCase['draws'][number]['id'];
 
@@ -692,10 +694,12 @@ export function LivingResult({
       setMoreBelow(false);
     };
   }, [adaptiveReceipt, state.matchSeq, reward.rival]);
+  const careerLifeResult = clubhouse && !problemText && !state.tour?.active && !reward.arenaEvent && !state.draft &&
+    typeof window !== 'undefined' && careerLifeEnabled(window.location.search);
   const careerReaction = clubhouse && !problemText && !state.tour?.active && !reward.arenaEvent
     ? careerResultReaction({
         won: reward.won,
-        rival: reward.rival,
+        rival: careerLifeResult ? REACTION_ALIASES[reward.rival] ?? reward.rival : reward.rival,
         firstCareerWin,
         titleClubName: titleFrontier ? venueName(titleFrontier.name, ru) : undefined,
         titleUnlockedNextRival: qualification?.titleReady ? qualification.rival : undefined,
@@ -822,6 +826,7 @@ export function LivingResult({
                 {careerReaction.text}
               </p>
             )}
+            {careerLifeResult && <ResultHistoryLine state={state} rival={reward.rival} won={reward.won} ru={ru} />}
             {setSummaryFacts && (
               <div className="living-result-set-summary" data-testid="result-set-summary">
                 <span>{setSummaryFacts.pointsLabel}</span>
