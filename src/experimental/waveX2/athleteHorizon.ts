@@ -1,5 +1,5 @@
 import {
-  angleAccess, availableSp, effortRank, level, netRushAccess, nextTierRank, permanentRank, techniqueAxis, techniqueTier,
+  angleAccess, availableSp, canTrainElementAtCap, effortRank, level, netRushAccess, nextTierRank, permanentRank, techniqueAxis, techniqueTier,
   thresholds, type RpgState, type TechniqueId,
 } from '../../lib/legacies/progression';
 import { EARTH_EFFORT } from '../liveSettlement/candidateCareer';
@@ -16,8 +16,8 @@ import type { PrimaryAxisId } from '../../core/types';
  */
 export type AthleteGoal = Readonly<
   | { kind: 'technique'; technique: TechniqueId; tier: 1 | 2; needRank: number; haveRank: number;
-      route?: 'talents'; blocked?: 'points-invested' | 'no-rank' }
-  | { kind: 'learn'; technique: TechniqueId; route?: 'talents'; blocked?: 'points-invested' | 'no-rank' }
+      route?: 'talents' | 'element'; blocked?: 'points-invested' | 'no-rank' }
+  | { kind: 'learn'; technique: TechniqueId; route?: 'talents' | 'element'; blocked?: 'points-invested' | 'no-rank' }
   | { kind: 'endurance'; rank: 0 | 1; effort: number; goal: 30 | 90; sessions: number; route: 'training' }
   | { kind: 'base'; axis: PrimaryAxisId; rank: number; drills?: number; route: 'training' }
 >;
@@ -33,23 +33,25 @@ export function pointsInvested(rpg: RpgState) {
   return level(rpg) >= thresholds.length && availableSp(rpg) <= 0;
 }
 
-export function athleteHorizon(state: DeltaState, rpg: RpgState, opts: Readonly<{ integrated?: boolean; curve?: EffortCurve }> = {}): AthleteGoal[] {
+export function athleteHorizon(state: DeltaState, rpg: RpgState, opts: Readonly<{ integrated?: boolean; curve?: EffortCurve; elementTraining?:boolean }> = {}): AthleteGoal[] {
   const goals: AthleteGoal[] = [];
   const free = availableSp(rpg) > 0;
   const techniques: TechniqueId[] = opts.integrated ? ['angle', 'rush'] : ['angle'];
   for (const technique of techniques) {
-    const rank = permanentRank(rpg, techniqueAxis[technique]);
+    const axis=techniqueAxis[technique];
+    const rank = permanentRank(rpg,axis);
+    const canAdd=opts.elementTraining && canTrainElementAtCap(rpg) ? 2-effortRank(rpg,axis) : 0;
     if (learned(rpg, technique)) {
       const next = nextTierRank(rpg, technique);
       if (next === undefined) continue;
       const tier = techniqueTier(rpg, technique) as 1 | 2;
       // Only development points raise Control / Agility element ranks; drills raise the base attribute.
       goals.push({ kind: 'technique', technique, tier, needRank: next, haveRank: rank,
-        ...(free ? { route: 'talents' as const } : { blocked: pointsInvested(rpg) ? 'points-invested' as const : 'no-rank' as const }) });
+        ...(free ? { route: 'talents' as const } : rank+canAdd >= next ? {route:'element' as const} : { blocked: pointsInvested(rpg) ? 'points-invested' as const : 'no-rank' as const }) });
     } else if (rpg.sets > 0) {
       goals.push({ kind: 'learn', technique,
         ...(access(rpg, technique) || free ? { route: 'talents' as const }
-          : pointsInvested(rpg) ? { blocked: 'points-invested' as const } : { blocked: 'no-rank' as const }) });
+          : canAdd > 0 ? {route:'element' as const} : pointsInvested(rpg) ? { blocked: 'points-invested' as const } : { blocked: 'no-rank' as const }) });
     }
   }
   const endurance = effortRank(rpg, 'endurance');

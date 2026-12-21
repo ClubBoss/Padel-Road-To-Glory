@@ -116,6 +116,8 @@ export function WaveX2Athlete({
   developmentMatch,
   trainerBudget,
   earthTraining,
+  elementTraining,
+  elementActive = false,
   earthActive,
   onTab,
   onEquip,
@@ -198,6 +200,8 @@ export function WaveX2Athlete({
   developmentMatch?: TrainingMatchTarget;
   trainerBudget?: AthleteTrainerBudgetControls;
   earthTraining?: ReactNode;
+  elementTraining?: ReactNode;
+  elementActive?: boolean;
   earthActive?: boolean;
   convergenceGearRanks?: Partial<DeltaState['athlete']['axes']>;
   playingRpg?: RpgState;
@@ -289,7 +293,7 @@ export function WaveX2Athlete({
       !comparePanel.current?.contains(document.activeElement)) comparePanel.current?.focus({ preventScroll: true });
   }, [compareId, premiumAthlete, gearMatch?.focusComparison, gearMatch?.model, collectionReview]);
   const [slot, setSlot] = useState<ArchiveSlot>(focusSlot ?? 'racket');
-  const [chosenAxis, setAxis] = useState<PrimaryAxisId | 'endurance'>(earthActive ? 'endurance' : (clubhouse && tab === 'training' ? state.development?.coach?.axis : undefined)
+  const [chosenAxis, setAxis] = useState<PrimaryAxisId | 'endurance'>(earthActive && !elementActive ? 'endurance' : (clubhouse && tab === 'training' ? state.development?.coach?.axis : undefined)
     ?? state.development?.home?.axis ?? focusAxis ?? 'power');
   const training = playtest && tab === 'training' && Boolean(state.development);
   const athleteView = useRef<HTMLDivElement>(null);
@@ -885,8 +889,9 @@ export function WaveX2Athlete({
             </div>
           )}
 
+          {training && elementTraining}
           {axis === 'endurance' && earthTraining}
-          {training && earthActive && axis !== 'endurance' && <div className="x2-row">
+          {training && earthActive && !elementActive && axis !== 'endurance' && <div className="x2-row">
             <p className="x2-small" role="status">{t('Endurance training is already active.', 'Уже идёт тренировка выносливости.')}</p>
             <button type="button" className="x2-btn is-small" style={{minHeight:44}} data-testid="wx-open-active-earth"
               onClick={() => setAxis('endurance')}>{t('Open active session', 'Открыть занятие')}</button>

@@ -30,7 +30,7 @@ import {
   safeAddCents,
   validIncRefundAuthority,
 } from '../../core/economy/ledger';
-import type { RpgState } from '../../lib/legacies/progression';
+import { elementSessionAxis,type RpgState } from '../../lib/legacies/progression';
 import { digestOf } from '../liveSettlement/digest';
 import type { CandidateProgression } from '../liveSettlement/candidateCareer';
 import type { PrimaryAxisId } from '../../core/types';
@@ -303,7 +303,7 @@ export function afterAdvance<H extends IncHost>(before: H, after: H, enduranceBa
     if (bonus > 0) cur = { ...cur, bonusEffort: { ...cur.bonusEffort, [b.axis]: cur.bonusEffort[b.axis] + bonus }, last: { kind: 'drill', track: b.axis, base: b.effort, bonus } };
   }
   const earth = before.earth;
-  if (earth && !after.earth && after.rpg?.claimedTraining.includes(earth.id) && !before.rpg?.claimedTraining.includes(earth.id)) {
+  if (earth && !elementSessionAxis(earth.id) && !after.earth && after.rpg?.claimedTraining.includes(earth.id) && !before.rpg?.claimedTraining.includes(earth.id)) {
     const bonus = trainingBonus(enduranceBase, trackYield(cur, 'endurance'));
     if (bonus > 0) cur = { ...cur, bonusEffort: { ...cur.bonusEffort, endurance: cur.bonusEffort.endurance + bonus }, last: { kind: 'drill', track: 'endurance', base: enduranceBase, bonus } };
   }

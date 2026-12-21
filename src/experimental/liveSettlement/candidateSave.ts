@@ -1,3 +1,4 @@
+import { canTrainElementAtCap, elementSessionAxis } from '../../lib/legacies/progression';
 import { hasA633CareerMark } from '../livePractice/a633Career';
 import { hasStaminaCareerMark } from '../livePractice/unifiedStamina';
 import { awardRacketChoiceV1, hasLiveRacketVariantV1, hasRacketChoiceV1 } from '../bplus/racketChoiceV1';
@@ -312,7 +313,14 @@ export const hasRawCrownMastery = (raw: string) => {
   return Boolean(payload && Object.hasOwn(payload,'crownMastery'));
 };
 
-export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCrownMastery = false, allowA633Career = false): CandidateSave | null {
+function hasElementTraining(save: { earth?: { id?: unknown }; rpg?: { claimedTraining?: unknown } } | undefined) {
+  return Boolean(elementSessionAxis(save?.earth?.id) ||
+    (Array.isArray(save?.rpg?.claimedTraining) && save.rpg.claimedTraining.some(elementSessionAxis)));
+}
+export const hasRawElementTraining=(raw:string)=>hasElementTraining(rawPayload(raw));
+
+export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCrownMastery = false, allowA633Career = false,
+  allowElementTraining = false): CandidateSave | null {
   try {
     const { payload, checksum } = JSON.parse(raw);
     if (typeof payload !== 'string' || computeChecksum(payload) !== checksum) return null;
@@ -321,6 +329,7 @@ export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCr
       parsed?.result, parsed?.result?.record].some(hasA633CareerMark);
     const a633Bound = [rawPayload(parsed?.delta)?.draft, parsed?.interrupted?.finished?.setup,
       parsed?.result?.record?.setup, rawPayload(parsed?.result?.preparation)?.draft].some(hasA633CareerMark);
+    if (hasElementTraining(parsed) && (!allowElementTraining || !allowStaminaCareer || !allowCrownMastery || allowA633Career || a633Bound)) return null;
     if (misplacedA633 || (a633Bound && (!allowA633Career || !allowStaminaCareer || !allowCrownMastery))) return null;
     if ((!allowCrownMastery && Object.hasOwn(parsed ?? {}, 'crownMastery')) ||
         (!allowStaminaCareer && hasRawStaminaCareer(raw)) || hasStaminaCareerMark(parsed) ||
@@ -338,6 +347,7 @@ export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCr
     const crownSeries=readCrownSeries(rawSeries,delta);
     const save: CandidateSave = {...stored,delta,...(crownSeries ? {crownSeries} : {})};
     if (delta.draft?.courtSideV1 && !save.rpg) return null;
+    if (hasElementTraining(save) && (!save.rpg || !canTrainElementAtCap(save.rpg))) return null;
     if (!validRpg(save.rpg) || (save.rpg && save.rpg.sets !== delta.matchSeq) ||
         (save.earth !== undefined && (!save.rpg || !save.earth || typeof save.earth.id !== 'string' || !save.earth.id.startsWith(save.identity + ':earth:') ||
           save.rpg.claimedTraining.includes(save.earth.id) || !Number.isSafeInteger(save.earth.remaining) ||

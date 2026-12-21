@@ -18,6 +18,7 @@ const ELEMENT: Record<TechniqueId, [string, string]> = {
 const TECHNIQUE_AXIS: Record<TechniqueId, PrimaryAxisId> = { angle: 'control', rush: 'agility' };
 
 export type AthleteGoalRoutes = Readonly<{
+  element?: (keyboard:boolean) => void;
   talents?: (keyboard: boolean) => void;
   train?: (axis: PrimaryAxisId | 'endurance', keyboard: boolean) => void;
 }>;
@@ -35,14 +36,14 @@ function athleteGoalView(goal: AthleteGoal, routes: AthleteGoalRoutes, t: T): Go
     title = t(`${l(NAME[goal.technique])} mastery ${goal.tier + 1}/3`, `Мастерство «${l(NAME[goal.technique])}» ${goal.tier + 1}/3`);
     detail = t(`${element} ${goal.haveRank} → ${goal.needRank}: ${tierReach(goal.technique, (goal.tier + 1) as 2 | 3, t)}`,
       `${element} ${goal.haveRank} → ${goal.needRank}: ${tierReach(goal.technique, (goal.tier + 1) as 2 | 3, t)}`);
-    action = t('Review techniques', 'К приёмам');
-    run = routes.talents;
+    action = goal.route==='element' ? t('Open element training','К тренировке стихий') : t('Review techniques', 'К приёмам');
+    run = goal.route==='element' ? routes.element : routes.talents;
   } else if (goal.kind === 'learn') {
     title = t(`Learn ${l(NAME[goal.technique])}`, `Изучить приём: ${l(NAME[goal.technique])}`);
     detail = blocked ? '' : t('Free to learn once its rank is reached. Equipping uses one development point.',
         'Изучение бесплатное после нужного ранга. Оснащение занимает одно очко развития.');
-    action = t('Review techniques', 'К приёмам');
-    run = routes.talents;
+    action = goal.route==='element' ? t('Open element training','К тренировке стихий') : t('Review techniques', 'К приёмам');
+    run = goal.route==='element' ? routes.element : routes.talents;
   } else if (goal.kind === 'endurance') {
     title = t(`Endurance rank ${goal.rank + 1}`, `Ранг Выносливости ${goal.rank + 1}`);
     detail = t(`${goal.effort}/${goal.goal} effort from Earth sessions · about ${goal.sessions} more`,

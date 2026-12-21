@@ -178,6 +178,20 @@ describe('exact local career artifact preview', () => {
     expect(run.stdout).toContain('127.0.0.1');
   });
 
+  it('starts element training only on its isolated exact local career preview', () => {
+    const baseline={port:5500,profile:'full',staminaCareer:true,careerMastery:true};
+    const flags=['--profile=full','--stamina-career','--career-mastery','--port=5500','--element-training'];
+    expect(localCareerUrl(baseline).searchParams.has('elementTraining1')).toBe(false);
+    expect(localCareerUrl({...baseline,a633Career:true}).searchParams.has('elementTraining1')).toBe(false);
+    expect(() => localCareerUrl({...baseline,careerMastery:false,elementTraining:true})).toThrow(/career-mastery/);
+    expect(() => localCareerUrl({...baseline,a633Career:true,elementTraining:true})).toThrow(/a633/);
+    expect(cli(flags).stderr).toMatch(/requires --preview/);
+    const run=cli([...flags,'--preview',`--html-sha256=${exactHash}`]);
+    expect(run.status,run.stderr).toBe(0);
+    expect(run.stdout).toContain(localCareerUrl(baseline).href+'&elementTraining1=1');
+    expect(run.stdout).toContain('separate local save');
+  });
+
   it.each([
     [['--preview'], html, /requires --html-sha256/],
     [['--preview', '--html-sha256=bad'], html, /64 hexadecimal characters/],

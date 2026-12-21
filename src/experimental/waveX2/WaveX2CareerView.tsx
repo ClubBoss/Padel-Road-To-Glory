@@ -62,8 +62,9 @@ import { schoolLivePreparation } from '../livingUniverse/universeSport';
 import { getUniverseStory } from '../livingUniverse/universeStory';
 import type { VerifiedFirstGlassLesson, VerifiedLivePpBlock, VerifiedRearGlassSetback } from '../liveSettlement/candidateSave';
 import { EarthTraining } from './EarthTraining';
+import { ElementTraining } from './ElementTraining';
 import type { AthleteTrainerBudgetControls } from '../incrementalV02/AthleteTrainerBudget';
-import { angleAccess, availableSp, level, netRushAccess, permanentRank, type Axis, type RpgState, type TechniqueId } from '../../lib/legacies/progression';
+import { angleAccess, availableSp, canTrainElementAtCap, elementSessionAxis, level, netRushAccess, permanentRank, type Axis, type RpgState, type TechniqueId } from '../../lib/legacies/progression';
 import type { CandidateAction } from '../liveSettlement/candidateCareer';
 import { tideSoftAngleDecision } from './LegacyPier';
 import { LegacyAthlete } from './LegacyAthlete';
@@ -178,6 +179,7 @@ export function WaveX2CareerView({
   integratedRpg = false,
   integratedDepthPilot = false,
   staminaCareer = false,
+  elementTrainingV1 = false,
   postCrownLive = false,
   convergence,
   cupBlocked,
@@ -272,6 +274,7 @@ export function WaveX2CareerView({
   integratedRpg?: boolean;
   integratedDepthPilot?: boolean;
   staminaCareer?: boolean;
+  elementTrainingV1?:boolean;
   postCrownLive?: boolean;
   disabled: boolean;
   languageHref: string;
@@ -1102,7 +1105,9 @@ export function WaveX2CareerView({
     control?.scrollIntoView({ block: 'center', behavior: 'instant' });
     control?.focus({ preventScroll: true });
   }, [modal, onReopen, tab, drillOpen]);
-  const earthDrill = clubhouse && completeRpg && nextTrainingUx && incremental?.inc.version === INC_VERSION_V2 && convergence
+  const activeElement=elementTrainingV1 ? elementSessionAxis(convergence?.earthSessionId) : undefined;
+  const earthRemaining=activeElement ? undefined : convergence?.earth;
+  const earthDrill = !activeElement && clubhouse && completeRpg && nextTrainingUx && incremental?.inc.version === INC_VERSION_V2 && convergence
     ? { rpg: convergence.rpg, sessionId: convergence.earthSessionId } : undefined;
   const receipt = useDrillReceipt(state, contextualDrill, incremental?.curve, earthDrill);
   const trialRivals = deltaFrontier(state).ordinaryRivals;
@@ -1731,9 +1736,11 @@ export function WaveX2CareerView({
     openSchoolTraining(schoolAxis, keyboard);
   };
   // After the Crown: the athlete goals the saved build can still pursue, and the ones it cannot.
+  const elementTrainingAvailable=elementTrainingV1 && convergence && canTrainElementAtCap(convergence.rpg);
   const afterCrownAthleteGoals = convergence && clubhouse && state.cleared === FRONTIERS.length
-    ? athleteHorizon(state, convergence.rpg, { integrated: integratedRpg, curve: incremental?.curve }) : undefined;
+    ? athleteHorizon(state, convergence.rpg, { integrated: integratedRpg, curve: incremental?.curve,elementTraining: Boolean(elementTrainingAvailable) }) : undefined;
   const afterCrownAthleteRoutes: AthleteGoalRoutes = {
+    element: elementTrainingAvailable ? keyboard=>goFromControl('athlete',keyboard,'training') : undefined,
     talents: talent3 ? keyboard => goFromControl('athlete', keyboard, 'talents') : undefined,
     train: completeRpg && clubhouseV2 ? (axis, keyboard) => openEarnedSchoolTraining(axis, keyboard) : undefined,
   };
@@ -1992,9 +1999,9 @@ export function WaveX2CareerView({
         </div>
       </header>
 
-      {contextualDrill && <HomeDrill comparePrograms={clubhouseV2} curve={incremental?.curve} nextTrainingUx={nextTrainingUx} completeRpg={completeRpg} rpg={convergence?.rpg} earthSeconds={convergence?.earth === undefined ? undefined : Math.ceil(convergence.earth / 1000)}
+      {contextualDrill && <HomeDrill comparePrograms={clubhouseV2} curve={incremental?.curve} nextTrainingUx={nextTrainingUx} completeRpg={completeRpg} rpg={convergence?.rpg} earthSeconds={earthRemaining === undefined ? undefined : Math.ceil(earthRemaining / 1000)}
         state={state} ru={ru} t={t} open={drillOpen && !onReopen && tab === 'home' && !modal}
-        disabled={disabled} receipt={receipt} practiceReturn={declinePractice ?? (drillOpen && chosenDrillSelection.current &&
+        disabled={disabled || Boolean(activeElement)} receipt={receipt} practiceReturn={declinePractice ?? (drillOpen && chosenDrillSelection.current &&
           developmentMatch?.mode === 'live' && developmentMatch.rival === chosenDrillSelection.current.rival
             ? { ...developmentMatch, open: keyboard => { setDrillOpen(false); developmentMatch.open(keyboard); } } : undefined)}
         onClose={() => setDrillOpen(false)}
@@ -2085,7 +2092,7 @@ export function WaveX2CareerView({
             onOpenActiveTour={clubhouse && living && mayNavigateJournal && state.tour?.active && livingArenaAvailable(state)
               ? openArenaDrawer : undefined}
             onOpenWardrobe={keyboard => goFromControl('athlete', keyboard, 'equipment')}
-            onOpenTraining={openTraining}
+            onOpenTraining={activeElement ? () => go('athlete','training') : openTraining}
             athleteDevelopment={clubhouseV2 && completeRpg && convergence && mayNavigateJournal && !state.draft && !state.tour?.active
               ? { rpg: convergence.rpg, open: keyboard => {
                 if (premiumAthlete && availableSp(convergence.rpg) > 0) {
@@ -2104,7 +2111,7 @@ export function WaveX2CareerView({
                     homeTechniqueRequest.current = 'rush';
                     go('athlete', 'training');
                   } : undefined } : undefined}
-            earthRemainingMs={completeRpg && !onReopen && !problemText ? convergence?.earth : undefined}
+            earthRemainingMs={completeRpg && !onReopen && !problemText ? earthRemaining : undefined}
             onOpenEarthTraining={keyboard => goFromControl('athlete', keyboard, 'training')}
             drillStatusButton={contextualDrill}
             drillReceipt={contextualDrill ? receipt : undefined}
@@ -2123,7 +2130,7 @@ export function WaveX2CareerView({
           />
         )}
         {tab === 'athlete' && athleteTab === 'training' && !premiumAthlete && convergence && <LegacyAthlete staminaCareer={staminaCareer} integratedRpg={integratedRpg} cupWithRpg={experience} rpg={convergence.rpg}
-          delta={state} remaining={convergence.earth} disabled={disabled} ru={ru} act={convergence.act} />}
+          delta={state} remaining={earthRemaining} disabled={disabled || Boolean(activeElement)} ru={ru} act={convergence.act} />}
         {tab === 'athlete' && athleteTab === 'partner' && returnFromPartnerReview && (
           <button type="button" className="x2-btn" style={{minHeight:44}} data-testid="wx-return-partner-preparation"
             onClick={event => goFromControl('matchday', event.detail === 0)}>
@@ -2156,8 +2163,13 @@ export function WaveX2CareerView({
             premiumAthlete={premiumAthlete}
             gearFocusRecovery={rematchPreparation}
             detailedKitTotals={detailedKitTotals}
+            elementTraining={elementTrainingAvailable && convergence ? <ElementTraining rpg={convergence.rpg} state={state}
+              runningId={convergence.earthSessionId} remaining={convergence.earth}
+              disabled={disabled || Boolean(problemText || onReopen || pendingPlay || modal || crownSeries?.book?.active)}
+              act={convergence.act} t={t} integrated={integratedRpg} /> : undefined}
+            elementActive={Boolean(activeElement)}
             earthTraining={completeRpg && convergence ? <EarthTraining staminaCareer={staminaCareer} credit={incremental ? EARTH_EFFORT + (incProgression(configOf(incremental.inc), incremental.inc).enduranceBonus?.(EARTH_EFFORT) ?? 0) : undefined} rpg={convergence.rpg} state={state}
-              remaining={convergence.earth} disabled={disabled} act={action => {
+              remaining={earthRemaining} disabled={disabled || Boolean(activeElement)} act={action => {
                 if (action.type !== 'train-earth' || !startPreparedEarth || !earthMatchTarget || !earthLinkScope ||
                     !preparedDevelopment || !preparation || disabled || Boolean(problemText || onReopen || pendingPlay || modal)) {
                   convergence.act(action);
@@ -2181,9 +2193,9 @@ export function WaveX2CareerView({
               <summary data-testid="wx-athlete-progression">
                 <span>{completeRpg ? t('Attributes','Характеристики') : t('Athlete','Атлет')} · {t('Lv.','Ур.')} {level(convergence.rpg)}</span>
                 {availableSp(convergence.rpg) > 0 && <b>+{availableSp(convergence.rpg)} {t('to invest','к вложению')}</b>}
-                {convergence.earth !== undefined && <small>{t('Endurance','Выносливость')} · {Math.ceil(convergence.earth / 1000)}{t('s',' с')}</small>}
+                {earthRemaining !== undefined && <small>{t('Endurance','Выносливость')} · {Math.ceil(earthRemaining / 1000)}{t('s',' с')}</small>}
               </summary>
-              <LegacyAthlete staminaCareer={staminaCareer} integratedRpg={integratedRpg} cupWithRpg clubhouseCadence={clubhouse} directEarthTraining={completeRpg} rpg={convergence.rpg} delta={state} remaining={convergence.earth}
+              <LegacyAthlete staminaCareer={staminaCareer} integratedRpg={integratedRpg} cupWithRpg clubhouseCadence={clubhouse} directEarthTraining={completeRpg} rpg={convergence.rpg} delta={state} remaining={earthRemaining}
                 reviewPermanentAllocation={reviewAllocation}
                 comparePointPlans={reviewAllocation && convergence.athletePlan}
                 controlPlan={controlPlan}
@@ -2402,7 +2414,7 @@ export function WaveX2CareerView({
               ordinaryClubGoal.intent.rivalName !== matchdayIntent?.rivalName
               ? {rival: ordinaryClubGoal.pick.name, select: () => chooseMatchday(ordinaryClubGoal.pick)} : undefined}
             schoolPrepCue={schoolPrepCue}
-            earthRemainingMs={completeRpg && !onReopen && !problemText ? convergence?.earth : undefined}
+            earthRemainingMs={completeRpg && !onReopen && !problemText ? earthRemaining : undefined}
             formation={courtSideEnabled ? {side: state.draft?.courtSideV1 ?? courtSide, select: selectMatchdaySide} : undefined}
             livePairRpg={courtSideEnabled ? convergence?.rpg : undefined}
             latestSetCredit={convergence?.rpg.earnedSets.at(-1)}

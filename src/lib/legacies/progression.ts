@@ -13,6 +13,12 @@ const zero=()=>({power:0,agility:0,control:0,endurance:0});
 export const freshRpg=():RpgState=>({version:1,xp:0,ranks:zero(),effort:zero(),sets:0,earnedSets:[],claimedTraining:[],learnedAngle:false,activeAngle:false});
 export const thresholds=[10,20,35,50,70,95,125,160] as const;
 export const level=(s:RpgState)=>thresholds.filter(n=>n<=s.xp).length;
+export const ELEMENT_TRAINING_AXES=['power','agility','control'] as const;
+export type ElementTrainingAxis=typeof ELEMENT_TRAINING_AXES[number];
+export const ELEMENT_TRAINING_EFFORT_CAP=90;
+export const canTrainElementAtCap=(s:RpgState)=>level(s)===thresholds.length;
+export const elementSessionAxis=(id:unknown):ElementTrainingAxis|undefined=>
+  typeof id==='string' ? /^\d+:earth:[1-9]\d*:(power|agility|control)$/.exec(id)?.[1] as ElementTrainingAxis|undefined : undefined;
 export const availableSp=(s:RpgState)=>level(s)-axes.reduce((n,k)=>n+s.ranks[k],0)-Number(s.activeAngle)-Number(s.activeNetRush===true);
 export function creditSet(s:RpgState,{id,won}:{id:string;won:boolean}):RpgState {
   if(!id||s.earnedSets.includes(id))return s;
