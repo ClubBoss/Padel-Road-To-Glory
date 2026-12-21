@@ -1502,7 +1502,7 @@
    CGX Wave 2 — Broadcast Live Court HUD, Event Clarity & Control Polish
    ========================================================================== */
 .live-practice[data-ux-direction="clubhouse"] .live-practice-score {
-  background: linear-gradient(180deg, rgba(21, 34, 36, 0.96), rgba(13, 22, 24, 0.98));
+  background: linear-gradient(180deg, rgba(20, 32, 36, 0.95), rgba(11, 20, 24, 0.97));
   border-color: rgba(228, 169, 120, 0.42);
   box-shadow:
     inset 0 1px 0 rgba(255, 240, 214, 0.12),
@@ -1578,7 +1578,18 @@
   border-color: rgba(240, 148, 122, 0.72);
   color: #ffe0d6;
 }
-
+.live-practice[data-ux-direction="clubhouse"] .live-practice-cue[data-cue="netTouch"] {
+  background: linear-gradient(135deg, rgba(46, 36, 22, 0.95), rgba(30, 26, 20, 0.97));
+  border-color: rgba(232, 182, 114, 0.76);
+  color: #fff0d4;
+}
+.live-practice[data-ux-direction="clubhouse"] .live-practice-cue[data-cue="netRush"],
+.live-practice[data-ux-direction="clubhouse"] .live-practice-cue[data-cue="softAngle"] {
+  background: linear-gradient(135deg, rgba(18, 52, 56, 0.96), rgba(14, 34, 38, 0.98));
+  border-color: rgba(112, 226, 206, 0.82);
+  color: #d9fff6;
+  box-shadow: 0 2px 12px rgba(24, 120, 108, 0.34);
+}
 /* Sleek broadcast Stamina telemetry strip (compact, legible, non-debug) */
 .live-practice[data-ux-direction="clubhouse"] .unified-stamina.unified-stamina-career {
   margin-top: 3px;

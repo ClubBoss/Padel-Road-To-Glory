@@ -2251,6 +2251,15 @@ export class PadelMatchRenderer {
     if (frame.visualMode === 'premium-v1' && strength >= 0.7 && b.progress < 0.65) {
       // Subtle 4-tick directional crisp burst on strong/smash contacts.
       const tickFade = 1 - b.progress / 0.65;
+      if (!options.highContrastCourt) {
+        ctx.strokeStyle = '#ffe599';
+        ctx.globalAlpha = tickFade * 0.56;
+        ctx.lineWidth = Math.max(0.95, 1.2 * p.scale);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r * 0.64, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = b.color;
       ctx.globalAlpha = tickFade * 0.72;
       ctx.lineWidth = Math.max(1, 1.3 * p.scale);
       for (let i = 0; i < 4; i++) {
