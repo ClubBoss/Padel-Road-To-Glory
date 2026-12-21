@@ -19,7 +19,7 @@ import { tourFormatBrief } from './tourFormatBrief';
 import { d23RivalPolicyForOrdinaryLive, d23RivalProfileBrief } from '../livePractice/d23RivalAdapter';
 import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
 import { partnerMatchupFit } from './partnerMatchupFit';
-import { matchupRead } from './matchupRead';
+import { matchupRead, rivalPolicyRallyRead } from './matchupRead';
 import { arenaPlanRecall } from './arenaPlanRecall';
 import { arenaCupWinGoal } from './livingCareerProgress';
 import { angleAccess } from '../../lib/legacies/progression';
@@ -391,7 +391,7 @@ export function WaveX2Matchday({
         : t('You can play this set, but a win with this plan won’t count toward the Styles Tour.',
           'Сыграть можно, но победа с этим планом не засчитается в Тур стилей.')
     : undefined;
-  const rivalPolicy = integratedSporting && pairPlan && !draft && !isTitle && !arenaEvent && !tour && !selection.elite
+  const rivalPolicy = integratedSporting && (pairPlan || crownLiveChoice) && !draft && !isTitle && !arenaEvent && !tour && !selection.elite
     ? d23RivalPolicyForOrdinaryLive({frontierIndex:frontier.index, rivalName, champion:false}, true) : undefined;
   const rivalProfileBrief = rivalPolicy ? d23RivalProfileBrief(rivalName, t) : undefined;
   const baseOtherPlan = pairPlan ? (pairPlan.rivalStyle === 'defensive'
@@ -405,6 +405,7 @@ export function WaveX2Matchday({
       + `. ${pairPlan.partnerName}: ${LIVE_STRENGTH[lang][pairPlan.strengths.partner]}.`
     : undefined;
   const freshMatchup = clubhouse && !draft && pairPlan;
+  const crownOpeningRead = crownLiveChoice && !disabled && !pending ? rivalPolicyRallyRead(displayPlan,rivalPolicy,t) : undefined;
   const kitBuild = freshMatchup ? freshMatchup.build : undefined;
   // Practice is not an offline-pinned route; never cross release boundaries.
   const releaseQuery = typeof location === 'undefined' ? undefined : new URLSearchParams(location.search);
@@ -717,6 +718,10 @@ export function WaveX2Matchday({
           {tourPlanConsequence && <span data-testid="wx-tour-plan-consequence" className="x2-tour-plan-consequence"> {tourPlanConsequence}</span>}
           </>}
         </p>
+        {crownOpeningRead && !freshMatchup && <p className="x2-small">
+          <strong>{t('In ordinary Live', 'На корте в обычном сете')}:</strong>{' '}
+          <span data-testid="wx-live-matchup-read">{crownOpeningRead}</span>
+        </p>}
         {previousArenaPlan && <p className="x2-small" data-testid="wx-arena-plan-recall">
           {t('Last loss with this pairing:', 'План в прошлом проигрыше этим составом:')} {PLAN_LABELS[lang][previousArenaPlan]}.
         </p>}
