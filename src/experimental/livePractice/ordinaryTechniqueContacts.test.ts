@@ -49,22 +49,27 @@ for (const [id,fixture] of variants) {
       expect(on.own[key]).toEqual(off.own[key]);
     expect(off.own.technique).toBeUndefined();
     expect(on.own.technique).toBe(id);
-    const onFirst=landed(on), offFirst=landed(off);
+    const onFirst=landed(on);
     if (id==='flat_drive') {
       expect(on.own.target).not.toEqual(off.own.target);
       expect(on.own.speed).toBeGreaterThan(off.own.speed);
-      expect(onFirst).toBeLessThan(offFirst);
+      expect(onFirst).toBeLessThan(landed(off));
       expect(on.reply).toMatchObject({actor:'leo',offGlass:true});
     } else if(id==='overhead_finish') {
       expect(on.own.action).toBe('smash');
-      expect(onFirst).toBeLessThan(offFirst);
+      expect(onFirst).toBeLessThan(landed(off));
     } else if(id==='glass_counter') {
       expect(on.own.offGlass).toBe(true);
       expect(on.own.speed).toBeGreaterThan(off.own.speed);
-      expect(onFirst).toBeLessThan(offFirst);
+      // The ordinary loft is intercepted before the floor. The driven shot lands
+      // legally and takes that opponent overhead away on the same incoming ball.
+      expect(off.bounce).toBeUndefined();
+      expect(off.reply).toMatchObject({actor:'mia',action:'smash',offGlass:false});
+      expect(on.reply).toMatchObject({actor:'mia',offGlass:true});
+      expect(on.reply!.tick).toBeGreaterThan(off.reply!.tick);
     } else {
       expect(on.own.action).toBe(id==='reset_lob'?'lob':'bandeja');
-      expect(onFirst).toBeGreaterThan(offFirst);
+      expect(onFirst).toBeGreaterThan(landed(off));
     }
     const irrelevant = id==='flat_drive'?glassCounter:flatDriveContact;
     expect(play(irrelevant,id)).toEqual(play(irrelevant));
