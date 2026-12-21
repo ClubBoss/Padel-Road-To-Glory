@@ -28,6 +28,21 @@ describe('living career story', () => {
     }
   });
 
+  it('makes the opening chapter lead to the current real ordinary setup, never a guessed or protected one', () => {
+    const state = fresh();
+    const ordinary = matchIntent(state, { kind: 'ordinary', name: 'Mia & Leo' });
+    expect(ordinary).toMatchObject({live: true, champion: false, rivalName: 'Mia & Leo'});
+    const show = (s = state, ru = false, name = ordinary?.rivalName, open = true) =>
+      renderToStaticMarkup(<LivingStoryJournal state={s} ru={ru} restoredCanon expanded initialChapter={0}
+        onToggle={noop} currentOrdinaryRival={name} onOpenNext={open ? noop : undefined} />);
+    expect(show()).toContain('Open setup vs Mia &amp; Leo');
+    expect(show(state, true)).toContain('Открыть подготовку: Mia &amp; Leo');
+    expect(show(state, false, 'Inez & Dani')).not.toContain('living-story-open-matchday');
+    expect(show(state, false, 'Mia & Leo', false)).not.toContain('living-story-open-matchday');
+    expect(show(prepareDeltaMatch(state, false, 'balanced'))).not.toContain('living-story-open-matchday');
+    expect(show({...state,wins:1,matchSeq:1})).not.toContain('living-story-open-matchday');
+  });
+
   it('names the prepared opponent in the earned first-win chapter without replacing other routes', () => {
     const state = { ...fresh(), wins: 1, matchSeq: 1 };
     const show = (ru: boolean, initialChapter = 1, onOpenNext = noop) =>

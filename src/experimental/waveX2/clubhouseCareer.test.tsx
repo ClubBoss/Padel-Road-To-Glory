@@ -41,6 +41,33 @@ it('keeps the existing sporting CTA first, then one optional World group with bo
   }
 });
 
+it('puts one optional story clue after direct Career Play and changes the speaker only after the first win', () => {
+  const noWin = fresh();
+  const won = {...noWin, wins: 1, matchSeq: 1};
+  vi.stubGlobal('window', { location: { search: '?world7=1&experience=1&complete=1&grand=1&floors=1' } });
+  try {
+    for (const ru of [false, true]) {
+      const enOrRu = render(true, ru, noWin, false, noop);
+      expect(enOrRu.match(/data-testid="lw-board"/g)).toHaveLength(1);
+      expect(enOrRu.indexOf('data-testid="wx-career-play"')).toBeLessThan(enOrRu.indexOf('data-testid="lw-board-entry"'));
+      expect(enOrRu.indexOf('data-testid="lw-board-entry"')).toBeLessThan(enOrRu.indexOf('data-testid="wx-career-club-goals"'));
+      expect(enOrRu).toContain(ru ? 'Клетка финального счёта пустует.' : 'The final score box is blank.');
+      expect(enOrRu).not.toContain('data-testid="lw-pin-nora"');
+      expect(enOrRu).not.toContain(ru ? 'Почему подпись только одна?' : 'Why is there only one signature?');
+      const earned = render(true, ru, won, false, noop);
+      expect(earned).toContain(ru ? 'Почему подпись только одна?' : 'Why is there only one signature?');
+      const entry = earned.slice(earned.indexOf('data-testid="lw-board-entry"'), earned.indexOf('data-testid="wx-career-club-goals"'));
+      expect(entry).toContain('nora.webp');
+      expect(entry).toContain('data-testid="lw-board-entry-journal"');
+      expect(entry).not.toContain('data-testid="lw-board-detail"');
+      expect(render(true, ru, won, false, noop, false, false, true)).not.toContain('data-testid="lw-board-entry"');
+    }
+    expect(render(true, false, prepareDeltaMatch(won, false, 'balanced'), false, noop)).not.toContain('data-testid="lw-board-entry"');
+    expect(render(true, false, {...won, cleared: 1}, false, noop)).not.toContain('data-testid="lw-board-entry"');
+    expect(render(false, false, won, false, noop)).not.toContain('data-testid="lw-board-entry"');
+  } finally { vi.unstubAllGlobals(); }
+});
+
 it('does not infer a read narrative or reveal it from a migrated legacy count', () => {
   const state = {...fresh(),cleared:3,seenChapters:7};
   const html = render(true,false,state);

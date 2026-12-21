@@ -35,16 +35,30 @@ function PinFront({ pin, t }: { pin: BoardPin; t: T }) {
 }
 
 /** The Forgotten Champion as a place: the clubhouse board changes as the career earns each Journal chapter. */
-export function ClubBoard({ state, ru, t, onOpenChapter }: { state: DeltaState; ru: boolean; t: T; onOpenChapter?: OpenChapter }) {
+export function ClubBoard({ state, ru, t, onOpenChapter, entryHook = false }: {
+  state: DeltaState; ru: boolean; t: T; onOpenChapter?: OpenChapter; entryHook?: boolean;
+}) {
   const board = clubBoard(state, ru);
   const [open, setOpen] = useState(false);
   const [chosen, setChosen] = useState<string>();
   const pin = board.pins.find(p => p.id === chosen);
+  const entryNora = entryHook ? board.pins.find(p => p.id === 'nora') : undefined;
+  const entryFace = entryNora?.faces[0];
   return (
     <section className="x2-card lw-board" data-testid="lw-board" aria-label={t('Clubhouse board', 'Доска клуба')}>
       <header className="lw-board-head">
         {open && <p className="x2-eyebrow">{t('The Unfinished Final', 'Несостоявшийся финал')}</p>}
         <h3 className="x2-h3">{t('Clubhouse board', 'Доска клуба')}</h3>
+        {entryHook && <div className="lw-board-entry" data-testid="lw-board-entry">
+          {entryFace && <span aria-hidden="true"><FaceImg face={entryFace} size={44} /></span>}
+          <div>
+            <p>{entryNora
+              ? <><strong>{entryNora.title}</strong> · {t('Why is there only one signature?', 'Почему подпись только одна?')}</>
+              : t('The final score box is blank.', 'Клетка финального счёта пустует.')}</p>
+            <StoryLink state={state} ru={ru} chapter={entryNora?.chapter ?? 0}
+              onOpen={onOpenChapter} testId="lw-board-entry-journal" />
+          </div>
+        </div>}
         <button type="button" className="living5-link" aria-expanded={open} data-testid="lw-board-open"
           onClick={() => { setChosen(undefined); setOpen(!open); }}>
           <span>{open ? t('Close board', 'Закрыть доску') : t('Explore board', 'Посмотреть доску')}</span>

@@ -183,6 +183,10 @@ export function WaveX2Career({
     card?.scrollIntoView({block:'start'});
   }) : undefined;
   const clubhouseWorld = clubhouse && living && Boolean(story || universe || legacies);
+  // The first club's optional story should be discoverable without displacing
+  // direct sport or copying a second noticeboard elsewhere in Career.
+  const earlyStoryBoard = livingWorld && clubhouseWorld && Boolean(story && onOpenChapter) &&
+    state.cleared === 0 && !disabled && !state.draft && !state.tour?.active;
   const schoolPractice = legacies && <LegacyPier restoredCanon={livingV05} premiumStory={premiumStory}
     state={state} ru={ru} tideActions={tideActions} curve={curve} />;
 
@@ -221,6 +225,8 @@ export function WaveX2Career({
         </div>
       </section>}
 
+      {earlyStoryBoard && <ClubBoard state={state} ru={ru} t={t} onOpenChapter={onOpenChapter} entryHook />}
+
       {crownMasteryPanel}
       {livingWorld && (state.cleared === FRONTIERS.length
         ? <AfterCrown state={state} ru={ru} t={t} disabled={disabled} training={crownTraining}
@@ -256,7 +262,7 @@ export function WaveX2Career({
       ) : universe}
       {livingV05 && !seasonChronicle && <HonorShelf state={state} ru={ru} t={t} onOpen={onOpenChapter} arenaJournal={clubhouse} />}
       {!clubhouseWorld && schoolPractice}
-      {livingWorld && <ClubBoard state={state} ru={ru} t={t} onOpenChapter={onOpenChapter} />}
+      {livingWorld && !earlyStoryBoard && <ClubBoard state={state} ru={ru} t={t} onOpenChapter={onOpenChapter} />}
       {living && <LivingCareerLadder state={state} ru={ru} t={t} chronicle={seasonChronicle} onOpenChapter={onOpenChapter}
         learnedTechnique={learnedTechnique}
         onReviewTechnique={disabled || state.draft || state.tour?.active ? undefined : onReviewTechnique} />}
