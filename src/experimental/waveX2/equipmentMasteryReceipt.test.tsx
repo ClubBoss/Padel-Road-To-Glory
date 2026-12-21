@@ -1,4 +1,5 @@
 import {expect,it} from 'vitest';
+import { ArchiveReceipt, ExperienceReceipt } from '../bplus/ArchivePanels';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {freshArchive, type ArchiveCase} from '../bplus/archive';
 import {masteryChest, masteryDuplicateOutcome} from '../bplus/equipmentMastery';
@@ -39,4 +40,26 @@ it('opens purchase comparison on actual latest promotion only, not ordinary dupl
   expect(purchasedKitReview({...state,matchSeq:2},id)).toBeUndefined();
   expect(purchasedKitReview({...state,archive:{...archive,cases:[...cases,chest(true)]}},id)).toBeUndefined();
   expect(purchasedKitReview({...state,archive:{...archive,equipmentMastery:undefined}},id)).toBeUndefined();
+});
+
+it.each([false, true])('both archive receipt surfaces keep independent Cash and dated capped duplicates, ru=%s', ru => {
+  const t = (en: string, local: string) => ru ? local : en;
+  const fresh = createArchiveCareer(1796800400000, 'sport-stable');
+  const cases = [chest(false), ...Array.from({length: 11}, () => chest(true))];
+  const archive: NonNullable<typeof fresh.archive> = {...fresh.archive!, equipmentMastery: 1, cases, owned: [id]};
+  const state = {...fresh, archive};
+  const html = (receipt: ArchiveCase, rich: boolean) => renderToStaticMarkup(rich
+    ? <ExperienceReceipt receipt={receipt} state={state} active={false} action={async () => {}} t={t} />
+    : <ArchiveReceipt receipt={receipt} state={state} t={t} />);
+  const old = {...chest(true), masteryChest: undefined, ppHalf: 0};
+  for (const rich of [false, true]) {
+    expect(html(cases[1]!, rich)).toContain(ru ? 'Улучшено до уровня II' : 'Upgraded to Level II');
+    const max = html(cases[11]!, rich);
+    expect(max).toContain(ru ? 'максимальный уровень V' : 'maximum Level V');
+    expect(max).toContain(ru ? 'Гарантированные деньги из кейса' : 'Guaranteed chest Cash');
+    expect(max).toContain(ru ? 'Цена кейса 12 PP' : 'Case price 12 PP');
+    expect(max).not.toMatch(/for duplicates|duplicate compensation|за дубликат/);
+    expect(html(old, rich)).toMatch(/for duplicates|duplicate compensation|за дубликат/);
+    expect(html({...cases[11]!}, rich)).not.toMatch(/maximum Level|максимальный уровень/);
+  }
 });

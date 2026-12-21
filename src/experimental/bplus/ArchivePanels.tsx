@@ -1,3 +1,4 @@
+import { MASTERY_ROMAN, masteryDuplicateOutcome } from './equipmentMastery';
 import { MasterclassAthlete } from '../w19/visual/MasterclassAthlete';
 import { ItemPortrait, artKit, type ArtDirection } from './ArtSlice';
 import { useLayoutEffect, useRef, useState } from 'react';
@@ -60,6 +61,27 @@ function modelDelta(state: DeltaState, id: ArchiveCase['draws'][number]['id']) {
   return { current, values, upgrade: values.some(x=>x>0) && values.every(x=>x>=0) };
 }
 const signed = (value: number) => (value > 0 ? '+' : '') + value;
+
+function datedDuplicateLine(state: DeltaState | undefined, receipt: ArchiveCase, id: ArchiveCase['draws'][number]['id'], t: Translate) {
+  const merge = masteryDuplicateOutcome(state?.archive, receipt, id);
+  if (!merge) return undefined;
+  const level = MASTERY_ROMAN[merge.level - 1];
+  return merge.kind === 'max' ? t(`Already at maximum Level ${level}. Extra copy adds no power.`,
+    `Достигнут максимальный уровень ${level}. Лишняя копия не усиливает предмет.`)
+    : merge.kind === 'promoted' ? t(`Upgraded to Level ${level}`, `Улучшено до уровня ${level}`)
+      : t(`Merge progress ${merge.copies}/${merge.next} exact copies`, `Прогресс улучшения ${merge.copies}/${merge.next} точных копий`);
+}
+
+function pilotCaseRewards(receipt: ArchiveCase, t: Translate) {
+  const chest = receipt.masteryChest;
+  if (!chest) return undefined;
+  return [
+    t('Guaranteed chest Cash', 'Гарантированные деньги из кейса') + ' +' + formatCashCents(receipt.cashCents),
+    ...(chest.pricePpHalf ? [t('Case price','Цена кейса') + ' ' + chest.pricePpHalf / 2 + ' PP'] : []),
+    chest.bonusPpHalf ? '+' + chest.bonusPpHalf / 2 + ' PP' : t('No bonus PP','Нет бонусных PP'),
+  ].join(' · ');
+}
+
 export function ArchiveReceipt({ receipt, t, state, onKit }: { receipt: ArchiveCase; t: Translate; state?: DeltaState; onKit?: () => void }) {
   const stable = state?.archive?.mode === 'sport-stable';
   return <section className="padel-inset rounded-lg p-2 text-sm" data-testid="archive-receipt">
@@ -67,11 +89,12 @@ export function ArchiveReceipt({ receipt, t, state, onKit }: { receipt: ArchiveC
       receipt.kind === 'focus' ? t('Focus case', 'Целевой кейс') : t('Sport case', 'Спортивный кейс')} · {tierLabel(t, receipt.tier)}</h3>
     <ul>{receipt.draws.map((item, index) => <li key={index}>
       {archiveModelName(t, item.id, stable)} · {item.duplicate ? t('Duplicate', 'Дубликат') : t('Added to collection', 'Добавлено в коллекцию')}
+      {item.duplicate && (() => { const line = datedDuplicateLine(state, receipt, item.id, t); return line && <p>{line}</p>; })()}
       {item.protection === 'focus' && ' · ' + t('Focus guarantee', 'Целевая гарантия')}
       {stable && !item.duplicate && state && (() => { const d = modelDelta(state,item.id); return <p className="text-xs mt-1">{d.current===item.id ? t('Equipped','Экипировано') : d.upgrade ? t('Upgrade vs equipped: ','Улучшение к текущему: ') + t('P/A/C ','С/Л/К ') + d.values.map(signed).join(' / ') : t('Collection model · no sporting upgrade','Модель для коллекции · без спортивного улучшения')}</p>; })()}
     </li>)}</ul>
-    <p>{receipt.ppHalf > 0 ? '+' : ''}{receipt.ppHalf / 2} PP
-      {receipt.cashCents > 0 && ' · +' + formatCashCents(receipt.cashCents) + ' ' + t('for duplicates', 'за дубликаты')}</p>
+    <p>{pilotCaseRewards(receipt, t) ?? <>{receipt.ppHalf > 0 ? '+' : ''}{receipt.ppHalf / 2} PP
+      {receipt.cashCents > 0 && ' · +' + formatCashCents(receipt.cashCents) + ' ' + t('for duplicates', 'за дубликаты')}</>}</p>
     {stable && onKit && receipt.draws.some(item=>!item.duplicate) && <button type="button" className={control+' mt-2'} onClick={onKit}>{t('Compare equipment','Сравнить экипировку')}</button>}
   </section>;
 }
@@ -242,6 +265,7 @@ export function ExperienceReceipt({receipt,state,action,active,t,history=false,f
   const equipped=comparison.current===draw.id;
   const axes=['power','agility','control'] as const;
   const labels=[t('Power','Сила'),t('Agility','Ловкость'),t('Control','Контроль')];
+  const duplicateLine = draw.duplicate ? datedDuplicateLine(state, receipt, draw.id, t) : undefined;
   const previous=comparison.current?archiveModel(comparison.current).bonus:{power:0,agility:0,control:0};
   return <section className={"padel-inset rounded-xl p-3 flex flex-col gap-2 break-words"+(compactIdentity&&draw.id==='1:jersey:common'&&!draw.duplicate&&!history?" identity-compact-receipt":"")} data-testid="archive-receipt" data-rarity={finalUx?model.grade:undefined}>
     <div className="flex items-start gap-3" data-testid="archive-item-reveal">
@@ -259,12 +283,8 @@ export function ExperienceReceipt({receipt,state,action,active,t,history=false,f
     </div>}
     {!draw.duplicate && (equipped||kept) && <p className="text-sm">{equipped?t('Equipped','Экипировано'):t('Current equipment kept','Текущая экипировка сохранена')}</p>}
     <p className="text-sm">{localize(t,series[receipt.tier])} · {count}/{total} {t('collected','в коллекции')}</p>
-    <p className="text-xs">{receipt.masteryChest ? [
-      t('Guaranteed chest Cash','Гарантированные деньги из кейса')+' +'+formatCashCents(receipt.cashCents),
-      ...(receipt.masteryChest.pricePpHalf?[t('Case price','Цена кейса')+' '+receipt.masteryChest.pricePpHalf/2+' PP']:[]),
-      receipt.masteryChest.bonusPpHalf?'+'+receipt.masteryChest.bonusPpHalf/2+' PP':t('No bonus PP','Нет бонусных PP'),
-      ...(draw.duplicate?[t('Merge progress below maximum','Прогресс улучшения до максимума')]:[]),
-    ].join(' · ') : <>{receipt.ppHalf>0?'+':''}{receipt.ppHalf/2} PP{draw.duplicate?' · +'+formatCashCents(receipt.cashCents)+' '+t('duplicate compensation','компенсация за дубликат'):''}</>}</p>
+    {duplicateLine && <p className="text-xs">{duplicateLine}</p>}
+    <p className="text-xs">{pilotCaseRewards(receipt, t) ?? <>{receipt.ppHalf>0?'+':''}{receipt.ppHalf/2} PP{draw.duplicate?' · +'+formatCashCents(receipt.cashCents)+' '+t('duplicate compensation','компенсация за дубликат'):''}</>}</p>
   </section>;
 }
 
