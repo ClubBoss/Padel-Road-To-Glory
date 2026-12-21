@@ -1,0 +1,49 @@
+/** Versioned, ordinary-only experimental catalogue. Historical profiles never
+ * read this catalogue. Keep shape/order stable within each shipped replay law. */
+export const TECHNIQUE_PROFILE_V1 = 'ordinary-techniques-v1' as const;
+export const TECHNIQUE_IDS_V1 = ['flat_drive', 'glass_counter', 'net_rush', 'overhead_finish', 'patient_bandeja', 'reset_lob', 'soft_angle'] as const;
+export type TechniqueIdV1 = typeof TECHNIQUE_IDS_V1[number];
+export type TechniqueRankAxisV1 = 'power' | 'agility' | 'control' | 'endurance';
+export type TechniqueTierV1 = 1 | 2 | 3;
+export type TechniqueLoadoutV1 = Readonly<{
+  profile: typeof TECHNIQUE_PROFILE_V1;
+  active: readonly Readonly<{id: TechniqueIdV1; tier: TechniqueTierV1}>[];
+}>;
+export const TECHNIQUE_ACTIVE_CAP_V1 = 3;
+export const TECHNIQUE_REQUIREMENTS_V1 = {
+  flat_drive: {power:2}, glass_counter: {agility:2,endurance:2},
+  net_rush: {agility:1}, overhead_finish: {power:2,agility:2},
+  patient_bandeja: {control:2,endurance:2}, reset_lob: {endurance:2}, soft_angle: {control:1},
+} as const satisfies Readonly<Record<TechniqueIdV1,Readonly<Partial<Record<TechniqueRankAxisV1,number>>>>>;
+
+export function techniqueAdmittedV1(id: unknown): id is TechniqueIdV1 {
+  return typeof id==='string' && (TECHNIQUE_IDS_V1 as readonly string[]).includes(id);
+}
+
+/** No bonuses, item rarity, match mode or UI values may qualify a permanent rank. */
+export function techniqueTierV1(id: TechniqueIdV1, rankLookup:(axis:TechniqueRankAxisV1)=>number): TechniqueTierV1|undefined {
+  if(!techniqueAdmittedV1(id))return;
+  const requirements=Object.entries(TECHNIQUE_REQUIREMENTS_V1[id]) as [TechniqueRankAxisV1,number][];
+  const ranks=requirements.map(([axis])=>rankLookup(axis));
+  if(ranks.some((rank,i)=>!Number.isFinite(rank)||rank<requirements[i]![1]))return;
+  const effective=Math.min(...ranks);
+  return effective>=(requirements.length>1?4:5)?3:effective>=3?2:1;
+}
+
+const exact=(value:unknown, fields:readonly string[]): value is Record<string,unknown> =>
+  typeof value==='object' && value!==null && !Array.isArray(value) &&
+  Object.keys(value).length===fields.length && fields.every(f=>Object.hasOwn(value,f));
+
+/** Require canonical persisted order; read paths do not sort, normalize or
+ * repair a replay's historical loadout. Empty is still a new-profile marker. */
+export function validTechniqueLoadoutV1(value:unknown): value is TechniqueLoadoutV1 {
+  if(!exact(value,['profile','active'])||value.profile!==TECHNIQUE_PROFILE_V1||
+    !Array.isArray(value.active)||value.active.length>TECHNIQUE_ACTIVE_CAP_V1)return false;
+  let previous='';
+  for(const entry of value.active as unknown[]) {
+    if(!exact(entry,['id','tier'])||!techniqueAdmittedV1(entry.id)||entry.id<=previous||
+      (entry.tier!==1&&entry.tier!==2&&entry.tier!==3))return false;
+    previous=entry.id;
+  }
+  return true;
+}
