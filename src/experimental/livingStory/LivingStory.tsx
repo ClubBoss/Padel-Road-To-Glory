@@ -22,6 +22,7 @@ type JournalProps = StoryProps & {
   onOpenSofia?: (keyboard: boolean) => void;
   onOpenSchool?: { name: string; run: () => void };
   onOpenNext?: (keyboard: boolean) => void;
+  currentOrdinaryRival?: string;
   postCrownOrdinaryRival?: string;
   onOpenArena?: (keyboard: boolean) => void;
 };
@@ -48,7 +49,6 @@ export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onTo
   onSeen?: (count: number) => void;
   initialChapter?: number;
   firstWinNextRival?: string;
-  currentOrdinaryRival?: string;
   expanded: boolean;
   onToggle: (open: boolean) => void;
   onCloseFocus?: () => boolean;
