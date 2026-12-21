@@ -1,4 +1,4 @@
-import { ARCHIVE_MODELS, ARCHIVE_TIERS, type ArchiveLoadout, type ArchiveProgress, type ArchiveTier } from './archive';
+import { ARCHIVE_GRADES, ARCHIVE_MODELS, ARCHIVE_TIERS, type ArchiveLoadout, type ArchiveProgress, type ArchiveTier } from './archive';
 
 export const ALPHA_OUTFIT_SLOTS = ['jersey', 'shorts', 'shoes', 'wristband'] as const;
 type OutfitSlot = (typeof ALPHA_OUTFIT_SLOTS)[number];
@@ -114,4 +114,55 @@ export function activeAlphaOutfitStyle(archive?: OutfitArchive): AlphaOutfitStyl
 
 export function alphaOutfitBonus(archive?: OutfitArchive): OutfitStyleBonus {
   return activeAlphaOutfitStyle(archive)?.bonus ?? { agility: 0, control: 0 };
+}
+
+type OutfitRarity = (typeof ARCHIVE_GRADES)[number];
+export type AlphaRarityOutfit = {
+  id: `${ArchiveTier}:${OutfitRarity}`;
+  tier: ArchiveTier;
+  rarity: OutfitRarity;
+  pieces: { slot: OutfitSlot; id: ModelId; owned: boolean; worn: boolean }[];
+  ownedCount: number;
+  wornCount: number;
+  collected: boolean;
+  fullyWorn: boolean;
+};
+
+const rarityOutfitCatalog = ARCHIVE_TIERS.flatMap(tier => ARCHIVE_GRADES.flatMap(rarity => {
+  const pieces = ALPHA_OUTFIT_SLOTS.flatMap(slot => {
+    const model = ARCHIVE_MODELS.find(candidate => candidate.tier === tier &&
+      candidate.slot === slot && candidate.grade === rarity);
+    return model ? [{ slot, id: model.id }] : [];
+  });
+  const id = `${tier}:${rarity}` as const;
+  return pieces.length === ALPHA_OUTFIT_SLOTS.length ? [{ id, tier, rarity, pieces }] : [];
+}));
+
+/**
+ * Cosmetic recognition for matching four actually collected clothes from a
+ * discovered named series. One stable identity per tier and rarity, derived
+ * from ownership rather than trials, Merge levels, or a mutable reward claim.
+ * The caller opts in; existing fitted sporting bonuses and currency are unchanged.
+ */
+export function describeAlphaRarityOutfits(archive?: OutfitArchive): AlphaRarityOutfit[] {
+  if (!archive || !Array.isArray(archive.owned)) return [];
+  const discovered = new Set(describeAlphaOutfits(archive).map(outfit => outfit.tier));
+  const owned = new Set(archive.owned);
+  return rarityOutfitCatalog.filter(outfit => discovered.has(outfit.tier)).map(outfit => {
+    const pieces = outfit.pieces.map(piece => ({
+      ...piece,
+      owned: owned.has(piece.id),
+      worn: owned.has(piece.id) && archive.equipped?.[piece.slot] === piece.id,
+    }));
+    const ownedCount = pieces.filter(piece => piece.owned).length;
+    const wornCount = pieces.filter(piece => piece.worn).length;
+    return {
+      ...outfit,
+      pieces,
+      ownedCount,
+      wornCount,
+      collected: ownedCount === ALPHA_OUTFIT_SLOTS.length,
+      fullyWorn: wornCount === ALPHA_OUTFIT_SLOTS.length,
+    };
+  });
 }

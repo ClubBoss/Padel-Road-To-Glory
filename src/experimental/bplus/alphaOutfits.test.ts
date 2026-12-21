@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ALPHA_OUTFIT_SLOTS, activeAlphaOutfitStyle, alphaOutfitBonus, describeAlphaOutfits, describeAlphaOutfitStyles } from './alphaOutfits';
+import { ALPHA_OUTFIT_SLOTS, activeAlphaOutfitStyle, alphaOutfitBonus, describeAlphaOutfits, describeAlphaOutfitStyles, describeAlphaRarityOutfits } from './alphaOutfits';
 import { ARCHIVE_MODELS, archiveBonus, archiveModel, freshArchive, type ArchiveProgress } from './archive';
 
 describe('isolated four-piece named archive outfit recognition', () => {
@@ -107,5 +107,42 @@ describe('isolated exact Movement and Precision outfit recipes', () => {
     expect(prec.control).toBeCloseTo(1.05);
     expect(hybrid.agility).toBeCloseTo(2.1);
     expect(hybrid.control).toBeCloseTo(.98);
+  });
+});
+
+describe('independent same-rarity cosmetic outfit collection overlay', () => {
+  it('offers only complete legal catalog recipes for actually discovered tiers', () => {
+    const outfits = describeAlphaRarityOutfits({ owned: ['1:jersey:common', '2:shoes:rare', '3:shorts:legendary', '4:wristband:epic'], equipped: {} });
+    expect(outfits.map(o => o.id)).toEqual([
+      '1:common', '1:rare', '1:epic', '2:common', '2:rare', '2:epic',
+      '3:common', '3:rare', '3:epic', '3:legendary', '4:common', '4:rare', '4:epic', '4:legendary',
+    ]);
+    for (const outfit of outfits) {
+      expect(outfit.pieces.map(p => p.slot)).toEqual(ALPHA_OUTFIT_SLOTS);
+      expect(outfit.pieces.every(p => archiveModel(p.id).grade === outfit.rarity)).toBe(true);
+      expect(outfit.pieces.every(p => archiveModel(p.id).tier === outfit.tier)).toBe(true);
+    }
+    expect(describeAlphaRarityOutfits({ owned: ['4:overgrip:legendary', '4:racket:rare'], equipped: {} })).toEqual([]);
+  });
+
+  it.each(['common', 'rare', 'epic', 'legendary'] as const)('recognizes a collected %s recipe exactly once and separately from wear', rarity => {
+    const owned = ARCHIVE_MODELS.filter(x => x.tier === 3 && x.grade === rarity).map(x => x.id);
+    const worn = Object.fromEntries(ALPHA_OUTFIT_SLOTS.map(slot => [slot, `3:${slot}:${rarity}`]));
+    const alwaysOwned = [...owned, ...owned];
+    const marked = describeAlphaRarityOutfits({ owned: alwaysOwned, equipped: worn });
+    expect(marked.filter(outfit => outfit.collected).map(o => o.id)).toEqual([`3:${rarity}`]);
+    expect(marked.find(o => o.collected)).toMatchObject({ ownedCount: 4, wornCount: 4, fullyWorn: true });
+    const afterSwitch = describeAlphaRarityOutfits({ owned: alwaysOwned, equipped: {} });
+    expect(afterSwitch.find(o => o.collected)).toMatchObject({ id: `3:${rarity}`, ownedCount: 4, wornCount: 0, fullyWorn: false });
+    expect(alphaOutfitBonus({ owned: alwaysOwned, equipped: worn })).toEqual({ agility: 0, control: 0 });
+  });
+
+  it('does not combine different rarity/tier, count orphan IDs, or trust unowned equipped items', () => {
+    const archive = { owned: ['1:jersey:legendary', '1:jersey:rare', '1:shorts:common', '1:shoes:rare', '2:wristband:rare'], equipped: {
+      jersey: '1:jersey:rare', shorts: '1:shorts:rare', shoes: '1:shoes:rare', wristband: '1:wristband:rare',
+    } } as unknown as ArchiveProgress;
+    const rows = describeAlphaRarityOutfits(archive);
+    expect(rows.every(row => !row.collected && !row.fullyWorn)).toBe(true);
+    expect(rows.find(row => row.id === '1:rare')).toMatchObject({ ownedCount: 2, wornCount: 2 });
   });
 });
