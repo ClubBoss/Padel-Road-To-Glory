@@ -1,5 +1,5 @@
 import { stageSetup } from '../livePractice/careerSetup';
-import { committedComparedKit } from './gearCompare';
+import { committedComparedKit, gearReviewSlotContext } from './gearCompare';
 import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
@@ -218,4 +218,23 @@ it('shows separate worn and owned comparison plates without turning either kit i
   expect(html).not.toMatch(/<button/);
   expect(stage(gear({clubhouse:false, experience:true, gearMatch:target,state:stateWithKit}))).toBeUndefined();
   expect(stage(gear({clubhouse:true,experience:true,gearMatch:target,state:stateWithKit,ru:true,t:ru}))).toContain('В коллекции');
+});
+
+
+it('does not invalidate exact match review just because a different kit slot is being inspected',()=>{
+  const shoe = '1:shoes:common';
+  const before: DeltaState = { ...state, archive:{...state.archive!, owned:[model,shoe], equipped:{shoes:shoe}} };
+  const unchanged = JSON.stringify(before);
+  expect(gearReviewSlotContext(before,model,'overgrip','overgrip')).toEqual({viewingReview:true, worn:undefined, applied:false});
+  expect(gearReviewSlotContext(before,model,'overgrip','shoes')).toEqual({viewingReview:false, worn:shoe, applied:false});
+  expect(gearReviewSlotContext({...before,archive:{...before.archive!,equipped:{...before.archive!.equipped,overgrip:model}}},
+    model,'overgrip','shoes')).toEqual({viewingReview:false,worn:shoe,applied:true});
+  expect(JSON.stringify(before)).toBe(unchanged);
+});
+
+it('never retains the gear link after its authorized focus or reviewed ownership is gone',()=>{
+  expect(gearReviewSlotContext(state,model,'shoes','overgrip')).toBeUndefined();
+  expect(gearReviewSlotContext({...state,draft:{} as NonNullable<DeltaState['draft']>},model,'overgrip','shoes')).toBeUndefined();
+  expect(gearReviewSlotContext({...state,tour:{active:{}} as NonNullable<DeltaState['tour']>},model,'overgrip','shoes')).toBeUndefined();
+  expect(gearReviewSlotContext({...state,archive:{...state.archive!,owned:[]}},model,'overgrip','shoes')).toBeUndefined();
 });

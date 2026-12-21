@@ -1,6 +1,6 @@
 import type { PrimaryAxisId } from '../../core/types';
 import { archiveModel, type ArchiveLoadout, type ArchiveSlot } from '../bplus/archive';
-import { DELTA_AXES } from '../w19/deltaEngine';
+import { DELTA_AXES, type DeltaState } from '../w19/deltaEngine';
 
 type ModelId = Parameters<typeof archiveModel>[0];
 
@@ -35,6 +35,19 @@ export function compareToEquipped(equipped: ArchiveLoadout, id: ModelId): GearCo
   const gains = values.some(v => v > 0);
   const losses = values.some(v => v < 0);
   return { verdict: gains && losses ? 'mixed' : gains ? 'upgrade' : losses ? 'weaker' : 'equal', deltas, current };
+}
+
+/**
+ * The parent owns the live match entitlement. Its focus identifies the model
+ * that opened the handoff; the slot the player is browsing is only a view.
+ * Neither comparison nor navigation writes the worn loadout.
+ */
+export function gearReviewSlotContext(state: Pick<DeltaState,'archive'|'draft'|'tour'>, model: ModelId,
+  authorizedFocus: ArchiveSlot | undefined, viewedSlot: ArchiveSlot) {
+  const reviewed = archiveModel(model).slot;
+  if (reviewed !== authorizedFocus || !state.archive?.owned.includes(model) || state.draft || state.tour?.active) return;
+  const { equipped } = state.archive;
+  return { viewingReview: reviewed === viewedSlot, worn: equipped[viewedSlot], applied: equipped[reviewed] === model };
 }
 
 /** A resolved request is not an equip unless the committed slot contains that exact model. */

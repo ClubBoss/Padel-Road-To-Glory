@@ -49,7 +49,7 @@ import { KitFittingPanel } from './KitFittingPanel';
 import type { KitFitting } from './kitFitting';
 import { StoryLink } from '../livingCareerV05/LivingCareerExtras';
 import { partnerChapter } from '../livingCareerV05/livingV05';
-import { AXIS_SHORT, SLOT, compareToEquipped, gearDeltaText, gearValue, gearVerdictShort, signedGear } from './gearCompare';
+import { AXIS_SHORT, SLOT, compareToEquipped, gearDeltaText, gearReviewSlotContext, gearValue, gearVerdictShort, signedGear } from './gearCompare';
 
 type ModelId = Parameters<typeof archiveModel>[0];
 export type RewardGearMatch = TrainingMatchTarget & { model: ModelId; mode: 'live' | 'quick'; focusComparison?: boolean };
@@ -326,8 +326,8 @@ export function WaveX2Athlete({
   const archive = state.archive;
   const equipped = archive?.equipped ?? {};
   const owned = archive?.owned ?? [];
-  const gearReturn = kit && !disabled && !state.draft && gearMatch
-    && archiveModel(gearMatch.model).slot === slot && owned.includes(gearMatch.model) ? gearMatch : undefined;
+  const gearReview = kit && !disabled && gearMatch ? gearReviewSlotContext(state, gearMatch.model, focusSlot, slot) : undefined;
+  const gearReturn = gearReview ? gearMatch : undefined;
   const casesRef = useRef<HTMLElement>(null);
   const tier = archiveTier(state.cleared);
   const sportReq = { kind: 'sport' as const };
@@ -700,8 +700,11 @@ export function WaveX2Athlete({
                 })}
               </div>
             )}
-            {gearReturn && <div className="x2-row">
-              {equippedId === gearReturn.model ? (
+            {gearReturn && gearReview && <div className="x2-row">
+              {!gearReview.viewingReview ? (
+                <small data-kit-status="other-slot">{t('Worn in this slot:', 'Надето в этом слоте:')} {gearReview.worn
+                  ? archiveModelName(t, gearReview.worn, true) : t('Starter kit', 'Стартовый комплект')}</small>
+              ) : gearReview.applied ? (
                 <small role="status" data-kit-status="equipped">{t('Equipped:', 'Надето:')} {archiveModelName(t, gearReturn.model, true)}</small>
               ) : (
                 <small data-kit-status="review">{t('Review only. Currently equipped:', 'Предмет только сравнивается. Сейчас надето:')} {equippedId
@@ -709,7 +712,8 @@ export function WaveX2Athlete({
               )}
               <small>{t(`Next: ${gearReturn.rival}`, `Далее: ${gearReturn.rival}`)}</small>
               <button type="button" className="x2-btn is-small" style={{ minHeight: 44 }}
-                data-testid="gear-return-matchday" onClick={event => gearReturn.open(event.detail === 0)}>
+                data-testid="gear-return-matchday" disabled={equipAttempt?.phase === 'saving'}
+                onClick={event => { if (!equipInFlight.current) gearReturn.open(event.detail === 0); }}>
                 {gearReturn.mode === 'quick' ? t('Quick set setup', 'Подготовка к быстрому сету') : t('Match setup', 'Подготовка к матчу')}
               </button>
             </div>}
