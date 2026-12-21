@@ -1,0 +1,296 @@
+/*
+ * Commercial Game Experience (CGX) — Wave 1 Whole-Product Visual Coherence.
+ * Scoped strictly to `.x2[data-ux-direction="clubhouse"]` and diagnostic strip
+ * so legacy routes, tests, simulation, and progression authority remain untouched.
+ */
+
+/* ---------- Sleek, distinct diagnostic notice (non-intrusive) ---------- */
+.cgx-diagnostic-strip {
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 4px 12px;
+  display: block;
+  background: #0d1418;
+  border-bottom: 1px solid rgba(255, 232, 198, 0.1);
+  color: #9bb0bc;
+  font: 500 10.5px/1.32 system-ui, -apple-system, sans-serif;
+  letter-spacing: 0.01em;
+}
+.cgx-diagnostic-strip::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-inline-end: 6px;
+  vertical-align: middle;
+  border-radius: 50%;
+  background: #67a89a;
+}
+.cgx-diagnostic-strip a {
+  color: #e6c68e;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  min-height: 28px;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* ---------- Shared Clubhouse Typography & Tactile Primacy ---------- */
+.x2[data-ux-direction="clubhouse"] :is(h1, h2, h3) {
+  text-wrap: balance;
+}
+.x2[data-ux-direction="clubhouse"] .x2-cta {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 236, 0.65),
+    0 3px 0 rgba(114, 79, 44, 0.62),
+    0 8px 20px rgba(8, 13, 14, 0.42);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .x2[data-ux-direction="clubhouse"] .x2-cta,
+  .x2[data-ux-direction="clubhouse"] .x2-btn,
+  .x2[data-ux-direction="clubhouse"] .x2-slot {
+    transition: transform 90ms ease-out, border-color 140ms ease-out, background-color 140ms ease-out, box-shadow 140ms ease-out;
+  }
+  .x2[data-ux-direction="clubhouse"] .x2-cta:active:not(:disabled) {
+    transform: translateY(1px);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 250, 236, 0.5),
+      0 1px 0 rgba(114, 79, 44, 0.62),
+      0 3px 10px rgba(8, 13, 14, 0.35);
+  }
+}
+
+/* Top bar polish: crisp resource pills with subtle depth */
+.x2[data-ux-direction="clubhouse"] .x2-coin {
+  background: linear-gradient(180deg, #212e2e, #182324);
+  border-color: rgba(228, 169, 120, 0.24);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 214, 0.08);
+}
+.x2[data-ux-direction="clubhouse"] .x2-icon-btn {
+  background: linear-gradient(180deg, #212f2f, #172324);
+  border-color: rgba(228, 169, 120, 0.24);
+}
+
+/* ---------- Home Coherence ---------- */
+.x2[data-ux-direction="clubhouse"] .clubhouse-home [data-testid="wx-home-build"] {
+  flex: 0 0 auto;
+  margin: 8px 12px 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: linear-gradient(115deg, #1b2a2a, #213130);
+  border: 1px solid rgba(150, 206, 191, 0.28);
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 214, 0.05);
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-home [data-testid="wx-home-build"] > small {
+  flex: 1 1 130px;
+  color: #c8dad5;
+  font-size: 11.5px;
+  line-height: 1.3;
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-home [data-testid="wx-home-build"] > small.x2-eyebrow {
+  flex: 1 1 100%;
+  color: var(--club-copper, #e4a978);
+  font-size: 11px;
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-home .x2-room-plaque {
+  padding: 0.45rem 0.85rem 0.3rem;
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-home .x2-room-plaque .x2-title {
+  text-shadow: 0 2px 8px rgba(10, 12, 14, 0.65);
+}
+.x2[data-ux-direction="clubhouse"] .clubhouse-home .x2-ticket .x2-pair {
+  box-shadow: 0 3px 10px rgba(7, 12, 14, 0.45);
+}
+
+/* ---------- Athlete, Equipment, Training & Talents Coherence ---------- */
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab] .x2-head h2,
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab] h2.x2-title,
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab] h3.x2-h3 {
+  font-family: var(--x2-display);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--club-linen, #ffe9c2);
+}
+
+/* Match Kit paper-doll spotlight & slot refinement */
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="equipment"] .x2-hero {
+  background:
+    radial-gradient(54% 72% at 50% 48%, rgba(150, 206, 191, 0.16) 0%, rgba(35, 51, 47, 0.35) 56%, rgba(20, 30, 29, 0.94) 100%),
+    linear-gradient(180deg, #22322f, #172322);
+  border: 1px solid rgba(228, 169, 120, 0.42);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 214, 0.08), 0 8px 22px rgba(6, 12, 14, 0.38);
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="equipment"] .x2-slot {
+  background: linear-gradient(180deg, rgba(34, 52, 48, 0.94), rgba(23, 37, 34, 0.96));
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 214, 0.07);
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="equipment"] .x2-slot.is-selected {
+  background: linear-gradient(180deg, rgba(66, 54, 40, 0.95), rgba(38, 35, 29, 0.97));
+  border-color: var(--club-copper, #e4a978);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 196, 0.22),
+    inset 0 -3px 0 var(--club-copper, #e4a978),
+    0 4px 12px rgba(8, 13, 14, 0.38);
+}
+
+/* Athlete XP strip & How I play harmony */
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab] [data-testid="athlete-playing-profile"],
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab] details.x2-details {
+  border-radius: 10px;
+  border-color: rgba(150, 206, 191, 0.28);
+  background: linear-gradient(135deg, #1b2d2b, #172525);
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] [data-testid="wx-journey-goals"] {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  background: linear-gradient(155deg, #1b2c2a, #152222);
+  border: 1px solid rgba(150, 206, 191, 0.3);
+}
+.x2[data-ux-direction="clubhouse"] [data-athlete-tab="training"] [data-testid="wx-journey-goals"] > p {
+  margin: 0;
+  padding: 5px 8px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.035);
+  border-inline-start: 2px solid rgba(150, 206, 191, 0.45);
+  color: #e4ede9;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+/* ---------- Career & Living World Coherence ---------- */
+.x2[data-ux-direction="clubhouse"] [data-testid="wx-career-now"] {
+  border: 1px solid rgba(228, 169, 120, 0.48);
+  box-shadow: 0 10px 26px rgba(6, 12, 14, 0.44), inset 0 1px 0 rgba(255, 236, 202, 0.14);
+}
+.x2[data-ux-direction="clubhouse"] .lc-venue-window {
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+}
+.x2[data-ux-direction="clubhouse"] .lc-venue-window .x2-title {
+  text-shadow: 0 2px 10px rgba(6, 12, 14, 0.88), 0 0 18px rgba(6, 12, 14, 0.65);
+}
+.x2[data-ux-direction="clubhouse"] .lc-venue-window .x2-eyebrow {
+  text-shadow: 0 1px 6px rgba(6, 12, 14, 0.9);
+}
+
+/* Unify all 3 Career disclosure bars (Optional club goals, Partnership goal, Choose opponent) */
+.x2[data-ux-direction="clubhouse"] :is(
+  details.clubhouse-career-practice,
+  [data-testid="wx-partnership-pursuit"],
+  [data-testid="wx-career-club-planning"]
+) {
+  background: linear-gradient(145deg, #203030, #192526);
+  border: 1px solid rgba(186, 148, 108, 0.38);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.x2[data-ux-direction="clubhouse"] :is(
+  details.clubhouse-career-practice,
+  [data-testid="wx-partnership-pursuit"],
+  [data-testid="wx-career-club-planning"]
+) > summary {
+  min-block-size: 46px;
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--club-linen, #ffe9c2);
+  font-family: var(--x2-display);
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+  list-style: none;
+}
+.x2[data-ux-direction="clubhouse"] :is(
+  details.clubhouse-career-practice,
+  [data-testid="wx-partnership-pursuit"],
+  [data-testid="wx-career-club-planning"]
+) > summary::-webkit-details-marker {
+  display: none;
+}
+.x2[data-ux-direction="clubhouse"] :is(
+  details.clubhouse-career-practice,
+  [data-testid="wx-partnership-pursuit"],
+  [data-testid="wx-career-club-planning"]
+) > summary svg {
+  flex: 0 0 auto;
+  color: var(--club-copper, #e4a978);
+}
+.x2[data-ux-direction="clubhouse"] :is(
+  details.clubhouse-career-practice,
+  [data-testid="wx-partnership-pursuit"],
+  [data-testid="wx-career-club-planning"]
+)[open] > summary svg {
+  transform: rotate(180deg);
+}
+
+/* ---------- Matchday Symmetry, Scouting Clarity & Sticky Dock Clearance ---------- */
+.x2[data-ux-direction="clubhouse"] .x2-match.living-matchday {
+  /* Guarantee game-plan copy never hides behind the sticky bottom PLAY SET dock on 320px/393px */
+  padding-bottom: calc(var(--x2-dock-h) + 132px + env(safe-area-inset-bottom));
+}
+
+/* Symmetric framed portrait cards for BOTH ally and rival pairs */
+.x2[data-ux-direction="clubhouse"] .living-matchday .x3-bust-tile.is-ally-bust {
+  background: linear-gradient(160deg, rgba(35, 68, 66, 0.88), rgba(20, 38, 39, 0.94));
+  border: 1.5px solid rgba(126, 194, 178, 0.62);
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgba(6, 12, 14, 0.42), inset 0 1px 0 rgba(200, 245, 232, 0.14);
+  overflow: hidden;
+}
+.x2[data-ux-direction="clubhouse"] .living-matchday .x3-bust-tile.is-rival-bust {
+  background: linear-gradient(160deg, rgba(78, 49, 39, 0.88), rgba(42, 28, 25, 0.94));
+  border: 1.5px solid rgba(228, 156, 130, 0.62);
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgba(6, 12, 14, 0.42), inset 0 1px 0 rgba(255, 224, 206, 0.14);
+  overflow: hidden;
+}
+
+/* Scannable tactical Game Plan scouting note */
+.x2[data-ux-direction="clubhouse"] .living-matchday #living-plan-hint {
+  margin: 4px 0 0;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border-inline-start: 3px solid var(--club-copper, #e4a978);
+  background: rgba(18, 30, 31, 0.82);
+  color: #dce6e3;
+  font-size: 12.5px;
+  line-height: 1.38;
+}
+
+/* Sticky launch dock visual polish */
+.x2[data-ux-direction="clubhouse"] .living-matchday .x2-dock-action {
+  background: linear-gradient(180deg, rgba(16, 26, 27, 0.97), rgba(11, 19, 20, 0.99));
+  border: 1px solid rgba(228, 169, 120, 0.34);
+  box-shadow: 0 -6px 24px rgba(5, 10, 12, 0.68);
+}
+
+/* ---------- Compact 320px Safety ---------- */
+@media (max-width: 359px) {
+  .cgx-diagnostic-strip {
+    padding: 4px 8px;
+    font-size: 10.5px;
+  }
+  .x2[data-ux-direction="clubhouse"] .clubhouse-home [data-testid="wx-home-build"] {
+    margin: 6px 10px 0;
+    padding: 8px 9px;
+  }
+  .x2[data-ux-direction="clubhouse"] .living-matchday #living-plan-hint {
+    padding: 6px 8px;
+    font-size: 12px;
+    line-height: 1.32;
+  }
+}

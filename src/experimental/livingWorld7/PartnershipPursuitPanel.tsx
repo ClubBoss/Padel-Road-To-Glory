@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react';
 import './partnershipPursuit.css';
 import type { DeltaState } from '../w19/deltaEngine';
 import type { NextMatch, T } from '../waveX2/waveX2Model';
@@ -21,7 +22,7 @@ export function PartnershipPursuit({state, t, controls}: {state: DeltaState; t: 
   return <details className="clubhouse-career-practice lw-partnership-pursuit" data-testid="wx-partnership-pursuit">
     <summary><span>{view?.complete ? t(`Goal reached · ${view.partner.name}`, `Цель достигнута · ${view.partner.name}`)
       : view ? t(`Partnership goal · ${view.partner.name}`, `Цель пары · ${view.partner.name}`)
-      : t('Pick a partnership goal', 'Выбрать цель для пары')}</span></summary>
+      : t('Pick a partnership goal', 'Выбрать цель для пары')}</span><ChevronDown size={16} aria-hidden="true" /></summary>
     {view ? <>
       <p className="x2-small" aria-live="polite" data-testid="wx-partnership-progress">
         {view.complete ? (view.needed === 1 ? t(`Goal reached: First recorded set won with ${view.partner.name}.`,

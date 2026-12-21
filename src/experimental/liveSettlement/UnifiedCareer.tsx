@@ -573,23 +573,23 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
     } : undefined;
     if (ux === 'wave-x2' || ux === 'wave-x3') {
       return <Suspense fallback={living ? <main className={frame}><p role="status">{t('Opening your career…', 'Открываем карьеру…')}</p></main> : null}>
-        {liveChangeover && !integratedRpgV1 && <aside role="note" className="text-sm p-3 bg-slate-900 text-white" data-testid="changeover-pilot-notice">
+        {liveChangeover && !integratedRpgV1 && <aside role="note" className="cgx-diagnostic-strip" data-testid="changeover-pilot-notice">
           {t('Live changeover pilot · separate local career. Your normal save is untouched.', 'Пилот смены тактики · отдельная локальная карьера. Обычное сохранение не затронуто.')}
-          {' '}<a className="underline inline-block min-h-11" href={normalCareerHref}>{t('Back to normal career','К обычной карьере')}</a>
+          {' '}<a href={normalCareerHref}>{t('Back to normal career','К обычной карьере')}</a>
         </aside>}
-        {crownMastery && <aside role="note" className="text-sm p-3 bg-slate-900 text-white" data-testid="crown-mastery-profile">
+        {crownMastery && <aside role="note" className="cgx-diagnostic-strip" data-testid="crown-mastery-profile">
           {t('Crown Mastery challenger · separate local career. Your M5 save is unchanged.',
              'Испытание после Короны · отдельная локальная карьера. Сохранение M5 не затронуто.')}
         </aside>}
-        {integratedRpgV1 && !crownMastery && <aside role="note" className="text-sm p-3 bg-slate-900 text-white" data-testid="integrated-rpg-notice">
+        {integratedRpgV1 && !crownMastery && <aside role="note" className="cgx-diagnostic-strip" data-testid="integrated-rpg-notice">
           {t('Integrated sporting RPG candidate · separate local career. Your normal save is untouched.',
              'Кандидат спортивной RPG · отдельная локальная карьера. Обычное сохранение не затронуто.')}
-          {' '}<a className="underline inline-block min-h-11" href={normalCareerHref}>{t('Back to normal career','К обычной карьере')}</a>
+          {' '}<a href={normalCareerHref}>{t('Back to normal career','К обычной карьере')}</a>
         </aside>}
-        {racketChoiceV1 && <aside role="note" className="text-sm p-3 bg-slate-900 text-white" data-testid="racket-choice-pilot-notice">
+        {racketChoiceV1 && <aside role="note" className="cgx-diagnostic-strip" data-testid="racket-choice-pilot-notice">
           {t('Earned racket pilot · separate local career. Your normal save is untouched.',
              'Пилот ракетки · отдельная локальная карьера. Обычное сохранение не затронуто.')}
-          {' '}<a className="underline inline-block min-h-11" href={normalCareerHref}>{t('Back to normal career','К обычной карьере')}</a>
+          {' '}<a href={normalCareerHref}>{t('Back to normal career','К обычной карьере')}</a>
         </aside>}
         <WaveX2CareerView returnFromCup={!save.interrupted && cupReturnToCareer(location.search, experience && convergence && playtest)} conciseLossResult={floors} rematchPreparation={wave1} keyboardRouteFocus={continuous} detailedKitTotals={continuous} continuousCareerRoutes={continuous} preciseJournalRead={pexNext} honestJournalGoal={pexNext} nextTrainingUx={pexNext} safeDraftExit={pexNext} focusDraftReturn={pexNext && focusDraftReturn} truthfulSchoolDraft={pexFollow} truthfulTrainingDraft={pexFollow} preserveRematchPlan={pexJourneys} preserveDeclinedRematch={pexOutcomes}
         livingV05={isLivingV05(playtest, pexOutcomes, query)}
