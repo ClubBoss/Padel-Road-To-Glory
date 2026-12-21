@@ -128,6 +128,10 @@ describe('render (EN/RU, static)', () => {
     expect(home).toContain('data-testid="lc-home-goal"');
     expect(home).not.toContain('lc-home-rivalry');
     expect(renderToStaticMarkup(<HomeCareerBrief state={fresh} ru={false} onOpen={() => {}} />)).not.toContain('lc-home-goal');
+    // After a lost title set, Home names the champions to answer (Play alone says only "title set").
+    const lostTitle = make({ wins: 2, matchSeq: 3, localWins: 2 }, { 'Mia & Leo': { played: 1, won: 1 }, 'Nora & Sam': { played: 1, won: 1 }, 'Inez & Dani': { played: 1, won: 0 } });
+    const answer = renderToStaticMarkup(<HomeCareerBrief state={lostTitle} ru={false} onOpen={() => {}} />);
+    expect(answer).toContain('Answer Inez &amp; Dani in the title set');
   });
 
   it('renders the title payoff and rivalry rung dots', () => {

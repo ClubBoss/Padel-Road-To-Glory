@@ -57,6 +57,8 @@ export interface JourneyGoal {
   progress?: { value: number; max: number };
   /** Present only when the existing match intent reports this exact set as live. */
   pick?: MatchChoice;
+  /** A title set that also answers a champion pair who beat you before. */
+  rematch?: boolean;
 }
 
 const livePick = (state: DeltaState, pick: MatchChoice) =>
@@ -73,9 +75,17 @@ function titleGoal(state: DeltaState, t: Tr, ru: boolean): JourneyGoal | undefin
   if (state.cleared >= FRONTIERS.length) return undefined;
   const venue = venueName(FRONTIERS[state.cleared]!.name, ru);
   const p = titleProgress(state);
-  if (p.ready && canPlayChampion(state)) return { kind: 'title', remaining: 0,
-    title: t(`${venue} title set`, `Титульный сет: ${venue}`), detail: t('Open now', 'Открыт сейчас'),
-    pick: livePick(state, { kind: 'title' }) };
+  if (p.ready && canPlayChampion(state)) {
+    const champion = FRONTIERS[state.cleared]!.champion.name;
+    const r = recordedSets(state, champion);
+    if (r && r.lost > r.won) return { kind: 'title', remaining: 0, rematch: true,
+      title: t(`Answer ${champion} in the title set`, `Ответить ${champion} в титульном сете`),
+      detail: t(`They lead ${r.lost}–${r.won} · open now`, `Они ведут ${r.lost}–${r.won} · открыт сейчас`),
+      pick: livePick(state, { kind: 'title' }) };
+    return { kind: 'title', remaining: 0,
+      title: t(`${venue} title set`, `Титульный сет: ${venue}`), detail: t('Open now', 'Открыт сейчас'),
+      pick: livePick(state, { kind: 'title' }) };
+  }
   // Any club win counts, so Play already serves this goal; the rival goal carries the one specific action.
   return { kind: 'title', remaining: p.needed - p.wins, progress: { value: p.wins, max: p.needed },
     title: t(`Open the ${venue} title set`, `Открыть титульный сет: ${venue}`),
