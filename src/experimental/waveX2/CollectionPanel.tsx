@@ -16,6 +16,7 @@ import { CollectionSetFitting } from './CollectionKitReview';
 import type { KitFitting } from './kitFitting';
 import './livingCareerProgress.css';
 import './collectionShelf.css';
+import { CollectionItemArt, CollectionItemIdentity } from './CollectionItemIdentity';
 
 type ModelId = Parameters<typeof archiveModel>[0];
 type Grade = typeof ARCHIVE_GRADES[number];
@@ -168,7 +169,7 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
       <button key={m.id} type="button" className={`x2-col-cell x2-r-${m.grade} is-${st}`} data-testid={`wx-col-model-${m.id}`} data-state={st}
         aria-pressed={picked === m.id} aria-label={`${archiveModelName(t, m.id, true)} · ${stateText(st, m)}`} onClick={() => setPicked(picked === m.id ? undefined : m.id)}>
         {living ? <>
-          <span className="collection-shelf-art"><KitIcon slot={m.slot} id={m.id} /></span>
+          <span className="collection-shelf-art">{st === 'locked' ? <KitIcon slot={m.slot} id={m.id} /> : <CollectionItemArt id={m.id} compact />}</span>
           <strong>{label}</strong>
           <span className="collection-shelf-status" aria-hidden="true">
             {st === 'equipped' ? t('Equipped', 'Надето') : st === 'owned' ? t('Owned', 'Есть')
@@ -201,9 +202,10 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
       ) : undefined;
     return (
       <div className={`x2-col-inspect x2-r-${m.grade}`} ref={inspection} data-testid="wx-col-inspect" data-model={picked} role="region" aria-label={t('Selected model', 'Выбранная модель')}>
-        {mine ? <KitIcon slot={m.slot} id={picked} /> : <span className="x2-col-ghost" aria-hidden="true">{MARK[st]}</span>}
+        {mine ? (living ? <CollectionItemArt id={picked} /> : <KitIcon slot={m.slot} id={picked} />) : <span className="x2-col-ghost" aria-hidden="true">{MARK[st]}</span>}
         <div>
           <strong className="x2-rarity">{archiveModelName(t, picked, true)}</strong>
+          {living && <CollectionItemIdentity id={picked} t={t} />}
           <span className="x2-small" style={{ display: 'block' }}>{stateText(st, m)}</span>
           {origin && <span className="x2-small" style={{ display: 'block' }} data-testid="wx-col-source">{origin}</span>}
           <span className="x2-small x2-num" style={{ display: 'block' }}>
@@ -315,6 +317,11 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
             );
           })}
         </div>
+        {living && <div className="alpha-collection-coverage x2-small" data-testid="alpha-collection-coverage">
+          <span>{t('Apparel collected', 'Одежда собрана')}: {(['jersey', 'shorts', 'shoes', 'wristband'] as const).filter(slot => owned.includes(`${shownTier}:${slot}:${g}`)).length}/4</span>
+          <span>{SLOT[lang].racket}: {owned.includes(`${shownTier}:racket:${g}`) ? t('Owned', 'Есть') : t('Not owned', 'Нет')}</span>
+          <span>{SLOT[lang].overgrip}: {owned.includes(`${shownTier}:overgrip:${g}`) ? t('Owned', 'Есть') : t('Not owned', 'Нет')}</span>
+        </div>}
         <div className="x2-col-set" data-testid="wx-col-set" data-tier={shownTier} data-grade={g}>
           {SLOT_ORDER.map(sl => cell(archiveModel(`${shownTier}:${sl}:${g}`), SLOT[lang][sl]))}
         </div>
