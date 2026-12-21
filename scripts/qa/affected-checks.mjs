@@ -38,6 +38,9 @@ const definitions = [
   { id:'fixture-vault', paths:['scripts/qa/fixture-vault.ts','scripts/qa/fixture-vault.md'],
     checks:[unit('fixture-vault-tests',['scripts/qa/fixture-vault.test.ts'])],
   },
+  { id:'archive-comparator', paths:['scripts/qa/archive-comparator.ts','scripts/qa/archive-comparator.md'],
+    checks:[unit('archive-comparator-tests',['scripts/qa/archive-comparator.test.ts'])],
+  },
   { id:'diff-planner',paths:['scripts/qa/affected-checks.mjs','scripts/qa/affected-checks.md'],
     checks:[{id:'diff-planner-tests',tests:['scripts/qa/affected-checks.test.mjs'],command:'node --test scripts/qa/affected-checks.test.mjs'}],
   },
@@ -69,6 +72,7 @@ export function planAffectedChecks(changes, {availablePaths}={}) {
     found.add('fixture-vault');
   }
   if (found.has('journey-evidence')) found.add('fixture-vault');
+  if (found.has('fixture-vault')) found.add('archive-comparator');
   const groups = definitions.filter(d=>found.has(d.id));
   const candidates = new Map(groups.flatMap(d=>d.checks.map(check=>[check.id,check])));
   if (availablePaths) for (const check of candidates.values()) {

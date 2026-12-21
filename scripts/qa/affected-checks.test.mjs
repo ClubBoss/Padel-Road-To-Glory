@@ -9,7 +9,7 @@ test('combines mapped independent changes and deduplicates recommended browser s
     { status:'M', path:'src/experimental/livingWorld7/LivingWorld.tsx' },
   ]);
   assert.equal(plan.mode,'targeted');
-  assert.deepEqual(plan.domains,['career-world','archived-contact','rival-authoring','fixture-vault']);
+  assert.deepEqual(plan.domains,['career-world','archived-contact','rival-authoring','fixture-vault','archive-comparator']);
   assert.equal(plan.recommendations.filter(check=>check.id==='fast').length,1);
   assert.ok(plan.recommendations.some(check=>check.command?.includes('scripts/qa/archived-live-receive.test.ts')));
   assert.ok(plan.recommendations.some(check=>check.id==='career-world-tests'));
@@ -58,7 +58,7 @@ test('recommends every consumer of the reused archive and journey readers withou
     {status:'M',path:'scripts/qa/rival-challenge-authoring.ts'},
   ]);
   assert.equal(head.mode,'targeted');
-  assert.deepEqual(head.domains,['journey-evidence','rival-authoring','fixture-vault']);
+  assert.deepEqual(head.domains,['journey-evidence','rival-authoring','fixture-vault','archive-comparator']);
   assert.ok(head.recommendations.some(check=>check.id==='fixture-vault-tests'));
   assert.ok(head.mandatory.some(check=>check.id==='deep'));
 });
