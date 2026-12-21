@@ -1,3 +1,4 @@
+import { masteryDuplicateOutcome } from '../bplus/equipmentMastery';
 import { careerResultReaction } from './careerResultReaction';
 import { AthleteKitAccent } from './AthleteKitAccent';
 import type { AthleteKitColor } from './athleteDisplayName';
@@ -18,7 +19,7 @@ import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { partnerPortrait } from './PlaytestKit';
 import { formatResultCash } from './resultNumbers';
 import { archiveModelName } from '../bplus/ArchivePanels';
-import { archiveTier, type ArchiveCase } from '../bplus/archive';
+import { archiveModel, archiveTier, type ArchiveCase } from '../bplus/archive';
 import { continuousCourtPresentationEnabled, wave1CourtReadabilityEnabled } from '../livePractice/courtFeel';
 import type { VerifiedLivePpBlock } from '../liveSettlement/candidateSave';
 import type { LiveMatchRecord } from '../liveSettlement/record';
@@ -499,7 +500,7 @@ export function LivingResult({
   const setCash = reward.source === 'canonical' ? reward.cashCents : reward.cashCents - duplicateCash;
   const showPurse = exactSource && !caseShadowed && Number.isSafeInteger(setCash) && setCash >= 0 &&
     Number.isSafeInteger(duplicateCash) && duplicateCash >= 0 && setCash + duplicateCash === totalCash &&
-    (duplicateCash === 0 || earned?.draws.some(draw => draw.duplicate));
+    (duplicateCash === 0 || earned?.masteryChest || earned?.draws.some(draw => draw.duplicate));
   const casePP = (earned?.ppHalf ?? 0) / 2;
   const showCasePP = exactSource && sourceLabel && Number.isSafeInteger(earned?.ppHalf) && casePP > 0 &&
     pp === casePP + (outcome?.kind === 'counted' ? outcome.awarded : 0);
@@ -568,7 +569,7 @@ export function LivingResult({
   const firstTitleDuplicate = Boolean(titleObjective && !importedLeg && showPurse &&
     state.cleared === 1 && state.titles === 1 &&
     liveRecord?.slot === `${state.athlete.createdAtMs}:delta:${state.matchSeq}` &&
-    earned?.kind === 'earned' && earned.milestone === 'milestone:title:1' &&
+    earned?.kind === 'earned' && !earned.masteryChest && earned.milestone === 'milestone:title:1' &&
     earned.draws.length > 0 && earned.draws.every(draw => draw.duplicate));
   const displayedCash = firstTitleDuplicate ? setCash : totalCash;
   const seriesFollowup = importedLeg && shownNext?.live && shownNext.champion && shownNext.rivalName === seriesTitle
@@ -927,8 +928,15 @@ export function LivingResult({
           </p>}
           {earned && <div className="living-result-draws">
             {!prioritizeFirstWinGear && caseSourceNote}
-            <ReceiptDraws plain={experience} resultCash={firstTitleDuplicate ? 'separate' : 'included'} receipt={earned} equipped={state.archive?.equipped ?? {}} t={t} ru={ru}
+            <ReceiptDraws plain={experience} resultCash={firstTitleDuplicate ? 'separate' : 'included'} receipt={earned} archive={state.archive} equipped={state.archive?.equipped ?? {}} t={t} ru={ru}
               action={(draw, comparison) => {
+                const promoted=masteryDuplicateOutcome(state.archive,earned,draw.id)?.kind==='promoted';
+                if(promoted && onReviewUpgrade && state.archive?.equipped[archiveModel(draw.id).slot]!==draw.id){
+                  return <button type="button" className="x2-btn is-quiet" data-testid="px-review-merged-gear"
+                    disabled={busy || Boolean(state.draft)} onClick={event=>onReviewUpgrade(draw.id,event.detail===0)}>
+                    {t('Compare upgraded gear','Сравнить улучшенный предмет')}
+                  </button>;
+                }
                 const action = receiptAction(draw.duplicate, comparison.verdict);
                 if (action === 'none' || action === 'worn') return null;
                 // An owned trade-off/alternative should open a comparison, not

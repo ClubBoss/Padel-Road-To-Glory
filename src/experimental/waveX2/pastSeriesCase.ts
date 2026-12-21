@@ -1,3 +1,4 @@
+import { masteryChest, masteryChestCash } from '../bplus/equipmentMastery';
 import { ARCHIVE_TIERS, archivePrice, archivePurchaseAllowed, archiveTier, buyArchiveCase, type ArchiveTier } from '../bplus/archive';
 import type { DeltaState } from '../w19/deltaEngine';
 
@@ -49,8 +50,15 @@ export function readPastSeriesReceipt(state: DeltaState | undefined, expected: P
   if (!state || state.athlete.createdAtMs !== expected.career || !archive ||
       archive.revision <= expected.revision) return;
   const receipt = archive.cases[expected.priorCases];
+  const pilot=archive.equipmentMastery===1;
+  const price=2*expected.cost;
+  const validPaid=pilot && receipt?.masteryChest ? receipt.masteryChest.version===1 &&
+    receipt.masteryChest.pricePpHalf===price && receipt.cashCents===masteryChestCash(expected.tier) &&
+    [0,masteryChest(expected.tier,false,0).bonusPpHalf].includes(receipt.masteryChest.bonusPpHalf) &&
+    receipt.ppHalf===receipt.masteryChest.bonusPpHalf-price
+    : !pilot && !receipt?.masteryChest && receipt?.ppHalf===-price;
   if (receipt?.kind !== 'sport' || receipt.tier !== expected.tier || receipt.seq !== expected.matchSeq ||
-      receipt.ppHalf !== -2 * expected.cost || receipt.draws.length !== 1 ||
+      !validPaid || receipt.draws.length !== 1 ||
       (archive.revision === expected.revision + 1 && archive.ppHalf !== expected.balanceHalf + receipt.ppHalf)) return;
   return receipt;
 }

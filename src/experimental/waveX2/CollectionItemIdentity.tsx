@@ -1,3 +1,4 @@
+import { EQUIPMENT_MASTERY_THRESHOLDS, MASTERY_ROMAN, masteryLevel, masteryRate } from '../bplus/equipmentMastery';
 import { archiveIdentityName, archiveSeriesName } from '../bplus/ArchivePanels';
 import { archiveModel, type ArchiveLoadout } from '../bplus/archive';
 import { KitIcon } from './PlaytestKit';
@@ -27,4 +28,23 @@ export function CollectionItemIdentity({ id, t }: { id: ModelId; t: T }) {
     <span>{archiveSeriesName(t, model.tier)}</span>
     <span className={`x2-rarity x2-r-${model.grade}`}>{archiveIdentityName(t, model.grade)}</span>
   </span>;
+}
+
+export function CollectionItemMastery({ copies, t }: { copies: number; t: T }) {
+  const level = masteryLevel(copies);
+  const rate = masteryRate(copies);
+  return <div className="alpha-item-mastery x2-small" data-testid="alpha-item-mastery" data-level={level}>
+    <strong>{t(`Item level ${MASTERY_ROMAN[level - 1]}`, `Уровень предмета ${MASTERY_ROMAN[level - 1]}`)}</strong>
+    {rate > 0 && <span>{t(`+${rate}% to this item's base bonuses in ordinary Live`, `+${rate}% к базовым бонусам предмета в обычном Live`)}</span>}
+    {level === 5 ? <span>{t('Maximum level · extra copies add no power', 'Максимальный уровень · лишние копии не усиливают предмет')}</span> : (() => {
+      const start = EQUIPMENT_MASTERY_THRESHOLDS[level - 1]!;
+      const threshold = EQUIPMENT_MASTERY_THRESHOLDS[level]!;
+      const towards = copies - start;
+      const required = threshold - start;
+      const nextRate = masteryRate(threshold);
+      const label = t(`Level ${MASTERY_ROMAN[level]}: ${towards}/${required} copies · +${nextRate}% total`,
+        `Уровень ${MASTERY_ROMAN[level]}: копии ${towards}/${required} · всего +${nextRate}%`);
+      return <><span>{label}</span><progress aria-label={label} value={towards} max={required} /></>;
+    })()}
+  </div>;
 }

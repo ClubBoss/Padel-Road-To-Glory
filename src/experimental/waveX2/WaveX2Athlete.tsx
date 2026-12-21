@@ -1,3 +1,4 @@
+import { masteryCopies, masteryLevel, masteryRate, masteryLoadoutBonus, MASTERY_ROMAN } from '../bplus/equipmentMastery';
 import { GrowthComparison, growthComparison, growthComparisonScope } from './GrowthComparison';
 import type { AthleteKitColor } from './athleteDisplayName';
 import { focusKitFitting } from './kitFocus';
@@ -83,7 +84,7 @@ export function WaveX2Athlete({
   playtest = false,
   integrity = false,
   state,
-  displayNameEditor, displayName, athleteKitColor,
+  displayNameEditor, displayName, athleteKitColor, equipmentMasteryPanel,
   ru,
   t,
   disabled,
@@ -149,6 +150,7 @@ export function WaveX2Athlete({
   playtest?: boolean;
   integrity?: boolean;
   state: DeltaState;
+  equipmentMasteryPanel?: import('react').ReactNode;
   displayNameEditor?: ReactNode;
   displayName?: string;
   athleteKitColor?: AthleteKitColor;
@@ -460,6 +462,8 @@ export function WaveX2Athlete({
     : ['equipment', 'training', 'partner'];
 
   const panelSpacing = training || kit ? 7 : 12;
+  const mastery=state.archive?.equipmentMastery===1?state.archive:undefined;
+  const copies=mastery?masteryCopies(mastery.cases):undefined;
 
   return (
     <div ref={athleteView} className={pairing ? 'x2-enter x6 x7-pairing' : training || kit ? 'x2-enter x6' : 'x2-enter'} style={{ display: 'flex', flexDirection: 'column', gap: panelSpacing }} data-testid="wx-equipment-view" data-athlete-tab={tab} lang={lang}>
@@ -624,12 +628,25 @@ export function WaveX2Athlete({
                   const on = equippedId === m.id;
                   const diff = bonusSum(m.id) - bonusSum(equippedId);
                   const comparison = compareToEquipped(equipped, m.id);
+                  const proposed={...equipped,[m.slot]:m.id};
+                  const trialComparison=mastery && compareId===m.id && !state.draft && !state.tour?.active && !state.trialPartner;
+                  const level=copies?masteryLevel(copies.get(m.id)??0):undefined;
+                  const rate=copies?masteryRate(copies.get(m.id)??0):0;
+                  const wornLevel=copies&&equippedId?masteryLevel(copies.get(equippedId)??0):undefined;
+                  const ordinaryTotals=trialComparison ? [equipped,proposed].map(items=>{
+                    const base=archiveBonus(items);
+                    const plus=masteryLoadoutBonus(mastery,items,id=>archiveModel(id).bonus);
+                    return {power:Math.round(base.power*100)+plus.power,
+                      agility:Math.round(base.agility*100)+plus.agility,control:Math.round(base.control*100)+plus.control};
+                  }):undefined;
                   const showWholeKit = clubhouse && detailedKitTotals && convergenceGearRanks && compareId === m.id && !state.draft;
                   const currentKit = showWholeKit ? archiveBonus(equipped) : undefined;
                   const comparedKit = showWholeKit ? archiveBonus({...equipped, [m.slot]: m.id}) : undefined;
                   if (convergence && !on) return <div key={m.id} className={`x2-card x2-r-${m.grade}`}>
                     <strong>{archiveModelName(t,m.id,true)}</strong>
-                    <p className="x2-small">{premiumAthlete && compareId===m.id ? gearVerdictShort(comparison,t) : <>{gearVerdictShort(comparison,t)} · {gearDeltaText(comparison,ru)}</>}</p>
+                    {level&&<p className="x2-small" data-testid="wx-merge-item-level">{t('Level','Уровень')} {MASTERY_ROMAN[level-1]}{rate>0?' · +'+rate+'%':''}</p>}
+                    <p className="x2-small">{mastery ? <>{t('Base comparison','Сравнение базовых бонусов')} · {gearDeltaText(comparison,ru)}</>
+                      : premiumAthlete && compareId===m.id ? gearVerdictShort(comparison,t) : <>{gearVerdictShort(comparison,t)} · {gearDeltaText(comparison,ru)}</>}</p>
                     <button type="button" className="x2-btn" style={{minHeight:44}} aria-expanded={compareId===m.id}
                       data-testid={`wx-compare-${m.id}`} onClick={() => {
                         clearCollectionReview();
@@ -640,9 +657,9 @@ export function WaveX2Athlete({
                         tabIndex: -1, role: 'group', 'aria-label': archiveModelName(t, m.id, true),
                       } : {})}>
                       {clubhouse && kit && <KitComparisonStage slot={m.slot} worn={equippedId} alternative={m.id} t={t}/>}
-                      {showWholeKit && <p className="x2-small" data-testid="wx-compare-kit-label">{t(
-                        'Live inputs: worn → if equipped', 'Параметры для Live: надето → если надеть',
-                      )}. {growthComparisonScope(t)}</p>}
+                      {showWholeKit && <p className="x2-small" data-testid="wx-compare-kit-label">{state.archive?.equipmentMastery
+                        ? t('Base gear comparison before Merge. Worn Merge is counted in ordinary Live setup.', 'Сравнение базовой экипировки до улучшений. Бонус улучшений учтён в подготовке обычного Live.')
+                        : t('Live inputs: worn → if equipped', 'Параметры для Live: надето → если надеть')}. {growthComparisonScope(t)}</p>}
                       <dl data-testid="wx-compare-values" style={{ display:'grid', gridTemplateColumns:'repeat(3,minmax(0,1fr))', gap:4, marginBlock:8 }}>
                         {DELTA_AXES.map(a => {
                           const build = currentKit && comparedKit ? growthComparison({
@@ -656,6 +673,15 @@ export function WaveX2Athlete({
                           </dd></div>;
                         })}
                       </dl>
+                      {ordinaryTotals&&<div className="x2-small" data-testid="wx-merge-compare">
+                        <strong>{t('Ordinary Live only: total worn kit bonuses','Только обычный Live: суммарные бонусы комплекта')}</strong>
+                        <p>{t('Worn','Надето')}{wornLevel?' · '+t('Level','Уровень')+' '+MASTERY_ROMAN[wornLevel-1]:''}
+                        {' → '}{t('If equipped','Если надеть')}{level?' · '+t('Level','Уровень')+' '+MASTERY_ROMAN[level-1]:''}</p>
+                        <p>{DELTA_AXES.map(axis=>AXIS[lang][axis]+': '+(ordinaryTotals[0]![axis]/100).toLocaleString(lang)+' → '+(ordinaryTotals[1]![axis]/100).toLocaleString(lang)).join(' · ')}</p>
+                        <p>{ordinaryTotals.every(x=>DELTA_AXES.every(axis=>x[axis]===ordinaryTotals[0]![axis]))
+                          ? t('Same rounded totals. Keep your current kit if you prefer.','Одинаково после округления. Можно оставить текущий комплект.')
+                          : t('Keep your current kit or equip this item. Quick and title sets use base gear.','Оставьте текущий комплект или наденьте этот предмет. В быстрых и титульных сетах действуют базовые бонусы.')}</p>
+                      </div>}
                       <button type="button" className="x2-cta" style={{minHeight:44}} data-testid={`wx-equip-${m.id}`}
                         disabled={disabled || Boolean(state.draft) || equipAttempt?.phase === 'saving'} onClick={event => {
                           // Do not say Equip succeeded here; the visible kit still derives from committed state.
@@ -731,6 +757,7 @@ export function WaveX2Athlete({
             <KitFittingPanel state={state} disabled={disabled || equipAttempt?.phase === 'saving'} ru={ru} t={t}
               target={developmentMatch} presetNamespace={developmentMatch?.mode === 'live' ? ownedKitPresetNamespace : undefined} confirm={onConfirmKitFitting} preferAxis={preferKitAxis ?? buildChoice} />}
           {kit && convergence && <LegacyGearSummary state={state} ru={ru} ranks={convergenceGearRanks} showTotals={detailedKitTotals} />}
+          {kit && equipmentMasteryPanel}
           {kit && living && <CollectionPanel living reveal recordedHistory={clubhouse} state={state} ru={ru} t={t} disabled={disabled} onEquip={onEquip}
             openPastSeriesCase={!gearReturn && clubhouse && convergence ? onOpenPastSeriesCase : undefined}
             onFitCollection={!gearReturn && !gearMatch && clubhouse && convergence && !equipInFlight.current &&
@@ -761,7 +788,7 @@ export function WaveX2Athlete({
               <Package size={20} color="var(--x2-r-rare)" aria-hidden="true" />
             </div>
             <div className="x2-meter"><span style={{ width: `${Math.min(100, (pp / sportCost) * 100)}%`, background: 'var(--x2-r-rare)' }} /></div>
-            {curve && <p className="x2-small" id="inc2-case-note">{t(...choiceCopy.draw)}</p>}
+            {curve && <p className="x2-small" id="inc2-case-note">{mastery?t('One random item, guaranteed Cash and a chance of bonus PP. Exact duplicates advance Merge below the cap.', 'Один случайный предмет, гарантированные деньги и шанс бонусных PP. Точные дубликаты развивают предмет до максимума.'):t(...choiceCopy.draw)}</p>}
             {caseReserve && <p className="x2-small" id="inc2-case-reserve">{t(
               `Buying leaves ${caseReserve.afterPP} PP. If you save, you already have the ${caseReserve.nextCost} PP needed once Tier ${caseReserve.nextTier} unlocks.`,
               `После покупки останется ${String(caseReserve.afterPP).replace('.', ',')} PP. Если сохранить PP, уже хватит ${caseReserve.nextCost} PP на кейс, когда откроется уровень ${caseReserve.nextTier}.`,
@@ -778,14 +805,14 @@ export function WaveX2Athlete({
             </div>
             {kit && lastBought && (
               <div className="x2-case-receipt" data-testid="wx-case-receipt">
-                <span className="x2-eyebrow" role="status">{lastBought.kind === 'focus' ? t('Focus case opened', 'Целевой кейс открыт') : t('Sport case opened', 'Спорт-кейс открыт')} · {lastBought.ppHalf / 2} PP</span>
-                <ReceiptDraws receipt={lastBought} equipped={equipped} ru={ru} t={t} compact
+                <span className="x2-eyebrow" role="status">{lastBought.kind === 'focus' ? t('Focus case opened', 'Целевой кейс открыт') : t('Sport case opened', 'Спорт-кейс открыт')}{!lastBought.masteryChest && ` · ${lastBought.ppHalf / 2} PP`}</span>
+                <ReceiptDraws receipt={lastBought} archive={state.archive} equipped={equipped} ru={ru} t={t} compact
                   action={onReviewPurchasedKit && !disabled ? draw =>
                     draw.id !== gearReturn?.model && equipped[archiveModel(draw.id).slot] !== draw.id &&
                     purchasedKitReview(state, draw.id) !== undefined
                       ? <button type="button" className="x2-btn is-quiet" style={{minHeight:44}}
                         data-testid="wx-review-purchased-kit"
-                        aria-label={`${t('Compare purchased gear', 'Сравнить покупку')} · ${archiveModelName(t, draw.id, true)}`}
+                        aria-label={`${draw.duplicate?t('Compare upgraded gear','Сравнить улучшенный предмет'):t('Compare purchased gear', 'Сравнить покупку')} · ${archiveModelName(t, draw.id, true)}`}
                         onClick={event => onReviewPurchasedKit(draw.id, event.detail === 0)}>
                         {t('Compare purchased gear', 'Сравнить покупку')}
                         </button> : null
@@ -818,11 +845,11 @@ export function WaveX2Athlete({
                     <li>{t('Every 8 counted sets award PP. Win or take a game in an eligible match. Rematches can count while qualifying for a title.', 'Каждые 8 зачётных сетов дают PP. Выиграйте сет или возьмите гейм в подходящем матче. Реванши могут засчитываться до допуска к титулу.')}</li>
                     <li>{t('Scoreless losses do not count. Eligible title and Arena Cup sets can count.', 'Сухие поражения не засчитываются. Подходящие титульные сеты и сеты Кубка арены могут засчитываться.')}</li>
                   </> : <>
-                    <li>{t('Milestone wins open an earned case: gear plus PP.', 'Победы-вехи открывают заработанный кейс: снаряжение и PP.')}</li>
+                    <li>{mastery?t('Milestone wins open an earned case: gear, Cash and a chance of bonus PP.', 'Победы-вехи открывают кейс: предмет, деньги и шанс бонусных PP.'):t('Milestone wins open an earned case: gear plus PP.', 'Победы-вехи открывают заработанный кейс: снаряжение и PP.')}</li>
                     <li>{t('Every 8 counted sets pay PP. A set counts against a rival, title or cup you still need, if you win or take a game.', 'Каждые 8 зачётных сетов дают PP. Сет засчитывается против ещё нужного соперника, титула или кубка, если вы выиграли или взяли гейм.')}</li>
                     <li>{t('Replays and scoreless sets still pay Cash and XP, but no PP.', 'Повторы и сухие поражения дают Cash и XP, но не PP.')}</li>
                   </>}
-                  <li>{t(`Sport case: one Tier ${tier} item for ${sportCost} PP. A duplicate pays Cash instead.`, `Спорт-кейс: один предмет уровня ${tier} за ${sportCost} PP. Дубликат приносит Cash.`)}</li>
+                  <li>{mastery?t(`Sport case: one Tier ${tier} item for ${sportCost} PP, plus guaranteed Cash and a chance of bonus PP.`, `Спорт-кейс: один предмет уровня ${tier} за ${sportCost} PP, гарантированные деньги и шанс бонусных PP.`):t(`Sport case: one Tier ${tier} item for ${sportCost} PP. A duplicate pays Cash instead.`, `Спорт-кейс: один предмет уровня ${tier} за ${sportCost} PP. Дубликат приносит Cash.`)}</li>
                 </ul>
               </details>
             )}

@@ -1,3 +1,4 @@
+import { masteryDuplicateOutcome } from '../bplus/equipmentMastery';
 import type { ArchiveLoadout } from '../bplus/archive';
 import type { DeltaState } from '../w19/deltaEngine';
 
@@ -9,6 +10,6 @@ export function purchasedKitReview(state: DeltaState, model: Model): number | un
   const receipt = archive?.cases.at(-1);
   if (!archive || receipt?.kind !== 'sport' || receipt.seq !== state.matchSeq ||
       !(receipt.ppHalf < 0) || state.draft || state.tour?.active || !archive.owned.includes(model) ||
-      !receipt.draws.some(draw => draw.id === model && !draw.duplicate)) return;
+      !receipt.draws.some(draw => draw.id === model && (!draw.duplicate || masteryDuplicateOutcome(archive,receipt,model)?.kind==='promoted'))) return;
   return archive.cases.length - 1;
 }

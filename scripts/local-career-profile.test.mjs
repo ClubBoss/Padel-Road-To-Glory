@@ -200,6 +200,26 @@ describe('exact local career artifact preview', () => {
     expect(run.stdout).toContain('Closed Alpha narrative review only');
   });
 
+  it('offers a separate sealed Closed Alpha preview with Equipment Mastery only by explicit opt-in', () => {
+    const alpha = {profile:'full', staminaCareer:true, careerMastery:true, closedAlpha:true, port:5933};
+    const normal = localCareerUrl(alpha);
+    expect(normal.searchParams.has('equipment-mastery')).toBe(false);
+    const pilot = localCareerUrl({...alpha, equipmentMastery:true});
+    expect(pilot.searchParams.get('equipment-mastery')).toBe('1');
+    expect(pilot.searchParams.get('career8')).toBe('1');
+    pilot.searchParams.delete('equipment-mastery');
+    expect(pilot.href).toBe(normal.href);
+    expect(() => localCareerUrl({equipmentMastery:true})).toThrow(/career-mastery/);
+    expect(() => localCareerUrl({...alpha, closedAlpha:false, equipmentMastery:true, elementTraining:true})).toThrow(/element training/);
+    const args = ['--profile=full','--stamina-career','--career-mastery','--closed-alpha','--equipment-mastery'];
+    expect(cli(args).stderr).toMatch(/requires --preview/);
+    const run = cli([...args,'--preview',`--html-sha256=${exactHash}`]);
+    expect(run.status, run.stderr).toBe(0);
+    expect(run.stdout).toContain('closedAlpha1=1&career8=1&equipment-mastery=1');
+    expect(run.stdout).toContain('127.0.0.1:5933');
+    expect(run.stdout).toContain('Isolated Equipment Mastery save');
+  });
+
   it('starts element training only on its isolated exact local career preview', () => {
     const baseline={port:5500,profile:'full',staminaCareer:true,careerMastery:true};
     const flags=['--profile=full','--stamina-career','--career-mastery','--port=5500','--element-training'];

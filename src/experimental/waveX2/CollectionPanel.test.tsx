@@ -302,3 +302,28 @@ it.each([false, true])('keeps racket and grip independent from apparel coverage,
   expect(html).toContain('/assets/unified-career/reward-common.webp');
   expect(html).not.toMatch(/Set bonus|Бонус комплекта|wx-col-equip/);
 });
+
+it.each([false, true])('shows progress for earned exact copies only on isolated mastery careers, ru=%s', ru => {
+  const receipt = (id: typeof owned | '1:overgrip:rare', seq: number, pilot = true) => ({
+    seq, tier: 1 as const, kind: 'sport' as const, ppHalf: 0, cashCents: 25,
+    draws: [{id, duplicate: true}],
+    masteryChest: pilot ? {version: 1 as const, pricePpHalf: 24, bonusPpHalf: 0} : undefined,
+  });
+  const view = (mastery: boolean, picked: Parameters<typeof CollectionPanel>[0]['initialPicked'], cap = false) => {
+    const state: typeof fresh = {...inventory, archive: {...inventory.archive,
+      equipmentMastery: mastery ? 1 : undefined,
+      cases: [receipt(owned, 1, false), receipt('1:overgrip:rare', 2), receipt(owned, 3), receipt(owned, 4),
+        ...Array.from({length: cap ? 10 : 0}, (_, i) => receipt(owned, i + 5))],
+    }};
+    return renderToStaticMarkup(<CollectionPanel reveal living initialOpen initialPicked={picked} state={state} ru={ru}
+      t={(en, local)=>ru?local:en} disabled={false} onEquip={()=>{}} />);
+  };
+  const progress = view(true, owned);
+  expect(progress).toContain('data-testid="alpha-item-mastery" data-level="2"');
+  expect(progress).toContain(ru ? 'Уровень III: копии 1/2 · всего +7%' : 'Level III: 1/2 copies · +7% total');
+  expect(progress).toContain(ru ? '+4% к базовым бонусам предмета в обычном Live' : "+4% to this item&#x27;s base bonuses in ordinary Live");
+  expect(view(true, owned, true)).toContain(ru ? 'Максимальный уровень' : 'Maximum level');
+  expect(view(true, owned, true)).not.toContain('<progress');
+  expect(view(false, owned)).not.toContain('alpha-item-mastery');
+  expect(view(true, missing)).not.toContain('alpha-item-mastery');
+});
