@@ -3,6 +3,7 @@ import type { PrimaryAxisId } from '../../core/types';
 import { permanentRank, type RpgState } from '../../lib/legacies/progression';
 import { MASTERY_ROMAN, masteryCopies, masteryLevel, masteryLoadoutBonus } from '../bplus/equipmentMastery';
 import { archiveBonus, archiveModel, type ModelId } from '../bplus/archive';
+import { outfitStyleLiveBonus } from '../liveSettlement/deltaAdapter';
 import { archiveModelName } from '../bplus/ArchivePanels';
 import type { DeltaState } from '../w19/deltaEngine';
 import { DEVELOPMENT_CAP, effortProgress, type EffortCurve } from '../v10c/development';
@@ -21,6 +22,7 @@ export type NextSetLedgerRows = Readonly<{
   base: Record<PrimaryAxisId, number>;
   kit: Record<PrimaryAxisId, number>;
   mastery?: Record<PrimaryAxisId,number>;
+  outfitStyle?: {agility:number;control:number};
   masteryItems?: readonly { id: ModelId; level: ReturnType<typeof masteryLevel> }[];
   ranks: { power: number; agility: number; control: number; endurance: number } | undefined;
   baseTrainingMaxed: boolean;
@@ -43,7 +45,9 @@ export function nextSetLedger(state: DeltaState, rpg: RpgState | undefined, plan
     const level = masteryLevel(copies.get(id) ?? 0);
     return level > 1 ? [{ id, level }] : [];
   }) : undefined;
+  const style=mastered?outfitStyleLiveBonus(mastered):undefined;
   return {
+    ...(style&&(style.agility>0||style.control>0)? {outfitStyle:style} : {}),
     ...(activeMastery ? { mastery: activeMastery, masteryItems } : {}),
     oneSet: { plan, ...(side ? { side } : {}) },
     base: { ...state.athlete.axes },
@@ -90,6 +94,10 @@ export function NextSetLedger({ rows, ru, t, prepare }: { rows: NextSetLedgerRow
           {t('Upgraded items worn: ', 'Надетые улучшенные предметы: ')}
           {rows.masteryItems.map(({ id, level }) => `${archiveModelName(t,id,true)} · ${t('Level', 'Уровень')} ${MASTERY_ROMAN[level - 1]}`).join('; ')}
         </small>}
+      </li>}
+      {rows.outfitStyle&&<li data-testid="next-set-outfit-style">
+        {t('Worn outfit for this ordinary Live set: ', 'Бонус полного комплекта в этом обычном Live: ')}
+        {Object.entries(rows.outfitStyle).filter(([,n])=>n>0).map(([axis,n])=>l(AXIS[axis as PrimaryAxisId])+' +'+n.toLocaleString(ru?'ru-RU':'en-US')).join(' · ')}
       </li>}
       <li data-testid="next-set-base">{t('Base attributes, permanent: ', 'Базовые характеристики, навсегда: ')}{base}</li>
       {r && <li data-testid="next-set-ranks">{t('Development ranks, permanent: ', 'Ранги развития, навсегда: ')}
