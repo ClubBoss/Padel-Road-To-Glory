@@ -4,10 +4,12 @@ import { createInitialLedger } from '../../core/economy/ledger';
 import { wrapCandidate } from '../liveSettlement/candidateSave';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { advanceDevelopment, HOME_MS, startHomeProgram } from '../v10c/development';
-import { moveQuote, act, homeRankProject, configOf, INC_VERSION_V2, incCurve, reconcile } from './state';
+import { moveQuote, act, homeRankProject, configOf, investedCents, INC_VERSION_V2, incCurve, reconcile } from './state';
 import type { IncSave } from './extension';
+import { TRACKS, tierCap } from './economy';
 import { IncHomePanel } from './IncHomePanel';
 import { confirmedBankReview, planBankInvestment, recentCollectedRankProject } from './bankInvestment';
+import { fundedBankReviewSection, openFundedBankReview } from './fundedBankReview';
 
 const date=1_800_000_000_000;
 const v2Ledger=(cents: number)=>({...createInitialLedger(cents,2),incAuthority:{spentCents:0,refundedCents:0}} as const);
@@ -40,15 +42,22 @@ it('links money already in the bank to a genuinely shorter Power training plan f
 });
 
 it('gives a genuinely funded Move-ready home precedence over trainers, without weakening the cash price',()=>{
-  const h=prepared();
-  const max={...h,inc:{...h.inc,local:{power:24,agility:24,control:24,endurance:24,computer:24}}};
-  const price=moveQuote(max.inc)!;
+  const h=prepared(), cfg=configOf(h.inc), cap=tierCap(cfg,h.inc.tier);
+  const local={power:cap,agility:cap,control:cap,endurance:cap,computer:cap};
+  const price=moveQuote({...h.inc,local})!;
   expect(price).toBeGreaterThan(2000);
-  const ready={...max,delta:{...max.delta,athlete:{...max.delta.athlete,economy:v2Ledger(price-100)}}};
+  const ready=TRACKS.reduce((state,track)=>act(state,{op:'buy',track,count:'max'},INC_VERSION_V2)!,
+    prepared(investedCents(cfg,h.inc.tier,local)+price-100));
   expect(panel(ready)).toContain(bankPlan);
   expect(panel(ready)).toContain('Shared Flat');
   expect(panel(ready)).toMatch(/data-testid="inc2-move" disabled/);
   expect(panel(ready)).toContain('Trainer and Computer yields stay the same');
+  const plan=planBankInvestment(ready.inc,ready.delta,incCurve(configOf(ready.inc),ready.inc))!;
+  expect(plan.kind).toBe('move');
+  const collected=act(ready,{op:'collect'},INC_VERSION_V2)!;
+  expect(fundedBankReviewSection(plan,collected.inc,collected.delta)).toBe('inc2-move-row');
+  expect(collected.inc.tier).toBe(ready.inc.tier);
+  expect(collected.delta.athlete.economy.cashCents).toBe(price+100);
 });
 
 it('keeps conventional actions when not opted in, already affordable, still short, tied or busy',()=>{
@@ -161,4 +170,36 @@ it('shows one combined rank choice on the challenger and never shows spending be
     expect(panel(collected)).toContain('You can play without training or buying.');
     expect(review.open).not.toHaveBeenCalled();
   } finally { vi.unstubAllGlobals(); }
+});
+
+
+it('only opens a non-spending section for the exact collected receipt and expires it on a different action', () => {
+  const h=prepared();
+  const offer=planBankInvestment(h.inc,h.delta,incCurve(configOf(h.inc),h.inc))!;
+  expect(fundedBankReviewSection(offer,h.inc,h.delta)).toBeUndefined();
+  const collected=act(h,{op:'collect'},INC_VERSION_V2)!;
+  const review=fundedBankReviewSection(offer,collected.inc,collected.delta);
+  expect(review).toBe('inc2-track-power');
+  expect(fundedBankReviewSection({...offer, exactRankReview:true} as typeof offer,collected.inc,collected.delta)).toBeUndefined();
+  const bought=act(collected,{op:'buy',track:'power',count:1},INC_VERSION_V2)!;
+  expect(fundedBankReviewSection(offer,bought.inc,bought.delta)).toBeUndefined();
+  expect(fundedBankReviewSection(offer,collected.inc,{...collected.delta,matchSeq:3})).toBeUndefined();
+
+  const details={open:false};
+  const scrollIntoView=vi.fn(),focus=vi.fn(),purchase=vi.fn();
+  const region={closest:vi.fn(()=>details),scrollIntoView,focus};
+  const querySelector=vi.fn((selector:string)=>selector.includes('inc2-buy') ? {click:purchase} : region);
+  openFundedBankReview({querySelector} as unknown as HTMLElement,review!,true);
+  expect(querySelector).toHaveBeenCalledExactlyOnceWith('[data-testid="inc2-track-power"]');
+  expect(details.open).toBe(true);
+  expect(scrollIntoView).toHaveBeenCalledOnce();
+  expect(focus).toHaveBeenCalledWith({preventScroll:true});
+  expect(purchase).not.toHaveBeenCalled();
+});
+
+it('provides keyboard landmarks without putting trainer/move containers in the regular tab sequence',()=>{
+  const html=panel(prepared());
+  expect(html).toMatch(/<li[^>]*data-testid="inc2-track-power"[^>]*tabindex="-1"/i);
+  expect(html).toMatch(/data-testid="inc2-move-row"[^>]*tabindex="-1"/i);
+  expect(html).not.toContain('inc2-funded-bank-review');
 });

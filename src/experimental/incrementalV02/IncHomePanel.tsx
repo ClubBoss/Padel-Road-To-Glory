@@ -1,6 +1,6 @@
 import { TwoDrillPlan, type DrillPlanTarget } from './HomeDrillItinerary';
 import { ArrowUpRight, ChevronDown, Coins, Footprints, Monitor, Mountain, Star, Target, Users, Video, Zap } from 'lucide-react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import type { PrimaryAxisId } from '../../core/types';
 import { formatCashCents, formatCompactCashCents } from '../../core/economy/ledger';
 import type { EffortCurve } from '../v10c/development';
@@ -16,7 +16,8 @@ import {
 } from './state';
 import { movePrice, tierCap, tierStart } from './economy';
 import { choiceCopy } from './choiceCopy';
-import { confirmedBankReview, planBankInvestment, recentCollectedRankProject, type BankInvestment } from './bankInvestment';
+import { planBankInvestment, recentCollectedRankProject, type BankInvestment } from './bankInvestment';
+import { fundedBankReviewSection, openFundedBankReview } from './fundedBankReview';
 import { inc2EcoV2Enabled } from './flag';
 import { AXES, effortProgress, homeEffort, HOME_MS, DEVELOPMENT_CAP } from '../v10c/development';
 import { EARTH_EFFORT } from '../liveSettlement/candidateCareer';
@@ -188,38 +189,45 @@ function FundedHomeRepeat({ axis, target, t }: { axis: PrimaryAxisId; target: Fu
   </div>;
 }
 
-function CollectBank({ prop, state, plan, focusAfterCollect, disabled, available, compact, t }: {
-  prop: IncrementalProp; state: DeltaState; plan?: BankInvestment; focusAfterCollect: boolean; disabled: boolean; available: number;
+function CollectBank({ prop, state, plan, disabled, available, compact, t }: {
+  prop: IncrementalProp; state: DeltaState; plan?: BankInvestment; disabled: boolean; available: number;
   compact: (cents: number) => string; t: T;
 }) {
-  const ref=useRef<HTMLButtonElement>(null);
-  const request=useRef<{plan:BankInvestment;keyboard:boolean} | undefined>(undefined);
-  useEffect(()=>{
-    const start=request.current;
-    if (!start || disabled || state.txSeq === start.plan.tx) return;
-    request.current=undefined;
-    const target=confirmedBankReview(start.plan, prop.inc, state);
-    const parent=ref.current?.closest('.inc2');
-    const button=target && parent?.querySelector<HTMLButtonElement>(`[data-testid="${target}"]`);
-    if (!button || button.disabled) return;
-    const details=button.closest('details');
-    if (details) details.open=true;
-    button.scrollIntoView({block:'nearest',behavior:'instant'});
-    if (start.keyboard) button.focus({preventScroll:true});
-  },[disabled,state,prop.inc]);
-  return <button ref={ref} type="button" className="x2-btn is-gold is-small inc2-bank" data-testid="inc2-collect"
-    disabled={disabled || available < 1} title={formatCashCents(available)}
+  const issuing = useRef(false);
+  const [pending, setPending] = useState(false);
+  const [requested, setRequested] = useState<BankInvestment>();
+  const review = !pending && !disabled && requested ? fundedBankReviewSection(requested, prop.inc, state) : undefined;
+  const collect = <button type="button" className="x2-btn is-gold is-small inc2-bank" data-testid="inc2-collect"
+    disabled={disabled || available < 1} title={formatCashCents(available)} aria-disabled={pending || undefined}
     aria-describedby={plan ? 'inc2-bank-investment-note' : undefined}
-    aria-label={t(`Collect ${formatCashCents(available)} of passive income`, `Собрать ${formatCashCents(available)} пассивного дохода`)}
-    onClick={event=>{
-      request.current=focusAfterCollect && plan ? {plan,keyboard:event.detail===0} : undefined;
-      const current=request.current;
-      void Promise.resolve(prop.act({op:'collect'})).then(applied=>{
-        if (!applied && request.current === current) request.current=undefined;
-      },()=>{if (request.current === current) request.current=undefined;});
+    aria-label={pending ? t('Collecting income', 'Собираем доход')
+      : t(`Collect ${formatCashCents(available)} of passive income`, `Собрать ${formatCashCents(available)} пассивного дохода`)}
+    onClick={() => {
+      if (issuing.current || disabled || available < 1) return;
+      issuing.current = true;
+      setPending(true);
+      setRequested(plan);
+      void Promise.resolve().then(() => prop.act({op:'collect'})).then(applied => {
+        if (!applied) setRequested(undefined);
+      }, () => setRequested(undefined)).finally(() => {
+        issuing.current = false;
+        setPending(false);
+      });
     }}>
-    <Coins size={14} aria-hidden="true" /> <span className="x2-num">+{compact(available)}</span>
+    <Coins size={14} aria-hidden="true" />
+    {pending ? t('Collecting…', 'Собираем…') : <span className="x2-num">+{compact(available)}</span>}
   </button>;
+  if (!review) return collect;
+  return <div className="inc2-row">
+    {collect}
+    <button type="button" className="x2-btn is-quiet is-small" data-testid="inc2-funded-bank-review"
+      onClick={event => {
+        const panel = event.currentTarget.closest<HTMLElement>('.inc2');
+        if (panel) openFundedBankReview(panel,review,event.detail === 0);
+      }}>
+      {review === 'inc2-move-row' ? t('Review funded move', 'Посмотреть переезд') : t('Review funded trainer', 'Посмотреть тренажёр')}
+    </button>
+  </div>;
 }
 
 type RankProjectReview = { rival: string; open: (axis: PrimaryAxisId, keyboard: boolean, committed?: DeltaState) => void };
@@ -327,7 +335,6 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
   const clipSeconds = c.contentMs / 1000;
   const bankPlan = lifestyleB && moveChoice && !busy && !earthActive
     ? planBankInvestment(inc,state,prop.curve,collectedChoice) : undefined;
-  const followCollect = !(bankPlan?.kind === 'trainer' && bankPlan.exactRankReview);
   const bankTarget = bankPlan && (bankPlan.kind === 'move' ? names[inc.tier + 1] : trackCopy(t,bankPlan.track)[0]);
   // Read-only Clubhouse summary cues derived strictly from existing authority:
   // affordable trainer count (non-capped tracks only) and passive hourly rate.
@@ -396,7 +403,7 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
             <h2 className="inc2-title">{names[inc.tier] ?? names[0]}</h2>
           </>}
         </div>
-        {lifestyleB && moveChoice ? <CollectBank prop={prop} state={state} plan={bankPlan} focusAfterCollect={followCollect} disabled={busy} available={available} compact={compact} t={t}/>
+        {lifestyleB && moveChoice ? <CollectBank prop={prop} state={state} plan={bankPlan} disabled={busy} available={available} compact={compact} t={t}/>
           : <button type="button" className="x2-btn is-gold is-small inc2-bank" data-testid="inc2-collect" disabled={busy || available < 1}
             onClick={() => act({ op: 'collect' })}
             title={formatCashCents(available)}
@@ -524,7 +531,7 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
             ? maxAlternate && maxAlternate === alternate ? maxNote : `inc2-buy-note-${k}`
             : undefined;
           return (
-            <li key={k} className={'inc2-track' + (full ? ' is-full' : '')} data-testid={`inc2-track-${k}`}>
+            <li key={k} className={'inc2-track' + (full ? ' is-full' : '')} data-testid={`inc2-track-${k}`} tabIndex={moveChoice && lifestyleB ? -1 : undefined}>
               <div className="inc2-track-top">
                 <Icon size={18} aria-hidden="true" />
                 <div className="inc2-track-name">
@@ -608,7 +615,7 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
             </button>}
       </div>}
 
-      <div className={'inc2-move' + (move !== null ? ' is-ready' : '')} data-testid="inc2-move-row">
+      <div className={'inc2-move' + (move !== null ? ' is-ready' : '')} data-testid="inc2-move-row" tabIndex={moveChoice && lifestyleB ? -1 : undefined}>
         {move !== null
           ? <button type="button" className="x2-btn is-gold" data-testid="inc2-move" disabled={busy || move > cashCents} onClick={() => {
               if (moveChoice && movePreparation?.phase === 'hold') movePreparation.relocate();
