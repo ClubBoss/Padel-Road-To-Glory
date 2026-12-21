@@ -320,11 +320,11 @@ function hasElementTraining(save: { earth?: { id?: unknown }; rpg?: { claimedTra
 export const hasRawElementTraining=(raw:string)=>hasElementTraining(rawPayload(raw));
 
 export const hasRawEquipmentMastery=(raw:string)=>{const parsed=rawPayload(raw);
-  return [rawPayload(parsed?.delta),rawPayload(parsed?.result?.preparation)].some(x=>['equipmentMastery','outfitStyles'].some(mark => Object.hasOwn(x?.archive??{},mark)));
+  return [rawPayload(parsed?.delta),rawPayload(parsed?.result?.preparation)].some(x=>['equipmentMastery','outfitStyles','outfitPacing'].some(mark => Object.hasOwn(x?.archive??{},mark)));
 };
 
 export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCrownMastery = false, allowA633Career = false,
-  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false): CandidateSave | null {
+  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false): CandidateSave | null {
   try {
     const { payload, checksum } = JSON.parse(raw);
     if (typeof payload !== 'string' || computeChecksum(payload) !== checksum) return null;
@@ -349,6 +349,9 @@ export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCr
     const archiveInPreparation = rawPayload(result?.source==='live'?result.preparation:undefined)?.archive;
     const masteryInPreparation=Boolean(archiveInPreparation?.equipmentMastery);
     const outfitStyleActive = profileActive && allowOutfitStyles;
+    const outfitPacingActive = outfitStyleActive && allowOutfitPacing;
+    if (Boolean(delta?.archive?.outfitPacing) !== outfitPacingActive ||
+        (result?.source === 'live' && (archiveInPreparation?.outfitPacing === 1) !== outfitPacingActive)) return null;
     if (Boolean(delta?.archive?.outfitStyles) !== outfitStyleActive ||
         (result?.source === 'live' && (archiveInPreparation?.outfitStyles === 1) !== outfitStyleActive)) return null;
     if(Boolean(delta?.archive?.equipmentMastery)!==profileActive || (result?.source==='live' && masteryInPreparation!==profileActive) ||

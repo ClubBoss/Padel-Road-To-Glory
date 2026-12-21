@@ -1,5 +1,5 @@
 import { EquipmentMasteryPanel } from '../bplus/EquipmentMasteryPanel';
-import { equipmentMasteryEnabled, EQUIPMENT_MASTERY_DB_SUFFIX, outfitStylesEnabled, OUTFIT_STYLES_DB_SUFFIX } from '../bplus/equipmentMastery';
+import { equipmentMasteryEnabled, EQUIPMENT_MASTERY_DB_SUFFIX, outfitStylesEnabled, OUTFIT_STYLES_DB_SUFFIX, outfitPacingEnabled, OUTFIT_PACING_DB_SUFFIX } from '../bplus/equipmentMastery';
 import { ELEMENT_TRAINING_DB_SUFFIX,ELEMENT_TRAINING_FLAG, elementTrainingEnabled } from '../talentV03/elementTrainingFlag';
 import { A633_CAREER_FLAG, a633CareerEnabled } from '../livePractice/a633Career';
 import { athleteDisplayNameKey, athleteKitColorKey, readAthleteDisplayName, readAthleteKitColor } from '../waveX2/athleteDisplayName';
@@ -135,7 +135,8 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   const [equipmentMastery]=useState(()=>crownMastery && !a633Career && !elementTraining && equipmentMasteryEnabled(
     location.pathname,location.hostname,new URLSearchParams(location.search)));
   const [outfitStyles] = useState(() => equipmentMastery && outfitStylesEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)));
-  const db = baseDb + (elementTraining ? ELEMENT_TRAINING_DB_SUFFIX : '') + (equipmentMastery ? EQUIPMENT_MASTERY_DB_SUFFIX : '') + (outfitStyles ? OUTFIT_STYLES_DB_SUFFIX : '');
+  const [outfitPacing] = useState(() => outfitStyles && outfitPacingEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)));
+  const db = baseDb + (elementTraining ? ELEMENT_TRAINING_DB_SUFFIX : '') + (equipmentMastery ? EQUIPMENT_MASTERY_DB_SUFFIX : '') + (outfitStyles ? OUTFIT_STYLES_DB_SUFFIX : '') + (outfitPacing ? OUTFIT_PACING_DB_SUFFIX : '');
   const receiptKey = db + ':pending-receipt';
   const [sessionPace] = useState(() => {
     const route = new URLSearchParams(location.search);
@@ -148,7 +149,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   const [signedTrial] = useState(() => !liveChangeover && finishEnabled && inc2V2 &&
     clubhouseUxEnabled(location.pathname,new URLSearchParams(location.search),playtest) &&
     trialResultEnabled(location.pathname,location.search));
-  const [career] = useState(() => new CandidateCareer(new IdbAuthority(db), convergence, closure, inc2 ? incExtension(inc2Ladder(), inc2V2 ? 2 : 1) : undefined, talent3 && inc2V2, athletePlan, { crownSeries: clubSeries, liveChangeover, signedTrial, heroMasteryV1, rivalPlacementV1, racketChoiceV1, integratedRpgV1, integratedDepthPilot, staminaCareer, crownMastery, a633Career, elementTrainingV1:elementTraining,equipmentMastery,outfitStyles }));
+  const [career] = useState(() => new CandidateCareer(new IdbAuthority(db), convergence, closure, inc2 ? incExtension(inc2Ladder(), inc2V2 ? 2 : 1) : undefined, talent3 && inc2V2, athletePlan, { crownSeries: clubSeries, liveChangeover, signedTrial, heroMasteryV1, rivalPlacementV1, racketChoiceV1, integratedRpgV1, integratedDepthPilot, staminaCareer, crownMastery, a633Career, elementTrainingV1:elementTraining,equipmentMastery,outfitStyles,outfitPacing }));
   const [snapshot, setSnapshot] = useState<CandidateSnapshot>();
   // The view projects committed snapshots. Only the current authority revision can issue a write.
   const latest = useRef<CandidateSnapshot | undefined>(undefined);

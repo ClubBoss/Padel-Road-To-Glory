@@ -233,6 +233,18 @@ describe('exact local career artifact preview', () => {
     expect(cli(args).stderr).toMatch(/requires --preview/);
   });
 
+  it('isolates the outfit pacing pilot from all existing review URLs', () => {
+    const base = {profile:'full', staminaCareer:true, careerMastery:true, closedAlpha:true, equipmentMastery:true, outfitStyles:true};
+    expect(localCareerUrl(base).searchParams.has('outfitPacing1')).toBe(false);
+    expect(() => localCareerUrl({...base,outfitStyles:false,outfitPacing:true})).toThrow(/outfit-styles/);
+    const args = ['--profile=full','--stamina-career','--career-mastery','--closed-alpha','--equipment-mastery','--outfit-styles','--outfit-pacing'];
+    const run = cli([...args,'--preview',`--html-sha256=${exactHash}`]);
+    expect(run.status,run.stderr).toBe(0);
+    expect(run.stdout).toContain(localCareerUrl({...base,outfitPacing:true,port:5935}).href);
+    expect(run.stdout).toContain('Isolated Outfit Pacing test');
+    expect(cli(args).stderr).toMatch(/requires --preview/);
+  });
+
   it('starts element training only on its isolated exact local career preview', () => {
     const baseline={port:5500,profile:'full',staminaCareer:true,careerMastery:true};
     const flags=['--profile=full','--stamina-career','--career-mastery','--port=5500','--element-training'];

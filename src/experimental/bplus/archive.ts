@@ -50,7 +50,7 @@ export const archiveTier = (cleared: number) => ARCHIVE_TIERS[Math.min(cleared, 
 
 export type ArchiveRequest = { kind: 'sport' } | { kind: 'focus'; slot: ArchiveSlot };
 type CaseSource = ArchiveRequest | { kind: 'earned'; milestone: string };
-type Draw = { id: ModelId; duplicate: boolean; protection?: 'slot' | 'dry' | 'focus' };
+type Draw = { id: ModelId; duplicate: boolean; protection?: 'slot' | 'dry' | 'focus' | 'apparel' };
 export type ArchiveCase = CaseSource & {
   seq: number;
   tier: ArchiveTier;
@@ -67,6 +67,7 @@ export interface ArchiveProgress {
   racketChoiceV1?: RacketChoiceV1;
   equipmentMastery?: 1;
   outfitStyles?: 1;
+  outfitPacing?: 1;
   ppHalf: number;
   carryHalf: number;
   // Stable candidate only: one compact eligibility bit per actually settled set.
@@ -131,16 +132,26 @@ function settleCase(p: ArchiveProgress, seed: number, source: CaseSource, tier: 
   const ppRoll = rng.nextInt(0, 100);
   let first = natural;
   let protection: Draw['protection'];
+  const apparel = slot !== 'racket' && slot !== 'overgrip';
+  const paceApparel = p.outfitPacing === 1 && apparel && source.kind !== 'focus';
+  const unownedApparel = (want: typeof ARCHIVE_GRADES[number]) => ARCHIVE_MODELS.filter(model =>
+    model.tier === tier && model.grade === want && model.slot !== 'racket' && model.slot !== 'overgrip' && !owned.has(model.id));
   if (grade !== 'legendary' && owned.has(first)) {
     const missingSlots = ARCHIVE_SLOTS.filter(candidate => !p.owned.some(id => archiveModel(id).slot === candidate));
     if (missingSlots.length) {
       first = `${tier}:${missingSlots[rng.nextInt(0, missingSlots.length)]!}:common`;
       protection = 'slot';
+    } else if (paceApparel && unownedApparel(grade).length > 0) {
+      const missing = unownedApparel(grade);
+      first = missing[rng.nextInt(0, missing.length)]!.id;
+      protection = 'apparel';
     } else if ((p.dry[tier] ?? 0) >= 2) {
       const eligible = ARCHIVE_MODELS.filter(model => model.tier === tier && model.grade !== 'legendary' && !owned.has(model.id));
-      if (eligible.length) {
-        first = eligible[rng.nextInt(0, eligible.length)]!.id;
-        protection = 'dry';
+      const pacing = paceApparel ? (['common','rare','epic'] as const).map(unownedApparel).find(items => items.length > 0) : undefined;
+      const choices = pacing ?? eligible;
+      if (choices.length) {
+        first = choices[rng.nextInt(0, choices.length)]!.id;
+        protection = pacing ? 'apparel' : 'dry';
       }
     }
   }
@@ -222,11 +233,11 @@ export function equipArchiveModel(s: DeltaState, id: ModelId, revision: number):
   return { ...s, archive: { ...p, revision: revision + 1, equipped: { ...p.equipped, [slot]: id } } };
 }
 
-export function initEquipmentMastery(s:DeltaState, outfitStyles = false):DeltaState {
+export function initEquipmentMastery(s:DeltaState, outfitStyles = false, outfitPacing = false):DeltaState {
   const p=s.archive;
   // The profile arms only during fresh career construction before any draw.
   return !p || p.mode!=='sport-stable' || s.matchSeq!==0 || s.txSeq!==0 || s.draft || p.cases.length || p.equipmentMastery
-    ? s : {...s,archive:{...p,equipmentMastery:1,...(outfitStyles?{outfitStyles:1 as const}:{})}};
+    ? s : {...s,archive:{...p,equipmentMastery:1,...(outfitStyles?{outfitStyles:1 as const,...(outfitPacing?{outfitPacing:1 as const}:{})}:{})}};
 }
 
 function nativeMilestones(s: DeltaState): Set<string> {
@@ -271,10 +282,11 @@ export function validArchive(s: DeltaState): boolean {
   const prov = s.athlete.economy.legacyProvenance;
   let replay = freshArchive(p.mode);
   const mastery=p.equipmentMastery;
+  if (p.outfitPacing !== undefined && (p.outfitPacing !== 1 || p.outfitStyles !== 1)) return false;
   if (p.outfitStyles !== undefined && (p.outfitStyles !== 1 || mastery !== 1)) return false;
   if(mastery!==undefined){
     if(mastery!==1 || p.mode!=='sport-stable' || !isExpandedLedger(s.athlete.economy) || prov) return false;
-    replay={...replay,equipmentMastery:1};
+    replay={...replay,equipmentMastery:1,...(p.outfitPacing === 1 ? {outfitPacing:1 as const}:{})};
   }
   let seq = 0;
   let cleared = 0;

@@ -2,6 +2,7 @@ import type { PrimaryAxes } from '../../core/types';
 import type { ArchiveCase, ArchiveLoadout, ArchiveProgress, ArchiveTier, ModelId } from './archive';
 
 export const EQUIPMENT_MASTERY_DB_SUFFIX = '_equipment_mastery_auto_test_v1';
+export const OUTFIT_PACING_DB_SUFFIX = '_outfit_pacing_alpha_v1';
 export const OUTFIT_STYLES_DB_SUFFIX = '_outfit_styles_alpha_v1';
 export const EQUIPMENT_MASTERY_THRESHOLDS = [0,1,3,6,10] as const;
 const RATES = [0,4,7,9,10] as const;
@@ -13,6 +14,9 @@ export function equipmentMasteryEnabled(path:string,host:string,query:URLSearchP
 export function outfitStylesEnabled(path:string,host:string,query:URLSearchParams) {
   return equipmentMasteryEnabled(path,host,query) && ['closedAlpha1','world7','career8','outfitStyles1'].every(flag =>
     query.getAll(flag).length===1 && query.get(flag)==='1');
+}
+export function outfitPacingEnabled(path:string,host:string,query:URLSearchParams) {
+  return outfitStylesEnabled(path,host,query) && query.getAll('outfitPacing1').length === 1 && query.get('outfitPacing1') === '1';
 }
 export function masteryChest(tier:ArchiveTier,earned:boolean,roll:number):ChestReceipt {
   return {version:1,
