@@ -67,7 +67,7 @@ interface LivingResultProps {
   newPoint?: boolean;
   canSpendDevelopmentPoint?: boolean;
   bankedWinDevelopmentRival?: string;
-  firstGlassPractice?: {rival:string; prepare:(keyboard:boolean)=>boolean};
+  firstGlassPractice?: {rival:string; prepare:()=>boolean};
   firstWinFreeTraining?: { rival: string; open: (keyboard: boolean) => void };
   trainerInvestment?: ResultTrainerInvestment & { rival: string; open: (keyboard: boolean) => void };
   onDevelopment?: () => void;
@@ -157,21 +157,21 @@ function LateTacticalDetail({facts,actions,ru,t}: {
 }
 
 function FirstGlassPractice({ next, t, ru }: {next:NonNullable<LivingResultProps['firstGlassPractice']>;t:T;ru:boolean}){
-  const [drill,setDrill]=useState<{fixture:ReturnType<typeof stageSetup>;keyboard:boolean}>();
+  const [drill,setDrill]=useState<ReturnType<typeof stageSetup>>();
   const opener=useRef<HTMLButtonElement>(null);
   const cancel=()=>{setDrill(undefined);requestAnimationFrame(()=>opener.current?.focus({preventScroll:true}));};
   return <section className="living-result-note" data-testid="result-first-glass-lesson">
     <p>{t('You returned a ball off the glass in this set. Try the same kind of shot on a practice feed.',
       'В этом сете вы сыграли мяч после отскока от стекла. Попробуйте такой удар на тренировке.')}</p>
     <button ref={opener} type="button" className="x2-btn is-quiet" style={{minHeight:44}}
-      data-testid="result-first-glass-practice" onClick={event=>{
+      data-testid="result-first-glass-practice" onClick={()=>{
         const base=stageSetup('intermediate');
-        setDrill({fixture:{...base,builds:physicalBuildsV1(base.setup)},keyboard:event.detail===0});
+        setDrill({...base,builds:physicalBuildsV1(base.setup)});
       }}>{t('Try a glass return','Попробовать удар от стекла')}</button>
-    {drill && <OwnWarmupDialog loaded={drill.fixture} locale={ru?'ru':'en'} contactDrill="glass"
+    {drill && <OwnWarmupDialog loaded={drill} locale={ru?'ru':'en'} contactDrill="glass"
       notice={t(`Standard practice feed, not a replay. No rewards. Back to Matchday prepares vs ${next.rival} without starting a match.`,
         `Стандартная тренировка, не повтор очка. Без наград. Назад к подготовке: ${next.rival}; матч не начнётся.`)}
-      cancel={cancel} close={()=>{if (!next.prepare(drill.keyboard)) cancel(); else setDrill(undefined);}} />}
+      cancel={cancel} close={()=>{if (!next.prepare()) cancel(); else setDrill(undefined);}} />}
   </section>;
 }
 

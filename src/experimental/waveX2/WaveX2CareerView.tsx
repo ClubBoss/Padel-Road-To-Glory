@@ -2802,14 +2802,15 @@ export function WaveX2CareerView({
       )}
       {living && resultB && !blockedReceipt && showReward && rewardInfo && (
         <LivingResult athleteDisplayName={athleteName.value} athleteKitColor={athleteKit.value} clubhouse={clubhouse} cupAvailableAfterCrown={Boolean(convergence?.cup && !onReopen && !problemText)} preserveLossTraining={incremental?.inc.version === INC_VERSION_V2} explainRewardSource={Boolean(incremental)} conciseLossResult={conciseLossResult} premium2={premium2} experience={experience} newPoint={newPoint && Boolean(convergence)}
-          firstGlassPractice={firstGlassTarget ? {rival:firstGlassTarget.rival, prepare:keyboard=>{
+          firstGlassPractice={firstGlassTarget ? {rival:firstGlassTarget.rival, prepare:()=>{
             const target=getFirstGlassTarget();
             if (!target || !sameOrdinaryLivePreparation(firstGlassTarget,target)) return false;
             setPlan(target.plan ?? 'balanced');
             if (courtSideEnabled) setCourtSide(target.side);
             rememberPreparation(target);
             onDismissReward();
-            goFromControl('matchday',keyboard);
+            // The result opener is removed with the dialog; always land on the new route.
+            goFromControl('matchday',true);
             return true;
           }} : undefined}
           firstWinFreeTraining={lifestyleB && contextualDrill && nextTrainingUx && completeRpg &&
