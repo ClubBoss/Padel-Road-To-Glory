@@ -16,7 +16,7 @@ import { kitWarmup } from './kitWarmup';
 import type { KitFitting } from './kitFitting';
 import { activeTourBrief } from './activeTourBrief';
 import { tourFormatBrief } from './tourFormatBrief';
-import { d23RivalProfileBrief } from '../livePractice/d23RivalAdapter';
+import { d23RivalPolicyForOrdinaryLive, d23RivalProfileBrief } from '../livePractice/d23RivalAdapter';
 import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
 import { partnerMatchupFit } from './partnerMatchupFit';
 import { matchupRead } from './matchupRead';
@@ -391,7 +391,9 @@ export function WaveX2Matchday({
         : t('You can play this set, but a win with this plan won’t count toward the Styles Tour.',
           'Сыграть можно, но победа с этим планом не засчитается в Тур стилей.')
     : undefined;
-  const rivalProfileBrief = integratedSporting && pairPlan && !draft && !isTitle && !arenaEvent && !tour && !selection.elite ? d23RivalProfileBrief(rivalName, t) : undefined;
+  const rivalPolicy = integratedSporting && pairPlan && !draft && !isTitle && !arenaEvent && !tour && !selection.elite
+    ? d23RivalPolicyForOrdinaryLive({frontierIndex:frontier.index, rivalName, champion:false}, true) : undefined;
+  const rivalProfileBrief = rivalPolicy ? d23RivalProfileBrief(rivalName, t) : undefined;
   const baseOtherPlan = pairPlan ? (pairPlan.rivalStyle === 'defensive'
     ? t(`${rivalName} tend to set up deeper.`, `${rivalName} чаще располагаются в глубине.`)
     : pairPlan.rivalStyle === 'attacking'
@@ -701,7 +703,7 @@ export function WaveX2Matchday({
           <strong>{t('Your pair', 'Ваша пара')}:</strong> {LIVE_PLAN_HINT[lang][displayPlan]}<br />
           <span data-testid="wx-live-pair-style">{otherPlan}</span>
           {prepRead && <><br /><span data-testid="wx-live-pair-strengths">{prepRead}</span></>}
-          <br /><strong>{t('Watch the rally', 'В розыгрыше')}:</strong> <span data-testid="wx-live-matchup-read">{matchupRead(displayPlan, freshMatchup.rivalStyle, t, rivalProfileBrief ? rivalName : undefined)}</span>
+          <br /><strong>{t('Watch the rally', 'В розыгрыше')}:</strong> <span data-testid="wx-live-matchup-read">{matchupRead(displayPlan, freshMatchup.rivalStyle, t, rivalPolicy)}</span>
           {quickRecall && <><br /><span data-testid="wx-live-quick-recall">
             {t(`Last Quick set: lost ${quickRecall.score} · ${PLAN_LABELS[lang][quickRecall.tactic]}.`,
               `Последний быстрый сет: поражение ${quickRecall.score} · ${PLAN_LABELS[lang][quickRecall.tactic]}.`)}{' '}

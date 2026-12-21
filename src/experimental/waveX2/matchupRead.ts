@@ -1,13 +1,13 @@
 import type { MatchPlan } from '../../core/match/rallyTrace';
-import { d23RivalProfilePair } from '../livePractice/d23RivalAdapter';
+import { readOpponentPolicyV1 } from '../livePractice/opponentPolicyV1';
 import type { livePairPlan } from './livePairPlan';
 import type { T } from './waveX2Model';
 
 type PairPlan = NonNullable<ReturnType<typeof livePairPlan>>;
 
-/** A rally to look for, not a recommendation or a predicted point outcome. */
-export function matchupRead(plan: MatchPlan, rival: PairPlan['rivalStyle'], t: T, rivalName?: string) {
-  const pair = rivalName ? d23RivalProfilePair(rivalName) : undefined;
+/** A rally to look for in ordered ordinary opponent policy data, never a predicted outcome. */
+export function rivalPolicyRallyRead(plan: MatchPlan, policy: unknown, t: T): string | undefined {
+  const pair = readOpponentPolicyV1(policy)?.far;
   if (pair && (pair[0] !== 'all_rounder' || pair[1] !== 'all_rounder')) {
     const hasLob = pair.includes('lob_specialist');
     const hasNet = pair.includes('net_attacker');
@@ -70,6 +70,24 @@ export function matchupRead(plan: MatchPlan, rival: PairPlan['rivalStyle'], t: T
       );
     }
   }
+}
+
+export function rivalOpeningComparison(current: MatchPlan, policy: unknown, t: T, unavailable?: MatchPlan) {
+  const currentCue = rivalPolicyRallyRead(current,policy,t);
+  if (!currentCue) return;
+  const alternates: readonly MatchPlan[] = current === 'net_pressure' ? ['patient_defense','balanced']
+    : current === 'patient_defense' ? ['net_pressure','balanced'] : ['net_pressure','patient_defense'];
+  for (const plan of alternates) {
+    if (plan === unavailable) continue;
+    const cue = rivalPolicyRallyRead(plan,policy,t);
+    if (cue && cue !== currentCue) return {plan,cue};
+  }
+}
+
+/** Keep the generic read when no authoritative ordinary role cue applies. */
+export function matchupRead(plan: MatchPlan, rival: PairPlan['rivalStyle'], t: T, policy?: unknown) {
+  const cue = rivalPolicyRallyRead(plan,policy,t);
+  if (cue) return cue;
   if (plan === 'net_pressure') {
     if (rival === 'defensive') return t('Watch the first lob: can your pair hold the net without leaving the back open?', 'Следите за первой свечой: удержит ли пара сетку, не оставляя заднюю линию открытой?');
     if (rival === 'attacking') return t('Both pairs look to come forward. Watch who takes the middle when space gets tight.', 'Обе пары идут вперёд. Смотрите, кто забирает центр, когда места мало.');

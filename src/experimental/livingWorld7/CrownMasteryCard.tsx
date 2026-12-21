@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import type { OpponentPolicyV1 } from '../livePractice/opponentPolicyV1';
+import { rivalOpeningComparison, rivalPolicyRallyRead } from '../waveX2/matchupRead';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import { level, thresholds, type RpgState } from '../../lib/legacies/progression';
 import { liveSpecializationOption } from '../talentV03/liveSpecialization';
@@ -8,15 +10,10 @@ import type { T } from '../waveX2/waveX2Model';
 import { CROWN_SERIES_RIVALS } from './postCrownSeries';
 import { suggestedCrownPlan, type CrownMastery, type CrownMasteryRound } from './crownMastery';
 
-const preparationCue = (rival: string, t: T) => rival === CROWN_SERIES_RIVALS[0]
-  ? t('Bruno looks for overhead finishes; Alba attacks short volleys.',
-    'Бруно ищет шанс завершить розыгрыш сверху, Альба атакует короткими ударами с лёта.')
-  : t('Santi varies placement and height; Clara looks for overhead finishes.',
-    'Санти меняет направление и высоту ударов, Клара ищет шанс завершить розыгрыш сверху.');
-
-export function CrownMasteryCard({ book, available, ru, t, start, prepare, training, discipline }: {
+export function CrownMasteryCard({ book, available, ru, t, start, prepare, rivalPolicy, training, discipline }: {
   book?: CrownMastery; available: boolean; ru: boolean; t: T; start: () => void;
   prepare: (rival: string, plan: MatchPlan, side: 'left' | 'right' | undefined, keyboard: boolean) => void;
+  rivalPolicy?: (rival: string) => OpponentPolicyV1 | undefined;
   training?: { axis: (round:CrownMasteryRound) => 'agility'|'endurance'|undefined;
     open: (round:CrownMasteryRound, keyboard:boolean) => void };
   discipline?: {rpg:RpgState; prepare: (proof: CrownDisciplineProof, keyboard: boolean) => void;
@@ -40,13 +37,16 @@ export function CrownMasteryCard({ book, available, ru, t, start, prepare, train
         {CROWN_SERIES_RIVALS.map(rival => {
           const won = book.rounds.find(round => round.rival === rival);
           const plan = won?.plan ?? suggestedCrownPlan(rival,book.rounds[0]?.plan);
+          const policy = available ? rivalPolicy?.(rival) : undefined;
+          const cue = rivalPolicyRallyRead(plan,policy,t);
+          const comparison = rivalOpeningComparison(plan,policy,t,won ? undefined : book.rounds[0]?.plan);
           const drill=won && available ? training?.axis(won) : undefined;
           return <li key={rival} className="x2-inset">
             <strong>{rival}</strong>
-            <p className="x2-small">{won
-              ? t(`Won with ${tactic(plan)} · ${won.side ? 'received ' + won.side : 'default side'}`,
-                `Победный план: ${tactic(plan)} · ${won.side ? 'приём ' + (won.side === 'left' ? 'слева' : 'справа') : 'обычная сторона'}`)
-              : preparationCue(rival,t)}</p>
+            {won
+              ? <p className="x2-small">{t(`Won with ${tactic(plan)} · ${won.side ? 'received ' + won.side : 'default side'}`,
+                `Победный план: ${tactic(plan)} · ${won.side ? 'приём ' + (won.side === 'left' ? 'слева' : 'справа') : 'обычная сторона'}`)}</p>
+              : cue && <p className="x2-small">{cue}</p>}
             {won && (won.angle > 0 || won.rush > 0) && <p className="x2-small">
               {t('Equipped for that set:', 'Оснащено в том сете:')}{' '}
               {[won.angle ? t(`Soft Angle ${won.angle}`, `Мягкий угол ${won.angle}`) : '',
@@ -58,6 +58,11 @@ export function CrownMasteryCard({ book, available, ru, t, start, prepare, train
               {won ? (won.side ? t('Recall plan and side', 'Вернуть план и сторону') : t('Recall opening plan', 'Вернуть стартовый план'))
                 : t(`Prepare · ${tactic(plan)}`, `Подготовка · ${tactic(plan)}`)}
             </button>
+            {comparison && <button type="button" className="x2-btn is-quiet" style={{minHeight:44}}
+              data-testid="crown-mastery-compare-opening" data-rival={rival} data-plan={comparison.plan}
+              onClick={event => prepare(rival, comparison.plan, won?.side, event.detail === 0)}>
+              {t(`Compare opening · ${tactic(comparison.plan)}`, `Сравнить старт · ${tactic(comparison.plan)}`)}
+            </button>}
             {won && drill && training && <button type="button" className="x2-btn is-quiet" style={{minHeight:44}}
               data-testid="crown-mastery-train" data-rival={rival} data-axis={drill}
               onClick={event => training.open(won,event.detail===0)}>

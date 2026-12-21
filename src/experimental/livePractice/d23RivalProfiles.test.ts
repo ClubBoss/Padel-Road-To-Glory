@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { d23RivalProfileBrief, d23RivalProfilePair } from './d23RivalAdapter';
+import { d23RivalPolicyForOrdinaryLive, d23RivalProfileBrief, d23RivalProfilePair } from './d23RivalAdapter';
 import type { OpponentPolicyV1, OpponentProfileId } from './opponentPolicyV1';
 import {
   PracticePoint,
@@ -131,11 +131,11 @@ describe('D3 reusable 6-profile opponent behavior (RACKET_D23_RIVAL_PROFILES_V1)
     expect(d23RivalProfileBrief('Lina & Hugo', en)).toContain('smash');
     expect(d23RivalProfileBrief('Rafa & Bea', ru)).toContain('бандех');
 
-    const netVsNora = matchupRead('net_pressure', 'defensive', en, 'Nora & Sam');
-    const netVsLina = matchupRead('net_pressure', 'attacking', en, 'Lina & Hugo');
-    const defVsNora = matchupRead('patient_defense', 'defensive', en, 'Nora & Sam');
+    const netVsNora = matchupRead('net_pressure', 'defensive', en, d23RivalPolicyForOrdinaryLive({rivalName:'Nora & Sam',frontierIndex:0,champion:false},true));
+    const netVsLina = matchupRead('net_pressure', 'attacking', en, d23RivalPolicyForOrdinaryLive({rivalName:'Lina & Hugo',frontierIndex:1,champion:false},true));
+    const defVsNora = matchupRead('patient_defense', 'defensive', en, d23RivalPolicyForOrdinaryLive({rivalName:'Nora & Sam',frontierIndex:0,champion:false},true));
     expect(netVsNora).not.toBe(netVsLina);
     expect(netVsNora).not.toBe(defVsNora);
-    expect(matchupRead('net_pressure', 'balanced', ru, 'Rafa & Bea')).toContain('свеч');
+    expect(matchupRead('net_pressure', 'balanced', ru, d23RivalPolicyForOrdinaryLive({rivalName:'Rafa & Bea',frontierIndex:1,champion:false},true))).toContain('свеч');
   });
 });

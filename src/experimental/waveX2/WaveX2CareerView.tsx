@@ -5,7 +5,7 @@ import { firstResultGlassPreparation } from './firstResultGlassPractice';
 import { AthleteDisplayName, useAthleteDisplayName, useAthleteKitColor } from './AthleteDisplayNameEditor';
 import { athleteDisplayNameKey, athleteKitColorKey } from './athleteDisplayName';
 import { BASE_RACKET_V1, CONTROL_RACKET_V1, isRacketModelV2, type RacketModelChoiceV1 } from '../bplus/racketChoiceV1';
-import { d23RivalProfilePair } from '../livePractice/d23RivalAdapter';
+import { d23RivalPolicyForOrdinaryLive, d23RivalProfilePair } from '../livePractice/d23RivalAdapter';
 import { isNamedOrdinaryPair } from '../livePractice/heroMasteryV1';
 import { RacketChoicePanel } from './RacketChoicePanel';
 import { earnedRacketTrial, earnedRacketTrialEnabled } from './earnedRacketTrial';
@@ -2660,6 +2660,10 @@ export function WaveX2CareerView({
               ? <CrownMasteryCard t={t} ru={ru} book={crownMastery.book}
                   available={Boolean(crownMastery.available && postCrownLive && !disabled && !pendingPlay && !modal && preparationNamespace)}
                   start={crownMastery.start} prepare={prepareCrownMasteryRival}
+                  rivalPolicy={rivalName => d23RivalPolicyForOrdinaryLive(
+                    {frontierIndex:deltaFrontier(state).index,rivalName,champion:false},
+                    Boolean(developmentPreparationEnabled && postCrownLive && !state.draft && postCrownOrdinaryLivePair(state,rivalName)),
+                  )}
                   training={{axis: round=>reviewWinningTraining(round)?.axis,open:openWinningTraining}}
                   discipline={convergence ? {rpg:convergence.rpg,prepare:prepareCrownDiscipline,
                     review: keyboard=>goFromControl('athlete',keyboard,'talents'),
