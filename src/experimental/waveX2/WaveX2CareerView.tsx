@@ -370,7 +370,7 @@ export function WaveX2CareerView({
   const paceCommit = useRef<DeltaState | undefined>(undefined);
   const [focusSlot, setFocusSlot] = useState<ArchiveSlot | undefined>();
   const partnerDetour = useRef<PreparationTarget | undefined>(undefined);
-  const [gearReturn, setGearReturn] = useState<{ model: ModelId; career: number; seq: number; frontier: number; rival: string; champion: boolean; purchaseIndex?: number; purchaseReviewId?: number; keyboard?: boolean }>();
+  const [gearReturn, setGearReturn] = useState<{ model: ModelId; career: number; seq: number; frontier: number; rival: string; champion: boolean; titleLive?: true; purchaseIndex?: number; purchaseReviewId?: number; keyboard?: boolean }>();
   const quickBusy = useRef(false);
   const [glassKitReturn, setGlassKitReturn] = useState<{ target: PreparationTarget; fitting: KitFitting }>();
   const [choice, setChoice] = useState<MatchChoice>();
@@ -1768,7 +1768,7 @@ export function WaveX2CareerView({
     act: keyboard => goFromControl('matchday', keyboard) } : undefined;
   const reviewOwnedTitleGear = () => tab==='career' && canOpenCrownCollection && gearReady &&
     !openArena && !crownSeries?.book?.active && !state.sportResearch && !matchdayKitSaving &&
-    trainingMode==='live' && trainingTarget?.postCrownOrdinaryLive && trainingTarget.ordinaryName===trainingTarget.rivalName
+    trainingTarget?.postCrownOrdinaryLive && trainingTarget.ordinaryName===trainingTarget.rivalName
     ? crownTitleGear(state) : undefined;
   const ownedTitleGear = reviewOwnedTitleGear();
   const afterCrownTitleGear: ObjectiveCandidate | undefined = ownedTitleGear && {
@@ -1779,7 +1779,7 @@ export function WaveX2CareerView({
     act: keyboard => {
       if (matchdayKitWrite.current || quickBusy.current || !trainingTarget || reviewOwnedTitleGear()?.model!==ownedTitleGear.model) return;
       setGearReturn({model:ownedTitleGear.model, career:state.athlete.createdAtMs, seq:state.matchSeq,
-        frontier:state.cleared, rival:trainingTarget.rivalName, champion:false, keyboard});
+        frontier:state.cleared, rival:trainingTarget.rivalName, champion:false, titleLive:true, keyboard});
       setFocusSlot(archiveModel(ownedTitleGear.model).slot);
       goFromControl('athlete', keyboard, 'equipment');
     },
@@ -1818,12 +1818,15 @@ export function WaveX2CareerView({
     && !state.draft && !state.tour?.active
     && gearReturn.career === state.athlete.createdAtMs && gearReturn.seq === state.matchSeq && gearReturn.frontier === state.cleared
     && gearReturn.rival === trainingTarget.rivalName && gearReturn.champion === trainingTarget.champion
+    && (!gearReturn.titleLive || (trainingTarget.postCrownOrdinaryLive && trainingTarget.ordinaryName===trainingTarget.rivalName))
     && (gearReturn.purchaseIndex === undefined || purchasedKitReview(state, gearReturn.model) === gearReturn.purchaseIndex)
     && archiveModel(gearReturn.model).slot === focusSlot && state.archive?.owned.includes(gearReturn.model)
     ? gearReturn : undefined;
   const gearMatch = gearReady && gearReview
-    ? { model: gearReview.model, rival: gearReview.rival, mode: trainingMode, focusComparison: gearReview.keyboard, open: (keyboard: boolean) => {
-      if (trainingMode === 'live') openDevelopmentMatchday({ rivalName: gearReview.rival, champion: gearReview.champion }, trainingMode, keyboard);
+    ? { model: gearReview.model, rival: gearReview.rival, mode: gearReview.titleLive ? 'live' as const : trainingMode, focusComparison: gearReview.keyboard, open: (keyboard: boolean) => {
+      // Crown Matchday offers both ordinary Live and Quick. Return to the selected setup, not a new intent.
+      if (gearReview.titleLive) goFromControl('matchday', keyboard);
+      else if (trainingMode === 'live') openDevelopmentMatchday({ rivalName: gearReview.rival, champion: gearReview.champion }, trainingMode, keyboard);
       else goFromControl('matchday', keyboard);
     } }
     : undefined;
