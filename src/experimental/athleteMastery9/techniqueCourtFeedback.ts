@@ -1,0 +1,89 @@
+import type { TechniqueIdV1 } from './techniqueRegistryV1';
+import { RACKET_D23_STAMINA_TECHNIQUES } from '../livePractice/simulation';
+import { validTechniqueCareerSetup, type ScaleId, type SportingSetup } from '../livePractice/sportingSetup';
+import { ordinaryAppliedTechnique } from '../talentV03/ordinaryTechniqueContact';
+
+export type EvidencedTechniqueId =
+  | 'soft_angle'
+  | 'net_rush'
+  | 'flat_drive'
+  | 'overhead_finish'
+  | 'glass_counter';
+
+export interface TechniqueCourtCueMeta {
+  readonly id: EvidencedTechniqueId;
+  readonly element: 'water' | 'air' | 'fire' | 'fire_air' | 'air_earth';
+  readonly glyph: string;
+  readonly accent: string;
+  readonly enHint: string;
+  readonly ruHint: string;
+}
+
+const TECHNIQUE_CUE_META: Readonly<Record<EvidencedTechniqueId, TechniqueCourtCueMeta>> = {
+  soft_angle: {
+    id: 'soft_angle',
+    element: 'water',
+    glyph: '💧',
+    accent: '#67e8f9',
+    enHint: 'Short diagonal',
+    ruHint: 'Короткая диагональ',
+  },
+  net_rush: {
+    id: 'net_rush',
+    element: 'air',
+    glyph: '💨',
+    accent: '#86efac',
+    enHint: 'Front-corner volley',
+    ruHint: 'Угол у сетки',
+  },
+  flat_drive: {
+    id: 'flat_drive',
+    element: 'fire',
+    glyph: '🔥',
+    accent: '#fb923c',
+    enHint: 'Flat pace drive',
+    ruHint: 'Плоский драйв',
+  },
+  overhead_finish: {
+    id: 'overhead_finish',
+    element: 'fire_air',
+    glyph: '⚡',
+    accent: '#fde047',
+    enHint: 'Overhead smash',
+    ruHint: 'Добивание сверху',
+  },
+  glass_counter: {
+    id: 'glass_counter',
+    element: 'air_earth',
+    glyph: '🛡️',
+    accent: '#5eead4',
+    enHint: 'Deep glass counter',
+    ruHint: 'Контратака от стекла',
+  },
+};
+
+export function isEvidencedTechniqueId(id: TechniqueIdV1 | undefined): id is EvidencedTechniqueId {
+  return id !== undefined && Object.hasOwn(TECHNIQUE_CUE_META, id);
+}
+
+export function techniqueCourtCueMeta(id: TechniqueIdV1 | undefined): TechniqueCourtCueMeta | undefined {
+  return isEvidencedTechniqueId(id) ? TECHNIQUE_CUE_META[id] : undefined;
+}
+
+/**
+ * Strictly authoritative on-court technique cue resolver.
+ * Returns court cue metadata ONLY when the authoritative simulation event
+ * actually applied an admitted technique from the frozen ordinary Live loadout.
+ * Returns undefined on Manual shots, ordinary contacts, or opponent/partner hits.
+ */
+export function techniqueCourtFeedbackForEvent(
+  event: { kind: string; actor?: unknown; technique?: unknown; incoming?: unknown },
+  context: { ordinary: boolean; execution: unknown; setup?: SportingSetup; scale: ScaleId },
+): TechniqueCourtCueMeta | undefined {
+  const { ordinary, execution, setup, scale } = context;
+  if (!ordinary || execution !== RACKET_D23_STAMINA_TECHNIQUES ||
+      !setup || !validTechniqueCareerSetup(setup, scale) ||
+      typeof event.incoming !== 'number' || !Number.isFinite(event.incoming) || event.incoming <= 0) return;
+  const applied = ordinaryAppliedTechnique(event, setup);
+  return techniqueCourtCueMeta(applied);
+}

@@ -1,4 +1,4 @@
-import { ordinaryAppliedTechnique } from '../talentV03/ordinaryTechniqueContact';
+import { techniqueCourtCueMeta, techniqueCourtFeedbackForEvent } from '../athleteMastery9/techniqueCourtFeedback';
 import { ordinaryTechniqueName } from '../talentV03/ordinaryTechniqueCopy';
 import type { TechniqueIdV1 } from '../athleteMastery9/techniqueRegistryV1';
 import { careerLifeEnabled } from '../livingCareer8/lifeModel';
@@ -71,7 +71,7 @@ import { LiveSet } from './liveSet';
 import { PHYSICAL_COORDINATION_SCALE, executionForSetup, type ScaleId } from './sportingSetup';
 import { LocomotionTracker, resolveAll } from './locomotion';
 import { practiceFrame, type BallGuide, type ContactEvent } from './practiceFrame';
-import { reachOf, HOLDOUT_SCENARIOS, type ActorId, type Direction, type PracticeEvent, type Terminal, PointClosure, PracticePoint, replayPoint, RACKET_D23_RPG_V5, RACKET_POWER_V1, RACKET_UNIFIED_STAMINA_V1, RACKET_UNIFIED_STAMINA_V2, RACKET_V1, RACKET_HELD_V1, RACKET_PREP_B, RACKET_PREP_C, RACKET_CAPABILITY_V1, RACKET_COORDINATION_V1, RACKET_A633_LAB_V2, RACKET_SOFT_ANGLE_A1, isPreparation, SCENARIOS, STEP, STYLES, BUILD_PRESETS, type Authority, type Scenario, type ScenarioId, type Style, type Styles } from './simulation';
+import { reachOf, HOLDOUT_SCENARIOS, type ActorId, type Direction, type PracticeEvent, type Terminal, PointClosure, PracticePoint, replayPoint, RACKET_D23_RPG_V5, RACKET_D23_STAMINA_TECHNIQUES, RACKET_POWER_V1, RACKET_UNIFIED_STAMINA_V1, RACKET_UNIFIED_STAMINA_V2, RACKET_V1, RACKET_HELD_V1, RACKET_PREP_B, RACKET_PREP_C, RACKET_CAPABILITY_V1, RACKET_COORDINATION_V1, RACKET_A633_LAB_V2, RACKET_SOFT_ANGLE_A1, isPreparation, SCENARIOS, STEP, STYLES, BUILD_PRESETS, type Authority, type Scenario, type ScenarioId, type Style, type Styles } from './simulation';
 import { isDecisiveGlassReturn, pointFeedback } from '../waveX3/playtestFeedback';
 import type { Finish, PointResult } from './ball';
 import { ballOnsetContrastEnabled, continuousCourtPresentationEnabled, courtFeel, courtFeelEnabled, courtTone, wave1CourtReadabilityEnabled } from './courtFeel';
@@ -1088,11 +1088,18 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               update({ cue: undefined, cueTier: undefined });
             }
             // Authentic cues only: each comes from a real contact, never from presentation alone.
-            const applied = courtVenue ? ordinaryAppliedTechnique(event, disposable?.loaded.setup) : undefined;
-            if (applied) showCue('appliedTechnique', 85, undefined, undefined, undefined, applied);
+            const newTechniqueExecution = racketVersion === RACKET_D23_STAMINA_TECHNIQUES;
+            const applied = newTechniqueExecution ? techniqueCourtFeedbackForEvent(event, {
+              ordinary: Boolean(courtVenue && disposable?.unified && disposable.onFinish && !disposable.kind &&
+                disposable.loaded.source === 'career' && disposable.returnSurface !== 'cup'),
+              execution: racketVersion,
+              setup: disposable?.loaded.setup,
+              scale: disposable?.physicalScale ?? PHYSICAL_COORDINATION_SCALE,
+            }) : undefined;
+            if (applied) showCue('appliedTechnique', 85, undefined, undefined, undefined, applied.id);
             else if (event.actor === 'alex' && event.requested === 'pressure' && event.resolved !== 'pressure') showCue('downgrade', 95);
-            else if ((clubhouseHud || angleLabActive) && appliedSoftAngle(event)) showCue('softAngle', 85);
-            else if ((courtVenue || rushPractice) && appliedNetRush(event)) {
+            else if (!newTechniqueExecution && (clubhouseHud || angleLabActive) && appliedSoftAngle(event)) showCue('softAngle', 85);
+            else if (!newTechniqueExecution && (courtVenue || rushPractice) && appliedNetRush(event)) {
               showCue('netRush', 85);
               if (rushPractice) update({rushPracticeApplied:true});
             }
@@ -1454,6 +1461,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const moveSlowed = reachHeld && hud.a633MoveSlowed;
   const moveSlowedText = translated('Movement slowed', 'Движение замедлено');
   const pressureIntentInCopy = reachPrepCareer || heldAimAck || clubhousePressureCopy;
+  const appliedTechniqueMeta = hud.cue === 'appliedTechnique' ? techniqueCourtCueMeta(hud.appliedTechnique) : undefined;
   const holdAim = translated('Hold aim until contact', 'Держи прицел до удара');
   const swing = reachPrepTest
     ? translated('Tap to swing. Drag to prepare and aim. Return to center before the swing to cancel.',
@@ -1601,12 +1609,15 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               {moveSlowed && <span data-testid="a633-preparation-mobility"> · {moveSlowedText}</span>}</span>}
             {hud.phase === 'live' && priority === 'cue' && hud.cue && (
               <span className="live-practice-cue" data-tier={hud.cueTier ?? 'normal'} data-cue={(clubhouseHud || rushPractice) ? hud.cue : undefined}
+                data-technique={hud.cue === 'appliedTechnique' ? hud.appliedTechnique : undefined}
                 data-glass-actor={recoveryActor} data-shot-actor={shotCueActor}>{recoveryActor ? `${glassReturnName(loadedSetup,recoveryActor,translated)} · ${t.recovery}`
                   : shotCueActor ? `${glassReturnName(loadedSetup, shotCueActor, translated)} · ${t[hud.cue]}`
                   : hud.cue === 'partnerReturn' && exhibition?.names?.mateo
                     ? translated(`${exhibition.names.mateo} kept it in play`, `${exhibition.names.mateo}: мяч в игре`)
                     : hud.cue === 'appliedTechnique' && hud.appliedTechnique
-                      ? ordinaryTechniqueName(hud.appliedTechnique, locale === 'ru') : t[hud.cue]}</span>
+                      ? <>{ordinaryTechniqueName(hud.appliedTechnique, locale === 'ru')}
+                          {appliedTechniqueMeta && <span> · {locale === 'ru' ? appliedTechniqueMeta.ruHint : appliedTechniqueMeta.enHint}</span>}
+                        </> : t[hud.cue]}</span>
             )}
             {showRallyCounter && <span className="live-rally-pill" data-testid="live-rally-counter">
               {translated(`${hud.shots} shots`, `${hud.shots} уд.`)}
