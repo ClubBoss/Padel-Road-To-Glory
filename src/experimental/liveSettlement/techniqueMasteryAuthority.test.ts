@@ -9,7 +9,7 @@ import { CONVERGENCE_SCALE } from '../livePractice/sportingSetup';
 import { MemoryAuthority } from './authority';
 import type { ClaimRow } from './claims';
 import { CandidateCareer, type CandidateSnapshot } from './candidateCareer';
-import { decodeCandidate, encodeCandidate, validRpg } from './candidateSave';
+import { CANDIDATE_SLOT, decodeCandidate, encodeCandidate, validRpg } from './candidateSave';
 import { preparedLiveSetup } from './deltaAdapter';
 import { LiveMatchRecorder, verifyLiveRecord } from './record';
 
@@ -92,6 +92,20 @@ it('binds a real ordinary witness and one earned point into a frozen named Live 
     current=settled.after;
     expect(current.save.rpg?.techniqueOrdinaryMatch).toBe(first);
   }
+  // One earned career; keep gear, rival and side constant. An equally
+  // priced Air route reaches an actual frozen ordinary setup, not just labels.
+  const airStore=new MemoryAuthority();
+  await airStore.adopt(CANDIDATE_SLOT,current.row.payload);
+  const air=career(airStore,true);
+  for(const action of [{type:'allocate',axis:'agility'},{type:'allocate',axis:'agility'},
+    {type:'learn-technique-v1',id:'net_rush'},{type:'toggle-technique-v1',id:'net_rush'}] as const)
+    expect(await air.write(await air.open(),action)).toBe('applied');
+  const equippedAir=await air.open();
+  expect(await air.write(equippedAir,{type:'prepare',args:[false,'balanced']})).toBe('applied');
+  const airPrepared=await air.open();
+  const airSetup=preparedLiveSetup(airPrepared.save.delta,airPrepared.save.rpg)!;
+  expect(airSetup.techniqueLoadoutV1?.active).toEqual([{id:'net_rush',tier:1}]);
+
   for(let i=0;i<2;i++){
     expect(await game.write(current,{type:'allocate',axis:'power'})).toBe('applied');
     current=await game.open();
@@ -105,7 +119,14 @@ it('binds a real ordinary witness and one earned point into a frozen named Live 
   expect(await game.write(current,{type:'toggle-technique-v1',id:'flat_drive'})).toBe('applied');
   current=await game.open();
   expect(availableSp(current.save.rpg!)).toBe(before-1);
+  expect(availableSp(current.save.rpg!)).toBe(availableSp(equippedAir.save.rpg!));
+  expect(current.save.delta.archive?.equipped).toEqual(equippedAir.save.delta.archive?.equipped);
   const settled=await settle(current,[{id:'flat_drive',tier:1}]);
+  const fireSetup=settled.after.save.result?.source==='live'?settled.after.save.result.record.setup:undefined;
+  expect(fireSetup?.rivalName).toBe(airSetup.rivalName);
+  expect(fireSetup?.courtSideV1).toBe(airSetup.courtSideV1);
+  expect(fireSetup!.athletes[0]!.effective.power).toBeGreaterThan(airSetup.athletes[0]!.effective.power);
+  expect(fireSetup!.athletes[0]!.effective.agility).toBeLessThan(airSetup.athletes[0]!.effective.agility);
   expect(settled.after.save.rpg?.techniqueOrdinaryMatch).toBe(first);
   expect(await game.write(settled.after,{type:'toggle-technique-v1',id:'flat_drive'})).toBe('applied');
   const refunded=await game.open();
