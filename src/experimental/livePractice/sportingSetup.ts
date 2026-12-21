@@ -1,3 +1,4 @@
+import { validTechniqueLoadoutV1, type TechniqueLoadoutV1 } from '../athleteMastery9/techniqueRegistryV1';
 import { hasA633CareerMark } from './a633Career';
 import { hasStaminaCareerMark } from './unifiedStamina';
 import { POWER_RACKET_V2, CONTROL_RACKET_V2, hasLiveRacketVariantV1, isLiveRacketVariantV1, type LiveRacketVariantV1 } from '../bplus/racketChoiceV1';
@@ -13,7 +14,7 @@ import { physicalBuildsV1, physicalBuildsV2 } from './physicalV1';
 import { hasOpponentPolicyMark, readOpponentPolicyV1, type OpponentPolicyV1 } from './opponentPolicyV1';
 import { hasHeroMasteryMark, INTEGRATED_RPG_V1, INTEGRATED_RPG_V2, INTEGRATED_RPG_V3, INTEGRATED_RPG_V4, INTEGRATED_RPG_V5, isMasteredRpgMark, isCombinedRpgMark, isIntegratedRpgMark, isNamedOrdinaryPair, type HeroMasteryV1 } from './heroMasteryV1';
 import { isHeroTendency } from './d23RivalAdapter';
-import { RACKET_D23_STAMINA_A633_CAREER, RACKET_D23_STAMINA_FLAT_DRIVE, RACKET_D23_STAMINA_CAREER, RACKET_D23_RPG_V5, RACKET_D23_RPG_V4, RACKET_D23_RPG_V3, RACKET_D23_RPG_V2, RACKET_D23_RPG_V1, RACKET_D23_RIVAL_PLACEMENT_V1, RACKET_D23_HERO_SOFT_ANGLE_V1, RACKET_CONVERGENCE_V1, RACKET_COORDINATION_V1, RACKET_POWER_V1, type Build, type Builds, type Style, type Styles } from './simulation';
+import { matchesLegacyTechniqueBindings, RACKET_D23_STAMINA_A633_CAREER, RACKET_D23_STAMINA_FLAT_DRIVE, RACKET_D23_STAMINA_TECHNIQUES, RACKET_D23_STAMINA_CAREER, RACKET_D23_RPG_V5, RACKET_D23_RPG_V4, RACKET_D23_RPG_V3, RACKET_D23_RPG_V2, RACKET_D23_RPG_V1, RACKET_D23_RIVAL_PLACEMENT_V1, RACKET_D23_HERO_SOFT_ANGLE_V1, RACKET_CONVERGENCE_V1, RACKET_COORDINATION_V1, RACKET_POWER_V1, type Build, type Builds, type Style, type Styles } from './simulation';
 
 /**
  * Frozen sporting setup derived, read-only, from an existing career (B+ architecture):
@@ -58,6 +59,7 @@ export interface SportingSetup {
   readonly staminaCareerV1?: 1;
   readonly a633CareerV1?: 1;
   readonly flatDrivePilotV1?: 1;
+  readonly techniqueLoadoutV1?: TechniqueLoadoutV1;
   readonly heroMasteryV1?: HeroMasteryV1;
   readonly opponentPolicyV1?: OpponentPolicyV1;
   readonly progression?: Build["progression"];
@@ -140,7 +142,21 @@ export function validFlatDrivePilotSetup(setup: SportingSetup, scale: ScaleId): 
     (!carriesTechnique || progression?.flatDrive === 1 || progression?.flatDrive === 2 || progression?.flatDrive === 3);
 }
 
+export const hasTechniqueLoadoutV1 = (value: unknown): boolean =>
+  Boolean(value && typeof value === 'object' && Object.hasOwn(value, 'techniqueLoadoutV1'));
+
+export function validTechniqueCareerSetup(setup: SportingSetup, scale: ScaleId): boolean {
+  if (!hasTechniqueLoadoutV1(setup)) return true;
+  const { techniqueLoadoutV1: loadout, progression } = setup;
+  if (!validTechniqueLoadoutV1(loadout) || !progression || setup.staminaCareerV1 !== 1 ||
+      hasA633CareerMark(setup) || hasFlatDrivePilotMark(setup) || setup.heroMasteryV1 !== INTEGRATED_RPG_V5 ||
+      scale !== CONVERGENCE_SCALE || setup.champion !== false || setup.bo3Leg !== undefined ||
+      !readOpponentPolicyV1(setup.opponentPolicyV1) || !isNamedOrdinaryPair(setup.frontierIndex,setup.rivalName)) return false;
+  return matchesLegacyTechniqueBindings(progression,loadout);
+}
+
 export const validStaminaCareerSetup = (setup: SportingSetup, scale: ScaleId): boolean =>
+  validTechniqueCareerSetup(setup, scale) &&
   validFlatDrivePilotSetup(setup, scale) &&
   (!hasA633CareerMark(setup) || (setup.a633CareerV1 === 1 && setup.staminaCareerV1 === 1)) &&
   (!hasStaminaCareerMark(setup) || (setup.staminaCareerV1 === 1 && scale === CONVERGENCE_SCALE &&
@@ -149,7 +165,7 @@ export const validStaminaCareerSetup = (setup: SportingSetup, scale: ScaleId): b
     isNamedOrdinaryPair(setup.frontierIndex,setup.rivalName)));
 
 export const executionForSetup = (setup: SportingSetup, scale: ScaleId) =>
-  setup.staminaCareerV1 === 1 && validStaminaCareerSetup(setup,scale) ? setup.flatDrivePilotV1 === 1 ? RACKET_D23_STAMINA_FLAT_DRIVE : setup.a633CareerV1 === 1 ? RACKET_D23_STAMINA_A633_CAREER : RACKET_D23_STAMINA_CAREER :
+  setup.staminaCareerV1 === 1 && validStaminaCareerSetup(setup,scale) ? hasTechniqueLoadoutV1(setup) ? RACKET_D23_STAMINA_TECHNIQUES : setup.flatDrivePilotV1 === 1 ? RACKET_D23_STAMINA_FLAT_DRIVE : setup.a633CareerV1 === 1 ? RACKET_D23_STAMINA_A633_CAREER : RACKET_D23_STAMINA_CAREER :
   setup.heroMasteryV1 === INTEGRATED_RPG_V5 ? RACKET_D23_RPG_V5 :
   setup.heroMasteryV1 === INTEGRATED_RPG_V4 ? RACKET_D23_RPG_V4 : setup.heroMasteryV1 === INTEGRATED_RPG_V3 ? RACKET_D23_RPG_V3 : setup.heroMasteryV1 === INTEGRATED_RPG_V2 ? RACKET_D23_RPG_V2 : setup.heroMasteryV1 === INTEGRATED_RPG_V1 ? RACKET_D23_RPG_V1 : setup.heroMasteryV1 === 1 ? RACKET_D23_HERO_SOFT_ANGLE_V1
     : setup.opponentPolicyV1 ? RACKET_D23_RIVAL_PLACEMENT_V1 : physicalExecutionOf(scale);
@@ -205,15 +221,17 @@ export function setupBuilds(setup: SportingSetup, scale: ScaleId = 'pair-relativ
     validLiveRacketVariantSetup(setup,scale) ? (setup.racketVariantV1 === POWER_RACKET_V2 ? 'power'
       : setup.racketVariantV1 === CONTROL_RACKET_V2 ? 'control' : undefined) : undefined;
   const profile = racketProfileV2 ? {racketProfileV2} as const : {};
+  const techniqueLoadout = hasTechniqueLoadoutV1(setup)
+    ? {techniqueLoadoutV1:setup.techniqueLoadoutV1} : {};
   if (setup.courtSideV1 !== undefined) {
     if (scale !== CONVERGENCE_SCALE || setup.bo3Leg || !setup.progression ||
         (setup.courtSideV1 !== 'left' && setup.courtSideV1 !== 'right')) throw new Error('invalid Live formation');
     const b = physicalBuildsV1(setup);
-    return {...b, alex: {...b.alex!, progression: setup.progression, courtSideV1: setup.courtSideV1, ...profile}};
+    return {...b, alex: {...b.alex!, progression: setup.progression, courtSideV1: setup.courtSideV1, ...profile, ...techniqueLoadout}};
   }
   if(scale === CONVERGENCE_SCALE){
     const b=physicalBuildsV1(setup);
-    return setup.progression?{...b,alex:{...b.alex!,progression:setup.progression,...profile}}:b;
+    return setup.progression?{...b,alex:{...b.alex!,progression:setup.progression,...profile,...techniqueLoadout}}:b;
   }
   if (scale === PHYSICAL_COORDINATION_SCALE || scale === PHYSICAL_POWER_V1_SCALE) return physicalBuildsV1(setup);
   if (scale === PHYSICAL_PROGRESSION_SCALE || scale === PHYSICAL_POWER_V2_SCALE) return physicalBuildsV2(setup);

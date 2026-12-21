@@ -1,3 +1,4 @@
+import { validTechniqueLoadoutV1, type TechniqueIdV1, type TechniqueLoadoutV1 } from '../athleteMastery9/techniqueRegistryV1';
 import { rehearsalAngleDispersion } from './rehearsalAngleDispersion';
 import { advanceStamina, recoverStamina, staminaFatigue, staminaFatigueV2, fullStamina, type StaminaV1 } from './unifiedStamina';
 import { readOpponentPolicyV1, type OpponentPolicyV1 } from './opponentPolicyV1';
@@ -119,7 +120,8 @@ export const RACKET_D23_STAMINA_CAREER = 'racket-d23-rpg-stamina-1' as const;
 // Isolated local A633 ordinary Live only. Archived Stamina and lab identities are immutable.
 export const RACKET_D23_STAMINA_A633_CAREER = 'racket-d23-rpg-stamina-a633-1' as const;
 export const RACKET_D23_STAMINA_FLAT_DRIVE = 'racket-d23-rpg-stamina-flat-drive-1' as const;
-const isStaminaCareer = (v?: RacketVersion) => v === RACKET_D23_STAMINA_CAREER || v === RACKET_D23_STAMINA_A633_CAREER || v === RACKET_D23_STAMINA_FLAT_DRIVE;
+export const RACKET_D23_STAMINA_TECHNIQUES = 'racket-d23-rpg-stamina-techniques-1' as const;
+const isStaminaCareer = (v?: RacketVersion) => v === RACKET_D23_STAMINA_CAREER || v === RACKET_D23_STAMINA_A633_CAREER || v === RACKET_D23_STAMINA_FLAT_DRIVE || v === RACKET_D23_STAMINA_TECHNIQUES;
 const v5Features = (v?: RacketVersion) => v === RACKET_D23_RPG_V5 || isStaminaCareer(v);
 const isUnifiedStamina = (v?: RacketVersion) => v === RACKET_UNIFIED_STAMINA_V1 || v === RACKET_UNIFIED_STAMINA_V2 || isStaminaCareer(v);
 export const RACKET_CONVERGENCE_V1 = 'racket-convergence-v1' as const;
@@ -139,7 +141,7 @@ export const RACKET_D23_RPG_V4 = 'racket-d23-rpg-v4' as const;
 export const RACKET_D23_RPG_V5 = 'racket-d23-rpg-v5' as const;
 export const RACKET_D23_RPG_V3 = 'racket-d23-rpg-v3' as const;
 export const RACKET_D23_RIVAL_PROFILES_V1 = 'racket-d23-rival-profiles-v1' as const;
-export type RacketVersion = typeof RACKET_D23_STAMINA_FLAT_DRIVE | typeof RACKET_A633_LAB_V2 | typeof RACKET_A633_LAB_V1 | typeof RACKET_D23_STAMINA_A633_CAREER | typeof RACKET_D23_STAMINA_CAREER | typeof RACKET_UNIFIED_STAMINA_V2 | typeof RACKET_UNIFIED_STAMINA_V1 | typeof RACKET_D23_RPG_V5 | typeof RACKET_D23_RPG_V4 | typeof RACKET_D23_RPG_V3 | typeof RACKET_D23_RPG_V2 | typeof RACKET_D23_RIVAL_PROFILES_V1 | typeof RACKET_D23_RPG_V1 | typeof RACKET_D23_RIVAL_PLACEMENT_V1 | typeof RACKET_D23_HERO_SOFT_ANGLE_V1 | typeof RACKET_SOFT_ANGLE_A1 | typeof RACKET_CONVERGENCE_V1 | typeof RACKET_POWER_V1 | typeof RACKET_V1 | typeof RACKET_HELD_V1 | typeof RACKET_PREP_B | typeof RACKET_PREP_C | typeof RACKET_CAPABILITY_V1 | typeof RACKET_COORDINATION_V1;
+export type RacketVersion = typeof RACKET_D23_STAMINA_TECHNIQUES | typeof RACKET_D23_STAMINA_FLAT_DRIVE | typeof RACKET_A633_LAB_V2 | typeof RACKET_A633_LAB_V1 | typeof RACKET_D23_STAMINA_A633_CAREER | typeof RACKET_D23_STAMINA_CAREER | typeof RACKET_UNIFIED_STAMINA_V2 | typeof RACKET_UNIFIED_STAMINA_V1 | typeof RACKET_D23_RPG_V5 | typeof RACKET_D23_RPG_V4 | typeof RACKET_D23_RPG_V3 | typeof RACKET_D23_RPG_V2 | typeof RACKET_D23_RIVAL_PROFILES_V1 | typeof RACKET_D23_RPG_V1 | typeof RACKET_D23_RIVAL_PLACEMENT_V1 | typeof RACKET_D23_HERO_SOFT_ANGLE_V1 | typeof RACKET_SOFT_ANGLE_A1 | typeof RACKET_CONVERGENCE_V1 | typeof RACKET_POWER_V1 | typeof RACKET_V1 | typeof RACKET_HELD_V1 | typeof RACKET_PREP_B | typeof RACKET_PREP_C | typeof RACKET_CAPABILITY_V1 | typeof RACKET_COORDINATION_V1;
 export const isCapability = (v?: RacketVersion) => v === RACKET_CAPABILITY_V1 || isCoordination(v);
 const isA633Lab = (v?: RacketVersion) => v === RACKET_A633_LAB_V1 || v === RACKET_A633_LAB_V2;
 export const isCoordination = (v?: RacketVersion) => isA633Lab(v) || isUnifiedStamina(v) || v === RACKET_D23_RPG_V5 || v === RACKET_D23_RPG_V4 || v === RACKET_D23_RPG_V3 || v === RACKET_D23_RPG_V2 || v === RACKET_D23_RIVAL_PROFILES_V1 || v === RACKET_D23_RPG_V1 || v === RACKET_D23_RIVAL_PLACEMENT_V1 || v === RACKET_D23_HERO_SOFT_ANGLE_V1 || v === RACKET_SOFT_ANGLE_A1 || v === RACKET_CONVERGENCE_V1 || v === RACKET_COORDINATION_V1 || v === RACKET_POWER_V1;
@@ -159,7 +161,7 @@ export type Gesture = 'pressure' | 'finesse' | 'placed';
 /** Match axes on the kernel scale (1-10, 5 neutral). `sync` is the partner's pair chemistry (0-100), read only for the second athlete of a pair. */
 /** Integrated RPG v3 only. Tier 1 is absent; each tier is frozen at preparation from permanent ranks. */
 export type RpgMasteryV3 = { readonly angle?: 2 | 3; readonly rush?: 2 | 3 };
-export interface Build { racketProfileV2?: 'power' | 'control'; courtSideV1?: 'left' | 'right'; progression?: { endurance:number; angle:boolean; tendency?: HeroTendency; mastery?: RpgMasteryV3; flatDrive?: 1 | 2 | 3 }; power: number; agility: number; control: number; sync?: number; contextual?: ContextualBuild }
+export interface Build { techniqueLoadoutV1?: TechniqueLoadoutV1; racketProfileV2?: 'power' | 'control'; courtSideV1?: 'left' | 'right'; progression?: { endurance:number; angle:boolean; tendency?: HeroTendency; mastery?: RpgMasteryV3; flatDrive?: 1 | 2 | 3 }; power: number; agility: number; control: number; sync?: number; contextual?: ContextualBuild }
 export const NEUTRAL_BUILD: Build = { power: 5, agility: 5, control: 5 };
 export const BUILD_PRESETS = {
   balanced: { power: 5, agility: 5, control: 5 },
@@ -168,6 +170,15 @@ export const BUILD_PRESETS = {
   control: { power: 4, agility: 3, control: 8 },
 } as const satisfies Record<string, Build>;
 export type Builds = Partial<Record<ActorId, Build>>;
+/** Existing Angle and Rush execution remains the same; the shared tape may not disagree. */
+export function matchesLegacyTechniqueBindings(progression:Build['progression'],loadout:TechniqueLoadoutV1):boolean {
+  if (!progression || Object.hasOwn(progression,'flatDrive')) return false;
+  const angle = loadout.active.find(x=>x.id==='soft_angle');
+  const rush = loadout.active.find(x=>x.id==='net_rush');
+  return (angle?.tier ?? 0) === (progression.angle ? progression.mastery?.angle ?? 1 : 0) &&
+    (rush?.tier ?? 0) === (progression.tendency === 'net_attacker' ? progression.mastery?.rush ?? 1 : 0);
+}
+
 /** Kernel attribute scale: practice builds use 1-10 (5 neutral); career-derived builds may extend to -2.5..12.5 so late-career gaps are not clamped away. */
 const axis = (v: number) => (Math.max(-2.5, Math.min(12.5, v)) - 5) / 5;
 /** Exertion in a point, 0..1: metres run over FATIGUE_METERS, softened by Agility. */
@@ -234,7 +245,7 @@ export interface Athlete extends Direction {
 export interface Terminal { kind: 'winner' | 'unforced_error' | 'forced_error' | 'service_fault'; actor: ActorId; team: Team; action: AthleteActionKind }
 export type PracticeEvent =
   | ({ kind: 'surface'; tick: number } & Contact)
-  | { kind: 'stroke'; tick: number; actor: ActorId; action: AthleteActionKind; x: number; y: number; z: number; reach: number; offGlass: boolean; speed: number; stretch: number; incoming: number; clubRivalLift?: true; requested?: Gesture; resolved?: Gesture | 'auto'; contextual?: ContextualContact; target?: Direction; preparation?: number; recoveryTicks?: number; reserve?: number; softAngle?: { fromDepth:number;toDepth:number }; tendency?: HeroTendency; rivalDecision?: D23RivalIntent; powerAttack?: { availablePace: number; timeSaved: number }; masteryWindow?: 'tier' | 'earth'; technique?: 'flat_drive' }
+  | { kind: 'stroke'; tick: number; actor: ActorId; action: AthleteActionKind; x: number; y: number; z: number; reach: number; offGlass: boolean; speed: number; stretch: number; incoming: number; clubRivalLift?: true; requested?: Gesture; resolved?: Gesture | 'auto'; contextual?: ContextualContact; target?: Direction; preparation?: number; recoveryTicks?: number; reserve?: number; softAngle?: { fromDepth:number;toDepth:number }; tendency?: HeroTendency; rivalDecision?: D23RivalIntent; powerAttack?: { availablePace: number; timeSaved: number }; masteryWindow?: 'tier' | 'earth'; technique?: TechniqueIdV1 }
   | ({ kind: 'point'; tick: number; terminal?: Terminal } & PointResult)
   | { kind: 'serve'; tick: number; actor: ActorId; attempt: 1 | 2; deuce: boolean; x: number; y: number; z: number; speed: number; requested?: Gesture }
   | { kind: 'authority'; tick: number; authority: Authority; x: number; z: number; vx: number; vz: number }
@@ -515,10 +526,17 @@ export class PracticePoint {
     if (isA633Lab(racketVersion) &&
         ((scenario !== 'glass' && scenario !== 'prep_attack') || serve || clubRivalReply || opponentPolicy || stamina))
       throw new Error('A633 supports unscored glass and overhead rehearsals only');
+    if (racketVersion === RACKET_D23_STAMINA_TECHNIQUES &&
+        (scenario !== 'serve' || !serve || !stamina || !opponentPolicy || clubRivalReply ||
+         !validTechniqueLoadoutV1(builds.alex?.techniqueLoadoutV1) ||
+         !matchesLegacyTechniqueBindings(builds.alex?.progression,builds.alex.techniqueLoadoutV1)))
+      throw new Error('Ordinary techniques need a bound hero loadout, served point, Unified Stamina and frozen opponents');
     if (racketVersion === RACKET_D23_STAMINA_FLAT_DRIVE &&
         (scenario !== 'serve' || !serve || !stamina || !opponentPolicy || clubRivalReply))
       throw new Error('Flat Drive pilot needs a served point with Unified Stamina and a frozen opponent policy');
     for (const [id, build] of Object.entries(builds)) {
+      if (Object.hasOwn(build, 'techniqueLoadoutV1') && (racketVersion !== RACKET_D23_STAMINA_TECHNIQUES || id !== 'alex'))
+        throw new Error('Ordinary techniques need a bound hero pilot setup');
       const progression = build.progression;
       if (progression && Object.hasOwn(progression, 'flatDrive') &&
           (racketVersion !== RACKET_D23_STAMINA_FLAT_DRIVE || id !== 'alex' ||
@@ -1031,7 +1049,7 @@ export class PracticePoint {
     return { requested, resolved, target, loft, arc };
   }
 
-  private hit(actor: Athlete, stroke: Stroke): { requested?: Gesture; resolved?: Gesture | 'auto'; contextual?: ContextualContact; target?: Direction; reserve?: number; softAngle?: { fromDepth:number;toDepth:number }; tendency?: HeroTendency; action?: AthleteActionKind; rivalDecision?: D23RivalIntent; powerAttack?: { availablePace: number; timeSaved: number }; masteryWindow?: 'tier' | 'earth'; technique?: 'flat_drive' } {
+  private hit(actor: Athlete, stroke: Stroke): { requested?: Gesture; resolved?: Gesture | 'auto'; contextual?: ContextualContact; target?: Direction; reserve?: number; softAngle?: { fromDepth:number;toDepth:number }; tendency?: HeroTendency; action?: AthleteActionKind; rivalDecision?: D23RivalIntent; powerAttack?: { availablePace: number; timeSaved: number }; masteryWindow?: 'tier' | 'earth'; technique?: TechniqueIdV1 } {
     const { profile, attacking, loft: initialLoft, depth, corners, openness, open, rivals } = this.targetContext(actor, this.ball, stroke.action);
     const offGlass = this.ball.offGlass;
     let loft = initialLoft;
@@ -1275,7 +1293,7 @@ export class PracticePoint {
     // Auto may pick a legal open corner, but never replaces a committed Manual choice.
     const flat = this.racketVersion === RACKET_D23_STAMINA_FLAT_DRIVE && actor.id === 'alex'
       ? progression?.flatDrive : undefined;
-    let technique: 'flat_drive' | undefined;
+    let technique: TechniqueIdV1 | undefined;
     if (flat && !intent && !stroke.explicit && !this.manualCommitment && !tendency && !offGlass && !loft &&
         (stroke.action === 'forehand' || stroke.action === 'backhand') && Math.abs(actor.z) >= 4 &&
         stretch < [0.6, 0.72, 0.84][flat - 1]! && this.ball.y > 0.4) {
@@ -1299,6 +1317,90 @@ export class PracticePoint {
             technique = 'flat_drive';
           }
         }
+      }
+    }
+    // New version only. The Flat Drive v1 branch above stays frozen; the same
+    // vetted candidate now competes with other eligible offers through one selector.
+    const techniques = this.racketVersion === RACKET_D23_STAMINA_TECHNIQUES && actor.id === 'alex'
+      ? actor.build.techniqueLoadoutV1?.active : undefined;
+    if (techniques && !intent && !stroke.explicit && !this.manualCommitment && !tendency) {
+      type TechShot = { id: TechniqueIdV1; target: Direction; arc: number; paceCap: number; loft?: boolean; action?: AthleteActionKind; reset?: boolean; recover?: boolean };
+      const protect = (aim: Direction) => KERNEL.riskAwareAim ? protectedAutoTarget(aim, depth, spread, paceFactor, profile.safety, depthSpread) : aim;
+      const flightOf = (aim: Direction, shotArc: number, cap: number) => {
+        const flight = { ...this.ball };
+        return driveToCapped(flight, aim.x, aim.z, shotArc, actor.team, cap) && clearFirstBounce(flight) ? flight : undefined;
+      };
+      const tierOf = (id: TechniqueIdV1) => techniques.find(entry=>entry.id===id)?.tier;
+      const ground = !offGlass && !loft && (stroke.action === 'forehand' || stroke.action === 'backhand');
+      const overhead = !offGlass && !loft && (stroke.action === 'smash' || stroke.action === 'bandeja');
+      const mostOpen = (pair: 0 | 2) => { const a = corners[pair]!, b = corners[pair + 1]!; return protect(openness(b) > openness(a) ? b : a); };
+      const atNet = this.rivalsAtNet(actor.team);
+      // Where a reset lob lets the pair go: back in front, between the service line and the net.
+      const home = { x: clamp(actor.x, -2.5, 2.5), z: sideSign(actor.team) * 4.0 };
+      const ready = Math.max(tauOf(actor), stroke.end - this.tick) * STEP;
+      const recoveryDeficit = (flight: Ball) => {
+        const probe = { ...flight }, receiving = otherTeam(actor.team);
+        for (let ticks = 3; ticks <= 240; ticks += 3) {
+          if (advanceBall(probe, STEP * 3)) return Infinity;
+          // The hero first finishes this stroke and reacts, like every receiver in returnOpportunity.
+          if (playable(probe, receiving)) return distance(actor, home) - speedOf(actor) * Math.max(0, ticks * STEP - ready);
+        }
+        return Infinity;
+      };
+      const offers: TechShot[] = [];
+      const flat = tierOf('flat_drive');
+      if (flat && ground && Math.abs(actor.z) >= 4 && stretch < [0.6, 0.72, 0.84][flat - 1]! && this.ball.y > 0.4) {
+        // Fire: the existing open-space attack (flat and fast to a corner far from both rivals), seen
+        // earlier: the ordinary threshold scaled down by the tier. Power keeps lowering the arc, as in the ordinary law.
+        const deep = [{ x: -profile.margin, z: depth * PRESSURE_DEPTH }, { x: profile.margin, z: depth * PRESSURE_DEPTH }, ...corners.slice(2)];
+        const best = deep.reduce((a, b) => openness(b) > openness(a) ? b : a);
+        if (openness(best) > profile.openSpace * [0.8, 0.65, 0.5][flat - 1]! && (best.x !== target.x || best.z !== target.z))
+          offers.push({ id: 'flat_drive', target: protect(best), arc: Math.max(0.3, PRESSURE_ARC - 0.07 * power) + COMFORT_PRESSURE * (1 - comfort), paceCap });
+      }
+      const reset = tierOf('reset_lob');
+      if (reset && ground && Math.abs(actor.z) >= 6.0 &&
+          (stretch >= [0.72, 0.62, 0.52][reset - 1]! || travelled >= [30, 22, 14][reset - 1]!))
+        offers.push({ id: 'reset_lob', target: mostOpen(0), arc: 1.52, paceCap: Infinity, loft: true, action: 'lob', recover: true });
+      const finish = tierOf('overhead_finish');
+      // Fire × Air: only on a clean, set-up overhead; the court read alone ignores the smash's own error risk.
+      if (finish && overhead && stroke.action === 'bandeja' && stretch < [0.5, 0.65, 0.8][finish - 1]! &&
+          comfort >= [0.7, 0.55, 0.4][finish - 1]! && Math.abs(actor.z) < [5.5, 6.3, 7.2][finish - 1]!) {
+        const best = corners.reduce((a, b) => openness(b) > openness(a) ? b : a);
+        offers.push({ id: 'overhead_finish', target: protect(best), arc: Math.max(0.28, 0.34 - 0.05 * power) + COMFORT_SMASH * (1 - comfort), paceCap: PACE_CAP_SMASH, action: 'smash' });
+      }
+      const patient = tierOf('patient_bandeja');
+      if (patient && overhead && stroke.action === 'smash' &&
+          (stretch >= [0.8, 0.7, 0.6][patient - 1]! || Math.abs(actor.z) >= [5.0, 4.5, 4.0][patient - 1]!))
+        offers.push({ id: 'patient_bandeja', target: mostOpen(0), arc: Math.max(requestedArc, 0.85), paceCap: PACE_CAP_BANDEJA, action: 'bandeja', reset: true });
+      const counter = tierOf('glass_counter');
+      if (counter && offGlass && (atNet || counter >= 3) && (stretch < 0.9 || counter >= 2))
+        // Air × Earth: a driven counter off the glass (the ordinary glass return is a high loft) to the same target.
+        offers.push({ id: 'glass_counter', target, arc: [1.05, 0.95, 0.85][counter - 1]!, paceCap });
+      const ordinaryFlight = offers.length ? flightOf(target, requestedArc, paceCap) : undefined;
+      // returnOpportunity advances the ball it is given: probe copies, keep the flights intact.
+      const ordinarySlack = ordinaryFlight ? returnOpportunity({ ...ordinaryFlight }, rivals, this.tick) : undefined;
+      let chosen: { shot: TechShot; gain: number } | undefined;
+      if (ordinarySlack !== undefined && Number.isFinite(ordinarySlack)) for (const shot of offers) {
+        if (shot.target.x === target.x && shot.target.z === target.z && shot.arc === requestedArc && shot.paceCap === paceCap) continue;
+        const flight = flightOf(shot.target, shot.arc, shot.paceCap);
+        if (!flight) continue;
+        const slack = returnOpportunity({ ...flight }, rivals, this.tick);
+        if (!Number.isFinite(slack)) continue;
+        // Attack: a clearly harder return (the Soft Angle rule). Reset: never an easier return,
+        // within a small tier allowance, in exchange for the longer flight that buys recovery time.
+        // Recover (Earth): only when the ordinary shot leaves the hero out of position at the opponents'
+        // first playable contact and the lob's longer flight does not. It may still lose the point.
+        const ok = shot.recover ? slack <= ordinarySlack && recoveryDeficit(ordinaryFlight!) > 0 && recoveryDeficit(flight) <= [0, 0.25, 0.5][(tierOf(shot.id) ?? 1) - 1]!
+          : shot.reset ? slack <= ordinarySlack + [0, 0.15, 0.3][(tierOf(shot.id) ?? 1) - 1]!
+          : preferSoftAngleA1(ordinarySlack, slack, false);
+        const gain = shot.recover ? 100 : ordinarySlack - slack;
+        if (ok && (!chosen || gain > chosen.gain || (gain === chosen.gain && shot.id < chosen.shot.id))) chosen = { shot, gain };
+      }
+      if (chosen) {
+        technique = chosen.shot.id;
+        target = chosen.shot.target; requestedArc = chosen.shot.arc; arc = chosen.shot.arc; paceCap = chosen.shot.paceCap;
+        if (chosen.shot.loft) loft = true;
+        if (chosen.shot.action) profileAction = chosen.shot.action;
       }
     }
     const fromDepth = Math.abs(target.z);
