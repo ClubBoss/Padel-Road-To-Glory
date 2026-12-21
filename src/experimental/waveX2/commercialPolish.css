@@ -394,3 +394,65 @@
     animation: none;
   }
 }
+
+
+/* ==========================================================================
+   CGX Wave 4 — First Session Flow, Post-Crown Continuity, A11y & Mobile Perf
+   ========================================================================== */
+
+/* WCAG 2.4.11 Focus Not Obscured: keep focused controls clear of fixed bottom dock */
+html:has(.x2[data-ux-direction="clubhouse"]) {
+  scroll-padding-bottom: calc(var(--x2-dock-h, 64px) + 28px + env(safe-area-inset-bottom, 0px));
+  scroll-padding-top: calc(56px + env(safe-area-inset-top, 0px));
+}
+.x2[data-ux-direction="clubhouse"] :is(button, a, summary, input, select, [tabindex]):focus-visible {
+  outline: 2px solid #ffe5a3;
+  outline-offset: 2px;
+}
+
+/* Post-Crown Mastery & Series visual continuity (obsidian-and-gold Clubhouse finish) */
+.x2[data-ux-direction="clubhouse"] :is(
+  [data-testid="crown-mastery-card"],
+  [data-testid="crown-club-series"],
+  [data-testid="late-career-journey"]
+) {
+  border-radius: 12px;
+  border: 1px solid rgba(244, 202, 118, 0.45);
+  background: linear-gradient(150deg, #2b2720, #192426 70%);
+  box-shadow: inset 0 1px 0 rgba(255, 236, 188, 0.14), 0 8px 20px rgba(6, 10, 12, 0.4);
+}
+.x2[data-ux-direction="clubhouse"] :is(
+  [data-testid="crown-mastery-card"],
+  [data-testid="crown-club-series"]
+) :is(h2, h3) {
+  font-family: var(--x2-display);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #ffe6b2;
+}
+
+/* Non-color active state reinforcement on tabs & segmented controls */
+.x2[data-ux-direction="clubhouse"] .x2-dock > button[aria-current="page"] {
+  font-weight: 700;
+}
+.x2[data-ux-direction="clubhouse"] .x2-dock > button[aria-current="page"]::before {
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: var(--club-copper, #e4a978);
+}
+
+/* Compact 320px EN/RU safety for bottom dock & secondary disclosures */
+@media (max-width: 359px) {
+  .x2[data-ux-direction="clubhouse"] :is(
+    details.clubhouse-career-practice,
+    [data-testid="wx-partnership-pursuit"],
+    [data-testid="wx-career-club-planning"]
+  ) > summary {
+    padding: 7px 10px;
+    font-size: 12.5px;
+  }
+  .x2[data-ux-direction="clubhouse"] .x2-dock > button {
+    font-size: 10.5px;
+    letter-spacing: 0.04em;
+  }
+}
