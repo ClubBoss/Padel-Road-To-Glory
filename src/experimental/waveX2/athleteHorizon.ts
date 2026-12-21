@@ -1,10 +1,11 @@
 import {
-  angleAccess, availableSp, canTrainElementAtCap, effortRank, level, netRushAccess, nextTierRank, permanentRank, techniqueAxis, techniqueTier,
-  thresholds, type RpgState, type TechniqueId,
+  angleAccess, availableSp, canTrainElementAtCap, ELEMENT_TRAINING_EFFORT_CAP, effortRank, level, netRushAccess, nextTierRank, permanentRank, techniqueAxis, techniqueTier,
+  thresholds, type RpgState, type TechniqueId, type ElementTrainingAxis,
 } from '../../lib/legacies/progression';
 import { EARTH_EFFORT } from '../liveSettlement/candidateCareer';
 import { AXES, DEVELOPMENT_CAP, effortProgress, homeCredit, type EffortCurve } from '../v10c/development';
 import type { DeltaState } from '../w19/deltaEngine';
+import { earthTrainingGoal } from './earthTrainingProgress';
 import type { PrimaryAxisId } from '../../core/types';
 
 /**
@@ -14,10 +15,11 @@ import type { PrimaryAxisId } from '../../core/types';
  * A goal that the current rules cannot reach is returned as `blocked` with its exact reason, so the
  * player is never sent to an action that cannot change it.
  */
+type ElementRoute = { elementAxis?: ElementTrainingAxis; elementSessions?: number };
 export type AthleteGoal = Readonly<
   | { kind: 'technique'; technique: TechniqueId; tier: 1 | 2; needRank: number; haveRank: number;
-      route?: 'talents' | 'element'; blocked?: 'points-invested' | 'no-rank' }
-  | { kind: 'learn'; technique: TechniqueId; route?: 'talents' | 'element'; blocked?: 'points-invested' | 'no-rank' }
+      route?: 'talents' | 'element'; blocked?: 'points-invested' | 'no-rank' | 'rank-unreachable' } & ElementRoute
+  | { kind: 'learn'; technique: TechniqueId; route?: 'talents' | 'element'; blocked?: 'points-invested' | 'no-rank' | 'rank-unreachable' } & ElementRoute
   | { kind: 'endurance'; rank: 0 | 1; effort: number; goal: 30 | 90; sessions: number; route: 'training' }
   | { kind: 'base'; axis: PrimaryAxisId; rank: number; drills?: number; route: 'training' }
 >;
@@ -35,23 +37,38 @@ export function pointsInvested(rpg: RpgState) {
 
 export function athleteHorizon(state: DeltaState, rpg: RpgState, opts: Readonly<{ integrated?: boolean; curve?: EffortCurve; elementTraining?:boolean }> = {}): AthleteGoal[] {
   const goals: AthleteGoal[] = [];
-  const free = availableSp(rpg) > 0;
+  const points = availableSp(rpg);
+  const free = points > 0;
+  const elementAtCap = Boolean(opts.elementTraining && canTrainElementAtCap(rpg));
   const techniques: TechniqueId[] = opts.integrated ? ['angle', 'rush'] : ['angle'];
   for (const technique of techniques) {
-    const axis=techniqueAxis[technique];
+    const axis=techniqueAxis[technique] as ElementTrainingAxis;
     const rank = permanentRank(rpg,axis);
-    const canAdd=opts.elementTraining && canTrainElementAtCap(rpg) ? 2-effortRank(rpg,axis) : 0;
+    const trainingRank=effortRank(rpg,axis);
+    const canAdd=elementAtCap ? 2-trainingRank : 0;
+    function elementRoute(ranksNeeded:number) {
+      const threshold=ranksNeeded === 1 ? earthTrainingGoal(rpg.effort[axis]) : ELEMENT_TRAINING_EFFORT_CAP;
+      return {route:'element' as const,elementAxis:axis,
+        elementSessions:threshold===undefined ? undefined : Math.ceil((threshold-rpg.effort[axis])/EARTH_EFFORT)};
+    }
     if (learned(rpg, technique)) {
       const next = nextTierRank(rpg, technique);
       if (next === undefined) continue;
       const tier = techniqueTier(rpg, technique) as 1 | 2;
-      // Only development points raise Control / Agility element ranks; drills raise the base attribute.
-      goals.push({ kind: 'technique', technique, tier, needRank: next, haveRank: rank,
-        ...(free ? { route: 'talents' as const } : rank+canAdd >= next ? {route:'element' as const} : { blocked: pointsInvested(rpg) ? 'points-invested' as const : 'no-rank' as const }) });
+      const need = next - rank;
+      // This opt-in level-cap path can reach a technique tier without allocating a point.
+      // A single spare point is not a full route when the next tier is two ranks away.
+      const route = elementAtCap
+        ? canAdd >= need ? elementRoute(need)
+          : points >= need ? {route:'talents' as const}
+          : {blocked:'rank-unreachable' as const}
+        : free ? {route:'talents' as const}
+          : {blocked:pointsInvested(rpg) ? 'points-invested' as const : 'no-rank' as const};
+      goals.push({kind:'technique',technique,tier,needRank:next,haveRank:rank,...route});
     } else if (rpg.sets > 0) {
       goals.push({ kind: 'learn', technique,
-        ...(access(rpg, technique) || free ? { route: 'talents' as const }
-          : canAdd > 0 ? {route:'element' as const} : pointsInvested(rpg) ? { blocked: 'points-invested' as const } : { blocked: 'no-rank' as const }) });
+        ...(access(rpg, technique) ? {route:'talents' as const} : canAdd > 0 ? elementRoute(1)
+          : free ? {route:'talents' as const} : pointsInvested(rpg) ? {blocked:'points-invested' as const} : {blocked:'no-rank' as const}) });
     }
   }
   const endurance = effortRank(rpg, 'endurance');

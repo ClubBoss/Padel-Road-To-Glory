@@ -1,6 +1,6 @@
 import { Dumbbell, Lock, Sparkles } from 'lucide-react';
 import type { PrimaryAxisId } from '../../core/types';
-import type { TechniqueId } from '../../lib/legacies/progression';
+import type { TechniqueId, ElementTrainingAxis } from '../../lib/legacies/progression';
 import type { AthleteGoal } from './athleteHorizon';
 import { tierReach } from './techniqueMastery';
 import type { T } from './waveX2Model';
@@ -15,16 +15,19 @@ const NAME: Record<TechniqueId, [string, string]> = {
 const ELEMENT: Record<TechniqueId, [string, string]> = {
   angle: ['Water rank', 'ранг Воды'], rush: ['Air rank', 'ранг Воздуха'],
 };
+const ELEMENT_NAME: Record<TechniqueId, [string, string]> = {
+  angle: ['Water', 'Воды'], rush: ['Air', 'Воздуха'],
+};
 const TECHNIQUE_AXIS: Record<TechniqueId, PrimaryAxisId> = { angle: 'control', rush: 'agility' };
 
 export type AthleteGoalRoutes = Readonly<{
-  element?: (keyboard:boolean) => void;
+  element?: (axis:ElementTrainingAxis, keyboard:boolean) => void;
   talents?: (keyboard: boolean) => void;
   train?: (axis: PrimaryAxisId | 'endurance', keyboard: boolean) => void;
 }>;
 
 type GoalView = { id: string; title: string; detail: string; action: string; run?: (keyboard: boolean) => void;
-  blocked?: 'points-invested' | 'no-rank' };
+  blocked?: 'points-invested' | 'no-rank' | 'rank-unreachable' };
 
 function athleteGoalView(goal: AthleteGoal, routes: AthleteGoalRoutes, t: T): GoalView {
   const l = (pair: readonly [string, string]) => t(pair[0], pair[1]);
@@ -36,14 +39,14 @@ function athleteGoalView(goal: AthleteGoal, routes: AthleteGoalRoutes, t: T): Go
     title = t(`${l(NAME[goal.technique])} mastery ${goal.tier + 1}/3`, `Мастерство «${l(NAME[goal.technique])}» ${goal.tier + 1}/3`);
     detail = t(`${element} ${goal.haveRank} → ${goal.needRank}: ${tierReach(goal.technique, (goal.tier + 1) as 2 | 3, t)}`,
       `${element} ${goal.haveRank} → ${goal.needRank}: ${tierReach(goal.technique, (goal.tier + 1) as 2 | 3, t)}`);
-    action = goal.route==='element' ? t('Open element training','К тренировке стихий') : t('Review techniques', 'К приёмам');
-    run = goal.route==='element' ? routes.element : routes.talents;
+    action = t('Review techniques', 'К приёмам');
+    run = routes.talents;
   } else if (goal.kind === 'learn') {
     title = t(`Learn ${l(NAME[goal.technique])}`, `Изучить приём: ${l(NAME[goal.technique])}`);
     detail = blocked ? '' : t('Free to learn once its rank is reached. Equipping uses one development point.',
         'Изучение бесплатное после нужного ранга. Оснащение занимает одно очко развития.');
-    action = goal.route==='element' ? t('Open element training','К тренировке стихий') : t('Review techniques', 'К приёмам');
-    run = goal.route==='element' ? routes.element : routes.talents;
+    action = t('Review techniques', 'К приёмам');
+    run = routes.talents;
   } else if (goal.kind === 'endurance') {
     title = t(`Endurance rank ${goal.rank + 1}`, `Ранг Выносливости ${goal.rank + 1}`);
     detail = t(`${goal.effort}/${goal.goal} effort from Earth sessions · about ${goal.sessions} more`,
@@ -57,7 +60,16 @@ function athleteGoalView(goal: AthleteGoal, routes: AthleteGoalRoutes, t: T): Go
     action = t(`Review ${l(AXIS[goal.axis])} drills`, `Тренировки: ${l(AXIS[goal.axis])}`);
     run = routes.train && (keyboard => routes.train?.(goal.axis, keyboard));
   }
-  if (blocked === 'points-invested') {
+  if ((goal.kind==='technique' || goal.kind==='learn') && goal.route==='element' && goal.elementAxis) {
+    const axis=goal.elementAxis, count=goal.elementSessions;
+    if (count) detail += ' · ' + t(count===1 ? '1 free session' : `${count} free sessions`,
+      count===1 ? '1 бесплатное занятие' : `Бесплатных занятий: ${count}`);
+    action=t(`Review free ${l(ELEMENT_NAME[goal.technique])} training`, `К бесплатной тренировке ${l(ELEMENT_NAME[goal.technique])}`);
+    run=routes.element && (keyboard=>routes.element?.(axis,keyboard));
+  }
+  if (blocked === 'rank-unreachable') {
+    detail += ' · ' + t('Neither available route reaches this tier on its own.', 'Ни один доступный путь сам по себе не даёт эту ступень.');
+  } else if (blocked === 'points-invested') {
     const axis = goal.kind === 'technique' || goal.kind === 'learn' ? l(AXIS[TECHNIQUE_AXIS[goal.technique]]) : '';
     detail = [detail, t(`Needs a development point in ${axis}; all 8 are already invested in this build.`,
       `Нужно очко развития в характеристике «${axis}»; все 8 очков этой сборки уже вложены.`)].filter(Boolean).join(' · ');

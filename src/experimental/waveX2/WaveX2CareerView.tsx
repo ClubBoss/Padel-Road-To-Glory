@@ -1043,6 +1043,17 @@ export function WaveX2CareerView({
   }, [drillOpen]);
   const [focusAxis, setFocusAxis] = useState<PrimaryAxisId | 'endurance'>();
   const [trainingFocusRequest, setTrainingFocusRequest] = useState<TrainingFocusRequest>();
+  const [elementGoalReview,setElementGoalReview]=useState<{axis:PrimaryAxisId;keyboard:boolean}>();
+  useEffect(()=>{
+    if (!elementGoalReview || tab!=='athlete' || athleteTab!=='training') return;
+    const frame=requestAnimationFrame(()=>{
+      const row=document.querySelector<HTMLElement>(`[data-testid="wx-element-${elementGoalReview.axis}"]`);
+      row?.scrollIntoView({block:'nearest'});
+      if (elementGoalReview.keyboard) row?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus({preventScroll:true});
+      setElementGoalReview(undefined);
+    });
+    return ()=>cancelAnimationFrame(frame);
+  },[elementGoalReview,tab,athleteTab]);
   const focusFromHomeDrill = useRef(false);
   useEffect(() => {
     if (!focusFromHomeDrill.current || tab !== 'athlete' || athleteTab !== 'training' || !focusAxis) return;
@@ -1740,7 +1751,10 @@ export function WaveX2CareerView({
   const afterCrownAthleteGoals = convergence && clubhouse && state.cleared === FRONTIERS.length
     ? athleteHorizon(state, convergence.rpg, { integrated: integratedRpg, curve: incremental?.curve,elementTraining: Boolean(elementTrainingAvailable) }) : undefined;
   const afterCrownAthleteRoutes: AthleteGoalRoutes = {
-    element: elementTrainingAvailable ? keyboard=>goFromControl('athlete',keyboard,'training') : undefined,
+    element: elementTrainingAvailable ? (axis,keyboard)=>{
+      setElementGoalReview({axis,keyboard});
+      goFromControl('athlete',keyboard,'training');
+    } : undefined,
     talents: talent3 ? keyboard => goFromControl('athlete', keyboard, 'talents') : undefined,
     train: completeRpg && clubhouseV2 ? (axis, keyboard) => openEarnedSchoolTraining(axis, keyboard) : undefined,
   };
