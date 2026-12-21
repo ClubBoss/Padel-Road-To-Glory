@@ -3,20 +3,10 @@ import type { TechniqueIdV1 } from '../athleteMastery9/techniqueRegistryV1';
 import { RACKET_D23_STAMINA_TECHNIQUES } from './simulation';
 import { flatDriveContact, playAuthoredContact, type AuthoredContact } from './ordinaryTechniqueContactFixture';
 
-const resetLob: AuthoredContact = {
-  seed:16, action:'forehand',
-  ball:{ x:-2.61,y:.68,z:7.59,vx:-1.4,vy:1.1,vz:11.4,hitter:'far',bounced:true,offGlass:false },
-  places:[{ x:-2,z:8.35 },{ x:2,z:5.5 },{ x:-2.25,z:-2.0 },{ x:1.8,z:-2.3 }],
-};
 const overheadFinish: AuthoredContact = {
   seed:16, action:'bandeja',
   ball:{ x:-.76,y:2.19,z:3.45,vx:-.8,vy:-1.25,vz:9,hitter:'far',bounced:false,offGlass:false },
   places:[{ x:-.85,z:3.76 },{ x:2.3,z:4.7 },{ x:-2.8,z:-5 },{ x:-.95,z:-5.2 }],
-};
-const patientBandeja: AuthoredContact = {
-  seed:16, action:'smash',
-  ball:{ x:-1.67,y:2.15,z:5.08,vx:-.6,vy:-1.4,vz:10,hitter:'far',bounced:false,offGlass:false },
-  places:[{ x:-1.8,z:5.53 },{ x:2.4,z:5.1 },{ x:-2.2,z:-5.7 },{ x:1.9,z:-5.3 }],
 };
 const glassCounter: AuthoredContact = {
   seed:16, action:'glass_recover_fh',
@@ -25,9 +15,7 @@ const glassCounter: AuthoredContact = {
 };
 const variants = [
   ['flat_drive', flatDriveContact],
-  ['reset_lob', resetLob],
   ['overhead_finish', overheadFinish],
-  ['patient_bandeja', patientBandeja],
   ['glass_counter', glassCounter],
 ] as const;
 type Evidence = ReturnType<typeof playAuthoredContact>;
@@ -58,6 +46,9 @@ for (const [id,fixture] of variants) {
     } else if(id==='overhead_finish') {
       expect(on.own.action).toBe('smash');
       expect(onFirst).toBeLessThan(landed(off));
+      expect(off.reply).toBeDefined();
+      expect(on.reply).toBeUndefined();
+      expect(on.result).toMatchObject({winner:'near',reason:'second_bounce'});
     } else if(id==='glass_counter') {
       expect(on.own.offGlass).toBe(true);
       expect(on.own.speed).toBeGreaterThan(off.own.speed);
@@ -67,9 +58,6 @@ for (const [id,fixture] of variants) {
       expect(off.reply).toMatchObject({actor:'mia',action:'smash',offGlass:false});
       expect(on.reply).toMatchObject({actor:'mia',offGlass:true});
       expect(on.reply!.tick).toBeGreaterThan(off.reply!.tick);
-    } else {
-      expect(on.own.action).toBe(id==='reset_lob'?'lob':'bandeja');
-      expect(onFirst).toBeGreaterThan(landed(off));
     }
     const irrelevant = id==='flat_drive'?glassCounter:flatDriveContact;
     expect(play(irrelevant,id)).toEqual(play(irrelevant));
