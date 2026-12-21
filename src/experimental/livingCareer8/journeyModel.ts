@@ -278,7 +278,8 @@ export function titlePayoff(state: DeltaState, rival: string, won: boolean, titl
   }
   if (won || state.cleared >= FRONTIERS.length || FRONTIERS[state.cleared]!.champion.name !== rival) return undefined;
   const p = titleProgress(state);
-  if (p.ready) return { kind: 'title-reopen', text: t('The title set stays open. You can go again.', 'Титульный сет остаётся открытым. Можно сыграть снова.') };
+  // While the title set stays open, the Result's next-goal line and Rematch already say so.
+  if (p.ready) return undefined;
   return { kind: 'title-reopen', text: t(`The title is not decided. Club wins reopen the title set: ${p.wins}/${p.needed}.`,
     `Титул не решён. Победы в клубе снова откроют титульный сет: ${p.wins}/${p.needed}.`) };
 }
