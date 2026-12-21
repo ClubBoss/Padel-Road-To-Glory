@@ -505,6 +505,8 @@ it('reuses the career emblem only for the exact earned club title receipt', () =
   const render = (other:Partial<Parameters<typeof LivingResult>[0]> = {}) => renderToStaticMarkup(
     <LivingResult {...actions} clubhouse explainRewardSource state={state} liveRecord={record} reward={reward} {...other} />);
   expect(render()).toContain('wx-result-earned-club-emblem');
+  expect(render()).toContain('data-reward-accent="title"');
+  expect(render()).not.toContain('Skip effect');
   expect(render()).toContain('/assets/duet-visual-excellence/career/emblem-champions-arena.webp');
   expect(render({ru:true,t:(_en, ru)=>ru})).toContain('wx-result-earned-club-name');
   for (const patch of [{clubhouse:false}, {reward:{...reward,champion:false}},
@@ -512,6 +514,7 @@ it('reuses the career emblem only for the exact earned club title receipt', () =
     {liveRecord:{...record,setup:{...record.setup,frontierIndex:2}}},
     {state:{...state,archive:{...state.archive!,cases:[]}}}, {problemText:'Reopen'}]) {
     expect(render(patch)).not.toContain('wx-result-earned-club-emblem');
+    expect(render({...patch, freshReward:true})).not.toContain('data-reward-accent');
   }
 });
 
@@ -704,6 +707,20 @@ it('offers saved development points after an exact ordinary Live win when the ne
   const recognized = render({ state:firstOutcome, liveRecord:proof });
   expect(recognized).toContain('data-result-recognition="first-win"');
   expect(recognized).toContain('First career win');
+  expect(recognized).toContain('data-reward-accent="first-win"');
+  expect(recognized).not.toContain('living-result-earned-sparkle');
+  try {
+    vi.stubGlobal('window', { location:{ search:'' }, matchMedia: () => ({ matches:true }) });
+    const fresh = render({state:firstOutcome, liveRecord:proof, freshReward:true});
+    expect(fresh).toContain('living-result-earned-sparkle');
+    expect(fresh).toContain('Skip effect');
+    expect(fresh).toContain('wx-reward-next');
+    expect(render({state:firstOutcome, liveRecord:proof, freshReward:false})).not.toContain('Skip effect');
+    expect(render({state:firstOutcome, liveRecord:proof, freshReward:true, problemText:'Reopen'})).not.toContain('Skip effect');
+    vi.stubGlobal('window', { location:{ search:'' }, matchMedia: () => ({ matches:false }) });
+    expect(render({state:firstOutcome, liveRecord:proof, freshReward:true})).not.toContain('Skip effect');
+  } finally { vi.unstubAllGlobals(); }
+
   expect(recognized).toContain('wx-reward-item');
   expect(recognized).toContain('wx-reward-next');
   const russian = render({ state:firstOutcome, liveRecord:proof, ru:true, t:(_en, ru)=>ru });
@@ -715,7 +732,10 @@ it('offers saved development points after an exact ordinary Live win when the ne
     { state:{...firstOutcome, archive:{...firstOutcome.archive!,cases:[{...shorts,seq:0}]}},liveRecord:proof },
     { state:firstOutcome, liveRecord:proof, reward:{...reward,scoreLabel:'4–0'} },
     { state:firstOutcome, liveRecord:proof, problemText:'Reopen' },
-  ]) expect(render(patch)).not.toContain('data-result-recognition="first-win"');
+  ]) {
+    expect(render(patch)).not.toContain('data-result-recognition="first-win"');
+    expect(render({...patch, freshReward:true})).not.toContain('data-reward-accent');
+  }
 
   expect(firstWin.match(/<button[^>]*data-testid="wx-reward-next"[^>]*>/)?.[0]).not.toContain('autofocus');
   expect(firstWin).toContain('data-testid="px-review-upgrade"');
@@ -973,6 +993,7 @@ it('shows an exact imported 1–1 as a title-set win, not a won championship', (
       cashCents:0,ppHalf:0,draws:[]}]}};
   expect(render({state:final,nextIntent:matchIntent(final)})).toContain('Title won');
   expect(render({state:final,nextIntent:matchIntent(final)})).not.toContain('result-imported-series');
+  expect(render({freshReward:true})).not.toContain('data-reward-accent');
 });
 
 it('marks zero-value reward slots with data-zero without altering non-zero earned rewards', () => {

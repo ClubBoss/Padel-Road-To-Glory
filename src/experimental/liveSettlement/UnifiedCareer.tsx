@@ -164,6 +164,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   // Presentation only. A case receipt omits PP paid on an eight-set boundary.
   const [resultPP, setResultPP] = useState<{ seq: number; gain: number }>();
   const [reward, setReward] = useState(false);
+  const [freshRewardReservation, setFreshRewardReservation] = useState<number>();
   const [appliedTrial,setAppliedTrial] = useState<VerifiedTrialPartner>();
   const shownResult=snapshot?.save.result;
   useEffect(()=>{
@@ -201,6 +202,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   }
 
   async function reopen() {
+    setFreshRewardReservation(undefined);
     try {
       const recovered = staminaCareer
         ? await openTabCareer(career,db,knownCareer.current) : { current: await career.open() };
@@ -337,7 +339,10 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
         return false;
       }
       observeCareer(result.snapshot);
-      return finished ? settle(finished, reservation) : true;
+      if (!finished) return true;
+      const settled = await settle(finished, reservation);
+      if (settled) setFreshRewardReservation(reservation);
+      return settled;
     }).catch(() => {
       latest.current = undefined;
       setProblem('unavailable');
@@ -724,6 +729,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
         finished={finished}
         rewardInfo={rewardInfo}
         showReward={reward && Boolean(rewardInfo)}
+        freshReward={freshRewardReservation !== undefined && liveResult?.receipt?.reservation === freshRewardReservation}
         problemText={problemText}
         liveCheckpointProblem={problem === 'checkpoint' && Boolean(setup && save.rpg)}
         onReopen={!latest.current ? reopen : undefined}
@@ -731,6 +737,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
           // A completed older operation must not acknowledge a newer receipt.
           if (prepared && latest.current?.save.delta !== prepared) return;
           if (finishEnabled) rememberReceipt(receiptKey);
+          setFreshRewardReservation(undefined);
           setReward(false);
         }}
         onDevelop={fn => change({ type: 'develop', change: fn })}

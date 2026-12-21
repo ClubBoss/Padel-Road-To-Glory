@@ -467,3 +467,38 @@
 .x2-contact-review-pair { list-style: none; padding: 0; margin: 5px 0 0; font-size: .85em; }
 .x2-contact-review-caption { min-width: 0; overflow-wrap: anywhere; }
 .x2-contact-review-caption p { margin: 6px 0 0; }
+
+/* Selective Antigravity reward atmosphere: the signed receipt remains the authority. */
+.living-result-top[data-reward-accent] {
+  position: relative;
+  border-radius: 12px;
+  background: radial-gradient(ellipse at 16% 0%, rgba(112, 232, 190, 0.19), transparent 68%);
+}
+.living-result-top[data-reward-accent="title"] {
+  background: radial-gradient(ellipse at 18% 0%, rgba(255, 214, 112, 0.25), transparent 68%);
+}
+.living-result-earned-sparkle {
+  position: absolute;
+  inset: 3px 6px auto auto;
+  color: #ffe29a;
+  pointer-events: none;
+}
+.living-result-skip-reward {
+  color: inherit;
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  min-height: 44px;
+  padding-inline: 8px;
+  font-size: 11px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .living-result-earned-sparkle {
+    animation: living-earned-appear 850ms ease-out both;
+  }
+  @keyframes living-earned-appear {
+    from { opacity: 0; transform: translateY(3px); }
+    28% { opacity: 1; }
+    to { opacity: 0; transform: translateY(-5px); }
+  }
+}

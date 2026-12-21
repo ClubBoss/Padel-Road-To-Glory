@@ -231,7 +231,7 @@ export function WaveX2CareerView({
   livePpBlock,
   rearGlassSetback, firstGlassLesson,
   signedTrialResult,
-  showReward,
+  showReward, freshReward,
   problemText,
   liveCheckpointProblem = false,
   onReopen,
@@ -307,6 +307,7 @@ export function WaveX2CareerView({
   signedTrialResult?: {fact:VerifiedTrialPartner; sign:()=>Promise<DeltaState | undefined>};
   rewardInfo?: WaveXRewardInfo;
   showReward: boolean;
+  freshReward?: boolean;
   problemText?: string;
   liveCheckpointProblem?: boolean;
   onReopen?: () => void | Promise<void>;
@@ -2925,7 +2926,7 @@ export function WaveX2CareerView({
         </div>
       )}
       {living && resultB && !blockedReceipt && showReward && rewardInfo && (
-        <LivingResult athleteDisplayName={athleteName.value} athleteKitColor={athleteKit.value} clubhouse={clubhouse} cupAvailableAfterCrown={Boolean(convergence?.cup && !onReopen && !problemText)} preserveLossTraining={incremental?.inc.version === INC_VERSION_V2} explainRewardSource={Boolean(incremental)} conciseLossResult={conciseLossResult} premium2={premium2} experience={experience} newPoint={newPoint && Boolean(convergence)}
+        <LivingResult freshReward={freshReward} athleteDisplayName={athleteName.value} athleteKitColor={athleteKit.value} clubhouse={clubhouse} cupAvailableAfterCrown={Boolean(convergence?.cup && !onReopen && !problemText)} preserveLossTraining={incremental?.inc.version === INC_VERSION_V2} explainRewardSource={Boolean(incremental)} conciseLossResult={conciseLossResult} premium2={premium2} experience={experience} newPoint={newPoint && Boolean(convergence)}
           firstGlassPractice={firstGlassTarget ? {rival:firstGlassTarget.rival, prepare:()=>{
             const target=getFirstGlassTarget();
             if (!target || !sameOrdinaryLivePreparation(firstGlassTarget,target)) return false;

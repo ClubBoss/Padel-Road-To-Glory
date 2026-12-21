@@ -67,6 +67,7 @@ interface LivingResultProps {
   explainRewardSource?: boolean;
   preserveLossTraining?: boolean;
   newPoint?: boolean;
+  freshReward?: boolean;
   canSpendDevelopmentPoint?: boolean;
   bankedWinDevelopmentRival?: string;
   firstGlassPractice?: {rival:string; prepare:()=>boolean};
@@ -296,7 +297,7 @@ function qualifyingNext(state: DeltaState, reward: WaveXRewardInfo, record: Live
 export function LivingResult({
   athleteDisplayName, athleteKitColor,
   premium2 = false, clubhouse = false, cupAvailableAfterCrown = false, conciseLossResult = false,
-  state, reward, liveRecord, resultPP, livePpBlock, rpgGain, athleteRpg, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, canSpendDevelopmentPoint, bankedWinDevelopmentRival, firstGlassPractice, firstWinFreeTraining, trainerInvestment, onDevelopment, t, ru, busy, equipping, equipFailed, problemText,
+  state, reward, liveRecord, resultPP, livePpBlock, rpgGain, athleteRpg, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, freshReward, canSpendDevelopmentPoint, bankedWinDevelopmentRival, firstGlassPractice, firstWinFreeTraining, trainerInvestment, onDevelopment, t, ru, busy, equipping, equipFailed, problemText,
   onEquip, onViewGear, onReviewUpgrade, trialDecision, postCrownTacticalReview, lateJourneyOutcome, crownMasteryProgress, onReviewCrownSeries, onRematch, crownLiveRematchReview, onTrain, changeoverReview, liveLossSetupReview, liveWinSetupReview, quickControlReview, onNext, nextLive, nextIntent, onHome, story, buildStep, clubGoalNote,
 }: LivingResultProps) {
   const dialog = useRef<HTMLDivElement>(null);
@@ -632,6 +633,10 @@ export function LivingResult({
   }, []);
   // Resize/text enlargement can make this footer taller than the sheet. Keep
   // the ordinary receipt and all original actions in one accessible flow then.
+  const [skippedReward, setSkippedReward] = useState(false);
+  const showRewardAccent = Boolean(firstCareerWin || titleArt);
+  const rewardMotion = Boolean(freshReward && !skippedReward && typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: no-preference)').matches);
   const adaptiveReceipt = Boolean(ordinaryPlayedFrontier && playedVenue);
   const [moreBelow, setMoreBelow] = useState(false);
   const scrollCue = useRef<HTMLButtonElement>(null);
@@ -699,7 +704,7 @@ export function LivingResult({
   const careerReaction = clubhouse && !problemText && !state.tour?.active && !reward.arenaEvent
     ? careerResultReaction({
         won: reward.won,
-        rival: careerLifeResult ? REACTION_ALIASES[reward.rival] ?? reward.rival : reward.rival,
+        rival: reward.rival,
         firstCareerWin,
         titleClubName: titleFrontier ? venueName(titleFrontier.name, ru) : undefined,
         titleUnlockedNextRival: qualification?.titleReady ? qualification.rival : undefined,
@@ -772,16 +777,17 @@ export function LivingResult({
           'aria-label': t('Score and rewards', 'Счёт и награды'),
         })}>
           <Scorecard {...scorecardProps}>
-            <header className="living-result-top">
+            <header className="living-result-top" data-reward-accent={showRewardAccent ? (titleArt ? 'title' : 'first-win') : undefined}>
+              {showRewardAccent && rewardMotion && <span className="living-result-earned-sparkle" aria-hidden="true"><Sparkles size={20} /></span>}
               <div className="living-result-heading">
                 {titleArt && titleFrontier ? <>
                   <CareerArtImg className="club-result-earned-crest" src={titleArt} alt="" width={36} height={36}
                     data-testid="wx-result-earned-club-emblem" fallback={<Sign size={19} aria-hidden="true" />} />
                   <div className="club-result-earned-title">
-                    <h2 id="x2-result-title">{title}</h2>
+                    <h2 id="x2-result-title" tabIndex={-1}>{title}</h2>
                     <small data-testid="wx-result-earned-club-name">{venueName(titleFrontier.name, ru)}</small>
                   </div>
-                </> : <><Sign size={19} aria-hidden="true" /><h2 id="x2-result-title">{title}</h2></>}
+                </> : <><Sign size={19} aria-hidden="true" /><h2 id="x2-result-title" tabIndex={-1}>{title}</h2></>}
               </div>
               <span className="living-result-mode">
                 {source}
@@ -792,6 +798,11 @@ export function LivingResult({
                 </span>}
               </span>
             </header>
+            {showRewardAccent && rewardMotion && <button className="living-result-skip-reward" type="button" onClick={event => {
+              const heading = event.currentTarget.parentElement?.querySelector<HTMLElement>('#x2-result-title');
+              setSkippedReward(true);
+              heading?.focus();
+            }}>{t('Skip effect', 'Пропустить эффект')}</button>}
             {scorePair ? <div className="living-result-board living-result-paired-board">
               <span className="x2-small living-result-own-label">{athleteArt}{pairLabel}</span>
               <div className="living-result-rival">
@@ -826,6 +837,10 @@ export function LivingResult({
                 {careerReaction.text}
               </p>
             )}
+            {careerLifeResult && !careerReaction && REACTION_ALIASES[reward.rival] && (() => {
+              const quote = careerResultReaction({ won: reward.won, rival: REACTION_ALIASES[reward.rival]!, t });
+              return quote && <p className="living-result-career-reaction" data-testid="wx-result-career-reaction" data-reaction-kind={quote.kind}>{quote.text}</p>;
+            })()}
             {careerLifeResult && <ResultHistoryLine state={state} rival={reward.rival} won={reward.won} ru={ru} titleWon={Boolean(titleFrontier)} />}
             {setSummaryFacts && (
               <div className="living-result-set-summary" data-testid="result-set-summary">
