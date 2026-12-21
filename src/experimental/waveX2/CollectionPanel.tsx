@@ -1,3 +1,4 @@
+import { masteryCopies } from '../bplus/equipmentMastery';
 import { useEffect, useId, useRef, useState } from 'react';
 import { archiveIdentityName, archiveModelName, archiveSeriesName, basicCollectionSlots } from '../bplus/ArchivePanels';
 import {
@@ -16,7 +17,7 @@ import { CollectionSetFitting } from './CollectionKitReview';
 import type { KitFitting } from './kitFitting';
 import './livingCareerProgress.css';
 import './collectionShelf.css';
-import { CollectionItemArt, CollectionItemIdentity } from './CollectionItemIdentity';
+import { CollectionItemArt, CollectionItemIdentity, CollectionItemMastery } from './CollectionItemIdentity';
 
 type ModelId = Parameters<typeof archiveModel>[0];
 type Grade = typeof ARCHIVE_GRADES[number];
@@ -186,6 +187,7 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
     const art = kitSource({ slot: m.slot, id: picked });
     const catalogArt = catalogKitSource({ slot: m.slot, id: picked }, catalogKitEnabled());
     const mine = st === 'owned' || st === 'equipped';
+    const mastery = living && mine && state.archive?.equipmentMastery === 1 ? state.archive : undefined;
     const origin = living && mine ? collectionOrigin(state, picked, t, ru) : undefined;
     const missingCurrent = living && st === 'missing';
     const alternative = living && onReviewOwned && !disabled && (st === 'missing' || st === 'past') &&
@@ -206,6 +208,7 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
         <div>
           <strong className="x2-rarity">{archiveModelName(t, picked, true)}</strong>
           {living && <CollectionItemIdentity id={picked} t={t} />}
+          {mastery && <CollectionItemMastery copies={masteryCopies(mastery.cases).get(picked) ?? 0} t={t} />}
           <span className="x2-small" style={{ display: 'block' }}>{stateText(st, m)}</span>
           {origin && <span className="x2-small" style={{ display: 'block' }} data-testid="wx-col-source">{origin}</span>}
           <span className="x2-small x2-num" style={{ display: 'block' }}>

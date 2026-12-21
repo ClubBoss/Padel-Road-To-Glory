@@ -41,3 +41,5 @@
   gap: 4px 10px;
   margin-block: 6px;
 }
+.alpha-item-mastery { display: grid; gap: 2px; margin-block: 5px; }
+.alpha-item-mastery progress { inline-size: 100%; max-inline-size: 12rem; block-size: 6px; accent-color: #55c4a3; }
