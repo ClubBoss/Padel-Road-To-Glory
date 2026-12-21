@@ -67,11 +67,11 @@ export function checkVault(home:string, raw:unknown, sourceKnown:(s:Source)=>boo
       const manifest=readPinned(root,e.manifest,128_000);
       if (e.kind==='h68') {
         const coverage=parseScenarioManifest(manifest.raw).map((row,i)=>{
-          const record=readPinned(root,{path:row.file,sha256:row.sha256},4_000_000,dirname(manifest.file)).raw;
+          const {archive,raw:record}=readH68Row(root,manifest.file,row,i);
           // The library owns ordinary Stamina/replay validation; never emit its original report or thrown text.
           try {
             const results=inspectArchivedScenarios(record,{matchId:row.matchId,rivalName:row.rivalName},row.scenarios);
-            return {archive:i+1,scenarios:results.map(({scenario,status})=>({id:scenario,status:status==='verified'?'REUSABLE':'BLOCKED'}))};
+            return {archive,scenarios:results.map(({scenario,status})=>({id:scenario,status:status==='verified'?'REUSABLE':'BLOCKED'}))};
           } catch {return deny('archive-not-verifiable');}
         });
         const ok=coverage.every(a=>a.scenarios.every(s=>s.status==='REUSABLE'));
@@ -106,18 +106,44 @@ function packageCheck(work:string,seal:Seal,s:Source) {
   } catch(e){if(e instanceof VaultError)throw e;return deny('sealed-package-invalid');}
 }
 
+export function readPrivateVaultIndex(index:string) {
+  const file=realpathSync(index), home=dirname(file);
+  let insideGit=false;
+  try{insideGit=git(home,'rev-parse','--is-inside-work-tree')==='true';}catch{/* external evidence directory */}
+  if (insideGit || /(?:^|\/)dist(?:\/|$)/.test(home) || file!==resolve(index)) deny('private-index-must-be-outside-repository');
+  const stat=lstatSync(file);
+  if (!stat.isFile() || stat.size>64_000) deny('invalid-vault');
+  const repository=fileURLToPath(new URL('../../',import.meta.url));
+  return {home,raw:JSON.parse(readFileSync(file,'utf8')) as unknown,sourceKnown:(s:Source)=>known(repository,s)};
+}
+
+// Shared read-only pinning step. Consumers still enforce their own validation level.
+function readH68Row(home:string, manifestFile:string, row:ReturnType<typeof parseScenarioManifest>[number], i:number) {
+  const {raw}=readPinned(home,{path:row.file,sha256:row.sha256},4_000_000,dirname(manifestFile));
+  return {archive:i+1,row,raw};
+}
+
+export function readPinnedH68Candidates(index:string,key:string) {
+  const {home,raw,sourceKnown}=readPrivateVaultIndex(index);
+  const e=parseVault(raw).find(entry=>entry.kind==='h68' && entry.key===key);
+  if (!e) return [{key,archive:0,unavailable:'h68-entry-unavailable'}];
+  try{
+    if (!sourceKnown(e.source)) return deny('source-unverified');
+    const manifest=readPinned(home,e.manifest,128_000);
+    // The existing manifest caps this pool at eight records. Bad rows don't hide good ones.
+    return parseScenarioManifest(manifest.raw).map((row,i)=>{
+      try {return {...readH68Row(home,manifest.file,row,i),key};}
+      catch(error){return {key,archive:i+1,unavailable:error instanceof VaultError?error.message:'validation-unavailable'};}
+    });
+  }catch(error){return [{key,archive:0,unavailable:error instanceof VaultError?error.message:'validation-unavailable'}];}
+}
+
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href===import.meta.url) {
   try {
     const [index,checkout,...extra]=process.argv.slice(2);
     if (!index || extra.length) deny('usage: fixture-vault.ts <private-index.json> [sealed-checkout]');
-    const file=realpathSync(index), home=dirname(file);
-    let insideGit=false;
-    try{insideGit=git(home,'rev-parse','--is-inside-work-tree')==='true';}catch{/* external evidence directory */}
-    if (insideGit || /(?:^|\/)dist(?:\/|$)/.test(home) || file!==resolve(index)) deny('private-index-must-be-outside-repository');
-    const stat=lstatSync(file);
-    if (!stat.isFile() || stat.size>64_000) deny('invalid-vault');
-    const repository=fileURLToPath(new URL('../../',import.meta.url));
-    const result=checkVault(home,JSON.parse(readFileSync(file,'utf8')),s=>known(repository,s),
+    const {home,raw,sourceKnown}=readPrivateVaultIndex(index);
+    const result=checkVault(home,raw,sourceKnown,
       checkout?(seal,s)=>packageCheck(realpathSync(checkout),seal,s):undefined);
     console.log(JSON.stringify(result,null,2));
     if (!result.ok) process.exitCode=1;
