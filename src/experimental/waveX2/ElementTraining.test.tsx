@@ -35,8 +35,11 @@ it('routes an actually attainable cap goal without claiming impossible next mast
   const beyond=athleteHorizon(state,two,{integrated:true,elementTraining:true}).find(g=>g.kind==='technique'&&g.technique==='rush');
   expect(beyond).toMatchObject({route:'element',needRank:5});
   const exhausted={...one,ranks:{...one.ranks,control:8,agility:0},effort:{...one.effort,agility:90}};
-  expect(athleteHorizon(state,exhausted,{integrated:true,elementTraining:true}).find(g=>g.kind==='technique'&&g.technique==='rush'))
-    .toMatchObject({blocked:'points-invested',needRank:3});
+  const blocked=athleteHorizon(state,exhausted,{integrated:true,elementTraining:true})
+    .find(g=>g.kind==='technique'&&g.technique==='rush');
+  // Air training is already exhausted and no free point can supply the missing rank.
+  expect(blocked).toMatchObject({blocked:'rank-unreachable',haveRank:2,needRank:3});
+  expect(blocked).not.toHaveProperty('route');
 });
 
 it('isolates the element flag from default, A633, old external challengers and nonloopback',()=>{
