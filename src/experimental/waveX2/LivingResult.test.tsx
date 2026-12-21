@@ -262,6 +262,14 @@ describe('living result receipt', () => {
     expect(html).toContain('data-testid="px-view-gear"');
     expect(html).toContain('data-testid="wx-reward-next"');
     expect(html).toContain('See the story');
+    const ru = renderToStaticMarkup(<LivingResult state={state} reward={{ ...loss, source: 'canonical', won: true, scoreLabel: '4–1' }}
+      {...actions} ru t={(_en, russian) => russian} />);
+    expect(ru).toContain('+$7,20');
+    expect(ru).toContain('+$1,20');
+    expect(ru).toContain('уже в сумме выше');
+    expect(ru).toContain('−0,9 ЛОВ · −0,225 КОН');
+    expect(ru).not.toContain('−0.225 КОН');
+    expect(html).toContain('−0.9 AGI · −0.225 CTL');
   });
 
   it('projects set-block and case PP as disjoint credits when reopening without a transient delta', () => {
@@ -804,6 +812,8 @@ it('hands an exact earned club title to the existing next objective, not a new m
   expect(dup).toContain('+$46');
   expect(dup).toContain('+$2');
   expect(dup).not.toContain('+$48');
+  expect(dup).toContain('credited separately from Match Cash');
+  expect(dup).not.toContain('included in Cash above');
   expect(dup.match(/data-testid="wx-reward-next"/g)).toHaveLength(1);
   expect(dup.match(/data-testid="result-title-objective"/g)).toHaveLength(1);
   expect(dup).not.toContain('data-testid="wx-result-purse"');
@@ -812,7 +822,14 @@ it('hands an exact earned club title to the existing next objective, not a new m
   expect(dup.indexOf('Title case: duplicate gear.')).toBeLessThan(dup.indexOf('Earned case opened automatically.'));
   const zeroPurse = render({state:duplicate,reward:{...dupReward,cashCents:200},liveRecord:scoped});
   expect(zeroPurse).toMatch(/class="x2-gain" data-zero="true"><span>[^<]*<svg[\s\S]*?Match Cash<\/span><strong>\+\$0<\/strong>/);
-  expect(render({state:duplicate,reward:dupReward,liveRecord:scoped,ru:true,t:(_en,ru)=>ru})).toContain('Титульный кейс: дубликат.');
+  const duplicateRu = render({state:duplicate,reward:dupReward,liveRecord:scoped,ru:true,t:(_en,ru)=>ru});
+  expect(duplicateRu).toContain('Титульный кейс: дубликат.');
+  expect(duplicateRu).toContain('зачислено отдельно от денег за сет');
+  expect(duplicateRu).not.toContain('уже в сумме выше');
+  const aggregate = render({state:duplicate,reward:dupReward,liveRecord:record});
+  expect(aggregate).toContain('+$48');
+  expect(aggregate).toContain('included in Cash above');
+  expect(aggregate).not.toContain('credited separately from Match Cash');
   for (const check of [
     render({state:duplicate,reward:dupReward,liveRecord:record}),
     render({state:duplicate,reward:{...dupReward,source:'canonical'}}),

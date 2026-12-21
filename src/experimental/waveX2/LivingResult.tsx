@@ -16,7 +16,7 @@ import { ArrowRight, Award, ChevronDown, Coins, Dumbbell, Home, Map, RotateCcw, 
 import { useCallback, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { partnerPortrait } from './PlaytestKit';
-import { formatCashCents } from '../../core/economy/ledger';
+import { formatResultCash } from './resultNumbers';
 import { archiveModelName } from '../bplus/ArchivePanels';
 import { archiveTier, type ArchiveCase } from '../bplus/archive';
 import { continuousCourtPresentationEnabled, wave1CourtReadabilityEnabled } from '../livePractice/courtFeel';
@@ -729,8 +729,8 @@ export function LivingResult({
   const trainerReview = spendReview ? <section className="x2-small" data-testid="result-trainer-investment">
       <strong>{t('Before the next set', 'Перед следующим сетом')} · {spendReview.rival}</strong>
       <p id="result-investment-quote">{t(
-        `${AXIS.en[spendReview.track]} trainer · ${formatCashCents(spendReview.cost)} Cash · short drill +${spendReview.from} → +${spendReview.to} effort. Keep ${formatCashCents(spendReview.remaining)} if you buy, or save all your Cash.`,
-        `Тренажёр: ${AXIS.ru[spendReview.track]} · ${formatCashCents(spendReview.cost)} · короткое занятие: +${spendReview.from} → +${spendReview.to} усилий. После покупки останется ${formatCashCents(spendReview.remaining)}. Можно сохранить все деньги.`,
+        `${AXIS.en[spendReview.track]} trainer · ${formatResultCash(spendReview.cost, ru)} Cash · short drill +${spendReview.from} → +${spendReview.to} effort. Keep ${formatResultCash(spendReview.remaining, ru)} if you buy, or save all your Cash.`,
+        `Тренажёр: ${AXIS.ru[spendReview.track]} · ${formatResultCash(spendReview.cost, ru)} · короткое занятие: +${spendReview.from} → +${spendReview.to} усилий. После покупки останется ${formatResultCash(spendReview.remaining, ru)}. Можно сохранить все деньги.`,
       )}</p>
       <button type="button" className="x2-btn is-quiet" style={{minHeight:44}} data-testid="result-review-home-investment"
         aria-describedby="result-investment-quote" disabled={busy} onClick={event => spendReview.open(event.detail === 0)}>
@@ -857,7 +857,7 @@ export function LivingResult({
             </div>
           </div>}
           <div className="x2-gains" aria-label={t('Set rewards', 'Награды за сет')}>
-            <div className="x2-gain" data-zero={displayedCash === 0 ? 'true' : undefined}><span><Coins size={13} aria-hidden="true" />{showPurse && (duplicateCash === 0 || firstTitleDuplicate) ? t('Match Cash', 'Деньги за сет') : t('Cash', 'Деньги')}</span><strong>+{formatCashCents(displayedCash)}</strong></div>
+            <div className="x2-gain" data-zero={displayedCash === 0 ? 'true' : undefined}><span><Coins size={13} aria-hidden="true" />{showPurse && (duplicateCash === 0 || firstTitleDuplicate) ? t('Match Cash', 'Деньги за сет') : t('Cash', 'Деньги')}</span><strong>+{formatResultCash(displayedCash, ru)}</strong></div>
             <div className="x2-gain" data-zero={(rpgGain ?? reward.xp) === 0 ? 'true' : undefined}><span><Zap size={13} aria-hidden="true" />{rpgGain === undefined ? "XP" : t("Athlete XP","Опыт атлета")}</span><strong data-testid="wx-athlete-xp">+{rpgGain ?? reward.xp}</strong></div>
             <div className="x2-gain" data-zero={pp === 0 ? 'true' : undefined}><span><Sparkles size={13} aria-hidden="true" />PP</span><strong>+{pp}</strong></div>
             {earnedXp !== undefined && nextXp !== undefined && <div className="club-result-athlete-cadence">
@@ -885,7 +885,7 @@ export function LivingResult({
             }</span></b>
           </section>}
           {showPurse && duplicateCash > 0 && !firstTitleDuplicate && <p className="x2-small x2-set-line" data-testid="wx-result-purse">
-            {t('Match Cash', 'Деньги за сет')} · +{formatCashCents(setCash)}
+            {t('Match Cash', 'Деньги за сет')} · +{formatResultCash(setCash, ru)}
           </p>}
           {compactBreakdown !== undefined && <div className="club-result-breakdown" aria-label={t('Point reward sources', 'Источники PP')}>
             <span data-testid="wx-set-pp" data-kind="counted">{t(`+${compactBreakdown} PP from sets (8/8)`, `+${compactBreakdown} PP за сеты (8/8)`)}</span>
@@ -902,7 +902,7 @@ export function LivingResult({
           </p>}
           {earned && <div className="living-result-draws">
             {!prioritizeFirstWinGear && caseSourceNote}
-            <ReceiptDraws plain={experience} receipt={earned} equipped={state.archive?.equipped ?? {}} t={t} ru={ru}
+            <ReceiptDraws plain={experience} resultCash={firstTitleDuplicate ? 'separate' : 'included'} receipt={earned} equipped={state.archive?.equipped ?? {}} t={t} ru={ru}
               action={(draw, comparison) => {
                 const action = receiptAction(draw.duplicate, comparison.verdict);
                 if (action === 'none' || action === 'worn') return null;

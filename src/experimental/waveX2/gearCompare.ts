@@ -62,8 +62,8 @@ export const worthEquipping = (verdict: GearVerdict) => verdict === 'starter' ||
 export const signedGear = (value: number) => (value > 0 ? `+${value}` : value < 0 ? `−${Math.abs(value)}` : '0');
 
 /** "+0.12 PWR · 0 AGI · −0.05 CTL" — every axis, so a trade-off is never hidden. */
-export const gearDeltaText = (c: GearComparison, ru: boolean) =>
-  DELTA_AXES.map(a => `${signedGear(c.deltas[a])} ${AXIS_SHORT[ru ? 'ru' : 'en'][a]}`).join(' · ');
+export const gearDeltaText = (c: GearComparison, ru: boolean, signed = signedGear) =>
+  DELTA_AXES.map(a => `${signed(c.deltas[a])} ${AXIS_SHORT[ru ? 'ru' : 'en'][a]}`).join(' · ');
 
 type T = (en: string, ru: string) => string;
 /** Receipt wording by default; `compare` drops "Added to collection" for a model you are only inspecting. */

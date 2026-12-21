@@ -4,12 +4,13 @@ import { archiveModelName } from '../bplus/ArchivePanels';
 import { archiveModel, type ArchiveCase, type ArchiveLoadout } from '../bplus/archive';
 import { KitIcon, kitSource } from './PlaytestKit';
 import { compareToEquipped, gearDeltaText, gearVerdictText, type GearComparison } from './gearCompare';
+import { formatResultCash, formatResultGear } from './resultNumbers';
 import type { T } from './waveX2Model';
 
 /** One compact line: what this item would do against the item worn in its slot. */
-export function GearDeltaLine({ c, ru, t, testId = 'wx-gear-delta', compare = false, plain = false }: { c: GearComparison; ru: boolean; t: T; testId?: string; compare?: boolean; plain?: boolean }) {
+export function GearDeltaLine({ c, ru, t, testId = 'wx-gear-delta', compare = false, plain = false, signed }: { c: GearComparison; ru: boolean; t: T; testId?: string; compare?: boolean; plain?: boolean; signed?: (n: number) => string }) {
   const plainLabels = [['СИЛ','Сила'],['ЛОВ','Ловкость'],['КОН','Контроль'],['PWR','Power'],['AGI','Agility'],['CTL','Control']];
-  const delta = gearDeltaText(c, ru);
+  const delta = gearDeltaText(c, ru, signed);
   const changes = delta.split(' · ').filter(v => !/^0\s/.test(v))
     .map(v => plainLabels.reduce((x, [short, long]) => x.replace(short!,long!),v)).join(' · ');
   return (
@@ -24,10 +25,12 @@ export function GearDeltaLine({ c, ru, t, testId = 'wx-gear-delta', compare = fa
  * Receipt rows for one real case. Each draw keeps its own identity; duplicate Cash is the
  * receipt's single aggregate (already credited), shown once and never allocated per item.
  */
-export function ReceiptDraws({ receipt, equipped, ru, t, compact = false, plain = false, action }: {
+export function ReceiptDraws({ receipt, equipped, ru, t, compact = false, plain = false, resultCash, action }: {
   receipt: ArchiveCase; equipped: ArchiveLoadout; ru: boolean; t: T; compact?: boolean; plain?: boolean;
+  resultCash?: 'included' | 'separate';
   action?: (draw: ArchiveCase['draws'][number], c: GearComparison) => ReactNode;
 }) {
+  const signed = resultCash ? (n: number) => formatResultGear(n, ru) : undefined;
   return (
     <>
       {receipt.draws.map((d, i) => {
@@ -42,8 +45,8 @@ export function ReceiptDraws({ receipt, equipped, ru, t, compact = false, plain 
               <strong style={{ display: 'block', fontSize: 15 }}>{archiveModelName(t, d.id, true)}</strong>
               {!plain && !kitSource({ slot: m.slot, id: d.id }) && <span className="x2-small">{t('Slot icon', 'Значок слота')} </span>}
               {c ? (action && c.verdict === 'equipped'
-                ? <span role="status" data-testid="px-equipped"><GearDeltaLine plain={plain} c={c} ru={ru} t={t} /></span>
-                : <GearDeltaLine plain={plain} c={c} ru={ru} t={t} />) : (
+                ? <span role="status" data-testid="px-equipped"><GearDeltaLine plain={plain} c={c} ru={ru} t={t} signed={signed} /></span>
+                : <GearDeltaLine plain={plain} c={c} ru={ru} t={t} signed={signed} />) : (
                 <span className="x2-small" data-testid="wx-duplicate-note">
                   {equipped[m.slot] === d.id ? t('Already owned · equipped', 'Уже есть · надето') : t('Already owned', 'Уже есть в коллекции')}
                 </span>
@@ -56,8 +59,9 @@ export function ReceiptDraws({ receipt, equipped, ru, t, compact = false, plain 
       {receipt.cashCents > 0 && (
         <p className="x2-small x2-dup-cash" data-testid="wx-duplicate-cash">
           {receipt.draws.filter(d => d.duplicate).length > 1 ? t('Duplicates', 'Дубликаты') : t('Duplicate', 'Дубликат')}
-          {' → '}+{formatCashCents(receipt.cashCents)}{' · '}
-          {compact ? t('added to Cash', 'зачислено в деньги') : t('included in Cash above', 'уже в сумме выше')}
+          {' → '}+{resultCash ? formatResultCash(receipt.cashCents, ru) : formatCashCents(receipt.cashCents)}{' · '}
+          {resultCash === 'separate' ? t('credited separately from Match Cash', 'зачислено отдельно от денег за сет')
+            : compact ? t('added to Cash', 'зачислено в деньги') : t('included in Cash above', 'уже в сумме выше')}
         </p>
       )}
     </>
