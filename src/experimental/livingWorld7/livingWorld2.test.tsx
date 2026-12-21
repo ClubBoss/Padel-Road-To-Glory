@@ -254,6 +254,14 @@ describe('earned Live title handoff', () => {
     expect(render(earned, record, false, { ...nextMatch(earned), live: false })).not.toContain('lw-moment-prepare-arrival');
   });
 
+  it('only attributes the authenticated current title score to the earned club', () => {
+    const recordView = (live = record) => renderToStaticMarkup(<WorldBook state={earned}
+      liveTitleRecord={live} initialProfile="Inez & Dani" ru={false} t={tEn} />);
+    expect(recordView()).toContain('Title clincher: won 4–2 vs Inez &amp; Dani.');
+    expect(recordView({...record, slot:'other-career:delta:3'})).toContain('Clinching score not recorded here.');
+    expect(recordView({...record, setup:{...record.setup,bo3Leg:{version:'bo3-short-v1',ordinal:0,first:'near'}}})).not.toContain('Title clincher:');
+  });
+
   it('does not duplicate the immediate title handoff in the World Book, but keeps the later return path', () => {
     const renderBook = (state: DeltaState) => renderToStaticMarkup(
       <WorldBook state={state} ru={false} t={tEn} liveTitleRecord={record} nextIntent={nextMatch(state)}

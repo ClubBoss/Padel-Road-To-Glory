@@ -109,9 +109,11 @@ describe('road to champion', () => {
   it('hands keyboard focus to the reached club header while keeping direct pointer scroll', async () => {
     const { readFileSync } = await import('node:fs');
     const source = readFileSync(new URL('./LivingWorld.tsx', import.meta.url), 'utf8');
-    const click = source.slice(source.indexOf('data-testid={`lw-road-'), source.indexOf('}>{face}</button>'));
-    expect(click).toMatch(/const keyboard = event.detail === 0;[\s\S]*setOpenClub\(club.index\);/);
-    expect(click).toMatch(/if \(keyboard\) stop\?\.querySelector<HTMLButtonElement>\('button.lw-club-head'\)\?\.focus[\s\S]*stop\?\.scrollIntoView/);
+    const jump = source.slice(source.indexOf('  function jumpToClub('), source.indexOf('  useEffect(', source.indexOf('  function jumpToClub(')));
+    expect(source).toContain('data-testid={`lw-road-${club.index}`} onClick={event => jumpToClub(club.index, event.detail === 0)}');
+    expect(source).toContain('onClick={event => jumpToClub(club.index, event.detail === 0, true)}');
+    expect(jump).toMatch(/setOpenClub\(index\);[\s\S]*if \(fromTitle\) setProfile\(undefined\)/);
+    expect(jump).toMatch(/if \(keyboard \|\| fromTitle\) stop\?\.querySelector<HTMLButtonElement>\('button.lw-club-head'\)\?\.focus[\s\S]*stop\?\.scrollIntoView/);
   });
 
   it('shows four school stops: earned emblems, a single you-are-here, a blurred next club', () => {

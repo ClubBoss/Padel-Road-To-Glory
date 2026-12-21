@@ -112,3 +112,16 @@ it('does not connect another career, a protected result, or an unrecorded head-t
     expect(html).not.toContain('data-testid="lw-profile-last"');
   }
 });
+
+it('turns only earned titles into precise club links without inventing an older clinching score',()=>{
+  const titled={...state,cleared:1,titles:1};
+  const html=render({state:titled,initialProfile:'Inez & Dani'});
+  expect(html).toContain('data-testid="lw-chronicle-title-0"');
+  expect(html).not.toContain('data-testid="lw-chronicle-title-1"');
+  expect(html).toContain('aria-label="Review title at Municipal Club"');
+  expect(html).toContain('data-testid="lw-title-memory-0"');
+  expect(html).toContain('Clinching score not recorded here.');
+  expect(html.split('data-testid="lw-title-memory-0"')[1]?.split('</p>')[0]).not.toContain('2–4');
+  expect(html).toContain('data-testid="lw-chronicle-rival"');
+  expect(html).not.toContain('data-testid="lw-prepare-pair"');
+});

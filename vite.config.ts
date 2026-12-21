@@ -1,13 +1,29 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
+import {execFileSync} from 'node:child_process';
 import path from 'path';
 import {defineConfig} from 'vite';
 
 const rootDir = import.meta.dirname;
 
-export default defineConfig(() => {
+// Only clean, packaged source earns an exact support identifier. The existing
+// candidate seal independently verifies the packaged files against that checkout.
+function builtCommit(command: 'build' | 'serve'): string {
+  if (command !== 'build') return '';
+  const git = (...args: string[]) => execFileSync('git', args, {
+    cwd: rootDir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'],
+  }).trim();
+  try {
+    if (git('status', '--porcelain', '--untracked-files=normal', '--', '.', ':(exclude)node_modules')) return '';
+    const id = git('rev-parse', 'HEAD');
+    return /^[0-9a-f]{40}$/.test(id) ? id : '';
+  } catch { return ''; } // A source snapshot without Git is not a pinned candidate.
+}
+
+export default defineConfig(({command}) => {
   return {
+    define: {__PADEL_BUILD_ID__: JSON.stringify(builtCommit(command))},
     build: { license: { fileName: 'third-party-licenses.md' } },
     plugins: [
       react(),

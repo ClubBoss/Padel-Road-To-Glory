@@ -35,6 +35,7 @@ import { preparedLiveSetup } from './deltaAdapter';
 import { samePreparedCourt } from './currentCourt';
 import { readCourtReturn, type CourtReturnOwner } from './courtReturn';
 import { openTabCareer, rememberTabCareer, reopenKnownCareer, type KnownCareer } from './reopenKnownCareer';
+import { CareerRecoverySupport } from './CareerRecoverySupport';
 import { checkpointScale, finishCareer } from './finishCareer';
 import { restoreCheckpoint } from './isolation';
 import type { LiveMatchRecord, RecorderCheckpoint } from './record';
@@ -439,6 +440,10 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
       notice: problemText,
     }}/>;
   }
+  if (!state && staminaCareer && (problem === 'stale' || problem === 'unavailable')) return <main className={frame}>
+    <CareerRecoverySupport t={t} problem={problem} profile={a633Career ? 'a633' : crownMastery ? 'career-mastery' : 'stamina'}
+      onReopen={() => void reopen()} />
+  </main>;
   if (!state) return <main className={frame}>
     {problemText ? <><p role="alert">{problemText}</p><button className={button} onClick={() => void reopen()}>{t('Reopen career', 'Открыть карьеру заново')}</button></>
       : <p role="status">{t('Opening live career…', 'Загрузка живой карьеры…')}</p>}

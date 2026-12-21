@@ -281,6 +281,7 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
 }) {
   const chronicle = careerChronicle(state,latestCareerLiveRecord);
   const latest = chronicle.latest;
+  const title = titleMoment(state, ru) ?? liveTitleWinMoment(state, ru, liveTitleRecord ?? latestCareerLiveRecord);
   const crownRecall = latest?.ordinary && !disabled && !state.draft && !state.tour?.active && !state.trialPartner &&
     postCrownRivalPreparation?.canPrepare(latest.rival) ? latest.rival : undefined;
   const candidateDevelopment = postCrownRivalPreparation?.development;
@@ -296,6 +297,15 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
   const [openClub, setOpenClub] = useState<number>(() => clubs.find(club => club.pairs.some(pair => pair.name === initialProfile))?.index ?? Math.min(state.cleared, clubs.length - 1));
   const [profile, setProfile] = useState<string | undefined>(initialProfile);
   const book = useRef<HTMLElement>(null);
+  function jumpToClub(index: number, keyboard: boolean, fromTitle = false) {
+    setOpenClub(index);
+    if (fromTitle) setProfile(undefined);
+    requestAnimationFrame(() => {
+      const stop = book.current?.querySelector<HTMLElement>(`[data-testid="lw-club-${index}"]`);
+      if (keyboard || fromTitle) stop?.querySelector<HTMLButtonElement>('button.lw-club-head')?.focus({ preventScroll: true });
+      stop?.scrollIntoView({ block: 'start' });
+    });
+  }
   useEffect(() => {
     const onFocus = (event: Event) => {
       const name = (event as CustomEvent<string>).detail;
@@ -332,15 +342,7 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
             </>;
             return <li key={club.index} data-status={club.status} data-school={club.school.id} data-teaser={teaser || undefined}>
               {onRoad
-                ? <button type="button" className="lw-road-stop" aria-label={label} data-testid={`lw-road-${club.index}`} onClick={event => {
-                  const keyboard = event.detail === 0;
-                  setOpenClub(club.index);
-                  requestAnimationFrame(() => {
-                    const stop = book.current?.querySelector<HTMLElement>(`[data-testid="lw-club-${club.index}"]`);
-                    if (keyboard) stop?.querySelector<HTMLButtonElement>('button.lw-club-head')?.focus({ preventScroll: true });
-                    stop?.scrollIntoView({ block: 'start' });
-                  });
-                }}>{face}</button>
+                ? <button type="button" className="lw-road-stop" aria-label={label} data-testid={`lw-road-${club.index}`} onClick={event => jumpToClub(club.index, event.detail === 0)}>{face}</button>
                 : <div className="lw-road-stop" role="img" aria-label={label} data-testid={`lw-road-${club.index}`}>{face}</div>}
             </li>;
           })}
@@ -367,8 +369,18 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
         </p>}
         {chronicle.honors.length>0 && <p className="x2-small" data-testid="lw-chronicle-honors">
           <strong>{t('Earned honors', 'Заработанные достижения')}</strong>{': '}
-          {chronicle.honors.map(honor=>honor.kind==='club' ? clubs[honor.index]?.venue ?? honor.name
-            : ARENA_NAMES[ru?'ru':'en'][honor.event]).join(' · ')}
+          {chronicle.honors.map((honor, i) => {
+            const club = honor.kind === 'club' ? clubs[honor.index] : undefined;
+            const name = club?.venue ?? (honor.kind === 'club' ? honor.name : ARENA_NAMES[ru?'ru':'en'][honor.event]);
+            return <span key={honor.kind === 'club' ? `club:${honor.index}` : `arena:${honor.event}`}>
+              {i > 0 && ' · '}
+              {club?.status === 'won'
+                ? <button type="button" className="lw-record-rival" data-testid={`lw-chronicle-title-${club.index}`}
+                    aria-label={t(`Review title at ${name}`, `Посмотреть титул: ${name}`)}
+                    onClick={event => jumpToClub(club.index, event.detail === 0, true)}>{name}</button>
+                : name}
+            </span>;
+          })}
         </p>}
         {latest ? <p className="x2-small" data-testid="lw-chronicle-latest">
           <strong>{t('Latest set', 'Последний сет')}</strong>{': '}{recordedOpponent
@@ -449,6 +461,11 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
                     {t(`Prepare club set vs ${arrivalPick.name}`, `Подготовка к сету клуба: ${arrivalPick.name}`)}
                   </button>}
                 </div>}
+                {club.status === 'won' && <p className="x2-small lw-legacy" data-testid={`lw-title-memory-${club.index}`}>
+                  {title?.kind === 'won' && title.clubIndex === club.index
+                    ? t(`Title clincher: won ${title.score} vs ${title.opponent}.`, `Титульный сет: победа ${title.score} над ${title.opponent}.`)
+                    : t('Title earned. Clinching score not recorded here.', 'Титул взят. Счёт решающего сета здесь не записан.')}
+                </p>}
                 {club.status !== 'locked' && <ClubMentor index={club.index} ru={ru} />}
                 {crownLesson && crownMentorChoices && <button type="button" className="x2-btn is-small lw-action-btn"
                   style={{minHeight:44}} data-testid={`lw-crown-mentor-plan-${crownLesson.school}`}
