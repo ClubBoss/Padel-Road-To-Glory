@@ -56,7 +56,7 @@ export function localCareerUrl({ port = 5197, lang = 'en', disable = [], profile
   }
   if (equipmentMastery) url.searchParams.set('equipment-mastery', '1');
   if (outfitStyles) url.searchParams.set('outfitStyles1', '1');
-  if (outfitPacing) url.searchParams.set('outfitPacing1', '1');
+  if (outfitPacing) url.searchParams.set('outfitPacing2', '1');
   return url;
 }
 

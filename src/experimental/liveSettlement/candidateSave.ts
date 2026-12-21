@@ -351,7 +351,7 @@ export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCr
     const outfitStyleActive = profileActive && allowOutfitStyles;
     const outfitPacingActive = outfitStyleActive && allowOutfitPacing;
     if (Boolean(delta?.archive?.outfitPacing) !== outfitPacingActive ||
-        (result?.source === 'live' && (archiveInPreparation?.outfitPacing === 1) !== outfitPacingActive)) return null;
+        (result?.source === 'live' && (archiveInPreparation?.outfitPacing === 2) !== outfitPacingActive)) return null;
     if (Boolean(delta?.archive?.outfitStyles) !== outfitStyleActive ||
         (result?.source === 'live' && (archiveInPreparation?.outfitStyles === 1) !== outfitStyleActive)) return null;
     if(Boolean(delta?.archive?.equipmentMastery)!==profileActive || (result?.source==='live' && masteryInPreparation!==profileActive) ||

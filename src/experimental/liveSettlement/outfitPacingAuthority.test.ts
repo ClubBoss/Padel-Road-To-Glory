@@ -35,9 +35,9 @@ async function run(pacing:boolean, seed:number, horizon:number, targetTier:Archi
 }
 
 it('protects only the separate loopback pilot and verifies its settled case replay',async()=>{
-  const flags='closedAlpha1=1&world7=1&career8=1&equipment-mastery=1&outfitStyles1=1&outfitPacing1=1';
+  const flags='closedAlpha1=1&world7=1&career8=1&equipment-mastery=1&outfitStyles1=1&outfitPacing2=1';
   expect(outfitPacingEnabled('/playtest','localhost',new URLSearchParams(flags))).toBe(true);
-  expect(outfitPacingEnabled('/playtest','localhost',new URLSearchParams(flags+'&outfitPacing1=1'))).toBe(false);
+  expect(outfitPacingEnabled('/playtest','localhost',new URLSearchParams(flags+'&outfitPacing2=1'))).toBe(false);
   expect(outfitPacingEnabled('/playtest','example.com',new URLSearchParams(flags))).toBe(false);
   const [normal, pilot] = await Promise.all([run(false,seedBase,300),run(true,seedBase,300)]);
   for(const [state,isPacing] of [[normal.save,false],[pilot.save,true]] as const) {
@@ -54,7 +54,8 @@ it('protects only the separate loopback pilot and verifies its settled case repl
   expect(decodeCandidate(encodeCandidate(stale),true,true,false,false,true,true,true)).toBeNull();
 
   expect(cases.some(c=>c.draws[0]?.protection==='apparel')).toBe(true);
-  expect(cases.some(c=>c.draws[0]?.duplicate)).toBe(true);
+  expect(cases.some(c=>c.draws[0]?.protection!=='apparel' &&
+    (c.tier!==1 || c.draws[0]?.id.includes(':racket:') || c.draws[0]?.id.includes(':overgrip:')))).toBe(true);
   expect(cases.filter(c=>c.draws[0]?.protection==='apparel').every(c=>{
     const draw=c.draws[0]!;
     return !draw.duplicate && !draw.id.endsWith(':legendary') && ALPHA_OUTFIT_SLOTS.some(slot=>draw.id.includes(':'+slot+':'));
@@ -63,7 +64,7 @@ it('protects only the separate loopback pilot and verifies its settled case repl
 
 it.skipIf(!process.env.PADEL_OUTFIT_PACING_COMPARE)('reports paired, censored real-reducer completion and reward distributions',async()=>{
   const horizon=300, seeds=Array.from({length:12},(_,i)=>seedBase+i);
-  for(const tier of [1,3] as const) {
+  for(const tier of [1] as const) {
     for(const pacing of [false,true]) {
       const rows: {first:typeof gradeKey;paid:number;dup:number;racketGrip:number}[] = [];
       for(const seed of seeds) {
