@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { initializeFunctionalWorld } from '../v10d/career';
 import { DELTA_ARENA_EVENTS, deltaChapterCount, type DeltaState } from '../w19/deltaEngine';
@@ -7,6 +7,8 @@ import { livingStory } from '../livingStory/storyModel';
 import { ChapterVoice, ClubBoard } from './ClubBoard';
 import { chapterVoice, clubBoard, clubMentor } from './boardModel';
 import { TitleMomentCard, WorldBook } from './LivingWorld';
+import { X3PairArt } from '../waveX3/X3PairArt';
+import { resolveX3PairArt } from '../waveX3/waveX3Assets';
 
 const tEn = (en: string) => en;
 const tRu = (_en: string, ru: string) => ru;
@@ -30,6 +32,31 @@ describe('clubhouse board', () => {
       const count = deltaChapterCount(s);
       expect(clubBoard(s, false).pins.every(p => p.chapter < count)).toBe(true);
     }
+  });
+
+  it('gives the earned Nora speaker the same approved face and identity as the ordinary pair', () => {
+    vi.stubGlobal('window', { location: { search: '?experience=1&complete=1&grand=1&floors=1' } });
+    try {
+      const before=clubBoard(stages[0]!, false);
+      expect(before.pins.some(p => p.id === 'nora')).toBe(false);
+      expect(before.pins.find(p => p.id === 'photo')?.faces).toEqual([]);
+      const nora=clubBoard(stages[1]!, false).pins.find(p => p.id === 'nora')!;
+      const ru=clubBoard(stages[1]!, true).pins.find(p => p.id === 'nora')!;
+      const opponent=resolveX3PairArt('Nora & Sam', true, true, true);
+      expect(opponent).toMatchObject({ kind: 'busts', nameA: 'Nora', nameB: 'Sam', a: '/assets/max-art/nora.webp' });
+      expect(nora.faces).toEqual([{ name: 'Nora', src: '/assets/max-art/nora.webp' }]);
+      expect(ru.faces).toEqual([{ name: 'Нора', src: '/assets/max-art/nora.webp' }]);
+      const match=renderToStaticMarkup(<X3PairArt name="Nora & Sam" variant="faceoff" />);
+      expect(match).toMatch(/src="\/assets\/max-art\/nora\.webp" alt="Nora"[\s\S]*src="\/assets\/max-art\/sam\.webp" alt="Sam"/);
+      const closed=renderToStaticMarkup(<ClubBoard state={stages[1]!} ru={false} t={tEn} />);
+      expect(closed).not.toContain('nora.webp');
+      const later=clubBoard(stages[5]!, false);
+      expect(later.pins.find(p => p.id === 'result')?.faces.map(f=>f.name)).toEqual(['Marco', 'Helena']);
+      expect(resolveX3PairArt('Nora & Marco', true, true, true).kind).toBe('crest');
+      vi.stubGlobal('window', { location: { search: '?experience=1' } });
+      expect(clubBoard(stages[1]!, false).pins.find(p => p.id === 'nora')?.faces).toEqual([{ name: 'Nora' }]);
+      expect(resolveX3PairArt('Nora & Sam', false, true, true).kind).toBe('crest');
+    } finally { vi.unstubAllGlobals(); }
   });
 
   it('changes the old photo and the invitation as the story is earned', () => {

@@ -1,5 +1,5 @@
 import { deltaChapterCount, type DeltaState } from '../w19/deltaEngine';
-import { elenaPortrait } from '../waveX2/completePortraits';
+import { completePortraitsEnabled, COMPLETE_NORA_PORTRAIT, elenaPortrait } from '../waveX2/completePortraits';
 import { partnerPortrait } from '../waveX2/PlaytestKit';
 import { getUniverseStory } from '../livingUniverse/universeStory';
 
@@ -59,7 +59,8 @@ export function clubBoard(state: DeltaState, ru: boolean): ClubBoardView {
     title: t('An old doubles photo', 'Старое фото пары'),
     line: t('The final score box is blank.', 'Клетка финального счёта пустует.') });
 
-  if (has(1)) pins.push({ id: 'nora', kind: 'person', chapter: 1, faces: [{ name: t('Nora', 'Нора') }], speaker: t('Nora', 'Нора'),
+  if (has(1)) pins.push({ id: 'nora', kind: 'person', chapter: 1, speaker: t('Nora', 'Нора'),
+    faces: [{ name: t('Nora', 'Нора'), ...(completePortraitsEnabled() ? { src: COMPLETE_NORA_PORTRAIT } : {}) }],
     title: t('Nora', 'Нора'),
     line: t('“Elena used to play with Marco. Ask why there’s only one signature.”', '«Елена играла с Марко. Спроси, почему подпись только одна».') });
 

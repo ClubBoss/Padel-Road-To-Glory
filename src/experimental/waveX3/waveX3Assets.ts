@@ -1,6 +1,7 @@
 import type { ArchiveLoadout, ArchiveSlot } from '../bplus/archive';
 import { mapNativeArchiveToEquipmentLoadout } from '../integratedMatch/contract';
 import { resolveEquipmentSlotArt } from '../waveX/waveXAssets';
+import { COMPLETE_NORA_PORTRAIT } from '../waveX2/completePortraits';
 
 /**
  * Wave X.3 bounded pilot presentation assets.
@@ -38,9 +39,9 @@ export const BOUND_X3_PAIR_BUSTS: Readonly<Record<string, ApprovedPairBusts>> = 
 
 const COMPLETE_X3_PAIR_BUSTS: Readonly<Record<string, ApprovedPairBusts>> = {
   'Nora & Sam': {
-    a: '/assets/max-art/nora.webp',
+    a: COMPLETE_NORA_PORTRAIT,
     b: '/assets/max-art/sam.webp',
-    thumbA: '/assets/max-art/nora.webp',
+    thumbA: COMPLETE_NORA_PORTRAIT,
     thumbB: '/assets/max-art/sam.webp',
     nameA: 'Nora',
     nameB: 'Sam',

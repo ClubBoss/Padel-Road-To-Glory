@@ -8,3 +8,6 @@ export function completePortraitsEnabled(): boolean {
 export function elenaPortrait(): string {
   return completePortraitsEnabled() ? '/assets/max-art/elena.webp' : '/assets/w08/elena-portrait.png';
 }
+
+/** Approved face shared by Nora's named story pin and the ordinary Nora & Sam lineup. */
+export const COMPLETE_NORA_PORTRAIT = '/assets/max-art/nora.webp';
