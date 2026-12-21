@@ -1324,7 +1324,7 @@ export class PracticePoint {
     const techniques = this.racketVersion === RACKET_D23_STAMINA_TECHNIQUES && actor.id === 'alex'
       ? actor.build.techniqueLoadoutV1?.active : undefined;
     if (techniques && !intent && !stroke.explicit && !this.manualCommitment && !tendency) {
-      type TechShot = { id: TechniqueIdV1; target: Direction; arc: number; paceCap: number; loft?: boolean; action?: AthleteActionKind; reset?: boolean; recover?: boolean };
+      type TechShot = { id: TechniqueIdV1; target: Direction; arc: number; paceCap: number; action?: AthleteActionKind };
       const protect = (aim: Direction) => KERNEL.riskAwareAim ? protectedAutoTarget(aim, depth, spread, paceFactor, profile.safety, depthSpread) : aim;
       const flightOf = (aim: Direction, shotArc: number, cap: number) => {
         const flight = { ...this.ball };
@@ -1333,20 +1333,7 @@ export class PracticePoint {
       const tierOf = (id: TechniqueIdV1) => techniques.find(entry=>entry.id===id)?.tier;
       const ground = !offGlass && !loft && (stroke.action === 'forehand' || stroke.action === 'backhand');
       const overhead = !offGlass && !loft && (stroke.action === 'smash' || stroke.action === 'bandeja');
-      const mostOpen = (pair: 0 | 2) => { const a = corners[pair]!, b = corners[pair + 1]!; return protect(openness(b) > openness(a) ? b : a); };
       const atNet = this.rivalsAtNet(actor.team);
-      // Where a reset lob lets the pair go: back in front, between the service line and the net.
-      const home = { x: clamp(actor.x, -2.5, 2.5), z: sideSign(actor.team) * 4.0 };
-      const ready = Math.max(tauOf(actor), stroke.end - this.tick) * STEP;
-      const recoveryDeficit = (flight: Ball) => {
-        const probe = { ...flight }, receiving = otherTeam(actor.team);
-        for (let ticks = 3; ticks <= 240; ticks += 3) {
-          if (advanceBall(probe, STEP * 3)) return Infinity;
-          // The hero first finishes this stroke and reacts, like every receiver in returnOpportunity.
-          if (playable(probe, receiving)) return distance(actor, home) - speedOf(actor) * Math.max(0, ticks * STEP - ready);
-        }
-        return Infinity;
-      };
       const offers: TechShot[] = [];
       const flat = tierOf('flat_drive');
       if (flat && ground && Math.abs(actor.z) >= 4 && stretch < [0.6, 0.72, 0.84][flat - 1]! && this.ball.y > 0.4) {
@@ -1357,10 +1344,6 @@ export class PracticePoint {
         if (openness(best) > profile.openSpace * [0.8, 0.65, 0.5][flat - 1]! && (best.x !== target.x || best.z !== target.z))
           offers.push({ id: 'flat_drive', target: protect(best), arc: Math.max(0.3, PRESSURE_ARC - 0.07 * power) + COMFORT_PRESSURE * (1 - comfort), paceCap });
       }
-      const reset = tierOf('reset_lob');
-      if (reset && ground && Math.abs(actor.z) >= 6.0 &&
-          (stretch >= [0.72, 0.62, 0.52][reset - 1]! || travelled >= [30, 22, 14][reset - 1]!))
-        offers.push({ id: 'reset_lob', target: mostOpen(0), arc: 1.52, paceCap: Infinity, loft: true, action: 'lob', recover: true });
       const finish = tierOf('overhead_finish');
       // Fire × Air: only on a clean, set-up overhead; the court read alone ignores the smash's own error risk.
       if (finish && overhead && stroke.action === 'bandeja' && stretch < [0.5, 0.65, 0.8][finish - 1]! &&
@@ -1368,10 +1351,6 @@ export class PracticePoint {
         const best = corners.reduce((a, b) => openness(b) > openness(a) ? b : a);
         offers.push({ id: 'overhead_finish', target: protect(best), arc: Math.max(0.28, 0.34 - 0.05 * power) + COMFORT_SMASH * (1 - comfort), paceCap: PACE_CAP_SMASH, action: 'smash' });
       }
-      const patient = tierOf('patient_bandeja');
-      if (patient && overhead && stroke.action === 'smash' &&
-          (stretch >= [0.8, 0.7, 0.6][patient - 1]! || Math.abs(actor.z) >= [5.0, 4.5, 4.0][patient - 1]!))
-        offers.push({ id: 'patient_bandeja', target: mostOpen(0), arc: Math.max(requestedArc, 0.85), paceCap: PACE_CAP_BANDEJA, action: 'bandeja', reset: true });
       const counter = tierOf('glass_counter');
       if (counter && offGlass && (atNet || counter >= 3) && (stretch < 0.9 || counter >= 2))
         // Air × Earth: a driven counter off the glass (the ordinary glass return is a high loft) to the same target.
@@ -1386,20 +1365,13 @@ export class PracticePoint {
         if (!flight) continue;
         const slack = returnOpportunity({ ...flight }, rivals, this.tick);
         if (!Number.isFinite(slack)) continue;
-        // Attack: a clearly harder return (the Soft Angle rule). Reset: never an easier return,
-        // within a small tier allowance, in exchange for the longer flight that buys recovery time.
-        // Recover (Earth): only when the ordinary shot leaves the hero out of position at the opponents'
-        // first playable contact and the lob's longer flight does not. It may still lose the point.
-        const ok = shot.recover ? slack <= ordinarySlack && recoveryDeficit(ordinaryFlight!) > 0 && recoveryDeficit(flight) <= [0, 0.25, 0.5][(tierOf(shot.id) ?? 1) - 1]!
-          : shot.reset ? slack <= ordinarySlack + [0, 0.15, 0.3][(tierOf(shot.id) ?? 1) - 1]!
-          : preferSoftAngleA1(ordinarySlack, slack, false);
-        const gain = shot.recover ? 100 : ordinarySlack - slack;
+        const ok = preferSoftAngleA1(ordinarySlack, slack, false);
+        const gain = ordinarySlack - slack;
         if (ok && (!chosen || gain > chosen.gain || (gain === chosen.gain && shot.id < chosen.shot.id))) chosen = { shot, gain };
       }
       if (chosen) {
         technique = chosen.shot.id;
         target = chosen.shot.target; requestedArc = chosen.shot.arc; arc = chosen.shot.arc; paceCap = chosen.shot.paceCap;
-        if (chosen.shot.loft) loft = true;
         if (chosen.shot.action) profileAction = chosen.shot.action;
       }
     }
