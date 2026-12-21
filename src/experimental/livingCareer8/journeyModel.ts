@@ -135,7 +135,7 @@ function rivalGoal(state: DeltaState, t: Tr): JourneyGoal | undefined {
     case 'decider': return { kind: 'rival', pick: f.pick, remaining: 1,
       title: t(`Break the tie with ${f.name}`, `Разорвать ничью с ${f.name}`), detail: t(`Level at ${r!.won}–${r!.lost}`, `Счёт равный: ${r!.won}–${r!.lost}`) };
     case 'first': return { kind: 'rival', pick: f.pick, remaining: 1,
-      title: t(`First meeting with ${f.name}`, `Первая встреча: ${f.name}`), detail: t('No recorded sets yet', 'Пока нет учтённых сетов') };
+      title: t(`Meet ${f.name}`, `Матч с парой ${f.name}`), detail: t('No recorded sets yet', 'Пока нет учтённых сетов') };
     case 'defend': return { kind: 'rival', pick: f.pick, remaining: 1,
       title: t(`Defend your lead over ${f.name}`, `Удержать преимущество над ${f.name}`), detail: t(`You lead ${r!.won}–${r!.lost}`, `Вы ведёте ${r!.won}–${r!.lost}`) };
     case 'rung': {

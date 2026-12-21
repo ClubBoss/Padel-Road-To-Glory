@@ -181,6 +181,11 @@ export function WaveX2Career({
     techniqueProgress?.learnedAngle === true && angleAccess(techniqueProgress);
   const livingWorld = seasonChronicle && playtest && typeof window !== 'undefined' && livingWorldEnabled(window.location.search);
   const careerLife = livingWorld && careerLifeEnabled(window.location);
+  const prepareCareerJourney = state.cleared < FRONTIERS.length
+    ? onPrepareWorldPair
+    : onPrepareAfterCrownRematch ? (pick: MatchChoice, keyboard: boolean) => {
+      if (pick.kind === 'ordinary') onPrepareAfterCrownRematch(pick.name, keyboard);
+    } : undefined;
   const crownSeriesVisible = Boolean(crownSeries && clubhouse && playtest && living && state.cleared === FRONTIERS.length);
   const afterCrownSeries = !disabled && crownSeriesVisible ? crownSeriesCareerObjective(state,crownSeries?.book,t,keyboard => {
     const card = route.current?.querySelector<HTMLElement>('[data-testid="wx-crown-series"]');
@@ -256,9 +261,7 @@ export function WaveX2Career({
         <summary><span>{t('Athlete story & records', 'История спортсмена и рекорды')}</span><ChevronDown size={16} aria-hidden="true" /></summary>
         <AthleteCareerCard state={state} name={athleteName ?? state.athlete.athleteName} ru={ru} t={t}
           disabled={disabled || Boolean(state.draft) || Boolean(state.tour?.active)}
-          onPrepare={(pick, keyboard) => state.cleared >= FRONTIERS.length
-            ? pick.kind === 'ordinary' && onPrepareAfterCrownRematch?.(pick.name, keyboard)
-            : onPrepareWorldPair?.(pick, keyboard)} />
+          onPrepare={prepareCareerJourney} />
         <LegacyPaths state={state} ru={ru} t={t} disabled={disabled || Boolean(state.draft) || Boolean(state.tour?.active)}
           canPrepare={(name: string) => Boolean(rematchSelection(state, { rival: name }, true))} onPrepare={onPrepareAfterCrownRematch} />
       </details>}

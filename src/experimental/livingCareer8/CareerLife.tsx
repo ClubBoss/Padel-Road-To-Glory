@@ -72,7 +72,7 @@ export function AthleteCareerCard({ state, name, ru, t, onPrepare, disabled }: {
       </ul>}
       {records && records.met > 0 && <p className="lc-records" data-testid="lc-records"><Medal size={14} aria-hidden="true" />
         <span>{t(`Pairs beaten ${records.beaten}/${records.total}`, `Обыграно пар ${records.beaten}/${records.total}`)}
-          {records.sweeps > 0 && <> · {t(`clean sweeps ${records.sweeps}`, `клубов без потерь ${records.sweeps}`)}</>}
+          {records.sweeps > 0 && <> · {t(`clubs with every pair beaten ${records.sweeps}`, `клубов, где обыграны все пары: ${records.sweeps}`)}</>}
           {records.longest && <> · {t(`longest rivalry ${records.longest.name} (${records.longest.played} sets)`, `самое долгое соперничество ${records.longest.name} (сетов: ${records.longest.played})`)}</>}</span></p>}
     </section>
   );

@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it, vi } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { DELTA_ARENA_EVENTS, lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch } from '../w19/deltaEngine';
+import { initializeFunctionalWorld } from '../v10d/career';
 import { freshRpg, learnAngle } from '../../lib/legacies/progression';
 import { WaveX2Career } from './WaveX2Career';
 
@@ -65,6 +66,29 @@ it('puts one optional story clue after direct Career Play and changes the speake
     expect(render(true, false, prepareDeltaMatch(won, false, 'balanced'), false, noop)).not.toContain('data-testid="lw-board-entry"');
     expect(render(true, false, {...won, cleared: 1}, false, noop)).not.toContain('data-testid="lw-board-entry"');
     expect(render(false, false, won, false, noop)).not.toContain('data-testid="lw-board-entry"');
+  } finally { vi.unstubAllGlobals(); }
+});
+
+it('does not offer a Closed Alpha journey button when the real preparation handler is unavailable', () => {
+  const freshState = initializeFunctionalWorld(fresh());
+  const state = {...freshState, localWins:2, wins:2, matchSeq:3,
+    world:{...freshState.world!, rivals:{'Inez & Dani':{played:1,won:0}}}};
+  try {
+    vi.stubGlobal('window', {location:{pathname:'/playtest', hostname:'127.0.0.1', search:'?closedAlpha1=1&career8=1&world7=1'}});
+    for (const ru of [false,true]) {
+      const view = renderToStaticMarkup(<WaveX2Career clubhouse living livingV05 legacies playtest state={state}
+        t={(en,loc)=>ru?loc:en} ru={ru} disabled={false} muted={false}
+        onToggleMute={noop} onCollectBank={noop} onStartStudy={noop} onPauseStudy={noop} onCancelStudy={noop}
+        onDismissChapter={noop} onGoPlay={noop} />);
+      expect(view).toContain('lc-goal-title');
+      expect(view).not.toContain('lc-goal-prepare');
+      expect(view.match(/data-testid="wx-career-play"/g)).toHaveLength(1);
+      const withHandler = renderToStaticMarkup(<WaveX2Career clubhouse living livingV05 legacies playtest state={state}
+        t={(en,loc)=>ru?loc:en} ru={ru} disabled={false} muted={false}
+        onToggleMute={noop} onCollectBank={noop} onStartStudy={noop} onPauseStudy={noop} onCancelStudy={noop}
+        onDismissChapter={noop} onGoPlay={noop} onPrepareWorldPair={noop} />);
+      expect(withHandler).toContain('lc-goal-prepare-title');
+    }
   } finally { vi.unstubAllGlobals(); }
 });
 
