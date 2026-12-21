@@ -1,7 +1,9 @@
+import { Award, Check } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { archiveModel, archiveTier, type ArchiveLoadout, type ArchiveTier } from '../bplus/archive';
 import { archiveModelName, archiveSeriesName } from '../bplus/ArchivePanels';
 import { describeAlphaOutfits } from '../bplus/alphaOutfits';
+import { OutfitSlotsVisualRow } from '../rewardExperience/OutfitVisualCards';
 import type { DeltaState } from '../w19/deltaEngine';
 import { SLOT } from './gearCompare';
 import { createKitFitting, kitFittingCommitted, kitFittingPreview, type KitFitting } from './kitFitting';
@@ -41,12 +43,19 @@ export function AlphaOutfitFitting({state,tier,ru,t,disabled,confirm}: {
     catch { setStatus('failed'); }
     finally { busy.current=false; }
   }
-  return <section className="x2-list" data-testid="alpha-outfit" aria-label={t('Four-piece outfit','Комплект из четырёх вещей')}>
-    <strong>{caseName} · {t('Four-piece outfit','Комплект из четырёх вещей')}</strong>
-    <p className="x2-small">
-      {t(`Collected ${outfit.ownedCount}/4 · Worn ${outfit.wornCount}/4`,
-        `Собрано ${outfit.ownedCount}/4 · Надето ${outfit.wornCount}/4`)}
-    </p>
+  return <section className="x2-list rx-outfit-card" data-testid="alpha-outfit" aria-label={t('Four-piece outfit','Комплект из четырёх вещей')}>
+    <header className="rx-outfit-header">
+      <div>
+        <strong>{caseName} · {t('Four-piece outfit','Комплект из четырёх вещей')}</strong>
+        <p className="x2-small">
+          {t(`Collected ${outfit.ownedCount}/4 · Worn ${outfit.wornCount}/4`,
+            `Собрано ${outfit.ownedCount}/4 · Надето ${outfit.wornCount}/4`)}
+        </p>
+      </div>
+      {outfit.fullyWorn ? <span className="rx-style-status-pill is-active"><Check size={11} aria-hidden="true" />{t('Worn','Надето')}</span>
+        : outfit.collected ? <span className="rx-style-status-pill is-earned"><Award size={11} aria-hidden="true" />{t('Complete','Собрано')}</span> : null}
+    </header>
+    <OutfitSlotsVisualRow outfit={outfit} ru={ru} />
     {outfit.collected && <p className="x2-small" data-testid="alpha-outfit-badge">
       {t('Collection badge earned · no currency or extra stat bonus','Знак коллекционера получен · без валюты и бонуса к характеристикам')}
     </p>}

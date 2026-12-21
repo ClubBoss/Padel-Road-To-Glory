@@ -4,7 +4,7 @@ import {describeAlphaRarityOutfits,type AlphaRarityOutfit} from '../bplus/alphaO
 import {archiveTier,type ArchiveLoadout,type ArchiveTier} from '../bplus/archive';
 import type {DeltaState} from '../w19/deltaEngine';
 import {createKitFitting,kitFittingCommitted,kitFittingPreview,type KitFitting} from './kitFitting';
-import {SLOT} from './gearCompare';
+import {RarityOutfitStrip} from '../rewardExperience/OutfitVisualCards';
 import type {T} from './waveX2Model';
 
 export function rarityOutfitFitting(state:DeltaState,id:AlphaRarityOutfit['id']){
@@ -48,11 +48,9 @@ export function AlphaRarityOutfits({state,tier,t,ru,disabled,confirm}:{
         </summary>
         <p className="x2-small">{t(`${row.wornCount}/4 worn · Collection recognition only; sporting style effects are listed below.`,
           `Надето ${row.wornCount}/4 · Это знак коллекции; игровые бонусы стилей показаны ниже.`)}</p>
-        <ul className="x2-small">{row.pieces.map(x=><li key={x.slot}>{SLOT[ru?'ru':'en'][x.slot]} · {archiveModelName(t,x.id,true)} ·{' '}
-          {x.worn?t('Worn','Надето'):x.owned?t('Owned','Есть'):t('Missing','Нет')}</li>)}</ul>
-        {!request&&offer&&<button type="button" className="x2-btn is-small" style={{minHeight:44}}
-          data-testid={`alpha-rarity-fit-${row.rarity}`} onClick={()=>{setPhase(undefined);setRequest({outfit:row,fit:offer});}}>
-          {t('Review clothing only','Примерить только одежду')}</button>}
+        <RarityOutfitStrip outfits={[row]} ru={ru} t={t} onReview={!request&&offer?()=>{
+          setPhase(undefined);setRequest({outfit:row,fit:offer});
+        }:undefined} />
       </details>;
     })}
     {request&&!saved&&preview&&<div className="x2-inset" data-testid="alpha-rarity-preview">

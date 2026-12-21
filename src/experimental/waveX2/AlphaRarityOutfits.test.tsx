@@ -36,3 +36,17 @@ it('makes no purchase or reward and preserves independent racket/grip during a c
  expect(rarityOutfitFitting(control,'1:common')).toBeUndefined();
  expect(renderToStaticMarkup(<AlphaRarityOutfits state={control} tier={1} t={t} ru={false} disabled={false}/>)).toBe('');
 });
+
+it('paints the exact rarity row instead of treating the worn rare shoe as a worn Common piece',()=>{
+ const html=renderToStaticMarkup(<AlphaRarityOutfits state={state} tier={1} t={t} ru={false} disabled={false} confirm={async()=>true}/>);
+ const common=html.split('data-testid="rx-rarity-outfit-1:common"')[1]?.split('</article>')[0]??'';
+ const rare=html.split('data-testid="rx-rarity-outfit-1:rare"')[1]?.split('</article>')[0]??'';
+ expect(common).toContain('Collected 4/4 · Worn 0/4');
+ expect(common.match(/data-status="owned"/g)).toHaveLength(4);
+ expect(common).toContain('alpha-rarity-fit-common');
+ expect(rare).toContain('Collected 1/4 · Worn 1/4');
+ expect(rare.match(/data-status="worn"/g)).toHaveLength(1);
+ expect(rare).not.toContain('alpha-rarity-fit-rare');
+ const rarityOnly={...state,archive:{...state.archive,outfitStyles:undefined}};
+ expect(renderToStaticMarkup(<OutfitInsigniaShelf state={rarityOnly} t={t}/>)).toContain('alpha-earned-rarity-1:common');
+});

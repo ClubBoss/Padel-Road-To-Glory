@@ -1,3 +1,5 @@
+import { Award, Check, Sparkles } from 'lucide-react';
+import { OutfitStyleVisualRow } from '../rewardExperience/OutfitVisualCards';
 import { useRef, useState } from 'react';
 import { describeAlphaOutfitStyles, describeAlphaRarityOutfits, type AlphaOutfitStyle } from '../bplus/alphaOutfits';
 import { archiveTier, type ArchiveLoadout, type ArchiveTier } from '../bplus/archive';
@@ -43,20 +45,28 @@ export function AlphaOutfitStyles({state,tier,t,ru,disabled,confirm}:{
     catch{setStatus('failed');}
     finally{busy.current=false;}
   }
-  return <section className="x2-list" data-testid="alpha-outfit-styles" aria-label={t('Outfit styles','Стили формы')}>
+  return <section className="x2-list rx-styles-section" data-testid="alpha-outfit-styles" aria-label={t('Outfit styles','Стили формы')}>
     <strong>{t('Two outfit styles','Два стиля формы')} · {archiveSeriesName(t,tier)}</strong>
     <p className="x2-small">{t('Choose four clothing pieces. Racket and grip stay yours. Mixed outfits keep every item bonus, but have no style bonus.',
       'Выберите четыре вещи. Ракетка и обмотка не меняются. Смешанный комплект сохраняет бонусы вещей, но без доп. бонуса стиля.')}</p>
     {styles.map(style=>{
       const offered=!disabled&&confirm&&styleFitting(state,style);
-      return <article key={style.id} className="x2-inset" data-testid={`alpha-style-${style.id}`}>
-        <strong>{styleName(style.id,t)}</strong>
-        <p className="x2-small">{t(`Collected ${style.ownedCount}/4 · Worn ${style.wornCount}/4`,
-          `Собрано ${style.ownedCount}/4 · Надето ${style.wornCount}/4`)}</p>
+      return <article key={style.id} className={`x2-inset rx-style-card${style.fullyWorn ? ' is-worn' : style.collected ? ' is-collected' : ''}`} data-testid={`alpha-style-${style.id}`}>
+        <div className="rx-style-head">
+          <div>
+            <strong>{styleName(style.id,t)}</strong>
+            <p className="x2-small">{t(`Collected ${style.ownedCount}/4 · Worn ${style.wornCount}/4`,
+              `Собрано ${style.ownedCount}/4 · Надето ${style.wornCount}/4`)}</p>
+          </div>
+          <span className="rx-style-bonus-pill">
+            {style.fullyWorn ? <Check size={11} aria-hidden="true" /> : <Sparkles size={11} aria-hidden="true" />}
+            <b>{stat(style.bonus,ru,t)}</b>
+          </span>
+        </div>
+        <OutfitStyleVisualRow style={style} ru={ru} t={t} />
         <p className="x2-small">
-          {style.fullyWorn?t('Bonus when eligible for ordinary Live: ','Бонус в допустимом обычном Live: ')
-            :t('When all four are worn in eligible ordinary Live: ','Если надеть все четыре вещи в допустимом обычном Live: ')}
-          <b>{stat(style.bonus,ru,t)}</b>
+          {style.fullyWorn?t('Bonus applies in eligible ordinary Live.','Бонус действует в допустимом обычном Live.')
+            :t('Wear all four for this bonus in eligible ordinary Live.','Наденьте все четыре вещи для этого бонуса в допустимом обычном Live.')}
         </p>
         {style.collected&&<p className="x2-small" data-testid={`alpha-style-badge-${style.id}`}>
           {t('Style insignia earned · kept even when you change outfits',
@@ -86,12 +96,11 @@ export function AlphaOutfitStyles({state,tier,t,ru,disabled,confirm}:{
 
 /** A collector keeps each unique title after switching to a mixed outfit. */
 export function OutfitInsigniaShelf({state,t}:{state:DeltaState;t:T}) {
-  if(state.archive?.outfitStyles!==1)return null;
-  const earned=describeAlphaOutfitStyles(state.archive).filter(style=>style.collected);
-  const rarity=state.archive.outfitPacing===2?describeAlphaRarityOutfits(state.archive).filter(outfit=>outfit.collected):[];
+  const earned=state.archive?.outfitStyles===1?describeAlphaOutfitStyles(state.archive).filter(style=>style.collected):[];
+  const rarity=state.archive?.outfitPacing===2?describeAlphaRarityOutfits(state.archive).filter(outfit=>outfit.collected):[];
   if(!earned.length&&!rarity.length)return null;
-  return <section className="x2-inset" data-testid="alpha-outfit-insignias" aria-label={t('Earned collection insignia','Заработанные знаки коллекции')}>
-    <strong>{t('Earned collection insignia','Заработанные знаки коллекции')}</strong>
+  return <section className="x2-inset rx-insignia-shelf" data-testid="alpha-outfit-insignias" aria-label={t('Earned collection insignia','Заработанные знаки коллекции')}>
+    <strong style={{display:'inline-flex',alignItems:'center',gap:6}}><Award size={14} aria-hidden="true" />{t('Earned collection insignia','Заработанные знаки коллекции')}</strong>
     <ul className="x2-small">{earned.map(style=><li key={`${style.tier}:${style.id}`}>
       {archiveSeriesName(t,style.tier)} · {styleName(style.id,t)}</li>)}
       {rarity.map(outfit=><li key={outfit.id} data-testid={`alpha-earned-rarity-${outfit.id}`}>
