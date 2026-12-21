@@ -77,6 +77,17 @@ export function ordinaryBuildPreparation(state:DeltaState, intent:NextMatch|null
   return developmentPreparationTarget(state,intent,'live',plan,side);
 }
 
+/** Review the exact ordinary Live launch. For the post-Crown dual-mode card,
+ * require an explicit Live route rather than treating its Quick sibling as Live. */
+export function editableOrdinaryLivePreparation(state: DeltaState, intent: NextMatch | null | undefined,
+  plan: MatchPlan, side?: 'left' | 'right', explicitPostCrownLive = false): PreparationTarget | undefined {
+  if (intent?.postCrownOrdinaryLive !== true) return ordinaryBuildPreparation(state,intent,plan,side);
+  if (!explicitPostCrownLive || !intent.ordinaryName || intent.ordinaryName!==intent.rivalName ||
+      intent.champion || intent.arenaEvent || intent.elite || state.draft ||
+      !postCrownOrdinaryLivePair(state,intent.rivalName)) return;
+  return developmentPreparationTarget(state,intent,'live',plan,side,true);
+}
+
 /** A separate local preference, never the automatic tab-local detour. */
 export function standaloneLivePreparation(state: DeltaState, candidate?: PreparationTarget, explicitChoice?: MatchChoice,
   postCrownLive = false): PreparationTarget | undefined {

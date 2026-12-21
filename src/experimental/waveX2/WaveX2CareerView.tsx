@@ -153,7 +153,7 @@ import { ReturnCarryNotice } from './ReturnCarryNotice';
 import { NextSetLedger, nextSetLedger } from './NextSetLedger';
 import { preparationChoices, preparationOutcome, previewPreparation, readPreparationMark, writePreparationMark, type PreparationKind } from './setPreparation';
 import { postCrownKitBuildPreparation,stagePostCrownKitBuild } from './postCrownKitBuild';
-import { committedTrainingCyclePreparation, committedShortDrillPreparation, crownTrainingPreparation, developmentPreparationTarget, ordinaryBuildPreparation, preparationChoice, readPreparationTarget, resultPreparationTarget, sameOrdinaryLivePreparation, standaloneLivePreparation, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
+import { committedTrainingCyclePreparation, committedShortDrillPreparation, crownTrainingPreparation, developmentPreparationTarget, editableOrdinaryLivePreparation, ordinaryBuildPreparation, preparationChoice, readPreparationTarget, resultPreparationTarget, sameOrdinaryLivePreparation, standaloneLivePreparation, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
 import { startReviewedPausedFocusCoach } from './pausedFocusCoach';
 import { resultTrainerInvestment } from './resultTrainerInvestment';
 import { homeMoveOutcome, homeMoveTarget, type HomeMoveRequest } from './homeMovePreparation';
@@ -1560,13 +1560,13 @@ export function WaveX2CareerView({
   function reviewRouteAvailable() {
     return !disabled && !pendingPlay && !onReopen && !problemText && !modal && !state.draft && !state.tour?.active;
   }
-  const explicitCrownTechniqueSetup = postCrownLive && matchdayIntent?.postCrownOrdinaryLive === true &&
+  const explicitCrownLiveSetup = postCrownLive && matchdayIntent?.postCrownOrdinaryLive === true &&
     (choice?.kind === 'ordinary' || (preparedIntent === matchdayIntent && preparation?.development === 'live'));
   const ordinaryTechniqueSetup = convergence && careerEvolution && staminaCareer && integratedRpg && talent3 &&
-    clubhouseV2 && developmentPreparationEnabled && (trainingMode === 'live' || explicitCrownTechniqueSetup) && reviewRouteAvailable() &&
+    clubhouseV2 && developmentPreparationEnabled && (trainingMode === 'live' || explicitCrownLiveSetup) && reviewRouteAvailable() &&
     !openArena && !matchdayKitSaving && !crownSeries?.book?.active
     ? ordinaryTechniquePreparation(state, convergence.rpg, matchdayIntent, plan, courtSideEnabled ? courtSide : undefined,
-        explicitCrownTechniqueSetup)
+        explicitCrownLiveSetup)
     : undefined;
   const reviewMatchdayTechniques = ordinaryTechniqueSetup && !quickBusy.current ? (keyboard: boolean) => {
     setTechniqueDetour(ordinaryTechniqueSetup);
@@ -1651,20 +1651,19 @@ export function WaveX2CareerView({
       setChoice(undefined);
       goFromControl('athlete', keyboard, 'training');
     } : undefined;
-  const reviewLivePartner = developmentPreparationEnabled && preparationNamespace && trainingMode === 'live' &&
-    trainingTarget && !trainingTarget.champion && state.cleared > 0 && !pendingPlay && !disabled
-    ? (keyboard: boolean) => {
-      const target = developmentPreparationTarget(state, trainingTarget, 'live', plan, courtSideEnabled ? courtSide : undefined);
-      if (!target) return;
-      // Identify the return without changing how the matchup was resolved. A
-      // receipt-restored choice must retain its preparation and recovery guards.
-      partnerDetour.current = target;
-      goFromControl('athlete', keyboard, 'partner');
-    } : undefined;
+  const partnerReviewTarget = developmentPreparationEnabled && preparationNamespace && state.cleared > 0 &&
+    (trainingMode === 'live' || explicitCrownLiveSetup) && reviewRouteAvailable() &&
+    !openArena && !matchdayKitSaving && !crownSeries?.book?.active
+    ? editableOrdinaryLivePreparation(state,matchdayIntent,plan,courtSideEnabled ? courtSide : undefined,explicitCrownLiveSetup)
+    : undefined;
+  const reviewLivePartner = partnerReviewTarget && !quickBusy.current ? (keyboard: boolean) => {
+    // Remember only the navigation return. Do not alter partner or preparation selection.
+    partnerDetour.current = partnerReviewTarget;
+    goFromControl('athlete', keyboard, 'partner');
+  } : undefined;
   const inspectedTarget = partnerDetour.current;
-  const returnFromPartnerReview = inspectedTarget && preparationChoice(state, inspectedTarget, true) &&
-    matchdayIntent?.rivalName === inspectedTarget.rival && trainingMode === 'live' && !disabled && !pendingPlay
-    ? matchdayIntent : undefined;
+  const returnFromPartnerReview = inspectedTarget && !quickBusy.current &&
+    sameOrdinaryLivePreparation(inspectedTarget,partnerReviewTarget) ? partnerReviewTarget : undefined;
   const primaryReceiptAxis = receipt?.axis !== 'endurance' ? receipt?.axis : undefined;
   const nextBaseProgress = clubhouseV2 && contextualDrill && nextTrainingUx && incremental?.curve
     && primaryReceiptAxis && state.development && !disabled && !onReopen && !problemText && convergence?.earth === undefined
@@ -2186,7 +2185,7 @@ export function WaveX2CareerView({
         {tab === 'athlete' && athleteTab === 'partner' && returnFromPartnerReview && (
           <button type="button" className="x2-btn" style={{minHeight:44}} data-testid="wx-return-partner-preparation"
             onClick={event => goFromControl('matchday', event.detail === 0)}>
-            {t(`Back to ${returnFromPartnerReview.rivalName} setup`, `К подготовке: ${returnFromPartnerReview.rivalName}`)}
+            {t(`Back to ${returnFromPartnerReview.rival} setup`, `К подготовке: ${returnFromPartnerReview.rival}`)}
           </button>
         )}
         {tab === 'athlete' && athleteTab === 'equipment' && showRacketChoice && state.archive?.racketChoiceV1 &&

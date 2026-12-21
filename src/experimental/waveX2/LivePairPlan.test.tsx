@@ -573,6 +573,23 @@ describe('Live Matchday pair plan', () => {
     expect(render({...props,state:(await career.open()).save.delta},control)).not.toContain('wx-matchday-review-partner');
   });
 
+  it('keeps partner review attached to ordinary Crown Live, never its Quick or protected sibling', async () => {
+    const { fresh } = await createCareer();
+    const state = {...fresh.save.delta,cleared:4,titles:4,localWins:0};
+    const ordinary = matchIntent(state,{kind:'ordinary',name:'Bruno & Alba'})!;
+    const intent = {...ordinary,postCrownOrdinaryLive:true as const};
+    const props = {state,intent,clubhouse:true,premiumProgram:true,integratedSporting:true,onReviewPartner:noop};
+    const marker='wx-matchday-review-partner';
+    const html=render(props,control);
+    expect(html).toContain(marker);
+    expect(html).toContain('Review partners for Live');
+    expect(html).toContain('wx-post-crown-live');
+    expect(html).toContain('wx-play-event');
+    for(const other of [{...props,intent:ordinary},{...props,pending:true},
+      {...props,intent:{...intent,champion:true}}, {...props,integratedSporting:false}])
+      expect(render(other,control)).not.toContain(marker);
+  });
+
   it('keeps the current tactic and receiving choice next to the single Live launch', async () => {
     const { fresh } = await createCareer();
     const state = fresh.save.delta;
