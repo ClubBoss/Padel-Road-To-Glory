@@ -254,7 +254,11 @@ export function WaveX2Career({
         onReviewTechnique={disabled || state.draft || state.tour?.active ? undefined : onReviewTechnique} />}
       {careerLife && <details className="clubhouse-career-practice lc-career-details" data-testid="lc-career-details">
         <summary><span>{t('Athlete story & records', 'История спортсмена и рекорды')}</span><ChevronDown size={16} aria-hidden="true" /></summary>
-        <AthleteCareerCard state={state} name={athleteName ?? state.athlete.athleteName} ru={ru} t={t} />
+        <AthleteCareerCard state={state} name={athleteName ?? state.athlete.athleteName} ru={ru} t={t}
+          disabled={disabled || Boolean(state.draft) || Boolean(state.tour?.active)}
+          onPrepare={(pick, keyboard) => state.cleared >= FRONTIERS.length
+            ? pick.kind === 'ordinary' && onPrepareAfterCrownRematch?.(pick.name, keyboard)
+            : onPrepareWorldPair?.(pick, keyboard)} />
         <LegacyPaths state={state} ru={ru} t={t} disabled={disabled || Boolean(state.draft) || Boolean(state.tour?.active)}
           canPrepare={(name: string) => Boolean(rematchSelection(state, { rival: name }, true))} onPrepare={onPrepareAfterCrownRematch} />
       </details>}

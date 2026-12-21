@@ -1,11 +1,13 @@
-import { BookOpen, Flag, Swords, Trophy, Users } from 'lucide-react';
+import { BookOpen, Flag, Medal, Swords, Trophy, Users } from 'lucide-react';
 import type { DeltaState } from '../w19/deltaEngine';
 import { livingStory } from '../livingStory/storyModel';
 import { X3PairArt } from '../waveX3/X3PairArt';
-import type { T } from '../waveX2/waveX2Model';
-import { athleteStatus, legacyPaths, openingHook, partnerLine, resultHistory, rivalSignatures, type Milestone } from './lifeModel';
+import type { MatchChoice, T } from '../waveX2/waveX2Model';
+import { athleteStatus, legacyPaths, openingHook, PAIR_WIN_RUNGS, resultHistory, rivalSignatures, type Milestone } from './lifeModel';
+import { careerRecords, careerStage, journeyGoals, partnerIdentity, titlePayoff, type JourneyGoal } from './journeyModel';
 import './careerLife.css';
 
+const rungs = (won: number) => PAIR_WIN_RUNGS.filter(r => r <= won).length;
 const pct = (v: number, max: number) => `${Math.max(0, Math.min(100, max > 0 ? (v / max) * 100 : 0))}%`;
 
 function Meter({ value, max, label }: { value: number; max: number; label: string }) {
@@ -14,15 +16,33 @@ function Meter({ value, max, label }: { value: number; max: number; label: strin
   </div>;
 }
 
-/** Career tab: who this athlete is, earned status, the next honour and the people around them. */
-export function AthleteCareerCard({ state, name, ru, t }: { state: DeltaState; name: string; ru: boolean; t: T }) {
+export type JourneyPrepare = (pick: MatchChoice, keyboard: boolean) => void;
+
+function GoalRow({ goal, t, onPrepare }: { goal: JourneyGoal; t: T; onPrepare?: JourneyPrepare }) {
+  const name = goal.pick?.kind === 'ordinary' ? goal.pick.name : goal.pick?.kind;
+  return <li className="lc-goal" data-testid={`lc-goal-${goal.kind}`} data-kind={goal.kind}>
+    <span className="lc-goal-body"><strong>{goal.title}</strong><small>{goal.detail}</small>
+      {goal.progress && <Meter value={goal.progress.value} max={goal.progress.max} label={goal.title} />}</span>
+    {goal.pick && onPrepare && <button type="button" className="x2-btn is-small" data-testid={`lc-goal-prepare-${goal.kind}`}
+      aria-label={t(`Prepare: ${goal.title}`, `К матчу: ${goal.title}`)} data-pick={name}
+      onClick={event => onPrepare(goal.pick!, event.detail === 0)}>{t('Prepare', 'К матчу')}</button>}
+  </li>;
+}
+
+/** Career tab: who this athlete is, the stage of the career, goals within reach and the people around them. */
+export function AthleteCareerCard({ state, name, ru, t, onPrepare, disabled }: {
+  state: DeltaState; name: string; ru: boolean; t: T; onPrepare?: JourneyPrepare; disabled?: boolean;
+}) {
   const status = athleteStatus(state, ru);
   if (!status) return null;
-  const partner = partnerLine(state);
+  const stage = careerStage(state, ru);
+  const goals = journeyGoals(state, ru);
+  const partner = partnerIdentity(state, ru);
+  const records = careerRecords(state);
   const { best, toughest } = rivalSignatures(state);
   const losses = Math.max(0, state.matchSeq - state.wins);
   return (
-    <section className="x2-card lc-athlete" data-testid="lc-athlete" data-status={status.id} aria-label={t('Your athlete', 'Ваш спортсмен')}>
+    <section className="x2-card lc-athlete" data-testid="lc-athlete" data-status={status.id} data-stage={stage?.id} aria-label={t('Your athlete', 'Ваш спортсмен')}>
       <header className="lc-athlete-head">
         <div>
           <span className="x2-eyebrow">{t('Your athlete', 'Ваш спортсмен')} · {state.wins}–{losses}</span>
@@ -30,19 +50,30 @@ export function AthleteCareerCard({ state, name, ru, t }: { state: DeltaState; n
           <p className="lc-status" data-testid="lc-status"><Trophy size={14} aria-hidden="true" />{status.title}</p>
         </div>
       </header>
-      {status.next && <div className="lc-next" data-testid="lc-next">
-        <div className="lc-row"><Flag size={14} aria-hidden="true" /><span><small>{t('Next honour', 'Следующая цель')}</small><strong>{status.next.title}</strong></span></div>
-        <p className="x2-small">{status.next.detail}</p>
-        {status.next.progress && <Meter value={status.next.progress.value} max={status.next.progress.max} label={status.next.detail} />}
+      {stage && <div className="lc-stage" data-testid="lc-stage">
+        <ol className="lc-stage-steps" aria-label={t(`Career stage ${stage.step} of ${stage.steps}`, `Этап карьеры ${stage.step} из ${stage.steps}`)}>
+          {Array.from({ length: stage.steps }, (_, i) => <li key={i} className={i < stage.step ? 'is-on' : undefined} />)}
+        </ol>
+        <p><strong>{stage.label}</strong><small>{stage.line}</small></p>
+      </div>}
+      {goals.length > 0 && <div className="lc-next" data-testid="lc-next">
+        <div className="lc-row"><Flag size={14} aria-hidden="true" /><span><small>{t('Within reach', 'Ближайшие цели')}</small></span></div>
+        <ul className="lc-goals">{goals.map(goal => <GoalRow key={goal.kind} goal={goal} t={t} onPrepare={disabled ? undefined : onPrepare} />)}</ul>
       </div>}
       {(partner || best || toughest) && <ul className="lc-people" data-testid="lc-people">
         {partner && <li data-testid="lc-partner"><Users size={14} aria-hidden="true" /><span><small>{t('Partner', 'Напарник')}</small>
-          <strong>{partner.name}</strong>{partner.played > 0 && <em>{t(`${partner.played} sets together · ${partner.wins} won`, `сетов вместе ${partner.played} · побед ${partner.wins}`)}</em>}</span></li>}
+          <strong>{partner.name}{partner.nickname && <i className="lc-nick"> “{partner.nickname}”</i>}</strong>
+          <em>{[partner.role, partner.rankLabel].filter(Boolean).join(' · ')}</em>
+          {partner.played > 0 && <em>{t(`${partner.played} sets together · ${partner.wins} won`, `сетов вместе ${partner.played} · побед ${partner.wins}`)}</em>}</span></li>}
         {best && <li data-testid="lc-best"><Swords size={14} aria-hidden="true" /><span><small>{t('Best rivalry', 'Лучшее соперничество')}</small>
           <strong>{best.name}</strong><em>{t(`you lead ${best.record.won}–${best.record.lost}`, `вы ведёте ${best.record.won}–${best.record.lost}`)}</em></span></li>}
         {toughest && <li data-testid="lc-toughest"><Swords size={14} aria-hidden="true" /><span><small>{t('Toughest pair', 'Самая неудобная пара')}</small>
           <strong>{toughest.name}</strong><em>{t(`they lead ${toughest.record.lost}–${toughest.record.won}`, `они ведут ${toughest.record.lost}–${toughest.record.won}`)}</em></span></li>}
       </ul>}
+      {records && records.met > 0 && <p className="lc-records" data-testid="lc-records"><Medal size={14} aria-hidden="true" />
+        <span>{t(`Pairs beaten ${records.beaten}/${records.total}`, `Обыграно пар ${records.beaten}/${records.total}`)}
+          {records.sweeps > 0 && <> · {t(`clean sweeps ${records.sweeps}`, `клубов без потерь ${records.sweeps}`)}</>}
+          {records.longest && <> · {t(`longest rivalry ${records.longest.name} (${records.longest.played} sets)`, `самое долгое соперничество ${records.longest.name} (сетов: ${records.longest.played})`)}</>}</span></p>}
     </section>
   );
 }
@@ -74,7 +105,8 @@ export function LegacyPaths({ state, ru, t, disabled, canPrepare, onPrepare }: {
             const ready = !disabled && !r.champion && onPrepare && canPrepare?.(r.name);
             return <li key={r.name} className="lc-rival" data-testid={`lc-legacy-rival-${r.name}`}>
               <X3PairArt name={r.name} variant="chip" />
-              <span className="lc-rival-body"><strong>{r.name}</strong>
+              <span className="lc-rival-body"><strong>{r.name}{rungs(won) > 0 && <b className="lc-rungs" data-testid={`lc-legacy-rungs-${r.name}`}
+                aria-label={t(`${rungs(won)} rivalry rungs reached`, `пройдено ступеней соперничества: ${rungs(won)}`)}>{' '}{'●'.repeat(rungs(won))}</b>}</strong>
                 <small>{r.record ? t(`Recorded ${r.record.won}–${r.record.lost} · next: ${r.target} wins`, `Учтено ${r.record.won}–${r.record.lost} · дальше: ${r.target} побед`)
                   : t(`No recorded sets · next: ${r.target} win`, `Нет учтённых сетов · дальше: ${r.target} победа`)}</small>
                 <Meter value={won} max={r.target} label={r.name} /></span>
@@ -97,14 +129,21 @@ export function LegacyPaths({ state, ru, t, disabled, canPrepare, onPrepare }: {
 export function ResultHistoryLine({ state, rival, won, ru, titleWon = false }: { state: DeltaState; rival: string; won: boolean; ru: boolean; titleWon?: boolean }) {
   const history = resultHistory(state, rival, won, ru);
   const status = titleWon && won ? athleteStatus(state, ru) : undefined;
-  if (!history && !status) return null;
+  const payoff = titlePayoff(state, rival, won, titleWon, ru);
+  // After an ordinary set, the nearest reachable goal closes the loop: what this set leads to next.
+  const next = titleWon ? undefined : journeyGoals(state, ru, 1)[0];
+  if (!history && !status && !payoff && !next) return null;
   return <>
     {status && <p className="lc-result-status" data-testid="lc-result-status"><Trophy size={14} aria-hidden="true" />
       <span><small>{ru ? 'Новый статус' : 'New status'}</small><strong>{status.title}</strong></span></p>}
-    {history && <p className="lc-result-history" data-testid="lc-result-history" data-kind={history.kind}>
-      <Swords size={13} aria-hidden="true" /><span>{history.text}</span>
+    {payoff && <p className="lc-result-payoff" data-testid="lc-result-payoff" data-kind={payoff.kind}>
+      <BookOpen size={13} aria-hidden="true" /><span>{payoff.text}</span></p>}
+    {history && (payoff?.kind !== 'title-answer' || history.milestone) && <p className="lc-result-history" data-testid="lc-result-history" data-kind={history.kind}>
+      <Swords size={13} aria-hidden="true" /><span>{payoff?.kind === 'title-answer' ? '' : history.text}</span>
       {history.milestone && <b data-testid="lc-result-milestone">{history.milestone}</b>}
     </p>}
+    {next && <p className="lc-result-next" data-testid="lc-result-next" data-kind={next.kind}>
+      <Flag size={13} aria-hidden="true" /><span>{ru ? 'Дальше' : 'Next'} · <strong>{next.title}</strong> · {next.detail}</span></p>}
   </>;
 }
 
@@ -120,7 +159,8 @@ export function HomeCareerBrief({ state, ru, seen = 0, onOpen }: {
   const hook = openingHook(state, ru);
   const status = athleteStatus(state, ru);
   const { best, toughest } = rivalSignatures(state);
-  const rivalry = [toughest, best].find(candidate => candidate && candidate.record.played > 1);
+  const goal = hook ? undefined : journeyGoals(state, ru, 1)[0];
+  const rivalry = goal ? undefined : [toughest, best].find(candidate => candidate && candidate.record.played > 1);
   return <aside className="lc-home-brief" data-testid="lc-home-brief" aria-label={t('Your story', 'Ваша история')}>
     {status && status.id !== 'newcomer' && <p className="lc-home-status" data-testid="lc-home-status">
       <Trophy aria-hidden="true" size={14} /><strong>{status.title}</strong>
@@ -130,6 +170,10 @@ export function HomeCareerBrief({ state, ru, seen = 0, onOpen }: {
       <span className="lc-pin-line"><strong>{chapter.title}</strong>{hook && <small>{hook.line}</small>}</span>
       <span className="lc-pin-cta">{seen < chapters.length ? t('Read', 'Читать') : t('Journal', 'Дневник')}</span>
     </button>
+    {goal && <p className="lc-home-goal" data-testid="lc-home-goal" data-kind={goal.kind}>
+      <Flag aria-hidden="true" size={13} />
+      <span>{t('Next', 'Дальше')} · <strong>{goal.title}</strong> · {goal.detail}</span>
+    </p>}
     {rivalry && <p className="lc-home-rivalry" data-testid="lc-home-rivalry">
       <Swords aria-hidden="true" size={13} />
       <span>{t('Head-to-head', 'Личные встречи')} · <strong>{rivalry.name}</strong> · {rivalry.record.won}–{rivalry.record.lost}</span>

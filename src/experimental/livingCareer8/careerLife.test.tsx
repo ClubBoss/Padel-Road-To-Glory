@@ -166,7 +166,8 @@ describe('render (EN/RU, static)', () => {
     const title = renderToStaticMarkup(<ResultHistoryLine state={make({ wins: 3, matchSeq: 4, cleared: 1 }, { 'Inez & Dani': { played: 2, won: 1 } })} rival="Inez & Dani" won titleWon ru={false} />);
     expect(title).toContain('data-testid="lc-result-status"');
     expect(title).toContain('Municipal Club champion');
-    expect(title).toContain('data-kind="breakthrough"');
+    // A title won after an earlier title-set defeat says so as the payoff, in place of the bare breakthrough line.
+    expect(title).toContain('data-kind="title-answer"');
     const lost = renderToStaticMarkup(<ResultHistoryLine state={make({ wins: 2, matchSeq: 4 }, { 'Inez & Dani': { played: 2, won: 0 } })} rival="Inez & Dani" won={false} titleWon ru={false} />);
     expect(lost).not.toContain('lc-result-status');
   });
@@ -186,9 +187,10 @@ describe('render (EN/RU, static)', () => {
     expect(active).not.toContain('The empty square');
     expect(active).toContain('lc-home-status');
     expect(active).toContain('Club member');
-    expect(active).toContain('lc-home-rivalry');
-    expect(active).toContain('Mia &amp; Leo');
-    expect(active).toContain('1–2');
+    // The nearest reachable goal replaces the bare head-to-head line (journey wave).
+    expect(active).toContain('lc-home-goal');
+    expect(active).toContain('Club wins 1/2');
+    expect(active).not.toContain('lc-home-rivalry');
     expect(render(progressed, true, 2)).toContain('Дневник');
     expect(render(make({wins:1, matchSeq:1}, {'Mia & Leo': {played:1, won:1}}))).not.toContain('lc-home-rivalry');
   });

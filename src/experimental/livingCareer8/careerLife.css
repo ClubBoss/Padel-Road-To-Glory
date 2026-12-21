@@ -49,3 +49,31 @@
 .lc-home-brief .lc-pin-line { display: grid; gap: 2px; }
 .lc-home-status, .lc-home-rivalry { display: flex; align-items: center; gap: 6px; font-size: .79rem; margin: 0; overflow-wrap: anywhere; }
 .lc-career-details > section + section { margin-top: 8px; }
+
+/* Long-term journey: stage, goals within reach, partner identity, records, payoff. */
+.lc-stage { display: flex; flex-direction: column; gap: 6px; }
+.lc-stage p { display: flex; flex-direction: column; margin: 0; min-width: 0; }
+.lc-stage p strong, .lc-stage p small { overflow-wrap: anywhere; }
+.lc-stage p small { opacity: .8; font-size: .82rem; }
+.lc-stage-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.lc-stage-steps li { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .14); }
+.lc-stage-steps li.is-on { background: var(--x2-gold, #f7d496); }
+.lc-goals { list-style: none; margin: 2px 0 0; padding: 0; display: grid; gap: 10px; }
+.lc-goal { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.lc-goal-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.lc-goal-body strong, .lc-goal-body small { overflow-wrap: anywhere; }
+.lc-goal-body small { opacity: .8; font-size: .8rem; }
+.lc-goal .x2-btn { min-height: 44px; min-width: 44px; flex: none; }
+.lc-nick { font-style: normal; font-weight: 600; opacity: .85; }
+.lc-records { display: flex; align-items: flex-start; gap: 8px; margin: 0; font-size: .82rem; }
+.lc-records > svg { flex: none; margin-top: 2px; color: var(--x2-gold, #f7d496); }
+.lc-records > span { min-width: 0; overflow-wrap: anywhere; }
+.lc-result-payoff { display: flex; align-items: flex-start; gap: 6px; margin: 6px 0 0; font-size: .86rem; font-style: italic; }
+.lc-result-payoff > svg { flex: none; margin-top: 2px; color: var(--x2-gold, #f7d496); }
+.lc-result-payoff > span { min-width: 0; overflow-wrap: anywhere; }
+.lc-home-goal { display: flex; align-items: flex-start; gap: 6px; font-size: .79rem; margin: 0; overflow-wrap: anywhere; }
+.lc-home-goal svg { color: var(--x2-gold, #f7d496); flex: none; margin-top: 2px; }
+.lc-home-goal span { min-width: 0; }
+.lc-result-next { display: flex; align-items: flex-start; gap: 6px; margin: 6px 0 0; font-size: .82rem; opacity: .9; }
+.lc-result-next > svg { flex: none; margin-top: 2px; color: var(--x2-gold, #f7d496); }
+.lc-result-next > span { min-width: 0; overflow-wrap: anywhere; }

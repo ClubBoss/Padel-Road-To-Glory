@@ -69,6 +69,8 @@ export function athleteStatus(state: DeltaState, ru: boolean): AthleteStatus | u
 export const SET_RUNGS = [10, 25, 50, 100, 250, 500, 1000] as const;
 export const WIN_RUNGS = [5, 10, 25, 50, 100, 250, 500] as const;
 export const PAIR_WIN_RUNGS = [1, 3, 5, 10, 25, 50, 100] as const;
+export const winsWord = (n: number, ru: boolean) => !ru ? (n === 1 ? 'win' : 'wins')
+  : n % 10 === 1 && n % 100 !== 11 ? 'победа' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'победы' : 'побед';
 const nextRung = (rungs: readonly number[], value: number) => rungs.find(r => r > value);
 
 export interface Milestone { id: 'sets' | 'wins'; title: string; value: number; target?: number; reached: number }
@@ -138,7 +140,7 @@ export function resultHistory(state: DeltaState, rival: string, won: boolean, ru
   const r = recordedSets(state, rival);
   if (!r || (won ? r.won < 1 : r.lost < 1)) return undefined;
   const t = tr(ru);
-  const milestone = resultMilestone(state, won, ru);
+  const milestone = resultMilestone(state, won, ru, rival);
   if (r.played === 1) return { kind: 'first', milestone, text: won
     ? t('First recorded meeting, and the set is yours.', 'Первая учтённая встреча, и сет ваш.')
     : t('First recorded meeting. The head-to-head starts here.', 'Первая учтённая встреча. Счёт личных встреч только начался.') };
@@ -160,10 +162,14 @@ export function resultHistory(state: DeltaState, rival: string, won: boolean, ru
 }
 
 /** A rung reached by exactly this set; nothing is projected. */
-export function resultMilestone(state: DeltaState, won: boolean, ru: boolean): string | undefined {
+export function resultMilestone(state: DeltaState, won: boolean, ru: boolean, rival?: string): string | undefined {
   const t = tr(ru);
   const sets = state.matchSeq;
   if (won && (WIN_RUNGS as readonly number[]).includes(state.wins)) return t(`Career win ${state.wins}`, `Победа №${state.wins} в карьере`);
+  // Cosmetic rivalry rung: reached by exactly this win, from the recorded head-to-head (rung 1 is the first-win line).
+  const pair = won && rival ? recordedSets(state, rival) : undefined;
+  if (pair && pair.won >= 3 && (PAIR_WIN_RUNGS as readonly number[]).includes(pair.won))
+    return t(`Rivalry rung: ${pair.won} wins over ${rival}`, `Ступень соперничества: ${pair.won} ${winsWord(pair.won, true)} над ${rival}`);
   if ((SET_RUNGS as readonly number[]).includes(sets)) return t(`Career set ${sets}`, `Сет №${sets} в карьере`);
   const partner = partnerLine(state);
   if (partner && (PARTNER_SET_RUNGS as readonly number[]).includes(partner.played))
