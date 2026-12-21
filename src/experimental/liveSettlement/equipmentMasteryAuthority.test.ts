@@ -1,3 +1,7 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { NextSetLedger, nextSetLedger } from '../waveX2/NextSetLedger';
+import { archiveModelName } from '../bplus/ArchivePanels';
 import { expect,it } from 'vitest';
 import { writeFileSync } from 'node:fs';
 import { archiveModel, archivePurchaseAllowed, buyArchiveCase, equipArchiveModel } from '../bplus/archive';
@@ -53,6 +57,17 @@ it('verifies this isolated mode end to end: legit earned duplicate → automatic
   expect(masteryCopies(opened.save.delta.archive!.cases).get(id)).toBe(1);
   expect(await career.write(opened,{type:'develop',change:s0=>equipArchiveModel(s0,id,s0.archive!.revision)})).toBe('applied');
   const wearing=await career.open();
+  const preview = nextSetLedger(wearing.save.delta,wearing.save.rpg,'balanced',undefined,undefined,undefined,true);
+  expect(nextSetLedger(opened.save.delta,opened.save.rpg,'balanced',undefined,undefined,undefined,true).masteryItems).toBeUndefined();
+  expect(preview.masteryItems).toEqual([{id,level:2}]);
+  for (const ru of [false,true]) {
+    const t = (en:string,local:string) => ru ? local : en;
+    const html = renderToStaticMarkup(createElement(NextSetLedger,{ rows:preview, ru, t }));
+    expect(html).toContain('next-set-mastery-items');
+    expect(html).toContain(archiveModelName(t,id,true));
+    expect(html).toContain(ru ? 'Уровень II' : 'Level II');
+  }
+  expect(nextSetLedger(wearing.save.delta,wearing.save.rpg,'balanced').masteryItems).toBeUndefined();
   const afterCrown=wearing.save.delta.cleared===4;
   const rival=deltaFrontier(wearing.save.delta).ordinaryRivals[0]!.name;
   const prepared={type:'prepare',args:[false,'balanced',undefined,false,rival],...(afterCrown?{postCrownLive:true as const}:{})} as const;
@@ -64,7 +79,11 @@ it('verifies this isolated mode end to end: legit earned duplicate → automatic
   expect(setup.athletes.slice(1)).toEqual(old.athletes.slice(1));
   expect(setup.athletes[0]!.effective).not.toEqual(old.athletes[0]!.effective);
   const extra=upgradeBonus(archiveModel(id).bonus,copies);
-  for(const axis of ['power','agility','control'] as const) expect(setup.athletes[0]!.effective[axis]-old.athletes[0]!.effective[axis]).toBeCloseTo(Math.round(extra[axis]*100)/100,9);
+  for(const axis of ['power','agility','control'] as const) {
+    const delta=setup.athletes[0]!.effective[axis]-old.athletes[0]!.effective[axis];
+    expect(delta).toBeCloseTo(Math.round(extra[axis]*100)/100,9);
+    expect(delta).toBeCloseTo(preview.mastery![axis]/100,9);
+  }
   expect(await career.write(row,{type:'buy'})).toBe('rejected');
   const recorder=new LiveMatchRecorder(setup,CONVERGENCE_SCALE);
   const point=recorder.newPoint();

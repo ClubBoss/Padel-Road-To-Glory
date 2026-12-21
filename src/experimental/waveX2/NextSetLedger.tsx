@@ -1,8 +1,9 @@
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { PrimaryAxisId } from '../../core/types';
 import { permanentRank, type RpgState } from '../../lib/legacies/progression';
-import { masteryLoadoutBonus } from '../bplus/equipmentMastery';
-import { archiveBonus, archiveModel } from '../bplus/archive';
+import { MASTERY_ROMAN, masteryCopies, masteryLevel, masteryLoadoutBonus } from '../bplus/equipmentMastery';
+import { archiveBonus, archiveModel, type ModelId } from '../bplus/archive';
+import { archiveModelName } from '../bplus/ArchivePanels';
 import type { DeltaState } from '../w19/deltaEngine';
 import { DEVELOPMENT_CAP, effortProgress, type EffortCurve } from '../v10c/development';
 import { PLAN_LABELS } from './LivingPlans';
@@ -20,6 +21,7 @@ export type NextSetLedgerRows = Readonly<{
   base: Record<PrimaryAxisId, number>;
   kit: Record<PrimaryAxisId, number>;
   mastery?: Record<PrimaryAxisId,number>;
+  masteryItems?: readonly { id: ModelId; level: ReturnType<typeof masteryLevel> }[];
   ranks: { power: number; agility: number; control: number; endurance: number } | undefined;
   baseTrainingMaxed: boolean;
   rankSession?: RankSession;
@@ -31,11 +33,18 @@ export function nextSetLedger(state: DeltaState, rpg: RpgState | undefined, plan
   curve?: EffortCurve, rankSession?: RankSession, ordinaryMastery=false): NextSetLedgerRows {
   const program = state.development?.home ?? state.development?.coach;
   const kind = state.development?.home ? 'home' : 'coach';
-  const p=state.archive?.equipmentMastery;
-  const mastery=ordinaryMastery && p && state.archive && !state.trialPartner && !state.tour?.active && !state.archive?.racketChoiceV1?.selected
-    ? masteryLoadoutBonus(state.archive,state.archive.equipped,id=>archiveModel(id).bonus):undefined;
+  const archive = state.archive;
+  const mastered = ordinaryMastery && archive?.equipmentMastery === 1 && !state.draft &&
+    !state.trialPartner && !state.tour?.active && !archive.racketChoiceV1?.selected ? archive : undefined;
+  const mastery = mastered ? masteryLoadoutBonus(mastered, mastered.equipped, id => archiveModel(id).bonus) : undefined;
+  const activeMastery = mastery && AXES.some(axis => mastery[axis] > 0) ? mastery : undefined;
+  const copies = activeMastery && mastered ? masteryCopies(mastered.cases) : undefined;
+  const masteryItems = copies && mastered ? Object.values(mastered.equipped).flatMap(id => {
+    const level = masteryLevel(copies.get(id) ?? 0);
+    return level > 1 ? [{ id, level }] : [];
+  }) : undefined;
   return {
-    ...(mastery&&AXES.some(axis=>mastery[axis]>0)?{mastery}:{}),
+    ...(activeMastery ? { mastery: activeMastery, masteryItems } : {}),
     oneSet: { plan, ...(side ? { side } : {}) },
     base: { ...state.athlete.axes },
     baseTrainingMaxed: Boolean(state.development && AXES.every(axis => state.athlete.axes[axis] >= DEVELOPMENT_CAP)),
@@ -76,7 +85,12 @@ export function NextSetLedger({ rows, ru, t, prepare }: { rows: NextSetLedgerRow
       <li data-testid="next-set-kit">{t('Base bonuses from worn gear: ', 'Базовые бонусы надетой экипировки: ')}
         {kit || t('no bonuses', 'без бонусов')}. {t('Active racket tuning is shown separately.', 'Действующая настройка ракетки показана отдельно.')}</li>
       {rows.mastery&&<li data-testid="next-set-mastery">{t('Worn Merge improvements for this ordinary Live set: ', 'Улучшения надетых предметов для этого обычного Live: ')}
-        {Object.entries(rows.mastery).filter(([,n])=>n>0).map(([axis,n])=>l(AXIS[axis as PrimaryAxisId])+' +'+(n/100).toLocaleString(ru?'ru-RU':'en-US')).join(' · ')}</li>}
+        {Object.entries(rows.mastery).filter(([,n])=>n>0).map(([axis,n])=>l(AXIS[axis as PrimaryAxisId])+' +'+(n/100).toLocaleString(ru?'ru-RU':'en-US')).join(' · ')}
+        {!!rows.masteryItems?.length && <small data-testid="next-set-mastery-items" style={{display:'block'}}>
+          {t('Upgraded items worn: ', 'Надетые улучшенные предметы: ')}
+          {rows.masteryItems.map(({ id, level }) => `${archiveModelName(t,id,true)} · ${t('Level', 'Уровень')} ${MASTERY_ROMAN[level - 1]}`).join('; ')}
+        </small>}
+      </li>}
       <li data-testid="next-set-base">{t('Base attributes, permanent: ', 'Базовые характеристики, навсегда: ')}{base}</li>
       {r && <li data-testid="next-set-ranks">{t('Development ranks, permanent: ', 'Ранги развития, навсегда: ')}
         {t(`Power ${r.power} · Agility ${r.agility} · Control ${r.control} · Endurance ${r.endurance}`,
