@@ -1,6 +1,6 @@
 import {
   angleAccess, availableSp, canTrainElementAtCap, ELEMENT_TRAINING_EFFORT_CAP, effortRank, level, netRushAccess, nextTierRank, permanentRank, techniqueAxis, techniqueTier,
-  thresholds, type RpgState, type TechniqueId, type ElementTrainingAxis,
+  remainingSp, thresholds, type RpgState, type TechniqueId, type ElementTrainingAxis,
 } from '../../lib/legacies/progression';
 import { EARTH_EFFORT } from '../liveSettlement/candidateCareer';
 import { AXES, DEVELOPMENT_CAP, effortProgress, homeCredit, type EffortCurve } from '../v10c/development';
@@ -65,7 +65,7 @@ export function athleteHorizon(state: DeltaState, rpg: RpgState, opts: Readonly<
         : points >= need ? {route:'talents' as const}
         : {blocked:elementAtCap ? 'rank-unreachable' as const :
           pointsInvested(rpg) ? 'points-invested' as const : 'no-rank' as const,
-          rankGap:{rankNeeded:need,freeNow:points,futurePoints:thresholds.length-level(rpg),freeTrainingRanks:Math.max(0,canAdd)}};
+          rankGap:{rankNeeded:need,freeNow:points,futurePoints:remainingSp(rpg),freeTrainingRanks:Math.max(0,canAdd)}};
       goals.push({kind:'technique',technique,tier,needRank:next,haveRank:rank,...route});
     } else if (rpg.sets > 0) {
       goals.push({ kind: 'learn', technique,

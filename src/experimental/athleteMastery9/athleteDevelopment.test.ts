@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   creditSet, creditTraining, developmentBlock, developmentBudget, developmentSessionsEarned, freshRpg,
-  learnTechniqueV1, level, availableSp, permanentRank, toggleTechniqueV1, validDevelopment, type RpgState,
+  athleteLevel, earnedSp, LONG_ATHLETE_THRESHOLDS, nextAthleteXp, learnTechniqueV1, level, availableSp, permanentRank, toggleTechniqueV1, validDevelopment, type RpgState,
 } from '../../lib/legacies/progression';
 import { incExtension } from '../incrementalV02/extension';
 import { createArchiveCareer } from '../v10g/sportFirst';
@@ -107,7 +107,7 @@ function stage(n: number): CandidateSave {
   }
   return ext.reconcile({ ...save, ...wrapCandidate(delta), rpg: { ...signed(rpg), athleteDevelopmentV1: 1 } });
 }
-async function local(save: CandidateSave, athleteDevelopment = true) {
+async function local(save: CandidateSave, athleteDevelopment:boolean|2 = true) {
   const authority = new MemoryAuthority();
   await authority.adopt(CANDIDATE_SLOT, encodeCandidate(save));
   const game = new CandidateCareer(authority, true, true, ext, true, false, {
@@ -115,7 +115,7 @@ async function local(save: CandidateSave, athleteDevelopment = true) {
   });
   return { game, authority, write: async (a: CandidateAction) => game.write(await game.open(), a) };
 }
-const decode = (raw: string, dev: boolean) => decodeCandidate(raw, true, true, false, dev, false, false, false, false, true, dev);
+const decode = (raw: string, dev: boolean|2) => decodeCandidate(raw, true, true, false, Boolean(dev), false, false, false, false, true, dev);
 
 describe('Athlete Development write authority', () => {
   it('accepts an earned session only in the opt-in profile and rejects tampered budgets', async () => {
@@ -179,8 +179,11 @@ it('restores a legitimately opened free drill and credits the same drill only on
   expect((await game.open()).save.rpg).toEqual(next.rpg);
 });
 
-it('keeps the post-cap marker in the frozen preparation of an actual signed Live set', async () => {
-  const {game,authority,write}=await local(stage(0));
+it.each([true,2] as const)('keeps development profile %s frozen in a signed Live set', async (profile) => {
+  const boundary=LONG_ATHLETE_THRESHOLDS[11];
+  const before=profile===2?Array.from({length:7},(_,i)=>stage(15+i)).find(s=>s.rpg!.xp<boundary&&s.rpg!.xp+10>=boundary)!:stage(0);
+  expect(before).toBeDefined();
+  const {game,authority,write}=await local({...before,rpg:{...before.rpg!,athleteDevelopmentV1:profile===2?2:1}},profile);
   expect(await write({type:'prepare',args:[false,'balanced']})).toBe('applied');
   const reserved=await game.open();
   expect(await write({type:'train-element',axis:'control'})).toBe('rejected');
@@ -202,8 +205,48 @@ it('keeps the post-cap marker in the frozen preparation of an actual signed Live
   expect(await game.settle(record,reserved.save.reservation!)).toMatchObject({status:'duplicate'});
   const after=(await game.open()).save;
   if(after.result?.source!=='live')throw Error('missing signed result');
-  expect(after.result.preparationRpg?.athleteDevelopmentV1).toBe(1);
+  expect(after.result.preparationRpg?.athleteDevelopmentV1).toBe(profile===2?2:1);
+  if(profile===2){
+    expect(earnedSp(after.rpg!)-earnedSp(before.rpg!)).toBe(1);
+    expect(decode(encodeCandidate(after),true)).toBeNull();
+  }
   const prep={...after.result.preparationRpg!};
   delete prep.athleteDevelopmentV1;
-  expect(decode(encodeCandidate({...after,result:{...after.result,preparationRpg:prep}}),true)).toBeNull();
+  expect(decode(encodeCandidate({...after,result:{...after.result,preparationRpg:prep}}),profile)).toBeNull();
+});
+
+it('long progression preserves early thresholds and gives one shared point only at a milestone', () => {
+  const start:RpgState={...freshRpg(),athleteDevelopmentV1:2};
+  const r=Array.from({length:100},(_,i)=>i).reduce((s,i)=>creditSet(s,{id:`legal-credit:${i}`,won:false}),start);
+  expect(level(r)).toBe(8);
+  expect(athleteLevel(r)).toBeGreaterThan(45);
+  expect(earnedSp(r)).toBe(11);
+  const atFirst=LONG_ATHLETE_THRESHOLDS[11];
+  for(const xp of [0,10,95,159,160]) {
+    expect(athleteLevel({...r,xp})).toBe(level({...r,xp}));
+    expect(earnedSp({...r,xp})).toBe(level({...r,xp}));
+  }
+  expect(earnedSp({...r,xp:atFirst-1})).toBe(8);
+  expect(earnedSp({...r,xp:atFirst})).toBe(9);
+  expect(earnedSp({...r,xp:atFirst+1})).toBe(9);
+  expect(nextAthleteXp({...r,xp:160})).toBeGreaterThan(160);
+  const early=LONG_ATHLETE_THRESHOLDS[19]-LONG_ATHLETE_THRESHOLDS[18];
+  const mid=LONG_ATHLETE_THRESHOLDS[49]-LONG_ATHLETE_THRESHOLDS[48];
+  const late=LONG_ATHLETE_THRESHOLDS[99]-LONG_ATHLETE_THRESHOLDS[98];
+  expect(early).toBeLessThan(mid);
+  expect(mid).toBeLessThan(late);
+});
+
+it('accepts a milestone-funded permanent investment in the marked profile only', async () => {
+  const staged=stage(21);
+  const save={...staged,rpg:{...staged.rpg!,athleteDevelopmentV1:2 as const,ranks:{...staged.rpg!.ranks,control:8}}};
+  expect(earnedSp(save.rpg)).toBe(9);
+  expect(decode(encodeCandidate(save),true)).toBeNull();
+  expect(decode(encodeCandidate(save),false)).toBeNull();
+  const {game,write}=await local(save,2);
+  expect(await write({type:'allocate',axis:'agility'})).toBe('applied');
+  const invested=(await game.open()).save.rpg!;
+  expect(invested.ranks).toMatchObject({control:8,agility:1});
+  expect(availableSp(invested)).toBe(0);
+  expect(await write({type:'allocate',axis:'agility'})).toBe('rejected');
 });

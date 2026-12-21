@@ -1,6 +1,6 @@
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
-import { angleAccess, availableSp, level, permanentRank, thresholds, type RpgState } from '../../lib/legacies/progression';
+import { angleAccess, availableSp, athleteLevel, nextAthleteXp, permanentRank, type RpgState } from '../../lib/legacies/progression';
 import { archiveBonus } from '../bplus/archive';
 import { DELTA_AXES, type DeltaState } from '../w19/deltaEngine';
 import { AthleteCadenceMeter } from './AthleteCadenceMeter';
@@ -15,15 +15,15 @@ const courtRole = {
 } as const;
 
 export function SavedAthleteCadence({ rpg, t }: { rpg: RpgState; t: T }) {
-  const target = thresholds[level(rpg)];
+  const target = nextAthleteXp(rpg);
   return <div className="x2-small" data-testid="saved-athlete-cadence">
     {target ? <>
       <span>{t('Athlete XP', 'XP атлета')} {rpg.xp}/{target}</span>
       <AthleteCadenceMeter xp={rpg.xp} target={target}
-        label={t('XP toward next point', 'Опыт до следующего очка')} />
+        label={rpg.athleteDevelopmentV1===2?t('XP toward next level','Опыт до следующего уровня'):t('XP toward next point', 'Опыт до следующего очка')} />
     </> : <>
       {/* The career can continue, but more set XP cannot mint another development point. */}
-      <span>{t(`Athlete Lv ${thresholds.length} · all development points earned`, `Ур. атлета ${thresholds.length} · все очки развития получены`)}</span>
+      <span>{t(`Athlete Lv ${athleteLevel(rpg)} · all development points earned`, `Ур. атлета ${athleteLevel(rpg)} · все очки развития получены`)}</span>
       <small> · {t('More match XP does not earn another development point.',
         'Дальнейший опыт за матчи не даёт новых очков развития.')}</small>
     </>}

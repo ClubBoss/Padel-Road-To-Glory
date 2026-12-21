@@ -255,7 +255,7 @@ function validLiveResult(result: SavedLiveResult, delta: DeltaState, identity: s
   // Preparation is a frozen draft snapshot. Its previous result is deliberately outside this snapshot.
   const before = deserializeDeltaWithExternalResult(result.preparation, prepared => Boolean(preparedLiveSetup(prepared, result.preparationRpg)),true);
   if (!before || candidateIdentity(before) !== identity) return false;
-  if (result.preparationRpg?.athleteDevelopmentV1===1 &&
+  if (result.preparationRpg?.athleteDevelopmentV1 !== undefined &&
       !validDevelopmentHistory(result.preparationRpg,before.cleared>=FRONTIERS.length,identity)) return false;
   // Reject mixed-version forgery: a v1 career cannot reference a v2 preparation, and a v2 career
   // can reference a v1 preparation ONLY if it migrated at or after that match with valid provenance.
@@ -384,8 +384,13 @@ export const hasRawAthleteDevelopment=(raw:string)=>{
   const parsed=rawPayload(raw);
   return [parsed?.rpg,parsed?.result?.preparationRpg].some(rpg=>Object.hasOwn(rpg??{},'athleteDevelopmentV1'));
 };
+export function rawBindsAthleteDevelopment(raw:string,profile:boolean|2):boolean{
+  const parsed=rawPayload(raw);
+  return bindsAthleteDevelopment(parsed?.rpg,profile) &&
+    (parsed?.result?.source!=='live'||bindsAthleteDevelopment(parsed.result.preparationRpg,profile));
+}
 export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCrownMastery = false, allowA633Career = false,
-  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment=false): CandidateSave | null {
+  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2=false): CandidateSave | null {
   try {
     const { payload, checksum } = JSON.parse(raw);
     if (typeof payload !== 'string' || computeChecksum(payload) !== checksum) return null;

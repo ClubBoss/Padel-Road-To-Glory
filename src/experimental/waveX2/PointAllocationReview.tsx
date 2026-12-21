@@ -1,4 +1,4 @@
-import { allocate, angleAccess, availableSp, level, netRushAccess, permanentRank, techniqueTier, thresholds,
+import { allocate, angleAccess, availableSp, netRushAccess, permanentRank, techniqueTier, remainingSp,
   type Axis, type RpgState } from '../../lib/legacies/progression';
 import { archiveBonus } from '../bplus/archive';
 import type { DeltaState } from '../w19/deltaEngine';
@@ -33,7 +33,7 @@ export function pointAllocationPreview(rpg: RpgState, delta: DeltaState, axis: A
     rankBefore, rankAfter,
     comparison: axis === 'endurance' || !delta.archive ? undefined
       : growthComparison({ axis, base, beforeRank: rankBefore, afterRank: rankAfter, beforeKit: kit }),
-    kit, remaining, finalPoint: remaining === 0 && level(next) === thresholds.length,
+    kit, remaining, finalPoint: remaining === 0 && remainingSp(next) === 0,
     angleBefore: angleStatus(rpg), angleAfter: angleStatus(next),
     unlocksNetRush: !netRushAccess(rpg) && netRushAccess(next), netRushLearned: next.learnedNetRush === true,
     rushCompetes: remaining === 0 && netRushAccess(rpg) && rpg.activeNetRush !== true,

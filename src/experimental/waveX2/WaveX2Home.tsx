@@ -16,7 +16,7 @@ import './clubhouseHome.css';
 import { TrainingMatchHandoff, type DrillContinuation, type TrainingMatchTarget } from './TrainingMatchHandoff';
 import { savedSetCopy, type SavedSetPhase } from './savedSetPresentation';
 import { HOME_MS } from '../v10c/development';
-import { angleAccess, availableSp, effortRank, netRushAccess, nextTierRank, permanentRank, techniqueAxis, techniqueTier, thresholds, type RpgState, type TechniqueId } from '../../lib/legacies/progression';
+import { angleAccess, availableSp, effortRank, netRushAccess, nextTierRank, permanentRank, techniqueAxis, techniqueTier, remainingSp, type RpgState, type TechniqueId } from '../../lib/legacies/progression';
 import { SavedAthleteCadence } from './AthletePlayingProfile';
 import type { DrillReceipt } from './drillProgress';
 import type { CSSProperties, ReactNode } from 'react';
@@ -464,7 +464,7 @@ export function WaveX2Home({
             // Base drills improve base attributes, not these permanent technique ranks.
             // Reserve future training ranks only in the opt-in profile that can actually earn them.
             const trainingRanks = elementTraining ? Math.max(0, 2 - effortRank(rpg, axis)) : 0;
-            const potential = permanent + Math.max(0, freeSp) + thresholds.filter(xp => xp > rpg.xp).length + trainingRanks;
+            const potential = permanent + Math.max(0, freeSp) + remainingSp(rpg) + trainingRanks;
             return learned && rank !== undefined && rank <= potential
               ? [{ technique, rank, missing: rank - permanent, tier: techniqueTier(rpg, technique) + 1 }] : [];
           }).sort((a, b) => a.missing - b.missing)[0] : undefined;

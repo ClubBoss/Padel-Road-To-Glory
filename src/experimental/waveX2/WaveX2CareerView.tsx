@@ -67,7 +67,7 @@ import type { VerifiedFirstGlassLesson, VerifiedLivePpBlock, VerifiedRearGlassSe
 import { EarthTraining } from './EarthTraining';
 import { ElementTraining } from './ElementTraining';
 import type { AthleteTrainerBudgetControls } from '../incrementalV02/AthleteTrainerBudget';
-import { angleAccess, availableSp, canTrainElementAtCap, elementSessionAxis, flatDriveAccess, level, netRushAccess, permanentRank, type Axis, type RpgState, type TechniqueId } from '../../lib/legacies/progression';
+import { angleAccess, availableSp, canTrainElementAtCap, elementSessionAxis, flatDriveAccess, athleteLevel, netRushAccess, permanentRank, type Axis, type RpgState, type TechniqueId } from '../../lib/legacies/progression';
 import type { CandidateAction } from '../liveSettlement/candidateCareer';
 import { tideSoftAngleDecision } from './LegacyPier';
 import { LegacyAthlete } from './LegacyAthlete';
@@ -2334,7 +2334,7 @@ export function WaveX2CareerView({
               }
             }}>
               <summary data-testid="wx-athlete-progression">
-                <span>{completeRpg ? t('Attributes','Характеристики') : t('Athlete','Атлет')} · {t('Lv.','Ур.')} {level(convergence.rpg)}</span>
+                <span>{completeRpg ? t('Attributes','Характеристики') : t('Athlete','Атлет')} · {t('Lv.','Ур.')} {athleteLevel(convergence.rpg)}</span>
                 {availableSp(convergence.rpg) > 0 && <b>+{availableSp(convergence.rpg)} {t('to invest','к вложению')}</b>}
                 {earthRemaining !== undefined && <small>{t('Endurance','Выносливость')} · {Math.ceil(earthRemaining / 1000)}{t('s',' с')}</small>}
               </summary>
