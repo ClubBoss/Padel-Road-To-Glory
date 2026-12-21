@@ -83,3 +83,15 @@ export function AlphaOutfitStyles({state,tier,t,ru,disabled,confirm}:{
       onClick={()=>{setRequest(undefined);setStatus(undefined);}}>{t('Close fitting','Закрыть примерку')}</button>}
   </section>;
 }
+
+/** A collector keeps each unique title after switching to a mixed outfit. */
+export function OutfitInsigniaShelf({state,t}:{state:DeltaState;t:T}) {
+  if(state.archive?.outfitStyles!==1)return null;
+  const earned=describeAlphaOutfitStyles(state.archive).filter(style=>style.collected);
+  if(!earned.length)return null;
+  return <section className="x2-inset" data-testid="alpha-outfit-insignias" aria-label={t('Earned collection insignia','Заработанные знаки коллекции')}>
+    <strong>{t('Earned collection insignia','Заработанные знаки коллекции')}</strong>
+    <ul className="x2-small">{earned.map(style=><li key={`${style.tier}:${style.id}`}>
+      {archiveSeriesName(t,style.tier)} · {styleName(style.id,t)}</li>)}</ul>
+  </section>;
+}

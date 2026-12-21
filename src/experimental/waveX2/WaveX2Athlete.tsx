@@ -1,3 +1,4 @@
+import { OutfitInsigniaShelf } from './AlphaOutfitStyles';
 import { masteryCopies, masteryLevel, masteryRate, masteryLoadoutBonus, MASTERY_ROMAN } from '../bplus/equipmentMastery';
 import { GrowthComparison, growthComparison, growthComparisonScope } from './GrowthComparison';
 import type { AthleteKitColor } from './athleteDisplayName';
@@ -758,6 +759,7 @@ export function WaveX2Athlete({
               target={developmentMatch} presetNamespace={developmentMatch?.mode === 'live' ? ownedKitPresetNamespace : undefined} confirm={onConfirmKitFitting} preferAxis={preferKitAxis ?? buildChoice} />}
           {kit && convergence && <LegacyGearSummary state={state} ru={ru} ranks={convergenceGearRanks} showTotals={detailedKitTotals} />}
           {kit && equipmentMasteryPanel}
+          {kit && <OutfitInsigniaShelf state={state} t={t} />}
           {kit && living && <CollectionPanel living reveal recordedHistory={clubhouse} state={state} ru={ru} t={t} disabled={disabled} onEquip={onEquip}
             openPastSeriesCase={!gearReturn && clubhouse && convergence ? onOpenPastSeriesCase : undefined}
             onFitCollection={!gearReturn && !gearMatch && clubhouse && convergence && !equipInFlight.current &&
