@@ -1,3 +1,5 @@
+import { careerLifeEnabled } from '../livingCareer8/lifeModel';
+import './closedAlphaVisual.css';
 import { clubBiomeForStage, RoomTrophyShelf } from '../megaWave2/ClosedAlphaWorld';
 import { AthleteKitAccent } from './AthleteKitAccent';
 import type { AthleteKitColor } from './athleteDisplayName';
@@ -211,6 +213,8 @@ export function WaveX2Home({
     && new URLSearchParams(location.search).get('cupRoad5') === '1';
   const premiumHome = premium2;
   const actionBeforeLineup = complete || clubhouse;
+  const roomUpgradeAnchor = clubhouse && Boolean(incremental) && !draftOpen && !activeTour &&
+    typeof window !== 'undefined' && careerLifeEnabled(window.location);
   const actions = journal && !(actionBeforeLineup && storyPin) ? (
           <div className="lh-actions">
             {play}
@@ -277,6 +281,7 @@ export function WaveX2Home({
             <i><Dumbbell size={15} aria-hidden="true" /></i>
             <span className="x2-hotspot-label">{earth ? names.endurance : !playtest && program ? t('Training', 'Идёт') : raiseReady ? drillStatusButton ? t('Train · XP', 'Тренировка · XP') : t('Train · +1 ready', 'Тренировка · +1') : shortDrillAvailable ? t(`Train · ${shortMinutes} min`, `Тренировка · ${shortMinutes} мин`) : t('Train', 'Тренировка')}</span>
           </button>
+
         </div>
   );
   const plaque = (
@@ -364,6 +369,21 @@ export function WaveX2Home({
 
         {actionBeforeLineup && actions}
         {actionBeforeLineup && !draftOpen && storyPin}
+        {roomUpgradeAnchor && <button type="button" className="x2-btn is-quiet alpha-room-upgrade-anchor"
+            data-testid="wx-home-gym-anchor" disabled={disabled || busyPlay}
+            aria-label={t('Home gym & upgrades', 'Домашний зал и улучшения')}
+            onClick={event => {
+              const upgrades = event.currentTarget.closest('.x2-home')
+                ?.querySelector<HTMLDetailsElement>('[data-testid="clubhouse-home-upgrades"]');
+              const summary = upgrades?.querySelector('summary');
+              if (!upgrades || !summary) return;
+              upgrades.open = true;
+              summary.scrollIntoView({block: 'nearest'});
+              if (event.detail === 0) summary.focus({preventScroll: true});
+            }}>
+            <ArrowUpRight size={15} aria-hidden="true" />
+            <span>{t('Gym upgrades', 'Улучшения зала')}</span>
+          </button>}
         {playtest && (!experience || Boolean(drillLabel && !showTrainingMatch)) && <div className="x2-set-progress" data-testid="wx-set-progress">
           {experience ? null : last ? (
             <span className="lh-last" data-testid="lh-last-set" data-won={last.won}>

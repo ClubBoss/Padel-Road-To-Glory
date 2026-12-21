@@ -1,0 +1,41 @@
+/* Existing interaction targets and palette; no additional panel or reward layer. */
+.alpha-room-upgrade-anchor {
+  justify-self: start;
+  min-height: 44px;
+  min-width: 44px;
+}
+.alpha-matchup {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.alpha-matchup > p {
+  margin-block: 0;
+}
+.alpha-matchup-details {
+  border: 1px solid rgba(232, 174, 120, .28);
+  border-radius: 8px;
+  padding-inline: 8px;
+  min-width: 0;
+}
+.alpha-matchup-details > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  gap: 6px;
+  cursor: pointer;
+}
+.alpha-matchup-details > summary::-webkit-details-marker { display: none; }
+.alpha-matchup-details > summary svg { flex: none; }
+.alpha-matchup-details[open] > summary svg { transform: rotate(180deg); }
+.alpha-matchup-details > div {
+  display: grid;
+  gap: 5px;
+  padding-block-end: 8px;
+  font-size: .8125rem;
+  overflow-wrap: anywhere;
+}
+.alpha-current-club-goal {
+  color: var(--x2-gold, #f7d496);
+}

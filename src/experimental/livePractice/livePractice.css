@@ -1642,3 +1642,50 @@
   color: #161d1e;
   box-shadow: inset 0 1px 0 rgba(255, 252, 240, 0.7), 0 3px 10px rgba(4, 9, 12, 0.45);
 }
+
+/* Closed Alpha Game Feel — Broadcast Scoreboard and actual point/game/set beats */
+.live-practice[data-closed-alpha-live] .paired-score {
+  background: linear-gradient(180deg, rgba(20, 32, 36, 0.95), rgba(11, 20, 24, 0.97));
+  border-color: rgba(228, 174, 120, 0.44);
+  box-shadow: 0 4px 16px rgba(4, 9, 14, 0.54), inset 0 1px 0 rgba(255, 236, 200, 0.14);
+}
+.live-practice[data-closed-alpha-live] .live-practice-float {
+  background: linear-gradient(135deg, rgba(22, 36, 40, 0.95), rgba(14, 24, 28, 0.96));
+  border-color: rgba(232, 182, 122, 0.56);
+  color: #fff6e4;
+  box-shadow: 0 6px 20px rgba(4, 10, 14, 0.58);
+}
+.live-practice[data-closed-alpha-live] .live-practice-result {
+  background: linear-gradient(160deg, rgba(24, 38, 40, 0.96), rgba(14, 22, 24, 0.98));
+  border-color: rgba(236, 186, 124, 0.52);
+  box-shadow: 0 12px 30px rgba(4, 9, 14, 0.65);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .live-practice[data-closed-alpha-live] .live-practice-cue[data-cue] {
+    animation: mega-live-cue-pop 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .live-practice[data-closed-alpha-live] .paired-score[data-score-beat="point"][data-score-side="near"] .paired-score-point.paired-score-left,
+  .live-practice[data-closed-alpha-live] .paired-score[data-score-beat="game"][data-score-side="near"] .paired-score-value.paired-score-left,
+  .live-practice[data-closed-alpha-live] .paired-score[data-score-beat="set"][data-score-side="near"] .paired-score-value.paired-score-left {
+    animation: mega-score-beat-near 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .live-practice[data-closed-alpha-live] .paired-score[data-score-beat="point"][data-score-side="far"] .paired-score-point.paired-score-right,
+  .live-practice[data-closed-alpha-live] .paired-score[data-score-beat="game"][data-score-side="far"] .paired-score-value.paired-score-right,
+  .live-practice[data-closed-alpha-live] .paired-score[data-score-beat="set"][data-score-side="far"] .paired-score-value.paired-score-right {
+    animation: mega-score-beat-far 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  @keyframes mega-live-cue-pop {
+    from { opacity: 0.55; transform: scale(0.94) translateY(3px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  @keyframes mega-score-beat-near {
+    0% { transform: scale(1); }
+    45% { transform: scale(1.04); color: #8af4d8; }
+    100% { transform: scale(1); }
+  }
+  @keyframes mega-score-beat-far {
+    0% { transform: scale(1); }
+    45% { transform: scale(1.04); color: #ffc1ae; }
+    100% { transform: scale(1); }
+  }
+}

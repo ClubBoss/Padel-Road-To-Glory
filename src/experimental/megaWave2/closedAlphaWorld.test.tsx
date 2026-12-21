@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { LivingStoryJournal } from '../livingStory/LivingStory';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { LivingCareerLadder } from '../waveX2/LivingCareerHeader';
@@ -20,6 +20,19 @@ describe('Closed Alpha club visuals', () => {
     expect(visual).toContain('matchday-regional-clay-circuit.webp');
     expect(visual).not.toContain('matchday-coastal-masters.webp');
     expect(render(false)).not.toContain('mw2-club-map');
+  });
+
+  it('adds one real title-progress cue to the active club without changing locked rows', () => {
+    const state = {...fresh(), localWins:1};
+    const render = () => renderToStaticMarkup(<LivingCareerLadder state={state} t={t} ru={false} clubMap chronicle />);
+    expect(render()).not.toContain('wx-map-current-club-goal');
+    try {
+      vi.stubGlobal('window', {location:{pathname:'/playtest', hostname:'127.0.0.1', search:'?closedAlpha1=1&world7=1&career8=1'}});
+      const html = render();
+      expect(html.match(/wx-map-current-club-goal/g)).toHaveLength(1);
+      expect(html).toContain('Club wins for title: 1/2');
+      expect(html).toContain('data-stage-state="locked"');
+    } finally { vi.unstubAllGlobals(); }
   });
 
   it('displays only real completed title crests on Home, with no empty showcase', () => {

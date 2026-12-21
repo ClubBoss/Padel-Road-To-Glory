@@ -68,6 +68,24 @@ describe('Live Matchday pair plan', () => {
     expect(await authority.read(fresh.row.careerId)).toEqual(fresh.row);
   });
 
+  it('keeps Closed Alpha scouting optional without changing Play or the sporting read', async () => {
+    const {fresh, authority} = await createCareer();
+    const state = fresh.save.delta;
+    const intent = matchIntent(state, {kind:'ordinary', name:'Mia & Leo'})!;
+    const props = {state, intent, clubhouse:true, premiumProgram:true};
+    expect(render(props, control)).not.toContain('wx-tactic-details');
+    try {
+      vi.stubGlobal('window', {location:{pathname:'/playtest', hostname:'127.0.0.1', search:'?closedAlpha1=1&world7=1&career8=1'}});
+      const alpha = render(props, control);
+      expect(alpha).toMatch(/<details class="alpha-matchup-details" data-testid="wx-tactic-details">/);
+      expect(alpha).toContain('wx-live-matchup-read');
+      expect(alpha.match(/data-testid="wx-play-now"/g)).toHaveLength(1);
+      expect(render({...props, t:tRu, ru:true}, control)).toContain('Разбор пары и тактики');
+      expect(render({...props, intent:{...intent, champion:true}}, control)).not.toContain('wx-tactic-details');
+    } finally { vi.unstubAllGlobals(); }
+    expect(await authority.read(fresh.row.careerId)).toEqual(fresh.row);
+  });
+
   it('applies the cosmetic identity to Alex only without changing the prepared opponent or launch action', async () => {
     const {fresh,authority}=await createCareer();
     const state=fresh.save.delta;

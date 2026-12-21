@@ -1,3 +1,5 @@
+import { careerLifeEnabled } from '../livingCareer8/lifeModel';
+import './closedAlphaVisual.css';
 import { clubBiomeForStage } from '../megaWave2/ClosedAlphaWorld';
 import { StoryLink } from '../livingCareerV05/LivingCareerExtras';
 import { titleChapter } from '../livingCareerV05/livingV05';
@@ -11,7 +13,7 @@ import { earlierRivalries } from './earlierRivalries';
 import { DUET_CLUB_EMBLEMS } from '../duetVisualExcellence/careerArt';
 import { duetMatchdayBackdrop } from '../duetVisualExcellence/matchdayArt';
 import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
-import { venueName, type NextMatch, type T } from './waveX2Model';
+import { titleProgress, venueName, type NextMatch, type T } from './waveX2Model';
 import './livingCareerProgress.css';
 import { MeetingLine } from '../livingWorld7/LivingWorld';
 
@@ -149,6 +151,8 @@ export function LivingCareerLadder({ state, ru, t, chronicle = false, onOpenChap
   learnedTechnique?: boolean;
   onReviewTechnique?: (keyboard: boolean) => void;
 }) {
+  const showClubGoal = clubMap && typeof window !== 'undefined' && careerLifeEnabled(window.location);
+  const progress = showClubGoal && state.cleared < FRONTIERS.length ? titleProgress(state) : undefined;
   return (
     <section
       className={`x2-card lc-road${clubMap ? " mw2-club-map" : ""}`}
@@ -191,6 +195,10 @@ export function LivingCareerLadder({ state, ru, t, chronicle = false, onOpenChap
                 <small>
                   {won ? t('Title won', 'Титул взят') : now ? t('Current club', 'Текущий клуб') : t('Locked', 'Закрыт')}
                 </small>
+                {now && progress && <small className="alpha-current-club-goal" data-testid="wx-map-current-club-goal">
+                  {progress.ready ? t('Title set ready', 'Титульный сет доступен')
+                    : t(`Club wins for title: ${progress.wins}/${progress.needed}`, `Победы до титула: ${progress.wins}/${progress.needed}`)}
+                </small>}
                 {clincher && <small data-testid="career-season-clincher">
                   {t('Title clinched against', 'Титул завоёван в матче против')} {clincher.opponentName} · {clincher.finalScore.gamesPlayer}–{clincher.finalScore.gamesOpponent}
                 </small>}

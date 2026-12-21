@@ -1,3 +1,5 @@
+import { careerLifeEnabled } from '../livingCareer8/lifeModel';
+import './closedAlphaVisual.css';
 import { clubBiomeForStage } from '../megaWave2/ClosedAlphaWorld';
 import type { LiveRacketVariantV1 } from '../bplus/racketChoiceV1';
 import { ordinaryNetRushWarmup } from '../livePractice/netRushWarmup';
@@ -406,6 +408,8 @@ export function WaveX2Matchday({
       + `. ${pairPlan.partnerName}: ${LIVE_STRENGTH[lang][pairPlan.strengths.partner]}.`
     : undefined;
   const freshMatchup = clubhouse && !draft && pairPlan;
+  const compactScouting = freshMatchup && !isTitle && !arenaEvent && !state.tour?.active &&
+    typeof window !== 'undefined' && careerLifeEnabled(window.location);
   const crownOpeningRead = crownLiveChoice && !disabled && !pending ? rivalPolicyRallyRead(displayPlan,rivalPolicy,t) : undefined;
   const crownTechnique = crownOpeningRead && livePairRpg && livePairRpg.sets === state.matchSeq &&
     state.archive?.mode === 'sport-stable' && state.development && state.athlete.economy.ledgerVersion === 2
@@ -733,7 +737,27 @@ export function WaveX2Matchday({
             </button>
           ))}
         </div>}
-        <p className="x2-small" id={living ? 'living-plan-hint' : undefined} aria-live={living ? 'polite' : undefined} data-testid={living ? 'wx-tactic-hint' : undefined}>{freshMatchup ? <>
+        {compactScouting ? <div className="alpha-matchup" data-testid="wx-tactic-hint">
+          <p className="x2-small" id="living-plan-hint" aria-live="polite">
+            <strong>{PLAN_LABELS[lang][displayPlan]}:</strong> {LIVE_PLAN_HINT[lang][displayPlan]}
+          </p>
+          <details className="alpha-matchup-details" data-testid="wx-tactic-details">
+            <summary>{t('Scouting & matchup read', 'Разбор пары и тактики')}<ChevronDown size={14} aria-hidden="true" /></summary>
+            <div>
+              <span data-testid="wx-live-pair-style">{otherPlan}</span>
+              {prepRead && <span data-testid="wx-live-pair-strengths">{prepRead}</span>}
+              <span><strong>{t('Watch the rally', 'В розыгрыше')}:</strong>{' '}
+                <span data-testid="wx-live-matchup-read">{matchupRead(displayPlan, freshMatchup.rivalStyle, t, rivalPolicy)}</span></span>
+              {quickRecall && <span data-testid="wx-live-quick-recall">
+                {t(`Last Quick set: lost ${quickRecall.score} · ${PLAN_LABELS[lang][quickRecall.tactic]}.`,
+                  `Последний быстрый сет: поражение ${quickRecall.score} · ${PLAN_LABELS[lang][quickRecall.tactic]}.`)}{' '}
+                {quickRecall.tactic === displayPlan
+                  ? t('Same plan, now in Live.', 'Тот же план, теперь в Live.')
+                  : t('This Live plan is different.', 'План для Live отличается.')}
+              </span>}
+            </div>
+          </details>
+        </div> : <p className="x2-small" id={living ? 'living-plan-hint' : undefined} aria-live={living ? 'polite' : undefined} data-testid={living ? 'wx-tactic-hint' : undefined}>{freshMatchup ? <>
           <strong>{t('Your pair', 'Ваша пара')}:</strong> {LIVE_PLAN_HINT[lang][displayPlan]}<br />
           <span data-testid="wx-live-pair-style">{otherPlan}</span>
           {prepRead && <><br /><span data-testid="wx-live-pair-strengths">{prepRead}</span></>}
@@ -750,7 +774,7 @@ export function WaveX2Matchday({
           {pairPlan && <span data-testid="wx-live-pair-style"> {otherPlan}</span>}
           {tourPlanConsequence && <span data-testid="wx-tour-plan-consequence" className="x2-tour-plan-consequence"> {tourPlanConsequence}</span>}
           </>}
-        </p>
+        </p>}
         {crownOpeningRead && !freshMatchup && <p className="x2-small">
           <strong>{t('In ordinary Live', 'На корте в обычном сете')}:</strong>{' '}
           <span data-testid="wx-live-matchup-read">{crownOpeningRead}</span>
