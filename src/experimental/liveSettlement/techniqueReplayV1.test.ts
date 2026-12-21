@@ -17,7 +17,7 @@ it('rejects copied, malformed, and inconsistent loadouts on sporting boundaries'
     {techniqueLoadoutV1:{profile:'ordinary-techniques-v1',active:[{id:'soft_angle',tier:2}]}},
     {techniqueLoadoutV1:{profile:'ordinary-techniques-v1',active:[{id:'bogus',tier:1}]}},
     {techniqueLoadoutV1:{profile:'ordinary-techniques-v1',active:[{id:'net_rush',tier:1},{id:'flat_drive',tier:1}]}},
-    {techniqueLoadoutV1:{profile:'ordinary-techniques-v1',active:['flat_drive','glass_counter','overhead_finish','patient_bandeja'].map(id=>({id,tier:1}))}},
+    {techniqueLoadoutV1:{profile:'ordinary-techniques-v1',active:['flat_drive','glass_counter','overhead_finish','soft_angle'].map(id=>({id,tier:1}))}},
   ]) {
     const malformed = {...flat,...patch} as SportingSetup;
     expect(validStaminaCareerSetup(malformed,CONVERGENCE_SCALE)).toBe(false);

@@ -49,9 +49,11 @@ it('one capped point budget includes both legacy and versioned techniques withou
   expect(techniqueEquippedCountV1(r)).toBe(3);
   expect(availableSp(r)).toBe(total-3);
   expect(validRpg(r)).toBe(true);
-  const learned=learnTechniqueV1(r,'reset_lob');
-  expect(toggleTechniqueV1(learned,'reset_lob')).toBe(learned);
-  const changed=toggleTechniqueV1(toggleTechniqueV1(learned,'net_rush'),'reset_lob');
+  expect(learnTechniqueV1(r,'reset_lob')).toBe(r);
+  expect(toggleTechniqueV1(r,'patient_bandeja')).toBe(r);
+  const learned=learnTechniqueV1(r,'glass_counter');
+  expect(toggleTechniqueV1(learned,'glass_counter')).toBe(learned);
+  const changed=toggleTechniqueV1(toggleTechniqueV1(learned,'net_rush'),'glass_counter');
   expect(changed.learnedNetRush).toBe(true);
   expect(availableSp(changed)).toBe(total-3);
   expect(validRpg(changed)).toBe(true);
