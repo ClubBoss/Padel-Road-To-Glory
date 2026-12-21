@@ -90,7 +90,7 @@ export function WaveX2Home({
   complete?: boolean;
   clubhouse?: boolean;
   onOpenStory?: () => void;
-  /** career8: optional one-line story pin below Play on a fresh career. */
+  /** Dedicated Closed Alpha: one optional journal entry point below Play. */
   storyPin?: ReactNode;
   onOpenChapter?: (chapter: number) => void;
   recentSet?: RecentHomeSet;
@@ -211,7 +211,7 @@ export function WaveX2Home({
     && new URLSearchParams(location.search).get('cupRoad5') === '1';
   const premiumHome = premium2;
   const actionBeforeLineup = complete || clubhouse;
-  const actions = journal ? (
+  const actions = journal && !(actionBeforeLineup && storyPin) ? (
           <div className="lh-actions">
             {play}
             <button type="button" className="lh-journal" data-testid="lh-journal"

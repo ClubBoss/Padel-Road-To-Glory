@@ -180,7 +180,7 @@ export function WaveX2Career({
   const learnedTechnique = seasonChronicle && legacies && state.archive?.mode === 'sport-stable' &&
     techniqueProgress?.learnedAngle === true && angleAccess(techniqueProgress);
   const livingWorld = seasonChronicle && playtest && typeof window !== 'undefined' && livingWorldEnabled(window.location.search);
-  const careerLife = livingWorld && careerLifeEnabled(window.location.search);
+  const careerLife = livingWorld && careerLifeEnabled(window.location);
   const crownSeriesVisible = Boolean(crownSeries && clubhouse && playtest && living && state.cleared === FRONTIERS.length);
   const afterCrownSeries = !disabled && crownSeriesVisible ? crownSeriesCareerObjective(state,crownSeries?.book,t,keyboard => {
     const card = route.current?.querySelector<HTMLElement>('[data-testid="wx-crown-series"]');
@@ -229,7 +229,6 @@ export function WaveX2Career({
           </button>
         </div>
       </section>}
-      {careerLife && <AthleteCareerCard state={state} name={athleteName ?? state.athlete.athleteName} ru={ru} t={t} />}
 
       {earlyStoryBoard && <ClubBoard state={state} ru={ru} t={t} onOpenChapter={onOpenChapter} entryHook />}
 
@@ -247,14 +246,18 @@ export function WaveX2Career({
             <SeasonCard state={state} ru={ru} t={t} onPreparePair={onPrepareWorldPair} disabled={disabled}
               followSweep={sweepFollow?.toggle} following={Boolean(sweepFollow?.progress)} />
           </details>)}
-      {careerLife && <LegacyPaths state={state} ru={ru} t={t} disabled={disabled || Boolean(state.draft) || Boolean(state.tour?.active)}
-        canPrepare={(name: string) => Boolean(rematchSelection(state, { rival: name }, true))} onPrepare={onPrepareAfterCrownRematch} />}
 
       {crownSeries && crownSeriesVisible &&
         <CrownClubSeries state={state} controls={crownSeries} ru={ru} t={t} busy={disabled} terminalLive={postCrownRivalPreparation} />}
       {living && clubhouse && <LivingCareerLadder clubMap state={state} ru={ru} t={t} chronicle={seasonChronicle} onOpenChapter={onOpenChapter}
         learnedTechnique={learnedTechnique}
         onReviewTechnique={disabled || state.draft || state.tour?.active ? undefined : onReviewTechnique} />}
+      {careerLife && <details className="clubhouse-career-practice lc-career-details" data-testid="lc-career-details">
+        <summary><span>{t('Athlete story & records', 'История спортсмена и рекорды')}</span><ChevronDown size={16} aria-hidden="true" /></summary>
+        <AthleteCareerCard state={state} name={athleteName ?? state.athlete.athleteName} ru={ru} t={t} />
+        <LegacyPaths state={state} ru={ru} t={t} disabled={disabled || Boolean(state.draft) || Boolean(state.tour?.active)}
+          canPrepare={(name: string) => Boolean(rematchSelection(state, { rival: name }, true))} onPrepare={onPrepareAfterCrownRematch} />
+      </details>}
       {livingWorld && partnershipControls && <PartnershipPursuit state={state} t={t} controls={partnershipControls} />}
       {clubhouse && living && !disabled && onPlanClubSet &&
         <ClubSetPlanning state={state} ru={ru} t={t} onChoose={onPlanClubSet} postCrownLive={postCrownLive} />}

@@ -4,7 +4,7 @@ import { createArchiveCareer } from '../v10g/sportFirst';
 import { initializeFunctionalWorld } from '../v10d/career';
 import { type DeltaState } from '../w19/deltaEngine';
 import { careerResultReaction } from '../waveX2/careerResultReaction';
-import { AthleteCareerCard, LegacyPaths, OpeningPin, ResultHistoryLine } from './CareerLife';
+import { AthleteCareerCard, LegacyPaths, HomeCareerBrief, ResultHistoryLine } from './CareerLife';
 import {
   athleteStatus, careerLifeEnabled, careerMilestones, legacyPaths, openingHook, partnerLine,
   REACTION_ALIASES, resultHistory, resultMilestone, rivalSignatures,
@@ -18,11 +18,17 @@ const make = (over: Partial<DeltaState>, rivals: Record<string, { played: number
 const fresh = make({ wins: 0, matchSeq: 0 });
 
 describe('career8 flag', () => {
-  it('is default off and needs world7', () => {
-    expect(careerLifeEnabled('')).toBe(false);
-    expect(careerLifeEnabled('?career8=1')).toBe(false);
-    expect(careerLifeEnabled('?world7=1')).toBe(false);
-    expect(careerLifeEnabled('?world7=1&career8=1')).toBe(true);
+  it('is off by default, requires all markers exactly once, and never activates off local playtest', () => {
+    const enabled = (search: string, hostname = '127.0.0.1', pathname = '/playtest') =>
+      careerLifeEnabled({ search, hostname, pathname });
+    const preset = '?world7=1&career8=1&closedAlpha1=1';
+    for (const q of ['', '?career8=1', '?world7=1', '?world7=1&career8=1', '?closedAlpha1=1', preset + '&career8=1']) {
+      expect(enabled(q)).toBe(false);
+    }
+    expect(enabled(preset)).toBe(true);
+    expect(enabled(preset, 'localhost')).toBe(true);
+    expect(enabled(preset, 'padel.test')).toBe(false);
+    expect(enabled(preset, 'localhost', '/career')).toBe(false);
   });
 });
 
@@ -163,7 +169,27 @@ describe('render (EN/RU, static)', () => {
     expect(title).toContain('data-kind="breakthrough"');
     const lost = renderToStaticMarkup(<ResultHistoryLine state={make({ wins: 2, matchSeq: 4 }, { 'Inez & Dani': { played: 2, won: 0 } })} rival="Inez & Dani" won={false} titleWon ru={false} />);
     expect(lost).not.toContain('lc-result-status');
-    expect(renderToStaticMarkup(<OpeningPin state={fresh} ru={false} onOpen={() => {}} />)).toContain('lc-opening-pin');
-    expect(renderToStaticMarkup(<OpeningPin state={fresh} ru={false} />)).toBe('');
+  });
+
+  it('shows one optional Home journal link with the newest earned chapter and cosmetic rivalry only', () => {
+    const render = (state: DeltaState, ru = false, seen = 0) =>
+      renderToStaticMarkup(<HomeCareerBrief state={state} ru={ru} seen={seen} onOpen={() => {}} />);
+    const opening = render(fresh);
+    expect(opening).toContain('lc-opening-pin');
+    expect(opening).toContain('The empty square');
+    expect(opening).not.toContain('lc-home-status');
+    expect(opening).not.toContain('lc-home-rivalry');
+    const progressed = make({ wins: 1, matchSeq: 3, localWins: 1 }, { 'Mia & Leo': { played: 3, won: 1 } });
+    const active = render(progressed);
+    expect(active.match(/<button /g)).toHaveLength(1);
+    expect(active).toContain('lc-continue-pin');
+    expect(active).not.toContain('The empty square');
+    expect(active).toContain('lc-home-status');
+    expect(active).toContain('Club member');
+    expect(active).toContain('lc-home-rivalry');
+    expect(active).toContain('Mia &amp; Leo');
+    expect(active).toContain('1–2');
+    expect(render(progressed, true, 2)).toContain('Дневник');
+    expect(render(make({wins:1, matchSeq:1}, {'Mia & Leo': {played:1, won:1}}))).not.toContain('lc-home-rivalry');
   });
 });

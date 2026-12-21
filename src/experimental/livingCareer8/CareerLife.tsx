@@ -1,5 +1,6 @@
 import { BookOpen, Flag, Swords, Trophy, Users } from 'lucide-react';
 import type { DeltaState } from '../w19/deltaEngine';
+import { livingStory } from '../livingStory/storyModel';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import type { T } from '../waveX2/waveX2Model';
 import { athleteStatus, legacyPaths, openingHook, partnerLine, resultHistory, rivalSignatures, type Milestone } from './lifeModel';
@@ -107,13 +108,31 @@ export function ResultHistoryLine({ state, rival, won, ru, titleWon = false }: {
   </>;
 }
 
-/** Fresh Home: one line from the approved first chapter, optional and below Play. */
-export function OpeningPin({ state, ru, onOpen }: { state: DeltaState; ru: boolean; onOpen?: () => void }) {
+/** One optional journal entry point after Play, plus earned sporting context. */
+export function HomeCareerBrief({ state, ru, seen = 0, onOpen }: {
+  state: DeltaState; ru: boolean; seen?: number; onOpen: () => void;
+}) {
+  if (state.draft || state.tour?.active) return null;
+  const t = (en: string, local: string) => ru ? local : en;
+  const chapters = livingStory(state, ru, true);
+  const chapter = chapters.at(-1);
+  if (!chapter) return null;
   const hook = openingHook(state, ru);
-  if (!hook || !onOpen) return null;
-  return <button type="button" className="lc-pin" data-testid="lc-opening-pin" onClick={onOpen}>
-    <span className="lc-pin-photo" aria-hidden="true"><i /><i /></span>
-    <span className="lc-pin-line">{hook.line}</span>
-    <span className="lc-pin-cta"><BookOpen size={14} aria-hidden="true" />{hook.cta}</span>
-  </button>;
+  const status = athleteStatus(state, ru);
+  const { best, toughest } = rivalSignatures(state);
+  const rivalry = [toughest, best].find(candidate => candidate && candidate.record.played > 1);
+  return <aside className="lc-home-brief" data-testid="lc-home-brief" aria-label={t('Your story', 'Ваша история')}>
+    {status && status.id !== 'newcomer' && <p className="lc-home-status" data-testid="lc-home-status">
+      <Trophy aria-hidden="true" size={14} /><strong>{status.title}</strong>
+    </p>}
+    <button type="button" className="lc-pin" data-testid={hook ? 'lc-opening-pin' : 'lc-continue-pin'} onClick={onOpen}>
+      <BookOpen size={18} aria-hidden="true" />
+      <span className="lc-pin-line"><strong>{chapter.title}</strong>{hook && <small>{hook.line}</small>}</span>
+      <span className="lc-pin-cta">{seen < chapters.length ? t('Read', 'Читать') : t('Journal', 'Дневник')}</span>
+    </button>
+    {rivalry && <p className="lc-home-rivalry" data-testid="lc-home-rivalry">
+      <Swords aria-hidden="true" size={13} />
+      <span>{t('Head-to-head', 'Личные встречи')} · <strong>{rivalry.name}</strong> · {rivalry.record.won}–{rivalry.record.lost}</span>
+    </p>}
+  </aside>;
 }

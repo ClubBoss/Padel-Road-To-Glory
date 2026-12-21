@@ -700,7 +700,8 @@ export function LivingResult({
     };
   }, [adaptiveReceipt, state.matchSeq, reward.rival]);
   const careerLifeResult = clubhouse && !problemText && !state.tour?.active && !reward.arenaEvent && !state.draft &&
-    typeof window !== 'undefined' && careerLifeEnabled(window.location.search);
+    Boolean(playedSetup && liveRecord?.slot === `${state.athlete.createdAtMs}:delta:${state.matchSeq}`) &&
+    typeof window !== 'undefined' && careerLifeEnabled(window.location);
   const careerReaction = clubhouse && !problemText && !state.tour?.active && !reward.arenaEvent
     ? careerResultReaction({
         won: reward.won,

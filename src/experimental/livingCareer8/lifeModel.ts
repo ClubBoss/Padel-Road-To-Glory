@@ -1,24 +1,30 @@
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { recordedSets, type SetRecord } from '../livingWorld7/worldModel';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
-import type { DeltaState } from '../w19/deltaEngine';
+import { DELTA_ARENA_EVENTS, type DeltaState } from '../w19/deltaEngine';
 import { livingArenaAvailable, titleProgress, venueName } from '../waveX2/waveX2Model';
 
 /**
  * Living Career 8 (career8): one athlete's career told from facts the save already holds.
  * Read only. No rewards, currency, XP, caps, eligibility or new story canon: status names are
  * the earned club titles and Arena cups, milestones are counts of settled sets, and every
- * rival line is the recorded head-to-head. Default off; needs world7.
+ * rival line is the recorded head-to-head. Default off; dedicated loopback Closed Alpha only.
  */
-export function careerLifeEnabled(search: string): boolean {
-  const q = new URLSearchParams(search);
-  return q.get('career8') === '1' && q.get('world7') === '1';
+type CareerLifeLocation = Pick<Location, 'pathname' | 'hostname' | 'search'>;
+
+export function careerLifeEnabled(location: CareerLifeLocation): boolean {
+  if (location.pathname !== '/playtest' || !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) return false;
+  const q = new URLSearchParams(location.search);
+  return ['closedAlpha1', 'career8', 'world7'].every(flag => {
+    const values = q.getAll(flag);
+    return values.length === 1 && values[0] === '1';
+  });
 }
 
 type Tr = (en: string, ru: string) => string;
 const tr = (ru: boolean): Tr => (en, r) => ru ? r : en;
 const venue = (index: number, ru: boolean) => FRONTIERS[index] ? venueName(FRONTIERS[index]!.name, ru) : '';
-const cupsWon = (state: DeltaState) => state.arenaMedals?.length ?? 0;
+const cupsWon = (state: DeltaState) => DELTA_ARENA_EVENTS.filter(event => state.arenaMedals?.includes(event)).length;
 
 export type StatusId = 'newcomer' | 'member' | 'champion' | 'crown' | 'legend';
 export interface AthleteStatus {
