@@ -80,7 +80,7 @@ import type { CourtSide, PrimaryAxisId } from '../../core/types';
 import { archiveModelName } from '../bplus/ArchivePanels';
 import { archiveModel, archiveTier, buyArchiveCase, equipArchiveModel, type ArchiveSlot } from '../bplus/archive';
 import type { LiveMatchRecord, RecorderCheckpoint } from '../liveSettlement/record';
-import { AXES, cancelHomeProgram, DEVELOPMENT_CAP, effortProgress, startCoach, startHomeProgram, toggleHomeProgram } from '../v10c/development';
+import { AXES, DEVELOPMENT_CAP, effortProgress, startCoach, startHomeProgram, toggleHomeProgram } from '../v10c/development';
 import {
   buyHomeTrainingEquipment,
   cancelDeltaStudy,
@@ -151,7 +151,7 @@ import { purchasedKitReview } from './purchasedKitReview';
 import { mirrorReturnCarry, restoreReturnCarry, returnNotice } from './returnCarry';
 import { ReturnCarryNotice } from './ReturnCarryNotice';
 import { NextSetLedger, nextSetLedger } from './NextSetLedger';
-import { preparationChoices, preparationOutcome, previewPreparation, readPreparationMark, writePreparationMark, type PreparationKind } from './setPreparation';
+import { cancelPreparedHomeDrill, preparationChoices, preparationOutcome, previewPreparation, readPreparationMark, writePreparationMark, type PreparationKind } from './setPreparation';
 import { postCrownKitBuildPreparation,stagePostCrownKitBuild } from './postCrownKitBuild';
 import { committedTrainingCyclePreparation, committedShortDrillPreparation, crownTrainingPreparation, developmentPreparationTarget, editableOrdinaryLivePreparation, ordinaryBuildPreparation, preparationChoice, readPreparationTarget, resultPreparationTarget, sameOrdinaryLivePreparation, standaloneLivePreparation, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
 import { startReviewedPausedFocusCoach } from './pausedFocusCoach';
@@ -468,6 +468,13 @@ export function WaveX2CareerView({
       writePreparationMark(preparationNamespace, { career: ok.athlete.createdAtMs, seq: ok.matchSeq, rival, kind, axis, from: preview.from, to: preview.to });
       setPreparationMarkVersion(v => v + 1);
     } finally { setSetPreparationBusy(false); }
+  }
+  function stopHomeDrill() {
+    void cancelPreparedHomeDrill(preparationNamespace, onDevelop).then(cleared => {
+      if (!cleared) return;
+      mirrorReturnCarry(preparationNamespace);
+      setPreparationMarkVersion(value => value + 1);
+    });
   }
   function storeLateJourney(journey:LateJourney) {
     if (!earthLinkScope) return;
@@ -2067,7 +2074,7 @@ export function WaveX2CareerView({
         onTrain={startPrimaryHomeDrill}
         onCoach={startPrimaryCoach}
         onToggle={() => void onDevelop(toggleHomeProgram)}
-        onStop={() => void onDevelop(cancelHomeProgram)}
+        onStop={stopHomeDrill}
         onGear={incremental ? undefined : axis => void onDevelop(s => buyHomeTrainingEquipment(s, axis))}
         onReviewPrimary={clubhouseV2 && completeRpg && convergence && nextTrainingUx && !disabled && !pendingPlay &&
           !onReopen && !problemText && !state.draft && !state.training && !state.development?.home &&
@@ -2354,7 +2361,7 @@ export function WaveX2CareerView({
             trainerBudget={trainerBudget}
             trainingMatch={trainingMatch}
             developmentMatch={clubhouseV2 && !trainingTarget?.arenaEvent && !exactCrownTrainingReturn ? developmentMatch : undefined}
-            onCancelHomeProgram={() => void onDevelop(cancelHomeProgram)}
+            onCancelHomeProgram={stopHomeDrill}
             onBuyHomeEquipment={incremental ? undefined : (axis: PrimaryAxisId) => void onDevelop(s => buyHomeTrainingEquipment(s, axis))}
             onStartCoach={(axis: PrimaryAxisId) => lifestyleB && chosenDrillSelection.current
               ? void startPrimaryCoach(axis) : void onDevelop(s => startCoach(s, axis))}
@@ -2500,7 +2507,7 @@ export function WaveX2CareerView({
                 prepare={preparationNamespace && state.development ? {
                   rival: matchdayIntent.rivalName,
                   choices: disabled || convergence?.earth !== undefined ? undefined : preparationChoices(state, incremental?.curve),
-                  outcome: preparationOutcome(state, readPreparationMark(preparationNamespace), liveRecord, convergence?.rpg),
+                  outcome: preparationOutcome(state, readPreparationMark(preparationNamespace), liveRecord, convergence?.rpg, matchdayIntent.rivalName),
                   busy: setPreparationBusy || disabled,
                   onPrepare: (kind, axis) => void prepareBeforeSet(kind, axis, matchdayIntent.rivalName),
                 } : undefined} />

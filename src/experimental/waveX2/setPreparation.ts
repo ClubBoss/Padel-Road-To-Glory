@@ -1,5 +1,5 @@
 import type { PrimaryAxisId } from '../../core/types';
-import { advanceDevelopment, effortProgress, startCoach, startHomeProgram, type EffortCurve } from '../v10c/development';
+import { advanceDevelopment, cancelHomeProgram, effortProgress, startCoach, startHomeProgram, type EffortCurve } from '../v10c/development';
 import type { DeltaState } from '../w19/deltaEngine';
 import type { LiveMatchRecord } from '../liveSettlement/record';
 import { permanentRank, type RpgState } from '../../lib/legacies/progression';
@@ -70,6 +70,36 @@ export function writePreparationMark(namespace: string, mark: PreparationMark | 
   } catch { /* storage unavailable: the choice stays visible only in this view */ }
 }
 
+/** Both Stop controls use the same committed action. Forget its navigation-only note only
+ * when the authority actually removed the matching saved drill, never on a rejected
+ * write or a timer that had genuinely finished before Stop was applied. */
+export async function cancelPreparedHomeDrill(namespace: string | undefined,
+  develop: (change: (state: DeltaState) => DeltaState) => Promise<DeltaState | undefined>,
+  storage?: Pick<Storage, 'getItem' | 'removeItem'>): Promise<boolean> {
+  // Presentation storage failure must never block a real Stop.
+  let prefs = storage;
+  if (namespace && !prefs) {
+    try { prefs = globalThis.sessionStorage; } catch { /* no saved preparation hint */ }
+  }
+  let cancelled: PreparationMark | undefined;
+  const after = await develop(before => {
+    const next = cancelHomeProgram(before);
+    if (next !== before && namespace && prefs) {
+      const mark = readPreparationMark(namespace, prefs);
+      if (mark?.kind === 'home' && mark.career === before.athlete.createdAtMs &&
+          mark.seq === before.matchSeq && mark.axis === before.development?.home?.axis) cancelled = mark;
+    }
+    return next;
+  });
+  if (!after || !namespace || !prefs || !cancelled || after.development?.home ||
+      after.athlete.createdAtMs !== cancelled.career || after.matchSeq !== cancelled.seq ||
+      JSON.stringify(readPreparationMark(namespace, prefs)) !== JSON.stringify(cancelled)) return false;
+  try {
+    prefs.removeItem(namespace + PREPARATION_MARK_SUFFIX);
+    return true;
+  } catch { return false; }
+}
+
 export type PreparationOutcome = Readonly<
   | { phase: 'running'; mark: PreparationMark }
   | { phase: 'ready'; mark: PreparationMark; base: number }
@@ -82,9 +112,10 @@ export type PreparationOutcome = Readonly<
  * attribute the training raised), with its recorded score. Anything else is no longer this journey.
  */
 export function preparationOutcome(state: DeltaState, mark: PreparationMark | undefined,
-  record?: Pick<LiveMatchRecord, 'setup' | 'slot' | 'outcome'>, rpg?: RpgState): PreparationOutcome | undefined {
+  record?: Pick<LiveMatchRecord, 'setup' | 'slot' | 'outcome'>, rpg?: RpgState, selectedRival?: string): PreparationOutcome | undefined {
   if (!mark || mark.career !== state.athlete.createdAtMs) return;
   if (state.matchSeq === mark.seq && !state.draft) {
+    if (selectedRival !== undefined && selectedRival !== mark.rival) return;
     return state.development?.[mark.kind]?.axis === mark.axis ? { phase: 'running', mark }
       : { phase: 'ready', mark, base: state.athlete.axes[mark.axis] };
   }

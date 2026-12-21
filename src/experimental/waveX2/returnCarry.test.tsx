@@ -2,6 +2,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { DeltaState } from '../w19/deltaEngine';
 import { mirrorReturnCarry, restoreReturnCarry, returnNotice } from './returnCarry';
+import { cancelPreparedHomeDrill, preparationOutcome, readPreparationMark, writePreparationMark } from './setPreparation';
+import { advanceDevelopment, initializeDevelopment, startHomeProgram } from '../v10c/development';
+import { readFileSync } from 'node:fs';
 import { ReturnCarryNotice } from './ReturnCarryNotice';
 import { NextSetLedger, nextSetLedger } from './NextSetLedger';
 
@@ -66,6 +69,82 @@ describe('return carry (navigation hints survive closing the app)', () => {
     expect(stale).toContain('Сохранённый план больше не действует');
     expect(stale).toContain('с тех пор уже сыгран сет');
     expect(stale).toContain('Ничего не запущено, не потрачено и не надето');
+  });
+});
+
+describe('committed home-drill return', () => {
+  const mark = { career: 7, seq: 28, rival: prep.rival, kind: 'home', axis: 'control', from: 11, to: 11 } as const;
+  const idle = initializeDevelopment(state({ athlete: { createdAtMs:7, axes:{ power:4, agility:6, control:11 } } as never }));
+  const active = startHomeProgram(idle, 'control');
+  function prefs() {
+    const tab = new Mem(), durable = new Mem();
+    tab.setItem(NS + ':rematch-preparation-v1', JSON.stringify(prep));
+    writePreparationMark(NS, mark, tab);
+    mirrorReturnCarry(NS, tab, durable);
+    return { tab, durable };
+  }
+
+  it('does not resurrect a finished-training claim after an actually committed Stop and fresh return', async () => {
+    const { tab, durable } = prefs();
+    let saved = active;
+    const cleared = await cancelPreparedHomeDrill(NS, async change => (saved = change(saved)), tab);
+    expect(cleared).toBe(true);
+    mirrorReturnCarry(NS, tab, durable);
+    const fresh = new Mem();
+    expect(restoreReturnCarry(NS, fresh, durable)).toEqual(prep);
+    expect(readPreparationMark(NS, fresh)).toBeUndefined();
+    expect(preparationOutcome(saved, readPreparationMark(NS, fresh))).toBeUndefined();
+    expect(saved.athlete).toBe(active.athlete);
+    expect(saved.development?.effort).toEqual(active.development?.effort);
+    expect(saved.matchSeq).toBe(active.matchSeq);
+    expect(saved.development?.home).toBeNull();
+  });
+
+  it('does not hide a real pending or already-completed drill on a denied or too-late Stop', async () => {
+    const { tab } = prefs();
+    expect(await cancelPreparedHomeDrill(NS, async change => { change(active); return undefined; }, tab)).toBe(false);
+    expect(preparationOutcome(active, readPreparationMark(NS, tab), undefined, undefined, prep.rival))
+      .toMatchObject({phase:'running'});
+    const credited = advanceDevelopment(active, 60_000, false);
+    expect(await cancelPreparedHomeDrill(NS, async change => change(credited), tab)).toBe(false);
+    expect(preparationOutcome(credited, readPreparationMark(NS, tab), undefined, undefined, prep.rival))
+      .toMatchObject({phase:'ready',base:11});
+    expect(credited.development?.effort.control).toBeGreaterThan(active.development!.effort.control);
+  });
+
+  it('leaves real stopping available when navigation storage is unavailable', async () => {
+    const unavailable = { getItem: () => { throw Error('blocked preference storage'); }, removeItem: () => {} };
+    let saved = active;
+    expect(await cancelPreparedHomeDrill(NS, async change => (saved = change(saved)), unavailable)).toBe(false);
+    expect(saved.development?.home).toBeNull();
+  });
+
+  it('ignores pre-set attribution on an unrelated rival and does not turn unfinished linked training into a promised boost', () => {
+    const credited = advanceDevelopment(active, 60_000, false);
+    expect(preparationOutcome(credited, mark, undefined, undefined, 'Bruno & Alba')).toBeUndefined();
+    expect(preparationOutcome(credited, mark, undefined, undefined, prep.rival)).toMatchObject({ phase:'ready',base:11 });
+    const html = renderToStaticMarkup(<ReturnCarryNotice notice={returnNotice(idle, prep, true)!} ru={false} t={tEn} onDismiss={() => {}} />);
+    expect(html).not.toContain('any training linked to it apply');
+    expect(html).toContain('Unfinished training does not change this set');
+  });
+
+  it('keeps the marker of a different progression sequence or a newer saved plan', async () => {
+    const { tab } = prefs();
+    let different = {...active,matchSeq:29};
+    expect(await cancelPreparedHomeDrill(NS, async change => (different = change(different)), tab)).toBe(false);
+    expect(readPreparationMark(NS, tab)).toEqual(mark);
+    const newer = {...mark,rival:'Bruno & Alba'};
+    expect(await cancelPreparedHomeDrill(NS, async change => {
+      const result=change(active); writePreparationMark(NS,newer,tab); return result;
+    }, tab)).toBe(false);
+    expect(readPreparationMark(NS, tab)).toEqual(newer);
+  });
+
+  it('uses the same cancellation reconciliation from Home drill and Athlete and binds Matchday attribution to the shown rival', () => {
+    const view = readFileSync(new URL('./WaveX2CareerView.tsx', import.meta.url), 'utf8');
+    expect(view).toContain('onStop={stopHomeDrill}');
+    expect(view).toContain('onCancelHomeProgram={stopHomeDrill}');
+    expect(view).toContain('preparationOutcome(state, readPreparationMark(preparationNamespace), liveRecord, convergence?.rpg, matchdayIntent.rivalName)');
   });
 });
 
