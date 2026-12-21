@@ -1,0 +1,46 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { LivingStoryJournal } from '../livingStory/LivingStory';
+import { createArchiveCareer } from '../v10g/sportFirst';
+import { LivingCareerLadder } from '../waveX2/LivingCareerHeader';
+import { RoomTrophyShelf } from './ClosedAlphaWorld';
+
+const fresh = () => createArchiveCareer(1797000000000, 'sport-stable');
+const t = (en: string) => en;
+const noop = () => {};
+
+describe('Closed Alpha club visuals', () => {
+  it('illustrates only reached clubs, preserves the current step and leaves locked clubs locked', () => {
+    const state = {...fresh(), cleared:1, titles:1};
+    const render = (clubMap: boolean) => renderToStaticMarkup(<LivingCareerLadder state={state} t={t} ru={false} clubMap={clubMap} chronicle />);
+    const visual = render(true);
+    expect(visual).toContain('data-club-biome="municipal" data-stage-state="won"');
+    expect(visual).toContain('data-club-biome="regional_clay" data-stage-state="now" aria-current="step"');
+    expect(visual).toContain('data-club-biome="coastal" data-stage-state="locked"');
+    expect(visual).toContain('matchday-regional-clay-circuit.webp');
+    expect(visual).not.toContain('matchday-coastal-masters.webp');
+    expect(render(false)).not.toContain('mw2-club-map');
+  });
+
+  it('displays only real completed title crests on Home, with no empty showcase', () => {
+    const render = (cleared: number) => renderToStaticMarkup(<RoomTrophyShelf state={{...fresh(), cleared, titles:cleared}} ru={false} t={t} />);
+    expect(render(0)).toBe('');
+    expect(render(1)).toContain('mw2-shelf-club-0');
+    expect(render(1)).not.toContain('mw2-shelf-club-1');
+    expect(render(1)).not.toContain('mw2-shelf-cup-');
+  });
+
+  it('decorates the disclosed opening chapter without changing the real Matchday CTA', () => {
+    const state = fresh();
+    const render = (expanded: boolean, currentOrdinaryRival: string) => renderToStaticMarkup(
+      <LivingStoryJournal state={state} ru={false} expanded={expanded} restoredCanon careerNotes initialChapter={0}
+        currentOrdinaryRival={currentOrdinaryRival} onToggle={noop} onOpenNext={noop} />);
+    const valid = render(true, 'Mia & Leo');
+    expect(valid).toContain('data-testid="mw2-journal-venue"');
+    expect(valid).toContain('municipal-club-original-study.svg');
+    expect(valid).toContain('Open setup vs Mia &amp; Leo');
+    expect(valid).not.toContain('matchday-regional-clay-circuit.webp');
+    expect(render(true, 'Inez & Dani')).not.toContain('living-story-open-matchday');
+    expect(render(false, 'Mia & Leo')).not.toContain('mw2-journal-venue');
+  });
+});

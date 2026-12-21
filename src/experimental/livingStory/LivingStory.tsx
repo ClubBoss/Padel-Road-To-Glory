@@ -1,3 +1,4 @@
+import { UnfinishedFinalVenueArt } from '../megaWave2/ClosedAlphaWorld';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { BookOpen, ChevronRight } from 'lucide-react';
 import { careerPartnerEligible } from '../v10d/career';
@@ -148,6 +149,7 @@ export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onTo
           careerNotes && restoredCanon && entry.id === 4 ? "marco" : undefined} aria-live="polite">
           <p className="living-story-tag">{entry.milestone}</p>
           <h3 tabIndex={-1} ref={heading}>{entry.title}</h3>
+          {careerNotes && restoredCanon && <UnfinishedFinalVenueArt chapter={entry.id} />}
           {careerNotes && restoredCanon && <JournalFinalSlip chapter={entry.id} ru={ru}/>}
           <p>{entry.text}</p>
           {sofiaPayoff && <div className="living-story-partnership" data-testid="journal-sofia-payoff">

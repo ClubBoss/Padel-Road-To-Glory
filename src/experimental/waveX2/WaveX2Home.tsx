@@ -1,3 +1,4 @@
+import { clubBiomeForStage, RoomTrophyShelf } from '../megaWave2/ClosedAlphaWorld';
 import { AthleteKitAccent } from './AthleteKitAccent';
 import type { AthleteKitColor } from './athleteDisplayName';
 import { arenaCupWinGoal, livingDestination } from './livingCareerProgress';
@@ -244,7 +245,8 @@ export function WaveX2Home({
               <WaveXAthleteHero equipped={state.archive?.equipped} showRacket={false} className="" testId="wx-room-athlete" />
             )}
           </div>
-          {room && room.titles > 0 && (
+          {clubhouse && <RoomTrophyShelf state={state} ru={ru} t={t} />}
+          {!clubhouse && room && room.titles > 0 && (
             <div className="lh-shelf" role="img" aria-label={t(`Titles earned: ${room.titles}`, `Титулы: ${room.titles}`)} data-testid="lh-titles">
               <Trophy size={16} aria-hidden="true" />{room.titles}
             </div>
@@ -325,7 +327,7 @@ export function WaveX2Home({
         )}
       </section>
 
-      <section className="x2-ticket" data-testid="wx-next-ticket" aria-label={tourGoal ?? (draftOpen && savedSetLabel ? goal : t('Next match', 'Следующий матч'))}>
+      <section className="x2-ticket" data-testid="wx-next-ticket" data-club-biome={clubhouse && !next?.arenaEvent ? clubBiomeForStage(state.draft?.frontierIndex ?? frontier.index) : undefined} aria-label={tourGoal ?? (draftOpen && savedSetLabel ? goal : t('Next match', 'Следующий матч'))}>
         <div className="x2-ticket-head">
           {playtest ? (
             <div>

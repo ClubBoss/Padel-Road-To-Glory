@@ -1,3 +1,4 @@
+import { clubBiomeForStage } from '../megaWave2/ClosedAlphaWorld';
 import { StoryLink } from '../livingCareerV05/LivingCareerExtras';
 import { titleChapter } from '../livingCareerV05/livingV05';
 import { X3PairArt } from '../waveX3/X3PairArt';
@@ -82,7 +83,7 @@ export function LivingCareerHeader({
         </div>
       );
   return (
-    <section className={`x2-card lc-destination${nextPortrait ? " has-clubhouse-encounter" : ""}`} data-testid="wx-career-now" data-club-stage={Math.min(state.cleared, FRONTIERS.length)}>
+    <section className={`x2-card lc-destination${nextPortrait ? " has-clubhouse-encounter" : ""}`} data-testid="wx-career-now" data-club-biome={clubhouse ? clubBiomeForStage(state.cleared) : undefined} data-club-stage={Math.min(state.cleared, FRONTIERS.length)}>
       {venueBackdrop ? <div className="lc-venue-window" data-testid="wx-career-venue-window">
         <CareerArtImg src={venueBackdrop} alt="" className="lc-venue-art" aria-hidden="true" loading="lazy" decoding="async" fallback={null} />
         {header}
@@ -141,15 +142,16 @@ export function LivingCareerHeader({
   );
 }
 
-export function LivingCareerLadder({ state, ru, t, chronicle = false, onOpenChapter, learnedTechnique, onReviewTechnique }: {
+export function LivingCareerLadder({ state, ru, t, chronicle = false, onOpenChapter, learnedTechnique, onReviewTechnique, clubMap = false }: {
   state: DeltaState; ru: boolean; t: T; chronicle?: boolean;
   onOpenChapter?: (chapter: number, opener: HTMLButtonElement) => void;
+  clubMap?: boolean;
   learnedTechnique?: boolean;
   onReviewTechnique?: (keyboard: boolean) => void;
 }) {
   return (
     <section
-      className="x2-card lc-road"
+      className={`x2-card lc-road${clubMap ? " mw2-club-map" : ""}`}
       data-testid="wx-trophy-ladder"
       aria-label={t('Career stages', 'Этапы карьеры')}
     >
@@ -164,6 +166,7 @@ export function LivingCareerLadder({ state, ru, t, chronicle = false, onOpenChap
         {FRONTIERS.map((f, i) => {
           const won = i < state.cleared,
             now = i === state.cleared;
+          const backdrop = clubMap && (won || now) ? duetMatchdayBackdrop(i, true) : undefined;
           const last = state.last;
           const clincher = chronicle && i + 1 === state.cleared && last?.advanced && last.champion && !last.arenaEvent &&
             last.match.winner === 'player_pair' && last.match.opponentName === f.champion.name &&
@@ -172,9 +175,12 @@ export function LivingCareerLadder({ state, ru, t, chronicle = false, onOpenChap
             <li
               key={f.name}
               data-testid={`wx-stage-${i}`}
+              data-club-biome={clubMap ? clubBiomeForStage(i) : undefined}
+              data-stage-state={clubMap ? won ? "won" : now ? "now" : "locked" : undefined}
               aria-current={now ? 'step' : undefined}
               data-won={won || undefined}
             >
+              {backdrop && <CareerArtImg src={backdrop} className="mw2-club-map-backdrop" alt="" aria-hidden="true" loading="lazy" decoding="async" fallback={null} />}
               <span className="lc-road-icon" aria-hidden="true">
                 {(won || now) && DUET_CLUB_EMBLEMS[i] ? (
                   <CareerArtImg src={DUET_CLUB_EMBLEMS[i]} alt="" width={28} height={28} data-art="club-emblem" fallback={won ? <Trophy size={17} /> : <Flag size={16} />} />

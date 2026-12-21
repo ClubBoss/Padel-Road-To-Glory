@@ -1,3 +1,4 @@
+import { clubBiomeForStage } from '../megaWave2/ClosedAlphaWorld';
 import type { LiveRacketVariantV1 } from '../bplus/racketChoiceV1';
 import { ordinaryNetRushWarmup } from '../livePractice/netRushWarmup';
 import { AthleteKitAccent } from './AthleteKitAccent';
@@ -621,6 +622,7 @@ export function WaveX2Matchday({
     <div
       className={`x2-match x2-enter${living ? " living-matchday" : ""}`}
       data-testid="wx-matchday-view"
+      data-club-biome={clubhouse && displayedVenue ? clubBiomeForStage(displayedVenue.index) : undefined}
       data-ordinary-mobile-flow={clubhouse && matchProgram && !invalid && !isTitle && !arenaEvent &&
         !selection.elite && !tour && !state.trialPartner && state.cleared < FRONTIERS.length &&
         (draft ? draft.frontierIndex === state.cleared : live) ? true : undefined}
