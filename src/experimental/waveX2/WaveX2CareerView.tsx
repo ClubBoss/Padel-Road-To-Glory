@@ -148,6 +148,7 @@ import { purchasedKitReview } from './purchasedKitReview';
 import { mirrorReturnCarry, restoreReturnCarry, returnNotice } from './returnCarry';
 import { ReturnCarryNotice } from './ReturnCarryNotice';
 import { NextSetLedger, nextSetLedger } from './NextSetLedger';
+import { preparationChoices, preparationOutcome, previewPreparation, readPreparationMark, writePreparationMark, type PreparationKind } from './setPreparation';
 import { committedTrainingCyclePreparation, committedShortDrillPreparation, crownTrainingPreparation, developmentPreparationTarget, ordinaryBuildPreparation, preparationChoice, readPreparationTarget, resultPreparationTarget, sameOrdinaryLivePreparation, standaloneLivePreparation, writePreparationTarget, type PreparationTarget } from './rematchPreparation';
 import { startReviewedPausedFocusCoach } from './pausedFocusCoach';
 import { resultTrainerInvestment } from './resultTrainerInvestment';
@@ -448,6 +449,20 @@ export function WaveX2CareerView({
   // Mirror after every commit, so a cleared, used or replaced hint never comes back on return.
   useEffect(() => { mirrorReturnCarry(preparationNamespace); });
 
+  // Play now, or prepare first: the existing Coach session or free Home drill, started only by the player.
+  const [setPreparationBusy, setSetPreparationBusy] = useState(false);
+  const [, setPreparationMarkVersion] = useState(0);
+  async function prepareBeforeSet(kind: PreparationKind, axis: PrimaryAxisId, rival: string) {
+    const preview = previewPreparation(state, kind, axis, incremental?.curve);
+    if (!preview || setPreparationBusy) return;
+    setSetPreparationBusy(true);
+    try {
+      const ok = await onDevelop(current => kind === 'coach' ? startCoach(current, axis) : startHomeProgram(current, axis, false));
+      if (ok?.development?.[kind]?.axis !== axis || !preparationNamespace) return;
+      writePreparationMark(preparationNamespace, { career: ok.athlete.createdAtMs, seq: ok.matchSeq, rival, kind, axis, from: preview.from, to: preview.to });
+      setPreparationMarkVersion(v => v + 1);
+    } finally { setSetPreparationBusy(false); }
+  }
   function storeLateJourney(journey:LateJourney) {
     if (!earthLinkScope) return;
     writeLateJourney(earthLinkScope,journey);
@@ -2384,7 +2399,14 @@ export function WaveX2CareerView({
             crownMasteryKit={crownMasteryMatchday || postCrownKitChoice}
             nextSetLedger={matchdayIntent && !state.draft && matchdayIntent.ordinaryName === matchdayIntent.rivalName &&
               !matchdayIntent.champion && !matchdayIntent.arenaEvent && !matchdayIntent.elite && !trialPick && !problemText && !onReopen
-              ? <NextSetLedger rows={nextSetLedger(state, convergence?.rpg, plan, courtSideEnabled ? courtSide : undefined, incremental?.curve)} ru={ru} t={t} />
+              ? <NextSetLedger rows={nextSetLedger(state, convergence?.rpg, plan, courtSideEnabled ? courtSide : undefined, incremental?.curve)} ru={ru} t={t}
+                prepare={preparationNamespace && state.development ? {
+                  rival: matchdayIntent.rivalName,
+                  choices: disabled ? undefined : preparationChoices(state, incremental?.curve),
+                  outcome: preparationOutcome(state, readPreparationMark(preparationNamespace), liveRecord, convergence?.rpg),
+                  busy: setPreparationBusy || disabled,
+                  onPrepare: (kind, axis) => void prepareBeforeSet(kind, axis, matchdayIntent.rivalName),
+                } : undefined} />
               : undefined}
             matchdayKit={allowKitFitting && !problemText && !onReopen && !modal && convergence &&
               state.archive?.mode === 'sport-stable' && state.development && !state.tour?.active && !state.draft &&

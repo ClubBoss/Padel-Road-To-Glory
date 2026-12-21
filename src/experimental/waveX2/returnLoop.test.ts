@@ -12,6 +12,9 @@ import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { canPlayChampion, deltaFrontier, postCrownOrdinaryLivePair } from '../w19/deltaEngine';
 import { developmentPreparationTarget, preparationChoice } from './rematchPreparation';
 import { mirrorReturnCarry, restoreReturnCarry, returnNotice } from './returnCarry';
+import { changesThisSet, preparationChoices, preparationOutcome, previewPreparation, type PreparationPreview } from './setPreparation';
+import { startCoach, startHomeProgram } from '../v10c/development';
+import { permanentRank } from '../../lib/legacies/progression';
 
 class Mem implements Storage {
   private m = new Map<string, string>();
@@ -107,5 +110,50 @@ describe('earn → develop → prepare → play, across a return', () => {
     expect(next.delta.archive!.equipped).toEqual(geared.delta.archive!.equipped);
     expect(preparationChoice(next.delta, restored, true, true)).toBeUndefined();
     expect(returnNotice(next.delta, restored, false)).toMatchObject({ status: 'stale', reason: 'set-played' });
+
+    // PLAY NOW OR PREPARE FIRST: the existing Coach session and free Home drill, previewed by their own rule and
+    // started only by an explicit player action. First the honest case: a Home drill that does not change this set.
+    const curve = incExtension('phase2-200', 2).progression!(next).advance.curve;
+    const start = async (p: PreparationPreview) => {
+      expect(await write({ type: 'develop', change: s => p.kind === 'coach' ? startCoach(s, p.axis) : startHomeProgram(s, p.axis, false) })).toBe('applied');
+      const mark = { career: next.delta.athlete.createdAtMs, seq: (await open()).save.delta.matchSeq, rival, kind: p.kind, axis: p.axis, from: p.from, to: p.to };
+      expect(preparationOutcome((await open()).save.delta, mark)).toMatchObject({ phase: 'running' });
+      now += p.durationMs;
+      expect(await write({ type: 'advance', now })).toBe('applied');
+      const done = (await open()).save.delta;
+      expect(done.athlete.axes[p.axis]).toBe(p.to);
+      expect(preparationOutcome(done, mark)).toMatchObject({ phase: 'ready', base: p.to });
+      return mark;
+    };
+    const idle = (await open()).save.delta;
+    const honest = (['control', 'agility', 'power'] as const).map(axis => previewPreparation(idle, 'home', axis, curve))
+      .find((p): p is PreparationPreview => Boolean(p && !changesThisSet(p)))!;
+    expect(honest.to).toBe(honest.from);
+    await start(honest);
+    // Then keep choosing until one existing preparation changes this set (bounded; no minting, no new rules).
+    let chosen: PreparationPreview | undefined;
+    for (let i = 0; i < 12 && !chosen; i += 1) {
+      const c = preparationChoices((await open()).save.delta, curve)!;
+      const lifting = [c.home, c.coach].find(p => p && changesThisSet(p));
+      if (lifting) chosen = lifting; else await start(c.home ?? c.coach!);
+    }
+    expect(chosen).toBeDefined();
+    const mark = await start(chosen!);
+    const beforeSet = (await open()).save;
+    // The raised base point is what the same ordinary Live matchup freezes.
+    const { setup: prepared, record: played } = await play({ type: 'prepare', postCrownLive: true, courtSideV1: 'left',
+      args: [false, 'patient_defense', undefined, false, rival] });
+    const hero2 = prepared.athletes.find(a => a.id === 'hero')!;
+    expect(prepared.rivalName).toBe(rival);
+    expect(hero2.permanent[chosen!.axis]).toBe(chosen!.to + permanentRank(beforeSet.rpg!, chosen!.axis));
+    const afterSet = (await open()).save;
+    const outcome = preparationOutcome(afterSet.delta, mark, played, afterSet.rpg);
+    expect(outcome).toMatchObject({ phase: 'played', base: chosen!.to, rival, won: played.outcome.winner === 'near' });
+    // A stale mark (another career or an older set) explains nothing.
+    expect(preparationOutcome(afterSet.delta, { ...mark, seq: mark.seq - 1 }, played, afterSet.rpg)).toBeUndefined();
+    expect(preparationOutcome(afterSet.delta, { ...mark, career: mark.career + 1 }, played, afterSet.rpg)).toBeUndefined();
+    expect(preparationOutcome(afterSet.delta, { ...mark, rival: 'A different pair' }, played, afterSet.rpg)).toBeUndefined();
+    expect(preparationOutcome(afterSet.delta, { ...mark, to: mark.to + 1 }, played, afterSet.rpg)).toBeUndefined();
+    expect(preparationOutcome(afterSet.delta, mark, { ...played, slot: 'other-career:delta:1' }, afterSet.rpg)).toBeUndefined();
   }, 300_000);
 });

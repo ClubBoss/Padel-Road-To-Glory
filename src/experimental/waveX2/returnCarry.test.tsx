@@ -61,7 +61,7 @@ describe('return carry (navigation hints survive closing the app)', () => {
   it('says nothing started, spent or equipped (EN/RU)', () => {
     const kept = renderToStaticMarkup(<ReturnCarryNotice notice={returnNotice(state(), prep, true)!} ru={false} t={tEn} onDismiss={() => {}} />);
     expect(kept).toContain('Still prepared: vs Santi &amp; Clara · Net pressure · receive from the right');
-    expect(kept).toContain('Nothing has started.');
+    expect(kept).toContain('Nothing was started, spent or equipped on your return.');
     const stale = renderToStaticMarkup(<ReturnCarryNotice notice={returnNotice(state({ matchSeq: 29 }), prep, false)!} ru t={tRu} onDismiss={() => {}} />);
     expect(stale).toContain('Сохранённый план больше не действует');
     expect(stale).toContain('с тех пор уже сыгран сет');
@@ -86,5 +86,36 @@ describe('next set ledger', () => {
     expect(ru).toContain('Только этот сет: Баланс · обычная сторона');
     expect(ru).toContain('Тренировка не идёт');
     expect(ru).toContain('постоянному базовому очку');
+  });
+});
+
+describe('play now or prepare first', () => {
+  const s = { athlete: { axes: { power: 4, agility: 6, control: 11 }, createdAtMs: 7 }, matchSeq: 29, archive: { equipped: {} },
+    development: { home: null, coach: null, appointments: 2 } } as unknown as DeltaState;
+  const coach = { kind: 'coach', axis: 'control', durationMs: 30_000, from: 11, to: 12, effortAfter: 10, goal: 70, appointments: 2 } as const;
+  const home = { kind: 'home', axis: 'control', durationMs: 60_000, from: 11, to: 11, effortAfter: 63, goal: 65 } as const;
+  const rows = nextSetLedger(s, undefined, 'patient_defense', 'left');
+  it('says which preparation changes this set and which only pays off later (EN/RU)', () => {
+    const html = renderToStaticMarkup(<NextSetLedger rows={rows} ru={false} t={tEn} prepare={{ rival: 'Bruno & Alba', choices: { coach, home }, onPrepare: () => {} }} />);
+    expect(html).toContain('Before you play Bruno &amp; Alba: play now, or prepare first.');
+    expect(html).toContain('Coach session · Control · 30 s · uses 1 of 2 appointments. Control 11 → 12 for this set');
+    expect(html).toMatch(/data-testid="next-set-prepare-coach" data-changes="this-set"/);
+    expect(html).toContain('Free Home drill · Control · 60 s. Effort 63/65. No change for this set');
+    expect(html).toMatch(/data-testid="next-set-prepare-home" data-changes="later"/);
+    const none = renderToStaticMarkup(<NextSetLedger rows={rows} ru={false} t={tEn} prepare={{ rival: 'Bruno & Alba', choices: { home } }} />);
+    expect(none).toContain('neither preparation below changes this set, so playing now loses nothing');
+    expect(none).not.toContain('next-set-prepare-home-start');
+    const ru = renderToStaticMarkup(<NextSetLedger rows={rows} ru t={tRu} prepare={{ rival: 'Bruno & Alba', choices: { coach: { ...coach, appointments: 1 } }, onPrepare: () => {} }} />);
+    expect(ru).toContain('последняя запись (восстанавливается со временем)');
+    expect(ru).toContain('Контроль 11 → 12 в этом сете');
+  });
+  it('reports what the started preparation did, before and after the set', () => {
+    const mark = { career: 7, seq: 29, rival: 'Bruno & Alba', kind: 'home', axis: 'control', from: 11, to: 11 } as const;
+    const ready = renderToStaticMarkup(<NextSetLedger rows={rows} ru={false} t={tEn} prepare={{ rival: 'Bruno & Alba',
+      outcome: { phase: 'ready', mark, base: 11 } }} />);
+    expect(ready).toContain('Your Home drill finished: Control stays 11 for this set.');
+    const played = renderToStaticMarkup(<NextSetLedger rows={rows} ru t={tRu} prepare={{ rival: 'Bruno & Alba',
+      outcome: { phase: 'played', mark: { ...mark, kind: 'coach', to: 12 }, base: 12, won: true, score: '4–1', rival: 'Bruno & Alba' } }} />);
+    expect(played).toContain('Прошлый сет против Bruno &amp; Alba: победа 4–1. В нём: Контроль 12 (11 до тренировки)');
   });
 });

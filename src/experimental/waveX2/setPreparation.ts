@@ -1,0 +1,101 @@
+import type { PrimaryAxisId } from '../../core/types';
+import { advanceDevelopment, effortProgress, startCoach, startHomeProgram, type EffortCurve } from '../v10c/development';
+import type { DeltaState } from '../w19/deltaEngine';
+import type { LiveMatchRecord } from '../liveSettlement/record';
+import { permanentRank, type RpgState } from '../../lib/legacies/progression';
+
+/**
+ * Play now, or prepare differently first. Both preparations are the career's existing development actions
+ * (a Coach session that uses one of the recharging appointments, or the free short Home drill). Each is
+ * previewed by running the same development rule on a copy of the saved state, so "changes this set" is
+ * only claimed when finishing it actually raises a base attribute before the ordinary Live set is prepared.
+ * Nothing here starts, spends or equips anything.
+ */
+const AXES: readonly PrimaryAxisId[] = ['control', 'agility', 'power'];
+export type PreparationKind = 'coach' | 'home';
+export type PreparationPreview = Readonly<{
+  kind: PreparationKind;
+  axis: PrimaryAxisId;
+  durationMs: number;
+  from: number;
+  to: number;
+  effortAfter: number;
+  goal: number;
+  /** Coach appointments available before starting (the Home drill uses none). */
+  appointments?: number;
+}>;
+export const changesThisSet = (p: PreparationPreview) => p.to > p.from;
+
+export function previewPreparation(state: DeltaState, kind: PreparationKind, axis: PrimaryAxisId, curve?: EffortCurve): PreparationPreview | undefined {
+  const started = kind === 'coach' ? startCoach(state, axis) : startHomeProgram(state, axis, false);
+  const program = started.development?.[kind];
+  if (started === state || !program) return;
+  const done = advanceDevelopment(started, program.remainingMs, false, curve);
+  if (done.development?.[kind]) return;
+  const after = effortProgress(done, axis, curve);
+  return { kind, axis, durationMs: program.durationMs, from: state.athlete.axes[axis], to: done.athlete.axes[axis],
+    effortAfter: after.effort, goal: after.goal, ...(kind === 'coach' ? { appointments: state.development!.appointments } : {}) };
+}
+
+/** One axis, both ways to prepare it: the first axis where either preparation changes this set, otherwise the
+ * axis closest to its next point (so the honest "only later" case is the one nearest to paying off). */
+export function preparationChoices(state: DeltaState, curve?: EffortCurve): { coach?: PreparationPreview; home?: PreparationPreview } | undefined {
+  if (state.draft || state.training || state.development?.home || state.development?.coach || state.tour?.active) return;
+  const options = AXES.map(axis => ({ axis, coach: previewPreparation(state, 'coach', axis, curve), home: previewPreparation(state, 'home', axis, curve) }))
+    .filter(o => o.coach || o.home);
+  if (!options.length) return;
+  const progress = (axis: PrimaryAxisId) => { const p = effortProgress(state, axis, curve); return p.goal ? p.effort / p.goal : 0; };
+  const pick = options.find(o => o.home && changesThisSet(o.home)) ?? options.find(o => o.coach && changesThisSet(o.coach)) ??
+    [...options].sort((a, b) => progress(b.axis) - progress(a.axis))[0]!;
+  return { ...(pick.coach ? { coach: pick.coach } : {}), ...(pick.home ? { home: pick.home } : {}) };
+}
+
+/** A tab-local note of the preparation the player started from the Matchday, carried across a return. */
+export type PreparationMark = Readonly<{ career: number; seq: number; rival: string; kind: PreparationKind; axis: PrimaryAxisId; from: number; to: number }>;
+export const PREPARATION_MARK_SUFFIX = ':set-preparation-v1';
+
+export function readPreparationMark(namespace: string, storage: Pick<Storage, 'getItem'> | undefined = globalThis.sessionStorage): PreparationMark | undefined {
+  try {
+    const x = JSON.parse(storage?.getItem(namespace + PREPARATION_MARK_SUFFIX) ?? 'null') as PreparationMark | null;
+    if (!x || typeof x !== 'object' || !Number.isSafeInteger(x.career) || !Number.isSafeInteger(x.seq) || typeof x.rival !== 'string' ||
+        (x.kind !== 'coach' && x.kind !== 'home') || !AXES.includes(x.axis) || !Number.isFinite(x.from) || !Number.isFinite(x.to)) return;
+    return x;
+  } catch { return; }
+}
+export function writePreparationMark(namespace: string, mark: PreparationMark | undefined,
+  storage: Pick<Storage, 'setItem' | 'removeItem'> | undefined = globalThis.sessionStorage) {
+  try {
+    if (mark) storage?.setItem(namespace + PREPARATION_MARK_SUFFIX, JSON.stringify(mark));
+    else storage?.removeItem(namespace + PREPARATION_MARK_SUFFIX);
+  } catch { /* storage unavailable: the choice stays visible only in this view */ }
+}
+
+export type PreparationOutcome = Readonly<
+  | { phase: 'running'; mark: PreparationMark }
+  | { phase: 'ready'; mark: PreparationMark; base: number }
+  | { phase: 'played'; mark: PreparationMark; base: number; won: boolean; score: string; rival: string }>;
+
+/**
+ * What became of the started preparation, from authoritative state only. Before the set: still running, or
+ * finished with the base value the set will freeze. After exactly one more ordinary Live set: the permanent
+ * value that set's verified record froze (minus the permanent development rank, to compare with the base
+ * attribute the training raised), with its recorded score. Anything else is no longer this journey.
+ */
+export function preparationOutcome(state: DeltaState, mark: PreparationMark | undefined,
+  record?: Pick<LiveMatchRecord, 'setup' | 'slot' | 'outcome'>, rpg?: RpgState): PreparationOutcome | undefined {
+  if (!mark || mark.career !== state.athlete.createdAtMs) return;
+  if (state.matchSeq === mark.seq && !state.draft) {
+    return state.development?.[mark.kind]?.axis === mark.axis ? { phase: 'running', mark }
+      : { phase: 'ready', mark, base: state.athlete.axes[mark.axis] };
+  }
+  const hero = record?.setup.athletes.find(a => a.id === 'hero');
+  const slot = state.athlete.createdAtMs + ':delta:' + state.matchSeq;
+  if (state.matchSeq !== mark.seq + 1 || state.draft || !record || record.setup.seq !== state.matchSeq ||
+      record.slot !== slot || record.setup.seed !== slot || record.setup.rivalName !== mark.rival ||
+      record.setup.champion || record.setup.bo3Leg || !hero?.permanent) return;
+  const base = Math.round((hero.permanent[mark.axis] - (rpg ? permanentRank(rpg, mark.axis) : 0)) * 100) / 100;
+  if (base !== mark.to) return; // No attribution from a different or unfinished preparation.
+  const f = record.outcome.finalScore;
+  return { phase: 'played', mark, base, won: record.outcome.winner === 'near',
+    score: `${f.gamesPlayer}–${f.gamesOpponent}`, rival: record.setup.rivalName };
+}

@@ -6,6 +6,7 @@ import type { DeltaState } from '../w19/deltaEngine';
 import { effortProgress, type EffortCurve } from '../v10c/development';
 import { PLAN_LABELS } from './LivingPlans';
 import type { T } from './waveX2Model';
+import { changesThisSet, type PreparationKind, type PreparationOutcome, type PreparationPreview } from './setPreparation';
 
 const AXES: readonly PrimaryAxisId[] = ['power', 'agility', 'control'];
 const AXIS: Record<PrimaryAxisId, [string, string]> = { power: ['Power', 'Сила'], agility: ['Agility', 'Ловкость'], control: ['Control', 'Контроль'] };
@@ -35,7 +36,15 @@ export function nextSetLedger(state: DeltaState, rpg: RpgState | undefined, plan
   };
 }
 
-export function NextSetLedger({ rows, ru, t }: { rows: NextSetLedgerRows; ru: boolean; t: T }) {
+export type SetPreparationProps = Readonly<{
+  rival: string;
+  choices?: { coach?: PreparationPreview; home?: PreparationPreview };
+  outcome?: PreparationOutcome;
+  busy?: boolean;
+  onPrepare?: (kind: PreparationKind, axis: PrimaryAxisId) => void;
+}>;
+
+export function NextSetLedger({ rows, ru, t, prepare }: { rows: NextSetLedgerRows; ru: boolean; t: T; prepare?: SetPreparationProps }) {
   const l = (pair: [string, string]) => t(pair[0], pair[1]);
   const side = rows.oneSet.side === 'left' ? t('receive left', 'приём слева') : rows.oneSet.side === 'right' ? t('receive right', 'приём справа')
     : t('default side', 'обычная сторона');
@@ -53,11 +62,60 @@ export function NextSetLedger({ rows, ru, t }: { rows: NextSetLedgerRows; ru: bo
       {r && <li data-testid="next-set-ranks">{t('Development ranks, permanent: ', 'Ранги развития, навсегда: ')}
         {t(`Power ${r.power} · Agility ${r.agility} · Control ${r.control} · Endurance ${r.endurance}`,
           `Сила ${r.power} · Ловкость ${r.agility} · Контроль ${r.control} · Выносливость ${r.endurance}`)}</li>}
+      {prepare?.outcome && prepare.outcome.phase !== 'running' && <SetPreparationOutcome outcome={prepare.outcome} t={t} />}
       <li data-testid="next-set-training">{rows.training
         ? t(`${rows.training.kind === 'coach' ? 'Coach session' : 'Home drill'} for ${l(AXIS[rows.training.axis])}: ${rows.training.paused ? 'paused' : `${seconds}s left`}, then +${rows.training.adds} effort (now ${rows.training.effort}/${rows.training.goal}). The base point rises only when effort reaches the goal. Training pauses during a set, so only a rise before you start counts here.`,
           `${rows.training.kind === 'coach' ? 'Занятие с тренером' : 'Домашняя тренировка'}: ${l(AXIS[rows.training.axis])}, ${rows.training.paused ? 'на паузе' : `осталось ${seconds} с`}, затем +${rows.training.adds} усилия (сейчас ${rows.training.effort}/${rows.training.goal}). Базовое очко растёт, только когда усилие достигнет цели. Во время сета тренировка стоит на паузе, поэтому здесь учтётся только рост до начала.`)
-        : t('No training running. A free Home drill adds effort toward the next permanent base point.',
-          'Тренировка не идёт. Бесплатная домашняя тренировка добавляет усилие к следующему постоянному базовому очку.')}</li>
+        : prepare?.choices && (prepare.choices.coach || prepare.choices.home)
+          ? [prepare.choices.coach, prepare.choices.home].some(p => p && changesThisSet(p))
+            ? t(`Before you play ${prepare.rival}: play now, or prepare first. Play stays available; unfinished training is not included.`,
+              `Перед сетом против ${prepare.rival}: играйте сразу или сначала подготовьтесь. Игра доступна всегда; незавершённая тренировка не учитывается.`)
+            : t(`Before you play ${prepare.rival}: neither preparation below changes this set, so playing now loses nothing. Training still builds toward later points.`,
+              `Перед сетом против ${prepare.rival}: ни одна подготовка ниже не меняет этот сет, так что можно играть сразу. Тренировка всё равно копит усилие на будущие очки.`)
+          : t('No training running. A free Home drill adds effort toward the next permanent base point.',
+            'Тренировка не идёт. Бесплатная домашняя тренировка добавляет усилие к следующему постоянному базовому очку.')}</li>
     </ul>
+    {!rows.training && prepare?.choices && <ul className="x2-small x2-num" data-testid="next-set-prepare">
+      {([prepare.choices.coach, prepare.choices.home].filter(Boolean) as PreparationPreview[]).map(p => {
+        const name = l(AXIS[p.axis]);
+        const how = p.kind === 'coach'
+          ? p.appointments === 1
+            ? t(`Coach session · ${name} · ${p.durationMs / 1000} s · uses your last appointment (it recharges over time)`,
+              `Занятие с тренером · ${name} · ${p.durationMs / 1000} с · последняя запись (восстанавливается со временем)`)
+            : t(`Coach session · ${name} · ${p.durationMs / 1000} s · uses 1 of ${p.appointments} appointments`,
+              `Занятие с тренером · ${name} · ${p.durationMs / 1000} с · тратит 1 из ${p.appointments} записей`)
+          : t(`Free Home drill · ${name} · ${p.durationMs / 1000} s`, `Бесплатная домашняя тренировка · ${name} · ${p.durationMs / 1000} с`);
+        const effect = changesThisSet(p)
+          ? t(`${name} ${p.from} → ${p.to} for this set and every later one.`, `${name} ${p.from} → ${p.to} в этом сете и во всех следующих.`)
+          : t(`Effort ${p.effortAfter}/${p.goal}. No change for this set; it pays off when effort reaches the goal.`,
+            `Усилие ${p.effortAfter}/${p.goal}. В этом сете без изменений; окупится, когда усилие достигнет цели.`);
+        const label = p.kind === 'coach' ? t(`Coach ${name} first`, `Сначала тренер: ${name}`) : t(`Home drill ${name} first`, `Сначала дома: ${name}`);
+        return <li key={p.kind} data-testid={`next-set-prepare-${p.kind}`} data-changes={changesThisSet(p) ? 'this-set' : 'later'}>
+          {how}. {effect}{' '}
+          {prepare.onPrepare && <button type="button" className="x2-btn is-small is-quiet" style={{ minHeight: 44 }} disabled={prepare.busy}
+            data-testid={`next-set-prepare-${p.kind}-start`} onClick={() => prepare.onPrepare?.(p.kind, p.axis)}>{label}</button>}
+        </li>;
+      })}
+    </ul>}
   </section>;
+}
+
+function SetPreparationOutcome({ outcome, t }: { outcome: Exclude<PreparationOutcome, { phase: 'running' }>; t: T }) {
+  const name = t(AXIS[outcome.mark.axis][0], AXIS[outcome.mark.axis][1]);
+  const what = outcome.mark.kind === 'coach' ? t('coach session', 'занятие с тренером') : t('Home drill', 'домашняя тренировка');
+  const doneRu = outcome.mark.kind === 'coach' ? 'Занятие с тренером завершено' : 'Домашняя тренировка завершена';
+  const raised = outcome.base > outcome.mark.from;
+  if (outcome.phase === 'ready') return <li data-testid="next-set-prepared" data-changes={raised ? 'this-set' : 'later'}>
+    {raised ? t(`Your ${what} finished: ${name} ${outcome.mark.from} → ${fmt(outcome.base)}. This set will use it.`,
+      `${doneRu}: ${name} ${outcome.mark.from} → ${fmt(outcome.base)}. Этот сет это учтёт.`)
+      : t(`Your ${what} finished: ${name} stays ${fmt(outcome.base)} for this set. The effort counts toward a later point.`,
+        `${doneRu}: ${name} остаётся ${fmt(outcome.base)} в этом сете. Усилие пойдёт на следующее очко.`)}
+  </li>;
+  return <li data-testid="next-set-last-prepared" data-changes={raised ? 'this-set' : 'later'}>
+    {t(`Last set vs ${outcome.rival}: ${outcome.won ? 'won' : 'lost'} ${outcome.score}. It used ${name} ${fmt(outcome.base)}`,
+      `Прошлый сет против ${outcome.rival}: ${outcome.won ? 'победа' : 'поражение'} ${outcome.score}. В нём: ${name} ${fmt(outcome.base)}`)}
+    {raised ? t(` (${outcome.mark.from} before your ${what}). One base point is a small edge; the score alone does not show it decided the set.`,
+      ` (${outcome.mark.from} до тренировки). Одно базовое очко даёт небольшое преимущество; один счёт не доказывает, что оно решило сет.`)
+      : t(`, unchanged by your ${what}; that effort pays off later.`, `, тренировка этого не изменила; усилие окупится позже.`)}
+  </li>;
 }

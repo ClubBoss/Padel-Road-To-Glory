@@ -680,6 +680,20 @@
 .live-practice[data-premium-hud] .live-practice-result:not([data-final]) strong { color: #e9f2f8; }
 .live-practice[data-premium-hud] .live-practice-result[data-point-fault] { border-color: #a98a59; }
 .live-practice[data-premium-hud] .live-practice-result[data-point-fault] strong { color: #ffe0ab; }
+.live-practice[data-live-signal-clarity] .live-practice-result[data-point-fault] {
+  border-color: #d4a65e;
+  box-shadow: inset 3px 0 #f4c97a;
+}
+.live-practice[data-live-signal-clarity] .live-practice-result[data-point-fault] strong { color: #ffe7b8; }
+.live-practice[data-live-signal-clarity] .live-practice-result[data-point-fault] span { color: #efe0c6; }
+.live-practice[data-ux-direction="clubhouse"] .live-practice-result[data-point-winner="near"] {
+  border-color: #5ca695;
+  box-shadow: inset 3px 0 #a8dfcf;
+}
+.live-practice[data-ux-direction="clubhouse"] .live-practice-result[data-point-winner="far"] {
+  border-color: #b77e5b;
+  box-shadow: inset 3px 0 #efbc99;
+}
 
 /* Clubhouse is detached from the career shell while a set is active.
    Mirror its palette here without changing the court, touch plane or clocks. */
@@ -972,13 +986,31 @@
 
 /* The same existing score column acknowledges the real serve → point beat.
    Painting only within the score cell preserves HUD/court layout and input. */
-.live-practice[data-ux-direction="clubhouse"] .paired-score:is([data-score-beat="serve"],[data-score-beat="point"],[data-score-beat="set"]) {
+.live-practice[data-ux-direction="clubhouse"]:not([data-live-signal-clarity]) .paired-score:is([data-score-beat="serve"],[data-score-beat="point"],[data-score-beat="set"]) {
+  --score-beat-ink: var(--practice-accent);
+}
+.live-practice[data-ux-direction="clubhouse"]:not([data-live-signal-clarity]) .paired-score[data-score-beat="serve"] { --score-beat-ink: #c2ccc8; }
+.live-practice[data-ux-direction="clubhouse"]:not([data-live-signal-clarity]) .paired-score[data-score-beat="set"] { --score-beat-ink: #ffdeb1; }
+.live-practice[data-ux-direction="clubhouse"]:not([data-live-signal-clarity]) .paired-score[data-score-side="near"] .paired-score-value.paired-score-left,
+.live-practice[data-ux-direction="clubhouse"]:not([data-live-signal-clarity]) .paired-score[data-score-side="far"] .paired-score-value.paired-score-right {
+  justify-self: stretch;
+  text-align: center;
+  border-radius: 3px;
+  box-shadow: inset 0 -2px var(--score-beat-ink);
+}
+.live-practice[data-ux-direction="clubhouse"]:not([data-live-signal-clarity]) .paired-score[data-score-beat="serve"][data-score-side="near"] .paired-score-value.paired-score-left,
+.live-practice[data-ux-direction="clubhouse"]:not([data-live-signal-clarity]) .paired-score[data-score-beat="serve"][data-score-side="far"] .paired-score-value.paired-score-right {
+  box-shadow: inset 0 1px var(--score-beat-ink);
+}
+/* The same existing score column acknowledges the real serve → point → game → set beat.
+   Painting only the actually changed cell prevents an unchanged game digit from stealing focus on a point beat. */
+.live-practice[data-ux-direction="clubhouse"][data-live-signal-clarity] .paired-score:is([data-score-beat="serve"],[data-score-beat="set"]) {
   --score-beat-ink: var(--practice-accent);
 }
 .live-practice[data-ux-direction="clubhouse"] .paired-score[data-score-beat="serve"] { --score-beat-ink: #c2ccc8; }
 .live-practice[data-ux-direction="clubhouse"] .paired-score[data-score-beat="set"] { --score-beat-ink: #ffdeb1; }
-.live-practice[data-ux-direction="clubhouse"] .paired-score[data-score-side="near"] .paired-score-value.paired-score-left,
-.live-practice[data-ux-direction="clubhouse"] .paired-score[data-score-side="far"] .paired-score-value.paired-score-right {
+.live-practice[data-ux-direction="clubhouse"][data-live-signal-clarity] .paired-score:is([data-score-beat="serve"],[data-score-beat="set"])[data-score-side="near"] .paired-score-value.paired-score-left,
+.live-practice[data-ux-direction="clubhouse"][data-live-signal-clarity] .paired-score:is([data-score-beat="serve"],[data-score-beat="set"])[data-score-side="far"] .paired-score-value.paired-score-right {
   justify-self: stretch;
   text-align: center;
   border-radius: 3px;

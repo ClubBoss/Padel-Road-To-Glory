@@ -13,6 +13,7 @@ export const CARRIED_SUFFIXES = [
   ':late-earth-review-v1',
   ':late-movement-review-v1',
   ':late-career-journey-v1',
+  ':set-preparation-v1',
 ] as const;
 
 type Session = Pick<Storage, 'getItem' | 'setItem'>;

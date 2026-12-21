@@ -18,8 +18,8 @@ export function ReturnCarryNotice({ notice, ru, t, onDismiss }: {
     {notice.status === 'kept' ? <>
       <p className="x2-eyebrow">{t('Welcome back', 'С возвращением')}</p>
       <strong className="x2-num">{t(`Still prepared: ${summary}`, `Подготовка сохранена: ${summary}`)}</strong>
-      <p className="x2-small">{t('The plan, side and any training linked to it apply when you start the Live set. Nothing has started.',
-        'План, сторона и связанная тренировка применятся, когда вы начнёте сет на корте. Ничего не запущено.')}</p>
+      <p className="x2-small">{t('The plan, side and any training linked to it apply when you start the Live set. Nothing was started, spent or equipped on your return.',
+        'План, сторона и связанная тренировка применятся, когда вы начнёте сет на корте. При возвращении ничего не запущено, не потрачено и не надето.')}</p>
     </> : <>
       <p className="x2-eyebrow">{t('Saved plan no longer applies', 'Сохранённый план больше не действует')}</p>
       <strong className="x2-num">{summary}</strong>

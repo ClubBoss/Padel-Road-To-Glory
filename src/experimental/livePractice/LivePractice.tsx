@@ -34,6 +34,7 @@ import { frozenCourtBrief, frozenCourtPartner } from './frozenCourtBrief';
 import { FrozenCourtPausePortrait } from './FrozenCourtPausePortrait';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { readyServiceMarker } from '../integratedMatch/readyServiceMarker';
+import { shouldClearPriorShotCue, suppressRedundantFloorAudio, terminalPointCue } from './liveSignalClarity';
 import { appliedNetRush, appliedSoftAngle, clearPriorFlightCueAtContact, clubhouseGlassCue, fastAutoTouchHint, heldAimHoldCue, isManualReturnCue, isResolvedSwingCue, liveRallyCounterVisible, liveReadoutPriority, manualHandoffReadout, manualReturnCue, mergeShotCueActor, missedSwingCue, ordinaryNetTouchCue, rallyShotCue, surfaceCueSubordinatedToManual } from './clubhouseLiveCue';
 import { wrapCourtSettingsFocus } from './courtSettingsFocus';
 import { courtPauseFocusTarget, type CourtPauseFocusIntent } from './courtPauseFocus';
@@ -405,6 +406,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const allowCourtContrast=Boolean(courtVenue && disposable?.unified && disposable.onFinish &&
     disposable.loaded.source==='career' && disposable.returnSurface!=='cup');
   const activeVenue = courtVenue ?? titleFinalVenue;
+  const ordinarySignalClarity = Boolean(courtVenue && clubhouseHud);
   const [athleteIdentity] = useState(() => activeVenue ? disposable?.athleteIdentity : undefined);
   const ordinaryPauseOwner = Boolean(courtVenue && disposable?.onFinish);
   const [reachPrepOptIn] = useState(() => reachPrepFeedbackEnabled({ hostname: location.hostname, pathname: location.pathname, searchParams: params() }));
@@ -1013,43 +1015,49 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           update({ cue, cueTier, glassActor, shotActor });
         };
         const scoreCadence = Boolean(activeVenue && audio && playback.speed === 1 && liveSet && modeRef.current === 'set');
+        const drainStartIndex = eventIndex;
+        const pointEndedInDrain = Boolean(point.result);
         let pointTone: CourtPointTone | undefined;
         for (; eventIndex < point.events.length; eventIndex += 1) {
           const event = point.events[eventIndex];
           if (event.kind === 'surface') {
             contacts.push(event);
-            if (clubhouseHud && !point.result && partnerReturnedAfterMiss(point.events, eventIndex)) showCue('partnerReturn', 70);
-            else if (event.surface === 'floor' && !point.result && !display.cue) showCue('floor', 75);
+            if (clubhouseHud && !point.result && partnerReturnedAfterMiss(point.events, eventIndex)) showCue('partnerReturn', ordinarySignalClarity ? 56 : 70);
+            else if (event.surface === 'floor' && !point.result && !display.cue) showCue('floor', ordinarySignalClarity ? 42 : 75);
             const netTouch = ordinaryNetTouchCue(event, {
               ordinary: Boolean(courtVenue), pointEnded: Boolean(point.result),
               serveOpening: Boolean(point.serve && point.hits <= 1),
               manualAction: point.authority !== 'auto' || manualShot || aimHolding,
               cue: event.tick < cueUntilTick ? display.cue : undefined,
             });
-            if (netTouch) showCue(netTouch, 52);
+            if (netTouch) showCue(netTouch, ordinarySignalClarity ? 48 : 52);
             if (clubhousePresentation) {
               const rebound = clubhouseGlassCue(event, Boolean(point.result));
               if (rebound && !surfaceCueSubordinatedToManual(
-                event.tick < cueUntilTick ? display.cue : undefined, Boolean(activeVenue))) showCue(rebound, 85);
-            } else if (event.surface === 'glass' && event.wall?.startsWith('rear') && !point.result) showCue('rearGlass', 85);
+                event.tick < cueUntilTick ? display.cue : undefined, Boolean(activeVenue))) showCue(rebound, ordinarySignalClarity ? 54 : 85);
+            } else if (event.surface === 'glass' && event.wall?.startsWith('rear') && !point.result) showCue('rearGlass', ordinarySignalClarity ? 54 : 85);
           }
           if (event.kind === 'whiff') showCue(missedSwingCue(event, clubhouseHud), 85);
-          if ((clubhousePresentation || courtVenue) && clearPriorFlightCueAtContact(display.cue, event, Boolean(courtVenue))) {
-            update({ cue: undefined, cueTier: undefined });
+          if (((clubhousePresentation || courtVenue) && clearPriorFlightCueAtContact(display.cue, event, Boolean(courtVenue))) ||
+              (ordinarySignalClarity && shouldClearPriorShotCue(display.cue, event))) {
+            update({ cue: undefined, cueTier: undefined, shotActor: undefined });
           }
           if (courtVenue && event.kind === 'stroke' && display.shotActor)
             update({ cue: undefined, cueTier: undefined, shotActor: undefined });
           if (event.kind === 'stroke' && event.offGlass)
             showCue('recovery', 95, undefined, glassReturnActor(event,Boolean(activeVenue),Boolean(point.result)));
           if (audio) {
-            const tone = experience ? courtTone(event, point.serve?.attempt) : baselineTone(event, point.serve?.attempt);
-            const impact = clubhouseHud ? spatialCourtImpact(event, point.events[eventIndex - 1], continuousCourt, clubhousePresentation) : courtImpact(event);
-            if (tone || impact) foregroundSound = true;
-            if (scoreCadence && event.kind === 'point' && (tone === 'point_win' || tone === 'point_loss')) {
-              // Keep material contacts immediate; defer only the point tone to the settled score.
-              pointTone = tone;
-              if (impact) audio.play(undefined, impact);
-            } else audio.play(tone, impact);
+            const skipFloor = ordinarySignalClarity && suppressRedundantFloorAudio(point.events, drainStartIndex, event, pointEndedInDrain);
+            if (!skipFloor) {
+              const tone = experience ? courtTone(event, point.serve?.attempt) : baselineTone(event, point.serve?.attempt);
+              const impact = clubhouseHud ? spatialCourtImpact(event, point.events[eventIndex - 1], continuousCourt, clubhousePresentation) : courtImpact(event);
+              if (tone || impact) foregroundSound = true;
+              if (scoreCadence && event.kind === 'point' && (tone === 'point_win' || tone === 'point_loss')) {
+                // Keep material contacts immediate; defer only the point tone to the settled score.
+                pointTone = tone;
+                if (impact) audio.play(undefined, impact);
+              } else audio.play(tone, impact);
+            }
             if (hapticsRef.current) {
               const pattern = racketHaptic(event);
               if (pattern) vibrate(pattern);
@@ -1168,7 +1176,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             update({ phase: 'ended', authority: 'auto', result: point.result, shots: point.hits, near: liveSet.games.near, far: liveSet.games.far,
               terminal, changeover:allowChangeover && recorder?.changeoverAvailable ? {activeStyle:recorder.setup.styles.near, readout: gameOnePoints?.length ? summarizeLivePoints(gameOnePoints) : undefined} : undefined,
               gameBeat: nextGameBeat,
-              set: settled, cue: fault ? 'fault' : display.cue,
+              set: settled, cue: ordinarySignalClarity ? terminalPointCue(display.cue, Boolean(fault)) : (fault ? 'fault' : display.cue),
               ...(reachPrepCareer ? { rehearsalAimRisk: !fault && careerRisk && careerRisk.tick > reachPrepVisibleAfter
                 ? careerRisk : undefined } : {}) });
           } else {
@@ -1473,7 +1481,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       </div>
     : null;
   return (
-    <main className="live-practice" data-ordinary-court-fx={Boolean(activeVenue) || undefined} data-a633={reachPrepTest || undefined} data-a633-scenario={reachPrepTest ? rehearsal : undefined} data-a633-law={reachPrepFixed ? 'pilot' : reachPrepWarmup ? 'current' : reachPrepCareer ? 'career-test' : undefined} data-athlete-kit-color={athleteIdentity?.kitColor === 'original' ? undefined : athleteIdentity?.kitColor} data-title-final-court={Boolean(titleFinalVenue) || undefined} data-playtest={playtest || undefined} data-experience={experience || undefined} data-premium2={disposable?.premium2 || undefined} data-premium-hud={premiumHud || undefined} data-ux-direction={clubhouseHud ? 'clubhouse' : undefined} data-aim-version={rehearsal ? HELD_FAMILY_V2 : disposable?.aimVersion} lang={locale} data-phase={hud.phase} data-speed={fastForward ? pacing.speed : undefined} data-visual={visualMode} data-equipment={equipmentTag} data-menu={menuOpen} data-exhibition={careerEntry && !disposable || undefined} data-wave3={physicalCandidate ? racketVersion : undefined} data-soft-angle-a1={angleLabActive ? angleLab : undefined} data-volley-rehearsal={rehearsal === 'volley' || undefined} data-rehearsal={rehearsal} data-academy={academy || undefined} data-academy-run={hud.academyRun} data-own-warmup={personalWarmup || undefined} data-partner-warmup={partnerRole}>
+    <main className="live-practice" data-ordinary-court-fx={Boolean(activeVenue) || undefined} data-live-signal-clarity={ordinarySignalClarity || undefined} data-a633={reachPrepTest || undefined} data-a633-scenario={reachPrepTest ? rehearsal : undefined} data-a633-law={reachPrepFixed ? 'pilot' : reachPrepWarmup ? 'current' : reachPrepCareer ? 'career-test' : undefined} data-athlete-kit-color={athleteIdentity?.kitColor === 'original' ? undefined : athleteIdentity?.kitColor} data-title-final-court={Boolean(titleFinalVenue) || undefined} data-playtest={playtest || undefined} data-experience={experience || undefined} data-premium2={disposable?.premium2 || undefined} data-premium-hud={premiumHud || undefined} data-ux-direction={clubhouseHud ? 'clubhouse' : undefined} data-aim-version={rehearsal ? HELD_FAMILY_V2 : disposable?.aimVersion} lang={locale} data-phase={hud.phase} data-speed={fastForward ? pacing.speed : undefined} data-visual={visualMode} data-equipment={equipmentTag} data-menu={menuOpen} data-exhibition={careerEntry && !disposable || undefined} data-wave3={physicalCandidate ? racketVersion : undefined} data-soft-angle-a1={angleLabActive ? angleLab : undefined} data-volley-rehearsal={rehearsal === 'volley' || undefined} data-rehearsal={rehearsal} data-academy={academy || undefined} data-academy-run={hud.academyRun} data-own-warmup={personalWarmup || undefined} data-partner-warmup={partnerRole}>
       <div className="live-practice-court" inert={Boolean(finishing) || (clubhouseHud && menuOpen)} data-testid="live-practice-court" ref={surface} aria-label={t.arena}>
         <canvas ref={canvas} aria-hidden="true" />
         <div className="live-practice-stick" ref={stick} hidden aria-hidden="true" />
@@ -1637,6 +1645,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         </span>}
         {!hud.changeover && !academy && hud.result && outcomeSurface === 'court' && <div className="live-practice-result" data-final={playtest ? hud.set?.winner : undefined}
           data-set-outcome={activeVenue && hud.set?.winner ? (hud.set.winner === 'near' ? 'win' : 'loss') : undefined}
+          data-point-winner={ordinarySignalClarity && !hud.set?.winner && hud.set?.fault !== 'fault' ? hud.result.winner : undefined}
           data-point-fault={premiumHud && !hud.set?.winner ? hud.set?.fault : undefined}
           data-game-beat={clubhouseHud && hud.phase === 'ended' ? hud.gameBeat : undefined} role="status">
           {partnerRole ? <>
