@@ -2089,7 +2089,8 @@ export function WaveX2CareerView({
               if (!key) return;
               const target = tab === 'matchday' && reviewRouteAvailable() && !openArena && !academyVisit &&
                 !universePrep && !trialPick && !quickBusy.current && !matchdayKitWrite.current
-                ? captureLocalePreparation(state, choice, plan, courtSideEnabled ? courtSide : undefined) : undefined;
+                ? captureLocalePreparation(state, choice, plan, courtSideEnabled ? courtSide : undefined,
+                  optedInToLocalSetup.current && !preparedIntent) : undefined;
               writePreparationTarget(key, target);
             }}>{ru ? 'EN' : 'RU'}</a>
         </div>

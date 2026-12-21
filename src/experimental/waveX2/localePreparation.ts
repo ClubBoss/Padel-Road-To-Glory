@@ -26,9 +26,10 @@ export function localePreparationNamespace(namespace: string | undefined, from: 
   } catch { return; }
 }
 
-/** Snapshot an explicit ordinary choice only, never a default, reservation or protected route. */
-export function captureLocalePreparation(state: DeltaState, choice: MatchChoice | undefined, plan: MatchPlan, side?: 'left' | 'right') {
-  if (choice?.kind !== 'ordinary' || state.sportResearch) return;
+/** Snapshot an explicit ordinary choice or edits to the live default, never an untouched default or protected route. */
+export function captureLocalePreparation(state: DeltaState, choice: MatchChoice | undefined, plan: MatchPlan,
+  side?: 'left' | 'right', editedDefault = false) {
+  if (state.sportResearch || (choice ? choice.kind !== 'ordinary' : !editedDefault || (plan === 'balanced' && !side))) return;
   return ordinaryBuildPreparation(state, matchIntent(state, choice), plan, side);
 }
 

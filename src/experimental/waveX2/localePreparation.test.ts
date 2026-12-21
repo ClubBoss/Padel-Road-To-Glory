@@ -29,6 +29,21 @@ describe('same-tab ordinary locale preparation', () => {
     expect(captureLocalePreparation(state, undefined, 'patient_defense', 'left')).toBeUndefined();
   });
 
+  it('retains edited controls on the actual ordinary default without claiming protected or untouched defaults', () => {
+    const edited = captureLocalePreparation(state, undefined, 'patient_defense', 'left', true);
+    expect(edited).toMatchObject({rival: 'Nora & Sam', plan: 'patient_defense', side: 'left', development: 'live'});
+    expect(validLocalePreparation(state, edited)).toEqual(edited);
+    expect(captureLocalePreparation(state, undefined, 'net_pressure', undefined, true))
+      .toMatchObject({rival: 'Nora & Sam', plan: 'net_pressure'});
+    expect(captureLocalePreparation(state, undefined, 'balanced', 'right', true))
+      .toMatchObject({rival: 'Nora & Sam', plan: 'balanced', side: 'right'});
+    expect(captureLocalePreparation(state, undefined, 'balanced', undefined, true)).toBeUndefined();
+    expect(captureLocalePreparation(state, rival, 'patient_defense', 'left', true)?.rival).toBe(rival.name);
+    expect(captureLocalePreparation(state, { kind: 'title' }, 'patient_defense', 'left', true)).toBeUndefined();
+    expect(captureLocalePreparation({...state, localWins: 2}, undefined, 'patient_defense', 'left', true)).toBeUndefined();
+    expect(captureLocalePreparation(prepareDeltaMatch(state, false, 'balanced'), undefined, 'patient_defense', 'left', true)).toBeUndefined();
+  });
+
   it('retains only the explicitly chosen timely ordinary Live pair/plan/side', () => {
     const saved = captureLocalePreparation(state, rival, 'patient_defense', 'left');
     expect(saved).toMatchObject({rival: rival.name, development: 'live', plan: 'patient_defense', side: 'left'});
