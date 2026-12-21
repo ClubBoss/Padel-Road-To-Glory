@@ -220,6 +220,19 @@ describe('exact local career artifact preview', () => {
     expect(run.stdout).toContain('Isolated Equipment Mastery save');
   });
 
+  it('gates Technique Mastery to its own sealed Closed Alpha launch', () => {
+    const base={profile:'full',staminaCareer:true,careerMastery:true,closedAlpha:true};
+    expect(localCareerUrl(base).searchParams.has('techniqueMastery1')).toBe(false);
+    for (const incompatible of [{closedAlpha:false},{flatDrive:true},{equipmentMastery:true}])
+      expect(()=>localCareerUrl({...base,...incompatible,techniqueMastery:true})).toThrow(/closed-alpha/);
+    const args=['--profile=full','--stamina-career','--career-mastery','--closed-alpha','--technique-mastery'];
+    expect(cli(args).stderr).toMatch(/requires --preview/);
+    const run=cli([...args,'--preview',`--html-sha256=${exactHash}`]);
+    expect(run.status,run.stderr).toBe(0);
+    expect(run.stdout).toContain(localCareerUrl({...base,techniqueMastery:true,port:5937}).href);
+    expect(run.stdout).toContain('Isolated Technique Mastery');
+  });
+
   it('gates Flat Drive to a sealed, separate Closed Alpha launch', () => {
     const base = {profile:'full',staminaCareer:true,careerMastery:true,closedAlpha:true};
     expect(localCareerUrl(base).searchParams.has('flatDrive1')).toBe(false);
