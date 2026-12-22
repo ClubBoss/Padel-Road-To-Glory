@@ -46,7 +46,7 @@ import { canReviewTitleFinalLivePoint } from '../livePractice/titleFinalCourt';
 import { setSportingDebriefLines } from '../livePractice/liveMatchReadout';
 import { ReceiptDraws } from './GearDecision';
 import { resultPpGain, setOutcome } from './economyCopy';
-import { arenaObjectiveReceipt } from './arenaObjectivePresentation';
+import { arenaObjectiveReceipt, arenaResultContinuation } from './arenaObjectivePresentation';
 import { arenaResultRecognition, firstDefeatNote } from './livingResultNote';
 import type { ResultTrainerInvestment } from './resultTrainerInvestment';
 import { receiptAction } from './resultReceipt';
@@ -103,6 +103,7 @@ interface LivingResultProps {
   lateJourneyOutcome?: {rival:string;opening:MatchPlan;score:string};
   crownMasteryProgress?: { total: number; open: (keyboard: boolean) => void };
   onReviewCrownSeries?: (keyboard:boolean)=>void;
+  onReviewArena?: (keyboard:boolean)=>void;
   onCounterPreparation?: (plan: MatchPlan, keyboard:boolean)=>void;
   counterPractice?: CounterPracticeProjection;
   changeoverReview?: {rival: string; from: MatchPlan; to: MatchPlan; open: (keyboard: boolean) => void};
@@ -328,7 +329,7 @@ export function LivingResult({
   athleteDisplayName, athleteKitColor,
   premium2 = false, clubhouse = false, cupAvailableAfterCrown = false, conciseLossResult = false,
   state, reward, liveRecord, resultPP, livePpBlock, rpgGain, athleteRpg, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, freshReward, canSpendDevelopmentPoint, bankedWinDevelopmentRival, firstGlassPractice, firstWinFreeTraining, trainerInvestment, onDevelopment, onReviewCase, t, ru, busy, equipping, equipFailed, problemText,
-  onEquip, onViewGear, onReviewUpgrade, trialDecision, postCrownTacticalReview, lateJourneyOutcome, crownMasteryProgress, onReviewCrownSeries, onRematch, crownLiveRematchReview, onTrain, onCounterPreparation, counterPractice, changeoverReview, liveLossSetupReview, liveWinSetupReview, quickControlReview, onNext, nextLive, nextIntent, onHome, story, buildStep, clubGoalNote,
+  onEquip, onViewGear, onReviewUpgrade, trialDecision, postCrownTacticalReview, lateJourneyOutcome, crownMasteryProgress, onReviewCrownSeries, onReviewArena, onRematch, crownLiveRematchReview, onTrain, onCounterPreparation, counterPractice, changeoverReview, liveLossSetupReview, liveWinSetupReview, quickControlReview, onNext, nextLive, nextIntent, onHome, story, buildStep, clubGoalNote,
 }: LivingResultProps) {
   const dialog = useRef<HTMLDivElement>(null);
   const receiptSheet = useRef<HTMLElement>(null);
@@ -587,7 +588,8 @@ export function LivingResult({
       ? t('Review Control drills', 'К тренировкам контроля') : firstLossTrainingChoice
         ? t('Review training', 'К тренировкам') : t('Train', 'Тренировка')}
   </button>;
-  const immediateAction = reward.won ? onNext : onRematch;
+  const arenaReview=clubhouse&&onReviewArena&&!busy&&!problemText ? arenaResultContinuation(state,reward):undefined;
+  const immediateAction = arenaReview ? onReviewArena : reward.won ? onNext : onRematch;
   const lossSetup = clubhouse && !busy && !problemText && !state.draft && !state.tour?.active &&
     reward.source === 'live' && !reward.won && !reward.champion && !reward.arenaEvent &&
     liveLossSetupReview?.rival === reward.rival ? liveLossSetupReview : undefined;
@@ -621,19 +623,19 @@ export function LivingResult({
   const displayedCash = firstTitleDuplicate ? setCash : totalCash;
   const seriesFollowup = importedLeg && shownNext?.live && shownNext.champion && shownNext.rivalName === seriesTitle
     ? seriesTitle : undefined;
-  const primaryLabel = seriesFollowup ? oldSeries?.lost === 1 ? t('See deciding set', 'К решающему сету')
+  const primaryLabel = arenaReview ? arenaReview.kind==='qualifier'?t('Review qualifying set','К отборочному сету'):arenaReview.retry ? t('Review cup rematch setup','К настройкам реванша в кубке') : t('Review next cup setup','К настройкам следующего кубка') : seriesFollowup ? oldSeries?.lost === 1 ? t('See deciding set', 'К решающему сету')
     : t('See next title set', 'К следующему титульному сету')
     : titleObjective ? t(`Next: ${titleObjective.title}`, `Далее: ${titleObjective.title}`)
     : tone === 'milestone' || importedLeg ? t('See your road', 'Ваш путь') : reward.won
     ? qualification?.titleReady ? t('Play title set', 'Сыграть титульный сет')
       : nextLive ? t('Play next set', 'Следующий сет') : t('Matchday', 'Матч')
     : crownLiveRematchReview ? t('Review rematch setup', 'К настройкам реванша') : t('Rematch', 'Реванш');
-  const Next = tone === 'milestone' || importedLeg ? Map : reward.won ? ArrowRight : RotateCcw;
+  const Next = arenaReview ? ArrowRight : tone === 'milestone' || importedLeg ? Map : reward.won ? ArrowRight : RotateCcw;
 
   // This closing strip narrates the existing primary action, not a new route.
   // Only an exact settled result may carry its consequence forward.
   const recapNext = clubhouse && exactSource && immediateAction && !problemText && !state.draft
-    ? importedLeg ? seriesFollowup
+    ? arenaReview ? arenaReview.rival : importedLeg ? seriesFollowup
       : tone === 'milestone' ? (titleObjective?.title ?? t('Your career road', 'Ваш путь в карьере'))
       : !reward.won ? reward.rival
         : nextLive && nextIntent?.live ? nextIntent.rivalName : undefined
@@ -1130,7 +1132,7 @@ export function LivingResult({
               aria-label={t('From this set to what comes next', 'От этого сета к следующему шагу')}>
               <div><small>{t('Completed set', 'Завершённый сет')}</small><strong>{reward.rival}</strong></div>
               <ArrowRight className="club-result-road-arrow" size={16} aria-hidden="true" />
-              <div><small>{tone === 'milestone' || importedLeg ? t('Next stop', 'Далее') : reward.won
+              <div><small>{arenaReview ? arenaReview.kind==='qualifier'?t('Qualifying opponent','Соперник по отбору'):t('Cup setup','Подготовка кубка') : tone === 'milestone' || importedLeg ? t('Next stop', 'Далее') : reward.won
                 ? t('Next opponent', 'Следующий соперник') : t('Rematch opponent', 'Соперник по реваншу')}</small>
                 <strong id={recapDestinationId}>{recapNext}</strong></div>
               {titleObjective && <p id={titleObjectiveId} data-testid="result-title-objective">
@@ -1140,6 +1142,11 @@ export function LivingResult({
               {firstWinRetry && <p id={firstWinRetryId} data-testid="result-first-win-goal">
                 {t('Win a set to earn your first gear case.', 'Выиграйте сет, чтобы получить первый кейс экипировки.')}
               </p>}
+              {arenaReview && <p data-testid="result-arena-return-stakes">
+                {arenaReview.kind==='qualifier' ? <>{t('Wins to reopen Cups','Победы для доступа к кубкам')}: {arenaReview.qualifyingWins}/2 · {t('Next cup goal','Следующая цель')}: {ARENA_NAMES[ru?'ru':'en'][arenaReview.event]}</> :
+                  <>{ARENA_NAMES[ru?'ru':'en'][arenaReview.event]} · {t('Quick','Быстрый сет')} · {tactic(arenaReview.plan)}</>}
+                {arenaReview.tour && <> · {arenaReview.tour==='styles'?t('Styles tour','Тур стилей'):t('Mastery tour','Тур мастерства')} {arenaReview.count}/{DELTA_ARENA_EVENTS.length}</>}
+              </p>}
               {recapProgress && <p data-testid={crownCupAvailable ? 'result-crown-cup' : 'result-arena-cup-progress'}>
                 {recapProgress}
               </p>}
@@ -1148,9 +1155,9 @@ export function LivingResult({
           {immediateAction && <button type="button" autoFocus={!adaptiveReceipt && !prioritizeFirstWinGear}
             ref={!adaptiveReceipt && prioritizeFirstWinGear ? focusFirstWinAction : undefined} className="x2-cta is-block"
             data-testid={reward.won ? 'wx-reward-next' : 'wx-reward-rematch'} disabled={busy}
-            aria-label={reward.won ? qualification?.titleReady ? `${primaryLabel} · ${qualification.rival}` : primaryLabel : `${primaryLabel} · ${reward.rival}`}
-            aria-describedby={titleObjective ? titleObjectiveId : firstWinRetry ? firstWinRetryId : recapNext && reward.won && !qualification?.titleReady ? recapDestinationId : undefined}
-            onClick={event => reward.won ? onNext(event.detail === 0, Boolean(titleObjective || seriesFollowup)) : onRematch?.(event.detail === 0)}>
+            aria-label={arenaReview ? `${primaryLabel} · ${arenaReview.rival}` : reward.won ? qualification?.titleReady ? `${primaryLabel} · ${qualification.rival}` : primaryLabel : `${primaryLabel} · ${reward.rival}`}
+            aria-describedby={titleObjective ? titleObjectiveId : firstWinRetry ? firstWinRetryId : recapNext && (arenaReview || reward.won && !qualification?.titleReady) ? recapDestinationId : undefined}
+            onClick={event => arenaReview ? onReviewArena?.(event.detail===0) : reward.won ? onNext(event.detail === 0, Boolean(titleObjective || seriesFollowup)) : onRematch?.(event.detail === 0)}>
             <Next size={17} aria-hidden="true" />{primaryLabel}
           </button>}
           {firstLossTrainingChoice && secondaryActions}

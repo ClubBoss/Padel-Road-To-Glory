@@ -1,13 +1,16 @@
+import { readFileSync,writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { deserializeLiveCandidateDelta } from '../w19/deltaStorage';
 import { localCareerUrl } from '../../../scripts/local-career-profile.mjs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, expect,it,vi } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
-import { deltaCupObjective, lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch, type DeltaState } from '../w19/deltaEngine';
+import { deltaCupObjective, deltaTourAllowedPlans, deltaTourUnlocked, lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch, type DeltaState } from '../w19/deltaEngine';
 import type { WaveXRewardInfo } from '../waveX/WaveXCareerView';
 import { LivingResult } from './LivingResult';
 import { WaveX2Matchday } from './WaveX2Matchday';
 import { matchIntent } from './waveX2Model';
-import { arenaObjectiveCopy } from './arenaObjectivePresentation';
+import { arenaObjectiveCopy, arenaResultContinuation } from './arenaObjectivePresentation';
 
 const noop=()=>undefined;
 const url=localCareerUrl({profile:'full',unifiedAlpha:true});
@@ -18,7 +21,7 @@ const render=(state:DeltaState,change:Partial<WaveXRewardInfo>={},ru=false,fresh
     cashCents:last.cashCents,xp:last.xp,...change};
   return renderToStaticMarkup(<LivingResult state={state} reward={reward} clubhouse explainRewardSource ru={ru}
     t={(en,rus)=>ru?rus:en} busy={false} freshReward={freshReward} equipFailed={false} nextLive={false}
-    onEquip={noop} onViewGear={noop} onRematch={noop} onTrain={noop} onNext={noop} onHome={noop}/>);
+    onEquip={noop} onViewGear={noop} onReviewArena={noop} onTrain={noop} onNext={noop} onHome={noop}/>);
 };
 afterEach(()=>vi.unstubAllGlobals());
 
@@ -159,4 +162,90 @@ it('keeps all displayed pre-match thresholds aligned with actual objective autho
       expect('errorLimit' in copy ?copy.errorLimit:undefined).toBe(measured.errorLimit);
     }
   }
+});
+
+
+const rewardOf=(s:DeltaState):WaveXRewardInfo=>{
+ const last=s.last!;
+ return {source:'canonical',champion:last.champion,arenaEvent:last.arenaEvent,rival:last.match.opponentName,won:last.match.winner==='player_pair',
+ scoreLabel:`${last.match.finalScore.gamesPlayer}–${last.match.finalScore.gamesOpponent}`,cashCents:last.cashCents,xp:last.xp};
+};
+it('offers the lawful Cup rematch after a first defeat without opening or settling it',()=>{
+ const loss=play({...crown,athlete:fresh.athlete});
+ const last=rewardOf(loss);
+ expect(last.won).toBe(false);
+ const before=JSON.stringify(loss);
+ const target=arenaResultContinuation(loss,last)!;
+ expect(target).toMatchObject({kind:'cup',event:'overhead',retry:true,rival:last.rival});
+ expect(matchIntent(loss,target.choice)).toMatchObject({champion:true,arenaEvent:'overhead',live:false,rivalName:last.rival});
+ const html=render(loss);
+ expect(html).toContain('Review cup rematch setup');
+ expect(html).toContain('result-arena-return-stakes');
+ expect(html).toContain('Overhead Cup');
+ expect(render(loss,{},true)).toContain('К настройкам реванша в кубке');
+ expect(arenaResultContinuation(loss,{...last,scoreLabel:'9–9'})).toBeUndefined();
+ expect(arenaResultContinuation({...loss,matchSeq:loss.matchSeq+1},last)).toBeUndefined();
+ expect(JSON.stringify(loss)).toBe(before);expect(loss.draft).toBeNull();
+});
+it('carries a counted tour win through two real qualifying wins, then offers a still-countable Cup',()=>{
+ const base={...crown,arenaMedals:['glass','overhead','precision'] as const,arenaMastery:['glass','overhead','precision'] as const,
+  tour:{completed:{styles:0,mastery:0},active:{format:'styles' as const,rounds:[]}}};
+ const state={...base,arenaMedals:[...base.arenaMedals],arenaMastery:[...base.arenaMastery]} as DeltaState;
+ const plan=deltaTourAllowedPlans(state.tour!,'overhead')[0]!;
+ let next=settleDeltaMatch(lockDeltaTactic(prepareDeltaMatch(state,true,plan,'overhead'),plan),plan);
+ expect(next.last!.match.winner).toBe('player_pair');expect(next.localWins).toBe(0);
+ expect(next.tour?.active?.rounds).toHaveLength(1);expect(deltaTourUnlocked(next)).toBe(true);
+ const counted=next.tour!.active!.rounds;
+ for(let wins=0;wins<2;wins++){
+   const target=arenaResultContinuation(next,rewardOf(next))!;
+   expect(target).toMatchObject({kind:'qualifier',qualifyingWins:wins,count:1});
+   expect(matchIntent(next,target.choice)).toMatchObject({champion:false,live:false,rivalName:target.rival});
+   expect(render(next)).toContain('Review qualifying set');
+   expect(render(next)).toContain(`Wins to reopen Cups: ${wins}/2`);
+   const previous=next.matchSeq;
+   next=settleDeltaMatch(lockDeltaTactic(prepareDeltaMatch(next,false,target.plan,undefined,false,target.rival),target.plan),target.plan);
+   expect(next.matchSeq).toBe(previous+1);
+   expect(next.localWins).toBe(wins+1);
+   expect(next.tour!.active!.rounds).toEqual(counted);
+ }
+ const target=arenaResultContinuation(next,rewardOf(next))!;
+ expect(target.kind).toBe('cup');
+ expect(target.event).not.toBe('overhead');expect(deltaTourAllowedPlans(next.tour!,target.event)).toContain(target.plan);
+ expect(matchIntent(next,target.choice)).toMatchObject({arenaEvent:target.event,champion:true,live:false});
+ expect(render(next)).toContain('Review next cup setup');
+ expect(arenaResultContinuation({...next,tour:undefined},rewardOf(next))).toBeUndefined();
+ expect(arenaResultContinuation({...next,matchSeq:next.matchSeq+1},rewardOf(next))).toBeUndefined();
+});
+
+
+it.skipIf(!process.env.PADEL_ARENA_EARNED_EVIDENCE)('reads real earned historical elite tour receipts and takes the actual next legal qualifying path',()=>{
+ const read=(n:number)=>{
+  const file=JSON.parse(readFileSync(join(process.env.PADEL_ARENA_EARNED_EVIDENCE!,`pilot-fixture-${n}.json`),'utf8'));
+  const wrapped=JSON.parse(JSON.parse(file.row.payload).payload);
+  const state=deserializeLiveCandidateDelta(wrapped.delta);
+  expect(state?.matchSeq).toBe(n);return state!;
+ };
+ const loss=read(100);
+ expect(loss.last?.match.winner).toBe('opponent_pair');
+ expect(arenaResultContinuation(loss,rewardOf(loss))).toMatchObject({kind:'cup',event:'glass',elite:true,retry:true});
+ let current=read(193);
+ expect(current.last?.match.winner).toBe('player_pair');expect(current.localWins).toBe(0);const counted=current.tour!.active!.rounds;
+ expect(counted).toHaveLength(2);
+ const seq=current.matchSeq;
+ for(let attempts=0;current.localWins<2&&attempts<4;attempts++){
+  const target=arenaResultContinuation(current,rewardOf(current))!;
+  expect(target).toMatchObject({kind:'qualifier',event:'precision',count:2,qualifyingWins:current.localWins});
+  const before=current.matchSeq;
+  current=settleDeltaMatch(lockDeltaTactic(prepareDeltaMatch(current,false,target.plan,undefined,false,target.rival),target.plan),target.plan,true);
+  expect(current.matchSeq).toBe(before+1);
+  expect(current.tour!.active!.rounds).toEqual(counted);
+ }
+ expect(current.localWins).toBe(2);
+ const target=arenaResultContinuation(current,rewardOf(current))!;
+ expect(target).toMatchObject({kind:'cup',event:'precision',elite:true,count:2,choice:{kind:'cup',event:'precision'}});
+ expect(deltaTourAllowedPlans(current.tour!,'precision')).toContain(target.plan);
+ const actualMatch=matchIntent(current,target.choice);
+ expect(actualMatch).toMatchObject({champion:true,elite:true,arenaEvent:'precision',live:false,rivalName:target.rival});
+ expect(current.draft).toBeNull();expect(current.matchSeq).toBeGreaterThan(seq);
+ if(process.env.PADEL_ARENA_RETURN_PROOF)writeFileSync(process.env.PADEL_ARENA_RETURN_PROOF,JSON.stringify({earnedLossSeq:100,earnedWinSeq:193,qualifiedSeq:current.matchSeq,plan:target.plan,rival:target.rival,tourRounds:counted},null,2));
 });

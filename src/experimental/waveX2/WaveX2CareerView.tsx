@@ -120,6 +120,7 @@ import { resolveEquipmentSlotArt } from '../waveX/waveXAssets';
 import { resolveX3EquipmentSlotArt } from '../waveX3/waveX3Assets';
 import { firstServes } from '../waveX3/playtestFeedback';
 import { KitIcon, kitSource } from './PlaytestKit';
+import { arenaResultContinuation } from './arenaObjectivePresentation';
 import { ReceiptDraws } from './GearDecision';
 import { committedComparedKit, compareToEquipped, gearDeltaText, worthEquipping } from './gearCompare';
 import { resultPpGain, setOutcome } from './economyCopy';
@@ -3290,6 +3291,17 @@ export function WaveX2CareerView({
             onDismissReward();
             openTraining();
           }}
+          onReviewArena={clubhouse && integrity && !disabled && !resultBusy && !pendingPlay && !problemText && !onReopen &&
+            arenaResultContinuation(state,rewardInfo) ? keyboard=>{
+              const target=arenaResultContinuation(state,rewardInfo);
+              if(!target||quickBusy.current||pendingPlay||disabled)return;
+              chooseMatchday(target.choice);
+              setPlan(target.plan);
+              setCourtSide(undefined);
+              onDismissReward();
+              goFromControl('matchday',keyboard);
+              setOpenArena(target.kind==='cup');
+            }:undefined}
           onNext={(keyboard, titleObjective) => {
             if (clubhouse && tone !== 'milestone' && next?.live) { void play(next, true); return; }
             if (titleObjective) titleObjectiveFocus.current = {keyboard, career:state.athlete.createdAtMs, seq:state.matchSeq};
