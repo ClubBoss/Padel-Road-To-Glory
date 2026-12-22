@@ -32,7 +32,7 @@ import { courtResultStage, frozenScoreSides, SetResultAction } from './courtResu
 import { earnedGameBeat, settledCourtScoreCues, type CourtPointTone } from './gameBeat';
 import { bindCourtOrientationPause } from './courtOrientation';
 import { CourtReadiness } from './courtReadiness';
-import { closureFrame, pauseForCourtSettings, resumeClosureDoneAt, settledPointHoldMs } from './pausedPointClosure';
+import { closureFrame, pauseForCourtSettings, resumeClosureDoneAt, settledPointHoldMs, closurePresentationComplete } from './pausedPointClosure';
 import { liveSetStatus } from './goldenPoint';
 import { liveServeHandoff } from './liveServeHandoff';
 import { partnerReturnedAfterMiss } from './manualPartnerReturn';
@@ -1279,12 +1279,20 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       }
       if (display.phase === 'ended' && closure) {
         const settling = closure;
-        playback.run(elapsed, paceRef.current, () => !settling.done, () => { settling.step(); return true; });
-        if (closure.done && !closureDoneAt) closureDoneAt = now;
         const clubhouseCadence = clubhouseHud && modeRef.current === 'set' && Boolean(disposable?.onFinish);
-        const hold = settledPointHoldMs(clubhouseCadence, Boolean(display.set?.fault), Boolean(display.gameBeat));
+        const context = {
+          ordinaryUnified: Boolean(clubhouseCadence && courtVenue && disposable?.unified && recorder),
+          manual: point.inputs.length > 0 || manualState().input,
+          fault: Boolean(display.set?.fault), game: Boolean(display.gameBeat), final: Boolean(display.set?.winner),
+          changeover: Boolean(display.changeover), pendingSave: Boolean(pendingCheckpoint),
+        };
+        const complete = () => closurePresentationComplete(settling, context);
+        playback.run(elapsed, paceRef.current, () => !complete(), () => { settling.step(); return true; });
+        const settled = complete();
+        if (settled && !closureDoneAt) closureDoneAt = now;
+        const hold = settledPointHoldMs(clubhouseCadence, context.fault, context.game);
         // Show the score while the ball settles, and let the current checkpoint finish before the next serve.
-        const readyForNext = !display.changeover && closure.done && !(clubhouseCadence && pendingCheckpoint) &&
+        const readyForNext = !display.changeover && settled && !(clubhouseCadence && pendingCheckpoint) &&
           (hold === 0 || now - closureDoneAt > playback.delay(hold));
         if (readyForNext && modeRef.current === 'match' && !display.matchWinner) {
           begin('reach', { match: true, keepScore: true });
