@@ -14,7 +14,7 @@ import { trialResultEnabled } from '../src/experimental/liveSettlement/verifiedT
 import { crownSeriesEnabled } from '../src/experimental/livingWorld7/postCrownSeries';
 import { describe, expect, it } from 'vitest';
 import { clubhouseLiveIntegratedRpgEnabled } from '../src/experimental/livePractice/heroMasteryV1';
-import { unifiedAlphaEnabled, techniqueMasteryEnabled } from '../src/experimental/athleteMastery9/techniqueMasteryFlag';
+import { economyPilotEnabled, unifiedAlphaEnabled, techniqueMasteryEnabled } from '../src/experimental/athleteMastery9/techniqueMasteryFlag';
 import { localCareerUrl } from './local-career-profile.mjs';
 import { sessionPaceEnabled } from '../src/experimental/waveX2/sessionPace';
 import { kitFittingEnabled } from '../src/experimental/waveX2/kitFitting';
@@ -260,6 +260,27 @@ describe('exact local career artifact preview', () => {
     combined.searchParams.delete('unifiedA6331');
     expect(unifiedAlphaEnabled(combined.pathname,combined.hostname,combined.searchParams)).toBe(false);
     const args=['--profile=full','--unified-closed-alpha'];
+    expect(cli(args).stderr).toMatch(/requires --preview/);
+    const run=cli([...args,'--preview',`--html-sha256=${exactHash}`]);
+    expect(run.status,run.stderr).toBe(0);
+    expect(run.stdout).toContain(url.href);
+  });
+
+  it('launches the isolated economy pilot only off the full standard Unified profile',()=>{
+    const url=localCareerUrl({profile:'full',unifiedAlpha:true,economyPilot:true,port:5942});
+    const {pathname,hostname,searchParams}=url;
+    expect(economyPilotEnabled(pathname,hostname,searchParams)).toBe(true);
+    expect(economyPilotEnabled(pathname,'example.com',searchParams)).toBe(false);
+    for(const k of ['economyPilot1','unifiedA6331','a633Career1','dualStamina1','inc2ladder','athletePlan1']){
+      const q=new URLSearchParams(searchParams);q.append(k,'1');
+      expect(unifiedAlphaEnabled(pathname,hostname,q)).toBe(false);
+    }
+    const partial=new URLSearchParams(searchParams);partial.delete('unifiedAlpha1');
+    expect(economyPilotEnabled(pathname,hostname,partial)).toBe(false);
+    expect(localCareerUrl({profile:'full',unifiedAlpha:true}).searchParams.has('economyPilot1')).toBe(false);
+    expect(()=>localCareerUrl({profile:'full',unifiedAlpha:true,unifiedA633:true,economyPilot:true})).toThrow();
+    expect(()=>localCareerUrl({profile:'full',economyPilot:true})).toThrow();
+    const args=['--profile=full','--unified-economy-pilot'];
     expect(cli(args).stderr).toMatch(/requires --preview/);
     const run=cli([...args,'--preview',`--html-sha256=${exactHash}`]);
     expect(run.status,run.stderr).toBe(0);

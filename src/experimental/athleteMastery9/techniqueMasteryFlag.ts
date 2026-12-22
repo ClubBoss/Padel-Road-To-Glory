@@ -1,3 +1,5 @@
+import { ECONOMY_PILOT_FLAG } from '../economyPilot/profileMarker';
+
 export const TECHNIQUE_MASTERY_DB_SUFFIX = '_ordinary_techniques_v1';
 
 export const UNIFIED_ALPHA_FLAG = 'unifiedAlpha1';
@@ -13,13 +15,19 @@ export function unifiedAlphaEnabled(path:string,host:string,q:URLSearchParams):b
        'finish','beta','living','integrity','legacies','convergence','closure','experience','quickwins','premium2','complete','grand',
       'floors','wave1','continuous','next','follow','journeys','outcomes','inc2','ux6','talent3','lifeB','gearFitting','sessionPace1',
       'living5','careerNotes4','universe4','partnership1','clubGoal1','pastSeriesCase','trialSign1','clubSeries1','clubExhibition1','careerBuild1','rpgLive1','rpgDepth1' ].every(k=>exactlyOn(q,k)) &&
+    (!q.has(ECONOMY_PILOT_FLAG) || exactlyOn(q,ECONOMY_PILOT_FLAG) &&
+      ![UNIFIED_A633_FLAG,'a633Career1','inc2ladder','athletePlan1','liveChangeover1','racketChoice1'].some(k=>q.has(k))) &&
     incompatible.every(k=>!q.has(k)) &&
     (!q.has(UNIFIED_A633_FLAG) && !q.has('a633Career1') || exactlyOn(q,UNIFIED_A633_FLAG) && exactlyOn(q,'a633Career1')) && q.getAll('inc2eco').length===1 && q.get('inc2eco')==='v2';
 }
 
+export function economyPilotEnabled(path:string,host:string,q:URLSearchParams):boolean {
+  return exactlyOn(q,ECONOMY_PILOT_FLAG) && unifiedAlphaEnabled(path,host,q);
+}
+
 export function techniqueMasteryEnabled(path:string, host:string, q:URLSearchParams):boolean {
   if (q.has(UNIFIED_ALPHA_FLAG)) return unifiedAlphaEnabled(path,host,q);
-  if (!localPlaytest(path,host) || q.has(UNIFIED_A633_FLAG)) return false;
+  if (!localPlaytest(path,host) || q.has(UNIFIED_A633_FLAG) || q.has(ECONOMY_PILOT_FLAG)) return false;
   const required = ['closedAlpha1','career8','world7','staminaCareer1','careerMastery1','techniqueMastery1'];
   const conflicting = ['flatDrive1','a633Career1','elementTraining1','equipment-mastery','outfitStyles1','outfitPacing2','dualStamina1'];
   return required.every(k => q.getAll(k).length === 1 && q.get(k) === '1') && conflicting.every(k => !q.has(k));

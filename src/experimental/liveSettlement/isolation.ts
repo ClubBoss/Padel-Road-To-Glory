@@ -1,3 +1,4 @@
+import { hasEconomyPilotMark, matchesEconomyPilotMark } from '../economyPilot/profileMarker';
 import { hasHeroMasteryMark, isCombinedRpgMark, isHeroMasteryValue, isIntegratedRpgMark, matchesHeroMasteryMark } from '../livePractice/heroMasteryV1';
 import { hasOpponentPolicyMark, matchesOpponentPolicyMark, readOpponentPolicyV1 } from '../livePractice/opponentPolicyV1';
 import { validChangeover } from './liveChangeover';
@@ -28,12 +29,14 @@ export function saveCheckpoint(kv: KV, cp: RecorderCheckpoint): boolean {
   if ((hasOpponentPolicyMark(cp) && (!readOpponentPolicyV1(cp.opponentPolicyV1) || (hasHeroMasteryMark(cp) && !isIntegratedRpgMark(cp.heroMasteryV1)) ||
       (!isCombinedRpgMark(cp.heroMasteryV1) && Object.hasOwn(cp,'changeover')) || !Array.isArray(cp.attempts))) ||
       (hasHeroMasteryMark(cp) && (!isHeroMasteryValue(cp.heroMasteryV1) || (cp.heroMasteryV1 === 2 && Object.hasOwn(cp,'changeover'))))) return false;
+  if (hasEconomyPilotMark(cp) && cp.economyPilotV1!==1) return false;
   const prior = safeGet(kv, KEYS.inProgress);
   try {
     const stored = prior && JSON.parse(prior) as RecorderCheckpoint;
     if (stored && (hasOpponentPolicyMark(stored) || hasOpponentPolicyMark(cp)) &&
         (!matchesOpponentPolicyMark(stored,cp) || stored.slot !== cp.slot || stored.setupDigest !== cp.setupDigest ||
           !Array.isArray(stored.attempts) || canonicalJson(stored.attempts) !== canonicalJson(cp.attempts.slice(0,stored.attempts.length)))) return false;
+    if (stored && !matchesEconomyPilotMark(stored,cp)) return false;
     if (stored && hasHeroMasteryMark(stored) && !matchesHeroMasteryMark(stored,cp)) return false;
   }
   catch { /* Preserve existing replacement of unreadable legacy progress. */ }
@@ -51,7 +54,7 @@ export function resumeRecorder(kv: KV, setup: SportingSetup, scale: ScaleId = DE
   if (!raw) return null;
   try {
     const cp = JSON.parse(raw) as RecorderCheckpoint & { v: number };
-    if (!matchesOpponentPolicyMark(setup,cp)) return null;
+    if (!matchesEconomyPilotMark(setup,cp) || !matchesOpponentPolicyMark(setup,cp)) return null;
     if (cp.v === 1) {
       const rec = restoreCheckpoint(cp, setup, scale);
       if (rec) return rec;
@@ -68,7 +71,7 @@ type RestoreObservation = {
 };
 export function restoreCheckpoint(cp: RecorderCheckpoint, setup: SportingSetup, scale: ScaleId = DEFAULT_SCALE,
   observation?: RestoreObservation): LiveMatchRecorder | null {
-  if (!matchesOpponentPolicyMark(setup,cp) || !validOpponentPolicySetup(setup,scale) || !validLiveRacketVariantSetup(setup,scale) || !validHeroMasterySetup(setup,scale) || !validStaminaCareerSetup(setup,scale)) return null;
+  if (!matchesEconomyPilotMark(setup,cp) || !matchesOpponentPolicyMark(setup,cp) || !validOpponentPolicySetup(setup,scale) || !validLiveRacketVariantSetup(setup,scale) || !validHeroMasterySetup(setup,scale) || !validStaminaCareerSetup(setup,scale)) return null;
   return extendCheckpoint(cp, new LiveMatchRecorder(setup, scale), observation);
 }
 
@@ -78,7 +81,7 @@ export function extendCheckpoint(cp: RecorderCheckpoint, rec: LiveMatchRecorder,
   observation?: RestoreObservation): LiveMatchRecorder | null {
   try {
     const { setup, scale } = rec;
-    if (!matchesOpponentPolicyMark(setup,cp) || (!isCombinedRpgMark(setup.heroMasteryV1) && hasOpponentPolicyMark(setup) && Object.hasOwn(cp,'changeover')) || !matchesHeroMasteryMark(setup,cp) || cp.slot !== setup.seed || cp.setupDigest !== setupDigestOf(setup, scale) || !Array.isArray(cp.attempts) || !attemptsWithinBudget(cp.attempts, isPhysicalScale(scale), LIMITS_V3)) return null;
+    if (!matchesEconomyPilotMark(setup,cp) || !matchesOpponentPolicyMark(setup,cp) || (!isCombinedRpgMark(setup.heroMasteryV1) && hasOpponentPolicyMark(setup) && Object.hasOwn(cp,'changeover')) || !matchesHeroMasteryMark(setup,cp) || cp.slot !== setup.seed || cp.setupDigest !== setupDigestOf(setup, scale) || !Array.isArray(cp.attempts) || !attemptsWithinBudget(cp.attempts, isPhysicalScale(scale), LIMITS_V3)) return null;
     const chosen = rec.checkpoint().changeover;
     if (Object.hasOwn(cp,'changeover') && !validChangeover(cp.changeover,setup,scale,cp.attempts.length)) return null;
     if (chosen && (!cp.changeover || canonicalJson(cp.changeover) !== canonicalJson(chosen))) return null;

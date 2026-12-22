@@ -89,7 +89,7 @@ export function preparedLiveSetup(s: DeltaState, rpg?: RpgState):SportingSetup|n
       const id=draft.archiveLoadout?.[slot];
       return id ? [{id,level:masteryLevel(copies.get(id)??0)}] : [];
     });
-    projected={...projected,techniqueLoadoutV1,...(kit?{unifiedAlphaV1:1 as const,unifiedKitV1:kit}:{})};
+    projected={...projected,techniqueLoadoutV1,...(kit?{unifiedAlphaV1:1 as const,unifiedKitV1:kit,...(s.archive.economyPilotV1===1?{economyPilotV1:1 as const}:{})}:{})};
   }
   const model = selectedLiveRacket(s,rpg,draft);
   if (projected && !model && s.archive.equipmentMastery && !draft.champion && (!draft.a633CareerV1 || rpg?.athleteDevelopmentV1===3) &&
@@ -106,6 +106,7 @@ export function preparedLiveSetup(s: DeltaState, rpg?: RpgState):SportingSetup|n
       return {...projected,athletes:[{...hero,effective:{power:axis('power'),agility:axis('agility'),control:axis('control')}},...others]};
     }
   }
+  if (s.archive.economyPilotV1===1 && projected?.economyPilotV1!==1) return null;
   if (!projected || !model) return projected;
   // This exact effective vector and the distinct equipment ID are part of the
   // setup digest. Quick/archive still use the original owned base family's stats.

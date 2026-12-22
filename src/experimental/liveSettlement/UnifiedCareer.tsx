@@ -1,4 +1,5 @@
-import { techniqueMasteryEnabled, TECHNIQUE_MASTERY_DB_SUFFIX, unifiedAlphaEnabled, UNIFIED_A633_FLAG, UNIFIED_ALPHA_FLAG, UNIFIED_ALPHA_DB_SUFFIX } from '../athleteMastery9/techniqueMasteryFlag';
+import { ECONOMY_PILOT_FLAG, ECONOMY_PILOT_DB_SUFFIX } from "../economyPilot/profileMarker";
+import { economyPilotEnabled, techniqueMasteryEnabled, TECHNIQUE_MASTERY_DB_SUFFIX, unifiedAlphaEnabled, UNIFIED_A633_FLAG, UNIFIED_ALPHA_FLAG, UNIFIED_ALPHA_DB_SUFFIX } from '../athleteMastery9/techniqueMasteryFlag';
 import { longAthleteEnabled, LONG_ATHLETE_DB_SUFFIX, athleteDevelopmentEnabled, ATHLETE_DEVELOPMENT_DB_SUFFIX, ATHLETE_DEVELOPMENT_FLAG } from '../athleteMastery9/athleteDevelopmentFlag';
 import { flatDrivePilotEnabled, FLAT_DRIVE_DB_SUFFIX } from '../athleteMastery9/flatDriveFlag';
 import { EquipmentMasteryPanel } from '../bplus/EquipmentMasteryPanel';
@@ -82,13 +83,14 @@ function rememberReceipt(receiptKey: string, value?: string) {
 
 export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   const q = new URLSearchParams(location.search);
-  if (q.has(UNIFIED_ALPHA_FLAG) && (!playtest || !unifiedAlphaEnabled(location.pathname,location.hostname,q)))
+  if ((q.has(UNIFIED_ALPHA_FLAG) || q.has(ECONOMY_PILOT_FLAG)) && (!playtest || !unifiedAlphaEnabled(location.pathname,location.hostname,q)))
     return <main role="alert">{q.get('lang')==='ru'?'Неверный локальный профиль Closed Alpha. Сохранение не открыто.':'Invalid local Closed Alpha profile. No save was opened.'}</main>;
   return <UnifiedCareerProfile playtest={playtest} />;
 }
 
 function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
   const [unifiedAlpha] = useState(()=>unifiedAlphaEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)));
+  const [economyPilot] = useState(()=>economyPilotEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)));
   const [finishEnabled] = useState(() => playtest && new URLSearchParams(location.search).get('finish') === '1');
   const [beta] = useState(() => finishEnabled && new URLSearchParams(location.search).get('beta') === '1');
   const [living] = useState(() => isLivingCareer(beta, new URLSearchParams(location.search)));
@@ -154,7 +156,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
   const [athleteDevelopment] = useState(() => techniqueMastery &&
     athleteDevelopmentEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)));
   const [longAthlete] = useState(() => athleteDevelopment && longAthleteEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)));
-  const db = baseDb + (unifiedAlpha ? UNIFIED_ALPHA_DB_SUFFIX : ((elementTraining ? ELEMENT_TRAINING_DB_SUFFIX : '') + (equipmentMastery ? EQUIPMENT_MASTERY_DB_SUFFIX : '') + (outfitStyles ? OUTFIT_STYLES_DB_SUFFIX : '') + (outfitPacing ? OUTFIT_PACING_DB_SUFFIX : '') + (flatDrivePilot ? FLAT_DRIVE_DB_SUFFIX : '') + (techniqueMastery ? TECHNIQUE_MASTERY_DB_SUFFIX : '') + (longAthlete ? LONG_ATHLETE_DB_SUFFIX : athleteDevelopment ? ATHLETE_DEVELOPMENT_DB_SUFFIX : '')));
+  const db = baseDb + (unifiedAlpha ? UNIFIED_ALPHA_DB_SUFFIX + (economyPilot ? ECONOMY_PILOT_DB_SUFFIX : "") : ((elementTraining ? ELEMENT_TRAINING_DB_SUFFIX : '') + (equipmentMastery ? EQUIPMENT_MASTERY_DB_SUFFIX : '') + (outfitStyles ? OUTFIT_STYLES_DB_SUFFIX : '') + (outfitPacing ? OUTFIT_PACING_DB_SUFFIX : '') + (flatDrivePilot ? FLAT_DRIVE_DB_SUFFIX : '') + (techniqueMastery ? TECHNIQUE_MASTERY_DB_SUFFIX : '') + (longAthlete ? LONG_ATHLETE_DB_SUFFIX : athleteDevelopment ? ATHLETE_DEVELOPMENT_DB_SUFFIX : '')));
   const receiptKey = db + ':pending-receipt';
   const [sessionPace] = useState(() => {
     const route = new URLSearchParams(location.search);
@@ -167,7 +169,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
   const [signedTrial] = useState(() => !liveChangeover && finishEnabled && inc2V2 &&
     clubhouseUxEnabled(location.pathname,new URLSearchParams(location.search),playtest) &&
     trialResultEnabled(location.pathname,location.search));
-  const [career] = useState(() => new CandidateCareer(new IdbAuthority(db), convergence, closure, inc2 ? incExtension(inc2Ladder(), inc2V2 ? 2 : 1) : undefined, talent3 && inc2V2, athletePlan, { crownSeries: clubSeries, liveChangeover, signedTrial, heroMasteryV1, rivalPlacementV1, racketChoiceV1, integratedRpgV1, integratedDepthPilot, staminaCareer, crownMastery, a633Career, elementTrainingV1:elementTraining,equipmentMastery,outfitStyles,outfitPacing,flatDrivePilot,techniqueMastery,athleteDevelopment:unifiedAlpha?3:longAthlete?2:athleteDevelopment }));
+  const [career] = useState(() => new CandidateCareer(new IdbAuthority(db), convergence, closure, inc2 ? incExtension(inc2Ladder(), inc2V2 ? 2 : 1, economyPilot) : undefined, talent3 && inc2V2, athletePlan, { crownSeries: clubSeries, liveChangeover, signedTrial, heroMasteryV1, rivalPlacementV1, racketChoiceV1, integratedRpgV1, integratedDepthPilot, staminaCareer, crownMastery, a633Career, elementTrainingV1:elementTraining,equipmentMastery,outfitStyles,outfitPacing,flatDrivePilot,techniqueMastery,athleteDevelopment:unifiedAlpha?3:longAthlete?2:athleteDevelopment,economyPilot }));
   const [snapshot, setSnapshot] = useState<CandidateSnapshot>();
   // The view projects committed snapshots. Only the current authority revision can issue a write.
   const latest = useRef<CandidateSnapshot | undefined>(undefined);
@@ -636,6 +638,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
   normalRoute.delete('staminaCareer1');
   normalRoute.delete(A633_CAREER_FLAG);
   normalRoute.delete(UNIFIED_A633_FLAG);
+  normalRoute.delete(ECONOMY_PILOT_FLAG);
   normalRoute.delete(CROWN_MASTERY_FLAG);
   normalRoute.delete(ELEMENT_TRAINING_FLAG);
   normalRoute.delete(ATHLETE_DEVELOPMENT_FLAG);
@@ -669,7 +672,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
           {' '}<a href={normalCareerHref}>{t('Back to normal career','К обычной карьере')}</a>
         </aside>}
         {crownMastery && <aside role="note" className="cgx-diagnostic-strip" data-testid="crown-mastery-profile">
-          {unifiedAlpha ? a633Career ? t('Unified A633 challenger · preparation, movement and angle risk with the same equipment and techniques. Separate local career.', 'Пилот Unified A633 · подготовка, движение и риск угла вместе с экипировкой и приёмами. Отдельная локальная карьера.') : t('Unified Closed Alpha · equipment, techniques and long athlete development share this separate local career.', 'Единая Closed Alpha · экипировка, приёмы и долгое развитие в одной отдельной локальной карьере.') : athleteDevelopment ? t('Athlete Development challenger · techniques and earned training after level 8 · separate local career. Your usual save is unchanged.',
+          {economyPilot ? t('Economy Pilot v1 · experimental Home, sponsorship and earned PP. Separate local career; the current economy is unchanged.', 'Экономический пилот v1 · экспериментальный дом, спонсорство и заработанные PP. Отдельная локальная карьера; текущая экономика не изменена.') : unifiedAlpha ? a633Career ? t('Unified A633 challenger · preparation, movement and angle risk with the same equipment and techniques. Separate local career.', 'Пилот Unified A633 · подготовка, движение и риск угла вместе с экипировкой и приёмами. Отдельная локальная карьера.') : t('Unified Closed Alpha · equipment, techniques and long athlete development share this separate local career.', 'Единая Closed Alpha · экипировка, приёмы и долгое развитие в одной отдельной локальной карьере.') : athleteDevelopment ? t('Athlete Development challenger · techniques and earned training after level 8 · separate local career. Your usual save is unchanged.',
              'Испытание «Развитие атлета» · приёмы и заработанные тренировки после 8 уровня · отдельная локальная карьера. Обычное сохранение не затронуто.')
            : elementTraining ? t('Element training after level cap · separate local career. Your usual save is unchanged.',
              'Тренировка стихий после максимального уровня · отдельная локальная карьера. Обычное сохранение не затронуто.')

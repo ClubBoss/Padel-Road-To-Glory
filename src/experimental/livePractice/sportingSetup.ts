@@ -54,7 +54,10 @@ export interface SetupAthlete {
   /** Permanent plus additive gear, one triple. Never add slot bonuses again. */
   readonly effective: Readonly<PrimaryAxes>;
 }
+import { hasEconomyPilotMark } from "../economyPilot/profileMarker";
+
 export interface SportingSetup {
+  readonly economyPilotV1?: 1;
   readonly courtSideV1?: 'left' | 'right';
   readonly racketVariantV1?: LiveRacketVariantV1;
   readonly staminaCareerV1?: 1;
@@ -152,6 +155,7 @@ export const hasUnifiedAlphaMark = (value: unknown): boolean =>
   Boolean(value && typeof value === 'object' && Object.hasOwn(value,'unifiedAlphaV1'));
 
 export function validTechniqueCareerSetup(setup: SportingSetup, scale: ScaleId): boolean {
+  if (hasEconomyPilotMark(setup) && (setup.economyPilotV1!==1 || setup.unifiedAlphaV1!==1 || hasA633CareerMark(setup) || !hasTechniqueLoadoutV1(setup))) return false;
   const kit = setup.unifiedKitV1;
   if (hasUnifiedAlphaMark(setup)) {
     if (setup.unifiedAlphaV1!==1 || !hasTechniqueLoadoutV1(setup) ||

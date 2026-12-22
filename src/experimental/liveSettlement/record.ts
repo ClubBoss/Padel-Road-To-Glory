@@ -197,7 +197,7 @@ export const setupDigestOf = (setup: SportingSetup, scale: ScaleId) => digestOf(
 const matchIdOf = (setupDigest: string, attempts: readonly AttemptRecord[], outcome: LiveOutcome, changeover?: LiveChangeover) =>
   digestOf({ setupDigest, attempts, outcome, ...(changeover ? {changeover} : {}) });
 
-export interface RecorderCheckpoint { readonly opponentPolicyV1?: OpponentPolicyV1; readonly heroMasteryV1?: HeroMasteryV1; readonly slot: string; readonly setupDigest: string; readonly attempts: readonly AttemptRecord[]; readonly changeover?: LiveChangeover }
+export interface RecorderCheckpoint { readonly economyPilotV1?: 1; readonly opponentPolicyV1?: OpponentPolicyV1; readonly heroMasteryV1?: HeroMasteryV1; readonly slot: string; readonly setupDigest: string; readonly attempts: readonly AttemptRecord[]; readonly changeover?: LiveChangeover }
 
 /**
  * What the UI (or a test driver) calls. It does not play points; it hands out the next serve, accepts the finished
@@ -290,7 +290,7 @@ export class LiveMatchRecorder {
     return this.finished;
   }
 
-  checkpoint(): RecorderCheckpoint { return { ...(this.setup.opponentPolicyV1 ? {opponentPolicyV1:this.setup.opponentPolicyV1} : {}),
+  checkpoint(): RecorderCheckpoint { return { ...(this.setup.economyPilotV1===1 ? {economyPilotV1:1 as const} : {}), ...(this.setup.opponentPolicyV1 ? {opponentPolicyV1:this.setup.opponentPolicyV1} : {}),
     ...(isHeroMasteryValue(this.setup.heroMasteryV1) ? {heroMasteryV1:this.setup.heroMasteryV1} : {}), slot: this.slot, setupDigest: setupDigestOf(this.setup, this.scale), attempts: this.attempts.map(a => ({ ...a })), ...(this.chosen ? {changeover:this.chosen} : {}) }; }
 
   build(): LiveMatchRecord {
@@ -344,7 +344,7 @@ export function checkRecordShape(raw: unknown): VerifyResult | LiveMatchRecord {
       hasLiveRacketVariantV1(r) || !validLiveRacketVariantSetup(r.setup,r.scale) ||
       (!isCombinedRpgMark(r.setup.heroMasteryV1) && hasLiveRacketVariantV1(r.setup) && r.version !== LIVE_RECORD_VERSION))
     return reject('unsupported_version',undefined,true);
-  if ((Object.hasOwn(r,'unifiedAlphaV1') || Object.hasOwn(r,'unifiedKitV1')) || hasTechniqueLoadoutV1(r) || hasFlatDrivePilotMark(r) || hasA633CareerMark(r) || hasStaminaCareerMark(r) || !validStaminaCareerSetup(r.setup,r.scale)) return reject('unsupported_version',undefined,true);
+  if (Object.hasOwn(r,'economyPilotV1') || (Object.hasOwn(r,'unifiedAlphaV1') || Object.hasOwn(r,'unifiedKitV1')) || hasTechniqueLoadoutV1(r) || hasFlatDrivePilotMark(r) || hasA633CareerMark(r) || hasStaminaCareerMark(r) || !validStaminaCareerSetup(r.setup,r.scale)) return reject('unsupported_version',undefined,true);
   const techniquesPilot = hasTechniqueLoadoutV1(r.setup);
   const flatDrivePilot = r.setup.flatDrivePilotV1 === 1;
   const a633Career = r.setup.a633CareerV1 === 1;
