@@ -268,8 +268,15 @@ export function castBankFromPack(pack: PadelSpritePack, baseBank: CastVisualProf
   }
 }
 
-export function castNameplateAccent(actor: Pick<PresentationActorState, 'displayName' | 'team' | 'id' | 'isHero'>): string {
+/** Three already-authored garment tints, with distinct slot silhouettes. This
+ * describes an anonymous fictional player's sporting style, not named likeness. */
+export function resolveGeneratedCastVisualProfile(style:'power'|'agility'|'control',slotId:string):CastVisualProfile {
+  const source=style==='power'?CAST_PROFILES.rafa!:style==='agility'?CAST_PROFILES.lina!:CAST_PROFILES.sofia!;
+  return {...source,key:`generated-${style}-${slotId==='mia'?'a':'b'}`,baseBank:slotId==='mia'?'mia':'leo'};
+}
+export function castNameplateAccent(actor: Pick<PresentationActorState, 'displayName' | 'team' | 'id' | 'isHero'|'generatedCast'>): string {
   if (actor.isHero) return 'rgba(244, 200, 122, 0.92)';
+  if(actor.generatedCast&&actor.team==='far')return resolveGeneratedCastVisualProfile(actor.generatedCast.style,actor.id).accentColor;
   return resolveCastVisualProfile(actor.displayName, actor.team, actor.id).accentColor;
 }
 

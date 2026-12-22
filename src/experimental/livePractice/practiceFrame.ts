@@ -3,6 +3,7 @@ import { DEFAULT_HERO_EQUIPMENT, DEFAULT_PARTNER_EQUIPMENT, DEFAULT_RIVAL_EQUIPM
 import type { LiveAthleteIdentity } from './liveAthleteIdentity';
 import type { MatchRenderFrame } from '../integratedMatch/PadelMatchRenderer';
 import { resolveIdentityActionBank, type PadelSpritePack } from '../integratedMatch/spriteAtlas';
+import {castBankFromPack,resolveGeneratedCastVisualProfile} from '../integratedMatch/castIdentity';
 import { resolveRegionalIdentity } from '../integratedMatch/regionalSprites';
 import { strokeRecovery } from '../integratedMatch/strokeExpression';
 import { advanceBall } from './ball';
@@ -85,7 +86,7 @@ export function predictPath(point: PracticePoint): Array<{ x: number; y: number;
 
 export function practiceFrame(point: PracticePoint, pointIndex: number, pack: PadelSpritePack,
   contacts: readonly ContactEvent[], locale: keyof typeof NAMES,
-  loco: ReadonlyMap<string, Locomotion>, trail: ReadonlyArray<{ x: number; y: number; z: number }> = [], guide: BallGuide = 'landing', exhibition?: { names?: Record<keyof typeof NAMES.en, string>; equipment: EquipmentLoadout },
+  loco: ReadonlyMap<string, Locomotion>, trail: ReadonlyArray<{ x: number; y: number; z: number }> = [], guide: BallGuide = 'landing', exhibition?: { names?: Record<keyof typeof NAMES.en, string>; equipment: EquipmentLoadout; generatedCast?:Readonly<{style:'power'|'agility'|'control'}> },
   visualMode?: MatchRenderFrame['visualMode'], lockWindup = false, reducedMotion = false, experience = false, continuousCourt = false, clubhousePresentation = false, ordinaryCourtFx = false, athleteIdentity?: LiveAthleteIdentity): MatchRenderFrame {
   const enhanced = Boolean(visualMode);
   const premium = visualMode === 'premium-v1';
@@ -171,7 +172,8 @@ export function practiceFrame(point: PracticePoint, pointIndex: number, pack: Pa
       const equipment = hero ? exhibition?.equipment ?? DEFAULT_HERO_EQUIPMENT :
         actor.team === 'near' ? DEFAULT_PARTNER_EQUIPMENT : DEFAULT_RIVAL_EQUIPMENT;
       const displayName = (hero ? athleteIdentity?.name : undefined) ?? exhibition?.names?.[actor.id] ?? NAMES[locale][actor.id];
-      const appearance = exhibition?.names ? resolveNativeActorIdentity(displayName, hero, actor.team) : { identity: actor.id, supported: true };
+      const generatedCast=actor.team==='far'?exhibition?.generatedCast:undefined;
+      const appearance = generatedCast?{identity:'unknown' as const,supported:false}:exhibition?.names ? resolveNativeActorIdentity(displayName, hero, actor.team) : { identity: actor.id, supported: true };
       const motion = loco.get(actor.id)!;
       // The kernel logs serve as a forehand stroke plus a separate serve event.
       // Select the underhand animation from the actual scheduled serving actor.
@@ -190,11 +192,11 @@ export function practiceFrame(point: PracticePoint, pointIndex: number, pack: Pa
       let crouchPx = 0;
       if (actor.stroke) {
         const { start, impact, end } = actor.stroke;
-        const regionalId = !hero && actor.team === 'far' ? resolveRegionalIdentity(displayName) : undefined;
+        const regionalId = !generatedCast && !hero && actor.team === 'far' ? resolveRegionalIdentity(displayName) : undefined;
         const regionalBank = regionalId ? pack.regional?.[regionalId] : undefined;
         const { bank } = regionalBank
           ? { bank: regionalBank }
-          : resolveIdentityActionBank(pack, appearance.identity, actor.team, equipment.jersey, equipment.wristband);
+          : generatedCast?{bank:castBankFromPack(pack,resolveGeneratedCastVisualProfile(generatedCast.style,actor.id).baseBank)}:resolveIdentityActionBank(pack, appearance.identity, actor.team, equipment.jersey, equipment.wristband);
         const cp = bank[action].contactProgress;
         actionProgress = point.tick <= impact
           ? cp * Math.max(0, point.tick - start) / Math.max(1, impact - start)
@@ -222,12 +224,12 @@ export function practiceFrame(point: PracticePoint, pointIndex: number, pack: Pa
           crouchPx = load * 2.5;
         }
       } else if (preparing) {
-        const { bank } = resolveIdentityActionBank(pack, appearance.identity, actor.team, equipment.jersey, equipment.wristband);
+        const { bank } = generatedCast?{bank:castBankFromPack(pack,resolveGeneratedCastVisualProfile(generatedCast.style,actor.id).baseBank)}:resolveIdentityActionBank(pack, appearance.identity, actor.team, equipment.jersey, equipment.wristband);
         actionProgress = bank[action].contactProgress * 0.75 * (actor.preparation ?? 0);
         if (enhanced) crouchPx = Math.min(2.2, (actor.preparation ?? 0) * 2.2);
       }
       return {
-        id: actor.id, identity: appearance.identity, identitySupported: appearance.supported, isHero: hero, displayName,
+        id: actor.id, identity: appearance.identity, identitySupported: appearance.supported, isHero: hero, displayName,...(generatedCast?{generatedCast}:{}),
         ...(hero && athleteIdentity?.name ? { customizedHeroName: true as const } : {}),
         ...(hero && athleteIdentity?.kitColor && athleteIdentity.kitColor !== 'original' ? { heroKitColor: athleteIdentity.kitColor } : {}),
         team: actor.team, handedness: 'right', position: { mode: 'world-3d', x: actor.x, z: actor.z, jumpY: 0 },

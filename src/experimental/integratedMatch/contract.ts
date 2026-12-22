@@ -88,6 +88,8 @@ export interface PresentationActorState {
   readonly id: string;
   readonly identity: AthleteIdentityId;
   readonly identitySupported: boolean;
+  /** Generic authored sprite banks dressed by actual generated sporting style, never a named likeness. */
+  readonly generatedCast?:Readonly<{style:'power'|'agility'|'control'}>;
   readonly isHero: boolean;
   /** Cosmetic only. The earned equipment and authored motion bank do not change. */
   readonly customizedHeroName?: true;
@@ -255,6 +257,8 @@ export interface RenderedContactTelemetry {
   readonly actorId: string;
   readonly identity: AthleteIdentityId;
   readonly identitySupported: boolean;
+  /** Generic authored sprite banks dressed by actual generated sporting style, never a named likeness. */
+  readonly generatedCast?:Readonly<{style:'power'|'agility'|'control'}>;
   readonly action: AthleteActionKind;
   readonly poseStatus: PoseCoverageStatus;
   readonly measurementOrigin: ContactMeasurementOrigin;

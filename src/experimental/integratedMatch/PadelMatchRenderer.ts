@@ -8,7 +8,7 @@ import { serviceMarkerStrokes } from './readyServiceMarker';
 import { resolveVenueAtmosphere, serviceBoxCorners, type CourtVenueSpec } from './venueAtmosphere';
 import { renderVisualWorldCourtSurround } from '../visualWorld/courtVenueSurrounds';
 import { unifiedAlphaVisualWorldEnabled } from '../visualWorld/visualWorldAssets';
-import { castBankFromPack, castNameplateAccent, compactHeroNameplate, getCastTintedSprite, heroKitTint, resolveCastVisualProfile, type CastVisualProfile } from './castIdentity';
+import { castBankFromPack, castNameplateAccent, compactHeroNameplate, getCastTintedSprite, heroKitTint, resolveCastVisualProfile, resolveGeneratedCastVisualProfile, type CastVisualProfile } from './castIdentity';
 import { resolveRegionalIdentity } from './regionalSprites';
 import {
   COURT_WORLD,
@@ -440,7 +440,7 @@ export class PadelMatchRenderer {
     for (const actor of labelOrder) {
       const drawn = layouts.find((l) => l.actor.id === actor.id);
       const foot = drawn?.foot ?? this.projectActorFoot(actor, stage, framing);
-      const regionalId = regionalPlateClear && actor.team === 'far' ? resolveRegionalIdentity(actor.displayName) : undefined;
+      const regionalId = regionalPlateClear && actor.team === 'far' && !actor.generatedCast ? resolveRegionalIdentity(actor.displayName) : undefined;
       const flightCutout = (ordinaryPlateClear || (regionalId && pack?.regional?.[regionalId])) ? ballOutline : undefined;
       this.renderTurfNameplate(ctx, actor, foot, stage, options.locale ?? 'en', frame.visualMode === 'premium-v1', plates, clearBallPlate, Boolean(options.ballNameplateCutout), ballOutline,
         frame.lastHitterId === actor.id, Boolean(frame.ordinaryCourtFx && frame.readyServer?.server === actor.id), Boolean(frame.ordinaryCourtFx), flightCutout,
@@ -859,10 +859,10 @@ export class PadelMatchRenderer {
     if (!pack?.ready) return null;
 
     const cal = getCourtCalibration(framing);
-    const regionalId = !actor.isHero && actor.team === 'far' ? resolveRegionalIdentity(actor.displayName) : undefined;
+    const regionalId = !actor.isHero && actor.team === 'far' && !actor.generatedCast ? resolveRegionalIdentity(actor.displayName) : undefined;
     const regionalBank = regionalId ? pack.regional?.[regionalId] : undefined;
     const castProfile = !regionalBank && frame.ordinaryCourtFx && !actor.isHero && actor.identity === 'unknown'
-      ? resolveCastVisualProfile(actor.displayName, actor.team, actor.id)
+      ? (actor.generatedCast&&actor.team==='far'?resolveGeneratedCastVisualProfile(actor.generatedCast.style,actor.id):resolveCastVisualProfile(actor.displayName, actor.team, actor.id))
       : undefined;
     const resolvedBank = regionalBank
       ? { bank: regionalBank, supportedIdentity: true }

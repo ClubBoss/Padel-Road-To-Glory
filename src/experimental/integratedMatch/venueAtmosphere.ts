@@ -6,6 +6,8 @@ export interface CourtVenueSpec {
   readonly frontierIndex: number;
   readonly champion?: boolean;
   readonly arenaEvent?: VenueArenaEvent;
+  /** Visual-only lighting variant of the actual final-club venue. */
+  readonly rankedStage?:'national'|'world';
 }
 
 export interface VenueAtmospherePalette {
@@ -127,6 +129,10 @@ const ARENA_LABELS = {
 export function resolveVenueAtmosphere(venue?: CourtVenueSpec): VenueAtmospherePalette {
   const index = Math.max(0, Math.min(VENUE_PALETTES.length - 1, venue?.frontierIndex ?? 0));
   const base = VENUE_PALETTES[index]!;
+  if(index===3&&venue?.rankedStage==='national')return {...base,backdropFill:'#0d1b26',lampInner:'188, 242, 252',lampMid:'117, 205, 229',
+    lampOuter:'67, 142, 176',perimeterWash:'rgba(31, 93, 120, 0.15)',netPostAccent:'rgba(156, 230, 237, 0.90)',glazeLine:'rgba(201, 241, 245, 0.34)'};
+  if(index===3&&venue?.rankedStage==='world')return {...base,backdropFill:'#141324',lampInner:'255, 238, 174',lampMid:'225, 193, 155',
+    perimeterWash:'rgba(88, 62, 119, 0.17)',netPostAccent:'rgba(255, 220, 126, 0.94)',glazeLine:'rgba(255, 231, 170, 0.34)'};
   if (!venue?.champion && !venue?.arenaEvent) return base;
   return {
     ...base,
