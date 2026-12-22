@@ -17,9 +17,9 @@ export function WorldChallengeCard({state,t,disabled,onPrepare}:{state:DeltaStat
     const trait=d23RivalProfileBrief(p.rival,t);
     return <button className="x2-btn is-quiet" type="button" key={p.pairId} data-testid="world-challenge-choice"
       disabled={disabled} onClick={e=>onPrepare(p,e.detail===0)}
-      style={{display:'block',width:'100%',minHeight:44,textAlign:'left',marginTop:6}}>
+      style={{display:'block',width:'100%',minHeight:44,height:'auto',whiteSpace:'normal',overflowWrap:'anywhere',textAlign:'left',marginTop:6,paddingBlock:8}}>
       <strong>{p.rival}</strong>{rank>0&&<small> · {t('Projected No.','Модельное место')} {rank}</small>}
-      {trait&&<small style={{display:'block'}}>{trait}</small>}
+      {trait&&<small style={{display:'block',whiteSpace:'normal',textTransform:'none',letterSpacing:'normal',lineHeight:1.35,marginBlock:4}}>{trait}</small>}
       <small>{t('Prepare Live set','Подготовить сет Live')}</small>
     </button>;
   };
