@@ -307,8 +307,10 @@ it('carries the verified opening on the optional Home Training and decline path,
   const host = readFileSync(new URL('./WaveX2CareerView.tsx', import.meta.url), 'utf8');
   // The existing deliberate decline returns the exact still-valid kept review.
   expect(host).toMatch(/practiceReturn === preparation && preparedIntent\?\.rivalName === practiceReturn\.rival && developmentMatch\?\.mode === 'live'/);
-  expect(host).toMatch(/onTrain=\{\(\) => \{[^}]*?const target = prepareFromResult\(true, contextualDrill\);[\s\S]*?setPracticeReturn\(contextualDrill && target\?\.development === 'live' && !target\.champion \? target : undefined\)/);
-  expect(host).toMatch(/onRematch=\{crownLiveLoss \? crownLiveRematch \? reviewCrownLiveRematch : undefined : rematch \? \(\) => \{[\s\S]*?void \(!\(matchIntent\(state\)\?\.live\) \? quick\(rematch, clubhouse\) : play\(rematch, clubhouse\)\);/);
+  const training=host.slice(host.indexOf('onTrain={() => {'),host.indexOf('veteranProgress={resultVeteranProgress}'));
+  expect(training).toMatch(/if\(rankedResult\)\{[\s\S]*?setPracticeReturn\(undefined\);[\s\S]*?openTraining\(\);\s*return;/);
+  expect(training).toMatch(/const target = prepareFromResult\(true, contextualDrill\);[\s\S]*?setPracticeReturn\(contextualDrill && target\?\.development === 'live' && !target\.champion \? target : undefined\)/);
+  expect(host).toMatch(/onRematch=\{rankedResult \? undefined : crownLiveLoss \? crownLiveRematch \? reviewCrownLiveRematch : undefined : rematch \? \(\) => \{[\s\S]*?void \(!\(matchIntent\(state\)\?\.live\) \? quick\(rematch, clubhouse\) : play\(rematch, clubhouse\)\);/);
   expect(host).toMatch(/reviewOpening && !optedInToLocalSetup\.current && !choice && !preparedIntent && plan === 'balanced' && !courtSide/);
 
   // Controlled settled-fact fixture, not a newly earned game, browser journey or replay result.
