@@ -147,7 +147,7 @@ export function LivingCareerHeader({
   );
 }
 
-export function LivingCareerLadder({ state, ru, t, chronicle = false, onOpenChapter, learnedTechnique, onReviewTechnique, clubMap = false, intent, disabled = false, onGoPlay, onResumeOrdinaryLive }: {
+export function LivingCareerLadder({ state, ru, t, chronicle = false, onOpenChapter, learnedTechnique, onReviewTechnique, clubMap = false, intent, disabled = false, onOpenMatchday, onResumeOrdinaryLive }: {
   state: DeltaState; ru: boolean; t: T; chronicle?: boolean;
   onOpenChapter?: (chapter: number, opener: HTMLButtonElement) => void;
   clubMap?: boolean;
@@ -155,7 +155,7 @@ export function LivingCareerLadder({ state, ru, t, chronicle = false, onOpenChap
   onReviewTechnique?: (keyboard: boolean) => void;
   intent?: NextMatch | null;
   disabled?: boolean;
-  onGoPlay?: (keyboard?: boolean) => void;
+  onOpenMatchday?: (keyboard?: boolean) => void;
   onResumeOrdinaryLive?: () => void;
 }) {
   const showClubGoal = clubMap && typeof window !== 'undefined' && careerLifeEnabled(window.location);
@@ -244,13 +244,13 @@ export function LivingCareerLadder({ state, ru, t, chronicle = false, onOpenChap
                       <strong>{activeNextRival}</strong>
                     </div>
                   </div>
-                  {(activeResumeLive || onGoPlay) && (
+                  {(activeResumeLive || onOpenMatchday) && (
                     <button
                       type="button"
                       className="x2-btn is-small"
                       disabled={disabled}
                       data-testid="r7-circuit-play-next"
-                      onClick={event => activeResumeLive ? activeResumeLive() : onGoPlay?.(event.detail === 0)}
+                      onClick={event => activeResumeLive ? activeResumeLive() : onOpenMatchday?.(event.detail === 0)}
                     >
                       {activeResumeLive ? t('Resume', 'Продолжить') : t('Matchday', 'К матчу')} <ArrowRight size={14} aria-hidden="true" />
                     </button>

@@ -2964,6 +2964,7 @@ export function WaveX2CareerView({
               canPlayLive && (checkpoint?.attempts.length ?? 0) > 0 &&
               !finished && !disabled && !pendingPlay && !modal && !onReopen && !problemText && !liveCheckpointProblem
                 ? () => onStartLive() : undefined}
+            onOpenMatchday={openMatchday}
             onGoPlay={keyboard => {
               if (!playtest) go('home');
               else if (clubhouse && living && mayNavigateJournal &&

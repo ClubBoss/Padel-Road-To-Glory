@@ -58,7 +58,7 @@ describe('Road to 7.0 — Premium Game Experience visual layer', () => {
     expect(intent?.rivalName).toBeTruthy();
 
     const en = renderToStaticMarkup(
-      <LivingCareerLadder state={state} ru={false} t={tEn} clubMap chronicle intent={intent} onGoPlay={noop} />,
+      <LivingCareerLadder state={state} ru={false} t={tEn} clubMap chronicle intent={intent} onOpenMatchday={noop} />,
     );
     expect(en).toContain('data-testid="r7-circuit-next-match"');
     expect(en).toContain('data-testid="r7-circuit-play-next"');
@@ -70,7 +70,7 @@ describe('Road to 7.0 — Premium Game Experience visual layer', () => {
     expect(en).not.toContain('matchday-coastal-masters.webp');
 
     const ru = renderToStaticMarkup(
-      <LivingCareerLadder state={state} ru t={tRu} clubMap chronicle intent={intent} onGoPlay={noop} />,
+      <LivingCareerLadder state={state} ru t={tRu} clubMap chronicle intent={intent} onOpenMatchday={noop} />,
     );
     expect(ru).toContain('Вы здесь');
     expect(ru).toContain('Следующий матч');
@@ -78,7 +78,7 @@ describe('Road to 7.0 — Premium Game Experience visual layer', () => {
     // Legacy profile must not inject Road 7 circuit extras
     stubLocation(localCareerUrl({ profile: 'full', closedAlpha: true, staminaCareer: true, careerMastery: true }));
     const legacyHtml = renderToStaticMarkup(
-      <LivingCareerLadder state={state} ru={false} t={tEn} clubMap chronicle intent={intent} onGoPlay={noop} />,
+      <LivingCareerLadder state={state} ru={false} t={tEn} clubMap chronicle intent={intent} onOpenMatchday={noop} />,
     );
     expect(legacyHtml).not.toContain('r7-circuit-next-match');
     expect(legacyHtml).not.toContain('trophy-club-0.webp');
