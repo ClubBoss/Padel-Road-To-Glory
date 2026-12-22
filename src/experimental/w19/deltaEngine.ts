@@ -268,6 +268,7 @@ interface DeltaEncounter {
   athleteAxes: PrimaryAxes;
 }
 export interface DeltaMatchDraft extends DeltaEncounter {
+  readonly rankedEventV1?:import("../longTerm/rankedEventMark").RankedEventMark;
   /** Live-only formation, never the canonical side-fit input. Omitted from legacy drafts. */
   readonly courtSideV1?: 'left' | 'right';
   /** Optional D23 Live-only hero execution. Never part of Quick. */
