@@ -4,6 +4,7 @@
  * Unlike the offline shadow, actual purchased trainers, gear and redeemed PP
  * feed back into the next matched-policy sporting encounter.
  */
+import { bestCollectionTier } from '../../src/experimental/bplus/collectionPlan';
 import { wingQuote } from '../../src/experimental/incrementalV02/state';
 import { peakMastery } from '../../src/experimental/peakMastery/peakMastery';
 import assert from 'node:assert/strict';
@@ -37,7 +38,7 @@ const PLANS=['balanced','net_pressure','patient_defense'] as const;
 const total=(v:Record<string,number>)=>Object.values(v).reduce((a,b)=>a+b,0);
 export type SnapshotCallback=(save:IncSave,n:number,authority:MemoryAuthority)=>Promise<void>|void;
 
-export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=300,policy:TourPolicy='mixed',callback?:SnapshotCallback,marks:readonly number[]=[],share=.6){
+export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=300,policy:TourPolicy='mixed',callback?:SnapshotCallback,marks:readonly number[]=[],share=.6,cases:'top'|'collector'='top'){
  const ext=incExtension('phase2-200',2,pilot);
  let save=(await newGame(new MemoryAuthority(),pilot).open(seed)).save as IncSave;
  let attemptsInTour=0,tourStarts=0,drills=0,maxBank=0,passiveCollected=0,eligibleRpgXp=0;
@@ -117,7 +118,8 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
    if(settled.archive!.eligibleSets!>d.archive!.eligibleSets!)eligibleRpgXp+=won?12:10;
    rpg=creditSet(rpg,{id:'quick:'+n,won});assert.equal(creditSet(rpg,{id:'quick:'+n,won}),rpg);
    d=settled;
-   const tier=archiveTier(d.cleared);
+   // 'collector': after the Crown, buy the already-open Sport case tier most likely to add a new model per PP.
+   const tier=cases==='collector'&&d.cleared===4?bestCollectionTier(d)?.tier??archiveTier(d.cleared):archiveTier(d.cleared);
    if(archivePurchaseAllowed(d,tier,{kind:'sport'},d.archive!.revision))d=buyArchiveCase(d,tier,{kind:'sport'},d.archive!.revision);
    const value=(id:Parameters<typeof archiveModel>[0])=>Object.values(archiveModel(id).bonus).reduce((a,b)=>a+b,0);
    for(const id of d.archive!.owned){const worn=d.archive!.equipped[archiveModel(id).slot];if(!worn||value(id)>value(worn))d=equipArchiveModel(d,id,d.archive!.revision);}

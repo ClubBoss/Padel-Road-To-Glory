@@ -1,0 +1,82 @@
+import {
+  ARCHIVE_GRADES, ARCHIVE_MODELS, ARCHIVE_SLOTS, ARCHIVE_TIERS, archivePrice, archiveTier, LEGENDARY_GUARANTEE, legendaryDryCases,
+  type ArchiveProgress, type ArchiveSlot, type ArchiveTier,
+} from './archive';
+import type { DeltaState } from '../w19/deltaEngine';
+
+/**
+ * Collection planning for the RPG & Incremental 3.0 TEST: read-only facts about the case tiers the player may
+ * already buy. Lower-tier Sport cases have always been lawful after a title; this only shows what each one can
+ * still add. Nothing here draws, prices, grants or changes a rule.
+ */
+export type TierPlan = Readonly<{
+  tier: ArchiveTier;
+  price: number;
+  owned: number;
+  total: number;
+  /** Lower bound on the chance, in whole percent, that a Sport case's first draw is a model you don't own. */
+  newChance: number;
+  /** Slots with no model of this tier yet (the Basic collection of this tier). */
+  basicMissing: readonly ArchiveSlot[];
+}>;
+
+const GRADE_ODDS = (tier: ArchiveTier) => tier < 3
+  ? { common: 80, rare: 19, epic: 1, legendary: 0 } : { common: 79, rare: 19, epic: 1, legendary: 1 };
+
+/** Exact enumeration of the Sport case first draw (grade x slot) under the published odds and duplicate protection.
+ * The Tier 1 wardrobe pacing can only raise the chance, so the result is a lower bound. */
+export function newItemChance(p: ArchiveProgress, tier: ArchiveTier): number {
+  const owned = new Set(p.owned);
+  const missingSlot = ARCHIVE_SLOTS.some(slot => !p.owned.some(id => id.split(':')[1] === slot));
+  const unownedOrdinary = ARCHIVE_MODELS.some(m => m.tier === tier && m.grade !== 'legendary' && !owned.has(m.id));
+  const unownedLegendary = ARCHIVE_MODELS.some(m => m.tier === tier && m.grade === 'legendary' && !owned.has(m.id));
+  const guaranteed = p.incremental3V1 === 1 && tier >= 3 && unownedLegendary && legendaryDryCases(p, tier) >= LEGENDARY_GUARANTEE - 1;
+  const odds = GRADE_ODDS(tier);
+  let chance = 0;
+  for (const grade of ARCHIVE_GRADES) for (const slot of ARCHIVE_SLOTS) {
+    const weight = odds[grade] / ARCHIVE_SLOTS.length;
+    if (!weight) continue;
+    const isNew = !owned.has(`${tier}:${slot}:${grade}`);
+    if (grade !== 'legendary' && guaranteed) { chance += weight; continue; }
+    if (isNew) { chance += weight; continue; }
+    if (grade === 'legendary') continue;
+    if (missingSlot || ((p.dry[tier] ?? 0) >= 2 && unownedOrdinary)) chance += weight;
+  }
+  return Math.floor(chance);
+}
+
+export function collectionPlan(state: DeltaState): readonly TierPlan[] {
+  const p = state.archive;
+  if (!p) return [];
+  const open = archiveTier(state.cleared);
+  return ARCHIVE_TIERS.filter(tier => tier <= open).map(tier => {
+    const models = ARCHIVE_MODELS.filter(m => m.tier === tier);
+    return {
+      tier, price: archivePrice(tier, { kind: 'sport' }),
+      owned: models.filter(m => p.owned.includes(m.id)).length, total: models.length,
+      newChance: newItemChance(p, tier),
+      basicMissing: ARCHIVE_SLOTS.filter(slot => !p.owned.some(id => id.startsWith(`${tier}:${slot}:`))),
+    };
+  });
+}
+
+/** The open tier where a Sport case is most likely to add a model, per PP. Undefined once nothing is missing. */
+export function bestCollectionTier(state: DeltaState): TierPlan | undefined {
+  return collectionPlan(state).filter(plan => plan.owned < plan.total && plan.newChance > 0)
+    .sort((a, b) => b.newChance / b.price - a.newChance / a.price || a.tier - b.tier)[0];
+}
+
+/** The next distinct collection accomplishment: the open tier whose Basic collection (one model per slot) is
+ * closest to complete, then the six-piece exact-rarity series closest to complete. */
+export function nextCollectionAccomplishment(state: DeltaState) {
+  const p = state.archive;
+  if (!p) return;
+  const plans = collectionPlan(state);
+  const basic = plans.filter(plan => plan.basicMissing.length > 0).sort((a, b) => a.basicMissing.length - b.basicMissing.length || a.tier - b.tier)[0];
+  if (basic) return { kind: 'basic' as const, tier: basic.tier, have: 6 - basic.basicMissing.length, need: 6, missing: basic.basicMissing, plan: basic };
+  const series = plans.flatMap(plan => (['common', 'rare', 'epic'] as const).map(grade => {
+    const models = ARCHIVE_MODELS.filter(m => m.tier === plan.tier && m.grade === grade);
+    return { kind: 'series' as const, tier: plan.tier, grade, have: models.filter(m => p.owned.includes(m.id)).length, need: models.length, plan };
+  })).filter(s => s.have < s.need).sort((a, b) => (b.have - a.have) || a.tier - b.tier)[0];
+  return series;
+}

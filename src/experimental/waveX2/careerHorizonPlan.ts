@@ -1,3 +1,4 @@
+import { nextCollectionAccomplishment } from '../bplus/collectionPlan';
 import { ARCHIVE_MODELS, archiveTier, LEGENDARY_GUARANTEE, legendaryDryCases } from '../bplus/archive';
 import { activeAlphaOutfitStyle, describeAlphaOutfitStyles } from '../bplus/alphaOutfits';
 import { famePermille, globalOrdinal, movePrice, price, tierCap } from '../incrementalV02/economy';
@@ -14,6 +15,7 @@ import { AXES, DEVELOPMENT_CAP } from '../v10c/development';
 import { PEAK_HOME_TIERS, PEAK_ROMAN, PEAK_TIER_EFFORT, peakMastery } from '../peakMastery/peakMastery';
 const PEAK_TIER_EFFORT_FROM = (tier: number) => PEAK_TIER_EFFORT[tier - 1] ?? 0;
 import { AXIS } from './waveX2Model';
+const GRADE_LABEL = { common: ['Common', 'обычных'], rare: ['Rare', 'редких'], epic: ['Epic', 'эпических'] } as const;
 
 /** Isolated economy profiles only: every athletic axis is at the development cap, so trainer drills no longer
  * add rank and trainer levels only count toward the next home. Read from the persisted athlete; grants nothing. */
@@ -158,6 +160,18 @@ export function careerHorizon(state: DeltaState, rpg: RpgState | undefined, inc:
         `поднимает мастерство пика до уровня ${PEAK_ROMAN[PEAK_HOME_TIERS + next - 1]} · по желанию, только признание`] });
   }
 
+  // Legacy (3.0 TEST): the next distinct collection accomplishment and the open case tier that serves it.
+  const collectionGoal = state.archive?.incremental3V1 === 1 && crowned ? nextCollectionAccomplishment(state) : undefined;
+  if (collectionGoal) {
+    const g = collectionGoal, p = g.plan;
+    const grade = g.kind === 'series' ? GRADE_LABEL[g.grade] : undefined;
+    goals.push({ id: `collection-${g.kind}-${g.tier}${g.kind === 'series' ? '-' + g.grade : ''}`, term: 'legacy', route: 'gear', have: g.have, need: g.need,
+      title: g.kind === 'basic' ? [`Complete the tier ${g.tier} Basic collection (${g.have}/6)`, `Собрать базовую коллекцию уровня ${g.tier} (${g.have}/6)`]
+        : [`Complete the tier ${g.tier} ${grade![0]} series (${g.have}/${g.need})`, `Собрать серию уровня ${g.tier}: ${grade![1]} (${g.have}/${g.need})`],
+      brings: [`tier ${g.tier} Sport case, ${p.price} PP: at least ${p.newChance}% a model you don't own · earned PP only`,
+        `спортивный кейс уровня ${g.tier}, ${p.price} PP: новая модель с шансом не меньше ${p.newChance}% · только заработанные PP`] });
+  }
+
   // Legacy (3.0 TEST): the Legendary guarantee at the highest case tier. Cases are bought with earned PP only.
   const vault = state.archive;
   if (vault?.incremental3V1 === 1) {
@@ -206,6 +220,7 @@ export function careerHorizon(state: DeltaState, rpg: RpgState | undefined, inc:
     title: ['The Crown: win all four club titles', 'Корона: все четыре титула клубов'] });
   // Legacy: records that keep a long career going after these goals (recognition only).
   for (const record of legacy) {
+    if (collectionGoal && record.family === 'collection' && record.id.startsWith('gear-')) continue;
     if (record.family === 'tours' && (!livingArenaAvailable(state) || state.tour?.active)) continue;
     if (record.family === 'rank' && pointXp !== undefined && record.need <= pointXp) continue;
     goals.push({ id: `legacy-${record.id}`, term: 'legacy', route: record.route, have: record.have, need: record.need, title: record.title,

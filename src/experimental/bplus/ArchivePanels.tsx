@@ -1,3 +1,4 @@
+import { bestCollectionTier, collectionPlan } from './collectionPlan';
 import { MASTERY_ROMAN, masteryDuplicateOutcome } from './equipmentMastery';
 import { MasterclassAthlete } from '../w19/visual/MasterclassAthlete';
 import { ItemPortrait, artKit, type ArtDirection } from './ArtSlice';
@@ -228,6 +229,23 @@ export function ArchiveShop({ state, action, active, t, experience, finalUx, art
     </details>)}
     {!experience && latest && <div role="status"><ArchiveReceipt receipt={latest} t={t} state={state}/></div>}
   </section>;
+}
+
+/** RPG & Incremental 3.0 TEST: what a Sport case of this open tier can still add to the collection. Read-only. */
+export function CollectionFacts({ state, tier, t }: { state: DeltaState; tier: ArchiveTier; t: Translate }) {
+  const plan = collectionPlan(state).find(x => x.tier === tier);
+  if (!plan) return null;
+  const best = bestCollectionTier(state)?.tier === tier && tier < archiveTier(state.cleared);
+  return <p className="text-sm" data-testid={'archive-collection-facts-'+tier}>
+    {best && <strong>{t('Best for the collection','Лучше всего для коллекции')} · </strong>}
+    {t('Collection','Коллекция')} {plan.owned}/{plan.total} · {plan.owned < plan.total && plan.newChance === 100
+      ? t("each case adds a model you don't own", 'каждый кейс даёт новую модель')
+      : plan.owned < plan.total
+      ? t(`at least ${plan.newChance}% chance of a model you don't own`, `шанс новой модели не меньше ${plan.newChance}%`)
+      : t('complete: duplicates advance Merge', 'собрана: дубликаты идут в слияние')}
+    {plan.basicMissing.length > 0 && ' · ' + t(`Basic ${6 - plan.basicMissing.length}/6`, `базовая ${6 - plan.basicMissing.length}/6`)}
+    {tier < archiveTier(state.cleared) && ' · ' + t('duplicates here advance lower-tier Merge only', 'дубликаты здесь усиливают слияние только этого уровня')}
+  </p>;
 }
 
 function FocusOffer({ state, tier, active, t, choose }: Omit<PanelProps, 'action'> & { tier: ArchiveTier; choose: (request: ArchiveRequest) => void }) {
