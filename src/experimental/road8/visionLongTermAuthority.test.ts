@@ -1,0 +1,85 @@
+import {expect,it} from 'vitest';
+import {MemoryAuthority} from '../liveSettlement/authority';
+import {CandidateCareer,type CandidateSnapshot} from '../liveSettlement/candidateCareer';
+import {CANDIDATE_SLOT,encodeCandidate,validRpg} from '../liveSettlement/candidateSave';
+import {incExtension} from '../incrementalV02/extension';
+import {cancelDeltaTour} from '../w19/deltaEngine';
+import {commissionAllowed} from '../bplus/archive';
+import {playCareer} from '../../../scripts/economy-pilot/playable';
+import {BASE_SEED} from '../../../scripts/economy-pilot/trace';
+import {rebuildReviewKey,respecPriceCents,respecRanks} from '../../lib/legacies/specializationRebuild';
+import {preparedLiveSetup} from '../liveSettlement/deltaAdapter';
+import {LiveMatchRecorder,verifyLiveRecord} from '../liveSettlement/record';
+import {CONVERGENCE_SCALE} from '../livePractice/sportingSetup';
+
+const base={integratedRpgV1:true,integratedDepthPilot:true,staminaCareer:true,crownMastery:true,equipmentMastery:true,outfitStyles:true,outfitPacing:true,
+ techniqueMastery:true,athleteDevelopment:3 as const,clubRevisit:true,economyPilot:true,incremental3:true,a633Career:2 as const,premiumJourney:3 as const,controlJourney:true};
+const make=(a:MemoryAuthority,longTerm=true)=>new CandidateCareer(a,true,true,incExtension('phase2-200',2,'rpg3'),true,false,{...base,visionLongTerm:longTerm});
+function action(s:CandidateSnapshot,paidCents=0) {
+ const r=s.save.rpg!,d=s.save.delta;
+ const axis=(['power','agility','control','endurance'] as const).find(a=>r.ranks[a]>0)!;
+ return {type:'respec-v2' as const,after:{...r.ranks,[axis]:r.ranks[axis]-1},reviewed:rebuildReviewKey(r,d.athlete.createdAtMs,d.matchSeq),paidCents};
+}
+it('binds exact new Vision Long Term save and forbids a respec on fresh or historical controls',async()=>{
+ const a=new MemoryAuthority(),g=make(a),start=await g.open(BASE_SEED);
+ expect(start.save.visionLongTermV1).toBe(1);
+ expect(start.save).not.toHaveProperty('specializationRebuildV1');
+ expect(commissionAllowed(start.save.delta,'1:racket:common',start.save.delta.archive!.revision)).toBe(false);
+ await expect(make(a,false).open(BASE_SEED)).rejects.toThrow();
+ expect(await make(a,false).reset(start.row.rev,BASE_SEED)).toBe("rejected");
+ expect((await a.read(CANDIDATE_SLOT))!.payload).toBe(start.row.payload);
+ const b=new MemoryAuthority(),old=await make(b,false).open(BASE_SEED);
+ await expect(make(b,true).open(BASE_SEED)).rejects.toThrow();
+ expect(await make(b,false).write(old,action(old))).toBe('rejected');
+ expect((await b.read(CANDIDATE_SLOT))!.payload).toBe(old.row.payload);
+ expect(await g.write(start,action(start))).toBe('rejected');
+ for(const conflict of [{controlJourney:false},{cashCommission:true},{duplicateFocus:true},{specializationRebuild:true},{premiumJourney:2 as const}]) {
+  expect(()=>new CandidateCareer(new MemoryAuthority(),true,true,incExtension('phase2-200',2,'rpg3'),true,false,{...base,...conflict,visionLongTerm:true})).toThrow();
+ }
+});
+
+it('charges an exact earned Cash debit once after a real post-Crown settlement, preserves historical paid-receipt separation',async()=>{
+ // Existing deterministic career simulator authenticates a chest-only progression fixture; no human/device claim.
+ let raw='';
+ await playCareer(BASE_SEED,'returning','rpg3',120,'mixed',(save,n)=>{
+  if(n===120){
+   const delta=save.delta.tour?.active?cancelDeltaTour(save.delta):save.delta;
+   raw=encodeCandidate({...save,delta,clubRevisitV1:1,premiumJourneyV1:3,unifiedA633V1:2,premiumControlJourneyV1:1,visionLongTermV1:1});
+  }
+ },[120],.15);
+ expect(raw).toBeTruthy();
+ const a=new MemoryAuthority(); await a.adopt(CANDIDATE_SLOT,raw);
+ const g=make(a),snap=await g.open(BASE_SEED);
+ const first=await g.writeSnapshot(snap,action(snap));
+ expect(first.status).toBe('applied');
+ if(first.status!=='applied')return;
+ expect(first.snapshot.save.delta.athlete.economy.cashCents).toBe(snap.save.delta.athlete.economy.cashCents);
+ expect(await g.write(first.snapshot,action(first.snapshot))).toBe('rejected');
+ expect(await g.write(first.snapshot,{...action(first.snapshot),type:'specialization-rebuild-v1'})).toBe('rejected');
+ expect(await g.write(first.snapshot,{type:'prepare',args:[false,'balanced',undefined,false,'Mia & Leo'],postCrownLive:true,revisitClub:0})).toBe('applied');
+ const reserved=await g.open(BASE_SEED),setup=preparedLiveSetup(reserved.save.delta,reserved.save.rpg!)!;
+ const rec=new LiveMatchRecorder(setup,CONVERGENCE_SCALE);
+ while(!rec.finished){const p=rec.newPoint();while(!p.result&&rec.withinBudget(p))p.step(null);rec.complete(p);}
+ const signed=rec.build();expect(verifyLiveRecord(signed).ok).toBe(true);
+ expect(await g.write(reserved,{type:'checkpoint',checkpoint:rec.checkpoint(),finished:signed})).toBe('applied');
+ expect((await g.settle(signed,reserved.save.reservation!)).status).toBe('applied');
+ const after=await g.open(BASE_SEED),price=respecPriceCents(after.save.rpg!);
+ expect(price).toBeGreaterThan(0);
+ expect(after.save.delta.athlete.economy.cashCents).toBeGreaterThan(price);
+ expect(await g.write(after,action(after,price-1))).toBe('rejected');
+ expect(await g.write(after,action(after,0))).toBe('rejected');
+ const paid=await Promise.all([g.writeSnapshot(after,action(after,price)),g.writeSnapshot(after,action(after,price))]);
+ expect(paid.map(x=>x.status).sort()).toEqual(["applied","stale"]);
+ const reloaded=await make(a).open(BASE_SEED),r=reloaded.save.rpg!;
+ expect(r.rebuildReceiptV1?.paidCents).toBe(price);
+ expect(reloaded.save.delta.athlete.economy.cashCents).toBe(after.save.delta.athlete.economy.cashCents-price);
+ expect(reloaded.save.delta.athlete.economy.lifetimeSpentCents).toBe(after.save.delta.athlete.economy.lifetimeSpentCents+price);
+ expect(validRpg(r)).toBe(false);
+ expect(validRpg(r,true)).toBe(true);
+ expect(respecRanks(r,r.ranks,price)).toBeUndefined();
+ expect(await g.write(reloaded,action(reloaded,respecPriceCents(r)))).toBe('rejected');
+ await expect(make(a,false).open(BASE_SEED)).rejects.toThrow();
+ const {visionLongTermV1:_,...historical}=reloaded.save;
+ const bad=new MemoryAuthority();await bad.adopt(CANDIDATE_SLOT,encodeCandidate(historical));
+ await expect(make(bad,false).open(BASE_SEED)).rejects.toThrow();
+},300_000);

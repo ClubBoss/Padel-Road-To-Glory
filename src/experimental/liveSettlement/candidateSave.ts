@@ -105,6 +105,7 @@ export interface CandidateSave {
   equipmentJourneyV1?: 1;
   premiumMasteryJourneyV1?:1;
   premiumControlJourneyV1?:1;
+  visionLongTermV1?:1;
   crownSeries?: CrownSeries;
   crownMastery?: CrownMastery;
   rpg?: RpgState;
@@ -134,15 +135,15 @@ function flatDriveWitness(rpg: RpgState | undefined, record: LiveMatchRecord): s
 const techniqueRpgKeys=['techniqueProfileV1','techniqueOrdinaryMatch','learnedTechniqueIdsV1','activeTechniqueIdsV1'] as const;
 const hasTechniqueRpg=(rpg:unknown)=>Boolean(rpg && typeof rpg==='object' && techniqueRpgKeys.some(k=>Object.hasOwn(rpg,k)));
 const hasTechniqueSetup=(setup:unknown)=>Boolean(setup && typeof setup==='object' && Object.hasOwn(setup,'techniqueLoadoutV1'));
-function validTechniqueRpg(s:RpgState):boolean {
+function validTechniqueRpg(s:RpgState,allowPaid=false):boolean {
   if(!hasTechniqueRpg(s))return true;
   const validIds=(ids:unknown):ids is TechniqueIdV1[]=>Array.isArray(ids)&&ids.length>0&&
     ids.every((id,i)=>id!=='soft_angle'&&id!=='net_rush'&&techniqueAdmittedV1(id)&&(i===0||ids[i-1]<id));
   return !hasFlatDriveRpg(s)&&s.techniqueProfileV1===TECHNIQUE_PROFILE_V1&&
     (!Object.hasOwn(s,'techniqueOrdinaryMatch')||
       (typeof s.techniqueOrdinaryMatch==='string'&&/^[a-f0-9]{14}$/.test(s.techniqueOrdinaryMatch)&&techniqueProfileSignedOrdinary(s)))&&
-    (!s.learnedAngle||techniqueAccessV1(s,'soft_angle')||retainsLearnedTechnique(s,'soft_angle'))&&(!s.learnedNetRush||techniqueAccessV1(s,'net_rush')||retainsLearnedTechnique(s,'net_rush'))&&
-    (!Object.hasOwn(s,'learnedTechniqueIdsV1')||(validIds(s.learnedTechniqueIdsV1)&&s.learnedTechniqueIdsV1.every(id=>techniqueAccessV1(s,id)||retainsLearnedTechnique(s,id))))&&
+    (!s.learnedAngle||techniqueAccessV1(s,'soft_angle')||retainsLearnedTechnique(s,'soft_angle',allowPaid))&&(!s.learnedNetRush||techniqueAccessV1(s,'net_rush')||retainsLearnedTechnique(s,'net_rush',allowPaid))&&
+    (!Object.hasOwn(s,'learnedTechniqueIdsV1')||(validIds(s.learnedTechniqueIdsV1)&&s.learnedTechniqueIdsV1.every(id=>techniqueAccessV1(s,id)||retainsLearnedTechnique(s,id,allowPaid))))&&
     (!Object.hasOwn(s,'activeTechniqueIdsV1')||(validIds(s.activeTechniqueIdsV1)&&s.activeTechniqueIdsV1.every(id=>s.learnedTechniqueIdsV1?.includes(id)&&techniqueAccessV1(s,id))))&&
     techniqueEquippedCountV1(s)<=TECHNIQUE_ACTIVE_CAP_V1;
 }
@@ -152,7 +153,7 @@ function techniqueWitness(rpg:RpgState|undefined,record:LiveMatchRecord):string|
     :undefined;
 }
 
-export function validRpg(s: RpgState | undefined): boolean {
+export function validRpg(s: RpgState | undefined,allowPaid=false): boolean {
   if (s === undefined) return true;
   const int = (x: unknown) => typeof x === 'number' && Number.isSafeInteger(x) && x >= 0;
   const uniqueIds = (xs: unknown) => Array.isArray(xs) && xs.every(x => typeof x === 'string' && x.length > 0 && x.length < 200) && new Set(xs).size === xs.length;
@@ -162,7 +163,7 @@ export function validRpg(s: RpgState | undefined): boolean {
     typeof s.learnedAngle === 'boolean' && typeof s.activeAngle === 'boolean' &&
     (!s.activeAngle || s.learnedAngle && angleAccess(s)) &&
     (!Object.hasOwn(s,'learnedNetRush') || s.learnedNetRush === true) && (!Object.hasOwn(s,'activeNetRush') || s.activeNetRush === true) &&
-    (!s.activeNetRush || (s.learnedNetRush === true && netRushAccess(s))) && validFlatDriveRpg(s) && validTechniqueRpg(s) && validRebuildReceipt(s) && availableSp(s) >= 0);
+    (!s.activeNetRush || (s.learnedNetRush === true && netRushAccess(s))) && validFlatDriveRpg(s) && validTechniqueRpg(s,allowPaid) && validRebuildReceipt(s,allowPaid) && availableSp(s) >= 0);
 }
 
 export const candidateIdentity = (delta: DeltaState) => String(delta.athlete.createdAtMs);
@@ -274,8 +275,8 @@ export function settledLiveChangeover(save: CandidateSave) {
   return verifiedChangeovers.get(result);
 }
 
-function validLiveResult(result: SavedLiveResult, delta: DeltaState, identity: string): boolean {
-  if (typeof result.preparation !== 'string' || !validRpg(result.preparationRpg)) return false;
+function validLiveResult(result: SavedLiveResult, delta: DeltaState, identity: string,allowPaid=false): boolean {
+  if (typeof result.preparation !== 'string' || !validRpg(result.preparationRpg,allowPaid)) return false;
   // Preparation is a frozen draft snapshot. Its previous result is deliberately outside this snapshot.
   const before = deserializeDeltaWithExternalResult(result.preparation, prepared => Boolean(preparedLiveSetup(prepared, result.preparationRpg)),true);
   if (!before || candidateIdentity(before) !== identity || !matchesEconomyPilotMark(delta.archive,before.archive) || !matchesEconomyPilotMark(before.archive,result.record.setup)) return false;
@@ -346,11 +347,12 @@ function rawPayload(blob: unknown) {
   try { return typeof blob === 'string' ? JSON.parse(JSON.parse(blob).payload) : undefined; }
   catch { return undefined; }
 }
-export function rawBindsClubRevisit(raw:unknown,allowed:boolean,journey:boolean|2|3=false,rebuild=false,mastery=false,control=false):boolean {
+export function rawBindsClubRevisit(raw:unknown,allowed:boolean,journey:boolean|2|3=false,rebuild=false,mastery=false,control=false,visionLongTerm=false):boolean {
   const p=rawPayload(raw);
   return Boolean(p&&(allowed?p.clubRevisitV1===1:!Object.hasOwn(p,'clubRevisitV1'))&&
-    (journey?p.premiumJourneyV1===(typeof journey==="number"?journey:1):!Object.hasOwn(p,'premiumJourneyV1'))&&(rebuild?p.specializationRebuildV1===1:!Object.hasOwn(p,'specializationRebuildV1'))&&(mastery?p.premiumMasteryJourneyV1===1:!Object.hasOwn(p,'premiumMasteryJourneyV1'))&&(control?p.premiumControlJourneyV1===1:!Object.hasOwn(p,'premiumControlJourneyV1')));
+    (journey?p.premiumJourneyV1===(typeof journey==="number"?journey:1):!Object.hasOwn(p,'premiumJourneyV1'))&&(rebuild?p.specializationRebuildV1===1:!Object.hasOwn(p,'specializationRebuildV1'))&&(mastery?p.premiumMasteryJourneyV1===1:!Object.hasOwn(p,'premiumMasteryJourneyV1'))&&(control?p.premiumControlJourneyV1===1:!Object.hasOwn(p,'premiumControlJourneyV1'))&&(visionLongTerm?p.visionLongTermV1===1:!Object.hasOwn(p,'visionLongTermV1')));
 }
+export const hasRawVisionLongTerm=(raw:unknown)=>Object.hasOwn(rawPayload(raw)??{},'visionLongTermV1');
 export const hasRawHeroDraft = (rawDelta: unknown) => hasHeroMasteryMark(rawPayload(rawDelta)?.draft);
 /** Never treat unknown acquired-choice bytes as a disposable legacy parse failure. */
 export function hasRawRacketChoice(raw:string):boolean {
@@ -454,16 +456,17 @@ export function rawBindsEconomyPilot(raw:string,pilot:EconomyProfile,duplicateFo
   return p?.result?.source!=='live' || archiveBound(rawPayload(p.result.preparation)?.archive,pilot) && bindsEconomyPilotMark(p.result.record?.setup,true);
 }
 export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCrownMastery = false, allowA633Career: boolean|2 = false,
-  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2|3=false, allowEconomyPilot:EconomyProfile=false,duplicateFocus=false,cashCommission=false,allowClubRevisit=false,allowPremiumJourney:boolean|2|3=false,allowRebuild=false,allowMastery=false,allowEquipmentJourney=false,allowControl=false): CandidateSave | null {
+  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2|3=false, allowEconomyPilot:EconomyProfile=false,duplicateFocus=false,cashCommission=false,allowClubRevisit=false,allowPremiumJourney:boolean|2|3=false,allowRebuild=false,allowMastery=false,allowEquipmentJourney=false,allowControl=false,allowVisionLongTerm=false): CandidateSave | null {
   try {
     const { payload, checksum } = JSON.parse(raw);
     if (typeof payload !== 'string' || computeChecksum(payload) !== checksum) return null;
     const parsed = JSON.parse(payload);
+    if(allowVisionLongTerm?parsed.visionLongTermV1!==1||allowPremiumJourney!==3||!allowControl||allowA633Career!==2||allowRebuild||allowMastery||allowEquipmentJourney||duplicateFocus||cashCommission||allowEconomyPilot!=="rpg3"||!allowClubRevisit: Object.hasOwn(parsed,"visionLongTermV1"))return null;
     if(allowControl?parsed.premiumControlJourneyV1!==1||!allowMastery&&!((allowPremiumJourney===2&&cashCommission||allowPremiumJourney===3&&!cashCommission)&&allowA633Career===2&&!allowRebuild&&!allowEquipmentJourney&&!duplicateFocus&&allowClubRevisit&&allowEconomyPilot==="rpg3"):Object.hasOwn(parsed,"premiumControlJourneyV1"))return null;
     if(allowMastery?parsed.premiumMasteryJourneyV1!==1||allowPremiumJourney!==2||!allowRebuild||!allowEquipmentJourney||allowA633Career!==2:Object.hasOwn(parsed,"premiumMasteryJourneyV1"))return null;
     if(allowEquipmentJourney&&(!allowPremiumJourney||!allowMastery&&(allowPremiumJourney===2||allowRebuild)))return null;
     if(allowRebuild?parsed.specializationRebuildV1!==1||allowPremiumJourney!==true&&!allowMastery:Object.hasOwn(parsed,"specializationRebuildV1"))return null;
-    if(!allowRebuild&&[parsed.rpg,parsed.result?.preparationRpg].some(v=>v&&Object.hasOwn(v,"rebuildReceiptV1")))return null;
+    if(!allowRebuild&&!allowVisionLongTerm&&[parsed.rpg,parsed.result?.preparationRpg].some(v=>v&&Object.hasOwn(v,"rebuildReceiptV1")))return null;
     if(allowPremiumJourney===3&&(cashCommission||duplicateFocus||allowRebuild||allowEquipmentJourney||allowMastery))return null;
     if(allowPremiumJourney?parsed.premiumJourneyV1!==(typeof allowPremiumJourney==="number"?allowPremiumJourney:1)||(allowPremiumJourney===2||allowPremiumJourney===3)&&allowA633Career!==2||!allowClubRevisit||allowEconomyPilot!=='rpg3'||(!cashCommission&&allowPremiumJourney!==3)||duplicateFocus!==allowEquipmentJourney:Object.hasOwn(parsed,'premiumJourneyV1'))return null;
     if(allowClubRevisit ? parsed.clubRevisitV1!==1||allowDevelopment!==3||allowA633Career&&allowPremiumJourney!==2&&allowPremiumJourney!==3||Boolean(allowEconomyPilot)!==Boolean(allowPremiumJourney) : Object.hasOwn(parsed,'clubRevisitV1'))return null;
@@ -513,7 +516,7 @@ export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCr
          parsed.rpg?.flatDriveOrdinaryMatch!==flatDriveWitness(result.preparationRpg,result.record))) return null;
 
     const delta = result?.source === 'live'
-      ? deserializeDeltaWithExternalResult(parsed.delta, state => validLiveResult(result, state, parsed.identity),true)
+      ? deserializeDeltaWithExternalResult(parsed.delta, state => validLiveResult(result, state, parsed.identity,allowVisionLongTerm),true)
       : deserializeLiveCandidateDelta(parsed.delta);
     const profileActive=allowEquipmentMastery && allowStaminaCareer && allowCrownMastery && (!allowA633Career || allowDevelopment===3);
     const archiveInPreparation = rawPayload(result?.source==='live'?result.preparation:undefined)?.archive;
@@ -533,11 +536,11 @@ export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCr
     const save: CandidateSave = {...stored,delta,...(crownSeries ? {crownSeries} : {})};
     if (delta.draft?.courtSideV1 && !save.rpg) return null;
     if (hasElementTraining(save) && (!save.rpg || !canTrainElementAtCap(save.rpg))) return null;
-    if (!validRpg(save.rpg) || (save.rpg && save.rpg.sets !== delta.matchSeq) ||
+    if (!validRpg(save.rpg,allowVisionLongTerm) || (save.rpg && save.rpg.sets !== delta.matchSeq) ||
         (save.earth !== undefined && (!save.rpg || !save.earth || typeof save.earth.id !== 'string' || !save.earth.id.startsWith(save.identity + ':earth:') ||
           save.rpg.claimedTraining.includes(save.earth.id) || !Number.isSafeInteger(save.earth.remaining) ||
           save.earth.remaining < 1 || save.earth.remaining > 60000))) return null;
-    if(save.rpg?.rebuildReceiptV1&&(!allowRebuild||delta.cleared<FRONTIERS.length))return null;
+    if(save.rpg?.rebuildReceiptV1&&(!allowRebuild&&!allowVisionLongTerm||delta.cleared<FRONTIERS.length))return null;
     if(allowClubRevisit&&!validClubRevisitWins(save.clubRevisitWins,delta,save.rpg?.earnedSets,result?.source==='live'?result.record:undefined))return null;
     if (allowDevelopment && save.rpg) {
       const crowned=delta.cleared>=FRONTIERS.length;
