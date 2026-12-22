@@ -20,15 +20,15 @@ it.skipIf(!process.env.PADEL_PREMIUM4_CARRIER)('earned career invests in lawful 
  const g=make();let s=await g.open();const base=new MemoryAuthority();await base.adopt(CANDIDATE_SLOT,carrier.row.payload);const initial=await new CandidateCareer(base,true,true,incExtension('phase2-200',2,'rpg3'),true,false,{integratedRpgV1:true,integratedDepthPilot:true,staminaCareer:true,crownMastery:true,equipmentMastery:true,outfitStyles:true,outfitPacing:true,techniqueMastery:true,athleteDevelopment:3,clubRevisit:true,economyPilot:true,incremental3:true,a633Career:2,premiumJourney:3,controlJourney:true,visionLongTerm:7}).open();
  const report:{before:unknown;development?:unknown;legs:unknown[];events:unknown[];after?:unknown}={before:{seq:initial.save.delta.matchSeq,axes:initial.save.delta.athlete.axes,cash:initial.save.delta.athlete.economy.cashCents},legs:[],events:[]};
  const claims=[...(carrier.claims??[])];
- const act=async(action:CandidateAction)=>{const result=await g.write(s,action,s.save.delta.clockMs);expect(result,JSON.stringify(action)).toBe('applied');s=await g.open();};
+ const act=async(action:CandidateAction)=>{const result=await g.write(s,action );expect(result,JSON.stringify(action)).toBe('applied');s=await g.open();};
  expect(s.save.delta.matchSeq).toBe(128);expect(canStartRankedCup(s.save,'national',2)).toBe(false);
  // Existing earned Cash: move from completed Home2 and buy a bounded balanced trainer package, never direct gear.
  if(!prepared){
  const inc=(s.save as IncSave).inc!;
  expect(inc.tier).toBe(2);
- if(await g.write(s,{type:'ext',op:{op:'move'}},s.save.delta.clockMs)==='applied'){
+ if(await g.write(s,{type:'ext',op:{op:'move'}} )==='applied'){
   s=await g.open();for(const track of ['power','agility','control','endurance','computer']) {
-   const result=await g.write(s,{type:'ext',op:{op:'buy',track,count:8}},s.save.delta.clockMs);
+   const result=await g.write(s,{type:'ext',op:{op:'buy',track,count:8}} );
    if(result==='applied')s=await g.open();
   }
  }
