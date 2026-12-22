@@ -32,8 +32,11 @@ export type RankedEventBinding=Readonly<{ordinal:number;leg:0|1;rivalId:string;r
 const int=(x:unknown,min=0):x is number=>typeof x==='number'&&Number.isSafeInteger(x)&&x>=min;
 const shape=(x:unknown,keys:readonly string[]):x is Record<string,unknown>=>!!x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
 const digest=(x:unknown):x is string=>typeof x==='string'&&/^[a-f0-9]{14}$/.test(x);
+// Same terminal law as core validShortSet: win by two at four games or more,
+ // with a tiebreak at 4–4. No early or impossible final score is a receipt.
+const winningGames=(loser:number)=>loser<3?4:5;
 const scoreValid=(a:unknown,b:unknown,won:unknown)=>int(a)&&int(b)&&typeof won==='boolean'&&
-  (won?a===5&&b<5:b===5&&a<5);
+  (won?b<=4&&a===winningGames(b):a<=4&&b===winningGames(a));
 
 export function rankedEventBinding(state:RankedWorldV1|undefined):RankedEventBinding|undefined{
   const event=state?.active;if(!event||event.legs.length>1)return;
@@ -128,7 +131,8 @@ function npcResult(identity:string,cycle:number):RankedNpcResult {
   const rnd=mulberry(hash('ranked-npc-v1',identity,cycle));
   const aWon=rnd()<winChance(npcRating(pA,cycle),npcRating(pB,cycle));
   const loserGames=Math.floor(rnd()*5);
-  return {a,b,gamesA:aWon?5:loserGames,gamesB:aWon?loserGames:5,winnerId:aWon?a.id:b.id,simulated:true};
+  const winnerGames=winningGames(loserGames);
+  return {a,b,gamesA:aWon?winnerGames:loserGames,gamesB:aWon?loserGames:winnerGames,winnerId:aWon?a.id:b.id,simulated:true};
 }
 
 export type RankedStanding=Readonly<{

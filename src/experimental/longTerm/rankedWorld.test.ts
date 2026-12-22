@@ -5,7 +5,7 @@ const hex=(n:number)=>n.toString(16).padStart(14,'0');
 const leg=(state:RankedWorldV1,won:boolean,loserGames=3):RankedPlayerLeg=>{
   const binding=rankedEventBinding(state)!;
   return {eventOrdinal:binding.ordinal,legIndex:binding.leg,seq:binding.expectedSeq,matchId:hex(binding.expectedSeq),
-    setupDigest:hex(binding.expectedSeq+100000),rivalId:binding.rivalId,won,gamesFor:won?5:loserGames,gamesAgainst:won?loserGames:5};
+    setupDigest:hex(binding.expectedSeq+100000),rivalId:binding.rivalId,won,gamesFor:won?(loserGames<3?4:5):loserGames,gamesAgainst:won?loserGames:(loserGames<3?4:5)};
 };
 const fresh=()=>startRankedEvent(undefined,identity,start)!;
 const finish=(initial:RankedWorldV1,a=true,b=false,k=3)=>{
@@ -39,6 +39,17 @@ describe('ranked mini-league TEST',()=>{
     expect(view.last?.table.find(r=>r.id===RANKED_PLAYER)).toMatchObject({played:2,wins:1,losses:1});
     expect(recordRankedLeg(last,leg(first,false))).toBeUndefined();
     expect(validRankedWorld(last,evidence(last,start+2))).toBe(true);
+  });
+  it('accepts only terminal scores from the existing short-set-v1 law, including real 4–1 and 5–4 finals',()=>{
+    for(const k of [0,1,2,3,4])for(const won of [true,false]){
+      const state=fresh(),l=leg(state,won,k);
+      expect(recordRankedLeg(state,l)).toBeDefined();
+    }
+    const state=fresh(),l=leg(state,true,1);
+    expect(recordRankedLeg(state,{...l,gamesFor:4,gamesAgainst:3})).toBeUndefined();
+    expect(recordRankedLeg(state,{...l,gamesFor:5,gamesAgainst:1})).toBeUndefined();
+    expect(recordRankedLeg(state,{...l,gamesFor:4,gamesAgainst:4})).toBeUndefined();
+    expect(recordRankedLeg(state,{...l,gamesFor:6,gamesAgainst:4})).toBeUndefined();
   });
   it('preserves authentic abandoned first leg, no ranking credit, deterministic NPC matchup cannot reroll',()=>{
     const state=fresh(),first=recordRankedLeg(state,leg(state,false))!,abandoned=cancelRankedEvent(first)!;
