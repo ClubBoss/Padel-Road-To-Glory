@@ -1,5 +1,5 @@
 import { INCREMENTAL3_DB_SUFFIX, INCREMENTAL3_FLAG, ECONOMY_CHALLENGER_DB_SUFFIX, ECONOMY_CHALLENGER_FLAG, ECONOMY_PILOT_FLAG, LEGACY_ECONOMY_PILOT_FLAG, ECONOMY_PILOT_DB_SUFFIX } from "../economyPilot/profileMarker";
-import { economyProfileEnabled, techniqueMasteryEnabled, TECHNIQUE_MASTERY_DB_SUFFIX, unifiedAlphaEnabled, UNIFIED_A633_FLAG, UNIFIED_ALPHA_FLAG, UNIFIED_ALPHA_DB_SUFFIX } from '../athleteMastery9/techniqueMasteryFlag';
+import { assistedManualTransitionEnabled, ASSISTED_MANUAL_FLAG, ASSISTED_MANUAL_DB_SUFFIX, economyProfileEnabled, techniqueMasteryEnabled, TECHNIQUE_MASTERY_DB_SUFFIX, unifiedAlphaEnabled, UNIFIED_A633_FLAG, UNIFIED_ALPHA_FLAG, UNIFIED_ALPHA_DB_SUFFIX } from '../athleteMastery9/techniqueMasteryFlag';
 import { longAthleteEnabled, LONG_ATHLETE_DB_SUFFIX, athleteDevelopmentEnabled, ATHLETE_DEVELOPMENT_DB_SUFFIX, ATHLETE_DEVELOPMENT_FLAG } from '../athleteMastery9/athleteDevelopmentFlag';
 import { flatDrivePilotEnabled, FLAT_DRIVE_DB_SUFFIX } from '../athleteMastery9/flatDriveFlag';
 import { EquipmentMasteryPanel } from '../bplus/EquipmentMasteryPanel';
@@ -83,13 +83,14 @@ function rememberReceipt(receiptKey: string, value?: string) {
 
 export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   const q = new URLSearchParams(location.search);
-  if ((q.has(UNIFIED_ALPHA_FLAG) || q.has(ECONOMY_PILOT_FLAG) || q.has(LEGACY_ECONOMY_PILOT_FLAG) || q.has(ECONOMY_CHALLENGER_FLAG) || q.has(INCREMENTAL3_FLAG)) && (!playtest || !unifiedAlphaEnabled(location.pathname,location.hostname,q)))
+  if ((q.has(ASSISTED_MANUAL_FLAG) || q.has(UNIFIED_ALPHA_FLAG) || q.has(ECONOMY_PILOT_FLAG) || q.has(LEGACY_ECONOMY_PILOT_FLAG) || q.has(ECONOMY_CHALLENGER_FLAG) || q.has(INCREMENTAL3_FLAG)) && (!playtest || !unifiedAlphaEnabled(location.pathname,location.hostname,q)))
     return <main role="alert">{q.get('lang')==='ru'?'Неверный локальный профиль Closed Alpha. Сохранение не открыто.':'Invalid local Closed Alpha profile. No save was opened.'}</main>;
   return <UnifiedCareerProfile playtest={playtest} />;
 }
 
 function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
   const [unifiedAlpha] = useState(()=>unifiedAlphaEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)));
+  const [assistedManual] = useState(()=>assistedManualTransitionEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)));
   const [economyPilot] = useState(()=>economyProfileEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)));
   const [finishEnabled] = useState(() => playtest && new URLSearchParams(location.search).get('finish') === '1');
   const [beta] = useState(() => finishEnabled && new URLSearchParams(location.search).get('beta') === '1');
@@ -156,7 +157,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
   const [athleteDevelopment] = useState(() => techniqueMastery &&
     athleteDevelopmentEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)));
   const [longAthlete] = useState(() => athleteDevelopment && longAthleteEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)));
-  const db = baseDb + (unifiedAlpha ? UNIFIED_ALPHA_DB_SUFFIX + (economyPilot ? ECONOMY_PILOT_DB_SUFFIX + (economyPilot === "rpg3" ? INCREMENTAL3_DB_SUFFIX : economyPilot === "challenger" ? ECONOMY_CHALLENGER_DB_SUFFIX : "") : "") : ((elementTraining ? ELEMENT_TRAINING_DB_SUFFIX : '') + (equipmentMastery ? EQUIPMENT_MASTERY_DB_SUFFIX : '') + (outfitStyles ? OUTFIT_STYLES_DB_SUFFIX : '') + (outfitPacing ? OUTFIT_PACING_DB_SUFFIX : '') + (flatDrivePilot ? FLAT_DRIVE_DB_SUFFIX : '') + (techniqueMastery ? TECHNIQUE_MASTERY_DB_SUFFIX : '') + (longAthlete ? LONG_ATHLETE_DB_SUFFIX : athleteDevelopment ? ATHLETE_DEVELOPMENT_DB_SUFFIX : '')));
+  const db = baseDb + (unifiedAlpha ? UNIFIED_ALPHA_DB_SUFFIX + (assistedManual ? ASSISTED_MANUAL_DB_SUFFIX : '') + (economyPilot ? ECONOMY_PILOT_DB_SUFFIX + (economyPilot === "rpg3" ? INCREMENTAL3_DB_SUFFIX : economyPilot === "challenger" ? ECONOMY_CHALLENGER_DB_SUFFIX : "") : "") : ((elementTraining ? ELEMENT_TRAINING_DB_SUFFIX : '') + (equipmentMastery ? EQUIPMENT_MASTERY_DB_SUFFIX : '') + (outfitStyles ? OUTFIT_STYLES_DB_SUFFIX : '') + (outfitPacing ? OUTFIT_PACING_DB_SUFFIX : '') + (flatDrivePilot ? FLAT_DRIVE_DB_SUFFIX : '') + (techniqueMastery ? TECHNIQUE_MASTERY_DB_SUFFIX : '') + (longAthlete ? LONG_ATHLETE_DB_SUFFIX : athleteDevelopment ? ATHLETE_DEVELOPMENT_DB_SUFFIX : '')));
   const receiptKey = db + ':pending-receipt';
   const [sessionPace] = useState(() => {
     const route = new URLSearchParams(location.search);
@@ -476,7 +477,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
           return 'failed';
         } finally { locked.current = false; }
       } : undefined,
-      unified: true, playtest, rewardReady, changeoverPilot: liveChangeover,
+      unified: true, assistedManual, playtest, rewardReady, changeoverPilot: liveChangeover,
       allowChangeover: isCombinedRpgMark(court.loaded.setup.heroMasteryV1),
 
       onAttempt: (checkpoint, record) => recordAttempt(court.reservation, checkpoint, record),
@@ -638,6 +639,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
   normalRoute.delete('staminaCareer1');
   normalRoute.delete(A633_CAREER_FLAG);
   normalRoute.delete(UNIFIED_A633_FLAG);
+  normalRoute.delete(ASSISTED_MANUAL_FLAG);
   normalRoute.delete(ECONOMY_PILOT_FLAG);
   normalRoute.delete(LEGACY_ECONOMY_PILOT_FLAG);
   normalRoute.delete(ECONOMY_CHALLENGER_FLAG);
@@ -675,7 +677,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
           {' '}<a href={normalCareerHref}>{t('Back to normal career','К обычной карьере')}</a>
         </aside>}
         {crownMastery && <aside role="note" className="cgx-diagnostic-strip" data-testid="crown-mastery-profile">
-          {economyPilot === 'rpg3' ? t('RPG & Incremental 3.0 TEST · Peak Mastery after the stat cap, every home raises it; challenger economy. Separate local career; the current economy is unchanged.', 'RPG и Incremental 3.0 TEST · мастерство пика после предела характеристик, каждый дом поднимает его; экономика варианта. Отдельная локальная карьера; текущая экономика не изменена.') : economyPilot === 'challenger' ? t('Premium Economy challenger TEST · accessible Home, bounded trainers and earned PP; original sponsor income. Separate local career; the current economy is unchanged.', 'Premium Economy, вариант TEST · доступный дом, ограниченные тренажёры и заработанные PP; прежний доход спонсора. Отдельная локальная карьера; текущая экономика не изменена.') : economyPilot ? t('Premium Economy TEST · experimental Home, sponsorship and earned PP. Separate local career; the current economy is unchanged.', 'Premium Economy TEST · экспериментальный дом, спонсорство и заработанные PP. Отдельная локальная карьера; текущая экономика не изменена.') : unifiedAlpha ? a633Career ? t('Unified A633 challenger · preparation, movement and angle risk with the same equipment and techniques. Separate local career.', 'Пилот Unified A633 · подготовка, движение и риск угла вместе с экипировкой и приёмами. Отдельная локальная карьера.') : t('Unified Closed Alpha · equipment, techniques and long athlete development share this separate local career.', 'Единая Closed Alpha · экипировка, приёмы и долгое развитие в одной отдельной локальной карьере.') : athleteDevelopment ? t('Athlete Development challenger · techniques and earned training after level 8 · separate local career. Your usual save is unchanged.',
+          {assistedManual ? t('Assisted Manual Transition TEST · separate local career; ordinary profiles are unchanged.','Тест плавного перехода в ручное управление · отдельная локальная карьера; обычные профили не изменены.') : economyPilot === 'rpg3' ? t('RPG & Incremental 3.0 TEST · Peak Mastery after the stat cap, every home raises it; challenger economy. Separate local career; the current economy is unchanged.', 'RPG и Incremental 3.0 TEST · мастерство пика после предела характеристик, каждый дом поднимает его; экономика варианта. Отдельная локальная карьера; текущая экономика не изменена.') : economyPilot === 'challenger' ? t('Premium Economy challenger TEST · accessible Home, bounded trainers and earned PP; original sponsor income. Separate local career; the current economy is unchanged.', 'Premium Economy, вариант TEST · доступный дом, ограниченные тренажёры и заработанные PP; прежний доход спонсора. Отдельная локальная карьера; текущая экономика не изменена.') : economyPilot ? t('Premium Economy TEST · experimental Home, sponsorship and earned PP. Separate local career; the current economy is unchanged.', 'Premium Economy TEST · экспериментальный дом, спонсорство и заработанные PP. Отдельная локальная карьера; текущая экономика не изменена.') : unifiedAlpha ? a633Career ? t('Unified A633 challenger · preparation, movement and angle risk with the same equipment and techniques. Separate local career.', 'Пилот Unified A633 · подготовка, движение и риск угла вместе с экипировкой и приёмами. Отдельная локальная карьера.') : t('Unified Closed Alpha · equipment, techniques and long athlete development share this separate local career.', 'Единая Closed Alpha · экипировка, приёмы и долгое развитие в одной отдельной локальной карьере.') : athleteDevelopment ? t('Athlete Development challenger · techniques and earned training after level 8 · separate local career. Your usual save is unchanged.',
              'Испытание «Развитие атлета» · приёмы и заработанные тренировки после 8 уровня · отдельная локальная карьера. Обычное сохранение не затронуто.')
            : elementTraining ? t('Element training after level cap · separate local career. Your usual save is unchanged.',
              'Тренировка стихий после максимального уровня · отдельная локальная карьера. Обычное сохранение не затронуто.')
