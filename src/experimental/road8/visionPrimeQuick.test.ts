@@ -30,8 +30,8 @@ import {primeLevel} from '../longTerm/athletePrime';
 import {archiveModel} from '../bplus/archive';
 import {rebuildReviewKey,respecPriceCents} from '../../lib/legacies/specializationRebuild';
 const base={integratedRpgV1:true,integratedDepthPilot:true,staminaCareer:true,crownMastery:true,equipmentMastery:true,outfitStyles:true,outfitPacing:true,techniqueMastery:true,athleteDevelopment:3 as const,clubRevisit:true,economyPilot:true,incremental3:true,a633Career:2 as const,premiumJourney:3 as const,controlJourney:true};
-const make=(a:MemoryAuthority,version:true|3)=>new CandidateCareer(a,true,true,incExtension('phase2-200',2,'rpg3'),true,false,{...base,visionLongTerm:version});
-it.skipIf(!process.env.PADEL_PRIME_CARRIER)('earned Prime2 QA projection, ordinary Quick exact receipt and protected baseline',async()=>{
+const make=(a:MemoryAuthority,version:true|3|4)=>new CandidateCareer(a,true,true,incExtension('phase2-200',2,'rpg3'),true,false,{...base,visionLongTerm:version});
+it.skipIf(!process.env.PADEL_PRIME_CARRIER).each([3,4] as const)('earned Prime2 QA profile %s, ordinary Quick exact receipt and protected baseline',async(version)=>{
  const raw=JSON.parse(readFileSync(process.env.PADEL_PRIME_CARRIER!,'utf8')).row.payload;
  const a=new MemoryAuthority(),old=make(a,true);
  await a.adopt(CANDIDATE_SLOT,raw);
@@ -42,7 +42,7 @@ it.skipIf(!process.env.PADEL_PRIME_CARRIER)('earned Prime2 QA projection, ordina
  // Live is not rewritten or reinterpreted. Isolated QA projection, never migration.
  expect(await old.write(earned,{type:'prepare',args:[false,'balanced',undefined,false,pair]})).toBe('applied');
  const oldPending=await old.open();expect(await old.write(oldPending,{type:'canonical'})).toBe('applied');const oldSettled=await old.open();
- const b=new MemoryAuthority(),prime=make(b,3);await b.adopt(CANDIDATE_SLOT,encodeCandidate({...oldSettled.save,visionLongTermV1:3}));
+ const b=new MemoryAuthority(),prime=make(b,version);await b.adopt(CANDIDATE_SLOT,encodeCandidate({...oldSettled.save,visionLongTermV1:version}));
  const p=await prime.open();
  expect(primeLevel(p.save.rpg)).toBeGreaterThan(0);
  const form=primeQuickForm(p.save.rpg!,p.save.delta.athlete.axes);
@@ -61,9 +61,9 @@ it.skipIf(!process.env.PADEL_PRIME_CARRIER)('earned Prime2 QA projection, ordina
  expect(done.save.result?.source).toBe('canonical');
  if(done.save.result?.source!=='canonical')throw Error('Missing classic receipt');
  const bad=new MemoryAuthority();await bad.adopt(CANDIDATE_SLOT,encodeCandidate({...done.save,result:{source:'canonical'}}));
- await expect(make(bad,3).open()).rejects.toThrow();
+ await expect(make(bad,version).open()).rejects.toThrow();
  const tampered=new MemoryAuthority();await tampered.adopt(CANDIDATE_SLOT,encodeCandidate({...done.save,delta:{...done.save.delta,last:{...done.save.delta.last!,primeQuickV1:{...form,power:1}}}}));
- await expect(make(tampered,3).open()).rejects.toThrow();
+ await expect(make(tampered,version).open()).rejects.toThrow();
  expect(await prime.write(reserved,{type:'canonical'})).toBe('stale');
  // The last result and earned sequence remain authenticated; no new claim rule.
  expect((await prime.open()).save.rpg!.earnedSets.at(-1)).toBe('quick:'+done.save.delta.matchSeq);
