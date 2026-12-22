@@ -795,6 +795,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
         onDevelop={fn => change({ type: 'develop', change: fn })}
         courtSideEnabled={talent3 && inc2V2}
         postCrownLive={integratedRpgV1 && !save.crownSeries?.active}
+        clubRevisitEnabled={clubRevisit}
         onPrepare={(champion, plan, arenaEvent, elite, ordinaryName, courtSideV1, postCrownLive, revisitClub) =>
           change({ type: 'prepare', args: [champion, plan, arenaEvent, elite, ordinaryName], courtSideV1, postCrownLive, revisitClub })}
         onStartLive={start}

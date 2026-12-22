@@ -1,3 +1,4 @@
+import { admittedClubOrdinaryPair } from '../road8/clubRevisit';
 import { prewarmOrdinaryCourt } from '../liveSettlement/courtPrewarm';
 import { road7ExperienceEnabled } from '../road7Experience/road7Flag';
 import { RematchScouting, rematchScoutingRecord } from './RematchScouting';
@@ -92,6 +93,7 @@ const LIVE_STRENGTH = {
 export { livingArenaAvailable } from './waveX2Model';
 
 export function WaveX2Matchday({
+  clubRevisitPicker,
   integratedSporting = false,
   ordinaryRacketTuning,
   athleteDisplayName, athleteKitColor,
@@ -147,6 +149,7 @@ export function WaveX2Matchday({
   onStartTour,
   onCancelTour,
 }: {
+  clubRevisitPicker?: ReactNode;
   integratedSporting?: boolean;
   ordinaryRacketTuning?: LiveRacketVariantV1;
   isX3?: boolean;
@@ -224,7 +227,7 @@ export function WaveX2Matchday({
     candidateDraft.seq === state.matchSeq + 1 &&
     (candidateDraft.frontierIndex === state.cleared ||
       (state.cleared === FRONTIERS.length && intent?.live === true && candidateDraft.frontierIndex === deltaFrontier(state).index)) &&
-    FRONTIERS[candidateDraft.frontierIndex]?.ordinaryRivals.some(rival => rival.name === candidateDraft.rivalName));
+    admittedClubOrdinaryPair(candidateDraft));
   const protectTitleLiveDraft = Boolean(safeDraftExit && clubhouse && playtest && living && premiumProgram && canPlayLive &&
     candidateDraft?.selected && candidateDraft.champion && !candidateDraft.arenaEvent && !state.tour?.active &&
     candidateDraft.seq === state.matchSeq + 1 && candidateDraft.frontierIndex === state.cleared &&
@@ -259,7 +262,8 @@ export function WaveX2Matchday({
   const savedSet = savedPhase ? savedSetCopy(savedPhase, t) : undefined;
   const matchProgram = playtest && living && premiumProgram;
   const worldFirst = clubhouse && matchProgram && isX3 && road7ExperienceEnabled();
-  const displayedVenue = matchProgram && draft ? FRONTIERS.find(f => f.index === draft.frontierIndex) : frontier;
+  const revisitDraft = draft?.clubRevisitV1 && admittedClubOrdinaryPair(draft) ? draft.clubRevisitV1 : undefined;
+  const displayedVenue = matchProgram && draft ? FRONTIERS.find(f => f.index === (revisitDraft?.club ?? draft.frontierIndex)) : frontier;
   const ordinary = frontier.ordinaryRivals;
   const championReady = canPlayChampion(state);
   const allCleared = state.cleared >= FRONTIERS.length;
@@ -584,14 +588,17 @@ export function WaveX2Matchday({
 
   // Venue art and the two actual pairs form one program on valid Clubhouse
   // club routes. Never use a club plate to depict Arena or an unknown save.
-  const venueProgram = Boolean(clubhouse && matchProgram && showMatch && !allCleared && !arenaEvent && displayedVenue);
+  const venueProgram = Boolean(clubhouse && matchProgram && showMatch && (!allCleared || revisitDraft) && !arenaEvent && displayedVenue);
   const unopenedRegional = venueProgram && displayedVenue?.index === 1 && state.cleared === 1 &&
     !draft && !pending && !invalid && live && !isTitle && !tour && !state.trialPartner && !selection.elite &&
     FRONTIERS[1]?.ordinaryRivals.some(pair=>pair.name===rivalName);
-  const arenaBrief = clubhouse && matchProgram && !invalid && !disabled && !pending &&
+  const arenaBrief = !revisitDraft && clubhouse && matchProgram && !invalid && !disabled && !pending &&
     releaseQuery && unifiedAlphaEnabled(location.pathname,location.hostname,releaseQuery)
     ? arenaMatchdayBrief(state,arenaEvent,intent,rivalName,t) : undefined;
   const programStakes = <>
+    {revisitDraft && <p className="x2-small x2-match-stakes" data-testid="road8-revisit-frozen">
+      {t('Revisit Live · Arena reward terms · no Cup qualification', 'Live в прежнем клубе · награды Арены · без зачёта отбора к кубкам')}
+    </p>}
     {arenaBrief && <p className="x2-small x2-match-stakes" id="wx-arena-objective"
       data-testid="wx-arena-objective" aria-live="polite">{arenaBrief}</p>}
     {clubStakes && <p className="x2-small x2-match-stakes" id="wx-club-match-stakes" aria-live="polite"
@@ -707,6 +714,7 @@ export function WaveX2Matchday({
       </div> : matchupProgram}
 
       {!showMatch && <p role="status" className="x2-small">{t('That match is no longer available. Choose another opponent.', 'Этот матч больше недоступен. Выберите другого соперника.')}</p>}
+      {!draft && clubRevisitPicker}
       {!draft && (
         <div className={`x2-pick${worldFirst ? " wf-rival-selector" : ""}`} role="group" aria-label={t('Opponent', 'Соперник')} data-testid="wx-opponent-selector">
           {(playtest || !allCleared) && ordinary.map(r => {
@@ -1211,7 +1219,7 @@ export function WaveX2Matchday({
               </button>
             ) : (
               <div className="x2-row">
-                {((!liveOnly && !(integratedSporting && titleFinalDraft)) || !canPlayLive) && <button type="button" className={canPlayLive ? 'x2-btn is-quiet' : 'x2-cta is-block'} data-testid="wx-canonical-result" aria-describedby={arenaBrief ? "wx-arena-objective" : undefined} disabled={disabled} onClick={onCanonical}>
+                {!revisitDraft && ((!liveOnly && !(integratedSporting && titleFinalDraft)) || !canPlayLive) && <button type="button" className={canPlayLive ? 'x2-btn is-quiet' : 'x2-cta is-block'} data-testid="wx-canonical-result" aria-describedby={arenaBrief ? "wx-arena-objective" : undefined} disabled={disabled} onClick={onCanonical}>
                   <FastForward size={15} aria-hidden="true" />
                   {t('Quick result', 'Быстрый результат')}
                 </button>}

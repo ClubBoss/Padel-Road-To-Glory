@@ -1,3 +1,5 @@
+import { admittedClubOrdinaryPair, eligibleClubRevisitPairs, canPrepareClubRevisit } from '../road8/clubRevisit';
+import { ClubRevisitPicker } from '../road8/ClubRevisitPicker';
 import { peakMastery } from '../peakMastery/peakMastery';
 import { resultCaseOpportunity,resultCaseCanonicalPreparation } from './resultCaseOpportunity';
 import { resultCounterTarget, resultCounterPractice } from './ResultCounterPreparation';
@@ -216,6 +218,7 @@ export function WaveX2CareerView({
   elementTrainingV1 = false,
   athleteDevelopmentV1 = false,
   postCrownLive = false,
+  clubRevisitEnabled = false,
   convergence,
   cupBlocked,
   closure = false,
@@ -315,6 +318,7 @@ export function WaveX2CareerView({
   /** Athlete Development challenger: bounded, earned post-cap training on the technique pilot. */
   athleteDevelopmentV1?: boolean;
   postCrownLive?: boolean;
+  clubRevisitEnabled?: boolean;
   disabled: boolean;
   languageHref: string;
   canPlayLive: boolean;
@@ -696,6 +700,15 @@ export function WaveX2CareerView({
       : onPrepare(sel.champion, plan, sel.arenaEvent, sel.elite, sel.ordinaryName, courtSideEnabled ? courtSide : undefined);
     const prepared = fromReceipt ? await confirmReceiptPreparation(write, onDismissReward) : await write;
     if (!prepared) setPendingPlay(false);
+  };
+  const revisitAvailable = () => clubRevisitEnabled && postCrownLive && !state.draft && !crownSeries?.book?.active &&
+    !state.tour?.active && !state.trialPartner && !state.sportResearch && !onReopen && !problemText && !modal && !openArena;
+  const playClubRevisit = async (club:number, rival:string) => {
+    if (!revisitAvailable() || disabled || pendingPlay || quickBusy.current || matchdayKitWrite.current ||
+      !canPrepareClubRevisit(state,club,rival)) return;
+    setPendingPlay(true);
+    const prepared = await onPrepare(false,plan,undefined,false,rival,courtSideEnabled?courtSide:undefined,true,club);
+    if (!prepared?.draft) setPendingPlay(false);
   };
   const quick = async (sel: MatchSelection, fromReceipt = false) => {
     if (matchdayKitWrite.current || quickBusy.current || (convergence && state.cleared < 4 && !sel.arenaEvent)) return;
@@ -2682,6 +2695,9 @@ export function WaveX2CareerView({
           </button>}
         {tab === 'matchday' && (
           <WaveX2Matchday
+            clubRevisitPicker={revisitAvailable() ? <ClubRevisitPicker pairs={eligibleClubRevisitPairs(state)}
+              plan={plan} side={courtSideEnabled?courtSide:undefined} disabled={disabled || pendingPlay || matchdayKitSaving}
+              onPlay={(club,rival)=>void playClubRevisit(club,rival)} ru={ru} t={t}/> : undefined}
             athleteDisplayName={athleteName.value} athleteKitColor={athleteKit.value}
             integratedSporting={integratedRpg}
             ordinaryRacketTuning={ordinaryRacketTuning}
@@ -3087,7 +3103,7 @@ export function WaveX2CareerView({
               state.draft && !state.draft.champion && !state.draft.arenaEvent && !state.draft.arenaElite && !state.tour?.active &&
               (state.draft.frontierIndex === state.cleared ||
                 (state.cleared === FRONTIERS.length && intent?.live === true && state.draft.frontierIndex === deltaFrontier(state).index)) &&
-              FRONTIERS[state.draft.frontierIndex]?.ordinaryRivals.some(pair => pair.name === state.draft?.rivalName) &&
+              admittedClubOrdinaryPair(state.draft) &&
               canPlayLive && (checkpoint?.attempts.length ?? 0) > 0 &&
               !finished && !disabled && !pendingPlay && !modal && !onReopen && !problemText && !liveCheckpointProblem
                 ? () => onStartLive() : undefined}
@@ -3307,6 +3323,16 @@ export function WaveX2CareerView({
             onDismissReward();
             openTraining();
           }}
+          onReturnClubRevisit={clubRevisitEnabled && !problemText && !onReopen && !state.draft && !pendingPlay &&
+            rewardInfo.source==='live' && liveRecord?.setup.clubRevisitV1 && admittedClubOrdinaryPair(liveRecord.setup) &&
+            liveRecord.setup.seq===state.matchSeq && liveRecord.setup.rivalName===rewardInfo.rival &&
+            liveRecord.matchId===convergence?.rpg.earnedSets.at(-1) ? keyboard=>{
+              if(resultBusy || pendingPlay || quickBusy.current)return;
+              setChoice(undefined);
+              setOpenArena(false);
+              onDismissReward(state);
+              goFromControl('matchday',keyboard);
+            }:undefined}
           onReviewArena={clubhouse && integrity && !disabled && !resultBusy && !pendingPlay && !problemText && !onReopen &&
             arenaResultContinuation(state,rewardInfo) ? keyboard=>{
               const target=arenaResultContinuation(state,rewardInfo);

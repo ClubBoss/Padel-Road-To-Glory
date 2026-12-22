@@ -1,0 +1,7 @@
+.road8-revisit { display: grid; gap: 6px; margin: 4px 0 8px; }
+.road8-revisit .x2-pick { flex-wrap: wrap; overflow: visible; gap: 6px; }
+.road8-revisit .x2-pick > button { min-height: 44px; padding: 6px 12px; font-size: 12px; flex: 1 1 40%; }
+.road8-revisit p { margin: 0; padding: 6px 10px; border-radius: 10px; background: rgba(8, 18, 28, .72); }
+.road8-revisit > summary { cursor: pointer; min-height: 44px; padding: 10px 12px; }
+.road8-revisit-club { display: grid; gap: 4px; padding: 4px 8px; }
+.road8-revisit-play { min-height: 44px; width: 100%; }
