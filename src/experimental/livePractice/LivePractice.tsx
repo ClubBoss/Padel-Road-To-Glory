@@ -1821,18 +1821,30 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           </button>
         )}
         </div>
-        {playtest && live && (hud.firstPoint || (zoneGuide && hud.phase === 'ready')) && authority === 'auto' && !pacing.locked && (
-          zoneGuide ? <div className="playtest-guidance court-zone-guide" role="img" aria-label={guidance + ' ' + swing}
-            style={{ gridTemplateColumns: `${AIM_ZONE_START * 100}% 1fr` }}>
-            <span><strong><Move size={14} aria-hidden="true" />{translated('Drag to move', 'Веди для движения')}</strong>
-              {translated('Release for Auto', 'Отпусти для Авто')}</span>
-            <span><strong>{holdAimGuide ? holdAim : translated('Drag to aim', 'Веди для прицела')}</strong>
-              {pressureIntentInCopy ? translated('↑ Pressure · ↓ Lob', '↑ Давление · ↓ Свеча') : translated('↑ Drive · ↓ Lob', '↑ Драйв · ↓ Свеча')}</span>
-          </div> :
-          <div className="playtest-guidance">{experience
-            ? translated('Left: move · Right: aim · Release for Auto', 'Слева движение · Справа прицел · Отпустите для Авто')
-            : <>{guidance}<br />{swing}</>}</div>
-        )}
+        <div className="live-bottom-annotations">
+          {hud.changeoverPlan && <small className="live-changeover-current" data-testid="live-changeover-current" data-plan={hud.changeoverPlan}>
+            {hud.changeoverPlan === 'balanced' ? translated('Plan: Balanced','План: Баланс')
+              : hud.changeoverPlan === 'net_pressure' ? translated('Plan: Net pressure','План: Давление у сетки')
+              : translated('Plan: Defend','План: Оборона')}
+          {unifiedAgency && hud.agencyAfter && <span data-testid="live-agency-observed">
+            {' · '}{hud.agencyBefore ? translated(`Net contacts, prior rally → first later rally: ${hud.agencyBefore.netContacts}/${hud.agencyBefore.contacts} → ${hud.agencyAfter.netContacts}/${hud.agencyAfter.contacts}`,
+              `Удары у сетки, розыгрыш до → после: ${hud.agencyBefore.netContacts}/${hud.agencyBefore.contacts} → ${hud.agencyAfter.netContacts}/${hud.agencyAfter.contacts}`) : translated(`Observed rally: ${hud.agencyAfter.netContacts}/${hud.agencyAfter.contacts} pair contacts within 3 m of net`,
+              `Сыгранный розыгрыш: ${hud.agencyAfter.netContacts}/${hud.agencyAfter.contacts} ударов пары в 3 м от сетки`)}
+          </span>}
+          </small>}
+          {playtest && live && (hud.firstPoint || (zoneGuide && hud.phase === 'ready')) && authority === 'auto' && !pacing.locked && (
+            zoneGuide ? <div className="playtest-guidance court-zone-guide" role="img" aria-label={guidance + ' ' + swing}
+              style={{ gridTemplateColumns: `${AIM_ZONE_START * 100}% 1fr` }}>
+              <span><strong><Move size={14} aria-hidden="true" />{translated('Drag to move', 'Веди для движения')}</strong>
+                {translated('Release for Auto', 'Отпусти для Авто')}</span>
+              <span><strong>{holdAimGuide ? holdAim : translated('Drag to aim', 'Веди для прицела')}</strong>
+                {pressureIntentInCopy ? translated('↑ Pressure · ↓ Lob', '↑ Давление · ↓ Свеча') : translated('↑ Drive · ↓ Lob', '↑ Драйв · ↓ Свеча')}</span>
+            </div> :
+            <div className="playtest-guidance">{experience
+              ? translated('Left: move · Right: aim · Release for Auto', 'Слева движение · Справа прицел · Отпустите для Авто')
+              : <>{guidance}<br />{swing}</>}</div>
+          )}
+        </div>
         {!playtest && exhibitionSetup && !reachPrepWarmup && <span className="live-practice-exhibition">{disposable?.unified ? translated('Career set', 'Сет карьеры') : sportingPractice ? translated('Practice point · no reward','Тренировочное очко · без наград') : disposable ? translated('Disposable career set', 'Тестовый сет карьеры') : exhibitionNote}</span>}
         {hud.phase === 'loading' && <span className="live-practice-float" role="status">{t.loading}</span>}
         {!playtest && hud.set && !hud.set.winner && (hud.phase === 'ready' || hud.phase === 'live') && <span className="live-practice-serve" role="status">{t.serves(playerLabel(hud.set.server), hud.set.attempt)}{loaded.current ? ` · ${loaded.current.setup.rivalName}` : ''}</span>}
@@ -2058,16 +2070,6 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           data-testid="glass-academy-stop" onClick={() => controls.current?.stopAcademy()}>
           {translated('Stop drill','Остановить')}
         </button>}
-        {hud.changeoverPlan && <small className="live-changeover-current" data-testid="live-changeover-current" data-plan={hud.changeoverPlan}>
-          {hud.changeoverPlan === 'balanced' ? translated('Plan: Balanced','План: Баланс')
-            : hud.changeoverPlan === 'net_pressure' ? translated('Plan: Net pressure','План: Давление у сетки')
-            : translated('Plan: Defend','План: Оборона')}
-        {unifiedAgency && hud.agencyAfter && <span data-testid="live-agency-observed">
-          {' · '}{hud.agencyBefore ? translated(`Net contacts, prior rally → first later rally: ${hud.agencyBefore.netContacts}/${hud.agencyBefore.contacts} → ${hud.agencyAfter.netContacts}/${hud.agencyAfter.contacts}`,
-            `Удары у сетки, розыгрыш до → после: ${hud.agencyBefore.netContacts}/${hud.agencyBefore.contacts} → ${hud.agencyAfter.netContacts}/${hud.agencyAfter.contacts}`) : translated(`Observed rally: ${hud.agencyAfter.netContacts}/${hud.agencyAfter.contacts} pair contacts within 3 m of net`,
-            `Сыгранный розыгрыш: ${hud.agencyAfter.netContacts}/${hud.agencyAfter.contacts} ударов пары в 3 м от сетки`)}
-        </span>}
-        </small>}
         {fastForward && <span id="live-practice-speed-help" hidden>{t.speedHelp}</span>}
         {sportingPractice && !ordinarySportingPractice && available && !menuOpen && (hud.phase==='ready'||hud.phase==='ended') &&
           <div className="live-practice-scenarios" role="group" aria-label={translated('Practice feed','Тренировочный мяч')}>

@@ -1731,3 +1731,32 @@
 .live-practice[data-alpha-art] .live-changeover:has(.live-frozen-cast) {
   max-height:calc(100% - 104px); overflow-y:auto; overscroll-behavior:contain;
 }
+
+
+/* The plan and first observed tactical consequences share the same resting
+   court margin as the touch legend. Stack only when both are present; one
+   annotation retains its original positioning on every other route. */
+.live-bottom-annotations { display: contents; }
+.live-practice[data-closed-alpha-live][data-ux-direction="clubhouse"] .live-bottom-annotations:has(> .live-changeover-current):has(> .playtest-guidance) {
+  position: absolute;
+  z-index: 2;
+  inset-inline: 0;
+  inset-block-end: max(2.5%, env(safe-area-inset-bottom));
+  display: grid;
+  gap: 4px;
+  pointer-events: none;
+}
+.live-practice[data-closed-alpha-live][data-ux-direction="clubhouse"] .live-bottom-annotations:has(> .live-changeover-current):has(> .playtest-guidance) > :is(.live-changeover-current, .playtest-guidance) {
+  position: static;
+}
+.live-practice[data-closed-alpha-live][data-ux-direction="clubhouse"] .live-bottom-annotations:has(> .playtest-guidance) > .live-changeover-current {
+  justify-self: start;
+  margin-inline: 12px;
+  max-inline-size: calc(100% - 24px);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 359px), (min-height: 740px) {
+  .live-practice[data-closed-alpha-live][data-ux-direction="clubhouse"] .live-bottom-annotations:has(> .live-changeover-current):has(> .court-zone-guide) {
+    inset-block-end: 0;
+  }
+}

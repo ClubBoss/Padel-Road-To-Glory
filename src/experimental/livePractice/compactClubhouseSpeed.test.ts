@@ -21,3 +21,14 @@ it('backs the compact Clubhouse touch legend without making it interactive', () 
   expect(css).toMatch(/\.playtest-status, \.playtest-guidance\s*\{[^}]*pointer-events: none/);
   expect(compactGuide).not.toMatch(/pointer-events|grid-template-columns/);
 });
+
+
+it('stacks the existing tactical readout above the touch guide only when both appear in Closed Alpha', () => {
+  const source = readFileSync(new URL('./LivePractice.tsx', import.meta.url), 'utf8');
+  expect(source).toMatch(/<div className="live-bottom-annotations">[\s\S]*?data-testid="live-changeover-current"[\s\S]*?data-testid="live-agency-observed"[\s\S]*?className="playtest-guidance court-zone-guide"/);
+  expect(source.match(/data-testid="live-changeover-current"/g)).toHaveLength(1);
+  expect(source.match(/data-testid="live-agency-observed"/g)).toHaveLength(1);
+  expect(css).toMatch(/\.live-bottom-annotations\s*\{\s*display: contents;\s*\}/);
+  expect(css).toMatch(/\[data-closed-alpha-live\]\[data-ux-direction="clubhouse"\] \.live-bottom-annotations:has\(> \.live-changeover-current\):has\(> \.playtest-guidance\) \{[^}]*display: grid;[^}]*pointer-events: none/);
+  expect(css).toMatch(/\.live-bottom-annotations:has\(> \.live-changeover-current\):has\(> \.playtest-guidance\) > :is\(\.live-changeover-current, \.playtest-guidance\) \{[^}]*position: static/);
+});
