@@ -75,7 +75,8 @@ export function TrophyShelf({ state, rpg, inc, t, ru }: { state: DeltaState; rpg
       </li>)}
     </ul>}
     <CareerPath state={state} rpg={rpg} inc={inc} t={t} ru={ru} />
-    {inc && <p className="x2-small" style={{ margin: 0 }} data-testid="trophy-reputation">
+    {/* 3.0 TEST: the Home gym already shows the full reputation panel; do not repeat it here. */}
+    {inc && state.archive?.incremental3V1 !== 1 && <p className="x2-small" style={{ margin: 0 }} data-testid="trophy-reputation">
       {t(`Reputation: ${inc.fans} fans · fame ${mult(famePermille(configOf(inc), uniqueMilestones(state)))} · sponsor ${formatCashCents(sponsorCentsH(state))}/h · audience ${formatCashCents(audienceCentsH(inc))}/h`,
         `Репутация: фанатов ${inc.fans} · известность ${mult(famePermille(configOf(inc), uniqueMilestones(state)))} · спонсор ${formatCashCents(sponsorCentsH(state))}/ч · аудитория ${formatCashCents(audienceCentsH(inc))}/ч`)}
       {(inc.reputation?.repeatTitles ?? 0) > 0 && t(` · ${inc.reputation!.repeatTitles} title defences`, ` · защит титула: ${inc.reputation!.repeatTitles}`)}

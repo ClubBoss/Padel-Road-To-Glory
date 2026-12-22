@@ -215,7 +215,7 @@ it('in 3.0, shows one-tap even funding up front once two trainers are affordable
   const upFront=html.split('data-testid="clubhouse-home-upgrades"')[0]!;
   expect(upFront).toContain('data-testid="inc2-even-funding"');
   expect(html.split('data-testid="inc2-even-funding"').length-1).toBe(1);
-  expect(html).toContain('from 0 unique sporting firsts');
+  expect(html).toContain('from club titles and Arena medals: 0');
   expect(render('rpg3',100).split('data-testid="clubhouse-home-upgrades"')[0]).not.toContain('inc2-even-funding');
   const c=await open('challenger');
   const plain=render('challenger',50_000,c as never);

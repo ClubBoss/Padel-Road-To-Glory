@@ -478,7 +478,7 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
       </p>}
       <p className="inc2-income" data-testid="inc2-fame">
         <Star size={14} aria-hidden="true" /> {t('Fame', 'Известность')} <b className="x2-num">{mult(famePermille(c, milestones))}</b>
-        <small> · {state.archive?.incremental3V1 === 1 ? t(`from ${milestones} unique sporting firsts`, `за уникальные спортивные достижения: ${milestones}`) : t(`${milestones} career milestones`, `вех карьеры: ${milestones}`)}</small>
+        <small> · {state.archive?.incremental3V1 === 1 ? t(`from club titles and Arena medals: ${milestones}`, `за клубные титулы и медали Арены: ${milestones}`) : t(`${milestones} career milestones`, `вех карьеры: ${milestones}`)}</small>
         {repeats > 0 && <small> · {t(`${repeats} title defences`, `защит титула: ${repeats}`)}</small>}
         {!clubhouse && athleteLevel(true)}
       </p>
@@ -504,8 +504,8 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
           `Фанаты за спортивные результаты: ${inc.fansFrom.matches} · за ролики: ${inc.fansFrom.content}`)}
       </small>}
       <small className="x2-small" style={{display:'block'}}>
-        {t('Fans grow audience income; sporting first win and club titles raise the sponsor contract. Fame from unique milestones improves clip reach.',
-          'Фанаты растят доход от аудитории; первая победа и клубные титулы повышают контракт спонсора. Уникальные спортивные вехи повышают известность и охват роликов.')}
+        {t('Fans grow audience income; sporting first win and club titles raise the sponsor contract. Fame from club titles and Arena medals improves clip reach.',
+          'Фанаты растят доход от аудитории; первая победа и клубные титулы повышают контракт спонсора. Клубные титулы и медали Арены повышают известность и охват роликов.')}
       </small>
       {earnedSponsorLine}
       {sponsor || (nextSponsorRate!==null && nextSponsorRate>spon
