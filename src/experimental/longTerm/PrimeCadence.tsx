@@ -3,6 +3,7 @@ import type { RpgState } from '../../lib/legacies/progression';
 import type { T } from '../waveX2/waveX2Model';
 import { nextPrime, primeLevel, primeProjection, PRIME_AXES } from './athletePrime';
 import type { PrimaryAxes } from '../../core/types';
+import {primeTitle} from './primeTitles';
 import { useLongTerm } from './context';
 
 const SHORT = { power: ['PWR', 'СИЛ'], agility: ['AGI', 'ЛОВ'], control: ['CTL', 'КОН'] } as const;
@@ -11,8 +12,10 @@ export function PrimeCadence({ rpg, axes, effort, t, ru }: { rpg: RpgState; axes
   const mode=Boolean(useLongTerm())&&typeof location!=='undefined'?new URLSearchParams(location.search).get('visionLongTerm1'):null;
   const active=mode==='2'||mode==='3'||mode==='4'||(mode==='5'||mode==='6'||mode==='7'), scale=mode==='3'||mode==='4'||(mode==='5'||mode==='6'||mode==='7')?.5:1;
   const next = nextPrime(rpg), p = primeProjection(rpg, axes, active?undefined:effort), level = primeLevel(rpg);
+  const title=mode==='7'?primeTitle(level):undefined;
   return <div className="x2-small" data-testid="prime-cadence">
     <span>{t(`Athlete Lv 100 · Prime ${level}`, `Ур. атлета 100 · Прайм ${level}`)} · {t('XP', 'XP')} {next.into}/{next.need}</span>
+    {title?.now&&<strong data-testid="prime-recognition"> · {t(title.now[1],title.now[2])}{title.next&&<small> · {t(`Next recognition: ${title.next[1]} in ${title.toNext} Prime levels`,`Следующая отметка: ${title.next[2]}, через ${title.toNext} ур. Прайм`)}</small>}</strong>}
     <meter min={0} max={next.need} value={next.into} style={{ display: 'block', width: '100%' }} aria-label={t('XP toward next prime level', 'Опыт до следующего уровня Прайм')} />
     <small data-testid="prime-form">{(mode==='3'||mode==='4'||(mode==='5'||mode==='6'||mode==='7'))?t('Prime physical form', 'Физическая форма Прайм'):t('Prime form', 'Форма Прайм')}: {PRIME_AXES.map(a => `${SHORT[a][ru ? 1 : 0]} +${(p.total[a]*scale).toFixed(2)}`).join(' · ')}
       {' · '}{t(`next level +${(p.nextGain*scale).toFixed(3)} ${SHORT[p.lead][0]}; each level adds less`, `след. уровень +${(p.nextGain*scale).toFixed(3)} ${SHORT[p.lead][1]}; каждый уровень даёт меньше`)}

@@ -38,3 +38,7 @@ it('shows national/world competition result tier rather than generic projected t
  const world=renderToStaticMarkup(<ActualWorldRankCard t={t} you="Alex" view={{...view,last:{format:'cup',tier:'world',ordinal:6,seq:325,placement:'runner-up',points:300}}}/>);
  expect(world).toContain('World Championship finalist');expect(world).not.toContain('World Championship winner');
 });
+it('names earned equipped duplicate progress without promising the next chest and exposes voluntary gear review',()=>{
+ const html=renderToStaticMarkup(<ActualWorldRankCard t={t} view={view} you="Alex" kit={{items:[{slot:'racket',id:'4:racket:common',level:2,copies:2,toNext:1}],next:{slot:'racket',id:'4:racket:common',level:2,copies:2,toNext:1},maxed:0,bench:[{id:'4:jersey:common',level:3}]}} onGear={()=>{}}/>);
+ expect(html).toContain('Next equipped upgrade');expect(html).toContain('1 matching duplicate');expect(html).toContain('Chest drops are random');expect(html).toContain('Upgraded stored gear');expect(html).toContain('Review gear');expect(html).not.toContain('Guaranteed next');
+});

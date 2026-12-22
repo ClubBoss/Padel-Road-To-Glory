@@ -1,4 +1,7 @@
 import type {T} from '../waveX2/waveX2Model';
+import {archiveModelName} from '../bplus/ArchivePanels';
+import {MASTERY_ROMAN} from '../bplus/equipmentMastery';
+import type {KitView} from './kitView';
 import {visualWorldClubStage} from '../visualWorld/visualWorldAssets';
 import './rankedLeagueCard.css';
 
@@ -11,7 +14,7 @@ export type ActualWorldRankView=Readonly<{
   test:true;
 }>;
 const PLAYER='you';
-type Props=Readonly<{view?:ActualWorldRankView;you:string;t:T}>;
+type Props=Readonly<{view?:ActualWorldRankView;you:string;t:T;kit?:KitView;onGear?:(keyboard:boolean)=>void}>;
 
 function placementLabel(format:'mini'|'cup',placement:string,t:T,tier?:'open'|'regional'|'national'|'world'):string{
   if(format==='cup'&&tier==='world')return placement==='champion'?t('World Championship winner · TEST','Победитель мирового чемпионата · TEST'):placement==='runner-up'?t('World Championship finalist','Финалист мирового чемпионата'):t('World Championship semifinal','Полуфинал мирового чемпионата');
@@ -50,7 +53,7 @@ function RankRows({rows,rank,you,t}:{rows:readonly ActualStanding[];rank:number|
 
 /** Actual competition points are supplied by the verified domain. This card never
  * advances a cycle, calculates a result, predicts title/eligibility or grants a reward. */
-export function ActualWorldRankCard({view,you,t}:Props){
+export function ActualWorldRankCard({view,you,t,kit,onGear}:Props){
   const ranked=Boolean(view&&view.cycles>0&&view.rank!==null);
   const seasonPoints=view?.seasonStandings.find(p=>p.id===PLAYER)?.points;
   return <section className="x2-card ranked-league-card actual-rank-card" aria-label={t('World standings TEST','Мировая таблица TEST')} data-testid="actual-world-rank">
@@ -75,6 +78,12 @@ export function ActualWorldRankCard({view,you,t}:Props){
         <span>{t(`+${view.last.points} competition points`,`+${view.last.points} очков соревнований`)}</span>
       </div>}
       <p className="actual-rank-next">{t('Next: complete another World League event or eligible Knockout Cup. Rank gives no extra reward or automatic entry.','Дальше: завершите новое событие Мировой лиги или доступный кубок. Рейтинг не даёт наград или автоматического допуска.')}</p>
+      {kit&&(kit.next||kit.bench.length>0)&&<div className="actual-rank-last" data-testid="ranked-kit-next">
+        {kit.next&&<><span>{t('Next equipped upgrade','Следующее усиление экипировки')}</span><strong>{archiveModelName(t,kit.next.id,true)} · {MASTERY_ROMAN[kit.next.level-1]} → {MASTERY_ROMAN[kit.next.level]}</strong><span>{t(kit.next.toNext===1?'1 matching duplicate':`${kit.next.toNext} matching duplicates`,`Одинаковых дубликатов ещё: ${kit.next.toNext}`)} · {t('Chest drops are random','Содержимое сундуков случайно')}</span></>}
+        {kit.bench.length>0&&<span>{t('Upgraded stored gear','Улучшенная экипировка в запасе')}: {archiveModelName(t,kit.bench[0]!.id,true)} · {MASTERY_ROMAN[kit.bench[0]!.level-1]}</span>}
+        {onGear&&<button type="button" className="x2-btn is-quiet" data-testid="ranked-kit-review" onClick={e=>onGear(e.detail===0)}>{t('Review gear','Сравнить экипировку')}</button>}
+      </div>}
+
     </div>:<div className="ranked-league-body">
       <p className="ranked-league-intro">{t('Complete a playable World League event to enter the standings. Only completed competitions earn points.','Завершите игровое событие Мировой лиги, чтобы попасть в таблицу. Очки начисляются только за завершённые соревнования.')}</p>
       <p className="actual-rank-next">{t('Win at least one real Live set in a completed league event to qualify for the Knockout Cup.','Выиграйте хотя бы один реальный сет Live в завершённом событии лиги для допуска в кубок.')}</p>
