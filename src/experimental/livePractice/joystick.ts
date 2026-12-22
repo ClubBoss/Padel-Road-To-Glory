@@ -37,7 +37,7 @@ export class CourtJoystick {
     private readonly zone: (fractionX: number) => boolean = () => true,
     private readonly racket = false, private readonly preparation = false,
     private readonly aimVersion?: typeof HELD_FAMILY_V2, private readonly cancelToNeutral = false,
-    private readonly onCancel?: () => void, private readonly onAcceptedPress?: () => void) {
+    private readonly onCancel?: () => void, private readonly onAcceptedPress?: (previouslyEngaged:boolean) => void, private readonly onInterruptedPress?: () => void) {
     const options = { signal: this.listeners.signal };
     court.addEventListener('pointerdown', this.down, options);
     court.addEventListener('pointermove', this.move, options);
@@ -51,6 +51,7 @@ export class CourtJoystick {
     if ((event.target as Element | null)?.closest?.('button, a')) return;
     const bounds = this.court.getBoundingClientRect();
     if (!this.zone((event.clientX - bounds.left) / Math.max(1, bounds.width))) return;
+    const previouslyEngaged=this.engaged();
     this.court.setPointerCapture(event.pointerId);
     this.pointer = { id: event.pointerId, began: event.timeStamp, x: event.clientX, y: event.clientY, dragged: false };
     const rect = this.court.getBoundingClientRect();
@@ -60,7 +61,7 @@ export class CourtJoystick {
     this.stick.hidden = false;
     // Notify the presentation scheduler at the accepted input event, even
     // when the entire gesture ends before the next simulation frame.
-    this.onAcceptedPress?.();
+    this.onAcceptedPress?.(previouslyEngaged);
   };
 
   private move = (event: PointerEvent) => {
@@ -106,6 +107,7 @@ export class CourtJoystick {
     // It must not be mistaken for the tap of the old, possibly consumed hold.
     const followsOldHold = Boolean(this.aimVersion && this.releasePending);
     this.releaseKeepingQueuedSwing();
+    if(event.type!=='pointerup')this.onInterruptedPress?.();
     // Only a normal pointer-up commits a shot. Lost capture and cancellation never do.
     if (this.racket && event.type === 'pointerup') {
       // A fast touch can release outside the dead zone without an intervening
