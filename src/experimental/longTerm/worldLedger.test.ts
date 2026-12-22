@@ -1,4 +1,6 @@
 import {expect,it} from 'vitest';
+import {writeFileSync} from 'node:fs';
+import type {ClaimRow} from '../liveSettlement/claims';
 import { MemoryAuthority } from '../liveSettlement/authority';
 import { CandidateCareer } from '../liveSettlement/candidateCareer';
 import { CANDIDATE_SLOT, encodeCandidate, type CandidateSave } from '../liveSettlement/candidateSave';
@@ -59,6 +61,7 @@ it('starts a durable world only from a genuine Crown transition, credits actual 
  const old=new MemoryAuthority();await old.adopt(CANDIDATE_SLOT,encodeCandidate(crowned));
  expect((await make(old).open(BASE_SEED)).save.worldJournalV1).toBeUndefined();
  const rival=FRONTIERS.at(-1)!.ordinaryRivals[0]!.name;
+ const nativeClaims:ClaimRow[]=[];
  for(let i=0;i<5;i++){
    expect(await g.write(snap,{type:'prepare',args:[false,'balanced',undefined,false,rival],postCrownLive:true})).toBe('applied');
    const reserved=await g.open(BASE_SEED),setup=preparedLiveSetup(reserved.save.delta,reserved.save.rpg!)!;
@@ -68,6 +71,7 @@ it('starts a durable world only from a genuine Crown transition, credits actual 
    expect(await g.write(reserved,{type:'checkpoint',checkpoint:rec.checkpoint(),finished:signed})).toBe('applied');
    const claims=await Promise.all([g.settle(signed,reserved.save.reservation!),g.settle(signed,reserved.save.reservation!)]);
    expect(claims.map(c=>c.status).sort()).toEqual(['applied','duplicate']);
+   const duplicate=claims.find(c=>c.status==='duplicate');if(duplicate?.status==='duplicate')nativeClaims.push(duplicate.row);
    snap=await make(a).open(BASE_SEED);
    const j=snap.save.worldJournalV1!;
    expect(j.seenSeq).toBe(86+i);expect(j.ordinary).toHaveLength(i+1);
@@ -89,4 +93,5 @@ it('starts a durable world only from a genuine Crown transition, credits actual 
  expect(snap.save.delta.titles).toBe(crowned.delta.titles);
  expect(snap.save.delta.matchSeq).toBe(90);
  expect(snap.save.delta.archive!.economyPilotHistory!.wins.length).toBe(90);
+ if(process.env.PADEL_WORLD_NATIVE_CARRIER)writeFileSync(process.env.PADEL_WORLD_NATIVE_CARRIER,JSON.stringify({row:snap.row,claims:nativeClaims},null,2));
 },300_000);
