@@ -1,6 +1,6 @@
 import { road7ExperienceEnabled } from '../road7Experience/road7Flag';
 import { CollectionItemArt } from './CollectionItemIdentity';
-import { ResultCounterPreparation } from './ResultCounterPreparation';
+import { ResultCounterPreparation, counterPracticeNotice, type CounterPracticeProjection, type CounterPracticeOffer } from './ResultCounterPreparation';
 import { unifiedAlphaEnabled } from '../athleteMastery9/techniqueMasteryFlag';
 import { ChestRevealStage } from '../rewardExperience/ChestRevealStage';
 import { ResultHeroSpotlight } from '../artDirection/ClubhouseStageArt';
@@ -100,6 +100,7 @@ interface LivingResultProps {
   crownMasteryProgress?: { total: number; open: (keyboard: boolean) => void };
   onReviewCrownSeries?: (keyboard:boolean)=>void;
   onCounterPreparation?: (plan: MatchPlan, keyboard:boolean)=>void;
+  counterPractice?: CounterPracticeProjection;
   changeoverReview?: {rival: string; from: MatchPlan; to: MatchPlan; open: (keyboard: boolean) => void};
   liveLossSetupReview?: {rival: string; academy?: boolean; open: (keyboard: boolean) => void};
   liveWinSetupReview?: {rival: string; open: (keyboard: boolean) => void};
@@ -203,8 +204,8 @@ function FirstGlassPractice({ next, t, ru }: {next:NonNullable<LivingResultProps
   </section>;
 }
 
-function ResultFinalPointReview({ live, t, ru, lateTactical, sameMateo, onCounterPreparation }: {
-  live: LiveMatchRecord; t: T; ru:boolean; lateTactical?: PostCrownTacticalActions; sameMateo?: boolean; onCounterPreparation?: LivingResultProps['onCounterPreparation'];
+function ResultFinalPointReview({ live, t, ru, lateTactical, sameMateo, onCounterPreparation, counterPractice }: {
+  live: LiveMatchRecord; t: T; ru:boolean; lateTactical?: PostCrownTacticalActions; sameMateo?: boolean; onCounterPreparation?: LivingResultProps['onCounterPreparation']; counterPractice?:CounterPracticeProjection;
 }) {
   const [open, setOpen] = useState(false);
   const [review, setReview] = useState<ReturnType<typeof reviewClubLiveSet> | null>();
@@ -212,6 +213,7 @@ function ResultFinalPointReview({ live, t, ru, lateTactical, sameMateo, onCounte
   const changed = live.setup.unifiedAlphaV1===1 ? live.changeover?.plan : undefined;
   type Drill = {contactDrill:'glass'|'volley';partnerRole?:never} | {partnerRole:PartnerWarmupRole;contactDrill?:never};
   const [drill,setDrill] = useState<{mode:Drill;keyboard:boolean;fixture:ReturnType<typeof stageSetup>}>();
+  const [counterDrill,setCounterDrill]=useState<{offer:CounterPracticeOffer;keyboard:boolean}>();
   function startDrill(mode:Drill,keyboard:boolean) {
     if (!lateTactical?.practiceAvailable || (mode.partnerRole && !sameMateo)) return;
     // Always a standard generic practice setup. Do not reuse the earned
@@ -257,7 +259,7 @@ function ResultFinalPointReview({ live, t, ru, lateTactical, sameMateo, onCounte
             `Контакты на приёме: ${role.returns} · Удары после стекла: ${role.glass}`)}</dd>
         </Fragment>)}</dl>
       </section>}
-      {review && onCounterPreparation && <ResultCounterPreparation live={live} review={review} open={onCounterPreparation} t={t}/>}
+      {review && onCounterPreparation && <ResultCounterPreparation live={live} review={review} open={onCounterPreparation} practice={counterPractice?{project:counterPractice,start:(offer,keyboard)=>setCounterDrill({offer,keyboard})}:undefined} t={t}/>}
       {!lateTactical && review && (() => {
         const debrief = setSportingDebriefLines(review.readout, live.setup.rivalName, t);
         return debrief ? <section data-testid="result-sporting-breakdown">
@@ -267,6 +269,10 @@ function ResultFinalPointReview({ live, t, ru, lateTactical, sameMateo, onCounte
         </section> : null;
       })()}
     </div>}
+    {counterDrill && onCounterPreparation && counterPractice && <OwnWarmupDialog loaded={counterDrill.offer.loaded} locale={ru?'ru':'en'}
+      cancel={()=>setCounterDrill(undefined)} notice={counterPracticeNotice(counterDrill.offer,t)}
+      close={()=>{const current=counterPractice(counterDrill.offer.plan,counterDrill.offer.pressure);
+        setCounterDrill(undefined); if(current)onCounterPreparation(current.plan,counterDrill.keyboard);}}/>}
     {lateTactical?.practiceAvailable && drill && (!drill.mode.partnerRole || sameMateo) &&
       <OwnWarmupDialog loaded={drill.fixture} locale={ru ? 'ru' : 'en'} {...drill.mode}
         cancel={()=>setDrill(undefined)} close={()=>{
@@ -318,7 +324,7 @@ export function LivingResult({
   athleteDisplayName, athleteKitColor,
   premium2 = false, clubhouse = false, cupAvailableAfterCrown = false, conciseLossResult = false,
   state, reward, liveRecord, resultPP, livePpBlock, rpgGain, athleteRpg, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, freshReward, canSpendDevelopmentPoint, bankedWinDevelopmentRival, firstGlassPractice, firstWinFreeTraining, trainerInvestment, onDevelopment, t, ru, busy, equipping, equipFailed, problemText,
-  onEquip, onViewGear, onReviewUpgrade, trialDecision, postCrownTacticalReview, lateJourneyOutcome, crownMasteryProgress, onReviewCrownSeries, onRematch, crownLiveRematchReview, onTrain, onCounterPreparation, changeoverReview, liveLossSetupReview, liveWinSetupReview, quickControlReview, onNext, nextLive, nextIntent, onHome, story, buildStep, clubGoalNote,
+  onEquip, onViewGear, onReviewUpgrade, trialDecision, postCrownTacticalReview, lateJourneyOutcome, crownMasteryProgress, onReviewCrownSeries, onRematch, crownLiveRematchReview, onTrain, onCounterPreparation, counterPractice, changeoverReview, liveLossSetupReview, liveWinSetupReview, quickControlReview, onNext, nextLive, nextIntent, onHome, story, buildStep, clubGoalNote,
 }: LivingResultProps) {
   const dialog = useRef<HTMLDivElement>(null);
   const receiptSheet = useRef<HTMLElement>(null);
@@ -658,6 +664,7 @@ export function LivingResult({
       <FirstGlassPractice key={inspectFinal.matchId} next={firstGlassPractice} t={t} ru={ru} />}
     {inspectFinal && <ResultFinalPointReview key={`${inspectFinal.matchId}:${ru}`} live={inspectFinal} t={t} ru={ru} lateTactical={lateTactical}
       onCounterPreparation={inspectFinal.setup.unifiedAlphaV1===1 && !reward.champion && !reward.arenaEvent ? onCounterPreparation : undefined}
+      counterPractice={inspectFinal.setup.unifiedAlphaV1===1 && !reward.champion && !reward.arenaEvent ? counterPractice : undefined}
       sameMateo={inspectFinal.setup.partnerId==='partner_mateo' && state.athlete.selectedPartnerId==='partner_mateo' && !state.trialPartner} />}
   </>;
   const focusFirstWinAction = useCallback((button: HTMLButtonElement | null) => {

@@ -1,4 +1,4 @@
-import { resultCounterTarget } from './ResultCounterPreparation';
+import { resultCounterTarget, resultCounterPractice } from './ResultCounterPreparation';
 import '../rewardExperience/rewardExperience.css';
 import { masteryDuplicateOutcome } from '../bplus/equipmentMastery';
 import { captureLocalePreparation, localePreparationNamespace, unmodifiedLocaleClick, validLocalePreparation } from './localePreparation';
@@ -3173,6 +3173,14 @@ export function WaveX2CareerView({
               onDismissReward(state);
               goFromControl('matchday',keyboard);
             } : undefined}
+          counterPractice={unifiedLife && preparationNamespace && convergence && !resultBusy && !pendingPlay && !problemText && !onReopen &&
+            rewardInfo.source==='live' && !rewardInfo.champion && !rewardInfo.arenaEvent
+            ? (nextPlan,pressure)=> {
+              if(resultBusy || quickBusy.current || pendingPlay || matchdayKitWrite.current) return;
+              return resultCounterPractice(state,convergence.rpg,liveRecord,convergence.rpg.earnedSets.at(-1),nextPlan,pressure,
+                courtSideEnabled ? courtSide ?? liveRecord?.setup.courtSideV1 : undefined,postCrownLive,
+                new URLSearchParams(location.search).get(UNIFIED_A633_FLAG)==='1');
+            }:undefined}
           changeoverReview={verifiedChangeover && changeoverTarget ? {...verifiedChangeover, rival:changeoverTarget.rival, open: keyboard => {
             if (resultBusy || quickBusy.current || readSettledChangeover?.(state) !== verifiedChangeover) return;
             const target = rewardInfo.won

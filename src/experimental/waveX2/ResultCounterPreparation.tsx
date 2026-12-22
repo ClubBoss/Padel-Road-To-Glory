@@ -1,3 +1,7 @@
+import type { RpgState } from '../../lib/legacies/progression';
+import { sportingWarmup } from '../livePractice/sportingWarmup';
+import type { LoadedSetup } from '../livePractice/careerSetup';
+import { matchIntent } from './waveX2Model';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import { opponentResponse, opponentResponseCopy, tacticalTradeoff } from '../livePractice/sportingAgency';
 import { styleForPlan } from '../livePractice/sportingSetup';
@@ -17,13 +21,49 @@ export function resultCounterTarget(state:DeltaState, record:LiveMatchRecord|und
   return developmentPreparationTarget(state,{rivalName:record.setup.rivalName,champion:false},'live',plan,side,postCrownLive);
 }
 
+export type CounterPressure = NonNullable<ReturnType<typeof opponentResponse>>['kind'];
+export type CounterPracticeOffer = {loaded:LoadedSetup;plan:MatchPlan;pressure:CounterPressure};
+export type CounterPracticeProjection = (plan:MatchPlan,pressure:CounterPressure)=>CounterPracticeOffer|undefined;
+
+/** The live record's already reviewed response is an invitation to train, never an
+ * automatic counter. Revalidate the same earned rematch and project today's build
+ * without reserving a match. The ordinary kernel retains only legal served points. */
+export function resultCounterPractice(state:DeltaState,rpg:RpgState,record:LiveMatchRecord|undefined,credit:string|undefined,
+  plan:MatchPlan,pressure:CounterPressure,side:'left'|'right'|undefined,postCrownLive:boolean,a633:boolean):CounterPracticeOffer|undefined {
+  // The record must belong to the same execution profile as today's route.
+  if(!record || a633!==(record.setup.a633CareerV1===1))return;
+  const target=resultCounterTarget(state,record,credit,plan,side,postCrownLive);
+  if(!target)return;
+  const intent=matchIntent(state,{kind:'ordinary',name:target.rival},postCrownLive);
+  if(!intent || intent.rivalName!==target.rival)return;
+  const load=sportingWarmup(state,rpg,intent,plan,target.side,a633?'a633':'ordinary');
+  if(!load)return;
+  const loaded:LoadedSetup=a633 ? {...load,sportingWarmupInitialFeed:pressure==='lobs'?'coverage':pressure==='short'||pressure==='glass'?'volley':'reach'}
+    : {...load,sportingWarmupInitialFeed:'reach',sportingWarmupRole:pressure==='lobs'||pressure==='mixed'?'cover':'return'};
+  return {loaded,plan,pressure};
+}
+
+export function counterPracticeNotice(offer:CounterPracticeOffer,t:T) {
+  if(offer.loaded.setup.a633CareerV1===1) {
+    return (offer.pressure==='lobs'?t('Rehearse a high ball with the deeper plan.', 'Отработайте высокий мяч с глубоким планом.')
+      :offer.pressure==='short'||offer.pressure==='glass'?t('Rehearse a volley with the closer starting base.','Отработайте удар с лёта с более близкой стартовой позиции.')
+      :t('Rehearse a serve return with the balanced plan.','Отработайте приём подачи со сбалансированным планом.'))
+      +' '+t('Training feed, not a prediction or replay. No rewards.','Тренировочный мяч, не прогноз и не повтор. Без наград.');
+  }
+  return (offer.loaded.sportingWarmupRole==='cover'?t('Partner receives the practice serve; cover space in the selected plan.', 'Напарник принимает тренировочную подачу; страхуйте пространство с выбранным планом.')
+    :t('Receive a legal practice serve with the selected plan.', 'Примите тренировочную подачу по правилам с выбранным планом.'))
+    +' '+t('A new served rally, not a replay or guaranteed counter. No rewards.','Новый розыгрыш с подачи, не повтор и не гарантированный ответ. Без наград.');
+}
+
 /** Uses the verified replay already opened in Result, not another simulation. */
-export function ResultCounterPreparation({live,review,open,t}:{live:LiveMatchRecord;
-  review:NonNullable<ReturnType<typeof reviewClubLiveSet>>;open:(plan:MatchPlan,keyboard:boolean)=>void;t:T}) {
+export function ResultCounterPreparation({live,review,open,practice,t}:{live:LiveMatchRecord;
+  review:NonNullable<ReturnType<typeof reviewClubLiveSet>>;open:(plan:MatchPlan,keyboard:boolean)=>void;
+  practice?:{project:CounterPracticeProjection;start:(offer:CounterPracticeOffer,keyboard:boolean)=>void};t:T}) {
   const active=live.changeover ? styleForPlan(live.changeover.plan) : live.setup.styles.near;
   const suggestion=opponentResponse(review.readout,active);
   const explanation=opponentResponseCopy(review.readout,active,t);
   if(!suggestion || !explanation) return null;
+  const offer=practice?.project(suggestion.plan,suggestion.kind);
   return <section data-testid="result-counter-preparation">
     <strong>{t('Try a different response next set','Попробовать другой ответ в следующем сете')}</strong>
     <p>{explanation}<br/>{tacticalTradeoff(suggestion.plan,t)}</p>
@@ -32,6 +72,10 @@ export function ResultCounterPreparation({live,review,open,t}:{live:LiveMatchRec
       onClick={event=>open(suggestion.plan,event.detail===0)}>
       {t(`Prepare vs ${live.setup.rivalName}: ${PLAN_LABELS.en[suggestion.plan]}`,`Подготовиться к ${live.setup.rivalName}: ${PLAN_LABELS.ru[suggestion.plan]}`)}
     </button>
-    <small>{t('Opens Matchday; you still choose when to play.','Откроет подготовку; начало сета остаётся за вами.')}</small>
+    {offer && practice && <button type="button" className="x2-btn is-quiet" style={{minHeight:44}} data-testid="result-counter-practice-button"
+      onClick={event=>{const current=practice.project(suggestion.plan,suggestion.kind);if(current)practice.start(current,event.detail===0);}}>
+      {t('Rehearse this plan with my athlete', 'Отработать этот план своим атлетом')}
+    </button>}
+    <small>{offer ? t('Prepare now or rehearse and return to the same Matchday. You choose when to play.','Подготовьтесь сейчас или потренируйтесь и вернитесь к той же подготовке. Начало сета остаётся за вами.') : t('Opens Matchday; you still choose when to play.','Откроет подготовку; начало сета остаётся за вами.')}</small>
   </section>;
 }

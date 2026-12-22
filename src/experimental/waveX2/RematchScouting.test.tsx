@@ -1,7 +1,7 @@
 import { expect,it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { isValidElement, type ReactElement } from 'react';
-import { ResultCounterPreparation, resultCounterTarget } from './ResultCounterPreparation';
+import { ResultCounterPreparation, resultCounterTarget, resultCounterPractice, type CounterPracticeOffer } from './ResultCounterPreparation';
 import { reviewClubLiveSet } from '../waveX3/LastSetReplay';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import { MemoryAuthority } from '../liveSettlement/authority';
@@ -10,6 +10,8 @@ import { incExtension } from '../incrementalV02/extension';
 import { preparedLiveSetup } from '../liveSettlement/deltaAdapter';
 import { LiveMatchRecorder } from '../liveSettlement/record';
 import { CONVERGENCE_SCALE,styleForPlan } from '../livePractice/sportingSetup';
+import { sportingWarmupPoint } from '../livePractice/sportingWarmup';
+import { RACKET_D23_STAMINA_TECHNIQUES, replayPoint } from '../livePractice/simulation';
 import { opponentResponse } from '../livePractice/sportingAgency';
 import { WaveX2Matchday } from './WaveX2Matchday';
 import { matchIntent } from './waveX2Model';
@@ -70,12 +72,36 @@ it('reuses the same signed, settled ordinary encounter and actual individual con
   expect(resultCounterTarget(state,record,'unearned',requested!,undefined,false)).toBeUndefined();
   expect(resultCounterTarget({...state,cleared:state.cleared+1},record,credit,requested!,undefined,false)).toBeUndefined();
   expect(ResultCounterPreparation({live:{...record,changeover:{version:1,afterAttempt:1,plan:'patient_defense'}},review:signedResult,open:noop,t:en=>en})).toBeNull();
+  let rehearsal: CounterPracticeOffer|undefined;
+  const practice={project:(plan:MatchPlan,pressure:'mixed'|'lobs'|'short'|'glass')=>resultCounterPractice(state,saved.save.rpg!,record,credit,plan,pressure,target.side,false,false),
+    start:(offer:CounterPracticeOffer)=>{rehearsal=offer;}};
+  const practiceAction=ResultCounterPreparation({live:record,review:signedResult,open:noop,practice,t:en=>en})!;
+  expect(renderToStaticMarkup(practiceAction)).toContain('result-counter-practice-button');
+  const practiceChildren=(practiceAction.props as {children:unknown[]}).children;
+  const rehearseButton=practiceChildren.find(child=>isValidElement(child)&&child.type==='button'&&
+    (child.props as Record<string,unknown>)['data-testid']==='result-counter-practice-button') as ReactElement<{onClick:(e:{detail:number})=>void}>;
+  rehearseButton.props.onClick({detail:1});
+  expect(rehearsal).toMatchObject({plan:'patient_defense',pressure:'lobs',loaded:{sportingWarmupRole:'cover',setup:{rivalName:target.rival,styles:{near:'defensive'}}}});
+  expect(rehearsal!.loaded.setup).not.toHaveProperty('a633CareerV1');
+  const rehearsalPoint=sportingWarmupPoint(rehearsal!.loaded);
+  expect(rehearsalPoint.racketVersion).toBe(RACKET_D23_STAMINA_TECHNIQUES);
+  expect(rehearsalPoint.scenario).toBe('serve');
+  while(!rehearsalPoint.result&&rehearsalPoint.tick<2400)rehearsalPoint.step(null);
+  expect(rehearsalPoint.result).toBeDefined();
+  expect(rehearsalPoint.events.some(e=>e.kind==='stroke'&&e.incoming>0&&(e.actor==='alex'||e.actor==='mateo'))).toBe(true);
+  expect(replayPoint(rehearsalPoint.replayData()).events).toEqual(rehearsalPoint.events);
+  expect(()=>new LiveMatchRecorder(rehearsal!.loaded.setup,CONVERGENCE_SCALE).complete(rehearsalPoint)).toThrow('point was not created');
+  expect(resultCounterPractice(state,saved.save.rpg!,record,credit,'patient_defense','lobs',target.side,false,true)).toBeUndefined();
+  expect(resultCounterPractice(state,saved.save.rpg!,record,'unearned','patient_defense','lobs',target.side,false,false)).toBeUndefined();
+  expect(resultCounterPractice({...state,cleared:state.cleared+1},saved.save.rpg!,record,credit,'patient_defense','lobs',target.side,false,false)).toBeUndefined();
   expect((await game.open()).row.payload).toBe(saved.row.payload);
   // Choosing the suggested plan goes through the existing prepare authority;
   // no player progression is changed merely by choosing a response.
   expect(await game.write(saved,{type:'prepare',args:[false,target.plan!,undefined,false,target.rival]})).toBe('applied');
   const next=await game.open(), nextSetup=preparedLiveSetup(next.save.delta,next.save.rpg!)!;
   expect(nextSetup.styles.near).toBe('defensive');
+  expect(nextSetup.athletes).toEqual(rehearsal!.loaded.setup.athletes);
+  expect(nextSetup.techniqueLoadoutV1).toEqual(rehearsal!.loaded.setup.techniqueLoadoutV1);
   expect(nextSetup.rivalName).toBe(record.setup.rivalName);
   expect(nextSetup.athletes[1].name).toBe(review.partner);
   expect(next.save.delta.matchSeq).toBe(state.matchSeq);
