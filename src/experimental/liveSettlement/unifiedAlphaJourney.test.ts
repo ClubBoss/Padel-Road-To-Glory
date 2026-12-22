@@ -13,7 +13,7 @@ import { MemoryAuthority } from './authority';
 import { CandidateCareer,type CandidateAction } from './candidateCareer';
 import { CANDIDATE_SLOT,encodeCandidate } from './candidateSave';
 import { outfitStyleLiveBonus,preparedLiveSetup } from './deltaAdapter';
-import { sportingWarmup,sportingWarmupPoint,sportingWarmupSummary,sportingTechniqueDrills,ordinaryTechniqueContext } from '../livePractice/sportingWarmup';
+import { sportingWarmup,sportingWarmupPoint,sportingWarmupSummary,sportingTechniqueDrills,ordinaryTechniqueContext,sportingWarmupRally,MAX_PRACTICE_RALLY_ORDINAL } from '../livePractice/sportingWarmup';
 import { TECHNIQUE_ADMITTED_IDS_V1,TECHNIQUE_REQUIREMENTS_V1 } from '../athleteMastery9/techniqueRegistryV1';
 import { partnerWarmupServe } from '../livePractice/partnerWarmup';
 import { replayPoint, PracticePoint, RACKET_D23_STAMINA_TECHNIQUES } from '../livePractice/simulation';
@@ -268,6 +268,30 @@ it.each([false,true])('plays and reloads one earned merged-outfit + developed te
         expect(summary.contacts).toBeGreaterThan(0);
         expect(summary.techniques.every(id=>id==='soft_angle')).toBe(true);
         expect(()=>new LiveMatchRecorder(warmup!.setup,CONVERGENCE_SCALE).complete(point)).toThrow('point was not created');
+        // Same frozen career, exact repeat then next designed serve variation.
+        // No random search; the next ordinal always rotates opponent and advances seed.
+        const repeat=sportingWarmupPoint(focused,'reach',0);
+        const next=sportingWarmupPoint(focused,'reach',1);
+        const nextAgain=sportingWarmupPoint(focused,'reach',1);
+        expect(repeat.serve).toEqual(point.serve);
+        expect(next.serve).toEqual({...point.serve,server:'leo'});
+        expect(next.builds).toEqual(point.builds);
+        expect(next.opponentPolicyV1).toEqual(point.opponentPolicyV1);
+        for(const rally of [repeat,next,nextAgain]){
+          while(!rally.result&&rally.tick<2400)rally.step(null);
+          expect(rally.result).toBeDefined();
+          expect(replayPoint(rally.replayData()).events).toEqual(rally.events);
+          expect(()=>new LiveMatchRecorder(warmup!.setup,CONVERGENCE_SCALE).complete(rally)).toThrow('point was not created');
+        }
+        expect(repeat.replayData()).toEqual(point.replayData());
+        expect(nextAgain.replayData()).toEqual(next.replayData());
+        expect(next.replayData().seed).toBe(23);
+        expect(next.events).not.toEqual(point.events);
+        expect(next.events.find(e=>e.kind==='serve')).toMatchObject({actor:'leo',attempt:1});
+        expect(next.events.some(e=>e.kind==='stroke'&&e.actor==='alex'&&e.incoming>0)).toBe(true);
+        expect(sportingWarmupRally(warmup!,'reach',2).serve).toMatchObject({server:'mia',attempt:2});
+        expect(()=>sportingWarmupRally(focused,'reach',MAX_PRACTICE_RALLY_ORDINAL+1)).toThrow();
+        expect((await g.open()).row.payload).toBe(original.row.payload);
       }
       expect((await g.open()).row.payload).toBe(original.row.payload);
     }

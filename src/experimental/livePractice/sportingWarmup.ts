@@ -77,14 +77,32 @@ export function sportingWarmup(state:DeltaState,rpg:RpgState,target:Target,plan:
 
 /** Ordinary rehearsals remain served points. Extra unscored incoming feeds stay
  * in the existing opt-in A633 branch. Neither branch owns a set recorder. */
-export function sportingWarmupPoint(load:LoadedSetup,choice:SportingWarmupFeed='reach'):PracticePoint {
+/** Session-only progression. Repeat keeps ordinal, and Next advances one step.
+ * No outcome-driven reroll. Focused drills retain the intended receiving/cover
+ * position and first/second serve kind; generic serve practice cycles both.
+ * Seed and exact ServeSpec already belong to PracticePoint's replay identity. */
+export const MAX_PRACTICE_RALLY_ORDINAL=0xffffffff;
+export function sportingWarmupRally(load:LoadedSetup,choice:SportingWarmupFeed='reach',ordinal=0) {
+  if(!Number.isSafeInteger(ordinal)||ordinal<0||ordinal>MAX_PRACTICE_RALLY_ORDINAL)throw new Error('Invalid practice rally');
+  const seed=(16+Math.imul(ordinal,7))>>>0 || 1;
+  if(choice!=='reach')return {ordinal,seed};
+  const context=load.setup.a633CareerV1!==1?load.sportingWarmupServeContext:undefined;
+  const base=context?.server??'mia';
+  const server=ordinal%2===0?base:base==='mia'?'leo':'mia';
+  const attempt=context?.attempt??(Math.floor(ordinal/2)%2===0?1:2);
+  const serve=partnerWarmupServe(load.sportingWarmupRole??'return',load.setup.courtSideV1,{server,attempt});
+  return {ordinal,seed,serve,serverName:load.setup.rivalName.split(' & ')[server==='mia'?0:1] || load.setup.rivalName};
+}
+
+export function sportingWarmupPoint(load:LoadedSetup,choice:SportingWarmupFeed='reach',ordinal=0):PracticePoint {
   const execution=executionForSetup(load.setup,CONVERGENCE_SCALE);
   if (!load.sportingWarmup || (execution!==RACKET_D23_STAMINA_A633_TECHNIQUES && execution!==RACKET_D23_STAMINA_TECHNIQUES))
     throw new Error('Sporting warm-up requires validated technique setup');
   if(execution===RACKET_D23_STAMINA_TECHNIQUES && choice!=='reach')
     throw new Error('Ordinary technique rehearsal requires a legal served point');
   const feed=choice==='glass'?'glass':choice==='coverage'?'prep_attack':choice==='chase'?'reach':choice==='volley'?'prep_volley':'serve';
-  return new PracticePoint(feed,16,load.setup.styles,load.builds,'near',feed==='serve'?partnerWarmupServe(load.sportingWarmupRole ?? 'return',load.setup.courtSideV1,execution===RACKET_D23_STAMINA_TECHNIQUES?load.sportingWarmupServeContext:undefined):undefined,
+  const rally=sportingWarmupRally(load,choice,ordinal);
+  return new PracticePoint(feed,rally.seed,load.setup.styles,load.builds,'near',rally.serve,
     execution,undefined,load.setup.opponentPolicyV1,fullStamina());
 }
 

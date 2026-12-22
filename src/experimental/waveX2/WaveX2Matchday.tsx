@@ -949,8 +949,8 @@ export function WaveX2Matchday({
             notice={(() => {
               const context=ordinaryTechniqueContext(focusedDrill.loaded);
               const briefing=context ? t(
-                `${context.serverName} serves ${context.attempt===1?'first':'second'} · ${context.role==='return'?'you receive':'your partner receives; cover the open court'}. The target shot may not occur in this rally.`,
-                `${context.serverName} · ${context.attempt===1?'первая':'вторая'} подача · ${context.role==='return'?'вы принимаете':'напарник принимает; страхуйте свободный корт'}. Целевой удар может не возникнуть в этом розыгрыше.`
+                `Starts with ${context.serverName}'s ${context.attempt===1?'first':'second'} serve · ${context.role==='return'?'you receive':'your partner receives; cover the open court'}. The target shot may not occur in this rally.`,
+                `Начинаем с игрока ${context.serverName} · ${context.attempt===1?'первая':'вторая'} подача · ${context.role==='return'?'вы принимаете':'напарник принимает; страхуйте свободный корт'}. Целевой удар может не возникнуть в этом розыгрыше.`
               )+' ' : '';
               return briefing+ordinaryTechniqueDescription(focusedDrill.id,ru).contact+' · '+t('No rewards.','Без наград.');
             })()}/>}
