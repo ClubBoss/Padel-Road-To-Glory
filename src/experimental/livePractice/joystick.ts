@@ -27,6 +27,8 @@ export class CourtJoystick {
   private selected: Aim | null = null;
   private sampledHold = false;
   private sampledManual = false;
+  private sampledGesture = false;
+  private pendingMovement: Direction | null = null;
   private pendingSwing: Direction | null | undefined;
   private swingAfterRelease = false;
   private releasePending = false;
@@ -37,7 +39,7 @@ export class CourtJoystick {
     private readonly zone: (fractionX: number) => boolean = () => true,
     private readonly racket = false, private readonly preparation = false,
     private readonly aimVersion?: typeof HELD_FAMILY_V2, private readonly cancelToNeutral = false,
-    private readonly onCancel?: () => void, private readonly onAcceptedPress?: (previouslyEngaged:boolean) => void, private readonly onInterruptedPress?: () => void) {
+    private readonly onCancel?: () => void, private readonly onAcceptedPress?: (previouslyEngaged:boolean) => void, private readonly onInterruptedPress?: () => void, private readonly preserveShortMovement = false) {
     const options = { signal: this.listeners.signal };
     court.addEventListener('pointerdown', this.down, options);
     court.addEventListener('pointermove', this.move, options);
@@ -54,6 +56,8 @@ export class CourtJoystick {
     const previouslyEngaged=this.engaged();
     this.court.setPointerCapture(event.pointerId);
     this.pointer = { id: event.pointerId, began: event.timeStamp, x: event.clientX, y: event.clientY, dragged: false };
+    this.sampledGesture = false;
+    this.pendingMovement = null; // A fresh movement replaces, never stacks, an older unsampled correction.
     const rect = this.court.getBoundingClientRect();
     this.stick.style.left = `${Math.max(36, Math.min(rect.width - 36, event.clientX - rect.left))}px`;
     this.stick.style.top = `${Math.max(36, Math.min(rect.height - 36, event.clientY - rect.top))}px`;
@@ -106,7 +110,13 @@ export class CourtJoystick {
     // A new gesture may finish before the kernel samples the old pointer-up.
     // It must not be mistaken for the tap of the old, possibly consumed hold.
     const followsOldHold = Boolean(this.aimVersion && this.releasePending);
+    // A deliberate correction may fit entirely between slowed simulation ticks.
+    // Preserve at most one recorded movement sample, not a synthetic hold or tap.
+    const shortMovement = this.preserveShortMovement && !this.racket && event.type==='pointerup' &&
+      !this.sampledGesture && pointer.dragged && direction && Math.hypot(direction.x,direction.z)>0 &&
+      Math.hypot(event.clientX-pointer.x,event.clientY-pointer.y)>DEAD_ZONE ? direction : null;
     this.releaseKeepingQueuedSwing();
+    this.pendingMovement = shortMovement;
     if(event.type!=='pointerup')this.onInterruptedPress?.();
     // Only a normal pointer-up commits a shot. Lost capture and cancellation never do.
     if (this.racket && event.type === 'pointerup') {
@@ -157,14 +167,18 @@ export class CourtJoystick {
 
   /** Wave VI.A: a pressed pointer, a drag not yet sampled or a committed gesture not yet sampled. Read-only. */
   engaged(): boolean {
-    return this.pointer !== null || this.intent !== null || this.pendingSwing !== undefined;
+    return this.pointer !== null || this.intent !== null || this.pendingSwing !== undefined || this.pendingMovement !== null;
   }
 
   sample(): Direction | null {
     if (this.aimVersion === HELD_FAMILY_V2) {
       return this.separating() || !this.selected ? null : { x: this.selected.x, z: this.selected.y };
     }
-    const intent = this.releasePending ? null : this.intent;
+    const intent = this.releasePending ? null : this.intent ?? this.pendingMovement;
+    if (!this.releasePending) {
+      this.pendingMovement = null;
+      if (intent !== null && this.pointer) this.sampledGesture = true;
+    }
     this.releasePending = false;
     this.sampledManual = intent !== null;
     return intent;
@@ -174,6 +188,8 @@ export class CourtJoystick {
     const pointer = this.pointer;
     this.pointer = null;
     this.pendingSwing = undefined;
+    this.pendingMovement = null;
+    this.sampledGesture = false;
     this.swingAfterRelease = false;
     this.intent = null;
     this.selected = null;
