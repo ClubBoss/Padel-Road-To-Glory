@@ -12,6 +12,8 @@ import { MemoryAuthority } from './authority';
 import { CandidateCareer,type CandidateAction } from './candidateCareer';
 import { CANDIDATE_SLOT,encodeCandidate } from './candidateSave';
 import { outfitStyleLiveBonus,preparedLiveSetup } from './deltaAdapter';
+import { sportingWarmup,sportingWarmupPoint,sportingWarmupSummary } from '../livePractice/sportingWarmup';
+import { replayPoint } from '../livePractice/simulation';
 import { LiveMatchRecorder,verifyLiveRecord } from './record';
 
 const now=1796800400000;
@@ -41,6 +43,17 @@ it('only admits the dedicated profile to its own fresh row',async()=>{
   const combinedStore=new MemoryAuthority();
   const combined=await career(combinedStore,{...base,...unified,a633Career:true}).open(now);
   expect(combined.save.unifiedA633V1).toBe(1);
+  const startRival=deltaFrontier(combined.save.delta).ordinaryRivals[0]!.name;
+  const target={rivalName:startRival,ordinaryName:startRival,champion:false,live:true};
+  const pristine=sportingWarmup(combined.save.delta,combined.save.rpg!,target,'balanced','left')!;
+  expect(pristine.setup).toMatchObject({a633CareerV1:1,unifiedAlphaV1:1,techniqueLoadoutV1:{active:[]}});
+  const point=sportingWarmupPoint(pristine);
+  while(!point.result && point.tick<2400)point.step(null);
+  expect(point.result).toBeDefined();
+  expect(replayPoint(point.replayData()).events).toEqual(point.events);
+  expect((await combinedStore.read(CANDIDATE_SLOT))!.payload).toBe(combined.row.payload);
+  expect(sportingWarmup(combined.save.delta,combined.save.rpg!,{...target,champion:true},'balanced')).toBeUndefined();
+  expect(sportingWarmup(combined.save.delta,combined.save.rpg!,{...target,ordinaryName:'fake'},'balanced')).toBeUndefined();
   await expect(career(combinedStore,{...base,...unified}).open(now)).rejects.toThrow();
 });
 
@@ -99,13 +112,36 @@ it.each([false,true])('plays and reloads one earned merged-outfit + developed te
   expect(archive.cases).toEqual(beforeCases);
   expect(archive.ppHalf).toBe(ready.save.delta.archive!.ppHalf);
   const ordinary=async(active:boolean)=>{
-    const current=(await g.open()).save.delta;
+    const original=await g.open();
+    const current=original.save.delta;
     const rival=deltaFrontier(current).ordinaryRivals[0]!.name;
+    const warmup=a633Career ? sportingWarmup(current,original.save.rpg!,{rivalName:rival,ordinaryName:rival,champion:false,
+      live:current.cleared!==4,...(current.cleared===4?{postCrownOrdinaryLive:true as const}:{})},'balanced') : undefined;
+    if(a633Career){
+      expect(warmup!.setup).toMatchObject({a633CareerV1:1,unifiedAlphaV1:1,techniqueLoadoutV1:{active:active?[{id:'soft_angle',tier:1}]:[]}});
+      const point=sportingWarmupPoint(warmup!);
+      while(!point.result && point.tick<2400) {
+        const held=point.tick>145&&point.tick<440;
+        point.step(null,held?{x:.45,y:-.7}:null,{held});
+      }
+      expect(point.result).toBeDefined();
+      expect(replayPoint(point.replayData()).events).toEqual(point.events);
+      const summary=sportingWarmupSummary(point.events);
+      expect(summary.contacts).toBe(point.events.filter(e=>e.kind==='stroke'&&e.actor==='alex').length);
+      expect(summary.techniques.every(id=>warmup!.setup.techniqueLoadoutV1!.active.some(t=>t.id===id))).toBe(true);
+      expect(sportingWarmupSummary(replayPoint(point.replayData()).events)).toEqual(summary);
+      expect((await g.open()).row.payload).toBe(original.row.payload);
+    }
     await write({type:'prepare',args:[false,'balanced',undefined,false,rival],...(current.cleared===4?{postCrownLive:true as const}:{})});
     const before=await g.open(), s=before.save.delta, r=before.save.rpg!;
     const setup=preparedLiveSetup(s,r)!;
     expect(setup).toMatchObject({unifiedAlphaV1:1,staminaCareerV1:1,techniqueLoadoutV1:{active:active?[{id:'soft_angle',tier:1}]:[]}});
     const frozenCopies=masteryCopies(s.archive!.cases);
+    if(a633Career) {
+      expect(warmup!.setup.athletes).toEqual(setup.athletes);
+      expect(warmup!.setup.unifiedKitV1).toEqual(setup.unifiedKitV1);
+      expect(warmup!.setup.techniqueLoadoutV1).toEqual(setup.techniqueLoadoutV1);
+    }
     expect(setup.unifiedKitV1).toEqual(ARCHIVE_SLOTS.flatMap(slot=>{
       const id=archive.equipped[slot];
       return id?[{id,level:masteryLevel(frozenCopies.get(id)??0)}]:[];

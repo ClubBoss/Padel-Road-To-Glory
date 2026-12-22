@@ -1,0 +1,55 @@
+import type { MatchPlan } from '../../core/match/rallyTrace';
+import type { CourtSide } from '../../core/types';
+import type { RpgState } from '../../lib/legacies/progression';
+import { mapNativeArchiveToEquipmentLoadout } from '../integratedMatch/contract';
+import { preparedLiveSetup } from '../liveSettlement/deltaAdapter';
+import { deltaFrontier, lockDeltaTactic, prepareDeltaMatch, postCrownOrdinaryLivePair, type DeltaState } from '../w19/deltaEngine';
+import type { LoadedSetup } from './careerSetup';
+import { d23RivalPolicyForOrdinaryLive } from './d23RivalAdapter';
+import { INTEGRATED_RPG_V5 } from './heroMasteryV1';
+import { CONVERGENCE_SCALE, executionForSetup, setupBuilds, validStaminaCareerSetup } from './sportingSetup';
+import { PracticePoint, RACKET_D23_STAMINA_A633_TECHNIQUES, type PracticeEvent } from './simulation';
+import { fullStamina } from './unifiedStamina';
+import { partnerWarmupServe } from './partnerWarmup';
+
+type Target = {rivalName:string;ordinaryName?:string;champion:boolean;live:boolean;postCrownOrdinaryLive?:true;arenaEvent?:unknown;elite?:boolean};
+
+/** Read-only projected preparation. The ordinary adapter resolves the owned kit,
+ * actual Merge/outfit bonus, permanent ranks and eligible equipped techniques.
+ * Do not reserve a match, invoke any settlement, or carry a pending prepared boost. */
+export function sportingWarmup(state:DeltaState,rpg:RpgState,target:Target,plan:MatchPlan,side?:CourtSide):LoadedSetup|undefined {
+  if (rpg.athleteDevelopmentV1!==3 || rpg.sets!==state.matchSeq || !state.world?.functional ||
+      state.archive?.mode!=='sport-stable' || state.archive.equipmentMastery!==1 ||
+      state.archive.outfitStyles!==1 || state.archive.outfitPacing!==2 || !state.development ||
+      state.draft || state.training || state.development.home || state.development.coach ||
+      state.tour?.active || state.trialPartner || state.sportResearch ||
+      target.champion || target.arenaEvent || target.elite || target.ordinaryName!==target.rivalName ||
+      (!target.live && !(target.postCrownOrdinaryLive && postCrownOrdinaryLivePair(state,target.rivalName))) ||
+      !deltaFrontier(state).ordinaryRivals.some(r=>r.name===target.rivalName)) return;
+  const stable={...state,preparedAxis:undefined};
+  const locked=lockDeltaTactic(prepareDeltaMatch(stable,false,plan,undefined,false,target.rivalName),plan);
+  if(!locked.draft)return;
+  const policy=d23RivalPolicyForOrdinaryLive(locked.draft,true);
+  if(!policy)return;
+  const draft={...locked.draft,heroMasteryV1:INTEGRATED_RPG_V5,opponentPolicyV1:policy,staminaCareerV1:1 as const,
+    a633CareerV1:1 as const,...(side?{courtSideV1:side}:{})};
+  const setup=preparedLiveSetup({...locked,draft},rpg);
+  if(!setup || setup.unifiedAlphaV1!==1 || executionForSetup(setup,CONVERGENCE_SCALE)!==RACKET_D23_STAMINA_A633_TECHNIQUES ||
+    !validStaminaCareerSetup(setup,CONVERGENCE_SCALE))return;
+  return {setup,builds:setupBuilds(setup,CONVERGENCE_SCALE),source:'career',sportingWarmup:true,
+    equipment:mapNativeArchiveToEquipmentLoadout(state.archive.equipped)};
+}
+
+/** Existing standard practice serve + actual projected pair, no set recorder. */
+export function sportingWarmupPoint(load:LoadedSetup):PracticePoint {
+  if (!load.sportingWarmup || executionForSetup(load.setup,CONVERGENCE_SCALE)!==RACKET_D23_STAMINA_A633_TECHNIQUES)
+    throw new Error('Sporting warm-up requires validated combined setup');
+  return new PracticePoint('serve',16,load.setup.styles,load.builds,'near',partnerWarmupServe('return',load.setup.courtSideV1),
+    RACKET_D23_STAMINA_A633_TECHNIQUES,undefined,load.setup.opponentPolicyV1,fullStamina());
+}
+
+/** Post-point evidence from actual Alex contacts; not predicted eligibility. */
+export function sportingWarmupSummary(events:readonly PracticeEvent[]) {
+  const own=events.filter((e):e is Extract<PracticeEvent,{kind:'stroke'}>=>e.kind==='stroke'&&e.actor==='alex');
+  return {contacts:own.length,lastSpeed:own.at(-1)?.speed,techniques:[...new Set(own.flatMap(e=>e.technique?[e.technique]:[]))]};
+}

@@ -8,6 +8,8 @@ import { ordinaryNetRushWarmup } from '../livePractice/netRushWarmup';
 import { AthleteKitAccent } from './AthleteKitAccent';
 import type { AthleteKitColor } from './athleteDisplayName';
 import { partnerWarmup, partnerWarmupEnabled, partnerWarmupName, type PartnerWarmupRole } from '../livePractice/partnerWarmup';
+import { sportingWarmup } from '../livePractice/sportingWarmup';
+import { unifiedAlphaEnabled, UNIFIED_A633_FLAG } from '../athleteMastery9/techniqueMasteryFlag';
 import { OwnWarmupDialog } from './OwnWarmupDialog';
 import { ownWarmup, ownWarmupEnabled } from '../livePractice/ownWarmup';
 import { staminaCareerEnabled } from '../livePractice/unifiedStamina';
@@ -462,11 +464,16 @@ export function WaveX2Matchday({
     ? ordinaryNetRushWarmup(state,livePairRpg,intent,displayPlan) : undefined;
   const rushWarmupKey = rushWarmup ? JSON.stringify(['net-rush',state.athlete.createdAtMs,state.matchSeq,rivalName,
     displayPlan,receivingSide,rushWarmup.builds.alex]) : undefined;
+  const sporting = localSportingPractice && releaseQuery && livePairRpg && intent &&
+    releaseQuery.get(UNIFIED_A633_FLAG)==='1' && unifiedAlphaEnabled(location.pathname,location.hostname,releaseQuery) &&
+    (showShotRehearsal || crownLiveChoice)
+    ? sportingWarmup(state,livePairRpg,intent,displayPlan,receivingSide) : undefined;
+  const sportingKey=sporting && JSON.stringify(['sporting',sporting.setup,sporting.builds]);
   const [warmupSession, setWarmupSession] = useState<string>();
   const warmupOpener = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
-    if (warmupSession && warmupSession !== warmupKey && warmupSession !== tuningKey && warmupSession !== rushWarmupKey) setWarmupSession(undefined);
-  }, [warmupKey,tuningKey,rushWarmupKey,warmupSession]);
+    if (warmupSession && warmupSession !== warmupKey && warmupSession !== tuningKey && warmupSession !== rushWarmupKey && warmupSession !== sportingKey) setWarmupSession(undefined);
+  }, [warmupKey,tuningKey,rushWarmupKey,sportingKey,warmupSession]);
   function closeWarmup() {
     setWarmupSession(undefined);
     requestAnimationFrame(() => warmupOpener.current?.focus({preventScroll:true}));
@@ -898,6 +905,17 @@ export function WaveX2Matchday({
             data-testid="wx-matchday-review-techniques" onClick={event => onReviewTechniques(event.detail === 0)}>
             {t('Review techniques', 'Проверить приёмы')}
           </button>}
+        {sporting && sportingKey && <>
+          <button type="button" className="x2-btn is-small" style={{minHeight:44}} data-testid="wx-sporting-warmup"
+            onClick={event=>{warmupOpener.current=event.currentTarget;setWarmupSession(sportingKey);}}>
+            {t('Practice with my current build','Тренировка с текущей сборкой')}
+          </button>
+          <p className="x2-small">{t('Standard return with your worn gear, earned skills and current plan. Try Manual preparation or let Auto show your equipped techniques. No rewards or changes to your career.',
+            'Стандартный приём подачи с вашей экипировкой, навыками и планом. Попробуйте ручную подготовку или Авто с оснащёнными приёмами. Без наград и изменений карьеры.')}</p>
+          {warmupSession===sportingKey && <OwnWarmupDialog loaded={sporting} locale={lang} close={closeWarmup}
+            notice={t('Practice point with the selected pair setup. Full starting stamina; no pending one-set boost, career credit or rewards.',
+             'Тренировочное очко с выбранной парой. Полная стартовая выносливость; без разовой подготовки, очков карьеры и наград.')} />}
+        </>}
         {rushWarmup && rushWarmupKey && <>
           <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}}
             data-testid="wx-net-rush-practice" onClick={event=>{warmupOpener.current=event.currentTarget;setWarmupSession(rushWarmupKey);}}>

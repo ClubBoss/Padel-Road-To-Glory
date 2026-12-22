@@ -27,7 +27,7 @@ export function OwnWarmupDialog({ loaded, locale, close, partnerRole, contactDri
   }, []);
   return <dialog ref={dialog} className="matchday-own-warmup" data-testid="wx-own-warmup-dialog"
     data-trial-racket={returnTo==='racket-choice' && tuned ? loaded.setup.racketVariantV1 : undefined}
-    aria-label={returnTo==='racket-choice' ? (ru ? 'Проба ракетки' : 'Try racket') : netRush ? (ru ? 'Тренировка атаки у сетки' : 'Net Rush practice') : contactDrill && !tuned ? ru ? 'Тренировка по эпизоду' : 'Practice after review'
+    aria-label={loaded.sportingWarmup ? (ru?'Тренировка с текущей сборкой':'Practice with your current build') : returnTo==='racket-choice' ? (ru ? 'Проба ракетки' : 'Try racket') : netRush ? (ru ? 'Тренировка атаки у сетки' : 'Net Rush practice') : contactDrill && !tuned ? ru ? 'Тренировка по эпизоду' : 'Practice after review'
       : partnerRole ? ru ? `Тренировка в паре: ${partnerName}` : `Practice with ${partnerName}`
       : ru ? 'Разминка своим атлетом' : 'Warm up with your athlete'}
     onCancel={event => { event.preventDefault(); (cancel ?? close)(); }}>
