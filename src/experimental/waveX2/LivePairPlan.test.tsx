@@ -9,6 +9,7 @@ import { PracticePoint } from '../livePractice/simulation';
 import { CandidateCareer } from '../liveSettlement/candidateCareer';
 import { MemoryAuthority } from '../liveSettlement/authority';
 import { preparedLiveSetup } from '../liveSettlement/deltaAdapter';
+import { LiveMatchRecorder } from '../liveSettlement/record';
 import { useContext } from 'react';
 import { KitFittingPanel, MatchdayKitFittingScope } from './KitFittingPanel';
 import { applyKitFitting, createKitComparison, createKitFitting, nextComparedKit } from './kitFitting';
@@ -1291,4 +1292,68 @@ it('reads a Crown Live plan with the actual earned technique and first return ro
   expect(onPlay).not.toHaveBeenCalled();
   expect(onStartLive).not.toHaveBeenCalled();
   expect(await authority.read(fresh.row.careerId)).toEqual(fresh.row);
+});
+
+it('offers a real alternate opening for a named Unified opponent, without exposing it in protected preparations', async () => {
+  const newCareer=(a:MemoryAuthority)=>new CandidateCareer(a,true,true,incExtension('phase2-200',2),true,false,{
+    integratedRpgV1:true,integratedDepthPilot:true,staminaCareer:true,crownMastery:true,
+    equipmentMastery:true,outfitStyles:true,outfitPacing:true,techniqueMastery:true,athleteDevelopment:3,
+  });
+  const a = new MemoryAuthority();
+  const career = newCareer(a);
+  const fresh = await career.open(careerStart);
+  const state = fresh.save.delta;
+  const intent=matchIntent(state,{kind:'ordinary',name:'Nora & Sam'})!;
+  const onSelectPlan=vi.fn(), onPlay=vi.fn();
+  const props = {state,intent,clubhouse:true,premiumProgram:true,integratedSporting:true,onSelectPlan,onPlay};
+  const marker='data-testid="wx-use-alternate-opening"';
+  try {
+    vi.stubGlobal('window', {location:{pathname:'/playtest', hostname:'127.0.0.1', search:'?closedAlpha1=1&world7=1&career8=1'}});
+    const read = render(props,fresh.save.rpg);
+    expect(read).toContain(marker);
+    expect(read).toContain('Use Defend');
+    expect(read).toContain('Both pairs tend to play deeper');
+    expect(read).toContain('more front court to cover');
+    expect(read.match(/data-testid="wx-play-now"/g)).toHaveLength(1);
+    const ru = render({...props,ru:true,t:tRu},fresh.save.rpg);
+    expect(ru).toContain(marker);
+    expect(ru).toContain('Выбрать: Защита');
+    expect(render({...props,plan:'patient_defense'},fresh.save.rpg)).toContain('Use Net pressure');
+    for (const update of [{pending:true}, {disabled:true}, {intent:null},
+      {intent:{...intent,champion:true}},{intent:{...intent,elite:true}},
+      {intent:{...intent,live:false}}, {integratedSporting:false},
+      {intent:matchIntent(state,{kind:'ordinary',name:'Mia & Leo'})!}])
+      expect(render({...props,...update},fresh.save.rpg)).not.toContain(marker);
+    expect(render(props,control)).not.toContain(marker);
+  } finally { vi.unstubAllGlobals(); }
+  expect(onPlay).not.toHaveBeenCalled();
+  expect(onSelectPlan).not.toHaveBeenCalled();
+  expect(await a.read(fresh.row.careerId)).toEqual(fresh.row);
+  expect(await career.write(fresh,{type:'prepare',args:[false,'patient_defense',undefined,false,'Nora & Sam'],courtSideV1:'right'})).toBe('applied');
+  const saved=await career.open();
+  const setup=preparedLiveSetup(saved.save.delta,saved.save.rpg)!;
+  expect(setup).toMatchObject({unifiedAlphaV1:1,rivalName:'Nora & Sam',styles:{near:'defensive'},
+    opponentPolicyV1:{far:['defensive_retriever','lob_specialist']}});
+  expect(render({...props,state:saved.save.delta,intent:matchIntent(saved.save.delta)},saved.save.rpg)).not.toContain(marker);
+
+  // Hold serve, rival, athlete, partner and explicit side constant. Only the
+  // existing tactic changes what the actual Auto partner covers.
+  const keep = newCareer(new MemoryAuthority());
+  const keepFresh = await keep.open(careerStart);
+  expect(await keep.write(keepFresh,{type:'prepare',args:[false,'net_pressure',undefined,false,'Nora & Sam'],courtSideV1:'right'})).toBe('applied');
+  const keepSaved = await keep.open();
+  const baseline=preparedLiveSetup(keepSaved.save.delta,keepSaved.save.rpg)!;
+  expect(baseline.seed).toBe(setup.seed);
+  expect(baseline.athletes).toEqual(setup.athletes);
+  expect(baseline.opponentPolicyV1).toEqual(setup.opponentPolicyV1);
+  const deeper=new LiveMatchRecorder(setup,CONVERGENCE_SCALE).newPoint();
+  const closer=new LiveMatchRecorder(baseline,CONVERGENCE_SCALE).newPoint();
+  expect(deeper.serve).toEqual(closer.serve);
+  let maxDepthDelta=0;
+  for(let i=0;i<240&&!deeper.result&&!closer.result;i++){
+    deeper.step(null);
+    closer.step(null);
+    maxDepthDelta=Math.max(maxDepthDelta,Math.abs(deeper.athletes[1]!.z)-Math.abs(closer.athletes[1]!.z));
+  }
+  expect(maxDepthDelta).toBeGreaterThan(0.25);
 });

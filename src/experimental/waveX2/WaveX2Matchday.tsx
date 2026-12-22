@@ -23,7 +23,8 @@ import { tourFormatBrief } from './tourFormatBrief';
 import { d23RivalPolicyForOrdinaryLive, d23RivalProfileBrief } from '../livePractice/d23RivalAdapter';
 import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
 import { partnerMatchupFit } from './partnerMatchupFit';
-import { equippedTechniqueRead, matchupRead, rivalPolicyRallyRead } from './matchupRead';
+import { equippedTechniqueRead, matchupRead, rivalOpeningComparison, rivalPolicyRallyRead } from './matchupRead';
+import { tacticalTradeoff } from '../livePractice/sportingAgency';
 import { arenaPlanRecall } from './arenaPlanRecall';
 import { arenaCupWinGoal } from './livingCareerProgress';
 import { angleAccess } from '../../lib/legacies/progression';
@@ -412,6 +413,24 @@ export function WaveX2Matchday({
   const compactScouting = freshMatchup && !isTitle && !arenaEvent && !state.tour?.active &&
     typeof window !== 'undefined' && careerLifeEnabled(window.location);
   const crownOpeningRead = crownLiveChoice && !disabled && !pending ? rivalPolicyRallyRead(displayPlan,rivalPolicy,t) : undefined;
+  const alternateOpening = livePairRpg?.athleteDevelopmentV1 === 3 && livePairRpg.sets === state.matchSeq &&
+    rivalPolicy && matchProgram && clubhouse && !invalid && !draft && !pending && !disabled &&
+    !state.sportResearch && !state.trialPartner && !isTitle && !arenaEvent && !tour && !selection.elite &&
+    intent?.ordinaryName === rivalName && (compactScouting || crownLiveChoice)
+    ? rivalOpeningComparison(displayPlan,rivalPolicy,t) : undefined;
+  const alternateOpeningChoice = alternateOpening && (() => {
+    const next = alternateOpening.plan;
+    const label = PLAN_LABELS[lang][next];
+    return <>
+      <span className="x2-small" data-testid="wx-alternate-opening-read" aria-live="polite">
+        <strong>{label}:</strong>{' '}{tacticalTradeoff(next,t)}. {alternateOpening.cue}
+      </span>
+      <button type="button" className="x2-btn is-small" style={{minHeight:44}}
+        data-testid="wx-use-alternate-opening" onClick={() => onSelectPlan(next)}>
+        {t(`Use ${label}`, `Выбрать: ${label}`)}
+      </button>
+    </>;
+  })();
   const crownTechnique = crownOpeningRead && livePairRpg && livePairRpg.sets === state.matchSeq &&
     state.archive?.mode === 'sport-stable' && state.development && state.athlete.economy.ledgerVersion === 2
     ? equippedTechniqueRead(displayPlan, livePairRpg, t) : undefined;
@@ -752,6 +771,7 @@ export function WaveX2Matchday({
               {prepRead && <span data-testid="wx-live-pair-strengths">{prepRead}</span>}
               <span><strong>{t('Watch the rally', 'В розыгрыше')}:</strong>{' '}
                 <span data-testid="wx-live-matchup-read">{matchupRead(displayPlan, freshMatchup.rivalStyle, t, rivalPolicy)}</span></span>
+              {alternateOpeningChoice}
               {quickRecall && <span data-testid="wx-live-quick-recall">
                 {t(`Last Quick set: lost ${quickRecall.score} · ${PLAN_LABELS[lang][quickRecall.tactic]}.`,
                   `Последний быстрый сет: поражение ${quickRecall.score} · ${PLAN_LABELS[lang][quickRecall.tactic]}.`)}{' '}
@@ -786,6 +806,11 @@ export function WaveX2Matchday({
             <strong>{crownTechnique.name}</strong>{' · '}{crownTechnique.cue}
           </span></>}
         </p>}
+        {crownOpeningRead && !freshMatchup && alternateOpeningChoice &&
+          <details className="alpha-matchup-details" data-testid="wx-crown-alternate-opening">
+            <summary>{t('Compare another opening', 'Сравнить другой план')}<ChevronDown size={14} aria-hidden="true" /></summary>
+            <div>{alternateOpeningChoice}</div>
+          </details>}
         {previousArenaPlan && <p className="x2-small" data-testid="wx-arena-plan-recall">
           {t('Last loss with this pairing:', 'План в прошлом проигрыше этим составом:')} {PLAN_LABELS[lang][previousArenaPlan]}.
         </p>}
