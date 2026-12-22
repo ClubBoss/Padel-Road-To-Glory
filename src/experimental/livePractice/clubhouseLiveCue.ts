@@ -40,6 +40,22 @@ export function isManualReturnCue(cue?: string) {
 export const isManualResolutionCue = (cue?: string) =>
   isResolvedSwingCue(cue) || isManualReturnCue(cue);
 
+/**
+ * In ordinary Live, keep a recorded Manual outcome legible while the
+ * other athletes respond. A new Alex contact, the end of the point, or
+ * the existing cue expiry releases the same slot; no extra HUD or timer.
+ */
+export function retainOrdinaryManualOutcome(input: {
+  cue?: string;
+  expires: number;
+  tick: number;
+  ordinary: boolean;
+  live: boolean;
+}, event: Extract<PracticeEvent, { kind: 'stroke' }>): boolean {
+  return input.ordinary && input.live && input.tick < input.expires &&
+    event.actor !== 'alex' && isManualResolutionCue(input.cue);
+}
+
 /** Informational surface cues (floor/glass) stay subordinate to an active Manual
  * resolution cue on the ordinary Clubhouse court so a glass rebound never wipes out
  * the player's own swing result. */

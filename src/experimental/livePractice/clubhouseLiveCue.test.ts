@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { courtImpact } from './sportingFeedback';
 import { PracticePoint, RACKET_CONVERGENCE_V1 } from "./simulation";
 
-import { appliedNetRush, clubhouseGlassCue, clearPriorFlightCueAtContact, fastAutoTouchHint, appliedSoftAngle, heldAimHoldCue, isManualResolutionCue, isResolvedSwingCue, liveRallyCounterVisible, liveReadoutPriority, manualHandoffReadout, manualReturnCue, mergeShotCueActor, missedSwingCue, ordinaryNetTouchCue, rallyShotCue, surfaceCueSubordinatedToManual } from './clubhouseLiveCue';
+import { appliedNetRush, clubhouseGlassCue, clearPriorFlightCueAtContact, fastAutoTouchHint, appliedSoftAngle, heldAimHoldCue, isManualResolutionCue, isResolvedSwingCue, liveRallyCounterVisible, liveReadoutPriority, manualHandoffReadout, manualReturnCue, mergeShotCueActor, missedSwingCue, ordinaryNetTouchCue, rallyShotCue, retainOrdinaryManualOutcome, surfaceCueSubordinatedToManual } from './clubhouseLiveCue';
 
 describe('Clubhouse live readout', () => {
   it('shows a real missed or downgraded swing in the existing cue slot rather than held aim', () => {
@@ -326,4 +326,20 @@ it('puts an actual continuing ordinary net touch in the same feedback slot witho
   expect(clearPriorFlightCueAtContact('netTouch',reply,true)).toBe(true);
   expect(clearPriorFlightCueAtContact('netTouch',tape,true)).toBe(false);
   expect(liveReadoutPriority('netTouch',false,true,true)).toBeUndefined(); // hold instruction still wins
+});
+
+
+it('retains a recent Manual outcome through another athlete’s new flight, without owning the next Alex contact, pause or terminal', () => {
+  const rival = { kind:'stroke', actor:'mia', tick:38, action:'lob', incoming:6, x:0, y:1, z:-4,
+    reach:.5, speed:12, stretch:.4, offGlass:false } as const;
+  const opts = { cue:'swingOutOfReach', expires:85, tick:38, ordinary:true, live:true } as const;
+  for (const cue of ['swingOutOfReach','swingNotPlayable','manualPressure','manualReturn','downgrade']) {
+    expect(retainOrdinaryManualOutcome({...opts,cue}, rival)).toBe(true);
+  }
+  expect(retainOrdinaryManualOutcome(opts, {...rival, actor:'mateo', offGlass:true})).toBe(true);
+  expect(retainOrdinaryManualOutcome(opts, {...rival, actor:'alex'})).toBe(false);
+  expect(retainOrdinaryManualOutcome({...opts, tick:85}, rival)).toBe(false);
+  expect(retainOrdinaryManualOutcome({...opts, live:false}, rival)).toBe(false);
+  expect(retainOrdinaryManualOutcome({...opts, ordinary:false}, rival)).toBe(false);
+  expect(retainOrdinaryManualOutcome({...opts, cue:'partnerReturn'}, rival)).toBe(false);
 });
