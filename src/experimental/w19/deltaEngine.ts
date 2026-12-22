@@ -269,6 +269,7 @@ interface DeltaEncounter {
 }
 export interface DeltaMatchDraft extends DeltaEncounter {
   readonly rankedEventV1?:import("../longTerm/rankedEventMark").RankedEventMark;
+  readonly rankedCupEventV1?:import("../longTerm/rankedCupMark").RankedCupMark;
   /** Live-only formation, never the canonical side-fit input. Omitted from legacy drafts. */
   readonly courtSideV1?: 'left' | 'right';
   /** Optional D23 Live-only hero execution. Never part of Quick. */

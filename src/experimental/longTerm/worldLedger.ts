@@ -61,7 +61,7 @@ function validLedger(raw:unknown,save:CandidateSave,e:WorldEvidence):raw is Worl
  * A present journal must be exact and never appears in an ordinary/control save. */
 export function validWorldJournal(save:CandidateSave,allowed:boolean):boolean {
   if(!Object.hasOwn(save,'worldJournalV1'))return true;
-  if(!allowed||save.visionLongTermV1!==3&&save.visionLongTermV1!==4&&save.visionLongTermV1!==5)return false;
+  if(!allowed||save.visionLongTermV1!==3&&save.visionLongTermV1!==4&&save.visionLongTermV1!==5&&save.visionLongTermV1!==6)return false;
   const e=worldEvidence(save);
   return !!e&&validLedger(save.worldJournalV1,save,e);
 }
@@ -72,7 +72,7 @@ const projectedRating=(save:CandidateSave)=>Math.round(teamRating(save.delta,sav
 /** Called exclusively inside the same settlement CAS as the earnings. No sidecar access, no extra transaction,
  * no revision/outcome replay. Only already-authenticated settlement data enters this journal. */
 export function reconcileWorldJournal(before:CandidateSave,next:CandidateSave):CandidateSave {
-  if(before.visionLongTermV1!==3&&before.visionLongTermV1!==4&&before.visionLongTermV1!==5)return next;
+  if(before.visionLongTermV1!==3&&before.visionLongTermV1!==4&&before.visionLongTermV1!==5&&before.visionLongTermV1!==6)return next;
   const old=before.worldJournalV1;
   if(next.worldJournalV1!==old)throw new Error('World journal cannot be directly replaced');
   if(next.delta.matchSeq===before.delta.matchSeq)return next;

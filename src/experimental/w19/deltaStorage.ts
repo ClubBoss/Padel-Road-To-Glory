@@ -1,3 +1,4 @@
+import {hasRankedCupMark,validRankedCupShape} from '../longTerm/rankedCupMark';
 import {hasRankedEventMark,validRankedMatchShape} from '../longTerm/rankedEventMark';
 import {validPrimeQuickForm,withPrimeQuick} from '../longTerm/primeQuick';
 import { admittedClubOrdinaryPair, canPrepareClubRevisit, hasClubRevisitMark, hasPremiumJourneyMark, readClubRevisitMark, validClubRevisitAxes } from '../road8/clubRevisit';
@@ -185,6 +186,7 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
     if (s.draft) {
       const d = s.draft;
       if(Object.hasOwn(d,'primeQuickV1')&&(!allowD23Live||!validPrimeQuickForm(d.primeQuickV1)||!postCrownOrdinaryLivePair(s,d.rivalName)||d.champion||d.arenaEvent||d.arenaElite||hasClubRevisitMark(d)||hasHeroMasteryMark(d)||hasOpponentPolicyMark(d)||hasStaminaCareerMark(d)||Object.hasOwn(d,'primeSportV1')||d.courtSideV1!==undefined))return null;
+      if(hasRankedCupMark(d)&&(!allowD23Live||!validRankedCupShape(d)||d.arenaEvent||d.arenaElite||d.primeQuickV1))return null;
       if(hasRankedEventMark(d)&&(!allowD23Live||!validRankedMatchShape(d)||d.arenaEvent||d.arenaElite||d.primeQuickV1))return null;
       if(Object.hasOwn(d,'primeRecoveryV1'))return null;
       if(Object.hasOwn(d,'primeSportV1')&&((d.primeSportV1!==1&&d.primeSportV1!==2&&d.primeSportV1!==3)||d.premiumJourneyV1!==3||d.a633CareerV1!==2||d.champion||d.arenaEvent))return null;
