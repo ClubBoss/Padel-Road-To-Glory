@@ -61,7 +61,7 @@ export interface SportingSetup {
   readonly clubRevisitV1?:ClubRevisitV1;
   readonly premiumJourneyV1?:1|2|3;
   /** Frozen, earned XP form; versioned separately from existing athlete rank contract. */
-  readonly primeSportV1?:1;
+  readonly primeSportV1?:1|2;
   readonly primeFormV1?:Readonly<PrimaryAxes>;
   readonly economyPilotV1?: 1;
   readonly equipmentJourneyV1?:1;
@@ -192,7 +192,7 @@ export function validTechniqueCareerSetup(setup: SportingSetup, scale: ScaleId):
 export const validStaminaCareerSetup = (setup: SportingSetup, scale: ScaleId): boolean =>
   (!hasPremiumJourneyMark(setup)||Boolean(setup.economyPilotV1===1&&(setup.premiumJourneyV1===1&&hasClubRevisitMark(setup)&&!hasA633CareerMark(setup)||(setup.premiumJourneyV1===2||setup.premiumJourneyV1===3)&&setup.a633CareerV1===2&&setup.unifiedAlphaV1===1&&hasTechniqueLoadoutV1(setup)))) &&
   (!hasClubRevisitMark(setup)||Boolean(setup.unifiedAlphaV1===1&&setup.staminaCareerV1===1&&(!hasA633CareerMark(setup)||(setup.premiumJourneyV1===2||setup.premiumJourneyV1===3)&&setup.a633CareerV1===2)&&(!hasEconomyPilotMark(setup)||setup.premiumJourneyV1===1||setup.premiumJourneyV1===2||setup.premiumJourneyV1===3)&&!hasFlatDrivePilotMark(setup)&&hasTechniqueLoadoutV1(setup)&&[...setup.athletes.slice(2)].every(a=>validClubRevisitAxes(setup,a.permanent)&&validClubRevisitAxes(setup,a.effective)))) &&
-  (Object.hasOwn(setup,'primeSportV1') ? setup.primeSportV1===1&&setup.premiumJourneyV1===3&&setup.a633CareerV1===2&&setup.unifiedAlphaV1===1&&Boolean(setup.primeFormV1&&Object.keys(setup.primeFormV1).length===3&&(['power','agility','control'] as const).every(a=>Number.isFinite(setup.primeFormV1![a])&&setup.primeFormV1![a]>=0&&setup.primeFormV1![a]<=2&&Math.abs(Math.round(setup.primeFormV1![a]*1000)-setup.primeFormV1![a]*1000)<1e-8)) : !Object.hasOwn(setup,'primeFormV1')) &&
+  (Object.hasOwn(setup,'primeSportV1') ? (setup.primeSportV1===1||setup.primeSportV1===2)&&setup.premiumJourneyV1===3&&setup.a633CareerV1===2&&setup.unifiedAlphaV1===1&&Boolean(setup.primeFormV1&&Object.keys(setup.primeFormV1).length===3&&(['power','agility','control'] as const).every(a=>Number.isFinite(setup.primeFormV1![a])&&setup.primeFormV1![a]>=0&&setup.primeFormV1![a]<=2&&Math.abs(Math.round(setup.primeFormV1![a]*1000)-setup.primeFormV1![a]*1000)<1e-8)) : !Object.hasOwn(setup,'primeFormV1')) &&
   validTechniqueCareerSetup(setup, scale) &&
   validFlatDrivePilotSetup(setup, scale) &&
   (!hasA633CareerMark(setup) || ((setup.a633CareerV1 === 1 || setup.a633CareerV1 === 2 && setup.unifiedAlphaV1===1 && (!Object.hasOwn(setup,'economyPilotV1')||setup.premiumJourneyV1===2||setup.premiumJourneyV1===3) && hasTechniqueLoadoutV1(setup)) && setup.staminaCareerV1 === 1)) &&
@@ -252,6 +252,15 @@ function pairRelative(hero: PrimaryAxes, partner: PrimaryAxes, rival: PrimaryAxe
   return { alex: one(hero, mine, theirs), mateo: one(partner, mine, theirs, chemistry), mia: one(rival, theirs, mine), leo: one(rival, theirs, mine) };
 }
 
+/** Versioned Prime physical TEST; XP form is applied exactly once after normal mapping. */
+function primePhysicalBuilds(setup:SportingSetup):Builds {
+  const b=physicalBuildsV1(setup);
+  if(setup.primeSportV1!==2||!setup.primeFormV1)return b;
+  const hero=b.alex!, form=setup.primeFormV1;
+  const axis=(a:keyof PrimaryAxes)=>Math.min(11,hero[a]+.5*form[a]);
+  return {...b,alex:{...hero,power:axis('power'),agility:axis('agility'),control:axis('control')}};
+}
+
 /** Kernel builds for the four athletes of a setup. */
 export function setupBuilds(setup: SportingSetup, scale: ScaleId = 'pair-relative', pointIndex = 0, lastSignature = -100): Builds {
   const racketProfileV2 = scale === CONVERGENCE_SCALE && setup.heroMasteryV1 === INTEGRATED_RPG_V5 &&
@@ -263,11 +272,11 @@ export function setupBuilds(setup: SportingSetup, scale: ScaleId = 'pair-relativ
   if (setup.courtSideV1 !== undefined) {
     if (scale !== CONVERGENCE_SCALE || setup.bo3Leg || !setup.progression ||
         (setup.courtSideV1 !== 'left' && setup.courtSideV1 !== 'right')) throw new Error('invalid Live formation');
-    const b = physicalBuildsV1(setup);
+    const b = primePhysicalBuilds(setup);
     return {...b, alex: {...b.alex!, progression: setup.progression, courtSideV1: setup.courtSideV1, ...profile, ...techniqueLoadout}};
   }
   if(scale === CONVERGENCE_SCALE){
-    const b=physicalBuildsV1(setup);
+    const b=primePhysicalBuilds(setup);
     return setup.progression?{...b,alex:{...b.alex!,progression:setup.progression,...profile,...techniqueLoadout}}:b;
   }
   if (scale === PHYSICAL_COORDINATION_SCALE || scale === PHYSICAL_POWER_V1_SCALE) return physicalBuildsV1(setup);

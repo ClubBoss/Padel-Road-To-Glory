@@ -7,13 +7,14 @@ import { useLongTerm } from './context';
 const SHORT = { power: ['PWR', 'СИЛ'], agility: ['AGI', 'ЛОВ'], control: ['CTL', 'КОН'] } as const;
 /** Past Lv 100: prime levels on the same XP, and the bounded prime form they project. */
 export function PrimeCadence({ rpg, axes, effort, t, ru }: { rpg: RpgState; axes: PrimaryAxes; effort?: Partial<Record<'power' | 'agility' | 'control', number>>; t: T; ru: boolean }) {
-  const active=Boolean(useLongTerm())&&typeof location!=='undefined'&&new URLSearchParams(location.search).get('visionLongTerm1')==='2';
+  const mode=Boolean(useLongTerm())&&typeof location!=='undefined'?new URLSearchParams(location.search).get('visionLongTerm1'):null;
+  const active=mode==='2'||mode==='3', scale=mode==='3'?.5:1;
   const next = nextPrime(rpg), p = primeProjection(rpg, axes, active?undefined:effort), level = primeLevel(rpg);
   return <div className="x2-small" data-testid="prime-cadence">
     <span>{t(`Athlete Lv 100 · Prime ${level}`, `Ур. атлета 100 · Прайм ${level}`)} · {t('XP', 'XP')} {next.into}/{next.need}</span>
     <meter min={0} max={next.need} value={next.into} style={{ display: 'block', width: '100%' }} aria-label={t('XP toward next prime level', 'Опыт до следующего уровня Прайм')} />
-    <small data-testid="prime-form">{t('Prime form', 'Форма Прайм')}: {PRIME_AXES.map(a => `${SHORT[a][ru ? 1 : 0]} +${p.total[a].toFixed(2)}`).join(' · ')}
-      {' · '}{t(`next level +${p.nextGain.toFixed(3)} ${SHORT[p.lead][0]}; each level adds less`, `след. уровень +${p.nextGain.toFixed(3)} ${SHORT[p.lead][1]}; каждый уровень даёт меньше`)}
+    <small data-testid="prime-form">{mode==='3'?t('Prime physical form', 'Физическая форма Прайм'):t('Prime form', 'Форма Прайм')}: {PRIME_AXES.map(a => `${SHORT[a][ru ? 1 : 0]} +${(p.total[a]*scale).toFixed(2)}`).join(' · ')}
+      {' · '}{t(`next level +${(p.nextGain*scale).toFixed(3)} ${SHORT[p.lead][0]}; each level adds less`, `след. уровень +${(p.nextGain*scale).toFixed(3)} ${SHORT[p.lead][1]}; каждый уровень даёт меньше`)}
       {' · '}{active?t('earned XP form in ordinary Live; Endurance unchanged; no protected Quick bonus','форма за заработанный XP в обычном Live; выносливость без изменений; без бонуса в защищённом Quick'):t('follows your development points; simulated projection only; not yet on court', 'следует за вашими очками развития; только прогноз симуляции; на корте пока нет')}</small>
   </div>;
 }

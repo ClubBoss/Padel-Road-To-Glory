@@ -43,6 +43,16 @@ it.skipIf(!process.env.PADEL_PRIME_CARRIER)('existing earned 301 set carrier: co
  expect(lateAuto.speed).toBeGreaterThan(results.autoControl.speed);
  expect(lateAuto.speed/results.autoControl.speed).toBeLessThan(1.005);
  expect(lateManual.travel/results.manualControl.travel).toBeLessThan(1.001);
+ const physical=preparedLiveSetup({...reserved.save.delta,draft:{...reserved.save.delta.draft!,primeSportV1:2}},reserved.save.rpg)!;
+ expect(physical.athletes).toEqual(control.athletes);
+ const physBuild=setupBuilds(physical,CONVERGENCE_SCALE).alex!, oldBuild=setupBuilds(control,CONVERGENCE_SCALE).alex!;
+ expect(physBuild.power).toBeCloseTo(oldBuild.power+.5*physical.primeFormV1!.power,10);
+ const earnedAuto=shot(physical,'prep_attack',false), earnedManual=shot(physical,'reach',true);
+ expect(earnedAuto.speed).toBeGreaterThan(results.autoControl.speed);expect(earnedManual.travel).toBeGreaterThan(results.manualControl.travel);
+ const latePhysical=preparedLiveSetup({...reserved.save.delta,draft:{...reserved.save.delta.draft!,primeSportV1:2}},{...reserved.save.rpg!,xp:primeThreshold(47)})!;
+ const pAuto=shot(latePhysical,'prep_attack',false),pManual=shot(latePhysical,'reach',true);
+ expect(pAuto.speed).toBeCloseTo(30.356267122527527,8);expect(pManual.travel).toBeCloseTo(2.0846989209575875,8);
+ expect(physical.progression).toEqual(control.progression);
  expect(prime.progression).toEqual(control.progression);
  expect(prime.athletes[0].permanent).toEqual(control.athletes[0].permanent);
  expect(results.autoPrime.speed).toBeGreaterThan(results.autoControl.speed);
