@@ -85,6 +85,7 @@ import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { CourtSide, PrimaryAxisId } from '../../core/types';
 import { archiveModelName } from '../bplus/ArchivePanels';
 import { archiveModel, archiveTier, buyArchiveCase, equipArchiveModel, type ArchiveSlot } from '../bplus/archive';
+import { firstEarnedHomeGear } from './firstEarnedHomeGear';
 import type { LiveMatchRecord, RecorderCheckpoint } from '../liveSettlement/record';
 import { AXES, DEVELOPMENT_CAP, effortProgress, startCoach, startHomeProgram, toggleHomeProgram } from '../v10c/development';
 import {
@@ -2286,6 +2287,14 @@ export function WaveX2CareerView({
             onOpenActiveTour={clubhouse && living && mayNavigateJournal && state.tour?.active && livingArenaAvailable(state)
               ? openArenaDrawer : undefined}
             onOpenWardrobe={keyboard => goFromControl('athlete', keyboard, 'equipment')}
+            onReviewEarnedGear={gearReady && !modal && !trialPick && trainingTarget?.live && !trainingTarget.champion && !trainingTarget.arenaEvent && !trainingTarget.elite
+              ? (model, keyboard) => {
+                if (matchdayKitWrite.current || quickBusy.current || firstEarnedHomeGear(state) !== model) return;
+                setGearReturn({model, keyboard, career:state.athlete.createdAtMs, seq:state.matchSeq, frontier:state.cleared,
+                  rival:trainingTarget.rivalName, champion:trainingTarget.champion});
+                setFocusSlot(archiveModel(model).slot);
+                goFromControl('athlete', keyboard, 'equipment');
+              } : undefined}
             onOpenTraining={activeElement ? () => go('athlete','training') : openTraining}
             athleteDevelopment={clubhouseV2 && completeRpg && convergence && mayNavigateJournal && !state.draft && !state.tour?.active
               ? { rpg: convergence.rpg, open: keyboard => {
