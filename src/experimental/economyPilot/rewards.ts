@@ -1,3 +1,4 @@
+import { originalPassiveIncome } from './profileMarker';
 /** Versioned local economy challenger only. Reward terms match the offline TEST.
  * No runtime route is enabled by this module. */
 import type { DeltaArenaEvent, DeltaState, DeltaTourFormat } from '../w19/deltaEngine';
@@ -24,7 +25,7 @@ export function pilotDistinctAchievements(s:DeltaState):number {
 }
 export function pilotSponsorBonusCentsH(s:DeltaState):number {
   // The conservative challenger keeps the original passive-income policy: no achievement supplement.
-  return s.archive?.economyPilotV1===1 && !Object.hasOwn(s.archive,'economyChallengerV1') ? PILOT_SPONSOR_STEP_CENTS_H*pilotDistinctAchievements(s):0;
+  return s.archive?.economyPilotV1===1 && !originalPassiveIncome(s.archive) ? PILOT_SPONSOR_STEP_CENTS_H*pilotDistinctAchievements(s):0;
 }
 
 export type PilotTourReceipt = {tier:'regular'|'elite';format:DeltaTourFormat;prior:readonly [number,number]};

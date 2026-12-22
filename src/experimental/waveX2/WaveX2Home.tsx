@@ -1,3 +1,4 @@
+import { peakDrillsAllowed } from '../economyPilot/profileMarker';
 import { firstEarnedHomeGear } from './firstEarnedHomeGear';
 import { archiveModelName } from '../bplus/ArchivePanels';
 import type { ModelId } from '../bplus/archive';
@@ -158,7 +159,7 @@ export function WaveX2Home({
   const names = { ...AXIS[ru ? 'ru' : 'en'], endurance: t('Endurance', 'Выносливость') };
   const shortDrillAvailable = clubhouse && playtest && drillStatusButton && state.development &&
     !disabled && !busyPlay && !state.draft && !active && earthRemainingMs === undefined &&
-    DELTA_AXES.some(axis => state.athlete.axes[axis] < 30);
+    (DELTA_AXES.some(axis => state.athlete.axes[axis] < 30) || peakDrillsAllowed(state.archive));
   const shortMinutes = HOME_MS / 60000;
   const earthAction = t('View Endurance drill', 'Открыть тренировку выносливости');
   const drillLabel = earth ? `${names.endurance} · ${trainingClock(state, earth, t)}` : active ? `${kind} · ${names[active.axis]} · ${integrity ? trainingClock(state, active, t) : paused ? t('Paused', 'Пауза') : Math.ceil(active.remainingMs / 1000) + t('s', ' с')}`

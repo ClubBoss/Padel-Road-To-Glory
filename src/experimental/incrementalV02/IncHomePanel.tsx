@@ -1,3 +1,5 @@
+import { evenHomeFunding } from './homeFunding';
+import { PEAK_ROMAN, peakMastery } from '../peakMastery/peakMastery';
 import { TwoDrillPlan, type DrillPlanTarget } from './HomeDrillItinerary';
 import { ArrowUpRight, ChevronDown, Coins, Footprints, Monitor, Mountain, Star, Target, Users, Video, Zap } from 'lucide-react';
 import { useRef, useState, type ReactNode } from 'react';
@@ -237,6 +239,34 @@ function CollectBank({ prop, state, plan, disabled, available, compact, t }: {
 }
 
 type RankProjectReview = { rival: string; open: (axis: PrimaryAxisId, keyboard: boolean, committed?: DeltaState) => void };
+/** RPG & Incremental 3.0 TEST: fund every trainer evenly in one tap, through exact-count existing buys. */
+function EvenFundingOffer({ inc, cashCents, act, disabled, t, compact }: {
+  inc: IncState; cashCents: number; act: IncrementalProp['act']; disabled: boolean; t: T; compact: (cents: number) => string;
+}) {
+  const [status, setStatus] = useState<'funding' | 'failed'>();
+  const plan = evenHomeFunding(inc, cashCents);
+  if (!plan) return null;
+  const run = async () => {
+    setStatus('funding');
+    for (const track of TRACKS) {
+      const count = plan.counts[track];
+      if (!count) continue;
+      const applied = await Promise.resolve(act({ op: 'buy', track, count }));
+      if (!applied) { setStatus('failed'); return; }
+    }
+    setStatus(undefined);
+  };
+  return <div className="inc2-even-funding" data-testid="inc2-even-funding">
+    <button type="button" disabled={disabled || status === 'funding'} onClick={() => void run()}>
+      {status === 'funding' ? t('Funding…', 'Вкладываем…') : t(`Fund all trainers evenly: +${plan.levels} levels for ${compact(plan.cost)}`,
+        `Вложить во все тренажёры поровну: +${plan.levels} ур. за ${compact(plan.cost)}`)}
+    </button>
+    <small>{status === 'failed' ? t('Stopped: nothing more was bought. Your Cash is unchanged from the last level.', 'Остановлено: дальше ничего не куплено. Деньги после последнего уровня не тронуты.')
+      : plan.moveAfter ? t(`${compact(plan.left)} left · the next home is then affordable`, `останется ${compact(plan.left)} · затем хватит на переезд`)
+      : t(`${compact(plan.left)} left · lowest trainers first, the same prices as one by one`, `останется ${compact(plan.left)} · сначала отстающие тренажёры, цены как по одному`)}</small>
+  </div>;
+}
+
 function RankProjectOffer({ rankProject, rankProjectReview, collected, act, t, compact }: {
   rankProject: HomeRankProject; rankProjectReview?: RankProjectReview; collected?: number;
   act: IncrementalProp['act']; t: T; compact: (cents: number) => string;
@@ -358,11 +388,14 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
   }).length : 0;
   // Isolated economy profiles: once every axis is capped, say why trainers still matter (the home, not rank).
   const athletePeak = state.archive?.economyPilotV1 === 1 && AXES.every(axis => state.athlete.axes[axis] >= DEVELOPMENT_CAP);
+  const peakCap = peakMastery(state, inc)?.homeCap ?? null;
   const upgradesStatus = !clubhouse ? null
     : move !== null && move <= cashCents && !busy
       ? t('Move ready', 'Можно переехать')
       : affordableTracks > 0
         ? t(`${affordableTracks} affordable · ${ready}/5`, `Доступно: ${affordableTracks} · ${ready}/5`)
+        : athletePeak && peakCap !== null
+          ? t(`Peak Mastery · this home reaches ${PEAK_ROMAN[peakCap - 1]}`, `Мастерство пика · дом даёт ${PEAK_ROMAN[peakCap - 1]}`)
         : athletePeak
           ? hasNextHome ? t(`Athlete at peak · builds the home ${ready}/5`, `Атлет на пике · растёт дом ${ready}/5`)
             : t('Athlete at peak · final home', 'Атлет на пике · последний дом')
@@ -383,6 +416,7 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
           <ChevronDown size={16} aria-hidden="true" />
         </summary>
         {gymScene && <GymProgressScene inc={inc} t={t} />}
+        {peakCap !== null && !busy && <EvenFundingOffer inc={inc} cashCents={cashCents} act={act} disabled={disabled} t={t} compact={compact} />}
         {list}
       </details>
     : list;

@@ -67,3 +67,4 @@
 
 .hd-time-quotes button{min-block-size:44px;display:grid;gap:3px;align-content:start;overflow-wrap:anywhere}
 .hd-time-quotes small{font-weight:400;font-size:.75rem;line-height:1.25}
+.hd-progress small.hd-peak{display:block;margin-top:2px;color:#dcec53}

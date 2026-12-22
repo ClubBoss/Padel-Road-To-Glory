@@ -37,10 +37,10 @@ import type { PrimaryAxisId } from '../../core/types';
 import { AXES, DEVELOPMENT_CAP, effortProgress, homeEffort, type EffortCurve } from '../v10c/development';
 import { incomeRate, type DeltaState } from '../w19/deltaEngine';
 import { pilotSponsorBonusCentsH } from '../economyPilot/rewards';
-import { archiveEconomyProfile, ECONOMY_CHALLENGER_CONFIG_ID, type EconomyProfile } from '../economyPilot/profileMarker';
+import { archiveEconomyProfile, ECONOMY_CHALLENGER_CONFIG_ID, INCREMENTAL3_CONFIG_ID, type EconomyProfile } from '../economyPilot/profileMarker';
 import {
   accrue, audienceRate, bankCapacity, bulkQuote, contentFans, CONTROL_160, CONTROL_160_V2, effortRequirement,
-  globalOrdinal, matchFans, movePrice, PHASE2, PHASE2_V2, PHASE2_ECONOMY_PILOT_V1, PHASE2_ECONOMY_CHALLENGER_V1, price, tierCap, titleFans, trainingBonus, TRACKS, yieldAt,
+  globalOrdinal, matchFans, movePrice, PHASE2, PHASE2_V2, PHASE2_ECONOMY_PILOT_V1, PHASE2_ECONOMY_CHALLENGER_V1, PHASE2_RPG_INCREMENTAL3_V1, price, tierCap, titleFans, trainingBonus, TRACKS, yieldAt,
   type IncConfig, type Track,
 } from './economy';
 
@@ -54,12 +54,15 @@ export const INC_ECONOMY_PILOT_PIN = '084731e29ee13d' as const;
 export const INC_ECONOMY_CHALLENGER_CONFIG_ID = ECONOMY_CHALLENGER_CONFIG_ID;
 /** Pinned serialized challenger policy; changing any parameter requires a new config ID. */
 export const INC_ECONOMY_CHALLENGER_PIN = '116c1744c9b4c5' as const;
-export type IncConfigId = 'phase2-200' | 'control-160' | 'phase2-200-v2' | 'control-160-v2' | typeof INC_ECONOMY_PILOT_CONFIG_ID | typeof INC_ECONOMY_CHALLENGER_CONFIG_ID;
+export const INC_INCREMENTAL3_CONFIG_ID = INCREMENTAL3_CONFIG_ID;
+/** Pinned serialized 3.0 TEST policy; changing any parameter requires a new config ID. */
+export const INC_INCREMENTAL3_PIN = '1a9f38b548f270' as const;
+export type IncConfigId = 'phase2-200' | 'control-160' | 'phase2-200-v2' | 'control-160-v2' | typeof INC_ECONOMY_PILOT_CONFIG_ID | typeof INC_ECONOMY_CHALLENGER_CONFIG_ID | typeof INC_INCREMENTAL3_CONFIG_ID;
 /** The isolated economy profile a career's archive binds: ordinary, pilot or conservative challenger. */
 export const economyProfileOf = (d: DeltaState): EconomyProfile => archiveEconomyProfile(d.archive);
 const hasEconomyPilot = (d: DeltaState) => economyProfileOf(d) !== false;
 const incProfile = (s: Partial<IncState>): EconomyProfile =>
-  s.configId === INC_ECONOMY_CHALLENGER_CONFIG_ID ? 'challenger' : s.configId === INC_ECONOMY_PILOT_CONFIG_ID;
+  s.configId === INC_INCREMENTAL3_CONFIG_ID ? 'rpg3' : s.configId === INC_ECONOMY_CHALLENGER_CONFIG_ID ? 'challenger' : s.configId === INC_ECONOMY_PILOT_CONFIG_ID;
 const isPilotRate = (rate: unknown) => typeof rate === 'number' && Number.isSafeInteger(rate) &&
   rate >= 0 && rate <= 12000 && rate % 1200 === 0;
 
@@ -72,12 +75,13 @@ export const CONFIG_REGISTRY: Readonly<Record<IncConfigId, IncConfig>> = Object.
   'control-160-v2': CONTROL_160_V2,
   [INC_ECONOMY_PILOT_CONFIG_ID]: PHASE2_ECONOMY_PILOT_V1,
   [INC_ECONOMY_CHALLENGER_CONFIG_ID]: PHASE2_ECONOMY_CHALLENGER_V1,
+  [INC_INCREMENTAL3_CONFIG_ID]: PHASE2_RPG_INCREMENTAL3_V1,
 });
 
 export function configIdFor(l: IncLadder, version: IncVersion = INC_VERSION, economyPilot: EconomyProfile = false): IncConfigId {
   if (economyPilot) {
     if (l !== 'phase2-200' || version !== INC_VERSION_V2) throw new Error('Economy Pilot needs the dedicated 200-level v2 configuration');
-    return economyPilot === 'challenger' ? INC_ECONOMY_CHALLENGER_CONFIG_ID : INC_ECONOMY_PILOT_CONFIG_ID;
+    return economyPilot === 'rpg3' ? INC_INCREMENTAL3_CONFIG_ID : economyPilot === 'challenger' ? INC_ECONOMY_CHALLENGER_CONFIG_ID : INC_ECONOMY_PILOT_CONFIG_ID;
   }
   return version === INC_VERSION_V2 ? (l === 'control-160' ? 'control-160-v2' : 'phase2-200-v2') : l;
 }
@@ -98,6 +102,7 @@ export const CURRENT_PINS: Readonly<Record<IncConfigId, string>> = Object.freeze
   'control-160-v2': digestOf(CONTROL_160_V2),
   [INC_ECONOMY_PILOT_CONFIG_ID]: INC_ECONOMY_PILOT_PIN,
   [INC_ECONOMY_CHALLENGER_CONFIG_ID]: INC_ECONOMY_CHALLENGER_PIN,
+  [INC_INCREMENTAL3_CONFIG_ID]: INC_INCREMENTAL3_PIN,
 });
 
 export function incompatibleInc(raw: unknown, supportedVersion: IncVersion = INC_VERSION, economyPilot: EconomyProfile = false): boolean {

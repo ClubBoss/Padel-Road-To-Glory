@@ -4,7 +4,7 @@ import { formatCashCents } from '../../core/economy/ledger';
 import type { PrimaryAxisId } from '../../core/types';
 import {
   AXES, COACH_CAP, COACH_MS, COACH_RECHARGE_MS, HOME_MS, FOCUSED_HOME_MS, EXTENDED_HOME_MS,
-  HOME_EQUIPMENT_COST, creditEffort, effortProgress, homeCredit, startCoach, startHomeProgram, type EffortCurve,
+  HOME_EQUIPMENT_COST, creditEffort, effortProgress, homeCredit, homeEffort, startCoach, startHomeProgram, type EffortCurve,
 } from '../v10c/development';
 import type { DeltaState } from '../w19/deltaEngine';
 import { AXIS, trainingClock, type T } from './waveX2Model';
@@ -12,6 +12,7 @@ import { ParkedCoachReceipt, type TrainingMatchTarget } from './TrainingMatchHan
 import { completedDrill, completedEarthDrill, completedParkedCoach, parkedCoachReceiptVisible, type DrillReceipt, type EarthDrillState } from './drillProgress';
 import { ALEX_X3_BUST_THUMB } from '../waveX3/waveX3Assets';
 import { permanentRank, type RpgState } from '../../lib/legacies/progression';
+import { PEAK_ROMAN, type PeakMastery } from '../peakMastery/peakMastery';
 import './homeDrill.css';
 
 export function useDrillReceipt(state: DeltaState, enabled: boolean, curve?: EffortCurve, earth?: EarthDrillState) {
@@ -48,7 +49,7 @@ export function confirmedHomeDrillStart(before: DeltaState, after: DeltaState | 
 }
 
 const icon = {power: Zap, agility: Footprints, control: Target};
-export function HomeDrill({curve, rpg, earthSeconds, completeRpg, nextTrainingUx = false, state, ru, t, open, disabled, receipt, onClose, onTrain, onCoach, onToggle, onStop, onGear, onOptions, onReviewPrimary, practiceReturn, comparePrograms = false}: {
+export function HomeDrill({curve, rpg, earthSeconds, completeRpg, nextTrainingUx = false, state, ru, t, open, disabled, receipt, onClose, onTrain, onCoach, onToggle, onStop, onGear, onOptions, onReviewPrimary, practiceReturn, comparePrograms = false, peak}: {
   /** V0.2: the authoritative effort curve and trainer bonus, so previews match what is credited. */ curve?: EffortCurve;
   rpg?: RpgState; earthSeconds?: number; completeRpg?: boolean; nextTrainingUx?: boolean; state: DeltaState; ru: boolean; t: T; open: boolean; disabled: boolean; receipt?: DrillReceipt;
   onClose: () => void; onTrain: (a: PrimaryAxisId, long: boolean) => void | Promise<boolean>; onCoach: (a: PrimaryAxisId) => void | Promise<boolean>;
@@ -56,9 +57,11 @@ export function HomeDrill({curve, rpg, earthSeconds, completeRpg, nextTrainingUx
   onReviewPrimary?: (a: PrimaryAxisId, keyboard: boolean) => boolean;
   practiceReturn?: TrainingMatchTarget;
   comparePrograms?: boolean;
+  /** RPG & Incremental 3.0 TEST only: capped attributes keep training into Peak Mastery (no rank). */
+  peak?: PeakMastery | null;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const trainableMask = AXES.reduce((mask, key, index) => state.athlete.axes[key] < 30 ? mask | (1 << index) : mask, 0);
+  const trainableMask = AXES.reduce((mask, key, index) => state.athlete.axes[key] < 30 || peak ? mask | (1 << index) : mask, 0);
   const firstTrainable = AXES.find((_, index) => (trainableMask & (1 << index)) !== 0);
   const [axis,setAxis] = useState<PrimaryAxisId>(() => nextTrainingUx ? firstTrainable ?? 'power' : 'power');
   const [long,setLong] = useState(false);
@@ -106,7 +109,9 @@ export function HomeDrill({curve, rpg, earthSeconds, completeRpg, nextTrainingUx
   const gear = dev.equipment.includes(a);
   const rank = (key: PrimaryAxisId) => state.athlete.axes[key] + (rpg ? permanentRank(rpg, key) : 0);
   const v = rank(a);
-  const capped = state.athlete.axes[a] >= 30;
+  const atPeak = Boolean(peak) && state.athlete.axes[a] >= 30;
+  const capped = state.athlete.axes[a] >= 30 && !atPeak;
+  const peakAxis = atPeak ? peak!.axes.find(x => x.axis === a) : undefined;
   const { effort: progress, goal } = effortProgress(state, a, curve);
   const gain = homeCredit(state, a, long, curve);
   const blocked = disabled || startStatus === 'saving' || capped || Boolean(state.draft || state.training);
@@ -121,7 +126,11 @@ export function HomeDrill({curve, rpg, earthSeconds, completeRpg, nextTrainingUx
   const baseRank = state.athlete.axes[a];
   const developed = rpg ? permanentRank(rpg, a) : 0;
   const coachEffort = coach ? coach.effort + Math.max(0, Math.floor(curve?.bonus(coach, 'coach') ?? 0)) : 0;
+  /** At the cap only the trainer share of a drill counts, and only toward Peak Mastery. */
+  const peakGain = (isLong: boolean) => homeCredit(state, a, isLong, curve) - homeEffort(state, a) * (isLong ? 5 : 1);
   const quote = (effort: number) => {
+    if (peakAxis) return t(`+${Math.max(0, effort - homeEffort(state, a))} Peak Mastery · rank stays ${baseRank}`,
+      `+${Math.max(0, effort - homeEffort(state, a))} к мастерству пика · ранг остаётся ${baseRank}`);
     const after = creditEffort(state, a, effort, curve);
     const next = effortProgress(after, a, curve);
     if (next.goal === 0) return t(`Base rank ${after.athlete.axes[a]} (MAX) · excess not kept`,
@@ -152,17 +161,25 @@ export function HomeDrill({curve, rpg, earthSeconds, completeRpg, nextTrainingUx
       })}</div>}
       <div className="hd-progress">
         <div className="hd-line"><strong>{t('Base','База')} · {names[a]} {comparePrograms ? baseRank : v}</strong>
-          <span data-testid="hd-effort">{capped ? t('Max','Макс') : `${t('Effort','Усилия')} ${progress}/${goal}`}</span>
+          <span data-testid="hd-effort">{peakAxis ? peakAxis.next === null ? t(`Peak ${PEAK_ROMAN[peakAxis.tier - 1]} · complete`, `Пик ${PEAK_ROMAN[peakAxis.tier - 1]} · завершено`)
+            : `${t('Peak', 'Пик')} ${peakAxis.effort}/${peakAxis.next}` : capped ? t('Max','Макс') : `${t('Effort','Усилия')} ${progress}/${goal}`}</span>
         </div>
-        <progress aria-label={t('Earned effort toward the next attribute rank','Усилия до повышения характеристики')} max={comparePrograms && capped ? 1 : goal} value={capped ? (comparePrograms ? 1 : goal) : progress}/>
-        <small>{effects[a]}{!capped && t(` · ${goal-progress} more to reach ${(comparePrograms ? baseRank : v)+1}`,` · ещё ${goal-progress} до ${(comparePrograms ? baseRank : v)+1}`)}
+        {peakAxis && <small className="hd-peak" data-testid="hd-peak">{peakAxis.tier
+          ? t(`Peak Mastery ${PEAK_ROMAN[peakAxis.tier - 1]}`, `Мастерство пика ${PEAK_ROMAN[peakAxis.tier - 1]}`)
+          : t('Peak Mastery: the rank is maxed, trainer effort still counts', 'Мастерство пика: ранг максимален, усилия тренажёров идут в зачёт')}
+          {peakAxis.homeLimited ? t(` · your home reaches tier ${peak!.homeCap}: move to raise it`, ` · дом позволяет уровень ${peak!.homeCap}: переезд поднимет его`)
+            : t(' · recognition only, no stat change', ' · только признание, без изменения характеристик')}</small>}
+        {peakAxis ? <progress aria-label={t('Trainer effort toward the next Peak Mastery tier','Усилия до следующего уровня мастерства пика')} max={peakAxis.next ?? 1} value={peakAxis.next === null ? 1 : Math.min(peakAxis.effort, peakAxis.next)}/>
+          : <progress aria-label={t('Earned effort toward the next attribute rank','Усилия до повышения характеристики')} max={comparePrograms && capped ? 1 : goal} value={capped ? (comparePrograms ? 1 : goal) : progress}/>}
+        <small>{effects[a]}{!capped && !atPeak && t(` · ${goal-progress} more to reach ${(comparePrograms ? baseRank : v)+1}`,` · ещё ${goal-progress} до ${(comparePrograms ? baseRank : v)+1}`)}
           {comparePrograms && developed > 0 && <> · {t(`Development +${developed}`, `Развитие +${developed}`)}</>}</small>
       </div>
       {program ? <>
         {nextTrainingUx && !earthRunning && <ParkedCoachReceipt state={state} receipt={receipt} t={t} ru={ru} />}
         <div className="hd-timer" data-testid="hd-timer">
           <strong>{stoppedClock ? trainingClock(state,program,t) + (nextTrainingUx ? ' · ' + clock : '') : clock}</strong>
-          <span>{capped ? t('Max','Макс') : t(`+${completion} effort on completion`,`+${completion} усилий по завершении`)}</span>
+          <span>{capped ? t('Max','Макс') : atPeak ? t(`+${Math.max(0, completion - program.effort)} Peak Mastery on completion`, `+${Math.max(0, completion - program.effort)} к мастерству пика по завершении`)
+            : t(`+${completion} effort on completion`,`+${completion} усилий по завершении`)}</span>
         </div>
         {!dev.coach && <div className="hd-two">
           <button className="hd-main" type="button" onClick={onToggle} disabled={disabled || Boolean(state.draft)} data-testid="hd-toggle">
@@ -192,7 +209,7 @@ export function HomeDrill({curve, rpg, earthSeconds, completeRpg, nextTrainingUx
         </div>
         <button className="hd-main" type="button" disabled={blocked || earthRunning} onClick={() => requestStart(() => onTrain(a,long))} data-testid="hd-start">
           <Play size={16} aria-hidden="true"/>{t('Start free','Начать бесплатно')}
-          {!capped && <span>+{gain} {t('effort','усилий')}</span>}
+          {atPeak ? <span data-testid="hd-peak-gain">+{peakGain(long)} {t('Peak','пик')}</span> : !capped && <span>+{gain} {t('effort','усилий')}</span>}
         </button>
         <button type="button" className="hd-coach" disabled={blocked || earthRunning || !coach} data-testid="hd-coach" onClick={() => requestStart(() => onCoach(a))}>
           <span><strong>{t('Coach','Тренер')}</strong>{coach && <small>{COACH_MS/1000}{t('s',' с')} · {compare ? t('Uses 1 free visit', '1 бесплатный визит') : t(`+${coach.effort} effort`, `+${coach.effort} усилий`)}</small>}

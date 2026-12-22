@@ -43,6 +43,8 @@ export interface IncConfig {
   }>;
   /** Challenger only: the per-level trainer gain after the anchor halves every `everyTiers` homes from `fromTier`. */
   yieldTaperV1?: Readonly<{ fromTier: 2; everyTiers: 2 }>;
+  /** 3.0 TEST only: Home drills after the stat cap feed Peak Mastery; each home raises the reachable tier. */
+  peakMasteryV1?: true;
 }
 
 /** Phase 2 baseline: 8 homes x 25 levels = 200 levels, r = 1.06 (manager §47.369: r1.06 first). */
@@ -106,6 +108,12 @@ export const PHASE2_ECONOMY_CHALLENGER_V1: IncConfig = Object.freeze({
   yieldTaperV1: Object.freeze({ fromTier: 2, everyTiers: 2 } as const),
 });
 
+/** RPG & Incremental 3.0 TEST: the challenger's Home prices and taper, plus Peak Mastery. */
+export const PHASE2_RPG_INCREMENTAL3_V1: IncConfig = Object.freeze({
+  ...PHASE2_ECONOMY_CHALLENGER_V1,
+  peakMasteryV1: true as const,
+});
+
 /** Validates typed configuration parameters (Atlas §47.374 / §47.380 fail-closed guardrail). */
 export function validIncConfig(c: IncConfig): boolean {
   const pos = (v: number) => Number.isFinite(v) && v > 0;
@@ -126,6 +134,7 @@ export function validIncConfig(c: IncConfig): boolean {
     if (p.initialPermille !== 300 || p.earlyRatio !== 1.018 || p.lateRatio !== 1.04 ||
         p.lateFromTier !== 3 || p.yieldAnchor !== 9 || c.levelsPerTier !== 25 || c.maxTiers !== 8) return false;
   }
+  if (c.peakMasteryV1 !== undefined && (c.peakMasteryV1 !== true || c.yieldTaperV1 === undefined)) return false;
   if (c.yieldTaperV1 !== undefined && (c.homePilotV1 === undefined || c.yieldTaperV1.fromTier !== 2 || c.yieldTaperV1.everyTiers !== 2)) return false;
   if (c.fanCurve !== undefined && c.fanCurve !== 'linear-v1' && c.fanCurve !== 'f1-fame-reach') {
     return false;
