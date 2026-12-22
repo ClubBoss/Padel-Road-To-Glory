@@ -22,6 +22,7 @@ import { SeasonCard } from './SeasonCard';
 import { cleanSweep, clubLegacy, rivalBond, rivalStrength } from './seasonModel';
 import { canPlayClubExhibition, canUseClubRivalChoices, clubExhibitionEnabled } from './clubExhibition';
 import { mentorReturn } from './mentorReturn';
+import { SchoolDrill, type SchoolDrillBridge } from './SchoolDrillAction';
 import type { CrownMentorVisit } from './crownMentorPreparation';
 import { careerChronicle } from './careerChronicle';
 import { nextObjective, type ObjectiveCandidate } from './nextObjective';
@@ -259,7 +260,7 @@ export type PostCrownRivalPreparation = Readonly<{
   open: (rival: string, keyboard: boolean) => void;
 }>;
 
-export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextIntent, liveTitleRecord, latestCareerLiveRecord, disabled = false, showSeason = true, initialProfile, exhibitSearch, exhibitHost, exhibitSide = false, onExhibition, mentorInvitations = false, mentorDisciplines, crownMentorChoices, postCrownRivalPreparation }: {
+export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextIntent, liveTitleRecord, latestCareerLiveRecord, disabled = false, showSeason = true, initialProfile, exhibitSearch, exhibitHost, exhibitSide = false, onExhibition, mentorInvitations = false, mentorDisciplines, crownMentorChoices, schoolDrills, postCrownRivalPreparation }: {
   state: DeltaState; ru: boolean; t: T; onOpenChapter?: OpenChapter;
   onPreparePair?: (choice: MatchChoice, keyboard: boolean) => void;
   nextIntent?: NextMatch | null;
@@ -276,6 +277,7 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
   mentorInvitations?: boolean;
   mentorDisciplines?: MentorDisciplineBridge;
   crownMentorChoices?: CrownMentorChoices;
+  schoolDrills?: SchoolDrillBridge;
   postCrownRivalPreparation?: PostCrownRivalPreparation;
 }) {
   const chronicle = careerChronicle(state,latestCareerLiveRecord);
@@ -430,6 +432,7 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
             ? crownMentorChoices?.visits.filter(visit=>visit.club===club.index && visit.school===club.school.id) ?? [] : [];
           const reviewedRival = crownMentorOpponent?.club===club.index && crownMentorOpponent.career===state.athlete.createdAtMs &&
             crownMentorOpponent.seq===state.matchSeq ? crownMentorOpponent.rival : undefined;
+          const schoolDrill = isOpen && !locked && !disabled ? schoolDrills?.offer(club.school.id) : undefined;
           const crownLesson = crownLessons.find(visit=>visit.target.rival===reviewedRival) ?? crownLessons[0];
           return (
             <li key={club.index} data-status={club.status} data-school={club.school.id} data-testid={`lw-club-${club.index}`}>
@@ -481,6 +484,7 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
                     : t('Title earned. Clinching score not recorded here.', 'Титул взят. Счёт решающего сета здесь не записан.')}
                 </p>}
                 {club.status !== 'locked' && <ClubMentor index={club.index} ru={ru} />}
+                {schoolDrill && schoolDrills && <SchoolDrill key={schoolDrill.key} offer={schoolDrill} ru={ru} t={t} returnToMatch={schoolDrills.returnToMatch} />}
                 {crownLesson && crownMentorChoices && <>
                   {crownLessons.length>1 && <label className="lw-mentor-opponent">
                     {t('Choose a familiar pair for this lesson', 'Выберите знакомую пару для этого урока')}

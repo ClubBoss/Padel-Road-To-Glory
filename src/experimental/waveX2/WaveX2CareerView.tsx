@@ -172,7 +172,8 @@ import { crownRivalPreparation } from '../livingWorld7/crownRivalPreparation';
 import { athleteHorizon } from './athleteHorizon';
 import { HomeLifeSection, HomeReturnSummary, useReturnSummary } from './HomeLifeSection';
 import type { HorizonRoutes } from './CareerHorizonCard';
-import { unifiedAlphaEnabled } from '../athleteMastery9/techniqueMasteryFlag';
+import { UNIFIED_A633_FLAG, unifiedAlphaEnabled } from '../athleteMastery9/techniqueMasteryFlag';
+import { schoolDrillOffer, type SchoolDrillOffer } from '../livingWorld7/schoolDrill';
 import { athleteObjective, PostCrownAthleteGoals, type AthleteGoalRoutes } from './PostCrownAthleteGoals';
 import { crownMentorVisits, crownMentorReturn, type CrownMentorVisit } from '../livingWorld7/crownMentorPreparation';
 import { currentSchoolSetupVisit, earnedSchoolTactic, schoolSetupVisitStillMatches, type SchoolSetupVisit } from './schoolSetupVisit';
@@ -2010,6 +2011,22 @@ export function WaveX2CareerView({
     ? tideSoftAngleDecision(state, convergence.rpg, trainingTarget) : undefined;
 
   const reachedSchool = universeContext?.schoolProgress.find(school => school.status === 'current')?.id;
+  // Practice is a detachable court, never a reservation or an implicit tactic
+  // change. Back only opens the same ordinary Matchday selected before the lesson.
+  const reviewSchoolDrill=(school:SchoolDrillOffer['school'])=>{
+    if (!unifiedLife || !convergence || tab!=='career' || !mayNavigateJournal || !clubhouse || !living ||
+        matchdayKitSaving || matchdayKitWrite.current || quickBusy.current || openArena || crownSeries?.book?.active) return;
+    const q=new URLSearchParams(location.search);
+    if (['proof','offline','localoffline'].some(key=>q.has(key))) return;
+    return schoolDrillOffer(state,convergence.rpg,school,matchdayIntent,plan,courtSideEnabled?courtSide:undefined,
+      q.get(UNIFIED_A633_FLAG)==='1');
+  };
+  function returnFromSchoolDrill(offer:SchoolDrillOffer,keyboard:boolean) {
+    if (reviewSchoolDrill(offer.school)?.key!==offer.key) return false;
+    goFromControl('matchday',keyboard);
+    return true;
+  }
+
   const crownMentorReady = careerEvolution && postCrownLive && clubhouse && living && livingV05 &&
     livingWorldEnabled(exhibitionQuery) && mayNavigateJournal && crownMastery?.available &&
     preparationNamespace && developmentPreparationEnabled && !matchdayKitSaving;
@@ -2866,6 +2883,7 @@ export function WaveX2CareerView({
                 } },
             } : undefined}
             careerEvolution={careerEvolution}
+            schoolDrills={unifiedLife && convergence ? {offer:reviewSchoolDrill,returnToMatch:returnFromSchoolDrill}:undefined}
             crownMentorChoices={earnedMentorVisits.length ? {visits:earnedMentorVisits,open:applyCrownMentor} : undefined}
             mentorDisciplines={specializationFluency && convergence && crownMastery?.available &&
               !disabled && !pendingPlay && !problemText && !onReopen ? {

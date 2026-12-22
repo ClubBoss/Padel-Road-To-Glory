@@ -1,3 +1,4 @@
+import type { SchoolDrillBridge } from '../livingWorld7/SchoolDrillAction';
 import type { CrownMentorChoices, MentorDisciplineBridge } from '../livingWorld7/LivingWorld';
 import type { ClubExhibitionGear } from '../livingWorld7/clubExhibitionGear';
 import { CrownClubSeries, type CrownSeriesControls } from '../livingWorld7/CrownClubSeries';
@@ -89,6 +90,7 @@ export function WaveX2Career({
   careerEvolution = false,
   mentorDisciplines,
   crownMentorChoices,
+  schoolDrills,
   crownSeries,
   postCrownLive = false,
   onPlanClubSet,
@@ -145,6 +147,7 @@ export function WaveX2Career({
   careerEvolution?: boolean;
   mentorDisciplines?: MentorDisciplineBridge;
   crownMentorChoices?: CrownMentorChoices;
+  schoolDrills?: SchoolDrillBridge;
   crownTraining?: { rival: string; open: (keyboard: boolean) => void };
   postCrownLive?: boolean;
   onPlanClubSet?: (name: string, keyboard: boolean) => void;
@@ -292,7 +295,7 @@ export function WaveX2Career({
         onReviewTechnique={disabled || state.draft || state.tour?.active ? undefined : onReviewTechnique} />}
       {livingWorld && <WorldBook state={state} ru={ru} t={t} onOpenChapter={onOpenChapter}
         onPreparePair={onPrepareWorldPair} postCrownRivalPreparation={postCrownRivalPreparation} nextIntent={earnedArrivalIntent} liveTitleRecord={liveTitleRecord} latestCareerLiveRecord={liveRecord} disabled={disabled} showSeason={false}
-        mentorInvitations={careerEvolution} mentorDisciplines={mentorDisciplines} crownMentorChoices={crownMentorChoices}
+        mentorInvitations={careerEvolution} mentorDisciplines={mentorDisciplines} crownMentorChoices={crownMentorChoices} schoolDrills={schoolDrills}
         exhibitSearch={rivalExhibition?.search} exhibitHost={rivalExhibition?.hostname} exhibitSide={rivalExhibition?.sideEnabled} onExhibition={rivalExhibition?.open} />}
 
       {playtest && !state.draft && (liveRecord || state.last) && (

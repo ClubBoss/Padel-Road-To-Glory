@@ -7,6 +7,7 @@ import { careerVariant } from '../v8c/variant';
 import { mapNativeArchiveToEquipmentLoadout, type EquipmentLoadout } from '../integratedMatch/contract';
 import type { Builds } from './simulation';
 import type { PartnerWarmupRole } from './partnerWarmup';
+import type { SportingWarmupFeed } from './sportingWarmup';
 
 /** B+ archive save keys (read only here: this route never writes any save). */
 const ARCHIVE_KEYS = ['padel_road_to_glory_experiment_bplus_sport_career_consolidation_v1', 'padel_road_to_glory_experiment_bplus_sport_refinement_v1',
@@ -14,7 +15,7 @@ const ARCHIVE_KEYS = ['padel_road_to_glory_experiment_bplus_sport_career_consoli
 export const STAGE_IDS = ['early', 'intermediate', 'advanced'] as const;
 export type StageId = typeof STAGE_IDS[number];
 
-export interface LoadedSetup { setup: SportingSetup; builds: Builds; source: 'career' | StageId; sportingWarmup?: true; sportingWarmupInitialFeed?: 'coverage'; sportingWarmupRole?: PartnerWarmupRole; equipment?: EquipmentLoadout }
+export interface LoadedSetup { setup: SportingSetup; builds: Builds; source: 'career' | StageId; sportingWarmup?: true; sportingWarmupInitialFeed?: SportingWarmupFeed; sportingWarmupRole?: PartnerWarmupRole; equipment?: EquipmentLoadout }
 
 /** Frozen representative setups generated from real B+ careers (see scripts/sporting-setup.ts). */
 export function stageSetup(stage: StageId): LoadedSetup {

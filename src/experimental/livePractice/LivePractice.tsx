@@ -1345,7 +1345,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       pack = loaded;
       update({ phase: 'ready' });
       raf = requestAnimationFrame(render);
-      if (personalWarmup) controls.current?.start(sportingPractice && loadedSetup?.sportingWarmupInitialFeed==='coverage'?'coverage':'reach');
+      if (personalWarmup) controls.current?.start(sportingPractice ? loadedSetup?.sportingWarmupInitialFeed ?? 'reach' : 'reach');
       else if (academy) controls.current?.stopAcademy();
       else if (modeRef.current === 'match') controls.current?.startMatch();
       else if (modeRef.current === 'set') controls.current?.startSet();
