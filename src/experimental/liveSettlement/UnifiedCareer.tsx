@@ -1,7 +1,7 @@
 import { LONG_TERM_DB_SUFFIX, LONG_TERM_FLAG, longTermEnabled } from "../longTerm/flag";
 import { LongTermProvider, useLongTermWorld } from "../longTerm/context";
 import { rankedWorldView, rankedRoster } from "../longTerm/rankedWorld";
-import { rankedCupView, rankedCupAccess, rankedRegionalCupAccess } from "../longTerm/rankedCup";
+import { rankedCupView, rankedCupAccess, rankedRegionalCupAccess, rankedNationalCupAccess, rankedWorldCupAccess } from "../longTerm/rankedCup";
 import { INCREMENTAL3_DB_SUFFIX, INCREMENTAL3_FLAG, ECONOMY_CHALLENGER_DB_SUFFIX, ECONOMY_CHALLENGER_FLAG, ECONOMY_PILOT_FLAG, LEGACY_ECONOMY_PILOT_FLAG, ECONOMY_PILOT_DB_SUFFIX } from "../economyPilot/profileMarker";
 import { cashCommissionEnabled, CASH_COMMISSION_FLAG, CASH_COMMISSION_DB_SUFFIX, duplicateFocusEnabled, DUPLICATE_FOCUS_FLAG, DUPLICATE_FOCUS_DB_SUFFIX, assistedManualTransitionEnabled, ASSISTED_MANUAL_FLAG, ASSISTED_MANUAL_DB_SUFFIX, economyProfileEnabled, techniqueMasteryEnabled, TECHNIQUE_MASTERY_DB_SUFFIX, unifiedAlphaEnabled, CLUB_REVISIT_FLAG, CLUB_REVISIT_DB_SUFFIX, PREMIUM_JOURNEY_FLAG, PREMIUM_JOURNEY_DB_SUFFIX, EQUIPMENT_JOURNEY_FLAG, EQUIPMENT_JOURNEY_DB_SUFFIX, UNIFIED_A633_FLAG, UNIFIED_A633_V2_FLAG, UNIFIED_A633_V2_DB_SUFFIX, UNIFIED_ALPHA_FLAG, UNIFIED_ALPHA_DB_SUFFIX } from '../athleteMastery9/techniqueMasteryFlag';
 import { longAthleteEnabled, LONG_ATHLETE_DB_SUFFIX, athleteDevelopmentEnabled, ATHLETE_DEVELOPMENT_DB_SUFFIX, ATHLETE_DEVELOPMENT_FLAG } from '../athleteMastery9/athleteDevelopmentFlag';
@@ -833,6 +833,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
         rankedCup={(visionLongTerm===6||visionLongTerm===7)&&state.cleared>=FRONTIERS.length?{
           view:rankedCupView(save.rankedCupV1,save.identity),access:rankedCupAccess(state,save.rankedWorldV1),regionalAccess:rankedRegionalCupAccess(state,save.rankedWorldV1,save.rankedCupV1),
           canStart:canStartRankedCup(save),canStartRegional:canStartRankedCup(save,'regional'),canAbandon:canCancelRankedCup(save),
+          ...(visionLongTerm===7?{nationalAccess:rankedNationalCupAccess(state,save.rankedWorldV1,save.rankedCupV1),worldAccess:rankedWorldCupAccess(state,save.rankedWorldV1,save.rankedCupV1),canStartNational:canStartRankedCup(save,'national'),canStartWorld:canStartRankedCup(save,'world'),startNational:()=>change({type:'ranked-cup-start',tier:'national'}),startWorld:()=>change({type:'ranked-cup-start',tier:'world'}),history:save.rankedCupV1?.completed,careerState:state}:{}),
           resume:Boolean(state.draft?.rankedCupEventV1),recoveryPending:Boolean(state.draft?.rankedCupEventV1&&finished),
           start:()=>change({type:'ranked-cup-start'}),startRegional:()=>change({type:'ranked-cup-start',tier:'regional'}),
           prepare:(ordinal,leg,plan,courtSideV1)=>change({type:'prepare-ranked-cup',ordinal,leg,plan,courtSideV1}),
