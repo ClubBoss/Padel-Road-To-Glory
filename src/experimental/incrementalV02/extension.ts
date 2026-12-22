@@ -1,3 +1,4 @@
+import type { EconomyProfile } from '../economyPilot/profileMarker';
 import { EARTH_EFFORT, type CandidateExtension } from '../liveSettlement/candidateCareer';
 import type { CandidateSave } from '../liveSettlement/candidateSave';
 import { TRACKS } from './economy';
@@ -22,7 +23,7 @@ export function isIncOp(o: unknown): o is IncOp {
  * - `version = 2` (opt-in `inc2eco=v2` in isolated v2 DB): expanded $90T v2 ledger + F1_fame_reach.
  * - `economyPilot`: separately pinned fresh 200-level V2 pilot; archive marker is mandatory.
  */
-export function incExtension(ladder: IncLadder, version: IncVersion = INC_VERSION, economyPilot = false): CandidateExtension {
+export function incExtension(ladder: IncLadder, version: IncVersion = INC_VERSION, economyPilot: EconomyProfile = false): CandidateExtension {
   const config = ladderConfig(ladder, version, economyPilot);
   return {
     prepareInitial: version === INC_VERSION_V2

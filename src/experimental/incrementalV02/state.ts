@@ -37,9 +37,10 @@ import type { PrimaryAxisId } from '../../core/types';
 import { AXES, DEVELOPMENT_CAP, effortProgress, homeEffort, type EffortCurve } from '../v10c/development';
 import { incomeRate, type DeltaState } from '../w19/deltaEngine';
 import { pilotSponsorBonusCentsH } from '../economyPilot/rewards';
+import { archiveEconomyProfile, ECONOMY_CHALLENGER_CONFIG_ID, type EconomyProfile } from '../economyPilot/profileMarker';
 import {
   accrue, audienceRate, bankCapacity, bulkQuote, contentFans, CONTROL_160, CONTROL_160_V2, effortRequirement,
-  globalOrdinal, matchFans, movePrice, PHASE2, PHASE2_V2, PHASE2_ECONOMY_PILOT_V1, price, tierCap, titleFans, trainingBonus, TRACKS, yieldAt,
+  globalOrdinal, matchFans, movePrice, PHASE2, PHASE2_V2, PHASE2_ECONOMY_PILOT_V1, PHASE2_ECONOMY_CHALLENGER_V1, price, tierCap, titleFans, trainingBonus, TRACKS, yieldAt,
   type IncConfig, type Track,
 } from './economy';
 
@@ -50,10 +51,15 @@ export type IncLadder = 'phase2-200' | 'control-160';
 export const INC_ECONOMY_PILOT_CONFIG_ID = 'phase2-200-economy-pilot-v1' as const;
 /** Freeze the actual serialized policy; changing parameters requires a new config ID. */
 export const INC_ECONOMY_PILOT_PIN = '084731e29ee13d' as const;
-export type IncConfigId = 'phase2-200' | 'control-160' | 'phase2-200-v2' | 'control-160-v2' | typeof INC_ECONOMY_PILOT_CONFIG_ID;
-const hasEconomyPilot = (d: DeltaState) =>
-  (d.archive as (DeltaState['archive'] & { economyPilotV1?: 1 }) | undefined)?.economyPilotV1 === 1;
-const isPilotInc = (s: Partial<IncState>) => s.configId === INC_ECONOMY_PILOT_CONFIG_ID;
+export const INC_ECONOMY_CHALLENGER_CONFIG_ID = ECONOMY_CHALLENGER_CONFIG_ID;
+/** Pinned serialized challenger policy; changing any parameter requires a new config ID. */
+export const INC_ECONOMY_CHALLENGER_PIN = '116c1744c9b4c5' as const;
+export type IncConfigId = 'phase2-200' | 'control-160' | 'phase2-200-v2' | 'control-160-v2' | typeof INC_ECONOMY_PILOT_CONFIG_ID | typeof INC_ECONOMY_CHALLENGER_CONFIG_ID;
+/** The isolated economy profile a career's archive binds: ordinary, pilot or conservative challenger. */
+export const economyProfileOf = (d: DeltaState): EconomyProfile => archiveEconomyProfile(d.archive);
+const hasEconomyPilot = (d: DeltaState) => economyProfileOf(d) !== false;
+const incProfile = (s: Partial<IncState>): EconomyProfile =>
+  s.configId === INC_ECONOMY_CHALLENGER_CONFIG_ID ? 'challenger' : s.configId === INC_ECONOMY_PILOT_CONFIG_ID;
 const isPilotRate = (rate: unknown) => typeof rate === 'number' && Number.isSafeInteger(rate) &&
   rate >= 0 && rate <= 12000 && rate % 1200 === 0;
 
@@ -65,17 +71,18 @@ export const CONFIG_REGISTRY: Readonly<Record<IncConfigId, IncConfig>> = Object.
   'phase2-200-v2': PHASE2_V2,
   'control-160-v2': CONTROL_160_V2,
   [INC_ECONOMY_PILOT_CONFIG_ID]: PHASE2_ECONOMY_PILOT_V1,
+  [INC_ECONOMY_CHALLENGER_CONFIG_ID]: PHASE2_ECONOMY_CHALLENGER_V1,
 });
 
-export function configIdFor(l: IncLadder, version: IncVersion = INC_VERSION, economyPilot = false): IncConfigId {
+export function configIdFor(l: IncLadder, version: IncVersion = INC_VERSION, economyPilot: EconomyProfile = false): IncConfigId {
   if (economyPilot) {
     if (l !== 'phase2-200' || version !== INC_VERSION_V2) throw new Error('Economy Pilot needs the dedicated 200-level v2 configuration');
-    return INC_ECONOMY_PILOT_CONFIG_ID;
+    return economyPilot === 'challenger' ? INC_ECONOMY_CHALLENGER_CONFIG_ID : INC_ECONOMY_PILOT_CONFIG_ID;
   }
   return version === INC_VERSION_V2 ? (l === 'control-160' ? 'control-160-v2' : 'phase2-200-v2') : l;
 }
 
-export const ladderConfig = (l: IncLadder, version: IncVersion = INC_VERSION, economyPilot = false): IncConfig =>
+export const ladderConfig = (l: IncLadder, version: IncVersion = INC_VERSION, economyPilot: EconomyProfile = false): IncConfig =>
   CONFIG_REGISTRY[configIdFor(l, version, economyPilot)];
 
 // Pre-integration Duet saves carry only version + ladder. These pins identify those
@@ -90,9 +97,10 @@ export const CURRENT_PINS: Readonly<Record<IncConfigId, string>> = Object.freeze
   'phase2-200-v2': digestOf(PHASE2_V2),
   'control-160-v2': digestOf(CONTROL_160_V2),
   [INC_ECONOMY_PILOT_CONFIG_ID]: INC_ECONOMY_PILOT_PIN,
+  [INC_ECONOMY_CHALLENGER_CONFIG_ID]: INC_ECONOMY_CHALLENGER_PIN,
 });
 
-export function incompatibleInc(raw: unknown, supportedVersion: IncVersion = INC_VERSION, economyPilot = false): boolean {
+export function incompatibleInc(raw: unknown, supportedVersion: IncVersion = INC_VERSION, economyPilot: EconomyProfile = false): boolean {
   if (isFutureInc(raw, supportedVersion)) return true;
   const x = raw as Partial<IncState> | null;
   if (!x || typeof x !== 'object') return false;
@@ -162,7 +170,7 @@ export function freshInc(
   ladder: IncLadder = 'phase2-200',
   recovered?: number,
   version: IncVersion = INC_VERSION,
-  economyPilot = false,
+  economyPilot: EconomyProfile = false,
 ): IncState {
   const cid = configIdFor(ladder, version, economyPilot);
   return {
@@ -187,9 +195,9 @@ function pricedLevels(x: IncState, c: IncConfig): number | null {
   return investedCents(c, x.tier, x.local);
 }
 
-export function incompatibleIncHost(h: IncHost, version: IncVersion, economyPilot = false): boolean {
+export function incompatibleIncHost(h: IncHost, version: IncVersion, economyPilot: EconomyProfile = false): boolean {
   const eco = h.delta.athlete.economy;
-  if (hasEconomyPilot(h.delta) !== economyPilot || (economyPilot && version !== INC_VERSION_V2) ||
+  if (economyProfileOf(h.delta) !== economyPilot || (economyPilot && version !== INC_VERSION_V2) ||
       (eco.ledgerVersion ?? 1) !== version || incompatibleInc(h.inc, version, economyPilot)) return true;
   if (version === INC_VERSION) return false;
   if (!validIncRefundAuthority(eco)) return true;
@@ -201,14 +209,14 @@ export function incompatibleIncHost(h: IncHost, version: IncVersion, economyPilo
   return principal !== null && (principal !== net || h.inc.spentCents !== net);
 }
 
-export function validInc(s: unknown, delta?: DeltaState, supportedVersion?: IncVersion, economyPilot?: boolean): s is IncState {
+export function validInc(s: unknown, delta?: DeltaState, supportedVersion?: IncVersion, economyPilot?: EconomyProfile): s is IncState {
   const x = s as IncState;
   if (!x || typeof x !== 'object') return false;
   const ver: IncVersion | null = x.version === INC_VERSION ? INC_VERSION : x.version === INC_VERSION_V2 ? INC_VERSION_V2 : null;
   if (ver === null) return false;
   if (supportedVersion !== undefined && ver !== supportedVersion) return false;
-  const pilot = economyPilot ?? (delta ? hasEconomyPilot(delta) : isPilotInc(x));
-  if ((delta && hasEconomyPilot(delta) !== pilot) || incompatibleInc(x, ver, pilot) ||
+  const pilot = economyPilot ?? (delta ? economyProfileOf(delta) : incProfile(x));
+  if ((delta && economyProfileOf(delta) !== pilot) || incompatibleInc(x, ver, pilot) ||
       (x.ladder !== 'phase2-200' && x.ladder !== 'control-160')) return false;
   const c = ladderConfig(x.ladder, ver, pilot);
   if (!int(x.tier, 0, c.maxTiers - 1) || !x.local || !TRACKS.every(t => int(x.local[t], 0, tierCap(c, x.tier)))) return false;
@@ -254,7 +262,7 @@ export function investedCents(c: IncConfig, tier: number, local: Record<Track, n
   return total;
 }
 
-export const configOf = (s: IncState) => ladderConfig(s.ladder, s.version, isPilotInc(s));
+export const configOf = (s: IncState) => ladderConfig(s.ladder, s.version, incProfile(s));
 export const trackYield = (s: IncState, t: Track) => yieldAt(configOf(s), globalOrdinal(configOf(s), s.tier, s.local[t]));
 export const trackLevel = (s: IncState, t: Track) => globalOrdinal(configOf(s), s.tier, s.local[t]) + 1;
 export const atTierMax = (s: IncState, t: Track) => s.local[t] >= tierCap(configOf(s), s.tier);
@@ -345,7 +353,7 @@ function boundedCopy(raw: unknown): unknown {
 
 interface Salvage { inc: IncState; refundCents: number; levelsKept: boolean; failClosed?: boolean }
 /** Keeps every field that still reads correctly; never charges or credits fans retroactively. */
-function salvage(raw: unknown, delta: DeltaState, ladder: IncLadder, version: IncVersion = INC_VERSION, economyPilot = false): Salvage {
+function salvage(raw: unknown, delta: DeltaState, ladder: IncLadder, version: IncVersion = INC_VERSION, economyPilot: EconomyProfile = false): Salvage {
   const x = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown> & Partial<IncState>;
   const lad: IncLadder = x.ladder === 'phase2-200' || x.ladder === 'control-160' ? x.ladder : ladder;
   const c = ladderConfig(lad, version, economyPilot);
@@ -410,7 +418,7 @@ export function reconcile<H extends IncHost>(
   h: H,
   ladder: IncLadder = 'phase2-200',
   supportedVersion: IncVersion = INC_VERSION,
-  economyPilot = false,
+  economyPilot: EconomyProfile = false,
 ): H {
   const raw = h.inc as unknown;
   if (incompatibleIncHost(h, supportedVersion, economyPilot)) return h;
@@ -545,7 +553,7 @@ export function moveQuote(s: IncState): number | null {
 }
 
 /** Player actions. Returns null when the action is not allowed (nothing is written). */
-export function act<H extends IncHost>(h: H, o: IncOp, supportedVersion?: IncVersion, economyPilot?: boolean): H | null {
+export function act<H extends IncHost>(h: H, o: IncOp, supportedVersion?: IncVersion, economyPilot?: EconomyProfile): H | null {
   const inc = h.inc;
   if (!inc || !validInc(inc, h.delta, supportedVersion, economyPilot)) return null;
   const d = h.delta;

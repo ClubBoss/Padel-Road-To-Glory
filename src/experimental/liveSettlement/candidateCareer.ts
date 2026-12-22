@@ -18,7 +18,7 @@ import { validChangeover } from './liveChangeover';
 import { buildPointPlan, pointPlanReviewKey, POINT_PLAN_COST, type PointPlanId } from '../../lib/legacies/pointPlans';
 import { bindsAthleteDevelopment, developmentBlock,allocate,canTrainElementAtCap,elementSessionAxis,ELEMENT_TRAINING_AXES,ELEMENT_TRAINING_EFFORT_CAP,type ElementTrainingAxis, creditSet, creditTraining, freshRpg, learnAngle, learnNetRush, toggleAngle, toggleNetRush, type Axis, type TechniqueId } from '../../lib/legacies/progression';
 import { computeChecksum } from '../../adapters/storage/saveStorage';
-import { bindsEconomyPilotMark, matchesEconomyPilotMark } from '../economyPilot/profileMarker';
+import { bindsEconomyPilotMark, matchesEconomyPilotMark, type EconomyProfile } from '../economyPilot/profileMarker';
 import { initEconomyPilot, archiveTier, buyArchiveCase, equipArchiveModel, initEquipmentMastery } from '../bplus/archive';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { startHomeProgram } from '../v10c/development';
@@ -317,15 +317,19 @@ export class CandidateCareer {
   constructor(private readonly authority: CareerAuthority, private readonly convergence = false, private readonly strictLive = false,
     private readonly extension?: CandidateExtension, private readonly allowCourtSide = false,
     private readonly allowPointPlans = false,
-    private readonly outcomes: Readonly<{ crownSeries?: boolean; liveChangeover?: boolean; signedTrial?: boolean; heroMasteryV1?: boolean; rivalPlacementV1?: boolean; racketChoiceV1?: boolean; integratedRpgV1?: boolean; integratedDepthPilot?: boolean; staminaCareer?: boolean; crownMastery?: boolean; a633Career?: boolean; elementTrainingV1?:boolean; equipmentMastery?:boolean; outfitStyles?:boolean; outfitPacing?:boolean; flatDrivePilot?:boolean; techniqueMastery?:boolean; athleteDevelopment?:boolean|2|3; economyPilot?:boolean }> = {}) {
+    private readonly outcomes: Readonly<{ crownSeries?: boolean; liveChangeover?: boolean; signedTrial?: boolean; heroMasteryV1?: boolean; rivalPlacementV1?: boolean; racketChoiceV1?: boolean; integratedRpgV1?: boolean; integratedDepthPilot?: boolean; staminaCareer?: boolean; crownMastery?: boolean; a633Career?: boolean; elementTrainingV1?:boolean; equipmentMastery?:boolean; outfitStyles?:boolean; outfitPacing?:boolean; flatDrivePilot?:boolean; techniqueMastery?:boolean; athleteDevelopment?:boolean|2|3; economyPilot?:boolean; economyChallenger?:boolean }> = {}) {
     if (outcomes.athleteDevelopment===3 && (!convergence || !this.techniqueMasteryPilot || !this.outfitPacingPilot))
       throw new Error('Unified Closed Alpha requires the full dedicated authority profile.');
     if (this.economyPilot && (outcomes.athleteDevelopment!==3 || !this.extension?.prepareInitial || !this.extension.incompatible ||
       this.a633Pilot || outcomes.a633Career || outcomes.elementTrainingV1 || outcomes.flatDrivePilot || !this.strictLive))
       throw new Error('Economy pilot requires standard Unified Closed Alpha with dedicated incremental authority.');
+    if (outcomes.economyChallenger && !outcomes.economyPilot) throw new Error('The economy challenger is a variant of the isolated economy pilot.');
   }
 
-  private get economyPilot() { return this.outcomes.economyPilot===true; }
+  /** false, the Premium Economy pilot, or its conservative challenger (a pilot career with its own Home config). */
+  private get economyPilot(): EconomyProfile {
+    return this.outcomes.economyPilot===true ? (this.outcomes.economyChallenger===true ? 'challenger' : true) : false;
+  }
 
   private advanced(save: CandidateSave, now: number): CandidateSave {
     const next = advance(save, now, this.extension?.progression?.(save),this.elementTrainingPilot||Boolean(this.developmentPilot));
@@ -340,7 +344,7 @@ export class CandidateCareer {
     const previous = snapshot.save.interrupted?.checkpoint;
     const prior = previous?.attempts ?? [];
     const scale = setup && checkpointScale(setup, checkpoint);
-    if (!setup || !scale || !bindsEconomyPilotMark(setup,this.economyPilot) || !matchesEconomyPilotMark(setup,checkpoint) || !Array.isArray(checkpoint.attempts) ||
+    if (!setup || !scale || !bindsEconomyPilotMark(setup,Boolean(this.economyPilot)) || !matchesEconomyPilotMark(setup,checkpoint) || !Array.isArray(checkpoint.attempts) ||
         canonicalJson(prior) !== canonicalJson(checkpoint.attempts.slice(0,prior.length))) return null;
     const choosing = !previous?.changeover && Object.hasOwn(checkpoint,'changeover');
     if (Object.hasOwn(checkpoint,'changeover') &&
@@ -366,7 +370,7 @@ export class CandidateCareer {
   private initial(now: number): CandidateSave {
     const initial=createArchiveCareer(now, 'sport-stable');
     const equipped = this.equipmentMasteryPilot ? initEquipmentMastery(initial,this.outfitStylePilot,this.outfitPacingPilot) : initial;
-    const save = wrapCandidate(this.economyPilot ? initEconomyPilot(equipped) : equipped);
+    const save = wrapCandidate(this.economyPilot ? initEconomyPilot(equipped,this.economyPilot==='challenger') : equipped);
     const rpg = freshRpg();
     const base = this.convergence ? { ...save, rpg: this.flatDrivePilot ? {...rpg,flatDrivePilotV1:1 as const} :
       this.techniqueMasteryPilot ? {...rpg,techniqueProfileV1:TECHNIQUE_PROFILE_V1,...(this.developmentPilot?{athleteDevelopmentV1:this.developmentPilot===true?1 as const:this.developmentPilot}:{})} : rpg } : save;
@@ -477,7 +481,7 @@ export class CandidateCareer {
 
   async writeSnapshot(snapshot: CandidateSnapshot, action: CandidateAction, now?: number):
     Promise<{ status: 'applied'; snapshot: CandidateSnapshot } | { status: Exclude<CandidateWrite, 'applied'> }> {
-    if (!bindsAthleteDevelopment(snapshot.save.rpg,this.developmentPilot) || !bindsEconomyPilotMark(snapshot.save,this.economyPilot) ||
+    if (!bindsAthleteDevelopment(snapshot.save.rpg,this.developmentPilot) || !bindsEconomyPilotMark(snapshot.save,Boolean(this.economyPilot)) ||
       !rawBindsEconomyPilot(snapshot.row.payload,this.economyPilot)) return {status:'rejected'};
     if (this.developmentPilot || this.techniqueMasteryPilot || this.economyPilot) {
       const stored = await this.authority.read(CANDIDATE_SLOT).catch(()=>undefined);
@@ -580,7 +584,7 @@ export class CandidateCareer {
   }
 
   settle(record: LiveMatchRecord, reservation: number, now?: number) {
-    if (!bindsEconomyPilotMark(record.setup,this.economyPilot)) return Promise.resolve({status:'rejected',reason:'schema',recoverable:false} as const);
+    if (!bindsEconomyPilotMark(record.setup,Boolean(this.economyPilot))) return Promise.resolve({status:'rejected',reason:'schema',recoverable:false} as const);
     if (hasStaminaCareerMark(record.setup) && !this.staminaPilot) return Promise.resolve({status:'rejected',reason:'schema',recoverable:false} as const);
     if (record.changeover && !this.allowsChangeover(record.setup?.heroMasteryV1))
       return Promise.resolve({status:'rejected',reason:'schema',recoverable:false} as const);

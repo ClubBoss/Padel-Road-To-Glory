@@ -13,7 +13,7 @@ import { readCrownSeries, type CrownSeries } from '../livingWorld7/postCrownSeri
 import { validChangeover } from './liveChangeover';
 import { sawAthleteGlassReturn, sawLostRearGlassReturn } from './rearGlassSetback';
 import { axes, availableSp, angleAccess, creditSet, flatDriveAccess, netRushAccess, type RpgState } from '../../lib/legacies/progression';
-import { bindsEconomyPilotMark, hasEconomyPilotMark, matchesEconomyPilotMark, ECONOMY_PILOT_CONFIG_ID } from '../economyPilot/profileMarker';
+import { bindsEconomyChallenger, bindsEconomyPilotMark, hasEconomyChallengerMark, hasEconomyPilotMark, matchesEconomyPilotMark, ECONOMY_CHALLENGER_CONFIG_ID, ECONOMY_PILOT_CONFIG_ID, type EconomyProfile } from '../economyPilot/profileMarker';
 import { CURRENT_PINS } from '../incrementalV02/state';
 import { pilotRewardForSet } from '../economyPilot/rewards';
 import { archiveTier } from '../bplus/archive';
@@ -402,31 +402,34 @@ export function rawBindsAthleteDevelopment(raw:string,profile:boolean|2|3):boole
 /** Profile marks on the envelope, archive, frozen preparation and record must agree.
  * Treat a partial/malformed mark as reserved even if the whole save fails decoding. */
 function reservedArchive(value:unknown):boolean {
-  return hasEconomyPilotMark(value) || !!value && typeof value==='object' && Object.hasOwn(value,'economyPilotHistory');
+  return hasEconomyPilotMark(value) || hasEconomyChallengerMark(value) || !!value && typeof value==='object' && Object.hasOwn(value,'economyPilotHistory');
 }
 function pilotInc(value:unknown):boolean {
-  return !!value && typeof value==='object' && (value as {configId?:unknown}).configId===ECONOMY_PILOT_CONFIG_ID;
+  const id=!!value && typeof value==='object' ? (value as {configId?:unknown}).configId : undefined;
+  return id===ECONOMY_PILOT_CONFIG_ID || id===ECONOMY_CHALLENGER_CONFIG_ID;
 }
-function archiveBound(value:unknown,pilot:boolean):boolean {
-  return pilot ? bindsEconomyPilotMark(value,true) && !!value && typeof value==='object' && Object.hasOwn(value,'economyPilotHistory') : !reservedArchive(value);
+function archiveBound(value:unknown,pilot:EconomyProfile):boolean {
+  return pilot ? bindsEconomyPilotMark(value,true) && bindsEconomyChallenger(value,pilot) && !!value && typeof value==='object' && Object.hasOwn(value,'economyPilotHistory') : !reservedArchive(value);
 }
 export function hasRawEconomyPilot(raw:string):boolean {
   const p=rawPayload(raw);
   return [p,p?.interrupted,p?.interrupted?.checkpoint,p?.interrupted?.finished,p?.interrupted?.finished?.setup,p?.result,p?.result?.record,p?.result?.record?.setup]
     .some(hasEconomyPilotMark) || [rawPayload(p?.delta)?.archive,rawPayload(p?.result?.preparation)?.archive].some(reservedArchive) || pilotInc(p?.inc);
 }
-export function rawBindsEconomyPilot(raw:string,pilot:boolean):boolean {
+export function rawBindsEconomyPilot(raw:string,pilot:EconomyProfile):boolean {
   const p=rawPayload(raw);
   if (!pilot) return !hasRawEconomyPilot(raw);
-  if (!bindsEconomyPilotMark(p,true) || !archiveBound(rawPayload(p?.delta)?.archive,true) ||
-      !pilotInc(p?.inc) || p?.inc?.version!==2 || p?.inc?.ladder!=='phase2-200' || p?.inc?.configPin!==CURRENT_PINS[ECONOMY_PILOT_CONFIG_ID] ||
+  // The challenger is a separate profile: its own Home config and pin, and the challenger mark on every archive.
+  const configId=pilot==='challenger'?ECONOMY_CHALLENGER_CONFIG_ID:ECONOMY_PILOT_CONFIG_ID;
+  if (!bindsEconomyPilotMark(p,true) || !archiveBound(rawPayload(p?.delta)?.archive,pilot) ||
+      p?.inc?.configId!==configId || p?.inc?.version!==2 || p?.inc?.ladder!=='phase2-200' || p?.inc?.configPin!==CURRENT_PINS[configId] ||
       [p?.interrupted,p?.interrupted?.finished,p?.result,p?.result?.record].some(hasEconomyPilotMark)) return false;
   if (p?.interrupted && (!bindsEconomyPilotMark(p.interrupted.checkpoint,true) ||
       p.interrupted.finished && !bindsEconomyPilotMark(p.interrupted.finished.setup,true))) return false;
-  return p?.result?.source!=='live' || archiveBound(rawPayload(p.result.preparation)?.archive,true) && bindsEconomyPilotMark(p.result.record?.setup,true);
+  return p?.result?.source!=='live' || archiveBound(rawPayload(p.result.preparation)?.archive,pilot) && bindsEconomyPilotMark(p.result.record?.setup,true);
 }
 export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCrownMastery = false, allowA633Career = false,
-  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2|3=false, allowEconomyPilot=false): CandidateSave | null {
+  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2|3=false, allowEconomyPilot:EconomyProfile=false): CandidateSave | null {
   try {
     const { payload, checksum } = JSON.parse(raw);
     if (typeof payload !== 'string' || computeChecksum(payload) !== checksum) return null;

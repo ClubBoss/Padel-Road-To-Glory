@@ -70,6 +70,8 @@ export interface ArchiveProgress {
   outfitStyles?: 1;
   outfitPacing?: 2;
   economyPilotV1?: 1;
+  /** Conservative economy challenger: set only with the pilot marker, on a fresh career. */
+  economyChallengerV1?: 1;
   economyPilotHistory?: EconomyPilotHistory;
   ppHalf: number;
   carryHalf: number;
@@ -254,11 +256,12 @@ export function initEquipmentMastery(s:DeltaState, outfitStyles = false, outfitP
 }
 
 /** Fresh, explicit pilot profile only. Never mutates an existing archive. */
-export function initEconomyPilot(s:DeltaState):DeltaState {
+export function initEconomyPilot(s:DeltaState,challenger=false):DeltaState {
   const p=s.archive;
   return !p||p.mode!=='sport-stable'||p.equipmentMastery!==1||p.outfitStyles!==1||p.outfitPacing!==2||
-    s.matchSeq!==0||s.txSeq!==0||p.revision!==0||s.draft||s.last||p.cases.length||p.economyPilotV1!==undefined||p.economyPilotHistory!==undefined
-    ?s:{...s,archive:{...p,economyPilotV1:1,economyPilotHistory:freshEconomyPilotHistory()}};
+    s.matchSeq!==0||s.txSeq!==0||p.revision!==0||s.draft||s.last||p.cases.length||p.economyPilotV1!==undefined||p.economyPilotHistory!==undefined||
+    Object.hasOwn(p,'economyChallengerV1')
+    ?s:{...s,archive:{...p,economyPilotV1:1,...(challenger?{economyChallengerV1:1 as const}:{}),economyPilotHistory:freshEconomyPilotHistory()}};
 }
 
 function nativeMilestones(s: DeltaState): Set<string> {
@@ -310,6 +313,7 @@ export function validArchive(s: DeltaState): boolean {
     replay={...replay,equipmentMastery:1,...(p.outfitPacing === 2 ? {outfitPacing:2 as const}:{})};
   }
   if(p.economyPilotV1!==undefined&&(p.economyPilotV1!==1||p.outfitPacing!==2))return false;
+  if(Object.hasOwn(p,'economyChallengerV1')&&(p.economyChallengerV1!==1||p.economyPilotV1!==1))return false;
   if((p.economyPilotV1===1)!==(p.economyPilotHistory!==undefined))return false;
   const pilotCredits=p.economyPilotV1===1?readEconomyPilotCredits(s):undefined;
   if(p.economyPilotV1===1&&!pilotCredits)return false;

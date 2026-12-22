@@ -9,6 +9,12 @@ import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { DELTA_ARENA_EVENTS, nextIncomeRate, type DeltaState } from '../w19/deltaEngine';
 import { ARENA_NAMES, livingArenaAvailable, titleProgress, venueName, type MatchChoice } from './waveX2Model';
 import { legacyRecords, selectable } from './careerLegacy';
+import { AXES, DEVELOPMENT_CAP } from '../v10c/development';
+
+/** Isolated economy profiles only: every athletic axis is at the development cap, so trainer drills no longer
+ * add rank and trainer levels only count toward the next home. Read from the persisted athlete; grants nothing. */
+export const athleteAtPeak = (state: DeltaState) =>
+  state.archive?.economyPilotV1 === 1 && AXES.every(axis => state.athlete.axes[axis] >= DEVELOPMENT_CAP);
 
 /** Where a goal is advanced: an existing screen, never a new action. */
 export type HorizonRoute = 'match' | 'athlete' | 'home' | 'gear' | 'career' | 'partner';
@@ -112,14 +118,15 @@ export function careerHorizon(state: DeltaState, rpg: RpgState | undefined, inc:
   // trainer level bought here, and the cost line uses the same price ladder as the Buy buttons.
   if (inc && c && inc.tier + 1 < c.maxTiers) {
     const plan = nextHomePlan(state, inc);
+    const peak = athleteAtPeak(state);
     goals.push({ id: 'next-home', term: 'season', route: 'home', have: plan.levels, need: plan.levelsNeeded,
       title: [`Move to ${HOME_NAMES.en[inc.tier + 1]}: trainer levels ${plan.levels}/${plan.levelsNeeded}`,
         `Переезд: ${HOME_NAMES.ru[inc.tier + 1]} — уровни тренажёров ${plan.levels}/${plan.levelsNeeded}`],
-      brings: plan.short > 0
+      brings: withPeak(peak, plan.short > 0
         ? [`${dollars(plan.short)} more to finish trainers and move; you earn ${money(plan.rate)}/h at home plus set purses · trainers then grow to Lv ${(inc.tier + 2) * c.levelsPerTier}`,
           `ещё ${dollars(plan.short)} на тренажёры и переезд; дом приносит ${money(plan.rate)}/ч плюс призовые за сеты · затем тренажёры до ур. ${(inc.tier + 2) * c.levelsPerTier}`]
         : [`your Cash and home bank cover the rest; trainers then grow to Lv ${(inc.tier + 2) * c.levelsPerTier}`,
-          `денег и банка дома хватает на остаток; затем тренажёры до ур. ${(inc.tier + 2) * c.levelsPerTier}`] });
+          `денег и банка дома хватает на остаток; затем тренажёры до ур. ${(inc.tier + 2) * c.levelsPerTier}`]) });
   }
 
   // This season: the curated outfit closest to complete. Only a fully worn outfit adds its small Live bonus.
@@ -162,6 +169,12 @@ export function careerHorizon(state: DeltaState, rpg: RpgState | undefined, inc:
   }
 
   return goals.filter(goal => goal.have < goal.need);
+}
+
+/** At peak, say plainly why trainers still matter: the next home, not the athlete's rank. */
+function withPeak(peak: boolean, line: readonly [string, string]): readonly [string, string] {
+  return peak ? [`Athlete at peak (${DEVELOPMENT_CAP}/${DEVELOPMENT_CAP}/${DEVELOPMENT_CAP}): trainer levels now build the home, not rank · ${line[0]}`,
+    `Атлет на пике (${DEVELOPMENT_CAP}/${DEVELOPMENT_CAP}/${DEVELOPMENT_CAP}): уровни тренажёров растят дом, а не ранг · ${line[1]}`] : line;
 }
 
 const TRAINERS = ['power', 'agility', 'control', 'endurance', 'computer'] as const;

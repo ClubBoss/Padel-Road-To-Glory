@@ -356,12 +356,17 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
     if (isCapped && lastTrack !== k) return false;
     return quote(inc, cashCents, k, 1).count > 0;
   }).length : 0;
+  // Isolated economy profiles: once every axis is capped, say why trainers still matter (the home, not rank).
+  const athletePeak = state.archive?.economyPilotV1 === 1 && AXES.every(axis => state.athlete.axes[axis] >= DEVELOPMENT_CAP);
   const upgradesStatus = !clubhouse ? null
     : move !== null && move <= cashCents && !busy
       ? t('Move ready', 'Можно переехать')
       : affordableTracks > 0
         ? t(`${affordableTracks} affordable · ${ready}/5`, `Доступно: ${affordableTracks} · ${ready}/5`)
-        : ready > 0 ? `${ready}/5` : null;
+        : athletePeak
+          ? hasNextHome ? t(`Athlete at peak · builds the home ${ready}/5`, `Атлет на пике · растёт дом ${ready}/5`)
+            : t('Athlete at peak · final home', 'Атлет на пике · последний дом')
+          : ready > 0 ? `${ready}/5` : null;
   const totalHourly = aud + spon;
   const figuresStatus = earnedSponsor
     ? t(`Sponsor now ${compact(earnedSponsor.after)}/h`, `Спонсор: ${compact(earnedSponsor.after)}/ч`)

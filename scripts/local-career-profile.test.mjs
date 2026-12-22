@@ -287,6 +287,20 @@ describe('exact local career artifact preview', () => {
     expect(run.stdout).toContain(url.href);
   });
 
+  it('launches the conservative economy challenger as its own isolated career',()=>{
+    const url=localCareerUrl({profile:'full',unifiedAlpha:true,economyPilot:true,economyChallenger:true,port:5944});
+    expect(url.searchParams.get('premiumEconomyTest1')).toBe('1');
+    expect(url.searchParams.get('premiumEconomyChallenger1')).toBe('1');
+    expect(economyPilotEnabled(url.pathname,url.hostname,url.searchParams)).toBe(true);
+    expect(()=>localCareerUrl({profile:'full',unifiedAlpha:true,economyChallenger:true})).toThrow(/variant/);
+    const args=['--profile=full','--unified-premium-economy-challenger'];
+    expect(cli(args).stderr).toMatch(/requires --preview/);
+    const run=cli([...args,'--preview',`--html-sha256=${exactHash}`]);
+    expect(run.status,run.stderr).toBe(0);
+    expect(run.stdout).toContain(url.href);
+    expect(run.stdout).toContain('Premium Economy challenger TEST');
+  });
+
   it('gates Flat Drive to a sealed, separate Closed Alpha launch', () => {
     const base = {profile:'full',staminaCareer:true,careerMastery:true,closedAlpha:true};
     expect(localCareerUrl(base).searchParams.has('flatDrive1')).toBe(false);

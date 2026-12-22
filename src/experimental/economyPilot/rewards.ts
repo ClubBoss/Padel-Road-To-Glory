@@ -23,7 +23,8 @@ export function pilotDistinctAchievements(s:DeltaState):number {
     DELTA_TOUR_FORMATS.filter(f=>n(s.tour?.eliteCompleted?.[f])>0).length;
 }
 export function pilotSponsorBonusCentsH(s:DeltaState):number {
-  return s.archive?.economyPilotV1===1 ? PILOT_SPONSOR_STEP_CENTS_H*pilotDistinctAchievements(s):0;
+  // The conservative challenger keeps the original passive-income policy: no achievement supplement.
+  return s.archive?.economyPilotV1===1 && !Object.hasOwn(s.archive,'economyChallengerV1') ? PILOT_SPONSOR_STEP_CENTS_H*pilotDistinctAchievements(s):0;
 }
 
 export type PilotTourReceipt = {tier:'regular'|'elite';format:DeltaTourFormat;prior:readonly [number,number]};

@@ -24,15 +24,18 @@ import type { MatchPlan } from '../../src/core/match/rallyTrace';
 import { FRONTIERS } from '../../src/experimental/w181/idleBattlerEngine';
 import { pilotLateEntitledPP,pilotEliteEntitledPP,pilotSponsorBonusCentsH,pilotQualifiedXp,pilotRewardForSet } from '../../src/experimental/economyPilot/rewards';
 import { BASE_SEED,CHECKPOINTS,type Habit,type TourPolicy } from './trace';
+import type { EconomyProfile } from '../../src/experimental/economyPilot/profileMarker';
 
 export const careerOptions={integratedRpgV1:true,integratedDepthPilot:true,staminaCareer:true,crownMastery:true,equipmentMastery:true,outfitStyles:true,outfitPacing:true,techniqueMastery:true,athleteDevelopment:3 as const};
-export const newGame=(authority:MemoryAuthority,pilot:boolean)=>new CandidateCareer(authority,true,true,incExtension('phase2-200',2,pilot),true,false,{...careerOptions,economyPilot:pilot});
+/** false = ordinary, true = Premium Economy pilot, 'challenger' = conservative challenger profile. */
+export type Profile=EconomyProfile;
+export const newGame=(authority:MemoryAuthority,pilot:Profile)=>new CandidateCareer(authority,true,true,incExtension('phase2-200',2,pilot),true,false,{...careerOptions,economyPilot:Boolean(pilot),economyChallenger:pilot==='challenger'});
 const AXES=['power','agility','control'] as const;
 const PLANS=['balanced','net_pressure','patient_defense'] as const;
 const total=(v:Record<string,number>)=>Object.values(v).reduce((a,b)=>a+b,0);
 export type SnapshotCallback=(save:IncSave,n:number,authority:MemoryAuthority)=>Promise<void>|void;
 
-export async function playCareer(seed:number,habit:Habit,pilot:boolean,horizon=300,policy:TourPolicy='mixed',callback?:SnapshotCallback){
+export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=300,policy:TourPolicy='mixed',callback?:SnapshotCallback){
  const ext=incExtension('phase2-200',2,pilot);
  let save=(await newGame(new MemoryAuthority(),pilot).open(seed)).save as IncSave;
  let attemptsInTour=0,tourStarts=0,drills=0,maxBank=0,passiveCollected=0,eligibleRpgXp=0;
@@ -124,7 +127,7 @@ export async function playCareer(seed:number,habit:Habit,pilot:boolean,horizon=3
      const row=await authority.adopt(CANDIDATE_SLOT,raw);
      const restored=await newGame(authority,pilot).open(seed);
      assert.equal(restored.row.payload,row.payload);assert.equal(restored.save.delta.matchSeq,n);
-     await assert.rejects(newGame(authority,!pilot).open(seed),'cross-profile loaded');
+     for(const other of [false,true,'challenger'] as Profile[])if(other!==pilot)await assert.rejects(newGame(authority,other).open(seed),'cross-profile loaded');
      const late=pilot?pilotLateEntitledPP(d):0,elite=pilot?pilotEliteEntitledPP(d):0;
      assert(late+elite<=216);
      rows.push({seed,habit,pilot,policy,sets:n,wins:d.wins,clubs:d.cleared,medals:d.arenaMedals?.length??0,mastery:d.arenaMastery?.length??0,elite:d.tour?.eliteCompleted??{styles:0,mastery:0},
@@ -138,7 +141,7 @@ export async function playCareer(seed:number,habit:Habit,pilot:boolean,horizon=3
      const award=pilotRewardForSet(d,n);
      if(award.latePP+award.elitePP>0){
        const authority=new MemoryAuthority();await authority.adopt(CANDIDATE_SLOT,encodeCandidate(save));
-       await newGame(authority,true).open(seed);
+       await newGame(authority,pilot).open(seed);
        await callback(save,n,authority);
      }
    }

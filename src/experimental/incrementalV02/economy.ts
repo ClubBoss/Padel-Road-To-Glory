@@ -41,6 +41,8 @@ export interface IncConfig {
   homePilotV1?: Readonly<{
     initialPermille: 300; earlyRatio: 1.018; lateRatio: 1.04; lateFromTier: 3; yieldAnchor: 9;
   }>;
+  /** Challenger only: the per-level trainer gain after the anchor halves every `everyTiers` homes from `fromTier`. */
+  yieldTaperV1?: Readonly<{ fromTier: 2; everyTiers: 2 }>;
 }
 
 /** Phase 2 baseline: 8 homes x 25 levels = 200 levels, r = 1.06 (manager §47.369: r1.06 first). */
@@ -96,6 +98,14 @@ export const PHASE2_ECONOMY_PILOT_V1: IncConfig = Object.freeze({
   } as const),
 });
 
+/** Conservative challenger: the same guarded Home prices, with bounded trainer effectiveness.
+ * Homes 1–2 keep +0.1x per level after the first milestone; Homes 3–4 add half that, 5–6 a quarter, 7–8 an eighth,
+ * so every Home still improves trainers but drill effort converges instead of growing linearly to the last level. */
+export const PHASE2_ECONOMY_CHALLENGER_V1: IncConfig = Object.freeze({
+  ...PHASE2_ECONOMY_PILOT_V1,
+  yieldTaperV1: Object.freeze({ fromTier: 2, everyTiers: 2 } as const),
+});
+
 /** Validates typed configuration parameters (Atlas §47.374 / §47.380 fail-closed guardrail). */
 export function validIncConfig(c: IncConfig): boolean {
   const pos = (v: number) => Number.isFinite(v) && v > 0;
@@ -116,6 +126,7 @@ export function validIncConfig(c: IncConfig): boolean {
     if (p.initialPermille !== 300 || p.earlyRatio !== 1.018 || p.lateRatio !== 1.04 ||
         p.lateFromTier !== 3 || p.yieldAnchor !== 9 || c.levelsPerTier !== 25 || c.maxTiers !== 8) return false;
   }
+  if (c.yieldTaperV1 !== undefined && (c.homePilotV1 === undefined || c.yieldTaperV1.fromTier !== 2 || c.yieldTaperV1.everyTiers !== 2)) return false;
   if (c.fanCurve !== undefined && c.fanCurve !== 'linear-v1' && c.fanCurve !== 'f1-fame-reach') {
     return false;
   }
@@ -153,7 +164,18 @@ export function yieldAt(c: IncConfig, g: number): number {
   if (p && g > p.yieldAnchor) {
     // Preserve the existing first milestone then add the same per-level linear
     // benefit, without faster affordable compounding of later multipliers.
-    return Math.min(y, yieldAt(c, p.yieldAnchor) + c.yieldStep * (g - p.yieldAnchor));
+    const anchor = yieldAt(c, p.yieldAnchor);
+    if (c.yieldTaperV1) {
+      const { fromTier, everyTiers } = c.yieldTaperV1;
+      let gain = 0;
+      for (let o = p.yieldAnchor + 1; o <= g; o++) {
+        const tier = Math.min(c.maxTiers - 1, Math.floor((o + 1) / c.levelsPerTier));
+        const halvings = tier < fromTier ? 0 : Math.floor((tier - fromTier) / everyTiers) + 1;
+        gain += Math.floor(c.yieldStep / 2 ** halvings);
+      }
+      return Math.min(y, anchor + gain);
+    }
+    return Math.min(y, anchor + c.yieldStep * (g - p.yieldAnchor));
   }
   return y;
 }
