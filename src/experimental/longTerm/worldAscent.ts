@@ -88,6 +88,29 @@ export type WorldState = Readonly<{
 const tierName = (tier: EventTier, week: number) => tier === 'major' ? MAJORS[Math.floor(week / MAJOR_EVERY) % MAJORS.length]! :
   tier === 'tour' ? 'World Tour' : tier === 'national' ? 'National Series' : tier === 'regional' ? 'Regional Circuit' : tier === 'open' ? 'Open Series' : 'Club League';
 
+/** Shared deterministic 16-pair draw. Caller controls its admitted roster; NPC-only projection never passes PLAYER. */
+export function worldCircuitDraws(order:readonly string[],cycle:number):[EventTier,string[]][] {
+  return [[cycle % MAJOR_EVERY === MAJOR_EVERY - 1 ? 'major' : 'tour', order.slice(0, 16)],
+    ['national', order.slice(16, 32)], ['regional', order.slice(32, 48)], ['open', order.slice(48, 64)], ['club', order.slice(64, 80)]];
+}
+export function simulateWorldBracket(draw:readonly string[],strength:(id:string)=>number,rnd:()=>number){
+  // Seeded bracket: 1 v 16, 8 v 9, 4 v 13, 5 v 12, 2 v 15, 7 v 10, 3 v 14, 6 v 11.
+  let round=[0,15,7,8,3,12,4,11,1,14,6,9,2,13,5,10].map(i=>draw[i]!);
+  const reached=new Map(draw.map(id=>[id,0])),losses=new Map<string,string>();
+  let stage=0;
+  while(round.length>1){
+    const next:string[]=[];
+    for(let i=0;i<round.length;i+=2){
+      const a=round[i]!,b=round[i+1]!;
+      const winner=rnd()<winChance(strength(a),strength(b))?a:b;
+      losses.set(winner===a?b:a,winner);
+      next.push(winner);reached.set(winner,stage+1);
+    }
+    round=next;stage++;
+  }
+  return {champion:round[0]!,reached,losses};
+}
+
 export function simulateWorld<T extends Pick<WorldJournal,'identity'|'weeks'>>(journal: T, pairs: readonly NpcPair[] = npcPopulation(journal.identity)): WorldState {
   const ids = [...pairs.map(p => p.id), PLAYER];
   const byId = new Map(pairs.map(p => [p.id, p]));
@@ -104,29 +127,15 @@ export function simulateWorld<T extends Pick<WorldJournal,'identity'|'weeks'>>(j
   for (let w = 0; w < total; w++) {
     const playing = w >= WARMUP_WEEKS;
     const order = rankingAt(w, playing);
-    const draws: [EventTier, string[]][] = [[w % MAJOR_EVERY === MAJOR_EVERY - 1 ? 'major' : 'tour', order.slice(0, 16)],
-      ['national', order.slice(16, 32)], ['regional', order.slice(32, 48)], ['open', order.slice(48, 64)], ['club', order.slice(64, 80)]];
+    const draws = worldCircuitDraws(order,w);
     if (playing && !draws.some(([, d]) => d.includes(PLAYER))) draws[4]![1][15] = PLAYER;
     const rnd = mulberry(hash(journal.identity, 'week', w));
     const weekPoints = new Map<string, number>();
     champions = {};
     for (const [tier, draw] of draws) {
-      // Seeded bracket: 1 v 16, 8 v 9, 4 v 13, 5 v 12, 2 v 15, 7 v 10, 3 v 14, 6 v 11.
-      let round = [0, 15, 7, 8, 3, 12, 4, 11, 1, 14, 6, 9, 2, 13, 5, 10].map(i => draw[i]!);
-      const reached = new Map(draw.map(id => [id, 0]));
-      let stage = 0, playerLoss: string | undefined;
-      while (round.length > 1) {
-        const next: string[] = [];
-        for (let i = 0; i < round.length; i += 2) {
-          const a = round[i]!, b = round[i + 1]!;
-          const winner = rnd() < winChance(strength(a, w), strength(b, w)) ? a : b;
-          if (playing && (a === PLAYER || b === PLAYER) && winner !== PLAYER) playerLoss = winner === a ? a : b;
-          next.push(winner);
-          reached.set(winner, stage + 1);
-        }
-        round = next; stage++;
-      }
-      champions[tier] = round[0] === PLAYER ? PLAYER : byId.get(round[0]!)!.name;
+      const {champion,reached,losses}=simulateWorldBracket(draw,id=>strength(id,w),rnd);
+      const playerLoss=playing?losses.get(PLAYER):undefined;
+      champions[tier] = champion === PLAYER ? PLAYER : byId.get(champion)!.name;
       for (const [id, st] of reached) weekPoints.set(id, POINTS[tier][st]!);
       if (playing && draw.includes(PLAYER)) {
         const st = reached.get(PLAYER)!;

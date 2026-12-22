@@ -140,7 +140,7 @@ export type RankedCupResult=Readonly<{
   ordinal:number;roster:RankedCupRoster;playerLegs:readonly RankedPlayerLeg[];
   npcSemi:RankedNpcResult;npcFinal?:RankedNpcResult;winnerId:string;placement:RankedCupPlacement;
 }>;
-function completedResult(identity:string,event:RankedCupEvent,cycle:number):RankedCupResult{
+export function rankedCupResult(identity:string,event:RankedCupEvent,cycle:number):RankedCupResult{
   const semi=npcSemi(identity,cycle,event),opponent=opponentFinal(identity,cycle,event);
   const first=event.legs[0]!;
   if(!first.won){
@@ -160,7 +160,7 @@ const summary=(results:readonly RankedCupResult[])=>({
 });
 export function rankedCupView(state:RankedCupV1|undefined,identity:string){
   const trusted=state?.identity===identity?state:undefined,completed=trusted?.completed??[],count=completed.length;
-  const results=completed.map((event,cycle)=>completedResult(identity,event,cycle));
+  const results=completed.map((event,cycle)=>rankedCupResult(identity,event,cycle));
   const active=trusted?.active,binding=rankedCupBinding(trusted),seasonEvents=count%RANKED_SEASON_EVENTS;
   return {
     ...(active&&binding?{active:{ordinal:active.ordinal,roster:active.roster,playerLegs:active.legs,next:binding,

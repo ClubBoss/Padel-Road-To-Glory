@@ -169,6 +169,10 @@ function eventMatches(identity:string,event:RankedEventReceipt,cycle:number):rea
     {a:npc.a.id,b:npc.b.id,gamesA:npc.gamesA,gamesB:npc.gamesB}];
 }
 
+export function rankedEventResult(identity:string,event:RankedEventReceipt,cycle:number){
+  const standings=table(eventMatches(identity,event,cycle));
+  return {ordinal:event.ordinal,playerLegs:event.legs,npc:npcResult(identity,cycle),table:standings,winnerIds:standings.filter(r=>r.rank===1).map(r=>r.id)};
+}
 export type RankedWorldView=Readonly<{
   active?:Readonly<{ordinal:number;played:number;next:RankedPair;playerLegs:readonly RankedPlayerLeg[]}>;
   last?:Readonly<{ordinal:number;playerLegs:readonly RankedPlayerLeg[];npc:RankedNpcResult;table:readonly RankedStanding[];winnerIds:readonly string[]}>;
@@ -180,10 +184,10 @@ export function rankedWorldView(state:RankedWorldV1|undefined,identity:string):R
   const count=completed.length,seasonEvents=count%RANKED_SEASON_EVENTS;
   const matches=completed.flatMap((event,i)=>eventMatches(identity,event,i));
   const last=completed.at(-1);
-  const lastTable=last?table(eventMatches(identity,last,count-1)):undefined;
+
   return {
     ...(state?.identity===identity&&state.active&&next?{active:{ordinal:state.active.ordinal,played:state.active.legs.length,next,playerLegs:state.active.legs}}:{}),
-    ...(last&&lastTable?{last:{ordinal:last.ordinal,playerLegs:last.legs,npc:npcResult(identity,count-1),table:lastTable,winnerIds:lastTable.filter(r=>r.rank===1).map(r=>r.id)}}:{}),
+    ...(last?{last:rankedEventResult(identity,last,count-1)}:{}),
     careerTable:table(matches),seasonTable:table(seasonEvents?matches.slice(-seasonEvents*3):[]),
     season:Math.floor(count/RANKED_SEASON_EVENTS)+1,seasonEvents,completedEvents:count,
     abandonedEvents:state?.identity===identity?state.cancelled.length:0,
