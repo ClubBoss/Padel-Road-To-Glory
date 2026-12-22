@@ -1,6 +1,9 @@
 import './sportChoiceCards.css';
 import { partnerPortrait } from './PlaytestKit';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { mapNativeArchiveToEquipmentLoadout } from '../integratedMatch/contract';
+import type { LoadedSetup } from '../livePractice/careerSetup';
+import { OwnWarmupDialog } from './OwnWarmupDialog';
 import type { RpgState } from '../../lib/legacies/progression';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { CourtSide } from '../../core/types';
@@ -14,7 +17,7 @@ import { d23RivalPolicyForOrdinaryLive } from '../livePractice/d23RivalAdapter';
 import { CONVERGENCE_SCALE, executionForSetup, setupBuilds, validStaminaCareerSetup, type SportingSetup } from '../livePractice/sportingSetup';
 import { PracticePoint, RACKET_D23_STAMINA_TECHNIQUES, RACKET_D23_STAMINA_A633_TECHNIQUES } from '../livePractice/simulation';
 import { fullStamina } from '../livePractice/unifiedStamina';
-import { partnerWarmupReturn, partnerWarmupServe } from '../livePractice/partnerWarmup';
+import { partnerWarmupReturn, partnerWarmupServe, type PartnerWarmupRole } from '../livePractice/partnerWarmup';
 import type { PreparationTarget } from './rematchPreparation';
 import type { T } from './waveX2Model';
 
@@ -49,6 +52,19 @@ export function partnerComparisonSetups(ctx:PartnerComparisonContext,id:string):
   if(current && other && current.rivalName===other.rivalName && current.seed===other.seed)return [current,other];
 }
 
+/** Play the same real selectable pair in disposable A633 practice. No ordinary
+ * reservation, signing, equipment, career or reward operation is exposed. */
+export function partnerComparisonPractice(ctx:PartnerComparisonContext,id:string,which:0|1,role:PartnerWarmupRole) {
+  if (!ctx.a633 || !ctx.state.archive || (role!=='cover' && role!=='return')) return;
+  const setups=partnerComparisonSetups(ctx,id);
+  if(!setups)return;
+  const setup=setups[which];
+  if(!setup || executionForSetup(setup,CONVERGENCE_SCALE)!==RACKET_D23_STAMINA_A633_TECHNIQUES)return;
+  const loaded:LoadedSetup & {sportingWarmupRole:PartnerWarmupRole}={setup,builds:setupBuilds(setup,CONVERGENCE_SCALE),
+    equipment:mapNativeArchiveToEquipmentLoadout(ctx.state.archive.equipped),source:'career',sportingWarmup:true,sportingWarmupRole:role};
+  return loaded;
+}
+
 /** Exactly two predeclared equal-context practice feeds per partner, no seed search, no recorder or settlement. */
 export function observedPartnerComparison(setups:readonly [SportingSetup,SportingSetup]) {
   return setups.map(setup=>({partner:setup.athletes[1].name,roleSamples:(['cover','return'] as const).map(role=>{
@@ -76,7 +92,7 @@ function returnLabel(r:ReturnType<typeof observedPartnerComparison>[number]['rol
   return !r.complete?t('Sample incomplete','Пример не завершён'):r.returnedBy==='mateo'?t('Partner returned','Ответил напарник'):
     r.returnedBy==='alex'?t('You returned','Ответили вы'):t('No verified return','Нет подтверждённого приёма');
 }
-export function PartnerChoiceCards({setups,observed,t}:{setups:readonly [SportingSetup,SportingSetup];observed?:ReturnType<typeof observedPartnerComparison>;t:T}) {
+export function PartnerChoiceCards({setups,observed,t,onTry}:{setups:readonly [SportingSetup,SportingSetup];observed?:ReturnType<typeof observedPartnerComparison>;t:T;onTry?:(which:0|1,role:PartnerWarmupRole,button:HTMLButtonElement)=>void}) {
   return <div className="sport-choice-grid" data-testid="partner-choice-cards">
     {setups.map((setup,index)=>{
       const sample=observed?.[index];
@@ -85,6 +101,9 @@ export function PartnerChoiceCards({setups,observed,t}:{setups:readonly [Sportin
         {id&&<img className="sport-choice-portrait" src={partnerPortrait(id,true)} alt="" decoding="async"/>}
         <h4>{setup.athletes[1].name}</h4>
         <span className="sport-choice-tag">{index===0?t('Current partner','Текущий напарник'):t('Alternative','Альтернатива')}</span>
+        {onTry && (['cover','return'] as const).map(role=><button type="button" key={role} className="x2-btn is-quiet"
+          data-testid={`partner-try-${index}-${role}`} onClick={e=>onTry(index===0?0:1,role,e.currentTarget)}>
+          {role==='cover'?t('Partner receives','Принимает напарник'):t('You receive','Принимаете вы')}</button>)}
         {sample?.roleSamples.map(r=><p key={r.role} className="sport-choice-measured">
           <span>{r.role==='cover'?t('Partner receives','Принимает напарник'):t('You receive','Принимаете вы')}</span><br/>
           <b>{returnLabel(r,t)}</b>{r.firstSpeed!==undefined&&<><br/>{r.firstSpeed.toFixed(1)} {t('m/s','м/с')}</>}
@@ -96,10 +115,22 @@ export function PartnerChoiceCards({setups,observed,t}:{setups:readonly [Sportin
 
 export function PartnerCourtComparison({context,id,t}:{context:PartnerComparisonContext;id:string;t:T}) {
   const [observed,setObserved]=useState<ReturnType<typeof observedPartnerComparison>>();
+  const [practice,setPractice]=useState<{which:0|1;role:PartnerWarmupRole}>();
+  const opener=useRef<HTMLButtonElement|null>(null);
   const setups=partnerComparisonSetups(context,id);
+  const trial=practice?partnerComparisonPractice(context,id,practice.which,practice.role):undefined;
   if(!setups)return null;
+  const close=()=>{
+    setPractice(undefined);
+    requestAnimationFrame(()=>opener.current?.focus({preventScroll:true}));
+  };
   return <div data-testid="partner-court-comparison" className="sport-choice x2-small">
-    <PartnerChoiceCards setups={setups} observed={observed} t={t}/>
+    {context.a633 && <p className="sport-choice-note">{t('Try either partner on court before choosing. Same actual rival, current kit and plan; no signing or reward.','Проверьте обоих напарников на корте перед выбором. Те же соперники, комплект и план; без контракта и наград.')}</p>}
+    <PartnerChoiceCards setups={setups} observed={observed} t={t}
+      onTry={context.a633?(which,role,button)=>{if(partnerComparisonPractice(context,id,which,role)){opener.current=button;setPractice({which,role});}}:undefined}/>
+    {trial && practice && <OwnWarmupDialog loaded={trial} locale={t('en','ru')==='ru'?'ru':'en'} close={close} returnTo="partner-choice"
+      notice={practice.role==='cover'?t(`${trial.setup.athletes[1].name} receives; cover the court. No career credit or rewards.`,`${trial.setup.athletes[1].name} принимает; страхуйте корт. Без прогресса и наград.`)
+        :t(`You receive; ${trial.setup.athletes[1].name} covers. No career credit or rewards.`,`Вы принимаете; ${trial.setup.athletes[1].name} страхует. Без прогресса и наград.`)}/>}
     {!observed ? <button type="button" className="x2-btn is-small is-quiet" onClick={()=>setObserved(observedPartnerComparison(setups))}>
       {t('Compare two court situations','Сравнить два розыгрыша')}</button> : <>
       <p className="sport-choice-note">{t('Same rival, plan, side and two practice serves. No win forecast.','Те же соперники, план, сторона и две пробные подачи. Не прогноз победы.')}</p>
