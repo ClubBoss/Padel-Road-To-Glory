@@ -13,7 +13,7 @@ const ARCHIVE_KEYS = ['padel_road_to_glory_experiment_bplus_sport_career_consoli
 export const STAGE_IDS = ['early', 'intermediate', 'advanced'] as const;
 export type StageId = typeof STAGE_IDS[number];
 
-export interface LoadedSetup { setup: SportingSetup; builds: Builds; source: 'career' | StageId; sportingWarmup?: true; equipment?: EquipmentLoadout }
+export interface LoadedSetup { setup: SportingSetup; builds: Builds; source: 'career' | StageId; sportingWarmup?: true; sportingWarmupInitialFeed?: 'coverage'; equipment?: EquipmentLoadout }
 
 /** Frozen representative setups generated from real B+ careers (see scripts/sporting-setup.ts). */
 export function stageSetup(stage: StageId): LoadedSetup {

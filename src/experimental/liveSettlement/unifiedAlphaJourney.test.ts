@@ -7,6 +7,7 @@ import { incExtension } from '../incrementalV02/extension';
 import { CONVERGENCE_SCALE } from '../livePractice/sportingSetup';
 import { canPlayChampion,deltaFrontier,lockDeltaTactic,prepareDeltaMatch,settleDeltaMatch } from '../w19/deltaEngine';
 import { applyPastSeriesCase,pastSeriesCaseQuote,readPastSeriesReceipt } from '../waveX2/pastSeriesCase';
+import { compareSportingKitContacts,sportingKitWarmup } from '../waveX2/kitWarmup';
 import { applyKitFitting,createKitFitting } from '../waveX2/kitFitting';
 import { MemoryAuthority } from './authority';
 import { CandidateCareer,type CandidateAction } from './candidateCareer';
@@ -133,6 +134,37 @@ it.each([false,true])('plays and reloads one earned merged-outfit + developed te
   expect(archive.equipped.overgrip).toBe(initialKit.overgrip);
   expect(archive.cases).toEqual(beforeCases);
   expect(archive.ppHalf).toBe(ready.save.delta.archive!.ppHalf);
+  if(a633Career){
+    // This very fixture earned both actual rackets; their rarity is the same,
+    // tiers differ. No granted catalog item, new draw or seed search.
+    expect(archive.owned).toEqual(expect.arrayContaining(['1:racket:common','2:racket:common']));
+    const targetRival=deltaFrontier(developed.save.delta).ordinaryRivals[0]!.name;
+    const target={rivalName:targetRival,ordinaryName:targetRival,champion:false,
+      live:developed.save.delta.cleared!==4,...(developed.save.delta.cleared===4?{postCrownOrdinaryLive:true as const}:{})};
+    const review=createKitFitting(developed.save.delta,{racket:'1:racket:common'},'ordinary-collection')!;
+    const pair=sportingKitWarmup(developed.save.delta,developed.save.rpg!,target,'balanced',undefined,review)!;
+    expect(pair.worn.setup.unifiedKitV1?.find(x=>x.id==='2:racket:common')).toBeDefined();
+    expect(pair.proposed.setup.unifiedKitV1?.find(x=>x.id==='1:racket:common')).toBeDefined();
+    expect(pair.worn.setup.athletes.slice(1)).toEqual(pair.proposed.setup.athletes.slice(1));
+    expect(pair.worn.setup.techniqueLoadoutV1).toEqual(pair.proposed.setup.techniqueLoadoutV1);
+    const observed=compareSportingKitContacts(pair);
+    expect(observed.worn).toBeDefined();expect(observed.proposed).toBeDefined();
+    expect(observed.worn!.speed).not.toBeCloseTo(observed.proposed!.speed,2);
+    expect((await g.open()).row.payload).toBe(developed.row.payload);
+    expect(sportingKitWarmup(developed.save.delta,developed.save.rpg!,target,'balanced',undefined,
+      {...review,changes:{racket:'4:racket:legendary'}})).toBeUndefined();
+    // Explicit existing atomic fit is the only path to actual use.
+    await write({type:'develop',change:s=>applyKitFitting(s,review)});
+    const applied=await g.open();
+    const actual=sportingWarmup(applied.save.delta,applied.save.rpg!,target,'balanced')!;
+    expect(actual.setup.athletes).toEqual(pair.proposed.setup.athletes);
+    expect(actual.setup.unifiedKitV1).toEqual(pair.proposed.setup.unifiedKitV1);
+    expect(applied.save.delta.matchSeq).toBe(developed.save.delta.matchSeq);
+    expect(applied.save.delta.archive!.cases).toEqual(archive.cases);
+    expect(applied.save.delta.archive!.ppHalf).toBe(archive.ppHalf);
+    const restore=createKitFitting(applied.save.delta,{racket:'2:racket:common'},'ordinary-collection')!;
+    await write({type:'develop',change:s=>applyKitFitting(s,restore)});
+  }
   const ordinary=async(active:boolean)=>{
     const original=await g.open();
     const current=original.save.delta;

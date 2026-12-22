@@ -19,7 +19,7 @@ import { practiceRehearsalHref } from '../livePractice/practiceRehearsal';
 import { academyHref } from '../livePractice/glassAcademy';
 import { MatchdayLiveKit } from './MatchdayLiveKit';
 import { MatchdayKitFittingScope } from './KitFittingPanel';
-import { kitWarmup } from './kitWarmup';
+import { kitWarmup, sportingKitWarmup } from './kitWarmup';
 import type { KitFitting } from './kitFitting';
 import { activeTourBrief } from './activeTourBrief';
 import { tourFormatBrief } from './tourFormatBrief';
@@ -933,9 +933,9 @@ export function WaveX2Matchday({
             {t('Train before this set', 'Тренировка перед сетом')}
           </button>}
         {matchBuilds && !draft && (live || (crownMasteryKit && crownLiveChoice)) && !invalid && !isTitle && !arenaEvent && !tour && matchBuilds}
-        {matchdayKit && !draft && (live || (crownMasteryKit && crownLiveChoice)) && !invalid && !isTitle && !arenaEvent && !tour && <div data-testid="wx-matchday-kit"><MatchdayKitFittingScope value={{ warmup: ownWarmupAllowed && livePairRpg ? {
+        {matchdayKit && !draft && (live || (crownMasteryKit && crownLiveChoice)) && !invalid && !isTitle && !arenaEvent && !tour && <div data-testid="wx-matchday-kit"><MatchdayKitFittingScope value={{ warmup: (sporting && intent || ownWarmupAllowed) && livePairRpg ? {
           key: JSON.stringify([state.athlete.createdAtMs, state.matchSeq, state.cleared, rivalName, displayPlan, formation?.side]),
-          project: (fitting: KitFitting) => kitWarmup(state, livePairRpg, rivalName, fitting),
+          project: (fitting: KitFitting) => sporting && intent ? sportingKitWarmup(state,livePairRpg,intent,displayPlan,receivingSide,fitting) : kitWarmup(state, livePairRpg, rivalName, fitting),
         } : undefined }}>{matchdayKit}</MatchdayKitFittingScope></div>}
         {nextSetLedger && !draft && (live || crownLiveChoice) && !invalid && !isTitle && !arenaEvent && !tour && nextSetLedger}
         {!freshMatchup && equippedSoftAngle && <p className="x2-small" data-testid="wx-live-soft-angle">
