@@ -397,7 +397,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const willReviewPlanRef=useRef(false);
   const personalWarmup = disposable?.kind === 'own-warmup';
   const sportingPractice = Boolean(personalWarmup && disposable.loaded.sportingWarmup);
-  const ordinarySportingPractice = sportingPractice && disposable?.loaded.setup.a633CareerV1!==1;
+  const ordinarySportingPractice = sportingPractice && !disposable?.loaded.setup.a633CareerV1;
   const projectedSportingRole = personalWarmup ? disposable.loaded.sportingWarmupRole : undefined;
   const projectedSportingPartnerName = disposable?.loaded.setup.athletes[1].name ?? '';
   const partnerRole = personalWarmup ? disposable.partnerRole : undefined;

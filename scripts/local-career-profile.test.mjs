@@ -259,6 +259,10 @@ describe('exact local career artifact preview', () => {
     expect(unifiedAlphaEnabled(combined.pathname,combined.hostname,combined.searchParams)).toBe(true);
     combined.searchParams.delete('unifiedA6331');
     expect(unifiedAlphaEnabled(combined.pathname,combined.hostname,combined.searchParams)).toBe(false);
+    const v2run=cli(['--profile=full','--unified-a633-v2-test','--preview',`--html-sha256=${exactHash}`]);
+    expect(v2run.status,v2run.stderr).toBe(0);
+    expect(v2run.stdout).toContain('unifiedA6332=1');
+    expect(v2run.stdout).toContain('127.0.0.1:5953');
     const args=['--profile=full','--unified-closed-alpha'];
     expect(cli(args).stderr).toMatch(/requires --preview/);
     const run=cli([...args,'--preview',`--html-sha256=${exactHash}`]);
@@ -401,4 +405,20 @@ it('isolates standalone Cash Commission TEST and rejects duplicate focus or othe
  for(const key of ['duplicateFocus1','assistedManual1','premiumEconomyChallenger1','cashCommission1']){
    const invalid=new URL(test);invalid.searchParams.append(key,'1');expect(enabled(invalid)).toBe(false);
  }
+});
+
+it('seals the distinct A633 v2 TEST route without admitting incomplete or conflicting profile flags',()=>{
+  const url=localCareerUrl({profile:'full',unifiedAlpha:true,unifiedA633:true,unifiedA633V2:true});
+  expect(url.searchParams.get('unifiedA6332')).toBe('1');
+  expect(unifiedAlphaEnabled(url.pathname,url.hostname,url.searchParams)).toBe(true);
+  for(const name of ['unifiedA6331','a633Career1','unifiedAlpha1']){
+    const q=new URLSearchParams(url.searchParams);q.delete(name);
+    expect(unifiedAlphaEnabled(url.pathname,url.hostname,q)).toBe(false);
+  }
+  for(const name of ['unifiedA6332','dualStamina1','premiumEconomyTest1','assistedManual1']){
+    const q=new URLSearchParams(url.searchParams);q.append(name,'1');
+    expect(unifiedAlphaEnabled(url.pathname,url.hostname,q)).toBe(false);
+  }
+  expect(unifiedAlphaEnabled(url.pathname,'example.com',url.searchParams)).toBe(false);
+  expect(()=>localCareerUrl({profile:'full',unifiedAlpha:true,unifiedA633V2:true})).toThrow();
 });

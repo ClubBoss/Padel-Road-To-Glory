@@ -122,8 +122,9 @@ export const RACKET_D23_STAMINA_A633_CAREER = 'racket-d23-rpg-stamina-a633-1' as
 export const RACKET_D23_STAMINA_FLAT_DRIVE = 'racket-d23-rpg-stamina-flat-drive-1' as const;
 export const RACKET_D23_STAMINA_TECHNIQUES = 'racket-d23-rpg-stamina-techniques-1' as const;
 export const RACKET_D23_STAMINA_A633_TECHNIQUES = 'racket-d23-rpg-stamina-a633-techniques-1' as const;
-export const isTechniqueCareer = (v?: unknown) => v === RACKET_D23_STAMINA_TECHNIQUES || v === RACKET_D23_STAMINA_A633_TECHNIQUES;
-const isA633Career = (v?: RacketVersion) => v === RACKET_D23_STAMINA_A633_CAREER || v === RACKET_D23_STAMINA_A633_TECHNIQUES;
+export const RACKET_D23_STAMINA_A633_TECHNIQUES_V2 = 'racket-d23-rpg-stamina-a633-techniques-2' as const;
+export const isTechniqueCareer = (v?: unknown) => v === RACKET_D23_STAMINA_TECHNIQUES || v === RACKET_D23_STAMINA_A633_TECHNIQUES || v === RACKET_D23_STAMINA_A633_TECHNIQUES_V2;
+const isA633Career = (v?: RacketVersion) => v === RACKET_D23_STAMINA_A633_CAREER || v === RACKET_D23_STAMINA_A633_TECHNIQUES || v === RACKET_D23_STAMINA_A633_TECHNIQUES_V2;
 const isStaminaCareer = (v?: RacketVersion) => v === RACKET_D23_STAMINA_CAREER || v === RACKET_D23_STAMINA_A633_CAREER || v === RACKET_D23_STAMINA_FLAT_DRIVE || isTechniqueCareer(v);
 const v5Features = (v?: RacketVersion) => v === RACKET_D23_RPG_V5 || isStaminaCareer(v);
 const isUnifiedStamina = (v?: RacketVersion) => v === RACKET_UNIFIED_STAMINA_V1 || v === RACKET_UNIFIED_STAMINA_V2 || isStaminaCareer(v);
@@ -144,7 +145,7 @@ export const RACKET_D23_RPG_V4 = 'racket-d23-rpg-v4' as const;
 export const RACKET_D23_RPG_V5 = 'racket-d23-rpg-v5' as const;
 export const RACKET_D23_RPG_V3 = 'racket-d23-rpg-v3' as const;
 export const RACKET_D23_RIVAL_PROFILES_V1 = 'racket-d23-rival-profiles-v1' as const;
-export type RacketVersion = typeof RACKET_D23_STAMINA_A633_TECHNIQUES | typeof RACKET_D23_STAMINA_TECHNIQUES | typeof RACKET_D23_STAMINA_FLAT_DRIVE | typeof RACKET_A633_LAB_V2 | typeof RACKET_A633_LAB_V1 | typeof RACKET_D23_STAMINA_A633_CAREER | typeof RACKET_D23_STAMINA_CAREER | typeof RACKET_UNIFIED_STAMINA_V2 | typeof RACKET_UNIFIED_STAMINA_V1 | typeof RACKET_D23_RPG_V5 | typeof RACKET_D23_RPG_V4 | typeof RACKET_D23_RPG_V3 | typeof RACKET_D23_RPG_V2 | typeof RACKET_D23_RIVAL_PROFILES_V1 | typeof RACKET_D23_RPG_V1 | typeof RACKET_D23_RIVAL_PLACEMENT_V1 | typeof RACKET_D23_HERO_SOFT_ANGLE_V1 | typeof RACKET_SOFT_ANGLE_A1 | typeof RACKET_CONVERGENCE_V1 | typeof RACKET_POWER_V1 | typeof RACKET_V1 | typeof RACKET_HELD_V1 | typeof RACKET_PREP_B | typeof RACKET_PREP_C | typeof RACKET_CAPABILITY_V1 | typeof RACKET_COORDINATION_V1;
+export type RacketVersion = typeof RACKET_D23_STAMINA_A633_TECHNIQUES_V2 | typeof RACKET_D23_STAMINA_A633_TECHNIQUES | typeof RACKET_D23_STAMINA_TECHNIQUES | typeof RACKET_D23_STAMINA_FLAT_DRIVE | typeof RACKET_A633_LAB_V2 | typeof RACKET_A633_LAB_V1 | typeof RACKET_D23_STAMINA_A633_CAREER | typeof RACKET_D23_STAMINA_CAREER | typeof RACKET_UNIFIED_STAMINA_V2 | typeof RACKET_UNIFIED_STAMINA_V1 | typeof RACKET_D23_RPG_V5 | typeof RACKET_D23_RPG_V4 | typeof RACKET_D23_RPG_V3 | typeof RACKET_D23_RPG_V2 | typeof RACKET_D23_RIVAL_PROFILES_V1 | typeof RACKET_D23_RPG_V1 | typeof RACKET_D23_RIVAL_PLACEMENT_V1 | typeof RACKET_D23_HERO_SOFT_ANGLE_V1 | typeof RACKET_SOFT_ANGLE_A1 | typeof RACKET_CONVERGENCE_V1 | typeof RACKET_POWER_V1 | typeof RACKET_V1 | typeof RACKET_HELD_V1 | typeof RACKET_PREP_B | typeof RACKET_PREP_C | typeof RACKET_CAPABILITY_V1 | typeof RACKET_COORDINATION_V1;
 export const isCapability = (v?: RacketVersion) => v === RACKET_CAPABILITY_V1 || isCoordination(v);
 const isA633Lab = (v?: RacketVersion) => v === RACKET_A633_LAB_V1 || v === RACKET_A633_LAB_V2;
 export const isCoordination = (v?: RacketVersion) => isA633Lab(v) || isUnifiedStamina(v) || v === RACKET_D23_RPG_V5 || v === RACKET_D23_RPG_V4 || v === RACKET_D23_RPG_V3 || v === RACKET_D23_RPG_V2 || v === RACKET_D23_RIVAL_PROFILES_V1 || v === RACKET_D23_RPG_V1 || v === RACKET_D23_RIVAL_PLACEMENT_V1 || v === RACKET_D23_HERO_SOFT_ANGLE_V1 || v === RACKET_SOFT_ANGLE_A1 || v === RACKET_CONVERGENCE_V1 || v === RACKET_COORDINATION_V1 || v === RACKET_POWER_V1;
@@ -397,7 +398,10 @@ function stance(team: Team, ball: Ball): Direction {
   return bounds(team, { x: ball.x, z: ball.z + sideSign(team) * (ball.offGlass ? -0.48 : 0.52) });
 }
 
-const tauOf = (a: Athlete) => KERNEL.reaction ? REACTION_TICKS - Math.round(2 * axis(a.build.agility)) - syncTicks(a) : 12;
+// V2 separates athletic movement from anticipation. Partnership sync remains a distinct earned benefit.
+export const a633ReactionTicks = (build: Build, version?: RacketVersion) =>
+  KERNEL.reaction ? REACTION_TICKS - (version === RACKET_D23_STAMINA_A633_TECHNIQUES_V2 ? 0 : Math.round(2 * axis(build.agility))) - syncTicks({build}) : 12;
+const tauOf = (a: Athlete, version?: RacketVersion) => a633ReactionTicks(a.build, version);
 
 function interceptDistance(actor: Athlete, target: Direction): number {
   const dx = target.x - actor.x;
@@ -409,7 +413,7 @@ function interceptDistance(actor: Athlete, target: Direction): number {
 
 /** Compare the two nominal return envelopes on the actual court, including the
  * bounce and glass. The estimate only selects a flight; it never resolves contact. */
-function returnOpportunity(ball: Ball, rivals: readonly Athlete[], tick: number): number {
+function returnOpportunity(ball: Ball, rivals: readonly Athlete[], tick: number, version?: RacketVersion): number {
   const receiving = otherTeam(ball.hitter);
   let best = -Infinity;
   for (let ticks = 3; ticks <= 144; ticks += 3) {
@@ -418,7 +422,7 @@ function returnOpportunity(ball: Ball, rivals: readonly Athlete[], tick: number)
     const time = ticks * STEP;
     const target = stance(receiving, ball);
     for (const rival of rivals) {
-      const ready = Math.max(tauOf(rival) * STEP, ((rival.stroke?.end ?? tick) - tick) * STEP);
+      const ready = Math.max(tauOf(rival, version) * STEP, ((rival.stroke?.end ?? tick) - tick) * STEP);
       const slack = reachOf(rival) + speedOf(rival) * Math.max(0, time - ready) - interceptDistance(rival, target);
       best = Math.max(best, slack);
     }
@@ -531,7 +535,7 @@ export class PracticePoint {
       throw new Error('A633 supports unscored glass and overhead rehearsals only');
     // A633 combined practice can use only the existing unscored rehearsal
     // feeds (including the lateral reach challenge). The career recorder independently admits served points only.
-    const combinedWarmup = racketVersion === RACKET_D23_STAMINA_A633_TECHNIQUES &&
+    const combinedWarmup = (racketVersion === RACKET_D23_STAMINA_A633_TECHNIQUES || racketVersion === RACKET_D23_STAMINA_A633_TECHNIQUES_V2) &&
       (scenario === 'glass' || scenario === 'prep_attack' || scenario === 'reach' || scenario === 'prep_volley') && !serve && receiver === 'near';
     const ordinaryServe = scenario === 'serve' && Boolean(serve);
     if (isTechniqueCareer(racketVersion) &&
@@ -690,9 +694,9 @@ export class PracticePoint {
 
     const receiving = otherTeam(this.ball.hitter);
     const pair = this.athletes.filter(a => a.team === receiving);
-    const quickest = Math.max(...pair.map(a => axis(a.build.agility)));
+    const quickest = this.racketVersion === RACKET_D23_STAMINA_A633_TECHNIQUES_V2 ? 0 : Math.max(...pair.map(a => axis(a.build.agility)));
     const age = this.tick - this.lastHit;
-    const reacting = age < Math.min(...pair.map(tauOf));
+    const reacting = age < Math.min(...pair.map(a => tauOf(a, this.racketVersion)));
     if ((KERNEL.anticipation || !reacting) && (!this.plan || this.tick % 4 === 0)) this.plan = findIntercept(this.perceived(pair, quickest), pair, this.serveUnsettled(), isCoordination(this.racketVersion), this.plan?.chaser);
     const plan = this.plan;
     const chaser = plan?.chaser ?? pair[0];
@@ -712,14 +716,14 @@ export class PracticePoint {
         z: sideSign(actor.team) * this.restDepth(actor.team, profile),
       };
       let target = plan && actor === chaser ? chaseTarget : plan && actor === cover ? coverTarget : rest;
-      if (plan && actor.team === receiving && age < tauOf(actor)) {
+      if (plan && actor.team === receiving && age < tauOf(actor, this.racketVersion)) {
         // Graded anticipation: awareness of the shot grows continuously from contact to this athlete's own reaction time.
-        const aware = KERNEL.anticipation ? ((t) => t * Math.sqrt(t))(age / tauOf(actor)) : 0;
+        const aware = KERNEL.anticipation ? ((t) => t * Math.sqrt(t))(age / tauOf(actor, this.racketVersion)) : 0;
         target = { x: rest.x + (target.x - rest.x) * aware, z: rest.z + (target.z - rest.z) * aware };
       }
       actor.intent = actor === alex && input ? input : arrive(actor, target);
       if (KERNEL.initiative && plan && actor === chaser && actor.team === receiving && !(actor === alex && input)
-        && Math.abs(target.z) - Math.abs(actor.z) > 2.2 && age < tauOf(actor) + TURN_BASE - Math.round(3 * axis(actor.build.agility))) {
+        && Math.abs(target.z) - Math.abs(actor.z) > 2.2 && age < tauOf(actor, this.racketVersion) + TURN_BASE - (this.racketVersion === RACKET_D23_STAMINA_A633_TECHNIQUES_V2 ? 0 : Math.round(3 * axis(actor.build.agility)))) {
         // Retreating from a ball played over the head: the athlete first has to turn and gather speed.
         actor.intent = { x: actor.intent.x * TURN_SPEED, z: actor.intent.z * TURN_SPEED };
       }
@@ -1157,8 +1161,8 @@ export class PracticePoint {
       const attackingFlight = { ...this.ball };
       if (driveToCapped(ordinary, target.x, target.z, arc, actor.team, paceCap)
         && driveToCapped(attackingFlight, target.x, target.z, arc - quicker, actor.team, paceCap)) {
-        const regularReturn = returnOpportunity(ordinary, rivals, this.tick);
-        const quickReturn = returnOpportunity(attackingFlight, rivals, this.tick);
+        const regularReturn = returnOpportunity(ordinary, rivals, this.tick, this.racketVersion);
+        const quickReturn = returnOpportunity(attackingFlight, rivals, this.tick, this.racketVersion);
         // A short drive is worthwhile when it takes time away from both receivers.
         // Preserve the ordinary flight if added pace leaves an easier rebound.
         if (Number.isFinite(regularReturn) && quickReturn + 0.08 < regularReturn) timeSaved = quicker;
@@ -1216,8 +1220,8 @@ export class PracticePoint {
           driveToCapped(alternateFlight, candidate.shot.x, candidate.shot.z, requestedArc, actor.team, paceCap) &&
           (rushExtended
             // A tier-extended contact (off the glass, or stretched) asks for a clearly harder return.
-            ? masteredPreference(returnOpportunity(ordinaryFlight, rivals, this.tick), returnOpportunity(alternateFlight, rivals, this.tick))
-            : preferSoftAngleA1(returnOpportunity(ordinaryFlight, rivals, this.tick), returnOpportunity(alternateFlight, rivals, this.tick), false));
+            ? masteredPreference(returnOpportunity(ordinaryFlight, rivals, this.tick, this.racketVersion), returnOpportunity(alternateFlight, rivals, this.tick, this.racketVersion))
+            : preferSoftAngleA1(returnOpportunity(ordinaryFlight, rivals, this.tick, this.racketVersion), returnOpportunity(alternateFlight, rivals, this.tick, this.racketVersion), false));
         return harder ? candidate : { ...candidate, legal: false };
       });
       const selected = heroTendency ? selectD23HeroTendency(heroTendency, contact, verified, rushTier)
@@ -1317,8 +1321,8 @@ export class PracticePoint {
             clearFirstBounce(ordinaryFlight) &&
             driveToCapped(alternateFlight, chosen.x, chosen.z, chosenArc, actor.team, paceCap) &&
             clearFirstBounce(alternateFlight)) {
-          const ordinarySlack = returnOpportunity(ordinaryFlight, rivals, this.tick);
-          const alternateSlack = returnOpportunity(alternateFlight, rivals, this.tick);
+          const ordinarySlack = returnOpportunity(ordinaryFlight, rivals, this.tick, this.racketVersion);
+          const alternateSlack = returnOpportunity(alternateFlight, rivals, this.tick, this.racketVersion);
           if (Number.isFinite(ordinarySlack) && Number.isFinite(alternateSlack) &&
               preferSoftAngleA1(ordinarySlack, alternateSlack, false)) {
             target = chosen; requestedArc = chosenArc; arc = chosenArc;
@@ -1365,13 +1369,13 @@ export class PracticePoint {
         offers.push({ id: 'glass_counter', target, arc: [1.05, 0.95, 0.85][counter - 1]!, paceCap });
       const ordinaryFlight = offers.length ? flightOf(target, requestedArc, paceCap) : undefined;
       // returnOpportunity advances the ball it is given: probe copies, keep the flights intact.
-      const ordinarySlack = ordinaryFlight ? returnOpportunity({ ...ordinaryFlight }, rivals, this.tick) : undefined;
+      const ordinarySlack = ordinaryFlight ? returnOpportunity({ ...ordinaryFlight }, rivals, this.tick, this.racketVersion) : undefined;
       let chosen: { shot: TechShot; gain: number } | undefined;
       if (ordinarySlack !== undefined && Number.isFinite(ordinarySlack)) for (const shot of offers) {
         if (shot.target.x === target.x && shot.target.z === target.z && shot.arc === requestedArc && shot.paceCap === paceCap) continue;
         const flight = flightOf(shot.target, shot.arc, shot.paceCap);
         if (!flight) continue;
-        const slack = returnOpportunity({ ...flight }, rivals, this.tick);
+        const slack = returnOpportunity({ ...flight }, rivals, this.tick, this.racketVersion);
         if (!Number.isFinite(slack)) continue;
         const ok = preferSoftAngleA1(ordinarySlack, slack, false);
         const gain = ordinarySlack - slack;
@@ -1406,8 +1410,8 @@ export class PracticePoint {
         if (driveToCapped(ordinaryFlight, target.x, target.z, requestedArc, actor.team, paceCap)
           && driveToCapped(alternateFlight, target.x, depth * angleCandidate.toDepth, requestedArc + 0.075, actor.team, paceCap)
           && clearFirstBounce(ordinaryFlight) && clearFirstBounce(alternateFlight)
-          && preferSoftAngleA1(returnOpportunity(ordinaryFlight, rivals, this.tick),
-            returnOpportunity(alternateFlight, rivals, this.tick), committed)) softAngle = angleCandidate;
+          && preferSoftAngleA1(returnOpportunity(ordinaryFlight, rivals, this.tick, this.racketVersion),
+            returnOpportunity(alternateFlight, rivals, this.tick, this.racketVersion), committed)) softAngle = angleCandidate;
       }
     }
     if (angleCandidate && (heroMastery || rpgKernel)) {
@@ -1416,7 +1420,7 @@ export class PracticePoint {
         contact: 'volley', manual: Boolean(intent || stroke.explicit || this.manualCommitment),
         enabled: true, incoming: this.ball, paceCap, ordinary: { ...target, arc: requestedArc },
         option: { option: 'soft-angle', aim: candidate },
-        returnSlack: flight => returnOpportunity({ ...flight.ball }, rivals, this.tick),
+        returnSlack: flight => returnOpportunity({ ...flight.ball }, rivals, this.tick, this.racketVersion),
       });
       softAngle = choice ? angleCandidate : undefined;
       if (softAngle && masteryV3) masteryWindow = angleWindow(1, 0) ? undefined : angleWindow(angleTier, 0) ? 'tier' : 'earth';

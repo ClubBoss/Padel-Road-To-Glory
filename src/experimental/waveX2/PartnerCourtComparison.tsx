@@ -15,13 +15,13 @@ import { preparedLiveSetup } from '../liveSettlement/deltaAdapter';
 import { INTEGRATED_RPG_V5 } from '../livePractice/heroMasteryV1';
 import { d23RivalPolicyForOrdinaryLive } from '../livePractice/d23RivalAdapter';
 import { CONVERGENCE_SCALE, executionForSetup, setupBuilds, validStaminaCareerSetup, type SportingSetup } from '../livePractice/sportingSetup';
-import { PracticePoint, RACKET_D23_STAMINA_TECHNIQUES, RACKET_D23_STAMINA_A633_TECHNIQUES } from '../livePractice/simulation';
+import { PracticePoint, RACKET_D23_STAMINA_TECHNIQUES, RACKET_D23_STAMINA_A633_TECHNIQUES_V2, RACKET_D23_STAMINA_A633_TECHNIQUES } from '../livePractice/simulation';
 import { fullStamina } from '../livePractice/unifiedStamina';
 import { partnerWarmupReturn, partnerWarmupServe, type PartnerWarmupRole } from '../livePractice/partnerWarmup';
 import type { PreparationTarget } from './rematchPreparation';
 import type { T } from './waveX2Model';
 
-export type PartnerComparisonContext={state:DeltaState;rpg:RpgState;target:PreparationTarget;plan:MatchPlan;side?:CourtSide;a633:boolean;postCrownLive:boolean};
+export type PartnerComparisonContext={state:DeltaState;rpg:RpgState;target:PreparationTarget;plan:MatchPlan;side?:CourtSide;a633:boolean|2;postCrownLive:boolean};
 
 /** No trial invitation or selection is performed here. Alternative must already be legally selectable.
  * Freeze both ordinary projected setups through existing reducers and the same authoritative adapter. */
@@ -43,9 +43,9 @@ export function partnerComparisonSetups(ctx:PartnerComparisonContext,id:string):
     const policy=d23RivalPolicyForOrdinaryLive(locked.draft,true);
     if(!policy)return;
     const setup=preparedLiveSetup({...locked,draft:{...locked.draft,heroMasteryV1:INTEGRATED_RPG_V5,opponentPolicyV1:policy,
-      staminaCareerV1:1 as const,...(a633?{a633CareerV1:1 as const}:{}),...(side?{courtSideV1:side}:{})}},rpg);
+      staminaCareerV1:1 as const,...(a633?{a633CareerV1:a633===2?2 as const:1 as const}:{}),...(side?{courtSideV1:side}:{})}},rpg);
     if(!setup || setup.unifiedAlphaV1!==1 || !validStaminaCareerSetup(setup,CONVERGENCE_SCALE) ||
-      executionForSetup(setup,CONVERGENCE_SCALE)!==(a633?RACKET_D23_STAMINA_A633_TECHNIQUES:RACKET_D23_STAMINA_TECHNIQUES))return;
+      executionForSetup(setup,CONVERGENCE_SCALE)!==(a633===2?RACKET_D23_STAMINA_A633_TECHNIQUES_V2:a633?RACKET_D23_STAMINA_A633_TECHNIQUES:RACKET_D23_STAMINA_TECHNIQUES))return;
     return setup;
   }
   const current=frozen(state),other=frozen(alternative);
@@ -59,7 +59,7 @@ export function partnerComparisonPractice(ctx:PartnerComparisonContext,id:string
   const setups=partnerComparisonSetups(ctx,id);
   if(!setups)return;
   const setup=setups[which];
-  if(!setup || executionForSetup(setup,CONVERGENCE_SCALE)!==RACKET_D23_STAMINA_A633_TECHNIQUES)return;
+  if(!setup || executionForSetup(setup,CONVERGENCE_SCALE)!==(ctx.a633===2?RACKET_D23_STAMINA_A633_TECHNIQUES_V2:RACKET_D23_STAMINA_A633_TECHNIQUES))return;
   const loaded:LoadedSetup & {sportingWarmupRole:PartnerWarmupRole}={setup,builds:setupBuilds(setup,CONVERGENCE_SCALE),
     equipment:mapNativeArchiveToEquipmentLoadout(ctx.state.archive.equipped),source:'career',sportingWarmup:true,sportingWarmupRole:role};
   return loaded;

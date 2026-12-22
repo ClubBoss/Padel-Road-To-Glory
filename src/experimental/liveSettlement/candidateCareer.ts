@@ -116,7 +116,7 @@ function techniqueWriteLocked(save:CandidateSave):boolean {
   return Boolean(s.draft || save.reservation!==null || save.interrupted ||
     s.tour?.active || s.trialPartner || s.sportResearch || save.crownSeries?.active);
 }
-function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: number, heroMasteryEnabled = false, rivalPlacementEnabled = false, integratedRpg = false, integratedDepthPilot = false, staminaCareer = false, a633Career = false, elementTraining = false, development = false): CandidateSave | null {
+function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: number, heroMasteryEnabled = false, rivalPlacementEnabled = false, integratedRpg = false, integratedDepthPilot = false, staminaCareer = false, a633Career: boolean|2 = false, elementTraining = false, development = false): CandidateSave | null {
   const s = save.delta;
   const integratedMark = integratedDepthPilot ? INTEGRATED_RPG_V5 : INTEGRATED_RPG_V4;
   let delta = s;
@@ -190,7 +190,7 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
         const policy = d23RivalPolicyForOrdinaryLive(draft, true);
         if (!policy) return null;
         const delta = { ...locked, draft: { ...draft, heroMasteryV1: integratedMark, opponentPolicyV1: policy,
-          ...(staminaCareer ? { staminaCareerV1: 1 as const, ...(a633Career ? { a633CareerV1: 1 as const } : {}) } : {}),
+          ...(staminaCareer ? { staminaCareerV1: 1 as const, ...(a633Career ? { a633CareerV1: a633Career===2?2 as const:1 as const } : {}) } : {}),
           ...(side === undefined ? {} : { courtSideV1: side }) } };
         return preparedLiveSetup(delta, save.rpg) ? { ...save, delta, reservation: nextRevision } : null;
       }
@@ -207,7 +207,7 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
         ? d23RivalPolicyForOrdinaryLive(setup ?? undefined,ordinary) : undefined;
       const delta = draft && (side !== undefined || hero || opponent || integrated) ? {
         ...locked, draft: { ...draft, ...(side === undefined ? {} : {courtSideV1:side}),
-          ...((integrated && opponent) ? {heroMasteryV1:integratedMark, ...(staminaCareer ? {staminaCareerV1:1 as const, ...(a633Career ? {a633CareerV1:1 as const} : {})} : {})} : hero ? {heroMasteryV1:1 as const} : {}), ...(opponent ? {opponentPolicyV1:opponent} : {}) },
+          ...((integrated && opponent) ? {heroMasteryV1:integratedMark, ...(staminaCareer ? {staminaCareerV1:1 as const, ...(a633Career ? {a633CareerV1:a633Career===2?2 as const:1 as const} : {})} : {})} : hero ? {heroMasteryV1:1 as const} : {}), ...(opponent ? {opponentPolicyV1:opponent} : {}) },
       } : locked;
       return { ...save, delta, reservation: nextRevision };
     }
@@ -317,7 +317,8 @@ export class CandidateCareer {
   constructor(private readonly authority: CareerAuthority, private readonly convergence = false, private readonly strictLive = false,
     private readonly extension?: CandidateExtension, private readonly allowCourtSide = false,
     private readonly allowPointPlans = false,
-    private readonly outcomes: Readonly<{ crownSeries?: boolean; liveChangeover?: boolean; signedTrial?: boolean; heroMasteryV1?: boolean; rivalPlacementV1?: boolean; racketChoiceV1?: boolean; integratedRpgV1?: boolean; integratedDepthPilot?: boolean; staminaCareer?: boolean; crownMastery?: boolean; a633Career?: boolean; elementTrainingV1?:boolean; equipmentMastery?:boolean; outfitStyles?:boolean; outfitPacing?:boolean; flatDrivePilot?:boolean; techniqueMastery?:boolean; athleteDevelopment?:boolean|2|3; economyPilot?:boolean; economyChallenger?:boolean; incremental3?:boolean; duplicateFocus?:boolean; cashCommission?:boolean }> = {}) {
+    private readonly outcomes: Readonly<{ crownSeries?: boolean; liveChangeover?: boolean; signedTrial?: boolean; heroMasteryV1?: boolean; rivalPlacementV1?: boolean; racketChoiceV1?: boolean; integratedRpgV1?: boolean; integratedDepthPilot?: boolean; staminaCareer?: boolean; crownMastery?: boolean; a633Career?: boolean|2; elementTrainingV1?:boolean; equipmentMastery?:boolean; outfitStyles?:boolean; outfitPacing?:boolean; flatDrivePilot?:boolean; techniqueMastery?:boolean; athleteDevelopment?:boolean|2|3; economyPilot?:boolean; economyChallenger?:boolean; incremental3?:boolean; duplicateFocus?:boolean; cashCommission?:boolean }> = {}) {
+    if (outcomes.a633Career===2 && outcomes.athleteDevelopment!==3) throw new Error('A633 v2 requires Unified Closed Alpha.');
     if (outcomes.athleteDevelopment===3 && (!convergence || !this.techniqueMasteryPilot || !this.outfitPacingPilot))
       throw new Error('Unified Closed Alpha requires the full dedicated authority profile.');
     if (this.economyPilot && (outcomes.athleteDevelopment!==3 || !this.extension?.prepareInitial || !this.extension.incompatible ||
@@ -377,7 +378,7 @@ export class CandidateCareer {
     const rpg = freshRpg();
     const base = this.convergence ? { ...save, rpg: this.flatDrivePilot ? {...rpg,flatDrivePilotV1:1 as const} :
       this.techniqueMasteryPilot ? {...rpg,techniqueProfileV1:TECHNIQUE_PROFILE_V1,...(this.developmentPilot?{athleteDevelopmentV1:this.developmentPilot===true?1 as const:this.developmentPilot}:{})} : rpg } : save;
-    const isolated = this.economyPilot ? {...base,economyPilotV1:1 as const,...(this.outcomes.duplicateFocus?{duplicateFocusV1:1 as const}:{}),...(this.outcomes.cashCommission?{cashCommissionV1:1 as const}:{})}: this.a633Pilot && this.developmentPilot===3 ? {...base,unifiedA633V1:1 as const}:base;
+    const isolated = this.economyPilot ? {...base,economyPilotV1:1 as const,...(this.outcomes.duplicateFocus?{duplicateFocusV1:1 as const}:{}),...(this.outcomes.cashCommission?{cashCommissionV1:1 as const}:{})}: this.a633Pilot && this.developmentPilot===3 ? {...base,unifiedA633V1:this.a633Pilot===2?2 as const:1 as const}:base;
     return this.extension?.prepareInitial ? this.extension.prepareInitial(isolated) : isolated;
   }
 
@@ -421,7 +422,7 @@ export class CandidateCareer {
   private get equipmentMasteryPilot(){return Boolean(this.masteryPilot && (!this.a633Pilot || this.outcomes.athleteDevelopment===3) && !this.elementTrainingPilot && this.outcomes.equipmentMastery);}
   private get masteryPilot() { return Boolean(this.staminaPilot && this.outcomes.crownMastery); }
 
-  private get a633Pilot() { return Boolean(this.masteryPilot && this.outcomes.a633Career); }
+  private get a633Pilot() { return this.masteryPilot && this.outcomes.a633Career===2 ? 2 as const : Boolean(this.masteryPilot && this.outcomes.a633Career); }
 
   /** Athlete Development challenger: the technique pilot plus bounded, earned post-cap element training. */
   private get developmentPilot(){return this.techniqueMasteryPilot ? this.outcomes.athleteDevelopment??false : false;}

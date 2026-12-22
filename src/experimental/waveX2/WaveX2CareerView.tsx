@@ -2079,7 +2079,7 @@ export function WaveX2CareerView({
     const q=new URLSearchParams(location.search);
     if (['proof','offline','localoffline'].some(key=>q.has(key))) return;
     return schoolDrillOffer(state,convergence.rpg,school,matchdayIntent,plan,courtSideEnabled?courtSide:undefined,
-      q.get(UNIFIED_A633_FLAG)==='1');
+      q.get('unifiedA6332')==='1'?2:q.get(UNIFIED_A633_FLAG)==='1');
   };
   function returnFromSchoolDrill(offer:SchoolDrillOffer,keyboard:boolean) {
     if (reviewSchoolDrill(offer.school)?.key!==offer.key) return false;
@@ -2426,7 +2426,7 @@ export function WaveX2CareerView({
             partnerComparison={unifiedLife && returnFromPartnerReview && convergence && !problemText && !onReopen && !pendingPlay &&
               convergence.earth===undefined && !state.trialPartner && !matchdayKitSaving ? {
                 state,rpg:convergence.rpg,target:returnFromPartnerReview,plan,side:courtSideEnabled ? courtSide : undefined,
-                a633:new URLSearchParams(location.search).get('unifiedA6331')==='1',postCrownLive,
+                a633:new URLSearchParams(location.search).get('unifiedA6332')==='1'?2:new URLSearchParams(location.search).get('unifiedA6331')==='1',postCrownLive,
               } : undefined}
             nextRivalName={integratedRpg && !state.draft && intent?.live && !intent.champion && !intent.arenaEvent && !intent.elite ? intent.rivalName : undefined}
             liveReceivingSide={courtSideEnabled}
@@ -3259,7 +3259,7 @@ export function WaveX2CareerView({
               if(resultBusy || quickBusy.current || pendingPlay || matchdayKitWrite.current) return;
               return resultCounterPractice(state,convergence.rpg,liveRecord,convergence.rpg.earnedSets.at(-1),nextPlan,pressure,
                 courtSideEnabled ? courtSide ?? liveRecord?.setup.courtSideV1 : undefined,postCrownLive,
-                new URLSearchParams(location.search).get(UNIFIED_A633_FLAG)==='1');
+                new URLSearchParams(location.search).get('unifiedA6332')==='1'?2:new URLSearchParams(location.search).get(UNIFIED_A633_FLAG)==='1');
             }:undefined}
           changeoverReview={verifiedChangeover && changeoverTarget ? {...verifiedChangeover, rival:changeoverTarget.rival, open: keyboard => {
             if (resultBusy || quickBusy.current || readSettledChangeover?.(state) !== verifiedChangeover) return;

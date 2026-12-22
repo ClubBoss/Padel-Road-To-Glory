@@ -264,7 +264,7 @@ export interface DeltaMatchDraft extends DeltaEncounter {
   readonly courtSideV1?: 'left' | 'right';
   /** Optional D23 Live-only hero execution. Never part of Quick. */
   readonly staminaCareerV1?: 1;
-  readonly a633CareerV1?: 1;
+  readonly a633CareerV1?: 1 | 2;
   readonly heroMasteryV1?: HeroMasteryV1;
   readonly opponentPolicyV1?: import('../livePractice/opponentPolicyV1').OpponentPolicyV1;
   plan: MatchPlan;

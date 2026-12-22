@@ -26,12 +26,12 @@ export function kitWarmup(state: DeltaState, rpg: RpgState, rival: string, fitti
 /** The actual Matchday adapter, not a separate calibration model. Preview uses
  * the existing equip reducer in memory only; the authority is never called. */
 export function sportingKitWarmup(state:DeltaState,rpg:RpgState,target:Parameters<typeof sportingWarmup>[2],
-    plan:Parameters<typeof sportingWarmup>[3],side:Parameters<typeof sportingWarmup>[4],fitting:KitFitting) {
+    plan:Parameters<typeof sportingWarmup>[3],side:Parameters<typeof sportingWarmup>[4],fitting:KitFitting,variant:'a633'|'a633-v2'='a633') {
   if (!kitFittingPreview(state,fitting)) return;
   const alternate=applyKitFitting(state,fitting);
   if(alternate===state)return;
-  const worn=sportingWarmup(state,rpg,target,plan,side);
-  const proposed=sportingWarmup(alternate,rpg,target,plan,side);
+  const worn=sportingWarmup(state,rpg,target,plan,side,variant);
+  const proposed=sportingWarmup(alternate,rpg,target,plan,side,variant);
   if(!worn||!proposed||JSON.stringify(worn.builds.alex)===JSON.stringify(proposed.builds.alex))return;
   return {worn:{...worn,sportingWarmupInitialFeed:'coverage' as const},proposed:{...proposed,sportingWarmupInitialFeed:'coverage' as const}};
 }

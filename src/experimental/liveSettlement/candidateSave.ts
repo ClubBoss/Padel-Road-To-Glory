@@ -92,7 +92,7 @@ export interface CandidateSave {
   result: SavedResult | null;
   reservation: number | null;
   /** Isolated combined sporting-law profile; never added to historical saves. */
-  unifiedA633V1?: 1;
+  unifiedA633V1?: 1 | 2;
   economyPilotV1?: 1;
   duplicateFocusV1?: 1;
   cashCommissionV1?: 1;
@@ -433,7 +433,7 @@ export function rawBindsEconomyPilot(raw:string,pilot:EconomyProfile,duplicateFo
       p.interrupted.finished && !bindsEconomyPilotMark(p.interrupted.finished.setup,true))) return false;
   return p?.result?.source!=='live' || archiveBound(rawPayload(p.result.preparation)?.archive,pilot) && bindsEconomyPilotMark(p.result.record?.setup,true);
 }
-export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCrownMastery = false, allowA633Career = false,
+export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCrownMastery = false, allowA633Career: boolean|2 = false,
   allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2|3=false, allowEconomyPilot:EconomyProfile=false,duplicateFocus=false,cashCommission=false): CandidateSave | null {
   try {
     const { payload, checksum } = JSON.parse(raw);
@@ -444,8 +444,11 @@ export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCr
           !allowOutfitPacing || !allowTechniqueMastery || !allowStaminaCareer || !allowCrownMastery || allowFlatDrive)) return null;
     const misplacedA633 = [parsed, parsed?.interrupted, parsed?.interrupted?.checkpoint, parsed?.interrupted?.finished,
       parsed?.result, parsed?.result?.record].some(hasA633CareerMark);
-    const a633Bound = [rawPayload(parsed?.delta)?.draft, parsed?.interrupted?.finished?.setup,
-      parsed?.result?.record?.setup, rawPayload(parsed?.result?.preparation)?.draft].some(hasA633CareerMark);
+    const a633Sources = [rawPayload(parsed?.delta)?.draft, parsed?.interrupted?.finished?.setup,
+      parsed?.result?.record?.setup, rawPayload(parsed?.result?.preparation)?.draft];
+    const a633Bound = a633Sources.some(hasA633CareerMark);
+    if (a633Sources.some(value=>hasA633CareerMark(value) && value.a633CareerV1!==(allowA633Career===2?2:1))) return null;
+    if (allowA633Career===2 && a633Sources.some(value=>value?.staminaCareerV1===1 && value.a633CareerV1!==2)) return null;
     if (hasElementTraining(parsed) && (!allowElementTraining || !allowStaminaCareer || !allowCrownMastery || ((allowA633Career || a633Bound) && allowDevelopment!==3))) return null;
     if (misplacedA633 || (a633Bound && (!allowA633Career || !allowStaminaCareer || !allowCrownMastery))) return null;
     if ((!allowCrownMastery && Object.hasOwn(parsed ?? {}, 'crownMastery')) ||
@@ -456,7 +459,7 @@ export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCr
     if (parsed.schema !== 'padel.disposable-career' || parsed.version !== 1 || typeof parsed.delta !== 'string') return null;
     const result: SavedResult | null = parsed.result;
     if(allowFlatDrive&&allowTechniqueMastery)return null;
-    if (allowA633Career && allowDevelopment===3 ? parsed.unifiedA633V1!==1 : Object.hasOwn(parsed,'unifiedA633V1')) return null;
+    if (allowA633Career && allowDevelopment===3 ? parsed.unifiedA633V1!==(allowA633Career===2?2:1) : Object.hasOwn(parsed,'unifiedA633V1')) return null;
     // Athlete Development is the one profile that carries both the technique loadout and post-cap element training.
     if(allowDevelopment&&(!allowTechniqueMastery||!allowElementTraining||!allowStaminaCareer||!allowCrownMastery||
         (allowA633Career && allowDevelopment!==3) || (allowDevelopment===3

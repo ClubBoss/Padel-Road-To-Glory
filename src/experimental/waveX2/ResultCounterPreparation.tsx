@@ -29,14 +29,14 @@ export type CounterPracticeProjection = (plan:MatchPlan,pressure:CounterPressure
  * automatic counter. Revalidate the same earned rematch and project today's build
  * without reserving a match. The ordinary kernel retains only legal served points. */
 export function resultCounterPractice(state:DeltaState,rpg:RpgState,record:LiveMatchRecord|undefined,credit:string|undefined,
-  plan:MatchPlan,pressure:CounterPressure,side:'left'|'right'|undefined,postCrownLive:boolean,a633:boolean):CounterPracticeOffer|undefined {
+  plan:MatchPlan,pressure:CounterPressure,side:'left'|'right'|undefined,postCrownLive:boolean,a633:boolean|2):CounterPracticeOffer|undefined {
   // The record must belong to the same execution profile as today's route.
-  if(!record || a633!==(record.setup.a633CareerV1===1))return;
+  if(!record || (a633===2?2:a633?1:undefined)!==record.setup.a633CareerV1)return;
   const target=resultCounterTarget(state,record,credit,plan,side,postCrownLive);
   if(!target)return;
   const intent=matchIntent(state,{kind:'ordinary',name:target.rival},postCrownLive);
   if(!intent || intent.rivalName!==target.rival)return;
-  const load=sportingWarmup(state,rpg,intent,plan,target.side,a633?'a633':'ordinary');
+  const load=sportingWarmup(state,rpg,intent,plan,target.side,record.setup.a633CareerV1===2?'a633-v2':a633?'a633':'ordinary');
   if(!load)return;
   const loaded:LoadedSetup=a633 ? {...load,sportingWarmupInitialFeed:pressure==='lobs'?'coverage':pressure==='short'||pressure==='glass'?'volley':'reach'}
     : {...load,sportingWarmupInitialFeed:'reach',sportingWarmupRole:pressure==='lobs'||pressure==='mixed'?'cover':'return'};
@@ -44,7 +44,7 @@ export function resultCounterPractice(state:DeltaState,rpg:RpgState,record:LiveM
 }
 
 export function counterPracticeNotice(offer:CounterPracticeOffer,t:T) {
-  if(offer.loaded.setup.a633CareerV1===1) {
+  if(Boolean(offer.loaded.setup.a633CareerV1)) {
     return (offer.pressure==='lobs'?t('Rehearse a high ball with the deeper plan.', 'Отработайте высокий мяч с глубоким планом.')
       :offer.pressure==='short'||offer.pressure==='glass'?t('Rehearse a volley with the closer starting base.','Отработайте удар с лёта с более близкой стартовой позиции.')
       :t('Rehearse a serve return with the balanced plan.','Отработайте приём подачи со сбалансированным планом.'))

@@ -26,7 +26,7 @@ export type SchoolDrillOffer=Readonly<{school:SchoolId;key:string;rival:string;p
  * generic practice athlete the player's real equipped build. A633 uses the
  * existing exact current ordinary adapter only when explicitly requested. */
 export function schoolDrillOffer(state:DeltaState,rpg:RpgState,school:SchoolId,intent:NextMatch|null|undefined,
-  matchPlan:MatchPlan,side:CourtSide|undefined,a633:boolean):SchoolDrillOffer|undefined {
+  matchPlan:MatchPlan,side:CourtSide|undefined,a633:boolean|2):SchoolDrillOffer|undefined {
   if (!Object.hasOwn(lessons,school) || !Number.isInteger(state.cleared) || state.cleared<0 || state.cleared>FRONTIERS.length ||
       state.titles!==state.cleared || rpg.athleteDevelopmentV1!==3 || rpg.sets!==state.matchSeq ||
       !state.world?.functional || state.archive?.mode!=='sport-stable' || state.archive.equipmentMastery!==1 ||
@@ -40,7 +40,7 @@ export function schoolDrillOffer(state:DeltaState,rpg:RpgState,school:SchoolId,i
   const lesson=lessons[school];
   let loaded:LoadedSetup,mode:DrillMode;
   if (a633) {
-    const owned=sportingWarmup(state,rpg,legal,lesson.plan,side);
+    const owned=sportingWarmup(state,rpg,legal,lesson.plan,side,a633===2?'a633-v2':'a633');
     if (!owned) return;
     loaded={...owned,sportingWarmupInitialFeed:lesson.feed,
       ...('role' in lesson?{sportingWarmupRole:lesson.role}:{})};
@@ -56,5 +56,5 @@ export function schoolDrillOffer(state:DeltaState,rpg:RpgState,school:SchoolId,i
     mode=lesson.mode;
   }
   const key=JSON.stringify([state.athlete.createdAtMs,state.matchSeq,state.cleared,school,legal.rivalName,matchPlan,side,a633,loaded,mode]);
-  return {school,key,rival:legal.rivalName,plan:lesson.plan,actualBuild:a633,loaded,mode,label:{en:lesson.en,ru:lesson.ru}};
+  return {school,key,rival:legal.rivalName,plan:lesson.plan,actualBuild:Boolean(a633),loaded,mode,label:{en:lesson.en,ru:lesson.ru}};
 }

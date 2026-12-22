@@ -15,7 +15,7 @@ import { physicalBuildsV1, physicalBuildsV2 } from './physicalV1';
 import { hasOpponentPolicyMark, readOpponentPolicyV1, type OpponentPolicyV1 } from './opponentPolicyV1';
 import { hasHeroMasteryMark, INTEGRATED_RPG_V1, INTEGRATED_RPG_V2, INTEGRATED_RPG_V3, INTEGRATED_RPG_V4, INTEGRATED_RPG_V5, isMasteredRpgMark, isCombinedRpgMark, isIntegratedRpgMark, isNamedOrdinaryPair, type HeroMasteryV1 } from './heroMasteryV1';
 import { isHeroTendency } from './d23RivalAdapter';
-import { matchesLegacyTechniqueBindings, RACKET_D23_STAMINA_A633_TECHNIQUES, RACKET_D23_STAMINA_A633_CAREER, RACKET_D23_STAMINA_FLAT_DRIVE, RACKET_D23_STAMINA_TECHNIQUES, RACKET_D23_STAMINA_CAREER, RACKET_D23_RPG_V5, RACKET_D23_RPG_V4, RACKET_D23_RPG_V3, RACKET_D23_RPG_V2, RACKET_D23_RPG_V1, RACKET_D23_RIVAL_PLACEMENT_V1, RACKET_D23_HERO_SOFT_ANGLE_V1, RACKET_CONVERGENCE_V1, RACKET_COORDINATION_V1, RACKET_POWER_V1, type Build, type Builds, type Style, type Styles } from './simulation';
+import { matchesLegacyTechniqueBindings, RACKET_D23_STAMINA_A633_TECHNIQUES_V2, RACKET_D23_STAMINA_A633_TECHNIQUES, RACKET_D23_STAMINA_A633_CAREER, RACKET_D23_STAMINA_FLAT_DRIVE, RACKET_D23_STAMINA_TECHNIQUES, RACKET_D23_STAMINA_CAREER, RACKET_D23_RPG_V5, RACKET_D23_RPG_V4, RACKET_D23_RPG_V3, RACKET_D23_RPG_V2, RACKET_D23_RPG_V1, RACKET_D23_RIVAL_PLACEMENT_V1, RACKET_D23_HERO_SOFT_ANGLE_V1, RACKET_CONVERGENCE_V1, RACKET_COORDINATION_V1, RACKET_POWER_V1, type Build, type Builds, type Style, type Styles } from './simulation';
 
 /**
  * Frozen sporting setup derived, read-only, from an existing career (B+ architecture):
@@ -61,7 +61,7 @@ export interface SportingSetup {
   readonly courtSideV1?: 'left' | 'right';
   readonly racketVariantV1?: LiveRacketVariantV1;
   readonly staminaCareerV1?: 1;
-  readonly a633CareerV1?: 1;
+  readonly a633CareerV1?: 1 | 2;
   readonly flatDrivePilotV1?: 1;
   readonly unifiedAlphaV1?: 1;
   readonly unifiedKitV1?: readonly { readonly id: ModelId; readonly level: 1|2|3|4|5 }[];
@@ -181,14 +181,14 @@ export function validTechniqueCareerSetup(setup: SportingSetup, scale: ScaleId):
 export const validStaminaCareerSetup = (setup: SportingSetup, scale: ScaleId): boolean =>
   validTechniqueCareerSetup(setup, scale) &&
   validFlatDrivePilotSetup(setup, scale) &&
-  (!hasA633CareerMark(setup) || (setup.a633CareerV1 === 1 && setup.staminaCareerV1 === 1)) &&
+  (!hasA633CareerMark(setup) || ((setup.a633CareerV1 === 1 || setup.a633CareerV1 === 2 && setup.unifiedAlphaV1===1 && !Object.hasOwn(setup,'economyPilotV1') && hasTechniqueLoadoutV1(setup)) && setup.staminaCareerV1 === 1)) &&
   (!hasStaminaCareerMark(setup) || (setup.staminaCareerV1 === 1 && scale === CONVERGENCE_SCALE &&
     setup.heroMasteryV1 === INTEGRATED_RPG_V5 && setup.champion === false && setup.bo3Leg === undefined &&
     Boolean(readOpponentPolicyV1(setup.opponentPolicyV1)) && Boolean(setup.progression) &&
     isNamedOrdinaryPair(setup.frontierIndex,setup.rivalName)));
 
 export const executionForSetup = (setup: SportingSetup, scale: ScaleId) =>
-  setup.staminaCareerV1 === 1 && validStaminaCareerSetup(setup,scale) ? hasTechniqueLoadoutV1(setup) ? (setup.a633CareerV1===1 ? RACKET_D23_STAMINA_A633_TECHNIQUES : RACKET_D23_STAMINA_TECHNIQUES) : setup.flatDrivePilotV1 === 1 ? RACKET_D23_STAMINA_FLAT_DRIVE : setup.a633CareerV1 === 1 ? RACKET_D23_STAMINA_A633_CAREER : RACKET_D23_STAMINA_CAREER :
+  setup.staminaCareerV1 === 1 && validStaminaCareerSetup(setup,scale) ? hasTechniqueLoadoutV1(setup) ? (setup.a633CareerV1===2 ? RACKET_D23_STAMINA_A633_TECHNIQUES_V2 : setup.a633CareerV1===1 ? RACKET_D23_STAMINA_A633_TECHNIQUES : RACKET_D23_STAMINA_TECHNIQUES) : setup.flatDrivePilotV1 === 1 ? RACKET_D23_STAMINA_FLAT_DRIVE : setup.a633CareerV1 === 1 ? RACKET_D23_STAMINA_A633_CAREER : RACKET_D23_STAMINA_CAREER :
   setup.heroMasteryV1 === INTEGRATED_RPG_V5 ? RACKET_D23_RPG_V5 :
   setup.heroMasteryV1 === INTEGRATED_RPG_V4 ? RACKET_D23_RPG_V4 : setup.heroMasteryV1 === INTEGRATED_RPG_V3 ? RACKET_D23_RPG_V3 : setup.heroMasteryV1 === INTEGRATED_RPG_V2 ? RACKET_D23_RPG_V2 : setup.heroMasteryV1 === INTEGRATED_RPG_V1 ? RACKET_D23_RPG_V1 : setup.heroMasteryV1 === 1 ? RACKET_D23_HERO_SOFT_ANGLE_V1
     : setup.opponentPolicyV1 ? RACKET_D23_RIVAL_PLACEMENT_V1 : physicalExecutionOf(scale);

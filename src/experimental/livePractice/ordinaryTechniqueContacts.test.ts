@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { TechniqueIdV1 } from '../athleteMastery9/techniqueRegistryV1';
-import { RACKET_D23_STAMINA_A633_TECHNIQUES, RACKET_D23_STAMINA_TECHNIQUES } from './simulation';
+import { RACKET_D23_STAMINA_A633_TECHNIQUES_V2, RACKET_D23_STAMINA_A633_TECHNIQUES, RACKET_D23_STAMINA_TECHNIQUES } from './simulation';
 import { flatDriveContact, playAuthoredContact, type AuthoredContact } from './ordinaryTechniqueContactFixture';
 
 const overheadFinish: AuthoredContact = {
@@ -73,11 +73,11 @@ it.each(variants)('combines A633 with legal %s contact advantages while respecti
   expect(on.bounce).toMatchObject({surface:'floor',team:'far'});
 });
 
-it('equal effective Power/Control budgets create different pace and angle-risk at same committed ball', () => {
+it.each([RACKET_D23_STAMINA_A633_TECHNIQUES,RACKET_D23_STAMINA_A633_TECHNIQUES_V2])('equal effective Power/Control budgets create different pace and angle-risk at same committed ball (%s)', (version) => {
   const aim={x:1,y:.7};
   const build={progression:{endurance:0,angle:false},techniqueLoadoutV1:{profile:'ordinary-techniques-v1',active:[]}} as const;
-  const stronger=playAuthoredContact({...flatDriveContact,power:7,control:5},RACKET_D23_STAMINA_A633_TECHNIQUES,build,{explicit:true,aim});
-  const precise=playAuthoredContact({...flatDriveContact,power:5,control:7},RACKET_D23_STAMINA_A633_TECHNIQUES,build,{explicit:true,aim});
+  const stronger=playAuthoredContact({...flatDriveContact,power:7,control:5},version,build,{explicit:true,aim});
+  const precise=playAuthoredContact({...flatDriveContact,power:5,control:7},version,build,{explicit:true,aim});
   expect(stronger.own).toMatchObject({tick:precise.own.tick,x:precise.own.x,y:precise.own.y,z:precise.own.z});
   expect(stronger.own.speed).toBeGreaterThan(precise.own.speed);
   expect(precise.risk!.aim).toEqual(stronger.risk!.aim);
