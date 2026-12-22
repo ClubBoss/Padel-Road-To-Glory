@@ -150,18 +150,18 @@ export function canCancelRankedWorld(save:CandidateSave):boolean{
  return Boolean((save.visionLongTermV1===5||save.visionLongTermV1===6||save.visionLongTermV1===7)&&binding&&!save.interrupted?.finished&&
    (!save.delta.draft||rankedEventMatchesBinding(save.delta.draft.rankedEventV1,binding,save.delta.draft)));
 }
-export function canStartRankedCup(save:CandidateSave,tier:RankedCupTier='open'):boolean {
+export function canStartRankedCup(save:CandidateSave,tier:RankedCupTier='open',rosterPolicy?:2):boolean {
  const s=save.delta;
  return Boolean((save.visionLongTermV1===6||save.visionLongTermV1===7)&&save.rpg&&!save.rankedWorldV1?.active&&!save.rankedCupV1?.active&&
    worldEvidence(save)&&s.titles>=FRONTIERS.length&&!techniqueWriteLocked(save)&&!save.earth&&!s.training&&!s.development?.home&&!s.development?.coach&&
-   (tier==='open'?rankedCupAccess(s,save.rankedWorldV1).ready:tier==='regional'?rankedRegionalCupAccess(s,save.rankedWorldV1,save.rankedCupV1).ready:save.visionLongTermV1===7&&(tier==='national'?rankedNationalCupAccess(s,save.rankedWorldV1,save.rankedCupV1).ready:tier==='world'&&rankedWorldCupAccess(s,save.rankedWorldV1,save.rankedCupV1).ready)));
+   (tier==='open'?rankedCupAccess(s,save.rankedWorldV1).ready:tier==='regional'?rankedRegionalCupAccess(s,save.rankedWorldV1,save.rankedCupV1).ready:save.visionLongTermV1===7&&(tier==='national'?rankedNationalCupAccess(s,save.rankedWorldV1,save.rankedCupV1,rosterPolicy).ready:tier==='world'&&rankedWorldCupAccess(s,save.rankedWorldV1,save.rankedCupV1,rosterPolicy).ready)));
 }
 export function canCancelRankedCup(save:CandidateSave):boolean{
  const binding=rankedCupBinding(save.rankedCupV1);
  return Boolean((save.visionLongTermV1===6||save.visionLongTermV1===7)&&binding&&!save.interrupted?.finished&&
    (!save.delta.draft||rankedCupMatchesBinding(save.delta.draft.rankedCupEventV1,binding,save.delta.draft,save.rankedCupV1?.active?.tier??'open')));
 }
-function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: number, heroMasteryEnabled = false, rivalPlacementEnabled = false, integratedRpg = false, integratedDepthPilot = false, staminaCareer = false, a633Career: boolean|2 = false, elementTraining = false, development = false): CandidateSave | null {
+function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: number, heroMasteryEnabled = false, rivalPlacementEnabled = false, integratedRpg = false, integratedDepthPilot = false, staminaCareer = false, a633Career: boolean|2 = false, elementTraining = false, development = false, rosterPolicy?:2): CandidateSave | null {
   const s = save.delta;
   const integratedMark = integratedDepthPilot ? INTEGRATED_RPG_V5 : INTEGRATED_RPG_V4;
   let delta = s;
@@ -169,8 +169,8 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
   switch (action.type) {
     case 'ranked-cup-start': {
       const tier=action.tier??'open';
-      if(!canStartRankedCup(save,tier))return null;
-      const cup=startRankedCup(save.rankedCupV1,save.identity,s,save.rankedWorldV1,tier);
+      if(!canStartRankedCup(save,tier,rosterPolicy))return null;
+      const cup=startRankedCup(save.rankedCupV1,save.identity,s,save.rankedWorldV1,tier,(tier==='national'||tier==='world')?rosterPolicy:undefined);
       return cup?{...save,rankedCupV1:cup}:null;
     }
     case 'prepare-ranked-cup': {
@@ -445,7 +445,8 @@ export class CandidateCareer {
   constructor(private readonly authority: CareerAuthority, private readonly convergence = false, private readonly strictLive = false,
     private readonly extension?: CandidateExtension, private readonly allowCourtSide = false,
     private readonly allowPointPlans = false,
-    private readonly outcomes: Readonly<{ crownSeries?: boolean; liveChangeover?: boolean; signedTrial?: boolean; heroMasteryV1?: boolean; rivalPlacementV1?: boolean; racketChoiceV1?: boolean; integratedRpgV1?: boolean; integratedDepthPilot?: boolean; staminaCareer?: boolean; crownMastery?: boolean; a633Career?: boolean|2; elementTrainingV1?:boolean; equipmentMastery?:boolean; outfitStyles?:boolean; outfitPacing?:boolean; flatDrivePilot?:boolean; techniqueMastery?:boolean; athleteDevelopment?:boolean|2|3; economyPilot?:boolean; economyChallenger?:boolean; incremental3?:boolean; duplicateFocus?:boolean; cashCommission?:boolean; clubRevisit?:boolean; premiumJourney?:boolean|2|3; specializationRebuild?:boolean; equipmentJourney?:boolean; masteryJourney?:boolean; controlJourney?:boolean; visionLongTerm?:boolean|2|3|4|5|6|7 }> = {}) {
+    private readonly outcomes: Readonly<{ crownSeries?: boolean; liveChangeover?: boolean; signedTrial?: boolean; heroMasteryV1?: boolean; rivalPlacementV1?: boolean; racketChoiceV1?: boolean; integratedRpgV1?: boolean; integratedDepthPilot?: boolean; staminaCareer?: boolean; crownMastery?: boolean; a633Career?: boolean|2; elementTrainingV1?:boolean; equipmentMastery?:boolean; outfitStyles?:boolean; outfitPacing?:boolean; flatDrivePilot?:boolean; techniqueMastery?:boolean; athleteDevelopment?:boolean|2|3; economyPilot?:boolean; economyChallenger?:boolean; incremental3?:boolean; duplicateFocus?:boolean; cashCommission?:boolean; clubRevisit?:boolean; premiumJourney?:boolean|2|3; specializationRebuild?:boolean; equipmentJourney?:boolean; masteryJourney?:boolean; controlJourney?:boolean; visionLongTerm?:boolean|2|3|4|5|6|7; rankedRosterPolicy?:2 }> = {}) {
+    if(outcomes.rankedRosterPolicy!==undefined && (outcomes.rankedRosterPolicy!==2||outcomes.visionLongTerm!==7))throw new Error('Ranked roster policy requires exact Ranked Pro TEST');
     if(outcomes.visionLongTerm&&!(outcomes.premiumJourney===3&&outcomes.controlJourney&&outcomes.a633Career===2&&!outcomes.masteryJourney&&!outcomes.specializationRebuild&&!outcomes.equipmentJourney&&!outcomes.duplicateFocus&&!outcomes.cashCommission))throw new Error("Long Term requires exact Vision Control TEST");
     if(outcomes.controlJourney&&!outcomes.masteryJourney&&!((outcomes.premiumJourney===2&&outcomes.cashCommission||outcomes.premiumJourney===3&&!outcomes.cashCommission)&&outcomes.a633Career===2&&!outcomes.equipmentJourney&&!outcomes.specializationRebuild&&!outcomes.duplicateFocus&&outcomes.clubRevisit&&outcomes.incremental3&&outcomes.economyPilot&&!outcomes.economyChallenger))throw new Error("Control Journey requires exact Mastery or no-Focus Sporting TEST");
     if(outcomes.masteryJourney&&!(outcomes.premiumJourney===2&&outcomes.a633Career===2&&outcomes.equipmentJourney&&outcomes.specializationRebuild&&outcomes.duplicateFocus&&outcomes.cashCommission))throw new Error("Mastery Journey requires exact TESTs");
@@ -675,10 +676,10 @@ export class CandidateCareer {
     const depthPilot = integrated && this.outcomes.integratedDepthPilot === true;
     const heroMastery = this.strictLive && this.outcomes.heroMasteryV1 && !this.outcomes.liveChangeover && !integrated;
     const opponent = this.strictLive && this.outcomes.rivalPlacementV1 && !this.outcomes.liveChangeover && !heroMastery && !integrated;
-    let save = !ext ? nextSave(progressed, action, snapshot.row.rev + 1, heroMastery, opponent, integrated, depthPilot, this.staminaPilot, this.a633Pilot,this.elementTrainingPilot,Boolean(this.developmentPilot))
+    let save = !ext ? nextSave(progressed, action, snapshot.row.rev + 1, heroMastery, opponent, integrated, depthPilot, this.staminaPilot, this.a633Pilot,this.elementTrainingPilot,Boolean(this.developmentPilot),this.outcomes.rankedRosterPolicy)
       : action.type === 'ext' ? ext.act(ext.reconcile(progressed), action.op)
       : action.type === 'advance' ? (before.delta.draft ? null : this.advanced(before, action.now))
-      : nextSave(progressed, action, snapshot.row.rev + 1, heroMastery, opponent, integrated, depthPilot, this.staminaPilot, this.a633Pilot,this.elementTrainingPilot,Boolean(this.developmentPilot));
+      : nextSave(progressed, action, snapshot.row.rev + 1, heroMastery, opponent, integrated, depthPilot, this.staminaPilot, this.a633Pilot,this.elementTrainingPilot,Boolean(this.developmentPilot),this.outcomes.rankedRosterPolicy);
     if (!save || save === before || canonicalJson(save.delta.worldCourtHistoryV1??null)!==canonicalJson(before.delta.worldCourtHistoryV1??null)) return { status: 'rejected' };
     if (ext) save = ext.reconcile(save);
     try {

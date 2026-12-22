@@ -615,3 +615,10 @@ it('Vision Long-Term only extends the exact chest-only Vision Control TEST',()=>
  expect(()=>localCareerUrl({...opts,cashCommission:true})).toThrow();
  expect(localCareerUrl({...opts,visionLongTerm:false}).searchParams.has('visionLongTerm1')).toBe(false);
 });
+
+it('Premium Sporting 4 requires exact marker7 and emits its own explicit opt-in',()=>{
+ const opts={profile:'full',unifiedAlpha:true,premiumJourney:3,clubRevisit:true,economyPilot:true,incremental3:true,unifiedA633:true,unifiedA633V2:true,assistedManual:true,visionControlJourney:true,visionLongTerm:7};
+ expect(localCareerUrl(opts).searchParams.has('premiumSport41')).toBe(false);
+ expect(localCareerUrl({...opts,premiumSport4:true}).searchParams.get('premiumSport41')).toBe('1');
+ expect(()=>localCareerUrl({...opts,visionLongTerm:6,premiumSport4:true})).toThrow();
+});

@@ -7,3 +7,6 @@ export const longTermEnabled = (q: URLSearchParams) =>
   longTermRequested(q) && q.getAll(LONG_TERM_FLAG).length === 1 &&
   q.get('premiumJourney1') === '3' && q.get('premiumVisionControl1') === '1' &&
   q.get('assistedManual1') === '1' && !q.has('longTermRpg1');
+
+/** Explicit local successor only; the previously sealed Ranked Pro profile remains separate. */
+export const premiumSport4Enabled = (q:URLSearchParams) => longTermEnabled(q) && q.get(LONG_TERM_FLAG)==='7' && q.getAll('premiumSport41').length===1 && q.get('premiumSport41')==='1';

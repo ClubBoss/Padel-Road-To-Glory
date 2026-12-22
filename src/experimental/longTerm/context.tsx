@@ -3,6 +3,7 @@ import type { CandidateSave } from '../liveSettlement/candidateSave';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { worldEvidence } from './worldLedger';
 export { worldEvidence } from './worldLedger';
+import {premiumSport4Enabled} from './flag';
 import {kitView,type KitView} from './kitView';
 import { teamRating } from './playerRating';
 import {actualWorldRanking,type ActualWorldRanking} from './actualWorldRanking';
@@ -37,7 +38,8 @@ export function useLongTermWorld(enabled: boolean, db: string, save: CandidateSa
   const miniLast=mini?.completed.at(-1)?.legs.at(-1)?.matchId,cupLast=cup?.completed.at(-1)?.legs.at(-1)?.matchId;
   const actualRank=useMemo(()=>actualCompetitionWorld&&id?actualWorldRanking(mini,cup,id):undefined,[actualCompetitionWorld,id,miniCount,cupCount,miniLast,cupLast]);
   const weekSets=durable?(save?.worldJournalV1?.ordinary.length??0)%WEEK_SETS:legacy&&d?(d.matchSeq-legacy.startSeq)%WEEK_SETS:0;
-  const kit=useMemo(()=>save?.visionLongTermV1===7&&crowned?kitView(d?.archive):undefined,[save?.visionLongTermV1,crowned,d?.archive]);
+  const premium4=typeof location!=='undefined'&&premiumSport4Enabled(new URLSearchParams(location.search));
+  const kit=useMemo(()=>premium4&&save?.visionLongTermV1===7&&crowned?kitView(d?.archive):undefined,[premium4,save?.visionLongTermV1,crowned,d?.archive]);
   return enabled?{active:true,...(kit?{kit}:{}),...((save?.visionLongTermV1===5||save?.visionLongTermV1===6||save?.visionLongTermV1===7)?{rankedCompetition:true as const}:{}),...(durable?{durableWorld:true as const}:{}),...(actualCompetitionWorld?{actualCompetitionWorld:true as const,...(actualRank?{actualRank}:{})}:{}),rating,...(inc?.bonusEffort?{effort:inc.bonusEffort}:{}),crowned,
     ...(!actualCompetitionWorld&&crowned&&!journal?{worldUnavailable:true as const}:{}),weekSets,...(world?{world}:{})}:undefined;
 }
