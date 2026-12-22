@@ -140,3 +140,31 @@
   .x2[data-alpha-art] .wf-inspect-art,
   .x2[data-alpha-art] .wf-inspect-art .alpha-item-frame {inline-size:54px;block-size:54px}
 }
+
+/* Keep the actual XP and style facts independently readable at EN320/RU393;
+   old flex min-width allowed the longer style summary to overlap the XP label. */
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .mega-playing-bar {
+  display:grid !important;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  min-inline-size:0;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .mega-playing-bar [data-testid="saved-athlete-cadence"] {
+  min-inline-size:0;
+  max-inline-size:100%;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .mega-playing-bar [data-testid="saved-athlete-cadence"] > span {
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .mega-playing-bar [data-testid="wx-playing-profile"] {
+  min-inline-size:0;
+  max-inline-size:100%;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .mega-playing-bar [data-testid="wx-playing-profile"] > summary {
+  inline-size:100%;
+  white-space:normal !important;
+  overflow-wrap:anywhere;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .mega-playing-bar [data-testid="wx-playing-profile"][open] {
+  grid-column:1/-1;
+}
