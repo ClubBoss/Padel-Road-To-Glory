@@ -1,3 +1,4 @@
+import { OrdinaryKitComparison } from './OrdinaryKitComparison';
 import { Award, Check } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { archiveModel, archiveTier, type ArchiveLoadout, type ArchiveTier } from '../bplus/archive';
@@ -69,6 +70,7 @@ export function AlphaOutfitFitting({state,tier,ru,t,disabled,confirm}: {
     </button>}
     {request && !saved && checked && <div className="x2-list" data-testid="alpha-outfit-preview" role="region"
       aria-label={t('Clothing changes only','Меняется только одежда')}>
+      <OrdinaryKitComparison preview={checked} ru={ru} t={t} />
       <ul className="x2-small">{outfit.slots.map(({slot})=><li key={slot}>
         {SLOT[lang][slot]} · {archiveModelName(t,checked.after[slot]!,true)}</li>)}</ul>
       <button type="button" className="x2-btn" style={{minHeight:44}} data-testid="alpha-outfit-confirm"

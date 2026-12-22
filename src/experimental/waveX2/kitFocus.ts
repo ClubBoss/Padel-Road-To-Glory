@@ -1,6 +1,6 @@
 import { ARCHIVE_SLOTS, archiveModel, type ArchiveLoadout } from '../bplus/archive';
 import { DELTA_AXES, type DeltaState } from '../w19/deltaEngine';
-import { gearValue } from './gearCompare';
+import { gearValue, ordinaryKitBonus } from './gearCompare';
 import { createKitFitting, kitFittingPreview, kitFittingSlots, type KitFitting } from './kitFitting';
 
 export type KitAxis = typeof DELTA_AXES[number];
@@ -33,13 +33,14 @@ export function focusKitFitting(state: DeltaState, axis: KitAxis, selected?: Kit
   if (!archive || (selected && !kitFittingPreview(state,selected))) return;
   const changes: ArchiveLoadout = { ...selected?.changes };
   let added = false;
+  const currentKit = () => ({...archive.equipped,...changes});
   for (const { slot, models } of kitFittingSlots(state)) {
     if (changes[slot]) continue;
     const worn = archive.equipped[slot];
-    const base = worn ? archiveModel(worn).bonus[axis] : 0;
+    const base = archive.equipmentMastery === 1 ? ordinaryKitBonus(archive,currentKit())[axis] : worn ? archiveModel(worn).bonus[axis] : 0;
     let best: Id | undefined, bestValue = base;
     for (const id of models) {
-      const value = archiveModel(id).bonus[axis];
+      const value = archive.equipmentMastery === 1 ? ordinaryKitBonus(archive,{...currentKit(),[slot]:id})[axis] : archiveModel(id).bonus[axis];
       if (value > bestValue + 1e-9) { best = id as Id; bestValue = value; }
     }
     if (best) { changes[slot] = best; added = true; }

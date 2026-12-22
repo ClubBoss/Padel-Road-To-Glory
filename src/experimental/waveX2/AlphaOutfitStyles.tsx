@@ -1,3 +1,4 @@
+import { OrdinaryKitComparison } from './OrdinaryKitComparison';
 import { Award, Check, Sparkles } from 'lucide-react';
 import { OutfitStyleVisualRow } from '../rewardExperience/OutfitVisualCards';
 import { useRef, useState } from 'react';
@@ -81,6 +82,7 @@ export function AlphaOutfitStyles({state,tier,t,ru,disabled,confirm}:{
       </article>;
     })}
     {request&&!saved&&preview&&<div className="x2-inset" data-testid="alpha-style-preview">
+      <OrdinaryKitComparison preview={preview} ru={ru} t={t} />
       <strong>{styleName(request.style.id,t)}</strong>
       <ul className="x2-small">{Object.entries(request.fitting.changes).map(([slot,id])=><li key={slot}>{archiveModelName(t,id,true)}</li>)}</ul>
       <button type="button" className="x2-btn" style={{minHeight:44}} data-testid="alpha-style-confirm"

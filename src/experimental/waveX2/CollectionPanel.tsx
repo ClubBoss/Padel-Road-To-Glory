@@ -53,10 +53,10 @@ function ownedCollectionAlternative(state:DeltaState, wanted:ModelId) {
       target.tier > archiveTier(state.cleared) || archive.owned.includes(wanted) ||
       (target.slot === 'racket' && archive.racketChoiceV1)) return;
   const interested = DELTA_AXES.reduce((axis,other) => target.bonus[other] > target.bonus[axis] ? other : axis);
-  if (compareToEquipped(archive.equipped,wanted).deltas[interested] <= 0) return;
+  if (compareToEquipped(archive.equipped,wanted,archive).deltas[interested] <= 0) return;
   return archive.owned.flatMap(id => {
     if (archiveModel(id).slot !== target.slot) return [];
-    const comparison=compareToEquipped(archive.equipped,id);
+    const comparison=compareToEquipped(archive.equipped,id,archive);
     return comparison.verdict === 'starter' || comparison.verdict === 'upgrade'
       ? [{id,improvement:comparison.deltas[interested]}] : [];
   }).sort((a,b) => b.improvement - a.improvement || a.id.localeCompare(b.id))[0]?.id;
@@ -223,7 +223,8 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
           {setFit && <span className="x2-small" style={{ display:'block' }} data-testid="wx-col-set-fit">
             {setFit} · {t('if earned', 'если выпадет')}
           </span>}
-          {st !== 'equipped' && (equipped[m.slot] || missingCurrent) && <GearDeltaLine c={compareToEquipped(equipped, picked)} ru={ru} t={t} testId="wx-col-delta" compare />}
+          {state.archive?.equipmentMastery === 1 && st !== 'equipped' && (equipped[m.slot] || missingCurrent) && <span className="x2-small">{t('Eligible ordinary Live · whole kit change (including Merge & outfit)','Допустимый обычный Live · изменение комплекта (Merge и стиль)')}</span>}
+          {st !== 'equipped' && (equipped[m.slot] || missingCurrent) && <GearDeltaLine c={compareToEquipped(equipped, picked,state.archive)} ru={ru} t={t} testId="wx-col-delta" compare />}
           <span className="x2-small" style={{ display: 'block' }} data-testid="wx-col-art">
             {art ? t('Art: shared court look for this line, not unique to this model.', 'Картинка: общий вид на корте для линейки, не уникальна для модели.')
               : catalogArt ? t('Collection art · stats only on court.', 'Рисунок в коллекции · на корте меняются только характеристики.')

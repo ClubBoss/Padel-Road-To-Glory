@@ -1,6 +1,6 @@
 import { ARCHIVE_SLOTS, archiveBonus, archiveModel, equipArchiveModel, type ArchiveLoadout } from '../bplus/archive';
 import { DELTA_AXES, type DeltaState } from '../w19/deltaEngine';
-import { gearValue } from './gearCompare';
+import { gearValue, ordinaryKitBonus } from './gearCompare';
 
 type Id = Parameters<typeof archiveModel>[0];
 type Slot = typeof ARCHIVE_SLOTS[number];
@@ -70,7 +70,8 @@ export function kitFittingPreview(state: DeltaState, fitting: KitFitting) {
     for (const axis of DELTA_AXES) axes[axis] = gearValue(axes[axis]);
     return axes;
   };
-  return { after, before: round(fitting.worn), projected: round(after) };
+  return { after, before: round(fitting.worn), projected: round(after),
+    ...(state.archive?.equipmentMastery === 1 ? {ordinary:{before:ordinaryKitBonus(state.archive,fitting.worn),projected:ordinaryKitBonus(state.archive,after)}} : {}) };
 }
 
 /** Volatile comparison. Only enabled when the existing equip action can reverse every changed slot. */

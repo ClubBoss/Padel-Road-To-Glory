@@ -1,5 +1,7 @@
 import type { PrimaryAxisId } from '../../core/types';
-import { archiveModel, type ArchiveLoadout, type ArchiveSlot } from '../bplus/archive';
+import { archiveBonus, archiveModel, type ArchiveProgress, type ArchiveLoadout, type ArchiveSlot } from '../bplus/archive';
+import { masteryLoadoutBonus } from '../bplus/equipmentMastery';
+import { alphaOutfitBonus } from '../bplus/alphaOutfits';
 import { DELTA_AXES, type DeltaState } from '../w19/deltaEngine';
 
 type ModelId = Parameters<typeof archiveModel>[0];
@@ -20,15 +22,33 @@ export const gearValue = (value: number) => Number(value.toFixed(3));
 export type GearVerdict = 'equipped' | 'starter' | 'upgrade' | 'mixed' | 'equal' | 'weaker';
 export type GearComparison = { verdict: GearVerdict; deltas: Record<PrimaryAxisId, number>; current?: ModelId };
 
+/** Ordinary Live eligible equipment contribution, not full athlete attributes.
+ * Uses the same rounded Merge and outfit additions as the frozen Live setup.
+ * Quick and protected matches keep their original base equipment contribution. */
+export function ordinaryKitBonus(archive: ArchiveProgress | undefined, kit: ArchiveLoadout) {
+  const base = archiveBonus(kit);
+  if (archive?.equipmentMastery !== 1) return base;
+  const merge = masteryLoadoutBonus(archive, kit, id => archiveModel(id).bonus);
+  const style = archive.outfitStyles === 1
+    ? alphaOutfitBonus({owned: archive.owned, equipped:kit}) : {agility:0,control:0};
+  return {
+    power:(Math.round(base.power*100)+merge.power)/100,
+    agility:(Math.round(base.agility*100)+merge.agility+Math.round(style.agility*100))/100,
+    control:(Math.round(base.control*100)+merge.control+Math.round(style.control*100))/100,
+  };
+}
+
 /**
  * Read-only replacement comparison against the item equipped in the same slot.
  * Uses the same per-axis archive bonuses that archiveBonus sums; never a combined rating.
  */
-export function compareToEquipped(equipped: ArchiveLoadout, id: ModelId): GearComparison {
+export function compareToEquipped(equipped: ArchiveLoadout, id: ModelId, archive?: ArchiveProgress): GearComparison {
   const model = archiveModel(id);
   const current = equipped[model.slot];
+  const before = archive?.equipmentMastery === 1 ? ordinaryKitBonus(archive,equipped) : undefined;
+  const after = before ? ordinaryKitBonus(archive,{...equipped,[model.slot]:id}) : undefined;
   const deltas = Object.fromEntries(DELTA_AXES.map(a =>
-    [a, current === id ? 0 : gearValue(model.bonus[a] - (current ? archiveModel(current).bonus[a] : 0))])) as Record<PrimaryAxisId, number>;
+    [a, current === id ? 0 : gearValue(before && after ? after[a]-before[a] : model.bonus[a] - (current ? archiveModel(current).bonus[a] : 0))])) as Record<PrimaryAxisId, number>;
   if (current === id) return { verdict: 'equipped', deltas, current };
   if (!current) return { verdict: 'starter', deltas };
   const values = DELTA_AXES.map(a => deltas[a]);

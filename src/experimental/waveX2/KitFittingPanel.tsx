@@ -1,3 +1,4 @@
+import { OrdinaryKitComparison } from './OrdinaryKitComparison';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import './sportChoiceCards.css';
 import { KitIcon } from './PlaytestKit';
@@ -192,6 +193,7 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
           setRequest({kit:fitting,rival:target?.rival,mode:target?.mode});
         }} />}
       {preview && sameTarget && <div data-testid="wx-kit-fit-preview">
+        <OrdinaryKitComparison preview={preview} ru={ru} t={t} />
         {sportingCompare && request && warmupKey ? <div className="sport-choice" data-testid="wx-kit-fit-practice">
           <div data-testid={matchedRead?.key===warmupKey?'wx-kit-matched-contact':undefined}><SportingKitCards fitting={request.kit} ru={ru} t={t} matched={matchedRead?.key===warmupKey?matchedRead.results:undefined}
             onTry={(kit,button)=>{if(pending.current)return;warmupOpener.current=button;setWarmupSession({key:warmupKey,kit});}}/></div>

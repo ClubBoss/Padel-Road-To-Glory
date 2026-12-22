@@ -1,3 +1,4 @@
+import { OrdinaryKitComparison } from './OrdinaryKitComparison';
 import {useRef,useState} from 'react';
 import {archiveIdentityName,archiveModelName,archiveSeriesName} from '../bplus/ArchivePanels';
 import {describeAlphaRarityOutfits,type AlphaRarityOutfit} from '../bplus/alphaOutfits';
@@ -54,6 +55,7 @@ export function AlphaRarityOutfits({state,tier,t,ru,disabled,confirm}:{
       </details>;
     })}
     {request&&!saved&&preview&&<div className="x2-inset" data-testid="alpha-rarity-preview">
+      <OrdinaryKitComparison preview={preview} ru={ru} t={t} />
       <strong>{archiveIdentityName(t,request.outfit.rarity)}</strong>
       <ul className="x2-small">{Object.values(request.fit.changes).map(id=><li key={id}>{archiveModelName(t,id,true)}</li>)}</ul>
       <button type="button" className="x2-btn" style={{minHeight:44}} disabled={disabled||waiting||phase==='failed'}

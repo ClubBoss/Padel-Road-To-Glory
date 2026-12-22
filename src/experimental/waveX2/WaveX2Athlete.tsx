@@ -10,7 +10,7 @@ import { careerLifeEnabled } from '../livingCareer8/lifeModel';
 import { activeAlphaOutfitStyle } from '../bplus/alphaOutfits';
 import { outfitStyleLiveBonus } from '../liveSettlement/deltaAdapter';
 import { OutfitInsigniaShelf } from './AlphaOutfitStyles';
-import { masteryCopies, masteryLevel, masteryRate, masteryLoadoutBonus, MASTERY_ROMAN } from '../bplus/equipmentMastery';
+import { masteryCopies, masteryLevel, masteryRate, MASTERY_ROMAN } from '../bplus/equipmentMastery';
 import { GrowthComparison, growthComparison, growthComparisonScope } from './GrowthComparison';
 import type { AthleteKitColor } from './athleteDisplayName';
 import { focusKitFitting } from './kitFocus';
@@ -63,7 +63,7 @@ import { KitFittingPanel } from './KitFittingPanel';
 import type { KitFitting } from './kitFitting';
 import { StoryLink } from '../livingCareerV05/LivingCareerExtras';
 import { partnerChapter } from '../livingCareerV05/livingV05';
-import { AXIS_SHORT, SLOT, compareToEquipped, gearDeltaText, gearReviewSlotContext, gearValue, gearVerdictShort, signedGear } from './gearCompare';
+import { AXIS_SHORT, SLOT, compareToEquipped, ordinaryKitBonus, gearDeltaText, gearReviewSlotContext, gearValue, gearVerdictShort, signedGear } from './gearCompare';
 
 type ModelId = Parameters<typeof archiveModel>[0];
 export type RewardGearMatch = TrainingMatchTarget & { model: ModelId; mode: 'live' | 'quick'; focusComparison?: boolean };
@@ -693,12 +693,7 @@ export function WaveX2Athlete({
                   const level=copies?masteryLevel(copies.get(m.id)??0):undefined;
                   const rate=copies?masteryRate(copies.get(m.id)??0):0;
                   const wornLevel=copies&&equippedId?masteryLevel(copies.get(equippedId)??0):undefined;
-                  const ordinaryTotals=trialComparison ? [equipped,proposed].map(items=>{
-                    const base=archiveBonus(items);
-                    const plus=masteryLoadoutBonus(mastery,items,id=>archiveModel(id).bonus);
-                    return {power:Math.round(base.power*100)+plus.power,
-                      agility:Math.round(base.agility*100)+plus.agility,control:Math.round(base.control*100)+plus.control};
-                  }):undefined;
+                  const ordinaryTotals=trialComparison ? [equipped,proposed].map(items=>ordinaryKitBonus(mastery,items)):undefined;
                   const showWholeKit = clubhouse && detailedKitTotals && convergenceGearRanks && compareId === m.id && !state.draft;
                   const currentKit = showWholeKit ? archiveBonus(equipped) : undefined;
                   const comparedKit = showWholeKit ? archiveBonus({...equipped, [m.slot]: m.id}) : undefined;
@@ -747,10 +742,10 @@ export function WaveX2Athlete({
                         })}
                       </dl>
                       {ordinaryTotals&&<div className="x2-small" data-testid="wx-merge-compare">
-                        <strong>{t('Ordinary Live only: total worn kit bonuses','Только обычный Live: суммарные бонусы комплекта')}</strong>
+                        <strong>{t('Eligible ordinary Live: total kit bonuses (Merge and outfit)','Допустимый обычный Live: бонусы комплекта (Merge и стиль)')}</strong>
                         <p>{t('Worn','Надето')}{wornLevel?' · '+t('Level','Уровень')+' '+MASTERY_ROMAN[wornLevel-1]:''}
                         {' → '}{t('If equipped','Если надеть')}{level?' · '+t('Level','Уровень')+' '+MASTERY_ROMAN[level-1]:''}</p>
-                        <p>{DELTA_AXES.map(axis=>AXIS[lang][axis]+': '+(ordinaryTotals[0]![axis]/100).toLocaleString(lang)+' → '+(ordinaryTotals[1]![axis]/100).toLocaleString(lang)).join(' · ')}</p>
+                        <p>{DELTA_AXES.map(axis=>AXIS[lang][axis]+': '+(ordinaryTotals[0]![axis]).toLocaleString(lang)+' → '+(ordinaryTotals[1]![axis]).toLocaleString(lang)).join(' · ')}</p>
                         <p>{ordinaryTotals.every(x=>DELTA_AXES.every(axis=>x[axis]===ordinaryTotals[0]![axis]))
                           ? t('Same rounded totals. Keep your current kit if you prefer.','Одинаково после округления. Можно оставить текущий комплект.')
                           : t('Keep your current kit or equip this item. Quick and title sets use base gear.','Оставьте текущий комплект или наденьте этот предмет. В быстрых и титульных сетах действуют базовые бонусы.')}</p>

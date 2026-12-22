@@ -1,3 +1,4 @@
+import { OrdinaryKitComparison } from './OrdinaryKitComparison';
 import { useEffect, useRef, useState } from 'react';
 import { archiveIdentityName, archiveModelName, archiveSeriesName } from '../bplus/ArchivePanels';
 import { ARCHIVE_SLOTS, type ArchiveTier } from '../bplus/archive';
@@ -60,9 +61,10 @@ export function CollectionSetFitting({state,tier,grade,disabled,ru,t,confirm}: {
     </div>}
     {request && !saved && preview && <div className="x2-list" tabIndex={-1} ref={previewRef}
       data-testid="wx-col-fit-preview" role="region" aria-label={t('Owned set fitting','Примерка собранного набора')}>
+      <OrdinaryKitComparison preview={preview} ru={ru} t={t} />
       <strong>{archiveSeriesName(t,tier)} · {request.kind === 'basic' ? t('Basic set','Базовый набор') : archiveIdentityName(t,request.kind)}</strong>
-      <p className="x2-small">{t('Owned items only. Applying only changes what you wear; no extra set bonus.',
-        'Только свои предметы. Меняется только экипировка; отдельного бонуса за набор нет.')}</p>
+      <p className="x2-small">{t('Owned items only. Applying only changes what you wear; collection recognition itself adds no bonus.',
+        'Только свои предметы. Меняется только экипировка; сам знак коллекции не даёт бонуса.')}</p>
       <dl className="x2-small" style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:4}}>
         {DELTA_AXES.map(axis=><div key={axis}><dt>{AXIS[lang][axis]}</dt><dd>{preview.before[axis]} → {preview.projected[axis]}</dd></div>)}
       </dl>
