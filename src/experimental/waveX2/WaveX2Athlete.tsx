@@ -606,7 +606,7 @@ export function WaveX2Athlete({
         <>
           {premiumAthlete && <h2 className="freeze-gear-head">{t('Match kit','Комплект на матч')}</h2>}
           {experience && !premiumAthlete && <div className="freeze-gear-head"><strong>{t('Match kit','Комплект на матч')}</strong><small>{t('Choose a slot to compare','Выберите слот для сравнения')}</small></div>}
-          <section className={`x2-hero ${experience ? 'freeze-hero' : ''} ${isX3 ? 'is-x3-stage' : ''}`} data-testid="wx-paperdoll">
+          <section className={`x2-hero ${experience ? 'freeze-hero' : ''} ${isX3 ? 'is-x3-stage' : ''}`} data-testid="wx-paperdoll" data-club-stage={clubhouse ? Math.min(3, state.cleared) : undefined}>
             <div className="x2-hero-court" aria-hidden="true" />
             <div className="x2-hero-grid">
               <div className="x2-hero-col">{LEFT.map(slotTile)}</div>
@@ -1049,7 +1049,7 @@ export function WaveX2Athlete({
               return (
                 <div key={a} className={training ? "x2-axis-card club-selected-drill" : "x2-axis-card"}>
                   {training ? <>
-                    <div className={premiumAthlete ? "x6-stage em2-drill-stage" : "x6-stage"} data-athlete-kit-color={athleteKitColor}>
+                    <div className={premiumAthlete ? "x6-stage em2-drill-stage" : "x6-stage"} data-athlete-kit-color={athleteKitColor} data-club-stage={clubhouse ? Math.min(3, state.cleared) : undefined}>
                       <WaveX3AthleteHero equipped={equipped} pose="showcase" className="" testId="wx-drill-athlete" />
                       <div>
                         <span className="x2-eyebrow">{earthTraining ? ({power:t('Shot pace','Скорость удара'),agility:t('Court coverage','Движение по корту'),control:t('Shot placement','Точность удара')}[a]) : t('Permanent', 'Навык')}</span>

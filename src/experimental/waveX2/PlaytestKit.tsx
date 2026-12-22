@@ -6,6 +6,7 @@ import { mapNativeArchiveToEquipmentLoadout } from '../integratedMatch/contract'
 import { resolvePartnerPortrait } from '../waveX/waveXAssets';
 import { DUET_STARTER_KIT, duetCatalogKit } from '../duetVisualExcellence/kitArt';
 import { KitArtImg } from '../duetVisualExcellence/KitArtImg';
+import { visualWorldCatalogArt } from '../visualWorld/visualWorldAssets';
 
 export function partnerPortrait(id: string, playtest: boolean) {
   return playtest && id === 'partner_mateo'
@@ -42,6 +43,14 @@ export function KitIcon(props: KitProps & { catalogArt?: boolean; fallback?: Rea
     fallback={props.fallback ? <KitArtImg src={catalog} data-art="catalog" decoding="async" loading="lazy" fallback={props.fallback} />
       : <img src={catalog} alt="" data-art="catalog" decoding="async" />} />;
   const src = kitSource(props);
+  const vwCatalog = visualWorldCatalogArt(props.slot, props.id);
+  if (vwCatalog) {
+    const courtFallback = src
+      ? (props.fallback ? <KitArtImg src={src} data-art="court" decoding="async" loading="lazy" fallback={props.fallback} />
+        : <img src={src} alt="" data-art="court" />)
+      : props.fallback;
+    return <KitArtImg src={vwCatalog} alt="" data-art="visual-world-catalog" decoding="async" loading={props.fallback ? 'lazy' : undefined} fallback={courtFallback} />;
+  }
   if (src) return props.fallback ? <KitArtImg src={src} data-art="court" decoding="async" loading="lazy" fallback={props.fallback} />
     : <img src={src} alt="" data-art="court" />;
   const outline = props.slot === 'shoes'

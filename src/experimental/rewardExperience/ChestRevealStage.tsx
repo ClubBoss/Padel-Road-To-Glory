@@ -6,6 +6,7 @@ import { masteryDuplicateOutcome } from '../bplus/equipmentMastery';
 import type { DeltaState } from '../w19/deltaEngine';
 import { MergeOutcomeVisual } from './MergeOutcomeVisual';
 import type { T } from '../waveX2/waveX2Model';
+import { unifiedAlphaVisualWorldEnabled, visualWorldChestArt } from '../visualWorld/visualWorldAssets';
 
 const GRADE_RANK = { common: 1, rare: 2, epic: 3, legendary: 4 } as const;
 
@@ -100,32 +101,45 @@ function ReceiptStage({ receipt, archive, title, fresh, t, compact, externalSkip
     >
       <header className="rx-chest-head">
         <div className="rx-chest-emblem-wrap" aria-hidden="true">
-          <svg
-            className="rx-chest-svg"
-            viewBox="0 0 36 32"
-            fill="none"
-            shapeRendering="crispEdges"
-            focusable="false"
-          >
-            {/* Pixel-art athletic equipment case: lid rotates open on reveal */}
-            <g className="rx-chest-lid">
-              <rect x="4" y="6" width="28" height="8" fill="currentColor" opacity="0.22" />
-              <rect x="3" y="5" width="30" height="2" fill="currentColor" />
-              <rect x="3" y="7" width="2" height="7" fill="currentColor" />
-              <rect x="31" y="7" width="2" height="7" fill="currentColor" />
-              <rect x="5" y="7" width="26" height="5" fill="#17242a" />
-              <rect x="15" y="7" width="6" height="6" fill="currentColor" />
-              <rect x="17" y="9" width="2" height="2" fill="#0d1519" />
-            </g>
-            {/* Case body */}
-            <rect x="3" y="14" width="30" height="14" fill="#131e24" />
-            <rect x="3" y="14" width="30" height="2" fill="currentColor" opacity="0.85" />
-            <rect x="3" y="26" width="30" height="2" fill="currentColor" />
-            <rect x="3" y="14" width="2" height="14" fill="currentColor" />
-            <rect x="31" y="14" width="2" height="14" fill="currentColor" />
-            <rect x="8" y="18" width="20" height="5" fill="currentColor" opacity="0.16" />
-            <rect x="16" y="16" width="4" height="5" fill="currentColor" />
-          </svg>
+          {unifiedAlphaVisualWorldEnabled() ? (
+            <img
+              className="vw-chest-img"
+              src={visualWorldChestArt(grade, phase)}
+              alt=""
+              width={48}
+              height={48}
+              decoding="async"
+              draggable={false}
+              data-testid="vw-chest-art"
+            />
+          ) : (
+            <svg
+              className="rx-chest-svg"
+              viewBox="0 0 36 32"
+              fill="none"
+              shapeRendering="crispEdges"
+              focusable="false"
+            >
+              {/* Pixel-art athletic equipment case: lid rotates open on reveal */}
+              <g className="rx-chest-lid">
+                <rect x="4" y="6" width="28" height="8" fill="currentColor" opacity="0.22" />
+                <rect x="3" y="5" width="30" height="2" fill="currentColor" />
+                <rect x="3" y="7" width="2" height="7" fill="currentColor" />
+                <rect x="31" y="7" width="2" height="7" fill="currentColor" />
+                <rect x="5" y="7" width="26" height="5" fill="#17242a" />
+                <rect x="15" y="7" width="6" height="6" fill="currentColor" />
+                <rect x="17" y="9" width="2" height="2" fill="#0d1519" />
+              </g>
+              {/* Case body */}
+              <rect x="3" y="14" width="30" height="14" fill="#131e24" />
+              <rect x="3" y="14" width="30" height="2" fill="currentColor" opacity="0.85" />
+              <rect x="3" y="26" width="30" height="2" fill="currentColor" />
+              <rect x="3" y="14" width="2" height="14" fill="currentColor" />
+              <rect x="31" y="14" width="2" height="14" fill="currentColor" />
+              <rect x="8" y="18" width="20" height="5" fill="currentColor" opacity="0.16" />
+              <rect x="16" y="16" width="4" height="5" fill="currentColor" />
+            </svg>
+          )}
           {phase === 'revealed' && motion && <span className="rx-chest-burst" />}
         </div>
 

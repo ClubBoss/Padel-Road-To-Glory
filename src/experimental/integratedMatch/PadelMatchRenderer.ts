@@ -4,6 +4,8 @@ import { inBodyScreenEnvelope } from './bodyScreenEnvelope';
 import { splitFlightAtNet } from './flightDepth';
 import { serviceMarkerStrokes } from './readyServiceMarker';
 import { resolveVenueAtmosphere, serviceBoxCorners, type CourtVenueSpec } from './venueAtmosphere';
+import { renderVisualWorldCourtSurround } from '../visualWorld/courtVenueSurrounds';
+import { unifiedAlphaVisualWorldEnabled } from '../visualWorld/visualWorldAssets';
 import { castBankFromPack, castNameplateAccent, compactHeroNameplate, getCastTintedSprite, heroKitTint, resolveCastVisualProfile, type CastVisualProfile } from './castIdentity';
 import { resolveRegionalIdentity } from './regionalSprites';
 import {
@@ -299,8 +301,10 @@ export class PadelMatchRenderer {
       const sh = pack.courtImage.naturalHeight * cal.crop.height;
       ctx.drawImage(pack.courtImage, sx, sy, sw, sh, stage.x, stage.y, stage.width, stage.height);
 
-      if (venue?.frontierIndex === 1 && pack.regional) {
+      if (venue?.frontierIndex === 1 && (pack.regional || unifiedAlphaVisualWorldEnabled())) {
         this.renderRegionalClaySurround(ctx, stage, framing);
+      } else if (venue && (venue.frontierIndex === 2 || venue.frontierIndex === 3) && unifiedAlphaVisualWorldEnabled()) {
+        renderVisualWorldCourtSurround(ctx, stage, framing, venue.frontierIndex, options);
       }
 
       if (frame.visualMode === 'premium-v1') {

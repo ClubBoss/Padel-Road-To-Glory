@@ -16,6 +16,7 @@ import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
 import { titleProgress, venueName, type NextMatch, type T } from './waveX2Model';
 import './livingCareerProgress.css';
 import { MeetingLine } from '../livingWorld7/LivingWorld';
+import { EarnedTrophyCase } from '../visualWorld/EarnedTrophyCase';
 
 export function LivingCareerHeader({
   state,
@@ -154,6 +155,8 @@ export function LivingCareerLadder({ state, ru, t, chronicle = false, onOpenChap
   const showClubGoal = clubMap && typeof window !== 'undefined' && careerLifeEnabled(window.location);
   const progress = showClubGoal && state.cleared < FRONTIERS.length ? titleProgress(state) : undefined;
   return (
+    <>
+    {clubMap && <EarnedTrophyCase state={state} ru={ru} t={t} />}
     <section
       className={`x2-card lc-road${clubMap ? " mw2-club-map" : ""}`}
       data-testid="wx-trophy-ladder"
@@ -230,5 +233,6 @@ export function LivingCareerLadder({ state, ru, t, chronicle = false, onOpenChap
         </div>
       </div>}
     </section>
+    </>
   );
 }

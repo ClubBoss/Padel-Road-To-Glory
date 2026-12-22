@@ -2,6 +2,7 @@ import type { ArchiveLoadout, ArchiveSlot } from '../bplus/archive';
 import { mapNativeArchiveToEquipmentLoadout } from '../integratedMatch/contract';
 import { resolveEquipmentSlotArt } from '../waveX/waveXAssets';
 import { COMPLETE_NORA_PORTRAIT } from '../waveX2/completePortraits';
+import { VISUAL_WORLD_ARENA_PAIR_BUSTS } from '../visualWorld/visualWorldAssets';
 
 /**
  * Wave X.3 bounded pilot presentation assets.
@@ -77,8 +78,8 @@ export type X3PairArt =
   | ({ readonly kind: 'busts' } & ApprovedPairBusts)
   | { readonly kind: 'crest'; readonly initials: string; readonly hue: number };
 
-export function resolveX3PairArt(pairName: string, completePortraits = false, grandPortraits = false, floorsPortraits = false): X3PairArt {
-  const busts = BOUND_X3_PAIR_BUSTS[pairName] ?? (completePortraits ? COMPLETE_X3_PAIR_BUSTS[pairName] ?? (grandPortraits ? GRAND_PAIR_BUSTS[pairName] ?? (floorsPortraits ? FLOORS_PAIR_BUSTS[pairName] : undefined) : undefined) : undefined);
+export function resolveX3PairArt(pairName: string, completePortraits = false, grandPortraits = false, floorsPortraits = false, arenaPortraits = false): X3PairArt {
+  const busts = BOUND_X3_PAIR_BUSTS[pairName] ?? (completePortraits ? COMPLETE_X3_PAIR_BUSTS[pairName] ?? (grandPortraits ? GRAND_PAIR_BUSTS[pairName] ?? (floorsPortraits ? FLOORS_PAIR_BUSTS[pairName] ?? (arenaPortraits ? VISUAL_WORLD_ARENA_PAIR_BUSTS[pairName] : undefined) : undefined) : undefined) : undefined);
   if (busts && busts.a && busts.b) {
     return { kind: 'busts', ...busts };
   }

@@ -2,6 +2,7 @@ import { ResultCounterPreparation } from './ResultCounterPreparation';
 import { unifiedAlphaEnabled } from '../athleteMastery9/techniqueMasteryFlag';
 import { ChestRevealStage } from '../rewardExperience/ChestRevealStage';
 import { ResultHeroSpotlight } from '../artDirection/ClubhouseStageArt';
+import { unifiedAlphaVisualWorldEnabled, visualWorldClubTrophy } from '../visualWorld/visualWorldAssets';
 import { masteryDuplicateOutcome } from '../bplus/equipmentMastery';
 import { careerResultReaction } from './careerResultReaction';
 import { AthleteKitAccent } from './AthleteKitAccent';
@@ -813,6 +814,10 @@ export function LivingResult({
               {showRewardAccent && rewardMotion && <span className="living-result-earned-sparkle" aria-hidden="true"><Sparkles size={20} /></span>}
               <div className="living-result-heading">
                 {titleArt && titleFrontier ? <>
+                  {unifiedAlphaVisualWorldEnabled() && visualWorldClubTrophy(titleFrontier.index) && (
+                    <CareerArtImg className="vw-result-trophy" src={visualWorldClubTrophy(titleFrontier.index)!} alt="" width={52} height={52}
+                      data-testid="vw-result-earned-trophy" fallback={null} />
+                  )}
                   <CareerArtImg className="club-result-earned-crest" src={titleArt} alt="" width={36} height={36}
                     data-testid="wx-result-earned-club-emblem" fallback={<Sign size={19} aria-hidden="true" />} />
                   <div className="club-result-earned-title">
