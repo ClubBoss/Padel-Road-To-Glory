@@ -1,7 +1,8 @@
+import { ARCHIVE_MODELS, archiveTier, LEGENDARY_GUARANTEE, legendaryDryCases } from '../bplus/archive';
 import { activeAlphaOutfitStyle, describeAlphaOutfitStyles } from '../bplus/alphaOutfits';
 import { famePermille, globalOrdinal, movePrice, price, tierCap } from '../incrementalV02/economy';
 import { HOME_NAMES, mult } from '../incrementalV02/IncHomePanel';
-import { audienceCentsH, collectable, configOf, sponsorCentsH, uniqueMilestones, type IncState } from '../incrementalV02/state';
+import { audienceCentsH, collectable, configOf, sponsorCentsH, uniqueMilestones, wingQuote, type IncState } from '../incrementalV02/state';
 import {
   athleteLevel, availableSp, earnedSp, hasLongAthlete, LONG_ATHLETE_POINT_LEVELS, LONG_ATHLETE_THRESHOLDS, nextAthletePointXp, thresholds, type RpgState,
 } from '../../lib/legacies/progression';
@@ -10,6 +11,9 @@ import { DELTA_ARENA_EVENTS, nextIncomeRate, type DeltaState } from '../w19/delt
 import { ARENA_NAMES, livingArenaAvailable, titleProgress, venueName, type MatchChoice } from './waveX2Model';
 import { legacyRecords, selectable } from './careerLegacy';
 import { AXES, DEVELOPMENT_CAP } from '../v10c/development';
+import { PEAK_HOME_TIERS, PEAK_ROMAN, PEAK_TIER_EFFORT, peakMastery } from '../peakMastery/peakMastery';
+const PEAK_TIER_EFFORT_FROM = (tier: number) => PEAK_TIER_EFFORT[tier - 1] ?? 0;
+import { AXIS } from './waveX2Model';
 
 /** Isolated economy profiles only: every athletic axis is at the development cap, so trainer drills no longer
  * add rank and trainer levels only count toward the next home. Read from the persisted athlete; grants nothing. */
@@ -118,15 +122,55 @@ export function careerHorizon(state: DeltaState, rpg: RpgState | undefined, inc:
   // trainer level bought here, and the cost line uses the same price ladder as the Buy buttons.
   if (inc && c && inc.tier + 1 < c.maxTiers) {
     const plan = nextHomePlan(state, inc);
-    const peak = athleteAtPeak(state);
+    const peak = athleteAtPeak(state), pm = peakMastery(state, inc);
     goals.push({ id: 'next-home', term: 'season', route: 'home', have: plan.levels, need: plan.levelsNeeded,
       title: [`Move to ${HOME_NAMES.en[inc.tier + 1]}: trainer levels ${plan.levels}/${plan.levelsNeeded}`,
         `Переезд: ${HOME_NAMES.ru[inc.tier + 1]} — уровни тренажёров ${plan.levels}/${plan.levelsNeeded}`],
-      brings: withPeak(peak, plan.short > 0
+      brings: withPeak(peak, pm ? pm.homeCap : null, plan.short > 0
         ? [`${dollars(plan.short)} more to finish trainers and move; you earn ${money(plan.rate)}/h at home plus set purses · trainers then grow to Lv ${(inc.tier + 2) * c.levelsPerTier}`,
           `ещё ${dollars(plan.short)} на тренажёры и переезд; дом приносит ${money(plan.rate)}/ч плюс призовые за сеты · затем тренажёры до ур. ${(inc.tier + 2) * c.levelsPerTier}`]
         : [`your Cash and home bank cover the rest; trainers then grow to Lv ${(inc.tier + 2) * c.levelsPerTier}`,
           `денег и банка дома хватает на остаток; затем тренажёры до ур. ${(inc.tier + 2) * c.levelsPerTier}`]) });
+  }
+
+  // Career (3.0 TEST): the Peak Mastery tier closest to reach on a maxed attribute. Recognition only.
+  const pmGoal = inc ? peakMastery(state, inc) : null;
+  if (pmGoal) {
+    const open = pmGoal.axes.filter(x => x.capped && x.next !== null && !x.homeLimited && x.tier < pmGoal.homeCap)
+      .sort((x, y) => (x.next! - x.effort) - (y.next! - y.effort))[0];
+    if (open) {
+      const [en, ru] = [AXIS.en[open.axis], AXIS.ru[open.axis]];
+      const from = open.tier ? PEAK_TIER_EFFORT_FROM(open.tier) : 0;
+      goals.push({ id: `peak-${open.axis}-${open.tier + 1}`, term: 'career', route: 'home', have: open.effort, need: open.next!, from,
+        title: [`Peak Mastery: ${en} ${PEAK_ROMAN[open.tier]} (${open.effort}/${open.next})`, `Мастерство пика: ${ru} ${PEAK_ROMAN[open.tier]} (${open.effort}/${open.next})`],
+        brings: [`Home drills on a maxed attribute; trainer effort counts, rank stays ${DEVELOPMENT_CAP}. Recognition only.`,
+          `Занятия дома на максимальной характеристике; идут усилия тренажёров, ранг остаётся ${DEVELOPMENT_CAP}. Только признание.`] });
+    }
+  }
+
+  // Legacy (3.0 TEST): the next Legacy Wing at the completed final home, an optional use for late Cash.
+  const wing = inc ? wingQuote(inc) : null;
+  if (inc && wing !== null) {
+    const next = (inc.legacyWings ?? 0) + 1, cash = state.athlete.economy.cashCents + collectable(inc, state);
+    goals.push({ id: `legacy-wing-${next}`, term: 'legacy', route: 'home', have: Math.min(cash, wing), need: wing,
+      title: [`Build Legacy Wing ${next}: ${dollars(Math.min(cash, wing))}/${dollars(wing)}`, `Построить крыло наследия ${next}: ${dollars(Math.min(cash, wing))}/${dollars(wing)}`],
+      brings: [`raises Peak Mastery to tier ${PEAK_ROMAN[PEAK_HOME_TIERS + next - 1]} · optional, recognition only`,
+        `поднимает мастерство пика до уровня ${PEAK_ROMAN[PEAK_HOME_TIERS + next - 1]} · по желанию, только признание`] });
+  }
+
+  // Legacy (3.0 TEST): the Legendary guarantee at the highest case tier. Cases are bought with earned PP only.
+  const vault = state.archive;
+  if (vault?.incremental3V1 === 1) {
+    const tier = archiveTier(state.cleared);
+    const legendaries = ARCHIVE_MODELS.filter(m => m.tier === tier && m.grade === 'legendary');
+    const ownedLegendaries = legendaries.filter(m => vault.owned.includes(m.id)).length;
+    if (tier >= 3 && ownedLegendaries < legendaries.length) {
+      const dry = legendaryDryCases(vault, tier);
+      goals.push({ id: `legendary-${tier}-${ownedLegendaries}`, term: 'legacy', route: 'gear', have: dry, need: LEGENDARY_GUARANTEE,
+        title: [`Legendary guarantee: ${dry}/${LEGENDARY_GUARANTEE} tier ${tier} cases`, `Гарантия легендарной вещи: ${dry}/${LEGENDARY_GUARANTEE} кейсов уровня ${tier}`],
+        brings: [`case ${LEGENDARY_GUARANTEE} draws a Legendary you don't own · ${ownedLegendaries}/${legendaries.length} tier ${tier} Legendaries · earned PP only`,
+          `${LEGENDARY_GUARANTEE}-й кейс даст легендарную вещь, которой у вас нет · легендарных уровня ${tier}: ${ownedLegendaries}/${legendaries.length} · только заработанные PP`] });
+    }
   }
 
   // This season: the curated outfit closest to complete. Only a fully worn outfit adds its small Live bonus.
@@ -172,7 +216,9 @@ export function careerHorizon(state: DeltaState, rpg: RpgState | undefined, inc:
 }
 
 /** At peak, say plainly why trainers still matter: the next home, not the athlete's rank. */
-function withPeak(peak: boolean, line: readonly [string, string]): readonly [string, string] {
+function withPeak(peak: boolean, peakCap: number | null, line: readonly [string, string]): readonly [string, string] {
+  if (peakCap !== null && peakCap < 8) return [`Peak Mastery: this home reaches tier ${PEAK_ROMAN[peakCap - 1]}, the next reaches ${PEAK_ROMAN[peakCap]}; trainers speed up Peak drills · ${line[0]}`,
+    `Мастерство пика: этот дом даёт уровень ${PEAK_ROMAN[peakCap - 1]}, следующий — ${PEAK_ROMAN[peakCap]}; тренажёры ускоряют занятия пика · ${line[1]}`];
   return peak ? [`Athlete at peak (${DEVELOPMENT_CAP}/${DEVELOPMENT_CAP}/${DEVELOPMENT_CAP}): trainer levels now build the home, not rank · ${line[0]}`,
     `Атлет на пике (${DEVELOPMENT_CAP}/${DEVELOPMENT_CAP}/${DEVELOPMENT_CAP}): уровни тренажёров растят дом, а не ранг · ${line[1]}`] : line;
 }

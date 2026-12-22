@@ -37,10 +37,10 @@ import type { PrimaryAxisId } from '../../core/types';
 import { AXES, DEVELOPMENT_CAP, effortProgress, homeEffort, type EffortCurve } from '../v10c/development';
 import { incomeRate, type DeltaState } from '../w19/deltaEngine';
 import { pilotSponsorBonusCentsH } from '../economyPilot/rewards';
-import { archiveEconomyProfile, ECONOMY_CHALLENGER_CONFIG_ID, type EconomyProfile } from '../economyPilot/profileMarker';
+import { archiveEconomyProfile, ECONOMY_CHALLENGER_CONFIG_ID, INCREMENTAL3_CONFIG_ID, type EconomyProfile } from '../economyPilot/profileMarker';
 import {
   accrue, audienceRate, bankCapacity, bulkQuote, contentFans, CONTROL_160, CONTROL_160_V2, effortRequirement,
-  globalOrdinal, matchFans, movePrice, PHASE2, PHASE2_V2, PHASE2_ECONOMY_PILOT_V1, PHASE2_ECONOMY_CHALLENGER_V1, price, tierCap, titleFans, trainingBonus, TRACKS, yieldAt,
+  globalOrdinal, matchFans, movePrice, PHASE2, PHASE2_V2, PHASE2_ECONOMY_PILOT_V1, PHASE2_ECONOMY_CHALLENGER_V1, PHASE2_RPG_INCREMENTAL3_V1, LEGACY_WING_CENTS, wingCents, price, tierCap, titleFans, trainingBonus, TRACKS, yieldAt,
   type IncConfig, type Track,
 } from './economy';
 
@@ -54,12 +54,15 @@ export const INC_ECONOMY_PILOT_PIN = '084731e29ee13d' as const;
 export const INC_ECONOMY_CHALLENGER_CONFIG_ID = ECONOMY_CHALLENGER_CONFIG_ID;
 /** Pinned serialized challenger policy; changing any parameter requires a new config ID. */
 export const INC_ECONOMY_CHALLENGER_PIN = '116c1744c9b4c5' as const;
-export type IncConfigId = 'phase2-200' | 'control-160' | 'phase2-200-v2' | 'control-160-v2' | typeof INC_ECONOMY_PILOT_CONFIG_ID | typeof INC_ECONOMY_CHALLENGER_CONFIG_ID;
+export const INC_INCREMENTAL3_CONFIG_ID = INCREMENTAL3_CONFIG_ID;
+/** Pinned serialized 3.0 TEST policy; changing any parameter requires a new config ID. */
+export const INC_INCREMENTAL3_PIN = '1a9f38b548f270' as const;
+export type IncConfigId = 'phase2-200' | 'control-160' | 'phase2-200-v2' | 'control-160-v2' | typeof INC_ECONOMY_PILOT_CONFIG_ID | typeof INC_ECONOMY_CHALLENGER_CONFIG_ID | typeof INC_INCREMENTAL3_CONFIG_ID;
 /** The isolated economy profile a career's archive binds: ordinary, pilot or conservative challenger. */
 export const economyProfileOf = (d: DeltaState): EconomyProfile => archiveEconomyProfile(d.archive);
 const hasEconomyPilot = (d: DeltaState) => economyProfileOf(d) !== false;
 const incProfile = (s: Partial<IncState>): EconomyProfile =>
-  s.configId === INC_ECONOMY_CHALLENGER_CONFIG_ID ? 'challenger' : s.configId === INC_ECONOMY_PILOT_CONFIG_ID;
+  s.configId === INC_INCREMENTAL3_CONFIG_ID ? 'rpg3' : s.configId === INC_ECONOMY_CHALLENGER_CONFIG_ID ? 'challenger' : s.configId === INC_ECONOMY_PILOT_CONFIG_ID;
 const isPilotRate = (rate: unknown) => typeof rate === 'number' && Number.isSafeInteger(rate) &&
   rate >= 0 && rate <= 12000 && rate % 1200 === 0;
 
@@ -72,12 +75,13 @@ export const CONFIG_REGISTRY: Readonly<Record<IncConfigId, IncConfig>> = Object.
   'control-160-v2': CONTROL_160_V2,
   [INC_ECONOMY_PILOT_CONFIG_ID]: PHASE2_ECONOMY_PILOT_V1,
   [INC_ECONOMY_CHALLENGER_CONFIG_ID]: PHASE2_ECONOMY_CHALLENGER_V1,
+  [INC_INCREMENTAL3_CONFIG_ID]: PHASE2_RPG_INCREMENTAL3_V1,
 });
 
 export function configIdFor(l: IncLadder, version: IncVersion = INC_VERSION, economyPilot: EconomyProfile = false): IncConfigId {
   if (economyPilot) {
     if (l !== 'phase2-200' || version !== INC_VERSION_V2) throw new Error('Economy Pilot needs the dedicated 200-level v2 configuration');
-    return economyPilot === 'challenger' ? INC_ECONOMY_CHALLENGER_CONFIG_ID : INC_ECONOMY_PILOT_CONFIG_ID;
+    return economyPilot === 'rpg3' ? INC_INCREMENTAL3_CONFIG_ID : economyPilot === 'challenger' ? INC_ECONOMY_CHALLENGER_CONFIG_ID : INC_ECONOMY_PILOT_CONFIG_ID;
   }
   return version === INC_VERSION_V2 ? (l === 'control-160' ? 'control-160-v2' : 'phase2-200-v2') : l;
 }
@@ -98,6 +102,7 @@ export const CURRENT_PINS: Readonly<Record<IncConfigId, string>> = Object.freeze
   'control-160-v2': digestOf(CONTROL_160_V2),
   [INC_ECONOMY_PILOT_CONFIG_ID]: INC_ECONOMY_PILOT_PIN,
   [INC_ECONOMY_CHALLENGER_CONFIG_ID]: INC_ECONOMY_CHALLENGER_PIN,
+  [INC_INCREMENTAL3_CONFIG_ID]: INC_INCREMENTAL3_PIN,
 });
 
 export function incompatibleInc(raw: unknown, supportedVersion: IncVersion = INC_VERSION, economyPilot: EconomyProfile = false): boolean {
@@ -127,6 +132,7 @@ export type IncGain =
   | { kind: 'match'; fans: number }
   | { kind: 'buy'; track: Track; count: number; cost: number; level: number }
   | { kind: 'move'; tier: number; cost: number }
+  | { kind: 'wing'; wing: number; cost: number }
   | { kind: 'collect'; cents: number }
   | { kind: 'recovered'; refundCents: number; levelsKept: boolean };
 
@@ -151,6 +157,8 @@ export interface IncState {
   bonusEffort: Record<'power' | 'agility' | 'control' | 'endurance', number>;
   last: IncGain | null;
   recovered?: number;
+  /** 3.0 TEST only: Legacy Wings built at the completed final home (1 or 2). */
+  legacyWings?: number;
 }
 
 /** A damaged block kept beside the save for diagnosis; the newest three are kept (plus refund digest provenance). */
@@ -192,7 +200,14 @@ const int = (v: unknown, min = 0, max = Number.MAX_SAFE_INTEGER) => typeof v ===
 function pricedLevels(x: IncState, c: IncConfig): number | null {
   if (!int(x.tier, 0, c.maxTiers - 1) || !x.local ||
       !TRACKS.every(t => int(x.local[t], 0, tierCap(c, x.tier)))) return null;
-  return investedCents(c, x.tier, x.local);
+  if (!validWings(c, x.tier, x.local, x.legacyWings)) return null;
+  return investedCents(c, x.tier, x.local) + wingCents(x.legacyWings ?? 0);
+}
+/** Legacy Wings exist only in the 3.0 config, only at the final home with every trainer complete. */
+export function validWings(c: IncConfig, tier: number, local: Record<Track, number>, wings: unknown): boolean {
+  if (wings === undefined) return true;
+  return c.peakMasteryV1 === true && int(wings, 1, LEGACY_WING_CENTS.length) && tier === c.maxTiers - 1 &&
+    TRACKS.every(t => local[t] === tierCap(c, tier));
 }
 
 export function incompatibleIncHost(h: IncHost, version: IncVersion, economyPilot: EconomyProfile = false): boolean {
@@ -222,7 +237,7 @@ export function validInc(s: unknown, delta?: DeltaState, supportedVersion?: IncV
   if (!int(x.tier, 0, c.maxTiers - 1) || !x.local || !TRACKS.every(t => int(x.local[t], 0, tierCap(c, x.tier)))) return false;
   if (delta && (delta.athlete.economy.ledgerVersion ?? 1) !== ver) return false;
   if (ver === INC_VERSION_V2) {
-    if (x.spentCents !== investedCents(c, x.tier, x.local)) return false;
+    if (!validWings(c, x.tier, x.local, x.legacyWings) || x.spentCents !== investedCents(c, x.tier, x.local) + wingCents(x.legacyWings ?? 0)) return false;
     if (delta && (!validIncRefundAuthority(delta.athlete.economy) ||
         x.spentCents !== provableIncRefundableCents(delta.athlete.economy))) return false;
   }
@@ -367,12 +382,13 @@ function salvage(raw: unknown, delta: DeltaState, ladder: IncLadder, version: In
     const local = { ...zeroTracks() };
     for (const t of TRACKS) local[t] = loc![t] as number;
     const provable = useV2Authority ? provableIncRefundableCents(delta.athlete.economy) : null;
-    const cost = investedCents(c, x.tier as number, local);
+    const wings = validWings(c, x.tier as number, local, x.legacyWings) && int(x.legacyWings, 1, LEGACY_WING_CENTS.length) ? x.legacyWings as number : 0;
+    const cost = investedCents(c, x.tier as number, local) + wingCents(wings);
     if (useV2Authority && provable !== cost) {
       return { inc, refundCents: 0, levelsKept: false, failClosed: true };
     }
     const legacySpend = int(x.spentCents) && x.spentCents! <= delta.athlete.economy.lifetimeSpentCents ? x.spentCents! : cost;
-    inc = { ...inc, tier: x.tier as number, local, spentCents: useV2Authority ? cost : legacySpend };
+    inc = { ...inc, tier: x.tier as number, local, spentCents: useV2Authority ? cost : legacySpend, ...(wings ? { legacyWings: wings } : {}) };
   } else if (useV2Authority) {
     // Durable v2 recovery authority (Atlas §47.381): NEVER trust raw corrupt spentCents or global lifetimeSpentCents.
     // Refund strictly the provable unrefunded V0.2 principal; fail closed if authoritative evidence is absent.
@@ -512,6 +528,7 @@ export function reconcile<H extends IncHost>(
 export type IncOp =
   | { op: 'buy'; track: Track; count: number | 'max'; rankProject?: HomeRankProject }
   | { op: 'move' }
+  | { op: 'wing' }
   | { op: 'content' }
   | { op: 'cancel-content' }
   | { op: 'collect' };
@@ -548,6 +565,11 @@ export function homeRankProject(state: DeltaState, inc: IncState, track: Primary
     trainer:trackLevel(inc, track), rank, effort, remaining, cash, cost:one.cost, keep, invest};
 }
 
+/** 3.0 TEST: the next Legacy Wing's price, or null when none can be built here. */
+export function wingQuote(s: IncState): number | null {
+  const c = configOf(s), next = s.legacyWings ?? 0;
+  return c.peakMasteryV1 && s.tier === c.maxTiers - 1 && allAtTierMax(s) && next < LEGACY_WING_CENTS.length ? LEGACY_WING_CENTS[next]! : null;
+}
 export function moveQuote(s: IncState): number | null {
   return allAtTierMax(s) ? movePrice(configOf(s), s.tier) : null;
 }
@@ -579,6 +601,14 @@ export function act<H extends IncHost>(h: H, o: IncOp, supportedVersion?: IncVer
       if (paid === d) return null;
       return { ...h, delta: paid, inc: { ...inc, tier: inc.tier + 1,
         local: { power: 0, agility: 0, control: 0, endurance: 0, computer: 0 }, spentCents: inc.spentCents + cost, last: { kind: 'move', tier: inc.tier + 1, cost } } };
+    }
+    case 'wing': {
+      const cost = wingQuote(inc);
+      if (d.draft || cost === null || cost > d.athlete.economy.cashCents) return null;
+      const wing = (inc.legacyWings ?? 0) + 1;
+      const paid = ledgerMove(d, cost, 'v02-wing-' + wing, 'inc-debit');
+      if (paid === d) return null;
+      return { ...h, delta: paid, inc: { ...inc, legacyWings: wing, spentCents: inc.spentCents + cost, last: { kind: 'wing', wing, cost } } };
     }
     case 'content':
       return inc.content || contentBlocked(h) ? null : { ...h, inc: { ...inc, content: { remainingMs: configOf(inc).contentMs } } };

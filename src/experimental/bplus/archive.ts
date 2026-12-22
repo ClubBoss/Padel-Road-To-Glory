@@ -51,7 +51,7 @@ export const archiveTier = (cleared: number) => ARCHIVE_TIERS[Math.min(cleared, 
 
 export type ArchiveRequest = { kind: 'sport' } | { kind: 'focus'; slot: ArchiveSlot };
 type CaseSource = ArchiveRequest | { kind: 'earned'; milestone: string };
-type Draw = { id: ModelId; duplicate: boolean; protection?: 'slot' | 'dry' | 'focus' | 'apparel' };
+type Draw = { id: ModelId; duplicate: boolean; protection?: 'slot' | 'dry' | 'focus' | 'apparel' | 'legendary' };
 export type ArchiveCase = CaseSource & {
   seq: number;
   tier: ArchiveTier;
@@ -72,6 +72,8 @@ export interface ArchiveProgress {
   economyPilotV1?: 1;
   /** Conservative economy challenger: set only with the pilot marker, on a fresh career. */
   economyChallengerV1?: 1;
+  /** RPG & Incremental 3.0 TEST: set only with the pilot marker, on a fresh career; never with the challenger mark. */
+  incremental3V1?: 1;
   economyPilotHistory?: EconomyPilotHistory;
   ppHalf: number;
   carryHalf: number;
@@ -118,6 +120,25 @@ function ordinaryGrade(tier: ArchiveTier, roll: number): ArchiveGrade {
   return roll < common + 20 ? 'epic' : 'legendary';
 }
 
+/** RPG & Incremental 3.0 TEST only: bought sport cases at a tier with Legendary models since that tier's last
+ * Legendary draw; the LEGENDARY_GUARANTEE-th one draws a Legendary not yet owned. Finite: six per tier. */
+export const LEGENDARY_GUARANTEE = 15;
+export function legendaryDryCases(p: ArchiveProgress, tier: ArchiveTier): number {
+  let dry = 0;
+  for (const c of p.cases) {
+    if (c.tier !== tier) continue;
+    if (c.draws.some(d => archiveModel(d.id).grade === 'legendary')) dry = 0;
+    else if (c.kind === 'sport') dry++;
+  }
+  return dry;
+}
+function legendaryGuarantee(p: ArchiveProgress, tier: ArchiveTier, source: CaseSource, grade: string, owned: ReadonlySet<ModelId>) {
+  if (p.incremental3V1 !== 1 || source.kind !== 'sport' || tier < 3 || grade === 'legendary' ||
+      legendaryDryCases(p, tier) < LEGENDARY_GUARANTEE - 1) return undefined;
+  const missing = ARCHIVE_MODELS.filter(model => model.tier === tier && model.grade === 'legendary' && !owned.has(model.id));
+  return missing.length ? missing : undefined;
+}
+
 function settleCase(p: ArchiveProgress, seed: number, source: CaseSource, tier: ArchiveTier, seq: number, cashRoom: number): ArchiveProgress {
   const caseId = source.kind === 'earned' ? source.milestone : 'purchase:' + (p.cases.length + 1);
   const rng = new Mulberry32Rng(`${seed}:archive-v1:${tier}:${caseId}`);
@@ -146,7 +167,11 @@ function settleCase(p: ArchiveProgress, seed: number, source: CaseSource, tier: 
     ? (['common', 'rare', 'epic'] as const)
       .filter(want => eligibleSets >= (want === 'epic' ? 125 : want === 'rare' ? 40 : 0))
       .map(unownedApparel).find(items => items.length > 0) : undefined;
-  if (wardrobeTarget?.length) {
+  const legendary = legendaryGuarantee(p, tier, source, grade, owned);
+  if (legendary) {
+    first = legendary[rng.nextInt(0, legendary.length)]!.id;
+    protection = 'legendary';
+  } else if (wardrobeTarget?.length) {
     if (!wardrobeTarget.some(model => model.id === natural)) {
       first = wardrobeTarget[rng.nextInt(0, wardrobeTarget.length)]!.id;
       protection = 'apparel';
@@ -256,12 +281,12 @@ export function initEquipmentMastery(s:DeltaState, outfitStyles = false, outfitP
 }
 
 /** Fresh, explicit pilot profile only. Never mutates an existing archive. */
-export function initEconomyPilot(s:DeltaState,challenger=false):DeltaState {
+export function initEconomyPilot(s:DeltaState,challenger:boolean|'rpg3'=false):DeltaState {
   const p=s.archive;
   return !p||p.mode!=='sport-stable'||p.equipmentMastery!==1||p.outfitStyles!==1||p.outfitPacing!==2||
     s.matchSeq!==0||s.txSeq!==0||p.revision!==0||s.draft||s.last||p.cases.length||p.economyPilotV1!==undefined||p.economyPilotHistory!==undefined||
-    Object.hasOwn(p,'economyChallengerV1')
-    ?s:{...s,archive:{...p,economyPilotV1:1,...(challenger?{economyChallengerV1:1 as const}:{}),economyPilotHistory:freshEconomyPilotHistory()}};
+    Object.hasOwn(p,'economyChallengerV1')||Object.hasOwn(p,'incremental3V1')
+    ?s:{...s,archive:{...p,economyPilotV1:1,...(challenger==='rpg3'?{incremental3V1:1 as const}:challenger?{economyChallengerV1:1 as const}:{}),economyPilotHistory:freshEconomyPilotHistory()}};
 }
 
 function nativeMilestones(s: DeltaState): Set<string> {
@@ -311,9 +336,11 @@ export function validArchive(s: DeltaState): boolean {
   if(mastery!==undefined){
     if(mastery!==1 || p.mode!=='sport-stable' || !isExpandedLedger(s.athlete.economy) || prov) return false;
     replay={...replay,equipmentMastery:1,...(p.outfitPacing === 2 ? {outfitPacing:2 as const}:{})};
+    if(p.incremental3V1===1) replay={...replay,incremental3V1:1};
   }
   if(p.economyPilotV1!==undefined&&(p.economyPilotV1!==1||p.outfitPacing!==2))return false;
   if(Object.hasOwn(p,'economyChallengerV1')&&(p.economyChallengerV1!==1||p.economyPilotV1!==1))return false;
+  if(Object.hasOwn(p,'incremental3V1')&&(p.incremental3V1!==1||p.economyPilotV1!==1||Object.hasOwn(p,'economyChallengerV1')))return false;
   if((p.economyPilotV1===1)!==(p.economyPilotHistory!==undefined))return false;
   const pilotCredits=p.economyPilotV1===1?readEconomyPilotCredits(s):undefined;
   if(p.economyPilotV1===1&&!pilotCredits)return false;

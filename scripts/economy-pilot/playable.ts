@@ -4,6 +4,8 @@
  * Unlike the offline shadow, actual purchased trainers, gear and redeemed PP
  * feed back into the next matched-policy sporting encounter.
  */
+import { wingQuote } from '../../src/experimental/incrementalV02/state';
+import { peakMastery } from '../../src/experimental/peakMastery/peakMastery';
 import assert from 'node:assert/strict';
 import { mkdirSync,writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -29,13 +31,13 @@ import type { EconomyProfile } from '../../src/experimental/economyPilot/profile
 export const careerOptions={integratedRpgV1:true,integratedDepthPilot:true,staminaCareer:true,crownMastery:true,equipmentMastery:true,outfitStyles:true,outfitPacing:true,techniqueMastery:true,athleteDevelopment:3 as const};
 /** false = ordinary, true = Premium Economy pilot, 'challenger' = conservative challenger profile. */
 export type Profile=EconomyProfile;
-export const newGame=(authority:MemoryAuthority,pilot:Profile)=>new CandidateCareer(authority,true,true,incExtension('phase2-200',2,pilot),true,false,{...careerOptions,economyPilot:Boolean(pilot),economyChallenger:pilot==='challenger'});
+export const newGame=(authority:MemoryAuthority,pilot:Profile)=>new CandidateCareer(authority,true,true,incExtension('phase2-200',2,pilot),true,false,{...careerOptions,economyPilot:Boolean(pilot),economyChallenger:pilot==='challenger',incremental3:pilot==='rpg3'});
 const AXES=['power','agility','control'] as const;
 const PLANS=['balanced','net_pressure','patient_defense'] as const;
 const total=(v:Record<string,number>)=>Object.values(v).reduce((a,b)=>a+b,0);
 export type SnapshotCallback=(save:IncSave,n:number,authority:MemoryAuthority)=>Promise<void>|void;
 
-export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=300,policy:TourPolicy='mixed',callback?:SnapshotCallback){
+export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=300,policy:TourPolicy='mixed',callback?:SnapshotCallback,marks:readonly number[]=[],share=.6){
  const ext=incExtension('phase2-200',2,pilot);
  let save=(await newGame(new MemoryAuthority(),pilot).open(seed)).save as IncSave;
  let attemptsInTour=0,tourStarts=0,drills=0,maxBank=0,passiveCollected=0,eligibleRpgXp=0;
@@ -48,7 +50,7 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
    let x=s;
    // 60% of all collected and match-earned Cash inclusive of actual prior home spend.
    // Deterministic lowest-level next trainer; no invented budget, no hidden non-home spend.
-   const budget=Math.floor((x.delta.athlete.economy.cashCents+x.inc!.spentCents)*.6)-x.inc!.spentCents;
+   const budget=Math.floor((x.delta.athlete.economy.cashCents+x.inc!.spentCents)*share)-x.inc!.spentCents;
    let remaining=budget;
    while(remaining>0){
      const inc=x.inc!,cfg=configOf(inc),cap=tierCap(cfg,inc.tier);
@@ -59,6 +61,10 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
        assert.equal(x.delta.athlete.economy.cashCents-next.delta.athlete.economy.cashCents,p);
        remaining-=p;x=next;
      }else{
+       // At the completed final home the 3.0 profile may build its optional Legacy Wings with the same budget.
+       const wing=wingQuote(inc);
+       if(wing!==null){if(wing>remaining)break;const next=ext.act(x,{op:'wing'}) as IncSave|null;assert(next,'legal quoted wing rejected');
+         assert.equal(x.delta.athlete.economy.cashCents-next.delta.athlete.economy.cashCents,wing);remaining-=wing;x=next;continue;}
        const p=movePrice(cfg,inc.tier);if(p===null||p>remaining)break;
        const next=ext.act(x,{op:'move'}) as IncSave|null;assert(next,'legal quoted move rejected');
        assert.equal(x.delta.athlete.economy.cashCents-next.delta.athlete.economy.cashCents,p);
@@ -119,7 +125,7 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
    assert.equal(save.rpg!.sets,n);
    assert(earnedSp(rpg)<=11,'no new SP');
    if(pilot)assert.equal(pilotQualifiedXp(d),eligibleRpgXp);
-   if(CHECKPOINTS.includes(n as typeof CHECKPOINTS[number])||n===horizon){
+   if(CHECKPOINTS.includes(n as typeof CHECKPOINTS[number])||marks.includes(n)||n===horizon){
      assert(validArchive(d),'archive failed replay');
      assert(validInc(save.inc,d,2),'inc failed validation');
      assert(save.inc!.bankCents<=passiveCapacity(save.inc!,d));
@@ -127,7 +133,7 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
      const row=await authority.adopt(CANDIDATE_SLOT,raw);
      const restored=await newGame(authority,pilot).open(seed);
      assert.equal(restored.row.payload,row.payload);assert.equal(restored.save.delta.matchSeq,n);
-     for(const other of [false,true,'challenger'] as Profile[])if(other!==pilot)await assert.rejects(newGame(authority,other).open(seed),'cross-profile loaded');
+     for(const other of [false,true,'challenger','rpg3'] as Profile[])if(other!==pilot)await assert.rejects(newGame(authority,other).open(seed),'cross-profile loaded');
      const late=pilot?pilotLateEntitledPP(d):0,elite=pilot?pilotEliteEntitledPP(d):0;
      assert(late+elite<=216);
      rows.push({seed,habit,pilot,policy,sets:n,wins:d.wins,clubs:d.cleared,medals:d.arenaMedals?.length??0,mastery:d.arenaMastery?.length??0,elite:d.tour?.eliteCompleted??{styles:0,mastery:0},
@@ -135,7 +141,7 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
        drills,bonusEffort:{...save.inc!.bonusEffort},bonusEffortTotal:total(save.inc!.bonusEffort),passiveCollected,maxBank,sponsor:sponsorCentsH(d),bonusSponsor:pilot?pilotSponsorBonusCentsH(d):0,audience:audienceCentsH(save.inc!),
        level:athleteLevel(rpg),points:earnedSp(rpg),eligibleRpgXp,eligibleSets:d.archive!.eligibleSets,pp:d.archive!.ppHalf/2,late,elitePP:elite,
        owned:d.archive!.owned.length,paidCases:d.archive!.cases.filter(c=>c.kind==='sport').length,mergeIIPlus:[...masteryCopies(d.archive!.cases).values()].filter(x=>masteryLevel(x)>1).length,
-       outfits:describeAlphaRarityOutfits(d.archive).filter(o=>o.collected).length,reload:true});
+       outfits:describeAlphaRarityOutfits(d.archive).filter(o=>o.collected).length,peak:peakMastery(d,save.inc)?.axes.map(x=>x.tier)??null,wings:save.inc!.legacyWings??0,legendaries:d.archive!.owned.filter(id=>archiveModel(id).grade==='legendary').length,reload:true});
      if(callback)await callback(save,n,authority);
    }else if(callback&&pilot){
      const award=pilotRewardForSet(d,n);

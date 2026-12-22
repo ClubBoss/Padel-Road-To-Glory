@@ -1,3 +1,5 @@
+import { PEAK_IDENTITY, PEAK_ROMAN, peakMastery } from '../peakMastery/peakMastery';
+import { AXIS } from './waveX2Model';
 import { ARCHIVE_GRADES, archiveModel } from '../bplus/archive';
 import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
@@ -92,6 +94,15 @@ export function careerMilestones(state: DeltaState, rpg: RpgState | undefined, i
   const rank = athleteRank(rpg).current;
   if (rank && rank.level > 1) list.push({ id: `rank-${rank.level}`, title: [`Rank: ${rank.name[0]}`, `Ранг: ${rank.name[1]}`],
     detail: [`Athlete level ${rank.level}+`, `уровень атлета ${rank.level}+`] });
+  // 3.0 TEST: the highest Peak Mastery tier reached on each maxed attribute, and the identity it names.
+  const pm = peakMastery(state, inc);
+  for (const x of pm?.axes ?? []) if (x.tier > 0) list.push({ id: `peak-${x.axis}-${x.tier}`,
+    title: [`Peak Mastery ${PEAK_ROMAN[x.tier - 1]}: ${AXIS.en[x.axis]}`, `Мастерство пика ${PEAK_ROMAN[x.tier - 1]}: ${AXIS.ru[x.axis]}`],
+    detail: [`${x.effort} trainer effort after the rank cap`, `усилий тренажёров на максимуме: ${x.effort}`] });
+  for (let w = 1; w <= (inc?.legacyWings ?? 0); w++) list.push({ id: `legacy-wing-${w}`,
+    title: [`Legacy Wing ${w} built`, `Крыло наследия ${w} построено`], detail: [`Peak Mastery up to tier ${8 + w === 9 ? 'IX' : 'X'}`, `мастерство пика до уровня ${8 + w === 9 ? 'IX' : 'X'}`] });
+  if (pm?.identity) list.push({ id: `identity-${pm.identity}`, title: PEAK_IDENTITY[pm.identity],
+    detail: ['named by your most mastered attribute', 'по самой освоенной характеристике'] });
   if (careerPhase(state, rpg) === 'legendary') list.push({ id: 'legend', title: ['Every development point earned', 'Все очки развития получены'] });
   return list;
 }

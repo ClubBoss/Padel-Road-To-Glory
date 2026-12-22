@@ -287,6 +287,17 @@ describe('exact local career artifact preview', () => {
     expect(run.stdout).toContain(url.href);
   });
 
+  it('launches RPG & Incremental 3.0 as its own isolated career',()=>{
+    const url=localCareerUrl({profile:'full',unifiedAlpha:true,economyPilot:true,incremental3:true,port:5946});
+    expect(url.searchParams.get('rpgIncremental3')).toBe('1');
+    expect(url.searchParams.has('premiumEconomyChallenger1')).toBe(false);
+    expect(()=>localCareerUrl({profile:'full',unifiedAlpha:true,economyPilot:true,economyChallenger:true,incremental3:true})).toThrow(/3.0/);
+    const run=cli(['--profile=full','--unified-rpg-incremental3','--preview',`--html-sha256=${exactHash}`]);
+    expect(run.status,run.stderr).toBe(0);
+    expect(run.stdout).toContain(url.href);
+    expect(run.stdout).toContain('RPG & Incremental 3.0 TEST');
+  });
+
   it('launches the conservative economy challenger as its own isolated career',()=>{
     const url=localCareerUrl({profile:'full',unifiedAlpha:true,economyPilot:true,economyChallenger:true,port:5945});
     expect(url.searchParams.get('premiumEconomyTest1')).toBe('1');

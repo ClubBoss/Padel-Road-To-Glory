@@ -1,3 +1,4 @@
+import { peakMastery } from '../peakMastery/peakMastery';
 import { resultCaseOpportunity,resultCaseCanonicalPreparation } from './resultCaseOpportunity';
 import { resultCounterTarget, resultCounterPractice } from './ResultCounterPreparation';
 import '../rewardExperience/rewardExperience.css';
@@ -2234,7 +2235,7 @@ export function WaveX2CareerView({
         </div>
       </header>
 
-      {contextualDrill && <HomeDrill comparePrograms={clubhouseV2} curve={incremental?.curve} nextTrainingUx={nextTrainingUx} completeRpg={completeRpg} rpg={convergence?.rpg} earthSeconds={earthRemaining === undefined ? undefined : Math.ceil(earthRemaining / 1000)}
+      {contextualDrill && <HomeDrill peak={peakMastery(state, incremental?.inc)} comparePrograms={clubhouseV2} curve={incremental?.curve} nextTrainingUx={nextTrainingUx} completeRpg={completeRpg} rpg={convergence?.rpg} earthSeconds={earthRemaining === undefined ? undefined : Math.ceil(earthRemaining / 1000)}
         state={state} ru={ru} t={t} open={drillOpen && !onReopen && tab === 'home' && !modal}
         disabled={disabled || Boolean(activeElement)} receipt={receipt} practiceReturn={declinePractice ?? (drillOpen && chosenDrillSelection.current &&
           developmentMatch?.mode === 'live' && developmentMatch.rival === chosenDrillSelection.current.rival

@@ -14,7 +14,7 @@ export function isIncOp(o: unknown): o is IncOp {
   const x = o as IncOp;
   if (!x || typeof x !== 'object') return false;
   if (x.op === 'buy') return (TRACKS as readonly string[]).includes(x.track) && (x.count === 'max' || (Number.isSafeInteger(x.count) && x.count >= 1));
-  return x.op === 'move' || x.op === 'content' || x.op === 'cancel-content' || x.op === 'collect';
+  return x.op === 'move' || x.op === 'wing' || x.op === 'content' || x.op === 'cancel-content' || x.op === 'collect';
 }
 
 /**
