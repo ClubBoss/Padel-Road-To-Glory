@@ -2,10 +2,11 @@ import type { PracticeEvent } from './simulation';
 
 const STALE_RALLY_CUES_ON_POINT_END = new Set([
   'floor', 'rearGlass', 'sideGlass', 'netTouch', 'lob', 'bandeja', 'partnerReturn', 'softAngle', 'netRush',
+  'appliedTechnique','smash','recovery','downgrade','whiff','swingOutOfReach','swingNotPlayable','takeover','manualReturn','manualLob','manualPressure',
 ]);
 
 const PRIOR_SHOT_CUES_CLEARED_ON_NEXT_STROKE = new Set([
-  'lob', 'bandeja', 'smash', 'partnerReturn',
+  'lob', 'bandeja', 'smash', 'partnerReturn','appliedTechnique',
 ]);
 
 /**

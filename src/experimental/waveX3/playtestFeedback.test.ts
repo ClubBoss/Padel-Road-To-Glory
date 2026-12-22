@@ -75,3 +75,20 @@ it('uses a learned decisive technique only from the exact frozen ordinary setup,
   expect(decisiveRallyContact(result,winner,hit,{...ctx,setup:{...setup,techniqueLoadoutV1:{...setup.techniqueLoadoutV1,active:[]}}})).toEqual({kind:'smash'});
   expect(decisiveRallyContact(result,winner,{...hit,technique:'patient_bandeja'},ctx)).toEqual({kind:'smash'});
 });
+
+it('names actual direct losing-side contacts, never a prior shot or a legal winning bounce',async()=>{
+ const {terminalErrorContact}=await import('./playtestFeedback');
+ const ctx={ordinary:true,execution:undefined,scale:'pair-relative' as const};
+ const losing={...terminal,kind:'unforced_error' as const,action:'smash' as const,team:'near' as const};
+ const shot={...stroke,action:'smash' as const,offGlass:false};
+ const lost={...result,winner:'far' as const,reason:'direct_wall' as const};
+ const contact=terminalErrorContact(lost,losing,shot,ctx);
+ expect(contact).toEqual({kind:'smash'});
+ expect(pointFeedback(lost,losing,undefined,{alex:'Alex'},'Mia & Leo',en,false,undefined,contact).detail).toBe('Alex · Smash · Wall or fence before bounce');
+ expect(pointFeedback(lost,losing,undefined,{alex:'Alex'},'Mia & Leo',ru,false,undefined,contact).detail).toBe('Alex · Смэш · В ограждение до отскока');
+ expect(terminalErrorContact({...lost,winner:'near'},losing,shot,ctx)).toBeUndefined();
+ expect(terminalErrorContact(lost,losing,{...shot,actor:'mia'},ctx)).toBeUndefined();
+ expect(terminalErrorContact(lost,losing,{...shot,action:'forehand'},ctx)).toBeUndefined();
+ expect(terminalErrorContact({...lost,reason:'service_fault'},losing,shot,ctx)).toBeUndefined();
+ expect(terminalErrorContact(lost,losing,shot,{...ctx,ordinary:false})).toBeUndefined();
+});

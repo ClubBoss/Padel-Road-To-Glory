@@ -45,3 +45,10 @@ describe('liveSignalClarity', () => {
     expect(suppressRedundantFloorAudio([floor, glass], 0, glass, false)).toBe(false);
   });
 });
+
+it('does not attribute a previously applied technique to the opponent reply or the terminal point',()=>{
+ const stroke:PracticeEvent={kind:'stroke',tick:30,actor:'mia',action:'forehand',x:-1,y:1,z:-6,reach:1.5,offGlass:false,speed:18,stretch:.3,incoming:15};
+ expect(shouldClearPriorShotCue('appliedTechnique',stroke)).toBe(true);
+ for(const cue of ['appliedTechnique','smash','recovery','downgrade','whiff','swingOutOfReach','manualPressure','takeover'])expect(terminalPointCue(cue,false)).toBeUndefined();
+ expect(terminalPointCue('recoveryWin',false)).toBe('recoveryWin');
+});
