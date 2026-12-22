@@ -36,7 +36,7 @@ import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { DELTA_ARENA_EVENTS, type DeltaState } from '../w19/deltaEngine';
 import type { WaveXRewardInfo } from '../waveX/WaveXCareerView';
 import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
-import { DUET_CLUB_EMBLEMS } from '../duetVisualExcellence/careerArt';
+import { DUET_CLUB_EMBLEMS, DUET_CUP_MEDALS } from '../duetVisualExcellence/careerArt';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { CourtContactReview } from '../waveX3/CourtContactReview';
 import { canReviewOrdinaryLivePoint, reviewClubLiveSet } from '../waveX3/LastSetReplay';
@@ -46,7 +46,7 @@ import { canReviewTitleFinalLivePoint } from '../livePractice/titleFinalCourt';
 import { setSportingDebriefLines } from '../livePractice/liveMatchReadout';
 import { ReceiptDraws } from './GearDecision';
 import { resultPpGain, setOutcome } from './economyCopy';
-import { firstDefeatNote } from './livingResultNote';
+import { arenaResultRecognition, firstDefeatNote } from './livingResultNote';
 import type { ResultTrainerInvestment } from './resultTrainerInvestment';
 import { receiptAction } from './resultReceipt';
 import { needsSharedReceiptScroll } from './receiptAccess';
@@ -402,10 +402,18 @@ export function LivingResult({
   const firstCareerWin = Boolean(playedVenue?.index === 0 && reward.won && state.wins === 1 &&
     earned?.kind === 'earned' && earned.tier === 1 && earned.milestone === 'milestone:first-win' &&
     earned.draws.some(draw => !draw.duplicate && state.archive?.owned.includes(draw.id)));
-  const title = firstCareerWin ? t('First career win', 'Первая победа в карьере')
+  const arenaRecognition = clubhouse && exactSource && !problemText && unifiedAlphaVisualWorldEnabled()
+    ? arenaResultRecognition(state,reward,earned) : undefined;
+  const arenaName = arenaRecognition && ARENA_NAMES[ru ? 'ru' : 'en'][arenaRecognition.event];
+  const arenaTitle = arenaRecognition?.kind === 'elite-tour'
+    ? arenaRecognition.format === 'styles' ? t('Elite Styles tour completed','Элитный тур стилей пройден')
+      : t('Elite Mastery tour completed','Элитный тур мастерства пройден')
+    : arenaRecognition?.kind === 'arena-mastery' ? t(`${arenaName} mastery earned`,`Мастерство получено: ${arenaName}`)
+    : arenaRecognition?.kind === 'arena-medal' ? t(`${arenaName} medal earned`,`Медаль получена: ${arenaName}`) : undefined;
+  const title = arenaTitle ?? (firstCareerWin ? t('First career win', 'Первая победа в карьере')
     : importedLeg ? t('Title set won', 'Титульный сет выигран')
     : tone === 'milestone' ? (reward.arenaEvent ? t('Cup won', 'Кубок взят') : t('Title won', 'Титул взят'))
-    : reward.won ? t('Set won', 'Сет выигран') : t('Set lost', 'Сет проигран');
+    : reward.won ? t('Set won', 'Сет выигран') : t('Set lost', 'Сет проигран'));
   const Sign = tone === 'milestone' ? Trophy : reward.won ? Award : Shield;
   // Share the Career season crest only when this exact saved Live result
   // carries the earned club-title receipt for the venue actually played.
@@ -682,7 +690,7 @@ export function LivingResult({
   // Resize/text enlargement can make this footer taller than the sheet. Keep
   // the ordinary receipt and all original actions in one accessible flow then.
   const [skippedReward, setSkippedReward] = useState(false);
-  const showRewardAccent = Boolean(firstCareerWin || titleArt);
+  const showRewardAccent = Boolean(firstCareerWin || titleArt || arenaRecognition);
   const rewardMotion = Boolean(freshReward && !skippedReward && typeof window !== 'undefined' &&
     typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: no-preference)').matches);
   const adaptiveReceipt = Boolean(ordinaryPlayedFrontier && playedVenue);
@@ -819,7 +827,7 @@ export function LivingResult({
   );
   return (
     <div ref={dialog} onKeyDown={keyboardSafe ? keepFocus : undefined} className="x2-sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="x2-result-title">
-      <section ref={adaptiveReceipt ? receiptSheet : undefined} className={`x2-sheet is-${tone} x6 beta-result living-result`} data-testid="unified-result" data-premium2={premium2 || undefined} data-wave1-art={wave1Art || undefined} data-source={reward.source} data-outcome={tone} data-result-recognition={firstCareerWin ? 'first-win' : titleArt ? 'club-title' : undefined} data-club-result={clubhouse || undefined} data-alpha-art={typeof location !== 'undefined' &&
+      <section ref={adaptiveReceipt ? receiptSheet : undefined} className={`x2-sheet is-${tone} x6 beta-result living-result`} data-testid="unified-result" data-premium2={premium2 || undefined} data-wave1-art={wave1Art || undefined} data-source={reward.source} data-outcome={tone} data-result-recognition={arenaRecognition?.kind ?? (firstCareerWin ? 'first-win' : titleArt ? 'club-title' : undefined)} data-club-result={clubhouse || undefined} data-alpha-art={typeof location !== 'undefined' &&
         unifiedAlphaEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)) || undefined} data-receipt-adaptive={adaptiveReceipt || undefined} data-first-win-gear={prioritizeFirstWinGear || undefined}>
         <div className="living-result-main" ref={adaptiveReceipt ? receiptBody : undefined} {...(adaptiveReceipt && !accessibleSummary ? { tabIndex: -1 } : undefined)} {...(accessibleSummary && {
           'data-testid': 'next-result-summary',
@@ -829,7 +837,7 @@ export function LivingResult({
         })}>
           <Scorecard {...scorecardProps}>
             {clubhouse && <ResultHeroSpotlight tone={tone} />}
-            <header className="living-result-top" data-reward-accent={showRewardAccent ? (titleArt ? 'title' : 'first-win') : undefined}>
+            <header className="living-result-top" data-reward-accent={showRewardAccent ? (titleArt || arenaRecognition ? 'title' : 'first-win') : undefined}>
               {showRewardAccent && rewardMotion && <span className="living-result-earned-sparkle" aria-hidden="true"><Sparkles size={20} /></span>}
               <div className="living-result-heading">
                 {titleArt && titleFrontier ? <>
@@ -842,6 +850,17 @@ export function LivingResult({
                   <div className="club-result-earned-title">
                     <h2 id="x2-result-title" tabIndex={-1}>{title}</h2>
                     <small data-testid="wx-result-earned-club-name">{venueName(titleFrontier.name, ru)}</small>
+                  </div>
+                </> : arenaRecognition && arenaRecognition.kind !== 'elite-tour' ? <>
+                  <CareerArtImg className="club-result-earned-crest" src={DUET_CUP_MEDALS[arenaRecognition.event]}
+                    alt="" width={36} height={36} data-testid="wx-result-earned-cup-medal" fallback={<Sign size={19} aria-hidden="true"/>}/>
+                  <h2 id="x2-result-title" tabIndex={-1}>{title}</h2>
+                </> : arenaRecognition?.kind === 'elite-tour' ? <>
+                  <Sign size={19} aria-hidden="true"/>
+                  <div className="club-result-earned-title">
+                    <h2 id="x2-result-title" tabIndex={-1}>{title}</h2>
+                    <small>{t(`Completed: ${arenaRecognition.ordinal}`,`Пройдено: ${arenaRecognition.ordinal}`)}
+                      {arenaRecognition.masteryEarned && <> · {t(`${arenaName} mastery earned`,`Мастерство получено: ${arenaName}`)}</>}</small>
                   </div>
                 </> : <><Sign size={19} aria-hidden="true" /><h2 id="x2-result-title" tabIndex={-1}>{title}</h2></>}
               </div>
