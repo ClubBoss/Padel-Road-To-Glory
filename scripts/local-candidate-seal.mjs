@@ -9,6 +9,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 
+export const isLocalCandidateLaunchOption = option => /^(--port=\d{4,5}|--lang=(en|ru)|--a633-career|--closed-alpha|--flat-drive|--technique-mastery|--athlete-development|--long-athlete|--unified-closed-alpha|--unified-a633|--unified-premium-economy-test|--unified-premium-economy-challenger|--unified-rpg-incremental3)$/.test(option);
+
 function readTree(dir, prefix='') {
   const files=[];
   for(const name of readdirSync(dir).sort()) {
@@ -86,7 +88,7 @@ if(process.argv[1] && import.meta.url===pathToFileURL(resolve(process.argv[1])).
       const {count,htmlHash}=verifyCandidateSeal(dist,JSON.parse(readFileSync(manifest,'utf8')),identity);
       console.log(`Verified ${count} build files for ${identity.commit}.`);
       if(mode==='launch') {
-        if(options.some(x=>!/^(--port=\d{4,5}|--lang=(en|ru)|--a633-career|--closed-alpha|--flat-drive|--technique-mastery|--athlete-development|--long-athlete|--unified-closed-alpha|--unified-a633|--unified-premium-economy-test|--unified-premium-economy-challenger)$/.test(x)))throw Error('Only local port, language and explicit local A633 or Closed Alpha pilots are selectable.');
+        if(options.some(x=>!isLocalCandidateLaunchOption(x)))throw Error('Only local port, language and explicit local A633 or Closed Alpha pilots are selectable.');
         const child=spawn(process.execPath,[join(root,'scripts/local-career-profile.mjs'),'--profile=full',
           '--stamina-career','--career-mastery','--preview','--html-sha256='+htmlHash,...options],{cwd:root,stdio:'inherit'});
         child.on('error',error=>{console.error(error.message);process.exitCode=1;});

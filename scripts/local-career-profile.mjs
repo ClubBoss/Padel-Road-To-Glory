@@ -119,7 +119,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     }
     else throw new Error(`Unknown input: ${arg}`);
   }
-  if (options.closedAlpha && !explicitPort) options.port = options.incremental3 ? 5946 : options.economyChallenger ? 5945 : options.economyPilot ? 5943 : options.unifiedA633 ? 5941 : options.unifiedAlpha ? 5940 : options.longAthlete ? 5939 : options.athleteDevelopment ? 5938 : options.techniqueMastery ? 5937 : options.flatDrive ? 5936 : options.outfitPacing ? 5935 : options.outfitStyles ? 5934 : options.equipmentMastery ? 5933 : 5932;
+  if (options.closedAlpha && !explicitPort) options.port = options.incremental3 ? 5948 : options.economyChallenger ? 5945 : options.economyPilot ? 5943 : options.unifiedA633 ? 5941 : options.unifiedAlpha ? 5940 : options.longAthlete ? 5939 : options.athleteDevelopment ? 5938 : options.techniqueMastery ? 5937 : options.flatDrive ? 5936 : options.outfitPacing ? 5935 : options.outfitStyles ? 5934 : options.equipmentMastery ? 5933 : 5932;
   const url = localCareerUrl(options);
   if (options.staminaCareer && !preview) throw new Error('--stamina-career requires --preview');
   if (preview) {

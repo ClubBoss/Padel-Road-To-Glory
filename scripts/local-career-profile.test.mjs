@@ -288,7 +288,7 @@ describe('exact local career artifact preview', () => {
   });
 
   it('launches RPG & Incremental 3.0 as its own isolated career',()=>{
-    const url=localCareerUrl({profile:'full',unifiedAlpha:true,economyPilot:true,incremental3:true,port:5946});
+    const url=localCareerUrl({profile:'full',unifiedAlpha:true,economyPilot:true,incremental3:true,port:5948});
     expect(url.searchParams.get('rpgIncremental3')).toBe('1');
     expect(url.searchParams.has('premiumEconomyChallenger1')).toBe(false);
     expect(()=>localCareerUrl({profile:'full',unifiedAlpha:true,economyPilot:true,economyChallenger:true,incremental3:true})).toThrow(/3.0/);

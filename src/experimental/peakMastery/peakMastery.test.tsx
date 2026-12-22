@@ -1,3 +1,4 @@
+import type { ArchiveCase } from '../bplus/archive';
 import { expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { incExtension } from '../incrementalV02/extension';
@@ -142,4 +143,25 @@ it('offers Legacy Wings only at the completed final home of 3.0, as a Horizon go
   expect(careerMilestones(o.save.delta,o.save.rpg,{...done,legacyWings:1}).map(m=>m.id)).toContain('legacy-wing-1');
   const c=await open('challenger');
   expect(wingQuote({...c.inc,tier:7,local:full})).toBeNull();
+});
+
+it('reports the actual tier dry-counter rule without promising a new Legendary on a natural duplicate',async()=>{
+  const { legendaryDryCases, LEGENDARY_GUARANTEE }=await import('../bplus/archive');
+  const o=await open('rpg3');
+  // Controlled readout fixture, not a constructed career reward or valid save.
+  const dry=Array.from({length:LEGENDARY_GUARANTEE-1},(_,i):ArchiveCase=>({
+    kind:'sport',seq:i+1,tier:4,draws:[{id:'4:shoes:common',duplicate:i>0}],ppHalf:-96,cashCents:100
+  }));
+  const base={...o.save.delta,cleared:4,archive:{...o.save.delta.archive!,cases:dry,owned:['4:racket:legendary' as const]}};
+  expect(legendaryDryCases(base.archive,4)).toBe(14);
+  const goal=careerHorizon(base,o.save.rpg,o.inc).find(g=>g.id.startsWith('legendary-'))!;
+  expect(goal.have).toBe(14);
+  expect(goal.brings?.[0]).toContain('including a duplicate, resets the count');
+  expect(goal.brings?.[1]).toContain('включая дубликат, сбрасывает счётчик');
+  expect(goal.brings?.[0]).not.toContain("draws a Legendary you don't own");
+  const natural:ArchiveCase={kind:'sport',seq:15,tier:4,draws:[{id:'4:racket:legendary',duplicate:true}],ppHalf:-96,cashCents:100};
+  const reset={...base,archive:{...base.archive,cases:[...dry,natural]}};
+  expect(legendaryDryCases(reset.archive,4)).toBe(0);
+  expect(careerHorizon(reset,o.save.rpg,o.inc).find(g=>g.id.startsWith('legendary-'))?.have).toBe(0);
+  expect(careerHorizon({...base,archive:{...base.archive,incremental3V1:undefined}},o.save.rpg,o.inc).some(g=>g.id.startsWith('legendary-'))).toBe(false);
 });

@@ -167,9 +167,9 @@ export function careerHorizon(state: DeltaState, rpg: RpgState | undefined, inc:
     if (tier >= 3 && ownedLegendaries < legendaries.length) {
       const dry = legendaryDryCases(vault, tier);
       goals.push({ id: `legendary-${tier}-${ownedLegendaries}`, term: 'legacy', route: 'gear', have: dry, need: LEGENDARY_GUARANTEE,
-        title: [`Legendary guarantee: ${dry}/${LEGENDARY_GUARANTEE} tier ${tier} cases`, `Гарантия легендарной вещи: ${dry}/${LEGENDARY_GUARANTEE} кейсов уровня ${tier}`],
-        brings: [`case ${LEGENDARY_GUARANTEE} draws a Legendary you don't own · ${ownedLegendaries}/${legendaries.length} tier ${tier} Legendaries · earned PP only`,
-          `${LEGENDARY_GUARANTEE}-й кейс даст легендарную вещь, которой у вас нет · легендарных уровня ${tier}: ${ownedLegendaries}/${legendaries.length} · только заработанные PP`] });
+        title: [`Legendary guarantee: ${dry}/${LEGENDARY_GUARANTEE} tier ${tier} cases without a Legendary`, `Гарантия легендарной вещи: ${dry}/${LEGENDARY_GUARANTEE} кейсов уровня ${tier} без легендарной вещи`],
+        brings: [`After ${LEGENDARY_GUARANTEE - 1} dry sport cases, the next bought sport case guarantees a Legendary. The forced draw is unowned; any natural Legendary, including a duplicate, resets the count. · ${ownedLegendaries}/${legendaries.length} tier ${tier} Legendaries · earned PP only`,
+          `После ${LEGENDARY_GUARANTEE - 1} спортивных кейсов без легендарной вещи следующий купленный спортивный кейс гарантирует легендарную вещь. При срабатывании гарантии выпадет новая вещь; любое обычное выпадение легендарной вещи, включая дубликат, сбрасывает счётчик. · легендарных уровня ${tier}: ${ownedLegendaries}/${legendaries.length} · только заработанные PP`] });
     }
   }
 

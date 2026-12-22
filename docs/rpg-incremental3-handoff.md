@@ -8,7 +8,7 @@
 ## The 3.0 profile
 
 - **Flags:** `premiumEconomyTest1=1&rpgIncremental3=1` on the dedicated Unified URL. It is refused together with `premiumEconomyChallenger1`.
-- **Launcher:** `--unified-rpg-incremental3`, port 5946.
+- **Launcher:** `--unified-rpg-incremental3`, port 5948 (isolated convergence; port 5946 remains reserved for the visual control).
 - **Save database:** `…_premium_economy_test_v1_rpg_incremental3_test_v1`.
 - **Archive mark:** `incremental3V1:1`. It is valid only with `economyPilotV1:1` and never together with `economyChallengerV1`, and it is set only on a fresh career.
 - **Config:** `phase2-200-rpg-incremental3-v1`, pin `1a9f38b548f270`. This is the challenger config plus `peakMasteryV1: true`. Prices, trainer taper and the earned PP ledger are identical to the challenger.
@@ -53,11 +53,11 @@ Combined with Peak Mastery, Cash now has a reason to be spent. Trainers speed up
 - In the challenger, 17 more cases between 600 and 1000 sets added only duplicates.
 
 **Change, in 3.0 only.**
-- At tiers 3 and 4, every 15th bought sport case without a Legendary draws a Legendary you don't own yet. The draw is marked "Legendary guarantee".
+- At tiers 3 and 4, the next bought sport case after 14 consecutive bought sport cases without a Legendary guarantees a Legendary while any unowned Legendary remains. If the natural roll is not Legendary, the forced draw selects a missing Legendary and is marked "Legendary guarantee". Any natural Legendary at the tier, including a duplicate or a Legendary earned in another case, resets the dry counter; there is no promise of a new item every 15 cases. This is the unchanged TEST law.
 - It is finite: six Legendaries per tier, twelve in all.
 - It is paid with earned PP only. There is no Cash, no new currency and no paid randomness.
 - The archive replay validates the guarantee exactly, and it is gated by `incremental3V1`.
-- Horizon shows "Legendary guarantee: N/15 tier 4 cases" as a legacy goal, with Legendaries owned out of 6.
+- Horizon shows "Legendary guarantee: N/15 tier 4 cases without a Legendary" as a legacy goal, with Legendaries owned out of 6.
 
 **Evidence** (medians, challenger / 3.0):
 - Owned models at 600 sets: 29 / 31. At 1000 sets: 29 / 32.
