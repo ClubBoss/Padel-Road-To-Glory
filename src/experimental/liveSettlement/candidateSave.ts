@@ -2,7 +2,7 @@ import { TECHNIQUE_PROFILE_V1, TECHNIQUE_ACTIVE_CAP_V1, techniqueAdmittedV1, typ
 import { techniqueAccessV1, techniqueEquippedCountV1, techniqueProfileSignedOrdinary } from '../../lib/legacies/progression';
 import { canTrainElementAtCap, elementSessionAxis, bindsAthleteDevelopment, developmentBlock, validDevelopmentHistory } from '../../lib/legacies/progression';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
-import { hasClubRevisitMark } from '../road8/clubRevisit';
+import { hasClubRevisitMark,appendClubRevisitWin,validClubRevisitWins,type ClubRevisitWin } from '../road8/clubRevisit';
 import { hasA633CareerMark } from '../livePractice/a633Career';
 import { hasStaminaCareerMark } from '../livePractice/unifiedStamina';
 import { awardRacketChoiceV1, hasLiveRacketVariantV1, hasRacketChoiceV1 } from '../bplus/racketChoiceV1';
@@ -95,6 +95,7 @@ export interface CandidateSave {
   /** Isolated combined sporting-law profile; never added to historical saves. */
   unifiedA633V1?: 1 | 2;
   clubRevisitV1?:1;
+  clubRevisitWins?: readonly ClubRevisitWin[];
   economyPilotV1?: 1;
   duplicateFocusV1?: 1;
   cashCommissionV1?: 1;
@@ -196,7 +197,8 @@ export function applyCandidateLive(save: CandidateSave, record: LiveMatchRecord,
     ? awardRacketChoiceV1(save.delta.archive,next.archive,next.matchSeq,record.matchId,record.setup.heroMasteryV1 === INTEGRATED_RPG_V5 ? 2 : 1) : next.archive;
   const witness=flatDriveWitness(save.rpg,record);
   const sharedWitness=techniqueWitness(save.rpg,record);
-  return { ...save, delta: archive === next.archive ? next : {...next,archive}, reservation: null, interrupted: null,
+  const revisitWins=save.clubRevisitV1===1?appendClubRevisitWin(save.clubRevisitWins,save.delta,next,record,outcome.winner):undefined;
+  return { ...save, ...(revisitWins?{clubRevisitWins:revisitWins}:{}), delta: archive === next.archive ? next : {...next,archive}, reservation: null, interrupted: null,
     ...(save.rpg ? {rpg: {...creditSet(save.rpg, {id: record.matchId, won: outcome.winner === 'near'}), ...(witness?{flatDriveOrdinaryMatch:witness}:{}), ...(sharedWitness?{techniqueOrdinaryMatch:sharedWitness}:{})}} : {}),
     result: { source: 'live', record, preparation, ...(save.rpg ? { preparationRpg: save.rpg } : {}), receipt: makeReceipt(save.delta, next, record, preparation, save.reservation) } };
 }
@@ -448,7 +450,7 @@ export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCr
     if(allowClubRevisit ? parsed.clubRevisitV1!==1||allowDevelopment!==3||allowA633Career||allowEconomyPilot : Object.hasOwn(parsed,'clubRevisitV1'))return null;
     const markedRevisit=[rawPayload(parsed?.delta)?.draft,parsed?.interrupted?.finished?.setup,
       parsed?.result?.record?.setup,rawPayload(parsed?.result?.preparation)?.draft].some(hasClubRevisitMark);
-    if(markedRevisit&&!allowClubRevisit)return null;
+    if(!allowClubRevisit&&(markedRevisit||Object.hasOwn(parsed,'clubRevisitWins')))return null;
     if([parsed?.interrupted,parsed?.interrupted?.checkpoint,parsed?.interrupted?.finished,parsed?.result,parsed?.result?.record].some(hasClubRevisitMark))return null;
     if (!rawBindsEconomyPilot(raw,allowEconomyPilot,duplicateFocus,cashCommission) ||
         allowEconomyPilot && (allowDevelopment!==3 || allowA633Career || !allowEquipmentMastery || !allowOutfitStyles ||
@@ -513,6 +515,7 @@ export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCr
         (save.earth !== undefined && (!save.rpg || !save.earth || typeof save.earth.id !== 'string' || !save.earth.id.startsWith(save.identity + ':earth:') ||
           save.rpg.claimedTraining.includes(save.earth.id) || !Number.isSafeInteger(save.earth.remaining) ||
           save.earth.remaining < 1 || save.earth.remaining > 60000))) return null;
+    if(allowClubRevisit&&!validClubRevisitWins(save.clubRevisitWins,delta,save.rpg?.earnedSets,result?.source==='live'?result.record:undefined))return null;
     if (allowDevelopment && save.rpg) {
       const crowned=delta.cleared>=FRONTIERS.length;
       const activeAxis=elementSessionAxis(save.earth?.id);

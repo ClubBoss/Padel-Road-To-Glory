@@ -1,6 +1,6 @@
 /** Read only authenticated QA reducer fixture, bind an explicit isolated copy to
  * a fresh in-memory authority. No file/saved career mutation or migration. */
-import {readFileSync} from 'node:fs';
+import {readFileSync,writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {incExtension} from '../../src/experimental/incrementalV02/extension';
 import {MemoryAuthority} from '../../src/experimental/liveSettlement/authority';
@@ -9,7 +9,7 @@ import {CANDIDATE_SLOT,decodeCandidate,encodeCandidate} from '../../src/experime
 import {preparedLiveSetup} from '../../src/experimental/liveSettlement/deltaAdapter';
 import {LiveMatchRecorder,D23_CLUB_REVISIT_KERNEL,D23_UNIFIED_ALPHA_KERNEL,verifyLiveRecord} from '../../src/experimental/liveSettlement/record';
 import {CONVERGENCE_SCALE} from '../../src/experimental/livePractice/sportingSetup';
-import {eligibleClubRevisitPairs,veteranRevisitRival} from '../../src/experimental/road8/clubRevisit';
+import {eligibleClubRevisitPairs,veteranRevisitRival,clubRevisitProgress,appendClubRevisitWin} from '../../src/experimental/road8/clubRevisit';
 import {lockDeltaTactic,prepareDeltaMatch,settleDeltaSportingScore} from '../../src/experimental/w19/deltaEngine';
 import {d23RivalPolicyForOrdinaryLive} from '../../src/experimental/livePractice/d23RivalAdapter';
 import {INTEGRATED_RPG_V5} from '../../src/experimental/livePractice/heroMasteryV1';
@@ -57,6 +57,20 @@ assert.equal(await g.write(reserved,{type:'checkpoint',checkpoint:recorder.check
 const claims=await Promise.all([g.settle(record,reserved.save.reservation!),g.settle(record,reserved.save.reservation!)]);
 assert.deepEqual(claims.map(c=>c.status).sort(),['applied','duplicate']);
 const paid=await make(a,true).open(now),before=s.save.delta,after=paid.save.delta;
+assert.deepEqual(paid.save.clubRevisitWins,[{club:rival.club,rival:rival.rival,seq:101,matchId:record.matchId}]);
+assert.equal(clubRevisitProgress(after,paid.save.clubRevisitWins).completed,1);
+assert.equal(clubRevisitProgress(before,s.save.clubRevisitWins).completed,0);
+assert.equal(appendClubRevisitWin(paid.save.clubRevisitWins,before,after,record,'near'),paid.save.clubRevisitWins);
+for(const bad of [[],[{...paid.save.clubRevisitWins![0],rival:'Mia & Leo'}],[...paid.save.clubRevisitWins!,...paid.save.clubRevisitWins!]]){
+ assert.equal(decodeCandidate(encodeCandidate({...paid.save,clubRevisitWins:bad}),true,true,false,true,true,true,true,false,true,3,false,false,false,true),null);
+}
+assert.equal(decodeCandidate(encodeCandidate({...paid.save,clubRevisitWins:undefined}),true,true,false,true,true,true,true,false,true,3,false,false,false,true),null);
+if(process.argv[3]){
+ // Explicit path argument: save only disposable QA copy for controlled UI verification.
+ writeFileSync(process.argv[3]+'.reserved.json',JSON.stringify({row:reserved.row,claims:[]}));
+ const claim=await a.claim(record.slot);assert(claim?.state==='applied');
+ writeFileSync(process.argv[3]+'.settled.json',JSON.stringify({row:paid.row,claims:[claim]}));
+}
 assert.equal(after.matchSeq,before.matchSeq+1);assert.equal(after.localWins,before.localWins);assert.equal(after.cleared,before.cleared);assert.equal(after.titles,before.titles);
 assert.equal(after.world!.rivals[rival.rival]!.played,before.world!.rivals[rival.rival]!.played+1);
 assert.deepEqual(after.arenaMedals,before.arenaMedals);assert.deepEqual(after.tour,before.tour);

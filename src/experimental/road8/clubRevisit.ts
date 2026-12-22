@@ -52,3 +52,44 @@ export function validClubRevisitAxes(value:{frontierIndex:number;rivalName:strin
   const expected=m&&veteranRevisitRival(m.club,value.rivalName);
   return Boolean(admittedClubOrdinaryPair(value)&&expected&&axes.every(key=>a[key]===expected.axes[key]));
 }
+
+/** Cosmetic, monotone recognition from signed marked Live wins only. This is
+ * independent of reward relevance: a prior ordinary win is not a veteran win. */
+export type ClubRevisitWin=Readonly<{club:number;rival:string;seq:number;matchId:string}>;
+export function clubRevisitProgress(s:DeltaState,wins:readonly ClubRevisitWin[]|undefined) {
+  const pairs=eligibleClubRevisitPairs(s).map(p=>({...p,completed:Boolean(wins?.some(w=>w.club===p.club&&w.rival===p.rival))}));
+  return {completed:pairs.filter(p=>p.completed).length,total:pairs.length,pairs};
+}
+export function validClubRevisitWins(raw:unknown,s:DeltaState,earnedSets:readonly string[]|undefined,latest?:import('../liveSettlement/record').LiveMatchRecord):boolean {
+  if(raw===undefined)return !(latest?.setup.clubRevisitV1&&latest.outcome.winner==='near');
+  if(!Array.isArray(raw)||raw.length<1||raw.length>final*2||s.cleared!==FRONTIERS.length||!s.world?.functional||!earnedSets)return false;
+  const unique=new Set<string>();
+  let last=s.world.importedSets;
+  for(const unknown of raw) {
+    if(!unknown||typeof unknown!=='object'||Array.isArray(unknown)||Object.keys(unknown).length!==4)return false;
+    const w=unknown as ClubRevisitWin;
+    const history=s.world.rivals[w.rival];
+    if(!veteranRevisitRival(w.club,w.rival)||unique.has(w.rival)||!Number.isSafeInteger(w.seq)||w.seq<=last||
+      w.seq>s.matchSeq||w.seq<=(s.world.lastSeries?.seq??0)||typeof w.matchId!=='string'||!/^[0-9a-f]{14}$/.test(w.matchId)||
+      earnedSets[w.seq-1]!==w.matchId||!history||history.won<1||history.played<2)return false;
+    // Latest evidence can still be independently bound to the actual signed record.
+    if(w.seq===s.matchSeq&&(!latest||latest.matchId!==w.matchId||latest.setup.clubRevisitV1?.club!==w.club||
+      latest.setup.rivalName!==w.rival||latest.outcome.winner!=='near'))return false;
+    unique.add(w.rival);last=w.seq;
+  }
+  // No silent omission on the latest authentic marked victory, even on reload.
+  return !(latest?.setup.clubRevisitV1&&latest.outcome.winner==='near'&&!unique.has(latest.setup.rivalName));
+}
+export function appendClubRevisitWin(
+  wins:readonly ClubRevisitWin[]|undefined,before:DeltaState,after:DeltaState,
+  record:import('../liveSettlement/record').LiveMatchRecord,
+  winner:'near'|'far',
+):readonly ClubRevisitWin[]|undefined {
+  const {setup,matchId}=record;
+  const m=readClubRevisitMark(setup.clubRevisitV1);
+  if(!m||record.kernelVersion!=='live-kernel-d23-club-revisit-1'||record.outcome.winner!==winner||winner!=='near'||setup.seq!==before.matchSeq+1||after.matchSeq!==setup.seq||
+    wins?.some(w=>w.rival===setup.rivalName)||!admittedClubOrdinaryPair(setup))return wins;
+  const prior=before.world?.rivals[setup.rivalName],next=after.world?.rivals[setup.rivalName];
+  if(!prior||prior.played<1||!next||next.played!==prior.played+1||next.won!==prior.won+1)return wins;
+  return [...(wins??[]),{club:m.club,rival:setup.rivalName,seq:setup.seq,matchId}];
+}
