@@ -5,7 +5,7 @@ import { POINTS } from './worldAscent';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import type { DeltaState } from '../w19/deltaEngine';
 import { startRankedEvent, rankedEventBinding, recordRankedLeg, type RankedPlayerLeg, type RankedEventBinding, type RankedWorldV1 } from './rankedWorld';
-import { rankedCupAccess, rankedRegionalCupAccess, selectRankedRegionalRoster, startRankedCup, rankedCupBinding, recordRankedCupLeg, cancelRankedCup, rankedCupView, selectRankedCupRoster, validRankedCup, type RankedCupV1 } from './rankedCup';
+import { rankedCupAccess, rankedRegionalCupAccess, rankedNationalCupAccess, rankedWorldCupAccess, selectRankedRegionalRoster, startRankedCup, rankedCupBinding, recordRankedCupLeg, cancelRankedCup, rankedCupView, selectRankedCupRoster, validRankedCup, type RankedCupV1 } from './rankedCup';
 const identity='1796800400000',seq=90;
 const hex=(n:number)=>n.toString(16).padStart(14,'0');
 const leg=(binding:RankedEventBinding,won:boolean):RankedPlayerLeg=>({eventOrdinal:binding.ordinal,legIndex:binding.leg,seq:binding.expectedSeq,
@@ -136,10 +136,66 @@ describe('same Cup schedule, qualified Regional tier only',()=>{
    expect(validRankedCup(champion,evidence(champion,league,94),league)).toBe(true);
    expect(actualRankedCycles(league,champion,identity)?.at(-1)).toMatchObject({tier:'regional',placement:'champion',points:POINTS.regional[4]});
    expect(actualRankedCycles(league,lostSemi,identity)?.at(-1)).toMatchObject({tier:'regional',placement:'semifinal',points:POINTS.regional[2]});
-   const badProof={...champion,completed:[champion.completed[0]!,{...champion.completed[1]!,tier:'regional' as const,qualifiedOpenBy:2}]};
+   const actualRegional=champion.completed[1]!;if(actualRegional.tier!=='regional')throw Error('expected Regional');
+   const badProof={...champion,completed:[champion.completed[0]!,{...actualRegional,qualifiedOpenBy:2}]};
    expect(validRankedCup(badProof,evidence(champion,league,94),league)).toBe(false);
    expect(actualRankedCycles(league,badProof,identity)).toBeUndefined();
    const badRoster={...champion,completed:[champion.completed[0]!,{...champion.completed[1]!,roster:[...champion.completed[1]!.roster].reverse()}]};
    expect(validRankedCup(badRoster,evidence(champion,league,94),league)).toBe(false);
+ });
+});
+
+describe('generated-world National and World tiers on the same knockout authority',()=>{
+ const league=mini();
+ const complete=(current:RankedCupV1,finalWon=true)=>{
+   const semi=recordRankedCupLeg(current,leg(rankedCupBinding(current)!,true))!;
+   return recordRankedCupLeg(semi,leg(rankedCupBinding(semi)!,finalWon))!;
+ };
+ function mature(matchSeq:number):DeltaState{
+   const d=delta(),rivals=Object.fromEntries(FRONTIERS.slice(0,2).flatMap(c=>c.ordinaryRivals.map(p=>[p.name,{played:1,won:1}])));
+   return {...d,matchSeq,world:{...d.world!,rivals}};
+ }
+ it('requires earlier actual Regional champion, then National champion; a runner-up is not admission',()=>{
+   const openWon=complete(open(league)),regionalStart=startRankedCup(openWon,identity,mature(92),league,'regional')!;
+   const regionalRunnerUp=complete(regionalStart,false);
+   expect(rankedNationalCupAccess(mature(94),league,regionalRunnerUp)).toEqual({ready:false,reason:'regional-champion-required'});
+   expect(startRankedCup(regionalRunnerUp,identity,mature(94),league,'national')).toBeUndefined();
+   const regionalWon=complete(regionalStart);
+   const access=rankedNationalCupAccess(mature(94),league,regionalWon);
+   expect(access).toMatchObject({ready:true,qualifiedTierBy:2,worldWeek:23});
+   expect(rankedWorldCupAccess(mature(94),league,regionalWon)).toEqual({ready:false,reason:'national-champion-required'});
+   if(!access.ready)throw Error('unit fixture admission');
+   expect(access.roster.every(p=>p.role==='world'&&p.worldProfile.rating>=96&&p.worldProfile.rating<108&&p.worldProfile.authored===false)).toBe(true);
+   const nationalStart=startRankedCup(regionalWon,identity,mature(94),league,'national')!,first=rankedCupBinding(nationalStart)!;
+   expect(first.worldProfile).toEqual(access.roster[0].worldProfile);expect(first.revisitClub).toBeUndefined();
+   expect(first.rivalId).toBe(first.worldProfile!.pairId);
+   const actualLost=recordRankedCupLeg(nationalStart,leg(first,false))!;
+   expect(rankedCupBinding(actualLost)).toBeUndefined();
+   expect(rankedCupView(actualLost,identity).last).toMatchObject({tier:'national',placement:'semifinal',npcFinal:{simulated:true}});
+   expect(rankedCupView(actualLost,identity).last!.playerLegs).toHaveLength(1);
+   expect(validRankedCup(actualLost,evidence(actualLost,league,95),league)).toBe(true);
+   expect(actualRankedCycles(league,actualLost,identity)?.at(-1)).toMatchObject({tier:'national',points:POINTS.national[2]});
+   const nationalRunnerUp=complete(nationalStart,false);
+   expect(rankedWorldCupAccess(mature(96),league,nationalRunnerUp)).toEqual({ready:false,reason:'national-champion-required'});
+   const nationalWon=complete(nationalStart),worldAccess=rankedWorldCupAccess(mature(96),league,nationalWon);
+   expect(worldAccess).toMatchObject({ready:true,qualifiedTierBy:3,worldWeek:24});
+   if(!worldAccess.ready)throw Error('unit fixture World admission');
+   expect(worldAccess.roster.every(p=>p.role==='world'&&p.worldProfile.rating>=108)).toBe(true);
+   const worldStart=startRankedCup(nationalWon,identity,mature(96),league,'world')!,worldSemi=recordRankedCupLeg(worldStart,leg(rankedCupBinding(worldStart)!,true))!;
+   const worldFinal=rankedCupBinding(worldSemi)!;
+   expect(worldFinal.worldProfile?.pairId).toBe(rankedCupView(worldSemi,identity).active?.npcSemi?.winnerId);
+   expect(worldFinal.worldProfile?.week).toBe(24);
+   const worldWon=recordRankedCupLeg(worldSemi,leg(worldFinal,true))!;
+   expect(rankedCupView(worldWon,identity).last).toMatchObject({tier:'world',placement:'champion',winnerId:'you'});
+   expect(validRankedCup(worldWon,evidence(worldWon,league,98),league)).toBe(true);
+   expect(actualRankedCycles(league,worldWon,identity)?.at(-1)).toMatchObject({tier:'world',points:POINTS.tour[4]});
+   const active=worldStart.active!;
+   if(active.tier!=='world')throw Error('expected World fixture');
+   const wrongWeek={...worldStart,active:{...active,worldWeek:25}};
+   expect(validRankedCup(wrongWeek,evidence(worldStart,league,96),league)).toBe(false);
+   const wrongAxes={...worldStart,active:{...active,roster:active.roster.map((p,i)=>i===0?{...p,worldProfile:{...p.worldProfile!,axes:{...p.worldProfile!.axes,power:1}}}:p)}};
+   expect(validRankedCup(wrongAxes,evidence(worldStart,league,96),league)).toBe(false);
+   const wrongQualification={...worldStart,active:{...active,qualifiedTierBy:2}};
+   expect(validRankedCup(wrongQualification,evidence(worldStart,league,96),league)).toBe(false);
  });
 });

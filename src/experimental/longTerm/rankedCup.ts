@@ -2,29 +2,38 @@ import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { authoredRivalPair } from '../livePractice/npcSportingIdentity';
 import { eligibleClubRevisitPairs } from '../road8/clubRevisit';
 import { postCrownOrdinaryLivePair, type DeltaState } from '../w19/deltaEngine';
+import { generatedWorldRoster, validWorldCourtProfile, type WorldCourtProfileV1, type GeneratedWorldTier } from './worldCourtProfile';
+import { WARMUP_WEEKS } from './worldAscent';
 import { rankedRoster, validRankedPlayerLeg, rankedLegMatchesEvidence, rankedNpcMatch, RANKED_PLAYER, RANKED_SEASON_EVENTS,
   type RankedPair, type RankedPlayerLeg, type RankedEventBinding, type RankedNpcResult, type RankedWorldEvidence, type RankedWorldV1 } from './rankedWorld';
 
 /** Optional successor TEST only. The mini-league stays immutable and remains its own actual competition record. */
-export type RankedCupPair=RankedPair&Readonly<{club:number;role:'ordinary'|'veteran'}>;
+export type RankedCupPair=RankedPair&(
+  Readonly<{club:number;role:'ordinary'|'veteran';worldProfile?:never}>|
+  Readonly<{club:number;role:'world';worldProfile:WorldCourtProfileV1}>);
 export type RankedCupRoster=readonly [RankedCupPair,RankedCupPair,RankedCupPair];
-export type RankedCupTier='open'|'regional';
+export type RankedCupTier='open'|'regional'|GeneratedWorldTier;
 export type RankedCupEvent=Readonly<{
   ordinal:number;startedSeq:number;qualifiedBy:number;roster:RankedCupRoster;legs:readonly RankedPlayerLeg[];
-}> & (Readonly<{tier?:never;qualifiedOpenBy?:never}> | Readonly<{tier:'regional';qualifiedOpenBy:number}>);
+}> & (
+  Readonly<{tier?:never;qualifiedOpenBy?:never;qualifiedTierBy?:never;worldWeek?:never}> |
+  Readonly<{tier:'regional';qualifiedOpenBy:number;qualifiedTierBy?:never;worldWeek?:never}> |
+  Readonly<{tier:GeneratedWorldTier;qualifiedTierBy:number;worldWeek:number;qualifiedOpenBy?:never}>);
 export type RankedCupV1=Readonly<{
   v:1;identity:string;nextOrdinal:number;completed:readonly RankedCupEvent[];cancelled:readonly RankedCupEvent[];active?:RankedCupEvent;
 }>;
-export type RankedCupBinding=RankedEventBinding&Readonly<{revisitClub?:number}>;
+export type RankedCupBinding=RankedEventBinding&Readonly<{revisitClub?:number;worldProfile?:WorldCourtProfileV1}>;
 export type RankedCupAccess=Readonly<{ready:true;roster:RankedCupRoster;qualifiedBy:number}>|
   Readonly<{ready:false;reason:'mini-win-required'|'ordinary-unavailable'|'veteran-unavailable'}>;
 export type RankedRegionalCupAccess=Readonly<{ready:true;roster:RankedCupRoster;qualifiedBy:number;qualifiedOpenBy:number}>|
   Readonly<{ready:false;reason:'mini-win-required'|'ordinary-unavailable'|'open-champion-required'|'veteran-roster-required'}>;
+export type RankedGeneratedCupAccess=Readonly<{ready:true;roster:RankedCupRoster;qualifiedBy:number;qualifiedTierBy:number;worldWeek:number}>|
+  Readonly<{ready:false;reason:'mini-win-required'|'ordinary-unavailable'|'regional-champion-required'|'national-champion-required'|'world-roster-required'}>;
 const final=FRONTIERS.length-1;
 const int=(x:unknown,min=0):x is number=>typeof x==='number'&&Number.isSafeInteger(x)&&x>=min;
 const shape=(x:unknown,keys:readonly string[]):x is Record<string,unknown>=>!!x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
 
-function cupPair(club:number,name:string,role:RankedCupPair['role']):RankedCupPair|undefined{
+function cupPair(club:number,name:string,role:'ordinary'|'veteran'):RankedCupPair|undefined{
   const pair=authoredRivalPair(name)?.[0];
   if(!pair||pair.role!=='ordinary'||pair.clubId!==FRONTIERS[club]?.id||(role==='ordinary'?club!==final:club>=final))return;
   return {id:pair.pairId,name:pair.pairName,club,role};
@@ -66,8 +75,34 @@ export function rankedRegionalCupAccess(s:DeltaState,mini:RankedWorldV1|undefine
   const roster=selectRankedRegionalRoster(eligibleClubRevisitPairs(s));
   return roster?{ready:true,roster,qualifiedBy:qualification.ordinal,qualifiedOpenBy:open.ordinal}:{ready:false,reason:'veteran-roster-required'};
 }
-function validRoster(raw:unknown,tier:RankedCupTier):raw is RankedCupRoster{
+const championOfTier=(event:RankedCupEvent,tier:RankedCupTier)=>(event.tier??'open')===tier&&event.legs.length===2&&event.legs.every(l=>l.won);
+function worldRoster(identity:string,week:number,tier:GeneratedWorldTier):RankedCupRoster|undefined{
+  const profiles=generatedWorldRoster(identity,week,tier);
+  const pair=(p:WorldCourtProfileV1):RankedCupPair=>({id:p.pairId,name:p.name,club:final,role:'world',worldProfile:p});
+  return profiles?[pair(profiles[0]),pair(profiles[1]),pair(profiles[2])]:undefined;
+}
+function rankedGeneratedAccess(s:DeltaState,mini:RankedWorldV1|undefined,cup:RankedCupV1|undefined,tier:GeneratedWorldTier):RankedGeneratedCupAccess{
+  const identity=String(s.athlete.createdAtMs),qualification=qualifyingMini(mini,identity,s.matchSeq);
+  if(!qualification)return {ready:false,reason:'mini-win-required'};
+  const prior=tier==='national'?'regional':'national';
+  const champion=cup?.identity===identity?cup.completed.find(e=>championOfTier(e,prior)&&end(e)<=s.matchSeq):undefined;
+  if(!champion)return {ready:false,reason:tier==='national'?'regional-champion-required':'national-champion-required'};
+  if(mini?.active||cup?.active||!rankedRoster().every(pair=>postCrownOrdinaryLivePair(s,pair.name))||s.draft)return {ready:false,reason:'ordinary-unavailable'};
+  const worldWeek=WARMUP_WEEKS+mini!.completed.length+cup!.completed.length;
+  const roster=worldRoster(identity,worldWeek,tier);
+  return roster?{ready:true,roster,qualifiedBy:qualification.ordinal,qualifiedTierBy:champion.ordinal,worldWeek}:{ready:false,reason:'world-roster-required'};
+}
+export const rankedNationalCupAccess=(s:DeltaState,mini:RankedWorldV1|undefined,cup:RankedCupV1|undefined)=>rankedGeneratedAccess(s,mini,cup,'national');
+export const rankedWorldCupAccess=(s:DeltaState,mini:RankedWorldV1|undefined,cup:RankedCupV1|undefined)=>rankedGeneratedAccess(s,mini,cup,'world');
+
+function validRoster(raw:unknown,tier:RankedCupTier,identity:string,week?:number):raw is RankedCupRoster{
   if(!Array.isArray(raw)||raw.length!==3)return false;
+  if(tier==='national'||tier==='world'){
+    if(!int(week))return false;
+    const expected=worldRoster(identity,week,tier);
+    return !!expected&&raw.every((p,i)=>shape(p,['id','name','club','role','worldProfile'])&&p.role==='world'&&p.club===final&&
+      p.id===expected[i]!.id&&p.name===expected[i]!.name&&validWorldCourtProfile(p.worldProfile,identity,week)&&p.worldProfile.pairId===p.id);
+  }
   const base=rankedRoster();
   if(!raw.every((p,i)=>shape(p,['id','name','club','role'])&&int(p.club)&&typeof p.name==='string'&&typeof p.id==='string'&&
     (tier==='open'&&i<2?p.role==='ordinary'&&p.club===final&&p.id===base[i]!.id&&p.name===base[i]!.name:
@@ -85,22 +120,28 @@ const previousSeq=(state:RankedCupV1)=>events(state).reduce((seq,e)=>Math.max(se
 
 export function startRankedCup(state:RankedCupV1|undefined,identity:string,s:DeltaState,mini:RankedWorldV1|undefined,tier:RankedCupTier='open'):RankedCupV1|undefined{
   if(identity!==String(s.athlete.createdAtMs)||!int(s.matchSeq,1)||state&&(state.identity!==identity||state.active||s.matchSeq<previousSeq(state)))return;
-  if(tier!=='open'&&tier!=='regional')return;
-  const admission=tier==='regional'?rankedRegionalCupAccess(s,mini,state):rankedCupAccess(s,mini);if(!admission.ready)return;
+  if(tier!=='open'&&tier!=='regional'&&tier!=='national'&&tier!=='world')return;
+  const admission=tier==='national'||tier==='world'?rankedGeneratedAccess(s,mini,state,tier):
+    tier==='regional'?rankedRegionalCupAccess(s,mini,state):rankedCupAccess(s,mini);
+  if(!admission.ready)return;
   const cup=state??{v:1 as const,identity,nextOrdinal:1,completed:[],cancelled:[]};
   if(!int(cup.nextOrdinal,1)||!Number.isSafeInteger(cup.nextOrdinal+1))return;
   const base={ordinal:cup.nextOrdinal,startedSeq:s.matchSeq,qualifiedBy:admission.qualifiedBy,roster:admission.roster,legs:[]};
   if(tier==='regional'&&(!('qualifiedOpenBy' in admission)||!int(admission.qualifiedOpenBy,1)))return;
-  const active:RankedCupEvent='qualifiedOpenBy' in admission&&int(admission.qualifiedOpenBy,1)?{...base,tier:'regional',qualifiedOpenBy:admission.qualifiedOpenBy}:base;
+  if((tier==='national'||tier==='world')&&(!('qualifiedTierBy' in admission)||!int(admission.qualifiedTierBy,1)||!('worldWeek' in admission)||!int(admission.worldWeek)))return;
+  const active:RankedCupEvent=(tier==='national'||tier==='world')&&'qualifiedTierBy' in admission&&int(admission.qualifiedTierBy,1)&&'worldWeek' in admission&&int(admission.worldWeek)?
+    {...base,tier,qualifiedTierBy:admission.qualifiedTierBy,worldWeek:admission.worldWeek}:
+    'qualifiedOpenBy' in admission&&int(admission.qualifiedOpenBy,1)?{...base,tier:'regional',qualifiedOpenBy:admission.qualifiedOpenBy}:base;
   return {...cup,nextOrdinal:cup.nextOrdinal+1,active};
 }
-const npcSemi=(identity:string,cycle:number,event:RankedCupEvent)=>rankedNpcMatch(identity,cycle,event.roster[1],event.roster[2],'ranked-cup-semi-v1');
+const npcSemi=(identity:string,cycle:number,event:RankedCupEvent)=>rankedNpcMatch(identity,event.worldWeek??cycle,event.roster[1],event.roster[2],
+  event.worldWeek!==undefined?'ranked-world-cup-semi-v1':'ranked-cup-semi-v1');
 const opponentFinal=(identity:string,cycle:number,event:RankedCupEvent)=>event.roster.find(p=>p.id===npcSemi(identity,cycle,event).winnerId)!;
 function bindingFor(identity:string,cycle:number,event:RankedCupEvent,index:number):RankedCupBinding|undefined{
   if(index>1||index===1&&event.legs[0]?.won!==true)return;
   const rival=index===0?event.roster[0]:opponentFinal(identity,cycle,event);
   return {ordinal:event.ordinal,leg:index as 0|1,rivalId:rival.id,rivalName:rival.name,expectedSeq:event.startedSeq+index+1,
-    ...(rival.role==='veteran'?{revisitClub:rival.club}:{})};
+    ...(rival.role==='veteran'?{revisitClub:rival.club}:rival.role==='world'?{worldProfile:rival.worldProfile}:{})};
 }
 export function rankedCupBinding(state:RankedCupV1|undefined):RankedCupBinding|undefined{
   const event=state?.active;
@@ -141,22 +182,29 @@ export function validRankedCup(raw:unknown,evidence:RankedWorldEvidence,mini:Ran
   for(const group of [raw.completed,raw.cancelled])if(group.some((e,i)=>i>0&&(!(int(e?.ordinal,1))||e.ordinal<=group[i-1]?.ordinal)))return false;
   all.sort((a,b)=>Number((a.raw as {ordinal?:number}|null)?.ordinal)-Number((b.raw as {ordinal?:number}|null)?.ordinal));
   let lastSeq=0,cycle=0;
-  const provenOpen=new Map<number,RankedCupEvent>();
+  const provenChampions=new Map<number,RankedCupEvent>();
   for(const [i,item] of all.entries()){
     const e=item.raw;
-    const regional=!!e&&typeof e==='object'&&Object.hasOwn(e,'tier');
-    const keys=['ordinal','startedSeq','qualifiedBy','roster','legs',...(regional?['tier','qualifiedOpenBy']:[])];
+    const marked=!!e&&typeof e==='object'&&Object.hasOwn(e,'tier');
+    const tier=marked?(e as {tier?:unknown}).tier:'open';
+    if(tier!=='open'&&tier!=='regional'&&tier!=='national'&&tier!=='world'||(marked&&tier==='open'))return false;
+    const generated=tier==='national'||tier==='world',regional=tier==='regional';
+    const keys=['ordinal','startedSeq','qualifiedBy','roster','legs',...(regional?['tier','qualifiedOpenBy']:generated?['tier','qualifiedTierBy','worldWeek']:[])];
     if(!shape(e,keys)||e.ordinal!==i+1||!int(e.startedSeq,1)||
-      !int(e.qualifiedBy,1)||e.startedSeq<lastSeq||e.startedSeq>evidence.matchSeq||!validRoster(e.roster,regional?'regional':'open')||!Array.isArray(e.legs))return false;
-    if(regional){
-      if(e.tier!=='regional'||!int(e.qualifiedOpenBy,1))return false;
-      const qualified=provenOpen.get(e.qualifiedOpenBy);
-      if(!qualified||end(qualified)>e.startedSeq)return false;
+      !int(e.qualifiedBy,1)||e.startedSeq<lastSeq||e.startedSeq>evidence.matchSeq||!Array.isArray(e.legs))return false;
+    if(regional||generated){
+      const qualificationOrdinal=regional?e.qualifiedOpenBy:e.qualifiedTierBy;
+      if(!int(qualificationOrdinal,1))return false;
+      const qualified=provenChampions.get(qualificationOrdinal),prior=regional?'open':tier==='national'?'regional':'national';
+      if(!qualified||!championOfTier(qualified,prior)||end(qualified)>e.startedSeq)return false;
     }
+    if(generated&&(!int(e.worldWeek)||e.worldWeek!==WARMUP_WEEKS+mini.completed.filter(m=>m.legs[1].seq<=Number(e.startedSeq)).length+cycle))return false;
+    if(!validRoster(e.roster,tier,evidence.identity,generated?e.worldWeek as number:undefined))return false;
     const qualification=mini.completed.find(m=>m.ordinal===e.qualifiedBy);
     if(!qualification||!qualification.legs.some(l=>l.won)||qualification.legs[1].seq>e.startedSeq)return false;
     const base={ordinal:e.ordinal,startedSeq:e.startedSeq,qualifiedBy:e.qualifiedBy,roster:e.roster,legs:[]};
-    const event:RankedCupEvent=regional?{...base,tier:'regional',qualifiedOpenBy:e.qualifiedOpenBy as number}:base;
+    const event:RankedCupEvent=regional?{...base,tier:'regional',qualifiedOpenBy:e.qualifiedOpenBy as number}:
+      generated?{...base,tier,qualifiedTierBy:e.qualifiedTierBy as number,worldWeek:e.worldWeek as number}:base;
     const finished=item.kind==='complete',legs=e.legs;
     const actualFinished=legs.length===1&&legs[0]?.won===false||legs.length===2&&legs[0]?.won===true;
     if(finished!==actualFinished||(!finished&&legs.length>1)||end({...event,legs})>evidence.matchSeq||
@@ -170,21 +218,21 @@ export function validRankedCup(raw:unknown,evidence:RankedWorldEvidence,mini:Ran
       used.add(leg.seq);ids.add(leg.matchId);digests.add(leg.setupDigest);
     }
     const observed={...event,legs};
-    lastSeq=end(observed);if(finished){cycle++;if(isOpenChampion(observed))provenOpen.set(observed.ordinal,observed);}
+    lastSeq=end(observed);if(finished){cycle++;if(observed.legs.length===2&&observed.legs.every(l=>l.won))provenChampions.set(observed.ordinal,observed);}
   }
   return true;
 }
 
 export type RankedCupPlacement='semifinal'|'runner-up'|'champion';
 export type RankedCupResult=Readonly<{
-  ordinal:number;roster:RankedCupRoster;playerLegs:readonly RankedPlayerLeg[];tier?:'regional';
+  ordinal:number;roster:RankedCupRoster;playerLegs:readonly RankedPlayerLeg[];tier?:Exclude<RankedCupTier,'open'>;
   npcSemi:RankedNpcResult;npcFinal?:RankedNpcResult;winnerId:string;placement:RankedCupPlacement;
 }>;
 export function rankedCupResult(identity:string,event:RankedCupEvent,cycle:number):RankedCupResult{
   const semi=npcSemi(identity,cycle,event),opponent=opponentFinal(identity,cycle,event);
   const first=event.legs[0]!;
   if(!first.won){
-    const npcFinal=rankedNpcMatch(identity,cycle,event.roster[0],opponent,'ranked-cup-final-v1');
+    const npcFinal=rankedNpcMatch(identity,event.worldWeek??cycle,event.roster[0],opponent,event.worldWeek!==undefined?'ranked-world-cup-final-v1':'ranked-cup-final-v1');
     return {ordinal:event.ordinal,roster:event.roster,playerLegs:event.legs,...(event.tier?{tier:event.tier}:{}),npcSemi:semi,npcFinal,
       winnerId:npcFinal.winnerId,placement:'semifinal'};
   }
