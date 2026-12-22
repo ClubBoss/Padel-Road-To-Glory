@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { PrimaryAxisId } from '../../core/types';
 import { permanentRank, type RpgState } from '../../lib/legacies/progression';
@@ -69,7 +70,7 @@ export type SetPreparationProps = Readonly<{
   onPrepare?: (kind: PreparationKind, axis: PrimaryAxisId) => void;
 }>;
 
-export function NextSetLedger({ rows, ru, t, prepare }: { rows: NextSetLedgerRows; ru: boolean; t: T; prepare?: SetPreparationProps }) {
+export function NextSetLedger({ rows, ru, t, prepare, compact = false }: { rows: NextSetLedgerRows; ru: boolean; t: T; prepare?: SetPreparationProps; compact?: boolean }) {
   const l = (pair: [string, string]) => t(pair[0], pair[1]);
   const side = rows.oneSet.side === 'left' ? t('receive left', 'приём слева') : rows.oneSet.side === 'right' ? t('receive right', 'приём справа')
     : t('default side', 'обычная сторона');
@@ -82,7 +83,22 @@ export function NextSetLedger({ rows, ru, t, prepare }: { rows: NextSetLedgerRow
   const rankSessionName = rankSession?.axis === 'endurance' ? t('Endurance training', 'Тренировка выносливости')
     : rankSession ? t(`Element training: ${l(AXIS[rankSession.axis])}`, `Тренировка стихии: ${l(AXIS[rankSession.axis])}`) : undefined;
   const canOfferPreparation = !rows.training && !rankSession && !rows.baseTrainingMaxed;
-  return <section className="x2-inset" data-testid="next-set-ledger" aria-label={t('What this set uses', 'Что войдёт в этот сет')}>
+  const prepChangesNow = Boolean(canOfferPreparation && prepare?.choices &&
+    [prepare.choices.coach, prepare.choices.home].some(p => p && changesThisSet(p)));
+  const planLabel = PLAN_LABELS[ru ? 'ru' : 'en'][rows.oneSet.plan];
+  const Surface = compact ? 'details' : 'section';
+  return <Surface className={compact ? "x2-inset ad-ledger-drawer" : "x2-inset"} data-testid="next-set-ledger" aria-label={t('What this set uses', 'Что войдёт в этот сет')}>
+    {compact && <summary className="ad-ledger-summary" data-testid="next-set-ledger-summary">
+      <span>{t('Match breakdown', 'Состав сета')}</span>
+      <span className="ad-ledger-chips">
+        <span className="ad-ledger-chip">{planLabel}</span>
+        {kit && <span className="ad-ledger-chip">{t('Kit active', 'Снаряж.')}</span>}
+        {rows.outfitStyle && <span className="ad-ledger-chip is-gold">{t('Outfit', 'Комплект')}</span>}
+        {prepChangesNow && <span className="ad-ledger-chip is-gold">{t('Prep ready', 'Есть усиление')}</span>}
+        <ChevronDown className="ad-ledger-chevron" size={15} aria-hidden="true" />
+      </span>
+    </summary>}
+    <div className="ad-ledger-body">
     <p className="x2-eyebrow">{t('What this Live set uses', 'Что войдёт в этот сет')}</p>
     <ul className="x2-small x2-num">
       <li data-testid="next-set-one">{t('Only this set: ', 'Только этот сет: ')}{PLAN_LABELS[ru ? 'ru' : 'en'][rows.oneSet.plan]} · {side}</li>
@@ -144,7 +160,8 @@ export function NextSetLedger({ rows, ru, t, prepare }: { rows: NextSetLedgerRow
         </li>;
       })}
     </ul>}
-  </section>;
+    </div>
+  </Surface>;
 }
 
 function SetPreparationOutcome({ outcome, t }: { outcome: Exclude<PreparationOutcome, { phase: 'running' }>; t: T }) {

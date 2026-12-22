@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react';
 import { useCallback, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { ATHLETE_DISPLAY_NAME_MAX, ATHLETE_KIT_COLORS, readAthleteDisplayName, writeAthleteDisplayName, readAthleteKitColor, writeAthleteKitColor } from './athleteDisplayName';
 import { AthleteKitAccent } from './AthleteKitAccent';
@@ -40,8 +41,8 @@ export function useAthleteKitColor(key?:string) {
   return useAthletePresentation(key,readAthleteKitColor,writeAthleteKitColor);
 }
 
-type EditorProps = ReturnType<typeof useAthleteDisplayName> & {fallback: string; t:T; kit?:ReturnType<typeof useAthleteKitColor>};
-export function AthleteDisplayName({value,save,fallback,t,kit}: EditorProps) {
+type EditorProps = ReturnType<typeof useAthleteDisplayName> & {fallback: string; t:T; compact?:boolean; kit?:ReturnType<typeof useAthleteKitColor>};
+export function AthleteDisplayName({value,save,fallback,t,kit,compact=false}: EditorProps) {
   const input=useId();
   const [edit,setEdit]=useState<{expected?:string;draft:string}>();
   const [error,setError]=useState(false);
@@ -50,9 +51,19 @@ export function AthleteDisplayName({value,save,fallback,t,kit}: EditorProps) {
   const [kitError,setKitError]=useState(false);
   const editButton=useRef<HTMLButtonElement>(null);
   const close=()=>{setEdit(undefined);setError(false);requestAnimationFrame(()=>editButton.current?.focus());};
-  return <section className="x2-card" data-testid="wx-athlete-display-name" aria-label={t('Athlete profile name','Имя в профиле атлета')}>
+  const Surface = compact ? 'details' : 'section';
+  const label = <span>{t('Profile name','Имя в профиле')}: <strong data-testid="wx-athlete-display-name-value" style={{overflowWrap:'anywhere'}}>{value ?? fallback}</strong></span>;
+  return <Surface className={compact ? "x2-card ad-profile-drawer" : "x2-card"} data-testid="wx-athlete-display-name" aria-label={t('Athlete profile name','Имя в профиле атлета')}>
+    {compact && <summary className="ad-ledger-summary">
+      {label}
+      <span className="ad-ledger-chips">
+        {kit && <span className="ad-ledger-chip"><AthleteKitAccent color={kit.value ?? 'original'} t={t} showOriginal /></span>}
+        <ChevronDown className="ad-ledger-chevron" size={15} aria-hidden="true" />
+      </span>
+    </summary>}
+    <div className="ad-profile-body">
     <div className="x2-row">
-      <span>{t('Profile name','Имя в профиле')}: <strong data-testid="wx-athlete-display-name-value" style={{overflowWrap:'anywhere'}}>{value ?? fallback}</strong></span>
+      {!compact && label}
       {!edit && <button ref={editButton} type="button" className="x2-btn is-quiet" style={{minHeight:44}} data-testid="wx-athlete-display-name-edit"
         onClick={()=>{setError(false);setEdit({expected:value,draft:value ?? fallback});}}>
         {t('Edit profile name','Изменить имя в профиле')}
@@ -95,5 +106,6 @@ export function AthleteDisplayName({value,save,fallback,t,kit}: EditorProps) {
       </div>
       {kitError && <p role="alert">{t('Color not saved. Try again.', 'Цвет не сохранён. Повторите попытку.')}</p>}
     </fieldset>}
-  </section>;
+    </div>
+  </Surface>;
 }

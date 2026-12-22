@@ -1,4 +1,4 @@
-import { Check, Droplets, Flame, GitMerge, Lock, Mountain, Sparkles, Wind } from 'lucide-react';
+import { Check, ChevronDown, Droplets, Flame, GitMerge, Lock, Mountain, Sparkles, Wind } from 'lucide-react';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import {
   availableSp,
@@ -375,45 +375,21 @@ export function InteractiveTalentTree({
         </div>
       </div>
 
-      {/* Concise branch filter bar */}
-      <div className="am9-filter-strip" role="group" aria-label={t('Filter techniques by branch', 'Фильтр по ветке')}>
-        {(
-          [
-            ['all', t('All (7)', 'Все (7)')],
-            ['power', t('Fire', 'Огонь')],
-            ['agility', t('Air', 'Воздух')],
-            ['control', t('Water', 'Вода')],
-            ['endurance', t('Earth', 'Земля')],
-            ['hybrid', t('Hybrid', 'Гибрид')],
-          ] as const
-        ).map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            className="am9-filter-pill"
-            aria-pressed={branchFilter === key}
-            onClick={() => setBranchFilter(key)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
       {locked && (
         <p className="am9-locked-note">
           {t('Techniques can be changed between sets when the career is ready.', 'Приёмы можно менять между сетами, когда карьера готова к следующей игре.')}
         </p>
       )}
 
-      {/* 3. Interactive Node Cards (selected node highlighted; all 7 mounted cleanly with exact test contracts) */}
-      <TalentBranchRail label={t('Ordinary Live techniques', 'Приёмы для обычного Live')}>
-        {allNodes.map(info => {
-          const hidden = !matchesFilter(info);
+      {/* 3. Selected Technique Spotlight (immediate RPG inspection without scrolling 7 cards) */}
+      {(() => {
+        const renderNodeCard = (info: ReturnType<typeof evaluateTechnique>, isSpotlight: boolean) => {
+          const hidden = !isSpotlight && !matchesFilter(info);
           const isSelected = selectedId === info.id;
           return (
             <div
               key={info.id}
-              className={`am9-node-wrap${isSelected ? ' is-selected' : ''}${!info.admitted ? ' is-planned' : ''}`}
+              className={`am9-node-wrap${isSelected ? ' is-selected' : ''}${isSpotlight ? ' is-spotlight' : ''}${!info.admitted ? ' is-planned' : ''}`}
               hidden={hidden}
               ref={el => { if (el) detailRefs.current[info.id] = el; else delete detailRefs.current[info.id]; }}
               tabIndex={-1}
@@ -472,8 +448,59 @@ export function InteractiveTalentTree({
               </TalentNodeCard>
             </div>
           );
-        })}
-      </TalentBranchRail>
+        };
+        const filterStrip = (
+          <div className="am9-filter-strip" role="group" aria-label={t('Filter techniques by branch', 'Фильтр по ветке')}>
+                  {(
+                    [
+                      ['all', t('All (7)', 'Все (7)')],
+                      ['power', t('Fire', 'Огонь')],
+                      ['agility', t('Air', 'Воздух')],
+                      ['control', t('Water', 'Вода')],
+                      ['endurance', t('Earth', 'Земля')],
+                      ['hybrid', t('Hybrid', 'Гибрид')],
+                    ] as const
+                  ).map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      className="am9-filter-pill"
+                      aria-pressed={branchFilter === key}
+                      onClick={() => setBranchFilter(key)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+        );
+        if (rpg.athleteDevelopmentV1 !== 3) return <>
+          {filterStrip}
+          <TalentBranchRail label={t('Ordinary Live techniques', 'Приёмы для обычного Live')}>
+            {allNodes.map(info => renderNodeCard(info, false))}
+          </TalentBranchRail>
+        </>;
+        const spotlight = byId.get(selectedId) ?? allNodes[0]!;
+        const others = allNodes.filter(n => n.id !== spotlight.id);
+        return (
+          <>
+            <div className="ad-talent-spotlight" data-testid="ad-talent-spotlight">
+              {renderNodeCard(spotlight, true)}
+            </div>
+            <details className="ad-tree-all-drawer" data-testid="ad-talent-all-drawer" open={branchFilter !== 'all' || undefined}>
+              <summary className="ad-ledger-summary">
+                <span>{t(`Browse all ${allNodes.length} techniques`, `Все ${allNodes.length} приёмов по веткам`)}</span>
+                <ChevronDown className="ad-ledger-chevron" size={15} aria-hidden="true" />
+              </summary>
+              <div className="ad-tree-all-body">
+                {filterStrip}
+                <TalentBranchRail label={t('Ordinary Live techniques', 'Приёмы для обычного Live')}>
+                  {others.map(info => renderNodeCard(info, false))}
+                </TalentBranchRail>
+              </div>
+            </details>
+          </>
+        );
+      })()}
 
       {/* 4. Concise Contextual Disclosure (replaces permanent text wall while preserving exact rules) */}
       <details className="rx-train-details am9-tree-rules">

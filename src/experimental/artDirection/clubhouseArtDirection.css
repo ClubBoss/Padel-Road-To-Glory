@@ -1,0 +1,1100 @@
+/* ==========================================================================
+   PADEL: ROAD TO GLORY — ART DIRECTION: "SUNLIT MEDITERRANEAN CLUBHOUSE"
+   Original mobile sports RPG visual identity scoped cleanly to Clubhouse.
+   Loaded last in WaveX2CareerView so legacy shells remain completely untouched.
+   ========================================================================== */
+
+.x2[data-ux-direction="clubhouse"][data-alpha-art] {
+  --ad-canvas-top: #112a36;
+  --ad-canvas-mid: #0c202a;
+  --ad-canvas-deep: #09171f;
+  --ad-surface: #14303d;
+  --ad-surface-hi: #1b3d4c;
+  --ad-surface-warm: #272b28;
+  --ad-border-warm: rgba(244, 194, 122, 0.36);
+  --ad-border-teal: rgba(114, 224, 206, 0.34);
+  --ad-gold-hi: #fff0b8;
+  --ad-gold: #f5c366;
+  --ad-gold-deep: #c77e2e;
+  --ad-gold-edge: #864e14;
+  --ad-terra: #e2825b;
+  --ad-aqua: #6fe3cf;
+  --ad-optic: #daf456;
+  --ad-linen: #fff5e2;
+  --ad-muted: #c7dad8;
+
+  /* Harmonize shared x2 / club tokens across every nested component */
+  --club-room: #102530;
+  --club-deep: #0b1c25;
+  --club-copper: #f2b46b;
+  --club-linen: #fff5e2;
+  --club-teal: #79e5d2;
+  --x2-ink: #0a1b24;
+  --x2-navy: #132d3a;
+  --x2-raised: #1a3a49;
+  --x2-text: #fff7ea;
+  --x2-text-2: #d6e5e4;
+  --x2-text-3: #b4cbcb;
+  --x2-gold: #f5c366;
+  --x2-ally: #79e5d2;
+  --x2-rival: #f39d82;
+  --x2-optic: #daf456;
+  --x2-optic-ink: #1b2410;
+
+  background:
+    radial-gradient(92% 44% at 88% 4%, rgba(246, 189, 102, 0.16), transparent 62%),
+    radial-gradient(74% 38% at 14% 24%, rgba(62, 198, 185, 0.12), transparent 68%),
+    linear-gradient(180deg, var(--ad-canvas-top) 0%, var(--ad-canvas-mid) 46%, var(--ad-canvas-deep) 100%);
+}
+
+/* Shared SVG stage layer positioning */
+.ad-stage-svg { display: none; }
+[data-alpha-art] .ad-stage-svg {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* ==========================================================================
+   1. GLOBAL GAME CHROME: RESOURCE HUD, BOTTOM NAV DOCK & 3D ARCADE CTAs
+   ========================================================================== */
+
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .x2-top {
+  background: linear-gradient(180deg, rgba(14, 34, 44, 0.96), rgba(11, 27, 36, 0.94));
+  border-block-end: 1px solid rgba(245, 195, 102, 0.32);
+  box-shadow: 0 4px 16px rgba(4, 11, 16, 0.44);
+  backdrop-filter: blur(8px);
+}
+
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .x2-top .x2-coin {
+  background: linear-gradient(180deg, rgba(25, 53, 66, 0.96), rgba(16, 36, 46, 0.96));
+  border: 1px solid rgba(245, 195, 102, 0.3);
+  border-radius: 999px;
+  padding: 3px 9px;
+  color: var(--ad-linen);
+  font-weight: 750;
+  box-shadow: inset 0 1px 0 rgba(255, 245, 226, 0.14), 0 2px 6px rgba(4, 11, 16, 0.34);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .x2-top .x2-coin:nth-child(1) {
+  border-color: rgba(245, 195, 102, 0.48);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .x2-top .x2-coin:nth-child(2) {
+  border-color: rgba(182, 146, 255, 0.44);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .x2-top .x2-coin:nth-child(3) {
+  border-color: rgba(111, 227, 207, 0.44);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .x2-top .x2-top-actions .x2-icon-btn {
+  background: linear-gradient(180deg, rgba(24, 53, 66, 0.92), rgba(15, 34, 44, 0.96));
+  border: 1px solid rgba(245, 195, 102, 0.28);
+  border-radius: 10px;
+  color: var(--ad-linen);
+}
+
+/* Luminous bottom navigation dock */
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .x2-dock {
+  background: linear-gradient(180deg, rgba(13, 33, 44, 0.96), rgba(8, 21, 29, 0.99));
+  border-block-start: 1px solid rgba(111, 227, 207, 0.34);
+  box-shadow: 0 -8px 24px rgba(3, 10, 14, 0.65);
+  backdrop-filter: blur(10px);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .x2-dock button {
+  position: relative;
+  color: #9ec0c4;
+  border-radius: 10px;
+  transition: color 120ms ease, background 120ms ease, transform 100ms ease;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .x2-dock button[aria-current="page"] {
+  color: var(--ad-gold-hi);
+  background: radial-gradient(90% 80% at 50% 10%, rgba(245, 195, 102, 0.22), rgba(111, 227, 207, 0.08) 70%, transparent 100%);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .x2-dock button[aria-current="page"]::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 22%;
+  right: 22%;
+  height: 3px;
+  border-radius: 0 0 4px 4px;
+  background: linear-gradient(90deg, var(--ad-gold), var(--ad-gold-hi), var(--ad-gold));
+  box-shadow: 0 0 10px rgba(245, 195, 102, 0.72);
+}
+
+/* Signature 3D-extruded Sunlit Gold Arcade CTA */
+.x2[data-ux-direction="clubhouse"][data-alpha-art] :is(
+  [data-testid="wx-home-play"],
+  [data-testid="wx-play-now"],
+  [data-testid="wx-play-live"],
+  [data-testid="wx-play-event"],
+  [data-testid="wx-recover-live"],
+  [data-testid="wx-post-crown-live"],
+  .x2-cta
+):not(:disabled),
+.living-result[data-club-result="true"][data-alpha-art] .x2-cta:not(:disabled) {
+  min-block-size: 46px;
+  color: #241608;
+  font-weight: 850;
+  letter-spacing: 0.03em;
+  border: 1.5px solid #fff3c6;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #ffefb4 0%, #f6c462 56%, #dfa03f 100%);
+  box-shadow:
+    0 4px 0 var(--ad-gold-edge, #864e14),
+    0 8px 18px rgba(240, 174, 68, 0.28),
+    inset 0 1.5px 0 rgba(255, 253, 240, 0.85);
+  text-shadow: 0 1px 0 rgba(255, 248, 224, 0.45);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .x2[data-ux-direction="clubhouse"][data-alpha-art] :is(
+    [data-testid="wx-home-play"],
+    [data-testid="wx-play-now"],
+    [data-testid="wx-play-live"],
+    [data-testid="wx-play-event"],
+    [data-testid="wx-recover-live"],
+    [data-testid="wx-post-crown-live"],
+    .x2-cta
+  ):not(:disabled):active,
+  .living-result[data-club-result="true"][data-alpha-art] .x2-cta:not(:disabled):active {
+    transform: translateY(2px);
+    box-shadow:
+      0 2px 0 var(--ad-gold-edge, #864e14),
+      0 4px 10px rgba(240, 174, 68, 0.22),
+      inset 0 1px 0 rgba(255, 253, 240, 0.7);
+  }
+}
+
+/* Tactile beveled secondary game buttons */
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .x2-btn:not(:disabled),
+.living-result[data-club-result="true"][data-alpha-art] .x2-btn:not(:disabled) {
+  border-radius: 10px;
+  background: linear-gradient(180deg, #1d404f 0%, #142f3c 100%);
+  border: 1px solid rgba(111, 227, 207, 0.34);
+  color: var(--ad-linen);
+  box-shadow: 0 2px 0 rgba(5, 14, 19, 0.78), inset 0 1px 0 rgba(255, 245, 226, 0.12);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .x2-btn.is-quiet:not(:disabled),
+.living-result[data-club-result="true"][data-alpha-art] .x2-btn.is-quiet:not(:disabled) {
+  background: linear-gradient(180deg, rgba(24, 52, 64, 0.92), rgba(16, 36, 46, 0.95));
+  border-color: rgba(245, 195, 102, 0.3);
+}
+
+/* ==========================================================================
+   2. HOME: FULL-BLEED SUNLIT DIORAMA + CHAMPIONSHIP MATCH POSTER
+   ========================================================================== */
+
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="wx-home-screen"] {
+  background: transparent;
+}
+
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .clubhouse-home [data-testid="wx-living-room"] {
+  position: relative;
+  overflow: hidden;
+  border-block-end: 2px solid rgba(245, 195, 102, 0.44);
+  box-shadow: inset 0 -16px 28px rgba(8, 20, 27, 0.56);
+}
+
+/* Float the room nameplate cleanly at the bottom-left floor corner of the diorama
+   so it NEVER overlaps the Gear wardrobe hotspot, Train hotspot, Alex, or Trophy Shelf! */
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .clubhouse-home.premium-home-reflow .x2-room-plaque {
+  position: absolute;
+  top: auto;
+  bottom: 7px;
+  left: 8px;
+  right: auto;
+  z-index: 5;
+  max-width: min(56%, 196px);
+  padding: 4px 9px 5px;
+  border-radius: 10px;
+  background: linear-gradient(155deg, rgba(13, 31, 41, 0.88), rgba(9, 21, 29, 0.84));
+  border: 1px solid rgba(245, 195, 102, 0.44);
+  box-shadow: 0 6px 16px rgba(4, 11, 16, 0.56), inset 0 1px 0 rgba(255, 245, 226, 0.18);
+  backdrop-filter: blur(6px);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .clubhouse-home .x2-room-plaque .x2-title {
+  margin-top: 1px;
+  font-size: clamp(15px, 4.4vw, 19px);
+  line-height: 1.1;
+  color: var(--ad-gold-hi);
+  text-shadow: 0 1px 3px rgba(4, 11, 16, 0.7);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .clubhouse-home .x2-room-plaque .x2-eyebrow {
+  font-size: 0.66rem;
+  color: var(--ad-aqua);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .clubhouse-home .clubhouse-home-resident {
+  font-size: 0.74rem;
+  color: var(--ad-linen);
+}
+
+/* Give the sunlit diorama real presence on both 320x568 and 393x852 */
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .clubhouse-home .premium-home-stage {
+  flex-basis: 192px;
+  min-height: 184px;
+}
+@media (min-width: 360px) and (min-height: 680px) {
+  .x2[data-ux-direction="clubhouse"][data-alpha-art] .clubhouse-home .premium-home-stage {
+    flex-basis: 258px;
+    min-height: 244px;
+  }
+}
+@media (max-width: 359px) and (max-height: 620px) {
+  .x2[data-ux-direction="clubhouse"][data-alpha-art] .clubhouse-home .premium-home-stage {
+    flex-basis: 174px;
+    min-height: 168px;
+  }
+}
+
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .clubhouse-home .x2-room-plate-wrap {
+  top: 50%;
+  width: min(104cqw, 154cqh, 520px);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .clubhouse-home .ad-home-sunrays {
+  z-index: 2;
+  mix-blend-mode: screen;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .clubhouse-home .x2-room-athlete {
+  z-index: 3;
+  filter: drop-shadow(0 5px 7px rgba(6, 14, 18, 0.62));
+}
+
+/* Tactile game-world hotspot medallions floating in the room */
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .clubhouse-home .x2-room .x2-hotspot {
+  z-index: 6;
+  padding: 4px 10px 4px 5px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(20, 44, 56, 0.94), rgba(11, 26, 35, 0.96));
+  border: 1.5px solid rgba(245, 195, 102, 0.62);
+  color: var(--ad-linen);
+  font-weight: 750;
+  box-shadow:
+    0 3px 0 rgba(5, 13, 18, 0.82),
+    0 6px 14px rgba(4, 11, 16, 0.56),
+    inset 0 1px 0 rgba(255, 245, 226, 0.24);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .clubhouse-home .x2-room .x2-hotspot i {
+  border-radius: 999px;
+  color: #1f1407;
+  background: linear-gradient(180deg, #ffeeb5, #efa951);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .clubhouse-home .x2-room .x2-hotspot:is(.is-active, .is-ready) i {
+  background: linear-gradient(180deg, #a7fff0, #4ccbb7);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .clubhouse-home .mw2-room-trophy-shelf {
+  z-index: 6;
+}
+
+/* Home Match Poster Ticket */
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .clubhouse-home [data-testid="wx-next-ticket"] {
+  margin: 8px 10px 0;
+  padding: 11px 12px 10px;
+  border-radius: 16px;
+  border: 1.5px solid rgba(245, 195, 102, 0.36);
+  background:
+    radial-gradient(88% 72% at 96% 4%, rgba(226, 130, 91, 0.22), transparent 60%),
+    radial-gradient(80% 70% at 6% 96%, rgba(111, 227, 207, 0.16), transparent 62%),
+    linear-gradient(155deg, #163645 0%, #102733 58%, #0d1f2a 100%);
+  box-shadow: 0 10px 24px rgba(4, 11, 16, 0.45), inset 0 1px 0 rgba(255, 245, 226, 0.14);
+  gap: 8px;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .clubhouse-home [data-testid="wx-next-ticket"] .x2-ticket-head .x2-eyebrow {
+  color: var(--ad-aqua);
+  font-weight: 750;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .clubhouse-home [data-testid="wx-next-ticket"] .x2-ticket-objective {
+  color: var(--ad-gold-hi);
+  font-weight: 800;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .clubhouse-home [data-testid="wx-next-ticket"] .x2-ticket-vs {
+  padding: 7px 8px;
+  border-radius: 12px;
+  border: 1px solid rgba(111, 227, 207, 0.22);
+  background: linear-gradient(90deg, rgba(22, 62, 68, 0.56), rgba(14, 30, 39, 0.72) 50%, rgba(68, 35, 30, 0.52));
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .clubhouse-home [data-testid="wx-next-ticket"] .x2-vs {
+  display: inline-grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #3c2a19, #20160d);
+  border: 1px solid rgba(245, 195, 102, 0.65);
+  color: var(--ad-gold-hi);
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+}
+/* Quiet secondary Home cards into cohesive sunlit game strips */
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .clubhouse-home [data-testid="home-athlete-development"] {
+  margin: 8px 10px 0;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(20, 48, 60, 0.94), rgba(13, 32, 42, 0.96));
+  border: 1px solid rgba(111, 227, 207, 0.34);
+  box-shadow: 0 6px 16px rgba(4, 11, 16, 0.32);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .clubhouse-home .inc2 {
+  margin: 8px 10px 0;
+  border-radius: 14px;
+  background: linear-gradient(160deg, rgba(22, 46, 56, 0.94), rgba(13, 30, 39, 0.96));
+  border: 1px solid rgba(245, 195, 102, 0.32);
+}
+
+/* ==========================================================================
+   3. ATHLETE: FULL-STAGE CHARACTER SHOWCASE (ALL 6 SLOTS ABOVE DOCK @ 320px)
+   ========================================================================== */
+
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="wx-equipment-view"] {
+  gap: 5px !important;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="wx-equipment-view"] [role="tabpanel"] {
+  gap: 6px !important;
+}
+
+/* Ultra-compact single-row Athlete XP + How I Play HUD ribbon */
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .mega-playing-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  padding: 2px 4px;
+  border-radius: 11px;
+  background: linear-gradient(180deg, rgba(19, 44, 56, 0.88), rgba(13, 31, 41, 0.92));
+  border: 1px solid rgba(111, 227, 207, 0.26);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .mega-playing-bar [data-testid="saved-athlete-cadence"] {
+  flex: 1 1 110px;
+  padding: 0 4px;
+  gap: 3px 6px;
+  font-size: 0.74rem;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .mega-playing-bar [data-testid="wx-playing-profile"] {
+  flex: 0 1 auto;
+  border: 0;
+  background: transparent;
+  margin: 0;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .mega-playing-bar [data-testid="wx-playing-profile"][open] {
+  flex: 1 0 100%;
+  padding: 4px 6px 8px;
+  border-top: 1px solid rgba(111, 227, 207, 0.22);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .mega-playing-bar [data-testid="wx-playing-profile"] > summary {
+  min-height: 44px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: rgba(28, 62, 76, 0.88);
+  border: 1px solid rgba(245, 195, 102, 0.32);
+  color: var(--ad-gold-hi);
+  font-size: 0.76rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Segmented locker-room subtab bar */
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="wx-equipment-view"] > [role="tablist"] {
+  background: rgba(11, 27, 36, 0.94);
+  border: 1px solid rgba(245, 195, 102, 0.28);
+  border-radius: 12px;
+  padding: 3px;
+  gap: 3px;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="wx-equipment-view"] > [role="tablist"] button {
+  min-block-size: 44px;
+  border-radius: 9px;
+  color: #b4cbcb;
+  font-weight: 650;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="wx-equipment-view"] > [role="tablist"] button[aria-selected="true"] {
+  color: #241608;
+  background: linear-gradient(180deg, #ffecb0, #ecb554);
+  box-shadow: 0 2px 0 #8a5116, inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  font-weight: 800;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="wx-equipment-view"] > [role="tablist"] button[aria-selected="true"] .club-subtab-cue {
+  background: #241608;
+  border-color: rgba(36, 22, 8, 0.4);
+  color: #ffefb4;
+}
+
+/* Slim Match Setup bar on Equipment so the Showcase Stage leads immediately */
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="wx-equipment-view"] [role="tabpanel"] > .x2-row:has([data-testid="athlete-match-setup"]) {
+  padding: 2px 4px 2px 10px;
+  border-radius: 10px;
+  background: linear-gradient(90deg, rgba(19, 44, 56, 0.9), rgba(14, 32, 42, 0.92));
+  border: 1px solid rgba(245, 195, 102, 0.26);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="equipment"] .freeze-gear-head {
+  margin: 0;
+  font-size: 0.78rem;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ad-aqua);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Full-Stage Illuminated Character Showcase */
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="equipment"] [data-testid="wx-paperdoll"] {
+  position: relative;
+  overflow: hidden;
+  margin-inline: -2px;
+  padding: 8px 6px 7px;
+  border-radius: 16px;
+  border: 1.5px solid rgba(245, 195, 102, 0.42);
+  background:
+    radial-gradient(56% 74% at 50% 42%, rgba(248, 200, 114, 0.28), transparent 72%),
+    linear-gradient(180deg, rgba(12, 32, 42, 0.62) 0%, rgba(16, 40, 50, 0.36) 52%, rgba(9, 24, 32, 0.88) 100%),
+    url('/assets/wave-x/equipment-backdrop.webp') center 58% / cover no-repeat;
+  box-shadow: 0 12px 28px rgba(4, 11, 16, 0.5), inset 0 1px 0 rgba(255, 245, 226, 0.18);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="equipment"] [data-testid="wx-paperdoll"] .x2-hero-grid {
+  position: relative;
+  z-index: 2;
+  grid-template-columns: minmax(0, 1fr) minmax(94px, 1.38fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="equipment"] [data-testid="wx-paperdoll"] .x2-hero-figure {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 176px;
+  max-height: 176px;
+  overflow: hidden;
+  padding-bottom: 6px;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="equipment"] [data-testid="wx-paperdoll"] .x2-hero-figure > :not(.ad-stage-svg) {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  max-height: 100%;
+  width: auto;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  filter: drop-shadow(0 5px 8px rgba(4, 12, 17, 0.68));
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="equipment"] [data-testid="wx-paperdoll"] .x2-hero-figure :is(img, canvas) {
+  max-height: 100%;
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+/* Tactile rarity-beveled equipment slot pedestals */
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="equipment"] [data-testid="wx-paperdoll"] .x2-hero-col {
+  gap: 5px;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="equipment"] [data-testid="wx-paperdoll"] .x2-slot {
+  position: relative;
+  min-inline-size: 44px;
+  min-block-size: 52px;
+  padding: 4px 4px 3px;
+  border-radius: 11px;
+  background: linear-gradient(180deg, rgba(22, 50, 62, 0.92), rgba(12, 30, 39, 0.96));
+  border: 1.5px solid rgba(111, 227, 207, 0.34);
+  box-shadow: 0 3px 0 rgba(5, 14, 19, 0.8), inset 0 1px 0 rgba(255, 248, 232, 0.16);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="equipment"] [data-testid="wx-paperdoll"] .x2-slot.x2-r-rare {
+  border-color: rgba(102, 196, 255, 0.72);
+  background: linear-gradient(180deg, rgba(25, 62, 92, 0.92), rgba(13, 33, 52, 0.96));
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="equipment"] [data-testid="wx-paperdoll"] .x2-slot.x2-r-epic {
+  border-color: rgba(196, 134, 255, 0.76);
+  background: linear-gradient(180deg, rgba(58, 36, 86, 0.92), rgba(28, 19, 46, 0.96));
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="equipment"] [data-testid="wx-paperdoll"] .x2-slot.x2-r-legendary {
+  border-color: rgba(255, 212, 102, 0.86);
+  background: linear-gradient(180deg, rgba(84, 58, 22, 0.94), rgba(44, 30, 13, 0.96));
+  box-shadow: 0 3px 0 rgba(48, 28, 6, 0.88), 0 0 12px rgba(255, 205, 92, 0.24), inset 0 1px 0 rgba(255, 246, 206, 0.32);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="equipment"] [data-testid="wx-paperdoll"] .x2-slot.is-selected {
+  color: var(--ad-gold-hi);
+  border-color: #ffe399;
+  background: linear-gradient(180deg, rgba(78, 56, 28, 0.95), rgba(42, 30, 17, 0.97));
+  box-shadow: 0 0 0 1.5px rgba(255, 227, 153, 0.55), 0 4px 12px rgba(245, 195, 102, 0.3);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="equipment"] [data-testid="wx-paperdoll"] .x2-slot .x2-slot-flag {
+  display: none;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="equipment"] [data-testid="wx-paperdoll"] .x2-slot .x2-slot-name {
+  font-size: 0.67rem;
+  font-weight: 700;
+  color: var(--ad-linen);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="equipment"] [data-testid="wx-paperdoll"] .mega-athlete-compact-stats {
+  position: relative;
+  z-index: 2;
+  margin-top: 4px;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="equipment"] [data-testid="wx-paperdoll"] .mega-athlete-stat-pill {
+  background: rgba(11, 28, 37, 0.86);
+  border: 1px solid rgba(111, 227, 207, 0.32);
+  border-radius: 999px;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="equipment"] [data-testid="wx-paperdoll"] > p.x2-small:first-of-type {
+  display: none;
+}
+
+/* Guarantee all 6 slots + Alex + compact stats fit cleanly above the dock at 320x568 */
+@media (max-width: 359px) {
+  .x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="equipment"] .freeze-gear-head {
+    display: none;
+  }
+  .x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="wx-equipment-view"] {
+    gap: 4px !important;
+  }
+  .x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="wx-equipment-view"] [role="tabpanel"] {
+    gap: 4px !important;
+  }
+  .x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="equipment"] [data-testid="wx-paperdoll"] {
+    padding: 4px 4px 4px;
+  }
+  .x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="equipment"] [data-testid="wx-paperdoll"] .x2-hero-figure {
+    height: 138px;
+    max-height: 138px;
+    padding-bottom: 4px;
+  }
+  .x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="equipment"] [data-testid="wx-paperdoll"] .x2-hero-col {
+    gap: 3px;
+  }
+  .x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="equipment"] [data-testid="wx-paperdoll"] .x2-slot {
+    min-block-size: 44px;
+    padding: 2px 2px 2px;
+    gap: 1px;
+  }
+  .x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="equipment"] [data-testid="wx-paperdoll"] .x2-slot img {
+    max-block-size: 24px;
+  }
+  .x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="equipment"] [data-testid="wx-paperdoll"] .x2-slot .x2-small {
+    font-size: 0.6rem;
+    line-height: 1.02;
+  }
+  .x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="equipment"] [data-testid="wx-paperdoll"] .mega-athlete-compact-stats {
+    margin-top: 3px;
+    gap: 4px;
+  }
+  .x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="equipment"] [data-testid="wx-paperdoll"] .mega-athlete-stat-pill {
+    padding: 2px 6px;
+    font-size: 0.68rem;
+  }
+  .x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="equipment"] [data-testid="wx-paperdoll"] .rx-athlete-outfit-status,
+  .x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="equipment"] [data-testid="wx-paperdoll"] [data-testid="rx-athlete-endurance-rank"] {
+    font-size: 0.65rem;
+    line-height: 1.2;
+    margin: 2px 0 0;
+  }
+}
+
+/* ==========================================================================
+   4. MATCHDAY: BROADCAST FIGHT-CARD POSTER + COLLAPSIBLE LEDGER + FULL-WIDTH CTA
+   ========================================================================== */
+
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="wx-matchday-view"][data-venue-program] {
+  background: transparent;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .club-matchday-venue {
+  border-radius: 16px;
+  border: 1.5px solid rgba(245, 195, 102, 0.46);
+  box-shadow: 0 12px 28px rgba(4, 11, 16, 0.52), inset 0 1px 0 rgba(255, 245, 226, 0.2);
+  background:
+    linear-gradient(180deg, rgba(11, 27, 36, 0.78) 0%, rgba(16, 40, 48, 0.28) 46%, rgba(10, 24, 32, 0.92) 100%),
+    var(--x2-match-bg, none) center / cover no-repeat,
+    var(--x2-match-underlay, none) center / cover no-repeat;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .club-matchday-venue > .match-program {
+  background: linear-gradient(90deg, rgba(11, 28, 37, 0.86), rgba(11, 28, 37, 0.42) 78%, transparent);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="wx-format-title"] {
+  color: var(--ad-gold-hi);
+  text-shadow: 0 2px 8px rgba(4, 11, 16, 0.72);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .club-matchday-venue [data-testid="wx-vs-stage"] {
+  background: linear-gradient(90deg, rgba(16, 56, 62, 0.78) 0%, rgba(11, 24, 33, 0.82) 50%, rgba(78, 35, 28, 0.74) 100%);
+  border-top: 1px solid rgba(245, 195, 102, 0.24);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .x2-vs-mark {
+  min-inline-size: 32px;
+  min-block-size: 32px;
+  background: linear-gradient(180deg, #4b331b, #23170d);
+  border: 1.5px solid var(--ad-gold);
+  color: var(--ad-gold-hi);
+  font-weight: 900;
+  box-shadow: 0 0 14px rgba(245, 195, 102, 0.34);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .club-matchday-venue .x2-side.is-ally .x3-bust-tile {
+  border: 1.5px solid rgba(111, 227, 207, 0.68);
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(24, 72, 78, 0.72), rgba(12, 34, 42, 0.86));
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .club-matchday-venue .x2-side.is-rival .x3-bust-tile {
+  border: 1.5px solid rgba(243, 157, 130, 0.68);
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(96, 46, 36, 0.72), rgba(44, 22, 22, 0.86));
+}
+
+/* Tactile Matchday Opponent Pills & Game-Plan Tiles */
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .living-matchday .x2-pick button {
+  border-radius: 999px;
+  background: linear-gradient(180deg, #173544, #102632);
+  border: 1px solid rgba(111, 227, 207, 0.28);
+  color: #d6e5e4;
+  font-weight: 700;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .living-matchday .x2-pick button[aria-pressed="true"] {
+  background: linear-gradient(180deg, #4f3822, #312316);
+  border-color: var(--ad-gold);
+  color: var(--ad-gold-hi);
+  box-shadow: 0 2px 0 rgba(25, 15, 6, 0.8), 0 0 12px rgba(245, 195, 102, 0.22);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .living-matchday .living-plans button {
+  border-radius: 12px;
+  background: linear-gradient(180deg, #173746, #102733);
+  border: 1px solid rgba(111, 227, 207, 0.28);
+  box-shadow: 0 3px 0 rgba(5, 13, 18, 0.76);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .living-matchday .living-plans button[aria-checked="true"] {
+  background: linear-gradient(180deg, #215954, #153b3b);
+  border-color: var(--ad-aqua);
+  box-shadow: 0 3px 0 #0d2b2b, 0 0 14px rgba(111, 227, 207, 0.24);
+  color: #ffffff;
+}
+
+/* Collapsible NextSetLedger drawer — collapses 14 lines of admin prose into 1 crisp bar */
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .ad-ledger-drawer {
+  padding: 0;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(18, 42, 54, 0.92), rgba(12, 30, 39, 0.95));
+  border: 1px solid rgba(245, 195, 102, 0.3);
+  overflow: hidden;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .ad-ledger-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  min-block-size: 44px;
+  padding: 6px 11px;
+  cursor: pointer;
+  list-style: none;
+  color: var(--ad-linen);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .ad-ledger-summary::-webkit-details-marker {
+  display: none;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .ad-ledger-chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-inline-size: 0;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .ad-ledger-chip {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(11, 27, 36, 0.88);
+  border: 1px solid rgba(111, 227, 207, 0.34);
+  color: var(--ad-aqua);
+  font-size: 0.71rem;
+  font-weight: 700;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .ad-ledger-chip.is-gold {
+  border-color: rgba(245, 195, 102, 0.55);
+  color: var(--ad-gold-hi);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .ad-ledger-chevron {
+  color: var(--ad-gold);
+  transition: transform 140ms ease;
+  flex: none;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .ad-ledger-drawer[open] .ad-ledger-chevron {
+  transform: rotate(180deg);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .ad-ledger-body {
+  padding: 4px 12px 10px;
+  border-top: 1px solid rgba(245, 195, 102, 0.2);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .ad-ledger-body ul {
+  margin: 4px 0 0;
+  padding-inline-start: 16px;
+  display: grid;
+  gap: 5px;
+}
+
+/* Matchday Sticky Launch Dock — Full-width 3D Gold PLAY SET CTA even at 320px */
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="wx-matchday-view"] .x2-dock-action.living-live-launch {
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 5px;
+  padding: 7px 9px;
+  border-radius: 16px 16px 0 0;
+  background: linear-gradient(180deg, rgba(14, 34, 44, 0.98), rgba(9, 22, 30, 0.99));
+  border: 1.5px solid rgba(245, 195, 102, 0.42);
+  border-bottom: 0;
+  box-shadow: 0 -10px 26px rgba(3, 10, 14, 0.85);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="wx-matchday-view"] .x2-dock-action.living-live-launch > [data-testid="wx-play-now"],
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="wx-matchday-view"] .x2-dock-action.living-live-launch > [data-testid="wx-post-crown-live"] {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="wx-matchday-view"] .x2-dock-action :is(#wx-live-session-note, #wx-title-live-note) {
+  grid-column: 1 / -1;
+  text-align: center;
+  font-size: 0.7rem;
+  color: #9ec0c4;
+  margin: 0;
+}
+
+/* ==========================================================================
+   5. RESULT: EMOTIONAL TROPHY SPOTLIGHT + LOOT TILES + CHEST SHOWCASE
+   ========================================================================== */
+
+.living-result[data-club-result="true"][data-alpha-art] {
+  position: relative;
+  border-radius: 20px;
+  border: 1.5px solid rgba(245, 195, 102, 0.48);
+  background: linear-gradient(180deg, #132e3c 0%, #0b1e28 65%, #08151d 100%);
+  box-shadow: 0 20px 50px rgba(2, 8, 12, 0.78), inset 0 1px 0 rgba(255, 245, 226, 0.22);
+  overflow: hidden;
+}
+.living-result[data-club-result="true"][data-alpha-art].is-milestone {
+  border-color: rgba(255, 222, 118, 0.74);
+  box-shadow: 0 20px 56px rgba(2, 8, 12, 0.82), 0 0 32px rgba(245, 195, 102, 0.26);
+}
+.living-result[data-club-result="true"][data-alpha-art].is-defeat {
+  border-color: rgba(124, 178, 206, 0.44);
+}
+.living-result[data-club-result="true"][data-alpha-art] .living-result-scorecard {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+}
+.living-result[data-club-result="true"][data-alpha-art] .living-result-scorecard > :not(.ad-stage-svg) {
+  position: relative;
+  z-index: 2;
+}
+.living-result[data-club-result="true"][data-alpha-art] .ad-result-spotlight {
+  height: 128px;
+  inset: 0 0 auto 0;
+}
+.living-result[data-club-result="true"][data-alpha-art] .living-result-heading h2 {
+  color: var(--ad-gold-hi);
+  letter-spacing: 0.02em;
+  text-shadow: 0 2px 10px rgba(4, 11, 16, 0.7);
+}
+.living-result[data-club-result="true"][data-alpha-art].is-defeat .living-result-heading h2 {
+  color: #dbeeff;
+}
+.living-result[data-club-result="true"][data-alpha-art] .living-result-board {
+  border-radius: 14px;
+  border: 1.5px solid rgba(245, 195, 102, 0.36);
+  background: linear-gradient(135deg, rgba(18, 44, 56, 0.92), rgba(11, 27, 36, 0.94));
+  box-shadow: inset 0 1px 0 rgba(255, 245, 226, 0.14);
+}
+.living-result[data-club-result="true"][data-alpha-art] .x2-score {
+  color: #ffffff;
+  text-shadow: 0 2px 12px rgba(245, 195, 102, 0.32);
+}
+
+/* Gleaming 3-Tile Loot Strip */
+.living-result[data-club-result="true"][data-alpha-art] .x2-gains {
+  gap: 6px;
+  padding: 8px;
+  border-radius: 14px;
+  background: rgba(9, 23, 31, 0.78);
+  border: 1px solid rgba(111, 227, 207, 0.28);
+}
+.living-result[data-club-result="true"][data-alpha-art] .x2-gain {
+  padding: 7px 6px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(24, 54, 67, 0.94), rgba(14, 33, 43, 0.96));
+  border: 1px solid rgba(245, 195, 102, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 245, 226, 0.14);
+}
+.living-result[data-club-result="true"][data-alpha-art] .x2-gain:nth-child(1) {
+  border-color: rgba(245, 195, 102, 0.52);
+}
+.living-result[data-club-result="true"][data-alpha-art] .x2-gain:nth-child(1) strong {
+  color: var(--ad-gold-hi);
+}
+.living-result[data-club-result="true"][data-alpha-art] .x2-gain:nth-child(2) {
+  border-color: rgba(111, 227, 207, 0.5);
+}
+.living-result[data-club-result="true"][data-alpha-art] .x2-gain:nth-child(2) strong {
+  color: #a9fff0;
+}
+.living-result[data-club-result="true"][data-alpha-art] .x2-gain:nth-child(3) {
+  border-color: rgba(188, 148, 255, 0.5);
+}
+.living-result[data-club-result="true"][data-alpha-art] .x2-gain:nth-child(3) strong {
+  color: #dfc4ff;
+}
+.living-result[data-club-result="true"][data-alpha-art] .living-result-actions {
+  background: linear-gradient(180deg, rgba(12, 29, 38, 0.98), rgba(8, 20, 28, 1));
+  border-top: 1px solid rgba(245, 195, 102, 0.34);
+}
+.living-result[data-club-result="true"][data-alpha-art] .club-result-road {
+  border-radius: 12px;
+  background: linear-gradient(120deg, rgba(20, 48, 60, 0.9), rgba(13, 32, 42, 0.94));
+  border: 1px solid rgba(111, 227, 207, 0.3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .x2[data-ux-direction="clubhouse"][data-alpha-art] .ad-ledger-chevron,
+  .x2[data-ux-direction="clubhouse"][data-alpha-art] .x2-dock button {
+    transition: none;
+  }
+}
+
+/* ==========================================================================
+   6. PHASE 2 — TRAINING: ILLUSTRATED DRILL STAGE & SLEEK BUILD DRAWER
+   ========================================================================== */
+
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .ad-live-build-drawer,
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .ad-build-drawer,
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .ad-tree-all-drawer,
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .ad-profile-drawer {
+  padding: 0;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(18, 42, 54, 0.94), rgba(11, 29, 39, 0.96));
+  border: 1px solid rgba(245, 195, 102, 0.3);
+  overflow: hidden;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .ad-build-drawer .ad-build-body,
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .ad-tree-all-drawer .ad-tree-all-body,
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .ad-profile-drawer .ad-profile-body {
+  padding: 6px 10px 10px;
+  border-top: 1px solid rgba(245, 195, 102, 0.2);
+  display: grid;
+  gap: 8px;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .ad-live-build-drawer[open] .ad-ledger-chevron,
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .ad-build-drawer[open] .ad-ledger-chevron,
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .ad-tree-all-drawer[open] .ad-ledger-chevron,
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .ad-profile-drawer[open] .ad-ledger-chevron {
+  transform: rotate(180deg);
+}
+
+/* Training Illustrated Drill Stage */
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="training"] [data-testid="wx-stat-ribbon"] {
+  gap: 5px;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="training"] [data-testid="wx-stat-ribbon"] .x6-axis {
+  border-radius: 11px;
+  background: linear-gradient(180deg, #163646, #0f2633);
+  border: 1px solid rgba(111, 227, 207, 0.28);
+  color: #d6e5e4;
+  font-weight: 700;
+  box-shadow: 0 2px 0 rgba(5, 13, 18, 0.72);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="training"] [data-testid="wx-stat-ribbon"] .x6-axis[aria-pressed="true"] {
+  background: linear-gradient(180deg, #254f57, #16363f);
+  color: var(--ad-gold-hi);
+  border-color: var(--ad-gold);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="training"] .x6-stage {
+  border-radius: 16px;
+  border: 1.5px solid rgba(245, 195, 102, 0.44);
+  background:
+    radial-gradient(60% 80% at 22% 55%, rgba(246, 198, 106, 0.28), transparent 72%),
+    linear-gradient(96deg, rgba(16, 44, 54, 0.62) 0%, rgba(11, 28, 38, 0.92) 56%),
+    url('/assets/wave-x/equipment-backdrop.webp') center / cover no-repeat;
+  box-shadow: 0 10px 24px rgba(4, 11, 16, 0.44), inset 0 1px 0 rgba(255, 245, 226, 0.16);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="training"] .x6-stage h3 {
+  color: var(--ad-gold-hi);
+  text-shadow: 0 2px 8px rgba(4, 11, 16, 0.65);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="training"] .am9-spec-card {
+  border-radius: 14px;
+  background: linear-gradient(160deg, rgba(18, 44, 56, 0.94), rgba(11, 28, 38, 0.97));
+  border: 1px solid rgba(111, 227, 207, 0.34);
+  box-shadow: 0 8px 20px rgba(4, 11, 16, 0.36);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="training"] .am9-spec-title {
+  color: var(--ad-gold-hi);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="training"] .am9-pillar-track {
+  background: rgba(8, 21, 29, 0.9);
+  border: 1px solid rgba(111, 227, 207, 0.2);
+}
+
+/* ==========================================================================
+   7. PHASE 2 — TALENTS: LUMINOUS CONSTELLATION TREE + SPOTLIGHT CARD
+   ========================================================================== */
+
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="talents"] .am9-tree-shell {
+  border-radius: 16px;
+  background: linear-gradient(175deg, rgba(16, 40, 52, 0.96), rgba(9, 23, 31, 0.98));
+  border: 1.5px solid rgba(245, 195, 102, 0.38);
+  box-shadow: 0 12px 28px rgba(4, 11, 16, 0.48), inset 0 1px 0 rgba(255, 245, 226, 0.14);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="talents"] .am9-constellation {
+  border-radius: 14px;
+  background:
+    radial-gradient(64% 58% at 50% 18%, rgba(245, 195, 102, 0.16), transparent 68%),
+    radial-gradient(72% 62% at 50% 88%, rgba(111, 227, 207, 0.14), transparent 72%),
+    linear-gradient(180deg, #0c222e 0%, #091923 100%);
+  border: 1px solid rgba(111, 227, 207, 0.34);
+  box-shadow: inset 0 2px 14px rgba(3, 10, 14, 0.65);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="talents"] .am9-loadout-dock {
+  border-radius: 12px;
+  background: rgba(9, 24, 33, 0.92);
+  border: 1px solid rgba(245, 195, 102, 0.3);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="talents"] .am9-map-node.is-selected {
+  border-color: var(--ad-gold-hi);
+  background: linear-gradient(180deg, rgba(64, 48, 22, 0.94), rgba(34, 26, 15, 0.96));
+  box-shadow: 0 0 0 1.5px rgba(255, 234, 168, 0.52), 0 0 16px rgba(245, 195, 102, 0.34);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="talents"] .ad-talent-spotlight {
+  margin-top: 2px;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="talents"] .ad-talent-spotlight .rx-talent-node {
+  border-radius: 14px;
+  border-width: 1.5px;
+  background: linear-gradient(155deg, rgba(22, 52, 65, 0.96), rgba(12, 31, 41, 0.98));
+  box-shadow: 0 8px 20px rgba(4, 11, 16, 0.44), inset 0 1px 0 rgba(255, 245, 226, 0.16);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="talents"] .am9-node-action.is-primary:not(:disabled) {
+  color: #241608;
+  font-weight: 800;
+  border: 1.5px solid #fff3c6;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #ffefb4 0%, #f6c462 60%, #dfa03f 100%);
+  box-shadow: 0 3px 0 #864e14, inset 0 1px 0 rgba(255, 253, 240, 0.85);
+}
+
+/* ==========================================================================
+   8. PHASE 2 — COLLECTION & CLUB PRO-SHOP: ILLUSTRATED BANNER + RARITY GLOWS
+   ========================================================================== */
+
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="wx-collection"].collection-shelf {
+  border-radius: 16px;
+  background: linear-gradient(175deg, rgba(18, 44, 56, 0.96), rgba(11, 28, 38, 0.98));
+  border: 1.5px solid rgba(245, 195, 102, 0.38);
+  box-shadow: 0 10px 24px rgba(4, 11, 16, 0.42);
+  overflow: hidden;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="wx-collection"].collection-shelf > summary {
+  background: linear-gradient(95deg, rgba(24, 56, 68, 0.92), rgba(16, 39, 50, 0.94));
+  color: var(--ad-gold-hi);
+}
+/* Sunlit Mediterranean Club Pro-Shop Banner using approved pro-shop.webp artwork */
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="wx-collection"].collection-shelf .lc-col-head {
+  padding: 12px 11px;
+  border-radius: 12px;
+  border: 1px solid rgba(245, 195, 102, 0.4);
+  background:
+    linear-gradient(100deg, rgba(11, 28, 38, 0.92) 0%, rgba(16, 40, 50, 0.72) 56%, rgba(11, 28, 38, 0.56) 100%),
+    url('/assets/unified-career/pro-shop.webp') center / cover no-repeat;
+  box-shadow: inset 0 1px 0 rgba(255, 245, 226, 0.16);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="wx-collection"].collection-shelf .lc-col-current {
+  color: var(--ad-gold-hi);
+  text-shadow: 0 1px 3px rgba(4, 11, 16, 0.76);
+  font-weight: 750;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="wx-collection"] .x2-col-cell {
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(20, 46, 58, 0.94), rgba(12, 30, 39, 0.97));
+  border-width: 1.5px;
+  box-shadow: 0 3px 0 rgba(5, 13, 18, 0.78), inset 0 1px 0 rgba(255, 245, 226, 0.14);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="wx-collection"] .x2-col-cell.x2-r-rare {
+  border-color: rgba(102, 196, 255, 0.72);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="wx-collection"] .x2-col-cell.x2-r-epic {
+  border-color: rgba(196, 134, 255, 0.76);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="wx-collection"] .x2-col-cell.x2-r-legendary {
+  border-color: rgba(255, 212, 102, 0.88);
+  box-shadow: 0 3px 0 rgba(48, 28, 6, 0.84), 0 0 12px rgba(255, 208, 96, 0.24);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] :is(.rx-outfit-card, .rx-style-card, [data-testid="wx-cases-panel"], [data-testid="wx-slot-detail"]) {
+  border-radius: 14px;
+  background: linear-gradient(165deg, rgba(19, 46, 58, 0.95), rgba(11, 28, 38, 0.98));
+  border: 1px solid rgba(245, 195, 102, 0.34);
+  box-shadow: 0 8px 20px rgba(4, 11, 16, 0.36);
+}
+
+/* ==========================================================================
+   9. PHASE 2 — CAREER: SUNLIT CLUB ROAD MAP & LIVING WORLD CARDS
+   ========================================================================== */
+
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="wx-career-hub"] .living-career-hero,
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="wx-career-hub"] [data-testid="wx-career-now"] {
+  border-radius: 16px;
+  border: 1.5px solid rgba(245, 195, 102, 0.44);
+  background:
+    radial-gradient(84% 70% at 92% 10%, rgba(226, 130, 91, 0.24), transparent 62%),
+    linear-gradient(155deg, #173a4a 0%, #102835 58%, #0b1d27 100%);
+  box-shadow: 0 12px 26px rgba(4, 11, 16, 0.46), inset 0 1px 0 rgba(255, 245, 226, 0.16);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="wx-career-hub"] :is(
+  .clubhouse-career-practice,
+  .clubhouse-career-world,
+  .living-career-ladder,
+  .x2-card
+) {
+  border-radius: 14px;
+  background: linear-gradient(165deg, rgba(19, 45, 57, 0.94), rgba(11, 28, 38, 0.97));
+  border-color: rgba(111, 227, 207, 0.3);
+  box-shadow: 0 6px 18px rgba(4, 11, 16, 0.34);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="wx-career-hub"] .clubhouse-career-world-heading h3 {
+  color: var(--ad-gold-hi);
+}
+
+/* ==========================================================================
+   10. PHASE 2 — LIVE COURT HUD: BROADCAST SCOREBOARD & 5-TECHNIQUE CUE POLISH
+   ========================================================================== */
+
+.live-practice[data-ux-direction="clubhouse"][data-alpha-art] {
+  background: radial-gradient(85% 40% at 50% 0%, #133242, #091720 65%);
+}
+.live-practice[data-ux-direction="clubhouse"][data-alpha-art] .live-practice-score {
+  background: linear-gradient(180deg, rgba(15, 38, 50, 0.94), rgba(9, 24, 34, 0.96));
+  border: 1.5px solid rgba(245, 195, 102, 0.54);
+  box-shadow: 0 6px 18px rgba(3, 10, 15, 0.56), inset 0 1px 0 rgba(255, 245, 226, 0.2);
+  backdrop-filter: blur(8px);
+}
+.live-practice[data-ux-direction="clubhouse"][data-alpha-art] .live-practice-top a,
+.live-practice[data-ux-direction="clubhouse"][data-alpha-art] .live-practice-tools button {
+  background: linear-gradient(180deg, rgba(18, 43, 55, 0.94), rgba(10, 26, 35, 0.96));
+  border: 1px solid rgba(245, 195, 102, 0.42);
+  box-shadow: 0 4px 12px rgba(3, 10, 15, 0.48), inset 0 1px 0 rgba(255, 245, 226, 0.18);
+}
+.live-practice[data-ux-direction="clubhouse"][data-alpha-art] .live-practice-tools .live-practice-speed:not([data-speed="1"]) {
+  color: #241608;
+  border-color: #fff3c6;
+  background: linear-gradient(180deg, #ffefb4 0%, #f6c462 65%, #dfa03f 100%);
+  box-shadow: 0 3px 0 #864e14, 0 4px 12px rgba(245, 195, 102, 0.34);
+}
+.live-practice[data-ux-direction="clubhouse"][data-alpha-art] .live-practice-result {
+  border-radius: 16px;
+  border: 1.5px solid rgba(245, 195, 102, 0.6);
+  background: linear-gradient(165deg, rgba(18, 44, 56, 0.96), rgba(9, 24, 33, 0.98));
+  box-shadow: 0 14px 36px rgba(2, 8, 12, 0.72);
+}
+.live-practice[data-ux-direction="clubhouse"][data-alpha-art] .live-practice-result button {
+  color: #241608;
+  font-weight: 800;
+  border: 1.5px solid #fff3c6;
+  border-radius: 11px;
+  background: linear-gradient(180deg, #ffefb4 0%, #f6c462 60%, #dfa03f 100%);
+  box-shadow: 0 3px 0 #864e14;
+}

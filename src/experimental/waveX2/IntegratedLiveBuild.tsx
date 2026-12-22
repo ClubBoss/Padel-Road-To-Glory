@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react';
 import { CONTROL_RACKET_V1, POWER_RACKET_V1, type RacketModelChoiceV1 } from '../bplus/racketChoiceV1';
 import { staminaCareerBenefit } from './staminaCareerCopy';
 import { angleAccess, netRushAccess, permanentRank, techniqueTier, type RpgState, type TechniqueId } from '../../lib/legacies/progression';
@@ -65,8 +66,20 @@ export function integratedLiveBuildLines(rpg: RpgState, racket: RacketModelChoic
 
 export function IntegratedLiveBuild({ rpg, racket, t, rivalName, staminaCareer = false, racketInKit = false }: { racketInKit?: boolean; staminaCareer?: boolean; rpg: RpgState; racket?: RacketModelChoiceV1; t: T; rivalName?: string }) {
   const lines = integratedLiveBuildLines(rpg, racket, t, rivalName, staminaCareer);
-  return <section className="x2-card x2-small" data-testid="wx-integrated-live-build" aria-label={t('Live build for this set', 'Сборка на этот Live-сет')}>
-    <strong>{t('Live build for this set', 'Сборка на этот Live-сет')}</strong>
+  const summaryTag = lines.length
+    ? t(`${lines.length} active`, `Активно: ${lines.length}`)
+    : t('Standard', 'Стандарт');
+  const compact = rpg.athleteDevelopmentV1 === 3;
+  const Surface = compact ? 'details' : 'section';
+  return <Surface className={compact ? "x2-card x2-small ad-live-build-drawer" : "x2-card x2-small"} data-testid="wx-integrated-live-build" aria-label={t('Live build for this set', 'Сборка на этот Live-сет')}>
+    {compact ? <summary className="ad-ledger-summary">
+      <strong>{t('Live build for this set', 'Сборка на этот Live-сет')}</strong>
+      <span className="ad-ledger-chips">
+        <span className="ad-ledger-chip">{summaryTag}</span>
+        <ChevronDown className="ad-ledger-chevron" size={15} aria-hidden="true" />
+      </span>
+    </summary> : <strong>{t('Live build for this set', 'Сборка на этот Live-сет')}</strong>}
+    <div className="ad-ledger-body">
     {lines.length ? <ul>{lines.map(line => <li key={line}>{line}</li>)}</ul>
       : <p>{racketInKit ? t('No special techniques equipped. See My Live setup for the racket tuning.',
         'Особые приёмы не оснащены. Настройка ракетки указана в разделе подготовки к Live.') : t('Ordinary shots only. Learn and equip Soft Angle or Net Rush in Athlete, or choose your earned racket in Equipment.',
@@ -78,5 +91,6 @@ export function IntegratedLiveBuild({ rpg, racket, t, rivalName, staminaCareer =
       ? t('The racket does not choose a Manual shot for you. Quick and title sets use their usual rules.',
         'Ракетка не выбирает удар за вас в ручном режиме. Быстрые и титульные сеты идут по обычным правилам.')
       : t('Manual shots are never changed. Quick and title sets use their usual rules.', 'Ручные удары не меняются. Быстрые и титульные сеты идут по обычным правилам.')}</p>
-  </section>;
+    </div>
+  </Surface>;
 }

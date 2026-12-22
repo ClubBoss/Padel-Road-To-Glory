@@ -1,4 +1,5 @@
 import { careerLifeEnabled } from '../livingCareer8/lifeModel';
+import { ClubhouseSunRays } from '../artDirection/ClubhouseStageArt';
 import './closedAlphaVisual.css';
 import { clubBiomeForStage, RoomTrophyShelf } from '../megaWave2/ClosedAlphaWorld';
 import { AthleteKitAccent } from './AthleteKitAccent';
@@ -239,6 +240,7 @@ export function WaveX2Home({
             {...(isX3 ? ({ fetchPriority: 'high' } as Record<string, string>) : {})}
           />
           <div className="x2-room-light" style={{ '--lx': `${plate.athlete.left}%`, '--ly': `${100 - plate.athlete.bottom - 6}%` } as CSSProperties} aria-hidden="true" />
+          {clubhouse && <ClubhouseSunRays />}
           <div className="x2-room-shadow" style={{ left: `${plate.athlete.left}%`, bottom: `${plate.athlete.bottom}%` }} aria-hidden="true" />
           <div
             className="x2-room-athlete"

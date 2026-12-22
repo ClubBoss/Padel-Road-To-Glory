@@ -1,4 +1,6 @@
+import { unifiedAlphaEnabled } from '../athleteMastery9/techniqueMasteryFlag';
 import { ChestRevealStage } from '../rewardExperience/ChestRevealStage';
+import { ResultHeroSpotlight } from '../artDirection/ClubhouseStageArt';
 import { masteryDuplicateOutcome } from '../bplus/equipmentMastery';
 import { careerResultReaction } from './careerResultReaction';
 import { AthleteKitAccent } from './AthleteKitAccent';
@@ -793,7 +795,8 @@ export function LivingResult({
   );
   return (
     <div ref={dialog} onKeyDown={keyboardSafe ? keepFocus : undefined} className="x2-sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="x2-result-title">
-      <section ref={adaptiveReceipt ? receiptSheet : undefined} className={`x2-sheet is-${tone} x6 beta-result living-result`} data-testid="unified-result" data-premium2={premium2 || undefined} data-wave1-art={wave1Art || undefined} data-source={reward.source} data-outcome={tone} data-result-recognition={firstCareerWin ? 'first-win' : titleArt ? 'club-title' : undefined} data-club-result={clubhouse || undefined} data-receipt-adaptive={adaptiveReceipt || undefined} data-first-win-gear={prioritizeFirstWinGear || undefined}>
+      <section ref={adaptiveReceipt ? receiptSheet : undefined} className={`x2-sheet is-${tone} x6 beta-result living-result`} data-testid="unified-result" data-premium2={premium2 || undefined} data-wave1-art={wave1Art || undefined} data-source={reward.source} data-outcome={tone} data-result-recognition={firstCareerWin ? 'first-win' : titleArt ? 'club-title' : undefined} data-club-result={clubhouse || undefined} data-alpha-art={typeof location !== 'undefined' &&
+        unifiedAlphaEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)) || undefined} data-receipt-adaptive={adaptiveReceipt || undefined} data-first-win-gear={prioritizeFirstWinGear || undefined}>
         <div className="living-result-main" ref={adaptiveReceipt ? receiptBody : undefined} {...(adaptiveReceipt && !accessibleSummary ? { tabIndex: -1 } : undefined)} {...(accessibleSummary && {
           'data-testid': 'next-result-summary',
           tabIndex: 0,
@@ -801,6 +804,7 @@ export function LivingResult({
           'aria-label': t('Score and rewards', 'Счёт и награды'),
         })}>
           <Scorecard {...scorecardProps}>
+            {clubhouse && <ResultHeroSpotlight tone={tone} />}
             <header className="living-result-top" data-reward-accent={showRewardAccent ? (titleArt ? 'title' : 'first-win') : undefined}>
               {showRewardAccent && rewardMotion && <span className="living-result-earned-sparkle" aria-hidden="true"><Sparkles size={20} /></span>}
               <div className="living-result-heading">

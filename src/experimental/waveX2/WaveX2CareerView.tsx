@@ -139,6 +139,7 @@ import './livingNavigation.css';
 import '../redesignDirections/clubhouse.css';
 import '../redesignDirections/clubhouseOutcome.css';
 import './commercialPolish.css';
+import '../artDirection/clubhouseArtDirection.css';
 import { HomeDrill, confirmedHomeDrillStart, useDrillReceipt } from './HomeDrill';
 import { fundedHomeRepeatAxis, fundedHomeRepeatEnabled, IncHomePanel, sponsorMatchGoal, type IncrementalProp } from '../incrementalV02/IncHomePanel';
 import { lateEarthEffect, lateEarthMark, readLateEarth, rememberLateEarth } from './lateEarthReview';
@@ -2105,6 +2106,7 @@ export function WaveX2CareerView({
       style={exhibitionActive ? { display: 'none' } : undefined}
       inert={Boolean(exhibitionActive) || undefined}
       data-testid="unified-career"
+      data-alpha-art={unifiedLife || undefined}
       data-ux-direction={clubhouse ? "clubhouse" : undefined}
       data-alpha-rewards={typeof location!=='undefined' && careerLifeEnabled(location) || undefined}
       data-beta={resultB || undefined}
@@ -2325,7 +2327,7 @@ export function WaveX2CareerView({
             equipmentMasteryPanel={equipmentMasteryPanel}
             displayName={athleteName.value} athleteKitColor={athleteKit.value}
             displayNameEditor={displayNameScope && !disabled && !pendingPlay && !onReopen && !problemText && !state.draft && !state.tour?.active
-              ? <AthleteDisplayName key={displayNameScope} {...athleteName} kit={kitColorScope ? athleteKit : undefined} fallback={state.athlete.athleteName} t={t} /> : undefined}
+              ? <AthleteDisplayName compact={unifiedLife} key={displayNameScope} {...athleteName} kit={kitColorScope ? athleteKit : undefined} fallback={state.athlete.athleteName} t={t} /> : undefined}
             clubhouse={clubhouse}
             nextRivalName={integratedRpg && !state.draft && intent?.live && !intent.champion && !intent.arenaEvent && !intent.elite ? intent.rivalName : undefined}
             liveReceivingSide={courtSideEnabled}
@@ -2611,7 +2613,7 @@ export function WaveX2CareerView({
             crownMasteryKit={crownMasteryMatchday || postCrownKitChoice}
             nextSetLedger={matchdayIntent && !state.draft && matchdayIntent.ordinaryName === matchdayIntent.rivalName &&
               !matchdayIntent.champion && !matchdayIntent.arenaEvent && !matchdayIntent.elite && !trialPick && !problemText && !onReopen
-              ? <NextSetLedger rows={nextSetLedger(state, convergence?.rpg, plan, courtSideEnabled ? courtSide : undefined, incremental?.curve,
+              ? <NextSetLedger compact={unifiedLife} rows={nextSetLedger(state, convergence?.rpg, plan, courtSideEnabled ? courtSide : undefined, incremental?.curve,
                   convergence?.earth === undefined ? undefined : { axis: activeElement ?? 'endurance', remainingMs: convergence.earth }, Boolean(equipmentMasteryPanel && (matchdayIntent.live || crownMasteryMatchday || postCrownKitChoice)))} ru={ru} t={t}
                 prepare={preparationNamespace && state.development ? {
                   rival: matchdayIntent.rivalName,

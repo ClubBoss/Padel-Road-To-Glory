@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react';
 import type { PrimaryAxisId } from '../../core/types';
 import { staminaCareerBenefit } from './staminaCareerCopy';
 import { angleAccess, availableSp, type Axis, type RpgState } from '../../lib/legacies/progression';
@@ -53,8 +54,19 @@ export function CareerBuildCard({ state, rpg, build, onChoose, onTrain, onAlloca
   const chip = (id: CareerBuild) => <button key={id} type="button" className={`x2-btn is-small ${build === id ? '' : 'is-quiet'}`}
     style={{ minHeight: 44 }} aria-pressed={build === id} data-testid={`wx-career-build-${id}`} disabled={disabled}
     onClick={() => onChoose(build === id ? undefined : id)}>{buildName(id, ru)}</button>;
-  return <section className="x2-card" data-testid="wx-career-build" data-build={build ?? 'none'} lang={lang}>
-    <p className="x2-eyebrow">{t('Your build', 'Ваш билд')}</p>
+  const compact = rpg?.athleteDevelopmentV1 === 3;
+  const Surface = compact ? 'details' : 'section';
+  return <Surface className={compact ? "x2-card ad-build-drawer" : "x2-card"} data-testid="wx-career-build" data-build={build ?? 'none'} lang={lang} open={compact && Boolean(build) || undefined}>
+    {compact ? <summary className="ad-ledger-summary">
+      <span className="x2-eyebrow">{t('Your build', 'Ваш билд')}</span>
+      <span className="ad-ledger-chips">
+        <span className={`ad-ledger-chip${build ? ' is-gold' : ''}`}>
+          {build ? buildName(build, ru) : t('Choose focus', 'Выбрать фокус')}
+        </span>
+        <ChevronDown className="ad-ledger-chevron" size={15} aria-hidden="true" />
+      </span>
+    </summary> : <p className="x2-eyebrow">{t('Your build', 'Ваш билд')}</p>}
+    <div className="ad-build-body">
     <div role="group" aria-label={t('Single focus', 'Одна ось')} style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 6 }}>
       {pure.map(chip)}
     </div>
@@ -115,7 +127,8 @@ export function CareerBuildCard({ state, rpg, build, onChoose, onTrain, onAlloca
         {t(' (separate practice tab, not your save).', ' (отдельная тренировка, не ваше сохранение).')}
       </p>}
     </div>}
-  </section>;
+    </div>
+  </Surface>;
 }
 
 /**

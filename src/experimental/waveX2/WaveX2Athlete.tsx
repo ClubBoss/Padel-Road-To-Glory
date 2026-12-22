@@ -1,4 +1,5 @@
 import { ChestRevealStage, isPaidChestRevealFresh, paidChestRevealRequest } from '../rewardExperience/ChestRevealStage';
+import { AthleteStageSpotlight } from '../artDirection/ClubhouseStageArt';
 import { AthleteSpecializationCard } from '../athleteMastery9/AthleteSpecializationCard';
 import { careerLifeEnabled } from '../livingCareer8/lifeModel';
 import { activeAlphaOutfitStyle } from '../bplus/alphaOutfits';
@@ -610,6 +611,7 @@ export function WaveX2Athlete({
             <div className="x2-hero-grid">
               <div className="x2-hero-col">{LEFT.map(slotTile)}</div>
               <div className="x2-hero-figure" data-athlete-kit-color={athleteKitColor}>
+                {clubhouse && <AthleteStageSpotlight />}
                 {isX3 ? (
                   <WaveX3AthleteHero equipped={equipped} pose="showcase" className="" testId="wx-hero-athlete" />
                 ) : (
