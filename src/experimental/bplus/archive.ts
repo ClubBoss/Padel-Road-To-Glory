@@ -1,3 +1,4 @@
+import { appendPilotHistory, freshEconomyPilotHistory, pilotEarnedPP, readEconomyPilotCredits, type EconomyPilotHistory } from '../economyPilot/rewards';
 import { masteryChest, masteryChestCash, type ChestReceipt } from './equipmentMastery';
 import { hasRacketChoiceV1, readRacketChoiceV1, type RacketChoiceV1 } from './racketChoiceV1';
 import { Mulberry32Rng } from '../../adapters/rng/prng';
@@ -68,6 +69,8 @@ export interface ArchiveProgress {
   equipmentMastery?: 1;
   outfitStyles?: 1;
   outfitPacing?: 2;
+  economyPilotV1?: 1;
+  economyPilotHistory?: EconomyPilotHistory;
   ppHalf: number;
   carryHalf: number;
   // Stable candidate only: one compact eligibility bit per actually settled set.
@@ -219,9 +222,15 @@ export function settleArchiveMatch(before: DeltaState, after: DeltaState, entitl
   const tier = archiveTier(before.cleared);
   const history = p.mode === 'sport-stable' ? p.eligibility! + (reward === 'career' ? '1' : '0') : undefined;
   const archive = { ...recordSets(p, before.matchSeq, after.matchSeq, tier, history), revision: p.revision + 1 };
-  if (!entitlement) return { ...after, archive };
-  const settled = applyCase(after, archive, { kind: 'earned', milestone: entitlement.id }, tier);
-  return settled === after ? before : settled;
+  const settled = entitlement ? applyCase(after, archive, { kind: 'earned', milestone: entitlement.id }, tier) : {...after,archive};
+  if(settled===after)return before;
+  if(p.economyPilotV1!==1)return settled;
+  const economyPilotHistory=appendPilotHistory(before,settled);
+  if(!economyPilotHistory)return before;
+  const withHistory={...settled,archive:{...settled.archive!,economyPilotHistory}};
+  const earned=pilotEarnedPP(withHistory)-pilotEarnedPP(before);
+  if(earned<0||(earned>0&&reward!=='career'))return before;
+  return {...withHistory,archive:{...withHistory.archive,ppHalf:withHistory.archive.ppHalf+2*earned}};
 }
 
 export function buyArchiveCase(s: DeltaState, tier: ArchiveTier, request: ArchiveRequest, revision: number): DeltaState {
@@ -242,6 +251,14 @@ export function initEquipmentMastery(s:DeltaState, outfitStyles = false, outfitP
   // The profile arms only during fresh career construction before any draw.
   return !p || p.mode!=='sport-stable' || s.matchSeq!==0 || s.txSeq!==0 || s.draft || p.cases.length || p.equipmentMastery
     ? s : {...s,archive:{...p,equipmentMastery:1,...(outfitStyles?{outfitStyles:1 as const,...(outfitPacing?{outfitPacing:2 as const}:{})}:{})}};
+}
+
+/** Fresh, explicit pilot profile only. Never mutates an existing archive. */
+export function initEconomyPilot(s:DeltaState):DeltaState {
+  const p=s.archive;
+  return !p||p.mode!=='sport-stable'||p.equipmentMastery!==1||p.outfitStyles!==1||p.outfitPacing!==2||
+    s.matchSeq!==0||s.txSeq!==0||p.revision!==0||s.draft||s.last||p.cases.length||p.economyPilotV1!==undefined||p.economyPilotHistory!==undefined
+    ?s:{...s,archive:{...p,economyPilotV1:1,economyPilotHistory:freshEconomyPilotHistory()}};
 }
 
 function nativeMilestones(s: DeltaState): Set<string> {
@@ -292,6 +309,17 @@ export function validArchive(s: DeltaState): boolean {
     if(mastery!==1 || p.mode!=='sport-stable' || !isExpandedLedger(s.athlete.economy) || prov) return false;
     replay={...replay,equipmentMastery:1,...(p.outfitPacing === 2 ? {outfitPacing:2 as const}:{})};
   }
+  if(p.economyPilotV1!==undefined&&(p.economyPilotV1!==1||p.outfitPacing!==2))return false;
+  if((p.economyPilotV1===1)!==(p.economyPilotHistory!==undefined))return false;
+  const pilotCredits=p.economyPilotV1===1?readEconomyPilotCredits(s):undefined;
+  if(p.economyPilotV1===1&&!pilotCredits)return false;
+  let creditSeq=0;
+  const applyPilotThrough=(to:number)=>{
+    if(!pilotCredits)return;
+    let pp=0;
+    for(let i=creditSeq+1;i<=to;i++){const c=pilotCredits.get(i);if(c)pp+=c.elitePP+c.latePP;}
+    creditSeq=to;replay={...replay,ppHalf:replay.ppHalf+2*pp};
+  };
   let seq = 0;
   let cleared = 0;
   let cash = 0;
@@ -301,6 +329,7 @@ export function validArchive(s: DeltaState): boolean {
     if (!entry || !Number.isSafeInteger(entry.seq) || entry.seq < seq || entry.seq > s.matchSeq) return false;
     const tier = archiveTier(cleared);
     replay = recordSets(replay, seq, entry.seq, tier, p.eligibility);
+    applyPilotThrough(entry.seq);
     let source: CaseSource;
     let title = false;
     if (entry.kind === 'earned') {
@@ -352,6 +381,7 @@ export function validArchive(s: DeltaState): boolean {
   }
   if (prov?.clippedArchiveCases && matchedProvClips !== Object.keys(prov.clippedArchiveCases).length) return false;
   replay = recordSets(replay, seq, s.matchSeq, archiveTier(cleared), p.eligibility);
+  applyPilotThrough(s.matchSeq);
   if (expected.size || cleared !== s.cleared || elite.styles + elite.mastery !== Math.min(ELITE_CASE_CAP, (completed?.styles ?? 0) + (completed?.mastery ?? 0)) ||
       cash > s.athlete.economy.lifetimeEarnedCents || p.revision < s.matchSeq + p.cases.filter(c => c.kind !== 'earned').length ||
       replay.eligibleSets !== p.eligibleSets || replay.eligibility !== p.eligibility || replay.ppHalf !== p.ppHalf || replay.carryHalf !== p.carryHalf || JSON.stringify(replay.owned) !== JSON.stringify(p.owned) ||

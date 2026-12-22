@@ -1,3 +1,4 @@
+import { pilotRewardForSet } from '../economyPilot/rewards';
 import { archivePrice, archivePurchaseAllowed, archiveTier } from '../bplus/archive';
 import type { VerifiedLivePpBlock } from '../liveSettlement/candidateSave';
 import type { LiveMatchRecord } from '../liveSettlement/record';
@@ -21,6 +22,8 @@ export function resultCaseOpportunity(state:DeltaState,reward:WaveXRewardInfo,pr
     reward.champion||reward.arenaEvent||a.cases.some(c=>c.kind!=='earned'&&c.seq>=state.matchSeq))return;
   const earned=earnedCaseForLastSet(state);
   if(!earned&&a.cases.some(c=>c.kind==='earned'&&c.seq===state.matchSeq))return;
+  const pilotReward=a.economyPilotV1===1?pilotRewardForSet(state,state.matchSeq):undefined;
+  const pilotHalf=2*((pilotReward?.latePP??0)+(pilotReward?.elitePP??0));
   let gainHalf:number;
   if(reward.source==='live'){
     const r=proof.record,score=r?.outcome.finalScore;
@@ -32,14 +35,14 @@ export function resultCaseOpportunity(state:DeltaState,reward:WaveXRewardInfo,pr
       block.scoreLabel===reward.scoreLabel&&block.casePpHalf===(earned?.ppHalf??0)?block.blockPP:0;
     // The fresh transient delta is populated by the existing committed before/after write.
     // On reload use only the verified block plus exact earned case.
-    gainHalf=proof.resultPP===undefined?(earned?.ppHalf??0)+blockPP*2:proof.resultPP*2;
+    gainHalf=proof.resultPP===undefined?(earned?.ppHalf??0)+blockPP*2+pilotHalf:proof.resultPP*2;
   }else{
     const last=state.last,score=last?.match.finalScore;
     if(!last||!score||last.champion||last.arenaEvent||last.arenaElite||last.cashCents!==reward.cashCents||
       last.match.opponentName!==reward.rival||last.match.winner!==(reward.won?'player_pair':'opponent_pair')||
       reward.scoreLabel!==`${score.gamesPlayer}–${score.gamesOpponent}`)return;
     const outcome=setOutcome(state);
-    gainHalf=(earned?.ppHalf??0)+(outcome?.kind==='counted'?outcome.awarded*2:0);
+    gainHalf=(earned?.ppHalf??0)+(outcome?.kind==='counted'?outcome.awarded*2:0)+pilotHalf;
     if(proof.resultPP!==undefined&&proof.resultPP*2!==gainHalf)return;
   }
   const tier=archiveTier(state.cleared),price=archivePrice(tier,{kind:'sport'});

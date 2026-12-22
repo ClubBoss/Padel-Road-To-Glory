@@ -36,9 +36,10 @@ import type { CandidateProgression } from '../liveSettlement/candidateCareer';
 import type { PrimaryAxisId } from '../../core/types';
 import { AXES, DEVELOPMENT_CAP, effortProgress, homeEffort, type EffortCurve } from '../v10c/development';
 import { incomeRate, type DeltaState } from '../w19/deltaEngine';
+import { pilotSponsorBonusCentsH } from '../economyPilot/rewards';
 import {
   accrue, audienceRate, bankCapacity, bulkQuote, contentFans, CONTROL_160, CONTROL_160_V2, effortRequirement,
-  globalOrdinal, matchFans, movePrice, PHASE2, PHASE2_V2, price, tierCap, titleFans, trainingBonus, TRACKS, yieldAt,
+  globalOrdinal, matchFans, movePrice, PHASE2, PHASE2_V2, PHASE2_ECONOMY_PILOT_V1, price, tierCap, titleFans, trainingBonus, TRACKS, yieldAt,
   type IncConfig, type Track,
 } from './economy';
 
@@ -46,7 +47,16 @@ export const INC_VERSION = 1 as const;
 export const INC_VERSION_V2 = 2 as const;
 export type IncVersion = typeof INC_VERSION | typeof INC_VERSION_V2;
 export type IncLadder = 'phase2-200' | 'control-160';
-export type IncConfigId = 'phase2-200' | 'control-160' | 'phase2-200-v2' | 'control-160-v2';
+export const INC_ECONOMY_PILOT_CONFIG_ID = 'phase2-200-economy-pilot-v1' as const;
+/** Freeze the actual serialized policy; changing parameters requires a new config ID. */
+export const INC_ECONOMY_PILOT_PIN = '084731e29ee13d' as const;
+export type IncConfigId = 'phase2-200' | 'control-160' | 'phase2-200-v2' | 'control-160-v2' | typeof INC_ECONOMY_PILOT_CONFIG_ID;
+const hasEconomyPilot = (d: DeltaState) =>
+  (d.archive as (DeltaState['archive'] & { economyPilotV1?: 1 }) | undefined)?.economyPilotV1 === 1;
+const isPilotInc = (s: Partial<IncState>) => s.configId === INC_ECONOMY_PILOT_CONFIG_ID;
+const isPilotRate = (rate: unknown) => typeof rate === 'number' && Number.isSafeInteger(rate) &&
+  rate >= 0 && rate <= 12000 && rate % 1200 === 0;
+
 
 /** Immutable versioned configuration registry (Atlas §47.374 / §47.380). Old v1 configs stay frozen verbatim. */
 export const CONFIG_REGISTRY: Readonly<Record<IncConfigId, IncConfig>> = Object.freeze({
@@ -54,13 +64,19 @@ export const CONFIG_REGISTRY: Readonly<Record<IncConfigId, IncConfig>> = Object.
   'control-160': CONTROL_160,
   'phase2-200-v2': PHASE2_V2,
   'control-160-v2': CONTROL_160_V2,
+  [INC_ECONOMY_PILOT_CONFIG_ID]: PHASE2_ECONOMY_PILOT_V1,
 });
 
-export const configIdFor = (l: IncLadder, version: IncVersion = INC_VERSION): IncConfigId =>
-  version === INC_VERSION_V2 ? (l === 'control-160' ? 'control-160-v2' : 'phase2-200-v2') : l;
+export function configIdFor(l: IncLadder, version: IncVersion = INC_VERSION, economyPilot = false): IncConfigId {
+  if (economyPilot) {
+    if (l !== 'phase2-200' || version !== INC_VERSION_V2) throw new Error('Economy Pilot needs the dedicated 200-level v2 configuration');
+    return INC_ECONOMY_PILOT_CONFIG_ID;
+  }
+  return version === INC_VERSION_V2 ? (l === 'control-160' ? 'control-160-v2' : 'phase2-200-v2') : l;
+}
 
-export const ladderConfig = (l: IncLadder, version: IncVersion = INC_VERSION): IncConfig =>
-  CONFIG_REGISTRY[configIdFor(l, version)];
+export const ladderConfig = (l: IncLadder, version: IncVersion = INC_VERSION, economyPilot = false): IncConfig =>
+  CONFIG_REGISTRY[configIdFor(l, version, economyPilot)];
 
 // Pre-integration Duet saves carry only version + ladder. These pins identify those
 // exact v1 definitions. Never silently reinterpret their prices or already-earned effort.
@@ -73,9 +89,10 @@ export const CURRENT_PINS: Readonly<Record<IncConfigId, string>> = Object.freeze
   'control-160': digestOf(CONTROL_160),
   'phase2-200-v2': digestOf(PHASE2_V2),
   'control-160-v2': digestOf(CONTROL_160_V2),
+  [INC_ECONOMY_PILOT_CONFIG_ID]: INC_ECONOMY_PILOT_PIN,
 });
 
-export function incompatibleInc(raw: unknown, supportedVersion: IncVersion = INC_VERSION): boolean {
+export function incompatibleInc(raw: unknown, supportedVersion: IncVersion = INC_VERSION, economyPilot = false): boolean {
   if (isFutureInc(raw, supportedVersion)) return true;
   const x = raw as Partial<IncState> | null;
   if (!x || typeof x !== 'object') return false;
@@ -84,10 +101,12 @@ export function incompatibleInc(raw: unknown, supportedVersion: IncVersion = INC
     if (x.version === INC_VERSION) return true;
     if (x.version !== INC_VERSION_V2) return false;
     if (x.ladder !== 'phase2-200' && x.ladder !== 'control-160') return true;
-    const expectedId = configIdFor(x.ladder, INC_VERSION_V2);
+    if (economyPilot && x.ladder !== 'phase2-200') return true;
+    const expectedId = configIdFor(x.ladder, INC_VERSION_V2, economyPilot);
     if (x.configId !== expectedId) return true;
     return x.configPin !== CURRENT_PINS[expectedId];
   }
+  if (economyPilot) return true;
   if (x.version !== INC_VERSION) return false;
   if (x.ladder !== 'phase2-200' && x.ladder !== 'control-160') return true;
   if (x.configId !== undefined && x.configId !== x.ladder) return true;
@@ -115,7 +134,7 @@ export interface IncState {
   fansFrom: { matches: number; content: number };
   bankCents: number;
   remainder: number;
-  seen: { matchSeq: number; wins: number; titles: number; cleared: number; clockMs: number; medals?: number; blocked?: boolean };
+  seen: { matchSeq: number; wins: number; titles: number; cleared: number; clockMs: number; medals?: number; blocked?: boolean; sponsorBonusCentsH?: number };
   /** Repeat titles: counted for a future seasonal reputation, no permanent reach. */
   reputation?: { repeatTitles: number };
   content: { remainingMs: number } | null;
@@ -143,8 +162,9 @@ export function freshInc(
   ladder: IncLadder = 'phase2-200',
   recovered?: number,
   version: IncVersion = INC_VERSION,
+  economyPilot = false,
 ): IncState {
-  const cid = configIdFor(ladder, version);
+  const cid = configIdFor(ladder, version, economyPilot);
   return {
     version,
     ladder,
@@ -152,7 +172,7 @@ export function freshInc(
     configPin: CURRENT_PINS[cid],
     tier: 0, local: zeroTracks(), fans: 0, fansFrom: { matches: 0, content: 0 },
     bankCents: 0, remainder: 0,
-    seen: { matchSeq: delta.matchSeq, wins: delta.wins, titles: delta.titles, cleared: delta.cleared, clockMs: delta.clockMs, medals: medalCount(delta) },
+    seen: { matchSeq: delta.matchSeq, wins: delta.wins, titles: delta.titles, cleared: delta.cleared, clockMs: delta.clockMs, medals: medalCount(delta), ...(economyPilot ? { sponsorBonusCentsH: pilotSponsorBonusCentsH(delta) } : {}) },
     content: null, contentDone: 0, spentCents: 0, bonusEffort: { power: 0, agility: 0, control: 0, endurance: 0 }, last: null,
     ...(recovered ? { recovered } : {}),
   };
@@ -167,9 +187,10 @@ function pricedLevels(x: IncState, c: IncConfig): number | null {
   return investedCents(c, x.tier, x.local);
 }
 
-export function incompatibleIncHost(h: IncHost, version: IncVersion): boolean {
+export function incompatibleIncHost(h: IncHost, version: IncVersion, economyPilot = false): boolean {
   const eco = h.delta.athlete.economy;
-  if ((eco.ledgerVersion ?? 1) !== version || incompatibleInc(h.inc, version)) return true;
+  if (hasEconomyPilot(h.delta) !== economyPilot || (economyPilot && version !== INC_VERSION_V2) ||
+      (eco.ledgerVersion ?? 1) !== version || incompatibleInc(h.inc, version, economyPilot)) return true;
   if (version === INC_VERSION) return false;
   if (!validIncRefundAuthority(eco)) return true;
   const net = provableIncRefundableCents(eco);
@@ -180,14 +201,16 @@ export function incompatibleIncHost(h: IncHost, version: IncVersion): boolean {
   return principal !== null && (principal !== net || h.inc.spentCents !== net);
 }
 
-export function validInc(s: unknown, delta?: DeltaState, supportedVersion?: IncVersion): s is IncState {
+export function validInc(s: unknown, delta?: DeltaState, supportedVersion?: IncVersion, economyPilot?: boolean): s is IncState {
   const x = s as IncState;
   if (!x || typeof x !== 'object') return false;
   const ver: IncVersion | null = x.version === INC_VERSION ? INC_VERSION : x.version === INC_VERSION_V2 ? INC_VERSION_V2 : null;
   if (ver === null) return false;
   if (supportedVersion !== undefined && ver !== supportedVersion) return false;
-  if (incompatibleInc(x, ver) || (x.ladder !== 'phase2-200' && x.ladder !== 'control-160')) return false;
-  const c = ladderConfig(x.ladder, ver);
+  const pilot = economyPilot ?? (delta ? hasEconomyPilot(delta) : isPilotInc(x));
+  if ((delta && hasEconomyPilot(delta) !== pilot) || incompatibleInc(x, ver, pilot) ||
+      (x.ladder !== 'phase2-200' && x.ladder !== 'control-160')) return false;
+  const c = ladderConfig(x.ladder, ver, pilot);
   if (!int(x.tier, 0, c.maxTiers - 1) || !x.local || !TRACKS.every(t => int(x.local[t], 0, tierCap(c, x.tier)))) return false;
   if (delta && (delta.athlete.economy.ledgerVersion ?? 1) !== ver) return false;
   if (ver === INC_VERSION_V2) {
@@ -201,6 +224,8 @@ export function validInc(s: unknown, delta?: DeltaState, supportedVersion?: IncV
   if (x.content !== null && (!x.content || !int(x.content.remainingMs, 1, c.contentMs))) return false;
   if (!x.bonusEffort || !(['power', 'agility', 'control', 'endurance'] as const).every(k => int(x.bonusEffort[k]))) return false;
   if (x.seen.medals !== undefined && !int(x.seen.medals)) return false;
+  if (pilot ? !isPilotRate(x.seen.sponsorBonusCentsH) ||
+      (delta && x.seen.sponsorBonusCentsH! > pilotSponsorBonusCentsH(delta)) : x.seen.sponsorBonusCentsH !== undefined) return false;
   if (x.seen.blocked !== undefined && typeof x.seen.blocked !== 'boolean') return false;
   if (x.reputation !== undefined && (!x.reputation || !int(x.reputation.repeatTitles))) return false;
   if (x.recovered !== undefined && !int(x.recovered)) return false;
@@ -229,13 +254,13 @@ export function investedCents(c: IncConfig, tier: number, local: Record<Track, n
   return total;
 }
 
-export const configOf = (s: IncState) => ladderConfig(s.ladder, s.version);
+export const configOf = (s: IncState) => ladderConfig(s.ladder, s.version, isPilotInc(s));
 export const trackYield = (s: IncState, t: Track) => yieldAt(configOf(s), globalOrdinal(configOf(s), s.tier, s.local[t]));
 export const trackLevel = (s: IncState, t: Track) => globalOrdinal(configOf(s), s.tier, s.local[t]) + 1;
 export const atTierMax = (s: IncState, t: Track) => s.local[t] >= tierCap(configOf(s), s.tier);
 export const allAtTierMax = (s: IncState) => TRACKS.every(t => atTierMax(s, t));
 export const audienceCentsH = (s: IncState) => audienceRate(configOf(s), s.fans);
-export const sponsorCentsH = (d: DeltaState) => incomeRate(d);
+export const sponsorCentsH = (d: DeltaState) => incomeRate(d) + (hasEconomyPilot(d) ? pilotSponsorBonusCentsH(d) : 0);
 export const passiveCapacity = (s: IncState, d: DeltaState) => bankCapacity(configOf(s), sponsorCentsH(d) + audienceCentsH(s));
 /** Content progresses only while no physical program or match runs, so it never doubles as free time. */
 export const contentBlocked = (h: IncHost) => Boolean(h.delta.draft || h.delta.development?.home || h.delta.development?.coach || h.delta.training || h.earth);
@@ -320,11 +345,11 @@ function boundedCopy(raw: unknown): unknown {
 
 interface Salvage { inc: IncState; refundCents: number; levelsKept: boolean; failClosed?: boolean }
 /** Keeps every field that still reads correctly; never charges or credits fans retroactively. */
-function salvage(raw: unknown, delta: DeltaState, ladder: IncLadder, version: IncVersion = INC_VERSION): Salvage {
+function salvage(raw: unknown, delta: DeltaState, ladder: IncLadder, version: IncVersion = INC_VERSION, economyPilot = false): Salvage {
   const x = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown> & Partial<IncState>;
   const lad: IncLadder = x.ladder === 'phase2-200' || x.ladder === 'control-160' ? x.ladder : ladder;
-  const c = ladderConfig(lad, version);
-  let inc = freshInc(delta, lad, (int(x.recovered) ? x.recovered as number : 0) + 1, version);
+  const c = ladderConfig(lad, version, economyPilot);
+  let inc = freshInc(delta, lad, (int(x.recovered) ? x.recovered as number : 0) + 1, version, economyPilot);
   const loc = x.local as Record<string, unknown> | undefined;
   const levelsKept = int(x.tier, 0, c.maxTiers - 1) && Boolean(loc && typeof loc === 'object') &&
     TRACKS.every(t => int(loc![t], 0, tierCap(c, x.tier as number)));
@@ -355,7 +380,7 @@ function salvage(raw: unknown, delta: DeltaState, ladder: IncLadder, version: In
   const ff = x.fansFrom;
   if (ff && typeof ff === 'object' && int(ff.matches) && int(ff.content)) inc = { ...inc, fans: ff.matches + ff.content, fansFrom: { matches: ff.matches, content: ff.content } };
   else if (int(x.fans)) inc = { ...inc, fans: x.fans as number, fansFrom: { matches: x.fans as number, content: 0 } };
-  if (int(x.bankCents)) inc = { ...inc, bankCents: Math.min(x.bankCents as number, bankCapacity(c, incomeRate(delta) + audienceRate(c, inc.fans))) };
+  if (int(x.bankCents)) inc = { ...inc, bankCents: Math.min(x.bankCents as number, bankCapacity(c, sponsorCentsH(delta) + audienceRate(c, inc.fans))) };
   if (int(x.remainder, 0, 3_599_999)) inc = { ...inc, remainder: x.remainder as number };
   if (int(x.contentDone)) inc = { ...inc, contentDone: x.contentDone as number };
   const ct = x.content as { remainingMs?: unknown } | null | undefined;
@@ -368,9 +393,11 @@ function salvage(raw: unknown, delta: DeltaState, ladder: IncLadder, version: In
   const sn = x.seen as Record<string, unknown> | undefined;
   if (sn && typeof sn === 'object' && ['matchSeq', 'wins', 'titles', 'cleared', 'clockMs'].every(k => int(sn[k])) &&
       (sn.matchSeq as number) <= delta.matchSeq && (sn.clockMs as number) <= delta.clockMs && (sn.wins as number) <= delta.wins &&
-      (sn.titles as number) <= delta.titles && (sn.cleared as number) <= delta.cleared)
+      (sn.titles as number) <= delta.titles && (sn.cleared as number) <= delta.cleared &&
+      (!economyPilot || (isPilotRate(sn.sponsorBonusCentsH) && (sn.sponsorBonusCentsH as number) <= pilotSponsorBonusCentsH(delta))))
     inc = { ...inc, seen: { matchSeq: sn.matchSeq as number, wins: sn.wins as number, titles: sn.titles as number, cleared: sn.cleared as number,
-      clockMs: sn.clockMs as number, blocked: typeof sn.blocked === 'boolean' ? sn.blocked : undefined, medals: int(sn.medals) && (sn.medals as number) <= medalCount(delta) ? sn.medals as number : medalCount(delta) } };
+      clockMs: sn.clockMs as number, blocked: typeof sn.blocked === 'boolean' ? sn.blocked : undefined, medals: int(sn.medals) && (sn.medals as number) <= medalCount(delta) ? sn.medals as number : medalCount(delta),
+      ...(economyPilot ? { sponsorBonusCentsH: sn.sponsorBonusCentsH as number } : {}) } };
   return { inc: { ...inc, last: { kind: 'recovered', refundCents, levelsKept } }, refundCents, levelsKept };
 }
 
@@ -383,16 +410,17 @@ export function reconcile<H extends IncHost>(
   h: H,
   ladder: IncLadder = 'phase2-200',
   supportedVersion: IncVersion = INC_VERSION,
+  economyPilot = false,
 ): H {
   const raw = h.inc as unknown;
-  if (incompatibleIncHost(h, supportedVersion)) return h;
+  if (incompatibleIncHost(h, supportedVersion, economyPilot)) return h;
   let delta = h.delta;
   let inc: IncState;
   let quarantine = h.incQuarantine;
-  if (raw === undefined) inc = freshInc(delta, ladder, undefined, supportedVersion);
-  else if (validInc(raw, delta, supportedVersion)) inc = raw;
+  if (raw === undefined) inc = freshInc(delta, ladder, undefined, supportedVersion, economyPilot);
+  else if (validInc(raw, delta, supportedVersion, economyPilot)) inc = raw;
   else {
-    const s = salvage(raw, delta, ladder, supportedVersion);
+    const s = salvage(raw, delta, ladder, supportedVersion, economyPilot);
     // Insufficient durable evidence on v2: preserve the damaged state untouched and fail closed (never fabricate Cash).
     if (s.failClosed) return h;
     inc = s.inc;
@@ -452,11 +480,16 @@ export function reconcile<H extends IncHost>(
   }
   // Bound elapsed independently for passive money accrual only (training & content timers use full `elapsed`).
   const moneyElapsed = Math.min(elapsed, c.capHours * MS_PER_HOUR);
-  const aud = accrue(audienceCentsH(inc), moneyElapsed, inc.remainder);
+  // The base sponsor is already accrued by advanceDelta at its prior rate.
+  // Add only the pilot supplement, also at the prior seen rate, to this same
+  // bank (using the audience remainder). A new achievement never retroactively
+  // changes elapsed income; repeat/reload only sees elapsed once.
+  const priorExtra = economyPilot ? inc.seen.sponsorBonusCentsH! : 0;
+  const aud = accrue(audienceCentsH(inc) + priorExtra, moneyElapsed, inc.remainder);
   const sponsor = delta.bankCents;
   if (sponsor > 0) delta = { ...delta, bankCents: 0 };
   const fans = inc.fans + fansMatch + fansContent;
-  const capacity = bankCapacity(c, incomeRate(delta) + audienceRate(c, fans));
+  const capacity = bankCapacity(c, sponsorCentsH(delta) + audienceRate(c, fans));
   const room = Math.max(0, capacity - inc.bankCents);
   const add = safeAddCents(aud.gained, sponsor, MAX_TECHNICAL_LEDGER_CENTS) ?? MAX_TECHNICAL_LEDGER_CENTS;
   const bankCents = inc.bankCents + Math.min(room, add);
@@ -464,7 +497,7 @@ export function reconcile<H extends IncHost>(
   inc = { ...inc, fans, fansFrom: { matches: inc.fansFrom.matches + fansMatch, content: inc.fansFrom.content + fansContent },
     bankCents, remainder: add >= room ? 0 : aud.remainder, content, contentDone, last,
     ...(repeat > 0 || inc.reputation ? { reputation: { repeatTitles: (inc.reputation?.repeatTitles ?? 0) + repeat } } : {}),
-    seen: { matchSeq: delta.matchSeq, wins: delta.wins, titles: delta.titles, cleared: delta.cleared, clockMs: delta.clockMs, medals, blocked: blockedNow } };
+    seen: { matchSeq: delta.matchSeq, wins: delta.wins, titles: delta.titles, cleared: delta.cleared, clockMs: delta.clockMs, medals, blocked: blockedNow, ...(economyPilot ? { sponsorBonusCentsH: pilotSponsorBonusCentsH(delta) } : {}) } };
   return { ...h, delta, inc, ...(quarantine ? { incQuarantine: quarantine } : {}) };
 }
 
@@ -512,9 +545,9 @@ export function moveQuote(s: IncState): number | null {
 }
 
 /** Player actions. Returns null when the action is not allowed (nothing is written). */
-export function act<H extends IncHost>(h: H, o: IncOp, supportedVersion?: IncVersion): H | null {
+export function act<H extends IncHost>(h: H, o: IncOp, supportedVersion?: IncVersion, economyPilot?: boolean): H | null {
   const inc = h.inc;
-  if (!inc || !validInc(inc, h.delta, supportedVersion)) return null;
+  if (!inc || !validInc(inc, h.delta, supportedVersion, economyPilot)) return null;
   const d = h.delta;
   switch (o.op) {
     case 'buy': {

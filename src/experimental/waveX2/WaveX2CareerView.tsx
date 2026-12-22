@@ -2852,7 +2852,8 @@ export function WaveX2CareerView({
             disabled={disabled}
             muted={muted}
             onToggleMute={toggleMute}
-            onCollectBank={() => void onDevelop(collectDelta)}
+            pilotInc={state.archive?.economyPilotV1 === 1 ? incremental?.inc : undefined}
+            onCollectBank={() => state.archive?.economyPilotV1 === 1 && incremental ? void incremental.act({op:"collect"}) : void onDevelop(collectDelta)}
             onStartStudy={() => void onDevelop(startDeltaStudy)}
             onPauseStudy={() => void onDevelop(pauseDeltaStudy)}
             onCancelStudy={() => void onDevelop(cancelDeltaStudy)}

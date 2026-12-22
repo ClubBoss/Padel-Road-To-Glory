@@ -13,6 +13,9 @@ import { readCrownSeries, type CrownSeries } from '../livingWorld7/postCrownSeri
 import { validChangeover } from './liveChangeover';
 import { sawAthleteGlassReturn, sawLostRearGlassReturn } from './rearGlassSetback';
 import { axes, availableSp, angleAccess, creditSet, flatDriveAccess, netRushAccess, type RpgState } from '../../lib/legacies/progression';
+import { bindsEconomyPilotMark, hasEconomyPilotMark, matchesEconomyPilotMark, ECONOMY_PILOT_CONFIG_ID } from '../economyPilot/profileMarker';
+import { CURRENT_PINS } from '../incrementalV02/state';
+import { pilotRewardForSet } from '../economyPilot/rewards';
 import { archiveTier } from '../bplus/archive';
 import { computeChecksum } from '../../adapters/storage/saveStorage';
 import { deserializeLiveCandidateDelta, deserializeDeltaWithExternalResult, serializeDelta } from '../w19/deltaStorage';
@@ -90,6 +93,7 @@ export interface CandidateSave {
   reservation: number | null;
   /** Isolated combined sporting-law profile; never added to historical saves. */
   unifiedA633V1?: 1;
+  economyPilotV1?: 1;
   crownSeries?: CrownSeries;
   crownMastery?: CrownMastery;
   rpg?: RpgState;
@@ -174,6 +178,7 @@ function makeReceipt(before: DeltaState, after: DeltaState, record: LiveMatchRec
 }
 
 export function applyCandidateLive(save: CandidateSave, record: LiveMatchRecord, outcome: LiveOutcome, racketChoice = false): CandidateSave | null {
+  if (!matchesEconomyPilotMark(save,save.delta.archive) || !matchesEconomyPilotMark(save,record.setup)) return null;
   const next = settleWithLiveOutcome(save.delta, record, outcome, save.rpg);
   if (!next || save.reservation === null) return null;
   const preparation = serializeDelta({ ...save.delta, last: null });
@@ -208,8 +213,10 @@ function rememberLivePpBlock(result: SavedLiveResult, before: DeltaState, after:
   if (settled.cases.length < prior.cases.length || newCases.length > 1 ||
       (earned && (earned.kind !== 'earned' || earned.seq !== after.matchSeq || earned.tier !== tier))) return;
   const casePpHalf = earned?.ppHalf ?? 0;
+  const pilot = hasEconomyPilotMark(settled) ? pilotRewardForSet(after,after.matchSeq) : undefined;
+  const pilotHalf = pilot ? 2*(pilot.latePP+pilot.elitePP) : 0;
   if (!Number.isSafeInteger(blockHalf) || blockHalf <= 0 || settled.carryHalf !== chunks % 2 ||
-      settled.ppHalf !== prior.ppHalf + blockHalf + casePpHalf) return;
+      settled.ppHalf !== prior.ppHalf + blockHalf + casePpHalf + pilotHalf) return;
 
   const { gamesPlayer, gamesOpponent } = result.record.outcome.finalScore;
   verifiedBlocks.set(result, {
@@ -256,7 +263,7 @@ function validLiveResult(result: SavedLiveResult, delta: DeltaState, identity: s
   if (typeof result.preparation !== 'string' || !validRpg(result.preparationRpg)) return false;
   // Preparation is a frozen draft snapshot. Its previous result is deliberately outside this snapshot.
   const before = deserializeDeltaWithExternalResult(result.preparation, prepared => Boolean(preparedLiveSetup(prepared, result.preparationRpg)),true);
-  if (!before || candidateIdentity(before) !== identity) return false;
+  if (!before || candidateIdentity(before) !== identity || !matchesEconomyPilotMark(delta.archive,before.archive) || !matchesEconomyPilotMark(before.archive,result.record.setup)) return false;
   if (result.preparationRpg?.athleteDevelopmentV1 !== undefined &&
       !validDevelopmentHistory(result.preparationRpg,before.cleared>=FRONTIERS.length,identity)) return false;
   // Reject mixed-version forgery: a v1 career cannot reference a v2 preparation, and a v2 career
@@ -274,6 +281,7 @@ function validLiveResult(result: SavedLiveResult, delta: DeltaState, identity: s
     digestOf(makeReceipt(before, next, result.record, result.preparation, result.receipt.reservation)) === digestOf(result.receipt) &&
     delta.matchSeq === next.matchSeq && delta.wins === next.wins && delta.localWins === next.localWins &&
     delta.cleared === next.cleared && delta.titles === next.titles && delta.archive?.eligibility === next.archive?.eligibility &&
+    (!hasEconomyPilotMark(delta.archive) || digestOf(delta.archive?.economyPilotHistory)===digestOf(next.archive?.economyPilotHistory)) &&
     // The journal can advance between matches without changing the settled sporting world.
     (delta.world?.functional?.storyRead ?? 0) >= (next.world?.functional?.storyRead ?? 0) &&
     digestOf(delta.world && { ...delta.world, functional: next.world?.functional }) === digestOf(next.world) &&
@@ -391,12 +399,41 @@ export function rawBindsAthleteDevelopment(raw:string,profile:boolean|2|3):boole
   return bindsAthleteDevelopment(parsed?.rpg,profile) &&
     (parsed?.result?.source!=='live'||bindsAthleteDevelopment(parsed.result.preparationRpg,profile));
 }
+/** Profile marks on the envelope, archive, frozen preparation and record must agree.
+ * Treat a partial/malformed mark as reserved even if the whole save fails decoding. */
+function reservedArchive(value:unknown):boolean {
+  return hasEconomyPilotMark(value) || !!value && typeof value==='object' && Object.hasOwn(value,'economyPilotHistory');
+}
+function pilotInc(value:unknown):boolean {
+  return !!value && typeof value==='object' && (value as {configId?:unknown}).configId===ECONOMY_PILOT_CONFIG_ID;
+}
+function archiveBound(value:unknown,pilot:boolean):boolean {
+  return pilot ? bindsEconomyPilotMark(value,true) && !!value && typeof value==='object' && Object.hasOwn(value,'economyPilotHistory') : !reservedArchive(value);
+}
+export function hasRawEconomyPilot(raw:string):boolean {
+  const p=rawPayload(raw);
+  return [p,p?.interrupted,p?.interrupted?.checkpoint,p?.interrupted?.finished,p?.interrupted?.finished?.setup,p?.result,p?.result?.record,p?.result?.record?.setup]
+    .some(hasEconomyPilotMark) || [rawPayload(p?.delta)?.archive,rawPayload(p?.result?.preparation)?.archive].some(reservedArchive) || pilotInc(p?.inc);
+}
+export function rawBindsEconomyPilot(raw:string,pilot:boolean):boolean {
+  const p=rawPayload(raw);
+  if (!pilot) return !hasRawEconomyPilot(raw);
+  if (!bindsEconomyPilotMark(p,true) || !archiveBound(rawPayload(p?.delta)?.archive,true) ||
+      !pilotInc(p?.inc) || p?.inc?.version!==2 || p?.inc?.ladder!=='phase2-200' || p?.inc?.configPin!==CURRENT_PINS[ECONOMY_PILOT_CONFIG_ID] ||
+      [p?.interrupted,p?.interrupted?.finished,p?.result,p?.result?.record].some(hasEconomyPilotMark)) return false;
+  if (p?.interrupted && (!bindsEconomyPilotMark(p.interrupted.checkpoint,true) ||
+      p.interrupted.finished && !bindsEconomyPilotMark(p.interrupted.finished.setup,true))) return false;
+  return p?.result?.source!=='live' || archiveBound(rawPayload(p.result.preparation)?.archive,true) && bindsEconomyPilotMark(p.result.record?.setup,true);
+}
 export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCrownMastery = false, allowA633Career = false,
-  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2|3=false): CandidateSave | null {
+  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2|3=false, allowEconomyPilot=false): CandidateSave | null {
   try {
     const { payload, checksum } = JSON.parse(raw);
     if (typeof payload !== 'string' || computeChecksum(payload) !== checksum) return null;
     const parsed = JSON.parse(payload);
+    if (!rawBindsEconomyPilot(raw,allowEconomyPilot) ||
+        allowEconomyPilot && (allowDevelopment!==3 || allowA633Career || !allowEquipmentMastery || !allowOutfitStyles ||
+          !allowOutfitPacing || !allowTechniqueMastery || !allowStaminaCareer || !allowCrownMastery || allowFlatDrive)) return null;
     const misplacedA633 = [parsed, parsed?.interrupted, parsed?.interrupted?.checkpoint, parsed?.interrupted?.finished,
       parsed?.result, parsed?.result?.record].some(hasA633CareerMark);
     const a633Bound = [rawPayload(parsed?.delta)?.draft, parsed?.interrupted?.finished?.setup,

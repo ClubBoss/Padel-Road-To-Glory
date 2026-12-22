@@ -37,6 +37,10 @@ export interface IncConfig {
   reachFameExp?: number;
   /** Computer quality exponent in market reach K (F1 default 0.45). */
   reachPcExp?: number;
+  /** A separately pinned fresh-only home policy. Absent on every legacy config. */
+  homePilotV1?: Readonly<{
+    initialPermille: 300; earlyRatio: 1.018; lateRatio: 1.04; lateFromTier: 3; yieldAnchor: 9;
+  }>;
 }
 
 /** Phase 2 baseline: 8 homes x 25 levels = 200 levels, r = 1.06 (manager §47.369: r1.06 first). */
@@ -83,6 +87,15 @@ export const CONTROL_160_V2: IncConfig = Object.freeze({
   capHours: 8,
 });
 
+/** Immutable Economy Pilot configuration. Price and trainer yields only;
+ * no existing curve, gate, threshold, income cap, or other parameter changes. */
+export const PHASE2_ECONOMY_PILOT_V1: IncConfig = Object.freeze({
+  ...PHASE2_V2,
+  homePilotV1: Object.freeze({
+    initialPermille: 300, earlyRatio: 1.018, lateRatio: 1.04, lateFromTier: 3, yieldAnchor: 9,
+  } as const),
+});
+
 /** Validates typed configuration parameters (Atlas §47.374 / §47.380 fail-closed guardrail). */
 export function validIncConfig(c: IncConfig): boolean {
   const pos = (v: number) => Number.isFinite(v) && v > 0;
@@ -97,6 +110,11 @@ export function validIncConfig(c: IncConfig): boolean {
     !Number.isSafeInteger(c.contentFans) || c.contentFans < 1
   ) {
     return false;
+  }
+  if (c.homePilotV1 !== undefined) {
+    const p = c.homePilotV1;
+    if (p.initialPermille !== 300 || p.earlyRatio !== 1.018 || p.lateRatio !== 1.04 ||
+        p.lateFromTier !== 3 || p.yieldAnchor !== 9 || c.levelsPerTier !== 25 || c.maxTiers !== 8) return false;
   }
   if (c.fanCurve !== undefined && c.fanCurve !== 'linear-v1' && c.fanCurve !== 'f1-fame-reach') {
     return false;
@@ -118,6 +136,12 @@ export const totalLevels = (c: IncConfig) => c.levelsPerTier * c.maxTiers;
 
 /** Price of the purchase at global ordinal g (g levels already bought; level L = g + 1). */
 export function price(c: IncConfig, g: number): number {
+  const p = c.homePilotV1;
+  if (p) {
+    const boundary = Math.min(totalLevels(c) - 1, tierStart(c, p.lateFromTier));
+    const early = Math.min(g, boundary), late = Math.max(0, g - boundary);
+    return Math.floor(c.c0 * (p.initialPermille / 1000) * p.earlyRatio ** early * p.lateRatio ** late + 0.5);
+  }
   return Math.floor(c.c0 * c.r ** g + 0.5);
 }
 /** Yield permille at global ordinal g. Level 1 (nothing bought) = 1000. */
@@ -125,6 +149,12 @@ export function yieldAt(c: IncConfig, g: number): number {
   const L = g + 1;
   let y = 1000 + c.yieldStep * (L - 1);
   for (const [lvl, mult] of c.milestones) if (L >= lvl) y = Math.floor(y * mult / 1000);
+  const p = c.homePilotV1;
+  if (p && g > p.yieldAnchor) {
+    // Preserve the existing first milestone then add the same per-level linear
+    // benefit, without faster affordable compounding of later multipliers.
+    return Math.min(y, yieldAt(c, p.yieldAnchor) + c.yieldStep * (g - p.yieldAnchor));
+  }
   return y;
 }
 export const isMilestone = (c: IncConfig, level: number) => c.milestones.some(([l]) => l === level);

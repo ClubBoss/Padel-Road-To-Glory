@@ -4,7 +4,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import type { PrimaryAxisId } from '../../core/types';
 import { formatCashCents, formatCompactCashCents } from '../../core/economy/ledger';
 import type { EffortCurve } from '../v10c/development';
-import { nextIncomeRate, type DeltaState } from '../w19/deltaEngine';
+import { incomeRate, nextIncomeRate, type DeltaState } from '../w19/deltaEngine';
 import { crownMasteryEnabled } from '../livingWorld7/crownMastery';
 import { usesTitleSeries } from '../v10d/career';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
@@ -409,6 +409,11 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
         {spon > 0 && <span title={`${formatCashCents(spon)}/${t('h', 'ч')}`}> · {t('sponsor', 'спонсор')} {compact(spon)}/{t('h', 'ч')}</span>}
         <small title={formatCashCents(passiveCapacity(inc, state))}> · {t('bank holds up to', 'копится до')} {compact(passiveCapacity(inc, state))} ({c.capHours} {t('h', 'ч')})</small>
       </p>
+      {c.homePilotV1 && state.cleared >= FRONTIERS.length && <p className="x2-small" data-testid="inc2-pilot-sponsor">
+        {t('Post-Crown achievements','Достижения после Короны')} · <span className="x2-num">+{formatCashCents(spon - incomeRate(state))}/{t('h','ч')}</span>
+        {' · '}{t('$12/h per distinct earned achievement, up to +$120/h. Same 8 h bank.',
+          '$12/ч за каждое новое заслуженное достижение, до +$120/ч. Тот же банк на 8 ч.')}
+      </p>}
       <p className="inc2-income" data-testid="inc2-fame">
         <Star size={14} aria-hidden="true" /> {t('Fame', 'Известность')} <b className="x2-num">{mult(famePermille(c, milestones))}</b>
         <small> · {t(`${milestones} career milestones`, `вех карьеры: ${milestones}`)}</small>
