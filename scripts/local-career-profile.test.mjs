@@ -267,6 +267,10 @@ describe('exact local career artifact preview', () => {
     expect(rebuild.status,rebuild.stderr).toBe(0);
     expect(rebuild.stdout).toContain('specializationRebuild1=1');
     expect(rebuild.stdout).toContain('127.0.0.1:5960');
+    const control=cli(['--profile=full','--unified-premium-control-test','--preview',`--html-sha256=${exactHash}`]);
+    expect(control.status,control.stderr).toBe(0);
+    expect(control.stdout).toContain('premiumControlJourney1=1');
+    expect(control.stdout).toContain('127.0.0.1:5962');
     const sportingJourney=cli(['--profile=full','--unified-premium-sporting-journey-test','--preview',`--html-sha256=${exactHash}`]);
     expect(sportingJourney.status,sportingJourney.stderr).toBe(0);
     expect(sportingJourney.stdout).toContain('premiumJourney1=2');
@@ -534,4 +538,22 @@ it('requires explicit all-in Premium Mastery Journey; every standalone route sta
  expect(()=>localCareerUrl({...options,masteryJourney:false})).toThrow();
  expect(()=>localCareerUrl({...options,specializationRebuild:false})).toThrow();
  expect(()=>localCareerUrl({...options,unifiedA633V2:false})).toThrow();
+});
+
+it('requires explicit Premium Control TEST, preserving direct Mastery and standalone assist',()=>{
+ const options={profile:'full',unifiedAlpha:true,premiumJourney:2,clubRevisit:true,economyPilot:true,incremental3:true,cashCommission:true,duplicateFocus:true,equipmentJourney:true,unifiedA633:true,unifiedA633V2:true,specializationRebuild:true,masteryJourney:true,assistedManual:true,controlJourney:true};
+ const url=localCareerUrl(options);
+ expect(url.searchParams.get('premiumControlJourney1')).toBe('1');
+ expect(unifiedAlphaEnabled(url.pathname,url.hostname,url.searchParams)).toBe(true);
+ for(const name of ['premiumControlJourney1','premiumMasteryJourney1','equipmentJourney1','premiumJourney1','clubRevisit1','premiumEconomyTest1','rpgIncremental3','cashCommission1','duplicateFocus1','unifiedA6331','unifiedA6332','a633Career1','specializationRebuild1','assistedManual1']){
+  const q=new URLSearchParams(url.searchParams);q.delete(name);
+  expect(unifiedAlphaEnabled(url.pathname,url.hostname,q)).toBe(false);
+ }
+ for(const name of ['premiumControlJourney1','partnerIdentity1','partnerIdentity2','veteranClub1','dualStamina1','premiumEconomyChallenger1']){
+  const q=new URLSearchParams(url.searchParams);q.append(name,'1');
+  expect(unifiedAlphaEnabled(url.pathname,url.hostname,q)).toBe(false);
+ }
+ expect(()=>localCareerUrl({...options,controlJourney:false})).toThrow();
+ expect(()=>localCareerUrl({...options,assistedManual:false})).toThrow();
+ expect(()=>localCareerUrl({...options,masteryJourney:false})).toThrow();
 });

@@ -35,3 +35,18 @@ it('fences all-in state from each standalone control and freezes ordinary v2 wit
  }
  expect(await g.write(reserved,{type:'canonical'})).toBe('rejected');
 });
+
+it('isolates Premium Control from direct Mastery but freezes the identical legal sporting setup',async()=>{
+ const a=new MemoryAuthority(),b=new MemoryAuthority();
+ const direct=make(a),assisted=new CandidateCareer(b,true,true,incExtension('phase2-200',2,'rpg3'),true,false,{...all,controlJourney:true});
+ const start=await direct.open(now),help=await assisted.open(now);
+ expect(help.save.premiumControlJourneyV1).toBe(1);
+ await expect(make(b).open(now)).rejects.toThrow();
+ const other=new CandidateCareer(a,true,true,incExtension('phase2-200',2,'rpg3'),true,false,{...all,controlJourney:true});
+ await expect(other.open(now)).rejects.toThrow();
+ expect(await direct.write(start,{type:'prepare',args:[false,'balanced']})).toBe('applied');
+ expect(await assisted.write(help,{type:'prepare',args:[false,'balanced']})).toBe('applied');
+ const d=await direct.open(now),s=await assisted.open(now);
+ expect(preparedLiveSetup(d.save.delta,d.save.rpg!)).toEqual(preparedLiveSetup(s.save.delta,s.save.rpg!));
+ expect(()=>new CandidateCareer(a,true,true,incExtension('phase2-200',2,'rpg3'),true,false,{...all,masteryJourney:false,controlJourney:true})).toThrow();
+});

@@ -25,8 +25,10 @@ export const ASSISTED_MANUAL_DB_SUFFIX='_assisted_manual_test_v1';
 const incompatible = ['flatDrive1','elementTraining1','dualStamina1'];
 export function unifiedAlphaEnabled(path:string,host:string,q:URLSearchParams):boolean {
   const masteryJourney=exactlyOn(q,"premiumMasteryJourney1");
+  const controlJourney=exactlyOn(q,"premiumControlJourney1");
   const sportingJourney=q.getAll(PREMIUM_JOURNEY_FLAG).length===1&&q.get(PREMIUM_JOURNEY_FLAG)==="2";
   return localPlaytest(path,host) && !q.has(LEGACY_ECONOMY_PILOT_FLAG) && !(sportingJourney&&["partnerIdentity1","partnerIdentity2"].some(k=>q.has(k))) &&
+    (!q.has("premiumControlJourney1")||controlJourney&&masteryJourney&&exactlyOn(q,ASSISTED_MANUAL_FLAG))&&
     (!q.has("premiumMasteryJourney1")||masteryJourney&&sportingJourney&&[EQUIPMENT_JOURNEY_FLAG,DUPLICATE_FOCUS_FLAG,CASH_COMMISSION_FLAG,"specializationRebuild1"].every(k=>exactlyOn(q,k))) &&
     (!q.has("specializationRebuild1")||exactlyOn(q,"specializationRebuild1")&&(masteryJourney||exactlyOn(q,PREMIUM_JOURNEY_FLAG)&&![UNIFIED_A633_FLAG,UNIFIED_A633_V2_FLAG,EQUIPMENT_JOURNEY_FLAG,"partnerIdentity1","partnerIdentity2"].some(k=>q.has(k)))) &&
     [...techniqueRequirements,UNIFIED_ALPHA_FLAG,'athleteDevelopment1','longAthlete1','equipment-mastery','outfitStyles1','outfitPacing2',
@@ -37,16 +39,16 @@ export function unifiedAlphaEnabled(path:string,host:string,q:URLSearchParams):b
       !(sportingJourney?['inc2ladder','athletePlan1','liveChangeover1','racketChoice1']:[UNIFIED_A633_FLAG,'a633Career1','inc2ladder','athletePlan1','liveChangeover1','racketChoice1']).some(k=>q.has(k))) &&
     (!q.has(ECONOMY_CHALLENGER_FLAG) || exactlyOn(q,ECONOMY_PILOT_FLAG) && exactlyOn(q,ECONOMY_CHALLENGER_FLAG)) &&
     (!q.has(INCREMENTAL3_FLAG) || exactlyOn(q,ECONOMY_PILOT_FLAG) && exactlyOn(q,INCREMENTAL3_FLAG) && !q.has(ECONOMY_CHALLENGER_FLAG)) &&
-    (!q.has(CASH_COMMISSION_FLAG)||exactlyOn(q,CASH_COMMISSION_FLAG)&&exactlyOn(q,INCREMENTAL3_FLAG)&&(!q.has(DUPLICATE_FOCUS_FLAG)||exactlyOn(q,EQUIPMENT_JOURNEY_FLAG))&&!q.has(ASSISTED_MANUAL_FLAG)) &&
-    (!q.has(DUPLICATE_FOCUS_FLAG) || exactlyOn(q,DUPLICATE_FOCUS_FLAG)&&exactlyOn(q,INCREMENTAL3_FLAG)&&!q.has(ASSISTED_MANUAL_FLAG)) &&
+    (!q.has(CASH_COMMISSION_FLAG)||exactlyOn(q,CASH_COMMISSION_FLAG)&&exactlyOn(q,INCREMENTAL3_FLAG)&&(!q.has(DUPLICATE_FOCUS_FLAG)||exactlyOn(q,EQUIPMENT_JOURNEY_FLAG))&&(!q.has(ASSISTED_MANUAL_FLAG)||controlJourney)) &&
+    (!q.has(DUPLICATE_FOCUS_FLAG) || exactlyOn(q,DUPLICATE_FOCUS_FLAG)&&exactlyOn(q,INCREMENTAL3_FLAG)&&(!q.has(ASSISTED_MANUAL_FLAG)||controlJourney)) &&
     (!q.has(ASSISTED_MANUAL_FLAG) || exactlyOn(q,ASSISTED_MANUAL_FLAG) &&
-      ![UNIFIED_A633_FLAG,'a633Career1',ECONOMY_PILOT_FLAG,ECONOMY_CHALLENGER_FLAG,INCREMENTAL3_FLAG,'liveChangeover1','racketChoice1','athletePlan1','inc2ladder'].some(k=>q.has(k))) &&
+      (controlJourney||![UNIFIED_A633_FLAG,'a633Career1',ECONOMY_PILOT_FLAG,ECONOMY_CHALLENGER_FLAG,INCREMENTAL3_FLAG,'liveChangeover1','racketChoice1','athletePlan1','inc2ladder'].some(k=>q.has(k)))) &&
     incompatible.every(k=>!q.has(k)) &&
     (!q.has(EQUIPMENT_JOURNEY_FLAG)||exactlyOn(q,EQUIPMENT_JOURNEY_FLAG)&&[DUPLICATE_FOCUS_FLAG,CASH_COMMISSION_FLAG].every(k=>exactlyOn(q,k))&&(masteryJourney||exactlyOn(q,PREMIUM_JOURNEY_FLAG)&&!q.has("specializationRebuild1"))) &&
     (!q.has(PREMIUM_JOURNEY_FLAG)||(exactlyOn(q,PREMIUM_JOURNEY_FLAG)||sportingJourney&&[UNIFIED_A633_FLAG,UNIFIED_A633_V2_FLAG,"a633Career1"].every(k=>exactlyOn(q,k)))&&
       [CLUB_REVISIT_FLAG,ECONOMY_PILOT_FLAG,INCREMENTAL3_FLAG,CASH_COMMISSION_FLAG].every(k=>exactlyOn(q,k))) &&
     (!q.has(CLUB_REVISIT_FLAG)||exactlyOn(q,CLUB_REVISIT_FLAG)&&
-      ![...(sportingJourney?[]:[UNIFIED_A633_FLAG,UNIFIED_A633_V2_FLAG,'a633Career1']),'veteranClub1',ECONOMY_CHALLENGER_FLAG,ASSISTED_MANUAL_FLAG,'liveChangeover1','racketChoice1','athletePlan1','inc2ladder'].some(k=>q.has(k))&&
+      ![...(sportingJourney?[]:[UNIFIED_A633_FLAG,UNIFIED_A633_V2_FLAG,'a633Career1']),'veteranClub1',ECONOMY_CHALLENGER_FLAG,...(controlJourney?[]:[ASSISTED_MANUAL_FLAG]),'liveChangeover1','racketChoice1','athletePlan1','inc2ladder'].some(k=>q.has(k))&&
       (!q.has(DUPLICATE_FOCUS_FLAG)||exactlyOn(q,EQUIPMENT_JOURNEY_FLAG))&&
       (sportingJourney||exactlyOn(q,PREMIUM_JOURNEY_FLAG)||![ECONOMY_PILOT_FLAG,INCREMENTAL3_FLAG,CASH_COMMISSION_FLAG].some(k=>q.has(k)))) &&
     (!q.has(UNIFIED_A633_V2_FLAG) || exactlyOn(q,UNIFIED_A633_V2_FLAG) && exactlyOn(q,UNIFIED_A633_FLAG) && exactlyOn(q,'a633Career1')) &&

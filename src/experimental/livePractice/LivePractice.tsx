@@ -355,6 +355,7 @@ export interface DisposableLiveSet {
   unified?: boolean;
   /** Local isolated wall-clock scheduling pilot, never an execution law. */
   assistedManual?: boolean;
+  controlJourney?:boolean;
   playtest?: boolean;
   rewardReady?: boolean;
   experience?: boolean;
@@ -441,7 +442,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const ordinarySignalClarity = Boolean(courtVenue && clubhouseHud);
   const assistedManualTest=Boolean(disposable?.assistedManual && disposable.unified && disposable.onFinish &&
     !disposable.kind && disposable.returnSurface!=='cup' && courtVenue && disposable.loaded.setup.unifiedAlphaV1===1 &&
-    !disposable.loaded.setup.a633CareerV1 && !disposable.loaded.setup.champion && !disposable.loaded.setup.bo3Leg);
+    (!disposable.loaded.setup.a633CareerV1 || disposable.controlJourney && disposable.loaded.setup.premiumMasteryJourneyV1===1 && disposable.loaded.setup.a633CareerV1===2) && !disposable.loaded.setup.champion && !disposable.loaded.setup.bo3Leg);
   const [athleteIdentity] = useState(() => activeVenue ? disposable?.athleteIdentity : undefined);
   const ordinaryPauseOwner = Boolean(courtVenue && disposable?.onFinish);
   const [reachPrepOptIn] = useState(() => reachPrepFeedbackEnabled({ hostname: location.hostname, pathname: location.pathname, searchParams: params() }));
@@ -746,6 +747,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     let a633CancelledAt: number | undefined;
     const aimer = new CourtJoystick(court, aimStick.current!, active, x => x >= AIM_ZONE_START,
       physicalCandidate, isPreparation(racketVersion), aimVersion, reachPrepTest, () => {
+        // In the combined TEST an explicit neutral cancel also ends the wall-time pulse immediately.
+        if(assistedManualTest&&disposable?.controlJourney)cancelAssist();
         // Notify only for an acknowledged, still-uncommitted hold. Pointer loss
         // and attempts to cancel a committed shot never claim a cancellation.
         if (reachPrepTest && display.phase === 'live' && !point.result &&
