@@ -68,10 +68,17 @@ describe('career phases and the long horizon (200–1000 sets)', () => {
   });
 
   it('keeps meaningful goals after the last development point and after level 100', () => {
-    const advanced = careerHorizon(STAGES.advanced.state, STAGES.advanced.rpg, STAGES.advanced.inc).map(goal => goal.id);
+    // After the last title (or Arena reset), the next playable goal is
+    // qualification, not an event that is not selectable. Once qualified,
+    // the same future mastery and tour goals must still be present.
+    const blockedAdvanced = careerHorizon(STAGES.advanced.state, STAGES.advanced.rpg, STAGES.advanced.inc);
+    expect(blockedAdvanced[0]).toMatchObject({ id: 'arena-entry', route: 'match', have: 0, need: 2 });
+    const advanced = careerHorizon({ ...STAGES.advanced.state, localWins: 2 }, STAGES.advanced.rpg, STAGES.advanced.inc).map(goal => goal.id);
     expect(advanced).not.toContain('athlete-point');
     expect(advanced).toEqual(expect.arrayContaining(['legacy-rank-90', 'arena-mastery-precision', 'legacy-tour-mastery']));
-    const thousand = careerHorizon(STAGES.thousand.state, STAGES.thousand.rpg, STAGES.thousand.inc).map(goal => goal.id);
+    const blockedThousand = careerHorizon(STAGES.thousand.state, STAGES.thousand.rpg, STAGES.thousand.inc);
+    expect(blockedThousand[0]).toMatchObject({ id: 'arena-entry', route: 'match', have: 0, need: 2 });
+    const thousand = careerHorizon({ ...STAGES.thousand.state, localWins: 2 }, STAGES.thousand.rpg, STAGES.thousand.inc).map(goal => goal.id);
     expect(thousand.some(id => id.startsWith('legacy-rank'))).toBe(false);
     expect(thousand).toEqual(expect.arrayContaining(['legacy-turn-rivalry', 'legacy-tour-mastery']));
     // No counter-only goals remain: partner sets and title defences are story and reputation, not objectives.
