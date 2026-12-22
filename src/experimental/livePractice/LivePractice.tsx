@@ -41,7 +41,7 @@ import { FrozenCourtPausePortrait } from './FrozenCourtPausePortrait';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { readyServiceMarker } from '../integratedMatch/readyServiceMarker';
 import { shouldClearPriorShotCue, suppressRedundantFloorAudio, terminalPointCue } from './liveSignalClarity';
-import { appliedNetRush, appliedSoftAngle, clearPriorFlightCueAtContact, clubhouseGlassCue, fastAutoTouchHint, heldAimHoldCue, isManualReturnCue, isResolvedSwingCue, liveRallyCounterVisible, liveReadoutPriority, manualHandoffReadout, manualReturnCue, mergeShotCueActor, missedSwingCue, ordinaryNetTouchCue, rallyShotCue, surfaceCueSubordinatedToManual } from './clubhouseLiveCue';
+import { appliedNetRush, appliedSoftAngle, clearPriorFlightCueAtContact, clubhouseGlassCue, fastAutoTouchHint, heldAimHoldCue, isManualReturnCue, isResolvedSwingCue, liveRallyCounterVisible, liveReadoutPriority, manualHandoffReadout, manualReturnCue, mergeShotCueActor, missedSwingCue, ordinaryNetTouchCue, rallyShotCue, retainOrdinaryManualOutcome, surfaceCueSubordinatedToManual } from './clubhouseLiveCue';
 import { wrapCourtSettingsFocus } from './courtSettingsFocus';
 import { courtPauseFocusTarget, type CourtPauseFocusIntent } from './courtPauseFocus';
 import { PremiumScore, scoreBeat } from './PremiumScore';
@@ -1042,6 +1042,12 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         let pointTone: CourtPointTone | undefined;
         for (; eventIndex < point.events.length; eventIndex += 1) {
           const event = point.events[eventIndex];
+          const retainManual = event.kind === 'stroke' && retainOrdinaryManualOutcome({
+            cue:display.cue, expires:cueUntilTick, tick:point.tick,
+            ordinary:Boolean(courtVenue && clubhouseHud && disposable?.loaded.setup.unifiedAlphaV1 === 1 &&
+              !disposable.kind && disposable.returnSurface !== 'cup'),
+            live:display.phase==='live' && !point.result,
+          },event);
           if (event.kind === 'surface') {
             contacts.push(event);
             if (clubhouseHud && !point.result && partnerReturnedAfterMiss(point.events, eventIndex)) showCue('partnerReturn', ordinarySignalClarity ? 56 : 70);
@@ -1060,13 +1066,13 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             } else if (event.surface === 'glass' && event.wall?.startsWith('rear') && !point.result) showCue('rearGlass', ordinarySignalClarity ? 54 : 85);
           }
           if (event.kind === 'whiff') showCue(missedSwingCue(event, clubhouseHud), 85);
-          if (((clubhousePresentation || courtVenue) && clearPriorFlightCueAtContact(display.cue, event, Boolean(courtVenue))) ||
-              (ordinarySignalClarity && shouldClearPriorShotCue(display.cue, event))) {
+          if (!retainManual && (((clubhousePresentation || courtVenue) && clearPriorFlightCueAtContact(display.cue, event, Boolean(courtVenue))) ||
+              (ordinarySignalClarity && shouldClearPriorShotCue(display.cue, event)))) {
             update({ cue: undefined, cueTier: undefined, shotActor: undefined });
           }
-          if (courtVenue && event.kind === 'stroke' && display.shotActor)
+          if (!retainManual && courtVenue && event.kind === 'stroke' && display.shotActor)
             update({ cue: undefined, cueTier: undefined, shotActor: undefined });
-          if (event.kind === 'stroke' && event.offGlass)
+          if (!retainManual && event.kind === 'stroke' && event.offGlass)
             showCue('recovery', 95, undefined, glassReturnActor(event,Boolean(activeVenue),Boolean(point.result)));
           if (audio) {
             const skipFloor = ordinarySignalClarity && suppressRedundantFloorAudio(point.events, drainStartIndex, event, pointEndedInDrain);
@@ -1092,6 +1098,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           }
           if (event.kind === 'stroke') {
             if (activeVenue && point.hits !== display.shots) update({ shots: point.hits });
+            if (retainManual) continue;
             if (clubhouseHud && (display.cue === 'partnerReturn' || isManualReturnCue(display.cue))) {
               update({ cue: undefined, cueTier: undefined });
             }
