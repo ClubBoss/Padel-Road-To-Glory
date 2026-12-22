@@ -1,3 +1,5 @@
+import { bestCollectionTier } from '../bplus/collectionPlan';
+import { CollectionFacts } from '../bplus/ArchivePanels';
 import { masteryCopies } from '../bplus/equipmentMastery';
 import { useEffect, useId, useRef, useState } from 'react';
 import { archiveIdentityName, archiveModelName, archiveSeriesName, basicCollectionSlots } from '../bplus/ArchivePanels';
@@ -137,6 +139,9 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
   const current = archiveTier(state.cleared);
   const [pools, setPools] = useState(Boolean(initialPicked && archiveModel(initialPicked).tier !== current));
   const tiers = living && !pools ? [current] : ARCHIVE_TIERS;
+  // RPG & Incremental 3.0 TEST: point to the reached series where a Sport case most likely adds a new model.
+  const bestTier = state.archive?.incremental3V1 === 1 && openPastSeriesCase ? bestCollectionTier(state) : undefined;
+  const collectionPick = bestTier && bestTier.tier < current ? bestTier : undefined;
   const activeSeries = currentSeries(state);
   const [tier, setTier] = useState<ArchiveTier>(() => initialPicked ? archiveModel(initialPicked).tier : current);
   const [grade, setGrade] = useState<Grade>('common');
@@ -322,6 +327,7 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
         <p className="x2-small" data-testid="wx-col-basic" data-count={basic}>
           {t(`Basic set · any rarity, Tier ${shownTier}: ${basic}/6`, `Базовый набор · любая редкость, уровень ${shownTier}: ${basic}/6`)}{basic === 6 ? ' ✓' : ''}
         </p>
+        {state.archive?.incremental3V1 === 1 && shownTier <= current && <CollectionFacts state={state} tier={shownTier} t={t}/>}
         {living && openPastSeriesCase && shownTier < current && <PastSeriesCasePanel key={`${state.athlete.createdAtMs}:${shownTier}`}
           state={state} tier={shownTier} disabled={disabled} ru={ru} t={t} openCase={openPastSeriesCase}
           initialHandoff={caseHandoff?.quote.tier === shownTier ? caseHandoff : undefined}
@@ -399,6 +405,11 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
               onClick={() => { setPools(!pools); setTier(current); setPicked(undefined); setCaseHandoff(undefined); }}>
               {pools ? t('Hide other series', 'Скрыть другие серии') : t('Browse other series', 'Другие серии')}
             </button>
+            {collectionPick && (pools ? tier !== collectionPick.tier : true) && <button type="button" className="x2-btn is-small is-quiet lc-col-pools"
+              data-testid="wx-col-best-series" onClick={() => { setPools(true); setTier(collectionPick.tier); setPicked(undefined); setCaseHandoff(undefined); }}>
+              {t(`Best for the collection: ${archiveSeriesName(t, collectionPick.tier)} · at least ${collectionPick.newChance}% a new model`,
+                `Лучше всего для коллекции: ${archiveSeriesName(t, collectionPick.tier)} · новая модель с шансом от ${collectionPick.newChance}%`)}
+            </button>}
             {pools && <p className="x2-small" data-testid="wx-col-series-note">
               {openPastSeriesCase
                 ? t('Review a reached past series to buy its Sport case. Future series are for preview only.',

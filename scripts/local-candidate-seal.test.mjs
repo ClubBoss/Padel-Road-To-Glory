@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, expect, it } from 'vitest';
-import { makeCandidateSeal, verifyCandidateSeal } from './local-candidate-seal.mjs';
+import { makeCandidateSeal, verifyCandidateSeal, isLocalCandidateLaunchOption } from './local-candidate-seal.mjs';
 
 const identity={commit:'1'.repeat(40),tree:'2'.repeat(40)};
 const temporary=[];
@@ -50,4 +50,9 @@ it('rejects malformed file entries and repeated paths rather than treating them 
   const path=bundle(),c=makeCandidateSeal(path,identity);
   expect(()=>verifyCandidateSeal(path,{...c,files:[...c.files,{path:'unreal'}]},identity)).toThrow('unreal');
   expect(()=>verifyCandidateSeal(path,{...c,files:[...c.files,c.files[0]]},identity)).toThrow('assets/court.js');
+});
+
+it('admits the explicit new local TEST launcher without changing existing gates',()=>{
+  for(const option of ['--unified-rpg-incremental3','--port=5948','--unified-premium-economy-test','--unified-premium-economy-challenger','--unified-closed-alpha']) expect(isLocalCandidateLaunchOption(option)).toBe(true);
+  for(const option of ['--unified-rpg-incremental3=1','--rpgIncremental3','--host=0.0.0.0','--dual-stamina','--public']) expect(isLocalCandidateLaunchOption(option)).toBe(false);
 });

@@ -76,3 +76,7 @@
 .inc2-gym-benefit { grid-column:1/-1; display:flex; flex-wrap:wrap; justify-content:space-between; gap:5px; }
 .inc2-gym-benefit b { font-size:13px; color:#e2f4ac; display:inline-flex; align-items:center; gap:4px; }
 .inc2-gym-receipt > button { grid-column:1/-1; min-height:44px; width:100%; }
+.inc2-even-funding { display: flex; flex-direction: column; gap: 4px; margin: 0 0 8px; }
+.inc2-even-funding button { min-height: 44px; padding: 8px 12px; border-radius: 10px; border: 1px solid #dcec53; background: rgba(220, 236, 83, .12); color: inherit; font-weight: 600; text-align: left; }
+.inc2-even-funding button:disabled { opacity: .55; }
+.inc2-even-funding small { font-size: .76rem; opacity: .85; }

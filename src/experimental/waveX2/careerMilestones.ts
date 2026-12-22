@@ -1,4 +1,6 @@
-import { ARCHIVE_GRADES, archiveModel } from '../bplus/archive';
+import { PEAK_IDENTITY, PEAK_ROMAN, peakMastery } from '../peakMastery/peakMastery';
+import { AXIS } from './waveX2Model';
+import { ARCHIVE_GRADES, ARCHIVE_MODELS, ARCHIVE_TIERS, archiveModel } from '../bplus/archive';
 import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { hasLongAthlete, remainingSp, type RpgState } from '../../lib/legacies/progression';
@@ -20,6 +22,7 @@ export type MilestoneArt =
 export type CareerMilestone = Readonly<{ id: string; title: Pair; detail?: Pair; art?: MilestoneArt }>;
 
 const GRADE = { rare: ['Rare', 'редкая'], epic: ['Epic', 'эпическая'], legendary: ['Legendary', 'легендарная'] } as const;
+const SERIES = { common: ['Common', 'обычные'], rare: ['Rare', 'редкие'], epic: ['Epic', 'эпические'], legendary: ['Legendary', 'легендарные'] } as const;
 const RU_NAME: Readonly<Record<string, string>> = { Mateo: 'Матео', Sofia: 'София', Lucas: 'Лукас' };
 const TOUR = { styles: ['Styles', 'стилей'], mastery: ['Mastery', 'мастерства'] } as const;
 
@@ -89,9 +92,30 @@ export function careerMilestones(state: DeltaState, rpg: RpgState | undefined, i
   const grades = (state.archive?.owned ?? []).map(id => ARCHIVE_GRADES.indexOf(archiveModel(id).grade));
   const best = grades.length ? ARCHIVE_GRADES[Math.max(...grades)] : undefined;
   if (best && best !== 'common') list.push({ id: `gear-${best}`, title: [`${GRADE[best][0]} gear earned`, `Получена ${GRADE[best][1]} вещь`] });
+  // 3.0 TEST: each completed Basic collection (one model per slot of a tier) and exact-rarity series is its own accomplishment.
+  const vault = state.archive;
+  if (vault?.incremental3V1 === 1) for (const tier of ARCHIVE_TIERS) {
+    const mine = ARCHIVE_MODELS.filter(m => m.tier === tier && vault.owned.includes(m.id));
+    if (new Set(mine.map(m => m.slot)).size === 6) list.push({ id: `basic-${tier}`,
+      title: [`Tier ${tier} Basic collection`, `Базовая коллекция уровня ${tier}`], detail: ['one model in every slot', 'модель в каждом слоте'] });
+    for (const grade of ARCHIVE_GRADES) {
+      const all = ARCHIVE_MODELS.filter(m => m.tier === tier && m.grade === grade);
+      if (all.length && all.every(m => vault.owned.includes(m.id))) list.push({ id: `series-${tier}-${grade}`,
+        title: [`Tier ${tier} ${SERIES[grade][0]} series`, `Серия уровня ${tier}: ${SERIES[grade][1]}`], detail: ['all six slots at this rarity', 'все шесть слотов этой редкости'] });
+    }
+  }
   const rank = athleteRank(rpg).current;
   if (rank && rank.level > 1) list.push({ id: `rank-${rank.level}`, title: [`Rank: ${rank.name[0]}`, `Ранг: ${rank.name[1]}`],
     detail: [`Athlete level ${rank.level}+`, `уровень атлета ${rank.level}+`] });
+  // 3.0 TEST: the highest Peak Mastery tier reached on each maxed attribute, and the identity it names.
+  const pm = peakMastery(state, inc);
+  for (const x of pm?.axes ?? []) if (x.tier > 0) list.push({ id: `peak-${x.axis}-${x.tier}`,
+    title: [`Peak Mastery ${PEAK_ROMAN[x.tier - 1]}: ${AXIS.en[x.axis]}`, `Мастерство пика ${PEAK_ROMAN[x.tier - 1]}: ${AXIS.ru[x.axis]}`],
+    detail: [`${x.effort} trainer effort after the rank cap`, `усилий тренажёров на максимуме: ${x.effort}`] });
+  for (let w = 1; w <= (inc?.legacyWings ?? 0); w++) list.push({ id: `legacy-wing-${w}`,
+    title: [`Legacy Wing ${w} built`, `Крыло наследия ${w} построено`], detail: [`Peak Mastery up to tier ${8 + w === 9 ? 'IX' : 'X'}`, `мастерство пика до уровня ${8 + w === 9 ? 'IX' : 'X'}`] });
+  if (pm?.identity) list.push({ id: `identity-${pm.identity}`, title: PEAK_IDENTITY[pm.identity],
+    detail: ['named by your most mastered attribute', 'по самой освоенной характеристике'] });
   if (careerPhase(state, rpg) === 'legendary') list.push({ id: 'legend', title: ['Every development point earned', 'Все очки развития получены'] });
   return list;
 }

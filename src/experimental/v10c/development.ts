@@ -1,5 +1,6 @@
 import type { PrimaryAxisId, PrimaryAxes } from '../../core/types';
 import type { DeltaState } from '../w19/deltaEngine';
+import { peakDrillsAllowed } from '../economyPilot/profileMarker';
 
 export const AXES = ['power', 'agility', 'control'] as const;
 export const HOME_MS = 60_000;
@@ -57,7 +58,8 @@ export function homeCredit(s: DeltaState, axis: PrimaryAxisId, extended = false,
 }
 export function startHomeProgram(s: DeltaState, axis: PrimaryAxisId, extended = false, drillId?: string): DeltaState {
   const d = s.development;
-  if (!d || d.home || d.coach || s.training || s.draft || !AXES.includes(axis) || s.athlete.axes[axis] >= 30) return s;
+  // 3.0 TEST only: a capped axis still trains; the drill completes at the cap (no rank) and feeds Peak Mastery.
+  if (!d || d.home || d.coach || s.training || s.draft || !AXES.includes(axis) || (s.athlete.axes[axis] >= 30 && !peakDrillsAllowed(s.archive))) return s;
   const receipt = d.homeCompletion;
   if (drillId !== undefined && (extended || !validDrillId(drillId) ||
       (receipt?.id === drillId && receipt.career === s.athlete.createdAtMs && receipt.seq === s.matchSeq))) return s;
