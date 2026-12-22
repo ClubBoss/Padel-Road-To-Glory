@@ -42,3 +42,37 @@
 .inc2-track-foot .x2-btn small { display: block; flex-basis: 100%; font-size: 12px; }
 .inc2-note, .inc2-head > div { min-width: 0; overflow-wrap: anywhere; }
 .inc2-max-tradeoff { flex-basis: 100%; overflow-wrap: anywhere; }
+
+/* Reuse the approved gym plate as the station-selection surface, not another
+ * navigation hierarchy or a different purchase flow. */
+.inc2-gym-scene {
+  display: grid; gap: 7px; padding: 10px; margin-block: 8px;
+  border: 1px solid #cbbf7977; border-radius: 12px;
+  background: linear-gradient(#172831b0,#132323e8),url('/assets/w08/gym.webp') 50% 48% / cover;
+}
+.inc2-gym-scene > p { font-size: 12px; color: #ffe6af; font-weight: 700; margin: 0; }
+.inc2-gym-stations { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px; }
+.inc2-gym-stations button {
+  display: grid; justify-items: center; gap: 4px; min-width: 0; min-height: 68px; padding: 5px 2px;
+  color: #e2f5f1; background: #122027f2; border: 1px solid #81a89980; border-radius: 9px;
+  cursor: pointer;
+}
+.inc2-gym-stations button[data-full=true] { border-color: #e9c47f; color:#ffe3a3; }
+.inc2-gym-stations button small { font-size: 10px; overflow-wrap: anywhere; text-align: center; }
+.inc2-gym-stations button strong { font-size: 12px; }
+.inc2-gym-station-meter { height: 3px; width: 90%; background: #ffffff25; border-radius: 4px; overflow: hidden; }
+.inc2-gym-station-meter i { display: block; height: 100%; background: #d0ef94; }
+.inc2-gym-stations button:focus-visible { outline: 2px solid #f8dd90; outline-offset: 2px; }
+.inc2-gym-receipt {
+  display:grid; grid-template-columns: 33px minmax(0,1fr) auto; gap: 7px; align-items: center;
+  border: 1px solid #c4db81a0; border-radius: 13px; padding: 10px;
+  background: radial-gradient(ellipse at 10% 0%,#cbe98a2e,transparent 75%),#1a2b2a; color:#f1f7e8;
+}
+.inc2-gym-receipt > svg { color: #dfedac; }
+.inc2-gym-receipt strong,.inc2-gym-receipt small,.inc2-gym-receipt div > span { display: block; }
+.inc2-gym-receipt small,.inc2-gym-receipt div > span { font-size: 11px; color: #c7d6c7; overflow-wrap: anywhere; }
+.inc2-gym-receipt strong { font-size: 14px; }
+.inc2-gym-payoff { color:#d6f69f; font-size:20px; }
+.inc2-gym-benefit { grid-column:1/-1; display:flex; flex-wrap:wrap; justify-content:space-between; gap:5px; }
+.inc2-gym-benefit b { font-size:13px; color:#e2f4ac; display:inline-flex; align-items:center; gap:4px; }
+.inc2-gym-receipt > button { grid-column:1/-1; min-height:44px; width:100%; }

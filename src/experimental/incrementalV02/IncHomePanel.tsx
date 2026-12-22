@@ -24,6 +24,8 @@ import { EARTH_EFFORT } from '../liveSettlement/candidateCareer';
 import { athleteLevel as longAthleteLevel, hasLongAthlete, LONG_ATHLETE_THRESHOLDS, nextAthletePointXp, nextAthleteXp, remainingSp, type RpgState } from '../../lib/legacies/progression';
 import { contentFans, trainingBonus } from './economy';
 import './incV02.css';
+import { unifiedAlphaVisualWorldEnabled } from '../visualWorld/visualWorldAssets';
+import { GymActivityReceipt, GymProgressScene } from './GymProgressScene';
 
 export interface IncrementalProp { inc: IncState; cashCents: number; act: (op: IncOp) => unknown; careerXp?: number; curve?: EffortCurve;
   /** The saved athlete, when the caller has it: Long Athlete careers keep levelling and earn points at 12, 25 and 45. */
@@ -321,6 +323,7 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
   const aud = audienceCentsH(inc), spon = sponsorCentsH(state);
   const earnedSponsor = lifestyleB && moveChoice && !busy && !state.tour?.active ? earnedSponsorStep(state) : undefined;
   const gain = gainLine(inc, t);
+  const gymScene = clubhouse && unifiedAlphaVisualWorldEnabled();
   const milestones = uniqueMilestones(state);
   const repeats = inc.reputation?.repeatTitles ?? 0;
   const xp = prop.careerXp;
@@ -369,6 +372,7 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
           {upgradesStatus && <small className="clubhouse-home-summary-cue x2-num" data-testid="inc2-upgrades-status">{upgradesStatus}</small>}
           <ChevronDown size={16} aria-hidden="true" />
         </summary>
+        {gymScene && <GymProgressScene inc={inc} t={t} />}
         {list}
       </details>
     : list;
@@ -443,7 +447,8 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
         </small>
       </section>}
       {clubhouse ? athleteLevel(false) : figures}
-      {gain && <p className="inc2-gain" key={JSON.stringify(inc.last)} role="status" data-testid="inc2-gain">{gain}</p>}
+      {gain && (gymScene ? <GymActivityReceipt inc={inc} state={state} t={t} summary={gain}
+        homeName={names[inc.tier] ?? names[0]} earthCapped={earthCapped} /> : <p className="inc2-gain" key={JSON.stringify(inc.last)} role="status" data-testid="inc2-gain">{gain}</p>)}
 
       {repeatAxis && fundedRepeat && <FundedHomeRepeat key={`${state.athlete.createdAtMs}/${state.matchSeq}/${repeatAxis}/${fundedRepeat.rival}`}
         axis={repeatAxis} target={fundedRepeat} t={t} />}
@@ -548,7 +553,7 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
             ? maxAlternate && maxAlternate === alternate ? maxNote : `inc2-buy-note-${k}`
             : undefined;
           return (
-            <li key={k} className={'inc2-track' + (full ? ' is-full' : '')} data-testid={`inc2-track-${k}`} tabIndex={moveChoice && lifestyleB ? -1 : undefined}>
+            <li key={k} className={'inc2-track' + (full ? ' is-full' : '')} data-testid={`inc2-track-${k}`} tabIndex={gymScene || (moveChoice && lifestyleB) ? -1 : undefined}>
               <div className="inc2-track-top">
                 <Icon size={18} aria-hidden="true" />
                 <div className="inc2-track-name">
