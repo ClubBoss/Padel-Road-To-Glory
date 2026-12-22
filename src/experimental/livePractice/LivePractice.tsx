@@ -1302,7 +1302,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
       const frame = practiceFrame(shown, rehearsal ? 0 : display.near + display.far - Number(Boolean(point.result)), pack, contacts, locale,
         resolveAll(tracker, shown), tracker.ballTrail(shown, visualModeRef.current ? 11 : 9), guideRef.current, exhibitionRef.current, visualModeRef.current, Boolean(aimVersion), reducedMotion, experience, continuousCourt, clubhousePresentation, Boolean(activeVenue), athleteIdentity);
-      const presented = selective ? courtFeel(frame, shown, guideRef.current, reducedMotion, wave1Readability, continuousPresentation, ballOnsetContrast, clubhousePresentation) : frame;
+      const presented = selective ? courtFeel(frame, shown, guideRef.current, reducedMotion, wave1Readability, continuousPresentation, ballOnsetContrast, clubhousePresentation, Boolean(courtVenue)) : frame;
       const readyServer = readyServiceMarker(clubhouseHud && shown === point && !point.result,
         display.phase, point.ready, point.serve, display.set);
       const readyServeBox = activeVenue && shown === point && !point.result && display.phase === 'ready' && point.ready && point.serve

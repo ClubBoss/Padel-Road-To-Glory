@@ -37,7 +37,7 @@ export function courtTone(event: PracticeEvent, attempt?: number) {
 /** A quiet serve, brief routine contacts and a selective accent. Only observed
  * outgoing flights get colour; never tint a forecast or infer a point winner. */
 export function courtFeel(frame: MatchRenderFrame, point: Pick<PracticePoint, 'tick' | 'events'> & Partial<Pick<PracticePoint, 'athletes'>>,
-  guide: BallGuide, reduced: boolean, wave1Readability = false, continuousPresentation = false, ballOnsetContrast = false, expressiveContacts = false): MatchRenderFrame {
+  guide: BallGuide, reduced: boolean, wave1Readability = false, continuousPresentation = false, ballOnsetContrast = false, expressiveContacts = false, ordinaryGlassContinuity = false): MatchRenderFrame {
   let stroke: Extract<PracticeEvent, { kind: 'stroke' }> | undefined;
   for (let i = point.events.length - 1; i >= 0; i--) {
     const event = point.events[i]!;
@@ -58,10 +58,13 @@ export function courtFeel(frame: MatchRenderFrame, point: Pick<PracticePoint, 't
   const samples = reduced ? 4 : racketAccent === 'touch' ? 6 : racketAccent === 'recovery' ? 8
     : softAngle ? 7 : accent ? 11 : 7;
   // Event receipt, not forecast. Primary observed mark plus an optional
-  // close-succession partner mark (contact <-> glass within 12 ticks) so rapid
-  // off-glass returns or contact-into-glass sequences stay distinguishable.
+  // close-succession partner mark for rapid racket/glass or ordinary floor/glass
+  // sequences. Never add more than one secondary observed event.
   const observed = wave1Readability ? observedCourtMark(point, trackedFlight && !frame.isHoldingPoint) : undefined;
-  const secondaryObserved = wave1Readability && observed ? secondaryObservedCourtMark(point, observed) : undefined;
+  const secondaryObserved = wave1Readability && observed
+    ? (ordinaryGlassContinuity && trackedFlight && !frame.isHoldingPoint && observed.kind === 'glass'
+      ? precedingFloorMark(point, observed) : undefined) ?? secondaryObservedCourtMark(point, observed)
+    : undefined;
   // Other visual modes still supply the old untimed history.
   const outgoingSamples = !trackedFlight && !reduced && continuousPresentation && observed
     ? Math.min(samples, Math.max(1, Math.ceil(observed.age / 2))) : samples;
@@ -145,5 +148,33 @@ export function secondaryObservedCourtMark(
         sidePlane: e.wall === 'side_left' || e.wall === 'side_right',
       };
     }
+  }
+}
+
+
+/** One legal floor-then-glass leg can contain both collisions in a single
+ * simulation tick. The recorded event order (not just its tick) distinguishes
+ * a playable rebound from a direct wall. Retain the actual floor glyph for the
+ * short existing secondary window; never reach across another ball contact. */
+function precedingFloorMark(
+  point: Pick<PracticePoint, 'tick' | 'events'>,
+  primary: NonNullable<MatchRenderFrame['observedCourtMark']>,
+): MatchRenderFrame['observedCourtMark'] {
+  const primaryTick = point.tick - primary.age;
+  let glass: Extract<PracticeEvent, {kind:'surface'}> | undefined;
+  for (let i = point.events.length - 1; i >= 0; i--) {
+    const e = point.events[i]!;
+    if (e.kind === 'authority' || e.kind === 'coverage') continue;
+    if (!glass) {
+      if (e.kind !== 'surface' || e.surface !== 'glass' || e.tick !== primaryTick) return;
+      glass = e;
+      continue;
+    }
+    const gap = primaryTick - e.tick;
+    const age = point.tick - e.tick;
+    if (gap < 0 || gap > 12 || age >= 16) return;
+    if (e.kind === 'surface' && e.surface === 'floor' && e.team === glass.team)
+      return { kind:'bounce', x:e.x, y:0, z:e.z, age };
+    return;
   }
 }

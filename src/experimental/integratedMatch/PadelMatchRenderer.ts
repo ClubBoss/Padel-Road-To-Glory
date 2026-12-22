@@ -95,7 +95,7 @@ export type MatchRenderFrame = Omit<IntegratedMatchFrame, 'source' | 'diagnostic
     readonly softAngleContact?: boolean;
     readonly racketAccent?: RacketContactAccent;
   };
-  /** Optional paired close-succession mark (contact <-> glass) so rapid off-glass sequences stay distinct. */
+  /** Optional paired close-succession mark (contact/glass, or ordinary floor/glass). */
   readonly secondaryCourtMark?: MatchRenderFrame['observedCourtMark'];
   readonly source: IntegratedMatchFrame['source'] | 'live-practice';
 };
@@ -605,6 +605,8 @@ export class PadelMatchRenderer {
     }
 
     const observed = frame.observedCourtMark;
+    if (frame.ordinaryContactReadability && observed?.kind === 'glass' && frame.secondaryCourtMark?.kind === 'bounce')
+      this.renderObservedCourtMark(ctx, frame.secondaryCourtMark, stage, framing, options.reducedMotion, Boolean(frame.continuousPresentation));
     if (observed?.kind === 'bounce') this.renderObservedCourtMark(ctx, observed, stage, framing, options.reducedMotion, Boolean(frame.continuousPresentation));
 
     // Pre-serve FIP diagonal target service box highlight (read-only from point.serve; disappears once ball is served).

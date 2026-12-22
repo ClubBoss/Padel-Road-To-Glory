@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { computeCourtStageRect } from './courtProjection';
 import { DEFAULT_RIVAL_EQUIPMENT } from './contract';
 import { PadelMatchRenderer, type MatchRenderFrame } from './PadelMatchRenderer';
-import { PointClosure, PracticePoint } from '../livePractice/simulation';
+import { PointClosure, PracticePoint, STEP, type PracticeEvent } from '../livePractice/simulation';
+import { advanceBall, type Ball } from '../livePractice/ball';
+import { courtFeel } from '../livePractice/courtFeel';
 import { LocomotionTracker, resolveAll } from '../livePractice/locomotion';
 import { practiceFrame } from '../livePractice/practiceFrame';
 import type { ActionSequence, IdentityActionBank, PadelSpritePack, ProcessedSprite } from './spriteAtlas';
@@ -93,12 +95,14 @@ function renderWithMockCanvas(frame: MatchRenderFrame, pack = mockPack(), reduce
   const renderer = new PadelMatchRenderer();
   const clips: string[] = [];
   const images: CanvasImageSource[] = [];
+  const strokes: string[] = [];
   const fills: { color: string; alpha: number; radius: number }[] = [];
   let lastRadius = 0;
   const paintState = { fillStyle: '', strokeStyle: '', globalAlpha: 1 };
   const noop = () => {};
   const ctx = new Proxy({
     drawImage: (image: CanvasImageSource) => { images.push(image); },
+    stroke: () => { strokes.push(paintState.strokeStyle); },
     measureText: (text: string) => ({ width: text.length * 6 }),
     createRadialGradient: () => ({ addColorStop: noop }),
     createLinearGradient: () => ({ addColorStop: noop }),
@@ -129,7 +133,7 @@ function renderWithMockCanvas(frame: MatchRenderFrame, pack = mockPack(), reduce
     ballNameplateCutout: false,
   });
 
-  return { clips, fills, telemetry, images };
+  return { clips, fills, telemetry, images, strokes };
 }
 
 describe('F2 near-contact ball-vs-racket readability (canonical optics, no held cutout)', () => {
@@ -314,5 +318,50 @@ describe('settled ordinary Live reaction artwork', () => {
     expect(defeated.images).not.toContain(frontCelebrate.canvas);
     expect(defeated.images).not.toContain(pretendStroke.canvas);
     expect(JSON.stringify(loss.replayData())).toBe(lossReplay);
+  });
+});
+
+
+describe('ordinary fast floor-to-glass continuity', () => {
+  it('keeps the actual legal bounce and glass rebound visible in one frame even on the same kernel tick', () => {
+    // Existing simulation.test floor-before-glass legal TOI fixture.
+    const ball: Ball = { x:0,y:0.038,z:9.85,vx:0,vy:-3,vz:10,hitter:'far',bounced:false,offGlass:false };
+    const events: PracticeEvent[] = [];
+    expect(advanceBall(ball,STEP,e=>events.push({kind:'surface',tick:10,...e}))).toBeUndefined();
+    expect(events.map(e=>e.kind==='surface'&&e.surface)).toEqual(['floor','glass']);
+    expect(ball.offGlass).toBe(true);
+    const recorded=JSON.stringify({events,ball});
+    const pack=mockPack();
+    const point=new PracticePoint('reach',7);
+    const setup=practiceFrame(point,1,pack,[],'en',resolveAll(new LocomotionTracker(true,true,true),point),[],
+      'off',undefined,'premium-v1',false,false,true,true,true,true);
+    const frame:MatchRenderFrame={...setup,strokeIndex:1,isHoldingPoint:false,ball:{...setup.ball,visible:true,
+      position:{mode:'world-3d',x:ball.x,y:ball.y,z:ball.z}}};
+    const draw=(events:PracticeEvent[],tick=10,ordinary=true,reduced=false,holding=false)=>courtFeel(
+      {...frame,isHoldingPoint:holding},{tick,events},'off',reduced,true,true,false,true,ordinary);
+    const floor=events[0]!, glass=events[1]!;
+    if(floor.kind!=='surface'||glass.kind!=='surface') throw new Error('Expected actual surface events');
+    for (const reduced of [false,true]) {
+      const shown=draw(events,10,true,reduced);
+      expect(shown.observedCourtMark).toMatchObject({kind:'glass',x:glass.x,y:glass.y,z:glass.z,age:0});
+      expect(shown.secondaryCourtMark).toEqual({kind:'bounce',x:floor.x,y:0,z:floor.z,age:0});
+      const paints=renderWithMockCanvas({...shown,ordinaryCourtFx:true,ordinaryContactReadability:true},pack,reduced);
+      expect(paints.strokes.filter(c=>c==='#c4e8b7')).toHaveLength(1);
+      expect(paints.strokes.filter(c=>c==='#b9effc')).toHaveLength(1);
+      expect(shown.ball.position).toEqual(frame.ball.position);
+    }
+    expect(draw(events,10,false).secondaryCourtMark).toBeUndefined();
+    expect(draw(events,10,true,false,true).secondaryCourtMark).toBeUndefined();
+    expect(draw([glass],10).secondaryCourtMark).toBeUndefined();
+    expect(draw([{...floor,team:'far'},glass],10).secondaryCourtMark).toBeUndefined();
+    // A new physical contact between floor and glass cannot inherit that floor.
+    const hit:PracticeEvent={kind:'stroke',tick:8,actor:'alex',action:'forehand',x:0,y:1,z:8,
+      reach:1,speed:20,incoming:14,stretch:0.5,offGlass:false};
+    expect(draw([{...floor,tick:7},hit,glass],10).secondaryCourtMark?.kind).toBe('contact');
+    expect(draw(events,26).secondaryCourtMark).toBeUndefined();
+    expect(draw([{...floor,tick:1},{...glass,tick:10}],10).secondaryCourtMark?.kind).toBe('bounce');
+    expect(draw([{...floor,tick:1},{...glass,tick:14}],14).secondaryCourtMark).toBeUndefined();
+    expect(draw([...events,{kind:'point',tick:10,winner:'near',reason:'direct_wall'}]).secondaryCourtMark).toBeUndefined();
+    expect(JSON.stringify({events,ball})).toBe(recorded);
   });
 });
