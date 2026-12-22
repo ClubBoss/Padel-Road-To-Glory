@@ -17,7 +17,7 @@ export const eventName = (t: T, name: string, tier: EventTier) => tier === 'majo
 
 /** The one next worthwhile world goal, in the player's words. Never a task; the world moves on either way. */
 export function worldGoal(w: WorldState | undefined, t: T): string {
-  if (!w || w.rank === null) return t('Play on: each five sets is a world week in the Club League.', 'Играйте дальше: каждые пять сетов — неделя мира в Клубной лиге.');
+  if (!w || w.rank === null) return t('Play on: each five ordinary final-club sets is a world week in the Club League.', 'Играйте дальше: каждые пять обычных сетов последнего клуба — неделя мира в Клубной лиге.');
   const here = circuit(w.rank);
   if (here !== 'tour') {
     const [cut, next] = CUTOFF[here];

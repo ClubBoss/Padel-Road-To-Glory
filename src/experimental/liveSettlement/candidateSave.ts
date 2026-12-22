@@ -16,6 +16,7 @@ import { validChangeover } from './liveChangeover';
 import { sawAthleteGlassReturn, sawLostRearGlassReturn } from './rearGlassSetback';
 import { axes, availableSp, angleAccess, creditSet, flatDriveAccess, netRushAccess, type RpgState } from '../../lib/legacies/progression';
 import { bindsEconomyChallenger, bindsEconomyPilotMark, hasEconomyChallengerMark, hasEconomyPilotMark, matchesEconomyPilotMark, ECONOMY_CHALLENGER_CONFIG_ID, ECONOMY_PILOT_CONFIG_ID, INCREMENTAL3_CONFIG_ID, hasIncremental3Mark, type EconomyProfile } from '../economyPilot/profileMarker';
+import { validWorldJournal, type WorldLedgerV1 } from '../longTerm/worldLedger';
 import { CURRENT_PINS } from '../incrementalV02/state';
 import { pilotRewardForSet } from '../economyPilot/rewards';
 import { archiveTier } from '../bplus/archive';
@@ -106,6 +107,7 @@ export interface CandidateSave {
   premiumMasteryJourneyV1?:1;
   premiumControlJourneyV1?:1;
   visionLongTermV1?:1;
+  worldJournalV1?:WorldLedgerV1;
   crownSeries?: CrownSeries;
   crownMastery?: CrownMastery;
   rpg?: RpgState;
@@ -534,6 +536,7 @@ export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCr
     const rawMastery: unknown = stored.crownMastery;
     const crownSeries=readCrownSeries(rawSeries,delta);
     const save: CandidateSave = {...stored,delta,...(crownSeries ? {crownSeries} : {})};
+    if (!validWorldJournal(save,allowVisionLongTerm)) return null;
     if (delta.draft?.courtSideV1 && !save.rpg) return null;
     if (hasElementTraining(save) && (!save.rpg || !canTrainElementAtCap(save.rpg))) return null;
     if (!validRpg(save.rpg,allowVisionLongTerm) || (save.rpg && save.rpg.sets !== delta.matchSeq) ||

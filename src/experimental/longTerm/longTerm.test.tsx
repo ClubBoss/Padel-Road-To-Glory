@@ -142,7 +142,7 @@ describe('Mission 5 · one next world goal on Home', () => {
     const html = renderToStaticMarkup(<LongTermProvider value={{ active: true, rating: 76, crowned: true, weekSets: 2, world }}><WorldCard t={en} you="You" /></LongTermProvider>);
     expect(html).toContain('data-testid="long-term-world-goal"');
     expect(html).toContain('Simulated last week');
-    expect(html).toContain('week 2/5 sets');
+    expect(html).toContain('week 2/5 ordinary sets');
   });
 });
 

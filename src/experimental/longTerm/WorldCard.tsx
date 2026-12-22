@@ -30,16 +30,22 @@ export function WorldCard({ t, you }: { t: T; you: string }) {
     {last && <p className="x2-small" data-testid="long-term-world-week" style={{ margin: '4px 0' }}>
       {t('Simulated last week', 'Симуляция прошлой недели')} · {eventName(t, last.name, last.tier)}: {last.won ? t('champions', 'победа в турнире') : t(...STAGES[last.stage]!)}
       {last.beatenBy ? t(`, lost to ${last.beatenBy}`, `, поражение от ${last.beatenBy}`) : ''}
-      {' · '}{t(`this week ${lt.weekSets}/${WEEK_SETS} sets`, `эта неделя: ${lt.weekSets}/${WEEK_SETS} сетов`)}
+      {' · '}{t(`this week ${lt.weekSets}/${WEEK_SETS} ordinary sets`, `эта неделя: ${lt.weekSets}/${WEEK_SETS} обычных сетов`)}
     </p>}
-    {!last && <p className="x2-small" style={{ margin: '4px 0' }}>{t(`First world week after ${WEEK_SETS} sets · ${lt.weekSets}/${WEEK_SETS}`, `Первая неделя мира через ${WEEK_SETS} сетов · ${lt.weekSets}/${WEEK_SETS}`)}</p>}
+    {!last && <p className="x2-small" style={{ margin: '4px 0' }}>{t(`First world week after ${WEEK_SETS} ordinary sets · ${lt.weekSets}/${WEEK_SETS}`, `Первая неделя мира через ${WEEK_SETS} обычных сетов · ${lt.weekSets}/${WEEK_SETS}`)}</p>}
     {w && <details data-testid="long-term-world-details">
       <summary className="x2-small">{t(`Season ${w.season} · week ${w.seasonWeek}/${SEASON_WEEKS}`, `Сезон ${w.season} · неделя ${w.seasonWeek}/${SEASON_WEEKS}`)}
         {w.seasonRank ? t(` · ${ordinal(w.seasonRank)} in the season`, ` · ${w.seasonRank}-е место в сезоне`) : ''}</summary>
+      <p className="x2-small"><strong>{t('World ranking · rolling', 'Мировой рейтинг · скользящий')}</strong></p>
       <ol style={{ listStyle: 'none', padding: 0, margin: '6px 0' }} className="x2-small">
         {top.map((s, i) => row(s, i, you, t))}
         {mine && <>{'…'}{row(mine, w.rank! - 1, you, t)}</>}
       </ol>
+      <p className="x2-small"><strong>{t('Season standings · resets each season', 'Таблица сезона · обнуляется каждый сезон')}</strong></p>
+      {w.seasonRank && <ol className="x2-small" style={{ listStyle:'none',padding:0,margin:'6px 0' }}>
+        {w.season_.slice(0,3).map((s,i)=>row(s,i,you,t))}
+        {w.seasonRank>3&&<>{'…'}{row(w.season_[w.seasonRank-1]!,w.seasonRank-1,you,t)}</>}
+      </ol>}
       <p className="x2-small" style={{ margin: '4px 0' }} data-testid="long-term-world-record">
         {t('Simulated titles', 'Титулы симуляции')}: {(['major', 'tour', 'national', 'regional', 'open', 'club'] as const).filter(k => w.record.titles[k]).map(k => `${t(...TIER_NAMES[k])} ${w.record.titles[k]}`).join(' · ') || t('none yet', 'пока нет')}
         {' · '}{t('Majors', 'Мейджоры')} {w.record.majors.length ? new Set(w.record.majors).size : 0}/{MAJORS.length}

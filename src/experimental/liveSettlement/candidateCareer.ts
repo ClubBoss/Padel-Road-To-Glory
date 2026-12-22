@@ -27,6 +27,7 @@ import { bindsEconomyPilotMark, matchesEconomyPilotMark, type EconomyProfile } f
 import { initEconomyPilot, archiveTier, buyArchiveCase, equipArchiveModel, initEquipmentMastery } from '../bplus/archive';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { startHomeProgram } from '../v10c/development';
+import { reconcileWorldJournal } from '../longTerm/worldLedger';
 import { advanceDelta, type DeltaAdvanceOptions, DELTA_PLANS, lockDeltaTactic, postCrownOrdinaryLivePair, prepareDeltaMatch, settleDeltaMatch, startDeltaTour, cancelDeltaTour, type DeltaState, type DeltaTourFormat } from '../w19/deltaEngine';
 import { deserializeDelta } from '../w19/deltaStorage';
 import { applyCandidateLive, candidateTrialPartner, CANDIDATE_SLOT, decodeCandidate, encodeCandidate, hasRawOpponentPolicy, hasRawOpponentDraft, hasRawHeroDraft, hasRawHeroMastery, hasRawRacketChoice, hasRawStaminaCareer, hasRawCrownMastery, hasRawElementTraining, hasRawEquipmentMastery, hasRawFlatDrivePilot, hasRawTechniqueMastery, hasRawAthleteDevelopment, rawBindsAthleteDevelopment, hasRawEconomyPilot, rawBindsEconomyPilot, wrapCandidate } from './candidateSave';
@@ -553,7 +554,11 @@ export class CandidateCareer {
       return { status: 'rejected' };
     if(action.type==='choose-racket-v1' && this.equipmentMasteryPilot) return {status:'rejected'};
     if (action.type === 'apply-point-plan' && !this.allowPointPlans) return { status: 'rejected' };
-    const before = snapshot.save;
+    // Durable world observations originate only in the stored CAS payload, not a mutable caller snapshot.
+    let before = snapshot.save;
+    if(this.outcomes.visionLongTerm) {
+      try { before=this.decodeRow(snapshot.row).save; } catch { return {status:'rejected'}; }
+    }
     const ext = this.extension;
     if (ext?.incompatible?.(before)) return { status: 'rejected' };
     const progressed = now === undefined || action.type === 'advance' ? before : this.advanced(before, now);
@@ -570,6 +575,7 @@ export class CandidateCareer {
     try {
       const proof = this.strictLive && action.type === 'checkpoint' ? this.verifyCheckpoint(snapshot, action) : undefined;
       if (proof === null) return { status: 'rejected' };
+      if(this.outcomes.visionLongTerm)save=reconcileWorldJournal(before,save);
       const payload = encodeCandidate(save);
       if (!rawBindsClubRevisit(payload,Boolean(this.outcomes.clubRevisit),this.outcomes.premiumJourney??false,Boolean(this.outcomes.specializationRebuild),Boolean(this.outcomes.masteryJourney),Boolean(this.outcomes.controlJourney),Boolean(this.outcomes.visionLongTerm))||!rawBindsEconomyPilot(payload,this.economyPilot,this.outcomes.duplicateFocus,this.outcomes.cashCommission,this.outcomes.equipmentJourney)) return {status:'rejected'};
       // Preserve historical rejection semantics for forbidden overlapping terminal
@@ -674,7 +680,8 @@ export class CandidateCareer {
         const disciplines = this.masteryPilot ? earnedCrownDisciplines(mastered,verifiedRecord,points) : undefined;
         const prepared = disciplines && mastered.crownMastery
           ? {...mastered,crownMastery:{...mastered.crownMastery,disciplines}} : mastered;
-        const payload=encodeCandidate(this.extension ? this.extension.reconcile(prepared) : prepared);
+        const reconciled=this.extension ? this.extension.reconcile(prepared) : prepared;
+        const payload=encodeCandidate(this.outcomes.visionLongTerm?reconcileWorldJournal(save,reconciled):reconciled);
         if (!rawBindsEconomyPilot(payload,this.economyPilot,this.outcomes.duplicateFocus,this.outcomes.cashCommission,this.outcomes.equipmentJourney)) throw new Error('Economy profile binding failed');
         return { payload };
       },

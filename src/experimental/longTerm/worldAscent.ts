@@ -3,7 +3,7 @@ import { hash, mulberry, npcPopulation, npcRating, winChance, type NpcPair } fro
 /**
  * Long-Term RPG TEST, Mission 3: professional, national and world competition after the four club titles.
  *
- * After the Crown, every five sets the athlete plays is one world week. Each week five 16-pair events run at once:
+ * After the Crown, every five credited ordinary final-club sets is one simulated world week. Each week five 16-pair events run at once:
  * the World Tour event (a Major every fifth week), the National Series, the Regional Circuit, the Open Series and the
  * Club League. The world ranking
  * (points over the last 20 weeks) decides who enters which event, so eligibility is earned. The athlete always gets a
@@ -88,7 +88,7 @@ export type WorldState = Readonly<{
 const tierName = (tier: EventTier, week: number) => tier === 'major' ? MAJORS[Math.floor(week / MAJOR_EVERY) % MAJORS.length]! :
   tier === 'tour' ? 'World Tour' : tier === 'national' ? 'National Series' : tier === 'regional' ? 'Regional Circuit' : tier === 'open' ? 'Open Series' : 'Club League';
 
-export function simulateWorld(journal: WorldJournal, pairs: readonly NpcPair[] = npcPopulation(journal.identity)): WorldState {
+export function simulateWorld<T extends Pick<WorldJournal,'identity'|'weeks'>>(journal: T, pairs: readonly NpcPair[] = npcPopulation(journal.identity)): WorldState {
   const ids = [...pairs.map(p => p.id), PLAYER];
   const byId = new Map(pairs.map(p => [p.id, p]));
   const history = new Map(ids.map(id => [id, [] as number[]]));
@@ -104,10 +104,6 @@ export function simulateWorld(journal: WorldJournal, pairs: readonly NpcPair[] =
   for (let w = 0; w < total; w++) {
     const playing = w >= WARMUP_WEEKS;
     const order = rankingAt(w, playing);
-    if (playing) {
-      const rank = order.indexOf(PLAYER) + 1;
-      if (rolling(PLAYER) > 0) { record.bestRank = Math.min(record.bestRank ?? rank, rank); if (rank === 1) record.weeksAtOne++; }
-    }
     const draws: [EventTier, string[]][] = [[w % MAJOR_EVERY === MAJOR_EVERY - 1 ? 'major' : 'tour', order.slice(0, 16)],
       ['national', order.slice(16, 32)], ['regional', order.slice(32, 48)], ['open', order.slice(48, 64)], ['club', order.slice(64, 80)]];
     if (playing && !draws.some(([, d]) => d.includes(PLAYER))) draws[4]![1][15] = PLAYER;
@@ -142,6 +138,10 @@ export function simulateWorld(journal: WorldJournal, pairs: readonly NpcPair[] =
     for (const id of ids) {
       history.get(id)!.push(weekPoints.get(id) ?? 0);
       if (playing) season.set(id, (season.get(id) ?? 0) + (weekPoints.get(id) ?? 0));
+    }
+    if (playing) {
+      const rank=rankingAt(w,true).indexOf(PLAYER)+1;
+      if (rolling(PLAYER)>0) {record.bestRank=Math.min(record.bestRank??rank,rank); if(rank===1)record.weeksAtOne++;}
     }
     if (playing && (w - WARMUP_WEEKS + 1) % SEASON_WEEKS === 0) {
       const top = [...season.entries()].sort((a, b) => b[1] - a[1])[0]!;
