@@ -1,6 +1,7 @@
 import { admittedClubOrdinaryPair, nextClubRevisit, type ClubRevisitProgress } from '../road8/clubRevisit';
 import { resultCaseOpportunity } from './resultCaseOpportunity';
 import { pilotRewardForSet } from '../economyPilot/rewards';
+import { premiumSport4Enabled } from '../longTerm/flag';
 import { road7ExperienceEnabled } from '../road7Experience/road7Flag';
 import { CollectionItemArt } from './CollectionItemIdentity';
 import { ResultCounterPreparation, counterPracticeNotice, type CounterPracticeProjection, type CounterPracticeOffer } from './ResultCounterPreparation';
@@ -40,11 +41,11 @@ import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
 import { DUET_CLUB_EMBLEMS, DUET_CUP_MEDALS } from '../duetVisualExcellence/careerArt';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { CourtContactReview } from '../waveX3/CourtContactReview';
-import { canReviewOrdinaryLivePoint, reviewClubLiveSet } from '../waveX3/LastSetReplay';
+import { canReviewOrdinaryLivePoint, canReviewRankedLivePoint, reviewClubLiveSet } from '../waveX3/LastSetReplay';
 import { exactPostCrownLiveResult } from './rematchPreparation';
 import { canReadPostCrownTacticalReview, type LateTacticalFacts, type PostCrownTacticalActions } from './postCrownTacticalReview';
 import { canReviewTitleFinalLivePoint } from '../livePractice/titleFinalCourt';
-import { setSportingDebriefLines } from '../livePractice/liveMatchReadout';
+import { setSportingDebriefLines, pointLossLesson } from '../livePractice/liveMatchReadout';
 import { ReceiptDraws } from './GearDecision';
 import { resultPpGain, setOutcome } from './economyCopy';
 import { arenaObjectiveReceipt, arenaResultContinuation } from './arenaObjectivePresentation';
@@ -216,8 +217,9 @@ function FirstGlassPractice({ next, t, ru }: {next:NonNullable<LivingResultProps
   </section>;
 }
 
-function ResultFinalPointReview({ live, t, ru, lateTactical, sameMateo, onCounterPreparation, counterPractice }: {
+function ResultFinalPointReview({ live, t, ru, lateTactical, sameMateo, onCounterPreparation, counterPractice, ranked, lessonEnabled, onLessonTraining }: {
   live: LiveMatchRecord; t: T; ru:boolean; lateTactical?: PostCrownTacticalActions; sameMateo?: boolean; onCounterPreparation?: LivingResultProps['onCounterPreparation']; counterPractice?:CounterPracticeProjection;
+  ranked?:{ordinal:number;cup:boolean}; lessonEnabled?:boolean; onLessonTraining?:()=>void;
 }) {
   const [open, setOpen] = useState(false);
   const [review, setReview] = useState<ReturnType<typeof reviewClubLiveSet> | null>();
@@ -235,7 +237,7 @@ function ResultFinalPointReview({ live, t, ru, lateTactical, sameMateo, onCounte
   }
   function toggle() {
     if (!open && review === undefined) {
-      setReview(reviewClubLiveSet(live,t,Boolean(lateTactical)) ?? null);
+      setReview(reviewClubLiveSet(live,t,Boolean(lateTactical),ranked) ?? null);
     }
     setOpen(value => !value);
   }
@@ -244,11 +246,19 @@ function ResultFinalPointReview({ live, t, ru, lateTactical, sameMateo, onCounte
       data-testid="result-review-final-point" aria-expanded={open} aria-controls={open ? id : undefined}
       onClick={toggle}>
       {open ? (lateTactical ? t('Hide tactical review','Скрыть разбор') : t('Hide final point', 'Скрыть последнее очко'))
-        : (lateTactical || changed || onCounterPreparation ? t('Review final point and tactics','Разбор последнего очка и тактики') : t('Review final point', 'Разобрать последнее очко'))}
+        : (ranked ? t('Review set and final point','Разобрать сет и последнее очко') : lateTactical || changed || onCounterPreparation ? t('Review final point and tactics','Разбор последнего очка и тактики') : t('Review final point', 'Разобрать последнее очко'))}
     </button>
     {open && <div id={id} className="living-result-note" data-testid="result-final-point-details" aria-live="polite">
       {review?.final ? <><strong>{review.final.title}</strong>{review.final.detail && <div>{review.final.detail}</div>}</>
         : t('Point details unavailable for this set.', 'Разбор очка для этого сета недоступен.')}
+      {lessonEnabled && review && (()=>{const lesson=pointLossLesson(review.lostPoints,t);return lesson?<section data-testid="result-point-loss-lesson">
+        <strong>{t('What cost points','Из-за чего терялись очки')}</strong>
+        <p>{lesson.fact}</p><p>{lesson.lesson}</p>
+        {onLessonTraining&&(lesson.kind==='directWall'||lesson.kind==='net')&&
+          <button type="button" className="x2-btn is-quiet" style={{minHeight:44}} data-testid="result-lesson-training" onClick={onLessonTraining}>
+            {t('Review training','К тренировкам')}
+          </button>}
+      </section>:null;})()}
       {review?.contactClips && review.contactClips.length>0 &&
         <CourtContactReview clips={review.contactClips} setup={live.setup} t={t}
           onPractice={lateTactical?.practiceAvailable ? (kind,keyboard)=>startDrill({contactDrill:kind==='glass'?'glass':'volley'},keyboard) : undefined}
@@ -390,9 +400,13 @@ export function LivingResult({
   const playedVenue = ordinaryPlayedFrontier?.ordinaryRivals.some(pair => pair.name === reward.rival)
     ? ordinaryPlayedFrontier : undefined;
   const playedVenueArt = playedVenue ? DUET_CLUB_EMBLEMS[playedVenue.index] : undefined;
+  const lessonEnabled=typeof location!=='undefined'&&premiumSport4Enabled(new URLSearchParams(location.search));
+  const rankedMarked=Boolean(liveRecord?.setup.rankedCupEventV1||liveRecord?.setup.rankedEventV1);
+  const rankedReview=lessonEnabled&&rankedEvent&&canReviewRankedLivePoint(liveRecord,rankedEvent.ordinal,rankedEvent.format==='cup')
+    ? {ordinal:rankedEvent.ordinal,cup:rankedEvent.format==='cup'} : undefined;
   const inspectFinal = liveRecord && playedSetup && !busy && !state.tour?.active && !reward.arenaEvent &&
     liveRecord.slot === `${state.athlete.createdAtMs}:delta:${state.matchSeq}` &&
-    ((!reward.champion && canReviewOrdinaryLivePoint(liveRecord, true)) ||
+    ((!reward.champion && (lessonEnabled&&rankedMarked?rankedReview:canReviewOrdinaryLivePoint(liveRecord,true))) ||
       (reward.champion && liveRecord.setup.champion && liveRecord.setup.rivalName === reward.rival &&
         canReviewTitleFinalLivePoint(liveRecord, true)))
     ? liveRecord : undefined;
@@ -695,6 +709,7 @@ export function LivingResult({
     {firstGlassPractice && inspectFinal && playedVenue?.index===0 && state.matchSeq===1 &&
       <FirstGlassPractice key={inspectFinal.matchId} next={firstGlassPractice} t={t} ru={ru} />}
     {inspectFinal && <ResultFinalPointReview key={`${inspectFinal.matchId}:${ru}`} live={inspectFinal} t={t} ru={ru} lateTactical={lateTactical}
+      ranked={rankedReview||undefined} lessonEnabled={lessonEnabled} onLessonTraining={rankedReview&&!rankedEvent?.active&&!busy&&!problemText?onTrain:undefined}
       onCounterPreparation={inspectFinal.setup.unifiedAlphaV1===1 && !reward.champion && !reward.arenaEvent ? onCounterPreparation : undefined}
       counterPractice={inspectFinal.setup.unifiedAlphaV1===1 && !reward.champion && !reward.arenaEvent ? counterPractice : undefined}
       sameMateo={inspectFinal.setup.partnerId==='partner_mateo' && state.athlete.selectedPartnerId==='partner_mateo' && !state.trialPartner} />}

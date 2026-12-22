@@ -5,7 +5,7 @@ import { reviewLiveRecord, verifyLiveRecord, type LiveMatchRecord } from '../liv
 import type { LivePoint } from '../livePractice/liveObjectives';
 import { canReviewTitleFinalLivePoint } from '../livePractice/titleFinalCourt';
 import { summarizeAgencyChange } from '../livePractice/sportingAgency';
-import { summarizeLivePoints } from '../livePractice/liveMatchReadout';
+import { summarizeLivePoints, summarizeLostPoints } from '../livePractice/liveMatchReadout';
 import { CONVERGENCE_SCALE } from '../livePractice/sportingSetup';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { isDecisiveGlassReturn, pointFeedback } from './playtestFeedback';
@@ -57,10 +57,20 @@ export function reviewOrdinarySet(live: LiveMatchRecord, t: T) {
     roles: pairRoleCounts(replay.points) };
 }
 
-export function reviewClubLiveSet(live: LiveMatchRecord, t: T, lateTactical = false) {
-  if (!canReviewOrdinaryLivePoint(live, true) && !canReviewTitleFinalLivePoint(live, true)) return;
+/** Ranked review is opt-in by the exact settled Result caller. The replay
+ * verifier still authenticates the frozen setup and every scored point. */
+export function canReviewRankedLivePoint(live:LiveMatchRecord|undefined, ordinal:number|undefined, cup:boolean){
+  if(!live||ordinal===undefined||live.scale!==CONVERGENCE_SCALE||live.setup.unifiedAlphaV1!==1||
+    live.setup.premiumJourneyV1!==3||live.setup.primeSportV1!==3||live.setup.champion||live.setup.bo3Leg)return false;
+  const mark=cup?live.setup.rankedCupEventV1:live.setup.rankedEventV1;
+  return mark?.ordinal===ordinal && !(cup?live.setup.rankedEventV1:live.setup.rankedCupEventV1);
+}
+
+export function reviewClubLiveSet(live: LiveMatchRecord, t: T, lateTactical = false, ranked?:{ordinal:number;cup:boolean}) {
+  const rankedMarked=Boolean(live.setup.rankedCupEventV1||live.setup.rankedEventV1);
+  if(ranked ? !canReviewRankedLivePoint(live,ranked.ordinal,ranked.cup) : !canReviewOrdinaryLivePoint(live,true)&&!canReviewTitleFinalLivePoint(live,true))return;
   const equippedReview=live.setup.unifiedAlphaV1===1 && Array.isArray(live.setup.techniqueLoadoutV1?.active) && live.setup.techniqueLoadoutV1.active.length>0;
-  const inspect = (lateTactical||equippedReview) && canReviewOrdinaryLivePoint(live, true) ? reviewLiveRecord(live) : undefined;
+  const inspect = !(rankedMarked&&ranked) && (lateTactical||equippedReview) && canReviewOrdinaryLivePoint(live, true) ? reviewLiveRecord(live) : undefined;
   const replay = inspect ?? verifyLiveRecord(live);
   if (!replay.ok || !replay.points.length) return;
   const readout = summarizeLivePoints(replay.points);
@@ -68,6 +78,7 @@ export function reviewClubLiveSet(live: LiveMatchRecord, t: T, lateTactical = fa
     final: reviewedFrames(live, replay.points.slice(-1), t)[0]?.feedback,
     roles: pairRoleCounts(replay.points),
     readout,
+    lostPoints:summarizeLostPoints(replay.points),
     agencyChange:live.setup.unifiedAlphaV1===1 && live.changeover ? summarizeAgencyChange(replay.points) : undefined,
     ...(inspect?.ok ? {
       ...(lateTactical?{lateTactical:projectLateTacticalReview(live.setup,replay.points,live.changeover?.plan,readout)}:{}),

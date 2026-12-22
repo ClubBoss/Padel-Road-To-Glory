@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { stageSetup } from './careerSetup';
 import { physicalBuildsV1 } from './physicalV1';
-import { gameOneChangeoverSummary, setSportingDebriefLines, summarizeLivePoints } from './liveMatchReadout';
+import { gameOneChangeoverSummary, setSportingDebriefLines, summarizeLivePoints, summarizeLostPoints, pointLossLesson } from './liveMatchReadout';
 import { PracticePoint, RACKET_D23_RPG_V2, type PracticeEvent } from './simulation';
 import { playLiveSet } from '../liveSettlement/driver';
 import { CONVERGENCE_SCALE } from './sportingSetup';
@@ -86,4 +86,24 @@ describe('D5/D3 live match readout and post-set sporting debrief', () => {
     expect(reviewed?.readout).toBeDefined();
     expect(setSportingDebriefLines(reviewed!.readout, 'Nora & Sam', tEn)).toBeDefined();
   });
+});
+
+
+it('counts only scored lost points, never attributes a legal rival winner to an own-wall error',()=>{
+  const terminal=(reason:Extract<PracticeEvent,{kind:'point'}>['reason'],winner:'near'|'far',team:'near'|'far',kind:'winner'|'unforced_error'|'forced_error'|'service_fault'):PracticeEvent=>({
+    kind:'point',tick:200,reason,winner,terminal:{actor:team==='near'?'mateo':'mia',team,kind,action:kind==='service_fault'?'serve':'forehand'}
+  });
+  const points=[
+    terminal('direct_wall','far','near','unforced_error'),
+    terminal('direct_wall','far','near','forced_error'),
+    terminal('net','far','near','unforced_error'),
+    terminal('second_bounce','far','far','winner'),
+    terminal('direct_wall','near','far','unforced_error'),
+    terminal('service_fault','far','near','service_fault')
+  ].map((p)=>({events:[p]}));
+  const summary=summarizeLostPoints(points);
+  expect(summary).toEqual({total:5,directWall:2,net:1,otherOwn:0,service:1,rivalWinner:1,other:0});
+  expect(pointLossLesson(summary,tEn)).toMatchObject({kind:'directWall',fact:'2 of 5 lost points: your pair hit the wall or fence before the bounce.'});
+  expect(pointLossLesson(summary,tRu)?.fact).toContain('2 из 5');
+  expect(pointLossLesson(summarizeLostPoints([{events:[]}]),tEn)).toBeUndefined();
 });

@@ -2,10 +2,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { decodeCandidate, verifiedLivePpBlock, type CandidateSave } from '../liveSettlement/candidateSave';
 import { LivingResult } from './LivingResult';
 import { rankedCupView } from '../longTerm/rankedCup';
+import { reviewClubLiveSet } from '../waveX3/LastSetReplay';
+import { pointLossLesson } from '../livePractice/liveMatchReadout';
 import { nextMatch, type NextMatch } from './waveX2Model';
 import { firstWinFreeTrainingTarget, resultWinDevelopmentTarget } from './resultWinDevelopment';
 import { preparationChoice } from './rematchPreparation';
@@ -15,11 +17,11 @@ import type { IncSave } from '../incrementalV02/extension';
 
 const base=process.env.PADEL_RESULT_NATIVE_ROOT;
 const noop=()=>{};
-function authentic(file:string, hash:string, ranked?:6|7) {
+function authentic(file:string, hash:string, ranked?:6|7,partnerGrowth=false) {
   const bytes=fs.readFileSync(path.resolve(base!,file));
   expect(createHash('sha256').update(bytes).digest('hex')).toBe(hash);
   const {row,claims}=JSON.parse(bytes.toString('utf8'));
-  const save=(ranked?decodeCandidate(row.payload,true,true,2,true,true,true,true,false,true,3,'rpg3',false,false,true,3,false,false,false,true,ranked):decodeCandidate(row.payload))!;
+  const save=(ranked?decodeCandidate(row.payload,true,true,2,true,true,true,true,false,true,3,'rpg3',false,false,true,3,false,false,false,true,ranked,partnerGrowth):decodeCandidate(row.payload))!;
   const result=save?.result;
   if(result?.source!=='live') throw new Error('native Live receipt required');
   expect(claims.find((c:{matchId:string})=>c.matchId===result.receipt.matchId)?.state).toBe('applied');
@@ -158,5 +160,43 @@ describe.skipIf(!base)('authentic Regional defeat continuity',()=>{
     expect(html).not.toContain('Real final won · Cup champion');
     expect(html).not.toContain('Prepare cup final');
     expect(html).not.toContain('result-next-goal');
+  });
+});
+
+describe.skipIf(!base)('authentic ranked sporting lesson',()=>{
+  it.each([
+    {file:'premium4-earned-journey-carrier',hash:'19a408610c426a258c79fabecbc058fbf3dee70bbb3212394bf4457ad1ab2690',seq:129,wall:11,total:18},
+    {file:'premium4-partner-journey-carrier',hash:'b94fc6065d3840237402ecbe64143d2e199245e1da50e32e89dc9a51bdc5517f',seq:131,wall:22,total:26},
+  ])('reuses scored-point verifier on signed set $seq and exposes review only for the exact ranked result',({file,hash,seq,wall,total})=>{
+    const save=authentic('critical-path/sporting-marathon-convergence-c46743e9/'+file+'.json',hash,7,seq===131);
+    expect(save.delta.matchSeq).toBe(seq);
+    const result=save.result;
+    if(result?.source!=='live')throw new Error('signed Live result required');
+    const record=result.record;
+    const completion=rankedCupView(save.rankedCupV1,save.identity).last!;
+    const ranked={ordinal:completion.ordinal,cup:true};
+    // Old marker7 already admitted some of these courts as ordinary; preserve that surface.
+    expect(reviewClubLiveSet(record,en=>en)?.lostPoints.total).toBeGreaterThan(0);
+    expect(reviewClubLiveSet(record,en=>en,false,{...ranked,ordinal:ranked.ordinal+1})).toBeUndefined();
+    const review=reviewClubLiveSet(record,en=>en,false,ranked)!;
+    const loss=review.lostPoints;
+    expect(loss).toMatchObject({total,directWall:wall});
+    expect(pointLossLesson(loss,en=>en)?.fact).toBe(`${wall} of ${total} lost points: your pair hit the wall or fence before the bounce.`);
+    expect(pointLossLesson(loss,(_en,ru)=>ru)?.fact).toContain(`${wall} из ${total}`);
+    expect(loss.total).toBe(loss.directWall+loss.net+loss.service+loss.otherOwn+loss.rivalWinner+loss.other);
+    const opts={clubhouse:true,noIntent:true,rankedEvent:{format:'cup' as const,tier:'regional' as const,ordinal:completion.ordinal,
+      placement:completion.placement,active:false,open:noop}};
+    expect(render(save,opts)).not.toContain('Review set and final point');
+    vi.stubGlobal('location',{pathname:'/playtest',hostname:'127.0.0.1',search:'?visionLongTerm1=7&premiumJourney1=3&premiumVisionControl1=1&assistedManual1=1&premiumSport41=1'});
+    try{
+    const html=render(save,{clubhouse:true,noIntent:true,rankedEvent:{format:'cup',tier:'regional',ordinal:completion.ordinal,
+      placement:completion.placement,active:false,open:noop}});
+    expect(html).toContain('Review set and final point');
+    expect(html).not.toContain('result-point-loss-lesson'); // lazy; no extra verification on render
+    expect(render(save,{clubhouse:true,noIntent:true,rankedEvent:{format:'cup',tier:'regional',ordinal:completion.ordinal+1,
+      placement:completion.placement,active:false,open:noop}})).not.toContain('Review set and final point');
+    expect(render(save,{clubhouse:true,noIntent:true,ru:true,rankedEvent:{format:'cup',tier:'regional',ordinal:completion.ordinal,
+      placement:completion.placement,active:false,open:noop}})).toContain('Разобрать сет и последнее очко');
+    }finally{vi.unstubAllGlobals();}
   });
 });
