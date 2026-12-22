@@ -35,7 +35,7 @@ const digest=(x:unknown):x is string=>typeof x==='string'&&/^[a-f0-9]{14}$/.test
 // Same terminal law as core validShortSet: win by two at four games or more,
  // with a tiebreak at 4–4. No early or impossible final score is a receipt.
 const winningGames=(loser:number)=>loser<3?4:5;
-const scoreValid=(a:unknown,b:unknown,won:unknown)=>int(a)&&int(b)&&typeof won==='boolean'&&
+export const rankedTerminalScoreValid=(a:unknown,b:unknown,won:unknown)=>int(a)&&int(b)&&typeof won==='boolean'&&
   (won?b<=4&&a===winningGames(b):a<=4&&b===winningGames(a));
 
 export function rankedEventBinding(state:RankedWorldV1|undefined):RankedEventBinding|undefined{
@@ -63,11 +63,18 @@ export function cancelRankedEvent(state:RankedWorldV1|undefined):RankedWorldV1|u
   const {active,...rest}=state;
   return {...rest,cancelled:[...state.cancelled,active]};
 }
+/** Shared signed-leg shape and frozen ordinal/sequence/rival contract for admitted formats. */
+export function validRankedPlayerLeg(leg:unknown,binding:RankedEventBinding):leg is RankedPlayerLeg {
+  return shape(leg,['eventOrdinal','legIndex','seq','matchId','rivalId','won','gamesFor','gamesAgainst','setupDigest'])&&
+    leg.eventOrdinal===binding.ordinal&&leg.legIndex===binding.leg&&leg.seq===binding.expectedSeq&&
+    digest(leg.matchId)&&digest(leg.setupDigest)&&leg.rivalId===binding.rivalId&&rankedTerminalScoreValid(leg.gamesFor,leg.gamesAgainst,leg.won);
+}
+export function rankedLegMatchesEvidence(leg:RankedPlayerLeg,evidence:RankedWorldEvidence):boolean{
+  return evidence.earnedSets[leg.seq-1]===leg.matchId&&leg.won===(evidence.wins[leg.seq-1]==='1');
+}
 function matchesLeg(leg:unknown,event:RankedEventState,index:number):leg is RankedPlayerLeg{
-  if(!shape(leg,['eventOrdinal','legIndex','seq','matchId','rivalId','won','gamesFor','gamesAgainst','setupDigest']))return false;
   const rival=rankedRoster()[index];
-  return !!rival&&leg.eventOrdinal===event.ordinal&&leg.legIndex===index&&leg.seq===event.startedSeq+index+1&&
-    digest(leg.matchId)&&digest(leg.setupDigest)&&leg.rivalId===rival.id&&scoreValid(leg.gamesFor,leg.gamesAgainst,leg.won);
+  return !!rival&&validRankedPlayerLeg(leg,{ordinal:event.ordinal,leg:index as 0|1,rivalId:rival.id,rivalName:rival.name,expectedSeq:event.startedSeq+index+1});
 }
 
 /** Only the settlement authority may pass an authenticated signed leg. Pure logic validates exact ordinal/sequence/
@@ -111,7 +118,7 @@ export function validRankedWorld(raw:unknown,evidence:RankedWorldEvidence):raw i
     const binding={ordinal:event.ordinal,startedSeq:event.startedSeq,legs:[]};
     for(const [legIndex,leg] of event.legs.entries()){
       if(!matchesLeg(leg,binding,legIndex)||ids.has(leg.matchId)||digests.has(leg.setupDigest)||
-        evidence.earnedSets[leg.seq-1]!==leg.matchId||leg.won!==(evidence.wins[leg.seq-1]==='1'))return false;
+        !rankedLegMatchesEvidence(leg,evidence))return false;
       ids.add(leg.matchId);digests.add(leg.setupDigest);
     }
     lastSeq=end;
@@ -124,15 +131,17 @@ export type RankedNpcResult=Readonly<{
 }>;
 /** Pure NPC-only result. Cycle advances only on completed events (not cancel/restart), and the result is never
  * supplied before completion. Independent authored NPC strengths; no player rating, gear, win or rank input. */
-function npcResult(identity:string,cycle:number):RankedNpcResult {
-  const [a,b]=rankedRoster(),population=npcPopulation(identity);
+export function rankedNpcMatch(identity:string,cycle:number,a:RankedPair,b:RankedPair,scope='ranked-npc-v1'):RankedNpcResult {
+  const population=npcPopulation(identity);
   const pA=population.find(p=>p.id===a.id),pB=population.find(p=>p.id===b.id);
-  if(!pA||!pB)throw new Error('Missing authored ranked NPC pair');
-  const rnd=mulberry(hash('ranked-npc-v1',identity,cycle));
+  if(!pA||!pB||a.id===b.id)throw new Error('Missing distinct authored ranked NPC pair');
+  const rnd=mulberry(hash(scope,identity,cycle));
   const aWon=rnd()<winChance(npcRating(pA,cycle),npcRating(pB,cycle));
-  const loserGames=Math.floor(rnd()*5);
-  const winnerGames=winningGames(loserGames);
+  const loserGames=Math.floor(rnd()*5),winnerGames=winningGames(loserGames);
   return {a,b,gamesA:aWon?winnerGames:loserGames,gamesB:aWon?loserGames:winnerGames,winnerId:aWon?a.id:b.id,simulated:true};
+}
+function npcResult(identity:string,cycle:number):RankedNpcResult {
+  const [a,b]=rankedRoster();return rankedNpcMatch(identity,cycle,a,b);
 }
 
 export type RankedStanding=Readonly<{
