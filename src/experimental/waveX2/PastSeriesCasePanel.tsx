@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { archiveModelName, archiveSeriesName } from '../bplus/ArchivePanels';
 import { ARCHIVE_MODELS, archivePrice, archiveTier, type ArchiveTier } from '../bplus/archive';
 import type { DeltaState } from '../w19/deltaEngine';
+import { ReceiptCollectionPath, type CollectionReceiptTarget } from './ReceiptCollectionPath';
 import { ReceiptDraws } from './GearDecision';
 import { isCurrentPastSeriesQuote, latestPastSeriesReceipt, pastSeriesCaseQuote, readPastSeriesReceipt, type PastSeriesQuote } from './pastSeriesCase';
 import type { T } from './waveX2Model';
@@ -10,7 +11,7 @@ type ModelId = typeof ARCHIVE_MODELS[number]['id'];
 
 export type OpenPastSeriesCase = (quote: PastSeriesQuote) => Promise<DeltaState | undefined>;
 
-export function PastSeriesCasePanel({state,tier,disabled,ru,t,openCase,initialHandoff,onKeepTarget}: {
+export function PastSeriesCasePanel({state,tier,disabled,ru,t,openCase,initialHandoff,onKeepTarget,onInspectReceipt}: {
   state: DeltaState;
   tier: ArchiveTier;
   disabled: boolean;
@@ -19,6 +20,7 @@ export function PastSeriesCasePanel({state,tier,disabled,ru,t,openCase,initialHa
   openCase: OpenPastSeriesCase;
   initialHandoff?: { quote:PastSeriesQuote; keyboard:boolean; target?:ModelId };
   onKeepTarget?: (target:ModelId, keyboard:boolean) => void;
+  onInspectReceipt?: (target:CollectionReceiptTarget)=>void;
 }) {
   const archive = state.archive;
   const admittedHandoff = initialHandoff?.quote.tier === tier ? initialHandoff : undefined;
@@ -98,6 +100,7 @@ export function PastSeriesCasePanel({state,tier,disabled,ru,t,openCase,initialHa
     {saved && <div data-testid="wx-past-series-receipt">
       <strong role="status">{selected} · {receipt ? t('Purchase saved','Покупка сохранена') : t('Latest saved case receipt','Последний сохранённый чек')} · {saved.masteryChest?t('price','цена')+' '+pp(saved.masteryChest.pricePpHalf):pp(-saved.ppHalf)}</strong>
       <ReceiptDraws receipt={saved} archive={archive} equipped={archive.equipped} ru={ru} t={t} compact />
+      {onInspectReceipt&&<ReceiptCollectionPath state={state} receipt={saved} t={t} inspect={onInspectReceipt}/> }
       {receipt && <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}} onClick={() => {
         if (!inFlight.current) { setReview(undefined); setSubmitted(false); }
       }}>{t('Done','Готово')}</button>}

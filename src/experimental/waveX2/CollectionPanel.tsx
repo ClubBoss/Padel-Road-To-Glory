@@ -21,6 +21,7 @@ import type { KitFitting } from './kitFitting';
 import './livingCareerProgress.css';
 import './collectionShelf.css';
 import { CollectionItemArt, CollectionItemIdentity, CollectionItemMastery } from './CollectionItemIdentity';
+import type { CollectionReceiptTarget } from './ReceiptCollectionPath';
 import { road7ExperienceEnabled } from '../road7Experience/road7Flag';
 
 type ModelId = Parameters<typeof archiveModel>[0];
@@ -117,7 +118,7 @@ export function revealGearCollection(surface: HTMLElement | null, keyboard: bool
   if (keyboard) summary.focus({preventScroll:true});
 }
 
-export function CollectionPanel({ reveal = false, living = false, state, ru, t, disabled, onEquip, onSeeCases, onReviewOwned, openPastSeriesCase, onFitCollection, reviewSlot, initialOpen = false, initialView = 'slot', initialPicked, recordedHistory = false }: {
+export function CollectionPanel({ reveal = false, living = false, state, ru, t, disabled, onEquip, onSeeCases, onReviewOwned, openPastSeriesCase, onFitCollection, reviewSlot, initialOpen = false, initialView = 'slot', initialPicked, recordedHistory = false, receiptTarget, onReceiptTargetApplied }: {
   reveal?: boolean; living?: boolean; state: DeltaState; ru: boolean; t: T; disabled: boolean; onEquip: (id: ModelId) => void; onSeeCases?: () => void;
   openPastSeriesCase?: OpenPastSeriesCase;
   onFitCollection?: (fitting: KitFitting) => Promise<boolean>;
@@ -125,7 +126,7 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
   /** Keep an in-progress receipt handoff in its original equipment slot. */
   reviewSlot?: ArchiveSlot;
   /** Static-render seams only; the live screen always starts closed on the slot view. */
-  initialOpen?: boolean; initialView?: 'slot' | 'set'; initialPicked?: ModelId; recordedHistory?: boolean;
+  initialOpen?: boolean; initialView?: 'slot' | 'set'; initialPicked?: ModelId; recordedHistory?: boolean; receiptTarget?: CollectionReceiptTarget; onReceiptTargetApplied?: ()=>void;
 }) {
   const lang = ru ? 'ru' : 'en';
   const [open, setOpen] = useState(initialOpen);
@@ -142,6 +143,25 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
   const [caseHandoff, setCaseHandoff] = useState<{ quote:PastSeriesQuote; keyboard:boolean; target:ModelId }>();
   const [picked, setPicked] = useState<ModelId | undefined>(initialPicked);
   const inspection = useRef<HTMLDivElement>(null);
+  const receiptFocus=useRef<CollectionReceiptTarget|undefined>(undefined);
+  function inspectReceiptTarget(target:CollectionReceiptTarget){
+    const model=archiveModel(target.model);
+    setOpen(true);setPools(model.tier!==current);setTier(model.tier);setGrade(model.grade);
+    setView('slot');setSlot(model.slot);setFilter('all');setPicked(target.model);setCaseHandoff(undefined);
+    receiptFocus.current=target;
+    // Scroll only after the selected model actually mounts.
+    window.requestAnimationFrame(()=>{
+      const el=inspection.current;
+      if(!el||el.dataset.model!==target.model||receiptFocus.current!==target)return;
+      el.scrollIntoView({block:'start',behavior:'instant'});
+      if(target.keyboard)el.focus({preventScroll:true});
+      receiptFocus.current=undefined;
+    });
+  }
+  useEffect(()=>{
+    if(receiptTarget){inspectReceiptTarget(receiptTarget);onReceiptTargetApplied?.();}
+  },[receiptTarget]); // explicit one-shot receipt handoff
+
   useEffect(() => {
     if (reveal && picked) inspection.current?.scrollIntoView({block:'nearest'});
   }, [picked, reveal]);
@@ -208,7 +228,7 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
         `Базовый набор: первый предмет в слоте «${slotName}» · ${coveredSlots.length}/6 → ${coveredSlots.length + 1}/6`,
       ) : undefined;
     return (
-      <div className={`x2-col-inspect x2-r-${m.grade}`} ref={inspection} data-testid="wx-col-inspect" data-model={picked} role="region" aria-label={t('Selected model', 'Выбранная модель')}>
+      <div className={`x2-col-inspect x2-r-${m.grade}`} ref={inspection} tabIndex={-1} data-testid="wx-col-inspect" data-model={picked} role="region" aria-label={t('Selected model', 'Выбранная модель')}>
         {road7Collection && st !== 'locked' ? <span className="wf-inspect-art" data-testid="wf-inspect-art"><CollectionItemArt id={picked} /></span>
           : mine ? (living ? <CollectionItemArt id={picked} /> : <KitIcon slot={m.slot} id={picked} />) : <span className="x2-col-ghost" aria-hidden="true">{MARK[st]}</span>}
         <div>
@@ -305,6 +325,7 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
         {living && openPastSeriesCase && shownTier < current && <PastSeriesCasePanel key={`${state.athlete.createdAtMs}:${shownTier}`}
           state={state} tier={shownTier} disabled={disabled} ru={ru} t={t} openCase={openPastSeriesCase}
           initialHandoff={caseHandoff?.quote.tier === shownTier ? caseHandoff : undefined}
+          onInspectReceipt={inspectReceiptTarget}
           onKeepTarget={(target,keyboard) => {
             setSlot(archiveModel(target).slot);
             setPicked(target);

@@ -1,0 +1,42 @@
+import { expect,it } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { archiveModel, type ArchiveCase } from '../bplus/archive';
+import { masteryChest } from '../bplus/equipmentMastery';
+import { createArchiveCareer } from '../v10g/sportFirst';
+import { receiptCollectionPath,ReceiptCollectionPath } from './ReceiptCollectionPath';
+import { applyPastSeriesCase,pastSeriesCaseQuote,readPastSeriesReceipt } from './pastSeriesCase';
+
+const initial=createArchiveCareer(1000,'sport-stable');
+const owned=['1:jersey:common','1:shorts:common','1:shoes:common'] as const;
+const chest:ArchiveCase={tier:1,seq:1,kind:'sport',draws:[{id:owned[2],duplicate:true}],cashCents:25,ppHalf:-24,masteryChest:masteryChest(1,false,99)};
+const state={...initial,cleared:1,archive:{...initial.archive!,owned:[...owned],equipped:{shoes:owned[2]},cases:[chest],equipmentMastery:1 as const,outfitStyles:1 as const,outfitPacing:2 as const,ppHalf:96}};
+it('routes a committed duplicate to its exact worn item and the actual missing clothing item, never grants a reward',()=>{
+ const raw=JSON.stringify(state);
+ const path=receiptCollectionPath(state,chest)!;
+ expect(path.items).toEqual([owned[2]]);
+ expect(path.goal).toMatchObject({kind:'rarity',tier:1,rarity:'common',ownedCount:3});
+ expect(path.missing).toBe('1:wristband:common');
+ const markup=renderToStaticMarkup(<ReceiptCollectionPath state={state} receipt={chest} t={en=>en} inspect={()=>{}}/>);
+ expect(markup).toContain('wx-receipt-inspect-exact');
+ expect(markup).toContain('1:shoes:common');
+ expect(markup).toContain('wx-receipt-next-collection');
+ expect(markup).toContain('1:wristband:common');
+ expect(markup).toContain('A case does not guarantee this item.');
+ expect(JSON.stringify(state)).toBe(raw);
+ expect(receiptCollectionPath(state,{...chest})).toBeUndefined();
+ expect(receiptCollectionPath({...state,archive:{...state.archive,owned:[]}},chest)).toBeUndefined();
+});
+it('accepts the actual committed past-series purchase receipt only after the existing transaction',()=>{
+ const quote=pastSeriesCaseQuote(state,1)!;
+ expect(quote).toBeDefined();
+ const next=applyPastSeriesCase(state,quote);
+ expect(next).not.toBe(state);
+ const receipt=readPastSeriesReceipt(next,quote)!;
+ expect(receipt).toBeDefined();
+ const path=receiptCollectionPath(next,receipt)!;
+ expect(path.items).toEqual(receipt.draws.map(d=>d.id));
+ expect(path.items.every(id=>next.archive!.owned.includes(id))).toBe(true);
+ if(path.missing) expect(next.archive!.owned.includes(path.missing)).toBe(false);
+ expect(path.items.every(id=>archiveModel(id).tier===1)).toBe(true);
+ expect(receiptCollectionPath(state,receipt)).toBeUndefined();
+});

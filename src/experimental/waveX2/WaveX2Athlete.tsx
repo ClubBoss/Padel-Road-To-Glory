@@ -51,6 +51,7 @@ import { requestedTrainingAxis, type TrainingFocusRequest } from './trainingFocu
 import { trainingRankRoutes, type TrainingRankRoute } from './trainingRankRoutes';
 import { pausedFocusCoachQuote } from './pausedFocusCoach';
 import { purchasedKitReview } from './purchasedKitReview';
+import { ReceiptCollectionPath, type CollectionReceiptTarget } from './ReceiptCollectionPath';
 import { ReceiptDraws } from './GearDecision';
 import { focusBlock, ppSetProgress, sportCaseReserve } from './economyCopy';
 import { quickLobTrainingChoice } from './quickLobTrainingChoice';
@@ -271,6 +272,7 @@ export function WaveX2Athlete({
   }
   const comparePanel = useRef<HTMLDivElement>(null);
   const [collectionReview, setCollectionReview] = useState<ModelId>();
+  const [receiptTarget,setReceiptTarget]=useState<CollectionReceiptTarget>();
   const collectionOpener = useRef<HTMLButtonElement | undefined>(undefined);
   function clearCollectionReview() {
     setCollectionReview(undefined);
@@ -828,7 +830,7 @@ export function WaveX2Athlete({
           {kit && convergence && <LegacyGearSummary state={state} ru={ru} ranks={convergenceGearRanks} showTotals={detailedKitTotals} />}
           {kit && equipmentMasteryPanel}
           {kit && <OutfitInsigniaShelf state={state} t={t} />}
-          {kit && living && <CollectionPanel living reveal recordedHistory={clubhouse} state={state} ru={ru} t={t} disabled={disabled} onEquip={onEquip}
+          {kit && living && <CollectionPanel living reveal receiptTarget={receiptTarget} onReceiptTargetApplied={()=>setReceiptTarget(undefined)} recordedHistory={clubhouse} state={state} ru={ru} t={t} disabled={disabled} onEquip={onEquip}
             openPastSeriesCase={!gearReturn && clubhouse && convergence ? onOpenPastSeriesCase : undefined}
             onFitCollection={!gearReturn && !gearMatch && clubhouse && convergence && !equipInFlight.current &&
               equipAttempt?.phase !== 'saving' ? onConfirmKitFitting : undefined}
@@ -905,6 +907,7 @@ export function WaveX2Athlete({
                         {t('Compare purchased gear', 'Сравнить покупку')}
                         </button> : null
                     : undefined} />
+                  {!gearReturn && living && <ReceiptCollectionPath state={state} receipt={lastBought} t={t} inspect={setReceiptTarget}/>}
                 </ChestRevealStage>
               </div>
             )}
