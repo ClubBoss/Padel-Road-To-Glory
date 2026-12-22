@@ -148,7 +148,7 @@ export function InteractiveTalentTree({
       status === 'planned'
         ? t('Not in this pilot', 'Не входит в этот тест')
         : status === 'locked'
-          ? t('Locked', 'Закрыт')
+          ? learned ? t('Known · locked','Изучен · закрыт') : t('Locked', 'Закрыт')
           : status === 'equipped'
             ? t('Equipped', 'Оснащён')
             : status === 'ready-to-learn'
