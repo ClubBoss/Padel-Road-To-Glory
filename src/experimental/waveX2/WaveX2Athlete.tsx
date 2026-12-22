@@ -104,6 +104,7 @@ export function WaveX2Athlete({
   tab: requestedTab,
   focusSlot,
   gearMatch,
+  caseReturn,
   onReviewPurchasedKit,
   focusAxis,
   trainingFocusRequest,
@@ -189,6 +190,7 @@ export function WaveX2Athlete({
   /** Slot to open first, e.g. the slot of an item just equipped from a reward. */
   focusSlot?: ArchiveSlot;
   gearMatch?: RewardGearMatch;
+  caseReturn?: {rival:string;open:(keyboard:boolean)=>void};
   onReviewPurchasedKit?: (model: ModelId, keyboard: boolean) => void;
   focusAxis?: PrimaryAxisId | 'endurance';
   trainingFocusRequest?: TrainingFocusRequest;
@@ -911,6 +913,11 @@ export function WaveX2Athlete({
                 </ChestRevealStage>
               </div>
             )}
+            {caseReturn&&!gearReturn&&<button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}}
+              data-testid="wx-case-return-matchday" disabled={disabled||Boolean(state.draft)}
+              onClick={event=>caseReturn.open(event.detail===0)}>
+              {t(`Return to ${caseReturn.rival} setup`,`К подготовке матча: ${caseReturn.rival}`)}
+            </button>}
             {kit && !canFocus && (
               <p className="x2-small" data-testid="wx-focus-reason" id={unavailableFocusMode ? 'wx-focus-mode-description' : undefined} data-reason={focusWhy ?? 'none'}>
                 {focusWhy === 'mode' ? t('Focus cases are unavailable. Find gear in Sport cases and match rewards.', 'Целевые кейсы недоступны. Экипировку можно получить из спорт-кейсов и за матчи.')

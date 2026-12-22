@@ -1,3 +1,4 @@
+import { resultCaseOpportunity,resultCaseCanonicalPreparation } from './resultCaseOpportunity';
 import { resultCounterTarget, resultCounterPractice } from './ResultCounterPreparation';
 import '../rewardExperience/rewardExperience.css';
 import { masteryDuplicateOutcome } from '../bplus/equipmentMastery';
@@ -1197,19 +1198,21 @@ export function WaveX2CareerView({
     revealAthleteTechnique(false, technique);
   }, [tab, athleteTab, modal, onReopen, problemText, pendingPlay]);
   const openAllocationFromResult = useRef(false);
-  const resultFocus = useRef<'attributes' | 'training' | undefined>(undefined);
+  const resultFocus = useRef<'attributes' | 'training' | 'cases' | undefined>(undefined);
+  const [caseDetour,setCaseDetour]=useState<PreparationTarget>();
   useEffect(() => {
     if (modal || onReopen || !resultFocus.current) return;
     const target = resultFocus.current === 'attributes' && tab === 'athlete'
       ? '[data-testid="wx-athlete-progression"]'
       : resultFocus.current === 'training' && tab === 'home' && !drillOpen
-        ? '[data-testid="wx-train-anchor"]' : undefined;
+        ? '[data-testid="wx-train-anchor"]'
+        : resultFocus.current === 'cases' && tab==='athlete' && athleteTab==='equipment' ? '[data-testid="wx-cases"]' : undefined;
     if (!target) return;
     resultFocus.current = undefined;
     const control = document.querySelector<HTMLElement>(target);
     control?.scrollIntoView({ block: 'center', behavior: 'instant' });
     control?.focus({ preventScroll: true });
-  }, [modal, onReopen, tab, drillOpen]);
+  }, [modal, onReopen, tab, athleteTab, drillOpen]);
   const activeElement=elementTrainingV1 ? elementSessionAxis(convergence?.earthSessionId) : undefined;
   const earthRemaining=activeElement ? undefined : convergence?.earth;
   const earthDrill = !activeElement && clubhouse && completeRpg && nextTrainingUx && incremental?.inc.version === INC_VERSION_V2 && convergence
@@ -1863,6 +1866,29 @@ export function WaveX2CareerView({
   }} : undefined;
   const gearReady = nextTrainingUx && !disabled && incremental?.inc.version === INC_VERSION_V2
     && trainingMode && trainingTarget && !pendingPlay && !state.draft && !state.tour?.active && !onReopen && !problemText;
+  const caseReceiptOffer=modal&&unifiedLife&&gearReady&&rewardInfo&&!resultBusy&&!choice&&
+    resultCaseOpportunity(state,rewardInfo,{record:liveRecord,resultPP,block:livePpBlock});
+  const defaultCasePreparation=()=>{
+    if(!rewardInfo||optedInToLocalSetup.current||choice)return;
+    const verified=rewardInfo.won ? winDevelopment : resolveLossPreparation(true,true);
+    if(verified)return verified;
+    // A settled canonical ordinary result may return to the currently admitted
+    // Live setup (rather than forcing a Quick mode the current club disallows).
+    // Do not create a title/arena/trial route to accommodate equipment.
+    return resultCaseCanonicalPreparation(state,rewardInfo,trainingTarget,plan,courtSideEnabled?courtSide:undefined,postCrownLive);
+  };
+  const caseResultPreparation=caseReceiptOffer && (
+    preparedDevelopment&&preparation&&preparedIntent?.rivalName===preparation.rival
+      ? preparation
+      : defaultCasePreparation());
+  const caseReturn=caseDetour&&preparedDevelopment&&preparation&&preparedIntent?.rivalName===caseDetour.rival&&
+    caseDetour.seq===state.matchSeq&&caseDetour.career===state.athlete.createdAtMs&&caseDetour.frontier===state.cleared&&
+    preparation.development===caseDetour.development&&!state.draft&&!problemText&&!onReopen&&!pendingPlay&&!disabled
+    ? {rival:caseDetour.rival,open:(keyboard:boolean)=>{
+      setCaseDetour(undefined);
+      goFromControl('matchday',keyboard);
+    }} : undefined;
+
   // An exact prepared Crown Live route already has its own return control.
   // Do not offer the generic late Quick shortcut as a conflicting next action.
   const exactCrownTrainingReturn = crownMasteryMatchday && preparedDevelopment &&
@@ -2464,6 +2490,7 @@ export function WaveX2CareerView({
             isX3={isX3}
             focusSlot={focusSlot}
             gearMatch={gearMatch}
+            caseReturn={caseReturn}
             onReviewPurchasedKit={reviewPurchasedKit}
             focusAxis={focusAxis}
             trainingFocusRequest={trainingFocusRequest}
@@ -3104,6 +3131,22 @@ export function WaveX2CareerView({
           t={t} ru={ru} busy={resultBusy} equipping={equipping} equipFailed={failedSeq === state.matchSeq} problemText={clubhouse ? problemText : undefined}
           onEquip={id => { void inlineEquip(id); }}
           onReviewUpgrade={reviewUpgrade}
+          onReviewCase={caseResultPreparation && caseResultPreparation.development &&
+            !caseResultPreparation.champion && preparationChoice(state,caseResultPreparation,true,postCrownLive) ? keyboard=>{
+              if(!rewardInfo||!resultCaseOpportunity(state,rewardInfo,{record:liveRecord,resultPP,block:livePpBlock})||resultBusy||
+                !preparationChoice(state,caseResultPreparation,true,postCrownLive))return;
+              const target=caseResultPreparation;
+              if(!(preparedDevelopment&&preparation===target)){
+                setChoice(undefined);
+                setPlan(target.plan??(rewardInfo.won?'balanced':plan));
+                if(courtSideEnabled)setCourtSide(target.side);
+                rememberPreparation(target);
+              }
+              setCaseDetour(target);
+              resultFocus.current='cases';
+              onDismissReward();
+              goFromControl('athlete',keyboard,'equipment');
+            } : undefined}
           onViewGear={id => { onDismissReward(); setFocusSlot(archiveModel(id).slot); go('athlete', 'equipment'); }}
           lateJourneyOutcome={journeyFollowUp}
           postCrownTacticalReview={careerEvolution && postCrownLive && preparationNamespace && !problemText && !onReopen ? {

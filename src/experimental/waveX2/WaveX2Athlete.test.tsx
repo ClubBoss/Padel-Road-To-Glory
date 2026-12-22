@@ -533,3 +533,19 @@ it('admits stage art markers only on exact standard and A633 Unified Clubhouse p
     }
   } finally {vi.unstubAllGlobals();}
 });
+
+it('keeps existing purchase controls separate from the explicit prepared-match return after a case review',()=>{
+  const state=createArchiveCareer(1000,'sport-stable');
+  const noOp=()=>{},open=vi.fn(),buy=vi.fn();
+  const props={playtest:true,clubhouse:true,state,ru:false,disabled:false,tab:'equipment' as const,t:(en:string)=>en,
+    onTab:noOp,onEquip:noOp,onBuyCase:buy,onTrainAxis:noOp,onToggleHomeProgram:noOp,onCancelHomeProgram:noOp,
+    onBuyHomeEquipment:noOp,onStartCoach:noOp,onImproveAxis:noOp,onSelectSide:noOp,onInviteTrial:noOp,onSwitchPartner:noOp,onChoosePerk:noOp};
+  const html=renderToStaticMarkup(<WaveX2Athlete {...props} caseReturn={{rival:'Mia & Leo',open}}/>);
+  expect(html).toContain('data-testid="wx-buy-case"');
+  expect(html).toContain('data-testid="wx-case-return-matchday"');
+  expect(html).toContain('Return to Mia &amp; Leo setup');
+  expect(renderToStaticMarkup(<WaveX2Athlete {...props}/>)).not.toContain('wx-case-return-matchday');
+  const disabled=renderToStaticMarkup(<WaveX2Athlete {...props} disabled caseReturn={{rival:'Mia & Leo',open}}/>);
+  expect(disabled.match(/<button[^>]*data-testid="wx-case-return-matchday"[^>]*>/)?.[0]).toContain('disabled');
+  expect(open).not.toHaveBeenCalled();expect(buy).not.toHaveBeenCalled();
+});

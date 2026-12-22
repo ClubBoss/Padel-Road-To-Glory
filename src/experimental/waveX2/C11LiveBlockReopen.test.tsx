@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { decodeCandidate, encodeCandidate, verifiedLivePpBlock, type CandidateSave } from '../liveSettlement/candidateSave';
 import { createArchiveCareer } from '../v10g/sportFirst';
+import { resultCaseOpportunity } from './resultCaseOpportunity';
 import { LivingResult } from './LivingResult';
 
 const evidenceRoot = process.env.PADEL_C11_NATIVE_EVIDENCE_ROOT;
@@ -24,7 +25,7 @@ const sequence8=()=>authentic('d04-sofia-corrected-live/04-after-switch-terminal
 const sequence9=()=>authentic('regional-jersey-live/03-terminal.json',
   'fa1b72232e229cf31211004fffe5776e69bb6d7cbb502a64b5935f68416e1ce5');
 
-function result(save: CandidateSave, opts: {ru?:boolean; otherScore?:string; transient?:number; skipProof?:boolean} = {}) {
+function result(save: CandidateSave, opts: {ru?:boolean; otherScore?:string; transient?:number; skipProof?:boolean; caseReview?:boolean} = {}) {
   if(save.result?.source!=='live')throw new Error('native Live receipt required');
   const {record,receipt}=save.result;
   const {gamesPlayer,gamesOpponent}=record.outcome.finalScore;
@@ -32,7 +33,7 @@ function result(save: CandidateSave, opts: {ru?:boolean; otherScore?:string; tra
     livePpBlock={opts.skipProof ? undefined : verifiedLivePpBlock(save)} resultPP={opts.transient}
     reward={{source:'live',rival:record.setup.rivalName,scoreLabel:opts.otherScore??(gamesPlayer+'–'+gamesOpponent),
       won:record.outcome.winner==='near',cashCents:receipt.cashCents,xp:receipt.xp}}
-    explainRewardSource experience ru={Boolean(opts.ru)} t={(en,local)=>opts.ru?local:en} busy={false}
+    explainRewardSource experience clubhouse={opts.caseReview} onReviewCase={opts.caseReview?no:undefined} ru={Boolean(opts.ru)} t={(en,local)=>opts.ru?local:en} busy={false}
     equipFailed={false} nextLive onTrain={no} onNext={no} onHome={no} onEquip={no} onViewGear={no} />);
 }
 
@@ -62,6 +63,25 @@ describe.skipIf(!evidenceRoot)('unchanged native Regional qualifying archives (n
     expect(encodeCandidate(won)).toBe(row.payload);
   });
 
+  it('offers review only from the genuine sequence 9 reward that crosses the Sport case price',()=>{
+    const {save:won,row}=sequence9(),{save:loss}=sequence8();
+    if(won.result?.source!=='live')throw new Error('missing verified result');
+    const r=won.result.record;
+    const score=r.outcome.finalScore;
+    const reward={source:'live' as const,rival:r.setup.rivalName,scoreLabel:`${score.gamesPlayer}–${score.gamesOpponent}`,
+      won:r.outcome.winner==='near',cashCents:won.result.receipt.cashCents,xp:won.result.receipt.xp};
+    const proof={record:r,block:verifiedLivePpBlock(won)};
+    expect(resultCaseOpportunity(won.delta,reward,proof)).toEqual({tier:2,price:24,gainPP:11,beforePP:19,availablePP:30});
+    expect(result(won,{caseReview:true})).toContain('data-testid="result-review-case"');
+    expect(result(won,{caseReview:true,ru:true})).toContain('Посмотреть кейс экипировки');
+    expect(result(loss,{caseReview:true})).not.toContain('data-testid="result-review-case"');
+    expect(result(won,{caseReview:true,skipProof:true})).not.toContain('data-testid="result-review-case"');
+    expect(result(won,{caseReview:true,otherScore:'4–0'})).not.toContain('data-testid="result-review-case"');
+    expect(resultCaseOpportunity({...won.delta,archive:{...won.delta.archive!,ppHalf:70}},reward,proof)).toBeUndefined();
+    expect(resultCaseOpportunity({...won.delta,archive:{...won.delta.archive!,cases:[...won.delta.archive!.cases,
+      {kind:'sport',tier:2,seq:won.delta.matchSeq,draws:[],ppHalf:-48,cashCents:0}]}},reward,proof)).toBeUndefined();
+    expect(encodeCandidate(won)).toBe(row.payload);
+  });
   it('fails closed on unknown source, mismatched score, ambiguous cases and tampered signed context', () => {
     const won=sequence9().save;
     expect(won.result?.source).toBe('live');

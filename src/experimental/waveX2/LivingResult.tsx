@@ -1,3 +1,4 @@
+import { resultCaseOpportunity } from './resultCaseOpportunity';
 import { road7ExperienceEnabled } from '../road7Experience/road7Flag';
 import { CollectionItemArt } from './CollectionItemIdentity';
 import { ResultCounterPreparation, counterPracticeNotice, type CounterPracticeProjection, type CounterPracticeOffer } from './ResultCounterPreparation';
@@ -82,6 +83,7 @@ interface LivingResultProps {
   firstWinFreeTraining?: { rival: string; open: (keyboard: boolean) => void };
   trainerInvestment?: ResultTrainerInvestment & { rival: string; open: (keyboard: boolean) => void };
   onDevelopment?: () => void;
+  onReviewCase?: (keyboard:boolean)=>void;
   t: T;
   ru: boolean;
   busy: boolean;
@@ -323,7 +325,7 @@ function qualifyingNext(state: DeltaState, reward: WaveXRewardInfo, record: Live
 export function LivingResult({
   athleteDisplayName, athleteKitColor,
   premium2 = false, clubhouse = false, cupAvailableAfterCrown = false, conciseLossResult = false,
-  state, reward, liveRecord, resultPP, livePpBlock, rpgGain, athleteRpg, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, freshReward, canSpendDevelopmentPoint, bankedWinDevelopmentRival, firstGlassPractice, firstWinFreeTraining, trainerInvestment, onDevelopment, t, ru, busy, equipping, equipFailed, problemText,
+  state, reward, liveRecord, resultPP, livePpBlock, rpgGain, athleteRpg, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, freshReward, canSpendDevelopmentPoint, bankedWinDevelopmentRival, firstGlassPractice, firstWinFreeTraining, trainerInvestment, onDevelopment, onReviewCase, t, ru, busy, equipping, equipFailed, problemText,
   onEquip, onViewGear, onReviewUpgrade, trialDecision, postCrownTacticalReview, lateJourneyOutcome, crownMasteryProgress, onReviewCrownSeries, onRematch, crownLiveRematchReview, onTrain, onCounterPreparation, counterPractice, changeoverReview, liveLossSetupReview, liveWinSetupReview, quickControlReview, onNext, nextLive, nextIntent, onHome, story, buildStep, clubGoalNote,
 }: LivingResultProps) {
   const dialog = useRef<HTMLDivElement>(null);
@@ -522,6 +524,8 @@ export function LivingResult({
       ? livePpBlock : undefined;
   const outcome = reopened ? { kind: 'counted' as const, remainder: 0, awarded: reopened.blockPP } : setOutcome(state);
   const pp = resultPpGain(resultPP, earned?.ppHalf, outcome);
+  const caseOpportunity=clubhouse&&explainRewardSource&&onReviewCase&&!busy&&!problemText&&exactSource
+    ? resultCaseOpportunity(state,reward,{record:liveRecord,resultPP,block:livePpBlock}) : undefined;
   const duplicateCash = earned?.cashCents ?? 0;
   const setCash = reward.source === 'canonical' ? reward.cashCents : reward.cashCents - duplicateCash;
   const showPurse = exactSource && !caseShadowed && Number.isSafeInteger(setCash) && setCash >= 0 &&
@@ -956,6 +960,14 @@ export function LivingResult({
               <small>{t('Keep growing your permanent athlete build.', 'Продолжайте развивать специализацию атлета.')}</small></div>
             {canAllocate && <button type="button" className="x2-btn" disabled={busy} onClick={onDevelopment}
               data-testid="result-development">{t('Use earned point', 'Вложить очко')}</button>}
+          </section>}
+          {caseOpportunity && onReviewCase && <section className="x2-inset" data-testid="result-case-opportunity">
+            <strong>{t('Your reward unlocked a Sport case','Награда открыла доступ к спорт-кейсу')}</strong>
+            <p className="x2-small">{caseOpportunity.beforePP} → {caseOpportunity.availablePP} PP · {t('Price','Цена')}: {caseOpportunity.price} PP</p>
+            <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}} data-testid="result-review-case"
+              onClick={event=>onReviewCase(event.detail===0)}>{t('Review equipment case','Посмотреть кейс экипировки')}</button>
+            <small className="x2-small">{t('Review only. You can keep your PP and return to your match setup.',
+              'Только просмотр. Можно сохранить PP и вернуться к подготовке матча.')}</small>
           </section>}
           {!prioritizeFirstWinGear && titleProgressCard}
           {arenaCupProgress && !recapNext && <p className="living-result-note" data-testid="result-arena-cup-progress">{arenaCupProgress}</p>}
