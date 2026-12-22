@@ -2,7 +2,7 @@ import { TECHNIQUE_PROFILE_V1, TECHNIQUE_ACTIVE_CAP_V1, techniqueAdmittedV1, typ
 import { techniqueAccessV1, techniqueEquippedCountV1, techniqueProfileSignedOrdinary } from '../../lib/legacies/progression';
 import { canTrainElementAtCap, elementSessionAxis, bindsAthleteDevelopment, developmentBlock, validDevelopmentHistory } from '../../lib/legacies/progression';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
-import { hasClubRevisitMark,appendClubRevisitWin,validClubRevisitWins,type ClubRevisitWin } from '../road8/clubRevisit';
+import { hasClubRevisitMark,hasPremiumJourneyMark,appendClubRevisitWin,validClubRevisitWins,type ClubRevisitWin } from '../road8/clubRevisit';
 import { hasA633CareerMark } from '../livePractice/a633Career';
 import { hasStaminaCareerMark } from '../livePractice/unifiedStamina';
 import { awardRacketChoiceV1, hasLiveRacketVariantV1, hasRacketChoiceV1 } from '../bplus/racketChoiceV1';
@@ -95,6 +95,7 @@ export interface CandidateSave {
   /** Isolated combined sporting-law profile; never added to historical saves. */
   unifiedA633V1?: 1 | 2;
   clubRevisitV1?:1;
+  premiumJourneyV1?:1;
   clubRevisitWins?: readonly ClubRevisitWin[];
   economyPilotV1?: 1;
   duplicateFocusV1?: 1;
@@ -183,6 +184,7 @@ function makeReceipt(before: DeltaState, after: DeltaState, record: LiveMatchRec
 }
 
 export function applyCandidateLive(save: CandidateSave, record: LiveMatchRecord, outcome: LiveOutcome, racketChoice = false): CandidateSave | null {
+  if(hasPremiumJourneyMark(record.setup)!==(save.premiumJourneyV1===1&&hasClubRevisitMark(record.setup)))return null;
   if (!matchesEconomyPilotMark(save,save.delta.archive) || !matchesEconomyPilotMark(save,record.setup)) return null;
   const next = settleWithLiveOutcome(save.delta, record, outcome, save.rpg);
   if (!next || save.reservation === null) return null;
@@ -337,9 +339,10 @@ function rawPayload(blob: unknown) {
   try { return typeof blob === 'string' ? JSON.parse(JSON.parse(blob).payload) : undefined; }
   catch { return undefined; }
 }
-export function rawBindsClubRevisit(raw:unknown,allowed:boolean):boolean {
+export function rawBindsClubRevisit(raw:unknown,allowed:boolean,journey=false):boolean {
   const p=rawPayload(raw);
-  return Boolean(p&&(allowed?p.clubRevisitV1===1:!Object.hasOwn(p,'clubRevisitV1')));
+  return Boolean(p&&(allowed?p.clubRevisitV1===1:!Object.hasOwn(p,'clubRevisitV1'))&&
+    (journey?p.premiumJourneyV1===1:!Object.hasOwn(p,'premiumJourneyV1')));
 }
 export const hasRawHeroDraft = (rawDelta: unknown) => hasHeroMasteryMark(rawPayload(rawDelta)?.draft);
 /** Never treat unknown acquired-choice bytes as a disposable legacy parse failure. */
@@ -442,16 +445,19 @@ export function rawBindsEconomyPilot(raw:string,pilot:EconomyProfile,duplicateFo
   return p?.result?.source!=='live' || archiveBound(rawPayload(p.result.preparation)?.archive,pilot) && bindsEconomyPilotMark(p.result.record?.setup,true);
 }
 export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCrownMastery = false, allowA633Career: boolean|2 = false,
-  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2|3=false, allowEconomyPilot:EconomyProfile=false,duplicateFocus=false,cashCommission=false,allowClubRevisit=false): CandidateSave | null {
+  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2|3=false, allowEconomyPilot:EconomyProfile=false,duplicateFocus=false,cashCommission=false,allowClubRevisit=false,allowPremiumJourney=false): CandidateSave | null {
   try {
     const { payload, checksum } = JSON.parse(raw);
     if (typeof payload !== 'string' || computeChecksum(payload) !== checksum) return null;
     const parsed = JSON.parse(payload);
-    if(allowClubRevisit ? parsed.clubRevisitV1!==1||allowDevelopment!==3||allowA633Career||allowEconomyPilot : Object.hasOwn(parsed,'clubRevisitV1'))return null;
-    const markedRevisit=[rawPayload(parsed?.delta)?.draft,parsed?.interrupted?.finished?.setup,
-      parsed?.result?.record?.setup,rawPayload(parsed?.result?.preparation)?.draft].some(hasClubRevisitMark);
+    if(allowPremiumJourney?parsed.premiumJourneyV1!==1||!allowClubRevisit||allowEconomyPilot!=='rpg3'||!cashCommission||duplicateFocus:Object.hasOwn(parsed,'premiumJourneyV1'))return null;
+    if(allowClubRevisit ? parsed.clubRevisitV1!==1||allowDevelopment!==3||allowA633Career||Boolean(allowEconomyPilot)!==allowPremiumJourney : Object.hasOwn(parsed,'clubRevisitV1'))return null;
+    const revisitSources=[rawPayload(parsed?.delta)?.draft,parsed?.interrupted?.finished?.setup,
+      parsed?.result?.record?.setup,rawPayload(parsed?.result?.preparation)?.draft];
+    const markedRevisit=revisitSources.some(hasClubRevisitMark);
+    if(revisitSources.some(v=>hasPremiumJourneyMark(v)!==(allowPremiumJourney&&hasClubRevisitMark(v))))return null;
     if(!allowClubRevisit&&(markedRevisit||Object.hasOwn(parsed,'clubRevisitWins')))return null;
-    if([parsed?.interrupted,parsed?.interrupted?.checkpoint,parsed?.interrupted?.finished,parsed?.result,parsed?.result?.record].some(hasClubRevisitMark))return null;
+    if([parsed?.interrupted,parsed?.interrupted?.checkpoint,parsed?.interrupted?.finished,parsed?.result,parsed?.result?.record].some(v=>hasClubRevisitMark(v)||hasPremiumJourneyMark(v)))return null;
     if (!rawBindsEconomyPilot(raw,allowEconomyPilot,duplicateFocus,cashCommission) ||
         allowEconomyPilot && (allowDevelopment!==3 || allowA633Career || !allowEquipmentMastery || !allowOutfitStyles ||
           !allowOutfitPacing || !allowTechniqueMastery || !allowStaminaCareer || !allowCrownMastery || allowFlatDrive)) return null;

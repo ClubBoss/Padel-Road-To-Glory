@@ -1,6 +1,6 @@
 import { ARCHIVE_SLOTS, archiveModel, type ModelId } from '../bplus/archive';
 import { validTechniqueLoadoutV1, type TechniqueLoadoutV1 } from '../athleteMastery9/techniqueRegistryV1';
-import { admittedClubOrdinaryPair, hasClubRevisitMark, validClubRevisitAxes, type ClubRevisitV1 } from '../road8/clubRevisit';
+import { admittedClubOrdinaryPair, hasClubRevisitMark, hasPremiumJourneyMark, validClubRevisitAxes, type ClubRevisitV1 } from '../road8/clubRevisit';
 import { hasA633CareerMark } from './a633Career';
 import { hasStaminaCareerMark } from './unifiedStamina';
 import { POWER_RACKET_V2, CONTROL_RACKET_V2, hasLiveRacketVariantV1, isLiveRacketVariantV1, type LiveRacketVariantV1 } from '../bplus/racketChoiceV1';
@@ -59,6 +59,7 @@ import { hasEconomyPilotMark } from "../economyPilot/profileMarker";
 
 export interface SportingSetup {
   readonly clubRevisitV1?:ClubRevisitV1;
+  readonly premiumJourneyV1?:1;
   readonly economyPilotV1?: 1;
   readonly courtSideV1?: 'left' | 'right';
   readonly racketVariantV1?: LiveRacketVariantV1;
@@ -181,7 +182,8 @@ export function validTechniqueCareerSetup(setup: SportingSetup, scale: ScaleId):
 }
 
 export const validStaminaCareerSetup = (setup: SportingSetup, scale: ScaleId): boolean =>
-  (!hasClubRevisitMark(setup)||Boolean(setup.unifiedAlphaV1===1&&setup.staminaCareerV1===1&&!hasA633CareerMark(setup)&&!hasEconomyPilotMark(setup)&&!hasFlatDrivePilotMark(setup)&&hasTechniqueLoadoutV1(setup)&&[...setup.athletes.slice(2)].every(a=>validClubRevisitAxes(setup,a.permanent)&&validClubRevisitAxes(setup,a.effective)))) &&
+  (!hasPremiumJourneyMark(setup)||Boolean(setup.premiumJourneyV1===1&&hasClubRevisitMark(setup)&&setup.economyPilotV1===1)) &&
+  (!hasClubRevisitMark(setup)||Boolean(setup.unifiedAlphaV1===1&&setup.staminaCareerV1===1&&!hasA633CareerMark(setup)&&(!hasEconomyPilotMark(setup)||setup.premiumJourneyV1===1)&&!hasFlatDrivePilotMark(setup)&&hasTechniqueLoadoutV1(setup)&&[...setup.athletes.slice(2)].every(a=>validClubRevisitAxes(setup,a.permanent)&&validClubRevisitAxes(setup,a.effective)))) &&
   validTechniqueCareerSetup(setup, scale) &&
   validFlatDrivePilotSetup(setup, scale) &&
   (!hasA633CareerMark(setup) || ((setup.a633CareerV1 === 1 || setup.a633CareerV1 === 2 && setup.unifiedAlphaV1===1 && !Object.hasOwn(setup,'economyPilotV1') && hasTechniqueLoadoutV1(setup)) && setup.staminaCareerV1 === 1)) &&
@@ -300,6 +302,7 @@ export function sportingSetupFromCareer(career: DeltaState, plan: MatchPlan = 'b
     frontierIndex: draft.frontierIndex,
     rivalName: draft.rivalName,
     ...(hasClubRevisitMark(draft)?{clubRevisitV1:draft.clubRevisitV1}:{}),
+    ...(hasPremiumJourneyMark(draft)?{premiumJourneyV1:draft.premiumJourneyV1}:{}),
     rivalStyleKind: rivalStyle,
     partnerId: partner.id,
     chemistry: career.athlete.partnerChemistry[partner.id] ?? partner.baseChemistry,

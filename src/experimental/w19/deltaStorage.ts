@@ -1,4 +1,4 @@
-import { admittedClubOrdinaryPair, canPrepareClubRevisit, hasClubRevisitMark, readClubRevisitMark, validClubRevisitAxes } from '../road8/clubRevisit';
+import { admittedClubOrdinaryPair, canPrepareClubRevisit, hasClubRevisitMark, hasPremiumJourneyMark, readClubRevisitMark, validClubRevisitAxes } from '../road8/clubRevisit';
 import { hasA633CareerMark } from '../livePractice/a633Career';
 import { hasStaminaCareerMark } from '../livePractice/unifiedStamina';
 import { INTEGRATED_RPG_V5, hasHeroMasteryMark, isCombinedRpgMark, isHeroMasteryValue, isIntegratedRpgMark, } from '../livePractice/heroMasteryV1';
@@ -181,6 +181,8 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
     } else if (s.matchSeq !== 0 && !verifyExternalResult) return null;
     if (s.draft) {
       const d = s.draft;
+      if(hasPremiumJourneyMark(d)&&(!hasClubRevisitMark(d)||d.premiumJourneyV1!==1||s.archive?.economyPilotV1!==1||s.archive?.cashCommissionV1!==1))return null;
+      if(hasClubRevisitMark(d)&&Boolean(s.archive?.economyPilotV1)!==hasPremiumJourneyMark(d))return null;
       if(hasClubRevisitMark(d)&&(!allowD23Live||!readClubRevisitMark(d.clubRevisitV1)||!canPrepareClubRevisit({...s,draft:null},d.clubRevisitV1!.club,d.rivalName)||!validClubRevisitAxes(d,d.rivalAxes)||d.staminaCareerV1!==1||d.a633CareerV1||d.arenaEvent||d.arenaElite||d.heroMasteryV1!==INTEGRATED_RPG_V5))return null;
       if (hasA633CareerMark(d) && ((d.a633CareerV1 !== 1 && d.a633CareerV1 !== 2) || !hasStaminaCareerMark(d) || d.champion || d.arenaEvent || d.arenaElite)) return null;
       if (hasStaminaCareerMark(d) && (!allowD23Live || d.staminaCareerV1 !== 1 || d.heroMasteryV1 !== INTEGRATED_RPG_V5 || d.arenaElite || !hasOpponentPolicyMark(d))) return null;

@@ -247,6 +247,7 @@ export interface DeltaReceipt {
 }
 interface DeltaEncounter {
   readonly clubRevisitV1?:ClubRevisitV1;
+  readonly premiumJourneyV1?:1;
   seq: number;
   frontierIndex: number;
   equipmentFrame?: FrameId;

@@ -7,6 +7,7 @@ export const CLUB_REVISIT_FLAG='clubRevisit1';
 export const CLUB_REVISIT_DB_SUFFIX='_club_revisit_test_v1';
 const final=FRONTIERS.length-1;
 const axes=['power','agility','control'] as const;
+export function hasPremiumJourneyMark(value:unknown):boolean {return Boolean(value&&typeof value==='object'&&Object.hasOwn(value,'premiumJourneyV1'));}
 export function hasClubRevisitMark(value:unknown):boolean {
   return Boolean(value && typeof value==='object' && Object.hasOwn(value,'clubRevisitV1'));
 }
@@ -87,7 +88,7 @@ export function appendClubRevisitWin(
 ):readonly ClubRevisitWin[]|undefined {
   const {setup,matchId}=record;
   const m=readClubRevisitMark(setup.clubRevisitV1);
-  if(!m||record.kernelVersion!=='live-kernel-d23-club-revisit-1'||record.outcome.winner!==winner||winner!=='near'||setup.seq!==before.matchSeq+1||after.matchSeq!==setup.seq||
+  if(!m||!(record.kernelVersion==='live-kernel-d23-club-revisit-1'||record.kernelVersion==='live-kernel-d23-premium-journey-revisit-1')||record.outcome.winner!==winner||winner!=='near'||setup.seq!==before.matchSeq+1||after.matchSeq!==setup.seq||
     wins?.some(w=>w.rival===setup.rivalName)||!admittedClubOrdinaryPair(setup))return wins;
   const prior=before.world?.rivals[setup.rivalName],next=after.world?.rivals[setup.rivalName];
   if(!prior||prior.played<1||!next||next.played!==prior.played+1||next.won!==prior.won+1)return wins;
