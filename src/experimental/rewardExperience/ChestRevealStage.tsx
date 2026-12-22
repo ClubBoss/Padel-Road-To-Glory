@@ -44,6 +44,7 @@ export function isPaidChestRevealFresh(state: DeltaState, pending: PaidRequest |
     archive.revision === pending.revision + 1 && archive.cases.length === pending.caseCount + 1 &&
     archive.cases.at(-1) === receipt && receipt.seq === pending.seq && receipt.tier === pending.tier &&
     receipt.kind === pending.request.kind &&
+    (receipt.kind !== 'sport' || pending.request.kind==='sport'&&receipt.mergeTarget===pending.request.mergeTarget) &&
     (receipt.kind !== 'focus' || (pending.request.kind === 'focus' && receipt.slot === pending.request.slot)));
 }
 

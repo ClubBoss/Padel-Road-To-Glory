@@ -86,7 +86,7 @@ import { formatCashCents, formatCompactCashCents } from '../../core/economy/ledg
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { CourtSide, PrimaryAxisId } from '../../core/types';
 import { archiveModelName } from '../bplus/ArchivePanels';
-import { archiveModel, archiveTier, buyArchiveCase, equipArchiveModel, type ArchiveSlot } from '../bplus/archive';
+import { archiveModel, archiveTier, buyArchiveCase, equipArchiveModel, type ArchiveSlot, type ArchiveRequest } from '../bplus/archive';
 import { firstEarnedHomeGear } from './firstEarnedHomeGear';
 import type { LiveMatchRecord, RecorderCheckpoint } from '../liveSettlement/record';
 import { AXES, DEVELOPMENT_CAP, effortProgress, startCoach, startHomeProgram, toggleHomeProgram } from '../v10c/development';
@@ -2545,8 +2545,8 @@ export function WaveX2CareerView({
               onEarth={careerBuildDrillOpen && completeRpg ? () => convergence.act({ type: 'train-earth' }) : undefined}
               onFitKit={allowKitFitting && !careerBuildBusy ? axis => { setCareerBuildKitAxis(axis); chooseAthleteSubtab('equipment'); } : undefined}
             /> : undefined}
-            onBuyCase={async (req: { kind: 'sport' } | { kind: 'focus'; slot: ArchiveSlot }) =>
-              Boolean(await onDevelop(s => (s.archive ? buyArchiveCase(s, archiveTier(s.cleared), req, s.archive.revision) : s)))}
+            onBuyCase={async (req: ArchiveRequest, revision?:number) =>
+              Boolean(await onDevelop(s => (s.archive ? buyArchiveCase(s, req.kind==='sport'&&req.mergeTarget?archiveModel(req.mergeTarget).tier:archiveTier(s.cleared), req, revision??s.archive.revision) : s)))}
             onOpenPastSeriesCase={allowPastSeriesCase ? quote => onDevelop(current => applyPastSeriesCase(current, quote)) : undefined}
             onTrainAxis={(axis: PrimaryAxisId, extended = false) => axis==='agility' && !extended && crownMasteryMatchday &&
               movementReviewAllowed && preparedDevelopment && earthMatchTarget &&

@@ -14,7 +14,7 @@ import { trialResultEnabled } from '../src/experimental/liveSettlement/verifiedT
 import { crownSeriesEnabled } from '../src/experimental/livingWorld7/postCrownSeries';
 import { describe, expect, it } from 'vitest';
 import { clubhouseLiveIntegratedRpgEnabled } from '../src/experimental/livePractice/heroMasteryV1';
-import { economyPilotEnabled, unifiedAlphaEnabled, techniqueMasteryEnabled } from '../src/experimental/athleteMastery9/techniqueMasteryFlag';
+import { duplicateFocusEnabled, economyPilotEnabled, unifiedAlphaEnabled, techniqueMasteryEnabled } from '../src/experimental/athleteMastery9/techniqueMasteryFlag';
 import { localCareerUrl } from './local-career-profile.mjs';
 import { sessionPaceEnabled } from '../src/experimental/waveX2/sessionPace';
 import { kitFittingEnabled } from '../src/experimental/waveX2/kitFitting';
@@ -376,4 +376,16 @@ describe('exact local career artifact preview', () => {
     expect(run.stderr).toMatch(reason);
     expect(run.stdout).not.toContain('VITE_LAUNCH');
   });
+});
+
+it('isolates the explicit duplicate focus TEST from every ordinary and incompatible URL',()=>{
+ const flags={profile:'full',unifiedAlpha:true,economyPilot:true,incremental3:true,port:5950};
+ const control=localCareerUrl(flags),test=localCareerUrl({...flags,duplicateFocus:true});
+ const enabled=url=>duplicateFocusEnabled(url.pathname,url.hostname,url.searchParams);
+ expect(enabled(control)).toBe(false);
+ expect(enabled(test)).toBe(true);
+ expect(()=>localCareerUrl({...flags,incremental3:false,duplicateFocus:true})).toThrow();
+ for(const [key,value] of [['assistedManual1','1'],['unifiedA6331','1'],['premiumEconomyChallenger1','1'],['duplicateFocus1','1']]){
+  const broken=new URL(test);broken.searchParams.append(key,value);expect(enabled(broken)).toBe(false);
+ }
 });

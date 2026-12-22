@@ -1,5 +1,5 @@
 import { appendPilotHistory, freshEconomyPilotHistory, pilotEarnedPP, readEconomyPilotCredits, type EconomyPilotHistory } from '../economyPilot/rewards';
-import { masteryChest, masteryChestCash, type ChestReceipt } from './equipmentMastery';
+import { masteryChest, masteryChestCash, masteryCopies, type ChestReceipt } from './equipmentMastery';
 import { hasRacketChoiceV1, readRacketChoiceV1, type RacketChoiceV1 } from './racketChoiceV1';
 import { Mulberry32Rng } from '../../adapters/rng/prng';
 import {
@@ -49,9 +49,9 @@ export const archiveModel = (id: ModelId) => MODELS.get(id)!;
 export const archiveTarget = (tier: ArchiveTier, slot: ArchiveSlot): ModelId => `${tier}:${slot}:rare`;
 export const archiveTier = (cleared: number) => ARCHIVE_TIERS[Math.min(cleared, 3)]!;
 
-export type ArchiveRequest = { kind: 'sport' } | { kind: 'focus'; slot: ArchiveSlot };
+export type ArchiveRequest = { kind: 'sport'; mergeTarget?: ModelId } | { kind: 'focus'; slot: ArchiveSlot };
 type CaseSource = ArchiveRequest | { kind: 'earned'; milestone: string };
-type Draw = { id: ModelId; duplicate: boolean; protection?: 'slot' | 'dry' | 'focus' | 'apparel' | 'legendary' };
+type Draw = { id: ModelId; duplicate: boolean; protection?: 'slot' | 'dry' | 'focus' | 'apparel' | 'legendary' | 'merge' };
 export type ArchiveCase = CaseSource & {
   seq: number;
   tier: ArchiveTier;
@@ -74,6 +74,7 @@ export interface ArchiveProgress {
   economyChallengerV1?: 1;
   /** RPG & Incremental 3.0 TEST: set only with the pilot marker, on a fresh career; never with the challenger mark. */
   incremental3V1?: 1;
+  duplicateFocusV1?: 1;
   economyPilotHistory?: EconomyPilotHistory;
   ppHalf: number;
   carryHalf: number;
@@ -105,11 +106,31 @@ export function archiveBonus(loadout: ArchiveLoadout): PrimaryAxes {
 }
 
 export const archivePrice = (tier: ArchiveTier, request: ArchiveRequest) => tier * (request.kind === 'sport' ? 12 : 28);
+/** Progress is derived from actual earned-PP Sport receipts, not a mutable counter.
+ * One global target remains locked until an exact duplicate is received, including
+ * a natural draw from a normal case. No target may pursue level IV/V. */
+export const DUPLICATE_FOCUS_CASES=3;
+export function duplicateFocusProgress(p:ArchiveProgress):{target:ModelId;cases:number}|undefined {
+  if(p.duplicateFocusV1!==1)return;
+  let active:{target:ModelId;cases:number}|undefined;
+  for(const c of p.cases){
+    if(c.kind==='sport' && c.mergeTarget){
+      active={target:c.mergeTarget,cases:Math.min(DUPLICATE_FOCUS_CASES,(active?.cases??0)+1)};
+    }
+    if(active && c.draws.some(d=>d.duplicate&&d.id===active!.target)) active=undefined;
+  }
+  return active;
+}
+export function duplicateFocusEligible(p:ArchiveProgress,id:ModelId,tier:ArchiveTier):boolean {
+  if(p.duplicateFocusV1!==1 || MODELS.get(id)?.tier!==tier || !p.owned.includes(id) || (masteryCopies(p.cases).get(id)??0)>=3)return false;
+  const active=duplicateFocusProgress(p);
+  return !active || active.target===id;
+}
 export function archivePurchaseAllowed(s: DeltaState, tier: ArchiveTier, request: ArchiveRequest, revision: number): boolean {
   const p = s.archive;
   return Boolean(p && !s.draft && p.revision === revision && ARCHIVE_TIERS.includes(tier) &&
     tier <= archiveTier(s.cleared) && p.ppHalf >= 2 * archivePrice(tier, request) &&
-    (request.kind === 'sport' || request.kind === 'focus' && p.mode === 'focus' && ARCHIVE_SLOTS.includes(request.slot) &&
+    (request.kind === 'sport' && (!Object.hasOwn(request,'mergeTarget') || s.cleared===ARCHIVE_TIERS.length && duplicateFocusEligible(p,request.mergeTarget!,tier)) || request.kind === 'focus' && p.mode === 'focus' && ARCHIVE_SLOTS.includes(request.slot) &&
       !p.owned.includes(archiveTarget(tier, request.slot))));
 }
 
@@ -127,7 +148,7 @@ export function legendaryDryCases(p: ArchiveProgress, tier: ArchiveTier): number
   let dry = 0;
   for (const c of p.cases) {
     if (c.tier !== tier) continue;
-    if (c.draws.some(d => archiveModel(d.id).grade === 'legendary')) dry = 0;
+    if (c.draws.some(d => archiveModel(d.id).grade === 'legendary' && d.protection!=='merge')) dry = 0;
     else if (c.kind === 'sport') dry++;
   }
   return dry;
@@ -188,6 +209,14 @@ function settleCase(p: ArchiveProgress, seed: number, source: CaseSource, tier: 
         protection = 'dry';
       }
     }
+  }
+  // Only an unprotected natural duplicate can be replaced. Preserve every new
+  // draw, Legendary draw, and original slot/dry/wardrobe/Legendary protection.
+  if(source.kind==='sport' && source.mergeTarget && duplicateFocusEligible(p,source.mergeTarget,tier) &&
+      !protection && grade!=='legendary' && owned.has(first) && first!==source.mergeTarget &&
+      (duplicateFocusProgress(p)?.cases??0)+1>=DUPLICATE_FOCUS_CASES) {
+    first=source.mergeTarget;
+    protection='merge';
   }
   const draws = [draw(first, protection)];
   if (source.kind === 'focus') {
@@ -281,12 +310,12 @@ export function initEquipmentMastery(s:DeltaState, outfitStyles = false, outfitP
 }
 
 /** Fresh, explicit pilot profile only. Never mutates an existing archive. */
-export function initEconomyPilot(s:DeltaState,challenger:boolean|'rpg3'=false):DeltaState {
+export function initEconomyPilot(s:DeltaState,challenger:boolean|'rpg3'=false,duplicateFocus=false):DeltaState {
   const p=s.archive;
   return !p||p.mode!=='sport-stable'||p.equipmentMastery!==1||p.outfitStyles!==1||p.outfitPacing!==2||
     s.matchSeq!==0||s.txSeq!==0||p.revision!==0||s.draft||s.last||p.cases.length||p.economyPilotV1!==undefined||p.economyPilotHistory!==undefined||
     Object.hasOwn(p,'economyChallengerV1')||Object.hasOwn(p,'incremental3V1')
-    ?s:{...s,archive:{...p,economyPilotV1:1,...(challenger==='rpg3'?{incremental3V1:1 as const}:challenger?{economyChallengerV1:1 as const}:{}),economyPilotHistory:freshEconomyPilotHistory()}};
+    ?s:{...s,archive:{...p,economyPilotV1:1,...(challenger==='rpg3'?{incremental3V1:1 as const,...(duplicateFocus?{duplicateFocusV1:1 as const}:{})}:challenger?{economyChallengerV1:1 as const}:{}),economyPilotHistory:freshEconomyPilotHistory()}};
 }
 
 function nativeMilestones(s: DeltaState): Set<string> {
@@ -336,11 +365,12 @@ export function validArchive(s: DeltaState): boolean {
   if(mastery!==undefined){
     if(mastery!==1 || p.mode!=='sport-stable' || !isExpandedLedger(s.athlete.economy) || prov) return false;
     replay={...replay,equipmentMastery:1,...(p.outfitPacing === 2 ? {outfitPacing:2 as const}:{})};
-    if(p.incremental3V1===1) replay={...replay,incremental3V1:1};
+    if(p.incremental3V1===1) replay={...replay,incremental3V1:1,...(p.duplicateFocusV1===1?{duplicateFocusV1:1 as const}:{})};
   }
   if(p.economyPilotV1!==undefined&&(p.economyPilotV1!==1||p.outfitPacing!==2))return false;
   if(Object.hasOwn(p,'economyChallengerV1')&&(p.economyChallengerV1!==1||p.economyPilotV1!==1))return false;
   if(Object.hasOwn(p,'incremental3V1')&&(p.incremental3V1!==1||p.economyPilotV1!==1||Object.hasOwn(p,'economyChallengerV1')))return false;
+  if(Object.hasOwn(p,'duplicateFocusV1')&&(p.duplicateFocusV1!==1||p.incremental3V1!==1))return false;
   if((p.economyPilotV1===1)!==(p.economyPilotHistory!==undefined))return false;
   const pilotCredits=p.economyPilotV1===1?readEconomyPilotCredits(s):undefined;
   if(p.economyPilotV1===1&&!pilotCredits)return false;
@@ -363,6 +393,7 @@ export function validArchive(s: DeltaState): boolean {
     applyPilotThrough(entry.seq);
     let source: CaseSource;
     let title = false;
+    if(Object.hasOwn(entry,'mergeTarget') && entry.kind!=='sport')return false;
     if (entry.kind === 'earned') {
       if ((p.mode === 'sport-stable' && p.eligibility![entry.seq - 1] !== '1') || entry.seq <= seq || entry.tier !== tier || typeof entry.milestone !== 'string' || earningTier(entry.milestone) + 1 !== tier) return false;
       const id = entry.milestone;
@@ -378,7 +409,7 @@ export function validArchive(s: DeltaState): boolean {
       source = { kind: 'earned', milestone: id };
     } else {
       if (entry.kind !== 'sport' && entry.kind !== 'focus') return false;
-      source = entry.kind === 'focus' ? { kind: 'focus', slot: entry.slot } : { kind: 'sport' };
+      source = entry.kind === 'focus' ? { kind: 'focus', slot: entry.slot } : { kind: 'sport', ...(Object.hasOwn(entry,'mergeTarget')?{mergeTarget:entry.mergeTarget}:{}) };
       if (!archivePurchaseAllowed({ ...s, cleared, draft: null, archive: replay }, entry.tier, source, replay.revision)) return false;
     }
     seq = entry.seq;

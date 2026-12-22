@@ -8,6 +8,8 @@ const exactlyOn = (q:URLSearchParams,k:string) => q.getAll(k).length===1 && q.ge
 const localPlaytest = (path:string,host:string) => path==='/playtest' && ['127.0.0.1','localhost','[::1]'].includes(host);
 const techniqueRequirements = ['closedAlpha1','career8','world7','staminaCareer1','careerMastery1','techniqueMastery1'];
 export const UNIFIED_A633_FLAG = 'unifiedA6331';
+export const DUPLICATE_FOCUS_FLAG='duplicateFocus1';
+export const DUPLICATE_FOCUS_DB_SUFFIX='_duplicate_focus_test_v1';
 export const ASSISTED_MANUAL_FLAG='assistedManual1';
 export const ASSISTED_MANUAL_DB_SUFFIX='_assisted_manual_test_v1';
 const incompatible = ['flatDrive1','elementTraining1','dualStamina1'];
@@ -21,10 +23,15 @@ export function unifiedAlphaEnabled(path:string,host:string,q:URLSearchParams):b
       ![UNIFIED_A633_FLAG,'a633Career1','inc2ladder','athletePlan1','liveChangeover1','racketChoice1'].some(k=>q.has(k))) &&
     (!q.has(ECONOMY_CHALLENGER_FLAG) || exactlyOn(q,ECONOMY_PILOT_FLAG) && exactlyOn(q,ECONOMY_CHALLENGER_FLAG)) &&
     (!q.has(INCREMENTAL3_FLAG) || exactlyOn(q,ECONOMY_PILOT_FLAG) && exactlyOn(q,INCREMENTAL3_FLAG) && !q.has(ECONOMY_CHALLENGER_FLAG)) &&
+    (!q.has(DUPLICATE_FOCUS_FLAG) || exactlyOn(q,DUPLICATE_FOCUS_FLAG)&&exactlyOn(q,INCREMENTAL3_FLAG)&&!q.has(ASSISTED_MANUAL_FLAG)) &&
     (!q.has(ASSISTED_MANUAL_FLAG) || exactlyOn(q,ASSISTED_MANUAL_FLAG) &&
       ![UNIFIED_A633_FLAG,'a633Career1',ECONOMY_PILOT_FLAG,ECONOMY_CHALLENGER_FLAG,INCREMENTAL3_FLAG,'liveChangeover1','racketChoice1','athletePlan1','inc2ladder'].some(k=>q.has(k))) &&
     incompatible.every(k=>!q.has(k)) &&
     (!q.has(UNIFIED_A633_FLAG) && !q.has('a633Career1') || exactlyOn(q,UNIFIED_A633_FLAG) && exactlyOn(q,'a633Career1')) && q.getAll('inc2eco').length===1 && q.get('inc2eco')==='v2';
+}
+
+export function duplicateFocusEnabled(path:string,host:string,q:URLSearchParams):boolean {
+  return exactlyOn(q,DUPLICATE_FOCUS_FLAG)&&unifiedAlphaEnabled(path,host,q);
 }
 
 export function assistedManualTransitionEnabled(path:string,host:string,q:URLSearchParams):boolean {

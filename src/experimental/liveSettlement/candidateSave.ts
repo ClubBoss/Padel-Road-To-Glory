@@ -94,6 +94,7 @@ export interface CandidateSave {
   /** Isolated combined sporting-law profile; never added to historical saves. */
   unifiedA633V1?: 1;
   economyPilotV1?: 1;
+  duplicateFocusV1?: 1;
   crownSeries?: CrownSeries;
   crownMastery?: CrownMastery;
   rpg?: RpgState;
@@ -416,8 +417,10 @@ export function hasRawEconomyPilot(raw:string):boolean {
   return [p,p?.interrupted,p?.interrupted?.checkpoint,p?.interrupted?.finished,p?.interrupted?.finished?.setup,p?.result,p?.result?.record,p?.result?.record?.setup]
     .some(hasEconomyPilotMark) || [rawPayload(p?.delta)?.archive,rawPayload(p?.result?.preparation)?.archive].some(reservedArchive) || pilotInc(p?.inc);
 }
-export function rawBindsEconomyPilot(raw:string,pilot:EconomyProfile):boolean {
+export function rawBindsEconomyPilot(raw:string,pilot:EconomyProfile,duplicateFocus=false):boolean {
   const p=rawPayload(raw);
+  const marker=(a:unknown)=>duplicateFocus ? !!a&&typeof a==='object'&&(a as {duplicateFocusV1?:unknown}).duplicateFocusV1===1 : !a||typeof a!=='object'||!Object.hasOwn(a,'duplicateFocusV1');
+  if(!marker(p)||!marker(rawPayload(p?.delta)?.archive)||p?.result?.source==='live'&&!marker(rawPayload(p.result.preparation)?.archive)||duplicateFocus&&pilot!=='rpg3')return false;
   if (!pilot) return !hasRawEconomyPilot(raw);
   // The challenger is a separate profile: its own Home config and pin, and the challenger mark on every archive.
   const configId=pilot==='rpg3'?INCREMENTAL3_CONFIG_ID:pilot==='challenger'?ECONOMY_CHALLENGER_CONFIG_ID:ECONOMY_PILOT_CONFIG_ID;
@@ -429,12 +432,12 @@ export function rawBindsEconomyPilot(raw:string,pilot:EconomyProfile):boolean {
   return p?.result?.source!=='live' || archiveBound(rawPayload(p.result.preparation)?.archive,pilot) && bindsEconomyPilotMark(p.result.record?.setup,true);
 }
 export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCrownMastery = false, allowA633Career = false,
-  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2|3=false, allowEconomyPilot:EconomyProfile=false): CandidateSave | null {
+  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2|3=false, allowEconomyPilot:EconomyProfile=false,duplicateFocus=false): CandidateSave | null {
   try {
     const { payload, checksum } = JSON.parse(raw);
     if (typeof payload !== 'string' || computeChecksum(payload) !== checksum) return null;
     const parsed = JSON.parse(payload);
-    if (!rawBindsEconomyPilot(raw,allowEconomyPilot) ||
+    if (!rawBindsEconomyPilot(raw,allowEconomyPilot,duplicateFocus) ||
         allowEconomyPilot && (allowDevelopment!==3 || allowA633Career || !allowEquipmentMastery || !allowOutfitStyles ||
           !allowOutfitPacing || !allowTechniqueMastery || !allowStaminaCareer || !allowCrownMastery || allowFlatDrive)) return null;
     const misplacedA633 = [parsed, parsed?.interrupted, parsed?.interrupted?.checkpoint, parsed?.interrupted?.finished,
