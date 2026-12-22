@@ -25,7 +25,7 @@ export function homePlateFinish(tier:number) { return FINISHES[tier as keyof typ
  * Cosmetic interior design only: a coaching board, framed view, storage wall or
  * estate panel is not a new item, championship, trainer entitlement or action.
  * Absolute and pointer-transparent, so the same portrait and touch controls stay usable. */
-export function HomeEvolutionDetails({tier}:{tier:number}) {
+export function HomeEvolutionDetails({tier,legacyWings}:{tier:number;legacyWings?:number}) {
   const f=FINISHES[tier as keyof typeof FINISHES];
   if(!f)return null;
   return <svg viewBox="0 0 500 500" aria-hidden="true" focusable="false" data-testid="alpha-home-evolution-art" data-home-decor={APPEARANCES[tier]}
@@ -48,7 +48,16 @@ export function HomeEvolutionDetails({tier}:{tier:number}) {
       {tier===4 && <g stroke="#eadfba" fill="none" strokeWidth="1.3"><rect x="14" y="13" width="66" height="40"/><path d="M47 13V53M23 13V53M70 13V53M23 33H70"/><path d="M30 23q13 0 14 8m-4-3 4 3-4 3M65 43q-10 0-14-6m4 1-4-1 1 4" stroke="#efb277"/><circle cx="30" cy="23" r="2" fill="#efb277"/><circle cx="65" cy="43" r="2" fill="#efb277"/></g>}
       {tier===5 && <g><rect x="9" y="9" width="76" height="49" fill="#c5dfd2"/><path d="M9 34 26 19 40 31 54 15 85 37V58H9Z" fill="#668e81"/><path d="M9 40 28 31 46 40 67 32 85 41V58H9Z" fill="#317f85"/><path d="M9 47q17-6 33 0t43 0v11H9Z" fill="#e5d7a9"/><circle cx="66" cy="19" r="6" fill="#f9dc91"/></g>}
       {tier===6 && <g stroke="#abc4c0" fill="none"><path d="M12 16H82M12 46H82" strokeWidth="2"/><path d="M33 16V46M62 16V46" strokeWidth="1.5"/>{[21,47,72].map((x,i)=><g key={x} stroke={['#b4bfc5','#d8ac78','#87b3b3'][i]} strokeWidth="2.5"><circle cx={x} cy="27" r="7"/><path d={`M${x} 34v10`} strokeLinecap="round"/></g>)}<path d="M16 52H78" strokeWidth="4" stroke="#b79d79"/></g>}
-      {tier===7 && <g stroke="#d9ba79" fill="none"><rect x="10" y="10" width="74" height="48"/><path d="M15 36 47 15 79 36 47 54Z" strokeWidth="2"/><path d="M24 36 47 21 70 36 47 49Z"/><circle cx="47" cy="36" r="7"/><path d="M47 14V58M10 36H84" opacity=".5"/></g>}
+      {tier===7 && <g stroke="#d9ba79" fill="none"><rect x="10" y="10" width="74" height="48"/><path d="M15 36 47 15 79 36 47 54Z" strokeWidth="2"/><path d="M24 36 47 21 70 36 47 49Z"/><circle cx="47" cy="36" r="7"/><path d="M47 14V58M10 36H84" opacity=".5"/>
+        {/* The existing estate wall panel becomes its permanent wing insignia display.
+            Exact committed Wing count only: never show an unpurchased plaque. */}
+        {legacyWings!==undefined && Number.isInteger(legacyWings) && legacyWings>=1 && legacyWings<=2 && Array.from({length:legacyWings},(_,i)=>
+          <g key={i} data-testid="alpha-home-legacy-wing" data-wing={i+1} transform={`translate(${i===0?14:59} 18)`}>
+            <rect width="21" height="33" rx="2" fill="#d9ba79" stroke="#fff1bf" strokeWidth="1.5"/>
+            <path d="M3 7 10.5 3 18 7V22L10.5 28 3 22Z" fill="#423f38" stroke="#795a3b"/>
+            <text x="10.5" y="18" textAnchor="middle" stroke="none" fill="#fff1bf" fontSize="11" fontWeight="bold">{i===0?'I':'II'}</text>
+          </g>)}
+      </g>}
       <path d="M0 2H94V66" fill="none" stroke="#fff5d3" opacity=".56"/>
     </g>
     {/* Small fitted light on the upper wall distinguishes the later homes without

@@ -20,9 +20,9 @@ const location={pathname:'/playtest',hostname:'127.0.0.1',search};
 const noop=()=>undefined;
 const origin=1796800400000;
 const base=enableExpandedLedgerOnFreshDelta(createArchiveCareer(origin,'sport-stable'));
-const render=(tier:number,ru:boolean,state=base)=>renderToStaticMarkup(<WaveX2Home state={state} playtest living clubhouse premium2 ru={ru} t={(en,translated)=>ru?translated:en}
+const render=(tier:number,ru:boolean,state=base,legacyWings?:number)=>renderToStaticMarkup(<WaveX2Home state={state} playtest living clubhouse premium2 ru={ru} t={(en,translated)=>ru?translated:en}
   disabled={false} busyPlay={false} onPlay={noop} onOpenMatchday={noop} onOpenWardrobe={noop} onOpenTraining={noop}
-  onUpgradeHome={noop} onCollect={noop} incremental={{tier,tiers:8,panel:<div data-testid="paid-home-panel"/>}}/>);
+  onUpgradeHome={noop} onCollect={noop} incremental={{tier,tiers:8,legacyWings,panel:<div data-testid="paid-home-panel"/>}}/>);
 
 it('shows eight distinct earned-tier presentation projections without adding interactive furniture or touching legacy homes',()=>{
   expect(unifiedAlphaEnabled(location.pathname,location.hostname,new URLSearchParams(search))).toBe(true);
@@ -82,5 +82,17 @@ it('renders a genuinely paid first home transition using ordinary match and spon
     expect(render(host.inc!.tier,false,host.delta)).toContain('data-home-appearance="shared-flat"');
     expect(render(host.inc!.tier,true,host.delta)).toContain('Комната с соседом');
     expect(JSON.stringify(host)).toBe(snapshot);
+  }finally{vi.unstubAllGlobals();}
+});
+
+it('shows persistent estate Wing insignia only for the validated RPG3 profile and exact earned wing count',()=>{
+  vi.stubGlobal('window',{location:{...location,search:search+'&premiumEconomyTest1=1&rpgIncremental3=1'}});
+  const rpg3={...base,archive:{...base.archive!,economyPilotV1:1 as const,incremental3V1:1 as const}};
+  try{
+    expect(render(7,false,rpg3,0)).not.toContain('data-testid="alpha-home-legacy-wing"');
+    expect(render(7,false,rpg3,1).match(/data-testid="alpha-home-legacy-wing"/g)).toHaveLength(1);
+    expect(render(7,true,rpg3,2).match(/data-testid="alpha-home-legacy-wing"/g)).toHaveLength(2);
+    expect(render(6,false,rpg3,2)).not.toContain('data-testid="alpha-home-legacy-wing"');
+    expect(render(7,false,base,2)).not.toContain('data-testid="alpha-home-legacy-wing"');
   }finally{vi.unstubAllGlobals();}
 });
