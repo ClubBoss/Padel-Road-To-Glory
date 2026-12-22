@@ -479,7 +479,7 @@ export class CandidateCareer {
     Promise<{ status: 'applied'; snapshot: CandidateSnapshot } | { status: Exclude<CandidateWrite, 'applied'> }> {
     if (!bindsAthleteDevelopment(snapshot.save.rpg,this.developmentPilot) || !bindsEconomyPilotMark(snapshot.save,this.economyPilot) ||
       !rawBindsEconomyPilot(snapshot.row.payload,this.economyPilot)) return {status:'rejected'};
-    {
+    if (this.developmentPilot || this.techniqueMasteryPilot || this.economyPilot) {
       const stored = await this.authority.read(CANDIDATE_SLOT).catch(()=>undefined);
       if (!stored) return {status:'unavailable'};
       if (stored.rev!==snapshot.row.rev || stored.payload!==snapshot.row.payload) return {status:'stale'};
@@ -525,6 +525,13 @@ export class CandidateCareer {
       if (proof === null) return { status: 'rejected' };
       const payload = encodeCandidate(save);
       if (!rawBindsEconomyPilot(payload,this.economyPilot)) return {status:'rejected'};
+      // Preserve historical rejection semantics for forbidden overlapping terminal
+      // actions; perform the new cross-profile storage fence only for valid writes.
+      if (!this.developmentPilot && !this.techniqueMasteryPilot && !this.economyPilot) {
+        const stored = await this.authority.read(CANDIDATE_SLOT);
+        if (!stored) return {status:'unavailable'};
+        if (!rawBindsEconomyPilot(stored.payload,false)) return {status:'rejected'};
+      }
       const result = await this.authority.commit(CANDIDATE_SLOT, snapshot.row.rev, payload);
       if (result.ok && proof && !proof.committed) this.replayCursor = { row: { ...snapshot.row, rev: result.rev, payload }, recorder: proof.recorder };
       return result.ok ? {
