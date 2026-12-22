@@ -123,3 +123,12 @@ it('only offers explicit following of the clean-sweep goal when the career suppo
   expect(renderToStaticMarkup(<SeasonCard state={base} ru={false} t={(en) => en}
     onPreparePair={noop} />)).not.toContain('lw-follow-sweep');
 });
+
+it('reports genuinely lopsided head-to-heads as dominance only in the RPG3 presentation',()=>{
+  const archive={...base.archive!,incremental3V1:1 as const,economyPilotV1:1 as const};
+  const name='Mia & Leo',lead={[name]:{played:300,won:296}},trail={[name]:{played:300,won:4}};
+  expect(rivalBond(make({archive},lead),name,false)?.label).toBe('You dominate this pairing');
+  expect(rivalBond(make({archive},trail),name,true)?.label).toBe('Они доминируют в этой паре');
+  expect(rivalBond(make({},lead),name,false)?.label).toBe('A real rivalry');
+  expect(rivalBond(make({archive},{[name]:{played:10,won:6}}),name,false)?.label).toBe('A real rivalry');
+});

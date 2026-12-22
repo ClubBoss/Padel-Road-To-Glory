@@ -13,7 +13,9 @@ export function EquipmentMasteryPanel({archive,ru}:{archive:ArchiveProgress;ru:b
     <summary>{archive.incremental3V1===1?t('Equipment Mastery · Merge','Мастерство экипировки · слияние'):t('Equipment Mastery (local test)','Мастерство экипировки (локальная проба)')}</summary>
     <p>{t('Each chest grants one item and Cash, with a chance of PP. An exact duplicate automatically upgrades that item over time. Past Cash payouts do not become copies.',
       'В каждом кейсе один предмет и деньги, иногда PP. Точный дубликат автоматически развивает этот предмет. Уже выплаченные деньги не превращаются в копии.')}</p>
-    <p>{t('Bonuses apply to worn items in ordinary Live only. No full-set bonus.','Улучшения действуют только на надетые вещи в обычном Live. Бонуса за полный комплект нет.')}</p>
+    <p>{archive.outfitStyles===1
+      ? t('Merge bonuses apply to worn items in ordinary Live only. Four-piece outfit bonuses are separate.', 'Улучшения действуют только на надетые вещи в обычном Live. Бонусы комплекта из четырёх вещей учитываются отдельно.')
+      : t('Bonuses apply to worn items in ordinary Live only. No full-set bonus.','Улучшения действуют только на надетые вещи в обычном Live. Бонуса за полный комплект нет.')}</p>
     <p data-testid="equipment-mastery-total">{t('Total worn Merge bonus after rounding: ','Всего от улучшений надетых вещей после округления: ')}
       {(Object.keys(wornTotal) as (keyof typeof wornTotal)[]).filter(axis=>wornTotal[axis]>0).map(axis=>axes[axis]+' +'+(wornTotal[axis]/100).toLocaleString(ru?'ru-RU':'en-US')).join(' · ') || t('none','нет')}</p>
     <ul>{archive.owned.map(id=>{

@@ -33,13 +33,13 @@ The medians below come from the existing stage-4 and challenger evidence (`rpg-i
 
 | Sets · habit | Ordinary | Pilot | Challenger | 3.0, share .6 | 3.0, share 1 |
 |---|---|---|---|---|---|
-| 100 · active | Home 1 · $2.1k · $60/h | Home 3 · $2.7k · $204/h | Home 3 · $2.7k · $60/h | Home 3 · $2.7k | Home 4 · $63 |
-| 300 · active | Home 2 · $12.6k | Home 5 · $14.3k · $276/h | Home 5 · $13.5k | Home 5 · $13.5k | Home 6 · $177 |
-| 600 · returning | Home 3 · $79k | Home 7 · $97k · $276/h | Home 7 · $82k | Home 7 · $82k | Home 8 · $604 |
+| 100 · active | Home 1 · $2.1k · $60/h | Home 3 · $2.7k · $132/h | Home 3 · $2.7k · $60/h | Home 3 · $2.7k | Home 4 · $63 |
+| 300 · active | Home 2 · $12.6k | Home 5 · $14.3k · $168/h | Home 5 · $13.5k | Home 5 · $13.5k | Home 6 · $177 |
+| 600 · returning | Home 3 · $79k | Home 7 · $97k · $168/h | Home 7 · $82k | Home 7 · $82k | Home 8 · $604 |
 | 1000 · returning | – | – | Home 8 · $193k | Home 8 · $193k | Home 8 · $11.8k |
 
 What this shows:
-1. Ordinary stalls at Home 2–3 and builds up unspent Cash. Every TEST profile fixes the pace of the homes. The pilot does it with a sponsor bonus (3–4× sponsor). The challenger and 3.0 do it without one, at the original rates.
+1. Ordinary stalls at Home 2–3 and builds up unspent Cash. Every TEST profile fixes the pace of the homes. The pilot does it with a sponsor bonus (2.2–2.8× sponsor in these checkpoints). The challenger and 3.0 do it without one, at the original rates.
 2. Without a late sink, Cash still accumulates, reaching $63k–$193k by set 1000. 3.0's Peak Mastery and Legacy Wings turn that Cash into visible Home progress. When the player funds evenly (share 1), Cash stays below about $12k at 1000 sets. No stat inflation is involved: the stat authority and cap are untouched.
 3. Collection: the 3.0 collector policy, with lawful past-series cases, raises owned gear from 32 to about 60 models and completes 4/4 Basic collections (ceadd3f5). Tier 4 and Legendaries drop slightly, which is a real choice for the player.
 
