@@ -791,7 +791,7 @@ export function WaveX2CareerView({
     onPlay={keyboard=>{if(cupActive)void playCompetition(rankedCup,cupActive.ordinal,cupActive.playerLegs.length as 0|1,keyboard);}}
     onAbandon={async keyboard=>{if(!cupActive||!rankedCup.canAbandon||competitionDisabled)return;
       if(await rankedCup.abandon(cupActive.ordinal))goFromControl('home',keyboard);}}/>:undefined;
-  const competitionCards=()=>cupActive?cupCard():rankedActive?rankedCard():<>{rankedWorldContext?.actualCompetitionWorld&&<ActualWorldRankCard view={rankedWorldContext.actualRank} you={athleteName.value||t('You','Вы')} t={t}/>} {rankedCard()}{cupCard()}</>;
+  const competitionCards=()=>cupActive?cupCard():rankedActive?rankedCard():<>{rankedWorldContext?.actualCompetitionWorld&&<ActualWorldRankCard view={rankedWorldContext.actualRank} you={athleteName.value||t('You','Вы')} t={t} kit={rankedWorldContext.kit} onGear={keyboard=>goFromControl('athlete',keyboard,'equipment')}/>} {rankedCard()}{cupCard()}</>;
   const rankedCupResult=Boolean(rankedCup&&liveRecord?.setup.rankedCupEventV1&&liveRecord.setup.seq===state.matchSeq);
   const rankedMiniResult=Boolean(rankedCompetition&&liveRecord?.setup.rankedEventV1&&liveRecord.setup.seq===state.matchSeq);
   const rankedResult=rankedCupResult||rankedMiniResult;
