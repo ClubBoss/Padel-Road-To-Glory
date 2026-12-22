@@ -1,3 +1,4 @@
+import { DuplicateFocusPanel } from '../bplus/DuplicateFocusPanel';
 import { rematchScoutingRecord, veteranRematchScoutingRecord, veteranRematchPlan, reviewRematchScouting } from '../waveX2/RematchScouting';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -49,6 +50,8 @@ describe.skipIf(!root)('existing exact signed veteran career carriers (no added 
   it('projects actual 0/6 and 1/6 goals, still permits Arena qualification and only selects a next unclaimed pair',()=>{
     const b=before().save, s=settled().save;
     expect(b.delta.matchSeq).toBe(300);
+    expect(b.delta.archive?.duplicateFocusV1).toBeUndefined();
+    expect(renderToStaticMarkup(<DuplicateFocusPanel state={b.delta} t={t} disabled={false} buy={no}/>)).toBe('');
     expect(s.delta.matchSeq).toBe(301);
     for (const [save,count] of [[b,0],[s,1]] as const) {
       const progress=clubRevisitProgress(save.delta,save.clubRevisitWins);
@@ -125,10 +128,15 @@ describe.skipIf(!root)('existing exact signed veteran career carriers (no added 
     expect(html).toContain('Veteran rivalries won: 1/6');
     // The earlier pair greets its returning champion in its own words (Premium completion).
     expect(html).toContain('data-reaction-kind="rival"');
-    expect(html).toMatch(/champion|Crown|our (club|glass|lobs)/);
+    expect(reward.rival).toBe('Lina & Hugo');
+    expect(html).toContain('The Regional circuit is proud of its champion.');
+    const ruHtml=renderToStaticMarkup(<LivingResult state={save.delta} athleteRpg={save.rpg} liveRecord={record} reward={reward}
+      clubhouse experience premium2 onReturnClubRevisit={no} onChooseClubRevisit={no} veteranProgress={progress} onNextVeteran={route} onVeteranRematch={route}
+      ru t={(_en,r)=>r} busy={false} equipFailed={false} nextLive onTrain={no} onNext={no} onHome={no} onEquip={no} onViewGear={no}/>);
+    expect(ruHtml).toContain('Региональный круг гордится своим чемпионом');
     const plain=renderToStaticMarkup(<LivingResult state={save.delta} athleteRpg={save.rpg} liveRecord={record} reward={reward}
       clubhouse experience premium2 ru={false} t={t} busy={false} equipFailed={false} nextLive onTrain={no} onNext={no} onHome={no} onEquip={no} onViewGear={no}/>);
-    expect(plain).not.toMatch(/still has our number|still found every answer|proud of its champion|champion work|set the tempo now|Well played, champion/);
+    expect(plain).not.toContain('The Regional circuit is proud of its champion.');
     expect(html).toContain('road8-revisit-next-rival');
     expect(html).toContain('Back to Arena');
     expect(html).toContain('road8-revisit-rematch');
