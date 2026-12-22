@@ -39,6 +39,17 @@ it('binds exact new Vision Long Term save and forbids a respec on fresh or histo
  }
 });
 
+async function settleRevisit(g:CandidateCareer,s:CandidateSnapshot){
+ expect(await g.write(s,{type:'prepare',args:[false,'balanced',undefined,false,'Mia & Leo'],postCrownLive:true,revisitClub:0})).toBe('applied');
+ const reserved=await g.open(BASE_SEED),setup=preparedLiveSetup(reserved.save.delta,reserved.save.rpg!)!;
+ const rec=new LiveMatchRecorder(setup,CONVERGENCE_SCALE);
+ while(!rec.finished){const p=rec.newPoint();while(!p.result&&rec.withinBudget(p))p.step(null);rec.complete(p);}
+ const signed=rec.build();expect(verifyLiveRecord(signed).ok).toBe(true);
+ expect(await g.write(reserved,{type:'checkpoint',checkpoint:rec.checkpoint(),finished:signed})).toBe('applied');
+ expect((await g.settle(signed,reserved.save.reservation!)).status).toBe('applied');
+ return g.open(BASE_SEED);
+}
+
 it('charges an exact earned Cash debit once after a real post-Crown settlement, preserves historical paid-receipt separation',async()=>{
  // Existing deterministic career simulator authenticates a chest-only progression fixture; no human/device claim.
  let raw='';
@@ -50,21 +61,22 @@ it('charges an exact earned Cash debit once after a real post-Crown settlement, 
  },[120],.15);
  expect(raw).toBeTruthy();
  const a=new MemoryAuthority(); await a.adopt(CANDIDATE_SLOT,raw);
- const g=make(a),snap=await g.open(BASE_SEED);
- const first=await g.writeSnapshot(snap,action(snap));
+ const g=make(a),crowned=await g.open(BASE_SEED);
+ const witnessed=await settleRevisit(g,crowned);
+ expect(techniqueAccessV1(witnessed.save.rpg!,'flat_drive')).toBe(true);
+ const learned=await g.writeSnapshot(witnessed,{type:'learn-technique-v1',id:'flat_drive'});
+ expect(learned.status).toBe('applied');
+ if(learned.status!=='applied')return;
+ const snap=learned.snapshot;
+ const first=await g.writeSnapshot(snap,{...action(snap),after:{...snap.save.rpg!.ranks,power:0}});
  expect(first.status).toBe('applied');
  if(first.status!=='applied')return;
  expect(first.snapshot.save.delta.athlete.economy.cashCents).toBe(snap.save.delta.athlete.economy.cashCents);
  expect(await g.write(first.snapshot,action(first.snapshot))).toBe('rejected');
  expect(await g.write(first.snapshot,{...action(first.snapshot),type:'specialization-rebuild-v1'})).toBe('rejected');
- expect(await g.write(first.snapshot,{type:'prepare',args:[false,'balanced',undefined,false,'Mia & Leo'],postCrownLive:true,revisitClub:0})).toBe('applied');
- const reserved=await g.open(BASE_SEED),setup=preparedLiveSetup(reserved.save.delta,reserved.save.rpg!)!;
- const rec=new LiveMatchRecorder(setup,CONVERGENCE_SCALE);
- while(!rec.finished){const p=rec.newPoint();while(!p.result&&rec.withinBudget(p))p.step(null);rec.complete(p);}
- const signed=rec.build();expect(verifyLiveRecord(signed).ok).toBe(true);
- expect(await g.write(reserved,{type:'checkpoint',checkpoint:rec.checkpoint(),finished:signed})).toBe('applied');
- expect((await g.settle(signed,reserved.save.reservation!)).status).toBe('applied');
- const after=await g.open(BASE_SEED),price=respecPriceCents(after.save.rpg!);
+ expect(techniqueLearnedV1(first.snapshot.save.rpg!,'flat_drive')).toBe(true);
+ expect(techniqueAccessV1(first.snapshot.save.rpg!,'flat_drive')).toBe(false);
+ const after=await settleRevisit(g,first.snapshot),price=respecPriceCents(after.save.rpg!);
  expect(price).toBeGreaterThan(0);
  expect(after.save.delta.athlete.economy.cashCents).toBeGreaterThan(price);
  expect(await g.write(after,action(after,price-1))).toBe('rejected');
@@ -73,6 +85,9 @@ it('charges an exact earned Cash debit once after a real post-Crown settlement, 
  expect(paid.map(x=>x.status).sort()).toEqual(["applied","stale"]);
  const reloaded=await make(a).open(BASE_SEED),r=reloaded.save.rpg!;
  expect(r.rebuildReceiptV1?.paidCents).toBe(price);
+ expect(r.rebuildReceiptV1?.retainedProofs?.flat_drive).toEqual(snap.save.rpg!.ranks);
+ expect(techniqueLearnedV1(r,'flat_drive')).toBe(true);
+ expect(techniqueAccessV1(r,'flat_drive')).toBe(false);
  expect(reloaded.save.delta.athlete.economy.cashCents).toBe(after.save.delta.athlete.economy.cashCents-price);
  expect(reloaded.save.delta.athlete.economy.lifetimeSpentCents).toBe(after.save.delta.athlete.economy.lifetimeSpentCents+price);
  expect(validRpg(r)).toBe(false);
@@ -83,6 +98,16 @@ it('charges an exact earned Cash debit once after a real post-Crown settlement, 
  const {visionLongTermV1:_,...historical}=reloaded.save;
  const bad=new MemoryAuthority();await bad.adopt(CANDIDATE_SLOT,encodeCandidate(historical));
  await expect(make(bad,false).open(BASE_SEED)).rejects.toThrow();
+ const settled=await settleRevisit(g,reloaded),fresh=await make(a).open(BASE_SEED);
+ expect(fresh.save.delta.matchSeq).toBe(reloaded.save.delta.matchSeq+1);
+ expect(fresh.save.rpg!.rebuildReceiptV1).toEqual(r.rebuildReceiptV1);
+ expect(fresh.save.result?.source).toBe('live');
+ if(fresh.save.result?.source!=='live')throw new Error('Missing frozen preparation');
+ expect(fresh.save.result.preparationRpg?.rebuildReceiptV1).toEqual(r.rebuildReceiptV1);
+ expect(validRpg(fresh.save.result.preparationRpg,true)).toBe(true);
+ expect(validRpg(fresh.save.result.preparationRpg)).toBe(false);
+ expect(fresh.save.result.record.matchId).toBe(settled.save.result?.source==='live'?settled.save.result.record.matchId:undefined);
+ expect(techniqueEquippedV1(fresh.save.rpg!,'flat_drive')).toBe(false);
 },300_000);
 
 
