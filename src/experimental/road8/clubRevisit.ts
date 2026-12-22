@@ -1,3 +1,4 @@
+import type { MatchPlan } from '../../core/match/rallyTrace';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import type { DeltaState } from '../w19/deltaEngine';
 import type { PrimaryAxes } from '../../core/types';
@@ -38,6 +39,13 @@ export function eligibleClubRevisitPairs(s:DeltaState) {
 }
 export function canPrepareClubRevisit(s:DeltaState,club:number,rival:string|undefined) {
   return eligibleClubRevisitPairs(s).some(p=>p.club===club&&p.rival===rival);
+}
+/** Transient presentation target. Equipment/technique revisions may change,
+ * but a new athlete, played set, reserved match or illegal rival invalidates it. */
+export type VeteranPreparationPick = Readonly<{club:number;rival:string;career:number;seq:number;plan:MatchPlan;side?:'left'|'right'}>;
+export function validVeteranPreparation(s:DeltaState,pick:VeteranPreparationPick|undefined) {
+  return pick && pick.career===s.athlete.createdAtMs && pick.seq===s.matchSeq &&
+    canPrepareClubRevisit(s,pick.club,pick.rival) ? pick : undefined;
 }
 /** Never broadens the legacy identity helper. A separate frozen marker is mandatory. */
 export function admittedClubOrdinaryPair(value:{frontierIndex:number;rivalName:string;clubRevisitV1?:ClubRevisitV1;champion?:boolean;bo3Leg?:unknown}) {

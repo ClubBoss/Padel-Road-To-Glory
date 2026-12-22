@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { expect, it, describe, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { clubRevisitProgress, clubRevisitResultProgress, nextClubRevisit } from './clubRevisit';
+import { clubRevisitProgress, clubRevisitResultProgress, nextClubRevisit, validVeteranPreparation, type VeteranPreparationPick } from './clubRevisit';
 import { decodeCandidate } from '../liveSettlement/candidateSave';
 import { careerHorizon } from '../waveX2/careerHorizonPlan';
 import { CareerHorizonCard } from '../waveX2/CareerHorizonCard';
@@ -64,6 +64,18 @@ describe.skipIf(!root)('existing exact signed veteran career carriers (no added 
       expect(route).not.toHaveBeenCalled();
       expect(careerHorizon(save.delta,save.rpg,undefined)).not.toContainEqual(expect.objectContaining({id:'veteran-rivalry'}));
     }
+  });
+
+  it('keeps the exact selected veteran plan and side across legal equipment review, invalidates stale context',()=>{
+    const b=before().save;
+    const rival=nextClubRevisit(clubRevisitProgress(b.delta,b.clubRevisitWins))!;
+    const pick:VeteranPreparationPick={club:rival.club,rival:rival.rival,career:b.delta.athlete.createdAtMs,seq:b.delta.matchSeq,plan:'patient_defense',side:'left'};
+    expect(validVeteranPreparation(b.delta,pick)).toEqual(pick);
+    const archive=b.delta.archive!;
+    expect(validVeteranPreparation({...b.delta,archive:{...archive,equipped:{...archive.equipped,racket:'2:racket:common'},revision:archive.revision+1}},pick)).toEqual(pick);
+    expect(validVeteranPreparation({...b.delta,matchSeq:b.delta.matchSeq+1},pick)).toBeUndefined();
+    expect(validVeteranPreparation(b.delta,{...pick,career:pick.career+1})).toBeUndefined();
+    expect(validVeteranPreparation(b.delta,{...pick,club:FRONTIERS.length-1})).toBeUndefined();
   });
 
   it('shows actual signed Result progress with next distinct rival and Back to Arena; rejects stale, unsigned or mismatched projections',()=>{

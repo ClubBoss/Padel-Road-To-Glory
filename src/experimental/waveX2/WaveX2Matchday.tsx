@@ -152,7 +152,8 @@ export function WaveX2Matchday({
 }: {
   clubRevisitPicker?: ReactNode;
   clubRevisitSelection?: {club:number;rival:string;plan:MatchPlan;side?:'left'|'right';
-    onPlan:(plan:MatchPlan)=>void;onSide:(side:'left'|'right'|undefined)=>void;onBack:()=>void;onPlay:()=>void};
+    onPlan:(plan:MatchPlan)=>void;onSide:(side:'left'|'right'|undefined)=>void;onBack:()=>void;onPlay:()=>void;
+    onReviewGear?:(keyboard:boolean)=>void;onReviewTechniques?:(keyboard:boolean)=>void};
   integratedSporting?: boolean;
   ordinaryRacketTuning?: LiveRacketVariantV1;
   isX3?: boolean;
@@ -719,6 +720,15 @@ export function WaveX2Matchday({
             {side==='left'?t('Left','Слева'):t('Right','Справа')}</button>)}
         </div>
       </section>}
+      {matchdayKit && <div data-testid="wx-matchday-kit"><MatchdayKitFittingScope value={{}}>{matchdayKit}</MatchdayKitFittingScope></div>}
+      {(selectedVeteran.onReviewGear || selectedVeteran.onReviewTechniques) && <div className="x2-pick">
+        {selectedVeteran.onReviewGear && <button type="button" className="x2-btn is-quiet" style={{minHeight:44}}
+          disabled={blocked} data-testid="road8-revisit-review-gear" onClick={event=>selectedVeteran.onReviewGear!(event.detail===0)}>
+          {t('Review equipped gear','Проверить экипировку')}</button>}
+        {selectedVeteran.onReviewTechniques && <button type="button" className="x2-btn is-quiet" style={{minHeight:44}}
+          disabled={blocked} data-testid="road8-revisit-review-techniques" onClick={event=>selectedVeteran.onReviewTechniques!(event.detail===0)}>
+          {t('Review equipped techniques','Проверить оснащённые приёмы')}</button>}
+      </div>}
       <div className="x2-dock-action living-live-launch" data-testid="wx-play-actions">
         <p className="x2-small" data-testid="road8-revisit-preparation" aria-live="polite">
           {PLAN_LABELS[lang][selectedVeteran.plan]} · {selectedVeteran.side==='left'?t('Receive left','Приём слева'):

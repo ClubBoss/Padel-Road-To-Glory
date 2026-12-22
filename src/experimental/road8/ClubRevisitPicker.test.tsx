@@ -37,7 +37,8 @@ it('replaces Arena play surface with a single explicit veteran Live action and s
     clubhouse integratedSporting premiumProgram playtest living liveOnly disabled={false} pending={false} canPlayLive={false}
     formation={{side:'right',select:no}}
     clubRevisitSelection={selected?{club:1,rival:'Lina & Hugo',plan:'patient_defense',side:'left',
-      onPlan:no,onSide:no,onBack:no,onPlay:no}:undefined}
+      onPlan:no,onSide:no,onBack:no,onPlay:no,onReviewGear:no,onReviewTechniques:no}:undefined}
+    matchdayKit={selected?<span data-testid="existing-fit-witness">Existing owned fitting</span>:undefined}
     onSelectPlan={no} onPlay={no} onQuick={no} onStartLive={no} onCanonical={no}
     onDiscard={no} onRecover={no} onStartTour={no} onCancelTour={no}/>);
   const ordinary=render(false);
@@ -49,6 +50,11 @@ it('replaces Arena play surface with a single explicit veteran Live action and s
   expect(html).toContain('Regional Clay Circuit');
   expect(html).toContain('road8-back-to-arena');
   expect(html).toContain('Receive left');
+  expect(html).toContain('existing-fit-witness');
+  expect(html).toContain('road8-revisit-review-gear');
+  expect(html).toContain('road8-revisit-review-techniques');
+  expect(ordinary).not.toContain('road8-revisit-review-gear');
+  expect(render(true,true)).toContain('Проверить оснащённые приёмы');
   expect(html).not.toContain('wx-play-event');
   expect(html).not.toContain('wx-play-now');
   expect(html).not.toContain('wx-opponent-selector');
