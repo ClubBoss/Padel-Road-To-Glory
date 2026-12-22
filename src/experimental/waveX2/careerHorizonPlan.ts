@@ -7,7 +7,7 @@ import {
 } from '../../lib/legacies/progression';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { DELTA_ARENA_EVENTS, nextIncomeRate, type DeltaState } from '../w19/deltaEngine';
-import { ARENA_NAMES, titleProgress, venueName, type MatchChoice } from './waveX2Model';
+import { ARENA_NAMES, livingArenaAvailable, titleProgress, venueName, type MatchChoice } from './waveX2Model';
 import { legacyRecords, selectable } from './careerLegacy';
 
 /** Where a goal is advanced: an existing screen, never a new action. */
@@ -40,6 +40,7 @@ const dollars = (cents: number) => `$${Math.round(cents / 100).toLocaleString('e
  */
 export function careerHorizon(state: DeltaState, rpg: RpgState | undefined, inc: IncState | undefined): HorizonGoal[] {
   const goals: HorizonGoal[] = [];
+  const legacy = legacyRecords(state,rpg,inc);
   const crowned = state.cleared >= FRONTIERS.length;
   const milestones = inc ? uniqueMilestones(state) : state.cleared;
   const c = inc ? configOf(inc) : undefined;
@@ -78,20 +79,30 @@ export function careerHorizon(state: DeltaState, rpg: RpgState | undefined, inc:
       brings: sponsorLine(true, next ? [`opens ${venueName(next.name, false)}`, `открывает ${venueName(next.name, true)}`]
         : ['completes the Crown', 'завершает Корону']) });
   } else {
-    // After the Crown: the next named cup, preselected on Matchday when the existing selector allows it.
+    // After a title, settlement resets the existing ordinary-win counter.
+    // Do not send a player to a cup they cannot yet enter. Open Matchday
+    // without choosing a new pair, so their saved ordinary setup still applies.
     const medals = state.arenaMedals?.length ?? 0;
     const cupWithout = DELTA_ARENA_EVENTS.find(event => !state.arenaMedals?.includes(event));
     const cupUnmastered = DELTA_ARENA_EVENTS.find(event => !state.arenaMastery?.includes(event));
     const cup = (event: (typeof DELTA_ARENA_EVENTS)[number]): MatchChoice => ({ kind: 'cup', event });
-    if (cupWithout) goals.push({ id: `arena-medal-${cupWithout}`, term: 'season', route: 'career',
-      have: medals, need: DELTA_ARENA_EVENTS.length, ...(selectable(state, cup(cupWithout)) ? { choice: cup(cupWithout) } : {}),
-      title: [`Win the ${ARENA_NAMES.en[cupWithout]} (${medals}/3 Arena medals)`, `Выиграть: ${ARENA_NAMES.ru[cupWithout]} (медалей Арены ${medals}/3)`],
-      brings: fameNow !== undefined && fameNext !== undefined
-        ? [`first medal: fame ${mult(fameNow)} → ${mult(fameNext)}`, `первая медаль: известность ${mult(fameNow)} → ${mult(fameNext)}`] : undefined });
-    else if (cupUnmastered) {
+    const entry = livingArenaAvailable(state) && !state.tour?.active;
+    if ((cupWithout || cupUnmastered || legacy.some(record=>record.family==='tours')) && !state.draft && !state.tour?.active && !entry) {
+      const progress = titleProgress(state);
+      if (!progress.ready) goals.push({ id: 'arena-entry', term: 'season', route: 'match',
+        have: progress.wins, need: progress.needed,
+        title: [`Arena entry: ${progress.wins}/${progress.needed} ordinary set wins`,
+          `Допуск к Арене: ${progress.wins}/${progress.needed} побед в обычных сетах`] });
+    } else if (entry && cupWithout && selectable(state, cup(cupWithout))) {
+      goals.push({ id: `arena-medal-${cupWithout}`, term: 'season', route: 'career',
+        have: medals, need: DELTA_ARENA_EVENTS.length, choice: cup(cupWithout),
+        title: [`Win the ${ARENA_NAMES.en[cupWithout]} (${medals}/3 Arena medals)`, `Выиграть: ${ARENA_NAMES.ru[cupWithout]} (медалей Арены ${medals}/3)`],
+        brings: fameNow !== undefined && fameNext !== undefined
+          ? [`first medal: fame ${mult(fameNow)} → ${mult(fameNext)}`, `первая медаль: известность ${mult(fameNow)} → ${mult(fameNext)}`] : undefined });
+    } else if (entry && cupUnmastered && selectable(state, cup(cupUnmastered))) {
       const mastered = state.arenaMastery?.length ?? 0;
       goals.push({ id: `arena-mastery-${cupUnmastered}`, term: 'season', route: 'career',
-        have: mastered, need: DELTA_ARENA_EVENTS.length, ...(selectable(state, cup(cupUnmastered)) ? { choice: cup(cupUnmastered) } : {}),
+        have: mastered, need: DELTA_ARENA_EVENTS.length, choice: cup(cupUnmastered),
         title: [`Master the ${ARENA_NAMES.en[cupUnmastered]}: meet its objective (${mastered}/3)`, `Мастерство: ${ARENA_NAMES.ru[cupUnmastered]} — выполнить цель кубка (${mastered}/3)`],
         brings: ['a mastery star on your trophy shelf', 'звезда мастерства на полке трофеев'] });
     }
@@ -143,7 +154,8 @@ export function careerHorizon(state: DeltaState, rpg: RpgState | undefined, inc:
   if (!crowned) goals.push({ id: 'crown', term: 'career', route: 'career', have: state.cleared, need: FRONTIERS.length,
     title: ['The Crown: win all four club titles', 'Корона: все четыре титула клубов'] });
   // Legacy: records that keep a long career going after these goals (recognition only).
-  for (const record of legacyRecords(state, rpg, inc)) {
+  for (const record of legacy) {
+    if (record.family === 'tours' && (!livingArenaAvailable(state) || state.tour?.active)) continue;
     if (record.family === 'rank' && pointXp !== undefined && record.need <= pointXp) continue;
     goals.push({ id: `legacy-${record.id}`, term: 'legacy', route: record.route, have: record.have, need: record.need, title: record.title,
       ...(record.choice ? { choice: record.choice } : {}), ...(record.brings ? { brings: record.brings } : {}) });

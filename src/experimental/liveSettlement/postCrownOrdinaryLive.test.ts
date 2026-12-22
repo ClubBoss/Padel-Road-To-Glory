@@ -6,6 +6,7 @@ import { INTEGRATED_RPG_V4 } from '../livePractice/heroMasteryV1';
 import { CONVERGENCE_SCALE } from '../livePractice/sportingSetup';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { canPlayChampion, lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch, settleDeltaSportingScore } from '../w19/deltaEngine';
+import { careerHorizon } from '../waveX2/careerHorizonPlan';
 import { exactPostCrownLiveResult } from '../waveX2/rematchPreparation';
 import { matchIntent } from '../waveX2/waveX2Model';
 import { MemoryAuthority } from './authority';
@@ -54,6 +55,7 @@ const playPoint = (rec: LiveMatchRecorder) => {
 
 it('offers an explicit Live alternative beside named ordinary Quick after the fourth title only in the local integrated profile', () => {
   const state = fixture.delta;
+  expect(careerHorizon(state,fixture.rpg,undefined)[0]).toMatchObject({id:'arena-entry',route:'match',have:0,need:2});
   expect(matchIntent(state, ordinary(rival!))).toMatchObject({ live: false, ordinaryName: rival });
   expect(matchIntent(state, ordinary(rival!), true)).toMatchObject({ live: false, ordinaryName: rival, postCrownOrdinaryLive: true });
   expect(matchIntent(state, ordinary(other!), true)).toMatchObject({ ordinaryName: other, postCrownOrdinaryLive: true });
@@ -123,6 +125,7 @@ it('retains old ordinary Quick and Crown Series, and Live uses the same qualific
   expect(afterFirst.last?.match.opponentName).toBe(rival);
   expect(afterFirst.localWins).toBe(1);
   expect(canPlayChampion(afterFirst)).toBe(false);
+  expect(careerHorizon(afterFirst,firstQuick.save.rpg,undefined)[0]).toMatchObject({id:'arena-entry',route:'match',have:1,need:2});
   const legacy = await open(false);
   expect(await legacy.c.write(await legacy.c.open(), { ...prepare, args: [...prepare.args] })).toBe('rejected');
   const separate = await open(true, firstQuick.save);
@@ -137,6 +140,7 @@ it('retains old ordinary Quick and Crown Series, and Live uses the same qualific
   }
   expect(settled.localWins).toBe(2);
   expect(canPlayChampion(settled)).toBe(true);
+  expect(careerHorizon(settled,firstQuick.save.rpg,undefined)[0]).toMatchObject({id:'arena-medal-glass',choice:{kind:'cup',event:'glass'}});
   expect(canPlayChampion(settled)).toBe(canPlayChampion(canonical));
 
   expect(await c.write(await c.open(), { type: 'crown-series-start', first: other! })).toBe('applied');

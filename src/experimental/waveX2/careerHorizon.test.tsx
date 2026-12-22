@@ -61,13 +61,31 @@ describe('career horizon (read-only goals from saved records)', () => {
   });
 
   it('moves to Arena medals and mastery after the Crown, and drops finished goals', () => {
-    const crowned = { ...base(), wins: 30, cleared: FRONTIERS.length, titles: FRONTIERS.length };
+    const justCrowned = { ...base(), wins: 30, cleared: FRONTIERS.length, titles: FRONTIERS.length, localWins:0 };
+    for (const wins of [0,1]) {
+      const d={...justCrowned,localWins:wins};
+      const goals=careerHorizon(d,longRpg(400),inc(d));
+      expect(goals[0]).toMatchObject({id:'arena-entry',route:'match',have:wins,need:2});
+      expect(goals[0]?.choice).toBeUndefined();
+      expect(ids(goals)).not.toContain('arena-medal-glass');
+      const html=renderToStaticMarkup(<CareerHorizonCard goals={goals} routes={{match:noop,career:noop,choose:noop}} t={t} ru={false}/>);
+      expect(html).toContain('data-testid="career-horizon-go-arena-entry"');
+      expect(html).not.toContain('data-testid="career-horizon-go-arena-medal-glass"');
+      const ru=renderToStaticMarkup(<ReturnSummaryCard awayMs={RETURN_AWAY_MS} lines={[]} collectable={0} next={goals[0]} onNext={noop} onClose={noop} t={(_e,r)=>r} ru />);
+      expect(ru).toContain('К матчу');
+      expect(ru).toContain(`Допуск к Арене: ${wins}/2 побед в обычных сетах`);
+    }
+    const crowned={...justCrowned,localWins:2};
+    expect(careerHorizon(crowned,longRpg(400),inc(crowned))[0]).toMatchObject({id:'arena-medal-glass',choice:{kind:'cup',event:'glass'}});
     expect(ids(careerHorizon(crowned, longRpg(400), inc(crowned)))).toEqual(expect.arrayContaining(['arena-medal-glass']));
     expect(ids(careerHorizon(crowned, longRpg(400), inc(crowned)))).not.toContain('crown');
     const medals = { ...crowned, arenaMedals: ['glass', 'overhead', 'precision'] as DeltaState['arenaMedals'] };
     expect(ids(careerHorizon(medals, longRpg(400), inc(medals)))).toContain('arena-mastery-glass');
     const all = { ...medals, arenaMastery: ['glass', 'overhead', 'precision'] as DeltaState['arenaMastery'] };
     expect(ids(careerHorizon(all, longRpg(LONG_ATHLETE_THRESHOLDS[44]!), inc(all)))).not.toEqual(expect.arrayContaining(['arena-mastery-glass', 'athlete-point']));
+    const lockedTours=careerHorizon({...all,localWins:0},longRpg(400),inc(all));
+    expect(lockedTours[0]).toMatchObject({id:'arena-entry',route:'match',have:0,need:2});
+    expect(ids(lockedTours).some(id=>id.startsWith('legacy-tour-')||id.startsWith('legacy-elite-'))).toBe(false);
   });
 
   it('only shows a point goal while points remain, and never offers a legacy point after level 8 without Long Athlete', () => {
