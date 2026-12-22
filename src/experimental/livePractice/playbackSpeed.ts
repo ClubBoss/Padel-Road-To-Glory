@@ -69,3 +69,13 @@ export class MatchPlayback {
   /** Real-time presentation delays (between points) shrink with the chosen speed; sporting time does not. */
   delay(ms: number): number { return ms / this.current; }
 }
+
+/** Accept only an explicit plain court press while a non-terminal ordinary
+ * point is settling. The controls remain disabled; this changes pace only. */
+export function slowAutoBetweenPoints(playback:MatchPlayback,state:{
+  ordinary:boolean;phase:string;ongoing:boolean;changeover:boolean;
+},event:Pick<PointerEvent,'button'|'target'>):boolean {
+  if (!state.ordinary || state.phase!=='ended' || !state.ongoing || state.changeover || event.button!==0 ||
+      (event.target as Element|null)?.closest?.('button, a, input, select, textarea, summary, [role="button"]')) return false;
+  return playback.takeover({input:true,commitment:false});
+}

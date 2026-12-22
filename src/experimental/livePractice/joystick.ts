@@ -37,7 +37,7 @@ export class CourtJoystick {
     private readonly zone: (fractionX: number) => boolean = () => true,
     private readonly racket = false, private readonly preparation = false,
     private readonly aimVersion?: typeof HELD_FAMILY_V2, private readonly cancelToNeutral = false,
-    private readonly onCancel?: () => void) {
+    private readonly onCancel?: () => void, private readonly onAcceptedPress?: () => void) {
     const options = { signal: this.listeners.signal };
     court.addEventListener('pointerdown', this.down, options);
     court.addEventListener('pointermove', this.move, options);
@@ -58,6 +58,9 @@ export class CourtJoystick {
     this.stick.style.top = `${Math.max(36, Math.min(rect.height - 36, event.clientY - rect.top))}px`;
     if (this.stick.dataset) this.stick.dataset.engaged = 'true';
     this.stick.hidden = false;
+    // Notify the presentation scheduler at the accepted input event, even
+    // when the entire gesture ends before the next simulation frame.
+    this.onAcceptedPress?.();
   };
 
   private move = (event: PointerEvent) => {

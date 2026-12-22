@@ -80,7 +80,7 @@ import { isDecisiveGlassReturn, pointFeedback } from '../waveX3/playtestFeedback
 import type { Finish, PointResult } from './ball';
 import { ballOnsetContrastEnabled, continuousCourtPresentationEnabled, courtFeel, courtFeelEnabled, courtTone, wave1CourtReadabilityEnabled } from './courtFeel';
 import { baselineTone, courtImpact, FootstepTracker, placeCourtSound, racketHaptic, spatialCourtImpact } from './sportingFeedback';
-import { MatchPlayback, type PlaybackSpeed } from './playbackSpeed';
+import { MatchPlayback, slowAutoBetweenPoints, type PlaybackSpeed } from './playbackSpeed';
 import './livePractice.css';
 
 type Locale = 'en' | 'ru';
@@ -707,8 +707,19 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     lastFrameReset.current = () => { lastFrame = null; };
 
     const active = () => !display.changeover && (!academy || display.academyRun === 'manual') && !transferred.current && (display.phase === 'ready' || display.phase === 'live');
+    // On ordinary Unified Live, a deliberate court touch immediately ends
+    // fast Auto, even if it is released before the next RAF. The callback
+    // changes scheduling only; the joystick still records sampled intent.
+    const onAcceptedPress = fastForward && ordinarySignalClarity && disposable?.unified
+      ? () => {
+        if (!playback.takeover({input:true,commitment:false})) return;
+        cueUntilTick = point.tick + 110;
+        update({cue:'takeover'});
+        showPacing();
+      } : undefined;
     // Independent pointer ownership: left of the split steers Alex, right of it aims his next shot.
-    const joystick = new CourtJoystick(court, stick.current!, active, x => x < AIM_ZONE_START);
+    const joystick = new CourtJoystick(court, stick.current!, active, x => x < AIM_ZONE_START,
+      false,false,undefined,false,undefined,onAcceptedPress);
     const aimVersion = isPreparation(racketVersion) ? (sportingPractice || staminaMode || angleLabActive || rehearsal ? HELD_FAMILY_V2 : disposable?.aimVersion) : undefined;
     let a633CancelledAt: number | undefined;
     const aimer = new CourtJoystick(court, aimStick.current!, active, x => x >= AIM_ZONE_START,
@@ -718,7 +729,15 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         if (reachPrepTest && display.phase === 'live' && !point.result &&
             point.aimCommand?.phase === 'holding' && (point.athletes[0]?.preparation ?? 0)>0)
           a633CancelledAt = point.tick;
-      });
+      }, onAcceptedPress);
+    if (onAcceptedPress) court.addEventListener('pointerdown', event => {
+      if (slowAutoBetweenPoints(playback,{
+        ordinary:Boolean(disposable?.onFinish && recorder && modeRef.current==='set'),
+        phase:display.phase,
+        ongoing:Boolean(closure && point.result && display.set && !display.set.winner && !transferred.current),
+        changeover:Boolean(display.changeover),
+      },event)) showPacing();
+    },{signal:abort.signal});
     const observer = new ResizeObserver(resize);
     observer.observe(court);
     resize();
