@@ -14,6 +14,7 @@ import { DELTA_ARENA_EVENTS, type DeltaState } from '../w19/deltaEngine';
 import { venueName, type T } from './waveX2Model';
 import { athleteRank, careerPhase, careerStory, PHASE_COPY } from './careerLegacy';
 import { CareerPath } from './CareerPath';
+import type { ClubRevisitWin } from '../road8/clubRevisit';
 
 const CUP = { glass: ['Glass Cup', 'Стеклянный кубок'], overhead: ['Overhead Cup', 'Кубок смэша'], precision: ['Precision Cup', 'Кубок точности'] } as const;
 const GRADE = { common: ['Common', 'Обычная'], rare: ['Rare', 'Редкая'], epic: ['Epic', 'Эпическая'], legendary: ['Legendary', 'Легендарная'] } as const;
@@ -31,7 +32,7 @@ export function trophyShelf(state: DeltaState) {
  * Home trophy shelf for the Unified career: success made visible in the room. Empty places stay visible so
  * the next title reads as a place to fill. Display only.
  */
-export function TrophyShelf({ state, rpg, inc, t, ru }: { state: DeltaState; rpg?: RpgState; inc?: IncState; t: T; ru: boolean }) {
+export function TrophyShelf({ state, rpg, inc, veteranWins, t, ru }: { state: DeltaState; rpg?: RpgState; inc?: IncState; veteranWins?: readonly ClubRevisitWin[]; t: T; ru: boolean }) {
   const { titles, medals, best, crowned } = trophyShelf(state);
   const phase = careerPhase(state, rpg), rank = athleteRank(rpg), story = careerStory(state);
   const l = (pair: readonly [string, string]) => ru ? pair[1] : pair[0];
@@ -74,7 +75,7 @@ export function TrophyShelf({ state, rpg, inc, t, ru }: { state: DeltaState; rpg
         <small className="x2-small">{l(CUP[m.event])}{m.mastered ? ' ★' : ''}</small>
       </li>)}
     </ul>}
-    <CareerPath state={state} rpg={rpg} inc={inc} t={t} ru={ru} />
+    <CareerPath state={state} rpg={rpg} inc={inc} veteranWins={veteranWins} t={t} ru={ru} />
     {/* 3.0 TEST: the Home gym already shows the full reputation panel; do not repeat it here. */}
     {inc && state.archive?.incremental3V1 !== 1 && <p className="x2-small" style={{ margin: 0 }} data-testid="trophy-reputation">
       {t(`Reputation: ${inc.fans} fans · fame ${mult(famePermille(configOf(inc), uniqueMilestones(state)))} · sponsor ${formatCashCents(sponsorCentsH(state))}/h · audience ${formatCashCents(audienceCentsH(inc))}/h`,

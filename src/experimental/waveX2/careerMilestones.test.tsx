@@ -6,7 +6,7 @@ import { freshInc, INC_VERSION_V2, type IncState } from '../incrementalV02/state
 import { createArchiveCareer } from '../v10g/sportFirst';
 import type { DeltaState } from '../w19/deltaEngine';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
-import { careerMilestones, careerPath } from './careerMilestones';
+import { careerMilestones, careerPath, collectionBook, milestoneChapter } from './careerMilestones';
 import { beginReturnSession, milestoneTitles, returnLines, returnSnapshot } from './returnSummary';
 import { TrophyShelf } from './TrophyShelf';
 const t = (en: string) => en;
@@ -125,5 +125,37 @@ describe('career path and milestones', () => {
     const ru = renderToStaticMarkup(<TrophyShelf state={state} rpg={rpg} inc={inc} t={(_e, r) => r} ru />);
     expect(ru).toContain('Вехи карьеры · получено: ');
     expect(ru).toContain('Чемпион Короны');
+  });
+});
+
+describe('milestone chapters (Premium completion)', () => {
+  it('reads a long career as chapters with counts and the proudest line, and records champion returns once', () => {
+    const s = STAGES.thousand;
+    const veteranWins = [{ club: 0, rival: 'Mia & Leo', seq: 990, matchId: '0123456789abcd' }];
+    const ids = careerMilestones(s.state, s.rpg, s.inc, veteranWins).map(m => m.id);
+    expect(ids).toContain('veteran-Mia & Leo');
+    expect(milestoneChapter('veteran-Mia & Leo')).toBe('rivals');
+    expect(milestoneChapter('crown')).toBe('titles');
+    expect(milestoneChapter('series-4-epic')).toBe('collection');
+    expect(milestoneChapter('peak-power-6')).toBe('athlete');
+    expect(milestoneChapter('elite-styles')).toBe('arena');
+    const html = renderToStaticMarkup(<TrophyShelf state={s.state} rpg={s.rpg} inc={s.inc} veteranWins={veteranWins} t={t} ru={false} />);
+    for (const chapter of ['titles', 'arena', 'rivals', 'athlete', 'collection']) expect(html).toContain(`milestone-chapter-${chapter}`);
+    expect(html).toContain('Veteran rivalry won: Mia &amp; Leo');
+    // Every milestone still renders inside its chapter.
+    for (const id of ids) expect(html).toContain(`milestone-${id.replaceAll("&", "&amp;")}`);
+    // A short career keeps one plain list.
+    const early = career(2, { cleared: 0, owned: 1 });
+    expect(careerMilestones(early.state, rpgAt(3), early.inc).length).toBeLessThanOrEqual(8);
+    const short = renderToStaticMarkup(<TrophyShelf state={early.state} rpg={rpgAt(3)} inc={early.inc} t={t} ru={false} />);
+    expect(short).toContain('career-milestones');
+    expect(short).not.toContain('milestone-chapter-');
+  });
+  it('counts complete collection sets against all that exist, only in 3.0', () => {
+    const s = STAGES.thousand;
+    expect(collectionBook(s.state)).toBeUndefined();
+    const book = collectionBook({ ...s.state, archive: { ...s.state.archive!, incremental3V1: 1 } as never })!;
+    expect(book.total).toBeGreaterThan(0);
+    expect(book.done).toBe(book.total);
   });
 });

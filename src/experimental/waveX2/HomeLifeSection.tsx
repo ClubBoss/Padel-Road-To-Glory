@@ -1,4 +1,4 @@
-import type { ClubRevisitProgress } from '../road8/clubRevisit';
+import type { ClubRevisitProgress, ClubRevisitWin } from '../road8/clubRevisit';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { RpgState } from '../../lib/legacies/progression';
 import { collectable, type IncOp, type IncState } from '../incrementalV02/state';
@@ -67,12 +67,12 @@ export function HomeReturnSummary({ state, rpg, inc, act, returning, routes, t, 
 }
 
 /** Trophy shelf and career horizon: success shown at home, and goals for this season and the long term. */
-export function HomeLifeSection({ state, rpg, inc, routes, t, ru, disabled, veteranProgress }: {
-  state: DeltaState; rpg?: RpgState; inc?: IncState; veteranProgress?: ClubRevisitProgress; routes: HorizonRoutes; t: T; ru: boolean; disabled: boolean;
+export function HomeLifeSection({ state, rpg, inc, routes, t, ru, disabled, veteranProgress, veteranWins }: {
+  state: DeltaState; rpg?: RpgState; inc?: IncState; veteranProgress?: ClubRevisitProgress; veteranWins?: readonly ClubRevisitWin[]; routes: HorizonRoutes; t: T; ru: boolean; disabled: boolean;
 }) {
   const goals = useMemo(() => careerHorizon(state, rpg, inc, veteranProgress), [state, rpg, inc, veteranProgress]);
   return <>
-    <TrophyShelf state={state} rpg={rpg} inc={inc} t={t} ru={ru} />
+    <TrophyShelf state={state} rpg={rpg} inc={inc} veteranWins={veteranWins} t={t} ru={ru} />
     <CareerHorizonCard goals={goals} routes={routes} t={t} ru={ru} disabled={disabled} />
   </>;
 }

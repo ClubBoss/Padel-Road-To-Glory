@@ -12,6 +12,7 @@ import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { DELTA_ARENA_EVENTS, DELTA_TOUR_FORMATS, type DeltaArenaEvent, type DeltaState } from '../w19/deltaEngine';
 import { athleteRank, careerPhase, PARTNER_RANK_NAMES, partnerFirstName, PHASE_COPY, type CareerPhase } from './careerLegacy';
 import { ARENA_NAMES, venueName } from './waveX2Model';
+import type { ClubRevisitWin } from '../road8/clubRevisit';
 
 type Pair = readonly [en: string, ru: string];
 export type MilestoneArt =
@@ -31,7 +32,7 @@ const TOUR = { styles: ['Styles', 'стилей'], mastery: ['Mastery', 'мас�
  * the Crown, Arena medals and mastery, title defences, tours, homes, rare gear and athlete rank. Ordered as a
  * career is told, not as a timeline: the records keep totals, not dates.
  */
-export function careerMilestones(state: DeltaState, rpg: RpgState | undefined, inc: IncState | undefined): CareerMilestone[] {
+export function careerMilestones(state: DeltaState, rpg: RpgState | undefined, inc: IncState | undefined, veteranWins?: readonly ClubRevisitWin[]): CareerMilestone[] {
   const list: CareerMilestone[] = [];
   const club = (i: number): Pair => [venueName(FRONTIERS[i]!.name, false), venueName(FRONTIERS[i]!.name, true)];
   if (state.wins > 0) list.push({ id: 'first-win', title: ['First set won', 'Первый выигранный сет'],
@@ -43,7 +44,7 @@ export function careerMilestones(state: DeltaState, rpg: RpgState | undefined, i
       detail: ['every pair there beaten at least once', 'обыграна каждая пара клуба'] });
   });
   if (state.cleared >= FRONTIERS.length) list.push({ id: 'crown', title: ['The Crown', 'Корона'],
-    detail: ['all four club titles', 'все четыре титула клубов'] });
+    detail: ['all four club titles', 'все четыре титула клубов'], art: { kind: 'trophy', club: FRONTIERS.length - 1 } });
 
   // A first recorded win remains true after any later defeat. The aggregate
   // rivalry ledger cannot say whether the win came before or after losses;
@@ -58,6 +59,11 @@ export function careerMilestones(state: DeltaState, rpg: RpgState | undefined, i
         detail:[`${r.won}–${r.lost} in recorded sets · ${club(i)[0]}`,`${r.won}–${r.lost} в учтённых сетах · ${club(i)[1]}`]});
     }
   });
+
+  // Champion returns (Premium Journey TEST): each signed veteran rivalry win, recorded once. Recognition only.
+  for (const pair of veteranWins ?? []) list.push({ id: `veteran-${pair.rival}`,
+    title: [`Veteran rivalry won: ${pair.rival}`, `Ветеранская встреча выиграна: ${pair.rival}`],
+    detail: [`back at ${club(pair.club)[0]}, against their champion-strength pair`, `возвращение в клуб «${club(pair.club)[1]}», против пары в силе чемпионов`] });
 
   // Partnerships that grew beyond a new duo, with the sets behind them.
   for (const id of Object.keys(PARTNERS_CATALOG)) {
@@ -140,4 +146,40 @@ export function careerPath(state: DeltaState, rpg: RpgState | undefined) {
       `Следующий этап: все три медали Арены (${medals}/3) и все очки развития${rpg && hasLongAthlete(rpg) && left !== undefined ? ` (осталось ${left})` : ''}`]
     : undefined;
   return { phase, stages, next };
+}
+
+export type MilestoneChapter = 'titles' | 'rivals' | 'partners' | 'arena' | 'athlete' | 'collection';
+export const MILESTONE_CHAPTERS: readonly { id: MilestoneChapter; name: Pair }[] = [
+  { id: 'titles', name: ['Titles and the Crown', 'Титулы и Корона'] },
+  { id: 'arena', name: ['Arena Cups and tours', 'Кубки Арены и туры'] },
+  { id: 'rivals', name: ['Rivals and champion returns', 'Соперники и возвращения чемпиона'] },
+  { id: 'partners', name: ['Partnership', 'Партнёрство'] },
+  { id: 'athlete', name: ['Athlete and Home', 'Атлет и дом'] },
+  { id: 'collection', name: ['Collection', 'Коллекция'] },
+];
+/** Which chapter of the career story a milestone belongs to, from its stable id. Presentation only. */
+export function milestoneChapter(id: string): MilestoneChapter {
+  if (/^(rival-win|veteran)-/.test(id)) return 'rivals';
+  if (id.startsWith('partner-')) return 'partners';
+  if (/^(medal|mastery|tour|elite)-/.test(id)) return 'arena';
+  if (/^(gear|basic|series)-/.test(id)) return 'collection';
+  if (/^(home|rank|peak|legacy-wing|identity)-/.test(id) || id === 'legend') return 'athlete';
+  return 'titles';
+}
+/** 3.0 TEST: completed Basic collections and exact-rarity series against all that exist. Read-only. */
+export function collectionBook(state: DeltaState): Readonly<{ done: number; total: number }> | undefined {
+  const vault = state.archive;
+  if (vault?.incremental3V1 !== 1) return;
+  let done = 0, total = 0;
+  for (const tier of ARCHIVE_TIERS) {
+    total += 1;
+    if (new Set(ARCHIVE_MODELS.filter(m => m.tier === tier && vault.owned.includes(m.id)).map(m => m.slot)).size === 6) done += 1;
+    for (const grade of ARCHIVE_GRADES) {
+      const all = ARCHIVE_MODELS.filter(m => m.tier === tier && m.grade === grade);
+      if (!all.length) continue;
+      total += 1;
+      if (all.every(m => vault.owned.includes(m.id))) done += 1;
+    }
+  }
+  return { done, total };
 }
