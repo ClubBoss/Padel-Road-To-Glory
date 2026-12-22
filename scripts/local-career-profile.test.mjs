@@ -499,3 +499,39 @@ it('requires explicit isolated Specialization Rebuild TEST within ordinary Premi
  }
  expect(()=>localCareerUrl({...options,premiumJourney:false})).toThrow();
 });
+
+it('allows Commission + Duplicate Focus only in the explicit Equipment Mastery Journey TEST',()=>{
+ const options={profile:'full',unifiedAlpha:true,premiumJourney:true,clubRevisit:true,economyPilot:true,incremental3:true,cashCommission:true,duplicateFocus:true,equipmentJourney:true};
+ const url=localCareerUrl(options);
+ expect(url.searchParams.get('equipmentJourney1')).toBe('1');
+ expect(unifiedAlphaEnabled(url.pathname,url.hostname,url.searchParams)).toBe(true);
+ for(const name of ['equipmentJourney1','premiumJourney1','clubRevisit1','premiumEconomyTest1','rpgIncremental3','cashCommission1','duplicateFocus1']){
+  const q=new URLSearchParams(url.searchParams);q.delete(name);
+  expect(unifiedAlphaEnabled(url.pathname,url.hostname,q)).toBe(false);
+ }
+ for(const name of ['equipmentJourney1','unifiedA6331','unifiedA6332','veteranClub1','assistedManual1','dualStamina1']){
+  const q=new URLSearchParams(url.searchParams);q.append(name,'1');
+  expect(unifiedAlphaEnabled(url.pathname,url.hostname,q)).toBe(false);
+ }
+ expect(()=>localCareerUrl({...options,equipmentJourney:false})).toThrow();
+ expect(()=>localCareerUrl({...options,duplicateFocus:false})).toThrow();
+ expect(()=>localCareerUrl({...options,cashCommission:false})).toThrow();
+});
+
+it('requires explicit all-in Premium Mastery Journey; every standalone route stays separate',()=>{
+ const options={profile:'full',unifiedAlpha:true,premiumJourney:2,clubRevisit:true,economyPilot:true,incremental3:true,cashCommission:true,duplicateFocus:true,equipmentJourney:true,unifiedA633:true,unifiedA633V2:true,specializationRebuild:true,masteryJourney:true};
+ const url=localCareerUrl(options);
+ expect(url.searchParams.get('premiumMasteryJourney1')).toBe('1');
+ expect(unifiedAlphaEnabled(url.pathname,url.hostname,url.searchParams)).toBe(true);
+ for(const name of ['premiumMasteryJourney1','equipmentJourney1','premiumJourney1','clubRevisit1','premiumEconomyTest1','rpgIncremental3','cashCommission1','duplicateFocus1','unifiedA6331','unifiedA6332','a633Career1','specializationRebuild1']){
+  const q=new URLSearchParams(url.searchParams);q.delete(name);
+  expect(unifiedAlphaEnabled(url.pathname,url.hostname,q)).toBe(false);
+ }
+ for(const name of ['premiumMasteryJourney1','partnerIdentity1','partnerIdentity2','veteranClub1','assistedManual1','dualStamina1','premiumEconomyChallenger1']){
+  const q=new URLSearchParams(url.searchParams);q.append(name,'1');
+  expect(unifiedAlphaEnabled(url.pathname,url.hostname,q)).toBe(false);
+ }
+ expect(()=>localCareerUrl({...options,masteryJourney:false})).toThrow();
+ expect(()=>localCareerUrl({...options,specializationRebuild:false})).toThrow();
+ expect(()=>localCareerUrl({...options,unifiedA633V2:false})).toThrow();
+});

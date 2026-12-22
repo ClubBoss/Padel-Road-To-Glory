@@ -61,6 +61,8 @@ export interface SportingSetup {
   readonly clubRevisitV1?:ClubRevisitV1;
   readonly premiumJourneyV1?:1|2;
   readonly economyPilotV1?: 1;
+  readonly equipmentJourneyV1?:1;
+  readonly premiumMasteryJourneyV1?:1;
   readonly courtSideV1?: 'left' | 'right';
   readonly racketVariantV1?: LiveRacketVariantV1;
   readonly staminaCareerV1?: 1;
@@ -158,6 +160,8 @@ export const hasUnifiedAlphaMark = (value: unknown): boolean =>
   Boolean(value && typeof value === 'object' && Object.hasOwn(value,'unifiedAlphaV1'));
 
 export function validTechniqueCareerSetup(setup: SportingSetup, scale: ScaleId): boolean {
+  if(setup.equipmentJourneyV1===1&&setup.premiumJourneyV1===2?setup.premiumMasteryJourneyV1!==1:Object.hasOwn(setup,"premiumMasteryJourneyV1"))return false;
+  if(Object.hasOwn(setup,"equipmentJourneyV1")&&(setup.equipmentJourneyV1!==1||setup.economyPilotV1!==1))return false;
   if (hasEconomyPilotMark(setup) && (setup.economyPilotV1!==1 || scale!==CONVERGENCE_SCALE || hasA633CareerMark(setup)&&!(setup.premiumJourneyV1===2&&setup.a633CareerV1===2&&setup.unifiedAlphaV1===1) || hasFlatDrivePilotMark(setup))) return false;
   const kit = setup.unifiedKitV1;
   if (hasUnifiedAlphaMark(setup)) {
