@@ -126,12 +126,12 @@ export function LegacyPaths({ state, ru, t, disabled, canPrepare, onPrepare }: {
 }
 
 /** Result: what this set changed in the recorded head-to-head, plus a career rung if exactly reached. */
-export function ResultHistoryLine({ state, rival, won, ru, titleWon = false }: { state: DeltaState; rival: string; won: boolean; ru: boolean; titleWon?: boolean }) {
+export function ResultHistoryLine({ state, rival, won, ru, titleWon = false, skipNext = false }: { state: DeltaState; rival: string; won: boolean; ru: boolean; titleWon?: boolean; skipNext?: boolean }) {
   const history = resultHistory(state, rival, won, ru);
   const status = titleWon && won ? athleteStatus(state, ru) : undefined;
   const payoff = titlePayoff(state, rival, won, titleWon, ru);
   // After an ordinary set, the nearest reachable goal closes the loop: what this set leads to next.
-  const next = titleWon ? undefined : journeyGoals(state, ru, 1)[0];
+  const next = titleWon || skipNext ? undefined : journeyGoals(state, ru, 1)[0];
   if (!history && !status && !payoff && !next) return null;
   return <>
     {status && <p className="lc-result-status" data-testid="lc-result-status"><Trophy size={14} aria-hidden="true" />
@@ -148,8 +148,8 @@ export function ResultHistoryLine({ state, rival, won, ru, titleWon = false }: {
 }
 
 /** One optional journal entry point after Play, plus earned sporting context. */
-export function HomeCareerBrief({ state, ru, seen = 0, onOpen }: {
-  state: DeltaState; ru: boolean; seen?: number; onOpen: () => void;
+export function HomeCareerBrief({ state, ru, seen = 0, onOpen, skipGoal = false }: {
+  state: DeltaState; ru: boolean; seen?: number; onOpen: () => void; skipGoal?: boolean;
 }) {
   if (state.draft || state.tour?.active) return null;
   const t = (en: string, local: string) => ru ? local : en;
@@ -160,8 +160,8 @@ export function HomeCareerBrief({ state, ru, seen = 0, onOpen }: {
   const status = athleteStatus(state, ru);
   const { best, toughest } = rivalSignatures(state);
   // Home's Play and club objective already carry the title gate; show the nearest goal they do not.
-  const goal = hook ? undefined : journeyGoals(state, ru).find(g => g.kind !== 'title' || g.rematch);
-  const rivalry = goal ? undefined : [toughest, best].find(candidate => candidate && candidate.record.played > 1);
+  const goal = hook || skipGoal ? undefined : journeyGoals(state, ru).find(g => g.kind !== 'title' || g.rematch);
+  const rivalry = goal || skipGoal ? undefined : [toughest, best].find(candidate => candidate && candidate.record.played > 1);
   return <aside className="lc-home-brief" data-testid="lc-home-brief" aria-label={t('Your story', 'Ваша история')}>
     {status && status.id !== 'newcomer' && <p className="lc-home-status" data-testid="lc-home-status">
       <Trophy aria-hidden="true" size={14} /><strong>{status.title}</strong>

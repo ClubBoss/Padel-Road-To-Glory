@@ -1,4 +1,4 @@
-import { admittedClubOrdinaryPair, clubRevisitProgress, canPrepareClubRevisit, type ClubRevisitWin } from '../road8/clubRevisit';
+import { admittedClubOrdinaryPair, clubRevisitProgress, canPrepareClubRevisit, clubRevisitResultProgress, nextClubRevisit, type ClubRevisitWin } from '../road8/clubRevisit';
 import { ClubRevisitPicker } from '../road8/ClubRevisitPicker';
 import { peakMastery } from '../peakMastery/peakMastery';
 import { resultCaseOpportunity,resultCaseCanonicalPreparation } from './resultCaseOpportunity';
@@ -1271,7 +1271,24 @@ export function WaveX2CareerView({
     unifiedAlphaEnabled(location.pathname, location.hostname, new URLSearchParams(location.search)));
   const homeLife = unifiedLife && clubhouseV2 && Boolean(convergence);
   const returning = useReturnSummary(homeLife, state, convergence?.rpg, incremental?.inc);
+  const homeVeteranProgress = homeLife && incremental && revisitAvailable() && !disabled && !pendingPlay && !matchdayKitSaving
+    ? clubRevisitProgress(state,clubRevisitWins) : undefined;
+  const resultVeteranProgress = clubRevisitEnabled && !problemText && !onReopen && !state.draft && !pendingPlay
+    ? clubRevisitResultProgress(state,clubRevisitWins,liveRecord,convergence?.rpg.earnedSets.at(-1),rewardInfo) : undefined;
+  const selectVeteranGoal = (pair:{club:number;rival:string},keyboard:boolean,fromResult=false) => {
+    const current = fromResult ? resultVeteranProgress : revisitAvailable() ? clubRevisitProgress(state,clubRevisitWins) : undefined;
+    const next = nextClubRevisit(current);
+    if (!next || next.club!==pair.club || next.rival!==pair.rival || disabled || pendingPlay ||
+      quickBusy.current || matchdayKitWrite.current || resultBusy || !canPrepareClubRevisit(state,pair.club,pair.rival)) return;
+    setChoice(undefined);
+    setOpenArena(false);
+    setVeteranPick({club:pair.club,rival:pair.rival,career:state.athlete.createdAtMs,seq:state.matchSeq,plan,side:courtSideEnabled?courtSide:undefined});
+    setVeteranPickerOpen(true);
+    if (fromResult) onDismissReward(state);
+    goFromControl('matchday',keyboard);
+  };
   const homeLifeRoutes: HorizonRoutes = {
+    veteran: homeVeteranProgress ? (pair,keyboard) => selectVeteranGoal(pair,keyboard) : undefined,
     match: keyboard => openMatchday(keyboard), athlete: keyboard => goFromControl('athlete', keyboard, 'training'),
     gear: keyboard => goFromControl('athlete', keyboard, 'equipment'), career: keyboard => goFromControl('career', keyboard),
     home: keyboard => openHomeUpgrades(keyboard), partner: keyboard => goFromControl('athlete', keyboard, 'partner'),
@@ -2331,7 +2348,7 @@ export function WaveX2CareerView({
           <WaveX2Home
             displayName={athleteName.value} athleteKitColor={athleteKit.value}
             returnPanel={homeLife && incremental && !state.draft && !state.tour?.active ? <HomeReturnSummary state={state} rpg={convergence?.rpg}
-              inc={incremental.inc} act={incremental.act} returning={returning} routes={homeLifeRoutes} t={t} ru={ru}
+              inc={incremental.inc} act={incremental.act} returning={returning} routes={homeLifeRoutes} veteranProgress={homeVeteranProgress} t={t} ru={ru}
               disabled={disabled || Boolean(onReopen) || pendingPlay || Boolean(problemText)} /> : undefined}
             clubhouse={clubhouse}
             premium2={premium2}
@@ -2345,7 +2362,7 @@ export function WaveX2CareerView({
               ? experience ? () => setHomeStory(true) : storySeen < deltaChapterCount(state) ? openLivingJournal : undefined
               : undefined}
             storyPin={living && clubhouse && experience && !state.draft && !state.tour?.active && !problemText && !onReopen && careerLifeEnabled(location)
-              ? <HomeCareerBrief state={state} ru={ru} seen={storySeen} onOpen={() => setHomeStory(true)} /> : undefined}
+              ? <HomeCareerBrief state={state} ru={ru} seen={storySeen} skipGoal={Boolean(nextClubRevisit(homeVeteranProgress))} onOpen={() => setHomeStory(true)} /> : undefined}
             playtest={playtest}
             isX3={isX3}
             state={state}
@@ -2411,7 +2428,7 @@ export function WaveX2CareerView({
             onCollect={() => void onDevelop(collectDelta)}
             incremental={incremental ? { tier: incremental.inc.tier, tiers: configOf(incremental.inc).maxTiers, legacyWings:incremental.inc.legacyWings,
               panel: <>{homeLife && !state.draft && !state.tour?.active &&
-                <HomeLifeSection state={state} rpg={convergence?.rpg} inc={incremental.inc} routes={homeLifeRoutes}
+                <HomeLifeSection state={state} rpg={convergence?.rpg} inc={incremental.inc} routes={homeLifeRoutes} veteranProgress={homeVeteranProgress}
                   disabled={disabled || Boolean(onReopen) || pendingPlay || Boolean(problemText)} t={t} ru={ru} />}
                 {careerBuildNamespace && convergence && !state.draft && !state.tour?.active &&
                 <HomeBuildStrip state={state} rpg={convergence.rpg} build={careerBuild} disabled={careerBuildBusy} ru={ru} t={t}
@@ -3345,6 +3362,11 @@ export function WaveX2CareerView({
             onDismissReward();
             openTraining();
           }}
+          veteranProgress={resultVeteranProgress}
+          onNextVeteran={nextClubRevisit(resultVeteranProgress) ? keyboard=>{
+            const pair=nextClubRevisit(resultVeteranProgress);
+            if (pair) selectVeteranGoal(pair,keyboard,true);
+          }:undefined}
           onReturnClubRevisit={clubRevisitEnabled && !problemText && !onReopen && !state.draft && !pendingPlay &&
             rewardInfo.source==='live' && liveRecord?.setup.clubRevisitV1 && admittedClubOrdinaryPair(liveRecord.setup) &&
             liveRecord.setup.seq===state.matchSeq && liveRecord.setup.rivalName===rewardInfo.rival &&

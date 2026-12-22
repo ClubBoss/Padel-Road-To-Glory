@@ -61,6 +61,20 @@ export function clubRevisitProgress(s:DeltaState,wins:readonly ClubRevisitWin[]|
   const pairs=eligibleClubRevisitPairs(s).map(p=>({...p,completed:Boolean(wins?.some(w=>w.club===p.club&&w.rival===p.rival))}));
   return {completed:pairs.filter(p=>p.completed).length,total:pairs.length,pairs};
 }
+export type ClubRevisitProgress = ReturnType<typeof clubRevisitProgress>;
+export function nextClubRevisit(progress: ClubRevisitProgress | undefined) {
+  return progress?.pairs.find(pair => !pair.completed);
+}
+/** Latest verified signed veteran result only, not an ordinary/stale rivalry record. */
+export function clubRevisitResultProgress(s:DeltaState,wins:readonly ClubRevisitWin[]|undefined,
+  record:import('../liveSettlement/record').LiveMatchRecord|undefined,earnedId:string|undefined,
+  reward:{source:string;rival:string;won:boolean}|undefined):ClubRevisitProgress|undefined {
+  if(!record?.setup.clubRevisitV1 || !admittedClubOrdinaryPair(record.setup) ||
+    record.setup.seq!==s.matchSeq || record.matchId!==earnedId ||
+    reward?.source!=='live' || reward.rival!==record.setup.rivalName ||
+    reward.won!==(record.outcome.winner==='near'))return;
+  return clubRevisitProgress(s,wins);
+}
 export function validClubRevisitWins(raw:unknown,s:DeltaState,earnedSets:readonly string[]|undefined,latest?:import('../liveSettlement/record').LiveMatchRecord):boolean {
   if(raw===undefined)return !(latest?.setup.clubRevisitV1&&latest.outcome.winner==='near');
   if(!Array.isArray(raw)||raw.length<1||raw.length>final*2||s.cleared!==FRONTIERS.length||!s.world?.functional||!earnedSets)return false;

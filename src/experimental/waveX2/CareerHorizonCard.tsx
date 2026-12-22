@@ -5,6 +5,7 @@ import type { MatchChoice, T } from './waveX2Model';
 export type HorizonRoutes = Partial<Record<HorizonRoute, (keyboard: boolean) => void>> & {
   /** Open Matchday with this exact opponent or cup selected. It never starts the match. */
   choose?: (choice: MatchChoice, keyboard: boolean) => void;
+  veteran?: (pair: {club:number; rival:string}, keyboard:boolean) => void;
 };
 const ACTION: Record<HorizonRoute, readonly [string, string]> = {
   match: ['Matchday', 'К матчу'], athlete: ['Athlete', 'Атлет'], home: ['Home gym', 'Домашний зал'],
@@ -31,8 +32,9 @@ export function CareerHorizonCard({ goals, routes, t, ru, disabled = false }: {
       <p className="x2-eyebrow" style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Icon size={14} aria-hidden="true" />{heading}</p>
       <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 10 }}>
         {list.map(goal => {
-          const choose = routes.choose, choice = goal.choice;
-          const run = choice && choose ? (keyboard: boolean) => choose(choice, keyboard) : routes[goal.route];
+          const { choose, veteran } = routes, { choice, veteran: pair } = goal;
+          const run = pair ? veteran && ((keyboard:boolean) => veteran(pair, keyboard))
+            : choice && choose ? (keyboard: boolean) => choose(choice, keyboard) : routes[goal.route];
           const from = goal.from ?? 0, pct = Math.max(0, Math.min(100, Math.round((goal.have - from) / Math.max(1, goal.need - from) * 100)));
           return <li key={goal.id} data-testid={`career-horizon-${goal.id}`} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: '2px 8px', alignItems: 'center' }}>
             <b style={{ minWidth: 0 }}>{l(goal.title)}</b>

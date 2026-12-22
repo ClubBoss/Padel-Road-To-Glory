@@ -1,3 +1,4 @@
+import { nextClubRevisit, type ClubRevisitProgress } from '../road8/clubRevisit';
 import { nextCollectionAccomplishment } from '../bplus/collectionPlan';
 import { ARCHIVE_MODELS, archiveTier, commissionOptions, commissionPrice, LEGENDARY_GUARANTEE, legendaryDryCases } from '../bplus/archive';
 import { activeAlphaOutfitStyle, describeAlphaOutfitStyles } from '../bplus/alphaOutfits';
@@ -35,6 +36,7 @@ export type HorizonGoal = Readonly<{
   brings?: readonly [en: string, ru: string];
   /** A selectable sporting goal: the exact Matchday choice to preselect. Selecting never starts a match. */
   choice?: MatchChoice;
+  veteran?: {club:number; rival:string};
 }>;
 
 /** Average Athlete XP per set (a won set pays 12, a lost one 10): an estimate shown as "about", never a promise. */
@@ -50,8 +52,16 @@ const dollars = (cents: number) => `$${Math.round(cents / 100).toLocaleString('e
  * unlocks or schedules anything: every goal is advanced by an action that already exists, and every "brings"
  * line uses the existing sponsor, fame, home and Long Athlete rules.
  */
-export function careerHorizon(state: DeltaState, rpg: RpgState | undefined, inc: IncState | undefined): HorizonGoal[] {
+export function careerHorizon(state: DeltaState, rpg: RpgState | undefined, inc: IncState | undefined, veteranProgress?: ClubRevisitProgress): HorizonGoal[] {
   const goals: HorizonGoal[] = [];
+  const veteran = nextClubRevisit(veteranProgress);
+  if (veteran && veteranProgress) {
+    const { completed, total } = veteranProgress;
+    goals.push({ id: 'veteran-rivalry', term: 'season', route: 'match', have: completed, need: total,
+      veteran: {club:veteran.club, rival:veteran.rival},
+      title: [`Veteran rivalries won: ${completed}/${total} · ${veteran.rival}`, `Победы в ветеранских встречах: ${completed}/${total} · ${veteran.rival}`],
+      brings: ['Optional Live · ordinary Arena rewards, no Cup qualification', 'Live по желанию · обычные награды Арены, без зачёта к отбору в кубки'] });
+  }
   const legacy = legacyRecords(state,rpg,inc);
   const crowned = state.cleared >= FRONTIERS.length;
   const milestones = inc ? uniqueMilestones(state) : state.cleared;

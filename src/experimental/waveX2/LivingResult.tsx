@@ -1,4 +1,4 @@
-import { admittedClubOrdinaryPair } from '../road8/clubRevisit';
+import { admittedClubOrdinaryPair, nextClubRevisit, type ClubRevisitProgress } from '../road8/clubRevisit';
 import { resultCaseOpportunity } from './resultCaseOpportunity';
 import { pilotRewardForSet } from '../economyPilot/rewards';
 import { road7ExperienceEnabled } from '../road7Experience/road7Flag';
@@ -107,6 +107,8 @@ interface LivingResultProps {
   onReviewArena?: (keyboard:boolean)=>void;
   onReturnClubRevisit?: (keyboard:boolean)=>void;
   onChooseClubRevisit?: (keyboard:boolean)=>void;
+  veteranProgress?: ClubRevisitProgress;
+  onNextVeteran?: (keyboard:boolean)=>void;
   onCounterPreparation?: (plan: MatchPlan, keyboard:boolean)=>void;
   counterPractice?: CounterPracticeProjection;
   changeoverReview?: {rival: string; from: MatchPlan; to: MatchPlan; open: (keyboard: boolean) => void};
@@ -332,7 +334,7 @@ export function LivingResult({
   athleteDisplayName, athleteKitColor,
   premium2 = false, clubhouse = false, cupAvailableAfterCrown = false, conciseLossResult = false,
   state, reward, liveRecord, resultPP, livePpBlock, rpgGain, athleteRpg, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, freshReward, canSpendDevelopmentPoint, bankedWinDevelopmentRival, firstGlassPractice, firstWinFreeTraining, trainerInvestment, onDevelopment, onReviewCase, t, ru, busy, equipping, equipFailed, problemText,
-  onEquip, onViewGear, onReviewUpgrade, trialDecision, postCrownTacticalReview, lateJourneyOutcome, crownMasteryProgress, onReviewCrownSeries, onReviewArena, onReturnClubRevisit, onChooseClubRevisit, onRematch, crownLiveRematchReview, onTrain, onCounterPreparation, counterPractice, changeoverReview, liveLossSetupReview, liveWinSetupReview, quickControlReview, onNext, nextLive, nextIntent, onHome, story, buildStep, clubGoalNote,
+  onEquip, onViewGear, onReviewUpgrade, trialDecision, postCrownTacticalReview, lateJourneyOutcome, crownMasteryProgress, onReviewCrownSeries, onReviewArena, onReturnClubRevisit, onChooseClubRevisit, veteranProgress, onNextVeteran, onRematch, crownLiveRematchReview, onTrain, onCounterPreparation, counterPractice, changeoverReview, liveLossSetupReview, liveWinSetupReview, quickControlReview, onNext, nextLive, nextIntent, onHome, story, buildStep, clubGoalNote,
 }: LivingResultProps) {
   const dialog = useRef<HTMLDivElement>(null);
   const receiptSheet = useRef<HTMLElement>(null);
@@ -939,7 +941,7 @@ export function LivingResult({
               const quote = careerResultReaction({ won: reward.won, rival: REACTION_ALIASES[reward.rival]!, t });
               return quote && <p className="living-result-career-reaction" data-testid="wx-result-career-reaction" data-reaction-kind={quote.kind}>{quote.text}</p>;
             })()}
-            {careerLifeResult && <ResultHistoryLine state={state} rival={reward.rival} won={reward.won} ru={ru} titleWon={titleFrontier?.champion.name === reward.rival} />}
+            {careerLifeResult && <ResultHistoryLine state={state} rival={reward.rival} won={reward.won} ru={ru} titleWon={titleFrontier?.champion.name === reward.rival} skipNext={Boolean(veteranProgress && onReturnClubRevisit)} />}
             {setSummaryFacts && (
               <div className="living-result-set-summary" data-testid="result-set-summary">
                 <span>{setSummaryFacts.pointsLabel}</span>
@@ -1003,6 +1005,10 @@ export function LivingResult({
             <small className="x2-small">{t('Review only. You can keep your PP and return to your match setup.',
               'Только просмотр. Можно сохранить PP и вернуться к подготовке матча.')}</small>
           </section>}
+          {onReturnClubRevisit && veteranProgress && veteranProgress.total > 0 && <p className="living-result-note" data-testid="road8-revisit-result-progress">
+            {t(`Veteran rivalries won: ${veteranProgress.completed}/${veteranProgress.total}`, `Победы в ветеранских встречах: ${veteranProgress.completed}/${veteranProgress.total}`)}
+            {!nextClubRevisit(veteranProgress) && <> · {t('All eligible veteran rivals beaten','Все доступные ветеранские пары обыграны')}</>}
+          </p>}
           {onReturnClubRevisit && <p className="living-result-note" data-testid="road8-revisit-result">
             {t('Earlier club Live · ordinary Arena rewards · Cup qualification unchanged.', 'Live в прежнем клубе · обычные награды Арены · отбор к кубкам без изменений.')}
           </p>}
@@ -1166,6 +1172,10 @@ export function LivingResult({
             aria-describedby={titleObjective ? titleObjectiveId : firstWinRetry ? firstWinRetryId : recapNext && (arenaReview || reward.won && !qualification?.titleReady) ? recapDestinationId : undefined}
             onClick={event => onReturnClubRevisit ? onReturnClubRevisit(event.detail===0) : arenaReview ? onReviewArena?.(event.detail===0) : reward.won ? onNext(event.detail === 0, Boolean(titleObjective || seriesFollowup)) : onRematch?.(event.detail === 0)}>
             <Next size={17} aria-hidden="true" />{primaryLabel}
+          </button>}
+          {onReturnClubRevisit && onNextVeteran && nextClubRevisit(veteranProgress) && <button type="button" className="x2-btn is-quiet" style={{minHeight:44}}
+            disabled={busy} data-testid="road8-revisit-next-rival" onClick={event=>onNextVeteran(event.detail===0)}>
+            {t(`Prepare vs ${nextClubRevisit(veteranProgress)!.rival}`, `Подготовка к встрече: ${nextClubRevisit(veteranProgress)!.rival}`)}
           </button>}
           {onChooseClubRevisit && <button type="button" className="x2-btn is-quiet" style={{minHeight:44}}
             disabled={busy} data-testid="road8-revisit-choose-next"

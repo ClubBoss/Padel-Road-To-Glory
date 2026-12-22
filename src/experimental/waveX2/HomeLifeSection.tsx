@@ -1,3 +1,4 @@
+import type { ClubRevisitProgress } from '../road8/clubRevisit';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { RpgState } from '../../lib/legacies/progression';
 import { collectable, type IncOp, type IncState } from '../incrementalV02/state';
@@ -50,25 +51,26 @@ export function useReturnSummary(enabled: boolean, state: DeltaState, rpg: RpgSt
 }
 
 /** The return summary for the top of Home. Collect is the existing incremental op; the other button only navigates. */
-export function HomeReturnSummary({ state, rpg, inc, act, returning, routes, t, ru, disabled }: {
+export function HomeReturnSummary({ state, rpg, inc, act, returning, routes, t, ru, disabled, veteranProgress }: {
   state: DeltaState; rpg?: RpgState; inc?: IncState; act?: (op: IncOp) => unknown;
+  veteranProgress?: ClubRevisitProgress;
   returning: ReturnType<typeof useReturnSummary>; routes: HorizonRoutes; t: T; ru: boolean; disabled: boolean;
 }) {
   const summary = returning.summary;
-  const next: HorizonGoal | undefined = useMemo(() => careerHorizon(state, rpg, inc)[0], [state, rpg, inc]);
+  const next: HorizonGoal | undefined = useMemo(() => careerHorizon(state, rpg, inc, veteranProgress)[0], [state, rpg, inc, veteranProgress]);
   const bank = inc ? collectable(inc, state) : 0;
   if (!summary || (!summary.lines.length && bank < 100)) return null;
   return <ReturnSummaryCard awayMs={summary.awayMs} lines={summary.lines}
     collectable={bank} onCollect={act ? () => { void act({ op: 'collect' }); } : undefined}
-    next={next} onNext={next ? keyboard => { returning.close(); if (next.choice && routes.choose) routes.choose(next.choice, keyboard); else routes[next.route]?.(keyboard); } : undefined}
+    next={next} onNext={next ? keyboard => { returning.close(); if (next.veteran) routes.veteran?.(next.veteran, keyboard); else if (next.choice && routes.choose) routes.choose(next.choice, keyboard); else routes[next.route]?.(keyboard); } : undefined}
     onClose={returning.close} t={t} ru={ru} disabled={disabled} />;
 }
 
 /** Trophy shelf and career horizon: success shown at home, and goals for this season and the long term. */
-export function HomeLifeSection({ state, rpg, inc, routes, t, ru, disabled }: {
-  state: DeltaState; rpg?: RpgState; inc?: IncState; routes: HorizonRoutes; t: T; ru: boolean; disabled: boolean;
+export function HomeLifeSection({ state, rpg, inc, routes, t, ru, disabled, veteranProgress }: {
+  state: DeltaState; rpg?: RpgState; inc?: IncState; veteranProgress?: ClubRevisitProgress; routes: HorizonRoutes; t: T; ru: boolean; disabled: boolean;
 }) {
-  const goals = useMemo(() => careerHorizon(state, rpg, inc), [state, rpg, inc]);
+  const goals = useMemo(() => careerHorizon(state, rpg, inc, veteranProgress), [state, rpg, inc, veteranProgress]);
   return <>
     <TrophyShelf state={state} rpg={rpg} inc={inc} t={t} ru={ru} />
     <CareerHorizonCard goals={goals} routes={routes} t={t} ru={ru} disabled={disabled} />
