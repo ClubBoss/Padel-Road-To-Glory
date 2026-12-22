@@ -8,6 +8,7 @@ import { athleteLevel, type RpgState } from '../../lib/legacies/progression';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { DELTA_ARENA_EVENTS, type DeltaState } from '../w19/deltaEngine';
 import { venueName, type T } from './waveX2Model';
+import { athleteRank, careerPhase, careerStory, PHASE_COPY } from './careerLegacy';
 
 const CUP = { glass: ['Glass Cup', 'Стеклянный кубок'], overhead: ['Overhead Cup', 'Кубок смэша'], precision: ['Precision Cup', 'Кубок точности'] } as const;
 const GRADE = { common: ['Common', 'Обычная'], rare: ['Rare', 'Редкая'], epic: ['Epic', 'Эпическая'], legendary: ['Legendary', 'Легендарная'] } as const;
@@ -27,6 +28,7 @@ export function trophyShelf(state: DeltaState) {
  */
 export function TrophyShelf({ state, rpg, inc, t, ru }: { state: DeltaState; rpg?: RpgState; inc?: IncState; t: T; ru: boolean }) {
   const { titles, medals, best, crowned } = trophyShelf(state);
+  const phase = careerPhase(state, rpg), rank = athleteRank(rpg), story = careerStory(state);
   const l = (pair: readonly [string, string]) => ru ? pair[1] : pair[0];
   const won = titles.filter(x => x.won).length;
   const cell = { display: 'grid', justifyItems: 'center', gap: 2, minWidth: 0, textAlign: 'center' as const };
@@ -35,6 +37,10 @@ export function TrophyShelf({ state, rpg, inc, t, ru }: { state: DeltaState; rpg
     style={{ display: 'grid', gap: 8 }}>
     <p className="x2-eyebrow" style={{ margin: 0 }}>
       {crowned ? t('Trophy shelf · Crown complete', 'Полка трофеев · Корона собрана') : t(`Trophy shelf · ${won}/${titles.length} titles`, `Полка трофеев · титулов ${won}/${titles.length}`)}
+    </p>
+    <p style={{ margin: 0, display: 'flex', flexWrap: 'wrap', gap: '2px 10px', alignItems: 'baseline' }} data-testid="trophy-phase" data-phase={phase}>
+      <b>{l(PHASE_COPY[phase].name)}</b>
+      {rank.current && <small className="x2-small" data-testid="trophy-rank">{l(rank.current.name)}</small>}
     </p>
     <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gridTemplateColumns: `repeat(${titles.length}, minmax(0, 1fr))`, gap: 6 }}>
       {titles.map(title => <li key={title.id} data-testid={`trophy-title-${title.id}`} data-won={title.won} style={{ ...cell, opacity: title.won ? 1 : .38 }}
@@ -54,6 +60,15 @@ export function TrophyShelf({ state, rpg, inc, t, ru }: { state: DeltaState; rpg
         `Репутация: фанатов ${inc.fans} · известность ${mult(famePermille(configOf(inc), uniqueMilestones(state)))} · спонсор ${formatCashCents(sponsorCentsH(state))}/ч · аудитория ${formatCashCents(audienceCentsH(inc))}/ч`)}
       {(inc.reputation?.repeatTitles ?? 0) > 0 && t(` · ${inc.reputation!.repeatTitles} title defences`, ` · защит титула: ${inc.reputation!.repeatTitles}`)}
     </p>}
+    {(story.partner || story.toughest || story.best) && <details className="x2-details" data-testid="trophy-story">
+      <summary className="x2-small" style={{ minHeight: 44, display: 'flex', alignItems: 'center' }}>{t('Career story', 'История карьеры')}</summary>
+      <ul className="x2-small" style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 2 }}>
+        <li>{l(PHASE_COPY[phase].line)}</li>
+        {story.partner && <li data-testid="trophy-story-partner">{t(`${story.partner.played} sets with ${story.partner.name}, ${story.partner.wins} won together`, `${story.partner.played} сетов с ${story.partner.name}, вместе выиграно ${story.partner.wins}`)}</li>}
+        {story.toughest && <li data-testid="trophy-story-toughest">{t(`Toughest rivalry: ${story.toughest.name}, ${story.toughest.won}–${story.toughest.played - story.toughest.won}`, `Самое трудное соперничество: ${story.toughest.name}, ${story.toughest.won}–${story.toughest.played - story.toughest.won}`)}</li>}
+        {story.best && <li data-testid="trophy-story-best">{t(`Best record: ${story.best.name}, ${story.best.won}–${story.best.played - story.best.won}`, `Лучший счёт: ${story.best.name}, ${story.best.won}–${story.best.played - story.best.won}`)}</li>}
+      </ul>
+    </details>}
     <p className="x2-small" style={{ margin: 0, display: 'flex', flexWrap: 'wrap', gap: '4px 12px' }}>
       {rpg && <span data-testid="trophy-athlete-level">{t(`Athlete Lv ${athleteLevel(rpg)}`, `Атлет ур. ${athleteLevel(rpg)}`)}</span>}
       {inc && <span data-testid="trophy-home">{t(`Home ${inc.tier + 1}/${configOf(inc).maxTiers} · ${HOME_NAMES.en[inc.tier]}`, `Дом ${inc.tier + 1}/${configOf(inc).maxTiers} · ${HOME_NAMES.ru[inc.tier]}`)}</span>}

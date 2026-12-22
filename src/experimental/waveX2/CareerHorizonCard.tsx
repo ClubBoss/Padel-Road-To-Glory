@@ -1,4 +1,4 @@
-import { ArrowUpRight, ChevronDown, Flag, Mountain } from 'lucide-react';
+import { ArrowUpRight, Award, ChevronDown, Flag, Mountain } from 'lucide-react';
 import type { HorizonGoal, HorizonRoute } from './careerHorizonPlan';
 import type { T } from './waveX2Model';
 
@@ -20,6 +20,7 @@ export function CareerHorizonCard({ goals, routes, t, ru, disabled = false }: {
   const [next,...later] = [
     ...goals.filter(goal => goal.term === 'season').slice(0,3),
     ...goals.filter(goal => goal.term === 'career').slice(0,2),
+    ...goals.filter(goal => goal.term === 'legacy').slice(0,3),
   ];
   const group = (section: HorizonGoal['term'] | 'next', list: readonly HorizonGoal[], heading: string, Icon: typeof Flag) => {
     if (!list.length) return null;
@@ -53,6 +54,7 @@ export function CareerHorizonCard({ goals, routes, t, ru, disabled = false }: {
       <div style={{display:'grid',gap:14}}>
         {group('season',later.filter(goal=>goal.term==='season'),t('This season','Этот сезон'),Flag)}
         {group('career',later.filter(goal=>goal.term==='career'),t('Long term','Долгая цель'),Mountain)}
+        {group('legacy',later.filter(goal=>goal.term==='legacy'),t('Legacy','Наследие'),Award)}
       </div>
     </details>}
   </section>;

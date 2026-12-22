@@ -1,4 +1,3 @@
-import { ARCHIVE_MODELS } from '../bplus/archive';
 import { activeAlphaOutfitStyle, describeAlphaOutfitStyles } from '../bplus/alphaOutfits';
 import { famePermille, tierCap } from '../incrementalV02/economy';
 import { HOME_NAMES, mult } from '../incrementalV02/IncHomePanel';
@@ -9,10 +8,11 @@ import {
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { DELTA_ARENA_EVENTS, nextIncomeRate, type DeltaState } from '../w19/deltaEngine';
 import { titleProgress, venueName } from './waveX2Model';
+import { legacyRecords } from './careerLegacy';
 
 /** Where a goal is advanced: an existing screen, never a new action. */
 export type HorizonRoute = 'match' | 'athlete' | 'home' | 'gear' | 'career';
-export type HorizonTerm = 'season' | 'career';
+export type HorizonTerm = 'season' | 'career' | 'legacy';
 export type HorizonGoal = Readonly<{
   id: string; term: HorizonTerm; route: HorizonRoute;
   have: number; need: number;
@@ -131,8 +131,11 @@ export function careerHorizon(state: DeltaState, rpg: RpgState | undefined, inc:
     title: ['The Crown: win all four club titles', 'Корона: все четыре титула клубов'] });
   if (inc && c) goals.push({ id: 'last-home', term: 'career', route: 'home', have: inc.tier + 1, need: c.maxTiers,
     title: [`${HOME_NAMES.en[c.maxTiers - 1]}: the last home`, `${HOME_NAMES.ru[c.maxTiers - 1]}: последний дом`] });
-  if (archive) goals.push({ id: 'collection', term: 'career', route: 'gear', have: new Set(archive.owned).size, need: ARCHIVE_MODELS.length,
-    title: ['Collection: every model', 'Коллекция: все модели'] });
+  // Legacy: records that keep a long career going after these goals (recognition only).
+  for (const record of legacyRecords(state, rpg, inc)) {
+    if (record.family === 'rank' && pointXp !== undefined && record.need <= pointXp) continue;
+    goals.push({ id: `legacy-${record.id}`, term: 'legacy', route: record.route, have: record.have, need: record.need, title: record.title });
+  }
 
   return goals.filter(goal => goal.have < goal.need);
 }

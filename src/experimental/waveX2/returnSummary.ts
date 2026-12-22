@@ -1,4 +1,5 @@
 import { AXES } from '../v10c/development';
+import { ATHLETE_RANKS } from './careerLegacy';
 import { athleteLevel, earnedSp, permanentRank, type RpgState } from '../../lib/legacies/progression';
 import type { IncState } from '../incrementalV02/state';
 import type { DeltaState } from '../w19/deltaEngine';
@@ -54,6 +55,9 @@ export function returnLines(prev: ReturnSnapshot, now: ReturnSnapshot): ReturnLi
     ru: `+${now.cleared - prev.cleared} титул клуба` });
   if (now.medals > prev.medals) lines.push({ id: 'medals', en: `+${now.medals - prev.medals} Arena medal${now.medals - prev.medals === 1 ? '' : 's'}`, ru: `+${now.medals - prev.medals} медаль Арены` });
   if (sets > 0) lines.push({ id: 'sets', en: `${sets} set${sets === 1 ? '' : 's'} played, ${wins} won`, ru: `Сыграно сетов: ${sets}, побед: ${wins}` });
+  const rankOf = (level: number) => [...ATHLETE_RANKS].reverse().find(rank => rank.level <= level);
+  const newRank = rankOf(now.level);
+  if (newRank && newRank !== rankOf(prev.level)) lines.push({ id: 'rank', en: `New rank: ${newRank.name[0]}`, ru: `Новый ранг: ${newRank.name[1]}` });
   if (now.level > prev.level) lines.push({ id: 'level', en: `Athlete level ${prev.level} → ${now.level}`, ru: `Уровень атлета ${prev.level} → ${now.level}` });
   if (now.points > prev.points) lines.push({ id: 'points', en: `+${now.points - prev.points} development point${now.points - prev.points === 1 ? '' : 's'}`, ru: `+${now.points - prev.points} очко развития` });
   AXES.forEach((axis, i) => {

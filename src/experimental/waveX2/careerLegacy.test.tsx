@@ -1,0 +1,107 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { ARCHIVE_MODELS } from '../bplus/archive';
+import { freshRpg, LONG_ATHLETE_THRESHOLDS, type RpgState } from '../../lib/legacies/progression';
+import { freshInc, INC_VERSION_V2, type IncState } from '../incrementalV02/state';
+import { createArchiveCareer } from '../v10g/sportFirst';
+import type { DeltaState } from '../w19/deltaEngine';
+import { FRONTIERS } from '../w181/idleBattlerEngine';
+import { CareerHorizonCard } from './CareerHorizonCard';
+import { careerHorizon } from './careerHorizonPlan';
+import { ATHLETE_RANKS, athleteRank, careerPhase, careerStory, legacyRecords } from './careerLegacy';
+import { TrophyShelf } from './TrophyShelf';
+
+const t = (en: string) => en;
+const rpgAt = (level: number, extra: Partial<RpgState> = {}): RpgState =>
+  ({ ...freshRpg(), xp: level ? LONG_ATHLETE_THRESHOLDS[level - 1]! : 0, athleteDevelopmentV1: 3, ...extra });
+const pairs = FRONTIERS.flatMap(frontier => [...frontier.ordinaryRivals, frontier.champion].map(rival => rival.name));
+
+/**
+ * Synthetic careers for evidence only: the shape a save has after N sets. They are never written to a
+ * save; they show what the horizon offers at each stage.
+ */
+function career(sets: number, opts: { cleared: number; medals?: number; mastery?: number; tours?: number; elite?: number;
+  owned?: number; tier?: number; defences?: number; rivalWins?: (name: string, i: number) => [number, number] }) {
+  const base = createArchiveCareer(1000, 'sport-stable');
+  const rivals = Object.fromEntries(pairs.slice(0, Math.min(pairs.length, (opts.cleared + 1) * 3)).map((name, i) => {
+    const [played, won] = opts.rivalWins?.(name, i) ?? [Math.max(1, Math.round(sets / 12)), Math.max(1, Math.round(sets / 20))];
+    return [name, { played, won }];
+  }));
+  const events = ['glass', 'overhead', 'precision'] as const;
+  const state: DeltaState = {
+    ...base, matchSeq: sets, wins: Math.round(sets * .6), cleared: opts.cleared, titles: opts.cleared,
+    arenaMedals: events.slice(0, opts.medals ?? 0), arenaMastery: events.slice(0, opts.mastery ?? 0),
+    tour: opts.tours !== undefined ? { completed: { styles: opts.tours, mastery: 0 }, eliteCompleted: { styles: opts.elite ?? 0, mastery: 0 } } : undefined,
+    world: { version: 1, importedSets: 0, series: { won: 0, lost: 0 }, rivals },
+    archive: base.archive && { ...base.archive, owned: ARCHIVE_MODELS.slice(0, opts.owned ?? 2).map(model => model.id) },
+    athlete: { ...base.athlete, story: { ...base.athlete.story, pairHistory: { [base.athlete.selectedPartnerId]: { played: sets, wins: Math.round(sets * .6), sessions: 0 } } } },
+  };
+  const inc: IncState = { ...freshInc(state, 'phase2-200', undefined, INC_VERSION_V2), tier: opts.tier ?? 0,
+    ...(opts.defences ? { reputation: { repeatTitles: opts.defences } } : {}) };
+  return { state, inc };
+}
+
+const STAGES = {
+  fresh: { sets: 0, rpg: rpgAt(0), ...career(0, { cleared: 0, owned: 0 }) },
+  intermediate: { sets: 30, rpg: rpgAt(10), ...career(30, { cleared: 2, owned: 14 }) },
+  crown: { sets: 80, rpg: rpgAt(40), ...career(80, { cleared: 4, medals: 1, owned: 40, tier: 2 }) },
+  advanced: { sets: 250, rpg: rpgAt(82), ...career(250, { cleared: 4, medals: 3, mastery: 2, tours: 6, elite: 1, owned: 70, tier: 4, defences: 12 }) },
+  thousand: { sets: 1000, rpg: rpgAt(100), ...career(1000, { cleared: 4, medals: 3, mastery: 3, tours: 40, elite: 18, owned: ARCHIVE_MODELS.length, tier: 7, defences: 60,
+    rivalWins: (_name, i) => [80, i === 2 ? 30 : 50] }) },
+};
+
+describe('career phases and the long horizon (200–1000 sets)', () => {
+  it('gives fresh, intermediate, Crown, advanced and 1000-set careers distinct phases and open goals', () => {
+    const phases = Object.values(STAGES).map(stage => careerPhase(stage.state, stage.rpg));
+    expect(phases).toEqual(['early', 'intermediate', 'champion', 'legendary', 'legendary']);
+    for (const [name, stage] of Object.entries(STAGES)) {
+      const goals = careerHorizon(stage.state, stage.rpg, stage.inc);
+      expect(goals.length, name).toBeGreaterThan(0);
+      expect(goals.every(goal => goal.have < goal.need), name).toBe(true);
+    }
+  });
+
+  it('keeps meaningful goals after the last development point and after level 100', () => {
+    const advanced = careerHorizon(STAGES.advanced.state, STAGES.advanced.rpg, STAGES.advanced.inc).map(goal => goal.id);
+    expect(advanced).not.toContain('athlete-point');
+    expect(advanced).toEqual(expect.arrayContaining(['legacy-rank-90', 'legacy-cup-mastery', 'legacy-tours-10', 'legacy-elite-3', 'legacy-defences-25']));
+    const thousand = careerHorizon(STAGES.thousand.state, STAGES.thousand.rpg, STAGES.thousand.inc).map(goal => goal.id);
+    expect(thousand.some(id => id.startsWith('legacy-rank'))).toBe(false);
+    expect(thousand).toEqual(expect.arrayContaining(['legacy-turn-rivalry', 'legacy-tours-50', 'legacy-elite-25', 'legacy-defences-100']));
+  });
+
+  it('names ranks only from Athlete level, the single progression authority', () => {
+    expect(athleteRank(rpgAt(44)).current?.name[0]).toBe('Tour professional');
+    expect(athleteRank(rpgAt(45)).current?.name[0]).toBe('Established champion');
+    expect(athleteRank(rpgAt(100))).toMatchObject({ level: 100, next: undefined });
+    // Without Long Athlete the ranks stop with the legacy levels.
+    expect(athleteRank({ ...freshRpg(), xp: 5000 })).toMatchObject({ level: 8, next: undefined });
+    expect(ATHLETE_RANKS.map(rank => rank.level)).toEqual([1, 8, 12, 25, 45, 60, 75, 90, 100]);
+  });
+
+  it('turns each finished record into the next step of the same family', () => {
+    const at = (tours: number) => legacyRecords(career(300, { cleared: 4, medals: 3, tours }).state, rpgAt(60), undefined)
+      .find(record => record.family === 'tours' && record.id.startsWith('tours'))!.id;
+    expect([at(0), at(1), at(3), at(10)]).toEqual(['tours-1', 'tours-3', 'tours-10', 'tours-25']);
+    expect(legacyRecords(career(300, { cleared: 4, medals: 3, tours: 50 }).state, rpgAt(60), undefined).some(record => record.id.startsWith('tours-'))).toBe(false);
+  });
+
+  it('tells a story only from recorded rivalries and partner sets', () => {
+    const { state } = career(60, { cleared: 1, rivalWins: (_n, i) => i === 0 ? [13, 1] : i === 1 ? [9, 8] : [0, 0] });
+    const story = careerStory(state);
+    expect(story.toughest).toMatchObject({ name: pairs[0], won: 1, played: 13 });
+    expect(story.best).toMatchObject({ name: pairs[1], won: 8 });
+    expect(story.partner?.played).toBe(60);
+  });
+
+  it('renders phase, rank, story and legacy goals for the Crown and 1000-set careers', () => {
+    const shelf = renderToStaticMarkup(<TrophyShelf state={STAGES.thousand.state} rpg={STAGES.thousand.rpg} inc={STAGES.thousand.inc} t={t} ru={false} />);
+    expect(shelf).toContain('data-phase="legendary"');
+    expect(shelf).toContain('Padel legend');
+    expect(shelf).toContain('Toughest rivalry');
+    const card = renderToStaticMarkup(<CareerHorizonCard goals={careerHorizon(STAGES.crown.state, STAGES.crown.rpg, STAGES.crown.inc)} routes={{}} t={t} ru={false} />);
+    expect(card).toContain('data-testid="career-horizon-legacy"');
+    const ru = renderToStaticMarkup(<TrophyShelf state={STAGES.crown.state} rpg={STAGES.crown.rpg} inc={STAGES.crown.inc} t={(_e, r) => r} ru />);
+    expect(ru).toContain('Чемпион Короны');
+  });
+});
