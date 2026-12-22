@@ -19,6 +19,10 @@ export function DuplicateFocusPanel({state,t,disabled,buy}:{state:DeltaState;t:T
   const count=active?.cases??0;
   return <section className="padel-panel rounded-xl p-3" data-testid="duplicate-focus">
     <h3>{t('Focus a favorite item','Цель: любимая вещь')}</h3>
+    {p.equipmentJourneyV1===1 && <p className="x2-small" data-testid="equipment-journey-choices">
+      {t('Earned Cash commissions missing non-Legendary models in Collection. Earned PP opens cases and can focus an owned item. A commission is not a case or a copy.',
+        'За заработанные деньги можно заказать недостающие нелегендарные модели в Коллекции. За заработанные PP открывайте кейсы и выбирайте цель для уже полученной вещи. Заказ — не кейс и не копия.')}
+    </p>}
     <p>{t('Choose an owned item below Merge III. Starting with the third focused Sport case, an otherwise ordinary duplicate can become a copy of that item. New items and existing guarantees keep priority. Natural copies still work at every level.', 'Выберите свою вещь ниже уровня III. Начиная с третьего целевого спортивного кейса, обычный дубликат может стать копией этой вещи. Новые вещи и прежние гарантии важнее. Естественные копии работают на всех уровнях.')}</p>
     {active?<p>{t('Locked until an exact copy drops: ','Цель закреплена до получения копии: ')}<strong>{archiveModelName(t,active.target,true)}</strong></p>:
       <label>{t('Choose item','Выберите вещь')} <select className="block w-full max-w-full" aria-label={t('Choose focus item','Выберите целевую вещь')} value={target??''} disabled={disabled}

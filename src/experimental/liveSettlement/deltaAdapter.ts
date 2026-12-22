@@ -64,7 +64,7 @@ export function preparedLiveSetup(s: DeltaState, rpg?: RpgState):SportingSetup|n
   // A preliminary setup is used to choose the existing court law before the
   // Unified ordinary markers are stamped. Protected title/trial projections
   // also retain their original kernel; the economy mark binds save identity only.
-  if(projected && s.archive.economyPilotV1===1) projected={...projected,economyPilotV1:1};
+  if(projected && s.archive.economyPilotV1===1) projected={...projected,economyPilotV1:1,...(s.archive.equipmentJourneyV1===1?{equipmentJourneyV1:1 as const}:{})};
   if (projected && rpg?.flatDrivePilotV1===1 && !s.archive.equipmentMastery && projected.progression &&
       !draft.champion && !projected.bo3Leg && !draft.a633CareerV1 && draft.staminaCareerV1===1 &&
       draft.heroMasteryV1===INTEGRATED_RPG_V5 && !s.trialPartner && !s.sportResearch &&
