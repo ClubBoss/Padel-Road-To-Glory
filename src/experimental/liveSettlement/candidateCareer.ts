@@ -1,4 +1,4 @@
-import {rankedCupAccess,startRankedCup,cancelRankedCup,rankedCupBinding} from '../longTerm/rankedCup';
+import {rankedCupAccess,rankedRegionalCupAccess,startRankedCup,cancelRankedCup,rankedCupBinding} from '../longTerm/rankedCup';
 import {hasRankedCupMark,rankedCupMatchesBinding} from '../longTerm/rankedCupMark';
 import {startRankedEvent,cancelRankedEvent,rankedEventBinding} from '../longTerm/rankedWorld';
 import {hasRankedEventMark,rankedEventMatchesBinding} from '../longTerm/rankedEventMark';
@@ -59,7 +59,7 @@ export type LiveMatchRecipeAction = {
 export type CandidateAction =
   | {type:'specialization-rebuild-v1'; after:AxisRanks; reviewed:string}
   | {type:'respec-v2'; after:AxisRanks; reviewed:string; paidCents:number}
-  | {type:'ranked-cup-start'}
+  | {type:'ranked-cup-start';tier?:'open'|'regional'}
   | {type:'ranked-cup-cancel';ordinal:number}
   | {type:'prepare-ranked-cup';ordinal:number;leg:0|1;plan:MatchPlan;courtSideV1?:'left'|'right'}
   | {type:'ranked-world-start'}
@@ -148,16 +148,16 @@ export function canCancelRankedWorld(save:CandidateSave):boolean{
  return Boolean((save.visionLongTermV1===5||save.visionLongTermV1===6)&&binding&&!save.interrupted?.finished&&
    (!save.delta.draft||rankedEventMatchesBinding(save.delta.draft.rankedEventV1,binding,save.delta.draft)));
 }
-export function canStartRankedCup(save:CandidateSave):boolean {
+export function canStartRankedCup(save:CandidateSave,tier:'open'|'regional'='open'):boolean {
  const s=save.delta;
  return Boolean(save.visionLongTermV1===6&&save.rpg&&!save.rankedWorldV1?.active&&!save.rankedCupV1?.active&&
    worldEvidence(save)&&s.titles>=FRONTIERS.length&&!techniqueWriteLocked(save)&&!save.earth&&!s.training&&!s.development?.home&&!s.development?.coach&&
-   rankedCupAccess(s,save.rankedWorldV1).ready);
+   (tier==='open'?rankedCupAccess(s,save.rankedWorldV1).ready:tier==='regional'&&rankedRegionalCupAccess(s,save.rankedWorldV1,save.rankedCupV1).ready));
 }
 export function canCancelRankedCup(save:CandidateSave):boolean{
  const binding=rankedCupBinding(save.rankedCupV1);
  return Boolean(save.visionLongTermV1===6&&binding&&!save.interrupted?.finished&&
-   (!save.delta.draft||rankedCupMatchesBinding(save.delta.draft.rankedCupEventV1,binding,save.delta.draft)));
+   (!save.delta.draft||rankedCupMatchesBinding(save.delta.draft.rankedCupEventV1,binding,save.delta.draft,save.rankedCupV1?.active?.tier??'open')));
 }
 function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: number, heroMasteryEnabled = false, rivalPlacementEnabled = false, integratedRpg = false, integratedDepthPilot = false, staminaCareer = false, a633Career: boolean|2 = false, elementTraining = false, development = false): CandidateSave | null {
   const s = save.delta;
@@ -166,8 +166,9 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
   let crownSeries = save.crownSeries;
   switch (action.type) {
     case 'ranked-cup-start': {
-      if(!canStartRankedCup(save))return null;
-      const cup=startRankedCup(save.rankedCupV1,save.identity,s,save.rankedWorldV1);
+      const tier=action.tier??'open';
+      if(!canStartRankedCup(save,tier))return null;
+      const cup=startRankedCup(save.rankedCupV1,save.identity,s,save.rankedWorldV1,tier);
       return cup?{...save,rankedCupV1:cup}:null;
     }
     case 'prepare-ranked-cup': {
@@ -178,9 +179,10 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
         courtSideV1:action.courtSideV1,...(binding.revisitClub===undefined?{}:{revisitClub:binding.revisitClub})},nextRevision,
         heroMasteryEnabled,rivalPlacementEnabled,integratedRpg,integratedDepthPilot,staminaCareer,a633Career,elementTraining,development);
       if(!next?.delta.draft)return null;
-      const rankedCupEventV1={format:'cup-v1' as const,ordinal:binding.ordinal,leg:binding.leg,rivalId:binding.rivalId};
+      const tier=save.rankedCupV1?.active?.tier??'open';
+      const rankedCupEventV1={format:tier==='regional'?'cup-regional-v1' as const:'cup-v1' as const,ordinal:binding.ordinal,leg:binding.leg,rivalId:binding.rivalId};
       const delta={...next.delta,draft:{...next.delta.draft,rankedCupEventV1}};
-      return rankedCupMatchesBinding(rankedCupEventV1,binding,delta.draft)&&preparedLiveSetup(delta,save.rpg)?{...next,delta}:null;
+      return rankedCupMatchesBinding(rankedCupEventV1,binding,delta.draft,tier)&&preparedLiveSetup(delta,save.rpg)?{...next,delta}:null;
     }
     case 'ranked-cup-cancel': {
       const state=save.rankedCupV1,binding=rankedCupBinding(state);
@@ -747,7 +749,7 @@ export class CandidateCareer {
             const binding=save.rankedWorldV1&&rankedEventBinding(save.rankedWorldV1);
             if(Boolean(binding)!==hasRankedEventMark(record.setup)||binding&&!rankedEventMatchesBinding(record.setup.rankedEventV1,binding,record.setup))return false;
             const cup=rankedCupBinding(save.rankedCupV1);
-            if(Boolean(cup)!==hasRankedCupMark(record.setup)||cup&&!rankedCupMatchesBinding(record.setup.rankedCupEventV1,cup,record.setup))return false;
+            if(Boolean(cup)!==hasRankedCupMark(record.setup)||cup&&!rankedCupMatchesBinding(record.setup.rankedCupEventV1,cup,record.setup,save.rankedCupV1?.active?.tier??'open'))return false;
 
           }
         }

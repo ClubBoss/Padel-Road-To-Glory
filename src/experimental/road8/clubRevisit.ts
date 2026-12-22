@@ -118,8 +118,9 @@ export function appendClubRevisitWin(
      record.kernelVersion==='live-kernel-d23-vision-prime-physical-1'&&setup.primeSportV1===2||
      record.kernelVersion==='live-kernel-d23-vision-prime-endurance-1'&&setup.primeSportV1===3);
   const cup=setup.rankedCupEventV1;
-  const cupFinal=record.kernelVersion==='live-kernel-d23-vision-ranked-cup-1'&&primeShape&&setup.primeSportV1===3&&
-    !!m&&!!cup&&Object.keys(cup).length===4&&cup.format==='cup-v1'&&cup.leg===1&&Number.isSafeInteger(cup.ordinal)&&cup.ordinal>0&&
+  const cupFinal=primeShape&&setup.primeSportV1===3&&!!m&&!!cup&&Object.keys(cup).length===4&&
+    (record.kernelVersion==='live-kernel-d23-vision-ranked-cup-1'&&cup.format==='cup-v1'&&cup.leg===1||
+     record.kernelVersion==='live-kernel-d23-vision-ranked-regional-1'&&cup.format==='cup-regional-v1'&&(cup.leg===0||cup.leg===1))&&Number.isSafeInteger(cup.ordinal)&&cup.ordinal>0&&
     cup.rivalId==='club:'+FRONTIERS[m.club]!.id+':pair:'+setup.rivalName.toLowerCase().replace(' & ','-')&&!Object.hasOwn(setup,'rankedEventV1');
   if(!m||!(record.kernelVersion==='live-kernel-d23-club-revisit-1'||record.kernelVersion==='live-kernel-d23-premium-journey-revisit-1'||record.kernelVersion==='live-kernel-d23-premium-sporting-journey-1'||record.kernelVersion==='live-kernel-d23-premium-mastery-journey-1'||record.kernelVersion==='live-kernel-d23-vision-journey-1'||plainPrime||cupFinal)||record.outcome.winner!==winner||winner!=='near'||setup.seq!==before.matchSeq+1||after.matchSeq!==setup.seq||
     wins?.some(w=>w.rival===setup.rivalName)||!admittedClubOrdinaryPair(setup))return wins;

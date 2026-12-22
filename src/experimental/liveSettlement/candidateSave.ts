@@ -212,7 +212,7 @@ export function applyCandidateLive(save: CandidateSave, record: LiveMatchRecord,
   const rankedAfter=ranked&&leg?recordRankedLeg(ranked,leg):undefined;
   if(isEvent&&!rankedAfter)return null;
   const cup=save.rankedCupV1,cupBinding=rankedCupBinding(cup),isCup=hasRankedCupMark(record.setup);
-  if(Boolean(cupBinding)!==isCup||isCup&&(!cup||save.visionLongTermV1!==6||!rankedCupMatchesBinding(record.setup.rankedCupEventV1,cupBinding,record.setup)))return null;
+  if(Boolean(cupBinding)!==isCup||isCup&&(!cup||save.visionLongTermV1!==6||!rankedCupMatchesBinding(record.setup.rankedCupEventV1,cupBinding,record.setup,cup.active?.tier??'open')))return null;
   const cupLeg=isCup?rankedCupLegFromRecord(record,outcome):undefined;
   const cupAfter=cup&&cupLeg?recordRankedCupLeg(cup,cupLeg):undefined;
   if(isCup&&!cupAfter)return null;
@@ -591,15 +591,16 @@ export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCr
         identity:save.identity,matchSeq:delta.matchSeq,wins:evidence.wins,earnedSets:save.rpg.earnedSets},ranked))return null;
     }
     const cupBinding=rankedCupBinding(cup),cupDraft=hasRankedCupMark(delta.draft);
-    if(cupDraft&&(!cupBinding||allowVisionLongTerm!==6||!delta.draft||!rankedCupMatchesBinding(delta.draft.rankedCupEventV1,cupBinding,delta.draft)))return null;
+    if(cupDraft&&(!cupBinding||allowVisionLongTerm!==6||!delta.draft||!rankedCupMatchesBinding(delta.draft.rankedCupEventV1,cupBinding,delta.draft,cup?.active?.tier??'open')))return null;
     if(cupBinding&&(binding||cupBinding.expectedSeq!==delta.matchSeq+1||delta.draft&&!cupDraft||save.crownSeries?.active||delta.tour?.active||delta.trialPartner||delta.sportResearch))return null;
     const cupResult=result?.source==='live'&&hasRankedCupMark(result.record.setup);
     if(cupResult&&(!cup||allowVisionLongTerm!==6))return null;
     if(cup&&result?.source==='live'){
-      const all=[...cup.completed,...cup.cancelled,...(cup.active?[cup.active]:[])].flatMap(event=>event.legs);
-      const latest=all.find(leg=>leg.seq===delta.matchSeq);
+      const event=[...cup.completed,...cup.cancelled,...(cup.active?[cup.active]:[])].find(event=>event.legs.some(leg=>leg.seq===delta.matchSeq));
+      const latest=event?.legs.find(leg=>leg.seq===delta.matchSeq);
       const derived=cupResult?rankedCupLegFromRecord(result.record,result.record.outcome):undefined;
-      if(Boolean(latest)!==Boolean(derived)||latest&&digestOf(latest)!==digestOf(derived))return null;
+      if(Boolean(latest)!==Boolean(derived)||latest&&(digestOf(latest)!==digestOf(derived)||
+        result.record.setup.rankedCupEventV1?.format!==(event?.tier==='regional'?'cup-regional-v1':'cup-v1')))return null;
     }
 
     if (delta.draft?.courtSideV1 && !save.rpg) return null;
