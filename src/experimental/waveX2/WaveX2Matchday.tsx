@@ -24,6 +24,7 @@ import { MatchdayLiveKit } from './MatchdayLiveKit';
 import { MatchdayKitFittingScope } from './KitFittingPanel';
 import { kitWarmup, sportingKitWarmup } from './kitWarmup';
 import type { KitFitting } from './kitFitting';
+import { arenaMatchdayBrief } from './arenaObjectivePresentation';
 import { activeTourBrief } from './activeTourBrief';
 import { tourFormatBrief } from './tourFormatBrief';
 import { d23RivalPolicyForOrdinaryLive, d23RivalProfileBrief } from '../livePractice/d23RivalAdapter';
@@ -584,7 +585,12 @@ export function WaveX2Matchday({
   const unopenedRegional = venueProgram && displayedVenue?.index === 1 && state.cleared === 1 &&
     !draft && !pending && !invalid && live && !isTitle && !tour && !state.trialPartner && !selection.elite &&
     FRONTIERS[1]?.ordinaryRivals.some(pair=>pair.name===rivalName);
+  const arenaBrief = clubhouse && matchProgram && !invalid && !disabled && !pending &&
+    releaseQuery && unifiedAlphaEnabled(location.pathname,location.hostname,releaseQuery)
+    ? arenaMatchdayBrief(state,arenaEvent,intent,rivalName,t) : undefined;
   const programStakes = <>
+    {arenaBrief && <p className="x2-small x2-match-stakes" id="wx-arena-objective"
+      data-testid="wx-arena-objective" aria-live="polite">{arenaBrief}</p>}
     {clubStakes && <p className="x2-small x2-match-stakes" id="wx-club-match-stakes" aria-live="polite"
       data-testid="wx-club-match-stakes">{clubStakes}</p>}
     {arenaWinGoal && <p className="x2-small x2-match-stakes" id="wx-arena-win-progress">{arenaWinGoal}
@@ -1165,7 +1171,7 @@ export function WaveX2Matchday({
               <button type="button" className={crownLiveChoice ? 'x2-btn is-quiet' : 'x2-cta is-block'}
                 data-testid="wx-play-event" ref={crownLiveChoice ? undefined : nextPlay}
                 style={crownLiveChoice ? { minHeight:44 } : undefined}
-                aria-describedby={arenaWinGoal ? "wx-arena-win-progress" : undefined}
+                aria-describedby={arenaBrief ? "wx-arena-objective" : arenaWinGoal ? "wx-arena-win-progress" : undefined}
                 disabled={disabled || pending || invalid} onClick={() => onQuick(selection)}>
                 <FastForward size={18} aria-hidden="true" />
                 {liveOnly ? t('Quick · classic rules', 'Быстрый · классические правила') : playtest ? t('Quick result', 'Быстрый результат') : arenaEvent ? t('Play cup', 'Играть кубок') : t('Play event set', 'Играть сет')}
@@ -1202,7 +1208,7 @@ export function WaveX2Matchday({
               </button>
             ) : (
               <div className="x2-row">
-                {((!liveOnly && !(integratedSporting && titleFinalDraft)) || !canPlayLive) && <button type="button" className={canPlayLive ? 'x2-btn is-quiet' : 'x2-cta is-block'} data-testid="wx-canonical-result" disabled={disabled} onClick={onCanonical}>
+                {((!liveOnly && !(integratedSporting && titleFinalDraft)) || !canPlayLive) && <button type="button" className={canPlayLive ? 'x2-btn is-quiet' : 'x2-cta is-block'} data-testid="wx-canonical-result" aria-describedby={arenaBrief ? "wx-arena-objective" : undefined} disabled={disabled} onClick={onCanonical}>
                   <FastForward size={15} aria-hidden="true" />
                   {t('Quick result', 'Быстрый результат')}
                 </button>}

@@ -46,6 +46,7 @@ import { canReviewTitleFinalLivePoint } from '../livePractice/titleFinalCourt';
 import { setSportingDebriefLines } from '../livePractice/liveMatchReadout';
 import { ReceiptDraws } from './GearDecision';
 import { resultPpGain, setOutcome } from './economyCopy';
+import { arenaObjectiveReceipt } from './arenaObjectivePresentation';
 import { arenaResultRecognition, firstDefeatNote } from './livingResultNote';
 import type { ResultTrainerInvestment } from './resultTrainerInvestment';
 import { receiptAction } from './resultReceipt';
@@ -404,6 +405,9 @@ export function LivingResult({
     earned.draws.some(draw => !draw.duplicate && state.archive?.owned.includes(draw.id)));
   const arenaRecognition = clubhouse && exactSource && !problemText && unifiedAlphaVisualWorldEnabled()
     ? arenaResultRecognition(state,reward,earned) : undefined;
+  const arenaMeasured = clubhouse && exactSource && !problemText && unifiedAlphaVisualWorldEnabled()
+    ? arenaObjectiveReceipt(state,reward,arenaRecognition?.kind==='arena-medal',
+      arenaRecognition?.kind==='elite-tour' && arenaRecognition.format==='mastery',t) : undefined;
   const arenaName = arenaRecognition && ARENA_NAMES[ru ? 'ru' : 'en'][arenaRecognition.event];
   const arenaTitle = arenaRecognition?.kind === 'elite-tour'
     ? arenaRecognition.format === 'styles' ? t('Elite Styles tour completed','Элитный тур стилей пройден')
@@ -995,6 +999,10 @@ export function LivingResult({
           </section>}
           {!prioritizeFirstWinGear && titleProgressCard}
           {arenaCupProgress && !recapNext && <p className="living-result-note" data-testid="result-arena-cup-progress">{arenaCupProgress}</p>}
+          {arenaMeasured && <p className="living-result-note" data-testid="result-arena-objective" data-met={arenaMeasured.achieved}>
+            <strong>{arenaMeasured.status}</strong> · {arenaMeasured.text}
+            {arenaMeasured.requiresWin && <> · {arenaMeasured.requiresWin}</>}
+          </p>}
           {tourScorecard && <section className="living-result-title-progress" data-testid="result-tour-scorecard"
             aria-label={t('Current tour scorecard', 'Зачёт текущего тура')}>
             <Trophy size={16} aria-hidden="true" />

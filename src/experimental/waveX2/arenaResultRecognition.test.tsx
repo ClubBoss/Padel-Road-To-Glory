@@ -2,9 +2,12 @@ import { localCareerUrl } from '../../../scripts/local-career-profile.mjs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, expect,it,vi } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
-import { lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch, type DeltaState } from '../w19/deltaEngine';
+import { deltaCupObjective, lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch, type DeltaState } from '../w19/deltaEngine';
 import type { WaveXRewardInfo } from '../waveX/WaveXCareerView';
 import { LivingResult } from './LivingResult';
+import { WaveX2Matchday } from './WaveX2Matchday';
+import { matchIntent } from './waveX2Model';
+import { arenaObjectiveCopy } from './arenaObjectivePresentation';
 
 const noop=()=>undefined;
 const url=localCareerUrl({profile:'full',unifiedAlpha:true});
@@ -42,6 +45,12 @@ it('recognizes the actual first Arena medal and subsequent newly earned mastery,
   expect(earned).toContain('Overhead Cup medal earned');
   expect(mastered).toContain('data-result-recognition="arena-mastery"');
   expect(mastered).toContain('Overhead Cup mastery earned');
+  const actual=deltaCupObjective('overhead',mastery.last!.match,mastery.last!.arenaObjectiveVersion??1);
+  expect(mastered).toContain('data-testid="result-arena-objective"');
+  expect(mastered).toContain('Sporting objective met');
+  expect(mastered).toContain(`Smash or vibora winners: ${actual.value} (≥ ${actual.target})`);
+  expect(earned).not.toContain('result-arena-objective');
+  expect(ordinary).not.toContain('result-arena-objective');
   for (const html of [earned,mastered]) {
     expect(html).toContain('data-testid="wx-result-earned-cup-medal"');
     expect(html).toContain('/assets/duet-visual-excellence/career/medal-overhead-cup.webp');
@@ -89,4 +98,65 @@ it('recognizes an Elite completion only when this exact winning receipt has the 
   expect(render({...terminal,tour:{...terminal.tour!,eliteCompleted:{styles:2,mastery:0}}})).not.toContain('data-result-recognition="elite-tour"');
   expect(render({...terminal,last:{...terminal.last!,arenaElite:undefined}})).not.toContain('data-result-recognition="elite-tour"');
   expect(render({...terminal,matchSeq:terminal.matchSeq+1})).not.toContain('data-result-recognition="elite-tour"');
+});
+
+
+const matchday=(state:DeltaState,event:'glass'|'overhead'|'precision',ru=false)=>{
+  const intent=matchIntent(state,{kind:'cup',event});
+  return renderToStaticMarkup(<WaveX2Matchday playtest living liveOnly clubhouse premiumProgram
+    state={state} intent={intent} plan="net_pressure" ru={ru} t={(en,r)=>ru?r:en} disabled={false} pending={false}
+    canPlayLive={false} onSelectPlan={noop} onPlay={noop} onQuick={noop} onStartLive={noop} onCanonical={noop}
+    onDiscard={noop} onRecover={noop} onStartTour={noop} onCancelTour={noop}/>);
+};
+it('shows the actual Cup stakes at the existing Matchday action, including versioned objectives and saved drafts',()=>{
+  vi.stubGlobal('window',{location:url}); vi.stubGlobal('location',url);
+  const first=matchday(crown,'glass');
+  expect(first).toContain('First medal: win this Quick set.');
+  const medalState:DeltaState={...crown,arenaMedals:['glass','overhead','precision']};
+  expect(matchday(medalState,'glass')).toContain('Won points after successful glass recovery: ≥ 3');
+  expect(matchday(medalState,'overhead')).toContain('Smash or vibora winners: ≥ 3');
+  expect(matchday(medalState,'precision')).toContain('Won points after a successful lob or bandeja winner: ≥ 4');
+  expect(matchday(medalState,'precision')).toContain('Unforced errors: ≤ 2');
+  expect(matchday(medalState,'overhead',true)).toContain('Виннеры смэшем или виборой: ≥ 3');
+  expect(matchday(medalState,'glass')).toContain('aria-describedby="wx-arena-objective"');
+  const draft=lockDeltaTactic(prepareDeltaMatch(medalState,true,'net_pressure','glass'),'net_pressure');
+  const old={...draft,draft:{...draft.draft!,arenaObjectiveVersion:undefined}};
+  expect(matchday(old,'glass')).toContain('Won rallies of 6 shots or more: ≥ 3');
+  expect(matchday({...draft,draft:{...draft.draft!,arenaObjectiveVersion:2}},'glass')).toContain('Glass-return winners: ≥ 3');
+  expect(matchday({...medalState,localWins:0},'glass')).not.toContain('wx-arena-objective');
+  const tour:DeltaState={...medalState,arenaMastery:['glass','overhead','precision'],tour:{completed:{styles:0,mastery:0},active:{format:'mastery',rounds:[]}}};
+  expect(matchday(tour,'precision')).toContain('To count this tour round, win the set');
+  expect(matchday(tour,'precision')).toContain('Unforced errors: ≤ 2');
+  const already={...tour,tour:{...tour.tour!,active:{...tour.tour!.active!,rounds:[{seq:1,event:'precision' as const,tactic:'balanced' as const}]}}};
+  expect(matchday(already,'precision')).toContain('This round already counted');
+  vi.stubGlobal('location',{pathname:'/playtest',hostname:'127.0.0.1',search:''});
+  expect(matchday(medalState,'glass')).not.toContain('wx-arena-objective');
+});
+
+it('reports actual measured missed objective without claiming a mastery or tour award',()=>{
+  const low:DeltaState={...crown,athlete:fresh.athlete,arenaMedals:['overhead']};
+  const loss=play(low);
+  const measured=deltaCupObjective('overhead',loss.last!.match,loss.last!.arenaObjectiveVersion??1);
+  expect(measured.achieved).toBe(false);
+  vi.stubGlobal('window',{location:url,matchMedia:()=>({matches:false})});
+  const html=render(loss);
+  expect(html).toContain('Sporting objective not met');
+  expect(html).toContain(`Smash or vibora winners: ${measured.value} (≥ ${measured.target})`);
+  expect(html).not.toContain('data-result-recognition="arena-mastery"');
+  expect(render({...loss,matchSeq:loss.matchSeq+1})).not.toContain('result-arena-objective');
+  expect(render(loss,{scoreLabel:'9–9'})).not.toContain('result-arena-objective');
+});
+
+
+it('keeps all displayed pre-match thresholds aligned with actual objective authority in versions 1–3',()=>{
+  for (const event of ['glass','overhead','precision'] as const) {
+    const prepared=prepareDeltaMatch(crown,true,'balanced',event);
+    const actual=prepared.draft!.choices.balanced;
+    for (const version of [1,2,3] as const) {
+      const measured=deltaCupObjective(event,actual,version);
+      const copy=arenaObjectiveCopy(event,version,en=>en);
+      expect(copy).toMatchObject({target:measured.target,comparison:measured.comparison});
+      expect('errorLimit' in copy ?copy.errorLimit:undefined).toBe(measured.errorLimit);
+    }
+  }
 });
