@@ -363,8 +363,8 @@ export function WaveX2CareerView({
     abandon:(ordinal:number)=>Promise<DeltaState|undefined>;
   };
   rankedCup?: {
-    view:RankedCupView;access:RankedCupAccess;canStart:boolean;canAbandon:boolean;resume:boolean;recoveryPending:boolean;
-    start:()=>Promise<DeltaState|undefined>;
+    view:RankedCupView;access:RankedCupAccess;regionalAccess:RankedCupAccess;canStart:boolean;canStartRegional:boolean;canAbandon:boolean;resume:boolean;recoveryPending:boolean;
+    start:()=>Promise<DeltaState|undefined>;startRegional:()=>Promise<DeltaState|undefined>;
     prepare:(ordinal:number,leg:0|1,plan:MatchPlan,side?:'left'|'right')=>Promise<DeltaState|undefined>;
     abandon:(ordinal:number)=>Promise<DeltaState|undefined>;
   };
@@ -778,9 +778,10 @@ export function WaveX2CareerView({
     onAbandon={async keyboard=>{if(!rankedActive||!rankedCompetition.canAbandon||competitionDisabled)return;
       if(await rankedCompetition.abandon(rankedActive.ordinal))goFromControl('home',keyboard);}}/>:undefined;
   const cupCard=()=>rankedCup?<RankedCupCard view={rankedCup.view} access={rankedCup.access} you={athleteName.value||t('You','Вы')} t={t}
-    leagueCompleted={rankedCompetition?.view.completedEvents} canStart={rankedCup.canStart} canAbandon={rankedCup.canAbandon}
+    leagueCompleted={rankedCompetition?.view.completedEvents} regionalAccess={rankedCup.regionalAccess} canStartRegional={rankedCup.canStartRegional} canStart={rankedCup.canStart} canAbandon={rankedCup.canAbandon}
     resume={rankedCup.resume} disabled={competitionDisabled}
     onStart={async keyboard=>{if(competitionDisabled||!rankedCup.canStart)return;if(await rankedCup.start())rankedOpen(keyboard);}}
+    onStartRegional={async keyboard=>{if(competitionDisabled||!rankedCup.canStartRegional)return;if(await rankedCup.startRegional())rankedOpen(keyboard);}}
     onPlay={keyboard=>{if(cupActive)void playCompetition(rankedCup,cupActive.ordinal,cupActive.playerLegs.length as 0|1,keyboard);}}
     onAbandon={async keyboard=>{if(!cupActive||!rankedCup.canAbandon||competitionDisabled)return;
       if(await rankedCup.abandon(cupActive.ordinal))goFromControl('home',keyboard);}}/>:undefined;
@@ -3549,7 +3550,7 @@ export function WaveX2CareerView({
               onDismissReward();
               openArenaSetup(target,keyboard);
             }:undefined}
-          rankedEvent={rankedCupResult?{format:'cup',active:Boolean(cupActive),nextRival:cupActive?.next.rivalName,ordinal:liveRecord!.setup.rankedCupEventV1!.ordinal,placement:cupActive?undefined:rankedCup?.view.last?.placement,open:rankedResultNext}:rankedMiniResult?{active:Boolean(rankedActive),nextRival:rankedActive?.next.name,ordinal:liveRecord!.setup.rankedEventV1!.ordinal,place:rankedActive?undefined:rankedCompetition?.view.last?.table.find(p=>p.id==='you')?.rank,open:rankedResultNext}:undefined}
+          rankedEvent={rankedCupResult?{format:'cup',tier:cupActive?.tier??rankedCup?.view.last?.tier,active:Boolean(cupActive),nextRival:cupActive?.next.rivalName,ordinal:liveRecord!.setup.rankedCupEventV1!.ordinal,placement:cupActive?undefined:rankedCup?.view.last?.placement,open:rankedResultNext}:rankedMiniResult?{active:Boolean(rankedActive),nextRival:rankedActive?.next.name,ordinal:liveRecord!.setup.rankedEventV1!.ordinal,place:rankedActive?undefined:rankedCompetition?.view.last?.table.find(p=>p.id==='you')?.rank,open:rankedResultNext}:undefined}
           onNext={(keyboard, titleObjective) => {
             if(rankedResult){rankedResultNext(keyboard);return;}
             if (clubhouse && tone !== 'milestone' && next?.live) { void play(next, true); return; }
