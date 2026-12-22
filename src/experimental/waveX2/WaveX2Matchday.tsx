@@ -1,3 +1,4 @@
+import { prewarmOrdinaryCourt } from '../liveSettlement/courtPrewarm';
 import { road7ExperienceEnabled } from '../road7Experience/road7Flag';
 import { RematchScouting, rematchScoutingRecord } from './RematchScouting';
 import { MatchdayTechniqueStrip } from '../athleteMastery9/AthleteSpecializationCard';
@@ -447,6 +448,13 @@ export function WaveX2Matchday({
   const showShotRehearsal = Boolean(!releaseQuery?.has('offline') && !releaseQuery?.has('localoffline') && freshMatchup && matchProgram && !invalid && !disabled && !pending &&
     !allCleared && !isTitle && !arenaEvent && !tour && !state.training && !earthRemainingMs && !selection.elite && intent?.live &&
     intent.ordinaryName === rivalName && FRONTIERS[state.cleared]?.ordinaryRivals.some(rival => rival.name === rivalName));
+  // Keep the initial Home bundle and historical profiles lazy. Only warm the
+  // ordinary court when the unified player's actual Matchday is eligible.
+  const warmCourt = Boolean(releaseQuery && !releaseQuery.has('proof') &&
+    !invalid && !disabled && !pending && !draft && !isTitle && !arenaEvent && !tour &&
+    !state.training && !earthRemainingMs && !selection.elite && intent?.live && !state.trialPartner &&
+    typeof location !== 'undefined' && unifiedAlphaEnabled(location.pathname,location.hostname,releaseQuery));
+  useEffect(() => warmCourt ? prewarmOrdinaryCourt() : undefined,[warmCourt]);
   const ownWarmupAllowed = showShotRehearsal && ownWarmupEnabled(releaseQuery?.toString() ?? '');
   const localSportingPractice = integratedSporting && !invalid && !disabled && !pending && !earthRemainingMs &&
     !draft && !state.training && livePairRpg && releaseQuery &&
