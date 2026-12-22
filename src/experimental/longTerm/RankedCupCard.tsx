@@ -1,3 +1,5 @@
+import {VeteranPartnerReadout} from './VeteranPartnerReadout';
+import type {PartnerGrowthV1} from './partnerVeteranGrowth';
 import {useState} from 'react';
 import {Trophy} from 'lucide-react';
 import type {DeltaState} from '../w19/deltaEngine';
@@ -30,7 +32,7 @@ export type RankedCupView = Readonly<{
 }>;
 type Props=Readonly<{
   view:RankedCupView;access:RankedCupAccess;t:T;you:string;canStart:boolean;disabled:boolean;resume?:boolean;canAbandon?:boolean;unavailable?:string;
-  leagueCompleted?:number;regionalAccess?:RankedCupAccess;canStartRegional?:boolean;onStartRegional?:(keyboard:boolean)=>void;nationalAccess?:RankedCupAccess;canStartNational?:boolean;onStartNational?:(keyboard:boolean)=>void;worldAccess?:RankedCupAccess;canStartWorld?:boolean;onStartWorld?:(keyboard:boolean)=>void;history?:readonly {ordinal:number;tier?:CupTier;legs:readonly CupLeg[]}[];careerState?:Pick<DeltaState,'world'|'athlete'>;onStart:(keyboard:boolean)=>void;onPlay:(keyboard:boolean)=>void;onAbandon:(keyboard:boolean)=>void;
+  leagueCompleted?:number;regionalAccess?:RankedCupAccess;canStartRegional?:boolean;onStartRegional?:(keyboard:boolean)=>void;nationalAccess?:RankedCupAccess;canStartNational?:boolean;onStartNational?:(keyboard:boolean)=>void;worldAccess?:RankedCupAccess;canStartWorld?:boolean;onStartWorld?:(keyboard:boolean)=>void;history?:readonly {ordinal:number;tier?:CupTier;legs:readonly CupLeg[]}[];careerState?:Pick<DeltaState,'world'|'athlete'>;partnerForm?:PartnerGrowthV1;onStart:(keyboard:boolean)=>void;onPlay:(keyboard:boolean)=>void;onAbandon:(keyboard:boolean)=>void;
 }>;
 
 function accessReason(access:RankedCupAccess,t:T){
@@ -125,7 +127,7 @@ function CupTotalsLine({totals,t}:{totals:CupTotals;t:T}){
 
 /** One player semifinal, an actual final only after victory, NPC matches shown
  * separately. All state/admission/reward decisions remain with the caller. */
-export function RankedCupCard({view,access,t,you,canStart,disabled,resume=false,canAbandon=!resume,unavailable,leagueCompleted,regionalAccess,canStartRegional=false,onStartRegional,nationalAccess,canStartNational=false,onStartNational,worldAccess,canStartWorld=false,onStartWorld,history,careerState,onStart,onPlay,onAbandon}:Props){
+export function RankedCupCard({view,access,t,you,canStart,disabled,resume=false,canAbandon=!resume,unavailable,leagueCompleted,regionalAccess,canStartRegional=false,onStartRegional,nationalAccess,canStartNational=false,onStartNational,worldAccess,canStartWorld=false,onStartWorld,history,careerState,partnerForm,onStart,onPlay,onAbandon}:Props){
   const [confirmOrdinal,setConfirmOrdinal]=useState<number>();
   const active=view.active,last=view.last;
   const activeProfile=active?.next.worldProfile??active?.roster.find(pair=>pair.id===active.next.rivalId)?.worldProfile;
@@ -157,6 +159,7 @@ export function RankedCupCard({view,access,t,you,canStart,disabled,resume=false,
         </div>
       </div>
       {careerState&&<RelationshipFacts state={careerState} rival={active.next.rivalName} t={t}/>}
+      {partnerForm&&<VeteranPartnerReadout profile={partnerForm} t={t} frozen={resume}/>}
       <button type="button" className="x2-btn ranked-league-primary" data-testid="ranked-cup-play" disabled={disabled}
         onClick={e=>onPlay(e.detail===0)}>{resume?t('Resume cup set','Продолжить сет кубка'):activeFinal?t('Prepare Live final','Подготовить финал Live'):t('Prepare Live semifinal','Подготовить полуфинал Live')}</button>
       {!confirming?<button type="button" className="x2-btn is-quiet ranked-league-secondary" data-testid="ranked-cup-abandon" disabled={disabled||!canAbandon}

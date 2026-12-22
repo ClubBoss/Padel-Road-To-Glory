@@ -30,6 +30,9 @@ import { Check, Dumbbell, Mountain, Zap, Footprints, Package, Pause, Play, Spark
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { formatCashCents } from '../../core/economy/ledger';
+import {premiumSport4Enabled} from '../longTerm/flag';
+import {veteranPartnerGrowth} from '../longTerm/partnerVeteranGrowth';
+import {VeteranPartnerReadout} from '../longTerm/VeteranPartnerReadout';
 import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
 import type { CourtSide, PrimaryAxisId } from '../../core/types';
 import { DuplicateFocusPanel } from '../bplus/DuplicateFocusPanel';
@@ -1306,6 +1309,7 @@ export function WaveX2Athlete({
                               {growth.nextMilestone.wins > 0 && <> · {t('Wins together', 'Победы вместе')}: {Math.min(growth.wins, growth.nextMilestone.wins)}/{growth.nextMilestone.wins}</>}</p>
                           </details> : <p>{t('Highest duo rank reached', 'Достигнут высший уровень пары')}</p>}
                         </div>}
+                        {typeof location!=='undefined'&&premiumSport4Enabled(new URLSearchParams(location.search))&&<VeteranPartnerReadout profile={state.draft?state.draft.partnerGrowthV1:veteranPartnerGrowth(state,p.id)} t={t} frozen={Boolean(state.draft)}/>}
                         {onOpenChapter && storyLink}
                       </div>
                       <div className="x7-axes">
