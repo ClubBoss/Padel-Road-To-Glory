@@ -1,5 +1,6 @@
 import {veteranPartnerGrowth} from '../longTerm/partnerVeteranGrowth';
 import { LONG_TERM_DB_SUFFIX, LONG_TERM_FLAG, longTermEnabled, premiumSport4Enabled } from "../longTerm/flag";
+import { CollectionMasteryProvider, earnedRecord } from '../collectionMastery/context';
 import { LongTermProvider, useLongTermWorld } from "../longTerm/context";
 import { rankedWorldView, rankedRoster } from "../longTerm/rankedWorld";
 import { rankedCupView, rankedCupAccess, rankedRegionalCupAccess, rankedNationalCupAccess, rankedWorldCupAccess } from "../longTerm/rankedCup";
@@ -194,7 +195,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
   const [signedTrial] = useState(() => !liveChangeover && finishEnabled && inc2V2 &&
     clubhouseUxEnabled(location.pathname,new URLSearchParams(location.search),playtest) &&
     trialResultEnabled(location.pathname,location.search));
-  const [career] = useState(() => new CandidateCareer(new IdbAuthority(db), convergence, closure, inc2 ? incExtension(inc2Ladder(), inc2V2 ? 2 : 1, economyPilot) : undefined, talent3 && inc2V2, athletePlan, { crownSeries: clubSeries, liveChangeover, signedTrial, heroMasteryV1, rivalPlacementV1, racketChoiceV1, integratedRpgV1, integratedDepthPilot, staminaCareer, crownMastery, a633Career, elementTrainingV1:elementTraining,equipmentMastery,outfitStyles,outfitPacing,flatDrivePilot,techniqueMastery,athleteDevelopment:unifiedAlpha?3:longAthlete?2:athleteDevelopment,economyPilot:Boolean(economyPilot),economyChallenger:economyPilot==="challenger",incremental3:economyPilot==="rpg3",duplicateFocus,cashCommission,clubRevisit,premiumJourney,specializationRebuild,equipmentJourney,masteryJourney,controlJourney,visionLongTerm,rankedRosterPolicy:premiumSport4?2:undefined,partnerGrowthV1:premiumSport4?1:undefined }));
+  const [career] = useState(() => new CandidateCareer(new IdbAuthority(db), convergence, closure, inc2 ? incExtension(inc2Ladder(), inc2V2 ? 2 : 1, economyPilot) : undefined, talent3 && inc2V2, athletePlan, { crownSeries: clubSeries, liveChangeover, signedTrial, heroMasteryV1, rivalPlacementV1, racketChoiceV1, integratedRpgV1, integratedDepthPilot, staminaCareer, crownMastery, a633Career, elementTrainingV1:elementTraining,equipmentMastery,outfitStyles,outfitPacing,flatDrivePilot,techniqueMastery,athleteDevelopment:unifiedAlpha?3:longAthlete?2:athleteDevelopment,economyPilot:Boolean(economyPilot),economyChallenger:economyPilot==="challenger",incremental3:economyPilot==="rpg3",duplicateFocus,cashCommission,clubRevisit,premiumJourney,specializationRebuild,equipmentJourney,masteryJourney,controlJourney,visionLongTerm,rankedRosterPolicy:premiumSport4?2:undefined,partnerGrowthV1:premiumSport4?1:undefined,...(collectionMastery?{upgradeTarget:collectionMastery}:{}) }));
   const [snapshot, setSnapshot] = useState<CandidateSnapshot>();
   const longTermView=useLongTermWorld(Boolean(visionLongTerm),db,snapshot?.save);
   // The view projects committed snapshots. Only the current authority revision can issue a write.
@@ -708,7 +709,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
       arenaEvent: state.last?.arenaEvent,
     } : undefined;
     if (ux === 'wave-x2' || ux === 'wave-x3') {
-      return <LongTermProvider value={longTermView}><Suspense fallback={living ? <main className={frame}><p role="status">{t('Opening your career…', 'Открываем карьеру…')}</p></main> : null}>
+      return <LongTermProvider value={longTermView}><CollectionMasteryProvider value={collectionMastery?{variant:collectionMastery,record:earnedRecord(save.identity,save.rankedCupV1)}:undefined}><Suspense fallback={living ? <main className={frame}><p role="status">{t('Opening your career…', 'Открываем карьеру…')}</p></main> : null}>
         {liveChangeover && !integratedRpgV1 && <aside role="note" className="cgx-diagnostic-strip" data-testid="changeover-pilot-notice">
           {t('Live changeover pilot · separate local career. Your normal save is untouched.', 'Пилот смены тактики · отдельная локальная карьера. Обычное сохранение не затронуто.')}
           {' '}<a href={normalCareerHref}>{t('Back to normal career','К обычной карьере')}</a>
@@ -863,7 +864,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
         }}
         onDiscard={() => change({ type: 'discard' })}
         onRecover={() => (finished && save.reservation !== null ? recover(finished, save.reservation) : Promise.resolve())}
-      /></Suspense></LongTermProvider>;
+      /></Suspense></CollectionMasteryProvider></LongTermProvider>;
     }
     return <Suspense fallback={null}><WaveXCareerView
       state={state}

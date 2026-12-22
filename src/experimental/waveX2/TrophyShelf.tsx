@@ -15,6 +15,7 @@ import { venueName, type T } from './waveX2Model';
 import { athleteRank, careerPhase, careerStory, PHASE_COPY } from './careerLegacy';
 import { CareerPath } from './CareerPath';
 import type { ClubRevisitWin } from '../road8/clubRevisit';
+import { CareerAmbitions } from '../collectionMastery/CareerAmbitions';
 
 const CUP = { glass: ['Glass Cup', 'Стеклянный кубок'], overhead: ['Overhead Cup', 'Кубок смэша'], precision: ['Precision Cup', 'Кубок точности'] } as const;
 const GRADE = { common: ['Common', 'Обычная'], rare: ['Rare', 'Редкая'], epic: ['Epic', 'Эпическая'], legendary: ['Legendary', 'Легендарная'] } as const;
@@ -75,6 +76,7 @@ export function TrophyShelf({ state, rpg, inc, veteranWins, t, ru }: { state: De
         <small className="x2-small">{l(CUP[m.event])}{m.mastered ? ' ★' : ''}</small>
       </li>)}
     </ul>}
+    <CareerAmbitions state={state} {...(rpg ? { rpg } : {})} t={t} />
     <CareerPath state={state} rpg={rpg} inc={inc} veteranWins={veteranWins} t={t} ru={ru} />
     {/* 3.0 TEST: the Home gym already shows the full reputation panel; do not repeat it here. */}
     {inc && state.archive?.incremental3V1 !== 1 && <p className="x2-small" style={{ margin: 0 }} data-testid="trophy-reputation">
