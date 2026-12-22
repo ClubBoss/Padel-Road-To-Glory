@@ -38,7 +38,7 @@ describe('career horizon (read-only goals from saved records)', () => {
     const point = goals.find(goal => goal.id === 'athlete-point')!;
     expect(point).toMatchObject({ term: 'career', route: 'athlete', need: LONG_ATHLETE_THRESHOLDS[11], from: 160 });
     expect(point.title[0]).toBe('Athlete level 12: +1 development point (Lv 8 now)');
-    expect(goals.find(goal => goal.id === 'next-home')!.title[0]).toBe('Move to Shared Flat: trainer levels 0/120');
+    expect(goals.find(goal => goal.id === 'next-home')!.title[0]).toBe('Move to Shared Flat: all five trainers to Lv 25 (0/5 ready)');
   });
 
   it('measures the next home in real trainer levels and the exact Cash still needed, and drops unreachable homes', () => {

@@ -55,7 +55,7 @@ export function CareerPath({ state, rpg, inc, veteranWins, t, ru }: { state: Del
       {chaptered ? <div className="cp-chapters">
         {chapters.map(chapter => {
           const top = chapter.items.find(m => m.id === 'crown') ?? [...chapter.items].reverse().find(m => m.art) ?? chapter.items[chapter.items.length - 1]!;
-          const count = chapter.id === 'collection' && book
+          const count = chapter.id === 'collection' && book && book.done > 0
             ? t(`${book.done} of ${book.total} sets complete`, `собрано наборов: ${book.done} из ${book.total}`)
             : String(chapter.items.length);
           return <details key={chapter.id} className="cp-chapter" data-testid={`milestone-chapter-${chapter.id}`}>

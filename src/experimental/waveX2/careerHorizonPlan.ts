@@ -3,7 +3,7 @@ import { nextCollectionAccomplishment, type TierPlan } from '../bplus/collection
 import type { ArchiveTier } from '../bplus/archive';
 import { ARCHIVE_MODELS, archiveTier, commissionOptions, commissionPrice, LEGENDARY_GUARANTEE, legendaryDryCases } from '../bplus/archive';
 import { activeAlphaOutfitStyle, describeAlphaOutfitStyles } from '../bplus/alphaOutfits';
-import { famePermille, globalOrdinal, movePrice, price, tierCap } from '../incrementalV02/economy';
+import { famePermille, globalOrdinal, movePrice, price, tierCap, tierStart } from '../incrementalV02/economy';
 import { HOME_NAMES, mult } from '../incrementalV02/IncHomePanel';
 import { audienceCentsH, collectable, configOf, sponsorCentsH, uniqueMilestones, wingQuote, type IncState } from '../incrementalV02/state';
 import {
@@ -136,10 +136,15 @@ export function careerHorizon(state: DeltaState, rpg: RpgState | undefined, inc:
   if (inc && c && inc.tier + 1 < c.maxTiers) {
     const plan = nextHomePlan(state, inc);
     const peak = athleteAtPeak(state), pm = peakMastery(state, inc);
+    // Same words and levels as the Home gym's move line: the level a full trainer shows here, and how many are there.
+    const cap = tierCap(c, inc.tier), goalLv = tierStart(c, inc.tier) + cap + 1;
+    const ready = TRAINERS.filter(track => inc.local[track] >= cap).length;
+    // Peak Mastery only matters once an attribute is maxed; before that the move line stays about the home.
+    const peakCap = pm && pm.axes.some(axis => axis.capped) ? pm.homeCap : null;
     goals.push({ id: 'next-home', term: 'season', route: 'home', have: plan.levels, need: plan.levelsNeeded,
-      title: [`Move to ${HOME_NAMES.en[inc.tier + 1]}: trainer levels ${plan.levels}/${plan.levelsNeeded}`,
-        `Переезд: ${HOME_NAMES.ru[inc.tier + 1]} — уровни тренажёров ${plan.levels}/${plan.levelsNeeded}`],
-      brings: withPeak(peak, pm ? pm.homeCap : null, plan.short > 0
+      title: [`Move to ${HOME_NAMES.en[inc.tier + 1]}: all five trainers to Lv ${goalLv} (${ready}/5 ready)`,
+        `Переезд: ${HOME_NAMES.ru[inc.tier + 1]} — все пять тренажёров до ур. ${goalLv} (готово ${ready}/5)`],
+      brings: withPeak(peak, peakCap, plan.short > 0
         ? [`${dollars(plan.short)} more to finish trainers and move; you earn ${money(plan.rate)}/h at home plus set purses · trainers then grow to Lv ${(inc.tier + 2) * c.levelsPerTier}`,
           `ещё ${dollars(plan.short)} на тренажёры и переезд; дом приносит ${money(plan.rate)}/ч плюс призовые за сеты · затем тренажёры до ур. ${(inc.tier + 2) * c.levelsPerTier}`]
         : [`your Cash and home bank cover the rest; trainers then grow to Lv ${(inc.tier + 2) * c.levelsPerTier}`,
