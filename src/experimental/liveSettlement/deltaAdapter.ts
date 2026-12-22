@@ -1,3 +1,4 @@
+import {primeRecoveryPermille} from '../longTerm/primeEndurance';
 import { primeProjection } from '../longTerm/athletePrime';
 import { TECHNIQUE_PROFILE_V1, TECHNIQUE_IDS_V1, techniqueTierV1, type TechniqueLoadoutV1 } from '../athleteMastery9/techniqueRegistryV1';
 import { ARCHIVE_SLOTS, archiveModel, type ArchiveLoadout, type ArchiveProgress } from '../bplus/archive';
@@ -130,7 +131,7 @@ export function preparedLiveSetup(s: DeltaState,rpg?: RpgState): SportingSetup|n
   const form=primeProjection(rpg,s.athlete.axes).form;
   const [hero,...others]=setup.athletes;
   const add=(axis:keyof typeof form)=>Math.round((hero.effective[axis]+form[axis])*1000)/1000;
-  const next:SportingSetup=s.draft.primeSportV1===2?{...setup,primeSportV1:2,primeFormV1:form}:{...setup,primeSportV1:1,primeFormV1:form,athletes:[{...hero,effective:{power:add('power'),agility:add('agility'),control:add('control')}},...others]};
+  const next:SportingSetup=s.draft.primeSportV1===3?{...setup,primeSportV1:3,primeFormV1:form,primeRecoveryV1:primeRecoveryPermille(rpg)}:s.draft.primeSportV1===2?{...setup,primeSportV1:2,primeFormV1:form}:{...setup,primeSportV1:1,primeFormV1:form,athletes:[{...hero,effective:{power:add('power'),agility:add('agility'),control:add('control')}},...others]};
   return validStaminaCareerSetup(next,CONVERGENCE_SCALE)?next:null;
 }
 
