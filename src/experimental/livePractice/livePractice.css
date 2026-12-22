@@ -1689,3 +1689,12 @@
     100% { transform: scale(1); }
   }
 }
+
+.live-opt-in-plan {
+  display: block; margin: 2px auto 0; padding: 4px 12px; min-height: 44px;
+  max-width: calc(100% - 16px); pointer-events: auto; border-radius: 8px;
+  border: 1px solid #55594c; color: #f0e4c7; background: rgba(22, 29, 29, .92); font-size: 12px;
+}
+.live-opt-in-plan[aria-pressed="true"] { border-color: #caa35b; color: #ffe3ab; }
+.live-changeover-actions button small { display: block; font-size: .78em; margin-top: 2px; line-height: 1.2; }
+[data-testid="live-agency-observed"] { white-space: normal; }

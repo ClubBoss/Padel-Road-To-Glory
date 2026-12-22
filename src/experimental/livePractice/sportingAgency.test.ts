@@ -1,0 +1,33 @@
+import {describe,expect,it} from 'vitest';
+import { summarizeLivePoints } from './liveMatchReadout';
+import type { PracticeEvent } from './simulation';
+import { atOptionalBreak, opponentResponse, phaseContactEvidence, summarizeAgencyChange } from './sportingAgency';
+
+const lobs = summarizeLivePoints([{events:Array.from({length:4},()=>({kind:'stroke',incoming:1,actor:'mia',action:'lob'} as PracticeEvent))}]);
+const hit=(z:number,actor:'alex'|'mateo'|'mia'='alex',offGlass=false):PracticeEvent=>({kind:'stroke',tick:1,incoming:1,actor,action:'forehand',x:0,y:1,z,offGlass,reach:1,speed:1,stretch:0});
+
+describe('optional ordinary tactical decision',()=>{
+  it('does not stop Unified Auto unless explicitly requested and keeps existing other profiles',()=>{
+    expect(atOptionalBreak(true,true,true,false)).toBe(false);
+    expect(atOptionalBreak(true,true,true,true)).toBe(true);
+    expect(atOptionalBreak(true,false,true,false)).toBe(true);
+    expect(atOptionalBreak(false,true,true,true)).toBe(false);
+    expect(atOptionalBreak(true,true,false,true)).toBe(false);
+  });
+  it('requires real observed activity and suggests an option, not a win or an automatic switch',()=>{
+    expect(opponentResponse(lobs,'balanced')).toMatchObject({plan:'patient_defense',kind:'lobs',count:4});
+    expect(opponentResponse(lobs,'defensive')).toBeUndefined();
+    expect(opponentResponse(summarizeLivePoints([]),'balanced')).toBeUndefined();
+  });
+  it('compares equal scored-point windows and uses actual near contacts, not score or opponent shots',()=>{
+    const point=(gamesPlayer:number,gamesOpponent:number,events:PracticeEvent[])=>({scoreAfter:{gamesPlayer,gamesOpponent},events});
+    const before=[point(0,0,[hit(6),hit(8,'mateo',true)]),point(1,0,[hit(5)])];
+    const after=[point(1,0,[hit(3),hit(4,'mateo')]),point(1,1,[hit(2,'mia'),hit(2.5)]),point(2,1,[hit(9)])];
+    expect(phaseContactEvidence(after.slice(0,2))).toEqual({rallies:2,contacts:3,netContacts:2,glassReturns:0,manual:0});
+    expect(summarizeAgencyChange([...before,...after])).toEqual({
+      before:{rallies:2,contacts:3,netContacts:0,glassReturns:1,manual:0},
+      after:{rallies:2,contacts:3,netContacts:2,glassReturns:0,manual:0},
+    });
+    expect(summarizeAgencyChange(before)).toBeUndefined();
+  });
+});

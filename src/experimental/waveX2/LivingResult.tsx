@@ -202,6 +202,7 @@ function ResultFinalPointReview({ live, t, ru, lateTactical, sameMateo }: {
   const [open, setOpen] = useState(false);
   const [review, setReview] = useState<ReturnType<typeof reviewClubLiveSet> | null>();
   const id = useId();
+  const changed = live.setup.unifiedAlphaV1===1 ? live.changeover?.plan : undefined;
   type Drill = {contactDrill:'glass'|'volley';partnerRole?:never} | {partnerRole:PartnerWarmupRole;contactDrill?:never};
   const [drill,setDrill] = useState<{mode:Drill;keyboard:boolean;fixture:ReturnType<typeof stageSetup>}>();
   function startDrill(mode:Drill,keyboard:boolean) {
@@ -222,7 +223,7 @@ function ResultFinalPointReview({ live, t, ru, lateTactical, sameMateo }: {
       data-testid="result-review-final-point" aria-expanded={open} aria-controls={open ? id : undefined}
       onClick={toggle}>
       {open ? (lateTactical ? t('Hide tactical review','Скрыть разбор') : t('Hide final point', 'Скрыть последнее очко'))
-        : (lateTactical ? t('Review final point and tactics','Разбор последнего очка и тактики') : t('Review final point', 'Разобрать последнее очко'))}
+        : (lateTactical || changed ? t('Review final point and tactics','Разбор последнего очка и тактики') : t('Review final point', 'Разобрать последнее очко'))}
     </button>
     {open && <div id={id} className="living-result-note" data-testid="result-final-point-details" aria-live="polite">
       {review?.final ? <><strong>{review.final.title}</strong>{review.final.detail && <div>{review.final.detail}</div>}</>
@@ -232,6 +233,15 @@ function ResultFinalPointReview({ live, t, ru, lateTactical, sameMateo }: {
           onPractice={lateTactical.practiceAvailable ? (kind,keyboard)=>startDrill({contactDrill:kind==='glass'?'glass':'volley'},keyboard) : undefined}
           onPairPractice={lateTactical.practiceAvailable && sameMateo ? (role,keyboard)=>startDrill({partnerRole:role},keyboard) : undefined} />}
       {lateTactical && review?.lateTactical && <LateTacticalDetail facts={review.lateTactical} actions={lateTactical} ru={ru} t={t} />}
+      {changed && review?.agencyChange && <section data-testid="result-agency-observed">
+        <strong>{t('What happened around the switch','Что было до и после смены')}: {PLAN_LABELS[ru?'ru':'en'][changed]}</strong>
+        {[review.agencyChange.before,review.agencyChange.after].map((phase,i)=><p key={i}>
+          {i===0 ? t('Before','До') : t('After','После')} · {t(`Points: ${phase.rallies} · Pair contacts within 3 m of the net: ${phase.netContacts}/${phase.contacts} · Off glass: ${phase.glassReturns}`,
+            `Сыграно очков: ${phase.rallies} · Удары пары в пределах 3 м от сетки: ${phase.netContacts}/${phase.contacts} · От стекла: ${phase.glassReturns}`)}
+        </p>)}
+        <small>{t('Observed in this set. Serve, rallies and manual input can differ.',
+          'Это наблюдение в этом сете. Подача, розыгрыши и ручной ввод могли отличаться.')}</small>
+      </section>}
       {!lateTactical && review && review.roles.some(role => role.returns || role.glass) && <section data-testid="result-pair-roles">
         <strong>{t('Pair contacts · replay of scored points', 'Контакты пары · повтор зачётных очков')}</strong>
         <dl>{review.roles.map((role, index) => <Fragment key={index}>
@@ -770,7 +780,8 @@ export function LivingResult({
       {canAllocate && <button type="button" className={quickTrainingFirst ? 'x2-btn is-quiet' : 'x2-btn'}
         data-testid="result-development" aria-describedby={savedWinHint ? "result-banked-win-development" : undefined} disabled={busy} onClick={onDevelopment}>
         {savedWinAllocation ? t('Use saved development points', 'Вложить сохранённые очки')
-          : quickTrainingFirst ? t('Live development', 'Развитие для Live') : t('Develop athlete', 'Развить атлета')}
+          : quickTrainingFirst ? t('Live development', 'Развитие для Live') :
+            newPoint && athleteRpg?.athleteDevelopmentV1===3 ? t('Use earned point','Вложить заработанное очко') : t('Develop athlete', 'Развить атлета')}
       </button>}
       {!quickTrainingFirst && !firstLossTrainingChoice && trainAction}
       <button type="button" autoFocus={!adaptiveReceipt && !immediateAction && !prioritizeFirstWinGear}

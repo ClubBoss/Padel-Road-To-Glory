@@ -17,7 +17,8 @@ import { gameOneChangeoverSummary, summarizeLivePoints, type LiveSetReadout } fr
 import { readHighContrastCourt, writeHighContrastCourt } from './courtContrastPref';
 import { a633CareerRiskVisible, a633HoldingSlowsMovement, heldPreparationAim, isA633CareerFeedback, heldPreparationVisible, preparationTenth, preparedOverheadContact, reachPrepCue, reachPrepFeedbackEnabled, visibleReachPrepCue, type ReachPrepCue } from './reachPrepFeedback';
 import { glassReturnActor, glassReturnName, mergeGlassReturnActor } from './glassReturnReadout';
-import { changeoverResumeDisposition, CHANGEOVER_PLANS } from '../liveSettlement/liveChangeover';
+import { atOptionalBreak, opponentResponseCopy, phaseContactEvidence, tacticalTradeoff } from './sportingAgency';
+import { changeoverSetupAllowed, changeoverResumeDisposition, CHANGEOVER_PLANS } from '../liveSettlement/liveChangeover';
 import { styleForPlan } from './sportingSetup';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import { partnerWarmupName, partnerWarmupReturn, partnerWarmupServe, type PartnerWarmupRole } from './partnerWarmup';
@@ -188,6 +189,7 @@ interface PracticeHud {
   academyRun?: AcademyMode;
   changeover?: { activeStyle: string; pending?: boolean; readout?: LiveSetReadout };
   changeoverPlan?: MatchPlan;
+  agencyAfter?: ReturnType<typeof phaseContactEvidence>;
   academyResult?: 'demo' | 'manual' | 'no-command' | 'missed' | 'not-saved';
   pairReply?: { partnerDepth: number };
   partnerReturner?: 'alex' | 'mateo';
@@ -376,6 +378,10 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const staminaOutput = useRef<HTMLOutputElement>(null);
   const changeoverPilot = Boolean(disposable?.changeoverPilot);
   const allowChangeover = changeoverPilot || Boolean(disposable?.allowChangeover);
+  const unifiedAgency = Boolean(disposable?.loaded.setup.unifiedAlphaV1===1 && allowChangeover &&
+    disposable.physicalScale && changeoverSetupAllowed(disposable.loaded.setup,disposable.physicalScale));
+  const [willReviewPlan,setWillReviewPlan]=useState(false);
+  const willReviewPlanRef=useRef(false);
   const personalWarmup = disposable?.kind === 'own-warmup';
   const partnerRole = personalWarmup ? disposable.partnerRole : undefined;
   const contactDrill = personalWarmup ? disposable.contactDrill : undefined;
@@ -801,7 +807,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         gameOnePoints = allowChangeover && !saved?.attempts.length ? [] : undefined;
         if (audit) delete audit.dataset.record;
         begin('reach', { match: false, keepScore: false, set: true });
-        if (allowChangeover && recorder?.changeoverAvailable) update({changeover:{activeStyle:recorder.setup.styles.near}});
+        if (recorder && atOptionalBreak(allowChangeover,unifiedAgency,recorder.changeoverAvailable,willReviewPlanRef.current))
+          update({changeover:{activeStyle:recorder.setup.styles.near}});
+        if (unifiedAgency && recorder?.changeover) update({changeoverPlan:recorder.changeover.plan});
       },
       start(scenario) {
         if (academy) return;
@@ -1166,6 +1174,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             if (liveSet.games.near + liveSet.games.far === 0 && point.result.reason !== 'service_fault') {
               gameOnePoints?.push({ events: [...point.events] });
             }
+            const observed = unifiedAgency && recorder?.changeover && !display.agencyAfter && point.result.reason!=='service_fault'
+              ? phaseContactEvidence([{events:point.events}]) : undefined;
             if (recorder) {
               recorder.complete(point);
               const record = recorder.finished ? recorder.build() : undefined;
@@ -1197,7 +1207,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             }
             const careerRisk = reachPrepCareer && playback.speed === 1 ? point.lastRehearsalAimRisk() : undefined;
             update({ phase: 'ended', authority: 'auto', result: point.result, shots: point.hits, near: liveSet.games.near, far: liveSet.games.far,
-              terminal, changeover:allowChangeover && recorder?.changeoverAvailable ? {activeStyle:recorder.setup.styles.near, readout: gameOnePoints?.length ? summarizeLivePoints(gameOnePoints) : undefined} : undefined,
+              terminal, changeover:recorder && atOptionalBreak(allowChangeover,unifiedAgency,recorder.changeoverAvailable,willReviewPlanRef.current)
+                ? {activeStyle:recorder.setup.styles.near, readout: gameOnePoints?.length ? summarizeLivePoints(gameOnePoints) : undefined} : undefined,
+              ...(observed?.contacts ? {agencyAfter:observed} : {}),
               gameBeat: nextGameBeat,
               set: settled, cue: ordinarySignalClarity ? terminalPointCue(display.cue, Boolean(fault)) : (fault ? 'fault' : display.cue),
               ...(reachPrepCareer ? { rehearsalAimRisk: !fault && careerRisk && careerRisk.tick > reachPrepVisibleAfter
@@ -1661,6 +1673,15 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           <span className="sr-only"> {translated('At contact; not where the ball landed.', 'В момент удара, не место отскока.')}</span>
         </small>}
         {live && careerStaminaReadout}
+        {unifiedAgency && !menuOpen && !hud.changeover && !finishing && !hud.set?.winner &&
+          hud.near+hud.far===0 && (hud.phase==='ready'||hud.phase==='live'||hud.phase==='ended') && (
+          <button type="button" className="live-opt-in-plan" data-testid="live-opt-in-plan" aria-pressed={willReviewPlan}
+            onPointerDown={event=>event.stopPropagation()}
+            onClick={()=>{willReviewPlanRef.current=!willReviewPlanRef.current;setWillReviewPlan(willReviewPlanRef.current);}}>
+            {willReviewPlan ? translated('Tactics at break: on','Тактика в перерыве: вкл.')
+              : translated('Ask about tactics after Game 1','Выбор тактики после 1-го гейма')}
+          </button>
+        )}
         </div>
         {playtest && live && (hud.firstPoint || (zoneGuide && hud.phase === 'ready')) && authority === 'auto' && !pacing.locked && (
           zoneGuide ? <div className="playtest-guidance court-zone-guide" role="img" aria-label={guidance + ' ' + swing}
@@ -1803,6 +1824,14 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               const summary = gameOneChangeoverSummary(hud.changeover.readout, farName, translated);
               return summary ? <span className="live-changeover-read" data-testid="live-changeover-read">{summary}</span> : null;
             })()}
+            {unifiedAgency && <>
+              {(() => {
+                const clue=opponentResponseCopy(hud.changeover.readout,hud.changeover.activeStyle as import('./simulation').Style,translated);
+                return clue ? <span className="live-changeover-read" data-testid="live-agency-insight">{clue}</span> : null;
+              })()}
+              <small>{translated('Changes the pair’s Auto positioning. Manual input still takes priority.',
+                'Меняет позицию пары в Авто. Ручной ввод по-прежнему важнее.')}</small>
+            </>}
             {(() => {
               const brief = isCombinedRpgMark(disposable?.loaded.setup.heroMasteryV1) ? d23RivalProfileBrief(farName, translated) : undefined;
               return brief ? <small className="live-changeover-profile" data-testid="live-changeover-profile">{brief}</small> : null;
@@ -1813,6 +1842,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
                 onClick={() => controls.current?.chooseChangeover(plan)}>
                 {plan === 'balanced' ? translated('Balanced','Баланс')
                   : plan === 'net_pressure' ? translated('Net pressure','Давление у сетки') : translated('Defend','Оборона')}
+                {unifiedAgency && <small>{tacticalTradeoff(plan,translated)}</small>}
               </button>)}
               <button type="button" data-testid="live-changeover-keep" disabled={hud.changeover.pending}
                 onClick={() => controls.current?.chooseChangeover()}>{translated('Keep plan','Оставить план')}</button>
@@ -1859,6 +1889,10 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           {hud.changeoverPlan === 'balanced' ? translated('Plan: Balanced','План: Баланс')
             : hud.changeoverPlan === 'net_pressure' ? translated('Plan: Net pressure','План: Давление у сетки')
             : translated('Plan: Defend','План: Оборона')}
+        {unifiedAgency && hud.agencyAfter && <span data-testid="live-agency-observed">
+          {' · '}{translated(`Observed rally: ${hud.agencyAfter.netContacts}/${hud.agencyAfter.contacts} pair contacts within 3 m of net`,
+            `Сыгранный розыгрыш: ${hud.agencyAfter.netContacts}/${hud.agencyAfter.contacts} ударов пары в 3 м от сетки`)}
+        </span>}
         </small>}
         {fastForward && <span id="live-practice-speed-help" hidden>{t.speedHelp}</span>}
         {disposable?.notice && !finishing && <p role="status" className="live-practice-help"
