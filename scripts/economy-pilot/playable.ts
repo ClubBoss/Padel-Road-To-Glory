@@ -22,7 +22,7 @@ import { canPlayChampion,improveDeltaAxis,lockDeltaTactic,prepareDeltaMatch,sett
 import { startHomeProgram } from '../../src/experimental/v10c/development';
 import type { MatchPlan } from '../../src/core/match/rallyTrace';
 import { FRONTIERS } from '../../src/experimental/w181/idleBattlerEngine';
-import { pilotLateEntitledPP,pilotEliteEntitledPP,pilotSponsorBonusCentsH,pilotQualifiedXp } from '../../src/experimental/economyPilot/rewards';
+import { pilotLateEntitledPP,pilotEliteEntitledPP,pilotSponsorBonusCentsH,pilotQualifiedXp,pilotRewardForSet } from '../../src/experimental/economyPilot/rewards';
 import { BASE_SEED,CHECKPOINTS,type Habit,type TourPolicy } from './trace';
 
 export const careerOptions={integratedRpgV1:true,integratedDepthPilot:true,staminaCareer:true,crownMastery:true,equipmentMastery:true,outfitStyles:true,outfitPacing:true,techniqueMastery:true,athleteDevelopment:3 as const};
@@ -134,6 +134,13 @@ export async function playCareer(seed:number,habit:Habit,pilot:boolean,horizon=3
        owned:d.archive!.owned.length,paidCases:d.archive!.cases.filter(c=>c.kind==='sport').length,mergeIIPlus:[...masteryCopies(d.archive!.cases).values()].filter(x=>masteryLevel(x)>1).length,
        outfits:describeAlphaRarityOutfits(d.archive).filter(o=>o.collected).length,reload:true});
      if(callback)await callback(save,n,authority);
+   }else if(callback&&pilot){
+     const award=pilotRewardForSet(d,n);
+     if(award.latePP+award.elitePP>0){
+       const authority=new MemoryAuthority();await authority.adopt(CANDIDATE_SLOT,encodeCandidate(save));
+       await newGame(authority,true).open(seed);
+       await callback(save,n,authority);
+     }
    }
  }
  return rows;
@@ -145,6 +152,8 @@ export async function comparePlayable(output?:string){
    if(output&&seed===BASE_SEED&&habit==='returning'&&pilot){
      mkdirSync(output,{recursive:true});const row=await authority.read(CANDIDATE_SLOT);
      writeFileSync(join(output,'pilot-fixture-'+n+'.json'),JSON.stringify({row,claims:[]}));
+     const reward=pilotRewardForSet(save.delta,n);
+     if(reward.latePP+reward.elitePP>0)writeFileSync(join(output,'pilot-award-fixture.json'),JSON.stringify({row,claims:[],seq:n,reward}));
    }
   });
   rows.push(...trace);
