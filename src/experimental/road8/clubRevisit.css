@@ -5,3 +5,4 @@
 .road8-revisit > summary { cursor: pointer; min-height: 44px; padding: 10px 12px; }
 .road8-revisit-club { display: grid; gap: 4px; padding: 4px 8px; }
 .road8-revisit-play { min-height: 44px; width: 100%; }
+.road8-revisit-won { display:block; font-size:10px; }

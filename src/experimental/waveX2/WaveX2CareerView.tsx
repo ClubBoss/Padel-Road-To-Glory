@@ -1,4 +1,4 @@
-import { admittedClubOrdinaryPair, eligibleClubRevisitPairs, canPrepareClubRevisit } from '../road8/clubRevisit';
+import { admittedClubOrdinaryPair, clubRevisitProgress, canPrepareClubRevisit, type ClubRevisitWin } from '../road8/clubRevisit';
 import { ClubRevisitPicker } from '../road8/ClubRevisitPicker';
 import { peakMastery } from '../peakMastery/peakMastery';
 import { resultCaseOpportunity,resultCaseCanonicalPreparation } from './resultCaseOpportunity';
@@ -219,6 +219,7 @@ export function WaveX2CareerView({
   athleteDevelopmentV1 = false,
   postCrownLive = false,
   clubRevisitEnabled = false,
+  clubRevisitWins,
   convergence,
   cupBlocked,
   closure = false,
@@ -319,6 +320,7 @@ export function WaveX2CareerView({
   athleteDevelopmentV1?: boolean;
   postCrownLive?: boolean;
   clubRevisitEnabled?: boolean;
+  clubRevisitWins?: readonly ClubRevisitWin[];
   disabled: boolean;
   languageHref: string;
   canPlayLive: boolean;
@@ -2695,7 +2697,7 @@ export function WaveX2CareerView({
           </button>}
         {tab === 'matchday' && (
           <WaveX2Matchday
-            clubRevisitPicker={revisitAvailable() ? <ClubRevisitPicker pairs={eligibleClubRevisitPairs(state)}
+            clubRevisitPicker={revisitAvailable() ? <ClubRevisitPicker pairs={clubRevisitProgress(state,clubRevisitWins).pairs}
               plan={plan} side={courtSideEnabled?courtSide:undefined} disabled={disabled || pendingPlay || matchdayKitSaving}
               onPlay={(club,rival)=>void playClubRevisit(club,rival)} ru={ru} t={t}/> : undefined}
             athleteDisplayName={athleteName.value} athleteKitColor={athleteKit.value}
