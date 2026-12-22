@@ -4,6 +4,8 @@ import { CONVERGENCE_SCALE } from '../livePractice/sportingSetup';
 import { changeoverResumeDisposition } from './liveChangeover';
 import { LiveMatchRecorder, verifyLiveRecord, type RecorderCheckpoint } from './record';
 import { restoreCheckpoint } from './isolation';
+import { summarizeLivePoints } from '../livePractice/liveMatchReadout';
+import type { PracticePoint } from '../livePractice/simulation';
 
 const setup = { ...stageSetup('early').setup, frontierIndex:0, champion:false, styles:{near:'balanced',far:'balanced'} } as const;
 function step(record: LiveMatchRecorder) {
@@ -11,6 +13,7 @@ function step(record: LiveMatchRecorder) {
   while (!p.result && p.tick < 12000) p.step(null);
   expect(p.result).toBeDefined();
   record.complete(p);
+  return p;
 }
 function firstGame(record: LiveMatchRecorder) {
   while (record.set.games.near + record.set.games.far === 0) step(record);
@@ -86,4 +89,23 @@ it('reboots only a never-ticked resumed serve after durable change; preserves an
   expect(changeoverResumeDisposition(1,false,false)).toBe('reject');
   expect(changeoverResumeDisposition(400,true,false)).toBe('retain');
   expect(changeoverResumeDisposition(400,true,true)).toBe('retain');
+});
+
+
+it('recovers first-game reads from the existing validated prefix, without changing the checkpoint or future serve', () => {
+  const played = new LiveMatchRecorder(setup,CONVERGENCE_SCALE);
+  const firstGame: PracticePoint[] = [];
+  while (played.set.games.near + played.set.games.far === 0) {
+    const ball=step(played);
+    if (ball.result?.reason!=='service_fault') firstGame.push(ball);
+  }
+  // Include a later rally attempt to prove it cannot contaminate Game 1.
+  step(played);
+  const snapshot=played.checkpoint(), recovered:PracticePoint[]=[];
+  const restored=restoreCheckpoint(snapshot,setup,CONVERGENCE_SCALE,{observeFirstGamePoint:point=>recovered.push(point)});
+  expect(restored?.checkpoint()).toEqual(snapshot);
+  expect(restored?.next()).toEqual(played.next());
+  expect(recovered.map(p=>p.tick)).toEqual(firstGame.map(p=>p.tick));
+  expect(summarizeLivePoints(recovered)).toEqual(summarizeLivePoints(firstGame));
+  expect(summarizeLivePoints(recovered).far.lobs).toBeGreaterThan(0);
 });

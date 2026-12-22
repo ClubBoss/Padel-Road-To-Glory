@@ -62,14 +62,20 @@ export function resumeRecorder(kv: KV, setup: SportingSetup, scale: ScaleId = DE
   return null;
 }
 
-export function restoreCheckpoint(cp: RecorderCheckpoint, setup: SportingSetup, scale: ScaleId = DEFAULT_SCALE): LiveMatchRecorder | null {
+type RestoreObservation = {
+  /** Transient readout only. No extra replay and no changes to the saved checkpoint. */
+  observeFirstGamePoint: (point: PracticePoint) => void;
+};
+export function restoreCheckpoint(cp: RecorderCheckpoint, setup: SportingSetup, scale: ScaleId = DEFAULT_SCALE,
+  observation?: RestoreObservation): LiveMatchRecorder | null {
   if (!matchesOpponentPolicyMark(setup,cp) || !validOpponentPolicySetup(setup,scale) || !validLiveRacketVariantSetup(setup,scale) || !validHeroMasterySetup(setup,scale) || !validStaminaCareerSetup(setup,scale)) return null;
-  return extendCheckpoint(cp, new LiveMatchRecorder(setup, scale));
+  return extendCheckpoint(cp, new LiveMatchRecorder(setup, scale), observation);
 }
 
 /** Consumes a private replay cursor. Discard it even on failure: an invalid suffix
  * can follow verified attempts. Never point this at the actual playing recorder. */
-export function extendCheckpoint(cp: RecorderCheckpoint, rec: LiveMatchRecorder): LiveMatchRecorder | null {
+export function extendCheckpoint(cp: RecorderCheckpoint, rec: LiveMatchRecorder,
+  observation?: RestoreObservation): LiveMatchRecorder | null {
   try {
     const { setup, scale } = rec;
     if (!matchesOpponentPolicyMark(setup,cp) || (!isCombinedRpgMark(setup.heroMasteryV1) && hasOpponentPolicyMark(setup) && Object.hasOwn(cp,'changeover')) || !matchesHeroMasteryMark(setup,cp) || cp.slot !== setup.seed || cp.setupDigest !== setupDigestOf(setup, scale) || !Array.isArray(cp.attempts) || !attemptsWithinBudget(cp.attempts, isPhysicalScale(scale), LIMITS_V3)) return null;
@@ -80,6 +86,7 @@ export function extendCheckpoint(cp: RecorderCheckpoint, rec: LiveMatchRecorder)
     if (!chosen && cp.changeover && cp.changeover.afterAttempt < offset) return null;
     const applyAt = (i: number) => Boolean(chosen || cp.changeover?.afterAttempt !== i || rec.chooseChangeover(cp.changeover.plan));
     if (offset && canonicalJson(rec.attempts) !== canonicalJson(cp.attempts.slice(0, offset))) return null;
+    const observed: PracticePoint[] | undefined = observation ? [] : undefined;
     for (let i = offset; i < cp.attempts.length; i += 1) {
       const a = cp.attempts[i]!;
       if (rec.finished || !applyAt(i)) return null;
@@ -93,9 +100,13 @@ export function extendCheckpoint(cp: RecorderCheckpoint, rec: LiveMatchRecorder)
         point.step(move, aim, point.racketVersion ? { held, ...(swing === undefined ? {} : { swing }) } : undefined);
       }
       if (!point.result || point.tick !== a.ticks || idx !== a.inputs.length) return null;
+      if (observed && rec.set.games.near + rec.set.games.far === 0 && point.result.reason !== 'service_fault')
+        observed.push(point);
       rec.complete(point);
     }
-    return rec.finished || !applyAt(cp.attempts.length) ? null : rec;
+    if (rec.finished || !applyAt(cp.attempts.length)) return null;
+    if (observation && observed) for (const point of observed) observation.observeFirstGamePoint(point);
+    return rec;
   } catch { return null; }
 }
 type TickMove = Parameters<PracticePoint['step']>[0];

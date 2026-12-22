@@ -17,7 +17,7 @@ import { gameOneChangeoverSummary, summarizeLivePoints, type LiveSetReadout } fr
 import { readHighContrastCourt, writeHighContrastCourt } from './courtContrastPref';
 import { a633CareerRiskVisible, a633HoldingSlowsMovement, heldPreparationAim, isA633CareerFeedback, heldPreparationVisible, preparationTenth, preparedOverheadContact, reachPrepCue, reachPrepFeedbackEnabled, visibleReachPrepCue, type ReachPrepCue } from './reachPrepFeedback';
 import { glassReturnActor, glassReturnName, mergeGlassReturnActor } from './glassReturnReadout';
-import { atOptionalBreak, opponentResponseCopy, phaseContactEvidence, tacticalTradeoff } from './sportingAgency';
+import { atOptionalBreak, opponentResponse, opponentResponseCopy, phaseContactEvidence, tacticalTradeoff } from './sportingAgency';
 import { changeoverSetupAllowed, changeoverResumeDisposition, CHANGEOVER_PLANS } from '../liveSettlement/liveChangeover';
 import { styleForPlan } from './sportingSetup';
 import type { MatchPlan } from '../../core/match/rallyTrace';
@@ -187,7 +187,7 @@ interface PracticeHud {
   rehearsalContact?: RehearsalContact;
   rushPracticeApplied?: boolean;
   academyRun?: AcademyMode;
-  changeover?: { activeStyle: string; pending?: boolean; readout?: LiveSetReadout };
+  changeover?: { activeStyle: Style; pending?: boolean; readout?: LiveSetReadout };
   changeoverPlan?: MatchPlan;
   agencyAfter?: ReturnType<typeof phaseContactEvidence>;
   academyResult?: 'demo' | 'manual' | 'no-command' | 'missed' | 'not-saved';
@@ -800,15 +800,19 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         matchIndex = 0;
         const setup = loaded.current?.setup;
         const saved = disposable?.checkpoint;
-        recorder = !clubExhibition && careerEntryRef.current && setup
-          ? (saved && restoreCheckpoint(saved, setup, physicalCareer ? (disposable?.physicalScale ?? PHYSICAL_COORDINATION_SCALE) : undefined)) || new LiveMatchRecorder(setup, physicalCareer ? (disposable?.physicalScale ?? PHYSICAL_COORDINATION_SCALE) : undefined)
-          : null;
+        const scale = physicalCareer ? (disposable?.physicalScale ?? PHYSICAL_COORDINATION_SCALE) : undefined;
+        const recovered: { events: PracticeEvent[] }[] = [];
+        const restored = !clubExhibition && careerEntryRef.current && setup && saved
+          ? restoreCheckpoint(saved, setup, scale, unifiedAgency ? {
+            observeFirstGamePoint: point => recovered.push({events:[...point.events]}),
+          } : undefined) : null;
+        recorder = !clubExhibition && careerEntryRef.current && setup ? restored || new LiveMatchRecorder(setup, scale) : null;
         liveSet = recorder?.set ?? new LiveSet(!clubExhibition && params().get('first') === 'far' ? 'far' : 'near');
-        gameOnePoints = allowChangeover && !saved?.attempts.length ? [] : undefined;
+        gameOnePoints = unifiedAgency ? (restored ? recovered : []) : allowChangeover && !saved?.attempts.length ? [] : undefined;
         if (audit) delete audit.dataset.record;
         begin('reach', { match: false, keepScore: false, set: true });
         if (recorder && atOptionalBreak(allowChangeover,unifiedAgency,recorder.changeoverAvailable,willReviewPlanRef.current))
-          update({changeover:{activeStyle:recorder.setup.styles.near}});
+          update({changeover:{activeStyle:recorder.setup.styles.near, readout:gameOnePoints?.length ? summarizeLivePoints(gameOnePoints) : undefined}});
         if (unifiedAgency && recorder?.changeover) update({changeoverPlan:recorder.changeover.plan});
       },
       start(scenario) {
@@ -1528,6 +1532,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         <output aria-live="off" ref={staminaOutput} data-testid="unified-stamina" aria-label={translated('Match stamina by athlete', 'Выносливость по спортсменам')} />
       </div>
     : null;
+  const suggestedPlan = unifiedAgency && hud.changeover
+    ? opponentResponse(hud.changeover.readout, hud.changeover.activeStyle)?.plan : undefined;
   return (
     <main className="live-practice"
       data-closed-alpha-live={clubhouseHud && disposable?.unified && !personalWarmup &&
@@ -1826,7 +1832,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             })()}
             {unifiedAgency && <>
               {(() => {
-                const clue=opponentResponseCopy(hud.changeover.readout,hud.changeover.activeStyle as import('./simulation').Style,translated);
+                const clue=opponentResponseCopy(hud.changeover.readout,hud.changeover.activeStyle,translated);
                 return clue ? <span className="live-changeover-read" data-testid="live-agency-insight">{clue}</span> : null;
               })()}
               <small>{translated('Changes the pair’s Auto positioning. Manual input still takes priority.',
@@ -1838,11 +1844,16 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             })()}
             <div className="live-changeover-actions">
               {CHANGEOVER_PLANS.map(plan => <button key={plan} type="button" data-testid={`live-changeover-${plan}`}
+                data-suggested={suggestedPlan === plan ? 'true' : undefined}
                 disabled={hud.changeover?.pending || styleForPlan(plan) === hud.changeover?.activeStyle}
                 onClick={() => controls.current?.chooseChangeover(plan)}>
                 {plan === 'balanced' ? translated('Balanced','Баланс')
                   : plan === 'net_pressure' ? translated('Net pressure','Давление у сетки') : translated('Defend','Оборона')}
-                {unifiedAgency && <small>{tacticalTradeoff(plan,translated)}</small>}
+                {unifiedAgency && <small>
+                  {suggestedPlan === plan
+                    ? <><strong>{translated('Option to try','Можно попробовать')}</strong>{' · '}</> : null}
+                  {tacticalTradeoff(plan,translated)}
+                </small>}
               </button>)}
               <button type="button" data-testid="live-changeover-keep" disabled={hud.changeover.pending}
                 onClick={() => controls.current?.chooseChangeover()}>{translated('Keep plan','Оставить план')}</button>

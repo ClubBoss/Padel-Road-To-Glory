@@ -11,21 +11,38 @@ export const atOptionalBreak=(allowed:boolean, unified:boolean, boundary:boolean
 
 export function opponentResponse(readout:LiveSetReadout|undefined,active:Style) {
   if (!readout) return;
-  if (readout.far.lobs>=3 && active!=='defensive')
-    return {plan:'patient_defense',kind:'lobs',count:readout.far.lobs} as const;
-  if (readout.far.lobs<3 && readout.far.glassReturns>=3 && active!=='attacking')
-    return {plan:'net_pressure',kind:'glass',count:readout.far.glassReturns} as const;
+  const { lobs, frontCorners, glassReturns } = readout.far;
+  if (lobs >= 3 && frontCorners >= 3)
+    return active === 'balanced' ? undefined : {plan:'balanced',kind:'mixed',count:lobs,shortCount:frontCorners} as const;
+  if (lobs >= 3)
+    return active === 'defensive' ? undefined : {plan:'patient_defense',kind:'lobs',count:lobs} as const;
+  if (frontCorners >= 3)
+    return active === 'attacking' ? undefined : {plan:'net_pressure',kind:'short',count:frontCorners} as const;
+  if (glassReturns >= 3 && active !== 'attacking')
+    return {plan:'net_pressure',kind:'glass',count:glassReturns} as const;
 }
 
 export function opponentResponseCopy(readout:LiveSetReadout|undefined,active:Style,t:T) {
   const x=opponentResponse(readout,active);
-  return x?.kind==='lobs' ? t(
-    `They played ${x.count} lobs in Game 1. Defend gives your pair a deeper base to cover them.`,
-    `Соперники сыграли ${x.count} свечи в первом гейме. Оборона даёт вашей паре более глубокую позицию для ответа.`,
-  ) : x?.kind==='glass' ? t(
-    `They made ${x.count} returns off glass in Game 1. Try Net pressure to take more space up front; watch for lobs.`,
-    `Соперники вернули мяч от стекла ${x.count} раза в первом гейме. Давление у сетки поможет занять переднюю зону; следите за свечами.`,
-  ) : undefined;
+  if (!x) return;
+  switch (x.kind) {
+  case 'mixed': return t(
+    `Lobs: ${x.count} · short corners: ${x.shortCount}. Balanced lets your pair adjust between both depths.`,
+    `Свечи: ${x.count} · короткие в угол: ${x.shortCount}. Баланс позволит паре чаще менять глубину.`,
+  );
+  case 'lobs': return t(
+    `Lobs: ${x.count}. Defend gives your pair a deeper base to cover them.`,
+    `Свечи: ${x.count}. В обороне ваша пара займёт более глубокую позицию.`,
+  );
+  case 'short': return t(
+    `Short corners: ${x.count}. Net pressure gives your pair a shorter run to the front.`,
+    `Короткие в угол: ${x.count}. С давлением у сетки паре ближе добегать вперёд.`,
+  );
+  case 'glass': return t(
+    `Returns off glass: ${x.count}. Try taking more space up front; watch for lobs.`,
+    `Возвраты от стекла: ${x.count}. Можно занять переднюю зону, но следите за свечами.`,
+  );
+  }
 }
 
 export function tacticalTradeoff(plan:MatchPlan,t:T) {

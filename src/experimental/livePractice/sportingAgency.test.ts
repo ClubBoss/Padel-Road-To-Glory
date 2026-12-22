@@ -19,6 +19,14 @@ describe('optional ordinary tactical decision',()=>{
     expect(opponentResponse(lobs,'defensive')).toBeUndefined();
     expect(opponentResponse(summarizeLivePoints([]),'balanced')).toBeUndefined();
   });
+  it('responds differently to short corners, lobs and alternating depth',()=>{
+    const base=summarizeLivePoints([]), withFar=(signals:Partial<typeof base.far>)=>({...base,far:{...base.far,...signals}});
+    expect(opponentResponse(withFar({frontCorners:4}),'defensive')).toMatchObject({plan:'net_pressure',kind:'short'});
+    expect(opponentResponse(withFar({lobs:4,frontCorners:4}),'attacking')).toMatchObject({plan:'balanced',kind:'mixed'});
+    expect(opponentResponse(withFar({lobs:4,frontCorners:4}),'balanced')).toBeUndefined();
+    expect(opponentResponse(withFar({lobs:4,frontCorners:1,glassReturns:7}),'balanced')).toMatchObject({plan:'patient_defense',kind:'lobs'});
+    expect(opponentResponse(withFar({deepCorners:8}),'balanced')).toBeUndefined();
+  });
   it('compares equal scored-point windows and uses actual near contacts, not score or opponent shots',()=>{
     const point=(gamesPlayer:number,gamesOpponent:number,events:PracticeEvent[])=>({scoreAfter:{gamesPlayer,gamesOpponent},events});
     const before=[point(0,0,[hit(6),hit(8,'mateo',true)]),point(1,0,[hit(5)])];
