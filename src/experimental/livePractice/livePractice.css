@@ -1703,3 +1703,31 @@
 /* Four equal, touch-sized practice feeds only in the isolated sporting rehearsal. */
 .live-practice[data-own-warmup] .live-practice-scenarios:has([data-testid="sporting-practice-feed-chase"]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .live-opt-in-plan small { display: block; font-size: .88em; color:#e0d6bf; line-height:1.2; }
+
+/* Existing approved identity art, only at a stopped tactical choice or final
+ * set. No additional in-rally layer; controls immediately remain available. */
+.live-practice-result .live-frozen-cast {
+  display:grid; grid-template-columns:minmax(0,1fr) 14px minmax(0,1fr);
+  align-items:center; gap:4px; width:100%; min-width:0; color:#f1ece0;
+}
+.live-practice-result .live-set-meta:has(.live-frozen-cast) { width:100%; }
+.live-practice-result .live-frozen-cast-side {
+  min-width:0; display:flex; align-items:center; flex-wrap:wrap; gap:4px;
+  border:1px solid #ffffff24; padding:3px; border-radius:7px; background:#102128;
+}
+.live-practice-result .live-frozen-cast[data-winner=near] .live-frozen-cast-side[data-side=near],
+.live-practice-result .live-frozen-cast[data-winner=far] .live-frozen-cast-side[data-side=far] {
+  border-color:#e8ca84; background:#32362b;
+}
+.live-practice-result .live-frozen-cast-art { display:flex; flex:none; align-items:center; }
+.live-practice-result .live-frozen-cast-art img {
+  display:block; width:25px; height:25px; object-fit:cover; border-radius:5px;
+  border:1px solid #aec9bc6b; box-sizing:border-box;
+}
+.live-practice-result .live-frozen-cast-art img + img { margin-left:-5px; }
+.live-practice-result .live-frozen-cast-name { font-size:11px; font-weight:650; color:#f1ece0; overflow-wrap:anywhere; }
+.live-practice-result .live-frozen-cast-vs { text-align:center; color:#c7b18c; font-size:12px; }
+/* When rare long aliases wrap, keep all existing tactical actions reachable. */
+.live-practice[data-alpha-art] .live-changeover:has(.live-frozen-cast) {
+  max-height:calc(100% - 104px); overflow-y:auto; overscroll-behavior:contain;
+}

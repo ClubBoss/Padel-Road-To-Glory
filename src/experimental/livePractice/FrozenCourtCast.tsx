@@ -1,0 +1,47 @@
+import { ALEX_X3_BUST_THUMB, resolveX3PairArt } from '../waveX3/waveX3Assets';
+import { frozenCourtPartner } from './frozenCourtBrief';
+import { ordinaryCourtVenue } from './ordinaryCourtVenue';
+import type { LoadedSetup } from './careerSetup';
+import type { LiveAthleteIdentity } from './liveAthleteIdentity';
+
+type T = (en:string,ru:string)=>string;
+
+/** Use only the roster that actually entered ordinary Unified Live. No
+ * representative portrait for an unverified partner or unknown rival. */
+export function frozenCourtCast(eligible:boolean,loaded:LoadedSetup|null|undefined,identity?:LiveAthleteIdentity) {
+  if (!eligible || loaded?.source!=='career' || loaded.setup.unifiedAlphaV1!==1 ||
+      !ordinaryCourtVenue(true,loaded.setup)) return;
+  const partner=frozenCourtPartner(true,loaded);
+  const hero=loaded.setup.athletes[0];
+  const rival=loaded.setup.rivalName;
+  if (!partner || hero?.id!=='hero' || !hero.name || loaded.setup.athletes[2]?.name!==rival ||
+      loaded.setup.athletes[3]?.name!==rival) return;
+  const art=resolveX3PairArt(rival,true,true,true);
+  if (art.kind!=='busts') return;
+  return {hero:identity?.name ?? hero.name, partner, rival, art};
+}
+
+/** Visible only on the optional tactical break or the actual terminal set.
+ * Portraits are identity art, not an inferred emotional pose; the earned
+ * outcome accent comes from the settled court winner. */
+export function FrozenCourtCast({cast,winner,t}:{cast:NonNullable<ReturnType<typeof frozenCourtCast>>;winner?:'near'|'far';t:T}) {
+  const own=`${cast.hero} & ${cast.partner.name}`;
+  return <span className="live-frozen-cast" data-testid="live-frozen-cast" data-winner={winner}
+    role="group" aria-label={t('Actual match participants','Участники текущего матча')}>
+    <span className="live-frozen-cast-side" data-side="near" title={own}>
+      <span className="live-frozen-cast-art" aria-hidden="true">
+        <img src={ALEX_X3_BUST_THUMB} alt="" width={25} height={25}/>
+        <img src={cast.partner.src} alt="" width={25} height={25}/>
+      </span>
+      <span className="live-frozen-cast-name">{own}</span>
+    </span>
+    <span className="live-frozen-cast-vs" aria-hidden="true">×</span>
+    <span className="live-frozen-cast-side" data-side="far" title={cast.rival}>
+      <span className="live-frozen-cast-art" aria-hidden="true">
+        <img src={cast.art.thumbA} alt="" width={25} height={25}/>
+        <img src={cast.art.thumbB} alt="" width={25} height={25}/>
+      </span>
+      <span className="live-frozen-cast-name">{cast.rival}</span>
+    </span>
+  </span>;
+}

@@ -40,6 +40,7 @@ import { courtBackAction } from './courtLeave';
 import { ClubhouseSoundSwitch } from './ClubhouseSoundSwitch';
 import { frozenCourtBrief, frozenCourtPartner } from './frozenCourtBrief';
 import { FrozenCourtPausePortrait } from './FrozenCourtPausePortrait';
+import { frozenCourtCast, FrozenCourtCast } from './FrozenCourtCast';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { readyServiceMarker } from '../integratedMatch/readyServiceMarker';
 import { shouldClearPriorShotCue, suppressRedundantFloorAudio, terminalPointCue } from './liveSignalClarity';
@@ -1530,6 +1531,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const announceOrdinaryScore = ordinaryRecordedCourt && disposable?.loaded.setup.champion === false &&
     disposable.loaded.setup.bo3Leg === undefined;
   const scoreSides = frozenScoreSides(ordinaryRecordedCourt, loadedSetup, translated('You', 'Вы'));
+  const frozenCast = (hud.changeover || hud.set?.winner) && frozenCourtCast(
+    Boolean(ordinaryRecordedCourt && courtVenue), loadedSetup, athleteIdentity);
   const pointsName = hud.set?.tieBreak ? t.tieBreakWord
     : goldenPoint ? translated('Golden point, winner takes the game', 'Золотое очко, победитель берёт гейм')
     : translated('Points', 'Очки');
@@ -1836,7 +1839,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             </strong>}
             {activeVenue && hud.set?.winner && exhibitionSetup && (
               <span className="live-set-meta" data-testid="live-set-summary-meta">
-                {courtVenuePill ? `${courtVenuePill} · ` : ''}{nearName} vs {farName}
+                {frozenCast ? <>{courtVenuePill && <span>{courtVenuePill}</span>}<FrozenCourtCast cast={frozenCast} winner={hud.set.winner} t={translated}/></>
+                  : <>{courtVenuePill ? `${courtVenuePill} · ` : ''}{nearName} vs {farName}</>}
               </span>
             )}
             <div data-testid="playtest-point">
@@ -1874,6 +1878,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         {hud.changeover && !menuOpen && hud.phase !== 'paused' && (
           <section className="live-practice-result live-changeover" data-testid="live-changeover">
             <strong>{translated('Changeover','Смена тактики')}</strong>
+            {frozenCast && <FrozenCourtCast cast={frozenCast} t={translated}/>}
             <span>{translated('The first game is over. Keep your plan or change it once for the rest of the set.',
               'Первый гейм завершён. Оставьте план или смените его один раз до конца сета.')}</span>
             {hud.changeover.readout && (() => {
