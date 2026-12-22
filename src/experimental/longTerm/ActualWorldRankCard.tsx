@@ -1,0 +1,88 @@
+import type {T} from '../waveX2/waveX2Model';
+import {visualWorldClubStage} from '../visualWorld/visualWorldAssets';
+import './rankedLeagueCard.css';
+
+type ActualStanding=Readonly<{id:string;name:string;points:number;npcSimulated:boolean;authored?:boolean}>;
+export type ActualWorldRankView=Readonly<{
+  rank:number|null;points:number;bestRank:number|null;cyclesAtOne:number;cycles:number;
+  ranking:readonly ActualStanding[];seasonRank:number|null;seasonStandings:readonly ActualStanding[];
+  season:number;seasonCycle:number;
+  last?:Readonly<{format:'mini'|'cup';ordinal:number;seq:number;placement:string;points:number}>;
+  test:true;
+}>;
+const PLAYER='you';
+type Props=Readonly<{view?:ActualWorldRankView;you:string;t:T}>;
+
+function placementLabel(format:'mini'|'cup',placement:string,t:T):string{
+  if(format==='cup'){
+    if(placement==='champion')return t('Cup champion','Чемпион кубка');
+    if(placement==='runner-up')return t('Cup finalist','Финалист кубка');
+    if(placement==='semifinal')return t('Cup semifinal','Полуфинал кубка');
+  }
+  const p=String(placement);
+  const place=/^place-([1-3])(-shared)?$/.exec(p);
+  if(format==='mini'&&place){const n=Number(place[1]);return t(
+    `League · ${place[2]?'shared ':''}${['','1st','2nd','3rd'][n]} place`,
+    `Лига · ${place[2]?'разделённое ':''}${n}-е место`);}
+  if(p==='first'||p==='1')return t('League · 1st place','Лига · 1-е место');
+  if(p==='second'||p==='2')return t('League · 2nd place','Лига · 2-е место');
+  if(p==='third'||p==='3')return t('League · 3rd place','Лига · 3-е место');
+  return format==='mini'?t('Completed league event','Завершено событие лиги'):t('Completed cup','Завершён кубок');
+}
+
+function RankRows({rows,rank,you,t}:{rows:readonly ActualStanding[];rank:number|null;you:string;t:T}){
+  const top=rows.slice(0,8),own=rows.find(p=>p.id===PLAYER),shown=top.some(p=>p.id===PLAYER);
+  const row=(p:ActualStanding,index:number)=><tr key={p.id} data-you={p.id===PLAYER||undefined}>
+    <td>{p.id===PLAYER&&rank!==null?rank:index+1}</td>
+    <th scope="row">{p.id===PLAYER?you:p.name}{p.id!==PLAYER&&p.npcSimulated&&<small className="actual-rank-npc"> {t('NPC','NPC')}</small>}</th>
+    <td>{p.points.toLocaleString('en-US')}</td>
+  </tr>;
+  return <table className="actual-rank-table">
+    <thead><tr><th scope="col">#</th><th scope="col">{t('Pair','Пара')}</th><th scope="col">{t('Points','Очки')}</th></tr></thead>
+    <tbody>{top.map((p,i)=>row(p,i))}
+      {own&&!shown&&<><tr aria-hidden="true"><td colSpan={3}>…</td></tr>{row(own,rows.indexOf(own))}</>}
+    </tbody>
+  </table>;
+}
+
+/** Actual competition points are supplied by the verified domain. This card never
+ * advances a cycle, calculates a result, predicts title/eligibility or grants a reward. */
+export function ActualWorldRankCard({view,you,t}:Props){
+  const ranked=Boolean(view&&view.cycles>0&&view.rank!==null);
+  const seasonPoints=view?.seasonStandings.find(p=>p.id===PLAYER)?.points;
+  return <section className="x2-card ranked-league-card actual-rank-card" aria-label={t('World standings TEST','Мировая таблица TEST')} data-testid="actual-world-rank">
+    <header className="ranked-league-hero actual-rank-hero" style={{backgroundImage:`linear-gradient(115deg,rgba(8,19,35,.97),rgba(8,19,35,.58)),url("${visualWorldClubStage(3)}")`}}>
+      <div className="ranked-league-badge">{t('WORLD STANDINGS · TEST','МИРОВАЯ ТАБЛИЦА · TEST')}</div>
+      {ranked&&view?<div className="actual-rank-head">
+        <div><span>{t('World place','Место в мире')}</span><h3 data-testid="actual-world-placement">#{view.rank}</h3></div>
+        <div className="actual-rank-points"><strong>{view.points.toLocaleString('en-US')}</strong><span>{t('competition points','очков соревнований')}</span></div>
+      </div>:<h3 data-testid="actual-world-unranked">{t('Unranked','Без рейтинга')}</h3>}
+      <p>{t('Your competition results are played. Other pairs are simulated.','Ваши результаты сыграны. Другие пары моделируются.')}</p>
+      {ranked&&view?.bestRank!==null&&view?.bestRank!==undefined&&<span className="ranked-league-season">{t(`Best place #${view.bestRank}`,`Лучшее место #${view.bestRank}`)}
+      {view.cyclesAtOne>0&&t(` · ${view.cyclesAtOne} cycles at #1`,` · циклов на #1: ${view.cyclesAtOne}`)}</span>}
+    </header>
+    {ranked&&view?<div className="ranked-league-body actual-rank-body">
+      <div className="actual-rank-summary">
+        <div><small>{t(`Season ${view.season}`,`Сезон ${view.season}`)}</small><strong>{view.seasonRank!==null?`#${view.seasonRank}`:t('Unranked','Без рейтинга')}</strong>{seasonPoints!==undefined&&view.seasonRank!==null&&<small>{seasonPoints} {t('pts','очк.')}</small>}</div>
+        <div><small>{t('Completed events','Завершено событий')}</small><strong>{view.cycles}</strong><small>{t(`This season: ${view.seasonCycle}`,`В сезоне: ${view.seasonCycle}`)}</small></div>
+      </div>
+      {view.last&&<div className="actual-rank-last" data-testid="actual-world-rank-last">
+        <span>{t('Last completed competition','Последнее завершённое соревнование')}</span>
+        <strong>{placementLabel(view.last.format,view.last.placement,t)}</strong>
+        <span>{t(`+${view.last.points} competition points`,`+${view.last.points} очков соревнований`)}</span>
+      </div>}
+      <p className="actual-rank-next">{t('Next: complete another World League event or eligible Knockout Cup. Rank gives no extra reward or automatic entry.','Дальше: завершите новое событие Мировой лиги или доступный кубок. Рейтинг не даёт наград или автоматического допуска.')}</p>
+    </div>:<div className="ranked-league-body">
+      <p className="ranked-league-intro">{t('Complete a playable World League event to enter the standings. Only completed competitions earn points.','Завершите игровое событие Мировой лиги, чтобы попасть в таблицу. Очки начисляются только за завершённые соревнования.')}</p>
+      <p className="actual-rank-next">{t('Win at least one real Live set in a completed league event to qualify for the Knockout Cup.','Выиграйте хотя бы один реальный сет Live в завершённом событии лиги для допуска в кубок.')}</p>
+    </div>}
+    {ranked&&view&&<details className="ranked-league-history" data-testid="actual-world-rank-details">
+      <summary>{t('Rolling world & season standings','Мировая таблица и таблица сезона')}</summary>
+      <h4>{t('World standings','Мировая таблица')}</h4>
+      <RankRows rows={view.ranking} rank={view.rank} you={you} t={t}/>
+      <h4>{t(`Season ${view.season}`,`Сезон ${view.season}`)}</h4>
+      {view.seasonRank!==null?<RankRows rows={view.seasonStandings} rank={view.seasonRank} you={you} t={t}/>:<p className="x2-small">{t('No completed event this season yet.','В этом сезоне пока нет завершённых событий.')}</p>}
+    </details>}
+    <p className="ranked-league-note">{t('Local TEST standings. Not a real-world ranking. No simulated player matches, new rewards or sporting bonuses.','Локальная таблица TEST. Не реальный мировой рейтинг. Без симуляции ваших матчей, новых наград или спортивных бонусов.')}</p>
+  </section>;
+}

@@ -94,3 +94,25 @@
 .ranked-cup-totals span { display:grid;gap:3px;min-width:0;padding:5px 2px;border-bottom:1px solid var(--league-line); }
 .ranked-cup-totals strong { font-size:1rem;font-variant-numeric:tabular-nums; }
 .ranked-cup-totals small { font-size:.69rem;overflow-wrap:anywhere; }
+.actual-rank-hero { min-height:124px; }
+.actual-rank-head {display:flex;justify-content:space-between;align-items:end;gap:10px;margin:5px 0;}
+.actual-rank-head > div {display:grid;gap:2px;min-width:0;}
+.actual-rank-head > div > span {font-size:.71rem;overflow-wrap:anywhere;color:#d6dde5;}
+.actual-rank-head h3 {font-size:1.9rem;line-height:1;margin:0;font-variant-numeric:tabular-nums;}
+.actual-rank-points {text-align:right;}
+.actual-rank-points strong {font-size:1.25rem;font-variant-numeric:tabular-nums;}
+.actual-rank-summary {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+.actual-rank-summary > div {display:grid;gap:3px;padding:5px 7px;border:1px solid var(--league-line);border-radius:6px;min-width:0;}
+.actual-rank-summary small {font-size:.71rem;overflow-wrap:anywhere;}
+.actual-rank-summary strong {font-size:1.15rem;font-variant-numeric:tabular-nums;}
+.actual-rank-last {display:grid;gap:2px;border-left:2px solid #bdacdf;padding:4px 8px;margin:9px 0;overflow-wrap:anywhere;}
+.actual-rank-last span {font-size:.73rem;opacity:.8;}
+.actual-rank-last strong {font-size:.86rem;}
+.actual-rank-next {margin:8px 0 0;font-size:.76rem;line-height:1.4;overflow-wrap:anywhere;}
+.actual-rank-table {width:100%;table-layout:fixed;border-collapse:collapse;font-size:.75rem;font-variant-numeric:tabular-nums;}
+.actual-rank-table th,.actual-rank-table td {padding:5px 3px;border-bottom:1px solid var(--league-line);text-align:left;overflow-wrap:anywhere;}
+.actual-rank-table th:first-child,.actual-rank-table td:first-child {width:13%;text-align:center;}
+.actual-rank-table th:last-child,.actual-rank-table td:last-child {width:25%;text-align:right;}
+.actual-rank-table tbody th {font-weight:500;}
+.actual-rank-table [data-you] {background:rgba(76,185,151,.14);font-weight:650;}
+.actual-rank-npc {opacity:.73;font-size:.65rem;white-space:nowrap;}
