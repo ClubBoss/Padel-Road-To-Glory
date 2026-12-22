@@ -12,6 +12,12 @@ import {allocate,creditSet,freshRpg,learnTechniqueV1,techniqueAccessV1,technique
 import {preparedLiveSetup} from '../liveSettlement/deltaAdapter';
 import {LiveMatchRecorder,verifyLiveRecord} from '../liveSettlement/record';
 import {CONVERGENCE_SCALE} from '../livePractice/sportingSetup';
+import {worldChallenges,worldChallengePreparation,frozenWorldChallenge} from '../longTerm/worldChallenge';
+import {npcPopulation} from '../longTerm/npcWorld';
+import {renderToStaticMarkup} from 'react-dom/server';
+import {createElement} from 'react';
+import {WorldChallengeCard} from '../longTerm/WorldChallengeCard';
+import {LongTermProvider} from '../longTerm/context';
 
 const base={integratedRpgV1:true,integratedDepthPilot:true,staminaCareer:true,crownMastery:true,equipmentMastery:true,outfitStyles:true,outfitPacing:true,
  techniqueMastery:true,athleteDevelopment:3 as const,clubRevisit:true,economyPilot:true,incremental3:true,a633Career:2 as const,premiumJourney:3 as const,controlJourney:true};
@@ -24,6 +30,7 @@ function action(s:CandidateSnapshot,paidCents=0) {
 it('binds exact new Vision Long Term save and forbids a respec on fresh or historical controls',async()=>{
  const a=new MemoryAuthority(),g=make(a),start=await g.open(BASE_SEED);
  expect(start.save.visionLongTermV1).toBe(1);
+ expect(worldChallenges(start.save.delta)).toEqual([]);
  expect(start.save).not.toHaveProperty('specializationRebuildV1');
  expect(commissionAllowed(start.save.delta,'1:racket:common',start.save.delta.archive!.revision)).toBe(false);
  await expect(make(a,false).open(BASE_SEED)).rejects.toThrow();
@@ -108,6 +115,54 @@ it('charges an exact earned Cash debit once after a real post-Crown settlement, 
  expect(validRpg(fresh.save.result.preparationRpg)).toBe(false);
  expect(fresh.save.result.record.matchId).toBe(settled.save.result?.source==='live'?settled.save.result.record.matchId:undefined);
  expect(techniqueEquippedV1(fresh.save.rpg!,'flat_drive')).toBe(false);
+ // The same athlete now selects an actual playable world-eligible pair, not a simulated winner.
+ const choices=worldChallenges(fresh.save.delta);
+ const eligible=choices.filter(p=>p.role==='world-eligible');
+ expect(eligible.map(p=>p.rival)).toEqual(['Bruno & Alba','Santi & Clara']);
+ expect(choices.some(p=>p.role==='veteran-exhibition'&&p.rival==='Mia & Leo')).toBe(true);
+ const population=npcPopulation(fresh.save.identity);
+ expect(choices.every(p=>population.some(n=>n.id===p.pairId&&n.authored))).toBe(true);
+ expect(choices.some(p=>p.rival==='Helena & Marco')).toBe(false);
+ const selected=eligible[0]!;
+ for(const stale of [{...selected,career:selected.career+1},{...selected,seq:selected.seq-1},
+  {...selected,pairId:'n96'},{...selected,role:'veteran-exhibition' as const},{...selected,rival:'Helena & Marco'}]){
+  expect(worldChallengePreparation(fresh.save.delta,stale,'balanced')).toBeUndefined();
+ }
+ const panel=()=>createElement(WorldChallengeCard,{state:fresh.save.delta,t:(en:string)=>en,disabled:false,onPrepare:()=>{}});
+ expect(renderToStaticMarkup(panel())).toBe('');
+ const html=renderToStaticMarkup(createElement(LongTermProvider,{value:{active:true,crowned:true,rating:70,weekSets:0}},panel()));
+ expect(html).toContain('Bruno &amp; Alba');
+ expect(html).toContain('Veteran exhibitions · no world credit');
+ expect(html).not.toContain('Helena &amp; Marco');
+ const c=worldChallengePreparation(fresh.save.delta,selected,'patient_defense','right')!;
+ expect(c).not.toHaveProperty('revisitClub');
+ expect(await g.write(fresh,c)).toBe('applied');
+ const booked=await g.open(BASE_SEED);
+ const projected=preparedLiveSetup(booked.save.delta,booked.save.rpg!)!;
+ const identities=frozenWorldChallenge(selected,projected)!;
+ expect(identities.map(x=>x.authored.name)).toEqual(['Bruno','Alba']);
+ expect(identities.every(x=>x.activePolicy)).toBe(true);
+ expect(projected.rivalName).toBe('Bruno & Alba');
+ expect(booked.save.delta.draft?.plan).toBe('patient_defense');expect(projected.courtSideV1).toBe('right');
+ expect(worldChallenges(booked.save.delta)).toEqual([]);
+ expect(frozenWorldChallenge({...selected,pairId:'n96'},projected)).toBeUndefined();
+ expect(frozenWorldChallenge(selected,{...projected,champion:true})).toBeUndefined();
+ expect(await g.write(booked,{type:'canonical'})).toBe('rejected');
+ const worldRec=new LiveMatchRecorder(projected,CONVERGENCE_SCALE);
+ const rivalContacts=new Set<string>();
+ while(!worldRec.finished){const point=worldRec.newPoint();while(!point.result&&worldRec.withinBudget(point))point.step(null);
+  for(const e of point.events)if(e.kind==='stroke'&&(e.actor==='mia'||e.actor==='leo'))rivalContacts.add(e.actor);
+  worldRec.complete(point);}
+ expect([...rivalContacts].sort()).toEqual(['leo','mia']);
+ const worldRecord=worldRec.build();expect(verifyLiveRecord(worldRecord).ok).toBe(true);
+ expect(await g.write(booked,{type:'checkpoint',checkpoint:worldRec.checkpoint(),finished:worldRecord})).toBe('applied');
+ expect((await g.settle(worldRecord,booked.save.reservation!)).status).toBe('applied');
+ const actual=await make(a).open(BASE_SEED);
+ expect(actual.save.delta.matchSeq).toBe(fresh.save.delta.matchSeq+1);
+ expect(actual.save.rpg!.earnedSets.at(-1)).toBe(worldRecord.matchId);
+ expect(actual.save.result).toMatchObject({source:'live',record:{matchId:worldRecord.matchId,setup:{rivalName:'Bruno & Alba'}}});
+ expect(worldChallengePreparation(actual.save.delta,selected,'balanced')).toBeUndefined();
+
 },300_000);
 
 

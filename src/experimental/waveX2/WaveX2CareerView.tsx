@@ -160,6 +160,8 @@ import { LateCareerJourneyCard } from './LateCareerJourneyCard';
 import { earthTrainingGoal } from './earthTrainingProgress';
 import { EARTH_EFFORT } from '../liveSettlement/candidateCareer';
 import { WorldCard } from '../longTerm/WorldCard';
+import { WorldChallengeCard } from '../longTerm/WorldChallengeCard';
+import { worldChallengePreparation, type WorldChallenge } from '../longTerm/worldChallenge';
 import { incProgression, configOf, INC_VERSION_V2, moveQuote } from '../incrementalV02/state';
 import type { FlatDrivePilotView } from '../talentV03/FlatDrivePilotChoice';
 import {SpecializationRebuildPanel} from '../talentV03/SpecializationRebuildPanel';
@@ -719,6 +721,22 @@ export function WaveX2CareerView({
   const revisitAvailable = () => clubRevisitEnabled && postCrownLive && !state.draft && !crownSeries?.book?.active &&
     !state.tour?.active && !state.trialPartner && !state.sportResearch && !onReopen && !problemText && !modal && !openArena;
   const currentVeteranPick = () => revisitAvailable() ? validVeteranPreparation(state,veteranPick) : undefined;
+  const chooseWorldChallenge = (pick:WorldChallenge,keyboard:boolean) => {
+    if (!revisitAvailable() || disabled || pendingPlay || quickBusy.current || matchdayKitWrite.current) return;
+    const command=worldChallengePreparation(state,pick,plan,courtSideEnabled?courtSide:undefined);
+    if (!command) return;
+    setVeteranReview(undefined);
+    if (pick.role==='veteran-exhibition') {
+      setChoice(undefined);
+      setVeteranPick({club:pick.club,rival:pick.rival,career:pick.career,seq:pick.seq,plan,side:courtSideEnabled?courtSide:undefined});
+      setVeteranPickerOpen(true);
+    } else {
+      setVeteranPick(undefined);
+      setVeteranPickerOpen(false);
+      chooseMatchday({kind:'ordinary',name:pick.rival});
+    }
+    goFromControl('matchday',keyboard);
+  };
   const playClubRevisit = async () => {
     const pick=currentVeteranPick();
     if (!pick) return;
@@ -2475,6 +2493,8 @@ export function WaveX2CareerView({
                 <HomeLifeSection state={state} rpg={convergence?.rpg} inc={incremental.inc} routes={homeLifeRoutes} veteranProgress={homeVeteranProgress} veteranWins={clubRevisitWins}
                   disabled={disabled || Boolean(onReopen) || pendingPlay || Boolean(problemText)} t={t} ru={ru} />}
                 {!state.draft && !state.tour?.active && <WorldCard t={t} you={t('You', 'Вы')} />}
+                {revisitAvailable() && <WorldChallengeCard state={state} t={t} disabled={disabled || pendingPlay || matchdayKitSaving}
+                  onPrepare={chooseWorldChallenge}/>}
                 {careerBuildNamespace && convergence && !state.draft && !state.tour?.active &&
                 <HomeBuildStrip state={state} rpg={convergence.rpg} build={careerBuild} disabled={careerBuildBusy} ru={ru} t={t}
                   onTrain={careerBuildDrillOpen ? careerBuildTrain : undefined}
