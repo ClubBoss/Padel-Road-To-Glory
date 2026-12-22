@@ -17,6 +17,8 @@ import { titleProgress, venueName, type NextMatch, type T } from './waveX2Model'
 import './livingCareerProgress.css';
 import { MeetingLine } from '../livingWorld7/LivingWorld';
 import { EarnedTrophyCase } from '../visualWorld/EarnedTrophyCase';
+import { visualWorldClubTrophy } from '../visualWorld/visualWorldAssets';
+import { road7ExperienceEnabled } from '../road7Experience/road7Flag';
 
 export function LivingCareerHeader({
   state,
@@ -145,15 +147,25 @@ export function LivingCareerHeader({
   );
 }
 
-export function LivingCareerLadder({ state, ru, t, chronicle = false, onOpenChapter, learnedTechnique, onReviewTechnique, clubMap = false }: {
+export function LivingCareerLadder({ state, ru, t, chronicle = false, onOpenChapter, learnedTechnique, onReviewTechnique, clubMap = false, intent, disabled = false, onGoPlay, onResumeOrdinaryLive }: {
   state: DeltaState; ru: boolean; t: T; chronicle?: boolean;
   onOpenChapter?: (chapter: number, opener: HTMLButtonElement) => void;
   clubMap?: boolean;
   learnedTechnique?: boolean;
   onReviewTechnique?: (keyboard: boolean) => void;
+  intent?: NextMatch | null;
+  disabled?: boolean;
+  onGoPlay?: (keyboard?: boolean) => void;
+  onResumeOrdinaryLive?: () => void;
 }) {
   const showClubGoal = clubMap && typeof window !== 'undefined' && careerLifeEnabled(window.location);
   const progress = showClubGoal && state.cleared < FRONTIERS.length ? titleProgress(state) : undefined;
+  const road7Map = clubMap && road7ExperienceEnabled();
+  const activeDestination = road7Map ? livingDestination(state, ru, t, intent) : undefined;
+  const activeNextRival = road7Map && activeDestination?.destination && !state.tour?.active &&
+    !(state.draft ? state.draft.arenaEvent : intent?.arenaEvent)
+    ? activeDestination.destination : undefined;
+  const activeResumeLive = activeDestination?.draft ? onResumeOrdinaryLive : undefined;
   return (
     <>
     {clubMap && <EarnedTrophyCase state={state} ru={ru} t={t} />}
@@ -189,11 +201,18 @@ export function LivingCareerLadder({ state, ru, t, chronicle = false, onOpenChap
             >
               {backdrop && <CareerArtImg src={backdrop} className="mw2-club-map-backdrop" alt="" aria-hidden="true" loading="lazy" decoding="async" fallback={null} />}
               <span className="lc-road-icon" aria-hidden="true">
-                {(won || now) && DUET_CLUB_EMBLEMS[i] ? (
+                {road7Map && won && visualWorldClubTrophy(i) ? (
+                  <CareerArtImg className="r7-circuit-trophy" src={visualWorldClubTrophy(i)!} alt="" width={34} height={34} data-art="club-trophy" fallback={<Trophy size={17} />} />
+                ) : (won || now) && DUET_CLUB_EMBLEMS[i] ? (
                   <CareerArtImg src={DUET_CLUB_EMBLEMS[i]} alt="" width={28} height={28} data-art="club-emblem" fallback={won ? <Trophy size={17} /> : <Flag size={16} />} />
                 ) : won ? <Trophy size={17} /> : now ? <Flag size={16} /> : <Lock size={14} />}
               </span>
               <span>
+                {road7Map && (now || won) && (
+                  <span className={`r7-circuit-badge ${now ? 'is-now' : 'is-won'}`}>
+                    {now ? t('Here now', 'Вы здесь') : t('Title won', 'Титул взят')}
+                  </span>
+                )}
                 <strong>{venueName(f.name, ru)}</strong>
                 <small>
                   {won ? t('Title won', 'Титул взят') : now ? t('Current club', 'Текущий клуб') : t('Locked', 'Закрыт')}
@@ -202,6 +221,13 @@ export function LivingCareerLadder({ state, ru, t, chronicle = false, onOpenChap
                   {progress.ready ? t('Title set ready', 'Титульный сет доступен')
                     : t(`Club wins for title: ${progress.wins}/${progress.needed}`, `Победы до титула: ${progress.wins}/${progress.needed}`)}
                 </small>}
+                {road7Map && now && progress && !progress.ready && (
+                  <div className="r7-circuit-pips" aria-hidden="true">
+                    {Array.from({ length: progress.needed }, (_, idx) => (
+                      <span key={idx} className={idx < progress.wins ? 'is-on' : ''} />
+                    ))}
+                  </div>
+                )}
                 {clincher && <small data-testid="career-season-clincher">
                   {t('Title clinched against', 'Титул завоёван в матче против')} {clincher.opponentName} · {clincher.finalScore.gamesPlayer}–{clincher.finalScore.gamesOpponent}
                 </small>}
@@ -209,6 +235,28 @@ export function LivingCareerLadder({ state, ru, t, chronicle = false, onOpenChap
                   testId={`living5-story-title-${i}`} />}
               </span>
               {won && <Check size={15} aria-hidden="true" />}
+              {road7Map && now && activeNextRival && (
+                <div className="r7-circuit-next-match" data-testid="r7-circuit-next-match">
+                  <div className="r7-circuit-match-pair">
+                    <X3PairArt name={activeNextRival} variant="chip" eager />
+                    <div className="r7-circuit-match-copy">
+                      <small>{activeDestination?.draft ? t('Prepared match', 'Подготовленный матч') : t('Next match', 'Следующий матч')}</small>
+                      <strong>{activeNextRival}</strong>
+                    </div>
+                  </div>
+                  {(activeResumeLive || onGoPlay) && (
+                    <button
+                      type="button"
+                      className="x2-btn is-small"
+                      disabled={disabled}
+                      data-testid="r7-circuit-play-next"
+                      onClick={event => activeResumeLive ? activeResumeLive() : onGoPlay?.(event.detail === 0)}
+                    >
+                      {activeResumeLive ? t('Resume', 'Продолжить') : t('Matchday', 'К матчу')} <ArrowRight size={14} aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+              )}
             </li>
           );
         })}

@@ -1,5 +1,9 @@
 import { Gem, Medal, Trophy } from 'lucide-react';
 import { ARCHIVE_GRADES, archiveModel } from '../bplus/archive';
+import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
+import { DUET_CUP_MEDALS } from '../duetVisualExcellence/careerArt';
+import { road7ExperienceEnabled } from '../road7Experience/road7Flag';
+import { visualWorldClubTrophy } from '../visualWorld/visualWorldAssets';
 import { HOME_NAMES, mult } from '../incrementalV02/IncHomePanel';
 import { audienceCentsH, configOf, sponsorCentsH, uniqueMilestones, type IncState } from '../incrementalV02/state';
 import { famePermille } from '../incrementalV02/economy';
@@ -31,6 +35,7 @@ export function TrophyShelf({ state, rpg, inc, t, ru }: { state: DeltaState; rpg
   const phase = careerPhase(state, rpg), rank = athleteRank(rpg), story = careerStory(state);
   const l = (pair: readonly [string, string]) => ru ? pair[1] : pair[0];
   const won = titles.filter(x => x.won).length;
+  const road7 = road7ExperienceEnabled();
   const cell = { display: 'grid', justifyItems: 'center', gap: 2, minWidth: 0, textAlign: 'center' as const };
   return <section className="x2-card" data-testid="trophy-shelf" data-titles={won} data-crowned={crowned || undefined}
     aria-label={t(`Trophy shelf: ${won} of ${titles.length} club titles`, `Полка трофеев: ${won} из ${titles.length} титулов`)}
@@ -43,15 +48,28 @@ export function TrophyShelf({ state, rpg, inc, t, ru }: { state: DeltaState; rpg
       {rank.current && <small className="x2-small" data-testid="trophy-rank">{l(rank.current.name)}</small>}
     </p>
     <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gridTemplateColumns: `repeat(${titles.length}, minmax(0, 1fr))`, gap: 6 }}>
-      {titles.map(title => <li key={title.id} data-testid={`trophy-title-${title.id}`} data-won={title.won} style={{ ...cell, opacity: title.won ? 1 : .38 }}
-        aria-label={`${venueName(title.name, ru)}: ${title.won ? t('won', 'выигран') : t('not yet won', 'ещё не выигран')}`}>
-        <Trophy size={22} color={title.won ? 'var(--x2-gold)' : 'currentColor'} aria-hidden="true" />
-        <small className="x2-small" style={{ lineHeight: 1.15, overflowWrap: 'anywhere' }}>{venueName(title.name, ru)}</small>
-      </li>)}
+      {titles.map((title, idx) => {
+        const trophyArt = road7 && title.won ? visualWorldClubTrophy(idx) : undefined;
+        return <li key={title.id} data-testid={`trophy-title-${title.id}`} data-won={title.won} style={{ ...cell, opacity: title.won ? 1 : .38 }}
+          aria-label={`${venueName(title.name, ru)}: ${title.won ? t('won', 'выигран') : t('not yet won', 'ещё не выигран')}`}>
+          {trophyArt ? (
+            <CareerArtImg className="r7-shelf-trophy-img" src={trophyArt} alt="" width={34} height={34} decoding="async"
+              data-testid={`r7-shelf-trophy-art-${idx}`} fallback={<Trophy size={22} color="var(--x2-gold)" aria-hidden="true" />} />
+          ) : (
+            <Trophy size={22} color={title.won ? 'var(--x2-gold)' : 'currentColor'} aria-hidden="true" />
+          )}
+          <small className="x2-small" style={{ lineHeight: 1.15, overflowWrap: 'anywhere' }}>{venueName(title.name, ru)}</small>
+        </li>;
+      })}
     </ul>
     {(crowned || medals.some(m => m.won)) && <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6 }}>
       {medals.map(m => <li key={m.event} data-testid={`trophy-medal-${m.event}`} data-won={m.won} style={{ ...cell, opacity: m.won ? 1 : .38 }}>
-        <Medal size={18} color={m.won ? 'var(--x2-gold)' : 'currentColor'} aria-hidden="true" />
+        {road7 && m.won ? (
+          <CareerArtImg className="r7-shelf-trophy-img" src={DUET_CUP_MEDALS[m.event]} alt="" width={30} height={30} decoding="async"
+            data-testid={`r7-shelf-medal-art-${m.event}`} fallback={<Medal size={18} color="var(--x2-gold)" aria-hidden="true" />} />
+        ) : (
+          <Medal size={18} color={m.won ? 'var(--x2-gold)' : 'currentColor'} aria-hidden="true" />
+        )}
         <small className="x2-small">{l(CUP[m.event])}{m.mastered ? ' ★' : ''}</small>
       </li>)}
     </ul>}

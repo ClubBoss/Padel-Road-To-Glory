@@ -7,6 +7,7 @@ import type { DeltaState } from '../w19/deltaEngine';
 import { MergeOutcomeVisual } from './MergeOutcomeVisual';
 import type { T } from '../waveX2/waveX2Model';
 import { unifiedAlphaVisualWorldEnabled, visualWorldChestArt } from '../visualWorld/visualWorldAssets';
+import { ChestRarityHalo } from '../road7Experience/ChestRarityHalo';
 
 const GRADE_RANK = { common: 1, rare: 2, epic: 3, legendary: 4 } as const;
 
@@ -102,16 +103,19 @@ function ReceiptStage({ receipt, archive, title, fresh, t, compact, externalSkip
       <header className="rx-chest-head">
         <div className="rx-chest-emblem-wrap" aria-hidden="true">
           {unifiedAlphaVisualWorldEnabled() ? (
-            <img
-              className="vw-chest-img"
-              src={visualWorldChestArt(grade, phase)}
-              alt=""
-              width={48}
-              height={48}
-              decoding="async"
-              draggable={false}
-              data-testid="vw-chest-art"
-            />
+            <>
+              <ChestRarityHalo grade={grade} />
+              <img
+                className="vw-chest-img"
+                src={visualWorldChestArt(grade, phase)}
+                alt=""
+                width={48}
+                height={48}
+                decoding="async"
+                draggable={false}
+                data-testid="vw-chest-art"
+              />
+            </>
           ) : (
             <svg
               className="rx-chest-svg"

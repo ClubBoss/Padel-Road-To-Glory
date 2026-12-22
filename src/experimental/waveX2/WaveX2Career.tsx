@@ -256,6 +256,7 @@ export function WaveX2Career({
         <CrownClubSeries state={state} controls={crownSeries} ru={ru} t={t} busy={disabled} terminalLive={postCrownRivalPreparation} />}
       {living && clubhouse && <LivingCareerLadder clubMap state={state} ru={ru} t={t} chronicle={seasonChronicle} onOpenChapter={onOpenChapter}
         learnedTechnique={learnedTechnique}
+        intent={intent} disabled={disabled} onGoPlay={onGoPlay} onResumeOrdinaryLive={onResumeOrdinaryLive}
         onReviewTechnique={disabled || state.draft || state.tour?.active ? undefined : onReviewTechnique} />}
       {careerLife && <details className="clubhouse-career-practice lc-career-details" data-testid="lc-career-details">
         <summary><span>{t('Athlete story & records', 'История спортсмена и рекорды')}</span><ChevronDown size={16} aria-hidden="true" /></summary>

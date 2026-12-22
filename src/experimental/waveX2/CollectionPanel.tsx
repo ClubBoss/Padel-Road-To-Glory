@@ -21,6 +21,7 @@ import type { KitFitting } from './kitFitting';
 import './livingCareerProgress.css';
 import './collectionShelf.css';
 import { CollectionItemArt, CollectionItemIdentity, CollectionItemMastery } from './CollectionItemIdentity';
+import { road7ExperienceEnabled } from '../road7Experience/road7Flag';
 
 type ModelId = Parameters<typeof archiveModel>[0];
 type Grade = typeof ARCHIVE_GRADES[number];
@@ -145,6 +146,7 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
     if (reveal && picked) inspection.current?.scrollIntoView({block:'nearest'});
   }, [picked, reveal]);
   const sum = collectionSummary(state);
+  const road7Collection = living && road7ExperienceEnabled();
   const owned = state.archive?.owned ?? [];
   const equipped = state.archive?.equipped ?? {};
   const completedSets = recordedHistory ? ARCHIVE_TIERS.filter(series =>
@@ -354,6 +356,14 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
             ? <span className="x2-num" data-testid="wx-col-owned">{t(`${sum.owned} owned`, `В наличии: ${sum.owned}`)}</span>
             : <><span className="x2-num">{sum.owned}/{sum.total}</span>
               <span className="x2-small"> · {t('Basic sets', 'Базовые')} {sum.basic}/4 · {t('Prestige', 'Престиж')} {sum.prestige}/{sum.prestigeTotal}</span></>}
+          {road7Collection && (
+            <span className="r7-col-progress" aria-hidden="true" data-testid="r7-col-progress">
+              <span className="r7-col-progress-bar">
+                <span style={{ width: `${Math.min(100, Math.round((sum.owned / Math.max(1, sum.total)) * 100))}%` }} />
+              </span>
+              <small className="x2-small x2-num">{sum.owned}/{sum.total}</small>
+            </span>
+          )}
         </span>
       </summary>
       {open && (

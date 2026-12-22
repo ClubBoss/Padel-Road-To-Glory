@@ -1,0 +1,793 @@
+/* ============================================================================
+   ROAD TO 7.0 — PREMIUM MOBILE SPORTS RPG VISUAL EXPERIENCE LAYER
+   Strictly scoped to validated Unified Closed Alpha profiles (`[data-alpha-art]`).
+   Zero economy, progression, reward, physics, or authority modifications.
+   Honors prefers-reduced-motion, WCAG AA contrast, >=44px touch targets,
+   and 0px horizontal overflow across EN320 and RU393.
+   ============================================================================ */
+
+/* ============================================================================
+   1. EIGHT DISTINCT HOME ATMOSPHERES + INTERACTIVE DIORAMA DEPTH
+   ============================================================================ */
+
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="wx-living-room"][data-housing-tier="0"] {
+  --r7-home-accent: #e5a86b;
+  --r7-home-glow: rgba(235, 168, 102, 0.2);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="wx-living-room"][data-housing-tier="1"] {
+  --r7-home-accent: #f0b878;
+  --r7-home-glow: rgba(240, 184, 120, 0.22);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="wx-living-room"][data-housing-tier="2"] {
+  --r7-home-accent: #6fe3cf;
+  --r7-home-glow: rgba(111, 227, 207, 0.22);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="wx-living-room"][data-housing-tier="3"] {
+  --r7-home-accent: #f5c86e;
+  --r7-home-glow: rgba(245, 200, 110, 0.26);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="wx-living-room"][data-housing-tier="4"] {
+  --r7-home-accent: #7adbc2;
+  --r7-home-glow: rgba(122, 219, 194, 0.24);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="wx-living-room"][data-housing-tier="5"] {
+  --r7-home-accent: #ffd98a;
+  --r7-home-glow: rgba(255, 217, 138, 0.28);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="wx-living-room"][data-housing-tier="6"] {
+  --r7-home-accent: #90d5ff;
+  --r7-home-glow: rgba(144, 213, 255, 0.26);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="wx-living-room"][data-housing-tier="7"] {
+  --r7-home-accent: #ffe384;
+  --r7-home-glow: rgba(255, 227, 132, 0.34);
+}
+
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .clubhouse-home [data-testid="wx-living-room"] {
+  border-block-end-color: var(--r7-home-accent, rgba(245, 195, 102, 0.52));
+  background:
+    radial-gradient(64% 52% at 50% 62%, var(--r7-home-glow, rgba(245, 195, 102, 0.2)), transparent 74%),
+    #0c1e28;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .clubhouse-home.premium-home-reflow .x2-room-plaque {
+  border-color: color-mix(in srgb, var(--r7-home-accent, #f5c366) 62%, transparent);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .r7-home-tier-pips {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 3px;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .r7-home-tier-pips span {
+  flex: 1;
+  max-width: 14px;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(255, 245, 226, 0.18);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .r7-home-tier-pips span.is-on {
+  background: var(--r7-home-accent, #f5c366);
+  box-shadow: 0 0 6px var(--r7-home-glow, rgba(245, 195, 102, 0.48));
+}
+
+/* Central Athlete presence inside Home Diorama */
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .clubhouse-home .x2-room-athlete {
+  filter:
+    drop-shadow(0 6px 10px rgba(4, 12, 17, 0.72))
+    drop-shadow(0 0 12px var(--r7-home-glow, rgba(245, 195, 102, 0.22)));
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .clubhouse-home .x2-room .x2-hotspot:focus-visible {
+  outline: 2.5px solid #ffea9c;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .x2[data-ux-direction="clubhouse"][data-alpha-art] .clubhouse-home .x2-room .x2-hotspot {
+    transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), border-color 140ms ease;
+  }
+  .x2[data-ux-direction="clubhouse"][data-alpha-art] .clubhouse-home .x2-room .x2-hotspot:active {
+    transform: translate(-50%, -50%) scale(0.95);
+  }
+}
+
+/* ============================================================================
+   2. DE-DASHBOARDED HOME CARDS: TROPHY CABINET, SEASON QUEST, DISPATCH & GYM
+   ============================================================================ */
+
+/* Home Clubhouse Trophy Cabinet (replaces plain icon row + spreadsheet text) */
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="trophy-shelf"] {
+  margin: 8px 10px 0;
+  padding: 11px 12px;
+  border-radius: 16px;
+  border: 1.5px solid rgba(245, 195, 102, 0.42);
+  background:
+    radial-gradient(84% 58% at 50% 0%, rgba(245, 195, 102, 0.16), transparent 68%),
+    linear-gradient(165deg, #173645 0%, #0f2532 62%, #0b1b25 100%);
+  box-shadow: 0 10px 24px rgba(4, 11, 16, 0.42), inset 0 1px 0 rgba(255, 245, 226, 0.16);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="trophy-shelf"] > .x2-eyebrow {
+  color: #ffe8a8;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="trophy-phase"] b {
+  color: #fff5df;
+  font-size: 0.94rem;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="trophy-rank"] {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(111, 227, 207, 0.14);
+  border: 1px solid rgba(111, 227, 207, 0.34);
+  color: #a9fff0;
+  font-weight: 700;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="trophy-shelf"] > ul li[data-testid^="trophy-title-"],
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="trophy-shelf"] > ul li[data-testid^="trophy-medal-"] {
+  padding: 7px 4px 6px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 245, 226, 0.12);
+  background: linear-gradient(180deg, rgba(13, 30, 40, 0.88), rgba(9, 21, 29, 0.94));
+}
+@media (max-width: 359px) {
+  .x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="trophy-shelf"] > ul:first-of-type {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="trophy-shelf"] > ul li[data-won="true"] {
+  opacity: 1 !important;
+  border-color: rgba(245, 195, 102, 0.56);
+  background:
+    radial-gradient(75% 65% at 50% 24%, rgba(245, 195, 102, 0.24), transparent 72%),
+    linear-gradient(180deg, rgba(34, 58, 66, 0.94), rgba(14, 30, 39, 0.98));
+  box-shadow: 0 4px 12px rgba(4, 11, 16, 0.36), inset 0 1px 0 rgba(255, 244, 210, 0.2);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .r7-shelf-trophy-img {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 3px 6px rgba(4, 10, 16, 0.58));
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="trophy-reputation"] {
+  padding: 6px 9px;
+  border-radius: 10px;
+  background: rgba(9, 22, 30, 0.78);
+  border: 1px solid rgba(111, 227, 207, 0.2);
+  color: #cce0df;
+  line-height: 1.38;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="trophy-shelf"] > p:last-of-type {
+  gap: 5px 6px !important;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="trophy-shelf"] > p:last-of-type > span {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(18, 43, 55, 0.9);
+  border: 1px solid rgba(245, 195, 102, 0.26);
+  color: #f6e7cb;
+  font-weight: 650;
+}
+
+/* Home Season Quest Banner (CareerHorizonCard) */
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="career-horizon"] {
+  margin: 8px 10px 0;
+  padding: 11px 12px;
+  border-radius: 16px;
+  border: 1.5px solid rgba(111, 227, 207, 0.36);
+  background:
+    radial-gradient(75% 65% at 100% 0%, rgba(111, 227, 207, 0.14), transparent 64%),
+    linear-gradient(160deg, #153544 0%, #0e2532 100%);
+  box-shadow: 0 8px 20px rgba(4, 11, 16, 0.38), inset 0 1px 0 rgba(255, 245, 226, 0.12);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="career-horizon"] .x2-eyebrow {
+  color: #7ee8d6;
+  font-weight: 800;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="career-horizon"] li[data-testid^="career-horizon-"] {
+  padding: 8px 9px;
+  border-radius: 12px;
+  background: rgba(10, 24, 33, 0.72);
+  border: 1px solid rgba(245, 195, 102, 0.24);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="career-horizon"] li[data-testid^="career-horizon-"] b {
+  color: #fff4de;
+  font-size: 0.84rem;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="career-horizon"] progress {
+  appearance: none;
+  -webkit-appearance: none;
+  height: 6px !important;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 0;
+  background: rgba(255, 245, 226, 0.12);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="career-horizon"] progress::-webkit-progress-bar {
+  background: rgba(255, 245, 226, 0.12);
+  border-radius: 999px;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="career-horizon"] progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #6fe3cf, #f5c366);
+  border-radius: 999px;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="career-horizon"] progress::-moz-progress-bar {
+  background: linear-gradient(90deg, #6fe3cf, #f5c366);
+  border-radius: 999px;
+}
+
+/* Home Story Dispatch Postcard (HomeCareerBrief) */
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="lc-home-brief"] {
+  display: grid;
+  gap: 6px;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="lc-home-brief"] .lc-pin {
+  border-radius: 12px;
+  border: 1px solid rgba(245, 195, 102, 0.44);
+  background:
+    radial-gradient(70% 90% at 100% 50%, rgba(245, 195, 102, 0.16), transparent 68%),
+    linear-gradient(125deg, rgba(32, 46, 52, 0.94), rgba(18, 32, 40, 0.96));
+  box-shadow: 0 4px 12px rgba(4, 11, 16, 0.34), inset 0 1px 0 rgba(255, 245, 226, 0.16);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="lc-home-brief"] .lc-pin-line strong {
+  font-family: Georgia, 'Times New Roman', serif;
+  color: #fff2cf;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="lc-home-brief"] .lc-pin-cta {
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(245, 195, 102, 0.18);
+  border: 1px solid rgba(245, 195, 102, 0.45);
+  color: #ffe8a8;
+  font-weight: 750;
+  font-size: 0.72rem;
+}
+
+/* ============================================================================
+   3. VISUAL-FIRST CAREER NAVIGATION: MEDITERRANEAN TOUR CIRCUIT MAP
+   ============================================================================ */
+
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .mw2-club-map {
+  padding: 12px;
+  border-radius: 16px;
+  border: 1.5px solid rgba(245, 195, 102, 0.42);
+  background:
+    radial-gradient(90% 44% at 50% 0%, rgba(245, 195, 102, 0.16), transparent 65%),
+    linear-gradient(170deg, #163746 0%, #0e2430 62%, #0a1a24 100%);
+  box-shadow: 0 12px 28px rgba(4, 11, 16, 0.48), inset 0 1px 0 rgba(255, 245, 226, 0.16);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .mw2-club-map > ol {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  padding-inline-start: 14px;
+}
+/* Connected tour-route spine linking every stop along the circuit */
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .mw2-club-map > ol::before {
+  content: '';
+  position: absolute;
+  inset-block: 16px;
+  inset-inline-start: 5px;
+  width: 3px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #f5c366 0%, #6fe3cf 52%, rgba(164, 196, 206, 0.25) 100%);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .mw2-club-map li[data-stage-state] {
+  position: relative;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 10px 10px 10px 9px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(111, 227, 207, 0.24);
+  background: linear-gradient(135deg, rgba(19, 44, 56, 0.94), rgba(11, 27, 36, 0.96));
+  box-shadow: 0 5px 14px rgba(4, 11, 16, 0.34);
+  overflow: visible;
+}
+/* Route node pin sitting on the left tour spine */
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .mw2-club-map li[data-stage-state]::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  inset-inline-start: -15px;
+  width: 11px;
+  height: 11px;
+  transform: translateY(-50%);
+  border-radius: 999px;
+  background: #173442;
+  border: 2px solid rgba(164, 196, 206, 0.55);
+  box-shadow: 0 0 0 3px #0d222e;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .mw2-club-map li[data-stage-state="won"] {
+  border-color: rgba(245, 195, 102, 0.54);
+  background: linear-gradient(135deg, rgba(44, 48, 36, 0.92), rgba(17, 34, 42, 0.96));
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .mw2-club-map li[data-stage-state="won"]::before {
+  background: #f5c366;
+  border-color: #fff3c6;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .mw2-club-map li[data-stage-state="now"] {
+  border-color: var(--mw2-biome-accent, #f5c366);
+  background:
+    radial-gradient(75% 85% at 100% 0%, var(--mw2-biome-glow, rgba(245, 195, 102, 0.28)), transparent 70%),
+    linear-gradient(135deg, rgba(24, 58, 68, 0.96), rgba(13, 33, 44, 0.98));
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--mw2-biome-accent, #f5c366) 44%, transparent),
+    0 10px 22px rgba(4, 11, 16, 0.5);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .mw2-club-map li[data-stage-state="now"]::before {
+  background: #6fe3cf;
+  border-color: #ffffff;
+  box-shadow: 0 0 0 3px #0d222e, 0 0 10px rgba(111, 227, 207, 0.85);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .mw2-club-map li[data-stage-state="locked"] {
+  opacity: 0.78;
+  border-style: dashed;
+  border-color: rgba(154, 186, 198, 0.26);
+  background: linear-gradient(135deg, rgba(13, 28, 37, 0.88), rgba(9, 20, 27, 0.92));
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .mw2-club-map .mw2-club-map-backdrop {
+  border-radius: 0 13px 13px 0;
+  opacity: 0.34;
+  width: min(58%, 210px);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .mw2-club-map .lc-road-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
+  background: rgba(10, 24, 33, 0.86);
+  border: 1px solid rgba(245, 195, 102, 0.38);
+  box-shadow: inset 0 1px 0 rgba(255, 245, 226, 0.16);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .mw2-club-map li[data-stage-state="now"] .lc-road-icon {
+  border-color: var(--mw2-biome-accent, #f5c366);
+  box-shadow: 0 0 12px var(--mw2-biome-glow, rgba(245, 195, 102, 0.35));
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .r7-circuit-trophy {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 2px 6px rgba(245, 195, 102, 0.48));
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .r7-circuit-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  margin-bottom: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 850;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .r7-circuit-badge.is-now {
+  background: rgba(111, 227, 207, 0.2);
+  border: 1px solid rgba(111, 227, 207, 0.56);
+  color: #b4fff2;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .r7-circuit-badge.is-won {
+  background: rgba(245, 195, 102, 0.2);
+  border: 1px solid rgba(245, 195, 102, 0.52);
+  color: #ffe8a8;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .r7-circuit-pips {
+  display: flex;
+  gap: 4px;
+  margin-top: 5px;
+  max-width: 112px;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .r7-circuit-pips span {
+  flex: 1;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 245, 226, 0.16);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .r7-circuit-pips span.is-on {
+  background: linear-gradient(90deg, #f5c366, #fff0b8);
+  box-shadow: 0 0 8px rgba(245, 195, 102, 0.45);
+}
+/* Next available match preview embedded right inside the active club stop */
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .r7-circuit-next-match {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 8px;
+  margin-top: 4px;
+  padding: 7px 8px;
+  border-radius: 10px;
+  background: rgba(9, 22, 30, 0.86);
+  border: 1px solid rgba(245, 195, 102, 0.36);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .r7-circuit-match-pair {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 130px;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .r7-circuit-match-pair .x2-pair {
+  width: 44px;
+  height: 30px;
+  flex: none;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .r7-circuit-match-copy {
+  display: grid;
+  min-width: 0;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .r7-circuit-match-copy small {
+  color: #8ce8d8;
+  font-size: 0.67rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .r7-circuit-match-copy strong {
+  color: #fff5e0;
+  font-size: 0.82rem;
+}
+
+/* Quieten secondary Career admin drawers so the visual map & trophies dominate */
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="wx-career-hub"] :is(
+  [data-testid="wx-sponsor-panel"],
+  [data-testid="wx-study-panel"],
+  [data-testid="wx-settings-panel"]
+) {
+  border-radius: 12px;
+  background: rgba(12, 29, 39, 0.84);
+  border-color: rgba(111, 227, 207, 0.2);
+}
+
+/* ============================================================================
+   4. ATHLETE AS CENTRAL CHARACTER + WARDROBE & COLLECTION DESIRABILITY
+   ============================================================================ */
+
+/* Central Character Hero Plate inside wx-paperdoll */
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .r7-hero-plate {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 5px;
+  padding: 5px 8px;
+  border-radius: 10px;
+  background: linear-gradient(90deg, rgba(10, 26, 35, 0.86), rgba(14, 34, 44, 0.72));
+  border: 1px solid rgba(245, 195, 102, 0.34);
+  backdrop-filter: blur(4px);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .r7-hero-identity {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .r7-hero-crest {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .r7-hero-copy {
+  display: grid;
+  min-width: 0;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .r7-hero-name {
+  font-size: 0.82rem;
+  line-height: 1.1;
+  color: #fff6e5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .r7-hero-club {
+  font-size: 0.67rem;
+  color: #8ee8d8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .r7-hero-level {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(66, 48, 22, 0.92), rgba(34, 24, 12, 0.95));
+  border: 1px solid rgba(245, 195, 102, 0.6);
+  color: #ffeeb3;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+@media (max-width: 359px) {
+  .x2[data-ux-direction="clubhouse"][data-alpha-art] .r7-hero-plate {
+    margin-bottom: 2px;
+    padding: 2px 6px;
+  }
+  .x2[data-ux-direction="clubhouse"][data-alpha-art] .r7-hero-club {
+    display: none;
+  }
+  .x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="equipment"] [data-testid="wx-paperdoll"] .x2-hero-figure {
+    height: 120px;
+    max-height: 120px;
+    padding-bottom: 2px;
+  }
+  .x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="equipment"] [data-testid="wx-paperdoll"] .x2-slot {
+    min-block-size: 40px;
+  }
+  .x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="equipment"] [data-testid="wx-paperdoll"] .x2-slot img {
+    max-block-size: 21px;
+  }
+}
+
+/* Subtle idle presence for the central Athlete figure (strictly reduced-motion opt-in) */
+@media (prefers-reduced-motion: no-preference) {
+  .x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="equipment"] [data-testid="wx-paperdoll"] .x2-hero-figure > :not(.ad-stage-svg) {
+    animation: r7-athlete-breathe 3.8s ease-in-out infinite;
+    transform-origin: center bottom;
+  }
+}
+@keyframes r7-athlete-breathe {
+  0%, 100% { transform: translateY(0) scaleY(1); }
+  50% { transform: translateY(-2px) scaleY(1.012); }
+}
+
+/* Wardrobe Owned Alternatives with Bespoke 84-Model Art */
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .r7-owned-card {
+  display: grid;
+  gap: 8px;
+  padding: 10px !important;
+  border-radius: 13px !important;
+  border-width: 1.5px !important;
+  background: linear-gradient(155deg, rgba(20, 46, 58, 0.95), rgba(11, 28, 38, 0.98)) !important;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .r7-owned-card.x2-r-rare {
+  border-color: rgba(102, 196, 255, 0.6) !important;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .r7-owned-card.x2-r-epic {
+  border-color: rgba(196, 134, 255, 0.66) !important;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .r7-owned-card.x2-r-legendary {
+  border-color: rgba(255, 212, 102, 0.78) !important;
+  box-shadow: 0 0 14px rgba(255, 212, 102, 0.18);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .r7-owned-card-head {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .r7-owned-card-art {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .r7-owned-card-copy {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .r7-owned-card-copy strong {
+  color: #fff6e5;
+  overflow-wrap: anywhere;
+}
+
+/* Pro-Shop Equipment Cases with Bespoke Pixel-Art Chest */
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="wx-cases"] {
+  border-radius: 16px;
+  border: 1.5px solid rgba(102, 196, 255, 0.42);
+  background:
+    radial-gradient(64% 68% at 92% 10%, rgba(96, 197, 255, 0.2), transparent 64%),
+    linear-gradient(160deg, #163647 0%, #0e2533 100%);
+  box-shadow: 0 10px 22px rgba(4, 11, 16, 0.42), inset 0 1px 0 rgba(255, 245, 226, 0.14);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .r7-proshop-chest {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  object-fit: contain;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 4px 10px rgba(96, 197, 255, 0.42));
+}
+
+/* Collection Summary Visual Album Bar */
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .r7-col-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .r7-col-progress-bar {
+  flex: 1;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 245, 226, 0.12);
+  overflow: hidden;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .r7-col-progress-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #6fe3cf, #f5c366);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="wx-collection"] .x2-col-cell .collection-shelf-art {
+  width: 48px;
+  height: 48px;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="wx-collection"] .x2-col-cell.is-equipped {
+  box-shadow: 0 0 0 1.5px rgba(111, 227, 207, 0.7), 0 4px 12px rgba(111, 227, 207, 0.24);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="wx-collection"] .x2-col-inspect {
+  border-radius: 14px;
+  padding: 12px;
+  background: linear-gradient(155deg, rgba(22, 52, 64, 0.96), rgba(11, 28, 38, 0.98));
+  border-width: 1.5px;
+}
+
+/* Soften technical metadata notes so hero art and actions own focus */
+.x2[data-ux-direction="clubhouse"][data-alpha-art] :is(
+  [data-testid="wx-slot-honesty"],
+  [data-testid="wx-train-explain"],
+  [data-testid="wx-compare-kit-label"],
+  [data-testid="wx-col-art"]
+) {
+  color: #a6c0c1;
+  font-size: 0.74rem;
+}
+
+/* ============================================================================
+   5. EMOTIONAL EARNED CHEST, MERGE & TROPHY MOMENTS
+   ============================================================================ */
+
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .rx-chest-stage,
+.living-result[data-club-result="true"][data-alpha-art] .rx-chest-stage {
+  border-width: 1.5px;
+  box-shadow:
+    0 12px 26px rgba(3, 10, 14, 0.56),
+    0 0 22px var(--rx-chest-glow, rgba(148, 226, 194, 0.16)),
+    inset 0 1px 0 rgba(255, 245, 226, 0.14);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .rx-chest-emblem-wrap,
+.living-result[data-club-result="true"][data-alpha-art] .rx-chest-emblem-wrap {
+  width: 56px;
+  height: 52px;
+  overflow: visible;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .rx-chest-stage.is-compact .rx-chest-emblem-wrap,
+.living-result[data-club-result="true"][data-alpha-art] .rx-chest-stage.is-compact .rx-chest-emblem-wrap {
+  width: 48px;
+  height: 46px;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .r7-chest-halo,
+.living-result[data-club-result="true"][data-alpha-art] .r7-chest-halo {
+  position: absolute;
+  inset: -14px;
+  width: calc(100% + 28px);
+  height: calc(100% + 28px);
+  pointer-events: none;
+  z-index: 0;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .rx-chest-emblem-wrap .vw-chest-img,
+.living-result[data-club-result="true"][data-alpha-art] .rx-chest-emblem-wrap .vw-chest-img {
+  position: relative;
+  z-index: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .x2[data-ux-direction="clubhouse"][data-alpha-art] .rx-chest-stage.is-revealed:not(.is-static) .r7-chest-halo,
+  .living-result[data-club-result="true"][data-alpha-art] .rx-chest-stage.is-revealed:not(.is-static) .r7-chest-halo {
+    animation: r7-halo-pulse 2.6s ease-in-out infinite;
+  }
+  .x2[data-ux-direction="clubhouse"][data-alpha-art] .rx-merge-strip.is-promoted,
+  .living-result[data-club-result="true"][data-alpha-art] .rx-merge-strip.is-promoted {
+    animation: r7-merge-glow 2.2s ease-in-out infinite;
+  }
+}
+@keyframes r7-halo-pulse {
+  0%, 100% { transform: scale(0.96); opacity: 0.78; }
+  50% { transform: scale(1.06); opacity: 1; }
+}
+@keyframes r7-merge-glow {
+  0%, 100% { box-shadow: 0 0 10px rgba(247, 201, 106, 0.22); }
+  50% { box-shadow: 0 0 18px rgba(247, 201, 106, 0.44); }
+}
+
+/* Celebratory Title Trophy Spotlight on LivingResult */
+.living-result[data-club-result="true"][data-alpha-art] .vw-result-trophy {
+  width: 58px;
+  height: 58px;
+  padding: 4px;
+  border-radius: 14px;
+  background: radial-gradient(circle, rgba(255, 224, 128, 0.36) 0%, rgba(20, 42, 52, 0.72) 72%);
+  border: 1.5px solid rgba(255, 222, 118, 0.72);
+  box-shadow: 0 0 22px rgba(245, 195, 102, 0.42);
+}
+
+/* ============================================================================
+   6. DISTINCT CHARACTERS & VISUAL STORYTELLING (PARTNERS, JOURNAL, BOARD)
+   ============================================================================ */
+
+/* Character Roster Cards in Partner Tab */
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="partner"] .x7-duo {
+  border-radius: 16px;
+  border: 1.5px solid rgba(111, 227, 207, 0.5);
+  background:
+    radial-gradient(66% 74% at 12% 20%, rgba(111, 227, 207, 0.22), transparent 66%),
+    linear-gradient(155deg, #173b49 0%, #0e2633 100%);
+  box-shadow: 0 10px 24px rgba(4, 11, 16, 0.44), inset 0 1px 0 rgba(255, 245, 226, 0.16);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="partner"] .x2-partner {
+  border-radius: 14px;
+  border: 1px solid rgba(245, 195, 102, 0.28);
+  background: linear-gradient(155deg, rgba(19, 44, 56, 0.94), rgba(11, 28, 38, 0.97));
+  padding: 10px;
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="partner"] .x2-partner > img,
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="partner"] .club-trial-lineup img {
+  border-radius: 12px;
+  border: 1.5px solid rgba(245, 195, 102, 0.45);
+  background: linear-gradient(180deg, #1d4454, #0f2532);
+  box-shadow: 0 4px 10px rgba(4, 11, 16, 0.44);
+}
+
+/* Editorial Storytelling Frame for Journal Chapters & Dialogue Reactions */
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="living-story-chapter"] {
+  border-radius: 12px;
+  padding: 12px;
+  border: 1px solid rgba(245, 195, 102, 0.36);
+  border-inline-start: 3px solid #f5c366;
+  background:
+    radial-gradient(80% 60% at 100% 0%, rgba(245, 195, 102, 0.14), transparent 64%),
+    linear-gradient(160deg, #273740 0%, #15252f 100%);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] .mw2-journal-venue {
+  border: 1px solid rgba(245, 195, 102, 0.44);
+  box-shadow: 0 6px 14px rgba(4, 11, 16, 0.44);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="lw-board"] .lw-pin {
+  border-radius: 12px;
+  border: 1px solid rgba(245, 195, 102, 0.36);
+  background: linear-gradient(165deg, rgba(26, 48, 58, 0.95), rgba(14, 30, 39, 0.98));
+  box-shadow: 0 4px 12px rgba(4, 11, 16, 0.38);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="lw-board"] .lw-face {
+  border-radius: 9px;
+  border: 1.5px solid rgba(245, 195, 102, 0.48);
+}
+.living-result[data-club-result="true"][data-alpha-art] [data-testid="wx-result-career-reaction"] {
+  padding: 8px 10px;
+  border-radius: 10px;
+  border-inline-start: 3px solid #f5c366;
+  background: rgba(10, 26, 35, 0.78);
+  color: #fff2d6;
+  font-style: italic;
+}
+
+/* Four Legacies distinct school accents */
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="universe-school-tide"] {
+  border-color: rgba(111, 227, 207, 0.48);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="universe-school-kiln"] {
+  border-color: rgba(226, 130, 91, 0.5);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="universe-school-bedrock"] {
+  border-color: rgba(144, 186, 224, 0.48);
+}
+.x2[data-ux-direction="clubhouse"][data-alpha-art] [data-testid="universe-school-crown"] {
+  border-color: rgba(245, 195, 102, 0.58);
+}
+
+/* Global accessible high-contrast focus ring inside Unified Clubhouse */
+.x2[data-ux-direction="clubhouse"][data-alpha-art] :is(button, a, summary, select):focus-visible,
+.living-result[data-club-result="true"][data-alpha-art] :is(button, a, summary, select):focus-visible {
+  outline: 2.5px solid #ffea9c;
+  outline-offset: 2px;
+}

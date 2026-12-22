@@ -305,6 +305,13 @@ export function WaveX2Home({
               <span className="x2-eyebrow">{t('Home', 'Дом')} · {incremental ? `${incremental.tier + 1}/${incremental.tiers}` : `${tier + 1}/4`}</span>
             </div> : <span className="x2-eyebrow">{t('Home', 'Дом')} · {incremental ? `${incremental.tier + 1}/${incremental.tiers}` : `${tier + 1}/4`}</span>}
             <h2 className="x2-title">{roomName}</h2>
+            {evolution && (
+              <div className="r7-home-tier-pips" aria-hidden="true" data-testid="r7-home-tier-pips">
+                {Array.from({ length: incremental!.tiers }, (_, i) => (
+                  <span key={i} className={i <= evolution.tier ? 'is-on' : ''} />
+                ))}
+              </div>
+            )}
             {!playtest && <div className="x2-tier-dots" aria-hidden="true">
               {[0, 1, 2, 3].map(i => <span key={i} className={i <= tier ? 'is-on' : ''} />)}
             </div>}

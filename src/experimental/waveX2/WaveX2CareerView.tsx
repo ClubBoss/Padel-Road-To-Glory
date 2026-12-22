@@ -142,6 +142,7 @@ import '../redesignDirections/clubhouseOutcome.css';
 import './commercialPolish.css';
 import '../artDirection/clubhouseArtDirection.css';
 import '../visualWorld/visualWorld.css';
+import '../road7Experience/road7Experience.css';
 import { HomeDrill, confirmedHomeDrillStart, useDrillReceipt } from './HomeDrill';
 import { fundedHomeRepeatAxis, fundedHomeRepeatEnabled, IncHomePanel, sponsorMatchGoal, type IncrementalProp } from '../incrementalV02/IncHomePanel';
 import { lateEarthEffect, lateEarthMark, readLateEarth, rememberLateEarth } from './lateEarthReview';
