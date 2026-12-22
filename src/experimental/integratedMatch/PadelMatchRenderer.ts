@@ -963,7 +963,7 @@ export class PadelMatchRenderer {
       wristDelta = Math.sin(options.elapsedSec * 2.1 + actor.stridePhase * 0.45) * sequence.wristArcRad;
     }
 
-    const racketSet = resolveRacketSet(pack, actor.equipment.racket, actor.equipment.overgrip);
+    const racketSet = resolveRacketSet(pack, actor.equipment.racket, actor.equipment.overgrip, actor.isHero?actor.equipment.rawNative?.racket:undefined);
     const authoredSmash = actor.identity === 'alex' && actor.action === 'smash'
       && actor.equipment.jersey === 'starter' && actor.equipment.wristband === 'navy';
     const authoredFace = actor.equipment.overgrip === 'cream'

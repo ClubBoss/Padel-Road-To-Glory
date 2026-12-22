@@ -1,3 +1,4 @@
+import { authoredModelRacket, ownedCourtArtModel, type CourtArtModel } from './modelRacketArt';
 import type {
   EquipmentLoadout,
   AthleteActionKind,
@@ -125,6 +126,7 @@ export interface PadelSpritePack {
   readonly sam: IdentityActionBank;
   regional?: Partial<Record<RegionalIdentityId, IdentityActionBank>>;
   readonly rackets: Record<RacketVisualId, Record<OvergripVisualId, ProcessedRacketSet>>;
+  readonly modelRacketArt?: {model:CourtArtModel;grip:OvergripVisualId;set:ProcessedRacketSet};
   readonly coverage: ReadonlyArray<IdentityCoverageSummary>;
   readonly ready: boolean;
 }
@@ -1008,11 +1010,14 @@ export function resolveRacketSet(
   pack: PadelSpritePack,
   racketId: string,
   overgripId: string,
+  exactModel?:string,
 ): ProcessedRacketSet {
   const rKey: RacketVisualId =
     racketId === 'backyard' || racketId === 'graphite_pro' ? racketId : 'northglass';
   const gKey: OvergripVisualId =
     overgripId === 'teal' || overgripId === 'coral' ? overgripId : 'cream';
+  const model=pack.modelRacketArt;
+  if(rKey==='graphite_pro'&&model&&model.model===exactModel&&model.grip===gKey)return model.set;
   return pack.rackets[rKey][gKey];
 }
 
@@ -1122,6 +1127,14 @@ async function loadPrebakedPack(): Promise<PadelSpritePack> {
   };
 }
 
+function withModelRacketArt(pack:PadelSpritePack,kit?:Partial<EquipmentLoadout>):PadelSpritePack {
+  const model=ownedCourtArtModel(kit);
+  if(!model)return pack;
+  const grip:OvergripVisualId=kit?.overgrip==='coral'||kit?.overgrip==='teal'?kit.overgrip:'cream';
+  try{return {...pack,modelRacketArt:{model,grip,set:authoredModelRacket(pack.rackets.graphite_pro[grip],model,grip)}};}
+  catch{return pack;}
+}
+
 /**
  * Loads the match sprite pack. Build-time atlases are used when present (opt out: ?runtimeSprites=1);
  * the optional kit hint makes the returned promise also wait for the hero's non-default kit atlas.
@@ -1141,10 +1154,10 @@ export async function loadPadelSpritePack(kit?: Partial<EquipmentLoadout>): Prom
           const atlas=await loadWornMaskAtlas();
           const src=pack.prebaked!;
           const dressed=src.bank(src.manifest.layout.alexByJersey[jersey]![wristband]!, (sprite,id)=>wornSprite(sprite,id,atlas,tiers));
-          return {...pack,worn:tiers,alexByJersey:{...pack.alexByJersey,[jersey]:{...pack.alexByJersey[jersey],[wristband]:dressed}}};
+          return withModelRacketArt({...pack,worn:tiers,alexByJersey:{...pack.alexByJersey,[jersey]:{...pack.alexByJersey[jersey],[wristband]:dressed}}},kit);
         }catch(error){console.warn('[spriteAtlas] retaining original shorts/shoes',error);}
       }
-      return pack;
+      return withModelRacketArt(pack,kit);
     } catch (error) {
       if (prebakedPackPromise === loading) prebakedPackPromise = null;
       console.warn('[spriteAtlas] using runtime extraction for requested kit', error);

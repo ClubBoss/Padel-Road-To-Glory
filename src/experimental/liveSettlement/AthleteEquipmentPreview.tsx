@@ -65,7 +65,7 @@ function drawHeroPreview(ctx: CanvasRenderingContext2D, pack: PadelSpritePack, e
   const dx = footX - sprite.anchorX * drawScale;
   const dy = footY - sprite.anchorY * drawScale;
 
-  const racketSet = resolveRacketSet(pack, equipment.racket, equipment.overgrip);
+  const racketSet = resolveRacketSet(pack, equipment.racket, equipment.overgrip, equipment.rawNative?.racket);
   const racket = racketSet.upright;
   const racketH = h * 0.31;
   const racketScale = racketH / Math.max(1, racket.height);
@@ -136,7 +136,7 @@ export function AthleteEquipmentPreview({
     return total;
   })();
   const lang = ru ? 'ru' : 'en';
-  const kitKey = `${equipment.racket}|${equipment.jersey}|${equipment.overgrip}|${equipment.wristband}|${equipment.shorts}|${equipment.shoes}`;
+  const kitKey = `${equipment.racket}|${equipment.jersey}|${equipment.overgrip}|${equipment.wristband}|${equipment.shorts}|${equipment.shoes}|${equipment.rawNative?.racket}`;
 
   const coverage = buildEquipmentCoverageReport(equipment,loadedPack?.key===kitKey?loadedPack.pack.worn??{}:{});
 

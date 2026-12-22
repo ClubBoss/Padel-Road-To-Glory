@@ -1428,6 +1428,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       // Reflect only the actual dressed bank loaded for this frozen court.
       if(loaded.worn?.shorts)courtCanvas.dataset.shortsTier=loaded.worn.shorts;else delete courtCanvas.dataset.shortsTier;
       if(loaded.worn?.shoes)courtCanvas.dataset.shoesTier=loaded.worn.shoes;else delete courtCanvas.dataset.shoesTier;
+      if(loaded.modelRacketArt)courtCanvas.dataset.racketModelArt=loaded.modelRacketArt.model;else delete courtCanvas.dataset.racketModelArt;
       update({ phase: 'ready' });
       raf = requestAnimationFrame(render);
       if (personalWarmup) controls.current?.start(sportingPractice ? loadedSetup?.sportingWarmupInitialFeed ?? 'reach' : 'reach');
