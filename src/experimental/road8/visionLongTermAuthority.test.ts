@@ -7,7 +7,8 @@ import {cancelDeltaTour} from '../w19/deltaEngine';
 import {commissionAllowed} from '../bplus/archive';
 import {playCareer} from '../../../scripts/economy-pilot/playable';
 import {BASE_SEED} from '../../../scripts/economy-pilot/trace';
-import {rebuildReviewKey,respecPriceCents,respecRanks} from '../../lib/legacies/specializationRebuild';
+import {rebuildReviewKey,respecPriceCents,respecRanks,validRebuildReceipt} from '../../lib/legacies/specializationRebuild';
+import {allocate,creditSet,freshRpg,learnTechniqueV1,techniqueAccessV1,techniqueLearnedV1,techniqueEquippedV1,toggleTechniqueV1} from '../../lib/legacies/progression';
 import {preparedLiveSetup} from '../liveSettlement/deltaAdapter';
 import {LiveMatchRecorder,verifyLiveRecord} from '../liveSettlement/record';
 import {CONVERGENCE_SCALE} from '../livePractice/sportingSetup';
@@ -83,3 +84,42 @@ it('charges an exact earned Cash debit once after a real post-Crown settlement, 
  const bad=new MemoryAuthority();await bad.adopt(CANDIDATE_SLOT,encodeCandidate(historical));
  await expect(make(bad,false).open(BASE_SEED)).rejects.toThrow();
 },300_000);
+
+
+it('never forgets learned but dormant techniques across repeated free and paid rebuilds',()=>{
+ const ids=Array.from({length:30},(_,i)=>i===0?'123456789abcde':'quick:'+i);
+ let r={...freshRpg(),xp:360,sets:30,earnedSets:ids,techniqueProfileV1:'ordinary-techniques-v1' as const,
+  athleteDevelopmentV1:3 as const,techniqueOrdinaryMatch:ids[0]!,ranks:{power:2,agility:2,control:2,endurance:0}};
+ let learned=learnTechniqueV1(r,'overhead_finish');
+ learned=learnTechniqueV1(learned,'soft_angle');
+ learned=toggleTechniqueV1(learned,'overhead_finish');
+ expect(techniqueLearnedV1(learned,'overhead_finish')).toBe(true);
+ expect(techniqueEquippedV1(learned,'overhead_finish')).toBe(true);
+ const first=respecRanks(learned,{...learned.ranks,power:0})!;
+ expect(validRpg(first,true)).toBe(true);
+ expect(techniqueAccessV1(first,'overhead_finish')).toBe(false);
+ expect(techniqueLearnedV1(first,'overhead_finish')).toBe(true);
+ expect(techniqueEquippedV1(first,'overhead_finish')).toBe(false);
+ const advanced=creditSet(first,{id:'quick:30',won:false});
+ const second=respecRanks(advanced,{...advanced.ranks,control:1},respecPriceCents(advanced))!;
+ expect(validRpg(second,true)).toBe(true);
+ expect(validRpg(second)).toBe(false);
+ expect(second.rebuildReceiptV1?.retainedProofs?.overhead_finish).toEqual(learned.ranks);
+ expect(techniqueLearnedV1(second,'overhead_finish')).toBe(true);
+ expect(techniqueEquippedV1(second,'overhead_finish')).toBe(false);
+ expect(validRpg({...second,effort:{...second.effort,power:90}},true)).toBe(true);
+ const receipt=second.rebuildReceiptV1!;
+ expect(validRebuildReceipt({...second,rebuildReceiptV1:{...receipt,retainedProofs:{...receipt.retainedProofs,overhead_finish:{power:0,agility:2,control:2,endurance:0}}}},true)).toBe(false);
+ expect(validRebuildReceipt({...second,rebuildReceiptV1:{...receipt,retainedProofs:{...receipt.retainedProofs,glass_counter:learned.ranks}}},true)).toBe(false);
+ let later=second;
+ for(let i=0;i<25;i++)later=creditSet(later,{id:'later:'+i,won:false});
+ const third=respecRanks(later,{...later.ranks,agility:1})!;
+ expect(validRpg(third,true)).toBe(true);
+ expect(third.rebuildReceiptV1?.retainedProofs?.overhead_finish).toEqual(learned.ranks);
+ expect(techniqueLearnedV1(third,'overhead_finish')).toBe(true);
+ const restored=allocate(allocate(allocate(third,'power'),'power'),'agility');
+ expect(techniqueAccessV1(restored,'overhead_finish')).toBe(true);
+ expect(learnTechniqueV1(restored,'overhead_finish')).toBe(restored);
+ expect(techniqueEquippedV1(toggleTechniqueV1(restored,'overhead_finish'),'overhead_finish')).toBe(true);
+ expect(validRpg(restored,true)).toBe(true);
+});
