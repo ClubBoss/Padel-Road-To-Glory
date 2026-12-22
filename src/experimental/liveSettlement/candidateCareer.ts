@@ -479,7 +479,7 @@ export class CandidateCareer {
     Promise<{ status: 'applied'; snapshot: CandidateSnapshot } | { status: Exclude<CandidateWrite, 'applied'> }> {
     if (!bindsAthleteDevelopment(snapshot.save.rpg,this.developmentPilot) || !bindsEconomyPilotMark(snapshot.save,this.economyPilot) ||
       !rawBindsEconomyPilot(snapshot.row.payload,this.economyPilot)) return {status:'rejected'};
-    if (this.developmentPilot || this.techniqueMasteryPilot || this.economyPilot) {
+    {
       const stored = await this.authority.read(CANDIDATE_SLOT).catch(()=>undefined);
       if (!stored) return {status:'unavailable'};
       if (stored.rev!==snapshot.row.rev || stored.payload!==snapshot.row.payload) return {status:'stale'};
@@ -534,8 +534,12 @@ export class CandidateCareer {
   }
 
   /** Fixture compatibility is callable only against the explicitly supplied disposable authority. */
-  importCanonical(raw: string, expectedRev: number): Promise<CandidateWrite> {
-    if (this.convergence) return Promise.resolve('rejected');
+  async importCanonical(raw: string, expectedRev: number): Promise<CandidateWrite> {
+    if (this.convergence || this.economyPilot) return 'rejected';
+    const current=await this.authority.read(CANDIDATE_SLOT).catch(()=>undefined);
+    if (!current) return 'unavailable';
+    if (current.rev!==expectedRev) return 'stale';
+    if (hasRawEconomyPilot(current.payload)) return 'rejected';
     const delta = deserializeDelta(raw);
     if (!delta || delta.archive?.equipmentMastery || delta.archive?.mode !== 'sport-stable' || (delta.matchSeq > 0 && !delta.last)) return Promise.resolve('rejected');
     const payload = encodeCandidate(wrapCandidate(delta, delta.draft ? expectedRev + 1 : null));
