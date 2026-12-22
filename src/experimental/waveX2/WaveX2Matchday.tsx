@@ -10,8 +10,9 @@ import { ordinaryNetRushWarmup } from '../livePractice/netRushWarmup';
 import { AthleteKitAccent } from './AthleteKitAccent';
 import type { AthleteKitColor } from './athleteDisplayName';
 import { partnerWarmup, partnerWarmupEnabled, partnerWarmupName, type PartnerWarmupRole } from '../livePractice/partnerWarmup';
-import { sportingWarmup } from '../livePractice/sportingWarmup';
+import { sportingWarmup, sportingTechniqueDrills } from '../livePractice/sportingWarmup';
 import { unifiedAlphaEnabled, UNIFIED_A633_FLAG } from '../athleteMastery9/techniqueMasteryFlag';
+import { ordinaryTechniqueName, ordinaryTechniqueDescription } from '../talentV03/ordinaryTechniqueCopy';
 import { OwnWarmupDialog } from './OwnWarmupDialog';
 import { ownWarmup, ownWarmupEnabled } from '../livePractice/ownWarmup';
 import { staminaCareerEnabled } from '../livePractice/unifiedStamina';
@@ -479,11 +480,14 @@ export function WaveX2Matchday({
     (showShotRehearsal || crownLiveChoice)
     ? sportingWarmup(state,livePairRpg,intent,displayPlan,receivingSide) : undefined;
   const sportingKey=sporting && JSON.stringify(['sporting',sporting.setup,sporting.builds]);
+  const techniqueDrills=sporting && sportingKey ? sportingTechniqueDrills(sporting).map(drill=>({...drill,key:sportingKey+':'+drill.id})):[];
+  const techniqueDrillKey=techniqueDrills.map(d=>d.key).join('|');
   const [warmupSession, setWarmupSession] = useState<string>();
+  const focusedDrill=techniqueDrills.find(d=>d.key===warmupSession);
   const warmupOpener = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
-    if (warmupSession && warmupSession !== warmupKey && warmupSession !== tuningKey && warmupSession !== rushWarmupKey && warmupSession !== sportingKey) setWarmupSession(undefined);
-  }, [warmupKey,tuningKey,rushWarmupKey,sportingKey,warmupSession]);
+    if (warmupSession && warmupSession !== warmupKey && warmupSession !== tuningKey && warmupSession !== rushWarmupKey && warmupSession !== sportingKey && !focusedDrill) setWarmupSession(undefined);
+  }, [warmupKey,tuningKey,rushWarmupKey,sportingKey,warmupSession,techniqueDrillKey,focusedDrill]);
   function closeWarmup() {
     setWarmupSession(undefined);
     requestAnimationFrame(() => warmupOpener.current?.focus({preventScroll:true}));
@@ -924,6 +928,17 @@ export function WaveX2Matchday({
           </button>
           <p className="x2-small">{t('Return of serve, back glass and high ball with your worn gear, earned skills and current plan. Try Manual preparation or let Auto show your equipped techniques. No rewards or changes to your career.',
             'Приём подачи, отскок от стекла и высокий мяч с вашей экипировкой, навыками и планом. Попробуйте ручную подготовку или Авто с оснащёнными приёмами. Без наград и изменений карьеры.')}</p>
+          {techniqueDrills.length>0 && <div className="matchday-pair-warmup" data-testid="wx-equipped-technique-drills">
+            <small>{t('Try an equipped technique in its usual situation. Auto chooses; your Manual aim still takes priority.',
+              'Попробуйте оснащённый приём в подходящей ситуации. Авто выбирает удар; ручной прицел имеет приоритет.')}</small>
+            {techniqueDrills.map(drill=><button key={drill.id} type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}}
+              data-testid={'wx-practice-technique-'+drill.id}
+              onClick={event=>{warmupOpener.current=event.currentTarget;setWarmupSession(drill.key);}}>
+              {t('Try','Попробовать')} {ordinaryTechniqueName(drill.id,ru)}
+            </button>)}
+          </div>}
+          {focusedDrill && <OwnWarmupDialog loaded={focusedDrill.loaded} locale={lang} close={closeWarmup}
+            notice={ordinaryTechniqueDescription(focusedDrill.id,ru).contact+' · '+t('No rewards.','Без наград.')}/>}
           {warmupSession===sportingKey && <OwnWarmupDialog loaded={sporting} locale={lang} close={closeWarmup}
             notice={t('Practice point with the selected pair setup. Full starting stamina; no pending one-set boost, career credit or rewards.',
              'Тренировочное очко с выбранной парой. Полная стартовая выносливость; без разовой подготовки, очков карьеры и наград.')} />}

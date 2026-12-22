@@ -826,7 +826,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         if (unifiedAgency && recorder?.changeover) update({changeoverPlan:recorder.changeover.plan});
       },
       start(scenario) {
-        if (academy || (scenario==='chase' && !sportingPractice)) return;
+        if (academy || ((scenario==='chase'||scenario==='volley') && !sportingPractice)) return;
         begin(scenario, { match: false, keepScore: !sportingPractice && !rehearsal && scenario === display.scenario });
       },
       finish() {
@@ -900,7 +900,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         closure = null;
         pausedClosureAt = undefined;
         const drill = physicalCandidate && scenario === 'reach' ? params().get('drill') : null;
-        const feed: ScenarioId = rehearsal ? PRACTICE_FEEDS[rehearsal] : opts.match ? MATCH_ORDER[matchIndex % MATCH_ORDER.length] : drill === 'attack' ? 'prep_attack' : drill === 'volley' ? 'prep_volley' : drill === 'high' ? 'high' : scenario==='chase'?'reach':scenario;
+        const feed: ScenarioId = rehearsal ? PRACTICE_FEEDS[rehearsal] : opts.match ? MATCH_ORDER[matchIndex % MATCH_ORDER.length] : drill === 'attack' ? 'prep_attack' : drill === 'volley' ? 'prep_volley' : drill === 'high' ? 'high' : scenario==='chase'?'reach':scenario==='volley'?'prep_volley':scenario;
         const receiver = opts.match && matchIndex % 2 === 1 ? 'far' : 'near';
         const spec = opts.set && liveSet ? liveSet.next() : undefined;
         const stamina = staminaMode && staminaMode !== 'control' ? same && (opts.set || opts.match) && point.unifiedStaminaV1
@@ -1585,7 +1585,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           {pairPlan || skill || partnerRole || sportingPractice ? <div className="live-practice-rehearsal-title">{partnerRole
             ? translated(`Practice with ${warmupPartnerName}`, `Тренировка в паре: ${warmupPartnerName}`)
             : sportingPractice ? projectedSportingRole ? translated(`Practice with ${projectedSportingPartnerName}`,`Тренировка: ${projectedSportingPartnerName}`) : translated('Your current build · practice','Текущая сборка · тренировка') : personalWarmup && !contactDrill ? translated('Your athlete · warm-up', 'Разминка своим атлетом') : pairPlan ? pairPlanName[pairPlan] : skill && skill.title}
-            <small>{sportingPractice ? (hud.scenario==='glass' ? translated('Back-glass feed · ','Мяч от стекла · ') : hud.scenario==='coverage' ? translated('High-ball feed · ','Высокий мяч · ') : hud.scenario==='chase'?translated('Chase the wide ball · ','Догоните широкий мяч · '):projectedSportingRole==='cover'?translated('Partner returns · ','Принимает напарник · '):translated('Return of serve · ','Приём подачи · ')) : selectedBuild ? buildName[selectedBuild] + ' · ' : ''}{reachPrepFixed ? translated('Pilot · no rewards', 'Тест · без наград') : translated('No rewards', 'Без наград')}</small></div> : <div className="live-practice-score" data-club-exhibition={clubExhibition || undefined} role={announceOrdinaryScore ? 'group' : 'status'} aria-label={`${clubExhibitionLabel ? clubExhibitionLabel + ' · ' : ''}${translated('Your pair', 'Ваша пара')} (${nearName}) ${hud.near}, ${farName} ${hud.far}${(selective || premiumHud || announceOrdinaryScore) && hud.set
+            <small>{sportingPractice ? (hud.scenario==='glass' ? translated('Back-glass feed · ','Мяч от стекла · ') : hud.scenario==='coverage' ? translated('High-ball feed · ','Высокий мяч · ') : hud.scenario==='chase'?translated('Chase the wide ball · ','Догоните широкий мяч · '):hud.scenario==='volley'?translated('Net volley · ','Удар с лёта у сетки · '):projectedSportingRole==='cover'?translated('Partner returns · ','Принимает напарник · '):translated('Return of serve · ','Приём подачи · ')) : selectedBuild ? buildName[selectedBuild] + ' · ' : ''}{reachPrepFixed ? translated('Pilot · no rewards', 'Тест · без наград') : translated('No rewards', 'Без наград')}</small></div> : <div className="live-practice-score" data-club-exhibition={clubExhibition || undefined} role={announceOrdinaryScore ? 'group' : 'status'} aria-label={`${clubExhibitionLabel ? clubExhibitionLabel + ' · ' : ''}${translated('Your pair', 'Ваша пара')} (${nearName}) ${hud.near}, ${farName} ${hud.far}${(selective || premiumHud || announceOrdinaryScore) && hud.set
             ? `, ${pointsName} ${hud.set.points.join('–')}` : ''}`}>
             {clubExhibitionLabel && <small className="live-club-exhibition-label" data-testid="live-club-exhibition-label">{clubExhibitionLabel}</small>}
             {premiumHud ? <PremiumScore paired={clubhouseHud} beat={clubhouseHud ? scoreBeat(hud.phase, hud.set, hud.result?.winner, hud.gameBeat) : undefined}
@@ -1759,6 +1759,11 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             {hud.scenario==='chase' && <span data-testid="sporting-practice-chase">
               {hud.sportingPracticeSummary.firstContact ? translated(`First contact at ${Math.round(hud.sportingPracticeSummary.firstContact.stretch*100)}% of your reach`,`Первый удар: ${Math.round(hud.sportingPracticeSummary.firstContact.stretch*100)}% вашей дальности`) : translated('No contact: move towards the ball earlier.','Не достали мяч: начните движение раньше.')}
             </span>}
+            {loadedSetup?.sportingWarmupFocus && hud.scenario===loadedSetup.sportingWarmupInitialFeed && <strong data-testid="sporting-practice-technique-focus"
+              data-used={hud.sportingPracticeSummary.techniques.includes(loadedSetup.sportingWarmupFocus)}>
+              {ordinaryTechniqueName(loadedSetup.sportingWarmupFocus,locale==='ru')} · {hud.sportingPracticeSummary.techniques.includes(loadedSetup.sportingWarmupFocus)
+                ? translated('Used at actual contact','Сработал при ударе') : translated('Not used on this rally','Не сработал в этом розыгрыше')}
+            </strong>}
             <span data-testid="sporting-practice-techniques">{hud.sportingPracticeSummary.techniques.length
               ? translated('Used: ','Сработали: ')+hud.sportingPracticeSummary.techniques.map(id=>ordinaryTechniqueName(id,locale==='ru')).join(', ')
               : translated('No equipped technique used on this ball.','Оснащённые приёмы на этом мяче не сработали.')}</span>
@@ -1955,9 +1960,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         {fastForward && <span id="live-practice-speed-help" hidden>{t.speedHelp}</span>}
         {sportingPractice && available && !menuOpen && (hud.phase==='ready'||hud.phase==='ended') &&
           <div className="live-practice-scenarios" role="group" aria-label={translated('Practice feed','Тренировочный мяч')}>
-            {(['reach','chase','glass','coverage'] as const).map(feed=><button key={feed} type="button"
+            {(['reach','chase','glass','coverage','volley'] as const).map(feed=><button key={feed} type="button"
               data-testid={'sporting-practice-feed-'+feed} aria-pressed={feed===hud.scenario} onClick={()=>restart(feed)}>
-              {feed==='reach'?(projectedSportingRole==='cover'?translated('Cover','Подстраховка'):translated('Return','Приём')):feed==='chase'?translated('Wide chase','Вдогонку'):feed==='glass'?translated('Back glass','От стекла'):translated('High ball','Высокий мяч')}
+              {feed==='reach'?(projectedSportingRole==='cover'?translated('Cover','Подстраховка'):translated('Return','Приём')):feed==='chase'?translated('Wide chase','Вдогонку'):feed==='glass'?translated('Back glass','От стекла'):feed==='coverage'?translated('High ball','Высокий мяч'):translated('Net volley','Удар с лёта')}
             </button>)}
           </div>}
         {disposable?.notice && !finishing && <p role="status"  className="live-practice-help"
@@ -2116,7 +2121,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             </button>
           ))}
         </div>
-        <p className="live-practice-goal">{physicalCandidate && hud.scenario === 'reach' && params().get('drill') === 'attack' ? translated('Weak lob: position, prepare, attack.', 'Слабая свеча: позиция, подготовка, атака.') : physicalCandidate && hud.scenario === 'reach' && params().get('drill') === 'volley' ? translated('React with a compact volley.', 'Ответьте коротким ударом с лёта.') : t.scenarios[hud.scenario==='chase'?'reach':hud.scenario][1]}</p>
+        <p className="live-practice-goal">{physicalCandidate && hud.scenario === 'reach' && params().get('drill') === 'attack' ? translated('Weak lob: position, prepare, attack.', 'Слабая свеча: позиция, подготовка, атака.') : physicalCandidate && hud.scenario === 'reach' && params().get('drill') === 'volley' ? translated('React with a compact volley.', 'Ответьте коротким ударом с лёта.') : t.scenarios[hud.scenario==='chase'||hud.scenario==='volley'?'reach':hud.scenario][1]}</p>
         <p className="live-practice-help">{physicalCandidate ? translated('Left: move. Right: tap for a swing, drag to aim. Without right input strokes stay automatic.', 'Слева: движение. Справа: взмах или прицел. Без правого стика удары автоматические.') : t.controls}</p>
         {physicalCandidate && !angleLabActive && loadedSetup && !disposable?.unified && <fieldset>
           <legend>{translated('Lob discovery', 'Освоение свечи')}</legend>

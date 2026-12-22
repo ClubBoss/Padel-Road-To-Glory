@@ -9,10 +9,24 @@ import { d23RivalPolicyForOrdinaryLive } from './d23RivalAdapter';
 import { INTEGRATED_RPG_V5 } from './heroMasteryV1';
 import { CONVERGENCE_SCALE, executionForSetup, setupBuilds, validStaminaCareerSetup } from './sportingSetup';
 import { PracticePoint, RACKET_D23_STAMINA_A633_TECHNIQUES, type PracticeEvent, type Scenario } from './simulation';
+import { techniqueAdmittedV1, type TechniqueIdV1 } from '../athleteMastery9/techniqueRegistryV1';
 import { fullStamina } from './unifiedStamina';
 import { partnerWarmupReturn, partnerWarmupServe } from './partnerWarmup';
 
-export type SportingWarmupFeed = Scenario | 'chase';
+export type SportingWarmupFeed = Scenario | 'chase' | 'volley';
+
+/** Existing no-reward feeds chosen for the situation an equipped technique uses.
+ * The engine still decides whether contact qualifies and chooses the technique. */
+const techniqueFeeds: Partial<Record<TechniqueIdV1,SportingWarmupFeed>>={
+  flat_drive:'chase',glass_counter:'glass',overhead_finish:'coverage',net_rush:'volley',soft_angle:'volley',
+};
+export function sportingTechniqueDrills(load:LoadedSetup) {
+  if(!load.sportingWarmup)return [];
+  return (load.setup.techniqueLoadoutV1?.active??[]).flatMap(({id,tier})=> {
+    const feed=techniqueFeeds[id];
+    return techniqueAdmittedV1(id)&&feed?[{id,tier,feed,loaded:{...load,sportingWarmupInitialFeed:feed,sportingWarmupFocus:id}}]:[];
+  });
+}
 
 type Target = {rivalName:string;ordinaryName?:string;champion:boolean;live:boolean;postCrownOrdinaryLive?:true;arenaEvent?:unknown;elite?:boolean};
 
@@ -46,7 +60,7 @@ export function sportingWarmup(state:DeltaState,rpg:RpgState,target:Target,plan:
 export function sportingWarmupPoint(load:LoadedSetup,choice:SportingWarmupFeed='reach'):PracticePoint {
   if (!load.sportingWarmup || executionForSetup(load.setup,CONVERGENCE_SCALE)!==RACKET_D23_STAMINA_A633_TECHNIQUES)
     throw new Error('Sporting warm-up requires validated combined setup');
-  const feed=choice==='glass'?'glass':choice==='coverage'?'prep_attack':choice==='chase'?'reach':'serve';
+  const feed=choice==='glass'?'glass':choice==='coverage'?'prep_attack':choice==='chase'?'reach':choice==='volley'?'prep_volley':'serve';
   return new PracticePoint(feed,16,load.setup.styles,load.builds,'near',feed==='serve'?partnerWarmupServe(load.sportingWarmupRole ?? 'return',load.setup.courtSideV1):undefined,
     RACKET_D23_STAMINA_A633_TECHNIQUES,undefined,load.setup.opponentPolicyV1,fullStamina());
 }

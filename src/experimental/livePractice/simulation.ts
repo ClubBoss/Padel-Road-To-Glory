@@ -532,7 +532,7 @@ export class PracticePoint {
     // A633 combined practice can use only the existing unscored rehearsal
     // feeds (including the lateral reach challenge). The career recorder independently admits served points only.
     const combinedWarmup = racketVersion === RACKET_D23_STAMINA_A633_TECHNIQUES &&
-      (scenario === 'glass' || scenario === 'prep_attack' || scenario === 'reach') && !serve && receiver === 'near';
+      (scenario === 'glass' || scenario === 'prep_attack' || scenario === 'reach' || scenario === 'prep_volley') && !serve && receiver === 'near';
     const ordinaryServe = scenario === 'serve' && Boolean(serve);
     if (isTechniqueCareer(racketVersion) &&
         ((!ordinaryServe && !combinedWarmup) || !stamina || !opponentPolicy || clubRivalReply ||

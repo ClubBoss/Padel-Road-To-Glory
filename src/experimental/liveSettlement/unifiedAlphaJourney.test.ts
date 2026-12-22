@@ -13,7 +13,7 @@ import { MemoryAuthority } from './authority';
 import { CandidateCareer,type CandidateAction } from './candidateCareer';
 import { CANDIDATE_SLOT,encodeCandidate } from './candidateSave';
 import { outfitStyleLiveBonus,preparedLiveSetup } from './deltaAdapter';
-import { sportingWarmup,sportingWarmupPoint,sportingWarmupSummary } from '../livePractice/sportingWarmup';
+import { sportingWarmup,sportingWarmupPoint,sportingWarmupSummary,sportingTechniqueDrills } from '../livePractice/sportingWarmup';
 import { partnerWarmupServe } from '../livePractice/partnerWarmup';
 import { replayPoint, PracticePoint, RACKET_D23_STAMINA_TECHNIQUES } from '../livePractice/simulation';
 import { LiveMatchRecorder,verifyLiveRecord } from './record';
@@ -53,16 +53,17 @@ it('only admits the dedicated profile to its own fresh row',async()=>{
   while(!point.result && point.tick<2400)point.step(null);
   expect(point.result).toBeDefined();
   expect(replayPoint(point.replayData()).events).toEqual(point.events);
-  // The three existing authored feeds, not rerolled serves, preserve the exact
+  expect(sportingTechniqueDrills(pristine)).toEqual([]);
+  // The four existing authored feeds, not rerolled serves, preserve the exact
   // earned build. A non-serve can never be admitted to a career recorder.
-  const glass=sportingWarmupPoint(pristine,'glass'), high=sportingWarmupPoint(pristine,'coverage'), chase=sportingWarmupPoint(pristine,'chase');
+  const glass=sportingWarmupPoint(pristine,'glass'), high=sportingWarmupPoint(pristine,'coverage'), chase=sportingWarmupPoint(pristine,'chase'), volley=sportingWarmupPoint(pristine,'volley');
   const cover=sportingWarmupPoint({...pristine,sportingWarmupRole:'cover'});
   expect(cover.serve).toEqual(partnerWarmupServe('cover',pristine.setup.courtSideV1));
   expect(point.serve).toEqual(partnerWarmupServe('return',pristine.setup.courtSideV1));
   expect(cover.serve?.deuce).not.toBe(point.serve?.deuce);
   expect(cover.builds).toEqual(point.builds);
-  expect([glass.scenario,high.scenario,chase.scenario]).toEqual(['glass','prep_attack','reach']);
-  for(const fed of [glass,high,chase]){
+  expect([glass.scenario,high.scenario,chase.scenario,volley.scenario]).toEqual(['glass','prep_attack','reach','prep_volley']);
+  for(const fed of [glass,high,chase,volley]){
     expect(fed.builds).toEqual(point.builds);
     expect(fed.racketVersion).toBe(point.racketVersion);
     expect(fed.opponentPolicyV1).toEqual(point.opponentPolicyV1);
@@ -179,6 +180,19 @@ it.each([false,true])('plays and reloads one earned merged-outfit + developed te
       live:current.cleared!==4,...(current.cleared===4?{postCrownOrdinaryLive:true as const}:{})},'balanced') : undefined;
     if(a633Career){
       expect(warmup!.setup).toMatchObject({a633CareerV1:1,unifiedAlphaV1:1,techniqueLoadoutV1:{active:active?[{id:'soft_angle',tier:1}]:[]}});
+      const drills=sportingTechniqueDrills(warmup!);
+      expect(drills.map(({id,feed})=>({id,feed}))).toEqual(active?[{id:'soft_angle',feed:'volley'}]:[]);
+      if(active){
+        const trial=sportingWarmupPoint(drills[0]!.loaded,drills[0]!.feed);
+        expect(trial.scenario).toBe('prep_volley');
+        expect(trial.builds).toEqual(warmup!.builds);
+        while(!trial.result&&trial.tick<2400)trial.step(null);
+        expect(trial.result).toBeDefined();
+        expect(trial.events.some(e=>e.kind==='stroke'&&e.actor==='alex')).toBe(true);
+        expect(replayPoint(trial.replayData()).events).toEqual(trial.events);
+        expect(sportingWarmupSummary(trial.events).techniques.every(id=>id==='soft_angle')).toBe(true);
+        expect((await g.open()).row.payload).toBe(original.row.payload);
+      }
       const point=sportingWarmupPoint(warmup!);
       while(!point.result && point.tick<2400) {
         const held=point.tick>145&&point.tick<440;
