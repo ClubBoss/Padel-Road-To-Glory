@@ -1,0 +1,75 @@
+.ranked-league-card {
+  --league-line: rgba(153,184,210,.24);
+  overflow: hidden;
+  padding: 0 !important;
+  min-width: 0;
+  border-color: var(--league-line);
+}
+.ranked-league-hero {
+  padding: 14px 14px 13px;
+  background-size: cover;
+  background-position: center;
+  color: #f9f5e9;
+  min-height: 116px;
+  border-bottom: 1px solid rgba(255,230,153,.3);
+}
+.ranked-league-badge {
+  display: inline-block;
+  border: 1px solid rgba(255,216,117,.5);
+  border-radius: 4px;
+  padding: 3px 6px;
+  font-size: .65rem;
+  line-height: 1.15;
+  letter-spacing: .07em;
+  color: #ffe5a4;
+}
+.ranked-league-hero h3 { font-size: 1.4rem; margin: 5px 0 1px; line-height: 1.1; }
+.ranked-league-hero p { font-size: .83rem; margin: 3px 0; line-height: 1.35; }
+.ranked-league-season { font-size: .74rem; color: #d6dde5; }
+.ranked-league-body { padding: 11px 13px; min-width: 0; }
+.ranked-league-body h4, .ranked-league-history h4 { margin: 4px 0 8px; font-size: .86rem; }
+.ranked-league-intro { margin: 0 0 9px; line-height: 1.45; font-size: .84rem; overflow-wrap: anywhere; }
+.ranked-league-progress { display: grid; gap: 5px; font-size: .85rem; }
+.ranked-league-segments { display: flex; gap: 6px; }
+.ranked-league-segments > span { height: 5px; flex: 1; border-radius: 3px; background: var(--league-line); }
+.ranked-league-segments [data-played] { background: #a9e5c4; }
+.ranked-league-next {
+  display: flex; gap: 10px; align-items: center;
+  min-width: 0; margin: 10px 0; padding: 7px 0;
+  border-bottom: 1px solid var(--league-line);
+}
+.ranked-league-portraits { display: flex; flex: 0 0 auto; width: 90px; }
+.ranked-league-portraits img { width: 50px; height: 62px; object-fit: contain; object-position: bottom; }
+.ranked-league-portraits img + img { margin-left: -10px; }
+.ranked-league-crest { font-size: 1.3rem; color: #ffe2a0; min-width: 58px; text-align: center; }
+.ranked-league-next-copy { display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
+.ranked-league-next-copy strong { font-size: 1rem; }
+.ranked-league-next-copy > span { font-size: .73rem; opacity: .86; line-height: 1.35; }
+.ranked-league-primary, .ranked-league-secondary {
+  width: 100%; min-height: 44px; height: auto; padding: 8px 10px;
+  white-space: normal; line-height: 1.25; overflow-wrap: anywhere;
+}
+.ranked-league-secondary { margin-top: 6px; }
+.ranked-league-confirm { display: grid; gap: 5px; margin-top: 8px; }
+.ranked-league-confirm p { margin: 0; font-size: .76rem; line-height: 1.4; }
+.ranked-league-confirm button { min-height: 44px; height: auto; white-space: normal; }
+.ranked-league-outcome { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin-bottom: 9px; }
+.ranked-league-outcome > div { min-width: 0; display: grid; gap: 3px; }
+.ranked-league-outcome > div strong { font-size: 1.25rem; }
+.ranked-league-outcome-record { font-size: .75rem; line-height: 1.3; text-align: right; }
+.ranked-league-results { border-top: 1px solid var(--league-line); }
+.ranked-league-table { width:100%; table-layout: fixed; border-collapse: collapse; font-size: .75rem; font-variant-numeric: tabular-nums; }
+.ranked-league-table th:first-child { width: 56%; text-align: left; overflow-wrap: anywhere; }
+.ranked-league-table td, .ranked-league-table th { text-align: right; padding: 6px 2px; border-bottom: 1px solid var(--league-line); }
+.ranked-league-table tbody th { font-weight: 500; }
+.ranked-league-table [data-you] { background: rgba(76,185,151,.14); font-weight: 650; }
+.ranked-league-rank { display: inline-block; min-width: 1.35em; color: inherit; font-weight: 700; }
+.ranked-league-legs { list-style: none; padding: 0; margin: 6px 0; font-size: .76rem; }
+.ranked-league-legs li { display: grid; grid-template-columns: minmax(0,1fr) auto auto; gap: 7px; padding: 4px 0; align-items: center; }
+.ranked-league-legs li span { overflow-wrap: anywhere; }
+.ranked-league-legs li small[data-won] { color: #a9e5c4; }
+.ranked-league-npc { display: grid; gap: 3px; border-left: 2px solid var(--league-line); padding: 4px 7px; margin-top: 8px; font-size: .73rem; overflow-wrap: anywhere; }
+.ranked-league-npc span, .ranked-league-npc small { opacity:.78; }
+.ranked-league-history { border-top:1px solid var(--league-line); padding: 0 13px 7px; min-width:0; }
+.ranked-league-history summary { cursor:pointer; min-height:44px; align-content:center; font-size:.78rem; line-height:1.4; padding-block:6px; }
+.ranked-league-note { margin: 0; padding: 8px 13px 10px; font-size: .7rem; line-height: 1.4; opacity:.8; border-top:1px solid var(--league-line); }
