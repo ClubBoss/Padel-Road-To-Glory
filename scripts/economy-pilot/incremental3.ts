@@ -22,6 +22,7 @@ export async function compareIncremental3(horizon = 1000, seeds = 3) {
     return { sets, habit, home: of(r => r.home), cashDollars: of(r => Math.round(r.cash / 100)), spentDollars: of(r => Math.round(r.spentCents / 100)),
       drills: of(r => r.drills), trainerEffort: of(r => r.bonusEffortTotal), axesSum: of(r => r.axes.power + r.axes.agility + r.axes.control),
       sponsorCentsH: of(r => r.sponsor), earnedPP: of(r => r.late + r.elitePP),
+      wings: of(r => r.wings),
       owned: of(r => r.owned), legendaries: of(r => r.legendaries), mergeIIPlus: of(r => r.mergeIIPlus),
       peakTiers: of(r => (r.peak ?? []).reduce((n: number, x: number) => n + x, 0)),
       peakBest: of(r => Math.max(0, ...(r.peak ?? []))) };

@@ -108,6 +108,11 @@ export const PHASE2_ECONOMY_CHALLENGER_V1: IncConfig = Object.freeze({
   yieldTaperV1: Object.freeze({ fromTier: 2, everyTiers: 2 } as const),
 });
 
+/** RPG & Incremental 3.0 TEST only: optional one-time Legacy Wings at the completed final home. Each wing raises
+ * the Peak Mastery ceiling by one tier (IX, then X); no stat, PP, Cash or item. Prices in cents. */
+export const LEGACY_WING_CENTS = [7_500_000, 15_000_000] as const;
+export const wingCents = (wings: number) => LEGACY_WING_CENTS.slice(0, wings).reduce((n: number, x) => n + x, 0);
+
 /** RPG & Incremental 3.0 TEST: the challenger's Home prices and taper, plus Peak Mastery. */
 export const PHASE2_RPG_INCREMENTAL3_V1: IncConfig = Object.freeze({
   ...PHASE2_ECONOMY_CHALLENGER_V1,

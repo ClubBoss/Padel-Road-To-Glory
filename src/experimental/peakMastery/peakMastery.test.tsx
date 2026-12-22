@@ -125,3 +125,21 @@ it('needs the pilot flag and the exact 3.0 flag, never together with the challen
   expect(economyProfileEnabled('/playtest','127.0.0.1',q('&rpgIncremental3=2'))).toBe(false);
   expect(economyProfileEnabled('/playtest','127.0.0.1',q(''))).toBe(true);
 });
+
+it('offers Legacy Wings only at the completed final home of 3.0, as a Horizon goal and then a milestone',async()=>{
+  const { tierCap } = await import('../incrementalV02/economy');
+  const { wingQuote } = await import('../incrementalV02/state');
+  const o=await open('rpg3');
+  const full=Object.fromEntries(Object.keys(o.inc.local).map(k=>[k,tierCap(PHASE2_RPG_INCREMENTAL3_V1,7)])) as IncState['local'];
+  const done={...o.inc,tier:7,local:full};
+  expect(wingQuote(o.inc)).toBeNull();
+  expect(wingQuote(done)).toBe(7_500_000);
+  const goal=(inc:IncState)=>careerHorizon(o.save.delta,o.save.rpg,inc).find(g=>g.id.startsWith('legacy-wing-'));
+  expect(goal(done)?.title[0]).toMatch(/^Build Legacy Wing 1: /);
+  expect(goal(done)?.brings?.[0]).toContain('tier IX');
+  expect(goal({...done,legacyWings:1})?.id).toBe('legacy-wing-2');
+  expect(goal({...done,legacyWings:2})).toBeUndefined();
+  expect(careerMilestones(o.save.delta,o.save.rpg,{...done,legacyWings:1}).map(m=>m.id)).toContain('legacy-wing-1');
+  const c=await open('challenger');
+  expect(wingQuote({...c.inc,tier:7,local:full})).toBeNull();
+});

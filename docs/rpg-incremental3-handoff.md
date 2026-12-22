@@ -66,6 +66,25 @@ Combined with Peak Mastery, Cash now has a reason to be spent. Trainers speed up
 
 **Tradeoff.** Legendaries are stronger gear (factor 1.9 against 1.6 for Epic). This is a bounded power gain on at most 6 worn slots, so it needs Owner review before adoption. To retune, change `LEGENDARY_GUARANTEE` (15).
 
+## Stage 4: Legacy Wings give late Cash a purpose after Home 8
+
+**Problem.** Returning players who finish Home 8 held about $87k by 1000 sets with nothing meaningful to buy.
+
+**Change, in 3.0 only.**
+- At the final home with every trainer complete, Home offers an optional "Build Legacy Wing" for $75,000, then a second for $150,000.
+- Each wing raises the Peak Mastery ceiling by one tier (IX, then X). It gives no stats, PP, Cash or items, so finite power stays finite.
+- It is one-time and finite: two wings. It is paid through the existing incremental ledger (`v02-wing-N`), counted in `spentCents` and the refund authority, and rejected on tamper (an unpaid wing, a wing below the final home, or a wing outside 3.0).
+- Horizon shows "Build Legacy Wing N: $have/$price" as a legacy goal, and each built wing becomes a career milestone.
+
+**Evidence** (`stage4-compare.json`, medians; challenger / 3.0 / 3.0 with even funding):
+- Returning players at 1000 sets: Cash $192,757 / $192,757 / $11,752, and 0 / 0 / 1 wings.
+- Active players never reach the final home by 1000 sets, so nothing changes for them.
+- The second wing is out of reach by 1000 sets on purpose: it is a goal past 1000 sets.
+
+**Limits.**
+- Not seen in the browser: a fresh career cannot reach Home 8. The reducer, validation, Horizon and milestone tests cover it.
+- To retune, change `LEGACY_WING_CENTS` in `incrementalV02/economy.ts`.
+
 ## Evidence: actual reducer careers to 1000 sets
 
 The runs cover 3 seeds × active/returning habits. Every checkpoint reloads and is refused by the other three profiles. The producer is `node --import tsx scripts/economy-pilot/incremental3.ts <out>`.
@@ -115,6 +134,7 @@ I compared three options.
 
 - `npx tsc --noEmit -p .` is clean.
 - `node scripts/lint-static.mjs`: 0 issues (952 + 72 files).
+- Stage 4 focused vitest, which adds the Legacy Wing tests: 193 files passed, 1 skipped; 1058 tests passed. Log `focused-tests-stage4.log`, SHA-256 `a65cffd3f818d6d1843aa2d5248051282179a936297f4c9fd0be692fad3a1d94`. Evidence `stage4-compare.json`, SHA-256 `5b1174dc5cdb2945aee0418658a136ea73c9a6e44f6781996f11f1279253640d`.
 - Stage 3 focused vitest, which adds bplus and the new `scripts/economy-pilot/incremental3.test.ts`: 193 files passed, 1 skipped; 1056 tests passed. Log `focused-tests-stage3.log`, SHA-256 `00853a2242ea7c3fb7caa56caf7575418c0968a362e80f5dc16cb8b3498d3d31`. Typecheck, lint and build pass again.
 - Stages 1–2 focused vitest over peakMastery, economyPilot, incrementalV02, liveSettlement, waveX2, athleteMastery9, v10c, scripts/economy-pilot and the launcher: 181 files passed, 1 skipped; 988 tests passed. This includes 7 new tests in `peakMastery/peakMastery.test.tsx`. The launcher test file also passes (27 tests).
 - The log is `focused-tests.log`, SHA-256 `4c1070992dc05128868fc1ec8fb176eec88d4cc855c78a67252cc38c703f5528`.
@@ -141,5 +161,4 @@ Every change is gated by the 3.0 mark or profile.
 
 ## Next stages (not done here)
 
-- A meaningful use for Cash after Home 8, which matters at 1000+ sets for returning players (about $87k held at 1000 sets with even funding).
 - Lower-tier collections stay incomplete after the Crown: tiers 1–3 hold 11 of 60. These are collectible only by choosing lower-tier cases.

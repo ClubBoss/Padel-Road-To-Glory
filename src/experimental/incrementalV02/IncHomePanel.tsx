@@ -14,8 +14,7 @@ import { matchIntent, titleProgress, type MatchChoice } from '../waveX2/waveX2Mo
 import { careerLevel, careerXpThreshold, famePermille, LEGACY_XP_THRESHOLDS, isMilestone, nextMilestone, TRACKS, type Track } from './economy';
 import {
   allAtTierMax, audienceCentsH, configOf, contentBlocked, moveQuote, quote, sponsorCentsH, trackLevel, trackYield,
-  collectable, homeRankProject, passiveCapacity, uniqueMilestones, INC_VERSION_V2, type HomeRankProject, type IncOp, type IncState,
-} from './state';
+  collectable, homeRankProject, passiveCapacity, uniqueMilestones, INC_VERSION_V2, type HomeRankProject, type IncOp, type IncState, wingQuote } from './state';
 import { movePrice, tierCap, tierStart } from './economy';
 import { choiceCopy } from './choiceCopy';
 import { planBankInvestment, recentCollectedRankProject, type BankInvestment } from './bankInvestment';
@@ -267,6 +266,25 @@ function EvenFundingOffer({ inc, cashCents, act, disabled, t, compact }: {
   </div>;
 }
 
+/** RPG & Incremental 3.0 TEST: an optional Legacy Wing at the completed final home (raises the Peak ceiling). */
+function LegacyWingOffer({ inc, cashCents, act, disabled, t, compact }: {
+  inc: IncState; cashCents: number; act: IncrementalProp['act']; disabled: boolean; t: T; compact: (cents: number) => string;
+}) {
+  const [status, setStatus] = useState<'building' | 'failed'>();
+  const cost = wingQuote(inc);
+  if (cost === null) return null;
+  const next = (inc.legacyWings ?? 0) + 1, tier = PEAK_ROMAN[7 + next]!;
+  return <div className="inc2-even-funding inc2-legacy-wing" data-testid="inc2-legacy-wing">
+    <button type="button" disabled={disabled || status === 'building' || cost > cashCents} onClick={() => {
+      setStatus('building');
+      void Promise.resolve(act({ op: 'wing' })).then(applied => setStatus(applied ? undefined : 'failed'), () => setStatus('failed'));
+    }}>{t(`Build Legacy Wing ${next} for ${compact(cost)}`, `Построить крыло наследия ${next} за ${compact(cost)}`)}</button>
+    <small>{status === 'failed' ? t('Not built: nothing was spent.', 'Не построено: ничего не потрачено.')
+      : cost > cashCents ? t(`${compact(cost - cashCents)} more · raises Peak Mastery to tier ${tier}`, `ещё ${compact(cost - cashCents)} · мастерство пика до уровня ${tier}`)
+      : t(`Raises Peak Mastery to tier ${tier} · optional, recognition only`, `Мастерство пика до уровня ${tier} · по желанию, только признание`)}</small>
+  </div>;
+}
+
 function RankProjectOffer({ rankProject, rankProjectReview, collected, act, t, compact }: {
   rankProject: HomeRankProject; rankProjectReview?: RankProjectReview; collected?: number;
   act: IncrementalProp['act']; t: T; compact: (cents: number) => string;
@@ -416,6 +434,7 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
           <ChevronDown size={16} aria-hidden="true" />
         </summary>
         {gymScene && <GymProgressScene inc={inc} t={t} />}
+        {peakCap !== null && !busy && wingQuote(inc) !== null && <LegacyWingOffer inc={inc} cashCents={cashCents} act={act} disabled={disabled} t={t} compact={compact} />}
         {peakCap !== null && !busy && <EvenFundingOffer inc={inc} cashCents={cashCents} act={act} disabled={disabled} t={t} compact={compact} />}
         {list}
       </details>

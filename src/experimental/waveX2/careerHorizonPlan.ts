@@ -2,7 +2,7 @@ import { ARCHIVE_MODELS, archiveTier, LEGENDARY_GUARANTEE, legendaryDryCases } f
 import { activeAlphaOutfitStyle, describeAlphaOutfitStyles } from '../bplus/alphaOutfits';
 import { famePermille, globalOrdinal, movePrice, price, tierCap } from '../incrementalV02/economy';
 import { HOME_NAMES, mult } from '../incrementalV02/IncHomePanel';
-import { audienceCentsH, collectable, configOf, sponsorCentsH, uniqueMilestones, type IncState } from '../incrementalV02/state';
+import { audienceCentsH, collectable, configOf, sponsorCentsH, uniqueMilestones, wingQuote, type IncState } from '../incrementalV02/state';
 import {
   athleteLevel, availableSp, earnedSp, hasLongAthlete, LONG_ATHLETE_POINT_LEVELS, LONG_ATHLETE_THRESHOLDS, nextAthletePointXp, thresholds, type RpgState,
 } from '../../lib/legacies/progression';
@@ -11,7 +11,7 @@ import { DELTA_ARENA_EVENTS, nextIncomeRate, type DeltaState } from '../w19/delt
 import { ARENA_NAMES, livingArenaAvailable, titleProgress, venueName, type MatchChoice } from './waveX2Model';
 import { legacyRecords, selectable } from './careerLegacy';
 import { AXES, DEVELOPMENT_CAP } from '../v10c/development';
-import { PEAK_ROMAN, PEAK_TIER_EFFORT, peakMastery } from '../peakMastery/peakMastery';
+import { PEAK_HOME_TIERS, PEAK_ROMAN, PEAK_TIER_EFFORT, peakMastery } from '../peakMastery/peakMastery';
 const PEAK_TIER_EFFORT_FROM = (tier: number) => PEAK_TIER_EFFORT[tier - 1] ?? 0;
 import { AXIS } from './waveX2Model';
 
@@ -146,6 +146,16 @@ export function careerHorizon(state: DeltaState, rpg: RpgState | undefined, inc:
         brings: [`Home drills on a maxed attribute; trainer effort counts, rank stays ${DEVELOPMENT_CAP}. Recognition only.`,
           `Занятия дома на максимальной характеристике; идут усилия тренажёров, ранг остаётся ${DEVELOPMENT_CAP}. Только признание.`] });
     }
+  }
+
+  // Legacy (3.0 TEST): the next Legacy Wing at the completed final home, an optional use for late Cash.
+  const wing = inc ? wingQuote(inc) : null;
+  if (inc && wing !== null) {
+    const next = (inc.legacyWings ?? 0) + 1, cash = state.athlete.economy.cashCents + collectable(inc, state);
+    goals.push({ id: `legacy-wing-${next}`, term: 'legacy', route: 'home', have: Math.min(cash, wing), need: wing,
+      title: [`Build Legacy Wing ${next}: ${dollars(Math.min(cash, wing))}/${dollars(wing)}`, `Построить крыло наследия ${next}: ${dollars(Math.min(cash, wing))}/${dollars(wing)}`],
+      brings: [`raises Peak Mastery to tier ${PEAK_ROMAN[PEAK_HOME_TIERS + next - 1]} · optional, recognition only`,
+        `поднимает мастерство пика до уровня ${PEAK_ROMAN[PEAK_HOME_TIERS + next - 1]} · по желанию, только признание`] });
   }
 
   // Legacy (3.0 TEST): the Legendary guarantee at the highest case tier. Cases are bought with earned PP only.

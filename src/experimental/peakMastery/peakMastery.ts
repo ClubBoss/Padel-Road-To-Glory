@@ -8,12 +8,14 @@ import type { DeltaState } from '../w19/deltaEngine';
  * Peak Mastery (RPG & Incremental 3.0 TEST only). Read-only over persisted authority: the lifetime trainer
  * effort the Home already records per attribute (`inc.bonusEffort`), the base attributes and the current home.
  * It grants no stat, rank, PP, Cash or item. Tiers count only once an attribute is at the development cap,
- * and the current home bounds the reachable tier (Home N reaches tier N), so finite power stays finite and
- * every home remains a milestone.
+ * and the current home bounds the reachable tier (Home N reaches tier N; each Legacy Wing adds one), so finite
+ * power stays finite and every home remains a milestone.
  */
-export const PEAK_TIER_EFFORT = [600, 1200, 1800, 2600, 3500, 4600, 6000, 8000] as const;
+export const PEAK_TIER_EFFORT = [600, 1200, 1800, 2600, 3500, 4600, 6000, 8000, 10500, 13500] as const;
+/** Homes reach tiers I–VIII; tiers IX and X need the Legacy Wings at the completed final home. */
+export const PEAK_HOME_TIERS = 8;
 export const PEAK_MAX_TIER = PEAK_TIER_EFFORT.length;
-export const PEAK_ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'] as const;
+export const PEAK_ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'] as const;
 /** Athlete identity named by the most mastered attribute. */
 export const PEAK_IDENTITY: Record<PrimaryAxisId, readonly [en: string, ru: string]> = {
   power: ['Power specialist', 'Специалист силы'],
@@ -42,7 +44,7 @@ const earnedTier = (effort: number) => PEAK_TIER_EFFORT.filter(need => effort >=
 
 export function peakMastery(state: DeltaState, inc: IncState | undefined): PeakMastery | null {
   if (!inc || !peakDrillsAllowed(state.archive)) return null;
-  const homeCap = Math.min(PEAK_MAX_TIER, inc.tier + 1);
+  const homeCap = Math.min(PEAK_HOME_TIERS, inc.tier + 1) + (inc.legacyWings ?? 0);
   const axes = AXES.map(axis => {
     const capped = state.athlete.axes[axis] >= DEVELOPMENT_CAP;
     const effort = Math.max(0, inc.bonusEffort[axis] ?? 0);
