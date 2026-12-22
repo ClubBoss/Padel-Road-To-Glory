@@ -7,13 +7,15 @@ export type ActualWorldRankView=Readonly<{
   rank:number|null;points:number;bestRank:number|null;cyclesAtOne:number;cycles:number;
   ranking:readonly ActualStanding[];seasonRank:number|null;seasonStandings:readonly ActualStanding[];
   season:number;seasonCycle:number;
-  last?:Readonly<{format:'mini'|'cup';ordinal:number;seq:number;placement:string;points:number;tier?:'open'|'regional'}>;
+  last?:Readonly<{format:'mini'|'cup';ordinal:number;seq:number;placement:string;points:number;tier?:'open'|'regional'|'national'|'world'}>;
   test:true;
 }>;
 const PLAYER='you';
 type Props=Readonly<{view?:ActualWorldRankView;you:string;t:T}>;
 
-function placementLabel(format:'mini'|'cup',placement:string,t:T,tier?:'open'|'regional'):string{
+function placementLabel(format:'mini'|'cup',placement:string,t:T,tier?:'open'|'regional'|'national'|'world'):string{
+  if(format==='cup'&&tier==='world')return placement==='champion'?t('World Championship winner · TEST','Победитель мирового чемпионата · TEST'):placement==='runner-up'?t('World Championship finalist','Финалист мирового чемпионата'):t('World Championship semifinal','Полуфинал мирового чемпионата');
+  if(format==='cup'&&tier==='national')return placement==='champion'?t('National Cup champion','Чемпион национального кубка'):placement==='runner-up'?t('National Cup finalist','Финалист национального кубка'):t('National Cup semifinal','Полуфинал национального кубка');
   if(format==='cup'&&tier==='regional')return placement==='champion'?t('Regional Cup champion','Чемпион регионального кубка'):placement==='runner-up'?t('Regional Cup finalist','Финалист регионального кубка'):t('Regional Cup semifinal','Полуфинал регионального кубка');
   if(format==='cup'){
     if(placement==='champion')return t('Cup champion','Чемпион кубка');

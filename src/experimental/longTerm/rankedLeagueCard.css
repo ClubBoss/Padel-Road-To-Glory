@@ -120,3 +120,21 @@
 .ranked-cup-regional-entry {display:grid;gap:4px;border-top:1px solid var(--league-line);padding-top:9px;margin-top:12px;min-width:0;}
 .ranked-cup-regional-entry strong {font-size:.9rem;}
 .ranked-cup-regional-entry p {font-size:.76rem;line-height:1.35;margin:0 0 3px;overflow-wrap:anywhere;}
+.ranked-cup-hero[data-tier="national"] {border-bottom-color:rgba(139,216,225,.6);}
+.ranked-cup-hero[data-tier="national"] .ranked-league-badge {color:#b9eaff;border-color:rgba(139,216,225,.6);}
+.ranked-cup-hero[data-tier="world"] {border-bottom-color:rgba(255,208,112,.65);}
+.ranked-cup-hero[data-tier="world"] .ranked-league-badge {color:#ffe1a2;border-color:rgba(255,208,112,.65);}
+.ranked-cup-higher-entry[data-tier="national"] > strong {color:#a8d8e5;}
+.ranked-cup-higher-entry[data-tier="world"] > strong {color:#ffda9a;}
+.ranked-cup-roster {font-size:.75rem;min-width:0;}
+.ranked-cup-roster summary {cursor:pointer;min-height:44px;align-content:center;}
+.ranked-cup-roster ul {padding:0;margin:0 0 5px;list-style:none;}
+.ranked-cup-roster li {display:grid;gap:2px;padding:5px 0;border-bottom:1px solid var(--league-line);overflow-wrap:anywhere;}
+.ranked-cup-roster li small {font-size:.69rem;opacity:.8;}
+.ranked-cup-profile-band {font-weight:650;color:#ceeee8;}
+.ranked-cup-relationships {display:flex;flex-wrap:wrap;justify-content:space-between;gap:5px;font-size:.72rem;margin:0 0 9px;line-height:1.4;overflow-wrap:anywhere;}
+.ranked-cup-earned-history {margin:9px 0 0;border-top:1px solid var(--league-line);padding-top:5px;}
+.ranked-cup-earned-history p {display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:.76rem;line-height:1.4;margin:4px 0 6px;}
+.ranked-cup-earned-history ul {display:grid;gap:3px;list-style:none;margin:0;padding:0;}
+.ranked-cup-earned-history li {display:grid;grid-template-columns:16px minmax(0,1fr) auto;align-items:center;gap:5px;font-size:.75rem;padding:3px 0;}
+.ranked-cup-earned-history li svg {color:var(--x2-gold);}

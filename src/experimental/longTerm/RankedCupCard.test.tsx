@@ -71,3 +71,54 @@ it('real Regional bracket and actual placement are distinguished from Open Cup a
  expect(done).toContain('Regional Cup champion');expect(done).toContain('Regional Cup 4 complete');
  expect(done).toContain('Final · Played Live');
 });
+const generated=(id:string,name:string,level:'national'|'international'|'elite',rating:number,style:'power'|'agility'|'control')=>({id,name,club:3,role:'world' as const,worldProfile:{rating,style,level}});
+const genA=generated('gen-a','Lara & Silvia','national',102,'power'),genB=generated('gen-b','Ivo & Dario','national',104,'agility'),genC=generated('gen-c','Mila & Rami','national',107,'control');
+const nationalRoster=[genA,genB,genC];
+it('National and World access use actual prior cup champions, while eligible generated field shows frozen profile',()=>{
+ const locked=renderToStaticMarkup(<RankedCupCard {...props} view={base} nationalAccess={{ready:false,reason:'regional-champion-required'}} worldAccess={{ready:false,reason:'national-champion-required'}} onStartNational={noop} onStartWorld={noop}/>);
+ expect(locked).toContain('Win a completed Regional Cup on court to qualify.');
+ expect(locked).toContain('Win a completed National Cup on court to qualify.');
+ expect(locked).toMatch(/data-testid="ranked-national-start" disabled=""/);
+ expect(locked).toMatch(/data-testid="ranked-world-start" disabled=""/);
+ const ready=renderToStaticMarkup(<RankedCupCard {...props} view={base}
+   nationalAccess={{ready:true,roster:nationalRoster,qualifiedBy:1,qualifiedTierBy:2,worldWeek:4}} canStartNational onStartNational={noop}
+   worldAccess={{ready:false,reason:'world-roster-required'}} onStartWorld={noop}/>);
+ expect(ready).toContain('Lara &amp; Silvia');expect(ready).toContain('National · rating 102');
+ expect(ready).toContain('Power-focused athlete style');expect(ready).toContain('Three eligible pairs in this strength band are not available yet.');
+ expect(ready).not.toMatch(/data-testid="ranked-national-start" disabled=""/);
+ expect(ready).not.toContain('National Cup champion');
+});
+it('generated world opponent has actual authority profile, no invented portrait or result, and champion requires two actual wins',()=>{
+ const elite=generated('elite','NoraX & Taro','elite',119,'control');
+ const worldRoster=[elite,genB,genC];
+ const active:RankedCupView={...base,active:{ordinal:6,tier:'world',roster:worldRoster,playerLegs:[],next:{rivalId:elite.id,rivalName:elite.name,worldProfile:elite.worldProfile}}};
+ const ongoing=renderToStaticMarkup(<RankedCupCard {...props} view={active}/>);
+ expect(ongoing).toContain('World Championship 6 · Semifinal');
+ expect(ongoing).toContain('NoraX &amp; Taro');expect(ongoing).toContain('World elite · rating 119');
+ expect(ongoing).toContain('Control-focused athlete style');expect(ongoing).toContain('ranked-league-crest');
+ expect(ongoing).not.toContain('World Championship winner');
+ const actual:RankedCupView={...base,last:{ordinal:6,tier:'world',roster:worldRoster,playerLegs:[{...semiWon,rivalId:elite.id},{...finalWon,rivalId:genC.id}],npcSemi:{a:genB,b:genC,gamesA:3,gamesB:5,winnerId:genC.id,simulated:true},winnerId:'you',placement:'champion'}};
+ const done=renderToStaticMarkup(<RankedCupCard {...props} view={actual}/>);
+ expect(done).toContain('World Championship winner · TEST');expect(done).toContain('Final · Played Live');
+ expect(done).toContain('ranked-earned-cup-recognition');expect(done).not.toContain('Final · NPC simulation');
+});
+it('earned history counts only two genuinely won legs, not abandoned or NPC-only titles',()=>{
+ const history=[{ordinal:1,tier:'open' as const,legs:[semiWon,finalWon]},{ordinal:2,tier:'regional' as const,legs:[semiWon,finalLost]},
+  {ordinal:3,tier:'national' as const,legs:[semiWon,finalWon]},{ordinal:4,tier:'world' as const,legs:[semiWon]}];
+ const html=renderToStaticMarkup(<RankedCupCard {...props} view={base} history={history}/>);
+ expect(html).toContain('Latest earned championship');expect(html).toContain('National Cup 3');
+ expect(html).toContain('data-tier="open"');expect(html).toContain('data-tier="national"');
+ expect(html).not.toContain('data-tier="world"');expect(html).not.toContain('data-tier="regional"');
+});
+import {createDelta} from '../w19/deltaEngine';
+it('rival and partner relationship copy reads existing career records only',()=>{
+ const initial=createDelta(1796800400000),partner=initial.athlete.selectedPartnerId;
+ const active:RankedCupView={...base,active:{ordinal:1,roster,playerLegs:[],next:{rivalId:bruno.id,rivalName:bruno.name}}};
+ const absent=renderToStaticMarkup(<RankedCupCard {...props} view={active} careerState={initial}/>);
+ expect(absent).not.toContain('ranked-cup-relationships');
+ const state={...initial,world:{version:1 as const,importedSets:0,series:{won:0,lost:0},rivals:{[bruno.name]:{played:5,won:2}}},
+  athlete:{...initial.athlete,story:{...initial.athlete.story,pairHistory:{[partner]:{played:9,wins:4,sessions:1}}}}};
+ const present=renderToStaticMarkup(<RankedCupCard {...props} view={active} careerState={state}/>);
+ expect(present).toContain('Career vs this pair');expect(present).toContain('2–3');expect(present).toContain('9</strong> shared sets');
+ expect(present).not.toContain('chemistry bonus');
+});

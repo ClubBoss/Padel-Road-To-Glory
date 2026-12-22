@@ -32,3 +32,9 @@ it('uses actual Regional Cup receipt designation in last competition without cla
  expect(html).toContain('Regional Cup champion');expect(html).toContain('+140 competition points');
  expect(html).not.toContain('World champion');
 });
+it('shows national/world competition result tier rather than generic projected title',()=>{
+ const national=renderToStaticMarkup(<ActualWorldRankCard t={ru} you="Алекс" view={{...view,last:{format:'cup',tier:'national',ordinal:5,seq:320,placement:'champion',points:240}}}/>);
+ expect(national).toContain('Чемпион национального кубка');expect(national).toContain('+240 очков соревнований');
+ const world=renderToStaticMarkup(<ActualWorldRankCard t={t} you="Alex" view={{...view,last:{format:'cup',tier:'world',ordinal:6,seq:325,placement:'runner-up',points:300}}}/>);
+ expect(world).toContain('World Championship finalist');expect(world).not.toContain('World Championship winner');
+});

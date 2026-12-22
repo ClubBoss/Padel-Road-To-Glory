@@ -365,6 +365,9 @@ export function WaveX2CareerView({
   rankedCup?: {
     view:RankedCupView;access:RankedCupAccess;regionalAccess:RankedCupAccess;canStart:boolean;canStartRegional:boolean;canAbandon:boolean;resume:boolean;recoveryPending:boolean;
     start:()=>Promise<DeltaState|undefined>;startRegional:()=>Promise<DeltaState|undefined>;
+    nationalAccess?:RankedCupAccess;worldAccess?:RankedCupAccess;canStartNational?:boolean;canStartWorld?:boolean;
+    startNational?:()=>Promise<DeltaState|undefined>;startWorld?:()=>Promise<DeltaState|undefined>;
+    history?:Parameters<typeof RankedCupCard>[0]['history'];careerState?:Pick<DeltaState,'world'|'athlete'>;
     prepare:(ordinal:number,leg:0|1,plan:MatchPlan,side?:'left'|'right')=>Promise<DeltaState|undefined>;
     abandon:(ordinal:number)=>Promise<DeltaState|undefined>;
   };
@@ -779,7 +782,10 @@ export function WaveX2CareerView({
       if(await rankedCompetition.abandon(rankedActive.ordinal))goFromControl('home',keyboard);}}/>:undefined;
   const cupCard=()=>rankedCup?<RankedCupCard view={rankedCup.view} access={rankedCup.access} you={athleteName.value||t('You','Вы')} t={t}
     leagueCompleted={rankedCompetition?.view.completedEvents} regionalAccess={rankedCup.regionalAccess} canStartRegional={rankedCup.canStartRegional} canStart={rankedCup.canStart} canAbandon={rankedCup.canAbandon}
-    resume={rankedCup.resume} disabled={competitionDisabled}
+    resume={rankedCup.resume} disabled={competitionDisabled} nationalAccess={rankedCup.nationalAccess} worldAccess={rankedCup.worldAccess}
+    canStartNational={rankedCup.canStartNational} canStartWorld={rankedCup.canStartWorld} history={rankedCup.history} careerState={rankedCup.careerState}
+    onStartNational={rankedCup.startNational?async keyboard=>{if(competitionDisabled||!rankedCup.canStartNational)return;if(await rankedCup.startNational?.())rankedOpen(keyboard);}:undefined}
+    onStartWorld={rankedCup.startWorld?async keyboard=>{if(competitionDisabled||!rankedCup.canStartWorld)return;if(await rankedCup.startWorld?.())rankedOpen(keyboard);}:undefined}
     onStart={async keyboard=>{if(competitionDisabled||!rankedCup.canStart)return;if(await rankedCup.start())rankedOpen(keyboard);}}
     onStartRegional={async keyboard=>{if(competitionDisabled||!rankedCup.canStartRegional)return;if(await rankedCup.startRegional())rankedOpen(keyboard);}}
     onPlay={keyboard=>{if(cupActive)void playCompetition(rankedCup,cupActive.ordinal,cupActive.playerLegs.length as 0|1,keyboard);}}
