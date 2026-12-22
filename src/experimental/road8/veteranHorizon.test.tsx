@@ -123,6 +123,12 @@ describe.skipIf(!root)('existing exact signed veteran career carriers (no added 
       clubhouse experience premium2 onReturnClubRevisit={no} onChooseClubRevisit={no} veteranProgress={progress} onNextVeteran={route} onVeteranRematch={route}
       ru={false} t={t} busy={false} equipFailed={false} nextLive onTrain={no} onNext={no} onHome={no} onEquip={no} onViewGear={no}/>);
     expect(html).toContain('Veteran rivalries won: 1/6');
+    // The earlier pair greets its returning champion in its own words (Premium completion).
+    expect(html).toContain('data-reaction-kind="rival"');
+    expect(html).toMatch(/champion|Crown|our (club|glass|lobs)/);
+    const plain=renderToStaticMarkup(<LivingResult state={save.delta} athleteRpg={save.rpg} liveRecord={record} reward={reward}
+      clubhouse experience premium2 ru={false} t={t} busy={false} equipFailed={false} nextLive onTrain={no} onNext={no} onHome={no} onEquip={no} onViewGear={no}/>);
+    expect(plain).not.toMatch(/still has our number|still found every answer|proud of its champion|champion work|set the tempo now|Well played, champion/);
     expect(html).toContain('road8-revisit-next-rival');
     expect(html).toContain('Back to Arena');
     expect(html).toContain('road8-revisit-rematch');

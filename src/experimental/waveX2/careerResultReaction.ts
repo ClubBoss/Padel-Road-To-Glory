@@ -91,6 +91,46 @@ const RIVAL_REACTIONS: Readonly<Record<string, {
   },
 };
 
+/** Premium Journey TEST: an earlier club's pair meeting the returning champion in a signed veteran rivalry set. */
+const RETURN_REACTIONS: Readonly<Record<string, { readonly win: readonly [string, string]; readonly loss: readonly [string, string] }>> = {
+  'Mia & Leo': {
+    win: ['Mia laughs at the net: "We trained all season for this and the champion still has our number."',
+      'Мия смеётся у сетки: «Мы тренировались весь сезон, а чемпион всё равно нас раскусил».'],
+    loss: ['Leo can hardly believe it: "We beat the Crown champion at our own club!"',
+      'Лео не верит: «Мы обыграли чемпиона Короны в нашем клубе!»'],
+  },
+  'Nora & Sam': {
+    win: ['Sam shakes his head: "Back on our glass, and you still found every answer."',
+      'Сэм качает головой: «Снова у нашего стекла — и вы всё равно нашли ответ на всё».'],
+    loss: ['Nora grins: "The glass remembers you. We just got faster."',
+      'Нора улыбается: «Стекло вас помнит. Просто мы стали быстрее».'],
+  },
+  'Lina & Hugo': {
+    win: ['Hugo bows: "The Regional circuit is proud of its champion."',
+      'Уго кланяется: «Региональный круг гордится своим чемпионом».'],
+    loss: ['Lina winks: "Crown or not, the clay still belongs to us."',
+      'Лина подмигивает: «Корона или нет, а грунт всё ещё наш».'],
+  },
+  'Rafa & Bea': {
+    win: ['Bea applauds: "You kept our lobs short. That is champion work."',
+      'Беа аплодирует: «Наши свечи не дотянулись. Это работа чемпиона».'],
+    loss: ['Rafa raises a fist: "A champion fell to our lobs. Tell the Arena!"',
+      'Рафа поднимает кулак: «Чемпион пал под нашими свечами. Передайте Арене!»'],
+  },
+  'Marcos & Elena': {
+    win: ['Elena smiles: "You set the tempo now. Coastal Masters saw it first."',
+      'Елена улыбается: «Теперь темп задаёте вы. «Прибрежные мастера» увидели это первыми».'],
+    loss: ['Marcos nods: "Even a champion has to earn the tempo here."',
+      'Маркос кивает: «Даже чемпиону темп здесь приходится заслужить».'],
+  },
+  'Nadia & Victor': {
+    win: ['Victor taps the side wall: "No wall left to hide behind. Well played, champion."',
+      'Виктор стучит по боковой стенке: «Спрятаться у стены не вышло. Хорошая игра, чемпион».'],
+    loss: ['Nadia laughs: "The walls still work for us. Come back any time."',
+      'Надя смеётся: «Стены всё ещё на нашей стороне. Возвращайтесь когда угодно».'],
+  },
+};
+
 /**
  * Authoritative one-line rival or earned-milestone reaction for the Result scorecard.
  * Uses only exact committed career/match facts — never fabricates unplayed history or guarantees.
@@ -101,9 +141,11 @@ export function careerResultReaction(input: {
   firstCareerWin?: boolean;
   titleClubName?: string;
   titleUnlockedNextRival?: string;
+  /** A signed veteran rivalry set at an earlier club after the Crown. */
+  championReturn?: boolean;
   t: T;
 }): CareerResultReaction | undefined {
-  const { won, rival, firstCareerWin, titleClubName, titleUnlockedNextRival, t } = input;
+  const { won, rival, firstCareerWin, titleClubName, titleUnlockedNextRival, championReturn, t } = input;
   if (won && titleClubName) {
     return {
       kind: 'title',
@@ -131,6 +173,8 @@ export function careerResultReaction(input: {
       ),
     };
   }
+  const returning = championReturn && Object.hasOwn(RETURN_REACTIONS, rival) ? RETURN_REACTIONS[rival] : undefined;
+  if (returning) return { kind: 'rival', text: t(...(won ? returning.win : returning.loss)) };
   const rivalCopy = Object.hasOwn(RIVAL_REACTIONS, rival) ? RIVAL_REACTIONS[rival] : undefined;
   if (!rivalCopy) return undefined;
   const pair = won ? rivalCopy.win : rivalCopy.loss;

@@ -779,6 +779,7 @@ export function LivingResult({
         firstCareerWin,
         titleClubName: titleFrontier ? venueName(titleFrontier.name, ru) : undefined,
         titleUnlockedNextRival: qualification?.titleReady ? qualification.rival : undefined,
+        championReturn: Boolean(veteranProgress && onReturnClubRevisit),
         t,
       })
     : undefined;
