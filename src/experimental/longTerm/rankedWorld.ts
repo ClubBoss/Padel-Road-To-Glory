@@ -1,0 +1,178 @@
+import { authoredRivalPair } from '../livePractice/npcSportingIdentity';
+import { FRONTIERS } from '../w181/idleBattlerEngine';
+import { hash, mulberry, npcPopulation, npcRating, winChance } from './npcWorld';
+
+/** Isolated rank-only TEST: two genuinely settled player sets and one independent NPC-only projection.
+ * No Cash, PP, gear, stats, real-world ranking or competition eligibility is granted here. */
+export const RANKED_PLAYER='you';
+export const RANKED_SEASON_EVENTS=20;
+export type RankedPair=Readonly<{id:string;name:string}>;
+export function rankedRoster():readonly [RankedPair,RankedPair] {
+  const pairs=FRONTIERS.at(-1)!.ordinaryRivals.map(rival=>{
+    const identity=authoredRivalPair(rival.name)?.[0];
+    if(!identity)throw new Error('Ranked authored rival unavailable');
+    return {id:identity.pairId,name:identity.pairName};
+  });
+  if(pairs.length!==2||pairs[0]!.id===pairs[1]!.id)throw new Error('Ranked initial roster must have two distinct pairs');
+  return [pairs[0]!,pairs[1]!];
+}
+
+export type RankedPlayerLeg=Readonly<{
+  eventOrdinal:number;legIndex:0|1;seq:number;matchId:string;rivalId:string;won:boolean;
+  gamesFor:number;gamesAgainst:number;setupDigest:string;
+}>;
+export type RankedEventState=Readonly<{ordinal:number;startedSeq:number;legs:readonly RankedPlayerLeg[]}>;
+export type RankedEventReceipt=RankedEventState&Readonly<{legs:readonly [RankedPlayerLeg,RankedPlayerLeg]}>;
+export type RankedWorldV1=Readonly<{
+  v:1;identity:string;nextOrdinal:number;completed:readonly RankedEventReceipt[];
+  cancelled:readonly RankedEventState[];active?:RankedEventState;
+}>;
+export type RankedWorldEvidence=Readonly<{identity:string;matchSeq:number;wins:string;earnedSets:readonly string[]}>;
+export type RankedEventBinding=Readonly<{ordinal:number;leg:0|1;rivalId:string;rivalName:string;expectedSeq:number}>;
+const int=(x:unknown,min=0):x is number=>typeof x==='number'&&Number.isSafeInteger(x)&&x>=min;
+const shape=(x:unknown,keys:readonly string[]):x is Record<string,unknown>=>!!x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
+const digest=(x:unknown):x is string=>typeof x==='string'&&/^[a-f0-9]{14}$/.test(x);
+const scoreValid=(a:unknown,b:unknown,won:unknown)=>int(a)&&int(b)&&typeof won==='boolean'&&
+  (won?a===5&&b<5:b===5&&a<5);
+
+export function rankedEventBinding(state:RankedWorldV1|undefined):RankedEventBinding|undefined{
+  const event=state?.active;if(!event||event.legs.length>1)return;
+  const leg=event.legs.length as 0|1,pair=rankedRoster()[leg];
+  return {ordinal:event.ordinal,leg,rivalId:pair.id,rivalName:pair.name,expectedSeq:event.startedSeq+leg+1};
+}
+export function expectedRankedRival(state:RankedWorldV1|undefined):RankedPair|undefined {
+  const binding=rankedEventBinding(state);return binding?{id:binding.rivalId,name:binding.rivalName}:undefined;
+}
+const events=(state:RankedWorldV1)=>[...state.completed,...state.cancelled,...(state.active?[state.active]:[])];
+const previousSeq=(state:RankedWorldV1)=>events(state).reduce((latest,e)=>Math.max(latest,e.startedSeq+e.legs.length),0);
+
+export function startRankedEvent(state:RankedWorldV1|undefined,identity:string,currentSeq:number):RankedWorldV1|undefined{
+  if(!identity||!int(currentSeq,1)||state&&(state.identity!==identity||state.active||currentSeq<previousSeq(state)))return;
+  const world=state??{v:1 as const,identity,nextOrdinal:1,completed:[],cancelled:[]};
+  if(!int(world.nextOrdinal,1)||!Number.isSafeInteger(world.nextOrdinal+1))return;
+  return {...world,nextOrdinal:world.nextOrdinal+1,active:{ordinal:world.nextOrdinal,startedSeq:currentSeq,legs:[]}};
+}
+
+/** Withdrawal consumes the ordinal and retains any settled first leg. No incomplete event enters standings;
+ * the independent NPC matchup is not advanced or disclosed until a full event is completed. */
+export function cancelRankedEvent(state:RankedWorldV1|undefined):RankedWorldV1|undefined{
+  if(!state?.active||state.active.legs.length>1)return;
+  const {active,...rest}=state;
+  return {...rest,cancelled:[...state.cancelled,active]};
+}
+function matchesLeg(leg:unknown,event:RankedEventState,index:number):leg is RankedPlayerLeg{
+  if(!shape(leg,['eventOrdinal','legIndex','seq','matchId','rivalId','won','gamesFor','gamesAgainst','setupDigest']))return false;
+  const rival=rankedRoster()[index];
+  return !!rival&&leg.eventOrdinal===event.ordinal&&leg.legIndex===index&&leg.seq===event.startedSeq+index+1&&
+    digest(leg.matchId)&&digest(leg.setupDigest)&&leg.rivalId===rival.id&&scoreValid(leg.gamesFor,leg.gamesAgainst,leg.won);
+}
+
+/** Only the settlement authority may pass an authenticated signed leg. Pure logic validates exact ordinal/sequence/
+ * pair/score and repeat receipt identities; save authority separately binds the signed setup and real outcome. */
+export function recordRankedLeg(state:RankedWorldV1|undefined,leg:RankedPlayerLeg):RankedWorldV1|undefined{
+  const active=state?.active;
+  if(!state||!active||!matchesLeg(leg,active,active.legs.length)||
+    events(state).some(e=>e.legs.some(l=>l.matchId===leg.matchId||l.seq===leg.seq||l.setupDigest===leg.setupDigest)))return;
+  if(active.legs.length===0)return {...state,active:{...active,legs:[leg]}};
+  if(active.legs.length!==1)return;
+  const {active:_,...rest}=state;
+  return {...rest,completed:[...state.completed,{...active,legs:[active.legs[0]!,leg]}]};
+}
+
+/** Strict durable shape and actual outcome bindings. Historical score/metadata is trusted from the atomic
+ * signed settlement receipt: archive bits alone cannot reconstruct a past signed game's score or event admission. */
+export function validRankedWorld(raw:unknown,evidence:RankedWorldEvidence):raw is RankedWorldV1 {
+  const keys=['v','identity','nextOrdinal','completed','cancelled',...(raw&&typeof raw==='object'&&Object.hasOwn(raw,'active')?['active']:[])];
+  if(!shape(raw,keys)||raw.v!==1||raw.identity!==evidence.identity||!evidence.identity||
+    !int(raw.nextOrdinal,2)||!Array.isArray(raw.completed)||!Array.isArray(raw.cancelled)||
+    !int(evidence.matchSeq)||typeof evidence.wins!=='string'||evidence.wins.length!==evidence.matchSeq||/[^01]/.test(evidence.wins)||
+    !Array.isArray(evidence.earnedSets)||evidence.earnedSets.length!==evidence.matchSeq)return false;
+  const all:{kind:'complete'|'cancelled'|'active';raw:unknown}[]=[
+    ...raw.completed.map(raw=>({kind:'complete' as const,raw})),...raw.cancelled.map(raw=>({kind:'cancelled' as const,raw})),
+    ...(Object.hasOwn(raw,'active')?[{kind:'active' as const,raw:raw.active}]:[]),
+  ];
+  if(all.length!==raw.nextOrdinal-1)return false;
+  // Reject reordered per-kind arrays as well as duplicate/skipped event ordinals.
+  for(const group of [raw.completed,raw.cancelled]){
+    if(group.some((item,i)=>i>0&&(!(int(item?.ordinal,1))||item.ordinal<=group[i-1]?.ordinal)))return false;
+  }
+  all.sort((a,b)=>Number((a.raw as {ordinal?:number}|null)?.ordinal)-Number((b.raw as {ordinal?:number}|null)?.ordinal));
+  let lastSeq=0;const ids=new Set<string>(),digests=new Set<string>();
+  for(const [index,item] of all.entries()){
+    const event=item.raw;
+    if(!shape(event,['ordinal','startedSeq','legs'])||event.ordinal!==index+1||!int(event.startedSeq,1)||
+      event.startedSeq<lastSeq||event.startedSeq>evidence.matchSeq||!Array.isArray(event.legs)||
+      (item.kind==='complete'?event.legs.length!==2:event.legs.length>1))return false;
+    const end=event.startedSeq+event.legs.length;
+    if(end>evidence.matchSeq||item.kind==='active'&&(end!==evidence.matchSeq||event.ordinal!==all.length))return false;
+    const binding={ordinal:event.ordinal,startedSeq:event.startedSeq,legs:[]};
+    for(const [legIndex,leg] of event.legs.entries()){
+      if(!matchesLeg(leg,binding,legIndex)||ids.has(leg.matchId)||digests.has(leg.setupDigest)||
+        evidence.earnedSets[leg.seq-1]!==leg.matchId||leg.won!==(evidence.wins[leg.seq-1]==='1'))return false;
+      ids.add(leg.matchId);digests.add(leg.setupDigest);
+    }
+    lastSeq=end;
+  }
+  return true;
+}
+
+export type RankedNpcResult=Readonly<{
+  a:RankedPair;b:RankedPair;gamesA:number;gamesB:number;winnerId:string;simulated:true;
+}>;
+/** Pure NPC-only result. Cycle advances only on completed events (not cancel/restart), and the result is never
+ * supplied before completion. Independent authored NPC strengths; no player rating, gear, win or rank input. */
+function npcResult(identity:string,cycle:number):RankedNpcResult {
+  const [a,b]=rankedRoster(),population=npcPopulation(identity);
+  const pA=population.find(p=>p.id===a.id),pB=population.find(p=>p.id===b.id);
+  if(!pA||!pB)throw new Error('Missing authored ranked NPC pair');
+  const rnd=mulberry(hash('ranked-npc-v1',identity,cycle));
+  const aWon=rnd()<winChance(npcRating(pA,cycle),npcRating(pB,cycle));
+  const loserGames=Math.floor(rnd()*5);
+  return {a,b,gamesA:aWon?5:loserGames,gamesB:aWon?loserGames:5,winnerId:aWon?a.id:b.id,simulated:true};
+}
+
+export type RankedStanding=Readonly<{
+  id:string;name:string;played:number;wins:number;losses:number;gamesFor:number;gamesAgainst:number;rank:number;
+}>;
+type TableRow=Omit<RankedStanding,'rank'>;
+type TableMatch=Readonly<{a:string;b:string;gamesA:number;gamesB:number}>;
+const rows=():TableRow[]=>[{id:RANKED_PLAYER,name:'You'},...rankedRoster()].map(p=>({...p,played:0,wins:0,losses:0,gamesFor:0,gamesAgainst:0}));
+/** Wins, then game differential, then games won. Exact sporting ties share a place; stable ID only orders display,
+ * never breaks a sporting tie or awards a title. No ranking points are spendable. */
+function table(matches:readonly TableMatch[]):readonly RankedStanding[]{
+  const field=rows();
+  for(const match of matches){
+    const a=field.find(r=>r.id===match.a)!,b=field.find(r=>r.id===match.b)!;
+    const add=(r:TableRow,for_:number,against:number)=>{Object.assign(r,{played:r.played+1,wins:r.wins+Number(for_>against),losses:r.losses+Number(for_<against),gamesFor:r.gamesFor+for_,gamesAgainst:r.gamesAgainst+against});};
+    add(a,match.gamesA,match.gamesB);add(b,match.gamesB,match.gamesA);
+  }
+  const sporting=(a:TableRow,b:TableRow)=>b.wins-a.wins||(b.gamesFor-b.gamesAgainst)-(a.gamesFor-a.gamesAgainst)||b.gamesFor-a.gamesFor;
+  field.sort((a,b)=>sporting(a,b)||(a.id<b.id?-1:a.id>b.id?1:0));
+  let rank=1;return field.map((entry,i)=>{if(i>0&&sporting(field[i-1]!,entry)!==0)rank=i+1;return {...entry,rank};});
+}
+function eventMatches(identity:string,event:RankedEventReceipt,cycle:number):readonly TableMatch[]{
+  const npc=npcResult(identity,cycle);
+  return [...event.legs.map(l=>({a:RANKED_PLAYER,b:l.rivalId,gamesA:l.gamesFor,gamesB:l.gamesAgainst})),
+    {a:npc.a.id,b:npc.b.id,gamesA:npc.gamesA,gamesB:npc.gamesB}];
+}
+
+export type RankedWorldView=Readonly<{
+  active?:Readonly<{ordinal:number;played:number;next:RankedPair;playerLegs:readonly RankedPlayerLeg[]}>;
+  last?:Readonly<{ordinal:number;playerLegs:readonly RankedPlayerLeg[];npc:RankedNpcResult;table:readonly RankedStanding[];winnerIds:readonly string[]}>;
+  careerTable:readonly RankedStanding[];seasonTable:readonly RankedStanding[];
+  season:number;seasonEvents:number;completedEvents:number;abandonedEvents:number;
+}>;
+export function rankedWorldView(state:RankedWorldV1|undefined,identity:string):RankedWorldView{
+  const completed=state?.identity===identity?state.completed:[],next=expectedRankedRival(state);
+  const count=completed.length,seasonEvents=count%RANKED_SEASON_EVENTS;
+  const matches=completed.flatMap((event,i)=>eventMatches(identity,event,i));
+  const last=completed.at(-1);
+  const lastTable=last?table(eventMatches(identity,last,count-1)):undefined;
+  return {
+    ...(state?.identity===identity&&state.active&&next?{active:{ordinal:state.active.ordinal,played:state.active.legs.length,next,playerLegs:state.active.legs}}:{}),
+    ...(last&&lastTable?{last:{ordinal:last.ordinal,playerLegs:last.legs,npc:npcResult(identity,count-1),table:lastTable,winnerIds:lastTable.filter(r=>r.rank===1).map(r=>r.id)}}:{}),
+    careerTable:table(matches),seasonTable:table(seasonEvents?matches.slice(-seasonEvents*3):[]),
+    season:Math.floor(count/RANKED_SEASON_EVENTS)+1,seasonEvents,completedEvents:count,
+    abandonedEvents:state?.identity===identity?state.cancelled.length:0,
+  };
+}
