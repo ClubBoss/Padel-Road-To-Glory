@@ -433,6 +433,8 @@ export function WaveX2CareerView({
   const [choice, setChoice] = useState<MatchChoice | undefined>(() => localeOpening?.target
     ? { kind:'ordinary', name:localeOpening.target.rival } : undefined);
   const [openArena, setOpenArena] = useState(false);
+  const [veteranPick,setVeteranPick]=useState<{club:number;rival:string;career:number;seq:number;plan:MatchPlan;side?:'left'|'right'}>();
+  const [veteranPickerOpen,setVeteranPickerOpen]=useState(false);
   const homeMoveRequest = useRef<HomeMoveRequest & { namespace: string } | undefined>(undefined);
   const developmentPreparationEnabled = Boolean(clubhouse && nextTrainingUx && continuousCareerRoutes && integrity &&
     closure && incremental?.inc.version === INC_VERSION_V2);
@@ -659,6 +661,8 @@ export function WaveX2CareerView({
   useEffect(() => { soundFx.setMuted(muted); }, [muted]);
   useEffect(() => {
     if (state.draft) {
+      setVeteranPick(undefined);
+      setVeteranPickerOpen(false);
       setPlan(state.draft.plan);
       setCourtSide(undefined);
       setChoice(undefined);
@@ -705,11 +709,17 @@ export function WaveX2CareerView({
   };
   const revisitAvailable = () => clubRevisitEnabled && postCrownLive && !state.draft && !crownSeries?.book?.active &&
     !state.tour?.active && !state.trialPartner && !state.sportResearch && !onReopen && !problemText && !modal && !openArena;
-  const playClubRevisit = async (club:number, rival:string) => {
+  const currentVeteranPick = () => revisitAvailable() && veteranPick &&
+    veteranPick.career===state.athlete.createdAtMs && veteranPick.seq===state.matchSeq &&
+    canPrepareClubRevisit(state,veteranPick.club,veteranPick.rival) ? veteranPick : undefined;
+  const playClubRevisit = async () => {
+    const pick=currentVeteranPick();
+    if (!pick) return;
+    const {club,rival}=pick;
     if (!revisitAvailable() || disabled || pendingPlay || quickBusy.current || matchdayKitWrite.current ||
       !canPrepareClubRevisit(state,club,rival)) return;
     setPendingPlay(true);
-    const prepared = await onPrepare(false,plan,undefined,false,rival,courtSideEnabled?courtSide:undefined,true,club);
+    const prepared = await onPrepare(false,pick.plan,undefined,false,rival,courtSideEnabled?pick.side:undefined,true,club);
     if (!prepared?.draft) setPendingPlay(false);
   };
   const quick = async (sel: MatchSelection, fromReceipt = false) => {
@@ -890,7 +900,7 @@ export function WaveX2CareerView({
   const [academyVisit, setAcademyVisit] = useState<VerifiedRearGlassSetback>();
   const go = (next: Tab, sub?: X2AthleteTab) => {
     setUniversePrep(undefined);
-    if (next !== 'matchday') { setAcademyVisit(undefined); setGlassKitReturn(undefined); }
+    if (next !== 'matchday') { setAcademyVisit(undefined); setGlassKitReturn(undefined); setVeteranPick(undefined); setVeteranPickerOpen(false); }
     if (next !== 'home') setTrainerReview(undefined);
     if (next !== 'athlete' || sub !== 'talents') {
       setPointPlanDetour(undefined);
@@ -2609,20 +2619,20 @@ export function WaveX2CareerView({
             onChoosePerk={(axis: PrimaryAxisId) => void onDevelop(s => chooseDeltaPerk(s, axis))}
           />
         )}
-        {tab === 'matchday' && showRacketChoice && !integratedRpg && !problemText && !onReopen && !state.tour?.active && !state.trialPartner &&
+        {tab === 'matchday' && !currentVeteranPick() && showRacketChoice && !integratedRpg && !problemText && !onReopen && !state.tour?.active && !state.trialPartner &&
           state.archive?.racketChoiceV1?.selected === CONTROL_RACKET_V1 && state.archive.equipped.racket === BASE_RACKET_V1 &&
           matchdayIntent?.live && !matchdayIntent.champion && !matchdayIntent.arenaEvent &&
           <p className="x2-card x2-small" data-testid="wx-racket-ordinary-live">
             {t('Backyard Control racket worn · ordinary Live: −0.20 Power, +0.20 Control.',
                'В экипировке Backyard Control · обычный Live: −0,20 силы, +0,20 контроля.')}
           </p>}
-        {(tab==='matchday' || tab==='career' || (tab==='home' && visibleJourney?.followUp)) &&
+        {((tab==='matchday' && !currentVeteranPick()) || tab==='career' || (tab==='home' && visibleJourney?.followUp)) &&
           prioritizeLateChoice() && visibleJourney && nextJourney &&
           <LateCareerJourneyCard journey={visibleJourney} objective={nextJourney.objective} development={nextJourney.development}
             previous={receiptJourney?.previous} otherRecord={receiptJourney?.otherRecord}
             ready={Boolean(visibleJourney.followUp)} ru={ru} t={t}
             prepare={keyboard=>openJourneySetup(true,keyboard)} rematch={keyboard=>openJourneySetup(false,keyboard)} />}
-        {tab === 'matchday' && crownMasteryMatchday && matchdayIntent && !modal && !disabled && !pendingPlay && (
+        {tab === 'matchday' && !currentVeteranPick() && crownMasteryMatchday && matchdayIntent && !modal && !disabled && !pendingPlay && (
           <section className="x2-card" data-testid="crown-mastery-matchday">
             <p className="x2-small">{crownMastery?.book?.rounds.some(round => round.rival === matchdayIntent.rivalName)
               ? t('A winning setup is saved in Career. Current equipment and techniques apply.',
@@ -2698,8 +2708,18 @@ export function WaveX2CareerView({
         {tab === 'matchday' && (
           <WaveX2Matchday
             clubRevisitPicker={revisitAvailable() ? <ClubRevisitPicker pairs={clubRevisitProgress(state,clubRevisitWins).pairs}
-              plan={plan} side={courtSideEnabled?courtSide:undefined} disabled={disabled || pendingPlay || matchdayKitSaving}
-              onPlay={(club,rival)=>void playClubRevisit(club,rival)} ru={ru} t={t}/> : undefined}
+              open={veteranPickerOpen} disabled={disabled || pendingPlay || matchdayKitSaving}
+              onSelect={(club,rival)=>{
+                if(!revisitAvailable() || disabled || pendingPlay || matchdayKitWrite.current || !canPrepareClubRevisit(state,club,rival))return;
+                setVeteranPick({club,rival,career:state.athlete.createdAtMs,seq:state.matchSeq,plan,side:courtSideEnabled?courtSide:undefined});
+                setVeteranPickerOpen(true);
+              }} ru={ru} t={t}/> : undefined}
+            clubRevisitSelection={currentVeteranPick()?{...currentVeteranPick()!,
+              onPlan:nextPlan=>setVeteranPick(pick=>pick?{...pick,plan:nextPlan}:pick),
+              onSide:side=>setVeteranPick(pick=>pick?{...pick,side}:pick),
+              onBack:()=>{setVeteranPick(undefined);setVeteranPickerOpen(false);setChoice(undefined);setOpenArena(false);},
+              onPlay:()=>void playClubRevisit()
+            }:undefined}
             athleteDisplayName={athleteName.value} athleteKitColor={athleteKit.value}
             integratedSporting={integratedRpg}
             ordinaryRacketTuning={ordinaryRacketTuning}
@@ -2798,7 +2818,7 @@ export function WaveX2CareerView({
             onCancelTour={() => void onDevelop(cancelDeltaTour)}
           />
         )}
-        {tab === 'matchday' && integratedRpg && convergence && !problemText && !onReopen && !state.tour?.active && !state.trialPartner &&
+        {tab === 'matchday' && !currentVeteranPick() && integratedRpg && convergence && !problemText && !onReopen && !state.tour?.active && !state.trialPartner &&
           matchdayIntent?.live && !matchdayIntent.champion && !matchdayIntent.arenaEvent && (!staminaCareer || staminaMatchday) &&
           <IntegratedLiveBuild racketInKit={Boolean(ordinaryRacketTuning)} staminaCareer={staminaMatchday} rpg={convergence.rpg} racket={state.archive?.equipped.racket === BASE_RACKET_V1 && !isRacketModelV2(state.archive?.racketChoiceV1?.selected)
             ? state.archive?.racketChoiceV1?.selected : undefined} t={t} rivalName={matchdayIntent.rivalName}/>}
@@ -3332,8 +3352,23 @@ export function WaveX2CareerView({
               if(resultBusy || pendingPlay || quickBusy.current)return;
               setChoice(undefined);
               setOpenArena(false);
+              setVeteranPick(undefined);
+              setVeteranPickerOpen(false);
               onDismissReward(state);
               goFromControl('matchday',keyboard);
+            }:undefined}
+          onChooseClubRevisit={clubRevisitEnabled && !problemText && !onReopen && !state.draft && !pendingPlay &&
+            rewardInfo.source==='live' && liveRecord?.setup.clubRevisitV1 && admittedClubOrdinaryPair(liveRecord.setup) &&
+            liveRecord.setup.seq===state.matchSeq && liveRecord.setup.rivalName===rewardInfo.rival &&
+            liveRecord.matchId===convergence?.rpg.earnedSets.at(-1) && clubRevisitProgress(state,clubRevisitWins).pairs.length ? keyboard=>{
+              if(resultBusy || pendingPlay || quickBusy.current)return;
+              setChoice(undefined);
+              setOpenArena(false);
+              setVeteranPick(undefined);
+              setVeteranPickerOpen(true);
+              onDismissReward(state);
+              goFromControl('matchday',keyboard);
+              requestAnimationFrame(()=>routeContent.current?.querySelector('[data-testid="road8-club-revisit"] summary')?.scrollIntoView({block:'center'}));
             }:undefined}
           onReviewArena={clubhouse && integrity && !disabled && !resultBusy && !pendingPlay && !problemText && !onReopen &&
             arenaResultContinuation(state,rewardInfo) ? keyboard=>{

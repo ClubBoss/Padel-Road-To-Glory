@@ -94,6 +94,7 @@ export { livingArenaAvailable } from './waveX2Model';
 
 export function WaveX2Matchday({
   clubRevisitPicker,
+  clubRevisitSelection,
   integratedSporting = false,
   ordinaryRacketTuning,
   athleteDisplayName, athleteKitColor,
@@ -150,6 +151,8 @@ export function WaveX2Matchday({
   onCancelTour,
 }: {
   clubRevisitPicker?: ReactNode;
+  clubRevisitSelection?: {club:number;rival:string;plan:MatchPlan;side?:'left'|'right';
+    onPlan:(plan:MatchPlan)=>void;onSide:(side:'left'|'right'|undefined)=>void;onBack:()=>void;onPlay:()=>void};
   integratedSporting?: boolean;
   ordinaryRacketTuning?: LiveRacketVariantV1;
   isX3?: boolean;
@@ -263,7 +266,15 @@ export function WaveX2Matchday({
   const matchProgram = playtest && living && premiumProgram;
   const worldFirst = clubhouse && matchProgram && isX3 && road7ExperienceEnabled();
   const revisitDraft = draft?.clubRevisitV1 && admittedClubOrdinaryPair(draft) ? draft.clubRevisitV1 : undefined;
-  const displayedVenue = matchProgram && draft ? FRONTIERS.find(f => f.index === (revisitDraft?.club ?? draft.frontierIndex)) : frontier;
+  const selectedVeteran = !draft ? clubRevisitSelection : undefined;
+  const veteranFocusKey = selectedVeteran ? `${selectedVeteran.club}:${selectedVeteran.rival}` : undefined;
+  const previousVeteranFocus = useRef<string|undefined>(undefined);
+  useEffect(()=>{
+    if(previousVeteranFocus.current===veteranFocusKey)return;
+    previousVeteranFocus.current=veteranFocusKey;
+    if(!draft)nextPlay.current?.focus({preventScroll:true});
+  },[veteranFocusKey,draft]);
+  const displayedVenue = selectedVeteran ? FRONTIERS[selectedVeteran.club] : matchProgram && draft ? FRONTIERS.find(f => f.index === (revisitDraft?.club ?? draft.frontierIndex)) : frontier;
   const ordinary = frontier.ordinaryRivals;
   const championReady = canPlayChampion(state);
   const allCleared = state.cleared >= FRONTIERS.length;
@@ -282,7 +293,7 @@ export function WaveX2Matchday({
     if (choice.kind === 'ordinary') { setMode('ordinary'); setPicked(choice.name); }
     else setMode(choice.kind === 'title' ? 'champion' : choice.event);
   };
-  const invalid = intent === null;
+  const invalid = !selectedVeteran && intent === null;
   const arena = mode === 'glass' || mode === 'overhead' || mode === 'precision';
   const pickedName = ordinary.some(r => r.name === picked) ? picked : defaultOrdinary;
   const cupReady = championReady && (!playtest || allCleared);
@@ -307,16 +318,16 @@ export function WaveX2Matchday({
       ? { champion: true, elite: !playtest && elite }
       : { champion: false, ordinaryName: state.world?.functional ? pickedName : undefined });
 
-  const rivalName = (matchProgram ? draft?.rivalName : undefined) ?? intent?.rivalName ?? (invalid ? t('Choose opponent', 'Выберите соперника') : draft
+  const rivalName = selectedVeteran?.rival ?? (matchProgram ? draft?.rivalName : undefined) ?? intent?.rivalName ?? (invalid ? t('Choose opponent', 'Выберите соперника') : draft
     ? draft.rivalName
     : arena
       ? DELTA_ARENA_RIVALS[mode].name
       : selection.champion
         ? deltaRival(state, true, 'club', undefined, selection.elite).name
         : deltaRival(state, false, 'club', undefined, false, pickedName).name);
-  const arenaEvent = draft ? draft.arenaEvent : arena ? mode : undefined;
+  const arenaEvent = selectedVeteran ? undefined : draft ? draft.arenaEvent : arena ? mode : undefined;
   const returnTour = showTourBrief && !disabled && !pending ? activeTourBrief(state, arenaEvent) : undefined;
-  const isTitle = draft ? draft.champion : selection.champion;
+  const isTitle = selectedVeteran ? false : draft ? draft.champion : selection.champion;
   const partner = activePartner(state, playtest ? isTitle : undefined);
   const tourPlans = playtest && arenaEvent && state.tour?.active
     ? deltaTourAllowedPlans(state.tour, arenaEvent) : undefined;
@@ -582,28 +593,28 @@ export function WaveX2Matchday({
 
   const titleLabel = playtest && allCleared && !(matchProgram && draft) ? t('Arena final', 'Финал арены') : t('Title set', 'Титульный сет');
   const showMatch = !invalid || (matchProgram && Boolean(draft));
-  const formatTitle = !showMatch ? t('No match selected', 'Матч не выбран') : arenaEvent
+  const formatTitle = selectedVeteran ? t('Veteran club Live','Ветеранский сет Live') : !showMatch ? t('No match selected', 'Матч не выбран') : arenaEvent
     ? ARENA_NAMES[lang][arenaEvent]
     : isTitle ? titleLabel : living ? t('Club set', 'Клубный сет') : t('Club doubles', 'Клубная пара');
 
   // Venue art and the two actual pairs form one program on valid Clubhouse
   // club routes. Never use a club plate to depict Arena or an unknown save.
-  const venueProgram = Boolean(clubhouse && matchProgram && showMatch && (!allCleared || revisitDraft) && !arenaEvent && displayedVenue);
+  const venueProgram = Boolean(clubhouse && matchProgram && showMatch && (!allCleared || revisitDraft || selectedVeteran) && !arenaEvent && displayedVenue);
   const unopenedRegional = venueProgram && displayedVenue?.index === 1 && state.cleared === 1 &&
     !draft && !pending && !invalid && live && !isTitle && !tour && !state.trialPartner && !selection.elite &&
     FRONTIERS[1]?.ordinaryRivals.some(pair=>pair.name===rivalName);
-  const arenaBrief = !revisitDraft && clubhouse && matchProgram && !invalid && !disabled && !pending &&
+  const arenaBrief = !selectedVeteran && !revisitDraft && clubhouse && matchProgram && !invalid && !disabled && !pending &&
     releaseQuery && unifiedAlphaEnabled(location.pathname,location.hostname,releaseQuery)
     ? arenaMatchdayBrief(state,arenaEvent,intent,rivalName,t) : undefined;
   const programStakes = <>
-    {revisitDraft && <p className="x2-small x2-match-stakes" data-testid="road8-revisit-frozen">
+    {(revisitDraft || selectedVeteran) && <p className="x2-small x2-match-stakes" data-testid="road8-revisit-frozen">
       {t('Revisit Live · Arena reward terms · no Cup qualification', 'Live в прежнем клубе · награды Арены · без зачёта отбора к кубкам')}
     </p>}
     {arenaBrief && <p className="x2-small x2-match-stakes" id="wx-arena-objective"
       data-testid="wx-arena-objective" aria-live="polite">{arenaBrief}</p>}
-    {clubStakes && <p className="x2-small x2-match-stakes" id="wx-club-match-stakes" aria-live="polite"
+    {!selectedVeteran && clubStakes && <p className="x2-small x2-match-stakes" id="wx-club-match-stakes" aria-live="polite"
       data-testid="wx-club-match-stakes">{clubStakes}</p>}
-    {arenaWinGoal && <p className="x2-small x2-match-stakes" id="wx-arena-win-progress">{arenaWinGoal}
+    {!selectedVeteran && arenaWinGoal && <p className="x2-small x2-match-stakes" id="wx-arena-win-progress">{arenaWinGoal}
       {crownLiveChoice && <> · {t('A win in either mode counts toward Arena qualification.', 'Победа в любом режиме засчитывается в отборе на Арену.')}</>}
     </p>}
   </>;
@@ -658,7 +669,7 @@ export function WaveX2Matchday({
                 ? t('Trial partner', 'Пробный напарник')
                 : matchProgram ? null : t('Your pair', 'Ваша пара')}
             </div>
-            {clubhouse && matchProgram && state.cleared > 0 && (live || crownLiveChoice) && !draft && !isTitle && !arenaEvent &&
+            {!selectedVeteran && clubhouse && matchProgram && state.cleared > 0 && (live || crownLiveChoice) && !draft && !isTitle && !arenaEvent &&
               !invalid && !disabled && !pending && !state.tour?.active && onReviewPartner && (
                 <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}}
                   data-testid="wx-matchday-review-partner" onClick={event => onReviewPartner(event.detail === 0)}>
@@ -684,6 +695,42 @@ export function WaveX2Matchday({
         </div>
       </section>}
   </>;
+  if (selectedVeteran) {
+    // A deliberate earned rivalry choice replaces the entire ordinary Arena
+    // launch surface. It is not a second weaker Play button or a saved draft.
+    const blocked=disabled || pending;
+    return <div className="x2-match x2-enter living-matchday" data-testid="wx-matchday-view"
+      data-veteran-selected="true" style={{'--x2-match-bg':`url(${matchBackdrop})`} as CSSProperties}>
+      <button type="button" className="x2-btn is-quiet" style={{minHeight:44}} data-testid="road8-back-to-arena"
+        disabled={blocked} onClick={selectedVeteran.onBack}>{t('Back to Arena','Назад на Арену')}</button>
+      <div className="club-matchday-venue" data-testid="wx-venue-program">{matchupProgram}</div>
+      <section className="x2-card is-flat matchday-game-plan" style={{padding:0,border:0}}>
+        <span className="x2-eyebrow">{t('Game plan','План на игру')}</span>
+        <LivingPlans plan={selectedVeteran.plan} labels={PLAN_LABELS[lang]}
+          onSelect={selectedVeteran.onPlan} locked={blocked} t={t}/>
+        <p className="x2-small">{LIVE_PLAN_HINT[lang][selectedVeteran.plan]}</p>
+      </section>
+      {formation && <section className="matchday-receive">
+        <span className="x2-eyebrow">{t('Receive & recover · next Live set','Приём и возврат · следующий сет Live')}</span>
+        <div className="x2-seg" role="group" aria-label={t('Court side','Сторона корта')}>
+          {(['left','right'] as const).map(side=><button key={side} type="button" className="x2-side-choice"
+            style={{minHeight:44}} data-testid={'wx-side-'+side} disabled={blocked} aria-pressed={selectedVeteran.side===side}
+            onClick={()=>selectedVeteran.onSide(selectedVeteran.side===side?undefined:side)}>
+            {side==='left'?t('Left','Слева'):t('Right','Справа')}</button>)}
+        </div>
+      </section>}
+      <div className="x2-dock-action living-live-launch" data-testid="wx-play-actions">
+        <p className="x2-small" data-testid="road8-revisit-preparation" aria-live="polite">
+          {PLAN_LABELS[lang][selectedVeteran.plan]} · {selectedVeteran.side==='left'?t('Receive left','Приём слева'):
+          selectedVeteran.side==='right'?t('Receive right','Приём справа'):t('Current court side','Текущая сторона')}
+        </p>
+        <button type="button" className="x2-cta is-block" data-testid="road8-club-play-live" disabled={blocked} ref={nextPlay}
+          onClick={selectedVeteran.onPlay}><Play size={18} aria-hidden="true"/>
+          {pending?t('Heading to court…','Выходим на корт…'):t('Play Live vs '+selectedVeteran.rival,'Играть Live: '+selectedVeteran.rival)}
+        </button>
+      </div>
+    </div>;
+  }
   return (
     <div
       className={`x2-match x2-enter${living ? " living-matchday" : ""}`}

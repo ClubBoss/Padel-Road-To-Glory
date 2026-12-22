@@ -106,6 +106,7 @@ interface LivingResultProps {
   onReviewCrownSeries?: (keyboard:boolean)=>void;
   onReviewArena?: (keyboard:boolean)=>void;
   onReturnClubRevisit?: (keyboard:boolean)=>void;
+  onChooseClubRevisit?: (keyboard:boolean)=>void;
   onCounterPreparation?: (plan: MatchPlan, keyboard:boolean)=>void;
   counterPractice?: CounterPracticeProjection;
   changeoverReview?: {rival: string; from: MatchPlan; to: MatchPlan; open: (keyboard: boolean) => void};
@@ -331,7 +332,7 @@ export function LivingResult({
   athleteDisplayName, athleteKitColor,
   premium2 = false, clubhouse = false, cupAvailableAfterCrown = false, conciseLossResult = false,
   state, reward, liveRecord, resultPP, livePpBlock, rpgGain, athleteRpg, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, freshReward, canSpendDevelopmentPoint, bankedWinDevelopmentRival, firstGlassPractice, firstWinFreeTraining, trainerInvestment, onDevelopment, onReviewCase, t, ru, busy, equipping, equipFailed, problemText,
-  onEquip, onViewGear, onReviewUpgrade, trialDecision, postCrownTacticalReview, lateJourneyOutcome, crownMasteryProgress, onReviewCrownSeries, onReviewArena, onReturnClubRevisit, onRematch, crownLiveRematchReview, onTrain, onCounterPreparation, counterPractice, changeoverReview, liveLossSetupReview, liveWinSetupReview, quickControlReview, onNext, nextLive, nextIntent, onHome, story, buildStep, clubGoalNote,
+  onEquip, onViewGear, onReviewUpgrade, trialDecision, postCrownTacticalReview, lateJourneyOutcome, crownMasteryProgress, onReviewCrownSeries, onReviewArena, onReturnClubRevisit, onChooseClubRevisit, onRematch, crownLiveRematchReview, onTrain, onCounterPreparation, counterPractice, changeoverReview, liveLossSetupReview, liveWinSetupReview, quickControlReview, onNext, nextLive, nextIntent, onHome, story, buildStep, clubGoalNote,
 }: LivingResultProps) {
   const dialog = useRef<HTMLDivElement>(null);
   const receiptSheet = useRef<HTMLElement>(null);
@@ -626,7 +627,7 @@ export function LivingResult({
   const displayedCash = firstTitleDuplicate ? setCash : totalCash;
   const seriesFollowup = importedLeg && shownNext?.live && shownNext.champion && shownNext.rivalName === seriesTitle
     ? seriesTitle : undefined;
-  const primaryLabel = onReturnClubRevisit ? t('Back to Matchday','К выбору матча') : arenaReview ? arenaReview.kind==='qualifier'?t('Review qualifying set','К отборочному сету'):arenaReview.retry ? t('Review cup rematch setup','К настройкам реванша в кубке') : t('Review next cup setup','К настройкам следующего кубка') : seriesFollowup ? oldSeries?.lost === 1 ? t('See deciding set', 'К решающему сету')
+  const primaryLabel = onReturnClubRevisit ? t('Back to Arena','Назад на Арену') : arenaReview ? arenaReview.kind==='qualifier'?t('Review qualifying set','К отборочному сету'):arenaReview.retry ? t('Review cup rematch setup','К настройкам реванша в кубке') : t('Review next cup setup','К настройкам следующего кубка') : seriesFollowup ? oldSeries?.lost === 1 ? t('See deciding set', 'К решающему сету')
     : t('See next title set', 'К следующему титульному сету')
     : titleObjective ? t(`Next: ${titleObjective.title}`, `Далее: ${titleObjective.title}`)
     : tone === 'milestone' || importedLeg ? t('See your road', 'Ваш путь') : reward.won
@@ -1166,6 +1167,9 @@ export function LivingResult({
             onClick={event => onReturnClubRevisit ? onReturnClubRevisit(event.detail===0) : arenaReview ? onReviewArena?.(event.detail===0) : reward.won ? onNext(event.detail === 0, Boolean(titleObjective || seriesFollowup)) : onRematch?.(event.detail === 0)}>
             <Next size={17} aria-hidden="true" />{primaryLabel}
           </button>}
+          {onChooseClubRevisit && <button type="button" className="x2-btn is-quiet" style={{minHeight:44}}
+            disabled={busy} data-testid="road8-revisit-choose-next"
+            onClick={event=>onChooseClubRevisit(event.detail===0)}>{t('Choose another veteran rivalry','Выбрать другую ветеранскую встречу')}</button>}
           {firstLossTrainingChoice && secondaryActions}
           {trialDecision && !problemText && <TrialResultDecision controls={trialDecision} t={t} busy={busy} />}
           {crownMasteryProgress && !busy && !problemText && <button type="button" className="x2-btn is-quiet"
