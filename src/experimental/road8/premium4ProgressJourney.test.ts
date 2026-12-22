@@ -71,5 +71,5 @@ it.skipIf(!process.env.PADEL_PREMIUM4_CARRIER)('earned career invests in lawful 
  expect(s.save.delta.matchSeq-initial.save.delta.matchSeq).toBe(claims.length-carrier.claims.length);
  report.after={seq:s.save.delta.matchSeq,claims:claims.length,qualifiesNational:canStartRankedCup(s.save,'national',2),qualifiesWorld:canStartRankedCup(s.save,'world',2)};
  if(process.env.PADEL_PREMIUM4_EVIDENCE)writeFileSync(process.env.PADEL_PREMIUM4_EVIDENCE,JSON.stringify(report,null,2));
- console.log('PREMIUM4_AUTHENTIC_JOURNEY '+JSON.stringify(report));write();
+ process.stdout.write('PREMIUM4_AUTHENTIC_JOURNEY '+JSON.stringify(report)+'\n');write();
 },300_000);
