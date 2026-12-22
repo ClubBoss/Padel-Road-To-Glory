@@ -1,0 +1,28 @@
+import type { RpgState } from '../../lib/legacies/progression';
+import type { T } from '../waveX2/waveX2Model';
+import { nextPrime, primeLevel, primeProjection, PRIME_AXES } from './athletePrime';
+import type { PrimaryAxes } from '../../core/types';
+import { useLongTerm } from './context';
+
+const SHORT = { power: ['PWR', 'СИЛ'], agility: ['AGI', 'ЛОВ'], control: ['CTL', 'КОН'] } as const;
+/** Past Lv 100: prime levels on the same XP, and the bounded prime form they project. */
+export function PrimeCadence({ rpg, axes, effort, t, ru }: { rpg: RpgState; axes: PrimaryAxes; effort?: Partial<Record<'power' | 'agility' | 'control', number>>; t: T; ru: boolean }) {
+  const next = nextPrime(rpg), p = primeProjection(rpg, axes, effort), level = primeLevel(rpg);
+  return <div className="x2-small" data-testid="prime-cadence">
+    <span>{t(`Athlete Lv 100 · Prime ${level}`, `Ур. атлета 100 · Прайм ${level}`)} · {t('XP', 'XP')} {next.into}/{next.need}</span>
+    <meter min={0} max={next.need} value={next.into} style={{ display: 'block', width: '100%' }} aria-label={t('XP toward next prime level', 'Опыт до следующего уровня Прайм')} />
+    <small data-testid="prime-form">{t('Prime form', 'Форма Прайм')}: {PRIME_AXES.map(a => `${SHORT[a][ru ? 1 : 0]} +${p.total[a].toFixed(2)}`).join(' · ')}
+      {' · '}{t(`next level +${p.nextGain.toFixed(3)} ${SHORT[p.lead][0]}; each level adds less`, `след. уровень +${p.nextGain.toFixed(3)} ${SHORT[p.lead][1]}; каждый уровень даёт меньше`)}
+      {' · '}{t('follows your development points; simulated projection only; not yet on court', 'следует за вашими очками развития; только прогноз симуляции; на корте пока нет')}</small>
+  </div>;
+}
+
+/** Home gym level tail: Prime progress in the Long-Term TEST at Lv 100, otherwise the usual line. */
+export function PrimeOrDone({ rpg, atCap, t }: { rpg: RpgState; atCap: boolean; t: T }) {
+  const on = Boolean(useLongTerm());
+  if (on && atCap) {
+    const next = nextPrime(rpg), level = primeLevel(rpg);
+    return <> · {t(`Prime ${level}`, `Прайм ${level}`)} <span className="x2-num">{next.into}/{next.need} XP</span></>;
+  }
+  return <> · {t('all development points earned', 'все очки развития получены')}</>;
+}

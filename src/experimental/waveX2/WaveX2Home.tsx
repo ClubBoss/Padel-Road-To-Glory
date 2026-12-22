@@ -512,7 +512,7 @@ export function WaveX2Home({
           }).sort((a, b) => a.missing - b.missing)[0] : undefined;
         return <div className="x2-card x2-row" data-testid="home-athlete-development">
           <div className="clubhouse-home-dev-copy">
-            <SavedAthleteCadence rpg={athleteDevelopment.rpg} t={t} />
+            <SavedAthleteCadence rpg={athleteDevelopment.rpg} t={t} state={state} />
             {reviewSoftAngle ? <button type="button" className="x2-btn is-small is-quiet" style={{ minHeight: 44 }}
               data-testid="home-review-soft-angle" onClick={reviewSoftAngle}>
               {t('Review Soft Angle · free to learn', 'К «Мягкому углу» · изучение бесплатно')}

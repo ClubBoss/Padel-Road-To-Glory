@@ -159,6 +159,7 @@ import { beginLateJourney, currentLateJourney, earnedLateJourneyObjective, lateR
 import { LateCareerJourneyCard } from './LateCareerJourneyCard';
 import { earthTrainingGoal } from './earthTrainingProgress';
 import { EARTH_EFFORT } from '../liveSettlement/candidateCareer';
+import { WorldCard } from '../longTerm/WorldCard';
 import { incProgression, configOf, INC_VERSION_V2, moveQuote } from '../incrementalV02/state';
 import type { FlatDrivePilotView } from '../talentV03/FlatDrivePilotChoice';
 import {SpecializationRebuildPanel} from '../talentV03/SpecializationRebuildPanel';
@@ -2473,6 +2474,7 @@ export function WaveX2CareerView({
               panel: <>{homeLife && !state.draft && !state.tour?.active &&
                 <HomeLifeSection state={state} rpg={convergence?.rpg} inc={incremental.inc} routes={homeLifeRoutes} veteranProgress={homeVeteranProgress} veteranWins={clubRevisitWins}
                   disabled={disabled || Boolean(onReopen) || pendingPlay || Boolean(problemText)} t={t} ru={ru} />}
+                {!state.draft && !state.tour?.active && <WorldCard t={t} you={t('You', 'Вы')} />}
                 {careerBuildNamespace && convergence && !state.draft && !state.tour?.active &&
                 <HomeBuildStrip state={state} rpg={convergence.rpg} build={careerBuild} disabled={careerBuildBusy} ru={ru} t={t}
                   onTrain={careerBuildDrillOpen ? careerBuildTrain : undefined}

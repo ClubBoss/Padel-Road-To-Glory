@@ -600,3 +600,17 @@ it('admits distinct local chest-only Vision Journey and optional Vision Control,
   expect(()=>localCareerUrl({...opts,specializationRebuild:true})).toThrow();
   expect(()=>localCareerUrl({...opts,assistedManual:true})).toThrow();
 });
+
+it('Vision Long-Term only extends the exact chest-only Vision Control TEST',()=>{
+ const opts={profile:'full',unifiedAlpha:true,premiumJourney:3,clubRevisit:true,economyPilot:true,incremental3:true,unifiedA633:true,unifiedA633V2:true,assistedManual:true,visionControlJourney:true,visionLongTerm:true};
+ const url=localCareerUrl(opts);
+ expect(url.searchParams.get('visionLongTerm1')).toBe('1');
+ expect(url.searchParams.has('cashCommission1')).toBe(false);
+ expect(url.searchParams.has('duplicateFocus1')).toBe(false);
+ expect(url.searchParams.has('specializationRebuild1')).toBe(false);
+ expect(unifiedAlphaEnabled(url.pathname,url.hostname,url.searchParams)).toBe(true);
+ expect(()=>localCareerUrl({...opts,visionControlJourney:false})).toThrow();
+ expect(()=>localCareerUrl({...opts,premiumJourney:2})).toThrow();
+ expect(()=>localCareerUrl({...opts,cashCommission:true})).toThrow();
+ expect(localCareerUrl({...opts,visionLongTerm:false}).searchParams.has('visionLongTerm1')).toBe(false);
+});

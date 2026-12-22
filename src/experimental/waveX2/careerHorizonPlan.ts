@@ -53,7 +53,8 @@ const dollars = (cents: number) => `$${Math.round(cents / 100).toLocaleString('e
  * unlocks or schedules anything: every goal is advanced by an action that already exists, and every "brings"
  * line uses the existing sponsor, fame, home and Long Athlete rules.
  */
-export function careerHorizon(state: DeltaState, rpg: RpgState | undefined, inc: IncState | undefined, veteranProgress?: ClubRevisitProgress): HorizonGoal[] {
+/** caseLed: the Long-Term RPG TEST, where Cash buys only the basic kit, so commissions are never suggested. */
+export function careerHorizon(state: DeltaState, rpg: RpgState | undefined, inc: IncState | undefined, veteranProgress?: ClubRevisitProgress, caseLed = false): HorizonGoal[] {
   const goals: HorizonGoal[] = [];
   const veteran = nextClubRevisit(veteranProgress);
   if (veteran && veteranProgress) {
@@ -184,7 +185,7 @@ export function careerHorizon(state: DeltaState, rpg: RpgState | undefined, inc:
     goals.push({ id: `collection-${g.kind}-${g.tier}${g.kind === 'series' ? '-' + g.grade : ''}`, term: 'legacy', route: 'gear', have: g.have, need: g.need,
       title: g.kind === 'basic' ? [`Complete the tier ${g.tier} Basic collection (${g.have}/6)`, `Собрать базовую коллекцию уровня ${g.tier} (${g.have}/6)`]
         : [`Complete the tier ${g.tier} ${grade![0]} series (${g.have}/${g.need})`, `Собрать серию уровня ${g.tier}: ${grade![1]} (${g.have}/${g.need})`],
-      brings: collectionBrings(state, g.tier, p) });
+      brings: collectionBrings(state, g.tier, p, caseLed) });
   }
 
   // Legacy (3.0 TEST): the Legendary guarantee at the highest case tier. Cases are bought with earned PP only.
@@ -274,8 +275,8 @@ export function nextHomePlan(state: DeltaState, inc: IncState) {
 
 /** How a collection goal can actually be reached. When a Sport case almost never adds a missing model here
  * (under 1%, typically the last Epics), the earned-Cash commission leads and the case is described honestly. */
-function collectionBrings(state: DeltaState, tier: ArchiveTier, p: TierPlan): readonly [string, string] {
-  const options = commissionOptions(state, tier);
+function collectionBrings(state: DeltaState, tier: ArchiveTier, p: TierPlan, caseLed = false): readonly [string, string] {
+  const options = caseLed ? [] : commissionOptions(state, tier);
   const from = options.length ? dollars(commissionPrice(options[0]!)) : undefined;
   if (p.newChanceUnderOne || p.newChance === 0) {
     const caseEn = `tier ${tier} Sport cases rarely add one (under 1% a model you don't own)`;

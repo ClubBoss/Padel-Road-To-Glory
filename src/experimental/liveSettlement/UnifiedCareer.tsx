@@ -1,3 +1,5 @@
+import { LONG_TERM_DB_SUFFIX, LONG_TERM_FLAG, longTermEnabled } from "../longTerm/flag";
+import { LongTermProvider, useLongTermWorld } from "../longTerm/context";
 import { INCREMENTAL3_DB_SUFFIX, INCREMENTAL3_FLAG, ECONOMY_CHALLENGER_DB_SUFFIX, ECONOMY_CHALLENGER_FLAG, ECONOMY_PILOT_FLAG, LEGACY_ECONOMY_PILOT_FLAG, ECONOMY_PILOT_DB_SUFFIX } from "../economyPilot/profileMarker";
 import { cashCommissionEnabled, CASH_COMMISSION_FLAG, CASH_COMMISSION_DB_SUFFIX, duplicateFocusEnabled, DUPLICATE_FOCUS_FLAG, DUPLICATE_FOCUS_DB_SUFFIX, assistedManualTransitionEnabled, ASSISTED_MANUAL_FLAG, ASSISTED_MANUAL_DB_SUFFIX, economyProfileEnabled, techniqueMasteryEnabled, TECHNIQUE_MASTERY_DB_SUFFIX, unifiedAlphaEnabled, CLUB_REVISIT_FLAG, CLUB_REVISIT_DB_SUFFIX, PREMIUM_JOURNEY_FLAG, PREMIUM_JOURNEY_DB_SUFFIX, EQUIPMENT_JOURNEY_FLAG, EQUIPMENT_JOURNEY_DB_SUFFIX, UNIFIED_A633_FLAG, UNIFIED_A633_V2_FLAG, UNIFIED_A633_V2_DB_SUFFIX, UNIFIED_ALPHA_FLAG, UNIFIED_ALPHA_DB_SUFFIX } from '../athleteMastery9/techniqueMasteryFlag';
 import { longAthleteEnabled, LONG_ATHLETE_DB_SUFFIX, athleteDevelopmentEnabled, ATHLETE_DEVELOPMENT_DB_SUFFIX, ATHLETE_DEVELOPMENT_FLAG } from '../athleteMastery9/athleteDevelopmentFlag';
@@ -83,6 +85,8 @@ function rememberReceipt(receiptKey: string, value?: string) {
 
 export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   const q = new URLSearchParams(location.search);
+  if(q.has("longTermRpg1") || (q.has(LONG_TERM_FLAG) && (!playtest || !longTermEnabled(q) || !unifiedAlphaEnabled(location.pathname,location.hostname,q))))
+    return <main role="alert">{q.get("lang")==="ru"?"Неверный профиль Vision Long-Term TEST. Сохранение не открыто.":"Invalid Vision Long-Term TEST. No save was opened."}</main>;
   if ((q.has("premiumVisionControl1")||q.has("premiumSportingControl1")||q.has("premiumControlJourney1")||q.has("premiumMasteryJourney1")||q.has(EQUIPMENT_JOURNEY_FLAG)||q.has("specializationRebuild1")||q.has(PREMIUM_JOURNEY_FLAG)||q.has(CLUB_REVISIT_FLAG)||q.has(UNIFIED_A633_V2_FLAG) || q.has(CASH_COMMISSION_FLAG) || q.has(DUPLICATE_FOCUS_FLAG) || q.has(ASSISTED_MANUAL_FLAG) || q.has(UNIFIED_ALPHA_FLAG) || q.has(ECONOMY_PILOT_FLAG) || q.has(LEGACY_ECONOMY_PILOT_FLAG) || q.has(ECONOMY_CHALLENGER_FLAG) || q.has(INCREMENTAL3_FLAG)) && (!playtest || !unifiedAlphaEnabled(location.pathname,location.hostname,q)))
     return <main role="alert">{q.get('lang')==='ru'?'Неверный локальный профиль Closed Alpha. Сохранение не открыто.':'Invalid local Closed Alpha profile. No save was opened.'}</main>;
   return <UnifiedCareerProfile playtest={playtest} />;
@@ -95,6 +99,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
   const [premiumJourney]=useState(()=>unifiedAlpha&&(new URLSearchParams(location.search).get(PREMIUM_JOURNEY_FLAG)==='3'?3 as const:new URLSearchParams(location.search).get(PREMIUM_JOURNEY_FLAG)==='2'?2 as const:new URLSearchParams(location.search).get(PREMIUM_JOURNEY_FLAG)==='1'));
   const [sportingControlJourney]=useState(()=>unifiedAlpha&&new URLSearchParams(location.search).get("premiumSportingControl1")==="1");
   const [visionControlJourney]=useState(()=>premiumJourney===3&&new URLSearchParams(location.search).get("premiumVisionControl1")==="1");
+  const [visionLongTerm]=useState(()=>visionControlJourney&&longTermEnabled(new URLSearchParams(location.search)));
   const [controlJourney]=useState(()=>unifiedAlpha&&(visionControlJourney||sportingControlJourney||new URLSearchParams(location.search).get("premiumControlJourney1")==="1"));
   const [masteryJourney]=useState(()=>unifiedAlpha&&new URLSearchParams(location.search).get("premiumMasteryJourney1")==="1");
   const [equipmentJourney]=useState(()=>unifiedAlpha&&new URLSearchParams(location.search).get(EQUIPMENT_JOURNEY_FLAG)==="1");
@@ -170,7 +175,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
   const [athleteDevelopment] = useState(() => techniqueMastery &&
     athleteDevelopmentEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)));
   const [longAthlete] = useState(() => athleteDevelopment && longAthleteEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)));
-  const db = baseDb + (unifiedAlpha ? UNIFIED_ALPHA_DB_SUFFIX + (visionControlJourney?'_vision_control_test_v1':sportingControlJourney?'_premium_sporting_control_test_v1':controlJourney?'_premium_control_test_v1':'')+(masteryJourney?'_premium_mastery_journey_test_v1':'')+(equipmentJourney?EQUIPMENT_JOURNEY_DB_SUFFIX:'') + (premiumJourney===3?'_vision_journey_test_v1':premiumJourney===2?'_premium_sporting_journey_test_v1':premiumJourney?PREMIUM_JOURNEY_DB_SUFFIX:'')+(specializationRebuild?'_specialization_rebuild_test_v1':'') + (clubRevisit?CLUB_REVISIT_DB_SUFFIX:'') + (a633Career===2 ? UNIFIED_A633_V2_DB_SUFFIX : '') + (cashCommission ? CASH_COMMISSION_DB_SUFFIX : '') + (duplicateFocus ? DUPLICATE_FOCUS_DB_SUFFIX : '') + (assistedManual ? ASSISTED_MANUAL_DB_SUFFIX : '') + (economyPilot ? ECONOMY_PILOT_DB_SUFFIX + (economyPilot === "rpg3" ? INCREMENTAL3_DB_SUFFIX : economyPilot === "challenger" ? ECONOMY_CHALLENGER_DB_SUFFIX : "") : "") : ((elementTraining ? ELEMENT_TRAINING_DB_SUFFIX : '') + (equipmentMastery ? EQUIPMENT_MASTERY_DB_SUFFIX : '') + (outfitStyles ? OUTFIT_STYLES_DB_SUFFIX : '') + (outfitPacing ? OUTFIT_PACING_DB_SUFFIX : '') + (flatDrivePilot ? FLAT_DRIVE_DB_SUFFIX : '') + (techniqueMastery ? TECHNIQUE_MASTERY_DB_SUFFIX : '') + (longAthlete ? LONG_ATHLETE_DB_SUFFIX : athleteDevelopment ? ATHLETE_DEVELOPMENT_DB_SUFFIX : '')));
+  const db = baseDb + (unifiedAlpha ? UNIFIED_ALPHA_DB_SUFFIX + (visionControlJourney?'_vision_control_test_v1'+(visionLongTerm?LONG_TERM_DB_SUFFIX:''):sportingControlJourney?'_premium_sporting_control_test_v1':controlJourney?'_premium_control_test_v1':'')+(masteryJourney?'_premium_mastery_journey_test_v1':'')+(equipmentJourney?EQUIPMENT_JOURNEY_DB_SUFFIX:'') + (premiumJourney===3?'_vision_journey_test_v1':premiumJourney===2?'_premium_sporting_journey_test_v1':premiumJourney?PREMIUM_JOURNEY_DB_SUFFIX:'')+(specializationRebuild?'_specialization_rebuild_test_v1':'') + (clubRevisit?CLUB_REVISIT_DB_SUFFIX:'') + (a633Career===2 ? UNIFIED_A633_V2_DB_SUFFIX : '') + (cashCommission ? CASH_COMMISSION_DB_SUFFIX : '') + (duplicateFocus ? DUPLICATE_FOCUS_DB_SUFFIX : '') + (assistedManual ? ASSISTED_MANUAL_DB_SUFFIX : '') + (economyPilot ? ECONOMY_PILOT_DB_SUFFIX + (economyPilot === "rpg3" ? INCREMENTAL3_DB_SUFFIX : economyPilot === "challenger" ? ECONOMY_CHALLENGER_DB_SUFFIX : "") : "") : ((elementTraining ? ELEMENT_TRAINING_DB_SUFFIX : '') + (equipmentMastery ? EQUIPMENT_MASTERY_DB_SUFFIX : '') + (outfitStyles ? OUTFIT_STYLES_DB_SUFFIX : '') + (outfitPacing ? OUTFIT_PACING_DB_SUFFIX : '') + (flatDrivePilot ? FLAT_DRIVE_DB_SUFFIX : '') + (techniqueMastery ? TECHNIQUE_MASTERY_DB_SUFFIX : '') + (longAthlete ? LONG_ATHLETE_DB_SUFFIX : athleteDevelopment ? ATHLETE_DEVELOPMENT_DB_SUFFIX : '')));
   const receiptKey = db + ':pending-receipt';
   const [sessionPace] = useState(() => {
     const route = new URLSearchParams(location.search);
@@ -183,8 +188,9 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
   const [signedTrial] = useState(() => !liveChangeover && finishEnabled && inc2V2 &&
     clubhouseUxEnabled(location.pathname,new URLSearchParams(location.search),playtest) &&
     trialResultEnabled(location.pathname,location.search));
-  const [career] = useState(() => new CandidateCareer(new IdbAuthority(db), convergence, closure, inc2 ? incExtension(inc2Ladder(), inc2V2 ? 2 : 1, economyPilot) : undefined, talent3 && inc2V2, athletePlan, { crownSeries: clubSeries, liveChangeover, signedTrial, heroMasteryV1, rivalPlacementV1, racketChoiceV1, integratedRpgV1, integratedDepthPilot, staminaCareer, crownMastery, a633Career, elementTrainingV1:elementTraining,equipmentMastery,outfitStyles,outfitPacing,flatDrivePilot,techniqueMastery,athleteDevelopment:unifiedAlpha?3:longAthlete?2:athleteDevelopment,economyPilot:Boolean(economyPilot),economyChallenger:economyPilot==="challenger",incremental3:economyPilot==="rpg3",duplicateFocus,cashCommission,clubRevisit,premiumJourney,specializationRebuild,equipmentJourney,masteryJourney,controlJourney }));
+  const [career] = useState(() => new CandidateCareer(new IdbAuthority(db), convergence, closure, inc2 ? incExtension(inc2Ladder(), inc2V2 ? 2 : 1, economyPilot) : undefined, talent3 && inc2V2, athletePlan, { crownSeries: clubSeries, liveChangeover, signedTrial, heroMasteryV1, rivalPlacementV1, racketChoiceV1, integratedRpgV1, integratedDepthPilot, staminaCareer, crownMastery, a633Career, elementTrainingV1:elementTraining,equipmentMastery,outfitStyles,outfitPacing,flatDrivePilot,techniqueMastery,athleteDevelopment:unifiedAlpha?3:longAthlete?2:athleteDevelopment,economyPilot:Boolean(economyPilot),economyChallenger:economyPilot==="challenger",incremental3:economyPilot==="rpg3",duplicateFocus,cashCommission,clubRevisit,premiumJourney,specializationRebuild,equipmentJourney,masteryJourney,controlJourney,visionLongTerm }));
   const [snapshot, setSnapshot] = useState<CandidateSnapshot>();
+  const longTermView=useLongTermWorld(visionLongTerm,db,snapshot?.save);
   // The view projects committed snapshots. Only the current authority revision can issue a write.
   const latest = useRef<CandidateSnapshot | undefined>(undefined);
   // Keep a read-only anchor when a failed write/return invalidates latest.
@@ -656,6 +662,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
   normalRoute.delete(CLUB_REVISIT_FLAG);
   normalRoute.delete(PREMIUM_JOURNEY_FLAG);
   normalRoute.delete("premiumVisionControl1");
+  normalRoute.delete(LONG_TERM_FLAG);
   normalRoute.delete("specializationRebuild1");
   normalRoute.delete(EQUIPMENT_JOURNEY_FLAG);
   normalRoute.delete("premiumMasteryJourney1");
@@ -695,7 +702,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
       arenaEvent: state.last?.arenaEvent,
     } : undefined;
     if (ux === 'wave-x2' || ux === 'wave-x3') {
-      return <Suspense fallback={living ? <main className={frame}><p role="status">{t('Opening your career…', 'Открываем карьеру…')}</p></main> : null}>
+      return <LongTermProvider value={longTermView}><Suspense fallback={living ? <main className={frame}><p role="status">{t('Opening your career…', 'Открываем карьеру…')}</p></main> : null}>
         {liveChangeover && !integratedRpgV1 && <aside role="note" className="cgx-diagnostic-strip" data-testid="changeover-pilot-notice">
           {t('Live changeover pilot · separate local career. Your normal save is untouched.', 'Пилот смены тактики · отдельная локальная карьера. Обычное сохранение не затронуто.')}
           {' '}<a href={normalCareerHref}>{t('Back to normal career','К обычной карьере')}</a>
@@ -811,7 +818,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
         postCrownLive={integratedRpgV1 && !save.crownSeries?.active}
         clubRevisitEnabled={clubRevisit}
         combinedSportingWarmup={save.premiumJourneyV1===3?3:save.premiumJourneyV1===2}
-        specializationRebuild={specializationRebuild?{blocked:Boolean(save.delta.draft||save.reservation!==null||save.interrupted||save.delta.tour?.active||save.delta.trialPartner||save.delta.sportResearch||save.crownSeries?.active||save.earth||save.delta.training||save.delta.development?.home||save.delta.development?.coach)}:undefined}
+        specializationRebuild={(specializationRebuild||visionLongTerm)?{blocked:Boolean(save.delta.draft||save.reservation!==null||save.interrupted||save.delta.tour?.active||save.delta.trialPartner||save.delta.sportResearch||save.crownSeries?.active||save.earth||save.delta.training||save.delta.development?.home||save.delta.development?.coach)}:undefined}
         clubRevisitWins={clubRevisit?save.clubRevisitWins:undefined}
         onPrepare={(champion, plan, arenaEvent, elite, ordinaryName, courtSideV1, postCrownLive, revisitClub) =>
           change({ type: 'prepare', args: [champion, plan, arenaEvent, elite, ordinaryName], courtSideV1, postCrownLive, revisitClub })}
@@ -832,7 +839,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
         }}
         onDiscard={() => change({ type: 'discard' })}
         onRecover={() => (finished && save.reservation !== null ? recover(finished, save.reservation) : Promise.resolve())}
-      /></Suspense>;
+      /></Suspense></LongTermProvider>;
     }
     return <Suspense fallback={null}><WaveXCareerView
       state={state}

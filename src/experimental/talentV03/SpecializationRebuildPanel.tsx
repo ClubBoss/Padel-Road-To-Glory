@@ -1,7 +1,9 @@
 import {useState} from 'react';
 import {TECHNIQUE_ADMITTED_IDS_V1} from '../athleteMastery9/techniqueRegistryV1';
 import {axes,availableSp,permanentRank,techniqueAccessV1,techniqueEquippedV1,type AxisRanks,type RpgState} from '../../lib/legacies/progression';
-import {rebuildRanks,rebuildReviewKey} from '../../lib/legacies/specializationRebuild';
+import {rebuildRanks,rebuildReviewKey,respecPriceCents,respecRanks,respecSetsLeft,RESPEC_COOLDOWN_SETS} from '../../lib/legacies/specializationRebuild';
+import {useLongTerm} from '../longTerm/context';
+import {formatCashCents} from '../../core/economy/ledger';
 import type {DeltaState} from '../w19/deltaEngine';
 import type {CandidateAction} from '../liveSettlement/candidateCareer';
 const labels={power:['Power','Сила'],agility:['Agility','Ловкость'],control:['Control','Контроль'],endurance:['Endurance','Выносливость']};
@@ -10,7 +12,33 @@ export function SpecializationRebuildPanel({rpg,delta,blocked,ru,act}:{rpg:RpgSt
  const t=(en:string,r:string)=>ru?r:en;
  const [selection,setSelection]=useState<AxisRanks>();
  const [review,setReview]=useState<string>();
- const next=selection?rebuildRanks(rpg,selection):undefined;
+ const repeatable=Boolean(useLongTerm());
+ const left=repeatable?respecSetsLeft(rpg):0, price=repeatable?respecPriceCents(rpg):0;
+ const [pay,setPay]=useState(false);
+ const paid=pay&&left>0?price:0;
+ const next=selection?(repeatable?respecRanks(rpg,selection,paid):rebuildRanks(rpg,selection)):undefined;
+ if(repeatable)return <details className="x2-panel" data-testid="specialization-respec">
+ <summary>{left?t(`Rebuild your specialization · free again in ${left} sets`,`Перестроить специализацию · снова бесплатно через ${left} сет.`):t('Rebuild your specialization · free','Перестроить специализацию · бесплатно')}</summary>
+ <p>{t(`Return invested points and place them again. Free every ${RESPEC_COOLDOWN_SETS} sets. Learned techniques stay; those whose rank requirements are not met become inactive until the ranks return.`,
+ `Верните вложенные очки и распределите заново. Бесплатно раз в ${RESPEC_COOLDOWN_SETS} сетов. Изученные приёмы сохраняются; недоступные по рангу отключаются до восстановления требований.`)}</p>
+ {rpg.rebuildReceiptV1?.seq===rpg.sets&&<p className="x2-small" data-testid="respec-done">{t('Rebuilt this set. The next rebuild opens after your next set.','Перестройка сделана в этом сете. Следующая откроется после следующего сета.')}</p>}
+ {left>0&&rpg.rebuildReceiptV1?.seq!==rpg.sets&&<label className="x2-small"><input type="checkbox" checked={pay} disabled={blocked||delta.athlete.economy.cashCents<price} onChange={e=>{setPay(e.target.checked);setReview(undefined);}}/>{' '}
+ {t(`Skip the wait for ${formatCashCents(price)} of earned Cash`,`Не ждать: ${formatCashCents(price)} заработанных денег`)}</label>}
+ {blocked&&<p>{t('Finish your current match, event or training first.','Сначала завершите текущий матч, событие или тренировку.')}</p>}
+ <fieldset disabled={blocked||(left>0&&!pay)} style={{border:0,padding:0}}>
+ {axes.map(a=><label key={a} className="x2-row" style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+ {labels[a][ru?1:0]}
+ <select data-testid={'respec-'+a} value={selection?.[a]??rpg.ranks[a]} style={{minHeight:44}}
+ onChange={e=>{setSelection({...selection??rpg.ranks,[a]:Number(e.target.value)});setReview(undefined);}}>
+ {Array.from({length:rpg.ranks[a]+1},(_,n)=><option key={n} value={n}>{n}{n===rpg.ranks[a]?t(' (keep)',' (сохранить)'):''}</option>)}
+ </select></label>)}
+ </fieldset>
+ {next&&<div data-testid="respec-preview">
+ <p>{t('Free development points','Свободные очки развития')}: {availableSp(rpg)} → {availableSp(next)}</p>
+ {!review?<button className="x2-btn" disabled={blocked} onClick={()=>setReview(rebuildReviewKey(rpg,delta.athlete.createdAtMs,delta.matchSeq))}>{t('Review rebuild','Проверить перестройку')}</button>:
+ <button data-testid="respec-confirm" className="x2-btn" disabled={blocked||review!==rebuildReviewKey(rpg,delta.athlete.createdAtMs,delta.matchSeq)} onClick={()=>act({type:'respec-v2',after:selection!,reviewed:review,paidCents:paid})}>{paid?t(`Confirm and pay ${formatCashCents(paid)}`,`Подтвердить и заплатить ${formatCashCents(paid)}`):t('Confirm rebuild','Подтвердить перестройку')}</button>}
+ </div>}
+ </details>;
  if(rpg.rebuildReceiptV1)return <p className="x2-small" data-testid="specialization-rebuild-used">{t('Crown rebuild used. Your remaining points can still be invested normally.','Перестройка после Короны использована. Свободные очки можно вложить обычным способом.')}</p>;
  return <details className="x2-panel" data-testid="specialization-rebuild">
  <summary>{t('Rebuild your specialization (once)','Перестроить специализацию (один раз)')}</summary>

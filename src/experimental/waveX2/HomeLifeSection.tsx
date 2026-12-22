@@ -1,3 +1,4 @@
+import { useLongTerm } from '../longTerm/context';
 import type { ClubRevisitProgress, ClubRevisitWin } from '../road8/clubRevisit';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { RpgState } from '../../lib/legacies/progression';
@@ -57,7 +58,8 @@ export function HomeReturnSummary({ state, rpg, inc, act, returning, routes, t, 
   returning: ReturnType<typeof useReturnSummary>; routes: HorizonRoutes; t: T; ru: boolean; disabled: boolean;
 }) {
   const summary = returning.summary;
-  const next: HorizonGoal | undefined = useMemo(() => careerHorizon(state, rpg, inc, veteranProgress)[0], [state, rpg, inc, veteranProgress]);
+  const caseLed = Boolean(useLongTerm());
+  const next: HorizonGoal | undefined = useMemo(() => careerHorizon(state, rpg, inc, veteranProgress, caseLed)[0], [state, rpg, inc, veteranProgress, caseLed]);
   const bank = inc ? collectable(inc, state) : 0;
   if (!summary || (!summary.lines.length && bank < 100)) return null;
   return <ReturnSummaryCard awayMs={summary.awayMs} lines={summary.lines}
@@ -70,7 +72,8 @@ export function HomeReturnSummary({ state, rpg, inc, act, returning, routes, t, 
 export function HomeLifeSection({ state, rpg, inc, routes, t, ru, disabled, veteranProgress, veteranWins }: {
   state: DeltaState; rpg?: RpgState; inc?: IncState; veteranProgress?: ClubRevisitProgress; veteranWins?: readonly ClubRevisitWin[]; routes: HorizonRoutes; t: T; ru: boolean; disabled: boolean;
 }) {
-  const goals = useMemo(() => careerHorizon(state, rpg, inc, veteranProgress), [state, rpg, inc, veteranProgress]);
+  const caseLed = Boolean(useLongTerm());
+  const goals = useMemo(() => careerHorizon(state, rpg, inc, veteranProgress, caseLed), [state, rpg, inc, veteranProgress, caseLed]);
   return <>
     <TrophyShelf state={state} rpg={rpg} inc={inc} veteranWins={veteranWins} t={t} ru={ru} />
     <CareerHorizonCard goals={goals} routes={routes} t={t} ru={ru} disabled={disabled} />

@@ -1,3 +1,5 @@
+import { useLongTerm } from '../longTerm/context';
+import { PrimeCadence } from '../longTerm/PrimeCadence';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
 import { hasLongAthlete, angleAccess, availableSp, athleteLevel, nextAthleteXp, permanentRank, type RpgState } from '../../lib/legacies/progression';
@@ -14,8 +16,10 @@ const courtRole = {
   control: ['Shot placement', 'Точность удара'],
 } as const;
 
-export function SavedAthleteCadence({ rpg, t }: { rpg: RpgState; t: T }) {
+export function SavedAthleteCadence({ rpg, t, state }: { rpg: RpgState; t: T; state?: DeltaState }) {
   const target = nextAthleteXp(rpg);
+  const longTerm = useLongTerm();
+  if (longTerm && !target && state) return <PrimeCadence rpg={rpg} axes={state.athlete.axes} effort={longTerm.effort} t={t} ru={t('en', 'ru') === 'ru'} />;
   return <div className="x2-small" data-testid="saved-athlete-cadence">
     {target ? <>
       <span>{t('Athlete XP', 'XP атлета')} {rpg.xp}/{target}</span>
@@ -62,7 +66,7 @@ export function AthletePlayingProfile({state, ranks, rpg, ru, t, openTraining, o
     : !rpg.activeAngle && points === 0 ? t('Need one free point to equip.', 'Для оснащения нужно одно свободное очко.')
     : undefined;
   const content = <>
-    {rpg && <SavedAthleteCadence rpg={rpg} t={t} />}
+    {rpg && <SavedAthleteCadence rpg={rpg} t={t} state={state} />}
     <details className="em2-progression" data-testid="wx-playing-profile">
       <summary>{t('How I play', 'Моя игра')}{rpg?.learnedAngle && rpg.activeAngle && angleAccess(rpg)
         ? t(' · Live: Soft Angle equipped', ' · Live: «Мягкий угол» оснащён') : ''}</summary>

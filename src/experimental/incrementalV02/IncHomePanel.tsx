@@ -1,3 +1,4 @@
+import { PrimeOrDone } from '../longTerm/PrimeCadence';
 import { originalPassiveIncome } from '../economyPilot/profileMarker';
 import { evenHomeFunding } from './homeFunding';
 import { PEAK_ROMAN, peakMastery } from '../peakMastery/peakMastery';
@@ -452,7 +453,7 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
       {next !== undefined && <> <span className="x2-num">{longAthlete.xp}/{next} XP</span></>}
       {remainingSp(longAthlete) > 0 && pointLevel !== undefined
         ? <> · {t(`next development point at Lv ${pointLevel}`, `следующее очко развития на ур. ${pointLevel}`)}</>
-        : <> · {t('all development points earned', 'все очки развития получены')}</>}
+        : <PrimeOrDone rpg={longAthlete} atCap={next === undefined} t={t} />}
     </small>;
   })() : lvl !== null && xp !== undefined && (
     <small className={inline ? undefined : 'clubhouse-home-level'} data-testid="inc2-career-level">
