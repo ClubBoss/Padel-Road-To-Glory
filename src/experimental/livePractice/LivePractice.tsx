@@ -1947,8 +1947,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             : hud.changeoverPlan === 'net_pressure' ? translated('Plan: Net pressure','План: Давление у сетки')
             : translated('Plan: Defend','План: Оборона')}
         {unifiedAgency && hud.agencyAfter && <span data-testid="live-agency-observed">
-          {' · '}{hud.agencyBefore ? translated(`Net contacts, last game → now: ${hud.agencyBefore.netContacts}/${hud.agencyBefore.contacts} → ${hud.agencyAfter.netContacts}/${hud.agencyAfter.contacts}`,
-            `Удары у сетки, до → после: ${hud.agencyBefore.netContacts}/${hud.agencyBefore.contacts} → ${hud.agencyAfter.netContacts}/${hud.agencyAfter.contacts}`) : translated(`Observed rally: ${hud.agencyAfter.netContacts}/${hud.agencyAfter.contacts} pair contacts within 3 m of net`,
+          {' · '}{hud.agencyBefore ? translated(`Net contacts, prior rally → first later rally: ${hud.agencyBefore.netContacts}/${hud.agencyBefore.contacts} → ${hud.agencyAfter.netContacts}/${hud.agencyAfter.contacts}`,
+            `Удары у сетки, розыгрыш до → после: ${hud.agencyBefore.netContacts}/${hud.agencyBefore.contacts} → ${hud.agencyAfter.netContacts}/${hud.agencyAfter.contacts}`) : translated(`Observed rally: ${hud.agencyAfter.netContacts}/${hud.agencyAfter.contacts} pair contacts within 3 m of net`,
             `Сыгранный розыгрыш: ${hud.agencyAfter.netContacts}/${hud.agencyAfter.contacts} ударов пары в 3 м от сетки`)}
         </span>}
         </small>}
