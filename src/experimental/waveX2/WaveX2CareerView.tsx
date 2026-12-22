@@ -2886,7 +2886,19 @@ export function WaveX2CareerView({
             schoolDrills={unifiedLife && convergence ? {offer:reviewSchoolDrill,returnToMatch:returnFromSchoolDrill}:undefined}
             clubhouseTalk={unifiedLife && clubhouse && living && playtest && presentationNamespace && mayNavigateJournal &&
               !state.draft && !state.tour?.active ? {
-              namespace: presentationNamespace, live: liveRecord,
+              namespace: presentationNamespace, live: liveRecord, credit: convergence?.rpg.earnedSets.at(-1),
+              counter: (rival, counterPlan, keyboard) => {
+                if (matchdayKitWrite.current || quickBusy.current || liveRecord?.setup.rivalName !== rival) return;
+                const target = resultCounterTarget(state, liveRecord, convergence?.rpg.earnedSets.at(-1), counterPlan,
+                  courtSideEnabled ? courtSide ?? liveRecord?.setup.courtSideV1 : undefined, postCrownLive);
+                if (!target) return;
+                optedInToLocalSetup.current = true;
+                setChoice(undefined);
+                setPlan(counterPlan);
+                setCourtSide(target.side);
+                rememberPreparation(target);
+                goFromControl('matchday', keyboard);
+              },
               nextRival: matchdayIntent && !matchdayIntent.champion && !matchdayIntent.arenaEvent ? matchdayIntent.ordinaryName : undefined,
               canRematch: rival => {
                 const pick = matchIntent(state, { kind: 'ordinary', name: rival });

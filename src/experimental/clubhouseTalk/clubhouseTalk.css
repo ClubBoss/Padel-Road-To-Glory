@@ -29,3 +29,4 @@
 .ct-reply, .ct-action, .ct-next { min-block-size: 44px; max-inline-size: 100%; white-space: normal; text-align: start; }
 .ct-actions .lw-mentor-discipline { display: grid; gap: 4px; }
 .ct-note { font-size: 11px; opacity: .6; }
+.ct-recorded { font-size: 12px; opacity: .72; padding: 6px 8px; border-radius: 8px; background: rgba(255, 255, 255, 0.05); }

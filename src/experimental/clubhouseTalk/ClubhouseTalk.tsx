@@ -7,6 +7,7 @@ import type { DeltaArenaEvent, DeltaState } from '../w19/deltaEngine';
 import { PLAN_LABELS } from '../waveX2/LivingPlans';
 import { ARENA_NAMES, type T } from '../waveX2/waveX2Model';
 import { X3PairArt } from '../waveX3/X3PairArt';
+import { verifiedSetExperience } from './setExperience';
 import { clubhouseTalk, readAnswered, writeAnswered, type TalkAction, type TalkMoment, type TalkReply } from './talkModel';
 import './clubhouseTalk.css';
 
@@ -15,6 +16,10 @@ export interface TalkRoutes {
   namespace: string;
   live?: LiveMatchRecord;
   nextRival?: string;
+  /** The career's latest earned-set credit, used to authenticate `live` exactly like rematch scouting. */
+  credit?: string;
+  /** Existing result-counter preparation: same credited rival, the suggested plan. */
+  counter?: (rival: string, plan: MatchPlan, keyboard: boolean) => void;
   canRematch?: (rival: string) => boolean;
   rematch?: (rival: string, keyboard: boolean) => void;
   plan?: (plan: MatchPlan, keyboard: boolean) => void;
@@ -46,6 +51,10 @@ function Action({ action, routes, ru, t }: { action: TalkAction; routes: TalkRou
   if (action.kind === 'partners' && routes.partners)
     return <button type="button" className="x2-btn is-small ct-action" data-testid="ct-action-partners"
       onClick={press(routes.partners)}>{t('Open partners', 'Открыть напарников')}</button>;
+  if (action.kind === 'counter' && routes.counter)
+    return <button type="button" className="x2-btn is-small ct-action" data-testid="ct-action-counter"
+      onClick={press(keyboard => routes.counter!(action.rival, action.plan, keyboard))}>
+      {t(`Prepare ${PLAN_LABELS.en[action.plan]} vs ${action.rival}`, `Подготовить «${PLAN_LABELS.ru[action.plan]}» против ${action.rival}`)}</button>;
   if (action.kind === 'cup' && routes.cup)
     return <button type="button" className="x2-btn is-small ct-action" data-testid="ct-action-cup"
       onClick={press(keyboard => routes.cup!(action.event, keyboard))}>{t('Prepare:', 'Подготовка:')} {ARENA_NAMES[ru ? 'ru' : 'en'][action.event]}</button>;
@@ -62,8 +71,9 @@ function Action({ action, routes, ru, t }: { action: TalkAction; routes: TalkRou
 /** One voluntary conversation at a time; answered talks give way to the next. */
 export function ClubhouseTalk({ state, ru, t, routes }: { state: DeltaState; ru: boolean; t: T; routes: TalkRoutes }) {
   const career = String(state.athlete.createdAtMs);
-  const moments = useMemo(() => clubhouseTalk(state, ru, { live: routes.live, nextRival: routes.nextRival }),
-    [state, ru, routes.live, routes.nextRival]);
+  const experience = useMemo(() => verifiedSetExperience(state, routes.live, routes.credit), [state, routes.live, routes.credit]);
+  const moments = useMemo(() => clubhouseTalk(state, ru, { live: routes.live, nextRival: routes.nextRival, experience }),
+    [state, ru, routes.live, routes.nextRival, experience]);
   const [answered, setAnswered] = useState(() => readAnswered(routes.namespace, career));
   const [open, setOpen] = useState<{ id: string; reply: TalkReply }>();
   const fresh = moments.filter(moment => moment.id === open?.id || !answered.includes(moment.id));
@@ -95,6 +105,7 @@ export function ClubhouseTalk({ state, ru, t, routes }: { state: DeltaState; ru:
       </div>
       <p className="ct-situation">{moment.situation}</p>
       <p className="ct-line" data-testid="ct-line">{moment.line}</p>
+      {moment.recorded && <p className="ct-recorded" data-testid="ct-recorded">{moment.recorded}</p>}
       {reply ? (
         <div className="ct-answer" data-testid="ct-answer">
           <p className="ct-you">{t('You', 'Вы')}: {reply.label}</p>

@@ -9,6 +9,10 @@ import { CLUBS } from '../v10d/career';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { DELTA_ARENA_EVENTS, deltaChapterCount, deltaFrontier, deltaTourUnlocked, type DeltaArenaEvent, type DeltaState } from '../w19/deltaEngine';
 import { PARTNER_RANK_NAMES } from '../waveX2/careerLegacy';
+import { PLAN_LABELS } from '../waveX2/LivingPlans';
+import { opponentResponseCopy } from '../livePractice/sportingAgency';
+import { russianCount } from '../w19/playerFeedback';
+import type { SetExperience } from './setExperience';
 import { partnerPortrait } from '../waveX2/PlaytestKit';
 import { ARENA_NAMES, livingArenaAvailable, styleTail, venueName } from '../waveX2/waveX2Model';
 
@@ -28,7 +32,8 @@ export type TalkAction =
   | { kind: 'partners' }
   | { kind: 'school'; school: SchoolId }
   | { kind: 'cup'; event: DeltaArenaEvent }
-  | { kind: 'tours' };
+  | { kind: 'tours' }
+  | { kind: 'counter'; rival: string; plan: MatchPlan };
 export interface TalkReply { id: 'a' | 'b'; label: string; answer: string; by: string; action?: TalkAction }
 export interface TalkSpeaker { name: string; role: string; src?: string; pair: boolean }
 export interface TalkMoment {
@@ -39,6 +44,8 @@ export interface TalkMoment {
   situation: string;
   line: string;
   replies: readonly [TalkReply, TalkReply];
+  /** A factual line from the verified latest Live set, when this talk is about it. */
+  recorded?: string;
 }
 
 type Tr = (en: string, ru: string) => string;
@@ -92,8 +99,32 @@ function rivalryStage(rec: SetRecord, won: boolean) {
   return rec.lost - rec.won >= 3 ? 'grudge' : 'trail';
 }
 
+type Noun = readonly [string, string, string, string, string];
+const NOUNS = {
+  lobs: ['lob', 'lobs', 'свеча', 'свечи', 'свечей'],
+  glassReturns: ['ball off the glass', 'balls off the glass', 'мяч от стекла', 'мяча от стекла', 'мячей от стекла'],
+  smashes: ['smash', 'smashes', 'смэш', 'смэша', 'смэшей'],
+  frontCorners: ['short corner', 'short corners', 'короткий угол', 'коротких угла', 'коротких углов'],
+  winners: ['winner', 'winners', 'виннер', 'виннера', 'виннеров'],
+} as const satisfies Record<string, Noun>;
+type Signature = keyof typeof NOUNS;
+const SIGNATURE: Record<string, Signature> = {
+  'Club Regulars': 'winners', 'Glass Retrievers': 'glassReturns', 'Power Finishers': 'smashes', 'Net Pressers': 'frontCorners',
+  'Lob Tacticians': 'lobs', 'Net Tacticians': 'frontCorners', 'All-Court Tempo': 'winners', 'Wall Specialists': 'glassReturns',
+  'Counter-Punchers': 'glassReturns', 'Arena Strikers': 'smashes', 'Precision Veterans': 'lobs', 'Complete Masters': 'winners',
+};
+const count = (n: number, noun: Noun, ru: boolean) => ru ? `${n} ${russianCount(n, noun[2], noun[3], noun[4])}` : `${n} ${n === 1 ? noun[0] : noun[1]}`;
+
+/** What this pair actually did most in the verified set: its own style first, else its busiest habit. */
+function signature(pair: Pair, exp: SetExperience, ru: boolean) {
+  const far = exp.readout.far;
+  const own = SIGNATURE[pair.style.split('·').pop()!.trim()] ?? 'winners';
+  const key = far[own] >= 2 ? own : (Object.keys(NOUNS) as Signature[]).reduce((a, b) => far[b] > far[a] ? b : a, own);
+  return { key, n: far[key], text: count(far[key], NOUNS[key], ru) };
+}
+
 /** The latest committed ordinary set against a pair, told by that pair. */
-function rivalMoment(state: DeltaState, career: string, latest: { rival: string; won: boolean; score: string }, t: Tr, ru: boolean): TalkMoment | undefined {
+function rivalMoment(state: DeltaState, career: string, latest: { rival: string; won: boolean; score: string }, t: Tr, ru: boolean, exp?: SetExperience): TalkMoment | undefined {
   const pair = pairOf(latest.rival);
   const rec = recordedSets(state, latest.rival);
   if (!pair || pair.champion || !rec) return;
@@ -144,12 +175,64 @@ function rivalMoment(state: DeltaState, career: string, latest: { rival: string;
       b: [t('Not today', 'Не сегодня'), t('“Rest. We’ll be here.”', '«Отдыхай. Мы будем здесь».')] },
   };
   const view = lines[stage];
+  const lived = exp?.rival === pair.name ? exp : undefined;
+  const sig = lived && signature(pair, lived, ru);
+  // The pair's own words lead with what they actually did in the verified set.
+  const first = stage === 'first-win' || stage === 'first-loss';
+  const line = !sig || sig.n < 2 ? view.line
+    : first ? (lived!.won ? t(`“${sig.text}, and you still won. We’ll need something new.”`, `«${sig.text} — и сет всё равно ваш. Придётся придумать что-то новое».`)
+      : t(`“${sig.text}. That was the plan, and it worked.”`, `«${sig.text}. Так и задумывали — и сработало».`))
+      : (lived!.won ? t(`“${sig.text}, and you still won. `, `«${sig.text} — и сет всё равно ваш. `)
+        : t(`“${sig.text}. That was the plan. `, `«${sig.text}. Так и задумывали. `)) + view.line.slice(1);
+  const plan = lived?.counter && PLAN_LABELS[ru ? 'ru' : 'en'][lived.counter];
+  const counter = lived?.counter && plan ? {
+    id: 'a' as const, label: t(`Answer with ${plan}`, `Ответить: ${plan}`), by,
+    answer: t(`“${plan} against our ${NOUNS[COUNTER_NOUN[lived.counterKind ?? 'lobs']][1]}? Come and show us.”`,
+      `«${plan} против наших ${NOUNS[COUNTER_NOUN[lived.counterKind ?? 'lobs']][4]}? Приходи, покажи».`),
+    action: { kind: 'counter', rival: pair.name, plan: lived.counter } as TalkAction,
+  } : undefined;
   return {
     id: `${career}:rival:${pair.name}:${rec.played}:${rec.won}`,
-    kind: 'rival', speaker: rivalSpeaker(pair, ru), situation: view.situation, line: view.line,
-    replies: [{ id: 'a', label: view.a[0], answer: view.a[1], by, action: rematch },
+    kind: 'rival', speaker: rivalSpeaker(pair, ru), situation: view.situation, line,
+    ...(lived ? { recorded: recordedLine(lived, pair.name, t, ru) } : {}),
+    replies: [counter ?? { id: 'a', label: view.a[0], answer: view.a[1], by, action: rematch },
       { id: 'b', label: view.b[0], answer: view.b[1], by }],
   };
+}
+
+const COUNTER_NOUN = { mixed: 'lobs', lobs: 'lobs', short: 'frontCorners', glass: 'glassReturns' } as const satisfies Record<string, Signature>;
+
+/** The partner's own part of the verified set. */
+function partnerRecorded(exp: SetExperience, name: string, t: Tr) {
+  const m = exp.mate;
+  return t(`Verified set ${exp.score}: ${name} ${m.contacts} contacts · ${count(m.smashes, NOUNS.smashes, false)} · ${m.glass} off the glass · ${count(m.winners, NOUNS.winners, false)}`,
+    `Проверенный сет ${exp.score}: ${name} — ударов ${m.contacts} · ${count(m.smashes, NOUNS.smashes, true)} · от стекла ${m.glass} · ${count(m.winners, NOUNS.winners, true)}`);
+}
+
+function recordedLine(exp: SetExperience, rival: string, t: Tr, ru: boolean) {
+  const far = exp.readout.far;
+  const mate = isPartner(exp.partnerId) ? partnerName(exp.partnerId, ru) : t('Partner', 'Напарник');
+  const theirs = (['lobs', 'frontCorners', 'glassReturns', 'smashes'] as const).filter(k => far[k] > 0)
+    .map(k => count(far[k], NOUNS[k], ru)).join(', ');
+  return t(`Verified set ${exp.score}: ${rival} ${theirs || 'no lobs or smashes'} · you ${exp.hero.contacts} contacts, ${count(exp.hero.winners, NOUNS.winners, false)} · ${mate} ${exp.mate.contacts} contacts, ${count(exp.mate.winners, NOUNS.winners, false)}`,
+    `Проверенный сет ${exp.score}: ${rival} — ${theirs || 'без свечей и смэшей'} · вы — ударов ${exp.hero.contacts}, виннеров ${exp.hero.winners} · ${mate} — ударов ${exp.mate.contacts}, виннеров ${exp.mate.winners}`);
+}
+
+/** Each partner notices their own part of the verified set: Mateo his overheads, Sofia her glass, Lucas his lobs. */
+function partnerTake(id: PartnerId, exp: SetExperience, t: Tr) {
+  const m = exp.mate, won = exp.won;
+  if (id === 'partner_mateo') return m.smashes
+    ? t(`“${m.smashes === 1 ? 'One smash' : `${m.smashes} smashes`}${m.winners ? `, ${m.winners} ${m.winners === 1 ? 'winner' : 'winners'}` : ''}. ${won ? 'That’s my job.' : 'Not enough to finish it.'}”`,
+      `«Смэшей: ${m.smashes}${m.winners ? `, виннеров: ${m.winners}` : ''}. ${won ? 'Это моя работа.' : 'Добить не хватило.'}»`)
+    : t('“Not one smash all set. Get me a high ball next time.”', '«Ни одного смэша за сет. В следующий раз дай мне высокий мяч».');
+  if (id === 'partner_sofia') return m.glass
+    ? t(`“${m.glass === 1 ? 'One ball' : `${m.glass} balls`} back off the glass. ${won ? 'They ran out of ideas.' : 'Still not enough to turn it.'}”`,
+      `«От стекла вернула: ${m.glass}. ${won ? 'У них кончились идеи.' : 'Но переломить не хватило.'}»`)
+    : t('“They never made me use the glass. Strange set.”', '«Ни разу не пришлось играть от стекла. Странный сет».');
+  return m.lobs + m.bandejas
+    ? t(`“${m.lobs} ${m.lobs === 1 ? 'lob' : 'lobs'}, ${m.bandejas} ${m.bandejas === 1 ? 'bandeja' : 'bandejas'}. ${won ? 'Calm and deep.' : 'Deep enough, not patient enough.'}”`,
+      `«Свечей: ${m.lobs}, бандех: ${m.bandejas}. ${won ? 'Спокойно и глубоко.' : 'Глубоко, но без терпения.'}»`)
+    : t('“Hardly a lob from me. Next set I slow it down.”', '«Почти без свечей с моей стороны. В следующем сете замедлю игру».');
 }
 
 const TEAMMATE: Record<PartnerId, { won: [string, string][]; lost: [string, string][]; same: [string, string]; change: [string, string]; plan: MatchPlan }> = {
@@ -192,14 +275,15 @@ function pairLine(state: DeltaState, id: PartnerId, t: Tr, ru: boolean) {
 }
 
 /** The current partner reflects on the set you actually played together. */
-function teammateMoment(state: DeltaState, career: string, latest: { won: boolean; score: string } | undefined, latestPartner: string | undefined, t: Tr, ru: boolean): TalkMoment | undefined {
+function teammateMoment(state: DeltaState, career: string, latest: { rival: string; won: boolean; score: string } | undefined, latestPartner: string | undefined, t: Tr, ru: boolean, exp?: SetExperience): TalkMoment | undefined {
   const id = state.athlete.selectedPartnerId;
   if (!isPartner(id) || !latest || latestPartner !== id) return;
   const voice = TEAMMATE[id];
   const { history, text } = pairLine(state, id, t, ru);
   if (!history?.played) return;
   const pick = (lines: [string, string][]) => lines[history.played % lines.length]!;
-  const line = latest.won ? pick(voice.won) : pick(voice.lost);
+  const lived = exp && exp.partnerId === id && exp.rival === latest.rival ? exp : undefined;
+  const line = lived ? partnerTake(id, lived, t) : (latest.won ? pick(voice.won) : pick(voice.lost))[ru ? 1 : 0];
   const name = partnerName(id, ru);
   const lunchbox = id === 'partner_sofia' && deltaChapterCount(state) > 2;
   return {
@@ -208,7 +292,8 @@ function teammateMoment(state: DeltaState, career: string, latest: { won: boolea
     speaker: { name, role: t('Your partner', 'Ваш напарник') + ' · ' + text, src: partnerPortrait(id, true), pair: false },
     situation: latest.won ? t(`After your ${latest.score} win together.`, `После вашей общей победы ${latest.score}.`)
       : t(`After your ${latest.score} loss together.`, `После вашего общего поражения ${latest.score}.`),
-    line: line[ru ? 1 : 0],
+    line,
+    ...(lived ? { recorded: partnerRecorded(lived, name, t) } : {}),
     replies: [
       { id: 'a', label: t('Same plan next set', 'Тот же план'), by: name, action: { kind: 'matchday' },
         answer: lunchbox ? t('“Same plan. And this time I’m bringing my own lunchbox.”', '«Тот же план. И на этот раз я беру свой контейнер с обедом».') : voice.same[ru ? 1 : 0] },
@@ -249,7 +334,7 @@ function waitingMoment(state: DeltaState, career: string, t: Tr, ru: boolean): T
 }
 
 /** The reached club's school mentor, about the opponent you are actually heading to. */
-function mentorMoment(state: DeltaState, career: string, rival: string | undefined, t: Tr, ru: boolean): TalkMoment | undefined {
+function mentorMoment(state: DeltaState, career: string, rival: string | undefined, t: Tr, ru: boolean, exp?: SetExperience): TalkMoment | undefined {
   const index = Math.min(state.cleared, FRONTIERS.length - 1);
   const mentor = clubMentor(index, ru);
   const school = SCHOOLS[index];
@@ -262,6 +347,10 @@ function mentorMoment(state: DeltaState, career: string, rival: string | undefin
       : rec.won < rec.lost ? t(`They lead ${rec.lost}–${rec.won}.`, `Они ведут ${rec.lost}–${rec.won}.`)
         : t(`It is ${rec.won}–${rec.lost}.`, `Пока ${rec.won}–${rec.lost}.`);
   const by = mentor.face.name;
+  // Continuity: when the next opponent is the pair you just played, the mentor read that verified set too.
+  const lived = exp?.rival === pair.name ? exp : undefined;
+  const lastSet = lived && (opponentResponseCopy(lived.readout, lived.played, t)
+    ?? t(`Last set they played ${signature(pair, lived, false).text}.`, `В прошлом сете у них было ${signature(pair, lived, true).text}.`));
   return {
     id: `${career}:mentor:${index}:${pair.name}:${rec?.played ?? 0}`,
     kind: 'mentor',
@@ -270,7 +359,8 @@ function mentorMoment(state: DeltaState, career: string, rival: string | undefin
     line: t(`“${pair.name}? I’ve watched them. Want to talk it through?”`, `«${pair.name}? Я ${index < 2 ? 'видела' : 'видел'} их игру. Обсудим?»`),
     replies: [
       { id: 'a', label: t(`How do we beat ${pair.name}?`, `Как обыграть ${pair.name}?`), by, action: { kind: 'school', school },
-        answer: t(`“They live on ${phrase(pair, ru)}. ${focus}: ${rest} ${record}”`, `«Они живут за счёт ${phrase(pair, ru)}. ${focus}: ${rest} ${record}»`) },
+        answer: t(`“They live on ${phrase(pair, ru)}. ${focus}: ${rest} ${record}`, `«Они живут за счёт ${phrase(pair, ru)}. ${focus}: ${rest} ${record}`) +
+          (lastSet ? ` ${lastSet}` : '') + (ru ? '»' : '”') },
       { id: 'b', label: t(`What does ${mentor.school} teach?`, `Чему учит «${mentor.school}»?`), by,
         answer: `“${mentor.creed}”` },
     ],
@@ -388,6 +478,8 @@ export interface TalkFacts {
   live?: LiveMatchRecord;
   /** The opponent of the next prepared ordinary set, if the career has one. */
   nextRival?: string;
+  /** The verified latest credited ordinary Live set (see setExperience). */
+  experience?: SetExperience;
 }
 
 /** Every conversation the saved career supports right now, most immediate first. */
@@ -401,11 +493,11 @@ export function clubhouseTalk(state: DeltaState, ru: boolean, facts: TalkFacts =
     : state.last ? PARTNER_IDS.find(id => PARTNERS_CATALOG[id]?.name === state.last?.match.partnerName)
       : facts.live?.setup.partnerId;
   return [
-    ordinary && rivalMoment(state, career, ordinary, t, ru),
-    teammateMoment(state, career, latest, latestPartner, t, ru),
+    ordinary && rivalMoment(state, career, ordinary, t, ru, facts.experience),
+    teammateMoment(state, career, latest, latestPartner, t, ru, facts.experience),
     challengerMoment(state, career, latest?.rival, t, ru),
     legendsMoment(state, career, t, ru),
-    mentorMoment(state, career, facts.nextRival, t, ru),
+    mentorMoment(state, career, facts.nextRival, t, ru, facts.experience),
     nemesisMoment(state, career, latest?.rival, t, ru),
     waitingMoment(state, career, t, ru),
   ].filter((moment): moment is TalkMoment => Boolean(moment));
