@@ -476,18 +476,20 @@ export function WaveX2Matchday({
   const rushWarmupKey = rushWarmup ? JSON.stringify(['net-rush',state.athlete.createdAtMs,state.matchSeq,rivalName,
     displayPlan,receivingSide,rushWarmup.builds.alex]) : undefined;
   const sporting = localSportingPractice && releaseQuery && livePairRpg && intent &&
-    releaseQuery.get(UNIFIED_A633_FLAG)==='1' && unifiedAlphaEnabled(location.pathname,location.hostname,releaseQuery) &&
+    unifiedAlphaEnabled(location.pathname,location.hostname,releaseQuery) &&
     (showShotRehearsal || crownLiveChoice)
-    ? sportingWarmup(state,livePairRpg,intent,displayPlan,receivingSide) : undefined;
+    ? sportingWarmup(state,livePairRpg,intent,displayPlan,receivingSide,releaseQuery.get(UNIFIED_A633_FLAG)==='1'?'a633':'ordinary') : undefined;
   const sportingKey=sporting && JSON.stringify(['sporting',sporting.setup,sporting.builds]);
   const techniqueDrills=sporting && sportingKey ? sportingTechniqueDrills(sporting).map(drill=>({...drill,key:sportingKey+':'+drill.id})):[];
   const techniqueDrillKey=techniqueDrills.map(d=>d.key).join('|');
+  const ordinarySporting=Boolean(sporting && sporting.setup.a633CareerV1!==1);
+  const sportingCoverKey=ordinarySporting && sportingKey ? sportingKey+':cover' : undefined;
   const [warmupSession, setWarmupSession] = useState<string>();
   const focusedDrill=techniqueDrills.find(d=>d.key===warmupSession);
   const warmupOpener = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
-    if (warmupSession && warmupSession !== warmupKey && warmupSession !== tuningKey && warmupSession !== rushWarmupKey && warmupSession !== sportingKey && !focusedDrill) setWarmupSession(undefined);
-  }, [warmupKey,tuningKey,rushWarmupKey,sportingKey,warmupSession,techniqueDrillKey,focusedDrill]);
+    if (warmupSession && warmupSession !== warmupKey && warmupSession !== tuningKey && warmupSession !== rushWarmupKey && warmupSession !== sportingKey && warmupSession!==sportingCoverKey && !focusedDrill) setWarmupSession(undefined);
+  }, [warmupKey,tuningKey,rushWarmupKey,sportingKey,warmupSession,techniqueDrillKey,focusedDrill,sportingCoverKey]);
   function closeWarmup() {
     setWarmupSession(undefined);
     requestAnimationFrame(() => warmupOpener.current?.focus({preventScroll:true}));
@@ -926,20 +928,27 @@ export function WaveX2Matchday({
             onClick={event=>{warmupOpener.current=event.currentTarget;setWarmupSession(sportingKey);}}>
             {t('Practice with my current build','Тренировка с текущей сборкой')}
           </button>
-          <p className="x2-small">{t('Return of serve, back glass and high ball with your worn gear, earned skills and current plan. Try Manual preparation or let Auto show your equipped techniques. No rewards or changes to your career.',
+          {ordinarySporting && sportingCoverKey && <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}} data-testid="wx-sporting-practice-cover"
+            onClick={event=>{warmupOpener.current=event.currentTarget;setWarmupSession(sportingCoverKey);}}>{t('Practice partner coverage','Тренировать страховку напарника')}</button>}
+          <p className="x2-small">{ordinarySporting ? t('A legal practice serve with your worn kit, earned skills and selected pair. Try receiving or covering; the engine decides when a technique fits. No rewards or career changes.',
+            'Тренировочная подача по правилам с вашей экипировкой, навыками и парой. Примите мяч или страхуйте напарника; приёмы применяются по ситуации. Без наград и изменений карьеры.') : t('Return of serve, back glass and high ball with your worn gear, earned skills and current plan. Try Manual preparation or let Auto show your equipped techniques. No rewards or changes to your career.',
             'Приём подачи, отскок от стекла и высокий мяч с вашей экипировкой, навыками и планом. Попробуйте ручную подготовку или Авто с оснащёнными приёмами. Без наград и изменений карьеры.')}</p>
           {techniqueDrills.length>0 && <div className="matchday-pair-warmup" data-testid="wx-equipped-technique-drills">
-            <small>{t('Try an equipped technique in its usual situation. Auto chooses; your Manual aim still takes priority.',
+            <small>{ordinarySporting ? t('Focus on an equipped technique during the same legal rally. Auto chooses; Manual aim still takes priority.',
+              'Сосредоточьтесь на оснащённом приёме в обычном розыгрыше. Авто выбирает удар; ручной прицел имеет приоритет.') : t('Try an equipped technique in its usual situation. Auto chooses; your Manual aim still takes priority.',
               'Попробуйте оснащённый приём в подходящей ситуации. Авто выбирает удар; ручной прицел имеет приоритет.')}</small>
             {techniqueDrills.map(drill=><button key={drill.id} type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}}
               data-testid={'wx-practice-technique-'+drill.id}
               onClick={event=>{warmupOpener.current=event.currentTarget;setWarmupSession(drill.key);}}>
-              {t('Try','Попробовать')} {ordinaryTechniqueName(drill.id,ru)}
+              {ordinarySporting?t('Focus on','Отработать'):t('Try','Попробовать')} {ordinaryTechniqueName(drill.id,ru)}
             </button>)}
           </div>}
           {focusedDrill && <OwnWarmupDialog loaded={focusedDrill.loaded} locale={lang} close={closeWarmup}
             notice={ordinaryTechniqueDescription(focusedDrill.id,ru).contact+' · '+t('No rewards.','Без наград.')}/>}
-          {warmupSession===sportingKey && <OwnWarmupDialog loaded={sporting} locale={lang} close={closeWarmup}
+          {sportingCoverKey && warmupSession===sportingCoverKey && <OwnWarmupDialog loaded={{...sporting,sportingWarmupRole:'cover'}} locale={lang} close={closeWarmup}
+            notice={t('Partner receives the legal serve. Cover the open space; no career credit or rewards.',
+              'Напарник принимает подачу. Страхуйте свободную зону; без очков карьеры и наград.')}/>}
+          {warmupSession===sportingKey && <OwnWarmupDialog loaded={ordinarySporting?{...sporting,sportingWarmupRole:'return'}:sporting} locale={lang} close={closeWarmup}
             notice={t('Practice point with the selected pair setup. Full starting stamina; no pending one-set boost, career credit or rewards.',
              'Тренировочное очко с выбранной парой. Полная стартовая выносливость; без разовой подготовки, очков карьеры и наград.')} />}
         </>}
@@ -960,9 +969,9 @@ export function WaveX2Matchday({
             {t('Train before this set', 'Тренировка перед сетом')}
           </button>}
         {matchBuilds && !draft && (live || (crownMasteryKit && crownLiveChoice)) && !invalid && !isTitle && !arenaEvent && !tour && matchBuilds}
-        {matchdayKit && !draft && (live || (crownMasteryKit && crownLiveChoice)) && !invalid && !isTitle && !arenaEvent && !tour && <div data-testid="wx-matchday-kit"><MatchdayKitFittingScope value={{ warmup: (sporting && intent || ownWarmupAllowed) && livePairRpg ? {
+        {matchdayKit && !draft && (live || (crownMasteryKit && crownLiveChoice)) && !invalid && !isTitle && !arenaEvent && !tour && <div data-testid="wx-matchday-kit"><MatchdayKitFittingScope value={{ warmup: (sporting?.setup.a633CareerV1===1 && intent || ownWarmupAllowed) && livePairRpg ? {
           key: JSON.stringify([state.athlete.createdAtMs, state.matchSeq, state.cleared, rivalName, displayPlan, formation?.side]),
-          project: (fitting: KitFitting) => sporting && intent ? sportingKitWarmup(state,livePairRpg,intent,displayPlan,receivingSide,fitting) : kitWarmup(state, livePairRpg, rivalName, fitting),
+          project: (fitting: KitFitting) => sporting?.setup.a633CareerV1===1 && intent ? sportingKitWarmup(state,livePairRpg,intent,displayPlan,receivingSide,fitting) : kitWarmup(state, livePairRpg, rivalName, fitting),
         } : undefined }}>{matchdayKit}</MatchdayKitFittingScope></div>}
         {nextSetLedger && !draft && (live || crownLiveChoice) && !invalid && !isTitle && !arenaEvent && !tour && nextSetLedger}
         {!freshMatchup && equippedSoftAngle && <p className="x2-small" data-testid="wx-live-soft-angle">

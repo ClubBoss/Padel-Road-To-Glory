@@ -176,8 +176,8 @@ it.each([false,true])('plays and reloads one earned merged-outfit + developed te
     const original=await g.open();
     const current=original.save.delta;
     const rival=deltaFrontier(current).ordinaryRivals[0]!.name;
-    const warmup=a633Career ? sportingWarmup(current,original.save.rpg!,{rivalName:rival,ordinaryName:rival,champion:false,
-      live:current.cleared!==4,...(current.cleared===4?{postCrownOrdinaryLive:true as const}:{})},'balanced') : undefined;
+    const warmup=sportingWarmup(current,original.save.rpg!,{rivalName:rival,ordinaryName:rival,champion:false,
+      live:current.cleared!==4,...(current.cleared===4?{postCrownOrdinaryLive:true as const}:{})},'balanced',undefined,a633Career?'a633':'ordinary');
     if(a633Career){
       expect(warmup!.setup).toMatchObject({a633CareerV1:1,unifiedAlphaV1:1,techniqueLoadoutV1:{active:active?[{id:'soft_angle',tier:1}]:[]}});
       const drills=sportingTechniqueDrills(warmup!);
@@ -206,12 +206,38 @@ it.each([false,true])('plays and reloads one earned merged-outfit + developed te
       expect(sportingWarmupSummary(replayPoint(point.replayData()).events)).toEqual(summary);
       expect((await g.open()).row.payload).toBe(original.row.payload);
     }
+    if(!a633Career) {
+      expect(warmup!.setup).toMatchObject({unifiedAlphaV1:1,staminaCareerV1:1,techniqueLoadoutV1:{active:active?[{id:'soft_angle',tier:1}]:[]}});
+      expect(warmup!.setup).not.toHaveProperty('a633CareerV1');
+      const drills=sportingTechniqueDrills(warmup!);
+      expect(drills.map(({id,feed})=>({id,feed}))).toEqual(active?[{id:'soft_angle',feed:'reach'}]:[]);
+      if(active){
+        const focused=drills[0]!.loaded;
+        const point=sportingWarmupPoint(focused);
+        const cover=sportingWarmupPoint({...focused,sportingWarmupRole:'cover'});
+        expect(point.racketVersion).toBe(RACKET_D23_STAMINA_TECHNIQUES);
+        expect(point.scenario).toBe('serve');
+        expect(point.serve?.deuce).not.toBe(cover.serve?.deuce);
+        expect(point.builds).toEqual(warmup!.builds);
+        expect(cover.builds).toEqual(point.builds);
+        expect(()=>sportingWarmupPoint(focused,'volley')).toThrow('requires a legal served point');
+        while(!point.result && point.tick<2400)point.step(null);
+        expect(point.result).toBeDefined();
+        expect(point.events.some(e=>e.kind==='stroke'&&e.actor==='alex'&&e.incoming>0)).toBe(true);
+        expect(replayPoint(point.replayData()).events).toEqual(point.events);
+        const summary=sportingWarmupSummary(point.events);
+        expect(summary.contacts).toBeGreaterThan(0);
+        expect(summary.techniques.every(id=>id==='soft_angle')).toBe(true);
+        expect(()=>new LiveMatchRecorder(warmup!.setup,CONVERGENCE_SCALE).complete(point)).toThrow('point was not created');
+      }
+      expect((await g.open()).row.payload).toBe(original.row.payload);
+    }
     await write({type:'prepare',args:[false,'balanced',undefined,false,rival],...(current.cleared===4?{postCrownLive:true as const}:{})});
     const before=await g.open(), s=before.save.delta, r=before.save.rpg!;
     const setup=preparedLiveSetup(s,r)!;
     expect(setup).toMatchObject({unifiedAlphaV1:1,staminaCareerV1:1,techniqueLoadoutV1:{active:active?[{id:'soft_angle',tier:1}]:[]}});
     const frozenCopies=masteryCopies(s.archive!.cases);
-    if(a633Career) {
+    if(warmup) {
       expect(warmup!.setup.athletes).toEqual(setup.athletes);
       expect(warmup!.setup.unifiedKitV1).toEqual(setup.unifiedKitV1);
       expect(warmup!.setup.techniqueLoadoutV1).toEqual(setup.techniqueLoadoutV1);

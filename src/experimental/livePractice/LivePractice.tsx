@@ -390,6 +390,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const willReviewPlanRef=useRef(false);
   const personalWarmup = disposable?.kind === 'own-warmup';
   const sportingPractice = Boolean(personalWarmup && disposable.loaded.sportingWarmup);
+  const ordinarySportingPractice = sportingPractice && disposable?.loaded.setup.a633CareerV1!==1;
   const projectedSportingRole = personalWarmup ? disposable.loaded.sportingWarmupRole : undefined;
   const projectedSportingPartnerName = disposable?.loaded.setup.athletes[1].name ?? '';
   const partnerRole = personalWarmup ? disposable.partnerRole : undefined;
@@ -826,7 +827,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         if (unifiedAgency && recorder?.changeover) update({changeoverPlan:recorder.changeover.plan});
       },
       start(scenario) {
-        if (academy || ((scenario==='chase'||scenario==='volley') && !sportingPractice)) return;
+        if (academy || (ordinarySportingPractice && scenario!=='reach') || ((scenario==='chase'||scenario==='volley') && !sportingPractice)) return;
         begin(scenario, { match: false, keepScore: !sportingPractice && !rehearsal && scenario === display.scenario });
       },
       finish() {
@@ -1769,7 +1770,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               : translated('No equipped technique used on this ball.','Оснащённые приёмы на этом мяче не сработали.')}</span>
             {aimRisk && <span data-testid="sporting-practice-risk">{translated(`Aim spread at contact: ±${riskSize(aimRisk.lateralHalfSpan)} m across · ±${riskSize(aimRisk.depthHalfSpan)} m deep`,
               `Разброс в момент удара: ±${riskSize(aimRisk.lateralHalfSpan)} м вбок · ±${riskSize(aimRisk.depthHalfSpan)} м вглубь`)}</span>}
-            <small>{translated('Repeat this feed or choose another. No career progress changed.','Повторите этот мяч или выберите другой. Прогресс карьеры не изменён.')}</small>
+            <small>{ordinarySportingPractice?translated('Repeat the rally or return to Matchday. No career progress changed.','Повторите розыгрыш или вернитесь к подготовке. Прогресс карьеры не изменён.'):translated('Repeat this feed or choose another. No career progress changed.','Повторите этот мяч или выберите другой. Прогресс карьеры не изменён.')}</small>
           </> : partnerRole ? <>
             <strong data-testid="partner-warmup-return" data-returner={hud.partnerReturner ?? 'none'}>
               {hud.partnerReturner === 'alex' ? translated('Alex made the return', 'Алекс вернул подачу')
@@ -1958,7 +1959,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         </span>}
         </small>}
         {fastForward && <span id="live-practice-speed-help" hidden>{t.speedHelp}</span>}
-        {sportingPractice && available && !menuOpen && (hud.phase==='ready'||hud.phase==='ended') &&
+        {sportingPractice && !ordinarySportingPractice && available && !menuOpen && (hud.phase==='ready'||hud.phase==='ended') &&
           <div className="live-practice-scenarios" role="group" aria-label={translated('Practice feed','Тренировочный мяч')}>
             {(['reach','chase','glass','coverage','volley'] as const).map(feed=><button key={feed} type="button"
               data-testid={'sporting-practice-feed-'+feed} aria-pressed={feed===hud.scenario} onClick={()=>restart(feed)}>
