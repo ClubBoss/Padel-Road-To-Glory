@@ -9,6 +9,7 @@ export const COURT_PROFILE_VERSION=1 as const;
 export type WorldCompetitionLevel='amateur'|'professional'|'national'|'international'|'elite';
 export type WorldCourtPhase='rising'|'peak'|'fading';
 export type GeneratedWorldTier='national'|'world';
+export type GeneratedWorldRosterPolicy=1|2;
 export type WorldCourtProfileV1=Readonly<{
   v:typeof COURT_PROFILE_VERSION;identity:string;pairId:string;name:string;style:NpcStyle;home:string;authored:false;
   week:number;rating:number;level:WorldCompetitionLevel;phase:WorldCourtPhase;potential:number;developmentRate:number;
@@ -53,10 +54,24 @@ export function worldCourtPolicy(profile:WorldCourtProfileV1):OpponentPolicyV1 {
 }
 /** Fixed independent strength bands. Selection is not rerolled after withdrawal because world week only advances
  * when an actual ranked competition completes. No weaker fallback if a band lacks three eligible pairs. */
-export function generatedWorldRoster(identity:string,week:number,tier:GeneratedWorldTier):readonly [WorldCourtProfileV1,WorldCourtProfileV1,WorldCourtProfileV1]|undefined {
-  if(!identity||!validWeek(week)||(tier!=='national'&&tier!=='world'))return;
+export function generatedWorldRoster(identity:string,week:number,tier:GeneratedWorldTier,policy:GeneratedWorldRosterPolicy=1):readonly [WorldCourtProfileV1,WorldCourtProfileV1,WorldCourtProfileV1]|undefined {
+  if(!identity||!validWeek(week)||(tier!=='national'&&tier!=='world')||(policy!==1&&policy!==2))return;
   const profiles=npcPopulation(identity).filter(p=>!p.authored).map(p=>project(identity,p,week))
     .filter(p=>tier==='national'?p.rating>=96&&p.rating<108:p.rating>=108)
     .sort((a,b)=>b.rating-a.rating||(a.pairId<b.pairId?-1:a.pairId>b.pairId?1:0));
-  return profiles.length>=3?[profiles[0]!,profiles[1]!,profiles[2]!]:undefined;
+  if(profiles.length<3)return;
+  if(policy===1)return [profiles[0]!,profiles[1]!,profiles[2]!];
+  // Versioned challenger: strongest eligible pair in each available style, then strongest unused.
+  // No new strength band, player metric, reroll or changed individual axes. Preserve seed order.
+  const selected:WorldCourtProfileV1[]=[],styles=new Set<NpcStyle>();
+  for(const profile of profiles){
+    if(!styles.has(profile.style)){styles.add(profile.style);selected.push(profile);}
+    if(selected.length===3)break;
+  }
+  for(const profile of profiles){
+    if(selected.length===3)break;
+    if(!selected.some(p=>p.pairId===profile.pairId))selected.push(profile);
+  }
+  selected.sort((a,b)=>b.rating-a.rating||(a.pairId<b.pairId?-1:a.pairId>b.pairId?1:0));
+  return [selected[0]!,selected[1]!,selected[2]!];
 }

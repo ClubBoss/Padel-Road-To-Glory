@@ -166,7 +166,22 @@ describe('generated-world National and World tiers on the same knockout authorit
    expect(rankedWorldCupAccess(mature(94),league,regionalWon)).toEqual({ready:false,reason:'national-champion-required'});
    if(!access.ready)throw Error('unit fixture admission');
    expect(access.roster.every(p=>p.role==='world'&&p.worldProfile.rating>=96&&p.worldProfile.rating<108&&p.worldProfile.authored===false)).toBe(true);
+   // New generated event policy is explicit; legacy National receipts keep the exact historic roster.
+   const revisedAccess=rankedNationalCupAccess(mature(94),league,regionalWon,2);
+   expect(revisedAccess).toMatchObject({ready:true,rosterPolicy:2});
+   const revised=startRankedCup(regionalWon,identity,mature(94),league,'national',2)!;
+   expect(revised.active).toMatchObject({tier:'national',rosterPolicy:2});
+   expect(new Set(revised.active!.roster.map(p=>p.worldProfile!.style)).size).toBe(3);
+   expect(validRankedCup(revised,evidence(revised,league,94),league)).toBe(true);
+   const revisedActive=revised.active!;
+   if(revisedActive.tier!=='national')throw Error('expected National test');
+   const {rosterPolicy:_,...withoutPolicy}=revisedActive;
+   expect(validRankedCup({...revised,active:withoutPolicy},evidence(revised,league,94),league)).toBe(false);
+   expect(validRankedCup({...revised,active:{...revisedActive,rosterPolicy:1}},evidence(revised,league,94),league)).toBe(false);
+   expect(startRankedCup(regionalWon,identity,mature(94),league,'open',2)).toBeUndefined();
    const nationalStart=startRankedCup(regionalWon,identity,mature(94),league,'national')!,first=rankedCupBinding(nationalStart)!;
+   expect(nationalStart.active).not.toHaveProperty('rosterPolicy');
+   expect(validRankedCup(nationalStart,evidence(nationalStart,league,94),league)).toBe(true);
    expect(first.worldProfile).toEqual(access.roster[0].worldProfile);expect(first.revisitClub).toBeUndefined();
    expect(first.rivalId).toBe(first.worldProfile!.pairId);
    const actualLost=recordRankedCupLeg(nationalStart,leg(first,false))!;

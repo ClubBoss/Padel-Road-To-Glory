@@ -25,3 +25,30 @@ describe('generated world pair court profile TEST',()=>{
    for(const p of npcPopulation(identity).filter(p=>p.authored))expect(worldCourtProfile(identity,p.id,23)).toBeUndefined();
  });
 });
+
+describe('optional style-diverse generated roster policy 2',()=>{
+ it('changes only eligible selection, never original seed results, bands, individual axes or policies',()=>{
+   const legacy=generatedWorldRoster(identity,23,'national')!;
+   const revised=generatedWorldRoster(identity,23,'national',2)!;
+   expect(legacy.map(p=>p.style)).toEqual(['agility','agility','agility']);
+   expect(revised.map(p=>[p.name,p.rating,p.style])).toEqual([
+     ['Facu & Sergio',107.9,'agility'],['Ana & Teo',104.6,'control'],['Gema & Ana',102.9,'power'],
+   ]);
+   expect(new Set(revised.flatMap(p=>worldCourtPolicy(p).far)).size).toBe(6);
+   expect(revised.every(p=>p.rating>=96&&p.rating<108&&validWorldCourtProfile(p,identity,23))).toBe(true);
+   expect(generatedWorldRoster(identity,23,'national')).toEqual(legacy);
+   expect(generatedWorldRoster(identity,23,'national',2)).toEqual(revised);
+   // Existing World bracket already represents all three styles: preserve strongest selection exactly.
+   expect(generatedWorldRoster(identity,24,'world',2)).toEqual(generatedWorldRoster(identity,24,'world'));
+ });
+ it('selects strongest per available style, never adding outside the existing band or player dependence',()=>{
+   for(const week of [24,45,80,160]){
+     const revised=generatedWorldRoster(identity,week,'national',2)!;
+     expect(new Set(revised.map(p=>p.style)).size).toBe(3);
+     expect(revised.every(p=>p.rating>=96&&p.rating<108)).toBe(true);
+     const pool=npcPopulation(identity).filter(p=>!p.authored).map(p=>worldCourtProfile(identity,p.id,week)!)
+       .filter(p=>p.rating>=96&&p.rating<108);
+     for(const p of revised)expect(p.rating).toBe(Math.max(...pool.filter(x=>x.style===p.style).map(x=>x.rating)));
+   }
+ });
+});
