@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { computeCourtStageRect } from './courtProjection';
 import { DEFAULT_RIVAL_EQUIPMENT } from './contract';
 import { PadelMatchRenderer, type MatchRenderFrame } from './PadelMatchRenderer';
+import { PointClosure, PracticePoint } from '../livePractice/simulation';
+import { LocomotionTracker, resolveAll } from '../livePractice/locomotion';
+import { practiceFrame } from '../livePractice/practiceFrame';
 import type { ActionSequence, IdentityActionBank, PadelSpritePack, ProcessedSprite } from './spriteAtlas';
 
 function mockSprite(): ProcessedSprite {
@@ -86,14 +89,16 @@ function mockPack(): PadelSpritePack {
   };
 }
 
-function renderWithMockCanvas(frame: MatchRenderFrame) {
+function renderWithMockCanvas(frame: MatchRenderFrame, pack = mockPack(), reducedMotion = false) {
   const renderer = new PadelMatchRenderer();
   const clips: string[] = [];
+  const images: CanvasImageSource[] = [];
   const fills: { color: string; alpha: number; radius: number }[] = [];
   let lastRadius = 0;
   const paintState = { fillStyle: '', strokeStyle: '', globalAlpha: 1 };
   const noop = () => {};
   const ctx = new Proxy({
+    drawImage: (image: CanvasImageSource) => { images.push(image); },
     measureText: (text: string) => ({ width: text.length * 6 }),
     createRadialGradient: () => ({ addColorStop: noop }),
     createLinearGradient: () => ({ addColorStop: noop }),
@@ -115,16 +120,16 @@ function renderWithMockCanvas(frame: MatchRenderFrame) {
   const width = 320;
   const height = 568;
   const stage = computeCourtStageRect(width, height, 'Cplus');
-  const telemetry = renderer.render(ctx, frame, mockPack(), width, height, stage, {
+  const telemetry = renderer.render(ctx, frame, pack, width, height, stage, {
     locale: 'en',
-    reducedMotion: false,
+    reducedMotion,
     showContactOverlay: false,
     elapsedSec: 4.1,
     ballNameplateGap: false,
     ballNameplateCutout: false,
   });
 
-  return { clips, fills, telemetry };
+  return { clips, fills, telemetry, images };
 }
 
 describe('F2 near-contact ball-vs-racket readability (canonical optics, no held cutout)', () => {
@@ -250,5 +255,64 @@ describe('F2 near-contact ball-vs-racket readability (canonical optics, no held 
     const seen = renderWithMockCanvas(validTwoTickFollowthrough);
     expect(seen.clips).toContain('evenodd');
     expect(seen.fills.some(f => f.color === '#e6f43c' && f.alpha === 0.96)).toBe(true);
+  });
+});
+
+
+describe('settled ordinary Live reaction artwork', () => {
+  it('renders the approved terminal victory pose, not the opening glass-recovery pose, and uses neutral art when a rival reaction is approximate', () => {
+    const pack = mockPack();
+    // Production Alex bank has two registered frames: bgGlassScoop, frontCelebrate.
+    // Distinct fixture canvases let the real renderer prove which frame it paints.
+    const glassScoop = mockSprite(), frontCelebrate = mockSprite(), ready = mockSprite(), pretendStroke = mockSprite();
+    const hero = pack.alexByJersey.starter.navy!;
+    // mockPack shares common sequences, so give each actor its own immutable bank.
+    const heroBank = { ...hero, ready: {...hero.ready, frames:[ready]}, celebrate: {...hero.celebrate, frames:[glassScoop,frontCelebrate]} };
+    const rivalBank = { ...pack.mia, ready: {...pack.mia.ready, frames:[ready]},
+      celebrate: {...pack.mia.celebrate, frames:[pretendStroke], status:'approximate' as const},
+      defeat: {...pack.mia.defeat, frames:[pretendStroke], status:'approximate' as const} };
+    const wristbands = new Proxy({}, {get:()=>heroBank});
+    const fixture = {...pack, alexByJersey: new Proxy({}, {get:()=>wristbands}) as PadelSpritePack['alexByJersey'], mia:rivalBank, leo:rivalBank};
+    const point = new PracticePoint('reach', 3);
+    while (!point.result && point.tick < 3600) point.step(null);
+    expect(point.result?.winner).toBe('near');
+    const replay = JSON.stringify(point.replayData());
+    const closure = new PointClosure(point);
+    while (!closure.done) closure.step();
+    const shown = closure.view();
+    const motion = resolveAll(new LocomotionTracker(true,true,true), shown);
+    const base = practiceFrame(shown, 1, fixture, [], 'en', motion, [], 'landing', undefined,
+      'premium-v1', false, false, true, true, true, true);
+    const frame: MatchRenderFrame = {...base, continuousPresentation:true, ordinaryCourtFx:true, ordinaryContactReadability:true};
+    expect(frame.actors[0]?.action).toBe('celebrate');
+    for (const reduced of [false,true]) {
+      const rendered = renderWithMockCanvas(frame, fixture, reduced);
+      expect(rendered.images).toContain(frontCelebrate.canvas);
+      expect(rendered.images).not.toContain(glassScoop.canvas);
+      expect(rendered.images).toContain(ready.canvas);
+      expect(rendered.images).not.toContain(pretendStroke.canvas);
+    }
+    // Legacy/protected presentation keeps the prior selection.
+    const legacy = renderWithMockCanvas({...frame, ordinaryContactReadability:undefined}, fixture);
+    expect(legacy.images).toContain(glassScoop.canvas);
+    expect(legacy.images).toContain(pretendStroke.canvas);
+    expect(JSON.stringify(point.replayData())).toBe(replay);
+    // A separate fixed scored loss proves that no art announces victory for Alex.
+    const loss = new PracticePoint('reach',7);
+    while (!loss.result && loss.tick < 600) loss.step(null);
+    expect(loss.result?.winner).toBe('far');
+    const lossReplay = JSON.stringify(loss.replayData());
+    const lossClosure = new PointClosure(loss);
+    while (!lossClosure.done) lossClosure.step();
+    const lossView = lossClosure.view();
+    const lossFrame = practiceFrame(lossView,2,fixture,[],'en',
+      resolveAll(new LocomotionTracker(true,true,true), lossView),[],'landing',undefined,
+      'premium-v1',false,false,true,true,true,true);
+    const defeated = renderWithMockCanvas({...lossFrame, continuousPresentation:true, ordinaryCourtFx:true,
+      ordinaryContactReadability:true}, fixture);
+    expect(lossFrame.actors[0]?.action).toBe('defeat');
+    expect(defeated.images).not.toContain(frontCelebrate.canvas);
+    expect(defeated.images).not.toContain(pretendStroke.canvas);
+    expect(JSON.stringify(loss.replayData())).toBe(lossReplay);
   });
 });

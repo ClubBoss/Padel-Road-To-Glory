@@ -872,12 +872,23 @@ export class PadelMatchRenderer {
           );
     const { bank, supportedIdentity } = resolvedBank;
 
-    const sequence = this.withLowContact(bank, actor, frame);
+    const authoredSequence = this.withLowContact(bank, actor, frame);
     const poseStatus: PoseCoverageStatus =
-      (regionalBank || actor.identitySupported) && supportedIdentity ? sequence.status : 'unsupported';
+      (regionalBank || actor.identitySupported) && supportedIdentity ? authoredSequence.status : 'unsupported';
+    // Ordinary settled points already assign the winning/losing pair from the
+    // recorded result. Show the actual authored final celebration, not Alex's
+    // glass-scoop lead-in. A borrowed stroke labelled as an approximate reaction
+    // is not a celebration: hold that identity's neutral stance instead.
+    const settledReaction = frame.source === 'live-practice' && frame.ordinaryContactReadability &&
+      frame.continuousPresentation && frame.visualMode === 'premium-v1' && frame.isHoldingPoint &&
+      (actor.action === 'celebrate' || actor.action === 'defeat');
+    const registeredReaction = settledReaction && poseStatus === 'registered';
+    const sequence = settledReaction && !registeredReaction ? bank.ready : authoredSequence;
 
     let frameIdx = 0;
-    if (sequence.frames.length > 1) {
+    if (registeredReaction) {
+      frameIdx = sequence.frames.length - 1;
+    } else if (sequence.frames.length > 1 && !settledReaction) {
       if (actor.action === 'run_right' || actor.action === 'run_left') {
         frameIdx = Math.abs(Math.floor(actor.stridePhase)) % sequence.frames.length;
       } else if (actor.action === 'ready') {
