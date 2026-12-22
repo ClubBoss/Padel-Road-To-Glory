@@ -209,7 +209,8 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
       ) : undefined;
     return (
       <div className={`x2-col-inspect x2-r-${m.grade}`} ref={inspection} data-testid="wx-col-inspect" data-model={picked} role="region" aria-label={t('Selected model', 'Выбранная модель')}>
-        {mine ? (living ? <CollectionItemArt id={picked} /> : <KitIcon slot={m.slot} id={picked} />) : <span className="x2-col-ghost" aria-hidden="true">{MARK[st]}</span>}
+        {road7Collection && st !== 'locked' ? <span className="wf-inspect-art" data-testid="wf-inspect-art"><CollectionItemArt id={picked} /></span>
+          : mine ? (living ? <CollectionItemArt id={picked} /> : <KitIcon slot={m.slot} id={picked} />) : <span className="x2-col-ghost" aria-hidden="true">{MARK[st]}</span>}
         <div>
           <strong className="x2-rarity">{archiveModelName(t, picked, true)}</strong>
           {living && <CollectionItemIdentity id={picked} t={t} />}

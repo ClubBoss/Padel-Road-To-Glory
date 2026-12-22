@@ -414,6 +414,7 @@ export function WaveX2Athlete({
     kit ? { src: undefined, pilotPixelArt: Boolean(kitSource({ slot: s, id })) } :
     isX3 ? resolveX3EquipmentSlotArt(s, id) : { src: resolveEquipmentSlotArt(s, id), pilotPixelArt: false };
 
+  const worldFirst = clubhouse && road7ExperienceEnabled();
   const slotTile = (s: ArchiveSlot) => {
     const id = equipped[s];
     const grade = id ? archiveModel(id).grade : undefined;
@@ -452,7 +453,7 @@ export function WaveX2Athlete({
       >
         {wornLevel && wornLevel !== 'I' && <span className="rx-slot-lv-pill x2-num" aria-hidden="true">{wornLevel}</span>}
         {kit && id && <span className="alpha-slot-tier" aria-hidden="true">{t('T', 'У')}{archiveModel(id).tier}</span>}
-        {kit ? <KitIcon slot={s} id={id} /> : <img src={art.src} alt="" aria-hidden="true" />}
+        {kit ? worldFirst && id ? <span className="wf-slot-art" data-testid={`wf-worn-art-${s}`}><CollectionItemArt id={id} compact /></span> : <KitIcon slot={s} id={id} /> : <img src={art.src} alt="" aria-hidden="true" />}
         {hasOwnedUpgrade && <span className="collection-owned-upgrade" aria-hidden="true">▲</span>}
         {kit && id && <Check className="x6-worn" size={13} aria-hidden="true" />}
         <span className="x2-slot-name">{SLOT[lang][s]}</span>
@@ -515,7 +516,7 @@ export function WaveX2Athlete({
         openTraining={tab !== 'training' ? () => onTab('training') : undefined}
         openPartner={tab !== 'partner' ? () => onTab('partner') : undefined}
         openGear={tab !== 'equipment' ? () => onTab('equipment') : undefined} />}
-      <div className="x2-seg" role="tablist" aria-label={t('Athlete', 'Атлет')}>
+      <div className={`x2-seg${worldFirst && talentWorkbench ? " wf-athlete-tabs" : ""}`} role="tablist" aria-label={t('Athlete', 'Атлет')}>
         {subTabs.map(k => {
           const spFree = clubhouse && !disabled && !state.draft && playingRpg ? availableSp(playingRpg) : 0;
           const caseReady = clubhouse && !disabled && !state.draft && canSport;

@@ -45,6 +45,7 @@ export function LivingCareerHeader({
   onResumeOrdinaryLive?: () => void;
 }) {
   const d = livingDestination(state, ru, t, intent);
+  const worldFirst = clubhouse && road7ExperienceEnabled();
   const road = clubhouse ? rivalryRoad(state, ru, t) : undefined;
   const earlier = clubhouse ? earlierRivalries(state, ru, state.draft?.rivalName ?? intent?.rivalName) : [];
   const resumeLive = d.draft ? onResumeOrdinaryLive : undefined;
@@ -138,7 +139,8 @@ export function LivingCareerHeader({
       </button>
       {earlier.length > 0 && <section className="lc-earlier-rivals" data-testid="wx-prior-rivalries" aria-label={t('Earlier rivalries', 'Прежние соперники')}>
         <h3 className="x2-eyebrow">{t('Earlier rivalries', 'Прежние соперники')}</h3>
-        <ul>{earlier.map(row => <li key={row.name}>
+        <ul>{earlier.map(row => <li key={row.name} className={worldFirst ? 'wf-history-rival' : undefined}>
+          {worldFirst && <span className="wf-history-art" aria-hidden="true" data-testid="wf-history-art"><X3PairArt name={row.name} variant="chip" eager /></span>}
           <div><strong>{row.name}</strong><span>{row.venue} · {row.style}</span></div>
           <span className="x2-num">{t(`Recorded sets: ${row.won}W–${row.lost}L`, `Учтённые сеты: ${row.won}В–${row.lost}П`)}</span>
         </li>)}</ul>

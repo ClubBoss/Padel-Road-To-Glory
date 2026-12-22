@@ -1,3 +1,4 @@
+import { road7ExperienceEnabled } from '../road7Experience/road7Flag';
 import { RematchScouting, rematchScoutingRecord } from './RematchScouting';
 import { MatchdayTechniqueStrip } from '../athleteMastery9/AthleteSpecializationCard';
 import { careerLifeEnabled } from '../livingCareer8/lifeModel';
@@ -254,6 +255,7 @@ export function WaveX2Matchday({
     ? savedSetPhase(canPlayLive, checkpoint?.attempts.length ?? 0, Boolean(finished), liveCheckpointProblem) : undefined;
   const savedSet = savedPhase ? savedSetCopy(savedPhase, t) : undefined;
   const matchProgram = playtest && living && premiumProgram;
+  const worldFirst = clubhouse && matchProgram && isX3 && road7ExperienceEnabled();
   const displayedVenue = matchProgram && draft ? FRONTIERS.find(f => f.index === draft.frontierIndex) : frontier;
   const ordinary = frontier.ordinaryRivals;
   const championReady = canPlayChampion(state);
@@ -683,7 +685,7 @@ export function WaveX2Matchday({
 
       {!showMatch && <p role="status" className="x2-small">{t('That match is no longer available. Choose another opponent.', 'Этот матч больше недоступен. Выберите другого соперника.')}</p>}
       {!draft && (
-        <div className="x2-pick" role="group" aria-label={t('Opponent', 'Соперник')} data-testid="wx-opponent-selector">
+        <div className={`x2-pick${worldFirst ? " wf-rival-selector" : ""}`} role="group" aria-label={t('Opponent', 'Соперник')} data-testid="wx-opponent-selector">
           {(playtest || !allCleared) && ordinary.map(r => {
             const record = ordinaryRivalHistory ? recordedSets(state, r.name) : undefined;
             return (
@@ -696,7 +698,9 @@ export function WaveX2Matchday({
                 disabled={livePreparationBusy}
                 onClick={() => choose({ kind: 'ordinary', name: r.name })}
               >
-                {r.name}
+                {worldFirst && <span className="wf-rival-art" aria-hidden="true"><X3PairArt name={r.name} variant="chip" eager /></span>}
+                {worldFirst ? <span className="wf-rival-name">{r.name}</span> : r.name}
+                {worldFirst && <small className="wf-rival-style">{styleTail(pairStyle(r.name), ru)}</small>}
                 {record && <span className="x2-pick-record x2-num" data-testid="wx-rival-h2h-pill"
                   aria-label={t(`Recorded sets: ${record.won} won, ${record.lost} lost`,
                     `Учтённые сеты: ${record.won} побед, ${record.lost} поражений`)}>{record.won}–{record.lost}</span>}
@@ -712,7 +716,7 @@ export function WaveX2Matchday({
               disabled={livePreparationBusy}
               onClick={() => choose({ kind: 'title' })}
             >
-              <Trophy size={13} aria-hidden="true" />
+              {worldFirst ? <span className="wf-rival-art" aria-hidden="true"><X3PairArt name={frontier.champion.name} variant="chip" eager /></span> : <Trophy size={13} aria-hidden="true" />}
               {allCleared ? t('Arena final', 'Финал арены') : t('Title set', 'Титул')}
             </button>
           )}

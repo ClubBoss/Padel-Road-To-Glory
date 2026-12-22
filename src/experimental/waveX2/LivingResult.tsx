@@ -1,3 +1,5 @@
+import { road7ExperienceEnabled } from '../road7Experience/road7Flag';
+import { CollectionItemArt } from './CollectionItemIdentity';
 import { ResultCounterPreparation } from './ResultCounterPreparation';
 import { unifiedAlphaEnabled } from '../athleteMastery9/techniqueMasteryFlag';
 import { ChestRevealStage } from '../rewardExperience/ChestRevealStage';
@@ -649,6 +651,7 @@ export function LivingResult({
     earned?.kind === 'earned' && earned.milestone === 'milestone:first-win' && earned.draws.some(draw => !draw.duplicate));
   const firstUnifiedPayoff = Boolean(prioritizeFirstWinGear && exactSource && !problemText && athleteRpg?.athleteDevelopmentV1===3);
   const firstGearId = firstUnifiedPayoff ? earned?.draws.find(draw=>!draw.duplicate)?.id : undefined;
+  const worldFirstReward = road7ExperienceEnabled();
   const showPayoffBeforeReview = Boolean(exactSource && playedSetup?.unifiedAlphaV1===1 && !reward.champion && !reward.arenaEvent);
   const courtReview = <>
     {firstGlassPractice && inspectFinal && playedVenue?.index===0 && state.matchSeq===1 &&
@@ -860,14 +863,18 @@ export function LivingResult({
                 <strong>{reward.rival}</strong>
               </div>
             </div>}
-            {firstGearId && <button type="button" className="x2-btn is-quiet" style={{minHeight:44,maxWidth:'100%',whiteSpace:'normal'}}
+            {firstGearId && <button type="button" className={`x2-btn is-quiet${worldFirstReward ? " wf-first-gear" : ""}`} style={{minHeight:44,maxWidth:'100%',whiteSpace:'normal'}}
               data-testid="result-first-reward-jump" onClick={()=>{
                 const target=firstEarnedGear.current;
                 if(!target)return;
                 target.focus({preventScroll:true});
                 target.scrollIntoView({block:'start',inline:'nearest'});
               }}>
-              {t('View earned gear','К полученной вещи')} · {archiveModelName(t,firstGearId,true)}
+              {worldFirstReward ? <>
+                <span className="wf-prize-art" data-testid="wf-prize-art"><CollectionItemArt id={firstGearId} /></span>
+                <span className="wf-prize-copy"><small>{t('Earned gear','Полученная вещь')}</small><strong>{archiveModelName(t,firstGearId,true)}</strong><span>{t('View earned gear','К полученной вещи')}</span></span>
+                <ArrowRight size={15} aria-hidden="true" />
+              </> : <>{t('View earned gear','К полученной вещи')} · {archiveModelName(t,firstGearId,true)}</>}
             </button>}
             {clubhouse && (athleteDisplayName || (athleteKitColor && athleteKitColor !== 'original')) &&
               <p className="x2-small x2-current-result-athlete" data-testid="wx-result-athlete-profile">

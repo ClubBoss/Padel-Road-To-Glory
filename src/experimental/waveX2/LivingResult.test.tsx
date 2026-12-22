@@ -1,3 +1,4 @@
+import { localCareerUrl } from '../../../scripts/local-career-profile.mjs';
 import { readFileSync } from 'node:fs';
 import { creditSet, freshRpg } from '../../lib/legacies/progression';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -724,6 +725,21 @@ it('offers saved development points after an exact ordinary Live win when the ne
   const proven = render({state:firstOutcome,liveRecord:{...proof,scale:CONVERGENCE_SCALE},experience:true,premium2:true,rpgGain:12,newPoint:true,
     athleteRpg:{...creditSet(freshRpg(),{id:proof.matchId,won:true}),athleteDevelopmentV1:3},
     firstGlassPractice:{rival,prepare:()=>false}});
+  // The validated Unified profile displays the exact earned model as a compact jump to
+  // its existing receipt, without adding a claim or changing the settlement actions.
+  try {
+    const url = localCareerUrl({profile:'full', unifiedAlpha:true});
+    vi.stubGlobal('window', { location:url, matchMedia:()=>({matches:false}) });
+    const visual = render({state:firstOutcome, liveRecord:{...proof,scale:CONVERGENCE_SCALE},
+      experience:true,premium2:true,rpgGain:12,newPoint:true, athleteRpg:{...creditSet(freshRpg(),
+        {id:proof.matchId,won:true}),athleteDevelopmentV1:3}});
+    expect(visual).toContain('data-testid="wf-prize-art"');
+    expect(visual).toContain('data-testid="result-first-reward-jump"');
+    expect(visual.match(/data-testid="wx-reward-next"/g)).toHaveLength(1);
+    expect(visual).toContain('Earned gear');
+    expect(visual.indexOf('wf-prize-art')).toBeLessThan(visual.indexOf('data-testid="wx-reward-item"'));
+  } finally {vi.unstubAllGlobals();}
+  expect(proven).not.toContain('wf-prize-art');
   expect(proven).toContain('data-testid="result-first-reward-jump"');
   expect(proven).toContain('View earned gear');
   expect(proven).toContain('data-testid="wx-reward-next"');

@@ -1,3 +1,4 @@
+import { road7ExperienceEnabled } from '../road7Experience/road7Flag';
 import { unifiedAlphaEnabled } from '../athleteMastery9/techniqueMasteryFlag';
 import { homeEvolution, HomeEvolutionDetails, homePlateFinish } from './HomeEvolution';
 import { careerLifeEnabled } from '../livingCareer8/lifeModel';
@@ -233,6 +234,22 @@ export function WaveX2Home({
             </button>
           </div>
         ) : play;
+  const worldFirst = clubhouse && road7ExperienceEnabled();
+  const gymAnchor = roomUpgradeAnchor && (<button type="button" className={worldFirst ? "wf-gym-anchor" : "x2-btn is-quiet alpha-room-upgrade-anchor"}
+            data-testid="wx-home-gym-anchor" disabled={disabled || busyPlay}
+            aria-label={t('Home gym & upgrades', 'Домашний зал и улучшения')}
+            onClick={event => {
+              const upgrades = event.currentTarget.closest('.x2-home')
+                ?.querySelector<HTMLDetailsElement>('[data-testid="clubhouse-home-upgrades"]');
+              const summary = upgrades?.querySelector('summary');
+              if (!upgrades || !summary) return;
+              upgrades.open = true;
+              summary.scrollIntoView({block: 'nearest'});
+              if (event.detail === 0) summary.focus({preventScroll: true});
+            }}>
+            {worldFirst ? <Dumbbell size={18} aria-hidden="true" /> : <ArrowUpRight size={15} aria-hidden="true" />}
+            <span>{worldFirst ? t('Gym', 'Зал') : t('Gym upgrades', 'Улучшения зала')}</span>
+          </button>);
   const stage = (
     <div className="x2-room-plate-wrap">
           <img
@@ -340,6 +357,7 @@ export function WaveX2Home({
         {premiumHome && plaque}
         {premiumHome ? <div className="premium-home-stage">{stage}</div> : stage}
         {!premiumHome && plaque}
+        {worldFirst && gymAnchor}
 
         {state.bankCents > 0 && !incremental && (
           <div className="x2-room-note">
@@ -389,21 +407,7 @@ export function WaveX2Home({
 
         {actionBeforeLineup && actions}
         {actionBeforeLineup && !draftOpen && storyPin}
-        {roomUpgradeAnchor && <button type="button" className="x2-btn is-quiet alpha-room-upgrade-anchor"
-            data-testid="wx-home-gym-anchor" disabled={disabled || busyPlay}
-            aria-label={t('Home gym & upgrades', 'Домашний зал и улучшения')}
-            onClick={event => {
-              const upgrades = event.currentTarget.closest('.x2-home')
-                ?.querySelector<HTMLDetailsElement>('[data-testid="clubhouse-home-upgrades"]');
-              const summary = upgrades?.querySelector('summary');
-              if (!upgrades || !summary) return;
-              upgrades.open = true;
-              summary.scrollIntoView({block: 'nearest'});
-              if (event.detail === 0) summary.focus({preventScroll: true});
-            }}>
-            <ArrowUpRight size={15} aria-hidden="true" />
-            <span>{t('Gym upgrades', 'Улучшения зала')}</span>
-          </button>}
+        {!worldFirst && gymAnchor}
         {playtest && (!experience || Boolean(drillLabel && !showTrainingMatch)) && <div className="x2-set-progress" data-testid="wx-set-progress">
           {experience ? null : last ? (
             <span className="lh-last" data-testid="lh-last-set" data-won={last.won}>

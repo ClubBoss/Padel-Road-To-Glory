@@ -9,9 +9,10 @@ import { freshInc, INC_VERSION_V2 } from '../incrementalV02/state';
 import { ChestRevealStage } from '../rewardExperience/ChestRevealStage';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { CollectionPanel } from '../waveX2/CollectionPanel';
-import { LivingCareerLadder } from '../waveX2/LivingCareerHeader';
+import { LivingCareerHeader, LivingCareerLadder } from '../waveX2/LivingCareerHeader';
 import { TrophyShelf } from '../waveX2/TrophyShelf';
 import { WaveX2Athlete } from '../waveX2/WaveX2Athlete';
+import { WaveX2Matchday } from '../waveX2/WaveX2Matchday';
 import { WaveX2Home } from '../waveX2/WaveX2Home';
 import { matchIntent } from '../waveX2/waveX2Model';
 import { AthleteShowcasePlate } from './AthleteShowcasePlate';
@@ -109,6 +110,7 @@ describe('Road to 7.0 — Premium Game Experience visual layer', () => {
         experience
         convergence
         playingRpg={rpg}
+        talentWorkbench={<div />}
         displayName="Alex"
         ru={false}
         t={tEn}
@@ -128,6 +130,9 @@ describe('Road to 7.0 — Premium Game Experience visual layer', () => {
         onChoosePerk={noop}
       />,
     );
+    expect(athleteHtml).toContain('data-testid="wf-worn-art-racket"');
+    expect(athleteHtml).toContain('wf-athlete-tabs');
+    expect(athleteHtml).not.toContain('wf-worn-art-shoes');
     expect(athleteHtml).toContain('data-testid="r7-athlete-hero-plate"');
     expect(athleteHtml).toContain('data-testid="r7-athlete-level-pill"');
     expect(athleteHtml).toContain('data-testid="r7-owned-art-1:racket:rare"');
@@ -182,6 +187,9 @@ describe('Road to 7.0 — Premium Game Experience visual layer', () => {
       />,
     );
     expect(homeHtml).toContain('data-testid="r7-home-tier-pips"');
+    expect(homeHtml).toContain('class="wf-gym-anchor"');
+    expect(homeHtml.match(/data-testid="wx-home-gym-anchor"/g)).toHaveLength(1);
+    expect(homeHtml.indexOf('wx-home-gym-anchor')).toBeLessThan(homeHtml.indexOf('wx-next-ticket'));
     expect(homeHtml).toContain('data-home-appearance="coach-house"');
 
     const shelfHtml = renderToStaticMarkup(<TrophyShelf state={state} rpg={rpg} inc={inc} ru={false} t={tEn} />);
@@ -210,6 +218,49 @@ describe('Road to 7.0 — Premium Game Experience visual layer', () => {
       expect(svg).toContain('focusable="false"');
       expect(svg).not.toContain('<button');
     }
+  });
+
+  it('shows portrait-led selectable opponents without adding a match or revealing unearned history', () => {
+    stubLocation(localCareerUrl({ profile: 'full', unifiedAlpha: true }));
+    const base = createArchiveCareer(1796800400000, 'sport-stable');
+    const state = { ...base, cleared: 1, titles: 1, localWins: 0,
+      world: { ...base.world!, rivals: { 'Mia & Leo': { played: 2, won: 1 } } } };
+    const intent = matchIntent(state);
+    const view = (ru: boolean) => renderToStaticMarkup(<WaveX2Matchday state={state} intent={intent}
+      playtest living isX3 clubhouse premiumProgram liveOnly disabled={false} pending={false} canPlayLive={false}
+      plan="balanced" ru={ru} t={ru ? tRu : tEn} onChoose={noop} onSelectPlan={noop} onPlay={noop}
+      onQuick={noop} onStartLive={noop} onCanonical={noop} onDiscard={noop} onRecover={noop}
+      onStartTour={noop} onCancelTour={noop}/>);
+    for (const ru of [false,true]) {
+      const text = view(ru);
+      expect(text).toContain('wf-rival-selector');
+      expect(text).toContain('wf-rival-art');
+      expect(text).toContain('wf-rival-style');
+      expect(text.match(/data-testid="wx-opponent-selector"/g)).toHaveLength(1);
+      expect(text.match(/data-testid="wx-play-now"/g)).toHaveLength(1);
+    }
+    const history = renderToStaticMarkup(<LivingCareerHeader state={state} intent={intent} clubhouse
+      ru={false} t={tEn} disabled={false} onGoPlay={noop}/>);
+    expect(history.match(/data-testid="wf-history-art"/g)).toHaveLength(1);
+    expect(history).toContain('Mia &amp; Leo');
+    expect(renderToStaticMarkup(<LivingCareerHeader state={{ ...state, world: {...state.world, rivals:{}} }}
+      intent={intent} clubhouse ru={false} t={tEn} disabled={false} onGoPlay={noop}/>)).not.toContain('wf-history-art');
+    stubLocation(localCareerUrl({ profile: 'full', closedAlpha: true, staminaCareer: true, careerMastery: true }));
+    expect(view(false)).not.toContain('wf-rival-selector');
+  });
+
+  it('shows the actual eligible missing model in inspection while retaining its missing status and no Equip', () => {
+    stubLocation(localCareerUrl({ profile: 'full', unifiedAlpha: true }));
+    const state = createArchiveCareer(1796800400000, 'sport-stable');
+    const missing = renderToStaticMarkup(<CollectionPanel state={state} living ru={false} t={tEn} disabled={false}
+      initialOpen initialPicked="1:racket:common" onEquip={noop} />);
+    expect(missing).toContain('data-testid="wf-inspect-art"');
+    expect(missing).toContain('Find in current cases');
+    expect(missing).not.toContain('data-testid="wx-col-equip"');
+    const locked = renderToStaticMarkup(<CollectionPanel state={state} living ru={false} t={tEn} disabled={false}
+      initialOpen initialPicked="4:racket:legendary" onEquip={noop} />);
+    expect(locked).not.toContain('data-testid="wf-inspect-art"');
+    expect(locked).toContain('Future series');
   });
 
   it('keeps every CSS rule in road7Experience.css strictly scoped to [data-alpha-art] and opts into motion only with prefers-reduced-motion: no-preference', () => {

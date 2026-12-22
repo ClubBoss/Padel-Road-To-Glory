@@ -1,3 +1,4 @@
+import './worldFirst.css';
 import { unifiedAlphaVisualWorldEnabled } from '../visualWorld/visualWorldAssets';
 
 /**
