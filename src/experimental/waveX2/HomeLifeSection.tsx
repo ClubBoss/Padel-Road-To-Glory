@@ -59,7 +59,7 @@ export function HomeReturnSummary({ state, rpg, inc, act, returning, routes, t, 
   if (!summary || (!summary.lines.length && bank < 100)) return null;
   return <ReturnSummaryCard awayMs={summary.awayMs} lines={summary.lines}
     collectable={bank} onCollect={act ? () => { void act({ op: 'collect' }); } : undefined}
-    next={next} onNext={next ? keyboard => { returning.close(); routes[next.route]?.(keyboard); } : undefined}
+    next={next} onNext={next ? keyboard => { returning.close(); if (next.choice && routes.choose) routes.choose(next.choice, keyboard); else routes[next.route]?.(keyboard); } : undefined}
     onClose={returning.close} t={t} ru={ru} disabled={disabled} />;
 }
 

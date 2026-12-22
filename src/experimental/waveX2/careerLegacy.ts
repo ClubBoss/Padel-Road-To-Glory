@@ -1,4 +1,6 @@
-import { ARCHIVE_MODELS, ARCHIVE_TIERS } from '../bplus/archive';
+import { ARCHIVE_MODELS, archiveModel, archiveTier, type ArchiveSlot } from '../bplus/archive';
+import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
+import { matchIntent, type MatchChoice } from './waveX2Model';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { pairRecord } from '../../core/world/pairHistory';
 import { configOf, type IncState } from '../incrementalV02/state';
@@ -55,10 +57,13 @@ export const PHASE_COPY: Record<CareerPhase, Readonly<{ name: Pair; line: Pair }
   legendary: { name: ['Legendary career', 'Легендарная карьера'], line: ['Every point earned. What is left is the record you leave behind.', 'Все очки получены. Остаётся след, который вы оставите.'] },
 };
 
-export type LegacyFamily = 'rank' | 'rivals' | 'arena' | 'tours' | 'collection' | 'partners' | 'home' | 'defences';
+export type LegacyFamily = 'rank' | 'rivals' | 'tours' | 'collection' | 'partners' | 'home';
 export type LegacyRecord = Readonly<{
   id: string; family: LegacyFamily; have: number; need: number; title: Pair;
   route: 'career' | 'athlete' | 'gear' | 'home' | 'match';
+  /** The exact Matchday choice for a selectable sporting goal; opening it never starts a match. */
+  choice?: MatchChoice;
+  brings?: Pair;
 }>;
 
 /** Next step of a ladder: the first value above `have`, or undefined once the ladder is complete. */
@@ -78,60 +83,61 @@ export function legacyRecords(state: DeltaState, rpg: RpgState | undefined, inc:
       title: [`Rank: ${rank.next.name[0]} at Lv ${rank.next.level} (about ${sets} sets)`, `Ранг: ${rank.next.name[1]} на ур. ${rank.next.level} (около ${sets} сетов)`] });
   }
   const rivals = state.world?.rivals ?? {};
-  // Historical rivals remain in careerStory, but goals must be selectable from
-  // the current ordinary Matchday roster. Past clubs and title pairs are not replayable ordinary opponents.
+  // Rival goals name one selectable pair of the current ordinary Matchday roster; past clubs and title pairs
+  // remain in careerStory. Each carries the exact Matchday choice the existing selector accepts.
   const reachable = state.world?.functional && !state.draft && !state.tour?.active
-    ? deltaFrontier(state).ordinaryRivals.map(rival => rival.name) : [];
-  const beaten = reachable.filter(name => (rivals[name]?.won ?? 0) > 0);
-  if (beaten.length < reachable.length) list.push({ id: 'beat-every-pair', family: 'rivals', have: beaten.length, need: reachable.length, route: 'match',
-    title: [`Beat each current club pair (${beaten.length}/${reachable.length})`, `Обыграть каждую пару текущего клуба (${beaten.length}/${reachable.length})`] });
+    ? deltaFrontier(state).ordinaryRivals.map(rival => rival.name).filter(name => selectable(state, { kind: 'ordinary', name })) : [];
+  const unbeaten = reachable.filter(name => (rivals[name]?.won ?? 0) === 0);
+  if (unbeaten.length) {
+    const name = unbeaten[0]!, r = rivals[name];
+    list.push({ id: `beat-${name}`, family: 'rivals', have: 0, need: 1, route: 'match', choice: { kind: 'ordinary', name },
+      title: r?.played ? [`Beat ${name} for the first time (0–${r.played} so far)`, `Впервые обыграть ${name} (пока 0–${r.played})`]
+        : [`Beat ${name}: first meeting`, `Обыграть ${name}: первая встреча`] });
+  }
   const losing = reachable.filter(name => (rivals[name]?.played ?? 0) > 0 && rivals[name]!.won * 2 < rivals[name]!.played);
-  if (beaten.length === reachable.length && losing.length) {
+  if (!unbeaten.length && losing.length) {
     const worst = [...losing].sort((a, b) => (rivals[a]!.won - rivals[a]!.played / 2) - (rivals[b]!.won - rivals[b]!.played / 2))[0]!;
     const r = rivals[worst]!;
     const losses = r.played - r.won;
-    list.push({ id: 'turn-rivalry', family: 'rivals', have: r.won, need: losses + 1, route: 'match',
+    list.push({ id: 'turn-rivalry', family: 'rivals', have: r.won, need: losses + 1, route: 'match', choice: { kind: 'ordinary', name: worst },
       title: [`Turn the ${worst} rivalry around: ${r.won}–${losses} now`, `Переломить соперничество с ${worst}: сейчас ${r.won}–${losses}`] });
   }
-  if (state.cleared >= FRONTIERS.length) {
-    const medals = state.arenaMedals?.length ?? 0, mastery = state.arenaMastery?.length ?? 0;
-    if (mastery < DELTA_ARENA_EVENTS.length && medals >= DELTA_ARENA_EVENTS.length) list.push({ id: 'cup-mastery', family: 'arena', have: mastery, need: DELTA_ARENA_EVENTS.length, route: 'career',
-      title: [`Master every Arena cup (${mastery}/3)`, `Мастерство каждого кубка Арены (${mastery}/3)`] });
-    if (deltaTourUnlocked(state)) {
-      const done = DELTA_TOUR_FORMATS.reduce((n, format) => n + (state.tour?.completed[format] ?? 0), 0);
-      const step = ladder(done, [1, 3, 10, 25, 50]);
-      if (step) list.push({ id: `tours-${step}`, family: 'tours', have: done, need: step, route: 'career',
-        title: [`Complete ${step} Arena tour${step === 1 ? '' : 's'} (${done}/${step})`, `Пройти туров Арены: ${step} (${done}/${step})`] });
-      if (deltaEliteUnlocked(state)) {
-        const elite = DELTA_TOUR_FORMATS.reduce((n, format) => n + (state.tour?.eliteCompleted?.[format] ?? 0), 0);
-        const eliteStep = ladder(elite, [1, 3, 10, 25]);
-        if (eliteStep) list.push({ id: `elite-${eliteStep}`, family: 'tours', have: elite, need: eliteStep, route: 'career',
-          title: [`Win ${eliteStep} elite tour${eliteStep === 1 ? '' : 's'} (${elite}/${eliteStep})`, `Выиграть элитных туров: ${eliteStep} (${elite}/${eliteStep})`] });
-      }
+  if (deltaTourUnlocked(state)) {
+    // Each tour format, then its elite version, is one named accomplishment; only after all four do counts follow.
+    const named = DELTA_TOUR_FORMATS.flatMap(format => [
+      { id: `tour-${format}`, done: (state.tour?.completed[format] ?? 0) > 0, elite: false, format },
+      { id: `elite-${format}`, done: (state.tour?.eliteCompleted?.[format] ?? 0) > 0, elite: true, format },
+    ]).filter(step => !step.elite || deltaEliteUnlocked(state));
+    const open = named.find(step => !step.done);
+    const FORMAT = { styles: ['Styles', 'стилей'], mastery: ['Mastery', 'мастерства'] } as const;
+    if (open) list.push({ id: open.id, family: 'tours', have: named.filter(step => step.done).length, need: named.length, route: 'career',
+      title: open.elite ? [`Win an elite ${FORMAT[open.format][0]} tour`, `Выиграть элитный тур ${FORMAT[open.format][1]}`]
+        : [`Complete a ${FORMAT[open.format][0]} tour`, `Пройти тур ${FORMAT[open.format][1]}`] });
+    else {
+      const done = DELTA_TOUR_FORMATS.reduce((n, format) => n + (state.tour?.eliteCompleted?.[format] ?? 0), 0);
+      const step = ladder(done, [3, 10, 25, 50]);
+      if (step) list.push({ id: `elite-${step}`, family: 'tours', have: done, need: step, route: 'career',
+        title: [`Win ${step} elite tours (${done}/${step})`, `Выиграть элитных туров: ${step} (${done}/${step})`] });
     }
   }
-  const archive = state.archive;
-  if (archive) {
-    const owned = new Set(archive.owned);
-    const tier = ARCHIVE_TIERS.find(tierId => ARCHIVE_MODELS.some(model => model.tier === tierId && !owned.has(model.id)));
-    if (tier !== undefined) {
-      const models = ARCHIVE_MODELS.filter(model => model.tier === tier);
-      const have = models.filter(model => owned.has(model.id)).length;
-      list.push({ id: `collection-tier-${tier}`, family: 'collection', have, need: models.length, route: 'gear',
-        title: [`Complete the tier ${tier} collection (${have}/${models.length})`, `Собрать коллекцию уровня ${tier} (${have}/${models.length})`] });
-    }
+  const aim = gearAspiration(state);
+  if (aim) list.push({ id: `gear-${aim.id}`, family: 'collection', have: 0, need: 1, route: 'gear',
+    title: [`Gear aim: ${GRADE_NAME[aim.grade][0]} ${SLOT_NAME[aim.slot][0]}, tier ${aim.tier}`, `Цель экипировки: ${SLOT_NAME[aim.slot][1]} (${GRADE_NAME[aim.grade][1]}), уровень ${aim.tier}`] });
+  const partnerId = state.athlete.selectedPartnerId;
+  const growth = PARTNERS_CATALOG[partnerId] ? getPartnerGrowth(state.athlete, partnerId) : undefined;
+  if (growth?.nextMilestone) {
+    const m = growth.nextMilestone, name = PARTNERS_CATALOG[partnerId]!.name.split(' ')[0]!;
+    const parts: [string[], string[]] = [[], []];
+    if (growth.chemistry < m.chemistry) { parts[0].push(`chemistry ${growth.chemistry}/${m.chemistry}`); parts[1].push(`химия ${growth.chemistry}/${m.chemistry}`); }
+    if (growth.played < m.played) { parts[0].push(`sets ${growth.played}/${m.played}`); parts[1].push(`сеты ${growth.played}/${m.played}`); }
+    if (growth.wins < m.wins) { parts[0].push(`wins ${growth.wins}/${m.wins}`); parts[1].push(`победы ${growth.wins}/${m.wins}`); }
+    const next = PARTNER_RANKS[growth.rank + 1]!;
+    const need = m.wins || m.played, have = m.wins ? growth.wins : growth.played;
+    list.push({ id: `partner-rank-${growth.rank + 1}`, family: 'partners', have: Math.min(have, need - 1), need, route: 'match',
+      title: [`${name}: become a ${next[0]} (${parts[0].join(', ')})`, `${name}: стать «${next[1]}» (${parts[1].join(', ')})`],
+      brings: [`${name} plays stronger in every set together`, `${name} сильнее в каждом совместном сете`] });
   }
-  const partner = state.athlete.selectedPartnerId;
-  const together = pairRecord(state.athlete, partner).played;
-  const partnerStep = ladder(together, [10, 25, 50, 100, 250, 500, 1000]);
-  const partnerName = PARTNERS_CATALOG[partner]?.name.split(' ')[0] ?? partner;
-  if (partnerStep) list.push({ id: `partner-${partnerStep}`, family: 'partners', have: together, need: partnerStep, route: 'match',
-    title: [`${partnerStep} sets with ${partnerName} (${together}/${partnerStep})`, `${partnerStep} сетов с ${partnerName} (${together}/${partnerStep})`] });
   if (inc) {
-    const defences = inc.reputation?.repeatTitles ?? 0;
-    const step = state.cleared >= 1 ? ladder(defences, [1, 5, 10, 25, 50, 100]) : undefined;
-    if (step) list.push({ id: `defences-${step}`, family: 'defences', have: defences, need: step, route: 'career',
-      title: [`Defend club titles ${step} time${step === 1 ? '' : 's'} (${defences}/${step})`, `Защитить титулы клубов: ${step} (${defences}/${step})`] });
     const homes = configOf(inc).maxTiers;
     if (inc.tier + 1 < homes && state.cleared >= FRONTIERS.length) list.push({ id: 'all-homes', family: 'home', have: inc.tier + 1, need: homes, route: 'home',
       title: [`Live in every home (${inc.tier + 1}/${homes})`, `Пожить в каждом доме (${inc.tier + 1}/${homes})`] });
@@ -153,3 +159,31 @@ export function careerStory(state: DeltaState) {
   };
 }
 
+
+/** A Matchday choice the existing selector accepts right now. */
+export function selectable(state: DeltaState, choice: MatchChoice): boolean {
+  return !state.draft && !state.tour?.active && matchIntent(state, choice) !== null;
+}
+
+const GRADE_NAME = { common: ['Common', 'обычная'], rare: ['Rare', 'редкая'], epic: ['Epic', 'эпическая'], legendary: ['Legendary', 'легендарная'] } as const;
+const SLOT_NAME = { racket: ['racket', 'Ракетка'], shoes: ['shoes', 'Кроссовки'], jersey: ['jersey', 'Футболка'], shorts: ['shorts', 'Шорты'],
+  overgrip: ['overgrip', 'Обмотка'], wristband: ['wristband', 'Напульсник'] } as const;
+const PARTNER_RANKS = [['New Duo', 'Новый дуэт'], ['Synced Pair', 'Сыгранная пара'], ['Trusted Duo', 'Надёжный дуэт'],
+  ['Circuit Tandem', 'Тандем круга'], ['Championship Pair', 'Чемпионская пара']] as const;
+const weight = (model: (typeof ARCHIVE_MODELS)[number]) => model.bonus.power + model.bonus.agility + model.bonus.control;
+
+/**
+ * One concrete equipment aspiration: the unowned model of the current case tier (or lower) that most outclasses
+ * what is worn in its slot. Read-only; items still arrive only through existing cases.
+ */
+export function gearAspiration(state: DeltaState) {
+  const archive = state.archive;
+  if (!archive) return undefined;
+  const owned = new Set(archive.owned), tier = archiveTier(state.cleared);
+  const worn = (slot: ArchiveSlot) => {
+    const id = archive.equipped[slot];
+    return id ? weight(archiveModel(id)) : 0;
+  };
+  return ARCHIVE_MODELS.filter(model => model.tier <= tier && !owned.has(model.id) && weight(model) > worn(model.slot))
+    .sort((a, b) => (weight(b) - worn(b.slot)) - (weight(a) - worn(a.slot)) || b.tier - a.tier)[0];
+}

@@ -65,10 +65,12 @@ describe('career phases and the long horizon (200–1000 sets)', () => {
   it('keeps meaningful goals after the last development point and after level 100', () => {
     const advanced = careerHorizon(STAGES.advanced.state, STAGES.advanced.rpg, STAGES.advanced.inc).map(goal => goal.id);
     expect(advanced).not.toContain('athlete-point');
-    expect(advanced).toEqual(expect.arrayContaining(['legacy-rank-90', 'legacy-cup-mastery', 'legacy-tours-10', 'legacy-elite-3', 'legacy-defences-25']));
+    expect(advanced).toEqual(expect.arrayContaining(['legacy-rank-90', 'arena-mastery-precision', 'legacy-tour-mastery']));
     const thousand = careerHorizon(STAGES.thousand.state, STAGES.thousand.rpg, STAGES.thousand.inc).map(goal => goal.id);
     expect(thousand.some(id => id.startsWith('legacy-rank'))).toBe(false);
-    expect(thousand).toEqual(expect.arrayContaining(['legacy-turn-rivalry', 'legacy-tours-50', 'legacy-elite-25', 'legacy-defences-100']));
+    expect(thousand).toEqual(expect.arrayContaining(['legacy-turn-rivalry', 'legacy-tour-mastery']));
+    // No counter-only goals remain: partner sets and title defences are story and reputation, not objectives.
+    expect(thousand.some(id => /partner-\d|defences/.test(id))).toBe(false);
   });
 
   it('names ranks only from Athlete level, the single progression authority', () => {
@@ -80,11 +82,23 @@ describe('career phases and the long horizon (200–1000 sets)', () => {
     expect(ATHLETE_RANKS.map(rank => rank.level)).toEqual([1, 8, 12, 25, 45, 60, 75, 90, 100]);
   });
 
-  it('turns each finished record into the next step of the same family', () => {
-    const at = (tours: number) => legacyRecords(career(300, { cleared: 4, medals: 3, tours }).state, rpgAt(60), undefined)
-      .find(record => record.family === 'tours' && record.id.startsWith('tours'))!.id;
-    expect([at(0), at(1), at(3), at(10)]).toEqual(['tours-1', 'tours-3', 'tours-10', 'tours-25']);
-    expect(legacyRecords(career(300, { cleared: 4, medals: 3, tours: 50 }).state, rpgAt(60), undefined).some(record => record.id.startsWith('tours-'))).toBe(false);
+  it('turns each finished tour into the next named tour, then elite counts', () => {
+    const at = (tour: NonNullable<DeltaState['tour']>) => legacyRecords({ ...career(300, { cleared: 4, medals: 3 }).state, tour }, rpgAt(60), undefined)
+      .find(record => record.family === 'tours')?.id;
+    const c = (styles: number, mastery: number, es = 0, em = 0) => ({ completed: { styles, mastery }, eliteCompleted: { styles: es, mastery: em } });
+    expect([at(c(0, 0)), at(c(1, 0)), at(c(1, 0, 1)), at(c(1, 1, 1)), at(c(1, 1, 1, 1)), at(c(9, 9, 3, 1))])
+      .toEqual(['tour-styles', 'elite-styles', 'tour-mastery', 'elite-mastery', 'elite-3', 'elite-10']);
+    expect(at(c(9, 9, 30, 30))).toBeUndefined();
+  });
+
+  it('names a concrete gear aim and the next partner rank from the rules settlement uses', () => {
+    const { state } = career(16, { cleared: 1, owned: 0 });
+    const aim = legacyRecords(state, rpgAt(8), undefined).find(record => record.family === 'collection')!;
+    expect(aim.title[0]).toMatch(/^Gear aim: (Common|Rare|Epic) (racket|shoes|jersey|shorts|overgrip|wristband), tier [12]$/);
+    expect(aim.route).toBe('gear');
+    const partner = legacyRecords(state, rpgAt(8), undefined).find(record => record.family === 'partners')!;
+    expect(partner.title[0]).toMatch(/^Mateo: become a /);
+    expect(partner.brings?.[0]).toBe('Mateo plays stronger in every set together');
   });
 
   it('uses only selectable current ordinary rivals for goals, but retains earlier rivalry stories', () => {
@@ -93,12 +107,12 @@ describe('career phases and the long horizon (200–1000 sets)', () => {
     expect(matchIntent(state, {kind:'ordinary',name:pairs[0]}, true)).toBeNull();
     expect(matchIntent(state, {kind:'ordinary',name:current.name}, true)?.ordinaryName).toBe(current.name);
     const rivalry = legacyRecords(state, undefined, undefined).find(record => record.family === 'rivals');
-    expect(rivalry).toMatchObject({id:'turn-rivalry', have:2, need:11, route:'match'});
+    expect(rivalry).toMatchObject({id:'turn-rivalry', have:2, need:11, route:'match', choice:{kind:'ordinary', name:current.name}});
     expect(rivalry?.title[0]).toContain(current.name);
     expect(rivalry?.title[0]).not.toContain(pairs[0]);
     expect(careerStory(state).toughest?.name).toBe(pairs[0]);
     const unbeaten = {...state, world:{...state.world!, rivals:{...state.world!.rivals,[other.name]:{played:3,won:0}}}};
-    expect(legacyRecords(unbeaten, undefined, undefined).find(record=>record.family==='rivals')).toMatchObject({id:'beat-every-pair',have:1,need:2,route:'match'});
+    expect(legacyRecords(unbeaten, undefined, undefined).find(record=>record.family==='rivals')).toMatchObject({id:`beat-${other.name}`,have:0,need:1,route:'match',choice:{kind:'ordinary',name:other.name}});
     const noLosingCurrent = {...state,world:{...state.world!,rivals:{...state.world!.rivals,[current.name]:{played:12,won:8}}}};
     expect(legacyRecords(noLosingCurrent,undefined,undefined).some(record=>record.family==='rivals')).toBe(false);
   });

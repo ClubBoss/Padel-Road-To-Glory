@@ -1229,6 +1229,12 @@ export function WaveX2CareerView({
     match: keyboard => openMatchday(keyboard), athlete: keyboard => goFromControl('athlete', keyboard, 'training'),
     gear: keyboard => goFromControl('athlete', keyboard, 'equipment'), career: keyboard => goFromControl('career', keyboard),
     home: keyboard => openHomeUpgrades(keyboard),
+    // Same as the Career cup cards: preselect a lawful opponent or cup on Matchday; the match starts only from there.
+    choose: (pick, keyboard) => {
+      if (state.draft || state.tour?.active || !matchIntent(state, pick)) return;
+      chooseMatchday(pick);
+      goFromControl('matchday', keyboard);
+    },
   };
   const academyQuery = new URLSearchParams(location.search);
   const academyPractice = clubhouseV2 && academyQuery.getAll('academy1').length === 1 && academyQuery.get('academy1') === '1';

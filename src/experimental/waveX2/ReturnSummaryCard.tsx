@@ -37,7 +37,7 @@ export function ReturnSummaryCard({ awayMs, lines, collectable, onCollect, next,
     </p>}
     {next && onNext && <button type="button" className="x2-btn is-small" style={{ minHeight: 44, justifySelf: "start" }} data-testid="return-summary-go"
       disabled={disabled} onClick={event => onNext(event.detail === 0)}>
-      <Play size={16} aria-hidden="true" /> {next.route === 'match' ? t('To Matchday', 'К матчу') : t('Open', 'Открыть')}
+      <Play size={16} aria-hidden="true" /> {next.route === 'match' || next.choice ? t('To Matchday', 'К матчу') : t('Open', 'Открыть')}
     </button>}
   </section>;
 }

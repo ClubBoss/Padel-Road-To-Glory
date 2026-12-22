@@ -42,12 +42,12 @@ describe('career horizon (read-only goals from saved records)', () => {
 
   it('moves to Arena medals and mastery after the Crown, and drops finished goals', () => {
     const crowned = { ...base(), wins: 30, cleared: FRONTIERS.length, titles: FRONTIERS.length };
-    expect(ids(careerHorizon(crowned, longRpg(400), inc(crowned)))).toEqual(expect.arrayContaining(['arena-medals']));
+    expect(ids(careerHorizon(crowned, longRpg(400), inc(crowned)))).toEqual(expect.arrayContaining(['arena-medal-glass']));
     expect(ids(careerHorizon(crowned, longRpg(400), inc(crowned)))).not.toContain('crown');
     const medals = { ...crowned, arenaMedals: ['glass', 'overhead', 'precision'] as DeltaState['arenaMedals'] };
-    expect(ids(careerHorizon(medals, longRpg(400), inc(medals)))).toContain('arena-mastery');
+    expect(ids(careerHorizon(medals, longRpg(400), inc(medals)))).toContain('arena-mastery-glass');
     const all = { ...medals, arenaMastery: ['glass', 'overhead', 'precision'] as DeltaState['arenaMastery'] };
-    expect(ids(careerHorizon(all, longRpg(LONG_ATHLETE_THRESHOLDS[44]!), inc(all)))).not.toEqual(expect.arrayContaining(['arena-mastery', 'athlete-point']));
+    expect(ids(careerHorizon(all, longRpg(LONG_ATHLETE_THRESHOLDS[44]!), inc(all)))).not.toEqual(expect.arrayContaining(['arena-mastery-glass', 'athlete-point']));
   });
 
   it('only shows a point goal while points remain, and never offers a legacy point after level 8 without Long Athlete', () => {
