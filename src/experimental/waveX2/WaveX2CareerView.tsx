@@ -221,6 +221,7 @@ export function WaveX2CareerView({
   athleteDevelopmentV1 = false,
   postCrownLive = false,
   clubRevisitEnabled = false,
+  combinedSportingWarmup = false,
   specializationRebuild,
   clubRevisitWins,
   convergence,
@@ -323,6 +324,7 @@ export function WaveX2CareerView({
   athleteDevelopmentV1?: boolean;
   postCrownLive?: boolean;
   clubRevisitEnabled?: boolean;
+  combinedSportingWarmup?:boolean;
   specializationRebuild?: {blocked:boolean};
   clubRevisitWins?: readonly ClubRevisitWin[];
   disabled: boolean;
@@ -2163,7 +2165,7 @@ export function WaveX2CareerView({
     const q=new URLSearchParams(location.search);
     if (['proof','offline','localoffline'].some(key=>q.has(key))) return;
     return schoolDrillOffer(state,convergence.rpg,school,matchdayIntent,plan,courtSideEnabled?courtSide:undefined,
-      q.get('unifiedA6332')==='1'?2:q.get(UNIFIED_A633_FLAG)==='1');
+      q.get('unifiedA6332')==='1'?2:q.get(UNIFIED_A633_FLAG)==='1',combinedSportingWarmup);
   };
   function returnFromSchoolDrill(offer:SchoolDrillOffer,keyboard:boolean) {
     if (reviewSchoolDrill(offer.school)?.key!==offer.key) return false;
@@ -2771,6 +2773,7 @@ export function WaveX2CareerView({
           </button>}
         {tab === 'matchday' && (
           <WaveX2Matchday
+            combinedSportingWarmup={combinedSportingWarmup}
             clubRevisitPicker={revisitAvailable() ? <ClubRevisitPicker pairs={clubRevisitProgress(state,clubRevisitWins).pairs}
               open={veteranPickerOpen} disabled={disabled || pendingPlay || matchdayKitSaving}
               onSelect={(club,rival)=>{
@@ -3369,7 +3372,7 @@ export function WaveX2CareerView({
               if(resultBusy || quickBusy.current || pendingPlay || matchdayKitWrite.current) return;
               return resultCounterPractice(state,convergence.rpg,liveRecord,convergence.rpg.earnedSets.at(-1),nextPlan,pressure,
                 courtSideEnabled ? courtSide ?? liveRecord?.setup.courtSideV1 : undefined,postCrownLive,
-                new URLSearchParams(location.search).get('unifiedA6332')==='1'?2:new URLSearchParams(location.search).get(UNIFIED_A633_FLAG)==='1');
+                new URLSearchParams(location.search).get('unifiedA6332')==='1'?2:new URLSearchParams(location.search).get(UNIFIED_A633_FLAG)==='1',combinedSportingWarmup);
             }:undefined}
           changeoverReview={verifiedChangeover && changeoverTarget ? {...verifiedChangeover, rival:changeoverTarget.rival, open: keyboard => {
             if (resultBusy || quickBusy.current || readSettledChangeover?.(state) !== verifiedChangeover) return;

@@ -808,6 +808,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
         courtSideEnabled={talent3 && inc2V2}
         postCrownLive={integratedRpgV1 && !save.crownSeries?.active}
         clubRevisitEnabled={clubRevisit}
+        combinedSportingWarmup={save.premiumJourneyV1===2}
         specializationRebuild={specializationRebuild?{blocked:Boolean(save.delta.draft||save.reservation!==null||save.interrupted||save.delta.tour?.active||save.delta.trialPartner||save.delta.sportResearch||save.crownSeries?.active||save.earth||save.delta.training||save.delta.development?.home||save.delta.development?.coach)}:undefined}
         clubRevisitWins={clubRevisit?save.clubRevisitWins:undefined}
         onPrepare={(champion, plan, arenaEvent, elite, ordinaryName, courtSideV1, postCrownLive, revisitClub) =>
