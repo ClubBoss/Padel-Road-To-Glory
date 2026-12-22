@@ -529,10 +529,10 @@ export class PracticePoint {
     if (isA633Lab(racketVersion) &&
         ((scenario !== 'glass' && scenario !== 'prep_attack') || serve || clubRivalReply || opponentPolicy || stamina))
       throw new Error('A633 supports unscored glass and overhead rehearsals only');
-    // A633 combined practice can use only the two existing unscored rehearsal
-    // feeds. The career recorder independently admits served points only.
+    // A633 combined practice can use only the existing unscored rehearsal
+    // feeds (including the lateral reach challenge). The career recorder independently admits served points only.
     const combinedWarmup = racketVersion === RACKET_D23_STAMINA_A633_TECHNIQUES &&
-      (scenario === 'glass' || scenario === 'prep_attack') && !serve && receiver === 'near';
+      (scenario === 'glass' || scenario === 'prep_attack' || scenario === 'reach') && !serve && receiver === 'near';
     const ordinaryServe = scenario === 'serve' && Boolean(serve);
     if (isTechniqueCareer(racketVersion) &&
         ((!ordinaryServe && !combinedWarmup) || !stamina || !opponentPolicy || clubRivalReply ||

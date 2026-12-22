@@ -1699,3 +1699,6 @@
 .live-changeover-actions button:has(small) { flex-direction: column; align-items: center; justify-content: center; padding-block: 5px; }
 .live-changeover-actions button small { display: block; font-size: .78em; margin-top: 2px; line-height: 1.2; }
 [data-testid="live-agency-observed"] { white-space: normal; }
+
+/* Four equal, touch-sized practice feeds only in the isolated sporting rehearsal. */
+.live-practice[data-own-warmup] .live-practice-scenarios:has([data-testid="sporting-practice-feed-chase"]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }

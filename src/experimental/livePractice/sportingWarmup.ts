@@ -10,7 +10,9 @@ import { INTEGRATED_RPG_V5 } from './heroMasteryV1';
 import { CONVERGENCE_SCALE, executionForSetup, setupBuilds, validStaminaCareerSetup } from './sportingSetup';
 import { PracticePoint, RACKET_D23_STAMINA_A633_TECHNIQUES, type PracticeEvent, type Scenario } from './simulation';
 import { fullStamina } from './unifiedStamina';
-import { partnerWarmupServe } from './partnerWarmup';
+import { partnerWarmupReturn, partnerWarmupServe } from './partnerWarmup';
+
+export type SportingWarmupFeed = Scenario | 'chase';
 
 type Target = {rivalName:string;ordinaryName?:string;champion:boolean;live:boolean;postCrownOrdinaryLive?:true;arenaEvent?:unknown;elite?:boolean};
 
@@ -41,16 +43,19 @@ export function sportingWarmup(state:DeltaState,rpg:RpgState,target:Target,plan:
 }
 
 /** Existing standard practice serve + actual projected pair, no set recorder. */
-export function sportingWarmupPoint(load:LoadedSetup,choice:Scenario='reach'):PracticePoint {
+export function sportingWarmupPoint(load:LoadedSetup,choice:SportingWarmupFeed='reach'):PracticePoint {
   if (!load.sportingWarmup || executionForSetup(load.setup,CONVERGENCE_SCALE)!==RACKET_D23_STAMINA_A633_TECHNIQUES)
     throw new Error('Sporting warm-up requires validated combined setup');
-  const feed=choice==='glass'?'glass':choice==='coverage'?'prep_attack':'serve';
-  return new PracticePoint(feed,16,load.setup.styles,load.builds,'near',feed==='serve'?partnerWarmupServe('return',load.setup.courtSideV1):undefined,
+  const feed=choice==='glass'?'glass':choice==='coverage'?'prep_attack':choice==='chase'?'reach':'serve';
+  return new PracticePoint(feed,16,load.setup.styles,load.builds,'near',feed==='serve'?partnerWarmupServe(load.sportingWarmupRole ?? 'return',load.setup.courtSideV1):undefined,
     RACKET_D23_STAMINA_A633_TECHNIQUES,undefined,load.setup.opponentPolicyV1,fullStamina());
 }
 
 /** Post-point evidence from actual Alex contacts; not predicted eligibility. */
 export function sportingWarmupSummary(events:readonly PracticeEvent[]) {
   const own=events.filter((e):e is Extract<PracticeEvent,{kind:'stroke'}>=>e.kind==='stroke'&&e.actor==='alex');
-  return {contacts:own.length,lastSpeed:own.at(-1)?.speed,techniques:[...new Set(own.flatMap(e=>e.technique?[e.technique]:[]))]};
+  const first=own[0];
+  return {contacts:own.length,partnerContacts:events.filter(e=>e.kind==='stroke'&&e.actor==='mateo').length,
+    firstReturner:partnerWarmupReturn(events), firstContact:first && {stretch:first.stretch, preparation:first.preparation},
+    lastSpeed:own.at(-1)?.speed,techniques:[...new Set(own.flatMap(e=>e.technique?[e.technique]:[]))]};
 }

@@ -14,6 +14,7 @@ import { CandidateCareer,type CandidateAction } from './candidateCareer';
 import { CANDIDATE_SLOT,encodeCandidate } from './candidateSave';
 import { outfitStyleLiveBonus,preparedLiveSetup } from './deltaAdapter';
 import { sportingWarmup,sportingWarmupPoint,sportingWarmupSummary } from '../livePractice/sportingWarmup';
+import { partnerWarmupServe } from '../livePractice/partnerWarmup';
 import { replayPoint, PracticePoint, RACKET_D23_STAMINA_TECHNIQUES } from '../livePractice/simulation';
 import { LiveMatchRecorder,verifyLiveRecord } from './record';
 
@@ -52,11 +53,16 @@ it('only admits the dedicated profile to its own fresh row',async()=>{
   while(!point.result && point.tick<2400)point.step(null);
   expect(point.result).toBeDefined();
   expect(replayPoint(point.replayData()).events).toEqual(point.events);
-  // The two existing authored feeds, not rerolled serves, preserve the exact
+  // The three existing authored feeds, not rerolled serves, preserve the exact
   // earned build. A non-serve can never be admitted to a career recorder.
-  const glass=sportingWarmupPoint(pristine,'glass'), high=sportingWarmupPoint(pristine,'coverage');
-  expect([glass.scenario,high.scenario]).toEqual(['glass','prep_attack']);
-  for(const fed of [glass,high]){
+  const glass=sportingWarmupPoint(pristine,'glass'), high=sportingWarmupPoint(pristine,'coverage'), chase=sportingWarmupPoint(pristine,'chase');
+  const cover=sportingWarmupPoint({...pristine,sportingWarmupRole:'cover'});
+  expect(cover.serve).toEqual(partnerWarmupServe('cover',pristine.setup.courtSideV1));
+  expect(point.serve).toEqual(partnerWarmupServe('return',pristine.setup.courtSideV1));
+  expect(cover.serve?.deuce).not.toBe(point.serve?.deuce);
+  expect(cover.builds).toEqual(point.builds);
+  expect([glass.scenario,high.scenario,chase.scenario]).toEqual(['glass','prep_attack','reach']);
+  for(const fed of [glass,high,chase]){
     expect(fed.builds).toEqual(point.builds);
     expect(fed.racketVersion).toBe(point.racketVersion);
     expect(fed.opponentPolicyV1).toEqual(point.opponentPolicyV1);
