@@ -1,6 +1,8 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { ARCHIVE_MODELS } from '../bplus/archive';
+import { ARCHIVE_MODELS, type ArchiveCase, type ArchiveLoadout } from '../bplus/archive';
+import { activeAlphaOutfitStyle } from '../bplus/alphaOutfits';
+import { masteryChest,masteryCopies,masteryLevel } from '../bplus/equipmentMastery';
 import { freshRpg, LONG_ATHLETE_THRESHOLDS, type RpgState } from '../../lib/legacies/progression';
 import { freshInc, INC_VERSION_V2, type IncState } from '../incrementalV02/state';
 import { createArchiveCareer } from '../v10g/sportFirst';
@@ -9,7 +11,7 @@ import { matchIntent } from './waveX2Model';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { CareerHorizonCard } from './CareerHorizonCard';
 import { careerHorizon } from './careerHorizonPlan';
-import { ATHLETE_RANKS, athleteRank, careerPhase, careerStory, legacyRecords } from './careerLegacy';
+import { ATHLETE_RANKS, athleteRank, careerPhase, careerStory, gearAspiration, legacyRecords } from './careerLegacy';
 import { TrophyShelf } from './TrophyShelf';
 
 const t = (en: string) => en;
@@ -94,11 +96,35 @@ describe('career phases and the long horizon (200–1000 sets)', () => {
   it('names a concrete gear aim and the next partner rank from the rules settlement uses', () => {
     const { state } = career(16, { cleared: 1, owned: 0 });
     const aim = legacyRecords(state, rpgAt(8), undefined).find(record => record.family === 'collection')!;
-    expect(aim.title[0]).toMatch(/^Gear aim: (Common|Rare|Epic) (racket|shoes|jersey|shorts|overgrip|wristband), tier [12]$/);
+    expect(aim.title[0]).toMatch(/^Collection aim: (Common|Rare|Epic) (racket|shoes|jersey|shorts|overgrip|wristband), tier [12]$/);
     expect(aim.route).toBe('gear');
     const partner = legacyRecords(state, rpgAt(8), undefined).find(record => record.family === 'partners')!;
     expect(partner.title[0]).toMatch(/^Mateo: become a /);
     expect(partner.brings?.[0]).toBe('Mateo plays stronger in every set together');
+  });
+
+  it('treats the missing rare piece as collection only even when the common worn piece is Merge V and completes a useful outfit',()=>{
+    const {state}=career(16,{cleared:0,owned:0});
+    const common='1:jersey:common' as const, rare='1:jersey:rare' as const;
+    const equipped:ArchiveLoadout={jersey:common,shoes:'1:shoes:rare',shorts:'1:shorts:rare',wristband:'1:wristband:common'};
+    // Disposable projection fixture, not granted progression: one missing piece
+    // of the eligible series, while the currently worn common is fully upgraded.
+    const cases:ArchiveCase[]=Array.from({length:10},(_,i)=>({tier:1,seq:i+1,kind:'sport',draws:[{id:common,duplicate:true}],
+      ppHalf:-24,cashCents:25,masteryChest:masteryChest(1,false,99)}));
+    const candidate={...state,archive:{...state.archive!,equipmentMastery:1 as const,outfitStyles:1 as const,
+      owned:ARCHIVE_MODELS.filter(model=>model.tier===1 && model.id!==rare).map(model=>model.id),equipped,cases}};
+    expect(masteryLevel(masteryCopies(candidate.archive.cases).get(common)!)).toBe(5);
+    expect(activeAlphaOutfitStyle(candidate.archive)?.id).toBe('movement');
+    const before=JSON.stringify(candidate);
+    expect(gearAspiration(candidate)?.id).toBe(rare);
+    const goal=legacyRecords(candidate,undefined,undefined).find(record=>record.family==='collection')!;
+    expect(goal.title[0]).toBe('Collection aim: Rare jersey, tier 1');
+    expect(goal.brings?.[0]).toContain('no need to replace your current equipment');
+    expect(goal.brings?.[0]).toContain('Merge levels and outfit fit');
+    expect(goal.route).toBe('gear');
+    expect(JSON.stringify(candidate)).toBe(before);
+    const completed={...candidate,archive:{...candidate.archive,owned:[...candidate.archive.owned,rare]}};
+    expect(gearAspiration(completed)).toBeUndefined(); // later, unopened case tiers must not become a target.
   });
 
   it('uses only selectable current ordinary rivals for goals, but retains earlier rivalry stories', () => {

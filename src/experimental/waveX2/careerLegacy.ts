@@ -1,4 +1,5 @@
-import { ARCHIVE_MODELS, archiveModel, archiveTier, type ArchiveSlot } from '../bplus/archive';
+import { ARCHIVE_MODELS, archiveTier } from '../bplus/archive';
+import { describeAlphaRarityOutfits } from '../bplus/alphaOutfits';
 import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
 import { matchIntent, type MatchChoice } from './waveX2Model';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
@@ -122,7 +123,9 @@ export function legacyRecords(state: DeltaState, rpg: RpgState | undefined, inc:
   }
   const aim = gearAspiration(state);
   if (aim) list.push({ id: `gear-${aim.id}`, family: 'collection', have: 0, need: 1, route: 'gear',
-    title: [`Gear aim: ${GRADE_NAME[aim.grade][0]} ${SLOT_NAME[aim.slot][0]}, tier ${aim.tier}`, `Цель экипировки: ${SLOT_NAME[aim.slot][1]} (${GRADE_NAME[aim.grade][1]}), уровень ${aim.tier}`] });
+    title: [`Collection aim: ${GRADE_NAME[aim.grade][0]} ${SLOT_NAME[aim.slot][0]}, tier ${aim.tier}`, `Цель коллекции: ${SLOT_NAME[aim.slot][1]} (${GRADE_NAME[aim.grade][1]}), уровень ${aim.tier}`],
+    brings: ['Collect the item; no need to replace your current equipment. Compare Merge levels and outfit fit before equipping.',
+      'Пополните коллекцию, не меняя текущую экипировку. Перед заменой сравните уровни слияния и комплект.'] });
   const partnerId = state.athlete.selectedPartnerId;
   const growth = PARTNERS_CATALOG[partnerId] ? getPartnerGrowth(state.athlete, partnerId) : undefined;
   if (growth?.nextMilestone) {
@@ -170,20 +173,20 @@ const SLOT_NAME = { racket: ['racket', 'Ракетка'], shoes: ['shoes', 'Кр
   overgrip: ['overgrip', 'Обмотка'], wristband: ['wristband', 'Напульсник'] } as const;
 const PARTNER_RANKS = [['New Duo', 'Новый дуэт'], ['Synced Pair', 'Сыгранная пара'], ['Trusted Duo', 'Надёжный дуэт'],
   ['Circuit Tandem', 'Тандем круга'], ['Championship Pair', 'Чемпионская пара']] as const;
-const weight = (model: (typeof ARCHIVE_MODELS)[number]) => model.bonus.power + model.bonus.agility + model.bonus.control;
-
-/**
- * One concrete equipment aspiration: the unowned model of the current case tier (or lower) that most outclasses
- * what is worn in its slot. Read-only; items still arrive only through existing cases.
- */
+/** One concrete missing collection item in a currently eligible case tier.
+ * Prefer a nearby same-rarity outfit collection, then a missing item from the
+ * highest eligible series. Never rank the item against worn base stats or
+ * suggest a swap: actual Merge, equipped-set fit and specialization can all
+ * change its sporting value. Items arrive only through existing cases. */
 export function gearAspiration(state: DeltaState) {
   const archive = state.archive;
-  if (!archive) return undefined;
+  if (!archive) return;
   const owned = new Set(archive.owned), tier = archiveTier(state.cleared);
-  const worn = (slot: ArchiveSlot) => {
-    const id = archive.equipped[slot];
-    return id ? weight(archiveModel(id)) : 0;
-  };
-  return ARCHIVE_MODELS.filter(model => model.tier <= tier && !owned.has(model.id) && weight(model) > worn(model.slot))
-    .sort((a, b) => (weight(b) - worn(b.slot)) - (weight(a) - worn(a.slot)) || b.tier - a.tier)[0];
+  const available=ARCHIVE_MODELS.filter(model=>model.tier<=tier && !owned.has(model.id));
+  const nearestOutfit=archive.outfitStyles===1 ? describeAlphaRarityOutfits(archive)
+    .filter(outfit=>outfit.tier<=tier && outfit.ownedCount>0 && !outfit.collected)
+    .sort((a,b)=>b.ownedCount-a.ownedCount || b.tier-a.tier)[0] : undefined;
+  const missing=nearestOutfit?.pieces.find(piece=>!piece.owned);
+  return missing ? available.find(model=>model.id===missing.id)
+    : available.sort((a,b)=>b.tier-a.tier)[0];
 }
