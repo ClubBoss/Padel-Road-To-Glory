@@ -1,0 +1,31 @@
+/* Clubhouse talk: one compact, optional conversation card on Career. */
+.ct-talk {
+  display: grid;
+  gap: 8px;
+  min-inline-size: 0;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(16, 25, 25, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-inline-start: 3px solid var(--accent, #f3cd8d);
+}
+.ct-head { display: flex; align-items: center; gap: 6px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; opacity: .85; }
+.ct-head small { margin-inline-start: auto; text-transform: none; letter-spacing: 0; opacity: .75; }
+.ct-speaker { display: flex; align-items: center; gap: 10px; min-inline-size: 0; }
+.ct-speaker > div { display: grid; min-inline-size: 0; }
+.ct-speaker strong { overflow-wrap: anywhere; }
+.ct-speaker small { opacity: .75; overflow-wrap: anywhere; }
+.ct-speaker .x2-pair { flex: none; }
+.ct-face {
+  flex: none; inline-size: 44px; block-size: 44px; border-radius: 50%; object-fit: cover;
+  display: grid; place-items: center; background: rgba(255, 255, 255, 0.08);
+}
+.ct-talk p { margin: 0; overflow-wrap: anywhere; }
+.ct-situation { font-size: 13px; opacity: .8; }
+.ct-line { font-size: 15px; line-height: 1.4; }
+.ct-you { font-size: 13px; opacity: .75; }
+.ct-answer { display: grid; gap: 6px; }
+.ct-replies, .ct-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ct-reply, .ct-action, .ct-next { min-block-size: 44px; max-inline-size: 100%; white-space: normal; text-align: start; }
+.ct-actions .lw-mentor-discipline { display: grid; gap: 4px; }
+.ct-note { font-size: 11px; opacity: .6; }

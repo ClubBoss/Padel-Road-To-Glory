@@ -46,6 +46,7 @@ import { livingWorldEnabled } from '../livingWorld7/worldModel';
 import { ARENA_NAMES, currentObjective, livingArenaAvailable, rematchSelection, sportingGoal, stageLabel, styleTail, titleProgress, venueName, type MatchChoice, type NextMatch, type T } from './waveX2Model';
 import { AthleteCareerCard, LegacyPaths } from '../livingCareer8/CareerLife';
 import { careerLifeEnabled } from '../livingCareer8/lifeModel';
+import { ClubhouseTalk, type TalkRoutes } from '../clubhouseTalk/ClubhouseTalk';
 
 /** Career is a road: where you are, what is next, what you have won. Systems sit behind disclosure. */
 export function WaveX2Career({
@@ -91,6 +92,7 @@ export function WaveX2Career({
   mentorDisciplines,
   crownMentorChoices,
   schoolDrills,
+  clubhouseTalk,
   crownSeries,
   postCrownLive = false,
   onPlanClubSet,
@@ -148,6 +150,8 @@ export function WaveX2Career({
   mentorDisciplines?: MentorDisciplineBridge;
   crownMentorChoices?: CrownMentorChoices;
   schoolDrills?: SchoolDrillBridge;
+  /** Optional clubhouse conversations (unified alpha only). */
+  clubhouseTalk?: TalkRoutes;
   crownTraining?: { rival: string; open: (keyboard: boolean) => void };
   postCrownLive?: boolean;
   onPlanClubSet?: (name: string, keyboard: boolean) => void;
@@ -239,6 +243,9 @@ export function WaveX2Career({
           </button>
         </div>
       </section>}
+
+      {clubhouseTalk && !disabled && <ClubhouseTalk state={state} ru={ru} t={t}
+        routes={{ ...clubhouseTalk, cup: onOpenArenaCup, tours: onOpenArenaTours }} />}
 
       {earlyStoryBoard && <ClubBoard state={state} ru={ru} t={t} onOpenChapter={onOpenChapter} entryHook />}
 

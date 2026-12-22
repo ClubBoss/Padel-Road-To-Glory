@@ -2884,6 +2884,30 @@ export function WaveX2CareerView({
             } : undefined}
             careerEvolution={careerEvolution}
             schoolDrills={unifiedLife && convergence ? {offer:reviewSchoolDrill,returnToMatch:returnFromSchoolDrill}:undefined}
+            clubhouseTalk={unifiedLife && clubhouse && living && playtest && presentationNamespace && mayNavigateJournal &&
+              !state.draft && !state.tour?.active ? {
+              namespace: presentationNamespace, live: liveRecord,
+              nextRival: matchdayIntent && !matchdayIntent.champion && !matchdayIntent.arenaEvent ? matchdayIntent.ordinaryName : undefined,
+              canRematch: rival => {
+                const pick = matchIntent(state, { kind: 'ordinary', name: rival });
+                return state.cleared < FRONTIERS.length ? pick?.live === true : Boolean(pick);
+              },
+              rematch: (rival, keyboard) => {
+                const pick: MatchChoice = { kind: 'ordinary', name: rival };
+                const target = matchIntent(state, pick);
+                if (!target || (state.cleared < FRONTIERS.length && !target.live)) return;
+                chooseMatchday(pick);
+                goFromControl('matchday', keyboard);
+              },
+              plan: (talkPlan, keyboard) => {
+                if (matchdayKitWrite.current || quickBusy.current) return;
+                selectMatchdayPlan(talkPlan);
+                goFromControl('matchday', keyboard);
+              },
+              matchday: keyboard => openMatchday(keyboard),
+              partners: keyboard => goFromControl('athlete', keyboard, 'partner'),
+              schoolDrills: convergence ? {offer:reviewSchoolDrill,returnToMatch:returnFromSchoolDrill} : undefined,
+            } : undefined}
             crownMentorChoices={earnedMentorVisits.length ? {visits:earnedMentorVisits,open:applyCrownMentor} : undefined}
             mentorDisciplines={specializationFluency && convergence && crownMastery?.available &&
               !disabled && !pendingPlay && !problemText && !onReopen ? {
