@@ -16,6 +16,7 @@ import { startHomeProgram, advanceDevelopment } from '../v10c/development';
 import { careerHorizon } from '../waveX2/careerHorizonPlan';
 import { careerMilestones } from '../waveX2/careerMilestones';
 import { HomeDrill } from '../waveX2/HomeDrill';
+import { returnSnapshot, returnLines, milestoneTitles } from '../waveX2/returnSummary';
 import type { DeltaState } from '../w19/deltaEngine';
 import { PEAK_TIER_EFFORT, peakMastery } from './peakMastery';
 
@@ -164,4 +165,41 @@ it('reports the actual tier dry-counter rule without promising a new Legendary o
   expect(legendaryDryCases(reset.archive,4)).toBe(0);
   expect(careerHorizon(reset,o.save.rpg,o.inc).find(g=>g.id.startsWith('legendary-'))?.have).toBe(0);
   expect(careerHorizon({...base,archive:{...base.archive,incremental3V1:undefined}},o.save.rpg,o.inc).some(g=>g.id.startsWith('legendary-'))).toBe(false);
+});
+
+it('recognizes new Peak tiers and built wings on the next return, not old snapshots, repeated tiers or current identity',async()=>{
+  const o=await open('rpg3'), p=atPeak(o.save.delta);
+  const before={...o.inc,tier:7,bonusEffort:{...o.inc.bonusEffort,power:599,agility:600,control:0}};
+  const after={...before,bonusEffort:{...before.bonusEffort,power:600,agility:600,control:0},legacyWings:1 as const};
+  const a=returnSnapshot('rpg3',0,p,o.save.rpg,before), b=returnSnapshot('rpg3',1,p,o.save.rpg,after);
+  const titles=milestoneTitles(p,o.save.rpg,after);
+  expect(returnLines(a,b,titles).find(x=>x.id==='milestones')?.en).toContain('Peak Mastery I: Power');
+  expect(returnLines(a,b,titles).find(x=>x.id==='milestones')?.en).toContain('Legacy Wing 1 built');
+  expect(returnLines(b,b,titles).some(x=>x.id==='milestones')).toBe(false);
+  const old={...a,peakProgress:undefined};
+  expect(returnLines(old,b,titles).some(x=>x.id==='milestones')).toBe(false);
+  expect(returnLines(b,a,milestoneTitles(p,o.save.rpg,before)).some(x=>x.id==='milestones')).toBe(false);
+  const changedLead={...after,bonusEffort:{...after.bonusEffort,agility:800}};
+  expect(returnLines(b,returnSnapshot('rpg3',2,p,o.save.rpg,changedLead),milestoneTitles(p,o.save.rpg,changedLead)).some(x=>x.id==='milestones')).toBe(false);
+});
+
+it('directs a final-estate capped athlete to the actual Wing path instead of a nonexistent home move',async()=>{
+  const o=await open('rpg3'), p=atPeak(o.save.delta);
+  const pm=peakMastery(p,{...o.inc,tier:7,bonusEffort:{...o.inc.bonusEffort,power:11000}});
+  const sheet=(ru:boolean)=>renderToStaticMarkup(<HomeDrill state={p} peak={pm} open nextTrainingUx ru={ru} t={(en,r)=>ru?r:en}
+    disabled={false} onClose={noop} onTrain={noop} onCoach={noop} onToggle={noop} onStop={noop} onOptions={noop}/>);
+  expect(sheet(false)).toContain('build the next Legacy Wing at your final home');
+  expect(sheet(false)).not.toContain('move to raise it');
+  expect(sheet(true)).toContain('постройте следующее крыло наследия');
+});
+
+it('admits the monotone Basic/series IDs only after a comparable RPG3 collection grows',async()=>{
+  const o=await open('rpg3'),a=returnSnapshot('rpg3',0,o.save.delta,o.save.rpg,o.inc);
+  // Exact milestone IDs from collection donor; only the return presentation contract is exercised here.
+  const ids=['basic-1','series-1-common'],b={...a,owned:a.owned+1,milestones:[...(a.milestones??[]),...ids]};
+  const titles=new Map<string,readonly [string,string]>([['basic-1',['Tier 1 Basic collection','Базовая коллекция уровня 1']],['series-1-common',['Tier 1 Common series','Серия уровня 1']]]);
+  expect(returnLines(a,b,titles)[0]?.en).toContain('Tier 1 Basic collection · Tier 1 Common series');
+  expect(returnLines({...a,peakProgress:undefined},b,titles).some(x=>x.id==='milestones')).toBe(false);
+  expect(returnLines(a,{...b,owned:a.owned},titles).some(x=>x.id==='milestones')).toBe(false);
+  expect(returnLines(b,b,titles).some(x=>x.id==='milestones')).toBe(false);
 });

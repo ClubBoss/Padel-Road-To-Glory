@@ -2369,7 +2369,7 @@ export function WaveX2CareerView({
             drillContinuation={drillContinuation}
             onUpgradeHome={() => void onDevelop(improveDeltaHome)}
             onCollect={() => void onDevelop(collectDelta)}
-            incremental={incremental ? { tier: incremental.inc.tier, tiers: configOf(incremental.inc).maxTiers,
+            incremental={incremental ? { tier: incremental.inc.tier, tiers: configOf(incremental.inc).maxTiers, legacyWings:incremental.inc.legacyWings,
               panel: <>{homeLife && !state.draft && !state.tour?.active &&
                 <HomeLifeSection state={state} rpg={convergence?.rpg} inc={incremental.inc} routes={homeLifeRoutes}
                   disabled={disabled || Boolean(onReopen) || pendingPlay || Boolean(problemText)} t={t} ru={ru} />}

@@ -6,6 +6,7 @@ import { athleteLevel, earnedSp, permanentRank, type RpgState } from '../../lib/
 import type { IncState } from '../incrementalV02/state';
 import type { DeltaState } from '../w19/deltaEngine';
 import { careerMilestones } from './careerMilestones';
+import { peakMastery } from '../peakMastery/peakMastery';
 
 /** Milestone titles by id, for the return line. */
 export const milestoneTitles = (state: DeltaState, rpg: RpgState | undefined, inc: IncState | undefined) =>
@@ -25,6 +26,8 @@ export type ReturnSnapshot = Readonly<{
   partner?: string; partnerRank?: number;
   /** Earned career milestone ids. Optional: older snapshots simply show no milestone line. */
   milestones?: readonly string[];
+  /** RPG3 only: comparable, monotone earned ranks and constructed wings. Presentation memory only. */
+  peakProgress?: { tiers: readonly number[]; wings: number };
 }>;
 
 const RANK_AXES = ['power', 'agility', 'control', 'endurance'] as const;
@@ -34,13 +37,15 @@ export type ReturnSlot = 'seen' | 'session';
 export const returnSnapshotKey = (id: string, slot: ReturnSlot = 'seen') => `padel:return-summary-v1:${slot}:${id}`;
 
 export function returnSnapshot(id: string, at: number, state: DeltaState, rpg: RpgState | undefined, inc: IncState | undefined): ReturnSnapshot {
+  const peak = peakMastery(state, inc);
   return { v: 1, at, id, sets: state.matchSeq, wins: state.wins, cleared: state.cleared, medals: state.arenaMedals?.length ?? 0,
     xp: rpg?.xp ?? 0, level: rpg ? athleteLevel(rpg) : 0, points: rpg ? earnedSp(rpg) : 0,
     axes: AXES.map(axis => state.athlete.axes[axis]), ranks: rpg ? RANK_AXES.map(axis => permanentRank(rpg, axis)) : [],
     fans: inc?.fans ?? 0, owned: new Set(state.archive?.owned ?? []).size, home: inc?.tier ?? 0,
     ...(PARTNERS_CATALOG[state.athlete.selectedPartnerId]
       ? { partner: state.athlete.selectedPartnerId, partnerRank: getPartnerGrowth(state.athlete, state.athlete.selectedPartnerId).rank } : {}),
-    milestones: careerMilestones(state, rpg, inc).map(m => m.id) };
+    milestones: careerMilestones(state, rpg, inc).map(m => m.id),
+    ...(peak ? {peakProgress:{tiers:peak.axes.map(a=>a.tier),wings:inc?.legacyWings ?? 0}} : {}) };
 }
 
 export function readReturnSnapshot(store: Pick<Storage, 'getItem'> | undefined, id: string, slot: ReturnSlot = 'seen'): ReturnSnapshot | undefined {
@@ -52,6 +57,8 @@ export function readReturnSnapshot(store: Pick<Storage, 'getItem'> | undefined, 
       n(x.level) && n(x.points) && n(x.fans) && n(x.owned) && n(x.home) && Array.isArray(x.axes) && x.axes.every(n) &&
       Array.isArray(x.ranks) && x.ranks.every(n) &&
       (x.partner === undefined || typeof x.partner === 'string') &&
+      (x.peakProgress === undefined || (x.peakProgress && Array.isArray(x.peakProgress.tiers) && x.peakProgress.tiers.length === AXES.length &&
+      x.peakProgress.tiers.every(v=>n(v)&&v<=10) && n(x.peakProgress.wings) && x.peakProgress.wings<=2)) &&
       (x.milestones === undefined || (Array.isArray(x.milestones) && x.milestones.every(m => typeof m === 'string'))) && (x.partnerRank === undefined || (n(x.partnerRank) && x.partnerRank <= 4)) ? x : undefined;
   } catch { return undefined; }
 }
@@ -74,10 +81,23 @@ export function returnLines(prev: ReturnSnapshot, now: ReturnSnapshot, titles?: 
     // chronological evidence. Old snapshots never tracked rival-win IDs, so
     // don't report retroactive novelty on their first return.
     const comparableRivals = prev.wins === 0 || prev.milestones.some(id => id.startsWith('rival-win-'));
-    const newlyEarned = (id: string) => id.startsWith('rival-win-')
-      ? comparableRivals && now.wins > prev.wins
-      : /^(title-|sweep-|medal-|mastery-|tour-|elite-|gear-)/.test(id) ||
+    const newlyEarned = (id: string) => {
+      if(id.startsWith('rival-win-')) return comparableRivals && now.wins > prev.wins;
+      const peak = /^peak-(power|agility|control)-(\d+)$/.exec(id);
+      const wing = /^legacy-wing-([12])$/.exec(id);
+      const collection = /^(basic-[1-4]|series-[1-4]-(common|rare|epic|legendary))$/.test(id);
+      if(collection) return Boolean(prev.peakProgress && now.peakProgress && now.owned>prev.owned);
+      // Only compare snapshots that actually tracked RPG3 progression; older
+      // snapshots cannot establish novelty. Current specialty is not permanent.
+      if(peak || wing) {
+        if(!prev.peakProgress || !now.peakProgress) return false;
+        if(wing) return Number(wing[1])>prev.peakProgress.wings && Number(wing[1])<=now.peakProgress.wings;
+        const axis=AXES.indexOf(peak![1] as typeof AXES[number]), tier=Number(peak![2]);
+        return tier>prev.peakProgress.tiers[axis]! && tier===now.peakProgress.tiers[axis];
+      }
+      return /^(title-|sweep-|medal-|mastery-|tour-|elite-|gear-)/.test(id) ||
         ['first-win','crown','defence','legend'].includes(id);
+    };
     const fresh = now.milestones.filter(id => !before.has(id) && titles.has(id) && newlyEarned(id));
     if (fresh.length) {
       const named = fresh.slice(0, 2).map(id => titles.get(id)!);

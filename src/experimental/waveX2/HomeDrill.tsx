@@ -12,7 +12,7 @@ import { ParkedCoachReceipt, type TrainingMatchTarget } from './TrainingMatchHan
 import { completedDrill, completedEarthDrill, completedParkedCoach, parkedCoachReceiptVisible, type DrillReceipt, type EarthDrillState } from './drillProgress';
 import { ALEX_X3_BUST_THUMB } from '../waveX3/waveX3Assets';
 import { permanentRank, type RpgState } from '../../lib/legacies/progression';
-import { PEAK_ROMAN, type PeakMastery } from '../peakMastery/peakMastery';
+import { PEAK_HOME_TIERS, PEAK_ROMAN, type PeakMastery } from '../peakMastery/peakMastery';
 import './homeDrill.css';
 
 export function useDrillReceipt(state: DeltaState, enabled: boolean, curve?: EffortCurve, earth?: EarthDrillState) {
@@ -167,7 +167,9 @@ export function HomeDrill({curve, rpg, earthSeconds, completeRpg, nextTrainingUx
         {peakAxis && <small className="hd-peak" data-testid="hd-peak">{peakAxis.tier
           ? t(`Peak Mastery ${PEAK_ROMAN[peakAxis.tier - 1]}`, `Мастерство пика ${PEAK_ROMAN[peakAxis.tier - 1]}`)
           : t('Peak Mastery: the rank is maxed, trainer effort still counts', 'Мастерство пика: ранг максимален, усилия тренажёров идут в зачёт')}
-          {peakAxis.homeLimited ? t(` · your home reaches tier ${peak!.homeCap}: move to raise it`, ` · дом позволяет уровень ${peak!.homeCap}: переезд поднимет его`)
+          {peakAxis.homeLimited ? peak!.homeCap>=PEAK_HOME_TIERS
+            ? t(' · build the next Legacy Wing at your final home to raise the ceiling',' · постройте следующее крыло наследия в последнем доме, чтобы поднять предел')
+            : t(` · your home reaches tier ${peak!.homeCap}: move to raise it`, ` · дом позволяет уровень ${peak!.homeCap}: переезд поднимет его`)
             : t(' · recognition only, no stat change', ' · только признание, без изменения характеристик')}</small>}
         {peakAxis ? <progress aria-label={t('Trainer effort toward the next Peak Mastery tier','Усилия до следующего уровня мастерства пика')} max={peakAxis.next ?? 1} value={peakAxis.next === null ? 1 : Math.min(peakAxis.effort, peakAxis.next)}/>
           : <progress aria-label={t('Earned effort toward the next attribute rank','Усилия до повышения характеристики')} max={comparePrograms && capped ? 1 : goal} value={capped ? (comparePrograms ? 1 : goal) : progress}/>}

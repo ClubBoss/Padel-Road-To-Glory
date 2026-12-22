@@ -1,10 +1,10 @@
-import { peakDrillsAllowed } from '../economyPilot/profileMarker';
 import { firstEarnedHomeGear } from './firstEarnedHomeGear';
 import { archiveModelName } from '../bplus/ArchivePanels';
 import type { ModelId } from '../bplus/archive';
 import { CollectionItemArt } from './CollectionItemIdentity';
 import { road7ExperienceEnabled } from '../road7Experience/road7Flag';
 import { unifiedAlphaEnabled } from '../athleteMastery9/techniqueMasteryFlag';
+import { peakDrillsAllowed } from '../economyPilot/profileMarker';
 import { homeEvolution, HomeEvolutionDetails, homePlateFinish } from './HomeEvolution';
 import { careerLifeEnabled } from '../livingCareer8/lifeModel';
 import { ClubhouseSunRays } from '../artDirection/ClubhouseStageArt';
@@ -138,7 +138,7 @@ export function WaveX2Home({
   onUpgradeHome: () => void;
   onCollect: () => void;
   /** V0.2 incremental slice (flag-gated): its home tier drives the room art, and its panel replaces the cosmetic move and sponsor chip. */
-  incremental?: { tier: number; tiers: number; panel: ReactNode };
+  incremental?: { tier: number; tiers: number; legacyWings?: number; panel: ReactNode };
   clubGoalLine?: string;
   crownSeriesResume?: { round:1 | 2; rival:string; open:(keyboard:boolean)=>void };
 }) {
@@ -273,7 +273,7 @@ export function WaveX2Home({
             decoding="async"
             {...(isX3 ? ({ fetchPriority: 'high' } as Record<string, string>) : {})}
           />
-          {evolution && <HomeEvolutionDetails tier={evolution.tier}/>}
+          {evolution && <HomeEvolutionDetails tier={evolution.tier} legacyWings={peakDrillsAllowed(state.archive) ? incremental?.legacyWings : undefined}/>}
           <div className="x2-room-light" style={{ '--lx': `${plate.athlete.left}%`, '--ly': `${100 - plate.athlete.bottom - 6}%` } as CSSProperties} aria-hidden="true" />
           {clubhouse && <ClubhouseSunRays />}
           <div className="x2-room-shadow" style={{ left: `${plate.athlete.left}%`, bottom: `${plate.athlete.bottom}%` }} aria-hidden="true" />
