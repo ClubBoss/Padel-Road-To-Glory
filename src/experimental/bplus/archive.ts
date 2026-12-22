@@ -4,6 +4,7 @@ import { hasRacketChoiceV1, readRacketChoiceV1, type RacketChoiceV1 } from './ra
 import { Mulberry32Rng } from '../../adapters/rng/prng';
 import {
   creditCash,
+  debitCash,
   isExpandedLedger,
   LEGACY_LEDGER_CAP_CENTS,
   ledgerCapFor,
@@ -51,8 +52,9 @@ export const archiveTier = (cleared: number) => ARCHIVE_TIERS[Math.min(cleared, 
 
 export type ArchiveRequest = { kind: 'sport'; mergeTarget?: ModelId } | { kind: 'focus'; slot: ArchiveSlot };
 type CaseSource = ArchiveRequest | { kind: 'earned'; milestone: string };
+type CommissionSource = { kind: 'commission'; model: ModelId; paidCents: number; txSeq: number };
 type Draw = { id: ModelId; duplicate: boolean; protection?: 'slot' | 'dry' | 'focus' | 'apparel' | 'legendary' | 'merge' };
-export type ArchiveCase = CaseSource & {
+export type ArchiveCase = (CaseSource | CommissionSource) & {
   seq: number;
   tier: ArchiveTier;
   draws: Draw[];
@@ -75,6 +77,7 @@ export interface ArchiveProgress {
   /** RPG & Incremental 3.0 TEST: set only with the pilot marker, on a fresh career; never with the challenger mark. */
   incremental3V1?: 1;
   duplicateFocusV1?: 1;
+  cashCommissionV1?: 1;
   economyPilotHistory?: EconomyPilotHistory;
   ppHalf: number;
   carryHalf: number;
@@ -161,7 +164,7 @@ function legendaryGuarantee(p: ArchiveProgress, tier: ArchiveTier, source: CaseS
 }
 
 function settleCase(p: ArchiveProgress, seed: number, source: CaseSource, tier: ArchiveTier, seq: number, cashRoom: number): ArchiveProgress {
-  const caseId = source.kind === 'earned' ? source.milestone : 'purchase:' + (p.cases.length + 1);
+  const caseId = source.kind === 'earned' ? source.milestone : 'purchase:' + (p.cases.filter(c=>c.kind!=='commission').length + 1);
   const rng = new Mulberry32Rng(`${seed}:archive-v1:${tier}:${caseId}`);
   const owned = new Set(p.owned);
   const focus = { ...p.focus };
@@ -289,6 +292,40 @@ export function settleArchiveMatch(before: DeltaState, after: DeltaState, entitl
   return {...withHistory,archive:{...withHistory.archive,ppHalf:withHistory.archive.ppHalf+2*earned}};
 }
 
+/** RPG & Incremental 3.0 TEST: Cash price of commissioning one missing model of a tier. */
+export const COMMISSION_BASE_CENTS = 150_000;
+export const commissionPrice = (id: ModelId) => { const m=archiveModel(id); if(m.grade==='legendary')throw new Error('Legendary is case-only'); return COMMISSION_BASE_CENTS * 2 ** (m.tier - 1) * ({common:1,rare:2,epic:4}[m.grade]); };
+const commissionTx=(seq:number,id:ModelId,paid:number)=>'delta:'+seq+':archive-commission:'+id+':'+paid;
+/** Post-Crown, 3.0 only: a reached tier's missing non-Legendary model, paid in earned Cash. Legendaries stay case-only. */
+export function commissionAllowed(s: DeltaState, id: ModelId, revision: number, cashCents = s.athlete.economy.cashCents): boolean {
+  const p = s.archive, model = MODELS.get(id);
+  return Boolean(p && model && p.incremental3V1 === 1 && p.cashCommissionV1===1 && !Object.hasOwn(p,'duplicateFocusV1') && p.mode === 'sport-stable' && !s.draft &&
+    p.revision === revision && s.cleared >= ARCHIVE_TIERS.length && model.grade !== 'legendary' &&
+    model.tier <= archiveTier(s.cleared) && !p.owned.includes(id) && cashCents >= commissionPrice(id));
+}
+function settleCommission(p: ArchiveProgress, id: ModelId, seq: number, txSeq:number): ArchiveProgress {
+  const model = archiveModel(id), focus = { ...p.focus };
+  delete focus[id];
+  const receipt: ArchiveCase = { kind: 'commission', model: id, paidCents: commissionPrice(id), txSeq, tier: model.tier, seq,
+    draws: [{ id, duplicate: false }], ppHalf: 0, cashCents: 0 };
+  return { ...p, owned: [...p.owned, id], focus, cases: [...p.cases, receipt] };
+}
+/** Missing models a 3.0 career could commission now, cheapest tier first. */
+export function commissionOptions(s: DeltaState, tier?: ArchiveTier): ModelId[] {
+  const p = s.archive;
+  if (!p) return [];
+  return ARCHIVE_MODELS.filter(m => (tier === undefined || m.tier === tier) &&
+    commissionAllowed(s, m.id, p.revision, Number.MAX_SAFE_INTEGER)).map(m => m.id).sort((a,b)=>commissionPrice(a)-commissionPrice(b));
+}
+export function commissionArchiveModel(s: DeltaState, id: ModelId, revision: number): DeltaState {
+  if (!commissionAllowed(s, id, revision)) return s;
+  const txSeq = s.txSeq + 1;
+  const debit = debitCash(s.athlete.economy, commissionPrice(id), commissionTx(txSeq,id,commissionPrice(id)));
+  if (!debit.applied) return s;
+  return { ...s, txSeq, athlete: { ...s.athlete, economy: debit.ledger },
+    archive: settleCommission({ ...s.archive!, revision: revision + 1 }, id, s.matchSeq,txSeq) };
+}
+
 export function buyArchiveCase(s: DeltaState, tier: ArchiveTier, request: ArchiveRequest, revision: number): DeltaState {
   if (!archivePurchaseAllowed(s, tier, request, revision)) return s;
   return applyCase(s, { ...s.archive!, revision: revision + 1 }, request, tier);
@@ -310,12 +347,12 @@ export function initEquipmentMastery(s:DeltaState, outfitStyles = false, outfitP
 }
 
 /** Fresh, explicit pilot profile only. Never mutates an existing archive. */
-export function initEconomyPilot(s:DeltaState,challenger:boolean|'rpg3'=false,duplicateFocus=false):DeltaState {
+export function initEconomyPilot(s:DeltaState,challenger:boolean|'rpg3'=false,duplicateFocus=false,cashCommission=false):DeltaState {
   const p=s.archive;
   return !p||p.mode!=='sport-stable'||p.equipmentMastery!==1||p.outfitStyles!==1||p.outfitPacing!==2||
     s.matchSeq!==0||s.txSeq!==0||p.revision!==0||s.draft||s.last||p.cases.length||p.economyPilotV1!==undefined||p.economyPilotHistory!==undefined||
-    Object.hasOwn(p,'economyChallengerV1')||Object.hasOwn(p,'incremental3V1')
-    ?s:{...s,archive:{...p,economyPilotV1:1,...(challenger==='rpg3'?{incremental3V1:1 as const,...(duplicateFocus?{duplicateFocusV1:1 as const}:{})}:challenger?{economyChallengerV1:1 as const}:{}),economyPilotHistory:freshEconomyPilotHistory()}};
+    Object.hasOwn(p,'economyChallengerV1')||Object.hasOwn(p,'incremental3V1') || Object.hasOwn(p,'cashCommissionV1') || duplicateFocus&&cashCommission
+    ?s:{...s,archive:{...p,economyPilotV1:1,...(challenger==='rpg3'?{incremental3V1:1 as const,...(duplicateFocus?{duplicateFocusV1:1 as const}:{}),...(cashCommission?{cashCommissionV1:1 as const}:{})}:challenger?{economyChallengerV1:1 as const}:{}),economyPilotHistory:freshEconomyPilotHistory()}};
 }
 
 function nativeMilestones(s: DeltaState): Set<string> {
@@ -365,12 +402,13 @@ export function validArchive(s: DeltaState): boolean {
   if(mastery!==undefined){
     if(mastery!==1 || p.mode!=='sport-stable' || !isExpandedLedger(s.athlete.economy) || prov) return false;
     replay={...replay,equipmentMastery:1,...(p.outfitPacing === 2 ? {outfitPacing:2 as const}:{})};
-    if(p.incremental3V1===1) replay={...replay,incremental3V1:1,...(p.duplicateFocusV1===1?{duplicateFocusV1:1 as const}:{})};
+    if(p.incremental3V1===1) replay={...replay,incremental3V1:1,...(p.duplicateFocusV1===1?{duplicateFocusV1:1 as const}:{}),...(p.cashCommissionV1===1?{cashCommissionV1:1 as const}:{})};
   }
   if(p.economyPilotV1!==undefined&&(p.economyPilotV1!==1||p.outfitPacing!==2))return false;
   if(Object.hasOwn(p,'economyChallengerV1')&&(p.economyChallengerV1!==1||p.economyPilotV1!==1))return false;
   if(Object.hasOwn(p,'incremental3V1')&&(p.incremental3V1!==1||p.economyPilotV1!==1||Object.hasOwn(p,'economyChallengerV1')))return false;
   if(Object.hasOwn(p,'duplicateFocusV1')&&(p.duplicateFocusV1!==1||p.incremental3V1!==1))return false;
+  if(Object.hasOwn(p,'cashCommissionV1')&&(p.cashCommissionV1!==1||p.incremental3V1!==1||Object.hasOwn(p,'duplicateFocusV1')))return false;
   if((p.economyPilotV1===1)!==(p.economyPilotHistory!==undefined))return false;
   const pilotCredits=p.economyPilotV1===1?readEconomyPilotCredits(s):undefined;
   if(p.economyPilotV1===1&&!pilotCredits)return false;
@@ -386,11 +424,29 @@ export function validArchive(s: DeltaState): boolean {
   let cash = 0;
   let caseIdx = 0;
   let matchedProvClips = 0;
+  let commissioned = 0, previousCommissionTx=0;
+  const ledger=s.athlete.economy, commissionReceipts=new Set<string>();
+  const deltaTxs=ledger.processedTxIds.map(id=>/^delta:(\d+):/.exec(id)?.[1]).filter(x=>x!==undefined).map(Number);
+  const earliestDelta=deltaTxs.length?Math.min(...deltaTxs):Number.MAX_SAFE_INTEGER;
   for (const entry of p.cases) {
     if (!entry || !Number.isSafeInteger(entry.seq) || entry.seq < seq || entry.seq > s.matchSeq) return false;
     const tier = archiveTier(cleared);
     replay = recordSets(replay, seq, entry.seq, tier, p.eligibility);
     applyPilotThrough(entry.seq);
+    if (entry.kind === 'commission') {
+      const model = MODELS.get(entry.model);
+      if (p.cashCommissionV1 !== 1 || !ledger.incAuthority || !model || cleared < ARCHIVE_TIERS.length || model.grade === 'legendary' ||
+          entry.tier !== model.tier || replay.owned.includes(entry.model) || entry.paidCents !== commissionPrice(entry.model) || !Number.isSafeInteger(entry.txSeq) || entry.txSeq<=previousCommissionTx || entry.txSeq>s.txSeq) return false;
+      seq = entry.seq;
+      const tx=commissionTx(entry.txSeq,entry.model,entry.paidCents);
+      if((ledger.processedTxIds.length<200||entry.txSeq>=earliestDelta)&&!ledger.processedTxIds.includes(tx))return false;
+      commissionReceipts.add(tx);previousCommissionTx=entry.txSeq;
+      replay = settleCommission(replay, entry.model, seq,entry.txSeq);
+      if (JSON.stringify(replay.cases.at(-1)) !== JSON.stringify(entry)) return false;
+      commissioned += entry.paidCents;
+      caseIdx++;
+      continue;
+    }
     let source: CaseSource;
     let title = false;
     if(Object.hasOwn(entry,'mergeTarget') && entry.kind!=='sport')return false;
@@ -445,7 +501,7 @@ export function validArchive(s: DeltaState): boolean {
   replay = recordSets(replay, seq, s.matchSeq, archiveTier(cleared), p.eligibility);
   applyPilotThrough(s.matchSeq);
   if (expected.size || cleared !== s.cleared || elite.styles + elite.mastery !== Math.min(ELITE_CASE_CAP, (completed?.styles ?? 0) + (completed?.mastery ?? 0)) ||
-      cash > s.athlete.economy.lifetimeEarnedCents || p.revision < s.matchSeq + p.cases.filter(c => c.kind !== 'earned').length ||
+      cash > s.athlete.economy.lifetimeEarnedCents || commissioned > ledger.lifetimeSpentCents-(ledger.incAuthority?.spentCents??0) || ledger.processedTxIds.some(id=>typeof id==='string'&&id.includes(':archive-commission:')&&!commissionReceipts.has(id)) || p.revision < s.matchSeq + p.cases.filter(c => c.kind !== 'earned').length ||
       replay.eligibleSets !== p.eligibleSets || replay.eligibility !== p.eligibility || replay.ppHalf !== p.ppHalf || replay.carryHalf !== p.carryHalf || JSON.stringify(replay.owned) !== JSON.stringify(p.owned) ||
       JSON.stringify(replay.dry) !== JSON.stringify(p.dry) || JSON.stringify(replay.focus) !== JSON.stringify(p.focus)) return false;
   const validLoadout = (loadout: ArchiveLoadout | undefined, owned: readonly ModelId[]) => Boolean(loadout &&

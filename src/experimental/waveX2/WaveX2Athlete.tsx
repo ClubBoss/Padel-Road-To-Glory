@@ -149,6 +149,7 @@ export function WaveX2Athlete({
   preferKitAxis,
   onBuyCase,
   onOpenPastSeriesCase,
+  onCommission,
   onTrainAxis,
   onToggleHomeProgram,
   onCancelHomeProgram,
@@ -188,6 +189,7 @@ export function WaveX2Athlete({
   preferKitAxis?: PrimaryAxisId;
   onConfirmKitFitting?: (fitting: KitFitting) => Promise<boolean>;
   onOpenPastSeriesCase?: OpenPastSeriesCase;
+  onCommission?: (id: ModelId, revision:number) => Promise<boolean> | void;
   onBuyCase: (request: ArchiveRequest, revision?:number) => Promise<boolean> | void;
   /** Slot to open first, e.g. the slot of an item just equipped from a reward. */
   focusSlot?: ArchiveSlot;
@@ -387,7 +389,7 @@ export function WaveX2Athlete({
       'В живом сете стороны назначаются автоматически. Выбор действует только в режиме «Быстрый результат».');
   const unavailableFocusMode = kit && truthUi && focusWhy === 'mode';
   const lastCase = archive?.cases.at(-1);
-  const lastBought = lastCase && lastCase.kind !== 'earned' && lastCase.seq === state.matchSeq ? lastCase : undefined;
+  const lastBought = lastCase && (lastCase.kind==='sport'||lastCase.kind==='focus') && lastCase.seq === state.matchSeq ? lastCase : undefined;
   const equippedId = equipped[slot];
   const alphaPresentation = clubhouse && typeof window !== 'undefined' && careerLifeEnabled(window.location);
   const [paidReveal, setPaidReveal] = useState<ReturnType<typeof paidChestRevealRequest>>();
@@ -844,6 +846,7 @@ export function WaveX2Athlete({
           {kit && <OutfitInsigniaShelf state={state} t={t} />}
           {kit && living && <CollectionPanel living reveal receiptTarget={receiptTarget} onReceiptTargetApplied={()=>setReceiptTarget(undefined)} recordedHistory={clubhouse} state={state} ru={ru} t={t} disabled={disabled} onEquip={onEquip}
             openPastSeriesCase={!gearReturn && clubhouse && convergence ? onOpenPastSeriesCase : undefined}
+            onCommission={!gearReturn && clubhouse && convergence ? onCommission : undefined}
             onFitCollection={!gearReturn && !gearMatch && clubhouse && convergence && !equipInFlight.current &&
               equipAttempt?.phase !== 'saving' ? onConfirmKitFitting : undefined}
             reviewSlot={gearMatch ? archiveModel(gearMatch.model).slot : undefined}

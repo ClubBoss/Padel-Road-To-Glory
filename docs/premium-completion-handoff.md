@@ -56,3 +56,59 @@ Open items for the Owner or SigmaDot, none changed here:
 - `review-saves.mts`
 
 Typecheck, static lint and the build pass. `dist` was removed.
+
+## Continuation: Peak Mastery payoff tried and rejected on evidence
+
+Elmar asked for substantial playable changes, so I built and tested a 3.0 payoff for Peak Mastery: each shown tier added 2% audience income. Nothing else changed. I measured it with 12 careers to 1000 sets: BASE_SEED+0..2, active and returning, Peak share 1 and .6.
+
+Result (`critical-path/premium-completion-ceadd3f5/peak-audience-compare.json`, compared with stage 4):
+- Home and Legacy Wing pace: identical at every checkpoint. Homes are gated by trainer levels, and Peak only starts after the stat cap.
+- Unspent Cash rises. Returning, share 1, at 1000 sets: $101k instead of $12k. Share .6: $227k instead of $193k.
+
+The payoff feeds the late Cash surplus, which is the one part of the economy already in excess, and it creates no progress. I did not commit it. The patch is kept as `peak-audience-rejected.patch`.
+
+**Conclusion for the economy:** in 3.0, Cash is not the late-career bottleneck. What is missing late is something worth buying. The levers that would fix that are:
+- a deterministic Cash-to-collection route;
+- Merge progress for worn gear.
+
+Both touch archive and equipment-power law. SigmaDot owns that law, and a proposal is with them. I have not changed either.
+
+## Commission: a deterministic Cash route into the collection (3.0 TEST)
+
+The coordinator authorised this as a reversible economy solution under Elmar's TEST-GO.
+
+**Original donor rule (not the isolated revised candidate)**:
+- Available after the Crown, in 3.0 only.
+- Any missing non-Legendary model of a reached tier can be bought for earned Cash: tier 1 $1,500, tier 2 $3,000, tier 3 $6,000, tier 4 $12,000.
+- There is no draw, no PP, no duplicate and no new currency. Legendaries stay case-only, behind the Legendary guarantee.
+- The purchase goes through `debitCash`, so it counts in lifetime spend. It is recorded as a `commission` archive entry, which `validArchive` replays: wrong price, Legendary, already owned, before the Crown or outside 3.0 all fail. Total commission spend is bounded by lifetime spend.
+- Dry counters, Merge copies and PP are untouched.
+
+**Where the player sees it:**
+- Gear collection: selecting a missing model shows "Commission for $X" with "No case, no chance: this exact model joins your collection".
+- Set view: shows the price and how many models are left.
+- Horizon: the collection goal adds "or commission a chosen model for $X".
+
+All of this is in EN and RU.
+
+**Evidence** (`commission-compare.json`): 24 careers to 1000 sets, BASE_SEED+0..2, active and returning, share 1 and .6, comparing collector cases with collector cases plus commissions. The harness commissions the cheapest missing model whenever Cash is at least twice its price.
+
+| At 1000 sets | Owned models (no commission → commission) | Unspent Cash |
+|---|---|---|
+| active, share .6 | 60 → 76 | $63k → $26k |
+| returning, share .6 | 59 → 75 | $190k → $132k |
+| returning, share 1 | 61 → 72 | $7k → $17k (no Legacy Wing) |
+| active, share 1 | 61 → 61 | no surplus, so no commissions |
+
+The trade-off is real. In this harness, money spent on commissions reduces the trainer budget, so the active share-.6 career ends one Home lower (7 → 6). It is the player's choice between Home and collection, and it is not forced.
+
+Tests: `bplus/commission.test.tsx`. Focused suite: 218 files and 1204 tests pass (`focused-tests-commission.log`). Typecheck, lint and build pass.
+
+**Still waiting on SigmaDot:** worn-gear Merge, which is equipment power.
+
+## SigmaDot integration: Cash Commission standalone TEST (not adoption)
+- Baseline be5f4087. Dedicated URL cashCommission1=1 within RPG3, separate _cash_commission_test_v1 DB and top-level/archive marker, incompatible with Duplicate Focus and Assisted Manual. Ordinary RPG3 unchanged.
+- Post-Crown reached missing non-Legendary model only. Common keeps $1.5k/$3k/$6k/$12k by tier; Rare twice and Epic four times. A model can be commissioned once; no PP, random draw, Cash receipt or duplicate/Merge progress. Existing chest numbering counts only actual chests; protection/dry/PP and fixed RNG inputs are preserved except the intended changed collection ownership.
+- Cash debit is linked to unique monotone archive transaction sequence and exact item/price. While still in the last-200 ledger ring, the corresponding transaction must exist; total costs cannot consume the durable trainer/wing spend. This is a deterministic consistency audit within the existing checksum trust boundary, not a cryptographic proof of all ancient spend.
+- One bounded returning BASE_SEED sensitivity (same 60% investment policy, revised rarity prices AND stable case numbering) at 300/600/1000 sets: 44/62/72 models, versus original collector 42/50/59 and original tier-only commission donor 56/74/75. At 1000 revised 23 direct acquisitions cost $244,500; Cash $92,822.53, Home7, 2 Legendaries, all three base axes 30. Original collector $190,187/Home8, old tier-only $132,044/Home8. No wings on these trajectories. Changes co-vary; not causal price-sensitive population estimates.
+- Recommendation: KEEP isolated for review, not default. Deterministic earned collection route remains valuable, but aggressive direct shopping competes with Home development and high rarity acquisition needs actual player feedback. No additional policy changes. See critical-path/cash-commission-be5f4087/sensitivity.json.

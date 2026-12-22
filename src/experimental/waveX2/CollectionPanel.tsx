@@ -4,7 +4,7 @@ import { masteryCopies } from '../bplus/equipmentMastery';
 import { useEffect, useId, useRef, useState } from 'react';
 import { archiveIdentityName, archiveModelName, archiveSeriesName, basicCollectionSlots } from '../bplus/ArchivePanels';
 import {
-  ARCHIVE_GRADES, ARCHIVE_MODELS, ARCHIVE_SLOTS, ARCHIVE_TIERS, archiveModel, archiveTier, type ArchiveCase, type ArchiveSlot, type ArchiveTier,
+  ARCHIVE_GRADES, ARCHIVE_MODELS, ARCHIVE_SLOTS, ARCHIVE_TIERS, archiveModel, archiveTier, commissionAllowed, commissionOptions, commissionPrice, type ArchiveCase, type ArchiveSlot, type ArchiveTier,
 } from '../bplus/archive';
 import { DELTA_AXES, type DeltaState } from '../w19/deltaEngine';
 import { GearDeltaLine } from './GearDecision';
@@ -25,6 +25,7 @@ import './collectionShelf.css';
 import { CollectionItemArt, CollectionItemIdentity, CollectionItemMastery } from './CollectionItemIdentity';
 import type { CollectionReceiptTarget } from './ReceiptCollectionPath';
 import { road7ExperienceEnabled } from '../road7Experience/road7Flag';
+import { formatCashCents } from '../../core/economy/ledger';
 
 type ModelId = Parameters<typeof archiveModel>[0];
 type Grade = typeof ARCHIVE_GRADES[number];
@@ -85,6 +86,7 @@ function collectionOrigin(state: DeltaState, id: ModelId, t: T, ru: boolean): st
 function collectionReceiptLabel(receipt: ArchiveCase, state: DeltaState, t: T, ru: boolean): string {
   if (receipt.kind === 'sport') return t('From a Sport case', 'Из спортивного кейса');
   if (receipt.kind === 'focus') return t('From a Focus case', 'Из целевого кейса');
+  if (receipt.kind === 'commission') return t('Commissioned with Cash', 'Заказано за деньги') + ' · ' + formatCashCents(receipt.paidCents);
   const source = receipt.milestone;
   if (source === 'milestone:first-win') return t('From your first-win case', 'Из кейса за первую победу');
   if (/^win:[0-3]:[12]$/.test(source)) return t('From a qualifying-win case', 'Из кейса за победу в отборе');
@@ -120,9 +122,11 @@ export function revealGearCollection(surface: HTMLElement | null, keyboard: bool
   if (keyboard) summary.focus({preventScroll:true});
 }
 
-export function CollectionPanel({ reveal = false, living = false, state, ru, t, disabled, onEquip, onSeeCases, onReviewOwned, openPastSeriesCase, onFitCollection, reviewSlot, initialOpen = false, initialView = 'slot', initialPicked, recordedHistory = false, receiptTarget, onReceiptTargetApplied }: {
+export function CollectionPanel({ reveal = false, living = false, state, ru, t, disabled, onEquip, onSeeCases, onReviewOwned, openPastSeriesCase, onCommission, onFitCollection, reviewSlot, initialOpen = false, initialView = 'slot', initialPicked, recordedHistory = false, receiptTarget, onReceiptTargetApplied }: {
   reveal?: boolean; living?: boolean; state: DeltaState; ru: boolean; t: T; disabled: boolean; onEquip: (id: ModelId) => void; onSeeCases?: () => void;
   openPastSeriesCase?: OpenPastSeriesCase;
+  /** RPG & Incremental 3.0 TEST: buy a chosen missing model for Cash after the Crown. */
+  onCommission?: (id: ModelId,revision:number) => Promise<boolean> | void;
   onFitCollection?: (fitting: KitFitting) => Promise<boolean>;
   onReviewOwned?: (id: ModelId, opener: HTMLButtonElement) => void;
   /** Keep an in-progress receipt handoff in its original equipment slot. */
@@ -260,6 +264,8 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
             onClick={event => onReviewOwned(alternative,event.currentTarget)}>
             {t('Compare owned option · 0 PP', 'Сравнить свой предмет · 0 PP')} · {archiveModelName(t,alternative)}
           </button>}
+          {onCommission && (st === 'missing' || st === 'past') && state.archive && commissionOptions(state).includes(picked) && <CommissionButton id={picked}
+            state={state} disabled={disabled} onCommission={onCommission} t={t} />}
           {living && st === 'missing' && onSeeCases && <button type="button" className="x2-btn is-small is-quiet"
             style={{minHeight:44}} data-testid="wx-col-see-cases" onClick={onSeeCases}>
             {t('See current cases', 'Смотреть текущие кейсы')}
@@ -328,6 +334,10 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
           {t(`Basic set · any rarity, Tier ${shownTier}: ${basic}/6`, `Базовый набор · любая редкость, уровень ${shownTier}: ${basic}/6`)}{basic === 6 ? ' ✓' : ''}
         </p>
         {state.archive?.incremental3V1 === 1 && shownTier <= current && <CollectionFacts state={state} tier={shownTier} t={t}/>}
+        {onCommission && shownTier <= current && commissionOptions(state, shownTier).length > 0 && <p className="x2-small" data-testid="wx-col-commission-facts">
+          {t(`Commission: choose a missing non-Legendary model here from ${formatCashCents(commissionPrice(commissionOptions(state,shownTier)[0]!))} of earned Cash (${commissionOptions(state, shownTier).length} left)`,
+            `Заказ: недостающая модель, кроме легендарных, от ${formatCashCents(commissionPrice(commissionOptions(state,shownTier)[0]!))} заработанных денег (осталось ${commissionOptions(state, shownTier).length})`)}
+        </p>}
         {living && openPastSeriesCase && shownTier < current && <PastSeriesCasePanel key={`${state.athlete.createdAtMs}:${shownTier}`}
           state={state} tier={shownTier} disabled={disabled} ru={ru} t={t} openCase={openPastSeriesCase}
           initialHandoff={caseHandoff?.quote.tier === shownTier ? caseHandoff : undefined}
@@ -464,7 +474,7 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
           ) : setGrid()}
           {inspect}
           {recordedHistory && living && state.archive && state.archive.cases.length > 0 && <details className="collection-case-history" data-testid="wx-collection-case-history">
-            <summary>{t('Recent case history', 'Недавняя история кейсов')}</summary>
+            <summary>{state.archive.cashCommissionV1===1?t('Recent collection acquisitions','Недавние пополнения коллекции'):t('Recent case history', 'Недавняя история кейсов')}</summary>
             {completedSets.length > 0 && <p data-testid="wx-collection-completed-sets">{t('Completed basic sets: ', 'Собраны базовые наборы: ')}{completedSets.map(series => archiveSeriesName(t, series)).join(', ')}</p>}
             <ul>
               {state.archive.cases.slice(-4).reverse().map((receipt, index) => <li key={index}>
@@ -483,4 +493,27 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
       )}
     </details>
   );
+}
+
+/** RPG & Incremental 3.0 TEST: one deterministic Cash purchase of the selected missing model. */
+function CommissionButton({ id, state, disabled, onCommission, t }: {
+  id: ModelId; state: DeltaState; disabled: boolean; onCommission: (id: ModelId,revision:number) => Promise<boolean> | void; t: T;
+}) {
+  const [busy, setBusy] = useState(false);
+  const price = commissionPrice(id), cash = state.athlete.economy.cashCents;
+  const affordable = commissionAllowed(state, id, state.archive!.revision);
+  return <span style={{ display: 'block' }}>
+    <button type="button" className="x2-btn is-small" style={{ minHeight: 44 }} data-testid="wx-col-commission" data-model={id}
+      disabled={disabled || busy || !affordable} onClick={() => {
+        setBusy(true);
+        void Promise.resolve(onCommission(id,state.archive!.revision)).finally(() => setBusy(false));
+      }}>
+      {busy ? t('Commissioning…', 'Заказываем…') : t(`Commission for ${formatCashCents(price)}`, `Заказать за ${formatCashCents(price)}`)}
+    </button>
+    <small className="x2-small" style={{ display: 'block' }}>
+      {affordable ? t(`No case, no chance: this exact model joins your collection. ${formatCashCents(cash - price)} left.`,
+        `Без кейса и случайности: именно эта модель попадёт в коллекцию. Останется ${formatCashCents(cash - price)}.`)
+        : t(`${formatCashCents(price - cash)} more Cash needed.`, `Нужно ещё ${formatCashCents(price - cash)}.`)}
+    </small>
+  </span>;
 }

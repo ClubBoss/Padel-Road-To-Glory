@@ -1,5 +1,5 @@
 import { nextCollectionAccomplishment } from '../bplus/collectionPlan';
-import { ARCHIVE_MODELS, archiveTier, LEGENDARY_GUARANTEE, legendaryDryCases } from '../bplus/archive';
+import { ARCHIVE_MODELS, archiveTier, commissionOptions, commissionPrice, LEGENDARY_GUARANTEE, legendaryDryCases } from '../bplus/archive';
 import { activeAlphaOutfitStyle, describeAlphaOutfitStyles } from '../bplus/alphaOutfits';
 import { famePermille, globalOrdinal, movePrice, price, tierCap } from '../incrementalV02/economy';
 import { HOME_NAMES, mult } from '../incrementalV02/IncHomePanel';
@@ -168,8 +168,10 @@ export function careerHorizon(state: DeltaState, rpg: RpgState | undefined, inc:
     goals.push({ id: `collection-${g.kind}-${g.tier}${g.kind === 'series' ? '-' + g.grade : ''}`, term: 'legacy', route: 'gear', have: g.have, need: g.need,
       title: g.kind === 'basic' ? [`Complete the tier ${g.tier} Basic collection (${g.have}/6)`, `Собрать базовую коллекцию уровня ${g.tier} (${g.have}/6)`]
         : [`Complete the tier ${g.tier} ${grade![0]} series (${g.have}/${g.need})`, `Собрать серию уровня ${g.tier}: ${grade![1]} (${g.have}/${g.need})`],
-      brings: [`tier ${g.tier} Sport case, ${p.price} PP: at least ${p.newChance}% a model you don't own · earned PP only`,
-        `спортивный кейс уровня ${g.tier}, ${p.price} PP: новая модель с шансом не меньше ${p.newChance}% · только заработанные PP`] });
+      brings: [`tier ${g.tier} Sport case, ${p.price} PP: at least ${p.newChance}% a model you don't own · earned PP only` +
+          (commissionOptions(state, g.tier).length ? ` · or commission a chosen eligible model from ${dollars(commissionPrice(commissionOptions(state,g.tier)[0]!))}` : ''),
+        `спортивный кейс уровня ${g.tier}, ${p.price} PP: новая модель с шансом не меньше ${p.newChance}% · только заработанные PP` +
+          (commissionOptions(state, g.tier).length ? ` · или заказать выбранную доступную модель от ${dollars(commissionPrice(commissionOptions(state,g.tier)[0]!))}` : '')] });
   }
 
   // Legacy (3.0 TEST): the Legendary guarantee at the highest case tier. Cases are bought with earned PP only.

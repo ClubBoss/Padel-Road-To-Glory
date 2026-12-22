@@ -86,7 +86,7 @@ function pilotCaseRewards(receipt: ArchiveCase, t: Translate) {
 export function ArchiveReceipt({ receipt, t, state, onKit }: { receipt: ArchiveCase; t: Translate; state?: DeltaState; onKit?: () => void }) {
   const stable = state?.archive?.mode === 'sport-stable';
   return <section className="padel-inset rounded-lg p-2 text-sm" data-testid="archive-receipt">
-    <h3 className="font-semibold">{receipt.kind === 'earned' ? t('Earned case', 'Заработанный кейс') :
+    <h3 className="font-semibold">{receipt.kind === 'commission' ? t('Cash commission','Заказ за деньги') : receipt.kind === 'earned' ? t('Earned case', 'Заработанный кейс') :
       receipt.kind === 'focus' ? t('Focus case', 'Целевой кейс') : t('Sport case', 'Спортивный кейс')} · {tierLabel(t, receipt.tier)}</h3>
     <ul>{receipt.draws.map((item, index) => <li key={index}>
       {archiveModelName(t, item.id, stable)} · {item.duplicate ? t('Duplicate', 'Дубликат') : t('Added to collection', 'Добавлено в коллекцию')}
@@ -97,7 +97,7 @@ export function ArchiveReceipt({ receipt, t, state, onKit }: { receipt: ArchiveC
       {item.protection === 'legendary' && ' · ' + t('Legendary guarantee', 'Гарантия легендарной вещи')}
       {stable && !item.duplicate && state && (() => { const d = modelDelta(state,item.id); return <p className="text-xs mt-1">{d.current===item.id ? t('Equipped','Экипировано') : d.upgrade ? t('Upgrade vs equipped: ','Улучшение к текущему: ') + t('P/A/C ','С/Л/К ') + d.values.map(signed).join(' / ') : t('Collection model · no sporting upgrade','Модель для коллекции · без спортивного улучшения')}</p>; })()}
     </li>)}</ul>
-    <p>{pilotCaseRewards(receipt, t) ?? <>{receipt.ppHalf > 0 ? '+' : ''}{receipt.ppHalf / 2} PP
+    <p>{receipt.kind==='commission'?t('Paid','Уплачено')+' '+formatCashCents(receipt.paidCents):pilotCaseRewards(receipt, t) ?? <>{receipt.ppHalf > 0 ? '+' : ''}{receipt.ppHalf / 2} PP
       {receipt.cashCents > 0 && ' · +' + formatCashCents(receipt.cashCents) + ' ' + t('for duplicates', 'за дубликаты')}</>}</p>
     {stable && onKit && receipt.draws.some(item=>!item.duplicate) && <button type="button" className={control+' mt-2'} onClick={onKit}>{t('Compare equipment','Сравнить экипировку')}</button>}
   </section>;
@@ -195,7 +195,7 @@ export function ArchiveShop({ state, action, active, t, experience, finalUx, art
   const revealRef = useRef<HTMLDivElement>(null);
   const observed = useRef(archive.cases.length);
   useLayoutEffect(() => {
-    const purchased = archive.cases.length > observed.current && archive.cases.at(-1)?.kind !== 'earned';
+    const purchased = archive.cases.length > observed.current && ['sport','focus'].includes(archive.cases.at(-1)?.kind??'');
     observed.current = archive.cases.length;
     if (experience && purchased && revealRef.current) {
       revealRef.current.focus({preventScroll:true});
@@ -203,7 +203,7 @@ export function ArchiveShop({ state, action, active, t, experience, finalUx, art
     }
   }, [archive.cases, experience]);
   let latest: ArchiveCase | undefined;
-  for (const entry of archive.cases) if (entry.kind !== 'earned') latest = entry;
+  for (const entry of archive.cases) if (entry.kind === 'sport'||entry.kind === 'focus') latest = entry;
   return <section className="padel-panel rounded-xl p-3 flex flex-col gap-3" data-testid="archive-shop">
     <h2 className="font-bold">{t('Equipment shop', 'Магазин экипировки')}{!finalUx&&' · B+'}</h2>
     {experience && latest && <div ref={revealRef} tabIndex={-1} className="scroll-mt-3">{isPremiumCareer(window.location.search)?<RewardStage receipt={latest} state={state} t={t}><ExperienceReceipt key={archive.cases.lastIndexOf(latest)} receipt={latest} state={state} action={action} active={active} t={t} finalUx={finalUx} artDirection={artDirection}/></RewardStage>:<ExperienceReceipt key={archive.cases.lastIndexOf(latest)} receipt={latest} state={state} action={action} active={active} t={t} finalUx={finalUx} artDirection={artDirection}/>}</div>}

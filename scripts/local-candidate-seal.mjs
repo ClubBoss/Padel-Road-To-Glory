@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 
-export const isLocalCandidateLaunchOption = option => /^(--port=\d{4,5}|--lang=(en|ru)|--a633-career|--closed-alpha|--flat-drive|--technique-mastery|--athlete-development|--long-athlete|--unified-closed-alpha|--unified-a633|--unified-premium-economy-test|--unified-premium-economy-challenger|--unified-rpg-incremental3|--unified-assisted-manual-test|--unified-duplicate-focus-test)$/.test(option);
+export const isLocalCandidateLaunchOption = option => /^(--port=\d{4,5}|--lang=(en|ru)|--a633-career|--closed-alpha|--flat-drive|--technique-mastery|--athlete-development|--long-athlete|--unified-closed-alpha|--unified-a633|--unified-premium-economy-test|--unified-premium-economy-challenger|--unified-rpg-incremental3|--unified-assisted-manual-test|--unified-duplicate-focus-test|--unified-cash-commission-test)$/.test(option);
 
 function readTree(dir, prefix='') {
   const files=[];

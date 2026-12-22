@@ -389,3 +389,16 @@ it('isolates the explicit duplicate focus TEST from every ordinary and incompati
   const broken=new URL(test);broken.searchParams.append(key,value);expect(enabled(broken)).toBe(false);
  }
 });
+
+it('isolates standalone Cash Commission TEST and rejects duplicate focus or other variants',async()=>{
+ const {cashCommissionEnabled}=await import('../src/experimental/athleteMastery9/techniqueMasteryFlag');
+ const flags={profile:'full',unifiedAlpha:true,economyPilot:true,incremental3:true,port:5951};
+ const base=localCareerUrl(flags),test=localCareerUrl({...flags,cashCommission:true});
+ const enabled=url=>cashCommissionEnabled(url.pathname,url.hostname,url.searchParams);
+ expect(enabled(base)).toBe(false);expect(enabled(test)).toBe(true);
+ expect(()=>localCareerUrl({...flags,duplicateFocus:true,cashCommission:true})).toThrow();
+ expect(()=>localCareerUrl({...flags,incremental3:false,cashCommission:true})).toThrow();
+ for(const key of ['duplicateFocus1','assistedManual1','premiumEconomyChallenger1','cashCommission1']){
+   const invalid=new URL(test);invalid.searchParams.append(key,'1');expect(enabled(invalid)).toBe(false);
+ }
+});

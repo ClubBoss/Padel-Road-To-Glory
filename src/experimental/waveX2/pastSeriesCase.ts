@@ -68,7 +68,7 @@ export function latestPastSeriesReceipt(state: DeltaState, tier: ArchiveTier) {
   const cases = state.archive?.cases;
   for (let i = (cases?.length ?? 0) - 1; i >= 0; i--) {
     const receipt = cases?.[i];
-    if (!receipt || receipt.kind === 'earned') continue;
+    if (!receipt || (receipt.kind === 'earned'||receipt.kind==='commission')) continue;
     return receipt.kind === 'sport' && receipt.tier === tier ? receipt : undefined;
   }
 }

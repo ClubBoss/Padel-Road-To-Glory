@@ -16,7 +16,8 @@ const features = ['world7', 'talent3', 'lifeB', 'gearFitting', 'sessionPace1'];
 const fullFeatures = ['living5', 'careerNotes4', 'universe4', 'partnership1', 'clubGoal1',
   'pastSeriesCase', 'trialSign1', 'clubSeries1', 'clubExhibition1', 'careerBuild1'];
 
-export function localCareerUrl({ port = 5197, lang = 'en', disable = [], profile = 'base', integrated = false, staminaCareer = false, careerMastery = false, a633Career = false, elementTraining = false, closedAlpha = false, equipmentMastery = false, outfitStyles = false, outfitPacing = false, flatDrive = false, techniqueMastery = false, athleteDevelopment = false, longAthlete = false, unifiedAlpha = false, unifiedA633 = false, economyPilot = false, economyChallenger = false, incremental3 = false, assistedManual = false, duplicateFocus = false } = {}) {
+export function localCareerUrl({ port = 5197, lang = 'en', disable = [], profile = 'base', integrated = false, staminaCareer = false, careerMastery = false, a633Career = false, elementTraining = false, closedAlpha = false, equipmentMastery = false, outfitStyles = false, outfitPacing = false, flatDrive = false, techniqueMastery = false, athleteDevelopment = false, longAthlete = false, unifiedAlpha = false, unifiedA633 = false, economyPilot = false, economyChallenger = false, incremental3 = false, assistedManual = false, duplicateFocus = false, cashCommission = false } = {}) {
+  if(cashCommission && (!incremental3 || duplicateFocus || assistedManual)) throw new Error('Cash Commission requires its own RPG3 TEST');
   if(duplicateFocus && (!incremental3 || assistedManual)) throw new Error('Duplicate Focus requires isolated RPG3 TEST');
   if (assistedManual && (!unifiedAlpha || unifiedA633 || economyPilot)) throw new Error('Assisted Manual Transition requires isolated ordinary Unified Closed Alpha only');
   if (economyPilot && (!unifiedAlpha || unifiedA633)) throw new Error('Economy pilot requires standard Unified Closed Alpha only');
@@ -80,6 +81,7 @@ export function localCareerUrl({ port = 5197, lang = 'en', disable = [], profile
   if (assistedManual) url.searchParams.set('assistedManual1','1');
   if (economyPilot) url.searchParams.set('premiumEconomyTest1','1');
   if (economyChallenger) url.searchParams.set('premiumEconomyChallenger1','1');
+  if(cashCommission) url.searchParams.set('cashCommission1','1');
   if(duplicateFocus) url.searchParams.set('duplicateFocus1','1');
   if (incremental3) url.searchParams.set('rpgIncremental3','1');
   if (unifiedA633) url.searchParams.set('unifiedA6331','1');
@@ -112,6 +114,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     else if (arg === '--stamina-career') options.staminaCareer = true;
     else if (arg === '--closed-alpha') options.closedAlpha = true;
     else if (arg === '--unified-premium-economy-test') options.economyPilot = options.unifiedAlpha = options.closedAlpha = options.staminaCareer = options.careerMastery = true;
+    else if (arg === '--unified-cash-commission-test') options.cashCommission = options.incremental3 = options.economyPilot = options.unifiedAlpha = options.closedAlpha = options.staminaCareer = options.careerMastery = true;
     else if (arg === '--unified-duplicate-focus-test') options.duplicateFocus = options.incremental3 = options.economyPilot = options.unifiedAlpha = options.closedAlpha = options.staminaCareer = options.careerMastery = true;
     else if (arg === '--unified-rpg-incremental3') options.incremental3 = options.economyPilot = options.unifiedAlpha = options.closedAlpha = options.staminaCareer = options.careerMastery = true;
     else if (arg === '--unified-premium-economy-challenger') options.economyChallenger = options.economyPilot = options.unifiedAlpha = options.closedAlpha = options.staminaCareer = options.careerMastery = true;
@@ -125,7 +128,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     }
     else throw new Error(`Unknown input: ${arg}`);
   }
-  if (options.closedAlpha && !explicitPort) options.port = options.duplicateFocus ? 5950 : options.assistedManual ? 5949 : options.incremental3 ? 5948 : options.economyChallenger ? 5945 : options.economyPilot ? 5943 : options.unifiedA633 ? 5941 : options.unifiedAlpha ? 5940 : options.longAthlete ? 5939 : options.athleteDevelopment ? 5938 : options.techniqueMastery ? 5937 : options.flatDrive ? 5936 : options.outfitPacing ? 5935 : options.outfitStyles ? 5934 : options.equipmentMastery ? 5933 : 5932;
+  if (options.closedAlpha && !explicitPort) options.port = options.cashCommission ? 5951 : options.duplicateFocus ? 5950 : options.assistedManual ? 5949 : options.incremental3 ? 5948 : options.economyChallenger ? 5945 : options.economyPilot ? 5943 : options.unifiedA633 ? 5941 : options.unifiedAlpha ? 5940 : options.longAthlete ? 5939 : options.athleteDevelopment ? 5938 : options.techniqueMastery ? 5937 : options.flatDrive ? 5936 : options.outfitPacing ? 5935 : options.outfitStyles ? 5934 : options.equipmentMastery ? 5933 : 5932;
   const url = localCareerUrl(options);
   if (options.staminaCareer && !preview) throw new Error('--stamina-career requires --preview');
   if (preview) {
@@ -144,7 +147,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   } else if (expectedHash !== undefined) {
     throw new Error('--html-sha256 is only valid with --preview');
   }
-  const storage = options.duplicateFocus ? 'Duplicate Focus TEST: independent RPG 3.0 career, no adoption.' : options.assistedManual ? 'Assisted Manual Transition TEST: isolated local career; ordinary profiles untouched.' : options.incremental3 ? 'RPG & Incremental 3.0 TEST: independent local career; current economy, pilot and challenger careers untouched.' : options.economyChallenger ? 'Premium Economy challenger TEST: independent local career; current economy and the pilot career untouched.' : options.economyPilot ? 'Premium Economy TEST: independent local career; current economy untouched.' : options.unifiedA633 ? 'Unified A633: isolated sporting challenger, separate from ordinary Unified Closed Alpha and all historical saves.' : options.unifiedAlpha ? 'Unified Closed Alpha: dedicated local save, legacy profiles untouched.' : options.longAthlete ? 'Isolated Long Athlete profile; no effect on other saves.' : options.athleteDevelopment
+  const storage = options.cashCommission ? 'Cash Commission TEST: independent RPG3 career; no adoption.' : options.duplicateFocus ? 'Duplicate Focus TEST: independent RPG 3.0 career, no adoption.' : options.assistedManual ? 'Assisted Manual Transition TEST: isolated local career; ordinary profiles untouched.' : options.incremental3 ? 'RPG & Incremental 3.0 TEST: independent local career; current economy, pilot and challenger careers untouched.' : options.economyChallenger ? 'Premium Economy challenger TEST: independent local career; current economy and the pilot career untouched.' : options.economyPilot ? 'Premium Economy TEST: independent local career; current economy untouched.' : options.unifiedA633 ? 'Unified A633: isolated sporting challenger, separate from ordinary Unified Closed Alpha and all historical saves.' : options.unifiedAlpha ? 'Unified Closed Alpha: dedicated local save, legacy profiles untouched.' : options.longAthlete ? 'Isolated Long Athlete profile; no effect on other saves.' : options.athleteDevelopment
     ? 'Isolated Athlete Development challenger: techniques plus earned training after level 8; fresh separate save, with no effect on other profiles.'
     : options.techniqueMastery
     ? 'Isolated Technique Mastery; fresh separate save, with no effect on other profiles.'
