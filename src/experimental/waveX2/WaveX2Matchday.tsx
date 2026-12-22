@@ -1,3 +1,4 @@
+import { RematchScouting, rematchScoutingRecord } from './RematchScouting';
 import { MatchdayTechniqueStrip } from '../athleteMastery9/AthleteSpecializationCard';
 import { careerLifeEnabled } from '../livingCareer8/lifeModel';
 import './closedAlphaVisual.css';
@@ -126,6 +127,7 @@ export function WaveX2Matchday({
   formation,
   livePairRpg,
   latestSetCredit,
+  lastLiveScouting,
   schoolPrepCue,
   clubGoalNote,
   clubGoalChoice,
@@ -182,6 +184,7 @@ export function WaveX2Matchday({
   formation?: {side?: 'left' | 'right'; select: (side: 'left' | 'right' | undefined) => void};
   livePairRpg?: RpgState;
   latestSetCredit?: string;
+  lastLiveScouting?: LiveMatchRecord;
   schoolPrepCue?: ReactNode;
   clubGoalNote?: string;
   clubGoalChoice?: { rival: string; select: () => void };
@@ -799,6 +802,11 @@ export function WaveX2Matchday({
           {tourPlanConsequence && <span data-testid="wx-tour-plan-consequence" className="x2-tour-plan-consequence"> {tourPlanConsequence}</span>}
           </>}
         </p>}
+        {integratedSporting && clubhouse && !draft && !invalid && !disabled && !pending && !isTitle && !arenaEvent && !tour &&
+          intent?.ordinaryName === rivalName && (live || crownLiveChoice) && (()=>{
+            const previous=rematchScoutingRecord(state,rivalName,lastLiveScouting,latestSetCredit);
+            return previous ? <RematchScouting key={previous.matchId} record={previous} plan={displayPlan} select={onSelectPlan} t={t} ru={ru}/> : null;
+          })()}
         {crownOpeningRead && !freshMatchup && <p className="x2-small">
           <strong>{t('In ordinary Live', 'На корте в обычном сете')}:</strong>{' '}
           <span data-testid="wx-live-matchup-read">{crownOpeningRead}</span>

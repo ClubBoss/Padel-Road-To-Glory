@@ -2597,6 +2597,7 @@ export function WaveX2CareerView({
             formation={courtSideEnabled ? {side: state.draft?.courtSideV1 ?? courtSide, select: selectMatchdaySide} : undefined}
             livePairRpg={courtSideEnabled ? convergence?.rpg : undefined}
             latestSetCredit={convergence?.rpg.earnedSets.at(-1)}
+            lastLiveScouting={!problemText && !onReopen && !modal && rewardInfo?.source==='live' && !rewardInfo.champion && !rewardInfo.arenaEvent ? liveRecord : undefined}
             safeDraftExit={safeDraftExit}
             canPauseAndLeave={clubhouseV2 && !onReopen && !problemText && !modal}
             focusDraftReturn={focusDraftReturn && !draftReturnCanceled.current && !modal && !onReopen}
