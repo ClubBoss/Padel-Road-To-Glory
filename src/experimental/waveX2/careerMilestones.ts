@@ -1,0 +1,121 @@
+import { ARCHIVE_GRADES, archiveModel } from '../bplus/archive';
+import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
+import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
+import { hasLongAthlete, remainingSp, type RpgState } from '../../lib/legacies/progression';
+import { HOME_NAMES } from '../incrementalV02/IncHomePanel';
+import type { IncState } from '../incrementalV02/state';
+import { cleanSweep } from '../livingWorld7/seasonModel';
+import { FRONTIERS } from '../w181/idleBattlerEngine';
+import { DELTA_ARENA_EVENTS, DELTA_TOUR_FORMATS, type DeltaArenaEvent, type DeltaState } from '../w19/deltaEngine';
+import { athleteRank, careerPhase, PARTNER_RANK_NAMES, partnerFirstName, PHASE_COPY, type CareerPhase } from './careerLegacy';
+import { ARENA_NAMES, venueName } from './waveX2Model';
+
+type Pair = readonly [en: string, ru: string];
+export type MilestoneArt =
+  | { kind: 'trophy'; club: number }
+  | { kind: 'medal'; event: DeltaArenaEvent }
+  | { kind: 'partner'; id: string };
+/** One earned moment of the career, read from persisted records. Recognition only: nothing is granted. */
+export type CareerMilestone = Readonly<{ id: string; title: Pair; detail?: Pair; art?: MilestoneArt }>;
+
+const GRADE = { rare: ['Rare', 'редкая'], epic: ['Epic', 'эпическая'], legendary: ['Legendary', 'легендарная'] } as const;
+const RU_NAME: Readonly<Record<string, string>> = { Mateo: 'Матео', Sofia: 'София', Lucas: 'Лукас' };
+const TOUR = { styles: ['Styles', 'стилей'], mastery: ['Mastery', 'мастерства'] } as const;
+
+/**
+ * Career milestones beyond win counters: firsts, titles, clean sweeps, rivalries led or cracked, partnerships,
+ * the Crown, Arena medals and mastery, title defences, tours, homes, rare gear and athlete rank. Ordered as a
+ * career is told, not as a timeline: the records keep totals, not dates.
+ */
+export function careerMilestones(state: DeltaState, rpg: RpgState | undefined, inc: IncState | undefined): CareerMilestone[] {
+  const list: CareerMilestone[] = [];
+  const club = (i: number): Pair => [venueName(FRONTIERS[i]!.name, false), venueName(FRONTIERS[i]!.name, true)];
+  if (state.wins > 0) list.push({ id: 'first-win', title: ['First set won', 'Первый выигранный сет'],
+    detail: [`${state.wins} won so far`, `выиграно всего: ${state.wins}`] });
+  FRONTIERS.forEach((_, i) => {
+    if (i < state.cleared) list.push({ id: `title-${i}`, title: [`${club(i)[0]} champion`, `Чемпион: ${club(i)[1]}`], art: { kind: 'trophy', club: i } });
+    if (i <= state.cleared && cleanSweep(state, i)) list.push({ id: `sweep-${i}`,
+      title: [`Clean sweep at ${club(i)[0]}`, `Чистая серия: ${club(i)[1]}`],
+      detail: ['every pair there beaten at least once', 'обыграна каждая пара клуба'] });
+  });
+  if (state.cleared >= FRONTIERS.length) list.push({ id: 'crown', title: ['The Crown', 'Корона'],
+    detail: ['all four club titles', 'все четыре титула клубов'] });
+
+  // Rivalries: at each club, the one you lead most clearly, and any long one you finally cracked.
+  const rivals = state.world?.rivals ?? {};
+  FRONTIERS.forEach((frontier, i) => {
+    const here = [...frontier.ordinaryRivals, frontier.champion].map(p => [p.name, rivals[p.name]] as const)
+      .filter((x): x is readonly [string, { played: number; won: number }] => Boolean(x[1]));
+    const led = here.filter(([, r]) => r.played >= 3 && r.won * 2 > r.played)
+      .sort((a, b) => (b[1].won * 2 - b[1].played) - (a[1].won * 2 - a[1].played) || b[1].played - a[1].played)[0];
+    if (led) {
+      const [name, r] = led;
+      list.push({ id: `lead-${name}`, title: [`Rivalry led: ${name}`, `Соперничество за вами: ${name}`],
+        detail: [`${r.won}–${r.played - r.won} in recorded sets · ${club(i)[0]}`, `${r.won}–${r.played - r.won} в записанных сетах · ${club(i)[1]}`] });
+    }
+    for (const [name, r] of here) if (r.won >= 1 && r.played - r.won >= 5 && r.won * 2 <= r.played)
+      list.push({ id: `crack-${name}`, title: [`Broke through against ${name}`, `Пробились против ${name}`],
+        detail: [`${r.won} won in ${r.played} sets against them`, `побед: ${r.won} из ${r.played} сетов против них`] });
+  });
+
+  // Partnerships that grew beyond a new duo, with the sets behind them.
+  for (const id of Object.keys(PARTNERS_CATALOG)) {
+    const history = state.athlete.story.pairHistory?.[id];
+    if (!history?.played) continue;
+    const rank = getPartnerGrowth(state.athlete, id).rank;
+    if (rank < 1) continue;
+    const name = partnerFirstName(id), names = PARTNER_RANK_NAMES[rank]!;
+    list.push({ id: `partner-${id}-${rank}`, title: [`${name} and you: ${names[0]}`, `Вы и ${RU_NAME[name] ?? name}: «${names[1]}»`],
+      detail: [`${history.played} sets together, ${history.wins} won`, `сетов вместе: ${history.played}, побед: ${history.wins}`], art: { kind: 'partner', id } });
+  }
+
+  for (const event of DELTA_ARENA_EVENTS) {
+    if (state.arenaMedals?.includes(event)) list.push({ id: `medal-${event}`, title: [`${ARENA_NAMES.en[event]} medal`, `Медаль: ${ARENA_NAMES.ru[event]}`],
+      art: { kind: 'medal', event } });
+    if (state.arenaMastery?.includes(event)) list.push({ id: `mastery-${event}`, title: [`${ARENA_NAMES.en[event]} mastered`, `Мастерство: ${ARENA_NAMES.ru[event]}`],
+      detail: ['the cup objective met', 'цель кубка выполнена'], art: { kind: 'medal', event } });
+  }
+  const defences = inc?.reputation?.repeatTitles ?? 0;
+  if (defences > 0) list.push({ id: 'defence', title: ['Title defended', 'Титул защищён'],
+    detail: [`${defences} title defence${defences === 1 ? '' : 's'}`, `защит титула: ${defences}`] });
+  for (const format of DELTA_TOUR_FORMATS) {
+    const done = state.tour?.completed[format] ?? 0, elite = state.tour?.eliteCompleted?.[format] ?? 0;
+    if (done > 0) list.push({ id: `tour-${format}`, title: [`${TOUR[format][0]} tour completed`, `Тур ${TOUR[format][1]} пройден`],
+      detail: [`${done} completed`, `пройдено: ${done}`] });
+    if (elite > 0) list.push({ id: `elite-${format}`, title: [`Elite ${TOUR[format][0]} tour won`, `Элитный тур ${TOUR[format][1]} выигран`],
+      detail: [`${elite} won`, `выиграно: ${elite}`] });
+  }
+
+  if (inc && inc.tier > 0) list.push({ id: `home-${inc.tier}`, title: [`Home: ${HOME_NAMES.en[inc.tier]}`, `Дом: ${HOME_NAMES.ru[inc.tier]}`],
+    detail: [`moved ${inc.tier} time${inc.tier === 1 ? '' : 's'} since the Borrowed Room`, `переездов со снятой комнаты: ${inc.tier}`] });
+  const grades = (state.archive?.owned ?? []).map(id => ARCHIVE_GRADES.indexOf(archiveModel(id).grade));
+  const best = grades.length ? ARCHIVE_GRADES[Math.max(...grades)] : undefined;
+  if (best && best !== 'common') list.push({ id: `gear-${best}`, title: [`${GRADE[best][0]} gear earned`, `Получена ${GRADE[best][1]} вещь`] });
+  const rank = athleteRank(rpg).current;
+  if (rank && rank.level > 1) list.push({ id: `rank-${rank.level}`, title: [`Rank: ${rank.name[0]}`, `Ранг: ${rank.name[1]}`],
+    detail: [`Athlete level ${rank.level}+`, `уровень атлета ${rank.level}+`] });
+  if (careerPhase(state, rpg) === 'legendary') list.push({ id: 'legend', title: ['Every development point earned', 'Все очки развития получены'] });
+  return list;
+}
+
+export type PathStage = Readonly<{ phase: CareerPhase; name: Pair; line: Pair; status: 'done' | 'current' | 'ahead' }>;
+const PHASES: readonly CareerPhase[] = ['early', 'intermediate', 'champion', 'legendary'];
+
+/**
+ * The four existing career phases as a path, with what the existing careerPhase rule needs for the next one.
+ * Nothing here unlocks a phase: phases follow titles, Arena medals and development points.
+ */
+export function careerPath(state: DeltaState, rpg: RpgState | undefined) {
+  const phase = careerPhase(state, rpg), at = PHASES.indexOf(phase);
+  const stages: PathStage[] = PHASES.map((p, i) => ({ phase: p, name: PHASE_COPY[p].name, line: PHASE_COPY[p].line,
+    status: i < at ? 'done' : i === at ? 'current' : 'ahead' }));
+  const medals = DELTA_ARENA_EVENTS.filter(event => state.arenaMedals?.includes(event)).length;
+  const left = rpg ? remainingSp(rpg) : undefined;
+  const next: Pair | undefined = phase === 'early' ? ['Next stage: win your first club title', 'Следующий этап: первый титул клуба']
+    : phase === 'intermediate' ? [`Next stage: the Crown, ${state.cleared}/${FRONTIERS.length} club titles`, `Следующий этап: Корона, титулов ${state.cleared}/${FRONTIERS.length}`]
+    : phase === 'champion' ? [
+      `Next stage: all three Arena medals (${medals}/3) and every development point${rpg && hasLongAthlete(rpg) && left !== undefined ? ` (${left} left)` : ''}`,
+      `Следующий этап: все три медали Арены (${medals}/3) и все очки развития${rpg && hasLongAthlete(rpg) && left !== undefined ? ` (осталось ${left})` : ''}`]
+    : undefined;
+  return { phase, stages, next };
+}

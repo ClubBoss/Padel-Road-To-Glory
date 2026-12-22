@@ -5,7 +5,7 @@ import type { DeltaState } from '../w19/deltaEngine';
 import { CareerHorizonCard, type HorizonRoutes } from './CareerHorizonCard';
 import { careerHorizon, type HorizonGoal } from './careerHorizonPlan';
 import { ReturnSummaryCard } from './ReturnSummaryCard';
-import { beginReturnSession, returnSnapshot, writeReturnSnapshot, type ReturnSummary } from './returnSummary';
+import { beginReturnSession, milestoneTitles, returnSnapshot, writeReturnSnapshot, type ReturnSummary } from './returnSummary';
 import { TrophyShelf } from './TrophyShelf';
 import type { T } from './waveX2Model';
 
@@ -27,7 +27,8 @@ export function useReturnSummary(enabled: boolean, state: DeltaState, rpg: RpgSt
     const at = now(), recent = begun.get(id);
     // A repeated initializer (React Strict Mode) must not swallow the summary it just computed.
     if (recent && at - recent.at < 5_000) return recent.summary;
-    const summary = beginReturnSession(store(), returnSnapshot(id, at, latest.current.state, latest.current.rpg, latest.current.inc));
+    const { state: cur, rpg: curRpg, inc: curInc } = latest.current;
+    const summary = beginReturnSession(store(), returnSnapshot(id, at, cur, curRpg, curInc), milestoneTitles(cur, curRpg, curInc));
     begun.set(id, { at, summary });
     return summary;
   };

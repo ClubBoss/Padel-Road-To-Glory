@@ -5,6 +5,11 @@ import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { athleteLevel, earnedSp, permanentRank, type RpgState } from '../../lib/legacies/progression';
 import type { IncState } from '../incrementalV02/state';
 import type { DeltaState } from '../w19/deltaEngine';
+import { careerMilestones } from './careerMilestones';
+
+/** Milestone titles by id, for the return line. */
+export const milestoneTitles = (state: DeltaState, rpg: RpgState | undefined, inc: IncState | undefined) =>
+  new Map(careerMilestones(state, rpg, inc).map(m => [m.id, m.title] as const));
 
 /**
  * Presentation memory only: what the player last saw of this career, kept in this browser. It never feeds
@@ -18,6 +23,8 @@ export type ReturnSnapshot = Readonly<{
   fans: number; owned: number; home: number;
   /** Selected partner and their growth rank (0–4). Optional: older snapshots simply show no partner line. */
   partner?: string; partnerRank?: number;
+  /** Earned career milestone ids. Optional: older snapshots simply show no milestone line. */
+  milestones?: readonly string[];
 }>;
 
 const RANK_AXES = ['power', 'agility', 'control', 'endurance'] as const;
@@ -32,7 +39,8 @@ export function returnSnapshot(id: string, at: number, state: DeltaState, rpg: R
     axes: AXES.map(axis => state.athlete.axes[axis]), ranks: rpg ? RANK_AXES.map(axis => permanentRank(rpg, axis)) : [],
     fans: inc?.fans ?? 0, owned: new Set(state.archive?.owned ?? []).size, home: inc?.tier ?? 0,
     ...(PARTNERS_CATALOG[state.athlete.selectedPartnerId]
-      ? { partner: state.athlete.selectedPartnerId, partnerRank: getPartnerGrowth(state.athlete, state.athlete.selectedPartnerId).rank } : {}) };
+      ? { partner: state.athlete.selectedPartnerId, partnerRank: getPartnerGrowth(state.athlete, state.athlete.selectedPartnerId).rank } : {}),
+    milestones: careerMilestones(state, rpg, inc).map(m => m.id) };
 }
 
 export function readReturnSnapshot(store: Pick<Storage, 'getItem'> | undefined, id: string, slot: ReturnSlot = 'seen'): ReturnSnapshot | undefined {
@@ -43,7 +51,8 @@ export function readReturnSnapshot(store: Pick<Storage, 'getItem'> | undefined, 
     return x && x.v === 1 && x.id === id && n(x.at) && n(x.sets) && n(x.wins) && n(x.cleared) && n(x.medals) && n(x.xp) &&
       n(x.level) && n(x.points) && n(x.fans) && n(x.owned) && n(x.home) && Array.isArray(x.axes) && x.axes.every(n) &&
       Array.isArray(x.ranks) && x.ranks.every(n) &&
-      (x.partner === undefined || typeof x.partner === 'string') && (x.partnerRank === undefined || (n(x.partnerRank) && x.partnerRank <= 4)) ? x : undefined;
+      (x.partner === undefined || typeof x.partner === 'string') &&
+      (x.milestones === undefined || (Array.isArray(x.milestones) && x.milestones.every(m => typeof m === 'string'))) && (x.partnerRank === undefined || (n(x.partnerRank) && x.partnerRank <= 4)) ? x : undefined;
   } catch { return undefined; }
 }
 
@@ -55,8 +64,19 @@ export type ReturnLine = Readonly<{ id: string; en: string; ru: string }>;
 const AXIS_NAME = { power: ['Power', 'Сила'], agility: ['Agility', 'Ловкость'], control: ['Control', 'Контроль'], endurance: ['Endurance', 'Выносливость'] } as const;
 
 /** Truthful differences between an earlier snapshot and the saved career now, biggest milestones first. */
-export function returnLines(prev: ReturnSnapshot, now: ReturnSnapshot): ReturnLine[] {
+export function returnLines(prev: ReturnSnapshot, now: ReturnSnapshot, titles?: ReadonlyMap<string, readonly [string, string]>): ReturnLine[] {
   const lines: ReturnLine[] = [];
+  // A milestone earned since then leads: it is the career moment, the counters below are its detail.
+  if (prev.milestones && now.milestones && titles) {
+    const before = new Set(prev.milestones);
+    const fresh = now.milestones.filter(id => !before.has(id) && titles.has(id) && !id.startsWith('rank-') && !id.startsWith('home-'));
+    if (fresh.length) {
+      const named = fresh.slice(0, 2).map(id => titles.get(id)!);
+      const more = fresh.length - named.length;
+      lines.push({ id: 'milestones', en: `New milestone: ${named.map(x => x[0]).join(' · ')}${more ? ` · +${more} more` : ''}`,
+        ru: `Новая веха: ${named.map(x => x[1]).join(' · ')}${more ? ` · ещё ${more}` : ''}` });
+    }
+  }
   const sets = now.sets - prev.sets, wins = now.wins - prev.wins;
   if (now.cleared > prev.cleared) lines.push({ id: 'titles', en: `+${now.cleared - prev.cleared} club title${now.cleared - prev.cleared === 1 ? '' : 's'}`,
     ru: `+${now.cleared - prev.cleared} титул клуба` });
@@ -97,11 +117,12 @@ export type ReturnSummary = Readonly<{ awayMs: number; lines: ReturnLine[] }>;
  * Start a new session after a long absence: report everything since the previous session began, then
  * remember the career as it stands now. Within RETURN_AWAY_MS nothing is reported or rewritten.
  */
-export function beginReturnSession(store: Pick<Storage, 'getItem' | 'setItem'> | undefined, snap: ReturnSnapshot): ReturnSummary | undefined {
+export function beginReturnSession(store: Pick<Storage, 'getItem' | 'setItem'> | undefined, snap: ReturnSnapshot,
+  titles?: ReadonlyMap<string, readonly [string, string]>): ReturnSummary | undefined {
   const seen = readReturnSnapshot(store, snap.id, 'seen');
   if (seen && snap.at - seen.at < RETURN_AWAY_MS) return undefined;
   const since = readReturnSnapshot(store, snap.id, 'session') ?? seen;
   writeReturnSnapshot(store, snap, 'session');
   writeReturnSnapshot(store, snap, 'seen');
-  return seen && since ? { awayMs: snap.at - seen.at, lines: returnLines(since, snap) } : undefined;
+  return seen && since ? { awayMs: snap.at - seen.at, lines: returnLines(since, snap, titles) } : undefined;
 }

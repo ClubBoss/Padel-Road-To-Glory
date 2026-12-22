@@ -13,6 +13,7 @@ import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { DELTA_ARENA_EVENTS, type DeltaState } from '../w19/deltaEngine';
 import { venueName, type T } from './waveX2Model';
 import { athleteRank, careerPhase, careerStory, PHASE_COPY } from './careerLegacy';
+import { CareerPath } from './CareerPath';
 
 const CUP = { glass: ['Glass Cup', 'Стеклянный кубок'], overhead: ['Overhead Cup', 'Кубок смэша'], precision: ['Precision Cup', 'Кубок точности'] } as const;
 const GRADE = { common: ['Common', 'Обычная'], rare: ['Rare', 'Редкая'], epic: ['Epic', 'Эпическая'], legendary: ['Legendary', 'Легендарная'] } as const;
@@ -73,6 +74,7 @@ export function TrophyShelf({ state, rpg, inc, t, ru }: { state: DeltaState; rpg
         <small className="x2-small">{l(CUP[m.event])}{m.mastered ? ' ★' : ''}</small>
       </li>)}
     </ul>}
+    <CareerPath state={state} rpg={rpg} inc={inc} t={t} ru={ru} />
     {inc && <p className="x2-small" style={{ margin: 0 }} data-testid="trophy-reputation">
       {t(`Reputation: ${inc.fans} fans · fame ${mult(famePermille(configOf(inc), uniqueMilestones(state)))} · sponsor ${formatCashCents(sponsorCentsH(state))}/h · audience ${formatCashCents(audienceCentsH(inc))}/h`,
         `Репутация: фанатов ${inc.fans} · известность ${mult(famePermille(configOf(inc), uniqueMilestones(state)))} · спонсор ${formatCashCents(sponsorCentsH(state))}/ч · аудитория ${formatCashCents(audienceCentsH(inc))}/ч`)}

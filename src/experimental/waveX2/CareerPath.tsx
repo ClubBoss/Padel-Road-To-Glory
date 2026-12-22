@@ -1,0 +1,53 @@
+import { Check, Medal, Star, Trophy } from 'lucide-react';
+import { useMemo } from 'react';
+import type { RpgState } from '../../lib/legacies/progression';
+import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
+import { DUET_CUP_MEDALS } from '../duetVisualExcellence/careerArt';
+import type { IncState } from '../incrementalV02/state';
+import { road7ExperienceEnabled } from '../road7Experience/road7Flag';
+import { visualWorldClubTrophy } from '../visualWorld/visualWorldAssets';
+import { resolvePartnerPortrait } from '../waveX/waveXAssets';
+import type { DeltaState } from '../w19/deltaEngine';
+import { careerMilestones, careerPath, type CareerMilestone } from './careerMilestones';
+import type { T } from './waveX2Model';
+import './careerPath.css';
+
+function MilestoneArt({ milestone, art }: { milestone: CareerMilestone; art: boolean }) {
+  const a = milestone.art, size = 28;
+  const icon = a?.kind === 'medal' ? <Medal size={16} color="var(--x2-gold)" aria-hidden="true" />
+    : a?.kind === 'trophy' ? <Trophy size={16} color="var(--x2-gold)" aria-hidden="true" /> : <Star size={14} aria-hidden="true" />;
+  const src = !art || !a ? undefined : a.kind === 'trophy' ? visualWorldClubTrophy(a.club) : a.kind === 'medal' ? DUET_CUP_MEDALS[a.event] : resolvePartnerPortrait(a.id);
+  return <span className="cp-art" aria-hidden="true">
+    {src ? <CareerArtImg src={src} alt="" width={size} height={size} decoding="async" fallback={icon} /> : icon}
+  </span>;
+}
+
+/**
+ * The career as a path: the four existing phases, what the next one needs, and every milestone already earned.
+ * Read-only recognition on Home; it grants, unlocks and schedules nothing.
+ */
+export function CareerPath({ state, rpg, inc, t, ru }: { state: DeltaState; rpg?: RpgState; inc?: IncState; t: T; ru: boolean }) {
+  const path = useMemo(() => careerPath(state, rpg), [state, rpg]);
+  const milestones = useMemo(() => careerMilestones(state, rpg, inc), [state, rpg, inc]);
+  const l = (pair: readonly [string, string]) => ru ? pair[1] : pair[0];
+  const art = road7ExperienceEnabled();
+  return <div className="cp" data-testid="career-path" data-phase={path.phase}>
+    <ol className="cp-stages" aria-label={t('Career path', 'Путь карьеры')}>
+      {path.stages.map(stage => <li key={stage.phase} className="cp-stage" data-status={stage.status} data-testid={`career-path-${stage.phase}`}
+        aria-current={stage.status === 'current' ? 'step' : undefined}>
+        <span className="cp-dot" aria-hidden="true">{stage.status === 'done' ? <Check size={12} /> : null}</span>
+        <small>{l(stage.name)}</small>
+      </li>)}
+    </ol>
+    {path.next && <p className="x2-small cp-next" data-testid="career-path-next">{l(path.next)}</p>}
+    {milestones.length > 0 && <details className="x2-details" data-testid="career-milestones">
+      <summary className="x2-small cp-summary">{t(`Career milestones · ${milestones.length} earned`, `Вехи карьеры · получено: ${milestones.length}`)}</summary>
+      <ul className="cp-list">
+        {milestones.map(m => <li key={m.id} data-testid={`milestone-${m.id}`}>
+          <MilestoneArt milestone={m} art={art} />
+          <span><b>{l(m.title)}</b>{m.detail && <small className="x2-small"> · {l(m.detail)}</small>}</span>
+        </li>)}
+      </ul>
+    </details>}
+  </div>;
+}
