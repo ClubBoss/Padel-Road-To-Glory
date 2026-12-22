@@ -529,8 +529,13 @@ export class PracticePoint {
     if (isA633Lab(racketVersion) &&
         ((scenario !== 'glass' && scenario !== 'prep_attack') || serve || clubRivalReply || opponentPolicy || stamina))
       throw new Error('A633 supports unscored glass and overhead rehearsals only');
+    // A633 combined practice can use only the two existing unscored rehearsal
+    // feeds. The career recorder independently admits served points only.
+    const combinedWarmup = racketVersion === RACKET_D23_STAMINA_A633_TECHNIQUES &&
+      (scenario === 'glass' || scenario === 'prep_attack') && !serve && receiver === 'near';
+    const ordinaryServe = scenario === 'serve' && Boolean(serve);
     if (isTechniqueCareer(racketVersion) &&
-        (scenario !== 'serve' || !serve || !stamina || !opponentPolicy || clubRivalReply ||
+        ((!ordinaryServe && !combinedWarmup) || !stamina || !opponentPolicy || clubRivalReply ||
          !validTechniqueLoadoutV1(builds.alex?.techniqueLoadoutV1) ||
          !matchesLegacyTechniqueBindings(builds.alex?.progression,builds.alex.techniqueLoadoutV1)))
       throw new Error('Ordinary techniques need a bound hero loadout, served point, Unified Stamina and frozen opponents');
@@ -547,7 +552,7 @@ export class PracticePoint {
         throw new Error('Flat Drive needs a bound hero pilot setup');
     }
     if (isA633Career(racketVersion) &&
-        (scenario !== 'serve' || !serve || !stamina || !opponentPolicy || clubRivalReply))
+        ((!ordinaryServe && !combinedWarmup) || !stamina || !opponentPolicy || clubRivalReply))
       throw new Error('A633 career needs a served point with Unified Stamina and a frozen opponent policy');
     if (racketVersion === RACKET_D23_RIVAL_PLACEMENT_V1 || racketVersion === RACKET_D23_RIVAL_PROFILES_V1 || racketVersion === RACKET_D23_RPG_V2 || racketVersion === RACKET_D23_RPG_V3 || racketVersion === RACKET_D23_RPG_V4 || v5Features(racketVersion) || (racketVersion === RACKET_D23_RPG_V1 && opponentPolicy !== undefined)) {
       const frozen = readOpponentPolicyV1(opponentPolicy);

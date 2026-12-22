@@ -910,8 +910,8 @@ export function WaveX2Matchday({
             onClick={event=>{warmupOpener.current=event.currentTarget;setWarmupSession(sportingKey);}}>
             {t('Practice with my current build','Тренировка с текущей сборкой')}
           </button>
-          <p className="x2-small">{t('Standard return with your worn gear, earned skills and current plan. Try Manual preparation or let Auto show your equipped techniques. No rewards or changes to your career.',
-            'Стандартный приём подачи с вашей экипировкой, навыками и планом. Попробуйте ручную подготовку или Авто с оснащёнными приёмами. Без наград и изменений карьеры.')}</p>
+          <p className="x2-small">{t('Return of serve, back glass and high ball with your worn gear, earned skills and current plan. Try Manual preparation or let Auto show your equipped techniques. No rewards or changes to your career.',
+            'Приём подачи, отскок от стекла и высокий мяч с вашей экипировкой, навыками и планом. Попробуйте ручную подготовку или Авто с оснащёнными приёмами. Без наград и изменений карьеры.')}</p>
           {warmupSession===sportingKey && <OwnWarmupDialog loaded={sporting} locale={lang} close={closeWarmup}
             notice={t('Practice point with the selected pair setup. Full starting stamina; no pending one-set boost, career credit or rewards.',
              'Тренировочное очко с выбранной парой. Полная стартовая выносливость; без разовой подготовки, очков карьеры и наград.')} />}

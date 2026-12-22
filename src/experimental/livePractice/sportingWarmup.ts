@@ -8,7 +8,7 @@ import type { LoadedSetup } from './careerSetup';
 import { d23RivalPolicyForOrdinaryLive } from './d23RivalAdapter';
 import { INTEGRATED_RPG_V5 } from './heroMasteryV1';
 import { CONVERGENCE_SCALE, executionForSetup, setupBuilds, validStaminaCareerSetup } from './sportingSetup';
-import { PracticePoint, RACKET_D23_STAMINA_A633_TECHNIQUES, type PracticeEvent } from './simulation';
+import { PracticePoint, RACKET_D23_STAMINA_A633_TECHNIQUES, type PracticeEvent, type Scenario } from './simulation';
 import { fullStamina } from './unifiedStamina';
 import { partnerWarmupServe } from './partnerWarmup';
 
@@ -41,10 +41,11 @@ export function sportingWarmup(state:DeltaState,rpg:RpgState,target:Target,plan:
 }
 
 /** Existing standard practice serve + actual projected pair, no set recorder. */
-export function sportingWarmupPoint(load:LoadedSetup):PracticePoint {
+export function sportingWarmupPoint(load:LoadedSetup,choice:Scenario='reach'):PracticePoint {
   if (!load.sportingWarmup || executionForSetup(load.setup,CONVERGENCE_SCALE)!==RACKET_D23_STAMINA_A633_TECHNIQUES)
     throw new Error('Sporting warm-up requires validated combined setup');
-  return new PracticePoint('serve',16,load.setup.styles,load.builds,'near',partnerWarmupServe('return',load.setup.courtSideV1),
+  const feed=choice==='glass'?'glass':choice==='coverage'?'prep_attack':'serve';
+  return new PracticePoint(feed,16,load.setup.styles,load.builds,'near',feed==='serve'?partnerWarmupServe('return',load.setup.courtSideV1):undefined,
     RACKET_D23_STAMINA_A633_TECHNIQUES,undefined,load.setup.opponentPolicyV1,fullStamina());
 }
 

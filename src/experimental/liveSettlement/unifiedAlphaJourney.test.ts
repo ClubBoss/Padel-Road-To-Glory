@@ -13,7 +13,7 @@ import { CandidateCareer,type CandidateAction } from './candidateCareer';
 import { CANDIDATE_SLOT,encodeCandidate } from './candidateSave';
 import { outfitStyleLiveBonus,preparedLiveSetup } from './deltaAdapter';
 import { sportingWarmup,sportingWarmupPoint,sportingWarmupSummary } from '../livePractice/sportingWarmup';
-import { replayPoint } from '../livePractice/simulation';
+import { replayPoint, PracticePoint, RACKET_D23_STAMINA_TECHNIQUES } from '../livePractice/simulation';
 import { LiveMatchRecorder,verifyLiveRecord } from './record';
 
 const now=1796800400000;
@@ -51,6 +51,28 @@ it('only admits the dedicated profile to its own fresh row',async()=>{
   while(!point.result && point.tick<2400)point.step(null);
   expect(point.result).toBeDefined();
   expect(replayPoint(point.replayData()).events).toEqual(point.events);
+  // The two existing authored feeds, not rerolled serves, preserve the exact
+  // earned build. A non-serve can never be admitted to a career recorder.
+  const glass=sportingWarmupPoint(pristine,'glass'), high=sportingWarmupPoint(pristine,'coverage');
+  expect([glass.scenario,high.scenario]).toEqual(['glass','prep_attack']);
+  for(const fed of [glass,high]){
+    expect(fed.builds).toEqual(point.builds);
+    expect(fed.racketVersion).toBe(point.racketVersion);
+    expect(fed.opponentPolicyV1).toEqual(point.opponentPolicyV1);
+    expect(fed.serve).toBeUndefined();
+    while(!fed.result&&fed.tick<2400)fed.step(null);
+    expect(fed.result).toBeDefined();
+    expect(replayPoint(fed.replayData()).events).toEqual(fed.events);
+    expect(()=>new LiveMatchRecorder(pristine.setup,CONVERGENCE_SCALE).complete(fed)).toThrow('point was not created');
+  }
+  // Existing overhead feed yields an observable legal Alex shot at this exact fresh build.
+  const first=high.events.findIndex(e=>e.kind==='stroke'&&e.actor==='alex');
+  expect(first).toBeGreaterThanOrEqual(0);
+  expect(high.events.slice(first+1).some(e=>e.kind==='surface'&&e.team==='far'&&e.surface==='floor'||e.kind==='stroke'&&(e.actor==='mia'||e.actor==='leo'))).toBe(true);
+  expect(()=>new PracticePoint('glass',16,pristine.setup.styles,pristine.builds,'near',undefined,
+    RACKET_D23_STAMINA_TECHNIQUES,undefined,point.opponentPolicyV1,point.unifiedStaminaV1)).toThrow();
+  expect(()=>new PracticePoint('coverage',16,pristine.setup.styles,pristine.builds,'near',undefined,
+    point.racketVersion,undefined,point.opponentPolicyV1,point.unifiedStaminaV1)).toThrow();
   expect((await combinedStore.read(CANDIDATE_SLOT))!.payload).toBe(combined.row.payload);
   expect(sportingWarmup(combined.save.delta,combined.save.rpg!,{...target,champion:true},'balanced')).toBeUndefined();
   expect(sportingWarmup(combined.save.delta,combined.save.rpg!,{...target,ordinaryName:'fake'},'balanced')).toBeUndefined();
