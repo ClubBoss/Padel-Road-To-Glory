@@ -26,13 +26,13 @@ export function WorldCard({ t, you }: { t: T; you: string }) {
     <p className="x2-eyebrow" style={{ margin: 0 }}>{t('Simulated world ranking · TEST', 'Симуляция мирового рейтинга · TEST')}</p>
     <h3 style={{ margin: '2px 0 0' }}>{w?.rank ? t(`World No. ${w.rank}`, `${w.rank}-е место в мире`) : t('Unranked', 'Без рейтинга')}
       <span className="x2-small"> · {t(...TIER_NAMES[here])}{w?.record.bestRank ? t(` · best No. ${w.record.bestRank}`, ` · лучшее: ${w.record.bestRank}`) : ''}</span></h3>
-    <p className="x2-small" data-testid="long-term-world-goal" style={{ margin: '4px 0' }}><strong>{t('Next', 'Дальше')}</strong> · {worldGoal(w, t)}</p>
+    <p className="x2-small" data-testid="long-term-world-goal" style={{ margin: '4px 0' }}><strong>{t('Next', 'Дальше')}</strong> · {worldGoal(w, t, Boolean(lt.durableWorld))}</p>
     {last && <p className="x2-small" data-testid="long-term-world-week" style={{ margin: '4px 0' }}>
       {t('Simulated last week', 'Симуляция прошлой недели')} · {eventName(t, last.name, last.tier)}: {last.won ? t('champions', 'победа в турнире') : t(...STAGES[last.stage]!)}
       {last.beatenBy ? t(`, lost to ${last.beatenBy}`, `, поражение от ${last.beatenBy}`) : ''}
-      {' · '}{t(`this week ${lt.weekSets}/${WEEK_SETS} ordinary sets`, `эта неделя: ${lt.weekSets}/${WEEK_SETS} обычных сетов`)}
+      {' · '}{lt.durableWorld?t(`this week ${lt.weekSets}/${WEEK_SETS} ordinary sets`, `эта неделя: ${lt.weekSets}/${WEEK_SETS} обычных сетов`):t(`this week ${lt.weekSets}/${WEEK_SETS} sets`, `эта неделя: ${lt.weekSets}/${WEEK_SETS} сетов`)}
     </p>}
-    {!last && <p className="x2-small" style={{ margin: '4px 0' }}>{t(`First world week after ${WEEK_SETS} ordinary sets · ${lt.weekSets}/${WEEK_SETS}`, `Первая неделя мира через ${WEEK_SETS} обычных сетов · ${lt.weekSets}/${WEEK_SETS}`)}</p>}
+    {!last && <p className="x2-small" style={{ margin: '4px 0' }}>{lt.durableWorld?t(`First world week after ${WEEK_SETS} ordinary sets · ${lt.weekSets}/${WEEK_SETS}`, `Первая неделя мира через ${WEEK_SETS} обычных сетов · ${lt.weekSets}/${WEEK_SETS}`):t(`First world week after ${WEEK_SETS} sets · ${lt.weekSets}/${WEEK_SETS}`, `Первая неделя мира через ${WEEK_SETS} сетов · ${lt.weekSets}/${WEEK_SETS}`)}</p>}
     {w && <details data-testid="long-term-world-details">
       <summary className="x2-small">{t(`Season ${w.season} · week ${w.seasonWeek}/${SEASON_WEEKS}`, `Сезон ${w.season} · неделя ${w.seasonWeek}/${SEASON_WEEKS}`)}
         {w.seasonRank ? t(` · ${ordinal(w.seasonRank)} in the season`, ` · ${w.seasonRank}-е место в сезоне`) : ''}</summary>

@@ -16,8 +16,8 @@ const CUTOFF: Record<'club' | 'open' | 'regional' | 'national', [number, EventTi
 export const eventName = (t: T, name: string, tier: EventTier) => tier === 'major' ? t(...(MAJOR_NAMES[name as typeof MAJORS[number]] ?? [name, name])) : t(...TIER_NAMES[tier]);
 
 /** The one next worthwhile world goal, in the player's words. Never a task; the world moves on either way. */
-export function worldGoal(w: WorldState | undefined, t: T): string {
-  if (!w || w.rank === null) return t('Play on: each five ordinary final-club sets is a world week in the Club League.', 'Играйте дальше: каждые пять обычных сетов последнего клуба — неделя мира в Клубной лиге.');
+export function worldGoal(w: WorldState | undefined, t: T, durable=true): string {
+  if (!w || w.rank === null) return durable?t('Play on: each five ordinary final-club sets is a world week in the Club League.', 'Играйте дальше: каждые пять обычных сетов последнего клуба — неделя мира в Клубной лиге.'):t('Play on: each five sets is a world week in the Club League.', 'Играйте дальше: каждые пять сетов — неделя мира в Клубной лиге.');
   const here = circuit(w.rank);
   if (here !== 'tour') {
     const [cut, next] = CUTOFF[here];

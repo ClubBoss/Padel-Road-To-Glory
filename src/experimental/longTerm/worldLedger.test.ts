@@ -14,8 +14,8 @@ import { simulateWorld } from './worldAscent';
 
 const base={integratedRpgV1:true,integratedDepthPilot:true,staminaCareer:true,crownMastery:true,equipmentMastery:true,outfitStyles:true,outfitPacing:true,
  techniqueMastery:true,athleteDevelopment:3 as const,clubRevisit:true,economyPilot:true,incremental3:true,a633Career:2 as const,premiumJourney:3 as const,controlJourney:true};
-const make=(a:MemoryAuthority,longTerm=true)=>new CandidateCareer(a,true,true,incExtension('phase2-200',2,'rpg3'),true,false,{...base,visionLongTerm:longTerm});
-const project=(save:CandidateSave)=>({...save,clubRevisitV1:1 as const,premiumJourneyV1:3 as const,unifiedA633V1:2 as const,premiumControlJourneyV1:1 as const,visionLongTermV1:1 as const});
+const make=(a:MemoryAuthority,longTerm=true)=>new CandidateCareer(a,true,true,incExtension('phase2-200',2,'rpg3'),true,false,{...base,visionLongTerm:longTerm?3 as const:false});
+const project=(save:CandidateSave)=>({...save,clubRevisitV1:1 as const,premiumJourneyV1:3 as const,unifiedA633V1:2 as const,premiumControlJourneyV1:1 as const,visionLongTermV1:3 as const});
 
 it('starts a durable world only from a genuine Crown transition, credits actual ordinary Live outcomes atomically, and preserves old profiles',async()=>{
  const fresh=await make(new MemoryAuthority()).open(BASE_SEED);
@@ -36,6 +36,8 @@ it('starts a durable world only from a genuine Crown transition, credits actual 
  expect(durable.delta).toBe(crowned.delta);expect(durable.rpg).toBe(crowned.rpg);
  expect(validWorldJournal(durable,true)).toBe(true);
  expect(validWorldJournal(durable,false)).toBe(false);
+ expect(validWorldJournal({...durable,visionLongTermV1:1},true)).toBe(false);
+ expect(validWorldJournal({...durable,visionLongTermV1:2},true)).toBe(false);
  // Existing legitimate Quick results remain genuine canonical settlements. Protected matches must not advance the week.
  let quick=durable,observedOrdinary=0,excluded=0;
  for(const next of afterCrown) {

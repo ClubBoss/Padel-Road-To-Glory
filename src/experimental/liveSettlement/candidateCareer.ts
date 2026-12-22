@@ -556,7 +556,7 @@ export class CandidateCareer {
     if (action.type === 'apply-point-plan' && !this.allowPointPlans) return { status: 'rejected' };
     // Durable world observations originate only in the stored CAS payload, not a mutable caller snapshot.
     let before = snapshot.save;
-    if(this.outcomes.visionLongTerm) {
+    if(this.outcomes.visionLongTerm===3) {
       try { before=this.decodeRow(snapshot.row).save; } catch { return {status:'rejected'}; }
     }
     const ext = this.extension;
@@ -575,7 +575,7 @@ export class CandidateCareer {
     try {
       const proof = this.strictLive && action.type === 'checkpoint' ? this.verifyCheckpoint(snapshot, action) : undefined;
       if (proof === null) return { status: 'rejected' };
-      if(this.outcomes.visionLongTerm)save=reconcileWorldJournal(before,save);
+      if(this.outcomes.visionLongTerm===3)save=reconcileWorldJournal(before,save);
       const payload = encodeCandidate(save);
       if (!rawBindsClubRevisit(payload,Boolean(this.outcomes.clubRevisit),this.outcomes.premiumJourney??false,Boolean(this.outcomes.specializationRebuild),Boolean(this.outcomes.masteryJourney),Boolean(this.outcomes.controlJourney),this.outcomes.visionLongTerm??false)||!rawBindsEconomyPilot(payload,this.economyPilot,this.outcomes.duplicateFocus,this.outcomes.cashCommission,this.outcomes.equipmentJourney)) return {status:'rejected'};
       // Preserve historical rejection semantics for forbidden overlapping terminal
@@ -681,7 +681,7 @@ export class CandidateCareer {
         const prepared = disciplines && mastered.crownMastery
           ? {...mastered,crownMastery:{...mastered.crownMastery,disciplines}} : mastered;
         const reconciled=this.extension ? this.extension.reconcile(prepared) : prepared;
-        const payload=encodeCandidate(this.outcomes.visionLongTerm?reconcileWorldJournal(save,reconciled):reconciled);
+        const payload=encodeCandidate(this.outcomes.visionLongTerm===3?reconcileWorldJournal(save,reconciled):reconciled);
         if (!rawBindsEconomyPilot(payload,this.economyPilot,this.outcomes.duplicateFocus,this.outcomes.cashCommission,this.outcomes.equipmentJourney)) throw new Error('Economy profile binding failed');
         return { payload };
       },
