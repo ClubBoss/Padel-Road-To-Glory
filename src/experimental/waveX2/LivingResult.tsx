@@ -788,7 +788,7 @@ export function LivingResult({
     <div className={canAllocate && showTraining ? "living-result-secondary has-three" : "living-result-secondary"}
       data-testid={firstLossTrainingChoice ? "result-first-loss-choices" : undefined}>
       {(quickTrainingFirst || firstLossTrainingChoice) && trainAction}
-      {canAllocate && <button type="button" className={quickTrainingFirst ? 'x2-btn is-quiet' : 'x2-btn'}
+      {canAllocate && !(newPoint && unifiedAlphaVisualWorldEnabled()) && <button type="button" className={quickTrainingFirst ? 'x2-btn is-quiet' : 'x2-btn'}
         data-testid="result-development" aria-describedby={savedWinHint ? "result-banked-win-development" : undefined} disabled={busy} onClick={onDevelopment}>
         {savedWinAllocation ? t('Use saved development points', 'Вложить сохранённые очки')
           : quickTrainingFirst ? t('Live development', 'Развитие для Live') :
@@ -943,6 +943,13 @@ export function LivingResult({
             </div>}
           </div>
 
+          {newPoint && unifiedAlphaVisualWorldEnabled() && <section className="living-result-earned-development" data-testid="result-new-point">
+            <span className="living-result-point-emblem" aria-hidden="true"><Award size={26} /></span>
+            <div><strong>{t('New development point earned', 'Заработано очко развития')}</strong>
+              <small>{t('Keep growing your permanent athlete build.', 'Продолжайте развивать специализацию атлета.')}</small></div>
+            {canAllocate && <button type="button" className="x2-btn" disabled={busy} onClick={onDevelopment}
+              data-testid="result-development">{t('Use earned point', 'Вложить очко')}</button>}
+          </section>}
           {!prioritizeFirstWinGear && titleProgressCard}
           {arenaCupProgress && !recapNext && <p className="living-result-note" data-testid="result-arena-cup-progress">{arenaCupProgress}</p>}
           {tourScorecard && <section className="living-result-title-progress" data-testid="result-tour-scorecard"
@@ -1030,7 +1037,7 @@ export function LivingResult({
           {prioritizeFirstWinGear && titleProgressCard}
           {problemText && <p role="alert" className="living-result-note">{problemText}</p>}
           {equipFailed && <p role="alert" className="living-result-note">{t('Could not equip. Try again or keep playing.', 'Не удалось надеть. Повторите или продолжите игру.')}</p>}
-          {newPoint && <p className="living-result-note" data-testid="result-new-point">{t('New development point earned', 'Заработано очко развития')}</p>}
+          {newPoint && !unifiedAlphaVisualWorldEnabled() && <p className="living-result-note" data-testid="result-new-point">{t('New development point earned', 'Заработано очко развития')}</p>}
           {(firstGearId || showPayoffBeforeReview) && courtReview}
           {crownCupAvailable && !recapNext && <p className="living-result-note" data-testid="result-crown-cup">
             {t('Legacies Cup is available in Career.', 'Кубок наследия доступен в карьере.')}

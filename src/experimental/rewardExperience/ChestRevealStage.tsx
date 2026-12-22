@@ -79,6 +79,7 @@ function ReceiptStage({ receipt, archive, title, fresh, t, compact, externalSkip
     const outcome = masteryDuplicateOutcome(archive, receipt, draw.id);
     return outcome ? [{ draw, outcome }] : [];
   });
+  const visualPrize = unifiedAlphaVisualWorldEnabled() && receipt.draws.length === 1;
   const hasPromotion = movements.some(({ outcome }) => outcome.kind === 'promoted');
   const hasNewItem = receipt.draws.some(draw => !draw.duplicate);
   const phase = motion && !finished ? 'anticipation' : 'revealed';
@@ -96,6 +97,7 @@ function ReceiptStage({ receipt, archive, title, fresh, t, compact, externalSkip
       className={`rx-chest-stage is-${grade}${compact ? ' is-compact' : ''}${phase === 'revealed' ? ' is-revealed' : ' is-opening'}${motion ? '' : ' is-static'}`}
       data-testid="rx-chest-stage"
       data-chest-grade={grade}
+      data-prize-spotlight={visualPrize || undefined}
       data-chest-phase={phase}
       data-chest-fresh={fresh ? 'yes' : 'no'}
       aria-label={title}
@@ -182,10 +184,12 @@ function ReceiptStage({ receipt, archive, title, fresh, t, compact, externalSkip
         )}
       </header>
 
+      {/* Existing receipt is the sole financial summary and its actions never wait.
+          The spotlight uses the actual illustrated receipt row, never a second prize. */}
+      {visualPrize ? <div className="rx-chest-contents rx-prize-spotlight">{children}</div> : null}
       {movements.map(({ draw }) => <MergeOutcomeVisual key={draw.id} archive={archive} receipt={receipt}
         id={draw.id} duplicate={draw.duplicate} t={t} />)}
-      {/* Existing receipt remains the sole financial summary and its actions never wait. */}
-      <div className="rx-chest-contents">{children}</div>
+      {!visualPrize && <div className="rx-chest-contents">{children}</div>}
     </section>
   );
 }

@@ -1,4 +1,7 @@
-import { Trophy } from 'lucide-react';
+import { Trophy, X } from 'lucide-react';
+import { useRef } from 'react';
+import { EarnedTrophyCase } from '../visualWorld/EarnedTrophyCase';
+import { unifiedAlphaVisualWorldEnabled } from '../visualWorld/visualWorldAssets';
 import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
 import { duetMatchdayBackdrop } from '../duetVisualExcellence/matchdayArt';
 import './closedAlphaWorld.css';
@@ -30,18 +33,26 @@ export function RoomTrophyShelf({
   ru: boolean;
   t: T;
 }) {
+  const cabinet = useRef<HTMLDialogElement>(null);
   const clearedClubs = FRONTIERS.slice(0, Math.max(0, Math.min(state.cleared, DUET_CLUB_EMBLEMS.length)));
   const earnedCups = DELTA_ARENA_EVENTS.filter(ev => state.arenaMedals?.includes(ev));
   if (clearedClubs.length === 0 && earnedCups.length === 0) return null;
 
   const lang = ru ? 'ru' : 'en';
+  const interactive = unifiedAlphaVisualWorldEnabled();
+  const total = clearedClubs.length + earnedCups.length;
   return (
     <div
-      className="mw2-room-trophy-shelf"
+      className={`mw2-room-trophy-shelf${interactive ? " is-interactive" : ""}`}
       data-testid="mw2-room-trophy-shelf"
       role="group"
       aria-label={t('Earned trophies and medals', 'Завоёванные трофеи и медали')}
     >
+      {interactive && <button type="button" className="mw2-cabinet-open" data-testid="mw2-trophy-cabinet-open"
+        aria-label={t(`View ${total} earned trophies and medals`, `Трофеи и медали: ${total}`)}
+        onClick={() => cabinet.current?.showModal()}>
+        <Trophy size={16} aria-hidden="true" /><strong>{total}</strong>
+      </button>}
       {clearedClubs.map(club => (
         <span
           key={club.index}
@@ -76,6 +87,16 @@ export function RoomTrophyShelf({
           />
         </span>
       ))}
+      {interactive && <dialog ref={cabinet} className="mw2-trophy-cabinet"
+        aria-label={t('Your trophy cabinet', 'Ваши трофеи')} data-testid="mw2-trophy-cabinet">
+        <header>
+          <div><p>{t('Career collection', 'Коллекция карьеры')}</p>
+            <h2>{t('Your trophy cabinet', 'Ваши трофеи')}</h2></div>
+          <button type="button" aria-label={t('Close trophy cabinet', 'Закрыть трофеи')}
+            onClick={() => cabinet.current?.close()}><X size={18} aria-hidden="true" /></button>
+        </header>
+        <EarnedTrophyCase state={state} ru={ru} t={t} />
+      </dialog>}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { localCareerUrl } from '../../../scripts/local-career-profile.mjs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, expect, it, vi } from 'vitest';
 import { archivePurchaseAllowed, buyArchiveCase, freshArchive, initEquipmentMastery, type ArchiveCase, type ArchiveProgress } from '../bplus/archive';
@@ -75,4 +76,19 @@ it('never labels a historic compensated duplicate as Merge and never retroactive
   expect(stage(cases[11]!,archive,false)).toContain('No additional sporting power');
   const plain=renderToStaticMarkup(<ChestRevealStage enabled={false} receipt={old} ru={false} t={t} title="Disabled"><button>Original</button></ChestRevealStage>);
   expect(plain).toBe('<button>Original</button>');
+});
+
+it('promotes the actual single receipt to a visual prize, not a copied payout or guessed level', () => {
+  const cases=[purchased,{...repeated}, {...repeated}, {...repeated}];
+  const archive:ArchiveProgress={...freshArchive('sport-stable'),equipmentMastery:1,cases,owned:[id]};
+  vi.stubGlobal('window',{location:localCareerUrl({profile:'full',unifiedAlpha:true}),matchMedia:()=>({matches:false})});
+  const promoted=stage(cases[3]!,archive,false);
+  expect(promoted).toContain('data-prize-spotlight="true"');
+  expect(promoted.match(/data-model="1:shoes:common"/g)).toHaveLength(1);
+  expect(promoted.match(/Guaranteed chest Cash/g)).toHaveLength(1);
+  expect(promoted).toContain('4% → +7%');
+  expect(promoted).toContain('data-current="true">III');
+  expect(promoted).toContain('<button>Next</button>');
+  expect(promoted).not.toContain('rx-chest-skip');
+  expect(stage(cases[2]!,archive,false)).not.toContain('rx-merge-level-track');
 });

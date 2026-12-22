@@ -1099,3 +1099,34 @@
   max-width: 100%;
   box-sizing: border-box;
 }
+
+/* The actual single draw is the visual protagonist, while the item action,
+ * payouts and native receipt remain immediately usable. */
+.rx-chest-stage[data-prize-spotlight] .rx-prize-spotlight .x2-unlock {
+  display: grid;
+  grid-template-columns: minmax(72px,96px) minmax(0,1fr);
+  align-items: center; gap: 10px; padding: 8px;
+  border-radius: 12px; min-width: 0;
+  background: radial-gradient(ellipse at 20% 45%,var(--rx-chest-glow),transparent 70%),#142128;
+  border: 1px solid color-mix(in srgb,var(--rx-chest-accent) 40%,transparent);
+}
+.rx-chest-stage[data-prize-spotlight] .rx-prize-spotlight .alpha-item-frame {
+  inline-size: clamp(72px,24vw,94px);
+  block-size: clamp(72px,24vw,94px);
+}
+.rx-chest-stage[data-prize-spotlight] .rx-prize-spotlight .alpha-item-icon > :is(img,svg) {
+  width: 100%; height: 100%; object-fit: contain;
+}
+.rx-chest-stage[data-prize-spotlight] .rx-prize-spotlight .x2-unlock > :is(button,.living-result-gear-actions) {
+  grid-column: 1/-1; width: 100%; max-width: 100%; min-height: 44px;
+}
+.rx-merge-level-track { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 5px; margin-top: 6px; }
+.rx-merge-level-track span { text-align: center; font-size: 11px; padding: 4px 1px; border-radius: 5px; background: #101a1e; color: #a9b8b9; }
+.rx-merge-level-track [data-achieved=true] { color: #f9e6b2; background: #ac894145; }
+.rx-merge-level-track [data-current=true] { background: #e7bc6d; color: #202018; font-weight: 800; }
+.rx-chest-stage .rx-chest-skip { min-height: 44px; }
+/* Historic or skipped prizes must not carry looping celebration. */
+.rx-chest-stage[data-chest-fresh=no] .r7-chest-halo,
+.rx-chest-stage[data-chest-fresh=no] .rx-merge-strip,
+.rx-chest-stage.is-static .rx-merge-strip { animation: none !important; }
+.rx-chest-stage[data-chest-fresh=yes] :is(.r7-chest-halo,.rx-merge-strip.is-promoted) { animation-iteration-count: 1 !important; }

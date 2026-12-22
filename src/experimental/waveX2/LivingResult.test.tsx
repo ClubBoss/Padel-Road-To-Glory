@@ -1178,3 +1178,20 @@ it('detects hidden rewards or gear below the Result fold and clears near bottom'
   expect(hasResultOverflowBelow({ scrollHeight: 520, clientHeight: 320, scrollTop: 185 })).toBe(false);
   expect(hasResultOverflowBelow({ scrollHeight: 326, clientHeight: 320, scrollTop: 0 })).toBe(false);
 });
+
+it('gives a genuinely earned development point one immediate action on the unified result, not on a non-award', () => {
+  const url=localCareerUrl({profile:'full',unifiedAlpha:true});
+  vi.stubGlobal('window',{location:url});
+  try {
+    const state=createArchiveCareer(1000,'sport-stable');
+    const render=(newPoint:boolean,available:boolean)=>renderToStaticMarkup(<LivingResult {...actions} clubhouse state={state}
+      reward={loss} newPoint={newPoint} canSpendDevelopmentPoint={available}
+      onDevelopment={noOp} preserveLossTraining />);
+    const html=render(true,true);
+    expect(html.match(/data-testid="result-development"/g)).toHaveLength(1);
+    expect(html).toContain('living-result-earned-development');
+    expect(html.indexOf('data-testid="result-development"')).toBeLessThan(html.indexOf('data-testid="wx-reward-rematch"'));
+    expect(render(true,false)).not.toContain('data-testid="result-development"');
+    expect(render(false,true)).not.toContain('living-result-earned-development');
+  } finally {vi.unstubAllGlobals();}
+});

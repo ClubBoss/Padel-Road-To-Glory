@@ -90,3 +90,30 @@
   height: 60px;
   object-fit: cover;
 }
+
+/* A real, optional keepsake cabinet. The native dialog leaves the room and
+ * Play action intact; only already earned honours appear inside. */
+.mw2-room-trophy-shelf.is-interactive { padding: 0 5px 0 0; pointer-events: auto; }
+.mw2-cabinet-open {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  min-height: 44px; min-width: 44px; border: 0; border-radius: 9px;
+  background: #392e1e; color: #ffe7a6; cursor: pointer;
+}
+.mw2-trophy-cabinet {
+  position: fixed; inset: 0; margin: auto; width: min(92vw, 420px);
+  max-height: 82dvh; overflow-y: auto; box-sizing: border-box; padding: 16px;
+  color: #f7f0e3; background: linear-gradient(145deg,#263d3c,#14252b);
+  border: 1px solid #bfa26a; border-radius: 17px; box-shadow: 0 20px 60px #0009;
+}
+.mw2-trophy-cabinet::backdrop { background: #07131bd9; }
+.mw2-trophy-cabinet header { display: flex; align-items: start; justify-content: space-between; gap: 8px; }
+.mw2-trophy-cabinet header p { color: #e1bd78; text-transform: uppercase; font-size: 11px; margin: 0 0 3px; }
+.mw2-trophy-cabinet h2 { font-size: 19px; margin: 0 0 14px; }
+.mw2-trophy-cabinet header button {
+  min-height: 44px; min-width: 44px; display: grid; place-items: center; flex: none;
+  border: 1px solid #f3e6c950; background: #1b3035; color: #fff; border-radius: 10px;
+}
+.mw2-trophy-cabinet .vw-trophy-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
+.mw2-trophy-cabinet .vw-trophy-tile { padding: 9px 6px; min-width: 0; }
+.mw2-trophy-cabinet .vw-trophy-art { width: 88px; height: 88px; max-width: 100%; object-fit: contain; image-rendering: pixelated; }
+.mw2-cabinet-open:focus-visible,.mw2-trophy-cabinet button:focus-visible { outline: 2px solid #f8e281; outline-offset: 2px; }

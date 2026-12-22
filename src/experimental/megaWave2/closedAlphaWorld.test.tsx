@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { LivingStoryJournal } from '../livingStory/LivingStory';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { LivingCareerLadder } from '../waveX2/LivingCareerHeader';
+import { localCareerUrl } from '../../../scripts/local-career-profile.mjs';
 import { RoomTrophyShelf } from './ClosedAlphaWorld';
 
 const fresh = () => createArchiveCareer(1797000000000, 'sport-stable');
@@ -56,4 +57,23 @@ describe('Closed Alpha club visuals', () => {
     expect(render(true, 'Inez & Dani')).not.toContain('living-story-open-matchday');
     expect(render(false, 'Mia & Leo')).not.toContain('mw2-journal-venue');
   });
+});
+
+it('opens the local unified trophy cabinet only for genuinely earned trophies using the existing case', () => {
+  const location = localCareerUrl({profile:'full',unifiedAlpha:true});
+  vi.stubGlobal('window', {location});
+  try {
+    const ru = true;
+    const local = (en:string,russian:string)=>ru?russian:en;
+    const render = (cleared:number)=>renderToStaticMarkup(<RoomTrophyShelf state={{...fresh(),cleared,titles:cleared}} t={local} ru={ru} />);
+    expect(render(0)).toBe('');
+    const html=render(1);
+    expect(html).toContain('data-testid="mw2-trophy-cabinet-open"');
+    expect(html).toContain('data-testid="mw2-trophy-cabinet"');
+    expect(html).toContain('data-testid="vw-trophy-club-0"');
+    expect(html).toContain('trophy-club-0.webp');
+    expect(html).not.toContain('data-testid="vw-trophy-club-1"');
+    expect(html).not.toContain('data-testid="vw-trophy-cup-');
+    expect(html).toContain('Закрыть трофеи');
+  } finally {vi.unstubAllGlobals();}
 });

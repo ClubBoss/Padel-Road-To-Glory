@@ -502,3 +502,12 @@
     to { opacity: 0; transform: translateY(-5px); }
   }
 }
+.living-result-earned-development {
+  display: grid; grid-template-columns: 42px minmax(0,1fr); align-items: center;
+  gap: 8px; padding: 9px; border: 1px solid #c8e47c77; border-radius: 12px;
+  background: radial-gradient(ellipse at 0 0,#adc55738,transparent 70%),#1b2b27;
+}
+.living-result-point-emblem { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; color: #e8fba2; background: #394929; }
+.living-result-earned-development strong,.living-result-earned-development small { display: block; overflow-wrap: anywhere; }
+.living-result-earned-development small { color: #c6d9bb; font-size: 11px; }
+.living-result-earned-development button { grid-column: 1/-1; min-height: 44px; }
