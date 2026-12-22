@@ -6,7 +6,7 @@ export { worldEvidence } from './worldLedger';
 import { teamRating } from './playerRating';
 import { recordWorld, simulateWorld, WEEK_SETS, type WorldJournal, type WorldState } from './worldAscent';
 
-export type LongTermView = Readonly<{ active: true; durableWorld?:true; world?: WorldState; worldUnavailable?: true; rating: number; crowned: boolean; weekSets: number; effort?: Readonly<Record<string, number>> }>;
+export type LongTermView = Readonly<{ active: true; durableWorld?:true; rankedCompetition?:true; world?: WorldState; worldUnavailable?: true; rating: number; crowned: boolean; weekSets: number; effort?: Readonly<Record<string, number>> }>;
 const Ctx = createContext<LongTermView | undefined>(undefined);
 export const LongTermProvider = Ctx.Provider;
 export const useLongTerm = () => useContext(Ctx);
@@ -29,6 +29,6 @@ export function useLongTermWorld(enabled: boolean, db: string, save: CandidateSa
   const journal=enabled&&durable?save?.worldJournalV1:legacy;
   const world=useMemo(()=>journal&&journal.weeks.length?simulateWorld(journal):undefined,[journal]);
   const weekSets=durable?(save?.worldJournalV1?.ordinary.length??0)%WEEK_SETS:legacy&&d?(d.matchSeq-legacy.startSeq)%WEEK_SETS:0;
-  return enabled?{active:true,...(durable?{durableWorld:true as const}:{}),rating,...(inc?.bonusEffort?{effort:inc.bonusEffort}:{}),crowned,
+  return enabled?{active:true,...(save?.visionLongTermV1===5?{rankedCompetition:true as const}:{}),...(durable?{durableWorld:true as const}:{}),rating,...(inc?.bonusEffort?{effort:inc.bonusEffort}:{}),crowned,
     ...(crowned&&!journal?{worldUnavailable:true as const}:{}),weekSets,...(world?{world}:{})}:undefined;
 }

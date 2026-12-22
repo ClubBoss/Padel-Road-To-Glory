@@ -1,5 +1,6 @@
 import { LONG_TERM_DB_SUFFIX, LONG_TERM_FLAG, longTermEnabled } from "../longTerm/flag";
 import { LongTermProvider, useLongTermWorld } from "../longTerm/context";
+import { rankedWorldView, rankedRoster } from "../longTerm/rankedWorld";
 import { INCREMENTAL3_DB_SUFFIX, INCREMENTAL3_FLAG, ECONOMY_CHALLENGER_DB_SUFFIX, ECONOMY_CHALLENGER_FLAG, ECONOMY_PILOT_FLAG, LEGACY_ECONOMY_PILOT_FLAG, ECONOMY_PILOT_DB_SUFFIX } from "../economyPilot/profileMarker";
 import { cashCommissionEnabled, CASH_COMMISSION_FLAG, CASH_COMMISSION_DB_SUFFIX, duplicateFocusEnabled, DUPLICATE_FOCUS_FLAG, DUPLICATE_FOCUS_DB_SUFFIX, assistedManualTransitionEnabled, ASSISTED_MANUAL_FLAG, ASSISTED_MANUAL_DB_SUFFIX, economyProfileEnabled, techniqueMasteryEnabled, TECHNIQUE_MASTERY_DB_SUFFIX, unifiedAlphaEnabled, CLUB_REVISIT_FLAG, CLUB_REVISIT_DB_SUFFIX, PREMIUM_JOURNEY_FLAG, PREMIUM_JOURNEY_DB_SUFFIX, EQUIPMENT_JOURNEY_FLAG, EQUIPMENT_JOURNEY_DB_SUFFIX, UNIFIED_A633_FLAG, UNIFIED_A633_V2_FLAG, UNIFIED_A633_V2_DB_SUFFIX, UNIFIED_ALPHA_FLAG, UNIFIED_ALPHA_DB_SUFFIX } from '../athleteMastery9/techniqueMasteryFlag';
 import { longAthleteEnabled, LONG_ATHLETE_DB_SUFFIX, athleteDevelopmentEnabled, ATHLETE_DEVELOPMENT_DB_SUFFIX, ATHLETE_DEVELOPMENT_FLAG } from '../athleteMastery9/athleteDevelopmentFlag';
@@ -38,7 +39,7 @@ import { isExperienceQuickWins, isPremiumExperience, isMaximumCompletion, isGran
 import { cupPresentationCarry, cupReturnToCareer } from '../convergenceCup/presentationCarry';
 import { withPinnedRelease } from '../offlineRoute';
 import { cupEntryBlock } from '../convergenceCup/legaciesCup';
-import { CandidateCareer, type CandidateAction, type CandidateSnapshot } from './candidateCareer';
+import { CandidateCareer, canStartRankedWorld, canCancelRankedWorld, type CandidateAction, type CandidateSnapshot } from './candidateCareer';
 import { settledLiveChangeover, verifiedFirstGlassLesson, verifiedLivePpBlock, verifiedRearGlassSetback } from './candidateSave';
 import { preparedLiveSetup } from './deltaAdapter';
 import { samePreparedCourt } from './currentCourt';
@@ -819,6 +820,15 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
         clubRevisitEnabled={clubRevisit}
         combinedSportingWarmup={save.premiumJourneyV1===3?3:save.premiumJourneyV1===2}
         specializationRebuild={(specializationRebuild||visionLongTerm)?{blocked:Boolean(save.delta.draft||save.reservation!==null||save.interrupted||save.delta.tour?.active||save.delta.trialPartner||save.delta.sportResearch||save.crownSeries?.active||save.earth||save.delta.training||save.delta.development?.home||save.delta.development?.coach)}:undefined}
+        rankedCompetition={visionLongTerm===5&&state.cleared>=FRONTIERS.length?{
+          view:rankedWorldView(save.rankedWorldV1,save.identity),
+          canStart:canStartRankedWorld(save),canAbandon:canCancelRankedWorld(save),
+          resume:Boolean(state.draft?.rankedEventV1),recoveryPending:Boolean(state.draft?.rankedEventV1&&finished),
+          activeLegs:(save.rankedWorldV1?.active?.legs??[]).map(leg=>({rival:rankedRoster().find(p=>p.id===leg.rivalId)?.name??leg.rivalId,gamesFor:leg.gamesFor,gamesAgainst:leg.gamesAgainst,won:leg.won})),
+          start:()=>change({type:'ranked-world-start'}),
+          prepare:(ordinal,leg,plan,courtSideV1)=>change({type:'prepare-ranked-world',ordinal,leg,plan,courtSideV1}),
+          abandon:ordinal=>change({type:'ranked-world-cancel',ordinal}),
+        }:undefined}
         clubRevisitWins={clubRevisit?save.clubRevisitWins:undefined}
         onPrepare={(champion, plan, arenaEvent, elite, ordinaryName, courtSideV1, postCrownLive, revisitClub) =>
           change({ type: 'prepare', args: [champion, plan, arenaEvent, elite, ordinaryName], courtSideV1, postCrownLive, revisitClub })}

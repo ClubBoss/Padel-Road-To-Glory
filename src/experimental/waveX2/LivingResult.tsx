@@ -117,6 +117,7 @@ interface LivingResultProps {
   liveWinSetupReview?: {rival: string; open: (keyboard: boolean) => void};
   quickControlReview?: {rival: string; succeeded: number; attempts: number; open: (keyboard: boolean) => void};
   onNext: (keyboard: boolean, titleObjective: boolean) => void;
+  rankedEvent?: {active:boolean;nextRival?:string;ordinal:number;place?:number;open:(keyboard:boolean)=>void};
   nextLive: boolean;
   nextIntent?: NextMatch | null;
   onHome: (keyboard: boolean) => void;
@@ -335,7 +336,7 @@ export function LivingResult({
   athleteDisplayName, athleteKitColor,
   premium2 = false, clubhouse = false, cupAvailableAfterCrown = false, conciseLossResult = false,
   state, reward, liveRecord, resultPP, livePpBlock, rpgGain, athleteRpg, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, freshReward, canSpendDevelopmentPoint, bankedWinDevelopmentRival, firstGlassPractice, firstWinFreeTraining, trainerInvestment, onDevelopment, onReviewCase, t, ru, busy, equipping, equipFailed, problemText,
-  onEquip, onViewGear, onReviewUpgrade, trialDecision, postCrownTacticalReview, lateJourneyOutcome, crownMasteryProgress, onReviewCrownSeries, onReviewArena, onReturnClubRevisit, onChooseClubRevisit, veteranProgress, onNextVeteran, onVeteranRematch, onRematch, crownLiveRematchReview, onTrain, onCounterPreparation, counterPractice, changeoverReview, liveLossSetupReview, liveWinSetupReview, quickControlReview, onNext, nextLive, nextIntent, onHome, story, buildStep, clubGoalNote,
+  onEquip, onViewGear, onReviewUpgrade, trialDecision, postCrownTacticalReview, lateJourneyOutcome, crownMasteryProgress, onReviewCrownSeries, onReviewArena, onReturnClubRevisit, onChooseClubRevisit, veteranProgress, onNextVeteran, onVeteranRematch, onRematch, crownLiveRematchReview, onTrain, onCounterPreparation, counterPractice, changeoverReview, liveLossSetupReview, liveWinSetupReview, quickControlReview, onNext, rankedEvent, nextLive, nextIntent, onHome, story, buildStep, clubGoalNote,
 }: LivingResultProps) {
   const dialog = useRef<HTMLDivElement>(null);
   const receiptSheet = useRef<HTMLElement>(null);
@@ -577,12 +578,12 @@ export function LivingResult({
     !reward.champion && !reward.arenaEvent && !newPoint && canSpendDevelopmentPoint === true && bankedWinDevelopmentRival &&
     bankedWinDevelopmentRival === nextIntent?.rivalName && bankedWinDevelopmentRival !== reward.rival && nextIntent.live &&
     !nextIntent.champion && !nextIntent.arenaEvent && !nextIntent.elite);
-  const canAllocate = Boolean(onDevelopment && ((newPoint && canSpendDevelopmentPoint !== false) || bankedAllocation || savedWinAllocation));
+  const canAllocate = !rankedEvent?.active && Boolean(onDevelopment && ((newPoint && canSpendDevelopmentPoint !== false) || bankedAllocation || savedWinAllocation));
   const savedWinHint = savedWinAllocation ? t(`After development: ${bankedWinDevelopmentRival}`, `После развития: ${bankedWinDevelopmentRival}`) : undefined;
   const spendReview = clubhouse && playedSetup && reward.won && !reward.champion && !reward.arenaEvent && trainerInvestment &&
     nextIntent?.live && !nextIntent.champion && !nextIntent.arenaEvent && !nextIntent.elite &&
     nextIntent.rivalName === trainerInvestment.rival && nextIntent.rivalName !== reward.rival ? trainerInvestment : undefined;
-  const showTraining = !reward.won && (!canAllocate || preserveLossTraining);
+  const showTraining = !rankedEvent?.active && !reward.won && (!canAllocate || preserveLossTraining);
   const firstLossTrainingChoice = Boolean(playedVenue?.index === 0 && !reward.won &&
     state.matchSeq === 1 && state.wins === 0 && !busy && onRematch && showTraining);
   const quickTrainingFirst = ordinaryArenaQuick && !reward.won && state.last?.match.winner === 'opponent_pair' && preserveLossTraining;
@@ -597,7 +598,7 @@ export function LivingResult({
   </button>;
   const arenaReview=clubhouse&&onReviewArena&&!busy&&!problemText ? arenaResultContinuation(state,reward):undefined;
   const primaryVeteranRematch = Boolean(onReturnClubRevisit && onVeteranRematch && !reward.won);
-  const immediateAction = onReturnClubRevisit ?? (arenaReview ? onReviewArena : reward.won ? onNext : onRematch);
+  const immediateAction = rankedEvent?.open ?? onReturnClubRevisit ?? (arenaReview ? onReviewArena : reward.won ? onNext : onRematch);
   const lossSetup = clubhouse && !busy && !problemText && !state.draft && !state.tour?.active &&
     reward.source === 'live' && !reward.won && !reward.champion && !reward.arenaEvent &&
     liveLossSetupReview?.rival === reward.rival ? liveLossSetupReview : undefined;
@@ -631,7 +632,7 @@ export function LivingResult({
   const displayedCash = firstTitleDuplicate ? setCash : totalCash;
   const seriesFollowup = importedLeg && shownNext?.live && shownNext.champion && shownNext.rivalName === seriesTitle
     ? seriesTitle : undefined;
-  const primaryLabel = primaryVeteranRematch ? t('Review veteran rematch setup','К подготовке ветеранского реванша') : onReturnClubRevisit ? t('Back to Arena','Назад на Арену') : arenaReview ? arenaReview.kind==='qualifier'?t('Review qualifying set','К отборочному сету'):arenaReview.retry ? t('Review cup rematch setup','К настройкам реванша в кубке') : t('Review next cup setup','К настройкам следующего кубка') : seriesFollowup ? oldSeries?.lost === 1 ? t('See deciding set', 'К решающему сету')
+  const primaryLabel = rankedEvent ? (rankedEvent.active?t('Next league set','Следующий сет лиги'):t('View league standings','Таблица лиги')) : primaryVeteranRematch ? t('Review veteran rematch setup','К подготовке ветеранского реванша') : onReturnClubRevisit ? t('Back to Arena','Назад на Арену') : arenaReview ? arenaReview.kind==='qualifier'?t('Review qualifying set','К отборочному сету'):arenaReview.retry ? t('Review cup rematch setup','К настройкам реванша в кубке') : t('Review next cup setup','К настройкам следующего кубка') : seriesFollowup ? oldSeries?.lost === 1 ? t('See deciding set', 'К решающему сету')
     : t('See next title set', 'К следующему титульному сету')
     : titleObjective ? t(`Next: ${titleObjective.title}`, `Далее: ${titleObjective.title}`)
     : tone === 'milestone' || importedLeg ? t('See your road', 'Ваш путь') : reward.won
@@ -642,7 +643,7 @@ export function LivingResult({
 
   // This closing strip narrates the existing primary action, not a new route.
   // Only an exact settled result may carry its consequence forward.
-  const recapNext = !onReturnClubRevisit && clubhouse && exactSource && immediateAction && !problemText && !state.draft
+  const recapNext = !rankedEvent && !onReturnClubRevisit && clubhouse && exactSource && immediateAction && !problemText && !state.draft
     ? arenaReview ? arenaReview.rival : importedLeg ? seriesFollowup
       : tone === 'milestone' ? (titleObjective?.title ?? t('Your career road', 'Ваш путь в карьере'))
       : !reward.won ? reward.rival
@@ -1103,7 +1104,7 @@ export function LivingResult({
                 const label = equip ? t('Equip', 'Надеть') : t('View Gear', 'Снаряжение');
                 const actionControl = <button type="button" className={equip ? 'x2-btn px-equip' : 'x2-btn is-quiet'}
                   data-testid={equip ? 'px-equip-inline' : 'px-view-gear'} aria-label={`${label} · ${archiveModelName(t, draw.id, true)}`}
-                  disabled={busy || Boolean(state.draft)} onClick={() => (equip ? onEquip : onViewGear)(draw.id)}>
+                  disabled={busy || Boolean(state.draft) || Boolean(rankedEvent?.active&&equip)} onClick={() => (equip ? onEquip : onViewGear)(draw.id)}>
                   {equipping === draw.id ? t('Equipping…', 'Надеваем…') : label}
                 </button>;
                 if (!equip || !onReviewUpgrade || reward.source !== 'live' || !reward.won) return actionControl;
@@ -1184,12 +1185,18 @@ export function LivingResult({
               </p>}
             </section>
           )}
+          {rankedEvent&&<section className="x2-inset" data-testid="ranked-event-receipt">
+            <strong>{t('World League','Мировая лига')} · {t(`Event ${rankedEvent.ordinal}`,`Событие ${rankedEvent.ordinal}`)}</strong>
+            <p className="x2-small">{rankedEvent.active?t(`Set counted. Next: ${rankedEvent.nextRival??''}`,`Сет засчитан. Далее: ${rankedEvent.nextRival??''}`):
+              rankedEvent.place!==undefined?t(`Both real sets completed · place ${rankedEvent.place}`,`Оба реальных сета сыграны · место ${rankedEvent.place}`):t('Event completed.','Событие завершено.')}</p>
+            <small>{t('Ordinary match rewards only.','Только обычные награды матча.')}</small>
+          </section>}
           {immediateAction && <button type="button" autoFocus={!adaptiveReceipt && !prioritizeFirstWinGear}
             ref={!adaptiveReceipt && prioritizeFirstWinGear ? focusFirstWinAction : undefined} className="x2-cta is-block"
             data-testid={reward.won ? 'wx-reward-next' : 'wx-reward-rematch'} disabled={busy}
-            aria-label={onReturnClubRevisit ? primaryLabel : arenaReview ? `${primaryLabel} · ${arenaReview.rival}` : reward.won ? qualification?.titleReady ? `${primaryLabel} · ${qualification.rival}` : primaryLabel : `${primaryLabel} · ${reward.rival}`}
+            aria-label={rankedEvent?primaryLabel:onReturnClubRevisit ? primaryLabel : arenaReview ? `${primaryLabel} · ${arenaReview.rival}` : reward.won ? qualification?.titleReady ? `${primaryLabel} · ${qualification.rival}` : primaryLabel : `${primaryLabel} · ${reward.rival}`}
             aria-describedby={titleObjective ? titleObjectiveId : firstWinRetry ? firstWinRetryId : recapNext && (arenaReview || reward.won && !qualification?.titleReady) ? recapDestinationId : undefined}
-            onClick={event => primaryVeteranRematch ? onVeteranRematch?.(event.detail===0) : onReturnClubRevisit ? onReturnClubRevisit(event.detail===0) : arenaReview ? onReviewArena?.(event.detail===0) : reward.won ? onNext(event.detail === 0, Boolean(titleObjective || seriesFollowup)) : onRematch?.(event.detail === 0)}>
+            onClick={event => rankedEvent?rankedEvent.open(event.detail===0):primaryVeteranRematch ? onVeteranRematch?.(event.detail===0) : onReturnClubRevisit ? onReturnClubRevisit(event.detail===0) : arenaReview ? onReviewArena?.(event.detail===0) : reward.won ? onNext(event.detail === 0, Boolean(titleObjective || seriesFollowup)) : onRematch?.(event.detail === 0)}>
             <Next size={17} aria-hidden="true" />{primaryLabel}
           </button>}
           {onReturnClubRevisit && onVeteranRematch && (primaryVeteranRematch

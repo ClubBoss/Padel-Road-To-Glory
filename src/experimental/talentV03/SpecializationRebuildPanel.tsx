@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import {TECHNIQUE_ADMITTED_IDS_V1} from '../athleteMastery9/techniqueRegistryV1';
-import {axes,availableSp,permanentRank,techniqueAccessV1,techniqueEquippedV1,type AxisRanks,type RpgState} from '../../lib/legacies/progression';
+import {axes,availableSp,permanentRank,techniqueAccessV1,techniqueEquippedV1,techniqueLearnedV1,type AxisRanks,type RpgState} from '../../lib/legacies/progression';
 import {rebuildRanks,rebuildReviewKey,respecPriceCents,respecRanks,respecSetsLeft,RESPEC_COOLDOWN_SETS} from '../../lib/legacies/specializationRebuild';
 import {useLongTerm} from '../longTerm/context';
 import {formatCashCents} from '../../core/economy/ledger';
@@ -12,7 +12,7 @@ export function SpecializationRebuildPanel({rpg,delta,blocked,ru,act}:{rpg:RpgSt
  const t=(en:string,r:string)=>ru?r:en;
  const [selection,setSelection]=useState<AxisRanks>();
  const [review,setReview]=useState<string>();
- const repeatable=Boolean(useLongTerm());
+ const longTerm=useLongTerm(), repeatable=Boolean(longTerm);
  const left=repeatable?respecSetsLeft(rpg):0, price=repeatable?respecPriceCents(rpg):0;
  const [pay,setPay]=useState(false);
  const paid=pay&&left>0?price:0;
@@ -33,6 +33,13 @@ export function SpecializationRebuildPanel({rpg,delta,blocked,ru,act}:{rpg:RpgSt
  {Array.from({length:rpg.ranks[a]+1},(_,n)=><option key={n} value={n}>{n}{n===rpg.ranks[a]?t(' (keep)',' (сохранить)'):''}</option>)}
  </select></label>)}
  </fieldset>
+ {longTerm?.rankedCompetition&&(()=>{const known=TECHNIQUE_ADMITTED_IDS_V1.filter(id=>techniqueLearnedV1(rpg,id));
+  // Knowledge is permanent; eligibility follows the current ranks. Show both, before and after the chosen rebuild.
+  return known.length>0&&<ul className="x2-small" data-testid="respec-knowledge" style={{margin:'6px 0',paddingLeft:18}}>
+  {known.map(id=>{const now=techniqueAccessV1(rpg,id),after=next?techniqueAccessV1(next,id):now;
+   return <li key={id} data-ready={after||undefined}>{names[id][ru?1:0]}: {t('learned','изучен')} · {after?t('ready to use','можно применять'):t('resting until its ranks return','отдыхает до возврата рангов')}
+   {next&&now!==after?t(' (changes with this rebuild)',' (меняется этой перестройкой)'):''}</li>;})}
+ </ul>;})()}
  {next&&<div data-testid="respec-preview">
  <p>{t('Free development points','Свободные очки развития')}: {availableSp(rpg)} → {availableSp(next)}</p>
  {!review?<button className="x2-btn" disabled={blocked} onClick={()=>setReview(rebuildReviewKey(rpg,delta.athlete.createdAtMs,delta.matchSeq))}>{t('Review rebuild','Проверить перестройку')}</button>:
