@@ -511,3 +511,18 @@
 .living-result-earned-development strong,.living-result-earned-development small { display: block; overflow-wrap: anywhere; }
 .living-result-earned-development small { color: #c6d9bb; font-size: 11px; }
 .living-result-earned-development button { grid-column: 1/-1; min-height: 44px; }
+
+/* Keep the already-earned point and its actual 44px action in the same
+   short payoff block as the score and Cash/XP, above optional analysis. */
+@media (max-width: 390px) {
+  .living-result[data-payoff-first] .living-result-earned-development:has(button) {
+    grid-template-columns: minmax(0,1fr) minmax(91px,auto);
+    gap: 6px; padding: 7px;
+  }
+  .living-result[data-payoff-first] .living-result-earned-development:has(button) .living-result-point-emblem,
+  .living-result[data-payoff-first] .living-result-earned-development:has(button) small { display: none; }
+  .living-result[data-payoff-first] .living-result-earned-development button {
+    grid-column: auto; max-width: 126px; padding-inline: 8px;
+    white-space: normal; line-height: 1.15;
+  }
+}

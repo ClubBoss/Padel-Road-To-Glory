@@ -840,10 +840,35 @@ export function LivingResult({
       </button>
     </div>
   );
+  // On a verified ordinary Unified receipt, put the actual payout and its
+  // existing development action immediately after the score (or first gear link).
+  // Historical/protected receipts retain their established ordering.
+  const earnedPayoff = <>
+    <div className="x2-gains" aria-label={t('Set rewards', 'Награды за сет')}>
+      <div className="x2-gain" data-zero={displayedCash === 0 ? 'true' : undefined}><span><Coins size={13} aria-hidden="true" />{showPurse && (duplicateCash === 0 || firstTitleDuplicate) ? t('Match Cash', 'Деньги за сет') : t('Cash', 'Деньги')}</span><strong>+{formatResultCash(displayedCash, ru)}</strong></div>
+      <div className="x2-gain" data-zero={(rpgGain ?? reward.xp) === 0 ? 'true' : undefined}><span><Zap size={13} aria-hidden="true" />{rpgGain === undefined ? "XP" : t("Athlete XP","Опыт атлета")}</span><strong data-testid="wx-athlete-xp">+{rpgGain ?? reward.xp}</strong></div>
+      <div className="x2-gain" data-zero={pp === 0 ? 'true' : undefined}><span><Sparkles size={13} aria-hidden="true" />PP</span><strong>+{pp}</strong></div>
+      {earnedXp !== undefined && nextXp !== undefined && <div className="club-result-athlete-cadence">
+        <AthleteCadenceMeter xp={earnedXp} target={nextXp} earned={rpgGain}
+          label={hasLongAthlete(athleteRpg)?t('XP toward next level','Опыт до следующего уровня'):t('XP toward next point', 'Опыт до следующего очка')} />
+        <small data-testid="wx-athlete-xp-next-point">{t(
+          `${earnedXp}/${nextXp} to next ${hasLongAthlete(athleteRpg)?"level":"point"}`, `${earnedXp}/${nextXp} до ${hasLongAthlete(athleteRpg)?"уровня":"очка развития"}`,
+        )}</small>
+      </div>}
+    </div>
+
+    {newPoint && unifiedAlphaVisualWorldEnabled() && <section className="living-result-earned-development" data-testid="result-new-point">
+      <span className="living-result-point-emblem" aria-hidden="true"><Award size={26} /></span>
+      <div><strong>{t('New development point earned', 'Заработано очко развития')}</strong>
+        <small>{t('Keep growing your permanent athlete build.', 'Продолжайте развивать специализацию атлета.')}</small></div>
+      {canAllocate && <button type="button" className="x2-btn" disabled={busy} onClick={onDevelopment}
+        data-testid="result-development">{t('Use earned point', 'Вложить очко')}</button>}
+    </section>}
+  </>;
   return (
     <div ref={dialog} onKeyDown={keyboardSafe ? keepFocus : undefined} className="x2-sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="x2-result-title">
       <section ref={adaptiveReceipt ? receiptSheet : undefined} className={`x2-sheet is-${tone} x6 beta-result living-result`} data-testid="unified-result" data-premium2={premium2 || undefined} data-wave1-art={wave1Art || undefined} data-source={reward.source} data-outcome={tone} data-result-recognition={arenaRecognition?.kind ?? (firstCareerWin ? 'first-win' : titleArt ? 'club-title' : undefined)} data-club-result={clubhouse || undefined} data-alpha-art={typeof location !== 'undefined' &&
-        unifiedAlphaEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)) || undefined} data-receipt-adaptive={adaptiveReceipt || undefined} data-first-win-gear={prioritizeFirstWinGear || undefined}>
+        unifiedAlphaEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)) || undefined} data-payoff-first={showPayoffBeforeReview || undefined} data-receipt-adaptive={adaptiveReceipt || undefined} data-first-win-gear={prioritizeFirstWinGear || undefined}>
         <div className="living-result-main" ref={adaptiveReceipt ? receiptBody : undefined} {...(adaptiveReceipt && !accessibleSummary ? { tabIndex: -1 } : undefined)} {...(accessibleSummary && {
           'data-testid': 'next-result-summary',
           tabIndex: 0,
@@ -926,6 +951,7 @@ export function LivingResult({
                 <ArrowRight size={15} aria-hidden="true" />
               </> : <>{t('View earned gear','К полученной вещи')} · {archiveModelName(t,firstGearId,true)}</>}
             </button>}
+            {showPayoffBeforeReview && earnedPayoff}
             {clubhouse && (athleteDisplayName || (athleteKitColor && athleteKitColor !== 'original')) &&
               <p className="x2-small x2-current-result-athlete" data-testid="wx-result-athlete-profile">
                 {t('Your profile:', 'Ваш профиль:')} <strong data-testid="wx-result-athlete-name">{athleteDisplayName ?? state.athlete.athleteName}</strong>{' '}
@@ -980,26 +1006,7 @@ export function LivingResult({
               </small>
             </div>
           </div>}
-          <div className="x2-gains" aria-label={t('Set rewards', 'Награды за сет')}>
-            <div className="x2-gain" data-zero={displayedCash === 0 ? 'true' : undefined}><span><Coins size={13} aria-hidden="true" />{showPurse && (duplicateCash === 0 || firstTitleDuplicate) ? t('Match Cash', 'Деньги за сет') : t('Cash', 'Деньги')}</span><strong>+{formatResultCash(displayedCash, ru)}</strong></div>
-            <div className="x2-gain" data-zero={(rpgGain ?? reward.xp) === 0 ? 'true' : undefined}><span><Zap size={13} aria-hidden="true" />{rpgGain === undefined ? "XP" : t("Athlete XP","Опыт атлета")}</span><strong data-testid="wx-athlete-xp">+{rpgGain ?? reward.xp}</strong></div>
-            <div className="x2-gain" data-zero={pp === 0 ? 'true' : undefined}><span><Sparkles size={13} aria-hidden="true" />PP</span><strong>+{pp}</strong></div>
-            {earnedXp !== undefined && nextXp !== undefined && <div className="club-result-athlete-cadence">
-              <AthleteCadenceMeter xp={earnedXp} target={nextXp} earned={rpgGain}
-                label={hasLongAthlete(athleteRpg)?t('XP toward next level','Опыт до следующего уровня'):t('XP toward next point', 'Опыт до следующего очка')} />
-              <small data-testid="wx-athlete-xp-next-point">{t(
-                `${earnedXp}/${nextXp} to next ${hasLongAthlete(athleteRpg)?"level":"point"}`, `${earnedXp}/${nextXp} до ${hasLongAthlete(athleteRpg)?"уровня":"очка развития"}`,
-              )}</small>
-            </div>}
-          </div>
-
-          {newPoint && unifiedAlphaVisualWorldEnabled() && <section className="living-result-earned-development" data-testid="result-new-point">
-            <span className="living-result-point-emblem" aria-hidden="true"><Award size={26} /></span>
-            <div><strong>{t('New development point earned', 'Заработано очко развития')}</strong>
-              <small>{t('Keep growing your permanent athlete build.', 'Продолжайте развивать специализацию атлета.')}</small></div>
-            {canAllocate && <button type="button" className="x2-btn" disabled={busy} onClick={onDevelopment}
-              data-testid="result-development">{t('Use earned point', 'Вложить очко')}</button>}
-          </section>}
+          {!showPayoffBeforeReview && earnedPayoff}
           {caseOpportunity && onReviewCase && <section className="x2-inset" data-testid="result-case-opportunity">
             <strong>{t('Your reward unlocked a Sport case','Награда открыла доступ к спорт-кейсу')}</strong>
             <p className="x2-small">{caseOpportunity.beforePP} → {caseOpportunity.availablePP} PP · {t('Price','Цена')}: {caseOpportunity.price} PP</p>
