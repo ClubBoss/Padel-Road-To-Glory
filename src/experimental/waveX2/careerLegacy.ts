@@ -1,3 +1,4 @@
+import { pilotOriginalEliteCases,pilotEliteEntitledPP,pilotLateEntitledPP,pilotDistinctAchievements,pilotQualifiedXp,ELITE_PILOT_MILESTONES,LATE_PILOT_MILESTONES,PILOT_PP_PER_MILESTONE } from '../economyPilot/rewards';
 import { ARCHIVE_MODELS, archiveTier } from '../bplus/archive';
 import { describeAlphaRarityOutfits } from '../bplus/alphaOutfits';
 import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
@@ -83,6 +84,18 @@ export function legacyRecords(state: DeltaState, rpg: RpgState | undefined, _inc
     const sets = Math.max(1, Math.ceil((rank.nextXp - rpg.xp) / XP_PER_SET));
     list.push({ id: `rank-${rank.next.level}`, family: 'rank', have: rpg.xp, need: rank.nextXp, route: 'athlete',
       title: [`Rank: ${rank.next.name[0]} at Lv ${rank.next.level} (about ${sets} sets)`, `Ранг: ${rank.next.name[1]} на ур. ${rank.next.level} (около ${sets} сетов)`] });
+  }
+  if(state.archive?.economyPilotV1===1 && rpg && state.cleared===FRONTIERS.length){
+    const earned=pilotLateEntitledPP(state);
+    const next=LATE_PILOT_MILESTONES[Math.floor(earned/PILOT_PP_PER_MILESTONE)];
+    if(next){
+      const xp=pilotQualifiedXp(state),needXp=LONG_ATHLETE_THRESHOLDS[next.level-1]!,eligible=state.archive.eligibleSets??0,distinct=pilotDistinctAchievements(state);
+      list.push({id:'pilot-late-'+next.level,family:'collection',route:'career',
+        have:Math.min(xp,needXp)+Math.min(eligible,next.eligible)+Math.min(distinct,next.distinct),
+        need:needXp+next.eligible+next.distinct,
+        title:[`Career milestone Lv ${next.level} · eligible XP ${Math.min(xp,needXp)}/${needXp}`,`Веха карьеры ур. ${next.level} · зачётный опыт ${Math.min(xp,needXp)}/${needXp}`],
+        brings:[`+24 PP once · eligible sets ${eligible}/${next.eligible}, unique Arena achievements ${distinct}/${next.distinct}; no extra skill point.`,`+24 PP один раз · зачётные сеты ${eligible}/${next.eligible}, уникальные достижения Арены ${distinct}/${next.distinct}; без нового очка.`]});
+    }
   }
   const rivals = state.world?.rivals ?? {};
   // Rival goals name one selectable pair of the current ordinary Matchday roster; past clubs and title pairs
@@ -240,6 +253,12 @@ export function eliteCasesLeft(state: DeltaState) {
 }
 const eliteCaseLine = (state: DeltaState): Pair => {
   const left = eliteCasesLeft(state);
+  if(state.archive?.economyPilotV1===1 && left===0 && pilotOriginalEliteCases(state)===ELITE_CASE_CAP){
+    const paid=pilotEliteEntitledPP(state);
+    const next=ELITE_PILOT_MILESTONES[Math.floor(paid/PILOT_PP_PER_MILESTONE)];
+    if(next)return [`+24 PP once at ${next.total} elite tours, at least ${next.both} of each format; repeat only one format does not qualify.`,`+24 PP один раз за ${next.total} элитных туров, минимум ${next.both} каждого формата; повторы одного формата не засчитываются.`];
+    return ['All pilot elite PP rewards earned; more tours add to your record.','Все награды PP элитных туров получены; дальше — спортивные рекорды.'];
+  }
   return left > 0 ? [`each elite tour won opens an earned equipment case (${left} of ${ELITE_CASE_CAP} left)`,
     `каждый выигранный элитный тур открывает заработанный кейс (осталось ${left} из ${ELITE_CASE_CAP})`]
     : [`all ${ELITE_CASE_CAP} elite cases earned: more elite tours add only to your record`, `все ${ELITE_CASE_CAP} элитных кейсов получены: новые элитные туры идут только в рекорд`];

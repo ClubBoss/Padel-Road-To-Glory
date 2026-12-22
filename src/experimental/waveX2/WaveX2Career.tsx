@@ -1,3 +1,4 @@
+import {sponsorCentsH,passiveCapacity,collectable,audienceCentsH,type IncState} from '../incrementalV02/state';
 import type { CrownMentorChoices, MentorDisciplineBridge } from '../livingWorld7/LivingWorld';
 import type { ClubExhibitionGear } from '../livingWorld7/clubExhibitionGear';
 import { CrownClubSeries, type CrownSeriesControls } from '../livingWorld7/CrownClubSeries';
@@ -67,6 +68,7 @@ export function WaveX2Career({
   muted,
   onToggleMute,
   onCollectBank,
+  pilotInc,
   onStartStudy,
   onPauseStudy,
   onCancelStudy,
@@ -122,6 +124,7 @@ export function WaveX2Career({
   muted: boolean;
   onToggleMute: () => void;
   onCollectBank: () => void;
+  pilotInc?: IncState;
   onStartStudy: () => void;
   onPauseStudy: () => void;
   onCancelStudy: () => void;
@@ -168,8 +171,9 @@ export function WaveX2Career({
   const progress = titleProgress(state);
   const road = sportingGoal(state, ru, t);
   const current = FRONTIERS[state.cleared];
-  const rate = incomeRate(state);
-  const cap = incomeCapacity(state);
+  const rate = pilotInc ? sponsorCentsH(state) : incomeRate(state);
+  const cap = pilotInc ? passiveCapacity(pilotInc,state) : incomeCapacity(state);
+  const bank = pilotInc ? collectable(pilotInc,state) : state.bankCents;
   const chapters = DELTA_CHAPTERS.slice(0, Math.min(DELTA_CHAPTERS.length, deltaChapterCount(state)));
   const unread = state.seenChapters < chapters.length;
   const tours = state.tour?.completed;
@@ -397,7 +401,7 @@ export function WaveX2Career({
           testId="living5-story-arena-epilogue" />}
       </section>
 
-      <details className="x2-details" data-testid="wx-sponsor-panel" open={state.bankCents > 0}>
+      <details className="x2-details" data-testid="wx-sponsor-panel" open={bank > 0}>
         <summary>
           <span><Coins size={14} aria-hidden="true" style={{ verticalAlign: -2, marginRight: 6 }} />{t('Sponsor', 'Спонсор')} · <span className="x2-num">{formatCashCents(rate)}/{t('h', 'ч')}</span></span>
           <ChevronDown size={16} aria-hidden="true" />
@@ -408,10 +412,13 @@ export function WaveX2Career({
               : t(`Sponsor Cash builds up while away, up to ${DELTA_CAP_MS / 3600000} h in the bank.`,
                 `Деньги от спонсора копятся без вас, но не больше чем за ${DELTA_CAP_MS / 3600000} ч.`)}
           </p>}
-          <div className="x2-meter is-gold"><span style={{ width: `${cap ? Math.min(100, (state.bankCents / cap) * 100) : 0}%` }} /></div>
+          {pilotInc&&<p className="x2-small" data-testid="wx-sponsor-pilot">
+            {t(`Sponsor and audience share one 8-hour bank. Audience ${formatCashCents(audienceCentsH(pilotInc))}/h.`,`Спонсор и аудитория используют общий банк на 8 часов. Аудитория ${formatCashCents(audienceCentsH(pilotInc))}/ч.`)}
+          </p>}
+          <div className="x2-meter is-gold"><span style={{ width: `${cap ? Math.min(100, (bank / cap) * 100) : 0}%` }} /></div>
           <div className="x2-split">
-            <span className="x2-muted x2-num">{formatCashCents(state.bankCents)} / {formatCashCents(cap)}</span>
-            <button type="button" className="x2-btn is-small is-gold" data-testid="wx-collect-bank" disabled={disabled || state.bankCents <= 0} onClick={onCollectBank}>
+            <span className="x2-muted x2-num">{formatCashCents(bank)} / {formatCashCents(cap)}</span>
+            <button type="button" className="x2-btn is-small is-gold" data-testid="wx-collect-bank" disabled={disabled || bank <= 0} onClick={onCollectBank}>
               {t('Collect', 'Забрать')}
             </button>
           </div>

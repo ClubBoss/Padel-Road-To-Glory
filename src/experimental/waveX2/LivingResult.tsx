@@ -1,3 +1,4 @@
+import { pilotRewardForSet } from '../economyPilot/rewards';
 import { road7ExperienceEnabled } from '../road7Experience/road7Flag';
 import { CollectionItemArt } from './CollectionItemIdentity';
 import { ResultCounterPreparation } from './ResultCounterPreparation';
@@ -515,7 +516,11 @@ export function LivingResult({
     livePpBlock.scoreLabel === reward.scoreLabel && livePpBlock.casePpHalf === (earned?.ppHalf ?? 0)
       ? livePpBlock : undefined;
   const outcome = reopened ? { kind: 'counted' as const, remainder: 0, awarded: reopened.blockPP } : setOutcome(state);
-  const pp = resultPpGain(resultPP, earned?.ppHalf, outcome);
+  const pilotReward = exactSource && state.archive?.economyPilotV1 === 1 ? pilotRewardForSet(state,state.matchSeq) : undefined;
+  const pilotPP=(pilotReward?.latePP??0)+(pilotReward?.elitePP??0);
+  // Exact transient archive delta already includes pilot PP. A reopened result
+  // uses the validated persisted sequence award, never adds it twice.
+  const pp = resultPpGain(resultPP, earned?.ppHalf, outcome)+(resultPP===undefined?pilotPP:0);
   const duplicateCash = earned?.cashCents ?? 0;
   const setCash = reward.source === 'canonical' ? reward.cashCents : reward.cashCents - duplicateCash;
   const showPurse = exactSource && !caseShadowed && Number.isSafeInteger(setCash) && setCash >= 0 &&
@@ -523,7 +528,7 @@ export function LivingResult({
     (duplicateCash === 0 || earned?.masteryChest || earned?.draws.some(draw => draw.duplicate));
   const casePP = (earned?.ppHalf ?? 0) / 2;
   const showCasePP = exactSource && sourceLabel && Number.isSafeInteger(earned?.ppHalf) && casePP > 0 &&
-    pp === casePP + (outcome?.kind === 'counted' ? outcome.awarded : 0);
+    pp - pilotPP === casePP + (outcome?.kind === 'counted' ? outcome.awarded : 0);
   const compactBreakdown = clubhouse && showCasePP && outcome?.kind === 'counted' && outcome.awarded > 0 ? outcome.awarded : undefined;
   // A standalone serve count does not diagnose the defeat.
   const quickCoach = ordinaryArenaQuick && !problemText && !busy && !reward.won &&
@@ -960,6 +965,11 @@ export function LivingResult({
           </section>}
           {showPurse && duplicateCash > 0 && !firstTitleDuplicate && <p className="x2-small x2-set-line" data-testid="wx-result-purse">
             {t('Match Cash', 'Деньги за сет')} · +{formatResultCash(setCash, ru)}
+          </p>}
+          {pilotPP>0 && <p className="x2-small x2-set-line" data-testid="wx-result-pilot-pp">
+            {t('Earned career milestone','Заработанная веха карьеры')} · +{pilotPP} PP
+            {!!pilotReward?.latePP && <> · {t('Athlete development','Развитие атлета')} +{pilotReward.latePP}</>}
+            {!!pilotReward?.elitePP && <> · {t('Elite tours','Элитные туры')} +{pilotReward.elitePP}</>}
           </p>}
           {compactBreakdown !== undefined && <div className="club-result-breakdown" aria-label={t('Point reward sources', 'Источники PP')}>
             <span data-testid="wx-set-pp" data-kind="counted">{t(`+${compactBreakdown} PP from sets (8/8)`, `+${compactBreakdown} PP за сеты (8/8)`)}</span>

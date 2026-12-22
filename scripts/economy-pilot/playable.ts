@@ -1,0 +1,154 @@
+/** Actual isolated runtime reducer / extension validation of the Owner GO pilot.
+ * No personal data or browser save: fresh MemoryAuthority, legal earned Quick
+ * traces with real incremental purchases/programs, plus exact checkpoint reload.
+ * Unlike the offline shadow, actual purchased trainers, gear and redeemed PP
+ * feed back into the next matched-policy sporting encounter.
+ */
+import assert from 'node:assert/strict';
+import { mkdirSync,writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { incExtension,type IncSave } from '../../src/experimental/incrementalV02/extension';
+import { audienceCentsH,configOf,passiveCapacity,sponsorCentsH,validInc,trackLevel } from '../../src/experimental/incrementalV02/state';
+import { TRACKS,globalOrdinal,price,tierCap,movePrice } from '../../src/experimental/incrementalV02/economy';
+import { MemoryAuthority } from '../../src/experimental/liveSettlement/authority';
+import { CandidateCareer,advanceCandidate } from '../../src/experimental/liveSettlement/candidateCareer';
+import { CANDIDATE_SLOT,encodeCandidate } from '../../src/experimental/liveSettlement/candidateSave';
+import { creditSet, athleteLevel, earnedSp, allocate, availableSp } from '../../src/lib/legacies/progression';
+import { archiveModel,archiveTier,archivePurchaseAllowed,buyArchiveCase,equipArchiveModel,validArchive } from '../../src/experimental/bplus/archive';
+import { masteryCopies,masteryLevel } from '../../src/experimental/bplus/equipmentMastery';
+import { describeAlphaRarityOutfits } from '../../src/experimental/bplus/alphaOutfits';
+import { canPlayChampion,improveDeltaAxis,lockDeltaTactic,prepareDeltaMatch,settleDeltaMatch,deltaTourUnlocked,deltaEliteUnlocked,startDeltaTour,cancelDeltaTour,deltaTourAllowedPlans,DELTA_ARENA_EVENTS,type DeltaArenaEvent } from '../../src/experimental/w19/deltaEngine';
+import { startHomeProgram } from '../../src/experimental/v10c/development';
+import type { MatchPlan } from '../../src/core/match/rallyTrace';
+import { FRONTIERS } from '../../src/experimental/w181/idleBattlerEngine';
+import { pilotLateEntitledPP,pilotEliteEntitledPP,pilotSponsorBonusCentsH,pilotQualifiedXp } from '../../src/experimental/economyPilot/rewards';
+import { BASE_SEED,CHECKPOINTS,type Habit,type TourPolicy } from './trace';
+
+export const careerOptions={integratedRpgV1:true,integratedDepthPilot:true,staminaCareer:true,crownMastery:true,equipmentMastery:true,outfitStyles:true,outfitPacing:true,techniqueMastery:true,athleteDevelopment:3 as const};
+export const newGame=(authority:MemoryAuthority,pilot:boolean)=>new CandidateCareer(authority,true,true,incExtension('phase2-200',2,pilot),true,false,{...careerOptions,economyPilot:pilot});
+const AXES=['power','agility','control'] as const;
+const PLANS=['balanced','net_pressure','patient_defense'] as const;
+const total=(v:Record<string,number>)=>Object.values(v).reduce((a,b)=>a+b,0);
+export type SnapshotCallback=(save:IncSave,n:number,authority:MemoryAuthority)=>Promise<void>|void;
+
+export async function playCareer(seed:number,habit:Habit,pilot:boolean,horizon=300,policy:TourPolicy='mixed',callback?:SnapshotCallback){
+ const ext=incExtension('phase2-200',2,pilot);
+ let save=(await newGame(new MemoryAuthority(),pilot).open(seed)).save as IncSave;
+ let attemptsInTour=0,tourStarts=0,drills=0,maxBank=0,passiveCollected=0,eligibleRpgXp=0;
+ const rows=[];
+ const advance=(s:IncSave,ms:number):IncSave=>{
+   const next=advanceCandidate(s,s.delta.clockMs+ms,ext.progression?.(s));
+   return ext.reconcile(ext.advanced(s,next)) as IncSave;
+ };
+ const invest=(s:IncSave):IncSave=>{
+   let x=s;
+   // 60% of all collected and match-earned Cash inclusive of actual prior home spend.
+   // Deterministic lowest-level next trainer; no invented budget, no hidden non-home spend.
+   const budget=Math.floor((x.delta.athlete.economy.cashCents+x.inc!.spentCents)*.6)-x.inc!.spentCents;
+   let remaining=budget;
+   while(remaining>0){
+     const inc=x.inc!,cfg=configOf(inc),cap=tierCap(cfg,inc.tier);
+     const track=TRACKS.filter(k=>inc.local[k]<cap).sort((a,b)=>inc.local[a]-inc.local[b])[0];
+     if(track!==undefined){
+       const p=price(cfg,globalOrdinal(cfg,inc.tier,inc.local[track]));if(p>remaining)break;
+       const next=ext.act(x,{op:'buy',track,count:1}) as IncSave|null;assert(next,'legal quoted trainer rejected');
+       assert.equal(x.delta.athlete.economy.cashCents-next.delta.athlete.economy.cashCents,p);
+       remaining-=p;x=next;
+     }else{
+       const p=movePrice(cfg,inc.tier);if(p===null||p>remaining)break;
+       const next=ext.act(x,{op:'move'}) as IncSave|null;assert(next,'legal quoted move rejected');
+       assert.equal(x.delta.athlete.economy.cashCents-next.delta.athlete.economy.cashCents,p);
+       remaining-=p;x=next;
+     }
+   }
+   assert(x.delta.athlete.economy.cashCents>=0);
+   return x;
+ };
+ for(let n=1;n<=horizon;n++){
+   const elapsed=5*60_000+Number(habit==='returning'&&n>1&&(n-1)%12===0)*8*3600_000;
+   // Start a lawful short drill on every sixth visit; same opportunity both profiles.
+   if(n%6===0){
+     const axis=AXES[(n/6-1)%3]!,next=startHomeProgram(save.delta,axis);
+     if(next!==save.delta){drills++;save={...save,delta:next};}
+   }
+   save=advance(save,elapsed);
+   const bank=save.inc!.bankCents;
+   assert(bank<=passiveCapacity(save.inc!,save.delta),'bank over cap');
+   maxBank=Math.max(maxBank,bank);
+   const collected=ext.act(save,{op:'collect'}) as IncSave|null;
+   if(collected){
+     passiveCollected+=collected.delta.athlete.economy.cashCents-save.delta.athlete.economy.cashCents;
+     save=collected;assert.equal(ext.act(save,{op:'collect'}),null,'double collection');
+   }
+   save=invest(save);
+   let d=save.delta,rpg=save.rpg!;
+   const axis=AXES[(n-1)%AXES.length]!;
+   for(const a of [axis,...AXES.filter(x=>x!==axis)]) d=improveDeltaAxis(d,a);
+   if(availableSp(rpg)>0)rpg=allocate(rpg,axis);
+   if(d.tour?.active&&attemptsInTour>=16&&policy==='mixed'){d=cancelDeltaTour(d);attemptsInTour=0;}
+   if(d.cleared===FRONTIERS.length&&deltaTourUnlocked(d)&&!d.tour?.active){
+     const format=policy==='mixed'&&tourStarts%2===1?'mastery':'styles';
+     d=startDeltaTour(d,format,deltaEliteUnlocked(d));if(d.tour?.active){tourStarts++;attemptsInTour=0;}
+   }
+   const champion=canPlayChampion(d);
+   let event:DeltaArenaEvent|undefined,plan:MatchPlan=PLANS[(n-1)%PLANS.length]!;
+   if(champion&&d.cleared===FRONTIERS.length){
+     const active=d.tour?.active;
+     event=active?DELTA_ARENA_EVENTS.find(e=>!active.rounds.some(r=>r.event===e)):
+       DELTA_ARENA_EVENTS.find(e=>!d.arenaMedals?.includes(e))??DELTA_ARENA_EVENTS[(n-1)%DELTA_ARENA_EVENTS.length];
+     if(active&&event)plan=active.format==='mastery'?(event==='glass'?'patient_defense':event==='overhead'?'net_pressure':'balanced'):deltaTourAllowedPlans(d.tour!,event)[0]??plan;
+   }
+   const prep=lockDeltaTactic(prepareDeltaMatch(d,champion,plan,event,Boolean(event&&d.tour?.active?.elite)),plan);
+   assert(prep.draft);
+   const settled=settleDeltaMatch(prep,plan,true);
+   assert.equal(settled.matchSeq,n);assert.equal(settleDeltaMatch(settled,plan),settled);
+   const won=settled.wins>d.wins;
+   if(d.tour?.active)attemptsInTour++;
+   if(settled.archive!.eligibleSets!>d.archive!.eligibleSets!)eligibleRpgXp+=won?12:10;
+   rpg=creditSet(rpg,{id:'quick:'+n,won});assert.equal(creditSet(rpg,{id:'quick:'+n,won}),rpg);
+   d=settled;
+   const tier=archiveTier(d.cleared);
+   if(archivePurchaseAllowed(d,tier,{kind:'sport'},d.archive!.revision))d=buyArchiveCase(d,tier,{kind:'sport'},d.archive!.revision);
+   const value=(id:Parameters<typeof archiveModel>[0])=>Object.values(archiveModel(id).bonus).reduce((a,b)=>a+b,0);
+   for(const id of d.archive!.owned){const worn=d.archive!.equipped[archiveModel(id).slot];if(!worn||value(id)>value(worn))d=equipArchiveModel(d,id,d.archive!.revision);}
+   save=ext.reconcile({...save,delta:d,rpg,result:{source:'canonical'}}) as IncSave;
+   assert.equal(save.rpg!.sets,n);
+   assert(earnedSp(rpg)<=11,'no new SP');
+   if(pilot)assert.equal(pilotQualifiedXp(d),eligibleRpgXp);
+   if(CHECKPOINTS.includes(n as typeof CHECKPOINTS[number])||n===horizon){
+     assert(validArchive(d),'archive failed replay');
+     assert(validInc(save.inc,d,2),'inc failed validation');
+     assert(save.inc!.bankCents<=passiveCapacity(save.inc!,d));
+     const authority=new MemoryAuthority(),raw=encodeCandidate(save);
+     const row=await authority.adopt(CANDIDATE_SLOT,raw);
+     const restored=await newGame(authority,pilot).open(seed);
+     assert.equal(restored.row.payload,row.payload);assert.equal(restored.save.delta.matchSeq,n);
+     await assert.rejects(newGame(authority,!pilot).open(seed),'cross-profile loaded');
+     const late=pilot?pilotLateEntitledPP(d):0,elite=pilot?pilotEliteEntitledPP(d):0;
+     assert(late+elite<=216);
+     rows.push({seed,habit,pilot,policy,sets:n,wins:d.wins,clubs:d.cleared,medals:d.arenaMedals?.length??0,mastery:d.arenaMastery?.length??0,elite:d.tour?.eliteCompleted??{styles:0,mastery:0},
+       cash:d.athlete.economy.cashCents,home:save.inc!.tier+1,trainerLevels:Object.fromEntries(TRACKS.map(k=>[k,trackLevel(save.inc!,k)])),spentCents:save.inc!.spentCents,axes:d.athlete.axes,
+       drills,bonusEffort:{...save.inc!.bonusEffort},bonusEffortTotal:total(save.inc!.bonusEffort),passiveCollected,maxBank,sponsor:sponsorCentsH(d),bonusSponsor:pilot?pilotSponsorBonusCentsH(d):0,audience:audienceCentsH(save.inc!),
+       level:athleteLevel(rpg),points:earnedSp(rpg),eligibleRpgXp,eligibleSets:d.archive!.eligibleSets,pp:d.archive!.ppHalf/2,late,elitePP:elite,
+       owned:d.archive!.owned.length,paidCases:d.archive!.cases.filter(c=>c.kind==='sport').length,mergeIIPlus:[...masteryCopies(d.archive!.cases).values()].filter(x=>masteryLevel(x)>1).length,
+       outfits:describeAlphaRarityOutfits(d.archive).filter(o=>o.collected).length,reload:true});
+     if(callback)await callback(save,n,authority);
+   }
+ }
+ return rows;
+}
+export async function comparePlayable(output?:string){
+ const rows=[];
+ for(const seed of Array.from({length:3},(_,i)=>BASE_SEED+i))for(const habit of ['active','returning'] as Habit[])for(const pilot of [false,true]){
+  const trace=await playCareer(seed,habit,pilot,300,'mixed',async(save,n,authority)=>{
+   if(output&&seed===BASE_SEED&&habit==='returning'&&pilot){
+     mkdirSync(output,{recursive:true});const row=await authority.read(CANDIDATE_SLOT);
+     writeFileSync(join(output,'pilot-fixture-'+n+'.json'),JSON.stringify({row,claims:[]}));
+   }
+  });
+  rows.push(...trace);
+ }
+ return {method:'12 actual runtime canonical Quick reducer + real Inc extension purchase/advance/drill/collect/PP case loops; 3 fixed seeds × 2 visit patterns × baseline/pilot. Matched action policy (not fixed outcomes), actual earned results respond to changed builds. Exact serialized checkpoint reload cross-profile denial. Each 6 sets one legal home drill, 60% Cash invested; direct engine loop not human or full Live career. Separate verified Live path tested.',rows};
+}
+if(process.argv[1]&&fileURLToPath(import.meta.url)===process.argv[1])console.log(JSON.stringify(await comparePlayable(process.argv[2]),null,2));
