@@ -593,7 +593,7 @@ export function LivingResult({
     style={firstLossTrainingChoice ? {minHeight:44} : undefined}
     onClick={event => quickCoach ? quickCoach.open(event.detail === 0) : onTrain()}>
     <Dumbbell size={15} aria-hidden="true" />{quickCoach
-      ? t('Review Control drills', 'К тренировкам контроля') : firstLossTrainingChoice
+      ? t('Review Control drills', 'К тренировкам контроля') : firstLossTrainingChoice || rankedEvent
         ? t('Review training', 'К тренировкам') : t('Train', 'Тренировка')}
   </button>;
   const arenaReview=clubhouse&&onReviewArena&&!busy&&!problemText ? arenaResultContinuation(state,reward):undefined;
@@ -981,7 +981,7 @@ export function LivingResult({
               const quote = careerResultReaction({ won: reward.won, rival: REACTION_ALIASES[reward.rival]!, t });
               return quote && <p className="living-result-career-reaction" data-testid="wx-result-career-reaction" data-reaction-kind={quote.kind}>{quote.text}</p>;
             })()}
-            {careerLifeResult && <ResultHistoryLine state={state} rival={reward.rival} won={reward.won} ru={ru} titleWon={titleFrontier?.champion.name === reward.rival} skipNext={Boolean(veteranProgress && onReturnClubRevisit)} />}
+            {careerLifeResult && <ResultHistoryLine state={state} rival={reward.rival} won={reward.won} ru={ru} titleWon={titleFrontier?.champion.name === reward.rival} skipNext={Boolean(rankedEvent || veteranProgress && onReturnClubRevisit)} />}
             {setSummaryFacts && (
               <div className="living-result-set-summary" data-testid="result-set-summary">
                 <span>{setSummaryFacts.pointsLabel}</span>

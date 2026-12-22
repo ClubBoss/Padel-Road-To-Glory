@@ -412,3 +412,14 @@ it('uses the existing loss receipt and honest Control budget for a single Home m
   const wastedEffort={...finishedBudget,ranks:{...finishedBudget.ranks,control:2,power:6},effort:{...finishedBudget.effort,control:30}};
   expect(show(wastedEffort,true)).not.toContain('home-next-mastery');
 });
+
+it('uses the actual competition continuation in place of an unrelated ordinary ticket',()=>{
+  const render=(competition?:React.ReactNode)=>renderToStaticMarkup(<WaveX2Home state={state} playtest living experience premium2 clubhouse ru={false} t={t}
+      disabled={false} busyPlay={false} onPlay={noop} onOpenMatchday={noop} onOpenWardrobe={noop} onOpenTraining={noop} onUpgradeHome={noop} onCollect={noop}
+      activeCompetition={competition} />);
+  const html=render(<button data-testid="ranked-cup-play">Continue final</button>);
+  expect(html).toContain('data-testid="ranked-cup-play"');
+  expect(html).not.toContain('data-testid="wx-next-ticket"');
+  expect(html).not.toContain('data-testid="wx-ticket-rival"');
+  expect(render()).toContain('data-testid="wx-next-ticket"');
+});

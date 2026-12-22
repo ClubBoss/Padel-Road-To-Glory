@@ -795,7 +795,18 @@ export function WaveX2CareerView({
   const rankedCupResult=Boolean(rankedCup&&liveRecord?.setup.rankedCupEventV1&&liveRecord.setup.seq===state.matchSeq);
   const rankedMiniResult=Boolean(rankedCompetition&&liveRecord?.setup.rankedEventV1&&liveRecord.setup.seq===state.matchSeq);
   const rankedResult=rankedCupResult||rankedMiniResult;
-  const rankedResultNext=(keyboard:boolean)=>{onDismissReward();if(competitionActive)rankedOpen(keyboard);else goFromControl('career',keyboard);};
+  const rankedResultNext=(keyboard:boolean)=>{
+    onDismissReward();
+    if(competitionActive){rankedOpen(keyboard);return;}
+    goFromControl('career',keyboard);
+    // Return to the authoritative outcome, not the unrelated first Career card.
+    requestAnimationFrame(()=>{
+      const card=routeContent.current?.querySelector<HTMLElement>(rankedCupResult?'[data-testid="ranked-cup-card"]':'[data-testid="ranked-league-card"]');
+      const outcome=card?.querySelector<HTMLElement>(rankedCupResult?'[data-testid="ranked-cup-last-result"]':'[data-testid="ranked-league-last-result"]')??card;
+      outcome?.scrollIntoView({block:'center'});
+      if(keyboard&&outcome){outcome.tabIndex=-1;outcome.focus({preventScroll:true});}
+    });
+  };
   const playClubRevisit = async () => {
     const pick=currentVeteranPick();
     if (!pick) return;
@@ -2465,10 +2476,11 @@ export function WaveX2CareerView({
         className={`x2-main ${tab === 'home' || tab === 'matchday' ? 'is-bleed' : ''}`}>
         {tab === 'home' && carryNotice && !state.draft && !onReopen && !problemText &&
           <ReturnCarryNotice notice={carryNotice} ru={ru} t={t} onDismiss={() => setCarryNotice(undefined)} />}
-        {tab === 'home' && rankedCompetition && competitionCards()}
+        {tab === 'home' && rankedCompetition && !competitionActive && competitionCards()}
         {tab === 'home' && (
           <WaveX2Home
             displayName={athleteName.value} athleteKitColor={athleteKit.value}
+            activeCompetition={competitionActive?competitionCards():undefined}
             returnPanel={homeLife && incremental && !state.draft && !state.tour?.active ? <HomeReturnSummary state={state} rpg={convergence?.rpg}
               inc={incremental.inc} act={incremental.act} returning={returning} routes={homeLifeRoutes} veteranProgress={homeVeteranProgress} t={t} ru={ru}
               disabled={disabled || Boolean(onReopen) || pendingPlay || Boolean(problemText)} /> : undefined}
@@ -3361,7 +3373,7 @@ export function WaveX2CareerView({
               onDismissReward();
               openTraining();
             }} : undefined}
-          trainerInvestment={!competitionActive && investment && winDevelopment ? {...investment, rival: winDevelopment.rival, open: keyboard => {
+          trainerInvestment={!rankedResult && !competitionActive && investment && winDevelopment ? {...investment, rival: winDevelopment.rival, open: keyboard => {
             prepareFromResult(true);
             if (preparationNamespace) setTrainerReview({axis: investment.track, namespace: preparationNamespace, target: winDevelopment});
             homeInvestmentFocus.current = {keyboard};
@@ -3371,7 +3383,7 @@ export function WaveX2CareerView({
           bankedWinDevelopmentRival={winDevelopment?.rival}
           canSpendDevelopmentPoint={incremental?.inc.version !== INC_VERSION_V2 || Boolean(convergence && availableSp(convergence.rpg) > 0)}
           onDevelopment={!competitionActive && experience ? () => {
-            prepareFromResult(true);
+            if(!rankedResult)prepareFromResult(true);
             if (rematchPreparation && premium2 && convergence) resultFocus.current = 'attributes';
             openAllocationFromResult.current = premium2;
             onDismissReward();
@@ -3381,7 +3393,13 @@ export function WaveX2CareerView({
           t={t} ru={ru} busy={resultBusy} equipping={equipping} equipFailed={failedSeq === state.matchSeq} problemText={clubhouse ? problemText : undefined}
           onEquip={id => { void inlineEquip(id); }}
           onReviewUpgrade={reviewUpgrade}
-          onReviewCase={caseResultPreparation && caseResultPreparation.development &&
+          onReviewCase={rankedResult ? (!competitionActive && !resultBusy && !disabled && !problemText && !onReopen ? keyboard=>{
+              if(!resultCaseOpportunity(state,rewardInfo,{record:liveRecord,resultPP,block:livePpBlock}))return;
+              setCaseDetour(undefined);
+              resultFocus.current='cases';
+              onDismissReward();
+              goFromControl('athlete',keyboard,'equipment');
+            }:undefined) : caseResultPreparation && caseResultPreparation.development &&
             !caseResultPreparation.champion && preparationChoice(state,caseResultPreparation,true,postCrownLive) ? keyboard=>{
               if(!rewardInfo||!resultCaseOpportunity(state,rewardInfo,{record:liveRecord,resultPP,block:livePpBlock})||resultBusy||
                 !preparationChoice(state,caseResultPreparation,true,postCrownLive))return;
@@ -3399,7 +3417,7 @@ export function WaveX2CareerView({
             } : undefined}
           onViewGear={id => { onDismissReward(); setFocusSlot(archiveModel(id).slot); go('athlete', 'equipment'); }}
           lateJourneyOutcome={journeyFollowUp}
-          postCrownTacticalReview={careerEvolution && postCrownLive && preparationNamespace && !problemText && !onReopen ? {
+          postCrownTacticalReview={!rankedResult && careerEvolution && postCrownLive && preparationNamespace && !problemText && !onReopen ? {
             practiceAvailable: !resultBusy && !pendingPlay && !state.draft && !state.tour?.active &&
               !academyQuery.has('offline') && !academyQuery.has('localoffline'),
             mentorLessons: {offers:reviewResultMentors(),apply:applyResultMentor},
@@ -3410,7 +3428,7 @@ export function WaveX2CareerView({
             openDevelopment: (focus, keyboard) => openTacticalReview(focus, keyboard),
           } : undefined}
           crownLiveRematchReview={Boolean(crownLiveRematch)}
-          onRematch={crownLiveLoss ? crownLiveRematch ? reviewCrownLiveRematch : undefined : rematch ? () => {
+          onRematch={rankedResult ? undefined : crownLiveLoss ? crownLiveRematch ? reviewCrownLiveRematch : undefined : rematch ? () => {
             if (!clubhouse) onDismissReward();
             void (!(matchIntent(state)?.live) ? quick(rematch, clubhouse) : play(rematch, clubhouse));
           } : undefined}
@@ -3451,7 +3469,7 @@ export function WaveX2CareerView({
               goFromControl('career',keyboard);
               requestAnimationFrame(()=>routeContent.current?.querySelector('[data-testid="wx-crown-series"]')?.scrollIntoView({block:'start'}));
             } : undefined}
-          onCounterPreparation={unifiedLife && preparationNamespace && !resultBusy && !pendingPlay && !problemText && !onReopen &&
+          onCounterPreparation={!rankedResult && unifiedLife && preparationNamespace && !resultBusy && !pendingPlay && !problemText && !onReopen &&
             rewardInfo.source==='live' && !rewardInfo.champion && !rewardInfo.arenaEvent &&
             resultCounterTarget(state,liveRecord,convergence?.rpg.earnedSets.at(-1),plan,courtSideEnabled ? courtSide ?? liveRecord?.setup.courtSideV1 : undefined,postCrownLive)
             ? (nextPlan, keyboard) => {
@@ -3466,7 +3484,7 @@ export function WaveX2CareerView({
               onDismissReward(state);
               goFromControl('matchday',keyboard);
             } : undefined}
-          counterPractice={unifiedLife && preparationNamespace && convergence && !resultBusy && !pendingPlay && !problemText && !onReopen &&
+          counterPractice={!rankedResult && unifiedLife && preparationNamespace && convergence && !resultBusy && !pendingPlay && !problemText && !onReopen &&
             rewardInfo.source==='live' && !rewardInfo.champion && !rewardInfo.arenaEvent
             ? (nextPlan,pressure)=> {
               if(resultBusy || quickBusy.current || pendingPlay || matchdayKitWrite.current) return;
@@ -3474,7 +3492,7 @@ export function WaveX2CareerView({
                 courtSideEnabled ? courtSide ?? liveRecord?.setup.courtSideV1 : undefined,postCrownLive,
                 new URLSearchParams(location.search).get('unifiedA6332')==='1'?2:new URLSearchParams(location.search).get(UNIFIED_A633_FLAG)==='1',combinedSportingWarmup);
             }:undefined}
-          changeoverReview={verifiedChangeover && changeoverTarget ? {...verifiedChangeover, rival:changeoverTarget.rival, open: keyboard => {
+          changeoverReview={!rankedResult && verifiedChangeover && changeoverTarget ? {...verifiedChangeover, rival:changeoverTarget.rival, open: keyboard => {
             if (resultBusy || quickBusy.current || readSettledChangeover?.(state) !== verifiedChangeover) return;
             const target = rewardInfo.won
               ? resultWinDevelopmentTarget(state, rewardInfo, next, {record:liveRecord, latestCredit:convergence?.rpg.earnedSets.at(-1)})
@@ -3489,14 +3507,14 @@ export function WaveX2CareerView({
             onDismissReward(state);
             goFromControl('matchday', keyboard);
           }} : undefined}
-          liveLossSetupReview={!crownLiveLoss && lossSetupReview?.development === 'live' && !lossSetupReview.champion
+          liveLossSetupReview={!rankedResult && !crownLiveLoss && lossSetupReview?.development === 'live' && !lossSetupReview.champion
             ? { rival: lossSetupReview.rival, academy: academyObserved, open: keyboard => {
               if (prepareFromResult(true, true)?.development !== 'live') return;
               setAcademyVisit(academyObserved ? rearGlassSetback : undefined);
               onDismissReward();
               goFromControl('matchday', keyboard);
             } } : undefined}
-          liveWinSetupReview={winDevelopment && !resultBusy && !pendingPlay
+          liveWinSetupReview={!rankedResult && winDevelopment && !resultBusy && !pendingPlay
             ? { rival: winDevelopment.rival, open: keyboard => {
               prepareFromResult(true);
               onDismissReward();
@@ -3510,6 +3528,13 @@ export function WaveX2CareerView({
             go('athlete', 'training');
           }} : undefined}
           onTrain={() => {
+            if(rankedResult){
+              if(competitionActive)return;
+              setPracticeReturn(undefined);
+              onDismissReward();
+              openTraining();
+              return;
+            }
             // Training is also an explicit review detour. Preserve the same
             // editable opening when the player declines and returns to setup.
             const target = prepareFromResult(true, contextualDrill);
@@ -3565,7 +3590,7 @@ export function WaveX2CareerView({
             if (tone === 'milestone') go('career'); else playNext();
           }}
           nextLive={!rankedResult&&Boolean(next?.live)} nextIntent={rankedResult?undefined:next} clubGoalNote={followedResult?.text}
-          buildStep={careerBuildNamespace && careerBuild && convergence && rewardInfo.source === 'live' &&
+          buildStep={!rankedResult && careerBuildNamespace && careerBuild && convergence && rewardInfo.source === 'live' &&
             !rewardInfo.champion && !rewardInfo.arenaEvent && liveRecord?.setup.rivalName === rewardInfo.rival &&
             !resultBusy && !pendingPlay && !onReopen && !problemText
             ? <ResultBuildStep state={state} rpg={convergence.rpg} build={careerBuild} ru={ru} t={t} onOpen={keyboard => {

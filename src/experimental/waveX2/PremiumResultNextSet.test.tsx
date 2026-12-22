@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { decodeCandidate, verifiedLivePpBlock, type CandidateSave } from '../liveSettlement/candidateSave';
 import { LivingResult } from './LivingResult';
+import { rankedCupView } from '../longTerm/rankedCup';
 import { nextMatch, type NextMatch } from './waveX2Model';
 import { firstWinFreeTrainingTarget, resultWinDevelopmentTarget } from './resultWinDevelopment';
 import { preparationChoice } from './rematchPreparation';
@@ -14,11 +15,11 @@ import type { IncSave } from '../incrementalV02/extension';
 
 const base=process.env.PADEL_RESULT_NATIVE_ROOT;
 const noop=()=>{};
-function authentic(file:string, hash:string) {
+function authentic(file:string, hash:string, ranked?:6|7) {
   const bytes=fs.readFileSync(path.resolve(base!,file));
   expect(createHash('sha256').update(bytes).digest('hex')).toBe(hash);
   const {row,claims}=JSON.parse(bytes.toString('utf8'));
-  const save=decodeCandidate(row.payload)!;
+  const save=(ranked?decodeCandidate(row.payload,true,true,2,true,true,true,true,false,true,3,'rpg3',false,false,true,3,false,false,false,true,ranked):decodeCandidate(row.payload))!;
   const result=save?.result;
   if(result?.source!=='live') throw new Error('native Live receipt required');
   expect(claims.find((c:{matchId:string})=>c.matchId===result.receipt.matchId)?.state).toBe('applied');
@@ -31,16 +32,16 @@ const qualifier=()=>authentic('critical-path/regional-jersey-live/03-terminal.js
 const loss=()=>authentic('critical-path/d04-sofia-corrected-live/04-after-switch-terminal.json',
   'ba330de22a03975b5b6d4b971ba2230fdfd80ac3b72c582299f15b7a025399ef');
 
-function render(s:CandidateSave, opts:{ ru?:boolean; off?:boolean; clubhouse?:boolean; noIntent?:boolean; score?:string; quick?:boolean; intent?:NextMatch; free?:boolean }={}) {
+function render(s:CandidateSave, opts:{ ru?:boolean; off?:boolean; clubhouse?:boolean; noIntent?:boolean; score?:string; quick?:boolean; intent?:NextMatch; free?:boolean; rankedEvent?:Parameters<typeof LivingResult>[0]['rankedEvent'] }={}) {
   const result=s.result;
   if(result?.source!=='live') throw new Error('native Live receipt required');
   const {record,receipt}=result;
   const score=record.outcome.finalScore;
   const intent=opts.noIntent?undefined:opts.intent??nextMatch(s.delta);
   const target = opts.free ? reserveTraining(s) : undefined;
-  return renderToStaticMarkup(<LivingResult firstWinFreeTraining={target ? {rival:target.rival,open:noop} : undefined}
+  return renderToStaticMarkup(<LivingResult rankedEvent={opts.rankedEvent} firstWinFreeTraining={target ? {rival:target.rival,open:noop} : undefined}
     state={s.delta} liveRecord={record} nextIntent={intent} livePpBlock={verifiedLivePpBlock(s)}
-    clubhouse={opts.clubhouse} premium2={!opts.off} experience explainRewardSource
+    clubhouse={opts.clubhouse} preserveLossTraining={Boolean(opts.rankedEvent)} premium2={!opts.off} experience explainRewardSource
     reward={{source:opts.quick?'canonical':'live',rival:record.setup.rivalName,scoreLabel:opts.score??(score.gamesPlayer+'–'+score.gamesOpponent),
       champion:record.setup.champion,won:record.outcome.winner==='near',cashCents:receipt.cashCents,xp:receipt.xp}}
     t={(en,ru)=>opts.ru?ru:en} ru={Boolean(opts.ru)}
@@ -133,5 +134,29 @@ describe.skipIf(!base)('premium result uses the retained, authentic career witho
       expect(html).not.toContain('result-title-progress');
       expect(html).not.toContain('Title set unlocked');
     }
+  });
+});
+
+
+describe.skipIf(!base)('authentic Regional defeat continuity',()=>{
+  it.each([
+    {file:'ranked-marathon-native-signed',hash:'2c5b724aeb947183214bdf65a0fbef0066123771e7c443358c52ce5601e131fd',
+      marker:6 as const,seq:126,placement:'runner-up',label:'Final played · Runner-up'},
+    {file:'ranked-pro-marker7-carrier',hash:'3aa5cccdfcf67a38a2ffad9f7f67397a912a6142c8325804f156e435ebdf87c0',
+      marker:7 as const,seq:128,placement:'semifinal',label:'Semifinal completed · eliminated'},
+  ])('retains $placement recognition, actual rewards and training after settled defeat',({file,hash,marker,seq,placement,label})=>{
+    const save=authentic('critical-path/sporting-marathon-convergence-c46743e9/'+file+'.json',hash,marker);
+    expect(save.delta.matchSeq).toBe(seq);
+    const completion=rankedCupView(save.rankedCupV1,save.identity).last!;
+    expect(completion.placement).toBe(placement);
+    const html=render(save,{clubhouse:true,noIntent:true,rankedEvent:{format:'cup',tier:'regional',ordinal:completion.ordinal,
+      placement:completion.placement,active:false,open:noop}});
+    expect(html).toContain(label);
+    expect(html).toContain('View cup bracket');
+    expect(html).toContain('Review training');
+    expect(html).toContain('Ordinary match rewards only.');
+    expect(html).not.toContain('Real final won · Cup champion');
+    expect(html).not.toContain('Prepare cup final');
+    expect(html).not.toContain('result-next-goal');
   });
 });

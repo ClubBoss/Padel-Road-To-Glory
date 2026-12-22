@@ -91,10 +91,12 @@ export function WaveX2Home({
   clubGoalLine,
   crownSeriesResume,
   displayName, athleteKitColor,
-  returnPanel,
+  returnPanel, activeCompetition,
 }: {
   /** Unified Closed Alpha: the optional return summary, shown above the next match. */
   returnPanel?: ReactNode;
+  /** The existing active event card replaces the otherwise misleading ordinary ticket. */
+  activeCompetition?: ReactNode;
   displayName?: string;
   athleteKitColor?: AthleteKitColor;
   isX3?: boolean;
@@ -382,7 +384,7 @@ export function WaveX2Home({
       </section>
 
       {returnPanel}
-      <section className="x2-ticket" data-testid="wx-next-ticket" data-club-biome={clubhouse && !next?.arenaEvent ? clubBiomeForStage(state.draft?.frontierIndex ?? frontier.index) : undefined} aria-label={tourGoal ?? (draftOpen && savedSetLabel ? goal : t('Next match', 'Следующий матч'))}>
+      {activeCompetition ?? <section className="x2-ticket" data-testid="wx-next-ticket" data-club-biome={clubhouse && !next?.arenaEvent ? clubBiomeForStage(state.draft?.frontierIndex ?? frontier.index) : undefined} aria-label={tourGoal ?? (draftOpen && savedSetLabel ? goal : t('Next match', 'Следующий матч'))}>
         <div className="x2-ticket-head">
           {playtest ? (
             <div>
@@ -487,8 +489,9 @@ export function WaveX2Home({
             {t(`Club Series · Round ${crownSeriesResume.round} vs ${crownSeriesResume.rival}`, `Клубная серия · раунд ${crownSeriesResume.round} против ${crownSeriesResume.rival}`)}
           </button>
         )}
-      </section>
-      {showTrainingMatch && <TrainingMatchHandoff receipt={drillReceipt} target={trainingMatch} continuation={continuation || undefined} ru={ru} t={t} />}
+      </section>}
+      {activeCompetition && !worldFirst && gymAnchor}
+      {!activeCompetition && showTrainingMatch && <TrainingMatchHandoff receipt={drillReceipt} target={trainingMatch} continuation={continuation || undefined} ru={ru} t={t} />}
       {clubhouse && athleteDevelopment && (() => {
         const { rpg, showMastery, elementTraining } = athleteDevelopment;
         const freeSp = availableSp(rpg);
