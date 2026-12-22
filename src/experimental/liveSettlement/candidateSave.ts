@@ -2,6 +2,7 @@ import { TECHNIQUE_PROFILE_V1, TECHNIQUE_ACTIVE_CAP_V1, techniqueAdmittedV1, typ
 import { techniqueAccessV1, techniqueEquippedCountV1, techniqueProfileSignedOrdinary } from '../../lib/legacies/progression';
 import { canTrainElementAtCap, elementSessionAxis, bindsAthleteDevelopment, developmentBlock, validDevelopmentHistory } from '../../lib/legacies/progression';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
+import { hasClubRevisitMark } from '../road8/clubRevisit';
 import { hasA633CareerMark } from '../livePractice/a633Career';
 import { hasStaminaCareerMark } from '../livePractice/unifiedStamina';
 import { awardRacketChoiceV1, hasLiveRacketVariantV1, hasRacketChoiceV1 } from '../bplus/racketChoiceV1';
@@ -93,6 +94,7 @@ export interface CandidateSave {
   reservation: number | null;
   /** Isolated combined sporting-law profile; never added to historical saves. */
   unifiedA633V1?: 1 | 2;
+  clubRevisitV1?:1;
   economyPilotV1?: 1;
   duplicateFocusV1?: 1;
   cashCommissionV1?: 1;
@@ -333,6 +335,10 @@ function rawPayload(blob: unknown) {
   try { return typeof blob === 'string' ? JSON.parse(JSON.parse(blob).payload) : undefined; }
   catch { return undefined; }
 }
+export function rawBindsClubRevisit(raw:unknown,allowed:boolean):boolean {
+  const p=rawPayload(raw);
+  return Boolean(p&&(allowed?p.clubRevisitV1===1:!Object.hasOwn(p,'clubRevisitV1')));
+}
 export const hasRawHeroDraft = (rawDelta: unknown) => hasHeroMasteryMark(rawPayload(rawDelta)?.draft);
 /** Never treat unknown acquired-choice bytes as a disposable legacy parse failure. */
 export function hasRawRacketChoice(raw:string):boolean {
@@ -434,11 +440,16 @@ export function rawBindsEconomyPilot(raw:string,pilot:EconomyProfile,duplicateFo
   return p?.result?.source!=='live' || archiveBound(rawPayload(p.result.preparation)?.archive,pilot) && bindsEconomyPilotMark(p.result.record?.setup,true);
 }
 export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCrownMastery = false, allowA633Career: boolean|2 = false,
-  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2|3=false, allowEconomyPilot:EconomyProfile=false,duplicateFocus=false,cashCommission=false): CandidateSave | null {
+  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2|3=false, allowEconomyPilot:EconomyProfile=false,duplicateFocus=false,cashCommission=false,allowClubRevisit=false): CandidateSave | null {
   try {
     const { payload, checksum } = JSON.parse(raw);
     if (typeof payload !== 'string' || computeChecksum(payload) !== checksum) return null;
     const parsed = JSON.parse(payload);
+    if(allowClubRevisit ? parsed.clubRevisitV1!==1||allowDevelopment!==3||allowA633Career||allowEconomyPilot : Object.hasOwn(parsed,'clubRevisitV1'))return null;
+    const markedRevisit=[rawPayload(parsed?.delta)?.draft,parsed?.interrupted?.finished?.setup,
+      parsed?.result?.record?.setup,rawPayload(parsed?.result?.preparation)?.draft].some(hasClubRevisitMark);
+    if(markedRevisit&&!allowClubRevisit)return null;
+    if([parsed?.interrupted,parsed?.interrupted?.checkpoint,parsed?.interrupted?.finished,parsed?.result,parsed?.result?.record].some(hasClubRevisitMark))return null;
     if (!rawBindsEconomyPilot(raw,allowEconomyPilot,duplicateFocus,cashCommission) ||
         allowEconomyPilot && (allowDevelopment!==3 || allowA633Career || !allowEquipmentMastery || !allowOutfitStyles ||
           !allowOutfitPacing || !allowTechniqueMastery || !allowStaminaCareer || !allowCrownMastery || allowFlatDrive)) return null;

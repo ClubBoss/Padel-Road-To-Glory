@@ -335,7 +335,7 @@ export function WaveX2CareerView({
   onDevelop: (fn: (s: DeltaState) => DeltaState) => Promise<DeltaState | undefined>;
   applyMatchRecipe?: (recipe: MatchRecipe, rival: string) => Promise<boolean>;
   startPreparedEarth?: () => Promise<string | undefined>;
-  onPrepare: (champion: boolean, plan: MatchPlan, arenaEvent?: DeltaArenaEvent, elite?: boolean, ordinaryName?: string, courtSideV1?: 'left' | 'right', postCrownLive?: true) => Promise<DeltaState | undefined>;
+  onPrepare: (champion: boolean, plan: MatchPlan, arenaEvent?: DeltaArenaEvent, elite?: boolean, ordinaryName?: string, courtSideV1?: 'left' | 'right', postCrownLive?: true, revisitClub?:number) => Promise<DeltaState | undefined>;
   onStartLive: (preparedPace?: DeltaState) => void;
   sessionPace?: boolean;
   onCanonical: () => Promise<unknown>;

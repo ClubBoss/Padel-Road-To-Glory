@@ -5,6 +5,7 @@ import { masteryCopies, masteryLevel, masteryLoadoutBonus } from '../bplus/equip
 import { d23RivalPolicyForOrdinaryLive } from '../livePractice/d23RivalAdapter';
 import { BASE_RACKET_V1, isLiveRacketVariantV1, isRacketModelV2, racketVariantDelta, readRacketChoiceV1 } from '../bplus/racketChoiceV1';
 import { applyRpg, flatDriveAccess, masteryTier, permanentRank, techniqueAccessV1, techniqueEquippedV1, techniqueLearnedV1, type RpgState } from '../../lib/legacies/progression';
+import { admittedClubOrdinaryPair } from '../road8/clubRevisit';
 import { hasHeroMasteryMark, INTEGRATED_RPG_V5, isMasteredRpgMark, isNamedOrdinaryPair } from '../livePractice/heroMasteryV1';
 import { hasOpponentPolicyMark } from '../livePractice/opponentPolicyV1';
 import { CONVERGENCE_SCALE, isIntegratedRpgSetup, sportingSetupFromCareer, validHeroMasterySetup, validStaminaCareerSetup, validOpponentPolicySetup, type SportingSetup } from '../livePractice/sportingSetup';
@@ -59,7 +60,7 @@ export function preparedLiveSetup(s: DeltaState, rpg?: RpgState):SportingSetup|n
   if (projected && hasHeroMasteryMark(draft) && (!rpg || !validHeroMasterySetup(projected,CONVERGENCE_SCALE))) return null;
   if (projected && hasOpponentPolicyMark(draft) && (!rpg || !validOpponentPolicySetup(projected,CONVERGENCE_SCALE) ||
       s.trialPartner || draft.partnerId !== s.athlete.selectedPartnerId)) return null;
-  if (projected && !validStaminaCareerSetup(projected.a633CareerV1===2 ? {...projected,a633CareerV1:1} : projected,CONVERGENCE_SCALE)) return null;
+  if (projected && !projected.clubRevisitV1 && !validStaminaCareerSetup(projected.a633CareerV1===2 ? {...projected,a633CareerV1:1} : projected,CONVERGENCE_SCALE)) return null;
   // A preliminary setup is used to choose the existing court law before the
   // Unified ordinary markers are stamped. Protected title/trial projections
   // also retain their original kernel; the economy mark binds save identity only.
@@ -67,7 +68,7 @@ export function preparedLiveSetup(s: DeltaState, rpg?: RpgState):SportingSetup|n
   if (projected && rpg?.flatDrivePilotV1===1 && !s.archive.equipmentMastery && projected.progression &&
       !draft.champion && !projected.bo3Leg && !draft.a633CareerV1 && draft.staminaCareerV1===1 &&
       draft.heroMasteryV1===INTEGRATED_RPG_V5 && !s.trialPartner && !s.sportResearch &&
-      draft.partnerId===s.athlete.selectedPartnerId && isNamedOrdinaryPair(draft.frontierIndex,draft.rivalName)) {
+      draft.partnerId===s.athlete.selectedPartnerId && admittedClubOrdinaryPair(draft)) {
     const tier=rpg.activeFlatDrive && rpg.learnedFlatDrive && flatDriveAccess(rpg)
       ? masteryTier(permanentRank(rpg,'power')) : undefined;
     projected = {
@@ -81,7 +82,7 @@ export function preparedLiveSetup(s: DeltaState, rpg?: RpgState):SportingSetup|n
         : !s.archive.equipmentMastery) && projected.progression &&
       !draft.champion && !projected.bo3Leg && (!draft.a633CareerV1 || rpg.athleteDevelopmentV1===3) && draft.staminaCareerV1===1 &&
       draft.heroMasteryV1===INTEGRATED_RPG_V5 && !s.trialPartner && !s.sportResearch &&
-      draft.partnerId===s.athlete.selectedPartnerId && isNamedOrdinaryPair(draft.frontierIndex,draft.rivalName)) {
+      draft.partnerId===s.athlete.selectedPartnerId && admittedClubOrdinaryPair(draft)) {
     const active=[...TECHNIQUE_IDS_V1].sort().flatMap(id=>{
       const tier=techniqueTierV1(id,axis=>permanentRank(rpg,axis));
       return tier&&techniqueEquippedV1(rpg,id)&&techniqueLearnedV1(rpg,id)&&techniqueAccessV1(rpg,id)?[{id,tier}]:[];
@@ -95,12 +96,12 @@ export function preparedLiveSetup(s: DeltaState, rpg?: RpgState):SportingSetup|n
     });
     projected={...projected,techniqueLoadoutV1,...(kit?{unifiedAlphaV1:1 as const,unifiedKitV1:kit,...(s.archive.economyPilotV1===1?{economyPilotV1:1 as const}:{})}:{})};
   }
-  if (projected?.a633CareerV1===2 && !validStaminaCareerSetup(projected,CONVERGENCE_SCALE)) return null;
+  if ((projected?.a633CareerV1===2||projected?.clubRevisitV1)&& !validStaminaCareerSetup(projected,CONVERGENCE_SCALE)) return null;
   const model = selectedLiveRacket(s,rpg,draft);
   if (projected && !model && s.archive.equipmentMastery && !draft.champion && (!draft.a633CareerV1 || rpg?.athleteDevelopmentV1===3) &&
       draft.staminaCareerV1 === 1 && draft.heroMasteryV1 === INTEGRATED_RPG_V5 &&
       !s.trialPartner && draft.partnerId === s.athlete.selectedPartnerId &&
-      isNamedOrdinaryPair(draft.frontierIndex,draft.rivalName)) {
+      admittedClubOrdinaryPair(draft)) {
     const bonus=masteryLoadoutBonus(s.archive,draft.archiveLoadout,id=>archiveModel(id).bonus);
     const style = outfitStyleLiveBonus(s.archive, draft.archiveLoadout);
     bonus.agility += Math.round(style.agility * 100);

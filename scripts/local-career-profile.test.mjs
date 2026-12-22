@@ -422,3 +422,15 @@ it('seals the distinct A633 v2 TEST route without admitting incomplete or confli
   expect(unifiedAlphaEnabled(url.pathname,'example.com',url.searchParams)).toBe(false);
   expect(()=>localCareerUrl({profile:'full',unifiedAlpha:true,unifiedA633V2:true})).toThrow();
 });
+
+it('uses the distinct Club Revisit TEST profile without mixing other pilots',()=>{
+ const url=localCareerUrl({profile:'full',unifiedAlpha:true,clubRevisit:true});
+ expect(url.searchParams.get('clubRevisit1')).toBe('1');
+ expect(unifiedAlphaEnabled(url.pathname,url.hostname,url.searchParams)).toBe(true);
+ for(const name of ['clubRevisit1','unifiedA6331','unifiedA6332','veteranClub1','premiumEconomyTest1','assistedManual1']){
+   const q=new URLSearchParams(url.searchParams);q.append(name,'1');
+   expect(unifiedAlphaEnabled(url.pathname,url.hostname,q)).toBe(false);
+ }
+ expect(unifiedAlphaEnabled(url.pathname,'example.invalid',url.searchParams)).toBe(false);
+ expect(()=>localCareerUrl({profile:'full',clubRevisit:true})).toThrow();
+});

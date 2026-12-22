@@ -1,4 +1,4 @@
-import { FRONTIERS } from '../w181/idleBattlerEngine';
+import { admittedClubOrdinaryPair } from '../road8/clubRevisit';
 import { readOpponentPolicyV1, type OpponentPolicyV1, type OpponentProfileId } from './opponentPolicyV1';
 import type { ActorId } from './simulation';
 import type { SportingSetup } from './sportingSetup';
@@ -55,7 +55,7 @@ export function d23RivalProfileBrief(rivalName: string, t: T): string | undefine
   return `${first} ${profileTrait(pair[0], t)}; ${second} ${profileTrait(pair[1], t)}.`;
 }
 
-type RivalSetup = Pick<SportingSetup, 'champion' | 'bo3Leg' | 'frontierIndex' | 'rivalName'>;
+type RivalSetup = Pick<SportingSetup, 'champion' | 'bo3Leg' | 'frontierIndex' | 'rivalName' | 'clubRevisitV1'>;
 
 /** Only the caller can affirm existing ordinary Live admission at new match preparation.
  * Never consult the roster again while replaying a frozen policy. */
@@ -64,7 +64,7 @@ export function d23RivalPolicyForOrdinaryLive(
 ): OpponentPolicyV1 | undefined {
   if (admittedOrdinaryLive !== true || !setup || setup.champion !== false || setup.bo3Leg !== undefined ||
       !Number.isSafeInteger(setup.frontierIndex) || !Object.hasOwn(roster, setup.rivalName)) return;
-  if (!FRONTIERS[setup.frontierIndex]?.ordinaryRivals.some(rival => rival.name === setup.rivalName)) return;
+  if (!admittedClubOrdinaryPair(setup)) return;
   return readOpponentPolicyV1({ version: 1, far: roster[setup.rivalName] });
 }
 
