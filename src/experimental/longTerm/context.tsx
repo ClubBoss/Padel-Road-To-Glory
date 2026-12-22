@@ -15,9 +15,9 @@ export const useLongTerm = () => useContext(Ctx);
  * isolated local projection cache; it is never read or adopted by marker3. */
 export function useLongTermWorld(enabled: boolean, db: string, save: CandidateSave | undefined): LongTermView | undefined {
   const d = save?.delta, rpg = save?.rpg, inc = (save as { inc?: { bonusEffort?: Record<string, number> } } | undefined)?.inc;
-  const rating = d ? teamRating(d, rpg, inc?.bonusEffort, (save?.visionLongTermV1===3||save?.visionLongTermV1===4||save?.visionLongTermV1===5)?3:save?.visionLongTermV1===2?2:true) : 0;
+  const rating = d ? teamRating(d, rpg, inc?.bonusEffort, (save?.visionLongTermV1===3||save?.visionLongTermV1===4||(save?.visionLongTermV1===5||save?.visionLongTermV1===6))?3:save?.visionLongTermV1===2?2:true) : 0;
   const crowned=!!d&&d.cleared>=FRONTIERS.length;
-  const durable=save?.visionLongTermV1===3||save?.visionLongTermV1===4||save?.visionLongTermV1===5;
+  const durable=save?.visionLongTermV1===3||save?.visionLongTermV1===4||(save?.visionLongTermV1===5||save?.visionLongTermV1===6);
   const legacy=useMemo(():WorldJournal|undefined=>{
     if(!enabled||!save||!crowned||durable)return;
     const e=worldEvidence(save);if(!e)return;
@@ -29,6 +29,6 @@ export function useLongTermWorld(enabled: boolean, db: string, save: CandidateSa
   const journal=enabled&&durable?save?.worldJournalV1:legacy;
   const world=useMemo(()=>journal&&journal.weeks.length?simulateWorld(journal):undefined,[journal]);
   const weekSets=durable?(save?.worldJournalV1?.ordinary.length??0)%WEEK_SETS:legacy&&d?(d.matchSeq-legacy.startSeq)%WEEK_SETS:0;
-  return enabled?{active:true,...(save?.visionLongTermV1===5?{rankedCompetition:true as const}:{}),...(durable?{durableWorld:true as const}:{}),rating,...(inc?.bonusEffort?{effort:inc.bonusEffort}:{}),crowned,
+  return enabled?{active:true,...((save?.visionLongTermV1===5||save?.visionLongTermV1===6)?{rankedCompetition:true as const}:{}),...(durable?{durableWorld:true as const}:{}),rating,...(inc?.bonusEffort?{effort:inc.bonusEffort}:{}),crowned,
     ...(crowned&&!journal?{worldUnavailable:true as const}:{}),weekSets,...(world?{world}:{})}:undefined;
 }
