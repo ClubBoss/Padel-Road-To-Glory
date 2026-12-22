@@ -1,3 +1,4 @@
+import { resultCounterTarget } from './ResultCounterPreparation';
 import '../rewardExperience/rewardExperience.css';
 import { masteryDuplicateOutcome } from '../bplus/equipmentMastery';
 import { captureLocalePreparation, localePreparationNamespace, unmodifiedLocaleClick, validLocalePreparation } from './localePreparation';
@@ -3079,6 +3080,21 @@ export function WaveX2CareerView({
               onDismissReward();
               goFromControl('career',keyboard);
               requestAnimationFrame(()=>routeContent.current?.querySelector('[data-testid="wx-crown-series"]')?.scrollIntoView({block:'start'}));
+            } : undefined}
+          onCounterPreparation={unifiedLife && preparationNamespace && !resultBusy && !pendingPlay && !problemText && !onReopen &&
+            rewardInfo.source==='live' && !rewardInfo.champion && !rewardInfo.arenaEvent &&
+            resultCounterTarget(state,liveRecord,convergence?.rpg.earnedSets.at(-1),plan,courtSideEnabled ? courtSide ?? liveRecord?.setup.courtSideV1 : undefined,postCrownLive)
+            ? (nextPlan, keyboard) => {
+              if (resultBusy || quickBusy.current || pendingPlay) return;
+              const target=resultCounterTarget(state,liveRecord,convergence?.rpg.earnedSets.at(-1),nextPlan,courtSideEnabled ? courtSide ?? liveRecord?.setup.courtSideV1 : undefined,postCrownLive);
+              if (!target) return;
+              optedInToLocalSetup.current=true;
+              setChoice(undefined);
+              setPlan(nextPlan);
+              setCourtSide(target.side);
+              rememberPreparation(target);
+              onDismissReward(state);
+              goFromControl('matchday',keyboard);
             } : undefined}
           changeoverReview={verifiedChangeover && changeoverTarget ? {...verifiedChangeover, rival:changeoverTarget.rival, open: keyboard => {
             if (resultBusy || quickBusy.current || readSettledChangeover?.(state) !== verifiedChangeover) return;

@@ -1,3 +1,4 @@
+import { ResultCounterPreparation } from './ResultCounterPreparation';
 import { unifiedAlphaEnabled } from '../athleteMastery9/techniqueMasteryFlag';
 import { ChestRevealStage } from '../rewardExperience/ChestRevealStage';
 import { ResultHeroSpotlight } from '../artDirection/ClubhouseStageArt';
@@ -95,6 +96,7 @@ interface LivingResultProps {
   lateJourneyOutcome?: {rival:string;opening:MatchPlan;score:string};
   crownMasteryProgress?: { total: number; open: (keyboard: boolean) => void };
   onReviewCrownSeries?: (keyboard:boolean)=>void;
+  onCounterPreparation?: (plan: MatchPlan, keyboard:boolean)=>void;
   changeoverReview?: {rival: string; from: MatchPlan; to: MatchPlan; open: (keyboard: boolean) => void};
   liveLossSetupReview?: {rival: string; academy?: boolean; open: (keyboard: boolean) => void};
   liveWinSetupReview?: {rival: string; open: (keyboard: boolean) => void};
@@ -198,8 +200,8 @@ function FirstGlassPractice({ next, t, ru }: {next:NonNullable<LivingResultProps
   </section>;
 }
 
-function ResultFinalPointReview({ live, t, ru, lateTactical, sameMateo }: {
-  live: LiveMatchRecord; t: T; ru:boolean; lateTactical?: PostCrownTacticalActions; sameMateo?: boolean;
+function ResultFinalPointReview({ live, t, ru, lateTactical, sameMateo, onCounterPreparation }: {
+  live: LiveMatchRecord; t: T; ru:boolean; lateTactical?: PostCrownTacticalActions; sameMateo?: boolean; onCounterPreparation?: LivingResultProps['onCounterPreparation'];
 }) {
   const [open, setOpen] = useState(false);
   const [review, setReview] = useState<ReturnType<typeof reviewClubLiveSet> | null>();
@@ -225,7 +227,7 @@ function ResultFinalPointReview({ live, t, ru, lateTactical, sameMateo }: {
       data-testid="result-review-final-point" aria-expanded={open} aria-controls={open ? id : undefined}
       onClick={toggle}>
       {open ? (lateTactical ? t('Hide tactical review','Скрыть разбор') : t('Hide final point', 'Скрыть последнее очко'))
-        : (lateTactical || changed ? t('Review final point and tactics','Разбор последнего очка и тактики') : t('Review final point', 'Разобрать последнее очко'))}
+        : (lateTactical || changed || onCounterPreparation ? t('Review final point and tactics','Разбор последнего очка и тактики') : t('Review final point', 'Разобрать последнее очко'))}
     </button>
     {open && <div id={id} className="living-result-note" data-testid="result-final-point-details" aria-live="polite">
       {review?.final ? <><strong>{review.final.title}</strong>{review.final.detail && <div>{review.final.detail}</div>}</>
@@ -252,6 +254,7 @@ function ResultFinalPointReview({ live, t, ru, lateTactical, sameMateo }: {
             `Контакты на приёме: ${role.returns} · Удары после стекла: ${role.glass}`)}</dd>
         </Fragment>)}</dl>
       </section>}
+      {review && onCounterPreparation && <ResultCounterPreparation live={live} review={review} open={onCounterPreparation} t={t}/>}
       {!lateTactical && review && (() => {
         const debrief = setSportingDebriefLines(review.readout, live.setup.rivalName, t);
         return debrief ? <section data-testid="result-sporting-breakdown">
@@ -312,7 +315,7 @@ export function LivingResult({
   athleteDisplayName, athleteKitColor,
   premium2 = false, clubhouse = false, cupAvailableAfterCrown = false, conciseLossResult = false,
   state, reward, liveRecord, resultPP, livePpBlock, rpgGain, athleteRpg, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, freshReward, canSpendDevelopmentPoint, bankedWinDevelopmentRival, firstGlassPractice, firstWinFreeTraining, trainerInvestment, onDevelopment, t, ru, busy, equipping, equipFailed, problemText,
-  onEquip, onViewGear, onReviewUpgrade, trialDecision, postCrownTacticalReview, lateJourneyOutcome, crownMasteryProgress, onReviewCrownSeries, onRematch, crownLiveRematchReview, onTrain, changeoverReview, liveLossSetupReview, liveWinSetupReview, quickControlReview, onNext, nextLive, nextIntent, onHome, story, buildStep, clubGoalNote,
+  onEquip, onViewGear, onReviewUpgrade, trialDecision, postCrownTacticalReview, lateJourneyOutcome, crownMasteryProgress, onReviewCrownSeries, onRematch, crownLiveRematchReview, onTrain, onCounterPreparation, changeoverReview, liveLossSetupReview, liveWinSetupReview, quickControlReview, onNext, nextLive, nextIntent, onHome, story, buildStep, clubGoalNote,
 }: LivingResultProps) {
   const dialog = useRef<HTMLDivElement>(null);
   const receiptSheet = useRef<HTMLElement>(null);
@@ -650,6 +653,7 @@ export function LivingResult({
     {firstGlassPractice && inspectFinal && playedVenue?.index===0 && state.matchSeq===1 &&
       <FirstGlassPractice key={inspectFinal.matchId} next={firstGlassPractice} t={t} ru={ru} />}
     {inspectFinal && <ResultFinalPointReview key={`${inspectFinal.matchId}:${ru}`} live={inspectFinal} t={t} ru={ru} lateTactical={lateTactical}
+      onCounterPreparation={inspectFinal.setup.unifiedAlphaV1===1 && !reward.champion && !reward.arenaEvent ? onCounterPreparation : undefined}
       sameMateo={inspectFinal.setup.partnerId==='partner_mateo' && state.athlete.selectedPartnerId==='partner_mateo' && !state.trialPartner} />}
   </>;
   const focusFirstWinAction = useCallback((button: HTMLButtonElement | null) => {
