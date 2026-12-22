@@ -6,11 +6,14 @@ import { masteryChest } from '../bplus/equipmentMastery';
 import { ChestRevealStage } from '../rewardExperience/ChestRevealStage';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { DELTA_ARENA_RIVALS } from '../w19/deltaEngine';
+import { X3PairArt } from '../waveX3/X3PairArt';
+import { localCareerUrl } from '../../../scripts/local-career-profile.mjs';
 import { resolveX3PairArt } from '../waveX3/waveX3Assets';
 import { visualWorldCourtSurroundKind } from './courtVenueSurrounds';
 import { EarnedTrophyCase } from './EarnedTrophyCase';
 import {
   VISUAL_WORLD_ARENA_PAIR_BUSTS,
+  unifiedAlphaVisualWorldEnabled,
   visualWorldCatalogArt,
   visualWorldChestArt,
   visualWorldClubStage,
@@ -98,7 +101,7 @@ describe('Premium Visual World & Art Production asset integrity', () => {
     expect(html).toContain('data-testid="vw-trophy-cup-glass"');
   });
 
-  it('uses bespoke pixel-art chests inside ChestRevealStage strictly under unifiedAlpha1=1', () => {
+  it('uses bespoke pixel-art chests only under both exact Unified profiles', () => {
     const receipt: ArchiveCase = {
       tier: 3, kind: 'earned', milestone: 'milestone:title:3', seq: 10,
       draws: [{ id: '3:racket:legendary', duplicate: false }],
@@ -110,18 +113,40 @@ describe('Premium Visual World & Art Production asset integrity', () => {
     };
     const t = (en: string) => en;
 
-    vi.stubGlobal('window', { location: { search: '?unifiedAlpha1=1' }, matchMedia: () => ({ matches: false }) });
-    const alphaHtml = renderToStaticMarkup(
-      <ChestRevealStage receipt={receipt} archive={archive} title="Earned case" ru={false} t={t} />,
-    );
-    expect(alphaHtml).toContain('data-testid="vw-chest-art"');
-    expect(alphaHtml).toContain('/assets/visual-world/rewards/chest-legendary-open.webp');
+    const render = (location: URL) => {
+      vi.stubGlobal('window', { location, matchMedia: () => ({ matches: false }) });
+      return renderToStaticMarkup(<ChestRevealStage receipt={receipt} archive={archive} title="Earned case" ru={false} t={t} />);
+    };
+    for (const unifiedA633 of [false,true]) {
+      const location=localCareerUrl({profile:'full',unifiedAlpha:true,unifiedA633});
+      const html=render(location);
+      expect(unifiedAlphaVisualWorldEnabled()).toBe(true);
+      expect(html).toContain('data-testid="vw-chest-art"');
+      expect(html).toContain('/assets/visual-world/rewards/chest-legendary-open.webp');
+      expect(visualWorldCatalogArt('racket','3:racket:legendary')).toContain('/assets/visual-world/catalog/');
+      expect(renderToStaticMarkup(<X3PairArt name="Yara & Noa" />)).toContain('/assets/visual-world/portraits/');
+    }
+    const full=localCareerUrl({profile:'full',unifiedAlpha:true});
+    const wrongPath=new URL(full);wrongPath.pathname='/practice/live';
+    const wrongHost=new URL(full);wrongHost.hostname='example.com';
+    const duplicate=new URL(full);duplicate.searchParams.append('unifiedAlpha1','1');
+    const missing=new URL(full);missing.searchParams.delete('techniqueMastery1');
+    const mixed=new URL(full);mixed.searchParams.set('a633Career1','1');
+    const old=localCareerUrl({profile:'full',closedAlpha:true,staminaCareer:true,careerMastery:true});
+    for(const location of [wrongPath,wrongHost,duplicate,missing,mixed,old,new URL('http:' + '//127.0.0.1/playtest?unifiedAlpha1=1')]){
+      const legacyHtml=render(location);
+      expect(unifiedAlphaVisualWorldEnabled()).toBe(false);
+      expect(legacyHtml).not.toContain('data-testid="vw-chest-art"');
+      expect(legacyHtml).toContain('rx-chest-svg');
+      expect(visualWorldCatalogArt('racket','3:racket:legendary')).toBeUndefined();
+      expect(renderToStaticMarkup(<X3PairArt name="Yara & Noa" />)).not.toContain('/assets/visual-world/portraits/');
+    }
+  });
 
-    vi.stubGlobal('window', { location: { search: '' }, matchMedia: () => ({ matches: false }) });
-    const legacyHtml = renderToStaticMarkup(
-      <ChestRevealStage receipt={receipt} archive={archive} title="Earned case" ru={false} t={t} />,
-    );
-    expect(legacyHtml).not.toContain('data-testid="vw-chest-art"');
-    expect(legacyHtml).toContain('rx-chest-svg');
+  it('scopes stage and catalog CSS to the same validated profile marker', () => {
+    const css=readFileSync('src/experimental/visualWorld/visualWorld.css','utf8');
+    const relevant=css.split('\n').filter(line=>line.includes('[data-ux-direction="clubhouse"]')||line.includes('[data-club-result="true"]'));
+    expect(relevant.length).toBe(10);
+    expect(relevant.every(line=>line.includes('[data-alpha-art]'))).toBe(true);
   });
 });

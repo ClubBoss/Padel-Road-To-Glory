@@ -1,16 +1,18 @@
 import { ARCHIVE_MODELS, type ArchiveSlot, type ModelId } from '../bplus/archive';
+import { unifiedAlphaEnabled } from '../athleteMastery9/techniqueMasteryFlag';
 import type { ApprovedPairBusts } from '../waveX3/waveX3Assets';
 
 export type VisualWorldGrade = 'common' | 'rare' | 'epic' | 'legendary';
 
 /**
  * Isolated gate for the Premium Visual World & Art Production asset layer:
- * active strictly in the dedicated Unified Closed Alpha profile (`unifiedAlpha1=1`),
+ * active strictly in the dedicated Unified Closed Alpha profile (including the explicit A633 challenger),
  * keeping all legacy profiles, PR98/99/100 routes, and prior tests byte-identical.
  */
 export function unifiedAlphaVisualWorldEnabled(): boolean {
-  if (typeof window === 'undefined') return false;
-  return new URLSearchParams(window.location.search).get('unifiedAlpha1') === '1';
+  if (typeof window === 'undefined' || !window.location) return false;
+  const { pathname, hostname, search } = window.location;
+  return unifiedAlphaEnabled(pathname, hostname, new URLSearchParams(search));
 }
 
 const VISUAL_WORLD_CATALOG_SLOTS = new Set<ArchiveSlot>(['racket', 'jersey', 'overgrip', 'wristband']);

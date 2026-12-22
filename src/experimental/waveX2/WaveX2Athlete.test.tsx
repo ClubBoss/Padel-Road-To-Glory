@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { canPlayChampion, lockDeltaTactic, prepareDeltaMatch, settleDeltaSportingScore } from '../w19/deltaEngine';
+import { localCareerUrl } from '../../../scripts/local-career-profile.mjs';
 import { WaveX2Athlete } from './WaveX2Athlete';
 import { athleteTabFromKey } from './athleteTabNavigation';
 import { creditEffort, startCoach, startHomeProgram, toggleHomeProgram } from '../v10c/development';
@@ -510,4 +511,25 @@ it('makes the optional coach discoverable without starting another Home drill wh
   expect(render(state, false)).not.toContain('wx-parked-focus-coach');
   expect(render(toggleHomeProgram(state))).not.toContain('wx-parked-focus-coach');
   expect(render(startCoach(state,'control'))).not.toContain('wx-parked-focus-coach');
+});
+
+
+it('admits stage art markers only on exact standard and A633 Unified Clubhouse profiles', () => {
+  const noOp=()=>{};
+  const state={...createArchiveCareer(1000,'sport-stable'),cleared:2};
+  const render=()=>renderToStaticMarkup(<WaveX2Athlete state={state} clubhouse playtest premiumAthlete ru={false}
+    disabled={false} tab="equipment" t={en=>en} onTab={noOp} onEquip={noOp} onBuyCase={noOp}
+    onTrainAxis={noOp} onToggleHomeProgram={noOp} onCancelHomeProgram={noOp} onBuyHomeEquipment={noOp}
+    onStartCoach={noOp} onImproveAxis={noOp} onSelectSide={noOp} onInviteTrial={noOp} onSwitchPartner={noOp} onChoosePerk={noOp}/>);
+  try {
+    for(const unifiedA633 of [false,true]){
+      vi.stubGlobal('window',{location:localCareerUrl({profile:'full',unifiedAlpha:true,unifiedA633})});
+      expect(render()).toContain('data-testid="wx-paperdoll" data-club-stage="2"');
+    }
+    for(const location of [localCareerUrl({profile:'full',closedAlpha:true,staminaCareer:true,careerMastery:true}),
+      new URL('http:' + '//127.0.0.1/playtest?unifiedAlpha1=1')]){
+      vi.stubGlobal('window',{location});
+      expect(render()).not.toContain('data-club-stage=');
+    }
+  } finally {vi.unstubAllGlobals();}
 });

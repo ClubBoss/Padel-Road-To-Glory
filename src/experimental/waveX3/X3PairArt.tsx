@@ -1,5 +1,6 @@
 import { completePortraitsEnabled } from '../waveX2/completePortraits';
 import type { CSSProperties } from 'react';
+import { unifiedAlphaVisualWorldEnabled } from '../visualWorld/visualWorldAssets';
 import { resolveX3PairArt } from './waveX3Assets';
 
 /**
@@ -26,7 +27,7 @@ export function X3PairArt({
 }) {
   const flags = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search);
   const art = resolveX3PairArt(name, completePortraitsEnabled(),
-    flags?.get('grand') === '1', flags?.get('floors') === '1', flags?.get('unifiedAlpha1') === '1');
+    flags?.get('grand') === '1', flags?.get('floors') === '1', unifiedAlphaVisualWorldEnabled());
 
   if (variant === 'faceoff') {
     if (art.kind === 'busts') {
