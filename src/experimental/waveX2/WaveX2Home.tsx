@@ -1,3 +1,5 @@
+import { unifiedAlphaEnabled } from '../athleteMastery9/techniqueMasteryFlag';
+import { homeEvolution, HomeEvolutionDetails, homePlateFinish } from './HomeEvolution';
 import { careerLifeEnabled } from '../livingCareer8/lifeModel';
 import { ClubhouseSunRays } from '../artDirection/ClubhouseStageArt';
 import './closedAlphaVisual.css';
@@ -132,8 +134,11 @@ export function WaveX2Home({
   crownSeriesResume?: { round:1 | 2; rival:string; open:(keyboard:boolean)=>void };
 }) {
   const tier = Math.max(0, Math.min(3, incremental ? incremental.tier : state.housing));
-  const plate = resolveX2RoomPlate(tier);
-  const roomName = HOUSING_TITLES[ru ? 'ru' : 'en'][tier] ?? HOUSING_TITLES.en[0];
+  const evolution = clubhouse && incremental && typeof window !== 'undefined' &&
+    unifiedAlphaEnabled(window.location.pathname,window.location.hostname,new URLSearchParams(window.location.search))
+    ? homeEvolution(incremental.tier,incremental.tiers,ru) : undefined;
+  const plate = evolution?.plate ?? resolveX2RoomPlate(tier);
+  const roomName = evolution?.name ?? HOUSING_TITLES[ru ? 'ru' : 'en'][tier] ?? HOUSING_TITLES.en[0];
   const cost = housingCost(state);
   const canUpgrade = cost > 0 && state.athlete.economy.cashCents >= cost && !state.draft;
   const program = state.development?.home ?? state.development?.coach;
@@ -235,10 +240,12 @@ export function WaveX2Home({
             alt={roomName}
             className="x2-room-plate"
             data-testid="wx-room-plate"
+            style={evolution ? {filter:homePlateFinish(evolution.tier)} : undefined}
             draggable={false}
             decoding="async"
             {...(isX3 ? ({ fetchPriority: 'high' } as Record<string, string>) : {})}
           />
+          {evolution && <HomeEvolutionDetails tier={evolution.tier}/>}
           <div className="x2-room-light" style={{ '--lx': `${plate.athlete.left}%`, '--ly': `${100 - plate.athlete.bottom - 6}%` } as CSSProperties} aria-hidden="true" />
           {clubhouse && <ClubhouseSunRays />}
           <div className="x2-room-shadow" style={{ left: `${plate.athlete.left}%`, bottom: `${plate.athlete.bottom}%` }} aria-hidden="true" />
@@ -322,7 +329,7 @@ export function WaveX2Home({
   );
   return (
     <div className={'x2-home x2-enter' + (playtest ? ' x7-home' : '') + (room ? ' lh-home' : '') + (experience ? ' freeze-home' : '') + (premiumHome ? ' premium-home-reflow' : '') + (complete ? ' completion-home' : '') + (clubhouse ? ' clubhouse-home' : '')} data-testid="wx-home-screen">
-      <section className="x2-room" data-testid="wx-living-room" data-housing-tier={tier} aria-label={roomName}>
+      <section className="x2-room" data-testid="wx-living-room" data-housing-tier={evolution?.tier ?? tier} data-home-appearance={evolution?.appearance} aria-label={roomName}>
         {premiumHome && plaque}
         {premiumHome ? <div className="premium-home-stage">{stage}</div> : stage}
         {!premiumHome && plaque}
