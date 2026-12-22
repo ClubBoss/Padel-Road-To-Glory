@@ -4,7 +4,8 @@ import { ARCHIVE_MODELS } from '../bplus/archive';
 import { freshRpg, LONG_ATHLETE_THRESHOLDS, type RpgState } from '../../lib/legacies/progression';
 import { freshInc, INC_VERSION_V2, type IncState } from '../incrementalV02/state';
 import { createArchiveCareer } from '../v10g/sportFirst';
-import type { DeltaState } from '../w19/deltaEngine';
+import { deltaFrontier, type DeltaState } from '../w19/deltaEngine';
+import { matchIntent } from './waveX2Model';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { CareerHorizonCard } from './CareerHorizonCard';
 import { careerHorizon } from './careerHorizonPlan';
@@ -24,7 +25,7 @@ function career(sets: number, opts: { cleared: number; medals?: number; mastery?
   owned?: number; tier?: number; defences?: number; rivalWins?: (name: string, i: number) => [number, number] }) {
   const base = createArchiveCareer(1000, 'sport-stable');
   const rivals = Object.fromEntries(pairs.slice(0, Math.min(pairs.length, (opts.cleared + 1) * 3)).map((name, i) => {
-    const [played, won] = opts.rivalWins?.(name, i) ?? [Math.max(1, Math.round(sets / 12)), Math.max(1, Math.round(sets / 20))];
+    const [played, won] = opts.rivalWins?.(name, i) ?? (sets === 0 ? [0, 0] : [Math.max(1, Math.round(sets / 12)), Math.max(1, Math.round(sets / 20))]);
     return [name, { played, won }];
   }));
   const events = ['glass', 'overhead', 'precision'] as const;
@@ -32,7 +33,7 @@ function career(sets: number, opts: { cleared: number; medals?: number; mastery?
     ...base, matchSeq: sets, wins: Math.round(sets * .6), cleared: opts.cleared, titles: opts.cleared,
     arenaMedals: events.slice(0, opts.medals ?? 0), arenaMastery: events.slice(0, opts.mastery ?? 0),
     tour: opts.tours !== undefined ? { completed: { styles: opts.tours, mastery: 0 }, eliteCompleted: { styles: opts.elite ?? 0, mastery: 0 } } : undefined,
-    world: { version: 1, importedSets: 0, series: { won: 0, lost: 0 }, rivals },
+    world: { ...base.world!, version: 1, importedSets: 0, series: { won: 0, lost: 0 }, rivals },
     archive: base.archive && { ...base.archive, owned: ARCHIVE_MODELS.slice(0, opts.owned ?? 2).map(model => model.id) },
     athlete: { ...base.athlete, story: { ...base.athlete.story, pairHistory: { [base.athlete.selectedPartnerId]: { played: sets, wins: Math.round(sets * .6), sessions: 0 } } } },
   };
@@ -47,7 +48,7 @@ const STAGES = {
   crown: { sets: 80, rpg: rpgAt(40), ...career(80, { cleared: 4, medals: 1, owned: 40, tier: 2 }) },
   advanced: { sets: 250, rpg: rpgAt(82), ...career(250, { cleared: 4, medals: 3, mastery: 2, tours: 6, elite: 1, owned: 70, tier: 4, defences: 12 }) },
   thousand: { sets: 1000, rpg: rpgAt(100), ...career(1000, { cleared: 4, medals: 3, mastery: 3, tours: 40, elite: 18, owned: ARCHIVE_MODELS.length, tier: 7, defences: 60,
-    rivalWins: (_name, i) => [80, i === 2 ? 30 : 50] }) },
+    rivalWins: (_name, i) => [80, i === 2 || i === 9 ? 30 : 50] }) },
 };
 
 describe('career phases and the long horizon (200–1000 sets)', () => {
@@ -84,6 +85,22 @@ describe('career phases and the long horizon (200–1000 sets)', () => {
       .find(record => record.family === 'tours' && record.id.startsWith('tours'))!.id;
     expect([at(0), at(1), at(3), at(10)]).toEqual(['tours-1', 'tours-3', 'tours-10', 'tours-25']);
     expect(legacyRecords(career(300, { cleared: 4, medals: 3, tours: 50 }).state, rpgAt(60), undefined).some(record => record.id.startsWith('tours-'))).toBe(false);
+  });
+
+  it('uses only selectable current ordinary rivals for goals, but retains earlier rivalry stories', () => {
+    const {state} = career(80, {cleared: 4, rivalWins: (_name, i) => i === 0 ? [20, 1] : i === 9 ? [12, 2] : i === 10 ? [8, 5] : [5, 3]});
+    const [current, other] = deltaFrontier(state).ordinaryRivals;
+    expect(matchIntent(state, {kind:'ordinary',name:pairs[0]}, true)).toBeNull();
+    expect(matchIntent(state, {kind:'ordinary',name:current.name}, true)?.ordinaryName).toBe(current.name);
+    const rivalry = legacyRecords(state, undefined, undefined).find(record => record.family === 'rivals');
+    expect(rivalry).toMatchObject({id:'turn-rivalry', have:2, need:11, route:'match'});
+    expect(rivalry?.title[0]).toContain(current.name);
+    expect(rivalry?.title[0]).not.toContain(pairs[0]);
+    expect(careerStory(state).toughest?.name).toBe(pairs[0]);
+    const unbeaten = {...state, world:{...state.world!, rivals:{...state.world!.rivals,[other.name]:{played:3,won:0}}}};
+    expect(legacyRecords(unbeaten, undefined, undefined).find(record=>record.family==='rivals')).toMatchObject({id:'beat-every-pair',have:1,need:2,route:'match'});
+    const noLosingCurrent = {...state,world:{...state.world!,rivals:{...state.world!.rivals,[current.name]:{played:12,won:8}}}};
+    expect(legacyRecords(noLosingCurrent,undefined,undefined).some(record=>record.family==='rivals')).toBe(false);
   });
 
   it('tells a story only from recorded rivalries and partner sets', () => {

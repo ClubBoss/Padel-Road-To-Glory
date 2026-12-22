@@ -6,7 +6,7 @@ import {
   athleteLevel, hasLongAthlete, LONG_ATHLETE_THRESHOLDS, remainingSp, thresholds, type RpgState,
 } from '../../lib/legacies/progression';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
-import { DELTA_ARENA_EVENTS, DELTA_TOUR_FORMATS, deltaEliteUnlocked, deltaTourUnlocked, type DeltaState } from '../w19/deltaEngine';
+import { DELTA_ARENA_EVENTS, DELTA_TOUR_FORMATS, deltaEliteUnlocked, deltaFrontier, deltaTourUnlocked, type DeltaState } from '../w19/deltaEngine';
 
 /**
  * Career legacy: phases, athlete ranks and legacy records for long careers (200–1000 sets).
@@ -63,7 +63,6 @@ export type LegacyRecord = Readonly<{
 
 /** Next step of a ladder: the first value above `have`, or undefined once the ladder is complete. */
 const ladder = (have: number, steps: readonly number[]) => steps.find(step => step > have);
-const ALL_PAIRS = FRONTIERS.flatMap(frontier => [...frontier.ordinaryRivals, frontier.champion].map(rival => rival.name));
 const XP_PER_SET = 11;
 
 /**
@@ -79,18 +78,20 @@ export function legacyRecords(state: DeltaState, rpg: RpgState | undefined, inc:
       title: [`Rank: ${rank.next.name[0]} at Lv ${rank.next.level} (about ${sets} sets)`, `Ранг: ${rank.next.name[1]} на ур. ${rank.next.level} (около ${sets} сетов)`] });
   }
   const rivals = state.world?.rivals ?? {};
-  const met = ALL_PAIRS.filter(name => (rivals[name]?.played ?? 0) > 0);
-  const beaten = ALL_PAIRS.filter(name => (rivals[name]?.won ?? 0) > 0);
-  const reachable = FRONTIERS.slice(0, Math.min(FRONTIERS.length, state.cleared + 1))
-    .flatMap(frontier => [...frontier.ordinaryRivals, frontier.champion].map(rival => rival.name));
-  if (beaten.length < reachable.length) list.push({ id: 'beat-every-pair', family: 'rivals', have: beaten.length, need: reachable.length, route: 'career',
-    title: [`Beat every pair you can reach (${beaten.length}/${reachable.length})`, `Обыграть каждую доступную пару (${beaten.length}/${reachable.length})`] });
-  const losing = met.filter(name => rivals[name]!.won * 2 < rivals[name]!.played);
-  if (beaten.length >= reachable.length && losing.length) {
+  // Historical rivals remain in careerStory, but goals must be selectable from
+  // the current ordinary Matchday roster. Past clubs and title pairs are not replayable ordinary opponents.
+  const reachable = state.world?.functional && !state.draft && !state.tour?.active
+    ? deltaFrontier(state).ordinaryRivals.map(rival => rival.name) : [];
+  const beaten = reachable.filter(name => (rivals[name]?.won ?? 0) > 0);
+  if (beaten.length < reachable.length) list.push({ id: 'beat-every-pair', family: 'rivals', have: beaten.length, need: reachable.length, route: 'match',
+    title: [`Beat each current club pair (${beaten.length}/${reachable.length})`, `Обыграть каждую пару текущего клуба (${beaten.length}/${reachable.length})`] });
+  const losing = reachable.filter(name => (rivals[name]?.played ?? 0) > 0 && rivals[name]!.won * 2 < rivals[name]!.played);
+  if (beaten.length === reachable.length && losing.length) {
     const worst = [...losing].sort((a, b) => (rivals[a]!.won - rivals[a]!.played / 2) - (rivals[b]!.won - rivals[b]!.played / 2))[0]!;
     const r = rivals[worst]!;
-    list.push({ id: 'turn-rivalry', family: 'rivals', have: r.won, need: Math.floor(r.played / 2) + 1, route: 'career',
-      title: [`Turn the ${worst} rivalry around: ${r.won}–${r.played - r.won} now`, `Переломить соперничество с ${worst}: сейчас ${r.won}–${r.played - r.won}`] });
+    const losses = r.played - r.won;
+    list.push({ id: 'turn-rivalry', family: 'rivals', have: r.won, need: losses + 1, route: 'match',
+      title: [`Turn the ${worst} rivalry around: ${r.won}–${losses} now`, `Переломить соперничество с ${worst}: сейчас ${r.won}–${losses}`] });
   }
   if (state.cleared >= FRONTIERS.length) {
     const medals = state.arenaMedals?.length ?? 0, mastery = state.arenaMastery?.length ?? 0;
