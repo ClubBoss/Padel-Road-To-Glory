@@ -21,3 +21,16 @@
 .cp-chapter .cp-top { display: block; opacity: .75; }
 .cp-chapter[open] > summary { border-bottom: 1px solid rgba(217, 164, 65, .25); margin-bottom: 6px; }
 .cp-chapter .cp-list { padding-inline-start: 8px; }
+/* The same earned opponent pair appears together: compact, no new row or control. */
+.cp-list li:has(> .cp-rival-art), .cp-chapter > summary:has(> .cp-rival-art) {
+  grid-template-columns: 52px minmax(0, 1fr);
+}
+.cp-art.cp-rival-art {
+  inline-size: 52px; block-size: 36px; display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)); border-radius: 7px;
+  overflow: hidden; background: rgba(217, 164, 65, .10);
+}
+.cp-art.cp-rival-art img, .cp-rival-fallback {
+  inline-size: 26px; block-size: 36px; object-fit: cover; object-position: center top;
+}
+.cp-rival-fallback { display: grid; place-items: center; font-weight: 700; color: var(--x2-gold); }

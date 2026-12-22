@@ -7,6 +7,7 @@ import type { IncState } from '../incrementalV02/state';
 import { road7ExperienceEnabled } from '../road7Experience/road7Flag';
 import { visualWorldClubTrophy } from '../visualWorld/visualWorldAssets';
 import { resolvePartnerPortrait } from '../waveX/waveXAssets';
+import { resolveX3PairArt } from '../waveX3/waveX3Assets';
 import type { DeltaState } from '../w19/deltaEngine';
 import { careerMilestones, careerPath, collectionBook, MILESTONE_CHAPTERS, milestoneChapter, type CareerMilestone } from './careerMilestones';
 import type { ClubRevisitWin } from '../road8/clubRevisit';
@@ -17,7 +18,16 @@ function MilestoneArt({ milestone, art }: { milestone: CareerMilestone; art: boo
   const a = milestone.art, size = 28;
   const icon = a?.kind === 'medal' ? <Medal size={16} color="var(--x2-gold)" aria-hidden="true" />
     : a?.kind === 'trophy' ? <Trophy size={16} color="var(--x2-gold)" aria-hidden="true" /> : <Star size={14} aria-hidden="true" />;
-  const src = !art || !a ? undefined : a.kind === 'trophy' ? visualWorldClubTrophy(a.club) : a.kind === 'medal' ? DUET_CUP_MEDALS[a.event] : resolvePartnerPortrait(a.id);
+  // A named earned rival uses the exact same original portraits as Matchday.
+  // Never substitute an unrelated character for an unresolved pair.
+  if (art && a?.kind === 'rival') {
+    const pair = resolveX3PairArt(a.name, true, true, true);
+    if (pair.kind === 'busts') return <span className="cp-art cp-rival-art" aria-hidden="true" data-milestone-rival={a.name}>
+      {[pair.thumbA, pair.thumbB].map((src, i) => <CareerArtImg key={i} src={src} alt="" width={26} height={36} loading="lazy"
+        decoding="async" fallback={<span className="cp-rival-fallback">{(i === 0 ? pair.nameA : pair.nameB).charAt(0)}</span>} />)}
+    </span>;
+  }
+  const src = !art || !a || a.kind === 'rival' ? undefined : a.kind === 'trophy' ? visualWorldClubTrophy(a.club) : a.kind === 'medal' ? DUET_CUP_MEDALS[a.event] : resolvePartnerPortrait(a.id);
   return <span className="cp-art" aria-hidden="true">
     {src ? <CareerArtImg src={src} alt="" width={size} height={size} decoding="async" fallback={icon} /> : icon}
   </span>;
@@ -54,7 +64,7 @@ export function CareerPath({ state, rpg, inc, veteranWins, t, ru }: { state: Del
       <summary className="x2-small cp-summary">{t(`Career milestones · ${milestones.length} earned`, `Вехи карьеры · получено: ${milestones.length}`)}</summary>
       {chaptered ? <div className="cp-chapters">
         {chapters.map(chapter => {
-          const top = chapter.items.find(m => m.id === 'crown') ?? [...chapter.items].reverse().find(m => m.art) ?? chapter.items[chapter.items.length - 1]!;
+          const top = chapter.items.find(m => m.id === 'crown') ?? [...chapter.items].reverse().find(m => m.art && (art || m.art.kind !== 'rival')) ?? chapter.items[chapter.items.length - 1]!;
           const count = chapter.id === 'collection' && book && book.done > 0
             ? t(`${book.done} of ${book.total} sets complete`, `собрано наборов: ${book.done} из ${book.total}`)
             : String(chapter.items.length);

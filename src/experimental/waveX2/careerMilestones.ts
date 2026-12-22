@@ -18,7 +18,8 @@ type Pair = readonly [en: string, ru: string];
 export type MilestoneArt =
   | { kind: 'trophy'; club: number }
   | { kind: 'medal'; event: DeltaArenaEvent }
-  | { kind: 'partner'; id: string };
+  | { kind: 'partner'; id: string }
+  | { kind: 'rival'; name: string };
 /** One earned moment of the career, read from persisted records. Recognition only: nothing is granted. */
 export type CareerMilestone = Readonly<{ id: string; title: Pair; detail?: Pair; art?: MilestoneArt }>;
 
@@ -56,14 +57,14 @@ export function careerMilestones(state: DeltaState, rpg: RpgState | undefined, i
       const r=recordedSets(state,pair.name);
       if (!r?.won) continue;
       list.push({id:`rival-win-${pair.name}`,title:[`First recorded win over ${pair.name}`,`Первая учтённая победа над ${pair.name}`],
-        detail:[`${r.won}–${r.lost} in recorded sets · ${club(i)[0]}`,`${r.won}–${r.lost} в учтённых сетах · ${club(i)[1]}`]});
+        detail:[`${r.won}–${r.lost} in recorded sets · ${club(i)[0]}`,`${r.won}–${r.lost} в учтённых сетах · ${club(i)[1]}`], art: { kind: 'rival', name: pair.name }});
     }
   });
 
   // Champion returns (Premium Journey TEST): each signed veteran rivalry win, recorded once. Recognition only.
   for (const pair of veteranWins ?? []) list.push({ id: `veteran-${pair.rival}`,
     title: [`Veteran rivalry won: ${pair.rival}`, `Ветеранская встреча выиграна: ${pair.rival}`],
-    detail: [`back at ${club(pair.club)[0]}, against their champion-strength pair`, `возвращение в клуб «${club(pair.club)[1]}», против пары в силе чемпионов`] });
+    detail: [`back at ${club(pair.club)[0]}, against their champion-strength pair`, `возвращение в клуб «${club(pair.club)[1]}», против пары в силе чемпионов`], art: { kind: 'rival', name: pair.rival } });
 
   // Partnerships that grew beyond a new duo, with the sets behind them.
   for (const id of Object.keys(PARTNERS_CATALOG)) {

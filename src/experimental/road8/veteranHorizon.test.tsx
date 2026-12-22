@@ -1,3 +1,5 @@
+import { CareerPath } from '../waveX2/CareerPath';
+import { localCareerUrl } from '../../../scripts/local-career-profile.mjs';
 import { DuplicateFocusPanel } from '../bplus/DuplicateFocusPanel';
 import { rematchScoutingRecord, veteranRematchScoutingRecord, veteranRematchPlan, reviewRematchScouting } from '../waveX2/RematchScouting';
 import { readFileSync } from 'node:fs';
@@ -103,6 +105,37 @@ describe.skipIf(!root)('existing exact signed veteran career carriers (no added 
       expect(observed!.own.alex.contacts+observed!.own.mateo.contacts).toBeGreaterThan(0);
       expect(observed!.score).toBe(`${r.outcome.finalScore.gamesPlayer}–${r.outcome.finalScore.gamesOpponent}`);
     }
+  });
+
+  it('illustrates earned earlier pairs in milestone history with exact approved art only in Unified',()=>{
+    const {save}=settled();
+    const url=localCareerUrl({profile:'full',unifiedAlpha:true});
+    const render=(ru:boolean)=>renderToStaticMarkup(<CareerPath state={save.delta} rpg={save.rpg} veteranWins={save.clubRevisitWins}
+      t={(en,local)=>ru?local:en} ru={ru}/>);
+    vi.stubGlobal('window',{location:url});
+    try{
+      const en=render(false),local=render(true);
+      for(const html of [en,local]){
+        const chapter=html.split('data-testid="milestone-chapter-rivals"')[1]!;
+        const cover=chapter.split('</summary>')[0]!;
+        expect(cover).toContain('data-milestone-rival="Lina &amp; Hugo"');
+        expect(cover).toContain('/assets/floors-art/lina.webp');
+        expect(cover).toContain('/assets/floors-art/hugo.webp');
+        const earned=html.split('data-testid="milestone-veteran-Lina &amp; Hugo"')[1]!.split('</li>')[0]!;
+        expect(earned).toContain('/assets/floors-art/lina.webp');
+        expect(earned).toContain('/assets/floors-art/hugo.webp');
+        expect(earned).toContain('aria-hidden="true"');
+        expect(earned).toContain('alt=""');
+        expect(earned).toContain('loading="lazy"');
+      }
+      expect(local).toContain('Ветеранская встреча выиграна: Lina &amp; Hugo');
+      const legacy=new URL(url);legacy.hostname='example.com';
+      vi.stubGlobal('window',{location:legacy});
+      expect(render(false)).not.toContain('data-milestone-rival');
+      // No earned veteran record means no veteran row, even when previous ordinary rival portraits are available.
+      vi.stubGlobal('window',{location:url});
+      expect(renderToStaticMarkup(<CareerPath state={save.delta} rpg={save.rpg} t={t} ru={false}/>)).not.toContain('milestone-veteran-Lina &amp; Hugo');
+    }finally{vi.unstubAllGlobals();}
   });
 
   it('shows actual signed Result progress with next distinct rival and Back to Arena; rejects stale, unsigned or mismatched projections',()=>{
