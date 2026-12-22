@@ -2331,6 +2331,11 @@ export function WaveX2CareerView({
             displayNameEditor={displayNameScope && !disabled && !pendingPlay && !onReopen && !problemText && !state.draft && !state.tour?.active
               ? <AthleteDisplayName compact={unifiedLife} key={displayNameScope} {...athleteName} kit={kitColorScope ? athleteKit : undefined} fallback={state.athlete.athleteName} t={t} /> : undefined}
             clubhouse={clubhouse}
+            partnerComparison={unifiedLife && returnFromPartnerReview && convergence && !problemText && !onReopen && !pendingPlay &&
+              convergence.earth===undefined && !state.trialPartner && !matchdayKitSaving ? {
+                state,rpg:convergence.rpg,target:returnFromPartnerReview,plan,side:courtSideEnabled ? courtSide : undefined,
+                a633:new URLSearchParams(location.search).get('unifiedA6331')==='1',postCrownLive,
+              } : undefined}
             nextRivalName={integratedRpg && !state.draft && intent?.live && !intent.champion && !intent.arenaEvent && !intent.elite ? intent.rivalName : undefined}
             liveReceivingSide={courtSideEnabled}
             curve={incremental?.curve}

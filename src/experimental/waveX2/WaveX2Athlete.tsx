@@ -1,3 +1,4 @@
+import { PartnerCourtComparison, type PartnerComparisonContext } from './PartnerCourtComparison';
 import { unifiedAlphaVisualWorldEnabled } from '../visualWorld/visualWorldAssets';
 import { ChestRevealStage, isPaidChestRevealFresh, paidChestRevealRequest } from '../rewardExperience/ChestRevealStage';
 import { AthleteStageSpotlight } from '../artDirection/ClubhouseStageArt';
@@ -116,6 +117,7 @@ export function WaveX2Athlete({
   premiumAthlete,
   clubhouse = false,
   nextRivalName,
+  partnerComparison,
   progressionPanel,
   talentWorkbench,
   gearFocusRecovery = false,
@@ -200,6 +202,7 @@ export function WaveX2Athlete({
   /** Drill first in the Clubhouse; the existing Result focus still opens allocation directly. */
   clubhouse?: boolean;
   nextRivalName?: string;
+  partnerComparison?: PartnerComparisonContext;
   progressionPanel?: ReactNode;
   /** Opt-in V0.3 Talent & Specialization UX prototype (default off). */
   talentWorkbench?: ReactNode;
@@ -1284,6 +1287,9 @@ export function WaveX2Athlete({
                             return `${AXIS_SHORT[lang][key]} ${diff > 0 ? '+' : ''}${diff}`;
                           }).join(' · ')}{clubhouse && <> · {t('Chemistry', 'Сыгранность')} {signedGear(chem - partnerNow.chemistry)}</>}</p>
                         )}
+                        {partnerComparison && played && !selected && !locked && <PartnerCourtComparison
+                          key={`${state.athlete.createdAtMs}:${state.matchSeq}:${state.txSeq}:${state.athlete.selectedPartnerId}:${partnerComparison.target.rival}:${partnerComparison.plan}:${partnerComparison.side}:${JSON.stringify(partnerComparison.rpg)}`}
+                          context={partnerComparison} id={p.id} t={t}/>}
                         {truthUi && playtest && !selected && state.cleared > 0 && careerPartnerEligible(state, p.id) && !played && (
                           <p className="x2-small" data-testid={trial ? 'wx-queued-trial' : undefined}>
                             {trial
