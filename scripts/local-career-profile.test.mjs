@@ -288,7 +288,7 @@ describe('exact local career artifact preview', () => {
   });
 
   it('launches the conservative economy challenger as its own isolated career',()=>{
-    const url=localCareerUrl({profile:'full',unifiedAlpha:true,economyPilot:true,economyChallenger:true,port:5944});
+    const url=localCareerUrl({profile:'full',unifiedAlpha:true,economyPilot:true,economyChallenger:true,port:5945});
     expect(url.searchParams.get('premiumEconomyTest1')).toBe('1');
     expect(url.searchParams.get('premiumEconomyChallenger1')).toBe('1');
     expect(economyPilotEnabled(url.pathname,url.hostname,url.searchParams)).toBe(true);

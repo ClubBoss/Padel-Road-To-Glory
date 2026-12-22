@@ -4,7 +4,7 @@ Baseline `2f706e9f97507352c7590d6fa0d6e2b0db910fd7` (tree 945071e2). Branch `loc
 
 ## What the challenger is
 
-The challenger is an isolated variant of the Premium Economy pilot. Open it with `premiumEconomyTest1=1&premiumEconomyChallenger1=1` on the dedicated Unified URL, or with the launcher option `--unified-premium-economy-challenger` (port 5944).
+The challenger is an isolated variant of the Premium Economy pilot. Open it with `premiumEconomyTest1=1&premiumEconomyChallenger1=1` on the dedicated Unified URL, or with the launcher option `--unified-premium-economy-challenger` (default port 5945; the already serving 5944 ordinary review stays untouched). The sealed launcher also accepts this explicit profile.
 
 - **Accessible Home.** Home prices are the same guarded prices as the pilot (`homePilotV1`).
 - **Bounded trainers.** This is the new pinned config `phase2-200-economy-challenger-v1`, pin `116c1744c9b4c5`, built as `PHASE2_ECONOMY_CHALLENGER_V1 = pilot + yieldTaperV1 {fromTier:2, everyTiers:2}`.
