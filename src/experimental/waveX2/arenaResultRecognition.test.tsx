@@ -1,6 +1,6 @@
 import { readFileSync,writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { deserializeLiveCandidateDelta } from '../w19/deltaStorage';
+import { deserializeLiveCandidateDelta,serializeDelta } from '../w19/deltaStorage';
 import { localCareerUrl } from '../../../scripts/local-career-profile.mjs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, expect,it,vi } from 'vitest';
@@ -10,7 +10,7 @@ import type { WaveXRewardInfo } from '../waveX/WaveXCareerView';
 import { LivingResult } from './LivingResult';
 import { WaveX2Matchday } from './WaveX2Matchday';
 import { matchIntent } from './waveX2Model';
-import { arenaObjectiveCopy, arenaResultContinuation } from './arenaObjectivePresentation';
+import { activeArenaTourResume, arenaObjectiveCopy, arenaResultContinuation } from './arenaObjectivePresentation';
 
 const noop=()=>undefined;
 const url=localCareerUrl({profile:'full',unifiedAlpha:true});
@@ -226,6 +226,7 @@ it.skipIf(!process.env.PADEL_ARENA_EARNED_EVIDENCE)('reads real earned historica
   expect(state?.matchSeq).toBe(n);return state!;
  };
  const loss=read(100);
+ expect(activeArenaTourResume(loss)).toMatchObject({kind:'cup',event:'glass',elite:true,retry:true});
  expect(loss.last?.match.winner).toBe('opponent_pair');
  expect(arenaResultContinuation(loss,rewardOf(loss))).toMatchObject({kind:'cup',event:'glass',elite:true,retry:true});
  let current=read(193);
@@ -234,6 +235,16 @@ it.skipIf(!process.env.PADEL_ARENA_EARNED_EVIDENCE)('reads real earned historica
  const seq=current.matchSeq;
  for(let attempts=0;current.localWins<2&&attempts<4;attempts++){
   const target=arenaResultContinuation(current,rewardOf(current))!;
+  const cold=deserializeLiveCandidateDelta(serializeDelta(current))!;
+  expect(cold.matchSeq).toBe(current.matchSeq);
+  expect(activeArenaTourResume(cold)).toMatchObject({kind:'qualifier',event:'precision',count:2,qualifyingWins:current.localWins,rival:target.rival,plan:target.plan});
+  const ordinary=matchIntent(cold,target.choice);
+  const html=renderToStaticMarkup(<WaveX2Matchday playtest living liveOnly clubhouse premiumProgram
+    state={cold} intent={ordinary} plan={target.plan} ru={false} t={en=>en} disabled={false} pending={false}
+    canPlayLive={false} onSelectPlan={noop} onPlay={noop} onQuick={noop} onStartLive={noop} onCanonical={noop}
+    onDiscard={noop} onRecover={noop} onStartTour={noop} onCancelTour={noop}/>);
+  expect(html).toContain(`Tour qualifying wins · ${current.localWins}/2 · Next cup: Precision Cup`);
+  expect(html).toContain('wx-play-event');
   expect(target).toMatchObject({kind:'qualifier',event:'precision',count:2,qualifyingWins:current.localWins});
   const before=current.matchSeq;
   current=settleDeltaMatch(lockDeltaTactic(prepareDeltaMatch(current,false,target.plan,undefined,false,target.rival),target.plan),target.plan,true);
@@ -244,8 +255,13 @@ it.skipIf(!process.env.PADEL_ARENA_EARNED_EVIDENCE)('reads real earned historica
  const target=arenaResultContinuation(current,rewardOf(current))!;
  expect(target).toMatchObject({kind:'cup',event:'precision',elite:true,count:2,choice:{kind:'cup',event:'precision'}});
  expect(deltaTourAllowedPlans(current.tour!,'precision')).toContain(target.plan);
+ const cold=deserializeLiveCandidateDelta(serializeDelta(current))!;
+ expect(activeArenaTourResume(cold)).toMatchObject({kind:'cup',event:'precision',count:2,plan:target.plan});
+ // Previously completed Cup cannot displace the only still-countable one.
+ expect(activeArenaTourResume(cold,'glass','balanced')).toMatchObject({kind:'cup',event:'precision',plan:target.plan});
  const actualMatch=matchIntent(current,target.choice);
  expect(actualMatch).toMatchObject({champion:true,elite:true,arenaEvent:'precision',live:false,rivalName:target.rival});
  expect(current.draft).toBeNull();expect(current.matchSeq).toBeGreaterThan(seq);
+ expect(activeArenaTourResume({...cold,tour:undefined})).toBeUndefined();
  if(process.env.PADEL_ARENA_RETURN_PROOF)writeFileSync(process.env.PADEL_ARENA_RETURN_PROOF,JSON.stringify({earnedLossSeq:100,earnedWinSeq:193,qualifiedSeq:current.matchSeq,plan:target.plan,rival:target.rival,tourRounds:counted},null,2));
 });

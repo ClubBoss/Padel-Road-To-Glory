@@ -24,7 +24,7 @@ import { MatchdayLiveKit } from './MatchdayLiveKit';
 import { MatchdayKitFittingScope } from './KitFittingPanel';
 import { kitWarmup, sportingKitWarmup } from './kitWarmup';
 import type { KitFitting } from './kitFitting';
-import { arenaMatchdayBrief } from './arenaObjectivePresentation';
+import { activeArenaTourResume, arenaMatchdayBrief } from './arenaObjectivePresentation';
 import { activeTourBrief } from './activeTourBrief';
 import { tourFormatBrief } from './tourFormatBrief';
 import { d23RivalPolicyForOrdinaryLive, d23RivalProfileBrief } from '../livePractice/d23RivalAdapter';
@@ -362,7 +362,10 @@ export function WaveX2Matchday({
   const arenaWinGoal = clubhouse && playtest && living && intent && !live && !isTitle && !arenaEvent && !selection.elite &&
     !disabled && !pending && state.world?.functional && state.archive?.mode === 'sport-stable' &&
     deltaRival(state, false, 'club', undefined, false, selection.ordinaryName).name === rivalName
-    ? arenaCupWinGoal(state, ru, t) : undefined;
+    ? (()=>{const resume=activeArenaTourResume(state);
+      return resume?.kind==='qualifier' ? t(`Tour qualifying wins · ${resume.qualifyingWins}/2 · Next cup: ${ARENA_NAMES[lang][resume.event]}`,
+        `Отборочные победы тура · ${resume.qualifyingWins}/2 · Следующий кубок: ${ARENA_NAMES[lang][resume.event]}`) : arenaCupWinGoal(state,ru,t);
+    })() : undefined;
   const previousArenaPlan = arenaWinGoal && !draft && !invalid && !state.last?.arenaEvent && !state.last?.champion
     ? arenaPlanRecall(state.last?.match, state.athlete.createdAtMs + ':delta:' + state.matchSeq, rivalName, partner.name)
     : undefined;

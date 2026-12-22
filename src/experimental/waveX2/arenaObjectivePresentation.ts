@@ -1,6 +1,7 @@
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { DELTA_ARENA_EVENTS, DELTA_PLANS, DELTA_ARENA_OBJECTIVE_VERSION, deltaArenaRival, deltaCupObjective, deltaTourAllowedPlans, deltaTourUnlocked,
   type DeltaArenaEvent, type DeltaArenaObjectiveVersion, type DeltaState } from '../w19/deltaEngine';
+import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { WaveXRewardInfo } from '../waveX/WaveXCareerView';
 import { livingArenaAvailable, matchIntent, nextMatch, type MatchChoice, type NextMatch, type T } from './waveX2Model';
 
@@ -80,13 +81,56 @@ export function arenaObjectiveReceipt(state:DeltaState,reward:WaveXRewardInfo,fi
 }
 
 
+/** The current tour's next genuinely playable setup, even after closing Result
+ * or reopening the app. No saved navigation hint or inferred entitlement is
+ * required. A preferred event is kept only while it can still count. */
+export function activeArenaTourResume(state:DeltaState,preferred?:DeltaArenaEvent,preferredPlan?:MatchPlan) {
+  const active=state.tour?.active,last=state.last;
+  if(!active||!arenaRouteContext(state)||!deltaTourUnlocked(state))return;
+  // A last match belongs to this career/sequence; it supplies orientation,
+  // never any claim that a newly started tour counted this historic result.
+  const exact=last?.match.seed===`${state.athlete.createdAtMs}:delta:${state.matchSeq}`?last:undefined;
+  const previousEvent=exact?.arenaEvent&&Boolean(exact.arenaElite)===Boolean(active.elite)?exact.arenaEvent:undefined;
+  const turn=eligibleTourRound(state,preferred??previousEvent);
+  if(!turn)return;
+  const prior=exact?.match.tacticalShift??exact?.match.plan;
+  const ordinaryRetry=exact&&!exact.champion&&!exact.arenaEvent&&exact.match.winner==='opponent_pair'?exact.match.opponentName:undefined;
+  return buildArenaContinuation(state,turn.event,turn.plans,turn.event===previousEvent,
+    preferred===turn.event?preferredPlan:turn.event===previousEvent||ordinaryRetry?prior:undefined,ordinaryRetry);
+}
+function arenaRouteContext(state:DeltaState){
+  return !state.draft&&state.cleared===FRONTIERS.length&&!state.sportResearch&&state.archive?.mode==='sport-stable'&&Boolean(state.world?.functional);
+}
+function eligibleTourRound(state:DeltaState,preferred?:DeltaArenaEvent){
+  if(!state.tour?.active)return;
+  const events=preferred?[preferred,...DELTA_ARENA_EVENTS.filter(event=>event!==preferred)]:DELTA_ARENA_EVENTS;
+  return events.map(event=>({event,plans:deltaTourAllowedPlans(state.tour!,event)})).find(entry=>entry.plans.length);
+}
+function buildArenaContinuation(state:DeltaState,nextEvent:DeltaArenaEvent,plans:readonly MatchPlan[],retry:boolean,prior?:MatchPlan,ordinaryRetry?:string){
+  const active=state.tour?.active;
+  const progress={tour:active?.format,count:active?.rounds.length,elite:Boolean(active?.elite),career:state.athlete.createdAtMs,seq:state.matchSeq};
+  if(!livingArenaAvailable(state)){
+    const intent=ordinaryRetry?matchIntent(state,{kind:'ordinary',name:ordinaryRetry})??nextMatch(state):nextMatch(state);
+    if(!intent||intent.live||intent.champion||intent.arenaEvent||!intent.ordinaryName)return;
+    const choice:MatchChoice={kind:'ordinary',name:intent.ordinaryName};
+    const plan=ordinaryRetry===intent.ordinaryName&&prior&&DELTA_PLANS.includes(prior)?prior:'balanced';
+    return {...progress,kind:'qualifier' as const,event:nextEvent,rival:intent.rivalName,retry:false,plan,choice,qualifyingWins:Math.min(2,state.localWins)};
+  }
+  const choice:MatchChoice={kind:'cup',event:nextEvent};
+  const intent=matchIntent(state,choice);
+  if(!intent?.champion||intent.live||intent.arenaEvent!==nextEvent||Boolean(intent.elite)!==Boolean(active?.elite))return;
+  const plan=prior&&plans.includes(prior)?prior:plans.includes('balanced')?'balanced':plans[0];
+  if(!plan)return;
+  return {...progress,kind:'cup' as const,event:nextEvent,rival:intent.rivalName,plan,retry,choice,plans};
+}
+
 /** A navigation offer only: exact settled Cup or ordinary qualifying result
  * from the active tour. Cup wins consume the two qualifying wins; the player
  * must earn them again before the next Cup becomes playable. */
 export function arenaResultContinuation(state:DeltaState,reward:WaveXRewardInfo) {
   const receipt=canonicalArenaReceipt(state,reward);
   const active=state.tour?.active,last=state.last;
-  if(!last||state.draft||state.cleared!==FRONTIERS.length||state.sportResearch||state.archive?.mode!=='sport-stable'||!state.world?.functional)return;
+  if(!last||!arenaRouteContext(state))return;
   const qualifierReceipt=active&&reward.source==='canonical'&&!reward.champion&&!reward.arenaEvent&&!last.champion&&!last.arenaEvent&&!last.advanced&&
     last.match.seed===`${state.athlete.createdAtMs}:delta:${state.matchSeq}`&&last.match.opponentName===reward.rival&&
     (last.match.winner==='player_pair')===reward.won&&(last.match.finalScore.gamesPlayer>last.match.finalScore.gamesOpponent)===reward.won&&
@@ -95,29 +139,12 @@ export function arenaResultContinuation(state:DeltaState,reward:WaveXRewardInfo)
   if(!receipt&&!qualifierReceipt)return;
   if(receipt&&Boolean(last.arenaElite)!==Boolean(active?.elite))return;
   if(active&&!deltaTourUnlocked(state))return;
-  const events=receipt?[receipt.event,...DELTA_ARENA_EVENTS.filter(e=>e!==receipt.event)]:DELTA_ARENA_EVENTS;
-  const turn=active?events.map(event=>({event,plans:deltaTourAllowedPlans(state.tour!,event)})).find(entry=>entry.plans.length):undefined;
+  const turn=eligibleTourRound(state,receipt?.event);
   if(active&&!turn)return;
-  // No active tour: retry a loss or work toward the next still-unearned medal.
   const nextEvent=turn?.event??(receipt&&!reward.won?receipt.event:DELTA_ARENA_EVENTS.find(e=>!state.arenaMedals?.includes(e)));
   if(!nextEvent)return;
-  const prior=last.match.tacticalShift??last.match.plan;
-  const progress={tour:active?.format,count:active?.rounds.length,elite:Boolean(active?.elite),career:state.athlete.createdAtMs,seq:state.matchSeq};
-  if(!livingArenaAvailable(state)){
-    // The next Cup is a goal, not an admitted competition. Use the existing
-    // ordinary Quick selection, retaining the exact opponent after a qualifying loss.
-    const intent=!reward.won&&qualifierReceipt?matchIntent(state,{kind:'ordinary',name:reward.rival}):nextMatch(state);
-    if(!intent||intent.live||intent.champion||intent.arenaEvent||!intent.ordinaryName)return;
-    const choice:MatchChoice={kind:'ordinary',name:intent.ordinaryName};
-    const plan=qualifierReceipt&&!reward.won&&prior&&DELTA_PLANS.includes(prior)?prior:'balanced';
-    return {...progress,kind:'qualifier' as const,event:nextEvent,rival:intent.rivalName,retry:false,plan,choice,qualifyingWins:Math.min(2,state.localWins)};
-  }
-  const choice:MatchChoice={kind:'cup',event:nextEvent};
-  const intent=matchIntent(state,choice);
-  if(!intent?.champion||intent.live||intent.arenaEvent!==nextEvent||Boolean(intent.elite)!==Boolean(active?.elite))return;
-  const plans=turn?.plans??DELTA_PLANS;
   const retry=nextEvent===receipt?.event;
-  const plan=retry&&prior&&plans.includes(prior)?prior:plans.includes('balanced')?'balanced':plans[0];
-  if(!plan)return;
-  return {...progress,kind:'cup' as const,event:nextEvent,rival:intent.rivalName,plan,retry,choice,plans};
+  const ordinaryRetry=!reward.won&&qualifierReceipt?reward.rival:undefined;
+  const prior=retry||ordinaryRetry?last.match.tacticalShift??last.match.plan:undefined;
+  return buildArenaContinuation(state,nextEvent,turn?.plans??DELTA_PLANS,retry,prior,ordinaryRetry);
 }

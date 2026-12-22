@@ -120,7 +120,7 @@ import { resolveEquipmentSlotArt } from '../waveX/waveXAssets';
 import { resolveX3EquipmentSlotArt } from '../waveX3/waveX3Assets';
 import { firstServes } from '../waveX3/playtestFeedback';
 import { KitIcon, kitSource } from './PlaytestKit';
-import { arenaResultContinuation } from './arenaObjectivePresentation';
+import { activeArenaTourResume, arenaResultContinuation } from './arenaObjectivePresentation';
 import { ReceiptDraws } from './GearDecision';
 import { committedComparedKit, compareToEquipped, gearDeltaText, worthEquipping } from './gearCompare';
 import { resultPpGain, setOutcome } from './economyCopy';
@@ -1036,6 +1036,18 @@ export function WaveX2CareerView({
     revealGearCollection(routeContent.current, request.keyboard);
   }, [tab, athleteTab, canOpenCrownCollection, state.tour?.active, state.athlete.createdAtMs, state.matchSeq]);
 
+  const openArenaSetup=(target:NonNullable<ReturnType<typeof activeArenaTourResume>>,keyboard:boolean)=>{
+    chooseMatchday(target.choice);
+    setPlan(target.plan);
+    setCourtSide(undefined);
+    goFromControl('matchday',keyboard);
+    setOpenArena(target.kind==='cup');
+  };
+  const resumeActiveArenaTour=(keyboard:boolean)=>{
+    if(disabled||pendingPlay||quickBusy.current||problemText||onReopen||state.draft)return;
+    const target=activeArenaTourResume(state,intent?.arenaEvent,plan);
+    if(target)openArenaSetup(target,keyboard);
+  };
   const openArenaDrawer = (keyboard: boolean) => {
     goFromControl('matchday', keyboard);
     setOpenArena(true);
@@ -2331,8 +2343,8 @@ export function WaveX2CareerView({
             onPlay={preparedDevelopment ? () => openMatchday() : preparedIntent ? () => void play(preparedIntent)
               : homeGoalIntent ? () => void play(homeGoalIntent) : playNext}
             onOpenMatchday={openMatchday}
-            onOpenActiveTour={clubhouse && living && mayNavigateJournal && state.tour?.active && livingArenaAvailable(state)
-              ? openArenaDrawer : undefined}
+            onOpenActiveTour={clubhouse && living && mayNavigateJournal && activeArenaTourResume(state,intent?.arenaEvent,plan)
+              ? resumeActiveArenaTour : undefined}
             onOpenWardrobe={keyboard => goFromControl('athlete', keyboard, 'equipment')}
             onReviewEarnedGear={gearReady && !modal && !trialPick && trainingTarget?.live && !trainingTarget.champion && !trainingTarget.arenaEvent && !trainingTarget.elite
               ? (model, keyboard) => {
@@ -3080,6 +3092,8 @@ export function WaveX2CareerView({
             onOpenMatchday={openMatchday}
             onGoPlay={keyboard => {
               if (!playtest) go('home');
+              else if(clubhouse&&living&&mayNavigateJournal&&!preparedIntent&&activeArenaTourResume(state,intent?.arenaEvent,plan))
+                resumeActiveArenaTour(Boolean(keyboard));
               else if (clubhouse && living && mayNavigateJournal &&
                 careerArenaDrawer(state, intent, Boolean(preparedIntent))) openArenaDrawer(Boolean(keyboard));
               else if (state.draft || !next?.live) openMatchday(keyboard);
@@ -3295,12 +3309,8 @@ export function WaveX2CareerView({
             arenaResultContinuation(state,rewardInfo) ? keyboard=>{
               const target=arenaResultContinuation(state,rewardInfo);
               if(!target||quickBusy.current||pendingPlay||disabled)return;
-              chooseMatchday(target.choice);
-              setPlan(target.plan);
-              setCourtSide(undefined);
               onDismissReward();
-              goFromControl('matchday',keyboard);
-              setOpenArena(target.kind==='cup');
+              openArenaSetup(target,keyboard);
             }:undefined}
           onNext={(keyboard, titleObjective) => {
             if (clubhouse && tone !== 'milestone' && next?.live) { void play(next, true); return; }
