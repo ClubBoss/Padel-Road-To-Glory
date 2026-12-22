@@ -7,7 +7,7 @@ import { rankedCupResult, type RankedCupV1 } from './rankedCup';
  * independent NPC circuit uses its own simulated draws. No seeded player entrant, fabricated title, stat,
  * reward or admission token. Higher actual competition tiers must be admitted separately. */
 export type ActualRankedCycle=Readonly<{
-  format:'mini'|'cup';ordinal:number;seq:number;placement:string;points:number;
+  format:'mini'|'cup';ordinal:number;seq:number;placement:string;points:number;tier?:'regional';
 }>;
 export type ActualStanding=Readonly<{id:string;name:string;points:number;npcSimulated:boolean;authored?:boolean}>;
 export type ActualWorldRanking=Readonly<{
@@ -35,10 +35,14 @@ export function actualRankedCycles(mini:RankedWorldV1|undefined,cup:RankedCupV1|
     const qualification=mini?.completed.find(m=>m.ordinal===event.qualifiedBy);
     if(!qualification||!qualification.legs.some(l=>l.won)||qualification.legs[1].seq>event.startedSeq)return;
     if(event.legs.length===1?event.legs[0]?.won!==false:event.legs.length!==2||event.legs[0]?.won!==true)return;
+    if(event.tier==='regional'){
+      const open=cup?.completed.slice(0,index).find(e=>e.ordinal===event.qualifiedOpenBy&&e.tier===undefined&&e.legs.length===2&&e.legs.every(l=>l.won));
+      if(!open||open.legs[1]!.seq>event.startedSeq)return;
+    }
     const result=rankedCupResult(identity,event,index);
     const stage=result.placement==='champion'?4:result.placement==='runner-up'?3:2;
     records.push({cycle:{format:'cup',ordinal:event.ordinal,seq:event.legs.at(-1)!.seq,placement:result.placement,
-      points:POINTS.open[stage]!},startSeq:event.startedSeq,legs:event.legs});
+      points:POINTS[event.tier==='regional'?'regional':'open'][stage]!,...(event.tier?{tier:event.tier}:{})},startSeq:event.startedSeq,legs:event.legs});
   }
   records.sort((a,b)=>a.cycle.seq-b.cycle.seq);
   const ids=new Set<string>(),ordinals=new Set<string>();let previousSeq=0;
