@@ -1,9 +1,11 @@
+import {hasWorldCourtMark,admittedSportingPair,worldCourtStyleKind} from '../longTerm/worldCourtAdmission';
+import type {WorldCourtProfileV1} from '../longTerm/worldCourtProfile';
 import {validRankedCupShape,type RankedCupMark} from '../longTerm/rankedCupMark';
 import {validRankedMatchShape,type RankedEventMark} from '../longTerm/rankedEventMark';
 import {validPrimeRecovery} from '../longTerm/primeEndurance';
 import { ARCHIVE_SLOTS, archiveModel, type ModelId } from '../bplus/archive';
 import { validTechniqueLoadoutV1, type TechniqueLoadoutV1 } from '../athleteMastery9/techniqueRegistryV1';
-import { admittedClubOrdinaryPair, hasClubRevisitMark, hasPremiumJourneyMark, validClubRevisitAxes, type ClubRevisitV1 } from '../road8/clubRevisit';
+import { hasClubRevisitMark, hasPremiumJourneyMark, validClubRevisitAxes, type ClubRevisitV1 } from '../road8/clubRevisit';
 import { hasA633CareerMark } from './a633Career';
 import { hasStaminaCareerMark } from './unifiedStamina';
 import { POWER_RACKET_V2, CONTROL_RACKET_V2, hasLiveRacketVariantV1, isLiveRacketVariantV1, type LiveRacketVariantV1 } from '../bplus/racketChoiceV1';
@@ -68,6 +70,7 @@ export interface SportingSetup {
   readonly primeRecoveryV1?:number;
   readonly rankedEventV1?:RankedEventMark;
   readonly rankedCupEventV1?:RankedCupMark;
+  readonly worldCourtV1?:WorldCourtProfileV1;
   readonly primeFormV1?:Readonly<PrimaryAxes>;
   readonly economyPilotV1?: 1;
   readonly equipmentJourneyV1?:1;
@@ -110,7 +113,7 @@ export function validHeroMasterySetup(setup: SportingSetup, scale: ScaleId): boo
   const mastery = setup.progression?.mastery;
   if (mastery !== undefined && (!isMasteredRpgMark(setup.heroMasteryV1) || !validMasteryV3(mastery, setup.progression))) return false;
   const common = scale === CONVERGENCE_SCALE && setup.champion === false && setup.bo3Leg === undefined &&
-    admittedClubOrdinaryPair(setup);
+    admittedSportingPair(setup);
   if (setup.heroMasteryV1 === 1) return common && setup.progression?.angle === true && tendency === undefined;
   // Integrated RPG v1: every admitted ordinary Live set, with or without a learned option equipped.
   return isIntegratedRpgMark(setup.heroMasteryV1) && common &&
@@ -144,7 +147,7 @@ export function validLiveRacketVariantSetup(setup:SportingSetup, scale:ScaleId):
   return isLiveRacketVariantV1(setup.racketVariantV1, integrated, setup.heroMasteryV1 === INTEGRATED_RPG_V5) && scale === CONVERGENCE_SCALE &&
     setup.champion === false && setup.bo3Leg === undefined && Boolean(setup.progression) &&
     (integrated || (!hasHeroMasteryMark(setup) && !hasOpponentPolicyMark(setup))) &&
-    admittedClubOrdinaryPair(setup);
+    admittedSportingPair(setup);
 }
 
 export const hasFlatDrivePilotMark = (value: unknown): boolean =>
@@ -158,7 +161,7 @@ export function validFlatDrivePilotSetup(setup: SportingSetup, scale: ScaleId): 
     !hasA633CareerMark(setup) && setup.heroMasteryV1 === INTEGRATED_RPG_V5 &&
     scale === CONVERGENCE_SCALE && setup.champion === false && setup.bo3Leg === undefined &&
     Boolean(readOpponentPolicyV1(setup.opponentPolicyV1)) && Boolean(progression) &&
-    admittedClubOrdinaryPair(setup) &&
+    admittedSportingPair(setup) &&
     (!carriesTechnique || progression?.flatDrive === 1 || progression?.flatDrive === 2 || progression?.flatDrive === 3);
 }
 
@@ -191,7 +194,7 @@ export function validTechniqueCareerSetup(setup: SportingSetup, scale: ScaleId):
   if (!validTechniqueLoadoutV1(loadout) || !progression || setup.staminaCareerV1 !== 1 ||
       (hasA633CareerMark(setup) && setup.unifiedAlphaV1!==1) || hasFlatDrivePilotMark(setup) || setup.heroMasteryV1 !== INTEGRATED_RPG_V5 ||
       scale !== CONVERGENCE_SCALE || setup.champion !== false || setup.bo3Leg !== undefined ||
-      !readOpponentPolicyV1(setup.opponentPolicyV1) || !admittedClubOrdinaryPair(setup)) return false;
+      !readOpponentPolicyV1(setup.opponentPolicyV1) || !admittedSportingPair(setup)) return false;
   return matchesLegacyTechniqueBindings(progression,loadout);
 }
 
@@ -200,14 +203,14 @@ export const validStaminaCareerSetup = (setup: SportingSetup, scale: ScaleId): b
   (!hasClubRevisitMark(setup)||Boolean(setup.unifiedAlphaV1===1&&setup.staminaCareerV1===1&&(!hasA633CareerMark(setup)||(setup.premiumJourneyV1===2||setup.premiumJourneyV1===3)&&setup.a633CareerV1===2)&&(!hasEconomyPilotMark(setup)||setup.premiumJourneyV1===1||setup.premiumJourneyV1===2||setup.premiumJourneyV1===3)&&!hasFlatDrivePilotMark(setup)&&hasTechniqueLoadoutV1(setup)&&[...setup.athletes.slice(2)].every(a=>validClubRevisitAxes(setup,a.permanent)&&validClubRevisitAxes(setup,a.effective)))) &&
   (Object.hasOwn(setup,'primeSportV1') ? (setup.primeSportV1===1||setup.primeSportV1===2||setup.primeSportV1===3)&&setup.premiumJourneyV1===3&&setup.a633CareerV1===2&&setup.unifiedAlphaV1===1&&Boolean(setup.primeFormV1&&Object.keys(setup.primeFormV1).length===3&&(['power','agility','control'] as const).every(a=>Number.isFinite(setup.primeFormV1![a])&&setup.primeFormV1![a]>=0&&setup.primeFormV1![a]<=2&&Math.abs(Math.round(setup.primeFormV1![a]*1000)-setup.primeFormV1![a]*1000)<1e-8)) : !Object.hasOwn(setup,'primeFormV1')) &&
   (setup.primeSportV1===3?validPrimeRecovery(setup.primeRecoveryV1):!Object.hasOwn(setup,"primeRecoveryV1")) &&
-  validRankedMatchShape(setup) && validRankedCupShape(setup) &&
+  (!hasWorldCourtMark(setup)||admittedSportingPair(setup)) && validRankedMatchShape(setup) && validRankedCupShape(setup) &&
   validTechniqueCareerSetup(setup, scale) &&
   validFlatDrivePilotSetup(setup, scale) &&
   (!hasA633CareerMark(setup) || ((setup.a633CareerV1 === 1 || setup.a633CareerV1 === 2 && setup.unifiedAlphaV1===1 && (!Object.hasOwn(setup,'economyPilotV1')||setup.premiumJourneyV1===2||setup.premiumJourneyV1===3) && hasTechniqueLoadoutV1(setup)) && setup.staminaCareerV1 === 1)) &&
   (!hasStaminaCareerMark(setup) || (setup.staminaCareerV1 === 1 && scale === CONVERGENCE_SCALE &&
     setup.heroMasteryV1 === INTEGRATED_RPG_V5 && setup.champion === false && setup.bo3Leg === undefined &&
     Boolean(readOpponentPolicyV1(setup.opponentPolicyV1)) && Boolean(setup.progression) &&
-    admittedClubOrdinaryPair(setup)));
+    admittedSportingPair(setup)));
 
 export const executionForSetup = (setup: SportingSetup, scale: ScaleId) =>
   setup.staminaCareerV1 === 1 && validStaminaCareerSetup(setup,scale) ? hasTechniqueLoadoutV1(setup) ? (setup.a633CareerV1===2 ? RACKET_D23_STAMINA_A633_TECHNIQUES_V2 : setup.a633CareerV1===1 ? RACKET_D23_STAMINA_A633_TECHNIQUES : RACKET_D23_STAMINA_TECHNIQUES) : setup.flatDrivePilotV1 === 1 ? RACKET_D23_STAMINA_FLAT_DRIVE : setup.a633CareerV1 === 1 ? RACKET_D23_STAMINA_A633_CAREER : RACKET_D23_STAMINA_CAREER :
@@ -318,7 +321,8 @@ export function sportingSetupFromCareer(career: DeltaState, plan: MatchPlan = 'b
   const permanent = career.athlete.axes;
   const eligible = rpg ? AXES.filter(a => rpg.permanent[a] >= 5) : [];
   const active = rpg ? AXES.filter(a => (rpg.activeMask & (1 << AXES.indexOf(a))) !== 0) : [];
-  const rivalStyle = rival.styleKind;
+  const generated=draft.worldCourtV1;
+  const rivalStyle = generated?worldCourtStyleKind(generated):rival.styleKind;
   return {
     version: SPORTING_SETUP_VERSION,
     seq: draft.seq,
@@ -327,6 +331,7 @@ export function sportingSetupFromCareer(career: DeltaState, plan: MatchPlan = 'b
     champion: draft.champion,
     frontierIndex: draft.frontierIndex,
     rivalName: draft.rivalName,
+    ...(generated?{worldCourtV1:generated,rankedCupEventV1:draft.rankedCupEventV1}:{}),
     ...(hasClubRevisitMark(draft)?{clubRevisitV1:draft.clubRevisitV1}:{}),
     ...(hasPremiumJourneyMark(draft)?{premiumJourneyV1:draft.premiumJourneyV1}:{}),
     rivalStyleKind: rivalStyle,
@@ -341,8 +346,8 @@ export function sportingSetupFromCareer(career: DeltaState, plan: MatchPlan = 'b
     athletes: [
       { id: 'hero', name: career.athlete.athleteName, permanent: { ...permanent }, effective: { ...draft.athleteAxes } },
       { id: 'partner', name: partner.name, permanent: { ...partnerAxes }, effective: { ...partnerAxes } },
-      { id: 'rival_a', name: draft.rivalName, permanent: { ...draft.rivalAxes }, effective: { ...draft.rivalAxes } },
-      { id: 'rival_b', name: draft.rivalName, permanent: { ...draft.rivalAxes }, effective: { ...draft.rivalAxes } },
+      { id: 'rival_a', name: generated?generated.name.split(' & ')[0]!:draft.rivalName, permanent: { ...draft.rivalAxes }, effective: { ...draft.rivalAxes } },
+      { id: 'rival_b', name: generated?generated.name.split(' & ')[1]!:draft.rivalName, permanent: { ...draft.rivalAxes }, effective: { ...draft.rivalAxes } },
     ],
     styles: { near: styleForPlan(draft.selected ?? draft.plan), far: styleForRival(rivalStyle) },
     talents: { eligible, active, ...(rpg?.signature ? { signature: rpg.signature } : {}), kernelEffect: 'none' },

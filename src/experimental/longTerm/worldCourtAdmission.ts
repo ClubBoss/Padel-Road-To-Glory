@@ -1,0 +1,43 @@
+import {FRONTIERS} from '../w181/idleBattlerEngine';
+import {admittedClubOrdinaryPair} from '../road8/clubRevisit';
+import {validWorldCourtProfile,worldCourtPolicy,type WorldCourtProfileV1} from './worldCourtProfile';
+import type {PrimaryAxes} from '../../core/types';
+import {npcPopulation} from './npcWorld';
+
+export const hasWorldCourtMark=(v:unknown):boolean=>Boolean(v&&typeof v==='object'&&Object.hasOwn(v,'worldCourtV1'));
+type Target={frontierIndex:number;rivalName:string;champion?:boolean;bo3Leg?:unknown;clubRevisitV1?:unknown;arenaEvent?:unknown;arenaElite?:unknown;
+ worldCourtV1?:WorldCourtProfileV1;rankedCupEventV1?:{format:string;ordinal:number;leg:0|1;rivalId:string};premiumJourneyV1?:number;
+ a633CareerV1?:number;staminaCareerV1?:number;opponentPolicyV1?:{version:number;far:readonly string[]};seq?:number;seed?:string;
+ rivalAxes?:PrimaryAxes;rivalStyleKind?:string;athletes?:readonly {id:string;name:string;permanent:PrimaryAxes;effective:PrimaryAxes}[]};
+const axes=(a:PrimaryAxes,b:PrimaryAxes)=>a.power===b.power&&a.agility===b.agility&&a.control===b.control;
+export const worldCourtStyleKind=(p:WorldCourtProfileV1)=>p.style==='power'?'net_crushers':p.style==='agility'?'glass_retrievers':'all_round';
+/** Explicit generated National/World sporting law only; ordinary and protected roster paths stay untouched. */
+export function admittedWorldCourtPair(t:Target,identity?:string):boolean{
+ const p=t.worldCourtV1,m=t.rankedCupEventV1;
+ if(!p||!m||!validWorldCourtProfile(p,identity??p.identity)||t.rivalName!==p.name||m.rivalId!==p.pairId||
+  t.frontierIndex!==FRONTIERS.length-1||t.champion!==false||t.bo3Leg!==undefined||
+  Object.hasOwn(t,'clubRevisitV1')||t.arenaEvent||t.arenaElite||Object.hasOwn(t,'rankedEventV1')||
+  t.premiumJourneyV1!==3||t.a633CareerV1!==2||t.staminaCareerV1!==1||
+  Object.keys(m).length!==4||!Number.isSafeInteger(m.ordinal)||m.ordinal<1||(m.leg!==0&&m.leg!==1)||
+  !(m.format==='cup-national-v1'&&p.rating>=96&&p.rating<108||m.format==='cup-world-v1'&&p.rating>=108))return false;
+ const wanted=worldCourtPolicy(p),policy=t.opponentPolicyV1;
+ if(!policy||policy.version!==1||policy.far.length!==2||policy.far.some((v,i)=>v!==wanted.far[i]))return false;
+ if(t.seed!==undefined&&t.seed!==p.identity+':delta:'+t.seq)return false;
+ if(t.rivalAxes&&!axes(t.rivalAxes,p.axes))return false;
+ if(t.rivalStyleKind!==undefined&&t.rivalStyleKind!==worldCourtStyleKind(p))return false;
+ if(t.athletes){
+  const names=p.name.split(' & '),far=t.athletes.slice(2);
+  if(names.length!==2||far.length!==2||far.some((v,i)=>v.id!==(i===0?'rival_a':'rival_b')||v.name!==names[i]||!axes(v.permanent,p.axes)||!axes(v.effective,p.axes)))return false;
+ }
+ return true;
+}
+export function admittedSportingPair(t:Target):boolean{
+ return hasWorldCourtMark(t)?admittedWorldCourtPair(t):admittedClubOrdinaryPair(t as Parameters<typeof admittedClubOrdinaryPair>[0]);
+}
+export type WorldCourtHistoryV1=Readonly<Record<string,Readonly<{played:number;won:number}>>>;
+export function validWorldCourtHistory(raw:unknown,identity:string):raw is WorldCourtHistoryV1{
+ if(!raw||typeof raw!=='object'||Array.isArray(raw)||!Object.keys(raw).length)return false;
+ const allowed=new Set(npcPopulation(identity).filter(p=>!p.authored).map(p=>p.id));
+ return Object.entries(raw).every(([id,row])=>allowed.has(id)&&row&&typeof row==='object'&&Object.keys(row).length===2&&
+   Number.isSafeInteger(row.played)&&row.played>0&&Number.isSafeInteger(row.won)&&row.won>=0&&row.won<=row.played);
+}

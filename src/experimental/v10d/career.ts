@@ -52,9 +52,9 @@ export function careerPartnerEligible(s: DeltaState, id: string): boolean {
     s.cleared >= (id === 'partner_lucas' ? 2 : 1);
 }
 const count = (n: unknown): n is number => Number.isSafeInteger(n) && Number(n) >= 0;
-export function validCareerWorld(s: DeltaState, names: readonly string[]): boolean {
+export function validCareerWorld(s: DeltaState, names: readonly string[],generated?:{played:number;won:number}): boolean {
   const w = s.world;
-  if (w === undefined) return true;
+  if (w === undefined) return !generated;
   if (!w || w.version !== 1 || !s.development || !count(w.importedSets) || w.importedSets > s.matchSeq ||
       !w.series || ![w.series.won, w.series.lost].every(n => count(n) && n <= 1) ||
       ((w.series.won || w.series.lost) && (s.cleared >= 4 || s.localWins < 2)) ||
@@ -68,6 +68,7 @@ export function validCareerWorld(s: DeltaState, names: readonly string[]): boole
     if (!names.includes(name) || !row || !count(row.played) || !count(row.won) || row.won > row.played || !row.played) return false;
     played += row.played; won += row.won;
   }
+  played+=generated?.played??0;won+=generated?.won??0;
   if (played !== s.matchSeq - w.importedSets || won > s.wins || s.wins - won > w.importedSets) return false;
   const last = w.lastSeries;
   if (last && (!count(last.frontier) || last.frontier > 3 || last.frontier > s.cleared ||

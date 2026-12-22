@@ -1,7 +1,8 @@
+import {hasWorldCourtMark,admittedWorldCourtPair,admittedSportingPair,validWorldCourtHistory} from '../longTerm/worldCourtAdmission';
 import {hasRankedCupMark,validRankedCupShape} from '../longTerm/rankedCupMark';
 import {hasRankedEventMark,validRankedMatchShape} from '../longTerm/rankedEventMark';
 import {validPrimeQuickForm,withPrimeQuick} from '../longTerm/primeQuick';
-import { admittedClubOrdinaryPair, canPrepareClubRevisit, hasClubRevisitMark, hasPremiumJourneyMark, readClubRevisitMark, validClubRevisitAxes } from '../road8/clubRevisit';
+import { canPrepareClubRevisit, hasClubRevisitMark, hasPremiumJourneyMark, readClubRevisitMark, validClubRevisitAxes } from '../road8/clubRevisit';
 import { hasA633CareerMark } from '../livePractice/a633Career';
 import { hasStaminaCareerMark } from '../livePractice/unifiedStamina';
 import { INTEGRATED_RPG_V5, hasHeroMasteryMark, isCombinedRpgMark, isHeroMasteryValue, isIntegratedRpgMark, } from '../livePractice/heroMasteryV1';
@@ -188,6 +189,7 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
       if(Object.hasOwn(d,'primeQuickV1')&&(!allowD23Live||!validPrimeQuickForm(d.primeQuickV1)||!postCrownOrdinaryLivePair(s,d.rivalName)||d.champion||d.arenaEvent||d.arenaElite||hasClubRevisitMark(d)||hasHeroMasteryMark(d)||hasOpponentPolicyMark(d)||hasStaminaCareerMark(d)||Object.hasOwn(d,'primeSportV1')||d.courtSideV1!==undefined))return null;
       if(hasRankedCupMark(d)&&(!allowD23Live||!validRankedCupShape(d)||d.arenaEvent||d.arenaElite||d.primeQuickV1))return null;
       if(hasRankedEventMark(d)&&(!allowD23Live||!validRankedMatchShape(d)||d.arenaEvent||d.arenaElite||d.primeQuickV1))return null;
+      if(hasWorldCourtMark(d)&&(!allowD23Live||!admittedWorldCourtPair(d,String(s.athlete.createdAtMs))||d.primeQuickV1))return null;
       if(Object.hasOwn(d,'primeRecoveryV1'))return null;
       if(Object.hasOwn(d,'primeSportV1')&&((d.primeSportV1!==1&&d.primeSportV1!==2&&d.primeSportV1!==3)||d.premiumJourneyV1!==3||d.a633CareerV1!==2||d.champion||d.arenaEvent))return null;
       if(hasPremiumJourneyMark(d)&&(s.archive?.economyPilotV1!==1||(d.premiumJourneyV1===3?Object.hasOwn(s.archive??{},"cashCommissionV1")||Object.hasOwn(s.archive??{},"duplicateFocusV1")||Object.hasOwn(s.archive??{},"equipmentJourneyV1"):s.archive?.cashCommissionV1!==1)||!(d.premiumJourneyV1===1&&hasClubRevisitMark(d)&&!hasA633CareerMark(d)||(d.premiumJourneyV1===2||d.premiumJourneyV1===3)&&d.a633CareerV1===2)))return null;
@@ -199,11 +201,11 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
       if (hasOpponentPolicyMark(d) && (!allowD23Live || !readOpponentPolicyV1(d.opponentPolicyV1) ||
           (hasHeroMasteryMark(d) && !isIntegratedRpgMark(d.heroMasteryV1)) || !d.selected || d.champion || d.arenaEvent || s.tour?.active ||
           s.trialPartner || d.partnerId !== s.athlete.selectedPartnerId || s.athlete.economy.ledgerVersion !== 2 ||
-          !s.development || s.archive?.mode !== 'sport-stable' || !admittedClubOrdinaryPair(d))) return null;
+          !s.development || s.archive?.mode !== 'sport-stable' || !admittedSportingPair(d))) return null;
       if (hasHeroMasteryMark(d) && (!allowD23Live || !isHeroMasteryValue(d.heroMasteryV1) || (isCombinedRpgMark(d.heroMasteryV1) && !readOpponentPolicyV1(d.opponentPolicyV1)) || !d.selected ||
           d.champion || d.arenaEvent || s.tour?.active || s.trialPartner || d.partnerId !== s.athlete.selectedPartnerId ||
           s.athlete.economy.ledgerVersion !== 2 || !s.development || s.archive?.mode !== 'sport-stable' ||
-          !admittedClubOrdinaryPair(d))) return null;
+          !admittedSportingPair(d))) return null;
       if (s.cleared >= FRONTIERS.length && (d.courtSideV1 !== undefined || hasHeroMasteryMark(d) || hasOpponentPolicyMark(d)) &&
           !isPostCrownOrdinaryLiveDraft(s)) return null;
       if (d.courtSideV1 !== undefined && ((d.courtSideV1 !== 'left' && d.courtSideV1 !== 'right') ||
@@ -213,7 +215,7 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
       if (d.arenaObjectiveVersion !== undefined && (!d.arenaEvent ||
         (d.arenaObjectiveVersion !== 1 && d.arenaObjectiveVersion !== 2 && (d.arenaObjectiveVersion!==3||!s.sportingEngine)))) return null;
       if (d.arenaElite !== undefined && (d.arenaElite !== true || !d.arenaEvent || !s.tour?.active?.elite || !deltaEliteUnlocked(s))) return null;
-      const rival = deltaRival(s, d.champion, d.opening ?? 'w19', d.arenaEvent, d.arenaElite === true, s.world?.functional&&!d.champion?d.rivalName:undefined,d.clubRevisitV1?.club);
+      const rival = deltaRival(s, d.champion, d.opening ?? 'w19', d.arenaEvent, d.arenaElite === true, s.world?.functional&&!d.champion?d.rivalName:undefined,d.clubRevisitV1?.club,d.worldCourtV1);
       if ((d.opening !== undefined && d.opening !== 'club') || d.seq !== s.matchSeq + 1 || d.frontierIndex !== deltaFrontier(s).index ||
           (d.champion && !canPlayChampion(s)) || typeof d.champion !== 'boolean' ||
           !DELTA_PLANS.includes(d.plan) || (d.selected !== undefined && !DELTA_PLANS.includes(d.selected)) || !PARTNERS_CATALOG[d.partnerId] ||
@@ -243,7 +245,9 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
     if(s.last&&s.last.match.sportingEngine!==s.sportingEngine)return null;
     if(s.rpg&&s.last){const r=s.last.match.rpg;if(!r||r.model!==s.rpg.model||r.allocation!==s.rpg.allocation||(r.signature&&!s.learned.includes(r.signature))||RPG_AXES.some(a=>r.permanent[a]>s.athlete.axes[a]||((r.activeMask&talentBit(a))&&!s.rpg!.learned.includes(a))))return null;}
     if(s.draft&&DELTA_PLANS.some(plan=>s.draft!.choices[plan].sportingEngine!==s.sportingEngine))return null;
-    if (!validCareerWorld(s, [...FRONTIERS.flatMap(f => [f.champion.name, ...f.ordinaryRivals.map(r => r.name)]), ...DELTA_ARENA_EVENTS.map(e => deltaArenaRival(e).name)])) return null;
+    if(Object.hasOwn(s,'worldCourtHistoryV1')&&(!allowD23Live||!validWorldCourtHistory(s.worldCourtHistoryV1,String(s.athlete.createdAtMs))||s.cleared!==FRONTIERS.length))return null;
+    const generated=s.worldCourtHistoryV1?Object.values(s.worldCourtHistoryV1).reduce((total,row)=>({played:total.played+row.played,won:total.won+row.won}),{played:0,won:0}):undefined;
+    if (!validCareerWorld(s, [...FRONTIERS.flatMap(f => [f.champion.name, ...f.ordinaryRivals.map(r => r.name)]), ...DELTA_ARENA_EVENTS.map(e => deltaArenaRival(e).name)],generated)) return null;
     if (!validDevelopment(s) || (s.development && !s.equipment)) return null;
     if (!validArchive(s)) return null;
     for (const record of [s.last, s.draft]) {
@@ -252,7 +256,7 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
     if(s.sportingEngine==='causal_v2'||s.sportingEngine==='causal_p0'||s.sportingEngine==='causal_v3'||s.sportingEngine==='causal_v4'){
       const records=[...(s.last?[{axes:s.last.athleteAxes,rivals:s.last.rivalAxes,matches:[s.last.match]}]:[]),...(s.draft?[{axes:s.draft.athleteAxes,rivals:s.draft.rivalAxes,matches:Object.values(s.draft.choices)}]:[])];
       if(records.some(r=>r.matches.some(m=>m.events.some(e=>{const f=e.causalExchange?.calibration?.input;return f&&DELTA_AXES.some(a=>f.hero[a]!==r.axes[a]||f.rival[a]!==r.rivals[a]);}))))return null;
-      if(s.draft){const d=s.draft;const regenerated=prepareDeltaMatch({...s,draft:null},d.champion,d.plan,d.arenaEvent,d.arenaElite===true,!d.champion?d.rivalName:undefined,d.clubRevisitV1?.club,d.primeQuickV1).draft;
+      if(s.draft){const d=s.draft;const regenerated=prepareDeltaMatch({...s,draft:null},d.champion,d.plan,d.arenaEvent,d.arenaElite===true,!d.champion?d.rivalName:undefined,d.clubRevisitV1?.club,d.primeQuickV1,d.worldCourtV1).draft;
         if(!regenerated||JSON.stringify(regenerated.choices)!==JSON.stringify(d.choices))return null;}
     }
     return verifyExternalResult && (s.last !== null || !verifyExternalResult(s)) ? null : s;
