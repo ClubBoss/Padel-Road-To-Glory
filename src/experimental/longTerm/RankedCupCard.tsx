@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import {Trophy} from 'lucide-react';
 import type {T} from '../waveX2/waveX2Model';
 import {d23RivalProfileBrief} from '../livePractice/d23RivalAdapter';
 import {visualWorldClubStage} from '../visualWorld/visualWorldAssets';
@@ -69,7 +70,7 @@ function placementLabel(placement:ReturnType<typeof verifiedPlacement>,t:T,tier?
 function CupTotalsLine({totals,t}:{totals:CupTotals;t:T}){
   return <div className="ranked-cup-totals">
     <span><strong>{totals.events}</strong><small>{t('Cups played','Кубков сыграно')}</small></span>
-    <span><strong>{totals.championships}</strong><small>{t('Titles','Титулов')}</small></span>
+    <span><strong>{totals.championships>0&&<Trophy size={18} color="var(--x2-gold)" aria-hidden="true"/>} {totals.championships}</strong><small>{t('Titles','Титулов')}</small></span>
     <span><strong>{totals.actualWins}–{totals.actualLosses}</strong><small>{t('Live W–L','В–П Live')}</small></span>
   </div>;
 }
@@ -125,7 +126,7 @@ export function RankedCupCard({view,access,t,you,canStart,disabled,resume=false,
       </div>
     </div>:<div className="ranked-league-body">
       {lastPlacement?<div className="ranked-league-outcome" data-testid="ranked-cup-last-result">
-        <div><span className="x2-eyebrow">{last!.tier==='regional'?t(`Regional Cup ${last!.ordinal} complete`,`Региональный кубок ${last!.ordinal} завершён`):t(`Cup ${last!.ordinal} complete`,`Кубок ${last!.ordinal} завершён`)}</span><strong>{placementLabel(lastPlacement,t,last!.tier)}</strong></div>
+        <div>{lastPlacement==='champion'&&<Trophy size={28} color="var(--x2-gold)" data-testid="ranked-earned-cup-recognition" aria-hidden="true"/>}<span className="x2-eyebrow">{last!.tier==='regional'?t(`Regional Cup ${last!.ordinal} complete`,`Региональный кубок ${last!.ordinal} завершён`):t(`Cup ${last!.ordinal} complete`,`Кубок ${last!.ordinal} завершён`)}</span><strong>{placementLabel(lastPlacement,t,last!.tier)}</strong></div>
         <span className="ranked-league-outcome-record">{t(`${last!.playerLegs.filter(l=>l.won).length}/${last!.playerLegs.length} Live wins`,`Побед Live: ${last!.playerLegs.filter(l=>l.won).length}/${last!.playerLegs.length}`)}</span>
       </div>:<p className="ranked-league-intro">{t('Earn your place through results on court. No automatic title or new prize.', 'Заработайте место результатами на корте. Без автоматического титула или нового приза.')}</p>}
       <div className="ranked-cup-qualification" data-testid="ranked-cup-qualification">
