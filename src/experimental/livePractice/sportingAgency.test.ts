@@ -39,3 +39,28 @@ describe('optional ordinary tactical decision',()=>{
     expect(summarizeAgencyChange(before)).toBeUndefined();
   });
 });
+
+import {scoutPressure, scoutPressureCopy, pairContribution, pairContributionCopy, observedTacticalOption, precedingContactRally} from './sportingAgency';
+describe('observational scouting on the actual court',()=>{
+  const deep=(actor:'mia'|'leo')=>({...hit(6,'mia'),actor,rivalDecision:'deep_corner' as const});
+  it('does not invent a repeated rival tendency from a single long rally',()=>{
+    expect(scoutPressure([{events:[deep('leo'),deep('leo'),deep('leo')]}])).toBeUndefined();
+    expect(scoutPressure([{events:[deep('leo'),deep('leo')]},{events:[deep('leo')]}])).toEqual({actor:'leo',kind:'deep',contacts:3,rallies:2});
+  });
+  it('offers an existing defensive option for repeated deep corners, never changes the plan',()=>{
+    const rallies=[{events:[deep('leo'),deep('leo')]},{events:[deep('leo')]}];
+    const signal=scoutPressure(rallies);
+    expect(observedTacticalOption(summarizeLivePoints(rallies),'attacking',signal)).toBe('patient_defense');
+    expect(observedTacticalOption(summarizeLivePoints(rallies),'defensive',signal)).toBeUndefined();
+    expect(scoutPressureCopy(signal,a=>a==='leo'?'Sam':a,(en)=>en)).toContain('Sam: 3 deep corners across 2 rallies');
+  });
+  it('does not select an earlier favorable rally when the last one had no contacts',()=>{
+    expect(precedingContactRally([{events:[hit(2)]},{events:[hit(3,'mia')]}])).toBeUndefined();
+    expect(precedingContactRally([{events:[hit(8)]},{events:[hit(2,'mateo'),hit(7)]}])).toMatchObject({contacts:2,netContacts:1});
+  });
+  it('names the real partner and does not attribute Alex or rival contacts to them',()=>{
+    const facts=pairContribution([{events:[hit(5),hit(7,'mateo',true),hit(3,'mia'),hit(2,'mateo')]}]);
+    expect(facts).toMatchObject({alex:1,mateo:2,partnerGlass:1});
+    expect(pairContributionCopy(facts,a=>a==='mateo'?'Mateo':a,en=>en)).toContain('Mateo: 2 returns, 1 off glass');
+  });
+});

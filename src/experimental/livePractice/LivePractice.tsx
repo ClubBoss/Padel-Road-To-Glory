@@ -19,7 +19,7 @@ import { readHighContrastCourt, writeHighContrastCourt } from './courtContrastPr
 import { sportingWarmupPoint, sportingWarmupSummary, type SportingWarmupFeed } from './sportingWarmup';
 import { a633CareerRiskVisible, a633HoldingSlowsMovement, heldPreparationAim, isA633CareerFeedback, heldPreparationVisible, preparationTenth, preparedOverheadContact, reachPrepCue, reachPrepFeedbackEnabled, visibleReachPrepCue, type ReachPrepCue } from './reachPrepFeedback';
 import { glassReturnActor, glassReturnName, mergeGlassReturnActor } from './glassReturnReadout';
-import { atOptionalBreak, opponentResponse, opponentResponseCopy, phaseContactEvidence, tacticalTradeoff } from './sportingAgency';
+import { atOptionalBreak, opponentResponseCopy, observedTacticalOption, deepPressureResponseCopy, phaseContactEvidence, tacticalTradeoff, scoutPressure, scoutPressureCopy, pairContribution, pairContributionCopy, precedingContactRally } from './sportingAgency';
 import { changeoverSetupAllowed, changeoverResumeDisposition, CHANGEOVER_PLANS } from '../liveSettlement/liveChangeover';
 import { styleForPlan } from './sportingSetup';
 import type { MatchPlan } from '../../core/match/rallyTrace';
@@ -193,6 +193,9 @@ interface PracticeHud {
   changeover?: { activeStyle: Style; pending?: boolean; readout?: LiveSetReadout };
   changeoverPlan?: MatchPlan;
   agencyAfter?: ReturnType<typeof phaseContactEvidence>;
+  agencyBefore?: ReturnType<typeof phaseContactEvidence>;
+  agencyScout?: ReturnType<typeof scoutPressure>;
+  agencyPartner?: ReturnType<typeof pairContribution>;
   academyResult?: 'demo' | 'manual' | 'no-command' | 'missed' | 'not-saved';
   pairReply?: { partnerDepth: number };
   partnerReturner?: 'alex' | 'mateo';
@@ -817,6 +820,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         gameOnePoints = unifiedAgency ? (restored ? recovered : []) : allowChangeover && !saved?.attempts.length ? [] : undefined;
         if (audit) delete audit.dataset.record;
         begin('reach', { match: false, keepScore: false, set: true });
+        if(unifiedAgency) update({agencyScout:scoutPressure(gameOnePoints??[]), agencyPartner:pairContribution(gameOnePoints??[]), agencyBefore:precedingContactRally(gameOnePoints??[]), agencyAfter:undefined});
         if (recorder && atOptionalBreak(allowChangeover,unifiedAgency,recorder.changeoverAvailable,willReviewPlanRef.current))
           update({changeover:{activeStyle:recorder.setup.styles.near, readout:gameOnePoints?.length ? summarizeLivePoints(gameOnePoints) : undefined}});
         if (unifiedAgency && recorder?.changeover) update({changeoverPlan:recorder.changeover.plan});
@@ -1190,6 +1194,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             const attempt = liveSet.next().attempt;
             if (liveSet.games.near + liveSet.games.far === 0 && point.result.reason !== 'service_fault') {
               gameOnePoints?.push({ events: [...point.events] });
+              if(unifiedAgency) update({agencyScout:scoutPressure(gameOnePoints??[]),agencyPartner:pairContribution(gameOnePoints??[]),agencyBefore:precedingContactRally(gameOnePoints??[])});
             }
             const observed = unifiedAgency && recorder?.changeover && !display.agencyAfter && point.result.reason!=='service_fault'
               ? phaseContactEvidence([{events:point.events}]) : undefined;
@@ -1554,7 +1559,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       </div>
     : null;
   const suggestedPlan = unifiedAgency && hud.changeover
-    ? opponentResponse(hud.changeover.readout, hud.changeover.activeStyle)?.plan : undefined;
+    ? observedTacticalOption(hud.changeover.readout, hud.changeover.activeStyle,hud.agencyScout) : undefined;
   return (
     <main className="live-practice"
       data-closed-alpha-live={clubhouseHud && disposable?.unified && !personalWarmup &&
@@ -1707,6 +1712,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             onClick={()=>{willReviewPlanRef.current=!willReviewPlanRef.current;setWillReviewPlan(willReviewPlanRef.current);}}>
             {willReviewPlan ? translated('Tactics at break: on','Тактика в перерыве: вкл.')
               : translated('Ask about tactics after Game 1','Выбор тактики после 1-го гейма')}
+            {hud.phase==='ended' && hud.agencyScout && <small data-testid="live-scout-preview">{scoutPressureCopy(hud.agencyScout,actor=>glassReturnName(loadedSetup,actor,translated),translated)}</small>}
           </button>
         )}
         </div>
@@ -1869,8 +1875,10 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               return summary ? <span className="live-changeover-read" data-testid="live-changeover-read">{summary}</span> : null;
             })()}
             {unifiedAgency && <>
+              {hud.agencyScout && <small data-testid="live-scout-rival">{scoutPressureCopy(hud.agencyScout,actor=>glassReturnName(loadedSetup,actor,translated),translated)}</small>}
+              {hud.agencyPartner?.mateo ? <small data-testid="live-scout-partner">{pairContributionCopy(hud.agencyPartner,actor=>glassReturnName(loadedSetup,actor,translated),translated)}</small>:null}
               {(() => {
-                const clue=opponentResponseCopy(hud.changeover.readout,hud.changeover.activeStyle,translated);
+                const clue=opponentResponseCopy(hud.changeover.readout,hud.changeover.activeStyle,translated) ?? (suggestedPlan==='patient_defense' ? deepPressureResponseCopy(hud.agencyScout,hud.changeover.activeStyle,translated):undefined);
                 return clue ? <span className="live-changeover-read" data-testid="live-agency-insight">{clue}</span> : null;
               })()}
               <small>{translated('Changes the pair’s Auto positioning. Manual input still takes priority.',
@@ -1939,7 +1947,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             : hud.changeoverPlan === 'net_pressure' ? translated('Plan: Net pressure','План: Давление у сетки')
             : translated('Plan: Defend','План: Оборона')}
         {unifiedAgency && hud.agencyAfter && <span data-testid="live-agency-observed">
-          {' · '}{translated(`Observed rally: ${hud.agencyAfter.netContacts}/${hud.agencyAfter.contacts} pair contacts within 3 m of net`,
+          {' · '}{hud.agencyBefore ? translated(`Net contacts, last game → now: ${hud.agencyBefore.netContacts}/${hud.agencyBefore.contacts} → ${hud.agencyAfter.netContacts}/${hud.agencyAfter.contacts}`,
+            `Удары у сетки, до → после: ${hud.agencyBefore.netContacts}/${hud.agencyBefore.contacts} → ${hud.agencyAfter.netContacts}/${hud.agencyAfter.contacts}`) : translated(`Observed rally: ${hud.agencyAfter.netContacts}/${hud.agencyAfter.contacts} pair contacts within 3 m of net`,
             `Сыгранный розыгрыш: ${hud.agencyAfter.netContacts}/${hud.agencyAfter.contacts} ударов пары в 3 м от сетки`)}
         </span>}
         </small>}

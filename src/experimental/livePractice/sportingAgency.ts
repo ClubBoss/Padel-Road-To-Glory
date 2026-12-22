@@ -77,3 +77,75 @@ export function summarizeAgencyChange(points:readonly Scored[]) {
   const after=phaseContactEvidence(points.slice(boundary,boundary+count));
   return before.contacts && after.contacts ? {before,after} : undefined;
 }
+
+type RivalActor = 'mia'|'leo';
+type TacticalSignal = 'lob'|'short'|'deep'|'glass';
+type ActorName = (actor: RivalActor|'mateo'|'alex')=>string;
+
+/** Repeated, observed opponent intent, not a catalogue personality or a predicted stroke.
+ * Count distinct rallies as well as contacts: one long exchange cannot create a scouting trend. */
+export function scoutPressure(points: readonly Rally[]): {actor:RivalActor; kind:TacticalSignal; contacts:number; rallies:number}|undefined {
+  const signals: {actor:RivalActor; kind:TacticalSignal; contacts:number; rallies:number}[] = [];
+  for (const actor of ['mia','leo'] as const) for (const kind of ['lob','short','deep','glass'] as const) {
+    let contacts=0,rallies=0;
+    for(const point of points) {
+      const count=point.events.filter(e=>e.kind==='stroke' && e.incoming>0 && e.actor===actor &&
+        (kind==='lob'?e.action==='lob':kind==='short'?e.rivalDecision==='front_corner':
+          kind==='deep'?e.rivalDecision==='deep_corner':e.offGlass)).length;
+      contacts+=count;
+      if(count)rallies++;
+    }
+    if(contacts>=3 && rallies>=2)signals.push({actor,kind,contacts,rallies});
+  }
+  return signals.sort((a,b)=>b.rallies-a.rallies || b.contacts-a.contacts)[0];
+}
+
+export function scoutPressureCopy(signal: ReturnType<typeof scoutPressure>, name:ActorName,t:T) {
+  if(!signal)return;
+  const player=name(signal.actor);
+  const label=signal.kind==='lob'?t('lobs','свечи'):signal.kind==='short'?t('short corners','короткие углы'):
+    signal.kind==='deep'?t('deep corners','глубокие углы'):t('glass returns','возвраты от стекла');
+  return t(`${player}: ${signal.contacts} ${label} across ${signal.rallies} rallies`,
+    `${player}: ${label} — ${signal.contacts}, розыгрышей: ${signal.rallies}`);
+}
+
+export function pairContribution(points:readonly Rally[]) {
+  let alex=0,mateo=0,cover=0,partnerGlass=0;
+  for(const {events} of points) for(const e of events) {
+    if(e.kind==='stroke' && e.incoming>0) {
+      if(e.actor==='alex')alex++;
+      if(e.actor==='mateo'){mateo++;if(e.offGlass)partnerGlass++;}
+    }
+    if(e.kind==='coverage' && e.cover==='mateo' && e.chaser==='alex')cover++;
+  }
+  return {alex,mateo,cover,partnerGlass};
+}
+
+export function pairContributionCopy(value:ReturnType<typeof pairContribution>|undefined,name:ActorName,t:T) {
+  if(!value || !value.mateo)return;
+  const partner=name('mateo');
+  if(value.partnerGlass>0)return t(`${partner}: ${value.mateo} returns, ${value.partnerGlass} off glass`,
+    `${partner}: возвраты — ${value.mateo}, от стекла — ${value.partnerGlass}`);
+  return t(`${partner}: ${value.mateo} of ${value.alex+value.mateo} pair returns`,
+    `${partner}: ${value.mateo} из ${value.alex+value.mateo} возвратов пары`);
+}
+
+/** Deep-corner pressure is an actionable observed alternative to overheads/lobs.
+ * Preserve the existing mixed/short/lob reads. Never set a plan automatically. */
+export function observedTacticalOption(readout:LiveSetReadout|undefined,active:Style,signal:ReturnType<typeof scoutPressure>) {
+  return opponentResponse(readout,active)?.plan ??
+    (signal?.kind==='deep' && active!=='defensive' && (readout?.far.lobs??0)<3 && (readout?.far.frontCorners??0)<3 ? 'patient_defense' : undefined);
+}
+export function deepPressureResponseCopy(signal:ReturnType<typeof scoutPressure>,active:Style,t:T) {
+  if(signal?.kind!=='deep' || active==='defensive')return;
+  return t('Repeated deep corners: a deeper starting base may shorten the chase. Keep the front court in mind.',
+    'Повторные глубокие углы: глубокая стартовая позиция может сократить путь за мячом. Следите за передней зоной.');
+}
+
+/** The immediately preceding scored rally with pair contacts, not a favorable historical selection. */
+export function precedingContactRally(points:readonly Rally[]) {
+  const last=points[points.length-1];
+  if(!last)return;
+  const evidence=phaseContactEvidence([last]);
+  return evidence.contacts?evidence:undefined;
+}

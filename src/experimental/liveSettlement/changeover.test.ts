@@ -5,6 +5,7 @@ import { changeoverResumeDisposition } from './liveChangeover';
 import { LiveMatchRecorder, verifyLiveRecord, type RecorderCheckpoint } from './record';
 import { restoreCheckpoint } from './isolation';
 import { summarizeLivePoints } from '../livePractice/liveMatchReadout';
+import { scoutPressure, pairContribution } from '../livePractice/sportingAgency';
 import type { PracticePoint } from '../livePractice/simulation';
 
 const setup = { ...stageSetup('early').setup, frontierIndex:0, champion:false, styles:{near:'balanced',far:'balanced'} } as const;
@@ -108,4 +109,8 @@ it('recovers first-game reads from the existing validated prefix, without changi
   expect(recovered.map(p=>p.tick)).toEqual(firstGame.map(p=>p.tick));
   expect(summarizeLivePoints(recovered)).toEqual(summarizeLivePoints(firstGame));
   expect(summarizeLivePoints(recovered).far.lobs).toBeGreaterThan(0);
+  expect(pairContribution(recovered)).toEqual(pairContribution(firstGame));
+  expect(pairContribution(recovered).mateo).toBeGreaterThan(0);
+  expect(scoutPressure(recovered)).toEqual(scoutPressure(firstGame));
+  expect(scoutPressure(recovered)?.rallies).toBeGreaterThanOrEqual(2);
 });

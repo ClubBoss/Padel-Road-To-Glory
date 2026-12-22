@@ -1702,3 +1702,4 @@
 
 /* Four equal, touch-sized practice feeds only in the isolated sporting rehearsal. */
 .live-practice[data-own-warmup] .live-practice-scenarios:has([data-testid="sporting-practice-feed-chase"]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.live-opt-in-plan small { display: block; font-size: .88em; color:#e0d6bf; line-height:1.2; }
