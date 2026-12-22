@@ -20,7 +20,7 @@ import { afterCrown, clubPlace, earnedClubArrival, honours, lastMeeting, liveTit
 import { ChapterVoice, ClubMentor } from './ClubBoard';
 import { SeasonCard } from './SeasonCard';
 import { cleanSweep, clubLegacy, rivalBond, rivalStrength } from './seasonModel';
-import { canPlayClubExhibition, canUseClubRivalChoices, clubExhibitionEnabled } from './clubExhibition';
+import { canPlayClubExhibition, canUseClubRivalChoices, clubExhibitionEnabled, veteranClubCareer } from './clubExhibition';
 import { mentorReturn } from './mentorReturn';
 import { SchoolDrill, type SchoolDrillBridge } from './SchoolDrillAction';
 import type { CrownMentorVisit } from './crownMentorPreparation';
@@ -106,8 +106,8 @@ function ClubHead({ locked, open, onToggle, children }: { locked: boolean; open:
 }
 
 /** The circuit as a world: every club, its place and school, and the pairs the career has reached. */
-function ClubExhibitionPreparation({ ru, t, allowSide, allowRivalChoices, gearOptions, open }: {
-  ru: boolean; t: T; allowSide: boolean; allowRivalChoices: boolean; gearOptions: readonly ClubExhibitionGear[];
+function ClubExhibitionPreparation({ ru, t, allowSide, allowRivalChoices, gearOptions, open, veteran=false }: {
+  ru: boolean; t: T; allowSide: boolean; allowRivalChoices: boolean; veteran?:boolean; gearOptions: readonly ClubExhibitionGear[];
   open: (plan: MatchPlan, side: CourtSide | undefined, rivalChoices: boolean, opener: HTMLButtonElement, keyboard: boolean, gear?: ClubExhibitionGear) => void;
 }) {
   const [plan, setPlan] = useState<MatchPlan>('balanced');
@@ -116,7 +116,8 @@ function ClubExhibitionPreparation({ ru, t, allowSide, allowRivalChoices, gearOp
   const [rivalChoices, setRivalChoices] = useState(false);
   const hintId = useId();
   return <div className="lw-exhibition-preparation" data-testid="lw-exhibition-preparation">
-    <strong>{t('Exhibition plan', 'План на показательный сет')}</strong>
+    <strong>{veteran?t('Veteran exhibition plan','План ветеранского сета'):t('Exhibition plan', 'План на показательный сет')}</strong>
+    {veteran&&<small data-testid="lw-veteran-exhibition">{t('Familiar rivals scaled toward your current pair’s strength. Current worn equipment and learned, equipped techniques. No rewards or career progress.','Знакомые соперники, усиленные с учётом уровня вашей пары. Надетая экипировка и освоенные активные приёмы. Без наград и прогресса карьеры.')}</small>}
     <LivingPlans plan={plan} labels={PLAN_LABELS[ru ? 'ru' : 'en']} onSelect={setPlan} locked={false} t={t}
       label={t('Exhibition plan', 'План на показательный сет')} describedBy={hintId} testIdPrefix="lw-exhibition-plan" />
     {allowSide && <div role="group" className="x2-seg lw-exhibition-sides"
@@ -150,7 +151,7 @@ function ClubExhibitionPreparation({ ru, t, allowSide, allowRivalChoices, gearOp
       'Без наград и прогресса карьеры. Настройки следующего матча не изменятся.')}</small>
     <button type="button" className="x2-btn is-small lw-action-btn" data-testid="lw-play-club-exhibition"
       onClick={event => open(plan, allowSide ? side : undefined, allowRivalChoices && rivalChoices, event.currentTarget, event.detail === 0, gear && gearOptions.includes(gear) ? gear : undefined)}>
-      <Swords size={15} aria-hidden="true" /> {t('Play exhibition set', 'Сыграть показательный сет')}
+      <Swords size={15} aria-hidden="true" /> {veteran?t('Play veteran exhibition','Сыграть ветеранский сет'):t('Play exhibition set', 'Сыграть показательный сет')}
     </button>
   </div>;
 }
@@ -208,7 +209,8 @@ function MentorReturn({ state, club, view, t, ru, search, host, allowSide, onOpe
   const planName = PLAN_LABELS[ru ? 'ru' : 'en'];
   const selected = preset === 'custom' ? undefined : view[preset];
   const chapter = onOpenChapter ? titleChapter(state, club) : undefined;
-  const choices = canUseClubRivalChoices(state, club, rival.name, search);
+  const veteran=veteranClubCareer(state,'/playtest',host,search);
+  const choices = !veteran&&canUseClubRivalChoices(state, club, rival.name, search);
   return <div className="lw-mentor-return" data-testid={`lw-mentor-return-${club}`} data-rival={rival.name}>
     <strong>{t('Return for a school challenge', 'Вернитесь на тренировку школы')}</strong>
     <span className="x2-small">{t('Compare how deep your pair waits and how much room you have to return.',
@@ -235,13 +237,13 @@ function MentorReturn({ state, club, view, t, ru, search, host, allowSide, onOpe
     </div>
     {selected
       ? <>
-          <small>{t('Exhibition only: no rewards or career records change.', 'Показательный сет: без наград и изменений в истории карьеры.')}</small>
+          <small data-testid={veteran?'lw-veteran-exhibition':undefined}>{veteran?t('Familiar rivals scaled toward your current pair’s strength, with current worn equipment and equipped techniques. No rewards or career records change.','Знакомые соперники, усиленные с учётом уровня вашей пары, с надетой экипировкой и активными приёмами. Без наград и изменений карьеры.'):t('Exhibition only: no rewards or career records change.', 'Показательный сет: без наград и изменений в истории карьеры.')}</small>
           <button type="button" className="x2-btn is-small lw-action-btn" data-testid="lw-play-club-exhibition"
             onClick={event => onOpen(club, rival.name, selected, undefined, false, event.currentTarget, event.detail === 0)}>
-            <Swords size={15} aria-hidden="true" /> {t('Play exhibition set', 'Сыграть показательный сет')}
+            <Swords size={15} aria-hidden="true" /> {veteran?t('Play veteran exhibition','Сыграть ветеранский сет'):t('Play exhibition set', 'Сыграть показательный сет')}
           </button>
         </>
-      : <ClubExhibitionPreparation key={rival.name} ru={ru} t={t} allowSide={allowSide}
+      : <ClubExhibitionPreparation key={rival.name} ru={ru} t={t} allowSide={allowSide} veteran={veteran}
           allowRivalChoices={choices} gearOptions={clubExhibitionGearOptions(state, search, host)}
           open={(plan, side, rivalChoices, opener, keyboard, gear) => onOpen(club, rival.name, plan, side, rivalChoices, opener, keyboard, gear)} />}
     {disciplines && <MentorDisciplines bridge={disciplines} t={t} />}
@@ -614,7 +616,7 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
                               </button>}
                             {!invitation && onExhibition && !disabled && clubExhibitionEnabled(exhibitSearch ?? '') &&
                               canPlayClubExhibition(state, club.index, pair.name) &&
-                              <ClubExhibitionPreparation ru={ru} t={t} allowSide={exhibitSide}
+                              <ClubExhibitionPreparation ru={ru} t={t} allowSide={exhibitSide} veteran={veteranClubCareer(state,'/playtest',exhibitHost??'',exhibitSearch??'')}
                                 allowRivalChoices={canUseClubRivalChoices(state, club.index, pair.name, exhibitSearch ?? '')}
                                 gearOptions={clubExhibitionGearOptions(state, exhibitSearch ?? '', exhibitHost ?? '')}
                                 open={(plan, side, rivalChoices, opener, keyboard, gear) =>

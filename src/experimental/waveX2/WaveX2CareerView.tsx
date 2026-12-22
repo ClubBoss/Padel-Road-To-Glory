@@ -52,7 +52,7 @@ import type { StandaloneClubExhibition } from '../livePractice/LivePractice';
 import type { LoadedSetup } from '../livePractice/careerSetup';
 import { CONVERGENCE_SCALE, styleForPlan } from '../livePractice/sportingSetup';
 import { HELD_FAMILY_V2 } from '../livePractice/joystick';
-import { canUseClubRivalChoices, clubExhibitionEnabled, clubExhibitionSetup } from '../livingWorld7/clubExhibition';
+import { canUseClubRivalChoices, clubExhibitionEnabled, clubExhibitionSetup, veteranClubCareer, veteranClubExhibitionSetup } from '../livingWorld7/clubExhibition';
 import { ClubhouseSoundSwitch } from '../livePractice/ClubhouseSoundSwitch';
 import { careerArenaDrawer } from './careerArenaNavigation';
 import { clubSetChoices } from './ClubSetPlanning';
@@ -1057,6 +1057,7 @@ export function WaveX2CareerView({
   }>();
   const exhibitionReturn = useRef<{ opener: HTMLButtonElement; keyboard: boolean } | undefined>(undefined);
   const exhibitionQuery = location.search;
+  const veteranExhibition=veteranClubCareer(state,location.pathname,location.hostname,exhibitionQuery);
   const exhibitionAvailable = clubhouse && playtest && living && integrity && livingV05 &&
     Boolean(convergence) && mayNavigateJournal && !state.draft && !state.tour?.active &&
     tab === 'career' && clubExhibitionEnabled(exhibitionQuery);
@@ -2183,7 +2184,8 @@ export function WaveX2CareerView({
       kind: 'club-exhibition', loaded: exhibitionActive.loaded, rivalChoices: exhibitionActive.rivalChoices,
       physical: true, physicalScale: CONVERGENCE_SCALE, aimVersion: HELD_FAMILY_V2,
       experience, premium2, visualMode: 'premium-v1', unified: true, playtest: true,
-      notice: t(`Club exhibition vs ${exhibitionActive.loaded.setup.rivalName} · ${exhibitionPlanLabel} · no rewards or career progress`,
+      notice: exhibitionActive.loaded.veteranClubExhibitionV1===1 ? t(`Veteran club exhibition vs ${exhibitionActive.loaded.setup.rivalName} · ${exhibitionPlanLabel} · your current kit and techniques · no rewards or career progress`,
+        `Ветеранский показательный сет: ${exhibitionActive.loaded.setup.rivalName} · ${exhibitionPlanLabel} · ваши текущие экипировка и приёмы · без наград и прогресса карьеры`) : t(`Club exhibition vs ${exhibitionActive.loaded.setup.rivalName} · ${exhibitionPlanLabel} · no rewards or career progress`,
         `Показательный сет: ${exhibitionActive.loaded.setup.rivalName} · ${exhibitionPlanLabel} · без наград и прогресса карьеры`),
       onBack: returnFromExhibition,
     }} /></Suspense>}
@@ -3040,10 +3042,10 @@ export function WaveX2CareerView({
             } } : undefined}
             rivalExhibition={exhibitionAvailable ? { search: exhibitionQuery, hostname: location.hostname, sideEnabled: courtSideEnabled,
               open: (club, rival, exhibitionPlan, exhibitionSide, rivalChoices, opener, keyboard, gear) => {
-              const loaded = clubExhibitionSetup(state, club, rival, exhibitionPlan, courtSideEnabled ? exhibitionSide : undefined, gear ? { search: exhibitionQuery, hostname: location.hostname, choice: gear } : undefined);
+              const loaded = veteranExhibition&&convergence ? veteranClubExhibitionSetup(state,convergence.rpg,club,rival,exhibitionPlan,courtSideEnabled?exhibitionSide:undefined,location) : clubExhibitionSetup(state, club, rival, exhibitionPlan, courtSideEnabled ? exhibitionSide : undefined, gear ? { search: exhibitionQuery, hostname: location.hostname, choice: gear } : undefined);
               if (!loaded) return;
               setClubExhibition({ loaded, plan: exhibitionPlan,
-                rivalChoices: rivalChoices && canUseClubRivalChoices(state, club, rival, exhibitionQuery),
+                rivalChoices: !veteranExhibition && rivalChoices && canUseClubRivalChoices(state, club, rival, exhibitionQuery),
                 career: state.athlete.createdAtMs, seq: state.matchSeq, opener, keyboard });
             } } : undefined}
             partnershipControls={partnershipEnabled && presentationNamespace && mayNavigateJournal ? {

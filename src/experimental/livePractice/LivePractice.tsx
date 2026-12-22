@@ -966,7 +966,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         point = sportingPractice && loaded.current ? sportingWarmupPoint(loaded.current,scenario,practiceOrdinal) : partnerRole && loaded.current
           ? new PracticePoint('serve', 16, loaded.current.setup.styles, loaded.current.builds, 'near', partnerWarmupServe(partnerRole, loaded.current.setup.courtSideV1), racketVersion)
           : clubExhibition && opts.set && liveSet && loaded.current
-          ? clubExhibitionRally(loaded.current, liveSet, matchIndex, clubRivalChoices)
+          ? clubExhibitionRally(loaded.current, liveSet, matchIndex, clubRivalChoices, same&&loaded.current.veteranClubExhibitionV1===1?point:undefined)
           : recorder && opts.set ? recorder.newPoint() : spec
           ? new PracticePoint('serve', 16 + matchIndex * 7, loaded.current?.setup.styles ?? stylesRef.current, staminaBuilds ?? loaded.current?.builds ?? { alex: BUILD_PRESETS[buildRef.current] }, 'near', { server: spec.server, attempt: spec.attempt, deuce: spec.deuce }, racketVersion, undefined, undefined, stamina)
           : new PracticePoint(feed, opts.match ? 16 + matchIndex * 7 : angleLabSeed,
@@ -1521,7 +1521,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     (actor === 'alex' ? athleteIdentity?.name : undefined) ?? exhibition?.names?.[actor] ?? t.names[actor];
   const farName = exhibitionSetup?.rivalName ?? t.far;
   const exhibitionNote = translated('Exhibition · no career rewards', 'Показательный сет · без наград карьеры');
-  const clubExhibitionLabel = clubExhibition ? clubRivalChoices
+  const clubExhibitionLabel = clubExhibition ? disposable?.loaded.veteranClubExhibitionV1===1 ? translated('Veteran exhibition · No rewards','Ветеранский сет · Без наград') : clubRivalChoices
     ? translated('Exhibition · Rival lob trial · No rewards', 'Показательный сет · Защитная свеча · Без наград')
     : translated('Exhibition · No rewards', 'Показательный сет · Без наград') : undefined;
   const score = disposable?.playtest || hud.set?.winner === 'near' ? `${hud.near}–${hud.far}` : `${hud.far}–${hud.near}`;
