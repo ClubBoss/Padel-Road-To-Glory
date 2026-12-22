@@ -155,7 +155,7 @@ export function WaveX2Matchday({
   clubRevisitSelection?: {club:number;rival:string;plan:MatchPlan;side?:'left'|'right';
     onPlan:(plan:MatchPlan)=>void;onSide:(side:'left'|'right'|undefined)=>void;onBack:()=>void;onPlay:()=>void;
     onReviewGear?:(keyboard:boolean)=>void;onReviewTechniques?:(keyboard:boolean)=>void};
-  combinedSportingWarmup?:boolean;
+  combinedSportingWarmup?:boolean|3;
   integratedSporting?: boolean;
   ordinaryRacketTuning?: LiveRacketVariantV1;
   isX3?: boolean;

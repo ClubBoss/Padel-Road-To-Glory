@@ -27,9 +27,13 @@ export function unifiedAlphaEnabled(path:string,host:string,q:URLSearchParams):b
   const masteryJourney=exactlyOn(q,"premiumMasteryJourney1");
   const masteryControl=exactlyOn(q,"premiumControlJourney1");
   const sportingControl=exactlyOn(q,"premiumSportingControl1");
-  const controlJourney=masteryControl||sportingControl;
+  const visionControl=exactlyOn(q,"premiumVisionControl1");
+  const visionJourney=q.getAll(PREMIUM_JOURNEY_FLAG).length===1&&q.get(PREMIUM_JOURNEY_FLAG)==="3";
+  const controlJourney=masteryControl||sportingControl||visionControl;
   const sportingJourney=q.getAll(PREMIUM_JOURNEY_FLAG).length===1&&q.get(PREMIUM_JOURNEY_FLAG)==="2";
-  return localPlaytest(path,host) && !q.has(LEGACY_ECONOMY_PILOT_FLAG) && !(sportingJourney&&["partnerIdentity1","partnerIdentity2"].some(k=>q.has(k))) &&
+  return localPlaytest(path,host) && !q.has(LEGACY_ECONOMY_PILOT_FLAG) && !((sportingJourney||visionJourney)&&["partnerIdentity1","partnerIdentity2"].some(k=>q.has(k))) &&
+    (!q.has("premiumVisionControl1")||visionControl&&visionJourney&&exactlyOn(q,ASSISTED_MANUAL_FLAG))&&
+    (!visionJourney||![CASH_COMMISSION_FLAG,DUPLICATE_FOCUS_FLAG,EQUIPMENT_JOURNEY_FLAG,"premiumMasteryJourney1","specializationRebuild1","premiumControlJourney1","premiumSportingControl1",ECONOMY_CHALLENGER_FLAG].some(k=>q.has(k))&&q.has(ASSISTED_MANUAL_FLAG)===visionControl)&&
     (!q.has("premiumControlJourney1")||masteryControl&&masteryJourney&&exactlyOn(q,ASSISTED_MANUAL_FLAG)&&!q.has("premiumSportingControl1"))&&
     (!q.has("premiumSportingControl1")||sportingControl&&sportingJourney&&exactlyOn(q,ASSISTED_MANUAL_FLAG)&&!["premiumControlJourney1","premiumMasteryJourney1","specializationRebuild1",EQUIPMENT_JOURNEY_FLAG,DUPLICATE_FOCUS_FLAG].some(k=>q.has(k)))&&
     (!q.has("premiumMasteryJourney1")||masteryJourney&&sportingJourney&&[EQUIPMENT_JOURNEY_FLAG,DUPLICATE_FOCUS_FLAG,CASH_COMMISSION_FLAG,"specializationRebuild1"].every(k=>exactlyOn(q,k))) &&
@@ -39,7 +43,7 @@ export function unifiedAlphaEnabled(path:string,host:string,q:URLSearchParams):b
       'floors','wave1','continuous','next','follow','journeys','outcomes','inc2','ux6','talent3','lifeB','gearFitting','sessionPace1',
       'living5','careerNotes4','universe4','partnership1','clubGoal1','pastSeriesCase','trialSign1','clubSeries1','clubExhibition1','careerBuild1','rpgLive1','rpgDepth1' ].every(k=>exactlyOn(q,k)) &&
     (!q.has(ECONOMY_PILOT_FLAG) || exactlyOn(q,ECONOMY_PILOT_FLAG) &&
-      !(sportingJourney?['inc2ladder','athletePlan1','liveChangeover1','racketChoice1']:[UNIFIED_A633_FLAG,'a633Career1','inc2ladder','athletePlan1','liveChangeover1','racketChoice1']).some(k=>q.has(k))) &&
+      !((sportingJourney||visionJourney)?['inc2ladder','athletePlan1','liveChangeover1','racketChoice1']:[UNIFIED_A633_FLAG,'a633Career1','inc2ladder','athletePlan1','liveChangeover1','racketChoice1']).some(k=>q.has(k))) &&
     (!q.has(ECONOMY_CHALLENGER_FLAG) || exactlyOn(q,ECONOMY_PILOT_FLAG) && exactlyOn(q,ECONOMY_CHALLENGER_FLAG)) &&
     (!q.has(INCREMENTAL3_FLAG) || exactlyOn(q,ECONOMY_PILOT_FLAG) && exactlyOn(q,INCREMENTAL3_FLAG) && !q.has(ECONOMY_CHALLENGER_FLAG)) &&
     (!q.has(CASH_COMMISSION_FLAG)||exactlyOn(q,CASH_COMMISSION_FLAG)&&exactlyOn(q,INCREMENTAL3_FLAG)&&(!q.has(DUPLICATE_FOCUS_FLAG)||exactlyOn(q,EQUIPMENT_JOURNEY_FLAG))&&(!q.has(ASSISTED_MANUAL_FLAG)||controlJourney)) &&
@@ -48,12 +52,12 @@ export function unifiedAlphaEnabled(path:string,host:string,q:URLSearchParams):b
       (controlJourney||![UNIFIED_A633_FLAG,'a633Career1',ECONOMY_PILOT_FLAG,ECONOMY_CHALLENGER_FLAG,INCREMENTAL3_FLAG,'liveChangeover1','racketChoice1','athletePlan1','inc2ladder'].some(k=>q.has(k)))) &&
     incompatible.every(k=>!q.has(k)) &&
     (!q.has(EQUIPMENT_JOURNEY_FLAG)||exactlyOn(q,EQUIPMENT_JOURNEY_FLAG)&&[DUPLICATE_FOCUS_FLAG,CASH_COMMISSION_FLAG].every(k=>exactlyOn(q,k))&&(masteryJourney||exactlyOn(q,PREMIUM_JOURNEY_FLAG)&&!q.has("specializationRebuild1"))) &&
-    (!q.has(PREMIUM_JOURNEY_FLAG)||(exactlyOn(q,PREMIUM_JOURNEY_FLAG)||sportingJourney&&[UNIFIED_A633_FLAG,UNIFIED_A633_V2_FLAG,"a633Career1"].every(k=>exactlyOn(q,k)))&&
-      [CLUB_REVISIT_FLAG,ECONOMY_PILOT_FLAG,INCREMENTAL3_FLAG,CASH_COMMISSION_FLAG].every(k=>exactlyOn(q,k))) &&
+    (!q.has(PREMIUM_JOURNEY_FLAG)||(exactlyOn(q,PREMIUM_JOURNEY_FLAG)||(sportingJourney||visionJourney)&&[UNIFIED_A633_FLAG,UNIFIED_A633_V2_FLAG,"a633Career1"].every(k=>exactlyOn(q,k)))&&
+      [CLUB_REVISIT_FLAG,ECONOMY_PILOT_FLAG,INCREMENTAL3_FLAG,...(visionJourney?[]:[CASH_COMMISSION_FLAG])].every(k=>exactlyOn(q,k))) &&
     (!q.has(CLUB_REVISIT_FLAG)||exactlyOn(q,CLUB_REVISIT_FLAG)&&
-      ![...(sportingJourney?[]:[UNIFIED_A633_FLAG,UNIFIED_A633_V2_FLAG,'a633Career1']),'veteranClub1',ECONOMY_CHALLENGER_FLAG,...(controlJourney?[]:[ASSISTED_MANUAL_FLAG]),'liveChangeover1','racketChoice1','athletePlan1','inc2ladder'].some(k=>q.has(k))&&
+      ![...((sportingJourney||visionJourney)?[]:[UNIFIED_A633_FLAG,UNIFIED_A633_V2_FLAG,'a633Career1']),'veteranClub1',ECONOMY_CHALLENGER_FLAG,...(controlJourney?[]:[ASSISTED_MANUAL_FLAG]),'liveChangeover1','racketChoice1','athletePlan1','inc2ladder'].some(k=>q.has(k))&&
       (!q.has(DUPLICATE_FOCUS_FLAG)||exactlyOn(q,EQUIPMENT_JOURNEY_FLAG))&&
-      (sportingJourney||exactlyOn(q,PREMIUM_JOURNEY_FLAG)||![ECONOMY_PILOT_FLAG,INCREMENTAL3_FLAG,CASH_COMMISSION_FLAG].some(k=>q.has(k)))) &&
+      (sportingJourney||visionJourney||exactlyOn(q,PREMIUM_JOURNEY_FLAG)||![ECONOMY_PILOT_FLAG,INCREMENTAL3_FLAG,CASH_COMMISSION_FLAG].some(k=>q.has(k)))) &&
     (!q.has(UNIFIED_A633_V2_FLAG) || exactlyOn(q,UNIFIED_A633_V2_FLAG) && exactlyOn(q,UNIFIED_A633_FLAG) && exactlyOn(q,'a633Career1')) &&
     (!q.has(UNIFIED_A633_FLAG) && !q.has('a633Career1') || exactlyOn(q,UNIFIED_A633_FLAG) && exactlyOn(q,'a633Career1')) && q.getAll('inc2eco').length===1 && q.get('inc2eco')==='v2';
 }
@@ -82,7 +86,7 @@ export function economyProfileEnabled(path:string,host:string,q:URLSearchParams)
 
 export function techniqueMasteryEnabled(path:string, host:string, q:URLSearchParams):boolean {
   if (q.has(UNIFIED_ALPHA_FLAG)) return unifiedAlphaEnabled(path,host,q);
-  if (!localPlaytest(path,host) || q.has(EQUIPMENT_JOURNEY_FLAG) || q.has(PREMIUM_JOURNEY_FLAG) || q.has(CLUB_REVISIT_FLAG) || q.has(UNIFIED_A633_V2_FLAG) || q.has(CASH_COMMISSION_FLAG) || q.has(ASSISTED_MANUAL_FLAG) || q.has(UNIFIED_A633_FLAG) || (q.has(ECONOMY_PILOT_FLAG) || q.has(LEGACY_ECONOMY_PILOT_FLAG) || q.has(ECONOMY_CHALLENGER_FLAG) || q.has(INCREMENTAL3_FLAG))) return false;
+  if (!localPlaytest(path,host) || q.has("premiumVisionControl1") || q.has(EQUIPMENT_JOURNEY_FLAG) || q.has(PREMIUM_JOURNEY_FLAG) || q.has(CLUB_REVISIT_FLAG) || q.has(UNIFIED_A633_V2_FLAG) || q.has(CASH_COMMISSION_FLAG) || q.has(ASSISTED_MANUAL_FLAG) || q.has(UNIFIED_A633_FLAG) || (q.has(ECONOMY_PILOT_FLAG) || q.has(LEGACY_ECONOMY_PILOT_FLAG) || q.has(ECONOMY_CHALLENGER_FLAG) || q.has(INCREMENTAL3_FLAG))) return false;
   const required = ['closedAlpha1','career8','world7','staminaCareer1','careerMastery1','techniqueMastery1'];
   const conflicting = ['flatDrive1','a633Career1','elementTraining1','equipment-mastery','outfitStyles1','outfitPacing2','dualStamina1'];
   return required.every(k => q.getAll(k).length === 1 && q.get(k) === '1') && conflicting.every(k => !q.has(k));

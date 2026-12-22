@@ -181,9 +181,9 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
     } else if (s.matchSeq !== 0 && !verifyExternalResult) return null;
     if (s.draft) {
       const d = s.draft;
-      if(hasPremiumJourneyMark(d)&&(s.archive?.economyPilotV1!==1||s.archive?.cashCommissionV1!==1||!(d.premiumJourneyV1===1&&hasClubRevisitMark(d)&&!hasA633CareerMark(d)||d.premiumJourneyV1===2&&d.a633CareerV1===2)))return null;
+      if(hasPremiumJourneyMark(d)&&(s.archive?.economyPilotV1!==1||(d.premiumJourneyV1===3?Object.hasOwn(s.archive??{},"cashCommissionV1")||Object.hasOwn(s.archive??{},"duplicateFocusV1")||Object.hasOwn(s.archive??{},"equipmentJourneyV1"):s.archive?.cashCommissionV1!==1)||!(d.premiumJourneyV1===1&&hasClubRevisitMark(d)&&!hasA633CareerMark(d)||(d.premiumJourneyV1===2||d.premiumJourneyV1===3)&&d.a633CareerV1===2)))return null;
       if(hasClubRevisitMark(d)&&Boolean(s.archive?.economyPilotV1)!==hasPremiumJourneyMark(d))return null;
-      if(hasClubRevisitMark(d)&&(!allowD23Live||!readClubRevisitMark(d.clubRevisitV1)||!canPrepareClubRevisit({...s,draft:null},d.clubRevisitV1!.club,d.rivalName)||!validClubRevisitAxes(d,d.rivalAxes)||d.staminaCareerV1!==1||d.a633CareerV1&&d.premiumJourneyV1!==2||d.arenaEvent||d.arenaElite||d.heroMasteryV1!==INTEGRATED_RPG_V5))return null;
+      if(hasClubRevisitMark(d)&&(!allowD23Live||!readClubRevisitMark(d.clubRevisitV1)||!canPrepareClubRevisit({...s,draft:null},d.clubRevisitV1!.club,d.rivalName)||!validClubRevisitAxes(d,d.rivalAxes)||d.staminaCareerV1!==1||d.a633CareerV1&&d.premiumJourneyV1!==2&&d.premiumJourneyV1!==3||d.arenaEvent||d.arenaElite||d.heroMasteryV1!==INTEGRATED_RPG_V5))return null;
       if (hasA633CareerMark(d) && ((d.a633CareerV1 !== 1 && d.a633CareerV1 !== 2) || !hasStaminaCareerMark(d) || d.champion || d.arenaEvent || d.arenaElite)) return null;
       if (hasStaminaCareerMark(d) && (!allowD23Live || d.staminaCareerV1 !== 1 || d.heroMasteryV1 !== INTEGRATED_RPG_V5 || d.arenaElite || !hasOpponentPolicyMark(d))) return null;
       // D23 marks belong only to eligible, singly versioned Live preparations.

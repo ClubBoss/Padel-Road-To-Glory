@@ -3,7 +3,7 @@ import type { MatchPlan } from '../../core/match/rallyTrace';
 import { summarizeLivePoints } from '../livePractice/liveMatchReadout';
 import { opponentResponse, opponentResponseCopy, tacticalTradeoff } from '../livePractice/sportingAgency';
 import { CONVERGENCE_SCALE, styleForPlan } from '../livePractice/sportingSetup';
-import { D23_CLUB_REVISIT_KERNEL, D23_PREMIUM_JOURNEY_REVISIT_KERNEL, D23_PREMIUM_SPORTING_JOURNEY_KERNEL, D23_PREMIUM_MASTERY_JOURNEY_KERNEL, verifyLiveRecord, type LiveMatchRecord } from '../liveSettlement/record';
+import { D23_CLUB_REVISIT_KERNEL, D23_PREMIUM_JOURNEY_REVISIT_KERNEL, D23_PREMIUM_SPORTING_JOURNEY_KERNEL, D23_VISION_JOURNEY_KERNEL, D23_PREMIUM_MASTERY_JOURNEY_KERNEL, verifyLiveRecord, type LiveMatchRecord } from '../liveSettlement/record';
 import { admittedClubOrdinaryPair, canPrepareClubRevisit } from '../road8/clubRevisit';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import type { DeltaState } from '../w19/deltaEngine';
@@ -28,7 +28,7 @@ export function rematchScoutingRecord(state:DeltaState, rival:string, record?:Li
 export function veteranRematchScoutingRecord(state:DeltaState,club:number,rival:string,record?:LiveMatchRecord,credit?:string) {
   if (!record || !credit || state.draft || state.last || state.tour?.active || !state.matchSeq ||
       record.matchId!==credit || record.scale!==CONVERGENCE_SCALE || record.setup.unifiedAlphaV1!==1 ||
-      ![D23_CLUB_REVISIT_KERNEL,D23_PREMIUM_JOURNEY_REVISIT_KERNEL,D23_PREMIUM_SPORTING_JOURNEY_KERNEL,D23_PREMIUM_MASTERY_JOURNEY_KERNEL].some(kernel=>record.kernelVersion===kernel) ||
+      ![D23_CLUB_REVISIT_KERNEL,D23_PREMIUM_JOURNEY_REVISIT_KERNEL,D23_PREMIUM_SPORTING_JOURNEY_KERNEL,D23_VISION_JOURNEY_KERNEL,D23_PREMIUM_MASTERY_JOURNEY_KERNEL].some(kernel=>record.kernelVersion===kernel) ||
       record.setup.champion || record.setup.bo3Leg || record.setup.seq!==state.matchSeq ||
       record.slot!==`${state.athlete.createdAtMs}:delta:${state.matchSeq}` || record.setup.seed!==record.slot ||
       record.setup.rivalName!==rival || record.setup.clubRevisitV1?.club!==club || !admittedClubOrdinaryPair(record.setup) ||

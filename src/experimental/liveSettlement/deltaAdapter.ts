@@ -60,7 +60,7 @@ export function preparedLiveSetup(s: DeltaState, rpg?: RpgState):SportingSetup|n
   if (projected && hasHeroMasteryMark(draft) && (!rpg || !validHeroMasterySetup(projected,CONVERGENCE_SCALE))) return null;
   if (projected && hasOpponentPolicyMark(draft) && (!rpg || !validOpponentPolicySetup(projected,CONVERGENCE_SCALE) ||
       s.trialPartner || draft.partnerId !== s.athlete.selectedPartnerId)) return null;
-  if (projected && !projected.clubRevisitV1 && projected.premiumJourneyV1!==2 && !validStaminaCareerSetup(projected.a633CareerV1===2 ? {...projected,a633CareerV1:1} : projected,CONVERGENCE_SCALE)) return null;
+  if (projected && !projected.clubRevisitV1 && projected.premiumJourneyV1!==2 && projected.premiumJourneyV1!==3 && !validStaminaCareerSetup(projected.a633CareerV1===2 ? {...projected,a633CareerV1:1} : projected,CONVERGENCE_SCALE)) return null;
   // A preliminary setup is used to choose the existing court law before the
   // Unified ordinary markers are stamped. Protected title/trial projections
   // also retain their original kernel; the economy mark binds save identity only.

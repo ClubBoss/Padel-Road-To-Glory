@@ -324,7 +324,7 @@ export function WaveX2CareerView({
   athleteDevelopmentV1?: boolean;
   postCrownLive?: boolean;
   clubRevisitEnabled?: boolean;
-  combinedSportingWarmup?:boolean;
+  combinedSportingWarmup?:boolean|3;
   specializationRebuild?: {blocked:boolean};
   clubRevisitWins?: readonly ClubRevisitWin[];
   disabled: boolean;

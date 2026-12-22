@@ -577,3 +577,26 @@ it('admits only explicit no-Focus Sporting Control, not a partial old Mastery Co
  expect(()=>localCareerUrl({...options,specializationRebuild:true})).toThrow();
  expect(unifiedAlphaEnabled(url.pathname,'example.com',url.searchParams)).toBe(false);
 });
+
+it('admits distinct local chest-only Vision Journey and optional Vision Control, never direct commission/focus/rebuild',()=>{
+  const opts={profile:'full',unifiedAlpha:true,premiumJourney:3,clubRevisit:true,economyPilot:true,incremental3:true,unifiedA633:true,unifiedA633V2:true};
+  for(const controlled of [false,true]){
+    const url=localCareerUrl({...opts,visionControlJourney:controlled,assistedManual:controlled});
+    expect(url.searchParams.get('premiumJourney1')).toBe('3');
+    expect(unifiedAlphaEnabled(url.pathname,url.hostname,url.searchParams)).toBe(true);
+    expect(unifiedAlphaEnabled(url.pathname,'example.com',url.searchParams)).toBe(false);
+    const required=['premiumJourney1','clubRevisit1','premiumEconomyTest1','rpgIncremental3','unifiedA6331','unifiedA6332','a633Career1',...(controlled?['premiumVisionControl1','assistedManual1']:[])];
+    for(const key of required){
+      const q=new URLSearchParams(url.searchParams);q.delete(key);
+      expect(unifiedAlphaEnabled(url.pathname,url.hostname,q)).toBe(false);
+    }
+    for(const key of ['cashCommission1','duplicateFocus1','equipmentJourney1','specializationRebuild1','premiumMasteryJourney1','premiumControlJourney1','premiumSportingControl1','partnerIdentity1','veteranClub1','dualStamina1','premiumEconomyChallenger1',...(controlled?[]:['premiumVisionControl1','assistedManual1'])]){
+      const q=new URLSearchParams(url.searchParams);q.append(key,'1');
+      expect(unifiedAlphaEnabled(url.pathname,url.hostname,q)).toBe(false);
+    }
+  }
+  expect(()=>localCareerUrl({...opts,cashCommission:true})).toThrow();
+  expect(()=>localCareerUrl({...opts,duplicateFocus:true})).toThrow();
+  expect(()=>localCareerUrl({...opts,specializationRebuild:true})).toThrow();
+  expect(()=>localCareerUrl({...opts,assistedManual:true})).toThrow();
+});

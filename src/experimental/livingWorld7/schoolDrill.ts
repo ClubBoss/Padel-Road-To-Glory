@@ -26,7 +26,7 @@ export type SchoolDrillOffer=Readonly<{school:SchoolId;key:string;rival:string;p
  * generic practice athlete the player's real equipped build. A633 uses the
  * existing exact current ordinary adapter only when explicitly requested. */
 export function schoolDrillOffer(state:DeltaState,rpg:RpgState,school:SchoolId,intent:NextMatch|null|undefined,
-  matchPlan:MatchPlan,side:CourtSide|undefined,a633:boolean|2,combinedA633=false):SchoolDrillOffer|undefined {
+  matchPlan:MatchPlan,side:CourtSide|undefined,a633:boolean|2,combinedA633:boolean|3=false):SchoolDrillOffer|undefined {
   if (!Object.hasOwn(lessons,school) || !Number.isInteger(state.cleared) || state.cleared<0 || state.cleared>FRONTIERS.length ||
       (!Number.isSafeInteger(state.titles)||state.titles<state.cleared||state.cleared===FRONTIERS.length&&state.titles>state.wins||
         state.cleared<FRONTIERS.length&&state.titles!==state.cleared) || rpg.athleteDevelopmentV1!==3 || rpg.sets!==state.matchSeq ||

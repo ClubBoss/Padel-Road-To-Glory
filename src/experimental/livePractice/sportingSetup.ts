@@ -59,7 +59,7 @@ import { hasEconomyPilotMark } from "../economyPilot/profileMarker";
 
 export interface SportingSetup {
   readonly clubRevisitV1?:ClubRevisitV1;
-  readonly premiumJourneyV1?:1|2;
+  readonly premiumJourneyV1?:1|2|3;
   readonly economyPilotV1?: 1;
   readonly equipmentJourneyV1?:1;
   readonly premiumMasteryJourneyV1?:1;
@@ -161,8 +161,9 @@ export const hasUnifiedAlphaMark = (value: unknown): boolean =>
 
 export function validTechniqueCareerSetup(setup: SportingSetup, scale: ScaleId): boolean {
   if(setup.equipmentJourneyV1===1&&setup.premiumJourneyV1===2?setup.premiumMasteryJourneyV1!==1:Object.hasOwn(setup,"premiumMasteryJourneyV1"))return false;
+  if(setup.premiumJourneyV1===3 && Object.hasOwn(setup,"equipmentJourneyV1"))return false;
   if(Object.hasOwn(setup,"equipmentJourneyV1")&&(setup.equipmentJourneyV1!==1||setup.economyPilotV1!==1))return false;
-  if (hasEconomyPilotMark(setup) && (setup.economyPilotV1!==1 || scale!==CONVERGENCE_SCALE || hasA633CareerMark(setup)&&!(setup.premiumJourneyV1===2&&setup.a633CareerV1===2&&setup.unifiedAlphaV1===1) || hasFlatDrivePilotMark(setup))) return false;
+  if (hasEconomyPilotMark(setup) && (setup.economyPilotV1!==1 || scale!==CONVERGENCE_SCALE || hasA633CareerMark(setup)&&!((setup.premiumJourneyV1===2||setup.premiumJourneyV1===3)&&setup.a633CareerV1===2&&setup.unifiedAlphaV1===1) || hasFlatDrivePilotMark(setup))) return false;
   const kit = setup.unifiedKitV1;
   if (hasUnifiedAlphaMark(setup)) {
     if (setup.unifiedAlphaV1!==1 || !hasTechniqueLoadoutV1(setup) ||
@@ -186,11 +187,11 @@ export function validTechniqueCareerSetup(setup: SportingSetup, scale: ScaleId):
 }
 
 export const validStaminaCareerSetup = (setup: SportingSetup, scale: ScaleId): boolean =>
-  (!hasPremiumJourneyMark(setup)||Boolean(setup.economyPilotV1===1&&(setup.premiumJourneyV1===1&&hasClubRevisitMark(setup)&&!hasA633CareerMark(setup)||setup.premiumJourneyV1===2&&setup.a633CareerV1===2&&setup.unifiedAlphaV1===1&&hasTechniqueLoadoutV1(setup)))) &&
-  (!hasClubRevisitMark(setup)||Boolean(setup.unifiedAlphaV1===1&&setup.staminaCareerV1===1&&(!hasA633CareerMark(setup)||setup.premiumJourneyV1===2&&setup.a633CareerV1===2)&&(!hasEconomyPilotMark(setup)||setup.premiumJourneyV1===1||setup.premiumJourneyV1===2)&&!hasFlatDrivePilotMark(setup)&&hasTechniqueLoadoutV1(setup)&&[...setup.athletes.slice(2)].every(a=>validClubRevisitAxes(setup,a.permanent)&&validClubRevisitAxes(setup,a.effective)))) &&
+  (!hasPremiumJourneyMark(setup)||Boolean(setup.economyPilotV1===1&&(setup.premiumJourneyV1===1&&hasClubRevisitMark(setup)&&!hasA633CareerMark(setup)||(setup.premiumJourneyV1===2||setup.premiumJourneyV1===3)&&setup.a633CareerV1===2&&setup.unifiedAlphaV1===1&&hasTechniqueLoadoutV1(setup)))) &&
+  (!hasClubRevisitMark(setup)||Boolean(setup.unifiedAlphaV1===1&&setup.staminaCareerV1===1&&(!hasA633CareerMark(setup)||(setup.premiumJourneyV1===2||setup.premiumJourneyV1===3)&&setup.a633CareerV1===2)&&(!hasEconomyPilotMark(setup)||setup.premiumJourneyV1===1||setup.premiumJourneyV1===2||setup.premiumJourneyV1===3)&&!hasFlatDrivePilotMark(setup)&&hasTechniqueLoadoutV1(setup)&&[...setup.athletes.slice(2)].every(a=>validClubRevisitAxes(setup,a.permanent)&&validClubRevisitAxes(setup,a.effective)))) &&
   validTechniqueCareerSetup(setup, scale) &&
   validFlatDrivePilotSetup(setup, scale) &&
-  (!hasA633CareerMark(setup) || ((setup.a633CareerV1 === 1 || setup.a633CareerV1 === 2 && setup.unifiedAlphaV1===1 && (!Object.hasOwn(setup,'economyPilotV1')||setup.premiumJourneyV1===2) && hasTechniqueLoadoutV1(setup)) && setup.staminaCareerV1 === 1)) &&
+  (!hasA633CareerMark(setup) || ((setup.a633CareerV1 === 1 || setup.a633CareerV1 === 2 && setup.unifiedAlphaV1===1 && (!Object.hasOwn(setup,'economyPilotV1')||setup.premiumJourneyV1===2||setup.premiumJourneyV1===3) && hasTechniqueLoadoutV1(setup)) && setup.staminaCareerV1 === 1)) &&
   (!hasStaminaCareerMark(setup) || (setup.staminaCareerV1 === 1 && scale === CONVERGENCE_SCALE &&
     setup.heroMasteryV1 === INTEGRATED_RPG_V5 && setup.champion === false && setup.bo3Leg === undefined &&
     Boolean(readOpponentPolicyV1(setup.opponentPolicyV1)) && Boolean(setup.progression) &&

@@ -52,7 +52,7 @@ type Target = {rivalName:string;ordinaryName?:string;champion:boolean;live:boole
 /** Read-only projected preparation. The ordinary adapter resolves the owned kit,
  * actual Merge/outfit bonus, permanent ranks and eligible equipped techniques.
  * Do not reserve a match, invoke any settlement, or carry a pending prepared boost. */
-export function sportingWarmup(state:DeltaState,rpg:RpgState,target:Target,plan:MatchPlan,side?:CourtSide,variant:'a633'|'a633-v2'|'ordinary'='a633',combinedA633=false):LoadedSetup|undefined {
+export function sportingWarmup(state:DeltaState,rpg:RpgState,target:Target,plan:MatchPlan,side?:CourtSide,variant:'a633'|'a633-v2'|'ordinary'='a633',combinedA633:boolean|3=false):LoadedSetup|undefined {
   if (rpg.athleteDevelopmentV1!==3 || rpg.sets!==state.matchSeq || !state.world?.functional ||
       state.archive?.mode!=='sport-stable' || state.archive.equipmentMastery!==1 ||
       state.archive.outfitStyles!==1 || state.archive.outfitPacing!==2 || !state.development ||
@@ -65,14 +65,14 @@ export function sportingWarmup(state:DeltaState,rpg:RpgState,target:Target,plan:
   // Journey. The caller supplies this from its decoded candidate save; an
   // ordinary RPG3 archive alone cannot authorize the combined rehearsal.
   if(combinedA633 && (variant!=='a633-v2'||state.archive.economyPilotV1!==1||
-    state.archive.incremental3V1!==1||state.archive.cashCommissionV1!==1))return;
+    state.archive.incremental3V1!==1||(combinedA633===3?Object.hasOwn(state.archive,"cashCommissionV1")||Object.hasOwn(state.archive,"duplicateFocusV1")||Object.hasOwn(state.archive,"equipmentJourneyV1"):state.archive.cashCommissionV1!==1)))return;
   if(variant==='a633-v2' && state.archive.economyPilotV1===1 && !combinedA633)return;
   const stable={...state,preparedAxis:undefined};
   const locked=lockDeltaTactic(prepareDeltaMatch(stable,false,plan,undefined,false,target.rivalName),plan);
   if(!locked.draft)return;
   const policy=d23RivalPolicyForOrdinaryLive(locked.draft,true);
   if(!policy)return;
-  const draft={...locked.draft,...(combinedA633?{premiumJourneyV1:2 as const}:{}),heroMasteryV1:INTEGRATED_RPG_V5,opponentPolicyV1:policy,staminaCareerV1:1 as const,
+  const draft={...locked.draft,...(combinedA633?{premiumJourneyV1:combinedA633===3?3 as const:2 as const}:{}),heroMasteryV1:INTEGRATED_RPG_V5,opponentPolicyV1:policy,staminaCareerV1:1 as const,
     ...(variant!=='ordinary'?{a633CareerV1:variant==='a633-v2'?2 as const:1 as const}:{}),...(side?{courtSideV1:side}:{})};
   const setup=preparedLiveSetup({...locked,draft},rpg);
   if(!setup || setup.unifiedAlphaV1!==1 || executionForSetup(setup,CONVERGENCE_SCALE)!==(variant==='a633-v2'?RACKET_D23_STAMINA_A633_TECHNIQUES_V2:variant==='a633'?RACKET_D23_STAMINA_A633_TECHNIQUES:RACKET_D23_STAMINA_TECHNIQUES) ||
