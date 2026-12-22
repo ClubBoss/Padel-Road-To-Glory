@@ -459,7 +459,7 @@ export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCr
     const { payload, checksum } = JSON.parse(raw);
     if (typeof payload !== 'string' || computeChecksum(payload) !== checksum) return null;
     const parsed = JSON.parse(payload);
-    if(allowControl?parsed.premiumControlJourneyV1!==1||!allowMastery:Object.hasOwn(parsed,"premiumControlJourneyV1"))return null;
+    if(allowControl?parsed.premiumControlJourneyV1!==1||!allowMastery&&!(allowPremiumJourney===2&&allowA633Career===2&&!allowRebuild&&!allowEquipmentJourney&&!duplicateFocus&&cashCommission&&allowClubRevisit&&allowEconomyPilot==="rpg3"):Object.hasOwn(parsed,"premiumControlJourneyV1"))return null;
     if(allowMastery?parsed.premiumMasteryJourneyV1!==1||allowPremiumJourney!==2||!allowRebuild||!allowEquipmentJourney||allowA633Career!==2:Object.hasOwn(parsed,"premiumMasteryJourneyV1"))return null;
     if(allowEquipmentJourney&&(!allowPremiumJourney||!allowMastery&&(allowPremiumJourney===2||allowRebuild)))return null;
     if(allowRebuild?parsed.specializationRebuildV1!==1||allowPremiumJourney!==true&&!allowMastery:Object.hasOwn(parsed,"specializationRebuildV1"))return null;

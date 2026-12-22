@@ -50,3 +50,31 @@ it('isolates Premium Control from direct Mastery but freezes the identical legal
  expect(preparedLiveSetup(d.save.delta,d.save.rpg!)).toEqual(preparedLiveSetup(s.save.delta,s.save.rpg!));
  expect(()=>new CandidateCareer(a,true,true,incExtension('phase2-200',2,'rpg3'),true,false,{...all,masteryJourney:false,controlJourney:true})).toThrow();
 });
+
+it('isolates no-Focus Sporting Control from direct Sporting and all-in Control without changing match setup',async()=>{
+ const directOptions={...common,premiumJourney:2 as const,a633Career:2 as const};
+ const options={...directOptions,controlJourney:true};
+ const a=new MemoryAuthority(),b=new MemoryAuthority(),c=new MemoryAuthority();
+ const make=(db:MemoryAuthority,o:ConstructorParameters<typeof CandidateCareer>[6])=>new CandidateCareer(db,true,true,incExtension('phase2-200',2,'rpg3'),true,false,o);
+ const direct=make(a,directOptions),help=make(b,options),old=make(c,{...all,controlJourney:true});
+ const first=await direct.open(now),fresh=await help.open(now),oldRow=await old.open(now);
+ expect(fresh.save).toMatchObject({premiumControlJourneyV1:1,premiumJourneyV1:2,clubRevisitV1:1});
+ for(const k of ['equipmentJourneyV1','specializationRebuildV1','premiumMasteryJourneyV1'])expect(fresh.save).not.toHaveProperty(k);
+ expect(fresh.save.delta.archive?.duplicateFocusV1).toBeUndefined();
+ expect(fresh.save.delta.archive?.cashCommissionV1).toBe(1);
+ for(const [db,o,row] of [[a,options,first.row],[b,directOptions,fresh.row],[c,options,oldRow.row],[b,{...all,controlJourney:true},fresh.row]] as const){
+   await expect(make(db,o).open(now)).rejects.toThrow();
+   expect((await db.read(CANDIDATE_SLOT))?.payload).toBe(row.payload);
+ }
+ for(const patch of [{premiumJourney:false},{cashCommission:false},{duplicateFocus:true},{equipmentJourney:true},{specializationRebuild:true}])
+  expect(()=>make(b,{...options,...patch})).toThrow();
+ expect(await direct.write(first,{type:'prepare',args:[false,'balanced']})).toBe('applied');
+ expect(await help.write(fresh,{type:'prepare',args:[false,'balanced']})).toBe('applied');
+ const d=await direct.open(now),s=await help.open(now);
+ const setup=preparedLiveSetup(s.save.delta,s.save.rpg!)!;
+ expect(setup).toEqual(preparedLiveSetup(d.save.delta,d.save.rpg!));
+ expect(setup).toMatchObject({premiumJourneyV1:2,a633CareerV1:2});
+ expect(setup).not.toHaveProperty('premiumMasteryJourneyV1');
+ expect(validStaminaCareerSetup(setup,CONVERGENCE_SCALE)).toBe(true);
+ expect(await help.write(s,{type:'canonical'})).toBe('rejected');
+});

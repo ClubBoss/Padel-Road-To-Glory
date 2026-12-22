@@ -442,7 +442,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const ordinarySignalClarity = Boolean(courtVenue && clubhouseHud);
   const assistedManualTest=Boolean(disposable?.assistedManual && disposable.unified && disposable.onFinish &&
     !disposable.kind && disposable.returnSurface!=='cup' && courtVenue && disposable.loaded.setup.unifiedAlphaV1===1 &&
-    (!disposable.loaded.setup.a633CareerV1 || disposable.controlJourney && disposable.loaded.setup.premiumMasteryJourneyV1===1 && disposable.loaded.setup.a633CareerV1===2) && !disposable.loaded.setup.champion && !disposable.loaded.setup.bo3Leg);
+    (!disposable.loaded.setup.a633CareerV1 || disposable.controlJourney && disposable.loaded.setup.premiumJourneyV1===2 && disposable.loaded.setup.a633CareerV1===2) && !disposable.loaded.setup.champion && !disposable.loaded.setup.bo3Leg);
   const [athleteIdentity] = useState(() => activeVenue ? disposable?.athleteIdentity : undefined);
   const ordinaryPauseOwner = Boolean(courtVenue && disposable?.onFinish);
   const [reachPrepOptIn] = useState(() => reachPrepFeedbackEnabled({ hostname: location.hostname, pathname: location.pathname, searchParams: params() }));

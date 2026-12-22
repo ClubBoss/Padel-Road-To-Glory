@@ -557,3 +557,23 @@ it('requires explicit Premium Control TEST, preserving direct Mastery and standa
  expect(()=>localCareerUrl({...options,assistedManual:false})).toThrow();
  expect(()=>localCareerUrl({...options,masteryJourney:false})).toThrow();
 });
+
+it('admits only explicit no-Focus Sporting Control, not a partial old Mastery Control',()=>{
+ const options={profile:'full',unifiedAlpha:true,premiumJourney:2,clubRevisit:true,economyPilot:true,incremental3:true,cashCommission:true,unifiedA633:true,unifiedA633V2:true,assistedManual:true,sportingControlJourney:true};
+ const url=localCareerUrl(options);
+ expect(url.searchParams.get('premiumSportingControl1')).toBe('1');
+ expect(unifiedAlphaEnabled(url.pathname,url.hostname,url.searchParams)).toBe(true);
+ const required=['premiumSportingControl1','premiumJourney1','clubRevisit1','premiumEconomyTest1','rpgIncremental3','cashCommission1','unifiedA6331','unifiedA6332','a633Career1','assistedManual1'];
+ for(const key of required){
+   const q=new URLSearchParams(url.searchParams);q.delete(key);
+   expect(unifiedAlphaEnabled(url.pathname,url.hostname,q)).toBe(false);
+ }
+ for(const key of ['premiumControlJourney1','premiumMasteryJourney1','equipmentJourney1','specializationRebuild1','duplicateFocus1','premiumSportingControl1','partnerIdentity1','veteranClub1','dualStamina1','premiumEconomyChallenger1']){
+   const q=new URLSearchParams(url.searchParams);q.append(key,'1');
+   expect(unifiedAlphaEnabled(url.pathname,url.hostname,q)).toBe(false);
+ }
+ expect(()=>localCareerUrl({...options,sportingControlJourney:false})).toThrow();
+ expect(()=>localCareerUrl({...options,duplicateFocus:true})).toThrow();
+ expect(()=>localCareerUrl({...options,specializationRebuild:true})).toThrow();
+ expect(unifiedAlphaEnabled(url.pathname,'example.com',url.searchParams)).toBe(false);
+});

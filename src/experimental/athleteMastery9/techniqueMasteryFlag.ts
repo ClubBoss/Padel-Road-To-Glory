@@ -25,10 +25,13 @@ export const ASSISTED_MANUAL_DB_SUFFIX='_assisted_manual_test_v1';
 const incompatible = ['flatDrive1','elementTraining1','dualStamina1'];
 export function unifiedAlphaEnabled(path:string,host:string,q:URLSearchParams):boolean {
   const masteryJourney=exactlyOn(q,"premiumMasteryJourney1");
-  const controlJourney=exactlyOn(q,"premiumControlJourney1");
+  const masteryControl=exactlyOn(q,"premiumControlJourney1");
+  const sportingControl=exactlyOn(q,"premiumSportingControl1");
+  const controlJourney=masteryControl||sportingControl;
   const sportingJourney=q.getAll(PREMIUM_JOURNEY_FLAG).length===1&&q.get(PREMIUM_JOURNEY_FLAG)==="2";
   return localPlaytest(path,host) && !q.has(LEGACY_ECONOMY_PILOT_FLAG) && !(sportingJourney&&["partnerIdentity1","partnerIdentity2"].some(k=>q.has(k))) &&
-    (!q.has("premiumControlJourney1")||controlJourney&&masteryJourney&&exactlyOn(q,ASSISTED_MANUAL_FLAG))&&
+    (!q.has("premiumControlJourney1")||masteryControl&&masteryJourney&&exactlyOn(q,ASSISTED_MANUAL_FLAG)&&!q.has("premiumSportingControl1"))&&
+    (!q.has("premiumSportingControl1")||sportingControl&&sportingJourney&&exactlyOn(q,ASSISTED_MANUAL_FLAG)&&!["premiumControlJourney1","premiumMasteryJourney1","specializationRebuild1",EQUIPMENT_JOURNEY_FLAG,DUPLICATE_FOCUS_FLAG].some(k=>q.has(k)))&&
     (!q.has("premiumMasteryJourney1")||masteryJourney&&sportingJourney&&[EQUIPMENT_JOURNEY_FLAG,DUPLICATE_FOCUS_FLAG,CASH_COMMISSION_FLAG,"specializationRebuild1"].every(k=>exactlyOn(q,k))) &&
     (!q.has("specializationRebuild1")||exactlyOn(q,"specializationRebuild1")&&(masteryJourney||exactlyOn(q,PREMIUM_JOURNEY_FLAG)&&![UNIFIED_A633_FLAG,UNIFIED_A633_V2_FLAG,EQUIPMENT_JOURNEY_FLAG,"partnerIdentity1","partnerIdentity2"].some(k=>q.has(k)))) &&
     [...techniqueRequirements,UNIFIED_ALPHA_FLAG,'athleteDevelopment1','longAthlete1','equipment-mastery','outfitStyles1','outfitPacing2',
