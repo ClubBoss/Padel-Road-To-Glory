@@ -160,7 +160,10 @@ export function HomeCareerBrief({ state, ru, seen = 0, onOpen, skipGoal = false 
   const status = athleteStatus(state, ru);
   const { best, toughest } = rivalSignatures(state);
   // Home's Play and club objective already carry the title gate; show the nearest goal they do not.
-  const goal = hook || skipGoal ? undefined : journeyGoals(state, ru).find(g => g.kind !== 'title' || g.rematch);
+  const goals = hook || skipGoal ? [] : journeyGoals(state, ru);
+  // While the title set itself is open, Play already leads there: never point past it at a lead to defend.
+  const titleOpen = goals.some(g => g.kind === 'title' && g.remaining === 0 && !g.rematch);
+  const goal = goals.find(g => (g.kind !== 'title' || g.rematch) && !(titleOpen && g.kind === 'rival'));
   const rivalry = goal || skipGoal ? undefined : [toughest, best].find(candidate => candidate && candidate.record.played > 1);
   return <aside className="lc-home-brief" data-testid="lc-home-brief" aria-label={t('Your story', 'Ваша история')}>
     {status && status.id !== 'newcomer' && <p className="lc-home-status" data-testid="lc-home-status">

@@ -132,6 +132,10 @@ describe('render (EN/RU, static)', () => {
     const lostTitle = make({ wins: 2, matchSeq: 3, localWins: 2 }, { 'Mia & Leo': { played: 1, won: 1 }, 'Nora & Sam': { played: 1, won: 1 }, 'Inez & Dani': { played: 1, won: 0 } });
     const answer = renderToStaticMarkup(<HomeCareerBrief state={lostTitle} ru={false} onOpen={() => {}} />);
     expect(answer).toContain('Answer Inez &amp; Dani in the title set');
+    // With the title set open and no loss to answer, Home does not point past it at a lead to defend.
+    const open = make({ wins: 2, matchSeq: 2, localWins: 2 }, { 'Mia & Leo': { played: 1, won: 1 }, 'Nora & Sam': { played: 1, won: 1 } });
+    const openHome = renderToStaticMarkup(<HomeCareerBrief state={open} ru={false} onOpen={() => {}} />);
+    expect(openHome).not.toContain('Defend your lead');
   });
 
   it('renders the title payoff and rivalry rung dots', () => {
