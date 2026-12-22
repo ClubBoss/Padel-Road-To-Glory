@@ -1,3 +1,5 @@
+import {RankedTacticsBrief} from '../longTerm/rankedTactics';
+import {premiumSport4Enabled} from '../longTerm/flag';
 import { veteranRematchScoutingRecord, veteranRematchPlan } from './RematchScouting';
 import { admittedClubOrdinaryPair, clubRevisitProgress, canPrepareClubRevisit, clubRevisitResultProgress, nextClubRevisit, validVeteranPreparation, type VeteranPreparationPick, type ClubRevisitWin } from '../road8/clubRevisit';
 import { ClubRevisitPicker } from '../road8/ClubRevisitPicker';
@@ -2867,7 +2869,7 @@ export function WaveX2CareerView({
           </button>}
         {tab === 'matchday' && competitionActive && <>
           {!(cupActive?rankedCup?.resume:rankedCompetition?.resume)&&<section className="x2-card" aria-label={t('League setup','Подготовка к лиге')}>
-            <h3>{t('League tactics','Тактика в лиге')}</h3>
+            <h3>{cupActive?t('Cup tactics','Тактика кубка'):t('League tactics','Тактика в лиге')}</h3>
             <div className="x2-row" role="group" aria-label={t('Match plan','План на матч')}>
               {(['balanced','net_pressure','patient_defense'] as const).map(p=><button key={p} className="x2-btn is-quiet" type="button"
                 data-testid={'ranked-plan-'+p} aria-pressed={plan===p} disabled={disabled||pendingPlay}
@@ -2878,6 +2880,7 @@ export function WaveX2CareerView({
                 data-testid={'ranked-side-'+side} aria-pressed={courtSide===side} disabled={disabled||pendingPlay} onClick={()=>setCourtSide(side)}>
                 {side==='left'?t('Left','Слева'):t('Right','Справа')}</button>)}
             </div>}
+            {typeof location!=='undefined'&&premiumSport4Enabled(new URLSearchParams(location.search))&&<RankedTacticsBrief rival={cupActive?.next.rivalName??rankedActive?.next.name??''} profile={cupActive?.next.worldProfile} plan={plan} side={courtSideEnabled?courtSide:undefined} t={t}/>}
             <p className="x2-small">{t('Your current kit and learned techniques are used. Finish or leave the event before changing your career.','Используется текущая экипировка и изученные приёмы. Завершите или покиньте событие, чтобы менять карьеру.')}</p>
           </section>}
           {competitionCards()}

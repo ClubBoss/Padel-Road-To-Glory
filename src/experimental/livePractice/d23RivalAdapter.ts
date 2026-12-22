@@ -45,7 +45,10 @@ function profileTrait(profile: OpponentProfileId, t: T): string {
 
 /** Concise 1-line sporting identity for named pairs with distinct D23 profiles (returns undefined for Mia & Leo all-rounders). */
 export function d23RivalProfileBrief(rivalName: string, t: T): string | undefined {
-  const pair = d23RivalProfilePair(rivalName);
+  return d23ProfilePairBrief(rivalName,d23RivalProfilePair(rivalName),t);
+}
+/** Frozen generated or authored D23 policy presentation, not a prediction or new sporting rule. */
+export function d23ProfilePairBrief(rivalName:string,pair:OpponentPolicyV1['far']|undefined,t:T):string|undefined{
   if (!pair || (pair[0] === 'all_rounder' && pair[1] === 'all_rounder')) return undefined;
   const parts = rivalName.split(' & ');
   if (parts.length !== 2) return undefined;

@@ -49,7 +49,7 @@ export function validWorldCourtProfile(raw:unknown,identity:string,week?:number)
   return !!expected&&Object.keys(raw).length===Object.keys(expected).length&&
     !!value.axes&&typeof value.axes==='object'&&Object.keys(value.axes).length===3&&canonicalJson(raw)===canonicalJson(expected);
 }
-export function worldCourtPolicy(profile:WorldCourtProfileV1):OpponentPolicyV1 {
+export function worldCourtPolicy(profile:Pick<WorldCourtProfileV1,'style'>):OpponentPolicyV1 {
   return {version:1,far:policies[profile.style]};
 }
 /** Fixed independent strength bands. Selection is not rerolled after withdrawal because world week only advances
