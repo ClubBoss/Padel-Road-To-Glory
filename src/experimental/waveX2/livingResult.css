@@ -321,6 +321,45 @@
   transform-origin: left;
 }
 .living-result[data-club-result] .club-result-road-arrow { color: var(--settled-mark); }
+/* A verified veteran result has several distinct destinations. Use a full
+   primary route and equal-width optional controls rather than the inherited
+   narrow-first/auto-second victory columns (which crush localized labels). */
+.living-result[data-club-result] .living-result-actions[data-veteran-continuation] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+}
+.living-result-actions[data-veteran-continuation] > .x2-cta,
+.living-result-actions[data-veteran-continuation] > :not(button):not(.living-result-secondary),
+.living-result-actions[data-veteran-continuation] > .living-result-secondary[data-veteran-secondary-extra] {
+  grid-column: 1 / -1;
+}
+.living-result-actions[data-veteran-continuation] > :is(button, .living-result-secondary) {
+  min-inline-size: 0;
+  margin: 0;
+}
+.living-result-actions[data-veteran-continuation] :is(.x2-cta,.x2-btn) {
+  min-inline-size: 0;
+  min-height: 44px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.living-result-actions[data-veteran-continuation] > .x2-btn,
+.living-result-actions[data-veteran-continuation] > .x2-cta {
+  width: 100%;
+}
+.living-result-actions[data-veteran-continuation] .living-result-secondary button {
+  flex: 1;
+}
+.living-result-veteran-progress {
+  margin: 0;
+  padding: 3px 4px 5px;
+  font-size: .79rem;
+  line-height: 1.3;
+  font-weight: 600;
+  color: var(--x2-text-2);
+  overflow-wrap: anywhere;
+}
+
 .living-result[data-club-result] .living-result-actions[data-receipt-route] > .living-result-secondary:not(.has-three) {
   display: grid;
   grid-auto-flow: column;

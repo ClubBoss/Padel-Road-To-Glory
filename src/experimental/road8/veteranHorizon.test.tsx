@@ -138,6 +138,51 @@ describe.skipIf(!root)('existing exact signed veteran career carriers (no added 
     }finally{vi.unstubAllGlobals();}
   });
 
+  it('keeps signed veteran continuation progress and all original routes together in the adaptive footer (EN/RU)',()=>{
+    const bytes=readFileSync(join(root!,'premium-sporting-control.signed-copy.json'));
+    expect(createHash('sha256').update(bytes).digest('hex')).toBe('27630bb8034e61177812e3e49b865fbb41ea9d3b37d3c9822402972dff54c0a5');
+    const {row,claims}=JSON.parse(bytes.toString('utf8'));
+    const save=decodeCandidate(row.payload,true,true,2,true,true,true,true,false,true,3,'rpg3',false,true,true,2,false,false,false,true);
+    if(!save || save.result?.source!=='live')throw Error('expected verified signed Live');
+    const {record,receipt}=save.result;
+    expect(claims).toHaveLength(1);
+    expect(claims[0]).toMatchObject({matchId:record.matchId,state:'applied'});
+    const reward={source:'live' as const,rival:record.setup.rivalName,won:record.outcome.winner==='near',
+      scoreLabel:`${record.outcome.finalScore.gamesPlayer}–${record.outcome.finalScore.gamesOpponent}`,cashCents:receipt.cashCents,xp:receipt.xp};
+    const progress=clubRevisitResultProgress(save.delta,save.clubRevisitWins,record,save.rpg?.earnedSets.at(-1),reward);
+    expect(save.delta.matchSeq).toBe(301);
+    expect(progress).toMatchObject({completed:1,total:6});
+    const route=vi.fn();
+    const url=localCareerUrl({profile:'full',unifiedAlpha:true,closedAlpha:true,staminaCareer:true,careerMastery:true,unifiedA633:true,unifiedA633V2:true,premiumJourney:2 as unknown as boolean,clubRevisit:true,cashCommission:true,economyPilot:true,incremental3:true,assistedManual:true,sportingControlJourney:true});
+    vi.stubGlobal('window',{location:url});
+    try {
+      const render=(ru:boolean,explainRewardSource=true)=>renderToStaticMarkup(<LivingResult state={save.delta} athleteRpg={save.rpg} liveRecord={record} reward={reward}
+        clubhouse experience premium2 explainRewardSource={explainRewardSource} onReturnClubRevisit={route} onChooseClubRevisit={route}
+        veteranProgress={progress} onNextVeteran={route} onVeteranRematch={route}
+        ru={ru} t={(en,r)=>ru?r:en} busy={false} equipFailed={false} nextLive onTrain={no} onNext={no} onHome={route} onEquip={no} onViewGear={no}/>);
+      for (const [ru,count] of [[false,'Veteran rivalries won: 1/6'],[true,'Победы в ветеранских встречах: 1/6']] as const) {
+        const html=render(ru);
+        const [body,footer]=html.split('<footer');
+        expect(footer).toContain('data-veteran-continuation="true"');
+        expect(body).toContain('data-receipt-adaptive="true"');
+        expect(body).not.toContain('road8-revisit-result-progress');
+        expect(footer.match(/data-testid="road8-revisit-result-progress"/g)).toHaveLength(1);
+        expect(footer).toContain(count);
+        expect(footer).toContain('data-testid="wx-reward-next"');
+        expect(footer).toContain('road8-revisit-rematch');
+        expect(footer).toContain('road8-revisit-next-rival');
+        expect(footer).toContain('road8-revisit-choose-next');
+        expect(footer).toContain('wx-reward-home');
+        expect(footer).not.toContain('data-veteran-secondary-extra');
+        expect(footer.indexOf(count)).toBeLessThan(footer.indexOf('wx-reward-next'));
+      }
+      const unbound=render(false,false);
+      expect(unbound).not.toContain('data-veteran-continuation');
+      expect(unbound.split('<footer')[0]).toContain('road8-revisit-result-progress');
+      expect(route).not.toHaveBeenCalled();
+    } finally { vi.unstubAllGlobals(); }
+  });
+
   it('shows actual signed Result progress with next distinct rival and Back to Arena; rejects stale, unsigned or mismatched projections',()=>{
     const {save,claims}=settled();
     if(save.result?.source!=='live')throw Error('expected verified signed Live');

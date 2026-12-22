@@ -708,6 +708,15 @@ export function LivingResult({
   const rewardMotion = Boolean(freshReward && !skippedReward && typeof window !== 'undefined' &&
     typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: no-preference)').matches);
   const adaptiveReceipt = Boolean(ordinaryPlayedFrontier && playedVenue);
+  // A signed earlier-club receipt has its own continuation, not the generic
+  // victory grid. Keep the earned rivalry count visible with its legal routes.
+  const veteranContinuation = Boolean(premium2 && adaptiveReceipt && playedSetup?.clubRevisitV1 &&
+    onReturnClubRevisit && veteranProgress && veteranProgress.total > 0);
+  const veteranOutcomeProgress = onReturnClubRevisit && veteranProgress && veteranProgress.total > 0 &&
+    <p className={veteranContinuation ? 'living-result-veteran-progress' : 'living-result-note'} data-testid="road8-revisit-result-progress">
+      {t(`Veteran rivalries won: ${veteranProgress.completed}/${veteranProgress.total}`, `Победы в ветеранских встречах: ${veteranProgress.completed}/${veteranProgress.total}`)}
+      {!nextClubRevisit(veteranProgress) && <> · {t('All eligible veteran rivals beaten','Все доступные ветеранские пары обыграны')}</>}
+    </p>;
   const [moreBelow, setMoreBelow] = useState(false);
   const scrollCue = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
@@ -825,7 +834,8 @@ export function LivingResult({
     </section> : reserveAction;
   const secondaryActions = (
     <div className={canAllocate && showTraining ? "living-result-secondary has-three" : "living-result-secondary"}
-      data-testid={firstLossTrainingChoice ? "result-first-loss-choices" : undefined}>
+      data-testid={firstLossTrainingChoice ? "result-first-loss-choices" : undefined}
+      data-veteran-secondary-extra={veteranContinuation && (showTraining || canAllocate && !(newPoint && unifiedAlphaVisualWorldEnabled())) || undefined}>
       {(quickTrainingFirst || firstLossTrainingChoice) && trainAction}
       {canAllocate && !(newPoint && unifiedAlphaVisualWorldEnabled()) && <button type="button" className={quickTrainingFirst ? 'x2-btn is-quiet' : 'x2-btn'}
         data-testid="result-development" aria-describedby={savedWinHint ? "result-banked-win-development" : undefined} disabled={busy} onClick={onDevelopment}>
@@ -1015,10 +1025,7 @@ export function LivingResult({
             <small className="x2-small">{t('Review only. You can keep your PP and return to your match setup.',
               'Только просмотр. Можно сохранить PP и вернуться к подготовке матча.')}</small>
           </section>}
-          {onReturnClubRevisit && veteranProgress && veteranProgress.total > 0 && <p className="living-result-note" data-testid="road8-revisit-result-progress">
-            {t(`Veteran rivalries won: ${veteranProgress.completed}/${veteranProgress.total}`, `Победы в ветеранских встречах: ${veteranProgress.completed}/${veteranProgress.total}`)}
-            {!nextClubRevisit(veteranProgress) && <> · {t('All eligible veteran rivals beaten','Все доступные ветеранские пары обыграны')}</>}
-          </p>}
+          {!veteranContinuation && veteranOutcomeProgress}
           {onReturnClubRevisit && <p className="living-result-note" data-testid="road8-revisit-result">
             {t('Earlier club Live · ordinary Arena rewards · Cup qualification unchanged.', 'Live в прежнем клубе · обычные награды Арены · отбор к кубкам без изменений.')}
           </p>}
@@ -1149,7 +1156,9 @@ export function LivingResult({
             {earned ? t('More below · Gear & details', 'Ниже · Снаряжение и детали') : t('More below · Set details', 'Ниже · Детали сета')}
           </button>
         )}
-        <footer ref={adaptiveReceipt ? receiptFooter : undefined} className="living-result-actions" data-receipt-route={recapNext ? tone : undefined}>
+        <footer ref={adaptiveReceipt ? receiptFooter : undefined} className="living-result-actions" data-receipt-route={recapNext ? tone : undefined}
+          data-veteran-continuation={veteranContinuation || undefined}>
+          {veteranContinuation && veteranOutcomeProgress}
           {recapNext && !firstTitleDuplicate && (
             <section className="club-result-road" data-testid="result-rivalry-road"
               aria-label={t('From this set to what comes next', 'От этого сета к следующему шагу')}>
