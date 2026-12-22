@@ -1,4 +1,5 @@
 import {expect,it} from 'vitest';
+import {writeFileSync} from 'node:fs';
 import {MemoryAuthority} from '../liveSettlement/authority';
 import {CandidateCareer,canStartRankedWorld,canCancelRankedWorld,type CandidateSnapshot} from '../liveSettlement/candidateCareer';
 import {CANDIDATE_SLOT,encodeCandidate} from '../liveSettlement/candidateSave';
@@ -43,6 +44,7 @@ it('two genuine signed player legs only; resume, duplicate settlement and abando
  },[120],.15);
  const a=new MemoryAuthority();await a.adopt(CANDIDATE_SLOT,raw);const g=make(a),start=await g.open(BASE_SEED);
  expect(canStartRankedWorld(start.save)).toBe(true);
+ if(process.env.PADEL_RANKED_NATIVE_START)writeFileSync(process.env.PADEL_RANKED_NATIVE_START,JSON.stringify({row:start.row,claims:[]},null,2));
  expect(await g.write(start,{type:'ranked-world-start'})).toBe('applied');
  const event1=await g.open();expect(canCancelRankedWorld(event1.save)).toBe(true);
  expect(await g.write(event1,{type:'ranked-world-cancel',ordinal:1})).toBe('applied');
@@ -63,6 +65,7 @@ it('two genuine signed player legs only; resume, duplicate settlement and abando
  expect(await g.write(reserved,{type:'checkpoint',checkpoint:rec.checkpoint()})).toBe('applied');
  const resumed=await make(a).open(),restored=restoreCheckpoint(resumed.save.interrupted!.checkpoint,preparedLiveSetup(resumed.save.delta,resumed.save.rpg!)!,CONVERGENCE_SCALE)!;
  expect(restored.checkpoint()).toEqual(rec.checkpoint());
+ if(process.env.PADEL_RANKED_NATIVE_RESUME)writeFileSync(process.env.PADEL_RANKED_NATIVE_RESUME,JSON.stringify({row:resumed.row,claims:[]},null,2));
  const interruptedCopy=new MemoryAuthority();await interruptedCopy.adopt(CANDIDATE_SLOT,resumed.row.payload);
  const ig=make(interruptedCopy),is=await ig.open();
  expect(canCancelRankedWorld(is.save)).toBe(true);
@@ -121,4 +124,5 @@ it('two genuine signed player legs only; resume, duplicate settlement and abando
  const tampered=new MemoryAuthority();await tampered.adopt(CANDIDATE_SLOT,encodeCandidate({...complete.save,rankedWorldV1:altered}));
  await expect(make(tampered).open()).rejects.toThrow();
  await expect(make(a,4).open()).rejects.toThrow();
+ if(process.env.PADEL_RANKED_NATIVE_COMPLETE)writeFileSync(process.env.PADEL_RANKED_NATIVE_COMPLETE,JSON.stringify({row:complete.row,claims:[await a.claim(signed.slot),await a.claim(signed2.slot)]},null,2));
 },300_000);
