@@ -21,11 +21,15 @@ import { fundedBankReviewSection, openFundedBankReview } from './fundedBankRevie
 import { inc2EcoV2Enabled } from './flag';
 import { AXES, effortProgress, homeEffort, HOME_MS, DEVELOPMENT_CAP } from '../v10c/development';
 import { EARTH_EFFORT } from '../liveSettlement/candidateCareer';
+import { athleteLevel as longAthleteLevel, hasLongAthlete, LONG_ATHLETE_THRESHOLDS, nextAthletePointXp, nextAthleteXp, remainingSp, type RpgState } from '../../lib/legacies/progression';
 import { contentFans, trainingBonus } from './economy';
 import './incV02.css';
 
-export interface IncrementalProp { inc: IncState; cashCents: number; act: (op: IncOp) => unknown; careerXp?: number; curve?: EffortCurve }
+export interface IncrementalProp { inc: IncState; cashCents: number; act: (op: IncOp) => unknown; careerXp?: number; curve?: EffortCurve;
+  /** The saved athlete, when the caller has it: Long Athlete careers keep levelling and earn points at 12, 25 and 45. */
+  rpg?: RpgState }
 type T = (en: string, ru: string) => string;
+const LONG_LEVEL_OF = (xp: number) => LONG_ATHLETE_THRESHOLDS.indexOf(xp) + 1;
 
 export const HOME_NAMES = {
   en: ['Borrowed Room', 'Shared Flat', 'Club Studio', 'Court Loft', 'Coach House', 'Training Villa', 'Academy Wing', 'Champions Estate'],
@@ -368,7 +372,19 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
         {list}
       </details>
     : list;
-  const athleteLevel = (inline: boolean) => lvl !== null && xp !== undefined && (
+  const longAthlete = prop.rpg && hasLongAthlete(prop.rpg) ? prop.rpg : undefined;
+  const athleteLevel = (inline: boolean) => longAthlete ? (() => {
+    // Long Athlete: levels continue past 8 and three more points arrive at 12, 25 and 45.
+    const level = longAthleteLevel(longAthlete), next = nextAthleteXp(longAthlete), point = nextAthletePointXp(longAthlete);
+    const pointLevel = point === undefined ? undefined : longAthlete.xp < point ? LONG_LEVEL_OF(point) : undefined;
+    return <small className={inline ? undefined : 'clubhouse-home-level'} data-testid="inc2-career-level" data-long-athlete="true">
+      {inline && ' · '}{t(`Athlete Lv ${level}`, `Ур. атлета ${level}`)}
+      {next !== undefined && <> <span className="x2-num">{longAthlete.xp}/{next} XP</span></>}
+      {remainingSp(longAthlete) > 0 && pointLevel !== undefined
+        ? <> · {t(`next development point at Lv ${pointLevel}`, `следующее очко развития на ур. ${pointLevel}`)}</>
+        : <> · {t('all development points earned', 'все очки развития получены')}</>}
+    </small>;
+  })() : lvl !== null && xp !== undefined && (
     <small className={inline ? undefined : 'clubhouse-home-level'} data-testid="inc2-career-level">
       {inline && ' · '}{lvl >= LEGACY_XP_THRESHOLDS.length
         // Development points stop at the last legacy threshold; higher display levels granted nothing.

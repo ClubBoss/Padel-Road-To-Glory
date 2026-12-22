@@ -1,0 +1,64 @@
+import { Gem, Medal, Trophy } from 'lucide-react';
+import { ARCHIVE_GRADES, archiveModel } from '../bplus/archive';
+import { HOME_NAMES, mult } from '../incrementalV02/IncHomePanel';
+import { audienceCentsH, configOf, sponsorCentsH, uniqueMilestones, type IncState } from '../incrementalV02/state';
+import { famePermille } from '../incrementalV02/economy';
+import { formatCashCents } from '../../core/economy/ledger';
+import { athleteLevel, type RpgState } from '../../lib/legacies/progression';
+import { FRONTIERS } from '../w181/idleBattlerEngine';
+import { DELTA_ARENA_EVENTS, type DeltaState } from '../w19/deltaEngine';
+import { venueName, type T } from './waveX2Model';
+
+const CUP = { glass: ['Glass Cup', 'Стеклянный кубок'], overhead: ['Overhead Cup', 'Кубок смэша'], precision: ['Precision Cup', 'Кубок точности'] } as const;
+const GRADE = { common: ['Common', 'Обычная'], rare: ['Rare', 'Редкая'], epic: ['Epic', 'Эпическая'], legendary: ['Legendary', 'Легендарная'] } as const;
+
+/** What the shelf shows, from persisted records only: won titles, Arena medals, best owned grade. */
+export function trophyShelf(state: DeltaState) {
+  const titles = FRONTIERS.map((frontier, i) => ({ id: frontier.id, name: frontier.name, won: i < state.cleared }));
+  const medals = DELTA_ARENA_EVENTS.map(event => ({ event, won: Boolean(state.arenaMedals?.includes(event)), mastered: Boolean(state.arenaMastery?.includes(event)) }));
+  const grades = (state.archive?.owned ?? []).map(id => ARCHIVE_GRADES.indexOf(archiveModel(id).grade));
+  const best = grades.length ? ARCHIVE_GRADES[Math.max(...grades)] : undefined;
+  return { titles, medals, best, crowned: state.cleared >= FRONTIERS.length };
+}
+
+/**
+ * Home trophy shelf for the Unified career: success made visible in the room. Empty places stay visible so
+ * the next title reads as a place to fill. Display only.
+ */
+export function TrophyShelf({ state, rpg, inc, t, ru }: { state: DeltaState; rpg?: RpgState; inc?: IncState; t: T; ru: boolean }) {
+  const { titles, medals, best, crowned } = trophyShelf(state);
+  const l = (pair: readonly [string, string]) => ru ? pair[1] : pair[0];
+  const won = titles.filter(x => x.won).length;
+  const cell = { display: 'grid', justifyItems: 'center', gap: 2, minWidth: 0, textAlign: 'center' as const };
+  return <section className="x2-card" data-testid="trophy-shelf" data-titles={won} data-crowned={crowned || undefined}
+    aria-label={t(`Trophy shelf: ${won} of ${titles.length} club titles`, `Полка трофеев: ${won} из ${titles.length} титулов`)}
+    style={{ display: 'grid', gap: 8 }}>
+    <p className="x2-eyebrow" style={{ margin: 0 }}>
+      {crowned ? t('Trophy shelf · Crown complete', 'Полка трофеев · Корона собрана') : t(`Trophy shelf · ${won}/${titles.length} titles`, `Полка трофеев · титулов ${won}/${titles.length}`)}
+    </p>
+    <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gridTemplateColumns: `repeat(${titles.length}, minmax(0, 1fr))`, gap: 6 }}>
+      {titles.map(title => <li key={title.id} data-testid={`trophy-title-${title.id}`} data-won={title.won} style={{ ...cell, opacity: title.won ? 1 : .38 }}
+        aria-label={`${venueName(title.name, ru)}: ${title.won ? t('won', 'выигран') : t('not yet won', 'ещё не выигран')}`}>
+        <Trophy size={22} color={title.won ? 'var(--x2-gold)' : 'currentColor'} aria-hidden="true" />
+        <small className="x2-small" style={{ lineHeight: 1.15, overflowWrap: 'anywhere' }}>{venueName(title.name, ru)}</small>
+      </li>)}
+    </ul>
+    {(crowned || medals.some(m => m.won)) && <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6 }}>
+      {medals.map(m => <li key={m.event} data-testid={`trophy-medal-${m.event}`} data-won={m.won} style={{ ...cell, opacity: m.won ? 1 : .38 }}>
+        <Medal size={18} color={m.won ? 'var(--x2-gold)' : 'currentColor'} aria-hidden="true" />
+        <small className="x2-small">{l(CUP[m.event])}{m.mastered ? ' ★' : ''}</small>
+      </li>)}
+    </ul>}
+    {inc && <p className="x2-small" style={{ margin: 0 }} data-testid="trophy-reputation">
+      {t(`Reputation: ${inc.fans} fans · fame ${mult(famePermille(configOf(inc), uniqueMilestones(state)))} · sponsor ${formatCashCents(sponsorCentsH(state))}/h · audience ${formatCashCents(audienceCentsH(inc))}/h`,
+        `Репутация: фанатов ${inc.fans} · известность ${mult(famePermille(configOf(inc), uniqueMilestones(state)))} · спонсор ${formatCashCents(sponsorCentsH(state))}/ч · аудитория ${formatCashCents(audienceCentsH(inc))}/ч`)}
+      {(inc.reputation?.repeatTitles ?? 0) > 0 && t(` · ${inc.reputation!.repeatTitles} title defences`, ` · защит титула: ${inc.reputation!.repeatTitles}`)}
+    </p>}
+    <p className="x2-small" style={{ margin: 0, display: 'flex', flexWrap: 'wrap', gap: '4px 12px' }}>
+      {rpg && <span data-testid="trophy-athlete-level">{t(`Athlete Lv ${athleteLevel(rpg)}`, `Атлет ур. ${athleteLevel(rpg)}`)}</span>}
+      {inc && <span data-testid="trophy-home">{t(`Home ${inc.tier + 1}/${configOf(inc).maxTiers} · ${HOME_NAMES.en[inc.tier]}`, `Дом ${inc.tier + 1}/${configOf(inc).maxTiers} · ${HOME_NAMES.ru[inc.tier]}`)}</span>}
+      {best && <span data-testid="trophy-best-grade" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+        <Gem size={12} aria-hidden="true" />{t(`Best gear: ${GRADE[best][0]}`, `Лучшая вещь: ${GRADE[best][1]}`)}</span>}
+    </p>
+  </section>;
+}

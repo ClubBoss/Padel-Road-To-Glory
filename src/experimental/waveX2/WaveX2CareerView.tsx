@@ -166,6 +166,9 @@ import { homeMoveOutcome, homeMoveTarget, type HomeMoveRequest } from './homeMov
 import { firstWinFreeTrainingTarget, resultGearPreparationTarget, resultWinDevelopmentTarget } from './resultWinDevelopment';
 import { crownRivalPreparation } from '../livingWorld7/crownRivalPreparation';
 import { athleteHorizon } from './athleteHorizon';
+import { HomeLifeSection, HomeReturnSummary, useReturnSummary } from './HomeLifeSection';
+import type { HorizonRoutes } from './CareerHorizonCard';
+import { unifiedAlphaEnabled } from '../athleteMastery9/techniqueMasteryFlag';
 import { athleteObjective, PostCrownAthleteGoals, type AthleteGoalRoutes } from './PostCrownAthleteGoals';
 import { crownMentorVisits, crownMentorReturn, type CrownMentorVisit } from '../livingWorld7/crownMentorPreparation';
 import { currentSchoolSetupVisit, earnedSchoolTactic, schoolSetupVisitStillMatches, type SchoolSetupVisit } from './schoolSetupVisit';
@@ -904,6 +907,16 @@ export function WaveX2CareerView({
     window.dispatchEvent(new CustomEvent('lw-focus-pair', { detail: name }));
   }, [tab]);
 
+  /** Open and reveal the existing Home gym upgrades; buying stays an explicit choice there. */
+  function openHomeUpgrades(keyboard: boolean) {
+    const upgrades = document.querySelector<HTMLDetailsElement>('[data-testid="clubhouse-home-upgrades"]');
+    const summary = upgrades?.querySelector('summary');
+    if (!upgrades || !summary) return;
+    upgrades.open = true;
+    summary.scrollIntoView({ block: 'nearest' });
+    if (keyboard) summary.focus({ preventScroll: true });
+  }
+
   function openMatchday(keyboard = false) {
     goFromControl('matchday', keyboard);
     if (!preparedDevelopment && living && !choice && !state.tour?.active && !matchdayIntent?.postCrownOrdinaryLive &&
@@ -1204,6 +1217,16 @@ export function WaveX2CareerView({
   // Quick remains an ordinary trial after Crown; only project the existing
   // Matchday capability, never start a match from the partner card.
   const clubhouseV2 = incremental?.inc.version === INC_VERSION_V2 && clubhouse;
+  // Unified Closed Alpha only: return summary, trophy shelf and career horizon on Home (presentation, no new rules).
+  const [unifiedLife] = useState(() => typeof location !== 'undefined' &&
+    unifiedAlphaEnabled(location.pathname, location.hostname, new URLSearchParams(location.search)));
+  const homeLife = unifiedLife && clubhouseV2 && Boolean(convergence);
+  const returning = useReturnSummary(homeLife, state, convergence?.rpg, incremental?.inc);
+  const homeLifeRoutes: HorizonRoutes = {
+    match: keyboard => openMatchday(keyboard), athlete: keyboard => goFromControl('athlete', keyboard, 'training'),
+    gear: keyboard => goFromControl('athlete', keyboard, 'equipment'), career: keyboard => goFromControl('career', keyboard),
+    home: keyboard => openHomeUpgrades(keyboard),
+  };
   const academyQuery = new URLSearchParams(location.search);
   const academyPractice = clubhouseV2 && academyQuery.getAll('academy1').length === 1 && academyQuery.get('academy1') === '1';
   const academyOnline = academyPractice && premium2 && courtSideEnabled && Boolean(convergence?.rpg) && !academyQuery.has('offline') && !academyQuery.has('localoffline') && !(completeRpg && convergence?.earth);
@@ -2192,6 +2215,9 @@ export function WaveX2CareerView({
         {tab === 'home' && (
           <WaveX2Home
             displayName={athleteName.value} athleteKitColor={athleteKit.value}
+            returnPanel={homeLife && incremental && !state.draft && !state.tour?.active ? <HomeReturnSummary state={state} rpg={convergence?.rpg}
+              inc={incremental.inc} act={incremental.act} returning={returning} routes={homeLifeRoutes} t={t} ru={ru}
+              disabled={disabled || Boolean(onReopen) || pendingPlay || Boolean(problemText)} /> : undefined}
             clubhouse={clubhouse}
             premium2={premium2}
             complete={complete}
@@ -2261,13 +2287,16 @@ export function WaveX2CareerView({
             onUpgradeHome={() => void onDevelop(improveDeltaHome)}
             onCollect={() => void onDevelop(collectDelta)}
             incremental={incremental ? { tier: incremental.inc.tier, tiers: configOf(incremental.inc).maxTiers,
-              panel: <>{careerBuildNamespace && convergence && !state.draft && !state.tour?.active &&
+              panel: <>{homeLife && !state.draft && !state.tour?.active &&
+                <HomeLifeSection state={state} rpg={convergence?.rpg} inc={incremental.inc} routes={homeLifeRoutes}
+                  disabled={disabled || Boolean(onReopen) || pendingPlay || Boolean(problemText)} t={t} ru={ru} />}
+                {careerBuildNamespace && convergence && !state.draft && !state.tour?.active &&
                 <HomeBuildStrip state={state} rpg={convergence.rpg} build={careerBuild} disabled={careerBuildBusy} ru={ru} t={t}
                   onTrain={careerBuildDrillOpen ? careerBuildTrain : undefined}
                   onAllocate={!careerBuildBusy ? axis => convergence.act({ type: 'allocate', axis }) : undefined}
                   onEarth={careerBuildDrillOpen && completeRpg ? () => convergence.act({ type: 'train-earth' }) : undefined}
                   onOpen={keyboard => goFromControl('athlete', keyboard, 'training')} />}
-                <IncHomePanel sponsorMatch={sponsorMatch} clubhouse={clubhouse} rankProjectReview={rankProjectReview} reviewTrainerDrill={trainerDrillReview} movePreparation={movePreparation} fundedRepeat={fundedRepeat} drillPlan={drillPlan} restoreDrillPlan={restoreDrillPlan} lifestyleB={lifestyleB && !drillOpen && !problemText && !pendingPlay} earthActive={convergence?.earth !== undefined} earthCapped={Boolean(convergence && convergence.rpg.effort.endurance >= 90)} prop={incremental} state={state} ru={ru} t={t} disabled={disabled || Boolean(onReopen)} /></> } : undefined}
+                <IncHomePanel sponsorMatch={sponsorMatch} clubhouse={clubhouse} rankProjectReview={rankProjectReview} reviewTrainerDrill={trainerDrillReview} movePreparation={movePreparation} fundedRepeat={fundedRepeat} drillPlan={drillPlan} restoreDrillPlan={restoreDrillPlan} lifestyleB={lifestyleB && !drillOpen && !problemText && !pendingPlay} earthActive={convergence?.earth !== undefined} earthCapped={Boolean(convergence && convergence.rpg.effort.endurance >= 90)} prop={convergence ? { ...incremental, rpg: convergence.rpg } : incremental} state={state} ru={ru} t={t} disabled={disabled || Boolean(onReopen)} /></> } : undefined}
           />
         )}
         {tab === 'athlete' && athleteTab === 'training' && !premiumAthlete && convergence && <LegacyAthlete staminaCareer={staminaCareer} integratedRpg={integratedRpg} cupWithRpg={experience} rpg={convergence.rpg}

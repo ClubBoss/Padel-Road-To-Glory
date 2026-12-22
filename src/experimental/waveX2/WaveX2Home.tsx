@@ -80,7 +80,10 @@ export function WaveX2Home({
   clubGoalLine,
   crownSeriesResume,
   displayName, athleteKitColor,
+  returnPanel,
 }: {
+  /** Unified Closed Alpha: the optional return summary, shown above the next match. */
+  returnPanel?: ReactNode;
   displayName?: string;
   athleteKitColor?: AthleteKitColor;
   isX3?: boolean;
@@ -332,6 +335,7 @@ export function WaveX2Home({
         )}
       </section>
 
+      {returnPanel}
       <section className="x2-ticket" data-testid="wx-next-ticket" data-club-biome={clubhouse && !next?.arenaEvent ? clubBiomeForStage(state.draft?.frontierIndex ?? frontier.index) : undefined} aria-label={tourGoal ?? (draftOpen && savedSetLabel ? goal : t('Next match', 'Следующий матч'))}>
         <div className="x2-ticket-head">
           {playtest ? (

@@ -1,0 +1,90 @@
+import { AXES } from '../v10c/development';
+import { athleteLevel, earnedSp, permanentRank, type RpgState } from '../../lib/legacies/progression';
+import type { IncState } from '../incrementalV02/state';
+import type { DeltaState } from '../w19/deltaEngine';
+
+/**
+ * Presentation memory only: what the player last saw of this career, kept in this browser. It never feeds
+ * settlement, rewards or saves; a missing or unreadable snapshot simply shows no summary.
+ */
+export type ReturnSnapshot = Readonly<{
+  v: 1; at: number; id: string;
+  sets: number; wins: number; cleared: number; medals: number;
+  xp: number; level: number; points: number;
+  axes: readonly number[]; ranks: readonly number[];
+  fans: number; owned: number; home: number;
+}>;
+
+const RANK_AXES = ['power', 'agility', 'control', 'endurance'] as const;
+export const RETURN_AWAY_MS = 15 * 60_000;
+export type ReturnSlot = 'seen' | 'session';
+/** 'seen' follows every saved change; 'session' is the career as it stood when the current session began. */
+export const returnSnapshotKey = (id: string, slot: ReturnSlot = 'seen') => `padel:return-summary-v1:${slot}:${id}`;
+
+export function returnSnapshot(id: string, at: number, state: DeltaState, rpg: RpgState | undefined, inc: IncState | undefined): ReturnSnapshot {
+  return { v: 1, at, id, sets: state.matchSeq, wins: state.wins, cleared: state.cleared, medals: state.arenaMedals?.length ?? 0,
+    xp: rpg?.xp ?? 0, level: rpg ? athleteLevel(rpg) : 0, points: rpg ? earnedSp(rpg) : 0,
+    axes: AXES.map(axis => state.athlete.axes[axis]), ranks: rpg ? RANK_AXES.map(axis => permanentRank(rpg, axis)) : [],
+    fans: inc?.fans ?? 0, owned: new Set(state.archive?.owned ?? []).size, home: inc?.tier ?? 0 };
+}
+
+export function readReturnSnapshot(store: Pick<Storage, 'getItem'> | undefined, id: string, slot: ReturnSlot = 'seen'): ReturnSnapshot | undefined {
+  try {
+    const raw = store?.getItem(returnSnapshotKey(id, slot));
+    const x = raw ? JSON.parse(raw) as ReturnSnapshot : undefined;
+    const n = (v: unknown) => Number.isSafeInteger(v) && (v as number) >= 0;
+    return x && x.v === 1 && x.id === id && n(x.at) && n(x.sets) && n(x.wins) && n(x.cleared) && n(x.medals) && n(x.xp) &&
+      n(x.level) && n(x.points) && n(x.fans) && n(x.owned) && n(x.home) && Array.isArray(x.axes) && x.axes.every(n) &&
+      Array.isArray(x.ranks) && x.ranks.every(n) ? x : undefined;
+  } catch { return undefined; }
+}
+
+export function writeReturnSnapshot(store: Pick<Storage, 'setItem'> | undefined, snap: ReturnSnapshot, slot: ReturnSlot = 'seen') {
+  try { store?.setItem(returnSnapshotKey(snap.id, slot), JSON.stringify(snap)); } catch { /* presentation only */ }
+}
+
+export type ReturnLine = Readonly<{ id: string; en: string; ru: string }>;
+const AXIS_NAME = { power: ['Power', 'Сила'], agility: ['Agility', 'Ловкость'], control: ['Control', 'Контроль'], endurance: ['Endurance', 'Выносливость'] } as const;
+
+/** Truthful differences between an earlier snapshot and the saved career now, biggest milestones first. */
+export function returnLines(prev: ReturnSnapshot, now: ReturnSnapshot): ReturnLine[] {
+  const lines: ReturnLine[] = [];
+  const sets = now.sets - prev.sets, wins = now.wins - prev.wins;
+  if (now.cleared > prev.cleared) lines.push({ id: 'titles', en: `+${now.cleared - prev.cleared} club title${now.cleared - prev.cleared === 1 ? '' : 's'}`,
+    ru: `+${now.cleared - prev.cleared} титул клуба` });
+  if (now.medals > prev.medals) lines.push({ id: 'medals', en: `+${now.medals - prev.medals} Arena medal${now.medals - prev.medals === 1 ? '' : 's'}`, ru: `+${now.medals - prev.medals} медаль Арены` });
+  if (sets > 0) lines.push({ id: 'sets', en: `${sets} set${sets === 1 ? '' : 's'} played, ${wins} won`, ru: `Сыграно сетов: ${sets}, побед: ${wins}` });
+  if (now.level > prev.level) lines.push({ id: 'level', en: `Athlete level ${prev.level} → ${now.level}`, ru: `Уровень атлета ${prev.level} → ${now.level}` });
+  if (now.points > prev.points) lines.push({ id: 'points', en: `+${now.points - prev.points} development point${now.points - prev.points === 1 ? '' : 's'}`, ru: `+${now.points - prev.points} очко развития` });
+  AXES.forEach((axis, i) => {
+    const a = prev.axes[i], b = now.axes[i];
+    if (a !== undefined && b !== undefined && b > a) lines.push({ id: `axis-${axis}`, en: `${AXIS_NAME[axis][0]} ${a} → ${b} from training`, ru: `${AXIS_NAME[axis][1]} ${a} → ${b} после тренировки` });
+  });
+  RANK_AXES.forEach((axis, i) => {
+    const a = prev.ranks[i], b = now.ranks[i];
+    if (a !== undefined && b !== undefined && b > a) lines.push({ id: `rank-${axis}`, en: `${AXIS_NAME[axis][0]} rank ${a} → ${b}`, ru: `${AXIS_NAME[axis][1]}: ранг ${a} → ${b}` });
+  });
+  if (now.owned > prev.owned) lines.push({ id: 'items', en: `+${now.owned - prev.owned} new item${now.owned - prev.owned === 1 ? '' : 's'} in the collection`, ru: `Новых вещей в коллекции: ${now.owned - prev.owned}` });
+  if (now.fans > prev.fans) lines.push({ id: 'fans', en: `+${now.fans - prev.fans} fans`, ru: `+${now.fans - prev.fans} фанатов` });
+  if (now.home > prev.home) lines.push({ id: 'home', en: 'Moved to a new home', ru: 'Переезд в новый дом' });
+  return lines;
+}
+
+export function awayLabel(ms: number): readonly [string, string] {
+  const min = Math.floor(ms / 60_000), h = Math.floor(min / 60), d = Math.floor(h / 24);
+  return d >= 1 ? [`${d} day${d === 1 ? '' : 's'}`, `${d} дн.`] : h >= 1 ? [`${h} h ${min % 60} min`, `${h} ч ${min % 60} мин`] : [`${min} min`, `${min} мин`];
+}
+
+export type ReturnSummary = Readonly<{ awayMs: number; lines: ReturnLine[] }>;
+/**
+ * Start a new session after a long absence: report everything since the previous session began, then
+ * remember the career as it stands now. Within RETURN_AWAY_MS nothing is reported or rewritten.
+ */
+export function beginReturnSession(store: Pick<Storage, 'getItem' | 'setItem'> | undefined, snap: ReturnSnapshot): ReturnSummary | undefined {
+  const seen = readReturnSnapshot(store, snap.id, 'seen');
+  if (seen && snap.at - seen.at < RETURN_AWAY_MS) return undefined;
+  const since = readReturnSnapshot(store, snap.id, 'session') ?? seen;
+  writeReturnSnapshot(store, snap, 'session');
+  writeReturnSnapshot(store, snap, 'seen');
+  return seen && since ? { awayMs: snap.at - seen.at, lines: returnLines(since, snap) } : undefined;
+}

@@ -1,0 +1,138 @@
+import { ARCHIVE_MODELS } from '../bplus/archive';
+import { activeAlphaOutfitStyle, describeAlphaOutfitStyles } from '../bplus/alphaOutfits';
+import { famePermille, tierCap } from '../incrementalV02/economy';
+import { HOME_NAMES, mult } from '../incrementalV02/IncHomePanel';
+import { configOf, sponsorCentsH, uniqueMilestones, type IncState } from '../incrementalV02/state';
+import {
+  athleteLevel, availableSp, earnedSp, hasLongAthlete, LONG_ATHLETE_POINT_LEVELS, LONG_ATHLETE_THRESHOLDS, nextAthletePointXp, thresholds, type RpgState,
+} from '../../lib/legacies/progression';
+import { FRONTIERS } from '../w181/idleBattlerEngine';
+import { DELTA_ARENA_EVENTS, nextIncomeRate, type DeltaState } from '../w19/deltaEngine';
+import { titleProgress, venueName } from './waveX2Model';
+
+/** Where a goal is advanced: an existing screen, never a new action. */
+export type HorizonRoute = 'match' | 'athlete' | 'home' | 'gear' | 'career';
+export type HorizonTerm = 'season' | 'career';
+export type HorizonGoal = Readonly<{
+  id: string; term: HorizonTerm; route: HorizonRoute;
+  have: number; need: number;
+  /** Where the progress bar starts, such as the XP of the last point level. */
+  from?: number;
+  title: readonly [en: string, ru: string];
+  /** What reaching it brings, computed from the same rules settlement and the home use. */
+  brings?: readonly [en: string, ru: string];
+}>;
+
+/** Average Athlete XP per set (a won set pays 12, a lost one 10): an estimate shown as "about", never a promise. */
+const XP_PER_SET = 11;
+const STYLE = { movement: ['Movement', 'Движение'], precision: ['Precision', 'Точность'] } as const;
+const money = (cents: number) => `$${(cents / 100).toFixed(cents % 100 ? 2 : 0)}`;
+
+/**
+ * Short, medium and long objectives for the dedicated Unified career, read only from persisted records
+ * (cleared clubs, wins, arena medals, the incremental home, the archive and athlete XP). Nothing here grants,
+ * unlocks or schedules anything: every goal is advanced by an action that already exists, and every "brings"
+ * line uses the existing sponsor, fame, home and Long Athlete rules.
+ */
+export function careerHorizon(state: DeltaState, rpg: RpgState | undefined, inc: IncState | undefined): HorizonGoal[] {
+  const goals: HorizonGoal[] = [];
+  const crowned = state.cleared >= FRONTIERS.length;
+  const milestones = inc ? uniqueMilestones(state) : state.cleared;
+  const c = inc ? configOf(inc) : undefined;
+  const fameNow = c ? famePermille(c, milestones) : undefined;
+  const fameNext = c ? famePermille(c, milestones + 1) : undefined;
+  const sponsorNow = sponsorCentsH(state), sponsorNext = nextIncomeRate(state);
+  /** The existing sponsor step and unique-milestone fame, plus an optional consequence line. */
+  const sponsorLine = (fame: boolean, extra?: readonly [string, string]): readonly [string, string] | undefined => {
+    const en: string[] = [], ru: string[] = [];
+    if (sponsorNext !== null && sponsorNext > sponsorNow) {
+      en.push(`sponsor ${money(sponsorNow)}/h → ${money(sponsorNext)}/h`);
+      ru.push(`спонсор ${money(sponsorNow)}/ч → ${money(sponsorNext)}/ч`);
+    }
+    if (fame && fameNow !== undefined && fameNext !== undefined) {
+      en.push(`fame ${mult(fameNow)} → ${mult(fameNext)}, wider clip reach`);
+      ru.push(`известность ${mult(fameNow)} → ${mult(fameNext)}, шире охват клипов`);
+    }
+    if (extra) { en.push(extra[0]); ru.push(extra[1]); }
+    return en.length ? [en.join(' · '), ru.join(' · ')] : undefined;
+  };
+
+  // This season: the next sporting milestone and what it truthfully changes.
+  if (state.wins === 0) {
+    goals.push({ id: 'first-win', term: 'season', route: 'match', have: 0, need: 1,
+      title: ['Win your first set', 'Выиграть первый сет'], brings: sponsorLine(false) });
+  } else if (!crowned) {
+    const frontier = FRONTIERS[state.cleared]!, next = FRONTIERS[state.cleared + 1];
+    const club = [venueName(frontier.name, false), venueName(frontier.name, true)] as const;
+    const progress = titleProgress(state);
+    goals.push({ id: 'club-title', term: 'season', route: 'match',
+      have: progress.ready ? progress.needed : progress.wins, need: progress.needed + 1,
+      title: progress.ready ? [`Win the ${club[0]} title set`, `Выиграть титульный сет: ${club[1]}`]
+        : [`${club[0]}: ${progress.wins}/${progress.needed} wins to the title set`, `${club[1]}: ${progress.wins}/${progress.needed} побед до титульного сета`],
+      brings: sponsorLine(true, next ? [`opens ${venueName(next.name, false)}`, `открывает ${venueName(next.name, true)}`]
+        : ['completes the Crown', 'завершает Корону']) });
+  } else {
+    const medals = state.arenaMedals?.length ?? 0;
+    if (medals < DELTA_ARENA_EVENTS.length) goals.push({ id: 'arena-medals', term: 'season', route: 'career',
+      have: medals, need: DELTA_ARENA_EVENTS.length,
+      title: ['Win a medal in each Arena cup', 'Медаль в каждом кубке Арены'],
+      brings: fameNow !== undefined && fameNext !== undefined
+        ? [`each first medal: fame ${mult(fameNow)} → ${mult(fameNext)}`, `каждая первая медаль: известность ${mult(fameNow)} → ${mult(fameNext)}`] : undefined });
+    else {
+      const mastered = state.arenaMastery?.length ?? 0;
+      if (mastered < DELTA_ARENA_EVENTS.length) goals.push({ id: 'arena-mastery', term: 'season', route: 'career',
+        have: mastered, need: DELTA_ARENA_EVENTS.length,
+        title: [`Master the Arena cups: meet each cup's objective (${mastered}/3)`, `Мастерство Арены: цель каждого кубка (${mastered}/3)`],
+        brings: ['a mastery star on your trophy shelf', 'звезда мастерства на полке трофеев'] });
+    }
+  }
+
+  // This season: the next home, gated by the existing trainer levels and move price.
+  if (inc && c && inc.tier + 1 < c.maxTiers) {
+    const cap = tierCap(c, inc.tier);
+    const ready = (['power', 'agility', 'control', 'endurance', 'computer'] as const).filter(k => inc.local[k] >= cap).length;
+    goals.push({ id: 'next-home', term: 'season', route: 'home', have: ready, need: 5,
+      title: [`Move to ${HOME_NAMES.en[inc.tier + 1]}: trainers at Lv ${(inc.tier + 1) * c.levelsPerTier} (${ready}/5)`,
+        `Переезд: ${HOME_NAMES.ru[inc.tier + 1]} — тренажёры до ур. ${(inc.tier + 1) * c.levelsPerTier} (${ready}/5)`],
+      brings: [`trainers can grow to Lv ${(inc.tier + 2) * c.levelsPerTier}; every bonus carries over`,
+        `тренажёры растут до ур. ${(inc.tier + 2) * c.levelsPerTier}; все бонусы сохраняются`] });
+  }
+
+  // This season: the curated outfit closest to complete. Only a fully worn outfit adds its small Live bonus.
+  const archive = state.archive;
+  if (archive && archive.equipmentMastery === 1 && archive.outfitStyles === 1 && !activeAlphaOutfitStyle(archive)) {
+    const style = describeAlphaOutfitStyles(archive)
+      .sort((x, y) => Number(y.collected) - Number(x.collected) || y.ownedCount - x.ownedCount || x.tier - y.tier)[0];
+    if (style) {
+      const [en, ru] = STYLE[style.id];
+      const axis = style.bonus.agility > 0 ? ['Agility', 'Ловкость'] : ['Control', 'Контроль'];
+      const amount = style.bonus.agility || style.bonus.control;
+      goals.push({ id: 'outfit', term: 'season', route: 'gear',
+        have: style.collected ? style.wornCount : style.ownedCount, need: style.pieces.length,
+        title: style.collected ? [`Wear the full ${en} outfit (${style.wornCount}/4 worn)`, `Надеть комплект «${ru}» целиком (${style.wornCount}/4)`]
+          : [`Collect the ${en} outfit, tier ${style.tier} (${style.ownedCount}/4)`, `Собрать комплект «${ru}», уровень ${style.tier} (${style.ownedCount}/4)`],
+        brings: [`all four worn: +${amount} ${axis[0]} in ordinary Live`, `все четыре надеты: +${amount} ${axis[1]} в обычном Live`] });
+    }
+  }
+
+  // Long term: the athlete, the Crown, the last home and the whole collection.
+  const pointXp = rpg ? nextAthletePointXp(rpg) : undefined;
+  if (rpg && pointXp !== undefined) {
+    const table = hasLongAthlete(rpg) ? LONG_ATHLETE_THRESHOLDS : thresholds;
+    const pointLevel = table.indexOf(pointXp) + 1;
+    const from = [...table].reverse().find(x => x <= rpg.xp && (table.indexOf(x) < 8 || LONG_ATHLETE_POINT_LEVELS.some(l => table[l - 1] === x))) ?? 0;
+    const sets = Math.ceil((pointXp - rpg.xp) / XP_PER_SET);
+    goals.push({ id: 'athlete-point', term: 'career', route: 'athlete', have: rpg.xp, need: pointXp, from,
+      title: [`Athlete level ${pointLevel}: +1 development point (Lv ${athleteLevel(rpg)} now)`, `Уровень атлета ${pointLevel}: +1 очко развития (сейчас ур. ${athleteLevel(rpg)})`],
+      brings: [`about ${sets} more set${sets === 1 ? '' : 's'}; ${earnedSp(rpg)} points earned so far${availableSp(rpg) > 0 ? `, ${availableSp(rpg)} free now` : ''}`,
+        `осталось сетов: около ${sets}; получено очков: ${earnedSp(rpg)}${availableSp(rpg) > 0 ? `, свободно: ${availableSp(rpg)}` : ''}`] });
+  }
+  if (!crowned) goals.push({ id: 'crown', term: 'career', route: 'career', have: state.cleared, need: FRONTIERS.length,
+    title: ['The Crown: win all four club titles', 'Корона: все четыре титула клубов'] });
+  if (inc && c) goals.push({ id: 'last-home', term: 'career', route: 'home', have: inc.tier + 1, need: c.maxTiers,
+    title: [`${HOME_NAMES.en[c.maxTiers - 1]}: the last home`, `${HOME_NAMES.ru[c.maxTiers - 1]}: последний дом`] });
+  if (archive) goals.push({ id: 'collection', term: 'career', route: 'gear', have: new Set(archive.owned).size, need: ARCHIVE_MODELS.length,
+    title: ['Collection: every model', 'Коллекция: все модели'] });
+
+  return goals.filter(goal => goal.have < goal.need);
+}

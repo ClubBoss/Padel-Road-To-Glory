@@ -1,0 +1,126 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { freshRpg, LONG_ATHLETE_THRESHOLDS, type RpgState } from '../../lib/legacies/progression';
+import { freshInc, INC_VERSION_V2, type IncState } from '../incrementalV02/state';
+import { createArchiveCareer } from '../v10g/sportFirst';
+import type { DeltaState } from '../w19/deltaEngine';
+import { FRONTIERS } from '../w181/idleBattlerEngine';
+import { CareerHorizonCard } from './CareerHorizonCard';
+import { careerHorizon } from './careerHorizonPlan';
+import { beginReturnSession, readReturnSnapshot, RETURN_AWAY_MS, returnLines, returnSnapshot, returnSnapshotKey, writeReturnSnapshot } from './returnSummary';
+import { ReturnSummaryCard } from './ReturnSummaryCard';
+import { trophyShelf, TrophyShelf } from './TrophyShelf';
+
+const t = (en: string) => en;
+const base = (): DeltaState => createArchiveCareer(1000, 'sport-stable');
+const longRpg = (xp: number): RpgState => ({ ...freshRpg(), xp, athleteDevelopmentV1: 3 });
+const inc = (d: DeltaState): IncState => freshInc(d, 'phase2-200', undefined, INC_VERSION_V2);
+const ids = (goals: ReturnType<typeof careerHorizon>) => goals.map(goal => goal.id);
+const memory = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { m.set(k, v); }, m }; };
+const noop = () => undefined;
+
+describe('career horizon (read-only goals from saved records)', () => {
+  it('starts with the first win and its real sponsor step', () => {
+    const d = base();
+    const goals = careerHorizon(d, freshRpg(), inc(d));
+    expect(goals[0]).toMatchObject({ id: 'first-win', term: 'season', route: 'match' });
+    expect(goals[0]!.brings?.[0]).toBe('sponsor $0/h → $6/h');
+    expect(ids(goals)).toContain('crown');
+  });
+
+  it('names the club title with sponsor, fame and the next club, and the next Long Athlete point', () => {
+    const d = { ...base(), wins: 4, cleared: 1, titles: 1 };
+    const goals = careerHorizon(d, longRpg(168), inc(d));
+    const title = goals.find(goal => goal.id === 'club-title')!;
+    expect(title.title[0]).toMatch(/^Regional Clay Circuit: \d\/\d wins to the title set$/);
+    expect(title.brings?.[0]).toBe('sponsor $12/h → $24/h · fame ×2 → ×3, wider clip reach · opens Coastal Masters');
+    const point = goals.find(goal => goal.id === 'athlete-point')!;
+    expect(point).toMatchObject({ term: 'career', route: 'athlete', need: LONG_ATHLETE_THRESHOLDS[11], from: 160 });
+    expect(point.title[0]).toBe('Athlete level 12: +1 development point (Lv 8 now)');
+    expect(goals.find(goal => goal.id === 'next-home')!.title[0]).toBe('Move to Shared Flat: trainers at Lv 25 (0/5)');
+  });
+
+  it('moves to Arena medals and mastery after the Crown, and drops finished goals', () => {
+    const crowned = { ...base(), wins: 30, cleared: FRONTIERS.length, titles: FRONTIERS.length };
+    expect(ids(careerHorizon(crowned, longRpg(400), inc(crowned)))).toEqual(expect.arrayContaining(['arena-medals']));
+    expect(ids(careerHorizon(crowned, longRpg(400), inc(crowned)))).not.toContain('crown');
+    const medals = { ...crowned, arenaMedals: ['glass', 'overhead', 'precision'] as DeltaState['arenaMedals'] };
+    expect(ids(careerHorizon(medals, longRpg(400), inc(medals)))).toContain('arena-mastery');
+    const all = { ...medals, arenaMastery: ['glass', 'overhead', 'precision'] as DeltaState['arenaMastery'] };
+    expect(ids(careerHorizon(all, longRpg(LONG_ATHLETE_THRESHOLDS[44]!), inc(all)))).not.toEqual(expect.arrayContaining(['arena-mastery', 'athlete-point']));
+  });
+
+  it('only shows a point goal while points remain, and never offers a legacy point after level 8 without Long Athlete', () => {
+    const d = base();
+    expect(ids(careerHorizon(d, { ...freshRpg(), xp: 400 }, inc(d)))).not.toContain('athlete-point');
+    expect(careerHorizon(d, { ...freshRpg(), xp: 25 }, inc(d)).find(g => g.id === 'athlete-point')!.title[0]).toMatch(/^Athlete level 3:/);
+  });
+
+  it('renders a navigation button only for goals with a supplied route, localized', () => {
+    const d = { ...base(), wins: 1 };
+    const goals = careerHorizon(d, longRpg(168), inc(d));
+    const en = renderToStaticMarkup(<CareerHorizonCard goals={goals} routes={{ match: noop, home: noop }} t={t} ru={false} />);
+    expect(en).toContain('data-testid="career-horizon-go-club-title"');
+    expect(en).toContain('data-testid="career-horizon-go-next-home"');
+    expect(en).not.toContain('data-testid="career-horizon-go-crown"');
+    const ru = renderToStaticMarkup(<CareerHorizonCard goals={goals} routes={{}} t={(_e, r) => r} ru />);
+    expect(ru).toContain('Этот сезон');
+    expect(ru).toContain('Корона: все четыре титула клубов');
+    expect(ru).not.toContain('<button');
+  });
+});
+
+describe('trophy shelf', () => {
+  it('shows won titles, medals and reputation from records', () => {
+    const d = { ...base(), cleared: 2, titles: 2, arenaMedals: ['glass'] as DeltaState['arenaMedals'] };
+    expect(trophyShelf(d).titles.map(x => x.won)).toEqual([true, true, false, false]);
+    const html = renderToStaticMarkup(<TrophyShelf state={d} rpg={longRpg(200)} inc={inc(d)} t={t} ru={false} />);
+    expect(html).toContain('data-titles="2"');
+    expect(html).toMatch(/data-testid="trophy-medal-glass" data-won="true"/);
+    expect(html).toMatch(/Reputation: \d+ fans · fame ×[\d.]+ · sponsor \$[\d.]+\/h · audience \$[\d.]+\/h/);
+    expect(html).toContain('Athlete Lv 11');
+  });
+});
+
+describe('return summary (presentation memory only)', () => {
+  it('lists truthful differences and rejects malformed snapshots', () => {
+    const d = base(), rpg = longRpg(150);
+    const before = returnSnapshot('1', 0, d, rpg, inc(d));
+    const after = returnSnapshot('1', 1, { ...d, matchSeq: d.matchSeq + 3, wins: d.wins + 2, cleared: d.cleared + 1 }, longRpg(180), { ...inc(d), fans: inc(d).fans + 40 });
+    expect(returnLines(before, after).map(line => line.en)).toEqual([
+      '+1 club title', '3 sets played, 2 won', 'Athlete level 7 → 9', '+1 development point', '+40 fans',
+    ]);
+    const store = memory();
+    store.setItem(returnSnapshotKey('1'), JSON.stringify({ ...before, fans: -1 }));
+    expect(readReturnSnapshot(store, '1')).toBeUndefined();
+    writeReturnSnapshot(store, before);
+    expect(readReturnSnapshot(store, '1')).toEqual(before);
+  });
+
+  it('appears only after a long absence and reports since the last session began', () => {
+    const d = base(), rpg = longRpg(150), i = inc(d), store = memory();
+    const at = (ms: number, state: DeltaState) => returnSnapshot('9', ms, state, rpg, i);
+    expect(beginReturnSession(store, at(0, d))).toBeUndefined();
+    const played = { ...d, matchSeq: d.matchSeq + 2, wins: d.wins + 1 };
+    writeReturnSnapshot(store, at(60_000, played));
+    expect(beginReturnSession(store, at(60_000 + RETURN_AWAY_MS - 1, played))).toBeUndefined();
+    const back = beginReturnSession(store, at(60_000 + 3 * 3_600_000, played));
+    expect(back?.awayMs).toBe(3 * 3_600_000);
+    expect(back?.lines.map(line => line.en)).toEqual(['2 sets played, 1 won']);
+    // The next session starts from here: nothing new to report.
+    expect(beginReturnSession(store, at(60_000 + 7 * 3_600_000, played))?.lines).toEqual([]);
+  });
+
+  it('offers Collect and one route without acting during render', () => {
+    const d = base(), rpg = longRpg(150), i = inc(d);
+    let calls = 0;
+    const html = renderToStaticMarkup(<ReturnSummaryCard awayMs={3 * 3_600_000} lines={[{ id: 'sets', en: '2 sets played, 1 won', ru: '' }]} collectable={250}
+      onCollect={() => { calls += 1; }} next={careerHorizon(d, rpg, i)[0]} onNext={() => { calls += 1; }} onClose={() => { calls += 1; }} t={t} ru={false} />);
+    expect(calls).toBe(0);
+    expect(html).toContain('Welcome back · away 3 h 0 min');
+    expect(html).toContain('Collect $2.50 of passive income');
+    expect(html).toContain('data-testid="return-summary-go"');
+    const quiet = renderToStaticMarkup(<ReturnSummaryCard awayMs={RETURN_AWAY_MS} lines={[]} collectable={40} onCollect={noop} onClose={noop} t={t} ru={false} />);
+    expect(quiet).not.toContain('return-summary-collect');
+  });
+});

@@ -1,0 +1,75 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { RpgState } from '../../lib/legacies/progression';
+import { collectable, type IncOp, type IncState } from '../incrementalV02/state';
+import type { DeltaState } from '../w19/deltaEngine';
+import { CareerHorizonCard, type HorizonRoutes } from './CareerHorizonCard';
+import { careerHorizon, type HorizonGoal } from './careerHorizonPlan';
+import { ReturnSummaryCard } from './ReturnSummaryCard';
+import { beginReturnSession, returnSnapshot, writeReturnSnapshot, type ReturnSummary } from './returnSummary';
+import { TrophyShelf } from './TrophyShelf';
+import type { T } from './waveX2Model';
+
+type Summary = ReturnSummary;
+const begun = new Map<string, { at: number; summary: Summary | undefined }>();
+const store = () => { try { return typeof localStorage === 'undefined' ? undefined : localStorage; } catch { return undefined; } };
+
+/**
+ * Presentation-only session memory for the return summary. Call it from a component that stays mounted for the
+ * whole career view. It compares at mount and when the browser tab returns after a long hide.
+ */
+export function useReturnSummary(enabled: boolean, state: DeltaState, rpg: RpgState | undefined, inc: IncState | undefined, now: () => number = Date.now) {
+  const id = String(state.athlete.createdAtMs);
+  const latest = useRef({ state, rpg, inc });
+  latest.current = { state, rpg, inc };
+  /** A new session starts after a long absence: report everything since the last session began, then start a new one. */
+  const begin = (): Summary | undefined => {
+    if (!enabled) return undefined;
+    const at = now(), recent = begun.get(id);
+    // A repeated initializer (React Strict Mode) must not swallow the summary it just computed.
+    if (recent && at - recent.at < 5_000) return recent.summary;
+    const summary = beginReturnSession(store(), returnSnapshot(id, at, latest.current.state, latest.current.rpg, latest.current.inc));
+    begun.set(id, { at, summary });
+    return summary;
+  };
+  const [summary, setSummary] = useState<Summary | undefined>(begin);
+  useEffect(() => {
+    if (enabled) writeReturnSnapshot(store(), returnSnapshot(id, now(), state, rpg, inc), 'seen');
+  }, [enabled, id, state, rpg, inc, now]);
+  useEffect(() => {
+    if (!enabled || typeof document === 'undefined') return;
+    const onChange = () => {
+      if (document.visibilityState === 'visible') { const next = begin(); if (next) setSummary(next); }
+      else writeReturnSnapshot(store(), returnSnapshot(id, now(), latest.current.state, latest.current.rpg, latest.current.inc), 'seen');
+    };
+    document.addEventListener('visibilitychange', onChange);
+    return () => document.removeEventListener('visibilitychange', onChange);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enabled, id]);
+  return { summary, close: () => setSummary(undefined) };
+}
+
+/** The return summary for the top of Home. Collect is the existing incremental op; the other button only navigates. */
+export function HomeReturnSummary({ state, rpg, inc, act, returning, routes, t, ru, disabled }: {
+  state: DeltaState; rpg?: RpgState; inc?: IncState; act?: (op: IncOp) => unknown;
+  returning: ReturnType<typeof useReturnSummary>; routes: HorizonRoutes; t: T; ru: boolean; disabled: boolean;
+}) {
+  const summary = returning.summary;
+  const next: HorizonGoal | undefined = useMemo(() => careerHorizon(state, rpg, inc)[0], [state, rpg, inc]);
+  const bank = inc ? collectable(inc, state) : 0;
+  if (!summary || (!summary.lines.length && bank < 100)) return null;
+  return <ReturnSummaryCard awayMs={summary.awayMs} lines={summary.lines}
+    collectable={bank} onCollect={act ? () => { void act({ op: 'collect' }); } : undefined}
+    next={next} onNext={next ? keyboard => { returning.close(); routes[next.route]?.(keyboard); } : undefined}
+    onClose={returning.close} t={t} ru={ru} disabled={disabled} />;
+}
+
+/** Trophy shelf and career horizon: success shown at home, and goals for this season and the long term. */
+export function HomeLifeSection({ state, rpg, inc, routes, t, ru, disabled }: {
+  state: DeltaState; rpg?: RpgState; inc?: IncState; routes: HorizonRoutes; t: T; ru: boolean; disabled: boolean;
+}) {
+  const goals = useMemo(() => careerHorizon(state, rpg, inc), [state, rpg, inc]);
+  return <>
+    <TrophyShelf state={state} rpg={rpg} inc={inc} t={t} ru={ru} />
+    <CareerHorizonCard goals={goals} routes={routes} t={t} ru={ru} disabled={disabled} />
+  </>;
+}
