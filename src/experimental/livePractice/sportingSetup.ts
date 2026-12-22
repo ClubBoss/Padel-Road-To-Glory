@@ -155,7 +155,7 @@ export const hasUnifiedAlphaMark = (value: unknown): boolean =>
   Boolean(value && typeof value === 'object' && Object.hasOwn(value,'unifiedAlphaV1'));
 
 export function validTechniqueCareerSetup(setup: SportingSetup, scale: ScaleId): boolean {
-  if (hasEconomyPilotMark(setup) && (setup.economyPilotV1!==1 || setup.unifiedAlphaV1!==1 || hasA633CareerMark(setup) || !hasTechniqueLoadoutV1(setup))) return false;
+  if (hasEconomyPilotMark(setup) && (setup.economyPilotV1!==1 || scale!==CONVERGENCE_SCALE || hasA633CareerMark(setup) || hasFlatDrivePilotMark(setup))) return false;
   const kit = setup.unifiedKitV1;
   if (hasUnifiedAlphaMark(setup)) {
     if (setup.unifiedAlphaV1!==1 || !hasTechniqueLoadoutV1(setup) ||

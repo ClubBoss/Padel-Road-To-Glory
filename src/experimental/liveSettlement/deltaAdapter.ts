@@ -60,6 +60,10 @@ export function preparedLiveSetup(s: DeltaState, rpg?: RpgState):SportingSetup|n
   if (projected && hasOpponentPolicyMark(draft) && (!rpg || !validOpponentPolicySetup(projected,CONVERGENCE_SCALE) ||
       s.trialPartner || draft.partnerId !== s.athlete.selectedPartnerId)) return null;
   if (projected && !validStaminaCareerSetup(projected,CONVERGENCE_SCALE)) return null;
+  // A preliminary setup is used to choose the existing court law before the
+  // Unified ordinary markers are stamped. Protected title/trial projections
+  // also retain their original kernel; the economy mark binds save identity only.
+  if(projected && s.archive.economyPilotV1===1) projected={...projected,economyPilotV1:1};
   if (projected && rpg?.flatDrivePilotV1===1 && !s.archive.equipmentMastery && projected.progression &&
       !draft.champion && !projected.bo3Leg && !draft.a633CareerV1 && draft.staminaCareerV1===1 &&
       draft.heroMasteryV1===INTEGRATED_RPG_V5 && !s.trialPartner && !s.sportResearch &&
@@ -106,7 +110,6 @@ export function preparedLiveSetup(s: DeltaState, rpg?: RpgState):SportingSetup|n
       return {...projected,athletes:[{...hero,effective:{power:axis('power'),agility:axis('agility'),control:axis('control')}},...others]};
     }
   }
-  if (s.archive.economyPilotV1===1 && projected?.economyPilotV1!==1) return null;
   if (!projected || !model) return projected;
   // This exact effective vector and the distinct equipment ID are part of the
   // setup digest. Quick/archive still use the original owned base family's stats.

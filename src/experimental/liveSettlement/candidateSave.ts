@@ -14,6 +14,7 @@ import { validChangeover } from './liveChangeover';
 import { sawAthleteGlassReturn, sawLostRearGlassReturn } from './rearGlassSetback';
 import { axes, availableSp, angleAccess, creditSet, flatDriveAccess, netRushAccess, type RpgState } from '../../lib/legacies/progression';
 import { bindsEconomyPilotMark, hasEconomyPilotMark, matchesEconomyPilotMark, ECONOMY_PILOT_CONFIG_ID } from '../economyPilot/profileMarker';
+import { CURRENT_PINS } from '../incrementalV02/state';
 import { pilotRewardForSet } from '../economyPilot/rewards';
 import { archiveTier } from '../bplus/archive';
 import { computeChecksum } from '../../adapters/storage/saveStorage';
@@ -418,7 +419,7 @@ export function rawBindsEconomyPilot(raw:string,pilot:boolean):boolean {
   const p=rawPayload(raw);
   if (!pilot) return !hasRawEconomyPilot(raw);
   if (!bindsEconomyPilotMark(p,true) || !archiveBound(rawPayload(p?.delta)?.archive,true) ||
-      !pilotInc(p?.inc) || p?.inc?.version!==2 || p?.inc?.ladder!=='phase2-200' ||
+      !pilotInc(p?.inc) || p?.inc?.version!==2 || p?.inc?.ladder!=='phase2-200' || p?.inc?.configPin!==CURRENT_PINS[ECONOMY_PILOT_CONFIG_ID] ||
       [p?.interrupted,p?.interrupted?.finished,p?.result,p?.result?.record].some(hasEconomyPilotMark)) return false;
   if (p?.interrupted && (!bindsEconomyPilotMark(p.interrupted.checkpoint,true) ||
       p.interrupted.finished && !bindsEconomyPilotMark(p.interrupted.finished.setup,true))) return false;
