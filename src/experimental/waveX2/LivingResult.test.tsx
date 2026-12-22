@@ -25,6 +25,18 @@ const actions = { t, ru: false, busy: false, equipFailed: false, nextLive: true,
   onViewGear: noOp, onRematch: noOp, onTrain: noOp, onNext: noOp, onHome: noOp };
 
 describe('living result receipt', () => {
+  it('offers exact veteran rematch preparation as the primary loss action when the signed route is supplied', () => {
+    // Presentation-only callback projection; no simulated or fabricated signed veteran loss.
+    const state=createArchiveCareer(1000,'sport-stable');
+    const html=renderToStaticMarkup(<LivingResult {...actions} clubhouse state={state} reward={loss}
+      onReturnClubRevisit={noOp} onVeteranRematch={noOp}/>);
+    expect(html).toContain('Review veteran rematch setup');
+    expect(html).toContain('road8-revisit-return-arena');
+    expect(html).not.toContain('road8-revisit-rematch');
+    const control=renderToStaticMarkup(<LivingResult {...actions} clubhouse state={state} reward={loss}/>);
+    expect(control).not.toContain('Review veteran rematch setup');
+  });
+
   it('shows the current visual identity separately from the score and rival record', () => {
     const state=createArchiveCareer(1000,'sport-stable');
     const view=(athleteDisplayName?:string)=>renderToStaticMarkup(<LivingResult {...actions} clubhouse state={state} reward={loss}

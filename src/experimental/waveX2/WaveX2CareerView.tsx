@@ -1,3 +1,4 @@
+import { veteranRematchScoutingRecord, veteranRematchPlan } from './RematchScouting';
 import { admittedClubOrdinaryPair, clubRevisitProgress, canPrepareClubRevisit, clubRevisitResultProgress, nextClubRevisit, validVeteranPreparation, type VeteranPreparationPick, type ClubRevisitWin } from '../road8/clubRevisit';
 import { ClubRevisitPicker } from '../road8/ClubRevisitPicker';
 import { peakMastery } from '../peakMastery/peakMastery';
@@ -1299,6 +1300,22 @@ export function WaveX2CareerView({
     ? clubRevisitProgress(state,clubRevisitWins) : undefined;
   const resultVeteranProgress = clubRevisitEnabled && !problemText && !onReopen && !state.draft && !pendingPlay
     ? clubRevisitResultProgress(state,clubRevisitWins,liveRecord,convergence?.rpg.earnedSets.at(-1),rewardInfo) : undefined;
+  const veteranPlayed = resultVeteranProgress && liveRecord?.setup.clubRevisitV1
+    ? veteranRematchScoutingRecord(state,liveRecord.setup.clubRevisitV1.club,liveRecord.setup.rivalName,liveRecord,convergence?.rpg.earnedSets.at(-1))
+    : undefined;
+  const prepareVeteranRematch = (keyboard:boolean) => {
+    const record=veteranPlayed;
+    const club=record?.setup.clubRevisitV1?.club;
+    if (!record || club===undefined || resultBusy || pendingPlay || quickBusy.current || matchdayKitWrite.current ||
+      !canPrepareClubRevisit(state,club,record.setup.rivalName)) return;
+    setChoice(undefined);
+    setOpenArena(false);
+    setVeteranPick({club,rival:record.setup.rivalName,career:state.athlete.createdAtMs,seq:state.matchSeq,
+      plan:veteranRematchPlan(record), side:courtSideEnabled?record.setup.courtSideV1:undefined});
+    setVeteranPickerOpen(true);
+    onDismissReward(state);
+    goFromControl('matchday',keyboard);
+  };
   const selectVeteranGoal = (pair:{club:number;rival:string},keyboard:boolean,fromResult=false) => {
     const current = fromResult ? resultVeteranProgress : revisitAvailable() ? clubRevisitProgress(state,clubRevisitWins) : undefined;
     const next = nextClubRevisit(current);
@@ -2787,7 +2804,7 @@ export function WaveX2CareerView({
             formation={courtSideEnabled ? {side: state.draft?.courtSideV1 ?? courtSide, select: selectMatchdaySide} : undefined}
             livePairRpg={courtSideEnabled ? convergence?.rpg : undefined}
             latestSetCredit={convergence?.rpg.earnedSets.at(-1)}
-            lastLiveScouting={!problemText && !onReopen && !modal && rewardInfo?.source==='live' && !rewardInfo.champion && !rewardInfo.arenaEvent ? liveRecord : undefined}
+            lastLiveScouting={!problemText && !onReopen && !modal && ((rewardInfo?.source==='live' && !rewardInfo.champion && !rewardInfo.arenaEvent) || (currentVeteranPick() && liveRecord?.setup.clubRevisitV1)) ? liveRecord : undefined}
             safeDraftExit={safeDraftExit}
             canPauseAndLeave={clubhouseV2 && !onReopen && !problemText && !modal}
             focusDraftReturn={focusDraftReturn && !draftReturnCanceled.current && !modal && !onReopen}
@@ -3399,6 +3416,7 @@ export function WaveX2CareerView({
             openTraining();
           }}
           veteranProgress={resultVeteranProgress}
+          onVeteranRematch={veteranPlayed ? prepareVeteranRematch : undefined}
           onNextVeteran={nextClubRevisit(resultVeteranProgress) ? keyboard=>{
             const pair=nextClubRevisit(resultVeteranProgress);
             if (pair) selectVeteranGoal(pair,keyboard,true);

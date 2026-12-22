@@ -1,3 +1,4 @@
+import { rematchScoutingRecord, veteranRematchScoutingRecord, veteranRematchPlan, reviewRematchScouting } from '../waveX2/RematchScouting';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
@@ -34,11 +35,11 @@ it('keeps the existing ordinary horizon without a veteran projection and has no 
 });
 
 describe.skipIf(!root)('existing exact signed veteran career carriers (no added match)', () => {
-  function read(file:string,sha:string) {
+  function read(file:string,sha:string,sporting=false,mastery=false) {
     const bytes=readFileSync(join(root!,file));
     expect(createHash('sha256').update(bytes).digest('hex')).toBe(sha);
     const {row,claims}=JSON.parse(bytes.toString('utf8'));
-    const save=decodeCandidate(row.payload,true,true,false,true,true,true,true,false,true,3,'rpg3',false,true,true,true);
+    const save=decodeCandidate(row.payload,true,true,sporting?2:false,true,true,true,true,false,true,3,'rpg3',mastery,true,true,sporting?2:true,mastery,mastery,mastery);
     expect(save).not.toBeNull();
     return {save:save!,row,claims};
   }
@@ -78,6 +79,29 @@ describe.skipIf(!root)('existing exact signed veteran career carriers (no added 
     expect(validVeteranPreparation(b.delta,{...pick,club:FRONTIERS.length-1})).toBeUndefined();
   });
 
+  it('admits only exact marked latest veteran records in existing combined profiles, with actual verified contact review',()=>{
+    const standard=settled().save;
+    const sporting=read('premium-sporting-journey.settled.json','3c3ec922074448a8a5b1b9a33f9e941a2ce4512b701772188cea627c9e64a8ff',true).save;
+    const mastery=read('premium-mastery-journey.settled.json','0c53e39831f06ad5d37f1db484b789def8f8d29816d8b690c3e1a943f7973715',true,true).save;
+    for (const save of [standard,sporting,mastery]) {
+      if(save.result?.source!=='live')throw Error('expected signed veteran Live');
+      const r=save.result.record,club=r.setup.clubRevisitV1!.club,rival=r.setup.rivalName,id=save.rpg?.earnedSets.at(-1);
+      expect(rematchScoutingRecord(save.delta,rival,r,id)).toBeUndefined();
+      expect(veteranRematchScoutingRecord(save.delta,club,rival,r,id)).toBe(r);
+      expect(veteranRematchPlan(r)).toBe('balanced');
+      expect(r.setup.courtSideV1).toBe('left');
+      expect(veteranRematchScoutingRecord(save.delta,club,rival,r,'stale')).toBeUndefined();
+      expect(veteranRematchScoutingRecord(save.delta,club+1,rival,r,id)).toBeUndefined();
+      expect(veteranRematchScoutingRecord(save.delta,club,'Mia & Leo',r,id)).toBeUndefined();
+      expect(veteranRematchScoutingRecord({...save.delta,matchSeq:save.delta.matchSeq+1},club,rival,r,id)).toBeUndefined();
+      expect(veteranRematchScoutingRecord(save.delta,club,rival,{...r,setup:{...r.setup,clubRevisitV1:undefined}},id)).toBeUndefined();
+      const observed=reviewRematchScouting(r);
+      expect(observed).toBeDefined();
+      expect(observed!.own.alex.contacts+observed!.own.mateo.contacts).toBeGreaterThan(0);
+      expect(observed!.score).toBe(`${r.outcome.finalScore.gamesPlayer}–${r.outcome.finalScore.gamesOpponent}`);
+    }
+  });
+
   it('shows actual signed Result progress with next distinct rival and Back to Arena; rejects stale, unsigned or mismatched projections',()=>{
     const {save,claims}=settled();
     if(save.result?.source!=='live')throw Error('expected verified signed Live');
@@ -96,11 +120,12 @@ describe.skipIf(!root)('existing exact signed veteran career carriers (no added 
     expect(clubRevisitResultProgress(save.delta,save.clubRevisitWins,{...record,setup:{...record.setup,clubRevisitV1:{version:1,club:FRONTIERS.length}}},id,reward)).toBeUndefined();
     const route=vi.fn();
     const html=renderToStaticMarkup(<LivingResult state={save.delta} athleteRpg={save.rpg} liveRecord={record} reward={reward}
-      clubhouse experience premium2 onReturnClubRevisit={no} onChooseClubRevisit={no} veteranProgress={progress} onNextVeteran={route}
+      clubhouse experience premium2 onReturnClubRevisit={no} onChooseClubRevisit={no} veteranProgress={progress} onNextVeteran={route} onVeteranRematch={route}
       ru={false} t={t} busy={false} equipFailed={false} nextLive onTrain={no} onNext={no} onHome={no} onEquip={no} onViewGear={no}/>);
     expect(html).toContain('Veteran rivalries won: 1/6');
     expect(html).toContain('road8-revisit-next-rival');
     expect(html).toContain('Back to Arena');
+    expect(html).toContain('road8-revisit-rematch');
     expect(html).toContain('Choose another veteran rivalry');
     expect(html).not.toContain('100 wins over Bruno');
     expect(route).not.toHaveBeenCalled();

@@ -1,7 +1,7 @@
 import { admittedClubOrdinaryPair } from '../road8/clubRevisit';
 import { prewarmOrdinaryCourt } from '../liveSettlement/courtPrewarm';
 import { road7ExperienceEnabled } from '../road7Experience/road7Flag';
-import { RematchScouting, rematchScoutingRecord } from './RematchScouting';
+import { RematchScouting, rematchScoutingRecord, veteranRematchScoutingRecord } from './RematchScouting';
 import { MatchdayTechniqueStrip } from '../athleteMastery9/AthleteSpecializationCard';
 import { careerLifeEnabled } from '../livingCareer8/lifeModel';
 import './closedAlphaVisual.css';
@@ -720,6 +720,11 @@ export function WaveX2Matchday({
             {side==='left'?t('Left','Слева'):t('Right','Справа')}</button>)}
         </div>
       </section>}
+      {(() => {
+        const previous=veteranRematchScoutingRecord(state,selectedVeteran.club,selectedVeteran.rival,lastLiveScouting,latestSetCredit);
+        return previous ? <RematchScouting key={previous.matchId} record={previous}
+          plan={selectedVeteran.plan} select={selectedVeteran.onPlan} t={t} ru={ru}/> : null;
+      })()}
       {matchdayKit && <div data-testid="wx-matchday-kit"><MatchdayKitFittingScope value={{}}>{matchdayKit}</MatchdayKitFittingScope></div>}
       {(selectedVeteran.onReviewGear || selectedVeteran.onReviewTechniques) && <div className="x2-pick">
         {selectedVeteran.onReviewGear && <button type="button" className="x2-btn is-quiet" style={{minHeight:44}}

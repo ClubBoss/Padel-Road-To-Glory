@@ -3,7 +3,8 @@ import type { MatchPlan } from '../../core/match/rallyTrace';
 import { summarizeLivePoints } from '../livePractice/liveMatchReadout';
 import { opponentResponse, opponentResponseCopy, tacticalTradeoff } from '../livePractice/sportingAgency';
 import { CONVERGENCE_SCALE, styleForPlan } from '../livePractice/sportingSetup';
-import { verifyLiveRecord, type LiveMatchRecord } from '../liveSettlement/record';
+import { D23_CLUB_REVISIT_KERNEL, D23_PREMIUM_JOURNEY_REVISIT_KERNEL, D23_PREMIUM_SPORTING_JOURNEY_KERNEL, D23_PREMIUM_MASTERY_JOURNEY_KERNEL, verifyLiveRecord, type LiveMatchRecord } from '../liveSettlement/record';
+import { admittedClubOrdinaryPair, canPrepareClubRevisit } from '../road8/clubRevisit';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import type { DeltaState } from '../w19/deltaEngine';
 import { PLAN_LABELS } from './LivingPlans';
@@ -19,6 +20,25 @@ export function rematchScoutingRecord(state:DeltaState, rival:string, record?:Li
       record.setup.rivalName!==rival || record.setup.frontierIndex!==Math.min(state.cleared,FRONTIERS.length-1) ||
       !FRONTIERS[record.setup.frontierIndex]?.ordinaryRivals.some(pair=>pair.name===rival)) return;
   return record;
+}
+
+/** Separate admission for a marked earlier-club set. The ordinary scouting
+ * predicate deliberately stays unchanged. This is presentation-only access to
+ * the latest credited record; replay verification remains explicitly on demand. */
+export function veteranRematchScoutingRecord(state:DeltaState,club:number,rival:string,record?:LiveMatchRecord,credit?:string) {
+  if (!record || !credit || state.draft || state.last || state.tour?.active || !state.matchSeq ||
+      record.matchId!==credit || record.scale!==CONVERGENCE_SCALE || record.setup.unifiedAlphaV1!==1 ||
+      ![D23_CLUB_REVISIT_KERNEL,D23_PREMIUM_JOURNEY_REVISIT_KERNEL,D23_PREMIUM_SPORTING_JOURNEY_KERNEL,D23_PREMIUM_MASTERY_JOURNEY_KERNEL].some(kernel=>record.kernelVersion===kernel) ||
+      record.setup.champion || record.setup.bo3Leg || record.setup.seq!==state.matchSeq ||
+      record.slot!==`${state.athlete.createdAtMs}:delta:${state.matchSeq}` || record.setup.seed!==record.slot ||
+      record.setup.rivalName!==rival || record.setup.clubRevisitV1?.club!==club || !admittedClubOrdinaryPair(record.setup) ||
+      !canPrepareClubRevisit(state,club,rival)) return;
+  return record;
+}
+
+export function veteranRematchPlan(record:LiveMatchRecord):MatchPlan {
+  return record.changeover?.plan ?? (record.setup.styles.near==='attacking' ? 'net_pressure' :
+    record.setup.styles.near==='defensive' ? 'patient_defense' : 'balanced');
 }
 
 /** Explicit on-demand verification, never an extra set or a write. */
