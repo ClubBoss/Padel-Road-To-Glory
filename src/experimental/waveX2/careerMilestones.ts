@@ -5,6 +5,7 @@ import { hasLongAthlete, remainingSp, type RpgState } from '../../lib/legacies/p
 import { HOME_NAMES } from '../incrementalV02/IncHomePanel';
 import type { IncState } from '../incrementalV02/state';
 import { cleanSweep } from '../livingWorld7/seasonModel';
+import { recordedSets } from '../livingWorld7/worldModel';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { DELTA_ARENA_EVENTS, DELTA_TOUR_FORMATS, type DeltaArenaEvent, type DeltaState } from '../w19/deltaEngine';
 import { athleteRank, careerPhase, PARTNER_RANK_NAMES, partnerFirstName, PHASE_COPY, type CareerPhase } from './careerLegacy';
@@ -23,7 +24,7 @@ const RU_NAME: Readonly<Record<string, string>> = { Mateo: 'Матео', Sofia: 
 const TOUR = { styles: ['Styles', 'стилей'], mastery: ['Mastery', 'мастерства'] } as const;
 
 /**
- * Career milestones beyond win counters: firsts, titles, clean sweeps, rivalries led or cracked, partnerships,
+ * Career milestones beyond win counters: first recorded wins, titles, clean sweeps, partnerships,
  * the Crown, Arena medals and mastery, title defences, tours, homes, rare gear and athlete rank. Ordered as a
  * career is told, not as a timeline: the records keep totals, not dates.
  */
@@ -41,21 +42,18 @@ export function careerMilestones(state: DeltaState, rpg: RpgState | undefined, i
   if (state.cleared >= FRONTIERS.length) list.push({ id: 'crown', title: ['The Crown', 'Корона'],
     detail: ['all four club titles', 'все четыре титула клубов'] });
 
-  // Rivalries: at each club, the one you lead most clearly, and any long one you finally cracked.
-  const rivals = state.world?.rivals ?? {};
-  FRONTIERS.forEach((frontier, i) => {
-    const here = [...frontier.ordinaryRivals, frontier.champion].map(p => [p.name, rivals[p.name]] as const)
-      .filter((x): x is readonly [string, { played: number; won: number }] => Boolean(x[1]));
-    const led = here.filter(([, r]) => r.played >= 3 && r.won * 2 > r.played)
-      .sort((a, b) => (b[1].won * 2 - b[1].played) - (a[1].won * 2 - a[1].played) || b[1].played - a[1].played)[0];
-    if (led) {
-      const [name, r] = led;
-      list.push({ id: `lead-${name}`, title: [`Rivalry led: ${name}`, `Соперничество за вами: ${name}`],
-        detail: [`${r.won}–${r.played - r.won} in recorded sets · ${club(i)[0]}`, `${r.won}–${r.played - r.won} в записанных сетах · ${club(i)[1]}`] });
+  // A first recorded win remains true after any later defeat. The aggregate
+  // rivalry ledger cannot say whether the win came before or after losses;
+  // CareerStory shows current standings, and the existing latest receipt
+  // tells a real breakthrough only when its chronology is supported.
+  FRONTIERS.forEach((frontier,i) => {
+    if (i > state.cleared) return;
+    for (const pair of frontier.ordinaryRivals) {
+      const r=recordedSets(state,pair.name);
+      if (!r?.won) continue;
+      list.push({id:`rival-win-${pair.name}`,title:[`First recorded win over ${pair.name}`,`Первая учтённая победа над ${pair.name}`],
+        detail:[`${r.won}–${r.lost} in recorded sets · ${club(i)[0]}`,`${r.won}–${r.lost} в учтённых сетах · ${club(i)[1]}`]});
     }
-    for (const [name, r] of here) if (r.won >= 1 && r.played - r.won >= 5 && r.won * 2 <= r.played)
-      list.push({ id: `crack-${name}`, title: [`Broke through against ${name}`, `Пробились против ${name}`],
-        detail: [`${r.won} won in ${r.played} sets against them`, `побед: ${r.won} из ${r.played} сетов против них`] });
   });
 
   // Partnerships that grew beyond a new duo, with the sets behind them.

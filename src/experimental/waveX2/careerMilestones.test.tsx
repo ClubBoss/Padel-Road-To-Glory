@@ -65,14 +65,39 @@ describe('career path and milestones', () => {
     expect(next.thousand.stages.map(s => s.status)).toEqual(['done', 'done', 'done', 'current']);
   });
 
-  it('names rivalries led and long rivalries cracked from recorded sets only', () => {
+  it('recognizes only immutable first recorded wins; cumulative losses do not prove breakthrough order', () => {
     const { state, inc } = STAGES.intermediate;
-    const rivals = { [FRONTIERS[0]!.champion.name]: { played: 13, won: 1 }, [FRONTIERS[0]!.ordinaryRivals[0]!.name]: { played: 6, won: 4 },
-      [FRONTIERS[0]!.ordinaryRivals[1]!.name]: { played: 2, won: 2 } };
-    const list = careerMilestones({ ...state, world: { ...state.world!, rivals } }, rpgAt(10), inc);
-    expect(list.find(m => m.id === `crack-${FRONTIERS[0]!.champion.name}`)?.detail?.[0]).toBe('1 won in 13 sets against them');
-    expect(list.find(m => m.id === `lead-${FRONTIERS[0]!.ordinaryRivals[0]!.name}`)?.detail?.[0]).toBe(`4–2 in recorded sets · Municipal Club`);
-    expect(list.some(m => m.id === `lead-${FRONTIERS[0]!.ordinaryRivals[1]!.name}`)).toBe(false);
+    const [a,b]=FRONTIERS[0]!.ordinaryRivals.map(r=>r.name);
+    const champion=FRONTIERS[0]!.champion.name;
+    const withRivals=(rivals:NonNullable<DeltaState['world']>['rivals'])=>({...state,world:{...state.world!,rivals}});
+    const before=withRivals({[a!]:{played:6,won:4},[b!]:{played:13,won:1},[champion]:{played:1,won:1}});
+    const after=withRivals({[a!]:{played:14,won:4},[b!]:{played:18,won:10},[champion]:{played:1,won:1}});
+    const invalid=withRivals({[a!]:{played:1,won:2},[b!]:{played:3,won:0}});
+    const earned=(s:DeltaState)=>careerMilestones(s,rpgAt(10),inc).filter(m=>m.id.startsWith('rival-win-'));
+    expect(earned(before).map(m=>m.id)).toEqual([`rival-win-${a}`,`rival-win-${b}`]);
+    expect(earned(after).map(m=>m.id)).toEqual(earned(before).map(m=>m.id));
+    expect(earned(before)[1]?.title[0]).toBe(`First recorded win over ${b}`);
+    expect(earned(before)[1]?.detail?.[0]).toBe('1–12 in recorded sets · Municipal Club');
+    expect(earned(invalid)).toEqual([]);
+    expect(careerMilestones(before,rpgAt(10),inc).some(m=>m.id.startsWith('lead-')||m.id.startsWith('crack-'))).toBe(false);
+  });
+
+  it('does not announce migrated rivalry IDs or recurring standings as new irreversible milestones', () => {
+    const {state,inc,rpg}=STAGES.intermediate;
+    const [a,b]=FRONTIERS[0]!.ordinaryRivals.map(r=>r.name);
+    const withRivals=(played:number,won:number,wins:number,otherWins=0)=>({...state,wins,matchSeq:state.matchSeq+played,
+      world:{...state.world!,rivals:{[a!]:{played,won},[b!]:{played:otherWins,won:otherWins}}}});
+    const lead=withRivals(6,4,12), trail=withRivals(12,4,12), regains=withRivals(14,9,17);
+    const snap=(s:DeltaState)=>returnSnapshot('same',0,s,rpg,inc);
+    const legacy={...snap(lead),milestones:snap(lead).milestones!.filter(id=>!id.startsWith('rival-win-')).concat(`lead-${a}`)};
+    expect(returnLines(legacy,snap(lead),milestoneTitles(lead,rpg,inc)).some(l=>l.id==='milestones')).toBe(false);
+    expect(returnLines(snap(trail),snap(regains),milestoneTitles(regains,rpg,inc)).some(l=>l.id==='milestones')).toBe(false);
+    const newOpponent=withRivals(14,9,18,1);
+    expect(returnLines(snap(regains),snap(newOpponent),milestoneTitles(newOpponent,rpg,inc))[0]?.en).toBe(`New milestone: First recorded win over ${b}`);
+    expect(returnLines(legacy,snap(newOpponent),milestoneTitles(newOpponent,rpg,inc)).some(l=>l.id==='milestones')).toBe(false);
+    const down=returnSnapshot('same',0,state,rpgAt(4),inc), up=returnSnapshot('same',1,state,rpgAt(20),inc);
+    expect(returnLines(up,down,milestoneTitles(state,rpgAt(4),inc)).some(l=>l.id==='rank')).toBe(false);
+    expect(returnLines(down,up,milestoneTitles(state,rpgAt(20),inc)).find(l=>l.id==='rank')?.en).toMatch(/^Athlete rank now:/);
   });
 
   it('leads the return summary with a new milestone, but never for older snapshots', () => {

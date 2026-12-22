@@ -69,7 +69,16 @@ export function returnLines(prev: ReturnSnapshot, now: ReturnSnapshot, titles?: 
   // A milestone earned since then leads: it is the career moment, the counters below are its detail.
   if (prev.milestones && now.milestones && titles) {
     const before = new Set(prev.milestones);
-    const fresh = now.milestones.filter(id => !before.has(id) && titles.has(id) && !id.startsWith('rank-') && !id.startsWith('home-'));
+    // Only stable earned facts qualify. A current ranking, partnership
+    // rank or lead may change and reappear; legacy lead/crack IDs were not
+    // chronological evidence. Old snapshots never tracked rival-win IDs, so
+    // don't report retroactive novelty on their first return.
+    const comparableRivals = prev.wins === 0 || prev.milestones.some(id => id.startsWith('rival-win-'));
+    const newlyEarned = (id: string) => id.startsWith('rival-win-')
+      ? comparableRivals && now.wins > prev.wins
+      : /^(title-|sweep-|medal-|mastery-|tour-|elite-|gear-)/.test(id) ||
+        ['first-win','crown','defence','legend'].includes(id);
+    const fresh = now.milestones.filter(id => !before.has(id) && titles.has(id) && newlyEarned(id));
     if (fresh.length) {
       const named = fresh.slice(0, 2).map(id => titles.get(id)!);
       const more = fresh.length - named.length;
@@ -81,10 +90,11 @@ export function returnLines(prev: ReturnSnapshot, now: ReturnSnapshot, titles?: 
   if (now.cleared > prev.cleared) lines.push({ id: 'titles', en: `+${now.cleared - prev.cleared} club title${now.cleared - prev.cleared === 1 ? '' : 's'}`,
     ru: `+${now.cleared - prev.cleared} титул клуба` });
   if (now.medals > prev.medals) lines.push({ id: 'medals', en: `+${now.medals - prev.medals} Arena medal${now.medals - prev.medals === 1 ? '' : 's'}`, ru: `+${now.medals - prev.medals} медаль Арены` });
-  if (sets > 0) lines.push({ id: 'sets', en: `${sets} set${sets === 1 ? '' : 's'} played, ${wins} won`, ru: `Сыграно сетов: ${sets}, побед: ${wins}` });
+  if (sets > 0 && wins >= 0 && wins <= sets) lines.push({ id: 'sets', en: `${sets} set${sets === 1 ? '' : 's'} played, ${wins} won`, ru: `Сыграно сетов: ${sets}, побед: ${wins}` });
   const rankOf = (level: number) => [...ATHLETE_RANKS].reverse().find(rank => rank.level <= level);
   const newRank = rankOf(now.level);
-  if (newRank && newRank !== rankOf(prev.level)) lines.push({ id: 'rank', en: `New rank: ${newRank.name[0]}`, ru: `Новый ранг: ${newRank.name[1]}` });
+  if (now.level > prev.level && now.xp > prev.xp && newRank && newRank !== rankOf(prev.level))
+    lines.push({ id: 'rank', en: `Athlete rank now: ${newRank.name[0]}`, ru: `Текущий ранг атлета: ${newRank.name[1]}` });
   if (now.level > prev.level) lines.push({ id: 'level', en: `Athlete level ${prev.level} → ${now.level}`, ru: `Уровень атлета ${prev.level} → ${now.level}` });
   if (now.points > prev.points) lines.push({ id: 'points', en: `+${now.points - prev.points} development point${now.points - prev.points === 1 ? '' : 's'}`, ru: `+${now.points - prev.points} очко развития` });
   AXES.forEach((axis, i) => {

@@ -121,7 +121,7 @@ describe('return summary (presentation memory only)', () => {
     const before = returnSnapshot('1', 0, d, rpg, inc(d));
     const after = returnSnapshot('1', 1, { ...d, matchSeq: d.matchSeq + 3, wins: d.wins + 2, cleared: d.cleared + 1 }, longRpg(180), { ...inc(d), fans: inc(d).fans + 40 });
     expect(returnLines(before, after).map(line => line.en)).toEqual([
-      '+1 club title', '3 sets played, 2 won', 'New rank: Club regular', 'Athlete level 7 → 9', '+1 development point', '+40 fans',
+      '+1 club title', '3 sets played, 2 won', 'Athlete rank now: Club regular', 'Athlete level 7 → 9', '+1 development point', '+40 fans',
     ]);
     const store = memory();
     store.setItem(returnSnapshotKey('1'), JSON.stringify({ ...before, fans: -1 }));
