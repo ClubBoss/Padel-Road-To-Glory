@@ -1675,6 +1675,23 @@ export function WaveX2CareerView({
   }
   const explicitCrownLiveSetup = postCrownLive && matchdayIntent?.postCrownOrdinaryLive === true &&
     (choice?.kind === 'ordinary' || (preparedIntent === matchdayIntent && preparation?.development === 'live'));
+  // Leaving an explicitly editable Live setup to check an earned build is
+  // an intentional return target. Retain only the current navigation choice;
+  // gear, partner and techniques continue to be read from the authoritative
+  // career, and no match is prepared until the player actually plays.
+  function retainOrdinaryReviewPreparation(target: PreparationTarget) {
+    if (!unifiedLife) return true; // Historical profile behavior stays unchanged.
+    if (!preparationNamespace || !reviewRouteAvailable() || matchdayKitWrite.current || quickBusy.current ||
+        openArena || crownSeries?.book?.active || state.trialPartner || state.sportResearch) return false;
+    const current = editableOrdinaryLivePreparation(state,matchdayIntent,plan,
+      courtSideEnabled ? courtSide : undefined,explicitCrownLiveSetup);
+    if (!sameOrdinaryLivePreparation(target,current)) return false;
+    rememberPreparation(target);
+    // Commit only the existing local navigation hint for a cold app return.
+    mirrorReturnCarry(preparationNamespace);
+    setChoice(undefined);
+    return true;
+  }
   const ordinaryTechniqueSetup = convergence && careerEvolution && staminaCareer && integratedRpg && talent3 &&
     clubhouseV2 && developmentPreparationEnabled && (trainingMode === 'live' || explicitCrownLiveSetup) && reviewRouteAvailable() &&
     !openArena && !matchdayKitSaving && !crownSeries?.book?.active
@@ -1682,6 +1699,7 @@ export function WaveX2CareerView({
         explicitCrownLiveSetup)
     : undefined;
   const reviewMatchdayTechniques = ordinaryTechniqueSetup && !quickBusy.current ? (keyboard: boolean) => {
+    if (!retainOrdinaryReviewPreparation(ordinaryTechniqueSetup)) return;
     setTechniqueDetour(ordinaryTechniqueSetup);
     goFromControl('athlete', keyboard, 'talents');
   } : undefined;
@@ -1770,7 +1788,8 @@ export function WaveX2CareerView({
     ? editableOrdinaryLivePreparation(state,matchdayIntent,plan,courtSideEnabled ? courtSide : undefined,explicitCrownLiveSetup)
     : undefined;
   const reviewLivePartner = partnerReviewTarget && !quickBusy.current ? (keyboard: boolean) => {
-    // Remember only the navigation return. Do not alter partner or preparation selection.
+    if (!retainOrdinaryReviewPreparation(partnerReviewTarget)) return;
+    // Remember only the navigation return. Do not alter the selected partner.
     partnerDetour.current = partnerReviewTarget;
     goFromControl('athlete', keyboard, 'partner');
   } : undefined;

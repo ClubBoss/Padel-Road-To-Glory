@@ -8,6 +8,17 @@ import { readFileSync } from 'node:fs';
 import { ReturnCarryNotice } from './ReturnCarryNotice';
 import { NextSetLedger, nextSetLedger } from './NextSetLedger';
 
+import { writePreparationTarget, preparationChoice, sameOrdinaryLivePreparation, editableOrdinaryLivePreparation } from './rematchPreparation';
+import { ordinaryTechniquePreparation } from './ordinaryTechniqueReview';
+import { matchIntent } from './waveX2Model';
+import { createArchiveCareer } from '../v10g/sportFirst';
+import { freshRpg } from '../../lib/legacies/progression';
+import { decodeCandidate, CANDIDATE_SLOT } from '../liveSettlement/candidateSave';
+import { CandidateCareer, type CandidateSnapshot } from '../liveSettlement/candidateCareer';
+import { MemoryAuthority } from '../liveSettlement/authority';
+import { incExtension } from '../incrementalV02/extension';
+import { equipArchiveModel } from '../bplus/archive';
+import { preparedLiveSetup } from '../liveSettlement/deltaAdapter';
 class Mem implements Storage {
   private m = new Map<string, string>();
   get length() { return this.m.size; }
@@ -70,6 +81,79 @@ describe('return carry (navigation hints survive closing the app)', () => {
     expect(stale).toContain('с тех пор уже сыгран сет');
     expect(stale).toContain('Ничего не запущено, не потрачено и не надето');
   });
+});
+
+it('carries the exact selected ordinary setup when leaving Matchday for techniques or partner review', () => {
+  // Existing authorized detours: this is navigation-only, with the already
+  // validated target; no newly earned or frozen sporting claim.
+  const host=readFileSync(new URL('./WaveX2CareerView.tsx',import.meta.url),'utf8');
+  expect(host).toMatch(/const reviewMatchdayTechniques =[\s\S]*?retainOrdinaryReviewPreparation\(ordinaryTechniqueSetup\)[\s\S]*?setTechniqueDetour\(ordinaryTechniqueSetup\)/);
+  expect(host).toMatch(/const reviewLivePartner =[\s\S]*?retainOrdinaryReviewPreparation\(partnerReviewTarget\)[\s\S]*?partnerDetour.current = partnerReviewTarget/);
+  expect(host).toMatch(/function retainOrdinaryReviewPreparation[\s\S]*?rememberPreparation\(target\)[\s\S]*?mirrorReturnCarry\(preparationNamespace\)[\s\S]*?setChoice\(undefined\)/);
+  const original=createArchiveCareer(1796800400000,'sport-stable');
+  const intent=matchIntent(original,{kind:'ordinary',name:'Mia & Leo'});
+  const rpg={...freshRpg(),sets:1,learnedAngle:true,activeAngle:true,ranks:{power:0,agility:0,control:1,endurance:0}};
+  const selected=ordinaryTechniquePreparation(original,rpg,intent,'patient_defense','right')!;
+  const partner=editableOrdinaryLivePreparation(original,intent,'patient_defense','right')!;
+  expect(sameOrdinaryLivePreparation(selected,partner)).toBe(true);
+  const bytes=JSON.stringify(original);
+  const tab=new Mem(),durable=new Mem();
+  writePreparationTarget(NS,selected,tab);
+  mirrorReturnCarry(NS,tab,durable);
+  const returned=restoreReturnCarry(NS,new Mem(),durable);
+  expect(returned).toEqual(selected);
+  expect(preparationChoice(original,returned,true)).toEqual({kind:'ordinary',name:'Mia & Leo'});
+  expect(preparationChoice({...original,matchSeq:original.matchSeq+1},returned,true)).toBeUndefined();
+  expect(JSON.stringify(original)).toBe(bytes);
+});
+
+const nativeEvidence=process.env.PADEL_C11_NATIVE_EVIDENCE_ROOT;
+it.skipIf(!nativeEvidence)('reopens an authenticated progressed ordinary build with the real changed kit and technique, never a grant', async () => {
+  const file=nativeEvidence+'/unified-closed-alpha-0c6a0d6e.JwgiXC/after-final.json';
+  const bytes=readFileSync(file,'utf8');
+  const fixture=JSON.parse(bytes) as {row:{payload:string}};
+  const save=decodeCandidate(fixture.row.payload,true,true,false,true,true,true,true,false,true,3,false)!;
+  expect(save.delta.matchSeq).toBe(30);
+  expect(save.rpg?.activeAngle).toBe(true);
+  const authority=new MemoryAuthority();
+  let snapshot:CandidateSnapshot={save,row:await authority.adopt(CANDIDATE_SLOT,fixture.row.payload)};
+  const career=new CandidateCareer(authority,true,true,incExtension('phase2-200',2),true,false,{
+    integratedRpgV1:true,integratedDepthPilot:true,staminaCareer:true,crownMastery:true,
+    equipmentMastery:true,outfitStyles:true,outfitPacing:true,techniqueMastery:true,athleteDevelopment:3,
+  });
+  const original=save.delta;
+  const selected=ordinaryTechniquePreparation(original,save.rpg!,matchIntent(original,{kind:'ordinary',name:'Lina & Hugo'}),'patient_defense','right')!;
+  const tab=new Mem(),durable=new Mem();
+  writePreparationTarget(NS,selected,tab);
+  mirrorReturnCarry(NS,tab,durable);
+  expect((await authority.read(CANDIDATE_SLOT))?.payload).toBe(fixture.row.payload);
+  const toggle=await career.writeSnapshot(snapshot,{type:'toggle-technique-v1',id:'soft_angle'});
+  expect(toggle.status).toBe('applied');
+  if(toggle.status!=='applied')throw Error(toggle.status);
+  expect(toggle.snapshot.save.rpg?.activeAngle).toBe(false);
+  const restore=await career.writeSnapshot(toggle.snapshot,{type:'toggle-technique-v1',id:'soft_angle'});
+  if(restore.status!=='applied')throw Error(restore.status);
+  const gear=await career.writeSnapshot(restore.snapshot,{type:'develop',change:s=>equipArchiveModel(s,'1:racket:common',s.archive!.revision)});
+  if(gear.status!=='applied')throw Error(gear.status);
+  snapshot=gear.snapshot;
+  const persisted=decodeCandidate(snapshot.row.payload,true,true,false,true,true,true,true,false,true,3,false)!;
+  const carried=restoreReturnCarry(NS,new Mem(),durable)!;
+  expect(preparationChoice(persisted.delta,carried,true)).toEqual({kind:'ordinary',name:'Lina & Hugo'});
+  expect(persisted.delta.matchSeq).toBe(original.matchSeq);
+  expect(persisted.delta.archive?.cases).toEqual(original.archive?.cases);
+  expect(persisted.delta.archive?.ppHalf).toBe(original.archive?.ppHalf);
+  expect(persisted.delta.athlete.selectedPartnerId).toBe(original.athlete.selectedPartnerId);
+  expect(persisted.delta.draft).toBeNull();
+  expect(persisted.reservation).toBeNull();
+  const launched=await career.writeSnapshot({...snapshot,save:persisted},{type:'prepare',args:[false,carried.plan!,undefined,false,carried.rival],courtSideV1:carried.side});
+  if(launched.status!=='applied')throw Error(launched.status);
+  const frozen=preparedLiveSetup(launched.snapshot.save.delta,launched.snapshot.save.rpg)!;
+  expect(frozen).toMatchObject({rivalName:'Lina & Hugo',courtSideV1:'right',styles:{near:'defensive'},
+    unifiedAlphaV1:1,techniqueLoadoutV1:{active:[{id:'soft_angle',tier:1}]}});
+  expect(frozen.unifiedKitV1).toContainEqual({id:'1:racket:common',level:1});
+  expect(frozen.unifiedKitV1).toContainEqual({id:'1:shoes:common',level:2});
+  expect(frozen.unifiedKitV1?.length).toBe(6);
+  expect(readFileSync(file,'utf8')).toBe(bytes);
 });
 
 describe('committed home-drill return', () => {
