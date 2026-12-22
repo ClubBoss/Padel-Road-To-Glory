@@ -1,3 +1,4 @@
+import { primeProjection } from '../longTerm/athletePrime';
 import { TECHNIQUE_PROFILE_V1, TECHNIQUE_IDS_V1, techniqueTierV1, type TechniqueLoadoutV1 } from '../athleteMastery9/techniqueRegistryV1';
 import { ARCHIVE_SLOTS, archiveModel, type ArchiveLoadout, type ArchiveProgress } from '../bplus/archive';
 import { alphaOutfitBonus } from '../bplus/alphaOutfits';
@@ -50,7 +51,7 @@ export function outfitStyleLiveBonus(archive: ArchiveProgress | undefined, equip
     ? alphaOutfitBonus({owned:archive.owned,equipped}) : {agility:0,control:0};
 }
 
-export function preparedLiveSetup(s: DeltaState, rpg?: RpgState):SportingSetup|null {
+function basePreparedLiveSetup(s: DeltaState, rpg?: RpgState):SportingSetup|null {
   const draft = s.draft;
   if (!draft?.selected || !s.development || s.archive?.mode !== 'sport-stable' ||
       (s.cleared >= FRONTIERS.length && !isPostCrownOrdinaryLiveDraft(s)) || draft.arenaEvent || s.tour?.active) return null;
@@ -120,6 +121,17 @@ export function preparedLiveSetup(s: DeltaState, rpg?: RpgState):SportingSetup|n
   const axis = (key:keyof typeof offset) => (Math.round(hero.effective[key]*100)+offset[key])/100;
   return {...projected,racketVariantV1:model,
     athletes:[{...hero,effective:{power:axis('power'),agility:axis('agility'),control:axis('control')}}, ...others]};
+}
+
+export function preparedLiveSetup(s: DeltaState,rpg?: RpgState): SportingSetup|null {
+  const setup=basePreparedLiveSetup(s,rpg);
+  if(!s.draft?.primeSportV1)return setup;
+  if(!setup||!rpg||setup.premiumJourneyV1!==3||setup.a633CareerV1!==2||setup.unifiedAlphaV1!==1)return null;
+  const form=primeProjection(rpg,s.athlete.axes).form;
+  const [hero,...others]=setup.athletes;
+  const add=(axis:keyof typeof form)=>Math.round((hero.effective[axis]+form[axis])*1000)/1000;
+  const next:SportingSetup={...setup,primeSportV1:1,primeFormV1:form,athletes:[{...hero,effective:{power:add('power'),agility:add('agility'),control:add('control')}},...others]};
+  return validStaminaCareerSetup(next,CONVERGENCE_SCALE)?next:null;
 }
 
 export function boundLiveSetup(s: DeltaState, record: LiveMatchRecord, rpg?: RpgState) {

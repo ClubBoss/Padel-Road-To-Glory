@@ -60,6 +60,9 @@ import { hasEconomyPilotMark } from "../economyPilot/profileMarker";
 export interface SportingSetup {
   readonly clubRevisitV1?:ClubRevisitV1;
   readonly premiumJourneyV1?:1|2|3;
+  /** Frozen, earned XP form; versioned separately from existing athlete rank contract. */
+  readonly primeSportV1?:1;
+  readonly primeFormV1?:Readonly<PrimaryAxes>;
   readonly economyPilotV1?: 1;
   readonly equipmentJourneyV1?:1;
   readonly premiumMasteryJourneyV1?:1;
@@ -189,6 +192,7 @@ export function validTechniqueCareerSetup(setup: SportingSetup, scale: ScaleId):
 export const validStaminaCareerSetup = (setup: SportingSetup, scale: ScaleId): boolean =>
   (!hasPremiumJourneyMark(setup)||Boolean(setup.economyPilotV1===1&&(setup.premiumJourneyV1===1&&hasClubRevisitMark(setup)&&!hasA633CareerMark(setup)||(setup.premiumJourneyV1===2||setup.premiumJourneyV1===3)&&setup.a633CareerV1===2&&setup.unifiedAlphaV1===1&&hasTechniqueLoadoutV1(setup)))) &&
   (!hasClubRevisitMark(setup)||Boolean(setup.unifiedAlphaV1===1&&setup.staminaCareerV1===1&&(!hasA633CareerMark(setup)||(setup.premiumJourneyV1===2||setup.premiumJourneyV1===3)&&setup.a633CareerV1===2)&&(!hasEconomyPilotMark(setup)||setup.premiumJourneyV1===1||setup.premiumJourneyV1===2||setup.premiumJourneyV1===3)&&!hasFlatDrivePilotMark(setup)&&hasTechniqueLoadoutV1(setup)&&[...setup.athletes.slice(2)].every(a=>validClubRevisitAxes(setup,a.permanent)&&validClubRevisitAxes(setup,a.effective)))) &&
+  (Object.hasOwn(setup,'primeSportV1') ? setup.primeSportV1===1&&setup.premiumJourneyV1===3&&setup.a633CareerV1===2&&setup.unifiedAlphaV1===1&&Boolean(setup.primeFormV1&&Object.keys(setup.primeFormV1).length===3&&(['power','agility','control'] as const).every(a=>Number.isFinite(setup.primeFormV1![a])&&setup.primeFormV1![a]>=0&&setup.primeFormV1![a]<=2&&Math.abs(Math.round(setup.primeFormV1![a]*1000)-setup.primeFormV1![a]*1000)<1e-8)) : !Object.hasOwn(setup,'primeFormV1')) &&
   validTechniqueCareerSetup(setup, scale) &&
   validFlatDrivePilotSetup(setup, scale) &&
   (!hasA633CareerMark(setup) || ((setup.a633CareerV1 === 1 || setup.a633CareerV1 === 2 && setup.unifiedAlphaV1===1 && (!Object.hasOwn(setup,'economyPilotV1')||setup.premiumJourneyV1===2||setup.premiumJourneyV1===3) && hasTechniqueLoadoutV1(setup)) && setup.staminaCareerV1 === 1)) &&

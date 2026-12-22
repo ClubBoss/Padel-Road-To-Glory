@@ -1,0 +1,50 @@
+import {it,expect} from 'vitest';
+import {readFileSync} from 'node:fs';
+import {MemoryAuthority} from '../liveSettlement/authority';
+import {CANDIDATE_SLOT} from '../liveSettlement/candidateSave';
+import {CandidateCareer} from '../liveSettlement/candidateCareer';
+import {incExtension} from '../incrementalV02/extension';
+import {preparedLiveSetup} from '../liveSettlement/deltaAdapter';
+import {CONVERGENCE_SCALE,setupBuilds,executionForSetup,type SportingSetup} from '../livePractice/sportingSetup';
+import {PracticePoint, type PracticeEvent, replayPoint} from '../livePractice/simulation';
+import {fullStamina} from '../livePractice/unifiedStamina';
+import {primeLevel,primeThreshold} from '../longTerm/athletePrime';
+it.skipIf(!process.env.PADEL_PRIME_CARRIER)('existing earned 301 set carrier: compare same incoming legal contact and movement',async()=>{
+ const base={integratedRpgV1:true,integratedDepthPilot:true,staminaCareer:true,crownMastery:true,equipmentMastery:true,outfitStyles:true,outfitPacing:true,techniqueMastery:true,athleteDevelopment:3 as const,clubRevisit:true,economyPilot:true,incremental3:true,a633Career:2 as const,premiumJourney:3 as const,controlJourney:true,visionLongTerm:true};
+ const a=new MemoryAuthority(),g=new CandidateCareer(a,true,true,incExtension('phase2-200',2,'rpg3'),true,false,base);
+ const raw=JSON.parse(readFileSync(process.env.PADEL_PRIME_CARRIER!,'utf8')).row.payload;
+ await a.adopt(CANDIDATE_SLOT,raw);
+ const earned=await g.open(1796800400000);
+ const rpg=earned.save.rpg!;
+ expect(primeLevel(rpg)).toBeGreaterThan(0);
+ expect(await g.write(earned,{type:'prepare',args:[false,'balanced',undefined,false,'Mia & Leo'],postCrownLive:true,revisitClub:0})).toBe('applied');
+ const reserved=await g.open(1796800400000),control=preparedLiveSetup(reserved.save.delta,reserved.save.rpg)!;
+ const prime=preparedLiveSetup({...reserved.save.delta,draft:{...reserved.save.delta.draft!,primeSportV1:1}},reserved.save.rpg)!;
+ const shot=(setup:SportingSetup,feed:'reach'|'prep_attack',manual:boolean)=>{
+   const p=new PracticePoint(feed,16,setup.styles,setupBuilds(setup,CONVERGENCE_SCALE),'near',undefined,executionForSetup(setup,CONVERGENCE_SCALE),undefined,setup.opponentPolicyV1,fullStamina());
+   while(!p.result&&p.tick<450&&!p.events.some(e=>e.kind==='stroke'&&e.actor==='alex')){
+      const t=p.tick+1,held=manual&&feed==='prep_attack'&&(t>=84&&t<99||t>=103&&t<=124);
+      const move=manual&&feed==='reach'&&t>=72&&t<=96?{x:-1,z:0}:null;
+      p.step(move,held?{x:-.35,y:-.7}:null,{held});
+   }
+   const own=p.events.find((e):e is Extract<PracticeEvent,{kind:'stroke'}>=>e.kind==='stroke'&&e.actor==='alex')!;
+   expect(own).toBeDefined();
+   const travel=p.athletes[0]!.travel;
+   while(!p.result&&p.tick<2400)p.step(null);
+   expect(p.result).toBeDefined();expect(replayPoint(p.replayData()).events).toEqual(p.events);
+   return {speed:own.speed,stretch:own.stretch,travel,preparation:own.preparation};
+ };
+ const results={autoControl:shot(control,'prep_attack',false),autoPrime:shot(prime,'prep_attack',false),manualControl:shot(control,'reach',true),manualPrime:shot(prime,'reach',true)};
+ expect(earned.save.delta.matchSeq).toBe(301); expect(rpg.xp).toBe(3428); expect(primeLevel(rpg)).toBe(2);
+ expect(prime.primeFormV1).toEqual({power:.097,agility:.078,control:.097});
+ const modeled=preparedLiveSetup({...reserved.save.delta,draft:{...reserved.save.delta.draft!,primeSportV1:1}},{...reserved.save.rpg!,xp:primeThreshold(47)})!;
+ const lateAuto=shot(modeled,'prep_attack',false),lateManual=shot(modeled,'reach',true);
+ expect(modeled.primeFormV1).toEqual({power:1.375,agility:1.212,control:1.375});
+ expect(lateAuto.speed).toBeGreaterThan(results.autoControl.speed);
+ expect(lateAuto.speed/results.autoControl.speed).toBeLessThan(1.005);
+ expect(lateManual.travel/results.manualControl.travel).toBeLessThan(1.001);
+ expect(prime.progression).toEqual(control.progression);
+ expect(prime.athletes[0].permanent).toEqual(control.athletes[0].permanent);
+ expect(results.autoPrime.speed).toBeGreaterThan(results.autoControl.speed);
+ expect(results.manualPrime.travel).toBeGreaterThan(results.manualControl.travel);
+});
