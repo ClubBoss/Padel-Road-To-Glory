@@ -643,6 +643,7 @@ export function LivingResult({
     earned?.kind === 'earned' && earned.milestone === 'milestone:first-win' && earned.draws.some(draw => !draw.duplicate));
   const firstUnifiedPayoff = Boolean(prioritizeFirstWinGear && exactSource && !problemText && athleteRpg?.athleteDevelopmentV1===3);
   const firstGearId = firstUnifiedPayoff ? earned?.draws.find(draw=>!draw.duplicate)?.id : undefined;
+  const showPayoffBeforeReview = Boolean(exactSource && playedSetup?.unifiedAlphaV1===1 && !reward.champion && !reward.arenaEvent);
   const courtReview = <>
     {firstGlassPractice && inspectFinal && playedVenue?.index===0 && state.matchSeq===1 &&
       <FirstGlassPractice key={inspectFinal.matchId} next={firstGlassPractice} t={t} ru={ru} />}
@@ -896,7 +897,7 @@ export function LivingResult({
               {t(`Follow-up played vs ${lateJourneyOutcome.rival} with ${PLAN_LABELS.en[lateJourneyOutcome.opening]}. Review the rallies before adapting again.`,
                 `Сет против ${lateJourneyOutcome.rival} сыгран с планом «${PLAN_LABELS.ru[lateJourneyOutcome.opening]}». Перед новым выбором разберите розыгрыши.`)}
             </p>}
-            {!firstGearId && courtReview}
+            {!firstGearId && !showPayoffBeforeReview && courtReview}
           </Scorecard>
 
           {firstTitleDuplicate && titleObjective && <div className="living-result-title-progress" data-testid="result-first-title-next">
@@ -1005,12 +1006,12 @@ export function LivingResult({
             </ChestRevealStage>
             {prioritizeFirstWinGear && caseSourceNote}
           </div>}
-          {firstGearId && courtReview}
           {prioritizeFirstWinGear && preparationNote}
           {prioritizeFirstWinGear && titleProgressCard}
           {problemText && <p role="alert" className="living-result-note">{problemText}</p>}
           {equipFailed && <p role="alert" className="living-result-note">{t('Could not equip. Try again or keep playing.', 'Не удалось надеть. Повторите или продолжите игру.')}</p>}
           {newPoint && <p className="living-result-note" data-testid="result-new-point">{t('New development point earned', 'Заработано очко развития')}</p>}
+          {(firstGearId || showPayoffBeforeReview) && courtReview}
           {crownCupAvailable && !recapNext && <p className="living-result-note" data-testid="result-crown-cup">
             {t('Legacies Cup is available in Career.', 'Кубок наследия доступен в карьере.')}
           </p>}
