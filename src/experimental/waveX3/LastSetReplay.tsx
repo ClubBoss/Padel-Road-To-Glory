@@ -59,7 +59,8 @@ export function reviewOrdinarySet(live: LiveMatchRecord, t: T) {
 
 export function reviewClubLiveSet(live: LiveMatchRecord, t: T, lateTactical = false) {
   if (!canReviewOrdinaryLivePoint(live, true) && !canReviewTitleFinalLivePoint(live, true)) return;
-  const inspect = lateTactical && canReviewOrdinaryLivePoint(live, true) ? reviewLiveRecord(live) : undefined;
+  const equippedReview=live.setup.unifiedAlphaV1===1 && Array.isArray(live.setup.techniqueLoadoutV1?.active) && live.setup.techniqueLoadoutV1.active.length>0;
+  const inspect = (lateTactical||equippedReview) && canReviewOrdinaryLivePoint(live, true) ? reviewLiveRecord(live) : undefined;
   const replay = inspect ?? verifyLiveRecord(live);
   if (!replay.ok || !replay.points.length) return;
   const readout = summarizeLivePoints(replay.points);
@@ -69,8 +70,8 @@ export function reviewClubLiveSet(live: LiveMatchRecord, t: T, lateTactical = fa
     readout,
     agencyChange:live.setup.unifiedAlphaV1===1 && live.changeover ? summarizeAgencyChange(replay.points) : undefined,
     ...(inspect?.ok ? {
-      lateTactical:projectLateTacticalReview(live.setup,replay.points,live.changeover?.plan,readout),
-      contactClips:courtContactClips(replay.points, inspect.pairAt, true),
+      ...(lateTactical?{lateTactical:projectLateTacticalReview(live.setup,replay.points,live.changeover?.plan,readout)}:{}),
+      contactClips:courtContactClips(replay.points, inspect.pairAt, true,live.setup,lateTactical),
     } : {}),
   };
 }

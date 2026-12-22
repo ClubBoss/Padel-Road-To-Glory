@@ -1,3 +1,6 @@
+import { ordinaryAppliedTechnique } from '../talentV03/ordinaryTechniqueContact';
+import { isEvidencedTechniqueId, type EvidencedTechniqueId } from '../athleteMastery9/techniqueCourtFeedback';
+import type { SportingSetup } from '../livePractice/sportingSetup';
 import { appliedNetRush, appliedSoftAngle } from '../livePractice/clubhouseLiveCue';
 import type { PartnerWarmupRole } from '../livePractice/partnerWarmup';
 import type { LivePoint } from '../livePractice/liveObjectives';
@@ -5,7 +8,9 @@ import type { ReviewPairPose } from '../liveSettlement/record';
 import type { PracticeEvent } from '../livePractice/simulation';
 
 type CourtContact = Extract<PracticeEvent, { kind: 'stroke' | 'serve' | 'surface' }>;
-export type CourtContactClip = { kind:'glass'|'net'|'rush'|'angle'; point:number; steps:readonly CourtContact[]; focus:number; pairAt?: ReadonlyMap<number,ReviewPairPose> };
+type TechniqueKind = 'rush'|'angle'|'drive'|'finish'|'counter';
+const techniqueKind: Readonly<Record<EvidencedTechniqueId,TechniqueKind>> = {net_rush:'rush',soft_angle:'angle',flat_drive:'drive',overhead_finish:'finish',glass_counter:'counter'};
+export type CourtContactClip = { kind:'glass'|'net'|TechniqueKind; point:number; steps:readonly CourtContact[]; focus:number; technique?:EvidencedTechniqueId; terminal?:Pick<Extract<PracticeEvent,{kind:'point'}>,'winner'|'reason'>; pairAt?: ReadonlyMap<number,ReviewPairPose> };
 
 /** Complement the actor on an actual near-side return, not a serve or a rival shot. */
 export function complementaryPracticeRole(step: CourtContact): PartnerWarmupRole | undefined {
@@ -19,41 +24,65 @@ function courtEvents(events:readonly PracticeEvent[]): CourtContact[] {
     Number.isFinite(event.x) && Number.isFinite(event.z));
 }
 
-/** An executed technique is not itself a playable sequence. Show the exact
- * contact only when its next sporting event is a far bounce or a rival return. */
-function earnedTechniqueClips(points:readonly Pick<LivePoint,'events'>[]):CourtContactClip[] {
-  const found:Partial<Record<'rush'|'angle',CourtContactClip>>={};
-  for (let i=0;i<points.length && (!found.rush || !found.angle);i++) {
+/** From verified replay only. Versioned techniques must appear on Alex's
+ * actual stroke and in the frozen loadout; the legacy cue path is retained
+ * for historical records without a versioned loadout. */
+export function contactTechnique(event:PracticeEvent,setup?:SportingSetup):{kind:TechniqueKind;id:EvidencedTechniqueId;versioned:boolean}|undefined {
+  if(event.kind!=='stroke'||event.actor!=='alex'||!Number.isFinite(event.incoming)||event.incoming<=0||event.requested)return;
+  if(setup?.techniqueLoadoutV1 || event.technique!==undefined) {
+    const id=ordinaryAppliedTechnique(event,setup);
+    if(isEvidencedTechniqueId(id))return {kind:techniqueKind[id],id,versioned:true};
+    return;
+  }
+  if(appliedNetRush(event))return {kind:'rush',id:'net_rush',versioned:false};
+  if(appliedSoftAngle(event))return {kind:'angle',id:'soft_angle',versioned:false};
+}
+
+/** Keep actual outgoing contacts up to the rival's reply or immediate terminal
+ * event. No interpolated path, and no result attribution from later exchanged shots. */
+function earnedTechniqueClips(points:readonly Pick<LivePoint,'events'>[],setup?:SportingSetup):CourtContactClip[] {
+  const found:Partial<Record<TechniqueKind,CourtContactClip>>={};
+  for (let i=0;i<points.length;i++) {
     const events=points[i]!.events;
-    let pending:{kind:'rush'|'angle';hit:CourtContact}|undefined;
-    for (const e of events) {
-      if (e.kind!=='stroke' && e.kind!=='serve' && e.kind!=='surface' && e.kind!=='point') continue;
-      if (pending && (e.kind==='surface' && e.surface==='floor' && e.team==='far' ||
-          e.kind==='stroke' && (e.actor==='mia'||e.actor==='leo'))) {
-        const steps=courtEvents(events), contact=steps.indexOf(pending.hit), outcome=steps.indexOf(e);
-        if (contact>=0 && outcome===contact+1) {
-          const start=Math.max(0,contact-2);
-          found[pending.kind]={kind:pending.kind,point:i+1,steps:steps.slice(start,outcome+2),focus:contact-start};
+    const steps=courtEvents(events);
+    for(let j=0;j<events.length;j++) {
+      const hit=events[j]!, applied=contactTechnique(hit,setup);
+      if(!applied || found[applied.kind])continue;
+      const contact=steps.indexOf(hit as CourtContact);
+      if(contact<0)continue;
+      const start=Math.max(0,contact-2);
+      let final=contact,terminal:CourtContactClip['terminal'];
+      for(let k=j+1;k<events.length;k++) {
+        const e=events[k]!;
+        if(e.kind==='point'){terminal={winner:e.winner,reason:e.reason};break;}
+        if(e.kind==='serve')break;
+        if(e.kind==='stroke' || e.kind==='surface') {
+          const next=steps.indexOf(e);
+          if(next<0)break;
+          final=next;
+          if(e.kind==='stroke')break;
         }
       }
-      pending=undefined;
-      if (e.kind==='stroke' && e.incoming>0) {
-        const kind=appliedNetRush(e)?'rush':appliedSoftAngle(e)?'angle':undefined;
-        if (kind && !found[kind]) pending={kind,hit:e};
-      }
-      if(found.rush && found.angle) break;
+      const first=steps[contact+1];
+      // Historical cues used only evidenced receiving/landing outcomes. The
+      // versioned event is stronger proof and can also show its actual miss.
+      const positive=first?.kind==='surface'&&first.surface==='floor'&&first.team==='far' ||
+        first?.kind==='stroke'&&(first.actor==='mia'||first.actor==='leo');
+      if(!applied.versioned&&!positive)continue;
+      if(final===contact&&!terminal)continue;
+      found[applied.kind]={kind:applied.kind,technique:applied.id,point:i+1,steps:steps.slice(start,final+1),focus:contact-start,terminal};
     }
   }
-  return [found.rush,found.angle].filter((clip):clip is CourtContactClip=>clip!==undefined);
+  return (['rush','angle','drive','finish','counter'] as const).map(kind=>found[kind]).filter((clip):clip is CourtContactClip=>clip!==undefined);
 }
 
 // Select the clips before asking for position samples, never a trajectory.
 export function courtContactClips(points: readonly Pick<LivePoint,'events'>[],
-  samplePair?: (point:number,ticks:readonly number[]) => ReadonlyMap<number,ReviewPairPose>, includeTechniques=false): CourtContactClip[] {
+  samplePair?: (point:number,ticks:readonly number[]) => ReadonlyMap<number,ReviewPairPose>, includeTechniques=false,setup?:SportingSetup,includeSituations=true): CourtContactClip[] {
   let glass: CourtContactClip | undefined;
   let net: CourtContactClip | undefined;
   let rivalNet: CourtContactClip | undefined;
-  for (let i=points.length-1; i>=0 && (!glass || !net); i--) {
+  for (let i=points.length-1; includeSituations && i>=0 && (!glass || !net); i--) {
     const hits = courtEvents(points[i]!.events);
     function clip(kind:CourtContactClip['kind'], index:number, start:number) {
       return {kind,point:i+1,steps:hits.slice(start,index+3),focus:index-start};
@@ -81,12 +110,16 @@ export function courtContactClips(points: readonly Pick<LivePoint,'events'>[],
     }
   }
   const clips = [glass,net ?? rivalNet].filter((clip):clip is CourtContactClip=>clip!==undefined);
-  if (includeTechniques) clips.push(...earnedTechniqueClips(points));
+  if (includeTechniques) clips.push(...earnedTechniqueClips(points,setup));
   if (!samplePair) return clips;
   const samples = new Map<number,ReadonlyMap<number,ReviewPairPose>>();
   // Both situations can come from the same point. Sample that point only once.
   for (const {point} of clips) if (!samples.has(point)) {
-    const ticks = [...new Set(clips.filter(clip=>clip.point===point).flatMap(clip=>clip.steps.map(step=>step.tick)))];
+    const selected=clips.filter(clip=>clip.point===point);
+    const all=[...new Set(selected.flatMap(clip=>clip.steps.map(step=>step.tick)))];
+    // reviewLiveRecord admits a maximum of twelve exact ticks per scored point.
+    // Preserve focus and outgoing response when several techniques share a point.
+    const ticks=all.length<=12?all:[...new Set([...selected.map(c=>c.steps[c.focus]!.tick),...selected.flatMap(c=>c.steps[c.focus+1]?[c.steps[c.focus+1]!.tick]:[]),...all])].slice(0,12);
     samples.set(point, samplePair(point-1,ticks));
   }
   return clips.map(clip=>({...clip,pairAt:samples.get(clip.point)}));

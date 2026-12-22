@@ -117,3 +117,17 @@ describe('verified Result court contact review', () => {
 });
 
 function junk(): PracticeEvent { return {...volley, action:'smash'}; }
+
+it('shows truthful named technique, actual contact speed and immediate reply on the replay card',()=>{
+  const setup={...stageSetup('early').setup,techniqueLoadoutV1:{profile:'ordinary-techniques-v1' as const,active:[{id:'glass_counter' as const,tier:1 as const}]}};
+  const played={...returned,actor:'alex' as const,technique:'glass_counter' as const};
+  const clips=courtContactClips([{events:[played,{...floor,team:'far',tick:10},volley]}],undefined,true,setup,false);
+  const html=renderToStaticMarkup(createElement(CourtContactReview,{setup,clips,t:(en:string)=>en}));
+  expect(html).toContain('court-clip-counter');
+  expect(html).toContain('data-technique="glass_counter"');
+  expect(html).toContain('Counter');
+  expect(html).toContain('18 m/s');
+  expect(html).toContain('Reply:');
+  expect(html).not.toContain('result-contact-practice');
+  expect(html).not.toContain('Point won');
+});

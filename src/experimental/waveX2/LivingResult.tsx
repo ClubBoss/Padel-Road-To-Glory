@@ -237,10 +237,10 @@ function ResultFinalPointReview({ live, t, ru, lateTactical, sameMateo, onCounte
     {open && <div id={id} className="living-result-note" data-testid="result-final-point-details" aria-live="polite">
       {review?.final ? <><strong>{review.final.title}</strong>{review.final.detail && <div>{review.final.detail}</div>}</>
         : t('Point details unavailable for this set.', 'Разбор очка для этого сета недоступен.')}
-      {lateTactical && review?.contactClips && review.contactClips.length>0 &&
+      {review?.contactClips && review.contactClips.length>0 &&
         <CourtContactReview clips={review.contactClips} setup={live.setup} t={t}
-          onPractice={lateTactical.practiceAvailable ? (kind,keyboard)=>startDrill({contactDrill:kind==='glass'?'glass':'volley'},keyboard) : undefined}
-          onPairPractice={lateTactical.practiceAvailable && sameMateo ? (role,keyboard)=>startDrill({partnerRole:role},keyboard) : undefined} />}
+          onPractice={lateTactical?.practiceAvailable ? (kind,keyboard)=>startDrill({contactDrill:kind==='glass'?'glass':'volley'},keyboard) : undefined}
+          onPairPractice={lateTactical?.practiceAvailable && sameMateo ? (role,keyboard)=>startDrill({partnerRole:role},keyboard) : undefined} />}
       {lateTactical && review?.lateTactical && <LateTacticalDetail facts={review.lateTactical} actions={lateTactical} ru={ru} t={t} />}
       {changed && review?.agencyChange && <section data-testid="result-agency-observed">
         <strong>{t('What happened around the switch','Что было до и после смены')}: {PLAN_LABELS[ru?'ru':'en'][changed]}</strong>

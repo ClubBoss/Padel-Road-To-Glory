@@ -1,4 +1,4 @@
-import { appliedNetRush, appliedSoftAngle } from '../livePractice/clubhouseLiveCue';
+import { ordinaryTechniqueName } from '../talentV03/ordinaryTechniqueCopy';
 import { useState } from 'react';
 import { COURT_WORLD } from '../integratedMatch/courtProjection';
 import type { AthleteActionKind } from '../integratedMatch/contract';
@@ -6,7 +6,7 @@ import type { Gesture } from '../livePractice/simulation';
 import type { Surface } from '../livePractice/ball';
 import type { LiveMatchRecord } from '../liveSettlement/record';
 import type { T } from '../waveX2/waveX2Model';
-import { complementaryPracticeRole, type CourtContactClip } from './courtContactClips';
+import { complementaryPracticeRole, contactTechnique, type CourtContactClip } from './courtContactClips';
 import type { PartnerWarmupRole } from '../livePractice/partnerWarmup';
 
 const shotLabels: Partial<Record<AthleteActionKind, [string,string]>> = {
@@ -52,7 +52,7 @@ export function CourtContactReview({clips,setup,t,onPractice,onPairPractice}:{
   const index=Math.min(selection.step,clip.steps.length-1);
   const step=clip.steps[index];
   const kindLabel=(kind:CourtContactClip['kind'])=>kind==='glass' ? t('Off the glass','После стекла')
-    : kind==='rush' ? t('Net Rush','Рывок к сетке') : kind==='angle' ? t('Soft Angle','Мягкий угол') : t('At the net','У сетки');
+    : kind==='net' ? t('At the net','У сетки') : ordinaryTechniqueName(kind==='rush'?'net_rush':kind==='angle'?'soft_angle':kind==='drive'?'flat_drive':kind==='finish'?'overhead_finish':'glass_counter',t('en','ru')==='ru');
   const practiceKind=clip.kind==='glass'||clip.kind==='net'?clip.kind:undefined;
   const label=stepLabel(step,setup,t);
   const positions=clip.pairAt?.get(step.tick);
@@ -65,9 +65,10 @@ export function CourtContactReview({clips,setup,t,onPractice,onPairPractice}:{
     ? {requested:t(...gestureLabels[step.requested]),resolved:t(...gestureLabels[step.resolved]),
         shot:t(...(shotLabels[step.action] ?? ['Shot','Удар']))}
     : undefined;
-  const technique=step.kind==='stroke' && step.incoming>0 && index===clip.focus &&
-    (clip.kind==='rush' && appliedNetRush(step) || clip.kind==='angle' && appliedSoftAngle(step)) ? clip.kind : undefined;
+  const technique=index===clip.focus && clip.technique && contactTechnique(step,setup)?.id===clip.technique ? clip.kind : undefined;
   const response=technique ? clip.steps[index+1] : undefined;
+  const rivalReply=technique ? clip.steps.slice(index+1).find(e=>e.kind==='stroke'&&(e.actor==='mia'||e.actor==='leo')) : undefined;
+  const terminal=technique ? clip.terminal : undefined;
   const meters=(depth:number) => new Intl.NumberFormat(t('en','ru'),{maximumFractionDigits:1}).format(Math.abs(depth));
 
   return <section className="x2-contact-review" aria-label={t('Recorded court contacts','Контакты записанного розыгрыша')}>
@@ -105,10 +106,14 @@ export function CourtContactReview({clips,setup,t,onPractice,onPairPractice}:{
             {t(`${meters(player.z)} m from the net`,`${meters(player.z)} м от сетки`)}
           </li>)}
         </ul>}
-        {technique && response && <p data-testid="result-technique-contact">
+        {technique && (response||terminal) && <p data-testid="result-technique-contact" data-technique={clip.technique}>
           <strong>{kindLabel(technique)}</strong>{' · '}
-          {response.kind==='stroke' ? t('The rival returned it before the bounce.', 'Соперник ответил до отскока.')
-            : t('Landed in play. Step forward to see where.', 'Мяч остался в игре. Следующий шаг покажет отскок.')}
+          {step.kind==='stroke' && Number.isFinite(step.speed) && step.speed>0 && <small>{t('Contact speed','Скорость удара')}: {meters(step.speed)} {t('m/s','м/с')}{' · '}</small>}
+          {response?.kind==='stroke' && rivalReply ? t('The rival returned it before the bounce.', 'Соперник ответил до отскока.')
+            : response?.kind==='surface' && response.surface==='floor' && response.team==='far' ? t('Landed in play. Step forward to see where.', 'Мяч остался в игре. Следующий шаг покажет отскок.')
+            : response ? t('Next recorded contact:','Следующий записанный контакт:')+' '+stepLabel(response,setup,t)+'.' : null}
+          {rivalReply && response!==rivalReply && <small>{' '}{t('Reply:','Ответ:')} {stepLabel(rivalReply,setup,t)}.</small>}
+          {terminal && !rivalReply && <small>{' '}{terminal.winner==='near'?t('Point won on this outgoing ball.','Очко выиграно на этом ударе.'):t('Point lost on this outgoing ball.','Очко проиграно на этом ударе.')}</small>}
           {technique==='angle' && step.kind==='stroke' && step.softAngle && <small>
             {' '}{t(`Target depth ${meters(step.softAngle.fromDepth)} → ${meters(step.softAngle.toDepth)} m.`,
                     `Глубина цели ${meters(step.softAngle.fromDepth)} → ${meters(step.softAngle.toDepth)} м.`)}

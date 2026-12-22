@@ -37,3 +37,50 @@ it('samples a point with several clips once, retaining the actual first opponent
   expect(video[1]?.steps[video[1].focus+1]).toEqual(reply);
   expect(sample).toHaveBeenCalledTimes(1);
 });
+
+import {stageSetup} from '../livePractice/careerSetup';
+import type {TechniqueIdV1} from '../athleteMastery9/techniqueRegistryV1';
+
+const versionedSetup=(...ids:TechniqueIdV1[])=>({...stageSetup('intermediate').setup,
+  techniqueLoadoutV1:{profile:'ordinary-techniques-v1' as const,active:ids.sort().map(id=>({id,tier:1 as const}))}});
+const versioned=(id:TechniqueIdV1)=>({...hit,technique:id});
+it.each([
+  ['flat_drive','drive'],['glass_counter','counter'],['overhead_finish','finish'],['net_rush','rush'],['soft_angle','angle'],
+] as const)('shows actual %s only from the validated frozen loadout', (id,kind)=>{
+  const setup=versionedSetup(id);
+  const shot=versioned(id);
+  const glass={...floor,tick:40,surface:'glass' as const};
+  const events=[shot,floor,glass,reply];
+  const clips=courtContactClips([point(events)],undefined,true,setup,false);
+  expect(clips).toHaveLength(1);
+  expect(clips[0]).toMatchObject({kind,technique:id,steps:events,focus:0});
+  expect(courtContactClips([point(events)],undefined,true,versionedSetup(),false)).toEqual([]);
+  expect(courtContactClips([point(events)],undefined,true,undefined,false)).toEqual([]);
+  expect(courtContactClips([point([{...shot,actor:'mateo'},floor])],undefined,true,setup,false)).toEqual([]);
+  expect(courtContactClips([point([{...shot,requested:'pressure'},floor])],undefined,true,setup,false)).toEqual([]);
+});
+
+it('retains actual immediate terminal misses for an applied versioned technique, not a later point result',()=>{
+  const shot=versioned('flat_drive'),setup=versionedSetup('flat_drive');
+  const netHit={...floor,surface:'net' as const,team:'near' as const};
+  const terminal:PracticeEvent={kind:'point',tick:36,winner:'far',reason:'net'};
+  const miss=courtContactClips([point([shot,netHit,terminal])],undefined,true,setup,false);
+  expect(miss[0]).toMatchObject({kind:'drive',steps:[shot,netHit],terminal:{winner:'far',reason:'net'}});
+  expect(courtContactClips([point([shot,floor,reply,terminal])],undefined,true,setup,false)[0]?.terminal).toBeUndefined();
+  expect(courtContactClips([point([versioned('reset_lob'),floor])],undefined,true,versionedSetup('reset_lob'),false)).toEqual([]);
+});
+
+it('samples at most twelve exact ticks once when many authenticated clips share a rally',()=>{
+  const setup=versionedSetup('flat_drive','glass_counter','overhead_finish');
+  const events:PracticeEvent[]=[];
+  for (const [i,id] of (['flat_drive','glass_counter','overhead_finish'] as const).entries()) {
+    events.push({...versioned(id),tick:20+i*100},...Array.from({length:5},(_,j)=>({...floor,tick:21+i*100+j})),{...reply,tick:29+i*100});
+  }
+  const sample=vi.fn(()=>new Map());
+  const result=courtContactClips([point(events)],sample,true,setup,false);
+  expect(result).toHaveLength(3);
+  expect(sample).toHaveBeenCalledTimes(1);
+  const ticks=(sample.mock.calls as unknown as [number,number[]][])[0]![1];
+  expect(ticks.length).toBeLessThanOrEqual(12);
+  expect(ticks).toEqual(expect.arrayContaining([20,120,220,21,121,221]));
+});
