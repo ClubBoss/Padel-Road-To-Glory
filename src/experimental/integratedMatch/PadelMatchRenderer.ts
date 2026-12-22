@@ -1,3 +1,5 @@
+import { renderA633AimRegion } from './a633AimRegion';
+import type { RehearsalAimRisk } from '../livePractice/simulation';
 import type { A633ReachVisual } from '../livePractice/a633Presentation';
 import { shuffleSprite } from './shuffleSprite';
 import { inBodyScreenEnvelope } from './bodyScreenEnvelope';
@@ -80,6 +82,8 @@ export type MatchRenderFrame = Omit<IntegratedMatchFrame, 'source' | 'diagnostic
   readonly heldHeroGroundReach?: number;
   /** Isolated A633: authoritative reach footprint & earned preparation state around Alex. */
   readonly a633Reach?: A633ReachVisual;
+  /** Actual last aimed A633 contact spread, never an aim forecast. */
+  readonly a633ContactRisk?: RehearsalAimRisk;
   /** Isolated A633: 0..1 collapse progress immediately after neutral aim cancellation. */
   readonly a633CancelProgress?: number;
   /** A recent authoritative visible event. Never sourced from an aim/landing forecast. */
@@ -351,6 +355,8 @@ export class PadelMatchRenderer {
 
     // LAYER 2: Ground FX — Turf bounce ripples, ground shadows, Alex own-athlete turf marker
     this.renderGroundLayer(ctx, frame, stage, framing, options, layouts);
+    if (frame.a633ContactRisk && !frame.isHoldingPoint)
+      renderA633AimRegion(ctx,frame.a633ContactRisk,stage,framing,Boolean(options.highContrastCourt));
     if (frame.a633Reach && !frame.isHoldingPoint) {
       this.renderA633ReachFootprint(ctx, frame, frame.a633Reach, stage, framing);
     } else if (frame.heldHeroGroundReach && Number.isFinite(frame.heldHeroGroundReach) && frame.heldHeroGroundReach > 0 && !frame.isHoldingPoint) {

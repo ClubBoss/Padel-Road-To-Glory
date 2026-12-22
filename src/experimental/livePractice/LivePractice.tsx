@@ -3,7 +3,7 @@ import '../artDirection/clubhouseArtDirection.css';
 import { ordinaryTechniqueName } from '../talentV03/ordinaryTechniqueCopy';
 import type { TechniqueIdV1 } from '../athleteMastery9/techniqueRegistryV1';
 import { careerLifeEnabled } from '../livingCareer8/lifeModel';
-import { a633CancelCue, buildA633ReachVisual } from './a633Presentation';
+import { a633CancelCue, a633ContactRiskVisual, blocksA633SpatialRisk, buildA633ReachVisual } from './a633Presentation';
 import { wornRacketContact, type WornRacketContact } from './wornRacketContact';
 import { isNetRushWarmup } from './netRushWarmup';
 import type { LiveAthleteIdentity } from './liveAthleteIdentity';
@@ -729,7 +729,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       const between = disposable?.onFinish && display.phase === 'ended' && !display.set?.winner;
       if (transferred.current || (!between && display.phase !== 'live' && display.phase !== 'ready')) return;
       if (clubhouseHud && between && closure) pausedClosureAt = performance.now();
-      if (reachPrepTest) { reachPrepVisibleAfter = point.tick; a633CancelledAt = undefined; }
+      if (reachPrepTest) { reachPrepVisibleAfter = point.tick; a633CancelledAt = undefined; if(reachPrepCareer)lastFrame=null; }
       update({ phase: 'paused', authority: 'auto', ...(reachPrepTest ? { reachPrep: undefined, reachHeld: false, reachAim: undefined, reachLevel: undefined, a633MoveSlowed: false, a633Cancelled:false, preparedOverhead: undefined, rehearsalAimRisk: undefined } : {}),
         ...(courtVenue ? { aimHolding: false, aimLabel: undefined, manualShot: !point.result && point.racketCommitment } : {}) });
       lastTime = null;
@@ -1306,8 +1306,15 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         ? buildA633ReachVisual({groundReach:reachOf(alex),preparation:alex.preparation,
             strokePreparation:alex.stroke?.preparation,commandPhase:point.aimCommand?.phase,aimY:point.aimCommand?.aim?.y})
         : undefined;
+      const a633ContactRisk=a633ContactRiskVisual({
+        active: reachPrepCareer && shown===point && !point.ready && !point.result && !transferred.current,
+        phase:display.phase,pace:playback.speed,priority:Boolean(display.changeover || blocksA633SpatialRisk(display.cue)),
+        tick:point.tick,visibleAfter:reachPrepVisibleAfter,commandPhase:point.aimCommand?.phase,
+        risk:reachPrepCareer ? point.lastRehearsalAimRisk() : undefined,events:point.events,
+      });
       renderer.render(ctx!, {
         ...presented,
+        ...(a633ContactRisk ? {a633ContactRisk} : {}),
         ...(a633Reach ? {a633Reach} : {}),
         ...(display.a633Cancelled && a633CancelledAt !== undefined && display.phase === 'live' && !point.result
           ? {a633CancelProgress:(point.tick-a633CancelledAt)/32} : {}),
