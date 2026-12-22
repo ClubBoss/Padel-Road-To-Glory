@@ -1,9 +1,23 @@
 import { useState } from 'react';
-import { archiveModel, archivePrice, archivePurchaseAllowed, duplicateFocusEligible, duplicateFocusProgress, DUPLICATE_FOCUS_CASES, type ModelId } from './archive';
+import { ARCHIVE_GRADES, ARCHIVE_SLOTS, archiveModel, archivePrice, archivePurchaseAllowed, duplicateFocusEligible, duplicateFocusProgress, DUPLICATE_FOCUS_CASES, type ModelId } from './archive';
 import { archiveModelName } from './ArchivePanels';
 import { masteryCopies, masteryLevel } from './equipmentMastery';
 import type { DeltaState } from '../w19/deltaEngine';
 import type { T } from '../waveX2/waveX2Model';
+
+const SLOT_NAMES = {
+  racket: ['Racket', 'Ракетка'], shoes: ['Shoes', 'Кроссовки'], jersey: ['Jersey', 'Футболка'],
+  shorts: ['Shorts', 'Шорты'], overgrip: ['Overgrip', 'Обмотка'], wristband: ['Wristband', 'Напульсник'],
+} as const;
+
+/** Presentation only: the eligible items grouped by slot, worn item first, then highest tier and rarity. */
+export function focusChoiceGroups(state: DeltaState, eligible: readonly ModelId[]) {
+  const worn = new Set(Object.values(state.archive?.equipped ?? {}));
+  return ARCHIVE_SLOTS.map(slot => ({ slot, items: eligible.filter(id => archiveModel(id).slot === slot)
+    .sort((a, b) => Number(worn.has(b)) - Number(worn.has(a)) || archiveModel(b).tier - archiveModel(a).tier ||
+      ARCHIVE_GRADES.indexOf(archiveModel(b).grade) - ARCHIVE_GRADES.indexOf(archiveModel(a).grade)) }))
+    .filter(group => group.items.length > 0);
+}
 
 export function DuplicateFocusPanel({state,t,disabled,buy}:{state:DeltaState;t:T;disabled:boolean;buy:(id:ModelId)=>void}){
   const [selected,setSelected]=useState<ModelId>();
@@ -28,7 +42,9 @@ export function DuplicateFocusPanel({state,t,disabled,buy}:{state:DeltaState;t:T
       <label>{t('Choose item','Выберите вещь')} <select className="block w-full max-w-full" aria-label={t('Choose focus item','Выберите целевую вещь')} value={target??''} disabled={disabled}
         onChange={e=>setSelected(e.target.value as ModelId)}>
         <option value="">{t('Select owned item','Выберите полученную вещь')}</option>
-        {eligible.map(id=><option value={id} key={id}>{archiveModelName(t,id,true)} · {t('Level','Уровень')} {['I','II','III'][masteryLevel(copies.get(id)??0)-1]}</option>)}
+        {focusChoiceGroups(state,eligible).map(group=><optgroup key={group.slot} label={t(SLOT_NAMES[group.slot][0],SLOT_NAMES[group.slot][1])}>
+          {group.items.map(id=><option value={id} key={id}>{archiveModelName(t,id,true)} · {t('Level','Уровень')} {['I','II','III'][masteryLevel(copies.get(id)??0)-1]}{Object.values(p.equipped).includes(id)?' · '+t('worn','надета'):''}</option>)}
+        </optgroup>)}
       </select></label>}
     {target&&<p role="status">{t('Focused cases: ','Целевые кейсы: ')}{count}/{DUPLICATE_FOCUS_CASES} · {t('Exact duplicate copies: ','Точные копии: ')}{copies.get(target)??0}/3. {count>=DUPLICATE_FOCUS_CASES?t('Waiting for an eligible duplicate.','Ожидается подходящий дубликат.'):null}</p>}
     <button type="button" className="x2-btn min-h-11" disabled={disabled||!request||!tier||!archivePurchaseAllowed(state,tier,request,p.revision)} onClick={()=>target&&buy(target)}>
