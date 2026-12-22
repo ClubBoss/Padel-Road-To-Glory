@@ -1,12 +1,13 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { freshRpg, LONG_ATHLETE_THRESHOLDS, type RpgState } from '../../lib/legacies/progression';
-import { freshInc, INC_VERSION_V2, type IncState } from '../incrementalV02/state';
+import { collectable, freshInc, INC_VERSION_V2, type IncState } from '../incrementalV02/state';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import type { DeltaState } from '../w19/deltaEngine';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { CareerHorizonCard } from './CareerHorizonCard';
-import { careerHorizon } from './careerHorizonPlan';
+import { careerHorizon, nextHomePlan } from './careerHorizonPlan';
+import { audienceRate, movePrice, PHASE2_V2, price } from '../incrementalV02/economy';
 import { beginReturnSession, readReturnSnapshot, RETURN_AWAY_MS, returnLines, returnSnapshot, returnSnapshotKey, writeReturnSnapshot } from './returnSummary';
 import { ReturnSummaryCard } from './ReturnSummaryCard';
 import { trophyShelf, TrophyShelf } from './TrophyShelf';
@@ -37,7 +38,26 @@ describe('career horizon (read-only goals from saved records)', () => {
     const point = goals.find(goal => goal.id === 'athlete-point')!;
     expect(point).toMatchObject({ term: 'career', route: 'athlete', need: LONG_ATHLETE_THRESHOLDS[11], from: 160 });
     expect(point.title[0]).toBe('Athlete level 12: +1 development point (Lv 8 now)');
-    expect(goals.find(goal => goal.id === 'next-home')!.title[0]).toBe('Move to Shared Flat: trainers at Lv 25 (0/5)');
+    expect(goals.find(goal => goal.id === 'next-home')!.title[0]).toBe('Move to Shared Flat: trainer levels 0/120');
+  });
+
+  it('measures the next home in real trainer levels and the exact Cash still needed, and drops unreachable homes', () => {
+    const d = { ...base(), wins: 4, cleared: 1, titles: 1 };
+    const home = { ...inc(d), local: { power: 24, agility: 24, control: 10, endurance: 0, computer: 3 } };
+    const plan = nextHomePlan(d, home);
+    const c = PHASE2_V2;
+    let expected = movePrice(c, 0)!;
+    for (const level of [24, 24, 10, 0, 3]) for (let l = level; l < 24; l++) expected += price(c, l);
+    expect(plan).toMatchObject({ levels: 61, levelsNeeded: 120, trainers: expected - movePrice(c, 0)!, move: movePrice(c, 0) });
+    expect(plan.short).toBe(Math.max(0, expected - d.athlete.economy.cashCents - collectable(home, d)));
+    expect(plan.rate).toBe(1200 + audienceRate(c, home.fans));
+    const goals = careerHorizon(d, longRpg(168), home);
+    const next = goals.find(goal => goal.id === 'next-home')!;
+    expect(next).toMatchObject({ have: 61, need: 120 });
+    expect(next.brings?.[0]).toMatch(/^\$[\d,]+ more to finish trainers and move; you earn \$[\d.]+\/h at home plus set purses · trainers then grow to Lv 50$/);
+    expect(ids(goals)).not.toContain('last-home');
+    const rich = { ...d, athlete: { ...d.athlete, economy: { ...d.athlete.economy, cashCents: expected } } };
+    expect(careerHorizon(rich, longRpg(168), home).find(goal => goal.id === 'next-home')!.brings?.[0]).toBe('your Cash and home bank cover the rest; trainers then grow to Lv 50');
   });
 
   it('moves to Arena medals and mastery after the Crown, and drops finished goals', () => {

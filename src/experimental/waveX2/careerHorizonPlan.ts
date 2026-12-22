@@ -1,7 +1,7 @@
 import { activeAlphaOutfitStyle, describeAlphaOutfitStyles } from '../bplus/alphaOutfits';
-import { famePermille, tierCap } from '../incrementalV02/economy';
+import { famePermille, globalOrdinal, movePrice, price, tierCap } from '../incrementalV02/economy';
 import { HOME_NAMES, mult } from '../incrementalV02/IncHomePanel';
-import { configOf, sponsorCentsH, uniqueMilestones, type IncState } from '../incrementalV02/state';
+import { audienceCentsH, collectable, configOf, sponsorCentsH, uniqueMilestones, type IncState } from '../incrementalV02/state';
 import {
   athleteLevel, availableSp, earnedSp, hasLongAthlete, LONG_ATHLETE_POINT_LEVELS, LONG_ATHLETE_THRESHOLDS, nextAthletePointXp, thresholds, type RpgState,
 } from '../../lib/legacies/progression';
@@ -11,7 +11,7 @@ import { ARENA_NAMES, titleProgress, venueName, type MatchChoice } from './waveX
 import { legacyRecords, selectable } from './careerLegacy';
 
 /** Where a goal is advanced: an existing screen, never a new action. */
-export type HorizonRoute = 'match' | 'athlete' | 'home' | 'gear' | 'career';
+export type HorizonRoute = 'match' | 'athlete' | 'home' | 'gear' | 'career' | 'partner';
 export type HorizonTerm = 'season' | 'career' | 'legacy';
 export type HorizonGoal = Readonly<{
   id: string; term: HorizonTerm; route: HorizonRoute;
@@ -29,6 +29,8 @@ export type HorizonGoal = Readonly<{
 const XP_PER_SET = 11;
 const STYLE = { movement: ['Movement', 'Движение'], precision: ['Precision', 'Точность'] } as const;
 const money = (cents: number) => `$${(cents / 100).toFixed(cents % 100 ? 2 : 0)}`;
+/** Whole dollars with separators, for home costs that run into thousands. */
+const dollars = (cents: number) => `$${Math.round(cents / 100).toLocaleString('en-US')}`;
 
 /**
  * Short, medium and long objectives for the dedicated Unified career, read only from persisted records
@@ -95,15 +97,18 @@ export function careerHorizon(state: DeltaState, rpg: RpgState | undefined, inc:
     }
   }
 
-  // This season: the next home, gated by the existing trainer levels and move price.
+  // This season: the next home, gated by the existing trainer levels and move price. Progress counts every
+  // trainer level bought here, and the cost line uses the same price ladder as the Buy buttons.
   if (inc && c && inc.tier + 1 < c.maxTiers) {
-    const cap = tierCap(c, inc.tier);
-    const ready = (['power', 'agility', 'control', 'endurance', 'computer'] as const).filter(k => inc.local[k] >= cap).length;
-    goals.push({ id: 'next-home', term: 'season', route: 'home', have: ready, need: 5,
-      title: [`Move to ${HOME_NAMES.en[inc.tier + 1]}: trainers at Lv ${(inc.tier + 1) * c.levelsPerTier} (${ready}/5)`,
-        `Переезд: ${HOME_NAMES.ru[inc.tier + 1]} — тренажёры до ур. ${(inc.tier + 1) * c.levelsPerTier} (${ready}/5)`],
-      brings: [`trainers can grow to Lv ${(inc.tier + 2) * c.levelsPerTier}; every bonus carries over`,
-        `тренажёры растут до ур. ${(inc.tier + 2) * c.levelsPerTier}; все бонусы сохраняются`] });
+    const plan = nextHomePlan(state, inc);
+    goals.push({ id: 'next-home', term: 'season', route: 'home', have: plan.levels, need: plan.levelsNeeded,
+      title: [`Move to ${HOME_NAMES.en[inc.tier + 1]}: trainer levels ${plan.levels}/${plan.levelsNeeded}`,
+        `Переезд: ${HOME_NAMES.ru[inc.tier + 1]} — уровни тренажёров ${plan.levels}/${plan.levelsNeeded}`],
+      brings: plan.short > 0
+        ? [`${dollars(plan.short)} more to finish trainers and move; you earn ${money(plan.rate)}/h at home plus set purses · trainers then grow to Lv ${(inc.tier + 2) * c.levelsPerTier}`,
+          `ещё ${dollars(plan.short)} на тренажёры и переезд; дом приносит ${money(plan.rate)}/ч плюс призовые за сеты · затем тренажёры до ур. ${(inc.tier + 2) * c.levelsPerTier}`]
+        : [`your Cash and home bank cover the rest; trainers then grow to Lv ${(inc.tier + 2) * c.levelsPerTier}`,
+          `денег и банка дома хватает на остаток; затем тренажёры до ур. ${(inc.tier + 2) * c.levelsPerTier}`] });
   }
 
   // This season: the curated outfit closest to complete. Only a fully worn outfit adds its small Live bonus.
@@ -137,8 +142,6 @@ export function careerHorizon(state: DeltaState, rpg: RpgState | undefined, inc:
   }
   if (!crowned) goals.push({ id: 'crown', term: 'career', route: 'career', have: state.cleared, need: FRONTIERS.length,
     title: ['The Crown: win all four club titles', 'Корона: все четыре титула клубов'] });
-  if (inc && c) goals.push({ id: 'last-home', term: 'career', route: 'home', have: inc.tier + 1, need: c.maxTiers,
-    title: [`${HOME_NAMES.en[c.maxTiers - 1]}: the last home`, `${HOME_NAMES.ru[c.maxTiers - 1]}: последний дом`] });
   // Legacy: records that keep a long career going after these goals (recognition only).
   for (const record of legacyRecords(state, rpg, inc)) {
     if (record.family === 'rank' && pointXp !== undefined && record.need <= pointXp) continue;
@@ -147,4 +150,23 @@ export function careerHorizon(state: DeltaState, rpg: RpgState | undefined, inc:
   }
 
   return goals.filter(goal => goal.have < goal.need);
+}
+
+const TRAINERS = ['power', 'agility', 'control', 'endurance', 'computer'] as const;
+/**
+ * The real remaining cost of the next home: every trainer level still to buy in this home at the existing
+ * price ladder, plus the existing move price, less the Cash on hand. Read-only; nothing is bought.
+ */
+export function nextHomePlan(state: DeltaState, inc: IncState) {
+  const c = configOf(inc), cap = tierCap(c, inc.tier);
+  let trainers = 0, levels = 0;
+  for (const track of TRAINERS) {
+    const local = Math.min(inc.local[track], cap);
+    levels += local;
+    for (let l = local; l < cap; l++) trainers += price(c, globalOrdinal(c, inc.tier, l));
+  }
+  const move = movePrice(c, inc.tier) ?? 0;
+  return { levels, levelsNeeded: cap * TRAINERS.length, trainers, move,
+    // Cash on hand plus the passive bank one Collect away.
+    short: Math.max(0, trainers + move - state.athlete.economy.cashCents - collectable(inc, state)), rate: sponsorCentsH(state) + audienceCentsH(inc) };
 }

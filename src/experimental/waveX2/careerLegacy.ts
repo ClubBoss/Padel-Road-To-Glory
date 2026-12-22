@@ -4,7 +4,8 @@ import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
 import { matchIntent, type MatchChoice } from './waveX2Model';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { pairRecord } from '../../core/world/pairHistory';
-import { configOf, type IncState } from '../incrementalV02/state';
+import { ELITE_CASE_CAP } from '../v10d/career';
+import type { IncState } from '../incrementalV02/state';
 import {
   athleteLevel, hasLongAthlete, LONG_ATHLETE_THRESHOLDS, remainingSp, thresholds, type RpgState,
 } from '../../lib/legacies/progression';
@@ -61,7 +62,7 @@ export const PHASE_COPY: Record<CareerPhase, Readonly<{ name: Pair; line: Pair }
 export type LegacyFamily = 'rank' | 'rivals' | 'tours' | 'collection' | 'partners' | 'home';
 export type LegacyRecord = Readonly<{
   id: string; family: LegacyFamily; have: number; need: number; title: Pair;
-  route: 'career' | 'athlete' | 'gear' | 'home' | 'match';
+  route: 'career' | 'athlete' | 'gear' | 'home' | 'match' | 'partner';
   /** The exact Matchday choice for a selectable sporting goal; opening it never starts a match. */
   choice?: MatchChoice;
   brings?: Pair;
@@ -75,7 +76,7 @@ const XP_PER_SET = 11;
  * Legacy records: one open step per family, each ending when its records end. Completing a step shows
  * the next one in the same family, so an achievement always points to another sporting objective.
  */
-export function legacyRecords(state: DeltaState, rpg: RpgState | undefined, inc: IncState | undefined): LegacyRecord[] {
+export function legacyRecords(state: DeltaState, rpg: RpgState | undefined, _inc: IncState | undefined): LegacyRecord[] {
   const list: LegacyRecord[] = [];
   const rank = athleteRank(rpg);
   if (rank.next && rank.nextXp !== undefined && rpg) {
@@ -113,12 +114,14 @@ export function legacyRecords(state: DeltaState, rpg: RpgState | undefined, inc:
     const FORMAT = { styles: ['Styles', 'стилей'], mastery: ['Mastery', 'мастерства'] } as const;
     if (open) list.push({ id: open.id, family: 'tours', have: named.filter(step => step.done).length, need: named.length, route: 'career',
       title: open.elite ? [`Win an elite ${FORMAT[open.format][0]} tour`, `Выиграть элитный тур ${FORMAT[open.format][1]}`]
-        : [`Complete a ${FORMAT[open.format][0]} tour`, `Пройти тур ${FORMAT[open.format][1]}`] });
+        : [`Complete a ${FORMAT[open.format][0]} tour`, `Пройти тур ${FORMAT[open.format][1]}`],
+      ...(open.elite ? { brings: eliteCaseLine(state) } : {}) });
     else {
       const done = DELTA_TOUR_FORMATS.reduce((n, format) => n + (state.tour?.eliteCompleted?.[format] ?? 0), 0);
       const step = ladder(done, [3, 10, 25, 50]);
       if (step) list.push({ id: `elite-${step}`, family: 'tours', have: done, need: step, route: 'career',
-        title: [`Win ${step} elite tours (${done}/${step})`, `Выиграть элитных туров: ${step} (${done}/${step})`] });
+        title: [`Win ${step} elite tours (${done}/${step})`, `Выиграть элитных туров: ${step} (${done}/${step})`],
+        brings: eliteCaseLine(state) });
     }
   }
   const aim = gearAspiration(state);
@@ -126,24 +129,22 @@ export function legacyRecords(state: DeltaState, rpg: RpgState | undefined, inc:
     title: [`Collection aim: ${GRADE_NAME[aim.grade][0]} ${SLOT_NAME[aim.slot][0]}, tier ${aim.tier}`, `Цель коллекции: ${SLOT_NAME[aim.slot][1]} (${GRADE_NAME[aim.grade][1]}), уровень ${aim.tier}`],
     brings: ['Collect the item; no need to replace your current equipment. Compare Merge levels and outfit fit before equipping.',
       'Пополните коллекцию, не меняя текущую экипировку. Перед заменой сравните уровни слияния и комплект.'] });
+  // Partner development: the next growth rank, with the exact Live bonus it adds (the same getPartnerGrowth the
+  // Live setup reads). Once the current partnership is complete, the next partner already played with.
   const partnerId = state.athlete.selectedPartnerId;
   const growth = PARTNERS_CATALOG[partnerId] ? getPartnerGrowth(state.athlete, partnerId) : undefined;
-  if (growth?.nextMilestone) {
-    const m = growth.nextMilestone, name = PARTNERS_CATALOG[partnerId]!.name.split(' ')[0]!;
-    const parts: [string[], string[]] = [[], []];
-    if (growth.chemistry < m.chemistry) { parts[0].push(`chemistry ${growth.chemistry}/${m.chemistry}`); parts[1].push(`химия ${growth.chemistry}/${m.chemistry}`); }
-    if (growth.played < m.played) { parts[0].push(`sets ${growth.played}/${m.played}`); parts[1].push(`сеты ${growth.played}/${m.played}`); }
-    if (growth.wins < m.wins) { parts[0].push(`wins ${growth.wins}/${m.wins}`); parts[1].push(`победы ${growth.wins}/${m.wins}`); }
-    const next = PARTNER_RANKS[growth.rank + 1]!;
-    const need = m.wins || m.played, have = m.wins ? growth.wins : growth.played;
-    list.push({ id: `partner-rank-${growth.rank + 1}`, family: 'partners', have: Math.min(have, need - 1), need, route: 'match',
-      title: [`${name}: become a ${next[0]} (${parts[0].join(', ')})`, `${name}: стать «${next[1]}» (${parts[1].join(', ')})`],
-      brings: [`${name} plays stronger in every set together`, `${name} сильнее в каждом совместном сете`] });
-  }
-  if (inc) {
-    const homes = configOf(inc).maxTiers;
-    if (inc.tier + 1 < homes && state.cleared >= FRONTIERS.length) list.push({ id: 'all-homes', family: 'home', have: inc.tier + 1, need: homes, route: 'home',
-      title: [`Live in every home (${inc.tier + 1}/${homes})`, `Пожить в каждом доме (${inc.tier + 1}/${homes})`] });
+  const develop = growth?.nextMilestone ? partnerId : growth ? nextPartnerToDevelop(state) : undefined;
+  const step = develop ? partnerStep(state, develop) : undefined;
+  if (develop && step) {
+    const name = partnerFirstName(develop), current = develop === partnerId;
+    const gain = axesText(step.gain);
+    list.push({ id: current ? `partner-rank-${step.rank}` : `partner-${develop}-${step.rank}`, family: 'partners',
+      have: step.have, need: step.need, route: current ? 'match' : 'partner',
+      title: current ? [`${name}: become a ${PARTNER_RANK_NAMES[step.rank]![0]} (${step.missing[0]})`, `${name}: стать «${PARTNER_RANK_NAMES[step.rank]![1]}» (${step.missing[1]})`]
+        : [`Develop ${name} too: ${PARTNER_RANK_NAMES[step.rank]![0]} (${step.missing[0]})`, `Развить и ${name}: «${PARTNER_RANK_NAMES[step.rank]![1]}» (${step.missing[1]})`],
+      brings: current ? [`${gain[0]} for ${name} in every set together`, `${gain[1]} у ${name} в каждом совместном сете`]
+        : [`${partnerFirstName(partnerId)} is a complete partnership. ${name} adds ${gain[0]} at this rank: a second strong pair to choose from`,
+          `С ${partnerFirstName(partnerId)} партнёрство завершено. ${name} на этом ранге даёт ${gain[1]}: вторая сильная пара на выбор`] });
   }
   return list;
 }
@@ -171,7 +172,7 @@ export function selectable(state: DeltaState, choice: MatchChoice): boolean {
 const GRADE_NAME = { common: ['Common', 'обычная'], rare: ['Rare', 'редкая'], epic: ['Epic', 'эпическая'], legendary: ['Legendary', 'легендарная'] } as const;
 const SLOT_NAME = { racket: ['racket', 'Ракетка'], shoes: ['shoes', 'Кроссовки'], jersey: ['jersey', 'Футболка'], shorts: ['shorts', 'Шорты'],
   overgrip: ['overgrip', 'Обмотка'], wristband: ['wristband', 'Напульсник'] } as const;
-const PARTNER_RANKS = [['New Duo', 'Новый дуэт'], ['Synced Pair', 'Сыгранная пара'], ['Trusted Duo', 'Надёжный дуэт'],
+export const PARTNER_RANK_NAMES = [['New Duo', 'Новый дуэт'], ['Synced Pair', 'Сыгранная пара'], ['Trusted Duo', 'Надёжный дуэт'],
   ['Circuit Tandem', 'Тандем круга'], ['Championship Pair', 'Чемпионская пара']] as const;
 /** One concrete missing collection item in a currently eligible case tier.
  * Prefer a nearby same-rarity outfit collection, then a missing item from the
@@ -190,3 +191,56 @@ export function gearAspiration(state: DeltaState) {
   return missing ? available.find(model=>model.id===missing.id)
     : available.sort((a,b)=>b.tier-a.tier)[0];
 }
+
+const AXIS = { power: ['Power', 'Сила'], agility: ['Agility', 'Ловкость'], control: ['Control', 'Контроль'] } as const;
+const axesText = (gain: Readonly<Record<'power' | 'agility' | 'control', number>>): readonly [string, string] => {
+  const keys = (['power', 'agility', 'control'] as const).filter(axis => gain[axis] > 0);
+  return [keys.map(axis => `+${gain[axis]} ${AXIS[axis][0]}`).join(', '), keys.map(axis => `+${gain[axis]} ${AXIS[axis][1]}`).join(', ')];
+};
+export const partnerFirstName = (id: string) => PARTNERS_CATALOG[id]?.name.split(' ')[0] ?? id;
+
+/**
+ * The next partner growth rank for one partner, read from getPartnerGrowth: what is missing, and the exact
+ * Live bonus that rank adds (computed by asking the same rule about a record that just meets the requirement).
+ */
+export function partnerStep(state: DeltaState, partnerId: string) {
+  const growth = getPartnerGrowth(state.athlete, partnerId), m = growth.nextMilestone;
+  if (!m) return;
+  const met = getPartnerGrowth({ ...state.athlete,
+    partnerChemistry: { ...state.athlete.partnerChemistry, [partnerId]: Math.max(growth.chemistry, m.chemistry) },
+    story: { ...state.athlete.story, pairHistory: { ...state.athlete.story.pairHistory,
+      [partnerId]: { ...pairRecord(state.athlete, partnerId), played: Math.max(growth.played, m.played), wins: Math.max(growth.wins, m.wins) } } } }, partnerId);
+  const gain = { power: met.bonusAxes.power - growth.bonusAxes.power, agility: met.bonusAxes.agility - growth.bonusAxes.agility,
+    control: met.bonusAxes.control - growth.bonusAxes.control };
+  const missing: [string[], string[]] = [[], []];
+  if (growth.chemistry < m.chemistry) { missing[0].push(`chemistry ${growth.chemistry}/${m.chemistry}`); missing[1].push(`химия ${growth.chemistry}/${m.chemistry}`); }
+  if (growth.played < m.played) { missing[0].push(`sets ${growth.played}/${m.played}`); missing[1].push(`сеты ${growth.played}/${m.played}`); }
+  if (growth.wins < m.wins) { missing[0].push(`wins ${growth.wins}/${m.wins}`); missing[1].push(`победы ${growth.wins}/${m.wins}`); }
+  // Progress counts every requirement point still missing, so the bar moves with each set together.
+  const need = m.chemistry + m.played + m.wins;
+  const have = Math.min(growth.chemistry, m.chemistry) + Math.min(growth.played, m.played) + Math.min(growth.wins, m.wins);
+  return { rank: growth.rank + 1, gain, missing: [missing[0].join(', '), missing[1].join(', ')] as const, have: Math.min(have, need - 1), need };
+}
+
+/** A partner the existing switch accepts (already played together) whose partnership is not complete. */
+export function nextPartnerToDevelop(state: DeltaState) {
+  const current = state.athlete.selectedPartnerId;
+  if (!state.cleared || state.draft) return;
+  return Object.keys(PARTNERS_CATALOG)
+    .filter(id => id !== current && (state.athlete.story.pairHistory?.[id]?.played ?? 0) > 0)
+    .map(id => ({ id, growth: getPartnerGrowth(state.athlete, id) }))
+    .filter(entry => entry.growth.nextMilestone)
+    .sort((a, b) => b.growth.rank - a.growth.rank || b.growth.chemistry - a.growth.chemistry)[0]?.id;
+}
+
+/** Earned elite-tour cases still available under the existing rule (equipmentEntitlement, ELITE_CASE_CAP). */
+export function eliteCasesLeft(state: DeltaState) {
+  const earned = state.archive?.cases.filter(c => c.kind === 'earned' && c.milestone.startsWith('milestone:elite:')).length ?? 0;
+  return Math.max(0, ELITE_CASE_CAP - earned);
+}
+const eliteCaseLine = (state: DeltaState): Pair => {
+  const left = eliteCasesLeft(state);
+  return left > 0 ? [`each elite tour won opens an earned equipment case (${left} of ${ELITE_CASE_CAP} left)`,
+    `каждый выигранный элитный тур открывает заработанный кейс (осталось ${left} из ${ELITE_CASE_CAP})`]
+    : [`all ${ELITE_CASE_CAP} elite cases earned: more elite tours add only to your record`, `все ${ELITE_CASE_CAP} элитных кейсов получены: новые элитные туры идут только в рекорд`];
+};

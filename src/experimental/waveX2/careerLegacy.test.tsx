@@ -6,12 +6,15 @@ import { masteryChest,masteryCopies,masteryLevel } from '../bplus/equipmentMaste
 import { freshRpg, LONG_ATHLETE_THRESHOLDS, type RpgState } from '../../lib/legacies/progression';
 import { freshInc, INC_VERSION_V2, type IncState } from '../incrementalV02/state';
 import { createArchiveCareer } from '../v10g/sportFirst';
-import { deltaFrontier, type DeltaState } from '../w19/deltaEngine';
+import { deltaFrontier, switchDeltaPartner, type DeltaState } from '../w19/deltaEngine';
 import { matchIntent } from './waveX2Model';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { CareerHorizonCard } from './CareerHorizonCard';
 import { careerHorizon } from './careerHorizonPlan';
-import { ATHLETE_RANKS, athleteRank, careerPhase, careerStory, gearAspiration, legacyRecords } from './careerLegacy';
+import { ATHLETE_RANKS, athleteRank, careerPhase, careerStory, eliteCasesLeft, gearAspiration, legacyRecords, nextPartnerToDevelop, partnerStep } from './careerLegacy';
+import { readReturnSnapshot, returnLines, returnSnapshot, returnSnapshotKey } from './returnSummary';
+import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
+import { ELITE_CASE_CAP } from '../v10d/career';
 import { TrophyShelf } from './TrophyShelf';
 
 const t = (en: string) => en;
@@ -100,7 +103,53 @@ describe('career phases and the long horizon (200–1000 sets)', () => {
     expect(aim.route).toBe('gear');
     const partner = legacyRecords(state, rpgAt(8), undefined).find(record => record.family === 'partners')!;
     expect(partner.title[0]).toMatch(/^Mateo: become a /);
-    expect(partner.brings?.[0]).toBe('Mateo plays stronger in every set together');
+    // The exact bonus getPartnerGrowth adds at that rank: Mateo's first rank is +1 Power.
+    expect(partner.brings?.[0]).toBe('+1 Power for Mateo in every set together');
+  });
+
+  it('after a complete partnership, develops the next partner already played with, with their real bonus', () => {
+    const { state } = career(40, { cleared: 2 });
+    const mateo = state.athlete.selectedPartnerId;
+    const done = { ...state, athlete: { ...state.athlete, partnerChemistry: { ...state.athlete.partnerChemistry, [mateo]: 100 } } };
+    expect(getPartnerGrowth(done.athlete, mateo).rank).toBe(4);
+    // Sofia was never played with, so the existing switch would refuse her: no goal.
+    expect(legacyRecords(done, rpgAt(20), undefined).some(record => record.family === 'partners')).toBe(false);
+    const sofia = { ...done, athlete: { ...done.athlete, partnerChemistry: { ...done.athlete.partnerChemistry, partner_sofia: 60 },
+      story: { ...done.athlete.story, pairHistory: { ...done.athlete.story.pairHistory, partner_sofia: { played: 3, wins: 1, sessions: 0 } } } } };
+    expect(nextPartnerToDevelop(sofia)).toBe('partner_sofia');
+    expect(switchDeltaPartner(sofia, 'partner_sofia').athlete.selectedPartnerId).toBe('partner_sofia');
+    const goal = legacyRecords(sofia, rpgAt(20), undefined).find(record => record.family === 'partners')!;
+    expect(goal).toMatchObject({ id: 'partner-partner_sofia-2', route: 'partner' });
+    expect(goal.title[0]).toBe('Develop Sofia too: Trusted Duo (chemistry 60/68, sets 3/5, wins 1/2)');
+    expect(goal.brings?.[0]).toBe('Mateo is a complete partnership. Sofia adds +1 Power, +1 Control at this rank: a second strong pair to choose from');
+    expect(partnerStep(sofia, 'partner_sofia')).toMatchObject({ rank: 2, need: 75, have: 64 });
+  });
+
+  it('says how many earned elite cases the existing cap still allows', () => {
+    const { state } = career(300, { cleared: 4, medals: 3, tours: 5, elite: 5 });
+    const tour = { completed: { styles: 5, mastery: 5 }, eliteCompleted: { styles: 5, mastery: 4 } };
+    const cases = (n: number) => Array.from({ length: n }, (_, i) => ({ kind: 'earned' as const, milestone: `milestone:elite:styles:${i + 1}` }));
+    const at = (n: number) => legacyRecords({ ...state, tour, archive: { ...state.archive!, cases: cases(n) as never } }, rpgAt(60), undefined)
+      .find(record => record.family === 'tours')!;
+    expect(eliteCasesLeft({ ...state, archive: { ...state.archive!, cases: cases(4) as never } })).toBe(ELITE_CASE_CAP - 4);
+    expect(at(4).brings?.[0]).toBe(`each elite tour won opens an earned equipment case (${ELITE_CASE_CAP - 4} of ${ELITE_CASE_CAP} left)`);
+    expect(at(ELITE_CASE_CAP).brings?.[0]).toBe(`all ${ELITE_CASE_CAP} elite cases earned: more elite tours add only to your record`);
+  });
+
+  it('shows a partner rank-up when you return, but never for older snapshots or a different partner', () => {
+    const { state, inc } = career(8, { cleared: 1 });
+    const before = returnSnapshot('c', 0, state, rpgAt(5), inc);
+    const mateo = state.athlete.selectedPartnerId;
+    const grown = { ...state, athlete: { ...state.athlete, partnerChemistry: { ...state.athlete.partnerChemistry, [mateo]: 100 },
+      story: { ...state.athlete.story, pairHistory: { [mateo]: { played: 20, wins: 12, sessions: 0 } } } } };
+    const after = returnSnapshot('c', 1, grown, rpgAt(5), inc);
+    expect(after.partnerRank).toBe(4);
+    expect(returnLines(before, after).find(line => line.id === 'partner')?.en).toBe('Mateo and you are now a Championship Pair: stronger together on court');
+    const { partner: _p, partnerRank: _r, ...old } = before;
+    expect(returnLines(old, after).some(line => line.id === 'partner')).toBe(false);
+    expect(returnLines({ ...before, partner: 'partner_sofia' }, after).some(line => line.id === 'partner')).toBe(false);
+    const store = new Map<string, string>([[returnSnapshotKey('c'), JSON.stringify(old)]]);
+    expect(readReturnSnapshot({ getItem: k => store.get(k) ?? null }, 'c')).toEqual(old);
   });
 
   it('treats the missing rare piece as collection only even when the common worn piece is Merge V and completes a useful outfit',()=>{

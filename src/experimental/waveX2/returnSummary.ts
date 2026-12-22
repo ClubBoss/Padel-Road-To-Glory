@@ -1,5 +1,7 @@
 import { AXES } from '../v10c/development';
-import { ATHLETE_RANKS } from './careerLegacy';
+import { ATHLETE_RANKS, PARTNER_RANK_NAMES, partnerFirstName } from './careerLegacy';
+import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
+import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { athleteLevel, earnedSp, permanentRank, type RpgState } from '../../lib/legacies/progression';
 import type { IncState } from '../incrementalV02/state';
 import type { DeltaState } from '../w19/deltaEngine';
@@ -14,6 +16,8 @@ export type ReturnSnapshot = Readonly<{
   xp: number; level: number; points: number;
   axes: readonly number[]; ranks: readonly number[];
   fans: number; owned: number; home: number;
+  /** Selected partner and their growth rank (0–4). Optional: older snapshots simply show no partner line. */
+  partner?: string; partnerRank?: number;
 }>;
 
 const RANK_AXES = ['power', 'agility', 'control', 'endurance'] as const;
@@ -26,7 +30,9 @@ export function returnSnapshot(id: string, at: number, state: DeltaState, rpg: R
   return { v: 1, at, id, sets: state.matchSeq, wins: state.wins, cleared: state.cleared, medals: state.arenaMedals?.length ?? 0,
     xp: rpg?.xp ?? 0, level: rpg ? athleteLevel(rpg) : 0, points: rpg ? earnedSp(rpg) : 0,
     axes: AXES.map(axis => state.athlete.axes[axis]), ranks: rpg ? RANK_AXES.map(axis => permanentRank(rpg, axis)) : [],
-    fans: inc?.fans ?? 0, owned: new Set(state.archive?.owned ?? []).size, home: inc?.tier ?? 0 };
+    fans: inc?.fans ?? 0, owned: new Set(state.archive?.owned ?? []).size, home: inc?.tier ?? 0,
+    ...(PARTNERS_CATALOG[state.athlete.selectedPartnerId]
+      ? { partner: state.athlete.selectedPartnerId, partnerRank: getPartnerGrowth(state.athlete, state.athlete.selectedPartnerId).rank } : {}) };
 }
 
 export function readReturnSnapshot(store: Pick<Storage, 'getItem'> | undefined, id: string, slot: ReturnSlot = 'seen'): ReturnSnapshot | undefined {
@@ -36,7 +42,8 @@ export function readReturnSnapshot(store: Pick<Storage, 'getItem'> | undefined, 
     const n = (v: unknown) => Number.isSafeInteger(v) && (v as number) >= 0;
     return x && x.v === 1 && x.id === id && n(x.at) && n(x.sets) && n(x.wins) && n(x.cleared) && n(x.medals) && n(x.xp) &&
       n(x.level) && n(x.points) && n(x.fans) && n(x.owned) && n(x.home) && Array.isArray(x.axes) && x.axes.every(n) &&
-      Array.isArray(x.ranks) && x.ranks.every(n) ? x : undefined;
+      Array.isArray(x.ranks) && x.ranks.every(n) &&
+      (x.partner === undefined || typeof x.partner === 'string') && (x.partnerRank === undefined || (n(x.partnerRank) && x.partnerRank <= 4)) ? x : undefined;
   } catch { return undefined; }
 }
 
@@ -71,6 +78,12 @@ export function returnLines(prev: ReturnSnapshot, now: ReturnSnapshot): ReturnLi
   if (now.owned > prev.owned) lines.push({ id: 'items', en: `+${now.owned - prev.owned} new item${now.owned - prev.owned === 1 ? '' : 's'} in the collection`, ru: `Новых вещей в коллекции: ${now.owned - prev.owned}` });
   if (now.fans > prev.fans) lines.push({ id: 'fans', en: `+${now.fans - prev.fans} fans`, ru: `+${now.fans - prev.fans} фанатов` });
   if (now.home > prev.home) lines.push({ id: 'home', en: 'Moved to a new home', ru: 'Переезд в новый дом' });
+  if (now.partner && now.partner === prev.partner && now.partnerRank !== undefined && prev.partnerRank !== undefined &&
+      now.partnerRank > prev.partnerRank) {
+    const name = partnerFirstName(now.partner), rank = PARTNER_RANK_NAMES[now.partnerRank]!;
+    lines.push({ id: 'partner', en: `${name} and you are now a ${rank[0]}: stronger together on court`,
+      ru: `Вы с ${name} теперь «${rank[1]}»: вместе сильнее на корте` });
+  }
   return lines;
 }
 
