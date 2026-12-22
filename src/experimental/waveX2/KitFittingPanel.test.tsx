@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import type { DeltaState } from '../w19/deltaEngine';
-import { KitFittingPanel, MatchdayKitFittingScope } from './KitFittingPanel';
+import { KitFittingPanel, MatchdayKitFittingScope, SportingKitCards } from './KitFittingPanel';
 import { createKitFitting } from './kitFitting';
 import { WaveX2Athlete } from './WaveX2Athlete';
 
@@ -98,4 +98,24 @@ describe('Equipment fitting entry (synthetic inventory)', () => {
     expect(confirm).not.toHaveBeenCalled();
   });
 
+});
+
+it('shows real item identifiers and same-feed observed contact in compact cards without action side effects',()=>{
+  const base=createArchiveCareer(1000,'sport-stable');
+  const state:DeltaState={...base,archive:{...base.archive!,owned:['1:racket:common','2:racket:common'],equipped:{racket:'2:racket:common'}}};
+  const fitting=createKitFitting(state,{racket:'1:racket:common'})!;
+  const onTry=vi.fn();
+  // Presentation fixture only. Numeric contact proof remains in the existing authority journey.
+  const hit={speed:21.76,tick:124,action:'smash' as const,preparation:1,technique:undefined,offGlass:false,x:-1.31,y:2.39,z:2.28,incoming:7.57};
+  for(const ru of [false,true]){
+    const t=(en:string,local:string)=>ru?local:en;
+    const html=renderToStaticMarkup(<SportingKitCards fitting={fitting} matched={{worn:hit,proposed:{...hit,speed:21.6}}} t={t} ru={ru} onTry={onTry}/>);
+    expect(html).toContain('data-model="2:racket:common"');
+    expect(html).toContain('data-model="1:racket:common"');
+    expect(html).toContain('wx-kit-practice-worn');expect(html).toContain('wx-kit-practice-proposed');
+    expect(html).toContain(ru?'Не надето':'Not equipped');
+    expect(html).toContain('21.76');expect(html).toContain('21.60');
+    expect(html).toContain('<img');expect(html).not.toContain('100%');
+  }
+  expect(onTry).not.toHaveBeenCalled();
 });

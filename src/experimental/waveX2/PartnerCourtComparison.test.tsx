@@ -7,7 +7,7 @@ import { incExtension } from '../incrementalV02/extension';
 import { CANDIDATE_SLOT,encodeCandidate } from '../liveSettlement/candidateSave';
 import { preparedLiveSetup } from '../liveSettlement/deltaAdapter';
 import { canPlayChampion,deltaFrontier,inviteDeltaTrial,lockDeltaTactic,prepareDeltaMatch,settleDeltaMatch,switchDeltaPartner } from '../w19/deltaEngine';
-import { PartnerCourtComparison,observedPartnerComparison,partnerComparisonSetups,type PartnerComparisonContext } from './PartnerCourtComparison';
+import { PartnerCourtComparison,PartnerChoiceCards,observedPartnerComparison,partnerComparisonSetups,type PartnerComparisonContext } from './PartnerCourtComparison';
 import { developmentPreparationTarget } from './rematchPreparation';
 import { RACKET_D23_STAMINA_A633_TECHNIQUES,RACKET_D23_STAMINA_TECHNIQUES } from '../livePractice/simulation';
 import { CONVERGENCE_SCALE,executionForSetup } from '../livePractice/sportingSetup';
@@ -62,6 +62,15 @@ it('compares the same ordinary rival and fixed receiving feeds only after an ear
   expect(partnerComparisonSetups({...ctx,state:{...state,cleared:2}},id)).toBeUndefined();
   expect(renderToStaticMarkup(<PartnerCourtComparison context={ctx} id={id} t={en=>en}/>)).toContain('Compare two court situations');
   expect(renderToStaticMarkup(<PartnerCourtComparison context={ctx} id={id} t={(_en,ru)=>ru}/>)).toContain('Сравнить два розыгрыша');
+  for(const ru of [false,true]){
+    const html=renderToStaticMarkup(<PartnerChoiceCards setups={setups} observed={samples} t={(en,loc)=>ru?loc:en}/>);
+    expect(html).toContain('data-partner="partner_mateo"');
+    expect(html).toContain('data-partner="partner_sofia"');
+    expect(html).toContain('<img');
+    expect(html).toContain(ru?'Ответил напарник':'Partner returned');
+    expect(html).not.toContain('0.75s');
+    expect(html).not.toContain('0,75 с');
+  }
   expect(JSON.stringify({state,rpg})).toBe(before);
   // Existing Pair Up action and ordinary prepare use exactly the projected member/gear.
   const progressedStore=new MemoryAuthority(), progressedGame=new CandidateCareer(progressedStore,true,true,ext,true,false,options);

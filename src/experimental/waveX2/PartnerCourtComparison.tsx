@@ -1,3 +1,5 @@
+import './sportChoiceCards.css';
+import { partnerPortrait } from './PlaytestKit';
 import { useState } from 'react';
 import type { RpgState } from '../../lib/legacies/progression';
 import type { MatchPlan } from '../../core/match/rallyTrace';
@@ -70,21 +72,46 @@ export function observedPartnerComparison(setups:readonly [SportingSetup,Sportin
   })}));
 }
 
+function returnLabel(r:ReturnType<typeof observedPartnerComparison>[number]['roleSamples'][number],t:T) {
+  return !r.complete?t('Sample incomplete','Пример не завершён'):r.returnedBy==='mateo'?t('Partner returned','Ответил напарник'):
+    r.returnedBy==='alex'?t('You returned','Ответили вы'):t('No verified return','Нет подтверждённого приёма');
+}
+export function PartnerChoiceCards({setups,observed,t}:{setups:readonly [SportingSetup,SportingSetup];observed?:ReturnType<typeof observedPartnerComparison>;t:T}) {
+  return <div className="sport-choice-grid" data-testid="partner-choice-cards">
+    {setups.map((setup,index)=>{
+      const sample=observed?.[index];
+      const id=setup.partnerId;
+      return <article className="sport-choice-card" data-choice={index===0?'worn':'proposed'} key={id} data-partner={id}>
+        {id&&<img className="sport-choice-portrait" src={partnerPortrait(id,true)} alt="" decoding="async"/>}
+        <h4>{setup.athletes[1].name}</h4>
+        <span className="sport-choice-tag">{index===0?t('Current partner','Текущий напарник'):t('Alternative','Альтернатива')}</span>
+        {sample?.roleSamples.map(r=><p key={r.role} className="sport-choice-measured">
+          <span>{r.role==='cover'?t('Partner receives','Принимает напарник'):t('You receive','Принимаете вы')}</span><br/>
+          <b>{returnLabel(r,t)}</b>{r.firstSpeed!==undefined&&<><br/>{r.firstSpeed.toFixed(1)} {t('m/s','м/с')}</>}
+        </p>)}
+      </article>;
+    })}
+  </div>;
+}
+
 export function PartnerCourtComparison({context,id,t}:{context:PartnerComparisonContext;id:string;t:T}) {
   const [observed,setObserved]=useState<ReturnType<typeof observedPartnerComparison>>();
   const setups=partnerComparisonSetups(context,id);
   if(!setups)return null;
-  return <div data-testid="partner-court-comparison" className="x2-small" style={{marginBlock:6}}>
-    {!observed ? <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}} onClick={()=>setObserved(observedPartnerComparison(setups))}>
+  return <div data-testid="partner-court-comparison" className="sport-choice x2-small">
+    <PartnerChoiceCards setups={setups} observed={observed} t={t}/>
+    {!observed ? <button type="button" className="x2-btn is-small is-quiet" onClick={()=>setObserved(observedPartnerComparison(setups))}>
       {t('Compare two court situations','Сравнить два розыгрыша')}</button> : <>
-      <strong>{t('Same rival, plan, side and two practice serves','Те же соперники, план, сторона и две пробные подачи')}</strong>
-      {observed.map(sample=><div key={sample.partner} style={{marginBlock:4}}><b>{sample.partner}</b>
-        {sample.roleSamples.map(r=><div key={r.role}>{r.role==='cover'?t('Partner receives','Принимает напарник'):t('You receive','Принимаете вы')}: {' '}
-          {!r.complete?t('sample incomplete','пример не завершён'):r.returnedBy==='mateo'?t('partner returned','ответил напарник'):r.returnedBy==='alex'?t('you returned','ответили вы'):t('no verified return','нет подтверждённого приёма')}
-          {` · ${t('partner contacts','удары напарника')}: ${r.contacts}`}{r.firstSpeed!==undefined?` · ${t('first shot','первый удар')}: ${r.firstSpeed.toFixed(1)} ${t('m/s','м/с')}`:''}
-          {r.travel45!==undefined?` · ${t('partner displacement 0.75s after serve','смещение напарника через 0,75 с после подачи')}: ${r.travel45.toFixed(2)} ${t('m','м')}`:''}</div>)}
-      </div>)}
-      <p>{t('Observed unscored examples, not a win forecast. Use Pair up only if you want to switch.','Два примера без зачёта, не прогноз победы. Смена пары только по вашей кнопке.')}</p>
+      <p className="sport-choice-note">{t('Same rival, plan, side and two practice serves. No win forecast.','Те же соперники, план, сторона и две пробные подачи. Не прогноз победы.')}</p>
+      <details className="sport-choice-detail"><summary>{t('Court observation details','Детали наблюдения на корте')}</summary>
+        {observed.map(sample=><div key={sample.partner}><b>{sample.partner}</b>
+          {sample.roleSamples.map(r=><p key={r.role}>{r.role==='cover'?t('Partner receives','Принимает напарник'):t('You receive','Принимаете вы')}: {' '}
+            {returnLabel(r,t)} · {t('partner contacts','удары напарника')}: {r.contacts}
+            {r.firstSpeed!==undefined?` · ${t('first shot','первый удар')}: ${r.firstSpeed.toFixed(1)} ${t('m/s','м/с')}`:''}
+            {r.travel45!==undefined?` · ${t('partner displacement 0.75s after serve','смещение напарника через 0,75 с после подачи')}: ${r.travel45.toFixed(2)} ${t('m','м')}`:''}</p>)}
+        </div>)}
+      </details>
+      <p className="sport-choice-note">{t('Keep your current partner or use Pair up to switch. No automatic changes.','Оставьте текущего напарника или нажмите «Выбрать». Автоматической смены нет.')}</p>
     </>}
   </div>;
 }

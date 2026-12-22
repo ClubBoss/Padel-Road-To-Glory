@@ -1,4 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import './sportChoiceCards.css';
+import { KitIcon } from './PlaytestKit';
 import { archiveModelName } from '../bplus/ArchivePanels';
 import type { ArchiveLoadout } from '../bplus/archive';
 import { DELTA_AXES, type DeltaState } from '../w19/deltaEngine';
@@ -17,6 +19,32 @@ export const MatchdayKitFittingScope = createContext<{
 } | undefined>(undefined);
 
 type Request = { kit: KitFitting; rival?: string; mode?: TrainingMatchTarget['mode']; destination?: 'original' | 'alternate'; seed?: KitFitting };
+
+export function SportingKitCards({fitting,matched,t,ru,onTry}:{fitting:KitFitting;matched?:ReturnType<typeof compareSportingKitContacts>;t:T;ru:boolean;
+  onTry:(kit:'worn'|'proposed',button:HTMLButtonElement)=>void}) {
+  const changed=Object.keys(fitting.changes) as (keyof ArchiveLoadout)[];
+  const lang=ru?'ru':'en';
+  return <div className="sport-choice-grid" data-testid="wx-kit-choice-cards">
+    {(['worn','proposed'] as const).map(kit=>{
+      const hit=matched?.[kit];
+      const shot=hit?.action==='smash'?t('Smash','Смэш'):hit?.action==='bandeja'?t('Bandeja','Бандеха'):t('Return','Возврат');
+      return <article className="sport-choice-card" data-choice={kit} key={kit}>
+        <h4>{kit==='worn'?t('Worn kit','Надетый комплект'):t('Proposed kit','Примерка')}</h4>
+        <span className="sport-choice-tag">{kit==='worn'?t('Currently equipped','Сейчас надето'):t('Not equipped','Не надето')}</span>
+        <ul className="sport-choice-items">{changed.map(slot=>{
+          const model=kit==='worn'?fitting.worn[slot]:fitting.changes[slot];
+          return <li className="sport-choice-item" key={slot} data-model={model}>
+            <span className="sport-choice-icon"><KitIcon slot={slot} id={model}/></span>
+            <span>{model?archiveModelName(t,model,true):t('Starter','Стартовый')+' · '+SLOT[lang][slot]}</span>
+          </li>;
+        })}</ul>
+        {matched && <p className="sport-choice-measured">{hit?<><span>{shot}</span><br/><b>{hit.speed.toFixed(2)} {t('m/s','м/с')}</b></>:t('No Alex contact','Без удара Алекса')}</p>}
+        <button type="button" className="x2-btn is-small is-quiet" data-testid={'wx-kit-practice-'+kit}
+          onClick={e=>onTry(kit,e.currentTarget)}>{kit==='worn'?t('Try worn kit','Проверить надетый комплект'):t('Try proposed kit','Проверить выбранный комплект')}</button>
+      </article>;
+    })}
+  </div>;
+}
 
 export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespace, confirm, preferAxis, initialFitting }: {
   /** The build chosen on the Athlete tab: its kit goal is listed first. Only reorders and labels. */
@@ -164,6 +192,33 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
           setRequest({kit:fitting,rival:target?.rival,mode:target?.mode});
         }} />}
       {preview && sameTarget && <div data-testid="wx-kit-fit-preview">
+        {sportingCompare && request && warmupKey ? <div className="sport-choice" data-testid="wx-kit-fit-practice">
+          <div data-testid={matchedRead?.key===warmupKey?'wx-kit-matched-contact':undefined}><SportingKitCards fitting={request.kit} ru={ru} t={t} matched={matchedRead?.key===warmupKey?matchedRead.results:undefined}
+            onTry={(kit,button)=>{if(pending.current)return;warmupOpener.current=button;setWarmupSession({key:warmupKey,kit});}}/></div>
+          <button type="button" className="x2-btn is-small" data-testid="wx-kit-matched-auto"
+            onClick={()=>setMatchedRead({key:warmupKey,results:compareSportingKitContacts(sportingCompare)})}>
+            {t('Compare same high ball in Auto','Сравнить тот же высокий мяч в Авто')}</button>
+          {matchedRead?.key===warmupKey && <p className="sport-choice-note">
+            {t('Actual first shot on the same feed, not a win forecast.','Фактический первый удар в одинаковой ситуации, не прогноз победы.')}</p>}
+          <p className="sport-choice-note">{t('Try either setup without changing equipment or earning rewards. Apply only if you want to wear it.','Попробуйте оба варианта без смены экипировки и наград. Примените комплект, только если хотите его надеть.')}</p>
+          <details className="sport-choice-detail"><summary>{t('Match attributes & contact details','Характеристики матча и детали удара')}</summary>
+            <p className="x2-small">{t('Equipment bonuses: worn → proposed','Бонусы снаряжения: надето → примерка')}</p>
+            <dl style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:4}} className="x2-small">
+              {DELTA_AXES.map(axis=><div key={axis}><dt>{AXIS[lang][axis]}</dt><dd>{preview.before[axis]} → {preview.projected[axis]} · {signedGear(gearValue(preview.projected[axis]-preview.before[axis]))}</dd></div>)}
+            </dl>
+            <p className="x2-small">{t('Actual starting match attributes, including Merge and outfit effects.','Фактические стартовые характеристики матча с усилением вещей и бонусом комплекта.')}</p>
+            <dl data-testid="wx-kit-match-effective" className="x2-small" style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:4}}>
+              {DELTA_AXES.map(axis=><div key={axis}><dt>{AXIS[lang][axis]}</dt><dd>
+                {sportingCompare.worn.setup.athletes[0].effective[axis].toFixed(2)} → {sportingCompare.proposed.setup.athletes[0].effective[axis].toFixed(2)}
+              </dd></div>)}
+            </dl>
+            {matchedRead?.key===warmupKey&&<p className="x2-small">{t('Same feed, full stamina, same athletes and plan.','Тот же мяч, полная выносливость, те же игроки и план.')}<br/>
+              {(['worn','proposed'] as const).map(kit=><span key={kit}>{kit==='worn'?t('Worn','Надето'):t('Proposed','Примерка')}: {matchedRead.results[kit]?.preparation===undefined?t('no preparation measured','подготовка не измерена'):`${Math.round(matchedRead.results[kit]!.preparation!*100)}% ${t('prepared','подготовка')}`}<br/></span>)}</p>}
+          </details>
+          {liveWarmup && <OwnWarmupDialog loaded={liveWarmup} locale={lang} close={closeWarmup}
+            notice={(warmupSession?.kit==='proposed'?t('Proposed kit.','Выбранный комплект.'):t('Worn kit.','Надетый комплект.'))+' '+
+              t('Same high-ball feed, current earned ranks and techniques. No one-set boosts or rewards.','Тот же высокий мяч, ваши постоянные ранги и приёмы. Без разовой подготовки и наград.')}/>}
+        </div> : <>
         <p className="x2-small">{t('Equipment bonuses: worn → proposed', 'Бонусы снаряжения: надето → примерка')}</p>
         <dl style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 4 }} className="x2-small">
           {DELTA_AXES.map(axis => <div key={axis}><dt>{AXIS[lang][axis]}</dt><dd>
@@ -173,26 +228,6 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
         {warmupKey && <div data-testid="wx-kit-fit-practice">
           <p className="x2-small">{t('Try either kit on the same high-ball drill. No equipment changes or rewards.',
             'Попробуйте любой комплект в одной и той же тренировке высокого мяча. Без смены экипировки и наград.')}</p>
-          {sportingCompare && <><dl data-testid="wx-kit-match-effective" className="x2-small" style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:4}}>
-            {DELTA_AXES.map(axis=><div key={axis}><dt>{AXIS[lang][axis]}</dt><dd>
-              {sportingCompare.worn.setup.athletes[0].effective[axis].toFixed(2)} → {sportingCompare.proposed.setup.athletes[0].effective[axis].toFixed(2)}
-            </dd></div>)}</dl>
-            <small>{t('Actual starting match attributes, including Merge and outfit effects.','Фактические стартовые характеристики матча с усилением вещей и бонусом комплекта.')}</small>
-            <button type="button" className="x2-btn is-small" style={{minHeight:44}}
-            data-testid="wx-kit-matched-auto" onClick={()=>setMatchedRead({key:warmupKey,results:compareSportingKitContacts(sportingCompare)})}>
-            {t('Compare same high ball in Auto','Сравнить тот же высокий мяч в Авто')}</button>
-            {matchedRead?.key===warmupKey && <div data-testid="wx-kit-matched-contact" className="x2-small">
-              <p>{t('Same feed, full stamina, same athletes and plan. First actual contact, not a prediction.','Тот же мяч, полная выносливость, те же игроки и план. Первый фактический удар, не прогноз.')}</p>
-              {(['worn','proposed'] as const).map(kit=>{
-                const hit=matchedRead.results[kit];
-                const shot=hit?.action==='smash'?t('Smash','Смэш'):hit?.action==='bandeja'?t('Bandeja','Бандеха'):t('Return','Возврат');
-                return <p key={kit}><strong>{kit==='worn'?t('Worn','Надето'):t('Proposed','Примерка')}:</strong>{' '}
-                  {hit ? `${shot} · ${hit.speed.toFixed(2)} ${t('m/s','м/с')}${hit.preparation===undefined?'':` · ${Math.round(hit.preparation*100)}% ${t('prepared','подготовка')}`}` : t('No Alex contact on this feed','Алекс не коснулся мяча')}
-                </p>;
-              })}
-              <p>{t('A single controlled feed, not a win forecast. Try either kit yourself, then apply only if you want.','Один контролируемый мяч, не прогноз победы. Попробуйте сами и примените комплект, только если хотите.')}</p>
-            </div>}
-          </>}
           {(['worn','proposed'] as const).map(kit => <button key={kit} type="button" className="x2-btn is-small is-quiet"
             style={{minHeight:44}} data-testid={'wx-kit-practice-' + kit}
             onClick={event => {
@@ -203,9 +238,10 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
           {liveWarmup && <OwnWarmupDialog loaded={liveWarmup} locale={lang} close={closeWarmup}
             notice={(warmupSession?.kit === 'proposed' ? t('Proposed kit.', 'Выбранный комплект.')
               : t('Worn kit.', 'Надетый комплект.')) + ' ' +
-              (sportingCompare ? t('Same high-ball feed, current earned ranks and techniques. No one-set boosts or rewards.', 'Тот же высокий мяч, ваши постоянные ранги и приёмы. Без разовой подготовки и наград.') : t('Same high-ball feed and permanent attributes. No techniques, one-set boosts or rewards.',
-                'Тот же высокий мяч и постоянные характеристики. Без приёмов, разовой подготовки и наград.'))} />}
+              t('Same high-ball feed and permanent attributes. No techniques, one-set boosts or rewards.',
+                'Тот же высокий мяч и постоянные характеристики. Без приёмов, разовой подготовки и наград.')} />}
         </div>}
+        </>}
         <button type="button" className="x2-cta" style={{ minHeight: 44 }}
           data-testid="wx-kit-fit-confirm" disabled={disabled || waiting} onClick={() => void save()}>
           {request?.destination === 'original' ? t('Equip original kit', 'Надеть исходный комплект')

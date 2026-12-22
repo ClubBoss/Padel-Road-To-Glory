@@ -1,0 +1,30 @@
+/* Local sporting choice cards: no global layout changes. */
+.sport-choice {display:grid;gap:8px;min-width:0;margin-block:8px}
+.sport-choice-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;min-width:0}
+.sport-choice-card {min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:8px;border:1px solid rgba(141,183,188,.34);border-radius:12px;background:linear-gradient(155deg,rgba(28,62,72,.86),rgba(13,35,47,.9));overflow-wrap:anywhere}
+.sport-choice-card[data-choice="worn"] {border-color:rgba(109,204,195,.55)}
+.sport-choice-card[data-choice="proposed"] {border-color:rgba(237,195,107,.55)}
+.sport-choice-card h4,.sport-choice-card p,.sport-choice-card ul {margin:0}
+.sport-choice-card h4 {color:#f9e9bb;font-size:.83rem;line-height:1.2}
+.sport-choice-tag {color:#a9c6c9;font-size:.69rem;font-weight:700;line-height:1.2}
+.sport-choice-items {list-style:none;padding:0;display:grid;gap:5px}
+.sport-choice-item {min-width:0;display:grid;grid-template-columns:34px minmax(0,1fr);align-items:center;gap:5px;font-size:.73rem;line-height:1.2}
+.sport-choice-icon {width:34px;height:34px;display:grid;place-items:center;background:rgba(4,20,28,.48);border-radius:8px}
+.sport-choice-icon img,.sport-choice-icon svg {max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain}
+.sport-choice-portrait {width:48px;height:48px;object-fit:contain;border-radius:9px;align-self:center;background:rgba(4,20,28,.45)}
+.sport-choice-measured {border-top:1px solid rgba(168,208,211,.22);padding-top:5px;color:#e9f5ed;line-height:1.25}
+.sport-choice-measured b {color:#fff2cb;font-variant-numeric:tabular-nums}
+.sport-choice-card .x2-btn {white-space:normal;line-height:1.15;min-height:44px;width:100%;margin-top:auto}
+.sport-choice > .x2-btn {white-space:normal;min-height:44px;width:100%}
+.sport-choice-note {color:#b5c9ca;font-size:.73rem;line-height:1.35;margin:0}
+.sport-choice-detail {border:1px solid rgba(169,202,204,.22);border-radius:8px;padding:0 8px 5px;min-width:0}
+.sport-choice-detail summary {min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+.sport-choice-detail summary::before {content:'›';margin-right:6px}
+.sport-choice-detail[open] summary::before {transform:rotate(90deg)}
+.sport-choice-detail dl {margin:4px 0;font-variant-numeric:tabular-nums}
+.sport-choice-detail dd {margin:0}
+@media (max-width:360px) {
+  .sport-choice-card {padding:6px}
+  .sport-choice-item {grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}
+  .sport-choice-card .x2-btn {font-size:.73rem;padding-inline:5px}
+}
