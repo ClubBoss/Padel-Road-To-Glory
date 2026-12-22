@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { refundIncCash } from '../../core/economy/ledger';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { archiveModel, commissionAllowed, commissionArchiveModel, commissionOptions, commissionPrice, validArchive, type ModelId } from './archive';
 import { CollectionPanel } from '../waveX2/CollectionPanel';
@@ -41,6 +42,17 @@ it('commissions a chosen missing model for Cash after the Crown in 3.0 only, and
   expect(legendaryDryCases(after.archive!,4)).toBe(legendaryDryCases(s.archive!,4));
   expect(masteryCopies(after.archive!.cases)).toEqual(masteryCopies(s.archive!.cases));
   expect(validArchive(after)).toBe(true);
+  // Actual durable infrastructure refund (not commission refund): net principal
+  // falls with lifetime spend, leaving the exact commission debit disjoint.
+  const auth=after.athlete.economy.incAuthority!;
+  const refunded=refundIncCash(after.athlete.economy,auth.spentCents-auth.refundedCents,'commission-regression-refund');
+  expect(refunded.applied).toBe(true);
+  expect(validArchive({...after,athlete:{...after.athlete,economy:refunded.ledger}})).toBe(true);
+  const beforeAuth=before.incAuthority!;
+  const beforeRefund=refundIncCash(before,beforeAuth.spentCents-beforeAuth.refundedCents,'base-rpg3-refund');
+  const baseArchive={...s.archive!};delete baseArchive.cashCommissionV1;
+  expect(beforeRefund.applied).toBe(true);
+  expect(validArchive({...s,archive:baseArchive,athlete:{...s.athlete,economy:beforeRefund.ledger}})).toBe(true);
   const eligible=[1,2,3,4].find(t=>archivePurchaseAllowed(s,t as 1,{kind:'sport'},s.archive!.revision)) as 1|undefined;
   if(eligible){
     const original=buyArchiveCase(s,eligible,{kind:'sport'},s.archive!.revision).archive!.cases.at(-1)!;

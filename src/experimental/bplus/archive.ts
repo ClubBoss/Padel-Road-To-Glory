@@ -501,7 +501,7 @@ export function validArchive(s: DeltaState): boolean {
   replay = recordSets(replay, seq, s.matchSeq, archiveTier(cleared), p.eligibility);
   applyPilotThrough(s.matchSeq);
   if (expected.size || cleared !== s.cleared || elite.styles + elite.mastery !== Math.min(ELITE_CASE_CAP, (completed?.styles ?? 0) + (completed?.mastery ?? 0)) ||
-      cash > s.athlete.economy.lifetimeEarnedCents || commissioned > ledger.lifetimeSpentCents-(ledger.incAuthority?.spentCents??0) || ledger.processedTxIds.some(id=>typeof id==='string'&&id.includes(':archive-commission:')&&!commissionReceipts.has(id)) || p.revision < s.matchSeq + p.cases.filter(c => c.kind !== 'earned').length ||
+      cash > s.athlete.economy.lifetimeEarnedCents || p.cashCommissionV1===1 && commissioned > ledger.lifetimeSpentCents-((ledger.incAuthority?.spentCents??0)-(ledger.incAuthority?.refundedCents??0)) || ledger.processedTxIds.some(id=>typeof id==='string'&&id.includes(':archive-commission:')&&!commissionReceipts.has(id)) || p.revision < s.matchSeq + p.cases.filter(c => c.kind !== 'earned').length ||
       replay.eligibleSets !== p.eligibleSets || replay.eligibility !== p.eligibility || replay.ppHalf !== p.ppHalf || replay.carryHalf !== p.carryHalf || JSON.stringify(replay.owned) !== JSON.stringify(p.owned) ||
       JSON.stringify(replay.dry) !== JSON.stringify(p.dry) || JSON.stringify(replay.focus) !== JSON.stringify(p.focus)) return false;
   const validLoadout = (loadout: ArchiveLoadout | undefined, owned: readonly ModelId[]) => Boolean(loadout &&
