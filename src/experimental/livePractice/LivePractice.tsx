@@ -357,6 +357,8 @@ export interface DisposableLiveSet {
   /** Local isolated wall-clock scheduling pilot, never an execution law. */
   assistedManual?: boolean;
   controlJourney?:boolean;
+  /** New separately gated vision control TEST, scheduling only. */
+  acceleratedHandoff?:boolean;
   playtest?: boolean;
   rewardReady?: boolean;
   experience?: boolean;
@@ -441,9 +443,11 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     disposable.loaded.source==='career' && disposable.returnSurface!=='cup');
   const activeVenue = courtVenue ?? titleFinalVenue;
   const ordinarySignalClarity = Boolean(courtVenue && clubhouseHud);
+  const acceleratedHandoff=Boolean(disposable?.acceleratedHandoff && disposable.assistedManual && disposable.controlJourney &&
+    Object.is(disposable.loaded.setup.premiumJourneyV1,3));
   const assistedManualTest=Boolean(disposable?.assistedManual && disposable.unified && disposable.onFinish &&
     !disposable.kind && disposable.returnSurface!=='cup' && courtVenue && disposable.loaded.setup.unifiedAlphaV1===1 &&
-    (!disposable.loaded.setup.a633CareerV1 || disposable.controlJourney && disposable.loaded.setup.premiumJourneyV1===2 && disposable.loaded.setup.a633CareerV1===2) && !disposable.loaded.setup.champion && !disposable.loaded.setup.bo3Leg);
+    (!disposable.loaded.setup.a633CareerV1 || disposable.controlJourney && (disposable.loaded.setup.premiumJourneyV1===2 || acceleratedHandoff) && disposable.loaded.setup.a633CareerV1===2) && !disposable.loaded.setup.champion && !disposable.loaded.setup.bo3Leg);
   const [athleteIdentity] = useState(() => activeVenue ? disposable?.athleteIdentity : undefined);
   const ordinaryPauseOwner = Boolean(courtVenue && disposable?.onFinish);
   const [reachPrepOptIn] = useState(() => reachPrepFeedbackEnabled({ hostname: location.hostname, pathname: location.pathname, searchParams: params() }));
@@ -680,7 +684,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     let lastTime: number | null = null;
     // Wave VI.A: the existing fixed-step accumulator, owned by a scheduler that only decides how many ticks are due.
     const playback = new MatchPlayback();
-    const assist=new AssistedManualTransition();
+    const assist=new AssistedManualTransition(acceleratedHandoff);
     const cancelAssist=(now=performance.now())=>{assist.cancel(now);delete court.dataset.handoffPulse;};
     let pacingShown = { speed: playback.speed, locked: false };
     let raf = 0;
@@ -730,10 +734,11 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       // other finger and queued gestures cannot start a second handoff.
       if (assistedManualTest && !reduced.matches &&
           assist.start(performance.now(),display.phase==='live' && !point.ready && !point.result &&
-            !previouslyEngaged && !otherEngaged && point.authority==='auto' && !point.manualCommitment)) {
+            !previouslyEngaged && !otherEngaged && point.authority==='auto' && !point.manualCommitment,slowed)) {
         court.dataset.handoffPulse='active';
         showPacing();
       }
+      if (acceleratedHandoff) assist.interruptAutoDwell();
       if (slowed) {
         cueUntilTick = point.tick + 110;
         update({cue:'takeover'});
@@ -947,7 +952,10 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       cycleSpeed() {
         if (!fastForward) return;
         const next = playback.next(pacingManualState());
-        if (next !== null) playback.select(next, pacingManualState());
+        if (next !== null) {
+          assist.interruptAutoDwell();
+          playback.select(next, pacingManualState());
+        }
         showPacing();
       },
     };
@@ -1033,7 +1041,10 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         if (assistedManualTest && reduced.matches && assist.active)cancelAssist(now);
         const pacedElapsed=assistedManualTest ? assist.elapsed(now,elapsed) : elapsed;
         if(!assist.active)delete court.dataset.handoffPulse;
-        playback.run(pacedElapsed, paceRef.current, () => !point.result, () => {
+        const acceleratedAuto=acceleratedHandoff && playback.speed>1 && !document.hidden && !reduced.matches &&
+          display.phase==='live' && !point.ready && !point.result && point.authority==='auto' &&
+          !manualState().input && !manualState().commitment;
+        const advanced=playback.run(pacedElapsed, paceRef.current, () => !point.result, () => {
           const aimSample = aimer.sample();
           const direction = aimSample && { x: aimSample.x, y: aimSample.z };
           const pairEventStart = pairPlan && !pairReply ? point.events.length : undefined;
@@ -1091,6 +1102,11 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           }
           return true;
         });
+        if(acceleratedHandoff) {
+          const stillAuto=Boolean(acceleratedAuto && !point.result && point.authority==='auto' &&
+            !manualState().input && !manualState().commitment);
+          assist.observeAcceleratedAuto(advanced>0?elapsed:0,stillAuto);
+        }
         if (overBudget) return;
         const manualShot = Boolean(playtest && (courtVenue ? !point.result && point.racketCommitment : point.authority === 'auto' && point.manualCommitment));
         // HELD_FAMILY_V2's sample() only reads; a release, cancel, or separating
@@ -1484,7 +1500,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       cancelAnimationFrame(raf);
       controls.current = null;
     };
-  }, [ballNameplateGap, ballOnsetContrast, compareAudio, playtest, experience, heldAimAck, clubhouseHud, clubhousePressureCopy, holdOrdinarySettingsLoad, ordinaryPauseOwner, angleLabActive, angleLabSeed, rehearsal, shotRehearsal, selectedBuild, pairPlan, clubExhibition, clubRivalChoices, academy, personalWarmup, partnerRole, rushPractice, wornRacketModel, tunedWarmupPolicy, athleteIdentity, reachPrepTest, reachPrepWarmup, reachPrepFixed, reachPrepRehearsal, reachPrepCareer, sportingPractice, assistedManualTest]);
+  }, [ballNameplateGap, ballOnsetContrast, compareAudio, playtest, experience, heldAimAck, clubhouseHud, clubhousePressureCopy, holdOrdinarySettingsLoad, ordinaryPauseOwner, angleLabActive, angleLabSeed, rehearsal, shotRehearsal, selectedBuild, pairPlan, clubExhibition, clubRivalChoices, academy, personalWarmup, partnerRole, rushPractice, wornRacketModel, tunedWarmupPolicy, athleteIdentity, reachPrepTest, reachPrepWarmup, reachPrepFixed, reachPrepRehearsal, reachPrepCareer, sportingPractice, assistedManualTest, acceleratedHandoff]);
 
   useEffect(() => {
     if (compareAudio) audioSession.current?.configure(audioMode, muted ? 0 : volume / 100);
@@ -1653,7 +1669,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     <main className="live-practice"
       data-closed-alpha-live={clubhouseHud && disposable?.unified && !personalWarmup &&
         typeof window !== 'undefined' && careerLifeEnabled(window.location) || undefined}
-      data-assisted-manual={assistedManualTest || undefined} data-ordinary-court-fx={Boolean(activeVenue) || undefined} data-live-signal-clarity={ordinarySignalClarity || undefined} data-a633={reachPrepTest || undefined} data-a633-scenario={reachPrepTest ? rehearsal : undefined} data-a633-law={reachPrepFixed ? 'pilot' : reachPrepWarmup ? 'current' : reachPrepCareer ? 'career-test' : undefined} data-athlete-kit-color={athleteIdentity?.kitColor === 'original' ? undefined : athleteIdentity?.kitColor} data-title-final-court={Boolean(titleFinalVenue) || undefined} data-playtest={playtest || undefined} data-experience={experience || undefined} data-premium2={disposable?.premium2 || undefined} data-premium-hud={premiumHud || undefined} data-ux-direction={clubhouseHud ? 'clubhouse' : undefined} data-alpha-art={disposable?.loaded.setup.unifiedAlphaV1===1 || undefined} data-aim-version={rehearsal ? HELD_FAMILY_V2 : disposable?.aimVersion} lang={locale} data-phase={hud.phase} data-speed={fastForward ? pacing.speed : undefined} data-visual={visualMode} data-equipment={equipmentTag} data-menu={menuOpen} data-exhibition={careerEntry && !disposable || undefined} data-wave3={physicalCandidate ? racketVersion : undefined} data-soft-angle-a1={angleLabActive ? angleLab : undefined} data-volley-rehearsal={rehearsal === 'volley' || undefined} data-rehearsal={rehearsal} data-academy={academy || undefined} data-academy-run={hud.academyRun} data-own-warmup={personalWarmup || undefined} data-partner-warmup={partnerRole}>
+      data-assisted-manual={assistedManualTest || undefined} data-accelerated-handoff={assistedManualTest && acceleratedHandoff || undefined} data-ordinary-court-fx={Boolean(activeVenue) || undefined} data-live-signal-clarity={ordinarySignalClarity || undefined} data-a633={reachPrepTest || undefined} data-a633-scenario={reachPrepTest ? rehearsal : undefined} data-a633-law={reachPrepFixed ? 'pilot' : reachPrepWarmup ? 'current' : reachPrepCareer ? 'career-test' : undefined} data-athlete-kit-color={athleteIdentity?.kitColor === 'original' ? undefined : athleteIdentity?.kitColor} data-title-final-court={Boolean(titleFinalVenue) || undefined} data-playtest={playtest || undefined} data-experience={experience || undefined} data-premium2={disposable?.premium2 || undefined} data-premium-hud={premiumHud || undefined} data-ux-direction={clubhouseHud ? 'clubhouse' : undefined} data-alpha-art={disposable?.loaded.setup.unifiedAlphaV1===1 || undefined} data-aim-version={rehearsal ? HELD_FAMILY_V2 : disposable?.aimVersion} lang={locale} data-phase={hud.phase} data-speed={fastForward ? pacing.speed : undefined} data-visual={visualMode} data-equipment={equipmentTag} data-menu={menuOpen} data-exhibition={careerEntry && !disposable || undefined} data-wave3={physicalCandidate ? racketVersion : undefined} data-soft-angle-a1={angleLabActive ? angleLab : undefined} data-volley-rehearsal={rehearsal === 'volley' || undefined} data-rehearsal={rehearsal} data-academy={academy || undefined} data-academy-run={hud.academyRun} data-own-warmup={personalWarmup || undefined} data-partner-warmup={partnerRole}>
       {announceOrdinaryScore && <OrdinaryLiveAnnouncement outcome={spokenOutcome} score={spokenScore} />}
       <div className="live-practice-court" inert={Boolean(finishing) || (clubhouseHud && menuOpen)} data-testid="live-practice-court" ref={surface} aria-label={t.arena}>
         <canvas ref={canvas} aria-hidden="true" />
