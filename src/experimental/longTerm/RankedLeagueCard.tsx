@@ -43,7 +43,7 @@ export function RankedRivalArt({name}:{name:string}){
 }
 
 function LeagueTable({rows,you,t}:{rows:readonly RankedLeagueStanding[];you:string;t:T}){
-  if(!rows.length)return <p className="x2-small">{t('No completed events yet.','Завершённых событий пока нет.')}</p>;
+  if(!rows.some(p=>p.played>0))return <p className="x2-small">{t('No completed events yet.','Завершённых событий пока нет.')}</p>;
   return <table className="ranked-league-table">
     <thead><tr><th scope="col">{t('Place / Pair','Место / Пара')}</th>
       <th scope="col" title={t('Matches won–lost','Победы–поражения')}>{t('W–L','В–П')}</th>

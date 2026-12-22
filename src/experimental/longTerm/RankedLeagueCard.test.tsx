@@ -14,6 +14,9 @@ it('shows optional entry, no invented result, no NPC fixture before two real pla
  const ready=renderToStaticMarkup(<RankedLeagueCard {...props} view={base}/>);
  expect(ready).toContain('Enter league event');expect(ready).toContain('stage-club-3.webp');
  expect(ready).toContain('No completed events yet.');
+ const emptyRows=table.map(r=>({...r,rank:1,played:0,wins:0,losses:0,gamesFor:0,gamesAgainst:0}));
+ const neutral=renderToStaticMarkup(<RankedLeagueCard {...props} view={{...base,careerTable:emptyRows,seasonTable:emptyRows}}/>);
+ expect(neutral).not.toContain('<table');
  expect(ready).not.toContain('ranked-league-npc');expect(ready).not.toContain('ranked-league-last-result');
  const blocked=renderToStaticMarkup(<RankedLeagueCard {...props} view={base} canStart={false} unavailable="Finish your tour"/>);
  expect(blocked).toContain('Finish your tour');expect(blocked).toMatch(/data-testid="ranked-league-start" disabled=""/);
