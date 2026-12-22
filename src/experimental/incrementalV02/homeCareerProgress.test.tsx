@@ -5,7 +5,7 @@ import { createArchiveCareer } from '../v10g/sportFirst';
 import { lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch, settleDeltaSportingScore, type DeltaState } from '../w19/deltaEngine';
 import { matchIntent } from '../waveX2/waveX2Model';
 import * as Home from './IncHomePanel';
-import { freshInc, INC_VERSION_V2, moveQuote, type IncState } from './state';
+import { freshInc, INC_VERSION_V2, moveQuote, reconcile, sponsorCentsH, audienceCentsH, type IncState } from './state';
 
 const date = 1_800_000_031_000;
 const s0 = () => {
@@ -74,7 +74,7 @@ describe('Home sponsorship and the move budget', () => {
     expect(fullBank).toEqual({ inWallet: 125, collectable: 25, afterCollect: 100 });
   });
 
-  it('renders one actionable sponsor route beside the move shortfall, and never introduces a write', () => {
+  it('renders one actionable sponsor route independently of the move shortfall, and never introduces a write', () => {
     const initial = s0();
     const inc = { ...freshInc(initial, 'phase2-200', undefined, INC_VERSION_V2), bankCents: 2_500,
       local: { power: 24, agility: 24, control: 24, endurance: 24, computer: 24 } } satisfies IncState;
@@ -90,8 +90,9 @@ describe('Home sponsorship and the move budget', () => {
       sponsorMatch={{ goal, open }} />);
     const html = render(false);
     const sponsorAt = html.indexOf('data-testid="inc2-sponsor-match"');
-    expect(sponsorAt).toBeGreaterThan(html.indexOf('data-testid="inc2-move-row"'));
-    expect(sponsorAt).toBeLessThan(html.indexOf('data-testid="clubhouse-home-figures"'));
+    expect(sponsorAt).toBeGreaterThan(html.indexOf('data-testid="inc2-reputation"'));
+    expect(sponsorAt).toBeLessThan(html.indexOf('data-testid="inc2-move-row"'));
+    expect(html).not.toContain('data-testid="clubhouse-home-figures"');
     expect(html).toContain('Prepare Mia &amp; Leo');
     expect(html).toContain('Short by $30 Cash · $5 still needed after collecting available income');
     expect(html).toContain('data-testid="inc2-move" disabled');
@@ -141,4 +142,34 @@ describe('earned sponsor change on the existing Home return', () => {
     expect(act).not.toHaveBeenCalled();
     expect(open).not.toHaveBeenCalled();
   });
+});
+
+it('shows actual fan growth and sponsor contract from a first win without a move quote; preserves lawful next step after later progress',()=>{
+  const before=s0();
+  const start=freshInc(before,'phase2-200',undefined,INC_VERSION_V2);
+  const won=win(before,matchIntent(before));
+  const {delta,inc}=reconcile({delta:won,inc:start},'phase2-200',INC_VERSION_V2);
+  expect(moveQuote(inc)).toBeNull();
+  expect(inc.fansFrom.matches).toBeGreaterThan(0);
+  expect(inc.fansFrom.content).toBe(0);
+  expect(sponsorCentsH(delta)).toBe(600);
+  expect(audienceCentsH(inc)).toBeGreaterThan(0);
+  const act=vi.fn(),open=vi.fn(),goal=Home.sponsorMatchGoal(delta)!;
+  const view=(state=delta, target=goal, blocked=false)=>renderToStaticMarkup(<Home.IncHomePanel clubhouse lifestyleB state={state}
+    ru={false} t={en=>en} disabled={blocked} prop={{inc,cashCents:state.athlete.economy.cashCents,act}} sponsorMatch={{goal:target,open}}/>);
+  const snapshot=JSON.stringify({delta,inc}),html=view();
+  expect(html).toContain('data-testid="inc2-reputation"');
+  expect(html).toContain(`${inc.fansFrom.matches} fans from sporting results`);
+  expect(html).toContain('0 from clips');
+  expect(html).toContain('$0 → $6/h');
+  expect(html).toContain('$6 → $12/h');
+  expect(html.match(/data-testid="inc2-sponsor-match"/g)).toHaveLength(1);
+  expect(view(delta,{...goal,rival:'obsolete'})).not.toContain('data-testid="inc2-sponsor-match"');
+  expect(view(delta,goal,true)).not.toContain('data-testid="inc2-sponsor-match"');
+  expect(view(prepareDeltaMatch(delta,false,'balanced'))).not.toContain('data-testid="inc2-sponsor-match"');
+  expect(view({...delta,cleared:4,wins:8})).toContain('data-testid="inc2-sponsor-cap"');
+  expect(view({...delta,cleared:4,wins:8})).not.toContain('data-testid="inc2-sponsor-match"');
+  expect(JSON.stringify({delta,inc})).toBe(snapshot);
+  expect(act).not.toHaveBeenCalled();
+  expect(open).not.toHaveBeenCalled();
 });

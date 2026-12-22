@@ -316,12 +316,17 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
   const lastTrack = moveChoice && hasNextHome && ready === TRACKS.length - 1 ? TRACKS.find(k => inc.local[k] < cap) : undefined;
   const busy = disabled || Boolean(state.draft);
   const funding = lifestyleB && moveChoice && !busy && !state.tour?.active ? homeMoveFunding(state, inc, move) : undefined;
-  const sponsor = clubhouse && lifestyleB && moveChoice && !busy && sponsorMatch
+  // Reputation is a sporting progression route, not a prerequisite for moving.
+  const reputation = clubhouse && lifestyleB && inc.version === INC_VERSION_V2 &&
+    state.world?.functional && state.archive?.mode === 'sport-stable';
+  const liveSponsorGoal = reputation && !busy ? sponsorMatchGoal(state) : undefined;
+  const sponsor = liveSponsorGoal && sponsorMatch &&
+    JSON.stringify(liveSponsorGoal) === JSON.stringify(sponsorMatch.goal)
     ? <SponsorMatchOffer target={sponsorMatch} t={t}/> : null;
   const clipBlocked = earthActive || contentBlocked({ delta: state, inc });
   const available = collectable(inc, state);
   const aud = audienceCentsH(inc), spon = sponsorCentsH(state);
-  const earnedSponsor = lifestyleB && moveChoice && !busy && !state.tour?.active ? earnedSponsorStep(state) : undefined;
+  const earnedSponsor = reputation && !busy && !state.tour?.active ? earnedSponsorStep(state) : undefined;
   const gain = gainLine(inc, t);
   const gymScene = clubhouse && unifiedAlphaVisualWorldEnabled();
   const milestones = uniqueMilestones(state);
@@ -411,6 +416,42 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
         {!clubhouse && athleteLevel(true)}
       </p>
   </>;
+  const earnedSponsorLine = earnedSponsor && <p className="inc2-income" data-testid="inc2-earned-sponsor-step">
+    <strong>{earnedSponsor.kind === 'first-win'
+      ? earnedSponsor.rival ? t(`First win vs ${earnedSponsor.rival}`, `Первая победа над ${earnedSponsor.rival}`)
+        : t('First win','Первая победа')
+      : earnedSponsor.rival ? t(`Club title vs ${earnedSponsor.rival}`, `Клубный титул в матче с ${earnedSponsor.rival}`)
+        : t('Club title','Клубный титул')}</strong>
+    {' · '}{t('Sponsor', 'Спонсор')} <span className="x2-num">
+      {formatCashCents(earnedSponsor.before)} → {formatCashCents(earnedSponsor.after)}/{t('h', 'ч')}
+    </span>.
+  </p>;
+  const nextSponsorRate=nextIncomeRate(state);
+  const reputationPanel=reputation && <section className="inc2-row" data-testid="inc2-reputation"
+    aria-label={t('Sporting reputation and sponsorship','Спортивная репутация и спонсор')}>
+    <div>
+      <strong>{t('Your sporting reputation','Ваша спортивная репутация')}</strong>
+      {figures}
+      {inc.fansFrom.matches+inc.fansFrom.content===inc.fans && <small className="x2-small" data-testid="inc2-fan-sources">
+        {t(`${inc.fansFrom.matches} fans from sporting results · ${inc.fansFrom.content} from clips`,
+          `Фанаты за спортивные результаты: ${inc.fansFrom.matches} · за ролики: ${inc.fansFrom.content}`)}
+      </small>}
+      <small className="x2-small" style={{display:'block'}}>
+        {t('Fans grow audience income; sporting first win and club titles raise the sponsor contract. Fame from unique milestones improves clip reach.',
+          'Фанаты растят доход от аудитории; первая победа и клубные титулы повышают контракт спонсора. Уникальные спортивные вехи повышают известность и охват роликов.')}
+      </small>
+      {earnedSponsorLine}
+      {sponsor || (nextSponsorRate!==null && nextSponsorRate>spon
+        ? <small className="x2-small" data-testid="inc2-sponsor-next-rate" style={{display:'block'}}>
+          {state.wins===0?t('First win','Первая победа'):t('Next club title','Следующий титул клуба')}
+          {' · '}{formatCashCents(spon)} → {formatCashCents(nextSponsorRate)}/{t('h','ч')}
+        </small>
+        : nextSponsorRate===null && spon>0 && <small className="x2-small" data-testid="inc2-sponsor-cap" style={{display:'block'}}>
+          {t('Champion sponsor contract reached. Sporting and audience progress continue.',
+            'Достигнут контракт чемпиона. Спортивный рост и развитие аудитории продолжаются.')}
+        </small>)}
+    </div>
+  </section>;
   return (
     <section className="inc2" data-testid="inc2-panel" aria-label={t('Home gym', 'Домашний зал')}>
       <header className="inc2-head">
@@ -449,6 +490,7 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
       {clubhouse ? athleteLevel(false) : figures}
       {gain && (gymScene ? <GymActivityReceipt inc={inc} state={state} t={t} summary={gain}
         homeName={names[inc.tier] ?? names[0]} earthCapped={earthCapped} /> : <p className="inc2-gain" key={JSON.stringify(inc.last)} role="status" data-testid="inc2-gain">{gain}</p>)}
+      {reputationPanel}
 
       {repeatAxis && fundedRepeat && <FundedHomeRepeat key={`${state.athlete.createdAtMs}/${state.matchSeq}/${repeatAxis}/${fundedRepeat.rival}`}
         axis={repeatAxis} target={fundedRepeat} t={t} />}
@@ -678,26 +720,15 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
             : t(`New home · return to ${movePreparation.rival} setup`, `Новый дом · к матчу: ${movePreparation.rival}`)}
         </button>}
       </div>
-      {funding && funding.afterCollect > 0 && sponsor}
       <p className="inc2-foot">{t('Effort shown per 60s session. Clips pause during training and matches.', 'Усилия указаны за 60 с. Во время тренировок и матчей запись на паузе.')}</p>
-      {clubhouse && <details className="clubhouse-home-upgrades clubhouse-home-figures" data-testid="clubhouse-home-figures">
+      {clubhouse && !reputation && <details className="clubhouse-home-upgrades clubhouse-home-figures" data-testid="clubhouse-home-figures">
         <summary>
           <span>{t('Club figures', 'Показатели клуба')}</span>
           {figuresStatus && <small className="clubhouse-home-summary-cue x2-num" data-testid="inc2-figures-status">{figuresStatus}</small>}
           <ChevronDown size={16} aria-hidden="true" />
         </summary>
         <div>
-          {earnedSponsor && <p className="inc2-income" data-testid="inc2-earned-sponsor-step">
-            <strong>{earnedSponsor.kind === 'first-win'
-              ? earnedSponsor.rival ? t(`First win vs ${earnedSponsor.rival}`, `Первая победа над ${earnedSponsor.rival}`)
-                : t('First win','Первая победа')
-              : earnedSponsor.rival ? t(`Club title vs ${earnedSponsor.rival}`, `Клубный титул в матче с ${earnedSponsor.rival}`)
-                : t('Club title','Клубный титул')}</strong>
-            {' · '}{t('Sponsor', 'Спонсор')} <span className="x2-num">
-              {formatCashCents(earnedSponsor.before)} → {formatCashCents(earnedSponsor.after)}/{t('h', 'ч')}
-            </span>.
-          </p>}
-          {figures}{(!funding || funding.afterCollect === 0) && sponsor}
+          {figures}
         </div>
       </details>}
     </section>
