@@ -1,3 +1,4 @@
+import { ARCHIVE_MODELS, archiveTier, LEGENDARY_GUARANTEE, legendaryDryCases } from '../bplus/archive';
 import { activeAlphaOutfitStyle, describeAlphaOutfitStyles } from '../bplus/alphaOutfits';
 import { famePermille, globalOrdinal, movePrice, price, tierCap } from '../incrementalV02/economy';
 import { HOME_NAMES, mult } from '../incrementalV02/IncHomePanel';
@@ -144,6 +145,21 @@ export function careerHorizon(state: DeltaState, rpg: RpgState | undefined, inc:
         title: [`Peak Mastery: ${en} ${PEAK_ROMAN[open.tier]} (${open.effort}/${open.next})`, `Мастерство пика: ${ru} ${PEAK_ROMAN[open.tier]} (${open.effort}/${open.next})`],
         brings: [`Home drills on a maxed attribute; trainer effort counts, rank stays ${DEVELOPMENT_CAP}. Recognition only.`,
           `Занятия дома на максимальной характеристике; идут усилия тренажёров, ранг остаётся ${DEVELOPMENT_CAP}. Только признание.`] });
+    }
+  }
+
+  // Legacy (3.0 TEST): the Legendary guarantee at the highest case tier. Cases are bought with earned PP only.
+  const vault = state.archive;
+  if (vault?.incremental3V1 === 1) {
+    const tier = archiveTier(state.cleared);
+    const legendaries = ARCHIVE_MODELS.filter(m => m.tier === tier && m.grade === 'legendary');
+    const ownedLegendaries = legendaries.filter(m => vault.owned.includes(m.id)).length;
+    if (tier >= 3 && ownedLegendaries < legendaries.length) {
+      const dry = legendaryDryCases(vault, tier);
+      goals.push({ id: `legendary-${tier}-${ownedLegendaries}`, term: 'legacy', route: 'gear', have: dry, need: LEGENDARY_GUARANTEE,
+        title: [`Legendary guarantee: ${dry}/${LEGENDARY_GUARANTEE} tier ${tier} cases`, `Гарантия легендарной вещи: ${dry}/${LEGENDARY_GUARANTEE} кейсов уровня ${tier}`],
+        brings: [`case ${LEGENDARY_GUARANTEE} draws a Legendary you don't own · ${ownedLegendaries}/${legendaries.length} tier ${tier} Legendaries · earned PP only`,
+          `${LEGENDARY_GUARANTEE}-й кейс даст легендарную вещь, которой у вас нет · легендарных уровня ${tier}: ${ownedLegendaries}/${legendaries.length} · только заработанные PP`] });
     }
   }
 

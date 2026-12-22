@@ -1,4 +1,4 @@
-# RPG & Incremental 3.0 TEST: Peak Mastery and even Home funding
+# RPG & Incremental 3.0 TEST: Peak Mastery, even Home funding and the Legendary guarantee
 
 - **Baseline:** SigmaDot integration `9d44f7c98daae0152097e06e13325a6454666dc4` (tree 8b7fb742).
 - **Branch:** `local/late-career-proposal-9d44f7c9`. Local only, not pushed.
@@ -46,11 +46,32 @@
 
 Combined with Peak Mastery, Cash now has a reason to be spent. Trainers speed up Peak drills, and each home raises the Peak ceiling, so all eight homes stay milestones.
 
+## Stage 3: the Legendary guarantee fixes the collection plateau
+
+**Problem.** After the Crown, cases are bought at tier 4 with earned PP.
+- The collection stopped at 29 of 84 models from about 600 to 1000 sets. The only gaps left at tier 4 were the Legendaries, at a 1% chance per case.
+- In the challenger, 17 more cases between 600 and 1000 sets added only duplicates.
+
+**Change, in 3.0 only.**
+- At tiers 3 and 4, every 15th bought sport case without a Legendary draws a Legendary you don't own yet. The draw is marked "Legendary guarantee".
+- It is finite: six Legendaries per tier, twelve in all.
+- It is paid with earned PP only. There is no Cash, no new currency and no paid randomness.
+- The archive replay validates the guarantee exactly, and it is gated by `incremental3V1`.
+- Horizon shows "Legendary guarantee: N/15 tier 4 cases" as a legacy goal, with Legendaries owned out of 6.
+
+**Evidence** (medians, challenger / 3.0):
+- Owned models at 600 sets: 29 / 31. At 1000 sets: 29 / 32.
+- Legendaries at 1000 sets: 1 / 4.
+- Merge progress is unchanged.
+
+**Tradeoff.** Legendaries are stronger gear (factor 1.9 against 1.6 for Epic). This is a bounded power gain on at most 6 worn slots, so it needs Owner review before adoption. To retune, change `LEGENDARY_GUARANTEE` (15).
+
 ## Evidence: actual reducer careers to 1000 sets
 
 The runs cover 3 seeds × active/returning habits. Every checkpoint reloads and is refused by the other three profiles. The producer is `node --import tsx scripts/economy-pilot/incremental3.ts <out>`.
 - `critical-path/rpg-incremental3-9d44f7c9/stage1-compare.json`: SHA-256 `c672af9e9c8f77a210a26c1189677a73efb9b350c9fa24d2e93c8f8d46ab4473`.
 - `critical-path/rpg-incremental3-9d44f7c9/stage2-compare.json`: SHA-256 `f3c6e2788c641f0c25923957650f17deb4c395cc5142078915b2d5d51d78a42a`.
+- `critical-path/rpg-incremental3-9d44f7c9/stage3-compare.json`, with the Legendary guarantee and collection columns: SHA-256 `ff5d0b8516662f9e77aeca7d91dc24ee621b13f0cc5f62efae4cb0550090741e`.
 
 The table shows medians as challenger / 3.0 / 3.0 with even funding of all Cash. The "Peak" column applies to 3.0 only and gives the sum of tiers, then the best tier.
 
@@ -94,7 +115,8 @@ I compared three options.
 
 - `npx tsc --noEmit -p .` is clean.
 - `node scripts/lint-static.mjs`: 0 issues (952 + 72 files).
-- Focused vitest over peakMastery, economyPilot, incrementalV02, liveSettlement, waveX2, athleteMastery9, v10c, scripts/economy-pilot and the launcher: 181 files passed, 1 skipped; 988 tests passed. This includes 7 new tests in `peakMastery/peakMastery.test.tsx`. The launcher test file also passes (27 tests).
+- Stage 3 focused vitest, which adds bplus and the new `scripts/economy-pilot/incremental3.test.ts`: 193 files passed, 1 skipped; 1056 tests passed. Log `focused-tests-stage3.log`, SHA-256 `00853a2242ea7c3fb7caa56caf7575418c0968a362e80f5dc16cb8b3498d3d31`. Typecheck, lint and build pass again.
+- Stages 1–2 focused vitest over peakMastery, economyPilot, incrementalV02, liveSettlement, waveX2, athleteMastery9, v10c, scripts/economy-pilot and the launcher: 181 files passed, 1 skipped; 988 tests passed. This includes 7 new tests in `peakMastery/peakMastery.test.tsx`. The launcher test file also passes (27 tests).
 - The log is `focused-tests.log`, SHA-256 `4c1070992dc05128868fc1ec8fb176eec88d4cc855c78a67252cc38c703f5528`.
 - `npx vite build` passed, and `dist` was removed afterwards.
 - Browser check at 375 px:
@@ -105,7 +127,8 @@ I compared three options.
 ## Shared files (SigmaDot)
 
 - `v10c/development.ts`: the drill start at the cap, gated by the 3.0 mark.
-- `bplus/archive.ts`: the marker.
+- `bplus/archive.ts`: the marker, plus the Legendary guarantee in `settleCase` and its replay (gated by the 3.0 mark).
+- `bplus/ArchivePanels.tsx`: the draw label.
 - `economyPilot/profileMarker.ts` and `economyPilot/rewards.ts`.
 - `incrementalV02`: `economy.ts`, `state.ts`, `IncHomePanel.tsx`, `incV02.css`, and the new `homeFunding.ts`.
 - `liveSettlement`: `candidateSave.ts`, `candidateCareer.ts`, `UnifiedCareer.tsx`.
@@ -118,5 +141,5 @@ Every change is gated by the 3.0 mark or profile.
 
 ## Next stages (not done here)
 
-- Equipment and collection progression tied to Peak identity and achievements.
-- A meaningful use for Cash after Home 8, which matters at 1000+ sets for returning players.
+- A meaningful use for Cash after Home 8, which matters at 1000+ sets for returning players (about $87k held at 1000 sets with even funding).
+- Lower-tier collections stay incomplete after the Crown: tiers 1–3 hold 11 of 60. These are collectible only by choosing lower-tier cases.

@@ -136,7 +136,7 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
        drills,bonusEffort:{...save.inc!.bonusEffort},bonusEffortTotal:total(save.inc!.bonusEffort),passiveCollected,maxBank,sponsor:sponsorCentsH(d),bonusSponsor:pilot?pilotSponsorBonusCentsH(d):0,audience:audienceCentsH(save.inc!),
        level:athleteLevel(rpg),points:earnedSp(rpg),eligibleRpgXp,eligibleSets:d.archive!.eligibleSets,pp:d.archive!.ppHalf/2,late,elitePP:elite,
        owned:d.archive!.owned.length,paidCases:d.archive!.cases.filter(c=>c.kind==='sport').length,mergeIIPlus:[...masteryCopies(d.archive!.cases).values()].filter(x=>masteryLevel(x)>1).length,
-       outfits:describeAlphaRarityOutfits(d.archive).filter(o=>o.collected).length,peak:peakMastery(d,save.inc)?.axes.map(x=>x.tier)??null,reload:true});
+       outfits:describeAlphaRarityOutfits(d.archive).filter(o=>o.collected).length,peak:peakMastery(d,save.inc)?.axes.map(x=>x.tier)??null,legendaries:d.archive!.owned.filter(id=>archiveModel(id).grade==='legendary').length,reload:true});
      if(callback)await callback(save,n,authority);
    }else if(callback&&pilot){
      const award=pilotRewardForSet(d,n);

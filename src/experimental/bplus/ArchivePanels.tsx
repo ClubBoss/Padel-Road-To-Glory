@@ -92,6 +92,7 @@ export function ArchiveReceipt({ receipt, t, state, onKit }: { receipt: ArchiveC
       {item.duplicate && (() => { const line = datedDuplicateLine(state, receipt, item.id, t); return line && <p>{line}</p>; })()}
       {item.protection === 'focus' && ' · ' + t('Focus guarantee', 'Целевая гарантия')}
       {item.protection === 'apparel' && ' · ' + t('Filled a missing outfit slot', 'Заполнен недостающий слот комплекта')}
+      {item.protection === 'legendary' && ' · ' + t('Legendary guarantee', 'Гарантия легендарной вещи')}
       {stable && !item.duplicate && state && (() => { const d = modelDelta(state,item.id); return <p className="text-xs mt-1">{d.current===item.id ? t('Equipped','Экипировано') : d.upgrade ? t('Upgrade vs equipped: ','Улучшение к текущему: ') + t('P/A/C ','С/Л/К ') + d.values.map(signed).join(' / ') : t('Collection model · no sporting upgrade','Модель для коллекции · без спортивного улучшения')}</p>; })()}
     </li>)}</ul>
     <p>{pilotCaseRewards(receipt, t) ?? <>{receipt.ppHalf > 0 ? '+' : ''}{receipt.ppHalf / 2} PP
