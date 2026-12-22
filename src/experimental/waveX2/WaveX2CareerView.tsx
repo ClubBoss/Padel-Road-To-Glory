@@ -2748,7 +2748,7 @@ export function WaveX2CareerView({
               onFitKit={allowKitFitting && !careerBuildBusy ? axis => { setCareerBuildKitAxis(axis); chooseAthleteSubtab('equipment'); } : undefined}
             /> : undefined}
             onBuyCase={async (req: ArchiveRequest, revision?:number) =>
-              Boolean(await onDevelop(s => (s.archive ? buyArchiveCase(s, req.kind==='sport'&&req.mergeTarget?archiveModel(req.mergeTarget).tier:archiveTier(s.cleared), req, revision??s.archive.revision) : s)))}
+              Boolean(await onDevelop(s => (s.archive ? buyArchiveCase(s, req.kind==='sport'&&(req.mergeTarget??req.upgradeTarget)?archiveModel((req.mergeTarget??req.upgradeTarget)!).tier:archiveTier(s.cleared), req, revision??s.archive.revision) : s)))}
             onOpenPastSeriesCase={allowPastSeriesCase ? quote => onDevelop(current => applyPastSeriesCase(current, quote)) : undefined}
             onCommission={allowPastSeriesCase && state.archive?.cashCommissionV1 === 1 ? async (id: ModelId,revision:number) => Boolean(await onDevelop(s => commissionArchiveModel(s,id,revision))) : undefined}
             onTrainAxis={(axis: PrimaryAxisId, extended = false) => axis==='agility' && !extended && crownMasteryMatchday &&

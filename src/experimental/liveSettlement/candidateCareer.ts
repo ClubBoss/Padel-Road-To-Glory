@@ -33,7 +33,7 @@ import { buildPointPlan, pointPlanReviewKey, POINT_PLAN_COST, type PointPlanId }
 import { bindsAthleteDevelopment, developmentBlock,allocate,canTrainElementAtCap,elementSessionAxis,ELEMENT_TRAINING_AXES,ELEMENT_TRAINING_EFFORT_CAP,type ElementTrainingAxis, creditSet, creditTraining, freshRpg, learnAngle, learnNetRush, toggleAngle, toggleNetRush, type Axis, type TechniqueId } from '../../lib/legacies/progression';
 import { computeChecksum } from '../../adapters/storage/saveStorage';
 import { bindsEconomyPilotMark, matchesEconomyPilotMark, type EconomyProfile } from '../economyPilot/profileMarker';
-import { initEconomyPilot, archiveTier, buyArchiveCase, equipArchiveModel, initEquipmentMastery } from '../bplus/archive';
+import { initEconomyPilot, initUpgradeTarget, archiveTier, buyArchiveCase, equipArchiveModel, initEquipmentMastery } from '../bplus/archive';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { startHomeProgram } from '../v10c/development';
 import { reconcileWorldJournal } from '../longTerm/worldLedger';
@@ -446,7 +446,7 @@ export class CandidateCareer {
   constructor(private readonly authority: CareerAuthority, private readonly convergence = false, private readonly strictLive = false,
     private readonly extension?: CandidateExtension, private readonly allowCourtSide = false,
     private readonly allowPointPlans = false,
-    private readonly outcomes: Readonly<{ crownSeries?: boolean; liveChangeover?: boolean; signedTrial?: boolean; heroMasteryV1?: boolean; rivalPlacementV1?: boolean; racketChoiceV1?: boolean; integratedRpgV1?: boolean; integratedDepthPilot?: boolean; staminaCareer?: boolean; crownMastery?: boolean; a633Career?: boolean|2; elementTrainingV1?:boolean; equipmentMastery?:boolean; outfitStyles?:boolean; outfitPacing?:boolean; flatDrivePilot?:boolean; techniqueMastery?:boolean; athleteDevelopment?:boolean|2|3; economyPilot?:boolean; economyChallenger?:boolean; incremental3?:boolean; duplicateFocus?:boolean; cashCommission?:boolean; clubRevisit?:boolean; premiumJourney?:boolean|2|3; specializationRebuild?:boolean; equipmentJourney?:boolean; masteryJourney?:boolean; controlJourney?:boolean; visionLongTerm?:boolean|2|3|4|5|6|7; rankedRosterPolicy?:2; partnerGrowthV1?:1 }> = {}) {
+    private readonly outcomes: Readonly<{ crownSeries?: boolean; liveChangeover?: boolean; signedTrial?: boolean; heroMasteryV1?: boolean; rivalPlacementV1?: boolean; racketChoiceV1?: boolean; integratedRpgV1?: boolean; integratedDepthPilot?: boolean; staminaCareer?: boolean; crownMastery?: boolean; a633Career?: boolean|2; elementTrainingV1?:boolean; equipmentMastery?:boolean; outfitStyles?:boolean; outfitPacing?:boolean; flatDrivePilot?:boolean; techniqueMastery?:boolean; athleteDevelopment?:boolean|2|3; economyPilot?:boolean; economyChallenger?:boolean; incremental3?:boolean; duplicateFocus?:boolean; cashCommission?:boolean; clubRevisit?:boolean; premiumJourney?:boolean|2|3; specializationRebuild?:boolean; equipmentJourney?:boolean; masteryJourney?:boolean; controlJourney?:boolean; visionLongTerm?:boolean|2|3|4|5|6|7; rankedRosterPolicy?:2; partnerGrowthV1?:1; upgradeTarget?:1|2 }> = {}) {
     if(outcomes.rankedRosterPolicy!==undefined && (outcomes.rankedRosterPolicy!==2||outcomes.visionLongTerm!==7))throw new Error('Ranked roster policy requires exact Ranked Pro TEST');
     if(outcomes.partnerGrowthV1!==undefined&&(outcomes.partnerGrowthV1!==1||outcomes.visionLongTerm!==7||outcomes.rankedRosterPolicy!==2))throw new Error('Partner growth requires exact Premium Sporting TEST');
     if(outcomes.visionLongTerm&&!(outcomes.premiumJourney===3&&outcomes.controlJourney&&outcomes.a633Career===2&&!outcomes.masteryJourney&&!outcomes.specializationRebuild&&!outcomes.equipmentJourney&&!outcomes.duplicateFocus&&!outcomes.cashCommission))throw new Error("Long Term requires exact Vision Control TEST");
@@ -465,6 +465,7 @@ export class CandidateCareer {
       (this.a633Pilot || outcomes.a633Career) && outcomes.premiumJourney!==2 && outcomes.premiumJourney!==3 || outcomes.elementTrainingV1 || outcomes.flatDrivePilot || !this.strictLive))
       throw new Error('Economy pilot requires standard Unified Closed Alpha with dedicated incremental authority.');
     if (outcomes.economyChallenger && !outcomes.economyPilot) throw new Error('The economy challenger is a variant of the isolated economy pilot.');
+    if(outcomes.upgradeTarget&&(outcomes.visionLongTerm&&outcomes.visionLongTerm!==7||!outcomes.incremental3||outcomes.duplicateFocus))throw new Error('Collection Mastery requires its own RPG3 TEST, on Vision Ranked Pro in the app.');
     if(outcomes.cashCommission&&(!outcomes.incremental3||outcomes.duplicateFocus&&!outcomes.equipmentJourney))throw new Error('Cash Commission requires its own isolated RPG3 TEST.');
     if(outcomes.duplicateFocus && !outcomes.incremental3)throw new Error('Duplicate focus requires the isolated RPG3 TEST.');
     if (outcomes.incremental3 && (!outcomes.economyPilot || outcomes.economyChallenger)) throw new Error('RPG & Incremental 3.0 TEST is its own variant of the isolated economy pilot.');
@@ -514,7 +515,8 @@ export class CandidateCareer {
   private initial(now: number): CandidateSave {
     const initial=createArchiveCareer(now, 'sport-stable');
     const equipped = this.equipmentMasteryPilot ? initEquipmentMastery(initial,this.outfitStylePilot,this.outfitPacingPilot) : initial;
-    const save = wrapCandidate(this.economyPilot ? initEconomyPilot(equipped,this.economyPilot==='rpg3'?'rpg3':this.economyPilot==='challenger',this.outcomes.duplicateFocus,this.outcomes.cashCommission,this.outcomes.equipmentJourney) : equipped);
+    const piloted = this.economyPilot ? initEconomyPilot(equipped,this.economyPilot==='rpg3'?'rpg3':this.economyPilot==='challenger',this.outcomes.duplicateFocus,this.outcomes.cashCommission,this.outcomes.equipmentJourney) : equipped;
+    const save = wrapCandidate(this.outcomes.upgradeTarget ? initUpgradeTarget(piloted, this.outcomes.upgradeTarget) : piloted);
     const rpg = freshRpg();
     const base = this.convergence ? { ...save, rpg: this.flatDrivePilot ? {...rpg,flatDrivePilotV1:1 as const} :
       this.techniqueMasteryPilot ? {...rpg,techniqueProfileV1:TECHNIQUE_PROFILE_V1,...(this.developmentPilot?{athleteDevelopmentV1:this.developmentPilot===true?1 as const:this.developmentPilot}:{})} : rpg } : save;
@@ -572,7 +574,7 @@ export class CandidateCareer {
 
   private decodeRow(row: CareerRow): CandidateSnapshot {
     const save = decodeCandidate(row.payload,this.staminaPilot,this.masteryPilot,this.a633Pilot,this.elementTrainingPilot||Boolean(this.developmentPilot),this.equipmentMasteryPilot,this.outfitStylePilot,this.outfitPacingPilot,this.flatDrivePilot,this.techniqueMasteryPilot,this.developmentPilot,this.economyPilot,this.outcomes.duplicateFocus,this.outcomes.cashCommission,Boolean(this.outcomes.clubRevisit),this.outcomes.premiumJourney??false,Boolean(this.outcomes.specializationRebuild),Boolean(this.outcomes.masteryJourney),Boolean(this.outcomes.equipmentJourney),Boolean(this.outcomes.controlJourney),this.outcomes.visionLongTerm??false,this.outcomes.partnerGrowthV1===1);
-    if (!save || !this.acceptsChangeover(save) || this.extension?.incompatible?.(save) || Boolean(save.rpg) !== this.convergence)
+    if (!save || !this.acceptsChangeover(save) || this.extension?.incompatible?.(save) || Boolean(save.rpg) !== this.convergence || (save.delta.archive?.upgradeTargetV1 ?? 0) !== (this.outcomes.upgradeTarget ?? 0))
       throw new Error('disposable career could not be verified');
     return { row, save };
   }

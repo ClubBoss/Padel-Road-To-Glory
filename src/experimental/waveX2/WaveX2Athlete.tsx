@@ -35,6 +35,7 @@ import {veteranPartnerGrowth} from '../longTerm/partnerVeteranGrowth';
 import {VeteranPartnerReadout} from '../longTerm/VeteranPartnerReadout';
 import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
 import type { CourtSide, PrimaryAxisId } from '../../core/types';
+import { UpgradeTargetPanel } from '../collectionMastery/UpgradeTargetPanel';
 import { DuplicateFocusPanel } from '../bplus/DuplicateFocusPanel';
 import { archiveModelName } from '../bplus/ArchivePanels';
 import { archiveBonus, archiveModel, archivePrice, archivePurchaseAllowed, archiveTier, type ArchiveSlot, type ArchiveRequest } from '../bplus/archive';
@@ -404,9 +405,9 @@ export function WaveX2Athlete({
   }, [tab, state.draft]);
   async function buyCase(request: Parameters<typeof onBuyCase>[0]) {
     const epoch = ++paidRevealEpoch.current;
-    const pending = alphaPresentation ? paidChestRevealRequest(state, request, request.kind==='sport'&&request.mergeTarget?archiveModel(request.mergeTarget).tier:tier) : undefined;
+    const pending = alphaPresentation ? paidChestRevealRequest(state, request, request.kind==='sport'&&(request.mergeTarget??request.upgradeTarget)?archiveModel((request.mergeTarget??request.upgradeTarget)!).tier:tier) : undefined;
     setPaidReveal(undefined);
-    if (await onBuyCase(request,request.kind==='sport'&&request.mergeTarget?state.archive?.revision:undefined) === true && epoch === paidRevealEpoch.current && pending) setPaidReveal(pending);
+    if (await onBuyCase(request,request.kind==='sport'&&(request.mergeTarget||request.upgradeTarget)?state.archive?.revision:undefined) === true && epoch === paidRevealEpoch.current && pending) setPaidReveal(pending);
   }
 
   const mastery = archive?.equipmentMastery === 1 ? archive : undefined;
@@ -846,6 +847,7 @@ export function WaveX2Athlete({
           {kit && convergence && <LegacyGearSummary state={state} ru={ru} ranks={convergenceGearRanks} showTotals={detailedKitTotals} />}
           {kit && equipmentMasteryPanel}
           {kit&&!gearReturn&&!gearMatch&&<DuplicateFocusPanel state={state} t={t} disabled={disabled} buy={id=>void buyCase({kind:'sport',mergeTarget:id})}/>}
+          {kit&&!gearReturn&&!gearMatch&&<UpgradeTargetPanel state={state} t={t} disabled={disabled} buy={id=>void buyCase({kind:'sport',upgradeTarget:id})}/>}
           {kit && <OutfitInsigniaShelf state={state} t={t} />}
           {kit && living && <CollectionPanel living reveal receiptTarget={receiptTarget} onReceiptTargetApplied={()=>setReceiptTarget(undefined)} recordedHistory={clubhouse} state={state} ru={ru} t={t} disabled={disabled} onEquip={onEquip}
             openPastSeriesCase={!gearReturn && clubhouse && convergence ? onOpenPastSeriesCase : undefined}

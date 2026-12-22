@@ -1,6 +1,6 @@
 import {withPrimeQuick} from '../longTerm/primeQuick';
 import { appendPilotHistory, freshEconomyPilotHistory, pilotEarnedPP, readEconomyPilotCredits, type EconomyPilotHistory } from '../economyPilot/rewards';
-import { masteryChest, masteryChestCash, masteryCopies, type ChestReceipt } from './equipmentMastery';
+import { masteryChest, masteryChestCash, masteryCopies, masteryLevel, type ChestReceipt } from './equipmentMastery';
 import { hasRacketChoiceV1, readRacketChoiceV1, type RacketChoiceV1 } from './racketChoiceV1';
 import { Mulberry32Rng } from '../../adapters/rng/prng';
 import {
@@ -51,10 +51,10 @@ export const archiveModel = (id: ModelId) => MODELS.get(id)!;
 export const archiveTarget = (tier: ArchiveTier, slot: ArchiveSlot): ModelId => `${tier}:${slot}:rare`;
 export const archiveTier = (cleared: number) => ARCHIVE_TIERS[Math.min(cleared, 3)]!;
 
-export type ArchiveRequest = { kind: 'sport'; mergeTarget?: ModelId } | { kind: 'focus'; slot: ArchiveSlot };
+export type ArchiveRequest = { kind: 'sport'; mergeTarget?: ModelId; upgradeTarget?: ModelId } | { kind: 'focus'; slot: ArchiveSlot };
 type CaseSource = ArchiveRequest | { kind: 'earned'; milestone: string };
 type CommissionSource = { kind: 'commission'; model: ModelId; paidCents: number; txSeq: number };
-type Draw = { id: ModelId; duplicate: boolean; protection?: 'slot' | 'dry' | 'focus' | 'apparel' | 'legendary' | 'merge' };
+type Draw = { id: ModelId; duplicate: boolean; protection?: 'slot' | 'dry' | 'focus' | 'apparel' | 'legendary' | 'merge' | 'target' | 'target-pity' };
 export type ArchiveCase = (CaseSource | CommissionSource) & {
   seq: number;
   tier: ArchiveTier;
@@ -78,6 +78,9 @@ export interface ArchiveProgress {
   /** RPG & Incremental 3.0 TEST: set only with the pilot marker, on a fresh career; never with the challenger mark. */
   incremental3V1?: 1;
   duplicateFocusV1?: 1;
+  /** Collection Mastery TEST: 1 = voluntary upgrade target with same-tier same-rarity duplicates;
+   * 2 = the same plus a bounded protection on targeted chests. Fresh isolated careers only. */
+  upgradeTargetV1?: 1 | 2;
   cashCommissionV1?: 1;
   equipmentJourneyV1?: 1;
   economyPilotHistory?: EconomyPilotHistory;
@@ -131,11 +134,36 @@ export function duplicateFocusEligible(p:ArchiveProgress,id:ModelId,tier:Archive
   const active=duplicateFocusProgress(p);
   return !active || active.target===id;
 }
+/** Collection Mastery TEST. The player may name one owned item (worn or not) as the upgrade target of a bought
+ * Sport case. The target is locked until it actually reaches its next item level, so neither switching targets nor
+ * switching equipment can farm progress. Only a draw that is already a natural, unprotected duplicate can become a
+ * copy of the target: new models, Legendary rolls and every existing protection keep priority, and copies already
+ * received are never consumed. Item power stays capped by the existing item level V. */
+export const UPGRADE_PITY: Readonly<Record<ArchiveGrade, number>> = { common: 2, rare: 4, epic: 8, legendary: 12 };
+export function upgradeTargetState(p: ArchiveProgress): { target: ModelId; level: number; sinceCopy: number } | undefined {
+  if (!p.upgradeTargetV1) return;
+  const copies = new Map<ModelId, number>();
+  let active: { target: ModelId; level: number; sinceCopy: number } | undefined;
+  for (const c of p.cases) {
+    if (c.kind === 'sport' && c.upgradeTarget && !active) active = { target: c.upgradeTarget, level: masteryLevel(copies.get(c.upgradeTarget) ?? 0), sinceCopy: 0 };
+    if (c.masteryChest) for (const d of c.draws) if (d.duplicate) copies.set(d.id, Math.min(10, (copies.get(d.id) ?? 0) + 1));
+    if (!active) continue;
+    if (c.draws.some(d => d.duplicate && d.id === active!.target)) active = { ...active, sinceCopy: 0 };
+    else if (c.kind === 'sport' && c.upgradeTarget === active.target) active = { ...active, sinceCopy: active.sinceCopy + 1 };
+    if (masteryLevel(copies.get(active.target) ?? 0) > active.level) active = undefined;
+  }
+  return active;
+}
+export function upgradeTargetEligible(p: ArchiveProgress, id: ModelId, tier: ArchiveTier): boolean {
+  if (!p.upgradeTargetV1 || MODELS.get(id)?.tier !== tier || !p.owned.includes(id) || masteryLevel(masteryCopies(p.cases).get(id) ?? 0) >= 5) return false;
+  const active = upgradeTargetState(p);
+  return !active || active.target === id;
+}
 export function archivePurchaseAllowed(s: DeltaState, tier: ArchiveTier, request: ArchiveRequest, revision: number): boolean {
   const p = s.archive;
   return Boolean(p && !s.draft && p.revision === revision && ARCHIVE_TIERS.includes(tier) &&
     tier <= archiveTier(s.cleared) && p.ppHalf >= 2 * archivePrice(tier, request) &&
-    (request.kind === 'sport' && (!Object.hasOwn(request,'mergeTarget') || s.cleared===ARCHIVE_TIERS.length && duplicateFocusEligible(p,request.mergeTarget!,tier)) || request.kind === 'focus' && p.mode === 'focus' && ARCHIVE_SLOTS.includes(request.slot) &&
+    (request.kind === 'sport' && (!Object.hasOwn(request,'upgradeTarget') || !Object.hasOwn(request,'mergeTarget') && upgradeTargetEligible(p,request.upgradeTarget!,tier)) && (!Object.hasOwn(request,'mergeTarget') || s.cleared===ARCHIVE_TIERS.length && duplicateFocusEligible(p,request.mergeTarget!,tier)) || request.kind === 'focus' && p.mode === 'focus' && ARCHIVE_SLOTS.includes(request.slot) &&
       !p.owned.includes(archiveTarget(tier, request.slot))));
 }
 
@@ -153,7 +181,7 @@ export function legendaryDryCases(p: ArchiveProgress, tier: ArchiveTier): number
   let dry = 0;
   for (const c of p.cases) {
     if (c.tier !== tier) continue;
-    if (c.draws.some(d => archiveModel(d.id).grade === 'legendary' && d.protection!=='merge')) dry = 0;
+    if (c.draws.some(d => archiveModel(d.id).grade === 'legendary' && d.protection!=='merge' && d.protection!=='target' && d.protection!=='target-pity')) dry = 0;
     else if (c.kind === 'sport') dry++;
   }
   return dry;
@@ -222,6 +250,12 @@ function settleCase(p: ArchiveProgress, seed: number, source: CaseSource, tier: 
       (duplicateFocusProgress(p)?.cases??0)+1>=DUPLICATE_FOCUS_CASES) {
     first=source.mergeTarget;
     protection='merge';
+  }
+  if (source.kind === 'sport' && source.upgradeTarget && upgradeTargetEligible(p, source.upgradeTarget, tier) && !protection &&
+      owned.has(first) && first !== source.upgradeTarget) {
+    const want = archiveModel(source.upgradeTarget).grade;
+    if (archiveModel(first).grade === want) { first = source.upgradeTarget; protection = 'target'; }
+    else if (p.upgradeTargetV1 === 2 && (upgradeTargetState(p)?.sinceCopy ?? 0) + 1 >= UPGRADE_PITY[want]) { first = source.upgradeTarget; protection = 'target-pity'; }
   }
   const draws = [draw(first, protection)];
   if (source.kind === 'focus') {
@@ -358,6 +392,13 @@ export function initEconomyPilot(s:DeltaState,challenger:boolean|'rpg3'=false,du
     ?s:{...s,archive:{...p,economyPilotV1:1,...(challenger==='rpg3'?{incremental3V1:1 as const,...(duplicateFocus?{duplicateFocusV1:1 as const}:{}),...(cashCommission?{cashCommissionV1:1 as const}:{}),...(equipmentJourney?{equipmentJourneyV1:1 as const}:{})}:challenger?{economyChallengerV1:1 as const}:{}),economyPilotHistory:freshEconomyPilotHistory()}};
 }
 
+/** Collection Mastery TEST: arms the upgrade target on a fresh RPG3 pilot archive, before any case. */
+export function initUpgradeTarget(s: DeltaState, variant: 1 | 2): DeltaState {
+  const p = s.archive;
+  return !p || p.incremental3V1 !== 1 || Object.hasOwn(p, 'duplicateFocusV1') || Object.hasOwn(p, 'upgradeTargetV1') || p.cases.length || p.revision !== 0 || s.matchSeq !== 0
+    ? s : { ...s, archive: { ...p, upgradeTargetV1: variant } };
+}
+
 function nativeMilestones(s: DeltaState): Set<string> {
   const expected = new Set<string>();
   for (let chapter = 0; chapter < ARCHIVE_TIERS.length; chapter++) {
@@ -405,13 +446,14 @@ export function validArchive(s: DeltaState): boolean {
   if(mastery!==undefined){
     if(mastery!==1 || p.mode!=='sport-stable' || !isExpandedLedger(s.athlete.economy) || prov) return false;
     replay={...replay,equipmentMastery:1,...(p.outfitPacing === 2 ? {outfitPacing:2 as const}:{})};
-    if(p.incremental3V1===1) replay={...replay,incremental3V1:1,...(p.duplicateFocusV1===1?{duplicateFocusV1:1 as const}:{}),...(p.cashCommissionV1===1?{cashCommissionV1:1 as const}:{}),...(p.equipmentJourneyV1===1?{equipmentJourneyV1:1 as const}:{})};
+    if(p.incremental3V1===1) replay={...replay,incremental3V1:1,...(p.duplicateFocusV1===1?{duplicateFocusV1:1 as const}:{}),...(p.cashCommissionV1===1?{cashCommissionV1:1 as const}:{}),...(p.equipmentJourneyV1===1?{equipmentJourneyV1:1 as const}:{}),...(p.upgradeTargetV1?{upgradeTargetV1:p.upgradeTargetV1}:{})};
   }
   if(p.economyPilotV1!==undefined&&(p.economyPilotV1!==1||p.outfitPacing!==2))return false;
   if(Object.hasOwn(p,'economyChallengerV1')&&(p.economyChallengerV1!==1||p.economyPilotV1!==1))return false;
   if(Object.hasOwn(p,'incremental3V1')&&(p.incremental3V1!==1||p.economyPilotV1!==1||Object.hasOwn(p,'economyChallengerV1')))return false;
   if(Object.hasOwn(p,'duplicateFocusV1')&&(p.duplicateFocusV1!==1||p.incremental3V1!==1))return false;
   if(Object.hasOwn(p,'cashCommissionV1')&&(p.cashCommissionV1!==1||p.incremental3V1!==1||Object.hasOwn(p,'duplicateFocusV1')&&p.equipmentJourneyV1!==1))return false;
+  if(Object.hasOwn(p,'upgradeTargetV1')&&(p.upgradeTargetV1!==1&&p.upgradeTargetV1!==2||p.incremental3V1!==1||Object.hasOwn(p,'duplicateFocusV1')))return false;
   if(Object.hasOwn(p,'equipmentJourneyV1')&&(p.equipmentJourneyV1!==1||p.duplicateFocusV1!==1||p.cashCommissionV1!==1||p.incremental3V1!==1))return false;
   if((p.economyPilotV1===1)!==(p.economyPilotHistory!==undefined))return false;
   const pilotCredits=p.economyPilotV1===1?readEconomyPilotCredits(s):undefined;
@@ -453,7 +495,7 @@ export function validArchive(s: DeltaState): boolean {
     }
     let source: CaseSource;
     let title = false;
-    if(Object.hasOwn(entry,'mergeTarget') && entry.kind!=='sport')return false;
+    if((Object.hasOwn(entry,'mergeTarget')||Object.hasOwn(entry,'upgradeTarget')) && entry.kind!=='sport')return false;
     if (entry.kind === 'earned') {
       if ((p.mode === 'sport-stable' && p.eligibility![entry.seq - 1] !== '1') || entry.seq <= seq || entry.tier !== tier || typeof entry.milestone !== 'string' || earningTier(entry.milestone) + 1 !== tier) return false;
       const id = entry.milestone;
@@ -469,7 +511,7 @@ export function validArchive(s: DeltaState): boolean {
       source = { kind: 'earned', milestone: id };
     } else {
       if (entry.kind !== 'sport' && entry.kind !== 'focus') return false;
-      source = entry.kind === 'focus' ? { kind: 'focus', slot: entry.slot } : { kind: 'sport', ...(Object.hasOwn(entry,'mergeTarget')?{mergeTarget:entry.mergeTarget}:{}) };
+      source = entry.kind === 'focus' ? { kind: 'focus', slot: entry.slot } : { kind: 'sport', ...(Object.hasOwn(entry,'mergeTarget')?{mergeTarget:entry.mergeTarget}:{}), ...(Object.hasOwn(entry,'upgradeTarget')?{upgradeTarget:entry.upgradeTarget}:{}) };
       if (!archivePurchaseAllowed({ ...s, cleared, draft: null, archive: replay }, entry.tier, source, replay.revision)) return false;
     }
     seq = entry.seq;

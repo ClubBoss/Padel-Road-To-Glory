@@ -18,7 +18,7 @@ import { MemoryAuthority } from '../../src/experimental/liveSettlement/authority
 import { CandidateCareer,advanceCandidate } from '../../src/experimental/liveSettlement/candidateCareer';
 import { CANDIDATE_SLOT,encodeCandidate } from '../../src/experimental/liveSettlement/candidateSave';
 import { creditSet, athleteLevel, earnedSp, allocate, availableSp } from '../../src/lib/legacies/progression';
-import { archiveModel,archiveTier,archivePurchaseAllowed,buyArchiveCase,equipArchiveModel,validArchive,duplicateFocusEligible,commissionArchiveModel,commissionOptions,commissionPrice,type ModelId } from '../../src/experimental/bplus/archive';
+import { archiveModel,archiveTier,archivePurchaseAllowed,buyArchiveCase,equipArchiveModel,validArchive,duplicateFocusEligible,upgradeTargetEligible,upgradeTargetState,commissionArchiveModel,commissionOptions,commissionPrice,type ModelId } from '../../src/experimental/bplus/archive';
 import { masteryCopies,masteryLevel } from '../../src/experimental/bplus/equipmentMastery';
 import { describeAlphaRarityOutfits } from '../../src/experimental/bplus/alphaOutfits';
 import { canPlayChampion,improveDeltaAxis,lockDeltaTactic,prepareDeltaMatch,settleDeltaMatch,deltaTourUnlocked,deltaEliteUnlocked,startDeltaTour,cancelDeltaTour,deltaTourAllowedPlans,DELTA_ARENA_EVENTS,type DeltaArenaEvent } from '../../src/experimental/w19/deltaEngine';
@@ -32,16 +32,16 @@ import type { EconomyProfile } from '../../src/experimental/economyPilot/profile
 export const careerOptions={...(process.env.REVIEW_PAGE_OPTIONS?{crownSeries:true,signedTrial:true}:{}),integratedRpgV1:true,integratedDepthPilot:true,staminaCareer:true,crownMastery:true,equipmentMastery:true,outfitStyles:true,outfitPacing:true,techniqueMastery:true,athleteDevelopment:3 as const};
 /** false = ordinary, true = Premium Economy pilot, 'challenger' = conservative challenger profile. */
 export type Profile=EconomyProfile;
-export const newGame=(authority:MemoryAuthority,pilot:Profile,duplicateFocus=false,cashCommission=false)=>new CandidateCareer(authority,true,true,incExtension('phase2-200',2,pilot),true,false,{...careerOptions,economyPilot:Boolean(pilot),economyChallenger:pilot==='challenger',incremental3:pilot==='rpg3',duplicateFocus,cashCommission});
+export const newGame=(authority:MemoryAuthority,pilot:Profile,duplicateFocus=false,cashCommission=false,upgradeTarget:0|1|2=0)=>new CandidateCareer(authority,true,true,incExtension('phase2-200',2,pilot),true,false,{...careerOptions,economyPilot:Boolean(pilot),economyChallenger:pilot==='challenger',incremental3:pilot==='rpg3',duplicateFocus,cashCommission,...(upgradeTarget?{upgradeTarget}:{})});
 const AXES=['power','agility','control'] as const;
 const PLANS=['balanced','net_pressure','patient_defense'] as const;
 const total=(v:Record<string,number>)=>Object.values(v).reduce((a,b)=>a+b,0);
 export type SnapshotCallback=(save:IncSave,n:number,authority:MemoryAuthority)=>Promise<void>|void;
 
-export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=300,policy:TourPolicy='mixed',callback?:SnapshotCallback,marks:readonly number[]=[],share=.6,cases:'top'|'collector'|'commission'='top',fixedFocus?:'control'|'test',commissionControl=false){
+export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=300,policy:TourPolicy='mixed',callback?:SnapshotCallback,marks:readonly number[]=[],share=.6,cases:'top'|'collector'|'commission'='top',fixedFocus?:'control'|'test',commissionControl=false,upgrade:0|1|2=0){
  let preferred:ModelId|undefined;
  const ext=incExtension('phase2-200',2,pilot);
- let save=(await newGame(new MemoryAuthority(),pilot,fixedFocus==='test',(cases==='commission'||commissionControl)).open(seed)).save as IncSave;
+ let save=(await newGame(new MemoryAuthority(),pilot,fixedFocus==='test',(cases==='commission'||commissionControl),upgrade).open(seed)).save as IncSave;
  let attemptsInTour=0,tourStarts=0,drills=0,maxBank=0,passiveCollected=0,eligibleRpgXp=0;
  const rows=[];
  const advance=(s:IncSave,ms:number):IncSave=>{
@@ -120,9 +120,13 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
    rpg=creditSet(rpg,{id:'quick:'+n,won});assert.equal(creditSet(rpg,{id:'quick:'+n,won}),rpg);
    d=settled;
    // 'collector': after the Crown, buy the already-open Sport case tier most likely to add a new model per PP.
-   const tier=cases!=='top'&&d.cleared===4?bestCollectionTier(d)?.tier??archiveTier(d.cleared):archiveTier(d.cleared);
+   const locked=upgrade?upgradeTargetState(d.archive!)?.target:undefined;
+   const tier=locked?archiveModel(locked).tier:cases!=='top'&&d.cleared===4?bestCollectionTier(d)?.tier??archiveTier(d.cleared):archiveTier(d.cleared);
    if(fixedFocus&&!preferred&&d.cleared===4)preferred=d.archive!.owned.find(id=>archiveModel(id).tier===4&&['epic','legendary'].includes(archiveModel(id).grade));
-   const req={kind:'sport' as const,...(fixedFocus==='test'&&preferred&&duplicateFocusEligible(d.archive!,preferred,tier)?{mergeTarget:preferred}:{})};
+   // Collection Mastery TEST policy: keep the locked target; otherwise aim at the strongest worn item below level V.
+   const strength=(id:ModelId)=>Object.values(archiveModel(id).bonus).reduce((a,b)=>a+b,0);
+   const aim=upgrade?(upgradeTargetState(d.archive!)?.target??Object.values(d.archive!.equipped).filter(id=>upgradeTargetEligible(d.archive!,id,tier)).sort((a,b)=>strength(b)-strength(a))[0]):undefined;
+   const req={kind:'sport' as const,...(fixedFocus==='test'&&preferred&&duplicateFocusEligible(d.archive!,preferred,tier)?{mergeTarget:preferred}:{}),...(aim&&upgradeTargetEligible(d.archive!,aim,tier)?{upgradeTarget:aim}:{})};
    if(archivePurchaseAllowed(d,tier,req,d.archive!.revision))d=buyArchiveCase(d,tier,req,d.archive!.revision);
    if(cases==='commission'){const id=commissionOptions(d)[0];if(id&&d.athlete.economy.cashCents>=2*commissionPrice(id))d=commissionArchiveModel(d,id,d.archive!.revision);}
    const value=(id:Parameters<typeof archiveModel>[0])=>Object.values(archiveModel(id).bonus).reduce((a,b)=>a+b,0);
@@ -138,7 +142,7 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
      assert(save.inc!.bankCents<=passiveCapacity(save.inc!,d));
      const authority=new MemoryAuthority(),raw=encodeCandidate(save);
      const row=await authority.adopt(CANDIDATE_SLOT,raw);
-     const restored=await newGame(authority,pilot,fixedFocus==='test',(cases==='commission'||commissionControl)).open(seed);
+     const restored=await newGame(authority,pilot,fixedFocus==='test',(cases==='commission'||commissionControl),upgrade).open(seed);
      assert.equal(restored.row.payload,row.payload);assert.equal(restored.save.delta.matchSeq,n);
      for(const other of [false,true,'challenger','rpg3'] as Profile[])if(other!==pilot)await assert.rejects(newGame(authority,other).open(seed),'cross-profile loaded');
      const late=pilot?pilotLateEntitledPP(d):0,elite=pilot?pilotEliteEntitledPP(d):0;
@@ -154,7 +158,7 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
      const award=pilotRewardForSet(d,n);
      if(award.latePP+award.elitePP>0){
        const authority=new MemoryAuthority();await authority.adopt(CANDIDATE_SLOT,encodeCandidate(save));
-       await newGame(authority,pilot,fixedFocus==='test',(cases==='commission'||commissionControl)).open(seed);
+       await newGame(authority,pilot,fixedFocus==='test',(cases==='commission'||commissionControl),upgrade).open(seed);
        await callback(save,n,authority);
      }
    }
