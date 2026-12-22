@@ -146,10 +146,11 @@ describe('Mission 5 · one next world goal on Home', () => {
   });
 });
 
-it('rebuild receipts with paid Cash stay valid save data', () => {
+it('paid rebuild receipts are valid only in Vision Long-Term authority', () => {
   const r = { ...athlete(lv100, { power: 2, agility: 2, control: 4, endurance: 0 }), sets: 100, techniqueProfileV1: TECHNIQUE_PROFILE_V1 } as RpgState;
   const paid = respecRanks({ ...r, rebuildReceiptV1: { seq: 95, before: { power: 3, agility: 2, control: 4, endurance: 0 }, after: r.ranks, retained: [] } } as RpgState,
     { power: 1, agility: 2, control: 4, endurance: 0 }, 20 * RESPEC_CENTS_PER_SET)!;
-  expect(validRebuildReceipt(paid)).toBe(true);
-  expect(validRebuildReceipt({ ...paid, rebuildReceiptV1: { ...paid.rebuildReceiptV1!, paidCents: 0 } })).toBe(false);
+  expect(validRebuildReceipt(paid)).toBe(false);
+  expect(validRebuildReceipt(paid,true)).toBe(true);
+  expect(validRebuildReceipt({ ...paid, rebuildReceiptV1: { ...paid.rebuildReceiptV1!, paidCents: 0 } },true)).toBe(false);
 });
