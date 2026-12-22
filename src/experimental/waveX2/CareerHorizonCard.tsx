@@ -1,4 +1,4 @@
-import { ArrowUpRight, Flag, Mountain } from 'lucide-react';
+import { ArrowUpRight, ChevronDown, Flag, Mountain } from 'lucide-react';
 import type { HorizonGoal, HorizonRoute } from './careerHorizonPlan';
 import type { T } from './waveX2Model';
 
@@ -9,18 +9,21 @@ const ACTION: Record<HorizonRoute, readonly [string, string]> = {
 };
 
 /**
- * Unified Closed Alpha: one compact horizon on Home. "This season" names the next sporting, home and outfit
- * milestones and what each truthfully brings; "Long term" names the far goals. Display and navigation only.
+ * One next goal on Home. Keep the complete season/career horizon one tap away.
+ * Goals and routes remain presentation-only projections of the same saved state.
  */
 export function CareerHorizonCard({ goals, routes, t, ru, disabled = false }: {
   goals: readonly HorizonGoal[]; routes: HorizonRoutes; t: T; ru: boolean; disabled?: boolean;
 }) {
   if (!goals.length) return null;
   const l = (pair: readonly [string, string]) => ru ? pair[1] : pair[0];
-  const group = (term: HorizonGoal['term'], heading: string, Icon: typeof Flag) => {
-    const list = goals.filter(goal => goal.term === term).slice(0, term === 'season' ? 3 : 2);
+  const [next,...later] = [
+    ...goals.filter(goal => goal.term === 'season').slice(0,3),
+    ...goals.filter(goal => goal.term === 'career').slice(0,2),
+  ];
+  const group = (section: HorizonGoal['term'] | 'next', list: readonly HorizonGoal[], heading: string, Icon: typeof Flag) => {
     if (!list.length) return null;
-    return <div data-testid={`career-horizon-${term}`}>
+    return <div data-testid={`career-horizon-${section}`}>
       <p className="x2-eyebrow" style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Icon size={14} aria-hidden="true" />{heading}</p>
       <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 10 }}>
         {list.map(goal => {
@@ -41,10 +44,16 @@ export function CareerHorizonCard({ goals, routes, t, ru, disabled = false }: {
     </div>;
   };
   return <section className="x2-card" data-testid="career-horizon" aria-label={t('Your career horizon', 'Горизонт карьеры')}
-    style={{ display: 'grid', gap: 14 }}>
-    {group('season', t('This season', 'Этот сезон'), Flag)}
-    {group('career', t('Long term', 'Долгая цель'), Mountain)}
-    <small className="x2-small">{t('From your saved career. Every goal uses actions you already have; nothing here costs or schedules anything.',
-      'По сохранённой карьере. Все цели достигаются уже доступными действиями; здесь ничего не стоит и ничего не назначается.')}</small>
+    style={{ display: 'grid', gap: 8 }}>
+    {next && group('next', [next], t('Next goal', 'Следующая цель'), Flag)}
+    {!!later.length && <details className="x2-details" data-testid="career-horizon-more">
+      <summary style={{minHeight:44,display:'flex',alignItems:'center',justifyContent:'space-between'}}>
+        {t('More career goals','Другие цели карьеры')}<ChevronDown size={14} aria-hidden="true" />
+      </summary>
+      <div style={{display:'grid',gap:14}}>
+        {group('season',later.filter(goal=>goal.term==='season'),t('This season','Этот сезон'),Flag)}
+        {group('career',later.filter(goal=>goal.term==='career'),t('Long term','Долгая цель'),Mountain)}
+      </div>
+    </details>}
   </section>;
 }

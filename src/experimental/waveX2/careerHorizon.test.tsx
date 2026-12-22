@@ -56,6 +56,19 @@ describe('career horizon (read-only goals from saved records)', () => {
     expect(careerHorizon(d, { ...freshRpg(), xp: 25 }, inc(d)).find(g => g.id === 'athlete-point')!.title[0]).toMatch(/^Athlete level 3:/);
   });
 
+  it('shows one immediate goal while retaining optional home, collection and long-term routes', () => {
+    const state = { ...base(), wins: 4, cleared: 1, titles: 1 };
+    const html = renderToStaticMarkup(<CareerHorizonCard goals={careerHorizon(state, longRpg(168), inc(state))}
+      routes={{ match: noop, home: noop, athlete: noop, career: noop }} t={t} ru={false} />);
+    const [immediate, optional = ''] = html.split('<details');
+    expect(immediate).toContain('data-testid="career-horizon-go-club-title"');
+    expect(immediate).not.toContain('data-testid="career-horizon-go-next-home"');
+    expect(optional).toContain('data-testid="career-horizon-more"');
+    expect(optional.slice(0, optional.indexOf('>'))).not.toContain(' open');
+    expect(optional).toContain('data-testid="career-horizon-go-next-home"');
+    expect(optional).toContain('data-testid="career-horizon-go-athlete-point"');
+  });
+
   it('renders a navigation button only for goals with a supplied route, localized', () => {
     const d = { ...base(), wins: 1 };
     const goals = careerHorizon(d, longRpg(168), inc(d));
