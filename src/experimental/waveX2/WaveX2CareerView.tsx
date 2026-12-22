@@ -160,6 +160,7 @@ import { earthTrainingGoal } from './earthTrainingProgress';
 import { EARTH_EFFORT } from '../liveSettlement/candidateCareer';
 import { incProgression, configOf, INC_VERSION_V2, moveQuote } from '../incrementalV02/state';
 import type { FlatDrivePilotView } from '../talentV03/FlatDrivePilotChoice';
+import {SpecializationRebuildPanel} from '../talentV03/SpecializationRebuildPanel';
 import { TalentWorkbench } from '../talentV03/TalentWorkbench';
 import { clubhouseUxEnabled, readLivingMute, readLivingStorySeen, writeLivingMute, writeLivingStorySeen } from './livingSession';
 
@@ -219,6 +220,7 @@ export function WaveX2CareerView({
   athleteDevelopmentV1 = false,
   postCrownLive = false,
   clubRevisitEnabled = false,
+  specializationRebuild,
   clubRevisitWins,
   convergence,
   cupBlocked,
@@ -320,6 +322,7 @@ export function WaveX2CareerView({
   athleteDevelopmentV1?: boolean;
   postCrownLive?: boolean;
   clubRevisitEnabled?: boolean;
+  specializationRebuild?: {blocked:boolean};
   clubRevisitWins?: readonly ClubRevisitWin[];
   disabled: boolean;
   languageHref: string;
@@ -2525,6 +2528,7 @@ export function WaveX2CareerView({
             talentWorkbench={talent3 && convergence ? (
               <>
               {schoolPrepCue}
+              {specializationRebuild&&state.cleared>=FRONTIERS.length&&<SpecializationRebuildPanel rpg={convergence.rpg} delta={state} blocked={specializationRebuild.blocked||disabled} ru={ru} act={convergence.act}/> }
               <TalentWorkbench
                 careerMastery={careerEvolution}
                 flatDrivePilot={flatDrivePilot}

@@ -23,6 +23,7 @@ export const ASSISTED_MANUAL_DB_SUFFIX='_assisted_manual_test_v1';
 const incompatible = ['flatDrive1','elementTraining1','dualStamina1'];
 export function unifiedAlphaEnabled(path:string,host:string,q:URLSearchParams):boolean {
   return localPlaytest(path,host) && !q.has(LEGACY_ECONOMY_PILOT_FLAG) &&
+    (!q.has('specializationRebuild1')||exactlyOn(q,'specializationRebuild1')&&exactlyOn(q,PREMIUM_JOURNEY_FLAG)&&![UNIFIED_A633_FLAG,UNIFIED_A633_V2_FLAG,'partnerIdentity1','partnerIdentity2'].some(k=>q.has(k))) &&
     [...techniqueRequirements,UNIFIED_ALPHA_FLAG,'athleteDevelopment1','longAthlete1','equipment-mastery','outfitStyles1','outfitPacing2',
        'finish','beta','living','integrity','legacies','convergence','closure','experience','quickwins','premium2','complete','grand',
       'floors','wave1','continuous','next','follow','journeys','outcomes','inc2','ux6','talent3','lifeB','gearFitting','sessionPace1',

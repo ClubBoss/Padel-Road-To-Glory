@@ -1,5 +1,6 @@
 import { TECHNIQUE_PROFILE_V1, TECHNIQUE_REQUIREMENTS_V1, TECHNIQUE_ACTIVE_CAP_V1,
   techniqueAdmittedV1, type TechniqueIdV1 } from '../../experimental/athleteMastery9/techniqueRegistryV1';
+import type { RebuildReceipt } from "./specializationRebuild";
 import type { SportingSetup } from '../../experimental/livePractice/sportingSetup';
 
 export const axes=['power','agility','control','endurance'] as const;
@@ -16,6 +17,7 @@ export type RpgState=Readonly<{
   techniqueOrdinaryMatch?:string;
   learnedTechniqueIdsV1?:readonly TechniqueIdV1[];
   activeTechniqueIdsV1?:readonly TechniqueIdV1[];
+  rebuildReceiptV1?:RebuildReceipt;
 }>;
 const zero=()=>({power:0,agility:0,control:0,endurance:0});
 export const freshRpg=():RpgState=>({version:1,xp:0,ranks:zero(),effort:zero(),sets:0,earnedSets:[],claimedTraining:[],learnedAngle:false,activeAngle:false});

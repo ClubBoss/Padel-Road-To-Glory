@@ -1,3 +1,5 @@
+import {rebuildRanks,rebuildReviewKey} from '../../lib/legacies/specializationRebuild';
+import type {AxisRanks} from '../../lib/legacies/progression';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { TECHNIQUE_PROFILE_V1, techniqueAdmittedV1, type TechniqueIdV1 } from '../athleteMastery9/techniqueRegistryV1';
 import { learnTechniqueV1, toggleTechniqueV1 } from '../../lib/legacies/progression';
@@ -47,6 +49,7 @@ export type LiveMatchRecipeAction = {
 };
 
 export type CandidateAction =
+  | {type:'specialization-rebuild-v1'; after:AxisRanks; reviewed:string}
   | {type:'learn-technique-v1'|'toggle-technique-v1'; id:TechniqueIdV1}
   | {type:'learn-flat-drive' | 'toggle-flat-drive'}
   | LiveMatchRecipeAction
@@ -124,6 +127,11 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
   let delta = s;
   let crownSeries = save.crownSeries;
   switch (action.type) {
+    case 'specialization-rebuild-v1': {
+      if(save.specializationRebuildV1!==1||!save.rpg||s.cleared<FRONTIERS.length||techniqueWriteLocked(save)||save.earth||s.training||s.development?.home||s.development?.coach||
+        action.reviewed!==rebuildReviewKey(save.rpg,s.athlete.createdAtMs,s.matchSeq))return null;
+      const rpg=rebuildRanks(save.rpg,action.after);return rpg?{...save,rpg}:null;
+    }
     case 'choose-racket-v1': {
       if (!save.rpg || !s.archive || s.athlete.economy.ledgerVersion !== 2 || s.draft || s.tour?.active ||
           s.trialPartner || save.interrupted || save.crownSeries?.active) return null;
@@ -322,7 +330,8 @@ export class CandidateCareer {
   constructor(private readonly authority: CareerAuthority, private readonly convergence = false, private readonly strictLive = false,
     private readonly extension?: CandidateExtension, private readonly allowCourtSide = false,
     private readonly allowPointPlans = false,
-    private readonly outcomes: Readonly<{ crownSeries?: boolean; liveChangeover?: boolean; signedTrial?: boolean; heroMasteryV1?: boolean; rivalPlacementV1?: boolean; racketChoiceV1?: boolean; integratedRpgV1?: boolean; integratedDepthPilot?: boolean; staminaCareer?: boolean; crownMastery?: boolean; a633Career?: boolean|2; elementTrainingV1?:boolean; equipmentMastery?:boolean; outfitStyles?:boolean; outfitPacing?:boolean; flatDrivePilot?:boolean; techniqueMastery?:boolean; athleteDevelopment?:boolean|2|3; economyPilot?:boolean; economyChallenger?:boolean; incremental3?:boolean; duplicateFocus?:boolean; cashCommission?:boolean; clubRevisit?:boolean; premiumJourney?:boolean }> = {}) {
+    private readonly outcomes: Readonly<{ crownSeries?: boolean; liveChangeover?: boolean; signedTrial?: boolean; heroMasteryV1?: boolean; rivalPlacementV1?: boolean; racketChoiceV1?: boolean; integratedRpgV1?: boolean; integratedDepthPilot?: boolean; staminaCareer?: boolean; crownMastery?: boolean; a633Career?: boolean|2; elementTrainingV1?:boolean; equipmentMastery?:boolean; outfitStyles?:boolean; outfitPacing?:boolean; flatDrivePilot?:boolean; techniqueMastery?:boolean; athleteDevelopment?:boolean|2|3; economyPilot?:boolean; economyChallenger?:boolean; incremental3?:boolean; duplicateFocus?:boolean; cashCommission?:boolean; clubRevisit?:boolean; premiumJourney?:boolean; specializationRebuild?:boolean }> = {}) {
+    if(outcomes.specializationRebuild&&!outcomes.premiumJourney)throw new Error("Specialization rebuild requires isolated Premium Journey TEST");
     if(outcomes.premiumJourney&&(!outcomes.clubRevisit||!outcomes.cashCommission||!outcomes.incremental3||!outcomes.economyPilot||outcomes.economyChallenger||outcomes.duplicateFocus))throw new Error('Premium Journey requires exact RPG3 Cash Commission and Club Revisit TEST');
     if(outcomes.clubRevisit&&(outcomes.athleteDevelopment!==3||outcomes.a633Career||Boolean(outcomes.economyPilot)!==Boolean(outcomes.premiumJourney)||!this.strictLive))throw new Error('Club revisit requires isolated ordinary Unified Closed Alpha');
     if (outcomes.a633Career===2 && outcomes.athleteDevelopment!==3) throw new Error('A633 v2 requires Unified Closed Alpha.');
@@ -386,7 +395,8 @@ export class CandidateCareer {
     const base = this.convergence ? { ...save, rpg: this.flatDrivePilot ? {...rpg,flatDrivePilotV1:1 as const} :
       this.techniqueMasteryPilot ? {...rpg,techniqueProfileV1:TECHNIQUE_PROFILE_V1,...(this.developmentPilot?{athleteDevelopmentV1:this.developmentPilot===true?1 as const:this.developmentPilot}:{})} : rpg } : save;
     const isolated = this.economyPilot ? {...base,economyPilotV1:1 as const,...(this.outcomes.duplicateFocus?{duplicateFocusV1:1 as const}:{}),...(this.outcomes.cashCommission?{cashCommissionV1:1 as const}:{}),...(this.outcomes.premiumJourney?{clubRevisitV1:1 as const,premiumJourneyV1:1 as const}:{})}: this.a633Pilot && this.developmentPilot===3 ? {...base,unifiedA633V1:this.a633Pilot===2?2 as const:1 as const}:this.outcomes.clubRevisit?{...base,clubRevisitV1:1 as const}:base;
-    return this.extension?.prepareInitial ? this.extension.prepareInitial(isolated) : isolated;
+    const marked=this.outcomes.specializationRebuild?{...isolated,specializationRebuildV1:1 as const}:isolated;
+    return this.extension?.prepareInitial ? this.extension.prepareInitial(marked) : marked;
   }
 
   async open(now = Date.now()): Promise<CandidateSnapshot> {
@@ -437,7 +447,7 @@ export class CandidateCareer {
   private get elementTrainingPilot() { return Boolean(this.masteryPilot && !this.a633Pilot && this.outcomes.elementTrainingV1); }
 
   private decodeRow(row: CareerRow): CandidateSnapshot {
-    const save = decodeCandidate(row.payload,this.staminaPilot,this.masteryPilot,this.a633Pilot,this.elementTrainingPilot||Boolean(this.developmentPilot),this.equipmentMasteryPilot,this.outfitStylePilot,this.outfitPacingPilot,this.flatDrivePilot,this.techniqueMasteryPilot,this.developmentPilot,this.economyPilot,this.outcomes.duplicateFocus,this.outcomes.cashCommission,Boolean(this.outcomes.clubRevisit),Boolean(this.outcomes.premiumJourney));
+    const save = decodeCandidate(row.payload,this.staminaPilot,this.masteryPilot,this.a633Pilot,this.elementTrainingPilot||Boolean(this.developmentPilot),this.equipmentMasteryPilot,this.outfitStylePilot,this.outfitPacingPilot,this.flatDrivePilot,this.techniqueMasteryPilot,this.developmentPilot,this.economyPilot,this.outcomes.duplicateFocus,this.outcomes.cashCommission,Boolean(this.outcomes.clubRevisit),Boolean(this.outcomes.premiumJourney),Boolean(this.outcomes.specializationRebuild));
     if (!save || !this.acceptsChangeover(save) || this.extension?.incompatible?.(save) || Boolean(save.rpg) !== this.convergence)
       throw new Error('disposable career could not be verified');
     return { row, save };
@@ -492,7 +502,8 @@ export class CandidateCareer {
 
   async writeSnapshot(snapshot: CandidateSnapshot, action: CandidateAction, now?: number):
     Promise<{ status: 'applied'; snapshot: CandidateSnapshot } | { status: Exclude<CandidateWrite, 'applied'> }> {
-    if(!rawBindsClubRevisit(snapshot.row.payload,Boolean(this.outcomes.clubRevisit),Boolean(this.outcomes.premiumJourney))||Boolean(snapshot.save.clubRevisitV1)!==Boolean(this.outcomes.clubRevisit)||Boolean(snapshot.save.premiumJourneyV1)!==Boolean(this.outcomes.premiumJourney))return {status:'rejected'};
+    if(!rawBindsClubRevisit(snapshot.row.payload,Boolean(this.outcomes.clubRevisit),Boolean(this.outcomes.premiumJourney),Boolean(this.outcomes.specializationRebuild))||Boolean(snapshot.save.clubRevisitV1)!==Boolean(this.outcomes.clubRevisit)||Boolean(snapshot.save.premiumJourneyV1)!==Boolean(this.outcomes.premiumJourney)||Boolean(snapshot.save.specializationRebuildV1)!==Boolean(this.outcomes.specializationRebuild))return {status:'rejected'};
+    if(action.type==='specialization-rebuild-v1'&&!this.outcomes.specializationRebuild)return {status:"rejected"};
     if(action.type==='prepare'&&action.revisitClub!==undefined&&!this.outcomes.clubRevisit)return {status:'rejected'};
     if (!bindsAthleteDevelopment(snapshot.save.rpg,this.developmentPilot) || !bindsEconomyPilotMark(snapshot.save,Boolean(this.economyPilot)) ||
       !rawBindsEconomyPilot(snapshot.row.payload,this.economyPilot,this.outcomes.duplicateFocus,this.outcomes.cashCommission)) return {status:'rejected'};
@@ -541,7 +552,7 @@ export class CandidateCareer {
       const proof = this.strictLive && action.type === 'checkpoint' ? this.verifyCheckpoint(snapshot, action) : undefined;
       if (proof === null) return { status: 'rejected' };
       const payload = encodeCandidate(save);
-      if (!rawBindsClubRevisit(payload,Boolean(this.outcomes.clubRevisit),Boolean(this.outcomes.premiumJourney))||!rawBindsEconomyPilot(payload,this.economyPilot,this.outcomes.duplicateFocus,this.outcomes.cashCommission)) return {status:'rejected'};
+      if (!rawBindsClubRevisit(payload,Boolean(this.outcomes.clubRevisit),Boolean(this.outcomes.premiumJourney),Boolean(this.outcomes.specializationRebuild))||!rawBindsEconomyPilot(payload,this.economyPilot,this.outcomes.duplicateFocus,this.outcomes.cashCommission)) return {status:'rejected'};
       // Preserve historical rejection semantics for forbidden overlapping terminal
       // actions; perform the new cross-profile storage fence only for valid writes.
       if (!this.developmentPilot && !this.techniqueMasteryPilot && !this.economyPilot) {
@@ -579,7 +590,7 @@ export class CandidateCareer {
     const current = await this.authority.read(CANDIDATE_SLOT).catch(() => undefined);
     if (!current) return 'unavailable';
     if (current.rev !== expectedRev) return 'stale';
-    const old = decodeCandidate(current.payload,this.staminaPilot,this.masteryPilot,this.a633Pilot,this.elementTrainingPilot||Boolean(this.developmentPilot),this.equipmentMasteryPilot,this.outfitStylePilot,this.outfitPacingPilot,this.flatDrivePilot,this.techniqueMasteryPilot,this.developmentPilot,this.economyPilot,this.outcomes.duplicateFocus,this.outcomes.cashCommission,Boolean(this.outcomes.clubRevisit),Boolean(this.outcomes.premiumJourney));
+    const old = decodeCandidate(current.payload,this.staminaPilot,this.masteryPilot,this.a633Pilot,this.elementTrainingPilot||Boolean(this.developmentPilot),this.equipmentMasteryPilot,this.outfitStylePilot,this.outfitPacingPilot,this.flatDrivePilot,this.techniqueMasteryPilot,this.developmentPilot,this.economyPilot,this.outcomes.duplicateFocus,this.outcomes.cashCommission,Boolean(this.outcomes.clubRevisit),Boolean(this.outcomes.premiumJourney),Boolean(this.outcomes.specializationRebuild));
     if (!rawBindsEconomyPilot(current.payload,this.economyPilot,this.outcomes.duplicateFocus,this.outcomes.cashCommission)) return 'rejected';
     if (!old && (hasRawLiveChangeover(current.payload) || hasRawOpponentPolicy(current.payload) || hasRawHeroMastery(current.payload) || hasRawRacketChoice(current.payload) || hasRawStaminaCareer(current.payload) || hasRawCrownMastery(current.payload) || hasRawElementTraining(current.payload) || hasRawEquipmentMastery(current.payload) ||
         hasRawFlatDrivePilot(current.payload) || hasRawTechniqueMastery(current.payload) ||
@@ -592,7 +603,7 @@ export class CandidateCareer {
   async recoverCorrupt(now = Date.now()): Promise<CandidateWrite> {
     const row = await this.authority.read(CANDIDATE_SLOT).catch(() => undefined);
     if (!row) return 'unavailable';
-    if (this.economyPilot || hasRawEconomyPilot(row.payload) || hasRawLiveChangeover(row.payload) || hasRawOpponentPolicy(row.payload) || hasRawHeroMastery(row.payload) || hasRawRacketChoice(row.payload) || hasRawStaminaCareer(row.payload) || hasRawCrownMastery(row.payload) || hasRawElementTraining(row.payload) || hasRawEquipmentMastery(row.payload) || hasRawFlatDrivePilot(row.payload) || hasRawTechniqueMastery(row.payload) || hasRawAthleteDevelopment(row.payload) || this.developmentPilot || decodeCandidate(row.payload,this.staminaPilot,this.masteryPilot,this.a633Pilot,this.elementTrainingPilot||Boolean(this.developmentPilot),this.equipmentMasteryPilot,this.outfitStylePilot,this.outfitPacingPilot,this.flatDrivePilot,this.techniqueMasteryPilot,this.developmentPilot,this.economyPilot,this.outcomes.duplicateFocus,this.outcomes.cashCommission,Boolean(this.outcomes.clubRevisit),Boolean(this.outcomes.premiumJourney))) return 'rejected';
+    if (this.economyPilot || hasRawEconomyPilot(row.payload) || hasRawLiveChangeover(row.payload) || hasRawOpponentPolicy(row.payload) || hasRawHeroMastery(row.payload) || hasRawRacketChoice(row.payload) || hasRawStaminaCareer(row.payload) || hasRawCrownMastery(row.payload) || hasRawElementTraining(row.payload) || hasRawEquipmentMastery(row.payload) || hasRawFlatDrivePilot(row.payload) || hasRawTechniqueMastery(row.payload) || hasRawAthleteDevelopment(row.payload) || this.developmentPilot || decodeCandidate(row.payload,this.staminaPilot,this.masteryPilot,this.a633Pilot,this.elementTrainingPilot||Boolean(this.developmentPilot),this.equipmentMasteryPilot,this.outfitStylePilot,this.outfitPacingPilot,this.flatDrivePilot,this.techniqueMasteryPilot,this.developmentPilot,this.economyPilot,this.outcomes.duplicateFocus,this.outcomes.cashCommission,Boolean(this.outcomes.clubRevisit),Boolean(this.outcomes.premiumJourney),Boolean(this.outcomes.specializationRebuild))) return 'rejected';
     return this.commit(row.rev, encodeCandidate(this.initial(now)));
   }
 
@@ -607,11 +618,11 @@ export class CandidateCareer {
         const envelope = JSON.parse(raw);
         if (typeof envelope.payload !== 'string' || computeChecksum(envelope.payload) !== envelope.checksum) throw new Error('invalid career envelope');
         const payload = JSON.parse(envelope.payload);
-        if (!rawBindsClubRevisit(raw,Boolean(this.outcomes.clubRevisit),Boolean(this.outcomes.premiumJourney))||hasClubRevisitMark(record.setup)&&!this.outcomes.clubRevisit||hasPremiumJourneyMark(record.setup)!==(Boolean(this.outcomes.premiumJourney)&&hasClubRevisitMark(record.setup))||payload?.identity !== careerIdentityOf(record.slot) || !rawBindsEconomyPilot(raw,this.economyPilot,this.outcomes.duplicateFocus,this.outcomes.cashCommission)) return false;
+        if (!rawBindsClubRevisit(raw,Boolean(this.outcomes.clubRevisit),Boolean(this.outcomes.premiumJourney),Boolean(this.outcomes.specializationRebuild))||hasClubRevisitMark(record.setup)&&!this.outcomes.clubRevisit||hasPremiumJourneyMark(record.setup)!==(Boolean(this.outcomes.premiumJourney)&&hasClubRevisitMark(record.setup))||payload?.identity !== careerIdentityOf(record.slot) || !rawBindsEconomyPilot(raw,this.economyPilot,this.outcomes.duplicateFocus,this.outcomes.cashCommission)) return false;
         // The envelope contains a serialized Delta, not the decoded host the
         // economy compatibility check needs.
         if (this.extension?.incompatible || this.developmentPilot || hasRawAthleteDevelopment(raw)) {
-          const save = decodeCandidate(raw,this.staminaPilot,this.masteryPilot,this.a633Pilot,this.elementTrainingPilot||Boolean(this.developmentPilot),this.equipmentMasteryPilot,this.outfitStylePilot,this.outfitPacingPilot,this.flatDrivePilot,this.techniqueMasteryPilot,this.developmentPilot,this.economyPilot,this.outcomes.duplicateFocus,this.outcomes.cashCommission,Boolean(this.outcomes.clubRevisit),Boolean(this.outcomes.premiumJourney));
+          const save = decodeCandidate(raw,this.staminaPilot,this.masteryPilot,this.a633Pilot,this.elementTrainingPilot||Boolean(this.developmentPilot),this.equipmentMasteryPilot,this.outfitStylePilot,this.outfitPacingPilot,this.flatDrivePilot,this.techniqueMasteryPilot,this.developmentPilot,this.economyPilot,this.outcomes.duplicateFocus,this.outcomes.cashCommission,Boolean(this.outcomes.clubRevisit),Boolean(this.outcomes.premiumJourney),Boolean(this.outcomes.specializationRebuild));
           if (!save || this.extension?.incompatible?.(save)) return false;
         }
         const result = payload.result;
@@ -622,7 +633,7 @@ export class CandidateCareer {
           result.receipt?.reservation === reservation && result.receipt?.matchId === record.matchId);
       },
       mutate: (verifiedRecord, outcome, points) => raw => {
-        const save = decodeCandidate(raw,this.staminaPilot,this.masteryPilot,this.a633Pilot,this.elementTrainingPilot||Boolean(this.developmentPilot),this.equipmentMasteryPilot,this.outfitStylePilot,this.outfitPacingPilot,this.flatDrivePilot,this.techniqueMasteryPilot,this.developmentPilot,this.economyPilot,this.outcomes.duplicateFocus,this.outcomes.cashCommission,Boolean(this.outcomes.clubRevisit),Boolean(this.outcomes.premiumJourney));
+        const save = decodeCandidate(raw,this.staminaPilot,this.masteryPilot,this.a633Pilot,this.elementTrainingPilot||Boolean(this.developmentPilot),this.equipmentMasteryPilot,this.outfitStylePilot,this.outfitPacingPilot,this.flatDrivePilot,this.techniqueMasteryPilot,this.developmentPilot,this.economyPilot,this.outcomes.duplicateFocus,this.outcomes.cashCommission,Boolean(this.outcomes.clubRevisit),Boolean(this.outcomes.premiumJourney),Boolean(this.outcomes.specializationRebuild));
         if (!save) throw new Error('invalid disposable career');
         if (save.result?.source === 'live' && save.result.receipt.matchId === verifiedRecord.matchId) return { reject: 'already' };
         const progressed = now === undefined ? save : this.advanced(save, now);
