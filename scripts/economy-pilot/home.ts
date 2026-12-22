@@ -6,7 +6,7 @@
  * the existing Phase 2 rules. No free levels, extra stats, or compulsory move.
  */
 import {
-  globalOrdinal, IncConfig, movePrice, price, tierCap, tierStart, TRACKS,
+  globalOrdinal, IncConfig, movePrice, price, tierCap, tierStart, TRACKS, yieldAt,
 } from '../../src/experimental/incrementalV02/economy';
 
 export const HOME_PILOT_LABEL = 'Home-accessibility-v1';
@@ -101,4 +101,15 @@ export function projectHomeBudget(config: IncConfig, budgetCents: number, pilot:
     local = Array<number>(TRACKS.length).fill(0);
   }
   return { home: tier + 1, purchases, local, totalSpentCents: budgetCents - remaining, remainingCents: remaining };
+}
+
+/** Affordability alone grants runaway multiplicative trainer yield at early
+ * reachable homes. For fresh TEST only, preserve the first milestone exactly,
+ * then use the existing +0.1x per ordinal without stacking milestone multipliers.
+ * This never exceeds the original yield, never retroactively reinterprets owned
+ * trainer levels, and still gives a positive benefit for every purchase. */
+export function pilotTrainerYield(config: IncConfig, ordinal: number): number {
+  checkOrdinal(config,ordinal);
+  const anchor = Math.min(9, config.maxTiers * config.levelsPerTier - 1);
+  return ordinal <= anchor ? yieldAt(config,ordinal) : Math.min(yieldAt(config,ordinal),yieldAt(config,anchor)+config.yieldStep*(ordinal-anchor));
 }
