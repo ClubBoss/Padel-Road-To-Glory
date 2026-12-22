@@ -1,0 +1,938 @@
+{
+  "schema": "padel-worn-equipment-masks/1",
+  "generator": "scripts/build-worn-equipment-masks.py",
+  "authoredGeometry": "scripts/worn-equipment-polygons.json",
+  "palettes": {
+    "t1": {
+      "label": "Sage Olive (Tier 1 \u00b7 Backyard)",
+      "shortsRgb": [
+        90,
+        118,
+        76
+      ],
+      "shoesAccentRgb": [
+        94,
+        126,
+        82
+      ],
+      "shoesBodyRgb": [
+        210,
+        214,
+        188
+      ]
+    },
+    "t2": {
+      "label": "Coastal Slate (Tier 2 \u00b7 Regional)",
+      "shortsRgb": [
+        54,
+        108,
+        134
+      ],
+      "shoesAccentRgb": [
+        52,
+        118,
+        146
+      ],
+      "shoesBodyRgb": [
+        194,
+        216,
+        224
+      ]
+    },
+    "t3": {
+      "label": "Clay Terracotta (Tier 3 \u00b7 Coastal)",
+      "shortsRgb": [
+        138,
+        78,
+        58
+      ],
+      "shoesAccentRgb": [
+        146,
+        80,
+        58
+      ],
+      "shoesBodyRgb": [
+        228,
+        202,
+        186
+      ]
+    },
+    "t4": {
+      "label": "Champion Gold (Tier 4 \u00b7 Arena)",
+      "shortsRgb": [
+        154,
+        126,
+        64
+      ],
+      "shoesAccentRgb": [
+        168,
+        136,
+        64
+      ],
+      "shoesBodyRgb": [
+        236,
+        226,
+        192
+      ]
+    }
+  },
+  "home": {
+    "source": "public/assets/wave-x3/alex/alex-home-base.webp",
+    "sourceSha256": "eaa7b3c0d2744a827b5d92806fb725265bc706d1979180b1867703bd17de2797",
+    "size": [
+      112,
+      290
+    ],
+    "shortsPixels": 2178,
+    "shoesBodyPixels": 492,
+    "shoesAccentPixels": 448,
+    "outsideMaskDiff": 0
+  },
+  "showcase": {
+    "source": "public/assets/wave-x3/alex/alex-showcase-base.webp",
+    "sourceSha256": "dbd25dc33b9ee7a18831bac0fdccbee37f4b8b2f577341937c0938d746775b25",
+    "size": [
+      240,
+      600
+    ],
+    "shortsPixels": 8926,
+    "shoesBodyPixels": 2793,
+    "shoesAccentPixels": 955,
+    "outsideMaskDiff": 0
+  },
+  "runtimeAtlas": "src/assets/integrated-match/worn-equipment/alex-masks.webp",
+  "runtimeBankAudit": {
+    "starter:teal": {
+      "frames": 18,
+      "exactGeomAnchorAlpha": 18,
+      "exactHandMatch": 18,
+      "note": "Reuses exact base mask; alpha & foot anchor byte-identical across bank."
+    },
+    "starter:amber": {
+      "frames": 18,
+      "exactGeomAnchorAlpha": 18,
+      "exactHandMatch": 14,
+      "note": "Reuses exact base mask; alpha & foot anchor byte-identical (4 frames differ only in handX/handY)."
+    },
+    "backyard:navy": {
+      "frames": 18,
+      "exactGeomAnchorAlpha": 18,
+      "exactHandMatch": 18,
+      "note": "Reuses exact base mask; alpha & foot anchor byte-identical across bank."
+    },
+    "backyard:teal": {
+      "frames": 18,
+      "exactGeomAnchorAlpha": 18,
+      "exactHandMatch": 18,
+      "note": "Reuses exact base mask; alpha & foot anchor byte-identical across bank."
+    },
+    "backyard:amber": {
+      "frames": 18,
+      "exactGeomAnchorAlpha": 18,
+      "exactHandMatch": 14,
+      "note": "Reuses exact base mask; alpha & foot anchor byte-identical (4 frames differ only in handX/handY)."
+    },
+    "club_slate:navy": {
+      "frames": 18,
+      "exactGeomAnchorAlpha": 18,
+      "exactHandMatch": 18,
+      "note": "Reuses exact base mask; alpha & foot anchor byte-identical across bank."
+    },
+    "club_slate:teal": {
+      "frames": 18,
+      "exactGeomAnchorAlpha": 18,
+      "exactHandMatch": 18,
+      "note": "Reuses exact base mask; alpha & foot anchor byte-identical across bank."
+    },
+    "club_slate:amber": {
+      "frames": 18,
+      "exactGeomAnchorAlpha": 18,
+      "exactHandMatch": 14,
+      "note": "Reuses exact base mask; alpha & foot anchor byte-identical (4 frames differ only in handX/handY)."
+    },
+    "starter:navy": {
+      "frames": 25,
+      "exactGeomAnchorAlpha": 25,
+      "exactHandMatch": 25,
+      "note": "Primary source bank (18 shared + 7 authored serve/smash poses)."
+    }
+  },
+  "frames": {
+    "s0": {
+      "sourceAtlas": "core",
+      "sourceRect": [
+        468,
+        1469,
+        106,
+        180
+      ],
+      "maskRect": [
+        2,
+        2,
+        106,
+        180
+      ],
+      "anchor": [
+        104.02,
+        357
+      ],
+      "shortsPixels": 1077,
+      "shoesBodyPixels": 291,
+      "shoesAccentPixels": 188,
+      "outsideMaskDiff": 0
+    },
+    "s1": {
+      "sourceAtlas": "core",
+      "sourceRect": [
+        875,
+        1276,
+        116,
+        184
+      ],
+      "maskRect": [
+        163,
+        2,
+        116,
+        184
+      ],
+      "anchor": [
+        124.94,
+        366
+      ],
+      "shortsPixels": 1482,
+      "shoesBodyPixels": 55,
+      "shoesAccentPixels": 380,
+      "outsideMaskDiff": 0
+    },
+    "s2": {
+      "sourceAtlas": "core",
+      "sourceRect": [
+        223,
+        1080,
+        130,
+        194
+      ],
+      "maskRect": [
+        324,
+        2,
+        130,
+        194
+      ],
+      "anchor": [
+        131.04,
+        385
+      ],
+      "shortsPixels": 1590,
+      "shoesBodyPixels": 13,
+      "shoesAccentPixels": 388,
+      "outsideMaskDiff": 0
+    },
+    "s3": {
+      "sourceAtlas": "core",
+      "sourceRect": [
+        129,
+        880,
+        91,
+        198
+      ],
+      "maskRect": [
+        485,
+        2,
+        91,
+        198
+      ],
+      "anchor": [
+        82.01,
+        393
+      ],
+      "shortsPixels": 1266,
+      "shoesBodyPixels": 11,
+      "shoesAccentPixels": 444,
+      "outsideMaskDiff": 0
+    },
+    "s4": {
+      "sourceAtlas": "core",
+      "sourceRect": [
+        0,
+        1469,
+        94,
+        184
+      ],
+      "maskRect": [
+        646,
+        2,
+        94,
+        184
+      ],
+      "anchor": [
+        83.86,
+        366
+      ],
+      "shortsPixels": 896,
+      "shoesBodyPixels": 74,
+      "shoesAccentPixels": 450,
+      "outsideMaskDiff": 0
+    },
+    "s5": {
+      "sourceAtlas": "core",
+      "sourceRect": [
+        575,
+        1469,
+        106,
+        178
+      ],
+      "maskRect": [
+        807,
+        2,
+        106,
+        178
+      ],
+      "anchor": [
+        95.1,
+        355
+      ],
+      "shortsPixels": 824,
+      "shoesBodyPixels": 82,
+      "shoesAccentPixels": 563,
+      "outsideMaskDiff": 0
+    },
+    "s6": {
+      "sourceAtlas": "core",
+      "sourceRect": [
+        221,
+        880,
+        154,
+        198
+      ],
+      "maskRect": [
+        968,
+        2,
+        154,
+        198
+      ],
+      "anchor": [
+        151.3,
+        394
+      ],
+      "shortsPixels": 1299,
+      "shoesBodyPixels": 34,
+      "shoesAccentPixels": 558,
+      "outsideMaskDiff": 0
+    },
+    "s7": {
+      "sourceAtlas": "core",
+      "sourceRect": [
+        662,
+        880,
+        150,
+        196
+      ],
+      "maskRect": [
+        2,
+        222,
+        150,
+        196
+      ],
+      "anchor": [
+        142.69,
+        389
+      ],
+      "shortsPixels": 1455,
+      "shoesBodyPixels": 140,
+      "shoesAccentPixels": 472,
+      "outsideMaskDiff": 0
+    },
+    "s8": {
+      "sourceAtlas": "core",
+      "sourceRect": [
+        493,
+        1080,
+        144,
+        192
+      ],
+      "maskRect": [
+        163,
+        222,
+        144,
+        192
+      ],
+      "anchor": [
+        112.79,
+        381
+      ],
+      "shortsPixels": 1176,
+      "shoesBodyPixels": 211,
+      "shoesAccentPixels": 474,
+      "outsideMaskDiff": 0
+    },
+    "s9": {
+      "sourceAtlas": "core",
+      "sourceRect": [
+        769,
+        470,
+        84,
+        202
+      ],
+      "maskRect": [
+        324,
+        222,
+        84,
+        202
+      ],
+      "anchor": [
+        73.89,
+        403
+      ],
+      "shortsPixels": 940,
+      "shoesBodyPixels": 36,
+      "shoesAccentPixels": 524,
+      "outsideMaskDiff": 0
+    },
+    "s10": {
+      "sourceAtlas": "core",
+      "sourceRect": [
+        875,
+        677,
+        102,
+        199
+      ],
+      "maskRect": [
+        485,
+        222,
+        102,
+        199
+      ],
+      "anchor": [
+        107.84,
+        396
+      ],
+      "shortsPixels": 1654,
+      "shoesBodyPixels": 105,
+      "shoesAccentPixels": 376,
+      "outsideMaskDiff": 0
+    },
+    "s11": {
+      "sourceAtlas": "core",
+      "sourceRect": [
+        723,
+        1831,
+        72,
+        146
+      ],
+      "maskRect": [
+        646,
+        222,
+        72,
+        146
+      ],
+      "anchor": [
+        62,
+        291
+      ],
+      "shortsPixels": 684,
+      "shoesBodyPixels": 3,
+      "shoesAccentPixels": 229,
+      "outsideMaskDiff": 0
+    },
+    "s12": {
+      "sourceAtlas": "core",
+      "sourceRect": [
+        638,
+        1831,
+        84,
+        147
+      ],
+      "maskRect": [
+        807,
+        222,
+        84,
+        147
+      ],
+      "anchor": [
+        71,
+        292
+      ],
+      "shortsPixels": 703,
+      "shoesBodyPixels": 3,
+      "shoesAccentPixels": 311,
+      "outsideMaskDiff": 0
+    },
+    "s13": {
+      "sourceAtlas": "core",
+      "sourceRect": [
+        796,
+        1831,
+        75,
+        146
+      ],
+      "maskRect": [
+        968,
+        222,
+        75,
+        146
+      ],
+      "anchor": [
+        67,
+        291
+      ],
+      "shortsPixels": 516,
+      "shoesBodyPixels": 1,
+      "shoesAccentPixels": 311,
+      "outsideMaskDiff": 0
+    },
+    "s14": {
+      "sourceAtlas": "core",
+      "sourceRect": [
+        0,
+        880,
+        128,
+        199
+      ],
+      "maskRect": [
+        2,
+        442,
+        128,
+        199
+      ],
+      "anchor": [
+        111.47,
+        396
+      ],
+      "shortsPixels": 1588,
+      "shoesBodyPixels": 38,
+      "shoesAccentPixels": 409,
+      "outsideMaskDiff": 0
+    },
+    "s15": {
+      "sourceAtlas": "core",
+      "sourceRect": [
+        139,
+        677,
+        140,
+        201
+      ],
+      "maskRect": [
+        163,
+        442,
+        140,
+        201
+      ],
+      "anchor": [
+        88.69,
+        400
+      ],
+      "shortsPixels": 1016,
+      "shoesBodyPixels": 36,
+      "shoesAccentPixels": 550,
+      "outsideMaskDiff": 0
+    },
+    "s16": {
+      "sourceAtlas": "core",
+      "sourceRect": [
+        0,
+        1080,
+        106,
+        195
+      ],
+      "maskRect": [
+        324,
+        442,
+        106,
+        195
+      ],
+      "anchor": [
+        95.16,
+        388
+      ],
+      "shortsPixels": 1502,
+      "shoesBodyPixels": 57,
+      "shoesAccentPixels": 456,
+      "outsideMaskDiff": 0
+    },
+    "s17": {
+      "sourceAtlas": "core",
+      "sourceRect": [
+        717,
+        1276,
+        157,
+        186
+      ],
+      "maskRect": [
+        485,
+        442,
+        157,
+        186
+      ],
+      "anchor": [
+        126.51,
+        370
+      ],
+      "shortsPixels": 1526,
+      "shoesBodyPixels": 44,
+      "shoesAccentPixels": 420,
+      "outsideMaskDiff": 0
+    },
+    "s18": {
+      "sourceAtlas": "core",
+      "sourceRect": [
+        322,
+        0,
+        116,
+        216
+      ],
+      "maskRect": [
+        646,
+        442,
+        116,
+        216
+      ],
+      "anchor": [
+        75.89,
+        430
+      ],
+      "shortsPixels": 1088,
+      "shoesBodyPixels": 167,
+      "shoesAccentPixels": 243,
+      "outsideMaskDiff": 0
+    },
+    "s19": {
+      "sourceAtlas": "core",
+      "sourceRect": [
+        0,
+        261,
+        134,
+        208
+      ],
+      "maskRect": [
+        807,
+        442,
+        134,
+        208
+      ],
+      "anchor": [
+        112.18,
+        414
+      ],
+      "shortsPixels": 1473,
+      "shoesBodyPixels": 32,
+      "shoesAccentPixels": 416,
+      "outsideMaskDiff": 0
+    },
+    "s20": {
+      "sourceAtlas": "core",
+      "sourceRect": [
+        95,
+        1469,
+        153,
+        184
+      ],
+      "maskRect": [
+        968,
+        442,
+        153,
+        184
+      ],
+      "anchor": [
+        179.89,
+        367
+      ],
+      "shortsPixels": 1117,
+      "shoesBodyPixels": 98,
+      "shoesAccentPixels": 458,
+      "outsideMaskDiff": 0
+    },
+    "s21": {
+      "sourceAtlas": "core",
+      "sourceRect": [
+        377,
+        1831,
+        91,
+        153
+      ],
+      "maskRect": [
+        2,
+        662,
+        91,
+        153
+      ],
+      "anchor": [
+        109,
+        304
+      ],
+      "shortsPixels": 773,
+      "shoesBodyPixels": 21,
+      "shoesAccentPixels": 316,
+      "outsideMaskDiff": 0
+    },
+    "s22": {
+      "sourceAtlas": "core",
+      "sourceRect": [
+        246,
+        1654,
+        72,
+        174
+      ],
+      "maskRect": [
+        163,
+        662,
+        72,
+        174
+      ],
+      "anchor": [
+        54,
+        344
+      ],
+      "shortsPixels": 688,
+      "shoesBodyPixels": 101,
+      "shoesAccentPixels": 148,
+      "outsideMaskDiff": 0
+    },
+    "s23": {
+      "sourceAtlas": "core",
+      "sourceRect": [
+        469,
+        1831,
+        83,
+        148
+      ],
+      "maskRect": [
+        324,
+        662,
+        83,
+        148
+      ],
+      "anchor": [
+        66,
+        293
+      ],
+      "shortsPixels": 533,
+      "shoesBodyPixels": 19,
+      "shoesAccentPixels": 295,
+      "outsideMaskDiff": 0
+    },
+    "s24": {
+      "sourceAtlas": "core",
+      "sourceRect": [
+        553,
+        1831,
+        84,
+        148
+      ],
+      "maskRect": [
+        485,
+        662,
+        84,
+        148
+      ],
+      "anchor": [
+        89,
+        293
+      ],
+      "shortsPixels": 874,
+      "shoesBodyPixels": 9,
+      "shoesAccentPixels": 190,
+      "outsideMaskDiff": 0
+    },
+    "s25": {
+      "sourceAtlas": "core",
+      "sourceRect": [
+        249,
+        1469,
+        101,
+        184
+      ],
+      "maskRect": [
+        646,
+        662,
+        101,
+        184
+      ],
+      "anchor": [
+        104.88,
+        367
+      ],
+      "shortsPixels": 1136,
+      "shoesBodyPixels": 135,
+      "shoesAccentPixels": 218,
+      "outsideMaskDiff": 0
+    }
+  },
+  "frameToMask": {
+    "s0": "s0",
+    "s1": "s1",
+    "s2": "s2",
+    "s3": "s3",
+    "s4": "s4",
+    "s5": "s5",
+    "s6": "s6",
+    "s7": "s7",
+    "s8": "s8",
+    "s9": "s9",
+    "s10": "s10",
+    "s11": "s11",
+    "s12": "s12",
+    "s13": "s13",
+    "s14": "s14",
+    "s15": "s15",
+    "s16": "s16",
+    "s17": "s17",
+    "s18": "s18",
+    "s19": "s19",
+    "s20": "s20",
+    "s21": "s21",
+    "s22": "s22",
+    "s23": "s23",
+    "s24": "s24",
+    "s25": "s25",
+    "s26": "s1",
+    "s27": "s2",
+    "s28": "s3",
+    "s29": "s4",
+    "s30": "s5",
+    "s31": "s6",
+    "s32": "s7",
+    "s33": "s8",
+    "s34": "s9",
+    "s35": "s10",
+    "s36": "s16",
+    "s37": "s15",
+    "s38": "s14",
+    "s39": "s17",
+    "s40": "s18",
+    "s41": "s19",
+    "s42": "s20",
+    "s43": "s25",
+    "s44": "s1",
+    "s45": "s2",
+    "s46": "s3",
+    "s47": "s4",
+    "s48": "s5",
+    "s49": "s6",
+    "s50": "s7",
+    "s51": "s8",
+    "s52": "s9",
+    "s53": "s10",
+    "s54": "s16",
+    "s55": "s15",
+    "s56": "s14",
+    "s57": "s17",
+    "s58": "s18",
+    "s59": "s19",
+    "s60": "s20",
+    "s61": "s25",
+    "s62": "s1",
+    "s63": "s2",
+    "s64": "s3",
+    "s65": "s4",
+    "s66": "s5",
+    "s67": "s6",
+    "s68": "s7",
+    "s69": "s8",
+    "s70": "s9",
+    "s71": "s10",
+    "s72": "s16",
+    "s73": "s15",
+    "s74": "s14",
+    "s75": "s17",
+    "s76": "s18",
+    "s77": "s19",
+    "s78": "s20",
+    "s79": "s25",
+    "s80": "s1",
+    "s81": "s2",
+    "s82": "s3",
+    "s83": "s4",
+    "s84": "s5",
+    "s85": "s6",
+    "s86": "s7",
+    "s87": "s8",
+    "s88": "s9",
+    "s89": "s10",
+    "s90": "s16",
+    "s91": "s15",
+    "s92": "s14",
+    "s93": "s17",
+    "s94": "s18",
+    "s95": "s19",
+    "s96": "s20",
+    "s97": "s25",
+    "s98": "s1",
+    "s99": "s2",
+    "s100": "s3",
+    "s101": "s4",
+    "s102": "s5",
+    "s103": "s6",
+    "s104": "s7",
+    "s105": "s8",
+    "s106": "s9",
+    "s107": "s10",
+    "s108": "s16",
+    "s109": "s15",
+    "s110": "s14",
+    "s111": "s17",
+    "s112": "s18",
+    "s113": "s19",
+    "s114": "s20",
+    "s115": "s25",
+    "s116": "s1",
+    "s117": "s2",
+    "s118": "s3",
+    "s119": "s4",
+    "s120": "s5",
+    "s121": "s6",
+    "s122": "s7",
+    "s123": "s8",
+    "s124": "s9",
+    "s125": "s10",
+    "s126": "s16",
+    "s127": "s15",
+    "s128": "s14",
+    "s129": "s17",
+    "s130": "s18",
+    "s131": "s19",
+    "s132": "s20",
+    "s133": "s25",
+    "s134": "s1",
+    "s135": "s2",
+    "s136": "s3",
+    "s137": "s4",
+    "s138": "s5",
+    "s139": "s6",
+    "s140": "s7",
+    "s141": "s8",
+    "s142": "s9",
+    "s143": "s10",
+    "s144": "s16",
+    "s145": "s15",
+    "s146": "s14",
+    "s147": "s17",
+    "s148": "s18",
+    "s149": "s19",
+    "s150": "s20",
+    "s151": "s25",
+    "s152": "s1",
+    "s153": "s2",
+    "s154": "s3",
+    "s155": "s4",
+    "s156": "s5",
+    "s157": "s6",
+    "s158": "s7",
+    "s159": "s8",
+    "s160": "s9",
+    "s161": "s10",
+    "s162": "s16",
+    "s163": "s15",
+    "s164": "s14",
+    "s165": "s17",
+    "s166": "s18",
+    "s167": "s19",
+    "s168": "s20",
+    "s169": "s25"
+  },
+  "sourceCoreSha256": "bab1c6d50b029e0bca68b4a815315d53d76d4f998c05165e2d2388c6e162bc67",
+  "sourcePrebakedManifestSha256": "388080b54101e28040a324a251cbb59f9df7423d4a2fce84b59753096a6656cf",
+  "maskAtlasSize": [
+    1127,
+    880
+  ]
+}
