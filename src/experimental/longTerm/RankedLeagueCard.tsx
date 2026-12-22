@@ -34,7 +34,7 @@ type Props = Readonly<{
   onAbandon:(keyboard:boolean)=>void;
 }>;
 
-function RivalArt({name}:{name:string}){
+export function RankedRivalArt({name}:{name:string}){
   const art=resolveX3PairArt(name,true,true,true,true);
   return art.kind==='busts'?<div className="ranked-league-portraits" aria-hidden="true">
     <img src={art.thumbA} alt="" width="62" height="70" loading="lazy"/>
@@ -84,7 +84,7 @@ export function RankedLeagueCard({view,you,t,canStart,disabled,resume=false,canA
           <small data-won={leg.won||undefined}>{leg.won?t('Won','Победа'):t('Lost','Поражение')}</small></li>)}
       </ul>}
       <div className="ranked-league-next" data-testid="ranked-league-next">
-        <RivalArt name={active.next.name}/>
+        <RankedRivalArt name={active.next.name}/>
         <div className="ranked-league-next-copy">
           <small className="x2-eyebrow">{t('Next opponent','Следующий соперник')}</small>
           <strong>{active.next.name}</strong>
