@@ -71,7 +71,7 @@ it('starts a durable world only from a genuine Crown transition, credits actual 
    expect(await g.write(reserved,{type:'checkpoint',checkpoint:rec.checkpoint(),finished:signed})).toBe('applied');
    const claims=await Promise.all([g.settle(signed,reserved.save.reservation!),g.settle(signed,reserved.save.reservation!)]);
    expect(claims.map(c=>c.status).sort()).toEqual(['applied','duplicate']);
-   const duplicate=claims.find(c=>c.status==='duplicate');if(duplicate?.status==='duplicate')nativeClaims.push(duplicate.row);
+   const claim=await a.claim(signed.slot);expect(claim?.state).toBe('applied');if(claim)nativeClaims.push(claim);
    snap=await make(a).open(BASE_SEED);
    const j=snap.save.worldJournalV1!;
    expect(j.seenSeq).toBe(86+i);expect(j.ordinary).toHaveLength(i+1);
