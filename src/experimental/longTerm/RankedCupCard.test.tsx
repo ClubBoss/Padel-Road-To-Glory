@@ -50,3 +50,24 @@ it('semifinal loss has NPC-only final, while champion and runner-up require the 
  const impossible:RankedCupView={...base,last:{...win.last!,playerLegs:[semiWon]}};
  expect(renderToStaticMarkup(<RankedCupCard {...props} view={impossible}/>)).not.toContain('Cup champion');
 });
+it('shows additive Regional entry only from real Open Cup qualification, not a League place',()=>{
+ const locked=renderToStaticMarkup(<RankedCupCard {...props} view={base} regionalAccess={{ready:false,reason:'open-champion-required'}} onStartRegional={noop}/>);
+ expect(locked).toContain('Enter Open Cup');expect(locked).toContain('Win a completed Open Cup on court to qualify.');
+ expect(locked).toMatch(/data-testid="ranked-regional-start" disabled=""/);
+ const unavailable=renderToStaticMarkup(<RankedCupCard {...props} view={base} t={ru} regionalAccess={{ready:false,reason:'veteran-roster-required'}} onStartRegional={noop}/>);
+ expect(unavailable).toContain('три доступные пары ветеранов');
+ const ready=renderToStaticMarkup(<RankedCupCard {...props} view={base} regionalAccess={{ready:true,qualifiedBy:2,qualifiedOpenBy:4,roster}} canStartRegional onStartRegional={noop}/>);
+ expect(ready).toContain('Unlocked by an actual Open Cup championship.');
+ expect(ready).not.toMatch(/data-testid="ranked-regional-start" disabled=""/);
+ expect(ready).not.toContain('Regional Cup champion');
+});
+it('real Regional bracket and actual placement are distinguished from Open Cup and no fake title',()=>{
+ const active:RankedCupView={...base,active:{ordinal:4,tier:'regional',roster,playerLegs:[semiWon],next:{rivalId:veteran.id,rivalName:veteran.name,revisitClub:0},npcSemi:semi}};
+ const ongoing=renderToStaticMarkup(<RankedCupCard {...props} t={ru} view={active}/>);
+ expect(ongoing).toContain('Региональный кубок 4 · финал');
+ expect(ongoing).not.toContain('Чемпион регионального кубка');
+ const last:RankedCupView={...base,last:{ordinal:4,tier:'regional',roster,playerLegs:[semiWon,finalWon],npcSemi:semi,winnerId:'you',placement:'champion'}};
+ const done=renderToStaticMarkup(<RankedCupCard {...props} view={last}/>);
+ expect(done).toContain('Regional Cup champion');expect(done).toContain('Regional Cup 4 complete');
+ expect(done).toContain('Final · Played Live');
+});

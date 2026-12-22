@@ -7,13 +7,14 @@ export type ActualWorldRankView=Readonly<{
   rank:number|null;points:number;bestRank:number|null;cyclesAtOne:number;cycles:number;
   ranking:readonly ActualStanding[];seasonRank:number|null;seasonStandings:readonly ActualStanding[];
   season:number;seasonCycle:number;
-  last?:Readonly<{format:'mini'|'cup';ordinal:number;seq:number;placement:string;points:number}>;
+  last?:Readonly<{format:'mini'|'cup';ordinal:number;seq:number;placement:string;points:number;tier?:'open'|'regional'}>;
   test:true;
 }>;
 const PLAYER='you';
 type Props=Readonly<{view?:ActualWorldRankView;you:string;t:T}>;
 
-function placementLabel(format:'mini'|'cup',placement:string,t:T):string{
+function placementLabel(format:'mini'|'cup',placement:string,t:T,tier?:'open'|'regional'):string{
+  if(format==='cup'&&tier==='regional')return placement==='champion'?t('Regional Cup champion','Чемпион регионального кубка'):placement==='runner-up'?t('Regional Cup finalist','Финалист регионального кубка'):t('Regional Cup semifinal','Полуфинал регионального кубка');
   if(format==='cup'){
     if(placement==='champion')return t('Cup champion','Чемпион кубка');
     if(placement==='runner-up')return t('Cup finalist','Финалист кубка');
@@ -68,7 +69,7 @@ export function ActualWorldRankCard({view,you,t}:Props){
       </div>
       {view.last&&<div className="actual-rank-last" data-testid="actual-world-rank-last">
         <span>{t('Last completed competition','Последнее завершённое соревнование')}</span>
-        <strong>{placementLabel(view.last.format,view.last.placement,t)}</strong>
+        <strong>{placementLabel(view.last.format,view.last.placement,t,view.last.tier)}</strong>
         <span>{t(`+${view.last.points} competition points`,`+${view.last.points} очков соревнований`)}</span>
       </div>}
       <p className="actual-rank-next">{t('Next: complete another World League event or eligible Knockout Cup. Rank gives no extra reward or automatic entry.','Дальше: завершите новое событие Мировой лиги или доступный кубок. Рейтинг не даёт наград или автоматического допуска.')}</p>

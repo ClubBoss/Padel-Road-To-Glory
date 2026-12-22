@@ -27,3 +27,8 @@ it('season reset is neutral and RU cup results remain qualified as actual local 
  expect(html).toContain('Локальная таблица TEST. Не реальный мировой рейтинг.');
  expect(html).not.toContain('Чемпион мира');
 });
+it('uses actual Regional Cup receipt designation in last competition without claiming world title',()=>{
+ const html=renderToStaticMarkup(<ActualWorldRankCard t={t} you="Alex" view={{...view,last:{format:'cup',tier:'regional',ordinal:4,seq:310,placement:'champion',points:140}}}/>);
+ expect(html).toContain('Regional Cup champion');expect(html).toContain('+140 competition points');
+ expect(html).not.toContain('World champion');
+});

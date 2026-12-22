@@ -116,3 +116,7 @@
 .actual-rank-table tbody th {font-weight:500;}
 .actual-rank-table [data-you] {background:rgba(76,185,151,.14);font-weight:650;}
 .actual-rank-npc {opacity:.73;font-size:.65rem;white-space:nowrap;}
+.ranked-cup-open-label {display:block;margin:8px 0 4px;}
+.ranked-cup-regional-entry {display:grid;gap:4px;border-top:1px solid var(--league-line);padding-top:9px;margin-top:12px;min-width:0;}
+.ranked-cup-regional-entry strong {font-size:.9rem;}
+.ranked-cup-regional-entry p {font-size:.76rem;line-height:1.35;margin:0 0 3px;overflow-wrap:anywhere;}
