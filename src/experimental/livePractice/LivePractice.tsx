@@ -864,16 +864,18 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         const saved = disposable?.checkpoint;
         const scale = physicalCareer ? (disposable?.physicalScale ?? PHYSICAL_COORDINATION_SCALE) : undefined;
         const recovered: { events: PracticeEvent[] }[] = [];
+        let recoveredAfter:ReturnType<typeof phaseContactEvidence>|undefined;
         const restored = !clubExhibition && careerEntryRef.current && setup && saved
           ? restoreCheckpoint(saved, setup, scale, unifiedAgency ? {
             observeFirstGamePoint: point => recovered.push({events:[...point.events]}),
+            observeFirstChangedContact: point => {recoveredAfter=phaseContactEvidence([point]);},
           } : undefined) : null;
         recorder = !clubExhibition && careerEntryRef.current && setup ? restored || new LiveMatchRecorder(setup, scale) : null;
         liveSet = recorder?.set ?? new LiveSet(!clubExhibition && params().get('first') === 'far' ? 'far' : 'near');
         gameOnePoints = unifiedAgency ? (restored ? recovered : []) : allowChangeover && !saved?.attempts.length ? [] : undefined;
         if (audit) delete audit.dataset.record;
         begin('reach', { match: false, keepScore: false, set: true });
-        if(unifiedAgency) update({agencyScout:scoutPressure(gameOnePoints??[]), agencyPartner:pairContribution(gameOnePoints??[]), agencyBefore:precedingContactRally(gameOnePoints??[]), agencyAfter:undefined});
+        if(unifiedAgency) update({agencyScout:scoutPressure(gameOnePoints??[]), agencyPartner:pairContribution(gameOnePoints??[]), agencyBefore:precedingContactRally(gameOnePoints??[]), agencyAfter:restored?recoveredAfter:undefined});
         if (recorder && atOptionalBreak(allowChangeover,unifiedAgency,recorder.changeoverAvailable,willReviewPlanRef.current))
           update({changeover:{activeStyle:recorder.setup.styles.near, readout:gameOnePoints?.length ? summarizeLivePoints(gameOnePoints) : undefined}});
         if (unifiedAgency && recorder?.changeover) update({changeoverPlan:recorder.changeover.plan});

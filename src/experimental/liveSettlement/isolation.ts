@@ -5,6 +5,7 @@ import { validChangeover } from './liveChangeover';
 import { canonicalJson } from './digest';
 import type { RecorderCheckpoint, LiveMatchRecord } from './record';
 import { DEFAULT_SCALE, LIMITS_V3, attemptsWithinBudget, LiveMatchRecorder, setupDigestOf } from './record';
+import {phaseContactEvidence} from '../livePractice/sportingAgency';
 import type { PracticePoint } from '../livePractice/simulation';
 import { isPhysicalScale, validHeroMasterySetup, validStaminaCareerSetup, validLiveRacketVariantSetup, validOpponentPolicySetup, type ScaleId, type SportingSetup } from '../livePractice/sportingSetup';
 
@@ -68,6 +69,8 @@ export function resumeRecorder(kv: KV, setup: SportingSetup, scale: ScaleId = DE
 type RestoreObservation = {
   /** Transient readout only. No extra replay and no changes to the saved checkpoint. */
   observeFirstGamePoint: (point: PracticePoint) => void;
+  /** Exact first completed, contact-bearing rally after the persisted plan change. */
+  observeFirstChangedContact?: (point:PracticePoint)=>void;
 };
 export function restoreCheckpoint(cp: RecorderCheckpoint, setup: SportingSetup, scale: ScaleId = DEFAULT_SCALE,
   observation?: RestoreObservation): LiveMatchRecorder | null {
@@ -90,6 +93,7 @@ export function extendCheckpoint(cp: RecorderCheckpoint, rec: LiveMatchRecorder,
     const applyAt = (i: number) => Boolean(chosen || cp.changeover?.afterAttempt !== i || rec.chooseChangeover(cp.changeover.plan));
     if (offset && canonicalJson(rec.attempts) !== canonicalJson(cp.attempts.slice(0, offset))) return null;
     const observed: PracticePoint[] | undefined = observation ? [] : undefined;
+    let firstChangedContact:PracticePoint|undefined;
     for (let i = offset; i < cp.attempts.length; i += 1) {
       const a = cp.attempts[i]!;
       if (rec.finished || !applyAt(i)) return null;
@@ -105,10 +109,12 @@ export function extendCheckpoint(cp: RecorderCheckpoint, rec: LiveMatchRecorder,
       if (!point.result || point.tick !== a.ticks || idx !== a.inputs.length) return null;
       if (observed && rec.set.games.near + rec.set.games.far === 0 && point.result.reason !== 'service_fault')
         observed.push(point);
+      if(observation?.observeFirstChangedContact&&!firstChangedContact&&rec.changeover&&point.result.reason!=='service_fault'&&phaseContactEvidence([point]).contacts>0)firstChangedContact=point;
       rec.complete(point);
     }
     if (rec.finished || !applyAt(cp.attempts.length)) return null;
     if (observation && observed) for (const point of observed) observation.observeFirstGamePoint(point);
+    if(firstChangedContact)observation?.observeFirstChangedContact?.(firstChangedContact);
     return rec;
   } catch { return null; }
 }

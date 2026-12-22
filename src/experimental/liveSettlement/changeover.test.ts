@@ -114,3 +114,34 @@ it('recovers first-game reads from the existing validated prefix, without changi
   expect(scoutPressure(recovered)).toEqual(scoutPressure(firstGame));
   expect(scoutPressure(recovered)?.rallies).toBeGreaterThanOrEqual(2);
 });
+
+it('restores the actual first post-change contact-bearing rally from the saved prefix, never a later rally',()=>{
+ const played=new LiveMatchRecorder(setup,CONVERGENCE_SCALE);
+ firstGame(played);
+ expect(played.chooseChangeover('net_pressure')).toBe(true);
+ const changed=played.checkpoint(),after:PracticePoint[]=[];
+ const first=restoreCheckpoint(changed,setup,CONVERGENCE_SCALE,{observeFirstGamePoint:()=>{},observeFirstChangedContact:p=>after.push(p)});
+ expect(first?.checkpoint()).toEqual(changed);
+ expect(after).toHaveLength(0); // no invented consequence before actual play
+ let witness:PracticePoint|undefined;
+ // A small actual played prefix, stopping once a contact-bearing later rally exists.
+ for(let i=0;i<4&&!witness;i++){
+  const p=step(played);
+  if(p.result?.reason!=='service_fault'&&p.events.some(e=>e.kind==='stroke'&&e.incoming>0&&(e.actor==='alex'||e.actor==='mateo')&&Number.isFinite(e.z)))witness=p;
+ }
+ expect(witness).toBeDefined();
+ const one=played.checkpoint();
+ step(played); // later attempt cannot replace the original witness
+ const later=played.checkpoint(),recovered:PracticePoint[]=[];
+ const replay=restoreCheckpoint(later,setup,CONVERGENCE_SCALE,{observeFirstGamePoint:()=>{},observeFirstChangedContact:p=>recovered.push(p)});
+ expect(replay?.checkpoint()).toEqual(later);
+ expect(replay?.next()).toEqual(played.next());
+ expect(recovered.map(p=>p.events)).toEqual([witness!.events]);
+ const earlier:PracticePoint[]=[];
+ expect(restoreCheckpoint(one,setup,CONVERGENCE_SCALE,{observeFirstGamePoint:()=>{},observeFirstChangedContact:p=>earlier.push(p)})?.checkpoint()).toEqual(one);
+ expect(earlier[0]?.events).toEqual(recovered[0]?.events);
+ const rejected:PracticePoint[]=[];
+ const bad={...later,attempts:later.attempts.map((a,i)=>i===later.attempts.length-1?{...a,ticks:a.ticks+1}:a)};
+ expect(restoreCheckpoint(bad,setup,CONVERGENCE_SCALE,{observeFirstGamePoint:()=>{},observeFirstChangedContact:p=>rejected.push(p)})).toBeNull();
+ expect(rejected).toHaveLength(0);
+});
