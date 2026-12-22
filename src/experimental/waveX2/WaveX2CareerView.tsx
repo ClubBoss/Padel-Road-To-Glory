@@ -163,6 +163,8 @@ import { WorldCard } from '../longTerm/WorldCard';
 import { WorldChallengeCard } from '../longTerm/WorldChallengeCard';
 import { RankedLeagueCard, type RankedLeagueView } from '../longTerm/RankedLeagueCard';
 import { RankedCupCard, type RankedCupView, type RankedCupAccess } from '../longTerm/RankedCupCard';
+import { ActualWorldRankCard } from '../longTerm/ActualWorldRankCard';
+import { useLongTerm } from '../longTerm/context';
 import { worldChallengePreparation, type WorldChallenge } from '../longTerm/worldChallenge';
 import { incProgression, configOf, INC_VERSION_V2, moveQuote } from '../incrementalV02/state';
 import type { FlatDrivePilotView } from '../talentV03/FlatDrivePilotChoice';
@@ -735,6 +737,7 @@ export function WaveX2CareerView({
     const prepared = fromReceipt ? await confirmReceiptPreparation(write, onDismissReward) : await write;
     if (!prepared) setPendingPlay(false);
   };
+  const rankedWorldContext=useLongTerm();
   const rankedActive=rankedCompetition?.view.active, cupActive=rankedCup?.view.active;
   const competitionActive=rankedActive||cupActive;
   const revisitAvailable = () => !competitionActive && clubRevisitEnabled && postCrownLive && !state.draft && !crownSeries?.book?.active &&
@@ -781,7 +784,7 @@ export function WaveX2CareerView({
     onPlay={keyboard=>{if(cupActive)void playCompetition(rankedCup,cupActive.ordinal,cupActive.playerLegs.length as 0|1,keyboard);}}
     onAbandon={async keyboard=>{if(!cupActive||!rankedCup.canAbandon||competitionDisabled)return;
       if(await rankedCup.abandon(cupActive.ordinal))goFromControl('home',keyboard);}}/>:undefined;
-  const competitionCards=()=>cupActive?cupCard():rankedActive?rankedCard():<>{rankedCard()}{cupCard()}</>;
+  const competitionCards=()=>cupActive?cupCard():rankedActive?rankedCard():<>{rankedWorldContext?.actualCompetitionWorld&&<ActualWorldRankCard view={rankedWorldContext.actualRank} you={athleteName.value||t('You','Вы')} t={t}/>} {rankedCard()}{cupCard()}</>;
   const rankedCupResult=Boolean(rankedCup&&liveRecord?.setup.rankedCupEventV1&&liveRecord.setup.seq===state.matchSeq);
   const rankedMiniResult=Boolean(rankedCompetition&&liveRecord?.setup.rankedEventV1&&liveRecord.setup.seq===state.matchSeq);
   const rankedResult=rankedCupResult||rankedMiniResult;
@@ -2542,8 +2545,8 @@ export function WaveX2CareerView({
               panel: <>{homeLife && !state.draft && !state.tour?.active &&
                 <HomeLifeSection state={state} rpg={convergence?.rpg} inc={incremental.inc} routes={homeLifeRoutes} veteranProgress={homeVeteranProgress} veteranWins={clubRevisitWins}
                   disabled={disabled || Boolean(onReopen) || pendingPlay || Boolean(problemText)} t={t} ru={ru} />}
-                {!state.draft && !state.tour?.active && <WorldCard t={t} you={t('You', 'Вы')} />}
-                {revisitAvailable() && <WorldChallengeCard state={state} t={t} disabled={disabled || pendingPlay || matchdayKitSaving}
+                {!rankedWorldContext?.actualCompetitionWorld && !state.draft && !state.tour?.active && <WorldCard t={t} you={t('You', 'Вы')} />}
+                {!rankedWorldContext?.actualCompetitionWorld && revisitAvailable() && <WorldChallengeCard state={state} t={t} disabled={disabled || pendingPlay || matchdayKitSaving}
                   onPrepare={chooseWorldChallenge}/>}
                 {careerBuildNamespace && convergence && !state.draft && !state.tour?.active &&
                 <HomeBuildStrip state={state} rpg={convergence.rpg} build={careerBuild} disabled={careerBuildBusy} ru={ru} t={t}

@@ -4,9 +4,10 @@ import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { worldEvidence } from './worldLedger';
 export { worldEvidence } from './worldLedger';
 import { teamRating } from './playerRating';
+import {actualWorldRanking,type ActualWorldRanking} from './actualWorldRanking';
 import { recordWorld, simulateWorld, WEEK_SETS, type WorldJournal, type WorldState } from './worldAscent';
 
-export type LongTermView = Readonly<{ active: true; durableWorld?:true; rankedCompetition?:true; world?: WorldState; worldUnavailable?: true; rating: number; crowned: boolean; weekSets: number; effort?: Readonly<Record<string, number>> }>;
+export type LongTermView = Readonly<{ active: true; durableWorld?:true; rankedCompetition?:true; actualCompetitionWorld?:true; actualRank?:ActualWorldRanking; world?: WorldState; worldUnavailable?: true; rating: number; crowned: boolean; weekSets: number; effort?: Readonly<Record<string, number>> }>;
 const Ctx = createContext<LongTermView | undefined>(undefined);
 export const LongTermProvider = Ctx.Provider;
 export const useLongTerm = () => useContext(Ctx);
@@ -27,8 +28,14 @@ export function useLongTermWorld(enabled: boolean, db: string, save: CandidateSa
     }catch{return;}
   },[enabled,db,save,crowned,rating,durable]);
   const journal=enabled&&durable?save?.worldJournalV1:legacy;
-  const world=useMemo(()=>journal&&journal.weeks.length?simulateWorld(journal):undefined,[journal]);
+  const actualCompetitionWorld=save?.visionLongTermV1===6;
+  const world=useMemo(()=>!actualCompetitionWorld&&journal&&journal.weeks.length?simulateWorld(journal):undefined,[journal,actualCompetitionWorld]);
+  // Completed signed receipts are immutable. Minute Home ticks and opening a bracket do not rerun the 96-pair simulation.
+  const mini=save?.rankedWorldV1,cup=save?.rankedCupV1,id=save?.identity;
+  const miniCount=mini?.completed.length??0,cupCount=cup?.completed.length??0;
+  const miniLast=mini?.completed.at(-1)?.legs.at(-1)?.matchId,cupLast=cup?.completed.at(-1)?.legs.at(-1)?.matchId;
+  const actualRank=useMemo(()=>actualCompetitionWorld&&id?actualWorldRanking(mini,cup,id):undefined,[actualCompetitionWorld,id,miniCount,cupCount,miniLast,cupLast]);
   const weekSets=durable?(save?.worldJournalV1?.ordinary.length??0)%WEEK_SETS:legacy&&d?(d.matchSeq-legacy.startSeq)%WEEK_SETS:0;
-  return enabled?{active:true,...((save?.visionLongTermV1===5||save?.visionLongTermV1===6)?{rankedCompetition:true as const}:{}),...(durable?{durableWorld:true as const}:{}),rating,...(inc?.bonusEffort?{effort:inc.bonusEffort}:{}),crowned,
-    ...(crowned&&!journal?{worldUnavailable:true as const}:{}),weekSets,...(world?{world}:{})}:undefined;
+  return enabled?{active:true,...((save?.visionLongTermV1===5||save?.visionLongTermV1===6)?{rankedCompetition:true as const}:{}),...(durable?{durableWorld:true as const}:{}),...(actualCompetitionWorld?{actualCompetitionWorld:true as const,...(actualRank?{actualRank}:{})}:{}),rating,...(inc?.bonusEffort?{effort:inc.bonusEffort}:{}),crowned,
+    ...(!actualCompetitionWorld&&crowned&&!journal?{worldUnavailable:true as const}:{}),weekSets,...(world?{world}:{})}:undefined;
 }
