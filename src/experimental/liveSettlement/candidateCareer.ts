@@ -363,7 +363,8 @@ export class CandidateCareer {
     const rpg = freshRpg();
     const base = this.convergence ? { ...save, rpg: this.flatDrivePilot ? {...rpg,flatDrivePilotV1:1 as const} :
       this.techniqueMasteryPilot ? {...rpg,techniqueProfileV1:TECHNIQUE_PROFILE_V1,...(this.developmentPilot?{athleteDevelopmentV1:this.developmentPilot===true?1 as const:this.developmentPilot}:{})} : rpg } : save;
-    return this.extension?.prepareInitial ? this.extension.prepareInitial(base) : base;
+    const isolated = this.a633Pilot && this.developmentPilot===3 ? {...base,unifiedA633V1:1 as const}:base;
+    return this.extension?.prepareInitial ? this.extension.prepareInitial(isolated) : isolated;
   }
 
   async open(now = Date.now()): Promise<CandidateSnapshot> {
@@ -398,12 +399,12 @@ export class CandidateCareer {
 
   private get outfitPacingPilot(){return Boolean(this.outfitStylePilot && this.outcomes.outfitPacing);}
   private get outfitStylePilot(){return Boolean(this.equipmentMasteryPilot && this.outcomes.outfitStyles);}
-  private get techniqueMasteryPilot(){return Boolean(this.masteryPilot && !this.a633Pilot && !this.elementTrainingPilot &&
+  private get techniqueMasteryPilot(){return Boolean(this.masteryPilot && (!this.a633Pilot || this.outcomes.athleteDevelopment===3) && !this.elementTrainingPilot &&
     !this.outcomes.flatDrivePilot && this.outcomes.techniqueMastery &&
     (this.outcomes.athleteDevelopment===3 ? this.outfitPacingPilot : !this.equipmentMasteryPilot));}
   private get flatDrivePilot(){return Boolean(this.masteryPilot && !this.a633Pilot && !this.elementTrainingPilot &&
     !this.equipmentMasteryPilot && !this.outcomes.techniqueMastery && this.outcomes.flatDrivePilot);}
-  private get equipmentMasteryPilot(){return Boolean(this.masteryPilot && !this.a633Pilot && !this.elementTrainingPilot && this.outcomes.equipmentMastery);}
+  private get equipmentMasteryPilot(){return Boolean(this.masteryPilot && (!this.a633Pilot || this.outcomes.athleteDevelopment===3) && !this.elementTrainingPilot && this.outcomes.equipmentMastery);}
   private get masteryPilot() { return Boolean(this.staminaPilot && this.outcomes.crownMastery); }
 
   private get a633Pilot() { return Boolean(this.masteryPilot && this.outcomes.a633Career); }

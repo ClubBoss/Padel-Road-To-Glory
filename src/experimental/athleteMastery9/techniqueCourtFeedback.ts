@@ -1,5 +1,5 @@
 import type { TechniqueIdV1 } from './techniqueRegistryV1';
-import { RACKET_D23_STAMINA_TECHNIQUES } from '../livePractice/simulation';
+import { isTechniqueCareer } from '../livePractice/simulation';
 import { validTechniqueCareerSetup, type ScaleId, type SportingSetup } from '../livePractice/sportingSetup';
 import { ordinaryAppliedTechnique } from '../talentV03/ordinaryTechniqueContact';
 
@@ -81,7 +81,7 @@ export function techniqueCourtFeedbackForEvent(
   context: { ordinary: boolean; execution: unknown; setup?: SportingSetup; scale: ScaleId },
 ): TechniqueCourtCueMeta | undefined {
   const { ordinary, execution, setup, scale } = context;
-  if (!ordinary || execution !== RACKET_D23_STAMINA_TECHNIQUES ||
+  if (!ordinary || !isTechniqueCareer(execution) ||
       !setup || !validTechniqueCareerSetup(setup, scale) ||
       typeof event.incoming !== 'number' || !Number.isFinite(event.incoming) || event.incoming <= 0) return;
   const applied = ordinaryAppliedTechnique(event, setup);

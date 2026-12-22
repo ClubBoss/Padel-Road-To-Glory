@@ -37,10 +37,15 @@ it('only admits the dedicated profile to its own fresh row',async()=>{
     expect((await other.read(CANDIDATE_SLOT))?.payload).toBe(foreign.row.payload);
   }
   expect((await g.open(now)).row.payload).toBe(row.row.payload);
+  await expect(career(store,{...base,...unified,a633Career:true}).open(now)).rejects.toThrow();
+  const combinedStore=new MemoryAuthority();
+  const combined=await career(combinedStore,{...base,...unified,a633Career:true}).open(now);
+  expect(combined.save.unifiedA633V1).toBe(1);
+  await expect(career(combinedStore,{...base,...unified}).open(now)).rejects.toThrow();
 });
 
-it('plays and reloads one earned merged-outfit + developed technique career',async()=>{
-  const initial=(await career(new MemoryAuthority(),{...base,...unified}).open(now)).save;
+it.each([false,true])('plays and reloads one earned merged-outfit + developed technique career (A633: %s)',async(a633Career)=>{
+  const initial=(await career(new MemoryAuthority(),{...base,...unified,a633Career}).open(now)).save;
   let {delta,rpg=initial.rpg!}=initial;
   // One deterministic progressed fixture, produced by the real Quick settlement,
   // RPG credit and actual earned-PP case reducers; no granted gear, XP or funds.
@@ -66,7 +71,7 @@ it('plays and reloads one earned merged-outfit + developed technique career',asy
   const upgraded=outfit.pieces.find(p=>masteryCopies(beforeCases).has(p.id))!;
   expect(masteryLevel(masteryCopies(beforeCases).get(upgraded.id)!)).toBeGreaterThan(1);
 
-  const store=new MemoryAuthority(), g=career(store,{...base,...unified});
+  const store=new MemoryAuthority(), g=career(store,{...base,...unified,a633Career});
   expect(beforeLastPurchase.matchSeq).toBe(delta.matchSeq);
   expect(masteryLevel(masteryCopies(beforeLastPurchase.archive!.cases).get(upgraded.id)??0)).toBe(1);
   await store.adopt(CANDIDATE_SLOT,encodeCandidate(ext.reconcile({...initial,delta:beforeLastPurchase,rpg,result:{source:'canonical'}})));
@@ -123,13 +128,15 @@ it('plays and reloads one earned merged-outfit + developed technique career',asy
       rec.complete(point);
     }
     const record=rec.build();
-    expect(record.kernelVersion).toBe('live-kernel-d23-unified-alpha-1');
+    expect(record.kernelVersion).toBe(a633Career?'live-kernel-d23-unified-a633-1':'live-kernel-d23-unified-alpha-1');
+    expect(verifyLiveRecord({...record,kernelVersion:a633Career?'live-kernel-d23-unified-alpha-1':'live-kernel-d23-unified-a633-1'}).ok).toBe(false);
+    expect(setup.a633CareerV1).toBe(a633Career?1:undefined);
     expect(verifyLiveRecord(record)).toMatchObject({ok:true});
     expect(verifyLiveRecord({...record,kernelVersion:'live-kernel-d23-rpg-stamina-techniques-1'}).ok).toBe(false);
     await write({type:'checkpoint',checkpoint:rec.checkpoint(),finished:record});
     expect(await g.settle(record,before.save.reservation!)).toMatchObject({status:'applied'});
     expect(await g.settle(record,before.save.reservation!)).toMatchObject({status:'duplicate'});
-    const reload=await career(store,{...base,...unified}).open();
+    const reload=await career(store,{...base,...unified,a633Career}).open();
     expect(reload.save.result?.source).toBe('live');
     expect(reload.save.rpg!.earnedSets.filter(id=>id===record.matchId)).toHaveLength(1);
     expect(reload.save.delta.matchSeq).toBe(current.matchSeq+1);

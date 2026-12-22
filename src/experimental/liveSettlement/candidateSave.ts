@@ -88,6 +88,8 @@ export interface CandidateSave {
   delta: DeltaState;
   result: SavedResult | null;
   reservation: number | null;
+  /** Isolated combined sporting-law profile; never added to historical saves. */
+  unifiedA633V1?: 1;
   crownSeries?: CrownSeries;
   crownMastery?: CrownMastery;
   rpg?: RpgState;
@@ -399,7 +401,7 @@ export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCr
       parsed?.result, parsed?.result?.record].some(hasA633CareerMark);
     const a633Bound = [rawPayload(parsed?.delta)?.draft, parsed?.interrupted?.finished?.setup,
       parsed?.result?.record?.setup, rawPayload(parsed?.result?.preparation)?.draft].some(hasA633CareerMark);
-    if (hasElementTraining(parsed) && (!allowElementTraining || !allowStaminaCareer || !allowCrownMastery || allowA633Career || a633Bound)) return null;
+    if (hasElementTraining(parsed) && (!allowElementTraining || !allowStaminaCareer || !allowCrownMastery || ((allowA633Career || a633Bound) && allowDevelopment!==3))) return null;
     if (misplacedA633 || (a633Bound && (!allowA633Career || !allowStaminaCareer || !allowCrownMastery))) return null;
     if ((!allowCrownMastery && Object.hasOwn(parsed ?? {}, 'crownMastery')) ||
         (!allowStaminaCareer && hasRawStaminaCareer(raw)) || hasStaminaCareerMark(parsed) ||
@@ -409,14 +411,15 @@ export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCr
     if (parsed.schema !== 'padel.disposable-career' || parsed.version !== 1 || typeof parsed.delta !== 'string') return null;
     const result: SavedResult | null = parsed.result;
     if(allowFlatDrive&&allowTechniqueMastery)return null;
+    if (allowA633Career && allowDevelopment===3 ? parsed.unifiedA633V1!==1 : Object.hasOwn(parsed,'unifiedA633V1')) return null;
     // Athlete Development is the one profile that carries both the technique loadout and post-cap element training.
     if(allowDevelopment&&(!allowTechniqueMastery||!allowElementTraining||!allowStaminaCareer||!allowCrownMastery||
-        allowA633Career || (allowDevelopment===3
+        (allowA633Career && allowDevelopment!==3) || (allowDevelopment===3
           ? !allowEquipmentMastery || !allowOutfitStyles || !allowOutfitPacing
           : allowEquipmentMastery || allowOutfitStyles || allowOutfitPacing))) return null;
     if(!bindsAthleteDevelopment(parsed.rpg,allowDevelopment) ||
        (result?.source==='live' && !bindsAthleteDevelopment(result.preparationRpg,allowDevelopment))) return null;
-    const sharedActive=allowTechniqueMastery&&allowStaminaCareer&&allowCrownMastery&&!allowA633Career&&(!allowElementTraining||allowDevelopment)&&(!allowEquipmentMastery||allowDevelopment===3);
+    const sharedActive=allowTechniqueMastery&&allowStaminaCareer&&allowCrownMastery&&(!allowA633Career||allowDevelopment===3)&&(!allowElementTraining||allowDevelopment)&&(!allowEquipmentMastery||allowDevelopment===3);
     if (sharedActive ? parsed.rpg?.techniqueProfileV1!==TECHNIQUE_PROFILE_V1 : hasRawTechniqueMastery(raw)) return null;
     if(result?.source==='live'&&sharedActive&&(result.preparationRpg?.techniqueProfileV1!==TECHNIQUE_PROFILE_V1 ||
         parsed.rpg?.techniqueOrdinaryMatch!==techniqueWitness(result.preparationRpg,result.record)))return null;
@@ -429,7 +432,7 @@ export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCr
     const delta = result?.source === 'live'
       ? deserializeDeltaWithExternalResult(parsed.delta, state => validLiveResult(result, state, parsed.identity),true)
       : deserializeLiveCandidateDelta(parsed.delta);
-    const profileActive=allowEquipmentMastery && allowStaminaCareer && allowCrownMastery && !allowA633Career;
+    const profileActive=allowEquipmentMastery && allowStaminaCareer && allowCrownMastery && (!allowA633Career || allowDevelopment===3);
     const archiveInPreparation = rawPayload(result?.source==='live'?result.preparation:undefined)?.archive;
     const masteryInPreparation=Boolean(archiveInPreparation?.equipmentMastery);
     const outfitStyleActive = profileActive && allowOutfitStyles;
@@ -439,7 +442,7 @@ export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCr
     if (Boolean(delta?.archive?.outfitStyles) !== outfitStyleActive ||
         (result?.source === 'live' && (archiveInPreparation?.outfitStyles === 1) !== outfitStyleActive)) return null;
     if(Boolean(delta?.archive?.equipmentMastery)!==profileActive || (result?.source==='live' && masteryInPreparation!==profileActive) ||
-       (profileActive && a633Bound)) return null;
+       (profileActive && a633Bound && allowDevelopment!==3)) return null;
     if (!delta || !delta.development || delta.archive?.mode !== 'sport-stable' || parsed.identity !== candidateIdentity(delta)) return null;
     const {crownSeries:rawSeries,...stored}=parsed;
     const rawMastery: unknown = stored.crownMastery;

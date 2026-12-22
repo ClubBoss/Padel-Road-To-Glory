@@ -101,6 +101,10 @@ describe('frozen ordinary A633 career feedback only', () => {
     frozen:{a633CareerV1:1,staminaCareerV1:1,champion:false}};
   it('requires the actual exact mapped execution and current ordinary frozen markers', () => {
     expect(isA633CareerFeedback(input)).toBe(true);
+    const combined={...input,execution:'racket-d23-rpg-stamina-a633-techniques-1',frozen:{...input.frozen,unifiedAlphaV1:1}};
+    expect(isA633CareerFeedback(combined)).toBe(true);
+    expect(isA633CareerFeedback({...combined,frozen:input.frozen})).toBe(false);
+    expect(isA633CareerFeedback({...combined,execution:input.execution})).toBe(false);
     for (const bad of [{ordinary:false},{execution:'racket-d23-rpg-stamina-1'},
       {execution:'racket-a633-preparation-risk-v1'},
       {frozen:{...input.frozen,a633CareerV1:0}},{frozen:{...input.frozen,staminaCareerV1:0}},

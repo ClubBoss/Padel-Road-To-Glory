@@ -2,7 +2,7 @@ import { isA633CareerFeedback } from './reachPrepFeedback';
 import { fullStamina } from './unifiedStamina';
 import { describe, expect, it } from 'vitest';
 import { CourtJoystick, HELD_FAMILY_V2, heldAimV2 } from './joystick';
-import { PracticePoint, RACKET_D23_STAMINA_A633_CAREER, RACKET_D23_STAMINA_CAREER, RACKET_POWER_V1, replayPoint, type Aim } from './simulation';
+import { PracticePoint, RACKET_D23_STAMINA_A633_TECHNIQUES, RACKET_D23_STAMINA_A633_CAREER, RACKET_D23_STAMINA_CAREER, RACKET_POWER_V1, replayPoint, type Aim } from './simulation';
 import { stageSetup } from './careerSetup';
 import { PHYSICAL_POWER_V1_SCALE } from './sportingSetup';
 import { LiveMatchRecorder, verifyLiveRecord } from '../liveSettlement/record';
@@ -267,10 +267,11 @@ describe('held-family-v2 (pointer interpretation only)', () => {
 
 it('scopes neutral cancellation to A633 ordinary career and serializes the existing clean release', () => {
   const frozen = {a633CareerV1:1,staminaCareerV1:1,champion:false};
-  for (const version of [RACKET_D23_STAMINA_A633_CAREER,RACKET_D23_STAMINA_CAREER] as const) {
-    const cancel=isA633CareerFeedback({ordinary:true,execution:version,frozen});
+  for (const version of [RACKET_D23_STAMINA_A633_CAREER,RACKET_D23_STAMINA_A633_TECHNIQUES,RACKET_D23_STAMINA_CAREER] as const) {
+    const combined=version===RACKET_D23_STAMINA_A633_TECHNIQUES;
+    const cancel=isA633CareerFeedback({ordinary:true,execution:version,frozen:combined?{...frozen,unifiedAlphaV1:1}:frozen});
     const rig=pointerRig(cancel);
-    const point=new PracticePoint('serve',16,undefined,undefined,'near',{server:'mia',deuce:true,attempt:1},
+    const point=new PracticePoint('serve',16,undefined,combined?{alex:{power:5,agility:5,control:5,progression:{endurance:0,angle:false},techniqueLoadoutV1:{profile:'ordinary-techniques-v1',active:[]}}}:undefined,'near',{server:'mia',deuce:true,attempt:1},
       version,undefined,{version:1,far:['all_rounder','defensive_retriever']},fullStamina());
     const advance=()=>{
       const [aim,racket]=rig.sample();

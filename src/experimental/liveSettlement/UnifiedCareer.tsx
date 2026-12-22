@@ -1,4 +1,4 @@
-import { techniqueMasteryEnabled, TECHNIQUE_MASTERY_DB_SUFFIX, unifiedAlphaEnabled, UNIFIED_ALPHA_FLAG, UNIFIED_ALPHA_DB_SUFFIX } from '../athleteMastery9/techniqueMasteryFlag';
+import { techniqueMasteryEnabled, TECHNIQUE_MASTERY_DB_SUFFIX, unifiedAlphaEnabled, UNIFIED_A633_FLAG, UNIFIED_ALPHA_FLAG, UNIFIED_ALPHA_DB_SUFFIX } from '../athleteMastery9/techniqueMasteryFlag';
 import { longAthleteEnabled, LONG_ATHLETE_DB_SUFFIX, athleteDevelopmentEnabled, ATHLETE_DEVELOPMENT_DB_SUFFIX, ATHLETE_DEVELOPMENT_FLAG } from '../athleteMastery9/athleteDevelopmentFlag';
 import { flatDrivePilotEnabled, FLAT_DRIVE_DB_SUFFIX } from '../athleteMastery9/flatDriveFlag';
 import { EquipmentMasteryPanel } from '../bplus/EquipmentMasteryPanel';
@@ -143,13 +143,13 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
     racketChoiceEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)));
   const baseDb = integratedRpgV1 ? inc2CareerDb() + (staminaCareer ? (crownMastery ? (a633Career ? '_d23_stamina_pilot_v1_career_mastery_a633_v1' : '_d23_stamina_pilot_v1_career_mastery_v1') : '_d23_stamina_pilot_v1') : integratedDepthPilot ? '_d23_depth_pilot_v1' : '_d23_rpg_v1') : racketChoiceV1 ? inc2CareerDb() + '_d23_racket_choice_v1' : heroMasteryV1 ? inc2CareerDb() + '_d23_hero_mastery_v1'
     : rivalPlacementV1 ? inc2CareerDb() + '_d23_rival_placement_v1' : liveChangeover ? inc2CareerDb() + '_live_changeover_v1' : inc2 ? inc2CareerDb() : pexOutcomes ? PEX_OUTCOMES_CAREER_DB : pexJourneys ? PEX_JOURNEYS_CAREER_DB : pexFollow ? PEX_FOLLOW_CAREER_DB : pexNext ? PEX_NEXT_CAREER_DB : continuous ? PEX_CONTINUOUS_CAREER_DB : wave1 ? PEX_WAVE1_CAREER_DB : floors ? QUALITY_FLOORS_CAREER_DB : grand ? GRAND_QUALITY_CAREER_DB : complete ? COMPLETION_CAREER_DB : premium2 ? PREMIUM_EXPERIENCE_CAREER_DB : quickWins ? QUICK_WINS_CAREER_DB : experience ? 'padel_legacies_experience_v1' : closure ? 'padel_legacies_closure_v1' : convergence ? 'padel_legacies_convergence_v1' : legacies ? LEGACIES_DB : truthUi ? PRODUCT_INTEGRITY_DB : living ? LIVING_DB : beta ? 'padel_grand_beta_v1' : finishEnabled ? FINISH_DB : playtest ? PLAYTEST_DB : UNIFIED_CAREER_DB;
-  const [equipmentMastery]=useState(()=>crownMastery && !a633Career && !elementTraining && equipmentMasteryEnabled(
+  const [equipmentMastery]=useState(()=>crownMastery && (!a633Career || unifiedAlpha) && !elementTraining && equipmentMasteryEnabled(
     location.pathname,location.hostname,new URLSearchParams(location.search)));
   const [outfitStyles] = useState(() => equipmentMastery && outfitStylesEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)));
   const [outfitPacing] = useState(() => outfitStyles && outfitPacingEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)));
   const [flatDrivePilot] = useState(() => crownMastery && !a633Career && !elementTraining && !equipmentMastery &&
     flatDrivePilotEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)));
-  const [techniqueMastery] = useState(() => crownMastery && !a633Career && !elementTraining && (!equipmentMastery || unifiedAlpha) && !flatDrivePilot &&
+  const [techniqueMastery] = useState(() => crownMastery && (!a633Career || unifiedAlpha) && !elementTraining && (!equipmentMastery || unifiedAlpha) && !flatDrivePilot &&
     techniqueMasteryEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)));
   const [athleteDevelopment] = useState(() => techniqueMastery &&
     athleteDevelopmentEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)));
@@ -635,11 +635,12 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
   normalRoute.delete('rpgDepth1');
   normalRoute.delete('staminaCareer1');
   normalRoute.delete(A633_CAREER_FLAG);
+  normalRoute.delete(UNIFIED_A633_FLAG);
   normalRoute.delete(CROWN_MASTERY_FLAG);
   normalRoute.delete(ELEMENT_TRAINING_FLAG);
   normalRoute.delete(ATHLETE_DEVELOPMENT_FLAG);
   normalRoute.delete('equipment-mastery');
-  if (unifiedAlpha) for (const flag of [UNIFIED_ALPHA_FLAG,'longAthlete1','techniqueMastery1','outfitStyles1','outfitPacing2'])
+  if (unifiedAlpha) for (const flag of [UNIFIED_ALPHA_FLAG,UNIFIED_A633_FLAG,'longAthlete1','techniqueMastery1','outfitStyles1','outfitPacing2'])
     normalRoute.delete(flag);
   const normalCareerHref = location.pathname + (normalRoute.size ? '?' + normalRoute : '');
   const languageHref = location.pathname + (query.size ? '?' + query : '');
@@ -668,7 +669,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
           {' '}<a href={normalCareerHref}>{t('Back to normal career','К обычной карьере')}</a>
         </aside>}
         {crownMastery && <aside role="note" className="cgx-diagnostic-strip" data-testid="crown-mastery-profile">
-          {unifiedAlpha ? t('Unified Closed Alpha · equipment, techniques and long athlete development share this separate local career.', 'Единая Closed Alpha · экипировка, приёмы и долгое развитие в одной отдельной локальной карьере.') : athleteDevelopment ? t('Athlete Development challenger · techniques and earned training after level 8 · separate local career. Your usual save is unchanged.',
+          {unifiedAlpha ? a633Career ? t('Unified A633 challenger · preparation, movement and angle risk with the same equipment and techniques. Separate local career.', 'Пилот Unified A633 · подготовка, движение и риск угла вместе с экипировкой и приёмами. Отдельная локальная карьера.') : t('Unified Closed Alpha · equipment, techniques and long athlete development share this separate local career.', 'Единая Closed Alpha · экипировка, приёмы и долгое развитие в одной отдельной локальной карьере.') : athleteDevelopment ? t('Athlete Development challenger · techniques and earned training after level 8 · separate local career. Your usual save is unchanged.',
              'Испытание «Развитие атлета» · приёмы и заработанные тренировки после 8 уровня · отдельная локальная карьера. Обычное сохранение не затронуто.')
            : elementTraining ? t('Element training after level cap · separate local career. Your usual save is unchanged.',
              'Тренировка стихий после максимального уровня · отдельная локальная карьера. Обычное сохранение не затронуто.')

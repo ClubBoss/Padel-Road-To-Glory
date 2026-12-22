@@ -75,7 +75,7 @@ export function preparedLiveSetup(s: DeltaState, rpg?: RpgState):SportingSetup|n
       (rpg.athleteDevelopmentV1===3
         ? s.archive.equipmentMastery===1 && s.archive.outfitStyles===1 && s.archive.outfitPacing===2
         : !s.archive.equipmentMastery) && projected.progression &&
-      !draft.champion && !projected.bo3Leg && !draft.a633CareerV1 && draft.staminaCareerV1===1 &&
+      !draft.champion && !projected.bo3Leg && (!draft.a633CareerV1 || rpg.athleteDevelopmentV1===3) && draft.staminaCareerV1===1 &&
       draft.heroMasteryV1===INTEGRATED_RPG_V5 && !s.trialPartner && !s.sportResearch &&
       draft.partnerId===s.athlete.selectedPartnerId && isNamedOrdinaryPair(draft.frontierIndex,draft.rivalName)) {
     const active=[...TECHNIQUE_IDS_V1].sort().flatMap(id=>{
@@ -92,7 +92,7 @@ export function preparedLiveSetup(s: DeltaState, rpg?: RpgState):SportingSetup|n
     projected={...projected,techniqueLoadoutV1,...(kit?{unifiedAlphaV1:1 as const,unifiedKitV1:kit}:{})};
   }
   const model = selectedLiveRacket(s,rpg,draft);
-  if (projected && !model && s.archive.equipmentMastery && !draft.champion && !draft.a633CareerV1 &&
+  if (projected && !model && s.archive.equipmentMastery && !draft.champion && (!draft.a633CareerV1 || rpg?.athleteDevelopmentV1===3) &&
       draft.staminaCareerV1 === 1 && draft.heroMasteryV1 === INTEGRATED_RPG_V5 &&
       !s.trialPartner && draft.partnerId === s.athlete.selectedPartnerId &&
       isNamedOrdinaryPair(draft.frontierIndex,draft.rivalName)) {

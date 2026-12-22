@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { TechniqueIdV1 } from '../athleteMastery9/techniqueRegistryV1';
-import { RACKET_D23_STAMINA_TECHNIQUES } from './simulation';
+import { RACKET_D23_STAMINA_A633_TECHNIQUES, RACKET_D23_STAMINA_TECHNIQUES } from './simulation';
 import { flatDriveContact, playAuthoredContact, type AuthoredContact } from './ordinaryTechniqueContactFixture';
 
 const overheadFinish: AuthoredContact = {
@@ -19,8 +19,8 @@ const variants = [
   ['glass_counter', glassCounter],
 ] as const;
 type Evidence = ReturnType<typeof playAuthoredContact>;
-function play(fixture:AuthoredContact, id?:TechniqueIdV1, manual=false) {
-  return playAuthoredContact(fixture,RACKET_D23_STAMINA_TECHNIQUES,{
+function play(fixture:AuthoredContact, id?:TechniqueIdV1, manual=false, combined=false) {
+  return playAuthoredContact(fixture,combined?RACKET_D23_STAMINA_A633_TECHNIQUES:RACKET_D23_STAMINA_TECHNIQUES,{
     progression:{endurance:0,angle:false},
     techniqueLoadoutV1:{ profile:'ordinary-techniques-v1',active:id ? [{id,tier:1}] : [] },
   },manual ? { explicit:true,aim:{x:.35,y:-.75} } : undefined);
@@ -63,3 +63,23 @@ for (const [id,fixture] of variants) {
     expect(play(irrelevant,id)).toEqual(play(irrelevant));
   });
 }
+
+it.each(variants)('combines A633 with legal %s contact advantages while respecting explicit intent', (id,fixture) => {
+  const off=play(fixture,undefined,false,true), on=play(fixture,id,false,true);
+  expect(off.own.technique).toBeUndefined();
+  expect(on.own.technique).toBe(id);
+  expect(on.own.speed).toBeGreaterThan(off.own.speed);
+  expect(play(fixture,id,true,true)).toEqual(play(fixture,undefined,true,true));
+  expect(on.bounce).toMatchObject({surface:'floor',team:'far'});
+});
+
+it('equal effective Power/Control budgets create different pace and angle-risk at same committed ball', () => {
+  const aim={x:1,y:.7};
+  const build={progression:{endurance:0,angle:false},techniqueLoadoutV1:{profile:'ordinary-techniques-v1',active:[]}} as const;
+  const stronger=playAuthoredContact({...flatDriveContact,power:7,control:5},RACKET_D23_STAMINA_A633_TECHNIQUES,build,{explicit:true,aim});
+  const precise=playAuthoredContact({...flatDriveContact,power:5,control:7},RACKET_D23_STAMINA_A633_TECHNIQUES,build,{explicit:true,aim});
+  expect(stronger.own).toMatchObject({tick:precise.own.tick,x:precise.own.x,y:precise.own.y,z:precise.own.z});
+  expect(stronger.own.speed).toBeGreaterThan(precise.own.speed);
+  expect(precise.risk!.aim).toEqual(stronger.risk!.aim);
+  expect(precise.risk!.lateralHalfSpan).toBeLessThan(stronger.risk!.lateralHalfSpan);
+});

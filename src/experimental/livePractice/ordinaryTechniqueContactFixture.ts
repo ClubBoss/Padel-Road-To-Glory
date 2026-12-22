@@ -14,6 +14,7 @@ export interface AuthoredContact {
   action: Strike['action'];
   preparation?: number;
   power?: number;
+  control?: number;
   stamina?: number;
 }
 type Commitment = { explicit: true; aim?: Aim };
@@ -30,7 +31,7 @@ export function playAuthoredContact(
   manual?: Commitment,
 ) {
   const point = new PracticePoint('serve', fixture.seed, { near:'balanced', far:'balanced' },
-    { alex:{ power:fixture.power ?? 7, agility:5, control:5, ...overrides } },
+    { alex:{ power:fixture.power ?? 7, agility:5, control:fixture.control ?? 5, ...overrides } },
     'near', { server:'mia', deuce:true, attempt:1 }, version,
     undefined, { version:1, far:['all_rounder','defensive_retriever'] }, fullStamina());
   point.tick = 179;
@@ -55,7 +56,7 @@ export function playAuthoredContact(
     isContact(e) && (e.actor==='mia' || e.actor==='leo') && e.tick>own.tick;
   while(!point.result && point.tick<380 && !point.events.some(rivalReply)) point.step(null);
   return {
-    own, launch, result:point.result,
+    own, launch, result:point.result, risk:point.lastRehearsalAimRisk(),
     reply:point.events.find(rivalReply),
     bounce:point.events.find(e=>e.kind==='surface' && e.surface==='floor' && e.tick>own.tick),
   };

@@ -121,7 +121,10 @@ export const RACKET_D23_STAMINA_CAREER = 'racket-d23-rpg-stamina-1' as const;
 export const RACKET_D23_STAMINA_A633_CAREER = 'racket-d23-rpg-stamina-a633-1' as const;
 export const RACKET_D23_STAMINA_FLAT_DRIVE = 'racket-d23-rpg-stamina-flat-drive-1' as const;
 export const RACKET_D23_STAMINA_TECHNIQUES = 'racket-d23-rpg-stamina-techniques-1' as const;
-const isStaminaCareer = (v?: RacketVersion) => v === RACKET_D23_STAMINA_CAREER || v === RACKET_D23_STAMINA_A633_CAREER || v === RACKET_D23_STAMINA_FLAT_DRIVE || v === RACKET_D23_STAMINA_TECHNIQUES;
+export const RACKET_D23_STAMINA_A633_TECHNIQUES = 'racket-d23-rpg-stamina-a633-techniques-1' as const;
+export const isTechniqueCareer = (v?: unknown) => v === RACKET_D23_STAMINA_TECHNIQUES || v === RACKET_D23_STAMINA_A633_TECHNIQUES;
+const isA633Career = (v?: RacketVersion) => v === RACKET_D23_STAMINA_A633_CAREER || v === RACKET_D23_STAMINA_A633_TECHNIQUES;
+const isStaminaCareer = (v?: RacketVersion) => v === RACKET_D23_STAMINA_CAREER || v === RACKET_D23_STAMINA_A633_CAREER || v === RACKET_D23_STAMINA_FLAT_DRIVE || isTechniqueCareer(v);
 const v5Features = (v?: RacketVersion) => v === RACKET_D23_RPG_V5 || isStaminaCareer(v);
 const isUnifiedStamina = (v?: RacketVersion) => v === RACKET_UNIFIED_STAMINA_V1 || v === RACKET_UNIFIED_STAMINA_V2 || isStaminaCareer(v);
 export const RACKET_CONVERGENCE_V1 = 'racket-convergence-v1' as const;
@@ -141,7 +144,7 @@ export const RACKET_D23_RPG_V4 = 'racket-d23-rpg-v4' as const;
 export const RACKET_D23_RPG_V5 = 'racket-d23-rpg-v5' as const;
 export const RACKET_D23_RPG_V3 = 'racket-d23-rpg-v3' as const;
 export const RACKET_D23_RIVAL_PROFILES_V1 = 'racket-d23-rival-profiles-v1' as const;
-export type RacketVersion = typeof RACKET_D23_STAMINA_TECHNIQUES | typeof RACKET_D23_STAMINA_FLAT_DRIVE | typeof RACKET_A633_LAB_V2 | typeof RACKET_A633_LAB_V1 | typeof RACKET_D23_STAMINA_A633_CAREER | typeof RACKET_D23_STAMINA_CAREER | typeof RACKET_UNIFIED_STAMINA_V2 | typeof RACKET_UNIFIED_STAMINA_V1 | typeof RACKET_D23_RPG_V5 | typeof RACKET_D23_RPG_V4 | typeof RACKET_D23_RPG_V3 | typeof RACKET_D23_RPG_V2 | typeof RACKET_D23_RIVAL_PROFILES_V1 | typeof RACKET_D23_RPG_V1 | typeof RACKET_D23_RIVAL_PLACEMENT_V1 | typeof RACKET_D23_HERO_SOFT_ANGLE_V1 | typeof RACKET_SOFT_ANGLE_A1 | typeof RACKET_CONVERGENCE_V1 | typeof RACKET_POWER_V1 | typeof RACKET_V1 | typeof RACKET_HELD_V1 | typeof RACKET_PREP_B | typeof RACKET_PREP_C | typeof RACKET_CAPABILITY_V1 | typeof RACKET_COORDINATION_V1;
+export type RacketVersion = typeof RACKET_D23_STAMINA_A633_TECHNIQUES | typeof RACKET_D23_STAMINA_TECHNIQUES | typeof RACKET_D23_STAMINA_FLAT_DRIVE | typeof RACKET_A633_LAB_V2 | typeof RACKET_A633_LAB_V1 | typeof RACKET_D23_STAMINA_A633_CAREER | typeof RACKET_D23_STAMINA_CAREER | typeof RACKET_UNIFIED_STAMINA_V2 | typeof RACKET_UNIFIED_STAMINA_V1 | typeof RACKET_D23_RPG_V5 | typeof RACKET_D23_RPG_V4 | typeof RACKET_D23_RPG_V3 | typeof RACKET_D23_RPG_V2 | typeof RACKET_D23_RIVAL_PROFILES_V1 | typeof RACKET_D23_RPG_V1 | typeof RACKET_D23_RIVAL_PLACEMENT_V1 | typeof RACKET_D23_HERO_SOFT_ANGLE_V1 | typeof RACKET_SOFT_ANGLE_A1 | typeof RACKET_CONVERGENCE_V1 | typeof RACKET_POWER_V1 | typeof RACKET_V1 | typeof RACKET_HELD_V1 | typeof RACKET_PREP_B | typeof RACKET_PREP_C | typeof RACKET_CAPABILITY_V1 | typeof RACKET_COORDINATION_V1;
 export const isCapability = (v?: RacketVersion) => v === RACKET_CAPABILITY_V1 || isCoordination(v);
 const isA633Lab = (v?: RacketVersion) => v === RACKET_A633_LAB_V1 || v === RACKET_A633_LAB_V2;
 export const isCoordination = (v?: RacketVersion) => isA633Lab(v) || isUnifiedStamina(v) || v === RACKET_D23_RPG_V5 || v === RACKET_D23_RPG_V4 || v === RACKET_D23_RPG_V3 || v === RACKET_D23_RPG_V2 || v === RACKET_D23_RIVAL_PROFILES_V1 || v === RACKET_D23_RPG_V1 || v === RACKET_D23_RIVAL_PLACEMENT_V1 || v === RACKET_D23_HERO_SOFT_ANGLE_V1 || v === RACKET_SOFT_ANGLE_A1 || v === RACKET_CONVERGENCE_V1 || v === RACKET_COORDINATION_V1 || v === RACKET_POWER_V1;
@@ -526,7 +529,7 @@ export class PracticePoint {
     if (isA633Lab(racketVersion) &&
         ((scenario !== 'glass' && scenario !== 'prep_attack') || serve || clubRivalReply || opponentPolicy || stamina))
       throw new Error('A633 supports unscored glass and overhead rehearsals only');
-    if (racketVersion === RACKET_D23_STAMINA_TECHNIQUES &&
+    if (isTechniqueCareer(racketVersion) &&
         (scenario !== 'serve' || !serve || !stamina || !opponentPolicy || clubRivalReply ||
          !validTechniqueLoadoutV1(builds.alex?.techniqueLoadoutV1) ||
          !matchesLegacyTechniqueBindings(builds.alex?.progression,builds.alex.techniqueLoadoutV1)))
@@ -535,7 +538,7 @@ export class PracticePoint {
         (scenario !== 'serve' || !serve || !stamina || !opponentPolicy || clubRivalReply))
       throw new Error('Flat Drive pilot needs a served point with Unified Stamina and a frozen opponent policy');
     for (const [id, build] of Object.entries(builds)) {
-      if (Object.hasOwn(build, 'techniqueLoadoutV1') && (racketVersion !== RACKET_D23_STAMINA_TECHNIQUES || id !== 'alex'))
+      if (Object.hasOwn(build, 'techniqueLoadoutV1') && (!isTechniqueCareer(racketVersion) || id !== 'alex'))
         throw new Error('Ordinary techniques need a bound hero pilot setup');
       const progression = build.progression;
       if (progression && Object.hasOwn(progression, 'flatDrive') &&
@@ -543,7 +546,7 @@ export class PracticePoint {
            (progression.flatDrive !== 1 && progression.flatDrive !== 2 && progression.flatDrive !== 3)))
         throw new Error('Flat Drive needs a bound hero pilot setup');
     }
-    if (racketVersion === RACKET_D23_STAMINA_A633_CAREER &&
+    if (isA633Career(racketVersion) &&
         (scenario !== 'serve' || !serve || !stamina || !opponentPolicy || clubRivalReply))
       throw new Error('A633 career needs a served point with Unified Stamina and a frozen opponent policy');
     if (racketVersion === RACKET_D23_RIVAL_PLACEMENT_V1 || racketVersion === RACKET_D23_RIVAL_PROFILES_V1 || racketVersion === RACKET_D23_RPG_V2 || racketVersion === RACKET_D23_RPG_V3 || racketVersion === RACKET_D23_RPG_V4 || v5Features(racketVersion) || (racketVersion === RACKET_D23_RPG_V1 && opponentPolicy !== undefined)) {
@@ -725,7 +728,7 @@ export class PracticePoint {
         // Same law for each athlete, whether a player or Auto requests preparation.
         const prepRate = isA633Lab(this.racketVersion)
           ? 1 + 0.24 * clamp((actor.build.power - 1) / 9, 0, 1)
-          : this.racketVersion === RACKET_D23_STAMINA_A633_CAREER
+          : isA633Career(this.racketVersion)
             ? 1 + 0.24 * clamp((actor.build.power - 1) / 9 - 0.25 * staminaFatigue(actor.staminaV1 ?? 1), 0, 1)
             : 1;
         actor.preparation = wants && !(actor === alex && released) ? Math.min(1, (actor.preparation ?? 0) + prepRate / PREP_TICKS) : 0;
@@ -1321,7 +1324,7 @@ export class PracticePoint {
     }
     // New version only. The Flat Drive v1 branch above stays frozen; the same
     // vetted candidate now competes with other eligible offers through one selector.
-    const techniques = this.racketVersion === RACKET_D23_STAMINA_TECHNIQUES && actor.id === 'alex'
+    const techniques = isTechniqueCareer(this.racketVersion) && actor.id === 'alex'
       ? actor.build.techniqueLoadoutV1?.active : undefined;
     if (techniques && !intent && !stroke.explicit && !this.manualCommitment && !tendency) {
       type TechShot = { id: TechniqueIdV1; target: Direction; arc: number; paceCap: number; action?: AthleteActionKind };
@@ -1436,13 +1439,13 @@ export class PracticePoint {
     const landingSpread = model === 'control' && offGlass ? 0.8 : 1;
     // Optional lab only: ambitious lateral angles have less room for execution
     // error. Control dampens the additional lateral scatter, never choosing a shot.
-    const angleDispersion = this.racketVersion === RACKET_A633_LAB_V2 || this.racketVersion === RACKET_D23_STAMINA_A633_CAREER
+    const angleDispersion = this.racketVersion === RACKET_A633_LAB_V2 || isA633Career(this.racketVersion)
       ? rehearsalAngleDispersion(this.ball, target, actor.build.control)
       : this.racketVersion === RACKET_A633_LAB_V1
       ? 1 + 0.20 * clamp((Math.abs(target.x) - 3.2) / 0.9, 0, 1) *
         (1 - 0.6 * clamp((actor.build.control - 1) / 9, 0, 1))
       : 1;
-    if (actor.id === 'alex' && (this.racketVersion === RACKET_D23_STAMINA_A633_CAREER ||
+    if (actor.id === 'alex' && (isA633Career(this.racketVersion) ||
         ((this.racketVersion === RACKET_COORDINATION_V1 || this.racketVersion === RACKET_CONVERGENCE_V1 ||
           isA633Lab(this.racketVersion)) && !this.serve && !this.clubRivalReply &&
           (this.scenario === 'glass' || this.scenario === 'prep_attack')))) {

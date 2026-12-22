@@ -253,6 +253,12 @@ describe('exact local career artifact preview', () => {
     }
     expect(()=>localCareerUrl({profile:'full',staminaCareer:true,careerMastery:true,closedAlpha:true,equipmentMastery:true,techniqueMastery:true})).toThrow();
     expect(()=>localCareerUrl({profile:'full',unifiedAlpha:true,a633Career:true})).toThrow();
+    const combined=localCareerUrl({profile:'full',unifiedAlpha:true,unifiedA633:true});
+    expect(combined.searchParams.get('a633Career1')).toBe('1');
+    expect(combined.searchParams.get('unifiedA6331')).toBe('1');
+    expect(unifiedAlphaEnabled(combined.pathname,combined.hostname,combined.searchParams)).toBe(true);
+    combined.searchParams.delete('unifiedA6331');
+    expect(unifiedAlphaEnabled(combined.pathname,combined.hostname,combined.searchParams)).toBe(false);
     const args=['--profile=full','--unified-closed-alpha'];
     expect(cli(args).stderr).toMatch(/requires --preview/);
     const run=cli([...args,'--preview',`--html-sha256=${exactHash}`]);
