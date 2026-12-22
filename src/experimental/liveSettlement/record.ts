@@ -85,6 +85,7 @@ export const D23_RPG_KERNEL_V5 = 'live-kernel-d23-rpg-v5' as const;
 export const D23_RPG_KERNEL_V3 = 'live-kernel-d23-rpg-v3' as const;
 export const D23_FLAT_DRIVE_CAREER_KERNEL = 'live-kernel-d23-rpg-stamina-flat-drive-1' as const;
 export const D23_UNIFIED_A633_KERNEL = 'live-kernel-d23-unified-a633-1' as const;
+export const D23_PREMIUM_SPORTING_JOURNEY_KERNEL = 'live-kernel-d23-premium-sporting-journey-1' as const;
 export const D23_UNIFIED_A633_V2_KERNEL = 'live-kernel-d23-unified-a633-2' as const;
 export const D23_PREMIUM_JOURNEY_REVISIT_KERNEL='live-kernel-d23-premium-journey-revisit-1' as const;
 export const D23_CLUB_REVISIT_KERNEL='live-kernel-d23-club-revisit-1' as const;
@@ -96,7 +97,7 @@ export const D23_STAMINA_CAREER_KERNEL = 'live-kernel-d23-rpg-stamina-1' as cons
 export function isStaminaCareerRecord(record: Pick<LiveMatchRecord, 'setup' | 'kernelVersion' | 'scale'>): boolean {
   if (record.setup.staminaCareerV1 !== 1) return false;
   if (hasTechniqueLoadoutV1(record.setup))
-    return record.kernelVersion === (record.setup.unifiedAlphaV1===1?(record.setup.premiumJourneyV1===1?D23_PREMIUM_JOURNEY_REVISIT_KERNEL:record.setup.clubRevisitV1?D23_CLUB_REVISIT_KERNEL:record.setup.a633CareerV1===2?D23_UNIFIED_A633_V2_KERNEL:record.setup.a633CareerV1===1?D23_UNIFIED_A633_KERNEL:D23_UNIFIED_ALPHA_KERNEL):D23_TECHNIQUES_CAREER_KERNEL) && validStaminaCareerSetup(record.setup,record.scale);
+    return record.kernelVersion === (record.setup.unifiedAlphaV1===1?(record.setup.premiumJourneyV1===2?D23_PREMIUM_SPORTING_JOURNEY_KERNEL:record.setup.premiumJourneyV1===1?D23_PREMIUM_JOURNEY_REVISIT_KERNEL:record.setup.clubRevisitV1?D23_CLUB_REVISIT_KERNEL:record.setup.a633CareerV1===2?D23_UNIFIED_A633_V2_KERNEL:record.setup.a633CareerV1===1?D23_UNIFIED_A633_KERNEL:D23_UNIFIED_ALPHA_KERNEL):D23_TECHNIQUES_CAREER_KERNEL) && validStaminaCareerSetup(record.setup,record.scale);
   if (hasFlatDrivePilotMark(record.setup))
     return record.setup.flatDrivePilotV1 === 1 && record.kernelVersion === D23_FLAT_DRIVE_CAREER_KERNEL &&
       validStaminaCareerSetup(record.setup, record.scale);
@@ -108,6 +109,7 @@ export function isStaminaCareerRecord(record: Pick<LiveMatchRecord, 'setup' | 'k
 }
 
 const KERNELS = new Map<string, Replayer>([
+  [D23_PREMIUM_SPORTING_JOURNEY_KERNEL,r=>replayPoint({...r,racketVersion:RACKET_D23_STAMINA_A633_TECHNIQUES_V2})],
   [D23_UNIFIED_A633_V2_KERNEL, r => replayPoint({ ...r, racketVersion: RACKET_D23_STAMINA_A633_TECHNIQUES_V2 })],
   [D23_UNIFIED_A633_KERNEL, r => replayPoint({ ...r, racketVersion: RACKET_D23_STAMINA_A633_TECHNIQUES })],
   [D23_PREMIUM_JOURNEY_REVISIT_KERNEL,r=>replayPoint({...r,racketVersion:RACKET_D23_STAMINA_TECHNIQUES})],
@@ -304,7 +306,7 @@ export class LiveMatchRecorder {
     if (!this.finished) throw new Error('set not finished');
     const outcome: LiveOutcome = { winner: this.set.winner!, finalScore: this.set.scoreAfter(), scoredPoints: this.set.history.length };
     const setupDigest = setupDigestOf(this.setup, this.scale);
-    return { schema: LIVE_RECORD_SCHEMA, version: this.chosen ? 2 : LIVE_RECORD_VERSION, ...(this.chosen ? {changeover:this.chosen} : {}), engine: LIVE_ENGINE, rulesVersion: RULES_VERSION, kernelVersion: this.setup.unifiedAlphaV1===1 ? (this.setup.premiumJourneyV1===1 ? D23_PREMIUM_JOURNEY_REVISIT_KERNEL : this.setup.clubRevisitV1 ? D23_CLUB_REVISIT_KERNEL : this.setup.a633CareerV1===2 ? D23_UNIFIED_A633_V2_KERNEL : this.setup.a633CareerV1===1 ? D23_UNIFIED_A633_KERNEL : D23_UNIFIED_ALPHA_KERNEL) : hasTechniqueLoadoutV1(this.setup) ? D23_TECHNIQUES_CAREER_KERNEL : this.setup.flatDrivePilotV1 === 1 ? D23_FLAT_DRIVE_CAREER_KERNEL : this.setup.a633CareerV1 === 1 ? D23_A633_CAREER_KERNEL : this.setup.staminaCareerV1 === 1 ? D23_STAMINA_CAREER_KERNEL : this.setup.heroMasteryV1 === INTEGRATED_RPG_V5 ? D23_RPG_KERNEL_V5 : this.setup.heroMasteryV1 === 5 ? D23_RPG_KERNEL_V4 : this.setup.heroMasteryV1 === 4 ? D23_RPG_KERNEL_V3 : this.setup.heroMasteryV1 === 3 ? D23_RPG_KERNEL_V2 : this.setup.heroMasteryV1 === 2 ? D23_RPG_KERNEL_V1 : this.setup.heroMasteryV1 === 1 ? HERO_MASTERY_KERNEL_V1 : this.setup.opponentPolicyV1 ? D23_RIVAL_PLACEMENT_KERNEL_V1 : this.setup.courtSideV1 ? SIDE_KERNEL : kernelOfScale(this.scale), kernelFingerprint: kernelFingerprint(), setupVersion: SPORTING_SETUP_VERSION,
+    return { schema: LIVE_RECORD_SCHEMA, version: this.chosen ? 2 : LIVE_RECORD_VERSION, ...(this.chosen ? {changeover:this.chosen} : {}), engine: LIVE_ENGINE, rulesVersion: RULES_VERSION, kernelVersion: this.setup.unifiedAlphaV1===1 ? (this.setup.premiumJourneyV1===2 ? D23_PREMIUM_SPORTING_JOURNEY_KERNEL : this.setup.premiumJourneyV1===1 ? D23_PREMIUM_JOURNEY_REVISIT_KERNEL : this.setup.clubRevisitV1 ? D23_CLUB_REVISIT_KERNEL : this.setup.a633CareerV1===2 ? D23_UNIFIED_A633_V2_KERNEL : this.setup.a633CareerV1===1 ? D23_UNIFIED_A633_KERNEL : D23_UNIFIED_ALPHA_KERNEL) : hasTechniqueLoadoutV1(this.setup) ? D23_TECHNIQUES_CAREER_KERNEL : this.setup.flatDrivePilotV1 === 1 ? D23_FLAT_DRIVE_CAREER_KERNEL : this.setup.a633CareerV1 === 1 ? D23_A633_CAREER_KERNEL : this.setup.staminaCareerV1 === 1 ? D23_STAMINA_CAREER_KERNEL : this.setup.heroMasteryV1 === INTEGRATED_RPG_V5 ? D23_RPG_KERNEL_V5 : this.setup.heroMasteryV1 === 5 ? D23_RPG_KERNEL_V4 : this.setup.heroMasteryV1 === 4 ? D23_RPG_KERNEL_V3 : this.setup.heroMasteryV1 === 3 ? D23_RPG_KERNEL_V2 : this.setup.heroMasteryV1 === 2 ? D23_RPG_KERNEL_V1 : this.setup.heroMasteryV1 === 1 ? HERO_MASTERY_KERNEL_V1 : this.setup.opponentPolicyV1 ? D23_RIVAL_PLACEMENT_KERNEL_V1 : this.setup.courtSideV1 ? SIDE_KERNEL : kernelOfScale(this.scale), kernelFingerprint: kernelFingerprint(), setupVersion: SPORTING_SETUP_VERSION,
       scale: this.scale, setup: this.setup, setupDigest, slot: this.slot, matchId: matchIdOf(setupDigest, this.attempts, outcome, this.chosen),
       attempts: this.attempts, outcome, outcomeDigest: digestOf(outcome),
       // live-limits-2 records stay byte-identical to what shipped before: the field is only written for a later policy.
@@ -355,7 +357,8 @@ export function checkRecordShape(raw: unknown): VerifyResult | LiveMatchRecord {
   const techniquesPilot = hasTechniqueLoadoutV1(r.setup);
   const flatDrivePilot = r.setup.flatDrivePilotV1 === 1;
   const revisit=hasClubRevisitMark(r.setup);
-  const journey=hasPremiumJourneyMark(r.setup);
+  const sportingJourney=r.setup.premiumJourneyV1===2;
+  const journey=r.setup.premiumJourneyV1===1;
   const a633V2 = r.setup.a633CareerV1 === 2;
   const a633Career = r.setup.a633CareerV1 === 1 || a633V2;
   const staminaCareer = r.setup.staminaCareerV1 === 1;
@@ -367,14 +370,14 @@ export function checkRecordShape(raw: unknown): VerifyResult | LiveMatchRecord {
   const hero = r.setup.heroMasteryV1 === 1;
   const rival = hasOpponentPolicyMark(r.setup) && !integrated && !combined && !mastered && !safeTiers && !depthPilot;
   const unifiedAlpha = r.setup.unifiedAlphaV1===1;
-  if ((r.kernelVersion === D23_UNIFIED_A633_V2_KERNEL) !== (unifiedAlpha && a633V2) || (r.kernelVersion === D23_UNIFIED_A633_KERNEL) !== (unifiedAlpha && a633Career && !a633V2) || (r.kernelVersion===D23_PREMIUM_JOURNEY_REVISIT_KERNEL)!==(unifiedAlpha&&revisit&&journey)||(r.kernelVersion===D23_CLUB_REVISIT_KERNEL)!==(unifiedAlpha&&revisit&&!journey) || (r.kernelVersion === D23_UNIFIED_ALPHA_KERNEL) !== (unifiedAlpha && !a633Career&&!revisit) ||
+  if ((r.kernelVersion === D23_UNIFIED_A633_V2_KERNEL) !== (unifiedAlpha && a633V2&&!sportingJourney) || (r.kernelVersion===D23_PREMIUM_SPORTING_JOURNEY_KERNEL)!==(unifiedAlpha&&a633V2&&sportingJourney) || (r.kernelVersion === D23_UNIFIED_A633_KERNEL) !== (unifiedAlpha && a633Career && !a633V2) || (r.kernelVersion===D23_PREMIUM_JOURNEY_REVISIT_KERNEL)!==(unifiedAlpha&&revisit&&journey)||(r.kernelVersion===D23_CLUB_REVISIT_KERNEL)!==(unifiedAlpha&&revisit&&!journey&&!sportingJourney) || (r.kernelVersion === D23_UNIFIED_ALPHA_KERNEL) !== (unifiedAlpha && !a633Career&&!revisit) ||
       (r.kernelVersion === D23_TECHNIQUES_CAREER_KERNEL) !== (techniquesPilot && !unifiedAlpha) || (r.kernelVersion === D23_FLAT_DRIVE_CAREER_KERNEL) !== flatDrivePilot || (r.kernelVersion === D23_A633_CAREER_KERNEL) !== (a633Career && !unifiedAlpha) || (r.kernelVersion === D23_STAMINA_CAREER_KERNEL) !== (staminaCareer && !a633Career && !flatDrivePilot && !techniquesPilot) || (r.kernelVersion === D23_RPG_KERNEL_V5) !== (depthPilot && !staminaCareer) || (r.kernelVersion === D23_RPG_KERNEL_V4) !== safeTiers || (r.kernelVersion === D23_RPG_KERNEL_V3) !== mastered ||
       (r.kernelVersion === D23_RPG_KERNEL_V2) !== combined ||
       (r.kernelVersion === D23_RPG_KERNEL_V1) !== integrated ||
       (r.kernelVersion === HERO_MASTERY_KERNEL_V1) !== hero ||
       (r.kernelVersion === D23_RIVAL_PLACEMENT_KERNEL_V1) !== rival ||
       (r.kernelVersion === SIDE_KERNEL) !== (!depthPilot && !safeTiers && !mastered && !combined && !integrated && !hero && !rival && side !== undefined)) return reject('kernel_mismatch');
-  const binding = unifiedAlpha ? (journey?D23_PREMIUM_JOURNEY_REVISIT_KERNEL:revisit?D23_CLUB_REVISIT_KERNEL:a633V2 ? D23_UNIFIED_A633_V2_KERNEL : a633Career ? D23_UNIFIED_A633_KERNEL : D23_UNIFIED_ALPHA_KERNEL) : techniquesPilot ? D23_TECHNIQUES_CAREER_KERNEL : flatDrivePilot ? D23_FLAT_DRIVE_CAREER_KERNEL : a633Career ? D23_A633_CAREER_KERNEL : staminaCareer ? D23_STAMINA_CAREER_KERNEL : depthPilot ? D23_RPG_KERNEL_V5 : safeTiers ? D23_RPG_KERNEL_V4 : mastered ? D23_RPG_KERNEL_V3 : combined ? D23_RPG_KERNEL_V2 : integrated ? D23_RPG_KERNEL_V1 : hero ? HERO_MASTERY_KERNEL_V1 : rival ? D23_RIVAL_PLACEMENT_KERNEL_V1 : side ? SIDE_KERNEL : BOUND_KERNELS.get(r.scale);
+  const binding = unifiedAlpha ? (sportingJourney?D23_PREMIUM_SPORTING_JOURNEY_KERNEL:journey?D23_PREMIUM_JOURNEY_REVISIT_KERNEL:revisit?D23_CLUB_REVISIT_KERNEL:a633V2 ? D23_UNIFIED_A633_V2_KERNEL : a633Career ? D23_UNIFIED_A633_KERNEL : D23_UNIFIED_ALPHA_KERNEL) : techniquesPilot ? D23_TECHNIQUES_CAREER_KERNEL : flatDrivePilot ? D23_FLAT_DRIVE_CAREER_KERNEL : a633Career ? D23_A633_CAREER_KERNEL : staminaCareer ? D23_STAMINA_CAREER_KERNEL : depthPilot ? D23_RPG_KERNEL_V5 : safeTiers ? D23_RPG_KERNEL_V4 : mastered ? D23_RPG_KERNEL_V3 : combined ? D23_RPG_KERNEL_V2 : integrated ? D23_RPG_KERNEL_V1 : hero ? HERO_MASTERY_KERNEL_V1 : rival ? D23_RIVAL_PLACEMENT_KERNEL_V1 : side ? SIDE_KERNEL : BOUND_KERNELS.get(r.scale);
   if (binding ? r.kernelVersion !== binding : [...BOUND_KERNELS.values()].includes(r.kernelVersion)) return reject('kernel_mismatch');
   if (!replayerFor(r.kernelVersion)) return reject('kernel_mismatch', undefined, true);
   // An unknown limits policy is kept (recoverable), never reinterpreted under another policy's ceilings.

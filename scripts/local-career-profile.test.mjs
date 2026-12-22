@@ -263,6 +263,11 @@ describe('exact local career artifact preview', () => {
     expect(journey.status,journey.stderr).toBe(0);
     expect(journey.stdout).toContain('premiumJourney1=1');
     expect(journey.stdout).toContain('127.0.0.1:5956');
+    const sportingJourney=cli(['--profile=full','--unified-premium-sporting-journey-test','--preview',`--html-sha256=${exactHash}`]);
+    expect(sportingJourney.status,sportingJourney.stderr).toBe(0);
+    expect(sportingJourney.stdout).toContain('premiumJourney1=2');
+    expect(sportingJourney.stdout).toContain('unifiedA6332=1');
+    expect(sportingJourney.stdout).toContain('127.0.0.1:5959');
     const v2run=cli(['--profile=full','--unified-a633-v2-test','--preview',`--html-sha256=${exactHash}`]);
     expect(v2run.status,v2run.stderr).toBe(0);
     expect(v2run.stdout).toContain('unifiedA6332=1');
@@ -454,4 +459,23 @@ it('allows only the explicitly versioned Premium Journey combination',()=>{
  }
  expect(()=>localCareerUrl({...options,premiumJourney:false})).toThrow();
  expect(()=>localCareerUrl({...options,cashCommission:false})).toThrow();
+});
+
+it('admits the exact sporting journey TEST only, separately from both controls',()=>{
+ const options={profile:'full',unifiedAlpha:true,premiumJourney:2,clubRevisit:true,economyPilot:true,incremental3:true,cashCommission:true,unifiedA633:true,unifiedA633V2:true};
+ const url=localCareerUrl(options);
+ expect(url.searchParams.get('premiumJourney1')).toBe('2');
+ expect(unifiedAlphaEnabled(url.pathname,url.hostname,url.searchParams)).toBe(true);
+ for(const name of ['premiumJourney1','clubRevisit1','premiumEconomyTest1','rpgIncremental3','cashCommission1','unifiedA6331','unifiedA6332','a633Career1']){
+  const q=new URLSearchParams(url.searchParams);q.delete(name);
+  expect(unifiedAlphaEnabled(url.pathname,url.hostname,q)).toBe(false);
+ }
+ for(const name of ['veteranClub1','premiumEconomyChallenger1','assistedManual1','duplicateFocus1','dualStamina1','partnerIdentity1','partnerIdentity2']){
+  const q=new URLSearchParams(url.searchParams);q.set(name,'1');
+  expect(unifiedAlphaEnabled(url.pathname,url.hostname,q)).toBe(false);
+ }
+ const q=new URLSearchParams(url.searchParams);q.set('premiumJourney1','1');
+ expect(unifiedAlphaEnabled(url.pathname,url.hostname,q)).toBe(false);
+ expect(()=>localCareerUrl({...options,premiumJourney:true})).toThrow();
+ expect(()=>localCareerUrl({...options,unifiedA633V2:false})).toThrow();
 });
