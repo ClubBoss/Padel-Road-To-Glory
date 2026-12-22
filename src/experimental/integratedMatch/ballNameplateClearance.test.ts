@@ -113,6 +113,17 @@ it('draws the same name and ball position, then restores the label once the ball
       expect(marked.highlighted).toEqual([id === 'alex' ? 'alex · YOU' : id]);
     }
   }
+  const ordinary: MatchRenderFrame = { ...frame, ordinaryContactReadability: true };
+  for (const reduced of [true, false]) {
+    const anchored = render(frame, false, 0.073, reduced);
+    const exposed = render(ordinary, false, 0.074, reduced);
+    expect(exposed.clips).toEqual(['evenodd']);
+    expect(exposed.text).toEqual(anchored.text);
+    expect(exposed.translations).toEqual(anchored.translations);
+    for (const gated of [{ ...ordinary, strokeIndex: 0 }, { ...ordinary, isHoldingPoint: true }, { ...ordinary, ball: { ...ordinary.ball, visible: false } }]) {
+      expect(render(gated, false, 0.075, reduced).clips).not.toContain('evenodd');
+    }
+  }
   const baseline = render(frame, false, 0.1);
   const gap = render(frame, true, 0.2);
   expect(baseline.text).toHaveLength(1);

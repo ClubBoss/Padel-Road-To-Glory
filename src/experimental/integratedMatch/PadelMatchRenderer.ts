@@ -341,6 +341,9 @@ export class PadelMatchRenderer {
     const ballGapLive = Boolean(options.ballNameplateGap && visibleFlight);
     // The authored banks are installed only by the local ordinary Regional pilot.
     const regionalPlateClear = Boolean(visibleFlight && venue?.frontierIndex === 1 && pack?.regional);
+    // The same real-ball cutout works for every ordinary premium court. It
+    // removes only nameplate pixels, never repaints the ball over geometry.
+    const ordinaryPlateClear = Boolean(visibleFlight && frame.source === 'live-practice' && frame.visualMode === 'premium-v1' && frame.ordinaryContactReadability);
     const observed = frame.observedCourtMark;
     const groundOnsetContrast = Boolean(visibleFlight && observed?.kind === 'contact' &&
       observed.groundOnsetContrast && observed.age >= 0 && observed.age <= 3);
@@ -406,7 +409,7 @@ export class PadelMatchRenderer {
     const protectOrdinaryContact = Boolean(protectedStriker);
     let ballOutline: BallOutline | undefined;
     if ((observed?.kind === 'contact' && (ballGapLive || groundOnsetContrast || protectOrdinaryContact)) ||
-      (visibleFlight && options.ballNameplateCutout) || regionalPlateClear || protectSurfaceRebound) {
+      (visibleFlight && options.ballNameplateCutout) || regionalPlateClear || ordinaryPlateClear || protectSurfaceRebound) {
       const radius = ballRadiusPx(frame, stage, ballScreen) + ballRimWidth(frame, ballGapLive);
       const squash = options.reducedMotion ? 1 : (frame.ball.squash || 1);
       ballOutline = { x: ballScreen.x, y: ballScreen.y, rx: radius * (2 - squash) + 0.25, ry: radius * squash + 0.25 };
@@ -438,9 +441,9 @@ export class PadelMatchRenderer {
       const drawn = layouts.find((l) => l.actor.id === actor.id);
       const foot = drawn?.foot ?? this.projectActorFoot(actor, stage, framing);
       const regionalId = regionalPlateClear && actor.team === 'far' ? resolveRegionalIdentity(actor.displayName) : undefined;
-      const regionalCutout = regionalId && pack?.regional?.[regionalId] ? ballOutline : undefined;
+      const flightCutout = (ordinaryPlateClear || (regionalId && pack?.regional?.[regionalId])) ? ballOutline : undefined;
       this.renderTurfNameplate(ctx, actor, foot, stage, options.locale ?? 'en', frame.visualMode === 'premium-v1', plates, clearBallPlate, Boolean(options.ballNameplateCutout), ballOutline,
-        frame.lastHitterId === actor.id, Boolean(frame.ordinaryCourtFx && frame.readyServer?.server === actor.id), Boolean(frame.ordinaryCourtFx), regionalCutout,
+        frame.lastHitterId === actor.id, Boolean(frame.ordinaryCourtFx && frame.readyServer?.server === actor.id), Boolean(frame.ordinaryCourtFx), flightCutout,
         actor.isHero && !frame.isHoldingPoint ? frame.a633Reach : undefined, Boolean(options.highContrastCourt));
     }
 
@@ -2480,7 +2483,7 @@ export class PadelMatchRenderer {
     lastHitter = false,
     isServer = false,
     castAccent = false,
-    regionalCutout?: BallOutline,
+    flightCutout?: BallOutline,
     a633Reach?: A633ReachVisual,
     highContrastCourt = false,
   ): void {
@@ -2524,11 +2527,11 @@ export class PadelMatchRenderer {
         else this.shiftedNameplates.delete(actor.id);
         by = next;
       }
-      // Do not move the Regional label: keep the same plate occupancy for its
-      // neighbour and suppress only pixels that would cover the in-flight ball.
-      if (regionalCutout) {
+      // Keep the same plate occupancy for its neighbour and suppress only
+      // pixels that would cover the current in-flight ball (including hero tip).
+      if (flightCutout) {
         cutout ||= ballIntersectsNameplate({ left: bx, right: bx + boxW, top: by, bottom: by + boxH },
-          { x: regionalCutout.x, y: regionalCutout.y, radius: Math.max(regionalCutout.rx, regionalCutout.ry) }, 0);
+          { x: flightCutout.x, y: flightCutout.y, radius: Math.max(flightCutout.rx, flightCutout.ry) }, isHero ? 4 : 0);
       }
       plates.push({ left: bx, right: bx + boxW, top: by, bottom: by + boxH });
     }
