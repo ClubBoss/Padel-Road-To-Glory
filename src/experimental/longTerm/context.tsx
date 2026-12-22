@@ -15,9 +15,9 @@ export const useLongTerm = () => useContext(Ctx);
  * isolated local projection cache; it is never read or adopted by marker3. */
 export function useLongTermWorld(enabled: boolean, db: string, save: CandidateSave | undefined): LongTermView | undefined {
   const d = save?.delta, rpg = save?.rpg, inc = (save as { inc?: { bonusEffort?: Record<string, number> } } | undefined)?.inc;
-  const rating = d ? teamRating(d, rpg, inc?.bonusEffort, (save?.visionLongTermV1===3||save?.visionLongTermV1===4)?3:save?.visionLongTermV1===2?2:true) : 0;
+  const rating = d ? teamRating(d, rpg, inc?.bonusEffort, (save?.visionLongTermV1===3||save?.visionLongTermV1===4||save?.visionLongTermV1===5)?3:save?.visionLongTermV1===2?2:true) : 0;
   const crowned=!!d&&d.cleared>=FRONTIERS.length;
-  const durable=save?.visionLongTermV1===3||save?.visionLongTermV1===4;
+  const durable=save?.visionLongTermV1===3||save?.visionLongTermV1===4||save?.visionLongTermV1===5;
   const legacy=useMemo(():WorldJournal|undefined=>{
     if(!enabled||!save||!crowned||durable)return;
     const e=worldEvidence(save);if(!e)return;
