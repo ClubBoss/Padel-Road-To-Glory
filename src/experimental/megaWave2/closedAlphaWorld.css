@@ -93,7 +93,17 @@
 
 /* A real, optional keepsake cabinet. The native dialog leaves the room and
  * Play action intact; only already earned honours appear inside. */
-.mw2-room-trophy-shelf.is-interactive { padding: 0 5px 0 0; pointer-events: auto; }
+/* Anchor to the visible room, not the oversized art plate which can lie
+ * behind the sticky top bar. Keep a compact single cabinet hit target even
+ * when the career owns every trophy. */
+.x2-room > .mw2-room-trophy-shelf.is-interactive {
+  inset: 8px auto auto 8px;
+  padding: 0;
+  pointer-events: auto;
+}
+.mw2-room-trophy-shelf.is-interactive > .mw2-shelf-crest { display: none; }
+.mw2-room-trophy-shelf.is-interactive .mw2-cabinet-open { scroll-margin-top: 112px; }
+
 .mw2-cabinet-open {
   display: inline-flex; align-items: center; justify-content: center; gap: 5px;
   min-height: 44px; min-width: 44px; border: 0; border-radius: 9px;

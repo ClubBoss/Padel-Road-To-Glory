@@ -4,6 +4,7 @@ import { LivingStoryJournal } from '../livingStory/LivingStory';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { LivingCareerLadder } from '../waveX2/LivingCareerHeader';
 import { localCareerUrl } from '../../../scripts/local-career-profile.mjs';
+import { WaveX2Home } from '../waveX2/WaveX2Home';
 import { RoomTrophyShelf } from './ClosedAlphaWorld';
 
 const fresh = () => createArchiveCareer(1797000000000, 'sport-stable');
@@ -75,5 +76,19 @@ it('opens the local unified trophy cabinet only for genuinely earned trophies us
     expect(html).not.toContain('data-testid="vw-trophy-club-1"');
     expect(html).not.toContain('data-testid="vw-trophy-cup-');
     expect(html).toContain('Закрыть трофеи');
+  } finally {vi.unstubAllGlobals();}
+});
+
+it('anchors the interactive trophy cabinet outside the cropped artwork while preserving direct Play',()=>{
+  const location=localCareerUrl({profile:'full',unifiedAlpha:true});
+  vi.stubGlobal('window',{location});
+  try {
+    const state={...fresh(),cleared:1,titles:1};
+    const html=renderToStaticMarkup(<WaveX2Home state={state} clubhouse playtest living experience premium2 t={t} ru={false}
+      disabled={false} busyPlay={false} onPlay={noop} onOpenMatchday={noop} onOpenWardrobe={noop}
+      onOpenTraining={noop} onUpgradeHome={noop} onCollect={noop} incremental={{tier:0,tiers:8,panel:null}}/>);
+    expect(html.match(/data-testid="mw2-trophy-cabinet-open"/g)).toHaveLength(1);
+    expect(html).toMatch(/<\/div><\/div><div class="mw2-room-trophy-shelf is-interactive"/);
+    expect(html.match(/data-testid="wx-home-play"/g)).toHaveLength(1);
   } finally {vi.unstubAllGlobals();}
 });

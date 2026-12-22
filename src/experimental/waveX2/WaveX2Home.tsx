@@ -4,6 +4,7 @@ import { homeEvolution, HomeEvolutionDetails, homePlateFinish } from './HomeEvol
 import { careerLifeEnabled } from '../livingCareer8/lifeModel';
 import { ClubhouseSunRays } from '../artDirection/ClubhouseStageArt';
 import './closedAlphaVisual.css';
+import { unifiedAlphaVisualWorldEnabled } from '../visualWorld/visualWorldAssets';
 import { clubBiomeForStage, RoomTrophyShelf } from '../megaWave2/ClosedAlphaWorld';
 import { AthleteKitAccent } from './AthleteKitAccent';
 import type { AthleteKitColor } from './athleteDisplayName';
@@ -235,6 +236,8 @@ export function WaveX2Home({
           </div>
         ) : play;
   const worldFirst = clubhouse && road7ExperienceEnabled();
+  // Interactive shelf belongs to the visible room, not the oversized and clipped art plate.
+  const interactiveTrophyShelf = clubhouse && unifiedAlphaVisualWorldEnabled();
   const gymAnchor = roomUpgradeAnchor && (<button type="button" className={worldFirst ? "wf-gym-anchor" : "x2-btn is-quiet alpha-room-upgrade-anchor"}
             data-testid="wx-home-gym-anchor" disabled={disabled || busyPlay}
             aria-label={t('Home gym & upgrades', 'Домашний зал и улучшения')}
@@ -278,7 +281,7 @@ export function WaveX2Home({
               <WaveXAthleteHero equipped={state.archive?.equipped} showRacket={false} className="" testId="wx-room-athlete" />
             )}
           </div>
-          {clubhouse && <RoomTrophyShelf state={state} ru={ru} t={t} />}
+          {clubhouse && !interactiveTrophyShelf && <RoomTrophyShelf state={state} ru={ru} t={t} />}
           {!clubhouse && room && room.titles > 0 && (
             <div className="lh-shelf" role="img" aria-label={t(`Titles earned: ${room.titles}`, `Титулы: ${room.titles}`)} data-testid="lh-titles">
               <Trophy size={16} aria-hidden="true" />{room.titles}
@@ -357,6 +360,7 @@ export function WaveX2Home({
         {premiumHome && plaque}
         {premiumHome ? <div className="premium-home-stage">{stage}</div> : stage}
         {!premiumHome && plaque}
+        {interactiveTrophyShelf && <RoomTrophyShelf state={state} ru={ru} t={t} />}
         {worldFirst && gymAnchor}
 
         {state.bankCents > 0 && !incremental && (
