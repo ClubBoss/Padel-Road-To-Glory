@@ -120,9 +120,15 @@ export class PrebakedSpriteSource {
     return sprite;
   }
 
-  bank(rec: BankRecord): IdentityActionBank {
+  bank(rec: BankRecord, transform?:(sprite:ProcessedSprite,id:string)=>ProcessedSprite): IdentityActionBank {
+    const transformed=new Map<string,ProcessedSprite>();
+    const get=(id:string)=>{
+      if(!transform)return this.sprite(id);
+      const cached=transformed.get(id);if(cached)return cached;
+      const next=transform(this.sprite(id),id);transformed.set(id,next);return next;
+    };
     return Object.fromEntries(
-      Object.entries(rec).map(([k, s]) => [k, { frames: s.frames.map((id) => this.sprite(id)), status: s.status, contactProgress: s.contactProgress, wristArcRad: s.wristArcRad }]),
+      Object.entries(rec).map(([k, s]) => [k, { frames: s.frames.map(get), status: s.status, contactProgress: s.contactProgress, wristArcRad: s.wristArcRad }]),
     ) as unknown as IdentityActionBank;
   }
 

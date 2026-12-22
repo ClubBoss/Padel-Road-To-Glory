@@ -1,3 +1,4 @@
+import type { WornTiers } from '../integratedMatch/wornEquipment';
 import { PartnerCourtComparison, type PartnerComparisonContext } from './PartnerCourtComparison';
 import { unifiedAlphaVisualWorldEnabled, visualWorldChestArt, type VisualWorldGrade } from '../visualWorld/visualWorldAssets';
 import { AthleteShowcasePlate } from '../road7Experience/AthleteShowcasePlate';
@@ -366,7 +367,9 @@ export function WaveX2Athlete({
   const perm = state.athlete.axes;
   const eff = effectiveAxes(state);
   const loadout = mapNativeArchiveToEquipmentLoadout(equipped);
-  const coverage = buildEquipmentCoverageReport(loadout);
+  const wearableKey=JSON.stringify(equipped);
+  const [shownWearable,setShownWearable]=useState<{key:string;tiers:WornTiers}>();
+  const coverage = buildEquipmentCoverageReport(loadout,shownWearable?.key===wearableKey?shownWearable.tiers:{});
   const visible = (s: ArchiveSlot) => coverage.find(c => c.channel === s)?.renderMode !== 'unsupported';
   const onCourt = (s: ArchiveSlot) => {
     const v = (loadout as unknown as Record<string, string>)[s];
@@ -631,7 +634,7 @@ export function WaveX2Athlete({
               <div className="x2-hero-figure" data-athlete-kit-color={athleteKitColor}>
                 {clubhouse && <AthleteStageSpotlight />}
                 {isX3 ? (
-                  <WaveX3AthleteHero equipped={equipped} pose="showcase" className="" testId="wx-hero-athlete" />
+                  <WaveX3AthleteHero equipped={equipped} pose="showcase" className="" testId="wx-hero-athlete" onRenderedWorn={tiers=>setShownWearable({key:wearableKey,tiers})} />
                 ) : (
                   <WaveXAthleteHero equipped={equipped} showRacket className="" testId="wx-hero-athlete" />
                 )}

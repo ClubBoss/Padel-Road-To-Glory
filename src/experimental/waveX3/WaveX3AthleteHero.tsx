@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ALEX_X3_BUST_THUMB } from './waveX3Assets';
+import { wornTiers, wornLayerUrls, type WornTiers } from '../integratedMatch/wornEquipment';
 import type { ArchiveLoadout } from '../bplus/archive';
 import {
   mapNativeArchiveToEquipmentLoadout,
@@ -33,8 +34,9 @@ function loadLayerImage(src: string): Promise<HTMLImageElement> {
   return promise;
 }
 
-export function resolveShowcaseLayerUrls(equipped?: ArchiveLoadout): {
+export function resolveShowcaseLayerUrls(equipped?: ArchiveLoadout, enabled?:boolean): {
   readonly urls: readonly string[];
+  readonly worn: WornTiers;
   readonly jersey: JerseyVisualId;
   readonly wristband: WristbandVisualId;
   readonly racket: RacketVisualId;
@@ -50,7 +52,8 @@ export function resolveShowcaseLayerUrls(equipped?: ArchiveLoadout): {
   const racket = (KNOWN_RACKETS.has(loadout.racket) ? loadout.racket : 'northglass') as RacketVisualId;
   const overgrip = (KNOWN_GRIPS.has(loadout.overgrip) ? loadout.overgrip : 'cream') as OvergripVisualId;
 
-  const urls: string[] = ['/assets/wave-x3/alex/alex-showcase-base.webp'];
+  const worn=wornTiers(loadout,enabled);
+  const urls: string[] = ['/assets/wave-x3/alex/alex-showcase-base.webp',...wornLayerUrls('showcase',worn)];
   if (jersey !== 'starter') urls.push(`/assets/wave-x3/alex/alex-showcase-jersey-${jersey}.webp`);
   if (wristband !== 'navy') urls.push(`/assets/wave-x3/alex/alex-showcase-wrist-${wristband}.webp`);
   if (racket !== 'northglass') urls.push(`/assets/wave-x3/alex/alex-showcase-racket-${racket}.webp`);
@@ -60,6 +63,7 @@ export function resolveShowcaseLayerUrls(equipped?: ArchiveLoadout): {
 
   return {
     urls,
+    worn,
     jersey,
     wristband,
     racket,
@@ -71,8 +75,9 @@ export function resolveShowcaseLayerUrls(equipped?: ArchiveLoadout): {
   };
 }
 
-export function resolveHomeLayerUrls(equipped?: ArchiveLoadout): {
+export function resolveHomeLayerUrls(equipped?: ArchiveLoadout, enabled?:boolean): {
   readonly urls: readonly string[];
+  readonly worn: WornTiers;
   readonly jersey: JerseyVisualId;
   readonly wristband: WristbandVisualId;
   readonly racket: RacketVisualId;
@@ -84,12 +89,14 @@ export function resolveHomeLayerUrls(equipped?: ArchiveLoadout): {
   const racket = (KNOWN_RACKETS.has(loadout.racket) ? loadout.racket : 'northglass') as RacketVisualId;
   const overgrip = (KNOWN_GRIPS.has(loadout.overgrip) ? loadout.overgrip : 'cream') as OvergripVisualId;
 
-  const urls: string[] = ['/assets/wave-x3/alex/alex-home-base.webp'];
+  const worn=wornTiers(loadout,enabled);
+  const urls: string[] = ['/assets/wave-x3/alex/alex-home-base.webp',...wornLayerUrls('home',worn)];
   if (jersey !== 'starter') urls.push(`/assets/wave-x3/alex/alex-home-jersey-${jersey}.webp`);
   if (wristband !== 'navy') urls.push(`/assets/wave-x3/alex/alex-home-wrist-${wristband}.webp`);
 
   return {
     urls,
+    worn,
     jersey,
     wristband,
     racket,
@@ -107,27 +114,32 @@ export function WaveX3AthleteHero({
   pose = 'showcase',
   className = '',
   testId = 'wx-hero-athlete',
+  onRenderedWorn,
 }: {
   equipped?: ArchiveLoadout;
   pose?: 'showcase' | 'home';
   className?: string;
   testId?: string;
+  onRenderedWorn?: (tiers:WornTiers)=>void;
 }) {
   const spec = pose === 'showcase' ? resolveShowcaseLayerUrls(equipped) : resolveHomeLayerUrls(equipped);
   const urlsKey = spec.urls.join('|');
   // A kit change must retire the old canvas even if the replacement cannot load.
-  return <HeroLayers key={urlsKey} {...{ spec, pose, urlsKey, className, testId }} />;
+  return <HeroLayers key={urlsKey} {...{ spec, pose, urlsKey, className, testId, onRenderedWorn }} />;
 }
 
-function HeroLayers({ spec, pose, urlsKey, className, testId }: {
+function HeroLayers({ spec, pose, urlsKey, className, testId, onRenderedWorn }: {
   spec: ReturnType<typeof resolveHomeLayerUrls>;
   pose: 'showcase' | 'home';
   urlsKey: string;
   className: string;
   testId: string;
+  onRenderedWorn?: (tiers:WornTiers)=>void;
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [failed, setFailed] = useState(false);
+  const onRendered=useRef(onRenderedWorn);onRendered.current=onRenderedWorn;
+  const [ready,setReady]=useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -147,6 +159,7 @@ function HeroLayers({ spec, pose, urlsKey, className, testId }: {
         for (const layer of images) {
           ctx.drawImage(layer, 0, 0, w, h);
         }
+        setReady(true);onRendered.current?.(spec.worn);
       })
       .catch(() => {
         if (!cancelled) setFailed(true);
@@ -172,6 +185,8 @@ function HeroLayers({ spec, pose, urlsKey, className, testId }: {
       data-pose={pose}
       data-racket={spec.racket}
       data-jersey={spec.jersey}
+      data-shorts-tier={ready?spec.worn.shorts:undefined}
+      data-shoes-tier={ready?spec.worn.shoes:undefined}
       data-overgrip={spec.overgrip}
       data-wristband={spec.wristband}
       aria-label="Alex"

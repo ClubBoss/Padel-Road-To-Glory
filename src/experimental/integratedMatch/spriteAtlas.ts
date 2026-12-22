@@ -1,4 +1,5 @@
 import type {
+  EquipmentLoadout,
   AthleteActionKind,
   AthleteIdentityId,
   JerseyVisualId,
@@ -8,6 +9,7 @@ import type {
   WristbandVisualId,
 } from './contract';
 
+import { wornTiers, loadWornMaskAtlas, wornSprite, type WornTiers } from './wornEquipment';
 import { PrebakedSpriteSource, fetchPrebakedManifest, prebakedEnabled, prebakedUrl } from './prebakedSprites';
 import type { RegionalIdentityId } from './regionalSprites';
 import authoredRackets from '../../assets/integrated-match/authored-rackets/manifest.json';
@@ -108,6 +110,7 @@ export interface PadelSpritePack {
   readonly courtImage: HTMLImageElement;
   readonly alexByJersey: Record<JerseyVisualId, Partial<Record<WristbandVisualId, IdentityActionBank>>>;
   readonly prebaked?: PrebakedSpriteSource;
+  readonly worn?: WornTiers;
   readonly alexSourceImgs?: {
     readonly rear: HTMLImageElement;
     readonly front: HTMLImageElement;
@@ -1123,13 +1126,24 @@ async function loadPrebakedPack(): Promise<PadelSpritePack> {
  * Loads the match sprite pack. Build-time atlases are used when present (opt out: ?runtimeSprites=1);
  * the optional kit hint makes the returned promise also wait for the hero's non-default kit atlas.
  */
-export async function loadPadelSpritePack(kit?: { jersey?: string; wristband?: string }): Promise<PadelSpritePack> {
+export async function loadPadelSpritePack(kit?: Partial<EquipmentLoadout>): Promise<PadelSpritePack> {
   const [jersey, wristband] = normalizedKit(kit?.jersey, kit?.wristband);
   if (prebakedEnabled()) {
     const loading = prebakedPackPromise ??= loadPrebakedPack();
     try {
       const pack = await loading;
       await ensurePrebakedKit(pack, jersey, wristband);
+      const tiers=wornTiers(kit);
+      if(tiers.shoes||tiers.shorts){
+        // Isolate this dressed bank from cached original and all other loadouts.
+        // A failure preserves the regular bank rather than falling into extraction.
+        try {
+          const atlas=await loadWornMaskAtlas();
+          const src=pack.prebaked!;
+          const dressed=src.bank(src.manifest.layout.alexByJersey[jersey]![wristband]!, (sprite,id)=>wornSprite(sprite,id,atlas,tiers));
+          return {...pack,worn:tiers,alexByJersey:{...pack.alexByJersey,[jersey]:{...pack.alexByJersey[jersey],[wristband]:dressed}}};
+        }catch(error){console.warn('[spriteAtlas] retaining original shorts/shoes',error);}
+      }
       return pack;
     } catch (error) {
       if (prebakedPackPromise === loading) prebakedPackPromise = null;

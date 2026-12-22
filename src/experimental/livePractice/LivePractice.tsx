@@ -1367,6 +1367,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     } else loadPadelSpritePack(exhibitionRef.current?.equipment).then(loaded => {
       if (abort.signal.aborted) return;
       pack = loaded;
+      // Reflect only the actual dressed bank loaded for this frozen court.
+      if(loaded.worn?.shorts)courtCanvas.dataset.shortsTier=loaded.worn.shorts;else delete courtCanvas.dataset.shortsTier;
+      if(loaded.worn?.shoes)courtCanvas.dataset.shoesTier=loaded.worn.shoes;else delete courtCanvas.dataset.shoesTier;
       update({ phase: 'ready' });
       raf = requestAnimationFrame(render);
       if (personalWarmup) controls.current?.start(sportingPractice ? loadedSetup?.sportingWarmupInitialFeed ?? 'reach' : 'reach');

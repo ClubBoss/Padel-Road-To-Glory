@@ -141,8 +141,8 @@ export function IntegratedMatchStage({
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<PadelMatchRenderer | null>(null);
-  const { jersey, wristband } = heroEquipment;
-  const kitKey = jersey + '/' + wristband;
+  const { jersey, wristband, shoes, shorts } = heroEquipment;
+  const kitKey = jersey + '/' + wristband + '/' + shorts + '/' + shoes;
   const [loadedKit, setLoadedKit] = useState<{ key: string; pack: PadelSpritePack } | null>(null);
   const pack = loadedKit?.key === kitKey ? loadedKit.pack : null;
   const [fallbackActive, setFallbackActive] = useState<boolean>(forceLegacy);
@@ -155,8 +155,8 @@ export function IntegratedMatchStage({
 
   const cal = getCourtCalibration(framing);
   const equipmentReport = useMemo(
-    () => buildEquipmentCoverageReport(heroEquipment),
-    [heroEquipment],
+    () => buildEquipmentCoverageReport(heroEquipment,pack?.worn??{}),
+    [heroEquipment,pack],
   );
 
   useEffect(() => {
@@ -165,7 +165,7 @@ export function IntegratedMatchStage({
       return;
     }
     let cancelled = false;
-    loadPadelSpritePack({ jersey, wristband })
+    loadPadelSpritePack({ jersey, wristband, shoes, shorts })
       .then((loaded) => {
         if (!cancelled) {
           setLoadedKit({ key: kitKey, pack: loaded });
@@ -178,7 +178,7 @@ export function IntegratedMatchStage({
     return () => {
       cancelled = true;
     };
-  }, [forceLegacy, jersey, wristband, kitKey]);
+  }, [forceLegacy, jersey, wristband, shoes, shorts, kitKey]);
 
   useEffect(() => {
     strikeLogRef.current.clear();

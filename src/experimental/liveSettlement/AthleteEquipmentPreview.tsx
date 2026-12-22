@@ -121,7 +121,6 @@ export function AthleteEquipmentPreview({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [loadedPack, setLoadedPack] = useState<{ key: string; pack: PadelSpritePack } | null>(null);
   const equipment = mapNativeArchiveToEquipmentLoadout(loadoutSource);
-  const coverage = buildEquipmentCoverageReport(equipment);
   const perm = state.athlete.axes;
   const eff = state.draft?.athleteAxes ?? (() => {
     const total = { ...perm };
@@ -137,7 +136,9 @@ export function AthleteEquipmentPreview({
     return total;
   })();
   const lang = ru ? 'ru' : 'en';
-  const kitKey = `${equipment.racket}|${equipment.jersey}|${equipment.overgrip}|${equipment.wristband}`;
+  const kitKey = `${equipment.racket}|${equipment.jersey}|${equipment.overgrip}|${equipment.wristband}|${equipment.shorts}|${equipment.shoes}`;
+
+  const coverage = buildEquipmentCoverageReport(equipment,loadedPack?.key===kitKey?loadedPack.pack.worn??{}:{});
 
   useEffect(() => {
     let active = true;

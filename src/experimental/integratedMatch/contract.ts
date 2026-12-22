@@ -1,3 +1,4 @@
+import type { WornTiers } from './wornEquipment';
 import type { MatchScoreState } from '../../core/match/contracts';
 import type { ArchiveLoadout } from '../bplus/archive';
 import type { CourtFramingMode } from './courtProjection';
@@ -388,7 +389,7 @@ export function mapNativeArchiveToEquipmentLoadout(
  * Honest 6-channel equipment coverage report for any native or presentation loadout.
  * Never claims palette separation is unique geometry, and explicitly discloses unsupported slots.
  */
-export function buildEquipmentCoverageReport(loadout: EquipmentLoadout): EquipmentSlotReport[] {
+export function buildEquipmentCoverageReport(loadout: EquipmentLoadout, renderedWorn: WornTiers={}): EquipmentSlotReport[] {
   const raw = loadout.rawNative ?? {};
   const knownRackets = new Set(['northglass', 'backyard', 'graphite_pro']);
   const knownJerseys = new Set(['starter', 'backyard', 'club_slate']);
@@ -449,16 +450,16 @@ export function buildEquipmentCoverageReport(loadout: EquipmentLoadout): Equipme
     {
       channel: 'shorts',
       equippedId: raw.shorts ?? loadout.shorts ?? 'starter:shorts',
-      visualId: 'base_shorts',
-      renderMode: 'unsupported',
-      honestNote: 'Not independently authored on court — retains base navy shorts sprite',
+      visualId: renderedWorn.shorts ?? 'base_shorts',
+      renderMode: renderedWorn.shorts ? 'palette_layer' : 'unsupported',
+      honestNote: renderedWorn.shorts ? 'Independently traced garment tier palette; original geometry, not unique rarity art' : 'Retains original navy shorts sprite',
     },
     {
       channel: 'shoes',
       equippedId: raw.shoes ?? loadout.shoes ?? 'starter:shoes',
-      visualId: 'base_shoes',
-      renderMode: 'unsupported',
-      honestNote: 'Not independently authored on court — retains base court sneakers sprite',
+      visualId: renderedWorn.shoes ?? 'base_shoes',
+      renderMode: renderedWorn.shoes ? 'palette_layer' : 'unsupported',
+      honestNote: renderedWorn.shoes ? 'Independently traced garment tier palette; original geometry, not unique rarity art' : 'Retains original court sneakers sprite',
     },
   ];
 }
