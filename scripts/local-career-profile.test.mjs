@@ -605,7 +605,7 @@ it('Vision Long-Term only extends the exact chest-only Vision Control TEST',()=>
  const opts={profile:'full',unifiedAlpha:true,premiumJourney:3,clubRevisit:true,economyPilot:true,incremental3:true,unifiedA633:true,unifiedA633V2:true,assistedManual:true,visionControlJourney:true,visionLongTerm:true};
  const url=localCareerUrl(opts);
  expect(url.searchParams.get('visionLongTerm1')).toBe('1');
- for(const version of [2,3,4,5,6]){const prime=localCareerUrl({...opts,visionLongTerm:version});expect(prime.searchParams.get('visionLongTerm1')).toBe(String(version));expect(unifiedAlphaEnabled(prime.pathname,prime.hostname,prime.searchParams)).toBe(true);}
+ for(const version of [2,3,4,5,6,7]){const prime=localCareerUrl({...opts,visionLongTerm:version});expect(prime.searchParams.get('visionLongTerm1')).toBe(String(version));expect(unifiedAlphaEnabled(prime.pathname,prime.hostname,prime.searchParams)).toBe(true);}
  expect(url.searchParams.has('cashCommission1')).toBe(false);
  expect(url.searchParams.has('duplicateFocus1')).toBe(false);
  expect(url.searchParams.has('specializationRebuild1')).toBe(false);

@@ -16,9 +16,9 @@ export const useLongTerm = () => useContext(Ctx);
  * isolated local projection cache; it is never read or adopted by marker3. */
 export function useLongTermWorld(enabled: boolean, db: string, save: CandidateSave | undefined): LongTermView | undefined {
   const d = save?.delta, rpg = save?.rpg, inc = (save as { inc?: { bonusEffort?: Record<string, number> } } | undefined)?.inc;
-  const rating = d ? teamRating(d, rpg, inc?.bonusEffort, (save?.visionLongTermV1===3||save?.visionLongTermV1===4||(save?.visionLongTermV1===5||save?.visionLongTermV1===6))?3:save?.visionLongTermV1===2?2:true) : 0;
+  const rating = d ? teamRating(d, rpg, inc?.bonusEffort, (save?.visionLongTermV1===3||save?.visionLongTermV1===4||(save?.visionLongTermV1===5||save?.visionLongTermV1===6||save?.visionLongTermV1===7))?3:save?.visionLongTermV1===2?2:true) : 0;
   const crowned=!!d&&d.cleared>=FRONTIERS.length;
-  const durable=save?.visionLongTermV1===3||save?.visionLongTermV1===4||(save?.visionLongTermV1===5||save?.visionLongTermV1===6);
+  const durable=save?.visionLongTermV1===3||save?.visionLongTermV1===4||(save?.visionLongTermV1===5||save?.visionLongTermV1===6||save?.visionLongTermV1===7);
   const legacy=useMemo(():WorldJournal|undefined=>{
     if(!enabled||!save||!crowned||durable)return;
     const e=worldEvidence(save);if(!e)return;
@@ -28,7 +28,7 @@ export function useLongTermWorld(enabled: boolean, db: string, save: CandidateSa
     }catch{return;}
   },[enabled,db,save,crowned,rating,durable]);
   const journal=enabled&&durable?save?.worldJournalV1:legacy;
-  const actualCompetitionWorld=save?.visionLongTermV1===6;
+  const actualCompetitionWorld=save?.visionLongTermV1===6||save?.visionLongTermV1===7;
   const world=useMemo(()=>!actualCompetitionWorld&&journal&&journal.weeks.length?simulateWorld(journal):undefined,[journal,actualCompetitionWorld]);
   // Completed signed receipts are immutable. Minute Home ticks and opening a bracket do not rerun the 96-pair simulation.
   const mini=save?.rankedWorldV1,cup=save?.rankedCupV1,id=save?.identity;
@@ -36,6 +36,6 @@ export function useLongTermWorld(enabled: boolean, db: string, save: CandidateSa
   const miniLast=mini?.completed.at(-1)?.legs.at(-1)?.matchId,cupLast=cup?.completed.at(-1)?.legs.at(-1)?.matchId;
   const actualRank=useMemo(()=>actualCompetitionWorld&&id?actualWorldRanking(mini,cup,id):undefined,[actualCompetitionWorld,id,miniCount,cupCount,miniLast,cupLast]);
   const weekSets=durable?(save?.worldJournalV1?.ordinary.length??0)%WEEK_SETS:legacy&&d?(d.matchSeq-legacy.startSeq)%WEEK_SETS:0;
-  return enabled?{active:true,...((save?.visionLongTermV1===5||save?.visionLongTermV1===6)?{rankedCompetition:true as const}:{}),...(durable?{durableWorld:true as const}:{}),...(actualCompetitionWorld?{actualCompetitionWorld:true as const,...(actualRank?{actualRank}:{})}:{}),rating,...(inc?.bonusEffort?{effort:inc.bonusEffort}:{}),crowned,
+  return enabled?{active:true,...((save?.visionLongTermV1===5||save?.visionLongTermV1===6||save?.visionLongTermV1===7)?{rankedCompetition:true as const}:{}),...(durable?{durableWorld:true as const}:{}),...(actualCompetitionWorld?{actualCompetitionWorld:true as const,...(actualRank?{actualRank}:{})}:{}),rating,...(inc?.bonusEffort?{effort:inc.bonusEffort}:{}),crowned,
     ...(!actualCompetitionWorld&&crowned&&!journal?{worldUnavailable:true as const}:{}),weekSets,...(world?{world}:{})}:undefined;
 }
