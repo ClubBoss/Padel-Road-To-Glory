@@ -16,13 +16,14 @@ import { staminaAfterAttempt,fullStamina } from '../livePractice/unifiedStamina'
 import { clubExhibitionSetup,veteranClubEnabled,veteranClubExhibitionSetup } from './clubExhibition';
 import { WorldBook } from './LivingWorld';
 
-const url=localCareerUrl({profile:'full',unifiedAlpha:true});
-url.searchParams.set('veteranClub1','1');
+const url=localCareerUrl({profile:'full',unifiedAlpha:true,veteranClub:true});
 const entry=url;
 
 it('admits only the explicit ordinary local Unified veteran route',()=>{
  const gate=(u:URL)=>veteranClubEnabled(u.pathname,u.hostname,u.searchParams);
  expect(gate(url)).toBe(true);
+ expect(()=>localCareerUrl({profile:'full',unifiedAlpha:true,veteranClub:true,unifiedA633:true,unifiedA633V2:true})).toThrow();
+ expect(()=>localCareerUrl({profile:'full',unifiedAlpha:true,veteranClub:true,economyPilot:true})).toThrow();
  for(const key of ['a633Career1','unifiedA6331','assistedManual1','premiumEconomyTest1','rpgIncremental3','duplicateFocus1','cashCommission1','clubRivalChoices1','clubGearTrial1','offline']){
   const altered=new URL(url);altered.searchParams.set(key,'1');expect(gate(altered)).toBe(false);
  }
@@ -92,6 +93,10 @@ it('replays a real earned progressed ordinary athlete against two familiar veter
   expect(JSON.stringify({state,rpg})).toBe(before);
   expect(await authority.read(CANDIDATE_SLOT)).toEqual(rowBefore);
   expect(await authority.claim(retrievers.setup.seed)).toBeUndefined();
+  if(process.env.PADEL_VETERAN_NATIVE_FIXTURE){
+    const {writeFileSync}=await import('node:fs');
+    writeFileSync(process.env.PADEL_VETERAN_NATIVE_FIXTURE,JSON.stringify({row:rowBefore,claims:[]}));
+  }
   if(process.env.PADEL_VETERAN_PROOF){
     const {writeFileSync}=await import('node:fs');
     writeFileSync(process.env.PADEL_VETERAN_PROOF,JSON.stringify({seq:n,base:legacyNora.setup.athletes[2].effective,
