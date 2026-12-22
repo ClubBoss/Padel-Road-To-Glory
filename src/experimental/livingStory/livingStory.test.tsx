@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { localCareerUrl } from '../../../scripts/local-career-profile.mjs';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { canPlayChampion, deltaFrontier, inviteDeltaTrial, lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch } from '../w19/deltaEngine';
 import { HomeStorySheet, LivingStoryJournal, LivingStoryTeaser } from './LivingStory';
@@ -90,6 +91,23 @@ describe('living career story', () => {
         const frozen = JSON.stringify(n);
         const markup = renderToStaticMarkup(<LivingStoryTeaser state={n} ru={false} context="result" result={r} onOpen={noop}/>);
         expect(markup).toContain(n.cleared ? 'missing signature' : 'name on the board');
+        // Reuse this actual earned settlement, not another generated career.
+        vi.stubGlobal('window',{location:localCareerUrl({profile:'full',unifiedAlpha:true})});
+        try {
+          const next=nextMatch(n);
+          const journal=renderToStaticMarkup(<LivingStoryJournal state={n} ru={false} expanded restoredCanon careerNotes
+            currentOrdinaryRival={next?.rivalName} onToggle={noop} onOpenNext={noop}/>);
+          expect(journal).toContain(`data-chapter="${n.cleared?2:1}"`);
+          expect(journal).toContain(n.cleared?'portrait-sofia.webp':'nora.webp');
+          expect(journal).not.toContain('portrait-lucas.webp');
+          expect(journal.match(/data-testid="living-story-open-matchday"/g)).toHaveLength(1);
+          if(n.cleared) {
+            expect(journal).toContain('trophy-club-0.webp');
+            expect(journal.indexOf('living-story-open-matchday')).toBeLessThan(journal.indexOf('journal-club-album'));
+          } else {
+            expect(journal).not.toContain('journal-chapter-earned-trophy');
+          }
+        } finally {vi.unstubAllGlobals();}
         expect(JSON.stringify(n)).toBe(frozen);
         verified++;
       }

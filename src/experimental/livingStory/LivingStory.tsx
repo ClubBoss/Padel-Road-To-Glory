@@ -11,6 +11,8 @@ import { isStoryResult, livingStory, type LivingStoryResult } from './storyModel
 import { JournalClubAlbum } from './JournalClubAlbum';
 import { JournalFinalSlip } from './JournalFinalSlip';
 import { StoryOpening } from './StoryOpening';
+import { JournalChapterIllustration } from './JournalChapterIllustration';
+import { unifiedAlphaVisualWorldEnabled } from '../visualWorld/visualWorldAssets';
 import './livingStory.css';
 
 type StoryProps = { state: DeltaState; ru: boolean; seen?: number };
@@ -67,6 +69,7 @@ export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onTo
     shownThrough.current = expanded && preciseRead ? Math.max(shownThrough.current, entry.id + 1) : 0;
   }, [expanded, preciseRead, entry.id]);
   const unread = seen < chapters.length;
+  const illustrated = careerNotes && restoredCanon && unifiedAlphaVisualWorldEnabled();
   const t = (en: string, russian: string) => ru ? russian : en;
   const sofia = restoredCanon && onOpenSofia && entry.id === 2 && state.cleared === 1 && !state.draft &&
     !state.tour?.active && careerPartnerEligible(state, 'partner_sofia')
@@ -135,6 +138,22 @@ export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onTo
     onToggle(false);
     if (!onCloseFocus?.()) trigger.current?.focus();
   }
+  const nextAction = (
+    <div className="living-story-next">
+          <span>{t('On court next', 'Дальше на корте')}</span><strong>{namedOrdinary ?? nextGoal}</strong>
+          {namedOrdinary && !crownRival && <small>{t('Club objective', 'Цель клуба')} · {nextGoal}</small>}
+          {arenaNext && <button type="button" className="x2-btn is-small is-quiet" data-testid="living-story-open-arena"
+            onClick={event => { close(); onOpenArena?.(event.detail === 0); }}>{arenaNext}</button>}
+          {canOpenMatchday &&
+            <button type="button" className="x2-btn is-small is-quiet" data-testid="living-story-open-matchday"
+              onClick={event => { close(); canOpenMatchday(event.detail === 0); }}>
+              {crownRival ? t(`Open Live setup vs ${crownRival}`, `Открыть подготовку на корте: ${crownRival}`)
+                : entry.id === 1 && firstWinNextRival ? t(`Prepare vs ${firstWinNextRival}`, `Подготовка: ${firstWinNextRival}`)
+                  : namedOrdinary ? t(`Open setup vs ${namedOrdinary}`, `Открыть подготовку: ${namedOrdinary}`)
+                    : t('Open Matchday', 'Открыть «Матч»')}
+            </button>}
+        </div>
+  );
   return (
     <section className="living-story" data-testid="living-story-journal">
       <button type="button" className="living-story-title" ref={trigger} aria-controls={expanded ? panelId : undefined}
@@ -145,11 +164,12 @@ export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onTo
         <ChevronRight size={14} aria-hidden="true" />
       </button>
       {expanded && <div className="living-story-body" id={panelId}>
-        <article data-testid="living-story-chapter" data-earned-illustration={careerNotes && restoredCanon && entry.id === 3 ? "lucas" :
-          careerNotes && restoredCanon && entry.id === 4 ? "marco" : undefined} aria-live="polite">
+        <article data-testid="living-story-chapter" data-earned-illustration={!illustrated && careerNotes && restoredCanon && entry.id === 3 ? "lucas" :
+          !illustrated && careerNotes && restoredCanon && entry.id === 4 ? "marco" : undefined} aria-live="polite">
           <p className="living-story-tag">{entry.milestone}</p>
           <h3 tabIndex={-1} ref={heading}>{entry.title}</h3>
-          {careerNotes && restoredCanon && <UnfinishedFinalVenueArt chapter={entry.id} />}
+          {illustrated ? <JournalChapterIllustration state={state} chapter={entry.id} ru={ru}/>
+            : careerNotes && restoredCanon && <UnfinishedFinalVenueArt chapter={entry.id} />}
           {careerNotes && restoredCanon && <JournalFinalSlip chapter={entry.id} ru={ru}/>}
           <p>{entry.text}</p>
           {sofiaPayoff && <div className="living-story-partnership" data-testid="journal-sofia-payoff">
@@ -167,6 +187,7 @@ export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onTo
             </div>
           </div>}
         </article>
+        {illustrated && nextAction}
         {careerNotes && restoredCanon && entry.id === latest.id && <JournalClubAlbum state={state} ru={ru} />}
         {onOpenSchool && entry.id >= 2 && entry.id === latest.id && !state.draft && !state.tour?.active &&
           <button type="button" className="x2-btn is-small is-quiet" data-testid="journal-open-school"
@@ -187,20 +208,7 @@ export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onTo
           <button type="button" className="x2-btn is-small is-quiet" data-testid="journal-open-sofia"
             onClick={event => { close(); onOpenSofia?.(event.detail === 0); }}>{t('Open Sofia in Partners','Открыть Софию в разделе «Пара»')}</button>
         </div>}
-        <div className="living-story-next">
-          <span>{t('On court next', 'Дальше на корте')}</span><strong>{namedOrdinary ?? nextGoal}</strong>
-          {namedOrdinary && !crownRival && <small>{t('Club objective', 'Цель клуба')} · {nextGoal}</small>}
-          {arenaNext && <button type="button" className="x2-btn is-small is-quiet" data-testid="living-story-open-arena"
-            onClick={event => { close(); onOpenArena?.(event.detail === 0); }}>{arenaNext}</button>}
-          {canOpenMatchday &&
-            <button type="button" className="x2-btn is-small is-quiet" data-testid="living-story-open-matchday"
-              onClick={event => { close(); canOpenMatchday(event.detail === 0); }}>
-              {crownRival ? t(`Open Live setup vs ${crownRival}`, `Открыть подготовку на корте: ${crownRival}`)
-                : entry.id === 1 && firstWinNextRival ? t(`Prepare vs ${firstWinNextRival}`, `Подготовка: ${firstWinNextRival}`)
-                  : namedOrdinary ? t(`Open setup vs ${namedOrdinary}`, `Открыть подготовку: ${namedOrdinary}`)
-                    : t('Open Matchday', 'Открыть «Матч»')}
-            </button>}
-        </div>
+        {!illustrated && nextAction}
         <button type="button" className="x2-btn is-small is-quiet" onClick={close}>{t('Close journal', 'Закрыть дневник')}</button>
       </div>}
     </section>
