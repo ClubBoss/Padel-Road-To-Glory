@@ -495,6 +495,28 @@ it('flags a real owned Clubhouse upgrade on the existing slot, never during a sa
   expect(render(true,{...state,draft:prepareDeltaMatch(state,false,'balanced').draft})).not.toContain('data-owned-upgrade');
 });
 
+it('does not mark a base-rarity upgrade that would break a fitted ordinary Live outfit', () => {
+  const noOp = () => {};
+  const base = createArchiveCareer(1000, 'sport-stable');
+  const initial = {...base.archive!, equipmentMastery:1 as const, outfitStyles:1 as const,
+    owned:['4:shoes:common' as const]};
+  const precision=describeAlphaOutfitStyles(initial).find(s=>s.id==='precision'&&s.tier===4)!;
+  const current={...base, cleared:4, archive:{...initial,
+    owned:[...precision.pieces.map(p=>p.id),'4:jersey:epic' as const,'4:racket:common' as const,'4:racket:rare' as const],
+    equipped:{...Object.fromEntries(precision.pieces.map(p=>[p.slot,p.id])),racket:'4:racket:common' as const}}};
+  const render = (state=current, disabled=false,ru=false) => renderToStaticMarkup(<WaveX2Athlete playtest living clubhouse state={state}
+    ru={ru} disabled={disabled} tab="equipment" t={(en,local)=>ru?local:en} onTab={noOp} onEquip={noOp} onBuyCase={noOp} onTrainAxis={noOp}
+    onToggleHomeProgram={noOp} onCancelHomeProgram={noOp} onBuyHomeEquipment={noOp} onStartCoach={noOp} onImproveAxis={noOp}
+    onSelectSide={noOp} onInviteTrial={noOp} onSwitchPartner={noOp} onChoosePerk={noOp} />);
+  const snapshot=JSON.stringify(current);
+  const html=render();
+  expect(html).not.toMatch(/data-testid="wx-slot-jersey"[^>]*data-owned-upgrade="true"/);
+  expect(html).toMatch(/data-testid="wx-slot-racket"[^>]*data-owned-upgrade="true"[^>]*ordinary Live upgrade available/i);
+  expect(render(current,false,true)).toMatch(/data-testid="wx-slot-racket"[^>]*data-owned-upgrade="true"[^>]*обычного Live/i);
+  expect(render(current,true)).not.toContain('data-owned-upgrade');
+  expect(JSON.stringify(current)).toBe(snapshot);
+});
+
 it('makes the optional coach discoverable without starting another Home drill while Focus is paused', () => {
   const noOp = () => {};
   const state = toggleHomeProgram(startHomeProgram(createArchiveCareer(1000, 'sport-stable'), 'power', true));

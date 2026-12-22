@@ -61,7 +61,7 @@ import { AthleteRibbon } from './AthleteRibbon';
 import { CollectionPanel, collectionCompareReturnTarget } from './CollectionPanel';
 import type { OpenPastSeriesCase } from './PastSeriesCasePanel';
 import { KitFittingPanel } from './KitFittingPanel';
-import type { KitFitting } from './kitFitting';
+import { createKitFitting, type KitFitting } from './kitFitting';
 import { StoryLink } from '../livingCareerV05/LivingCareerExtras';
 import { partnerChapter } from '../livingCareerV05/livingV05';
 import { AXIS_SHORT, SLOT, compareToEquipped, ordinaryKitBonus, gearDeltaText, gearReviewSlotContext, gearValue, gearVerdictShort, signedGear } from './gearCompare';
@@ -424,13 +424,18 @@ export function WaveX2Athlete({
     const grade = id ? archiveModel(id).grade : undefined;
     const wornLevel = alphaPresentation && kit && id && copies ? MASTERY_ROMAN[masteryLevel(copies.get(id) ?? 0) - 1] : undefined;
     const art = slotArt(s, id);
-    // Antigravity KitCommand's useful signal, attached to the existing slot.
-    // It neither recommends a tactic nor changes the established equip action.
-    const hasOwnedUpgrade = Boolean(clubhouse && kit && !state.draft && owned.some(model => {
-      if (archiveModel(model).slot !== s) return false;
-      const verdict = compareToEquipped(equipped, model).verdict;
+    // This cue promises an attainable upgrade, not just a higher catalogue
+    // rarity. Compare the resolved ordinary Live kit in Mastery profiles;
+    // a lost outfit bonus can turn a base upgrade into a trade-off.
+    const hasOwnedUpgrade = Boolean(clubhouse && kit && !disabled && !state.draft && !state.tour?.active && owned.some(model => {
+      if (archiveModel(model).slot !== s || model === id) return false;
+      if (mastery && !createKitFitting(state,{[s]:model},'ordinary-collection')) return false;
+      const verdict = compareToEquipped(equipped, model, mastery).verdict;
       return verdict === 'starter' || verdict === 'upgrade';
     }));
+    const upgradeLabel = mastery
+      ? t('Owned ordinary Live upgrade available', 'Есть улучшение для обычного Live')
+      : t('Owned upgrade available', 'Есть улучшение в коллекции');
     return (
       <button
         key={s}
@@ -443,7 +448,7 @@ export function WaveX2Athlete({
         data-owned-upgrade={hasOwnedUpgrade || undefined}
         data-pilot-icon={art.pilotPixelArt ? 'yes' : undefined}
         aria-pressed={slot === s}
-        aria-label={`${SLOT[lang][s]}: ${id ? archiveModelName(t, id) : t('starter', 'стартовый')}${wornLevel ? ' · ' + t('Level', 'Уровень') + ' ' + wornLevel : ''}${hasOwnedUpgrade ? ' · ' + t('Owned upgrade available', 'Есть улучшение в коллекции') : ''}`}
+        aria-label={`${SLOT[lang][s]}: ${id ? archiveModelName(t, id) : t('starter', 'стартовый')}${wornLevel ? ' · ' + t('Level', 'Уровень') + ' ' + wornLevel : ''}${hasOwnedUpgrade ? ' · ' + upgradeLabel : ''}`}
         onClick={() => {
           setSlot(s);
           setCompareId(undefined);
