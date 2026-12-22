@@ -721,6 +721,17 @@ it('offers saved development points after an exact ordinary Live win when the ne
     expect(render({state:firstOutcome, liveRecord:proof, freshReward:true})).not.toContain('Skip effect');
   } finally { vi.unstubAllGlobals(); }
 
+  const proven = render({state:firstOutcome,liveRecord:{...proof,scale:CONVERGENCE_SCALE},experience:true,premium2:true,rpgGain:12,newPoint:true,
+    athleteRpg:{...creditSet(freshRpg(),{id:proof.matchId,won:true}),athleteDevelopmentV1:3},
+    firstGlassPractice:{rival,prepare:()=>false}});
+  expect(proven).toContain('data-testid="result-first-reward-jump"');
+  expect(proven).toContain('View earned gear');
+  expect(proven).toContain('data-testid="wx-reward-next"');
+  expect(proven.indexOf('data-testid="result-first-reward-jump"')).toBeLessThan(proven.indexOf('data-testid="wx-reward-item"'));
+  expect(proven).toContain('data-testid="result-first-glass-practice"');
+  expect(proven.indexOf('data-testid="wx-reward-item"')).toBeLessThan(proven.indexOf('data-testid="result-first-glass-practice"'));
+  expect(proven.indexOf('data-testid="wx-reward-item"')).toBeLessThan(proven.indexOf('data-testid="result-review-final-point"'));
+  expect(recognized).not.toContain('result-first-reward-jump');
   expect(recognized).toContain('wx-reward-item');
   expect(recognized).toContain('wx-reward-next');
   const russian = render({ state:firstOutcome, liveRecord:proof, ru:true, t:(_en, ru)=>ru });

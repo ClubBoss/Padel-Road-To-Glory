@@ -305,6 +305,7 @@ export function LivingResult({
   const dialog = useRef<HTMLDivElement>(null);
   const receiptSheet = useRef<HTMLElement>(null);
   const receiptBody = useRef<HTMLDivElement>(null);
+  const firstEarnedGear = useRef<HTMLDivElement>(null);
   const receiptFooter = useRef<HTMLElement>(null);
   const recapDestinationId = useId();
   const titleObjectiveId = useId();
@@ -313,7 +314,7 @@ export function LivingResult({
   function keepFocus(e: KeyboardEvent<HTMLDivElement>) {
     // A native practice dialog has its own top-layer focus containment.
     if (e.key !== 'Tab' || (e.target as HTMLElement).closest('dialog[open]')) return;
-    const items = [...(dialog.current?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], [data-testid=next-result-summary]') ?? [])]
+    const items = [...(dialog.current?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], [data-testid=next-result-summary], [data-testid=result-first-earned-gear]') ?? [])]
       .filter(el => !el.hidden && el.getClientRects().length > 0);
     if (!items.length) return;
     const active = document.activeElement;
@@ -630,6 +631,14 @@ export function LivingResult({
   // Preserve the fixed next-set decision on phones without pinning an optional purchase above the earned first-win payoff.
   const prioritizeFirstWinGear = Boolean(clubhouse && playedSetup && reward.won && !reward.champion && !reward.arenaEvent &&
     earned?.kind === 'earned' && earned.milestone === 'milestone:first-win' && earned.draws.some(draw => !draw.duplicate));
+  const firstUnifiedPayoff = Boolean(prioritizeFirstWinGear && exactSource && !problemText && athleteRpg?.athleteDevelopmentV1===3);
+  const firstGearId = firstUnifiedPayoff ? earned?.draws.find(draw=>!draw.duplicate)?.id : undefined;
+  const courtReview = <>
+    {firstGlassPractice && inspectFinal && playedVenue?.index===0 && state.matchSeq===1 &&
+      <FirstGlassPractice key={inspectFinal.matchId} next={firstGlassPractice} t={t} ru={ru} />}
+    {inspectFinal && <ResultFinalPointReview key={`${inspectFinal.matchId}:${ru}`} live={inspectFinal} t={t} ru={ru} lateTactical={lateTactical}
+      sameMateo={inspectFinal.setup.partnerId==='partner_mateo' && state.athlete.selectedPartnerId==='partner_mateo' && !state.trialPartner} />}
+  </>;
   const focusFirstWinAction = useCallback((button: HTMLButtonElement | null) => {
     button?.focus({ preventScroll: true });
   }, []);
@@ -826,6 +835,15 @@ export function LivingResult({
                 <strong>{reward.rival}</strong>
               </div>
             </div>}
+            {firstGearId && <button type="button" className="x2-btn is-quiet" style={{minHeight:44,maxWidth:'100%',whiteSpace:'normal'}}
+              data-testid="result-first-reward-jump" onClick={()=>{
+                const target=firstEarnedGear.current;
+                if(!target)return;
+                target.focus({preventScroll:true});
+                target.scrollIntoView({block:'start',inline:'nearest'});
+              }}>
+              {t('View earned gear','К полученной вещи')} · {archiveModelName(t,firstGearId,true)}
+            </button>}
             {clubhouse && (athleteDisplayName || (athleteKitColor && athleteKitColor !== 'original')) &&
               <p className="x2-small x2-current-result-athlete" data-testid="wx-result-athlete-profile">
                 {t('Your profile:', 'Ваш профиль:')} <strong data-testid="wx-result-athlete-name">{athleteDisplayName ?? state.athlete.athleteName}</strong>{' '}
@@ -867,10 +885,7 @@ export function LivingResult({
               {t(`Follow-up played vs ${lateJourneyOutcome.rival} with ${PLAN_LABELS.en[lateJourneyOutcome.opening]}. Review the rallies before adapting again.`,
                 `Сет против ${lateJourneyOutcome.rival} сыгран с планом «${PLAN_LABELS.ru[lateJourneyOutcome.opening]}». Перед новым выбором разберите розыгрыши.`)}
             </p>}
-            {firstGlassPractice && inspectFinal && playedVenue?.index===0 && state.matchSeq===1 &&
-              <FirstGlassPractice key={inspectFinal.matchId} next={firstGlassPractice} t={t} ru={ru} />}
-            {inspectFinal && <ResultFinalPointReview key={`${inspectFinal.matchId}:${ru}`} live={inspectFinal} t={t} ru={ru} lateTactical={lateTactical}
-              sameMateo={inspectFinal.setup.partnerId==='partner_mateo' && state.athlete.selectedPartnerId==='partner_mateo' && !state.trialPartner} />}
+            {!firstGearId && courtReview}
           </Scorecard>
 
           {firstTitleDuplicate && titleObjective && <div className="living-result-title-progress" data-testid="result-first-title-next">
@@ -927,7 +942,8 @@ export function LivingResult({
                 ? (rpgGain === undefined ? t('Scoreless set · Cash and XP only, not counted for PP', 'Сухое поражение · только Cash и XP, без зачёта PP') : t('Scoreless set · No progress toward set PP', 'Сухое поражение · без зачёта PP за сеты'))
                 : (rpgGain === undefined ? t('Practice set · Cash and XP only, not counted for PP', 'Тренировочный сет · только Cash и XP, без зачёта PP') : t('Practice set · No progress toward set PP', 'Тренировочный сет · без зачёта PP за сеты'))}
           </p>}
-          {earned && <div className="living-result-draws">
+          {earned && <div className="living-result-draws" ref={firstGearId ? firstEarnedGear : undefined}
+            {...(firstGearId ? {tabIndex:-1,role:'region','data-testid':'result-first-earned-gear','aria-label':t('Earned case and equipment','Заработанный кейс и экипировка')} : {})}>
             {!prioritizeFirstWinGear && caseSourceNote}
             <ChestRevealStage receipt={earned} archive={state.archive} enabled={careerLifeResult}
               title={t('Earned case', 'Заработанный кейс')} ru={ru} t={t}
@@ -978,6 +994,7 @@ export function LivingResult({
             </ChestRevealStage>
             {prioritizeFirstWinGear && caseSourceNote}
           </div>}
+          {firstGearId && courtReview}
           {prioritizeFirstWinGear && preparationNote}
           {prioritizeFirstWinGear && titleProgressCard}
           {problemText && <p role="alert" className="living-result-note">{problemText}</p>}
