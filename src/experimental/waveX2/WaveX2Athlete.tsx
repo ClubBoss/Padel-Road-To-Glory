@@ -1280,6 +1280,7 @@ export function WaveX2Athlete({
                   const played = Boolean(state.athlete.story.pairHistory?.[p.id]?.played);
                   const growth = truthUi ? getPartnerGrowth(state.athlete, p.id) : undefined;
                   const axes = growth?.effectiveAxes ?? p.axes;
+                  const veteranForm=selected&&typeof location!=='undefined'&&premiumSport4Enabled(new URLSearchParams(location.search))?(state.draft?state.draft.partnerGrowthV1:veteranPartnerGrowth(state,p.id)):undefined;
                   const chem = growth?.chemistry ?? state.athlete.partnerChemistry[p.id] ?? p.baseChemistry;
                   const axisBreakdown = growth && <details className="x2-axis-more" data-testid={`wx-partner-breakdown-${p.id}`} style={{gridColumn:'1 / -1',padding:'0 8px 4px'}}>
                     <summary>{t('Base + earned growth', 'База + рост')}</summary>
@@ -1307,13 +1308,13 @@ export function WaveX2Athlete({
                             <p>{t('Chemistry', 'Сыгранность')}: {Math.min(chem, growth.nextMilestone.chemistry)}/{growth.nextMilestone.chemistry}
                               {' · '}{t('Sets together', 'Сеты вместе')}: {Math.min(growth.played, growth.nextMilestone.played)}/{growth.nextMilestone.played}
                               {growth.nextMilestone.wins > 0 && <> · {t('Wins together', 'Победы вместе')}: {Math.min(growth.wins, growth.nextMilestone.wins)}/{growth.nextMilestone.wins}</>}</p>
-                          </details> : <p>{t('Highest duo rank reached', 'Достигнут высший уровень пары')}</p>}
+                          </details> : <p>{veteranForm?t('Base duo rank complete · Live form continues','Базовый уровень пары максимален · форма Live растёт дальше'):t('Highest duo rank reached', 'Достигнут высший уровень пары')}</p>}
                         </div>}
-                        {typeof location!=='undefined'&&premiumSport4Enabled(new URLSearchParams(location.search))&&<VeteranPartnerReadout profile={state.draft?state.draft.partnerGrowthV1:veteranPartnerGrowth(state,p.id)} t={t} frozen={Boolean(state.draft)}/>}
+                        {veteranForm&&<VeteranPartnerReadout profile={veteranForm} t={t} frozen={Boolean(state.draft)}/>}
                         {onOpenChapter && storyLink}
                       </div>
                       <div className="x7-axes">
-                        <b>{truthUi ? t('Current', 'Сейчас') : p.name.split(' ')[0]}</b>
+                        <b>{veteranForm?t('Standard form','Обычная форма'):truthUi ? t('Current', 'Сейчас') : p.name.split(' ')[0]}</b>
                         {DELTA_AXES.map(a => <span key={a}>{AXIS[lang][a]} <b data-testid={truthUi ? `wx-partner-axis-${a}` : undefined}>{axes[a]}</b></span>)}
                       </div>
                       {matchupFit && <p className="x2-small" style={{ gridColumn: '1 / -1', margin: 0 }} data-testid={`wx-partner-matchup-fit-${p.id}`}>{matchupFit}</p>}
