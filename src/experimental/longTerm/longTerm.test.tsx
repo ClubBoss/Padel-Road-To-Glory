@@ -139,7 +139,7 @@ describe('Mission 5 · one next world goal on Home', () => {
     expect(renderToStaticMarkup(<WorldCard t={en} you="You" />)).toBe('');
     expect(renderToStaticMarkup(<LongTermProvider value={{ active: true, rating: 70, crowned: false, weekSets: 0 }}><WorldCard t={en} you="You" /></LongTermProvider>)).toBe('');
     const world = simulateWorld({ v: 2, identity: '42', startSeq: 0, seenSeq: 0, observedWins: '', openRating: 700, weeks: Array.from({ length: 8 }, () => ({ r: 760, w: 3 })) });
-    const html = renderToStaticMarkup(<LongTermProvider value={{ active: true, rating: 76, crowned: true, weekSets: 2, world }}><WorldCard t={en} you="You" /></LongTermProvider>);
+    const html = renderToStaticMarkup(<LongTermProvider value={{ active: true, durableWorld:true, rating: 76, crowned: true, weekSets: 2, world }}><WorldCard t={en} you="You" /></LongTermProvider>);
     expect(html).toContain('data-testid="long-term-world-goal"');
     expect(html).toContain('Simulated last week');
     expect(html).toContain('week 2/5 ordinary sets');

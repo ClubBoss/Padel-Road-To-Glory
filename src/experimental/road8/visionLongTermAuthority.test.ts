@@ -21,7 +21,7 @@ import {LongTermProvider} from '../longTerm/context';
 
 const base={integratedRpgV1:true,integratedDepthPilot:true,staminaCareer:true,crownMastery:true,equipmentMastery:true,outfitStyles:true,outfitPacing:true,
  techniqueMastery:true,athleteDevelopment:3 as const,clubRevisit:true,economyPilot:true,incremental3:true,a633Career:2 as const,premiumJourney:3 as const,controlJourney:true};
-const make=(a:MemoryAuthority,longTerm=true)=>new CandidateCareer(a,true,true,incExtension('phase2-200',2,'rpg3'),true,false,{...base,visionLongTerm:longTerm});
+const make=(a:MemoryAuthority,longTerm=true)=>new CandidateCareer(a,true,true,incExtension('phase2-200',2,'rpg3'),true,false,{...base,visionLongTerm:longTerm?3 as const:false});
 function action(s:CandidateSnapshot,paidCents=0) {
  const r=s.save.rpg!,d=s.save.delta;
  const axis=(['power','agility','control','endurance'] as const).find(a=>r.ranks[a]>0)!;
@@ -29,7 +29,7 @@ function action(s:CandidateSnapshot,paidCents=0) {
 }
 it('binds exact new Vision Long Term save and forbids a respec on fresh or historical controls',async()=>{
  const a=new MemoryAuthority(),g=make(a),start=await g.open(BASE_SEED);
- expect(start.save.visionLongTermV1).toBe(1);
+ expect(start.save.visionLongTermV1).toBe(3);
  expect(worldChallenges(start.save.delta)).toEqual([]);
  expect(start.save).not.toHaveProperty('specializationRebuildV1');
  expect(commissionAllowed(start.save.delta,'1:racket:common',start.save.delta.archive!.revision)).toBe(false);
@@ -63,7 +63,7 @@ it('charges an exact earned Cash debit once after a real post-Crown settlement, 
  await playCareer(BASE_SEED,'returning','rpg3',120,'mixed',(save,n)=>{
   if(n===120){
    const delta=save.delta.tour?.active?cancelDeltaTour(save.delta):save.delta;
-   raw=encodeCandidate({...save,delta,clubRevisitV1:1,premiumJourneyV1:3,unifiedA633V1:2,premiumControlJourneyV1:1,visionLongTermV1:1});
+   raw=encodeCandidate({...save,delta,clubRevisitV1:1,premiumJourneyV1:3,unifiedA633V1:2,premiumControlJourneyV1:1,visionLongTermV1:3});
   }
  },[120],.15);
  expect(raw).toBeTruthy();
@@ -130,7 +130,8 @@ it('charges an exact earned Cash debit once after a real post-Crown settlement, 
  }
  const panel=()=>createElement(WorldChallengeCard,{state:fresh.save.delta,t:(en:string)=>en,disabled:false,onPrepare:()=>{}});
  expect(renderToStaticMarkup(panel())).toBe('');
- const html=renderToStaticMarkup(createElement(LongTermProvider,{value:{active:true,crowned:true,rating:70,weekSets:0}},panel()));
+ expect(renderToStaticMarkup(createElement(LongTermProvider,{value:{active:true,crowned:true,rating:70,weekSets:0}},panel()))).toBe('');
+ const html=renderToStaticMarkup(createElement(LongTermProvider,{value:{active:true,crowned:true,durableWorld:true,rating:70,weekSets:0}},panel()));
  expect(html).toContain('Bruno &amp; Alba');
  expect(html).toContain('Veteran exhibitions · no world credit');
  expect(html).not.toContain('Helena &amp; Marco');
