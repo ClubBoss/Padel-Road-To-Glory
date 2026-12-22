@@ -1,3 +1,4 @@
+import { originalPassiveIncome } from '../economyPilot/profileMarker';
 import { evenHomeFunding } from './homeFunding';
 import { PEAK_ROMAN, peakMastery } from '../peakMastery/peakMastery';
 import { TwoDrillPlan, type DrillPlanTarget } from './HomeDrillItinerary';
@@ -435,10 +436,12 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
         </summary>
         {gymScene && <GymProgressScene inc={inc} t={t} />}
         {peakCap !== null && !busy && wingQuote(inc) !== null && <LegacyWingOffer inc={inc} cashCents={cashCents} act={act} disabled={disabled} t={t} compact={compact} />}
-        {peakCap !== null && !busy && <EvenFundingOffer inc={inc} cashCents={cashCents} act={act} disabled={disabled} t={t} compact={compact} />}
+        {peakCap !== null && !busy && !fundingUpFront && <EvenFundingOffer inc={inc} cashCents={cashCents} act={act} disabled={disabled} t={t} compact={compact} />}
         {list}
       </details>
     : list;
+  // 3.0 TEST: when two or more trainers are affordable, one visible tap funds them evenly (the same buys as one by one).
+  const fundingUpFront = peakCap !== null && clubhouse && !busy && affordableTracks >= 2 && (evenHomeFunding(inc, cashCents)?.levels ?? 0) >= 2;
   const longAthlete = prop.rpg && hasLongAthlete(prop.rpg) ? prop.rpg : undefined;
   const athleteLevel = (inline: boolean) => longAthlete ? (() => {
     // Long Athlete: levels continue past 8 and three more points arrive at 12, 25 and 45.
@@ -467,14 +470,15 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
         {spon > 0 && <span title={`${formatCashCents(spon)}/${t('h', 'ч')}`}> · {t('sponsor', 'спонсор')} {compact(spon)}/{t('h', 'ч')}</span>}
         <small title={formatCashCents(passiveCapacity(inc, state))}> · {t('bank holds up to', 'копится до')} {compact(passiveCapacity(inc, state))} ({c.capHours} {t('h', 'ч')})</small>
       </p>
-      {c.homePilotV1 && state.cleared >= FRONTIERS.length && <p className="x2-small" data-testid="inc2-pilot-sponsor">
+      {/* The challenger and 3.0 profiles keep the original sponsor rates: never advertise the pilot's achievement bonus there. */}
+      {c.homePilotV1 && state.cleared >= FRONTIERS.length && !originalPassiveIncome(state.archive) && <p className="x2-small" data-testid="inc2-pilot-sponsor">
         {t('Post-Crown achievements','Достижения после Короны')} · <span className="x2-num">+{formatCashCents(spon - incomeRate(state))}/{t('h','ч')}</span>
         {' · '}{t('$12/h per distinct earned achievement, up to +$120/h. Same 8 h bank.',
           '$12/ч за каждое новое заслуженное достижение, до +$120/ч. Тот же банк на 8 ч.')}
       </p>}
       <p className="inc2-income" data-testid="inc2-fame">
         <Star size={14} aria-hidden="true" /> {t('Fame', 'Известность')} <b className="x2-num">{mult(famePermille(c, milestones))}</b>
-        <small> · {t(`${milestones} career milestones`, `вех карьеры: ${milestones}`)}</small>
+        <small> · {state.archive?.incremental3V1 === 1 ? t(`from ${milestones} unique sporting firsts`, `за уникальные спортивные достижения: ${milestones}`) : t(`${milestones} career milestones`, `вех карьеры: ${milestones}`)}</small>
         {repeats > 0 && <small> · {t(`${repeats} title defences`, `защит титула: ${repeats}`)}</small>}
         {!clubhouse && athleteLevel(true)}
       </p>
@@ -592,6 +596,7 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
         </div>
       </section>}
 
+      {fundingUpFront && <EvenFundingOffer inc={inc} cashCents={cashCents} act={act} disabled={disabled} t={t} compact={compact} />}
       {trainerChoices(<ul className="inc2-tracks">
         {TRACKS.map(k => {
           const Icon = ICON[k];

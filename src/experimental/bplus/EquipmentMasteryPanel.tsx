@@ -10,7 +10,7 @@ export function EquipmentMasteryPanel({archive,ru}:{archive:ArchiveProgress;ru:b
   const progress=masteryCopies(archive.cases);
   const wornTotal=masteryLoadoutBonus(archive,archive.equipped,id=>archiveModel(id).bonus);
   return <details className="padel-panel rounded-xl p-3" data-testid="equipment-mastery">
-    <summary>{t('Equipment Mastery (local test)','Мастерство экипировки (локальная проба)')}</summary>
+    <summary>{archive.incremental3V1===1?t('Equipment Mastery · Merge','Мастерство экипировки · слияние'):t('Equipment Mastery (local test)','Мастерство экипировки (локальная проба)')}</summary>
     <p>{t('Each chest grants one item and Cash, with a chance of PP. An exact duplicate automatically upgrades that item over time. Past Cash payouts do not become copies.',
       'В каждом кейсе один предмет и деньги, иногда PP. Точный дубликат автоматически развивает этот предмет. Уже выплаченные деньги не превращаются в копии.')}</p>
     <p>{t('Bonuses apply to worn items in ordinary Live only. No full-set bonus.','Улучшения действуют только на надетые вещи в обычном Live. Бонуса за полный комплект нет.')}</p>

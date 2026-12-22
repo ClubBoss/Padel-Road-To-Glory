@@ -59,6 +59,13 @@ it('turns lawful lower-tier case choice into distinct post-Crown goals, shown on
   expect(panel(top.delta, false)).toMatch(/Collection \d+\/24 · /);
   expect(panel(plain, false)).not.toContain('wx-col-best-series');
   expect(panel(plain, false)).not.toContain('archive-collection-facts');
+  // A lopsided post-Crown record reads as dominance in 3.0, not as "a real rivalry".
+  const { rivalBond } = await import('../livingWorld7/seasonModel');
+  const { recordedSets } = await import('../livingWorld7/worldModel');
+  const lopsided = Object.keys(top.delta.world?.rivals ?? {}).find(name => { const r = recordedSets(top.delta, name); return r && r.played >= 10 && r.won >= 4 * Math.max(1, r.lost) && r.lost > 0; });
+  expect(lopsided).toBeDefined();
+  expect(rivalBond(top.delta, lopsided!, false)?.label).toBe('You dominate this pairing');
+  expect(rivalBond(plain, lopsided!, false)?.label).toBe('A real rivalry');
   // Choosing the open lower tiers after the Crown completes every Basic collection and roughly doubles the collection.
   const collector = await crowned('collector');
   expect(validArchive(collector.delta)).toBe(true);

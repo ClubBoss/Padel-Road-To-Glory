@@ -29,7 +29,7 @@ import { pilotLateEntitledPP,pilotEliteEntitledPP,pilotSponsorBonusCentsH,pilotQ
 import { BASE_SEED,CHECKPOINTS,type Habit,type TourPolicy } from './trace';
 import type { EconomyProfile } from '../../src/experimental/economyPilot/profileMarker';
 
-export const careerOptions={integratedRpgV1:true,integratedDepthPilot:true,staminaCareer:true,crownMastery:true,equipmentMastery:true,outfitStyles:true,outfitPacing:true,techniqueMastery:true,athleteDevelopment:3 as const};
+export const careerOptions={...(process.env.REVIEW_PAGE_OPTIONS?{crownSeries:true,signedTrial:true}:{}),integratedRpgV1:true,integratedDepthPilot:true,staminaCareer:true,crownMastery:true,equipmentMastery:true,outfitStyles:true,outfitPacing:true,techniqueMastery:true,athleteDevelopment:3 as const};
 /** false = ordinary, true = Premium Economy pilot, 'challenger' = conservative challenger profile. */
 export type Profile=EconomyProfile;
 export const newGame=(authority:MemoryAuthority,pilot:Profile)=>new CandidateCareer(authority,true,true,incExtension('phase2-200',2,pilot),true,false,{...careerOptions,economyPilot:Boolean(pilot),economyChallenger:pilot==='challenger',incremental3:pilot==='rpg3'});

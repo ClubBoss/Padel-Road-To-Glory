@@ -32,6 +32,10 @@ export function rivalBond(state: DeltaState, name: string, ru: boolean): RivalBo
     kind: 'upper', label: t('You have their number', 'Вы их раскусили'),
     line: t(`You have won all ${r.won} recorded sets.`, `Все учтённые сеты (${r.won}) за вами.`),
   };
+  // 3.0 TEST: a lopsided long record is not "a real rivalry" (e.g. 296–4 after the Crown).
+  if (state.archive?.incremental3V1 === 1 && r.played >= 10 && Math.max(r.won, r.lost) >= 4 * Math.min(r.won, r.lost)) return r.won > r.lost
+    ? { kind: 'upper', label: t('You dominate this pairing', 'Вы доминируете в этой паре'), line: t(`You lead ${r.won}–${r.lost} in recorded sets.`, `Вы ведёте ${r.won}–${r.lost} по учтённым сетам.`) }
+    : { kind: 'nemesis', label: t('They dominate this pairing', 'Они доминируют в этой паре'), line: t(`They lead ${r.lost}–${r.won} in recorded sets.`, `Они ведут ${r.lost}–${r.won} по учтённым сетам.`) };
   return {
     kind: 'rivalry', label: t('A real rivalry', 'Настоящее соперничество'),
     line: r.won > r.lost ? t(`Both sides have won sets; you lead ${r.won}–${r.lost}.`, `Сеты брали обе стороны; вы ведёте ${r.won}–${r.lost}.`)

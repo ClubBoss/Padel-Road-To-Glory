@@ -203,3 +203,28 @@ it('admits the monotone Basic/series IDs only after a comparable RPG3 collection
   expect(returnLines(a,{...b,owned:a.owned},titles).some(x=>x.id==='milestones')).toBe(false);
   expect(returnLines(b,b,titles).some(x=>x.id==='milestones')).toBe(false);
 });
+
+it('in 3.0, shows one-tap even funding up front once two trainers are affordable, and names fame sources without clashing with career milestones',async()=>{
+  const { IncHomePanel } = await import('../incrementalV02/IncHomePanel');
+  const o=await open('rpg3');
+  const render=(_profile:EconomyProfile,cash:number,s=o)=>{
+    const st={...s.save.delta,athlete:{...s.save.delta.athlete,economy:{...s.save.delta.athlete.economy,cashCents:cash}}};
+    return renderToStaticMarkup(<IncHomePanel prop={{inc:s.inc,cashCents:cash,act:()=>undefined}} state={st} clubhouse lifestyleB ru={false} disabled={false} t={en=>en}/>);
+  };
+  const html=render('rpg3',50_000);
+  const upFront=html.split('data-testid="clubhouse-home-upgrades"')[0]!;
+  expect(upFront).toContain('data-testid="inc2-even-funding"');
+  expect(html.split('data-testid="inc2-even-funding"').length-1).toBe(1);
+  expect(html).toContain('from 0 unique sporting firsts');
+  expect(render('rpg3',100).split('data-testid="clubhouse-home-upgrades"')[0]).not.toContain('inc2-even-funding');
+  const c=await open('challenger');
+  const plain=render('challenger',50_000,c as never);
+  expect(plain).not.toContain('inc2-even-funding');
+  expect(plain).toContain('0 career milestones');
+  // Original sponsor rates in 3.0 and the challenger: no pilot achievement-bonus promise after the Crown.
+  const crowned=(x:typeof o)=>({...x,save:{...x.save,delta:{...x.save.delta,cleared:4}}});
+  expect(render('rpg3',0,crowned(o))).not.toContain('inc2-pilot-sponsor');
+  expect(render('challenger',0,crowned(c as never))).not.toContain('inc2-pilot-sponsor');
+  const p=await open(true);
+  expect(render(true,0,crowned(p as never))).toContain('inc2-pilot-sponsor');
+});
