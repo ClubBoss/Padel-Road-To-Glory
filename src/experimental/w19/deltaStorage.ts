@@ -1,3 +1,4 @@
+import { eligiblePartnerGrowthDraft, hasPartnerGrowthMark, validEarnedPartnerGrowth } from '../longTerm/partnerVeteranGrowth';
 import {hasWorldCourtMark,admittedWorldCourtPair,admittedSportingPair,validWorldCourtHistory} from '../longTerm/worldCourtAdmission';
 import {hasRankedCupMark,validRankedCupShape} from '../longTerm/rankedCupMark';
 import {hasRankedEventMark,validRankedMatchShape} from '../longTerm/rankedEventMark';
@@ -187,6 +188,7 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
     if (s.draft) {
       const d = s.draft;
       if(Object.hasOwn(d,'primeQuickV1')&&(!allowD23Live||!validPrimeQuickForm(d.primeQuickV1)||!postCrownOrdinaryLivePair(s,d.rivalName)||d.champion||d.arenaEvent||d.arenaElite||hasClubRevisitMark(d)||hasHeroMasteryMark(d)||hasOpponentPolicyMark(d)||hasStaminaCareerMark(d)||Object.hasOwn(d,'primeSportV1')||d.courtSideV1!==undefined))return null;
+      if(hasPartnerGrowthMark(d)&&(!allowD23Live||!eligiblePartnerGrowthDraft(s)||!validEarnedPartnerGrowth(s,d.partnerGrowthV1,d.partnerId)))return null;
       if(hasRankedCupMark(d)&&(!allowD23Live||!validRankedCupShape(d)||d.arenaEvent||d.arenaElite||d.primeQuickV1))return null;
       if(hasRankedEventMark(d)&&(!allowD23Live||!validRankedMatchShape(d)||d.arenaEvent||d.arenaElite||d.primeQuickV1))return null;
       if(hasWorldCourtMark(d)&&(!allowD23Live||!admittedWorldCourtPair(d,String(s.athlete.createdAtMs))||d.primeQuickV1))return null;

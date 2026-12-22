@@ -271,6 +271,7 @@ interface DeltaEncounter {
   athleteAxes: PrimaryAxes;
 }
 export interface DeltaMatchDraft extends DeltaEncounter {
+  readonly partnerGrowthV1?:import("../longTerm/partnerVeteranGrowth").PartnerGrowthV1;
   readonly rankedEventV1?:import("../longTerm/rankedEventMark").RankedEventMark;
   readonly rankedCupEventV1?:import("../longTerm/rankedCupMark").RankedCupMark;
   /** Live-only formation, never the canonical side-fit input. Omitted from legacy drafts. */
@@ -864,6 +865,7 @@ export function lockDeltaTactic(s: DeltaState, tactic: MatchPlan): DeltaState {
 }
 /** Exactly one selected continuation is settled. Reloading or replaying cannot award it again. */
 export function settleDeltaMatch(s: DeltaState, tactic: MatchPlan, captureTour = false): DeltaState {
+  if(s.draft&&Object.hasOwn(s.draft,'partnerGrowthV1'))return s;
   const d = s.draft;
   if (!d || hasWorldCourtMark(d)||hasClubRevisitMark(d) || Object.hasOwn(d,'opponentPolicyV1') || !DELTA_PLANS.includes(tactic) ||
       (d.selected && d.selected !== tactic) || (s.archive && !d.selected)) return s;

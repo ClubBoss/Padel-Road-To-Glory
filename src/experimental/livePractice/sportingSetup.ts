@@ -1,3 +1,6 @@
+import { FRONTIERS } from '../w181/idleBattlerEngine';
+import { hasPartnerGrowthMark, validPartnerGrowthProfile, type PartnerGrowthV1 } from '../longTerm/partnerVeteranGrowth';
+import { canonicalJson } from '../liveSettlement/digest';
 import {hasWorldCourtMark,admittedSportingPair,worldCourtStyleKind} from '../longTerm/worldCourtAdmission';
 import type {WorldCourtProfileV1} from '../longTerm/worldCourtProfile';
 import {validRankedCupShape,type RankedCupMark} from '../longTerm/rankedCupMark';
@@ -63,6 +66,7 @@ export interface SetupAthlete {
 import { hasEconomyPilotMark } from "../economyPilot/profileMarker";
 
 export interface SportingSetup {
+  readonly partnerGrowthV1?:PartnerGrowthV1;
   readonly clubRevisitV1?:ClubRevisitV1;
   readonly premiumJourneyV1?:1|2|3;
   /** Frozen, earned XP form; versioned separately from existing athlete rank contract. */
@@ -198,7 +202,14 @@ export function validTechniqueCareerSetup(setup: SportingSetup, scale: ScaleId):
   return matchesLegacyTechniqueBindings(progression,loadout);
 }
 
+const validFrozenPartnerGrowth=(setup:SportingSetup)=>!hasPartnerGrowthMark(setup)||Boolean(
+  validPartnerGrowthProfile(setup.partnerGrowthV1)&&setup.partnerGrowthV1!.partnerId===setup.partnerId&&
+  setup.chemistry===setup.partnerGrowthV1!.chemistry&&setup.frontierIndex===FRONTIERS.length-1&&!setup.champion&&!setup.bo3Leg&&
+  setup.premiumJourneyV1===3&&setup.primeSportV1===3&&setup.staminaCareerV1===1&&setup.a633CareerV1===2&&
+  setup.athletes[1]?.id==='partner'&&setup.athletes[1].name===PARTNERS_CATALOG[setup.partnerId]?.name&&canonicalJson(setup.athletes[1].permanent)===canonicalJson(setup.partnerGrowthV1!.axes)&&
+  canonicalJson(setup.athletes[1].effective)===canonicalJson(setup.partnerGrowthV1!.axes));
 export const validStaminaCareerSetup = (setup: SportingSetup, scale: ScaleId): boolean =>
+  validFrozenPartnerGrowth(setup) &&
   (!hasPremiumJourneyMark(setup)||Boolean(setup.economyPilotV1===1&&(setup.premiumJourneyV1===1&&hasClubRevisitMark(setup)&&!hasA633CareerMark(setup)||(setup.premiumJourneyV1===2||setup.premiumJourneyV1===3)&&setup.a633CareerV1===2&&setup.unifiedAlphaV1===1&&hasTechniqueLoadoutV1(setup)))) &&
   (!hasClubRevisitMark(setup)||Boolean(setup.unifiedAlphaV1===1&&setup.staminaCareerV1===1&&(!hasA633CareerMark(setup)||(setup.premiumJourneyV1===2||setup.premiumJourneyV1===3)&&setup.a633CareerV1===2)&&(!hasEconomyPilotMark(setup)||setup.premiumJourneyV1===1||setup.premiumJourneyV1===2||setup.premiumJourneyV1===3)&&!hasFlatDrivePilotMark(setup)&&hasTechniqueLoadoutV1(setup)&&[...setup.athletes.slice(2)].every(a=>validClubRevisitAxes(setup,a.permanent)&&validClubRevisitAxes(setup,a.effective)))) &&
   (Object.hasOwn(setup,'primeSportV1') ? (setup.primeSportV1===1||setup.primeSportV1===2||setup.primeSportV1===3)&&setup.premiumJourneyV1===3&&setup.a633CareerV1===2&&setup.unifiedAlphaV1===1&&Boolean(setup.primeFormV1&&Object.keys(setup.primeFormV1).length===3&&(['power','agility','control'] as const).every(a=>Number.isFinite(setup.primeFormV1![a])&&setup.primeFormV1![a]>=0&&setup.primeFormV1![a]<=2&&Math.abs(Math.round(setup.primeFormV1![a]*1000)-setup.primeFormV1![a]*1000)<1e-8)) : !Object.hasOwn(setup,'primeFormV1')) &&

@@ -1,3 +1,4 @@
+import {hasPartnerGrowthMark} from '../longTerm/partnerVeteranGrowth';
 import {hasWorldCourtMark} from '../longTerm/worldCourtAdmission';
 import {hasRankedCupMark} from '../longTerm/rankedCupMark';
 import {hasRankedEventMark} from '../longTerm/rankedEventMark';
@@ -376,7 +377,7 @@ export function checkRecordShape(raw: unknown): VerifyResult | LiveMatchRecord {
       hasLiveRacketVariantV1(r) || !validLiveRacketVariantSetup(r.setup,r.scale) ||
       (!isCombinedRpgMark(r.setup.heroMasteryV1) && hasLiveRacketVariantV1(r.setup) && r.version !== LIVE_RECORD_VERSION))
     return reject('unsupported_version',undefined,true);
-  if (hasWorldCourtMark(r)||hasRankedCupMark(r)||hasRankedEventMark(r)||Object.hasOwn(r,'primeRecoveryV1')||Object.hasOwn(r,'primeSportV1')||Object.hasOwn(r,'primeFormV1')||Object.hasOwn(r,'premiumMasteryJourneyV1')||Object.hasOwn(r,'equipmentJourneyV1')||hasPremiumJourneyMark(r)||hasClubRevisitMark(r) || Object.hasOwn(r,'economyPilotV1') || (Object.hasOwn(r,'unifiedAlphaV1') || Object.hasOwn(r,'unifiedKitV1')) || hasTechniqueLoadoutV1(r) || hasFlatDrivePilotMark(r) || hasA633CareerMark(r) || hasStaminaCareerMark(r) || !validStaminaCareerSetup(r.setup,r.scale)) return reject('unsupported_version',undefined,true);
+  if (hasPartnerGrowthMark(r)||hasWorldCourtMark(r)||hasRankedCupMark(r)||hasRankedEventMark(r)||Object.hasOwn(r,'primeRecoveryV1')||Object.hasOwn(r,'primeSportV1')||Object.hasOwn(r,'primeFormV1')||Object.hasOwn(r,'premiumMasteryJourneyV1')||Object.hasOwn(r,'equipmentJourneyV1')||hasPremiumJourneyMark(r)||hasClubRevisitMark(r) || Object.hasOwn(r,'economyPilotV1') || (Object.hasOwn(r,'unifiedAlphaV1') || Object.hasOwn(r,'unifiedKitV1')) || hasTechniqueLoadoutV1(r) || hasFlatDrivePilotMark(r) || hasA633CareerMark(r) || hasStaminaCareerMark(r) || !validStaminaCareerSetup(r.setup,r.scale)) return reject('unsupported_version',undefined,true);
   const techniquesPilot = hasTechniqueLoadoutV1(r.setup);
   const flatDrivePilot = r.setup.flatDrivePilotV1 === 1;
   const revisit=hasClubRevisitMark(r.setup);

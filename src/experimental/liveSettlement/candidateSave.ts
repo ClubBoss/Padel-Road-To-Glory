@@ -1,3 +1,5 @@
+import { hasPartnerGrowthMark } from '../longTerm/partnerVeteranGrowth';
+import { validPartnerMatchHistoryAdvance } from '../longTerm/partnerVeteranGrowth';
 import {hasWorldCourtMark} from '../longTerm/worldCourtAdmission';
 import {rankedCupBinding,recordRankedCupLeg,validRankedCup,type RankedCupV1} from '../longTerm/rankedCup';
 import {hasRankedCupMark,rankedCupMatchesBinding,rankedCupLegFromRecord} from '../longTerm/rankedCupMark';
@@ -113,6 +115,7 @@ export interface CandidateSave {
   equipmentJourneyV1?: 1;
   premiumMasteryJourneyV1?:1;
   premiumControlJourneyV1?:1;
+  premiumPartnerGrowthV1?:1;
   visionLongTermV1?:1|2|3|4|5|6|7;
   rankedCupV1?:RankedCupV1;
   rankedWorldV1?:RankedWorldV1;
@@ -299,7 +302,8 @@ export function settledLiveChangeover(save: CandidateSave) {
   return verifiedChangeovers.get(result);
 }
 
-function validLiveResult(result: SavedLiveResult, delta: DeltaState, identity: string,allowPaid:boolean|2|3|4|5|6|7=false): boolean {
+function validLiveResult(result: SavedLiveResult, delta: DeltaState, identity: string,allowPaid:boolean|2|3|4|5|6|7=false,allowPartnerGrowth=false): boolean {
+  if(hasPartnerGrowthMark(result.record.setup)&&!allowPartnerGrowth)return false;
   if(hasRankedEventMark(result.record.setup)&&allowPaid!==5&&allowPaid!==6&&allowPaid!==7||hasRankedCupMark(result.record.setup)&&allowPaid!==6&&allowPaid!==7)return false;
   if(hasWorldCourtMark(result.record.setup)&&allowPaid!==7)return false;
   if (typeof result.preparation !== 'string' || !validRpg(result.preparationRpg,Boolean(allowPaid))) return false;
@@ -328,6 +332,7 @@ function validLiveResult(result: SavedLiveResult, delta: DeltaState, identity: s
     // The journal can advance between matches without changing the settled sporting world.
     (delta.world?.functional?.storyRead ?? 0) >= (next.world?.functional?.storyRead ?? 0) &&
     digestOf(delta.world && { ...delta.world, functional: next.world?.functional }) === digestOf(next.world) &&
+    (!allowPartnerGrowth||(validPartnerMatchHistoryAdvance(before,delta)&&validPartnerMatchHistoryAdvance(before,next)))&&
     digestOf(delta.athlete.partnerChemistry) === digestOf(next.athlete.partnerChemistry)&&digestOf(delta.worldCourtHistoryV1??null)===digestOf(next.worldCourtHistoryV1??null));
   if (valid && next) {
     const trial=readTrialPartner(before,delta,result.record);
@@ -483,11 +488,15 @@ export function rawBindsEconomyPilot(raw:string,pilot:EconomyProfile,duplicateFo
   return p?.result?.source!=='live' || archiveBound(rawPayload(p.result.preparation)?.archive,pilot) && bindsEconomyPilotMark(p.result.record?.setup,true);
 }
 export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCrownMastery = false, allowA633Career: boolean|2 = false,
-  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2|3=false, allowEconomyPilot:EconomyProfile=false,duplicateFocus=false,cashCommission=false,allowClubRevisit=false,allowPremiumJourney:boolean|2|3=false,allowRebuild=false,allowMastery=false,allowEquipmentJourney=false,allowControl=false,allowVisionLongTerm:boolean|2|3|4|5|6|7=false): CandidateSave | null {
+  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2|3=false, allowEconomyPilot:EconomyProfile=false,duplicateFocus=false,cashCommission=false,allowClubRevisit=false,allowPremiumJourney:boolean|2|3=false,allowRebuild=false,allowMastery=false,allowEquipmentJourney=false,allowControl=false,allowVisionLongTerm:boolean|2|3|4|5|6|7=false,allowPartnerGrowth=false): CandidateSave | null {
   try {
     const { payload, checksum } = JSON.parse(raw);
     if (typeof payload !== 'string' || computeChecksum(payload) !== checksum) return null;
     const parsed = JSON.parse(payload);
+    const markedPartner=Object.hasOwn(parsed,'premiumPartnerGrowthV1');
+    if(markedPartner&&(!allowPartnerGrowth||allowVisionLongTerm!==7||parsed.premiumPartnerGrowthV1!==1))return null;
+    if([parsed,parsed.rpg,parsed.result,parsed.result?.record,parsed.result?.preparationRpg,parsed.interrupted,parsed.interrupted?.checkpoint].some(hasPartnerGrowthMark))return null;
+    if([rawPayload(parsed.delta)?.draft,parsed.result?.record?.setup,rawPayload(parsed.result?.preparation)?.draft,parsed.interrupted?.finished?.setup].some(hasPartnerGrowthMark)&&!markedPartner)return null;
     if(allowVisionLongTerm!==5&&allowVisionLongTerm!==6&&allowVisionLongTerm!==7&&Object.hasOwn(parsed,'rankedWorldV1'))return null;
     if(allowVisionLongTerm!==6&&allowVisionLongTerm!==7&&Object.hasOwn(parsed,'rankedCupV1'))return null;
     if([parsed,parsed.rpg,parsed.result,parsed.result?.record,parsed.result?.preparationRpg,parsed.interrupted,parsed.interrupted?.checkpoint].some(v=>hasRankedEventMark(v)||hasRankedCupMark(v)))return null;
@@ -547,7 +556,7 @@ export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCr
          parsed.rpg?.flatDriveOrdinaryMatch!==flatDriveWitness(result.preparationRpg,result.record))) return null;
 
     const delta = result?.source === 'live'
-      ? deserializeDeltaWithExternalResult(parsed.delta, state => validLiveResult(result, state, parsed.identity,allowVisionLongTerm),true)
+      ? deserializeDeltaWithExternalResult(parsed.delta, state => validLiveResult(result, state, parsed.identity,allowVisionLongTerm,allowPartnerGrowth&&markedPartner),true)
       : deserializeLiveCandidateDelta(parsed.delta);
     const profileActive=allowEquipmentMastery && allowStaminaCareer && allowCrownMastery && (!allowA633Career || allowDevelopment===3);
     const archiveInPreparation = rawPayload(result?.source==='live'?result.preparation:undefined)?.archive;
