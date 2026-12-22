@@ -241,6 +241,8 @@ export function CollectionFacts({ state, tier, t }: { state: DeltaState; tier: A
     {best && <strong>{t('Best for the collection','Лучше всего для коллекции')} · </strong>}
     {t('Collection','Коллекция')} {plan.owned}/{plan.total} · {plan.owned < plan.total && plan.newChance === 100
       ? t("each case adds a model you don't own", 'каждый кейс даёт новую модель')
+      : plan.owned < plan.total && plan.newChanceUnderOne
+      ? t("under 1% chance of a model you don't own", 'шанс новой модели меньше 1%')
       : plan.owned < plan.total
       ? t(`at least ${plan.newChance}% chance of a model you don't own`, `шанс новой модели не меньше ${plan.newChance}%`)
       : t('complete: duplicates advance Merge', 'собрана: дубликаты идут в слияние')}

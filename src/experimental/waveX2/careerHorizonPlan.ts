@@ -1,5 +1,6 @@
 import { nextClubRevisit, type ClubRevisitProgress } from '../road8/clubRevisit';
-import { nextCollectionAccomplishment } from '../bplus/collectionPlan';
+import { nextCollectionAccomplishment, type TierPlan } from '../bplus/collectionPlan';
+import type { ArchiveTier } from '../bplus/archive';
 import { ARCHIVE_MODELS, archiveTier, commissionOptions, commissionPrice, LEGENDARY_GUARANTEE, legendaryDryCases } from '../bplus/archive';
 import { activeAlphaOutfitStyle, describeAlphaOutfitStyles } from '../bplus/alphaOutfits';
 import { famePermille, globalOrdinal, movePrice, price, tierCap } from '../incrementalV02/economy';
@@ -178,10 +179,7 @@ export function careerHorizon(state: DeltaState, rpg: RpgState | undefined, inc:
     goals.push({ id: `collection-${g.kind}-${g.tier}${g.kind === 'series' ? '-' + g.grade : ''}`, term: 'legacy', route: 'gear', have: g.have, need: g.need,
       title: g.kind === 'basic' ? [`Complete the tier ${g.tier} Basic collection (${g.have}/6)`, `Собрать базовую коллекцию уровня ${g.tier} (${g.have}/6)`]
         : [`Complete the tier ${g.tier} ${grade![0]} series (${g.have}/${g.need})`, `Собрать серию уровня ${g.tier}: ${grade![1]} (${g.have}/${g.need})`],
-      brings: [`tier ${g.tier} Sport case, ${p.price} PP: at least ${p.newChance}% a model you don't own · earned PP only` +
-          (commissionOptions(state, g.tier).length ? ` · or commission a chosen eligible model from ${dollars(commissionPrice(commissionOptions(state,g.tier)[0]!))}` : ''),
-        `спортивный кейс уровня ${g.tier}, ${p.price} PP: новая модель с шансом не меньше ${p.newChance}% · только заработанные PP` +
-          (commissionOptions(state, g.tier).length ? ` · или заказать выбранную доступную модель от ${dollars(commissionPrice(commissionOptions(state,g.tier)[0]!))}` : '')] });
+      brings: collectionBrings(state, g.tier, p) });
   }
 
   // Legacy (3.0 TEST): the Legendary guarantee at the highest case tier. Cases are bought with earned PP only.
@@ -267,4 +265,21 @@ export function nextHomePlan(state: DeltaState, inc: IncState) {
   return { levels, levelsNeeded: cap * TRAINERS.length, trainers, move,
     // Cash on hand plus the passive bank one Collect away.
     short: Math.max(0, trainers + move - state.athlete.economy.cashCents - collectable(inc, state)), rate: sponsorCentsH(state) + audienceCentsH(inc) };
+}
+
+/** How a collection goal can actually be reached. When a Sport case almost never adds a missing model here
+ * (under 1%, typically the last Epics), the earned-Cash commission leads and the case is described honestly. */
+function collectionBrings(state: DeltaState, tier: ArchiveTier, p: TierPlan): readonly [string, string] {
+  const options = commissionOptions(state, tier);
+  const from = options.length ? dollars(commissionPrice(options[0]!)) : undefined;
+  if (p.newChanceUnderOne || p.newChance === 0) {
+    const caseEn = `tier ${tier} Sport cases rarely add one (under 1% a model you don't own)`;
+    const caseRu = `спортивные кейсы уровня ${tier} почти не помогают (новая модель реже 1%)`;
+    return from ? [`commission a chosen eligible model from ${from} · ${caseEn}`, `заказать выбранную доступную модель от ${from} · ${caseRu}`]
+      : [caseEn, caseRu];
+  }
+  return [`tier ${tier} Sport case, ${p.price} PP: at least ${p.newChance}% a model you don't own · earned PP only` +
+      (from ? ` · or commission a chosen eligible model from ${from}` : ''),
+    `спортивный кейс уровня ${tier}, ${p.price} PP: новая модель с шансом не меньше ${p.newChance}% · только заработанные PP` +
+      (from ? ` · или заказать выбранную доступную модель от ${from}` : '')];
 }

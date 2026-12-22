@@ -16,6 +16,8 @@ export type TierPlan = Readonly<{
   total: number;
   /** Lower bound on the chance, in whole percent, that a Sport case's first draw is a model you don't own. */
   newChance: number;
+  /** True when that chance is above zero but below one percent (a single missing Epic, say): say so, never "0%". */
+  newChanceUnderOne: boolean;
   /** Slots with no model of this tier yet (the Basic collection of this tier). */
   basicMissing: readonly ArchiveSlot[];
 }>;
@@ -26,6 +28,10 @@ const GRADE_ODDS = (tier: ArchiveTier) => tier < 3
 /** Exact enumeration of the Sport case first draw (grade x slot) under the published odds and duplicate protection.
  * The Tier 1 wardrobe pacing can only raise the chance, so the result is a lower bound. */
 export function newItemChance(p: ArchiveProgress, tier: ArchiveTier): number {
+  return Math.floor(newItemChanceExact(p, tier));
+}
+
+function newItemChanceExact(p: ArchiveProgress, tier: ArchiveTier): number {
   const owned = new Set(p.owned);
   const missingSlot = ARCHIVE_SLOTS.some(slot => !p.owned.some(id => id.split(':')[1] === slot));
   const unownedOrdinary = ARCHIVE_MODELS.some(m => m.tier === tier && m.grade !== 'legendary' && !owned.has(m.id));
@@ -42,7 +48,7 @@ export function newItemChance(p: ArchiveProgress, tier: ArchiveTier): number {
     if (grade === 'legendary') continue;
     if (missingSlot || ((p.dry[tier] ?? 0) >= 2 && unownedOrdinary)) chance += weight;
   }
-  return Math.floor(chance);
+  return chance;
 }
 
 export function collectionPlan(state: DeltaState): readonly TierPlan[] {
@@ -55,6 +61,7 @@ export function collectionPlan(state: DeltaState): readonly TierPlan[] {
       tier, price: archivePrice(tier, { kind: 'sport' }),
       owned: models.filter(m => p.owned.includes(m.id)).length, total: models.length,
       newChance: newItemChance(p, tier),
+      newChanceUnderOne: newItemChance(p, tier) === 0 && newItemChanceExact(p, tier) > 0,
       basicMissing: ARCHIVE_SLOTS.filter(slot => !p.owned.some(id => id.startsWith(`${tier}:${slot}:`))),
     };
   });
