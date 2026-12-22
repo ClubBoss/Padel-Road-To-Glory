@@ -1,5 +1,5 @@
 import { expect,it } from 'vitest';
-import { creditSet,availableSp,permanentRank } from '../../lib/legacies/progression';
+import { creditSet,availableSp,permanentRank,allocate,learnTechniqueV1,toggleTechniqueV1,techniqueEquippedV1,type Axis } from '../../lib/legacies/progression';
 import { ARCHIVE_SLOTS,archiveModel,archivePurchaseAllowed,buyArchiveCase,equipArchiveModel } from '../bplus/archive';
 import { describeAlphaRarityOutfits } from '../bplus/alphaOutfits';
 import { masteryCopies,masteryLevel,masteryLoadoutBonus } from '../bplus/equipmentMastery';
@@ -13,7 +13,8 @@ import { MemoryAuthority } from './authority';
 import { CandidateCareer,type CandidateAction } from './candidateCareer';
 import { CANDIDATE_SLOT,encodeCandidate } from './candidateSave';
 import { outfitStyleLiveBonus,preparedLiveSetup } from './deltaAdapter';
-import { sportingWarmup,sportingWarmupPoint,sportingWarmupSummary,sportingTechniqueDrills } from '../livePractice/sportingWarmup';
+import { sportingWarmup,sportingWarmupPoint,sportingWarmupSummary,sportingTechniqueDrills,ordinaryTechniqueContext } from '../livePractice/sportingWarmup';
+import { TECHNIQUE_ADMITTED_IDS_V1,TECHNIQUE_REQUIREMENTS_V1 } from '../athleteMastery9/techniqueRegistryV1';
 import { partnerWarmupServe } from '../livePractice/partnerWarmup';
 import { replayPoint, PracticePoint, RACKET_D23_STAMINA_TECHNIQUES } from '../livePractice/simulation';
 import { LiveMatchRecorder,verifyLiveRecord } from './record';
@@ -221,6 +222,44 @@ it.each([false,true])('plays and reloads one earned merged-outfit + developed te
         expect(point.builds).toEqual(warmup!.builds);
         expect(cover.builds).toEqual(point.builds);
         expect(()=>sportingWarmupPoint(focused,'volley')).toThrow('requires a legal served point');
+        // Same legitimately progressed signed career and earned point budget.
+        // Branch the disposable build through real allocate/learn/equip rules,
+        // never change the saved setup or fish for a different seed.
+        const contexts=new Set<string>(),observed:ReturnType<typeof sportingWarmupSummary>[]=[];
+        for(const id of TECHNIQUE_ADMITTED_IDS_V1) {
+          let candidate=original.save.rpg!;
+          if(id!=='soft_angle') candidate=toggleTechniqueV1(candidate,'soft_angle');
+          for(const [axis,min] of Object.entries(TECHNIQUE_REQUIREMENTS_V1[id]) as [Axis,number][])
+            while(permanentRank(candidate,axis)<min && availableSp(candidate)>0)candidate=allocate(candidate,axis);
+          if(!techniqueEquippedV1(candidate,id))candidate=toggleTechniqueV1(learnTechniqueV1(candidate,id),id);
+          expect(techniqueEquippedV1(candidate,id)).toBe(true);
+          const target={rivalName:rival,ordinaryName:rival,champion:false,live:current.cleared!==4,
+            ...(current.cleared===4?{postCrownOrdinaryLive:true as const}:{})};
+          const own=sportingWarmup(current,candidate,target,'balanced','left','ordinary')!;
+          const drill=sportingTechniqueDrills(own).find(d=>d.id===id)!;
+          const context=ordinaryTechniqueContext(drill.loaded)!;
+          const trial=sportingWarmupPoint(drill.loaded,drill.feed);
+          expect(trial.serve).toEqual(partnerWarmupServe(context.role,'left',context));
+          expect(trial.racketVersion).toBe(RACKET_D23_STAMINA_TECHNIQUES);
+          expect(trial.scenario).toBe('serve');
+          expect(trial.builds).toEqual(own.builds);
+          expect(trial.opponentPolicyV1).toEqual(point.opponentPolicyV1);
+          contexts.add(JSON.stringify(trial.serve));
+          while(!trial.result&&trial.tick<2400)trial.step(null);
+          expect(trial.result).toBeDefined();
+          expect(trial.events.find(e=>e.kind==='serve')).toMatchObject({actor:context.server,attempt:context.attempt});
+          expect(replayPoint(trial.replayData()).events).toEqual(trial.events);
+          const read=sportingWarmupSummary(trial.events);
+          expect(read.techniques.every(used=>used===id)).toBe(true);
+          observed.push(read);
+
+          expect(()=>new LiveMatchRecorder(own.setup,CONVERGENCE_SCALE).complete(trial)).toThrow('point was not created');
+        }
+        expect(contexts.size).toBe(TECHNIQUE_ADMITTED_IDS_V1.length);
+        expect(observed.map(r=>r.firstReturner)).toEqual(['alex','alex','mateo','mateo','alex']);
+        expect(observed.filter(r=>r.contacts>0)).toHaveLength(4);
+        expect(observed.some(r=>r.techniques.length===0)).toBe(true);
+        expect((await g.open()).row.payload).toBe(original.row.payload);
         while(!point.result && point.tick<2400)point.step(null);
         expect(point.result).toBeDefined();
         expect(point.events.some(e=>e.kind==='stroke'&&e.actor==='alex'&&e.incoming>0)).toBe(true);

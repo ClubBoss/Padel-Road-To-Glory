@@ -11,7 +11,7 @@ import { CONVERGENCE_SCALE, executionForSetup, setupBuilds, validStaminaCareerSe
 import { PracticePoint, RACKET_D23_STAMINA_A633_TECHNIQUES, RACKET_D23_STAMINA_TECHNIQUES, type PracticeEvent, type Scenario } from './simulation';
 import { techniqueAdmittedV1, type TechniqueIdV1 } from '../athleteMastery9/techniqueRegistryV1';
 import { fullStamina } from './unifiedStamina';
-import { partnerWarmupReturn, partnerWarmupServe } from './partnerWarmup';
+import { partnerWarmupReturn, partnerWarmupServe,type PartnerServeContext,type PartnerWarmupRole } from './partnerWarmup';
 
 export type SportingWarmupFeed = Scenario | 'chase' | 'volley';
 
@@ -20,11 +20,30 @@ export type SportingWarmupFeed = Scenario | 'chase' | 'volley';
 const techniqueFeeds: Partial<Record<TechniqueIdV1,SportingWarmupFeed>>={
   flat_drive:'chase',glass_counter:'glass',overhead_finish:'coverage',net_rush:'volley',soft_angle:'volley',
 };
+/** Ordinary learning uses actual first/second serve and pair positions, not synthetic
+ * feeds or forced activation. Keep the known Soft Angle return as its baseline.
+ * Cover exercises place Alex in the complementary net position while the partner receives. */
+const techniqueServeContexts:Partial<Record<TechniqueIdV1,PartnerServeContext&{role:PartnerWarmupRole}>>={
+  flat_drive:{server:'mia',attempt:2,role:'return'},
+  glass_counter:{server:'leo',attempt:1,role:'return'},
+  overhead_finish:{server:'leo',attempt:1,role:'cover'},
+  net_rush:{server:'mia',attempt:2,role:'cover'},
+  soft_angle:{server:'mia',attempt:1,role:'return'},
+};
+export function ordinaryTechniqueContext(load:LoadedSetup){
+  const context=load.sportingWarmupServeContext;
+  if(load.setup.a633CareerV1===1||!context||!load.sportingWarmupRole)return;
+  return {...context,role:load.sportingWarmupRole,
+    serverName:load.setup.rivalName.split(' & ')[context.server==='mia'?0:1] || load.setup.rivalName};
+}
 export function sportingTechniqueDrills(load:LoadedSetup) {
   if(!load.sportingWarmup)return [];
   return (load.setup.techniqueLoadoutV1?.active??[]).flatMap(({id,tier})=> {
-    const feed=load.setup.a633CareerV1===1 ? techniqueFeeds[id] : 'reach' as const;
-    return techniqueAdmittedV1(id)&&feed?[{id,tier,feed,loaded:{...load,sportingWarmupInitialFeed:feed,sportingWarmupFocus:id,...(load.setup.a633CareerV1===1?{}:{sportingWarmupRole:'return' as const})}}]:[];
+    const a633=load.setup.a633CareerV1===1;
+    const context=techniqueServeContexts[id];
+    const feed=a633 ? techniqueFeeds[id] : 'reach' as const;
+    return techniqueAdmittedV1(id)&&feed&&(a633||context)?[{id,tier,feed,loaded:{...load,sportingWarmupInitialFeed:feed,sportingWarmupFocus:id,
+      ...(!a633&&context?{sportingWarmupRole:context.role,sportingWarmupServeContext:{server:context.server,attempt:context.attempt}}:{})}}]:[];
   });
 }
 
@@ -65,7 +84,7 @@ export function sportingWarmupPoint(load:LoadedSetup,choice:SportingWarmupFeed='
   if(execution===RACKET_D23_STAMINA_TECHNIQUES && choice!=='reach')
     throw new Error('Ordinary technique rehearsal requires a legal served point');
   const feed=choice==='glass'?'glass':choice==='coverage'?'prep_attack':choice==='chase'?'reach':choice==='volley'?'prep_volley':'serve';
-  return new PracticePoint(feed,16,load.setup.styles,load.builds,'near',feed==='serve'?partnerWarmupServe(load.sportingWarmupRole ?? 'return',load.setup.courtSideV1):undefined,
+  return new PracticePoint(feed,16,load.setup.styles,load.builds,'near',feed==='serve'?partnerWarmupServe(load.sportingWarmupRole ?? 'return',load.setup.courtSideV1,execution===RACKET_D23_STAMINA_TECHNIQUES?load.sportingWarmupServeContext:undefined):undefined,
     execution,undefined,load.setup.opponentPolicyV1,fullStamina());
 }
 

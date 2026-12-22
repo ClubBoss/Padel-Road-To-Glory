@@ -45,10 +45,12 @@ export function partnerWarmup(state: DeltaState, rpg: RpgState, rival: string, s
       mateo:physicalBuildV1(growth.effectiveAxes,growth.chemistry)}};
 }
 
-export function partnerWarmupServe(role: PartnerWarmupRole, side?: CourtSide): ServeSpec {
+export type PartnerServeContext = Readonly<Pick<ServeSpec,'attempt'> & {server:'mia'|'leo'}>;
+
+export function partnerWarmupServe(role: PartnerWarmupRole, side?: CourtSide, context?:PartnerServeContext): ServeSpec {
   // Fixed practice server; existing diagonal service boxes put the other
   // near-side athlete in the complementary cover position, not the same drill.
-  return {server:'mia',attempt:1,deuce:(role === 'return') !== (side === 'right')};
+  return {server:context?.server??'mia',attempt:context?.attempt??1,deuce:(role === 'return') !== (side === 'right')};
 }
 
 export function partnerWarmupReturn(events: readonly PracticeEvent[]) {

@@ -10,7 +10,7 @@ import { ordinaryNetRushWarmup } from '../livePractice/netRushWarmup';
 import { AthleteKitAccent } from './AthleteKitAccent';
 import type { AthleteKitColor } from './athleteDisplayName';
 import { partnerWarmup, partnerWarmupEnabled, partnerWarmupName, type PartnerWarmupRole } from '../livePractice/partnerWarmup';
-import { sportingWarmup, sportingTechniqueDrills } from '../livePractice/sportingWarmup';
+import { sportingWarmup, sportingTechniqueDrills, ordinaryTechniqueContext } from '../livePractice/sportingWarmup';
 import { unifiedAlphaEnabled, UNIFIED_A633_FLAG } from '../athleteMastery9/techniqueMasteryFlag';
 import { ordinaryTechniqueName, ordinaryTechniqueDescription } from '../talentV03/ordinaryTechniqueCopy';
 import { OwnWarmupDialog } from './OwnWarmupDialog';
@@ -934,17 +934,26 @@ export function WaveX2Matchday({
             'Тренировочная подача по правилам с вашей экипировкой, навыками и парой. Примите мяч или страхуйте напарника; приёмы применяются по ситуации. Без наград и изменений карьеры.') : t('Return of serve, back glass and high ball with your worn gear, earned skills and current plan. Try Manual preparation or let Auto show your equipped techniques. No rewards or changes to your career.',
             'Приём подачи, отскок от стекла и высокий мяч с вашей экипировкой, навыками и планом. Попробуйте ручную подготовку или Авто с оснащёнными приёмами. Без наград и изменений карьеры.')}</p>
           {techniqueDrills.length>0 && <div className="matchday-pair-warmup" data-testid="wx-equipped-technique-drills">
-            <small>{ordinarySporting ? t('Focus on an equipped technique during the same legal rally. Auto chooses; Manual aim still takes priority.',
-              'Сосредоточьтесь на оснащённом приёме в обычном розыгрыше. Авто выбирает удар; ручной прицел имеет приоритет.') : t('Try an equipped technique in its usual situation. Auto chooses; your Manual aim still takes priority.',
+            <small>{ordinarySporting ? t('Focus on an equipped technique with a legal first or second serve and a receiving or cover position. Auto chooses; Manual aim still takes priority.',
+              'Отработайте оснащённый приём после первой или второй подачи, на приёме или страховке. Авто выбирает удар; ручной прицел имеет приоритет.') : t('Try an equipped technique in its usual situation. Auto chooses; your Manual aim still takes priority.',
               'Попробуйте оснащённый приём в подходящей ситуации. Авто выбирает удар; ручной прицел имеет приоритет.')}</small>
             {techniqueDrills.map(drill=><button key={drill.id} type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}}
               data-testid={'wx-practice-technique-'+drill.id}
               onClick={event=>{warmupOpener.current=event.currentTarget;setWarmupSession(drill.key);}}>
               {ordinarySporting?t('Focus on','Отработать'):t('Try','Попробовать')} {ordinaryTechniqueName(drill.id,ru)}
+              {ordinaryTechniqueContext(drill.loaded) && <small>{' · '}{ordinaryTechniqueContext(drill.loaded)!.attempt===1?t('first serve','первая подача'):t('second serve','вторая подача')}{' · '}
+                {ordinaryTechniqueContext(drill.loaded)!.role==='return'?t('receive','приём'):t('cover','страховка')}</small>}
             </button>)}
           </div>}
           {focusedDrill && <OwnWarmupDialog loaded={focusedDrill.loaded} locale={lang} close={closeWarmup}
-            notice={ordinaryTechniqueDescription(focusedDrill.id,ru).contact+' · '+t('No rewards.','Без наград.')}/>}
+            notice={(() => {
+              const context=ordinaryTechniqueContext(focusedDrill.loaded);
+              const briefing=context ? t(
+                `${context.serverName} serves ${context.attempt===1?'first':'second'} · ${context.role==='return'?'you receive':'your partner receives; cover the open court'}. The target shot may not occur in this rally.`,
+                `${context.serverName} · ${context.attempt===1?'первая':'вторая'} подача · ${context.role==='return'?'вы принимаете':'напарник принимает; страхуйте свободный корт'}. Целевой удар может не возникнуть в этом розыгрыше.`
+              )+' ' : '';
+              return briefing+ordinaryTechniqueDescription(focusedDrill.id,ru).contact+' · '+t('No rewards.','Без наград.');
+            })()}/>}
           {sportingCoverKey && warmupSession===sportingCoverKey && <OwnWarmupDialog loaded={{...sporting,sportingWarmupRole:'cover'}} locale={lang} close={closeWarmup}
             notice={t('Partner receives the legal serve. Cover the open space; no career credit or rewards.',
               'Напарник принимает подачу. Страхуйте свободную зону; без очков карьеры и наград.')}/>}

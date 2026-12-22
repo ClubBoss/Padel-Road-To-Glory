@@ -6,7 +6,7 @@ import type { MatchPlan } from '../../core/match/rallyTrace';
 import { careerVariant } from '../v8c/variant';
 import { mapNativeArchiveToEquipmentLoadout, type EquipmentLoadout } from '../integratedMatch/contract';
 import type { Builds } from './simulation';
-import type { PartnerWarmupRole } from './partnerWarmup';
+import type { PartnerWarmupRole,PartnerServeContext } from './partnerWarmup';
 import type { TechniqueIdV1 } from '../athleteMastery9/techniqueRegistryV1';
 import type { SportingWarmupFeed } from './sportingWarmup';
 
@@ -16,7 +16,7 @@ const ARCHIVE_KEYS = ['padel_road_to_glory_experiment_bplus_sport_career_consoli
 export const STAGE_IDS = ['early', 'intermediate', 'advanced'] as const;
 export type StageId = typeof STAGE_IDS[number];
 
-export interface LoadedSetup { setup: SportingSetup; builds: Builds; source: 'career' | StageId; sportingWarmup?: true; sportingWarmupInitialFeed?: SportingWarmupFeed; sportingWarmupFocus?: TechniqueIdV1; sportingWarmupRole?: PartnerWarmupRole; equipment?: EquipmentLoadout }
+export interface LoadedSetup { setup: SportingSetup; builds: Builds; source: 'career' | StageId; sportingWarmup?: true; sportingWarmupInitialFeed?: SportingWarmupFeed; sportingWarmupFocus?: TechniqueIdV1; sportingWarmupRole?: PartnerWarmupRole; sportingWarmupServeContext?: PartnerServeContext; equipment?: EquipmentLoadout }
 
 /** Frozen representative setups generated from real B+ careers (see scripts/sporting-setup.ts). */
 export function stageSetup(stage: StageId): LoadedSetup {
