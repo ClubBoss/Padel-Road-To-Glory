@@ -1,3 +1,4 @@
+import {primeQuickForm} from '../longTerm/primeQuick';
 import { debitCash } from '../../core/economy/ledger';
 import {rebuildRanks,rebuildReviewKey,respecRanks} from '../../lib/legacies/specializationRebuild';
 import type {AxisRanks} from '../../lib/legacies/progression';
@@ -29,7 +30,7 @@ import { createArchiveCareer } from '../v10g/sportFirst';
 import { startHomeProgram } from '../v10c/development';
 import { reconcileWorldJournal } from '../longTerm/worldLedger';
 import { advanceDelta, type DeltaAdvanceOptions, DELTA_PLANS, lockDeltaTactic, postCrownOrdinaryLivePair, prepareDeltaMatch, settleDeltaMatch, startDeltaTour, cancelDeltaTour, type DeltaState, type DeltaTourFormat } from '../w19/deltaEngine';
-import { deserializeDelta } from '../w19/deltaStorage';
+import { deserializeDelta,serializeDelta } from '../w19/deltaStorage';
 import { applyCandidateLive, candidateTrialPartner, CANDIDATE_SLOT, decodeCandidate, encodeCandidate, hasRawOpponentPolicy, hasRawOpponentDraft, hasRawHeroDraft, hasRawHeroMastery, hasRawRacketChoice, hasRawStaminaCareer, hasRawCrownMastery, hasRawElementTraining, hasRawEquipmentMastery, hasRawFlatDrivePilot, hasRawTechniqueMastery, hasRawAthleteDevelopment, rawBindsAthleteDevelopment, hasRawEconomyPilot, rawBindsEconomyPilot, wrapCandidate } from './candidateSave';
 import type { CandidateSave } from './candidateSave';
 import type { CareerAuthority, CareerRow } from './authority';
@@ -205,7 +206,8 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
       if (action.postCrownLive && (!integratedRpg || !save.rpg || save.crownSeries?.active || save.interrupted ||
           action.args[0] !== false || action.args[2] !== undefined || action.args[3] ||
           !(revisit!==undefined?canPrepareClubRevisit(s,revisit,action.args[4]):postCrownOrdinaryLivePair(s, action.args[4])))) return null;
-      const prepared = prepareDeltaMatch(s, action.args[0],action.args[1],action.args[2],action.args[3],action.args[4],revisit);
+      const quickPrime=save.visionLongTermV1===3&&save.rpg&&!action.postCrownLive&&action.courtSideV1===undefined&&!action.args[0]&&!action.args[2]&&!action.args[3]&&revisit===undefined&&!save.crownSeries?.active&&postCrownOrdinaryLivePair(s,action.args[4])?primeQuickForm(save.rpg,s.athlete.axes):undefined;
+      const prepared = prepareDeltaMatch(s, action.args[0],action.args[1],action.args[2],action.args[3],action.args[4],revisit,quickPrime&&Object.values(quickPrime).some(x=>x>0)?quickPrime:undefined);
       if (prepared === s) return null;
       const locked = lockDeltaTactic(prepared, action.args[1]);
       const side = action.courtSideV1;
@@ -320,7 +322,7 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
       return s.draft ? { ...save, delta: { ...s, draft: null }, reservation: null, interrupted: null } : null;
   }
   if (delta === s) return null;
-  if (delta.matchSeq !== s.matchSeq) return { ...save, delta, ...(crownSeries !== save.crownSeries ? {crownSeries} : {}), ...(save.rpg ? { rpg: creditSet(save.rpg, {id: 'quick:' + delta.matchSeq, won: delta.wins > s.wins}) } : {}), interrupted: null, reservation: null, result: { source: 'canonical' } };
+  if (delta.matchSeq !== s.matchSeq) return { ...save, delta, ...(crownSeries !== save.crownSeries ? {crownSeries} : {}), ...(save.rpg ? { rpg: creditSet(save.rpg, {id: 'quick:' + delta.matchSeq, won: delta.wins > s.wins}) } : {}), interrupted: null, reservation: null, result: { source: 'canonical',...(s.draft?.primeQuickV1&&save.rpg?{primeQuickPreparation:{delta:serializeDelta({...s,last:null}),rpg:save.rpg}}:{}) } };
   return { ...save, delta };
 }
 

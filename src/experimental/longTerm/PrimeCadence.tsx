@@ -15,7 +15,7 @@ export function PrimeCadence({ rpg, axes, effort, t, ru }: { rpg: RpgState; axes
     <meter min={0} max={next.need} value={next.into} style={{ display: 'block', width: '100%' }} aria-label={t('XP toward next prime level', 'Опыт до следующего уровня Прайм')} />
     <small data-testid="prime-form">{mode==='3'?t('Prime physical form', 'Физическая форма Прайм'):t('Prime form', 'Форма Прайм')}: {PRIME_AXES.map(a => `${SHORT[a][ru ? 1 : 0]} +${(p.total[a]*scale).toFixed(2)}`).join(' · ')}
       {' · '}{t(`next level +${(p.nextGain*scale).toFixed(3)} ${SHORT[p.lead][0]}; each level adds less`, `след. уровень +${(p.nextGain*scale).toFixed(3)} ${SHORT[p.lead][1]}; каждый уровень даёт меньше`)}
-      {' · '}{active?t('earned XP form in ordinary Live; Endurance unchanged; no protected Quick bonus','форма за заработанный XP в обычном Live; выносливость без изменений; без бонуса в защищённом Quick'):t('follows your development points; simulated projection only; not yet on court', 'следует за вашими очками развития; только прогноз симуляции; на корте пока нет')}</small>
+      {' · '}{mode==='3'?t('earned XP form in ordinary Live and final-club Quick; classic uses its own strength scale; Endurance and protected formats unchanged','форма за заработанный XP в обычном Live и Quick финального клуба; классический режим использует свою шкалу; выносливость и защищённые форматы без изменений'):active?t('earned XP form in ordinary Live; Endurance unchanged; no protected Quick bonus','форма за заработанный XP в обычном Live; выносливость без изменений; без бонуса в защищённом Quick'):t('follows your development points; simulated projection only; not yet on court', 'следует за вашими очками развития; только прогноз симуляции; на корте пока нет')}</small>
   </div>;
 }
 

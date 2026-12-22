@@ -1,3 +1,4 @@
+import {validPrimeQuickForm,withPrimeQuick} from '../longTerm/primeQuick';
 import { kitBonus, type AthleteKit } from '../v10h/athleteKit';
 import { careerPartnerEligible, recordCareerWorld, usesTitleSeries, type CareerWorld } from '../v10d/career';
 import { advanceDevelopment, HOME_EQUIPMENT_COST, type Development, type EffortCurve } from '../v10c/development';
@@ -229,6 +230,8 @@ function creditDeltaDrill(s: DeltaState, axis: PrimaryAxisId): DeltaState {
 }
 export const PERK_NAMES = { power: 'Net Poach Timing', agility: 'Double-Glass Rescue', control: 'Precision Lob' } as const;
 export interface DeltaReceipt {
+  /** Frozen versioned classic Prime strength adjustment (ordinary final-club Quick only). */
+  primeQuickV1?:PrimaryAxes;
   match: PracticeMatch;
   rivalAxes: PrimaryAxes;
   athleteAxes: PrimaryAxes;
@@ -246,6 +249,7 @@ export interface DeltaReceipt {
   arenaObjectiveVersion?: DeltaArenaObjectiveVersion;
 }
 interface DeltaEncounter {
+  readonly primeQuickV1?:PrimaryAxes;
   readonly clubRevisitV1?:ClubRevisitV1;
   readonly premiumJourneyV1?:1|2|3;
   readonly primeSportV1?:1|2;
@@ -710,10 +714,10 @@ export function canPlayChampion(s: DeltaState): boolean {
   return s.localWins >= 2 || (s.sportResearch === 'durable-arena' && s.cleared === FRONTIERS.length);
 }
 /** Build a frozen, disposable match projection. No XP or cash is granted here. */
-function encounterSnapshot(s: DeltaState, champion: boolean, mode: DeltaModifierMode, opening: DeltaOpening, arenaEvent?: DeltaArenaEvent, elite = false, ordinaryName?: string, revisitClub?:number) {
+function encounterSnapshot(s: DeltaState, champion: boolean, mode: DeltaModifierMode, opening: DeltaOpening, arenaEvent?: DeltaArenaEvent, elite = false, ordinaryName?: string, revisitClub?:number,primeQuickV1?:PrimaryAxes) {
   const f = deltaFrontier(s);
   const rival = deltaRival(s, champion, opening, arenaEvent, elite, ordinaryName,revisitClub);
-  const axes = effectiveAxes(s, mode);
+  const axes = withPrimeQuick(effectiveAxes(s, mode),primeQuickV1);
   const perk = s.equipped ? DELTA_PERKS[s.equipped] : undefined;
   const baselineMastery = { ...s.athlete.perkMastery };
   // The background technique remains available at its original rank when no
@@ -728,7 +732,7 @@ function encounterSnapshot(s: DeltaState, champion: boolean, mode: DeltaModifier
     loadout: perk ? { ...s.athlete.loadout, equippedPerkIds: [perk] } : s.rpg?{...s.athlete.loadout,equippedPerkIds:[]}:s.athlete.loadout,
     perkMastery: perk ? { ...s.athlete.perkMastery, [perk]: deltaTechniqueRank(s, s.equipped!) } : baselineMastery };
   const encounter: DeltaEncounter = {
-    seq: s.matchSeq + 1, frontierIndex: f.index, champion,
+    seq: s.matchSeq + 1, frontierIndex: f.index, champion,...(primeQuickV1?{primeQuickV1}:{}),
     ...(revisitClub===undefined?{}:{clubRevisitV1:{version:1 as const,club:revisitClub}}),
     ...(s.equipment ? { equipmentFrame: s.equipment.equipped } : {}),
     ...(s.athleteKit?{kitLoadout:{...s.athleteKit.active}}:{}),
@@ -798,7 +802,7 @@ function settleEncounter(s: DeltaState, e: DeltaEncounter, score: SportingScore,
   const titleWon = e.champion && won && (!world || s.cleared === FRONTIERS.length || advanced);
   const mastered = Boolean(match && e.arenaEvent && s.arenaMedals?.includes(e.arenaEvent) && !s.arenaMastery?.includes(e.arenaEvent) && deltaCupObjective(e.arenaEvent, match, e.arenaObjectiveVersion ?? 1).achieved);
   const equipmentFrame = e.equipmentFrame ?? s.equipment?.equipped;
-  const receipt: Omit<DeltaReceipt, 'match'> = { rivalAxes: e.rivalAxes, athleteAxes: e.athleteAxes, champion: e.champion, cashCents, xp, advanced,
+  const receipt: Omit<DeltaReceipt, 'match'> = { ...(e.primeQuickV1?{primeQuickV1:e.primeQuickV1}:{}),rivalAxes: e.rivalAxes, athleteAxes: e.athleteAxes, champion: e.champion, cashCents, xp, advanced,
     ...(equipmentFrame ? { equipmentFrame } : {}), ...(e.kitLoadout ? { kitLoadout: e.kitLoadout } : {}),
     ...(e.arenaEvent ? { arenaEvent: e.arenaEvent, ...(e.arenaObjectiveVersion !== undefined ? { arenaObjectiveVersion: e.arenaObjectiveVersion } : {}) } : {}),
     ...(mastered ? { arenaMastered: true } : {}), ...(e.arenaElite ? { arenaElite: true } : {}) };
@@ -828,13 +832,14 @@ function settleEncounter(s: DeltaState, e: DeltaEncounter, score: SportingScore,
   return attachEquipmentReward(s, settled);
 }
 /** The owner opens a deliberate set; the three canonical continuations share a frozen opening. */
-export function prepareDeltaMatch(s: DeltaState, champion: boolean, plan: MatchPlan, arenaEvent?: DeltaArenaEvent, elite = false, ordinaryName?: string,revisitClub?:number): DeltaState {
+export function prepareDeltaMatch(s: DeltaState, champion: boolean, plan: MatchPlan, arenaEvent?: DeltaArenaEvent, elite = false, ordinaryName?: string,revisitClub?:number,primeQuickV1?:PrimaryAxes): DeltaState {
+  if(primeQuickV1&&(!validPrimeQuickForm(primeQuickV1)||champion||arenaEvent||elite||revisitClub!==undefined||!postCrownOrdinaryLivePair(s,ordinaryName)))return s;
   if(revisitClub!==undefined&&(champion||arenaEvent||elite||!canPrepareClubRevisit(s,revisitClub,ordinaryName)))return s;
   if (revisitClub===undefined&&ordinaryName!==undefined&&(champion||!s.world?.functional||!deltaFrontier(s).ordinaryRivals.some(r=>r.name===ordinaryName)))return s;
   if (s.draft || (champion && !canPlayChampion(s)) ||
       (arenaEvent !== undefined && (!champion || s.cleared !== FRONTIERS.length || !DELTA_ARENA_EVENTS.includes(arenaEvent))) ||
       (elite && (!arenaEvent || !s.tour?.active?.elite || !deltaEliteUnlocked(s)))) return s;
-  const { athlete, rival, encounter, seed } = encounterSnapshot(s, champion, 'additive', 'club', arenaEvent, elite, ordinaryName,revisitClub);
+  const { athlete, rival, encounter, seed } = encounterSnapshot(s, champion, 'additive', 'club', arenaEvent, elite, ordinaryName,revisitClub,primeQuickV1);
   const choices = {
     balanced: simulatePracticeMatch(athlete, seed, rival, plan, 'balanced', true, s.development && s.equipped ? {perkId:DELTA_PERKS[s.equipped],baseAxis:s.athlete.axes[s.equipped]} : undefined, Boolean(s.world && (!s.world.integrated || s.world.finishImportedSeries)), s.sportingEngine,undefined,rpgMatchInput(s)),
     net_pressure: simulatePracticeMatch(athlete, seed, rival, plan, 'net_pressure', true, s.development && s.equipped ? {perkId:DELTA_PERKS[s.equipped],baseAxis:s.athlete.axes[s.equipped]} : undefined, Boolean(s.world && (!s.world.integrated || s.world.finishImportedSeries)), s.sportingEngine,undefined,rpgMatchInput(s)),

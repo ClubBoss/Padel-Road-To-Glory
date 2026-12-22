@@ -1,3 +1,4 @@
+import {primeQuickForm} from '../longTerm/primeQuick';
 import { TECHNIQUE_PROFILE_V1, TECHNIQUE_ACTIVE_CAP_V1, techniqueAdmittedV1, type TechniqueIdV1 } from '../athleteMastery9/techniqueRegistryV1';
 import { techniqueAccessV1, techniqueEquippedCountV1, techniqueProfileSignedOrdinary } from '../../lib/legacies/progression';
 import { canTrainElementAtCap, elementSessionAxis, bindsAthleteDevelopment, developmentBlock, validDevelopmentHistory } from '../../lib/legacies/progression';
@@ -22,7 +23,7 @@ import { pilotRewardForSet } from '../economyPilot/rewards';
 import { archiveTier } from '../bplus/archive';
 import { computeChecksum } from '../../adapters/storage/saveStorage';
 import { deserializeLiveCandidateDelta, deserializeDeltaWithExternalResult, serializeDelta } from '../w19/deltaStorage';
-import type { DeltaState } from '../w19/deltaEngine';
+import {settleDeltaMatch,postCrownOrdinaryLivePair,type DeltaState} from '../w19/deltaEngine';
 import { preparedLiveSetup, settleWithLiveOutcome } from './deltaAdapter';
 import { setupDigestOf, verifyLiveRecord, type LiveMatchRecord, type LiveOutcome, type RecorderCheckpoint } from './record';
 import { digestOf } from './digest';
@@ -46,7 +47,7 @@ interface Receipt {
   execution?: string;
 }
 type SavedResult =
-  | { source: 'canonical' }
+  | { source: 'canonical'; primeQuickPreparation?:{delta:string;rpg:RpgState} }
   | { source: 'live'; record: LiveMatchRecord; preparation: string; preparationRpg?: RpgState; receipt: Receipt };
 type SavedLiveResult = Extract<SavedResult, { source: 'live' }>;
 
@@ -558,6 +559,7 @@ export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCr
         delta.athlete.economy.ledgerVersion !== 2 || delta.matchSeq < choice.seq ||
         (choice.version === 2 && delta.matchSeq === choice.seq &&
           (result?.source !== 'live' || result.record.setup.heroMasteryV1 !== INTEGRATED_RPG_V5)))) return null;
+    if(delta.draft?.primeQuickV1&&(allowVisionLongTerm!==3||!save.rpg||!postCrownOrdinaryLivePair(delta,delta.draft.rivalName)||!Object.values(delta.draft.primeQuickV1).some(x=>x>0)||digestOf(delta.draft.primeQuickV1)!==digestOf(primeQuickForm(save.rpg,delta.athlete.axes))))return null;
     if(delta.draft?.primeSportV1!==(delta.draft?.premiumJourneyV1===3?(allowVisionLongTerm===3?2:allowVisionLongTerm===2?1:undefined):undefined))return null;
     if ((hasHeroMasteryMark(delta.draft) || hasOpponentPolicyMark(delta.draft)) &&
         (!preparedLiveSetup(delta,save.rpg) || save.crownSeries?.active)) return null;
@@ -568,6 +570,16 @@ export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCr
       if (delta.matchSeq !== 0 || delta.last !== null) return null;
     } else if (result.source === 'canonical') {
       if (!delta.last) return null;
+      const preparation=result.primeQuickPreparation;
+      if(Boolean(preparation)!==Boolean(delta.last.primeQuickV1))return null;
+      if(preparation){
+        if(allowVisionLongTerm!==3||!save.rpg||!validRpg(preparation.rpg,true)||!validDevelopmentHistory(preparation.rpg,true,save.identity)||typeof preparation.delta!=='string')return null;
+        const before=deserializeDeltaWithExternalResult(preparation.delta,()=>true,true),draft=before?.draft;
+        if(!before||!draft?.primeQuickV1||!draft.selected||candidateIdentity(before)!==save.identity||!postCrownOrdinaryLivePair(before,draft.rivalName)||before.matchSeq!==delta.matchSeq-1||preparation.rpg.sets!==before.matchSeq||digestOf(draft.primeQuickV1)!==digestOf(primeQuickForm(preparation.rpg,before.athlete.axes)))return null;
+        const after=settleDeltaMatch(before,draft.selected);
+        const credited=creditSet(preparation.rpg,{id:'quick:'+after.matchSeq,won:after.wins>before.wins});
+        if(after.matchSeq!==delta.matchSeq||digestOf(after.last)!==digestOf(delta.last)||after.wins!==delta.wins||after.titles!==delta.titles||after.cleared!==delta.cleared||credited.xp!==save.rpg.xp||digestOf(credited.earnedSets)!==digestOf(save.rpg.earnedSets))return null;
+      }
     } else if (result.source !== 'live') return null;
 
     if (rawMastery !== undefined) {

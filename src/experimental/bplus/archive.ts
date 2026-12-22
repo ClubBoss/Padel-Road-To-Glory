@@ -1,3 +1,4 @@
+import {withPrimeQuick} from '../longTerm/primeQuick';
 import { appendPilotHistory, freshEconomyPilotHistory, pilotEarnedPP, readEconomyPilotCredits, type EconomyPilotHistory } from '../economyPilot/rewards';
 import { masteryChest, masteryChestCash, masteryCopies, type ChestReceipt } from './equipmentMastery';
 import { hasRacketChoiceV1, readRacketChoiceV1, type RacketChoiceV1 } from './racketChoiceV1';
@@ -518,7 +519,7 @@ export function validArchive(s: DeltaState): boolean {
     const bonus = archiveBonus(s.last.archiveLoadout!);
     const rpg = s.last.match.rpg;
     if (!rpg || (['power', 'agility', 'control'] as const).some(axis =>
-      s.last!.athleteAxes[axis] !== Math.round((rpg.competence[axis] + bonus[axis]) * 100) / 100)) return false;
+      s.last!.athleteAxes[axis] !== withPrimeQuick({power:Math.round((rpg.competence.power+bonus.power)*100)/100,agility:Math.round((rpg.competence.agility+bonus.agility)*100)/100,control:Math.round((rpg.competence.control+bonus.control)*100)/100},s.last!.primeQuickV1)[axis])) return false;
   }
   return true;
 }

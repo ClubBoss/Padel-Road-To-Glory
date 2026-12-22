@@ -1,3 +1,4 @@
+import {validPrimeQuickForm,withPrimeQuick} from '../longTerm/primeQuick';
 import { admittedClubOrdinaryPair, canPrepareClubRevisit, hasClubRevisitMark, hasPremiumJourneyMark, readClubRevisitMark, validClubRevisitAxes } from '../road8/clubRevisit';
 import { hasA633CareerMark } from '../livePractice/a633Career';
 import { hasStaminaCareerMark } from '../livePractice/unifiedStamina';
@@ -18,7 +19,7 @@ import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { computeChecksum, validateAthleteState } from '../../adapters/storage/saveStorage';
 import { ledgerCapFor, validIncRefundAuthority, validLegacyProvenance } from '../../core/economy/ledger';
 import { validRecordedMatch } from '../../core/match/recordedMatchValidation';
-import { DELTA_ARENA_EVENTS, deltaArenaRival, DELTA_AXES, DELTA_EDITIONS, DELTA_PERKS, DELTA_PLANS, DELTA_TIER_MAX, DELTA_REVIEW_BATCH, DELTA_TOUR_FORMATS, canPlayChampion, deltaChapterCount, deltaCupObjective, deltaEliteUnlocked, deltaFrontier, deltaRival, effectiveAxes, deltaTourFeatured, deltaTourUnlocked, isPostCrownOrdinaryLiveDraft, prepareDeltaMatch, gearCost, gearLimit, incomeCapacity, type DeltaState } from './deltaEngine';
+import { DELTA_ARENA_EVENTS, deltaArenaRival, DELTA_AXES, DELTA_EDITIONS, DELTA_PERKS, DELTA_PLANS, DELTA_TIER_MAX, DELTA_REVIEW_BATCH, DELTA_TOUR_FORMATS, canPlayChampion, deltaChapterCount, deltaCupObjective, deltaEliteUnlocked, deltaFrontier, deltaRival, effectiveAxes, deltaTourFeatured, deltaTourUnlocked, isPostCrownOrdinaryLiveDraft, postCrownOrdinaryLivePair, prepareDeltaMatch, gearCost, gearLimit, incomeCapacity, type DeltaState } from './deltaEngine';
 import { readTourJournal } from './tourJournal';
 export const DELTA_SAVE_KEY = 'padel_road_to_glory_experiment_delta_v1';
 export function serializeDelta(state: DeltaState): string {
@@ -164,6 +165,7 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
         !Array.isArray(s.athlete.economy.processedTxIds) || s.athlete.economy.processedTxIds.length > 200 ||
         (s.pending && s.pending.level % 10 !== 5)) return null;
     if (s.last) {
+      if(Object.hasOwn(s.last,'primeQuickV1')&&(!allowD23Live||!validPrimeQuickForm(s.last.primeQuickV1)||s.last.champion||s.last.arenaEvent||s.cleared!==FRONTIERS.length||!deltaFrontier(s).ordinaryRivals.some(r=>r.name===s.last!.match.opponentName)))return null;
       if (!validRecordedMatch(s.last.match) || s.matchSeq < 1 ||
           s.last.match.seed !== s.athlete.createdAtMs + ':delta:' + s.matchSeq ||
           ![s.last.cashCents, s.last.xp].every(n => Number.isSafeInteger(n) && n >= 0) ||
@@ -181,6 +183,7 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
     } else if (s.matchSeq !== 0 && !verifyExternalResult) return null;
     if (s.draft) {
       const d = s.draft;
+      if(Object.hasOwn(d,'primeQuickV1')&&(!allowD23Live||!validPrimeQuickForm(d.primeQuickV1)||!postCrownOrdinaryLivePair(s,d.rivalName)||d.champion||d.arenaEvent||d.arenaElite||hasClubRevisitMark(d)||hasHeroMasteryMark(d)||hasOpponentPolicyMark(d)||hasStaminaCareerMark(d)||Object.hasOwn(d,'primeSportV1')||d.courtSideV1!==undefined))return null;
       if(Object.hasOwn(d,'primeSportV1')&&((d.primeSportV1!==1&&d.primeSportV1!==2)||d.premiumJourneyV1!==3||d.a633CareerV1!==2||d.champion||d.arenaEvent))return null;
       if(hasPremiumJourneyMark(d)&&(s.archive?.economyPilotV1!==1||(d.premiumJourneyV1===3?Object.hasOwn(s.archive??{},"cashCommissionV1")||Object.hasOwn(s.archive??{},"duplicateFocusV1")||Object.hasOwn(s.archive??{},"equipmentJourneyV1"):s.archive?.cashCommissionV1!==1)||!(d.premiumJourneyV1===1&&hasClubRevisitMark(d)&&!hasA633CareerMark(d)||(d.premiumJourneyV1===2||d.premiumJourneyV1===3)&&d.a633CareerV1===2)))return null;
       if(hasClubRevisitMark(d)&&Boolean(s.archive?.economyPilotV1)!==hasPremiumJourneyMark(d))return null;
@@ -227,7 +230,7 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
     if (s.equipment !== undefined && !validEquipment(s)) return null;
     if(!validAthleteKit(s))return null;
     if(s.last&&!validKitSnapshot(s,s.last.kitLoadout,s.matchSeq,false))return null;
-    if(s.draft&&(!validKitSnapshot(s,s.draft.kitLoadout,s.matchSeq+1,true)||s.athleteKit&&DELTA_AXES.some(a=>s.draft!.athleteAxes[a]!==effectiveAxes(s)[a])))return null;
+    if(s.draft&&(!validKitSnapshot(s,s.draft.kitLoadout,s.matchSeq+1,true)||s.athleteKit&&DELTA_AXES.some(a=>s.draft!.athleteAxes[a]!==withPrimeQuick(effectiveAxes(s),s.draft!.primeQuickV1)[a])))return null;
     if (s.eliteCalibration !== undefined && (s.eliteCalibration !== 'sport-first-v1' || !s.world?.functional || s.equipment?.architecture?.kind !== 'fixed')) return null;
     if (s.sportResearch !== undefined && (s.sportResearch !== 'durable-arena' || !s.world?.functional)) return null;
     if(!validRpg(s))return null;
@@ -244,7 +247,7 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
     if(s.sportingEngine==='causal_v2'||s.sportingEngine==='causal_p0'||s.sportingEngine==='causal_v3'||s.sportingEngine==='causal_v4'){
       const records=[...(s.last?[{axes:s.last.athleteAxes,rivals:s.last.rivalAxes,matches:[s.last.match]}]:[]),...(s.draft?[{axes:s.draft.athleteAxes,rivals:s.draft.rivalAxes,matches:Object.values(s.draft.choices)}]:[])];
       if(records.some(r=>r.matches.some(m=>m.events.some(e=>{const f=e.causalExchange?.calibration?.input;return f&&DELTA_AXES.some(a=>f.hero[a]!==r.axes[a]||f.rival[a]!==r.rivals[a]);}))))return null;
-      if(s.draft){const d=s.draft;const regenerated=prepareDeltaMatch({...s,draft:null},d.champion,d.plan,d.arenaEvent,d.arenaElite===true,!d.champion?d.rivalName:undefined,d.clubRevisitV1?.club).draft;
+      if(s.draft){const d=s.draft;const regenerated=prepareDeltaMatch({...s,draft:null},d.champion,d.plan,d.arenaEvent,d.arenaElite===true,!d.champion?d.rivalName:undefined,d.clubRevisitV1?.club,d.primeQuickV1).draft;
         if(!regenerated||JSON.stringify(regenerated.choices)!==JSON.stringify(d.choices))return null;}
     }
     return verifyExternalResult && (s.last !== null || !verifyExternalResult(s)) ? null : s;
