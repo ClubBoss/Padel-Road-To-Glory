@@ -1,3 +1,7 @@
+import { firstEarnedHomeGear } from './firstEarnedHomeGear';
+import { archiveModelName } from '../bplus/ArchivePanels';
+import type { ModelId } from '../bplus/archive';
+import { CollectionItemArt } from './CollectionItemIdentity';
 import { road7ExperienceEnabled } from '../road7Experience/road7Flag';
 import { unifiedAlphaEnabled } from '../athleteMastery9/techniqueMasteryFlag';
 import { homeEvolution, HomeEvolutionDetails, homePlateFinish } from './HomeEvolution';
@@ -71,6 +75,7 @@ export function WaveX2Home({
   onOpenMatchday,
   onOpenActiveTour,
   onOpenWardrobe,
+  onReviewEarnedGear,
   onOpenTraining,
   earthRemainingMs,
   onOpenEarthTraining,
@@ -120,6 +125,7 @@ export function WaveX2Home({
   onOpenMatchday: (keyboard: boolean) => void;
   onOpenActiveTour?: (keyboard: boolean) => void;
   onOpenWardrobe: (keyboard: boolean) => void;
+  onReviewEarnedGear?: (id:ModelId,keyboard:boolean)=>void;
   onOpenTraining: () => void;
   earthRemainingMs?: number;
   onOpenEarthTraining?: (keyboard: boolean) => void;
@@ -170,6 +176,7 @@ export function WaveX2Home({
   const eventChoice = playtest && !state.draft && !next?.live;
   const draftOpen = Boolean(state.draft);
   const firstWinGoal = clubhouse && playtest && living && experience && !disabled && !busyPlay && firstWinCaseGoal(state, next);
+  const firstGear = clubhouse && playtest && living && experience && onReviewEarnedGear && !disabled && !busyPlay && firstEarnedHomeGear(state);
   const hideLineup = omitUncommittedLineup && busyPlay && !draftOpen;
   const activeTour = clubhouse && onOpenActiveTour && !draftOpen && !preparedDevelopment && !disabled && !busyPlay
     ? state.tour?.active : undefined;
@@ -410,6 +417,12 @@ export function WaveX2Home({
         </div>
 
         {actionBeforeLineup && actions}
+        {firstGear && onReviewEarnedGear && <button type="button" className="x2-btn is-quiet" style={{minHeight:44,whiteSpace:'normal',textAlign:'start'}}
+          data-testid="wx-home-earned-gear" data-model={firstGear} onClick={event=>onReviewEarnedGear(firstGear,event.detail===0)}>
+          <CollectionItemArt id={firstGear} compact />
+          <span><strong>{archiveModelName(t,firstGear,true)}</strong><br/>
+            <small>{t('First-win gear · review your empty slot','Награда за первую победу · экипировать пустой слот')}</small></span>
+        </button>}
         {actionBeforeLineup && !draftOpen && storyPin}
         {!worldFirst && gymAnchor}
         {playtest && (!experience || Boolean(drillLabel && !showTrainingMatch)) && <div className="x2-set-progress" data-testid="wx-set-progress">
