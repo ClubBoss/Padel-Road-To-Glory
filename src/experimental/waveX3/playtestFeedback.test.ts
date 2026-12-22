@@ -35,3 +35,43 @@ describe('decisive glass return in the existing point detail', () => {
       .toBe('First serve fault');
   });
 });
+
+describe('decisive ordinary Live rally feedback',()=>{
+  it('attributes a real smash or volley winner, not a previous contact, faulty shot, protected match or serve',async()=>{
+    const {decisiveRallyContact}=await import('./playtestFeedback');
+    const ctx={ordinary:true,execution:undefined,scale:'pair-relative' as const};
+    const smash={...stroke,action:'smash' as const,actor:'mateo' as const,offGlass:false};
+    const winner={...terminal,actor:'mateo' as const,action:'smash' as const};
+    const cue=decisiveRallyContact(result,winner,smash,ctx);
+    expect(cue).toEqual({kind:'smash'});
+    expect(pointFeedback(result,winner,undefined,{alex:'Alex',mateo:'Mateo'},'Mia & Leo',en,false,cue).detail).toBe('Mateo · Smash · second bounce');
+    expect(pointFeedback(result,winner,undefined,{alex:'Alex',mateo:'Mateo'},'Mia & Leo',ru,false,cue).detail).toBe('Mateo · Смэш · второй отскок');
+    const volley={...smash,action:'volley_fh' as const};
+    expect(decisiveRallyContact(result,{...winner,action:'volley_fh'},volley,ctx)).toEqual({kind:'volley'});
+    expect(decisiveRallyContact(result,winner,{...smash,actor:'alex'},ctx)).toBeUndefined();
+    expect(decisiveRallyContact(result,winner,{...smash,incoming:0},ctx)).toBeUndefined();
+    expect(decisiveRallyContact(result,{...winner,kind:'forced_error'},smash,ctx)).toBeUndefined();
+    expect(decisiveRallyContact({...result,reason:'net'},winner,smash,ctx)).toBeUndefined();
+    expect(decisiveRallyContact(result,winner,smash,{...ctx,ordinary:false})).toBeUndefined();
+  });
+});
+
+it('uses a learned decisive technique only from the exact frozen ordinary setup, not merely an available label',async()=>{
+  const {decisiveRallyContact}=await import('./playtestFeedback');
+  const {stageSetup}=await import('../livePractice/careerSetup');
+  const {INTEGRATED_RPG_V5}=await import('../livePractice/heroMasteryV1');
+  const {CONVERGENCE_SCALE}=await import('../livePractice/sportingSetup');
+  const {RACKET_D23_STAMINA_TECHNIQUES}=await import('../livePractice/simulation');
+  const setup={...stageSetup('early').setup,staminaCareerV1:1 as const,heroMasteryV1:INTEGRATED_RPG_V5,
+    opponentPolicyV1:{version:1 as const,far:['all_rounder','all_rounder'] as const},
+    progression:{endurance:0,angle:false},
+    techniqueLoadoutV1:{profile:'ordinary-techniques-v1' as const,active:[{id:'overhead_finish' as const,tier:1 as const}]}};
+  const ctx={ordinary:true,execution:RACKET_D23_STAMINA_TECHNIQUES,scale:CONVERGENCE_SCALE,setup};
+  const winner={...terminal,action:'smash' as const};
+  const hit={...stroke,action:'smash' as const,offGlass:false,technique:'overhead_finish' as const};
+  const cue=decisiveRallyContact(result,winner,hit,ctx);
+  expect(cue).toEqual({kind:'technique',id:'overhead_finish'});
+  expect(pointFeedback(result,winner,undefined,{alex:'Alex'},'Mia & Leo',en,false,cue).detail).toBe('Alex · Overhead Finish · second bounce');
+  expect(decisiveRallyContact(result,winner,hit,{...ctx,setup:{...setup,techniqueLoadoutV1:{...setup.techniqueLoadoutV1,active:[]}}})).toEqual({kind:'smash'});
+  expect(decisiveRallyContact(result,winner,{...hit,technique:'patient_bandeja'},ctx)).toEqual({kind:'smash'});
+});

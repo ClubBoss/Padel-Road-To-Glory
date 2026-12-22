@@ -76,7 +76,7 @@ import { PHYSICAL_COORDINATION_SCALE, executionForSetup, type ScaleId } from './
 import { LocomotionTracker, resolveAll } from './locomotion';
 import { practiceFrame, type BallGuide, type ContactEvent } from './practiceFrame';
 import { reachOf, HOLDOUT_SCENARIOS, type ActorId, type Direction, type PracticeEvent, type Terminal, PointClosure, PracticePoint, replayPoint, RACKET_D23_RPG_V5, isTechniqueCareer, RACKET_POWER_V1, RACKET_UNIFIED_STAMINA_V1, RACKET_UNIFIED_STAMINA_V2, RACKET_V1, RACKET_HELD_V1, RACKET_PREP_B, RACKET_PREP_C, RACKET_CAPABILITY_V1, RACKET_COORDINATION_V1, RACKET_A633_LAB_V2, RACKET_SOFT_ANGLE_A1, isPreparation, SCENARIOS, STEP, STYLES, BUILD_PRESETS, type Authority, type ScenarioId, type Style, type Styles } from './simulation';
-import { isDecisiveGlassReturn, pointFeedback } from '../waveX3/playtestFeedback';
+import { decisiveRallyContact, isDecisiveGlassReturn, pointFeedback, type DecisiveRallyContact } from '../waveX3/playtestFeedback';
 import type { Finish, PointResult } from './ball';
 import { ballOnsetContrastEnabled, continuousCourtPresentationEnabled, courtFeel, courtFeelEnabled, courtTone, wave1CourtReadabilityEnabled } from './courtFeel';
 import { baselineTone, courtImpact, FootstepTracker, placeCourtSound, racketHaptic, spatialCourtImpact } from './sportingFeedback';
@@ -187,6 +187,7 @@ interface PracticeHud {
   matchWinner?: 'near' | 'far';
   result?: PointResult;
   terminal?: Terminal;
+  decisiveContact?: DecisiveRallyContact;
   rehearsalContact?: RehearsalContact;
   rushPracticeApplied?: boolean;
   sportingPracticeSummary?: ReturnType<typeof sportingWarmupSummary>;
@@ -968,7 +969,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         const serveHandoff = clubhouseHud && spec && liveSet
           ? liveServeHandoff(liveSet.history.at(-1), spec, liveSet.winner) : undefined;
         // The first rendered score must use the same restored set as the points and server.
-        update({ ...INITIAL_HUD, cue: undefined, ...(reachPrepTest ? { reachPrep: undefined, reachHeld: false, reachAim: undefined, reachLevel: undefined, a633MoveSlowed: false, a633Cancelled:false, preparedOverhead: undefined, rehearsalAimRisk: undefined } : {}), result: undefined, matchWinner: undefined, phase: 'ready', scenario, changeover:undefined, changeoverPlan:recorder?.changeover?.plan, academyRun: opts.academyRun, academyResult: undefined, serveHandoff, gameBeat: undefined, rehearsalContact: undefined, sportingPracticeSummary:undefined, sportingPracticeRally:sportingPractice && loaded.current ? sportingWarmupRally(loaded.current,scenario,practiceOrdinal) : undefined, wornRacketResult: undefined, rushPracticeApplied: undefined, pairReply: undefined, practiceBuildResult: undefined,
+        update({ ...INITIAL_HUD, cue: undefined, ...(reachPrepTest ? { reachPrep: undefined, reachHeld: false, reachAim: undefined, reachLevel: undefined, a633MoveSlowed: false, a633Cancelled:false, preparedOverhead: undefined, rehearsalAimRisk: undefined } : {}), result: undefined, decisiveContact:undefined, matchWinner: undefined, phase: 'ready', scenario, changeover:undefined, changeoverPlan:recorder?.changeover?.plan, academyRun: opts.academyRun, academyResult: undefined, serveHandoff, gameBeat: undefined, rehearsalContact: undefined, sportingPracticeSummary:undefined, sportingPracticeRally:sportingPractice && loaded.current ? sportingWarmupRally(loaded.current,scenario,practiceOrdinal) : undefined, wornRacketResult: undefined, rushPracticeApplied: undefined, pairReply: undefined, practiceBuildResult: undefined,
           ...readyHudScore(display, same, set?.games),
           ...(set && liveSet ? { set, firstPoint: !liveSet.history.length, manualShot: false, aimLabel: undefined, ...(activeVenue ? { aimHolding: false } : {}) } : {}) });
       }
@@ -1214,6 +1215,12 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           const far = display.far + Number(!rehearsal && point.result.winner === 'far');
           const lastStroke = [...point.events].reverse().find(e => e.kind === 'stroke');
           const terminal = playtest ? point.events.find(event => event.kind === 'point')?.terminal : undefined;
+          const decisiveContact=decisiveRallyContact(point.result,terminal,lastStroke?.kind==='stroke'?lastStroke:undefined,{
+            ordinary:Boolean(courtVenue && disposable?.unified && disposable.onFinish && !disposable.kind &&
+              disposable.loaded.source==='career' && disposable.returnSurface!=='cup'),
+            execution:racketVersion,setup:disposable?.loaded.setup,
+            scale:disposable?.physicalScale??PHYSICAL_COORDINATION_SCALE,
+          });
           if (lastStroke?.kind === 'stroke' && point.result.reason === 'second_bounce') {
             if (clubhouseHud ? isDecisiveGlassReturn(point.result, terminal, lastStroke) : lastStroke.offGlass) update({ cue: 'recoveryWin', cueTier: 'exceptional' });
             else if (lastStroke.speed > 30) update({ cue: 'winner', cueTier: 'exceptional' });
@@ -1259,7 +1266,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             }
             const careerRisk = reachPrepCareer && playback.speed === 1 ? point.lastRehearsalAimRisk() : undefined;
             update({ phase: 'ended', authority: 'auto', result: point.result, shots: point.hits, near: liveSet.games.near, far: liveSet.games.far,
-              terminal, changeover:recorder && atOptionalBreak(allowChangeover,unifiedAgency,recorder.changeoverAvailable,willReviewPlanRef.current)
+              terminal, decisiveContact, changeover:recorder && atOptionalBreak(allowChangeover,unifiedAgency,recorder.changeoverAvailable,willReviewPlanRef.current)
                 ? {activeStyle:recorder.setup.styles.near, readout: gameOnePoints?.length ? summarizeLivePoints(gameOnePoints) : undefined} : undefined,
               ...(observed?.contacts ? {agencyAfter:observed} : {}),
               gameBeat: nextGameBeat,
@@ -1559,7 +1566,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   // A first fault ends a PracticePoint, not a scored LiveSet point. Use the
   // non-scoring result copy in both HUDs.
   const feedbackLine = (playtest || hud.set?.fault === 'fault') && hud.result ? pointFeedback(hud.result, hud.terminal, hud.set?.fault, exhibition?.names ?? {}, farName, translated,
-    clubhouseHud && hud.cue === 'recoveryWin') : undefined;
+    clubhouseHud && hud.cue === 'recoveryWin',hud.decisiveContact) : undefined;
   const outcomeSurface = pointOutcomeSurface({ clubhouse: clubhouseHud, canPause: Boolean(disposable?.onFinish),
     result: Boolean(hud.result), finishedSet: Boolean(hud.set?.winner), phase: hud.phase,
     menu: menuOpen, finishing: Boolean(finishing) });

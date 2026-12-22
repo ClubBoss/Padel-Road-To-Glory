@@ -1,3 +1,5 @@
+import { techniqueCourtFeedbackForEvent, type EvidencedTechniqueId } from '../athleteMastery9/techniqueCourtFeedback';
+import { ordinaryTechniqueName } from '../talentV03/ordinaryTechniqueCopy';
 import type { PointResult } from '../livePractice/ball';
 import type { ActorId, PracticeEvent, Terminal } from '../livePractice/simulation';
 import { checkRecordShape, type LiveMatchRecord } from '../liveSettlement/record';
@@ -18,9 +20,29 @@ export function isDecisiveGlassReturn(
       (near(stroke.actor) ? 'near' : 'far') === result.winner);
 }
 
+export type DecisiveRallyContact = Readonly<{kind:'technique';id:EvidencedTechniqueId}|{kind:'smash'|'lob'|'bandeja'|'volley'|'glass'}>;
+
+/** A useful outcome tells the player which actual racket shot finished the
+ * point, not merely the common second-bounce rule. Never label a previous
+ * contact after a reply, a serve, an error or a protected match. */
+export function decisiveRallyContact(
+  result:PointResult,terminal:Terminal|undefined,
+  stroke:Extract<PracticeEvent,{kind:'stroke'}>|undefined,
+  context:Parameters<typeof techniqueCourtFeedbackForEvent>[1],
+):DecisiveRallyContact|undefined {
+  if(!context.ordinary || result.reason!=='second_bounce'||terminal?.kind!=='winner'||
+      terminal.team!==result.winner||!stroke||stroke.actor!==terminal.actor||stroke.action!==terminal.action||
+      (near(stroke.actor)?'near':'far')!==result.winner||!Number.isFinite(stroke.incoming)||stroke.incoming<=0)return;
+  const applied=techniqueCourtFeedbackForEvent(stroke,context);
+  if(applied)return {kind:'technique',id:applied.id};
+  if(stroke.offGlass)return {kind:'glass'};
+  if(stroke.action==='smash'||stroke.action==='lob'||stroke.action==='bandeja')return {kind:stroke.action};
+  if(stroke.action==='volley_fh'||stroke.action==='volley_bh')return {kind:'volley'};
+}
+
 /** Use the completed attempt, never the next server shown by LiveSet.next(). */
 export function pointFeedback(result: PointResult, terminal: Terminal | undefined, fault: 'fault' | 'double' | undefined,
-  names: Names, rival: string, t: T, decisiveGlassReturn = false) {
+  names: Names, rival: string, t: T, decisiveGlassReturn = false, decisive?:DecisiveRallyContact) {
   const us = names.alex && names.mateo ? `${names.alex} & ${names.mateo}` : t('Your pair', 'Ваша пара');
   const them = rival || t('Opponents', 'Соперники');
   const pair = result.winner === 'near' ? us : them;
@@ -35,9 +57,16 @@ export function pointFeedback(result: PointResult, terminal: Terminal | undefine
     return { title: t('Service fault', 'Ошибка подачи'), detail: '' };
   }
   if (result.reason === 'second_bounce') {
-    const bounce = decisiveGlassReturn && terminal?.kind === 'winner' && terminal.team === result.winner
-      ? t('Glass return · second bounce', 'Возврат от стекла · второй отскок')
-      : t('Second bounce', 'Второй отскок');
+    const confirmed=terminal?.kind==='winner'&&terminal.team===result.winner;
+    const label=confirmed&&decisive ? decisive.kind==='technique'
+      ? t(ordinaryTechniqueName(decisive.id,false),ordinaryTechniqueName(decisive.id,true))
+      : decisive.kind==='smash'?t('Smash','Смэш')
+      : decisive.kind==='lob'?t('Lob','Свеча')
+      : decisive.kind==='bandeja'?t('Bandeja','Бандеха')
+      : decisive.kind==='volley'?t('Volley','Удар с лёта')
+      : t('Glass return','Возврат от стекла')
+      : confirmed&&decisiveGlassReturn?t('Glass return','Возврат от стекла'):undefined;
+    const bounce=label ? label+' · '+t('second bounce','второй отскок') : t('Second bounce','Второй отскок');
     return { title: point, detail: actor && terminal?.kind === 'winner' && terminal.team === result.winner ? `${actor} · ${bounce}` : bounce };
   }
   // A legal bounce can send a winning ball back into the net or out.
