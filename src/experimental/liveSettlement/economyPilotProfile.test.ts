@@ -29,7 +29,7 @@ it('requires exact binding and preserves the independent current economy row',as
   const pilot=make(store,true), control=make(controlStore,false);
   const p=await pilot.open(now), c=await control.open(now);
   expect(p.save.economyPilotV1).toBe(1);
-  expect(p.save.delta.archive.economyPilotV1).toBe(1);
+  expect(p.save.delta.archive?.economyPilotV1).toBe(1);
   expect(decode(p.row.payload,true)).not.toBeNull();
   expect(decode(p.row.payload,false)).toBeNull();
   expect(decode(c.row.payload,true)).toBeNull();
@@ -61,7 +61,8 @@ it('adds the pilot marker to frozen sporting setup and refuses cross-profile che
   expect(setup.economyPilotV1).toBe(1);
   const cp=new LiveMatchRecorder(setup,CONVERGENCE_SCALE).checkpoint();
   expect(cp.economyPilotV1).toBe(1);
-  const {economyPilotV1:_,...controlCheckpoint}=cp;
+  const controlCheckpoint={...cp};
+  delete (controlCheckpoint as {economyPilotV1?:1}).economyPilotV1;
   expect(restoreCheckpoint(controlCheckpoint,setup,CONVERGENCE_SCALE)).toBeNull();
   expect(restoreCheckpoint(cp,setup,CONVERGENCE_SCALE)).not.toBeNull();
 });

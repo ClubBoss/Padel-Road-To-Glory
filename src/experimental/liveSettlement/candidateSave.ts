@@ -280,7 +280,7 @@ function validLiveResult(result: SavedLiveResult, delta: DeltaState, identity: s
     digestOf(makeReceipt(before, next, result.record, result.preparation, result.receipt.reservation)) === digestOf(result.receipt) &&
     delta.matchSeq === next.matchSeq && delta.wins === next.wins && delta.localWins === next.localWins &&
     delta.cleared === next.cleared && delta.titles === next.titles && delta.archive?.eligibility === next.archive?.eligibility &&
-    (!hasEconomyPilotMark(delta.archive) || digestOf(delta.archive.economyPilotHistory)===digestOf(next.archive.economyPilotHistory)) &&
+    (!hasEconomyPilotMark(delta.archive) || digestOf(delta.archive?.economyPilotHistory)===digestOf(next.archive?.economyPilotHistory)) &&
     // The journal can advance between matches without changing the settled sporting world.
     (delta.world?.functional?.storyRead ?? 0) >= (next.world?.functional?.storyRead ?? 0) &&
     digestOf(delta.world && { ...delta.world, functional: next.world?.functional }) === digestOf(next.world) &&
