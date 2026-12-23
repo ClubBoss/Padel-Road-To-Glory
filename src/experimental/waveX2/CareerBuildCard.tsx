@@ -115,10 +115,13 @@ export function CareerBuildCard({ state, rpg, build, onChoose, onTrain, onAlloca
           {t(`Review owned kit for ${AXIS.en[steps.kitAxis]}`, `Свой комплект под «${AXIS.ru[steps.kitAxis]}»`)}</button>}
       </div>
       {!steps.pointAxis && !steps.learnAngle && !steps.angleReview && !steps.earthDrill && !steps.drillAxis && !steps.kitAxis &&
-        <p className="x2-small" data-testid="wx-career-build-waiting">{t('No build step is open right now. Play a set to earn the next point or finish the current program.',
+        <p className="x2-small" data-testid="wx-career-build-waiting">{steps.earthFullyInvested
+          ? t('Another Endurance point will not reduce stamina use or increase Prime recovery. Save it for a technique or choose another attribute.',
+            'Ещё одно очко выносливости не снизит расход сил и не ускорит восстановление Prime. Оставьте его для приёма или выберите другую характеристику.')
+          : t('No build step is open right now. Play a set to earn the next point or finish the current program.',
           'Сейчас шагов по билду нет. Сыграйте сет, чтобы заработать очко, или завершите текущее занятие.')}</p>}
       {steps.drillAxis && trainerBudget && <AthleteTrainerBudget state={state} axis={steps.drillAxis} controls={trainerBudget} ru={ru} t={t} disabled={disabled}/>}
-      {build === 'endurance' && rpg && trainerBudget && <AthleteTrainerBudget state={state} axis="endurance" earthRpg={rpg} controls={trainerBudget} ru={ru} t={t} disabled={disabled}/>}
+      {build === 'endurance' && !steps.earthFullyInvested && rpg && trainerBudget && <AthleteTrainerBudget state={state} axis="endurance" earthRpg={rpg} controls={trainerBudget} ru={ru} t={t} disabled={disabled}/>}
       {(build === 'power' || build === 'agility') && <p className="x2-small" data-testid="wx-career-build-practice">
         {t('Feel it first: ', 'Сначала попробуйте: ')}
         <a href={buildPracticeHref(build, 'helps', lang)} target="_blank" rel="noopener noreferrer">{FEED[BUILD_SITUATIONS[build].helps][ru ? 1 : 0]}</a>

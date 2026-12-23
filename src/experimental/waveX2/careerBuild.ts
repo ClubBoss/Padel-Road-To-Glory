@@ -111,6 +111,8 @@ export type BuildSteps = Readonly<{
   angleReview?: 'equip' | 'equipped' | 'needs-point';
   /** Endurance build: the existing 60s Earth program still adds effort toward the next training rank. */
   earthDrill: boolean;
+  /** This profile already has all the sporting benefits of a further Earth investment. */
+  earthFullyInvested?: true;
   /** Build axis with an owned, strictly better worn-kit fitting. */
   kitAxis?: PrimaryAxisId;
 }>;
@@ -125,7 +127,13 @@ export function buildSteps(state: DeltaState, rpg: RpgState | undefined, build: 
   const drillAxis = lowest(drillable, a => state.athlete.axes[a]);
   const live = buildLiveAxes(build);
   const editable = !state.draft && !state.tour?.active;
-  const pointAxis = editable && rpg && availableSp(rpg) > 0
+  // Current Collection B uses Unified Stamina (cost bottoms out at four
+  // permanent ranks) and Prime recovery (four *invested* points). The
+  // admitted Glass Counter tops out at four, too. Never let effort ranks
+  // alone suppress the fourth investment. Older sporting laws stay intact.
+  const earthFullyInvested = build === 'endurance' && state.archive?.upgradeTargetV1 === 2 &&
+    rpg?.athleteDevelopmentV1 === 3 && rpg.ranks.endurance >= 4;
+  const pointAxis = editable && !earthFullyInvested && rpg && availableSp(rpg) > 0
     ? live.reduce<Axis | undefined>((best, a) => (best === undefined || permanentRank(rpg, a) < permanentRank(rpg, best) ? a : best), undefined)
     : undefined;
   const control = axes.includes('control');
@@ -135,10 +143,10 @@ export function buildSteps(state: DeltaState, rpg: RpgState | undefined, build: 
   const angleReview = editable && rpg && control && rpg.learnedAngle && angleAccess(rpg)
     ? rpg.activeAngle ? 'equipped' : availableSp(rpg) > 0 ? 'equip' : 'needs-point'
     : undefined;
-  const earthDrill = Boolean(rpg && build === 'endurance' && earthTrainingGoal(rpg.effort.endurance) !== undefined);
+  const earthDrill = Boolean(!earthFullyInvested && rpg && build === 'endurance' && earthTrainingGoal(rpg.effort.endurance) !== undefined);
   const fittable = axes.filter(a => focusKitFitting(state, a));
   const kitAxis = fittable.includes(drillAxis ?? axes[0]!) ? (drillAxis ?? axes[0]) : fittable[0];
-  return { drillAxis, pointAxis, learnAngle, pointNeedsTechniqueReview, angleReview, earthDrill, kitAxis };
+  return { drillAxis, pointAxis, learnAngle, pointNeedsTechniqueReview, angleReview, earthDrill, kitAxis, ...(earthFullyInvested ? { earthFullyInvested: true as const } : {}) };
 }
 
 // ---------- Portable ordinary Live builds (existing A/B slots; optional exact talent & tuning pins) ----------

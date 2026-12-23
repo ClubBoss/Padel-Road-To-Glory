@@ -63,6 +63,22 @@ describe('career build surfaces', () => {
     expect(home).toContain('data-step="earth"');
   });
 
+  it('uses the same saturated Earth guidance without consuming or suggesting another point on any surface', () => {
+    const capped = { ...rpg, athleteDevelopmentV1: 3 as const, xp: 160, ranks: { ...rpg.ranks, endurance: 4 } };
+    const b = { ...state, archive: { ...state.archive!, upgradeTargetV1: 2 as const } };
+    const noop = () => {};
+    const props = { state: b, rpg: capped, build: 'endurance' as const, disabled: false, ru: false, t };
+    const card = renderToStaticMarkup(<CareerBuildCard {...props} staminaCareer onAllocate={noop} onEarth={noop} />);
+    expect(card).toContain('Save it for a technique');
+    expect(card).not.toContain('earn the next point');
+    expect(card).not.toContain('data-testid="wx-career-build-point"');
+    const home = renderToStaticMarkup(<HomeBuildStrip {...props} onOpen={noop} onAllocate={noop} onEarth={noop} />);
+    expect(home).toContain('Build options');
+    expect(home).not.toContain('data-testid="wx-home-build-point"');
+    expect(renderToStaticMarkup(<ResultBuildStep {...props} onOpen={noop} />)).toBe('');
+    expect(renderToStaticMarkup(<CareerBuildCard {...props} staminaCareer ru t={(_, ru) => ru} />)).toContain('Оставьте его для приёма');
+  });
+
   it('Home and Result show the same single next step', () => {
     const home = renderToStaticMarkup(<HomeBuildStrip state={state} rpg={rpg} build="agility" onAllocate={() => {}} onOpen={() => {}} disabled={false} ru={false} t={t} />);
     expect(home).toContain('data-step="point"');

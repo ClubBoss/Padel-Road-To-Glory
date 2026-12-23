@@ -1,4 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { advanceStamina } from '../livePractice/unifiedStamina';
+import { primeThreshold } from '../longTerm/athletePrime';
+import { primeRecoveryPermille } from '../longTerm/primeEndurance';
+import { TECHNIQUE_ADMITTED_IDS_V1, techniqueTierV1 } from '../athleteMastery9/techniqueRegistryV1';
 import { allocate, availableSp, creditSet, creditTraining, freshRpg, learnAngle, toggleAngle, type RpgState } from '../../lib/legacies/progression';
 import { BASE_RACKET_V1, CONTROL_RACKET_V2, POWER_RACKET_V2 } from '../bplus/racketChoiceV1';
 import { createArchiveCareer } from '../v10g/sportFirst';
@@ -90,6 +94,34 @@ describe('career build direction', () => {
     expect(buildSteps(s, earned, 'control').angleReview).toBeUndefined();
     expect(buildSteps(s, {...learned, xp: 20}, 'control').pointNeedsTechniqueReview).toBe(false);
     expect(buildSteps({...s, draft: {} as NonNullable<typeof s.draft>}, learned, 'control').angleReview).toBeUndefined();
+  });
+
+  it('stops recommending exhausted Earth investments only in the unified Collection B career', () => {
+    const original = fixture();
+    const state = { ...original, archive: { ...original.archive, upgradeTargetV1: 2 as const } };
+    const rpg: RpgState = { ...rpgWith(160), athleteDevelopmentV1: 3, ranks: { ...freshRpg().ranks, endurance: 4 } };
+    const bytes = JSON.stringify([state, rpg]);
+    const next = buildSteps(state, rpg, 'endurance');
+    expect(next.pointAxis).toBeUndefined();
+    expect(next.earthDrill).toBe(false);
+    expect(buildSteps(state, rpg, 'agility').pointAxis).toBe('agility');
+    expect(allocate(rpg, 'endurance').ranks.endurance).toBe(5); // advice, not a new allocation rule
+    expect(JSON.stringify([state, rpg])).toBe(bytes);
+    // Fail if a future sporting law or admitted technique makes rank five useful.
+    expect(advanceStamina(.6, 4, .12)).toEqual(advanceStamina(.6, 5, .12));
+    const prime = { ...rpg, xp: primeThreshold(47) };
+    expect(primeRecoveryPermille(prime)).toBeGreaterThan(1000);
+    expect(primeRecoveryPermille(prime)).toEqual(primeRecoveryPermille(allocate(prime, 'endurance')));
+    for (const id of TECHNIQUE_ADMITTED_IDS_V1) {
+      const tierAt = (earth: number) => techniqueTierV1(id, axis => axis === 'endurance' ? earth : 11);
+      expect(tierAt(5)).toEqual(tierAt(4));
+    }
+    // Training can reach the in-rally ceiling first. The fourth *invested* point
+    // still counts for late Prime recovery; never confuse that with effort ranks.
+    const trained = { ...rpg, ranks: { ...rpg.ranks, endurance: 3 }, effort: { ...rpg.effort, endurance: 30 } };
+    expect(buildSteps(state, trained, 'endurance').pointAxis).toBe('endurance');
+    expect(buildSteps(original, rpg, 'endurance').pointAxis).toBe('endurance');
+    expect(buildSteps(state, { ...rpg, athleteDevelopmentV1: 2 }, 'endurance').pointAxis).toBe('endurance');
   });
 
   it('builds Endurance only through the existing Earth route and live points', () => {
