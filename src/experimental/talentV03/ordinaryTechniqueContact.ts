@@ -8,6 +8,7 @@ type ContactWitness = {
   incoming?: unknown;
   offGlass?: unknown;
   requested?: unknown;
+  resolved?: unknown;
   tendency?: unknown;
   softAngle?: unknown;
 };
@@ -19,8 +20,13 @@ type ContactWitness = {
 export function ordinaryAppliedTechnique(event: ContactWitness, setup: unknown): TechniqueIdV1 | undefined {
   const frozen = setup && typeof setup === 'object' ? setup : undefined;
   const loadout = frozen && 'techniqueLoadoutV1' in frozen ? frozen.techniqueLoadoutV1 : undefined;
-  if (event.kind !== 'stroke' || event.actor !== 'alex' || event.requested !== undefined ||
-      !validTechniqueLoadoutV1(loadout)) return;
+  if (event.kind !== 'stroke' || event.actor !== 'alex' || !validTechniqueLoadoutV1(loadout)) return;
+  if (event.requested !== undefined) {
+    return frozen && 'manualServiceCareerV1' in frozen && frozen.manualServiceCareerV1 === 4 &&
+      event.technique === 'glass_counter' && event.requested === 'pressure' && event.resolved === 'pressure' &&
+      event.offGlass === true && typeof event.incoming === 'number' && Number.isFinite(event.incoming) &&
+      event.incoming > 0 && loadout.active.some(entry => entry.id === 'glass_counter') ? 'glass_counter' : undefined;
+  }
   if (event.technique !== undefined) return loadout.active.find(entry => entry.id === event.technique)?.id;
 
   const legacy = frozen && 'progression' in frozen ? frozen.progression : undefined;

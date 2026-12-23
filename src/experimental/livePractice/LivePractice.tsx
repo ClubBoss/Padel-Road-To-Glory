@@ -1687,6 +1687,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const zoneGuide = experience && disposable?.aimVersion === HELD_FAMILY_V2;
   const guideVisible = playtest && live && (hud.firstPoint || (zoneGuide && hud.phase==='ready')) && authority==='auto' && !pacing.locked;
   const ownServiceGuide = Boolean(zoneGuide && manualServiceCareer && hud.manualServeWindow && guideVisible);
+  const glassGuide = disposable?.loaded.setup.manualServiceCareerV1 === 4 &&
+    disposable.loaded.setup.techniqueLoadoutV1?.active.some(entry=>entry.id==='glass_counter') && !ownServiceGuide;
+  const glassGuideCopy = translated('Off glass: ↑ counter attempt · ↓ lob', 'От стекла: ↑ контратака · ↓ свеча');
   const serviceGestureHelp = aimOnLeft
     ? translated('Auto serves without a touch. To serve yourself, drag on the left and hold until contact. Aim left or right; up for pace, down for safety.',
       'Авто подаст без касания. Чтобы подать самому, потяните слева и держите до удара. Влево или вправо для направления, вверх для скорости, вниз для надёжности.')
@@ -1974,7 +1977,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           </span>}
           </small>}
           {guideVisible && (
-            zoneGuide ? <div className="playtest-guidance court-zone-guide" role="img" aria-label={ownServiceGuide ? serviceGestureHelp : guidance + ' ' + swing}
+            zoneGuide ? <div className="playtest-guidance court-zone-guide" role="img" aria-label={ownServiceGuide ? serviceGestureHelp : guidance + ' ' + swing + (glassGuide ? ' ' + glassGuideCopy : '')}
               data-aim-on-left={aimOnLeft || undefined}
               style={{ gridTemplateColumns: `${(aimOnLeft ? 1-MOVE_FRACTION : MOVE_FRACTION) * 100}% 1fr` }}>
               {ownServiceGuide ? <>
@@ -1983,7 +1986,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               </> : <><span><strong><Move size={14} aria-hidden="true" />{translated('Drag to move', 'Веди для движения')}</strong>
                 {translated('Release for Auto', 'Отпусти для Авто')}</span>
               <span><strong>{holdAimGuide ? holdAim : translated('Drag to aim', 'Веди для прицела')}</strong>
-                {pressureIntentInCopy ? translated('↑ Pressure · ↓ Lob', '↑ Давление · ↓ Свеча') : translated('↑ Drive · ↓ Lob', '↑ Драйв · ↓ Свеча')}</span></>}
+                {glassGuide ? glassGuideCopy : pressureIntentInCopy ? translated('↑ Pressure · ↓ Lob', '↑ Давление · ↓ Свеча') : translated('↑ Drive · ↓ Lob', '↑ Драйв · ↓ Свеча')}</span></>}
             </div> :
             <div className="playtest-guidance">{experience
               ? translated('Left: move · Right: aim · Release for Auto', 'Слева движение · Справа прицел · Отпустите для Авто')

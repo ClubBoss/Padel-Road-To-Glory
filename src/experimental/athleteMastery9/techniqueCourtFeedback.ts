@@ -1,5 +1,5 @@
 import type { TechniqueIdV1 } from './techniqueRegistryV1';
-import { isTechniqueCareer } from '../livePractice/simulation';
+import { isTechniqueCareer, RACKET_MANUAL_GLASS_CAREER_V1 } from '../livePractice/simulation';
 import { validTechniqueCareerSetup, type ScaleId, type SportingSetup } from '../livePractice/sportingSetup';
 import { ordinaryAppliedTechnique } from '../talentV03/ordinaryTechniqueContact';
 
@@ -74,16 +74,18 @@ export function techniqueCourtCueMeta(id: TechniqueIdV1 | undefined): TechniqueC
  * Strictly authoritative on-court technique cue resolver.
  * Returns court cue metadata ONLY when the authoritative simulation event
  * actually applied an admitted technique from the frozen ordinary Live loadout.
- * Returns undefined on Manual shots, ordinary contacts, or opponent/partner hits.
+ * Manual Glass Counter requires its separately versioned witnessed contact.
+ * Other Manual shots, ordinary contacts and opponent/partner hits have no technique cue.
  */
 export function techniqueCourtFeedbackForEvent(
-  event: { kind: string; actor?: unknown; technique?: unknown; incoming?: unknown },
+  event: { kind: string; actor?: unknown; technique?: unknown; incoming?: unknown; requested?: unknown },
   context: { ordinary: boolean; execution: unknown; setup?: SportingSetup; scale: ScaleId },
 ): TechniqueCourtCueMeta | undefined {
   const { ordinary, execution, setup, scale } = context;
   if (!ordinary || !isTechniqueCareer(execution) ||
       !setup || !validTechniqueCareerSetup(setup, scale) ||
       typeof event.incoming !== 'number' || !Number.isFinite(event.incoming) || event.incoming <= 0) return;
+  if (event.requested !== undefined && execution !== RACKET_MANUAL_GLASS_CAREER_V1) return;
   const applied = ordinaryAppliedTechnique(event, setup);
   return techniqueCourtCueMeta(applied);
 }

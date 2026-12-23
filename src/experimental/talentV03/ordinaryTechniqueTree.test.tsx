@@ -70,3 +70,11 @@ it('labels a named technique only for genuine Alex stroke evidence from the froz
   expect(ordinaryAppliedTechnique(actual, undefined)).toBeUndefined();
   expect(ordinaryAppliedTechnique(actual, {techniqueLoadoutV1:{...frozen.techniqueLoadoutV1,active:[]}})).toBeUndefined();
 });
+
+it('labels the explicit Manual Glass Counter only in the new frozen career profile',()=>{
+ const frozen={manualServiceCareerV1:4,techniqueLoadoutV1:{profile:'ordinary-techniques-v1',active:[{id:'glass_counter',tier:1}]}};
+ const event={kind:'stroke',actor:'alex',incoming:12,offGlass:true,technique:'glass_counter',requested:'pressure',resolved:'pressure'};
+ expect(ordinaryAppliedTechnique(event,frozen)).toBe('glass_counter');
+ for(const version of [1,2,3,undefined]) expect(ordinaryAppliedTechnique(event,{...frozen,manualServiceCareerV1:version})).toBeUndefined();
+ for(const patch of [{requested:'finesse'},{resolved:'placed'},{offGlass:false},{incoming:0},{technique:'flat_drive'}]) expect(ordinaryAppliedTechnique({...event,...patch},frozen)).toBeUndefined();
+});
