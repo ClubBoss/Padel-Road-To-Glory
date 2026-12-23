@@ -17,9 +17,23 @@ const flat = {kind:'stroke',actor:'alex',technique:'flat_drive',incoming:13};
 
 it('attributes all five admitted labels from the exact frozen active choice at a real contact',()=>{
   for(const id of TECHNIQUE_ADMITTED_IDS_V1) {
-    expect(techniqueCourtFeedbackForEvent({...flat,technique:id},context(id))).toMatchObject({id});
+    const actual = id==='net_rush' ? {...flat,technique:undefined,action:'volley_bh',tendency:'net_attacker'}
+      : id==='soft_angle' ? {...flat,technique:undefined,action:'volley_fh',softAngle:{fromDepth:3.8,toDepth:3.15}}
+      : {...flat,technique:id};
+    expect(techniqueCourtFeedbackForEvent(actual,context(id))).toMatchObject({id});
   }
 });
+it('requires the real final legacy contact marker, not that a technique was equipped',()=>{
+  const on={...flat,technique:undefined,action:'volley_fh',softAngle:{fromDepth:3.8,toDepth:3.15}};
+  expect(techniqueCourtFeedbackForEvent(on,context('soft_angle'))).toMatchObject({id:'soft_angle'});
+  for (const event of [{...on,requested:'pressure'},{...on,action:'forehand'},
+    {...on,softAngle:{fromDepth:3,toDepth:3}}, {...on,incoming:0}, {...on,actor:'mateo'},
+    {...on,technique:'reset_lob'}, {...on,softAngle:undefined}]) {
+    expect(techniqueCourtFeedbackForEvent(event,context('soft_angle'))).toBeUndefined();
+  }
+  expect(techniqueCourtFeedbackForEvent(on,context('flat_drive'))).toBeUndefined();
+});
+
 it('fails closed for unselected, planned, guessed, non-Alex and non-contact cues',()=>{
   for(const patch of [{kind:'courtIntent'}, {actor:'mateo'}, {actor:'mia'}, {incoming:0},
     {incoming:undefined}, {incoming:NaN}, {technique:undefined,requested:'pressure'},

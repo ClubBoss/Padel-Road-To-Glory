@@ -21,7 +21,8 @@ import { readHighContrastCourt, writeHighContrastCourt } from './courtContrastPr
 import { sportingWarmupPoint, sportingWarmupRally, sportingWarmupSummary, MAX_PRACTICE_RALLY_ORDINAL, type SportingWarmupFeed } from './sportingWarmup';
 import { a633CareerRiskVisible, a633HoldingSlowsMovement, heldPreparationAim, isA633CareerFeedback, heldPreparationVisible, preparationTenth, preparedOverheadContact, reachPrepCue, reachPrepFeedbackEnabled, visibleReachPrepCue, type ReachPrepCue } from './reachPrepFeedback';
 import { glassReturnActor, glassReturnName, mergeGlassReturnActor } from './glassReturnReadout';
-import { atOptionalBreak, opponentResponseCopy, observedTacticalOption, deepPressureResponseCopy, phaseContactEvidence, tacticalTradeoff, scoutPressure, scoutPressureCopy, pairContribution, pairContributionCopy, precedingContactRally } from './sportingAgency';
+import { canRequestTacticsAtBreak } from './optionalBreakOffer';
+import { atOptionalBreak, breakTacticalAdvice, breakTacticalAdviceCopy, opponentResponseCopy, observedTacticalOption, deepPressureResponseCopy, phaseContactEvidence, tacticalTradeoff, scoutPressure, scoutPressureCopy, pairContribution, pairContributionCopy, precedingContactRally } from './sportingAgency';
 import { changeoverSetupAllowed, changeoverResumeDisposition, CHANGEOVER_PLANS } from '../liveSettlement/liveChangeover';
 import { styleForPlan } from './sportingSetup';
 import type { MatchPlan } from '../../core/match/rallyTrace';
@@ -202,8 +203,9 @@ interface PracticeHud {
   sportingPracticeSummary?: ReturnType<typeof sportingWarmupSummary>;
   sportingPracticeRally?: ReturnType<typeof sportingWarmupRally>;
   academyRun?: AcademyMode;
-  changeover?: { activeStyle: Style; pending?: boolean; readout?: LiveSetReadout };
+  changeover?: { activeStyle: Style; pending?: boolean; readout?: LiveSetReadout; advice?: ReturnType<typeof breakTacticalAdvice> };
   changeoverPlan?: MatchPlan;
+  changeoverOffer?: boolean;
   agencyAfter?: ReturnType<typeof phaseContactEvidence>;
   agencyBefore?: ReturnType<typeof phaseContactEvidence>;
   agencyScout?: ReturnType<typeof scoutPressure>;
@@ -233,6 +235,7 @@ interface PracticeHud {
 }
 
 interface Controls {
+  openChangeover: () => void;
   chooseChangeover: (plan?: MatchPlan) => void;
   startAcademy: (mode: AcademyMode) => void;
   stopAcademy: () => void;
@@ -703,6 +706,11 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     let display = INITIAL_HUD;
     let contacts: ContactEvent[] = [];
     let gameOnePoints: { events: PracticeEvent[] }[] | undefined;
+    const changeoverView = (activeStyle:Style): NonNullable<PracticeHud['changeover']> => ({
+      activeStyle,
+      readout: gameOnePoints?.length ? summarizeLivePoints(gameOnePoints) : undefined,
+      ...(premiumVisualStamina ? {advice:breakTacticalAdvice(gameOnePoints??[],activeStyle)} : {}),
+    });
     let eventIndex = 0;
     let cueUntilTick = -1;
     let auditTick = -1;
@@ -847,10 +855,18 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     }
 
     controls.current = {
+      openChangeover() {
+        if (!display.changeoverOffer || !recorder || !canRequestTacticsAtBreak({
+          pilot: premiumVisualStamina && unifiedAgency,
+          boundary: recorder.changeoverAvailable, completedPoint: Boolean(point.result),
+          phase: display.phase, alreadyOpen: Boolean(display.changeover), transferred: transferred.current,
+        })) return;
+        update({changeoverOffer:false, changeover:changeoverView(recorder.setup.styles.near)});
+      },
       chooseChangeover(plan) {
         if (!allowChangeover || !display.changeover || display.changeover.pending || !recorder || !disposable?.onAttempt ||
             !recorder.changeoverAvailable || transferred.current) return;
-        if (!plan) { update({changeover:undefined}); return; }
+        if (!plan) { update({changeover:undefined,changeoverOffer:false}); return; }
         if (!recorder.chooseChangeover(plan)) return;
         update({changeover:{...display.changeover,pending:true}});
         const write = disposable.onAttempt(recorder.checkpoint());
@@ -911,7 +927,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         begin('reach', { match: false, keepScore: false, set: true });
         if(unifiedAgency) update({agencyScout:scoutPressure(gameOnePoints??[]), agencyPartner:pairContribution(gameOnePoints??[]), agencyBefore:precedingContactRally(gameOnePoints??[]), agencyAfter:restored?recoveredAfter:undefined});
         if (recorder && atOptionalBreak(allowChangeover,unifiedAgency,recorder.changeoverAvailable,willReviewPlanRef.current))
-          update({changeover:{activeStyle:recorder.setup.styles.near, readout:gameOnePoints?.length ? summarizeLivePoints(gameOnePoints) : undefined}});
+          update({changeover:changeoverView(recorder.setup.styles.near)});
         if (unifiedAgency && recorder?.changeover) update({changeoverPlan:recorder.changeover.plan});
       },
       start(scenario) {
@@ -1038,7 +1054,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         const serveHandoff = clubhouseHud && spec && liveSet
           ? liveServeHandoff(liveSet.history.at(-1), spec, liveSet.winner) : undefined;
         // The first rendered score must use the same restored set as the points and server.
-        update({ ...INITIAL_HUD, cue: undefined, ...(reachPrepTest ? { reachPrep: undefined, reachHeld: false, reachAim: undefined, reachLevel: undefined, a633MoveSlowed: false, a633Cancelled:false, preparedOverhead: undefined, rehearsalAimRisk: undefined } : {}), result: undefined, decisiveContact:undefined,errorContact:undefined, matchWinner: undefined, phase: 'ready', scenario, changeover:undefined, changeoverPlan:recorder?.changeover?.plan, academyRun: opts.academyRun, academyResult: undefined, serveHandoff, gameBeat: undefined, criticalBeat: undefined, rehearsalContact: undefined, sportingPracticeSummary:undefined, sportingPracticeRally:sportingPractice && loaded.current ? sportingWarmupRally(loaded.current,scenario,practiceOrdinal) : undefined, wornRacketResult: undefined, rushPracticeApplied: undefined, pairReply: undefined, practiceBuildResult: undefined,
+        update({ ...INITIAL_HUD, cue: undefined, ...(reachPrepTest ? { reachPrep: undefined, reachHeld: false, reachAim: undefined, reachLevel: undefined, a633MoveSlowed: false, a633Cancelled:false, preparedOverhead: undefined, rehearsalAimRisk: undefined } : {}), result: undefined, decisiveContact:undefined,errorContact:undefined, matchWinner: undefined, phase: 'ready', scenario, changeover:undefined, changeoverOffer:false, changeoverPlan:recorder?.changeover?.plan, academyRun: opts.academyRun, academyResult: undefined, serveHandoff, gameBeat: undefined, criticalBeat: undefined, rehearsalContact: undefined, sportingPracticeSummary:undefined, sportingPracticeRally:sportingPractice && loaded.current ? sportingWarmupRally(loaded.current,scenario,practiceOrdinal) : undefined, wornRacketResult: undefined, rushPracticeApplied: undefined, pairReply: undefined, practiceBuildResult: undefined,
           ...readyHudScore(display, same, set?.games),
           ...(set && liveSet ? { set, firstPoint: !liveSet.history.length, manualShot: false, aimLabel: undefined, ...(activeVenue ? { aimHolding: false } : {}) } : {}) });
       }
@@ -1200,7 +1216,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             const skipFloor = ordinarySignalClarity && suppressRedundantFloorAudio(point.events, drainStartIndex, event, pointEndedInDrain);
             if (!skipFloor) {
               const tone = experience ? courtTone(event, point.serve?.attempt) : baselineTone(event, point.serve?.attempt);
-              const impact = clubhouseHud ? spatialCourtImpact(event, point.events[eventIndex - 1], continuousCourt, clubhousePresentation) : courtImpact(event);
+              const impact = clubhouseHud ? spatialCourtImpact(event, point.events[eventIndex - 1], continuousCourt, clubhousePresentation, premiumVisualStamina) : courtImpact(event);
               if (tone || impact) foregroundSound = true;
               if (scoreCadence && event.kind === 'point' && (tone === 'point_win' || tone === 'point_loss')) {
                 // Keep material contacts immediate; defer only the point tone to the settled score.
@@ -1351,8 +1367,14 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             }
             const careerRisk = reachPrepCareer && playback.speed === 1 ? point.lastRehearsalAimRisk() : undefined;
             update({ phase: 'ended', authority: 'auto', result: point.result, shots: point.hits, near: liveSet.games.near, far: liveSet.games.far,
-              terminal, decisiveContact, errorContact, changeover:recorder && atOptionalBreak(allowChangeover,unifiedAgency,recorder.changeoverAvailable,willReviewPlanRef.current)
-                ? {activeStyle:recorder.setup.styles.near, readout: gameOnePoints?.length ? summarizeLivePoints(gameOnePoints) : undefined} : undefined,
+              terminal, decisiveContact, errorContact,
+              changeoverOffer:canRequestTacticsAtBreak({
+                pilot:premiumVisualStamina&&unifiedAgency,
+                boundary:Boolean(recorder?.changeoverAvailable),completedPoint:true,phase:'ended',
+                alreadyOpen:willReviewPlanRef.current,transferred:transferred.current,
+              }),
+              changeover:recorder && atOptionalBreak(allowChangeover,unifiedAgency,recorder.changeoverAvailable,willReviewPlanRef.current)
+                ? changeoverView(recorder.setup.styles.near) : undefined,
               ...(observed?.contacts ? {agencyAfter:observed} : {}),
               gameBeat: nextGameBeat,
               criticalBeat: premiumCriticalStakes ? criticalPointBeat(display.set,settled,point.result.winner) : undefined,
@@ -1458,6 +1480,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       });
       renderer.render(ctx!, {
         ...presented,
+        ...(premiumVisualStamina && guideRef.current === 'path' && !shown.ready && !shown.result ? { projectedFlightGuide: true as const } : {}),
         ...(a633ContactRisk ? {a633ContactRisk} : {}),
         ...(a633Reach ? {a633Reach} : {}),
         ...(display.a633Cancelled && a633CancelledAt !== undefined && display.phase === 'live' && !point.result
@@ -1540,7 +1563,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       cancelAnimationFrame(raf);
       controls.current = null;
     };
-  }, [ballNameplateGap, ballOnsetContrast, compareAudio, playtest, experience, heldAimAck, clubhouseHud, clubhousePressureCopy, holdOrdinarySettingsLoad, ordinaryPauseOwner, angleLabActive, angleLabSeed, rehearsal, shotRehearsal, selectedBuild, pairPlan, clubExhibition, clubRivalChoices, academy, personalWarmup, partnerRole, rushPractice, wornRacketModel, tunedWarmupPolicy, athleteIdentity, reachPrepTest, reachPrepWarmup, reachPrepFixed, reachPrepRehearsal, reachPrepCareer, sportingPractice, assistedManualTest, acceleratedHandoff, preserveShortMovement, generatedControlCourt, rememberOrdinarySpeed]);
+  }, [ballNameplateGap, ballOnsetContrast, compareAudio, playtest, experience, heldAimAck, clubhouseHud, clubhousePressureCopy, holdOrdinarySettingsLoad, ordinaryPauseOwner, angleLabActive, angleLabSeed, rehearsal, shotRehearsal, selectedBuild, pairPlan, clubExhibition, clubRivalChoices, academy, personalWarmup, partnerRole, rushPractice, wornRacketModel, tunedWarmupPolicy, athleteIdentity, reachPrepTest, reachPrepWarmup, reachPrepFixed, reachPrepRehearsal, reachPrepCareer, sportingPractice, assistedManualTest, acceleratedHandoff, preserveShortMovement, generatedControlCourt, rememberOrdinarySpeed, premiumVisualStamina]);
 
   useEffect(() => {
     if (compareAudio) audioSession.current?.configure(audioMode, muted ? 0 : volume / 100);
@@ -1713,7 +1736,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       </div>
     : null;
   const suggestedPlan = unifiedAgency && hud.changeover
-    ? observedTacticalOption(hud.changeover.readout, hud.changeover.activeStyle,hud.agencyScout) : undefined;
+    ? (premiumVisualStamina ? hud.changeover.advice?.plan : observedTacticalOption(hud.changeover.readout, hud.changeover.activeStyle,hud.agencyScout)) : undefined;
   return (
     <main className="live-practice"
       data-closed-alpha-live={clubhouseHud && disposable?.unified && !personalWarmup &&
@@ -1860,6 +1883,13 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           <span className="sr-only"> {translated('At contact; not where the ball landed.', 'В момент удара, не место отскока.')}</span>
         </small>}
         {live && careerStaminaReadout}
+        {premiumVisualStamina && hud.changeoverOffer && !hud.changeover && !menuOpen &&
+          !finishing && hud.phase==='ended' && !hud.set?.winner && (
+          <button type="button" className="live-opt-in-plan" data-testid="live-open-break-plan"
+            onPointerDown={event=>event.stopPropagation()} onClick={()=>controls.current?.openChangeover()}>
+            {translated('Review tactics now','Обсудить тактику')}
+          </button>
+        )}
         {unifiedAgency && !menuOpen && !hud.changeover && !finishing && !hud.set?.winner &&
           hud.near+hud.far===0 && (hud.phase==='ready'||hud.phase==='live'||hud.phase==='ended') && (
           <button type="button" className="live-opt-in-plan" data-testid="live-opt-in-plan" aria-pressed={willReviewPlan}
@@ -2057,7 +2087,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               {hud.agencyScout && <small data-testid="live-scout-rival">{scoutPressureCopy(hud.agencyScout,actor=>glassReturnName(loadedSetup,actor,translated),translated)}</small>}
               {hud.agencyPartner?.mateo ? <small data-testid="live-scout-partner">{pairContributionCopy(hud.agencyPartner,actor=>glassReturnName(loadedSetup,actor,translated),translated)}</small>:null}
               {(() => {
-                const clue=opponentResponseCopy(hud.changeover.readout,hud.changeover.activeStyle,translated) ?? (suggestedPlan==='patient_defense' ? deepPressureResponseCopy(hud.agencyScout,hud.changeover.activeStyle,translated):undefined);
+                const clue=premiumVisualStamina ? breakTacticalAdviceCopy(hud.changeover.advice,translated) : opponentResponseCopy(hud.changeover.readout,hud.changeover.activeStyle,translated) ?? (suggestedPlan==='patient_defense' ? deepPressureResponseCopy(hud.agencyScout,hud.changeover.activeStyle,translated):undefined);
                 return clue ? <span className="live-changeover-read" data-testid="live-agency-insight">{clue}</span> : null;
               })()}
               <small>{translated('Changes the pair’s Auto positioning. Manual input still takes priority.',

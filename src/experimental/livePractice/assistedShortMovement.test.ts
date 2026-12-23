@@ -50,6 +50,16 @@ describe('deliberate short movement during assisted fixed-step handoff',()=>{
   c.send('pointerdown');c.send('pointermove',148);c.send('pointermove',100);c.send('pointerup');expect(c.joystick.sample()).toBeNull();
   c.drag();c.joystick.release();expect(c.joystick.sample()).toBeNull();
  });
+ it('records the final intentional correction if pointer-up is newer than the last move sample',()=>{
+  const c=rig(true);
+  c.send('pointerdown');c.send('pointermove',148);c.send('pointerup',52);
+  expect(c.joystick.sample()).toEqual({x:-1,z:0});
+  expect(c.joystick.sample()).toBeNull();
+  c.send('pointerdown');c.send('pointermove',148);c.send('pointerup',100);
+  expect(c.joystick.sample()).toBeNull();
+  c.send('pointerdown');c.send('pointerup',148);
+  expect(c.joystick.sample()).toBeNull();
+ });
  it('does not queue an already sampled drag, stack corrections, or resurrect a superseded direction',()=>{
   const c=rig(true);c.send('pointerdown');c.send('pointermove',148);expect(c.joystick.sample()).toEqual({x:1,z:0});
   c.send('pointerup',148);expect(c.joystick.sample()).toBeNull();expect(c.joystick.sample()).toBeNull();

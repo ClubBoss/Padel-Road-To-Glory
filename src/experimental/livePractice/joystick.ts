@@ -17,6 +17,11 @@ export function heldAimV2(raw: Direction, previous: Aim | null): Aim | null {
 
 const DEAD_ZONE = 8;
 const MAX_THROW = 48;
+function movementDirection(x: number, z: number, length: number): Direction {
+  const power = Math.min(1, Math.max(0, (length - DEAD_ZONE) / (MAX_THROW - DEAD_ZONE)));
+  const scale = power / Math.max(1, length);
+  return { x: x * scale, z: z * scale };
+}
 // Hysteresis: the optional lab cancel never turns a shallow initial aim into a cancel.
 const CANCEL_ARM_ZONE = 18;
 const CANCEL_RETURN_ZONE = 6;
@@ -87,9 +92,7 @@ export class CourtJoystick {
     pointer.dragged ||= length >= DEAD_ZONE;
     if (!pointer.dragged) return;
     // An intentional drag owns movement until release. Returning to center commands braking.
-    const power = Math.min(1, Math.max(0, (length - DEAD_ZONE) / (MAX_THROW - DEAD_ZONE)));
-    const scale = power / Math.max(1, length);
-    this.intent = { x: x * scale, z: z * scale };
+    this.intent = movementDirection(x, z, length);
     if (this.aimVersion === HELD_FAMILY_V2) {
       this.selected = heldAimV2(this.intent, this.selected);
       // Local gesture feedback only; never consume or confirm a kernel sample.
@@ -112,9 +115,14 @@ export class CourtJoystick {
     const followsOldHold = Boolean(this.aimVersion && this.releasePending);
     // A deliberate correction may fit entirely between slowed simulation ticks.
     // Preserve at most one recorded movement sample, not a synthetic hold or tap.
-    const shortMovement = this.preserveShortMovement && !this.racket && event.type==='pointerup' &&
-      !this.sampledGesture && pointer.dragged && direction && Math.hypot(direction.x,direction.z)>0 &&
-      Math.hypot(event.clientX-pointer.x,event.clientY-pointer.y)>DEAD_ZONE ? direction : null;
+    let shortMovement: Direction | null = null;
+    if (this.preserveShortMovement && !this.racket && event.type === 'pointerup' && !this.sampledGesture && pointer.dragged) {
+      // The browser need not dispatch one final pointermove. Use the release
+      // position of this known drag, never the possibly opposite stale vector.
+      const x = event.clientX - pointer.x, z = event.clientY - pointer.y;
+      const length = Math.hypot(x, z);
+      if (length > DEAD_ZONE) shortMovement = movementDirection(x, z, length);
+    }
     this.releaseKeepingQueuedSwing();
     this.pendingMovement = shortMovement;
     if(event.type!=='pointerup')this.onInterruptedPress?.();

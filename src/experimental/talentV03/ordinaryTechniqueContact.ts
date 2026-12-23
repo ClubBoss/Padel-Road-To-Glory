@@ -1,13 +1,41 @@
 import { validTechniqueLoadoutV1, type TechniqueIdV1 } from '../athleteMastery9/techniqueRegistryV1';
 
-/** An equipped or eligible move is not proof. Require the stroke that actually
- * used it and the exact validated frozen loadout, never the current Athlete UI. */
-export function ordinaryAppliedTechnique(
-  event: { kind: string; actor?: unknown; technique?: unknown },
-  setup: unknown,
-): TechniqueIdV1 | undefined {
-  const loadout = setup && typeof setup === 'object' && 'techniqueLoadoutV1' in setup ? setup.techniqueLoadoutV1 : undefined;
-  if (event.kind !== 'stroke' || event.actor !== 'alex' || typeof event.technique !== 'string' ||
-    !validTechniqueLoadoutV1(loadout)) return;
-  return loadout.active.find(entry => entry.id === event.technique)?.id;
+type ContactWitness = {
+  kind: string;
+  actor?: unknown;
+  technique?: unknown;
+  action?: unknown;
+  incoming?: unknown;
+  offGlass?: unknown;
+  requested?: unknown;
+  tendency?: unknown;
+  softAngle?: unknown;
+};
+
+/** An equipped move is not proof. Read the actual stroke and validate its
+ * exact frozen loadout. The two older execution branches retain their own
+ * recorded fields even under a versioned loadout; normalize only at readout,
+ * never by altering a sporting event, record or saved technique. */
+export function ordinaryAppliedTechnique(event: ContactWitness, setup: unknown): TechniqueIdV1 | undefined {
+  const frozen = setup && typeof setup === 'object' ? setup : undefined;
+  const loadout = frozen && 'techniqueLoadoutV1' in frozen ? frozen.techniqueLoadoutV1 : undefined;
+  if (event.kind !== 'stroke' || event.actor !== 'alex' || event.requested !== undefined ||
+      !validTechniqueLoadoutV1(loadout)) return;
+  if (event.technique !== undefined) return loadout.active.find(entry => entry.id === event.technique)?.id;
+
+  const legacy = frozen && 'progression' in frozen ? frozen.progression : undefined;
+  if (typeof event.incoming !== 'number' || !Number.isFinite(event.incoming) || event.incoming <= 0 ||
+      !legacy || typeof legacy !== 'object') return;
+  const volley = event.action === 'volley_fh' || event.action === 'volley_bh';
+  const angle = event.softAngle;
+  // Angle applies after a possible Rush target, so name the final alteration
+  // if the real contact contains both accepted markers.
+  if (volley && angle && typeof angle === 'object' && 'fromDepth' in angle && 'toDepth' in angle &&
+      typeof angle.fromDepth === 'number' && typeof angle.toDepth === 'number' &&
+      Number.isFinite(angle.fromDepth) && Number.isFinite(angle.toDepth) && angle.fromDepth > angle.toDepth && angle.toDepth > 0) {
+    return 'angle' in legacy && legacy.angle === true && loadout.active.some(entry => entry.id === 'soft_angle')
+      ? 'soft_angle' : undefined;
+  }
+  if ((volley || event.offGlass === true) && event.tendency === 'net_attacker' && 'tendency' in legacy &&
+      legacy.tendency === 'net_attacker' && loadout.active.some(entry => entry.id === 'net_rush')) return 'net_rush';
 }

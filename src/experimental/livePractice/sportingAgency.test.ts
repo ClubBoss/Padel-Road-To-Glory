@@ -1,7 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import { summarizeLivePoints } from './liveMatchReadout';
 import type { PracticeEvent } from './simulation';
-import { atOptionalBreak, opponentResponse, phaseContactEvidence, summarizeAgencyChange } from './sportingAgency';
+import { breakTacticalAdvice, breakTacticalAdviceCopy, atOptionalBreak, opponentResponse, phaseContactEvidence, summarizeAgencyChange } from './sportingAgency';
 
 const lobs = summarizeLivePoints([{events:Array.from({length:4},()=>({kind:'stroke',incoming:1,actor:'mia',action:'lob'} as PracticeEvent))}]);
 const hit=(z:number,actor:'alex'|'mateo'|'mia'='alex',offGlass=false):PracticeEvent=>({kind:'stroke',tick:1,incoming:1,actor,action:'forehand',x:0,y:1,z,offGlass,reach:1,speed:1,stretch:0});
@@ -63,4 +63,29 @@ describe('observational scouting on the actual court',()=>{
     expect(facts).toMatchObject({alex:1,mateo:2,partnerGlass:1});
     expect(pairContributionCopy(facts,a=>a==='mateo'?'Mateo':a,en=>en)).toContain('Mateo: 2 returns, 1 off glass');
   });
+});
+
+describe('scored-rally break advice',()=>{
+ const shot=(kind:'deep'|'short'|'glass'|'lob',actor:'mia'|'leo'|'alex'='mia')=>({
+   ...hit(6,actor==='leo'?'mia':actor,kind==='glass'),actor,
+   ...(kind==='lob'?{action:'lob' as const,rivalDecision:'deep_corner' as const}:kind==='deep'?{rivalDecision:'deep_corner' as const}:
+    kind==='short'?{rivalDecision:'front_corner' as const}:{}),
+ });
+ it('rejects one long exchange and glass-only reads; counts overlapping deep/lob contacts once',()=>{
+   expect(breakTacticalAdvice([{events:[shot('lob'),shot('lob'),shot('deep')]}],'balanced')).toBeUndefined();
+   expect(breakTacticalAdvice([{events:[shot('glass'),shot('glass')]},{events:[shot('glass')]}],'balanced')).toBeUndefined();
+   expect(breakTacticalAdvice([{events:[shot('lob'),shot('deep')]},{events:[shot('deep','leo'),shot('deep','alex')]}],'balanced'))
+     .toEqual({plan:'patient_defense',evidence:{contacts:3,rallies:2}});
+ });
+ it('uses the same evidence and plan for the clue, and stays quiet if that plan is already active',()=>{
+   const short=[{events:[shot('short'),shot('short')]},{events:[shot('short','leo')]}];
+   const advice=breakTacticalAdvice(short,'defensive');
+   expect(advice?.plan).toBe('net_pressure');
+   expect(breakTacticalAdviceCopy(advice,en=>en)).toContain('3 short corners across 2 rallies');
+   expect(breakTacticalAdviceCopy(advice,(_en,ru)=>ru)).toContain('Короткие углы: 3');
+   expect(breakTacticalAdvice(short,'attacking')).toBeUndefined();
+   const mixed=[...short,{events:[shot('lob'),shot('deep')]},{events:[shot('deep','leo')]}];
+   expect(breakTacticalAdvice(mixed,'attacking')?.plan).toBe('balanced');
+   expect(breakTacticalAdvice(mixed,'balanced')).toBeUndefined();
+ });
 });

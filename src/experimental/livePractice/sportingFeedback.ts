@@ -44,8 +44,12 @@ export function courtImpact(event: PracticeEvent): CourtImpact | undefined {
 /** Place only an actual ball contact in the stereo field. Footsteps and
  * point/fault semantics keep their existing centre/mute path. A serve and
  * its paired stroke are one physical contact, never two voices. */
-export function spatialCourtImpact(event: PracticeEvent, previous?: PracticeEvent, useDistance = false, expressive = false): CourtImpact | undefined {
-  const impact = courtImpact(event);
+export function spatialCourtImpact(event: PracticeEvent, previous?: PracticeEvent, useDistance = false, expressive = false,
+  meshContacts = false): CourtImpact | undefined {
+  // Only the swept physics event can identify wire vs crystal. Do not use
+  // terminal reason: an actual fence contact can also leave the ball live.
+  const impact: CourtImpact | undefined = meshContacts && event.kind === 'surface' && event.surface === 'mesh'
+    ? { kind: 'mesh', strength: 0.6 } : courtImpact(event);
   const isServiceContact = event.kind === 'stroke' && previous?.kind === 'serve' &&
     event.tick === previous.tick && event.actor === previous.actor;
   const accent = expressive ? racketContactAccent(event) : undefined;

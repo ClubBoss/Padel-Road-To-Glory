@@ -149,3 +149,44 @@ export function precedingContactRally(points:readonly Rally[]) {
   const evidence=phaseContactEvidence([last]);
   return evidence.contacts?evidence:undefined;
 }
+
+type BreakEvidence = Readonly<{ contacts:number; rallies:number }>;
+export type BreakTacticalAdvice =
+  | { readonly plan:'balanced'; readonly deep:BreakEvidence; readonly short:BreakEvidence }
+  | { readonly plan:'patient_defense'|'net_pressure'; readonly evidence:BreakEvidence };
+
+/** Optional first-break guidance, derived from actual returns in distinct scored rallies.
+ * One contact counts once even if a lob was also a deep-corner decision. Glass
+ * returns can describe the rival but don't independently justify moving up. */
+export function breakTacticalAdvice(points:readonly Rally[],active:Style):BreakTacticalAdvice|undefined {
+  let deepContacts=0,deepRallies=0,shortContacts=0,shortRallies=0;
+  for(const {events} of points){
+    let deep=0,short=0;
+    for(const e of events){
+      if(e.kind!=='stroke'||!(e.incoming>0)||(e.actor!=='mia'&&e.actor!=='leo'))continue;
+      if(e.action==='lob'||e.rivalDecision==='deep_corner')deep++;
+      else if(e.rivalDecision==='front_corner')short++;
+    }
+    deepContacts+=deep; shortContacts+=short;
+    if(deep)deepRallies++;
+    if(short)shortRallies++;
+  }
+  const deep=deepContacts>=3&&deepRallies>=2?{contacts:deepContacts,rallies:deepRallies}:undefined;
+  const short=shortContacts>=3&&shortRallies>=2?{contacts:shortContacts,rallies:shortRallies}:undefined;
+  if(deep&&short)return active==='balanced'?undefined:{plan:'balanced',deep,short};
+  if(deep&&active!=='defensive')return {plan:'patient_defense',evidence:deep};
+  if(short&&active!=='attacking')return {plan:'net_pressure',evidence:short};
+}
+
+export function breakTacticalAdviceCopy(advice:BreakTacticalAdvice|undefined,t:T):string|undefined {
+  if(!advice)return;
+  if(advice.plan==='balanced')return t(
+    `Deep balls in ${advice.deep.rallies} rallies, short corners in ${advice.short.rallies}. Balanced leaves room to adjust either way.`,
+    `Глубокие мячи: ${advice.deep.rallies} розыгр. Короткие углы: ${advice.short.rallies} розыгр. Баланс даёт возможность менять глубину.`);
+  const {contacts,rallies}=advice.evidence;
+  return advice.plan==='patient_defense'?t(
+    `${contacts} deep balls across ${rallies} rallies. A deeper base may help, but leaves more space up front.`,
+    `Глубокие мячи: ${contacts}, розыгрышей: ${rallies}. Глубокая позиция может помочь, но у сетки будет больше свободного места.`):t(
+    `${contacts} short corners across ${rallies} rallies. A closer base may shorten the run, but leaves more space behind.`,
+    `Короткие углы: ${contacts}, розыгрышей: ${rallies}. Позиция ближе к сетке может помочь, но за спиной будет больше свободного места.`);
+}

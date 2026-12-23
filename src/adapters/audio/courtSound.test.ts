@@ -164,3 +164,21 @@ it('plays distinct sporting cadences only in unmuted visible court mode', () => 
   audio.playCadence('game_loss');
   expect(cadence).toHaveBeenCalledTimes(3);
 });
+
+it('plays the short dry fence response with one real material voice and no score-tone substitute', () => {
+  const bank = buildCourtImpulses();
+  expect(bank.get('mesh')!.length).toBeLessThan(bank.get('glass')!.length / 2);
+  expect(buildCourtImpulses(true).get('mesh')).toEqual(bank.get('mesh'));
+  const { ctx, source, panner } = context(true);
+  const pointTone = vi.spyOn(soundFx, 'playCourtPoint').mockImplementation(() => {});
+  const audio = new CourtSound(true);
+  audio.configure('court', .72);
+  audio.activate();
+  audio.play(undefined, {kind:'mesh',strength:.6,pan:-.44});
+  expect(source.start).toHaveBeenCalledOnce();
+  expect(panner.pan.value).toBe(-.44);
+  expect(pointTone).not.toHaveBeenCalled();
+  audio.configure('court', 0);
+  audio.play(undefined, {kind:'mesh',strength:.6,pan:-.44});
+  expect(ctx.createBufferSource).toHaveBeenCalledOnce();
+});

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildCourtImpulses } from '../../adapters/audio/courtImpacts';
 import { baselineTone, courtImpact, FootstepTracker, racketHaptic, spatialCourtImpact } from './sportingFeedback';
+import { advanceBall, type Ball } from './ball';
 import { PracticePoint, SCENARIOS, type PracticeEvent } from './simulation';
 
 describe('sporting audio comparison', () => {
@@ -118,4 +119,39 @@ describe('sporting audio comparison', () => {
     }
     expect(bytes).toBeLessThan(64 * 1024);
   });
+});
+
+it('recognizes kernel fence cues on rebound and terminal contacts only under the opted-in audio presentation', () => {
+  for (const [x, hitter] of [[-4.6, 'near'], [4.6, 'near']] as const) {
+    for (const bounced of [false, true]) {
+      const ball: Ball = { x, y: 1.25, z: 3, vx: Math.sign(x) * 12, vy: 0, vz: 0,
+        hitter: bounced ? 'far' : hitter, bounced, offGlass: false };
+      const emitted: PracticeEvent[] = [];
+      const result = advanceBall(ball, .045, contact => emitted.push({ kind: 'surface', tick: 20, ...contact }));
+      expect(emitted).toHaveLength(1);
+      expect(emitted[0]).toMatchObject({ surface: 'mesh' });
+      const event = emitted[0]!;
+      expect(spatialCourtImpact(event)).toBeUndefined();
+      expect(spatialCourtImpact(event, undefined, true, true, true)).toMatchObject({
+        kind: 'mesh', strength: .6, pan: expect.closeTo(.44 * Math.sign(x), 2), distanceGain: expect.any(Number),
+      });
+      expect(baselineTone(event)).toBeUndefined();
+      if (bounced) {
+        expect(result).toBeUndefined();
+        expect(Math.sign(ball.vx)).toBe(-Math.sign(x));
+      } else {
+        expect(result).toEqual({ winner: 'far', reason: 'own_mesh' });
+        if (!result) throw new Error('Expected terminal fence contact');
+        const terminal = { kind: 'point', tick: 20, ...result } as const;
+        expect(baselineTone(terminal)).toBe('point_loss');
+        expect(spatialCourtImpact(terminal, event, true, true, true)).toBeUndefined();
+      }
+    }
+  }
+  const ball:Ball = { x: 4.6, y: 3.7, z: 3, vx: 12, vy: 0, vz: 0, hitter: 'near', bounced:false, offGlass:false };
+  const emitted: PracticeEvent[] = [];
+  expect(advanceBall(ball, .045, contact => emitted.push({kind:'surface', tick:20, ...contact})))
+    .toEqual({winner:'far',reason:'out'});
+  expect(emitted[0]).toMatchObject({surface:'out'});
+  expect(spatialCourtImpact(emitted[0]!, undefined, true, true, true)).toBeUndefined();
 });

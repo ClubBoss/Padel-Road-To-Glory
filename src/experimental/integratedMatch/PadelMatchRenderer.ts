@@ -69,6 +69,8 @@ export type MatchRenderFrame = Omit<IntegratedMatchFrame, 'source' | 'diagnostic
   readonly wave1Readability?: boolean;
   readonly continuousPresentation?: boolean;
   readonly depthSortedFlight?: boolean;
+  /** Local visual pilot: the guide projects future flight, not observed path. */
+  readonly projectedFlightGuide?: true;
   readonly coveringPartnerId?: string;
   readonly readyServer?: { readonly server: string; readonly attempt: 1 | 2 };
   /** Presentation-only pre-serve diagonal service box highlight (never alters physics or serve legality). */
@@ -1302,6 +1304,7 @@ export class PadelMatchRenderer {
         const count = this.trailSegmentCount(frame, options);
         // Paint each recorded segment at its own depth. When a sample pair
         // straddles the net, place each half on its own side of the overlay.
+        let guideDistance = 0;
         for (let i = 0; i < count; i++) {
           const a = trail[i]!;
           const b = trail[i + 1]!;
@@ -1311,10 +1314,12 @@ export class PadelMatchRenderer {
           const end = projectCourtToStage(b.x, b.y, b.z, stage, framing);
           const crossing = splitFlightAtNet(a, b);
           const widthScale = start.scale;
-          const add = (from: ProjectedPoint, to: ProjectedPoint) => items.push({
-            key: (from.depthT + to.depthT) / 2, order: 0.5,
-            draw: () => this.renderTrailStroke(ctx, frame, from, to, frac, widthScale),
-          });
+          const add = (from: ProjectedPoint, to: ProjectedPoint) => {
+            const phase = guideDistance;
+            if (frame.projectedFlightGuide) guideDistance += Math.hypot(to.x - from.x, to.y - from.y);
+            items.push({ key: (from.depthT + to.depthT) / 2, order: 0.5,
+              draw: () => this.renderTrailStroke(ctx, frame, from, to, frac, widthScale, phase) });
+          };
           if (crossing) {
             const net = projectCourtToStage(crossing.x, crossing.y, 0, stage, framing);
             add(start, net);
@@ -2370,12 +2375,18 @@ export class PadelMatchRenderer {
   }
 
   private renderTrailStroke(ctx: CanvasRenderingContext2D, frame: MatchRenderFrame,
-    a: ProjectedPoint, b: ProjectedPoint, fraction: number, scale: number): void {
+    a: ProjectedPoint, b: ProjectedPoint, fraction: number, scale: number, guideDistance = 0): void {
     const enhanced = Boolean(frame.visualMode);
     const alpha = (frame.ball.opacity ?? 1) * fraction;
     const width = Math.max(1, (enhanced ? 4.1 : 3.8) * scale * fraction);
     ctx.save();
-    ctx.lineCap = 'round';
+    ctx.lineCap = frame.projectedFlightGuide ? 'butt' : 'round';
+    if (frame.projectedFlightGuide) {
+      // Same continuous traced route, even when a depth-sorted segment splits
+      // at the net. Static phase: no elapsed/motion effect.
+      ctx.setLineDash([4, 5]);
+      ctx.lineDashOffset = -(guideDistance % 9);
+    }
     ctx.beginPath();
     ctx.moveTo(a.x, a.y);
     ctx.lineTo(b.x, b.y);
@@ -2406,6 +2417,7 @@ export class PadelMatchRenderer {
     const trail = frame.ball.trail;
     const maxSegments = this.trailSegmentCount(frame, options);
     if (!frame.depthSortedFlight && maxSegments > 0 && ballAlpha > 0.02) {
+      let guideDistance = 0;
       for (let i = 0; i < maxSegments; i++) {
         const a = trail[i]!;
         const b = trail[i + 1]!;
@@ -2417,7 +2429,8 @@ export class PadelMatchRenderer {
           b.mode === 'world-3d'
             ? projectCourtToStage(b.x, b.y, b.z, stage, framing)
             : projectNativeLogicalToStage(b.x, b.y, stage, framing);
-        this.renderTrailStroke(ctx, frame, pa, pb, 1 - i / maxSegments, pa.scale);
+        this.renderTrailStroke(ctx, frame, pa, pb, 1 - i / maxSegments, pa.scale, guideDistance);
+        if (frame.projectedFlightGuide) guideDistance += Math.hypot(pb.x - pa.x, pb.y - pa.y);
       }
     }
 

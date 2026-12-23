@@ -60,6 +60,17 @@ it.each([
   expect(courtContactClips([point([{...shot,requested:'pressure'},floor])],undefined,true,setup,false)).toEqual([]);
 });
 
+it('finds the two legacy-emitted contacts in a versioned review without fabricating a generic technique event',()=>{
+  const setup={...versionedSetup('net_rush','soft_angle'),
+    progression:{endurance:0,angle:true,tendency:'net_attacker' as const}};
+  const clips = courtContactClips([point([rush,floor,reply]), point([angle,floor,reply])],undefined,true,setup,false);
+  expect(clips.map(c=>c.technique)).toEqual(['net_rush','soft_angle']);
+  expect(clips[0]?.steps[0]).toEqual(rush);
+  expect(clips[1]?.steps[0]).toEqual(angle);
+  expect(courtContactClips([point([{...rush,requested:'pressure'},floor,reply])],undefined,true,setup,false)).toEqual([]);
+  expect(courtContactClips([point([rush,floor,reply])],undefined,true,{...setup,...versionedSetup('soft_angle')},false)).toEqual([]);
+});
+
 it('retains actual immediate terminal misses for an applied versioned technique, not a later point result',()=>{
   const shot=versioned('flat_drive'),setup=versionedSetup('flat_drive');
   const netHit={...floor,surface:'net' as const,team:'near' as const};

@@ -7,7 +7,7 @@ const MAX_VOICES = 5;
 
 const PEAK_LEVEL: Readonly<Record<CourtImpactKind, number>> = {
   racket: 0.075, hard_racket: 0.102, soft_racket: 0.051,
-  glass: 0.057, turf: 0.04, net: 0.04, step: 0.018,
+  glass: 0.057, mesh: 0.049, turf: 0.04, net: 0.04, step: 0.018,
 };
 
 /** Live exhibition comparison owns a gain bus and a fixed-size sample bank. */
