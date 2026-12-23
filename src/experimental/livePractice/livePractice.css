@@ -1629,6 +1629,11 @@
   color: #ffdba0;
 }
 
+/* The aim guide travels with the racket thumb; keep semantic tints and actual
+   world/shot directions unchanged. The guide never captures a court touch. */
+.court-zone-guide[data-aim-on-left] > span:first-child { order: 2; border-inline-start: 1px solid #ffffff52; }
+.court-zone-guide[data-aim-on-left] > span + span { order: 1; border-inline-start: 0; }
+
 /* Crisp toolbar buttons matching Clubhouse visual identity */
 .live-practice[data-ux-direction="clubhouse"] .live-practice-top a,
 .live-practice[data-ux-direction="clubhouse"] .live-practice-tools button {

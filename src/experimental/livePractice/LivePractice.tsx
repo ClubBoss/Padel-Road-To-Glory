@@ -20,6 +20,7 @@ import { isCombinedRpgMark } from './heroMasteryV1';
 import { d23RivalProfileBrief } from './d23RivalAdapter';
 import { gameOneChangeoverSummary, summarizeLivePoints, type LiveSetReadout } from './liveMatchReadout';
 import { readHighContrastCourt, writeHighContrastCourt } from './courtContrastPref';
+import { MOVE_FRACTION, movementZone, readAimOnLeft, writeAimOnLeft } from './touchLayout';
 import { sportingWarmupPoint, sportingWarmupRally, sportingWarmupSummary, MAX_PRACTICE_RALLY_ORDINAL, type SportingWarmupFeed } from './sportingWarmup';
 import { a633CareerRiskVisible, a633HoldingSlowsMovement, heldPreparationAim, isA633CareerFeedback, heldPreparationVisible, preparationTenth, preparedOverheadContact, reachPrepCue, reachPrepFeedbackEnabled, visibleReachPrepCue, type ReachPrepCue } from './reachPrepFeedback';
 import { glassReturnActor, glassReturnName, mergeGlassReturnActor } from './glassReturnReadout';
@@ -340,8 +341,6 @@ export function courtFirstStage(width: number, height: number, base: StageRect):
   const h = base.height * COURT_FIRST_SCALE;
   return { x: (width - w) / 2, y: (height - h) / 2, width: w, height: h };
 }
-/** Split between the movement zone and the aiming zone, as a fraction of court width. */
-const AIM_ZONE_START = 0.6;
 function vibrate(pattern: number | number[]): void {
   if (typeof navigator.vibrate !== 'function' || (pattern !== 0 && document.hidden)) return;
   try { navigator.vibrate(pattern); } catch { /* Optional platform feedback. */ }
@@ -616,6 +615,14 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const lobLearnedRef = useRef(lobLearned);
   const racketVersion = manualServiceTest ? RACKET_MANUAL_SERVICE_LAB_V1 : staminaMode ? staminaMode === 'control' ? RACKET_POWER_V1 : staminaV2 ? RACKET_UNIFIED_STAMINA_V2 : RACKET_UNIFIED_STAMINA_V1 : physicalCareer && disposable ? executionForSetup(disposable.loaded.setup,disposable.physicalScale ?? PHYSICAL_COORDINATION_SCALE) : angleLabActive ? RACKET_SOFT_ANGLE_A1 : physicalCandidate ? (params().get('capability') === '2' ? RACKET_COORDINATION_V1 : params().get('capability') === '1' ? RACKET_CAPABILITY_V1 : params().get('prep') === 'b' ? RACKET_PREP_B : params().get('prep') === 'c' ? RACKET_PREP_C : params().get('racket') === 'release' ? RACKET_V1 : RACKET_HELD_V1) : undefined;
   const manualServiceCareer = disposable?.loaded.setup.manualServiceCareerV1===1 && isManualService(racketVersion);
+  // A device preference for the isolated ordinary career court only. Never change
+  // the sporting setup, athlete handedness, protected formats or replay identity.
+  const touchLayoutEnabled = Boolean(manualServiceCareer && premiumVisualStamina && allowCourtContrast &&
+    !disposable?.loaded.setup.clubRevisitV1 && !rankedCourt);
+  const [prefersAimOnLeft,setPrefersAimOnLeft] = useState(() => touchLayoutEnabled && readAimOnLeft());
+  const aimOnLeft = touchLayoutEnabled && prefersAimOnLeft;
+  const aimOnLeftRef = useRef(aimOnLeft);
+  aimOnLeftRef.current = aimOnLeft;
   const rushPractice = personalWarmup && isNetRushWarmup(loadedSetup,contactDrill);
   const reachPrepCareer = isA633CareerFeedback({
     ordinary: sportingPractice || Boolean((courtVenue||generatedControlCourt) && disposable?.unified && disposable.onFinish && !disposable.kind &&
@@ -786,13 +793,13 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         showPacing();
       }
     };
-    // Independent pointer ownership: left of the split steers Alex, right of it aims his next shot.
-    const joystick = new CourtJoystick(court, stick.current!, active, x => x < AIM_ZONE_START,
+    // Resolve ownership only on press; moving across the split never reassigns a thumb.
+    const joystick = new CourtJoystick(court, stick.current!, active, x => movementZone(x,aimOnLeftRef.current),
       false,false,undefined,false,undefined,ordinaryPress ? prior=>onAcceptedPress(prior,aimer.engaged()) : undefined,
       assistedManualTest ? ()=>cancelAssist() : undefined,preserveShortMovement);
     const aimVersion = isPreparation(racketVersion) ? (sportingPractice || staminaMode || angleLabActive || rehearsal ? HELD_FAMILY_V2 : disposable?.aimVersion) : undefined;
     let a633CancelledAt: number | undefined;
-    const aimer = new CourtJoystick(court, aimStick.current!, active, x => x >= AIM_ZONE_START,
+    const aimer = new CourtJoystick(court, aimStick.current!, active, x => !movementZone(x,aimOnLeftRef.current),
       physicalCandidate, isPreparation(racketVersion), aimVersion, reachPrepTest, () => {
         // In the combined TEST an explicit neutral cancel also ends the wall-time pulse immediately.
         if(assistedManualTest&&disposable?.controlJourney)cancelAssist();
@@ -1672,11 +1679,16 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     phase: hud.phase, authority, speed: pacing.speed, speedEnabled: fastForward,
     blocked: pacing.locked || menuOpen || Boolean(hud.set?.winner), cue: hud.cue, aimLabel: hud.aimLabel,
   });
-  const guidance = translated('Drag on the left to move. Release for Auto.', 'Ведите слева для движения. Отпустите для автоигры.');
+  const guidance = aimOnLeft
+    ? translated('Drag on the right to move. Release for Auto.','Ведите справа для движения. Отпустите для автоигры.')
+    : translated('Drag on the left to move. Release for Auto.', 'Ведите слева для движения. Отпустите для автоигры.');
   const zoneGuide = experience && disposable?.aimVersion === HELD_FAMILY_V2;
   const guideVisible = playtest && live && (hud.firstPoint || (zoneGuide && hud.phase==='ready')) && authority==='auto' && !pacing.locked;
   const ownServiceGuide = Boolean(zoneGuide && manualServiceCareer && hud.manualServeWindow && guideVisible);
-  const serviceGestureHelp = translated('Auto serves without a touch. To serve yourself, drag on the right and hold until contact. Aim left or right; up for pace, down for safety.',
+  const serviceGestureHelp = aimOnLeft
+    ? translated('Auto serves without a touch. To serve yourself, drag on the left and hold until contact. Aim left or right; up for pace, down for safety.',
+      'Авто подаст без касания. Чтобы подать самому, потяните слева и держите до удара. Влево или вправо для направления, вверх для скорости, вниз для надёжности.')
+    : translated('Auto serves without a touch. To serve yourself, drag on the right and hold until contact. Aim left or right; up for pace, down for safety.',
     'Авто подаст без касания. Чтобы подать самому, потяните справа и держите до удара. Влево или вправо для направления, вверх для скорости, вниз для надёжности.');
   const holdAimGuide = zoneGuide && (inc2Enabled() || clubhousePressureCopy);
   const showAimHoldCue = heldAimHoldCue({
@@ -1716,7 +1728,11 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const pressureIntentInCopy = reachPrepCareer || heldAimAck || clubhousePressureCopy;
   const appliedTechniqueMeta = hud.cue === 'appliedTechnique' ? techniqueCourtCueMeta(hud.appliedTechnique) : undefined;
   const holdAim = translated('Hold aim until contact', 'Держи прицел до удара');
-  const swing = reachPrepTest
+  const swing = aimOnLeft
+    ? (reachPrepTest ? translated('Left: tap to swing. Drag to prepare and aim. Return to center before the swing to cancel.',
+      'Слева: касание — удар. Ведите, чтобы подготовить и направить удар. Вернитесь в центр до замаха, чтобы отменить.')
+      : translated('Left: tap to swing or drag to aim. Hold until contact.', 'Слева: коснитесь для удара или ведите для прицела. Держите до контакта.'))
+    : reachPrepTest
     ? translated('Tap to swing. Drag to prepare and aim. Return to center before the swing to cancel.',
         'Касание — удар. Ведите, чтобы подготовить и направить удар. Вернитесь в центр до замаха, чтобы отменить.')
     : holdAimGuide
@@ -1957,7 +1973,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           </small>}
           {guideVisible && (
             zoneGuide ? <div className="playtest-guidance court-zone-guide" role="img" aria-label={ownServiceGuide ? serviceGestureHelp : guidance + ' ' + swing}
-              style={{ gridTemplateColumns: `${AIM_ZONE_START * 100}% 1fr` }}>
+              data-aim-on-left={aimOnLeft || undefined}
+              style={{ gridTemplateColumns: `${(aimOnLeft ? 1-MOVE_FRACTION : MOVE_FRACTION) * 100}% 1fr` }}>
               {ownServiceGuide ? <>
                 <span><strong>{translated('Auto serve','Автоподача')}</strong>{translated('No touch needed','Без касания')}</span>
                 <span><strong>{translated('Drag & hold','Потяните и держите')}</strong>{translated('↔ Aim · ↑ Fast · ↓ Safe','↔ Цель · ↑ Быстрее · ↓ Мягче')}</span>
@@ -2329,6 +2346,20 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               {feedback ? <Volume2 size={17} aria-hidden="true" /> : <VolumeX size={17} aria-hidden="true" />}
               {feedback ? translated('On', 'Вкл') : translated('Off', 'Выкл')}
             </button>}
+        </fieldset>}
+        {touchLayoutEnabled && <fieldset className="live-practice-sound">
+          <legend>{translated('Touch controls','Сенсорное управление')}</legend>
+          <button type="button" role="switch" data-testid="court-aim-left-switch"
+            aria-label={translated('Aim with left thumb','Прицел левым пальцем')} aria-checked={aimOnLeft}
+            onClick={() => {
+              const next=!aimOnLeft;
+              aimOnLeftRef.current=next;
+              setPrefersAimOnLeft(next);
+              writeAimOnLeft(next);
+            }}>
+            {aimOnLeft ? translated('Aim: left · Move: right','Прицел слева · Ход справа')
+              : translated('Move: left · Aim: right','Ход слева · Прицел справа')}
+          </button>
         </fieldset>}
         {allowCourtContrast && <fieldset className="live-practice-sound">
           <legend>{translated('High-contrast court', 'Высокий контраст корта')}</legend>
