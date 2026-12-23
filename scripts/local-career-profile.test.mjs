@@ -615,8 +615,8 @@ it('Vision Long-Term only extends the exact chest-only Vision Control TEST',()=>
  expect(()=>localCareerUrl({...opts,cashCommission:true})).toThrow();
  expect(localCareerUrl({...opts,visionLongTerm:false}).searchParams.has('visionLongTerm1')).toBe(false);
  // Collection Mastery TEST A/B rides only on exact Vision Ranked Pro.
- for(const v of [1,2]){const cm=localCareerUrl({...opts,visionLongTerm:7,collectionMastery:v});expect(cm.searchParams.get('collectionMastery1')).toBe(String(v));expect(unifiedAlphaEnabled(cm.pathname,cm.hostname,cm.searchParams)).toBe(true);}
- for(const version of [true,2,3,4,5,6])expect(()=>localCareerUrl({...opts,visionLongTerm:version,collectionMastery:1})).toThrow(/Collection Mastery requires/);
+ const cm=localCareerUrl({...opts,visionLongTerm:7,premiumSport4:true,collectionMastery:2});expect(cm.searchParams.get('collectionMastery1')).toBe('2');expect(cm.searchParams.get('premiumSport41')).toBe('1');expect(unifiedAlphaEnabled(cm.pathname,cm.hostname,cm.searchParams)).toBe(true);expect(()=>localCareerUrl({...opts,visionLongTerm:7,collectionMastery:2})).toThrow(/Collection Mastery B requires/);
+ for(const version of [true,2,3,4,5,6])expect(()=>localCareerUrl({...opts,visionLongTerm:version,collectionMastery:1})).toThrow(/Collection Mastery B requires/);
  expect(localCareerUrl({...opts,visionLongTerm:7}).searchParams.has('collectionMastery1')).toBe(false);
 });
 

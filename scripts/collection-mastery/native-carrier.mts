@@ -1,0 +1,23 @@
+import { playCareer,newGame } from '../economy-pilot/playable';
+import { BASE_SEED } from '../economy-pilot/trace';
+import { CANDIDATE_SLOT } from '../../src/experimental/liveSettlement/candidateSave';
+import { archiveModel, archivePurchaseAllowed,buyArchiveCase,upgradeTargetEligible,archivePrice,validArchive } from '../../src/experimental/bplus/archive';
+import assert from 'node:assert/strict';
+import { writeFileSync } from 'node:fs';
+const out=process.argv[2]!;
+await playCareer(BASE_SEED,'returning','rpg3',75,'mixed',async (s,n,authority)=>{
+ if(n!==75)return;
+ const p=s.delta.archive!, target=p.owned.find(id=>upgradeTargetEligible(p,id,archiveModel(id).tier)&&archivePurchaseAllowed(s.delta,archiveModel(id).tier,{kind:'sport',upgradeTarget:id},p.revision))!;
+ assert(target,'earned PP unavailable'); const tier=archiveModel(target).tier,req={kind:'sport' as const,upgradeTarget:target};
+ const c=newGame(authority,'rpg3',false,false,2,true),before=await c.open(BASE_SEED);
+ writeFileSync(out,JSON.stringify({row:await authority.read(CANDIDATE_SLOT),claims:[]}));
+ const result=await c.write(before,{type:'develop',change:d=>buyArchiveCase(d,tier,req,p.revision)});
+ const after=await c.open(BASE_SEED),a=after.save.delta.archive!;
+ assert.equal(a.cases.length,p.cases.length+1);assert.equal(a.cases.at(-1)!.kind,'sport');
+ const receipt=a.cases.at(-1)!;assert(receipt.kind==='sport');assert.equal(receipt.upgradeTarget,target);
+ assert.equal(a.ppHalf,p.ppHalf+a.cases.at(-1)!.ppHalf);assert(validArchive(after.save.delta));
+ await c.write(before,{type:'develop',change:d=>buyArchiveCase(d,tier,req,p.revision)});
+ assert.equal((await c.open(BASE_SEED)).row.payload,after.row.payload);
+ await assert.rejects(newGame(authority,'rpg3',false,false,0,true).open(BASE_SEED));
+ console.log(JSON.stringify({n,target,price:archivePrice(tier,req),beforePP:p.ppHalf/2,afterPP:a.ppHalf/2,receipt:a.cases.at(-1),revision:a.revision,valid:true,staleIdempotent:true,crossProfileDenied:true}));
+},[75],.6,'top',undefined,false,2,true,true);

@@ -251,7 +251,7 @@ function settleCase(p: ArchiveProgress, seed: number, source: CaseSource, tier: 
     first=source.mergeTarget;
     protection='merge';
   }
-  if (source.kind === 'sport' && source.upgradeTarget && upgradeTargetEligible(p, source.upgradeTarget, tier) && !protection &&
+  if (source.kind === 'sport' && source.upgradeTarget && upgradeTargetEligible(p, source.upgradeTarget, tier) && !protection && grade!=='legendary' &&
       owned.has(first) && first !== source.upgradeTarget) {
     const want = archiveModel(source.upgradeTarget).grade;
     if (archiveModel(first).grade === want) { first = source.upgradeTarget; protection = 'target'; }
@@ -395,7 +395,7 @@ export function initEconomyPilot(s:DeltaState,challenger:boolean|'rpg3'=false,du
 /** Collection Mastery TEST: arms the upgrade target on a fresh RPG3 pilot archive, before any case. */
 export function initUpgradeTarget(s: DeltaState, variant: 1 | 2): DeltaState {
   const p = s.archive;
-  return !p || p.incremental3V1 !== 1 || Object.hasOwn(p, 'duplicateFocusV1') || Object.hasOwn(p, 'upgradeTargetV1') || p.cases.length || p.revision !== 0 || s.matchSeq !== 0
+  return !p || p.incremental3V1 !== 1 || Object.hasOwn(p, 'duplicateFocusV1') || Object.hasOwn(p, 'cashCommissionV1') || Object.hasOwn(p, 'upgradeTargetV1') || p.cases.length || p.revision !== 0 || s.matchSeq !== 0
     ? s : { ...s, archive: { ...p, upgradeTargetV1: variant } };
 }
 
@@ -453,7 +453,7 @@ export function validArchive(s: DeltaState): boolean {
   if(Object.hasOwn(p,'incremental3V1')&&(p.incremental3V1!==1||p.economyPilotV1!==1||Object.hasOwn(p,'economyChallengerV1')))return false;
   if(Object.hasOwn(p,'duplicateFocusV1')&&(p.duplicateFocusV1!==1||p.incremental3V1!==1))return false;
   if(Object.hasOwn(p,'cashCommissionV1')&&(p.cashCommissionV1!==1||p.incremental3V1!==1||Object.hasOwn(p,'duplicateFocusV1')&&p.equipmentJourneyV1!==1))return false;
-  if(Object.hasOwn(p,'upgradeTargetV1')&&(p.upgradeTargetV1!==1&&p.upgradeTargetV1!==2||p.incremental3V1!==1||Object.hasOwn(p,'duplicateFocusV1')))return false;
+  if(Object.hasOwn(p,'upgradeTargetV1')&&(p.upgradeTargetV1!==1&&p.upgradeTargetV1!==2||p.incremental3V1!==1||Object.hasOwn(p,'duplicateFocusV1')||Object.hasOwn(p,'cashCommissionV1')))return false;
   if(Object.hasOwn(p,'equipmentJourneyV1')&&(p.equipmentJourneyV1!==1||p.duplicateFocusV1!==1||p.cashCommissionV1!==1||p.incremental3V1!==1))return false;
   if((p.economyPilotV1===1)!==(p.economyPilotHistory!==undefined))return false;
   const pilotCredits=p.economyPilotV1===1?readEconomyPilotCredits(s):undefined;

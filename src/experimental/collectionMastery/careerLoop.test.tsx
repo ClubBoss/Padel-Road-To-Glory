@@ -9,6 +9,7 @@ import { CareerAmbitions } from './CareerAmbitions';
 import { CollectionMasteryProvider, earnedRecord } from './context';
 import { upgradeOutlook } from './outlook';
 import { primeTitle } from './primeTitles';
+import { drawOdds, nextLevelGain } from './rules';
 
 const en = (a: string) => a;
 const leg = (o: number, i: 0 | 1, won: boolean): RankedPlayerLeg => ({ eventOrdinal: o, legIndex: i, seq: o * 10 + i, matchId: `m${o}${i}`, rivalId: 'r', won, gamesFor: won ? 6 : 2, gamesAgainst: won ? 2 : 6, setupDigest: 'd' });
@@ -50,5 +51,12 @@ describe('Collection Mastery TEST career loop', () => {
 
   it('names Prime milestones as recognition only', () => {
     expect(primeTitle(0).now).toBeUndefined(); expect(primeTitle(31).now![1]).toBe('Master'); expect(primeTitle(31).toNext).toBe(14);
+  });
+  it('states the exact draw odds and what the next item level adds', () => {
+    expect(drawOdds(1)).toBe('80% common, 19% rare, 1% epic'); expect(drawOdds(4)).toContain('1% Legendary');
+    const g = nextLevelGain('4:racket:legendary', 1)!;
+    expect(g.map(([n]) => n[0])).toEqual(['PWR', 'AGI', 'CTL']);
+    expect(g[0]![1]).toBeCloseTo(.9 * (1.9 + 1.8) * .03, 6);
+    expect(nextLevelGain('4:racket:legendary', 10)).toBeUndefined();
   });
 });
