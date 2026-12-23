@@ -11,7 +11,7 @@ await playCareer(BASE_SEED,'returning','rpg3',75,'mixed',async (s,n,authority)=>
  assert(target,'earned PP unavailable'); const tier=archiveModel(target).tier,req={kind:'sport' as const,upgradeTarget:target};
  const c=newGame(authority,'rpg3',false,false,2,true),before=await c.open(BASE_SEED);
  writeFileSync(out,JSON.stringify({row:await authority.read(CANDIDATE_SLOT),claims:[]}));
- const result=await c.write(before,{type:'develop',change:d=>buyArchiveCase(d,tier,req,p.revision)});
+ await c.write(before,{type:'develop',change:d=>buyArchiveCase(d,tier,req,p.revision)});
  const after=await c.open(BASE_SEED),a=after.save.delta.archive!;
  assert.equal(a.cases.length,p.cases.length+1);assert.equal(a.cases.at(-1)!.kind,'sport');
  const receipt=a.cases.at(-1)!;assert(receipt.kind==='sport');assert.equal(receipt.upgradeTarget,target);
