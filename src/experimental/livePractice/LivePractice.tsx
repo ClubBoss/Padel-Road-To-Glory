@@ -53,7 +53,7 @@ import { frozenCourtCast, frozenRankedCourtCast, FrozenCourtCast } from './Froze
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { readyServiceMarker } from '../integratedMatch/readyServiceMarker';
 import { shouldClearPriorShotCue, suppressRedundantFloorAudio, terminalPointCue } from './liveSignalClarity';
-import { appliedNetRush, appliedSoftAngle, clearPriorFlightCueAtContact, clubhouseGlassCue, fastAutoTouchHint, heldAimHoldCue, isManualReturnCue, isResolvedSwingCue, liveRallyCounterVisible, liveReadoutPriority, manualHandoffReadout, manualReturnCue, mergeShotCueActor, missedSwingCue, ordinaryNetTouchCue, rallyShotCue, retainOrdinaryManualOutcome, surfaceCueSubordinatedToManual } from './clubhouseLiveCue';
+import { appliedNetRush, appliedSoftAngle, clearPriorFlightCueAtContact, clubhouseGlassCue, fastAutoTouchHint, heldAimHoldCue, isManualReturnCue, isResolvedSwingCue, liveRallyCounterVisible, liveReadoutPriority, manualHandoffReadout, manualReturnCue, manualServeContactCue, mergeShotCueActor, missedSwingCue, ordinaryNetTouchCue, rallyShotCue, retainOrdinaryManualOutcome, surfaceCueSubordinatedToManual } from './clubhouseLiveCue';
 import { wrapCourtSettingsFocus } from './courtSettingsFocus';
 import { courtPauseFocusTarget, type CourtPauseFocusIntent } from './courtPauseFocus';
 import { PremiumScore, scoreBeat } from './PremiumScore';
@@ -97,7 +97,7 @@ import './livePractice.css';
 
 type Locale = 'en' | 'ru';
 type Phase = 'loading' | 'ready' | 'live' | 'paused' | 'ended' | 'error';
-type Cue = 'lob' | 'bandeja' | 'whiff' | 'swingOutOfReach' | 'swingNotPlayable' | 'partnerReturn' | 'fault' | 'floor' | 'netTouch' | 'rearGlass' | 'sideGlass' | 'recovery' | 'downgrade' | 'smash' | 'recoveryWin' | 'winner' | 'takeover' | 'softAngle' | 'netRush' | 'appliedTechnique' | 'manualReturn' | 'manualLob' | 'manualPressure';
+type Cue = 'lob' | 'bandeja' | 'whiff' | 'swingOutOfReach' | 'swingNotPlayable' | 'partnerReturn' | 'fault' | 'floor' | 'netTouch' | 'rearGlass' | 'sideGlass' | 'recovery' | 'downgrade' | 'smash' | 'recoveryWin' | 'winner' | 'takeover' | 'softAngle' | 'netRush' | 'appliedTechnique' | 'manualReturn' | 'manualLob' | 'manualPressure' | 'servedFast' | 'servedSafe' | 'servedPlaced';
 type Tier = 'normal' | 'strong' | 'exceptional';
 const copy = {
   en: {
@@ -123,7 +123,7 @@ const copy = {
     lob: 'Lob', bandeja: 'Bandeja', whiff: 'Missed swing', swingOutOfReach: 'Ball out of reach', swingNotPlayable: 'Ball not playable', partnerReturn: 'Partner kept it in play', floor: 'First bounce', netTouch: 'Net touch · live', rearGlass: 'Rear glass', sideGlass: 'Side glass', recovery: 'Returned off glass',
     downgrade: 'Pressure not possible here: placed shot', smash: 'Smash', recoveryWin: 'Great recovery', winner: 'Winner', moments: 'Moments', momentNames: { restrained: 'Restrained', enhanced: 'Enhanced' },
     guide: 'Ball guide', guideNames: { off: 'Off', landing: 'Landing', path: 'Path' }, longRally: 'shots in the rally',
-    softAngle: 'Soft Angle used', netRush: 'Net Rush', appliedTechnique: 'Technique used', manualReturn: 'Your return', manualLob: 'Your lob', manualPressure: 'Your pressure shot',
+    softAngle: 'Soft Angle used', netRush: 'Net Rush', appliedTechnique: 'Technique used', manualReturn: 'Your return', manualLob: 'Your lob', manualPressure: 'Your pressure shot', servedFast: 'Your fast serve', servedSafe: 'Your controlled serve', servedPlaced: 'Your placed serve',
     takeover: 'You have control · 1×', speed: (s: number) => `Auto speed ${s}×`, speedNext: (s: number) => `Auto speed ${s}×. Switch to ${s === 3 ? 1 : s + 1}×`,
     speedLocked: 'Auto speed 1×. Release the controls to speed up', speedHelp: 'Speed 2× and 3× fast-forward Auto play. Touching the court returns to 1× at once.',
     scenarios: {
@@ -164,7 +164,7 @@ const copy = {
     lob: 'Свеча', bandeja: 'Бандеха', whiff: 'Промах', swingOutOfReach: 'Не дотянулись до мяча', swingNotPlayable: 'Нельзя сыграть этот мяч', partnerReturn: 'Пара продолжает розыгрыш', floor: 'Первый отскок', netTouch: 'Сетка · мяч в игре', rearGlass: 'Заднее стекло', sideGlass: 'Боковое стекло', recovery: 'Возврат от стекла',
     downgrade: 'Сильный удар здесь невозможен: обычный удар', smash: 'Смэш', recoveryWin: 'Отличный возврат', winner: 'Победный удар', moments: 'Эффекты', momentNames: { restrained: 'Сдержанно', enhanced: 'Ярче' },
     guide: 'Подсказка мяча', guideNames: { off: 'Выкл', landing: 'Приземление', path: 'Траектория' }, longRally: 'ударов в розыгрыше',
-    softAngle: 'Сыгран «Мягкий угол»', netRush: 'Атака у сетки', appliedTechnique: 'Приём сыгран', manualReturn: 'Ваш удар', manualLob: 'Ваша свеча', manualPressure: 'Ваш атакующий удар',
+    softAngle: 'Сыгран «Мягкий угол»', netRush: 'Атака у сетки', appliedTechnique: 'Приём сыгран', manualReturn: 'Ваш удар', manualLob: 'Ваша свеча', manualPressure: 'Ваш атакующий удар', servedFast: 'Ваша быстрая подача', servedSafe: 'Ваша мягкая подача', servedPlaced: 'Ваша подача по месту',
     takeover: 'Управление у вас · 1×', speed: (s: number) => `Скорость авто ${s}×`, speedNext: (s: number) => `Скорость авто ${s}×. Переключить на ${s === 3 ? 1 : s + 1}×`,
     speedLocked: 'Скорость авто 1×. Отпустите управление, чтобы ускорить', speedHelp: 'Скорость 2× и 3× ускоряет автоигру. Касание корта сразу возвращает 1×.',
     scenarios: {
@@ -1267,7 +1267,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               setup: disposable?.loaded.setup,
               scale: disposable?.physicalScale ?? PHYSICAL_COORDINATION_SCALE,
             }) : undefined;
-            if (applied) showCue('appliedTechnique', 85, undefined, undefined, undefined, applied.id);
+            const served = manualServeContactCue(manualServiceCareer && presentationCourt && !point.result, point.events[eventIndex-1], event);
+            if (served) showCue(served,70);
+            else if (applied) showCue('appliedTechnique', 85, undefined, undefined, undefined, applied.id);
             else if (event.actor === 'alex' && event.requested === 'pressure' && event.resolved !== 'pressure') showCue('downgrade', 95);
             else if (!newTechniqueExecution && (clubhouseHud || angleLabActive) && appliedSoftAngle(event)) showCue('softAngle', 85);
             else if (!newTechniqueExecution && (courtVenue || rushPractice) && appliedNetRush(event)) {
@@ -1660,7 +1662,10 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const showIntentInMode = !(clubhouseHud && isResolvedSwingCue(hud.cue));
   const handoff = manualHandoffReadout({ clubhouse: clubhouseHud, phase: hud.phase, authority,
     speed: pacing.speed, speedEnabled: fastForward, cue: hud.cue, aimLabel: hud.aimLabel, racketPending: hud.manualShot });
-  const modeLabel = hud.phase === 'paused' ? t.paused : handoff.takeover ? t.takeover : authority === 'manual' ? translated('Manual move', 'Движение вручную')
+  // Before service contact, the kernel fixes every athlete's position. A left thumb
+  // is accepted for the following rally, not evidence that the server is moving.
+  const modeLabel = hud.phase === 'paused' ? t.paused : manualServiceCareer && hud.manualServeWindow && authority==='manual'
+    ? hud.aimLabel ?? translated('Auto serve','Автоподача') : handoff.takeover ? t.takeover : authority === 'manual' ? translated('Manual move', 'Движение вручную')
     : live && showIntentInMode && hud.aimLabel ? hud.aimLabel : authority === 'shot' ? translated('Manual shot', 'Удар вручную') : t.auto;
   const showFastTouchHint = fastAutoTouchHint({
     eligible: clubhouseHud && (disposable?.loaded.setup.champion === false || Boolean(titleFinalVenue)),
@@ -1669,6 +1674,10 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   });
   const guidance = translated('Drag on the left to move. Release for Auto.', 'Ведите слева для движения. Отпустите для автоигры.');
   const zoneGuide = experience && disposable?.aimVersion === HELD_FAMILY_V2;
+  const guideVisible = playtest && live && (hud.firstPoint || (zoneGuide && hud.phase==='ready')) && authority==='auto' && !pacing.locked;
+  const ownServiceGuide = Boolean(zoneGuide && manualServiceCareer && hud.manualServeWindow && guideVisible);
+  const serviceGestureHelp = translated('Auto serves without a touch. To serve yourself, drag on the right and hold until contact. Aim left or right; up for pace, down for safety.',
+    'Авто подаст без касания. Чтобы подать самому, потяните справа и держите до удара. Влево или вправо для направления, вверх для скорости, вниз для надёжности.');
   const holdAimGuide = zoneGuide && (inc2Enabled() || clubhousePressureCopy);
   const showAimHoldCue = heldAimHoldCue({
     ordinaryClubhouse: Boolean(renderedVenue),
@@ -1851,7 +1860,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
                 ? translated(`New server · ${playerLabel(hud.set.server)}`,
                   `Смена подачи · ${playerLabel(hud.set.server)}`)
                 : t.serves(playerLabel(hud.set.server), hud.set.attempt)}
-              {hud.manualServeWindow&&!showAimHoldCue&&<small data-testid="career-service-hint"> · {translated('Hold aim or Auto','Держите прицел или Авто')}</small>}
+              {hud.manualServeWindow&&!showAimHoldCue&&!ownServiceGuide&&<small data-testid="career-service-hint"> · {translated('Hold aim or Auto','Держите прицел или Авто')}</small>}
             </span>}
             {criticalStake && criticalLabel && <span className="live-rally-pill live-critical-stake" data-testid={criticalStake.kind==='set'?'live-set-point-cue':'live-critical-point-cue'} data-kind={criticalStake.kind} data-side={criticalStake.side}>{criticalLabel}</span>}
             {!premiumCriticalStakes && renderedVenue && hud.phase === 'ready' && hud.set.setPoint && (
@@ -1861,7 +1870,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
                   : translated('Rival set point', 'Сетбол соперников'))}
               </span>
             )}
-            {hud.phase === 'live' && priority === 'aim' && authority === 'manual' && <span>{hud.aimLabel}
+            {hud.phase === 'live' && priority === 'aim' && authority === 'manual' && !hud.manualServeWindow && <span>{hud.aimLabel}
               {moveSlowed && <span data-testid="a633-preparation-mobility"> · {moveSlowedText}</span>}</span>}
             {hud.phase === 'live' && priority === 'cue' && hud.cue && (
               <span className="live-practice-cue" data-tier={hud.cueTier ?? 'normal'} data-cue={(clubhouseHud || rushPractice) ? hud.cue : undefined}
@@ -1946,13 +1955,16 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               `Сыгранный розыгрыш: ${hud.agencyAfter.netContacts}/${hud.agencyAfter.contacts} ударов пары в 3 м от сетки`)}
           </span>}
           </small>}
-          {playtest && live && (hud.firstPoint || (zoneGuide && hud.phase === 'ready')) && authority === 'auto' && !pacing.locked && (
-            zoneGuide ? <div className="playtest-guidance court-zone-guide" role="img" aria-label={guidance + ' ' + swing}
+          {guideVisible && (
+            zoneGuide ? <div className="playtest-guidance court-zone-guide" role="img" aria-label={ownServiceGuide ? serviceGestureHelp : guidance + ' ' + swing}
               style={{ gridTemplateColumns: `${AIM_ZONE_START * 100}% 1fr` }}>
-              <span><strong><Move size={14} aria-hidden="true" />{translated('Drag to move', 'Веди для движения')}</strong>
+              {ownServiceGuide ? <>
+                <span><strong>{translated('Auto serve','Автоподача')}</strong>{translated('No touch needed','Без касания')}</span>
+                <span><strong>{translated('Drag & hold','Потяните и держите')}</strong>{translated('↔ Aim · ↑ Fast · ↓ Safe','↔ Цель · ↑ Быстрее · ↓ Мягче')}</span>
+              </> : <><span><strong><Move size={14} aria-hidden="true" />{translated('Drag to move', 'Веди для движения')}</strong>
                 {translated('Release for Auto', 'Отпусти для Авто')}</span>
               <span><strong>{holdAimGuide ? holdAim : translated('Drag to aim', 'Веди для прицела')}</strong>
-                {hud.manualServeWindow?translated('↑ Faster · ↓ Safer','↑ Быстрее · ↓ Надёжнее'):pressureIntentInCopy ? translated('↑ Pressure · ↓ Lob', '↑ Давление · ↓ Свеча') : translated('↑ Drive · ↓ Lob', '↑ Драйв · ↓ Свеча')}</span>
+                {pressureIntentInCopy ? translated('↑ Pressure · ↓ Lob', '↑ Давление · ↓ Свеча') : translated('↑ Drive · ↓ Lob', '↑ Драйв · ↓ Свеча')}</span></>}
             </div> :
             <div className="playtest-guidance">{experience
               ? translated('Left: move · Right: aim · Release for Auto', 'Слева движение · Справа прицел · Отпустите для Авто')

@@ -63,6 +63,18 @@ export function surfaceCueSubordinatedToManual(activeCue: string | undefined, or
   return ordinaryClubhouse && isManualResolutionCue(activeCue);
 }
 
+/** Only the paired contact of a recorded, deliberately aimed serve counts. A legal landing is a later decision. */
+export function manualServeContactCue(eligible: boolean, serve: PracticeEvent | undefined, hit: Extract<PracticeEvent,{kind:'stroke'}>) {
+  if (!eligible || serve?.kind!=='serve' || serve.actor!=='alex' || hit.actor!=='alex' ||
+      serve.tick!==hit.tick || hit.incoming!==0 || !serve.requested ||
+      serve.requested!==hit.requested || hit.resolved!==serve.requested) return;
+  return ({pressure:'servedFast',finesse:'servedSafe',placed:'servedPlaced'} as const)[serve.requested];
+}
+
+export function isManualServeCue(cue?:string) {
+  return cue==='servedFast'||cue==='servedSafe'||cue==='servedPlaced';
+}
+
 export function manualReturnCue(
   event: Extract<PracticeEvent, { kind: 'stroke' }>,
   shot: Pick<NonNullable<Athlete['stroke']>, 'explicit' | 'impact' | 'madeContact'> | null,
@@ -82,7 +94,7 @@ export function missedSwingCue(event: Extract<PracticeEvent, { kind: 'whiff' }>,
 const informationalFlightCues = new Set(['floor', 'rearGlass', 'sideGlass', 'netTouch', 'recovery', 'lob', 'bandeja', 'smash', 'partnerReturn']);
 
 export function liveReadoutPriority(cue: string | undefined, hasAimLabel: boolean, clubhouse: boolean, showingHoldInstruction = false) {
-  if (clubhouse && (isResolvedSwingCue(cue) || isManualReturnCue(cue))) return 'cue';
+  if (clubhouse && (isResolvedSwingCue(cue) || isManualReturnCue(cue) || isManualServeCue(cue))) return 'cue';
   if (hasAimLabel) return 'aim';
   // The player still has to hold this input. Don't wrap contextual ball-flight
   // notes around that instruction on a small court; sound/graphics still play.
