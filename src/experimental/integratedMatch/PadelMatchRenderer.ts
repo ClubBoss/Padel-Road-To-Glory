@@ -77,7 +77,7 @@ export type MatchRenderFrame = Omit<IntegratedMatchFrame, 'source' | 'diagnostic
   readonly coveringPartnerId?: string;
   readonly readyServer?: { readonly server: string; readonly attempt: 1 | 2 };
   /** Presentation-only pre-serve diagonal service box highlight (never alters physics or serve legality). */
-  readonly readyServeBox?: { readonly server: string; readonly deuce: boolean; readonly attempt: 1 | 2 };
+  readonly readyServeBox?: { readonly server: string; readonly deuce: boolean; readonly attempt: 1 | 2; readonly manualCareer?: true };
   /** Presentation-only career club/title venue atmosphere (never alters projection or ball visibility). */
   readonly venue?: CourtVenueSpec;
   readonly ordinaryCourtFx?: true;
@@ -640,7 +640,7 @@ export class PadelMatchRenderer {
     if (observed?.kind === 'bounce') this.renderObservedCourtMark(ctx, observed, stage, framing, options.reducedMotion, Boolean(frame.continuousPresentation));
 
     // Pre-serve FIP diagonal target service box highlight (read-only from point.serve; disappears once ball is served).
-    if (frame.ordinaryCourtFx && frame.readyServeBox && !frame.ball.visible && !frame.isHoldingPoint) {
+    if (frame.ordinaryCourtFx && frame.readyServeBox && (frame.readyServeBox.manualCareer || !frame.ball.visible) && !frame.isHoldingPoint) {
       this.renderReadyServiceBox(ctx, frame.readyServeBox, stage, framing, options);
     }
 
@@ -1664,7 +1664,7 @@ export class PadelMatchRenderer {
 
     // 1. Intended landing target zone: outer soft dispersion halo (honest uncertainty, never a guaranteed laser dot)
     //    + crisp inner crosshair ellipse. Readable in both normal and reduced-motion modes.
-    const outerRx = 18 * dest.scale;
+    const outerRx = aim.careerServiceTarget ? Math.max(9,18 * dest.scale) : 18 * dest.scale;
     const outerRy = outerRx * 0.38;
     ctx.fillStyle = aim.color;
     ctx.globalAlpha = 0.14;
@@ -1681,7 +1681,7 @@ export class PadelMatchRenderer {
     ctx.stroke();
     ctx.setLineDash([]);
 
-    const innerRx = 8.5 * dest.scale;
+    const innerRx = aim.careerServiceTarget ? Math.max(5,8.5 * dest.scale) : 8.5 * dest.scale;
     const innerRy = innerRx * 0.38;
     ctx.globalAlpha = 0.9;
     ctx.lineWidth = Math.max(1.2, 1.75 * dest.scale);
@@ -1763,11 +1763,11 @@ export class PadelMatchRenderer {
     ctx.lineTo(c2.x, c2.y);
     ctx.lineTo(c3.x, c3.y);
     ctx.closePath();
-    ctx.fillStyle = `rgba(${fillRgb}, ${(secondAttempt ? 0.095 : 0.07) + pulse})`;
+    ctx.fillStyle = `rgba(${fillRgb}, ${(serve.manualCareer ? 0.13 : secondAttempt ? 0.095 : 0.07) + pulse})`;
     ctx.fill();
 
-    ctx.strokeStyle = `rgba(${strokeRgb}, ${(secondAttempt ? 0.54 : 0.42) + pulse * 1.5})`;
-    ctx.lineWidth = Math.max(1.05, 1.35 * ((c0.scale + c2.scale) * 0.5));
+    ctx.strokeStyle = `rgba(${strokeRgb}, ${(serve.manualCareer ? 0.88 : secondAttempt ? 0.54 : 0.42) + pulse * 1.5})`;
+    ctx.lineWidth = Math.max(serve.manualCareer ? 1.8 : 1.05, 1.35 * ((c0.scale + c2.scale) * 0.5));
     ctx.setLineDash([4.5, 3.5]);
     ctx.stroke();
     ctx.setLineDash([]);

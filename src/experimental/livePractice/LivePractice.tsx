@@ -81,7 +81,7 @@ import { canDiscoverLob, discoverLob, readLobLearning, learnedAim, learnedRacket
 import { LiveSet } from './liveSet';
 import { PHYSICAL_COORDINATION_SCALE, executionForSetup, type ScaleId } from './sportingSetup';
 import { LocomotionTracker, resolveAll } from './locomotion';
-import { automaticServeOpening, practiceFrame, type BallGuide, type ContactEvent } from './practiceFrame';
+import { automaticServeOpening, careerManualServiceWindow, practiceFrame, type BallGuide, type ContactEvent } from './practiceFrame';
 import { reachOf, HOLDOUT_SCENARIOS, type ActorId, type Direction, type PracticeEvent, type Terminal, PointClosure, PracticePoint, replayPoint, RACKET_D23_RPG_V5, isTechniqueCareer, RACKET_POWER_V1, RACKET_UNIFIED_STAMINA_V1, RACKET_UNIFIED_STAMINA_V2, RACKET_MANUAL_SERVICE_LAB_V1, isManualService, RACKET_V1, RACKET_HELD_V1, RACKET_PREP_B, RACKET_PREP_C, RACKET_CAPABILITY_V1, RACKET_COORDINATION_V1, RACKET_A633_LAB_V2, RACKET_SOFT_ANGLE_A1, isPreparation, SCENARIOS, STEP, STYLES, BUILD_PRESETS, type Authority, type ScenarioId, type Style, type Styles } from './simulation';
 import { decisiveRallyContact, terminalErrorContact, isDecisiveGlassReturn, pointFeedback, type DecisiveRallyContact } from '../waveX3/playtestFeedback';
 import type { Finish, PointResult } from './ball';
@@ -228,6 +228,7 @@ interface PracticeHud {
   wornRacketResult?: WornRacketContact;
   rehearsalAimRisk?: ReturnType<PracticePoint['lastRehearsalAimRisk']>;
   firstPoint?: boolean;
+  manualServeWindow?: boolean;
   serveHandoff?: ActorId;
   gameBeat?: 'near' | 'far';
   criticalBeat?: CriticalBeat;
@@ -1060,7 +1061,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         // The first rendered score must use the same restored set as the points and server.
         update({ ...INITIAL_HUD, cue: undefined, ...(reachPrepTest ? { reachPrep: undefined, reachHeld: false, reachAim: undefined, reachLevel: undefined, a633MoveSlowed: false, a633Cancelled:false, preparedOverhead: undefined, rehearsalAimRisk: undefined } : {}), result: undefined, decisiveContact:undefined,errorContact:undefined, matchWinner: undefined, phase: 'ready', scenario, changeover:undefined, changeoverOffer:false, changeoverPlan:recorder?.changeover?.plan, academyRun: opts.academyRun, academyResult: undefined, serveHandoff, gameBeat: undefined, criticalBeat: undefined, rehearsalContact: undefined, sportingPracticeSummary:undefined, sportingPracticeRally:sportingPractice && loaded.current ? sportingWarmupRally(loaded.current,scenario,practiceOrdinal) : undefined, wornRacketResult: undefined, rushPracticeApplied: undefined, pairReply: undefined, practiceBuildResult: undefined,
           ...readyHudScore(display, same, set?.games),
-          ...(set && liveSet ? { set, firstPoint: !liveSet.history.length, manualShot: false, aimLabel: undefined, ...(activeVenue ? { aimHolding: false } : {}) } : {}) });
+          ...(set && liveSet ? { set, firstPoint: !liveSet.history.length, manualServeWindow: manualServiceCareer && careerManualServiceWindow(point), manualShot: false, aimLabel: undefined, ...(activeVenue ? { aimHolding: false } : {}) } : {}) });
       }
     }
 
@@ -1164,6 +1165,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         // HELD_FAMILY_V2's sample() only reads; a release, cancel, or separating
         // gesture yields null even before the next simulation step. Never sample another mode here.
         const manualServiceAim = (manualServiceTest || manualServiceCareer) && point.hits === 0;
+        const manualServeWindow=manualServiceCareer && careerManualServiceWindow(point);
         const serviceRequest = manualServiceAim ? point.aimPreview(true) : undefined;
         const label = manualServiceAim ? serviceRequest ? (rendererLocale.current === 'ru'
           ? serviceRequest.gesture === 'pressure' ? 'Подача: быстрее' : serviceRequest.gesture === 'finesse' ? 'Подача: надёжнее' : 'Подача: точка'
@@ -1176,8 +1178,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           !serviceOpening && (activeVenue||generatedControlCourt) && aimVersion && point.aimCommand && point.aimCommand.phase !== 'release' &&
           point.aimCommand.phase !== 'committed' && point.aimCommand.aim,
         );
-        if (display.authority !== point.authority || Boolean(display.manualShot) !== manualShot || display.aimLabel !== label || Boolean(display.aimHolding) !== aimHolding) {
-          update({ authority: point.authority, manualShot, aimLabel: label, ...((activeVenue||generatedControlCourt) ? { aimHolding } : {}) });
+        if (Boolean(display.manualServeWindow)!==manualServeWindow || display.authority !== point.authority || Boolean(display.manualShot) !== manualShot || display.aimLabel !== label || Boolean(display.aimHolding) !== aimHolding) {
+          update({ authority: point.authority, manualServeWindow, manualShot, aimLabel: label, ...((activeVenue||generatedControlCourt) ? { aimHolding } : {}) });
         }
         if (display.phase === 'ready' && !point.ready) update({ phase: 'live' });
         const showCue = (cue: Cue, ttl = 90, cueTier?: Tier, glassActor?: ActorId, shotActor?: ActorId, appliedTechnique?: TechniqueIdV1) => {
@@ -1474,7 +1476,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         display.phase, point.ready, point.serve, display.set);
       const readyServeBox = (renderedVenue || manualServiceTest || manualServiceCareer) && shown === point && !point.result &&
         ((manualServiceTest||manualServiceCareer) ? point.hits === 0 : display.phase === 'ready' && point.ready) && point.serve
-        ? { server: point.serve.server, deuce: point.serve.deuce, attempt: point.serve.attempt }
+        ? { server: point.serve.server, deuce: point.serve.deuce, attempt: point.serve.attempt, ...(manualServiceCareer && careerManualServiceWindow(point) ? {manualCareer:true as const} : {}) }
         : undefined;
       const alex=point.athletes[0];
       const a633Reach=reachPrepTest && alex && display.phase==='live' && !point.ready && !point.result &&
@@ -1824,12 +1826,12 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             {courtVenuePill && hud.phase === 'ready' && !clubExhibitionLabel && (
               <span className="live-court-venue-pill" data-testid={titleFinalVenue ? 'live-title-final-pill' : 'live-court-venue'} title={rankedCourt?venueCourtLabel(rankedCourt.venue,locale):undefined}>{courtVenuePill}</span>
             )}
-            {hud.phase === 'ready' && <span className="live-practice-serve">
+            {(hud.phase === 'ready' || (hud.phase==='live' && hud.manualServeWindow)) && <span className="live-practice-serve">
               {clubhouseHud && hud.serveHandoff === hud.set.server && hud.set.attempt === 1
                 ? translated(`New server · ${playerLabel(hud.set.server)}`,
                   `Смена подачи · ${playerLabel(hud.set.server)}`)
                 : t.serves(playerLabel(hud.set.server), hud.set.attempt)}
-              {manualServiceCareer&&hud.set.server==='alex'&&<small data-testid="career-service-hint"> · {translated('Aim or Auto','Прицел или Авто')}</small>}
+              {hud.manualServeWindow&&<small data-testid="career-service-hint"> · {translated('Hold aim or Auto','Держите прицел или Авто')}</small>}
             </span>}
             {criticalStake && criticalLabel && <span className="live-rally-pill live-critical-stake" data-testid={criticalStake.kind==='set'?'live-set-point-cue':'live-critical-point-cue'} data-kind={criticalStake.kind} data-side={criticalStake.side}>{criticalLabel}</span>}
             {!premiumCriticalStakes && renderedVenue && hud.phase === 'ready' && hud.set.setPoint && (
@@ -1930,7 +1932,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               <span><strong><Move size={14} aria-hidden="true" />{translated('Drag to move', 'Веди для движения')}</strong>
                 {translated('Release for Auto', 'Отпусти для Авто')}</span>
               <span><strong>{holdAimGuide ? holdAim : translated('Drag to aim', 'Веди для прицела')}</strong>
-                {manualServiceCareer&&hud.set?.server==='alex'&&hud.phase==='ready'?translated('↑ Faster · ↓ Safer','↑ Быстрее · ↓ Надёжнее'):pressureIntentInCopy ? translated('↑ Pressure · ↓ Lob', '↑ Давление · ↓ Свеча') : translated('↑ Drive · ↓ Lob', '↑ Драйв · ↓ Свеча')}</span>
+                {hud.manualServeWindow?translated('↑ Faster · ↓ Safer','↑ Быстрее · ↓ Надёжнее'):pressureIntentInCopy ? translated('↑ Pressure · ↓ Lob', '↑ Давление · ↓ Свеча') : translated('↑ Drive · ↓ Lob', '↑ Драйв · ↓ Свеча')}</span>
             </div> :
             <div className="playtest-guidance">{experience
               ? translated('Left: move · Right: aim · Release for Auto', 'Слева движение · Справа прицел · Отпустите для Авто')

@@ -239,6 +239,7 @@ export interface IntegratedMatchFrame {
     readonly apexY: number;
     /** Serve target: no schematic lob/drive arc before the service bounce. */
     readonly targetOnly?: true;
+    readonly careerServiceTarget?: true;
   };
   /** Truthful chronological score visible at this moment (never reveals scoreAfter prematurely!) */
   readonly visibleScore?: MatchScoreState;

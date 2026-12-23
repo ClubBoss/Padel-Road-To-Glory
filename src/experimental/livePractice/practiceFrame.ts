@@ -8,7 +8,7 @@ import { resolveRegionalIdentity } from '../integratedMatch/regionalSprites';
 import { strokeRecovery } from '../integratedMatch/strokeExpression';
 import { advanceBall } from './ball';
 import type { Locomotion } from './locomotion';
-import { type Athlete, type PracticePoint, type PracticeEvent, reachOf, STEP,isManualService } from './simulation';
+import { type Athlete, type PracticePoint, type PracticeEvent, reachOf, STEP,isManualService,RACKET_MANUAL_SERVICE_CAREER_V1 } from './simulation';
 
 export type ContactEvent = Extract<PracticeEvent, { kind: 'surface' }>;
 
@@ -73,6 +73,12 @@ export function automaticServeOpening(enabled: boolean, point: Pick<PracticePoin
   return enabled && Boolean(point.serve) && point.hits === 0 && !(isManualService(point.racketVersion)&&point.serve?.server==='alex');
 }
 
+/** The legal target is meaningful from the very first ready tick until actual
+ * Alex contact. The serve windup continues beyond the generic ready phase. */
+export function careerManualServiceWindow(point: Pick<PracticePoint, 'serve'|'hits'|'result'|'racketVersion'>): boolean {
+  return point.racketVersion===RACKET_MANUAL_SERVICE_CAREER_V1 && point.serve?.server==='alex' && point.hits===0 && !point.result;
+}
+
 /** A brief landing load after the other pair actually sends the ball. */
 export function receiverLoad(age: number): number {
   if (age < 0 || age >= 10) return 0;
@@ -101,13 +107,14 @@ export function practiceFrame(point: PracticePoint, pointIndex: number, pack: Pa
   const aim = automaticServeOpening(truthfulServiceAim, point) ? undefined : point.aimPreview(lockWindup);
   const alex = point.athletes[0];
   const alexMadeExplicitContact = Boolean(alex?.stroke?.explicit && alex.stroke.madeContact);
-  const aimPreview = premium && aim && alex && !point.ready && !point.result && !alexMadeExplicitContact ? {
+  const aimPreview = premium && aim && alex && (!point.ready || careerManualServiceWindow(point)) && !point.result && !alexMadeExplicitContact ? {
     origin: { x: alex.x, y: 1.05, z: alex.z },
     target: { x: aim.x, z: aim.z },
     gesture: aim.gesture,
     color: aim.gesture === 'pressure' ? '#ff9a5a' : aim.gesture === 'finesse' ? '#7dd3fc' : '#ffe08a',
     apexY: aim.gesture === 'finesse' ? 3.4 : aim.gesture === 'pressure' ? 1.35 : 2.0,
     ...(serviceLabAim ? {targetOnly:true as const} : {}),
+    ...(careerManualServiceWindow(point) ? {careerServiceTarget:true as const} : {}),
   } : undefined;
   // Trail warms only while a genuinely fast shot (real simulated ball speed) is in flight,
   // and cools slightly on high lobs when enhanced visual feedback is opted in.
