@@ -6,8 +6,9 @@ import {preparedLiveSetup, settleWithLiveOutcome} from './deltaAdapter';
 import {LiveMatchRecorder,verifyLiveRecord,D23_MANUAL_SERVICE_CAREER_KERNEL,D23_VISION_PRIME_ENDURANCE_KERNEL} from './record';
 import {CONVERGENCE_SCALE,executionForSetup, validStaminaCareerSetup} from '../livePractice/sportingSetup';
 import {RACKET_MANUAL_SERVICE_CAREER_V1,replayPoint} from '../livePractice/simulation';
-import {CANDIDATE_SLOT} from './candidateSave';
-import {writeFileSync} from 'node:fs';
+import {CANDIDATE_SLOT,encodeCandidate} from './candidateSave';
+import {restoreCheckpoint} from './isolation';
+import {writeFileSync,readFileSync} from 'node:fs';
 const make=(a:MemoryAuthority,pilot:boolean)=>new CandidateCareer(a,true,true,incExtension('phase2-200',2,'rpg3'),true,false,{
  integratedRpgV1:true,integratedDepthPilot:true,staminaCareer:true,crownMastery:true,equipmentMastery:true,outfitStyles:true,outfitPacing:true,
  techniqueMastery:true,athleteDevelopment:3,clubRevisit:true,economyPilot:true,incremental3:true,a633Career:2,premiumJourney:3,controlJourney:true,
@@ -42,7 +43,7 @@ it('isolates Manual Service V1 career and signs the actual match, preserves the 
  expect(verifyLiveRecord({...auto,kernelVersion:D23_VISION_PRIME_ENDURANCE_KERNEL}).ok).toBe(false);
  expect(verifyLiveRecord({...baseline,kernelVersion:D23_MANUAL_SERVICE_CAREER_KERNEL}).ok).toBe(false);
  expect(await g.write(reserved,{type:'checkpoint',checkpoint:prior.checkpoint(),finished:baseline})).toBe('rejected');
- const live=new LiveMatchRecorder(setup,CONVERGENCE_SCALE);let manual=0;const serves:unknown[]=[];
+ let live=new LiveMatchRecorder(setup,CONVERGENCE_SCALE),active=g,current=reserved;let manual=0;const serves:unknown[]=[];
  while(!live.finished){
    const p=live.newPoint();
    if(p.serve?.server==='alex'){
@@ -55,11 +56,21 @@ it('isolates Manual Service V1 career and signs the actual match, preserves the 
    expect(p.result).toBeDefined();
    expect(replayPoint(p.replayData()).replayData()).toEqual(p.replayData());
    live.complete(p);
+   if(live.attempts.length===1){
+     const checkpoint=live.checkpoint();
+     expect(await active.write(current,{type:'checkpoint',checkpoint})).toBe('applied');
+     active=make(a,true);current=await active.open();
+     expect(current.save.interrupted?.checkpoint).toEqual(checkpoint);
+     const exact=preparedLiveSetup(current.save.delta,current.save.rpg!)!;
+     expect(exact).toEqual(setup);
+     live=restoreCheckpoint(checkpoint,exact,CONVERGENCE_SCALE)!;
+     expect(live.checkpoint()).toEqual(checkpoint);
+   }
  }
  expect(manual).toBeGreaterThan(0);
  const signed=live.build();expect(verifyLiveRecord(signed).ok).toBe(true);
  const reward=settleWithLiveOutcome(reserved.save.delta,signed,signed.outcome,reserved.save.rpg)!;
- expect(await g.write(reserved,{type:'checkpoint',checkpoint:live.checkpoint(),finished:signed})).toBe('applied');
+ expect(await active.write(current,{type:'checkpoint',checkpoint:live.checkpoint(),finished:signed})).toBe('applied');
  expect((await g.settle(signed,reserved.save.reservation!)).status).toBe('applied');
  expect((await g.settle(signed,reserved.save.reservation!)).status).toBe('duplicate');
  const after=await make(a,true).open();
@@ -69,5 +80,28 @@ it('isolates Manual Service V1 career and signs the actual match, preserves the 
  expect((await a.claim(signed.slot))?.matchId).toBe(signed.matchId);
  await expect(make(a,false).open()).rejects.toThrow();
  expect(await b.read(CANDIDATE_SLOT)).toEqual(reservedOld.row);
- if(process.env.PADEL_MANUAL_SERVICE_EVIDENCE)writeFileSync(process.env.PADEL_MANUAL_SERVICE_EVIDENCE,JSON.stringify({kernel:signed.kernelVersion,setup:setup.seed,manual,serves,auto:auto.outcome,manualOutcome:signed.outcome,cashBefore:reserved.save.delta.athlete.economy.cashCents,cashAfter:after.save.delta.athlete.economy.cashCents,matchId:signed.matchId,seq:after.save.delta.matchSeq},null,2));
+ if(process.env.PADEL_MANUAL_SERVICE_EVIDENCE)writeFileSync(process.env.PADEL_MANUAL_SERVICE_EVIDENCE,JSON.stringify({kernel:signed.kernelVersion,setup:setup.seed,manual,serves,auto:auto.outcome,manualOutcome:signed.outcome,restoredFirstAttempt:true,cashBefore:reserved.save.delta.athlete.economy.cashCents,cashAfter:after.save.delta.athlete.economy.cashCents,matchId:signed.matchId,seq:after.save.delta.matchSeq},null,2));
 },120_000);
+
+// Optional retained authentic carrier: a TEST-only in-memory projection with the new
+// save marker, not a migration or qualification claim. No matches/claims awarded.
+it.skipIf(!process.env.PADEL_MANUAL_SERVICE_RANKED_CARRIER)('retains the exact prior ranked preparation law',async()=>{
+ const source=JSON.parse(readFileSync(process.env.PADEL_MANUAL_SERVICE_RANKED_CARRIER!,'utf8'));
+ const a=new MemoryAuthority(),b=new MemoryAuthority(),old=make(b,false),pilot=make(a,true);
+ await b.adopt(CANDIDATE_SLOT,source.row.payload);
+ const before=await old.open();
+ await a.adopt(CANDIDATE_SLOT,encodeCandidate({...before.save,manualServiceCareerV1:1}));
+ const init=await pilot.open();
+ expect(init.save.identity).toBe(before.save.identity);
+ expect(await pilot.write(init,{type:'ranked-world-start'})).toBe('applied');
+ expect(await old.write(before,{type:'ranked-world-start'})).toBe('applied');
+ const p=await pilot.open(),c=await old.open(),ordinal=p.save.rankedWorldV1!.active!.ordinal;
+ const action:CandidateAction={type:'prepare-ranked-world',ordinal,leg:0,plan:'balanced',courtSideV1:'right'};
+ expect(await pilot.write(p,action)).toBe('applied');expect(await old.write(c,action)).toBe('applied');
+ const pr=await pilot.open(),cr=await old.open();
+ const ps=preparedLiveSetup(pr.save.delta,pr.save.rpg!)!,cs=preparedLiveSetup(cr.save.delta,cr.save.rpg!)!;
+ expect(ps.manualServiceCareerV1).toBeUndefined();expect(ps).toEqual(cs);
+ expect(executionForSetup(ps,CONVERGENCE_SCALE)).toBe(executionForSetup(cs,CONVERGENCE_SCALE));
+ expect(validStaminaCareerSetup({...ps,manualServiceCareerV1:1},CONVERGENCE_SCALE)).toBe(false);
+ expect(pr.save.delta.matchSeq).toBe(init.save.delta.matchSeq);
+});
