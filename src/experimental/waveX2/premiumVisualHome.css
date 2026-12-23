@@ -95,3 +95,52 @@
   color:#d4e3fa; font-size:.78rem; margin-inline-start:auto;
 }
 .x2[data-premium-visual-pilot] [data-testid="pv-home-review-move"] { min-height:44px; white-space:normal; }
+
+/* The closed-alpha shell ships its own Clubhouse overrides. Match its route
+   qualifiers here so the optional pilot reads as a scene, not as a teal card. */
+.x2[data-premium-visual-pilot][data-ux-direction="clubhouse"] .pv-home[data-testid="wx-home-screen"] {
+  background: linear-gradient(180deg,#0c2b60,#081a3b 64%,#071530);
+}
+.x2[data-premium-visual-pilot][data-ux-direction="clubhouse"] .pv-home [data-testid="wx-living-room"] {
+  background: radial-gradient(ellipse at 57% 42%,#d38f53,#793b24 52%,#281e2c 85%,#0a2047);
+}
+.x2[data-premium-visual-pilot][data-ux-direction="clubhouse"] .pv-home .premium-home-stage {
+  flex-basis: clamp(242px, 38svh, 325px);
+  min-height: clamp(242px, 38svh, 325px);
+}
+.x2[data-premium-visual-pilot][data-ux-direction="clubhouse"] .pv-home .x2-room-plate-wrap {
+  top: 53%;
+  width: min(123cqw, 151cqh, 540px);
+}
+.x2[data-premium-visual-pilot][data-ux-direction="clubhouse"] .pv-home .x2-room-athlete {
+  scale: 1.67;
+  filter: drop-shadow(1px 3px 1px #392118) drop-shadow(0 0 5px #ffcc7caa);
+}
+.x2[data-premium-visual-pilot][data-ux-direction="clubhouse"] .pv-home .pv-home-wordmark {
+  inset: 17% 23% auto;
+  font-size: clamp(2rem, 13cqw, 5rem);
+  line-height: .91;
+}
+.x2[data-premium-visual-pilot][data-ux-direction="clubhouse"] .pv-home [data-testid="wx-next-ticket"] {
+  background: linear-gradient(155deg,#12336c,#0a204b);
+  border-color: #5c8bd3;
+}
+.x2[data-premium-visual-pilot][data-ux-direction="clubhouse"] .pv-home .pv-home-rival {
+  padding: 7px 10px;
+  min-height:44px;
+  background: linear-gradient(110deg,#b63b20,#7b241a);
+  border-radius: 11px;
+  border: 1px solid #ff987a;
+  box-shadow: inset 0 1px #ffbc8c77, 0 2px 0 #4f161c;
+}
+.x2[data-premium-visual-pilot][data-ux-direction="clubhouse"] .pv-home .x2-ticket [data-testid="wx-home-play"] {
+  color:#101d35;
+  background: linear-gradient(180deg,#fff29b,#ffd43b 57%,#edb217);
+  box-shadow:0 4px #a26504,inset 0 1px #fff7d5;
+}
+@media (max-height: 650px) {
+  .x2[data-premium-visual-pilot][data-ux-direction="clubhouse"] .pv-home .premium-home-stage {
+    flex-basis: clamp(194px, 36svh, 233px);
+    min-height: clamp(194px, 36svh, 233px);
+  }
+}

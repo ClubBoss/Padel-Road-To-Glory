@@ -317,7 +317,7 @@ export function WaveX2Home({
             data-testid="wx-wardrobe-anchor"
             data-equipped={room?.equipped || undefined}
             aria-label={room?.equipped ? t(`Gear · Equipped items: ${room.equipped}`, `Снаряжение · Надето: ${room.equipped}`) : undefined}
-            style={{ left: `${plate.wardrobe.left}%`, top: playtest && !premiumHome ? `max(${plate.wardrobe.top}%, 50% - 53cqh + 78px)` : `${plate.wardrobe.top}%` }}
+            style={visualPilot ? { left: '24%', top: '42%' } : { left: `${plate.wardrobe.left}%`, top: playtest && !premiumHome ? `max(${plate.wardrobe.top}%, 50% - 53cqh + 78px)` : `${plate.wardrobe.top}%` }}
             onClick={event => onOpenWardrobe(event.detail === 0)}
           >
             <i><Shirt size={15} aria-hidden="true" /></i>
