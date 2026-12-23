@@ -20,8 +20,8 @@ export function reachPrepFeedbackEnabled(url: Pick<URL, 'hostname' | 'pathname' 
  * The caller already scoped the mounted ordinary Live route; this is never a URL switch. */
 export function isA633CareerFeedback(input: { ordinary: boolean; execution: unknown; frozen: unknown }): boolean {
   if (!input.ordinary || !input.frozen || typeof input.frozen !== 'object') return false;
-  const setup = input.frozen as { a633CareerV1?: unknown; staminaCareerV1?: unknown; champion?: unknown; bo3Leg?: unknown; unifiedAlphaV1?: unknown };
-  if (setup.unifiedAlphaV1 === 1 ? input.execution !== (setup.a633CareerV1===2?'racket-d23-rpg-stamina-a633-techniques-2':'racket-d23-rpg-stamina-a633-techniques-1')
+  const setup = input.frozen as { a633CareerV1?: unknown; staminaCareerV1?: unknown; champion?: unknown; bo3Leg?: unknown; unifiedAlphaV1?: unknown; manualServiceCareerV1?:unknown };
+  if (setup.unifiedAlphaV1 === 1 ? input.execution !== (setup.a633CareerV1===2?(setup.manualServiceCareerV1===1?'racket-d23-rpg-stamina-a633-techniques-manual-service-1':'racket-d23-rpg-stamina-a633-techniques-2'):'racket-d23-rpg-stamina-a633-techniques-1')
     : setup.a633CareerV1!==1 || input.execution !== 'racket-d23-rpg-stamina-a633-1') return false;
   return (setup.a633CareerV1 === 1 || setup.a633CareerV1 === 2) && setup.staminaCareerV1 === 1 && setup.champion === false && setup.bo3Leg === undefined;
 }

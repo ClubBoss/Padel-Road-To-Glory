@@ -8,7 +8,7 @@ import { resolveRegionalIdentity } from '../integratedMatch/regionalSprites';
 import { strokeRecovery } from '../integratedMatch/strokeExpression';
 import { advanceBall } from './ball';
 import type { Locomotion } from './locomotion';
-import { type Athlete, type PracticePoint, type PracticeEvent, reachOf, STEP,RACKET_MANUAL_SERVICE_LAB_V1 } from './simulation';
+import { type Athlete, type PracticePoint, type PracticeEvent, reachOf, STEP,isManualService } from './simulation';
 
 export type ContactEvent = Extract<PracticeEvent, { kind: 'surface' }>;
 
@@ -69,8 +69,8 @@ export type BallGuide = 'off' | 'landing' | 'path';
 /** In the current versioned career kernel both sides serve automatically.
  * The held rally-aim gesture cannot steer the vertical drop / scheduled service.
  * This presentation gate does not alter input ownership or the recorded serve. */
-export function automaticServeOpening(enabled: boolean, point: Pick<PracticePoint, 'serve' | 'hits'>): boolean {
-  return enabled && Boolean(point.serve) && point.hits === 0;
+export function automaticServeOpening(enabled: boolean, point: Pick<PracticePoint, 'serve' | 'hits'|'racketVersion'>): boolean {
+  return enabled && Boolean(point.serve) && point.hits === 0 && !(isManualService(point.racketVersion)&&point.serve?.server==='alex');
 }
 
 /** A brief landing load after the other pair actually sends the ball. */
@@ -97,7 +97,7 @@ export function practiceFrame(point: PracticePoint, pointIndex: number, pack: Pa
   visualMode?: MatchRenderFrame['visualMode'], lockWindup = false, reducedMotion = false, experience = false, continuousCourt = false, clubhousePresentation = false, ordinaryCourtFx = false, athleteIdentity?: LiveAthleteIdentity, truthfulServiceAim = false): MatchRenderFrame {
   const enhanced = Boolean(visualMode);
   const premium = visualMode === 'premium-v1';
-  const serviceLabAim=point.racketVersion===RACKET_MANUAL_SERVICE_LAB_V1 && point.hits===0;
+  const serviceLabAim=isManualService(point.racketVersion) && point.hits===0;
   const aim = automaticServeOpening(truthfulServiceAim, point) ? undefined : point.aimPreview(lockWindup);
   const alex = point.athletes[0];
   const alexMadeExplicitContact = Boolean(alex?.stroke?.explicit && alex.stroke.madeContact);
@@ -115,7 +115,7 @@ export function practiceFrame(point: PracticePoint, pointIndex: number, pack: Pa
   const powerful = enhanced
     ? lastStroke?.kind === 'stroke' && (lastStroke.resolved === 'pressure' || lastStroke.speed > 21) && point.tick - lastStroke.tick < 54
     : lastStroke?.kind === 'stroke' && lastStroke.speed > 21 && point.tick - lastStroke.tick < 50;
-  const serviceLabContact=point.racketVersion===RACKET_MANUAL_SERVICE_LAB_V1 && point.events.some(e=>e.kind==='serve'&&e.tick===lastStroke?.tick);
+  const serviceLabContact=isManualService(point.racketVersion) && point.events.some(e=>e.kind==='serve'&&e.tick===lastStroke?.tick);
   const lobFlight = enhanced && !serviceLabContact && lastStroke?.kind === 'stroke' && (lastStroke.action === 'lob' || lastStroke.resolved === 'finesse') && point.tick - lastStroke.tick < 70;
   const landing = guide === 'off' ? undefined : predictLanding(point);
   const ahead = guide === 'path' ? predictPath(point) : [];
