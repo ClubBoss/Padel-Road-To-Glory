@@ -171,6 +171,7 @@ import { RankedLeagueCard, type RankedLeagueView } from '../longTerm/RankedLeagu
 import { RankedCupCard, type RankedCupView, type RankedCupAccess } from '../longTerm/RankedCupCard';
 import { revealRankedCompetition, type RankedBrowseTarget } from '../longTerm/rankedCompetitionNavigation';
 import {rankedEntryLabel,rankedEntryOpponent,validRankedEntryReview,type RankedEntryReview,type RankedEntryTier,type RankedEntrySection} from '../longTerm/rankedEntryPreparation';
+import {rankedCupFollowup,type RankedCupPreparation,type RankedPriorPoint} from '../longTerm/rankedCupFollowup';
 import { ActualWorldRankCard } from '../longTerm/ActualWorldRankCard';
 import { useLongTerm } from '../longTerm/context';
 import { worldChallengePreparation, type WorldChallenge } from '../longTerm/worldChallenge';
@@ -809,10 +810,10 @@ export function WaveX2CareerView({
   const rankedReviewOpponent=currentRankedReview?rankedEntryOpponent(currentRankedReview.tier,rankedEntryAvailable('league'),{
     open:rankedCup?.access,regional:rankedCup?.regionalAccess,national:rankedCup?.nationalAccess,world:rankedCup?.worldAccess,
   }):undefined;
-  const reviewRankedEntry=(tier:RankedEntryTier,keyboard:boolean,section:RankedEntrySection='equipment')=>{
+  const reviewRankedEntry=(tier:RankedEntryTier,keyboard:boolean,section:RankedEntrySection='equipment',priorPoint?:RankedPriorPoint)=>{
     if(rankedReviewBlocked||!rankedEntryAvailable(tier)||section==='talents'&&!(talent3&&convergence))return;
     partnerDetour.current=undefined;
-    setRankedEntryReview({tier,career:state.athlete.createdAtMs,seq:state.matchSeq});
+    setRankedEntryReview({tier,career:state.athlete.createdAtMs,seq:state.matchSeq,...(priorPoint?{priorPoint}:{})});
     goFromControl('athlete',keyboard,section);
   };
   const returnRankedEntry=(keyboard:boolean)=>{
@@ -858,6 +859,21 @@ export function WaveX2CareerView({
   const rankedCupResult=Boolean(rankedCup&&liveRecord?.setup.rankedCupEventV1&&liveRecord.setup.seq===state.matchSeq);
   const rankedMiniResult=Boolean(rankedCompetition&&liveRecord?.setup.rankedEventV1&&liveRecord.setup.seq===state.matchSeq);
   const rankedResult=rankedCupResult||rankedMiniResult;
+  const resolveRankedFollowup=()=>rankedCupResult&&rankedCup&&rewardInfo?.source==='live'&&rankedCupFollowup({
+    last:rankedCup.view.last,blocked:rankedReviewBlocked||Boolean(state.last),
+    record:liveRecord,credit:convergence?.rpg.earnedSets.at(-1),career:state.athlete.createdAtMs,seq:state.matchSeq,
+    accesses:{open:rankedCup.access,regional:rankedCup.regionalAccess,national:rankedCup.nationalAccess,world:rankedCup.worldAccess},
+    available:rankedEntryAvailable,
+  });
+  const rankedFollowupTarget=resolveRankedFollowup();
+  const rankedFollowup:RankedCupPreparation|undefined=rankedFollowupTarget?{...rankedFollowupTarget,
+    techniquesAvailable:Boolean(talent3&&convergence),prepare:(section,keyboard,priorPoint)=>{
+      const current=resolveRankedFollowup();
+      if(!current||current.tier!==rankedFollowupTarget.tier||current.rival!==rankedFollowupTarget.rival||
+        section==='talents'&&!(talent3&&convergence))return;
+      onDismissReward();
+      reviewRankedEntry(current.tier,keyboard,section,priorPoint?.rival===liveRecord?.setup.rivalName?priorPoint:undefined);
+    }}:undefined;
   const rankedResultNext=(keyboard:boolean)=>{
     onDismissReward();
     if(competitionActive){rankedOpen(keyboard);return;}
@@ -2674,6 +2690,9 @@ export function WaveX2CareerView({
         )}
         {tab==='athlete'&&currentRankedReview&&!modal&&<section className="x2-card ranked-entry-preparation" data-testid="ranked-entry-return">
           <strong>{rankedEntryLabel(currentRankedReview.tier,t)}{rankedReviewOpponent?` · ${rankedReviewOpponent}`:''}</strong>
+          {currentRankedReview.priorPoint?.ru===ru&&<p className="x2-small" data-testid="ranked-entry-prior-point">
+            {t('Previous set','Предыдущий сет')} · {currentRankedReview.priorPoint.rival}: {currentRankedReview.priorPoint.title}
+          </p>}
           <button type="button" className="x2-btn is-quiet ranked-league-primary" data-testid="ranked-entry-return-button"
             onClick={e=>returnRankedEntry(e.detail===0)}>{t('Return to event entry','К вступлению в турнир')}</button>
         </section>}
@@ -3689,7 +3708,7 @@ export function WaveX2CareerView({
               onDismissReward();
               openArenaSetup(target,keyboard);
             }:undefined}
-          rankedEvent={rankedCupResult?{format:'cup',tier:cupActive?.tier??rankedCup?.view.last?.tier,active:Boolean(cupActive),nextRival:cupActive?.next.rivalName,ordinal:liveRecord!.setup.rankedCupEventV1!.ordinal,placement:cupActive?undefined:rankedCup?.view.last?.placement,open:rankedResultNext}:rankedMiniResult?{active:Boolean(rankedActive),nextRival:rankedActive?.next.name,ordinal:liveRecord!.setup.rankedEventV1!.ordinal,place:rankedActive?undefined:rankedCompetition?.view.last?.table.find(p=>p.id==='you')?.rank,open:rankedResultNext}:undefined}
+          rankedEvent={rankedCupResult?{format:'cup',tier:cupActive?.tier??rankedCup?.view.last?.tier,active:Boolean(cupActive),nextRival:cupActive?.next.rivalName,ordinal:liveRecord!.setup.rankedCupEventV1!.ordinal,placement:cupActive?undefined:rankedCup?.view.last?.placement,followup:rankedFollowup,open:rankedResultNext}:rankedMiniResult?{active:Boolean(rankedActive),nextRival:rankedActive?.next.name,ordinal:liveRecord!.setup.rankedEventV1!.ordinal,place:rankedActive?undefined:rankedCompetition?.view.last?.table.find(p=>p.id==='you')?.rank,open:rankedResultNext}:undefined}
           onNext={(keyboard, titleObjective) => {
             if(rankedResult){rankedResultNext(keyboard);return;}
             if (clubhouse && tone !== 'milestone' && next?.live) { void play(next, true); return; }
