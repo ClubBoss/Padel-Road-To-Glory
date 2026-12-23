@@ -1,3 +1,5 @@
+import { MatchupEdge } from '../collectionMastery/MatchupEdge';
+import { useCollectionMastery } from '../collectionMastery/context';
 import { firstEarnedHomeGear } from './firstEarnedHomeGear';
 import { archiveModelName } from '../bplus/ArchivePanels';
 import type { ModelId } from '../bplus/archive';
@@ -78,6 +80,7 @@ export function WaveX2Home({
   onOpenWardrobe,
   onReviewEarnedGear,
   onOpenTraining,
+  onReviewMatchupAxis,
   earthRemainingMs,
   onOpenEarthTraining,
   drillStatusButton,
@@ -130,6 +133,7 @@ export function WaveX2Home({
   onOpenWardrobe: (keyboard: boolean) => void;
   onReviewEarnedGear?: (id:ModelId,keyboard:boolean)=>void;
   onOpenTraining: () => void;
+  onReviewMatchupAxis?: (axis: 'power'|'agility'|'control',keyboard:boolean)=>void;
   earthRemainingMs?: number;
   onOpenEarthTraining?: (keyboard: boolean) => void;
   drillStatusButton?: boolean;
@@ -171,6 +175,7 @@ export function WaveX2Home({
   const showTrainingMatch = !active && !earth && !state.draft && !disabled && !busyPlay && drillReceipt &&
     (trainingMatch || continuation);
   const next = intent === undefined ? nextMatch(state) : intent;
+  const collectionMastery = useCollectionMastery();
   const rival = state.draft?.rivalName ?? next?.rivalName;
   const progress = titleProgress(state);
   const partner = activePartner(state, intent?.champion);
@@ -427,6 +432,7 @@ export function WaveX2Home({
             <small>{t('First-win gear · review your empty slot','Награда за первую победу · экипировать пустой слот')}</small></span>
         </button>}
         {actionBeforeLineup && !draftOpen && storyPin}
+        {collectionMastery && next && onReviewMatchupAxis && !disabled && !busyPlay && !earth && !active && <MatchupEdge state={state} next={next} {...(last?{last}:{})} t={t} onReview={onReviewMatchupAxis}/>}
         {!worldFirst && gymAnchor}
         {playtest && (!experience || Boolean(drillLabel && !showTrainingMatch)) && <div className="x2-set-progress" data-testid="wx-set-progress">
           {experience ? null : last ? (

@@ -2547,6 +2547,7 @@ export function WaveX2CareerView({
                 goFromControl('athlete', keyboard, 'equipment');
               } : undefined}
             onOpenTraining={activeElement ? () => go('athlete','training') : openTraining}
+            onReviewMatchupAxis={mayNavigateJournal && !activeElement && !modal && !onReopen && !problemText && !pendingPlay ? openSchoolTraining : undefined}
             athleteDevelopment={clubhouseV2 && completeRpg && convergence && mayNavigateJournal && !state.draft && !state.tour?.active
               ? { rpg: convergence.rpg, open: keyboard => {
                 if (premiumAthlete && availableSp(convergence.rpg) > 0) {
