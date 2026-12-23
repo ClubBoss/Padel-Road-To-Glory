@@ -1,3 +1,6 @@
+import { useEffect, useRef } from 'react';
+import { prewarmOrdinaryCourt } from '../liveSettlement/courtPrewarm';
+import { mobileRoomThumbnail } from './mobileRoomThumbnail';
 import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
 import './premiumVisualHome.css';
 import { CaseReadyCard, caseReadiness } from '../collectionMastery/CaseReadyCard';
@@ -184,6 +187,25 @@ export function WaveX2Home({
     (trainingMatch || continuation);
   const next = intent === undefined ? nextMatch(state) : intent;
   const collectionMastery = useCollectionMastery();
+  // Let the current room paint before speculative ordinary-court work begins. A
+  // direct Play action still uses the same loader; no match or save work happens
+  // in this hint. Matchday retains its existing prewarm for a quick tab change.
+  const roomImage = useRef<HTMLImageElement>(null);
+  const prewarmHome = Boolean(visualPilot && next?.live && !next.champion && !next.arenaEvent && !next.elite &&
+    !activeCompetition && !state.draft && !state.trialPartner && !state.tour?.active &&
+    !state.training && !earthRemainingMs && !disabled && !busyPlay &&
+    typeof location !== 'undefined' && !new URLSearchParams(location.search).has('proof') &&
+    unifiedAlphaEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)));
+  useEffect(()=>{
+    if(!prewarmHome)return;
+    const image=roomImage.current;
+    if(!image)return;
+    let stop:(()=>void)|undefined;
+    const warm=()=>{if(!stop)stop=prewarmOrdinaryCourt();};
+    if(image.complete&&image.naturalWidth)warm();
+    else image.addEventListener('load',warm,{once:true});
+    return ()=>{image.removeEventListener('load',warm);stop?.();};
+  },[prewarmHome,plate.src]);
   const rival = state.draft?.rivalName ?? next?.rivalName;
   const progress = titleProgress(state);
   const partner = activePartner(state, intent?.champion);
@@ -308,6 +330,8 @@ export function WaveX2Home({
     <div className="x2-room-plate-wrap">
           <img
             src={plate.src}
+            ref={roomImage}
+            width={tier===0?768:900} height={tier===0?768:900}
             alt={roomName}
             className="x2-room-plate"
             data-testid="wx-room-plate"
@@ -565,7 +589,7 @@ export function WaveX2Home({
           {Array.from({ length: incremental.tiers }, (_, rank) => homeEvolution(rank, incremental.tiers, ru)).flatMap(home => home ? [
             <li key={home.tier} aria-current={home.tier === evolution.tier ? 'true' : undefined}>
               <span className="pv-home-mini" data-tier={home.tier}>
-                <img src={home.plate.src} alt="" loading="lazy" decoding="async" style={{ filter: homePlateFinish(home.tier) }} />
+                <img src={mobileRoomThumbnail(home.plate.src)} width={256} height={256} alt="" loading="lazy" decoding="async" fetchPriority="low" style={{ filter: homePlateFinish(home.tier) }} />
                 <HomeEvolutionDetails tier={home.tier} />
               </span>
               <span><strong>{home.name}</strong><small>{home.tier === evolution.tier ? t('Current home', 'Текущий дом')

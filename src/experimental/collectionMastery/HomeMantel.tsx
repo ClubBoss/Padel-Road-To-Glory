@@ -6,6 +6,7 @@ import { venueName } from '../waveX2/waveX2Model';
 import { visualWorldClubTrophy } from '../visualWorld/visualWorldAssets';
 import { DUET_CUP_MEDALS } from '../duetVisualExcellence/careerArt';
 import { careerPhase, PHASE_COPY } from '../waveX2/careerLegacy';
+import { mobileRoomThumbnail } from '../waveX2/mobileRoomThumbnail';
 import { homeEvolution, homePlateFinish } from '../waveX2/HomeEvolution';
 import { CUP_TIERS, useCollectionMastery, type CupTier } from './context';
 import type { RpgState } from '../../lib/legacies/progression';
@@ -126,7 +127,7 @@ export function HomeMantel({ state, rpg, inc, t, ru, readOnly = false }: { state
       aria-label={t(`Next home: ${next.name}`, `Следующий дом: ${next.name}`)}
       style={{ position: 'relative', minHeight: 90, overflow: 'hidden', padding: 0, borderRadius: 12, cursor: 'pointer', color: '#fff', font: 'inherit', textAlign: 'left',
         border: '3px solid #a07a4c', boxShadow: 'inset 0 0 0 1px rgba(255,230,180,.4)', background: '#1b1512' }}>
-      <img src={next.plate.src} alt="" draggable={false} style={{ position: 'absolute', inset: '-18% -30% -6%', width: '160%', height: '124%', objectFit: 'cover', filter: homePlateFinish(next.tier) }} />
+      <img src={mobileRoomThumbnail(next.plate.src)} width={256} height={256} loading="lazy" decoding="async" fetchPriority="low" alt="" draggable={false} style={{ position: 'absolute', inset: '-18% -30% -6%', width: '160%', height: '124%', objectFit: 'cover', filter: homePlateFinish(next.tier) }} />
       <span style={{ position: 'absolute', inset: 'auto 0 0 0', padding: '14px 6px 4px', display: 'grid', lineHeight: 1.1, background: 'linear-gradient(transparent, rgba(0,0,0,.82))' }}>
         <small style={{ fontSize: 9, textTransform: 'uppercase', letterSpacing: '.06em', opacity: .8 }}>{t('Next home', 'Следующий дом')}</small>
         <strong style={{ fontSize: 11 }}>{next.name}</strong>
