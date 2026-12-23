@@ -147,3 +147,34 @@
 .x2[data-premium-visual-pilot][data-ux-direction="clubhouse"] .pv-home-rival .x2-pair {
   flex:0 0 50px; width:50px; height:32px; border-radius:6px;
 }
+
+/* Reserve the picture for the player. Dedicated buttons sit in a stable
+   thumb row, not at varying coordinates under the enlarged athlete. */
+.x2[data-premium-visual-pilot][data-ux-direction="clubhouse"] .pv-home .premium-home-stage {
+  flex-basis: clamp(192px, 35svh, 280px);
+  min-height: clamp(192px, 35svh, 280px);
+}
+.x2[data-premium-visual-pilot][data-ux-direction="clubhouse"] .pv-home .x2-room-athlete {scale:1.54}
+.x2[data-premium-visual-pilot] .pv-home-objective {
+  margin:0; padding:0 4px; color:#ffefc6;
+  font-size: .875rem; font-weight:700; overflow-wrap:anywhere;
+}
+.x2[data-premium-visual-pilot] .pv-home-rail {
+  display:flex; flex-wrap:wrap; align-items:flex-start;
+  gap:6px; padding-inline:8px;
+}
+.x2[data-premium-visual-pilot] .pv-home-rail > .x2-hotspot,
+.x2[data-premium-visual-pilot] .pv-home-rail > .wf-gym-anchor,
+.x2[data-premium-visual-pilot] .pv-home-rail > .alpha-room-upgrade-anchor,
+.x2[data-premium-visual-pilot] .pv-home-rail > .mw2-room-trophy-shelf {
+  position:relative; inset:auto !important; transform:none; translate:none;
+  min-height:44px; max-width:100%; border-radius:12px;
+}
+.x2[data-premium-visual-pilot] .pv-home-rail > .x2-hotspot {
+  display:inline-flex; padding:4px 8px; gap:5px;
+  border:1px solid #6e9bd4;
+}
+.x2[data-premium-visual-pilot] .pv-home-rail .x2-hotspot-label {
+  position:static; white-space:normal; transform:none;
+}
+.x2[data-premium-visual-pilot] .pv-home-rail > details > summary {padding-inline:10px}

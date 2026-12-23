@@ -1,3 +1,4 @@
+import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
 import { FastForward, Sparkles } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { archiveIdentityName, archiveSeriesName } from '../bplus/ArchivePanels';
@@ -76,6 +77,7 @@ function ReceiptStage({ receipt, archive, title, fresh, t, compact, externalSkip
   const [finished, setFinished] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const grade = highestGrade(receipt);
+  const compactPrize = usePremiumVisualPilot() && archive?.cases.includes(receipt);
   const movements = receipt.draws.flatMap(draw => {
     const outcome = masteryDuplicateOutcome(archive, receipt, draw.id);
     return outcome ? [{ draw, outcome }] : [];
@@ -99,6 +101,7 @@ function ReceiptStage({ receipt, archive, title, fresh, t, compact, externalSkip
       data-testid="rx-chest-stage"
       data-chest-grade={grade}
       data-prize-spotlight={visualPrize || undefined}
+      data-premium-chest-pilot={compactPrize || undefined}
       data-chest-phase={phase}
       data-chest-fresh={fresh ? 'yes' : 'no'}
       aria-label={title}
@@ -155,6 +158,7 @@ function ReceiptStage({ receipt, archive, title, fresh, t, compact, externalSkip
             <Sparkles size={12} aria-hidden="true" />
             <span>{title}</span>
           </h4>
+          {compactPrize && <p className="rx-chest-credited">{t('Already credited', 'Уже начислено')}</p>}
           <div className="rx-chest-meta">
             <span className={`rx-rarity-chip is-${grade}`}>
               {archiveSeriesName(t, receipt.tier)} · {archiveIdentityName(t, grade)}

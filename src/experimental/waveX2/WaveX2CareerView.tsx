@@ -815,6 +815,7 @@ export function WaveX2CareerView({
     requestAnimationFrame(()=>{
       const card=routeContent.current?.querySelector<HTMLElement>(rankedCupResult?'[data-testid="ranked-cup-card"]':'[data-testid="ranked-league-card"]');
       const outcome=card?.querySelector<HTMLElement>(rankedCupResult?'[data-testid="ranked-cup-last-result"]':'[data-testid="ranked-league-last-result"]')??card;
+      if (visualPilot && outcome) for (let parent=outcome.parentElement; parent; parent=parent.parentElement) if (parent instanceof HTMLDetailsElement) parent.open=true;
       outcome?.scrollIntoView({block:'center'});
       if(keyboard&&outcome){outcome.tabIndex=-1;outcome.focus({preventScroll:true});}
     });
@@ -2395,7 +2396,8 @@ export function WaveX2CareerView({
       inert={Boolean(exhibitionActive) || undefined}
       data-testid="unified-career"
       data-alpha-art={unifiedLife || undefined}
-      data-premium-visual-pilot={visualPilot && (tab === 'home' || tab === 'matchday') || undefined}
+      data-premium-visual-pilot={visualPilot || undefined}
+      data-premium-visual-route={visualPilot ? tab : undefined}
       data-ux-direction={clubhouse ? "clubhouse" : undefined}
       data-alpha-rewards={typeof location!=='undefined' && careerLifeEnabled(location) || undefined}
       data-beta={resultB || undefined}
@@ -3050,7 +3052,7 @@ export function WaveX2CareerView({
           </a>
           <p className="x2-muted">{t('Exhibition · Separate from career titles and rewards', 'Выставочный турнир · Вне титулов и наград карьеры')}</p>
         </section>}
-        {tab === 'career' && rankedCompetition && competitionCards()}
+        {tab === 'career' && rankedCompetition && (!visualPilot || competitionActive) && competitionCards()}
         {tab === 'career' && (
           <WaveX2Career
             clubhouse={clubhouse}
@@ -3373,6 +3375,7 @@ export function WaveX2CareerView({
             seriesReturnFocus.current=event.detail===0;
             goFromControl('career',event.detail===0);
           }}>{t(`Back to series vs ${activeSeriesVisit.rival}`, `Назад в серию: ${activeSeriesVisit.rival}`)}</button>}
+        {tab === 'career' && visualPilot && rankedCompetition && !competitionActive && <details className="pv-panel pv-disclosure" data-testid="pv-career-competitions"><summary>{t('Ranked competitions', 'Рейтинговые турниры')}</summary>{competitionCards()}</details>}
       </main>
 
       {blockedReceipt && (

@@ -1,3 +1,5 @@
+import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
+import './premiumVisualCareer.css';
 import type { SchoolDrillBridge } from '../livingWorld7/SchoolDrillAction';
 import {sponsorCentsH,passiveCapacity,collectable,audienceCentsH,type IncState} from '../incrementalV02/state';
 import type { CrownMentorChoices, MentorDisciplineBridge } from '../livingWorld7/LivingWorld';
@@ -174,6 +176,7 @@ export function WaveX2Career({
 }) {
   const route = useRef<HTMLDivElement>(null);
   const compactCareer=Boolean(useCollectionMastery());
+  const premiumCareer = usePremiumVisualPilot() && clubhouse && living;
   const lang = ru ? 'ru' : 'en';
   // Stale/unavailable authority can leave the old snapshot mounted. Only the
   // established score-only replay is shown while that snapshot needs reopening.
@@ -218,12 +221,12 @@ export function WaveX2Career({
     state={state} ru={ru} tideActions={tideActions} curve={curve} />;
 
   return (
-    <div ref={route} className={playtest ? 'x2-enter x6 x7-career' : 'x2-enter'} style={{ display: 'flex', flexDirection: 'column', gap: 12 }} data-testid="wx-career-hub">
+    <div ref={route} className={playtest ? 'x2-enter x6 x7-career' : 'x2-enter'} style={{ display: 'flex', flexDirection: 'column', gap: 12 }} data-testid="wx-career-hub" data-premium-career={premiumCareer || undefined}>
 
-      {livingWorld && <TitleMomentCard state={state} ru={ru} t={t} onOpenChapter={onOpenChapter}
+      {!premiumCareer && livingWorld && <TitleMomentCard state={state} ru={ru} t={t} onOpenChapter={onOpenChapter}
         liveRecord={liveTitleRecord}
         nextIntent={earnedArrivalIntent} onPrepare={disabled ? undefined : onPrepareWorldPair} />}
-      {living ? <LivingCareerHeader clubhouse={clubhouse} world={livingWorld} livingV05={livingV05} state={state} ru={ru} t={t} intent={intent} disabled={disabled} onGoPlay={onGoPlay} onResumeOrdinaryLive={onResumeOrdinaryLive} /> : <section className="x2-card" data-testid="wx-career-now">
+      {living ? <LivingCareerHeader premiumCareer={premiumCareer} clubhouse={clubhouse} world={livingWorld} livingV05={livingV05} state={state} ru={ru} t={t} intent={intent} disabled={disabled} onGoPlay={onGoPlay} onResumeOrdinaryLive={onResumeOrdinaryLive} /> : <section className="x2-card" data-testid="wx-career-now">
         <span className="x2-eyebrow">{t('Your road', 'Ваш путь')} · {t('titles', 'титулы')} {state.cleared}/{FRONTIERS.length}</span>
         <h2 className="x2-title">{playtest ? road.venue : currentObjective(state, ru)}</h2>
         {playtest && <>
@@ -252,6 +255,12 @@ export function WaveX2Career({
         </div>
       </section>}
 
+      {premiumCareer && <LivingCareerLadder premiumCareer clubMap state={state} ru={ru} t={t} chronicle={seasonChronicle}
+        onOpenChapter={onOpenChapter} learnedTechnique={learnedTechnique}
+        onReviewTechnique={disabled || state.draft || state.tour?.active ? undefined : onReviewTechnique} />}
+      {premiumCareer && livingWorld && <TitleMomentCard state={state} ru={ru} t={t} onOpenChapter={onOpenChapter}
+        liveRecord={liveTitleRecord}
+        nextIntent={earnedArrivalIntent} onPrepare={disabled ? undefined : onPrepareWorldPair} />}
       {clubhouseTalk && !disabled && <ClubhouseTalk state={state} ru={ru} t={t}
         routes={{ ...clubhouseTalk, cup: onOpenArenaCup, tours: onOpenArenaTours }} />}
 
@@ -274,7 +283,7 @@ export function WaveX2Career({
 
       {crownSeries && crownSeriesVisible &&
         <CrownClubSeries state={state} controls={crownSeries} ru={ru} t={t} busy={disabled} terminalLive={postCrownRivalPreparation} />}
-      {living && clubhouse && <CareerDisclosure enabled={compactCareer} id="seasons" label={t('Career seasons','Сезоны карьеры')}><LivingCareerLadder clubMap state={state} ru={ru} t={t} chronicle={seasonChronicle} onOpenChapter={onOpenChapter}
+      {living && clubhouse && !premiumCareer && <CareerDisclosure enabled={compactCareer} id="seasons" label={t('Career seasons','Сезоны карьеры')}><LivingCareerLadder clubMap state={state} ru={ru} t={t} chronicle={seasonChronicle} onOpenChapter={onOpenChapter}
         learnedTechnique={learnedTechnique}
         intent={intent} disabled={disabled} onOpenMatchday={onOpenMatchday} onResumeOrdinaryLive={onResumeOrdinaryLive}
         onReviewTechnique={disabled || state.draft || state.tour?.active ? undefined : onReviewTechnique} /></CareerDisclosure>}

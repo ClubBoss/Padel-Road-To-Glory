@@ -1,0 +1,66 @@
+[data-premium-career] .premium-career-destination {
+  padding: 0;
+  overflow: hidden;
+}
+[data-premium-career] .premium-career-destination > :not(.lc-venue-window) {
+  margin-inline: 12px;
+}
+[data-premium-career] .premium-career-destination .lc-venue-window {
+  min-block-size: 9rem;
+  align-content: space-between;
+}
+[data-premium-career] .premium-career-destination .lc-play {
+  min-block-size: 48px;
+  inline-size: calc(100% - 24px);
+  margin-block: 8px 12px;
+}
+.x2[data-ux-direction="clubhouse"] [data-premium-career] .premium-career-road {
+  padding: 0;
+  overflow: hidden;
+}
+.x2[data-ux-direction="clubhouse"] [data-premium-career] .premium-career-road > h3 {
+  margin: 0;
+  padding: 10px 12px;
+}
+.x2[data-ux-direction="clubhouse"] [data-premium-career] .premium-career-road > ol {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+}
+.x2[data-ux-direction="clubhouse"] [data-premium-career] .premium-career-road > ol > li {
+  opacity: 1;
+  overflow: hidden;
+  isolation: isolate;
+  position: relative;
+  min-block-size: 72px;
+  padding: 8px 10px;
+  border-radius: 0;
+  border: 0;
+  border-block-start: 1px solid rgb(255 255 255 / .23);
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  align-items: center;
+  color: white;
+  background: #152239;
+  box-shadow: none;
+}
+.x2[data-ux-direction="clubhouse"] [data-premium-career] .premium-career-road > ol > li::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, #101c30 8%, rgb(16 28 48 / .91) 40%, rgb(16 28 48 / .28));
+  pointer-events: none;
+}
+.x2[data-ux-direction="clubhouse"] [data-premium-career] .premium-career-road :is(img.mw2-club-map-backdrop, .lc-road-icon img) { opacity: 1; }
+.x2[data-ux-direction="clubhouse"] [data-premium-career] .premium-career-road img.mw2-club-map-backdrop { z-index: -2; width: 100%; mask-image: none; border-radius: 0; }
+.x2[data-ux-direction="clubhouse"] [data-premium-career] .premium-career-road .lc-road-icon { inline-size: 52px; block-size: 52px; }
+.x2[data-ux-direction="clubhouse"] [data-premium-career] .premium-career-road .lc-road-icon img { inline-size: 46px; block-size: 46px; object-fit: contain; }
+.x2[data-ux-direction="clubhouse"] [data-premium-career] .premium-career-road [data-stage-state="now"] { box-shadow: inset 4px 0 #f4c461; }
+.x2[data-ux-direction="clubhouse"] [data-premium-career] .premium-career-road li > span > strong { font-size: clamp(1rem, 4.5vw, 1.25rem); overflow-wrap: anywhere; }
+.x2[data-ux-direction="clubhouse"] [data-premium-career] .premium-career-road li small { color: #e4efff; }
+[data-premium-career] .premium-career-history > summary { min-block-size: 44px; padding: 10px 12px; cursor: pointer; }
+[data-premium-career] .premium-career-history .lc-earlier-rivals > h3 { display: none; }
+
+.x2[data-ux-direction="clubhouse"] [data-premium-career] .premium-career-road > ol::before,
+.x2[data-ux-direction="clubhouse"] [data-premium-career] .premium-career-road > ol > li[data-stage-state]::before { content: none; }

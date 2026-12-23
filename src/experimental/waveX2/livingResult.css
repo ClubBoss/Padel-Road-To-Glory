@@ -615,3 +615,49 @@
 .x2[data-ux-direction="clubhouse"] .living-result[data-club-result] .club-result-faceoff .club-result-pair-art > img {
   width: 100%;
 }
+
+/* Local B-only result treatment. The settled score and payoff lead the scene. */
+.living-result[data-premium-result-pilot] .living-result-top {
+  align-items: center;
+  gap: .5rem;
+}
+.living-result[data-premium-result-pilot] .living-result-heading {
+  min-width: 0;
+  gap: clamp(.35rem, 2vw, .65rem);
+}
+.living-result[data-premium-result-pilot] .living-result-heading h2 {
+  font-size: clamp(1.2rem, 5.1vw, 1.55rem);
+  line-height: 1.05;
+  text-wrap: balance;
+}
+.living-result[data-premium-result-pilot] .living-result-mode {
+  max-width: 35%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.living-result[data-premium-result-pilot] .living-result-mode-venue {
+  font-size: .7rem;
+}
+.living-result[data-premium-result-pilot].is-milestone .living-result-heading:has(.vw-result-trophy) .club-result-earned-crest {
+  display: none;
+}
+.living-result[data-premium-result-pilot] .living-result-scorecard .x2-gains {
+  margin-block: .4rem;
+}
+.living-result[data-premium-result-pilot] .living-result-scorecard .x2-gain {
+  min-width: 0;
+}
+.living-result[data-premium-result-pilot] .living-result-scorecard .x2-gain span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.living-result-pilot-analysis {
+  margin-block: .35rem;
+  min-width: 0;
+}
+.living-result-pilot-analysis summary {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: .65rem .25rem;
+  cursor: pointer;
+}

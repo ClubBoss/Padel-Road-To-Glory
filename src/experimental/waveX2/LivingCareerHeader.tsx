@@ -27,6 +27,7 @@ export function LivingCareerHeader({
   livingV05 = false,
   clubhouse = false,
   world = false,
+  premiumCareer = false,
   intent,
   disabled,
   onGoPlay,
@@ -39,6 +40,7 @@ export function LivingCareerHeader({
   clubhouse?: boolean;
   /** world7: default-off Living World head-to-head line. */
   world?: boolean;
+  premiumCareer?: boolean;
   intent?: NextMatch | null;
   disabled: boolean;
   onGoPlay: (keyboard?: boolean) => void;
@@ -88,14 +90,22 @@ export function LivingCareerHeader({
           <strong>{d.destination}</strong>
         </div>
       );
+  const history = earlier.length > 0 && <section className="lc-earlier-rivals" data-testid="wx-prior-rivalries" aria-label={t('Earlier rivalries', 'Прежние соперники')}>
+        <h3 className="x2-eyebrow">{t('Earlier rivalries', 'Прежние соперники')}</h3>
+        <ul>{earlier.map(row => <li key={row.name} className={worldFirst ? 'wf-history-rival' : undefined}>
+          {worldFirst && <span className="wf-history-art" aria-hidden="true" data-testid="wf-history-art"><X3PairArt name={row.name} variant="chip" eager /></span>}
+          <div><strong>{row.name}</strong><span>{row.venue} · {row.style}</span></div>
+          <span className="x2-num">{t(`Recorded sets: ${row.won}W–${row.lost}L`, `Учтённые сеты: ${row.won}В–${row.lost}П`)}</span>
+        </li>)}</ul>
+      </section>;
   return (
-    <section className={`x2-card lc-destination${nextPortrait ? " has-clubhouse-encounter" : ""}`} data-testid="wx-career-now" data-club-biome={clubhouse ? clubBiomeForStage(state.cleared) : undefined} data-club-stage={Math.min(state.cleared, FRONTIERS.length)}>
+    <section className={`x2-card lc-destination${premiumCareer ? " premium-career-destination" : ""}${nextPortrait ? " has-clubhouse-encounter" : ""}`} data-testid="wx-career-now" data-club-biome={clubhouse ? clubBiomeForStage(state.cleared) : undefined} data-club-stage={Math.min(state.cleared, FRONTIERS.length)}>
       {venueBackdrop ? <div className="lc-venue-window" data-testid="wx-career-venue-window">
         <CareerArtImg src={venueBackdrop} alt="" className="lc-venue-art" aria-hidden="true" loading="lazy" decoding="async" fallback={null} />
         {header}
         {matchup}
       </div> : header}
-      {road?.earned && <div className="lc-road-beat" data-testid="wx-road-earned">
+      {!premiumCareer && road?.earned && <div className="lc-road-beat" data-testid="wx-road-earned">
         <Check size={16} aria-hidden="true" />
         <div><span>{road.earned.label}</span><strong>{road.earned.name}</strong></div>
       </div>}
@@ -124,7 +134,7 @@ export function LivingCareerHeader({
       </div>
       {!venueBackdrop && matchup}
       {world && nextPortrait && <MeetingLine state={state} name={nextPortrait} ru={ru} />}
-      {road?.payoff && <div className="lc-road-beat" data-testid="wx-road-payoff">
+      {!premiumCareer && road?.payoff && <div className="lc-road-beat" data-testid="wx-road-payoff">
         <Flag size={16} aria-hidden="true" />
         <div><span>{road.payoff.label}</span><strong>{road.payoff.name}</strong></div>
       </div>}
@@ -137,22 +147,16 @@ export function LivingCareerHeader({
       >
         {resumeLive ? t('Resume live set', 'Продолжить сет') : d.action} <ArrowRight size={18} aria-hidden="true" />
       </button>
-      {earlier.length > 0 && <section className="lc-earlier-rivals" data-testid="wx-prior-rivalries" aria-label={t('Earlier rivalries', 'Прежние соперники')}>
-        <h3 className="x2-eyebrow">{t('Earlier rivalries', 'Прежние соперники')}</h3>
-        <ul>{earlier.map(row => <li key={row.name} className={worldFirst ? 'wf-history-rival' : undefined}>
-          {worldFirst && <span className="wf-history-art" aria-hidden="true" data-testid="wf-history-art"><X3PairArt name={row.name} variant="chip" eager /></span>}
-          <div><strong>{row.name}</strong><span>{row.venue} · {row.style}</span></div>
-          <span className="x2-num">{t(`Recorded sets: ${row.won}W–${row.lost}L`, `Учтённые сеты: ${row.won}В–${row.lost}П`)}</span>
-        </li>)}</ul>
-      </section>}
+      {premiumCareer && history ? <details className="premium-career-history"><summary>{t('Earlier rivalries', 'Прежние соперники')}</summary>{history}</details> : history}
     </section>
   );
 }
 
-export function LivingCareerLadder({ state, ru, t, chronicle = false, onOpenChapter, learnedTechnique, onReviewTechnique, clubMap = false, intent, disabled = false, onOpenMatchday, onResumeOrdinaryLive }: {
+export function LivingCareerLadder({ state, ru, t, chronicle = false, onOpenChapter, learnedTechnique, onReviewTechnique, clubMap = false, premiumCareer = false, intent, disabled = false, onOpenMatchday, onResumeOrdinaryLive }: {
   state: DeltaState; ru: boolean; t: T; chronicle?: boolean;
   onOpenChapter?: (chapter: number, opener: HTMLButtonElement) => void;
   clubMap?: boolean;
+  premiumCareer?: boolean;
   learnedTechnique?: boolean;
   onReviewTechnique?: (keyboard: boolean) => void;
   intent?: NextMatch | null;
@@ -170,24 +174,24 @@ export function LivingCareerLadder({ state, ru, t, chronicle = false, onOpenChap
   const activeResumeLive = activeDestination?.draft ? onResumeOrdinaryLive : undefined;
   return (
     <>
-    {clubMap && <EarnedTrophyCase state={state} ru={ru} t={t} />}
+    {clubMap && !premiumCareer && <EarnedTrophyCase state={state} ru={ru} t={t} />}
     <section
-      className={`x2-card lc-road${clubMap ? " mw2-club-map" : ""}`}
+      className={`x2-card lc-road${premiumCareer ? " premium-career-road" : ""}${clubMap ? " mw2-club-map" : ""}`}
       data-testid="wx-trophy-ladder"
       aria-label={t('Career stages', 'Этапы карьеры')}
     >
-      <h3 className="x2-h3">{chronicle ? t('Career seasons', 'Сезоны карьеры') : t('Club road', 'Путь по клубам')}</h3>
-      {chronicle && <p className="x2-small">
+      <h3 className="x2-h3">{premiumCareer ? t('The club circuit', 'Путь по клубам') : chronicle ? t('Career seasons', 'Сезоны карьеры') : t('Club road', 'Путь по клубам')}</h3>
+      {chronicle && !premiumCareer && <p className="x2-small">
         {t('Titles advance your career. Journal chapters are optional.', 'Титулы продвигают карьеру. Главы дневника необязательны.')}
       </p>}
-      <p className="x2-small x2-num lc-record" data-testid="wx-career-record">
+      {!premiumCareer && <p className="x2-small x2-num lc-record" data-testid="wx-career-record">
         {t('Wins–losses', 'Победы–поражения')} {state.wins}–{Math.max(0, state.matchSeq - state.wins)}
-      </p>
+      </p>}
       <ol>
         {FRONTIERS.map((f, i) => {
           const won = i < state.cleared,
             now = i === state.cleared;
-          const backdrop = clubMap && (won || now) ? duetMatchdayBackdrop(i, true) : undefined;
+          const backdrop = clubMap && (premiumCareer || won || now) ? duetMatchdayBackdrop(i, true) : undefined;
           const last = state.last;
           const clincher = chronicle && i + 1 === state.cleared && last?.advanced && last.champion && !last.arenaEvent &&
             last.match.winner === 'player_pair' && last.match.opponentName === f.champion.name &&
@@ -205,25 +209,25 @@ export function LivingCareerLadder({ state, ru, t, chronicle = false, onOpenChap
               <span className="lc-road-icon" aria-hidden="true">
                 {road7Map && won && visualWorldClubTrophy(i) ? (
                   <CareerArtImg className="r7-circuit-trophy" src={visualWorldClubTrophy(i)!} alt="" width={34} height={34} data-art="club-trophy" fallback={<Trophy size={17} />} />
-                ) : (won || now) && DUET_CLUB_EMBLEMS[i] ? (
+                ) : (premiumCareer || won || now) && DUET_CLUB_EMBLEMS[i] ? (
                   <CareerArtImg src={DUET_CLUB_EMBLEMS[i]} alt="" width={28} height={28} data-art="club-emblem" fallback={won ? <Trophy size={17} /> : <Flag size={16} />} />
                 ) : won ? <Trophy size={17} /> : now ? <Flag size={16} /> : <Lock size={14} />}
               </span>
               <span>
-                {road7Map && (now || won) && (
+                {!premiumCareer && road7Map && (now || won) && (
                   <span className={`r7-circuit-badge ${now ? 'is-now' : 'is-won'}`}>
                     {now ? t('Here now', 'Вы здесь') : t('Title won', 'Титул взят')}
                   </span>
                 )}
                 <strong>{venueName(f.name, ru)}</strong>
                 <small>
-                  {won ? t('Title won', 'Титул взят') : now ? t('Current club', 'Текущий клуб') : t('Locked', 'Закрыт')}
+                  {won ? t('Title won', 'Титул взят') : now ? t('Current club', 'Текущий клуб') : premiumCareer ? t('Ahead', 'Впереди') : t('Locked', 'Закрыт')}
                 </small>
-                {now && progress && <small className="alpha-current-club-goal" data-testid="wx-map-current-club-goal">
+                {!premiumCareer && now && progress && <small className="alpha-current-club-goal" data-testid="wx-map-current-club-goal">
                   {progress.ready ? t('Title set ready', 'Титульный сет доступен')
                     : t(`Club wins for title: ${progress.wins}/${progress.needed}`, `Победы до титула: ${progress.wins}/${progress.needed}`)}
                 </small>}
-                {road7Map && now && progress && !progress.ready && (
+                {!premiumCareer && road7Map && now && progress && !progress.ready && (
                   <div className="r7-circuit-pips" aria-hidden="true">
                     {Array.from({ length: progress.needed }, (_, idx) => (
                       <span key={idx} className={idx < progress.wins ? 'is-on' : ''} />
@@ -237,7 +241,7 @@ export function LivingCareerLadder({ state, ru, t, chronicle = false, onOpenChap
                   testId={`living5-story-title-${i}`} />}
               </span>
               {won && <Check size={15} aria-hidden="true" />}
-              {road7Map && now && activeNextRival && (
+              {!premiumCareer && road7Map && now && activeNextRival && (
                 <div className="r7-circuit-next-match" data-testid="r7-circuit-next-match">
                   <div className="r7-circuit-match-pair">
                     <X3PairArt name={activeNextRival} variant="chip" eager />
@@ -283,6 +287,7 @@ export function LivingCareerLadder({ state, ru, t, chronicle = false, onOpenChap
         </div>
       </div>}
     </section>
+    {clubMap && premiumCareer && <details className="premium-career-history"><summary>{t('Trophies & records', 'Трофеи и рекорды')} · {state.cleared}/{FRONTIERS.length}</summary><p data-testid="wx-career-record">{t('Wins–losses', 'Победы–поражения')} {state.wins}–{Math.max(0, state.matchSeq - state.wins)}</p><EarnedTrophyCase state={state} ru={ru} t={t} /></details>}
     </>
   );
 }

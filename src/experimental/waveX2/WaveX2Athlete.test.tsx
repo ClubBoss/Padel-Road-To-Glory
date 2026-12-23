@@ -1,3 +1,4 @@
+import { CollectionMasteryProvider, earnedRecord } from '../collectionMastery/context';
 import { freshRpg } from '../../lib/legacies/progression';
 import { describeAlphaOutfitStyles } from '../bplus/alphaOutfits';
 import type { MatchScoreState } from '../../core/match/contracts';
@@ -20,11 +21,11 @@ describe('athlete gear copy', () => {
       equipped:Object.fromEntries(recipe.pieces.map(piece=>[piece.slot,piece.id]))};
     const state = {...fresh, archive};
     const playingRpg = {...freshRpg(), effort:{...freshRpg().effort,endurance:30}};
-    const render = (owned = state, ru = false) => renderToStaticMarkup(<WaveX2Athlete
+    const render = (owned = state, ru = false, visual = false) => renderToStaticMarkup(<CollectionMasteryProvider value={visual ? {variant:2,record:earnedRecord('fixture',undefined)} : undefined}><WaveX2Athlete
       playtest clubhouse state={owned} ru={ru} disabled={false} tab="equipment" playingRpg={playingRpg} t={(en, loc)=>ru?loc:en}
       onTab={noop} onEquip={noop} onBuyCase={noop} onTrainAxis={noop} onToggleHomeProgram={noop} onCancelHomeProgram={noop}
       onBuyHomeEquipment={noop} onStartCoach={noop} onImproveAxis={noop} onSelectSide={noop} onInviteTrial={noop}
-      onSwitchPartner={noop} onChoosePerk={noop}/>);
+      onSwitchPartner={noop} onChoosePerk={noop}/></CollectionMasteryProvider>);
     expect(render()).not.toContain('rx-athlete-outfit-status');
     try {
       vi.stubGlobal('window', {location:{pathname:'/playtest',hostname:'127.0.0.1',search:'?closedAlpha1=1&career8=1&world7=1'}});
@@ -33,6 +34,15 @@ describe('athlete gear copy', () => {
       expect(html).toContain('Permanent Endurance rank · 1');
       expect(html).toContain('Movement outfit');
       expect(html).toContain('eligible ordinary Live only');
+      vi.stubGlobal('window', {location:{pathname:'/playtest',hostname:'127.0.0.1',search:'?closedAlpha1=1&career8=1&world7=1&visualPilot1=1'}});
+      for (const locale of [false,true]) {
+        const compact = render(state,locale,true);
+        expect(compact).toContain('data-premium-wardrobe="true"');
+        for (const slot of ['racket','shoes','jersey','shorts','overgrip','wristband']) expect(compact).toContain(`wx-slot-${slot}`);
+        expect(compact).toContain('wx-buy-case');
+        expect(compact).toContain(locale?'Кейсы':'Cases');
+        expect(compact).not.toContain('rx-athlete-endurance-rank');
+      }
       expect(render(state,true)).toContain('Комплект «Подвижность»');
       expect(render({...state,archive:{...archive,equipped:{}}})).toContain('Mixed kit · no outfit-style bonus');
     } finally { vi.unstubAllGlobals(); }

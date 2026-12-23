@@ -7,6 +7,9 @@ import { initializeFunctionalWorld } from '../v10d/career';
 import { freshRpg, learnAngle } from '../../lib/legacies/progression';
 import { WaveX2Career } from './WaveX2Career';
 
+const visualPilot = vi.hoisted(() => ({ active: false }));
+vi.mock('../premiumVisualPilot/flag', () => ({ usePremiumVisualPilot: () => visualPilot.active }));
+
 const noop = () => {};
 const fresh = () => createArchiveCareer(1797000000000, 'sport-stable');
 function render(clubhouse: boolean, ru: boolean, state = fresh(), canOpenCup = false, onOpenChapter?: (chapter: number, opener: HTMLButtonElement) => void, learnedTechnique = false, canReview = false, disabled = false, onResumeOrdinaryLive?: () => void) {
@@ -228,4 +231,21 @@ it('offers one direct Career resume action only with a saved draft and the autho
   expect(markup(started, false)).toContain('Open match');
   expect(markup(fresh(), true)).not.toContain('Resume live set');
   expect(resume).not.toHaveBeenCalled();
+});
+
+it('promotes one illustrated four-club road without displacing Play or optional World on the local visual pilot', () => {
+  visualPilot.active = true;
+  try {
+    for (const ru of [false, true]) {
+      const html = render(true, ru, {...fresh(), cleared: 2});
+      expect(html).toContain('data-premium-career="true"');
+      expect(html.match(/data-testid="wx-stage-[0-3]"/g)).toHaveLength(4);
+      expect(html.match(/mw2-club-map-backdrop/g)).toHaveLength(4);
+      expect(html).toMatch(/data-testid="wx-stage-2"[^>]*aria-current="step"/);
+      expect(html.indexOf('data-testid="wx-career-play"')).toBeLessThan(html.indexOf('data-testid="wx-stage-0"'));
+      expect(html).toContain('data-testid="existing-journal"');
+      expect(html).toContain(ru ? 'Трофеи и рекорды' : 'Trophies &amp; records');
+      expect(render(false, ru)).not.toContain('data-premium-career');
+    }
+  } finally { visualPilot.active = false; }
 });

@@ -1,3 +1,4 @@
+import { CollectionMasteryProvider, earnedRecord } from '../collectionMastery/context';
 import { localCareerUrl } from '../../../scripts/local-career-profile.mjs';
 import { readFileSync } from 'node:fs';
 import { creditSet, freshRpg } from '../../lib/legacies/progression';
@@ -1111,6 +1112,26 @@ it('offers the final verified point without hiding the ordinary Live receipt act
   expect(render()).toContain('result-set-summary');
   expect(render()).toContain('Active sim:');
   expect(render()).toContain('No intervention recorded');
+
+  const record = earnedRecord('test', undefined);
+  try {
+    vi.stubGlobal('window', {location:{pathname:'/playtest',hostname:'localhost',search:'?visualPilot1=1'}});
+    for(const ru of [false,true]) {
+      const localized=(en:string, local:string)=>ru?local:en;
+      const pilot=renderToStaticMarkup(<CollectionMasteryProvider value={{variant:2,record}}>
+        <LivingResult {...actions} clubhouse explainRewardSource state={state} reward={reward} liveRecord={liveRecord} ru={ru} t={localized}/>
+      </CollectionMasteryProvider>);
+      expect(pilot).toContain('data-premium-result-pilot="true"');
+      expect(pilot).toContain(ru?'Подробности сета':'Set details');
+      expect(pilot).toMatch(/<details[^>]+pilot-result-analysis[\s\S]+result-set-summary/);
+      expect(pilot.match(/data-testid="wx-athlete-xp"/g)).toHaveLength(1);
+      expect(pilot.indexOf('wx-result-score')).toBeLessThan(pilot.indexOf('wx-athlete-xp'));
+      expect(pilot.indexOf('wx-athlete-xp')).toBeLessThan(pilot.indexOf('pilot-result-analysis'));
+      expect(pilot).toContain(reward.won?'wx-reward-next':'wx-reward-rematch');
+    }
+    expect(render()).not.toContain('pilot-result-analysis');
+  } finally { vi.unstubAllGlobals(); }
+
   expect(render({liveRecord:{...liveRecord,attempts:[{...liveRecord.attempts[0]!,inputs:[{tick:1} as never]}]}}))
     .toContain('Intervention recorded');
   expect(render({liveRecord:{...liveRecord,slot:'different-career:delta:1'}})).not.toContain('result-set-summary');

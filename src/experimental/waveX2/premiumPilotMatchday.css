@@ -28,15 +28,15 @@
   border: 0;
   border-radius: 0;
   overflow: hidden;
-  min-height: 110px;
+  min-height: clamp(100px, 28vw, 113px);
 }
 .x2[data-premium-visual-pilot][data-ux-direction="clubhouse"] [data-testid="wx-matchday-view"][data-premium-matchday] .x2-faceoff > .is-rival {
   order: -1;
   background: linear-gradient(100deg,#622516f0,#ad4d2785 75%,#d9693933);
 }
 .x2[data-premium-visual-pilot][data-ux-direction="clubhouse"] [data-testid="wx-matchday-view"][data-premium-matchday] .x2-faceoff > .is-ally {
-  min-height: 142px;
-  padding-block-start: 31px;
+  min-height: clamp(121px, 35vw, 145px);
+  align-content: end;
   background: linear-gradient(135deg,#067b83,#126596 72%,#154a7e);
   border-top: 3px solid #d7ffff;
 }
@@ -44,18 +44,20 @@
   position: absolute;
   align-self: center;
   z-index: 1;
-  margin-block-start: 91px;
+  inset-block-start: clamp(84px, 24vw, 99px);
   pointer-events: none;
 }
 .x2[data-premium-visual-pilot][data-ux-direction="clubhouse"] [data-testid="wx-matchday-view"][data-premium-matchday] .x2-side-art {
   position: absolute;
-  inset: 0 0 0 43%;
+  inset: 0 0 0 35%;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 0;
   z-index: -1;
   align-items: end;
-  opacity: .92;
+  opacity: 1;
 }
 .x2[data-premium-visual-pilot][data-ux-direction="clubhouse"] [data-testid="wx-matchday-view"][data-premium-matchday] .x2-side-art > .x2-pair {
-  inline-size: 48%;
+  inline-size: 100%;
   block-size: 100%;
   max-inline-size: 100%;
   aspect-ratio: auto;
@@ -64,19 +66,21 @@
   border-radius: 0;
 }
 .x2[data-premium-visual-pilot][data-ux-direction="clubhouse"] [data-testid="wx-matchday-view"][data-premium-matchday] .x2-side-art .x2-pair img {
-  object-fit: cover;
-  object-position: center 20%;
+  object-fit: contain;
+  object-position: center bottom;
 }
-.x2[data-premium-visual-pilot][data-ux-direction="clubhouse"] [data-testid="wx-matchday-view"][data-premium-matchday] .x2-side.is-ally .x2-side-art { inset-inline-start: 31%; }
-.x2[data-premium-visual-pilot][data-ux-direction="clubhouse"] [data-testid="wx-matchday-view"][data-premium-matchday] .x2-side.is-ally .x2-side-art > .x2-pair:nth-child(2) { opacity:.72; }
+.x2[data-premium-visual-pilot][data-ux-direction="clubhouse"] [data-testid="wx-matchday-view"][data-premium-matchday] .x2-side.is-ally .x2-side-art { inset-inline-start: 28%; grid-template-columns: 1.25fr 1fr; }
+.x2[data-premium-visual-pilot][data-ux-direction="clubhouse"] [data-testid="wx-matchday-view"][data-premium-matchday] .x2-side.is-ally .x2-side-art > .x2-pair:nth-child(2) { opacity:.96; align-self: end; block-size: 90%; }
 .x2[data-premium-visual-pilot][data-ux-direction="clubhouse"] [data-testid="wx-matchday-view"][data-premium-matchday] .x2-side-name {
-  font-size: clamp(15px, 4.8vw, 22px);
+  font: 800 clamp(19px, 5.6vw, 28px)/1.02 var(--x2-display);
   text-transform: none;
   text-shadow: 0 2px 3px #081210, 0 1px 8px #081210;
   overflow-wrap: normal;
 }
 .x2[data-premium-visual-pilot][data-ux-direction="clubhouse"] [data-testid="wx-matchday-view"][data-premium-matchday] .x2-side-sub {
-  max-inline-size: 18ch;
+  max-inline-size: 15ch;
+  font-size: .7rem;
+  line-height: 1.15;
   color: #fff;
   text-shadow: 0 1px 3px #081210, 0 1px 6px #081210, 0 1px 10px #081210;
 }
@@ -140,4 +144,16 @@
   overflow-wrap: normal;
   word-break: normal;
   hyphens: none;
+}
+
+.x2[data-premium-visual-pilot] [data-premium-matchday] .pv-match-partner {
+  display: block;
+  margin-block-start: 4px;
+  font: 700 clamp(13px, 4vw, 16px)/1.1 var(--x2-display);
+}
+.x2[data-premium-visual-pilot] [data-premium-matchday] .x2-side.is-rival > :last-child {
+  align-self: center;
+}
+.x2[data-premium-visual-pilot] [data-premium-matchday] .x2-side.is-rival {
+  align-content: center;
 }

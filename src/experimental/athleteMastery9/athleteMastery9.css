@@ -742,3 +742,50 @@
   font-size: 0.7rem;
   line-height: 1.2;
 }
+
+/* Collection B only: one court-lit board and one current choice, not stacked cards. */
+.am9-pv-tree .am9-tree-title h3,.am9-pv-spec .am9-spec-title {font-size:clamp(17px,5vw,23px);line-height:1.15}
+.am9-pv-tree .am9-tree-title {flex-wrap:wrap}
+.am9-pv-tree .am9-pv-xp {color:#b9defe;font-size:.8rem;font-variant-numeric:tabular-nums}
+.am9-pv-tree .am9-constellation {background:radial-gradient(ellipse at 50% 26%,#216cb2b5,transparent 68%),#0a1f47;min-width:0}
+.am9-pv-tree .am9-pv-athlete-stage {
+  grid-template-columns:minmax(49px,1fr) minmax(68px,2.05fr) minmax(49px,1fr);
+  grid-template-rows:repeat(2,minmax(49px,auto));align-items:center;
+}
+.am9-pv-tree .am9-pv-athlete-art {
+  grid-area:1 / 2 / 3 / 3;position:relative;min-width:0;align-self:stretch;isolation:isolate;
+  background:radial-gradient(ellipse,#49b2f29e 0%,transparent 70%);overflow:hidden;pointer-events:none;
+}
+.am9-pv-athlete-art [data-testid="am9-pv-technique-athlete"] {position:absolute;inset:0;width:100%;height:100%}
+.am9-pv-athlete-art :is(canvas,img) {position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%;object-fit:contain}
+.am9-pv-athlete-stage .am9-root-node.is-power {grid-area:1 / 1}
+.am9-pv-athlete-stage .am9-root-node.is-agility {grid-area:2 / 1}
+.am9-pv-athlete-stage .am9-root-node.is-control {grid-area:1 / 3}
+.am9-pv-athlete-stage .am9-root-node.is-endurance {grid-area:2 / 3}
+.am9-pv-athlete-stage + .am9-connectors {visibility:hidden;height:6px}
+.am9-pv-tree .am9-root-node {min-height:44px;justify-content:center}
+.am9-pv-tree :is(.am9-map-name,.am9-map-meta,.am9-root-name,.am9-root-rank) {
+  font-size:.75rem;overflow-wrap:anywhere;white-space:normal
+}
+.am9-pv-tree :is(.am9-filter-pill,.am9-loadout-slot.is-filled,.am9-tree-rules summary,.ad-ledger-summary) {min-height:44px}
+.am9-pv-tree .am9-loadout-slot span {white-space:normal;overflow-wrap:anywhere}
+.am9-pv-tree .am9-map-node.is-planned {opacity:.86}
+.am9-pv-tree .am9-map-node.is-selected {outline-color:var(--pv-gold,#ffd43b)}
+.am9-pv-tree .ad-talent-spotlight .am9-node-action {min-width:0;white-space:normal;overflow-wrap:anywhere}
+.am9-pv-tree .ad-talent-spotlight .am9-node-action.pv-primary {width:100%}
+.am9-pv-spec .am9-pv-rank-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.am9-pv-spec .am9-pillar-row {grid-template-columns:minmax(0,1fr);min-width:0;padding:.35rem .45rem;border-radius:8px;background:#0a2353}
+.am9-pv-spec :is(.am9-pillar-label,.am9-pillar-nums) {min-width:0;max-width:100%;overflow-wrap:anywhere}
+.am9-pv-spec .am9-pillar-label span {white-space:normal;overflow-wrap:anywhere}
+.am9-pv-spec .am9-pillar-nums {justify-content:space-between}
+.am9-pv-spec .am9-pillar-eff em {margin:0;font-size:.72rem}
+.am9-pv-spec .am9-compare-chip {min-height:44px}
+.am9-pv-spec .am9-pv-build-detail summary,.am9-pv-element .am9-pv-training-rule summary {color:#c9e4ff;font-size:.85rem;font-weight:700}
+.am9-pv-element {display:grid;min-width:0;gap:.45rem}
+.am9-pv-element :is(p,small,strong) {margin-block:0;overflow-wrap:anywhere}
+.am9-pv-element .am9-pv-element-picker {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.am9-pv-element-picker .x2-btn {min-height:44px;min-width:0;padding-inline:4px;white-space:normal;overflow-wrap:anywhere}
+.am9-pv-element-picker [aria-pressed="true"] {border-color:#80c3ff;background:#153969;color:#edf6ff}
+.am9-pv-element .am9-pv-training-meter {display:grid;gap:.24rem;width:100%}
+.am9-pv-element .am9-pv-training-meter progress {accent-color:var(--pv-ally,#1fc2ae);width:100%;height:.6rem}
+.am9-pv-element [data-testid$="-train"] {width:100%;white-space:normal;overflow-wrap:anywhere}

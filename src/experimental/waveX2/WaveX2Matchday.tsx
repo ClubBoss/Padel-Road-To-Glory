@@ -608,6 +608,8 @@ export function WaveX2Matchday({
 
   const titleLabel = playtest && allCleared && !(matchProgram && draft) ? t('Arena final', 'Финал арены') : t('Title set', 'Титульный сет');
   const showMatch = !invalid || (matchProgram && Boolean(draft));
+  const premiumScene = premiumVisual && clubhouse && matchProgram && showMatch;
+
   const formatTitle = selectedVeteran ? t('Veteran club Live','Ветеранский сет Live') : !showMatch ? t('No match selected', 'Матч не выбран') : arenaEvent
     ? ARENA_NAMES[lang][arenaEvent]
     : isTitle ? titleLabel : living ? t('Club set', 'Клубный сет') : t('Club doubles', 'Клубная пара');
@@ -621,6 +623,9 @@ export function WaveX2Matchday({
   const arenaBrief = !selectedVeteran && !revisitDraft && clubhouse && matchProgram && !invalid && !disabled && !pending &&
     releaseQuery && unifiedAlphaEnabled(location.pathname,location.hostname,releaseQuery)
     ? arenaMatchdayBrief(state,arenaEvent,intent,rivalName,t) : undefined;
+  const sessionNote = (showSessionNote && <p className="x2-small" id="wx-live-session-note" data-testid="wx-live-session-note">
+              {t('Pause and leave to continue later from the saved score.', 'Поставьте сет на паузу и выйдите, чтобы потом продолжить с сохранённого счёта.')}
+            </p>);
   const programStakes = <>
     {(revisitDraft || selectedVeteran) && <p className="x2-small x2-match-stakes" data-testid="road8-revisit-frozen">
       {t('Revisit Live · Arena reward terms · no Cup qualification', 'Live в прежнем клубе · награды Арены · без зачёта отбора к кубкам')}
@@ -762,19 +767,19 @@ export function WaveX2Matchday({
             earthRemainingMs={clubhouse && !disabled ? earthRemainingMs : undefined} />}
   </>;
   const matchupProgram = <>
-      <header className={`x2-split${matchProgram ? " match-program" : ""}${firstLiveGuide ? " has-first-live-help" : ""}`} data-testid={matchProgram ? "wx-match-program" : undefined}>
+      <header className={`x2-split${matchProgram ? " match-program" : ""}${firstLiveGuide && !premiumOrdinary ? " has-first-live-help" : ""}`} data-testid={matchProgram ? "wx-match-program" : undefined}>
         <div>
           <span className="x2-eyebrow club-venue-eyebrow">
-            {clubhouse && displayedVenue && DUET_CLUB_EMBLEMS[displayedVenue.index] && (
+            {clubhouse && displayedVenue && !(premiumScene && arenaEvent) && DUET_CLUB_EMBLEMS[displayedVenue.index] && (
               <CareerArtImg className="club-venue-crest-sm" src={DUET_CLUB_EMBLEMS[displayedVenue.index]!} alt="" width={18} height={18} decoding="async" fallback={null} />
             )}
-            <span>{displayedVenue ? venueName(displayedVenue.name, ru) : t('Saved match', 'Сохранённый матч')}{!venueProgram && ` · ${t('Matchday', 'Матч')}`}</span>
+            <span>{premiumScene && arenaEvent ? t('Arena', 'Арена') : displayedVenue ? venueName(displayedVenue.name, ru) : t('Saved match', 'Сохранённый матч')}{!venueProgram && !premiumScene && ` · ${t('Matchday', 'Матч')}`}</span>
           </span>
           <h2 className="x2-title" data-testid="wx-format-title">{formatTitle}</h2>
-          {!firstLiveGuide && programStakes}
+          {!premiumOrdinary && !firstLiveGuide && programStakes}
         </div>
-        {firstLiveGuide}
-        {firstLiveGuide && programStakes}
+        {!premiumOrdinary && firstLiveGuide}
+        {!premiumOrdinary && firstLiveGuide && programStakes}
         {premiumOrdinary && titlePick}
         {matchProgram ? (draft ? <span className="match-program-label">{t('Lineup saved', 'Состав сохранён')}</span> : null) : <span className="x2-chip x2-num" aria-label={t('Career wins and losses', 'Победы и поражения в карьере')}>
           <Trophy size={12} aria-hidden="true" />
@@ -784,7 +789,7 @@ export function WaveX2Matchday({
 
       {showMatch && <section className={`x2-faceoff ${isX3 ? 'is-x3-faceoff' : ''}${matchProgram ? ' match-program-pairs' : ''}`} data-testid="wx-vs-stage" data-partner-id={partner.id}>
         <div className="x2-side is-ally">
-          {matchProgram && <span className="match-program-role">{t("Your pair", "Ваша пара")}</span>}
+          {matchProgram && !premiumScene && <span className="match-program-role">{t("Your pair", "Ваша пара")}</span>}
           <div className="x2-side-art">
             <div className={`x2-pair ${isX3 ? 'x3-bust-tile is-ally-bust' : ''}${athleteKitColor && athleteKitColor !== 'original' ? ' x2-athlete-accent-portrait' : ''}`}
               data-athlete-kit-color={athleteKitColor}>
@@ -795,7 +800,9 @@ export function WaveX2Matchday({
             </div>
           </div>
           <div>
-            <div className="x2-side-name" data-testid="wx-matchday-athlete-pair"><span data-testid="wx-matchday-athlete-name">{athleteDisplayName ?? state.athlete.athleteName}</span> & {partner.name.split(' ')[0]}</div>
+            <div className="x2-side-name" data-testid="wx-matchday-athlete-pair"><span data-testid="wx-matchday-athlete-name">{athleteDisplayName ?? state.athlete.athleteName}</span>{premiumScene
+              ? <span className="pv-match-partner">{t('with', 'с')} {partner.name.split(' ')[0]}</span>
+              : <> & {partner.name.split(' ')[0]}</>}</div>
             <AthleteKitAccent color={athleteKitColor} t={t} />
             <div className="x2-side-sub">
               {pairPlan && draft ? t('Pair for this set', 'Пара на этот сет') : partner.id !== state.athlete.selectedPartnerId
@@ -806,7 +813,7 @@ export function WaveX2Matchday({
         </div>
         <span className="x2-vs-mark" aria-hidden="true">VS</span>
         <div className="x2-side is-rival">
-          {matchProgram && <span className="match-program-role">{t("Opposing pair", "Соперники")}</span>}
+          {matchProgram && !premiumScene && <span className="match-program-role">{t("Opposing pair", "Соперники")}</span>}
           <div className="x2-side-art">
             {isX3 ? (
               <X3PairArt name={rivalName} style={living ? undefined : style} variant="faceoff" testId="wx-rival-art" />
@@ -816,7 +823,7 @@ export function WaveX2Matchday({
           </div>
           <div>
             <div className="x2-side-name" data-testid="wx-selected-rival-name">{rivalName}</div>
-            <div className="x2-side-sub">{style}</div>
+            <div className="x2-side-sub">{premiumScene ? styleTail(style,ru) : style}</div>
           </div>
         </div>
         {!premiumOrdinary && partnerReview}
@@ -1030,7 +1037,7 @@ export function WaveX2Matchday({
     // launch surface. It is not a second weaker Play button or a saved draft.
     const blocked=disabled || pending;
     return <div className="x2-match x2-enter living-matchday" data-testid="wx-matchday-view"
-      data-veteran-selected="true" style={{'--x2-match-bg':`url(${matchBackdrop})`} as CSSProperties}>
+      data-premium-matchday={premiumScene || undefined} data-veteran-selected="true" style={{'--x2-match-bg':`url(${matchBackdrop})`} as CSSProperties}>
       <button type="button" className="x2-btn is-quiet" style={{minHeight:44}} data-testid="road8-back-to-arena"
         disabled={blocked} onClick={selectedVeteran.onBack}>{t('Back to Arena','Назад на Арену')}</button>
       <div className="club-matchday-venue" data-testid="wx-venue-program">{matchupProgram}</div>
@@ -1079,7 +1086,8 @@ export function WaveX2Matchday({
     <div
       className={`x2-match x2-enter${living ? " living-matchday" : ""}`}
       data-testid="wx-matchday-view"
-      data-premium-matchday={premiumOrdinary || undefined}
+      data-premium-matchday={premiumScene || undefined}
+      data-premium-ordinary-match={premiumOrdinary || undefined}
       data-club-biome={clubhouse && displayedVenue ? clubBiomeForStage(displayedVenue.index) : undefined}
       data-ordinary-mobile-flow={clubhouse && matchProgram && !invalid && !isTitle && !arenaEvent &&
         !selection.elite && !tour && !state.trialPartner && state.cleared < FRONTIERS.length &&
@@ -1100,7 +1108,7 @@ export function WaveX2Matchday({
           ? { '--x2-match-underlay': `url(${WAVE_X_BACKDROPS.matchday})` } : {}),
       } as CSSProperties}
     >
-      {venueProgram ? <div className="club-matchday-venue" data-testid="wx-venue-program"
+      {venueProgram || premiumScene ? <div className="club-matchday-venue" data-testid={venueProgram ? "wx-venue-program" : undefined}
         data-regional-ordinary={unopenedRegional || undefined}>
         {matchupProgram}
       </div> : matchupProgram}
@@ -1138,6 +1146,7 @@ export function WaveX2Matchday({
           <summary>{t('Preparation', 'Подготовка')}<ChevronDown size={16} aria-hidden="true" /></summary>
           <div className="pv-match-prepare-body">
             <p className="x2-small">{crownLiveChoice || !liveOnly ? t('Court or Quick result. Choose below without changing your plan.', 'Корт или быстрый результат. Выбор ниже не меняет ваш план.') : t('Court set. You can switch between Auto and Manual on court.', 'Сет на корте. Авто и ручное управление переключаются во время игры.')}</p>
+            {programStakes}{firstLiveGuide}{sessionNote}
             {opponentPreparation}{longerPrepCues}
             {partnerReview}{receiveSetup}{paceSetup}
             {preparationDetails}
@@ -1288,9 +1297,7 @@ export function WaveX2Matchday({
               </button>
             )}
             {quickOnlyReason && <p className="x2-small matchday-mode-note" id="wx-quick-only-reason" data-testid="wx-quick-only-reason">{quickOnlyReason}</p>}
-            {showSessionNote && <p className="x2-small" id="wx-live-session-note" data-testid="wx-live-session-note">
-              {t('Pause and leave to continue later from the saved score.', 'Поставьте сет на паузу и выйдите, чтобы потом продолжить с сохранённого счёта.')}
-            </p>}
+            {!premiumOrdinary && sessionNote}
             {showTitleLiveNote && <p className="x2-small" id="wx-title-live-note" data-testid="wx-title-live-note">
               {t('Played live in Auto (1×–3×) or Manual. Pause and leave anytime to resume from the saved score.',
                 'Финал проходит на корте в Авто (1×–3×) или вручную. Пауза сохраняет счёт для продолжения.')}

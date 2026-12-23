@@ -1,3 +1,4 @@
+import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
 import { admittedClubOrdinaryPair, nextClubRevisit, type ClubRevisitProgress } from '../road8/clubRevisit';
 import { resultCaseOpportunity } from './resultCaseOpportunity';
 import { pilotRewardForSet } from '../economyPilot/rewards';
@@ -422,6 +423,7 @@ export function LivingResult({
     state.world?.integrated && state.world.finishImportedSeries && oldSeries &&
     oldSeries.frontier === state.cleared && oldSeries.seq === state.matchSeq && oldSeries.won === 1 &&
     (oldSeries.lost === 0 || oldSeries.lost === 1) && state.world.series.won === 1 && state.world.series.lost === oldSeries.lost && !earned);
+  const premiumVisualResult = usePremiumVisualPilot() && clubhouse;
   const tone = reward.won ? (!importedLeg && (reward.champion || reward.arenaEvent) ? 'milestone' : 'victory') : 'defeat';
   const firstCareerWin = Boolean(playedVenue?.index === 0 && reward.won && state.wins === 1 &&
     earned?.kind === 'earned' && earned.tier === 1 && earned.milestone === 'milestone:first-win' &&
@@ -866,9 +868,17 @@ export function LivingResult({
       </button>
     </div>
   );
-  // On a verified ordinary Unified receipt, put the actual payout and its
-  // existing development action immediately after the score (or first gear link).
-  // Historical/protected receipts retain their established ordering.
+  const setSummary = setSummaryFacts && (
+    <div className="living-result-set-summary" data-testid="result-set-summary">
+      <span>{setSummaryFacts.pointsLabel}</span>
+      <span aria-hidden="true">·</span>
+      <span>{setSummaryFacts.durationLabel}</span>
+      <span aria-hidden="true">·</span>
+      <span>{setSummaryFacts.controlLabel}</span>
+    </div>
+  );
+  // Put the single existing payout first in the visual pilot and in the verified
+  // ordinary Unified flow. Keep the previous ordering for other receipts.
   const earnedPayoff = <>
     <div className="x2-gains" aria-label={t('Set rewards', 'Награды за сет')}>
       <div className="x2-gain" data-zero={displayedCash === 0 ? 'true' : undefined}><span><Coins size={13} aria-hidden="true" />{showPurse && (duplicateCash === 0 || firstTitleDuplicate) ? t('Match Cash', 'Деньги за сет') : t('Cash', 'Деньги')}</span><strong>+{formatResultCash(displayedCash, ru)}</strong></div>
@@ -894,7 +904,7 @@ export function LivingResult({
   return (
     <div ref={dialog} onKeyDown={keyboardSafe ? keepFocus : undefined} className="x2-sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="x2-result-title">
       <section ref={adaptiveReceipt ? receiptSheet : undefined} className={`x2-sheet is-${tone} x6 beta-result living-result`} data-testid="unified-result" data-premium2={premium2 || undefined} data-wave1-art={wave1Art || undefined} data-source={reward.source} data-outcome={tone} data-result-recognition={arenaRecognition?.kind ?? (firstCareerWin ? 'first-win' : titleArt ? 'club-title' : undefined)} data-club-result={clubhouse || undefined} data-alpha-art={typeof location !== 'undefined' &&
-        unifiedAlphaEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)) || undefined} data-payoff-first={showPayoffBeforeReview || undefined} data-receipt-adaptive={adaptiveReceipt || undefined} data-first-win-gear={prioritizeFirstWinGear || undefined}>
+        unifiedAlphaEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)) || undefined} data-payoff-first={showPayoffBeforeReview || undefined} data-receipt-adaptive={adaptiveReceipt || undefined} data-first-win-gear={prioritizeFirstWinGear || undefined} data-premium-result-pilot={premiumVisualResult || undefined}>
         <div className="living-result-main" ref={adaptiveReceipt ? receiptBody : undefined} {...(adaptiveReceipt && !accessibleSummary ? { tabIndex: -1 } : undefined)} {...(accessibleSummary && {
           'data-testid': 'next-result-summary',
           tabIndex: 0,
@@ -966,6 +976,7 @@ export function LivingResult({
                 <strong>{reward.rival}</strong>
               </div>
             </div>}
+            {premiumVisualResult && earnedPayoff}
             {firstGearId && <button type="button" className={`x2-btn is-quiet${worldFirstReward ? " wf-first-gear" : ""}`} style={{minHeight:44,maxWidth:'100%',whiteSpace:'normal'}}
               data-testid="result-first-reward-jump" onClick={()=>{
                 const target=firstEarnedGear.current;
@@ -979,7 +990,7 @@ export function LivingResult({
                 <ArrowRight size={15} aria-hidden="true" />
               </> : <>{t('View earned gear','К полученной вещи')} · {archiveModelName(t,firstGearId,true)}</>}
             </button>}
-            {showPayoffBeforeReview && earnedPayoff}
+            {!premiumVisualResult && showPayoffBeforeReview && earnedPayoff}
             {clubhouse && (athleteDisplayName || (athleteKitColor && athleteKitColor !== 'original')) &&
               <p className="x2-small x2-current-result-athlete" data-testid="wx-result-athlete-profile">
                 {t('Your profile:', 'Ваш профиль:')} <strong data-testid="wx-result-athlete-name">{athleteDisplayName ?? state.athlete.athleteName}</strong>{' '}
@@ -999,15 +1010,10 @@ export function LivingResult({
               return quote && <p className="living-result-career-reaction" data-testid="wx-result-career-reaction" data-reaction-kind={quote.kind}>{quote.text}</p>;
             })()}
             {careerLifeResult && <ResultHistoryLine state={state} rival={reward.rival} won={reward.won} ru={ru} titleWon={titleFrontier?.champion.name === reward.rival} skipNext={Boolean(rankedEvent || veteranProgress && onReturnClubRevisit)} />}
-            {setSummaryFacts && (
-              <div className="living-result-set-summary" data-testid="result-set-summary">
-                <span>{setSummaryFacts.pointsLabel}</span>
-                <span aria-hidden="true">·</span>
-                <span>{setSummaryFacts.durationLabel}</span>
-                <span aria-hidden="true">·</span>
-                <span>{setSummaryFacts.controlLabel}</span>
-              </div>
-            )}
+            {premiumVisualResult && setSummary ? <details className="living-result-pilot-analysis" data-testid="pilot-result-analysis">
+              <summary>{t('Set details', 'Подробности сета')}</summary>
+              {setSummary}
+            </details> : setSummary}
             {importedLeg && <p className="living-result-note" data-testid="result-imported-series">
               {oldSeries?.lost === 1 ? t('Series tied 1–1', 'Счёт в серии 1–1') : t('Series score 1–0', 'Счёт в серии 1–0')}
             </p>}
@@ -1034,7 +1040,7 @@ export function LivingResult({
               </small>
             </div>
           </div>}
-          {!showPayoffBeforeReview && earnedPayoff}
+          {!premiumVisualResult && !showPayoffBeforeReview && earnedPayoff}
           {caseOpportunity && onReviewCase && <section className="x2-inset" data-testid="result-case-opportunity">
             <strong>{t('Your reward unlocked a Sport case','Награда открыла доступ к спорт-кейсу')}</strong>
             <p className="x2-small">{caseOpportunity.beforePP} → {caseOpportunity.availablePP} PP · {t('Price','Цена')}: {caseOpportunity.price} PP</p>

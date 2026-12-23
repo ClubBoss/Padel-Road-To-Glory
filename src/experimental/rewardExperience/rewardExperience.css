@@ -1130,3 +1130,48 @@
 .rx-chest-stage[data-chest-fresh=no] .rx-merge-strip,
 .rx-chest-stage.is-static .rx-merge-strip { animation: none !important; }
 .rx-chest-stage[data-chest-fresh=yes] :is(.r7-chest-halo,.rx-merge-strip.is-promoted) { animation-iteration-count: 1 !important; }
+
+/* Local B-only: spotlight the actual persisted Case; actions stay available. */
+.rx-chest-stage[data-premium-chest-pilot] .rx-chest-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: .5rem;
+  align-items: center;
+  text-align: center;
+}
+.rx-chest-stage[data-premium-chest-pilot] .rx-chest-emblem-wrap {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: clamp(52px, 18vw, 72px);
+  height: clamp(44px, 14vw, 60px);
+  border-radius: 14px;
+}
+.rx-chest-stage[data-premium-chest-pilot] .rx-chest-emblem-wrap :is(.vw-chest-img, .rx-chest-svg) {
+  width: 80%;
+  height: 80%;
+  object-fit: contain;
+}
+.rx-chest-stage[data-premium-chest-pilot] .rx-chest-title-group {
+  grid-column: 1 / -1;
+  justify-items: center;
+}
+.rx-chest-stage[data-premium-chest-pilot] .rx-chest-kicker {
+  font-size: clamp(.92rem, 4vw, 1.08rem);
+  line-height: 1.15;
+  letter-spacing: .02em;
+  text-transform: none;
+  overflow-wrap: anywhere;
+}
+.rx-chest-stage[data-premium-chest-pilot] .rx-chest-meta {
+  justify-content: center;
+}
+.rx-chest-stage[data-premium-chest-pilot] .rx-chest-skip {
+  grid-column: 1 / -1;
+  justify-self: end;
+  min-height: 44px;
+}
+.rx-chest-credited {
+  margin: 0;
+  font-size: .8rem;
+  color: #d7e6e3;
+}

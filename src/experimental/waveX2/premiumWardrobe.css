@@ -1,0 +1,51 @@
+/* The opt-in wardrobe keeps the actual six buttons and equipped athlete. */
+[data-premium-wardrobe] .pv-wardrobe-heading {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+[data-premium-wardrobe] .pv-wardrobe-heading h2 { margin: 0; font-size: 1.35rem; }
+[data-premium-wardrobe] .pv-wardrobe-heading button { min-height: 44px; white-space: normal; }
+[data-premium-wardrobe] .x2-hero[data-testid="wx-paperdoll"] {
+  padding: 10px; min-width: 0;
+  background: linear-gradient(155deg, #344046, #171f23 55%, #172424);
+  border: 1px solid #ffffff24; border-radius: 16px;
+}
+[data-premium-wardrobe] .x2-hero[data-testid="wx-paperdoll"] .x2-hero-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 6px; align-items: center; min-width: 0;
+}
+[data-premium-wardrobe] .x2-hero[data-testid="wx-paperdoll"] .x2-hero-figure {
+  height: 218px; min-width: 0;
+}
+[data-premium-wardrobe] .x2-hero[data-testid="wx-paperdoll"] .x2-hero-figure canvas {
+  max-width: 100%; max-height: 100%; object-fit: contain;
+}
+[data-premium-wardrobe] .x2-hero[data-testid="wx-paperdoll"] .x2-slot {
+  min-width: 0; padding: 7px 2px; gap: 2px; overflow-wrap: anywhere;
+}
+[data-premium-wardrobe] .x2-hero[data-testid="wx-paperdoll"] .x2-slot-name {
+  font-size: 12px; letter-spacing: 0; text-transform: none;
+}
+[data-premium-wardrobe] .pv-wardrobe-disclosure {
+  min-width: 0; border-radius: 12px; border: 1px solid #ffffff26; background: #1d292e;
+}
+[data-premium-wardrobe] .pv-wardrobe-disclosure > summary {
+  min-height: 44px; align-content: center; padding: 8px 12px; color: #fbefc9; cursor: pointer;
+}
+[data-premium-wardrobe] .pv-wardrobe-disclosure-body { padding: 0 6px 6px; min-width: 0; }
+[data-premium-wardrobe] .pv-wardrobe-merge {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 8px;
+  padding: 8px; border-radius: 8px; background: #152c2d; color: #e0f6e7; font-size: .8125rem;
+}
+.x2[data-premium-visual-pilot] [data-premium-wardrobe] .pv-wardrobe-heading h2 {
+  font-size:1.25rem; min-width:0; overflow-wrap:anywhere;
+}
+.x2[data-premium-visual-pilot] [data-premium-wardrobe] .pv-wardrobe-heading h2 small {
+  display:block; color:#c1d9ff; font-size:.75rem; font-weight:500; line-height:1.15;
+}
+.x2[data-premium-visual-pilot] [data-premium-wardrobe] .x2-hero[data-testid="wx-paperdoll"] {
+  background:radial-gradient(ellipse at 51% 44%,#295a99,#15386d 56%,#0a1f47 92%);
+  border-color:#5f8dc9;
+}
+.x2[data-premium-visual-pilot] [data-premium-wardrobe] .pv-wardrobe-disclosure {
+  background:var(--pv-panel); border-color:var(--pv-border);
+}

@@ -1,3 +1,4 @@
+import { CollectionMasteryProvider, earnedRecord } from '../collectionMastery/context';
 import { localCareerUrl } from '../../../scripts/local-career-profile.mjs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -91,4 +92,23 @@ it('promotes the actual single receipt to a visual prize, not a copied payout or
   expect(promoted).toContain('<button>Next</button>');
   expect(promoted).not.toContain('rx-chest-skip');
   expect(stage(cases[2]!,archive,false)).not.toContain('rx-merge-level-track');
+});
+
+
+it('shows the local B chest as already credited only for the matching saved receipt', () => {
+  const archive:ArchiveProgress={...freshArchive('sport-stable'),cases:[purchased]};
+  vi.stubGlobal('window',{location:{pathname:'/playtest',hostname:'localhost',search:'?visualPilot1=1'},matchMedia:()=>({matches:false})});
+  for(const ru of [false,true]) {
+    const local=(en:string, russian:string)=>ru?russian:en;
+    const render=(variant:1|2, receipt:ArchiveCase)=>renderToStaticMarkup(
+      <CollectionMasteryProvider value={{variant,record:earnedRecord('test',undefined)}}>
+        <ChestRevealStage receipt={receipt} archive={archive} title="Case" ru={ru} t={local}><button>Next</button></ChestRevealStage>
+      </CollectionMasteryProvider>);
+    const html=render(2,purchased);
+    expect(html).toContain('data-premium-chest-pilot="true"');
+    expect(html).toContain(ru?'Уже начислено':'Already credited');
+    expect(html.match(/<button>Next<\/button>/g)).toHaveLength(1);
+    expect(render(2,{...purchased})).not.toContain('data-premium-chest-pilot');
+    expect(render(1,purchased)).not.toContain('data-premium-chest-pilot');
+  }
 });

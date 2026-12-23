@@ -16,6 +16,7 @@ import {
   techniqueAdmittedV1,
   techniqueTierV1,
 } from './techniqueRegistryV1';
+import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
 import { ordinaryTechniqueName } from '../talentV03/ordinaryTechniqueCopy';
 import type { DeltaState } from '../w19/deltaEngine';
 import { gearValue } from '../waveX2/gearCompare';
@@ -133,6 +134,7 @@ export function AthleteSpecializationCard({
   ru: boolean;
   t: T;
 }) {
+  const visualPilot = usePremiumVisualPilot();
   const [compareId, setCompareId] = useState<BuildPathSpec['id'] | undefined>(undefined);
   const archetype = deriveAthleteArchetype(rpg, ru);
   const gear = archiveBonus(delta.archive?.equipped ?? {});
@@ -152,94 +154,7 @@ export function AthleteSpecializationCard({
 
   const compared = compareId ? BUILD_PATHS.find(p => p.id === compareId) : undefined;
 
-  return (
-    <section
-      className="am9-spec-card"
-      data-testid="am9-specialization-card"
-      data-archetype={archetype.family}
-      aria-label={t('Athlete specialization', 'Специализация спортсмена')}
-    >
-      <header className="am9-spec-head">
-        <div>
-          <span className="am9-spec-kicker">
-            <Compass size={12} aria-hidden="true" />
-            <span>{t('Specialization by permanent ranks', 'Специализация по постоянным рангам')}</span>
-          </span>
-          <strong className="am9-spec-title" data-testid="am9-archetype-title">{archetype.title}</strong>
-        </div>
-        <span className={`am9-sp-chip${free > 0 ? ' is-ready' : ''}`} data-testid="am9-spec-sp">
-          <Sparkles size={11} aria-hidden="true" />
-          <strong>{free}</strong>
-          <small>{t('SP', 'ОЧК')}</small>
-        </span>
-      </header>
-
-      {/* Permanent Ranks vs Gear Bonus clear visual distinction */}
-      <div className="am9-pillar-list" data-testid="am9-permanent-vs-gear">
-        {AXES_META.map(meta => {
-          const perm = permanentRank(rpg, meta.axis);
-          const base = meta.axis === 'endurance' ? 0 : delta.athlete.axes[meta.axis];
-          const gearBonus = meta.axis === 'endurance' ? 0 : gear[meta.axis];
-          const permPct = Math.min(100, Math.round((perm / 5) * 100));
-          const gearPct = gearBonus > 0 ? Math.min(40, Math.max(8, Math.round((gearBonus / 4) * 40))) : 0;
-          return (
-            <div key={meta.axis} className={`am9-pillar-row is-${meta.axis}`} data-testid={`am9-pillar-${meta.axis}`}>
-              <div className="am9-pillar-label">
-                <AxisGlyph axis={meta.axis} size={13} />
-                <span>{ru ? meta.ruName : meta.enName}</span>
-                <small>{ru ? meta.ruRole : meta.enRole}</small>
-              </div>
-              <div className="am9-pillar-track" aria-hidden="true">
-                <span className="am9-pillar-fill is-perm" style={{ width: `${permPct}%` }} />
-                {gearPct > 0 && (
-                  <span
-                    className="am9-pillar-fill is-gear"
-                    style={{ left: `${Math.min(100 - gearPct, permPct)}%`, width: `${gearPct}%` }}
-                  />
-                )}
-              </div>
-              <div className="am9-pillar-nums x2-num">
-                <strong title={t('Permanent rank (unlocks techniques)', 'Постоянный ранг (открывает приёмы)')}>
-                  {t('R', 'Р')}{perm}
-                </strong>
-                {meta.axis !== 'endurance' && (
-                  <span className="am9-pillar-eff">
-                    {gearValue(base + perm)}
-                    {gearBonus > 0.01 && <em>+{gearValue(gearBonus)}</em>}
-                  </span>
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="am9-legend" data-testid="am9-rank-gear-legend">
-        <span><i className="is-perm" aria-hidden="true" />{t('Permanent rank (unlocks techniques)', 'Постоянный ранг (открывает приёмы)')}</span>
-        <span><i className="is-gear" aria-hidden="true" />{t('Worn item bonuses (do not unlock techniques)', 'Бонусы надетых вещей (не открывают приёмы)')}</span>
-      </div>
-
-      {/* Active techniques summary */}
-      <div className="am9-equipped-strip">
-        <span className="am9-equipped-label">
-          <Shield size={12} aria-hidden="true" />
-          {t('Active techniques', 'Активные приёмы')}{' '}
-          <strong className="x2-num">{activeTechniques.length}/{isV1 ? TECHNIQUE_ACTIVE_CAP_V1 : 2}</strong>
-        </span>
-        {activeTechniques.length > 0 ? (
-          <div className="am9-tech-chips">
-            {activeTechniques.map(item => (
-              <span key={item.id} className={`am9-tech-pill is-${item.id}`}>
-                {item.name} · {t('T', 'У')}{item.tier}
-              </span>
-            ))}
-          </div>
-        ) : (
-          <small className="am9-muted">{t('None equipped yet', 'Пока не оснащены')}</small>
-        )}
-      </div>
-
-      {/* Interactive specialization comparator */}
+  const comparison = <>
       <div className="am9-compare-bar" role="group" aria-label={t('Compare specializations', 'Сравнить специализации')}>
         {BUILD_PATHS.map(path => (
           <button
@@ -278,6 +193,103 @@ export function AthleteSpecializationCard({
           </div>
         </div>
       )}
+  </>;
+  const legend = <div className="am9-legend" data-testid="am9-rank-gear-legend">
+    <span><i className="is-perm" aria-hidden="true" />{t('Permanent rank (unlocks techniques)', 'Постоянный ранг (открывает приёмы)')}</span>
+    <span><i className="is-gear" aria-hidden="true" />{t('Worn item bonuses (do not unlock techniques)', 'Бонусы надетых вещей (не открывают приёмы)')}</span>
+  </div>;
+  return (
+    <section
+      className={`am9-spec-card${visualPilot ? ' am9-pv-spec pv-panel' : ''}`}
+      data-testid="am9-specialization-card"
+      data-archetype={archetype.family}
+      aria-label={t('Athlete specialization', 'Специализация спортсмена')}
+    >
+      <header className="am9-spec-head">
+        <div>
+          <span className="am9-spec-kicker">
+            <Compass size={12} aria-hidden="true" />
+            <span>{t('Specialization by permanent ranks', 'Специализация по постоянным рангам')}</span>
+          </span>
+          <strong className="am9-spec-title" data-testid="am9-archetype-title">{archetype.title}</strong>
+        </div>
+        <span className={`am9-sp-chip${free > 0 ? ' is-ready' : ''}`} data-testid="am9-spec-sp">
+          <Sparkles size={11} aria-hidden="true" />
+          <strong>{free}</strong>
+          <small>{t('SP', 'ОЧК')}</small>
+        </span>
+      </header>
+
+      {/* Permanent Ranks vs Gear Bonus clear visual distinction */}
+      <div className={visualPilot ? 'am9-pv-rank-grid' : 'am9-pillar-list'} data-testid="am9-permanent-vs-gear"
+        data-compact-ranks={visualPilot || undefined}>
+        {AXES_META.map(meta => {
+          const perm = permanentRank(rpg, meta.axis);
+          const base = meta.axis === 'endurance' ? 0 : delta.athlete.axes[meta.axis];
+          const gearBonus = meta.axis === 'endurance' ? 0 : gear[meta.axis];
+          const permPct = Math.min(100, Math.round((perm / 5) * 100));
+          const gearPct = gearBonus > 0 ? Math.min(40, Math.max(8, Math.round((gearBonus / 4) * 40))) : 0;
+          return (
+            <div key={meta.axis} className={`am9-pillar-row is-${meta.axis}`} data-testid={`am9-pillar-${meta.axis}`}>
+              <div className="am9-pillar-label">
+                <AxisGlyph axis={meta.axis} size={13} />
+                <span>{meta.axis === 'endurance' && visualPilot && ru ? 'Выносливость' : ru ? meta.ruName : meta.enName}</span>
+                {!visualPilot && <small>{ru ? meta.ruRole : meta.enRole}</small>}
+              </div>
+              {!visualPilot && <div className="am9-pillar-track" aria-hidden="true">
+                <span className="am9-pillar-fill is-perm" style={{ width: `${permPct}%` }} />
+                {gearPct > 0 && (
+                  <span
+                    className="am9-pillar-fill is-gear"
+                    style={{ left: `${Math.min(100 - gearPct, permPct)}%`, width: `${gearPct}%` }}
+                  />
+                )}
+              </div>}
+              <div className="am9-pillar-nums x2-num">
+                <strong title={t('Permanent rank (unlocks techniques)', 'Постоянный ранг (открывает приёмы)')}>
+                  {t('R', 'Р')}{perm}
+                </strong>
+                {meta.axis !== 'endurance' && (
+                  <span className="am9-pillar-eff">
+                    {visualPilot ? gearBonus > 0.01 && <em title={t('Worn item bonus','Бонус экипировки')}>+{gearValue(gearBonus)} {t('gear','экип.')}</em> : <>
+                      {gearValue(base + perm)}{gearBonus > 0.01 && <em>+{gearValue(gearBonus)}</em>}
+                    </>}
+                  </span>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {!visualPilot && legend}
+
+      {/* Active techniques summary */}
+      <div className="am9-equipped-strip">
+        <span className="am9-equipped-label">
+          <Shield size={12} aria-hidden="true" />
+          {t('Active techniques', 'Активные приёмы')}{' '}
+          <strong className="x2-num">{activeTechniques.length}/{isV1 ? TECHNIQUE_ACTIVE_CAP_V1 : 2}</strong>
+        </span>
+        {activeTechniques.length > 0 ? (
+          <div className="am9-tech-chips">
+            {activeTechniques.map(item => (
+              <span key={item.id} className={`am9-tech-pill is-${item.id}`}>
+                {item.name} · {t('T', 'У')}{item.tier}
+              </span>
+            ))}
+          </div>
+        ) : (
+          <small className="am9-muted">{t('None equipped yet', 'Пока не оснащены')}</small>
+        )}
+      </div>
+
+      {/* Interactive specialization comparator */}
+      {visualPilot ? <details className="am9-pv-build-detail pv-disclosure">
+        <summary>{t('Compare builds & ranks','Сравнить сборки и ранги')}</summary>
+        {legend}
+        {comparison}
+      </details> : comparison}
     </section>
   );
 }

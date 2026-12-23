@@ -48,3 +48,43 @@
   min-width:44px;
   min-height:44px;
 }
+
+/* A single off-court visual language; explicit opt-in, no layout changes on
+   historical profiles. Scene-specific components keep their own natural flow. */
+.x2[data-premium-visual-pilot][data-ux-direction="clubhouse"] {
+  --x2-bg: #0a1f47;
+  --x2-panel: #112e58;
+  --x2-line: #456a9b;
+  --x2-line-strong: #638fc9;
+  --x2-optic: #9dccff;
+  --x2-gold: var(--pv-gold);
+}
+.x2[data-premium-visual-pilot][data-ux-direction="clubhouse"] .x2-main {
+  background-color: #0a1f47;
+  min-inline-size:0;
+}
+.x2[data-premium-visual-pilot][data-ux-direction="clubhouse"] .x2-top,
+.x2[data-premium-visual-pilot][data-ux-direction="clubhouse"] .x2-dock {
+  background: linear-gradient(180deg,#183565,#091e43);
+  border-color:#5a82b9;
+}
+.x2[data-premium-visual-pilot][data-ux-direction="clubhouse"] .x2-top .x2-wallet {
+  min-inline-size:0; flex-wrap:wrap; gap:4px;
+}
+.x2[data-premium-visual-pilot][data-ux-direction="clubhouse"] .x2-dock button {
+  min-height:44px;
+}
+.x2[data-premium-visual-pilot][data-ux-direction="clubhouse"] .x2-dock button[aria-current="page"] {
+  background: radial-gradient(ellipse at 50% 100%,#ffd43b26,transparent 72%), #173a70;
+  color:var(--pv-gold);
+}
+.x2[data-premium-visual-pilot][data-ux-direction="clubhouse"] .pv-primary {
+  min-height:56px; white-space:normal; text-wrap:balance;
+}
+.x2[data-premium-visual-pilot] .pv-disclosure > summary {
+  font-size:.94rem;
+  gap:6px;
+}
+@media (max-width:359px) {
+  .x2[data-premium-visual-pilot] .x2-wallet .x2-coin {font-size:.72rem; padding-inline:6px;}
+}

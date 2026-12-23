@@ -1,4 +1,7 @@
 import { Play } from 'lucide-react';
+import { useState } from 'react';
+import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
+import '../athleteMastery9/athleteMastery9.css';
 import {
   angleAccess, canTrainElementAtCap, effortRank, elementSessionAxis, ELEMENT_TRAINING_AXES, masteryTier, netRushAccess, permanentRank,
   type ElementTrainingAxis, type RpgState, type TechniqueId,
@@ -13,17 +16,13 @@ import { ordinaryTechniqueName } from '../talentV03/ordinaryTechniqueCopy';
 const AXIS_NAME = { power: ['Power', 'Сила'], agility: ['Agility', 'Ловкость'], control: ['Control', 'Контроль'], endurance: ['Endurance', 'Выносливость'] } as const;
 
 /** Athlete Development challenger: the shared training budget, sessions earned by play and the advanced mastery goal. */
-function DevelopmentSummary({ rpg, crowned, t }: { rpg: RpgState; crowned: boolean; t: T }) {
+function DevelopmentSummary({ rpg, crowned, t, compact = false }: { rpg: RpgState; crowned: boolean; t: T; compact?: boolean }) {
   const st = developmentStatus(rpg, crowned);
   const goal = advancedGoal(rpg, crowned);
   const ru = t('en', 'ru') === 'ru';
   const goalName = goal ? ordinaryTechniqueName(goal.id, ru) : '';
   const needs = goal ? goal.needs.map(n => `${AXIS_NAME[n.axis][ru ? 1 : 0]} ${n.need} (${t('now', 'сейчас')} ${n.have})`).join(' · ') : '';
-  return <div style={{ display: 'grid', gap: 6 }}>
-    <p data-testid="wx-dev-status" data-used={st.used} data-budget={st.budget} data-open={st.open}>
-      {t(`Training ranks ${st.used}/${st.budget}${crowned ? '' : ' · 4 after the Crown'}. Each 10 XP after level 8 opens one session: ${st.open} open now.`,
-        `Ранги от тренировок ${st.used}/${st.budget}${crowned ? '' : ' · после Короны 4'}. Каждые 10 XP после 8 уровня открывают одно занятие: сейчас открыто ${st.open}.`)}
-    </p>
+  const details = <>
     <small>{t('Ranks are permanent, shared by Power, Agility and Control, and never refunded. Gear never counts toward them.',
       'Ранги постоянные, общие для Силы, Ловкости и Контроля, и не возвращаются. Экипировка в них не входит.')}</small>
     <p data-testid="wx-dev-goal" data-technique={goal?.id ?? 'none'} data-to={goal?.to ?? 0}>
@@ -33,6 +32,17 @@ function DevelopmentSummary({ rpg, crowned, t }: { rpg: RpgState; crowned: boole
         : t('No learned technique can grow further with training. Learn another technique to set a new goal.',
           'Ни один изученный приём не вырастет от тренировок. Изучите ещё один приём, чтобы поставить новую цель.')}
     </p>
+  </>;
+  return <div style={{ display: 'grid', gap: 6 }}>
+    <p data-testid="wx-dev-status" data-used={st.used} data-budget={st.budget} data-open={st.open}>
+      {compact ? t(`Ranks ${st.used}/${st.budget} · Sessions ready: ${st.open}`,
+        `Ранги ${st.used}/${st.budget} · Занятий доступно: ${st.open}`) : t(`Training ranks ${st.used}/${st.budget}${crowned ? '' : ' · 4 after the Crown'}. Each 10 XP after level 8 opens one session: ${st.open} open now.`,
+        `Ранги от тренировок ${st.used}/${st.budget}${crowned ? '' : ' · после Короны 4'}. Каждые 10 XP после 8 уровня открывают одно занятие: сейчас открыто ${st.open}.`)}
+    </p>
+    {compact ? <details className="am9-pv-training-rule pv-disclosure">
+      <summary>{t('Mastery goal','Цель мастерства')}</summary>
+      {details}
+    </details> : details}
   </div>;
 }
 import type { T } from './waveX2Model';
@@ -76,16 +86,27 @@ export function ElementTraining({ rpg, state, runningId, remaining, disabled, ac
   /** Athlete Development challenger only: bounded, earned post-cap training. */
   development?: { crowned: boolean };
 }) {
+  const visualPilot = usePremiumVisualPilot();
+  const [selected, setSelected] = useState<ElementTrainingAxis>();
   if (!canTrainElementAtCap(rpg)) return null;
   const running = elementSessionAxis(runningId);
   const busy = remaining !== undefined || Boolean(!state.development || state.development.home || state.development.coach || state.training || state.draft || state.tour?.active || state.trialPartner || state.sportResearch);
-  return <section className="x2-card x2-small" data-testid="wx-element-training" aria-label={t('Element training', 'Тренировка стихий')}>
-    <strong>{development ? t('After level 8 · earned training deepens your build', 'После 8 уровня · заработанные тренировки углубляют сборку')
+  const selectable = ELEMENT_TRAINING_AXES.find(axis => elementNextRank(rpg, axis, integrated).goal !== undefined &&
+    (!development || !developmentBlock(rpg, axis, development.crowned)));
+  const shown = running ?? selected ?? selectable ?? ELEMENT_TRAINING_AXES[0];
+  const explanation = <p>{t(`Each free ${EARTH_SESSION_SECONDS}s session adds ${EARTH_EFFORT} effort to one element. At 30 and 90 effort it gains a permanent rank, at most two per element.`,
+      `Каждое бесплатное занятие (${EARTH_SESSION_SECONDS} с) добавляет ${EARTH_EFFORT} усилий одной стихии. На 30 и 90 усилиях она получает постоянный ранг, не больше двух на стихию.`)}</p>;
+  return <section className={`x2-card x2-small${visualPilot ? ' am9-pv-element pv-panel' : ''}`} data-testid="wx-element-training"  aria-label={t('Element training', 'Тренировка стихий')}>
+    <strong>{visualPilot ? t('Element training','Тренировка стихий') : development ? t('After level 8 · earned training deepens your build', 'После 8 уровня · заработанные тренировки углубляют сборку')
       : t('Element training · deepen a build without new points', 'Тренировка стихий · развитие сборки без новых очков')}</strong>
-    {development && <DevelopmentSummary rpg={rpg} crowned={development.crowned} t={t} />}
-    <p>{t(`Each free ${EARTH_SESSION_SECONDS}s session adds ${EARTH_EFFORT} effort to one element. At 30 and 90 effort it gains a permanent rank, at most two per element.`,
-      `Каждое бесплатное занятие (${EARTH_SESSION_SECONDS} с) добавляет ${EARTH_EFFORT} усилий одной стихии. На 30 и 90 усилиях она получает постоянный ранг, не больше двух на стихию.`)}</p>
-    <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 12 }}>{ELEMENT_TRAINING_AXES.map(axis => {
+    {development && <DevelopmentSummary rpg={rpg} crowned={development.crowned} t={t} compact={visualPilot} />}
+    {visualPilot ? <div className="am9-pv-element-picker" role="group" aria-label={t('Choose an element to train','Выберите стихию для тренировки')}
+      data-testid="am9-pv-element-picker">
+      {ELEMENT_TRAINING_AXES.map(axis => <button key={axis} type="button" aria-pressed={shown === axis}
+        className="x2-btn is-small is-quiet" disabled={Boolean(running && running !== axis)}
+        onClick={() => setSelected(axis)}>{t(NAME[axis][0], NAME[axis][1])}</button>)}
+    </div> : explanation}
+    <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 12 }}>{(visualPilot ? [shown] : ELEMENT_TRAINING_AXES).map(axis => {
       const n = elementNextRank(rpg, axis, integrated);
       const [el, elRu, name, nameRu] = NAME[axis];
       const tech = TECHNIQUE[axis];
@@ -98,7 +119,12 @@ export function ElementTraining({ rpg, state, runningId, remaining, disabled, ac
         : t(`Next rank (${n.effort}/${n.goal} effort, ${sessionsEn(n.sessions)}): ${name} +1 for ordinary Live.`,
           `Следующий ранг (${n.effort}/${n.goal}, ${sessionsRu(n.sessions)}): ${nameRu} +1 в обычных Live-сетах.`);
       return <li key={axis} style={{ display: 'grid', gap: 6, justifyItems: 'start' }} data-testid={`wx-element-${axis}`} data-opens={n.opens ? 'technique' : n.tier ? 'mastery' : 'attribute'}>
-        <span><b>{label}.</b> {next}</span>
+        {visualPilot ? <div className="am9-pv-training-meter">
+          <strong>{t(`${name} · Rank ${n.rank}`, `${nameRu} · Ранг ${n.rank}`)}</strong>
+          {n.goal !== undefined && <progress value={n.effort} max={n.goal}
+            aria-label={t('Effort toward next rank','Усилия до следующего ранга')} />}
+          <small>{next}</small>
+        </div> : <span><b>{label}.</b> {next}</span>}
         {running === axis && remaining !== undefined
           ? <><strong role="status">{state.draft ? t('Paused during match', 'Пауза на время матча') : t('Training', 'Тренировка')} · {Math.ceil(remaining / 1000)}{t('s', ' с')}</strong>
             <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}} data-testid="wx-element-stop"
@@ -109,11 +135,15 @@ export function ElementTraining({ rpg, state, runningId, remaining, disabled, ac
               : t('The shared training budget is full until the Crown raises it to 4.', 'Общий запас рангов от тренировок исчерпан до Короны, после неё он вырастет до 4.')}</small>
           : n.goal !== undefined && development && developmentBlock(rpg, axis, development.crowned) === 'earn'
             ? <small data-testid={`wx-element-${axis}-blocked`} data-block="earn">{t('Finish a set to earn the next session.', 'Сыграйте сет, чтобы заработать следующее занятие.')}</small>
-          : n.goal !== undefined && <button type="button" className="x2-btn is-small" style={{ minHeight: 44 }} data-testid={`wx-element-${axis}-train`}
+          : n.goal !== undefined && <button type="button" className={`x2-btn is-small${visualPilot ? ' pv-primary' : ''}`} style={{ minHeight: 44 }} data-testid={`wx-element-${axis}-train`}
             disabled={disabled || busy} onClick={() => act({ type: 'train-element', axis })}>
             <Play size={14} aria-hidden="true" /> {t(`Train ${name} ${EARTH_SESSION_SECONDS}s · free`, `${nameRu}: ${EARTH_SESSION_SECONDS} с · бесплатно`)}
           </button>}
       </li>;
     })}</ul>
+    {visualPilot && <details className="am9-pv-training-rule pv-disclosure">
+      <summary>{t('How training works','Как работает тренировка')}</summary>
+      {explanation}
+    </details>}
   </section>;
 }

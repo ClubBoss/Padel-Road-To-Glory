@@ -1,6 +1,6 @@
 import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
 import './premiumVisualHome.css';
-import { CaseReadyCard } from '../collectionMastery/CaseReadyCard';
+import { CaseReadyCard, caseReadiness } from '../collectionMastery/CaseReadyCard';
 import { MatchupEdge } from '../collectionMastery/MatchupEdge';
 import { useCollectionMastery } from '../collectionMastery/context';
 import { ChapterBanner } from '../collectionMastery/ChapterBanner';
@@ -276,48 +276,14 @@ export function WaveX2Home({
             {worldFirst ? <Dumbbell size={18} aria-hidden="true" /> : <ArrowUpRight size={15} aria-hidden="true" />}
             <span>{worldFirst ? t('Gym', 'Зал') : t('Gym upgrades', 'Улучшения зала')}</span>
           </button>);
-  const stage = (
-    <div className="x2-room-plate-wrap">
-          <img
-            src={plate.src}
-            alt={roomName}
-            className="x2-room-plate"
-            data-testid="wx-room-plate"
-            style={evolution ? {filter:homePlateFinish(evolution.tier)} : undefined}
-            draggable={false}
-            decoding="async"
-            {...(isX3 ? ({ fetchPriority: 'high' } as Record<string, string>) : {})}
-          />
-          {visualPilot && <span className="pv-home-wordmark" aria-hidden="true">{displayName ?? state.athlete.athleteName}</span>}
-          {evolution && <HomeEvolutionDetails tier={evolution.tier} legacyWings={peakDrillsAllowed(state.archive) ? incremental?.legacyWings : undefined}/>}
-          <div className="x2-room-light" style={{ '--lx': `${plate.athlete.left}%`, '--ly': `${100 - plate.athlete.bottom - 6}%` } as CSSProperties} aria-hidden="true" />
-          {clubhouse && <ClubhouseSunRays />}
-          <div className="x2-room-shadow" style={{ left: `${plate.athlete.left}%`, bottom: `${plate.athlete.bottom}%` }} aria-hidden="true" />
-          <div
-            className="x2-room-athlete"
-            data-athlete-kit-color={athleteKitColor}
-            aria-hidden={clubhouse || undefined}
-            style={{ left: `${plate.athlete.left}%`, bottom: `${plate.athlete.bottom}%`, height: `${plate.athlete.height * (clubhouse ? 1.18 : 1.06)}%` }}
-          >
-            {isX3 ? (
-              <WaveX3AthleteHero equipped={state.archive?.equipped} pose="home" className="" testId="wx-room-athlete" />
-            ) : (
-              <WaveXAthleteHero equipped={state.archive?.equipped} showRacket={false} className="" testId="wx-room-athlete" />
-            )}
-          </div>
-          {clubhouse && !interactiveTrophyShelf && <RoomTrophyShelf state={state} ru={ru} t={t} />}
-          {!clubhouse && room && room.titles > 0 && (
-            <div className="lh-shelf" role="img" aria-label={t(`Titles earned: ${room.titles}`, `Титулы: ${room.titles}`)} data-testid="lh-titles">
-              <Trophy size={16} aria-hidden="true" />{room.titles}
-            </div>
-          )}
+  const roomActions = <>
           <button
             type="button"
             className="x2-hotspot"
             data-testid="wx-wardrobe-anchor"
             data-equipped={room?.equipped || undefined}
             aria-label={room?.equipped ? t(`Gear · Equipped items: ${room.equipped}`, `Снаряжение · Надето: ${room.equipped}`) : undefined}
-            style={visualPilot ? { left: '24%', top: '42%' } : { left: `${plate.wardrobe.left}%`, top: playtest && !premiumHome ? `max(${plate.wardrobe.top}%, 50% - 53cqh + 78px)` : `${plate.wardrobe.top}%` }}
+            style={visualPilot ? undefined : { left: `${plate.wardrobe.left}%`, top: playtest && !premiumHome ? `max(${plate.wardrobe.top}%, 50% - 53cqh + 78px)` : `${plate.wardrobe.top}%` }}
             onClick={event => onOpenWardrobe(event.detail === 0)}
           >
             <i><Shirt size={15} aria-hidden="true" /></i>
@@ -337,6 +303,42 @@ export function WaveX2Home({
             <i><Dumbbell size={15} aria-hidden="true" /></i>
             <span className="x2-hotspot-label">{earth ? names.endurance : !playtest && program ? t('Training', 'Идёт') : raiseReady ? drillStatusButton ? t('Train · XP', 'Тренировка · XP') : t('Train · +1 ready', 'Тренировка · +1') : shortDrillAvailable ? t(`Train · ${shortMinutes} min`, `Тренировка · ${shortMinutes} мин`) : t('Train', 'Тренировка')}</span>
           </button>
+  </>;
+  const stage = (
+    <div className="x2-room-plate-wrap">
+          <img
+            src={plate.src}
+            alt={roomName}
+            className="x2-room-plate"
+            data-testid="wx-room-plate"
+            style={evolution ? {filter:homePlateFinish(evolution.tier)} : undefined}
+            draggable={false}
+            decoding="async"
+            {...(isX3 ? ({ fetchPriority: 'high' } as Record<string, string>) : {})}
+          />
+          {evolution && <HomeEvolutionDetails tier={evolution.tier} legacyWings={peakDrillsAllowed(state.archive) ? incremental?.legacyWings : undefined}/>}
+          <div className="x2-room-light" style={{ '--lx': `${plate.athlete.left}%`, '--ly': `${100 - plate.athlete.bottom - 6}%` } as CSSProperties} aria-hidden="true" />
+          {clubhouse && <ClubhouseSunRays />}
+          <div className="x2-room-shadow" style={{ left: `${plate.athlete.left}%`, bottom: `${plate.athlete.bottom}%` }} aria-hidden="true" />
+          <div
+            className="x2-room-athlete"
+            data-athlete-kit-color={athleteKitColor}
+            aria-hidden={clubhouse || undefined}
+            style={{ left: `${plate.athlete.left}%`, bottom: `${plate.athlete.bottom}%`, height: `${plate.athlete.height * (clubhouse ? 1.18 : 1.06)}%` }}
+          >
+            {isX3 ? (
+              <WaveX3AthleteHero equipped={state.archive?.equipped} pose="home" className="" testId="wx-room-athlete" />
+            ) : (
+              <WaveXAthleteHero equipped={state.archive?.equipped} showRacket={false} className="" testId="wx-room-athlete" />
+            )}
+          </div>
+          {!visualPilot && clubhouse && !interactiveTrophyShelf && <RoomTrophyShelf state={state} ru={ru} t={t} />}
+          {!clubhouse && room && room.titles > 0 && (
+            <div className="lh-shelf" role="img" aria-label={t(`Titles earned: ${room.titles}`, `Титулы: ${room.titles}`)} data-testid="lh-titles">
+              <Trophy size={16} aria-hidden="true" />{room.titles}
+            </div>
+          )}
+          {!visualPilot && roomActions}
 
         </div>
   );
@@ -414,14 +416,23 @@ export function WaveX2Home({
           )}
         </div>
   );
+  const rewardActions = <>
+        {firstGear && onReviewEarnedGear && <button type="button" className="x2-btn is-quiet" style={{minHeight:44,whiteSpace:'normal',textAlign:'start'}}
+          data-testid="wx-home-earned-gear" data-model={firstGear} onClick={event=>onReviewEarnedGear(firstGear,event.detail===0)}>
+          <CollectionItemArt id={firstGear} compact />
+          <span><strong>{archiveModelName(t,firstGear,true)}</strong><br/>
+            <small>{t('First-win gear · review your empty slot','Награда за первую победу · экипировать пустой слот')}</small></span>
+        </button>}
+        {!firstGear && !activeTour && onOpenCases && <CaseReadyCard state={state} t={t} disabled={disabled || busyPlay} onOpen={onOpenCases}/>}
+  </>;
   return (
     <div className={'x2-home x2-enter' + (playtest ? ' x7-home' : '') + (room ? ' lh-home' : '') + (experience ? ' freeze-home' : '') + (premiumHome ? ' premium-home-reflow' : '') + (complete ? ' completion-home' : '') + (clubhouse ? ' clubhouse-home' : '') + (visualPilot ? ' pv-home' : '')} data-testid="wx-home-screen">
       <section className="x2-room" data-testid="wx-living-room" data-housing-tier={evolution?.tier ?? tier} data-home-appearance={evolution?.appearance} aria-label={roomName}>
         {premiumHome && plaque}
         {premiumHome ? <div className="premium-home-stage">{stage}</div> : stage}
         {!premiumHome && plaque}
-        {interactiveTrophyShelf && <RoomTrophyShelf state={state} ru={ru} t={t} />}
-        {worldFirst && gymAnchor}
+        {!visualPilot && interactiveTrophyShelf && <RoomTrophyShelf state={state} ru={ru} t={t} />}
+        {!visualPilot && worldFirst && gymAnchor}
 
         {state.bankCents > 0 && !incremental && (
           <div className="x2-room-note">
@@ -440,7 +451,10 @@ export function WaveX2Home({
           <X3PairArt name={rival} style={styleTail(pairStyle(rival), ru)} variant="chip" eager className="is-rival" />
           <strong>{rival}</strong>
         </div>}
-        <div className="x2-ticket-head">
+        {visualPilot ? <p className="pv-home-objective">{tourGoal ?? arenaWinGoal ??
+          (firstWinGoal ? t('Win your first set', 'Выиграйте первый сет')
+            : !draftOpen && !eventChoice ? next?.champion ? t('Win the club title','Выиграть титул клуба')
+              : t(`Title set · ${progress.wins}/${progress.needed}`, `Титульный сет · ${progress.wins}/${progress.needed}`) : goal)}</p> : <div className="x2-ticket-head">
           {playtest ? (
             <div>
               <span className="x2-eyebrow club-venue-eyebrow">
@@ -472,19 +486,13 @@ export function WaveX2Home({
               {Array.from({ length: progress.needed }, (_, i) => <span key={i} className={i < progress.wins ? 'is-on' : ''} />)}
             </div>
           )}
-        </div>
+        </div>}
 
         {actionBeforeLineup && actions}
-        {firstGear && onReviewEarnedGear && <button type="button" className="x2-btn is-quiet" style={{minHeight:44,whiteSpace:'normal',textAlign:'start'}}
-          data-testid="wx-home-earned-gear" data-model={firstGear} onClick={event=>onReviewEarnedGear(firstGear,event.detail===0)}>
-          <CollectionItemArt id={firstGear} compact />
-          <span><strong>{archiveModelName(t,firstGear,true)}</strong><br/>
-            <small>{t('First-win gear · review your empty slot','Награда за первую победу · экипировать пустой слот')}</small></span>
-        </button>}
-        {!firstGear && !activeTour && onOpenCases && <CaseReadyCard state={state} t={t} disabled={disabled || busyPlay} onOpen={onOpenCases}/>}
-        {actionBeforeLineup && !draftOpen && storyPin}
-        {collectionMastery && next && onReviewMatchupAxis && !disabled && !busyPlay && !earth && !active && <MatchupEdge state={state} next={next} {...(last?{last}:{})} t={t} onReview={onReviewMatchupAxis}/>}
-        {!worldFirst && gymAnchor}
+        {!visualPilot && rewardActions}
+        {!visualPilot && actionBeforeLineup && !draftOpen && storyPin}
+        {!visualPilot && collectionMastery && next && onReviewMatchupAxis && !disabled && !busyPlay && !earth && !active && <MatchupEdge state={state} next={next} {...(last?{last}:{})} t={t} onReview={onReviewMatchupAxis}/>}
+        {!visualPilot && !worldFirst && gymAnchor}
         {playtest && (!experience || Boolean(drillLabel && !showTrainingMatch)) && <div className="x2-set-progress" data-testid="wx-set-progress">
           {experience ? null : last ? (
             <span className="lh-last" data-testid="lh-last-set" data-won={last.won}>
@@ -500,10 +508,10 @@ export function WaveX2Home({
         {!activeTour && (!eventChoice || quickOnly) && rival && (visualPilot && !hideLineup ?
           <details className="pv-disclosure pv-home-lineup"><summary>{t('Pair details', 'Составы пар')}</summary>{lineup}</details> : lineup)}
 
-        {!activeTour && !hideLineup && (!eventChoice || quickOnly) && rival && onOpenChapter &&
+        {!visualPilot && !activeTour && !hideLineup && (!eventChoice || quickOnly) && rival && onOpenChapter &&
           <StoryLink state={state} ru={ru} chapter={rivalChapter(state, rival)} onOpen={onOpenChapter} testId="living5-story-rival" />}
 
-        {complete && !draftOpen && last && <p className="completion-home-last" data-testid="completion-home-last">
+        {!visualPilot && complete && !draftOpen && last && <p className="completion-home-last" data-testid="completion-home-last">
           <History size={14} aria-hidden="true" /> {t('Last set', 'Прошлый сет')} · {last.scoreLabel} · {last.rival}
         </p>}
         {!actionBeforeLineup && actions}
@@ -515,6 +523,14 @@ export function WaveX2Home({
           </button>
         )}
       </section>}
+      {visualPilot && <nav className="pv-home-rail" aria-label={t('Clubhouse shortcuts','Быстрый доступ')}>
+        {roomActions}
+        {gymAnchor}
+        <RoomTrophyShelf state={state} ru={ru} t={t} />
+        {(firstGear || (!activeTour && onOpenCases && collectionMastery && caseReadiness(state))) && <details className="pv-panel pv-disclosure">
+          <summary>{firstGear ? t('Earned gear','Награда') : t('Cases','Кейсы')}</summary>{rewardActions}
+        </details>}
+      </nav>}
       {visualPilot && competitionEntry && !activeCompetition && <details className="pv-panel pv-disclosure pv-home-disclosure">
         <summary><Trophy size={18} aria-hidden="true" />{t('Competitions', 'Турниры')}</summary>
         {competitionEntry}
@@ -549,9 +565,21 @@ export function WaveX2Home({
           ] : [])}
         </ol>
       </details>}
-      {visualPilot && returnPanel}
-      {visualPilot && clubhouse && !activeCompetition && !state.tour?.active && <ChapterBanner state={state} t={t} ru={ru} />}
-      {activeCompetition && !worldFirst && gymAnchor}
+      {visualPilot && (returnPanel || (!activeCompetition && !activeTour)) && <details className="pv-panel pv-disclosure pv-home-disclosure">
+        <summary>{t('Clubhouse notes', 'Заметки клуба')}</summary>
+        {returnPanel}
+        {clubGoalLine && !draftOpen && !activeTour && <p className="x2-small" data-testid="wx-home-club-goal">{clubGoalLine}</p>}
+        {!activeCompetition && !activeTour && <ChapterBanner state={state} t={t} ru={ru} />}
+        {!draftOpen && storyPin}
+        {!activeTour && !hideLineup && (!eventChoice || quickOnly) && rival && onOpenChapter &&
+          <StoryLink state={state} ru={ru} chapter={rivalChapter(state, rival)} onOpen={onOpenChapter} testId="living5-story-rival" />}
+        {collectionMastery && next && onReviewMatchupAxis && !disabled && !busyPlay && !earth && !active &&
+          <MatchupEdge state={state} next={next} {...(last?{last}:{})} t={t} onReview={onReviewMatchupAxis}/>}
+        {!draftOpen && last && <p className="completion-home-last" data-testid="completion-home-last">
+          <History size={14} aria-hidden="true" />{t('Last set', 'Прошлый сет')} · {last.scoreLabel} · {last.rival}
+        </p>}
+      </details>}
+      {!visualPilot && activeCompetition && !worldFirst && gymAnchor}
       {!activeCompetition && showTrainingMatch && <TrainingMatchHandoff receipt={drillReceipt} target={trainingMatch} continuation={continuation || undefined} ru={ru} t={t} />}
       {clubhouse && athleteDevelopment && (() => {
         const { rpg, showMastery, elementTraining } = athleteDevelopment;

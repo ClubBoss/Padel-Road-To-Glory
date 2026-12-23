@@ -19,7 +19,7 @@ const render = (tier: number, ru: boolean, active?: boolean) => renderToStaticMa
 it('shows the named resident and all eight real homes with the committed tier marked', () => {
   for (const ru of [false,true]) for (let i=0; i<8; i++) {
     const html = render(i,ru);
-    expect(html).toContain('pv-home-wordmark" aria-hidden="true">Elmar');
+    expect(html).toContain('data-testid="clubhouse-resident">Elmar');
     expect(html).toContain(`data-housing-tier="${i}"`);
     expect(html.match(/aria-current="true"/g)).toHaveLength(1);
     for (const name of HOME_NAMES[ru?'ru':'en']) expect(html).toContain(name);
@@ -32,4 +32,18 @@ it('places the active event before secondary housing and never shows a competing
   expect(html.indexOf('Existing resume')).toBeLessThan(html.indexOf('pv-home-ladder'));
   expect(html).not.toContain('Existing entry');
   expect(html).not.toContain('data-testid="wx-home-play"');
+});
+
+it('puts the sole Play action and real shortcuts before passive text, with no second athlete wordmark', () => {
+  const html = render(0,false);
+  expect(html).not.toContain('pv-home-wordmark');
+  const play = html.indexOf('data-testid="wx-home-play"');
+  const rail = html.indexOf('class="pv-home-rail"');
+  expect(play).toBeGreaterThan(0);
+  expect(play).toBeLessThan(rail);
+  expect(html.indexOf('data-testid="wx-wardrobe-anchor"')).toBeGreaterThan(rail);
+  expect(html.indexOf('data-testid="wx-train-anchor"')).toBeGreaterThan(rail);
+  expect(html).toContain('Clubhouse notes</summary>');
+  expect(html).toContain('Existing entry');
+  expect(html).toContain('Review move requirements');
 });

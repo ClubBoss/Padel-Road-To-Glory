@@ -1,5 +1,5 @@
 import { Check, ChevronDown, Droplets, Flame, GitMerge, Lock, Mountain, Sparkles, Wind } from 'lucide-react';
-import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
   availableSp,
   permanentRank,
@@ -26,6 +26,7 @@ import {
   type TalentVisualFamily,
   type TalentVisualStatus,
 } from '../rewardExperience/TalentTreePrimitives';
+import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
 import { ordinaryTechniqueDescription, ordinaryTechniqueName } from '../talentV03/ordinaryTechniqueCopy';
 
 const STAT_NAMES: Record<Axis, readonly [string, string]> = {
@@ -82,14 +83,17 @@ export function InteractiveTalentTree({
   ru,
   locked,
   act,
+  showcase,
 }: {
   rpg: RpgState;
   ru: boolean;
   locked: boolean;
   act: (action: CandidateAction) => void;
+  showcase?: ReactNode;
 }) {
+  const visualPilot = usePremiumVisualPilot();
   const heading = useId();
-  const [selectedId, setSelectedId] = useState<TechniqueIdV1>('flat_drive');
+  const [chosenId, setSelectedId] = useState<TechniqueIdV1>();
   const [branchFilter, setBranchFilter] = useState<'all' | Axis | 'hybrid'>('all');
   const detailRefs = useRef<Partial<Record<TechniqueIdV1, HTMLDivElement>>>({});
   const [focusRequest, setFocusRequest] = useState<{id:TechniqueIdV1; keyboard:boolean}>();
@@ -177,6 +181,11 @@ export function InteractiveTalentTree({
 
   const allNodes = TECHNIQUE_IDS_V1.map(evaluateTechnique);
   const byId = new Map(allNodes.map(n => [n.id, n]));
+  const defaultNode = visualPilot
+    ? allNodes.find(n => n.status === 'ready-to-equip') ?? allNodes.find(n => n.status === 'ready-to-learn')
+      ?? allNodes.find(n => n.equipped)
+    : undefined;
+  const selectedId = chosenId ?? defaultNode?.id ?? 'flat_drive';
   const selectedParents = new Set(Object.keys(TECHNIQUE_REQUIREMENTS_V1[selectedId]) as Axis[]);
 
   function selectTreeNode(id: TechniqueIdV1, keyboard: boolean) {
@@ -193,18 +202,19 @@ export function InteractiveTalentTree({
 
   return (
     <section
-      className="t3-live-choice am9-tree-shell"
+      className={`t3-live-choice am9-tree-shell${visualPilot ? ' am9-pv-tree pv-panel' : ''}`}
       aria-labelledby={heading}
       data-testid="ordinary-technique-tree-v1"
     >
-      <small className="x2-small">{t('Techniques are Auto-only in this pilot. Manual shot choices stay yours.',
-        'В этом тесте приёмы работают только в Авто. В ручном режиме удар выбираете вы.')}</small>
+      {!visualPilot && <small className="x2-small">{t('Techniques are Auto-only in this pilot. Manual shot choices stay yours.',
+        'В этом тесте приёмы работают только в Авто. В ручном режиме удар выбираете вы.')}</small>}
       {/* 1. Wrap-safe Interactive Header + 3-Slot Active Loadout Dock */}
       <header className="am9-tree-head">
         <div className="am9-tree-title-row">
           <div className="am9-tree-title">
             <Sparkles size={15} aria-hidden="true" />
-            <h3 id={heading}>{t('Athlete technique tree', 'Дерево приёмов спортсмена')}</h3>
+            <h3 id={heading}>{visualPilot ? t('Techniques', 'Приёмы') : t('Athlete technique tree', 'Дерево приёмов спортсмена')}</h3>
+            {visualPilot && <small className="am9-pv-xp">{rpg.xp} XP</small>}
           </div>
           <span
             className={`am9-sp-chip${free > 0 ? ' is-ready' : ''}`}
@@ -254,7 +264,8 @@ export function InteractiveTalentTree({
       {/* 2. Original Interactive Visual Tree Canvas (Roots -> Core -> Hybrid) */}
       <div className="am9-constellation" data-testid="am9-talent-constellation" aria-label={t('Interactive skill tree map', 'Интерактивная карта приёмов')}>
         {/* Row 1: 4 Permanent Element Roots */}
-        <div className="am9-tree-row am9-roots-row">
+        <div className={`am9-tree-row am9-roots-row${visualPilot && showcase ? ' am9-pv-athlete-stage' : ''}`}>
+          {visualPilot && showcase && <div className="am9-pv-athlete-art" aria-hidden="true">{showcase}</div>}
           {ROOT_PILLARS.map(pillar => {
             const rank = permanentRank(rpg, pillar.axis);
             const active = selectedParents.has(pillar.axis) || branchFilter === pillar.axis;
@@ -435,12 +446,16 @@ export function InteractiveTalentTree({
                 )}
                 {info.action && (
                   <button
-                    className={`t3-link-btn am9-node-action${info.status === 'equipped' ? ' is-unequip' : ' is-primary'}`}
+                    className={`t3-link-btn am9-node-action${info.status === 'equipped' ? ' is-unequip' : ' is-primary'}${visualPilot && isSpotlight && info.status !== 'equipped' ? ' pv-primary' : ''}`}
                     type="button"
                     disabled={locked}
                     aria-label={info.copy.name + ': ' + info.actionLabel}
                     data-testid={'ordinary-technique-' + info.id + '-action'}
-                    onClick={() => { if (!locked && info.action) act(info.action); }}
+                    onClick={() => {
+                      if (locked || !info.action) return;
+                      if (visualPilot) setSelectedId(info.id);
+                      act(info.action);
+                    }}
                   >
                     {info.actionLabel}
                   </button>
@@ -473,7 +488,7 @@ export function InteractiveTalentTree({
                   ))}
                 </div>
         );
-        if (rpg.athleteDevelopmentV1 !== 3) return <>
+        if (!visualPilot && rpg.athleteDevelopmentV1 !== 3) return <>
           {filterStrip}
           <TalentBranchRail label={t('Ordinary Live techniques', 'Приёмы для обычного Live')}>
             {allNodes.map(info => renderNodeCard(info, false))}
@@ -488,7 +503,9 @@ export function InteractiveTalentTree({
             </div>
             <details className="ad-tree-all-drawer" data-testid="ad-talent-all-drawer" open={branchFilter !== 'all' || undefined}>
               <summary className="ad-ledger-summary">
-                <span>{t(`Browse all ${allNodes.length} techniques`, `Все ${allNodes.length} приёмов по веткам`)}</span>
+                <span>{visualPilot
+                  ? t(`All techniques · ${allNodes.filter(n => n.admitted).length} playable`, `Все приёмы · доступны ${allNodes.filter(n => n.admitted).length}`)
+                  : t(`Browse all ${allNodes.length} techniques`, `Все ${allNodes.length} приёмов по веткам`)}</span>
                 <ChevronDown className="ad-ledger-chevron" size={15} aria-hidden="true" />
               </summary>
               <div className="ad-tree-all-body">

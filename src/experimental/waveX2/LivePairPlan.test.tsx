@@ -58,6 +58,7 @@ describe('Live Matchday pair plan', () => {
       expect(html).toContain('data-premium-matchday="true"');
       expect(html.indexOf('data-testid="wx-plan-net_pressure"')).toBeLessThan(html.indexOf('data-testid="pv-match-prepare"'));
       expect(html.indexOf('data-testid="test-earned-kit"')).toBeGreaterThan(html.indexOf('data-testid="pv-match-prepare"'));
+      expect(html.indexOf('data-testid="wx-first-live-help"')).toBeGreaterThan(html.indexOf('data-testid="pv-match-prepare"'));
       expect(html.indexOf('data-testid="wx-opponent-selector"')).toBeGreaterThan(html.indexOf('data-testid="pv-match-prepare"'));
       expect(html.match(/data-testid="wx-opponent-selector"/g)).toHaveLength(1);
       expect(html).toMatch(/<details class="pv-panel pv-disclosure pv-match-prepare" data-testid="pv-match-prepare">/);
