@@ -1,5 +1,6 @@
 import { admittedClubOrdinaryPair } from '../road8/clubRevisit';
 import { receivesOpeningServe } from '../livePractice/serviceSideV3';
+import { ticketRecord } from '../collectionMastery/stakes';
 import { prewarmOrdinaryCourt } from '../liveSettlement/courtPrewarm';
 import { road7ExperienceEnabled } from '../road7Experience/road7Flag';
 import { RematchScouting, rematchScoutingRecord, veteranRematchScoutingRecord } from './RematchScouting';
@@ -803,6 +804,8 @@ export function WaveX2Matchday({
           </span>
           <h2 className="x2-title" data-testid="wx-format-title">{formatTitle}</h2>
           {premiumOrdinary && compactClubStakes && <p className="pv-match-purpose" data-testid="pv-match-purpose">{compactClubStakes}</p>}
+          {premiumScene && !arenaEvent && !invalid && !selectedVeteran && (() => { const line = ticketRecord(state, intent?.rivalName ?? draft?.rivalName, ru);
+            return line && <p className="pv-match-record" data-testid="pv-match-record" data-tone={line.tone}>{line.text}</p>; })()}
           {!premiumOrdinary && !firstLiveGuide && programStakes}
         </div>
         {!premiumOrdinary && firstLiveGuide}
