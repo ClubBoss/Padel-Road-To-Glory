@@ -1,5 +1,5 @@
 import {expect,it} from 'vitest';
-import {validRankedEntryReview,rankedEntryTestId,rankedEntryLabel} from './rankedEntryPreparation';
+import {validRankedEntryReview,rankedEntryTestId,rankedEntryLabel,rankedEntryOpponent} from './rankedEntryPreparation';
 it('preserves reviewed exact tier across lawful build revisions, never across another match or unavailable entry',()=>{
  const target={tier:'regional' as const,career:123,seq:75};
  const available=(tier:string)=>tier==='regional';
@@ -10,4 +10,13 @@ it('preserves reviewed exact tier across lawful build revisions, never across an
  expect(validRankedEntryReview(target,123,75,false,()=>false)).toBeUndefined();
  expect(rankedEntryTestId('open')).toBe('ranked-cup-start');
  expect(rankedEntryLabel('regional',(_,ru)=>ru)).toBe('Региональный кубок');
+});
+
+it('reads the real first opponent in the eligible field and never borrows another tier or ordinary rival',()=>{
+ const ready={ready:true as const,roster:[{name:'Mia & Leo'},{name:'Rafa & Bea'},{name:'Lina & Hugo'}]};
+ expect(rankedEntryOpponent('regional',true,{regional:ready})).toBe('Mia & Leo');
+ expect(rankedEntryOpponent('regional',true,{regional:{ready:false},open:ready})).toBeUndefined();
+ expect(rankedEntryOpponent('world',true,{regional:ready})).toBeUndefined();
+ expect(rankedEntryOpponent('league',true,{})).toBe('Bruno & Alba');
+ expect(rankedEntryOpponent('league',false,{})).toBeUndefined();
 });

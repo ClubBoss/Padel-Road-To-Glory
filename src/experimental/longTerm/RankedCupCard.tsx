@@ -12,6 +12,8 @@ import {RankedRivalArt} from './RankedLeagueCard';
 import type {RankedNpcResult} from './rankedWorld';
 import {premiumSport4Enabled} from './flag';
 import './rankedLeagueCard.css';
+import {RankedEntryActions} from './RankedEntryActions';
+import type {RankedEntrySection} from './rankedEntryPreparation';
 
 type CupTier='open'|'regional'|'national'|'world';
 export type CupOpponentProfile=Readonly<{rating:number;style:'power'|'agility'|'control';level:'amateur'|'professional'|'national'|'international'|'elite'}>;
@@ -34,7 +36,7 @@ export type RankedCupView = Readonly<{
 }>;
 type Props=Readonly<{
   view:RankedCupView;access:RankedCupAccess;t:T;you:string;canStart:boolean;disabled:boolean;resume?:boolean;canAbandon?:boolean;unavailable?:string;
-  showTierProgress?:boolean;sharedNote?:boolean;onReviewGear?:(tier:CupTier,keyboard:boolean)=>void;leagueCompleted?:number;regionalAccess?:RankedCupAccess;canStartRegional?:boolean;onStartRegional?:(keyboard:boolean)=>void;nationalAccess?:RankedCupAccess;canStartNational?:boolean;onStartNational?:(keyboard:boolean)=>void;worldAccess?:RankedCupAccess;canStartWorld?:boolean;onStartWorld?:(keyboard:boolean)=>void;history?:readonly {ordinal:number;tier?:CupTier;legs:readonly CupLeg[]}[];careerState?:Pick<DeltaState,'world'|'athlete'>;partnerForm?:PartnerGrowthV1;onStart:(keyboard:boolean)=>void;onPlay:(keyboard:boolean)=>void;onAbandon:(keyboard:boolean)=>void;
+  showTierProgress?:boolean;sharedNote?:boolean;onReviewGear?:(tier:CupTier,keyboard:boolean)=>void;onReviewSection?:(tier:CupTier,section:RankedEntrySection,keyboard:boolean)=>void;techniquesAvailable?:boolean;leagueCompleted?:number;regionalAccess?:RankedCupAccess;canStartRegional?:boolean;onStartRegional?:(keyboard:boolean)=>void;nationalAccess?:RankedCupAccess;canStartNational?:boolean;onStartNational?:(keyboard:boolean)=>void;worldAccess?:RankedCupAccess;canStartWorld?:boolean;onStartWorld?:(keyboard:boolean)=>void;history?:readonly {ordinal:number;tier?:CupTier;legs:readonly CupLeg[]}[];careerState?:Pick<DeltaState,'world'|'athlete'>;partnerForm?:PartnerGrowthV1;onStart:(keyboard:boolean)=>void;onPlay:(keyboard:boolean)=>void;onAbandon:(keyboard:boolean)=>void;
 }>;
 
 function accessReason(access:RankedCupAccess,t:T){
@@ -152,7 +154,7 @@ function CupTotalsLine({totals,t}:{totals:CupTotals;t:T}){
 
 /** One player semifinal, an actual final only after victory, NPC matches shown
  * separately. All state/admission/reward decisions remain with the caller. */
-export function RankedCupCard({view,access,t,you,canStart,disabled,resume=false,canAbandon=!resume,unavailable,leagueCompleted,regionalAccess,canStartRegional=false,onStartRegional,nationalAccess,canStartNational=false,onStartNational,worldAccess,canStartWorld=false,onStartWorld,history,careerState,partnerForm,showTierProgress,sharedNote=false,onStart,onPlay,onAbandon,onReviewGear}:Props){
+export function RankedCupCard({view,access,t,you,canStart,disabled,resume=false,canAbandon=!resume,unavailable,leagueCompleted,regionalAccess,canStartRegional=false,onStartRegional,nationalAccess,canStartNational=false,onStartNational,worldAccess,canStartWorld=false,onStartWorld,history,careerState,partnerForm,showTierProgress,sharedNote=false,onStart,onPlay,onAbandon,onReviewGear,onReviewSection,techniquesAvailable}:Props){
   const visualPilot=usePremiumVisualPilot();
   const [confirmOrdinal,setConfirmOrdinal]=useState<number>();
   const active=view.active,last=view.last;
@@ -268,10 +270,8 @@ export function RankedCupCard({view,access,t,you,canStart,disabled,resume=false,
             <small>{t('Current eligible field','Допущенные пары сейчас')}</small>
             <ul>{primaryRoster.map((pair,index)=><li key={pair.id} data-semi-rival={index===0||undefined}><small>{index===0?t('Your semifinal','Ваш полуфинал'):t('Other semifinal','Другой полуфинал')}</small><RankedRivalArt name={pair.name}/><strong>{pair.name}</strong></li>)}</ul>
           </div>}
-          {primaryRoster&&onReviewGear&&<div className="ranked-entry-preparation">
-            <p className="x2-small">{t('Kit, techniques and partner are locked after entry.','Комплект, приёмы и напарник фиксируются после вступления.')}</p>
-            <button className="x2-btn is-quiet ranked-league-primary" type="button" onClick={e=>onReviewGear(primaryEntry.id as CupTier,e.detail===0)} data-testid="ranked-cup-review-gear">{t('Prepare equipment before entry','Подготовить экипировку до вступления')}</button>
-          </div>}
+          {primaryRoster&&onReviewGear&&<RankedEntryActions id="ranked-cup-review" t={t} disabled={disabled} techniques={techniquesAvailable}
+            onGear={keyboard=>onReviewGear(primaryEntry.id as CupTier,keyboard)} onSection={onReviewSection?(section,keyboard)=>onReviewSection(primaryEntry.id as CupTier,section,keyboard):undefined}/>}
           {primaryEntry.node}
           {primaryRoster&&(primaryEntry.id==='open'||primaryEntry.id==='regional')&&<details className="ranked-cup-roster">
             <summary>{t('Opponent styles','Стили соперников')}</summary>
@@ -282,8 +282,8 @@ export function RankedCupCard({view,access,t,you,canStart,disabled,resume=false,
         <details className="ranked-league-history">
           <summary>{t('Cup options & entry requirements','Кубки и условия допуска')}</summary>
           {entries.filter(entry=>entry.id!==primaryEntry?.id).map(entry=><div key={entry.id}>{entry.node}
-            {entry.available&&!disabled&&onReviewGear&&<button type="button" className="x2-btn is-quiet ranked-league-primary"
-              data-testid={`ranked-${entry.id}-review-gear`} onClick={e=>onReviewGear(entry.id as CupTier,e.detail===0)}>{t('Prepare equipment before entry','Подготовить экипировку до вступления')}</button>}</div>)}
+            {entry.available&&!disabled&&onReviewGear&&<RankedEntryActions id={`ranked-${entry.id}-review`} t={t} disabled={disabled} techniques={techniquesAvailable}
+              onGear={keyboard=>onReviewGear(entry.id as CupTier,keyboard)} onSection={onReviewSection?(section,keyboard)=>onReviewSection(entry.id as CupTier,section,keyboard):undefined}/>}</div>)}
           {qualification}
         </details>
       </div> : <>{openEntry}

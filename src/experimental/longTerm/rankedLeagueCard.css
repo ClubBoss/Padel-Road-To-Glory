@@ -195,3 +195,6 @@
 .ranked-cup-semi-earned strong { overflow-wrap:anywhere; }
 .ranked-cup-field li > small { font-size:.62rem;line-height:1.15;overflow-wrap:anywhere; }
 .ranked-cup-field li[data-semi-rival] > small { color:#ffdc74; }
+
+.ranked-entry-actions { display:grid; grid-template-columns:repeat(auto-fit,minmax(72px,1fr)); gap:5px; }
+.ranked-entry-actions .ranked-league-primary { min-width:0; min-height:44px; padding-inline:3px; font-size:.74rem; overflow-wrap:anywhere; }

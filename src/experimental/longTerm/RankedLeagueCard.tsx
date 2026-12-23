@@ -5,6 +5,8 @@ import {d23RivalProfileBrief} from '../livePractice/d23RivalAdapter';
 import {resolveX3PairArt} from '../waveX3/waveX3Assets';
 import {visualWorldClubStage} from '../visualWorld/visualWorldAssets';
 import './rankedLeagueCard.css';
+import {RankedEntryActions} from './RankedEntryActions';
+import type {RankedEntrySection} from './rankedEntryPreparation';
 
 type Pair = Readonly<{id:string;name:string}>;
 export type RankedLeagueStanding = Readonly<{id:string;name:string;played:number;wins:number;losses:number;gamesFor:number;gamesAgainst:number;rank:number}>;
@@ -33,6 +35,8 @@ type Props = Readonly<{
   activeLegs?:readonly {rival:string;gamesFor:number;gamesAgainst:number;won:boolean}[];
   onReviewCups?:(keyboard:boolean)=>void;
   onReviewGear?:(keyboard:boolean)=>void;
+  onReviewSection?:(section:RankedEntrySection,keyboard:boolean)=>void;
+  techniquesAvailable?:boolean;
   onStart:(keyboard:boolean)=>void;
   onPlay:(keyboard:boolean)=>void;
   onAbandon:(keyboard:boolean)=>void;
@@ -61,7 +65,7 @@ function LeagueTable({rows,you,t}:{rows:readonly RankedLeagueStanding[];you:stri
 
 /** Presentation of verified league state only. The callbacks own all writes and
  * Live admission; this component never predicts results or increments standings. */
-export function RankedLeagueCard({view,you,t,canStart,disabled,resume=false,canAbandon=!resume,unavailable,sharedNote=false,activeLegs=[],onStart,onPlay,onAbandon,onReviewCups,onReviewGear}:Props){
+export function RankedLeagueCard({view,you,t,canStart,disabled,resume=false,canAbandon=!resume,unavailable,sharedNote=false,activeLegs=[],onStart,onPlay,onAbandon,onReviewCups,onReviewGear,onReviewSection,techniquesAvailable}:Props){
   const visualPilot=usePremiumVisualPilot();
   const [confirmOrdinal,setConfirmOrdinal]=useState<number>();
   const active=view.active, last=view.last;
@@ -112,11 +116,8 @@ export function RankedLeagueCard({view,you,t,canStart,disabled,resume=false,canA
           <strong>{t(`Place ${rank} of ${last.table.length}`,`Место ${rank} из ${last.table.length}`)}</strong></div>
         <span className="ranked-league-outcome-record">{t(`${last.playerLegs.filter(l=>l.won).length}/${lastPlayed} Live wins`,`Побед Live: ${last.playerLegs.filter(l=>l.won).length}/${lastPlayed}`)}</span>
       </div>:<p className="ranked-league-intro">{t('Earn your place against two named pairs. Your sets decide your standing; the third fixture is simulated.', 'Заработайте место в матчах с двумя знакомыми парами. Ваши сеты определяют место; третий матч моделируется.')}</p>}
-      {visualPilot&&canStart&&onReviewGear&&<div className="ranked-entry-preparation">
-        <p className="x2-small">{t('Kit, techniques and partner are locked after entry.','Комплект, приёмы и напарник фиксируются после вступления.')}</p>
-        <button type="button" className="x2-btn is-quiet ranked-league-primary" disabled={disabled} data-testid="ranked-league-review-gear"
-          onClick={e=>onReviewGear(e.detail===0)}>{t('Prepare athlete before entry','Подготовить атлета до вступления')}</button>
-      </div>}
+      {visualPilot&&canStart&&onReviewGear&&<RankedEntryActions id="ranked-league-review" t={t} disabled={disabled}
+        techniques={techniquesAvailable} onGear={onReviewGear} onSection={onReviewSection}/>}
       <button className="x2-btn ranked-league-primary" type="button" data-testid="ranked-league-start"
         disabled={disabled||!canStart} onClick={event=>onStart(event.detail===0)}>{last?t('Enter next event','Вступить в следующее событие'):t('Enter league event','Вступить в событие лиги')}</button>
       {visualPilot&&last&&lastPlayed===2&&onReviewCups&&<button type="button" className="x2-btn is-quiet ranked-league-primary" data-testid="ranked-league-review-cups" disabled={disabled} onClick={e=>onReviewCups(e.detail===0)}>{t("Review qualified cups","Доступные кубки")}</button>}

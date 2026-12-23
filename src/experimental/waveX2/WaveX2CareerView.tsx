@@ -170,7 +170,7 @@ import { WorldChallengeCard } from '../longTerm/WorldChallengeCard';
 import { RankedLeagueCard, type RankedLeagueView } from '../longTerm/RankedLeagueCard';
 import { RankedCupCard, type RankedCupView, type RankedCupAccess } from '../longTerm/RankedCupCard';
 import { revealRankedCompetition, type RankedBrowseTarget } from '../longTerm/rankedCompetitionNavigation';
-import {rankedEntryLabel,validRankedEntryReview,type RankedEntryReview,type RankedEntryTier} from '../longTerm/rankedEntryPreparation';
+import {rankedEntryLabel,rankedEntryOpponent,validRankedEntryReview,type RankedEntryReview,type RankedEntryTier,type RankedEntrySection} from '../longTerm/rankedEntryPreparation';
 import { ActualWorldRankCard } from '../longTerm/ActualWorldRankCard';
 import { useLongTerm } from '../longTerm/context';
 import { worldChallengePreparation, type WorldChallenge } from '../longTerm/worldChallenge';
@@ -804,10 +804,14 @@ export function WaveX2CareerView({
     rankedCup?.canStartWorld&&rankedCup.worldAccess?.ready);
   const rankedReviewBlocked=Boolean(!visualPilot||competitionActive||state.draft||state.tour?.active||state.trialPartner||competitionDisabled);
   const currentRankedReview=validRankedEntryReview(rankedEntryReview,state.athlete.createdAtMs,state.matchSeq,rankedReviewBlocked,rankedEntryAvailable);
-  const reviewRankedEntry=(tier:RankedEntryTier,keyboard:boolean)=>{
-    if(rankedReviewBlocked||!rankedEntryAvailable(tier))return;
+  const rankedReviewOpponent=currentRankedReview?rankedEntryOpponent(currentRankedReview.tier,rankedEntryAvailable('league'),{
+    open:rankedCup?.access,regional:rankedCup?.regionalAccess,national:rankedCup?.nationalAccess,world:rankedCup?.worldAccess,
+  }):undefined;
+  const reviewRankedEntry=(tier:RankedEntryTier,keyboard:boolean,section:RankedEntrySection='equipment')=>{
+    if(rankedReviewBlocked||!rankedEntryAvailable(tier)||section==='talents'&&!(talent3&&convergence))return;
+    partnerDetour.current=undefined;
     setRankedEntryReview({tier,career:state.athlete.createdAtMs,seq:state.matchSeq});
-    goFromControl('athlete',keyboard,'equipment');
+    goFromControl('athlete',keyboard,section);
   };
   const returnRankedEntry=(keyboard:boolean)=>{
     if(!currentRankedReview)return;
@@ -829,6 +833,7 @@ export function WaveX2CareerView({
     activeLegs={rankedCompetition.activeLegs} disabled={competitionDisabled}
     onReviewCups={visualPilot&&rankedCup?.canStart&&rankedCup.access.ready?keyboard=>browseRanked(keyboard,'cup'):undefined}
     onReviewGear={visualPilot&&!competitionActive?keyboard=>reviewRankedEntry('league',keyboard):undefined}
+    onReviewSection={visualPilot&&!competitionActive?(section,keyboard)=>reviewRankedEntry('league',keyboard,section):undefined} techniquesAvailable={Boolean(talent3&&convergence)}
     onStart={async keyboard=>{if(competitionDisabled||!rankedCompetition.canStart)return;if(await rankedCompetition.start())rankedOpen(keyboard);}}
     onPlay={keyboard=>{if(rankedActive)void playCompetition(rankedCompetition,rankedActive.ordinal,rankedActive.played as 0|1,keyboard);}}
     onAbandon={async keyboard=>{if(!rankedActive||!rankedCompetition.canAbandon||competitionDisabled)return;
@@ -838,6 +843,7 @@ export function WaveX2CareerView({
     resume={rankedCup.resume} disabled={competitionDisabled} nationalAccess={rankedCup.nationalAccess} worldAccess={rankedCup.worldAccess}
     canStartNational={rankedCup.canStartNational} canStartWorld={rankedCup.canStartWorld} history={rankedCup.history} careerState={rankedCup.careerState} partnerForm={rankedCup.partnerForm}
     onReviewGear={visualPilot&&!competitionActive?reviewRankedEntry:undefined}
+    onReviewSection={visualPilot&&!competitionActive?(tier,section,keyboard)=>reviewRankedEntry(tier,keyboard,section):undefined} techniquesAvailable={Boolean(talent3&&convergence)}
     onStartNational={rankedCup.startNational?async keyboard=>{if(competitionDisabled||!rankedCup.canStartNational)return;if(await rankedCup.startNational?.())rankedOpen(keyboard);}:undefined}
     onStartWorld={rankedCup.startWorld?async keyboard=>{if(competitionDisabled||!rankedCup.canStartWorld)return;if(await rankedCup.startWorld?.())rankedOpen(keyboard);}:undefined}
     onStart={async keyboard=>{if(competitionDisabled||!rankedCup.canStart)return;if(await rankedCup.start())rankedOpen(keyboard);}}
@@ -2664,7 +2670,7 @@ export function WaveX2CareerView({
           />
         )}
         {tab==='athlete'&&currentRankedReview&&!modal&&<section className="x2-card ranked-entry-preparation" data-testid="ranked-entry-return">
-          <strong>{rankedEntryLabel(currentRankedReview.tier,t)}</strong>
+          <strong>{rankedEntryLabel(currentRankedReview.tier,t)}{rankedReviewOpponent?` · ${rankedReviewOpponent}`:''}</strong>
           <button type="button" className="x2-btn is-quiet ranked-league-primary" data-testid="ranked-entry-return-button"
             onClick={e=>returnRankedEntry(e.detail===0)}>{t('Return to event entry','К вступлению в турнир')}</button>
         </section>}
@@ -2701,12 +2707,12 @@ export function WaveX2CareerView({
             displayNameEditor={displayNameScope && !disabled && !pendingPlay && !onReopen && !problemText && !state.draft && !state.tour?.active
               ? <AthleteDisplayName compact={unifiedLife} key={displayNameScope} {...athleteName} kit={kitColorScope ? athleteKit : undefined} fallback={state.athlete.athleteName} t={t} /> : undefined}
             clubhouse={clubhouse}
-            partnerComparison={unifiedLife && returnFromPartnerReview && convergence && !problemText && !onReopen && !pendingPlay &&
+            partnerComparison={!currentRankedReview && unifiedLife && returnFromPartnerReview && convergence && !problemText && !onReopen && !pendingPlay &&
               convergence.earth===undefined && !state.trialPartner && !matchdayKitSaving ? {
                 state,rpg:convergence.rpg,target:returnFromPartnerReview,plan,side:courtSideEnabled ? courtSide : undefined,
                 a633:new URLSearchParams(location.search).get('unifiedA6332')==='1'?2:new URLSearchParams(location.search).get('unifiedA6331')==='1',postCrownLive,
               } : undefined}
-            nextRivalName={integratedRpg && !state.draft && intent?.live && !intent.champion && !intent.arenaEvent && !intent.elite ? intent.rivalName : undefined}
+            nextRivalName={currentRankedReview?rankedReviewOpponent:integratedRpg && !state.draft && intent?.live && !intent.champion && !intent.arenaEvent && !intent.elite ? intent.rivalName : undefined}
             liveReceivingSide={courtSideEnabled}
             curve={incremental?.curve}
             truthfulTrainingDraft={truthfulTrainingDraft}

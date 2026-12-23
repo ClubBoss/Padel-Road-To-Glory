@@ -200,3 +200,17 @@ it('shows the actual first-ranked field pair and all other eligible opponents be
   expect(match).not.toContain('ranked-cup-preview-field');expect(match).not.toContain('ranked-cup-review-gear');
  }finally{visualPilot.on=false}
 });
+
+it('offers gear, actual technique and partner review only before an eligible event is entered',()=>{
+ visualPilot.on=true;
+ try{
+  const ready=renderToStaticMarkup(<RankedCupCard {...props} view={base} regionalAccess={access} canStartRegional onStartRegional={noop} onReviewGear={noop} onReviewSection={noop} techniquesAvailable/>);
+  expect(ready).toContain('ranked-cup-review-talents'); expect(ready).toContain('ranked-cup-review-partner');
+  expect(ready).toContain('ranked-open-review-partner'); expect(ready).not.toContain('ranked-national-review-partner');
+  const locked=renderToStaticMarkup(<RankedCupCard {...props} view={base} access={{ready:false,reason:'mini-win-required'}} onReviewGear={noop} onReviewSection={noop} techniquesAvailable/>);
+  expect(locked).not.toContain('ranked-cup-review-talents');expect(locked).not.toContain('ranked-cup-review-partner');
+  const active:RankedCupView={...base,active:{ordinal:4,tier:'regional',roster,playerLegs:[semiWon],next:{rivalId:veteran.id,rivalName:veteran.name},npcSemi:semi}};
+  const match=renderToStaticMarkup(<RankedCupCard {...props} view={active} onReviewGear={noop} onReviewSection={noop} techniquesAvailable/>);
+  expect(match).not.toContain('ranked-cup-review-talents');expect(match).not.toContain('ranked-cup-review-partner');
+ }finally{visualPilot.on=false}
+});
