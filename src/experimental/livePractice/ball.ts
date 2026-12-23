@@ -19,7 +19,7 @@ export interface Contact extends Position {
   wall?: Wall;
   team: Team;
 }
-export interface PointResult { winner: Team; reason: Finish }
+export interface PointResult { winner: Team; reason: Finish; serviceFence?: true }
 
 export const otherTeam = (team: Team): Team => team === 'near' ? 'far' : 'near';
 export const sideOf = (z: number): Team => z >= 0 ? 'near' : 'far';
@@ -78,7 +78,7 @@ function nextImpact(ball: Ball, duration: number): Impact | undefined {
   return first;
 }
 
-export function advanceBall(ball: Ball, dt: number, emit?: (contact: Contact) => void): PointResult | undefined {
+export function advanceBall(ball: Ball, dt: number, emit?: (contact: Contact) => void, serveReturnTeam?: Team): PointResult | undefined {
   let remaining = dt;
   while (remaining > TOI_EPSILON) {
     const impact = nextImpact(ball, remaining);
@@ -123,6 +123,11 @@ export function advanceBall(ball: Ball, dt: number, emit?: (contact: Contact) =>
       : (plane > 0 ? 'side_right' : 'side_left');
     const surface = wallSurface(axis, ball);
     emit?.({ x: ball.x, y: ball.y, z: ball.z, surface, team, wall });
+    // Rule 7(e): a legally landed, unreturned serve faults at the metal fence.
+    // Resolve here at the first actual impact, before a possible second floor in this same step.
+    if (surface === 'mesh' && ball.bounced && team === serveReturnTeam && !ownSide) {
+      return { winner: team, reason: 'service_fault', serviceFence:true };
+    }
     if (surface === 'out') {
       return { winner: ball.bounced ? ball.hitter : otherTeam(ball.hitter), reason: 'out' };
     }

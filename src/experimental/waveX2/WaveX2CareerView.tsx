@@ -251,6 +251,7 @@ export function WaveX2CareerView({
   postCrownLive = false,
   clubRevisitEnabled = false,
   combinedSportingWarmup = false,
+  mirroredServiceCareer = false,
   specializationRebuild,
   clubRevisitWins,
   convergence,
@@ -355,6 +356,7 @@ export function WaveX2CareerView({
   postCrownLive?: boolean;
   clubRevisitEnabled?: boolean;
   combinedSportingWarmup?:boolean|3;
+  mirroredServiceCareer?:boolean;
   specializationRebuild?: {blocked:boolean};
   clubRevisitWins?: readonly ClubRevisitWin[];
   disabled: boolean;
@@ -2986,6 +2988,7 @@ export function WaveX2CareerView({
         {tab === 'matchday' && !competitionActive && (
           <WaveX2Matchday
             combinedSportingWarmup={combinedSportingWarmup}
+            mirroredServiceCareer={mirroredServiceCareer}
             clubRevisitPicker={revisitAvailable() ? <ClubRevisitPicker pairs={clubRevisitProgress(state,clubRevisitWins).pairs}
               open={veteranPickerOpen} disabled={disabled || pendingPlay || matchdayKitSaving}
               onSelect={(club,rival)=>{

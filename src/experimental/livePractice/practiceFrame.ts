@@ -8,7 +8,7 @@ import { resolveRegionalIdentity } from '../integratedMatch/regionalSprites';
 import { strokeRecovery } from '../integratedMatch/strokeExpression';
 import { advanceBall } from './ball';
 import type { Locomotion } from './locomotion';
-import { type Athlete, type PracticePoint, type PracticeEvent, reachOf, STEP,isManualService,RACKET_MANUAL_SERVICE_CAREER_V1 } from './simulation';
+import { type Athlete, type PracticePoint, type PracticeEvent, reachOf, STEP,isManualService,isManualServiceCareerExecution } from './simulation';
 
 export type ContactEvent = Extract<PracticeEvent, { kind: 'surface' }>;
 
@@ -76,7 +76,7 @@ export function automaticServeOpening(enabled: boolean, point: Pick<PracticePoin
 /** The legal target is meaningful from the very first ready tick until actual
  * Alex contact. The serve windup continues beyond the generic ready phase. */
 export function careerManualServiceWindow(point: Pick<PracticePoint, 'serve'|'hits'|'result'|'racketVersion'>): boolean {
-  return point.racketVersion===RACKET_MANUAL_SERVICE_CAREER_V1 && point.serve?.server==='alex' && point.hits===0 && !point.result;
+  return isManualServiceCareerExecution(point.racketVersion) && point.serve?.server==='alex' && point.hits===0 && !point.result;
 }
 
 /** A brief landing load after the other pair actually sends the ball. */
