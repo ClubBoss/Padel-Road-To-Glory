@@ -12,7 +12,7 @@ import { isNetRushWarmup } from './netRushWarmup';
 import type { LiveAthleteIdentity } from './liveAthleteIdentity';
 export type { LiveAthleteIdentity } from './liveAthleteIdentity';
 import { isRacketModelV2 } from '../bplus/racketChoiceV1';
-import { manualServicePracticeEnabled } from './manualServicePractice';
+import { manualServicePracticeVersion } from './manualServicePractice';
 import { fullStamina, recoverStamina, unifiedStaminaQuery, type StaminaV1 } from './unifiedStamina';
 import { ordinaryCourtVenue } from './ordinaryCourtVenue';
 import { titleFinalCourtVenue } from './titleFinalCourt';
@@ -85,7 +85,7 @@ import { LiveSet } from './liveSet';
 import { PHYSICAL_COORDINATION_SCALE, executionForSetup, type ScaleId } from './sportingSetup';
 import { LocomotionTracker, resolveAll } from './locomotion';
 import { automaticServeOpening, careerManualServiceWindow, practiceFrame, type BallGuide, type ContactEvent } from './practiceFrame';
-import { reachOf, HOLDOUT_SCENARIOS, type ActorId, type Direction, type PracticeEvent, type Terminal, PointClosure, PracticePoint, replayPoint, RACKET_D23_RPG_V5, isTechniqueCareer, RACKET_POWER_V1, RACKET_UNIFIED_STAMINA_V1, RACKET_UNIFIED_STAMINA_V2, RACKET_MANUAL_SERVICE_LAB_V1, isManualService, RACKET_V1, RACKET_HELD_V1, RACKET_PREP_B, RACKET_PREP_C, RACKET_CAPABILITY_V1, RACKET_COORDINATION_V1, RACKET_A633_LAB_V2, RACKET_SOFT_ANGLE_A1, isPreparation, SCENARIOS, STEP, STYLES, BUILD_PRESETS, type Authority, type ScenarioId, type Style, type Styles } from './simulation';
+import { reachOf, HOLDOUT_SCENARIOS, type ActorId, type Direction, type PracticeEvent, type Terminal, PointClosure, PracticePoint, replayPoint, RACKET_D23_RPG_V5, isTechniqueCareer, RACKET_POWER_V1, RACKET_UNIFIED_STAMINA_V1, RACKET_UNIFIED_STAMINA_V2, RACKET_MANUAL_SERVICE_LAB_V1, RACKET_SERVICE_FENCE_LAB_V2, isManualService, RACKET_V1, RACKET_HELD_V1, RACKET_PREP_B, RACKET_PREP_C, RACKET_CAPABILITY_V1, RACKET_COORDINATION_V1, RACKET_A633_LAB_V2, RACKET_SOFT_ANGLE_A1, isPreparation, SCENARIOS, STEP, STYLES, BUILD_PRESETS, type Authority, type ScenarioId, type Style, type Styles } from './simulation';
 import { decisiveRallyContact, terminalErrorContact, isDecisiveGlassReturn, pointFeedback, type DecisiveRallyContact } from '../waveX3/playtestFeedback';
 import type { Finish, PointResult } from './ball';
 import { ballOnsetContrastEnabled, continuousCourtPresentationEnabled, courtFeel, courtFeelEnabled, courtTone, wave1CourtReadabilityEnabled } from './courtFeel';
@@ -403,7 +403,8 @@ export type StandaloneOwnWarmup = ExhibitionPresentation
   & { [K in Exclude<keyof DisposableLiveSet, keyof ExhibitionPresentation | 'kind'>]?: never };
 
 export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | StandaloneClubExhibition | StandaloneOwnWarmup } = {}) {
-  const manualServiceTest = disposable === undefined && manualServicePracticeEnabled(new URL(location.href));
+  const manualServiceVersion = disposable === undefined ? manualServicePracticeVersion(new URL(location.href)) : undefined;
+  const manualServiceTest = manualServiceVersion !== undefined;
   const staminaV2 = disposable === undefined ? unifiedStaminaQuery(new URL(location.href), 'unifiedStamina2') : undefined;
   const staminaMode = manualServiceTest ? '0' : staminaV2 ?? (disposable === undefined ? unifiedStaminaQuery(new URL(location.href)) : undefined);
   const careerStamina = disposable?.loaded.setup.staminaCareerV1 === 1;
@@ -613,7 +614,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const lobMode: LobLearningMode = !staminaMode && !personalWarmup && !angleLabActive && !disposable?.unified && params().get('lob') === 'unlock' ? 'unlock' : 'guided';
   const [lobLearned, setLobLearned] = useState(() => physicalCandidate && !staminaMode && !angleLabActive && !rehearsal && !personalWarmup && !disposable?.unified && readLobLearning(localStorage));
   const lobLearnedRef = useRef(lobLearned);
-  const racketVersion = manualServiceTest ? RACKET_MANUAL_SERVICE_LAB_V1 : staminaMode ? staminaMode === 'control' ? RACKET_POWER_V1 : staminaV2 ? RACKET_UNIFIED_STAMINA_V2 : RACKET_UNIFIED_STAMINA_V1 : physicalCareer && disposable ? executionForSetup(disposable.loaded.setup,disposable.physicalScale ?? PHYSICAL_COORDINATION_SCALE) : angleLabActive ? RACKET_SOFT_ANGLE_A1 : physicalCandidate ? (params().get('capability') === '2' ? RACKET_COORDINATION_V1 : params().get('capability') === '1' ? RACKET_CAPABILITY_V1 : params().get('prep') === 'b' ? RACKET_PREP_B : params().get('prep') === 'c' ? RACKET_PREP_C : params().get('racket') === 'release' ? RACKET_V1 : RACKET_HELD_V1) : undefined;
+  const racketVersion = manualServiceTest ? (manualServiceVersion === 2 ? RACKET_SERVICE_FENCE_LAB_V2 : RACKET_MANUAL_SERVICE_LAB_V1) : staminaMode ? staminaMode === 'control' ? RACKET_POWER_V1 : staminaV2 ? RACKET_UNIFIED_STAMINA_V2 : RACKET_UNIFIED_STAMINA_V1 : physicalCareer && disposable ? executionForSetup(disposable.loaded.setup,disposable.physicalScale ?? PHYSICAL_COORDINATION_SCALE) : angleLabActive ? RACKET_SOFT_ANGLE_A1 : physicalCandidate ? (params().get('capability') === '2' ? RACKET_COORDINATION_V1 : params().get('capability') === '1' ? RACKET_CAPABILITY_V1 : params().get('prep') === 'b' ? RACKET_PREP_B : params().get('prep') === 'c' ? RACKET_PREP_C : params().get('racket') === 'release' ? RACKET_V1 : RACKET_HELD_V1) : undefined;
   const manualServiceCareer = disposable?.loaded.setup.manualServiceCareerV1===1 && isManualService(racketVersion);
   // A device preference for the isolated ordinary career court only. Never change
   // the sporting setup, athlete handedness, protected formats or replay identity.
@@ -1744,7 +1745,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     : translated('Tap on the right to swing or hold to aim.', 'Справа коснитесь для удара или удерживайте для прицела.');
   // A first fault ends a PracticePoint, not a scored LiveSet point. Use the
   // non-scoring result copy in both HUDs.
-  const feedbackLine = (playtest || hud.set?.fault === 'fault') && hud.result ? pointFeedback(hud.result, hud.terminal, hud.set?.fault, exhibition?.names ?? {}, farName, translated,
+  const feedbackLine = (playtest || hud.set?.fault === 'fault' || hud.result?.serviceFence) && hud.result ? pointFeedback(hud.result, hud.terminal, hud.set?.fault, exhibition?.names ?? {}, farName, translated,
     clubhouseHud && hud.cue === 'recoveryWin',hud.decisiveContact,hud.errorContact) : undefined;
   const outcomeSurface = pointOutcomeSurface({ clubhouse: clubhouseHud, canPause: Boolean(disposable?.onFinish),
     result: Boolean(hud.result), finishedSet: Boolean(hud.set?.winner), phase: hud.phase,

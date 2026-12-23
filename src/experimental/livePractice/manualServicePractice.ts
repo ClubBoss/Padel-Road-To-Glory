@@ -2,11 +2,13 @@ import type {Aim,Gesture,ServeSpec} from './simulation';
 
 /** Explicit, loopback-only, unsaved short-set laboratory. Never admit a career
  * setup, saved profile, protected competition or remote host. */
-export function manualServicePracticeEnabled(url: URL): boolean {
-  return ['localhost','127.0.0.1'].includes(url.hostname) && url.pathname === '/practice/live' &&
-    url.searchParams.getAll('manualServiceTest').length === 1 && url.searchParams.get('manualServiceTest') === '1' &&
-    [...url.searchParams.keys()].every(key=>['manualServiceTest','proof','lang'].includes(key));
+export function manualServicePracticeVersion(url: URL): 1 | 2 | undefined {
+  const values=url.searchParams.getAll('manualServiceTest');
+  if (!['localhost','127.0.0.1'].includes(url.hostname) || url.pathname !== '/practice/live' ||
+      values.length !== 1 || ![...url.searchParams.keys()].every(key=>['manualServiceTest','proof','lang'].includes(key))) return;
+  return values[0] === '1' ? 1 : values[0] === '2' ? 2 : undefined;
 }
+export const manualServicePracticeEnabled=(url:URL)=>manualServicePracticeVersion(url)!==undefined;
 export const manualServicePracticeHref=(locale:'en'|'ru'='en')=>'/practice/live?manualServiceTest=1&lang='+locale;
 
 /** Right-stick x in actual court direction; constrain the nominal aim to the

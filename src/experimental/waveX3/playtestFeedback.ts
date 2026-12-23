@@ -77,6 +77,12 @@ export function pointFeedback(result: PointResult, terminal: Terminal | undefine
   if (result.reason === 'service_fault') {
     const server = terminal?.kind === 'service_fault' && terminal.team !== result.winner ? actor : undefined;
     const servingPair = result.winner === 'near' ? them : us;
+    if (result.serviceFence && fault) {
+      const fence = t('Fence after the bounce','Мяч попал в ограду после отскока');
+      return fault === 'fault'
+        ? { title:t('First serve fault','Ошибка первой подачи'), detail:fence + ' · ' + t('Second serve','Вторая подача') }
+        : { title:point, detail:fence + ' · ' + t('Double fault','Двойная ошибка') };
+    }
     if (fault === 'fault') return { title: t('First serve fault', 'Ошибка первой подачи'),
       detail: t(`${server || servingPair} · Second serve`, `${server || servingPair} · Вторая подача`) };
     if (fault === 'double') return { title: point, detail: t(`${server || servingPair} · Double fault`, `${server || servingPair} · Двойная ошибка`) };
