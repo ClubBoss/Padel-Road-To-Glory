@@ -3,6 +3,9 @@ import { expect, it, vi } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { HOME_NAMES } from '../incrementalV02/IncHomePanel';
 import { WaveX2Home } from './WaveX2Home';
+import { CollectionMasteryProvider, earnedRecord } from '../collectionMastery/context';
+import { archivePrice, archiveTier } from '../bplus/archive';
+vi.mock('../collectionMastery/ChapterBanner', () => ({ ChapterBanner: () => null }));
 vi.mock('../premiumVisualPilot/flag', () => ({ usePremiumVisualPilot: () => true }));
 
 const noop = () => undefined;
@@ -56,4 +59,28 @@ it('keeps the real pair comparison behind Notes rather than pushing shortcuts be
   expect(notes).toBeGreaterThan(rail);
   expect(html.indexOf('Pair details</summary>')).toBeGreaterThan(notes);
   expect(html.indexOf('data-testid="wx-ticket-rival"')).toBeGreaterThan(notes);
+});
+
+it('makes an eligible earned case an immediate optional action, without opening another disclosure', () => {
+  // Read-only presentation fixture: the real purchase gate still owns entitlement.
+  const tier = archiveTier(state.cleared);
+  const price = archivePrice(tier, {kind:'sport'});
+  const funded = {...state, archive:{...state.archive!,ppHalf:price*2}};
+  const renderReady = (ru:boolean, eligible:boolean, blocked:boolean) => renderToStaticMarkup(
+    <CollectionMasteryProvider value={{variant:2,record:earnedRecord('fixture',undefined)}}>
+      <WaveX2Home state={eligible?funded:state} playtest living experience premium2 clubhouse ru={ru}
+        t={(en,local)=>ru?local:en} disabled={false} busyPlay={false}
+        onPlay={noop} onOpenMatchday={noop} onOpenWardrobe={noop} onOpenTraining={noop}
+        onUpgradeHome={noop} onCollect={noop} onOpenCases={blocked?undefined:noop}/>
+    </CollectionMasteryProvider>);
+  for(const ru of [false,true]) {
+    const html=renderReady(ru,true,false);
+    expect(html).toContain('data-testid="pv-home-reward-action"');
+    expect(html).toContain('data-testid="home-case-ready"');
+    expect(html).toContain(ru?'Посмотреть спорт-кейс':'View Sport case');
+    expect(html).not.toContain(ru?'Кейс доступен</summary>':'Case ready</summary>');
+    expect(html.indexOf('wx-home-play')).toBeLessThan(html.indexOf('home-case-ready'));
+    expect(renderReady(ru,true,true)).not.toContain('pv-home-reward-action');
+    expect(renderReady(ru,false,false)).not.toContain('home-case-ready');
+  }
 });

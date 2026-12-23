@@ -31,6 +31,7 @@ type Props = Readonly<{
   unavailable?:string;
   sharedNote?:boolean;
   activeLegs?:readonly {rival:string;gamesFor:number;gamesAgainst:number;won:boolean}[];
+  onReviewCups?:(keyboard:boolean)=>void;
   onStart:(keyboard:boolean)=>void;
   onPlay:(keyboard:boolean)=>void;
   onAbandon:(keyboard:boolean)=>void;
@@ -59,7 +60,7 @@ function LeagueTable({rows,you,t}:{rows:readonly RankedLeagueStanding[];you:stri
 
 /** Presentation of verified league state only. The callbacks own all writes and
  * Live admission; this component never predicts results or increments standings. */
-export function RankedLeagueCard({view,you,t,canStart,disabled,resume=false,canAbandon=!resume,unavailable,sharedNote=false,activeLegs=[],onStart,onPlay,onAbandon}:Props){
+export function RankedLeagueCard({view,you,t,canStart,disabled,resume=false,canAbandon=!resume,unavailable,sharedNote=false,activeLegs=[],onStart,onPlay,onAbandon,onReviewCups}:Props){
   const visualPilot=usePremiumVisualPilot();
   const [confirmOrdinal,setConfirmOrdinal]=useState<number>();
   const active=view.active, last=view.last;
@@ -82,7 +83,7 @@ export function RankedLeagueCard({view,you,t,canStart,disabled,resume=false,canA
           {[0,1].map(i=><span key={i} data-played={i<active.played||undefined}/>)}
         </div>
       </div>
-      {!visualPilot&&activeLegs.length>0&&<ul className="ranked-league-legs" aria-label={t('Played sets','Сыгранные сеты')}>
+      {activeLegs.length>0&&<ul className="ranked-league-legs" aria-label={t('Played sets','Сыгранные сеты')}>
         {activeLegs.map((leg,i)=><li key={i}><span>{leg.rival}</span><strong>{leg.gamesFor}–{leg.gamesAgainst}</strong>
           <small data-won={leg.won||undefined}>{leg.won?t('Won','Победа'):t('Lost','Поражение')}</small></li>)}
       </ul>}
@@ -96,13 +97,6 @@ export function RankedLeagueCard({view,you,t,canStart,disabled,resume=false,canA
       </div>
       <button className="x2-btn ranked-league-primary" type="button" data-testid="ranked-league-play" disabled={disabled}
         onClick={event=>onPlay(event.detail===0)}>{resume?t('Resume league set','Продолжить сет лиги'):t('Prepare next Live set','Подготовить следующий сет Live')}</button>
-      {visualPilot&&activeLegs.length>0&&<details className="ranked-league-history">
-        <summary>{t('Played sets','Сыгранные сеты')}</summary>
-        <ul className="ranked-league-legs">
-          {activeLegs.map((leg,i)=><li key={i}><span>{leg.rival}</span><strong>{leg.gamesFor}–{leg.gamesAgainst}</strong>
-            <small data-won={leg.won||undefined}>{leg.won?t('Won','Победа'):t('Lost','Поражение')}</small></li>)}
-        </ul>
-      </details>}
       {!confirming?<button className="x2-btn is-quiet ranked-league-secondary" type="button" disabled={disabled||!canAbandon}
         data-testid="ranked-league-abandon" onClick={()=>setConfirmOrdinal(active.ordinal)}>
         {t('Abandon event…','Покинуть событие…')}</button>:<div className="ranked-league-confirm" role="group" aria-label={t('Confirm abandonment','Подтверждение выхода')}>
@@ -119,6 +113,7 @@ export function RankedLeagueCard({view,you,t,canStart,disabled,resume=false,canA
       </div>:<p className="ranked-league-intro">{t('Earn your place against two named pairs. Your sets decide your standing; the third fixture is simulated.', 'Заработайте место в матчах с двумя знакомыми парами. Ваши сеты определяют место; третий матч моделируется.')}</p>}
       <button className="x2-btn ranked-league-primary" type="button" data-testid="ranked-league-start"
         disabled={disabled||!canStart} onClick={event=>onStart(event.detail===0)}>{last?t('Enter next event','Вступить в следующее событие'):t('Enter league event','Вступить в событие лиги')}</button>
+      {visualPilot&&last&&lastPlayed===2&&onReviewCups&&<button type="button" className="x2-btn is-quiet ranked-league-primary" data-testid="ranked-league-review-cups" disabled={disabled} onClick={e=>onReviewCups(e.detail===0)}>{t("Review qualified cups","Доступные кубки")}</button>}
       {issue&&<p className="x2-small" role="status">{issue}</p>}
     </div>}
 

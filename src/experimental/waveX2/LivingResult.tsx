@@ -21,7 +21,7 @@ import { physicalBuildsV1 } from '../livePractice/physicalV1';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import { PLAN_LABELS } from './LivingPlans';
 import { TrialResultDecision, type TrialResultControls } from './TrialResultDecision';
-import { hasLongAthlete, nextAthleteXp, thresholds, type RpgState } from '../../lib/legacies/progression';
+import { athleteThresholds, hasLongAthlete, nextAthleteXp, thresholds, type RpgState } from '../../lib/legacies/progression';
 import { AthleteCadenceMeter } from './AthleteCadenceMeter';
 import { arenaCupWinGoal } from './livingCareerProgress';
 import { Fragment } from 'react';
@@ -218,9 +218,9 @@ function FirstGlassPractice({ next, t, ru }: {next:NonNullable<LivingResultProps
   </section>;
 }
 
-function ResultFinalPointReview({ live, t, ru, lateTactical, sameMateo, onCounterPreparation, counterPractice, ranked, lessonEnabled, onLessonTraining }: {
+function ResultFinalPointReview({ live, t, ru, lateTactical, sameMateo, onCounterPreparation, counterPractice, ranked, lessonEnabled, preciseWallLesson, onLessonTraining }: {
   live: LiveMatchRecord; t: T; ru:boolean; lateTactical?: PostCrownTacticalActions; sameMateo?: boolean; onCounterPreparation?: LivingResultProps['onCounterPreparation']; counterPractice?:CounterPracticeProjection;
-  ranked?:{ordinal:number;cup:boolean}; lessonEnabled?:boolean; onLessonTraining?:()=>void;
+  ranked?:{ordinal:number;cup:boolean}; lessonEnabled?:boolean; preciseWallLesson?:boolean; onLessonTraining?:()=>void;
 }) {
   const [open, setOpen] = useState(false);
   const [review, setReview] = useState<ReturnType<typeof reviewClubLiveSet> | null>();
@@ -252,7 +252,7 @@ function ResultFinalPointReview({ live, t, ru, lateTactical, sameMateo, onCounte
     {open && <div id={id} className="living-result-note" data-testid="result-final-point-details" aria-live="polite">
       {review?.final ? <><strong>{review.final.title}</strong>{review.final.detail && <div>{review.final.detail}</div>}</>
         : t('Point details unavailable for this set.', 'Разбор очка для этого сета недоступен.')}
-      {lessonEnabled && review && (()=>{const lesson=pointLossLesson(review.lostPoints,t);return lesson?<section data-testid="result-point-loss-lesson">
+      {lessonEnabled && review && (()=>{const lesson=pointLossLesson(review.lostPoints,t,preciseWallLesson);return lesson?<section data-testid="result-point-loss-lesson">
         <strong>{t('What cost points','Из-за чего терялись очки')}</strong>
         <p>{lesson.fact}</p><p>{lesson.lesson}</p>
         {onLessonTraining&&(lesson.kind==='directWall'||lesson.kind==='net')&&
@@ -523,6 +523,20 @@ export function LivingResult({
     (hasLongAthlete(athleteRpg) || !thresholds.some(n => athleteRpg.xp - rpgGain < n && n <= athleteRpg.xp))
     ? athleteRpg.xp : undefined;
   const nextXp = earnedXp !== undefined ? athleteRpg && nextAthleteXp(athleteRpg) : undefined;
+  // In a long career the total lifetime XP divided by the next threshold
+  // misleadingly looks nearly full for every single level. Show only the
+  // existing earned interval in the local visual pilot, including the part
+  // of this set's gain that carries into the next level.
+  const levelCadence = premiumVisualResult && athleteRpg && hasLongAthlete(athleteRpg) &&
+    earnedXp !== undefined && nextXp !== undefined ? (() => {
+      const earnedLevels = athleteThresholds(athleteRpg).filter(n=>n<=earnedXp);
+      const floor = earnedLevels.at(-1) ?? 0;
+      const xp = earnedXp-floor;
+      const gain = rpgGain ?? 0;
+      return {xp,target:nextXp-floor,earned:Math.min(gain,xp),level:earnedLevels.length,
+        reached:floor>earnedXp-gain};
+    })() : undefined;
+
   // The owner of the actual Career link decides availability. A hint may describe
   // an earned Crown receipt, but never claims a first-time unlock on reload.
   const crownCupAvailable = clubhouse && cupAvailableAfterCrown && exactSource &&
@@ -719,7 +733,7 @@ export function LivingResult({
     {firstGlassPractice && inspectFinal && playedVenue?.index===0 && state.matchSeq===1 &&
       <FirstGlassPractice key={inspectFinal.matchId} next={firstGlassPractice} t={t} ru={ru} />}
     {inspectFinal && <ResultFinalPointReview key={`${inspectFinal.matchId}:${ru}`} live={inspectFinal} t={t} ru={ru} lateTactical={lateTactical}
-      ranked={rankedReview||undefined} lessonEnabled={lessonEnabled} onLessonTraining={rankedReview&&!rankedEvent?.active&&!busy&&!problemText?onTrain:undefined}
+      ranked={rankedReview||undefined} lessonEnabled={lessonEnabled} preciseWallLesson={premiumVisualResult} onLessonTraining={rankedReview&&!rankedEvent?.active&&!busy&&!problemText?onTrain:undefined}
       onCounterPreparation={inspectFinal.setup.unifiedAlphaV1===1 && !reward.champion && !reward.arenaEvent ? onCounterPreparation : undefined}
       counterPractice={inspectFinal.setup.unifiedAlphaV1===1 && !reward.champion && !reward.arenaEvent ? counterPractice : undefined}
       sameMateo={inspectFinal.setup.partnerId==='partner_mateo' && state.athlete.selectedPartnerId==='partner_mateo' && !state.trialPartner} />}
@@ -859,6 +873,21 @@ export function LivingResult({
       {reserveAction}
     </section> : reserveAction;
   const compactOptions = Boolean(premiumVisualResult && immediateAction && !problemText && !busy);
+  // A settled sporting result should offer a deliberate alternative to
+  // immediately playing again, not bury it in the generic options drawer.
+  // Reuse only existing, authoritative actions; active competitions keep their
+  // prescribed route. A stale result must not gain a new visible affordance.
+  const settledChoice = compactOptions && Boolean(inspectFinal) && !rankedEvent?.active &&
+    !state.draft && !state.tour?.active && !onReturnClubRevisit;
+  const promoteTraining = settledChoice && !reward.won && Boolean(trainAction);
+  const promoteSetup = settledChoice && reward.won && Boolean(winSetup);
+  const setupReviewAction = setupReview && <button type="button" className="x2-btn is-quiet" style={{ minHeight: 44 }}
+    data-testid={winSetup ? "wx-reward-review-next" : "wx-reward-review-rematch"}
+    aria-describedby={winSetup && recapNext ? recapDestinationId : undefined}
+    onClick={event => setupReview.open(event.detail === 0)}>
+    {winSetup ? t('Review next setup', 'К подготовке к следующему сету') : t('Review rematch setup', 'К подготовке к реваншу')}
+  </button>;
+
   const ResultOptions = compactOptions ? 'details' : Fragment;
   const directAllocation = canAllocate && !(newPoint && unifiedAlphaVisualWorldEnabled()) && <button type="button" className={quickTrainingFirst ? 'x2-btn is-quiet' : 'x2-btn'}
         data-testid="result-development" aria-describedby={savedWinHint ? "result-banked-win-development" : undefined} disabled={busy} onClick={onDevelopment}>
@@ -870,9 +899,9 @@ export function LivingResult({
     <div className={canAllocate && showTraining ? "living-result-secondary has-three" : "living-result-secondary"}
       data-testid={firstLossTrainingChoice ? "result-first-loss-choices" : undefined}
       data-veteran-secondary-extra={veteranContinuation && (showTraining || canAllocate && !(newPoint && unifiedAlphaVisualWorldEnabled())) || undefined}>
-      {(quickTrainingFirst || firstLossTrainingChoice) && trainAction}
+      {!promoteTraining && (quickTrainingFirst || firstLossTrainingChoice) && trainAction}
       {!compactOptions && directAllocation}
-      {!quickTrainingFirst && !firstLossTrainingChoice && trainAction}
+      {!promoteTraining && !quickTrainingFirst && !firstLossTrainingChoice && trainAction}
       <button type="button" autoFocus={!adaptiveReceipt && !immediateAction && !prioritizeFirstWinGear}
         ref={!adaptiveReceipt && !immediateAction && prioritizeFirstWinGear ? focusFirstWinAction : undefined} className="x2-btn is-quiet" data-testid="wx-reward-home" disabled={busy} onClick={event => onHome(event.detail === 0)}>
         <Home size={15} aria-hidden="true" />{t('Home', 'Домой')}
@@ -907,11 +936,18 @@ export function LivingResult({
       <div className="x2-gain" data-zero={(rpgGain ?? reward.xp) === 0 ? 'true' : undefined}><span><Zap size={13} aria-hidden="true" />{rpgGain === undefined ? "XP" : t("Athlete XP","Опыт атлета")}</span><strong data-testid="wx-athlete-xp">+{rpgGain ?? reward.xp}</strong></div>
       {(!premiumVisualResult || pp > 0) && <div className="x2-gain" data-zero={pp === 0 ? 'true' : undefined}><span><Sparkles size={13} aria-hidden="true" />PP</span><strong>+{pp}</strong></div>}
       {earnedXp !== undefined && nextXp !== undefined && <div className="club-result-athlete-cadence">
-        <AthleteCadenceMeter xp={earnedXp} target={nextXp} earned={rpgGain}
+        <AthleteCadenceMeter xp={levelCadence?.xp ?? earnedXp} target={levelCadence?.target ?? nextXp}
+          earned={levelCadence?.earned ?? rpgGain}
           label={hasLongAthlete(athleteRpg)?t('XP toward next level','Опыт до следующего уровня'):t('XP toward next point', 'Опыт до следующего очка')} />
-        <small data-testid="wx-athlete-xp-next-point">{t(
-          `${earnedXp}/${nextXp} to next ${hasLongAthlete(athleteRpg)?"level":"point"}`, `${earnedXp}/${nextXp} до ${hasLongAthlete(athleteRpg)?"уровня":"очка развития"}`,
-        )}</small>
+        <small data-testid="wx-athlete-xp-next-point">{levelCadence
+          ? t(
+              `${levelCadence.reached ? 'Level reached' : 'Level'} ${levelCadence.level} · ${levelCadence.xp}/${levelCadence.target} XP`,
+              `${levelCadence.reached ? 'Получен уровень' : 'Уровень'} ${levelCadence.level} · ${levelCadence.xp}/${levelCadence.target} XP`,
+            )
+          : t(
+              `${earnedXp}/${nextXp} to next ${hasLongAthlete(athleteRpg)?"level":"point"}`,
+              `${earnedXp}/${nextXp} до ${hasLongAthlete(athleteRpg)?"уровня":"очка развития"}`,
+            )}</small>
       </div>}
     </div>
 
@@ -1249,6 +1285,9 @@ export function LivingResult({
             <Next size={17} aria-hidden="true" />{primaryLabel}
           </button>}
           {trialDecision && !problemText && <TrialResultDecision controls={trialDecision} t={t} busy={busy} />}
+          {(promoteTraining || promoteSetup) && <div className="living-result-visible-next-choice" data-testid="result-visible-next-choice">
+            {promoteTraining ? trainAction : setupReviewAction}
+          </div>}
           {compactOptions && directAllocation}
           <ResultOptions {...(compactOptions ? {className:"living-result-pilot-options", "data-testid":"pilot-result-options"} : {})}>
           {compactOptions && <summary>{t('Other options', 'Другие действия')}</summary>}
@@ -1291,12 +1330,7 @@ export function LivingResult({
                 : t(`Prepare rematch with ${tactic(changeoverReview.to)}`, `Подготовить реванш: ${tactic(changeoverReview.to)}`)}
             </button>
           </>}
-          {setupReview && <button type="button" className="x2-btn is-quiet" style={{ minHeight: 44 }}
-            data-testid={winSetup ? "wx-reward-review-next" : "wx-reward-review-rematch"}
-            aria-describedby={winSetup && recapNext ? recapDestinationId : undefined}
-            onClick={event => setupReview.open(event.detail === 0)}>
-            {winSetup ? t('Review next setup', 'К подготовке к следующему сету') : t('Review rematch setup', 'К подготовке к реваншу')}
-          </button>}
+          {!promoteSetup && setupReviewAction}
           {savedWinHint && <p className="x2-small" id="result-banked-win-development" data-testid="result-banked-win-development">{savedWinHint}</p>}
           {!prioritizeFirstWinGear && trainerReview}
           {!firstLossTrainingChoice && secondaryActions}

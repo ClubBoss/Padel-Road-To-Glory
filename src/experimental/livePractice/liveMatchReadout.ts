@@ -160,16 +160,16 @@ export function summarizeLostPoints(points:readonly {readonly events:readonly Pr
   return result;
 }
 
-export function pointLossLesson(readout:LostPointReadout,t:T){
+export function pointLossLesson(readout:LostPointReadout,t:T,premiumLesson=false){
   const kinds=['directWall','net','service','otherOwn','rivalWinner','other'] as const;
   const kind=kinds.reduce((best,current)=>readout[current]>readout[best]?current:best,kinds[0] as typeof kinds[number]);
   const n=readout[kind],total=readout.total;
   if(n<2||kind==='other')return;
   const count=t(`${n} of ${total} lost points:`,`${n} из ${total} проигранных очков:`);
   const copy={
-    directWall:{fact:t('your pair hit the wall or fence before the bounce.','ваша пара попала в стену или ограждение до отскока.'),lesson:t('When taking manual control, aim with more margin inside the court. Review Control and shot placement before your next match.','При переходе на ручное управление прицеливайтесь с запасом до границ корта. Перед следующим матчем уделите внимание контролю и размещению мяча.')},
+    directWall:{fact:premiumLesson?t('your pair hit the opponents’ glass or fence before the first bounce.','ваша пара попала в стекло или ограждение на стороне соперников до первого отскока.'):t('your pair hit the wall or fence before the bounce.','ваша пара попала в стену или ограждение до отскока.'),lesson:t('When taking manual control, aim with more margin inside the court. Review Control and shot placement before your next match.','При переходе на ручное управление прицеливайтесь с запасом до границ корта. Перед следующим матчем уделите внимание контролю и размещению мяча.')},
     net:{fact:t('your pair hit the net.','ваша пара попала в сетку.'),lesson:t('In Manual, allow more clearance rather than forcing a flat shot from a low contact.','В ручном режиме оставляйте запас по высоте и не форсируйте плоский удар с низкого мяча.')},
-    service:{fact:t('your pair lost the point on a service fault.','ваша пара проиграла очко из-за ошибки на подаче.'),lesson:t('When serving manually, use a safer target inside the service box.','При ручной подаче выбирайте более надёжную цель внутри квадрата подачи.')},
+    service:{fact:t('your pair lost the point on a service fault.','ваша пара проиграла очко из-за ошибки на подаче.'),lesson:premiumLesson?t('The serve is automatic. Take control on a return if you want to play the next rally manually.','Подача автоматическая. Если хотите играть вручную, возьмите управление на приёме.'):t('When serving manually, use a safer target inside the service box.','При ручной подаче выбирайте более надёжную цель внутри квадрата подачи.')},
     otherOwn:{fact:t('your pair lost the point on other shot errors.','ваша пара проиграла очко из-за других ошибок при ударе.'),lesson:t('Review the final point for a concrete example; the errors alone do not tell you which tactic is best.','Разберите последнее очко как пример: сами ошибки не определяют лучшую тактику.')},
     rivalWinner:{fact:t('your opponents hit winners.','соперники сыграли навылет.'),lesson:t('Try leaving more time for a defensive return, then reassess against this pair.','Попробуйте оставлять больше времени на защитный ответ, затем снова оцените игру этой пары.')},
   }[kind];

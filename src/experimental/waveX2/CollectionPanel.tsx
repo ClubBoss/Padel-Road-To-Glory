@@ -115,8 +115,18 @@ export function collectionCompareReturnTarget(opener: HTMLButtonElement | undefi
 export function revealGearCollection(surface: HTMLElement | null, keyboard: boolean) {
   const shelf = surface?.querySelector<HTMLDetailsElement>('details[data-testid="wx-collection"]');
   if (!shelf) return;
-  const summary = collectionCompareReturnTarget(undefined, shelf.querySelector('summary'));
-  if (!summary) return;
+  const candidate = shelf.querySelector<HTMLElement>('summary');
+  if (!candidate?.isConnected) return;
+  // The visual B wardrobe nests the actual shelf in a collapsed disclosure.
+  // Open only that ancestor before measuring/focusing its real summary.
+  const wardrobe = candidate.closest<HTMLDetailsElement>('details.pv-wardrobe-disclosure');
+  const wasOpen = wardrobe?.open;
+  if (wardrobe) wardrobe.open = true;
+  const summary = collectionCompareReturnTarget(undefined, candidate);
+  if (!summary) {
+    if (wardrobe && !wasOpen) wardrobe.open = false;
+    return;
+  }
   shelf.open = true;
   summary.scrollIntoView({block:'center', behavior:'instant'});
   if (keyboard) summary.focus({preventScroll:true});

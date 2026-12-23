@@ -327,3 +327,25 @@ it.each([false, true])('shows progress for earned exact copies only on isolated 
   expect(view(false, owned)).not.toContain('alpha-item-mastery');
   expect(view(true, missing)).not.toContain('alpha-item-mastery');
 });
+
+it('reveals the nested premium wardrobe before checking whether the collection can be focused', () => {
+  const outer = { open: false };
+  const scroll = vi.fn(), focus = vi.fn();
+  const summary = {
+    isConnected: true, getClientRects: () => outer.open ? [{width:100,height:44}] : [],
+    matches: () => false,
+    closest: (selector:string) => selector === 'details.pv-wardrobe-disclosure' ? outer : null,
+    ownerDocument: {defaultView:{getComputedStyle:()=>({visibility:'visible'})}},
+    scrollIntoView: scroll, focus,
+  };
+  const shelf={open:false,querySelector:(selector:string)=>selector==='summary'?summary:null};
+  const surface={querySelector:(selector:string)=>selector==='details[data-testid="wx-collection"]'?shelf:null} as unknown as HTMLElement;
+  revealGearCollection(surface,true);
+  expect(outer.open).toBe(true);
+  expect(shelf.open).toBe(true);
+  expect(focus).toHaveBeenCalledWith({preventScroll:true});
+  outer.open=false; shelf.open=false; summary.isConnected=false;
+  revealGearCollection(surface,true);
+  expect(outer.open).toBe(false);
+  expect(shelf.open).toBe(false);
+});

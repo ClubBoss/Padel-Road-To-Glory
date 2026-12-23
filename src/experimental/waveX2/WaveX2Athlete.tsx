@@ -427,12 +427,18 @@ export function WaveX2Athlete({
   const styleArchive = alphaPresentation && mastery?.outfitStyles === 1 ? mastery : undefined;
   const wornStyle = styleArchive ? activeAlphaOutfitStyle(styleArchive) : undefined;
   const styleBonus = wornStyle ? outfitStyleLiveBonus(styleArchive) : undefined;
-  const wornBonus = alphaPresentation && kit && archive ? archiveBonus(equipped) : undefined;
+  const ordinaryWardrobe = premiumWardrobe && kit && Boolean(mastery);
+  const wornBonus = kit && archive && (alphaPresentation || ordinaryWardrobe)
+    ? ordinaryWardrobe ? ordinaryKitBonus(archive, equipped) : archiveBonus(equipped) : undefined;
+  const choicePriority = (id: ModelId) => {
+    const v = compareToEquipped(equipped, id, mastery).verdict;
+    return {equipped:0,starter:1,upgrade:1,mixed:2,equal:3,weaker:4}[v];
+  };
 
   const slotItems = owned
     .map(id => archiveModel(id))
     .filter(m => m.slot === slot)
-    .sort((a, b) => b.tier - a.tier || bonusSum(b.id) - bonusSum(a.id));
+    .sort((a, b) => (ordinaryWardrobe ? choicePriority(a.id) - choicePriority(b.id) : 0) || b.tier - a.tier || bonusSum(b.id) - bonusSum(a.id));
 
   const alternatives = slotItems.filter(item => item.id !== equippedId).length;
 
@@ -555,7 +561,8 @@ export function WaveX2Athlete({
         <div className="x2-row">
           <small>{developmentMatch.rival}</small>
           <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}}
-            data-testid="athlete-match-setup" onClick={event => developmentMatch.open(event.detail === 0)}>
+            data-testid="athlete-match-setup" disabled={premiumWardrobe && kit && equipAttempt?.phase === 'saving'}
+            onClick={event => { if (!premiumWardrobe || !kit || !equipInFlight.current) developmentMatch.open(event.detail === 0); }}>
             {developmentMatch.mode === 'quick' ? t('Quick set setup', 'Подготовка к быстрому сету') : t('Match setup', 'Подготовка к матчу')}
           </button>
         </div>;
@@ -677,8 +684,9 @@ export function WaveX2Athlete({
               <div className="x2-hero-col">{RIGHT.map(slotTile)}</div>
             </div>
             {wornBonus && <>
-              <p className="x2-small">{premiumWardrobe ? t('Base kit bonuses', 'Базовые бонусы') : t('Worn gear · base item bonuses', 'Надетое снаряжение · базовые бонусы вещей')}</p>
-              <div className="mega-athlete-compact-stats" data-testid="mega-athlete-compact-stats">
+              <p className="x2-small" data-testid={ordinaryWardrobe ? "pv-worn-ordinary-bonus" : undefined}>{ordinaryWardrobe ? t('Ordinary Live · kit bonuses (Merge & outfit)', 'Обычный Live · бонусы комплекта (Merge и стиль)')
+                : premiumWardrobe ? t('Base kit bonuses', 'Базовые бонусы') : t('Worn gear · base item bonuses', 'Надетое снаряжение · базовые бонусы вещей')}</p>
+              <div className="mega-athlete-compact-stats" data-testid="mega-athlete-compact-stats" data-pv-ordinary-bonus={ordinaryWardrobe || undefined}>
                 {DELTA_AXES.map(key => <div className="mega-athlete-stat-pill" key={key} aria-label={AXIS[lang][key]}>
                   <span>{AXIS_SHORT[lang][key]}</span><strong className="x2-num">+{gearValue(wornBonus[key])}</strong>
                 </div>)}
@@ -743,12 +751,17 @@ export function WaveX2Athlete({
                   const on = equippedId === m.id;
                   const diff = bonusSum(m.id) - bonusSum(equippedId);
                   const comparison = compareToEquipped(equipped, m.id);
+                  const ordinaryComparison = ordinaryWardrobe ? compareToEquipped(equipped, m.id, mastery) : undefined;
                   const proposed={...equipped,[m.slot]:m.id};
                   const trialComparison=mastery && compareId===m.id && !state.draft && !state.tour?.active && !state.trialPartner;
                   const level=copies?masteryLevel(copies.get(m.id)??0):undefined;
                   const rate=copies?masteryRate(copies.get(m.id)??0):0;
                   const wornLevel=copies&&equippedId?masteryLevel(copies.get(equippedId)??0):undefined;
                   const ordinaryTotals=trialComparison ? [equipped,proposed].map(items=>ordinaryKitBonus(mastery,items)):undefined;
+                  // Commit the exact reviewed whole kit atomically where this
+                  // existing ordinary fitting authority is admitted.
+                  const reviewedFitting=ordinaryComparison && compareId===m.id && onConfirmKitFitting
+                    ? createKitFitting(state,{[m.slot]:m.id},'ordinary-collection') : undefined;
                   const showWholeKit = clubhouse && detailedKitTotals && convergenceGearRanks && compareId === m.id && !state.draft;
                   const currentKit = showWholeKit ? archiveBonus(equipped) : undefined;
                   const comparedKit = showWholeKit ? archiveBonus({...equipped, [m.slot]: m.id}) : undefined;
@@ -768,8 +781,11 @@ export function WaveX2Athlete({
                       <strong>{archiveModelName(t,m.id,true)}</strong>
                       {level&&<p className="x2-small" data-testid="wx-merge-item-level">{t('Level','Уровень')} {MASTERY_ROMAN[level-1]}{rate>0?' · +'+rate+'%':''}</p>}
                     </>}
-                    <p className="x2-small">{mastery ? <>{t('Base comparison','Сравнение базовых бонусов')} · {gearDeltaText(comparison,ru)}</>
-                      : premiumAthlete && compareId===m.id ? gearVerdictShort(comparison,t) : <>{gearVerdictShort(comparison,t)} · {gearDeltaText(comparison,ru)}</>}</p>
+                    {ordinaryComparison ? <p className="x2-small pv-owned-ordinary-delta" data-testid="pv-owned-ordinary-delta" data-verdict={ordinaryComparison.verdict}>
+                      <strong>{gearVerdictShort(ordinaryComparison,t)}</strong> · {gearDeltaText(ordinaryComparison,ru)}
+                      <small>{t('Eligible ordinary Live · includes Merge and outfit','Допустимый обычный Live · с Merge и стилем')}</small>
+                    </p> : <p className="x2-small">{mastery ? <>{t('Base comparison','Сравнение базовых бонусов')} · {gearDeltaText(comparison,ru)}</>
+                      : premiumAthlete && compareId===m.id ? gearVerdictShort(comparison,t) : <>{gearVerdictShort(comparison,t)} · {gearDeltaText(comparison,ru)}</>}</p>}
                     <button type="button" className="x2-btn" style={{minHeight:44}} aria-expanded={compareId===m.id}
                       data-testid={`wx-compare-${m.id}`} onClick={() => {
                         clearCollectionReview();
@@ -780,10 +796,18 @@ export function WaveX2Athlete({
                         tabIndex: -1, role: 'group', 'aria-label': archiveModelName(t, m.id, true),
                       } : {})}>
                       {clubhouse && kit && <KitComparisonStage slot={m.slot} worn={equippedId} alternative={m.id} t={t}/>}
-                      {showWholeKit && <p className="x2-small" data-testid="wx-compare-kit-label">{state.archive?.equipmentMastery
+                      {ordinaryComparison && ordinaryTotals && <div className="x2-small" data-testid="pv-ordinary-kit-choice">
+                        <strong>{t('Whole kit if equipped','Комплект после замены')}</strong>
+                        <dl className="pv-kit-choice-values" aria-label={t('Ordinary Live kit bonuses: worn to proposed','Бонусы обычного Live: надето и примерка')}>
+                          {DELTA_AXES.map(a=><div key={a}><dt>{AXIS[lang][a]}</dt><dd>{gearValue(ordinaryTotals[0]![a])} → <b>{gearValue(ordinaryTotals[1]![a])}</b></dd></div>)}
+                        </dl>
+                      </div>}
+                      {ordinaryComparison ? <details className="pv-wardrobe-disclosure"><summary>{t('Base bonuses · Quick and protected sets','Базовые бонусы · быстрые и защищённые сеты')}</summary>
+                      <p className="x2-small">{gearDeltaText(comparison,ru)}</p></details> : null}
+                      {!ordinaryComparison && showWholeKit && <p className="x2-small" data-testid="wx-compare-kit-label">{state.archive?.equipmentMastery
                         ? t('Base gear comparison before Merge. Worn Merge is counted in ordinary Live setup.', 'Сравнение базовой экипировки до улучшений. Бонус улучшений учтён в подготовке обычного Live.')
                         : t('Live inputs: worn → if equipped', 'Параметры для Live: надето → если надеть')}. {growthComparisonScope(t)}</p>}
-                      <dl data-testid="wx-compare-values" style={{ display:'grid', gridTemplateColumns:'repeat(3,minmax(0,1fr))', gap:4, marginBlock:8 }}>
+                      {!ordinaryComparison && <dl data-testid="wx-compare-values" style={{ display:'grid', gridTemplateColumns:'repeat(3,minmax(0,1fr))', gap:4, marginBlock:8 }}>
                         {DELTA_AXES.map(a => {
                           const build = currentKit && comparedKit ? growthComparison({
                             axis: a, base: perm[a], beforeRank: convergenceGearRanks?.[a] ?? 0,
@@ -795,8 +819,8 @@ export function WaveX2Athlete({
                             {detailedKitTotals && <small style={{display:'block'}} data-testid={`wx-compare-delta-${a}`}>{signedGear(comparison.deltas[a])}</small>}
                           </dd></div>;
                         })}
-                      </dl>
-                      {ordinaryTotals&&<div className="x2-small" data-testid="wx-merge-compare">
+                      </dl>}
+                      {!ordinaryComparison && ordinaryTotals&&<div className="x2-small" data-testid="wx-merge-compare">
                         <strong>{t('Eligible ordinary Live: total kit bonuses (Merge and outfit)','Допустимый обычный Live: бонусы комплекта (Merge и стиль)')}</strong>
                         <p>{t('Worn','Надето')}{wornLevel?' · '+t('Level','Уровень')+' '+MASTERY_ROMAN[wornLevel-1]:''}
                         {' → '}{t('If equipped','Если надеть')}{level?' · '+t('Level','Уровень')+' '+MASTERY_ROMAN[level-1]:''}</p>
@@ -806,10 +830,11 @@ export function WaveX2Athlete({
                           : t('Keep your current kit or equip this item. Quick and title sets use base gear.','Оставьте текущий комплект или наденьте этот предмет. В быстрых и титульных сетах действуют базовые бонусы.')}</p>
                       </div>}
                       <button type="button" className="x2-cta" style={{minHeight:44}} data-testid={`wx-equip-${m.id}`}
+                        data-fitting-scope={reviewedFitting?.scope}
                         disabled={disabled || Boolean(state.draft) || equipAttempt?.phase === 'saving'} onClick={event => {
                           // Do not say Equip succeeded here; the visible kit still derives from committed state.
                           focusKitAfterCompare.current = gearFocusRecovery && event.detail === 0 ? m.id : undefined;
-                          void confirmComparedKit(m.id);
+                          void confirmComparedKit(m.id,reviewedFitting);
                         }}>
                         {equipAttempt?.model === m.id && equipAttempt.phase === 'saving'
                           ? t('Saving…','Сохраняется…') : t('Equip','Надеть')}</button>
@@ -876,6 +901,7 @@ export function WaveX2Athlete({
               </button>
             </div>}
           </section>
+          {premiumWardrobe && !caseReturn && athleteMatchCard}
 
           {kit && clubhouse && convergence && onConfirmKitFitting && !gearReturn && wardrobeDisclosure(t('Fit equipment', 'Подбор экипировки'),
             <KitFittingPanel state={state} disabled={disabled || equipAttempt?.phase === 'saving'} ru={ru} t={t}
@@ -980,8 +1006,8 @@ export function WaveX2Athlete({
               </div>
             )}
             {caseReturn&&!gearReturn&&<button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}}
-              data-testid="wx-case-return-matchday" disabled={disabled||Boolean(state.draft)}
-              onClick={event=>caseReturn.open(event.detail===0)}>
+              data-testid="wx-case-return-matchday" disabled={disabled||Boolean(state.draft)||(premiumWardrobe&&equipAttempt?.phase==='saving')}
+              onClick={event=>{if(!premiumWardrobe||!equipInFlight.current)caseReturn.open(event.detail===0);}}>
               {t(`Return to ${caseReturn.rival} setup`,`К подготовке матча: ${caseReturn.rival}`)}
             </button>}
             {kit && !canFocus && (
@@ -1571,7 +1597,7 @@ export function WaveX2Athlete({
         </>
       )}
       {premiumWardrobe && <>
-        {athleteMatchCard}
+        {!kit && athleteMatchCard}
         {training && <details className="pv-panel pv-disclosure pv-athlete-more">
           <summary>{t('Training goals and plans', 'Цели и планы тренировок')}</summary>
           {trainingContext}

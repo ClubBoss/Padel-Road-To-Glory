@@ -169,6 +169,7 @@ import { WorldCard } from '../longTerm/WorldCard';
 import { WorldChallengeCard } from '../longTerm/WorldChallengeCard';
 import { RankedLeagueCard, type RankedLeagueView } from '../longTerm/RankedLeagueCard';
 import { RankedCupCard, type RankedCupView, type RankedCupAccess } from '../longTerm/RankedCupCard';
+import { revealRankedCompetition } from '../longTerm/rankedCompetitionNavigation';
 import { ActualWorldRankCard } from '../longTerm/ActualWorldRankCard';
 import { useLongTerm } from '../longTerm/context';
 import { worldChallengePreparation, type WorldChallenge } from '../longTerm/worldChallenge';
@@ -772,6 +773,12 @@ export function WaveX2CareerView({
     }
     goFromControl('matchday',keyboard);
   };
+  const rankedBrowseRequest=useRef<Readonly<{target:'all'|'cup'|'league';keyboard:boolean}> | undefined>(undefined);
+  const browseRanked=(keyboard:boolean,target:'all'|'cup'|'league'='all')=>{
+    if(!visualPilot){goFromControl('career',keyboard);return;}
+    if(tab==='career'&&revealRankedCompetition(routeContent.current,target,keyboard))return;
+    rankedBrowseRequest.current={target,keyboard};goFromControl('career',keyboard);
+  };
   const rankedOpen=(keyboard:boolean)=>{setOpenArena(false);setChoice(undefined);goFromControl('matchday',keyboard);};
   const competitionDisabled=disabled||pendingPlay||Boolean(problemText||onReopen);
   const playCompetition=async(controls:NonNullable<typeof rankedCompetition>|NonNullable<typeof rankedCup>,ordinal:number,leg:0|1,keyboard:boolean)=>{
@@ -787,6 +794,7 @@ export function WaveX2CareerView({
   const rankedCard=()=>rankedCompetition?<RankedLeagueCard sharedNote={sharedCompetitionNote} view={rankedCompetition.view} you={athleteName.value||t('You','Вы')} t={t}
     canStart={rankedCompetition.canStart} canAbandon={rankedCompetition.canAbandon} resume={rankedCompetition.resume}
     activeLegs={rankedCompetition.activeLegs} disabled={competitionDisabled}
+    onReviewCups={visualPilot&&rankedCup?.canStart&&rankedCup.access.ready?keyboard=>browseRanked(keyboard,'cup'):undefined}
     onStart={async keyboard=>{if(competitionDisabled||!rankedCompetition.canStart)return;if(await rankedCompetition.start())rankedOpen(keyboard);}}
     onPlay={keyboard=>{if(rankedActive)void playCompetition(rankedCompetition,rankedActive.ordinal,rankedActive.played as 0|1,keyboard);}}
     onAbandon={async keyboard=>{if(!rankedActive||!rankedCompetition.canAbandon||competitionDisabled)return;
@@ -795,6 +803,7 @@ export function WaveX2CareerView({
     leagueCompleted={rankedCompetition?.view.completedEvents} regionalAccess={rankedCup.regionalAccess} canStartRegional={rankedCup.canStartRegional} canStart={rankedCup.canStart} canAbandon={rankedCup.canAbandon}
     resume={rankedCup.resume} disabled={competitionDisabled} nationalAccess={rankedCup.nationalAccess} worldAccess={rankedCup.worldAccess}
     canStartNational={rankedCup.canStartNational} canStartWorld={rankedCup.canStartWorld} history={rankedCup.history} careerState={rankedCup.careerState} partnerForm={rankedCup.partnerForm}
+    onReviewGear={visualPilot&&!competitionActive?keyboard=>goFromControl('athlete',keyboard,'equipment'):undefined}
     onStartNational={rankedCup.startNational?async keyboard=>{if(competitionDisabled||!rankedCup.canStartNational)return;if(await rankedCup.startNational?.())rankedOpen(keyboard);}:undefined}
     onStartWorld={rankedCup.startWorld?async keyboard=>{if(competitionDisabled||!rankedCup.canStartWorld)return;if(await rankedCup.startWorld?.())rankedOpen(keyboard);}:undefined}
     onStart={async keyboard=>{if(competitionDisabled||!rankedCup.canStart)return;if(await rankedCup.start())rankedOpen(keyboard);}}
@@ -932,6 +941,11 @@ export function WaveX2CareerView({
       (play ?? routeContent.current)?.focus({preventScroll:true});
     }
   }, [tab, modal, state.athlete.createdAtMs, state.matchSeq, state.draft]);
+  useLayoutEffect(()=>{
+    if(tab!=='career'||modal||!rankedBrowseRequest.current)return;
+    const request=rankedBrowseRequest.current;rankedBrowseRequest.current=undefined;
+    revealRankedCompetition(routeContent.current,request.target,request.keyboard);
+  },[tab,modal]);
   const blockedReceipt = integrity && modal && Boolean(onReopen);
   const rematch = rewardInfo && rematchSelection(state, rewardInfo, playtest);
   // An ordinary Live loss must never make the next explicitly dual-mode set a
@@ -2369,7 +2383,7 @@ export function WaveX2CareerView({
   };
   const rankedHomeEntry = tab === 'home' && rankedCompetition && !competitionActive && !activeArenaHomeReadOnly && (
           typeof location!=='undefined' && premiumSport4Enabled(new URLSearchParams(location.search))
-          ? <RankedHomeEntry view={rankedWorldContext?.actualRank} disabled={competitionDisabled} t={t} onBrowse={keyboard=>goFromControl('career',keyboard)} entries={[
+          ? <RankedHomeEntry view={rankedWorldContext?.actualRank} disabled={competitionDisabled} t={t} onBrowse={keyboard=>browseRanked(keyboard)} entries={[
               {tier:'league',available:rankedCompetition.canStart,start:async keyboard=>{if(!competitionDisabled&&rankedCompetition.canStart&&await rankedCompetition.start())rankedOpen(keyboard);}},
               ...(rankedCup ? [
                 {tier:'open' as const,available:rankedCup.canStart&&rankedCup.access.ready,start:async (keyboard:boolean)=>{if(!competitionDisabled&&rankedCup.canStart&&await rankedCup.start())rankedOpen(keyboard);}},
@@ -2555,7 +2569,9 @@ export function WaveX2CareerView({
               ? resumeActiveArenaTour : undefined}
             onOpenWardrobe={keyboard => goFromControl('athlete', keyboard, 'equipment')}
             onOpenCases={mayNavigateJournal && !state.draft && !state.tour?.active && !competitionActive ? keyboard=>{
-              setCaseDetour(undefined);
+              setCaseDetour(visualPilot && preparedDevelopment && preparation?.development && !preparation.champion &&
+                preparedIntent?.rivalName===preparation.rival && preparationChoice(state,preparation,true,postCrownLive)
+                ? preparation : undefined);
               resultFocus.current='cases';
               goFromControl('athlete',keyboard,'equipment');
             }:undefined}

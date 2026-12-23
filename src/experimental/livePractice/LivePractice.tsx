@@ -80,7 +80,7 @@ import { canDiscoverLob, discoverLob, readLobLearning, learnedAim, learnedRacket
 import { LiveSet } from './liveSet';
 import { PHYSICAL_COORDINATION_SCALE, executionForSetup, type ScaleId } from './sportingSetup';
 import { LocomotionTracker, resolveAll } from './locomotion';
-import { practiceFrame, type BallGuide, type ContactEvent } from './practiceFrame';
+import { automaticServeOpening, practiceFrame, type BallGuide, type ContactEvent } from './practiceFrame';
 import { reachOf, HOLDOUT_SCENARIOS, type ActorId, type Direction, type PracticeEvent, type Terminal, PointClosure, PracticePoint, replayPoint, RACKET_D23_RPG_V5, isTechniqueCareer, RACKET_POWER_V1, RACKET_UNIFIED_STAMINA_V1, RACKET_UNIFIED_STAMINA_V2, RACKET_V1, RACKET_HELD_V1, RACKET_PREP_B, RACKET_PREP_C, RACKET_CAPABILITY_V1, RACKET_COORDINATION_V1, RACKET_A633_LAB_V2, RACKET_SOFT_ANGLE_A1, isPreparation, SCENARIOS, STEP, STYLES, BUILD_PRESETS, type Authority, type ScenarioId, type Style, type Styles } from './simulation';
 import { decisiveRallyContact, terminalErrorContact, isDecisiveGlassReturn, pointFeedback, type DecisiveRallyContact } from '../waveX3/playtestFeedback';
 import type { Finish, PointResult } from './ball';
@@ -830,7 +830,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       if (clubhouseHud && between && closure) pausedClosureAt = performance.now();
       if (reachPrepTest) { reachPrepVisibleAfter = point.tick; a633CancelledAt = undefined; if(reachPrepCareer)lastFrame=null; }
       update({ phase: 'paused', authority: 'auto', ...(reachPrepTest ? { reachPrep: undefined, reachHeld: false, reachAim: undefined, reachLevel: undefined, a633MoveSlowed: false, a633Cancelled:false, preparedOverhead: undefined, rehearsalAimRisk: undefined } : {}),
-        ...((courtVenue||generatedControlCourt) ? { aimHolding: false, aimLabel: undefined, manualShot: !point.result && point.racketCommitment } : {}) });
+        ...((courtVenue||generatedControlCourt) ? { aimHolding: false, aimLabel: undefined, manualShot: !automaticServeOpening(premiumVisualStamina, point) && !point.result && point.racketCommitment } : {}) });
       lastTime = null;
       playback.reset();
     }
@@ -1155,15 +1155,16 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           assist.observeAcceleratedAuto(advanced>0?elapsed:0,stillAuto);
         }
         if (overBudget) return;
-        const manualShot = Boolean(playtest && ((courtVenue||generatedControlCourt) ? !point.result && point.racketCommitment : point.authority === 'auto' && point.manualCommitment));
+        const serviceOpening = automaticServeOpening(premiumVisualStamina, point);
+        const manualShot = Boolean(!serviceOpening && playtest && ((courtVenue||generatedControlCourt) ? !point.result && point.racketCommitment : point.authority === 'auto' && point.manualCommitment));
         // HELD_FAMILY_V2's sample() only reads; a release, cancel, or separating
         // gesture yields null even before the next simulation step. Never sample another mode here.
-        const label = aimVersion ? heldAimFeedback(point, rendererLocale.current,
+        const label = !serviceOpening && aimVersion ? heldAimFeedback(point, rendererLocale.current,
           heldAimAck && aimVersion === HELD_FAMILY_V2
             ? { activeSample: point.aimCommand?.phase === 'release' ? aimer.sample() : null } : undefined,
           clubhousePressureCopy) : undefined;
         const aimHolding = Boolean(
-          (activeVenue||generatedControlCourt) && aimVersion && point.aimCommand && point.aimCommand.phase !== 'release' &&
+          !serviceOpening && (activeVenue||generatedControlCourt) && aimVersion && point.aimCommand && point.aimCommand.phase !== 'release' &&
           point.aimCommand.phase !== 'committed' && point.aimCommand.aim,
         );
         if (display.authority !== point.authority || Boolean(display.manualShot) !== manualShot || display.aimLabel !== label || Boolean(display.aimHolding) !== aimHolding) {
@@ -1458,8 +1459,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       lastHighContrast = highContrastRef.current;
       ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
       const frame = practiceFrame(shown, rehearsal ? 0 : display.near + display.far - Number(Boolean(point.result)), pack, contacts, locale,
-        resolveAll(tracker, shown), tracker.ballTrail(shown, visualModeRef.current ? 11 : 9), guideRef.current, exhibitionRef.current, visualModeRef.current, Boolean(aimVersion), reducedMotion, experience, continuousCourt, clubhousePresentation, Boolean(renderedVenue), athleteIdentity);
-      const presented = selective ? courtFeel(frame, shown, guideRef.current, reducedMotion, wave1Readability, continuousPresentation, ballOnsetContrast, clubhousePresentation, presentationCourt) : frame;
+        resolveAll(tracker, shown), tracker.ballTrail(shown, visualModeRef.current ? 11 : 9), guideRef.current, exhibitionRef.current, visualModeRef.current, Boolean(aimVersion), reducedMotion, experience, continuousCourt, clubhousePresentation, Boolean(renderedVenue), athleteIdentity, premiumVisualStamina);
+      const presented = selective ? courtFeel(frame, shown, guideRef.current, reducedMotion, wave1Readability, continuousPresentation, ballOnsetContrast, clubhousePresentation, presentationCourt, premiumVisualStamina) : frame;
       const readyServer = readyServiceMarker(clubhouseHud && shown === point && !point.result,
         display.phase, point.ready, point.serve, display.set);
       const readyServeBox = renderedVenue && shown === point && !point.result && display.phase === 'ready' && point.ready && point.serve

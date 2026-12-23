@@ -66,6 +66,13 @@ export function predictStrike(point: PracticePoint, actor: Athlete, serving: boo
 
 export type BallGuide = 'off' | 'landing' | 'path';
 
+/** In the current versioned career kernel both sides serve automatically.
+ * The held rally-aim gesture cannot steer the vertical drop / scheduled service.
+ * This presentation gate does not alter input ownership or the recorded serve. */
+export function automaticServeOpening(enabled: boolean, point: Pick<PracticePoint, 'serve' | 'hits'>): boolean {
+  return enabled && Boolean(point.serve) && point.hits === 0;
+}
+
 /** A brief landing load after the other pair actually sends the ball. */
 export function receiverLoad(age: number): number {
   if (age < 0 || age >= 10) return 0;
@@ -87,10 +94,10 @@ export function predictPath(point: PracticePoint): Array<{ x: number; y: number;
 export function practiceFrame(point: PracticePoint, pointIndex: number, pack: PadelSpritePack,
   contacts: readonly ContactEvent[], locale: keyof typeof NAMES,
   loco: ReadonlyMap<string, Locomotion>, trail: ReadonlyArray<{ x: number; y: number; z: number }> = [], guide: BallGuide = 'landing', exhibition?: { names?: Record<keyof typeof NAMES.en, string>; equipment: EquipmentLoadout; generatedCast?:Readonly<{style:'power'|'agility'|'control'}> },
-  visualMode?: MatchRenderFrame['visualMode'], lockWindup = false, reducedMotion = false, experience = false, continuousCourt = false, clubhousePresentation = false, ordinaryCourtFx = false, athleteIdentity?: LiveAthleteIdentity): MatchRenderFrame {
+  visualMode?: MatchRenderFrame['visualMode'], lockWindup = false, reducedMotion = false, experience = false, continuousCourt = false, clubhousePresentation = false, ordinaryCourtFx = false, athleteIdentity?: LiveAthleteIdentity, truthfulServiceAim = false): MatchRenderFrame {
   const enhanced = Boolean(visualMode);
   const premium = visualMode === 'premium-v1';
-  const aim = point.aimPreview(lockWindup);
+  const aim = automaticServeOpening(truthfulServiceAim, point) ? undefined : point.aimPreview(lockWindup);
   const alex = point.athletes[0];
   const alexMadeExplicitContact = Boolean(alex?.stroke?.explicit && alex.stroke.madeContact);
   const aimPreview = premium && aim && alex && !point.ready && !point.result && !alexMadeExplicitContact ? {

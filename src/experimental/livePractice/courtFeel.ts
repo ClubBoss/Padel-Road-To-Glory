@@ -7,6 +7,7 @@ import { observedPairCover } from './observedPairCover';
 import { appliedSoftAngle } from './clubhouseLiveCue';
 import { RACKET_CONTACT_COLOR } from '../integratedMatch/observedCourtGlyph';
 import { baselineTone, racketContactAccent } from './sportingFeedback';
+import { settledCourtMark } from './settledCourtMark';
 
 // Opt-in, disposable Playtest. No effect on the input stream or sporting record.
 export function courtFeelEnabled(playtest: boolean | undefined, query: URLSearchParams) {
@@ -37,7 +38,7 @@ export function courtTone(event: PracticeEvent, attempt?: number) {
 /** A quiet serve, brief routine contacts and a selective accent. Only observed
  * outgoing flights get colour; never tint a forecast or infer a point winner. */
 export function courtFeel(frame: MatchRenderFrame, point: Pick<PracticePoint, 'tick' | 'events'> & Partial<Pick<PracticePoint, 'athletes'>>,
-  guide: BallGuide, reduced: boolean, wave1Readability = false, continuousPresentation = false, ballOnsetContrast = false, expressiveContacts = false, ordinaryGlassContinuity = false): MatchRenderFrame {
+  guide: BallGuide, reduced: boolean, wave1Readability = false, continuousPresentation = false, ballOnsetContrast = false, expressiveContacts = false, ordinaryGlassContinuity = false, settledMarks = false): MatchRenderFrame {
   let stroke: Extract<PracticeEvent, { kind: 'stroke' }> | undefined;
   for (let i = point.events.length - 1; i >= 0; i--) {
     const event = point.events[i]!;
@@ -74,6 +75,8 @@ export function courtFeel(frame: MatchRenderFrame, point: Pick<PracticePoint, 't
   return {
     ...frame,
     clearBall: true,
+    ...(settledMarks && trackedFlight && frame.source === 'live-practice' && frame.isHoldingPoint
+      ? { settledCourtMark: settledCourtMark(point) } : {}),
     depthSortedFlight: trackedFlight && !path,
     coveringPartnerId: trackedFlight && wave1Readability && frame.source === 'live-practice' &&
       !frame.isHoldingPoint && frame.ball.visible && point.athletes

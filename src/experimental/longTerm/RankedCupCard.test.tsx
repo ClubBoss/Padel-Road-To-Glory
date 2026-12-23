@@ -179,3 +179,23 @@ it('keeps the real reserved final as the only primary action under the pilot',()
   expect(html).toContain('ranked-cup-real-leg');
  }finally{visualPilot.on=false}
 });
+
+it('shows the actual first-ranked field pair and all other eligible opponents before entry with a distinct review route',()=>{
+ visualPilot.on=true;
+ try{
+  const ready=renderToStaticMarkup(<RankedCupCard {...props} view={base} regionalAccess={access} canStartRegional onStartRegional={noop} onReviewGear={noop}
+    nationalAccess={{ready:false,reason:'regional-champion-required'}} onStartNational={noop}/>);
+  expect(ready).toContain('ranked-cup-preview-field');
+  expect(ready).toMatch(/data-semi-rival="true"[^]*?Your semifinal[^]*?Bruno &amp; Alba/);
+  expect(ready).toContain('bruno.webp');expect(ready).toContain('Other semifinal');
+  expect(ready).toContain('Santi &amp; Clara');
+  expect(ready).toContain('ranked-cup-review-gear');expect(ready).not.toContain('ranked-cup-semifinal-earned');
+  expect(ready).toMatch(/data-testid="ranked-national-start" disabled=""/);
+  const locked=renderToStaticMarkup(<RankedCupCard {...props} view={base} access={{ready:false,reason:'mini-win-required'}} onReviewGear={noop}/>);
+  expect(locked).not.toContain('ranked-cup-preview-field');expect(locked).not.toContain('ranked-cup-review-gear');
+  const active:RankedCupView={...base,active:{ordinal:4,tier:'regional',roster,playerLegs:[semiWon], next:{rivalId:veteran.id,rivalName:veteran.name},npcSemi:semi}};
+  const match=renderToStaticMarkup(<RankedCupCard {...props} view={active} t={ru} onReviewGear={noop}/>);
+  expect(match).toMatch(/ranked-cup-semifinal-earned[^]*?Полуфинал выигран[^]*?5–3 · Bruno &amp; Alba/);
+  expect(match).not.toContain('ranked-cup-preview-field');expect(match).not.toContain('ranked-cup-review-gear');
+ }finally{visualPilot.on=false}
+});

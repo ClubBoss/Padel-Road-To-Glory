@@ -19,12 +19,19 @@ export function caseReadiness(state: DeltaState) {
 }
 
 /** Collection Mastery TEST: on Home, a regular case currently affordable using earned PP, with its real price and what it can fill. */
-export function CaseReadyCard({ state, t, disabled, onOpen }: { state: DeltaState; t: T; disabled: boolean; onOpen: (keyboard: boolean) => void }) {
+export function CaseReadyCard({ state, t, disabled, onOpen, compact = false }: { state: DeltaState; t: T; disabled: boolean; onOpen: (keyboard: boolean) => void; compact?: boolean }) {
   const cm = useCollectionMastery(), r = cm ? caseReadiness(state) : undefined;
   if (!r) return null;
   const grade: VisualWorldGrade = r.tier >= 4 ? 'legendary' : r.tier === 3 ? 'epic' : r.tier === 2 ? 'rare' : 'common';
   const slot = r.empty[0];
   const count = Math.floor(r.pp / r.price);
+  if (compact) return <button type="button" className="x2-btn is-quiet pv-home-reward-button"
+    data-testid="home-case-ready" data-empty={r.empty.join(',')} disabled={disabled}
+    onClick={event => onOpen(event.detail === 0)}>
+    <img src={visualWorldChestArt(grade, 'anticipation')} alt="" width={40} height={40} decoding="async" draggable={false} aria-hidden="true" />
+    <span><strong>{t('View Sport case', 'Посмотреть спорт-кейс')}</strong>
+      <small>{t(`Tier ${r.tier} · ${r.price} PP · ${count} available`, `Тир ${r.tier} · ${r.price} PP · доступно: ${count}`)}</small></span>
+  </button>;
   return <button type="button" className="x2-btn is-quiet" data-testid="home-case-ready" data-empty={r.empty.join(',')} disabled={disabled}
     style={{ minHeight: 56, display: 'grid', gridTemplateColumns: '44px 1fr', gap: 10, alignItems: 'center', textAlign: 'start', whiteSpace: 'normal' }}
     onClick={event => onOpen(event.detail === 0)}>

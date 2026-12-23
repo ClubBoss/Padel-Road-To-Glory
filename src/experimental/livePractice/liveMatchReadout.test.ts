@@ -107,3 +107,10 @@ it('counts only scored lost points, never attributes a legal rival winner to an 
   expect(pointLossLesson(summary,tRu)?.fact).toContain('2 из 5');
   expect(pointLossLesson(summarizeLostPoints([{events:[]}]),tEn)).toBeUndefined();
 });
+
+it('does not suggest a manual serve in the premium automatic serve profile',()=>{
+  const lost={total:3,directWall:0,net:0,service:2,otherOwn:0,rivalWinner:1,other:0};
+  expect(pointLossLesson(lost,tEn,true)?.lesson).toContain('The serve is automatic.');
+  expect(pointLossLesson(lost,tRu,true)?.lesson).toContain('Подача автоматическая.');
+  expect(pointLossLesson(lost,tEn)?.lesson).toContain('When serving manually');
+});

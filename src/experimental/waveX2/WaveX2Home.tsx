@@ -429,13 +429,13 @@ export function WaveX2Home({
             : <span className={active || earth ? 'x7-activity' : 'x7-idle'}>{drillLabel ?? (experience ? null : t('No active drill', 'Нет тренировки'))}</span>)}
         </div>;
   const rewardActions = <>
-        {firstGear && onReviewEarnedGear && <button type="button" className="x2-btn is-quiet" style={{minHeight:44,whiteSpace:'normal',textAlign:'start'}}
+        {firstGear && onReviewEarnedGear && <button type="button" className={`x2-btn is-quiet${visualPilot?' pv-home-reward-button':''}`} style={{minHeight:44,whiteSpace:'normal',textAlign:'start'}}
           data-testid="wx-home-earned-gear" data-model={firstGear} onClick={event=>onReviewEarnedGear(firstGear,event.detail===0)}>
           <CollectionItemArt id={firstGear} compact />
           <span><strong>{archiveModelName(t,firstGear,true)}</strong><br/>
-            <small>{t('First-win gear · review your empty slot','Награда за первую победу · экипировать пустой слот')}</small></span>
+            <small>{visualPilot?t('Review first-win gear','Награда · примерить'):t('First-win gear · review your empty slot','Награда за первую победу · экипировать пустой слот')}</small></span>
         </button>}
-        {!firstGear && !activeTour && onOpenCases && <CaseReadyCard state={state} t={t} disabled={disabled || busyPlay} onOpen={onOpenCases}/>}
+        {!firstGear && !activeTour && onOpenCases && <CaseReadyCard state={state} t={t} disabled={disabled || busyPlay} onOpen={onOpenCases} compact={visualPilot}/>}
   </>;
   return (
     <div className={'x2-home x2-enter' + (playtest ? ' x7-home' : '') + (room ? ' lh-home' : '') + (experience ? ' freeze-home' : '') + (premiumHome ? ' premium-home-reflow' : '') + (complete ? ' completion-home' : '') + (clubhouse ? ' clubhouse-home' : '') + (visualPilot ? ' pv-home' : '')} data-testid="wx-home-screen">
@@ -524,13 +524,12 @@ export function WaveX2Home({
           </button>
         )}
       </section>}
+      {visualPilot && (firstGear || (!activeTour && onOpenCases && collectionMastery && caseReadiness(state))) &&
+        <div className="pv-home-reward-action" data-testid="pv-home-reward-action">{rewardActions}</div>}
       {visualPilot && <nav className="pv-home-rail" aria-label={t('Clubhouse shortcuts','Быстрый доступ')}>
         {roomActions}
         {gymAnchor}
         <RoomTrophyShelf state={state} ru={ru} t={t} />
-        {(firstGear || (!activeTour && onOpenCases && collectionMastery && caseReadiness(state))) && <details className="pv-panel pv-disclosure">
-          <summary>{firstGear ? t('Earned gear','Награда') : t('Case ready','Кейс доступен')}</summary>{rewardActions}
-        </details>}
       </nav>}
       {visualPilot && competitionEntry && !activeCompetition && <details className="pv-panel pv-disclosure pv-home-disclosure">
         <summary><Trophy size={18} aria-hidden="true" />{t('Competitions', 'Турниры')}</summary>

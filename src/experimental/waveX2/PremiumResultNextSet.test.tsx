@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { decodeCandidate, verifiedLivePpBlock, type CandidateSave } from '../liveSettlement/candidateSave';
 import { LivingResult } from './LivingResult';
+import { CollectionMasteryProvider, earnedRecord } from '../collectionMastery/context';
 import { rankedCupView } from '../longTerm/rankedCup';
 import { reviewClubLiveSet } from '../waveX3/LastSetReplay';
 import { pointLossLesson } from '../livePractice/liveMatchReadout';
@@ -34,21 +35,22 @@ const qualifier=()=>authentic('critical-path/regional-jersey-live/03-terminal.js
 const loss=()=>authentic('critical-path/d04-sofia-corrected-live/04-after-switch-terminal.json',
   'ba330de22a03975b5b6d4b971ba2230fdfd80ac3b72c582299f15b7a025399ef');
 
-function render(s:CandidateSave, opts:{ ru?:boolean; off?:boolean; clubhouse?:boolean; noIntent?:boolean; score?:string; quick?:boolean; intent?:NextMatch; free?:boolean; rankedEvent?:Parameters<typeof LivingResult>[0]['rankedEvent'] }={}) {
+function render(s:CandidateSave, opts:{ ru?:boolean; off?:boolean; clubhouse?:boolean; noIntent?:boolean; score?:string; quick?:boolean; intent?:NextMatch; free?:boolean; setupReview?:boolean; pilot?:boolean; cadence?:boolean; rankedEvent?:Parameters<typeof LivingResult>[0]['rankedEvent'] }={}) {
   const result=s.result;
   if(result?.source!=='live') throw new Error('native Live receipt required');
   const {record,receipt}=result;
   const score=record.outcome.finalScore;
   const intent=opts.noIntent?undefined:opts.intent??nextMatch(s.delta);
   const target = opts.free ? reserveTraining(s) : undefined;
-  return renderToStaticMarkup(<LivingResult rankedEvent={opts.rankedEvent} firstWinFreeTraining={target ? {rival:target.rival,open:noop} : undefined}
+  const view=<LivingResult rankedEvent={opts.rankedEvent} athleteRpg={opts.cadence?s.rpg:undefined} rpgGain={opts.cadence?(record.outcome.winner==='near'?12:10):undefined} liveWinSetupReview={opts.setupReview && intent ? {rival:intent.rivalName,open:noop} : undefined} firstWinFreeTraining={target ? {rival:target.rival,open:noop} : undefined}
     state={s.delta} liveRecord={record} nextIntent={intent} livePpBlock={verifiedLivePpBlock(s)}
     clubhouse={opts.clubhouse} preserveLossTraining={Boolean(opts.rankedEvent)} premium2={!opts.off} experience explainRewardSource
     reward={{source:opts.quick?'canonical':'live',rival:record.setup.rivalName,scoreLabel:opts.score??(score.gamesPlayer+'–'+score.gamesOpponent),
       champion:record.setup.champion,won:record.outcome.winner==='near',cashCents:receipt.cashCents,xp:receipt.xp}}
     t={(en,ru)=>opts.ru?ru:en} ru={Boolean(opts.ru)}
     busy={false} equipFailed={false} nextLive={Boolean(intent?.live)}
-    onEquip={noop} onViewGear={noop} onRematch={noop} onTrain={noop} onNext={noop} onHome={noop}/>);
+    onEquip={noop} onViewGear={noop} onRematch={noop} onTrain={noop} onNext={noop} onHome={noop}/>;
+  return renderToStaticMarkup(opts.pilot ? <CollectionMasteryProvider value={{variant:2,record:earnedRecord('test',undefined)}}>{view}</CollectionMasteryProvider> : view);
 }
 
 function reserveTraining(s:CandidateSave) {
@@ -183,6 +185,8 @@ describe.skipIf(!base)('authentic ranked sporting lesson',()=>{
     expect(loss).toMatchObject({total,directWall:wall});
     expect(pointLossLesson(loss,en=>en)?.fact).toBe(`${wall} of ${total} lost points: your pair hit the wall or fence before the bounce.`);
     expect(pointLossLesson(loss,(_en,ru)=>ru)?.fact).toContain(`${wall} из ${total}`);
+    expect(pointLossLesson(loss,en=>en,true)?.fact).toBe(`${wall} of ${total} lost points: your pair hit the opponents’ glass or fence before the first bounce.`);
+    expect(pointLossLesson(loss,(_en,ru)=>ru,true)?.fact).toContain('на стороне соперников до первого отскока');
     expect(loss.total).toBe(loss.directWall+loss.net+loss.service+loss.otherOwn+loss.rivalWinner+loss.other);
     const opts={clubhouse:true,noIntent:true,rankedEvent:{format:'cup' as const,tier:'regional' as const,ordinal:completion.ordinal,
       placement:completion.placement,active:false,open:noop}};
@@ -197,6 +201,86 @@ describe.skipIf(!base)('authentic ranked sporting lesson',()=>{
       placement:completion.placement,active:false,open:noop}})).not.toContain('Review set and final point');
     expect(render(save,{clubhouse:true,noIntent:true,ru:true,rankedEvent:{format:'cup',tier:'regional',ordinal:completion.ordinal,
       placement:completion.placement,active:false,open:noop}})).toContain('Разобрать сет и последнее очко');
+    }finally{vi.unstubAllGlobals();}
+  });
+});
+
+describe.skipIf(!base)('premium decisions visible without opening Other options on authentic results',()=>{
+  it('offers training alongside rematch after a settled loss, preserving one action and all other options',()=>{
+    const save=loss();
+    vi.stubGlobal('window',{location:{pathname:'/playtest',hostname:'localhost',search:'?visualPilot1=1'}});
+    try {
+      for(const ru of [false,true]){
+        const html=render(save,{clubhouse:true,pilot:true,ru});
+        const panelStart=html.indexOf('data-testid="pilot-result-options"');
+        const training=html.indexOf('data-testid="wx-reward-train"');
+        expect(panelStart).toBeGreaterThan(training);
+        expect(training).toBeGreaterThan(html.indexOf('data-testid="wx-reward-rematch"'));
+        expect(html.match(/data-testid="wx-reward-train"/g)).toHaveLength(1);
+        expect(html).not.toContain('wx-reward-review-next');
+        expect(html.slice(panelStart)).toContain('data-testid="wx-reward-home"');
+      }
+      const stale=render(save,{clubhouse:true,pilot:true,score:'0–0'});
+      expect(stale.indexOf('data-testid="wx-reward-train"')).toBeGreaterThan(stale.indexOf('data-testid="pilot-result-options"'));
+      expect(render(save,{clubhouse:true})).not.toContain('data-testid="result-visible-next-choice"');
+    }finally{vi.unstubAllGlobals();}
+  });
+  it('lets the actual first winner review the next admitted opponent before play without digging into Other options',()=>{
+    const save=first();
+    vi.stubGlobal('window',{location:{pathname:'/playtest',hostname:'localhost',search:'?visualPilot1=1'}});
+    try {
+      const html=render(save,{clubhouse:true,pilot:true,setupReview:true});
+      const review=html.indexOf('data-testid="wx-reward-review-next"');
+      expect(review).toBeGreaterThan(html.indexOf('data-testid="wx-reward-next"'));
+      expect(review).toBeLessThan(html.indexOf('data-testid="pilot-result-options"'));
+      expect(html.match(/data-testid="wx-reward-review-next"/g)).toHaveLength(1);
+      expect(html).not.toContain('wx-reward-train');
+      expect(html).toContain('Nora &amp; Sam');
+      expect(render(save,{clubhouse:true,pilot:true})).not.toContain('wx-reward-review-next');
+      const active=render(save,{clubhouse:true,pilot:true,setupReview:true,rankedEvent:{format:'cup',tier:'open',ordinal:1,active:true,open:noop}});
+      expect(active).not.toContain('wx-reward-train');
+
+    }finally{vi.unstubAllGlobals();}
+  });
+});
+
+describe.skipIf(!base)('premium authentic long career progress uses the current level interval',()=>{
+  it('shows actual earned XP relative to the current level, not near-full lifetime XP',()=>{
+    const save=authentic('critical-path/sporting-marathon-convergence-c46743e9/premium4-earned-journey-carrier.json',
+      '19a408610c426a258c79fabecbc058fbf3dee70bbb3212394bf4457ad1ab2690',7);
+    expect(save.rpg?.xp).toBe(1368);
+    const completion=rankedCupView(save.rankedCupV1,save.identity).last!;
+    const rankedEvent={format:'cup' as const,tier:'regional' as const,ordinal:completion.ordinal,
+      placement:completion.placement,active:false,open:noop};
+    vi.stubGlobal('window',{location:{pathname:'/playtest',hostname:'localhost',search:'?visualPilot1=1'}});
+    try {
+      const html=render(save,{clubhouse:true,pilot:true,cadence:true,noIntent:true,rankedEvent});
+      expect(html).toMatch(/aria-valuemax="35" aria-valuenow="24"/);
+      expect(html).toContain('24/35 XP');
+      expect(html).toContain('data-earned-segment="10"');
+      expect(html).not.toContain('1368/1379');
+      expect(html).toContain('result-visible-next-choice');
+      const active=render(save,{clubhouse:true,pilot:true,cadence:true,noIntent:true,rankedEvent:{...rankedEvent,active:true,nextRival:'Next eligible pair'}});
+      expect(active).not.toContain('wx-reward-train');
+      expect(active).not.toContain('result-visible-next-choice');
+
+      const ordinary=render(save,{clubhouse:true,cadence:true,noIntent:true,rankedEvent});
+      expect(ordinary).toContain('1368/1379');
+    }finally{vi.unstubAllGlobals();}
+  });
+  it('uses the next interval after a later regular level was reached',()=>{
+    const save=authentic('critical-path/sporting-marathon-convergence-c46743e9/premium4-partner-journey-carrier.json',
+      'b94fc6065d3840237402ecbe64143d2e199245e1da50e32e89dc9a51bdc5517f',7,true);
+    expect(save.rpg?.xp).toBe(1390);
+    const completion=rankedCupView(save.rankedCupV1,save.identity).last!;
+    const rankedEvent={format:'cup' as const,tier:'regional' as const,ordinal:completion.ordinal,
+      placement:completion.placement,active:false,open:noop};
+    vi.stubGlobal('window',{location:{pathname:'/playtest',hostname:'localhost',search:'?visualPilot1=1'}});
+    try {
+      const html=render(save,{clubhouse:true,pilot:true,cadence:true,noIntent:true,rankedEvent});
+      expect(html).toMatch(/aria-valuemax="37" aria-valuenow="11"/);
+      expect(html).toContain('11/37 XP');
+      expect(html).toContain('data-earned-segment="10"');
     }finally{vi.unstubAllGlobals();}
   });
 });

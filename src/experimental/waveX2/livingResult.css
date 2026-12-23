@@ -705,3 +705,16 @@
 .x2[data-ux-direction="clubhouse"] .living-result[data-club-result][data-premium-result-pilot] .living-result-actions[data-receipt-route]:has(> .living-result-pilot-options) > .club-result-road {
   grid-template-columns: minmax(0,1fr);
 }
+
+/* The secondary choice is deliberately outside Other options. The existing
+   primary route remains full width; long localized actions wrap safely. */
+.living-result[data-premium-result-pilot] .living-result-visible-next-choice {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.living-result[data-premium-result-pilot] .living-result-visible-next-choice > .x2-btn {
+  width: 100%;
+  min-height: 44px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

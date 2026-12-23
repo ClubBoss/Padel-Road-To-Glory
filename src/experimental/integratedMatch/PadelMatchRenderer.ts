@@ -1,4 +1,6 @@
 import { renderA633AimRegion } from './a633AimRegion';
+import type { SettledCourtMark } from '../livePractice/settledCourtMark';
+import { renderSettledCourtGlyph } from './settledCourtGlyph';
 import type { RehearsalAimRisk } from '../livePractice/simulation';
 import type { A633ReachVisual } from '../livePractice/a633Presentation';
 import { shuffleSprite } from './shuffleSprite';
@@ -88,6 +90,8 @@ export type MatchRenderFrame = Omit<IntegratedMatchFrame, 'source' | 'diagnostic
   readonly a633ContactRisk?: RehearsalAimRisk;
   /** Isolated A633: 0..1 collapse progress immediately after neutral aim cancellation. */
   readonly a633CancelProgress?: number;
+  /** Exact terminal surface in the isolated visual pilot, fixed during dead-ball closure. */
+  readonly settledCourtMark?: SettledCourtMark;
   /** A recent authoritative visible event. Never sourced from an aim/landing forecast. */
   readonly observedCourtMark?: {
     readonly kind: 'contact' | 'bounce' | 'glass' | 'net';
@@ -422,6 +426,14 @@ export class PadelMatchRenderer {
     }
     if (observed && observed.kind !== 'bounce') this.renderObservedCourtMark(ctx, observed, stage, framing, options.reducedMotion, Boolean(frame.continuousPresentation),
       ballGapLive || groundOnsetContrast || protectSurfaceRebound || protectOrdinaryContact ? ballOutline : undefined);
+
+    if (frame.isHoldingPoint && frame.settledCourtMark) {
+      const radius=ballRadiusPx(frame,stage,ballScreen)+ballRimWidth(frame,false);
+      const squash=options.reducedMotion?1:frame.ball.squash||1;
+      renderSettledCourtGlyph(ctx,frame.settledCourtMark,stage,framing,frame.ball.visible&&(frame.ball.opacity??1)>0.02
+        ? {x:ballScreen.x,y:ballScreen.y,rx:radius*(2-squash)+.5,ry:radius*squash+.5}
+        : undefined);
+    }
 
     // LAYER 8: Crisp Turf Nameplates + Optional Dev-Only Contact Overlay
     // Give the owner tag first claim to its foot anchor. A close partner

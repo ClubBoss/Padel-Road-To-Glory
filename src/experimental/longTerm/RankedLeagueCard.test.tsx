@@ -1,6 +1,8 @@
-import {expect,it} from 'vitest';
+import {expect,it,vi} from 'vitest';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {RankedLeagueCard,type RankedLeagueView,type RankedLeagueStanding,type RankedLeagueLeg} from './RankedLeagueCard';
+const pilot=vi.hoisted(()=>({on:false}));
+vi.mock('../premiumVisualPilot/flag',()=>({usePremiumVisualPilot:()=>pilot.on}));
 const noop=()=>{};
 const t=(en:string)=>en;
 const ru=(_:string,translated:string)=>translated;
@@ -45,4 +47,21 @@ it('distinguishes the two authenticated player results from the one simulated NP
 it('keeps NPC fixture explanation and suppresses redundant shared-footnote copy',()=>{
  const html=renderToStaticMarkup(<RankedLeagueCard {...props} view={base} sharedNote/>);
  expect(html).not.toContain('ranked-league-note');expect(html).toContain('third fixture is simulated');
+});
+
+it('provides a direct existing cup browse after a completed qualifying league but not an ongoing or ordinary event',()=>{
+ const view:RankedLeagueView={...base,completedEvents:1,seasonEvents:1,careerTable:table,seasonTable:table,
+   last:{ordinal:1,playerLegs:[leg(bruno.id,0,false),leg(santi.id,1,true)],
+     npc:{a:bruno,b:santi,gamesA:5,gamesB:3,winnerId:bruno.id,simulated:true},table}};
+ expect(renderToStaticMarkup(<RankedLeagueCard {...props} view={view} onReviewCups={noop}/>)).not.toContain('ranked-league-review-cups');
+ pilot.on=true;
+ try{
+  expect(renderToStaticMarkup(<RankedLeagueCard {...props} view={view} />)).not.toContain('ranked-league-review-cups');
+  expect(renderToStaticMarkup(<RankedLeagueCard {...props} view={view} onReviewCups={noop}/>)).toContain('Review qualified cups');
+  const active={...view,active:{ordinal:2,played:1,next:santi}};
+  const html=renderToStaticMarkup(<RankedLeagueCard {...props} view={active} onReviewCups={noop} activeLegs={[{rival:bruno.name,gamesFor:5,gamesAgainst:3,won:true}]}/>);
+  expect(html).not.toContain('ranked-league-review-cups');
+  expect(html.indexOf('5–3')).toBeLessThan(html.indexOf('ranked-league-play'));
+  expect(html).toContain('aria-label="Played sets"');
+ }finally{pilot.on=false}
 });

@@ -180,3 +180,18 @@
   min-block-size: 44px;
   align-content: center;
 }
+
+/* Preview the actual eligible field before the player's kit is reserved. */
+.ranked-cup-field { display:grid; gap:3px; padding:6px 0; min-width:0; }
+.ranked-cup-field > small { font-size:.69rem; opacity:.9; }
+.ranked-cup-field ul { padding:0; margin:0; list-style:none; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; }
+.ranked-cup-field li { display:grid; justify-items:center; align-content:start; gap:3px; min-width:0; text-align:center; }
+.ranked-cup-field li > strong { font-size:.68rem; line-height:1.15; overflow-wrap:anywhere; }
+.ranked-cup-field .ranked-league-portraits { width:52px; }
+.ranked-cup-field .ranked-league-portraits img { width:30px;height:38px; }
+.ranked-cup-field .ranked-league-portraits img + img { margin-left:-8px; }
+.ranked-cup-field .ranked-league-crest { display:grid; place-items:center; min-width:44px; min-height:38px; font-size:.95rem; }
+.ranked-cup-semi-earned { display:flex; align-items:center; flex-wrap:wrap; gap:3px 8px; color:#a9e5c4; font-size:.73rem; line-height:1.3; }
+.ranked-cup-semi-earned strong { overflow-wrap:anywhere; }
+.ranked-cup-field li > small { font-size:.62rem;line-height:1.15;overflow-wrap:anywhere; }
+.ranked-cup-field li[data-semi-rival] > small { color:#ffdc74; }
