@@ -5,7 +5,7 @@ import { clubBiomeForStage } from '../megaWave2/ClosedAlphaWorld';
 import { StoryLink } from '../livingCareerV05/LivingCareerExtras';
 import { titleChapter } from '../livingCareerV05/livingV05';
 import { X3PairArt } from '../waveX3/X3PairArt';
-import { ArrowRight, Check, Flag, Lock, Trophy } from 'lucide-react';
+import { ArrowRight, Check, ChevronRight, Flag, Lock, Trophy } from 'lucide-react';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import type { DeltaState } from '../w19/deltaEngine';
 import { livingDestination } from './livingCareerProgress';
@@ -185,12 +185,13 @@ export function LivingCareerHeader({
   );
 }
 
-export function LivingCareerLadder({ state, ru, t, chronicle = false, onOpenChapter, learnedTechnique, onReviewTechnique, clubMap = false, premiumCareer = false, recordsOnly = false, intent, disabled = false, onOpenMatchday, onResumeOrdinaryLive }: {
+export function LivingCareerLadder({ state, ru, t, chronicle = false, onOpenChapter, learnedTechnique, onReviewTechnique, clubMap = false, premiumCareer = false, recordsOnly = false, onInspectClub, intent, disabled = false, onOpenMatchday, onResumeOrdinaryLive }: {
   state: DeltaState; ru: boolean; t: T; chronicle?: boolean;
   onOpenChapter?: (chapter: number, opener: HTMLButtonElement) => void;
   clubMap?: boolean;
   recordsOnly?: boolean;
   premiumCareer?: boolean;
+  onInspectClub?: (index: number, keyboard: boolean) => void;
   learnedTechnique?: boolean;
   onReviewTechnique?: (keyboard: boolean) => void;
   intent?: NextMatch | null;
@@ -224,15 +225,27 @@ export function LivingCareerLadder({ state, ru, t, chronicle = false, onOpenChap
       const won = i < state.cleared, now = i === state.cleared;
       const backdrop = duetMatchdayBackdrop(i, true);
       const crest = DUET_CLUB_EMBLEMS[i];
-      return <li key={club.name} data-testid={`wx-stage-${i}`} data-stage-state={won ? 'won' : now ? 'now' : 'locked'}
-        aria-current={now ? 'step' : undefined} data-won={won || undefined}>
-        {backdrop && <CareerArtImg src={backdrop} className="mw2-club-map-backdrop" alt="" aria-hidden="true" loading="eager" decoding="async" fallback={null} />}
+      const reached = won || now;
+      const actionable = reached && onInspectClub;
+      const venue = venueName(club.name,ru);
+      const status = won ? t('Title won', 'Титул взят') : now ? t('Current', 'Текущий') :
+        t('Previous title needed', 'Нужен предыдущий титул');
+      const face = <>
         <span className="lc-road-icon" aria-hidden="true">
           {crest ? <CareerArtImg src={crest} alt="" width={40} height={40} fallback={<Flag size={18} />} /> : <Flag size={18} />}
         </span>
-        <span><strong>{venueName(club.name,ru)}</strong>
-          <small>{won ? t('Title won', 'Титул взят') : now ? t('Current', 'Текущий') : t('Ahead', 'Впереди')}</small>
+        <span><strong>{venue}{actionable && <ChevronRight size={14} className="pv-career-club-arrow" aria-hidden="true" />}</strong>
+          <small>{status}</small>
         </span>
+      </>;
+      return <li key={club.name} data-testid={`wx-stage-${i}`} data-stage-state={won ? 'won' : now ? 'now' : 'locked'}
+        aria-current={now ? 'step' : undefined} data-won={won || undefined}>
+        {backdrop && <CareerArtImg src={backdrop} className="mw2-club-map-backdrop" alt="" aria-hidden="true" loading="eager" decoding="async" fallback={null} />}
+        {actionable
+          ? <button type="button" className="pv-career-club-review" data-testid={`pv-career-club-${i}`}
+              aria-label={t(`${venue}: inspect club rivals, ${status}`, `${venue}: соперники клуба, ${status}`)}
+              onClick={event => onInspectClub(i, event.detail === 0)}>{face}</button>
+          : face}
       </li>;
     })}</ol>
   </section>;

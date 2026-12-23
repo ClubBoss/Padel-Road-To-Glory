@@ -57,7 +57,7 @@
 .x2[data-ux-direction="clubhouse"] [data-premium-career] .premium-career-road .lc-road-icon { inline-size: 52px; block-size: 52px; }
 .x2[data-ux-direction="clubhouse"] [data-premium-career] .premium-career-road .lc-road-icon img { inline-size: 46px; block-size: 46px; object-fit: contain; }
 .x2[data-ux-direction="clubhouse"] [data-premium-career] .premium-career-road [data-stage-state="now"] { box-shadow: inset 4px 0 #f4c461; }
-.x2[data-ux-direction="clubhouse"] [data-premium-career] .premium-career-road li > span > strong { font-size: clamp(1rem, 4.5vw, 1.25rem); overflow-wrap: anywhere; }
+.x2[data-ux-direction="clubhouse"] [data-premium-career] .premium-career-road li strong { font-size: clamp(1rem, 4.5vw, 1.25rem); overflow-wrap: anywhere; }
 .x2[data-ux-direction="clubhouse"] [data-premium-career] .premium-career-road li small { color: #e4efff; }
 [data-premium-career] .premium-career-history > summary { min-block-size: 44px; padding: 10px 12px; cursor: pointer; }
 [data-premium-career] .premium-career-history .lc-earlier-rivals > h3 { display: none; }
@@ -99,7 +99,7 @@
 }
 .x2[data-ux-direction="clubhouse"] [data-premium-career] .premium-career-road .lc-road-icon,
 .x2[data-ux-direction="clubhouse"] [data-premium-career] .premium-career-road .lc-road-icon img { inline-size: 36px; block-size: 36px; }
-.x2[data-ux-direction="clubhouse"] [data-premium-career] .premium-career-road li > span > strong {
+.x2[data-ux-direction="clubhouse"] [data-premium-career] .premium-career-road li strong {
   display: block;
   font-size: .88rem;
   line-height: 1.08;
@@ -121,3 +121,30 @@
 [data-premium-career] .premium-career-next-copy :is(small, strong, span) { display: block; line-height: 1.2; }
 [data-premium-career] .premium-career-next-copy :is(small, span) { color: #c9d9f2; font-size: .77rem; }
 [data-premium-career] .premium-career-next-copy strong { color: #f7f9ff; font-size: 1.08rem; }
+
+[data-premium-career] .pv-career-club-review {
+  display: grid;
+  grid-template-columns: 36px minmax(0,1fr);
+  align-items: center;
+  gap: 4px;
+  grid-column: 1 / -1;
+  min-block-size: 44px;
+  min-inline-size: 0;
+  text-align: start;
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+}
+[data-premium-career] .pv-career-club-review:focus-visible {
+  outline: 2px solid #ffdb62;
+  outline-offset: 1px;
+  border-radius: 3px;
+}
+[data-premium-career] .pv-career-club-arrow {
+  vertical-align: middle;
+  margin-inline-start: 1px;
+  color: #ffdb62;
+}

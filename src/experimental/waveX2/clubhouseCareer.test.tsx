@@ -250,3 +250,21 @@ it('promotes one illustrated four-club road without displacing Play or optional 
     }
   } finally { visualPilot.active = false; }
 });
+
+it('makes only reached clubs actionable on the premium road when the world book is available', () => {
+  visualPilot.active = true;
+  vi.stubGlobal('window', { location: { search: '?world7=1&experience=1&complete=1&grand=1&floors=1' } });
+  try {
+    for (const ru of [false, true]) {
+      const html = render(true, ru, {...fresh(), cleared: 1});
+      expect(html.match(/data-testid="pv-career-club-[01]"/g)).toHaveLength(2);
+      expect(html).not.toMatch(/data-testid="pv-career-club-[23]"/);
+      expect(html).toContain(ru ? 'Нужен предыдущий титул' : 'Previous title needed');
+      expect(html).toContain('data-testid="lw-book"');
+      const crown = render(true, ru, {...fresh(), cleared: 4});
+      expect(crown.match(/data-testid="pv-career-club-[0-3]"/g)).toHaveLength(4);
+    }
+    vi.stubGlobal('window', { location: { search: '?world7=0' } });
+    expect(render(true, false)).not.toContain('data-testid="pv-career-club-');
+  } finally { visualPilot.active = false; vi.unstubAllGlobals(); }
+});

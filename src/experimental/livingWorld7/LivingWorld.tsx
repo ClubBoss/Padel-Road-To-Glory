@@ -31,6 +31,10 @@ import './livingWorld.css';
 type OpenChapter = (chapter: number, opener: HTMLButtonElement) => void;
 const FOCUS_EVENT = 'lw-focus-pair';
 const openPairProfile = (name: string) => window.dispatchEvent(new CustomEvent(FOCUS_EVENT, { detail: name }));
+/** Same disclosed book as pair history. This only reviews reached clubs; no selection or preparation changes. */
+export const openClubRivals = (clubIndex: number, keyboard: boolean) =>
+  window.dispatchEvent(new CustomEvent(FOCUS_EVENT, { detail: { clubIndex, keyboard } }));
+
 export const ruCount = (n: number, one: string, few: string, many: string) => {
   const d = n % 10, h = n % 100;
   return `${n} ${d === 1 && h !== 11 ? one : d >= 2 && d <= 4 && (h < 12 || h > 14) ? few : many}`;
@@ -323,7 +327,14 @@ export function WorldBook({ state, ru, t, onOpenChapter, onPreparePair, nextInte
   }
   useEffect(() => {
     const onFocus = (event: Event) => {
-      const name = (event as CustomEvent<string>).detail;
+      const request = (event as CustomEvent<unknown>).detail;
+      if (request && typeof request === 'object' && 'clubIndex' in request) {
+        const club = clubs.find(c => c.index === request.clubIndex && c.status !== 'locked');
+        if (club) jumpToClub(club.index, 'keyboard' in request && request.keyboard === true, true);
+        return;
+      }
+      if (typeof request !== 'string') return;
+      const name = request;
       const club = clubs.find(c => c.pairs.some(p => p.name === name));
       if (!club) return;
       setOpenClub(club.index);

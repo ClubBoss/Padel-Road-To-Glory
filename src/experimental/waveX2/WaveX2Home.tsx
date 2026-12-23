@@ -35,7 +35,7 @@ import { HOME_MS } from '../v10c/development';
 import { angleAccess, availableSp, effortRank, netRushAccess, nextTierRank, permanentRank, techniqueAxis, techniqueTier, remainingSp, type RpgState, type TechniqueId } from '../../lib/legacies/progression';
 import { SavedAthleteCadence } from './AthletePlayingProfile';
 import type { DrillReceipt } from './drillProgress';
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties, MouseEvent, ReactNode } from 'react';
 import { formatCashCents } from '../../core/economy/ledger';
 import { axisCost, DELTA_ARENA_EVENTS, DELTA_AXES, deltaFrontier, housingCost, type DeltaState } from '../w19/deltaEngine';
 import { WaveXAthleteHero } from '../waveX/WaveXAthleteHero';
@@ -342,6 +342,22 @@ export function WaveX2Home({
 
         </div>
   );
+  const nextHome = visualPilot && evolution && incremental && evolution.tier + 1 < incremental.tiers
+    ? homeEvolution(evolution.tier + 1, incremental.tiers, ru) : undefined;
+  const canReviewMove = !draftOpen && !activeTour && !activeCompetition;
+  // Navigation only: the existing incremental panel remains the authority for
+  // prerequisites, funding, move confirmation and the actual transaction.
+  const reviewMove = (event: MouseEvent<HTMLButtonElement>) => {
+    const row = event.currentTarget.closest('.x2-home')?.querySelector<HTMLElement>('[data-testid="inc2-move-row"]');
+    if (!row) return;
+    for (let parent = row.parentElement; parent; parent = parent.parentElement) {
+      if (parent instanceof HTMLDetailsElement) parent.open = true;
+    }
+    row.scrollIntoView({ block: 'center' });
+    const target = row.querySelector<HTMLElement>('button:not(:disabled)') ?? row;
+    if (target === row) row.tabIndex = -1;
+    target.focus({ preventScroll: true });
+  };
   const plaque = (
     <div className="x2-room-plaque">
           <div>
@@ -362,6 +378,12 @@ export function WaveX2Home({
               {[0, 1, 2, 3].map(i => <span key={i} className={i <= tier ? 'is-on' : ''} />)}
             </div>}
           </div>
+          {nextHome && canReviewMove && <button type="button" className="pv-home-next-home"
+            data-testid="pv-home-next-home" disabled={disabled || busyPlay} onClick={reviewMove}
+            aria-label={t(`Review move requirements: ${nextHome.name}`, `Условия переезда: ${nextHome.name}`)}>
+            <span><small>{t('Next home', 'Следующий дом')}</small><strong>{nextHome.name}</strong></span>
+            <ArrowUpRight size={15} aria-hidden="true" />
+          </button>}
           {cost > 0 && !incremental && (
             <button
               type="button"
@@ -548,18 +570,8 @@ export function WaveX2Home({
               </span>
               <span><strong>{home.name}</strong><small>{home.tier === evolution.tier ? t('Current home', 'Текущий дом')
                 : home.tier < evolution.tier ? t('Previous home', 'Прежний дом') : t('On the housing path', 'На пути к переезду')}</small>
-              {home.tier === evolution.tier + 1 && !draftOpen && !activeTour && !activeCompetition && <button type="button" className="x2-btn is-quiet"
-                data-testid="pv-home-review-move" disabled={disabled || busyPlay} onClick={event => {
-                  const row = event.currentTarget.closest('.x2-home')?.querySelector<HTMLElement>('[data-testid="inc2-move-row"]');
-                  if (!row) return;
-                  for (let parent = row.parentElement; parent; parent = parent.parentElement) {
-                    if (parent instanceof HTMLDetailsElement) parent.open = true;
-                  }
-                  row.scrollIntoView({ block: 'center' });
-                  const target = row.querySelector<HTMLElement>('button:not(:disabled)') ?? row;
-                  if (target === row) row.tabIndex = -1;
-                  target.focus({ preventScroll: true });
-                }}>{t('Review move requirements', 'Условия переезда')}</button>}
+              {home.tier === evolution.tier + 1 && canReviewMove && <button type="button" className="x2-btn is-quiet"
+                data-testid="pv-home-review-move" disabled={disabled || busyPlay} onClick={reviewMove}>{t('Review move requirements', 'Условия переезда')}</button>}
             </span>
             </li>
           ] : [])}

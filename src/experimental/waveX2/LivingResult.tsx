@@ -52,6 +52,7 @@ import { resultPpGain, setOutcome } from './economyCopy';
 import { arenaObjectiveReceipt, arenaResultContinuation } from './arenaObjectivePresentation';
 import { arenaResultRecognition, firstDefeatNote } from './livingResultNote';
 import type { ResultTrainerInvestment } from './resultTrainerInvestment';
+import { compareToEquipped } from './gearCompare';
 import { receiptAction } from './resultReceipt';
 import { needsSharedReceiptScroll } from './receiptAccess';
 import { ARENA_NAMES, AXIS, earnedCaseForLastSet, firstWinCaseGoal, matchIntent, venueName, type NextMatch, type T } from './waveX2Model';
@@ -1169,7 +1170,9 @@ export function LivingResult({
                     {t('Compare upgraded gear','Сравнить улучшенный предмет')}
                   </button>;
                 }
-                const action = receiptAction(draw.duplicate, comparison.verdict);
+                const ordinaryVerdict = premiumVisualResult && state.archive?.equipmentMastery === 1
+                  ? compareToEquipped(state.archive.equipped, draw.id, state.archive).verdict : undefined;
+                const action = receiptAction(draw.duplicate, comparison.verdict, ordinaryVerdict);
                 if (action === 'none' || action === 'worn') return null;
                 // An owned trade-off/alternative should open a comparison, not
                 // a generic slot detour. The existing route returns to Matchday

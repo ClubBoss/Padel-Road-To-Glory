@@ -32,6 +32,15 @@ describe('beta receipt actions', () => {
     expect(receiptAction(false, compareToEquipped({ shoes: '1:shoes:common' }, '1:shoes:epic').verdict)).toBe('equip');
     expect(receiptAction(true, 'starter')).toBe('none');
   });
+  it('requires agreement between base and ordinary Live verdict before suggesting immediate fitting',()=>{
+    expect(receiptAction(false,'upgrade','mixed')).toBe('inspect');
+    expect(receiptAction(false,'upgrade','weaker')).toBe('inspect');
+    expect(receiptAction(false,'mixed','upgrade')).toBe('inspect');
+    expect(receiptAction(false,'upgrade','upgrade')).toBe('equip');
+    expect(receiptAction(false,'starter','starter')).toBe('equip');
+    expect(receiptAction(false,'equipped','equipped')).toBe('worn');
+    expect(receiptAction(true,'starter','starter')).toBe('none');
+  });
   it('equips each expressly chosen gain; rechecks the slot and rejects obsolete taps', () => {
     const s = fixture();
     const oldShorts = equipFromReceipt(s, '1:shorts:rare');

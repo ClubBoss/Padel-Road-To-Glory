@@ -615,6 +615,9 @@ export function WaveX2Athlete({
         style={{ display: 'flex', flexDirection: 'column', gap: panelSpacing }}>
       {!premiumWardrobe && trainingIdentity}
       {!premiumWardrobe && athleteMatchCard}
+      {/* The same allocation authority and confirmation as Training, without a tab detour. */}
+      {premiumWardrobe && tab === 'talents' && talentWorkbench &&
+        playingRpg?.techniqueProfileV1 === 'ordinary-techniques-v1' && progressionPanel}
       {tab === 'talents' && talentWorkbench ? talentWorkbench : (experience && kit) || (premiumAthlete && pairing) ? null : beta && archive && !training ? <AthleteRibbon state={state} t={t} ru={ru}/> :
       <div className={training && earthTraining ? "x2-stats max-rpg-axes" : "x2-stats"} data-testid="wx-stat-ribbon">
         {DELTA_AXES.map(a => {

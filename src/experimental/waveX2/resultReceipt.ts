@@ -5,10 +5,12 @@ import { earnedCaseForLastSet } from './waveX2Model';
 
 type Draw = ArchiveCase['draws'][number];
 
-export function receiptAction(duplicate: boolean, verdict: GearVerdict) {
+export function receiptAction(duplicate: boolean, verdict: GearVerdict, ordinaryVerdict?: GearVerdict) {
   if (duplicate) return 'none';
   if (verdict === 'equipped') return 'worn';
-  return verdict === 'upgrade' || verdict === 'starter' ? 'equip' : 'inspect';
+  const baseGain = verdict === 'upgrade' || verdict === 'starter';
+  const ordinaryGain = ordinaryVerdict === undefined || ordinaryVerdict === 'upgrade' || ordinaryVerdict === 'starter';
+  return baseGain && ordinaryGain ? 'equip' : 'inspect';
 }
 
 /** Capture the receipt and displayed comparison, not a future snapshot's revision. */

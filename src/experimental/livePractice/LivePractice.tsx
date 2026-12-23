@@ -461,7 +461,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     !disposable?.checkpoint && !disposable?.loaded.setup.clubRevisitV1 &&
     !disposable?.loaded.setup.rankedEventV1 && !disposable?.loaded.setup.rankedCupEventV1);
   const activeVenue = courtVenue ?? titleFinalVenue;
-  const rankedCourt=rankedCourtPresentation(Boolean(premiumSport4Enabled(params())&&clubhouseHud&&continuousPresentation&&!disposable?.kind&&disposable?.onAttempt&&!changeoverPilot&&disposable?.onFinish&&disposable.loaded.source==='career'),disposable?.loaded.setup);
+  const rankedCourt=rankedCourtPresentation(Boolean(premiumSport4Enabled(params())&&clubhouseHud&&continuousPresentation&&!disposable?.kind&&disposable?.onAttempt&&!changeoverPilot&&disposable?.onFinish&&disposable.loaded.source==='career'),disposable?.loaded.setup,
+    premiumVisualPilotEnabled(2,location.pathname,location.hostname,location.search)&&params().getAll('collectionMastery1').length===1&&params().get('collectionMastery1')==='2');
   // Rendering and readout only. Do not broaden ordinary input, assist, pause or settlement gates.
   const renderedVenue=rankedCourt?.venue??activeVenue;
   const presentationCourt=Boolean(courtVenue||rankedCourt?.generated);

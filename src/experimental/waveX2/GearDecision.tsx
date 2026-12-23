@@ -1,3 +1,4 @@
+import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
 import { masteryDuplicateOutcome, MASTERY_ROMAN } from '../bplus/equipmentMastery';
 import type { ReactNode } from 'react';
 import { formatCashCents } from '../../core/economy/ledger';
@@ -32,6 +33,7 @@ export function ReceiptDraws({ receipt, equipped, archive, ru, t, compact = fals
   resultCash?: 'included' | 'separate';
   action?: (draw: ArchiveCase['draws'][number], c: GearComparison) => ReactNode;
 }) {
+  const ordinary = usePremiumVisualPilot() && archive?.equipmentMastery === 1;
   const signed = resultCash ? (n: number) => formatResultGear(n, ru) : undefined;
   return (
     <>
@@ -44,7 +46,10 @@ export function ReceiptDraws({ receipt, equipped, archive, ru, t, compact = fals
             `Теперь уровень ${level}: +${event.rate}% к бонусам надетого предмета в обычном Live.`)
           : event ? t(`Merge progress ${event.copies}/${event.next} toward Level ${MASTERY_ROMAN.at(event.level)}; current bonus unchanged.`,
             `Прогресс улучшения ${event.copies}/${event.next} до уровня ${MASTERY_ROMAN.at(event.level)}; бонус пока не изменился.`) : undefined;
-        const c = d.duplicate ? undefined : compareToEquipped(equipped, d.id);
+        // The visual pilot shows the same whole-kit sporting comparison as Gear.
+        // The receipt callback still receives the base comparison used by its authority.
+        const base = d.duplicate ? undefined : compareToEquipped(equipped, d.id);
+        const c = base && ordinary ? compareToEquipped(equipped, d.id, archive) : base;
         return (
           <div key={`${i}:${d.id}`} className={`x2-unlock x2-r-${m.grade}${compact ? ' is-compact' : ''}`}
             data-testid={compact ? 'wx-case-draw' : 'wx-reward-item'} data-model={d.id} data-duplicate={d.duplicate ? 'yes' : 'no'} data-verdict={c?.verdict}>
@@ -57,6 +62,9 @@ export function ReceiptDraws({ receipt, equipped, archive, ru, t, compact = fals
               <strong style={{ display: 'block', fontSize: 15 }}>{archiveModelName(t, d.id, true)}</strong>
               <CollectionItemIdentity id={d.id} t={t} />
               {!plain && !kitSource({ slot: m.slot, id: d.id }) && <span className="x2-small">{t('Slot icon', 'Значок слота')} </span>}
+              {c && ordinary && <span className="x2-small" data-testid="pv-receipt-ordinary-scope">
+                {t('Ordinary Live · Merge & outfit', 'Обычный Live · улучшения и комплект')}
+              </span>}
               {c ? (action && c.verdict === 'equipped'
                 ? <span role="status" data-testid="px-equipped"><GearDeltaLine plain={plain} c={c} ru={ru} t={t} signed={signed} /></span>
                 : <GearDeltaLine plain={plain} c={c} ru={ru} t={t} signed={signed} />) : (
@@ -65,7 +73,7 @@ export function ReceiptDraws({ receipt, equipped, archive, ru, t, compact = fals
                 </span>
               )}
             </div>
-            {c && action?.(d, c)}
+            {base && action?.(d, base)}
             {event?.kind==='promoted' && !c && action?.(d,compareToEquipped(equipped,d.id))}
           </div>
         );

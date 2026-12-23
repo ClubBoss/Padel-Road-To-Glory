@@ -3,12 +3,13 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { CollectionMasteryProvider, earnedRecord } from '../collectionMastery/context';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { initializeFunctionalWorld } from '../v10d/career';
+import { freshRpg } from '../../lib/legacies/progression';
 import { WaveX2Athlete } from './WaveX2Athlete';
 
 const fresh = initializeFunctionalWorld(createArchiveCareer(1000,'sport-stable'));
 const noop=()=>{};
 const curve={requirement:()=>40,bonus:()=>0};
-const render=(tab:'training'|'partner',change:Partial<Parameters<typeof WaveX2Athlete>[0]>={}, variant: 1 | 2 = 2)=> {
+const render=(tab:'training'|'partner'|'talents',change:Partial<Parameters<typeof WaveX2Athlete>[0]>={}, variant: 1 | 2 = 2)=> {
   vi.stubGlobal('window',{location:{pathname:'/playtest',hostname:'127.0.0.1',search:'?visualPilot1=1'}});
   return renderToStaticMarkup(<CollectionMasteryProvider value={{variant,record:earnedRecord('fixture',undefined)}}><WaveX2Athlete
     state={fresh} playtest premiumAthlete clubhouse convergence truthUi curve={curve} tab={tab}
@@ -48,4 +49,17 @@ it('keeps current pair first; after Crown eligibility compact previews show actu
   expect(later).toMatch(/data-testid="pv-partner-tradeoff-agility"[^>]*>[^<]*</);
   expect(later).toContain('After stage 2');
   expect(render('partner',{},1)).not.toContain(gate);
+});
+
+
+it('offers the actual permanent-attribute disclosure directly from Talents in the premium profile only',()=>{
+  const progressionPanel=<details><summary data-testid="wx-athlete-progression">Attributes</summary><button>Review permanent point</button></details>;
+  const talentWorkbench=<div data-testid="actual-talent-workbench"/>;
+  const playingRpg={...freshRpg(), techniqueProfileV1:'ordinary-techniques-v1' as const};
+  const options={progressionPanel,talentWorkbench,playingRpg};
+  const premium=render('talents',options);
+  expect(premium.match(/data-testid="wx-athlete-progression"/g)).toHaveLength(1);
+  expect(premium.indexOf('data-testid="wx-athlete-progression"')).toBeLessThan(premium.indexOf('data-testid="actual-talent-workbench"'));
+  expect(render('talents',options,1)).not.toContain('data-testid="wx-athlete-progression"');
+  expect(render('training',options).match(/data-testid="wx-athlete-progression"/g)).toHaveLength(1);
 });

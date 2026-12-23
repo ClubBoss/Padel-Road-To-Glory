@@ -84,3 +84,15 @@ it('makes an eligible earned case an immediate optional action, without opening 
     expect(renderReady(ru,false,false)).not.toContain('home-case-ready');
   }
 });
+
+it('offers the actual next home from the room itself, without a second journey through the ladder', () => {
+  for (const ru of [false,true]) for (let i=0; i<7; i++) {
+    const html = render(i,ru);
+    const room = html.slice(html.indexOf('data-testid="wx-living-room"'), html.indexOf('data-testid="wx-next-ticket"'));
+    expect(room).toContain('data-testid="pv-home-next-home"');
+    expect(room).toContain(HOME_NAMES[ru?'ru':'en'][i+1]);
+    expect(room).not.toContain('data-testid="pv-home-review-move"');
+  }
+  expect(render(7,false)).not.toContain('data-testid="pv-home-next-home"');
+  expect(render(0,false,true)).not.toContain('data-testid="pv-home-next-home"');
+});

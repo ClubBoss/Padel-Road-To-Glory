@@ -7,7 +7,7 @@ export interface CourtVenueSpec {
   readonly champion?: boolean;
   readonly arenaEvent?: VenueArenaEvent;
   /** Visual-only lighting variant of the actual final-club venue. */
-  readonly rankedStage?:'national'|'world';
+  readonly rankedStage?:'league'|'open'|'regional'|'national'|'world';
 }
 
 export interface VenueAtmospherePalette {
@@ -29,6 +29,7 @@ export interface VenueAtmospherePalette {
   readonly glazeTop: string;
   readonly glazeBottom: string;
   readonly glazeLine: string;
+  readonly eventPennant?: Readonly<{cloth:string;trim:string}>;
 }
 
 const VENUE_PALETTES: readonly VenueAtmospherePalette[] = [
@@ -133,6 +134,11 @@ export function resolveVenueAtmosphere(venue?: CourtVenueSpec): VenueAtmosphereP
     lampOuter:'67, 142, 176',perimeterWash:'rgba(31, 93, 120, 0.15)',netPostAccent:'rgba(156, 230, 237, 0.90)',glazeLine:'rgba(201, 241, 245, 0.34)'};
   if(index===3&&venue?.rankedStage==='world')return {...base,backdropFill:'#141324',lampInner:'255, 238, 174',lampMid:'225, 193, 155',
     perimeterWash:'rgba(88, 62, 119, 0.17)',netPostAccent:'rgba(255, 220, 126, 0.94)',glazeLine:'rgba(255, 231, 170, 0.34)'};
+  // The host remains the actual club. Local event distinction is ceremonial
+  // trim only, never a different sporting court or a fake arena.
+  if(venue?.rankedStage==='league')return {...base,netPostAccent:'rgba(153, 193, 241, 0.9)',eventPennant:{cloth:'#243f73',trim:'#9cc4ef'}};
+  if(venue?.rankedStage==='open')return {...base,netPostAccent:'rgba(124, 226, 207, 0.9)',eventPennant:{cloth:'#215853',trim:'#92ddc7'}};
+  if(venue?.rankedStage==='regional')return {...base,lampInner:'255, 232, 178',netPostAccent:'rgba(246, 218, 134, 0.94)',eventPennant:{cloth:'#513776',trim:'#f1cc77'},spotlightBeams:true};
   if (!venue?.champion && !venue?.arenaEvent) return base;
   return {
     ...base,

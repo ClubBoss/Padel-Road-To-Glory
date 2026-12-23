@@ -12,7 +12,7 @@ export type RankedCourtPresentation=Readonly<{
 }>;
 /** Display only, from the frozen real court setup. Neither admission nor input
  * behavior is broadened here. Same physical venue, distinct competition lights. */
-export function rankedCourtPresentation(enabled:boolean,setup:SportingSetup|undefined):RankedCourtPresentation|undefined {
+export function rankedCourtPresentation(enabled:boolean,setup:SportingSetup|undefined,localCeremony=false):RankedCourtPresentation|undefined {
  if(!enabled||!setup||setup.unifiedAlphaV1!==1||setup.champion||setup.bo3Leg)return;
  const cup=setup.rankedCupEventV1,mini=setup.rankedEventV1;
  if(Boolean(cup)===Boolean(mini))return;
@@ -22,10 +22,10 @@ export function rankedCourtPresentation(enabled:boolean,setup:SportingSetup|unde
   const generated=tier==='national'||tier==='world';
   if(generated?!admittedWorldCourtPair(setup):!admittedClubOrdinaryPair(setup))return;
   return {tier,ordinal:cup.ordinal,leg:cup.leg,final:cup.leg===1,generated,
-    venue:{frontierIndex:setup.clubRevisitV1?.club??setup.frontierIndex,...(generated?{rankedStage:tier}:{})}};
+    venue:{frontierIndex:setup.clubRevisitV1?.club??setup.frontierIndex,...(generated||localCeremony?{rankedStage:tier}:{})}};
  }
  if(!mini||!validRankedMatchShape(setup)||!admittedClubOrdinaryPair(setup))return;
- return {tier:'league',ordinal:mini.ordinal,leg:mini.leg,final:false,generated:false,venue:{frontierIndex:setup.frontierIndex}};
+ return {tier:'league',ordinal:mini.ordinal,leg:mini.leg,final:false,generated:false,venue:{frontierIndex:setup.frontierIndex,...(localCeremony?{rankedStage:'league' as const}:{})}};
 }
 
 export function rankedCourtLabel(court:RankedCourtPresentation,t:T){

@@ -317,6 +317,9 @@ export class PadelMatchRenderer {
         renderVisualWorldCourtSurround(ctx, stage, framing, venue.frontierIndex, options);
       }
 
+      if (venuePalette?.eventPennant) {
+        this.renderLocalEventPennants(ctx,stage,framing,venuePalette.eventPennant);
+      }
       if (frame.visualMode === 'premium-v1') {
         this.renderPremiumCourtAtmosphere(ctx, stage, framing, options, venue);
       } else if (!options.reducedMotion) {
@@ -1978,6 +1981,26 @@ export class PadelMatchRenderer {
     // Warm terracotta wall coping right above the far glass
     ctx.fillStyle = '#86402a';
     ctx.fillRect(stage.x, horizonY - 2, stage.width, 3);
+    ctx.restore();
+  }
+
+  /** Static club-wall pennants stay beyond the far glass silhouette.
+   * They identify the actual ranked event without changing the venue or play. */
+  private renderLocalEventPennants(ctx:CanvasRenderingContext2D,stage:StageRect,framing:CourtFramingMode,palette:{cloth:string;trim:string}):void {
+    const left=projectCourtToStage(-COURT_WORLD.HALF_W,4,-COURT_WORLD.HALF_L,stage,framing);
+    const right=projectCourtToStage(COURT_WORLD.HALF_W,4,-COURT_WORLD.HALF_L,stage,framing);
+    const gutter=Math.min(left.x-stage.x,stage.x+stage.width-right.x);
+    const w=Math.min(23,Math.floor(gutter-12));
+    if(w<8)return;
+    const h=Math.min(48,stage.height*.10);
+    const top=Math.max(stage.y+6,Math.min(left.y,right.y)+5);
+    ctx.save();
+    for(const x of [left.x-w-6,right.x+6]){
+      ctx.fillStyle='#121820';ctx.fillRect(x-2,top-3,w+4,3);
+      ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x+w,top);ctx.lineTo(x+w,top+h-9);ctx.lineTo(x+w/2,top+h);ctx.lineTo(x,top+h-9);ctx.closePath();
+      ctx.fillStyle=palette.cloth;ctx.fill();ctx.strokeStyle=palette.trim;ctx.lineWidth=1.5;ctx.stroke();
+      ctx.fillStyle=palette.trim;ctx.fillRect(x+w*.22,top+7,w*.56,2);ctx.fillRect(x+w*.38,top+13,w*.24,h*.32);
+    }
     ctx.restore();
   }
 
