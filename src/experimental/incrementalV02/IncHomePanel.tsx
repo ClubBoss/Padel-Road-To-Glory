@@ -1,3 +1,4 @@
+import { useCollectionMastery } from '../collectionMastery/context';
 import { PrimeOrDone } from '../longTerm/PrimeCadence';
 import { originalPassiveIncome } from '../economyPilot/profileMarker';
 import { evenHomeFunding } from './homeFunding';
@@ -349,6 +350,8 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
   movePreparation?: { rival: string; phase: 'hold' | 'moved'; open: (keyboard: boolean) => void; relocate: () => void };
   reviewTrainerDrill?: { axis: PrimaryAxisId; open: (keyboard: boolean) => void }; clubhouse?: boolean; earthActive?: boolean; earthCapped?: boolean; prop: IncrementalProp; state: DeltaState; ru: boolean; t: T; disabled: boolean }) {
   const { inc, cashCents, act } = prop;
+  const collectionMastery = useCollectionMastery();
+  const compactGym = clubhouse && collectionMastery?.variant === 2;
   const repeatAxis = clubhouse && fundedRepeat && !disabled && !earthActive ? fundedHomeRepeatAxis(inc, state) : undefined;
   const collectedChoice = clubhouse && lifestyleB && !earthActive && !disabled && typeof location !== 'undefined' &&
     crownMasteryEnabled(location.pathname,location.hostname,new URLSearchParams(location.search));
@@ -520,6 +523,44 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
         </small>)}
     </div>
   </section>;
+  // Keep actual development, collections, trainer quotes and moves in the
+  // primary view. Detailed sponsorship and content choices are optional.
+  const gymDisclosure = (id: string, label: string, status: string | null, content: ReactNode) =>
+    <details className="clubhouse-home-upgrades" data-testid={id}>
+      <summary>
+        <span>{label}</span>
+        {status && <small className="clubhouse-home-summary-cue x2-num">{status}</small>}
+        <ChevronDown size={16} aria-hidden="true" />
+      </summary>
+      {content}
+    </details>;
+  const computerClipChoice = clipDecision && <section data-testid="inc2-computer-clip-choice" aria-label={t('Computer and clips', 'Компьютер и ролики')}>
+
+        <div className="inc2-row">
+          <button type="button" className="x2-btn is-small" data-testid="inc2-clip"
+            onClick={() => act({op:'content'})}>
+            <Video size={14} aria-hidden="true" /> {afterComputer
+              ? t(`Record with upgraded Computer · ${clipSeconds}s · +${computerFans} fans`,
+                `Снять на улучшенном компьютере · ${clipSeconds} с · +${computerFans} фанатов`)
+              : t(`Record · ${clipSeconds}s · +${computerFans} fans`, `Снять · ${clipSeconds} с · +${computerFans} фанатов`)}
+            {compareComputer && <small>{t(`Keep ${formatCashCents(cashCents)}`, `Останется ${formatCashCents(cashCents)}`)}</small>}
+          </button>
+          {compareComputer && <button type="button" className="x2-btn is-small is-quiet" data-testid="inc2-buy-computer"
+            aria-describedby="inc2-inline-computer-consequence" onClick={event => {
+              const keyboard = event.detail === 0;
+              void Promise.resolve(act({ op:'buy', track:'computer', count:1 })).then(saved => {
+                if (saved && keyboard) requestAnimationFrame(() => {
+                  document.querySelector<HTMLButtonElement>('[data-testid="inc2-computer-clip-choice"] [data-testid="inc2-clip"]')?.focus();
+                });
+              }, () => { /* The shared career action owns failure reporting. */ });
+            }}>
+            {t(`Buy Computer Lv ${computerOne.afterLevel} · ${formatCashCents(computerOne.cost)}`,
+              `Купить компьютер ур. ${computerOne.afterLevel} · ${formatCashCents(computerOne.cost)}`)}
+            <small id="inc2-inline-computer-consequence">{t(`+${fundedFans} fans per clip · ${formatCashCents(cashCents - computerOne.cost)} left`,
+              `+${fundedFans} фанатов за ролик · останется ${formatCashCents(cashCents - computerOne.cost)}`)}</small>
+          </button>}
+        </div>
+      </section>;
   return (
     <section className="inc2" data-testid="inc2-panel" aria-label={t('Home gym', 'Домашний зал')}>
       <header className="inc2-head">
@@ -558,7 +599,7 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
       {clubhouse ? athleteLevel(false) : figures}
       {gain && (gymScene ? <GymActivityReceipt inc={inc} state={state} t={t} summary={gain}
         homeName={names[inc.tier] ?? names[0]} earthCapped={earthCapped} /> : <p className="inc2-gain" key={JSON.stringify(inc.last)} role="status" data-testid="inc2-gain">{gain}</p>)}
-      {reputationPanel}
+      {!compactGym && reputationPanel}
 
       {repeatAxis && fundedRepeat && <FundedHomeRepeat key={`${state.athlete.createdAtMs}/${state.matchSeq}/${repeatAxis}/${fundedRepeat.rival}`}
         axis={repeatAxis} target={fundedRepeat} t={t} />}
@@ -570,32 +611,7 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
       {lifestyleB && clubhouse && drillPlan && !earthActive && <TwoDrillPlan
         key={drillPlan.namespace + drillPlan.key} target={drillPlan} state={state} disabled={disabled} t={t} />}
 
-      {clipDecision && <section data-testid="inc2-computer-clip-choice" aria-label={t('Computer and clips', 'Компьютер и ролики')}>
-        <div className="inc2-row">
-          <button type="button" className="x2-btn is-small" data-testid="inc2-clip"
-            onClick={() => act({op:'content'})}>
-            <Video size={14} aria-hidden="true" /> {afterComputer
-              ? t(`Record with upgraded Computer · ${clipSeconds}s · +${computerFans} fans`,
-                `Снять на улучшенном компьютере · ${clipSeconds} с · +${computerFans} фанатов`)
-              : t(`Record · ${clipSeconds}s · +${computerFans} fans`, `Снять · ${clipSeconds} с · +${computerFans} фанатов`)}
-            {compareComputer && <small>{t(`Keep ${formatCashCents(cashCents)}`, `Останется ${formatCashCents(cashCents)}`)}</small>}
-          </button>
-          {compareComputer && <button type="button" className="x2-btn is-small is-quiet" data-testid="inc2-buy-computer"
-            aria-describedby="inc2-inline-computer-consequence" onClick={event => {
-              const keyboard = event.detail === 0;
-              void Promise.resolve(act({ op:'buy', track:'computer', count:1 })).then(saved => {
-                if (saved && keyboard) requestAnimationFrame(() => {
-                  document.querySelector<HTMLButtonElement>('[data-testid="inc2-computer-clip-choice"] [data-testid="inc2-clip"]')?.focus();
-                });
-              }, () => { /* The shared career action owns failure reporting. */ });
-            }}>
-            {t(`Buy Computer Lv ${computerOne.afterLevel} · ${formatCashCents(computerOne.cost)}`,
-              `Купить компьютер ур. ${computerOne.afterLevel} · ${formatCashCents(computerOne.cost)}`)}
-            <small id="inc2-inline-computer-consequence">{t(`+${fundedFans} fans per clip · ${formatCashCents(cashCents - computerOne.cost)} left`,
-              `+${fundedFans} фанатов за ролик · останется ${formatCashCents(cashCents - computerOne.cost)}`)}</small>
-          </button>}
-        </div>
-      </section>}
+      {(!compactGym || !compareComputer || afterComputer) && computerClipChoice}
 
       {fundingUpFront && <EvenFundingOffer inc={inc} cashCents={cashCents} act={act} disabled={disabled} t={t} compact={compact} />}
       {trainerChoices(<ul className="inc2-tracks">
@@ -789,6 +805,10 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
             : t(`New home · return to ${movePreparation.rival} setup`, `Новый дом · к матчу: ${movePreparation.rival}`)}
         </button>}
       </div>
+      {compactGym && compareComputer && !afterComputer &&
+        gymDisclosure('inc2-optional-computer', t('Computer and clips', 'Компьютер и ролики'), t(`+${computerFans} fans / clip`, `+${computerFans} фанатов / ролик`), computerClipChoice)}
+      {compactGym && reputationPanel &&
+        gymDisclosure('inc2-reputation-disclosure', t('Club reputation', 'Репутация клуба'), figuresStatus, reputationPanel)}
       <p className="inc2-foot">{t('Effort shown per 60s session. Clips pause during training and matches.', 'Усилия указаны за 60 с. Во время тренировок и матчей запись на паузе.')}</p>
       {clubhouse && !reputation && <details className="clubhouse-home-upgrades clubhouse-home-figures" data-testid="clubhouse-home-figures">
         <summary>

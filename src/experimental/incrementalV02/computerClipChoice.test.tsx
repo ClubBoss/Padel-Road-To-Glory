@@ -1,3 +1,4 @@
+import { CollectionMasteryProvider, type CollectionMasteryView } from '../collectionMastery/context';
 import { expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { wrapCandidate } from '../liveSettlement/candidateSave';
@@ -18,10 +19,11 @@ const afterSport = () => {
   return { ...h, delta: { ...h.delta, matchSeq: 1 } };
 };
 
-function panel(host: IncSave, extra: Partial<Parameters<typeof IncHomePanel>[0]> = {}) {
+function panel(host: IncSave, extra: Partial<Parameters<typeof IncHomePanel>[0]> = {}, variant?: 1 | 2) {
   const perform = vi.fn();
-  const html = renderToStaticMarkup(<IncHomePanel prop={{ inc:host.inc!, cashCents:host.delta.athlete.economy.cashCents,act:perform }}
-    state={host.delta} clubhouse lifestyleB ru={false} disabled={false} t={(en,ru)=>extra.ru?ru:en} {...extra} />);
+  const value: CollectionMasteryView | undefined = variant ? {variant,record:{cups:{open:0,regional:0,national:0,world:0},finals:0,played:0}} : undefined;
+  const html = renderToStaticMarkup(<CollectionMasteryProvider value={value}><IncHomePanel prop={{ inc:host.inc!, cashCents:host.delta.athlete.economy.cashCents,act:perform }}
+    state={host.delta} clubhouse lifestyleB ru={false} disabled={false} t={(en,ru)=>extra.ru?ru:en} {...extra} /></CollectionMasteryProvider>);
   expect(perform).not.toHaveBeenCalled();
   return html;
 }
@@ -69,4 +71,31 @@ it('retains ordinary actions outside opt-in and while blocked, with no special o
     expect(html).not.toContain(decision);
     expect(occurrences(html,'inc2-clip')).toBe(1);
   }
+});
+
+it('puts optional club figures and unpurchased computer comparison after trainer and move controls in B only', () => {
+  const host=afterSport(), html=panel(host,{},2);
+  const trainer=html.indexOf('data-testid="clubhouse-home-upgrades"');
+  const move=html.indexOf('data-testid="inc2-move-row"');
+  for (const id of ['inc2-optional-computer','inc2-reputation-disclosure']) {
+    const index=html.indexOf(`data-testid="${id}"`);
+    expect(index).toBeGreaterThan(trainer);
+    expect(index).toBeGreaterThan(move);
+  }
+  expect(html).toContain('Record · 60s · +20 fans');
+  expect(html).toContain('Buy Computer Lv 2 · $20');
+  expect(occurrences(html,'inc2-buy-computer')).toBe(1);
+  expect(occurrences(html,'inc2-clip')).toBe(1);
+  expect(panel(host,{},1)).toBe(panel(host));
+  expect(panel(host,{ru:true},2)).toContain('Репутация клуба');
+});
+
+it('does not fold the fresh purchase payoff or running clip cancel in B', () => {
+  const invested=act(afterSport(),{op:'buy',track:'computer',count:1},INC_VERSION_V2)!;
+  const html=panel(invested,{},2);
+  expect(html).not.toContain('inc2-optional-computer');
+  expect(html).toContain('Record with upgraded Computer · 60s · +21 fans');
+  const running=act(invested,{op:'content'},INC_VERSION_V2)!;
+  expect(panel(running,{},2)).toContain('inc2-clip-cancel');
+  expect(panel(afterSport(),{disabled:true},2)).not.toContain('inc2-optional-computer');
 });
