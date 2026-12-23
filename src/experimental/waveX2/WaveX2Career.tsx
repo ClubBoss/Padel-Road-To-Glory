@@ -12,6 +12,8 @@ import { arenaEpilogueChapter } from '../livingCareerV05/livingV05';
 import { LegacyPier, type TideActions } from "./LegacyPier";
 import type { EffortCurve } from "../v10c/development";
 import { useRef, type ReactNode } from 'react';
+import { useCollectionMastery } from '../collectionMastery/context';
+import { CareerDisclosure } from '../collectionMastery/CareerDrawer';
 import { HonorShelf, StoryLink } from '../livingCareerV05/LivingCareerExtras';
 import { ClubSetPlanning } from './ClubSetPlanning';
 import { LivingCareerHeader, LivingCareerLadder } from './LivingCareerHeader';
@@ -171,6 +173,7 @@ export function WaveX2Career({
   athleteName?: string;
 }) {
   const route = useRef<HTMLDivElement>(null);
+  const compactCareer=Boolean(useCollectionMastery());
   const lang = ru ? 'ru' : 'en';
   // Stale/unavailable authority can leave the old snapshot mounted. Only the
   // established score-only replay is shown while that snapshot needs reopening.
@@ -271,10 +274,10 @@ export function WaveX2Career({
 
       {crownSeries && crownSeriesVisible &&
         <CrownClubSeries state={state} controls={crownSeries} ru={ru} t={t} busy={disabled} terminalLive={postCrownRivalPreparation} />}
-      {living && clubhouse && <LivingCareerLadder clubMap state={state} ru={ru} t={t} chronicle={seasonChronicle} onOpenChapter={onOpenChapter}
+      {living && clubhouse && <CareerDisclosure enabled={compactCareer} id="seasons" label={t('Career seasons','Сезоны карьеры')}><LivingCareerLadder clubMap state={state} ru={ru} t={t} chronicle={seasonChronicle} onOpenChapter={onOpenChapter}
         learnedTechnique={learnedTechnique}
         intent={intent} disabled={disabled} onOpenMatchday={onOpenMatchday} onResumeOrdinaryLive={onResumeOrdinaryLive}
-        onReviewTechnique={disabled || state.draft || state.tour?.active ? undefined : onReviewTechnique} />}
+        onReviewTechnique={disabled || state.draft || state.tour?.active ? undefined : onReviewTechnique} /></CareerDisclosure>}
       {careerLife && <details className="clubhouse-career-practice lc-career-details" data-testid="lc-career-details">
         <summary><span>{t('Athlete story & records', 'История спортсмена и рекорды')}</span><ChevronDown size={16} aria-hidden="true" /></summary>
         <AthleteCareerCard state={state} name={athleteName ?? state.athlete.athleteName} ru={ru} t={t}
@@ -301,18 +304,18 @@ export function WaveX2Career({
       ) : universe}
       {livingV05 && !seasonChronicle && <HonorShelf state={state} ru={ru} t={t} onOpen={onOpenChapter} arenaJournal={clubhouse} />}
       {!clubhouseWorld && schoolPractice}
-      {livingWorld && !earlyStoryBoard && <ClubBoard state={state} ru={ru} t={t} onOpenChapter={onOpenChapter} />}
+      {livingWorld && !earlyStoryBoard && <CareerDisclosure enabled={compactCareer} id="club-board" label={t('Club board','Доска клуба')}><ClubBoard state={state} ru={ru} t={t} onOpenChapter={onOpenChapter} /></CareerDisclosure>}
       {living && !clubhouse && <LivingCareerLadder state={state} ru={ru} t={t} chronicle={seasonChronicle} onOpenChapter={onOpenChapter}
         learnedTechnique={learnedTechnique}
         onReviewTechnique={disabled || state.draft || state.tour?.active ? undefined : onReviewTechnique} />}
-      {livingWorld && <WorldBook state={state} ru={ru} t={t} onOpenChapter={onOpenChapter}
+      {livingWorld && <CareerDisclosure enabled={compactCareer} id="rivals" label={t('Circuit rivals','Соперники круга')} focusEvent="lw-focus-pair"><WorldBook state={state} ru={ru} t={t} onOpenChapter={onOpenChapter}
         onPreparePair={onPrepareWorldPair} postCrownRivalPreparation={postCrownRivalPreparation} nextIntent={earnedArrivalIntent} liveTitleRecord={liveTitleRecord} latestCareerLiveRecord={liveRecord} disabled={disabled} showSeason={false}
         mentorInvitations={careerEvolution} mentorDisciplines={mentorDisciplines} crownMentorChoices={crownMentorChoices} schoolDrills={schoolDrills}
-        exhibitSearch={rivalExhibition?.search} exhibitHost={rivalExhibition?.hostname} exhibitSide={rivalExhibition?.sideEnabled} onExhibition={rivalExhibition?.open} />}
+        exhibitSearch={rivalExhibition?.search} exhibitHost={rivalExhibition?.hostname} exhibitSide={rivalExhibition?.sideEnabled} onExhibition={rivalExhibition?.open} /></CareerDisclosure>}
 
       {playtest && !state.draft && (liveRecord || state.last) && (
-        <LastSetReplay key={`${state.matchSeq}:${liveRecord?.matchId ?? 'canonical'}:${reviewCurrentLive}:${lang}`}
-          pointReview={reviewCurrentLive} live={liveRecord} canonical={state.last?.match} t={t} />
+        <CareerDisclosure enabled={compactCareer} id="last-set" label={t('Last set · replay','Последний сет · повтор')}><LastSetReplay key={`${state.matchSeq}:${liveRecord?.matchId ?? 'canonical'}:${reviewCurrentLive}:${lang}`}
+          pointReview={reviewCurrentLive} live={liveRecord} canonical={state.last?.match} t={t} /></CareerDisclosure>
       )}
 
       {!living && <section className="x2-road" data-testid="wx-trophy-ladder" aria-label={t('Career stages', 'Этапы карьеры')}>
@@ -361,7 +364,7 @@ export function WaveX2Career({
         })}
       </section>}
 
-      <section className="x2-card" data-testid="wx-arena-medals">
+      <CareerDisclosure enabled={compactCareer&&!state.tour?.active} id="arena" label={t('Arena cups','Кубки арены')}><section className="x2-card" data-testid="wx-arena-medals">
         <span className="x2-eyebrow">{t('Arena cups', 'Кубки арены')}{onOpenArenaCup && t(' · Quick Result', ' · Быстрый результат')}</span>
         <div className="x2-medals">
           {DELTA_ARENA_EVENTS.map(ev => {
@@ -410,7 +413,7 @@ export function WaveX2Career({
           completedTourJournalEnabled(location.search) && <CompletedTourJournal tour={state.tour} lang={lang} t={t} />}
         {seasonChronicle && <StoryLink state={state} ru={ru} chapter={arenaEpilogueChapter(state)} onOpen={onOpenChapter}
           testId="living5-story-arena-epilogue" />}
-      </section>
+      </section></CareerDisclosure>
 
       <details className="x2-details" data-testid="wx-sponsor-panel" open={bank > 0}>
         <summary>
