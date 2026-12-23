@@ -151,7 +151,27 @@
   font-weight: 650;
   line-height: 1.2;
 }
-.living-matchday .match-program-pairs .x2-side-name { overflow-wrap: anywhere; }
+.living-matchday .match-program-pairs .x2-side-name {
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+}
+.living-matchday .match-program-pairs .x2-side.is-ally .x2-side-name { overflow-wrap: anywhere; }
+.living-matchday .match-program-pairs .x2-side-sub {
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+}
+.living-matchday .match-program-partner-action {
+  grid-column: 1 / -1;
+  min-inline-size: 0;
+}
+.living-matchday .match-program-partner-action > button {
+  max-inline-size: 100%;
+  min-block-size: 44px;
+  white-space: normal;
+}
+.living-matchday .matchday-mode-note { margin: 0; }
 .living-matchday .match-program-pairs .x2-side-sub:empty { display: none; }
 
 /* Clubhouse layout only. Keep the sticky Play hit-box and the receive focus

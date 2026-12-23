@@ -84,6 +84,7 @@ import type { Finish, PointResult } from './ball';
 import { ballOnsetContrastEnabled, continuousCourtPresentationEnabled, courtFeel, courtFeelEnabled, courtTone, wave1CourtReadabilityEnabled } from './courtFeel';
 import { baselineTone, courtImpact, FootstepTracker, placeCourtSound, racketHaptic, spatialCourtImpact } from './sportingFeedback';
 import { MatchPlayback, slowAutoBetweenPoints, type PlaybackSpeed } from './playbackSpeed';
+import { readOrdinarySpeed, writeOrdinarySpeed } from './ordinarySpeedPref';
 import { AssistedManualTransition } from './assistedManualTransition';
 import { generatedPremium4ControlCourt, premium4ControlEnabled } from './premium4Control';
 import './livePractice.css';
@@ -446,6 +447,12 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   // profile, not protected matches, practice modes or old court surfaces.
   const allowCourtContrast=Boolean(courtVenue && disposable?.unified && disposable.onFinish &&
     disposable.loaded.source==='career' && disposable.returnSurface!=='cup');
+  // Only ordinary local Collection B sets remember pace. Protected matches,
+  // practices, historical profiles and interrupted resumes keep their existing behavior.
+  const rememberOrdinarySpeed = Boolean(fastForward && allowCourtContrast && premiumSport4Enabled(params()) &&
+    params().getAll('collectionMastery1').length === 1 && params().get('collectionMastery1') === '2' &&
+    !disposable?.checkpoint && !disposable?.loaded.setup.clubRevisitV1 &&
+    !disposable?.loaded.setup.rankedEventV1 && !disposable?.loaded.setup.rankedCupEventV1);
   const activeVenue = courtVenue ?? titleFinalVenue;
   const rankedCourt=rankedCourtPresentation(Boolean(premiumSport4Enabled(params())&&clubhouseHud&&continuousPresentation&&!disposable?.kind&&disposable?.onAttempt&&!changeoverPilot&&disposable?.onFinish&&disposable.loaded.source==='career'),disposable?.loaded.setup);
   // Rendering and readout only. Do not broaden ordinary input, assist, pause or settlement gates.
@@ -745,6 +752,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     const onAcceptedPress=(previouslyEngaged:boolean,otherEngaged:boolean)=>{
       if (!ordinaryPress) return;
       const slowed=playback.takeover({input:true,commitment:false});
+      if (slowed && rememberOrdinarySpeed) writeOrdinarySpeed(1);
       // Assess the sampled authority BEFORE the newly accepted touch. The
       // other finger and queued gestures cannot start a second handoff.
       if (assistedManualTest && !reduced.matches &&
@@ -783,7 +791,10 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         phase:display.phase,
         ongoing:Boolean(closure && point.result && display.set && !display.set.winner && !transferred.current),
         changeover:Boolean(display.changeover),
-      },event)) showPacing();
+      },event)) {
+        if (rememberOrdinarySpeed) writeOrdinarySpeed(1);
+        showPacing();
+      }
     },{signal:abort.signal});
     const observer = new ResizeObserver(resize);
     observer.observe(court);
@@ -970,6 +981,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         if (next !== null) {
           assist.interruptAutoDwell();
           playback.select(next, pacingManualState());
+          if (rememberOrdinarySpeed) writeOrdinarySpeed(playback.speed);
         }
         showPacing();
       },
@@ -1047,6 +1059,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       if ((display.phase === 'ready' || display.phase === 'live') && !display.changeover && (!academy || display.academyRun)) {
         // Takeover is decided before any input is sampled or any of this frame's ticks advance.
         if (playback.takeover(manualState())) {
+          if (rememberOrdinarySpeed) writeOrdinarySpeed(1);
           cueUntilTick = point.tick + 110;
           update({ cue: 'takeover' });
         }
@@ -1477,11 +1490,13 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       // Restore the same recorder and serve as normal, but don't let a loading
       // interruption auto-play it on resolution or on return to the window.
       if (readiness.holdLoadedCourt(display.phase, document.hidden)) pause();
+      const preferredPace = openingPace.current === 3 ? 3 : rememberOrdinarySpeed ? readOrdinarySpeed() : 1;
       const optedIn = openingPace.current === 3;
       openingPace.current = undefined;
-      if (optedIn && fastForward && recorder && display.phase === 'ready' && !disposable?.checkpoint &&
+      if (preferredPace > 1 && fastForward && recorder && display.phase === 'ready' && !disposable?.checkpoint &&
           !transferred.current && !document.hidden) {
-        playback.select(3, manualState());
+        playback.select(preferredPace, manualState());
+        if (optedIn && rememberOrdinarySpeed) writeOrdinarySpeed(playback.speed);
         showPacing();
       }
     }).catch(() => {
@@ -1516,7 +1531,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       cancelAnimationFrame(raf);
       controls.current = null;
     };
-  }, [ballNameplateGap, ballOnsetContrast, compareAudio, playtest, experience, heldAimAck, clubhouseHud, clubhousePressureCopy, holdOrdinarySettingsLoad, ordinaryPauseOwner, angleLabActive, angleLabSeed, rehearsal, shotRehearsal, selectedBuild, pairPlan, clubExhibition, clubRivalChoices, academy, personalWarmup, partnerRole, rushPractice, wornRacketModel, tunedWarmupPolicy, athleteIdentity, reachPrepTest, reachPrepWarmup, reachPrepFixed, reachPrepRehearsal, reachPrepCareer, sportingPractice, assistedManualTest, acceleratedHandoff, preserveShortMovement, generatedControlCourt]);
+  }, [ballNameplateGap, ballOnsetContrast, compareAudio, playtest, experience, heldAimAck, clubhouseHud, clubhousePressureCopy, holdOrdinarySettingsLoad, ordinaryPauseOwner, angleLabActive, angleLabSeed, rehearsal, shotRehearsal, selectedBuild, pairPlan, clubExhibition, clubRivalChoices, academy, personalWarmup, partnerRole, rushPractice, wornRacketModel, tunedWarmupPolicy, athleteIdentity, reachPrepTest, reachPrepWarmup, reachPrepFixed, reachPrepRehearsal, reachPrepCareer, sportingPractice, assistedManualTest, acceleratedHandoff, preserveShortMovement, generatedControlCourt, rememberOrdinarySpeed]);
 
   useEffect(() => {
     if (compareAudio) audioSession.current?.configure(audioMode, muted ? 0 : volume / 100);

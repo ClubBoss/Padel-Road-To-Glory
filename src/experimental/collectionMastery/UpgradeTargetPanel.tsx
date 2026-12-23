@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import './upgradeTarget.css';
 import { archiveModel, archivePrice, archivePurchaseAllowed, archiveTier, upgradeTargetEligible, upgradeTargetState, UPGRADE_PITY, type ModelId } from '../bplus/archive';
 import { archiveModelName } from '../bplus/ArchivePanels';
 import { EQUIPMENT_MASTERY_THRESHOLDS, MASTERY_ROMAN, masteryCopies, masteryLevel, masteryRate } from '../bplus/equipmentMastery';
@@ -29,7 +30,7 @@ export function UpgradeTargetPanel({ state, t, disabled, buy }: { state: DeltaSt
   const request = { kind: 'sport' as const, upgradeTarget: target };
   const price = archivePrice(model.tier, request), can = archivePurchaseAllowed(state, model.tier, request, p.revision);
   const pity = p.upgradeTargetV1 === 2 ? UPGRADE_PITY[model.grade] : undefined, since = active?.target === target ? active.sinceCopy : 0;
-  return <section className="x2-card" data-testid="upgrade-target" data-target={target} data-level={level} style={{ display: 'grid', gap: 6 }}>
+  return <section className="x2-card collection-upgrade-target" data-testid="upgrade-target" data-target={target} data-level={level}>
     <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
       <span style={{ width: 44, height: 44, display: 'grid', placeItems: 'center', flex: 'none' }} data-testid="upgrade-target-art"><KitIcon slot={model.slot} id={target} /></span>
       <p className="x2-eyebrow" style={{ margin: 0 }}>{t('Upgrade target · TEST', 'Цель улучшения · TEST')}</p>
@@ -37,8 +38,8 @@ export function UpgradeTargetPanel({ state, t, disabled, buy }: { state: DeltaSt
     {active ? <p style={{ margin: 0 }} data-testid="upgrade-target-locked">
       <strong>{archiveModelName(t, target, true)}</strong>{worn.has(target) ? t(' · worn', ' · надета') : t(' · in the collection', ' · в коллекции')}
       <br /><small className="x2-small">{t('Locked until it reaches the next item level.', 'Закреплена, пока не получит следующий уровень.')}</small></p>
-      : <label className="x2-small" style={{ display: 'grid', gap: 4 }}>{t('Choose an owned item, worn or not', 'Выберите свою вещь, надетую или нет')}
-        <select value={target} disabled={disabled} onChange={e => setPicked(e.target.value as ModelId)} data-testid="upgrade-target-select" style={{ minHeight: 44, maxWidth: '100%' }}>
+      : <label className="x2-small collection-upgrade-target-picker">{t('Choose an owned item, worn or not', 'Выберите свою вещь, надетую или нет')}
+        <select value={target} disabled={disabled} onChange={e => setPicked(e.target.value as ModelId)} data-testid="upgrade-target-select">
           {eligible.map(id => { const o = upgradeOutlook(p, id); return <option key={id} value={id}>{id === suggested ? '★ ' : ''}{archiveModelName(t, id, true)} · {MASTERY_ROMAN[masteryLevel(copies.get(id) ?? 0) - 1]}{worn.has(id) ? t(' · worn', ' · надета') : o.beatsWornAt ? t(` · beats worn at ${MASTERY_ROMAN[o.beatsWornAt - 1]}`, ` · сильнее надетой на ${MASTERY_ROMAN[o.beatsWornAt - 1]}`) : ''}</option>; })}
         </select></label>}
     {(() => { const o = upgradeOutlook(p, target); return !o.worn && <p className="x2-small" style={{ margin: 0 }} data-testid="upgrade-target-outlook">
@@ -67,7 +68,7 @@ export function UpgradeTargetPanel({ state, t, disabled, buy }: { state: DeltaSt
       {pity && <span data-testid="upgrade-target-pity">{t(` Protection: after ${pity} targeted cases without a copy, the next eligible non-Legendary duplicate becomes a target copy, which may change its effective rarity (${since}/${pity}).`,
         ` Защита: после ${pity} целевых кейсов без копии следующий подходящий нелегендарный дубликат станет копией цели, что может изменить итоговую редкость (${since}/${pity}).`)}</span>}
     </p>
-    <button type="button" className="x2-btn" data-testid="upgrade-target-buy" style={{ minHeight: 44 }} disabled={disabled || !can} onClick={() => buy(target)}>
+    <button type="button" className="x2-btn" data-testid="upgrade-target-buy" disabled={disabled || !can} onClick={() => buy(target)}>
       {p.ppHalf < price * 2 ? t(`Save PP · ${p.ppHalf / 2}/${price}`, `Накопите PP · ${p.ppHalf / 2}/${price}`) : t(`Open targeted Sport case · ${price} PP`, `Открыть целевой спорт-кейс · ${price} PP`)}
     </button>
   </section>;

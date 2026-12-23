@@ -606,6 +606,8 @@ describe('Live Matchday pair plan', () => {
     const html=render(props,control);
     expect(html).toContain(marker);
     expect(html).toContain('Review partners for Live');
+    expect(html.indexOf('match-program-partner-action')).toBeGreaterThan(html.indexOf('wx-selected-rival-name'));
+    expect(html).not.toContain('wx-quick-only-reason');
     expect(html).toContain('wx-post-crown-live');
     expect(html).toContain('wx-play-event');
     for(const other of [{...props,intent:ordinary},{...props,pending:true},
@@ -984,6 +986,10 @@ it('reconnects an active Styles player to saved rounds and a still-legal named n
   const before = structuredClone(state);
   const intent = matchIntent(state, {kind:'cup', event:'glass'});
   const html = render({state, clubhouse:true, intent});
+  expect(html).toContain('This Arena round uses Quick result; court play is unavailable here.');
+  expect(html).toMatch(/<button[^>]*data-testid="wx-play-event"[^>]*aria-describedby="[^"]*wx-quick-only-reason/);
+  expect(html).not.toContain('wx-play-now');
+  expect(render({state,clubhouse:true,intent,ru:true,t:tRu})).toContain('Этот раунд Арены проходит в быстром режиме');
   expect(html).toContain('Rounds won in this tour');
   expect(html).toContain('An available next round');
   expect(html).toContain('Win with an eligible plan');

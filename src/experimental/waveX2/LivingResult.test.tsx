@@ -45,7 +45,7 @@ describe('living result receipt', () => {
     const personalized=view('<Elmar>');
     expect(personalized).toContain('wx-result-athlete-name">&lt;Elmar&gt;');
     expect(personalized).toContain('data-athlete-kit-color="tide"');
-    expect(personalized).toMatch(/data-testid="wx-result-score">1–4/);
+    expect(personalized).toMatch(/data-testid="wx-result-score" aria-label="[^"]+ 1, [^"]+ 4"/);
     expect(personalized).toContain('Nora &amp; Sam');
     expect(state.athlete.athleteName).toBe('Alex');
   });
@@ -173,7 +173,7 @@ describe('living result receipt', () => {
         state={createArchiveCareer(1000, 'sport-stable')} reward={loss} problemText={problemText} />);
       expect(html).toContain('role="dialog" aria-modal="true"');
       expect(html).toContain(`role="alert" class="living-result-note">${problemText}`);
-      expect(html).toContain('1–4');
+      expect(html).toMatch(/data-testid="wx-result-score" aria-label="[^"]+ 1, [^"]+ 4"/);
       expect(html).not.toContain('result-rivalry-road');
       expect(html).toContain('data-testid="wx-reward-rematch"');
     }
@@ -645,6 +645,24 @@ it('gives Clubhouse receipt actions the full footer width at 320 and 393 without
   const secondary = css.split(footer + ' > .living-result-secondary:not(.has-three) {')[1]?.split('}')[0];
   expect(secondary).toMatch(/grid-auto-columns:\s*minmax\(0, 1fr\);/);
   expect(secondary).toMatch(/grid-auto-flow:\s*column;/);
+});
+
+it('keeps the committed score and opposing portrait groups together for all Clubhouse outcomes', () => {
+  const state = createArchiveCareer(1000, 'sport-stable');
+  for (const ru of [false, true]) for (const [won, champion, outcome] of [
+    [false, false, 'defeat'], [true, false, 'victory'], [true, true, 'milestone'],
+  ] as const) {
+    const t = (en:string, local:string) => ru ? local : en;
+    const html = renderToStaticMarkup(<LivingResult {...actions} clubhouse state={state} ru={ru} t={t}
+      reward={{...loss, rival: 'Mia & Leo', won, champion, scoreLabel: won ? '4–1' : '1–4'}} />);
+    expect(html).toContain(`data-outcome="${outcome}"`);
+    expect(html).toContain('club-result-faceoff');
+    expect(html).toMatch(/living-result-own-label[\s\S]+club-result-rival-art[\s\S]+wx-result-score/);
+    expect(html).toContain(`${ru ? 'Ваша пара' : 'Your pair'} ${won ? '4' : '1'}, Mia &amp; Leo ${won ? '1' : '4'}`);
+  }
+  const css = readFileSync(new URL('./livingResult.css', import.meta.url), 'utf8');
+  expect(css.match(/grid-template-columns: minmax\(0, 1fr\) var\(--result-center\) minmax\(0, 1fr\)/g)).toHaveLength(2);
+  expect(css).toMatch(/club-result-faceoff \.living-result-rival \{\s+grid-column: 3;/);
 });
 
 it('names the pair that actually played on the exact Live scoreboard, not the currently selected partner', () => {

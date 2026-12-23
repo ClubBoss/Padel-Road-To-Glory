@@ -1,0 +1,23 @@
+/* Native selects size to their longest option by default. Prevent that
+   intrinsic width from expanding either of the nested grid tracks. */
+.collection-upgrade-target,
+.collection-upgrade-target .collection-upgrade-target-picker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.collection-upgrade-target { gap: 6px; }
+.collection-upgrade-target .collection-upgrade-target-picker { gap: 4px; }
+.collection-upgrade-target .collection-upgrade-target-picker select,
+.collection-upgrade-target button[data-testid="upgrade-target-buy"] {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+}
+.collection-upgrade-target button[data-testid="upgrade-target-buy"] {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

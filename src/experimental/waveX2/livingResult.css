@@ -565,3 +565,53 @@
     white-space: normal; line-height: 1.15;
   }
 }
+
+/* Keep the two committed score owners on equal-width sides at every width. */
+.x2[data-ux-direction="clubhouse"] .living-result[data-club-result] .club-result-faceoff {
+  --result-center: clamp(12px, 6vw, 24px);
+  --result-portrait: clamp(27px, 8.75vw, 38px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--result-center) minmax(0, 1fr);
+  align-items: start;
+}
+.x2[data-ux-direction="clubhouse"] .living-result[data-club-result] .club-result-faceoff
+:is(.living-result-own-label, .living-result-rival) {
+  width: 100%;
+  min-width: 0;
+  grid-template-rows: var(--result-portrait) auto;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+.club-result-faceoff .club-result-rival-art {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 0;
+  gap: 3px;
+}
+.x2[data-ux-direction="clubhouse"] .living-result[data-club-result] .club-result-faceoff .club-result-rival-art .x2-pair {
+  width: var(--result-portrait);
+  height: var(--result-portrait);
+  min-width: 0;
+  flex: 0 1 var(--result-portrait);
+}
+.x2[data-ux-direction="clubhouse"] .living-result[data-club-result] .club-result-faceoff .club-result-pair-art {
+  width: min(100%, calc(2 * var(--result-portrait) + 3px));
+}
+.x2[data-ux-direction="clubhouse"] .living-result[data-club-result] .club-result-faceoff .living-result-own-label img,
+.club-result-faceoff .club-result-rival-art .x2-pair img {
+  max-height: var(--result-portrait);
+  object-fit: contain;
+}
+.x2[data-ux-direction="clubhouse"] .living-result[data-club-result] .club-result-faceoff .living-result-score-pair {
+  grid-template-columns: minmax(0, 1fr) var(--result-center) minmax(0, 1fr);
+}
+.x2[data-ux-direction="clubhouse"] .living-result[data-club-result] .club-result-faceoff .living-result-score-pair > span:not([aria-hidden]) {
+  background: none;
+}
+.x2[data-ux-direction="clubhouse"] .living-result[data-club-result] .club-result-faceoff .living-result-rival {
+  grid-column: 3;
+}
+.x2[data-ux-direction="clubhouse"] .living-result[data-club-result] .club-result-faceoff .club-result-pair-art > img {
+  width: 100%;
+}

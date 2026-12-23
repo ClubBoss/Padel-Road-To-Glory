@@ -121,7 +121,7 @@ it('shows the actual Cup stakes at the existing Matchday action, including versi
   expect(matchday(medalState,'precision')).toContain('Won points after a successful lob or bandeja winner: ≥ 4');
   expect(matchday(medalState,'precision')).toContain('Unforced errors: ≤ 2');
   expect(matchday(medalState,'overhead',true)).toContain('Виннеры смэшем или виборой: ≥ 3');
-  expect(matchday(medalState,'glass')).toContain('aria-describedby="wx-arena-objective"');
+  expect(matchday(medalState,'glass')).toContain('aria-describedby="wx-arena-objective wx-quick-only-reason"');
   const draft=lockDeltaTactic(prepareDeltaMatch(medalState,true,'net_pressure','glass'),'net_pressure');
   const old={...draft,draft:{...draft.draft!,arenaObjectiveVersion:undefined}};
   expect(matchday(old,'glass')).toContain('Won rallies of 6 shots or more: ≥ 3');

@@ -339,6 +339,13 @@ export function WaveX2Matchday({
     intent?.postCrownOrdinaryLive === true && !live && !draft && !invalid && !isTitle && !arenaEvent &&
     !tour && !state.trialPartner && !selection.elite &&
     intent.ordinaryName === rivalName && ordinary.some(pair => pair.name === rivalName);
+  const quickOnlyReason = playtest && !draft && !live && !crownLiveChoice && !invalid && !selectedVeteran
+    ? arenaEvent
+      ? t('This Arena round uses Quick result; court play is unavailable here.', 'Этот раунд Арены проходит в быстром режиме, без выхода на корт.')
+      : state.tour?.active
+        ? t('Court play is unavailable during the active tour.', 'Во время активного тура игра на корте недоступна.')
+        : undefined
+    : undefined;
   // Once Play owns the preparation, the remaining controls must not suggest
   // the player can replace the already submitted rival or tactic.
   const livePreparationBusy = clubhouse && matchProgram && (live || crownLiveChoice) && !arenaEvent && !invalid && (pending || disabled);
@@ -672,13 +679,6 @@ export function WaveX2Matchday({
                 ? t('Trial partner', 'Пробный напарник')
                 : matchProgram ? null : t('Your pair', 'Ваша пара')}
             </div>
-            {!selectedVeteran && clubhouse && matchProgram && state.cleared > 0 && (live || crownLiveChoice) && !draft && !isTitle && !arenaEvent &&
-              !invalid && !disabled && !pending && !state.tour?.active && onReviewPartner && (
-                <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}}
-                  data-testid="wx-matchday-review-partner" onClick={event => onReviewPartner(event.detail === 0)}>
-                  {crownLiveChoice ? t('Review partners for Live', 'Посмотреть напарников для Live') : t('Review partners', 'Посмотреть напарников')}
-                </button>
-              )}
           </div>
         </div>
         <span className="x2-vs-mark" aria-hidden="true">VS</span>
@@ -696,6 +696,13 @@ export function WaveX2Matchday({
             <div className="x2-side-sub">{style}</div>
           </div>
         </div>
+        {!selectedVeteran && clubhouse && matchProgram && state.cleared > 0 && (live || crownLiveChoice) && !draft && !isTitle && !arenaEvent &&
+              !invalid && !disabled && !pending && !state.tour?.active && onReviewPartner && (
+                <div className="match-program-partner-action"><button type="button" className="x2-btn is-small is-quiet"
+                  data-testid="wx-matchday-review-partner" onClick={event => onReviewPartner(event.detail === 0)}>
+                  {crownLiveChoice ? t('Review partners for Live', 'Посмотреть напарников для Live') : t('Review partners', 'Посмотреть напарников')}
+                </button></div>
+              )}
       </section>}
   </>;
   if (selectedVeteran) {
@@ -1246,12 +1253,13 @@ export function WaveX2Matchday({
               <button type="button" className={crownLiveChoice ? 'x2-btn is-quiet' : 'x2-cta is-block'}
                 data-testid="wx-play-event" ref={crownLiveChoice ? undefined : nextPlay}
                 style={crownLiveChoice ? { minHeight:44 } : undefined}
-                aria-describedby={arenaBrief ? "wx-arena-objective" : arenaWinGoal ? "wx-arena-win-progress" : undefined}
+                aria-describedby={[arenaBrief ? "wx-arena-objective" : arenaWinGoal ? "wx-arena-win-progress" : undefined, quickOnlyReason && "wx-quick-only-reason"].filter(Boolean).join(" ") || undefined}
                 disabled={disabled || pending || invalid} onClick={() => onQuick(selection)}>
                 <FastForward size={18} aria-hidden="true" />
                 {liveOnly ? t('Quick · classic rules', 'Быстрый · классические правила') : playtest ? t('Quick result', 'Быстрый результат') : arenaEvent ? t('Play cup', 'Играть кубок') : t('Play event set', 'Играть сет')}
               </button>
             )}
+            {quickOnlyReason && <p className="x2-small matchday-mode-note" id="wx-quick-only-reason" data-testid="wx-quick-only-reason">{quickOnlyReason}</p>}
             {showSessionNote && <p className="x2-small" id="wx-live-session-note" data-testid="wx-live-session-note">
               {t('Pause and leave to continue later from the saved score.', 'Поставьте сет на паузу и выйдите, чтобы потом продолжить с сохранённого счёта.')}
             </p>}

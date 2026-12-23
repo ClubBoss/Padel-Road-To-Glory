@@ -1,3 +1,4 @@
+import { useCollectionMastery } from '../collectionMastery/context';
 import {RankedTacticsBrief} from '../longTerm/rankedTactics';
 import {RankedHomeEntry} from '../longTerm/RankedHomeEntry';
 import {premiumSport4Enabled} from '../longTerm/flag';
@@ -393,6 +394,7 @@ export function WaveX2CareerView({
 }) {
   const clubhouse = typeof window !== 'undefined' && clubhouseUxEnabled(window.location.pathname,
     new URLSearchParams(window.location.search), playtest && living && premium2 && Boolean(convergence));
+  const collectionB = useCollectionMastery()?.variant === 2;
   const [tab, setTab] = useState<Tab>(() => (state.draft ? 'matchday' : returnFromCup ? 'career' : 'home'));
   const [universePrep, setUniversePrep] = useState<{ school: string; tab: 'athlete' | 'matchday'; keyboard: boolean; visit?: SchoolSetupVisit; mentorVisit?: CrownMentorVisit }>();
   const routeContent = useRef<HTMLElement>(null);
@@ -493,6 +495,8 @@ export function WaveX2CareerView({
   const preparedIntent = !choice && preparedChoice ? matchIntent(state, preparedChoice, postCrownLive) : undefined;
   const preparedDevelopment = Boolean(preparedIntent && preparation?.development);
   const matchdayIntent = preparedIntent ?? intent;
+  // In Collection B, the Career CTA must describe the same valid carried setup it opens.
+  const careerHeaderIntent = collectionB ? matchdayIntent : intent;
   const specializationFluency = careerEvolution && crownMastery?.book?.rounds.length === 2 ? {
     angle: crownMastery.book.disciplines?.some(proof => proof.technique === 'angle') === true,
     rush: crownMastery.book.disciplines?.some(proof => proof.technique === 'rush') === true,
@@ -3142,7 +3146,7 @@ export function WaveX2CareerView({
             onPauseStudy={() => void onDevelop(pauseDeltaStudy)}
             onCancelStudy={() => void onDevelop(cancelDeltaStudy)}
             onDismissChapter={() => void onDevelop(dismissDeltaChapter)}
-            intent={intent}
+            intent={careerHeaderIntent}
             postCrownLive={postCrownLive}
             onPlanClubSet={clubhouse && playtest && living && mayNavigateJournal && !preparation ? (name, keyboard) => {
               if (!clubSetChoices(state, postCrownLive).some(pair => pair.name === name)) return;
@@ -3342,6 +3346,7 @@ export function WaveX2CareerView({
             onOpenMatchday={openMatchday}
             onGoPlay={keyboard => {
               if (!playtest) go('home');
+              else if (collectionB && preparedIntent) openMatchday(keyboard);
               else if(clubhouse&&living&&mayNavigateJournal&&!preparedIntent&&activeArenaTourResume(state,intent?.arenaEvent,plan))
                 resumeActiveArenaTour(Boolean(keyboard));
               else if (clubhouse && living && mayNavigateJournal &&

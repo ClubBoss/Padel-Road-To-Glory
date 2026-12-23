@@ -58,7 +58,7 @@
 .x2[data-alpha-art] .wf-slot-art .alpha-item-icon {inline-size:72%;block-size:72%}
 .x2[data-alpha-art] .wf-rival-selector {
   display:grid !important;
-  grid-template-columns:repeat(auto-fit,minmax(88px,1fr));
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,116px),1fr));
   gap:5px;
   overflow-x:visible;
   padding:3px;
@@ -87,8 +87,8 @@
 }
 .x2[data-alpha-art] .wf-rival-art {display:grid;place-items:center;inline-size:49px;block-size:30px}
 .x2[data-alpha-art] .wf-rival-art > .x2-pair {inline-size:49px;block-size:30px;max-inline-size:100%;border-radius:5px}
-.x2[data-alpha-art] .wf-rival-name {font-size:.74rem;font-weight:750;line-height:1.12;overflow-wrap:anywhere}
-.x2[data-alpha-art] .wf-rival-style {font:.62rem/1.12 var(--x2-body);color:#d5e7e2;overflow-wrap:anywhere}
+.x2[data-alpha-art] .wf-rival-name {font-size:.74rem;font-weight:750;line-height:1.12;white-space:nowrap;hyphens:none}
+.x2[data-alpha-art] .wf-rival-style {font:.62rem/1.12 var(--x2-body);color:#d5e7e2;overflow-wrap:normal;hyphens:none}
 .x2[data-alpha-art] .wf-rival-selector .x2-pick-record {font-size:.63rem;line-height:1.15;padding:1px 5px}
 .x2[data-alpha-art] .wf-history-rival {
   display:grid !important;

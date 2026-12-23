@@ -675,7 +675,7 @@ export function LivingResult({
     window.location.pathname === '/playtest' && wave1CourtReadabilityEnabled(true, new URLSearchParams(window.location.search)));
   const presentationQuery = wave1Art ? new URLSearchParams(window.location.search) : undefined;
   const continuous = !!presentationQuery && continuousCourtPresentationEnabled(true, presentationQuery);
-  const scorePair = continuous ? /^(\d+)–(\d+)$/.exec(reward.scoreLabel) : null;
+  const scorePair = (clubhouse || continuous) ? /^(\d+)–(\d+)$/.exec(reward.scoreLabel) : null;
   const accessibleSummary = continuous && presentationQuery?.get('next') === '1';
   // Name the played pair only from the verified record, never today's roster.
   const playedHero = playedSetup?.athletes[0];
@@ -944,10 +944,12 @@ export function LivingResult({
               setSkippedReward(true);
               heading?.focus();
             }}>{t('Skip effect', 'Пропустить эффект')}</button>}
-            {scorePair ? <div className="living-result-board living-result-paired-board">
-              <span className="x2-small living-result-own-label">{athleteArt}{pairLabel}</span>
+            {scorePair ? <div className={`living-result-board living-result-paired-board${clubhouse ? " club-result-faceoff" : ""}`}>
+              <div className="x2-small living-result-own-label">{athleteArt}<span>{pairLabel}</span></div>
               <div className="living-result-rival">
-                <X3PairArt name={reward.rival} eager testId="wx-result-pair-art" />
+                {clubhouse ? <div className="club-result-rival-art">
+                  <X3PairArt name={reward.rival} variant="faceoff" eager testId="wx-result-pair-art" />
+                </div> : <X3PairArt name={reward.rival} eager testId="wx-result-pair-art" />}
                 <strong>{reward.rival}</strong>
               </div>
               <div className="x2-score living-result-score-pair" role="img" data-testid="wx-result-score"
