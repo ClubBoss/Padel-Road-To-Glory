@@ -88,3 +88,10 @@
 @media (max-width:359px) {
   .x2[data-premium-visual-pilot] .x2-wallet .x2-coin {font-size:.72rem; padding-inline:6px;}
 }
+
+/* A tap is acknowledged before the new read-only tab tree commits. */
+.x2[data-premium-visual-pilot] :is(.x2-dock > button, .pv-home-reward-button) { touch-action: manipulation; }
+.x2[data-premium-visual-pilot] :is(.x2-dock > button, .pv-home-reward-button):is(:active,[data-route-pending]) {
+  background-color: rgba(214,177,120,.18); color: #ffe6b2;
+  box-shadow: inset 0 0 0 1px rgba(214,177,120,.6);
+}

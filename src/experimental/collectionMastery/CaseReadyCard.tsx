@@ -1,3 +1,4 @@
+import { RouteFeedbackButton } from '../waveX2/RouteFeedbackButton';
 import { ARCHIVE_SLOTS, archivePrice, archivePurchaseAllowed, archiveTier, upgradeTargetState, type ArchiveSlot } from '../bplus/archive';
 import { visualWorldChestArt, type VisualWorldGrade } from '../visualWorld/visualWorldAssets';
 import type { DeltaState } from '../w19/deltaEngine';
@@ -25,13 +26,13 @@ export function CaseReadyCard({ state, t, disabled, onOpen, compact = false }: {
   const grade: VisualWorldGrade = r.tier >= 4 ? 'legendary' : r.tier === 3 ? 'epic' : r.tier === 2 ? 'rare' : 'common';
   const slot = r.empty[0];
   const count = Math.floor(r.pp / r.price);
-  if (compact) return <button type="button" className="x2-btn is-quiet pv-home-reward-button"
+  if (compact) return <RouteFeedbackButton fastNavigation type="button" className="x2-btn is-quiet pv-home-reward-button"
     data-testid="home-case-ready" data-empty={r.empty.join(',')} disabled={disabled}
     onClick={event => onOpen(event.detail === 0)}>
     <img src={visualWorldChestArt(grade, 'anticipation')} alt="" width={40} height={40} decoding="async" draggable={false} aria-hidden="true" />
     <span><strong>{t('View Sport case', 'Посмотреть спорт-кейс')}</strong>
       <small>{t(`Tier ${r.tier} · ${r.price} PP · ${count} available`, `Тир ${r.tier} · ${r.price} PP · доступно: ${count}`)}</small></span>
-  </button>;
+  </RouteFeedbackButton>;
   return <button type="button" className="x2-btn is-quiet" data-testid="home-case-ready" data-empty={r.empty.join(',')} disabled={disabled}
     style={{ minHeight: 56, display: 'grid', gridTemplateColumns: '44px 1fr', gap: 10, alignItems: 'center', textAlign: 'start', whiteSpace: 'normal' }}
     onClick={event => onOpen(event.detail === 0)}>

@@ -1,3 +1,4 @@
+import { RouteFeedbackButton } from './RouteFeedbackButton';
 import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
 import '../premiumVisualPilot/palette.css';
 import { useCollectionMastery } from '../collectionMastery/context';
@@ -147,7 +148,6 @@ import { earnedCaseForLastSet, matchIntent, nextMatch, rematchSelection, venueNa
 import { confirmReceiptPreparation, equipFromReceipt, receiptAction } from './resultReceipt';
 import './waveX2.css';
 import './betaResult.css';
-import { LivingResult } from './LivingResult';
 import './betaJourney.css';
 import './livingNavigation.css';
 import '../redesignDirections/clubhouse.css';
@@ -213,6 +213,17 @@ function ExhibitionCourtWait({ t, onBack, failed }: { t: T; onBack: () => void; 
     </button>
   </main>;
 }
+
+// Result presentation is not part of initial Home. Start its shared
+// content-addressed module when an actual match is requested; a returning
+// receipt still loads directly within its own suspense boundary.
+let loadedResult:typeof import('./LivingResult').LivingResult|undefined;
+const loadResultPresentation=()=>import('./LivingResult').then(m=>{
+  loadedResult=m.LivingResult;
+  return {default:m.LivingResult};
+});
+const LivingResult=lazy(loadResultPresentation);
+const prewarmResultPresentation=()=>{ if(!loadedResult)void loadResultPresentation().catch(()=>{}); };
 
 const ExhibitionCourt = lazy(() => import('../livePractice/LivePractice')
   .then(({ LivePractice }) => ({ default: ({ disposable }: { t: T; disposable: StandaloneClubExhibition }) => <LivePractice disposable={disposable}/> }))
@@ -719,7 +730,7 @@ export function WaveX2CareerView({
     setPendingPlay(false);
     const preparedPace = paceCommit.current;
     paceCommit.current = undefined;
-    if (canPlayLive && !finished) onStartLive(preparedPace);
+    if (canPlayLive && !finished) {prewarmResultPresentation();onStartLive(preparedPace);}
   }, [pendingPlay, disabled, state.draft, canPlayLive, finished, onStartLive]);
 
   const matchdayKitWrite = useRef(false);
@@ -731,7 +742,7 @@ export function WaveX2CareerView({
         matchdayIntent?.postCrownOrdinaryLive !== true || sel.champion || sel.arenaEvent || sel.elite ||
         sel.ordinaryName !== matchdayIntent.ordinaryName)) return;
     if (state.draft) {
-      if (canPlayLive && !finished) onStartLive();
+      if (canPlayLive && !finished) {prewarmResultPresentation();onStartLive();}
       return;
     }
     // Let the normal pending-start path run only after the explicit pace is
@@ -804,7 +815,7 @@ export function WaveX2CareerView({
     if(competitionDisabled)return;
     if(tab!=='matchday'){rankedOpen(keyboard);return;}
     if(controls.recoveryPending){await onRecover();return;}
-    if(controls.resume){if(canPlayLive&&!finished)onStartLive();return;}
+    if(controls.resume){if(canPlayLive&&!finished){prewarmResultPresentation();onStartLive();}return;}
     setPendingPlay(true);
     const next=await controls.prepare(ordinal,leg,plan,courtSideEnabled?courtSide:undefined);
     if(!next?.draft)setPendingPlay(false);
@@ -862,6 +873,7 @@ export function WaveX2CareerView({
   const quick = async (sel: MatchSelection, fromReceipt = false) => {
     if (competitionActive || matchdayKitWrite.current || quickBusy.current || (convergence && state.cleared < 4 && !sel.arenaEvent)) return;
     quickBusy.current = true;
+    prewarmResultPresentation();
     try {
       if (!state.draft) {
         const write = onPrepare(sel.champion, plan, sel.arenaEvent, sel.elite, sel.ordinaryName);
@@ -3072,7 +3084,7 @@ export function WaveX2CareerView({
             sessionPace={sessionPace}
             onPlay={(sel, pace, crownLive) => void play(sel, false, pace, crownLive)}
             onQuick={sel => void quick(sel)}
-            onStartLive={() => onStartLive()}
+            onStartLive={() => {prewarmResultPresentation();onStartLive();}}
             onCanonical={() => void onCanonical()}
             onDiscard={() => void onDiscard()}
             onRecover={() => void onRecover()}
@@ -3391,7 +3403,7 @@ export function WaveX2CareerView({
               admittedClubOrdinaryPair(state.draft) &&
               canPlayLive && (checkpoint?.attempts.length ?? 0) > 0 &&
               !finished && !disabled && !pendingPlay && !modal && !onReopen && !problemText && !liveCheckpointProblem
-                ? () => onStartLive() : undefined}
+                ? () => {prewarmResultPresentation();onStartLive();} : undefined}
             onOpenMatchday={openMatchday}
             onGoPlay={keyboard => {
               if (!playtest) go('home');
@@ -3431,6 +3443,7 @@ export function WaveX2CareerView({
         </div>
       )}
       {living && resultB && !blockedReceipt && showReward && rewardInfo && (
+        <Suspense fallback={<div className="x2-sheet-backdrop"><section className="x2-sheet" role="status" aria-live="polite">{t('Opening your result…','Открываем результат…')}</section></div>}>
         <LivingResult freshReward={freshReward} athleteDisplayName={athleteName.value} athleteKitColor={athleteKit.value} clubhouse={clubhouse} cupAvailableAfterCrown={Boolean(convergence?.cup && !onReopen && !problemText)} preserveLossTraining={incremental?.inc.version === INC_VERSION_V2} explainRewardSource={Boolean(incremental)} conciseLossResult={conciseLossResult} premium2={premium2} experience={experience} newPoint={newPoint && Boolean(convergence)}
           firstGlassPractice={firstGlassTarget ? {rival:firstGlassTarget.rival, prepare:()=>{
             const target=getFirstGlassTarget();
@@ -3695,7 +3708,7 @@ export function WaveX2CareerView({
             else if (preserveDeclinedRematch) prepareFromResult();
             onDismissReward();
             goFromControl('home', keyboard);
-          }} />
+          }} /></Suspense>
       )}
       {!(living && resultB) && !blockedReceipt && showReward && rewardInfo && (
         <div className="x2-sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="x2-result-title">
@@ -3845,11 +3858,11 @@ export function WaveX2CareerView({
           ['matchday', Swords, t('Match', 'Матч')],
           ['career', Trophy, t('Career', 'Карьера')],
         ] as const).map(([id, Icon, label]) => (
-          <button key={id} type="button" data-testid={`wx-tab-${id}`} aria-current={tab === id ? 'page' : undefined} onClick={event => id==='matchday' && availableVeteranReview ? returnVeteranPreparation(event.detail===0) : goFromControl(id, event.detail === 0)}>
+          <RouteFeedbackButton fastNavigation={Boolean(visualPilot && (id!=='matchday'||!availableVeteranReview))} key={id} type="button" data-testid={`wx-tab-${id}`} aria-current={tab === id ? 'page' : undefined} onClick={event => id==='matchday' && availableVeteranReview ? returnVeteranPreparation(event.detail===0) : goFromControl(id, event.detail === 0)}>
             <Icon size={20} aria-hidden="true" />
             {label}
             {id === 'matchday' && state.draft && <span className="x2-dock-badge" aria-label={t('Match in progress', 'Матч в процессе')} />}
-          </button>
+          </RouteFeedbackButton>
         ))}
       </nav>
     </div>
