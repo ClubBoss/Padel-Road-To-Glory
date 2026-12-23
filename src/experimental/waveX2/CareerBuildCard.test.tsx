@@ -67,7 +67,7 @@ describe('career build surfaces', () => {
     const capped = { ...rpg, athleteDevelopmentV1: 3 as const, xp: 160, ranks: { ...rpg.ranks, endurance: 4 } };
     const b = { ...state, archive: { ...state.archive!, upgradeTargetV1: 2 as const } };
     const noop = () => {};
-    const props = { state: b, rpg: capped, build: 'endurance' as const, disabled: false, ru: false, t };
+    const props = { state: b, rpg: capped, build: 'endurance' as const, disabled: false, ru: false, onChoose: noop, t };
     const card = renderToStaticMarkup(<CareerBuildCard {...props} staminaCareer onAllocate={noop} onEarth={noop} />);
     expect(card).toContain('Save it for a technique');
     expect(card).not.toContain('earn the next point');
