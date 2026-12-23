@@ -620,6 +620,13 @@ it('Vision Long-Term only extends the exact chest-only Vision Control TEST',()=>
  expect(localCareerUrl({...opts,visionLongTerm:7}).searchParams.has('collectionMastery1')).toBe(false);
  const service=localCareerUrl({...opts,visionLongTerm:7,premiumSport4:true,collectionMastery:2,manualServiceCareer:true});expect(service.searchParams.get('manualServiceCareer1')).toBe('1');expect(cm.searchParams.has('manualServiceCareer1')).toBe(false);expect(()=>localCareerUrl({...opts,visionLongTerm:7,manualServiceCareer:true})).toThrow(/Manual service career requires/);
  const visual=localCareerUrl({...opts,visionLongTerm:7,premiumSport4:true,collectionMastery:2,visualPilot:true});expect(visual.searchParams.get('visualPilot1')).toBe('1');expect(cm.searchParams.has('visualPilot1')).toBe(false);expect(()=>localCareerUrl({...opts,visionLongTerm:7,visualPilot:true})).toThrow(/Visual pilot requires/);
+ const artOpts={...opts,visionLongTerm:7,premiumSport4:true,collectionMastery:2,visualPilot:true,authoredKitMotion:true};
+ const art=localCareerUrl(artOpts);
+ expect(art.searchParams.get('authoredKitMotion1')).toBe('1');
+ art.searchParams.delete('authoredKitMotion1'); expect(art.href).toBe(visual.href);
+ expect(()=>localCareerUrl({...artOpts,visualPilot:false})).toThrow(/Authored kit motion requires/);
+ expect(()=>localCareerUrl({authoredKitMotion:true})).toThrow(/Authored kit motion requires/);
+
 });
 
 it('Premium Sporting 4 requires exact marker7 and emits its own explicit opt-in',()=>{
