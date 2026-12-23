@@ -7,7 +7,8 @@ import { CaseReadyCard, caseReadiness } from '../collectionMastery/CaseReadyCard
 import { MatchupEdge } from '../collectionMastery/MatchupEdge';
 import { useCollectionMastery } from '../collectionMastery/context';
 import { ChapterBanner } from '../collectionMastery/ChapterBanner';
-import { ticketRecord } from '../collectionMastery/stakes';
+import { buildUpPair, ticketRecord } from '../collectionMastery/stakes';
+import type { MatchChoice } from './waveX2Model';
 import { firstEarnedHomeGear } from './firstEarnedHomeGear';
 import { archiveModelName } from '../bplus/archiveLabels';
 import type { ModelId } from '../bplus/archive';
@@ -103,8 +104,10 @@ export function WaveX2Home({
   clubGoalLine,
   crownSeriesResume,
   displayName, athleteKitColor,
-  returnPanel, activeCompetition, competitionEntry,
+  returnPanel, activeCompetition, competitionEntry, onChooseOpponent,
 }: {
+  /** Opens Matchday with this lawful opponent preselected; it never starts the match. */
+  onChooseOpponent?: (choice: MatchChoice, keyboard: boolean) => void;
   /** Unified Closed Alpha: the optional return summary, shown above the next match. */
   returnPanel?: ReactNode;
   /** The existing active event card replaces the otherwise misleading ordinary ticket. */
@@ -229,6 +232,8 @@ export function WaveX2Home({
   // The saved head-to-head with the shown pair, so the next set carries its history.
   const ticketLine = visualPilot && clubhouse && rival && !hideLineup && !activeTour && (!eventChoice || quickOnly) && !tourGoal && !arenaWinGoal
     ? ticketRecord(state, rival, ru) : undefined;
+  // After two unanswered title losses, a winnable club set stays one tap away (choice only).
+  const buildUp = ticketLine && onChooseOpponent && !disabled && !busyPlay ? buildUpPair(state, next, ru) : undefined;
   const ticketVenue = arenaWinGoal ? livingDestination(state, ru, t, next).title : road.venue;
   const savedSetLabel = clubhouse && savedSet ? savedSetCopy(savedSet, t).label : undefined;
   const goal = draftOpen ? savedSetLabel ? t('Saved set', 'Сохранённый сет') : t('Match in progress', 'Матч начат') : next === null ? t('Choose an available opponent', 'Выберите доступного соперника')
@@ -554,6 +559,9 @@ export function WaveX2Home({
         </div>}
 
         {actionBeforeLineup && actions}
+        {buildUp && <button type="button" className="x2-btn is-quiet pv-home-build-up" data-testid="pv-home-build-up"
+          style={{ minHeight: 44, whiteSpace: 'normal' }} onClick={event => onChooseOpponent?.({ kind: 'ordinary', name: buildUp.name }, event.detail === 0)}>
+          {buildUp.text}</button>}
         {!visualPilot && rewardActions}
         {!visualPilot && actionBeforeLineup && !draftOpen && storyPin}
         {!visualPilot && collectionMastery && next && onReviewMatchupAxis && !disabled && !busyPlay && !earth && !active && <MatchupEdge state={state} next={next} {...(last?{last}:{})} t={t} onReview={onReviewMatchupAxis}/>}

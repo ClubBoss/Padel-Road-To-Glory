@@ -2566,6 +2566,7 @@ export function WaveX2CareerView({
         {tab === 'home' && (
           <WaveX2Home
             competitionEntry={visualPilot ? rankedHomeEntry : undefined}
+            onChooseOpponent={visualPilot ? homeLifeRoutes.choose : undefined}
             displayName={athleteName.value} athleteKitColor={athleteKit.value}
             activeCompetition={competitionActive?competitionCards():undefined}
             returnPanel={homeLife && incremental && !state.draft && !state.tour?.active ? <HomeReturnSummary state={state} rpg={convergence?.rpg}

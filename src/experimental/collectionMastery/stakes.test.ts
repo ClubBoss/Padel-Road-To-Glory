@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { initializeFunctionalWorld, recordCareerWorld } from '../v10d/career';
 import type { DeltaState } from '../w19/deltaEngine';
-import { ticketRecord } from './stakes';
+import { buildUpPair, ticketRecord } from './stakes';
+import { deltaFrontier } from '../w19/deltaEngine';
 
 const base = initializeFunctionalWorld(createArchiveCareer(1700000000000, 'sport-stable'));
 const meet = (s: DeltaState, rival: string, won: boolean): DeltaState => ({ ...s, world: recordCareerWorld(s, rival, false, won), matchSeq: s.matchSeq + 1 });
@@ -24,5 +25,26 @@ describe('ticketRecord', () => {
     expect(ticketRecord(s, 'Inez & Dani', false)).toEqual({ tone: 'level', text: 'Level 1–1' });
     s = meet(meet(s, 'Inez & Dani', true), 'Other Pair', false);
     expect(ticketRecord(s, 'Inez & Dani', false)).toEqual({ tone: 'lead', text: 'You lead 2–1' });
+  });
+});
+
+describe('buildUpPair', () => {
+  const club = deltaFrontier(base);
+  const champ = club.champion.name;
+  const [a, b] = club.ordinaryRivals;
+  const next = { champion: true, rivalName: champ, live: true };
+  it('waits for a real title wall: two losses and no win against the champions', () => {
+    expect(buildUpPair(base, next, false)).toBeUndefined();
+    const once = meet(base, champ, false);
+    expect(buildUpPair(once, next, false)).toBeUndefined();
+    const won = meet(meet(meet(base, champ, false), champ, false), champ, true);
+    expect(buildUpPair(won, next, false)).toBeUndefined();
+  });
+  it('offers the ordinary pair with the best recorded record at the same club', () => {
+    let s = meet(meet(base, champ, false), champ, false);
+    s = meet(meet(s, a!.name, false), b!.name, true);
+    expect(buildUpPair({ ...s, cleared: 0 }, next, false)).toEqual({ name: b!.name, text: `Or a club set · ${b!.name} · you lead 1–0` });
+    expect(buildUpPair(s, { ...next, champion: false }, false)).toBeUndefined();
+    expect(buildUpPair(s, next, true)?.text).toBe(`Или клубный сет · ${b!.name} · вы ведёте 1–0`);
   });
 });
