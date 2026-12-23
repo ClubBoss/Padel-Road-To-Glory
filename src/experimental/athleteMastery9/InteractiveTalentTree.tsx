@@ -202,6 +202,18 @@ export function InteractiveTalentTree({
 
   function renderAction(info: ReturnType<typeof evaluateTechnique>, isSpotlight: boolean) {
     const action = info.action;
+    if (visualPilot && isSpotlight && rpg.athleteDevelopmentV1===3 && !locked && equippedIds.length &&
+      (info.status==='needs-slot' || info.status==='needs-point')) {
+      return <div role="group" aria-label={t('Choose which technique to replace','Выберите приём для замены')}>
+        {equippedIds.map(from=><button key={from} type="button" className="t3-link-btn am9-node-action"
+          data-testid={'exchange-technique-'+from+'-for-'+info.id}
+          aria-label={t('Equip '+info.copy.name+' instead of '+ordinaryTechniqueName(from,false),
+            'Оснастить «'+info.copy.name+'» вместо «'+ordinaryTechniqueName(from,true)+'»')}
+          onClick={()=>act({type:'exchange-known-technique',from,to:info.id})}>
+          {t('Replace '+ordinaryTechniqueName(from,false),'Заменить «'+ordinaryTechniqueName(from,true)+'»')}
+        </button>)}
+      </div>;
+    }
     return action && <button
       className={`t3-link-btn am9-node-action${info.status === 'equipped' ? ' is-unequip' : ' is-primary'}${visualPilot && isSpotlight && info.status !== 'equipped' ? ' pv-primary' : ''}`}
       type="button"

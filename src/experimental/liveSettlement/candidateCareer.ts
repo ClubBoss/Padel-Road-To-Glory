@@ -1,3 +1,4 @@
+import {exchangeKnownTechnique} from '../athleteMastery9/techniqueExchange';
 import { eligiblePartnerGrowthDraft, veteranPartnerGrowth, validPartnerMatchHistoryAdvance } from '../longTerm/partnerVeteranGrowth';
 import {worldCourtPolicy} from '../longTerm/worldCourtProfile';
 import {admittedWorldCourtPair} from '../longTerm/worldCourtAdmission';
@@ -69,6 +70,7 @@ export type CandidateAction =
   | {type:'ranked-world-cancel';ordinal:number}
   | {type:'prepare-ranked-world';ordinal:number;leg:0|1;plan:MatchPlan;courtSideV1?:'left'|'right'}
   | {type:'learn-technique-v1'|'toggle-technique-v1'; id:TechniqueIdV1}
+  | {type:'exchange-known-technique'; from:TechniqueIdV1; to:TechniqueIdV1}
   | {type:'learn-flat-drive' | 'toggle-flat-drive'}
   | LiveMatchRecipeAction
   | {type:'crown-mastery-start'}
@@ -270,6 +272,12 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
       if (save.rpg.techniqueProfileV1===TECHNIQUE_PROFILE_V1 && techniqueWriteLocked(save)) return null;
       const rpg = action.type === 'learn-net-rush' ? learnNetRush(save.rpg) : toggleNetRush(save.rpg);
       return rpg === save.rpg ? null : { ...save, rpg };
+    }
+    case 'exchange-known-technique': {
+      if(s.archive?.upgradeTargetV1!==2 || !save.rpg || techniqueWriteLocked(save) ||
+        save.rankedWorldV1?.active || save.rankedCupV1?.active) return null;
+      const rpg=exchangeKnownTechnique(save.rpg,action.from,action.to);
+      return rpg===save.rpg ? null : {...save,rpg};
     }
     case 'learn-technique-v1':
     case 'toggle-technique-v1': {
@@ -660,6 +668,7 @@ export class CandidateCareer {
       if (stored.rev!==snapshot.row.rev || stored.payload!==snapshot.row.payload) return {status:'stale'};
       if (!storedCareerProfileMatches(stored.payload,this.developmentPilot,this.economyPilot,this.outcomes.duplicateFocus,this.outcomes.cashCommission,this.outcomes.equipmentJourney)) return {status:'rejected'};
     }
+    if(action.type==='exchange-known-technique' && (!this.techniqueMasteryPilot || this.outcomes.upgradeTarget!==2))return {status:'rejected'};
     if ((action.type === 'learn-technique-v1' || action.type === 'toggle-technique-v1') && !this.techniqueMasteryPilot) return {status:'rejected'};
     if ((action.type === 'learn-flat-drive' || action.type === 'toggle-flat-drive') && !this.flatDrivePilot) return {status:'rejected'};
     if (action.type === 'apply-live-match-recipe') return this.applyLiveMatchRecipe(snapshot, action);

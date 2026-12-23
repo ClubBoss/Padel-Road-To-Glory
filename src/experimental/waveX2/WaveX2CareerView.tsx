@@ -2771,7 +2771,7 @@ export function WaveX2CareerView({
                 careerMastery={careerEvolution}
                 flatDrivePilot={flatDrivePilot}
                 ordinaryTechniquePilot={careerEvolution && staminaCareer && driveRpg?.techniqueProfileV1 === 'ordinary-techniques-v1'
-                  ? {locked:driveLocked || openArena || matchdayKitSaving} : undefined}
+                  ? {locked:driveLocked || openArena || matchdayKitSaving || Boolean(visualPilot && competitionActive)} : undefined}
                 postCapWaterTraining={Boolean(elementTrainingAvailable)}
                 specializationFluency={specializationFluency}
                 onApplySpecialization={specializationFluency
