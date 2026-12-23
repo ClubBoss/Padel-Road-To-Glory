@@ -1,11 +1,24 @@
+import {rankedEntryTestId,type RankedEntryTier} from './rankedEntryPreparation';
+export type RankedBrowseTarget='all'|'cup'|RankedEntryTier;
+
 /** Route focus only. An explicit competition browse reveals the existing Career
  * controls instead of leaving a player at the unrelated top of that tab. */
-export function revealRankedCompetition(surface:HTMLElement|null, target:'all'|'cup'|'league', keyboard:boolean) {
+export function revealRankedCompetition(surface:HTMLElement|null, target:RankedBrowseTarget, keyboard:boolean) {
   const disclosure=surface?.querySelector<HTMLDetailsElement>('details[data-testid="pv-career-competitions"]');
   if(!disclosure)return false;
   disclosure.open=true;
+  const exact=target!=='all'&&target!=='cup'?disclosure.querySelector<HTMLElement>(`[data-testid="${rankedEntryTestId(target)}"]:not(:disabled)`):null;
+  // Returning from a build detour may target a lower eligible cup nested
+  // inside the options disclosure; reveal only its ancestors.
+  if(exact){
+    for(let parent=exact.parentElement;parent&&parent!==disclosure;parent=parent.parentElement)
+      if(parent.tagName==='DETAILS')(parent as HTMLDetailsElement).open=true;
+    exact.scrollIntoView({block:'center',behavior:'instant'});
+    if(keyboard)exact.focus({preventScroll:true});
+    return true;
+  }
   const destination=target==='all'?disclosure.querySelector<HTMLElement>('summary'):
-    disclosure.querySelector<HTMLElement>(target==='cup'?'[data-testid="ranked-cup-priority"]':'[data-testid="ranked-league-card"]')??
+    disclosure.querySelector<HTMLElement>(target==='league'?'[data-testid="ranked-league-card"]':'[data-testid="ranked-cup-priority"]')??
     disclosure.querySelector<HTMLElement>('summary');
   if(!destination)return false;
   destination.scrollIntoView({block:'start',behavior:'instant'});

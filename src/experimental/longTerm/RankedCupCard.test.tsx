@@ -189,7 +189,8 @@ it('shows the actual first-ranked field pair and all other eligible opponents be
   expect(ready).toMatch(/data-semi-rival="true"[^]*?Your semifinal[^]*?Bruno &amp; Alba/);
   expect(ready).toContain('bruno.webp');expect(ready).toContain('Other semifinal');
   expect(ready).toContain('Santi &amp; Clara');
-  expect(ready).toContain('ranked-cup-review-gear');expect(ready).not.toContain('ranked-cup-semifinal-earned');
+  expect(ready).toContain('ranked-cup-review-gear');expect(ready).toContain('ranked-open-review-gear');
+  expect(ready).not.toContain('ranked-national-review-gear');expect(ready).not.toContain('ranked-cup-semifinal-earned');
   expect(ready).toMatch(/data-testid="ranked-national-start" disabled=""/);
   const locked=renderToStaticMarkup(<RankedCupCard {...props} view={base} access={{ready:false,reason:'mini-win-required'}} onReviewGear={noop}/>);
   expect(locked).not.toContain('ranked-cup-preview-field');expect(locked).not.toContain('ranked-cup-review-gear');

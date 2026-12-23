@@ -169,7 +169,8 @@ import { WorldCard } from '../longTerm/WorldCard';
 import { WorldChallengeCard } from '../longTerm/WorldChallengeCard';
 import { RankedLeagueCard, type RankedLeagueView } from '../longTerm/RankedLeagueCard';
 import { RankedCupCard, type RankedCupView, type RankedCupAccess } from '../longTerm/RankedCupCard';
-import { revealRankedCompetition } from '../longTerm/rankedCompetitionNavigation';
+import { revealRankedCompetition, type RankedBrowseTarget } from '../longTerm/rankedCompetitionNavigation';
+import {rankedEntryLabel,validRankedEntryReview,type RankedEntryReview,type RankedEntryTier} from '../longTerm/rankedEntryPreparation';
 import { ActualWorldRankCard } from '../longTerm/ActualWorldRankCard';
 import { useLongTerm } from '../longTerm/context';
 import { worldChallengePreparation, type WorldChallenge } from '../longTerm/worldChallenge';
@@ -773,14 +774,32 @@ export function WaveX2CareerView({
     }
     goFromControl('matchday',keyboard);
   };
-  const rankedBrowseRequest=useRef<Readonly<{target:'all'|'cup'|'league';keyboard:boolean}> | undefined>(undefined);
-  const browseRanked=(keyboard:boolean,target:'all'|'cup'|'league'='all')=>{
+  const rankedBrowseRequest=useRef<Readonly<{target:RankedBrowseTarget;keyboard:boolean}> | undefined>(undefined);
+  const browseRanked=(keyboard:boolean,target:RankedBrowseTarget='all')=>{
     if(!visualPilot){goFromControl('career',keyboard);return;}
     if(tab==='career'&&revealRankedCompetition(routeContent.current,target,keyboard))return;
     rankedBrowseRequest.current={target,keyboard};goFromControl('career',keyboard);
   };
-  const rankedOpen=(keyboard:boolean)=>{setOpenArena(false);setChoice(undefined);goFromControl('matchday',keyboard);};
+  const [rankedEntryReview,setRankedEntryReview]=useState<RankedEntryReview>();
+  const rankedOpen=(keyboard:boolean)=>{setRankedEntryReview(undefined);setOpenArena(false);setChoice(undefined);goFromControl('matchday',keyboard);};
   const competitionDisabled=disabled||pendingPlay||Boolean(problemText||onReopen);
+  const rankedEntryAvailable=(tier:RankedEntryTier)=>Boolean(tier==='league'?rankedCompetition?.canStart:
+    tier==='open'?rankedCup?.canStart&&rankedCup.access.ready:
+    tier==='regional'?rankedCup?.canStartRegional&&rankedCup.regionalAccess.ready:
+    tier==='national'?rankedCup?.canStartNational&&rankedCup.nationalAccess?.ready:
+    rankedCup?.canStartWorld&&rankedCup.worldAccess?.ready);
+  const rankedReviewBlocked=Boolean(!visualPilot||competitionActive||state.draft||state.tour?.active||state.trialPartner||competitionDisabled);
+  const currentRankedReview=validRankedEntryReview(rankedEntryReview,state.athlete.createdAtMs,state.matchSeq,rankedReviewBlocked,rankedEntryAvailable);
+  const reviewRankedEntry=(tier:RankedEntryTier,keyboard:boolean)=>{
+    if(rankedReviewBlocked||!rankedEntryAvailable(tier))return;
+    setRankedEntryReview({tier,career:state.athlete.createdAtMs,seq:state.matchSeq});
+    goFromControl('athlete',keyboard,'equipment');
+  };
+  const returnRankedEntry=(keyboard:boolean)=>{
+    if(!currentRankedReview)return;
+    setRankedEntryReview(undefined);
+    browseRanked(keyboard,currentRankedReview.tier);
+  };
   const playCompetition=async(controls:NonNullable<typeof rankedCompetition>|NonNullable<typeof rankedCup>,ordinal:number,leg:0|1,keyboard:boolean)=>{
     if(competitionDisabled)return;
     if(tab!=='matchday'){rankedOpen(keyboard);return;}
@@ -795,6 +814,7 @@ export function WaveX2CareerView({
     canStart={rankedCompetition.canStart} canAbandon={rankedCompetition.canAbandon} resume={rankedCompetition.resume}
     activeLegs={rankedCompetition.activeLegs} disabled={competitionDisabled}
     onReviewCups={visualPilot&&rankedCup?.canStart&&rankedCup.access.ready?keyboard=>browseRanked(keyboard,'cup'):undefined}
+    onReviewGear={visualPilot&&!competitionActive?keyboard=>reviewRankedEntry('league',keyboard):undefined}
     onStart={async keyboard=>{if(competitionDisabled||!rankedCompetition.canStart)return;if(await rankedCompetition.start())rankedOpen(keyboard);}}
     onPlay={keyboard=>{if(rankedActive)void playCompetition(rankedCompetition,rankedActive.ordinal,rankedActive.played as 0|1,keyboard);}}
     onAbandon={async keyboard=>{if(!rankedActive||!rankedCompetition.canAbandon||competitionDisabled)return;
@@ -803,7 +823,7 @@ export function WaveX2CareerView({
     leagueCompleted={rankedCompetition?.view.completedEvents} regionalAccess={rankedCup.regionalAccess} canStartRegional={rankedCup.canStartRegional} canStart={rankedCup.canStart} canAbandon={rankedCup.canAbandon}
     resume={rankedCup.resume} disabled={competitionDisabled} nationalAccess={rankedCup.nationalAccess} worldAccess={rankedCup.worldAccess}
     canStartNational={rankedCup.canStartNational} canStartWorld={rankedCup.canStartWorld} history={rankedCup.history} careerState={rankedCup.careerState} partnerForm={rankedCup.partnerForm}
-    onReviewGear={visualPilot&&!competitionActive?keyboard=>goFromControl('athlete',keyboard,'equipment'):undefined}
+    onReviewGear={visualPilot&&!competitionActive?reviewRankedEntry:undefined}
     onStartNational={rankedCup.startNational?async keyboard=>{if(competitionDisabled||!rankedCup.canStartNational)return;if(await rankedCup.startNational?.())rankedOpen(keyboard);}:undefined}
     onStartWorld={rankedCup.startWorld?async keyboard=>{if(competitionDisabled||!rankedCup.canStartWorld)return;if(await rankedCup.startWorld?.())rankedOpen(keyboard);}:undefined}
     onStart={async keyboard=>{if(competitionDisabled||!rankedCup.canStart)return;if(await rankedCup.start())rankedOpen(keyboard);}}
@@ -2383,7 +2403,7 @@ export function WaveX2CareerView({
   };
   const rankedHomeEntry = tab === 'home' && rankedCompetition && !competitionActive && !activeArenaHomeReadOnly && (
           typeof location!=='undefined' && premiumSport4Enabled(new URLSearchParams(location.search))
-          ? <RankedHomeEntry view={rankedWorldContext?.actualRank} disabled={competitionDisabled} t={t} onBrowse={keyboard=>browseRanked(keyboard)} entries={[
+          ? <RankedHomeEntry view={rankedWorldContext?.actualRank} disabled={competitionDisabled} t={t} onBrowse={keyboard=>browseRanked(keyboard)} onReviewGear={visualPilot?reviewRankedEntry:undefined} entries={[
               {tier:'league',available:rankedCompetition.canStart,start:async keyboard=>{if(!competitionDisabled&&rankedCompetition.canStart&&await rankedCompetition.start())rankedOpen(keyboard);}},
               ...(rankedCup ? [
                 {tier:'open' as const,available:rankedCup.canStart&&rankedCup.access.ready,start:async (keyboard:boolean)=>{if(!competitionDisabled&&rankedCup.canStart&&await rankedCup.start())rankedOpen(keyboard);}},
@@ -2628,6 +2648,11 @@ export function WaveX2CareerView({
                 <IncHomePanel sponsorMatch={sponsorMatch} clubhouse={clubhouse} rankProjectReview={rankProjectReview} reviewTrainerDrill={trainerDrillReview} movePreparation={movePreparation} fundedRepeat={fundedRepeat} drillPlan={drillPlan} restoreDrillPlan={restoreDrillPlan} lifestyleB={lifestyleB && !drillOpen && !problemText && !pendingPlay} earthActive={convergence?.earth !== undefined} earthCapped={Boolean(convergence && convergence.rpg.effort.endurance >= 90)} prop={convergence ? { ...incremental, rpg: convergence.rpg } : incremental} state={state} ru={ru} t={t} disabled={disabled || Boolean(onReopen)} /></> } : undefined}
           />
         )}
+        {tab==='athlete'&&currentRankedReview&&!modal&&<section className="x2-card ranked-entry-preparation" data-testid="ranked-entry-return">
+          <strong>{rankedEntryLabel(currentRankedReview.tier,t)}</strong>
+          <button type="button" className="x2-btn is-quiet ranked-league-primary" data-testid="ranked-entry-return-button"
+            onClick={e=>returnRankedEntry(e.detail===0)}>{t('Return to event entry','К вступлению в турнир')}</button>
+        </section>}
         {availableVeteranReview && <button type="button" className="x2-btn is-quiet" style={{minHeight:44}}
           disabled={disabled || pendingPlay || matchdayKitSaving} data-testid="road8-revisit-return-preparation"
           onClick={event=>returnVeteranPreparation(event.detail===0)}>

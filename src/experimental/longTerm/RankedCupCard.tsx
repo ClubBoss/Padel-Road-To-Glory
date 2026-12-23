@@ -34,7 +34,7 @@ export type RankedCupView = Readonly<{
 }>;
 type Props=Readonly<{
   view:RankedCupView;access:RankedCupAccess;t:T;you:string;canStart:boolean;disabled:boolean;resume?:boolean;canAbandon?:boolean;unavailable?:string;
-  showTierProgress?:boolean;sharedNote?:boolean;onReviewGear?:(keyboard:boolean)=>void;leagueCompleted?:number;regionalAccess?:RankedCupAccess;canStartRegional?:boolean;onStartRegional?:(keyboard:boolean)=>void;nationalAccess?:RankedCupAccess;canStartNational?:boolean;onStartNational?:(keyboard:boolean)=>void;worldAccess?:RankedCupAccess;canStartWorld?:boolean;onStartWorld?:(keyboard:boolean)=>void;history?:readonly {ordinal:number;tier?:CupTier;legs:readonly CupLeg[]}[];careerState?:Pick<DeltaState,'world'|'athlete'>;partnerForm?:PartnerGrowthV1;onStart:(keyboard:boolean)=>void;onPlay:(keyboard:boolean)=>void;onAbandon:(keyboard:boolean)=>void;
+  showTierProgress?:boolean;sharedNote?:boolean;onReviewGear?:(tier:CupTier,keyboard:boolean)=>void;leagueCompleted?:number;regionalAccess?:RankedCupAccess;canStartRegional?:boolean;onStartRegional?:(keyboard:boolean)=>void;nationalAccess?:RankedCupAccess;canStartNational?:boolean;onStartNational?:(keyboard:boolean)=>void;worldAccess?:RankedCupAccess;canStartWorld?:boolean;onStartWorld?:(keyboard:boolean)=>void;history?:readonly {ordinal:number;tier?:CupTier;legs:readonly CupLeg[]}[];careerState?:Pick<DeltaState,'world'|'athlete'>;partnerForm?:PartnerGrowthV1;onStart:(keyboard:boolean)=>void;onPlay:(keyboard:boolean)=>void;onAbandon:(keyboard:boolean)=>void;
 }>;
 
 function accessReason(access:RankedCupAccess,t:T){
@@ -268,8 +268,11 @@ export function RankedCupCard({view,access,t,you,canStart,disabled,resume=false,
             <small>{t('Current eligible field','Допущенные пары сейчас')}</small>
             <ul>{primaryRoster.map((pair,index)=><li key={pair.id} data-semi-rival={index===0||undefined}><small>{index===0?t('Your semifinal','Ваш полуфинал'):t('Other semifinal','Другой полуфинал')}</small><RankedRivalArt name={pair.name}/><strong>{pair.name}</strong></li>)}</ul>
           </div>}
+          {primaryRoster&&onReviewGear&&<div className="ranked-entry-preparation">
+            <p className="x2-small">{t('Kit, techniques and partner are locked after entry.','Комплект, приёмы и напарник фиксируются после вступления.')}</p>
+            <button className="x2-btn is-quiet ranked-league-primary" type="button" onClick={e=>onReviewGear(primaryEntry.id as CupTier,e.detail===0)} data-testid="ranked-cup-review-gear">{t('Prepare equipment before entry','Подготовить экипировку до вступления')}</button>
+          </div>}
           {primaryEntry.node}
-          {primaryRoster&&onReviewGear&&<button className="x2-btn is-quiet ranked-league-primary" type="button" onClick={e=>onReviewGear(e.detail===0)} data-testid="ranked-cup-review-gear">{t('Prepare equipment before entry','Подготовить экипировку до вступления')}</button>}
           {primaryRoster&&(primaryEntry.id==='open'||primaryEntry.id==='regional')&&<details className="ranked-cup-roster">
             <summary>{t('Opponent styles','Стили соперников')}</summary>
             <ul>{primaryRoster.map(pair=><li key={pair.id}><strong>{pair.name}</strong><small>{pair.worldProfile?opponentLevel(pair.worldProfile,t)+' · '+opponentStyle(pair.worldProfile,t):d23RivalProfileBrief(pair.name,t)??t('Balanced all-court play.','Сбалансированная игра по всему корту.')}</small></li>)}</ul>
@@ -278,7 +281,9 @@ export function RankedCupCard({view,access,t,you,canStart,disabled,resume=false,
         {!primaryEntry && <p className="x2-small" role="status">{cause ?? t('No cup entry is available now.', 'Сейчас нет доступных кубков.')}</p>}
         <details className="ranked-league-history">
           <summary>{t('Cup options & entry requirements','Кубки и условия допуска')}</summary>
-          {entries.filter(entry=>entry.id!==primaryEntry?.id).map(entry=><div key={entry.id}>{entry.node}</div>)}
+          {entries.filter(entry=>entry.id!==primaryEntry?.id).map(entry=><div key={entry.id}>{entry.node}
+            {entry.available&&!disabled&&onReviewGear&&<button type="button" className="x2-btn is-quiet ranked-league-primary"
+              data-testid={`ranked-${entry.id}-review-gear`} onClick={e=>onReviewGear(entry.id as CupTier,e.detail===0)}>{t('Prepare equipment before entry','Подготовить экипировку до вступления')}</button>}</div>)}
           {qualification}
         </details>
       </div> : <>{openEntry}

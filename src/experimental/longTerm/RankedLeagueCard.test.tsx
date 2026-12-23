@@ -65,3 +65,13 @@ it('provides a direct existing cup browse after a completed qualifying league bu
   expect(html).toContain('aria-label="Played sets"');
  }finally{pilot.on=false}
 });
+it('offers preparation while entry is eligible only; an active event remains locked and direct start is preserved',()=>{
+ pilot.on=true;
+ try{
+  const ready=renderToStaticMarkup(<RankedLeagueCard {...props} view={base} onReviewGear={noop}/>);
+  expect(ready).toContain('ranked-league-review-gear');expect(ready).toContain('ranked-league-start');
+  expect(ready).toContain('Kit, techniques and partner are locked after entry.');
+  expect(renderToStaticMarkup(<RankedLeagueCard {...props} view={base} canStart={false} onReviewGear={noop}/>)).not.toContain('ranked-league-review-gear');
+  expect(renderToStaticMarkup(<RankedLeagueCard {...props} view={{...base,active:{ordinal:1,played:0,next:bruno}}} onReviewGear={noop}/>)).not.toContain('ranked-league-review-gear');
+ }finally{pilot.on=false;}
+});

@@ -11,3 +11,10 @@ it('busy and unavailable states do not bypass admission, browsing remains possib
  const empty=renderToStaticMarkup(<RankedHomeEntry disabled={false} t={ru} onBrowse={no} entries={[]}/>);expect(empty).toContain('Все события');expect(empty).not.toContain('ranked-home-primary');
  const busy=renderToStaticMarkup(<RankedHomeEntry disabled t={ru} onBrowse={no} entries={[{tier:'world',available:true,start:no}]}/>);expect(busy).toContain('Мировой чемпионат');expect(busy).toMatch(/ranked-world-start" disabled=""/);
 });
+it('keeps direct Enter while optionally offering a non-enrollment kit review route',()=>{
+ const entries=[{tier:'league' as const,available:true,start:no}];
+ const html=renderToStaticMarkup(<RankedHomeEntry disabled={false} t={t} onBrowse={no} entries={entries} onReviewGear={no}/>);
+ expect(html).toContain('ranked-league-start');expect(html).toContain('ranked-home-review-gear');
+ expect(html).toContain('Review kit before entry');
+ expect(renderToStaticMarkup(<RankedHomeEntry disabled={false} t={t} onBrowse={no} entries={entries}/>)).not.toContain('ranked-home-review-gear');
+});
