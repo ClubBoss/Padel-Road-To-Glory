@@ -378,12 +378,6 @@ export function WaveX2Home({
               {[0, 1, 2, 3].map(i => <span key={i} className={i <= tier ? 'is-on' : ''} />)}
             </div>}
           </div>
-          {nextHome && canReviewMove && <button type="button" className="pv-home-next-home"
-            data-testid="pv-home-next-home" disabled={disabled || busyPlay} onClick={reviewMove}
-            aria-label={t(`Review move requirements: ${nextHome.name}`, `Условия переезда: ${nextHome.name}`)}>
-            <span><small>{t('Next home', 'Следующий дом')}</small><strong>{nextHome.name}</strong></span>
-            <ArrowUpRight size={15} aria-hidden="true" />
-          </button>}
           {cost > 0 && !incremental && (
             <button
               type="button"
@@ -465,6 +459,12 @@ export function WaveX2Home({
         {premiumHome && plaque}
         {premiumHome ? <div className="premium-home-stage">{stage}</div> : stage}
         {!premiumHome && plaque}
+        {nextHome && canReviewMove && <button type="button" className="pv-home-next-home"
+            data-testid="pv-home-next-home" disabled={disabled || busyPlay} onClick={reviewMove}
+            aria-label={t(`Review move requirements: ${nextHome.name}`, `Условия переезда: ${nextHome.name}`)}>
+            <span><small>{t('Next home', 'Следующий дом')}</small><strong>{nextHome.name}</strong></span>
+            <ArrowUpRight size={15} aria-hidden="true" />
+          </button>}
         {!visualPilot && interactiveTrophyShelf && <RoomTrophyShelf state={state} ru={ru} t={t} />}
         {!visualPilot && worldFirst && gymAnchor}
 

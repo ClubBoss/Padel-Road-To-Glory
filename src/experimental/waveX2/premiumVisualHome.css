@@ -237,12 +237,13 @@
    match/shortcut viewport intact; the existing detailed ladder remains below. */
 .x2[data-premium-visual-pilot] .pv-home .pv-home-next-home {
   display:flex; align-items:center; justify-content:space-between; gap:4px;
-  flex:0 1 42%; max-inline-size:42%; min-inline-size:0; min-block-size:44px;
+  position:absolute; top:8px; inset-inline-end:8px; z-index:3;
+  inline-size:min(44%,145px); max-inline-size:145px; min-inline-size:0; min-block-size:44px;
   padding:5px 7px; border:1px solid #f0c98d88; border-radius:9px;
   color:#fff0d0; background:#36243dd9; text-align:start; cursor:pointer;
 }
 .x2[data-premium-visual-pilot] .pv-home .pv-home-next-home span {
-  min-inline-size:0; overflow-wrap:anywhere;
+  min-inline-size:0; overflow-wrap:normal; word-break:normal;
 }
 .x2[data-premium-visual-pilot] .pv-home .pv-home-next-home small,
 .x2[data-premium-visual-pilot] .pv-home .pv-home-next-home strong {display:block; line-height:1.15}
