@@ -97,7 +97,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
       q.getAll('regionalRotation1').length!==1||q.get('regionalRotation1')!=='1'||q.getAll('collectionMastery1').length!==1||q.get('collectionMastery1')!=='2'))
     return <main role="alert">{q.get('lang')==='ru'?'Неверный профиль ротации соперников TEST. Сохранение не открыто.':'Invalid Regional rotation TEST profile. No save was opened.'}</main>;
   if(q.has('manualServiceCareer1')&&(!playtest||!unifiedAlphaEnabled(location.pathname,location.hostname,q)||!premiumSport4Enabled(q)||!longTermEnabled(q)||
-      q.getAll('manualServiceCareer1').length!==1||!['1','2','3','4'].includes(q.get('manualServiceCareer1')??'')||q.getAll('collectionMastery1').length!==1||q.get('collectionMastery1')!=='2'))
+      q.getAll('manualServiceCareer1').length!==1||!['1','2','3','4','5'].includes(q.get('manualServiceCareer1')??'')||q.getAll('collectionMastery1').length!==1||q.get('collectionMastery1')!=='2'))
     return <main role="alert">{q.get('lang')==='ru'?'Неверный профиль ручной подачи TEST. Сохранение не открыто.':'Invalid Manual Service TEST profile. No save was opened.'}</main>;
   if((q.has("premiumSport41")&&(!playtest||!premiumSport4Enabled(q)||!unifiedAlphaEnabled(location.pathname,location.hostname,q)))||q.has("longTermRpg1") || (q.has(LONG_TERM_FLAG) && (!playtest || !longTermEnabled(q) || !unifiedAlphaEnabled(location.pathname,location.hostname,q))))
     return <main role="alert">{q.get("lang")==="ru"?"Неверный профиль Vision Long-Term TEST. Сохранение не открыто.":"Invalid Vision Long-Term TEST. No save was opened."}</main>;
