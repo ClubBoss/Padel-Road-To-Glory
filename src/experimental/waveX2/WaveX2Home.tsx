@@ -1,3 +1,4 @@
+import { CaseReadyCard } from '../collectionMastery/CaseReadyCard';
 import { MatchupEdge } from '../collectionMastery/MatchupEdge';
 import { useCollectionMastery } from '../collectionMastery/context';
 import { firstEarnedHomeGear } from './firstEarnedHomeGear';
@@ -78,6 +79,7 @@ export function WaveX2Home({
   onOpenMatchday,
   onOpenActiveTour,
   onOpenWardrobe,
+  onOpenCases,
   onReviewEarnedGear,
   onOpenTraining,
   onReviewMatchupAxis,
@@ -131,6 +133,7 @@ export function WaveX2Home({
   onOpenMatchday: (keyboard: boolean) => void;
   onOpenActiveTour?: (keyboard: boolean) => void;
   onOpenWardrobe: (keyboard: boolean) => void;
+  onOpenCases?: (keyboard:boolean)=>void;
   onReviewEarnedGear?: (id:ModelId,keyboard:boolean)=>void;
   onOpenTraining: () => void;
   onReviewMatchupAxis?: (axis: 'power'|'agility'|'control',keyboard:boolean)=>void;
@@ -431,6 +434,7 @@ export function WaveX2Home({
           <span><strong>{archiveModelName(t,firstGear,true)}</strong><br/>
             <small>{t('First-win gear · review your empty slot','Награда за первую победу · экипировать пустой слот')}</small></span>
         </button>}
+        {!firstGear && !activeTour && onOpenCases && <CaseReadyCard state={state} t={t} disabled={disabled || busyPlay} onOpen={onOpenCases}/>}
         {actionBeforeLineup && !draftOpen && storyPin}
         {collectionMastery && next && onReviewMatchupAxis && !disabled && !busyPlay && !earth && !active && <MatchupEdge state={state} next={next} {...(last?{last}:{})} t={t} onReview={onReviewMatchupAxis}/>}
         {!worldFirst && gymAnchor}

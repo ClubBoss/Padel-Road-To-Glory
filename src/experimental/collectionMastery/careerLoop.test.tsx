@@ -29,12 +29,12 @@ describe('Collection Mastery TEST career loop', () => {
     expect(earnedRecord('me', undefined).cups.open).toBe(0);
   });
 
-  it('puts earned Cups and three voluntary ambitions on the Home shelf, only in the TEST', async () => {
+  it('puts earned Cups and voluntary personal ambitions on the Home shelf, only in the TEST', async () => {
     let d: DeltaState | undefined;
     await playCareer(BASE_SEED, 'returning', 'rpg3', 300, 'mixed', (s, n) => { if (n === 300) d = s.delta; }, [300], .6, 'top', undefined, false, 2);
-    const record = earnedRecord('me', undefined);
+    const record = {cups:{open:1,regional:1,national:1,world:1},finals:7,played:10};
     const html = renderToStaticMarkup(<CollectionMasteryProvider value={{ variant: 2, record }}><CareerAmbitions state={d!} t={en} /></CollectionMasteryProvider>);
-    expect(html).toContain('earned-cup-open'); expect(html).toContain('Win the Open Cup'); expect(html).toContain('career-ambitions-goals');
+    expect(html).toContain('earned-cup-open'); expect(html).not.toContain('Win the Open Cup'); expect(html).toContain('Cup finals reached: 7'); expect(html).toContain('career-ambitions-goals');
     expect(renderToStaticMarkup(<CareerAmbitions state={d!} t={en} />)).toBe('');
   }, 300_000);
 

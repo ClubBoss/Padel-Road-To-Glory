@@ -2540,6 +2540,11 @@ export function WaveX2CareerView({
             onOpenActiveTour={clubhouse && living && mayNavigateJournal && activeArenaTourResume(state,intent?.arenaEvent,plan)
               ? resumeActiveArenaTour : undefined}
             onOpenWardrobe={keyboard => goFromControl('athlete', keyboard, 'equipment')}
+            onOpenCases={mayNavigateJournal && !state.draft && !state.tour?.active && !competitionActive ? keyboard=>{
+              setCaseDetour(undefined);
+              resultFocus.current='cases';
+              goFromControl('athlete',keyboard,'equipment');
+            }:undefined}
             onReviewEarnedGear={gearReady && !modal && !trialPick && trainingTarget?.live && !trainingTarget.champion && !trainingTarget.arenaEvent && !trainingTarget.elite
               ? (model, keyboard) => {
                 if (matchdayKitWrite.current || quickBusy.current || firstEarnedHomeGear(state) !== model) return;
