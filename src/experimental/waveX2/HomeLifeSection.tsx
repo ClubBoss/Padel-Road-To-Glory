@@ -69,13 +69,14 @@ export function HomeReturnSummary({ state, rpg, inc, act, returning, routes, t, 
 }
 
 /** Trophy shelf and career horizon: success shown at home, and goals for this season and the long term. */
-export function HomeLifeSection({ state, rpg, inc, routes, t, ru, disabled, veteranProgress, veteranWins }: {
-  state: DeltaState; rpg?: RpgState; inc?: IncState; veteranProgress?: ClubRevisitProgress; veteranWins?: readonly ClubRevisitWin[]; routes: HorizonRoutes; t: T; ru: boolean; disabled: boolean;
+export function HomeLifeSection({ state, rpg, inc, routes, t, ru, disabled, veteranProgress, veteranWins, activeArena = false }: {
+  state: DeltaState; rpg?: RpgState; inc?: IncState; veteranProgress?: ClubRevisitProgress; veteranWins?: readonly ClubRevisitWin[]; routes: HorizonRoutes; t: T; ru: boolean; disabled: boolean; activeArena?: boolean;
 }) {
   const caseLed = Boolean(useLongTerm());
   const goals = useMemo(() => careerHorizon(state, rpg, inc, veteranProgress, caseLed), [state, rpg, inc, veteranProgress, caseLed]);
   return <>
     <TrophyShelf state={state} rpg={rpg} inc={inc} veteranWins={veteranWins} t={t} ru={ru} />
-    <CareerHorizonCard goals={goals} routes={routes} t={t} ru={ru} disabled={disabled} />
+    {activeArena && <p className="x2-small" data-testid="arena-home-goals-readonly">{t('Your progress and goals stay visible during the Arena tour. Continue or finish the tour before returning to other goals.','Прогресс и цели видны во время тура Арены. Продолжите или завершите тур перед другими целями.')}</p>}
+    <CareerHorizonCard goals={goals} routes={activeArena ? {} : routes} t={t} ru={ru} disabled={disabled || activeArena} />
   </>;
 }

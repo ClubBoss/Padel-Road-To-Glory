@@ -1391,6 +1391,8 @@ export function WaveX2CareerView({
   const [unifiedLife] = useState(() => typeof location !== 'undefined' &&
     unifiedAlphaEnabled(location.pathname, location.hostname, new URLSearchParams(location.search)));
   const homeLife = unifiedLife && clubhouseV2 && Boolean(convergence);
+  const activeArenaHomeReadOnly = Boolean(state.tour?.active && state.archive?.upgradeTargetV1===2 &&
+    typeof location!=='undefined' && premiumSport4Enabled(new URLSearchParams(location.search)));
   const returning = useReturnSummary(homeLife, state, convergence?.rpg, incremental?.inc);
   const homeVeteranProgress = homeLife && incremental && revisitAvailable() && !disabled && !pendingPlay && !matchdayKitSaving
     ? clubRevisitProgress(state,clubRevisitWins) : undefined;
@@ -2481,7 +2483,7 @@ export function WaveX2CareerView({
         className={`x2-main ${tab === 'home' || tab === 'matchday' ? 'is-bleed' : ''}`}>
         {tab === 'home' && carryNotice && !state.draft && !onReopen && !problemText &&
           <ReturnCarryNotice notice={carryNotice} ru={ru} t={t} onDismiss={() => setCarryNotice(undefined)} />}
-        {tab === 'home' && rankedCompetition && !competitionActive && (
+        {tab === 'home' && rankedCompetition && !competitionActive && !activeArenaHomeReadOnly && (
           typeof location!=='undefined' && premiumSport4Enabled(new URLSearchParams(location.search))
           ? <RankedHomeEntry view={rankedWorldContext?.actualRank} disabled={competitionDisabled} t={t} onBrowse={keyboard=>goFromControl('career',keyboard)} entries={[
               {tier:'league',available:rankedCompetition.canStart,start:async keyboard=>{if(!competitionDisabled&&rankedCompetition.canStart&&await rankedCompetition.start())rankedOpen(keyboard);}},
@@ -2583,8 +2585,8 @@ export function WaveX2CareerView({
             onUpgradeHome={() => void onDevelop(improveDeltaHome)}
             onCollect={() => void onDevelop(collectDelta)}
             incremental={incremental ? { tier: incremental.inc.tier, tiers: configOf(incremental.inc).maxTiers, legacyWings:incremental.inc.legacyWings,
-              panel: <>{homeLife && !state.draft && !state.tour?.active &&
-                <HomeLifeSection state={state} rpg={convergence?.rpg} inc={incremental.inc} routes={homeLifeRoutes} veteranProgress={homeVeteranProgress} veteranWins={clubRevisitWins}
+              panel: <>{homeLife && ((!state.draft && !state.tour?.active) || activeArenaHomeReadOnly) &&
+                <HomeLifeSection activeArena={activeArenaHomeReadOnly} state={state} rpg={convergence?.rpg} inc={incremental.inc} routes={homeLifeRoutes} veteranProgress={homeVeteranProgress} veteranWins={clubRevisitWins}
                   disabled={disabled || Boolean(onReopen) || pendingPlay || Boolean(problemText)} t={t} ru={ru} />}
                 {!rankedWorldContext?.actualCompetitionWorld && !state.draft && !state.tour?.active && <WorldCard t={t} you={t('You', 'Вы')} />}
                 {!rankedWorldContext?.actualCompetitionWorld && revisitAvailable() && <WorldChallengeCard state={state} t={t} disabled={disabled || pendingPlay || matchdayKitSaving}
