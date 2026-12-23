@@ -33,7 +33,7 @@ export function trophyShelf(state: DeltaState) {
  * Home trophy shelf for the Unified career: success made visible in the room. Empty places stay visible so
  * the next title reads as a place to fill. Display only.
  */
-export function TrophyShelf({ state, rpg, inc, veteranWins, t, ru }: { state: DeltaState; rpg?: RpgState; inc?: IncState; veteranWins?: readonly ClubRevisitWin[]; t: T; ru: boolean }) {
+export function TrophyShelf({ state, rpg, inc, veteranWins, t, ru, mantel = false }: { state: DeltaState; rpg?: RpgState; inc?: IncState; veteranWins?: readonly ClubRevisitWin[]; t: T; ru: boolean; mantel?: boolean }) {
   const { titles, medals, best, crowned } = trophyShelf(state);
   const phase = careerPhase(state, rpg), rank = athleteRank(rpg), story = careerStory(state);
   const l = (pair: readonly [string, string]) => ru ? pair[1] : pair[0];
@@ -50,7 +50,8 @@ export function TrophyShelf({ state, rpg, inc, veteranWins, t, ru }: { state: De
       <b>{l(PHASE_COPY[phase].name)}</b>
       {rank.current && <small className="x2-small" data-testid="trophy-rank">{l(rank.current.name)}</small>}
     </p>
-    <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gridTemplateColumns: `repeat(${titles.length}, minmax(0, 1fr))`, gap: 6 }}>
+    {/* Premium Collection B shows these on the Home mantel, so they are not repeated here. */}
+    {!mantel && <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gridTemplateColumns: `repeat(${titles.length}, minmax(0, 1fr))`, gap: 6 }}>
       {titles.map((title, idx) => {
         const trophyArt = road7 && title.won ? visualWorldClubTrophy(idx) : undefined;
         return <li key={title.id} data-testid={`trophy-title-${title.id}`} data-won={title.won} style={{ ...cell, opacity: title.won ? 1 : .38 }}
@@ -64,8 +65,8 @@ export function TrophyShelf({ state, rpg, inc, veteranWins, t, ru }: { state: De
           <small className="x2-small" style={{ lineHeight: 1.15, overflowWrap: 'anywhere' }}>{venueName(title.name, ru)}</small>
         </li>;
       })}
-    </ul>
-    {(crowned || medals.some(m => m.won)) && <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6 }}>
+    </ul>}
+    {!mantel && (crowned || medals.some(m => m.won)) && <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6 }}>
       {medals.map(m => <li key={m.event} data-testid={`trophy-medal-${m.event}`} data-won={m.won} style={{ ...cell, opacity: m.won ? 1 : .38 }}>
         {road7 && m.won ? (
           <CareerArtImg className="r7-shelf-trophy-img" src={DUET_CUP_MEDALS[m.event]} alt="" width={30} height={30} decoding="async"

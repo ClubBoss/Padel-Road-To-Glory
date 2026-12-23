@@ -2586,7 +2586,7 @@ export function WaveX2CareerView({
             onCollect={() => void onDevelop(collectDelta)}
             incremental={incremental ? { tier: incremental.inc.tier, tiers: configOf(incremental.inc).maxTiers, legacyWings:incremental.inc.legacyWings,
               panel: <>{homeLife && ((!state.draft && !state.tour?.active) || activeArenaHomeReadOnly) &&
-                <HomeLifeSection activeArena={activeArenaHomeReadOnly} state={state} rpg={convergence?.rpg} inc={incremental.inc} routes={homeLifeRoutes} veteranProgress={homeVeteranProgress} veteranWins={clubRevisitWins}
+                <HomeLifeSection clubhouse={clubhouse} activeArena={activeArenaHomeReadOnly} state={state} rpg={convergence?.rpg} inc={incremental.inc} routes={homeLifeRoutes} veteranProgress={homeVeteranProgress} veteranWins={clubRevisitWins}
                   disabled={disabled || Boolean(onReopen) || pendingPlay || Boolean(problemText)} t={t} ru={ru} />}
                 {!rankedWorldContext?.actualCompetitionWorld && !state.draft && !state.tour?.active && <WorldCard t={t} you={t('You', 'Вы')} />}
                 {!rankedWorldContext?.actualCompetitionWorld && revisitAvailable() && <WorldChallengeCard state={state} t={t} disabled={disabled || pendingPlay || matchdayKitSaving}

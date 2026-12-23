@@ -21,7 +21,7 @@ export function earnedRecord(identity: string, cup: RankedCupV1 | undefined): Ea
   return { cups, finals, played: cup?.identity === identity ? cup.completed.length : 0, ...(bestCup ? { bestCup } : {}) };
 }
 
-export type CollectionMasteryView = Readonly<{ variant: 1 | 2; record: EarnedRecord }>;
+export type CollectionMasteryView = Readonly<{ variant: 1 | 2; identity?: string; record: EarnedRecord }>;
 const Ctx = createContext<CollectionMasteryView | undefined>(undefined);
 export const CollectionMasteryProvider = ({ value, children }: { value: CollectionMasteryView | undefined; children: ReactNode }) => <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 export const useCollectionMastery = () => useContext(Ctx);

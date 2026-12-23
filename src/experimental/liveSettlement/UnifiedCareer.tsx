@@ -709,7 +709,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
       arenaEvent: state.last?.arenaEvent,
     } : undefined;
     if (ux === 'wave-x2' || ux === 'wave-x3') {
-      return <LongTermProvider value={longTermView}><CollectionMasteryProvider value={collectionMastery?{variant:collectionMastery,record:earnedRecord(save.identity,save.rankedCupV1)}:undefined}><Suspense fallback={living ? <main className={frame}><p role="status">{t('Opening your career…', 'Открываем карьеру…')}</p></main> : null}>
+      return <LongTermProvider value={longTermView}><CollectionMasteryProvider value={collectionMastery?{variant:collectionMastery,identity:save.identity,record:earnedRecord(save.identity,save.rankedCupV1)}:undefined}><Suspense fallback={living ? <main className={frame}><p role="status">{t('Opening your career…', 'Открываем карьеру…')}</p></main> : null}>
         {liveChangeover && !integratedRpgV1 && <aside role="note" className="cgx-diagnostic-strip" data-testid="changeover-pilot-notice">
           {t('Live changeover pilot · separate local career. Your normal save is untouched.', 'Пилот смены тактики · отдельная локальная карьера. Обычное сохранение не затронуто.')}
           {' '}<a href={normalCareerHref}>{t('Back to normal career','К обычной карьере')}</a>

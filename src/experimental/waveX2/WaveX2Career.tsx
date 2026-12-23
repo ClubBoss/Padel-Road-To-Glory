@@ -34,6 +34,7 @@ import {
 import type { LiveMatchRecord } from '../liveSettlement/record';
 import { LastSetReplay } from '../waveX3/LastSetReplay';
 import { X3PairArt } from '../waveX3/X3PairArt';
+import { RivalryWall } from '../collectionMastery/CareerCompass';
 import { PairArt } from './PairArt';
 import { DUET_CLUB_EMBLEMS, DUET_CUP_MEDALS } from '../duetVisualExcellence/careerArt';
 import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
@@ -506,6 +507,7 @@ export function WaveX2Career({
           </div>
         </div>
       </details>
+      <RivalryWall state={state} t={t} ru={ru} />
     </div>
   );
 }

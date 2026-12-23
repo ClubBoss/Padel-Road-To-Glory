@@ -70,6 +70,7 @@ import { KitFittingPanel } from './KitFittingPanel';
 import { createKitFitting, type KitFitting } from './kitFitting';
 import { StoryLink } from '../livingCareerV05/LivingCareerExtras';
 import { partnerChapter } from '../livingCareerV05/livingV05';
+import { useCollectionMastery } from '../collectionMastery/context';
 import { AXIS_SHORT, SLOT, compareToEquipped, ordinaryKitBonus, gearDeltaText, gearReviewSlotContext, gearValue, gearVerdictShort, signedGear } from './gearCompare';
 
 type ModelId = Parameters<typeof archiveModel>[0];
@@ -411,6 +412,7 @@ export function WaveX2Athlete({
   }
 
   const mastery = archive?.equipmentMastery === 1 ? archive : undefined;
+  const collectionMastery = useCollectionMastery();
   const copies = mastery ? masteryCopies(mastery.cases) : undefined;
   const styleArchive = alphaPresentation && mastery?.outfitStyles === 1 ? mastery : undefined;
   const wornStyle = styleArchive ? activeAlphaOutfitStyle(styleArchive) : undefined;
@@ -920,12 +922,17 @@ export function WaveX2Athlete({
                   action={onReviewPurchasedKit && !disabled ? draw =>
                     draw.id !== gearReturn?.model && equipped[archiveModel(draw.id).slot] !== draw.id &&
                     purchasedKitReview(state, draw.id) !== undefined
-                      ? <button type="button" className="x2-btn is-quiet" style={{minHeight:44}}
+                      ? <>{collectionMastery?.variant === 2 && onEquipConfirmed && clubhouse && !state.draft && !state.tour?.active && (!mastery || createKitFitting(state,{[archiveModel(draw.id).slot]:draw.id},'ordinary-collection')) && ['upgrade','starter'].includes(compareToEquipped(equipped, draw.id, mastery).verdict) &&
+                          <button type="button" className="x2-btn is-gold" style={{minHeight:44}} data-testid="cm-wear-now"
+                            disabled={equipAttempt?.phase === 'saving'} onClick={() => void confirmComparedKit(draw.id)}
+                            aria-label={t(`Wear now · ${archiveModelName(t, draw.id, true)}`, `Надеть сейчас · ${archiveModelName(t, draw.id, true)}`)}>
+                            {equipAttempt?.model === draw.id && equipAttempt.phase === 'saving' ? t('Putting it on…', 'Надеваю…') : t('Wear now', 'Надеть сейчас')}
+                          </button>} {equipAttempt?.model === draw.id && equipAttempt.phase === 'retry' && <small role="status">{t('Not saved. Try again or compare your kit.', 'Не сохранено. Повторите или сравните комплект.')}</small>}<button type="button" className="x2-btn is-quiet" style={{minHeight:44}}
                         data-testid="wx-review-purchased-kit"
                         aria-label={`${draw.duplicate?t('Compare upgraded gear','Сравнить улучшенный предмет'):t('Compare purchased gear', 'Сравнить покупку')} · ${archiveModelName(t, draw.id, true)}`}
                         onClick={event => onReviewPurchasedKit(draw.id, event.detail === 0)}>
                         {t('Compare purchased gear', 'Сравнить покупку')}
-                        </button> : null
+                        </button></> : null
                     : undefined} />
                   {!gearReturn && living && <ReceiptCollectionPath state={state} receipt={lastBought} t={t} inspect={setReceiptTarget}/>}
                 </ChestRevealStage>

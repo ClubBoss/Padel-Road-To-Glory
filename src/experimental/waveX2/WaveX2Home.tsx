@@ -1,6 +1,7 @@
 import { CaseReadyCard } from '../collectionMastery/CaseReadyCard';
 import { MatchupEdge } from '../collectionMastery/MatchupEdge';
 import { useCollectionMastery } from '../collectionMastery/context';
+import { ChapterBanner } from '../collectionMastery/ChapterBanner';
 import { firstEarnedHomeGear } from './firstEarnedHomeGear';
 import { archiveModelName } from '../bplus/ArchivePanels';
 import type { ModelId } from '../bplus/archive';
@@ -392,6 +393,7 @@ export function WaveX2Home({
       </section>
 
       {returnPanel}
+      {clubhouse && !activeCompetition && !state.tour?.active && <ChapterBanner state={state} t={t} ru={ru} />}
       {activeCompetition ?? <section className="x2-ticket" data-testid="wx-next-ticket" data-club-biome={clubhouse && !next?.arenaEvent ? clubBiomeForStage(state.draft?.frontierIndex ?? frontier.index) : undefined} aria-label={tourGoal ?? (draftOpen && savedSetLabel ? goal : t('Next match', 'Следующий матч'))}>
         <div className="x2-ticket-head">
           {playtest ? (
