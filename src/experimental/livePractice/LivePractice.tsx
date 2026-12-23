@@ -34,6 +34,7 @@ import { bindCourtOrientationPause } from './courtOrientation';
 import { CourtReadiness } from './courtReadiness';
 import { closureFrame, pauseForCourtSettings, resumeClosureDoneAt, settledPointHoldMs, closurePresentationComplete } from './pausedPointClosure';
 import { liveSetStatus } from './goldenPoint';
+import { criticalPointStake, criticalPointBeat, criticalPointLabel, criticalBeatLabel, type CriticalBeat } from './criticalPointStakes';
 import { liveServeHandoff } from './liveServeHandoff';
 import { partnerReturnedAfterMiss } from './manualPartnerReturn';
 import { courtBackAction } from './courtLeave';
@@ -223,6 +224,7 @@ interface PracticeHud {
   firstPoint?: boolean;
   serveHandoff?: ActorId;
   gameBeat?: 'near' | 'far';
+  criticalBeat?: CriticalBeat;
   /** Live-set state shown on the court: games, current point labels, who serves and which serve. */
   set?: { games: [number, number]; points: [string, string]; tieBreak: boolean; golden?: boolean; setPoint?: 'near' | 'far'; server: ActorId; attempt: 1 | 2; winner?: 'near' | 'far'; fault?: 'fault' | 'double' };
 }
@@ -450,6 +452,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const renderedVenue=rankedCourt?.venue??activeVenue;
   const presentationCourt=Boolean(courtVenue||rankedCourt?.generated);
   const ordinarySignalClarity = Boolean(courtVenue && clubhouseHud);
+  const premiumCriticalStakes=Boolean(renderedVenue && premiumSport4Enabled(params()) && params().getAll('collectionMastery1').length===1 && params().get('collectionMastery1')==='2' && disposable?.unified && disposable.onFinish && !disposable.kind && disposable.loaded.source==='career' && disposable.returnSurface!=='cup');
   const [premium4Control] = useState(()=>premium4ControlEnabled(location.pathname,location.hostname,params()));
   const [generatedControlCourt] = useState(()=>generatedPremium4ControlCourt(Boolean(clubhouseHud && continuousPresentation &&
     !disposable?.kind && disposable?.onAttempt && disposable.onFinish && !changeoverPilot && disposable.unified &&
@@ -1020,7 +1023,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         const serveHandoff = clubhouseHud && spec && liveSet
           ? liveServeHandoff(liveSet.history.at(-1), spec, liveSet.winner) : undefined;
         // The first rendered score must use the same restored set as the points and server.
-        update({ ...INITIAL_HUD, cue: undefined, ...(reachPrepTest ? { reachPrep: undefined, reachHeld: false, reachAim: undefined, reachLevel: undefined, a633MoveSlowed: false, a633Cancelled:false, preparedOverhead: undefined, rehearsalAimRisk: undefined } : {}), result: undefined, decisiveContact:undefined,errorContact:undefined, matchWinner: undefined, phase: 'ready', scenario, changeover:undefined, changeoverPlan:recorder?.changeover?.plan, academyRun: opts.academyRun, academyResult: undefined, serveHandoff, gameBeat: undefined, rehearsalContact: undefined, sportingPracticeSummary:undefined, sportingPracticeRally:sportingPractice && loaded.current ? sportingWarmupRally(loaded.current,scenario,practiceOrdinal) : undefined, wornRacketResult: undefined, rushPracticeApplied: undefined, pairReply: undefined, practiceBuildResult: undefined,
+        update({ ...INITIAL_HUD, cue: undefined, ...(reachPrepTest ? { reachPrep: undefined, reachHeld: false, reachAim: undefined, reachLevel: undefined, a633MoveSlowed: false, a633Cancelled:false, preparedOverhead: undefined, rehearsalAimRisk: undefined } : {}), result: undefined, decisiveContact:undefined,errorContact:undefined, matchWinner: undefined, phase: 'ready', scenario, changeover:undefined, changeoverPlan:recorder?.changeover?.plan, academyRun: opts.academyRun, academyResult: undefined, serveHandoff, gameBeat: undefined, criticalBeat: undefined, rehearsalContact: undefined, sportingPracticeSummary:undefined, sportingPracticeRally:sportingPractice && loaded.current ? sportingWarmupRally(loaded.current,scenario,practiceOrdinal) : undefined, wornRacketResult: undefined, rushPracticeApplied: undefined, pairReply: undefined, practiceBuildResult: undefined,
           ...readyHudScore(display, same, set?.games),
           ...(set && liveSet ? { set, firstPoint: !liveSet.history.length, manualShot: false, aimLabel: undefined, ...(activeVenue ? { aimHolding: false } : {}) } : {}) });
       }
@@ -1336,6 +1339,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
                 ? {activeStyle:recorder.setup.styles.near, readout: gameOnePoints?.length ? summarizeLivePoints(gameOnePoints) : undefined} : undefined,
               ...(observed?.contacts ? {agencyAfter:observed} : {}),
               gameBeat: nextGameBeat,
+              criticalBeat: premiumCriticalStakes ? criticalPointBeat(display.set,settled,point.result.winner) : undefined,
               set: settled, cue: ordinarySignalClarity ? terminalPointCue(display.cue, Boolean(fault)) : (fault ? 'fault' : display.cue),
               ...(reachPrepCareer ? { rehearsalAimRisk: !fault && careerRisk && careerRisk.tick > reachPrepVisibleAfter
                 ? careerRisk : undefined } : {}) });
@@ -1568,6 +1572,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const live = hud.phase === 'live' || hud.phase === 'ready';
   const goldenPoint = clubhouseHud && Boolean(hud.set?.golden) &&
     (live || hud.phase === 'paused') && !finishing;
+  const criticalStake = premiumCriticalStakes && (live || hud.phase==='paused') && !finishing ? criticalPointStake(hud.set) : undefined;
+  const criticalLabel = criticalStake && (criticalStake.kind==='set' ? rankedChampionshipPoint(rankedCourt,criticalStake.side,translated) ?? (titleFinalVenue && criticalStake.side==='near'?translated('Title point','Титул-бол'):criticalPointLabel(criticalStake,translated)) : criticalPointLabel(criticalStake,translated));
   const authority = live && hud.authority === 'auto' && hud.manualShot ? 'shot' : hud.authority;
   const recoveryActor = renderedVenue && hud.cue === 'recovery' ? hud.glassActor : undefined;
   const shotCueActor = renderedVenue && (hud.cue === 'lob' || hud.cue === 'bandeja' || hud.cue === 'smash') ? hud.shotActor : undefined;
@@ -1761,7 +1767,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
                   `Смена подачи · ${playerLabel(hud.set.server)}`)
                 : t.serves(playerLabel(hud.set.server), hud.set.attempt)}
             </span>}
-            {renderedVenue && hud.phase === 'ready' && hud.set.setPoint && (
+            {criticalStake && criticalLabel && <span className="live-rally-pill live-critical-stake" data-testid={criticalStake.kind==='set'?'live-set-point-cue':'live-critical-point-cue'} data-kind={criticalStake.kind} data-side={criticalStake.side}>{criticalLabel}</span>}
+            {!premiumCriticalStakes && renderedVenue && hud.phase === 'ready' && hud.set.setPoint && (
               <span className="live-rally-pill" data-testid="live-set-point-cue" data-side={hud.set.setPoint}>
                 {rankedChampionshipPoint(rankedCourt,hud.set.setPoint,translated)??(hud.set.setPoint === 'near'
                   ? (titleFinalVenue ? translated('Title point', 'Титул-бол') : translated('Set point', 'Сетбол'))
@@ -1879,6 +1886,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           data-point-winner={ordinarySignalClarity && !hud.set?.winner && hud.set?.fault !== 'fault' ? hud.result.winner : undefined}
           data-point-fault={premiumHud && !hud.set?.winner ? hud.set?.fault : undefined}
           data-game-beat={clubhouseHud && hud.phase === 'ended' ? hud.gameBeat : undefined} role={announceOrdinaryScore ? undefined : 'status'}>
+          {premiumCriticalStakes && hud.criticalBeat && <small className="live-critical-beat" data-testid="live-critical-point-beat" data-side={hud.criticalBeat.winner}>{criticalBeatLabel(hud.criticalBeat,translated)}</small>}
           {sportingPractice && hud.sportingPracticeSummary ? <>
             <strong data-testid="sporting-practice-result">{hud.result.winner==='near'?translated('Practice point won','Тренировочное очко выиграно'):translated('Practice point lost','Тренировочное очко проиграно')}</strong>
             <span>{translated(`Your contacts: ${hud.sportingPracticeSummary.contacts}`,`Ваши удары: ${hud.sportingPracticeSummary.contacts}`)}

@@ -1768,3 +1768,10 @@
 .live-practice[data-ranked-court-round="final"] [data-testid="live-set-point-cue"][data-side="near"] {border-color:#e1bc63;color:#ffe3a2;}
 .live-ranked-rival-crest {display:grid;place-items:center;min-width:25px;height:25px;border-radius:5px;padding:0 3px;border:1px solid #a9a9d0;background:#263246;color:#f0e1b7;font-size:10px;font-weight:700;line-height:1;}
 .live-ranked-pause-stage {font-size:.72rem;line-height:1.35;color:#d4e7e8;text-align:center;overflow-wrap:anywhere;}
+/* Honest critical stakes stay in the existing non-interactive status row. */
+.live-practice[data-ux-direction="clubhouse"] .live-critical-stake {
+  background:#282314e8;border-color:#cba66a;color:#ffe3ab;font-weight:700;pointer-events:none;
+}
+.live-practice[data-ux-direction="clubhouse"] .live-critical-stake[data-side="far"] {border-color:#d88a77;color:#ffd5c7;}
+.live-practice[data-ux-direction="clubhouse"] .live-critical-beat {font-size:.72rem;font-weight:750;color:#a9e5c4;}
+.live-practice[data-ux-direction="clubhouse"] .live-critical-beat[data-side="far"] {color:#ffd5c7;}
