@@ -2,6 +2,8 @@
  * Lightweight, zero-asset Web Audio synth for warm sports & UI feedback.
  * Strictly respects user mute setting and browser autoplay policies.
  */
+export type CourtCadenceKind = 'fault' | 'game_win' | 'game_loss' | 'set_win' | 'set_loss' | 'pressure_win' | 'pressure_loss';
+
 export type SoundKind =
   | 'tap'
   | 'coin'
@@ -112,7 +114,7 @@ class SoundFxService {
 
   /** Distinct, restrained sporting punctuation for service faults, games, and sets. */
   playCourtCadence(
-    kind: 'fault' | 'game_win' | 'game_loss' | 'set_win' | 'set_loss',
+    kind: CourtCadenceKind,
     output: GainNode,
   ): void {
     const ctx = output.context;
@@ -121,6 +123,15 @@ class SoundFxService {
         this.playNote(ctx, output, 'triangle', 293.66, 261.63, 0, 0.065, 0.028);
         this.playNote(ctx, output, 'sine', 246.94, 233.08, 0.07, 0.085, 0.024);
         break;
+      case 'pressure_win':
+      case 'pressure_loss': {
+        // A short held breath, then a resolving answer. Replaces (never layers
+        // on) a normal score cue; keep both directions equally brief and quiet.
+        const won = kind === 'pressure_win';
+        this.playNote(ctx, output, 'triangle', 392, 369.99, 0, .085, .032);
+        this.playNote(ctx, output, 'sine', won ? 523.25 : 329.63, won ? 698.46 : 293.66, .11, .135, .04);
+        break;
+      }
       case 'game_win':
         this.playNote(ctx, output, 'triangle', 466.16, 466.16, 0, 0.065, 0.036);
         this.playNote(ctx, output, 'sine', 587.33, 587.33, 0.055, 0.085, 0.042);

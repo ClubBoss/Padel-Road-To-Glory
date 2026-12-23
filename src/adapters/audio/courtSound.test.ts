@@ -182,3 +182,16 @@ it('plays the short dry fence response with one real material voice and no score
   audio.play(undefined, {kind:'mesh',strength:.6,pan:-.44});
   expect(ctx.createBufferSource).toHaveBeenCalledOnce();
 });
+
+it('does not request or wake an audio device from incidental court gestures when sound is off', () => {
+  const { ctx } = context(false);
+  const audio = new CourtSound();
+  audio.configure('court', 0);
+  audio.activate();
+  expect(soundFx.activate).not.toHaveBeenCalled();
+  expect(ctx.createBuffer).not.toHaveBeenCalled();
+  audio.configure('court', .72);
+  audio.activate();
+  expect(soundFx.activate).toHaveBeenCalledOnce();
+  expect(ctx.createBuffer).toHaveBeenCalled();
+});

@@ -1,8 +1,8 @@
 import { buildCourtImpulses, IMPACT_SAMPLE_RATE, type CourtImpact, type CourtImpactKind } from './courtImpacts';
-import { soundFx, type SoundKind } from './soundFx';
+import { soundFx, type SoundKind, type CourtCadenceKind } from './soundFx';
 
 export type CourtAudioMode = 'synth' | 'court';
-export type CourtCadenceKind = 'fault' | 'game_win' | 'game_loss' | 'set_win' | 'set_loss';
+export type { CourtCadenceKind } from './soundFx';
 const MAX_VOICES = 5;
 
 const PEAK_LEVEL: Readonly<Record<CourtImpactKind, number>> = {
@@ -23,6 +23,8 @@ export class CourtSound {
   constructor(private readonly indoor = false) {}
 
   activate(): void {
+    // Incidental court touches must not take audio focus while muted.
+    if (this.volume === 0) return;
     try {
       const ctx = soundFx.activate();
       if (!ctx) return;

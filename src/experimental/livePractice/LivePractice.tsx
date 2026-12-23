@@ -1372,8 +1372,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             if (fault) update({ cue: 'fault' });
             const settled = liveSetStatus(liveSet, fault);
             const nextGameBeat = clubhouseHud ? earnedGameBeat(display.set, settled, point.result.winner) : undefined;
+            const criticalBeat = premiumCriticalStakes ? criticalPointBeat(display.set, settled, point.result.winner) : undefined;
             if (scoreCadence && audio) {
-              for (const cue of settledCourtScoreCues(settled, nextGameBeat, pointTone)) {
+              for (const cue of settledCourtScoreCues(settled, nextGameBeat, pointTone, criticalBeat)) {
                 if (cue === 'point_win' || cue === 'point_loss') audio.play(cue);
                 else audio.playCadence(cue);
               }
@@ -1390,7 +1391,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
                 ? changeoverView(recorder.setup.styles.near) : undefined,
               ...(observed?.contacts ? {agencyAfter:observed} : {}),
               gameBeat: nextGameBeat,
-              criticalBeat: premiumCriticalStakes ? criticalPointBeat(display.set,settled,point.result.winner) : undefined,
+              criticalBeat,
               set: settled, cue: ordinarySignalClarity ? terminalPointCue(display.cue, Boolean(fault)) : (fault ? 'fault' : display.cue),
               ...(reachPrepCareer ? { rehearsalAimRisk: !fault && careerRisk && careerRisk.tick > reachPrepVisibleAfter
                 ? careerRisk : undefined } : {}) });

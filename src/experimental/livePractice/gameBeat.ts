@@ -1,3 +1,4 @@
+import type { CriticalBeat } from './criticalPointStakes';
 import type { Team } from './ball';
 import type { liveSetStatus } from './goldenPoint';
 import type { CourtCadenceKind } from '../../adapters/audio/courtSound';
@@ -15,9 +16,11 @@ export function earnedGameBeat(previous: Pick<SetStatus, 'games'> | undefined, n
 
 /** The settled scoreboard chooses one audio cue, not overlapping point/game/set tones. */
 export function settledCourtScoreCues(settled: Pick<SetStatus, 'fault' | 'winner'>,
-  gameWinner: Team | undefined, pointTone: CourtPointTone | undefined): [] | [CourtCadenceKind | CourtPointTone] {
+  gameWinner: Team | undefined, pointTone: CourtPointTone | undefined, pressure?: CriticalBeat): [] | [CourtCadenceKind | CourtPointTone] {
   const cadence = settled.fault === 'fault' ? 'fault'
     : settled.winner ? settled.winner === 'near' ? 'set_win' : 'set_loss'
+    : pressure && pointTone === (pressure.winner === 'near' ? 'point_win' : 'point_loss')
+      ? pressure.winner === 'near' ? 'pressure_win' : 'pressure_loss'
     : gameWinner ? gameWinner === 'near' ? 'game_win' : 'game_loss'
     : undefined;
   const cue = cadence ?? pointTone;
