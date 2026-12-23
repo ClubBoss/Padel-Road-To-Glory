@@ -39,6 +39,7 @@ import {
   type ProcessedSprite,
 } from './spriteAtlas';
 import { contactBallGapRadius, observedCourtGlyph, RACKET_CONTACT_COLOR, type RacketContactAccent } from './observedCourtGlyph';
+import { winningPairGesture } from './winningPairGesture';
 import { readyFollowThrough } from './readyFollowThrough';
 import { strokeExpression } from './strokeExpression';
 import { DEFAULT_REACH_BOUNDS, solveStrokeReach, strokeReachWeights } from './strokeReach';
@@ -78,6 +79,8 @@ export type MatchRenderFrame = Omit<IntegratedMatchFrame, 'source' | 'diagnostic
   readonly coveringPartnerId?: string;
   /** The current receiving pair assignment, never a predicted landing or guaranteed contact. */
   readonly nearPairChaser?: NearPairChaser;
+  /** Actual game-winning side; never inferred from an isolated shot, score prediction or an NPC result. */
+  readonly earnedCourtGame?: {readonly side:'near'|'far';readonly age:number};
   readonly readyServer?: { readonly server: string; readonly attempt: 1 | 2 };
   /** Presentation-only pre-serve diagonal service box highlight (never alters physics or serve legality). */
   readonly readyServeBox?: { readonly server: string; readonly deuce: boolean; readonly attempt: 1 | 2; readonly manualCareer?: true };
@@ -467,7 +470,8 @@ export class PadelMatchRenderer {
       this.renderTurfNameplate(ctx, actor, foot, stage, options.locale ?? 'en', frame.visualMode === 'premium-v1', plates, clearBallPlate, Boolean(options.ballNameplateCutout), ballOutline,
         frame.lastHitterId === actor.id, Boolean(frame.ordinaryCourtFx && frame.readyServer?.server === actor.id), Boolean(frame.ordinaryCourtFx), flightCutout,
         actor.isHero && !frame.isHoldingPoint ? frame.a633Reach : undefined, Boolean(options.highContrastCourt),
-        frame.nearPairChaser && actor.team === 'near' && !frame.isHoldingPoint ? actor.id === frame.nearPairChaser ? 'chase' : 'cover' : undefined);
+        frame.nearPairChaser && actor.team === 'near' && !frame.isHoldingPoint ? actor.id === frame.nearPairChaser ? 'chase' : 'cover' : undefined,
+        Boolean(frame.isHoldingPoint && frame.earnedCourtGame?.side === actor.team));
     }
 
     // Measure actual rendered racket sweet-spot to ball separation WITHOUT modifying ball coordinates!
@@ -1007,6 +1011,9 @@ export class PadelMatchRenderer {
 
     let leanRad = baseLean;
     let racketRotation = sprite.racketAngle + wristDelta + baseLean;
+    if (settledReaction && !registeredReaction && actor.action === 'celebrate' && frame.earnedCourtGame?.side === actor.team) {
+      racketRotation = winningPairGesture(sprite.racketAngle + baseLean, frame.earnedCourtGame.age, options.reducedMotion);
+    }
     let foot = recordedFoot;
     let ground = this.projectActorGround(actor, stage, framing);
     let floorZ = actor.position.mode === 'world-3d' ? actor.position.z : Number.NaN;
@@ -2571,6 +2578,7 @@ export class PadelMatchRenderer {
     a633Reach?: A633ReachVisual,
     highContrastCourt = false,
     pairRole?: NearPairRole,
+    earnedGame = false,
   ): void {
     const isHero = actor.isHero;
     const fontSize = Math.max(8.5, Math.round((isHero ? 10.5 : 9.2) * (0.74 + 0.28 * foot.scale)));
@@ -2662,21 +2670,26 @@ export class PadelMatchRenderer {
     }
     // Invert the existing plate inside its ball cutout. Keep the hero pointer,
     // label metrics and clearance identical, including with reduced motion.
-    if (lastHitter) {
+    if (earnedGame) {
+      // The two familiar labels share one bright ribbon without adding icons, text,
+      // occupied space or animation. Keep the hero pointer and high-contrast shapes.
+      ctx.fillStyle = actor.team === 'near' ? '#b8edda' : '#ffdbad';
+      ctx.strokeStyle = '#14232b';
+    } else if (lastHitter) {
       ctx.fillStyle = '#fff3a6';
       ctx.strokeStyle = '#101c27';
     }
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = lastHitter ? '#101c27' : isHero ? '#fde6b0' : '#dce7f3';
+    ctx.fillStyle = (lastHitter || earnedGame) ? '#101c27' : isHero ? '#fde6b0' : '#dce7f3';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(label, bx + (boxW + serverDotW + shapeMarkerW) * 0.5, by + boxH * 0.5 + 0.5);
     if (shapeMarkerW > 0) {
       const mx = bx + padX + serverDotW + 3;
       const my = by + boxH * 0.5;
-      ctx.fillStyle = lastHitter ? '#101c27' : actor.team === 'near' ? '#8ce9e4' : '#ffb48a';
+      ctx.fillStyle = (lastHitter || earnedGame) ? '#101c27' : actor.team === 'near' ? '#8ce9e4' : '#ffb48a';
       ctx.beginPath();
       if (actor.team === 'near') {
         // Circle marker for partner / near pair (shape-coded beyond color alone)
@@ -2692,7 +2705,7 @@ export class PadelMatchRenderer {
       ctx.fill();
     }
     if (isServer) {
-      ctx.fillStyle = lastHitter ? '#101c27' : '#ffe08a';
+      ctx.fillStyle = (lastHitter || earnedGame) ? '#101c27' : '#ffe08a';
       ctx.beginPath();
       ctx.arc(bx + padX + 2.5, by + boxH * 0.5, 2.3, 0, Math.PI * 2);
       ctx.fill();

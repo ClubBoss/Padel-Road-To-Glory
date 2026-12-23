@@ -37,6 +37,7 @@ import { courtResultStage, frozenScoreSides, SetResultAction } from './courtResu
 import { earnedGameBeat, settledCourtScoreCues, type CourtPointTone } from './gameBeat';
 import { bindCourtOrientationPause } from './courtOrientation';
 import { CourtReadiness } from './courtReadiness';
+import { settledGameForCourt } from '../integratedMatch/winningPairGesture';
 import { closureFrame, pauseForCourtSettings, resumeClosureDoneAt, settledPointHoldMs, closurePresentationComplete } from './pausedPointClosure';
 import { liveSetStatus } from './goldenPoint';
 import { criticalPointStake, criticalPointBeat, criticalPointLabel, criticalBeatLabel, type CriticalBeat } from './criticalPointStakes';
@@ -1503,8 +1504,14 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         if (nearPairChaser) courtCanvas.dataset.pairChaser=nearPairChaser;
         else delete courtCanvas.dataset.pairChaser;
       }
+      const earnedCourtGame = display.phase === 'ended' && closure && settledGameForCourt({
+        eligible:Boolean(manualServiceCareer && premiumVisualStamina && presentationCourt), held:presented.isHoldingPoint,
+        pointWinner:point.result?.winner, gameWinner:display.set?.winner ?? display.gameBeat,
+        serviceFault:point.result?.reason === 'service_fault', age:shown.tick-point.tick,
+      });
       renderer.render(ctx!, {
         ...presented,
+        ...(earnedCourtGame ? {earnedCourtGame} : {}),
         ...(nearPairChaser ? {nearPairChaser} : {}),
         ...(premiumVisualStamina && guideRef.current === 'path' && !shown.ready && !shown.result ? { projectedFlightGuide: true as const } : {}),
         ...(a633ContactRisk ? {a633ContactRisk} : {}),
