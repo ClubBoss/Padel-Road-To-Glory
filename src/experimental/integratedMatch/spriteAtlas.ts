@@ -1,3 +1,4 @@
+import { authoredKitMotionEnabled, composeAuthoredKitMotion, paintAuthoredKitFrame } from './authoredKitMotion';
 import { authoredModelRacket, ownedCourtArtModel, type CourtArtModel } from './modelRacketArt';
 import type {
   EquipmentLoadout,
@@ -1135,6 +1136,27 @@ function withModelRacketArt(pack:PadelSpritePack,kit?:Partial<EquipmentLoadout>)
   catch{return pack;}
 }
 
+// The canonical authored poses exist in the core atlas already. A nonstarter
+// loadout reuses them only inside the isolated visual TEST. A failed mask or
+// unavailable atlas must preserve the entire working kit, never mix identities.
+function withAuthoredKitMotion(pack:PadelSpritePack,j:JerseyVisualId,b:WristbandVisualId,wear?:(s:ProcessedSprite,id:string)=>ProcessedSprite):PadelSpritePack {
+  if ((j==='starter'&&b==='navy')||!pack.prebaked||typeof location==='undefined'||
+      !authoredKitMotionEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)))return pack;
+  const target=pack.alexByJersey[j][b],src=pack.prebaked;
+  if(!target)return pack;
+  try {
+    const rec=src.manifest.layout.alexByJersey.starter!.navy!;
+    const original=src.bank(rec);
+    const frameIds=new Map<ProcessedSprite,string>();
+    for (const key of ['serve','smash'] as const) original[key].frames.forEach((frame,i)=>frameIds.set(frame,rec[key].frames[i]!));
+    const enhanced=composeAuthoredKitMotion(target,original,(sprite,pose)=>{
+      const coloured=paintAuthoredKitFrame(sprite,pose,j,b);
+      return wear ? wear(coloured,frameIds.get(sprite)!) : coloured;
+    });
+    return {...pack,alexByJersey:{...pack.alexByJersey,[j]:{...pack.alexByJersey[j],[b]:enhanced}}};
+  }catch{return pack;}
+}
+
 /**
  * Loads the match sprite pack. Build-time atlases are used when present (opt out: ?runtimeSprites=1);
  * the optional kit hint makes the returned promise also wait for the hero's non-default kit atlas.
@@ -1154,10 +1176,11 @@ export async function loadPadelSpritePack(kit?: Partial<EquipmentLoadout>): Prom
           const atlas=await loadWornMaskAtlas();
           const src=pack.prebaked!;
           const dressed=src.bank(src.manifest.layout.alexByJersey[jersey]![wristband]!, (sprite,id)=>wornSprite(sprite,id,atlas,tiers));
-          return withModelRacketArt({...pack,worn:tiers,alexByJersey:{...pack.alexByJersey,[jersey]:{...pack.alexByJersey[jersey],[wristband]:dressed}}},kit);
-        }catch(error){console.warn('[spriteAtlas] retaining original shorts/shoes',error);}
+          const fitted={...pack,worn:tiers,alexByJersey:{...pack.alexByJersey,[jersey]:{...pack.alexByJersey[jersey],[wristband]:dressed}}};
+          return withModelRacketArt(withAuthoredKitMotion(fitted,jersey,wristband,(s,id)=>wornSprite(s,id,atlas,tiers)),kit);
+        }catch(error){console.warn('[spriteAtlas] retaining original shorts/shoes',error);return withModelRacketArt(pack,kit);}
       }
-      return withModelRacketArt(pack,kit);
+      return withModelRacketArt(withAuthoredKitMotion(pack,jersey,wristband),kit);
     } catch (error) {
       if (prebakedPackPromise === loading) prebakedPackPromise = null;
       console.warn('[spriteAtlas] using runtime extraction for requested kit', error);
