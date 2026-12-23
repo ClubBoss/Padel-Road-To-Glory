@@ -1703,6 +1703,8 @@ export class PadelMatchRenderer {
       ctx.stroke();
     }
 
+    if (aim.targetOnly) { ctx.restore(); return; }
+
     // 2. Dotted schematic arc to the intended landing target.
     //    Spaced dots remain visually unmistakable from the solid tapered actual ball trail.
     const steps = 10;

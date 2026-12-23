@@ -11,6 +11,7 @@ import { isNetRushWarmup } from './netRushWarmup';
 import type { LiveAthleteIdentity } from './liveAthleteIdentity';
 export type { LiveAthleteIdentity } from './liveAthleteIdentity';
 import { isRacketModelV2 } from '../bplus/racketChoiceV1';
+import { manualServicePracticeEnabled } from './manualServicePractice';
 import { fullStamina, recoverStamina, unifiedStaminaQuery, type StaminaV1 } from './unifiedStamina';
 import { ordinaryCourtVenue } from './ordinaryCourtVenue';
 import { titleFinalCourtVenue } from './titleFinalCourt';
@@ -81,7 +82,7 @@ import { LiveSet } from './liveSet';
 import { PHYSICAL_COORDINATION_SCALE, executionForSetup, type ScaleId } from './sportingSetup';
 import { LocomotionTracker, resolveAll } from './locomotion';
 import { automaticServeOpening, practiceFrame, type BallGuide, type ContactEvent } from './practiceFrame';
-import { reachOf, HOLDOUT_SCENARIOS, type ActorId, type Direction, type PracticeEvent, type Terminal, PointClosure, PracticePoint, replayPoint, RACKET_D23_RPG_V5, isTechniqueCareer, RACKET_POWER_V1, RACKET_UNIFIED_STAMINA_V1, RACKET_UNIFIED_STAMINA_V2, RACKET_V1, RACKET_HELD_V1, RACKET_PREP_B, RACKET_PREP_C, RACKET_CAPABILITY_V1, RACKET_COORDINATION_V1, RACKET_A633_LAB_V2, RACKET_SOFT_ANGLE_A1, isPreparation, SCENARIOS, STEP, STYLES, BUILD_PRESETS, type Authority, type ScenarioId, type Style, type Styles } from './simulation';
+import { reachOf, HOLDOUT_SCENARIOS, type ActorId, type Direction, type PracticeEvent, type Terminal, PointClosure, PracticePoint, replayPoint, RACKET_D23_RPG_V5, isTechniqueCareer, RACKET_POWER_V1, RACKET_UNIFIED_STAMINA_V1, RACKET_UNIFIED_STAMINA_V2, RACKET_MANUAL_SERVICE_LAB_V1, RACKET_V1, RACKET_HELD_V1, RACKET_PREP_B, RACKET_PREP_C, RACKET_CAPABILITY_V1, RACKET_COORDINATION_V1, RACKET_A633_LAB_V2, RACKET_SOFT_ANGLE_A1, isPreparation, SCENARIOS, STEP, STYLES, BUILD_PRESETS, type Authority, type ScenarioId, type Style, type Styles } from './simulation';
 import { decisiveRallyContact, terminalErrorContact, isDecisiveGlassReturn, pointFeedback, type DecisiveRallyContact } from '../waveX3/playtestFeedback';
 import type { Finish, PointResult } from './ball';
 import { ballOnsetContrastEnabled, continuousCourtPresentationEnabled, courtFeel, courtFeelEnabled, courtTone, wave1CourtReadabilityEnabled } from './courtFeel';
@@ -400,8 +401,9 @@ export type StandaloneOwnWarmup = ExhibitionPresentation
   & { [K in Exclude<keyof DisposableLiveSet, keyof ExhibitionPresentation | 'kind'>]?: never };
 
 export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | StandaloneClubExhibition | StandaloneOwnWarmup } = {}) {
+  const manualServiceTest = disposable === undefined && manualServicePracticeEnabled(new URL(location.href));
   const staminaV2 = disposable === undefined ? unifiedStaminaQuery(new URL(location.href), 'unifiedStamina2') : undefined;
-  const staminaMode = staminaV2 ?? (disposable === undefined ? unifiedStaminaQuery(new URL(location.href)) : undefined);
+  const staminaMode = manualServiceTest ? '0' : staminaV2 ?? (disposable === undefined ? unifiedStaminaQuery(new URL(location.href)) : undefined);
   const careerStamina = disposable?.loaded.setup.staminaCareerV1 === 1;
   const staminaOutput = useRef<HTMLOutputElement>(null);
   const changeoverPilot = Boolean(disposable?.changeoverPilot);
@@ -439,7 +441,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     Boolean(playtest && experience && continuousPresentation && disposable?.loaded.source === 'career' &&
       disposable.visualMode === 'premium-v1' && disposable.returnSurface !== 'cup')));
   const fastForward = Boolean(disposable?.fastForward);
-  const visualMode = disposable?.visualMode;
+  const visualMode = manualServiceTest ? 'premium-v1' : disposable?.visualMode;
   const premiumHud = Boolean(playtest && experience && disposable?.premium2 && disposable.physical &&
     disposable.unified && disposable.loaded.source === 'career' && disposable.returnSurface !== 'cup' &&
     visualMode === 'premium-v1');
@@ -602,13 +604,13 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const selectedBuild = practiceBuildChoice(location.pathname, params(), careerEntry, loadedSetup?.source);
   const pairPlan = practicePairPlan(location.pathname, params(), careerEntry, loadedSetup?.source);
   const shotRehearsal = rehearsal === 'pair' ? undefined : rehearsal;
-  const offerRehearsal = canOfferPracticeRehearsal(location.pathname, params(), careerEntry, loadedSetup?.source);
+  const offerRehearsal = !manualServiceTest && canOfferPracticeRehearsal(location.pathname, params(), careerEntry, loadedSetup?.source);
   const physicalCandidate = Boolean(staminaMode) || physicalCareer || (!careerEntry && Boolean(loadedSetup && loadedSetup.source !== 'career') && params().get('wave3') === PHYSICAL_V1);
   const frozenComparison = !careerEntry && Boolean(loadedSetup && loadedSetup.source !== 'career') && (physicalCandidate || params().get('wave3') === 'control');
   const lobMode: LobLearningMode = !staminaMode && !personalWarmup && !angleLabActive && !disposable?.unified && params().get('lob') === 'unlock' ? 'unlock' : 'guided';
   const [lobLearned, setLobLearned] = useState(() => physicalCandidate && !staminaMode && !angleLabActive && !rehearsal && !personalWarmup && !disposable?.unified && readLobLearning(localStorage));
   const lobLearnedRef = useRef(lobLearned);
-  const racketVersion = staminaMode ? staminaMode === 'control' ? RACKET_POWER_V1 : staminaV2 ? RACKET_UNIFIED_STAMINA_V2 : RACKET_UNIFIED_STAMINA_V1 : physicalCareer && disposable ? executionForSetup(disposable.loaded.setup,disposable.physicalScale ?? PHYSICAL_COORDINATION_SCALE) : angleLabActive ? RACKET_SOFT_ANGLE_A1 : physicalCandidate ? (params().get('capability') === '2' ? RACKET_COORDINATION_V1 : params().get('capability') === '1' ? RACKET_CAPABILITY_V1 : params().get('prep') === 'b' ? RACKET_PREP_B : params().get('prep') === 'c' ? RACKET_PREP_C : params().get('racket') === 'release' ? RACKET_V1 : RACKET_HELD_V1) : undefined;
+  const racketVersion = manualServiceTest ? RACKET_MANUAL_SERVICE_LAB_V1 : staminaMode ? staminaMode === 'control' ? RACKET_POWER_V1 : staminaV2 ? RACKET_UNIFIED_STAMINA_V2 : RACKET_UNIFIED_STAMINA_V1 : physicalCareer && disposable ? executionForSetup(disposable.loaded.setup,disposable.physicalScale ?? PHYSICAL_COORDINATION_SCALE) : angleLabActive ? RACKET_SOFT_ANGLE_A1 : physicalCandidate ? (params().get('capability') === '2' ? RACKET_COORDINATION_V1 : params().get('capability') === '1' ? RACKET_CAPABILITY_V1 : params().get('prep') === 'b' ? RACKET_PREP_B : params().get('prep') === 'c' ? RACKET_PREP_C : params().get('racket') === 'release' ? RACKET_V1 : RACKET_HELD_V1) : undefined;
   const rushPractice = personalWarmup && isNetRushWarmup(loadedSetup,contactDrill);
   const reachPrepCareer = isA633CareerFeedback({
     ordinary: sportingPractice || Boolean((courtVenue||generatedControlCourt) && disposable?.unified && disposable.onFinish && !disposable.kind &&
@@ -647,7 +649,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   useEffect(() => { paceRef.current = pace; }, [pace]);
   useEffect(() => { stylesRef.current = styles; }, [styles]);
   const t = copy[locale];
-  const courtTitle = academy ? (locale === 'ru' ? 'Академия · Заднее стекло' : 'Academy · Back glass') : disposable?.playtest ? (locale === 'ru' ? 'Сет карьеры' : 'Career set')
+  const courtTitle = manualServiceTest ? (locale === 'ru' ? 'Ручная подача · TEST' : 'Manual service · TEST') : academy ? (locale === 'ru' ? 'Академия · Заднее стекло' : 'Academy · Back glass') : disposable?.playtest ? (locale === 'ru' ? 'Сет карьеры' : 'Career set')
     : rehearsal ? (locale === 'ru' ? 'Тренировка удара' : 'Shot rehearsal') : t.title;
 
   useEffect(() => {
@@ -1159,7 +1161,12 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         const manualShot = Boolean(!serviceOpening && playtest && ((courtVenue||generatedControlCourt) ? !point.result && point.racketCommitment : point.authority === 'auto' && point.manualCommitment));
         // HELD_FAMILY_V2's sample() only reads; a release, cancel, or separating
         // gesture yields null even before the next simulation step. Never sample another mode here.
-        const label = !serviceOpening && aimVersion ? heldAimFeedback(point, rendererLocale.current,
+        const manualServiceAim = manualServiceTest && point.hits === 0;
+        const serviceRequest = manualServiceAim ? point.aimPreview(true) : undefined;
+        const label = manualServiceAim ? serviceRequest ? (rendererLocale.current === 'ru'
+          ? serviceRequest.gesture === 'pressure' ? 'Подача: быстрее' : serviceRequest.gesture === 'finesse' ? 'Подача: надёжнее' : 'Подача: точка'
+          : serviceRequest.gesture === 'pressure' ? 'Serve: faster' : serviceRequest.gesture === 'finesse' ? 'Serve: safer' : 'Serve: placed') : undefined
+          : !serviceOpening && aimVersion ? heldAimFeedback(point, rendererLocale.current,
           heldAimAck && aimVersion === HELD_FAMILY_V2
             ? { activeSample: point.aimCommand?.phase === 'release' ? aimer.sample() : null } : undefined,
           clubhousePressureCopy) : undefined;
@@ -1269,7 +1276,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               if (liveShot) {
                 const tier: Tier = liveShot.cue === 'smash' ? (event.speed > 30 ? 'exceptional' : event.speed > 24 ? 'strong' : 'normal') : 'normal';
                 showCue(liveShot.cue, liveShot.cue === 'smash' ? 95 : 80, tier === 'normal' ? undefined : tier, undefined, liveShot.actor);
-              } else if (physicalCandidate && event.actor === 'alex' && event.resolved === 'finesse') showCue('lob', 85);
+              } else if (physicalCandidate && event.actor === 'alex' && event.resolved === 'finesse' && !(manualServiceTest && point.events.some(e=>e.kind==='serve'&&e.tick===event.tick))) showCue('lob', 85);
               else {
                 // Intensity comes from the real ball speed of the real contact: normal, strong (over 24 m/s), exceptional (over 30).
                 const tier: Tier = event.speed > 30 ? 'exceptional' : event.speed > 24 ? 'strong' : 'normal';
@@ -1463,7 +1470,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       const presented = selective ? courtFeel(frame, shown, guideRef.current, reducedMotion, wave1Readability, continuousPresentation, ballOnsetContrast, clubhousePresentation, presentationCourt, premiumVisualStamina) : frame;
       const readyServer = readyServiceMarker(clubhouseHud && shown === point && !point.result,
         display.phase, point.ready, point.serve, display.set);
-      const readyServeBox = renderedVenue && shown === point && !point.result && display.phase === 'ready' && point.ready && point.serve
+      const readyServeBox = (renderedVenue || manualServiceTest) && shown === point && !point.result &&
+        (manualServiceTest ? point.hits === 0 : display.phase === 'ready' && point.ready) && point.serve
         ? { server: point.serve.server, deuce: point.serve.deuce, attempt: point.serve.attempt }
         : undefined;
       const alex=point.athletes[0];
@@ -1564,7 +1572,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       cancelAnimationFrame(raf);
       controls.current = null;
     };
-  }, [ballNameplateGap, ballOnsetContrast, compareAudio, playtest, experience, heldAimAck, clubhouseHud, clubhousePressureCopy, holdOrdinarySettingsLoad, ordinaryPauseOwner, angleLabActive, angleLabSeed, rehearsal, shotRehearsal, selectedBuild, pairPlan, clubExhibition, clubRivalChoices, academy, personalWarmup, partnerRole, rushPractice, wornRacketModel, tunedWarmupPolicy, athleteIdentity, reachPrepTest, reachPrepWarmup, reachPrepFixed, reachPrepRehearsal, reachPrepCareer, sportingPractice, assistedManualTest, acceleratedHandoff, preserveShortMovement, generatedControlCourt, rememberOrdinarySpeed, premiumVisualStamina]);
+  }, [ballNameplateGap, ballOnsetContrast, compareAudio, playtest, experience, heldAimAck, clubhouseHud, clubhousePressureCopy, holdOrdinarySettingsLoad, ordinaryPauseOwner, angleLabActive, angleLabSeed, rehearsal, shotRehearsal, selectedBuild, pairPlan, clubExhibition, clubRivalChoices, academy, personalWarmup, partnerRole, rushPractice, wornRacketModel, tunedWarmupPolicy, athleteIdentity, reachPrepTest, reachPrepWarmup, reachPrepFixed, reachPrepRehearsal, reachPrepCareer, sportingPractice, assistedManualTest, acceleratedHandoff, preserveShortMovement, generatedControlCourt, rememberOrdinarySpeed, premiumVisualStamina, manualServiceTest]);
 
   useEffect(() => {
     if (compareAudio) audioSession.current?.configure(audioMode, muted ? 0 : volume / 100);
@@ -1742,7 +1750,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     <main className="live-practice"
       data-closed-alpha-live={clubhouseHud && disposable?.unified && !personalWarmup &&
         typeof window !== 'undefined' && careerLifeEnabled(window.location) || undefined}
-      data-assisted-manual={assistedManualTest || undefined} data-accelerated-handoff={assistedManualTest && acceleratedHandoff || undefined} data-ranked-court-stage={rankedCourt?.tier} data-ranked-court-round={rankedCourt?.final?'final':rankedCourt?.tier==='league'?undefined:rankedCourt?'semi':undefined} data-ordinary-court-fx={Boolean(renderedVenue) || undefined} data-live-signal-clarity={ordinarySignalClarity || undefined} data-a633={reachPrepTest || undefined} data-a633-scenario={reachPrepTest ? rehearsal : undefined} data-a633-law={reachPrepFixed ? 'pilot' : reachPrepWarmup ? 'current' : reachPrepCareer ? 'career-test' : undefined} data-athlete-kit-color={athleteIdentity?.kitColor === 'original' ? undefined : athleteIdentity?.kitColor} data-title-final-court={Boolean(titleFinalVenue) || undefined} data-playtest={playtest || undefined} data-experience={experience || undefined} data-premium2={disposable?.premium2 || undefined} data-premium-hud={premiumHud || undefined} data-ux-direction={clubhouseHud ? 'clubhouse' : undefined} data-alpha-art={disposable?.loaded.setup.unifiedAlphaV1===1 || undefined} data-aim-version={rehearsal ? HELD_FAMILY_V2 : disposable?.aimVersion} lang={locale} data-phase={hud.phase} data-speed={fastForward ? pacing.speed : undefined} data-visual={visualMode} data-equipment={equipmentTag} data-menu={menuOpen} data-exhibition={careerEntry && !disposable || undefined} data-wave3={physicalCandidate ? racketVersion : undefined} data-soft-angle-a1={angleLabActive ? angleLab : undefined} data-volley-rehearsal={rehearsal === 'volley' || undefined} data-rehearsal={rehearsal} data-academy={academy || undefined} data-academy-run={hud.academyRun} data-own-warmup={personalWarmup || undefined} data-partner-warmup={partnerRole}>
+      data-manual-service-test={manualServiceTest || undefined} data-assisted-manual={assistedManualTest || undefined} data-accelerated-handoff={assistedManualTest && acceleratedHandoff || undefined} data-ranked-court-stage={rankedCourt?.tier} data-ranked-court-round={rankedCourt?.final?'final':rankedCourt?.tier==='league'?undefined:rankedCourt?'semi':undefined} data-ordinary-court-fx={Boolean(renderedVenue) || undefined} data-live-signal-clarity={ordinarySignalClarity || undefined} data-a633={reachPrepTest || undefined} data-a633-scenario={reachPrepTest ? rehearsal : undefined} data-a633-law={reachPrepFixed ? 'pilot' : reachPrepWarmup ? 'current' : reachPrepCareer ? 'career-test' : undefined} data-athlete-kit-color={athleteIdentity?.kitColor === 'original' ? undefined : athleteIdentity?.kitColor} data-title-final-court={Boolean(titleFinalVenue) || undefined} data-playtest={playtest || undefined} data-experience={experience || undefined} data-premium2={disposable?.premium2 || undefined} data-premium-hud={premiumHud || undefined} data-ux-direction={clubhouseHud ? 'clubhouse' : undefined} data-alpha-art={disposable?.loaded.setup.unifiedAlphaV1===1 || undefined} data-aim-version={rehearsal ? HELD_FAMILY_V2 : disposable?.aimVersion} lang={locale} data-phase={hud.phase} data-speed={fastForward ? pacing.speed : undefined} data-visual={visualMode} data-equipment={equipmentTag} data-menu={menuOpen} data-exhibition={careerEntry && !disposable || undefined} data-wave3={physicalCandidate ? racketVersion : undefined} data-soft-angle-a1={angleLabActive ? angleLab : undefined} data-volley-rehearsal={rehearsal === 'volley' || undefined} data-rehearsal={rehearsal} data-academy={academy || undefined} data-academy-run={hud.academyRun} data-own-warmup={personalWarmup || undefined} data-partner-warmup={partnerRole}>
       {announceOrdinaryScore && <OrdinaryLiveAnnouncement outcome={spokenOutcome} score={spokenScore} />}
       <div className="live-practice-court" inert={Boolean(finishing) || (clubhouseHud && menuOpen)} data-testid="live-practice-court" ref={surface} aria-label={t.arena}>
         <canvas ref={canvas} aria-hidden="true" />
@@ -1750,7 +1758,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         <div className="live-practice-stick live-practice-aim" ref={aimStick} hidden aria-hidden="true" />
         <div className="live-practice-hud-stack">
           {staminaMode && <div className="unified-stamina">
-            <strong>{translated('Practice only · no rewards', 'Тренировка · без наград') + ' · E' + (staminaMode === 'control' ? '—' : staminaMode)}</strong>
+            <strong>{manualServiceTest ? translated('Manual service TEST · no rewards or save', 'Ручная подача TEST · без наград и сейва') : translated('Practice only · no rewards', 'Тренировка · без наград') + ' · E' + (staminaMode === 'control' ? '—' : staminaMode)}</strong>
             <output aria-live="off" ref={staminaOutput} data-testid="unified-stamina" aria-label={translated('Match stamina by athlete', 'Выносливость по спортсменам')} />
           </div>}
         <header className="live-practice-top" data-selective={selective || undefined}>
@@ -1929,9 +1937,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         {!playtest && exhibitionSetup && !reachPrepWarmup && <span className="live-practice-exhibition">{disposable?.unified ? translated('Career set', 'Сет карьеры') : sportingPractice ? translated('Practice point · no reward','Тренировочное очко · без наград') : disposable ? translated('Disposable career set', 'Тестовый сет карьеры') : exhibitionNote}</span>}
         {hud.phase === 'loading' && <span className="live-practice-float" role="status">{t.loading}</span>}
         {!playtest && hud.set && !hud.set.winner && (hud.phase === 'ready' || hud.phase === 'live') && <span className="live-practice-serve" role="status">{t.serves(playerLabel(hud.set.server), hud.set.attempt)}{loaded.current ? ` · ${loaded.current.setup.rivalName}` : ''}</span>}
-        {!playtest && !rehearsal && hud.phase === 'ready' && <span className="live-practice-float live-practice-hint">{t.youMove}</span>}
+        {!playtest && !rehearsal && hud.phase === 'ready' && <span className="live-practice-float live-practice-hint">{manualServiceTest && hud.set?.server === 'alex' ? translated('Your serve: hold aim until contact, or leave Auto', 'Ваша подача: держите прицел до удара или оставьте Auto') : t.youMove}</span>}
         {rehearsal && !academy && hud.phase === 'ready' && <span className="live-practice-rehearsal-hint" data-testid={a633OverheadHelp ? "a633-overhead-prompt" : undefined}>{rehearsalHelp}</span>}
-        {!playtest && !rehearsal && hud.phase === 'ready' && <span className="live-practice-aim-hint" aria-hidden="true">{physicalCandidate ? (isPreparation(racketVersion) ? translated('Right: tap or hold · up direct · down lob', 'Справа: взмах или удержание · вверх удар · вниз свеча') : racketVersion === RACKET_HELD_V1 ? translated('Right: tap to swing · hold aim for contact', 'Справа: взмах · удерживать прицел для удара') : translated('Right: tap to swing · drag and release to aim', 'Справа: нажать для взмаха · направить и отпустить')) : t.aimHint}</span>}
+        {!playtest && !rehearsal && hud.phase === 'ready' && <span className="live-practice-aim-hint" aria-hidden="true">{manualServiceTest && hud.set?.server === 'alex' ? translated('Right: left/right place · up faster · down safer', 'Справа: влево/вправо цель · вверх быстрее · вниз надёжнее') : physicalCandidate ? (isPreparation(racketVersion) ? translated('Right: tap or hold · up direct · down lob', 'Справа: взмах или удержание · вверх удар · вниз свеча') : racketVersion === RACKET_HELD_V1 ? translated('Right: tap to swing · hold aim for contact', 'Справа: взмах · удерживать прицел для удара') : translated('Right: tap to swing · drag and release to aim', 'Справа: нажать для взмаха · направить и отпустить')) : t.aimHint}</span>}
         {hud.phase === 'paused' && !menuOpen && !disposable?.onFinish && <button type="button" className="live-practice-float live-practice-float-button"
           onClick={() => controls.current?.togglePause()}><Play size={15} aria-hidden="true" />{t.resume}</button>}
         {hud.phase === 'error' && <button type="button" className="live-practice-float live-practice-float-button"
@@ -2338,7 +2346,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             <a key={plan} className="live-practice-rehearsal-link" href={pairRehearsalHref(locale, plan)}>{pairPlanName[plan]}</a>)}
           {pairPlan && <a className="live-practice-rehearsal-link" href={regularPracticeHref}>{translated('Back to practice', 'К тренировке')}</a>}
         </fieldset>}
-        {!careerEntry && !rehearsal && <><div className="live-practice-scenarios" role="group" aria-label={t.choose}>
+        {!manualServiceTest && !careerEntry && !rehearsal && <><div className="live-practice-scenarios" role="group" aria-label={t.choose}>
           {SCENARIOS.map(id => (
             <button key={id} type="button" data-scenario={id} aria-pressed={id === hud.scenario}
               disabled={!available} onClick={() => { if (id !== hud.scenario) restart(id); }}>
@@ -2417,7 +2425,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         ))}</>}
         </ClubhouseSettingsOptions>
         <div className="live-practice-menu-foot">
-          {!disposable && !academy && <button type="button" disabled={!available} onClick={() => careerEntry ? controls.current?.startSet() : restart(hud.scenario)}><RotateCcw size={15} aria-hidden="true" />{t.restart}</button>}
+          {!disposable && !academy && <button type="button" disabled={!available} onClick={() => careerEntry || manualServiceTest ? controls.current?.startSet() : restart(hud.scenario)}><RotateCcw size={15} aria-hidden="true" />{t.restart}</button>}
           <div className="live-practice-language" aria-label={locale === 'en' ? 'Language' : 'Язык'}>
             <button type="button" lang="en" aria-label="English" aria-pressed={locale === 'en'} onClick={() => setLocale('en')}>EN</button>
             <button type="button" lang="ru" aria-label="Русский" aria-pressed={locale === 'ru'} onClick={() => setLocale('ru')}>RU</button>

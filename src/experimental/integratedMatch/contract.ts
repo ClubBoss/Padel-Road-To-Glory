@@ -237,6 +237,8 @@ export interface IntegratedMatchFrame {
     readonly gesture: 'pressure' | 'finesse' | 'placed';
     readonly color: string;
     readonly apexY: number;
+    /** Serve target: no schematic lob/drive arc before the service bounce. */
+    readonly targetOnly?: true;
   };
   /** Truthful chronological score visible at this moment (never reveals scoreAfter prematurely!) */
   readonly visibleScore?: MatchScoreState;

@@ -8,7 +8,7 @@ import { resolveRegionalIdentity } from '../integratedMatch/regionalSprites';
 import { strokeRecovery } from '../integratedMatch/strokeExpression';
 import { advanceBall } from './ball';
 import type { Locomotion } from './locomotion';
-import { type Athlete, type PracticePoint, type PracticeEvent, reachOf, STEP } from './simulation';
+import { type Athlete, type PracticePoint, type PracticeEvent, reachOf, STEP,RACKET_MANUAL_SERVICE_LAB_V1 } from './simulation';
 
 export type ContactEvent = Extract<PracticeEvent, { kind: 'surface' }>;
 
@@ -97,6 +97,7 @@ export function practiceFrame(point: PracticePoint, pointIndex: number, pack: Pa
   visualMode?: MatchRenderFrame['visualMode'], lockWindup = false, reducedMotion = false, experience = false, continuousCourt = false, clubhousePresentation = false, ordinaryCourtFx = false, athleteIdentity?: LiveAthleteIdentity, truthfulServiceAim = false): MatchRenderFrame {
   const enhanced = Boolean(visualMode);
   const premium = visualMode === 'premium-v1';
+  const serviceLabAim=point.racketVersion===RACKET_MANUAL_SERVICE_LAB_V1 && point.hits===0;
   const aim = automaticServeOpening(truthfulServiceAim, point) ? undefined : point.aimPreview(lockWindup);
   const alex = point.athletes[0];
   const alexMadeExplicitContact = Boolean(alex?.stroke?.explicit && alex.stroke.madeContact);
@@ -106,6 +107,7 @@ export function practiceFrame(point: PracticePoint, pointIndex: number, pack: Pa
     gesture: aim.gesture,
     color: aim.gesture === 'pressure' ? '#ff9a5a' : aim.gesture === 'finesse' ? '#7dd3fc' : '#ffe08a',
     apexY: aim.gesture === 'finesse' ? 3.4 : aim.gesture === 'pressure' ? 1.35 : 2.0,
+    ...(serviceLabAim ? {targetOnly:true as const} : {}),
   } : undefined;
   // Trail warms only while a genuinely fast shot (real simulated ball speed) is in flight,
   // and cools slightly on high lobs when enhanced visual feedback is opted in.
@@ -113,7 +115,8 @@ export function practiceFrame(point: PracticePoint, pointIndex: number, pack: Pa
   const powerful = enhanced
     ? lastStroke?.kind === 'stroke' && (lastStroke.resolved === 'pressure' || lastStroke.speed > 21) && point.tick - lastStroke.tick < 54
     : lastStroke?.kind === 'stroke' && lastStroke.speed > 21 && point.tick - lastStroke.tick < 50;
-  const lobFlight = enhanced && lastStroke?.kind === 'stroke' && (lastStroke.action === 'lob' || lastStroke.resolved === 'finesse') && point.tick - lastStroke.tick < 70;
+  const serviceLabContact=point.racketVersion===RACKET_MANUAL_SERVICE_LAB_V1 && point.events.some(e=>e.kind==='serve'&&e.tick===lastStroke?.tick);
+  const lobFlight = enhanced && !serviceLabContact && lastStroke?.kind === 'stroke' && (lastStroke.action === 'lob' || lastStroke.resolved === 'finesse') && point.tick - lastStroke.tick < 70;
   const landing = guide === 'off' ? undefined : predictLanding(point);
   const ahead = guide === 'path' ? predictPath(point) : [];
   // A RAF can service several simulation steps. Retain the observed impact for
