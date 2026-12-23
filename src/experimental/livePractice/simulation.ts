@@ -123,9 +123,11 @@ export const RACKET_MANUAL_SERVICE_LAB_V1 = 'racket-manual-service-lab-v1' as co
 export const RACKET_MANUAL_SERVICE_CAREER_V1 = 'racket-d23-rpg-stamina-a633-techniques-manual-service-1' as const;
 /** Isolated no-save court law TEST only. Never selected by career/competition settlement. */
 export const RACKET_SERVICE_FENCE_LAB_V2 = 'racket-manual-service-fence-lab-v2' as const;
+export const RACKET_SERVICE_FENCE_CAREER_V2 = 'racket-d23-rpg-stamina-a633-techniques-service-fence-2' as const;
+export const isManualServiceCareerExecution=(v:unknown)=>v===RACKET_MANUAL_SERVICE_CAREER_V1||v===RACKET_SERVICE_FENCE_CAREER_V2;
 const isServiceLab=(v?:unknown)=>v===RACKET_MANUAL_SERVICE_LAB_V1||v===RACKET_SERVICE_FENCE_LAB_V2;
-export const isManualService=(v?:unknown)=>isServiceLab(v)||v===RACKET_MANUAL_SERVICE_CAREER_V1;
-const isA633V2=(v?:unknown)=>v===RACKET_D23_STAMINA_A633_TECHNIQUES_V2||v===RACKET_MANUAL_SERVICE_CAREER_V1;
+export const isManualService=(v?:unknown)=>isServiceLab(v)||isManualServiceCareerExecution(v);
+const isA633V2=(v?:unknown)=>v===RACKET_D23_STAMINA_A633_TECHNIQUES_V2||isManualServiceCareerExecution(v);
 export const RACKET_D23_STAMINA_CAREER = 'racket-d23-rpg-stamina-1' as const;
 // Isolated local A633 ordinary Live only. Archived Stamina and lab identities are immutable.
 export const RACKET_D23_STAMINA_A633_CAREER = 'racket-d23-rpg-stamina-a633-1' as const;
@@ -155,7 +157,7 @@ export const RACKET_D23_RPG_V4 = 'racket-d23-rpg-v4' as const;
 export const RACKET_D23_RPG_V5 = 'racket-d23-rpg-v5' as const;
 export const RACKET_D23_RPG_V3 = 'racket-d23-rpg-v3' as const;
 export const RACKET_D23_RIVAL_PROFILES_V1 = 'racket-d23-rival-profiles-v1' as const;
-export type RacketVersion = typeof RACKET_SERVICE_FENCE_LAB_V2 | typeof RACKET_MANUAL_SERVICE_CAREER_V1 | typeof RACKET_MANUAL_SERVICE_LAB_V1 | typeof RACKET_D23_STAMINA_A633_TECHNIQUES_V2 | typeof RACKET_D23_STAMINA_A633_TECHNIQUES | typeof RACKET_D23_STAMINA_TECHNIQUES | typeof RACKET_D23_STAMINA_FLAT_DRIVE | typeof RACKET_A633_LAB_V2 | typeof RACKET_A633_LAB_V1 | typeof RACKET_D23_STAMINA_A633_CAREER | typeof RACKET_D23_STAMINA_CAREER | typeof RACKET_UNIFIED_STAMINA_V2 | typeof RACKET_UNIFIED_STAMINA_V1 | typeof RACKET_D23_RPG_V5 | typeof RACKET_D23_RPG_V4 | typeof RACKET_D23_RPG_V3 | typeof RACKET_D23_RPG_V2 | typeof RACKET_D23_RIVAL_PROFILES_V1 | typeof RACKET_D23_RPG_V1 | typeof RACKET_D23_RIVAL_PLACEMENT_V1 | typeof RACKET_D23_HERO_SOFT_ANGLE_V1 | typeof RACKET_SOFT_ANGLE_A1 | typeof RACKET_CONVERGENCE_V1 | typeof RACKET_POWER_V1 | typeof RACKET_V1 | typeof RACKET_HELD_V1 | typeof RACKET_PREP_B | typeof RACKET_PREP_C | typeof RACKET_CAPABILITY_V1 | typeof RACKET_COORDINATION_V1;
+export type RacketVersion = typeof RACKET_SERVICE_FENCE_CAREER_V2 | typeof RACKET_SERVICE_FENCE_LAB_V2 | typeof RACKET_MANUAL_SERVICE_CAREER_V1 | typeof RACKET_MANUAL_SERVICE_LAB_V1 | typeof RACKET_D23_STAMINA_A633_TECHNIQUES_V2 | typeof RACKET_D23_STAMINA_A633_TECHNIQUES | typeof RACKET_D23_STAMINA_TECHNIQUES | typeof RACKET_D23_STAMINA_FLAT_DRIVE | typeof RACKET_A633_LAB_V2 | typeof RACKET_A633_LAB_V1 | typeof RACKET_D23_STAMINA_A633_CAREER | typeof RACKET_D23_STAMINA_CAREER | typeof RACKET_UNIFIED_STAMINA_V2 | typeof RACKET_UNIFIED_STAMINA_V1 | typeof RACKET_D23_RPG_V5 | typeof RACKET_D23_RPG_V4 | typeof RACKET_D23_RPG_V3 | typeof RACKET_D23_RPG_V2 | typeof RACKET_D23_RIVAL_PROFILES_V1 | typeof RACKET_D23_RPG_V1 | typeof RACKET_D23_RIVAL_PLACEMENT_V1 | typeof RACKET_D23_HERO_SOFT_ANGLE_V1 | typeof RACKET_SOFT_ANGLE_A1 | typeof RACKET_CONVERGENCE_V1 | typeof RACKET_POWER_V1 | typeof RACKET_V1 | typeof RACKET_HELD_V1 | typeof RACKET_PREP_B | typeof RACKET_PREP_C | typeof RACKET_CAPABILITY_V1 | typeof RACKET_COORDINATION_V1;
 export const isCapability = (v?: RacketVersion) => v === RACKET_CAPABILITY_V1 || isCoordination(v);
 const isA633Lab = (v?: RacketVersion) => v === RACKET_A633_LAB_V1 || v === RACKET_A633_LAB_V2;
 export const isCoordination = (v?: RacketVersion) => isA633Lab(v) || isUnifiedStamina(v) || v === RACKET_D23_RPG_V5 || v === RACKET_D23_RPG_V4 || v === RACKET_D23_RPG_V3 || v === RACKET_D23_RPG_V2 || v === RACKET_D23_RIVAL_PROFILES_V1 || v === RACKET_D23_RPG_V1 || v === RACKET_D23_RIVAL_PLACEMENT_V1 || v === RACKET_D23_HERO_SOFT_ANGLE_V1 || v === RACKET_SOFT_ANGLE_A1 || v === RACKET_CONVERGENCE_V1 || v === RACKET_COORDINATION_V1 || v === RACKET_POWER_V1;
@@ -549,6 +551,7 @@ export class PracticePoint {
     const combinedWarmup = (racketVersion === RACKET_D23_STAMINA_A633_TECHNIQUES || isA633V2(racketVersion)) &&
       (scenario === 'glass' || scenario === 'prep_attack' || scenario === 'reach' || scenario === 'prep_volley') && !serve && receiver === 'near';
     const ordinaryServe = scenario === 'serve' && Boolean(serve);
+    if (racketVersion === RACKET_SERVICE_FENCE_CAREER_V2 && !ordinaryServe) throw new Error('Service fence career TEST requires an ordinary served setup');
     if (isTechniqueCareer(racketVersion) &&
         ((!ordinaryServe && !combinedWarmup) || !stamina || !opponentPolicy || clubRivalReply ||
          !validTechniqueLoadoutV1(builds.alex?.techniqueLoadoutV1) ||
@@ -772,7 +775,7 @@ export class PracticePoint {
     let result = advanceBall(this.ball, STEP, contact => {
       this.events.push({ kind: 'surface', tick: this.tick, ...contact });
       first ??= contact;
-    }, this.racketVersion === RACKET_SERVICE_FENCE_LAB_V2 && this.hits === 1 ? this.serveState?.returnTeam : undefined);
+    }, (this.racketVersion === RACKET_SERVICE_FENCE_LAB_V2 || this.racketVersion === RACKET_SERVICE_FENCE_CAREER_V2) && this.hits === 1 ? this.serveState?.returnTeam : undefined);
     const serving = this.serveState;
     if (serving && !serving.settled && first) {
       // The first surface the served ball meets decides it: it must be the diagonal box on its first bounce.

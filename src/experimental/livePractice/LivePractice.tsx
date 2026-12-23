@@ -615,7 +615,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const [lobLearned, setLobLearned] = useState(() => physicalCandidate && !staminaMode && !angleLabActive && !rehearsal && !personalWarmup && !disposable?.unified && readLobLearning(localStorage));
   const lobLearnedRef = useRef(lobLearned);
   const racketVersion = manualServiceTest ? (manualServiceVersion === 2 ? RACKET_SERVICE_FENCE_LAB_V2 : RACKET_MANUAL_SERVICE_LAB_V1) : staminaMode ? staminaMode === 'control' ? RACKET_POWER_V1 : staminaV2 ? RACKET_UNIFIED_STAMINA_V2 : RACKET_UNIFIED_STAMINA_V1 : physicalCareer && disposable ? executionForSetup(disposable.loaded.setup,disposable.physicalScale ?? PHYSICAL_COORDINATION_SCALE) : angleLabActive ? RACKET_SOFT_ANGLE_A1 : physicalCandidate ? (params().get('capability') === '2' ? RACKET_COORDINATION_V1 : params().get('capability') === '1' ? RACKET_CAPABILITY_V1 : params().get('prep') === 'b' ? RACKET_PREP_B : params().get('prep') === 'c' ? RACKET_PREP_C : params().get('racket') === 'release' ? RACKET_V1 : RACKET_HELD_V1) : undefined;
-  const manualServiceCareer = disposable?.loaded.setup.manualServiceCareerV1===1 && isManualService(racketVersion);
+  const manualServiceCareer = Boolean(disposable?.loaded.setup.manualServiceCareerV1) && isManualService(racketVersion);
   // A device preference for the isolated ordinary career court only. Never change
   // the sporting setup, athlete handedness, protected formats or replay identity.
   const touchLayoutEnabled = Boolean(manualServiceCareer && premiumVisualStamina && allowCourtContrast &&
