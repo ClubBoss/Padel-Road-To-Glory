@@ -14,7 +14,7 @@ describe('one viewing of a settled record',()=>{
   it('does not trust an unchanged match ID when input, setup, or outcome bytes change',()=>{
     const record=structuredClone(fixture) as unknown as LiveMatchRecord;
     const playing=capturePlayback(record);
-    for(const other of [{...record,attempts:record.attempts.slice(1)},{...record,setup:{...record.setup,seed:123}},
+    for(const other of [{...record,attempts:record.attempts.slice(1)},{...record,setup:{...record.setup,seed:'changed-record-seed'}},
       {...record,outcome:{...record.outcome,scoredPoints:record.outcome.scoredPoints+1}}, {...record,kernelVersion:'other'}]){
       expect(other.matchId).toBe(record.matchId);
       expect(isSamePlayback(playing,other)).toBe(false);
