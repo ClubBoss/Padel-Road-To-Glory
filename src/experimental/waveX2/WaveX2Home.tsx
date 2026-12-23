@@ -7,6 +7,7 @@ import { CaseReadyCard, caseReadiness } from '../collectionMastery/CaseReadyCard
 import { MatchupEdge } from '../collectionMastery/MatchupEdge';
 import { useCollectionMastery } from '../collectionMastery/context';
 import { ChapterBanner } from '../collectionMastery/ChapterBanner';
+import { ticketRecord } from '../collectionMastery/stakes';
 import { firstEarnedHomeGear } from './firstEarnedHomeGear';
 import { archiveModelName } from '../bplus/archiveLabels';
 import type { ModelId } from '../bplus/archive';
@@ -225,6 +226,9 @@ export function WaveX2Home({
   const preparedArenaRival = arenaWinGoal && preparedDevelopment && !next?.live &&
     next?.ordinaryName === rival && Boolean(rival) && !next?.arenaEvent && !next?.champion;
   const quickOnly = !activeTour && eventChoice && !next?.postCrownOrdinaryLive && (explicitChoice || preparedArenaRival) && Boolean(next);
+  // The saved head-to-head with the shown pair, so the next set carries its history.
+  const ticketLine = visualPilot && clubhouse && rival && !hideLineup && !activeTour && (!eventChoice || quickOnly) && !tourGoal && !arenaWinGoal
+    ? ticketRecord(state, rival, ru) : undefined;
   const ticketVenue = arenaWinGoal ? livingDestination(state, ru, t, next).title : road.venue;
   const savedSetLabel = clubhouse && savedSet ? savedSetCopy(savedSet, t).label : undefined;
   const goal = draftOpen ? savedSetLabel ? t('Saved set', 'Сохранённый сет') : t('Match in progress', 'Матч начат') : next === null ? t('Choose an available opponent', 'Выберите доступного соперника')
@@ -503,17 +507,19 @@ export function WaveX2Home({
         )}
       </section>
 
-      {!visualPilot && returnPanel}
+      {/* Welcome-back summary: shown in place, not folded away, so a return opens on what changed. */}
+      {returnPanel}
       {!visualPilot && clubhouse && !activeCompetition && !state.tour?.active && <ChapterBanner state={state} t={t} ru={ru} />}
       {activeCompetition ?? <section className="x2-ticket" data-testid="wx-next-ticket" data-club-biome={clubhouse && !next?.arenaEvent ? clubBiomeForStage(state.draft?.frontierIndex ?? frontier.index) : undefined} aria-label={tourGoal ?? (draftOpen && savedSetLabel ? goal : t('Next match', 'Следующий матч'))}>
         {visualPilot && rival && !hideLineup && !activeTour && (!eventChoice || quickOnly) && <div className="pv-home-rival">
           <X3PairArt name={rival} style={styleTail(pairStyle(rival), ru)} variant="chip" eager className="is-rival" />
           <strong>{rival}</strong>
         </div>}
-        {visualPilot ? <p className="pv-home-objective">{tourGoal ?? arenaWinGoal ??
+        {visualPilot ? <><p className="pv-home-objective">{tourGoal ?? arenaWinGoal ??
           (firstWinGoal ? t('Win your first set', 'Выиграйте первый сет')
             : !draftOpen && !eventChoice ? next?.champion ? t('Win the club title','Выиграть титул клуба')
-              : t(`Title set · ${progress.wins}/${progress.needed}`, `Титульный сет · ${progress.wins}/${progress.needed}`) : goal)}</p> : <div className="x2-ticket-head">
+              : t(`Title set · ${progress.wins}/${progress.needed}`, `Титульный сет · ${progress.wins}/${progress.needed}`) : goal)}</p>
+          {ticketLine && <p className="pv-home-record" data-testid="pv-home-record" data-tone={ticketLine.tone}>{ticketLine.text}</p>}</> : <div className="x2-ticket-head">
           {playtest ? (
             <div>
               <span className="x2-eyebrow club-venue-eyebrow">
@@ -602,9 +608,8 @@ export function WaveX2Home({
           ] : [])}
         </ol>
       </details>}
-      {visualPilot && (returnPanel || (!activeCompetition && !activeTour)) && <details className="pv-panel pv-disclosure pv-home-disclosure">
+      {visualPilot && !activeCompetition && !activeTour && <details className="pv-panel pv-disclosure pv-home-disclosure">
         <summary>{t('Clubhouse notes', 'Заметки клуба')}</summary>
-        {returnPanel}
         {drillStatus}
         {clubGoalLine && !draftOpen && !activeTour && <p className="x2-small" data-testid="wx-home-club-goal">{clubGoalLine}</p>}
         {!activeCompetition && !activeTour && <ChapterBanner state={state} t={t} ru={ru} />}

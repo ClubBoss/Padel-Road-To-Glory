@@ -921,7 +921,10 @@ export function LivingResult({
   );
   // Put the single existing payout first in the visual pilot and in the verified
   // ordinary Unified flow. Keep the previous ordering for other receipts.
-  const compactAnalysis = Boolean(premiumVisualResult && (setSummary || inspectFinal || preparationNote || resultObservation || careerLifeResult));
+  // In the visual pilot the career meaning of this set (head-to-head, milestone, next step) stays
+  // visible above the folded set details; only the analysis itself folds away.
+  const careerLifeOutside = Boolean(premiumVisualResult && careerLifeResult);
+  const compactAnalysis = Boolean(premiumVisualResult && (setSummary || inspectFinal || preparationNote || resultObservation));
   const ResultAnalysis = compactAnalysis ? 'details' : Fragment;
   const seriesOutcome = <>
             {importedLeg && <p className="living-result-note" data-testid="result-imported-series">
@@ -1053,6 +1056,9 @@ export function LivingResult({
             {!premiumVisualResult && showPayoffBeforeReview && earnedPayoff}
             {premiumVisualResult && inspectFinal && <WatchRally record={inspectFinal} locale={ru ? 'ru' : 'en'} />}
             {compactAnalysis && seriesOutcome}
+            {careerLifeOutside && <div className="living-result-career-life" data-testid="result-career-life">
+              <ResultHistoryLine state={state} rival={reward.rival} won={reward.won} ru={ru} titleWon={titleFrontier?.champion.name === reward.rival} skipNext={Boolean(rankedEvent || veteranProgress && onReturnClubRevisit)} />
+            </div>}
             <ResultAnalysis {...(compactAnalysis ? { className:"living-result-pilot-analysis", "data-testid":"pilot-result-analysis" } : {})}>
             {compactAnalysis && <summary>{t('Set details', 'Подробности сета')}</summary>}
             {clubhouse && (athleteDisplayName || (athleteKitColor && athleteKitColor !== 'original')) &&
@@ -1073,7 +1079,7 @@ export function LivingResult({
               const quote = careerResultReaction({ won: reward.won, rival: REACTION_ALIASES[reward.rival]!, t });
               return quote && <p className="living-result-career-reaction" data-testid="wx-result-career-reaction" data-reaction-kind={quote.kind}>{quote.text}</p>;
             })()}
-            {careerLifeResult && <ResultHistoryLine state={state} rival={reward.rival} won={reward.won} ru={ru} titleWon={titleFrontier?.champion.name === reward.rival} skipNext={Boolean(rankedEvent || veteranProgress && onReturnClubRevisit)} />}
+            {careerLifeResult && !careerLifeOutside && <ResultHistoryLine state={state} rival={reward.rival} won={reward.won} ru={ru} titleWon={titleFrontier?.champion.name === reward.rival} skipNext={Boolean(rankedEvent || veteranProgress && onReturnClubRevisit)} />}
             {setSummary}
             {!prioritizeFirstWinGear && preparationNote}
             {resultObservation && <p className={premium2 ? "living-result-note living-result-observation" : "living-result-note"} id={quickCoach ? quickControlNoteId : undefined} data-testid="living-result-note">{resultObservation}</p>}

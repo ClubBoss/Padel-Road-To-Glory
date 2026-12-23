@@ -718,3 +718,6 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+/* Visual pilot: the career meaning of the set stays visible above folded set details. */
+.living-result-career-life { display: grid; gap: 6px; margin: 8px 0 4px; }
+.living-result-career-life > p { margin: 0; }
