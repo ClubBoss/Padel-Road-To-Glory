@@ -2656,9 +2656,9 @@ export function WaveX2CareerView({
             drillContinuation={drillContinuation}
             onUpgradeHome={() => void onDevelop(improveDeltaHome)}
             onCollect={() => void onDevelop(collectDelta)}
-            incremental={incremental ? { tier: incremental.inc.tier, tiers: configOf(incremental.inc).maxTiers, legacyWings:incremental.inc.legacyWings,
+            incremental={incremental ? { tier: incremental.inc.tier, tiers: configOf(incremental.inc).maxTiers, signature: incremental.inc.career !== undefined, legacyWings:incremental.inc.legacyWings,
               panel: <>{homeLife && ((!state.draft && !state.tour?.active) || activeArenaHomeReadOnly) &&
-                <HomeLifeSection clubhouse={clubhouse} activeArena={activeArenaHomeReadOnly} state={state} rpg={convergence?.rpg} inc={incremental.inc} routes={homeLifeRoutes} veteranProgress={homeVeteranProgress} veteranWins={clubRevisitWins}
+                <HomeLifeSection clubhouse={clubhouse} activeArena={activeArenaHomeReadOnly} state={state} rpg={convergence?.rpg} inc={incremental.inc} act={incremental.act} routes={homeLifeRoutes} veteranProgress={homeVeteranProgress} veteranWins={clubRevisitWins}
                   disabled={disabled || Boolean(onReopen) || pendingPlay || Boolean(problemText)} t={t} ru={ru} />}
                 {!rankedWorldContext?.actualCompetitionWorld && !state.draft && !state.tour?.active && <WorldCard t={t} you={t('You', 'Вы')} />}
                 {!rankedWorldContext?.actualCompetitionWorld && revisitAvailable() && <WorldChallengeCard state={state} t={t} disabled={disabled || pendingPlay || matchdayKitSaving}
@@ -3459,7 +3459,7 @@ export function WaveX2CareerView({
       )}
       {living && resultB && !blockedReceipt && showReward && rewardInfo && (
         <Suspense fallback={<div className="x2-sheet-backdrop"><section className="x2-sheet" role="status" aria-live="polite">{t('Opening your result…','Открываем результат…')}</section></div>}>
-        <LivingResult freshReward={freshReward} athleteDisplayName={athleteName.value} athleteKitColor={athleteKit.value} clubhouse={clubhouse} cupAvailableAfterCrown={Boolean(convergence?.cup && !onReopen && !problemText)} preserveLossTraining={incremental?.inc.version === INC_VERSION_V2} explainRewardSource={Boolean(incremental)} conciseLossResult={conciseLossResult} premium2={premium2} experience={experience} newPoint={newPoint && Boolean(convergence)}
+        <LivingResult careerInc={incremental?.inc} freshReward={freshReward} athleteDisplayName={athleteName.value} athleteKitColor={athleteKit.value} clubhouse={clubhouse} cupAvailableAfterCrown={Boolean(convergence?.cup && !onReopen && !problemText)} preserveLossTraining={incremental?.inc.version === INC_VERSION_V2} explainRewardSource={Boolean(incremental)} conciseLossResult={conciseLossResult} premium2={premium2} experience={experience} newPoint={newPoint && Boolean(convergence)}
           firstGlassPractice={firstGlassTarget ? {rival:firstGlassTarget.rival, prepare:()=>{
             const target=getFirstGlassTarget();
             if (!target || !sameOrdinaryLivePreparation(firstGlassTarget,target)) return false;

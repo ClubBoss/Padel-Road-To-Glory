@@ -1,3 +1,4 @@
+import { ReputationCard, withDeeds } from '../careerReputation/ReputationCard';
 import { HomeMantel } from '../collectionMastery/HomeMantel';
 import { useCollectionMastery } from '../collectionMastery/context';
 import { configOf } from '../incrementalV02/state';
@@ -62,7 +63,7 @@ export function HomeReturnSummary({ state, rpg, inc, act, returning, routes, t, 
 }) {
   const summary = returning.summary;
   const caseLed = Boolean(useLongTerm());
-  const next: HorizonGoal | undefined = useMemo(() => careerHorizon(state, rpg, inc, veteranProgress, caseLed)[0], [state, rpg, inc, veteranProgress, caseLed]);
+  const next: HorizonGoal | undefined = useMemo(() => withDeeds(careerHorizon(state, rpg, inc, veteranProgress, caseLed), state, inc)[0], [state, rpg, inc, veteranProgress, caseLed]);
   const bank = inc ? collectable(inc, state) : 0;
   if (!summary || (!summary.lines.length && bank < 100)) return null;
   return <ReturnSummaryCard awayMs={summary.awayMs} lines={summary.lines}
@@ -72,14 +73,15 @@ export function HomeReturnSummary({ state, rpg, inc, act, returning, routes, t, 
 }
 
 /** Trophy shelf and career horizon: success shown at home, and goals for this season and the long term. */
-export function HomeLifeSection({ state, rpg, inc, routes, t, ru, disabled, veteranProgress, veteranWins, activeArena = false, clubhouse = false }: {
-  state: DeltaState; rpg?: RpgState; inc?: IncState; veteranProgress?: ClubRevisitProgress; veteranWins?: readonly ClubRevisitWin[]; routes: HorizonRoutes; t: T; ru: boolean; disabled: boolean; activeArena?: boolean; clubhouse?: boolean;
+export function HomeLifeSection({ state, rpg, inc, act, routes, t, ru, disabled, veteranProgress, veteranWins, activeArena = false, clubhouse = false }: {
+  state: DeltaState; rpg?: RpgState; inc?: IncState; act?: (op: IncOp) => unknown; veteranProgress?: ClubRevisitProgress; veteranWins?: readonly ClubRevisitWin[]; routes: HorizonRoutes; t: T; ru: boolean; disabled: boolean; activeArena?: boolean; clubhouse?: boolean;
 }) {
   const cm = useCollectionMastery();
   const mantel = clubhouse && cm?.variant === 2;
   const caseLed = Boolean(useLongTerm());
-  const goals = useMemo(() => careerHorizon(state, rpg, inc, veteranProgress, caseLed), [state, rpg, inc, veteranProgress, caseLed]);
+  const goals = useMemo(() => withDeeds(careerHorizon(state, rpg, inc, veteranProgress, caseLed), state, inc), [state, rpg, inc, veteranProgress, caseLed]);
   return <>
+    <ReputationCard state={state} inc={inc} act={act} disabled={disabled} t={t} ru={ru} />
     {mantel && <HomeMantel state={state} rpg={rpg} inc={inc ? {tier:inc.tier,tiers:configOf(inc).maxTiers} : undefined} t={t} ru={ru} readOnly={disabled || activeArena} />}
     <TrophyShelf mantel={mantel} state={state} rpg={rpg} inc={inc} veteranWins={veteranWins} t={t} ru={ru} />
     {activeArena && <p className="x2-small" data-testid="arena-home-goals-readonly">{t('Your progress and goals stay visible during the Arena tour. Continue or finish the tour before returning to other goals.','Прогресс и цели видны во время тура Арены. Продолжите или завершите тур перед другими целями.')}</p>}

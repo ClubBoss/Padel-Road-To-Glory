@@ -1,3 +1,5 @@
+import { ResultReputation } from '../careerReputation/ReputationCard';
+import type { IncState } from '../incrementalV02/state';
 import { WatchRally } from '../matchHighlights/WatchRally';
 import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
 import { admittedClubOrdinaryPair, nextClubRevisit, type ClubRevisitProgress } from '../road8/clubRevisit';
@@ -105,6 +107,8 @@ interface LivingResultProps {
   onTrain: () => void;
   trialDecision?: TrialResultControls;
   postCrownTacticalReview?: PostCrownTacticalActions;
+  /** Career Reputation TEST: the committed home block, read-only. */
+  careerInc?: IncState;
   lateJourneyOutcome?: {rival:string;opening:MatchPlan;score:string};
   crownMasteryProgress?: { total: number; open: (keyboard: boolean) => void };
   onReviewCrownSeries?: (keyboard:boolean)=>void;
@@ -345,7 +349,7 @@ function qualifyingNext(state: DeltaState, reward: WaveXRewardInfo, record: Live
   return { wins, rival: authority.rivalName, titleReady: authority.champion };
 }
 
-export function LivingResult({
+export function LivingResult({ careerInc,
   athleteDisplayName, athleteKitColor,
   premium2 = false, clubhouse = false, cupAvailableAfterCrown = false, conciseLossResult = false,
   state, reward, liveRecord, resultPP, livePpBlock, rpgGain, athleteRpg, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, freshReward, canSpendDevelopmentPoint, bankedWinDevelopmentRival, firstGlassPractice, firstWinFreeTraining, trainerInvestment, onDevelopment, onReviewCase, t, ru, busy, equipping, equipFailed, problemText,
@@ -1056,8 +1060,9 @@ export function LivingResult({
             {!premiumVisualResult && showPayoffBeforeReview && earnedPayoff}
             {premiumVisualResult && inspectFinal && <WatchRally record={inspectFinal} locale={ru ? 'ru' : 'en'} />}
             {compactAnalysis && seriesOutcome}
+            {!rankedEvent && <ResultReputation state={state} inc={careerInc} ru={ru} />}
             {careerLifeOutside && <div className="living-result-career-life" data-testid="result-career-life">
-              <ResultHistoryLine state={state} rival={reward.rival} won={reward.won} ru={ru} titleWon={titleFrontier?.champion.name === reward.rival} skipNext={Boolean(rankedEvent || veteranProgress && onReturnClubRevisit)} />
+              <ResultHistoryLine state={state} rival={reward.rival} won={reward.won} ru={ru} titleWon={titleFrontier?.champion.name === reward.rival} skipNext={Boolean(careerInc?.career || rankedEvent || veteranProgress && onReturnClubRevisit)} />
             </div>}
             <ResultAnalysis {...(compactAnalysis ? { className:"living-result-pilot-analysis", "data-testid":"pilot-result-analysis" } : {})}>
             {compactAnalysis && <summary>{t('Set details', 'Подробности сета')}</summary>}
@@ -1079,7 +1084,7 @@ export function LivingResult({
               const quote = careerResultReaction({ won: reward.won, rival: REACTION_ALIASES[reward.rival]!, t });
               return quote && <p className="living-result-career-reaction" data-testid="wx-result-career-reaction" data-reaction-kind={quote.kind}>{quote.text}</p>;
             })()}
-            {careerLifeResult && !careerLifeOutside && <ResultHistoryLine state={state} rival={reward.rival} won={reward.won} ru={ru} titleWon={titleFrontier?.champion.name === reward.rival} skipNext={Boolean(rankedEvent || veteranProgress && onReturnClubRevisit)} />}
+            {careerLifeResult && !careerLifeOutside && <ResultHistoryLine state={state} rival={reward.rival} won={reward.won} ru={ru} titleWon={titleFrontier?.champion.name === reward.rival} skipNext={Boolean(careerInc?.career || rankedEvent || veteranProgress && onReturnClubRevisit)} />}
             {setSummary}
             {!prioritizeFirstWinGear && preparationNote}
             {resultObservation && <p className={premium2 ? "living-result-note living-result-observation" : "living-result-note"} id={quickCoach ? quickControlNoteId : undefined} data-testid="living-result-note">{resultObservation}</p>}

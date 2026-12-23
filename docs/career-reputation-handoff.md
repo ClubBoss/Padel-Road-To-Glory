@@ -1,0 +1,39 @@
+# Career Reputation TEST: handoff
+
+Base `54f9d3f4`. Isolated profile on Service Rules V3 + Collection B + visual pilot. Every other profile keeps its save,
+economy and rooms. **Not merged, not deployed, Atlas not edited.**
+
+## Run
+`bun run build`, then
+`node scripts/local-career-profile.mjs --profile=full --stamina-career --career-mastery --preview --html-sha256=<sha256 of dist/index.html> --unified-premium-collection-b-test --visual-pilot-v1 --service-rules-career-v3 --career-reputation-v1 --lang=ru`
+Port 6166. Flag `careerReputation1=1`; DB suffix `_career_reputation_test_v1`. Rollback: omit the flag.
+
+## What it adds (`src/experimental/careerReputation`)
+- **Deeds and history.** Persisted facts (rivals, partners, defences, Arena, tours, collection, homes, clips, club projects)
+  are logged once with their set number in `inc.career.log`. The log is the only source of renown.
+- **Seven ranks, seven permanent choices of two habits.** Off-court effects only: drill credit, bank hours, clip fans,
+  match fans, audience income.
+- **Homes 5–8**: own rooms (`scripts/home-interiors/render.mjs`, derived from the project's Loft plate) and own benefits,
+  kept after moving: +3 effort per short drill; bank +4 h; clips +25%; audience +10%.
+- **Collection**: every two owned items add 1% match fans, each complete series 4%. The goal names the missing item, case,
+  PP price, balance and published chance. Case odds are untouched.
+- **Cash**: seven one-time club projects, $1.5k to $300k.
+- **One next goal** in the existing Home card and Result. No new screen.
+
+No change to the match engine, opponents, caps, PP, SP, prices or case odds. No new drop protection was built: it stays a separate TEST.
+
+## Evidence
+`scripts/collection-mastery/career-gap.mts`: 2 seeds x 2 visit habits, 1000 sets, baseline / train / profile picks, with one
+clip per visit. This is a scripted policy, not a player.
+- Sets 75–297: 31–34 deeds, longest gap 22–35 sets. Sets 298–1000: 23–25 deeds, longest gap 96–179 sets.
+- Ranks near sets 70–80, 100–150, 150–200, 200–250, 300–350, 400–500, 600–750.
+- Three of four scenarios earn the same wins, items and PP as baseline at sets 100/300/600/1000. In returning seed 1, projects
+  delay trainers: 65 instead of 66 total axis points at set 150, both at the cap by 300; later results differ.
+- Trade-off: buying every project costs the active habit about one home (5 instead of 6 at set 300). Fans are about 25–35% higher at 1000.
+- The returning habit still holds about $470–535k at set 1000 (baseline about $580k): late Cash is reduced, not solved.
+
+## Open
+- Only Quick was played end to end in the browser; Live, screen readers and real devices were not checked.
+- Human gates: is a habit choice interesting, are projects worth a slower home, do rooms read as progress.
+- Two existing authority tests exceed their 5 s limit on this container, on the base commit too; they pass with a longer one.
+- A newer local tip `8797b226` exists on the owner's Mac and is not included here.

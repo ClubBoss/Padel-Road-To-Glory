@@ -1,3 +1,4 @@
+import { homeBenefitText } from '../careerReputation/model';
 import { useCollectionMastery } from '../collectionMastery/context';
 import { PrimeOrDone } from '../longTerm/PrimeCadence';
 import { originalPassiveIncome } from '../economyPilot/profileMarker';
@@ -16,7 +17,7 @@ import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { matchIntent, titleProgress, type MatchChoice } from '../waveX2/waveX2Model';
 import { careerLevel, careerXpThreshold, famePermille, LEGACY_XP_THRESHOLDS, isMilestone, nextMilestone, TRACKS, type Track } from './economy';
 import {
-  allAtTierMax, audienceCentsH, configOf, contentBlocked, moveQuote, quote, sponsorCentsH, trackLevel, trackYield,
+  allAtTierMax, audienceCentsH, bankHours, clipFans, configOf, contentBlocked, moveQuote, quote, sponsorCentsH, trackLevel, trackYield,
   collectable, homeRankProject, passiveCapacity, uniqueMilestones, INC_VERSION_V2, type HomeRankProject, type IncOp, type IncState, wingQuote } from './state';
 import { movePrice, tierCap, tierStart } from './economy';
 import { choiceCopy } from './choiceCopy';
@@ -26,7 +27,7 @@ import { inc2EcoV2Enabled } from './flag';
 import { AXES, effortProgress, homeEffort, HOME_MS, DEVELOPMENT_CAP } from '../v10c/development';
 import { EARTH_EFFORT } from '../liveSettlement/candidateCareer';
 import { athleteLevel as longAthleteLevel, hasLongAthlete, LONG_ATHLETE_THRESHOLDS, nextAthletePointXp, nextAthleteXp, remainingSp, type RpgState } from '../../lib/legacies/progression';
-import { contentFans, trainingBonus } from './economy';
+import { trainingBonus } from './economy';
 import './incV02.css';
 import { unifiedAlphaVisualWorldEnabled } from '../visualWorld/visualWorldAssets';
 import { GymActivityReceipt, GymProgressScene } from './GymProgressScene';
@@ -394,11 +395,11 @@ export function IncHomePanelContent({ prop, state, ru, t, disabled, earthActive,
   const lvl = xp === undefined ? null : careerLevel(c, xp);
   const loc = ru ? 'ru' : 'en';
   const compact = (cents: number) => formatCompactCashCents(cents, loc);
-  const computerFans = contentFans(c, trackYield(inc, 'computer'), milestones, inc.fans);
+  const computerFans = clipFans(inc, trackYield(inc, 'computer'), milestones);
   const clipReady = lifestyleB && moveChoice && state.matchSeq > 0 &&
     !busy && !clipBlocked && !inc.content && !state.tour?.active;
   const computerOne = quote(inc, cashCents, 'computer', 1);
-  const fundedFans = contentFans(c, computerOne.afterYield, milestones, inc.fans);
+  const fundedFans = clipFans(inc, computerOne.afterYield, milestones);
   const afterComputer = clipReady && inc.last?.kind === 'buy' && inc.last.track === 'computer' &&
     inc.last.level === trackLevel(inc, 'computer');
   const compareComputer = clipReady && !afterComputer && computerOne.count === 1 && fundedFans > computerFans;
@@ -478,7 +479,7 @@ export function IncHomePanelContent({ prop, state, ru, t, disabled, earthActive,
         <Users size={14} aria-hidden="true" /> <b className="x2-num">{inc.fans}</b> {t('fans', 'фанатов')}
         <span title={`${formatCashCents(aud)}/${t('h', 'ч')}`}> · {t('audience', 'аудитория')} {compact(aud)}/{t('h', 'ч')}</span>
         {spon > 0 && <span title={`${formatCashCents(spon)}/${t('h', 'ч')}`}> · {t('sponsor', 'спонсор')} {compact(spon)}/{t('h', 'ч')}</span>}
-        <small title={formatCashCents(passiveCapacity(inc, state))}> · {t('bank holds up to', 'копится до')} {compact(passiveCapacity(inc, state))} ({c.capHours} {t('h', 'ч')})</small>
+        <small title={formatCashCents(passiveCapacity(inc, state))}> · {t('bank holds up to', 'копится до')} {compact(passiveCapacity(inc, state))} ({bankHours(inc)} {t('h', 'ч')})</small>
       </p>
       {/* The challenger and 3.0 profiles keep the original sponsor rates: never advertise the pilot's achievement bonus there. */}
       {c.homePilotV1 && state.cleared >= FRONTIERS.length && !originalPassiveIncome(state.archive) && <p className="x2-small" data-testid="inc2-pilot-sponsor">
@@ -632,7 +633,7 @@ export function IncHomePanelContent({ prop, state, ru, t, disabled, earthActive,
           const price = quote(inc, Number.MAX_SAFE_INTEGER, k, 1).cost;
           const capped = k === 'endurance' ? earthCapped : k !== 'computer' && state.athlete.axes[k] >= DEVELOPMENT_CAP;
           const base = k === 'endurance' ? EARTH_EFFORT : k === 'computer' ? 0 : homeEffort(state, k);
-          const perSession = (rate: number) => k === 'computer' ? contentFans(c, rate, milestones, inc.fans) : base + trainingBonus(base, rate);
+          const perSession = (rate: number) => k === 'computer' ? clipFans(inc, rate, milestones) : base + trainingBonus(base, rate);
           const progress = prop.curve && !capped && k !== 'computer' && k !== 'endurance' && !clipBlocked
             ? effortProgress(state,k,prop.curve) : null;
           const sessions = (rate: number) => progress ? Math.ceil((progress.goal-progress.effort)/perSession(rate)) : 0;
@@ -786,6 +787,7 @@ export function IncHomePanelContent({ prop, state, ru, t, disabled, earthActive,
           : <small>{!hasNextHome ? t('Final home', 'Последний дом')
               : t(`Next home: ${names[inc.tier + 1]}. Bring all five ${moveChoice ? 'upgrades' : 'trainers'} to Lv ${goal} (${ready}/5 ready). Every bonus carries over.`,
                   `Следующий дом: ${names[inc.tier + 1]}. Доведите все пять ${moveChoice ? 'улучшений' : 'тренажёров'} до ур. ${goal} (готово ${ready}/5). Все бонусы сохранятся.`)}</small>}
+        {inc.career && hasNextHome && homeBenefitText(inc.tier + 1, ru) && <small data-testid="inc2-move-benefit">{t('It also brings, for good:', 'И навсегда даст:')} {homeBenefitText(inc.tier + 1, ru)}</small>}
         {lastTrack && <small data-testid="inc2-move-last-track">{
           t(`Still needed: ${trackCopy(t, lastTrack)[0]} (${cap - inc.local[lastTrack]} level${cap - inc.local[lastTrack] === 1 ? '' : 's'})`,
             `Осталось: ${trackCopy(t, lastTrack)[0]} · уровней: ${cap - inc.local[lastTrack]}`)
