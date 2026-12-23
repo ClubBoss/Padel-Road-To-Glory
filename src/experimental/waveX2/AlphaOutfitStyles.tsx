@@ -4,7 +4,7 @@ import { OutfitStyleVisualRow } from '../rewardExperience/OutfitVisualCards';
 import { useRef, useState } from 'react';
 import { describeAlphaOutfitStyles, describeAlphaRarityOutfits, type AlphaOutfitStyle } from '../bplus/alphaOutfits';
 import { archiveTier, type ArchiveLoadout, type ArchiveTier } from '../bplus/archive';
-import { archiveIdentityName, archiveModelName, archiveSeriesName } from '../bplus/ArchivePanels';
+import { archiveIdentityName, archiveModelName, archiveSeriesName } from '../bplus/archiveLabels';
 import type { DeltaState } from '../w19/deltaEngine';
 import { SLOT } from './gearCompare';
 import { createKitFitting, kitFittingCommitted, kitFittingPreview, type KitFitting } from './kitFitting';

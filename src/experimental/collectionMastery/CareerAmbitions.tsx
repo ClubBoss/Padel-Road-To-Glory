@@ -5,7 +5,7 @@ import { describeAlphaOutfitStyles } from '../bplus/alphaOutfits';
 import type { RpgState } from '../../lib/legacies/progression';
 import { primeLevel } from '../longTerm/athletePrime';
 import { upgradeTargetState } from '../bplus/archive';
-import { archiveModelName } from '../bplus/ArchivePanels';
+import { archiveModelName } from '../bplus/archiveLabels';
 import { EQUIPMENT_MASTERY_THRESHOLDS, MASTERY_ROMAN, masteryCopies, masteryLevel } from '../bplus/equipmentMastery';
 import type { DeltaState } from '../w19/deltaEngine';
 import type { T } from '../waveX2/waveX2Model';

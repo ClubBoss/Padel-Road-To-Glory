@@ -1,5 +1,5 @@
 import { EQUIPMENT_MASTERY_THRESHOLDS, MASTERY_ROMAN, masteryLevel, masteryRate } from '../bplus/equipmentMastery';
-import { archiveIdentityName, archiveSeriesName } from '../bplus/ArchivePanels';
+import { archiveIdentityName, archiveSeriesName } from '../bplus/archiveLabels';
 import { archiveModel, type ArchiveLoadout } from '../bplus/archive';
 import { KitIcon } from './PlaytestKit';
 import type { T } from './waveX2Model';

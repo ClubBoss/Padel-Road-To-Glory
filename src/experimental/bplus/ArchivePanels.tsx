@@ -1,4 +1,7 @@
-import { bestCollectionTier, collectionPlan } from './collectionPlan';
+import { archiveModelName, basicCollectionSlots, slots, grades, identity, series, localize, tierLabel } from './archiveLabels';
+import { CollectionFacts } from './CollectionFacts';
+export { archiveModelName, archiveSeriesName, archiveIdentityName, archiveRarityName, basicCollectionSlots } from './archiveLabels';
+export { CollectionFacts } from './CollectionFacts';
 import { MASTERY_ROMAN, masteryDuplicateOutcome } from './equipmentMastery';
 import { MasterclassAthlete } from '../w19/visual/MasterclassAthlete';
 import { ItemPortrait, artKit, type ArtDirection } from './ArtSlice';
@@ -15,7 +18,6 @@ import {
 } from './archive';
 
 type Translate = (en: string, ru: string) => string;
-const localize = (t: Translate, pair: readonly [string, string]) => t(pair[0], pair[1]);
 interface PanelProps {
   state: DeltaState;
   active: boolean;
@@ -28,26 +30,7 @@ interface PanelProps {
   artDirection?:ArtDirection;
 }
 const control = 'padel-control min-h-[44px] px-2';
-const slots = {
-  racket: ['Racket', 'Ракетка'], shoes: ['Shoes', 'Кроссовки'], jersey: ['Jersey', 'Футболка'],
-  shorts: ['Shorts', 'Шорты'], overgrip: ['Overgrip', 'Обмотка'], wristband: ['Wristband', 'Напульсник'],
-} as const;
-const grades = {
-  common: ['Common', 'Обычная'], rare: ['Rare', 'Редкая'], epic: ['Epic', 'Эпическая'], legendary: ['Legendary', 'Легендарная'],
-} as const;
 const icons = { shoes: Footprints, jersey: Shirt, shorts: Scissors, overgrip: Grip, wristband: Watch };
-const tierLabel = (t: Translate, tier: number) => t('Tier', 'Уровень') + ' ' + tier;
-const series = { 1: ['Backyard', 'Задний двор'], 2: ['Northglass', 'Северное стекло'], 3: ['Saltline', 'Солтлайн'], 4: ['Crown', 'Корона'] } as const;
-const identity = { common: ['Rally', 'Ралли'], rare: ['Match', 'Матч'], epic: ['Pro', 'Про'], legendary: ['Signature', 'Сигнатура'] } as const;
-/** Stable series (tier) and identity (grade) names, shared with the private Gear collection. */
-export const archiveSeriesName = (t: Translate, tier: ArchiveTier) => localize(t, series[tier]);
-export const archiveIdentityName = (t: Translate, grade: typeof ARCHIVE_GRADES[number]) => localize(t, identity[grade]);
-export const archiveRarityName = (t: Translate, grade: typeof ARCHIVE_GRADES[number]) => localize(t, grades[grade]);
-export const archiveModelName = (t: Translate, id: ArchiveCase['draws'][number]['id'], stable = false) => {
-  const item = archiveModel(id);
-  return (stable ? localize(t, series[item.tier]) + ' ' + localize(t, identity[item.grade]) + ' ' + localize(t, slots[item.slot]) : localize(t, slots[item.slot])) + ' · ' + localize(t, grades[item.grade]) + ' · ' + tierLabel(t, item.tier);
-};
-
 function ArchiveArt({ slot, id, artDirection, large }: { slot: ArchiveSlot; id?: ArchiveCase['draws'][number]['id'];artDirection?:ArtDirection;large?:boolean }) {
   if(artDirection)return <ItemPortrait slot={slot} id={id} large={large}/>;
   if (slot === 'racket') return <FrameArt item={id ? ({common:'club-drive', rare:'club-blend', epic:'overhead', legendary:'kingfisher'} as const)[archiveModel(id).grade] : 'club-drive'} className="!size-8"/>;
@@ -102,14 +85,6 @@ export function ArchiveReceipt({ receipt, t, state, onKit }: { receipt: ArchiveC
       {receipt.cashCents > 0 && ' · +' + formatCashCents(receipt.cashCents) + ' ' + t('for duplicates', 'за дубликаты')}</>}</p>
     {stable && onKit && receipt.draws.some(item=>!item.duplicate) && <button type="button" className={control+' mt-2'} onClick={onKit}>{t('Compare equipment','Сравнить экипировку')}</button>}
   </section>;
-}
-
-// Presentation-only ownership projection; borrowed/equipped items never count independently.
-export function basicCollectionSlots(owned: readonly ArchiveCase['draws'][number]['id'][], tier: ArchiveTier) {
-  return ARCHIVE_SLOTS.filter(slot => owned.some(id => {
-    const item = archiveModel(id);
-    return item.tier === tier && item.slot === slot;
-  }));
 }
 
 export function ArchiveLocker({ state, action, active, t, experience, careerView, collectionAccessibility, finalUx, artDirection }: PanelProps) {
@@ -234,24 +209,6 @@ export function ArchiveShop({ state, action, active, t, experience, finalUx, art
 }
 
 /** RPG & Incremental 3.0 TEST: what a Sport case of this open tier can still add to the collection. Read-only. */
-export function CollectionFacts({ state, tier, t }: { state: DeltaState; tier: ArchiveTier; t: Translate }) {
-  const plan = collectionPlan(state).find(x => x.tier === tier);
-  if (!plan) return null;
-  const best = bestCollectionTier(state)?.tier === tier && tier < archiveTier(state.cleared);
-  return <p className="text-sm" data-testid={'archive-collection-facts-'+tier}>
-    {best && <strong>{t('Best for the collection','Лучше всего для коллекции')} · </strong>}
-    {t('Collection','Коллекция')} {plan.owned}/{plan.total} · {plan.owned < plan.total && plan.newChance === 100
-      ? t("each case adds a model you don't own", 'каждый кейс даёт новую модель')
-      : plan.owned < plan.total && plan.newChanceUnderOne
-      ? t("under 1% chance of a model you don't own", 'шанс новой модели меньше 1%')
-      : plan.owned < plan.total
-      ? t(`at least ${plan.newChance}% chance of a model you don't own`, `шанс новой модели не меньше ${plan.newChance}%`)
-      : t('complete: duplicates advance Merge', 'собрана: дубликаты идут в слияние')}
-    {plan.basicMissing.length > 0 && ' · ' + t(`Basic ${6 - plan.basicMissing.length}/6`, `базовая ${6 - plan.basicMissing.length}/6`)}
-    {tier < archiveTier(state.cleared) && ' · ' + t('duplicates here advance lower-tier Merge only', 'дубликаты здесь усиливают слияние только этого уровня')}
-  </p>;
-}
-
 function FocusOffer({ state, tier, active, t, choose }: Omit<PanelProps, 'action'> & { tier: ArchiveTier; choose: (request: ArchiveRequest) => void }) {
   const archive = state.archive!;
   const [slot, setSlot] = useState<ArchiveSlot>('racket');

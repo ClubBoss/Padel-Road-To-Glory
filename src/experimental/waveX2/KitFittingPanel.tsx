@@ -2,7 +2,7 @@ import { OrdinaryKitComparison } from './OrdinaryKitComparison';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import './sportChoiceCards.css';
 import { KitIcon } from './PlaytestKit';
-import { archiveModelName } from '../bplus/ArchivePanels';
+import { archiveModelName } from '../bplus/archiveLabels';
 import type { ArchiveLoadout } from '../bplus/archive';
 import { DELTA_AXES, type DeltaState } from '../w19/deltaEngine';
 import { SLOT, gearValue, signedGear } from './gearCompare';

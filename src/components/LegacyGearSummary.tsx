@@ -1,6 +1,6 @@
 import { Award } from 'lucide-react';
 import { archiveBonus, archiveTier, ARCHIVE_SLOTS } from '../experimental/bplus/archive';
-import { archiveSeriesName, basicCollectionSlots } from '../experimental/bplus/ArchivePanels';
+import { archiveSeriesName, basicCollectionSlots } from '../experimental/bplus/archiveLabels';
 import { gearValue } from '../experimental/waveX2/gearCompare';
 import { DELTA_AXES, type DeltaState } from '../experimental/w19/deltaEngine';
 

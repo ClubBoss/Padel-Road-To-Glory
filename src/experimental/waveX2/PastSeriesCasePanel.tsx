@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { archiveModelName, archiveSeriesName } from '../bplus/ArchivePanels';
+import { archiveModelName, archiveSeriesName } from '../bplus/archiveLabels';
 import { ARCHIVE_MODELS, archivePrice, archiveTier, type ArchiveTier } from '../bplus/archive';
 import type { DeltaState } from '../w19/deltaEngine';
 import { ReceiptCollectionPath, type CollectionReceiptTarget } from './ReceiptCollectionPath';

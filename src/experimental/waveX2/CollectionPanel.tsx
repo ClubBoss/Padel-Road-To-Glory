@@ -1,8 +1,8 @@
 import { bestCollectionTier } from '../bplus/collectionPlan';
-import { CollectionFacts } from '../bplus/ArchivePanels';
+import { CollectionFacts } from '../bplus/CollectionFacts';
 import { masteryCopies } from '../bplus/equipmentMastery';
 import { useEffect, useId, useRef, useState } from 'react';
-import { archiveIdentityName, archiveModelName, archiveSeriesName, basicCollectionSlots } from '../bplus/ArchivePanels';
+import { archiveIdentityName, archiveModelName, archiveSeriesName, basicCollectionSlots } from '../bplus/archiveLabels';
 import {
   ARCHIVE_GRADES, ARCHIVE_MODELS, ARCHIVE_SLOTS, ARCHIVE_TIERS, archiveModel, archiveTier, commissionAllowed, commissionOptions, commissionPrice, type ArchiveCase, type ArchiveSlot, type ArchiveTier,
 } from '../bplus/archive';

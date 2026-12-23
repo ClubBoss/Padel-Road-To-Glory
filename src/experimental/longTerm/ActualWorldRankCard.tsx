@@ -1,5 +1,5 @@
 import type {T} from '../waveX2/waveX2Model';
-import {archiveModelName} from '../bplus/ArchivePanels';
+import {archiveModelName} from '../bplus/archiveLabels';
 import {MASTERY_ROMAN} from '../bplus/equipmentMastery';
 import type {KitView} from './kitView';
 import {visualWorldClubStage} from '../visualWorld/visualWorldAssets';

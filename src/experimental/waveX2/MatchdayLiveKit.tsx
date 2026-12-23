@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { BASE_RACKET_V1, type LiveRacketVariantV1 } from '../bplus/racketChoiceV1';
 import { racketDepthCopy } from './racketDepthCopy';
 import { ARCHIVE_SLOTS, archiveModel, type ArchiveLoadout } from '../bplus/archive';
-import { archiveModelName } from '../bplus/ArchivePanels';
+import { archiveModelName } from '../bplus/archiveLabels';
 import { ItemPortrait } from '../bplus/ArtSlice';
 import { AXIS, type T } from './waveX2Model';
 import type { livePairPlan } from './livePairPlan';

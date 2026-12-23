@@ -5,7 +5,7 @@ import { permanentRank, type RpgState } from '../../lib/legacies/progression';
 import { MASTERY_ROMAN, masteryCopies, masteryLevel, masteryLoadoutBonus } from '../bplus/equipmentMastery';
 import { archiveBonus, archiveModel, type ModelId } from '../bplus/archive';
 import { outfitStyleLiveBonus } from '../liveSettlement/deltaAdapter';
-import { archiveModelName } from '../bplus/ArchivePanels';
+import { archiveModelName } from '../bplus/archiveLabels';
 import type { DeltaState } from '../w19/deltaEngine';
 import { DEVELOPMENT_CAP, effortProgress, type EffortCurve } from '../v10c/development';
 import { PLAN_LABELS } from './LivingPlans';

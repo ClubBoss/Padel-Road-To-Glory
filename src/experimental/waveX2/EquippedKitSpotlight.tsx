@@ -1,5 +1,5 @@
 import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
-import { archiveIdentityName, archiveModelName, archiveSeriesName, archiveRarityName } from '../bplus/ArchivePanels';
+import { archiveIdentityName, archiveModelName, archiveSeriesName, archiveRarityName } from '../bplus/archiveLabels';
 import { archiveModel, type ArchiveLoadout, type ArchiveSlot } from '../bplus/archive';
 import { buildEquipmentCoverageReport, mapNativeArchiveToEquipmentLoadout, type SlotRenderMode } from '../integratedMatch/contract';
 import { DELTA_AXES } from '../w19/deltaEngine';

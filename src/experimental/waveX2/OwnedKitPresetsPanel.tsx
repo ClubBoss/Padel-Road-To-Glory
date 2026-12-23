@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ARCHIVE_SLOTS, type ArchiveLoadout } from '../bplus/archive';
-import { archiveModelName } from '../bplus/ArchivePanels';
+import { archiveModelName } from '../bplus/archiveLabels';
 import type { DeltaState } from '../w19/deltaEngine';
 import { SLOT } from './gearCompare';
 import type { KitFitting } from './kitFitting';

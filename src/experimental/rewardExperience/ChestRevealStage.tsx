@@ -1,7 +1,7 @@
 import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
 import { FastForward, Sparkles } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { archiveIdentityName, archiveSeriesName } from '../bplus/ArchivePanels';
+import { archiveIdentityName, archiveSeriesName } from '../bplus/archiveLabels';
 import { archiveModel, type ArchiveCase, type ArchiveProgress, type ArchiveRequest, type ArchiveTier, archivePurchaseAllowed } from '../bplus/archive';
 import { masteryDuplicateOutcome } from '../bplus/equipmentMastery';
 import type { DeltaState } from '../w19/deltaEngine';

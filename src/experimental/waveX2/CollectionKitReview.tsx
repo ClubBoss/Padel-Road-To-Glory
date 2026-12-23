@@ -1,6 +1,6 @@
 import { OrdinaryKitComparison } from './OrdinaryKitComparison';
 import { useEffect, useRef, useState } from 'react';
-import { archiveIdentityName, archiveModelName, archiveSeriesName } from '../bplus/ArchivePanels';
+import { archiveIdentityName, archiveModelName, archiveSeriesName } from '../bplus/archiveLabels';
 import { ARCHIVE_SLOTS, type ArchiveTier } from '../bplus/archive';
 import { DELTA_AXES, type DeltaState } from '../w19/deltaEngine';
 import { reviewCollectionSet, type CollectionSetKind } from './collectionSetFitting';

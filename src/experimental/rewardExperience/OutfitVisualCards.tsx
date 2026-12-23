@@ -1,5 +1,5 @@
 import { Award, Check } from 'lucide-react';
-import { archiveIdentityName, archiveSeriesName } from '../bplus/ArchivePanels';
+import { archiveIdentityName, archiveSeriesName } from '../bplus/archiveLabels';
 import type { AlphaOutfitSeries, AlphaOutfitStyle, AlphaRarityOutfit } from '../bplus/alphaOutfits';
 import { CollectionItemArt } from '../waveX2/CollectionItemIdentity';
 import { KitIcon } from '../waveX2/PlaytestKit';

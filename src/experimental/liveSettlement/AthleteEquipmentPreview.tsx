@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { archiveModelName } from '../bplus/ArchivePanels';
+import { archiveModelName } from '../bplus/archiveLabels';
 import { archiveModel, type ArchiveLoadout } from '../bplus/archive';
 type ModelId = Parameters<typeof archiveModel>[0];
 import {

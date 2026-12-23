@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import './upgradeTarget.css';
 import { archiveModel, archivePrice, archivePurchaseAllowed, archiveTier, upgradeTargetEligible, upgradeTargetState, UPGRADE_PITY, type ModelId } from '../bplus/archive';
-import { archiveModelName } from '../bplus/ArchivePanels';
+import { archiveModelName } from '../bplus/archiveLabels';
 import { EQUIPMENT_MASTERY_THRESHOLDS, MASTERY_ROMAN, masteryCopies, masteryLevel, masteryRate } from '../bplus/equipmentMastery';
 import type { DeltaState } from '../w19/deltaEngine';
 import { upgradeOutlook } from './outlook';

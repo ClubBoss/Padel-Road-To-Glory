@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { formatCashCents } from '../../core/economy/ledger';
 import type { CourtSide, PrimaryAxisId } from '../../core/types';
-import { archiveModelName } from '../bplus/ArchivePanels';
+import { archiveModelName } from '../bplus/archiveLabels';
 import {
   archiveModel,
   archivePrice,

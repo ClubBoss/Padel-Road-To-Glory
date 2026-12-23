@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import { techniqueTier, type RpgState } from '../../lib/legacies/progression';
 import { archiveBonus,archiveModel, type ArchiveLoadout } from '../bplus/archive';
-import { archiveModelName } from '../bplus/ArchivePanels';
+import { archiveModelName } from '../bplus/archiveLabels';
 import { CONTROL_RACKET_V1, POWER_RACKET_V1, isLiveRacketVariantV1, racketVariantDelta } from '../bplus/racketChoiceV1';
 import {deltaFrontier,type DeltaState} from '../w19/deltaEngine';
 import {d23RivalPolicyForOrdinaryLive} from '../livePractice/d23RivalAdapter';

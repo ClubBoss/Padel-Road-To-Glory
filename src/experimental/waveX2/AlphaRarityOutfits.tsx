@@ -1,6 +1,6 @@
 import { OrdinaryKitComparison } from './OrdinaryKitComparison';
 import {useRef,useState} from 'react';
-import {archiveIdentityName,archiveModelName,archiveSeriesName} from '../bplus/ArchivePanels';
+import {archiveIdentityName,archiveModelName,archiveSeriesName} from '../bplus/archiveLabels';
 import {describeAlphaRarityOutfits,type AlphaRarityOutfit} from '../bplus/alphaOutfits';
 import {archiveTier,type ArchiveLoadout,type ArchiveTier} from '../bplus/archive';
 import type {DeltaState} from '../w19/deltaEngine';

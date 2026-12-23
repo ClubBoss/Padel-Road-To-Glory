@@ -1,0 +1,32 @@
+import { ARCHIVE_SLOTS, ARCHIVE_GRADES, archiveModel, type ArchiveCase, type ArchiveTier } from './archive';
+
+// Lightweight shared presentation; importing a model name must not load legacy gear screens.
+type Translate = (en: string, ru: string) => string;
+export const localize = (t: Translate, pair: readonly [string, string]) => t(pair[0], pair[1]);
+export const slots = {
+  racket: ['Racket', 'Ракетка'], shoes: ['Shoes', 'Кроссовки'], jersey: ['Jersey', 'Футболка'],
+  shorts: ['Shorts', 'Шорты'], overgrip: ['Overgrip', 'Обмотка'], wristband: ['Wristband', 'Напульсник'],
+} as const;
+export const grades = {
+  common: ['Common', 'Обычная'], rare: ['Rare', 'Редкая'], epic: ['Epic', 'Эпическая'], legendary: ['Legendary', 'Легендарная'],
+} as const;
+export const tierLabel = (t: Translate, tier: number) => t('Tier', 'Уровень') + ' ' + tier;
+export const series = { 1: ['Backyard', 'Задний двор'], 2: ['Northglass', 'Северное стекло'], 3: ['Saltline', 'Солтлайн'], 4: ['Crown', 'Корона'] } as const;
+export const identity = { common: ['Rally', 'Ралли'], rare: ['Match', 'Матч'], epic: ['Pro', 'Про'], legendary: ['Signature', 'Сигнатура'] } as const;
+/** Stable series (tier) and identity (grade) names, shared with the private Gear collection. */
+export const archiveSeriesName = (t: Translate, tier: ArchiveTier) => localize(t, series[tier]);
+export const archiveIdentityName = (t: Translate, grade: typeof ARCHIVE_GRADES[number]) => localize(t, identity[grade]);
+export const archiveRarityName = (t: Translate, grade: typeof ARCHIVE_GRADES[number]) => localize(t, grades[grade]);
+export const archiveModelName = (t: Translate, id: ArchiveCase['draws'][number]['id'], stable = false) => {
+  const item = archiveModel(id);
+  return (stable ? localize(t, series[item.tier]) + ' ' + localize(t, identity[item.grade]) + ' ' + localize(t, slots[item.slot]) : localize(t, slots[item.slot])) + ' · ' + localize(t, grades[item.grade]) + ' · ' + tierLabel(t, item.tier);
+};
+
+// Presentation-only ownership projection; borrowed/equipped items never count independently.
+export function basicCollectionSlots(owned: readonly ArchiveCase['draws'][number]['id'][], tier: ArchiveTier) {
+  return ARCHIVE_SLOTS.filter(slot => owned.some(id => {
+    const item = archiveModel(id);
+    return item.tier === tier && item.slot === slot;
+  }));
+}
+

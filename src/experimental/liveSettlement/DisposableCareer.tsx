@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { archiveModelName } from '../bplus/ArchivePanels';
+import { archiveModelName } from '../bplus/archiveLabels';
 import { archiveModel, archivePurchaseAllowed, archiveTier } from '../bplus/archive';
 import { mapNativeArchiveToEquipmentLoadout } from '../integratedMatch/contract';
 import { LivePractice } from '../livePractice/LivePractice';

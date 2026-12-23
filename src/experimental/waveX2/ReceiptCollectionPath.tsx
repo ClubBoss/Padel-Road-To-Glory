@@ -1,6 +1,6 @@
 import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
 import { SLOT } from './gearCompare';
-import { archiveIdentityName, archiveModelName, archiveSeriesName } from '../bplus/ArchivePanels';
+import { archiveIdentityName, archiveModelName, archiveSeriesName } from '../bplus/archiveLabels';
 import { archiveModel, archiveTier, type ArchiveCase, type ModelId } from '../bplus/archive';
 import { describeAlphaRarityOutfits,describeAlphaOutfitStyles } from '../bplus/alphaOutfits';
 import type { DeltaState } from '../w19/deltaEngine';

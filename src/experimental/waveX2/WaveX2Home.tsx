@@ -8,7 +8,7 @@ import { MatchupEdge } from '../collectionMastery/MatchupEdge';
 import { useCollectionMastery } from '../collectionMastery/context';
 import { ChapterBanner } from '../collectionMastery/ChapterBanner';
 import { firstEarnedHomeGear } from './firstEarnedHomeGear';
-import { archiveModelName } from '../bplus/ArchivePanels';
+import { archiveModelName } from '../bplus/archiveLabels';
 import type { ModelId } from '../bplus/archive';
 import { CollectionItemArt } from './CollectionItemIdentity';
 import { road7ExperienceEnabled } from '../road7Experience/road7Flag';

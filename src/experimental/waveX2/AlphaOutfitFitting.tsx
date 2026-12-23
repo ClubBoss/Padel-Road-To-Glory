@@ -2,7 +2,7 @@ import { OrdinaryKitComparison } from './OrdinaryKitComparison';
 import { Award, Check } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { archiveModel, archiveTier, type ArchiveLoadout, type ArchiveTier } from '../bplus/archive';
-import { archiveModelName, archiveSeriesName } from '../bplus/ArchivePanels';
+import { archiveModelName, archiveSeriesName } from '../bplus/archiveLabels';
 import { describeAlphaOutfits } from '../bplus/alphaOutfits';
 import { OutfitSlotsVisualRow } from '../rewardExperience/OutfitVisualCards';
 import type { DeltaState } from '../w19/deltaEngine';

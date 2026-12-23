@@ -1,5 +1,5 @@
 import { ARCHIVE_GRADES, ARCHIVE_SLOTS, ARCHIVE_TIERS, archiveModel, type ArchiveProgress } from './archive';
-import { archiveModelName, archiveSeriesName } from './ArchivePanels';
+import { archiveModelName, archiveSeriesName } from './archiveLabels';
 import { EQUIPMENT_MASTERY_THRESHOLDS, masteryCopies, masteryLevel, masteryRate, masteryLoadoutBonus } from './equipmentMastery';
 
 export function EquipmentMasteryPanel({archive,ru}:{archive:ArchiveProgress;ru:boolean}) {

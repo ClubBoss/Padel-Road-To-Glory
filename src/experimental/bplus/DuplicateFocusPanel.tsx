@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ARCHIVE_GRADES, ARCHIVE_SLOTS, archiveModel, archivePrice, archivePurchaseAllowed, duplicateFocusEligible, duplicateFocusProgress, DUPLICATE_FOCUS_CASES, type ModelId } from './archive';
-import { archiveModelName } from './ArchivePanels';
+import { archiveModelName } from './archiveLabels';
 import { masteryCopies, masteryLevel } from './equipmentMastery';
 import type { DeltaState } from '../w19/deltaEngine';
 import type { T } from '../waveX2/waveX2Model';
