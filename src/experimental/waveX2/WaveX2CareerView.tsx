@@ -1,4 +1,5 @@
 import {RankedTacticsBrief} from '../longTerm/rankedTactics';
+import {RankedHomeEntry} from '../longTerm/RankedHomeEntry';
 import {premiumSport4Enabled} from '../longTerm/flag';
 import { veteranRematchScoutingRecord, veteranRematchPlan } from './RematchScouting';
 import { admittedClubOrdinaryPair, clubRevisitProgress, canPrepareClubRevisit, clubRevisitResultProgress, nextClubRevisit, validVeteranPreparation, type VeteranPreparationPick, type ClubRevisitWin } from '../road8/clubRevisit';
@@ -2478,7 +2479,18 @@ export function WaveX2CareerView({
         className={`x2-main ${tab === 'home' || tab === 'matchday' ? 'is-bleed' : ''}`}>
         {tab === 'home' && carryNotice && !state.draft && !onReopen && !problemText &&
           <ReturnCarryNotice notice={carryNotice} ru={ru} t={t} onDismiss={() => setCarryNotice(undefined)} />}
-        {tab === 'home' && rankedCompetition && !competitionActive && competitionCards()}
+        {tab === 'home' && rankedCompetition && !competitionActive && (
+          typeof location!=='undefined' && premiumSport4Enabled(new URLSearchParams(location.search))
+          ? <RankedHomeEntry view={rankedWorldContext?.actualRank} disabled={competitionDisabled} t={t} onBrowse={keyboard=>goFromControl('career',keyboard)} entries={[
+              {tier:'league',available:rankedCompetition.canStart,start:async keyboard=>{if(!competitionDisabled&&rankedCompetition.canStart&&await rankedCompetition.start())rankedOpen(keyboard);}},
+              ...(rankedCup ? [
+                {tier:'open' as const,available:rankedCup.canStart&&rankedCup.access.ready,start:async (keyboard:boolean)=>{if(!competitionDisabled&&rankedCup.canStart&&await rankedCup.start())rankedOpen(keyboard);}},
+                {tier:'regional' as const,available:rankedCup.canStartRegional&&rankedCup.regionalAccess.ready,start:async (keyboard:boolean)=>{if(!competitionDisabled&&rankedCup.canStartRegional&&await rankedCup.startRegional())rankedOpen(keyboard);}},
+                {tier:'national' as const,available:Boolean(rankedCup.canStartNational&&rankedCup.nationalAccess?.ready),start:async (keyboard:boolean)=>{if(!competitionDisabled&&rankedCup.canStartNational&&await rankedCup.startNational?.())rankedOpen(keyboard);}},
+                {tier:'world' as const,available:Boolean(rankedCup.canStartWorld&&rankedCup.worldAccess?.ready),start:async (keyboard:boolean)=>{if(!competitionDisabled&&rankedCup.canStartWorld&&await rankedCup.startWorld?.())rankedOpen(keyboard);}},
+              ] : [])
+            ]}/>
+          : competitionCards())}
         {tab === 'home' && (
           <WaveX2Home
             displayName={athleteName.value} athleteKitColor={athleteKit.value}

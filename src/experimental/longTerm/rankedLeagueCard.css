@@ -138,3 +138,11 @@
 .ranked-cup-earned-history ul {display:grid;gap:3px;list-style:none;margin:0;padding:0;}
 .ranked-cup-earned-history li {display:grid;grid-template-columns:16px minmax(0,1fr) auto;align-items:center;gap:5px;font-size:.75rem;padding:3px 0;}
 .ranked-cup-earned-history li svg {color:var(--x2-gold);}
+.ranked-home-entry { display:grid; gap:7px; min-width:0; padding:9px 12px; margin-bottom:8px; }
+.ranked-home-heading { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:7px; align-items:center; }
+.ranked-home-heading > svg { color:var(--x2-gold); }
+.ranked-home-heading > div {display:grid;gap:2px;min-width:0;overflow-wrap:anywhere;}
+.ranked-home-heading strong {font-size:.85rem;line-height:1.15;}
+.ranked-home-heading small {font-size:.69rem;line-height:1.2;}
+.ranked-home-heading button {display:flex;align-items:center;gap:2px;min-height:44px;padding-inline:5px;white-space:normal;font-size:.73rem;}
+.ranked-home-primary {min-height:44px;height:auto;white-space:normal;line-height:1.2;}
