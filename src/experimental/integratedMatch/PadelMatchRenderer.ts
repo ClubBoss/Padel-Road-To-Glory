@@ -543,17 +543,25 @@ export class PadelMatchRenderer {
     layouts: readonly AthleteLayout[] = [],
   ): void {
     // Grounded turf bounce ripples, predicted landing ring, and aim target
-    if (frame.floorBounces && !options.reducedMotion) {
+    // Reduced motion must suppress animated turf ripples, not the player's
+    // explicitly selected, semantic landing guide. Restrict the static cue to
+    // the admitted live career presentation; historic comparison routes stay
+    // unchanged. The guide remains the same predicted landing, never a new aim.
+    const staticLandingGuide = Boolean(options.reducedMotion && frame.ordinaryContactReadability &&
+      frame.source === 'live-practice' && frame.visualMode === 'premium-v1' &&
+      frame.ball.visible && !frame.isHoldingPoint);
+    if (frame.floorBounces && (!options.reducedMotion || staticLandingGuide)) {
       const enhanced = Boolean(frame.visualMode);
       for (const b of frame.floorBounces) {
+        if (options.reducedMotion && b.kind !== 'landing') continue;
         if (frame.wave1Readability && b.kind === 'bounce') continue;
         const p = projectCourtToStage(b.x, 0, b.z, stage, framing);
         ctx.save();
         ctx.strokeStyle = b.color;
         if (enhanced && b.kind === 'landing') {
-          const rx = (11 - b.progress * 4.5) * p.scale;
+          const rx = staticLandingGuide ? Math.max(6, 8.5 * p.scale) : (11 - b.progress * 4.5) * p.scale;
           const ry = rx * 0.38;
-          ctx.globalAlpha = 0.52 + b.progress * 0.24;
+          ctx.globalAlpha = staticLandingGuide ? 0.8 : 0.52 + b.progress * 0.24;
           ctx.lineWidth = Math.max(1, 1.35 * p.scale);
           ctx.setLineDash([Math.max(2, 3 * p.scale), Math.max(2, 2.5 * p.scale)]);
           ctx.beginPath();
