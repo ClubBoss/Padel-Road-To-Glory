@@ -340,7 +340,7 @@ function RankProjectOffer({ rankProject, rankProjectReview, collected, act, t, c
       </section>;
 }
 
-export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthCapped, reviewTrainerDrill, movePreparation, fundedRepeat, drillPlan, restoreDrillPlan, rankProjectReview, sponsorMatch, lifestyleB = false, clubhouse = false }: {
+type IncHomePanelProps = {
   sponsorMatch?: SponsorMatch;
   rankProjectReview?: RankProjectReview;
   fundedRepeat?: FundedRepeat;
@@ -348,10 +348,16 @@ export function IncHomePanel({ prop, state, ru, t, disabled, earthActive, earthC
   restoreDrillPlan?: { rival: string; open: () => void };
   lifestyleB?: boolean;
   movePreparation?: { rival: string; phase: 'hold' | 'moved'; open: (keyboard: boolean) => void; relocate: () => void };
-  reviewTrainerDrill?: { axis: PrimaryAxisId; open: (keyboard: boolean) => void }; clubhouse?: boolean; earthActive?: boolean; earthCapped?: boolean; prop: IncrementalProp; state: DeltaState; ru: boolean; t: T; disabled: boolean }) {
-  const { inc, cashCents, act } = prop;
+  reviewTrainerDrill?: { axis: PrimaryAxisId; open: (keyboard: boolean) => void }; clubhouse?: boolean; earthActive?: boolean; earthCapped?: boolean; prop: IncrementalProp; state: DeltaState; ru: boolean; t: T; disabled: boolean };
+
+export function IncHomePanel(props: IncHomePanelProps) {
   const collectionMastery = useCollectionMastery();
-  const compactGym = clubhouse && collectionMastery?.variant === 2;
+  return <IncHomePanelContent {...props} compactGym={Boolean(props.clubhouse && collectionMastery?.variant === 2)} />;
+}
+
+/** Pure view for the existing home action contract; the profile wrapper selects compact presentation. */
+export function IncHomePanelContent({ prop, state, ru, t, disabled, earthActive, earthCapped, reviewTrainerDrill, movePreparation, fundedRepeat, drillPlan, restoreDrillPlan, rankProjectReview, sponsorMatch, lifestyleB = false, clubhouse = false, compactGym = false }: IncHomePanelProps & { compactGym?: boolean }) {
+  const { inc, cashCents, act } = prop;
   const repeatAxis = clubhouse && fundedRepeat && !disabled && !earthActive ? fundedHomeRepeatAxis(inc, state) : undefined;
   const collectedChoice = clubhouse && lifestyleB && !earthActive && !disabled && typeof location !== 'undefined' &&
     crownMasteryEnabled(location.pathname,location.hostname,new URLSearchParams(location.search));

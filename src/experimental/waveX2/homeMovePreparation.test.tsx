@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { creditCash } from '../../core/economy/ledger';
 import { freshRpg } from '../../lib/legacies/progression';
 import { TRACKS } from '../incrementalV02/economy';
-import { IncHomePanel } from '../incrementalV02/IncHomePanel';
+import { IncHomePanelContent } from '../incrementalV02/IncHomePanel';
 import { enableExpandedLedgerOnFreshDelta } from '../incrementalV02/ledgerMigration';
 import { act, INC_VERSION_V2, moveQuote, reconcile, trackYield } from '../incrementalV02/state';
 import type { IncSave } from '../incrementalV02/extension';
@@ -87,7 +87,7 @@ it('routes Hold and confirmed Move through the setup-only action, not an investm
   const actProp = vi.fn();
   const render = (phase: 'hold' | 'moved', disabled = false, clubhouse = true) => {
     const current = phase === 'moved' ? moved : save;
-    return IncHomePanel({
+    return IncHomePanelContent({
       clubhouse, state: current.delta, disabled, t: en => en, ru: false,
       prop: { inc: current.inc!, cashCents: current.delta.athlete.economy.cashCents, act: actProp },
       movePreparation: { rival, phase, open, relocate },
