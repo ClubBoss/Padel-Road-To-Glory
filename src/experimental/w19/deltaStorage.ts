@@ -187,7 +187,7 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
     } else if (s.matchSeq !== 0 && !verifyExternalResult) return null;
     if (s.draft) {
       const d = s.draft;
-      if(Object.hasOwn(d,'manualServiceCareerV1')&&(!allowD23Live||(d.manualServiceCareerV1!==1&&d.manualServiceCareerV1!==2&&d.manualServiceCareerV1!==3&&d.manualServiceCareerV1!==4)||d.premiumJourneyV1!==3||d.a633CareerV1!==2||d.staminaCareerV1!==1||d.champion||d.arenaEvent||d.arenaElite||s.tour?.active||s.trialPartner||d.clubRevisitV1||d.rankedEventV1||d.rankedCupEventV1||d.worldCourtV1||d.primeQuickV1))return null;
+      if(Object.hasOwn(d,'manualServiceCareerV1')&&(!allowD23Live||(d.manualServiceCareerV1!==1&&d.manualServiceCareerV1!==2&&d.manualServiceCareerV1!==3&&d.manualServiceCareerV1!==4&&d.manualServiceCareerV1!==5)||d.premiumJourneyV1!==3||d.a633CareerV1!==2||d.staminaCareerV1!==1||d.champion||d.arenaEvent||d.arenaElite||s.tour?.active||s.trialPartner||d.clubRevisitV1||d.rankedEventV1||d.rankedCupEventV1||d.worldCourtV1||d.primeQuickV1))return null;
       if(Object.hasOwn(d,'primeQuickV1')&&(!allowD23Live||!validPrimeQuickForm(d.primeQuickV1)||!postCrownOrdinaryLivePair(s,d.rivalName)||d.champion||d.arenaEvent||d.arenaElite||hasClubRevisitMark(d)||hasHeroMasteryMark(d)||hasOpponentPolicyMark(d)||hasStaminaCareerMark(d)||Object.hasOwn(d,'primeSportV1')||d.courtSideV1!==undefined))return null;
       if(hasPartnerGrowthMark(d)&&(!allowD23Live||!eligiblePartnerGrowthDraft(s)||!validEarnedPartnerGrowth(s,d.partnerGrowthV1,d.partnerId)))return null;
       if(hasRankedCupMark(d)&&(!allowD23Live||!validRankedCupShape(d)||d.arenaEvent||d.arenaElite||d.primeQuickV1))return null;

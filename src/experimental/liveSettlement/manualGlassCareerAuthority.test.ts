@@ -30,7 +30,7 @@ it('isolates the exact Manual Glass version, refuses older slots, and freezes or
  expect(executionForSetup(setup,CONVERGENCE_SCALE)).toBe(RACKET_MANUAL_GLASS_CAREER_V1);
  expect(executionForSetup(control,CONVERGENCE_SCALE)).toBe(RACKET_SERVICE_RULES_CAREER_V3);
  expect(validStaminaCareerSetup({...setup,champion:true},CONVERGENCE_SCALE)).toBe(false);
- expect(validStaminaCareerSetup({...setup,manualServiceCareerV1:5 as 4},CONVERGENCE_SCALE)).toBe(false);
+ expect(validStaminaCareerSetup({...setup,manualServiceCareerV1:6 as 4},CONVERGENCE_SCALE)).toBe(false);
  const live=new LiveMatchRecorder(setup,CONVERGENCE_SCALE),legacy=new LiveMatchRecorder(control,CONVERGENCE_SCALE);
  const p=live.newPoint(),q=legacy.newPoint();
  while(!p.result&&live.withinBudget(p))p.step(null);

@@ -52,11 +52,11 @@ function earnedTechniqueClips(points:readonly Pick<LivePoint,'events'>[],setup?:
       if(!applied)continue;
       const prior=found[applied.kind];
       const priorShot=prior?.steps[prior.focus];
-      // In the new Manual Glass profile, prefer the player's first genuinely
-      // requested counter over a preceding automatic example of the same
+      // For opted-in Manual profiles, prefer the player's first genuinely
+      // requested technique over a preceding automatic example of the same
       // technique. No additional tile and no reinterpretation of old records.
-      const manualCounter=applied.id==='glass_counter' && hit.kind==='stroke' && hit.requested==='pressure';
-      if(prior && !(manualCounter && priorShot?.kind==='stroke' && priorShot.requested===undefined))continue;
+      const manualContact=(applied.id==='glass_counter' || setup?.manualServiceCareerV1===5) && hit.kind==='stroke' && hit.requested==='pressure';
+      if(prior && !(manualContact && priorShot?.kind==='stroke' && priorShot.requested===undefined))continue;
       const contact=steps.indexOf(hit as CourtContact);
       if(contact<0)continue;
       const start=Math.max(0,contact-2);

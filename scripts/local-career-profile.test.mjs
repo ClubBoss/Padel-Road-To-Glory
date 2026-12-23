@@ -624,6 +624,8 @@ it('Vision Long-Term only extends the exact chest-only Vision Control TEST',()=>
  const rules=localCareerUrl({...opts,visionLongTerm:7,premiumSport4:true,collectionMastery:2,manualServiceCareer:3});
  expect(rules.searchParams.get('manualServiceCareer1')).toBe('3');expect(unifiedAlphaEnabled(rules.pathname,rules.hostname,rules.searchParams)).toBe(true);
  const glass=localCareerUrl({...opts,visionLongTerm:7,premiumSport4:true,collectionMastery:2,manualServiceCareer:4});
+ const catalogue=localCareerUrl({...opts,visionLongTerm:7,premiumSport4:true,collectionMastery:2,manualServiceCareer:5,regionalRotation:1});
+ expect(catalogue.searchParams.get('manualServiceCareer1')).toBe('5');expect(catalogue.searchParams.get('regionalRotation1')).toBe('1');expect(unifiedAlphaEnabled(catalogue.pathname,catalogue.hostname,catalogue.searchParams)).toBe(true);
  expect(glass.searchParams.get('manualServiceCareer1')).toBe('4');expect(unifiedAlphaEnabled(glass.pathname,glass.hostname,glass.searchParams)).toBe(true);
  expect(()=>localCareerUrl({...opts,visionLongTerm:7,premiumSport4:true,collectionMastery:2,manualServiceCareer:9})).toThrow();expect(cm.searchParams.has('manualServiceCareer1')).toBe(false);expect(()=>localCareerUrl({...opts,visionLongTerm:7,manualServiceCareer:true})).toThrow(/Manual service career requires/);
  const visual=localCareerUrl({...opts,visionLongTerm:7,premiumSport4:true,collectionMastery:2,visualPilot:true});expect(visual.searchParams.get('visualPilot1')).toBe('1');expect(cm.searchParams.has('visualPilot1')).toBe(false);expect(()=>localCareerUrl({...opts,visionLongTerm:7,visualPilot:true})).toThrow(/Visual pilot requires/);

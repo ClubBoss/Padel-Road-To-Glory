@@ -22,10 +22,15 @@ export function ordinaryAppliedTechnique(event: ContactWitness, setup: unknown):
   const loadout = frozen && 'techniqueLoadoutV1' in frozen ? frozen.techniqueLoadoutV1 : undefined;
   if (event.kind !== 'stroke' || event.actor !== 'alex' || !validTechniqueLoadoutV1(loadout)) return;
   if (event.requested !== undefined) {
-    return frozen && 'manualServiceCareerV1' in frozen && frozen.manualServiceCareerV1 === 4 &&
-      event.technique === 'glass_counter' && event.requested === 'pressure' && event.resolved === 'pressure' &&
-      event.offGlass === true && typeof event.incoming === 'number' && Number.isFinite(event.incoming) &&
-      event.incoming > 0 && loadout.active.some(entry => entry.id === 'glass_counter') ? 'glass_counter' : undefined;
+    const version=frozen && 'manualServiceCareerV1' in frozen ? frozen.manualServiceCareerV1 : undefined;
+    if ((version!==4 && version!==5) || event.requested!=='pressure' || event.resolved!=='pressure' ||
+        typeof event.incoming!=='number' || !Number.isFinite(event.incoming) || event.incoming<=0 ||
+        !loadout.active.some(entry=>entry.id===event.technique)) return;
+    if(event.technique==='glass_counter' && event.offGlass===true) return 'glass_counter';
+    if(version!==5 || event.offGlass!==false) return;
+    if(event.technique==='flat_drive' && (event.action==='forehand'||event.action==='backhand')) return 'flat_drive';
+    if(event.technique==='overhead_finish' && event.action==='smash') return 'overhead_finish';
+    return;
   }
   if (event.technique !== undefined) return loadout.active.find(entry => entry.id === event.technique)?.id;
 

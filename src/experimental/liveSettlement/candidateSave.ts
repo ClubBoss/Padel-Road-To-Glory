@@ -109,7 +109,7 @@ export interface CandidateSave {
   clubRevisitV1?:1;
   premiumJourneyV1?:1|2|3;
   regionalRotationV1?:1;
-  manualServiceCareerV1?:1|2|3|4;
+  manualServiceCareerV1?:1|2|3|4|5;
   specializationRebuildV1?:1;
   clubRevisitWins?: readonly ClubRevisitWin[];
   economyPilotV1?: 1;
@@ -509,7 +509,7 @@ function bindsEconomyMarkers(sources:MarkerSources,pilot:EconomyProfile,duplicat
   return p?.result?.source!=='live' || archiveBound(preparation?.archive,pilot) && bindsEconomyPilotMark(p.result.record?.setup,true);
 }
 // The marker may exist only on this dedicated save and its eligible ordinary preparations.
-export function manualServiceBinding(value:unknown,enabled:boolean|2|3|4):boolean {
+export function manualServiceBinding(value:unknown,enabled:boolean|2|3|4|5):boolean {
   if(!value||typeof value!=='object')return true;
   const v=value as Record<string,unknown>;
   const eligible=v.premiumJourneyV1===3&&v.a633CareerV1===2&&v.staminaCareerV1===1&&v.champion===false&&
@@ -538,7 +538,7 @@ export async function decodeClockCandidate(raw:string,...profile:DecodeProfile):
   } catch { return null; }
 }
 function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>, replayHistory:typeof settledHistory, allowStaminaCareer = false, allowCrownMastery = false, allowA633Career: boolean|2 = false,
-  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2|3=false, allowEconomyPilot:EconomyProfile=false,duplicateFocus=false,cashCommission=false,allowClubRevisit=false,allowPremiumJourney:boolean|2|3=false,allowRebuild=false,allowMastery=false,allowEquipmentJourney=false,allowControl=false,allowVisionLongTerm:boolean|2|3|4|5|6|7=false,allowPartnerGrowth=false,allowManualService:boolean|2|3|4=false, allowRegionalRotation?:1): CandidateSave | null {
+  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2|3=false, allowEconomyPilot:EconomyProfile=false,duplicateFocus=false,cashCommission=false,allowClubRevisit=false,allowPremiumJourney:boolean|2|3=false,allowRebuild=false,allowMastery=false,allowEquipmentJourney=false,allowControl=false,allowVisionLongTerm:boolean|2|3|4|5|6|7=false,allowPartnerGrowth=false,allowManualService:boolean|2|3|4|5=false, allowRegionalRotation?:1): CandidateSave | null {
   try {
     if (!parsed) return null;
     if(allowRegionalRotation!==undefined
