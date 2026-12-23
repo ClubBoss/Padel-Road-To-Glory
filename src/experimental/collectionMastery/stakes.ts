@@ -14,7 +14,8 @@ export function ticketRecord(state: DeltaState, rival: string | undefined, ru: b
   if (!rival) return undefined;
   const t = (en: string, r: string) => ru ? r : en;
   const rec = recordedSets(state, rival);
-  if (!rec) return { tone: 'first', text: t('First meeting', 'Первая встреча') };
+  // Legacy careers can predate rivalry tracking. No row is not proof the pair never met.
+  if (!rec) return { tone: 'first', text: state.matchSeq === 0 ? t('First meeting', 'Первая встреча') : t('No recorded sets yet', 'Пока нет учтённых сетов') };
   const last = lastMeeting(state, rival);
   const tail = last ? ' · ' + (last.won ? t(`last set won ${last.score}`, `прошлый сет: победа ${last.score}`)
     : t(`last set lost ${last.score}`, `прошлый сет: поражение ${last.score}`)) : '';
@@ -41,6 +42,6 @@ export function buildUpPair(state: DeltaState, next: { champion?: boolean; rival
   if (!pick || !matchIntent(state, { kind: 'ordinary', name: pick.name })) return undefined;
   const record = pick.rec ? (pick.rec.won === pick.rec.lost ? t(`level ${pick.rec.won}–${pick.rec.lost}`, `равный счёт ${pick.rec.won}–${pick.rec.lost}`)
     : pick.rec.won > pick.rec.lost ? t(`you lead ${pick.rec.won}–${pick.rec.lost}`, `вы ведёте ${pick.rec.won}–${pick.rec.lost}`)
-    : t(`they lead ${pick.rec.lost}–${pick.rec.won}`, `они ведут ${pick.rec.lost}–${pick.rec.won}`)) : t('first meeting', 'первая встреча');
+    : t(`they lead ${pick.rec.lost}–${pick.rec.won}`, `они ведут ${pick.rec.lost}–${pick.rec.won}`)) : t('no recorded sets yet', 'пока нет учтённых сетов');
   return { name: pick.name, text: t(`Or a club set · ${pick.name} · ${record}`, `Или клубный сет · ${pick.name} · ${record}`) };
 }

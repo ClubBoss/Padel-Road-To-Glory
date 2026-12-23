@@ -16,6 +16,11 @@ describe('ticketRecord', () => {
     expect(ticketRecord(base, undefined, false)).toBeUndefined();
     expect(ticketRecord(base, 'Inez & Dani', false)).toEqual({ tone: 'first', text: 'First meeting' });
   });
+  it('does not infer a first-ever meeting from a missing row in a progressed career', () => {
+    const imported = { ...base, matchSeq: 12 };
+    expect(ticketRecord(imported, 'Inez & Dani', false)?.text).toBe('No recorded sets yet');
+    expect(ticketRecord(imported, 'Inez & Dani', true)?.text).toBe('Пока нет учтённых сетов');
+  });
   it('carries the recorded head-to-head and the very last set against them', () => {
     let s: DeltaState = meet(base, 'Inez & Dani', false);
     s = lastSet(s, 'Inez & Dani', false, 0, 4);
@@ -39,6 +44,11 @@ describe('buildUpPair', () => {
     expect(buildUpPair(once, next, false)).toBeUndefined();
     const won = meet(meet(meet(base, champ, false), champ, false), champ, true);
     expect(buildUpPair(won, next, false)).toBeUndefined();
+  });
+  it('does not call an unrecorded alternative pair a first meeting', () => {
+    const wall = meet(meet(base, champ, false), champ, false);
+    expect(buildUpPair(wall, next, false)?.text).toMatch(/no recorded sets yet$/);
+    expect(buildUpPair(wall, next, true)?.text).toMatch(/пока нет учтённых сетов$/);
   });
   it('offers the ordinary pair with the best recorded record at the same club', () => {
     let s = meet(meet(base, champ, false), champ, false);
