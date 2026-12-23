@@ -35,6 +35,25 @@ it('B makes one authentic actionable technique the main choice and keeps learned
   expect(pilot(<InteractiveTalentTree rpg={air} ru={false} locked={false} act={noop}/>,2,'?visualPilot1=1&visualPilot1=1')).not.toContain('data-testid="ad-talent-spotlight"');
 });
 
+it('B places the actionable spotlight before the art and hides the empty loadout behind a disclosure',()=>{
+  const b = pilot(<InteractiveTalentTree rpg={air} ru={true} locked={false} act={noop}/>);
+  const spotlight = b.indexOf('data-testid="ad-talent-spotlight"');
+  const chart = b.indexOf('data-testid="am9-talent-constellation"');
+  expect(spotlight).toBeGreaterThan(0);
+  expect(spotlight).toBeLessThan(chart);
+  const primary=b.slice(spotlight,chart);
+  expect(primary).toContain('data-testid="ordinary-technique-net_rush-action"');
+  expect(primary).toContain('Ловкость 2/1');
+  expect(primary).toContain('Изучить бесплатно');
+  expect(primary).not.toContain('rx-talent-node-rail');
+  const loadout=b.indexOf('data-testid="am9-pv-loadout-disclosure"');
+  expect(loadout).toBeGreaterThan(chart);
+  expect(b.slice(loadout-60,loadout+95)).not.toMatch(/\sopen/);
+  expect(b.slice(loadout,loadout+110)).toContain('0/3');
+  const a = pilot(<InteractiveTalentTree rpg={air} ru={true} locked={false} act={noop}/>,1);
+  expect(a.indexOf('data-testid="am9-loadout-dock"')).toBeLessThan(a.indexOf('data-testid="am9-talent-constellation"'));
+});
+
 it('B specialization has four actual permanent ranks and keeps supporting explanation folded',()=>{
   const html=pilot(<AthleteSpecializationCard rpg={toggleTechniqueV1(learnTechniqueV1(air,'net_rush'),'net_rush')}
     delta={state} ru t={(_en,ru)=>ru}/>);

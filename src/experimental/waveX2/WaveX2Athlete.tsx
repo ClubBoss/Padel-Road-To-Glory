@@ -533,9 +533,7 @@ export function WaveX2Athlete({
     </details> : contents;
 
 
-  return (
-    <div ref={athleteView} className={pairing ? 'x2-enter x6 x7-pairing' : training || kit ? 'x2-enter x6' : 'x2-enter'} style={{ display: 'flex', flexDirection: 'column', gap: panelSpacing }} data-testid="wx-equipment-view" data-athlete-tab={tab} data-premium-wardrobe={premiumWardrobe && tab === 'equipment' ? 'true' : undefined} lang={lang}>
-      {!(premiumWardrobe && tab === 'equipment') && clubhouse && convergence && detailedKitTotals && convergenceGearRanks && <AthletePlayingProfile
+  const athleteProfileCard = clubhouse && convergence && detailedKitTotals && convergenceGearRanks && <AthletePlayingProfile
         state={state} ranks={convergenceGearRanks} ru={ru} t={t} rpg={playingRpg} compact={alphaPresentation}
         openAttributes={!disabled && progressionPanel ? () => {
           if (tab === 'training') openAttributes();
@@ -547,7 +545,31 @@ export function WaveX2Athlete({
         openTalents={!disabled && talentWorkbench && tab !== 'talents' ? () => onTab('talents') : undefined}
         openTraining={tab !== 'training' ? () => onTab('training') : undefined}
         openPartner={tab !== 'partner' ? () => onTab('partner') : undefined}
-        openGear={tab !== 'equipment' ? () => onTab('equipment') : undefined} />}
+        openGear={tab !== 'equipment' ? () => onTab('equipment') : undefined} />;
+  const athleteMatchCard = developmentMatch && !disabled && !state.draft && !state.training && !state.development?.home &&
+        !state.development?.coach && !earthActive && !pairing && !gearReturn && !(training && drillReceipt && (trainingMatch || creditedContinuation)) &&
+        <div className="x2-row">
+          <small>{developmentMatch.rival}</small>
+          <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}}
+            data-testid="athlete-match-setup" onClick={event => developmentMatch.open(event.detail === 0)}>
+            {developmentMatch.mode === 'quick' ? t('Quick set setup', 'Подготовка к быстрому сету') : t('Match setup', 'Подготовка к матчу')}
+          </button>
+        </div>;
+  const trainingContext = <>{playtest && convergence && tab === 'training' && <DevelopmentJourney state={state} t={t} ru={ru} curve={curve}
+        onTrain={disabled || earthActive || state.draft || state.tour?.active || state.training || !state.development || state.development.home || state.development.coach ? undefined : axis => onTrainAxis(axis, false)}/>}
+
+      {playtest && convergence && tab === 'training' && careerBuildCard}
+
+      {playtest && convergence && tab === 'training' && !careerBuildCard && onBuildChoice && <BuildChoiceCard choice={buildChoice} onChoose={onBuildChoice} ru={ru} t={t}
+        onTrain={disabled || earthActive || state.draft || state.tour?.active || state.training || !state.development || state.development.home || state.development.coach || (buildChoice && state.athlete.axes[buildChoice] >= DEVELOPMENT_CAP) ? undefined : axis => onTrainAxis(axis, false)}
+        onGear={buildChoice && onConfirmKitFitting && focusKitFitting(state, buildChoice) ? () => onTab('equipment') : undefined}/>}</>;
+  const trainingIdentity = <>{training && displayNameEditor}
+      {training && clubhouse && playingRpg?.techniqueProfileV1 === 'ordinary-techniques-v1' &&
+        <AthleteSpecializationCard rpg={playingRpg} delta={state} ru={ru} t={t} /> }</>;
+
+  return (
+    <div ref={athleteView} className={pairing ? 'x2-enter x6 x7-pairing' : training || kit ? 'x2-enter x6' : 'x2-enter'} style={{ display: 'flex', flexDirection: 'column', gap: panelSpacing }} data-testid="wx-equipment-view" data-athlete-tab={tab} data-premium-wardrobe={premiumWardrobe && tab === 'equipment' ? 'true' : undefined} data-premium-athlete={premiumWardrobe || undefined} lang={lang}>
+      {!premiumWardrobe && athleteProfileCard}
       <div className={`x2-seg${worldFirst && talentWorkbench ? " wf-athlete-tabs" : ""}`} role="tablist" aria-label={t('Athlete', 'Атлет')}>
         {subTabs.map(k => {
           const spFree = clubhouse && !disabled && !state.draft && playingRpg ? availableSp(playingRpg) : 0;
@@ -580,18 +602,8 @@ export function WaveX2Athlete({
 
       <div role="tabpanel" id={`${tabId}-panel`} aria-labelledby={`${tabId}-${tab}`}
         style={{ display: 'flex', flexDirection: 'column', gap: panelSpacing }}>
-      {training && displayNameEditor}
-      {training && clubhouse && playingRpg?.techniqueProfileV1 === 'ordinary-techniques-v1' &&
-        <AthleteSpecializationCard rpg={playingRpg} delta={state} ru={ru} t={t} /> }
-      {developmentMatch && !disabled && !state.draft && !state.training && !state.development?.home &&
-        !state.development?.coach && !earthActive && !pairing && !gearReturn && !(training && drillReceipt && (trainingMatch || creditedContinuation)) &&
-        <div className="x2-row">
-          <small>{developmentMatch.rival}</small>
-          <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}}
-            data-testid="athlete-match-setup" onClick={event => developmentMatch.open(event.detail === 0)}>
-            {developmentMatch.mode === 'quick' ? t('Quick set setup', 'Подготовка к быстрому сету') : t('Match setup', 'Подготовка к матчу')}
-          </button>
-        </div>}
+      {!premiumWardrobe && trainingIdentity}
+      {!premiumWardrobe && athleteMatchCard}
       {tab === 'talents' && talentWorkbench ? talentWorkbench : (experience && kit) || (premiumAthlete && pairing) ? null : beta && archive && !training ? <AthleteRibbon state={state} t={t} ru={ru}/> :
       <div className={training && earthTraining ? "x2-stats max-rpg-axes" : "x2-stats"} data-testid="wx-stat-ribbon">
         {DELTA_AXES.map(a => {
@@ -622,14 +634,7 @@ export function WaveX2Athlete({
         </button>}
       </div>}
 
-      {playtest && convergence && tab === 'training' && <DevelopmentJourney state={state} t={t} ru={ru} curve={curve}
-        onTrain={disabled || earthActive || state.draft || state.tour?.active || state.training || !state.development || state.development.home || state.development.coach ? undefined : axis => onTrainAxis(axis, false)}/>}
-
-      {playtest && convergence && tab === 'training' && careerBuildCard}
-
-      {playtest && convergence && tab === 'training' && !careerBuildCard && onBuildChoice && <BuildChoiceCard choice={buildChoice} onChoose={onBuildChoice} ru={ru} t={t}
-        onTrain={disabled || earthActive || state.draft || state.tour?.active || state.training || !state.development || state.development.home || state.development.coach || (buildChoice && state.athlete.axes[buildChoice] >= DEVELOPMENT_CAP) ? undefined : axis => onTrainAxis(axis, false)}
-        onGear={buildChoice && onConfirmKitFitting && focusKitFitting(state, buildChoice) ? () => onTab('equipment') : undefined}/>}
+      {!premiumWardrobe && trainingContext}
 
       {lastQuickDrill && <div className="x2-row" data-testid="wx-quick-lob-training-choice">
         <small>{t(
@@ -1020,6 +1025,10 @@ export function WaveX2Athlete({
         </>
       )}
 
+      {premiumWardrobe && training && playingRpg && availableSp(playingRpg)>0 && progressionPanel && !disabled && !state.draft &&
+        <button type="button" className="x2-btn pv-primary" data-testid="pv-review-points" onClick={openAttributes}>
+          {t('Invest development points', 'Вложить очки развития')} · {availableSp(playingRpg)}
+        </button>}
       {tab === 'training' && (
         <section className={training ? 'x6-training' : 'x2-card'} data-testid="wx-training-panel">
           {truthfulTrainingDraft && state.draft && <p className="x2-small" data-testid="wx-training-match-block">
@@ -1178,7 +1187,7 @@ export function WaveX2Athlete({
                       </span>}
                       {!preview && program?.axis===a && <> · {t('On completion', 'По завершении')} +{completion}</>}
                     </p>}
-                    {routes && <p className="x2-small" data-testid="wx-training-rank-plan">
+                    {!premiumWardrobe && routes && <p className="x2-small" data-testid="wx-training-rank-plan">
                       <strong>{t(`Next base rank ${routes.nextBaseRank} · training time`, `Базовый ранг ${routes.nextBaseRank} · время занятий`)}</strong><br />
                       {t('At Home:', 'Дома:')} {describeRoute(routes.home)}
                       {routes.oneVisit && <span data-testid="wx-training-rank-plan-coach"><br />
@@ -1189,6 +1198,13 @@ export function WaveX2Athlete({
                       <Play size={16} aria-hidden="true" />
                       {t('Train', 'Тренировка')} {HOME_MS / 1000}{t('s', ' с')} · {t('Free', 'Бесплатно')} +{homeCredit(state, a, false, curve)} {t('effort', 'усилий')}
                     </button>
+                    {premiumWardrobe && routes && <details className="pv-panel pv-disclosure"><summary>{t('Training options', 'Варианты занятий')}</summary>{routes && <p className="x2-small" data-testid="wx-training-rank-plan">
+                      <strong>{t(`Next base rank ${routes.nextBaseRank} · training time`, `Базовый ранг ${routes.nextBaseRank} · время занятий`)}</strong><br />
+                      {t('At Home:', 'Дома:')} {describeRoute(routes.home)}
+                      {routes.oneVisit && <span data-testid="wx-training-rank-plan-coach"><br />
+                        {t('Use 1 free visit:', 'Один бесплатный визит:')} {describeRoute(routes.oneVisit)}
+                      </span>}
+                    </p>}</details>}
                     {trainer && trainerBudget?.inc.version === 2 && !busy ? <AthleteTrainerBudget
                       axis={a} state={state} controls={trainerBudget} disabled={disabled} ru={ru} t={t} />
                     : trainer ? !capped && <div className="x2-small" data-testid={`wx-drill-gear-yield-${a}`}>
@@ -1510,6 +1526,17 @@ export function WaveX2Athlete({
           </section>}
         </>
       )}
+      {premiumWardrobe && <>
+        {athleteMatchCard}
+        {training && <details className="pv-panel pv-disclosure pv-athlete-more">
+          <summary>{t('Training goals and plans', 'Цели и планы тренировок')}</summary>
+          {trainingContext}
+        </details>}
+        {(athleteProfileCard || training) && <details className="pv-panel pv-disclosure pv-athlete-more">
+          <summary>{t('Athlete profile & specialization', 'Профиль и специализация')}</summary>
+          {trainingIdentity}{athleteProfileCard}
+        </details>}
+      </>}
       </div>
     </div>
   );

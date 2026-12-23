@@ -242,7 +242,8 @@ it('promotes one illustrated four-club road without displacing Play or optional 
       expect(html.match(/data-testid="wx-stage-[0-3]"/g)).toHaveLength(4);
       expect(html.match(/mw2-club-map-backdrop/g)).toHaveLength(4);
       expect(html).toMatch(/data-testid="wx-stage-2"[^>]*aria-current="step"/);
-      expect(html.indexOf('data-testid="wx-career-play"')).toBeLessThan(html.indexOf('data-testid="wx-stage-0"'));
+      expect(html.indexOf('data-testid="wx-stage-0"')).toBeLessThan(html.indexOf('data-testid="wx-career-play"'));
+      expect(html.match(/data-testid="wx-career-play"/g)).toHaveLength(1);
       expect(html).toContain('data-testid="existing-journal"');
       expect(html).toContain(ru ? 'Трофеи и рекорды' : 'Trophies &amp; records');
       expect(render(false, ru)).not.toContain('data-premium-career');

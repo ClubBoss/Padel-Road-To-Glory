@@ -789,3 +789,30 @@
 .am9-pv-element .am9-pv-training-meter {display:grid;gap:.24rem;width:100%}
 .am9-pv-element .am9-pv-training-meter progress {accent-color:var(--pv-ally,#1fc2ae);width:100%;height:.6rem}
 .am9-pv-element [data-testid$="-train"] {width:100%;white-space:normal;overflow-wrap:anywhere}
+
+/* The native compact-height check put the meaningful action below the first
+ * viewport. In B its real selected card comes before the art in DOM order. */
+.am9-pv-tree .am9-pv-selected {
+  display:grid;gap:.42rem;min-width:0;padding:.6rem;
+  border:1px solid #5485bd;border-radius:var(--pv-radius,14px);
+  background:radial-gradient(ellipse at 22% 0%,#215bb38a,transparent 76%),linear-gradient(145deg,#163876,#0b224c);
+}
+.am9-pv-selected header {display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:.28rem .65rem}
+.am9-pv-selected header strong {display:flex;align-items:center;gap:.34rem;font-size:clamp(16px,4.4vw,20px);line-height:1.12;overflow-wrap:anywhere}
+.am9-pv-selected header svg {color:var(--pv-gold,#ffd43b);flex:none}
+.am9-pv-selected header small {color:#c3dcfd;font-size:.78rem}
+.am9-pv-selected p {margin:0;line-height:1.28;font-size:.84rem;color:#e1edff}
+.am9-pv-requirements {display:flex;flex-wrap:wrap;gap:.24rem}
+.am9-pv-requirements span {display:inline-flex;align-items:center;gap:.25rem;padding:.16rem .38rem;border:1px solid #79a4df80;border-radius:.4rem;
+  color:#e1edff;background:#0a2048;font-size:.78rem}
+.am9-pv-requirements span[data-met] {background:#104742;color:#d1fff1;border-color:#72cfb999}
+.am9-pv-tree .am9-pv-loadout summary {font-size:.86rem;color:#d2e9ff;font-weight:700}
+.am9-pv-tree .am9-pv-loadout {border-top:1px solid #82b6ef58}
+.am9-pv-tree .am9-pv-loadout > .am9-loadout-dock {margin-block-end:.2rem}
+.am9-pv-tree .am9-pv-athlete-stage {grid-template-rows:repeat(2,minmax(47px,auto))}
+.am9-pv-tree .am9-root-node.is-lit {border-color:var(--pv-gold,#ffd43b);background-color:#103b75}
+@media (max-width:360px) {
+  .am9-pv-tree .am9-pv-selected {padding:.46rem}
+  .am9-pv-tree .am9-constellation {padding:.32rem}
+  .am9-pv-tree .am9-pv-athlete-stage {grid-template-columns:minmax(47px,1fr) minmax(68px,1.7fr) minmax(47px,1fr)}
+}

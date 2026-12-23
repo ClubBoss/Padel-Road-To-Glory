@@ -226,7 +226,7 @@ export function WaveX2Career({
       {!premiumCareer && livingWorld && <TitleMomentCard state={state} ru={ru} t={t} onOpenChapter={onOpenChapter}
         liveRecord={liveTitleRecord}
         nextIntent={earnedArrivalIntent} onPrepare={disabled ? undefined : onPrepareWorldPair} />}
-      {living ? <LivingCareerHeader premiumCareer={premiumCareer} clubhouse={clubhouse} world={livingWorld} livingV05={livingV05} state={state} ru={ru} t={t} intent={intent} disabled={disabled} onGoPlay={onGoPlay} onResumeOrdinaryLive={onResumeOrdinaryLive} /> : <section className="x2-card" data-testid="wx-career-now">
+      {living ? <LivingCareerHeader premiumCareer={premiumCareer} premiumRoad={premiumCareer ? <LivingCareerLadder premiumCareer clubMap state={state} ru={ru} t={t} /> : undefined} clubhouse={clubhouse} world={livingWorld} livingV05={livingV05} state={state} ru={ru} t={t} intent={intent} disabled={disabled} onGoPlay={onGoPlay} onResumeOrdinaryLive={onResumeOrdinaryLive} /> : <section className="x2-card" data-testid="wx-career-now">
         <span className="x2-eyebrow">{t('Your road', 'Ваш путь')} · {t('titles', 'титулы')} {state.cleared}/{FRONTIERS.length}</span>
         <h2 className="x2-title">{playtest ? road.venue : currentObjective(state, ru)}</h2>
         {playtest && <>
@@ -255,9 +255,11 @@ export function WaveX2Career({
         </div>
       </section>}
 
-      {premiumCareer && <LivingCareerLadder premiumCareer clubMap state={state} ru={ru} t={t} chronicle={seasonChronicle}
-        onOpenChapter={onOpenChapter} learnedTechnique={learnedTechnique}
-        onReviewTechnique={disabled || state.draft || state.tour?.active ? undefined : onReviewTechnique} />}
+      {premiumCareer && <CareerDisclosure enabled id="seasons" label={t('Trophies & records','Трофеи и рекорды')}>
+        <LivingCareerLadder recordsOnly state={state} ru={ru} t={t} chronicle={seasonChronicle}
+          onOpenChapter={onOpenChapter} learnedTechnique={learnedTechnique}
+          onReviewTechnique={disabled || state.draft || state.tour?.active ? undefined : onReviewTechnique} />
+      </CareerDisclosure>}
       {premiumCareer && livingWorld && <TitleMomentCard state={state} ru={ru} t={t} onOpenChapter={onOpenChapter}
         liveRecord={liveTitleRecord}
         nextIntent={earnedArrivalIntent} onPrepare={disabled ? undefined : onPrepareWorldPair} />}

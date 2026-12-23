@@ -49,3 +49,34 @@
 .x2[data-premium-visual-pilot] [data-premium-wardrobe] .pv-wardrobe-disclosure {
   background:var(--pv-panel); border-color:var(--pv-border);
 }
+
+/* Wave 3: primary training/technique action precedes optional identity and plans. */
+.x2[data-premium-visual-pilot][data-ux-direction="clubhouse"] [data-premium-athlete] .pv-athlete-more {
+  min-width:0; padding-inline:10px;
+}
+.x2[data-premium-visual-pilot][data-ux-direction="clubhouse"] [data-premium-athlete] .pv-athlete-more > summary {
+  justify-content:space-between; font-weight:700;
+}
+.x2[data-premium-visual-pilot][data-ux-direction="clubhouse"] [data-premium-athlete] [data-testid="wx-training-panel"] .club-selected-drill {
+  background:linear-gradient(155deg,#1a3e72,#0d244d);
+  border-color:#648ec5;
+}
+.x2[data-premium-visual-pilot][data-ux-direction="clubhouse"] [data-premium-athlete] .club-selected-drill .x6-stage {
+  min-height:clamp(118px,24svh,172px);
+  background:radial-gradient(ellipse at 22% 55%,#3769a0,#142d58 75%);
+  border-color:#5276a5;
+}
+.x2[data-premium-visual-pilot][data-ux-direction="clubhouse"] [data-premium-athlete] .club-drill-primary {
+  min-height:50px;
+  color:#142033;
+  background:linear-gradient(180deg,#fff29b,#ffd43b 60%,#edb217);
+  border-color:#ffe790;
+}
+.x2[data-premium-visual-pilot][data-ux-direction="clubhouse"] [data-premium-athlete] [data-testid="wx-partner-panel"] {
+  background:linear-gradient(160deg,#102e58,#0a1f47);
+  border-color:#577fb0;
+}
+.x2[data-premium-visual-pilot][data-ux-direction="clubhouse"] [data-premium-athlete] .x7-duo {
+  background:radial-gradient(ellipse at 25% 35%,#326eae,#102e58 75%);
+  border-color:#638cc8;
+}

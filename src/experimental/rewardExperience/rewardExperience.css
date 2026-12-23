@@ -1175,3 +1175,31 @@
   font-size: .8rem;
   color: #d7e6e3;
 }
+
+/* Once revealed, prioritize the real item above ceremonial case imagery. */
+.x2[data-ux-direction="clubhouse"] .rx-chest-stage[data-premium-chest-pilot][data-chest-phase="revealed"] .rx-chest-head {
+  grid-template-columns: 36px minmax(0,1fr);
+  text-align: start;
+}
+.x2[data-ux-direction="clubhouse"] .rx-chest-stage[data-premium-chest-pilot][data-chest-phase="revealed"] .rx-chest-emblem-wrap {
+  grid-column: 1;
+  inline-size: 36px;
+  block-size: 36px;
+}
+.x2[data-ux-direction="clubhouse"] .rx-chest-stage[data-premium-chest-pilot][data-chest-phase="revealed"] .rx-chest-title-group {
+  grid-column: 2;
+  justify-items: start;
+}
+.x2[data-ux-direction="clubhouse"] .rx-chest-stage[data-premium-chest-pilot][data-chest-phase="revealed"] .rx-chest-meta {
+  justify-content: start;
+}
+.x2[data-ux-direction="clubhouse"] .rx-chest-stage[data-premium-chest-pilot] .rx-prize-spotlight .x2-unlock {
+  grid-template-columns: clamp(90px,30vw,116px) minmax(0,1fr);
+  background: radial-gradient(ellipse at 25% 45%,var(--rx-chest-glow),transparent 72%),#10243a;
+}
+.x2[data-ux-direction="clubhouse"] .rx-chest-stage[data-premium-chest-pilot] .rx-prize-spotlight .x2-unlock .alpha-item-frame {
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 1;
+  max-inline-size: 116px;
+}

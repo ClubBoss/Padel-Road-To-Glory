@@ -1128,6 +1128,12 @@ it('offers the final verified point without hiding the ordinary Live receipt act
       expect(pilot.indexOf('wx-result-score')).toBeLessThan(pilot.indexOf('wx-athlete-xp'));
       expect(pilot.indexOf('wx-athlete-xp')).toBeLessThan(pilot.indexOf('pilot-result-analysis'));
       expect(pilot).toContain(reward.won?'wx-reward-next':'wx-reward-rematch');
+      const options = pilot.match(/<details[^>]+pilot-result-options[^>]*>([\s\S]*?)<\/details>/)?.[1];
+      expect(options).toContain(ru?'Другие действия':'Other options');
+      expect(options).toContain('wx-reward-home');
+      expect(options).not.toContain(reward.won?'wx-reward-next':'wx-reward-rematch');
+      expect(pilot).not.toContain('</svg>PP</span><strong>+0</strong>');
+      expect(pilot).toContain('data-no-pp="true"');
     }
     expect(render()).not.toContain('pilot-result-analysis');
   } finally { vi.unstubAllGlobals(); }

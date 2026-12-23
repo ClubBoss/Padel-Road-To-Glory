@@ -157,3 +157,16 @@
 .x2[data-premium-visual-pilot] [data-premium-matchday] .x2-side.is-rival {
   align-content: center;
 }
+
+/* Anchor the neutral VS medallion to the team divider, never to a face. */
+.x2[data-premium-visual-pilot][data-ux-direction="clubhouse"] [data-testid="wx-matchday-view"][data-premium-matchday] .x2-faceoff .x2-vs-mark {
+  margin:0;
+  inset-inline-start:50%;
+  inset-block-start:clamp(100px,28vw,113px);
+  transform:translate(-50%,-50%);
+}
+@media (max-height:700px) {
+  .x2[data-premium-visual-pilot][data-ux-direction="clubhouse"] [data-testid="wx-matchday-view"][data-premium-matchday] .x2-faceoff .x2-vs-mark {
+    inset-block-start:94px; margin:0;
+  }
+}

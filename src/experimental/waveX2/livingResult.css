@@ -661,3 +661,47 @@
   padding: .65rem .25rem;
   cursor: pointer;
 }
+
+/* A readable faceoff and one clear next step; closed native details retain
+   tactical context and other actions without stacking competing buttons. */
+.x2[data-ux-direction="clubhouse"] .living-result[data-club-result][data-premium-result-pilot] .club-result-faceoff {
+  --result-portrait: clamp(33px, 11vw, 44px);
+}
+.living-result[data-premium-result-pilot] :is(.living-result-pilot-analysis,.living-result-pilot-options) {
+  min-width: 0;
+  border-top: 1px solid #3d526f;
+  color: #d9e8fc;
+  grid-column: 1 / -1;
+}
+.living-result[data-premium-result-pilot] :is(.living-result-pilot-analysis,.living-result-pilot-options) > summary {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: .65rem .5rem;
+  line-height: 1.45;
+  text-align: start;
+  cursor: pointer;
+}
+.living-result[data-premium-result-pilot] :is(.living-result-pilot-analysis,.living-result-pilot-options) > summary::marker {
+  color: #ffe190;
+}
+.living-result[data-premium-result-pilot] :is(.living-result-pilot-analysis,.living-result-pilot-options) > summary:focus-visible {
+  outline: 2px solid #ffe190;
+  outline-offset: -2px;
+}
+.living-result[data-premium-result-pilot] .living-result-pilot-options[open] > .x2-btn {
+  display: flex;
+  width: 100%;
+  margin-block-end: .3rem;
+}
+.x2[data-ux-direction="clubhouse"] .living-result[data-club-result][data-premium-result-pilot] .living-result-actions[data-receipt-route] > .club-result-road {
+  background: transparent;
+  border-color: transparent;
+  padding-block: .25rem;
+  gap: .2rem .5rem;
+}
+.x2[data-ux-direction="clubhouse"] .living-result[data-club-result][data-premium-result-pilot] .x2-gains[data-no-pp] {
+  grid-template-columns: repeat(2,minmax(0,1fr));
+}
+.x2[data-ux-direction="clubhouse"] .living-result[data-club-result][data-premium-result-pilot] .living-result-actions[data-receipt-route]:has(> .living-result-pilot-options) > .club-result-road {
+  grid-template-columns: minmax(0,1fr);
+}
