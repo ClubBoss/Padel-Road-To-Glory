@@ -47,3 +47,13 @@ it('puts the sole Play action and real shortcuts before passive text, with no se
   expect(html).toContain('Existing entry');
   expect(html).toContain('Review move requirements');
 });
+
+it('keeps the real pair comparison behind Notes rather than pushing shortcuts below the match ticket', () => {
+  const html = render(0,false);
+  const rail = html.indexOf('class="pv-home-rail"');
+  const notes = html.indexOf('Clubhouse notes</summary>');
+  expect(rail).toBeGreaterThan(0);
+  expect(notes).toBeGreaterThan(rail);
+  expect(html.indexOf('Pair details</summary>')).toBeGreaterThan(notes);
+  expect(html.indexOf('data-testid="wx-ticket-rival"')).toBeGreaterThan(notes);
+});

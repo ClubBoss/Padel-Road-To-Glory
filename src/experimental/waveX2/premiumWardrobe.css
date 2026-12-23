@@ -80,3 +80,25 @@
   background:radial-gradient(ellipse at 25% 35%,#326eae,#102e58 75%);
   border-color:#638cc8;
 }
+
+/* The selected item and route to the next collection goal should be readable
+   before a second scroll, without losing the exact comparison below them. */
+[data-premium-wardrobe] .equipped-kit-spotlight {
+  grid-template-columns: clamp(46px, 16vw, 64px) minmax(0, 1fr);
+  gap: 6px 9px;
+}
+[data-premium-wardrobe] .equipped-kit-detail h3 {
+  font: 700 1rem/1.15 var(--x2-ui, system-ui); letter-spacing: 0; text-transform: none;
+}
+[data-premium-wardrobe] .pv-worn-tier,
+[data-premium-wardrobe] .equipped-kit-detail [data-testid="wx-slot-honesty"] {
+  font-size: .8125rem; line-height: 1.2;
+}
+[data-premium-wardrobe] .equipped-compare-plate { gap: 4px; }
+[data-premium-wardrobe] .equipped-compare-plate .equipped-kit-art { width: min(100%, 58px); }
+[data-premium-wardrobe] .equipped-compare-plate :is(span,figcaption) { line-height: 1.15; }
+[data-premium-wardrobe] [data-testid="wx-compare-values"] > div { min-width: 0; overflow-wrap: anywhere; }
+[data-premium-wardrobe] [data-testid="wx-compare-values"] dd { margin-inline-start: 0; }
+.pv-receipt-collection .x2-btn { white-space: normal; overflow-wrap: anywhere; }
+.pv-receipt-goal-status { display: grid; gap: 4px; min-width: 0; font-size: .8125rem; }
+.pv-receipt-goal-status progress { width: 100%; }

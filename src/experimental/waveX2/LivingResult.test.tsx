@@ -1252,3 +1252,23 @@ it('gives a genuinely earned development point one immediate action on the unifi
     expect(render(false,true)).not.toContain('living-result-earned-development');
   } finally {vi.unstubAllGlobals();}
 });
+
+it('celebrates only a recorded terminal Cup placement in the premium headline', () => {
+  try {
+    vi.stubGlobal('window', {location:{pathname:'/playtest',hostname:'localhost',search:'?visualPilot1=1'}});
+    const render = (won:boolean, ranked:Partial<NonNullable<Parameters<typeof LivingResult>[0]['rankedEvent']>>={}, ru=false) =>
+      renderToStaticMarkup(<CollectionMasteryProvider value={{variant:2,record:earnedRecord('test',undefined)}}>
+        <LivingResult {...actions} t={(en, local)=>ru?local:en} ru={ru} clubhouse
+          state={createArchiveCareer(1000,'sport-stable')} reward={{...loss,won}}
+          rankedEvent={{format:'cup',tier:'regional',ordinal:1,active:false,open:noOp,...ranked}}/>
+      </CollectionMasteryProvider>);
+    expect(render(true,{placement:'champion'})).toMatch(/id="x2-result-title"[^>]*>Cup champion<\/h2>/);
+    expect(render(true,{placement:'champion'})).toContain('data-outcome="milestone"');
+    expect(render(false,{placement:'runner-up'},true)).toMatch(/id="x2-result-title"[^>]*>Финалист кубка<\/h2>/);
+    expect(render(false,{placement:'semifinal'})).toMatch(/id="x2-result-title"[^>]*>Cup semifinalist<\/h2>/);
+    expect(render(true,{active:true,nextRival:'Rivals'})).toMatch(/id="x2-result-title"[^>]*>Set won<\/h2>/);
+    expect(render(false,{placement:'champion'})).toMatch(/id="x2-result-title"[^>]*>Set lost<\/h2>/);
+    expect(render(true,{placement:'champion'})).toContain('Ordinary match rewards only.');
+    expect(render(false,{placement:'runner-up'})).toContain('View cup bracket');
+  } finally { vi.unstubAllGlobals(); }
+});

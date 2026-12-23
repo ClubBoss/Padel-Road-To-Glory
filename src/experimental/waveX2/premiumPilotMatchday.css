@@ -170,3 +170,21 @@
     inset-block-start:94px; margin:0;
   }
 }
+.x2[data-premium-visual-pilot] [data-premium-matchday] .pv-match-purpose,
+.x2[data-premium-visual-pilot] [data-premium-matchday] .pv-tactic-action {
+  margin: 0;
+  color: #d9e9ff;
+  font: 650 .72rem/1.2 var(--x2-body);
+}
+.x2[data-premium-visual-pilot] [data-premium-matchday] .pv-match-purpose { margin-block-start: 3px; }
+.x2[data-premium-visual-pilot] [data-premium-matchday] .pv-tactic-action { padding-inline: 3px; }
+.x2[data-premium-visual-pilot] [data-premium-matchday] .pv-prep-rivals {
+  margin-inline: auto 6px;
+  min-inline-size: 0;
+  font: 550 .65rem/1.2 var(--x2-body);
+  color: #b6cfeb;
+  text-align: end;
+  text-wrap: balance;
+}
+.x2[data-premium-visual-pilot] [data-premium-matchday] .pv-match-prepare > summary { gap: 5px; }
+.x2[data-premium-visual-pilot] [data-premium-matchday] .pv-match-prepare > summary > svg { flex: none; }

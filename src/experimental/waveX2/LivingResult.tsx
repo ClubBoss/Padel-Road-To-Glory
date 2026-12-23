@@ -424,7 +424,15 @@ export function LivingResult({
     oldSeries.frontier === state.cleared && oldSeries.seq === state.matchSeq && oldSeries.won === 1 &&
     (oldSeries.lost === 0 || oldSeries.lost === 1) && state.world.series.won === 1 && state.world.series.lost === oldSeries.lost && !earned);
   const premiumVisualResult = usePremiumVisualPilot() && clubhouse;
-  const tone = reward.won ? (!importedLeg && (reward.champion || reward.arenaEvent) ? 'milestone' : 'victory') : 'defeat';
+  // Use the existing tournament receipt (not a single-set win flag) for the
+  // emotional headline. A semifinal win cannot be shown as a title.
+  const rankedCupFinish = premiumVisualResult && rankedEvent?.format === 'cup' && !rankedEvent.active && !problemText
+    ? rankedEvent.placement : undefined;
+  const rankedHeadline = rankedCupFinish === 'champion' && reward.won ? t('Cup champion', 'Чемпион кубка')
+    : rankedCupFinish === 'runner-up' && !reward.won ? t('Cup runner-up', 'Финалист кубка')
+    : rankedCupFinish === 'semifinal' && !reward.won ? t('Cup semifinalist', 'Полуфиналист кубка')
+    : undefined;
+  const tone = reward.won ? (!importedLeg && (reward.champion || reward.arenaEvent || rankedCupFinish === 'champion') ? 'milestone' : 'victory') : 'defeat';
   const firstCareerWin = Boolean(playedVenue?.index === 0 && reward.won && state.wins === 1 &&
     earned?.kind === 'earned' && earned.tier === 1 && earned.milestone === 'milestone:first-win' &&
     earned.draws.some(draw => !draw.duplicate && state.archive?.owned.includes(draw.id)));
@@ -439,7 +447,7 @@ export function LivingResult({
       : t('Elite Mastery tour completed','Элитный тур мастерства пройден')
     : arenaRecognition?.kind === 'arena-mastery' ? t(`${arenaName} mastery earned`,`Мастерство получено: ${arenaName}`)
     : arenaRecognition?.kind === 'arena-medal' ? t(`${arenaName} medal earned`,`Медаль получена: ${arenaName}`) : undefined;
-  const title = arenaTitle ?? (firstCareerWin ? t('First career win', 'Первая победа в карьере')
+  const title = rankedHeadline ?? arenaTitle ?? (firstCareerWin ? t('First career win', 'Первая победа в карьере')
     : importedLeg ? t('Title set won', 'Титульный сет выигран')
     : tone === 'milestone' ? (reward.arenaEvent ? t('Cup won', 'Кубок взят') : t('Title won', 'Титул взят'))
     : reward.won ? t('Set won', 'Сет выигран') : t('Set lost', 'Сет проигран'));
@@ -910,7 +918,7 @@ export function LivingResult({
     {newPoint && unifiedAlphaVisualWorldEnabled() && <section className="living-result-earned-development" data-testid="result-new-point">
       <span className="living-result-point-emblem" aria-hidden="true"><Award size={26} /></span>
       <div><strong>{t('New development point earned', 'Заработано очко развития')}</strong>
-        <small>{t('Keep growing your permanent athlete build.', 'Продолжайте развивать специализацию атлета.')}</small></div>
+        {(!premiumVisualResult || !canAllocate) && <small>{t('Keep growing your permanent athlete build.', 'Продолжайте развивать специализацию атлета.')}</small>}</div>
       {canAllocate && <button type="button" className="x2-btn" disabled={busy} onClick={onDevelopment}
         data-testid="result-development">{t('Use earned point', 'Вложить очко')}</button>}
     </section>}
@@ -1053,12 +1061,17 @@ export function LivingResult({
           </div>}
           {!premiumVisualResult && !showPayoffBeforeReview && earnedPayoff}
           {caseOpportunity && onReviewCase && <section className="x2-inset" data-testid="result-case-opportunity">
-            <strong>{t('Your reward unlocked a Sport case','Награда открыла доступ к спорт-кейсу')}</strong>
-            <p className="x2-small">{caseOpportunity.beforePP} → {caseOpportunity.availablePP} PP · {t('Price','Цена')}: {caseOpportunity.price} PP</p>
+            <strong>{premiumVisualResult ? t('You can now afford a Sport case','Теперь хватает PP на спорт-кейс')
+              : t('Your reward unlocked a Sport case','Награда открыла доступ к спорт-кейсу')}</strong>
+            <p className="x2-small">{premiumVisualResult
+              ? t(`Balance: ${caseOpportunity.availablePP} PP · Cost: ${caseOpportunity.price} PP`,
+                  `Баланс: ${caseOpportunity.availablePP} PP · Цена: ${caseOpportunity.price} PP`)
+              : <>{caseOpportunity.beforePP} → {caseOpportunity.availablePP} PP · {t('Price','Цена')}: {caseOpportunity.price} PP</>}</p>
             <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}} data-testid="result-review-case"
               onClick={event=>onReviewCase(event.detail===0)}>{t('Review equipment case','Посмотреть кейс экипировки')}</button>
-            <small className="x2-small">{t('Review only. You can keep your PP and return to your match setup.',
-              'Только просмотр. Можно сохранить PP и вернуться к подготовке матча.')}</small>
+            <small className="x2-small">{premiumVisualResult ? t('Reviewing does not spend PP.', 'Просмотр не тратит PP.')
+              : t('Review only. You can keep your PP and return to your match setup.',
+                'Только просмотр. Можно сохранить PP и вернуться к подготовке матча.')}</small>
           </section>}
           {!veteranContinuation && veteranOutcomeProgress}
           {onReturnClubRevisit && <p className="living-result-note" data-testid="road8-revisit-result">
@@ -1223,8 +1236,8 @@ export function LivingResult({
           )}
           {rankedEvent&&<section className="x2-inset" data-testid="ranked-event-receipt">
             <strong>{rankedEvent.format==='cup'?(rankedEvent.tier==='world'?t('World Championship · TEST','Мировой чемпионат · TEST'):rankedEvent.tier==='national'?t('National Cup','Национальный кубок'):rankedEvent.tier==='regional'?t('Regional Cup','Региональный кубок'):t('Open Cup','Открытый кубок')):t('World League','Мировая лига')} · {t(`Event ${rankedEvent.ordinal}`,`Событие ${rankedEvent.ordinal}`)}</strong>
-            <p className="x2-small">{rankedEvent.active?t(`Set counted. Next: ${rankedEvent.nextRival??''}`,`Сет засчитан. Далее: ${rankedEvent.nextRival??''}`):
-              rankedEvent.format==='cup'?rankedEvent.placement==='champion'?t('Real final won · Cup champion','Настоящий финал выигран · чемпион кубка'):rankedEvent.placement==='runner-up'?t('Final played · Runner-up','Финал сыгран · финалист'):t('Semifinal completed · eliminated','Полуфинал сыгран · выбывание'):rankedEvent.place!==undefined?t(`Both real sets completed · place ${rankedEvent.place}`,`Оба реальных сета сыграны · место ${rankedEvent.place}`):t('Event completed.','Событие завершено.')}</p>
+            {!rankedHeadline && <p className="x2-small">{rankedEvent.active?t(`Set counted. Next: ${rankedEvent.nextRival??''}`,`Сет засчитан. Далее: ${rankedEvent.nextRival??''}`):
+              rankedEvent.format==='cup'?rankedEvent.placement==='champion'?t('Real final won · Cup champion','Настоящий финал выигран · чемпион кубка'):rankedEvent.placement==='runner-up'?t('Final played · Runner-up','Финал сыгран · финалист'):t('Semifinal completed · eliminated','Полуфинал сыгран · выбывание'):rankedEvent.place!==undefined?t(`Both real sets completed · place ${rankedEvent.place}`,`Оба реальных сета сыграны · место ${rankedEvent.place}`):t('Event completed.','Событие завершено.')}</p>}
             <small>{t('Ordinary match rewards only.','Только обычные награды матча.')}</small>
           </section>}
           {immediateAction && <button type="button" autoFocus={!adaptiveReceipt && !prioritizeFirstWinGear}

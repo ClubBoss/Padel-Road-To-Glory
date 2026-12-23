@@ -232,7 +232,7 @@ export function WaveX2Home({
     <button type="button" className="x2-cta is-block" data-testid="wx-home-play" disabled={disabled || busyPlay} onClick={onPlay}>
       <Play size={18} aria-hidden="true" />
       {busyPlay ? t('Heading to court…', 'Выходим на корт…')
-        : preparedRematch && rival ? t(`Rematch · ${rival}`, `Реванш · ${rival}`)
+        : preparedRematch && rival ? visualPilot && !hideLineup ? t('Rematch', 'Реванш') : t(`Rematch · ${rival}`, `Реванш · ${rival}`)
         : next?.champion ? t('Play title set', 'Играть за титул') : playtest && state.matchSeq > 0 ? t('Next set', 'Следующий сет') : t('Play set', 'Играть сет')}
     </button>
   ) : (
@@ -416,6 +416,18 @@ export function WaveX2Home({
           )}
         </div>
   );
+  const drillStatus = playtest && (!experience || Boolean(drillLabel && !showTrainingMatch)) && <div className="x2-set-progress" data-testid="wx-set-progress">
+          {experience ? null : last ? (
+            <span className="lh-last" data-testid="lh-last-set" data-won={last.won}>
+              <span className="lh-screen-reader">{t(`Last set vs ${last.rival}: ${last.won ? 'won' : 'lost'} ${last.scoreLabel}, your score first`,
+                `Прошлый сет против ${last.rival}: ${last.won ? 'победа' : 'поражение'} ${last.scoreLabel}, ваш счёт первый`)}</span>
+              <History size={13} aria-hidden="true" /><span aria-hidden="true">{t('Last set', 'Прошлый сет')} · {last.scoreLabel}</span>
+            </span>
+          ) : <span>{t('Sets', 'Сеты')} {state.matchSeq} · {t('Wins', 'Победы')} {state.wins}</span>}
+          {!showTrainingMatch && (drillStatusButton && drillLabel && !earth
+            ? <button type="button" className="hd-home-status" data-testid="hd-home-status" onClick={onOpenTraining}>{experience && !active && drillReceipt && t('Done · ', 'Готово · ')}{drillLabel}</button>
+            : <span className={active || earth ? 'x7-activity' : 'x7-idle'}>{drillLabel ?? (experience ? null : t('No active drill', 'Нет тренировки'))}</span>)}
+        </div>;
   const rewardActions = <>
         {firstGear && onReviewEarnedGear && <button type="button" className="x2-btn is-quiet" style={{minHeight:44,whiteSpace:'normal',textAlign:'start'}}
           data-testid="wx-home-earned-gear" data-model={firstGear} onClick={event=>onReviewEarnedGear(firstGear,event.detail===0)}>
@@ -493,20 +505,9 @@ export function WaveX2Home({
         {!visualPilot && actionBeforeLineup && !draftOpen && storyPin}
         {!visualPilot && collectionMastery && next && onReviewMatchupAxis && !disabled && !busyPlay && !earth && !active && <MatchupEdge state={state} next={next} {...(last?{last}:{})} t={t} onReview={onReviewMatchupAxis}/>}
         {!visualPilot && !worldFirst && gymAnchor}
-        {playtest && (!experience || Boolean(drillLabel && !showTrainingMatch)) && <div className="x2-set-progress" data-testid="wx-set-progress">
-          {experience ? null : last ? (
-            <span className="lh-last" data-testid="lh-last-set" data-won={last.won}>
-              <span className="lh-screen-reader">{t(`Last set vs ${last.rival}: ${last.won ? 'won' : 'lost'} ${last.scoreLabel}, your score first`,
-                `Прошлый сет против ${last.rival}: ${last.won ? 'победа' : 'поражение'} ${last.scoreLabel}, ваш счёт первый`)}</span>
-              <History size={13} aria-hidden="true" /><span aria-hidden="true">{t('Last set', 'Прошлый сет')} · {last.scoreLabel}</span>
-            </span>
-          ) : <span>{t('Sets', 'Сеты')} {state.matchSeq} · {t('Wins', 'Победы')} {state.wins}</span>}
-          {!showTrainingMatch && (drillStatusButton && drillLabel && !earth
-            ? <button type="button" className="hd-home-status" data-testid="hd-home-status" onClick={onOpenTraining}>{experience && !active && drillReceipt && t('Done · ', 'Готово · ')}{drillLabel}</button>
-            : <span className={active || earth ? 'x7-activity' : 'x7-idle'}>{drillLabel ?? (experience ? null : t('No active drill', 'Нет тренировки'))}</span>)}
-        </div>}
-        {!activeTour && (!eventChoice || quickOnly) && rival && (visualPilot && !hideLineup ?
-          <details className="pv-disclosure pv-home-lineup"><summary>{t('Pair details', 'Составы пар')}</summary>{lineup}</details> : lineup)}
+        {!visualPilot && drillStatus}
+
+        {!visualPilot && !activeTour && (!eventChoice || quickOnly) && rival && lineup}
 
         {!visualPilot && !activeTour && !hideLineup && (!eventChoice || quickOnly) && rival && onOpenChapter &&
           <StoryLink state={state} ru={ru} chapter={rivalChapter(state, rival)} onOpen={onOpenChapter} testId="living5-story-rival" />}
@@ -528,7 +529,7 @@ export function WaveX2Home({
         {gymAnchor}
         <RoomTrophyShelf state={state} ru={ru} t={t} />
         {(firstGear || (!activeTour && onOpenCases && collectionMastery && caseReadiness(state))) && <details className="pv-panel pv-disclosure">
-          <summary>{firstGear ? t('Earned gear','Награда') : t('Cases','Кейсы')}</summary>{rewardActions}
+          <summary>{firstGear ? t('Earned gear','Награда') : t('Case ready','Кейс доступен')}</summary>{rewardActions}
         </details>}
       </nav>}
       {visualPilot && competitionEntry && !activeCompetition && <details className="pv-panel pv-disclosure pv-home-disclosure">
@@ -568,9 +569,14 @@ export function WaveX2Home({
       {visualPilot && (returnPanel || (!activeCompetition && !activeTour)) && <details className="pv-panel pv-disclosure pv-home-disclosure">
         <summary>{t('Clubhouse notes', 'Заметки клуба')}</summary>
         {returnPanel}
+        {drillStatus}
         {clubGoalLine && !draftOpen && !activeTour && <p className="x2-small" data-testid="wx-home-club-goal">{clubGoalLine}</p>}
         {!activeCompetition && !activeTour && <ChapterBanner state={state} t={t} ru={ru} />}
         {!draftOpen && storyPin}
+        {!activeTour && !activeCompetition && !hideLineup && (!eventChoice || quickOnly) && rival &&
+          <details className="pv-disclosure pv-home-lineup"><summary>{t('Pair details', 'Составы пар')}</summary>{lineup}</details>}
+        {!firstGear && !draftOpen && !activeTour && !activeCompetition && onOpenCases && collectionMastery && !caseReadiness(state) &&
+          <p className="x2-small" data-testid="pv-home-case-not-ready">{t('No Sport case ready to open.', 'Пока нет доступного спорт-кейса.')}</p>}
         {!activeTour && !hideLineup && (!eventChoice || quickOnly) && rival && onOpenChapter &&
           <StoryLink state={state} ru={ru} chapter={rivalChapter(state, rival)} onOpen={onOpenChapter} testId="living5-story-rival" />}
         {collectionMastery && next && onReviewMatchupAxis && !disabled && !busyPlay && !earth && !active &&

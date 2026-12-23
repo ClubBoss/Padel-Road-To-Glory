@@ -61,6 +61,15 @@ describe('Live Matchday pair plan', () => {
       expect(html.indexOf('data-testid="wx-first-live-help"')).toBeGreaterThan(html.indexOf('data-testid="pv-match-prepare"'));
       expect(html.indexOf('data-testid="wx-opponent-selector"')).toBeGreaterThan(html.indexOf('data-testid="pv-match-prepare"'));
       expect(html.match(/data-testid="wx-opponent-selector"/g)).toHaveLength(1);
+      expect(html).toContain('Соперники, состав и комплект');
+      expect(html).toContain('Старайтесь занять позицию у сетки.');
+      const titleState = {...state,localWins:3};
+      const title = matchIntent(titleState,{kind:'title'});
+      expect(title).toBeTruthy();
+      const titleHtml = render({...props,state:titleState,intent:title});
+      expect(titleHtml).toContain('pv-title-prepare');
+      expect(titleHtml.indexOf('data-testid="wx-plan-net_pressure"')).toBeLessThan(titleHtml.indexOf('data-testid="wx-opponent-selector"'));
+      expect(titleHtml).toContain('wx-play-now');
       expect(html).toMatch(/<details class="pv-panel pv-disclosure pv-match-prepare" data-testid="pv-match-prepare">/);
       expect(html.match(/data-testid="wx-play-now"/g)).toHaveLength(1);
       expect(html.indexOf('data-testid="wx-play-now"')).toBeGreaterThan(html.indexOf('data-testid="wx-play-actions"'));

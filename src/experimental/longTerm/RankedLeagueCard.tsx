@@ -1,3 +1,4 @@
+import {usePremiumVisualPilot} from '../premiumVisualPilot/flag';
 import {useState} from 'react';
 import type {T} from '../waveX2/waveX2Model';
 import {d23RivalProfileBrief} from '../livePractice/d23RivalAdapter';
@@ -59,13 +60,14 @@ function LeagueTable({rows,you,t}:{rows:readonly RankedLeagueStanding[];you:stri
 /** Presentation of verified league state only. The callbacks own all writes and
  * Live admission; this component never predicts results or increments standings. */
 export function RankedLeagueCard({view,you,t,canStart,disabled,resume=false,canAbandon=!resume,unavailable,sharedNote=false,activeLegs=[],onStart,onPlay,onAbandon}:Props){
+  const visualPilot=usePremiumVisualPilot();
   const [confirmOrdinal,setConfirmOrdinal]=useState<number>();
   const active=view.active, last=view.last;
   const confirming=Boolean(active&&confirmOrdinal===active.ordinal);
   const rank=last?.table.find(row=>row.id==='you')?.rank;
   const lastPlayed=last?.playerLegs.length??0;
   const issue=unavailable||(!canStart&&!active?t('Finish the current career activity first.','Сначала завершите текущее занятие карьеры.'):undefined);
-  return <section className="x2-card ranked-league-card" data-testid="ranked-league-card" aria-label={t('World League TEST','Мировая лига TEST')}>
+  return <section className="x2-card ranked-league-card" data-testid="ranked-league-card" data-ranked-journey={visualPilot || undefined} aria-label={t('World League TEST','Мировая лига TEST')}>
     <div className="ranked-league-hero" style={{backgroundImage:`linear-gradient(110deg,rgba(8,19,35,.97),rgba(8,19,35,.55)),url("${visualWorldClubStage(3)}")`}}>
       <div className="ranked-league-badge">{t('PLAYABLE · TEST','ИГРОВАЯ · TEST')}</div>
       <h3>{t('World League','Мировая лига')}</h3>
@@ -80,7 +82,7 @@ export function RankedLeagueCard({view,you,t,canStart,disabled,resume=false,canA
           {[0,1].map(i=><span key={i} data-played={i<active.played||undefined}/>)}
         </div>
       </div>
-      {activeLegs.length>0&&<ul className="ranked-league-legs" aria-label={t('Played sets','Сыгранные сеты')}>
+      {!visualPilot&&activeLegs.length>0&&<ul className="ranked-league-legs" aria-label={t('Played sets','Сыгранные сеты')}>
         {activeLegs.map((leg,i)=><li key={i}><span>{leg.rival}</span><strong>{leg.gamesFor}–{leg.gamesAgainst}</strong>
           <small data-won={leg.won||undefined}>{leg.won?t('Won','Победа'):t('Lost','Поражение')}</small></li>)}
       </ul>}
@@ -94,6 +96,13 @@ export function RankedLeagueCard({view,you,t,canStart,disabled,resume=false,canA
       </div>
       <button className="x2-btn ranked-league-primary" type="button" data-testid="ranked-league-play" disabled={disabled}
         onClick={event=>onPlay(event.detail===0)}>{resume?t('Resume league set','Продолжить сет лиги'):t('Prepare next Live set','Подготовить следующий сет Live')}</button>
+      {visualPilot&&activeLegs.length>0&&<details className="ranked-league-history">
+        <summary>{t('Played sets','Сыгранные сеты')}</summary>
+        <ul className="ranked-league-legs">
+          {activeLegs.map((leg,i)=><li key={i}><span>{leg.rival}</span><strong>{leg.gamesFor}–{leg.gamesAgainst}</strong>
+            <small data-won={leg.won||undefined}>{leg.won?t('Won','Победа'):t('Lost','Поражение')}</small></li>)}
+        </ul>
+      </details>}
       {!confirming?<button className="x2-btn is-quiet ranked-league-secondary" type="button" disabled={disabled||!canAbandon}
         data-testid="ranked-league-abandon" onClick={()=>setConfirmOrdinal(active.ordinal)}>
         {t('Abandon event…','Покинуть событие…')}</button>:<div className="ranked-league-confirm" role="group" aria-label={t('Confirm abandonment','Подтверждение выхода')}>

@@ -153,3 +153,30 @@
 .ranked-tier-journey li div{display:grid;gap:1px;min-width:0}
 .ranked-tier-journey li small{font-size:11px;line-height:1.2;overflow-wrap:anywhere}
 .ranked-tier-stakes{font-size:12px;margin:0;color:var(--x2-gold)}
+
+.ranked-league-card[data-ranked-journey] .ranked-league-body { gap: 8px; }
+.ranked-league-card[data-ranked-journey] .ranked-cup-ledger { display: grid; gap: 8px; }
+.ranked-league-card[data-ranked-journey] .ranked-cup-priority {
+  min-inline-size: 0;
+  border: 1px solid #b88634;
+  border-radius: 12px;
+  background: linear-gradient(155deg, #27415e, #142339);
+  padding: 10px;
+}
+.ranked-league-card[data-ranked-journey] .ranked-cup-priority > .x2-eyebrow { color: #ffdc74; }
+.ranked-league-card[data-ranked-journey] .ranked-cup-priority .ranked-cup-regional-entry {
+  border: 0;
+  margin: 0;
+  padding: 4px 0 0;
+}
+.ranked-league-card[data-ranked-journey] .ranked-cup-priority .ranked-league-primary {
+  min-block-size: 44px;
+  white-space: normal;
+  background: linear-gradient(#ffdf82, #edb34a);
+  color: #241b14;
+  border-color: #ffe9a4;
+}
+.ranked-league-card[data-ranked-journey] .ranked-league-history summary {
+  min-block-size: 44px;
+  align-content: center;
+}

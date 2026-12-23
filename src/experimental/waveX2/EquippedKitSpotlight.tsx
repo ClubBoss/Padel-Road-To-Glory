@@ -1,4 +1,5 @@
-import { archiveModelName } from '../bplus/ArchivePanels';
+import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
+import { archiveIdentityName, archiveModelName, archiveSeriesName, archiveRarityName } from '../bplus/ArchivePanels';
 import { archiveModel, type ArchiveLoadout, type ArchiveSlot } from '../bplus/archive';
 import { buildEquipmentCoverageReport, mapNativeArchiveToEquipmentLoadout, type SlotRenderMode } from '../integratedMatch/contract';
 import { DELTA_AXES } from '../w19/deltaEngine';
@@ -15,6 +16,7 @@ export function EquippedKitSpotlight({ slot, id, mode, ru, t }: {
   ru: boolean;
   t: T;
 }) {
+  const premium = usePremiumVisualPilot();
   const lang = ru ? 'ru' : 'en';
   const item = id ? archiveModel(id) : undefined;
   const bonuses = item ? DELTA_AXES.filter(axis => item.bonus[axis] > 0) : [];
@@ -22,8 +24,12 @@ export function EquippedKitSpotlight({ slot, id, mode, ru, t }: {
     <div className="equipped-kit-art" aria-hidden="true">{id ? <CollectionItemArt id={id} /> : <KitIcon slot={slot} />}</div>
     <div className="equipped-kit-detail">
       <span className="x2-eyebrow">{SLOT[lang][slot]} · {t('equipped', 'надето')}</span>
-      <h3 className="x2-h3 x2-rarity">{id ? archiveModelName(t, id, true) : t('Starter kit', 'Стартовый комплект')}</h3>
-      {id && <CollectionItemIdentity id={id} t={t} />}
+      <h3 className="x2-h3 x2-rarity">{item && premium
+        ? `${archiveSeriesName(t,item.tier)} ${archiveIdentityName(t,item.grade)}`
+        : id ? archiveModelName(t, id, true) : t('Starter kit', 'Стартовый комплект')}</h3>
+      {item && premium
+        ? <span className="pv-worn-tier">{t('Tier','Тир')} {item.tier} · <span className={`x2-r-${item.grade}`}>{archiveRarityName(t,item.grade)}</span></span>
+        : id && <CollectionItemIdentity id={id} t={t} />}
       <p className="x2-small" data-testid="wx-slot-honesty">{mode === 'authored_geometry'
         ? t('Racket shape is shown on court.', 'На корте видна форма ракетки.')
         : mode === 'palette_layer'
@@ -48,6 +54,11 @@ export function KitComparisonStage({slot, worn, alternative, t}: {
   alternative: NonNullable<ArchiveLoadout[ArchiveSlot]>;
   t: T;
 }) {
+  const premium = usePremiumVisualPilot();
+  const modelName = (id: NonNullable<ArchiveLoadout[ArchiveSlot]>) => {
+    const item=archiveModel(id);
+    return premium ? `${archiveSeriesName(t,item.tier)} ${archiveIdentityName(t,item.grade)}` : archiveModelName(t,id);
+  };
   // Compare the exact equipped channels, not the rarity or collection image.
   const renderChannel = (id: ArchiveLoadout[ArchiveSlot]) =>
     buildEquipmentCoverageReport(mapNativeArchiveToEquipmentLoadout({[slot]: id})).find(row => row.channel === slot);
@@ -61,13 +72,13 @@ export function KitComparisonStage({slot, worn, alternative, t}: {
     aria-label={t('Compare item appearances', 'Сравнение внешнего вида предметов')}>
     <figure className="equipped-compare-plate is-worn">
       <span>{t('Worn now', 'Сейчас надето')}</span>
-      <div className="equipped-kit-art" aria-hidden="true"><KitIcon slot={slot} id={worn}/></div>
-      <figcaption>{worn ? archiveModelName(t, worn) : t('Starter kit','Стартовый комплект')}</figcaption>
+      <div className="equipped-kit-art" aria-hidden="true">{premium && worn ? <CollectionItemArt id={worn} compact /> : <KitIcon slot={slot} id={worn}/>}</div>
+      <figcaption>{worn ? modelName(worn) : t('Starter kit','Стартовый комплект')}</figcaption>
     </figure>
     <figure className="equipped-compare-plate is-owned">
       <span>{t('Owned alternative', 'В коллекции')}</span>
-      <div className="equipped-kit-art" aria-hidden="true"><KitIcon slot={slot} id={alternative}/></div>
-      <figcaption>{archiveModelName(t, alternative)}</figcaption>
+      <div className="equipped-kit-art" aria-hidden="true">{premium ? <CollectionItemArt id={alternative} compact /> : <KitIcon slot={slot} id={alternative}/>}</div>
+      <figcaption>{modelName(alternative)}</figcaption>
     </figure>
     {appearance && <small data-testid="wx-compare-new-live-look">{t('New Live set:', 'Следующий Live-сет:')} {appearance}</small>}
   </section>;

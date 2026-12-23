@@ -400,6 +400,7 @@ export function WaveX2Matchday({
     ? arenaPlanRecall(state.last?.match, state.athlete.createdAtMs + ':delta:' + state.matchSeq, rivalName, partner.name)
     : undefined;
   let clubStakes: string | undefined;
+  let compactClubStakes: string | undefined;
   if (clubhouse && playtest && living && intent && live && !draft && !disabled && !pending &&
       !allCleared && !arenaEvent && !selection.elite && !tour && state.world?.functional && state.archive?.mode === 'sport-stable' &&
       deltaRival(state, isTitle, 'club', undefined, false, selection.ordinaryName).name === rivalName) {
@@ -417,7 +418,15 @@ export function WaveX2Matchday({
           'Победа принесёт титул и откроет следующий этап.');
       }
     } else if (!isTitle) {
-      clubStakes = firstWinCaseGoal(state, intent)
+      const firstCase = firstWinCaseGoal(state, intent);
+      compactClubStakes = firstCase
+        ? t('First win: gear case', 'Первая победа: кейс')
+        : !progress.ready
+          ? progress.wins + 1 === progress.needed
+            ? t('Win to unlock title set', 'Победа откроет титульный сет')
+            : t(`Title qualifying wins: ${progress.wins}/${progress.needed}`, `Отбор к титулу: ${progress.wins}/${progress.needed}`)
+          : t('Optional club set', 'Необязательный сет');
+      clubStakes = firstCase
         ? t('Your first win earns a gear case; its contents vary.', 'За первую победу — кейс экипировки; содержимое случайное.')
         : !progress.ready
         ? progress.wins + 1 === progress.needed ? t('A win here unlocks the title set.', 'Победа откроет титульный сет.')
@@ -609,6 +618,7 @@ export function WaveX2Matchday({
   const titleLabel = playtest && allCleared && !(matchProgram && draft) ? t('Arena final', 'Финал арены') : t('Title set', 'Титульный сет');
   const showMatch = !invalid || (matchProgram && Boolean(draft));
   const premiumScene = premiumVisual && clubhouse && matchProgram && showMatch;
+  const premiumTitlePrep = premiumScene && isTitle && !arenaEvent && !draft && !tour && !invalid;
 
   const formatTitle = selectedVeteran ? t('Veteran club Live','Ветеранский сет Live') : !showMatch ? t('No match selected', 'Матч не выбран') : arenaEvent
     ? ARENA_NAMES[lang][arenaEvent]
@@ -776,6 +786,7 @@ export function WaveX2Matchday({
             <span>{premiumScene && arenaEvent ? t('Arena', 'Арена') : displayedVenue ? venueName(displayedVenue.name, ru) : t('Saved match', 'Сохранённый матч')}{!venueProgram && !premiumScene && ` · ${t('Matchday', 'Матч')}`}</span>
           </span>
           <h2 className="x2-title" data-testid="wx-format-title">{formatTitle}</h2>
+          {premiumOrdinary && compactClubStakes && <p className="pv-match-purpose" data-testid="pv-match-purpose">{compactClubStakes}</p>}
           {!premiumOrdinary && !firstLiveGuide && programStakes}
         </div>
         {!premiumOrdinary && firstLiveGuide}
@@ -1114,7 +1125,7 @@ export function WaveX2Matchday({
       </div> : matchupProgram}
 
       {!showMatch && <p role="status" className="x2-small">{t('That match is no longer available. Choose another opponent.', 'Этот матч больше недоступен. Выберите другого соперника.')}</p>}
-      {!premiumOrdinary && opponentPreparation}
+      {!premiumOrdinary && !premiumTitlePrep && opponentPreparation}
 
       <section className="x2-card is-flat matchday-game-plan" style={{ padding: 0, border: 0 }}>
         {!premiumOrdinary && longerPrepCues}
@@ -1142,14 +1153,24 @@ export function WaveX2Matchday({
             </button>
           ))}
         </div>}
+        {premiumOrdinary && <p className="pv-tactic-action" aria-live="polite" data-testid="pv-tactic-action">
+          {displayPlan === 'net_pressure' ? t('Look to move up and take the net.', 'Старайтесь занять позицию у сетки.')
+            : displayPlan === 'patient_defense' ? t('Stay deeper and work the rally.', 'Оставайтесь глубже и держите мяч в игре.')
+            : t('Split time between net and baseline.', 'Чередуйте игру у сетки и задней линии.')}
+        </p>}
         {premiumOrdinary ? <details className="pv-panel pv-disclosure pv-match-prepare" data-testid="pv-match-prepare">
-          <summary>{t('Preparation', 'Подготовка')}<ChevronDown size={16} aria-hidden="true" /></summary>
+          <summary>{t('Preparation', 'Подготовка')}<span className="pv-prep-rivals">{t('Rivals, lineup & kit', 'Соперники, состав и комплект')}</span><ChevronDown size={16} aria-hidden="true" /></summary>
           <div className="pv-match-prepare-body">
             <p className="x2-small">{crownLiveChoice || !liveOnly ? t('Court or Quick result. Choose below without changing your plan.', 'Корт или быстрый результат. Выбор ниже не меняет ваш план.') : t('Court set. You can switch between Auto and Manual on court.', 'Сет на корте. Авто и ручное управление переключаются во время игры.')}</p>
             {programStakes}{firstLiveGuide}{sessionNote}
             {opponentPreparation}{longerPrepCues}
             {partnerReview}{receiveSetup}{paceSetup}
             {preparationDetails}
+          </div>
+        </details> : premiumTitlePrep ? <details className="pv-panel pv-disclosure pv-match-prepare" data-testid="pv-title-prepare">
+          <summary>{t('Opponents & preparation', 'Соперники и подготовка')}<ChevronDown size={16} aria-hidden="true" /></summary>
+          <div className="pv-match-prepare-body">
+            {opponentPreparation}{preparationDetails}
           </div>
         </details> : preparationDetails}
       </section>

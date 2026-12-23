@@ -42,6 +42,7 @@ const identity = { common: ['Rally', 'Ралли'], rare: ['Match', 'Матч'],
 /** Stable series (tier) and identity (grade) names, shared with the private Gear collection. */
 export const archiveSeriesName = (t: Translate, tier: ArchiveTier) => localize(t, series[tier]);
 export const archiveIdentityName = (t: Translate, grade: typeof ARCHIVE_GRADES[number]) => localize(t, identity[grade]);
+export const archiveRarityName = (t: Translate, grade: typeof ARCHIVE_GRADES[number]) => localize(t, grades[grade]);
 export const archiveModelName = (t: Translate, id: ArchiveCase['draws'][number]['id'], stable = false) => {
   const item = archiveModel(id);
   return (stable ? localize(t, series[item.tier]) + ' ' + localize(t, identity[item.grade]) + ' ' + localize(t, slots[item.slot]) : localize(t, slots[item.slot])) + ' · ' + localize(t, grades[item.grade]) + ' · ' + tierLabel(t, item.tier);

@@ -1,0 +1,25 @@
+/* Training and Partner only, local Collection B. */
+[data-premium-athlete] .pv-base-drill {
+  border-color: var(--pv-border,#7399ca);
+  background: linear-gradient(155deg,#16386a,#0c2145);
+}
+[data-premium-athlete] .pv-base-drill .em2-drill-stage { min-block-size: 112px; }
+[data-premium-athlete] .pv-base-drill .club-drill-primary { min-block-size: 46px; white-space: normal; }
+[data-premium-athlete] :is(.pv-drill-options,.pv-advanced-drill,.pv-later-partners) { padding-inline: .55rem; }
+[data-premium-athlete] :is(.pv-drill-options,.pv-advanced-drill,.pv-later-partners) > summary {
+  color: #d3e8ff;
+  font-size: .87rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+[data-premium-athlete] .pv-pair-path .x7-duo { min-width: 0; }
+[data-premium-athlete] .pv-pair-available { color: #d6ebff;font-size: .93rem; }
+[data-premium-athlete] .pv-pair-path .x2-partner { min-width:0; overflow-wrap:anywhere; background:#112f57; }
+[data-premium-athlete] .pv-pair-path .x2-partner > div { min-width:0; }
+[data-premium-athlete] .pv-pair-path :is(.x2-partner,.pv-later-partners) button { min-block-size:44px; white-space:normal; }
+[data-premium-athlete] .pv-pair-tradeoff { margin-block: .28rem; }
+[data-premium-athlete] .pv-pair-tradeoff small { color:#c1daf4; }
+[data-premium-athlete] .pv-pair-tradeoff > div { display:flex; flex-wrap:wrap; gap:.24rem; margin-block-start:.22rem; }
+[data-premium-athlete] .pv-pair-tradeoff span { padding:.17rem .34rem; border-radius:.35rem; background:#0b1f3e; color:#e3efff; font-size:.78rem; }
+[data-premium-athlete] .pv-pair-detail summary { color:#b9d5f1; font-size:.83rem; }
+[data-premium-athlete] .pv-pair-path .pv-later-partners > div { padding-block-end:.42rem; }

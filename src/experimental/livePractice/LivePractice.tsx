@@ -1,3 +1,5 @@
+import { premiumVisualPilotEnabled } from '../premiumVisualPilot/flag';
+import { courtStaminaValues, STAMINA_ACTORS, syncCourtStaminaReadout } from './courtStaminaReadout';
 import { techniqueCourtCueMeta, techniqueCourtFeedbackForEvent } from '../athleteMastery9/techniqueCourtFeedback';
 import '../artDirection/clubhouseArtDirection.css';
 import { ordinaryTechniqueName } from '../talentV03/ordinaryTechniqueCopy';
@@ -460,6 +462,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const presentationCourt=Boolean(courtVenue||rankedCourt?.generated);
   const ordinarySignalClarity = Boolean(courtVenue && clubhouseHud);
   const premiumCriticalStakes=Boolean(renderedVenue && premiumSport4Enabled(params()) && params().getAll('collectionMastery1').length===1 && params().get('collectionMastery1')==='2' && disposable?.unified && disposable.onFinish && !disposable.kind && disposable.loaded.source==='career' && disposable.returnSurface!=='cup');
+  const premiumVisualStamina = Boolean(premiumCriticalStakes && premiumVisualPilotEnabled(2,location.pathname,location.hostname,location.search));
   const [premium4Control] = useState(()=>premium4ControlEnabled(location.pathname,location.hostname,params()));
   const [generatedControlCourt] = useState(()=>generatedPremium4ControlCourt(Boolean(clubhouseHud && continuousPresentation &&
     !disposable?.kind && disposable?.onAttempt && disposable.onFinish && !changeoverPilot && disposable.unified &&
@@ -1418,9 +1421,15 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       const reserveOutput = staminaOutput.current;
       // Pause and court own separate layout slots. Seed a remounted readout
       // even if the frozen canvas has no new frame to paint.
-      if (reserveOutput && (!unchangedFrame || !reserveOutput.textContent) && (staminaMode || careerStamina)) {
-        const values = point.athletes.map(a => `${((a.id === 'alex' ? athleteIdentity?.name : undefined) ?? exhibitionRef.current?.names?.[a.id] ?? copy[locale].names[a.id])} ${Math.round((a.staminaV1 ?? 1) * 100)}%`).join(' · ');
-        if (reserveOutput.textContent !== values) reserveOutput.textContent = values;
+      if (reserveOutput && (!unchangedFrame || !reserveOutput.textContent ||
+        reserveOutput.hasAttribute('data-stamina-grid') && reserveOutput.dataset.staminaReady !== 'true') && (staminaMode || careerStamina)) {
+        const name = (id:ActorId) => (id === 'alex' ? athleteIdentity?.name : undefined) ?? exhibitionRef.current?.names?.[id] ?? copy[locale].names[id];
+        if (reserveOutput.hasAttribute('data-stamina-grid')) {
+          syncCourtStaminaReadout(reserveOutput,courtStaminaValues(point.athletes,name));
+        } else {
+          const values = point.athletes.map(a => `${name(a.id)} ${Math.round((a.staminaV1 ?? 1) * 100)}%`).join(' · ');
+          if (reserveOutput.textContent !== values) reserveOutput.textContent = values;
+        }
       }
       if (unchangedFrame) return;
       lastFrame = key;
@@ -1693,9 +1702,14 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     ? `${exhibition.equipment.racket}:${exhibition.equipment.jersey}:${exhibition.equipment.overgrip}:${exhibition.equipment.wristband}`
     : undefined;
   const careerStaminaReadout = careerStamina && !menuOpen && !finishing && !hud.set?.winner
-    ? <div className="unified-stamina unified-stamina-career">
-        <strong>{translated('Stamina', 'Выносливость')}</strong>{' '}
-        <output aria-live="off" ref={staminaOutput} data-testid="unified-stamina" aria-label={translated('Match stamina by athlete', 'Выносливость по спортсменам')} />
+    ? <div className="unified-stamina unified-stamina-career" data-premium-stamina={premiumVisualStamina || undefined}>
+        <strong className={premiumVisualStamina ? 'sr-only' : undefined}>{translated('Stamina', 'Выносливость')}</strong>{' '}
+        <output aria-live="off" ref={staminaOutput} data-testid="unified-stamina" data-stamina-grid={premiumVisualStamina || undefined} aria-label={translated('Match stamina by athlete', 'Выносливость по спортсменам')}>
+          {premiumVisualStamina && STAMINA_ACTORS.map(id=><span key={id} data-stamina-actor={id} data-team={id==='alex'||id==='mateo'?'near':'far'}>
+            <span className="live-stamina-values"><span data-stamina-name>{playerLabel(id)}</span><span data-stamina-value>—</span></span>
+            <meter min={0} max={100} value={0} aria-label={playerLabel(id)} />
+          </span>)}
+        </output>
       </div>
     : null;
   const suggestedPlan = unifiedAgency && hud.changeover

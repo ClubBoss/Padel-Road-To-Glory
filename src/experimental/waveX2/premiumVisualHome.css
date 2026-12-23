@@ -178,3 +178,43 @@
   position:static; white-space:normal; transform:none;
 }
 .x2[data-premium-visual-pilot] .pv-home-rail > details > summary {padding-inline:10px}
+
+/* Keep the full athlete silhouette and the first row of usable shortcuts in
+   the same compact view as Play; optional copy no longer lives in the ticket. */
+.x2[data-premium-visual-pilot][data-ux-direction="clubhouse"] .pv-home[data-testid="wx-home-screen"] {
+  gap: 7px;
+  padding-block-end: max(18px, env(safe-area-inset-bottom));
+}
+.x2[data-premium-visual-pilot][data-ux-direction="clubhouse"] .pv-home [data-testid="wx-next-ticket"] {
+  margin-block: 0;
+  padding: 8px;
+  gap: 5px;
+}
+.x2[data-premium-visual-pilot][data-ux-direction="clubhouse"] .pv-home .pv-home-rival {
+  min-height: 38px;
+  padding: 4px 8px;
+}
+.x2[data-premium-visual-pilot][data-ux-direction="clubhouse"] .pv-home .pv-home-rival .x2-pair {
+  width:42px; height:28px; flex-basis:42px;
+}
+.x2[data-premium-visual-pilot][data-ux-direction="clubhouse"] .pv-home .pv-home-rail {
+  column-gap: 5px;
+  row-gap: 6px;
+}
+.x2[data-premium-visual-pilot][data-ux-direction="clubhouse"] .pv-home .pv-home-rail > .x2-hotspot {
+  flex-direction:row;
+  align-items:center; justify-content:center;
+  height:auto;
+  min-width:44px;
+  padding:4px 7px;
+}
+.x2[data-premium-visual-pilot] .pv-home-rail .x2-hotspot-label {font-size:.72rem;line-height:1.12}
+@media (max-height: 700px) {
+  .x2[data-premium-visual-pilot][data-ux-direction="clubhouse"] .pv-home .premium-home-stage {
+    flex-basis: clamp(174px, 30svh, 216px);
+    min-height: clamp(174px, 30svh, 216px);
+  }
+  .x2[data-premium-visual-pilot][data-ux-direction="clubhouse"] .pv-home .x2-room-plate-wrap {
+    width: min(117cqw, 154cqh, 478px);
+  }
+}

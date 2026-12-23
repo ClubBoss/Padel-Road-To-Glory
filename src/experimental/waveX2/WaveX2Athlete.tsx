@@ -1,5 +1,6 @@
 import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
 import './premiumWardrobe.css';
+import './premiumAthleteJourney.css';
 import type { WornTiers } from '../integratedMatch/wornEquipment';
 import { PartnerCourtComparison, type PartnerComparisonContext } from './PartnerCourtComparison';
 import { unifiedAlphaVisualWorldEnabled, visualWorldChestArt, type VisualWorldGrade } from '../visualWorld/visualWorldAssets';
@@ -380,6 +381,9 @@ export function WaveX2Athlete({
   const canFocus = Boolean(archive && archivePurchaseAllowed(state, tier, focusReq, archive.revision));
   const perm = state.athlete.axes;
   const eff = effectiveAxes(state);
+  // Idle post-cap alternatives must not displace a real ordinary rank-up.
+  const elementFirst = !premiumWardrobe || elementActive ||
+    (axis !== 'endurance' && perm[axis] >= DEVELOPMENT_CAP);
   const loadout = mapNativeArchiveToEquipmentLoadout(equipped);
   const wearableKey=JSON.stringify(equipped);
   const [shownWearable,setShownWearable]=useState<{key:string;tiers:WornTiers}>();
@@ -1085,7 +1089,7 @@ export function WaveX2Athlete({
             </div>
           )}
 
-          {training && elementTraining}
+          {training && elementFirst && elementTraining}
           {axis === 'endurance' && earthTraining}
           {training && earthActive && !elementActive && axis !== 'endurance' && <div className="x2-row">
             <p className="x2-small" role="status">{t('Endurance training is already active.', 'Уже идёт тренировка выносливости.')}</p>
@@ -1155,8 +1159,68 @@ export function WaveX2Athlete({
                   {playtest ? t('Upgrade', 'Улучшить') : t('Home gear', 'Инвентарь')} {formatCashCents(HOME_EQUIPMENT_COST)}
                 </button>
               );
+              const rankRoutePlan = routes && <p className="x2-small" data-testid="wx-training-rank-plan">
+                      <strong>{t(`Next base rank ${routes.nextBaseRank} · training time`, `Базовый ранг ${routes.nextBaseRank} · время занятий`)}</strong><br />
+                      {t('At Home:', 'Дома:')} {describeRoute(routes.home)}
+                      {routes.oneVisit && <span data-testid="wx-training-rank-plan-coach"><br />
+                        {t('Use 1 free visit:', 'Один бесплатный визит:')} {describeRoute(routes.oneVisit)}
+                      </span>}
+                    </p>;
+              const otherDrillChoices = <>
+                {trainer && trainerBudget?.inc.version === 2 && !busy ? <AthleteTrainerBudget
+                  axis={a} state={state} controls={trainerBudget} disabled={disabled} ru={ru} t={t} />
+                : trainer ? !capped && <div className="x2-small" data-testid={`wx-drill-gear-yield-${a}`}>
+                  {shortBonus || focusBonus
+                    ? t(`Trainer bonus included · Short +${shortBonus} · Focus +${focusBonus}`, `Бонус тренажёра учтён · Короткое +${shortBonus} · Фокус +${focusBonus}`)
+                    : t('Upgrade the trainer at Home for more effort per session.', 'Улучшите тренажёр дома, чтобы получать больше усилий за занятие.')}
+                </div> : <div className="x2-drill-gear" data-testid={`wx-drill-gear-${a}`}>
+                  <Dumbbell size={24} aria-hidden="true" />
+                  <div>
+                    <strong>{earthTraining ? t('Training equipment','Тренажёр') : t('Home gear','Инвентарь')} · {AXIS[lang][a]}</strong>
+                    <div className="x2-small" data-testid={`wx-drill-gear-yield-${a}`}>{convergence
+                      ? gear ? t(`Now +${currentEffort} effort per short session`, `Теперь +${currentEffort} усилий за короткое занятие`)
+                        : t(`Short session · ${currentEffort} → ${improvedEffort} effort`, `Короткое занятие · ${currentEffort} → ${improvedEffort} усилий`)
+                      : t('60s · 12 → 18 effort', '60 с · 12 → 18 усилий')}</div>
+                  </div>
+                  {gear ? <span role="status" className="x2-chip is-good"><Check size={14} aria-hidden="true" />{t('Owned', 'Куплено')}</span> : gearButton}
+                </div>}
+                <div className="x6-options club-drill-alternatives" role="group" aria-label={t('Other training options', 'Другие варианты тренировки')}>
+                  <button type="button" className="x2-btn" data-testid={`wx-train-ext-${a}`} aria-describedby={focusImpact ? `wx-focus-impact-${a}` : undefined} disabled={disabled || busy} onClick={() => onTrainAxis(a, true)}>
+                    {(state.world?.functional ? FOCUSED_HOME_MS : EXTENDED_HOME_MS) / 60000} {t('min focus', 'мин фокус')} · +{focusEffort}{convergence && t(' effort', ' усилий')}
+                  </button>
+                  <button type="button" className="x2-btn" data-testid={`wx-coach-${a}`} aria-describedby={coachImpact ? `wx-coach-impact-${a}` : undefined} disabled={disabled || !canCoach} onClick={() => pausedCoach ? onCoachPausedHome?.(a) : onStartCoach(a)}>
+                    {coachQuote
+                      ? t(`Coach ${COACH_MS / 1000}s · +${coachQuote.effort} effort`, `Тренер ${COACH_MS / 1000} с · +${coachQuote.effort} усилий`)
+                      : <>{t('Coach', 'Тренер')} {state.development?.appointments ?? 0}/{COACH_CAP}</>}
+                    {pausedCoach && <small>{t('1 free visit · Home drill stays paused', '1 бесплатный визит · домашняя тренировка останется на паузе')}</small>}
+                  </button>
+                </div>
+                {(focusImpact || coachImpact) && <p className="x2-small">
+                  {focusImpact && <span id={`wx-focus-impact-${a}`} data-testid={`wx-focus-impact-${a}`}>{t('Focus: ', 'Фокус: ')}{focusImpact}</span>}
+                  {focusImpact && coachImpact && <br/>}
+                  {coachImpact && <span id={`wx-coach-impact-${a}`} data-testid={`wx-coach-impact-${a}`}>{t('Coach: ', 'Тренер: ')}{coachImpact}</span>}
+                </p>}
+                {!convergence && <div className="x6-options">
+                  <strong>{t('Available', 'Доступно')} · {state.xp} XP</strong>
+                  <button type="button" className="x2-btn is-quiet" data-testid={`wx-improve-${a}`}
+                    disabled={disabled || capped || state.xp < cost || Boolean(state.draft)} onClick={() => onImproveAxis(a)}>
+                    {t('Raise', 'Поднять')} +1 · {cost} XP
+                  </button>
+                </div>}
+                {!capped && <p className="x2-small x2-train-note" data-testid="wx-train-explain">
+                  {convergence ? t('Training raises this attribute when the effort bar is full.', 'Когда шкала усилий заполнится, характеристика вырастет.') : t(`Same permanent +1 two ways: Raise spends ${cost} XP now, or free effort fills ${effort}/${goal}.`,
+                    `Один и тот же постоянный +1: «Поднять» тратит ${cost} XP сразу, бесплатные усилия копят ${effort}/${goal}.`)}
+                  {' '}
+                  {convergence
+                    ? t(`Free coach visits: ${state.development?.appointments ?? 0}/${COACH_CAP}, shared across skills; one returns each hour.`,
+                        `Бесплатные визиты: ${state.development?.appointments ?? 0}/${COACH_CAP} на все навыки; один возвращается за час.`)
+                    : t(`Coach is free: ${COACH_MS / 1000}s, +24 effort, ${COACH_CAP} visits shared by all skills, one back each hour.`,
+                        `Тренер бесплатный: ${COACH_MS / 1000} с, +24 усилия, ${COACH_CAP} визита на все навыки, один восстанавливается за час.`)}
+                </p>}
+              </>;
+
               return (
-                <div key={a} className={training ? "x2-axis-card club-selected-drill" : "x2-axis-card"}>
+                <div key={a} className={training ? `x2-axis-card club-selected-drill${premiumWardrobe ? ' pv-base-drill' : ''}` : "x2-axis-card"}>
                   {training ? <>
                     <div className={premiumAthlete ? "x6-stage em2-drill-stage" : "x6-stage"} data-athlete-kit-color={athleteKitColor} data-club-stage={clubhouse && unifiedAlphaVisualWorldEnabled() ? Math.min(3, state.cleared) : undefined}>
                       <WaveX3AthleteHero equipped={equipped} pose="showcase" className="" testId="wx-drill-athlete" />
@@ -1173,9 +1237,9 @@ export function WaveX2Athlete({
                             background:'repeating-linear-gradient(135deg, #e7bc81 0 2px, #624f38 2px 4px)',
                           }} />}
                         </div>
-                        {convergence && developmentRank > 0 && <small className="x2-small" data-testid="wx-drill-development-contribution">{t(
-                          `${perm[a]} base rank + ${developmentRank} development rank. Gear is separate.`,
-                          `${perm[a]} базовый ранг + ${developmentRank} ранг развития. Экипировка отдельно.`,
+                        {convergence && (premiumWardrobe || developmentRank > 0) && <small className="x2-small" data-testid="wx-drill-development-contribution">{t(
+                          premiumWardrobe ? `Base ${perm[a]} · Development +${developmentRank} · Gear separate` : `${perm[a]} base rank + ${developmentRank} development rank. Gear is separate.`,
+                          premiumWardrobe ? `База ${perm[a]} · Развитие +${developmentRank} · Экипировка отдельно` : `${perm[a]} базовый ранг + ${developmentRank} ранг развития. Экипировка отдельно.`,
                         )}</small>}
                       </div>
                     </div>
@@ -1187,74 +1251,16 @@ export function WaveX2Athlete({
                       </span>}
                       {!preview && program?.axis===a && <> · {t('On completion', 'По завершении')} +{completion}</>}
                     </p>}
-                    {!premiumWardrobe && routes && <p className="x2-small" data-testid="wx-training-rank-plan">
-                      <strong>{t(`Next base rank ${routes.nextBaseRank} · training time`, `Базовый ранг ${routes.nextBaseRank} · время занятий`)}</strong><br />
-                      {t('At Home:', 'Дома:')} {describeRoute(routes.home)}
-                      {routes.oneVisit && <span data-testid="wx-training-rank-plan-coach"><br />
-                        {t('Use 1 free visit:', 'Один бесплатный визит:')} {describeRoute(routes.oneVisit)}
-                      </span>}
-                    </p>}
+                    {!premiumWardrobe && rankRoutePlan}
                     <button type="button" className="x2-cta club-drill-primary" style={convergence ? {minHeight:44}:undefined} data-testid={`wx-train-${a}`} disabled={disabled || busy} onClick={() => onTrainAxis(a, false)}>
                       <Play size={16} aria-hidden="true" />
                       {t('Train', 'Тренировка')} {HOME_MS / 1000}{t('s', ' с')} · {t('Free', 'Бесплатно')} +{homeCredit(state, a, false, curve)} {t('effort', 'усилий')}
                     </button>
-                    {premiumWardrobe && routes && <details className="pv-panel pv-disclosure"><summary>{t('Training options', 'Варианты занятий')}</summary>{routes && <p className="x2-small" data-testid="wx-training-rank-plan">
-                      <strong>{t(`Next base rank ${routes.nextBaseRank} · training time`, `Базовый ранг ${routes.nextBaseRank} · время занятий`)}</strong><br />
-                      {t('At Home:', 'Дома:')} {describeRoute(routes.home)}
-                      {routes.oneVisit && <span data-testid="wx-training-rank-plan-coach"><br />
-                        {t('Use 1 free visit:', 'Один бесплатный визит:')} {describeRoute(routes.oneVisit)}
-                      </span>}
-                    </p>}</details>}
-                    {trainer && trainerBudget?.inc.version === 2 && !busy ? <AthleteTrainerBudget
-                      axis={a} state={state} controls={trainerBudget} disabled={disabled} ru={ru} t={t} />
-                    : trainer ? !capped && <div className="x2-small" data-testid={`wx-drill-gear-yield-${a}`}>
-                      {shortBonus || focusBonus
-                        ? t(`Trainer bonus included · Short +${shortBonus} · Focus +${focusBonus}`, `Бонус тренажёра учтён · Короткое +${shortBonus} · Фокус +${focusBonus}`)
-                        : t('Upgrade the trainer at Home for more effort per session.', 'Улучшите тренажёр дома, чтобы получать больше усилий за занятие.')}
-                    </div> : <div className="x2-drill-gear" data-testid={`wx-drill-gear-${a}`}>
-                      <Dumbbell size={24} aria-hidden="true" />
-                      <div>
-                        <strong>{earthTraining ? t('Training equipment','Тренажёр') : t('Home gear','Инвентарь')} · {AXIS[lang][a]}</strong>
-                        <div className="x2-small" data-testid={`wx-drill-gear-yield-${a}`}>{convergence
-                          ? gear ? t(`Now +${currentEffort} effort per short session`, `Теперь +${currentEffort} усилий за короткое занятие`)
-                            : t(`Short session · ${currentEffort} → ${improvedEffort} effort`, `Короткое занятие · ${currentEffort} → ${improvedEffort} усилий`)
-                          : t('60s · 12 → 18 effort', '60 с · 12 → 18 усилий')}</div>
-                      </div>
-                      {gear ? <span role="status" className="x2-chip is-good"><Check size={14} aria-hidden="true" />{t('Owned', 'Куплено')}</span> : gearButton}
-                    </div>}
-                    <div className="x6-options club-drill-alternatives" role="group" aria-label={t('Other training options', 'Другие варианты тренировки')}>
-                      <button type="button" className="x2-btn" data-testid={`wx-train-ext-${a}`} aria-describedby={focusImpact ? `wx-focus-impact-${a}` : undefined} disabled={disabled || busy} onClick={() => onTrainAxis(a, true)}>
-                        {(state.world?.functional ? FOCUSED_HOME_MS : EXTENDED_HOME_MS) / 60000} {t('min focus', 'мин фокус')} · +{focusEffort}{convergence && t(' effort', ' усилий')}
-                      </button>
-                      <button type="button" className="x2-btn" data-testid={`wx-coach-${a}`} aria-describedby={coachImpact ? `wx-coach-impact-${a}` : undefined} disabled={disabled || !canCoach} onClick={() => pausedCoach ? onCoachPausedHome?.(a) : onStartCoach(a)}>
-                        {coachQuote
-                          ? t(`Coach ${COACH_MS / 1000}s · +${coachQuote.effort} effort`, `Тренер ${COACH_MS / 1000} с · +${coachQuote.effort} усилий`)
-                          : <>{t('Coach', 'Тренер')} {state.development?.appointments ?? 0}/{COACH_CAP}</>}
-                        {pausedCoach && <small>{t('1 free visit · Home drill stays paused', '1 бесплатный визит · домашняя тренировка останется на паузе')}</small>}
-                      </button>
-                    </div>
-                    {(focusImpact || coachImpact) && <p className="x2-small">
-                      {focusImpact && <span id={`wx-focus-impact-${a}`} data-testid={`wx-focus-impact-${a}`}>{t('Focus: ', 'Фокус: ')}{focusImpact}</span>}
-                      {focusImpact && coachImpact && <br/>}
-                      {coachImpact && <span id={`wx-coach-impact-${a}`} data-testid={`wx-coach-impact-${a}`}>{t('Coach: ', 'Тренер: ')}{coachImpact}</span>}
-                    </p>}
-                    {!convergence && <div className="x6-options">
-                      <strong>{t('Available', 'Доступно')} · {state.xp} XP</strong>
-                      <button type="button" className="x2-btn is-quiet" data-testid={`wx-improve-${a}`}
-                        disabled={disabled || capped || state.xp < cost || Boolean(state.draft)} onClick={() => onImproveAxis(a)}>
-                        {t('Raise', 'Поднять')} +1 · {cost} XP
-                      </button>
-                    </div>}
-                    {!capped && <p className="x2-small x2-train-note" data-testid="wx-train-explain">
-                      {convergence ? t('Training raises this attribute when the effort bar is full.', 'Когда шкала усилий заполнится, характеристика вырастет.') : t(`Same permanent +1 two ways: Raise spends ${cost} XP now, or free effort fills ${effort}/${goal}.`,
-                        `Один и тот же постоянный +1: «Поднять» тратит ${cost} XP сразу, бесплатные усилия копят ${effort}/${goal}.`)}
-                      {' '}
-                      {convergence
-                        ? t(`Free coach visits: ${state.development?.appointments ?? 0}/${COACH_CAP}, shared across skills; one returns each hour.`,
-                            `Бесплатные визиты: ${state.development?.appointments ?? 0}/${COACH_CAP} на все навыки; один возвращается за час.`)
-                        : t(`Coach is free: ${COACH_MS / 1000}s, +24 effort, ${COACH_CAP} visits shared by all skills, one back each hour.`,
-                            `Тренер бесплатный: ${COACH_MS / 1000} с, +24 усилия, ${COACH_CAP} визита на все навыки, один восстанавливается за час.`)}
-                    </p>}
+                    {premiumWardrobe ? <details className="pv-panel pv-disclosure pv-drill-options" data-testid="pv-training-options">
+                      <summary>{t('Focus, coach & time to rank', 'Фокус, тренер и время до ранга')}</summary>
+                      {rankRoutePlan}
+                      {otherDrillChoices}
+                    </details> : otherDrillChoices}
                   </> : <>
                     <div>
                       <strong>{AXIS[lang][a]} <span className="x2-num">{perm[a].toFixed(1)}</span></strong>
@@ -1291,6 +1297,10 @@ export function WaveX2Athlete({
               );
             })}
           </div>
+          {training && !elementFirst && elementTraining && <details className="pv-panel pv-disclosure pv-advanced-drill" data-testid="pv-idle-element-training">
+            <summary>{t('Post-cap element training', 'Тренировка стихий после лимита')}</summary>
+            {elementTraining}
+          </details>}
           {premiumAthlete && clubhouse && progressionPanel}
         </section>
       )}
@@ -1326,10 +1336,10 @@ export function WaveX2Athlete({
             </p>}
             {!state.cleared && <p className="x2-small">{t('Partner changes open after your first club title.', 'Смена напарника откроется после первого клубного титула.')}</p>}
 </>}
-            <div className="x2-list">
-              {Object.values(PARTNERS_CATALOG)
-                .sort((a, b) => playtest ? partnerDisplayRank(b.id) - partnerDisplayRank(a.id) : 0)
-                .map(p => {
+            {(() => {
+              const partners = Object.values(PARTNERS_CATALOG)
+                .sort((a, b) => playtest ? partnerDisplayRank(b.id) - partnerDisplayRank(a.id) : 0);
+              const renderPartner = (p: (typeof partners)[number]) => {
                   const selected = state.athlete.selectedPartnerId === p.id;
                   const storyLink = onOpenChapter && <StoryLink state={state} ru={ru} chapter={partnerChapter(state, p.id)}
                     onOpen={onOpenChapter} testId={`living5-story-partner-${p.id}`} />;
@@ -1348,6 +1358,13 @@ export function WaveX2Athlete({
                   const locked = disabled || !state.cleared || Boolean(state.draft);
                   const matchupFit = clubhouse && nextRivalName && (selected || state.cleared > 0)
                     ? partnerMatchupFit(p.name, axes, nextRivalName, t) : undefined;
+                  const comparisonAvailable = partnerNow && !selected && state.cleared > 0 &&
+                    careerPartnerEligible(state, p.id) && (!clubhouse || !locked);
+                  const compactComparison = premiumWardrobe && comparisonAvailable && partnerNow && currentPartner;
+                  const otherVitals = <p className="x2-small x2-num">
+                    {t('Chemistry', 'Сыгранность')} {chem} · {truthUi && t('Current: ', 'Сейчас: ')}{AXIS_SHORT[lang].power} {axes.power} · {AXIS_SHORT[lang].agility} {axes.agility} · {AXIS_SHORT[lang].control} {axes.control}
+                  </p>;
+                  const matchupNote = matchupFit && <p className="x2-small" data-testid={`wx-partner-matchup-fit-${p.id}`}>{matchupFit}</p>;
                   if (playtest && selected) return (
                     <div key={p.id} className="x7-duo" data-testid={`wx-partner-${p.id}`}>
                       <div className="x3-duo-stack" aria-hidden="true">
@@ -1388,12 +1405,21 @@ export function WaveX2Athlete({
                       <div>
                         <strong>{featuredTrial === p.id ? `${displayName ?? state.athlete.athleteName} & ${p.name}` : p.name}</strong>
                         {playtest && !state.cleared && <span className="x2-small"> · {t('Locked', 'Закрыто')}</span>}
-                        <p className="x2-small x2-num">
-                          {t('Chemistry', 'Сыгранность')} {chem} · {truthUi && t('Current: ', 'Сейчас: ')}{AXIS_SHORT[lang].power} {axes.power} · {AXIS_SHORT[lang].agility} {axes.agility} · {AXIS_SHORT[lang].control} {axes.control}
-                        </p>
-                        {matchupFit && <p className="x2-small" data-testid={`wx-partner-matchup-fit-${p.id}`}>{matchupFit}</p>}
-                        {storyLink}
-                        {partnerNow && !selected && state.cleared > 0 && careerPartnerEligible(state, p.id) && (!clubhouse || !locked) && (
+                        {compactComparison && partnerNow && currentPartner ? <>
+                          <div className="pv-pair-tradeoff" data-testid={`inc2-compare-${p.id}`}>
+                            <small>{played ? t('Switch vs','Замена вместо') : t('Trial vs','Проба вместо')} {currentPartner.name}</small>
+                            <div>{DELTA_AXES.map(key => <span key={key} data-testid={`pv-partner-tradeoff-${key}`}>
+                              {AXIS_SHORT[lang][key]} {signedGear(axes[key] - partnerNow.effectiveAxes[key])}
+                            </span>)}
+                              <span>{t('Chemistry','Сыгранность')} {signedGear(chem - partnerNow.chemistry)}</span>
+                            </div>
+                          </div>
+                          <details className="pv-disclosure pv-pair-detail">
+                            <summary>{t('Player details','Подробнее о напарнике')}</summary>
+                            {otherVitals}{matchupNote}{storyLink}
+                          </details>
+                        </> : <>{otherVitals}{matchupNote}{storyLink}</>}
+                        {!compactComparison && comparisonAvailable && partnerNow && (
                           <p className="x2-small x2-num" data-testid={`inc2-compare-${p.id}`}>{clubhouse && currentPartner
                             ? (played ? t('Switch vs', 'Замена вместо') : t('Trial vs', 'Проба вместо')) + ' ' + currentPartner.name
                             : t(...choiceCopy.versus)} · {DELTA_AXES.map(key => {
@@ -1408,7 +1434,9 @@ export function WaveX2Athlete({
                           <p className="x2-small" data-testid={trial ? 'wx-queued-trial' : undefined}>
                             {trial
                               ? t('Queued for your next regular set. Title sets keep your usual partner.', 'Запланирован на следующий обычный сет. В титульном сете — ваш постоянный напарник.')
-                              : t('Play a regular trial set before choosing this partner.', 'Сыграйте обычный пробный сет, прежде чем выбрать напарника.')}
+                              : premiumWardrobe
+                                ? t('One regular trial before pairing.', 'Один обычный пробный сет перед выбором.')
+                                : t('Play a regular trial set before choosing this partner.', 'Сыграйте обычный пробный сет, прежде чем выбрать напарника.')}
                           </p>
                         )}
                         {trial && onOpenTrial && !locked && careerPartnerEligible(state, p.id) && <button type="button" className="x2-btn is-small is-quiet"
@@ -1431,10 +1459,26 @@ export function WaveX2Athlete({
                       )}
                     </div>
                   );
-                })}
-            </div>
+              };
+              if (!premiumWardrobe || !pairing) return <div className="x2-list">{partners.map(renderPartner)}</div>;
+              const active = partners.filter(p => p.id === state.athlete.selectedPartnerId);
+              const alternatives = partners.filter(p => p.id !== state.athlete.selectedPartnerId);
+              const available = state.cleared > 0 ? alternatives.filter(p => careerPartnerEligible(state,p.id)) : [];
+              const future = alternatives.filter(p => !available.includes(p));
+              return <div className="x2-list pv-pair-path">
+                {active.map(renderPartner)}
+                {available.length > 0 && <strong className="pv-pair-available">{t('Available partners','Доступные напарники')}</strong>}
+                {available.map(renderPartner)}
+                {future.length > 0 && <details className="pv-panel pv-disclosure pv-later-partners" data-testid="pv-later-partners">
+                  <summary>{state.cleared === 0
+                    ? t('Partners unlock after your first club title','Напарники откроются после первого клубного титула')
+                    : t('Later partners','Будущие напарники')}</summary>
+                  <div className="x2-list">{future.map(renderPartner)}</div>
+                </details>}
+              </div>;
+            })()}
             {premiumAthlete && <>
-              {!state.cleared && <p className="x2-small">{t('New partners after your first club title.', 'Новые напарники после первого клубного титула.')}</p>}
+              {!premiumWardrobe && !state.cleared && <p className="x2-small">{t('New partners after your first club title.', 'Новые напарники после первого клубного титула.')}</p>}
               {state.cleared > 0 && <details className="em2-partner-side">
                 <summary>{t('Side · Quick Result', 'Сторона · Быстрый результат')}</summary>
             <div className="x2-split">

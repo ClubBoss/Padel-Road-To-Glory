@@ -112,3 +112,20 @@ it('shows the local B chest as already credited only for the matching saved rece
     expect(render(1,purchased)).not.toContain('data-premium-chest-pilot');
   }
 });
+
+it('lets a single saved case item tell its outcome without duplicating its badge or payout', () => {
+  const archive:ArchiveProgress={...freshArchive('sport-stable'),cases:[purchased],owned:[id]};
+  const url=localCareerUrl({profile:'full',unifiedAlpha:true});
+  vi.stubGlobal('window',{location:new URL(url.href + '&visualPilot1=1'),matchMedia:()=>({matches:false})});
+  const html=renderToStaticMarkup(<CollectionMasteryProvider value={{variant:2,record:earnedRecord('test',undefined)}}>
+    <ChestRevealStage receipt={purchased} archive={archive} title="Sport case" ru={false} t={t} compact>
+      <ReceiptDraws receipt={purchased} archive={archive} equipped={{}} ru={false} t={t} compact />
+    </ChestRevealStage>
+  </CollectionMasteryProvider>);
+  expect(html).toContain('data-prize-spotlight="true"');
+  expect(html).toContain('data-premium-chest-pilot="true"');
+  expect(html).not.toContain('rx-outcome-tag');
+  expect(html).toContain('New gear');
+  expect(html).toContain('Case price: 12 PP');
+  expect(html.match(/Guaranteed chest Cash/g)).toHaveLength(1);
+});

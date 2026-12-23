@@ -1,6 +1,8 @@
-import {expect,it} from 'vitest';
+import {expect,it,vi} from 'vitest';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {RankedCupCard,type RankedCupView,type RankedCupAccess} from './RankedCupCard';
+const visualPilot=vi.hoisted(()=>({on:false}));
+vi.mock('../premiumVisualPilot/flag',()=>({usePremiumVisualPilot:()=>visualPilot.on}));
 const noop=()=>{},t=(en:string)=>en,ru=(_:string,translated:string)=>translated;
 const bruno={id:'bruno',name:'Bruno & Alba',club:3,role:'ordinary' as const},santi={id:'santi',name:'Santi & Clara',club:3,role:'ordinary' as const},veteran={id:'veteran',name:'Mia & Leo',club:0,role:'veteran' as const};
 const roster=[bruno,santi,veteran],totals={events:0,championships:0,finals:0,actualWins:0,actualLosses:0};
@@ -141,4 +143,39 @@ it('keeps earned qualification and removes repetitive prize caveats under a shar
  const html=renderToStaticMarkup(<RankedCupCard {...props} view={base} sharedNote/>);
  expect(html).not.toContain('ranked-league-note');expect(html).not.toContain('No automatic title or new prize.');
  expect(html).toContain('League event 2 earned your entry.');expect(html).toContain('Earn your place through results on court.');
+});
+
+it('prioritizes the highest actually enterable Cup without hiding earned placement or changing other access',()=>{
+ visualPilot.on=true;
+ try{
+  const last: RankedCupView={...base,last:{ordinal:4,tier:'regional',roster,playerLegs:[semiWon,finalLost],npcSemi:semi,winnerId:veteran.id,placement:'runner-up'}};
+  for(const lang of [t,ru]){
+   const html=renderToStaticMarkup(<RankedCupCard {...props} view={last} t={lang}
+     regionalAccess={access} canStartRegional onStartRegional={noop}
+     nationalAccess={{ready:false,reason:'regional-champion-required'}} onStartNational={noop}
+     worldAccess={access} canStartWorld={false} onStartWorld={noop}/>);
+   const focus=html.indexOf('ranked-cup-priority'), other=html.indexOf('ranked-cup-start');
+   expect(focus).toBeGreaterThan(0);
+   expect(html.indexOf('ranked-regional-start')).toBeLessThan(other);
+   expect(html).toMatch(/data-testid="ranked-national-start" disabled=""/);
+   expect(html).toMatch(/data-testid="ranked-world-start" disabled=""/);
+   expect(html).toContain('ranked-cup-last-result');
+   expect(html).toContain('ranked-cup-result-bracket');
+   expect(html).not.toContain('ranked-earned-cup-recognition');
+  }
+ }finally{visualPilot.on=false}
+});
+
+it('keeps the real reserved final as the only primary action under the pilot',()=>{
+ visualPilot.on=true;
+ try{
+  const active:RankedCupView={...base,active:{ordinal:4,tier:'regional',roster,playerLegs:[semiWon],
+    next:{rivalId:veteran.id,rivalName:veteran.name},npcSemi:semi}};
+  const html=renderToStaticMarkup(<RankedCupCard {...props} view={active} resume regionalAccess={access} canStartRegional onStartRegional={noop}/>);
+  expect(html).toContain('Resume cup set');
+  expect(html).not.toContain('ranked-cup-priority');
+  expect(html).not.toContain('ranked-regional-start');
+  expect(html).toMatch(/data-testid="ranked-cup-abandon" disabled=""/);
+  expect(html).toContain('ranked-cup-real-leg');
+ }finally{visualPilot.on=false}
 });

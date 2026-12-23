@@ -83,6 +83,9 @@ function ReceiptStage({ receipt, archive, title, fresh, t, compact, externalSkip
     return outcome ? [{ draw, outcome }] : [];
   });
   const visualPrize = unifiedAlphaVisualWorldEnabled() && receipt.draws.length === 1;
+  // When the true item row is already the hero, do not spend the same first
+  // screen on a second series/outcome banner. Preserve multi-draw summaries.
+  const itemTellsOutcome = compactPrize && visualPrize && Boolean(children);
   const hasPromotion = movements.some(({ outcome }) => outcome.kind === 'promoted');
   const hasNewItem = receipt.draws.some(draw => !draw.duplicate);
   const phase = motion && !finished ? 'anticipation' : 'revealed';
@@ -159,7 +162,7 @@ function ReceiptStage({ receipt, archive, title, fresh, t, compact, externalSkip
             <span>{title}</span>
           </h4>
           {compactPrize && <p className="rx-chest-credited">{t('Already credited', 'Уже начислено')}</p>}
-          <div className="rx-chest-meta">
+          {!itemTellsOutcome && <div className="rx-chest-meta">
             <span className={`rx-rarity-chip is-${grade}`}>
               {archiveSeriesName(t, receipt.tier)} · {archiveIdentityName(t, grade)}
             </span>
@@ -170,7 +173,7 @@ function ReceiptStage({ receipt, archive, title, fresh, t, compact, externalSkip
             ) : (
               <span className="rx-outcome-tag is-progress">{t('Duplicate', 'Дубликат')}</span>
             )}
-          </div>
+          </div>}
         </div>
 
         {!externalSkip && motion && phase === 'anticipation' && (

@@ -1,4 +1,5 @@
-import { expect,it } from 'vitest';
+import { CollectionMasteryProvider, earnedRecord } from '../collectionMastery/context';
+import { expect,it,vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { archiveModel, type ArchiveCase } from '../bplus/archive';
 import { masteryChest } from '../bplus/equipmentMastery';
@@ -39,4 +40,19 @@ it('accepts the actual committed past-series purchase receipt only after the exi
  if(path.missing) expect(next.archive!.owned.includes(path.missing)).toBe(false);
  expect(path.items.every(id=>archiveModel(id).tier===1)).toBe(true);
  expect(receiptCollectionPath(state,receipt)).toBeUndefined();
+});
+
+it('keeps exact collection links with a compact, localized progress strip in the visual pilot',()=>{
+ vi.stubGlobal('window',{location:{pathname:'/playtest',hostname:'127.0.0.1',search:'?visualPilot1=1'}});
+ try {
+   for(const ru of [false,true]){
+     const html=renderToStaticMarkup(<CollectionMasteryProvider value={{variant:2,record:earnedRecord('fixture',undefined)}}>
+       <ReceiptCollectionPath state={state} receipt={chest} t={(en,loc)=>ru?loc:en} inspect={()=>{}}/>
+     </CollectionMasteryProvider>);
+     expect(html).toContain('value="3" max="4"');
+     expect(html).toContain(ru?'Не хватает:':'Missing:');
+     expect(html).toContain('data-model="1:wristband:common"');
+     expect(html).toContain('data-model="1:shoes:common"');
+   }
+ } finally { vi.unstubAllGlobals(); }
 });

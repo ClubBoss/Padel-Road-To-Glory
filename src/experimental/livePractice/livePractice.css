@@ -1775,3 +1775,24 @@
 .live-practice[data-ux-direction="clubhouse"] .live-critical-stake[data-side="far"] {border-color:#d88a77;color:#ffd5c7;}
 .live-practice[data-ux-direction="clubhouse"] .live-critical-beat {font-size:.72rem;font-weight:750;color:#a9e5c4;}
 .live-practice[data-ux-direction="clubhouse"] .live-critical-beat[data-side="far"] {color:#ffd5c7;}
+
+/* Separate actual player reserves, not a combined team estimate.  The live
+   simulation paints the existing output at the same cadence; no new HUD tick. */
+.live-practice[data-ux-direction="clubhouse"] .unified-stamina.unified-stamina-career[data-premium-stamina] {
+  width: calc(100% - 16px); max-width: 390px; padding: 4px 6px; border-radius: 9px;
+}
+.live-practice .unified-stamina-career output[data-stamina-grid] {
+  display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 5px;
+}
+.live-practice [data-stamina-actor] { min-width: 0; color: #e4f4f7; text-align: start; }
+.live-practice [data-stamina-actor][data-team="far"] { color: #ffe6cf; }
+.live-practice [data-stamina-actor]:nth-child(3) { border-inline-start: 1px solid #866b50; padding-inline-start: 4px; }
+.live-practice .live-stamina-values { display: flex; align-items: baseline; gap: 2px; justify-content: space-between; font-size: 10px; line-height: 1.15; }
+.live-practice [data-stamina-name] { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.live-practice [data-stamina-value] { flex: none; font-variant-numeric: tabular-nums; }
+.live-practice [data-stamina-actor] meter { display: block; width: 100%; height: 6px; margin-top: 2px; background: none; }
+.live-practice [data-stamina-actor] meter::-webkit-meter-bar { background: #1d343a; border: 0; border-radius: 2px; }
+.live-practice [data-stamina-actor][data-team="near"] meter::-webkit-meter-optimum-value { background: #55c9b8; }
+.live-practice [data-stamina-actor][data-team="far"] meter::-webkit-meter-optimum-value { background: #e7a772; }
+.live-practice [data-stamina-actor][data-team="near"] meter::-moz-meter-bar { background: #55c9b8; }
+.live-practice [data-stamina-actor][data-team="far"] meter::-moz-meter-bar { background: #e7a772; }

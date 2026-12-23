@@ -1,3 +1,4 @@
+import {usePremiumVisualPilot} from '../premiumVisualPilot/flag';
 import {VeteranPartnerReadout} from './VeteranPartnerReadout';
 import type {PartnerGrowthV1} from './partnerVeteranGrowth';
 import {useState} from 'react';
@@ -152,6 +153,7 @@ function CupTotalsLine({totals,t}:{totals:CupTotals;t:T}){
 /** One player semifinal, an actual final only after victory, NPC matches shown
  * separately. All state/admission/reward decisions remain with the caller. */
 export function RankedCupCard({view,access,t,you,canStart,disabled,resume=false,canAbandon=!resume,unavailable,leagueCompleted,regionalAccess,canStartRegional=false,onStartRegional,nationalAccess,canStartNational=false,onStartNational,worldAccess,canStartWorld=false,onStartWorld,history,careerState,partnerForm,showTierProgress,sharedNote=false,onStart,onPlay,onAbandon}:Props){
+  const visualPilot=usePremiumVisualPilot();
   const [confirmOrdinal,setConfirmOrdinal]=useState<number>();
   const active=view.active,last=view.last;
   const prestige=showTierProgress??(typeof location!=='undefined'&&premiumSport4Enabled(new URLSearchParams(location.search)));
@@ -164,7 +166,48 @@ export function RankedCupCard({view,access,t,you,canStart,disabled,resume=false,
   const confirming=Boolean(active&&active.ordinal===confirmOrdinal);
   const pendingNpc=active&&!activeFinal?active.roster.filter(pair=>pair.id!==active.next.rivalId):[];
   const cause=unavailable??(active?undefined:accessReason(access,t)??(!canStart?t('Finish the current career activity before entering.','Перед вступлением завершите текущее занятие карьеры.'):undefined));
-  return <section className="x2-card ranked-league-card ranked-cup-card" aria-label={t('World Knockout Cup TEST','Мировой кубок на выбывание TEST')} data-testid="ranked-cup-card">
+  const currentBracket = active ? (
+      <div className="ranked-cup-bracket" aria-label={t('Current bracket','Текущая сетка')}>
+        {active.playerLegs[0]&&<RealLeg title={t('Semifinal','Полуфинал')} leg={active.playerLegs[0]} roster={active.roster} you={you} t={t}/>}
+        {active.npcSemi?<NpcLeg title={t('Other semifinal','Другой полуфинал')} match={active.npcSemi} t={t}/>:
+          <div className="ranked-cup-match ranked-cup-npc"><span className="ranked-cup-round">{t('Other semifinal · NPC fixture','Другой полуфинал · матч NPC')}</span>
+            {pendingNpc.length===2&&<strong>{pendingNpc[0]!.name} {t('vs','против')} {pendingNpc[1]!.name}</strong>}
+            <small>{t('Result not yet available','Результат пока недоступен')}</small></div>}
+        <div className="ranked-cup-final-pending"><span>{t('Final','Финал')}</span><strong>{activeFinal?active.next.rivalName:t('Win your semifinal to qualify','Выиграйте полуфинал для выхода в финал')}</strong></div>
+      </div>
+  ) : null;
+  const pastBracket = last&&lastPlacement ? <>
+      <h4>{tierEvent(last.tier,last.ordinal,t)} · {t('bracket results','результаты сетки')}</h4>
+      <div className="ranked-cup-bracket" data-testid="ranked-cup-result-bracket">
+        {last.playerLegs[0]&&<RealLeg title={t('Semifinal','Полуфинал')} leg={last.playerLegs[0]} roster={last.roster} you={you} t={t}/>}
+        <NpcLeg title={t('Other semifinal','Другой полуфинал')} match={last.npcSemi} t={t}/>
+        {last.playerLegs[1]?<RealLeg title={t('Final','Финал')} leg={last.playerLegs[1]} roster={last.roster} you={you} t={t}/>:last.npcFinal&&
+          <NpcLeg title={t('Final','Финал')} match={last.npcFinal} t={t}/>}
+      </div>
+  </> : null;
+  const qualification = (<div className="ranked-cup-qualification" data-testid="ranked-cup-qualification">
+        <strong>{access.ready?t('Qualified through a real league win','Квалификация за реальную победу в лиге'):t('Qualification required','Требуется квалификация')}</strong>
+        <span>{access.ready?(typeof access.qualifiedBy==='number'?t(`League event ${access.qualifiedBy} earned your entry.`,`Допуск заработан в событии лиги ${access.qualifiedBy}.`):t('Your completed league result earned entry.','Допуск заработан результатом завершённой лиги.')):accessReason(access,t)}</span>
+        {leagueCompleted!==undefined&&<small>{t(`Completed league events: ${leagueCompleted}`,`Завершено событий лиги: ${leagueCompleted}`)}</small>}
+      </div>);
+  const openEntry = <>{regionalAccess&&<small className="x2-eyebrow ranked-cup-open-label">{cupName(undefined,t)}</small>}
+      <button type="button" className="x2-btn ranked-league-primary" data-testid="ranked-cup-start" disabled={disabled||!canStart||!access.ready}
+        onClick={e=>onStart(e.detail===0)}>{regionalAccess?t('Enter Open Cup','Вступить в открытый кубок'):lastPlacement?t('Enter next cup','Вступить в следующий кубок'):t('Enter knockout cup','Вступить в кубок')}</button></>;
+  const regionalEntry = regionalAccess&&onStartRegional&&<div className="ranked-cup-regional-entry" data-testid="ranked-regional-entry">
+        <strong>{t('Regional Cup','Региональный кубок')}</strong>
+        <p>{regionalAccess.ready?t('Unlocked by an actual Open Cup championship. Three eligible veteran pairs await.','Допуск заработан реальной победой в Open Cup. Вас ждут три доступные пары ветеранов.'):accessReason(regionalAccess,t)}</p>
+        <button type="button" className="x2-btn is-quiet ranked-league-primary" data-testid="ranked-regional-start" disabled={disabled||!canStartRegional||!regionalAccess.ready} onClick={event=>onStartRegional(event.detail===0)}>{t('Enter Regional Cup','Вступить в региональный кубок')}</button>
+      </div>;
+  const nationalEntry = nationalAccess&&onStartNational&&<HigherCupEntry tier="national" access={nationalAccess} canStart={canStartNational} disabled={disabled} onStart={onStartNational} t={t}/>;
+  const worldEntry = worldAccess&&onStartWorld&&<HigherCupEntry tier="world" access={worldAccess} canStart={canStartWorld} disabled={disabled} onStart={onStartWorld} t={t}/>;
+  const entries = [
+    {id:'world', node:worldEntry, available:canStartWorld&&worldAccess?.ready},
+    {id:'national', node:nationalEntry, available:canStartNational&&nationalAccess?.ready},
+    {id:'regional', node:regionalEntry, available:canStartRegional&&regionalAccess?.ready},
+    {id:'open', node:openEntry, available:canStart&&access.ready},
+  ].filter(entry=>entry.node);
+  const primaryEntry = !disabled ? entries.find(entry=>entry.available) : undefined;
+  return <section className="x2-card ranked-league-card ranked-cup-card" aria-label={t('World Knockout Cup TEST','Мировой кубок на выбывание TEST')} data-testid="ranked-cup-card" data-ranked-journey={visualPilot || undefined}>
     <div className="ranked-league-hero ranked-cup-hero" data-tier={activeTier} style={{backgroundImage:`linear-gradient(110deg,${heroTone}),url("${visualWorldClubStage(3)}")`}}>
       <div className="ranked-league-badge">{t('KNOCKOUT · TEST','НА ВЫБЫВАНИЕ · TEST')}</div>
       <h3>{active&&prestige?cupName(activeTier,t):activeTier&&activeTier!=='open'?cupName(activeTier,t):t('World Knockout Cup','Мировой кубок')}</h3>
@@ -185,10 +228,16 @@ export function RankedCupCard({view,access,t,you,canStart,disabled,resume=false,
           {activeProfile?<><span className="ranked-cup-profile-band" data-testid="ranked-cup-opponent-band">{opponentLevel(activeProfile,t)}</span><span>{opponentStyle(activeProfile,t)}</span></>:<span>{d23RivalProfileBrief(active.next.rivalName,t)??t('Balanced all-court play.','Сбалансированная игра по всему корту.')}</span>}
         </div>
       </div>
-      {careerState&&<RelationshipFacts state={careerState} rival={active.next.rivalName} t={t}/>}
-      {partnerForm&&<VeteranPartnerReadout profile={partnerForm} t={t} frozen={resume}/>}
+      {!visualPilot&&careerState&&<RelationshipFacts state={careerState} rival={active.next.rivalName} t={t}/>}
+      {!visualPilot&&partnerForm&&<VeteranPartnerReadout profile={partnerForm} t={t} frozen={resume}/>}
+
       <button type="button" className="x2-btn ranked-league-primary" data-testid="ranked-cup-play" disabled={disabled}
         onClick={e=>onPlay(e.detail===0)}>{resume?t('Resume cup set','Продолжить сет кубка'):activeFinal?t('Prepare Live final','Подготовить финал Live'):t('Prepare Live semifinal','Подготовить полуфинал Live')}</button>
+      {visualPilot && (careerState || partnerForm) && <details className="ranked-league-history">
+        <summary>{t('Pair and opponent history','История пары и соперников')}</summary>
+        {careerState&&<RelationshipFacts state={careerState} rival={active.next.rivalName} t={t}/>}
+        {partnerForm&&<VeteranPartnerReadout profile={partnerForm} t={t} frozen={resume}/>}
+      </details>}
       {!confirming?<button type="button" className="x2-btn is-quiet ranked-league-secondary" data-testid="ranked-cup-abandon" disabled={disabled||!canAbandon}
         onClick={()=>setConfirmOrdinal(active.ordinal)}>{t('Abandon cup…','Покинуть кубок…')}</button>:
         <div className="ranked-league-confirm" role="group" aria-label={t('Confirm abandonment','Подтверждение выхода')}>
@@ -198,48 +247,37 @@ export function RankedCupCard({view,access,t,you,canStart,disabled,resume=false,
             onClick={e=>{setConfirmOrdinal(undefined);onAbandon(e.detail===0);}}>{t('Abandon cup','Покинуть кубок')}</button>
         </div>}
       {cause&&<p className="x2-small" role="status">{cause}</p>}
-      <div className="ranked-cup-bracket" aria-label={t('Current bracket','Текущая сетка')}>
-        {active.playerLegs[0]&&<RealLeg title={t('Semifinal','Полуфинал')} leg={active.playerLegs[0]} roster={active.roster} you={you} t={t}/>}
-        {active.npcSemi?<NpcLeg title={t('Other semifinal','Другой полуфинал')} match={active.npcSemi} t={t}/>:
-          <div className="ranked-cup-match ranked-cup-npc"><span className="ranked-cup-round">{t('Other semifinal · NPC fixture','Другой полуфинал · матч NPC')}</span>
-            {pendingNpc.length===2&&<strong>{pendingNpc[0]!.name} {t('vs','против')} {pendingNpc[1]!.name}</strong>}
-            <small>{t('Result not yet available','Результат пока недоступен')}</small></div>}
-        <div className="ranked-cup-final-pending"><span>{t('Final','Финал')}</span><strong>{activeFinal?active.next.rivalName:t('Win your semifinal to qualify','Выиграйте полуфинал для выхода в финал')}</strong></div>
-      </div>
+      {visualPilot ? <details className="ranked-league-history"><summary>{t('Current bracket','Текущая сетка')}</summary>{currentBracket}</details> : currentBracket}
     </div>:<div className="ranked-league-body">
       {lastPlacement?<div className="ranked-league-outcome" data-testid="ranked-cup-last-result">
         <div>{lastPlacement==='champion'&&<Trophy size={28} color="var(--x2-gold)" data-testid="ranked-earned-cup-recognition" aria-hidden="true"/>}<span className="x2-eyebrow">{tierEvent(last!.tier,last!.ordinal,t)} {t('complete','завершён')}</span><strong>{placementLabel(lastPlacement,t,last!.tier)}</strong></div>
         <span className="ranked-league-outcome-record">{t(`${last!.playerLegs.filter(l=>l.won).length}/${last!.playerLegs.length} Live wins`,`Побед Live: ${last!.playerLegs.filter(l=>l.won).length}/${last!.playerLegs.length}`)}</span>
-      </div>:<p className="ranked-league-intro">{sharedNote?t('Earn your place through results on court.','Заработайте место результатами на корте.'):t('Earn your place through results on court. No automatic title or new prize.', 'Заработайте место результатами на корте. Без автоматического титула или нового приза.')}</p>}
-      {prestige&&history&&regionalAccess&&nationalAccess&&worldAccess&&<TierJourney history={history} accesses={{open:access,regional:regionalAccess,national:nationalAccess,world:worldAccess}} t={t}/>}
-      <div className="ranked-cup-qualification" data-testid="ranked-cup-qualification">
-        <strong>{access.ready?t('Qualified through a real league win','Квалификация за реальную победу в лиге'):t('Qualification required','Требуется квалификация')}</strong>
-        <span>{access.ready?(typeof access.qualifiedBy==='number'?t(`League event ${access.qualifiedBy} earned your entry.`,`Допуск заработан в событии лиги ${access.qualifiedBy}.`):t('Your completed league result earned entry.','Допуск заработан результатом завершённой лиги.')):accessReason(access,t)}</span>
-        {leagueCompleted!==undefined&&<small>{t(`Completed league events: ${leagueCompleted}`,`Завершено событий лиги: ${leagueCompleted}`)}</small>}
-      </div>
-      {regionalAccess&&<small className="x2-eyebrow ranked-cup-open-label">{cupName(undefined,t)}</small>}
-      <button type="button" className="x2-btn ranked-league-primary" data-testid="ranked-cup-start" disabled={disabled||!canStart||!access.ready}
-        onClick={e=>onStart(e.detail===0)}>{regionalAccess?t('Enter Open Cup','Вступить в открытый кубок'):lastPlacement?t('Enter next cup','Вступить в следующий кубок'):t('Enter knockout cup','Вступить в кубок')}</button>
-      {cause&&access.ready&&<p className="x2-small" role="status">{cause}</p>}
-      {regionalAccess&&onStartRegional&&<div className="ranked-cup-regional-entry" data-testid="ranked-regional-entry">
-        <strong>{t('Regional Cup','Региональный кубок')}</strong>
-        <p>{regionalAccess.ready?t('Unlocked by an actual Open Cup championship. Three eligible veteran pairs await.','Допуск заработан реальной победой в Open Cup. Вас ждут три доступные пары ветеранов.'):accessReason(regionalAccess,t)}</p>
-        <button type="button" className="x2-btn is-quiet ranked-league-primary" data-testid="ranked-regional-start" disabled={disabled||!canStartRegional||!regionalAccess.ready} onClick={event=>onStartRegional(event.detail===0)}>{t('Enter Regional Cup','Вступить в региональный кубок')}</button>
-      </div>}
-      {nationalAccess&&onStartNational&&<HigherCupEntry tier="national" access={nationalAccess} canStart={canStartNational} disabled={disabled} onStart={onStartNational} t={t}/>}
-      {worldAccess&&onStartWorld&&<HigherCupEntry tier="world" access={worldAccess} canStart={canStartWorld} disabled={disabled} onStart={onStartWorld} t={t}/>}
+      </div>:!visualPilot&&<p className="ranked-league-intro">{sharedNote?t('Earn your place through results on court.','Заработайте место результатами на корте.'):t('Earn your place through results on court. No automatic title or new prize.', 'Заработайте место результатами на корте. Без автоматического титула или нового приза.')}</p>}
+      {!visualPilot&&prestige&&history&&regionalAccess&&nationalAccess&&worldAccess&&<TierJourney history={history} accesses={{open:access,regional:regionalAccess,national:nationalAccess,world:worldAccess}} t={t}/>}
+      {!visualPilot&&qualification}
+      {visualPilot ? <div className="ranked-cup-ledger">
+        {primaryEntry && <div className="ranked-cup-priority" data-testid="ranked-cup-priority">
+          <span className="x2-eyebrow">{t('Ready to enter','Доступно к участию')}</span>{primaryEntry.node}
+        </div>}
+        {!primaryEntry && <p className="x2-small" role="status">{cause ?? t('No cup entry is available now.', 'Сейчас нет доступных кубков.')}</p>}
+        <details className="ranked-league-history">
+          <summary>{t('Cup options & entry requirements','Кубки и условия допуска')}</summary>
+          {entries.filter(entry=>entry.id!==primaryEntry?.id).map(entry=><div key={entry.id}>{entry.node}</div>)}
+          {qualification}
+        </details>
+      </div> : <>{openEntry}
+        {cause&&access.ready&&<p className="x2-small" role="status">{cause}</p>}
+        {regionalEntry}{nationalEntry}{worldEntry}
+      </>}
+      {visualPilot&&primaryEntry?.id==='open'&&cause&&access.ready&&<p className="x2-small" role="status">{cause}</p>}
     </div>}
-    {last&&lastPlacement&&<div className="ranked-league-body ranked-league-results">
-      <h4>{tierEvent(last.tier,last.ordinal,t)} · {t('bracket results','результаты сетки')}</h4>
-      <div className="ranked-cup-bracket" data-testid="ranked-cup-result-bracket">
-        {last.playerLegs[0]&&<RealLeg title={t('Semifinal','Полуфинал')} leg={last.playerLegs[0]} roster={last.roster} you={you} t={t}/>}
-        <NpcLeg title={t('Other semifinal','Другой полуфинал')} match={last.npcSemi} t={t}/>
-        {last.playerLegs[1]?<RealLeg title={t('Final','Финал')} leg={last.playerLegs[1]} roster={last.roster} you={you} t={t}/>:last.npcFinal&&
-          <NpcLeg title={t('Final','Финал')} match={last.npcFinal} t={t}/>}
-      </div>
+    {last&&lastPlacement&&!visualPilot&&<div className="ranked-league-body ranked-league-results">
+      {pastBracket}
     </div>}
     <details className="ranked-league-history">
       <summary>{t(`Cup season & career · ${view.career.events} completed`,`Сезон и карьера кубка · завершено: ${view.career.events}`)}</summary>
+      {visualPilot&&pastBracket&&<details className="ranked-league-history"><summary>{t('Latest completed bracket','Последняя завершённая сетка')}</summary>{pastBracket}</details>}
+      {visualPilot&&prestige&&history&&regionalAccess&&nationalAccess&&worldAccess&&<TierJourney history={history} accesses={{open:access,regional:regionalAccess,national:nationalAccess,world:worldAccess}} t={t}/>}
       <h4>{t(`Season ${view.seasonNumber}`,`Сезон ${view.seasonNumber}`)}</h4><CupTotalsLine totals={view.season} t={t}/>
       <h4>{t('Career','Карьера')}</h4><CupTotalsLine totals={view.career} t={t}/>
       {history&&<EarnedHonors history={history} t={t}/>}
