@@ -42,3 +42,7 @@ it('distinguishes the two authenticated player results from the one simulated NP
  const translated=renderToStaticMarkup(<RankedLeagueCard {...props} t={ru} view={view}/>);
  expect(translated).toContain('Место 2 из 3');expect(translated).toContain('Это не сыгранный вами матч.');
 });
+it('keeps NPC fixture explanation and suppresses redundant shared-footnote copy',()=>{
+ const html=renderToStaticMarkup(<RankedLeagueCard {...props} view={base} sharedNote/>);
+ expect(html).not.toContain('ranked-league-note');expect(html).toContain('third fixture is simulated');
+});

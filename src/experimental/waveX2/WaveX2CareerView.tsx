@@ -776,14 +776,15 @@ export function WaveX2CareerView({
     const next=await controls.prepare(ordinal,leg,plan,courtSideEnabled?courtSide:undefined);
     if(!next?.draft)setPendingPlay(false);
   };
-  const rankedCard=()=>rankedCompetition?<RankedLeagueCard view={rankedCompetition.view} you={athleteName.value||t('You','Вы')} t={t}
+  const sharedCompetitionNote=typeof location!=='undefined'&&premiumSport4Enabled(new URLSearchParams(location.search));
+  const rankedCard=()=>rankedCompetition?<RankedLeagueCard sharedNote={sharedCompetitionNote} view={rankedCompetition.view} you={athleteName.value||t('You','Вы')} t={t}
     canStart={rankedCompetition.canStart} canAbandon={rankedCompetition.canAbandon} resume={rankedCompetition.resume}
     activeLegs={rankedCompetition.activeLegs} disabled={competitionDisabled}
     onStart={async keyboard=>{if(competitionDisabled||!rankedCompetition.canStart)return;if(await rankedCompetition.start())rankedOpen(keyboard);}}
     onPlay={keyboard=>{if(rankedActive)void playCompetition(rankedCompetition,rankedActive.ordinal,rankedActive.played as 0|1,keyboard);}}
     onAbandon={async keyboard=>{if(!rankedActive||!rankedCompetition.canAbandon||competitionDisabled)return;
       if(await rankedCompetition.abandon(rankedActive.ordinal))goFromControl('home',keyboard);}}/>:undefined;
-  const cupCard=()=>rankedCup?<RankedCupCard view={rankedCup.view} access={rankedCup.access} you={athleteName.value||t('You','Вы')} t={t}
+  const cupCard=()=>rankedCup?<RankedCupCard sharedNote={sharedCompetitionNote} view={rankedCup.view} access={rankedCup.access} you={athleteName.value||t('You','Вы')} t={t}
     leagueCompleted={rankedCompetition?.view.completedEvents} regionalAccess={rankedCup.regionalAccess} canStartRegional={rankedCup.canStartRegional} canStart={rankedCup.canStart} canAbandon={rankedCup.canAbandon}
     resume={rankedCup.resume} disabled={competitionDisabled} nationalAccess={rankedCup.nationalAccess} worldAccess={rankedCup.worldAccess}
     canStartNational={rankedCup.canStartNational} canStartWorld={rankedCup.canStartWorld} history={rankedCup.history} careerState={rankedCup.careerState} partnerForm={rankedCup.partnerForm}
@@ -794,7 +795,8 @@ export function WaveX2CareerView({
     onPlay={keyboard=>{if(cupActive)void playCompetition(rankedCup,cupActive.ordinal,cupActive.playerLegs.length as 0|1,keyboard);}}
     onAbandon={async keyboard=>{if(!cupActive||!rankedCup.canAbandon||competitionDisabled)return;
       if(await rankedCup.abandon(cupActive.ordinal))goFromControl('home',keyboard);}}/>:undefined;
-  const competitionCards=()=>cupActive?cupCard():rankedActive?rankedCard():<>{rankedWorldContext?.actualCompetitionWorld&&<ActualWorldRankCard view={rankedWorldContext.actualRank} you={athleteName.value||t('You','Вы')} t={t} kit={rankedWorldContext.kit} onGear={keyboard=>goFromControl('athlete',keyboard,'equipment')}/>} {rankedCard()}{cupCard()}</>;
+  const competitionCards=()=><>{cupActive?cupCard():rankedActive?rankedCard():<>{rankedWorldContext?.actualCompetitionWorld&&<ActualWorldRankCard sharedNote={sharedCompetitionNote} view={rankedWorldContext.actualRank} you={athleteName.value||t('You','Вы')} t={t} kit={rankedWorldContext.kit} onGear={keyboard=>goFromControl('athlete',keyboard,'equipment')}/>} {rankedCard()}{cupCard()}</>}
+    {sharedCompetitionNote&&<p className="ranked-league-note" data-testid="ranked-competition-note">{t('Local game standings, not a real-world ranking. Your sets are played; NPC sets are simulated. Normal match rewards only; no rank-based entry or stat bonus.','Локальная игровая таблица, не реальный мировой рейтинг. Ваши сеты сыграны; сеты NPC моделируются. Только обычные награды за матч; рейтинг не даёт допуска или бонусов характеристик.')}</p>}</>;
   const rankedCupResult=Boolean(rankedCup&&liveRecord?.setup.rankedCupEventV1&&liveRecord.setup.seq===state.matchSeq);
   const rankedMiniResult=Boolean(rankedCompetition&&liveRecord?.setup.rankedEventV1&&liveRecord.setup.seq===state.matchSeq);
   const rankedResult=rankedCupResult||rankedMiniResult;

@@ -14,7 +14,7 @@ export type ActualWorldRankView=Readonly<{
   test:true;
 }>;
 const PLAYER='you';
-type Props=Readonly<{view?:ActualWorldRankView;you:string;t:T;kit?:KitView;onGear?:(keyboard:boolean)=>void}>;
+type Props=Readonly<{view?:ActualWorldRankView;you:string;t:T;kit?:KitView;sharedNote?:boolean;onGear?:(keyboard:boolean)=>void}>;
 
 function placementLabel(format:'mini'|'cup',placement:string,t:T,tier?:'open'|'regional'|'national'|'world'):string{
   if(format==='cup'&&tier==='world')return placement==='champion'?t('World Championship winner · TEST','Победитель мирового чемпионата · TEST'):placement==='runner-up'?t('World Championship finalist','Финалист мирового чемпионата'):t('World Championship semifinal','Полуфинал мирового чемпионата');
@@ -53,7 +53,7 @@ function RankRows({rows,rank,you,t}:{rows:readonly ActualStanding[];rank:number|
 
 /** Actual competition points are supplied by the verified domain. This card never
  * advances a cycle, calculates a result, predicts title/eligibility or grants a reward. */
-export function ActualWorldRankCard({view,you,t,kit,onGear}:Props){
+export function ActualWorldRankCard({view,you,t,kit,onGear,sharedNote=false}:Props){
   const ranked=Boolean(view&&view.cycles>0&&view.rank!==null);
   const seasonPoints=view?.seasonStandings.find(p=>p.id===PLAYER)?.points;
   return <section className="x2-card ranked-league-card actual-rank-card" aria-label={t('World standings TEST','Мировая таблица TEST')} data-testid="actual-world-rank">
@@ -63,7 +63,7 @@ export function ActualWorldRankCard({view,you,t,kit,onGear}:Props){
         <div><span>{t('World place','Место в мире')}</span><h3 data-testid="actual-world-placement">#{view.rank}</h3></div>
         <div className="actual-rank-points"><strong>{view.points.toLocaleString('en-US')}</strong><span>{t('competition points','очков соревнований')}</span></div>
       </div>:<h3 data-testid="actual-world-unranked">{t('Unranked','Без рейтинга')}</h3>}
-      <p>{t('Your competition results are played. Other pairs are simulated.','Ваши результаты сыграны. Другие пары моделируются.')}</p>
+      {!sharedNote&&<p>{t('Your competition results are played. Other pairs are simulated.','Ваши результаты сыграны. Другие пары моделируются.')}</p>}
       {ranked&&view?.bestRank!==null&&view?.bestRank!==undefined&&<span className="ranked-league-season">{t(`Best place #${view.bestRank}`,`Лучшее место #${view.bestRank}`)}
       {view.cyclesAtOne>0&&t(` · ${view.cyclesAtOne} cycles at #1`,` · циклов на #1: ${view.cyclesAtOne}`)}</span>}
     </header>
@@ -77,7 +77,7 @@ export function ActualWorldRankCard({view,you,t,kit,onGear}:Props){
         <strong>{placementLabel(view.last.format,view.last.placement,t,view.last.tier)}</strong>
         <span>{t(`+${view.last.points} competition points`,`+${view.last.points} очков соревнований`)}</span>
       </div>}
-      <p className="actual-rank-next">{t('Next: complete another World League event or eligible Knockout Cup. Rank gives no extra reward or automatic entry.','Дальше: завершите новое событие Мировой лиги или доступный кубок. Рейтинг не даёт наград или автоматического допуска.')}</p>
+      <p className="actual-rank-next">{sharedNote?t('Next: complete another World League event or eligible Knockout Cup.','Дальше: завершите новое событие Мировой лиги или доступный кубок.'):t('Next: complete another World League event or eligible Knockout Cup. Rank gives no extra reward or automatic entry.','Дальше: завершите новое событие Мировой лиги или доступный кубок. Рейтинг не даёт наград или автоматического допуска.')}</p>
       {kit&&(kit.next||kit.bench.length>0)&&<div className="actual-rank-last" data-testid="ranked-kit-next">
         {kit.next&&<><span>{t('Next equipped upgrade','Следующее усиление экипировки')}</span><strong>{archiveModelName(t,kit.next.id,true)} · {MASTERY_ROMAN[kit.next.level-1]} → {MASTERY_ROMAN[kit.next.level]}</strong><span>{t(kit.next.toNext===1?'1 matching duplicate':`${kit.next.toNext} matching duplicates`,`Одинаковых дубликатов ещё: ${kit.next.toNext}`)} · {t('Chest drops are random','Содержимое сундуков случайно')}</span></>}
         {kit.bench.length>0&&<span>{t('Upgraded stored gear','Улучшенная экипировка в запасе')}: {archiveModelName(t,kit.bench[0]!.id,true)} · {MASTERY_ROMAN[kit.bench[0]!.level-1]}</span>}
@@ -95,6 +95,6 @@ export function ActualWorldRankCard({view,you,t,kit,onGear}:Props){
       <h4>{t(`Season ${view.season}`,`Сезон ${view.season}`)}</h4>
       {view.seasonRank!==null?<RankRows rows={view.seasonStandings} rank={view.seasonRank} you={you} t={t}/>:<p className="x2-small">{t('No completed event this season yet.','В этом сезоне пока нет завершённых событий.')}</p>}
     </details>}
-    <p className="ranked-league-note">{t('Local TEST standings. Not a real-world ranking. No simulated player matches, new rewards or sporting bonuses.','Локальная таблица TEST. Не реальный мировой рейтинг. Без симуляции ваших матчей, новых наград или спортивных бонусов.')}</p>
+    {!sharedNote&&<p className="ranked-league-note">{t('Local TEST standings. Not a real-world ranking. No simulated player matches, new rewards or sporting bonuses.','Локальная таблица TEST. Не реальный мировой рейтинг. Без симуляции ваших матчей, новых наград или спортивных бонусов.')}</p>}
   </section>;
 }

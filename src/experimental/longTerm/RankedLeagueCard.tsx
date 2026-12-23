@@ -28,6 +28,7 @@ type Props = Readonly<{
   resume?:boolean;
   canAbandon?:boolean;
   unavailable?:string;
+  sharedNote?:boolean;
   activeLegs?:readonly {rival:string;gamesFor:number;gamesAgainst:number;won:boolean}[];
   onStart:(keyboard:boolean)=>void;
   onPlay:(keyboard:boolean)=>void;
@@ -57,7 +58,7 @@ function LeagueTable({rows,you,t}:{rows:readonly RankedLeagueStanding[];you:stri
 
 /** Presentation of verified league state only. The callbacks own all writes and
  * Live admission; this component never predicts results or increments standings. */
-export function RankedLeagueCard({view,you,t,canStart,disabled,resume=false,canAbandon=!resume,unavailable,activeLegs=[],onStart,onPlay,onAbandon}:Props){
+export function RankedLeagueCard({view,you,t,canStart,disabled,resume=false,canAbandon=!resume,unavailable,sharedNote=false,activeLegs=[],onStart,onPlay,onAbandon}:Props){
   const [confirmOrdinal,setConfirmOrdinal]=useState<number>();
   const active=view.active, last=view.last;
   const confirming=Boolean(active&&confirmOrdinal===active.ordinal);
@@ -128,6 +129,6 @@ export function RankedLeagueCard({view,you,t,canStart,disabled,resume=false,canA
       <h4>{t('Career standings','Таблица карьеры')}</h4>
       <LeagueTable rows={view.careerTable} you={you} t={t}/>
     </details>
-    <p className="ranked-league-note">{t('Separate from simulated world ranking. No new prize or stat bonus.','Отдельно от симуляции мирового рейтинга. Без новых призов и бонусов характеристик.')}</p>
+    {!sharedNote&&<p className="ranked-league-note">{t('Separate from simulated world ranking. No new prize or stat bonus.','Отдельно от симуляции мирового рейтинга. Без новых призов и бонусов характеристик.')}</p>}
   </section>;
 }

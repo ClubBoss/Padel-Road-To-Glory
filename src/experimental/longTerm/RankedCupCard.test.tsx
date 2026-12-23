@@ -137,3 +137,8 @@ it('makes genuine tier progress and return-to-final stakes visible in Premium on
  expect(current).toContain('You reached the final before. Fight for your first title.');
  expect(current).not.toContain('ranked-tier-journey');
 });
+it('keeps earned qualification and removes repetitive prize caveats under a shared note',()=>{
+ const html=renderToStaticMarkup(<RankedCupCard {...props} view={base} sharedNote/>);
+ expect(html).not.toContain('ranked-league-note');expect(html).not.toContain('No automatic title or new prize.');
+ expect(html).toContain('League event 2 earned your entry.');expect(html).toContain('Earn your place through results on court.');
+});
