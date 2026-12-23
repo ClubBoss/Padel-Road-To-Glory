@@ -8,6 +8,7 @@ import type { DeltaState } from '../w19/deltaEngine';
 import { LivingResult } from './LivingResult';
 import { purchasedKitReview } from './purchasedKitReview';
 import { WaveX2Athlete } from './WaveX2Athlete';
+import { CollectionMasteryProvider, earnedRecord } from '../collectionMastery/context';
 
 const model = '1:overgrip:rare';
 const state = createArchiveCareer(1000, 'sport-stable');
@@ -26,11 +27,12 @@ function result(opts: Partial<Parameters<typeof LivingResult>[0]> = {}) {
     t={en} busy={false} equipFailed={false} onEquip={noOp} onViewGear={noOp}
     onTrain={noOp} onNext={noOp} onHome={noOp} {...opts} />);
 }
-function gear(opts: Partial<Parameters<typeof WaveX2Athlete>[0]> = {}) {
-  return renderToStaticMarkup(<WaveX2Athlete state={state} playtest convergence ru={false} t={en} tab="equipment"
+function gear(opts: Partial<Parameters<typeof WaveX2Athlete>[0]> = {}, b=false) {
+  const view = <WaveX2Athlete state={state} playtest convergence ru={false} t={en} tab="equipment"
     focusSlot="overgrip" disabled={false} onTab={noOp} onEquip={noOp} onBuyCase={noOp} onTrainAxis={noOp}
     onToggleHomeProgram={noOp} onCancelHomeProgram={noOp} onStartCoach={noOp} onImproveAxis={noOp}
-    onSelectSide={noOp} onInviteTrial={noOp} onSwitchPartner={noOp} onChoosePerk={noOp} {...opts} />);
+    onSelectSide={noOp} onInviteTrial={noOp} onSwitchPartner={noOp} onChoosePerk={noOp} {...opts} />;
+  return renderToStaticMarkup(b ? <CollectionMasteryProvider value={{variant:2,record:earnedRecord('qa',undefined)}}>{view}</CollectionMasteryProvider> : view);
 }
 const target = { model, rival:'Nora & Sam', mode:'live', open:noOp } as const;
 
@@ -237,4 +239,17 @@ it('never retains the gear link after its authorized focus or reviewed ownership
   expect(gearReviewSlotContext({...state,draft:{} as NonNullable<DeltaState['draft']>},model,'overgrip','shoes')).toBeUndefined();
   expect(gearReviewSlotContext({...state,tour:{active:{}} as NonNullable<DeltaState['tour']>},model,'overgrip','shoes')).toBeUndefined();
   expect(gearReviewSlotContext({...state,archive:{...state.archive!,owned:[]}},model,'overgrip','shoes')).toBeUndefined();
+});
+
+it('offers direct confirmed wear of an earned current upgrade without a prepared opponent, never a stale or protected action', () => {
+  const purchased: DeltaState = { ...state, archive: { ...state.archive!, cases: [
+    { kind:'sport',seq:state.matchSeq,tier:1,draws:[{id:model,duplicate:false}],ppHalf:-24,cashCents:0 }
+  ] } };
+  const options = {clubhouse:true, onConfirmKitFitting:async()=>true, state:purchased};
+  expect(gear(options,true)).toContain('data-testid="cm-wear-now"');
+  expect(gear(options,false)).not.toContain('data-testid="cm-wear-now"');
+  expect(gear({...options,state:{...purchased,matchSeq:2}},true)).not.toContain('data-testid="cm-wear-now"');
+  expect(gear({...options,state:{...purchased,draft:{} as NonNullable<DeltaState['draft']>}},true)).not.toContain('data-testid="cm-wear-now"');
+  expect(gear({...options,disabled:true},true)).not.toContain('data-testid="cm-wear-now"');
+  expect(gear({...options,state:{...purchased,archive:{...purchased.archive!,equipped:{overgrip:model}}}},true)).not.toContain('data-testid="cm-wear-now"');
 });
