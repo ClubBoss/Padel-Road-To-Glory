@@ -21,4 +21,3 @@ export function CollectionFacts({ state, tier, t }: { state: DeltaState; tier: A
     {tier < archiveTier(state.cleared) && ' · ' + t('duplicates here advance lower-tier Merge only', 'дубликаты здесь усиливают слияние только этого уровня')}
   </p>;
 }
-

@@ -71,7 +71,7 @@ import type { CupEntryBlock } from '../convergenceCup/legaciesCup';
 import { ordinaryTechniquePreparation } from './ordinaryTechniqueReview';
 import { developmentMatchMode } from './developmentMatchReturn';
 import { quickLobTrainingChoice } from './quickLobTrainingChoice';
-import { LivingUniverse, livingUniverseEnabled } from '../livingUniverse/LivingUniverse';
+import { livingUniverseEnabled } from '../livingUniverse/livingUniverseFlag';
 import { deriveUniverseContext } from '../livingUniverse/universeContext';
 import { getUniverseSport } from '../livingUniverse/universeSport';
 import { schoolLivePreparation } from '../livingUniverse/universeSport';
@@ -176,8 +176,6 @@ import { useLongTerm } from '../longTerm/context';
 import { worldChallengePreparation, type WorldChallenge } from '../longTerm/worldChallenge';
 import { incProgression, configOf, INC_VERSION_V2, moveQuote } from '../incrementalV02/state';
 import type { FlatDrivePilotView } from '../talentV03/FlatDrivePilotChoice';
-import {SpecializationRebuildPanel} from '../talentV03/SpecializationRebuildPanel';
-import { TalentWorkbench } from '../talentV03/TalentWorkbench';
 import { clubhouseUxEnabled, readLivingMute, readLivingStorySeen, writeLivingMute, writeLivingStorySeen } from './livingSession';
 
 import { purchasedKitReview } from './purchasedKitReview';
@@ -223,6 +221,11 @@ const loadResultPresentation=()=>import('./LivingResult').then(m=>{
   return {default:m.LivingResult};
 });
 const LivingResult=lazy(loadResultPresentation);
+// These opt-in deep athlete and world tools are not rendered on Home, Matchday or Gear.
+// Delay their independent presentation bundles until their actual screen is opened.
+const TalentWorkbench=lazy(()=>import('../talentV03/TalentWorkbench').then(m=>({default:m.TalentWorkbench})));
+const SpecializationRebuildPanel=lazy(()=>import('../talentV03/SpecializationRebuildPanel').then(m=>({default:m.SpecializationRebuildPanel})));
+const LivingUniverse=lazy(()=>import('../livingUniverse/LivingUniverse').then(m=>({default:m.LivingUniverse})));
 const prewarmResultPresentation=()=>{ if(!loadedResult)void loadResultPresentation().catch(()=>{}); };
 
 const ExhibitionCourt = lazy(() => import('../livePractice/LivePractice')
@@ -2756,6 +2759,7 @@ export function WaveX2CareerView({
             talentWorkbench={talent3 && convergence ? (
               <>
               {schoolPrepCue}
+              <Suspense fallback={<section className="x2-card" role="status">{t('Opening techniques…','Открываем приёмы…')}</section>}>
               {specializationRebuild&&state.cleared>=FRONTIERS.length&&<SpecializationRebuildPanel rpg={convergence.rpg} delta={state} blocked={specializationRebuild.blocked||disabled} ru={ru} act={convergence.act}/> }
               <TalentWorkbench
                 careerMastery={careerEvolution}
@@ -2784,6 +2788,7 @@ export function WaveX2CareerView({
                 ordinaryTechniqueReturn={returnFromTechniqueReview ? {rival:returnFromTechniqueReview.rival,
                   open:keyboard => goFromControl('matchday', keyboard)} : undefined}
               />
+              </Suspense>
               </>
             ) : undefined}
             experience={experience}
@@ -3141,7 +3146,7 @@ export function WaveX2CareerView({
             onReviewTechnique={clubhouseV2 && talent3 && convergence && mayNavigateJournal
               ? keyboard => goFromControl('athlete', keyboard, 'talents') : undefined}
             universe={universeContext
-              ? <LivingUniverse clubhouse={clubhouse} ru={ru} context={universeContext} journalSchoolRequest={journalSchoolRequest}
+              ? <Suspense fallback={<section className="x2-card" role="status">{t('Opening schools…','Открываем школы…')}</section>}><LivingUniverse clubhouse={clubhouse} ru={ru} context={universeContext} journalSchoolRequest={journalSchoolRequest}
                 onJournal={clubhouse && (disabled || onReopen || problemText || pendingPlay || modal) ? undefined : openEarnedChapter}
                 prepare={school => {
                   if (disabled || onReopen || state.draft || state.tour?.active || (clubhouse && (problemText || pendingPlay || modal))) return;
@@ -3167,7 +3172,7 @@ export function WaveX2CareerView({
                     goFromControl('matchday', keyboard);
                     setUniversePrep({ school, tab: 'matchday', keyboard, visit });
                   } };
-                }} /> : undefined}
+                }} /></Suspense> : undefined}
             story={living ? <LivingStoryJournal {...earnedJournal}
               currentOrdinaryRival={journalOrdinaryRival}
               firstWinNextRival={livingV05 && mayNavigateJournal && state.wins === 1 && state.cleared === 0 &&

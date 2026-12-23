@@ -29,4 +29,3 @@ export function basicCollectionSlots(owned: readonly ArchiveCase['draws'][number
     return item.tier === tier && item.slot === slot;
   }));
 }
-

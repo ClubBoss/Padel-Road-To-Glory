@@ -9,9 +9,7 @@ import './livingUniverse.css';
 type UniverseContext = ReturnType<typeof deriveUniverseContext>;
 type Prepare = { label: string; rivalName?: string; run: (keyboard: boolean) => void };
 
-export function livingUniverseEnabled(path: string, query: URLSearchParams, available: boolean) {
-  return available && path === '/playtest' && query.getAll('universe4').length === 1 && query.get('universe4') === '1';
-}
+export { livingUniverseEnabled } from './livingUniverseFlag';
 
 export function LivingUniverse({ ru, context, onJournal, prepare, clubhouse = false, initialMode = 'school', journalSchoolRequest = 0 }: {
   clubhouse?: boolean;
