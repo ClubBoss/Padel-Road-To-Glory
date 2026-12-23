@@ -67,5 +67,5 @@ it.skipIf(!process.env.PADEL_RANKED_COLLECTION_B_CARRIER)('preserves the genuine
  expect(s.save.delta.titles).toBe(initial.save.delta.titles);
  const report={before:{seq:initial.save.delta.matchSeq,claims:input.claims.length},legs,league:league?.last,qualified,after:{seq:s.save.delta.matchSeq,claims:claims.length,open:canStartRankedCup(s.save,'open',2),regional:canStartRankedCup(s.save,'regional',2),national:canStartRankedCup(s.save,'national',2)}};
  if(process.env.PADEL_RANKED_COLLECTION_B_EVIDENCE)writeFileSync(process.env.PADEL_RANKED_COLLECTION_B_EVIDENCE,JSON.stringify(report,null,2));
- emit();console.log('RANKED_COLLECTION_B_ACTUAL',JSON.stringify(report));
+ emit();
 },120_000);
