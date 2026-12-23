@@ -144,3 +144,6 @@
     min-height: clamp(194px, 36svh, 233px);
   }
 }
+.x2[data-premium-visual-pilot][data-ux-direction="clubhouse"] .pv-home-rival .x2-pair {
+  flex:0 0 50px; width:50px; height:32px; border-radius:6px;
+}
