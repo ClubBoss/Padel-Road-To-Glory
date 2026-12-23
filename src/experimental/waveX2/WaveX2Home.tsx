@@ -194,6 +194,7 @@ export function WaveX2Home({
   const prewarmHome = Boolean(visualPilot && next?.live && !next.champion && !next.arenaEvent && !next.elite &&
     !activeCompetition && !state.draft && !state.trialPartner && !state.tour?.active &&
     !state.training && !earthRemainingMs && !disabled && !busyPlay &&
+    !(onOpenCases && caseReadiness(state)) && !(onReviewEarnedGear && firstEarnedHomeGear(state)) &&
     typeof location !== 'undefined' && !new URLSearchParams(location.search).has('proof') &&
     unifiedAlphaEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)));
   useEffect(()=>{

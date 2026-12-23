@@ -34,9 +34,8 @@ import type { LivePractice, DisposableLiveSet } from '../livePractice/LivePracti
 import { CONVERGENCE_SCALE, PHYSICAL_POWER_V1_SCALE, isPhysicalScale, setupBuilds, type ScaleId } from '../livePractice/sportingSetup';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import type { DeltaState } from '../w19/deltaEngine';
-import { DeltaView, type UnifiedCareerView } from '../w19/DeltaView';
+import type { UnifiedCareerView } from '../w19/DeltaView';
 import { clubhouseUxEnabled, isLivingCareer, isProductIntegrity, LEGACIES_DB, LIVING_DB, PRODUCT_INTEGRITY_DB, writeLivingMute } from '../waveX2/livingSession';
-import { WaveXCareerView } from '../waveX/WaveXCareerView';
 import { loadCourtView } from './courtViewLoad';
 import { IdbAuthority } from './authority';
 import { isExperienceQuickWins, isPremiumExperience, isMaximumCompletion, isGrandQuality, isQualityFloors, isProductWave1, isProductContinuous, isProductNext, isProductFollow, isProductJourneys, isProductOutcomes, PEX_OUTCOMES_CAREER_DB, PEX_JOURNEYS_CAREER_DB, PEX_FOLLOW_CAREER_DB, PEX_NEXT_CAREER_DB, PEX_CONTINUOUS_CAREER_DB, PEX_WAVE1_CAREER_DB, QUALITY_FLOORS_CAREER_DB, GRAND_QUALITY_CAREER_DB, COMPLETION_CAREER_DB, PREMIUM_EXPERIENCE_CAREER_DB, QUICK_WINS_CAREER_DB } from '../experienceQuickWins';
@@ -60,6 +59,10 @@ import { inc2CareerDb, inc2Carry, inc2EcoV2Enabled, inc2Enabled, inc2Ladder } fr
 import { talent3Carry, talent3Enabled } from '../talentV03/flag';
 
 // Wave X.2 is opt-in (?ux=wave-x2): load it on demand so the default and Wave X.1 routes keep their bundle size.
+// A Premium start must not download the two legacy presentation trees. The
+// existing profile selection below remains the sole authority for which renders.
+const DeltaView=lazy(()=>import('../w19/DeltaView').then(m=>({default:m.DeltaView})));
+const WaveXCareerView=lazy(()=>import('../waveX/WaveXCareerView').then(m=>({default:m.WaveXCareerView})));
 const WaveX2CareerView = lazy(() => import('../waveX2/WaveX2CareerView').then(m => ({ default: m.WaveX2CareerView })));
 // This legacy kit canvas is decorative; it must not pull court art into Home.
 const AthleteEquipmentPreview = lazy(() => import('./AthleteEquipmentPreview').then(m => ({ default:m.AthleteEquipmentPreview }))
@@ -900,6 +903,6 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
       {problemText}
       {!latest.current && <button className={button} onClick={() => void reopen()}>{t('Reopen career', 'Открыть карьеру заново')}</button>}
     </div>}
-    <DeltaView playerEntry onBack={() => location.assign('/')} unified={view}/>
+    <Suspense fallback={<main className={frame}><p role="status">{t('Opening your career…','Открываем карьеру…')}</p></main>}><DeltaView playerEntry onBack={() => location.assign('/')} unified={view}/></Suspense>
   </>;
 }
