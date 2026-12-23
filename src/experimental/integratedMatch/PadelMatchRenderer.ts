@@ -12,6 +12,7 @@ import { renderVisualWorldCourtSurround } from '../visualWorld/courtVenueSurroun
 import { unifiedAlphaVisualWorldEnabled } from '../visualWorld/visualWorldAssets';
 import { castBankFromPack, castNameplateAccent, compactHeroNameplate, getCastTintedSprite, heroKitTint, resolveCastVisualProfile, resolveGeneratedCastVisualProfile, type CastVisualProfile } from './castIdentity';
 import { resolveRegionalIdentity } from './regionalSprites';
+import { resolveTournamentPortraits, type TournamentPennant } from './tournamentIdentity';
 import {
   COURT_WORLD,
   getCourtCalibration,
@@ -273,6 +274,7 @@ export class PadelMatchRenderer {
   private readonly lowContactMemory = new Map<string, { readonly key: string; readonly low: boolean }>();
   private readonly lowContactSequences = new WeakMap<ActionSequence, ActionSequence | null>();
   private readonly shiftedNameplates = new Set<string>();
+  private readonly tournamentPortraitImages = new Map<string, HTMLImageElement>();
   private nameplateFrame?: { point: number; elapsed: number; width: number; height: number };
 
   public getActorSweetSpot(
@@ -318,7 +320,7 @@ export class PadelMatchRenderer {
       }
 
       if (venuePalette?.eventPennant) {
-        this.renderLocalEventPennants(ctx,stage,framing,venuePalette.eventPennant);
+        this.renderLocalEventPennants(ctx,stage,framing,venuePalette.eventPennant,resolveTournamentPortraits(frame.actors));
       }
       if (frame.visualMode === 'premium-v1') {
         this.renderPremiumCourtAtmosphere(ctx, stage, framing, options, venue);
@@ -1985,21 +1987,41 @@ export class PadelMatchRenderer {
   }
 
   /** Static club-wall pennants stay beyond the far glass silhouette.
-   * They identify the actual ranked event without changing the venue or play. */
-  private renderLocalEventPennants(ctx:CanvasRenderingContext2D,stage:StageRect,framing:CourtFramingMode,palette:{cloth:string;trim:string}):void {
+   * The exact real opponent's portrait acts as venue poster artwork, not a
+   * claim of a new authored motion bank. Generated pairs keep tournament art. */
+  private renderLocalEventPennants(ctx:CanvasRenderingContext2D,stage:StageRect,framing:CourtFramingMode,palette:TournamentPennant,portraits?:readonly [string,string]):void {
     const left=projectCourtToStage(-COURT_WORLD.HALF_W,4,-COURT_WORLD.HALF_L,stage,framing);
     const right=projectCourtToStage(COURT_WORLD.HALF_W,4,-COURT_WORLD.HALF_L,stage,framing);
     const gutter=Math.min(left.x-stage.x,stage.x+stage.width-right.x);
-    const w=Math.min(23,Math.floor(gutter-12));
-    if(w<8)return;
-    const h=Math.min(48,stage.height*.10);
+    const w=Math.min(30,Math.floor(gutter-12));
+    if(w<10)return;
+    const h=Math.min(54,stage.height*.12);
     const top=Math.max(stage.y+6,Math.min(left.y,right.y)+5);
     ctx.save();
-    for(const x of [left.x-w-6,right.x+6]){
+    for(const [index,x] of [left.x-w-6,right.x+6].entries()){
       ctx.fillStyle='#121820';ctx.fillRect(x-2,top-3,w+4,3);
       ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x+w,top);ctx.lineTo(x+w,top+h-9);ctx.lineTo(x+w/2,top+h);ctx.lineTo(x,top+h-9);ctx.closePath();
       ctx.fillStyle=palette.cloth;ctx.fill();ctx.strokeStyle=palette.trim;ctx.lineWidth=1.5;ctx.stroke();
-      ctx.fillStyle=palette.trim;ctx.fillRect(x+w*.22,top+7,w*.56,2);ctx.fillRect(x+w*.38,top+13,w*.24,h*.32);
+      // Never fetch unknown or substituted portraits. All sources come from
+      // the existing own-project registry, loaded lazily only at real events.
+      const url=portraits?.[index];
+      if(url && typeof Image !== 'undefined' && w>=20){
+        let img=this.tournamentPortraitImages.get(url);
+        if(!img){img=new Image();img.src=url;this.tournamentPortraitImages.set(url,img);}
+        if(img.complete && img.naturalWidth>0 && img.naturalHeight>0){
+          const size=w-4;
+          ctx.fillStyle='#15232b';ctx.fillRect(x+2,top+3,size,size);
+          // Head/shoulders crop preserves the exact source image's aspect ratio.
+          const side=Math.min(img.naturalWidth,img.naturalHeight);
+          const crop=side*.82;
+          ctx.imageSmoothingEnabled=false;
+          ctx.drawImage(img,(img.naturalWidth-crop)*.5,Math.max(0,(img.naturalHeight-side)*.5),crop,crop,x+2,top+3,size,size);
+        }
+      }
+      // Legible stage insignia; no fake face or title award for generated pairs.
+      ctx.fillStyle=palette.trim;ctx.font=`700 ${w>=24?10:8}px monospace`;
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText(palette.emblem,x+w*.5,top+h-15);
     }
     ctx.restore();
   }
