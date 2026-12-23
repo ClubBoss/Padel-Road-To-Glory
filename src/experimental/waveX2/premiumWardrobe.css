@@ -106,3 +106,9 @@
 [data-premium-wardrobe] .pv-owned-ordinary-delta small { display:block; margin-top:3px; color:var(--pv-muted,inherit); }
 [data-premium-wardrobe] .pv-kit-choice-values { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; margin:6px 0; }
 [data-premium-wardrobe] .pv-kit-choice-values dd { margin:0; overflow-wrap:anywhere; }
+
+/* Existing clubhouse CSS hides the old generic paperdoll caption. The
+   ordinary Live total is different authority and must be labelled visibly. */
+.x2[data-premium-visual-pilot][data-ux-direction="clubhouse"][data-alpha-art] [data-athlete-tab="equipment"][data-premium-wardrobe] [data-testid="wx-paperdoll"] > p[data-testid="pv-worn-ordinary-bonus"].x2-small:first-of-type {
+  display:block; position:relative; z-index:2; margin:2px 0 0; font-size:.72rem; text-align:center;
+}
