@@ -31,6 +31,13 @@ export function eligibleClubRevisitPairs(s:DeltaState) {
   if(s.cleared!==FRONTIERS.length||s.titles<FRONTIERS.length||!s.world?.functional||
     s.archive?.mode!=='sport-stable'||!s.development||s.athlete.economy.ledgerVersion!==2||
     s.draft||s.tour?.active||s.trialPartner||s.sportResearch)return [];
+  return previouslyMetVeterans(s);
+}
+/** Permanent post-Crown veteran pool. All post-Crown revisits (ranked or ordinary)
+ * require an already-recorded meeting; playing them never unlocks a new veteran.
+ * Pure membership is available while a draft is reserved, unlike entry eligibility. */
+export function previouslyMetVeterans(s:DeltaState){
+  if (!s.world?.functional) return [];
   return FRONTIERS.slice(0,final).flatMap(club=>club.ordinaryRivals.flatMap(pair=>{
     const history=s.world!.rivals[pair.name];
     return history&&history.played>0&&history.played<=s.matchSeq-s.world!.importedSets?

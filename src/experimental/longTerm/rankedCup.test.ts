@@ -1,5 +1,6 @@
 import {describe,expect,it} from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
+import { eligibleClubRevisitPairs } from '../road8/clubRevisit';
 import { actualRankedCycles } from './actualWorldRanking';
 import { POINTS } from './worldAscent';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
@@ -101,6 +102,33 @@ describe('same Cup schedule, qualified Regional tier only',()=>{
    const d=delta(),rivals=Object.fromEntries(FRONTIERS.slice(0,2).flatMap(c=>c.ordinaryRivals.map(p=>[p.name,{played:1,won:1}])));
    return {...d,matchSeq:92,world:{...d.world!,rivals}};
  }
+ it('rotates only on completed Regional editions in the opted-in draw and freezes the actual first opponent',()=>{
+   const league=mini(),openWon=completedOpen(),d=regionalDelta(),met=eligibleClubRevisitPairs(d);
+   const start=(c:RankedCupV1,seq:number)=>startRankedCup(c,identity,{...d,matchSeq:seq},league,'regional',undefined,1)!;
+   const first=start(openWon,92),control=startRankedCup(openWon,identity,d,league,'regional')!;
+   expect(first.active!.roster).toEqual(control.active!.roster);
+   const cancelled=cancelRankedCup(first)!,retry=start(cancelled,92);
+   expect(retry.active!.roster).toEqual(first.active!.roster);
+   const finished=recordRankedCupLeg(retry,leg(rankedCupBinding(retry)!,false))!;
+   const later={...d,matchSeq:93},preview=rankedRegionalCupAccess(later,league,finished,1);
+   const next=start(finished,93);
+   expect(next.active!.roster.map(p=>p.name)).toEqual(met.slice(1,4).map(p=>p.rival));
+   expect(preview.ready&&preview.roster).toEqual(next.active!.roster);
+   expect(rankedCupBinding(next)!.rivalId).toBe(next.active!.roster[0].id);
+   expect(rankedRegionalCupAccess(later,league,finished)).toMatchObject({ready:true,roster:first.active!.roster});
+   expect(validRankedCup(next,evidence(next,league,93),league,met)).toBe(true);
+   expect(validRankedCup(next,evidence(next,league,93),league)).toBe(false);
+   const {regionalDrawV1:removed,...unmarked}=next.active! as typeof next.active & {regionalDrawV1?:1};
+   expect(removed).toBe(1);
+   expect(validRankedCup({...next,active:unmarked},evidence(next,league,93),league,met)).toBe(false);
+   expect(validRankedCup(next,evidence(next,league,93),league,met.slice(0,3))).toBe(false);
+   expect(validRankedCup({...next,active:{...next.active!,roster:first.active!.roster}},evidence(next,league,93),league,met)).toBe(false);
+   expect(recordRankedCupLeg(finished,leg(rankedCupBinding(retry)!,false))).toBeUndefined();
+   expect(next.completed).toEqual(finished.completed);
+   const all=Array.from({length:met.length},(_,i)=>selectRankedRegionalRoster(met,i)![0].name);
+   expect(all).toEqual(met.map(p=>p.rival));
+   expect(selectRankedRegionalRoster(met,met.length)).toEqual(first.active!.roster);
+ });
  it('blocks without genuine earlier Open champion or three lawful distinct veteran rivals',()=>{
    const league=mini(),d=regionalDelta(),openWon=completedOpen();
    expect(rankedRegionalCupAccess(d,league,undefined)).toEqual({ready:false,reason:'open-champion-required'});
