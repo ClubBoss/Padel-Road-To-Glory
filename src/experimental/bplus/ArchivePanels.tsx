@@ -1,5 +1,4 @@
 import { archiveModelName, basicCollectionSlots, slots, grades, identity, series, localize, tierLabel } from './archiveLabels';
-import { CollectionFacts } from './CollectionFacts';
 export { archiveModelName, archiveSeriesName, archiveIdentityName, archiveRarityName, basicCollectionSlots } from './archiveLabels';
 export { CollectionFacts } from './CollectionFacts';
 import { MASTERY_ROMAN, masteryDuplicateOutcome } from './equipmentMastery';
