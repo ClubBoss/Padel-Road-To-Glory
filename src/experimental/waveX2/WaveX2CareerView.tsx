@@ -171,6 +171,7 @@ import { RankedLeagueCard, type RankedLeagueView } from '../longTerm/RankedLeagu
 import { RankedCupCard, type RankedCupView, type RankedCupAccess } from '../longTerm/RankedCupCard';
 import { revealRankedCompetition, type RankedBrowseTarget } from '../longTerm/rankedCompetitionNavigation';
 import {rankedEntryLabel,rankedEntryOpponent,validRankedEntryReview,type RankedEntryReview,type RankedEntryTier,type RankedEntrySection} from '../longTerm/rankedEntryPreparation';
+import {fixedVeteranReturn} from '../longTerm/fixedVeteranReturn';
 import {rankedCupFollowup,type RankedCupPreparation,type RankedPriorPoint} from '../longTerm/rankedCupFollowup';
 import { ActualWorldRankCard } from '../longTerm/ActualWorldRankCard';
 import { useLongTerm } from '../longTerm/context';
@@ -841,7 +842,17 @@ export function WaveX2CareerView({
     onPlay={keyboard=>{if(rankedActive)void playCompetition(rankedCompetition,rankedActive.ordinal,rankedActive.played as 0|1,keyboard);}}
     onAbandon={async keyboard=>{if(!rankedActive||!rankedCompetition.canAbandon||competitionDisabled)return;
       if(await rankedCompetition.abandon(rankedActive.ordinal))goFromControl('home',keyboard);}}/>:undefined;
+  const prepareFixedVeteran=(keyboard:boolean)=>{
+    if(!fixedVeteran||!revisitAvailable()||competitionDisabled||quickBusy.current||matchdayKitWrite.current)return;
+    const {choice,record}=fixedVeteran;
+    if(!canPrepareClubRevisit(state,choice.club,choice.rival))return;
+    setChoice(undefined);setVeteranReview(undefined);setVeteranPickerOpen(true);
+    setVeteranPick({club:choice.club,rival:choice.rival,career:choice.career,seq:choice.seq,
+      plan:veteranRematchPlan(record),side:courtSideEnabled?record.setup.courtSideV1:undefined});
+    goFromControl('matchday',keyboard);
+  };
   const cupCard=()=>rankedCup?<RankedCupCard sharedNote={sharedCompetitionNote} view={rankedCup.view} access={rankedCup.access} you={athleteName.value||t('You','Вы')} t={t}
+    veteranReturn={fixedVeteran?.type==='regional-exit'?{rival:fixedVeteran.choice.rival,prepare:prepareFixedVeteran}:undefined}
     leagueCompleted={rankedCompetition?.view.completedEvents} regionalAccess={rankedCup.regionalAccess} canStartRegional={rankedCup.canStartRegional} canStart={rankedCup.canStart} canAbandon={rankedCup.canAbandon}
     resume={rankedCup.resume} disabled={competitionDisabled} nationalAccess={rankedCup.nationalAccess} worldAccess={rankedCup.worldAccess}
     canStartNational={rankedCup.canStartNational} canStartWorld={rankedCup.canStartWorld} history={rankedCup.history} careerState={rankedCup.careerState} partnerForm={rankedCup.partnerForm}
@@ -1475,12 +1486,18 @@ export function WaveX2CareerView({
   const activeArenaHomeReadOnly = Boolean(state.tour?.active && state.archive?.upgradeTargetV1===2 &&
     typeof location!=='undefined' && premiumSport4Enabled(new URLSearchParams(location.search)));
   const returning = useReturnSummary(homeLife, state, convergence?.rpg, incremental?.inc);
+  // A receipt can project the latest ordinary exhibition while its modal is visible.
+  // Only navigation (not projection) requires the receipt to be dismissed.
+  const fixedVeteran=fixedVeteranReturn({state,record:liveRecord,credit:convergence?.rpg.earnedSets.at(-1),
+    access:rankedCup?.regionalAccess,last:rankedCup?.view.last,
+    blocked:!clubRevisitEnabled||!postCrownLive||Boolean(competitionActive||crownSeries?.book?.active||onReopen||problemText||competitionDisabled)});
   const homeVeteranProgress = homeLife && incremental && revisitAvailable() && !disabled && !pendingPlay && !matchdayKitSaving
     ? clubRevisitProgress(state,clubRevisitWins) : undefined;
   const resultVeteranProgress = clubRevisitEnabled && !problemText && !onReopen && !state.draft && !pendingPlay
     ? clubRevisitResultProgress(state,clubRevisitWins,liveRecord,convergence?.rpg.earnedSets.at(-1),rewardInfo) : undefined;
   const veteranPlayed = resultVeteranProgress && liveRecord?.setup.clubRevisitV1
     ? veteranRematchScoutingRecord(state,liveRecord.setup.clubRevisitV1.club,liveRecord.setup.rivalName,liveRecord,convergence?.rpg.earnedSets.at(-1))
+      ?? (fixedVeteran?.type==='exhibition'?fixedVeteran.record:undefined)
     : undefined;
   const prepareVeteranRematch = (keyboard:boolean) => {
     const record=veteranPlayed;
@@ -3017,6 +3034,7 @@ export function WaveX2CareerView({
                 setVeteranPickerOpen(true);
               }} ru={ru} t={t}/> : undefined}
             clubRevisitSelection={currentVeteranPick()?{...currentVeteranPick()!,
+              fixedReview:fixedVeteran&&currentVeteranPick()?.club===fixedVeteran.choice.club&&currentVeteranPick()?.rival===fixedVeteran.choice.rival?fixedVeteran.record:undefined,
               onPlan:nextPlan=>setVeteranPick(pick=>pick?{...pick,plan:nextPlan}:pick),
               onSide:side=>setVeteranPick(pick=>pick?{...pick,side}:pick),
               onReviewGear: state.archive?.mode==='sport-stable' ? keyboard=>reviewVeteranKitOrTechniques('equipment',keyboard):undefined,

@@ -158,7 +158,7 @@ export function WaveX2Matchday({
   onCancelTour,
 }: {
   clubRevisitPicker?: ReactNode;
-  clubRevisitSelection?: {club:number;rival:string;plan:MatchPlan;side?:'left'|'right';
+  clubRevisitSelection?: {club:number;rival:string;fixedReview?:LiveMatchRecord;plan:MatchPlan;side?:'left'|'right';
     onPlan:(plan:MatchPlan)=>void;onSide:(side:'left'|'right'|undefined)=>void;onBack:()=>void;onPlay:()=>void;
     onReviewGear?:(keyboard:boolean)=>void;onReviewTechniques?:(keyboard:boolean)=>void};
   combinedSportingWarmup?:boolean|3;
@@ -1087,7 +1087,7 @@ export function WaveX2Matchday({
         </div>
       </section>}
       {(() => {
-        const previous=veteranRematchScoutingRecord(state,selectedVeteran.club,selectedVeteran.rival,lastLiveScouting,latestSetCredit);
+        const previous=selectedVeteran.fixedReview??veteranRematchScoutingRecord(state,selectedVeteran.club,selectedVeteran.rival,lastLiveScouting,latestSetCredit);
         return previous ? <RematchScouting key={previous.matchId} record={previous}
           plan={selectedVeteran.plan} select={selectedVeteran.onPlan} t={t} ru={ru}/> : null;
       })()}
