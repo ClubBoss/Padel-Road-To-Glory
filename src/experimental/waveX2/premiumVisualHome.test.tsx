@@ -1,0 +1,35 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { expect, it, vi } from 'vitest';
+import { createArchiveCareer } from '../v10g/sportFirst';
+import { HOME_NAMES } from '../incrementalV02/IncHomePanel';
+import { WaveX2Home } from './WaveX2Home';
+vi.mock('../premiumVisualPilot/flag', () => ({ usePremiumVisualPilot: () => true }));
+
+const noop = () => undefined;
+const state = createArchiveCareer(1_800_000_000_000, 'sport-stable');
+const render = (tier: number, ru: boolean, active?: boolean) => renderToStaticMarkup(
+  <WaveX2Home state={state} playtest living experience premium2 clubhouse ru={ru} t={(en,local) => ru ? local : en}
+    disabled={false} busyPlay={false} onPlay={noop} onOpenMatchday={noop} onOpenWardrobe={noop}
+    onOpenTraining={noop} onUpgradeHome={noop} onCollect={noop} displayName="Elmar"
+    incremental={{tier,tiers:8,panel:<span data-testid="real-home-panel" />}}
+    competitionEntry={<a href="#competition">Existing entry</a>}
+    activeCompetition={active ? <button>Existing resume</button> : undefined}/>,
+);
+
+it('shows the named resident and all eight real homes with the committed tier marked', () => {
+  for (const ru of [false,true]) for (let i=0; i<8; i++) {
+    const html = render(i,ru);
+    expect(html).toContain('pv-home-wordmark" aria-hidden="true">Elmar');
+    expect(html).toContain(`data-housing-tier="${i}"`);
+    expect(html.match(/aria-current="true"/g)).toHaveLength(1);
+    for (const name of HOME_NAMES[ru?'ru':'en']) expect(html).toContain(name);
+    expect(html).toContain('data-testid="real-home-panel"');
+    expect(html.match(/data-testid="wx-home-play"/g)).toHaveLength(1);
+  }
+});
+it('places the active event before secondary housing and never shows a competing normal action', () => {
+  const html = render(0,false,true);
+  expect(html.indexOf('Existing resume')).toBeLessThan(html.indexOf('pv-home-ladder'));
+  expect(html).not.toContain('Existing entry');
+  expect(html).not.toContain('data-testid="wx-home-play"');
+});

@@ -1,3 +1,5 @@
+import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
+import './premiumVisualHome.css';
 import { CaseReadyCard } from '../collectionMastery/CaseReadyCard';
 import { MatchupEdge } from '../collectionMastery/MatchupEdge';
 import { useCollectionMastery } from '../collectionMastery/context';
@@ -97,12 +99,13 @@ export function WaveX2Home({
   clubGoalLine,
   crownSeriesResume,
   displayName, athleteKitColor,
-  returnPanel, activeCompetition,
+  returnPanel, activeCompetition, competitionEntry,
 }: {
   /** Unified Closed Alpha: the optional return summary, shown above the next match. */
   returnPanel?: ReactNode;
   /** The existing active event card replaces the otherwise misleading ordinary ticket. */
   activeCompetition?: ReactNode;
+  competitionEntry?: ReactNode;
   displayName?: string;
   athleteKitColor?: AthleteKitColor;
   isX3?: boolean;
@@ -152,9 +155,10 @@ export function WaveX2Home({
   clubGoalLine?: string;
   crownSeriesResume?: { round:1 | 2; rival:string; open:(keyboard:boolean)=>void };
 }) {
+  const visualPilot = usePremiumVisualPilot();
   const tier = Math.max(0, Math.min(3, incremental ? incremental.tier : state.housing));
-  const evolution = clubhouse && incremental && typeof window !== 'undefined' &&
-    unifiedAlphaEnabled(window.location.pathname,window.location.hostname,new URLSearchParams(window.location.search))
+  const evolution = clubhouse && incremental && (visualPilot || (typeof window !== 'undefined' &&
+    unifiedAlphaEnabled(window.location.pathname,window.location.hostname,new URLSearchParams(window.location.search))))
     ? homeEvolution(incremental.tier,incremental.tiers,ru) : undefined;
   const plate = evolution?.plate ?? resolveX2RoomPlate(tier);
   const roomName = evolution?.name ?? HOUSING_TITLES[ru ? 'ru' : 'en'][tier] ?? HOUSING_TITLES.en[0];
@@ -242,7 +246,7 @@ export function WaveX2Home({
   const cupRunway = playtest && experience && typeof location !== 'undefined'
     && new URLSearchParams(location.search).get('cupRoad5') === '1';
   const premiumHome = premium2;
-  const actionBeforeLineup = complete || clubhouse;
+  const actionBeforeLineup = visualPilot || complete || clubhouse;
   const roomUpgradeAnchor = clubhouse && Boolean(incremental) && !draftOpen && !activeTour &&
     typeof window !== 'undefined' && careerLifeEnabled(window.location);
   const actions = journal && !(actionBeforeLineup && storyPin) ? (
@@ -284,6 +288,7 @@ export function WaveX2Home({
             decoding="async"
             {...(isX3 ? ({ fetchPriority: 'high' } as Record<string, string>) : {})}
           />
+          {visualPilot && <span className="pv-home-wordmark" aria-hidden="true">{displayName ?? state.athlete.athleteName}</span>}
           {evolution && <HomeEvolutionDetails tier={evolution.tier} legacyWings={peakDrillsAllowed(state.archive) ? incremental?.legacyWings : undefined}/>}
           <div className="x2-room-light" style={{ '--lx': `${plate.athlete.left}%`, '--ly': `${100 - plate.athlete.bottom - 6}%` } as CSSProperties} aria-hidden="true" />
           {clubhouse && <ClubhouseSunRays />}
@@ -373,8 +378,44 @@ export function WaveX2Home({
           )}
         </div>
   );
+  const lineup = rival && (
+    <div className="x2-ticket-vs"
+          aria-hidden={hideLineup || undefined} style={hideLineup ? { visibility: 'hidden' } : undefined}>
+          {isX3 ? (
+            <div className="x2-pair is-ally x3-duo-chip is-ally-duo">
+              <div className="x3-duo-stack" role="img" aria-label={`${state.athlete.athleteName} & ${partner.name}`}>
+                <img className="x3-duo-back" src={partnerPortrait(partner.id, playtest)} alt="" aria-hidden="true" decoding="async" />
+                <img className="x3-duo-front" src={ALEX_X3_BUST_THUMB} alt="" aria-hidden="true" decoding="async" />
+              </div>
+            </div>
+          ) : (
+            <div className="x2-pair is-ally"><img src={partnerPortrait(partner.id, playtest)} alt={partner.name} /></div>
+          )}
+          <div className="x2-ticket-name">
+            {t('You', 'Вы')} & {partner.name.split(' ')[0]}
+            {!experience && <small>{playtest && partner.id !== state.athlete.selectedPartnerId ? t('Trial set', 'Пробный сет') : t('Your pair', 'Ваша пара')}</small>}
+          </div>
+          <span className="x2-vs">VS</span>
+          <div className="x2-ticket-name is-right" data-testid="wx-ticket-rival">
+            {rival}
+            <small>{styleTail(pairStyle(rival), ru)}</small>
+          </div>
+          {isX3 ? (
+            <X3PairArt
+              name={rival}
+              style={styleTail(pairStyle(rival), ru)}
+              variant="chip"
+              eager
+              className="is-rival"
+              testId="wx-ticket-rival-art"
+            />
+          ) : (
+            <PairArt name={rival} style={styleTail(pairStyle(rival), ru)} className="is-rival" testId="wx-ticket-rival-art" />
+          )}
+        </div>
+  );
   return (
-    <div className={'x2-home x2-enter' + (playtest ? ' x7-home' : '') + (room ? ' lh-home' : '') + (experience ? ' freeze-home' : '') + (premiumHome ? ' premium-home-reflow' : '') + (complete ? ' completion-home' : '') + (clubhouse ? ' clubhouse-home' : '')} data-testid="wx-home-screen">
+    <div className={'x2-home x2-enter' + (playtest ? ' x7-home' : '') + (room ? ' lh-home' : '') + (experience ? ' freeze-home' : '') + (premiumHome ? ' premium-home-reflow' : '') + (complete ? ' completion-home' : '') + (clubhouse ? ' clubhouse-home' : '') + (visualPilot ? ' pv-home' : '')} data-testid="wx-home-screen">
       <section className="x2-room" data-testid="wx-living-room" data-housing-tier={evolution?.tier ?? tier} data-home-appearance={evolution?.appearance} aria-label={roomName}>
         {premiumHome && plaque}
         {premiumHome ? <div className="premium-home-stage">{stage}</div> : stage}
@@ -392,9 +433,13 @@ export function WaveX2Home({
         )}
       </section>
 
-      {returnPanel}
-      {clubhouse && !activeCompetition && !state.tour?.active && <ChapterBanner state={state} t={t} ru={ru} />}
+      {!visualPilot && returnPanel}
+      {!visualPilot && clubhouse && !activeCompetition && !state.tour?.active && <ChapterBanner state={state} t={t} ru={ru} />}
       {activeCompetition ?? <section className="x2-ticket" data-testid="wx-next-ticket" data-club-biome={clubhouse && !next?.arenaEvent ? clubBiomeForStage(state.draft?.frontierIndex ?? frontier.index) : undefined} aria-label={tourGoal ?? (draftOpen && savedSetLabel ? goal : t('Next match', 'Следующий матч'))}>
+        {visualPilot && rival && !hideLineup && !activeTour && (!eventChoice || quickOnly) && <div className="pv-home-rival">
+          <X3PairArt name={rival} style={styleTail(pairStyle(rival), ru)} variant="chip" className="is-rival" />
+          <strong>{rival}</strong>
+        </div>}
         <div className="x2-ticket-head">
           {playtest ? (
             <div>
@@ -452,40 +497,8 @@ export function WaveX2Home({
             ? <button type="button" className="hd-home-status" data-testid="hd-home-status" onClick={onOpenTraining}>{experience && !active && drillReceipt && t('Done · ', 'Готово · ')}{drillLabel}</button>
             : <span className={active || earth ? 'x7-activity' : 'x7-idle'}>{drillLabel ?? (experience ? null : t('No active drill', 'Нет тренировки'))}</span>)}
         </div>}
-        {!activeTour && (!eventChoice || quickOnly) && rival && <div className="x2-ticket-vs"
-          aria-hidden={hideLineup || undefined} style={hideLineup ? { visibility: 'hidden' } : undefined}>
-          {isX3 ? (
-            <div className="x2-pair is-ally x3-duo-chip is-ally-duo">
-              <div className="x3-duo-stack" role="img" aria-label={`${state.athlete.athleteName} & ${partner.name}`}>
-                <img className="x3-duo-back" src={partnerPortrait(partner.id, playtest)} alt="" aria-hidden="true" decoding="async" />
-                <img className="x3-duo-front" src={ALEX_X3_BUST_THUMB} alt="" aria-hidden="true" decoding="async" />
-              </div>
-            </div>
-          ) : (
-            <div className="x2-pair is-ally"><img src={partnerPortrait(partner.id, playtest)} alt={partner.name} /></div>
-          )}
-          <div className="x2-ticket-name">
-            {t('You', 'Вы')} & {partner.name.split(' ')[0]}
-            {!experience && <small>{playtest && partner.id !== state.athlete.selectedPartnerId ? t('Trial set', 'Пробный сет') : t('Your pair', 'Ваша пара')}</small>}
-          </div>
-          <span className="x2-vs">VS</span>
-          <div className="x2-ticket-name is-right" data-testid="wx-ticket-rival">
-            {rival}
-            <small>{styleTail(pairStyle(rival), ru)}</small>
-          </div>
-          {isX3 ? (
-            <X3PairArt
-              name={rival}
-              style={styleTail(pairStyle(rival), ru)}
-              variant="chip"
-              eager
-              className="is-rival"
-              testId="wx-ticket-rival-art"
-            />
-          ) : (
-            <PairArt name={rival} style={styleTail(pairStyle(rival), ru)} className="is-rival" testId="wx-ticket-rival-art" />
-          )}
-        </div>}
+        {!activeTour && (!eventChoice || quickOnly) && rival && (visualPilot && !hideLineup ?
+          <details className="pv-disclosure pv-home-lineup"><summary>{t('Pair details', 'Составы пар')}</summary>{lineup}</details> : lineup)}
 
         {!activeTour && !hideLineup && (!eventChoice || quickOnly) && rival && onOpenChapter &&
           <StoryLink state={state} ru={ru} chapter={rivalChapter(state, rival)} onOpen={onOpenChapter} testId="living5-story-rival" />}
@@ -502,6 +515,42 @@ export function WaveX2Home({
           </button>
         )}
       </section>}
+      {visualPilot && competitionEntry && !activeCompetition && <details className="pv-panel pv-disclosure pv-home-disclosure">
+        <summary><Trophy size={18} aria-hidden="true" />{t('Competitions', 'Турниры')}</summary>
+        {competitionEntry}
+      </details>}
+      {visualPilot && evolution && incremental && <details className="pv-panel pv-disclosure pv-home-disclosure">
+        <summary data-testid="pv-home-housing">{t('Homes', 'Жильё')} · {evolution.tier + 1}/{incremental.tiers}
+          {evolution.tier + 1 < incremental.tiers && <small>{t('Next:', 'Далее:')} {homeEvolution(evolution.tier + 1, incremental.tiers, ru)?.name}</small>}
+        </summary>
+        <ol className="pv-home-ladder">
+          {Array.from({ length: incremental.tiers }, (_, rank) => homeEvolution(rank, incremental.tiers, ru)).flatMap(home => home ? [
+            <li key={home.tier} aria-current={home.tier === evolution.tier ? 'true' : undefined}>
+              <span className="pv-home-mini" data-tier={home.tier}>
+                <img src={home.plate.src} alt="" loading="lazy" decoding="async" style={{ filter: homePlateFinish(home.tier) }} />
+                <HomeEvolutionDetails tier={home.tier} />
+              </span>
+              <span><strong>{home.name}</strong><small>{home.tier === evolution.tier ? t('Current home', 'Текущий дом')
+                : home.tier < evolution.tier ? t('Previous home', 'Прежний дом') : t('On the housing path', 'На пути к переезду')}</small>
+              {home.tier === evolution.tier + 1 && !draftOpen && !activeTour && !activeCompetition && <button type="button" className="x2-btn is-quiet"
+                data-testid="pv-home-review-move" disabled={disabled || busyPlay} onClick={event => {
+                  const row = event.currentTarget.closest('.x2-home')?.querySelector<HTMLElement>('[data-testid="inc2-move-row"]');
+                  if (!row) return;
+                  for (let parent = row.parentElement; parent; parent = parent.parentElement) {
+                    if (parent instanceof HTMLDetailsElement) parent.open = true;
+                  }
+                  row.scrollIntoView({ block: 'center' });
+                  const target = row.querySelector<HTMLElement>('button:not(:disabled)') ?? row;
+                  if (target === row) row.tabIndex = -1;
+                  target.focus({ preventScroll: true });
+                }}>{t('Review move requirements', 'Условия переезда')}</button>}
+            </span>
+            </li>
+          ] : [])}
+        </ol>
+      </details>}
+      {visualPilot && returnPanel}
+      {visualPilot && clubhouse && !activeCompetition && !state.tour?.active && <ChapterBanner state={state} t={t} ru={ru} />}
       {activeCompetition && !worldFirst && gymAnchor}
       {!activeCompetition && showTrainingMatch && <TrainingMatchHandoff receipt={drillReceipt} target={trainingMatch} continuation={continuation || undefined} ru={ru} t={t} />}
       {clubhouse && athleteDevelopment && (() => {

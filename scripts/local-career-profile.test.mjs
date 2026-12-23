@@ -618,6 +618,7 @@ it('Vision Long-Term only extends the exact chest-only Vision Control TEST',()=>
  const cm=localCareerUrl({...opts,visionLongTerm:7,premiumSport4:true,collectionMastery:2});expect(cm.searchParams.get('collectionMastery1')).toBe('2');expect(cm.searchParams.get('premiumSport41')).toBe('1');expect(unifiedAlphaEnabled(cm.pathname,cm.hostname,cm.searchParams)).toBe(true);expect(()=>localCareerUrl({...opts,visionLongTerm:7,collectionMastery:2})).toThrow(/Collection Mastery B requires/);
  for(const version of [true,2,3,4,5,6])expect(()=>localCareerUrl({...opts,visionLongTerm:version,collectionMastery:1})).toThrow(/Collection Mastery B requires/);
  expect(localCareerUrl({...opts,visionLongTerm:7}).searchParams.has('collectionMastery1')).toBe(false);
+ const visual=localCareerUrl({...opts,visionLongTerm:7,premiumSport4:true,collectionMastery:2,visualPilot:true});expect(visual.searchParams.get('visualPilot1')).toBe('1');expect(cm.searchParams.has('visualPilot1')).toBe(false);expect(()=>localCareerUrl({...opts,visionLongTerm:7,visualPilot:true})).toThrow(/Visual pilot requires/);
 });
 
 it('Premium Sporting 4 requires exact marker7 and emits its own explicit opt-in',()=>{

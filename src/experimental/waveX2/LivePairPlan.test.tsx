@@ -18,6 +18,9 @@ import { ordinaryTechniquePreparation } from './ordinaryTechniqueReview';
 import { sameOrdinaryLivePreparation } from './rematchPreparation';
 import { matchIntent } from './waveX2Model';
 
+const visualPilot = vi.hoisted(() => ({ on: false }));
+vi.mock('../premiumVisualPilot/flag', () => ({ usePremiumVisualPilot: () => visualPilot.on }));
+
 const noop = () => undefined;
 const tr = (en: string) => en;
 const tRu = (_en: string, ru: string) => ru;
@@ -41,6 +44,29 @@ function render(props: Partial<Parameters<typeof WaveX2Matchday>[0]> & Pick<Para
 }
 
 describe('Live Matchday pair plan', () => {
+  it('keeps ordinary tactics and one Play outside optional pilot preparation', async () => {
+    const { fresh } = await createCareer();
+    const state = fresh.save.delta;
+    const intent = matchIntent(state, {kind:'ordinary',name:'Mia & Leo'})!;
+    const props = {state,intent,clubhouse:true,premiumProgram:true,
+      matchdayKit:<div data-testid="test-earned-kit">Owned kit</div>,
+      ru:true,t:tRu};
+    expect(render(props)).not.toContain('pv-match-prepare');
+    try {
+      visualPilot.on = true;
+      const html = render(props);
+      expect(html).toContain('data-premium-matchday="true"');
+      expect(html.indexOf('data-testid="wx-plan-net_pressure"')).toBeLessThan(html.indexOf('data-testid="pv-match-prepare"'));
+      expect(html.indexOf('data-testid="test-earned-kit"')).toBeGreaterThan(html.indexOf('data-testid="pv-match-prepare"'));
+      expect(html).toMatch(/<details class="pv-panel pv-disclosure pv-match-prepare" data-testid="pv-match-prepare">/);
+      expect(html.match(/data-testid="wx-play-now"/g)).toHaveLength(1);
+      expect(html.indexOf('data-testid="wx-play-now"')).toBeGreaterThan(html.indexOf('data-testid="wx-play-actions"'));
+      const protectedState = {...state, cleared:4};
+      const locked = matchIntent(protectedState,{kind:'cup',event:'glass'});
+      expect(render({...props,state:protectedState,intent:locked})).not.toContain('pv-match-prepare');
+    } finally { visualPilot.on = false; }
+  });
+
   it('finds closed optional first-set help in the match header before preparation without duplicating Play', async () => {
     const { fresh, authority } = await createCareer();
     const state = fresh.save.delta;

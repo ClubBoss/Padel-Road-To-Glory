@@ -1,0 +1,50 @@
+/* Premium concept pilot only: common color/material vocabulary. */
+.x2[data-premium-visual-pilot] {
+  --pv-blue: #1763c6;
+  --pv-deep: #0d3a85;
+  --pv-night: #0a1f47;
+  --pv-gold: #ffd43b;
+  --pv-gold-depth: #b87a00;
+  --pv-ally: #1fc2ae;
+  --pv-rival: #ff7a45;
+  --pv-good: #28c76f;
+  --pv-panel: linear-gradient(150deg, #1f4585eb, #0a1f47f5);
+  --pv-radius: 14px;
+  --pv-border: rgba(140, 185, 244, .56);
+}
+.x2[data-premium-visual-pilot] .pv-primary {
+  min-height: 56px;
+  border: 1px solid #ffe790;
+  background: linear-gradient(180deg, #ffed84, var(--pv-gold) 60%, #ebaf19);
+  color: #142033;
+  box-shadow: 0 4px 0 var(--pv-gold-depth), inset 0 1px 0 #fff7ca;
+  border-radius: var(--pv-radius);
+  font-weight: 800;
+}
+.x2[data-premium-visual-pilot] .pv-panel {
+  border: 1px solid var(--pv-border);
+  background: var(--pv-panel);
+  border-radius: var(--pv-radius);
+}
+.x2[data-premium-visual-pilot] .pv-disclosure > summary {
+  min-height: 44px; display:flex; align-items:center; cursor:pointer;
+}
+@media (prefers-reduced-motion: reduce) {
+  .x2[data-premium-visual-pilot] .pv-primary { transition: none; animation:none; }
+}
+/* Existing universal navigation and balances; pilot routes only. */
+.x2[data-premium-visual-pilot] .x2-top,
+.x2[data-premium-visual-pilot] .x2-dock {
+  background: linear-gradient(180deg, #142b58, #0a1e42);
+  border-color: #466da1;
+}
+.x2[data-premium-visual-pilot] .x2-dock > button[aria-current="page"] {
+  color: var(--pv-gold);
+}
+.x2[data-premium-visual-pilot] .x2-top .x2-coin {
+  border-color: var(--pv-border);
+}
+.x2[data-premium-visual-pilot] .x2-top :is(button,a) {
+  min-width:44px;
+  min-height:44px;
+}

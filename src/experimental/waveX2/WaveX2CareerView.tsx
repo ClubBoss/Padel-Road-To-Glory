@@ -1,3 +1,5 @@
+import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
+import '../premiumVisualPilot/palette.css';
 import { useCollectionMastery } from '../collectionMastery/context';
 import {RankedTacticsBrief} from '../longTerm/rankedTactics';
 import {RankedHomeEntry} from '../longTerm/RankedHomeEntry';
@@ -395,6 +397,7 @@ export function WaveX2CareerView({
   const clubhouse = typeof window !== 'undefined' && clubhouseUxEnabled(window.location.pathname,
     new URLSearchParams(window.location.search), playtest && living && premium2 && Boolean(convergence));
   const collectionB = useCollectionMastery()?.variant === 2;
+  const visualPilot = usePremiumVisualPilot();
   const [tab, setTab] = useState<Tab>(() => (state.draft ? 'matchday' : returnFromCup ? 'career' : 'home'));
   const [universePrep, setUniversePrep] = useState<{ school: string; tab: 'athlete' | 'matchday'; keyboard: boolean; visit?: SchoolSetupVisit; mentorVisit?: CrownMentorVisit }>();
   const routeContent = useRef<HTMLElement>(null);
@@ -2363,6 +2366,18 @@ export function WaveX2CareerView({
     exhibitionReturn.current = exhibitionActive ?? undefined;
     setClubExhibition(undefined);
   };
+  const rankedHomeEntry = tab === 'home' && rankedCompetition && !competitionActive && !activeArenaHomeReadOnly && (
+          typeof location!=='undefined' && premiumSport4Enabled(new URLSearchParams(location.search))
+          ? <RankedHomeEntry view={rankedWorldContext?.actualRank} disabled={competitionDisabled} t={t} onBrowse={keyboard=>goFromControl('career',keyboard)} entries={[
+              {tier:'league',available:rankedCompetition.canStart,start:async keyboard=>{if(!competitionDisabled&&rankedCompetition.canStart&&await rankedCompetition.start())rankedOpen(keyboard);}},
+              ...(rankedCup ? [
+                {tier:'open' as const,available:rankedCup.canStart&&rankedCup.access.ready,start:async (keyboard:boolean)=>{if(!competitionDisabled&&rankedCup.canStart&&await rankedCup.start())rankedOpen(keyboard);}},
+                {tier:'regional' as const,available:rankedCup.canStartRegional&&rankedCup.regionalAccess.ready,start:async (keyboard:boolean)=>{if(!competitionDisabled&&rankedCup.canStartRegional&&await rankedCup.startRegional())rankedOpen(keyboard);}},
+                {tier:'national' as const,available:Boolean(rankedCup.canStartNational&&rankedCup.nationalAccess?.ready),start:async (keyboard:boolean)=>{if(!competitionDisabled&&rankedCup.canStartNational&&await rankedCup.startNational?.())rankedOpen(keyboard);}},
+                {tier:'world' as const,available:Boolean(rankedCup.canStartWorld&&rankedCup.worldAccess?.ready),start:async (keyboard:boolean)=>{if(!competitionDisabled&&rankedCup.canStartWorld&&await rankedCup.startWorld?.())rankedOpen(keyboard);}},
+              ] : [])
+            ]}/>
+          : competitionCards());
   return (<>
     {exhibitionActive && <Suspense fallback={<ExhibitionCourtWait t={t} onBack={returnFromExhibition}/>}>
     <ExhibitionCourt t={t} disposable={{
@@ -2380,6 +2395,7 @@ export function WaveX2CareerView({
       inert={Boolean(exhibitionActive) || undefined}
       data-testid="unified-career"
       data-alpha-art={unifiedLife || undefined}
+      data-premium-visual-pilot={visualPilot && (tab === 'home' || tab === 'matchday') || undefined}
       data-ux-direction={clubhouse ? "clubhouse" : undefined}
       data-alpha-rewards={typeof location!=='undefined' && careerLifeEnabled(location) || undefined}
       data-beta={resultB || undefined}
@@ -2487,20 +2503,10 @@ export function WaveX2CareerView({
         className={`x2-main ${tab === 'home' || tab === 'matchday' ? 'is-bleed' : ''}`}>
         {tab === 'home' && carryNotice && !state.draft && !onReopen && !problemText &&
           <ReturnCarryNotice notice={carryNotice} ru={ru} t={t} onDismiss={() => setCarryNotice(undefined)} />}
-        {tab === 'home' && rankedCompetition && !competitionActive && !activeArenaHomeReadOnly && (
-          typeof location!=='undefined' && premiumSport4Enabled(new URLSearchParams(location.search))
-          ? <RankedHomeEntry view={rankedWorldContext?.actualRank} disabled={competitionDisabled} t={t} onBrowse={keyboard=>goFromControl('career',keyboard)} entries={[
-              {tier:'league',available:rankedCompetition.canStart,start:async keyboard=>{if(!competitionDisabled&&rankedCompetition.canStart&&await rankedCompetition.start())rankedOpen(keyboard);}},
-              ...(rankedCup ? [
-                {tier:'open' as const,available:rankedCup.canStart&&rankedCup.access.ready,start:async (keyboard:boolean)=>{if(!competitionDisabled&&rankedCup.canStart&&await rankedCup.start())rankedOpen(keyboard);}},
-                {tier:'regional' as const,available:rankedCup.canStartRegional&&rankedCup.regionalAccess.ready,start:async (keyboard:boolean)=>{if(!competitionDisabled&&rankedCup.canStartRegional&&await rankedCup.startRegional())rankedOpen(keyboard);}},
-                {tier:'national' as const,available:Boolean(rankedCup.canStartNational&&rankedCup.nationalAccess?.ready),start:async (keyboard:boolean)=>{if(!competitionDisabled&&rankedCup.canStartNational&&await rankedCup.startNational?.())rankedOpen(keyboard);}},
-                {tier:'world' as const,available:Boolean(rankedCup.canStartWorld&&rankedCup.worldAccess?.ready),start:async (keyboard:boolean)=>{if(!competitionDisabled&&rankedCup.canStartWorld&&await rankedCup.startWorld?.())rankedOpen(keyboard);}},
-              ] : [])
-            ]}/>
-          : competitionCards())}
+        {!visualPilot && rankedHomeEntry}
         {tab === 'home' && (
           <WaveX2Home
+            competitionEntry={visualPilot ? rankedHomeEntry : undefined}
             displayName={athleteName.value} athleteKitColor={athleteKit.value}
             activeCompetition={competitionActive?competitionCards():undefined}
             returnPanel={homeLife && incremental && !state.draft && !state.tour?.active ? <HomeReturnSummary state={state} rpg={convergence?.rpg}

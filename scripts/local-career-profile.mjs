@@ -16,7 +16,7 @@ const features = ['world7', 'talent3', 'lifeB', 'gearFitting', 'sessionPace1'];
 const fullFeatures = ['living5', 'careerNotes4', 'universe4', 'partnership1', 'clubGoal1',
   'pastSeriesCase', 'trialSign1', 'clubSeries1', 'clubExhibition1', 'careerBuild1'];
 
-export function localCareerUrl({ collectionMastery = 0, port = 5197, lang = 'en', disable = [], profile = 'base', integrated = false, staminaCareer = false, careerMastery = false, a633Career = false, elementTraining = false, closedAlpha = false, equipmentMastery = false, outfitStyles = false, outfitPacing = false, flatDrive = false, techniqueMastery = false, athleteDevelopment = false, longAthlete = false, unifiedAlpha = false, unifiedA633 = false, unifiedA633V2 = false, veteranClub = false, clubRevisit=false,premiumJourney=false,specializationRebuild=false,equipmentJourney=false,masteryJourney=false,controlJourney=false,sportingControlJourney=false,visionControlJourney=false, visionLongTerm=false, premiumSport4=false, economyPilot = false, economyChallenger = false, incremental3 = false, assistedManual = false, duplicateFocus = false, cashCommission = false } = {}) {
+export function localCareerUrl({ visualPilot = false, collectionMastery = 0, port = 5197, lang = 'en', disable = [], profile = 'base', integrated = false, staminaCareer = false, careerMastery = false, a633Career = false, elementTraining = false, closedAlpha = false, equipmentMastery = false, outfitStyles = false, outfitPacing = false, flatDrive = false, techniqueMastery = false, athleteDevelopment = false, longAthlete = false, unifiedAlpha = false, unifiedA633 = false, unifiedA633V2 = false, veteranClub = false, clubRevisit=false,premiumJourney=false,specializationRebuild=false,equipmentJourney=false,masteryJourney=false,controlJourney=false,sportingControlJourney=false,visionControlJourney=false, visionLongTerm=false, premiumSport4=false, economyPilot = false, economyChallenger = false, incremental3 = false, assistedManual = false, duplicateFocus = false, cashCommission = false } = {}) {
   if(sportingControlJourney&&(!assistedManual||premiumJourney!==2||masteryJourney||equipmentJourney||duplicateFocus||specializationRebuild||controlJourney))throw new Error("Sporting Control requires exact no-Focus Sporting Journey plus assist TEST");
   if(controlJourney&&(!masteryJourney||!assistedManual))throw new Error("Premium Control requires exact Mastery plus assist TEST");
   if(premiumSport4&&visionLongTerm!==7)throw new Error('Premium Sporting 4 requires exact Ranked Pro TEST');
@@ -110,6 +110,8 @@ export function localCareerUrl({ collectionMastery = 0, port = 5197, lang = 'en'
   if(visionControlJourney)url.searchParams.set('premiumVisionControl1','1');
   if(premiumSport4)url.searchParams.set('premiumSport41','1');
   if(visionLongTerm)url.searchParams.set('visionLongTerm1',visionLongTerm===7?'7':visionLongTerm===6?'6':visionLongTerm===5?'5':visionLongTerm===4?'4':visionLongTerm===3?'3':visionLongTerm===2?'2':'1');
+  if(visualPilot && collectionMastery !== 2) throw new Error('Visual pilot requires Collection Mastery B TEST');
+  if(visualPilot) url.searchParams.set('visualPilot1','1');
   if(collectionMastery){ if(visionLongTerm!==7||!premiumSport4||collectionMastery!==2) throw new Error('Collection Mastery B requires exact Premium Sporting 4 TEST'); url.searchParams.set('collectionMastery1',String(collectionMastery)); }
   if(sportingControlJourney)url.searchParams.set('premiumSportingControl1','1');
   if (veteranClub) url.searchParams.set('veteranClub1','1');
@@ -165,6 +167,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       if (expectedHash !== undefined) throw new Error('Supply --html-sha256 only once');
       expectedHash = arg.slice('--html-sha256='.length);
     }
+    else if(arg==='--visual-pilot-v1')options.visualPilot=true;
     else if(arg==='--unified-premium-collection-b-test'){options.premiumJourney=3;options.unifiedA633V2=options.unifiedA633=options.clubRevisit=options.incremental3=options.economyPilot=options.unifiedAlpha=options.closedAlpha=options.staminaCareer=options.careerMastery=true;options.visionLongTerm=7;options.visionControlJourney=options.assistedManual=true;options.premiumSport4=true;options.collectionMastery=2;}
     else throw new Error(`Unknown input: ${arg}`);
   }

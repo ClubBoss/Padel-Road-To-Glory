@@ -1,0 +1,97 @@
+/* Warm room, illuminated resident, then one readable action. Existing hotspots
+   keep their authored anchors and do not acquire pointer-intercepting decoration. */
+.x2[data-premium-visual-pilot] .pv-home {
+  gap: 9px;
+  background: linear-gradient(180deg, #0a1f47, #091a36 70%);
+}
+.x2[data-premium-visual-pilot] .pv-home .x2-room {
+  position: relative;
+  border: 1px solid #f9c88d55;
+  border-radius: 21px;
+  background: radial-gradient(ellipse at 50% 35%, #b97343, #563421 55%, #1d2435 98%);
+}
+.x2[data-premium-visual-pilot] .pv-home .x2-room-plaque {
+  position: relative;
+  padding: 9px 14px 3px;
+  z-index: 2;
+  background: transparent;
+}
+.x2[data-premium-visual-pilot] .pv-home .premium-home-stage {
+  min-height: clamp(194px, 31svh, 300px);
+  flex-basis: clamp(194px, 31svh, 300px);
+}
+.x2[data-premium-visual-pilot] .pv-home .x2-room-plate-wrap {
+  top: 53%;
+  width: min(118cqw, 153cqh, 530px);
+  isolation: isolate;
+}
+.x2[data-premium-visual-pilot] .pv-home .x2-room-plate-wrap::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 49% 44%, #ffdd941f, transparent 47%), linear-gradient(0deg, #0a1f47a6, transparent 27%);
+}
+.x2[data-premium-visual-pilot] .pv-home-wordmark {
+  position: absolute;
+  inset: 24% 9% auto;
+  text-align: center;
+  color: #fff1c7d9;
+  text-shadow: 0 .08em #693d29;
+  font-size: clamp(2.4rem, 16cqw, 6rem);
+  font-weight: 900;
+  line-height: .95;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+.x2[data-premium-visual-pilot] .pv-home .x2-room-athlete {
+  z-index: 1;
+  scale: 1.18;
+  transform-origin: center bottom;
+  filter: drop-shadow(0 4px 3px #2b170c) drop-shadow(0 0 5px #ffd68b66);
+}
+.x2[data-premium-visual-pilot] .pv-home .x2-hotspot {
+  z-index: 2;
+  min-width: 44px;
+  min-height: 44px;
+  background: linear-gradient(150deg,#3f70a9,#0b214a);
+  border: 1px solid #a8cfffaa;
+}
+.x2[data-premium-visual-pilot] .pv-home .x2-ticket {
+  gap: 7px;
+  padding: 10px;
+  border-radius: 16px;
+  border: 1px solid #f2946c92;
+  background: linear-gradient(135deg,#762b1c,#43252d 60%,#131f3b);
+}
+.x2[data-premium-visual-pilot] .pv-home-rival {
+  display:flex; align-items:center; flex-wrap:wrap; column-gap:8px;
+  min-width: 0;
+  color: #fff2dd;
+  font-size: 1.14rem;
+  overflow-wrap:anywhere;
+}
+.x2[data-premium-visual-pilot] .pv-home [data-testid="wx-home-play"] {
+  min-height: 56px;
+  color: #10223d;
+  border: 1px solid #ffe68d;
+  border-radius: 14px;
+  background: linear-gradient(180deg,#ffed84,var(--pv-gold) 61%,#ebaf19);
+  box-shadow: 0 4px 0 var(--pv-gold-depth), inset 0 1px #fff7ca;
+}
+.x2[data-premium-visual-pilot] .pv-home-disclosure { padding-inline: 12px; }
+.x2[data-premium-visual-pilot] .pv-home-disclosure > summary { gap: 8px; }
+.x2[data-premium-visual-pilot] .pv-home-ladder { display:grid; gap:8px; list-style:none; margin:0; padding:0 0 10px; }
+.x2[data-premium-visual-pilot] .pv-home-ladder li { display:grid; grid-template-columns:62px 1fr; gap:9px; align-items:center; }
+.x2[data-premium-visual-pilot] .pv-home-ladder li[aria-current] { color:#ffe69a; }
+.x2[data-premium-visual-pilot] .pv-home-ladder small { display:block; color:#d4e3fa; }
+.x2[data-premium-visual-pilot] .pv-home-mini { position:relative; aspect-ratio:1; }
+.x2[data-premium-visual-pilot] .pv-home-mini img { width:100%; height:100%; object-fit:contain; }
+.x2[data-premium-visual-pilot] .pv-home-disclosure > summary[data-testid="pv-home-housing"] {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.x2[data-premium-visual-pilot] .pv-home-disclosure > summary[data-testid="pv-home-housing"] > small {
+  color:#d4e3fa; font-size:.78rem; margin-inline-start:auto;
+}
+.x2[data-premium-visual-pilot] [data-testid="pv-home-review-move"] { min-height:44px; white-space:normal; }

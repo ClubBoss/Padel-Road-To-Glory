@@ -73,6 +73,8 @@ import { usesTitleSeries } from '../v10d/career';
 import { blockedRecordedSet, savedSetCopy, savedSetPhase } from './savedSetPresentation';
 import { livePairPlan } from './livePairPlan';
 import './livingMatchday.css';
+import './premiumPilotMatchday.css';
+import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
 import { activePartner, ARENA_NAMES, firstWinCaseGoal, livingArenaAvailable, pairStyle, titleProgress, styleTail, venueName, type MatchChoice, type MatchSelection, type NextMatch, type T } from './waveX2Model';
 
 const PLAN_HINT: Record<'en' | 'ru', Record<MatchPlan, string>> = {
@@ -214,6 +216,7 @@ export function WaveX2Matchday({
   onStartTour: (format: DeltaTourFormat, elite: boolean) => void;
   onCancelTour: () => void;
 }) {
+  const premiumVisual = usePremiumVisualPilot();
   const discardDialog = useRef<HTMLDialogElement>(null);
   const nextPlay = useRef<HTMLButtonElement>(null);
   const returnAction = useRef<HTMLButtonElement>(null);
@@ -339,6 +342,8 @@ export function WaveX2Matchday({
     intent?.postCrownOrdinaryLive === true && !live && !draft && !invalid && !isTitle && !arenaEvent &&
     !tour && !state.trialPartner && !selection.elite &&
     intent.ordinaryName === rivalName && ordinary.some(pair => pair.name === rivalName);
+  const premiumOrdinary = premiumVisual && clubhouse && matchProgram && !draft && !invalid &&
+    !selectedVeteran && !isTitle && !arenaEvent && !tour && (live || crownLiveChoice);
   const quickOnlyReason = playtest && !draft && !live && !crownLiveChoice && !invalid && !selectedVeteran
     ? arenaEvent
       ? t('This Arena round uses Quick result; court play is unavailable here.', 'Этот раунд Арены проходит в быстром режиме, без выхода на корт.')
@@ -639,6 +644,53 @@ export function WaveX2Matchday({
           'Если нужно прерваться, поставьте сет на паузу и выйдите. Позже продолжите с сохранённого счёта.')}</li>}
       </ul>
     </details> : undefined;
+  const partnerReview = (!selectedVeteran && clubhouse && matchProgram && state.cleared > 0 && (live || crownLiveChoice) && !draft && !isTitle && !arenaEvent &&
+              !invalid && !disabled && !pending && !state.tour?.active && onReviewPartner && (
+                <div className="match-program-partner-action"><button type="button" className="x2-btn is-small is-quiet"
+                  data-testid="wx-matchday-review-partner" onClick={event => onReviewPartner(event.detail === 0)}>
+                  {crownLiveChoice ? t('Review partners for Live', 'Посмотреть напарников для Live') : t('Review partners', 'Посмотреть напарников')}
+                </button></div>
+              ));
+  const receiveSetup = (formation && (live || crownLiveChoice) && !draft && !invalid && (
+        <section className="matchday-receive">
+          <span className="x2-eyebrow">{t('Receive & recover · next Live set', pairPlan ? 'Приём и возврат на позицию · следующий сет Live' : 'Приём и возврат · следующий сет Live')}</span>
+          <div className={receivingDiagram ? "x2-seg matchday-receiving-diagram" : "x2-seg"} role="group"
+            aria-label={t('Court side', 'Сторона корта')} aria-describedby={receivingDiagram ? 'matchday-receive-hint' : undefined}>
+            {(['left', 'right'] as const).map(side => (
+              <button key={side} type="button" className="x2-side-choice" style={{minHeight:44}} data-testid={'wx-side-' + side}
+                disabled={disabled || pending || invalid} aria-pressed={formation.side === side}
+                aria-label={receivingDiagram ? (side === 'left' ? t('Choose left receiving side', 'Выбрать приём слева')
+                  : t('Choose right receiving side', 'Выбрать приём справа')) : undefined}
+                onClick={() => formation.select(formation.side === side ? undefined : side)}>
+                {receivingDiagram
+                  ? <span>{side === 'left' ? t('Left', 'Слева') : t('Right', 'Справа')}</span>
+                  : side === 'left' ? t('Left', 'Слева') : t('Right', 'Справа')}
+                {receivingDiagram?.receivingSide && <span data-testid="wx-receive-occupant" className="x2-receive-occupant">
+                  {receivingDiagram.receivingSide === side ? t('You', 'Вы') : receivingDiagram.partnerName}
+                </span>}
+              </button>
+            ))}
+          </div>
+          <p className="x2-small" aria-live="polite" id={receivingDiagram ? "matchday-receive-hint" : undefined} data-testid="wx-receive-hint">
+            {firstReceiver && <><strong data-testid="wx-first-return-position">
+              {t(`First return position in their service games: ${firstReceiver}.`, `На первом приёме в геймах соперников: ${firstReceiver}.`)}
+            </strong>{' '}</>}
+            {lanes
+              ? lanes + t(' Tap again to reset.', ' Нажмите ещё раз для сброса.') + (partnerFit ? ' ' + partnerFit : '')
+              : receiveLabel
+                ? t(`${receiveLabel}. Tap again to reset. Serve as usual.`, `${receiveLabel}. Нажми ещё раз для сброса. Подача как обычно.`)
+              : t('Default formation. Pick a side or play as usual.', pairPlan
+                  ? 'Обычная расстановка. Выберите сторону или оставьте как есть.' : 'Обычная расстановка. Выбери сторону или играй как есть.')}
+          </p>
+        </section>
+      ));
+  const paceSetup = (paceScope && <div className="x2-pace-choice" role="group"
+              aria-label={t('Set pace', 'Темп сета')}>
+              <button type="button" className="x2-btn is-quiet" data-testid="wx-pace-1" aria-pressed={!quicker}
+                onClick={() => setPace({scope:paceScope,faster:false})}>{t('Standard · 1×', 'Обычный · 1×')}</button>
+              <button type="button" className="x2-btn is-quiet" data-testid="wx-pace-3" aria-pressed={quicker}
+                onClick={() => setPace({scope:paceScope,faster:true})}>{t('Quicker Auto · 3×', 'Авто быстрее · 3×')}</button>
+            </div>);
   const matchupProgram = <>
       <header className={`x2-split${matchProgram ? " match-program" : ""}${firstLiveGuide ? " has-first-live-help" : ""}`} data-testid={matchProgram ? "wx-match-program" : undefined}>
         <div>
@@ -696,186 +748,10 @@ export function WaveX2Matchday({
             <div className="x2-side-sub">{style}</div>
           </div>
         </div>
-        {!selectedVeteran && clubhouse && matchProgram && state.cleared > 0 && (live || crownLiveChoice) && !draft && !isTitle && !arenaEvent &&
-              !invalid && !disabled && !pending && !state.tour?.active && onReviewPartner && (
-                <div className="match-program-partner-action"><button type="button" className="x2-btn is-small is-quiet"
-                  data-testid="wx-matchday-review-partner" onClick={event => onReviewPartner(event.detail === 0)}>
-                  {crownLiveChoice ? t('Review partners for Live', 'Посмотреть напарников для Live') : t('Review partners', 'Посмотреть напарников')}
-                </button></div>
-              )}
+        {!premiumOrdinary && partnerReview}
       </section>}
   </>;
-  if (selectedVeteran) {
-    // A deliberate earned rivalry choice replaces the entire ordinary Arena
-    // launch surface. It is not a second weaker Play button or a saved draft.
-    const blocked=disabled || pending;
-    return <div className="x2-match x2-enter living-matchday" data-testid="wx-matchday-view"
-      data-veteran-selected="true" style={{'--x2-match-bg':`url(${matchBackdrop})`} as CSSProperties}>
-      <button type="button" className="x2-btn is-quiet" style={{minHeight:44}} data-testid="road8-back-to-arena"
-        disabled={blocked} onClick={selectedVeteran.onBack}>{t('Back to Arena','Назад на Арену')}</button>
-      <div className="club-matchday-venue" data-testid="wx-venue-program">{matchupProgram}</div>
-      <section className="x2-card is-flat matchday-game-plan" style={{padding:0,border:0}}>
-        <span className="x2-eyebrow">{t('Game plan','План на игру')}</span>
-        <LivingPlans plan={selectedVeteran.plan} labels={PLAN_LABELS[lang]}
-          onSelect={selectedVeteran.onPlan} locked={blocked} t={t}/>
-        <p className="x2-small">{LIVE_PLAN_HINT[lang][selectedVeteran.plan]}</p>
-      </section>
-      {formation && <section className="matchday-receive">
-        <span className="x2-eyebrow">{t('Receive & recover · next Live set','Приём и возврат · следующий сет Live')}</span>
-        <div className="x2-seg" role="group" aria-label={t('Court side','Сторона корта')}>
-          {(['left','right'] as const).map(side=><button key={side} type="button" className="x2-side-choice"
-            style={{minHeight:44}} data-testid={'wx-side-'+side} disabled={blocked} aria-pressed={selectedVeteran.side===side}
-            onClick={()=>selectedVeteran.onSide(selectedVeteran.side===side?undefined:side)}>
-            {side==='left'?t('Left','Слева'):t('Right','Справа')}</button>)}
-        </div>
-      </section>}
-      {(() => {
-        const previous=veteranRematchScoutingRecord(state,selectedVeteran.club,selectedVeteran.rival,lastLiveScouting,latestSetCredit);
-        return previous ? <RematchScouting key={previous.matchId} record={previous}
-          plan={selectedVeteran.plan} select={selectedVeteran.onPlan} t={t} ru={ru}/> : null;
-      })()}
-      {matchdayKit && <div data-testid="wx-matchday-kit"><MatchdayKitFittingScope value={{}}>{matchdayKit}</MatchdayKitFittingScope></div>}
-      {(selectedVeteran.onReviewGear || selectedVeteran.onReviewTechniques) && <div className="x2-pick">
-        {selectedVeteran.onReviewGear && <button type="button" className="x2-btn is-quiet" style={{minHeight:44}}
-          disabled={blocked} data-testid="road8-revisit-review-gear" onClick={event=>selectedVeteran.onReviewGear!(event.detail===0)}>
-          {t('Review equipped gear','Проверить экипировку')}</button>}
-        {selectedVeteran.onReviewTechniques && <button type="button" className="x2-btn is-quiet" style={{minHeight:44}}
-          disabled={blocked} data-testid="road8-revisit-review-techniques" onClick={event=>selectedVeteran.onReviewTechniques!(event.detail===0)}>
-          {t('Review equipped techniques','Проверить оснащённые приёмы')}</button>}
-      </div>}
-      <div className="x2-dock-action living-live-launch" data-testid="wx-play-actions">
-        <p className="x2-small" data-testid="road8-revisit-preparation" aria-live="polite">
-          {PLAN_LABELS[lang][selectedVeteran.plan]} · {selectedVeteran.side==='left'?t('Receive left','Приём слева'):
-          selectedVeteran.side==='right'?t('Receive right','Приём справа'):t('Current court side','Текущая сторона')}
-        </p>
-        <button type="button" className="x2-cta is-block" data-testid="road8-club-play-live" disabled={blocked} ref={nextPlay}
-          onClick={selectedVeteran.onPlay}><Play size={18} aria-hidden="true"/>
-          {pending?t('Heading to court…','Выходим на корт…'):t('Play Live vs '+selectedVeteran.rival,'Играть Live: '+selectedVeteran.rival)}
-        </button>
-      </div>
-    </div>;
-  }
-  return (
-    <div
-      className={`x2-match x2-enter${living ? " living-matchday" : ""}`}
-      data-testid="wx-matchday-view"
-      data-club-biome={clubhouse && displayedVenue ? clubBiomeForStage(displayedVenue.index) : undefined}
-      data-ordinary-mobile-flow={clubhouse && matchProgram && !invalid && !isTitle && !arenaEvent &&
-        !selection.elite && !tour && !state.trialPartner && state.cleared < FRONTIERS.length &&
-        (draft ? draft.frontierIndex === state.cleared : live) ? true : undefined}
-      data-venue-program={venueProgram || undefined}
-      onFocus={event => {
-        // Keep keyboard preparation visible above the existing action and Career rails.
-        const control = event.target;
-        if (control instanceof HTMLElement && control.matches('button:not(:disabled), summary, a[href]') &&
-          control.matches(':focus-visible') && !control.closest('dialog, .x2-dock-action')) {
-          revealFocusedMatchdayControl(control);
-        }
-      }}
-      style={{ '--x2-match-bg': `url(${matchBackdrop})`,
-        // The established hall remains visible on the same plane while new
-        // venue art streams in; neither loading nor errors move the pairs.
-        ...(venueProgram && matchBackdrop !== WAVE_X_BACKDROPS.matchday
-          ? { '--x2-match-underlay': `url(${WAVE_X_BACKDROPS.matchday})` } : {}),
-      } as CSSProperties}
-    >
-      {venueProgram ? <div className="club-matchday-venue" data-testid="wx-venue-program"
-        data-regional-ordinary={unopenedRegional || undefined}>
-        {matchupProgram}
-      </div> : matchupProgram}
-
-      {!showMatch && <p role="status" className="x2-small">{t('That match is no longer available. Choose another opponent.', 'Этот матч больше недоступен. Выберите другого соперника.')}</p>}
-      {!draft && clubRevisitPicker}
-      {!draft && (
-        <div className={`x2-pick${worldFirst ? " wf-rival-selector" : ""}`} role="group" aria-label={t('Opponent', 'Соперник')} data-testid="wx-opponent-selector">
-          {(playtest || !allCleared) && ordinary.map(r => {
-            const record = ordinaryRivalHistory ? recordedSets(state, r.name) : undefined;
-            return (
-              <button
-                key={r.name}
-                type="button"
-                data-testid={`wx-rival-${r.name}`}
-                data-h2h-pill={Boolean(record) || undefined}
-                aria-pressed={mode === 'ordinary' && pickedName === r.name}
-                disabled={livePreparationBusy}
-                onClick={() => choose({ kind: 'ordinary', name: r.name })}
-              >
-                {worldFirst && <span className="wf-rival-art" aria-hidden="true"><X3PairArt name={r.name} variant="chip" eager /></span>}
-                {worldFirst ? <span className="wf-rival-name">{r.name}</span> : r.name}
-                {worldFirst && <small className="wf-rival-style">{styleTail(pairStyle(r.name), ru)}</small>}
-                {record && <span className="x2-pick-record x2-num" data-testid="wx-rival-h2h-pill"
-                  aria-label={t(`Recorded sets: ${record.won} won, ${record.lost} lost`,
-                    `Учтённые сеты: ${record.won} побед, ${record.lost} поражений`)}>{record.won}–{record.lost}</span>}
-              </button>
-            );
-          })}
-          {championReady && (
-            <button
-              type="button"
-              className="is-title"
-              data-testid="wx-rival-champion"
-              aria-pressed={mode === 'champion'}
-              disabled={livePreparationBusy}
-              onClick={() => choose({ kind: 'title' })}
-            >
-              {worldFirst ? <span className="wf-rival-art" aria-hidden="true"><X3PairArt name={frontier.champion.name} variant="chip" eager /></span> : <Trophy size={13} aria-hidden="true" />}
-              {allCleared ? t('Arena final', 'Финал арены') : t('Title set', 'Титул')}
-            </button>
-          )}
-        </div>
-      )}
-      {matchdayH2h && (inspectRival ? (
-        <button type="button" className="matchday-h2h is-interactive" data-testid="wx-matchday-h2h" data-tone={matchdayH2h.tone}
-          aria-label={`${matchdayH2h.label}: ${matchdayH2h.text}. ${t('Open rival profile in Career', 'Открыть профиль соперников в карьере')}`}
-          onClick={event => inspectRival(rivalName, event.detail === 0)}>
-          {meetingContents}
-          <ChevronRight size={15} aria-hidden="true" className="matchday-h2h-go" />
-        </button>
-      ) : (
-        <aside className="matchday-h2h" data-testid="wx-matchday-h2h" data-tone={matchdayH2h.tone}
-          aria-label={`${matchdayH2h.label}: ${matchdayH2h.text}`}>
-          {meetingContents}
-        </aside>
-      ))}
-
-      <section className="x2-card is-flat matchday-game-plan" style={{ padding: 0, border: 0 }}>
-        {clubhouse && !pending && !disabled && !state.trialPartner && !state.sportResearch &&
-          (live || crownLiveChoice) && rivalPolicy &&
-          livePairRpg?.sets === state.matchSeq && <MatchdayTechniqueStrip rpg={livePairRpg} ru={ru} t={t} />}
-        {schoolPrepCue}
-        {clubGoalNote && <p className="x2-small" data-testid="wx-matchday-club-goal">{clubGoalNote}</p>}
-        {clubGoalChoice && !draft && live && !isTitle && !arenaEvent && !tour && !invalid && !disabled && !pending &&
-          <button type="button" className="x2-btn is-small" style={{ minHeight:44 }}
-            data-testid="wx-matchday-club-goal-choice" onClick={clubGoalChoice.select}>
-            {t(`Club goal: prepare vs ${clubGoalChoice.rival}`, `Цель клуба: подготовка против ${clubGoalChoice.rival}`)}
-          </button>}
-        {playtest && living && liveOnly && !invalid && state.athlete.economy?.ledgerVersion === 2 &&
-          <MatchdayTrainingCommitment state={state} ru={ru} t={t}
-            earthRemainingMs={clubhouse && !disabled ? earthRemainingMs : undefined} />}
-        <span className="x2-eyebrow">{frozenLivePreparation ? t('Saved for this set', 'План закреплён на этот сет') : t('Game plan', 'План на игру')}</span>
-        {frozenLivePreparation ? <div className="matchday-frozen-card" data-testid="wx-frozen-live-preparation">
-          <strong>{PLAN_LABELS[lang][displayPlan]}</strong>
-          <p className="x2-small" data-testid="wx-frozen-lineup">
-            {t('Saved pair', 'Сохранённая пара')}: {state.athlete.athleteName} &amp; {partner.name}
-            {frozenKitCount > 0 && <> · {t(`${frozenKitCount} archive kit item${frozenKitCount === 1 ? '' : 's'} locked`, `Предметов из коллекции: ${frozenKitCount}`)}</>}
-          </p>
-          {frozenReceiving ?? <p className="x2-small">{t('Default receiving formation', 'Обычная расстановка на приёме')}</p>}
-        </div> : living ? <LivingPlans plan={displayPlan} labels={PLAN_LABELS[lang]} onSelect={onSelectPlan} locked={Boolean(draft) || livePreparationBusy} t={t}/> :
-        <div className="x2-seg" role="radiogroup" aria-label={t('Game plan', 'План на игру')}>
-          {DELTA_PLANS.map(p => (
-            <button
-              key={p}
-              type="button"
-              role="radio"
-              aria-checked={displayPlan === p}
-              data-testid={`wx-plan-${p}`}
-              disabled={Boolean(draft) || livePreparationBusy}
-              onClick={() => onSelectPlan(p)}
-            >
-              {PLAN_LABELS[lang][p]}
-            </button>
-          ))}
-        </div>}
+  const preparationDetails = <>
         {compactScouting ? <div className="alpha-matchup" data-testid="wx-tactic-hint">
           <p className="x2-small" id="living-plan-hint" aria-live="polite">
             <strong>{PLAN_LABELS[lang][displayPlan]}:</strong> {LIVE_PLAN_HINT[lang][displayPlan]}
@@ -1077,41 +953,190 @@ export function WaveX2Matchday({
             'У сетки ищите возможность сыграть подготовленный короткий диагональный удар с лёта. Приём может сделать этот удар ещё короче.')}
         </p>}
         {!freshMatchup && prepRead && <p className="x2-small" data-testid="wx-live-pair-strengths">{prepRead}</p>}
+  </>;
+  if (selectedVeteran) {
+    // A deliberate earned rivalry choice replaces the entire ordinary Arena
+    // launch surface. It is not a second weaker Play button or a saved draft.
+    const blocked=disabled || pending;
+    return <div className="x2-match x2-enter living-matchday" data-testid="wx-matchday-view"
+      data-veteran-selected="true" style={{'--x2-match-bg':`url(${matchBackdrop})`} as CSSProperties}>
+      <button type="button" className="x2-btn is-quiet" style={{minHeight:44}} data-testid="road8-back-to-arena"
+        disabled={blocked} onClick={selectedVeteran.onBack}>{t('Back to Arena','Назад на Арену')}</button>
+      <div className="club-matchday-venue" data-testid="wx-venue-program">{matchupProgram}</div>
+      <section className="x2-card is-flat matchday-game-plan" style={{padding:0,border:0}}>
+        <span className="x2-eyebrow">{t('Game plan','План на игру')}</span>
+        <LivingPlans plan={selectedVeteran.plan} labels={PLAN_LABELS[lang]}
+          onSelect={selectedVeteran.onPlan} locked={blocked} t={t}/>
+        <p className="x2-small">{LIVE_PLAN_HINT[lang][selectedVeteran.plan]}</p>
+      </section>
+      {formation && <section className="matchday-receive">
+        <span className="x2-eyebrow">{t('Receive & recover · next Live set','Приём и возврат · следующий сет Live')}</span>
+        <div className="x2-seg" role="group" aria-label={t('Court side','Сторона корта')}>
+          {(['left','right'] as const).map(side=><button key={side} type="button" className="x2-side-choice"
+            style={{minHeight:44}} data-testid={'wx-side-'+side} disabled={blocked} aria-pressed={selectedVeteran.side===side}
+            onClick={()=>selectedVeteran.onSide(selectedVeteran.side===side?undefined:side)}>
+            {side==='left'?t('Left','Слева'):t('Right','Справа')}</button>)}
+        </div>
+      </section>}
+      {(() => {
+        const previous=veteranRematchScoutingRecord(state,selectedVeteran.club,selectedVeteran.rival,lastLiveScouting,latestSetCredit);
+        return previous ? <RematchScouting key={previous.matchId} record={previous}
+          plan={selectedVeteran.plan} select={selectedVeteran.onPlan} t={t} ru={ru}/> : null;
+      })()}
+      {matchdayKit && <div data-testid="wx-matchday-kit"><MatchdayKitFittingScope value={{}}>{matchdayKit}</MatchdayKitFittingScope></div>}
+      {(selectedVeteran.onReviewGear || selectedVeteran.onReviewTechniques) && <div className="x2-pick">
+        {selectedVeteran.onReviewGear && <button type="button" className="x2-btn is-quiet" style={{minHeight:44}}
+          disabled={blocked} data-testid="road8-revisit-review-gear" onClick={event=>selectedVeteran.onReviewGear!(event.detail===0)}>
+          {t('Review equipped gear','Проверить экипировку')}</button>}
+        {selectedVeteran.onReviewTechniques && <button type="button" className="x2-btn is-quiet" style={{minHeight:44}}
+          disabled={blocked} data-testid="road8-revisit-review-techniques" onClick={event=>selectedVeteran.onReviewTechniques!(event.detail===0)}>
+          {t('Review equipped techniques','Проверить оснащённые приёмы')}</button>}
+      </div>}
+      <div className="x2-dock-action living-live-launch" data-testid="wx-play-actions">
+        <p className="x2-small" data-testid="road8-revisit-preparation" aria-live="polite">
+          {PLAN_LABELS[lang][selectedVeteran.plan]} · {selectedVeteran.side==='left'?t('Receive left','Приём слева'):
+          selectedVeteran.side==='right'?t('Receive right','Приём справа'):t('Current court side','Текущая сторона')}
+        </p>
+        <button type="button" className="x2-cta is-block" data-testid="road8-club-play-live" disabled={blocked} ref={nextPlay}
+          onClick={selectedVeteran.onPlay}><Play size={18} aria-hidden="true"/>
+          {pending?t('Heading to court…','Выходим на корт…'):t('Play Live vs '+selectedVeteran.rival,'Играть Live: '+selectedVeteran.rival)}
+        </button>
+      </div>
+    </div>;
+  }
+  return (
+    <div
+      className={`x2-match x2-enter${living ? " living-matchday" : ""}`}
+      data-testid="wx-matchday-view"
+      data-premium-matchday={premiumOrdinary || undefined}
+      data-club-biome={clubhouse && displayedVenue ? clubBiomeForStage(displayedVenue.index) : undefined}
+      data-ordinary-mobile-flow={clubhouse && matchProgram && !invalid && !isTitle && !arenaEvent &&
+        !selection.elite && !tour && !state.trialPartner && state.cleared < FRONTIERS.length &&
+        (draft ? draft.frontierIndex === state.cleared : live) ? true : undefined}
+      data-venue-program={venueProgram || undefined}
+      onFocus={event => {
+        // Keep keyboard preparation visible above the existing action and Career rails.
+        const control = event.target;
+        if (control instanceof HTMLElement && control.matches('button:not(:disabled), summary, a[href]') &&
+          control.matches(':focus-visible') && !control.closest('dialog, .x2-dock-action')) {
+          revealFocusedMatchdayControl(control);
+        }
+      }}
+      style={{ '--x2-match-bg': `url(${matchBackdrop})`,
+        // The established hall remains visible on the same plane while new
+        // venue art streams in; neither loading nor errors move the pairs.
+        ...(venueProgram && matchBackdrop !== WAVE_X_BACKDROPS.matchday
+          ? { '--x2-match-underlay': `url(${WAVE_X_BACKDROPS.matchday})` } : {}),
+      } as CSSProperties}
+    >
+      {venueProgram ? <div className="club-matchday-venue" data-testid="wx-venue-program"
+        data-regional-ordinary={unopenedRegional || undefined}>
+        {matchupProgram}
+      </div> : matchupProgram}
+
+      {!showMatch && <p role="status" className="x2-small">{t('That match is no longer available. Choose another opponent.', 'Этот матч больше недоступен. Выберите другого соперника.')}</p>}
+      {!draft && clubRevisitPicker}
+      {!draft && (
+        <div className={`x2-pick${worldFirst ? " wf-rival-selector" : ""}`} role="group" aria-label={t('Opponent', 'Соперник')} data-testid="wx-opponent-selector">
+          {(playtest || !allCleared) && ordinary.map(r => {
+            const record = ordinaryRivalHistory ? recordedSets(state, r.name) : undefined;
+            return (
+              <button
+                key={r.name}
+                type="button"
+                data-testid={`wx-rival-${r.name}`}
+                data-h2h-pill={Boolean(record) || undefined}
+                aria-pressed={mode === 'ordinary' && pickedName === r.name}
+                disabled={livePreparationBusy}
+                onClick={() => choose({ kind: 'ordinary', name: r.name })}
+              >
+                {worldFirst && <span className="wf-rival-art" aria-hidden="true"><X3PairArt name={r.name} variant="chip" eager /></span>}
+                {worldFirst ? <span className="wf-rival-name">{r.name}</span> : r.name}
+                {worldFirst && <small className="wf-rival-style">{styleTail(pairStyle(r.name), ru)}</small>}
+                {record && <span className="x2-pick-record x2-num" data-testid="wx-rival-h2h-pill"
+                  aria-label={t(`Recorded sets: ${record.won} won, ${record.lost} lost`,
+                    `Учтённые сеты: ${record.won} побед, ${record.lost} поражений`)}>{record.won}–{record.lost}</span>}
+              </button>
+            );
+          })}
+          {championReady && (
+            <button
+              type="button"
+              className="is-title"
+              data-testid="wx-rival-champion"
+              aria-pressed={mode === 'champion'}
+              disabled={livePreparationBusy}
+              onClick={() => choose({ kind: 'title' })}
+            >
+              {worldFirst ? <span className="wf-rival-art" aria-hidden="true"><X3PairArt name={frontier.champion.name} variant="chip" eager /></span> : <Trophy size={13} aria-hidden="true" />}
+              {allCleared ? t('Arena final', 'Финал арены') : t('Title set', 'Титул')}
+            </button>
+          )}
+        </div>
+      )}
+      {matchdayH2h && (inspectRival ? (
+        <button type="button" className="matchday-h2h is-interactive" data-testid="wx-matchday-h2h" data-tone={matchdayH2h.tone}
+          aria-label={`${matchdayH2h.label}: ${matchdayH2h.text}. ${t('Open rival profile in Career', 'Открыть профиль соперников в карьере')}`}
+          onClick={event => inspectRival(rivalName, event.detail === 0)}>
+          {meetingContents}
+          <ChevronRight size={15} aria-hidden="true" className="matchday-h2h-go" />
+        </button>
+      ) : (
+        <aside className="matchday-h2h" data-testid="wx-matchday-h2h" data-tone={matchdayH2h.tone}
+          aria-label={`${matchdayH2h.label}: ${matchdayH2h.text}`}>
+          {meetingContents}
+        </aside>
+      ))}
+
+      <section className="x2-card is-flat matchday-game-plan" style={{ padding: 0, border: 0 }}>
+        {clubhouse && !pending && !disabled && !state.trialPartner && !state.sportResearch &&
+          (live || crownLiveChoice) && rivalPolicy &&
+          livePairRpg?.sets === state.matchSeq && <MatchdayTechniqueStrip rpg={livePairRpg} ru={ru} t={t} />}
+        {schoolPrepCue}
+        {clubGoalNote && <p className="x2-small" data-testid="wx-matchday-club-goal">{clubGoalNote}</p>}
+        {clubGoalChoice && !draft && live && !isTitle && !arenaEvent && !tour && !invalid && !disabled && !pending &&
+          <button type="button" className="x2-btn is-small" style={{ minHeight:44 }}
+            data-testid="wx-matchday-club-goal-choice" onClick={clubGoalChoice.select}>
+            {t(`Club goal: prepare vs ${clubGoalChoice.rival}`, `Цель клуба: подготовка против ${clubGoalChoice.rival}`)}
+          </button>}
+        {playtest && living && liveOnly && !invalid && state.athlete.economy?.ledgerVersion === 2 &&
+          <MatchdayTrainingCommitment state={state} ru={ru} t={t}
+            earthRemainingMs={clubhouse && !disabled ? earthRemainingMs : undefined} />}
+        <span className="x2-eyebrow">{frozenLivePreparation ? t('Saved for this set', 'План закреплён на этот сет') : t('Game plan', 'План на игру')}</span>
+        {frozenLivePreparation ? <div className="matchday-frozen-card" data-testid="wx-frozen-live-preparation">
+          <strong>{PLAN_LABELS[lang][displayPlan]}</strong>
+          <p className="x2-small" data-testid="wx-frozen-lineup">
+            {t('Saved pair', 'Сохранённая пара')}: {state.athlete.athleteName} &amp; {partner.name}
+            {frozenKitCount > 0 && <> · {t(`${frozenKitCount} archive kit item${frozenKitCount === 1 ? '' : 's'} locked`, `Предметов из коллекции: ${frozenKitCount}`)}</>}
+          </p>
+          {frozenReceiving ?? <p className="x2-small">{t('Default receiving formation', 'Обычная расстановка на приёме')}</p>}
+        </div> : living ? <LivingPlans plan={displayPlan} labels={PLAN_LABELS[lang]} onSelect={onSelectPlan} locked={Boolean(draft) || livePreparationBusy} t={t}/> :
+        <div className="x2-seg" role="radiogroup" aria-label={t('Game plan', 'План на игру')}>
+          {DELTA_PLANS.map(p => (
+            <button
+              key={p}
+              type="button"
+              role="radio"
+              aria-checked={displayPlan === p}
+              data-testid={`wx-plan-${p}`}
+              disabled={Boolean(draft) || livePreparationBusy}
+              onClick={() => onSelectPlan(p)}
+            >
+              {PLAN_LABELS[lang][p]}
+            </button>
+          ))}
+        </div>}
+        {premiumOrdinary ? <details className="pv-panel pv-disclosure pv-match-prepare" data-testid="pv-match-prepare">
+          <summary>{t('Preparation', 'Подготовка')}<ChevronDown size={16} aria-hidden="true" /></summary>
+          <div className="pv-match-prepare-body">
+            <p className="x2-small">{crownLiveChoice || !liveOnly ? t('Court or Quick result. Choose below without changing your plan.', 'Корт или быстрый результат. Выбор ниже не меняет ваш план.') : t('Court set. You can switch between Auto and Manual on court.', 'Сет на корте. Авто и ручное управление переключаются во время игры.')}</p>
+            {partnerReview}{receiveSetup}{paceSetup}
+            {preparationDetails}
+          </div>
+        </details> : preparationDetails}
       </section>
 
-      {formation && (live || crownLiveChoice) && !draft && !invalid && (
-        <section className="matchday-receive">
-          <span className="x2-eyebrow">{t('Receive & recover · next Live set', pairPlan ? 'Приём и возврат на позицию · следующий сет Live' : 'Приём и возврат · следующий сет Live')}</span>
-          <div className={receivingDiagram ? "x2-seg matchday-receiving-diagram" : "x2-seg"} role="group"
-            aria-label={t('Court side', 'Сторона корта')} aria-describedby={receivingDiagram ? 'matchday-receive-hint' : undefined}>
-            {(['left', 'right'] as const).map(side => (
-              <button key={side} type="button" className="x2-side-choice" style={{minHeight:44}} data-testid={'wx-side-' + side}
-                disabled={disabled || pending || invalid} aria-pressed={formation.side === side}
-                aria-label={receivingDiagram ? (side === 'left' ? t('Choose left receiving side', 'Выбрать приём слева')
-                  : t('Choose right receiving side', 'Выбрать приём справа')) : undefined}
-                onClick={() => formation.select(formation.side === side ? undefined : side)}>
-                {receivingDiagram
-                  ? <span>{side === 'left' ? t('Left', 'Слева') : t('Right', 'Справа')}</span>
-                  : side === 'left' ? t('Left', 'Слева') : t('Right', 'Справа')}
-                {receivingDiagram?.receivingSide && <span data-testid="wx-receive-occupant" className="x2-receive-occupant">
-                  {receivingDiagram.receivingSide === side ? t('You', 'Вы') : receivingDiagram.partnerName}
-                </span>}
-              </button>
-            ))}
-          </div>
-          <p className="x2-small" aria-live="polite" id={receivingDiagram ? "matchday-receive-hint" : undefined} data-testid="wx-receive-hint">
-            {firstReceiver && <><strong data-testid="wx-first-return-position">
-              {t(`First return position in their service games: ${firstReceiver}.`, `На первом приёме в геймах соперников: ${firstReceiver}.`)}
-            </strong>{' '}</>}
-            {lanes
-              ? lanes + t(' Tap again to reset.', ' Нажмите ещё раз для сброса.') + (partnerFit ? ' ' + partnerFit : '')
-              : receiveLabel
-                ? t(`${receiveLabel}. Tap again to reset. Serve as usual.`, `${receiveLabel}. Нажми ещё раз для сброса. Подача как обычно.`)
-              : t('Default formation. Pick a side or play as usual.', pairPlan
-                  ? 'Обычная расстановка. Выберите сторону или оставьте как есть.' : 'Обычная расстановка. Выбери сторону или играй как есть.')}
-          </p>
-        </section>
-      )}
+      {!premiumOrdinary && receiveSetup}
       {!frozenLivePreparation && frozenReceiving}
 
       {!draft && (!living || arenaAvailable) && (
@@ -1223,15 +1248,9 @@ export function WaveX2Matchday({
       <div className={`x2-dock-action${living && (live || crownLiveChoice) && !draft ? " living-live-launch" : ""}`} data-testid={draft ? 'wx-draft-actions' : 'wx-play-actions'}>
         {!draft ? (
           <>
-            {paceScope && <div className="x2-pace-choice" role="group"
-              aria-label={t('Set pace', 'Темп сета')}>
-              <button type="button" className="x2-btn is-quiet" data-testid="wx-pace-1" aria-pressed={!quicker}
-                onClick={() => setPace({scope:paceScope,faster:false})}>{t('Standard · 1×', 'Обычный · 1×')}</button>
-              <button type="button" className="x2-btn is-quiet" data-testid="wx-pace-3" aria-pressed={quicker}
-                onClick={() => setPace({scope:paceScope,faster:true})}>{t('Quicker Auto · 3×', 'Авто быстрее · 3×')}</button>
-            </div>}
+            {!premiumOrdinary && paceSetup}
             {live ? (
-              <button type="button" className="x2-cta is-block" data-testid="wx-play-now" ref={nextPlay}
+              <button type="button" className={premiumOrdinary ? "x2-cta is-block pv-primary" : "x2-cta is-block"} data-testid="wx-play-now" ref={nextPlay}
                 aria-describedby={[clubStakes && 'wx-club-match-stakes', showSessionNote && 'wx-live-session-note', showTitleLiveNote && 'wx-title-live-note'].filter(Boolean).join(' ') || undefined}
                 disabled={disabled || pending || invalid} onClick={() => onPlay(selection, quicker ? 3 : undefined)}>
                 <Play size={18} aria-hidden="true" />
@@ -1240,7 +1259,7 @@ export function WaveX2Matchday({
                   : playLabel}
               </button>
             ) : crownLiveChoice ? (
-              <button type="button" className="x2-cta is-block" data-testid="wx-post-crown-live" ref={nextPlay}
+              <button type="button" className={premiumOrdinary ? "x2-cta is-block pv-primary" : "x2-cta is-block"} data-testid="wx-post-crown-live" ref={nextPlay}
                 style={{ minHeight: 44 }} aria-describedby={arenaWinGoal ? "wx-arena-win-progress" : undefined}
                 disabled={disabled || pending || invalid} onClick={() => onPlay(selection, undefined, true)}>
                 <Play size={15} aria-hidden="true" />
