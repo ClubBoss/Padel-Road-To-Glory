@@ -1831,7 +1831,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
                 ? translated(`New server · ${playerLabel(hud.set.server)}`,
                   `Смена подачи · ${playerLabel(hud.set.server)}`)
                 : t.serves(playerLabel(hud.set.server), hud.set.attempt)}
-              {hud.manualServeWindow&&<small data-testid="career-service-hint"> · {translated('Hold aim or Auto','Держите прицел или Авто')}</small>}
+              {hud.manualServeWindow&&!showAimHoldCue&&<small data-testid="career-service-hint"> · {translated('Hold aim or Auto','Держите прицел или Авто')}</small>}
             </span>}
             {criticalStake && criticalLabel && <span className="live-rally-pill live-critical-stake" data-testid={criticalStake.kind==='set'?'live-set-point-cue':'live-critical-point-cue'} data-kind={criticalStake.kind} data-side={criticalStake.side}>{criticalLabel}</span>}
             {!premiumCriticalStakes && renderedVenue && hud.phase === 'ready' && hud.set.setPoint && (
