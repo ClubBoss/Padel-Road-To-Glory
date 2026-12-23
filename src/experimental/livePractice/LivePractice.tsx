@@ -1,3 +1,4 @@
+import { nearPairRoleAtCourt } from './nearPairRole';
 import { premiumVisualPilotEnabled } from '../premiumVisualPilot/flag';
 import { courtStaminaValues, STAMINA_ACTORS, syncCourtStaminaReadout } from './courtStaminaReadout';
 import { techniqueCourtCueMeta, techniqueCourtFeedbackForEvent } from '../athleteMastery9/techniqueCourtFeedback';
@@ -1491,8 +1492,19 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         tick:point.tick,visibleAfter:reachPrepVisibleAfter,commandPhase:point.aimCommand?.phase,
         risk:reachPrepCareer ? point.lastRehearsalAimRisk() : undefined,events:point.events,
       });
+      const nearPairChaser=nearPairRoleAtCourt({
+        enabled:Boolean(manualServiceCareer && premiumVisualStamina && allowCourtContrast && !rankedCourt),
+        phase:display.phase,currentFrame:shown===point && !transferred.current,chaser:point.nearPairChaser(),
+      });
+      // Existing canvas; attribute is a projection for native witnesses, never
+      // an alternate authority. No React updates on role motion.
+      if (courtCanvas.dataset.pairChaser !== nearPairChaser) {
+        if (nearPairChaser) courtCanvas.dataset.pairChaser=nearPairChaser;
+        else delete courtCanvas.dataset.pairChaser;
+      }
       renderer.render(ctx!, {
         ...presented,
+        ...(nearPairChaser ? {nearPairChaser} : {}),
         ...(premiumVisualStamina && guideRef.current === 'path' && !shown.ready && !shown.result ? { projectedFlightGuide: true as const } : {}),
         ...(a633ContactRisk ? {a633ContactRisk} : {}),
         ...(a633Reach ? {a633Reach} : {}),

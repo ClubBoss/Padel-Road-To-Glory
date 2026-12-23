@@ -1,3 +1,4 @@
+import { nearPairRoleLabel, type NearPairChaser, type NearPairRole } from '../livePractice/nearPairRole';
 import { renderA633AimRegion } from './a633AimRegion';
 import type { SettledCourtMark } from '../livePractice/settledCourtMark';
 import { renderSettledCourtGlyph } from './settledCourtGlyph';
@@ -75,6 +76,8 @@ export type MatchRenderFrame = Omit<IntegratedMatchFrame, 'source' | 'diagnostic
   /** Local visual pilot: the guide projects future flight, not observed path. */
   readonly projectedFlightGuide?: true;
   readonly coveringPartnerId?: string;
+  /** The current receiving pair assignment, never a predicted landing or guaranteed contact. */
+  readonly nearPairChaser?: NearPairChaser;
   readonly readyServer?: { readonly server: string; readonly attempt: 1 | 2 };
   /** Presentation-only pre-serve diagonal service box highlight (never alters physics or serve legality). */
   readonly readyServeBox?: { readonly server: string; readonly deuce: boolean; readonly attempt: 1 | 2; readonly manualCareer?: true };
@@ -463,7 +466,8 @@ export class PadelMatchRenderer {
       const flightCutout = (ordinaryPlateClear || (regionalId && pack?.regional?.[regionalId])) ? ballOutline : undefined;
       this.renderTurfNameplate(ctx, actor, foot, stage, options.locale ?? 'en', frame.visualMode === 'premium-v1', plates, clearBallPlate, Boolean(options.ballNameplateCutout), ballOutline,
         frame.lastHitterId === actor.id, Boolean(frame.ordinaryCourtFx && frame.readyServer?.server === actor.id), Boolean(frame.ordinaryCourtFx), flightCutout,
-        actor.isHero && !frame.isHoldingPoint ? frame.a633Reach : undefined, Boolean(options.highContrastCourt));
+        actor.isHero && !frame.isHoldingPoint ? frame.a633Reach : undefined, Boolean(options.highContrastCourt),
+        frame.nearPairChaser && actor.team === 'near' && !frame.isHoldingPoint ? actor.id === frame.nearPairChaser ? 'chase' : 'cover' : undefined);
     }
 
     // Measure actual rendered racket sweet-spot to ball separation WITHOUT modifying ball coordinates!
@@ -2566,6 +2570,7 @@ export class PadelMatchRenderer {
     flightCutout?: BallOutline,
     a633Reach?: A633ReachVisual,
     highContrastCourt = false,
+    pairRole?: NearPairRole,
   ): void {
     const isHero = actor.isHero;
     const fontSize = Math.max(8.5, Math.round((isHero ? 10.5 : 9.2) * (0.74 + 0.28 * foot.scale)));
@@ -2575,7 +2580,7 @@ export class PadelMatchRenderer {
 
     ctx.save();
     ctx.font = `700 ${fontSize}px system-ui, -apple-system, sans-serif`;
-    const label = isHero
+    const label = pairRole ? nearPairRoleLabel(actor.displayName,Boolean(isHero),pairRole,locale) : isHero
       ? actor.customizedHeroName ? compactHeroNameplate(actor.displayName, youTag, stage.width * .36, text => ctx.measureText(text).width)
         : `${actor.displayName} · ${youTag}`
       : actor.displayName;

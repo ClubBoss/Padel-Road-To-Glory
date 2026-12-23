@@ -629,6 +629,16 @@ export class PracticePoint {
 
   get ready() { return this.tick < READY_TICKS; }
 
+  /** Read-only current near-pair interception assignment for court presentation.
+   * The plan may change or be overridden by Manual; this never asserts a hit,
+   * exposes the target, or computes a new anticipation.  A serve must first
+   * legally bounce; discarded plans and outgoing balls have no role. */
+  nearPairChaser(): 'alex' | 'mateo' | undefined {
+    if (this.ready || this.result || this.serveUnsettled() || this.ball.hitter !== 'far' || !this.plan) return;
+    const id = this.plan.chaser.id;
+    return id === 'alex' || id === 'mateo' ? id : undefined;
+  }
+
   /**
    * Wave VI.A scheduling guard, read-only: the player still owns movement, holds the racket, has an explicit swing
    * in flight or a buffered aim that has not been used. Fast-forward is refused while this is true.
