@@ -1796,3 +1796,27 @@
 .live-practice [data-stamina-actor][data-team="far"] meter::-webkit-meter-optimum-value { background: #e7a772; }
 .live-practice [data-stamina-actor][data-team="near"] meter::-moz-meter-bar { background: #55c9b8; }
 .live-practice [data-stamina-actor][data-team="far"] meter::-moz-meter-bar { background: #e7a772; }
+
+/* A live, voluntary break must leave the keep action and both legal
+   alternatives visible before the optional scouting details. */
+.live-practice[data-playtest] .live-changeover[data-premium-break] {
+  max-height:calc(100% - 90px); overflow-y:auto; overscroll-behavior:contain;
+  pointer-events:auto; gap:8px; padding:12px;
+}
+.live-changeover[data-premium-break] .live-break-evidence {
+  font-size:13px; line-height:1.35; margin:0; color:#e8f1eb;
+}
+.live-changeover[data-premium-break] .live-changeover-actions { width:100%; }
+.live-practice[data-playtest] .live-changeover[data-premium-break] .live-changeover-actions button[data-testid="live-changeover-keep"] {
+  background:#263f3e; color:#eefafa; border-color:#82aaa4; min-height:44px;
+}
+.live-changeover[data-premium-break] .live-break-facts {
+  width:100%; border-top:1px solid #877f6a80; padding-top:5px;
+  color:#e7e4db; font-size:12px; text-align:start;
+}
+.live-changeover[data-premium-break] .live-break-facts summary {
+  cursor:pointer; min-height:44px; display:flex; align-items:center; gap:6px;
+}
+.live-changeover[data-premium-break] .live-break-facts summary::before { content:'▸'; }
+.live-changeover[data-premium-break] .live-break-facts[open] summary::before { content:'▾'; }
+.live-changeover[data-premium-break] .live-break-facts small { display:block; margin-top:5px; }

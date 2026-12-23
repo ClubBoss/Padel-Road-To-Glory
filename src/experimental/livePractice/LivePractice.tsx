@@ -2074,31 +2074,41 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             data-testid={sportingPractice?'sporting-practice-repeat-rally':undefined} onClick={() => mode === 'set' ? controls.current?.startSet() : mode === 'match' ? controls.current?.startMatch() : controls.current?.start(hud.scenario)}><RotateCcw size={16} aria-hidden="true" />{mode === 'set' ? t.newSet : mode === 'match' ? t.newMatch : sportingPractice ? translated('Repeat this rally','Повторить этот розыгрыш') : rehearsal || partnerRole ? translated('Repeat feed', 'Повторить мяч') : t.playAgain}</button>}
         </div>}
         {hud.changeover && !menuOpen && hud.phase !== 'paused' && (
-          <section className="live-practice-result live-changeover" data-testid="live-changeover">
+          <section className="live-practice-result live-changeover" data-testid="live-changeover" data-premium-break={premiumVisualStamina || undefined}>
             <strong>{translated('Changeover','Смена тактики')}</strong>
-            {frozenCast && <FrozenCourtCast cast={frozenCast} t={translated}/>}
-            <span>{translated('The first game is over. Keep your plan or change it once for the rest of the set.',
-              'Первый гейм завершён. Оставьте план или смените его один раз до конца сета.')}</span>
-            {hud.changeover.readout && (() => {
+            {frozenCast && !premiumVisualStamina && <FrozenCourtCast cast={frozenCast} t={translated}/>}
+            {premiumVisualStamina ? <span>{translated('One change allowed · Auto positioning only','Одна смена · только позиции в Авто')}</span> : <span>{translated('The first game is over. Keep your plan or change it once for the rest of the set.',
+              'Первый гейм завершён. Оставьте план или смените его один раз до конца сета.')}</span>}
+            {!premiumVisualStamina && hud.changeover.readout && (() => {
               const summary = gameOneChangeoverSummary(hud.changeover.readout, farName, translated);
               return summary ? <span className="live-changeover-read" data-testid="live-changeover-read">{summary}</span> : null;
             })()}
-            {unifiedAgency && <>
+            {unifiedAgency && !premiumVisualStamina && <>
               {hud.agencyScout && <small data-testid="live-scout-rival">{scoutPressureCopy(hud.agencyScout,actor=>glassReturnName(loadedSetup,actor,translated),translated)}</small>}
               {hud.agencyPartner?.mateo ? <small data-testid="live-scout-partner">{pairContributionCopy(hud.agencyPartner,actor=>glassReturnName(loadedSetup,actor,translated),translated)}</small>:null}
               {(() => {
-                const clue=premiumVisualStamina ? breakTacticalAdviceCopy(hud.changeover.advice,translated) : opponentResponseCopy(hud.changeover.readout,hud.changeover.activeStyle,translated) ?? (suggestedPlan==='patient_defense' ? deepPressureResponseCopy(hud.agencyScout,hud.changeover.activeStyle,translated):undefined);
+                const clue=opponentResponseCopy(hud.changeover.readout,hud.changeover.activeStyle,translated) ?? (suggestedPlan==='patient_defense' ? deepPressureResponseCopy(hud.agencyScout,hud.changeover.activeStyle,translated):undefined);
                 return clue ? <span className="live-changeover-read" data-testid="live-agency-insight">{clue}</span> : null;
               })()}
               <small>{translated('Changes the pair’s Auto positioning. Manual input still takes priority.',
                 'Меняет позицию пары в Авто. Ручной ввод по-прежнему важнее.')}</small>
             </>}
-            {(() => {
+            {!premiumVisualStamina && (() => {
               const brief = isCombinedRpgMark(disposable?.loaded.setup.heroMasteryV1) ? d23RivalProfileBrief(farName, translated) : undefined;
               return brief ? <small className="live-changeover-profile" data-testid="live-changeover-profile">{brief}</small> : null;
             })()}
+            {premiumVisualStamina && <p className="live-break-evidence" data-testid="live-agency-insight">
+              {breakTacticalAdviceCopy(hud.changeover.advice,translated) ??
+                translated('No clear reason to change. Keep your position or try another.',
+                  'Нет явной причины менять тактику. Можно сохранить позицию или попробовать другую.')}
+            </p>}
             <div className="live-changeover-actions">
-              {CHANGEOVER_PLANS.map(plan => <button key={plan} type="button" data-testid={`live-changeover-${plan}`}
+              {premiumVisualStamina && <button type="button" data-testid="live-changeover-keep" disabled={hud.changeover.pending}
+                onClick={() => controls.current?.chooseChangeover()}>
+                {translated('Keep','Оставить')} {hud.changeover.activeStyle === 'attacking' ? translated('Net pressure','Давление у сетки')
+                  : hud.changeover.activeStyle === 'defensive' ? translated('Defend','Оборону') : translated('Balanced','Баланс')}
+              </button>}
+              {CHANGEOVER_PLANS.filter(plan=>!premiumVisualStamina||styleForPlan(plan)!==hud.changeover?.activeStyle).map(plan => <button key={plan} type="button" data-testid={`live-changeover-${plan}`}
                 data-suggested={suggestedPlan === plan ? 'true' : undefined}
                 disabled={hud.changeover?.pending || styleForPlan(plan) === hud.changeover?.activeStyle}
                 onClick={() => controls.current?.chooseChangeover(plan)}>
@@ -2110,9 +2120,24 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
                   {tacticalTradeoff(plan,translated)}
                 </small>}
               </button>)}
-              <button type="button" data-testid="live-changeover-keep" disabled={hud.changeover.pending}
-                onClick={() => controls.current?.chooseChangeover()}>{translated('Keep plan','Оставить план')}</button>
+              {!premiumVisualStamina && <button type="button" data-testid="live-changeover-keep" disabled={hud.changeover.pending}
+                onClick={() => controls.current?.chooseChangeover()}>{translated('Keep plan','Оставить план')}</button>}
             </div>
+            {premiumVisualStamina && <details className="live-break-facts">
+              <summary>{translated('Game 1 observations','Наблюдения 1-го гейма')}</summary>
+              {frozenCast && <FrozenCourtCast cast={frozenCast} t={translated}/>}
+              {hud.changeover.readout && (() => {
+                const summary=gameOneChangeoverSummary(hud.changeover.readout,farName,translated);
+                return summary ? <span data-testid="live-changeover-read">{summary}</span> : null;
+              })()}
+              {hud.agencyScout && <small data-testid="live-scout-rival">{scoutPressureCopy(hud.agencyScout,actor=>glassReturnName(loadedSetup,actor,translated),translated)}</small>}
+              {hud.agencyPartner?.mateo ? <small data-testid="live-scout-partner">{pairContributionCopy(hud.agencyPartner,actor=>glassReturnName(loadedSetup,actor,translated),translated)}</small> : null}
+              {(() => {
+                const brief = isCombinedRpgMark(disposable?.loaded.setup.heroMasteryV1) ? d23RivalProfileBrief(farName, translated) : undefined;
+                return brief ? <small data-testid="live-changeover-profile">{brief}</small> : null;
+              })()}
+              <small>{translated('Manual input still takes priority. No tactic guarantees a win.','Ручной ввод важнее. Тактика не гарантирует победу.')}</small>
+            </details>}
             {hud.changeover.pending && <span role="status">{translated('Saving plan…','Сохраняем план…')}</span>}
           </section>
         )}
