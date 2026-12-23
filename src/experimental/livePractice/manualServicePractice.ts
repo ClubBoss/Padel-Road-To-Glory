@@ -2,11 +2,11 @@ import type {Aim,Gesture,ServeSpec} from './simulation';
 
 /** Explicit, loopback-only, unsaved short-set laboratory. Never admit a career
  * setup, saved profile, protected competition or remote host. */
-export function manualServicePracticeVersion(url: URL): 1 | 2 | undefined {
+export function manualServicePracticeVersion(url: URL): 1 | 2 | 3 | undefined {
   const values=url.searchParams.getAll('manualServiceTest');
   if (!['localhost','127.0.0.1'].includes(url.hostname) || url.pathname !== '/practice/live' ||
       values.length !== 1 || ![...url.searchParams.keys()].every(key=>['manualServiceTest','proof','lang'].includes(key))) return;
-  return values[0] === '1' ? 1 : values[0] === '2' ? 2 : undefined;
+  return values[0] === '1' ? 1 : values[0] === '2' ? 2 : values[0] === '3' ? 3 : undefined;
 }
 export const manualServicePracticeEnabled=(url:URL)=>manualServicePracticeVersion(url)!==undefined;
 export const manualServicePracticeHref=(locale:'en'|'ru'='en')=>'/practice/live?manualServiceTest=1&lang='+locale;

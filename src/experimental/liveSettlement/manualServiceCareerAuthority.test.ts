@@ -3,13 +3,13 @@ import {MemoryAuthority} from './authority';
 import {CandidateCareer,type CandidateAction} from './candidateCareer';
 import {incExtension} from '../incrementalV02/extension';
 import {preparedLiveSetup, settleWithLiveOutcome} from './deltaAdapter';
-import {LiveMatchRecorder,verifyLiveRecord,D23_SERVICE_FENCE_CAREER_KERNEL,D23_MANUAL_SERVICE_CAREER_KERNEL,D23_VISION_PRIME_ENDURANCE_KERNEL} from './record';
+import {LiveMatchRecorder,verifyLiveRecord,D23_SERVICE_RULES_CAREER_KERNEL,D23_SERVICE_FENCE_CAREER_KERNEL,D23_MANUAL_SERVICE_CAREER_KERNEL,D23_VISION_PRIME_ENDURANCE_KERNEL} from './record';
 import {CONVERGENCE_SCALE,executionForSetup, validStaminaCareerSetup} from '../livePractice/sportingSetup';
-import {RACKET_MANUAL_SERVICE_CAREER_V1,RACKET_SERVICE_FENCE_CAREER_V2,replayPoint} from '../livePractice/simulation';
+import {RACKET_MANUAL_SERVICE_CAREER_V1,RACKET_SERVICE_RULES_CAREER_V3,RACKET_SERVICE_FENCE_CAREER_V2,replayPoint} from '../livePractice/simulation';
 import {CANDIDATE_SLOT,encodeCandidate} from './candidateSave';
 import {restoreCheckpoint} from './isolation';
 import {writeFileSync,readFileSync} from 'node:fs';
-const make=(a:MemoryAuthority,pilot:boolean|2)=>new CandidateCareer(a,true,true,incExtension('phase2-200',2,'rpg3'),true,false,{
+const make=(a:MemoryAuthority,pilot:boolean|2|3)=>new CandidateCareer(a,true,true,incExtension('phase2-200',2,'rpg3'),true,false,{
  integratedRpgV1:true,integratedDepthPilot:true,staminaCareer:true,crownMastery:true,equipmentMastery:true,outfitStyles:true,outfitPacing:true,
  techniqueMastery:true,athleteDevelopment:3,clubRevisit:true,economyPilot:true,incremental3:true,a633Career:2,premiumJourney:3,controlJourney:true,
  visionLongTerm:7,rankedRosterPolicy:2,partnerGrowthV1:1,upgradeTarget:2,manualServiceCareer:pilot});
@@ -85,12 +85,12 @@ it('isolates Manual Service V1 career and signs the actual match, preserves the 
 
 // Optional retained authentic carrier: a TEST-only in-memory projection with the new
 // save marker, not a migration or qualification claim. No matches/claims awarded.
-it.skipIf(!process.env.PADEL_MANUAL_SERVICE_RANKED_CARRIER).each([true,2] as const)('retains the exact prior ranked preparation law (service TEST %s)',async(version)=>{
+it.skipIf(!process.env.PADEL_MANUAL_SERVICE_RANKED_CARRIER).each([true,2,3] as const)('retains the exact prior ranked preparation law (service TEST %s)',async(version)=>{
  const source=JSON.parse(readFileSync(process.env.PADEL_MANUAL_SERVICE_RANKED_CARRIER!,'utf8'));
  const a=new MemoryAuthority(),b=new MemoryAuthority(),old=make(b,false),pilot=make(a,version);
  await b.adopt(CANDIDATE_SLOT,source.row.payload);
  const before=await old.open();
- await a.adopt(CANDIDATE_SLOT,encodeCandidate({...before.save,manualServiceCareerV1:version===2?2:1}));
+ await a.adopt(CANDIDATE_SLOT,encodeCandidate({...before.save,manualServiceCareerV1:version===true?1:version}));
  const init=await pilot.open();
  expect(init.save.identity).toBe(before.save.identity);
  expect(await pilot.write(init,{type:'ranked-world-start'})).toBe('applied');
@@ -107,19 +107,20 @@ it.skipIf(!process.env.PADEL_MANUAL_SERVICE_RANKED_CARRIER).each([true,2] as con
 });
 
 
-it('plays, resumes and settles a fresh isolated fence-law career once without reading or rewriting the old profile',async()=>{
+it.each([2,3] as const)('plays, resumes and settles a fresh isolated service-law career v%s once without reading or rewriting the old profiles',async(version)=>{
  const authority=new MemoryAuthority(), oldAuthority=new MemoryAuthority();
- const g=make(authority,2), legacy=make(oldAuthority,true);
+ const g=make(authority,version), legacy=make(oldAuthority,true);
  const start=await g.open(1796800400000), oldStart=await legacy.open(1796800400000);
- expect(start.save.manualServiceCareerV1).toBe(2);
+ expect(start.save.manualServiceCareerV1).toBe(version);
  await expect(make(authority,true).open()).rejects.toThrow();
- await expect(make(oldAuthority,2).open()).rejects.toThrow();
+ await expect(make(oldAuthority,version).open()).rejects.toThrow();
+ await expect(make(authority,version===2?3:2).open()).rejects.toThrow();
  expect(await make(authority,true).reset(start.row.rev)).toBe('rejected');
  const action:CandidateAction={type:'prepare',args:[false,'balanced',undefined,false,'Mia & Leo']};
  expect(await g.write(start,action)).toBe('applied');
  const reserved=await g.open(), setup=preparedLiveSetup(reserved.save.delta,reserved.save.rpg!)!;
- expect(setup.manualServiceCareerV1).toBe(2);
- expect(executionForSetup(setup,CONVERGENCE_SCALE)).toBe(RACKET_SERVICE_FENCE_CAREER_V2);
+ expect(setup.manualServiceCareerV1).toBe(version);
+ expect(executionForSetup(setup,CONVERGENCE_SCALE)).toBe(version===3?RACKET_SERVICE_RULES_CAREER_V3:RACKET_SERVICE_FENCE_CAREER_V2);
  expect(validStaminaCareerSetup({...setup,champion:true},CONVERGENCE_SCALE)).toBe(false);
  let rec=new LiveMatchRecorder(setup,CONVERGENCE_SCALE), current=reserved;
  let faults=0, fence=0, manual=0;
@@ -133,27 +134,29 @@ it('plays, resumes and settles a fresh isolated fence-law career once without re
    if(rec.attempts.length===1){
      const cp=rec.checkpoint();
      expect(await g.write(current,{type:'checkpoint',checkpoint:cp})).toBe('applied');
-     current=await make(authority,2).open();
+     current=await make(authority,version).open();
      rec=restoreCheckpoint(current.save.interrupted!.checkpoint,setup,CONVERGENCE_SCALE)!;
      expect(rec.checkpoint()).toEqual(cp);
    }
  }
  const signed=rec.build(),verify=verifyLiveRecord(signed);
- expect(signed.kernelVersion).toBe(D23_SERVICE_FENCE_CAREER_KERNEL);
+ expect(signed.kernelVersion).toBe(version===3?D23_SERVICE_RULES_CAREER_KERNEL:D23_SERVICE_FENCE_CAREER_KERNEL);
  expect(verify.ok).toBe(true);expect(manual).toBe(1);
+ expect(verifyLiveRecord({...signed,kernelVersion:version===3?D23_SERVICE_FENCE_CAREER_KERNEL:D23_SERVICE_RULES_CAREER_KERNEL}).ok).toBe(false);
  expect(verifyLiveRecord({...signed,kernelVersion:D23_MANUAL_SERVICE_CAREER_KERNEL}).ok).toBe(false);
  expect(verifyLiveRecord({...signed,setup:{...setup,manualServiceCareerV1:1}}).ok).toBe(false);
  expect(await g.write(current,{type:'checkpoint',checkpoint:rec.checkpoint(),finished:signed})).toBe('applied');
  const reward=settleWithLiveOutcome(reserved.save.delta,signed,signed.outcome,reserved.save.rpg)!;
  expect((await g.settle(signed,reserved.save.reservation!)).status).toBe('applied');
  expect((await g.settle(signed,reserved.save.reservation!)).status).toBe('duplicate');
- const again=await make(authority,2).open();
+ const again=await make(authority,version).open();
  expect(again.save.delta.athlete.economy.cashCents).toBe(reward.athlete.economy.cashCents);
  expect(again.save.rpg?.earnedSets).toEqual([signed.matchId]);
- expect(again.save.manualServiceCareerV1).toBe(2);expect(again.save.delta.matchSeq).toBe(1);
+ expect(again.save.manualServiceCareerV1).toBe(version);expect(again.save.delta.matchSeq).toBe(1);
  expect(await oldAuthority.read(CANDIDATE_SLOT)).toEqual(oldStart.row);
  expect(await make(authority,false).reset(again.row.rev)).toBe('rejected');
- if(process.env.PADEL_SERVICE_FENCE_EVIDENCE)writeFileSync(process.env.PADEL_SERVICE_FENCE_EVIDENCE,
+ const evidence=version===3?process.env.PADEL_SERVICE_RULES_EVIDENCE:process.env.PADEL_SERVICE_FENCE_EVIDENCE;
+ if(evidence)writeFileSync(evidence,
    JSON.stringify({kernel:signed.kernelVersion,seq:again.save.delta.matchSeq,matchId:signed.matchId,attempts:rec.attempts.length,
    faults,fence,manual,score:signed.outcome.finalScore,cashBefore:reserved.save.delta.athlete.economy.cashCents,cashAfter:again.save.delta.athlete.economy.cashCents,
    checkpointReload:true,secondSettle:'duplicate',legacySaveUntouched:true},null,2));

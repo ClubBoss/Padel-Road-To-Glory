@@ -1,4 +1,5 @@
 import { nearPairRoleAtCourt } from './nearPairRole';
+import { isMirroredServiceRules } from './serviceSideV3';
 import { premiumVisualPilotEnabled } from '../premiumVisualPilot/flag';
 import { courtStaminaValues, STAMINA_ACTORS, syncCourtStaminaReadout } from './courtStaminaReadout';
 import { techniqueCourtCueMeta, techniqueCourtFeedbackForEvent } from '../athleteMastery9/techniqueCourtFeedback';
@@ -85,7 +86,7 @@ import { LiveSet } from './liveSet';
 import { PHYSICAL_COORDINATION_SCALE, executionForSetup, type ScaleId } from './sportingSetup';
 import { LocomotionTracker, resolveAll } from './locomotion';
 import { automaticServeOpening, careerManualServiceWindow, practiceFrame, type BallGuide, type ContactEvent } from './practiceFrame';
-import { reachOf, HOLDOUT_SCENARIOS, type ActorId, type Direction, type PracticeEvent, type Terminal, PointClosure, PracticePoint, replayPoint, RACKET_D23_RPG_V5, isTechniqueCareer, RACKET_POWER_V1, RACKET_UNIFIED_STAMINA_V1, RACKET_UNIFIED_STAMINA_V2, RACKET_MANUAL_SERVICE_LAB_V1, RACKET_SERVICE_FENCE_LAB_V2, isManualService, RACKET_V1, RACKET_HELD_V1, RACKET_PREP_B, RACKET_PREP_C, RACKET_CAPABILITY_V1, RACKET_COORDINATION_V1, RACKET_A633_LAB_V2, RACKET_SOFT_ANGLE_A1, isPreparation, SCENARIOS, STEP, STYLES, BUILD_PRESETS, type Authority, type ScenarioId, type Style, type Styles } from './simulation';
+import { reachOf, HOLDOUT_SCENARIOS, type ActorId, type Direction, type PracticeEvent, type Terminal, PointClosure, PracticePoint, replayPoint, RACKET_D23_RPG_V5, isTechniqueCareer, RACKET_POWER_V1, RACKET_UNIFIED_STAMINA_V1, RACKET_UNIFIED_STAMINA_V2, RACKET_MANUAL_SERVICE_LAB_V1, RACKET_SERVICE_FENCE_LAB_V2, RACKET_SERVICE_RULES_LAB_V3, isManualService, RACKET_V1, RACKET_HELD_V1, RACKET_PREP_B, RACKET_PREP_C, RACKET_CAPABILITY_V1, RACKET_COORDINATION_V1, RACKET_A633_LAB_V2, RACKET_SOFT_ANGLE_A1, isPreparation, SCENARIOS, STEP, STYLES, BUILD_PRESETS, type Authority, type ScenarioId, type Style, type Styles } from './simulation';
 import { decisiveRallyContact, terminalErrorContact, isDecisiveGlassReturn, pointFeedback, type DecisiveRallyContact } from '../waveX3/playtestFeedback';
 import type { Finish, PointResult } from './ball';
 import { ballOnsetContrastEnabled, continuousCourtPresentationEnabled, courtFeel, courtFeelEnabled, courtTone, wave1CourtReadabilityEnabled } from './courtFeel';
@@ -614,7 +615,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const lobMode: LobLearningMode = !staminaMode && !personalWarmup && !angleLabActive && !disposable?.unified && params().get('lob') === 'unlock' ? 'unlock' : 'guided';
   const [lobLearned, setLobLearned] = useState(() => physicalCandidate && !staminaMode && !angleLabActive && !rehearsal && !personalWarmup && !disposable?.unified && readLobLearning(localStorage));
   const lobLearnedRef = useRef(lobLearned);
-  const racketVersion = manualServiceTest ? (manualServiceVersion === 2 ? RACKET_SERVICE_FENCE_LAB_V2 : RACKET_MANUAL_SERVICE_LAB_V1) : staminaMode ? staminaMode === 'control' ? RACKET_POWER_V1 : staminaV2 ? RACKET_UNIFIED_STAMINA_V2 : RACKET_UNIFIED_STAMINA_V1 : physicalCareer && disposable ? executionForSetup(disposable.loaded.setup,disposable.physicalScale ?? PHYSICAL_COORDINATION_SCALE) : angleLabActive ? RACKET_SOFT_ANGLE_A1 : physicalCandidate ? (params().get('capability') === '2' ? RACKET_COORDINATION_V1 : params().get('capability') === '1' ? RACKET_CAPABILITY_V1 : params().get('prep') === 'b' ? RACKET_PREP_B : params().get('prep') === 'c' ? RACKET_PREP_C : params().get('racket') === 'release' ? RACKET_V1 : RACKET_HELD_V1) : undefined;
+  const racketVersion = manualServiceTest ? (manualServiceVersion === 3 ? RACKET_SERVICE_RULES_LAB_V3 : manualServiceVersion === 2 ? RACKET_SERVICE_FENCE_LAB_V2 : RACKET_MANUAL_SERVICE_LAB_V1) : staminaMode ? staminaMode === 'control' ? RACKET_POWER_V1 : staminaV2 ? RACKET_UNIFIED_STAMINA_V2 : RACKET_UNIFIED_STAMINA_V1 : physicalCareer && disposable ? executionForSetup(disposable.loaded.setup,disposable.physicalScale ?? PHYSICAL_COORDINATION_SCALE) : angleLabActive ? RACKET_SOFT_ANGLE_A1 : physicalCandidate ? (params().get('capability') === '2' ? RACKET_COORDINATION_V1 : params().get('capability') === '1' ? RACKET_CAPABILITY_V1 : params().get('prep') === 'b' ? RACKET_PREP_B : params().get('prep') === 'c' ? RACKET_PREP_C : params().get('racket') === 'release' ? RACKET_V1 : RACKET_HELD_V1) : undefined;
   const manualServiceCareer = Boolean(disposable?.loaded.setup.manualServiceCareerV1) && isManualService(racketVersion);
   // A device preference for the isolated ordinary career court only. Never change
   // the sporting setup, athlete handedness, protected formats or replay identity.
@@ -1489,7 +1490,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         display.phase, point.ready, point.serve, display.set);
       const readyServeBox = (renderedVenue || manualServiceTest || manualServiceCareer) && shown === point && !point.result &&
         ((manualServiceTest||manualServiceCareer) ? point.hits === 0 : display.phase === 'ready' && point.ready) && point.serve
-        ? { server: point.serve.server, deuce: point.serve.deuce, attempt: point.serve.attempt, ...(manualServiceCareer && careerManualServiceWindow(point) ? {manualCareer:true as const} : {}) }
+        ? { server: point.serve.server, deuce: point.serve.deuce, attempt: point.serve.attempt, ...(isMirroredServiceRules(point.racketVersion) ? {serverRelative:true as const} : {}), ...(manualServiceCareer && careerManualServiceWindow(point) ? {manualCareer:true as const} : {}) }
         : undefined;
       const alex=point.athletes[0];
       const a633Reach=reachPrepTest && alex && display.phase==='live' && !point.ready && !point.result &&

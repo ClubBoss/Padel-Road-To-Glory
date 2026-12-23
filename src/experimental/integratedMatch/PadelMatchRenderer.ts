@@ -83,7 +83,7 @@ export type MatchRenderFrame = Omit<IntegratedMatchFrame, 'source' | 'diagnostic
   readonly earnedCourtGame?: {readonly side:'near'|'far';readonly age:number};
   readonly readyServer?: { readonly server: string; readonly attempt: 1 | 2 };
   /** Presentation-only pre-serve diagonal service box highlight (never alters physics or serve legality). */
-  readonly readyServeBox?: { readonly server: string; readonly deuce: boolean; readonly attempt: 1 | 2; readonly manualCareer?: true };
+  readonly readyServeBox?: { readonly server: string; readonly deuce: boolean; readonly attempt: 1 | 2; readonly manualCareer?: true; readonly serverRelative?: true };
   /** Presentation-only career club/title venue atmosphere (never alters projection or ball visibility). */
   readonly venue?: CourtVenueSpec;
   readonly ordinaryCourtFx?: true;

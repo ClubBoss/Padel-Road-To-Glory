@@ -1,4 +1,5 @@
 import { COURT_WORLD } from './courtProjection';
+import { serviceSideSign } from '../livePractice/serviceSideV3';
 import { resolveTournamentPennant, type TournamentPennant } from './tournamentIdentity';
 
 export type VenueArenaEvent = 'glass' | 'overhead' | 'precision';
@@ -179,13 +180,14 @@ export interface WorldPointXZ {
 }
 
 /**
- * Exact FIP Rule 6 diagonal target service box on the receiving half of the 20×10 m court.
- * Matches `simulation.ts` (`deuce` stands on +x and targets -x; returning half is far when near serves).
+ * Diagonal service box on the receiving half of the 20×10 m court.
+ * Follow the exact running kernel: legacy camera-relative or V3 FIP server-relative.
  */
-export function serviceBoxCorners(serve: { server: string; deuce: boolean }): readonly [WorldPointXZ, WorldPointXZ, WorldPointXZ, WorldPointXZ] {
+export function serviceBoxCorners(serve: { server: string; deuce: boolean; serverRelative?: true }): readonly [WorldPointXZ, WorldPointXZ, WorldPointXZ, WorldPointXZ] {
   const nearServes = serve.server === 'alex' || serve.server === 'mateo';
-  const targetX0 = serve.deuce ? -COURT_WORLD.HALF_W : 0;
-  const targetX1 = serve.deuce ? 0 : COURT_WORLD.HALF_W;
+  const sign = serviceSideSign(serve.server, serve.deuce, serve.serverRelative === true);
+  const targetX0 = sign > 0 ? -COURT_WORLD.HALF_W : 0;
+  const targetX1 = sign > 0 ? 0 : COURT_WORLD.HALF_W;
   const zNet = nearServes ? -0.15 : 0.15;
   const zService = nearServes ? -COURT_WORLD.SERVICE_LINE_Z : COURT_WORLD.SERVICE_LINE_Z;
   return [

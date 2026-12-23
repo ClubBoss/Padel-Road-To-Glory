@@ -680,6 +680,8 @@ describe('Live Matchday pair plan', () => {
       expect(returner?.id).toBe(side === 'left' ? 'alex' : 'mateo');
       const html = render({...props,formation:{side,select:noop}},control);
       expect(html).toContain(side === 'left' ? 'First return position in their service games: You.' : 'First return position in their service games: Mateo Vega.');
+      const corrected = render({...props,mirroredServiceCareer:true,formation:{side,select:noop}},control);
+      expect(corrected).toContain(side === 'right' ? 'First return position in their service games: You.' : 'First return position in their service games: Mateo Vega.');
     }
     expect(render({...props,ru:true,t:tRu},control)).toContain('На первом приёме в геймах соперников: Mateo Vega.');
     expect(render({...props,formation:{select:noop}},control)).not.toContain('wx-first-return-position');

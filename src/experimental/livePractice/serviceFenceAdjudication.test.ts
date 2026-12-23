@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest';
 import {advanceBall,type Ball,type Contact,type Team} from './ball';
-import {PracticePoint,RACKET_MANUAL_SERVICE_LAB_V1,RACKET_SERVICE_FENCE_LAB_V2,replayPoint,type ActorId,type RacketVersion} from './simulation';
+import {PracticePoint,RACKET_MANUAL_SERVICE_LAB_V1,RACKET_SERVICE_FENCE_LAB_V2,RACKET_SERVICE_RULES_LAB_V3,replayPoint,type ActorId,type RacketVersion} from './simulation';
 import {fullStamina} from './unifiedStamina';
 import {pointFeedback} from '../waveX3/playtestFeedback';
 import {LiveSet} from './liveSet';
@@ -35,10 +35,10 @@ describe('local Rule 7(e) service TEST',()=>{
       expect(advanceBall({...incoming,z:z*8},1/60,undefined,returner)).toBeUndefined();
       expect(advanceBall({...incoming,bounced:false},1/60,undefined,returner)).toEqual({winner:returner,reason:'direct_wall'});
     });
-    it('the same first/second service-fence fault uses the existing scorer, without scoring a first fault',()=>{
+    it.each([RACKET_SERVICE_FENCE_LAB_V2,RACKET_SERVICE_RULES_LAB_V3] as const)('the same first/second service-fence fault uses the existing scorer, without scoring a first fault (%s)',(version)=>{
       const set=new LiveSet(team),returner:Team=team==='near'?'far':'near';
       for(const attempt of [1,2] as const){
-        const spec=set.next(),p=make(RACKET_SERVICE_FENCE_LAB_V2,16,spec.server,attempt);
+        const spec=set.next(),p=make(version,16,spec.server,attempt);
         while(!p.events.some(e=>e.kind==='surface'&&e.surface==='floor')&&!p.result)p.step(null);
         expect(p.result).toBeUndefined();
         // Controlled already-legal serve, not a purported natural seed.
@@ -58,7 +58,8 @@ describe('local Rule 7(e) service TEST',()=>{
     const url=(s:string)=>new URL('http:'+'//127.0.0.1'+s);
     expect(manualServicePracticeVersion(url('/practice/live?manualServiceTest=1'))).toBe(1);
     expect(manualServicePracticeVersion(url('/practice/live?manualServiceTest=2'))).toBe(2);
-    for(const s of ['/playtest?manualServiceTest=2','/practice/live','/practice/live?manualServiceTest=2&manualServiceTest=1','/practice/live?manualServiceTest=2&entry=career'])
+    expect(manualServicePracticeVersion(url('/practice/live?manualServiceTest=3'))).toBe(3);
+    for(const s of ['/practice/live?manualServiceTest=3&manualServiceTest=2','/playtest?manualServiceTest=3','/playtest?manualServiceTest=2','/practice/live','/practice/live?manualServiceTest=2&manualServiceTest=1','/practice/live?manualServiceTest=2&entry=career'])
       expect(manualServicePracticeVersion(url(s))).toBeUndefined();
     expect(manualServicePracticeVersion(new URL('https:'+'//example.com/practice/live?manualServiceTest=2'))).toBeUndefined();
     expect(()=>new PracticePoint('glass',16,undefined,undefined,'near',undefined,RACKET_SERVICE_FENCE_LAB_V2)).toThrow();

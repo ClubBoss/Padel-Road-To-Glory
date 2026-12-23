@@ -107,7 +107,7 @@ export interface CandidateSave {
   unifiedA633V1?: 1 | 2;
   clubRevisitV1?:1;
   premiumJourneyV1?:1|2|3;
-  manualServiceCareerV1?:1|2;
+  manualServiceCareerV1?:1|2|3;
   specializationRebuildV1?:1;
   clubRevisitWins?: readonly ClubRevisitWin[];
   economyPilotV1?: 1;
@@ -205,7 +205,7 @@ function makeReceipt(before: DeltaState, after: DeltaState, record: LiveMatchRec
 }
 
 export function applyCandidateLive(save: CandidateSave, record: LiveMatchRecord, outcome: LiveOutcome, racketChoice = false): CandidateSave | null {
-  if(!manualServiceBinding(record.setup,save.manualServiceCareerV1===2?2:save.manualServiceCareerV1===1))return null;
+  if(!manualServiceBinding(record.setup,save.manualServiceCareerV1===1?true:save.manualServiceCareerV1??false))return null;
   if(record.setup.primeSportV1!==(record.setup.premiumJourneyV1===3?((save.visionLongTermV1===4||save.visionLongTermV1===5||save.visionLongTermV1===6||save.visionLongTermV1===7)?3:save.visionLongTermV1===3?2:save.visionLongTermV1===2?1:undefined):undefined))return null;
   if(record.setup.premiumJourneyV1!==((save.premiumJourneyV1===2||save.premiumJourneyV1===3)&&record.setup.a633CareerV1===2?save.premiumJourneyV1:save.premiumJourneyV1===1&&hasClubRevisitMark(record.setup)?1:undefined))return null;
   if(save.equipmentJourneyV1===1?record.setup.equipmentJourneyV1!==1:Object.hasOwn(record.setup,"equipmentJourneyV1"))return null;
@@ -507,21 +507,21 @@ function bindsEconomyMarkers(sources:MarkerSources,pilot:EconomyProfile,duplicat
   return p?.result?.source!=='live' || archiveBound(preparation?.archive,pilot) && bindsEconomyPilotMark(p.result.record?.setup,true);
 }
 // The marker may exist only on this dedicated save and its eligible ordinary preparations.
-export function manualServiceBinding(value:unknown,enabled:boolean|2):boolean {
+export function manualServiceBinding(value:unknown,enabled:boolean|2|3):boolean {
   if(!value||typeof value!=='object')return true;
   const v=value as Record<string,unknown>;
   const eligible=v.premiumJourneyV1===3&&v.a633CareerV1===2&&v.staminaCareerV1===1&&v.champion===false&&
    !v.rankedEventV1&&!v.rankedCupEventV1&&!v.worldCourtV1&&!v.clubRevisitV1&&!v.bo3Leg&&!v.arenaEvent&&!v.arenaElite;
-  return enabled&&eligible?v.manualServiceCareerV1===(enabled===2?2:1):!Object.hasOwn(v,'manualServiceCareerV1');
+  return enabled&&eligible?v.manualServiceCareerV1===(enabled===true?1:enabled):!Object.hasOwn(v,'manualServiceCareerV1');
 }
 
 export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCrownMastery = false, allowA633Career: boolean|2 = false,
-  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2|3=false, allowEconomyPilot:EconomyProfile=false,duplicateFocus=false,cashCommission=false,allowClubRevisit=false,allowPremiumJourney:boolean|2|3=false,allowRebuild=false,allowMastery=false,allowEquipmentJourney=false,allowControl=false,allowVisionLongTerm:boolean|2|3|4|5|6|7=false,allowPartnerGrowth=false,allowManualService:boolean|2=false): CandidateSave | null {
+  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2|3=false, allowEconomyPilot:EconomyProfile=false,duplicateFocus=false,cashCommission=false,allowClubRevisit=false,allowPremiumJourney:boolean|2|3=false,allowRebuild=false,allowMastery=false,allowEquipmentJourney=false,allowControl=false,allowVisionLongTerm:boolean|2|3|4|5|6|7=false,allowPartnerGrowth=false,allowManualService:boolean|2|3=false): CandidateSave | null {
   try {
     const { payload, checksum } = JSON.parse(raw);
     if (typeof payload !== 'string' || computeChecksum(payload) !== checksum) return null;
     const parsed = JSON.parse(payload);
-    if(allowManualService?parsed.manualServiceCareerV1!==(allowManualService===2?2:1)||allowVisionLongTerm!==7||!allowPartnerGrowth: Object.hasOwn(parsed,'manualServiceCareerV1'))return null;
+    if(allowManualService?parsed.manualServiceCareerV1!==(allowManualService===true?1:allowManualService)||allowVisionLongTerm!==7||!allowPartnerGrowth: Object.hasOwn(parsed,'manualServiceCareerV1'))return null;
     const markers = markerSources(parsed);
     const serviceSources=[markers.delta?.draft,parsed.result?.record?.setup,markers.preparation?.draft,parsed.interrupted?.finished?.setup];
     if(serviceSources.some(v=>!manualServiceBinding(v,allowManualService))||[parsed.rpg,parsed.result,parsed.result?.record,parsed.result?.preparationRpg,parsed.interrupted,parsed.interrupted?.checkpoint,parsed.interrupted?.finished].some(v=>v&&Object.hasOwn(v,'manualServiceCareerV1')))return null;

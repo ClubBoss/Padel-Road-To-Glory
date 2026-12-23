@@ -1,5 +1,6 @@
 import { validTechniqueLoadoutV1, type TechniqueIdV1, type TechniqueLoadoutV1 } from '../athleteMastery9/techniqueRegistryV1';
 import { manualServiceTarget } from './manualServicePractice';
+import { isMirroredServiceRules, serviceSideSign } from './serviceSideV3';
 import { rehearsalAngleDispersion } from './rehearsalAngleDispersion';
 import { advanceStamina, recoverStamina, staminaFatigue, staminaFatigueV2, fullStamina, type StaminaV1 } from './unifiedStamina';
 import { readOpponentPolicyV1, type OpponentPolicyV1 } from './opponentPolicyV1';
@@ -124,8 +125,10 @@ export const RACKET_MANUAL_SERVICE_CAREER_V1 = 'racket-d23-rpg-stamina-a633-tech
 /** Isolated no-save court law TEST only. Never selected by career/competition settlement. */
 export const RACKET_SERVICE_FENCE_LAB_V2 = 'racket-manual-service-fence-lab-v2' as const;
 export const RACKET_SERVICE_FENCE_CAREER_V2 = 'racket-d23-rpg-stamina-a633-techniques-service-fence-2' as const;
-export const isManualServiceCareerExecution=(v:unknown)=>v===RACKET_MANUAL_SERVICE_CAREER_V1||v===RACKET_SERVICE_FENCE_CAREER_V2;
-const isServiceLab=(v?:unknown)=>v===RACKET_MANUAL_SERVICE_LAB_V1||v===RACKET_SERVICE_FENCE_LAB_V2;
+export const RACKET_SERVICE_RULES_LAB_V3 = 'racket-manual-service-rules-lab-v3' as const;
+export const RACKET_SERVICE_RULES_CAREER_V3 = 'racket-d23-rpg-stamina-a633-techniques-service-rules-3' as const;
+export const isManualServiceCareerExecution=(v:unknown)=>v===RACKET_MANUAL_SERVICE_CAREER_V1||v===RACKET_SERVICE_FENCE_CAREER_V2||v===RACKET_SERVICE_RULES_CAREER_V3;
+const isServiceLab=(v?:unknown)=>v===RACKET_MANUAL_SERVICE_LAB_V1||v===RACKET_SERVICE_FENCE_LAB_V2||v===RACKET_SERVICE_RULES_LAB_V3;
 export const isManualService=(v?:unknown)=>isServiceLab(v)||isManualServiceCareerExecution(v);
 const isA633V2=(v?:unknown)=>v===RACKET_D23_STAMINA_A633_TECHNIQUES_V2||isManualServiceCareerExecution(v);
 export const RACKET_D23_STAMINA_CAREER = 'racket-d23-rpg-stamina-1' as const;
@@ -157,7 +160,7 @@ export const RACKET_D23_RPG_V4 = 'racket-d23-rpg-v4' as const;
 export const RACKET_D23_RPG_V5 = 'racket-d23-rpg-v5' as const;
 export const RACKET_D23_RPG_V3 = 'racket-d23-rpg-v3' as const;
 export const RACKET_D23_RIVAL_PROFILES_V1 = 'racket-d23-rival-profiles-v1' as const;
-export type RacketVersion = typeof RACKET_SERVICE_FENCE_CAREER_V2 | typeof RACKET_SERVICE_FENCE_LAB_V2 | typeof RACKET_MANUAL_SERVICE_CAREER_V1 | typeof RACKET_MANUAL_SERVICE_LAB_V1 | typeof RACKET_D23_STAMINA_A633_TECHNIQUES_V2 | typeof RACKET_D23_STAMINA_A633_TECHNIQUES | typeof RACKET_D23_STAMINA_TECHNIQUES | typeof RACKET_D23_STAMINA_FLAT_DRIVE | typeof RACKET_A633_LAB_V2 | typeof RACKET_A633_LAB_V1 | typeof RACKET_D23_STAMINA_A633_CAREER | typeof RACKET_D23_STAMINA_CAREER | typeof RACKET_UNIFIED_STAMINA_V2 | typeof RACKET_UNIFIED_STAMINA_V1 | typeof RACKET_D23_RPG_V5 | typeof RACKET_D23_RPG_V4 | typeof RACKET_D23_RPG_V3 | typeof RACKET_D23_RPG_V2 | typeof RACKET_D23_RIVAL_PROFILES_V1 | typeof RACKET_D23_RPG_V1 | typeof RACKET_D23_RIVAL_PLACEMENT_V1 | typeof RACKET_D23_HERO_SOFT_ANGLE_V1 | typeof RACKET_SOFT_ANGLE_A1 | typeof RACKET_CONVERGENCE_V1 | typeof RACKET_POWER_V1 | typeof RACKET_V1 | typeof RACKET_HELD_V1 | typeof RACKET_PREP_B | typeof RACKET_PREP_C | typeof RACKET_CAPABILITY_V1 | typeof RACKET_COORDINATION_V1;
+export type RacketVersion = typeof RACKET_SERVICE_RULES_LAB_V3 | typeof RACKET_SERVICE_RULES_CAREER_V3 | typeof RACKET_SERVICE_FENCE_CAREER_V2 | typeof RACKET_SERVICE_FENCE_LAB_V2 | typeof RACKET_MANUAL_SERVICE_CAREER_V1 | typeof RACKET_MANUAL_SERVICE_LAB_V1 | typeof RACKET_D23_STAMINA_A633_TECHNIQUES_V2 | typeof RACKET_D23_STAMINA_A633_TECHNIQUES | typeof RACKET_D23_STAMINA_TECHNIQUES | typeof RACKET_D23_STAMINA_FLAT_DRIVE | typeof RACKET_A633_LAB_V2 | typeof RACKET_A633_LAB_V1 | typeof RACKET_D23_STAMINA_A633_CAREER | typeof RACKET_D23_STAMINA_CAREER | typeof RACKET_UNIFIED_STAMINA_V2 | typeof RACKET_UNIFIED_STAMINA_V1 | typeof RACKET_D23_RPG_V5 | typeof RACKET_D23_RPG_V4 | typeof RACKET_D23_RPG_V3 | typeof RACKET_D23_RPG_V2 | typeof RACKET_D23_RIVAL_PROFILES_V1 | typeof RACKET_D23_RPG_V1 | typeof RACKET_D23_RIVAL_PLACEMENT_V1 | typeof RACKET_D23_HERO_SOFT_ANGLE_V1 | typeof RACKET_SOFT_ANGLE_A1 | typeof RACKET_CONVERGENCE_V1 | typeof RACKET_POWER_V1 | typeof RACKET_V1 | typeof RACKET_HELD_V1 | typeof RACKET_PREP_B | typeof RACKET_PREP_C | typeof RACKET_CAPABILITY_V1 | typeof RACKET_COORDINATION_V1;
 export const isCapability = (v?: RacketVersion) => v === RACKET_CAPABILITY_V1 || isCoordination(v);
 const isA633Lab = (v?: RacketVersion) => v === RACKET_A633_LAB_V1 || v === RACKET_A633_LAB_V2;
 export const isCoordination = (v?: RacketVersion) => isA633Lab(v) || isUnifiedStamina(v) || v === RACKET_D23_RPG_V5 || v === RACKET_D23_RPG_V4 || v === RACKET_D23_RPG_V3 || v === RACKET_D23_RPG_V2 || v === RACKET_D23_RIVAL_PROFILES_V1 || v === RACKET_D23_RPG_V1 || v === RACKET_D23_RIVAL_PLACEMENT_V1 || v === RACKET_D23_HERO_SOFT_ANGLE_V1 || v === RACKET_SOFT_ANGLE_A1 || v === RACKET_CONVERGENCE_V1 || v === RACKET_COORDINATION_V1 || v === RACKET_POWER_V1;
@@ -327,7 +330,7 @@ const SCENARIO_START: Record<Exclude<ScenarioId, 'serve'>, { ball: Omit<Ball, 'h
 /**
  * One serve attempt. The server drops the ball, lets it bounce behind the service line, strikes it below the waist and
  * must land it, on its first bounce, in the diagonal service box. Anything else is a fault.
- * `deuce` means the server stands on the +x half of the court and serves into the -x box.
+ * Earlier kernels use camera-relative +x deuce. V3 service rules use the server-relative right half.
  */
 export interface ServeSpec { server: ActorId; attempt: 1 | 2; deuce: boolean }
 export const SERVICE_LINE = 6.95;
@@ -551,7 +554,7 @@ export class PracticePoint {
     const combinedWarmup = (racketVersion === RACKET_D23_STAMINA_A633_TECHNIQUES || isA633V2(racketVersion)) &&
       (scenario === 'glass' || scenario === 'prep_attack' || scenario === 'reach' || scenario === 'prep_volley') && !serve && receiver === 'near';
     const ordinaryServe = scenario === 'serve' && Boolean(serve);
-    if (racketVersion === RACKET_SERVICE_FENCE_CAREER_V2 && !ordinaryServe) throw new Error('Service fence career TEST requires an ordinary served setup');
+    if ((racketVersion === RACKET_SERVICE_FENCE_CAREER_V2 || racketVersion === RACKET_SERVICE_RULES_CAREER_V3) && !ordinaryServe) throw new Error('Service fence career TEST requires an ordinary served setup');
     if (isTechniqueCareer(racketVersion) &&
         ((!ordinaryServe && !combinedWarmup) || !stamina || !opponentPolicy || clubRivalReply ||
          !validTechniqueLoadoutV1(builds.alex?.techniqueLoadoutV1) ||
@@ -617,7 +620,8 @@ export class PracticePoint {
   /** Legal serving positions: server behind the service line, partner at the net, diagonal receivers. */
   private setUpServe(serve: ServeSpec): void {
     const team = TEAM_OF[serve.server];
-    const s = serve.deuce ? 1 : -1;
+    const mirrored = isMirroredServiceRules(this.racketVersion);
+    const s = serviceSideSign(serve.server, serve.deuce, mirrored);
     const sg = sideSign(team);
     const place = (a: Athlete, x: number, z: number, lane: -1 | 1) => Object.assign(a, { x, z, lane, facing: sg > 0 ? Math.PI : 0 });
     const returnTeam = otherTeam(team);
@@ -629,7 +633,7 @@ export class PracticePoint {
       else place(a, s * 2.4, -sg * 2.6, a.lane);
     }
     const server = this.athletes.find(a => a.id === serve.server)!;
-    Object.assign(this.ball, { x: server.x + 0.32, y: SERVE_HAND, z: server.z - sg * 0.18, vx: 0, vy: 0, vz: 0, hitter: team, bounced: false, offGlass: false });
+    Object.assign(this.ball, { x: server.x + (mirrored ? sg * 0.32 : 0.32), y: SERVE_HAND, z: server.z - sg * 0.18, vx: 0, vy: 0, vz: 0, hitter: team, bounced: false, offGlass: false });
     this.serveState = { spec: serve, phase: 'ready', impact: 0, settled: false, returnTeam };
   }
 
@@ -775,11 +779,11 @@ export class PracticePoint {
     let result = advanceBall(this.ball, STEP, contact => {
       this.events.push({ kind: 'surface', tick: this.tick, ...contact });
       first ??= contact;
-    }, (this.racketVersion === RACKET_SERVICE_FENCE_LAB_V2 || this.racketVersion === RACKET_SERVICE_FENCE_CAREER_V2) && this.hits === 1 ? this.serveState?.returnTeam : undefined);
+    }, (this.racketVersion === RACKET_SERVICE_FENCE_LAB_V2 || this.racketVersion === RACKET_SERVICE_FENCE_CAREER_V2 || isMirroredServiceRules(this.racketVersion)) && this.hits === 1 ? this.serveState?.returnTeam : undefined);
     const serving = this.serveState;
     if (serving && !serving.settled && first) {
       // The first surface the served ball meets decides it: it must be the diagonal box on its first bounce.
-      const sign = serving.spec.deuce ? 1 : -1;
+      const sign = serviceSideSign(serving.spec.server, serving.spec.deuce, isMirroredServiceRules(this.racketVersion));
       const ok = first.surface === 'floor' && first.team === serving.returnTeam && Math.abs(first.z) <= SERVICE_LINE + 0.04
         && first.x * -sign >= -0.04 && Math.abs(first.x) <= 5.04;
       if (ok) {
@@ -953,7 +957,8 @@ export class PracticePoint {
     const style = STYLE_PROFILES[this.styles[server.team]];
     const power = axis(server.build.power);
     const control = axis(server.build.control);
-    const sign = st.spec.deuce ? 1 : -1;
+    const mirrored = isMirroredServiceRules(this.racketVersion);
+    const sign = serviceSideSign(st.spec.server, st.spec.deuce, mirrored);
     const depthDir = -sideSign(server.team);
     const returner = this.athletes.find(a => a.team === st.returnTeam && a.lane === -sign)!;
     // Aim: away from the returner on the first serve, towards the safer middle of the box on the second.
@@ -985,7 +990,7 @@ export class PracticePoint {
     const width = (first ? 1.5 : 0.9) * style.risk * (1 - 0.22 * control);
     const long = (first ? 2.3 : 2.3) * style.risk * (1 - 0.15 * control);
     const { x, y, z } = this.ball;
-    const tx = targetX + (this.random() - 0.5) * width;
+    const tx = targetX + (this.random() - 0.5) * width * (mirrored ? sideSign(server.team) : 1);
     const tz = depthDir * (depth + (this.random() - 0.5) * long);
     driveTo(this.ball, tx, tz, flight, server.team);
     if (server.staminaV1 !== undefined) server.staminaV1 = advanceStamina(server.staminaV1, server.build.progression?.endurance ?? 0, first ? .043 : .019);

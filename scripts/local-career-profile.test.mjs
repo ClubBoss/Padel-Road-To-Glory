@@ -621,6 +621,8 @@ it('Vision Long-Term only extends the exact chest-only Vision Control TEST',()=>
  const service=localCareerUrl({...opts,visionLongTerm:7,premiumSport4:true,collectionMastery:2,manualServiceCareer:true});expect(service.searchParams.get('manualServiceCareer1')).toBe('1');
  const fence=localCareerUrl({...opts,visionLongTerm:7,premiumSport4:true,collectionMastery:2,manualServiceCareer:2});
  expect(fence.searchParams.get('manualServiceCareer1')).toBe('2');expect(unifiedAlphaEnabled(fence.pathname,fence.hostname,fence.searchParams)).toBe(true);
+ const rules=localCareerUrl({...opts,visionLongTerm:7,premiumSport4:true,collectionMastery:2,manualServiceCareer:3});
+ expect(rules.searchParams.get('manualServiceCareer1')).toBe('3');expect(unifiedAlphaEnabled(rules.pathname,rules.hostname,rules.searchParams)).toBe(true);
  expect(()=>localCareerUrl({...opts,visionLongTerm:7,premiumSport4:true,collectionMastery:2,manualServiceCareer:9})).toThrow();expect(cm.searchParams.has('manualServiceCareer1')).toBe(false);expect(()=>localCareerUrl({...opts,visionLongTerm:7,manualServiceCareer:true})).toThrow(/Manual service career requires/);
  const visual=localCareerUrl({...opts,visionLongTerm:7,premiumSport4:true,collectionMastery:2,visualPilot:true});expect(visual.searchParams.get('visualPilot1')).toBe('1');expect(cm.searchParams.has('visualPilot1')).toBe(false);expect(()=>localCareerUrl({...opts,visionLongTerm:7,visualPilot:true})).toThrow(/Visual pilot requires/);
  const artOpts={...opts,visionLongTerm:7,premiumSport4:true,collectionMastery:2,visualPilot:true,authoredKitMotion:true};

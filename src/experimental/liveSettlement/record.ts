@@ -9,7 +9,7 @@ import { hasLiveRacketVariantV1 } from '../bplus/racketChoiceV1';
 import { hasHeroMasteryMark, INTEGRATED_RPG_V5, isCombinedRpgMark, isHeroMasteryValue, type HeroMasteryV1 } from '../livePractice/heroMasteryV1';
 import { hasOpponentPolicyMark, matchesOpponentPolicyMark, readOpponentPolicyV1, type OpponentPolicyV1 } from '../livePractice/opponentPolicyV1';
 import { CONTEXTUAL_KERNEL, CONTEXTUAL_SCALE } from '../livePractice/contextualV1';
-import { RACKET_SERVICE_FENCE_CAREER_V2, RACKET_MANUAL_SERVICE_CAREER_V1, RACKET_D23_STAMINA_A633_TECHNIQUES_V2, RACKET_D23_STAMINA_A633_TECHNIQUES, RACKET_D23_STAMINA_A633_CAREER, RACKET_D23_STAMINA_FLAT_DRIVE, RACKET_D23_STAMINA_TECHNIQUES, RACKET_D23_STAMINA_CAREER, RACKET_D23_RPG_V5, RACKET_D23_RPG_V4, RACKET_D23_RPG_V3, RACKET_D23_RPG_V2, RACKET_D23_RPG_V1, RACKET_D23_RIVAL_PLACEMENT_V1, RACKET_D23_HERO_SOFT_ANGLE_V1, RACKET_CONVERGENCE_V1, PracticePoint, RACKET_COORDINATION_V1, RACKET_POWER_V1, replayPoint, RULES_VERSION, type ServeSpec, type TickInput } from '../livePractice/simulation';
+import { RACKET_SERVICE_RULES_CAREER_V3, RACKET_SERVICE_FENCE_CAREER_V2, RACKET_MANUAL_SERVICE_CAREER_V1, RACKET_D23_STAMINA_A633_TECHNIQUES_V2, RACKET_D23_STAMINA_A633_TECHNIQUES, RACKET_D23_STAMINA_A633_CAREER, RACKET_D23_STAMINA_FLAT_DRIVE, RACKET_D23_STAMINA_TECHNIQUES, RACKET_D23_STAMINA_CAREER, RACKET_D23_RPG_V5, RACKET_D23_RPG_V4, RACKET_D23_RPG_V3, RACKET_D23_RPG_V2, RACKET_D23_RPG_V1, RACKET_D23_RIVAL_PLACEMENT_V1, RACKET_D23_HERO_SOFT_ANGLE_V1, RACKET_CONVERGENCE_V1, PracticePoint, RACKET_COORDINATION_V1, RACKET_POWER_V1, replayPoint, RULES_VERSION, type ServeSpec, type TickInput } from '../livePractice/simulation';
 import { LiveSet } from '../livePractice/liveSet';
 import type { Team } from '../livePractice/ball';
 import { CONVERGENCE_SCALE, PHYSICAL_COORDINATION_SCALE, PHYSICAL_PROGRESSION_SCALE, PHYSICAL_POWER_V1_SCALE, PHYSICAL_POWER_V2_SCALE, executionForSetup, isManualServiceCareerSetup, isPhysicalScale, setupBuilds, SPORTING_SETUP_VERSION, validHeroMasterySetup, validStaminaCareerSetup, hasFlatDrivePilotMark, hasTechniqueLoadoutV1, validLiveRacketVariantSetup, validOpponentPolicySetup, type ScaleId, type SportingSetup } from '../livePractice/sportingSetup';
@@ -97,7 +97,8 @@ export const D23_VISION_RANKED_CUP_KERNEL = 'live-kernel-d23-vision-ranked-cup-1
 export const D23_VISION_RANKED_EVENT_KERNEL = 'live-kernel-d23-vision-ranked-event-1' as const;
 export const D23_MANUAL_SERVICE_CAREER_KERNEL = 'live-kernel-d23-vision-manual-service-career-1' as const;
 export const D23_SERVICE_FENCE_CAREER_KERNEL = 'live-kernel-d23-vision-service-fence-career-2' as const;
-const serviceKernel=(s:SportingSetup)=>s.manualServiceCareerV1===2?D23_SERVICE_FENCE_CAREER_KERNEL:D23_MANUAL_SERVICE_CAREER_KERNEL;
+export const D23_SERVICE_RULES_CAREER_KERNEL = 'live-kernel-d23-vision-service-rules-career-3' as const;
+const serviceKernel=(s:SportingSetup)=>s.manualServiceCareerV1===3?D23_SERVICE_RULES_CAREER_KERNEL:s.manualServiceCareerV1===2?D23_SERVICE_FENCE_CAREER_KERNEL:D23_MANUAL_SERVICE_CAREER_KERNEL;
 export const D23_VISION_PRIME_ENDURANCE_KERNEL = 'live-kernel-d23-vision-prime-endurance-1' as const;
 export const D23_VISION_PRIME_PHYSICAL_KERNEL = 'live-kernel-d23-vision-prime-physical-1' as const;
 export const D23_VISION_PRIME_KERNEL = 'live-kernel-d23-vision-prime-xp-1' as const;
@@ -127,6 +128,7 @@ export function isStaminaCareerRecord(record: Pick<LiveMatchRecord, 'setup' | 'k
 }
 
 const KERNELS = new Map<string, Replayer>([
+  [D23_SERVICE_RULES_CAREER_KERNEL,r=>replayPoint({...r,racketVersion:RACKET_SERVICE_RULES_CAREER_V3})],
   [D23_SERVICE_FENCE_CAREER_KERNEL,r=>replayPoint({...r,racketVersion:RACKET_SERVICE_FENCE_CAREER_V2})],
   [D23_MANUAL_SERVICE_CAREER_KERNEL,r=>replayPoint({...r,racketVersion:RACKET_MANUAL_SERVICE_CAREER_V1})],
   [D23_PREMIUM_MASTERY_JOURNEY_KERNEL,r=>replayPoint({...r,racketVersion:RACKET_D23_STAMINA_A633_TECHNIQUES_V2})],
@@ -390,7 +392,7 @@ export function checkRecordShape(raw: unknown): VerifyResult | LiveMatchRecord {
   const sportingJourney=r.setup.premiumJourneyV1===2;
   const visionJourney=r.setup.premiumJourneyV1===3;
   const manualService=isManualServiceCareerSetup(r.setup);
-  if((r.kernelVersion===D23_MANUAL_SERVICE_CAREER_KERNEL||r.kernelVersion===D23_SERVICE_FENCE_CAREER_KERNEL)!==manualService||manualService&&r.setup.primeSportV1!==3)return reject('kernel_mismatch');
+  if((r.kernelVersion===D23_MANUAL_SERVICE_CAREER_KERNEL||r.kernelVersion===D23_SERVICE_FENCE_CAREER_KERNEL||r.kernelVersion===D23_SERVICE_RULES_CAREER_KERNEL)!==manualService||manualService&&r.setup.primeSportV1!==3)return reject('kernel_mismatch');
   const prime=r.setup.primeSportV1===1,primePhysical=r.setup.primeSportV1===2,primeEndurance=r.setup.primeSportV1===3,ranked=hasRankedEventMark(r.setup),cup=hasRankedCupMark(r.setup),regional=r.setup.rankedCupEventV1?.format==='cup-regional-v1',national=r.setup.rankedCupEventV1?.format==='cup-national-v1',worldCup=r.setup.rankedCupEventV1?.format==='cup-world-v1';
   const masteryJourney=r.setup.premiumMasteryJourneyV1===1;
   const journey=r.setup.premiumJourneyV1===1;

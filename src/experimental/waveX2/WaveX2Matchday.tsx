@@ -1,4 +1,5 @@
 import { admittedClubOrdinaryPair } from '../road8/clubRevisit';
+import { receivesOpeningServe } from '../livePractice/serviceSideV3';
 import { prewarmOrdinaryCourt } from '../liveSettlement/courtPrewarm';
 import { road7ExperienceEnabled } from '../road7Experience/road7Flag';
 import { RematchScouting, rematchScoutingRecord, veteranRematchScoutingRecord } from './RematchScouting';
@@ -99,6 +100,7 @@ export function WaveX2Matchday({
   clubRevisitPicker,
   clubRevisitSelection,
   combinedSportingWarmup = false,
+  mirroredServiceCareer = false,
   integratedSporting = false,
   ordinaryRacketTuning,
   athleteDisplayName, athleteKitColor,
@@ -159,6 +161,7 @@ export function WaveX2Matchday({
     onPlan:(plan:MatchPlan)=>void;onSide:(side:'left'|'right'|undefined)=>void;onBack:()=>void;onPlay:()=>void;
     onReviewGear?:(keyboard:boolean)=>void;onReviewTechniques?:(keyboard:boolean)=>void};
   combinedSportingWarmup?:boolean|3;
+  mirroredServiceCareer?:boolean;
   integratedSporting?: boolean;
   ordinaryRacketTuning?: LiveRacketVariantV1;
   isX3?: boolean;
@@ -585,12 +588,14 @@ export function WaveX2Matchday({
     ? { score: `${quickScore.gamesPlayer}–${quickScore.gamesOpponent}`, tactic: quickTactic } : undefined;
 
   const receivingDiagram = clubhouse ? pairPlan : undefined;
-  // The opponents open each ordinary service game from deuce. That serve
-  // crosses to the near left lane; naming the slot does not predict contact.
+  // Only the V3 ordinary service law mirrors the far-side opening serve.
+  // Naming the prepared receiving slot does not predict a contact.
+  const mirroredOpening=mirroredServiceCareer&&!selectedVeteran&&!tour&&!isTitle&&!arenaEvent&&!selection.elite&&
+    (live||crownLiveChoice);
   const projectedSide = freshMatchup ? freshMatchup.receivingSide
     : crownOpeningRead ? receivingSide : undefined;
   const firstReceiver = !isTitle && !arenaEvent && projectedSide
-    ? projectedSide === 'left' ? t('You', 'Вы') : partner.name : undefined;
+    ? receivesOpeningServe(projectedSide,mirroredOpening) ? t('You', 'Вы') : partner.name : undefined;
   const partnerFit = rivalProfileBrief && projectedSide
     ? partnerMatchupFit(partner.name, sporting?.setup.partnerGrowthV1?.axes ?? getPartnerGrowth(state.athlete, partner.id).effectiveAxes, rivalName, t)
     : undefined;

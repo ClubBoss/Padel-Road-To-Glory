@@ -255,7 +255,7 @@ interface DeltaEncounter {
   readonly primeQuickV1?:PrimaryAxes;
   readonly clubRevisitV1?:ClubRevisitV1;
   readonly premiumJourneyV1?:1|2|3;
-  readonly manualServiceCareerV1?:1|2;
+  readonly manualServiceCareerV1?:1|2|3;
   readonly primeSportV1?:1|2|3;
   seq: number;
   frontierIndex: number;
