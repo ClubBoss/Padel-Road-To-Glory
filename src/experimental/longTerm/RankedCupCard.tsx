@@ -9,6 +9,7 @@ import {d23RivalProfileBrief} from '../livePractice/d23RivalAdapter';
 import {visualWorldClubStage} from '../visualWorld/visualWorldAssets';
 import {RankedRivalArt} from './RankedLeagueCard';
 import type {RankedNpcResult} from './rankedWorld';
+import {premiumSport4Enabled} from './flag';
 import './rankedLeagueCard.css';
 
 type CupTier='open'|'regional'|'national'|'world';
@@ -32,7 +33,7 @@ export type RankedCupView = Readonly<{
 }>;
 type Props=Readonly<{
   view:RankedCupView;access:RankedCupAccess;t:T;you:string;canStart:boolean;disabled:boolean;resume?:boolean;canAbandon?:boolean;unavailable?:string;
-  leagueCompleted?:number;regionalAccess?:RankedCupAccess;canStartRegional?:boolean;onStartRegional?:(keyboard:boolean)=>void;nationalAccess?:RankedCupAccess;canStartNational?:boolean;onStartNational?:(keyboard:boolean)=>void;worldAccess?:RankedCupAccess;canStartWorld?:boolean;onStartWorld?:(keyboard:boolean)=>void;history?:readonly {ordinal:number;tier?:CupTier;legs:readonly CupLeg[]}[];careerState?:Pick<DeltaState,'world'|'athlete'>;partnerForm?:PartnerGrowthV1;onStart:(keyboard:boolean)=>void;onPlay:(keyboard:boolean)=>void;onAbandon:(keyboard:boolean)=>void;
+  showTierProgress?:boolean;leagueCompleted?:number;regionalAccess?:RankedCupAccess;canStartRegional?:boolean;onStartRegional?:(keyboard:boolean)=>void;nationalAccess?:RankedCupAccess;canStartNational?:boolean;onStartNational?:(keyboard:boolean)=>void;worldAccess?:RankedCupAccess;canStartWorld?:boolean;onStartWorld?:(keyboard:boolean)=>void;history?:readonly {ordinal:number;tier?:CupTier;legs:readonly CupLeg[]}[];careerState?:Pick<DeltaState,'world'|'athlete'>;partnerForm?:PartnerGrowthV1;onStart:(keyboard:boolean)=>void;onPlay:(keyboard:boolean)=>void;onAbandon:(keyboard:boolean)=>void;
 }>;
 
 function accessReason(access:RankedCupAccess,t:T){
@@ -109,6 +110,29 @@ function EarnedHonors({history,t}:{history:NonNullable<Props['history']>;t:T}){
     <ul>{tiers.flatMap(tier=>{const n=earned.filter(event=>(event.tier??'open')===tier).length;return n?[<li key={tier} data-tier={tier}><Trophy size={14} aria-hidden="true"/><span>{cupName(tier,t)}</span><strong>{n}</strong></li>]:[];})}</ul>
   </div>;
 }
+/** Read-only honors: no NPC matches or partially played cups become titles. */
+function tierRecord(history:NonNullable<Props['history']>,tier:CupTier){
+  const completed=history.filter(event=>(event.tier??'open')===tier&&
+    ((event.legs.length===1&&!event.legs[0]?.won)||
+      (event.legs.length===2&&event.legs[0]?.won)));
+  const latest=completed.reduce<(typeof completed)[number]|undefined>((a,b)=>!a||b.ordinal>a.ordinal?b:a,undefined);
+  return {titles:completed.filter(event=>event.legs.length===2&&event.legs[1]?.won).length,
+    finals:completed.filter(event=>event.legs.length===2).length,
+    latestChampion:latest?.legs.length===2&&latest.legs[1]?.won===true};
+}
+function TierJourney({history,accesses,t}:{history:NonNullable<Props['history']>;accesses:Readonly<Partial<Record<CupTier,RankedCupAccess>>>;t:T}){
+  const tiers:readonly CupTier[]=['open','regional','national','world'];
+  return <div className="ranked-tier-journey" data-testid="ranked-tier-journey">
+    <strong>{t('Your championship journey','Ваш путь к чемпионству')}</strong>
+    <ul>{tiers.map(tier=>{const record=tierRecord(history,tier),access=accesses[tier];
+      const state=record.titles?(record.latestChampion?t('Champion · defend your title','Чемпион · защитите титул'):t('Champion · pursue another title','Чемпион · завоюйте новый титул')):
+        record.finals?t('Finalist · return for the title','Финалист · вернитесь за титул'):
+        access?.ready?t('Qualified · aim for your first title','Допуск · ваш первый титул'):
+        t('Qualification required','Требуется квалификация');
+      return <li key={tier} data-tier={tier} data-testid={`ranked-tier-${tier}-journey`}><Trophy size={17} color={record.titles?'var(--x2-gold)':'currentColor'} aria-hidden="true"/><div><strong>{cupName(tier,t)}</strong><small>{state}{record.titles>1?t(` · ${record.titles} titles`,` · титулов: ${record.titles}`):''}</small></div></li>;
+    })}</ul>
+  </div>;
+}
 function RelationshipFacts({state,rival,t}:{state:NonNullable<Props['careerState']>;rival:string;t:T}){
   const record=state.world?.rivals[rival],partner=PARTNERS_CATALOG[state.athlete.selectedPartnerId],shared=partner&&state.athlete.story.pairHistory?.[partner.id];
   if(!record?.played&&!shared?.played)return null;
@@ -127,9 +151,11 @@ function CupTotalsLine({totals,t}:{totals:CupTotals;t:T}){
 
 /** One player semifinal, an actual final only after victory, NPC matches shown
  * separately. All state/admission/reward decisions remain with the caller. */
-export function RankedCupCard({view,access,t,you,canStart,disabled,resume=false,canAbandon=!resume,unavailable,leagueCompleted,regionalAccess,canStartRegional=false,onStartRegional,nationalAccess,canStartNational=false,onStartNational,worldAccess,canStartWorld=false,onStartWorld,history,careerState,partnerForm,onStart,onPlay,onAbandon}:Props){
+export function RankedCupCard({view,access,t,you,canStart,disabled,resume=false,canAbandon=!resume,unavailable,leagueCompleted,regionalAccess,canStartRegional=false,onStartRegional,nationalAccess,canStartNational=false,onStartNational,worldAccess,canStartWorld=false,onStartWorld,history,careerState,partnerForm,showTierProgress,onStart,onPlay,onAbandon}:Props){
   const [confirmOrdinal,setConfirmOrdinal]=useState<number>();
   const active=view.active,last=view.last;
+  const prestige=showTierProgress??(typeof location!=='undefined'&&premiumSport4Enabled(new URLSearchParams(location.search)));
+  const stakes=prestige&&history&&active?tierRecord(history,active.tier??'open'):undefined;
   const activeProfile=active?.next.worldProfile??active?.roster.find(pair=>pair.id===active.next.rivalId)?.worldProfile;
   const activeTier=active?.tier;
   const heroTone=activeTier==='world'?'rgba(18,14,34,.98),rgba(74,43,13,.55)':activeTier==='national'?'rgba(5,20,37,.98),rgba(13,71,85,.50)':'rgba(17,14,32,.97),rgba(17,14,32,.52)';
@@ -141,7 +167,7 @@ export function RankedCupCard({view,access,t,you,canStart,disabled,resume=false,
   return <section className="x2-card ranked-league-card ranked-cup-card" aria-label={t('World Knockout Cup TEST','Мировой кубок на выбывание TEST')} data-testid="ranked-cup-card">
     <div className="ranked-league-hero ranked-cup-hero" data-tier={activeTier} style={{backgroundImage:`linear-gradient(110deg,${heroTone}),url("${visualWorldClubStage(3)}")`}}>
       <div className="ranked-league-badge">{t('KNOCKOUT · TEST','НА ВЫБЫВАНИЕ · TEST')}</div>
-      <h3>{activeTier&&activeTier!=='open'?cupName(activeTier,t):t('World Knockout Cup','Мировой кубок')}</h3>
+      <h3>{active&&prestige?cupName(activeTier,t):activeTier&&activeTier!=='open'?cupName(activeTier,t):t('World Knockout Cup','Мировой кубок')}</h3>
       <p>{t('Four pairs · one semifinal · win to reach the final','Четыре пары · полуфинал · победа открывает финал')}</p>
       <span className="ranked-league-season">{t(`Cup season ${view.seasonNumber} · ${view.seasonEvents} completed`,`Сезон кубка ${view.seasonNumber} · завершено: ${view.seasonEvents}`)}</span>
     </div>
@@ -150,6 +176,7 @@ export function RankedCupCard({view,access,t,you,canStart,disabled,resume=false,
         <strong>{tierEvent(activeTier,active.ordinal,t)} · {activeFinal?t('Final','финал'):t('Semifinal','полуфинал')}</strong>
         <div className="ranked-league-segments" aria-hidden="true"><span data-played={activeFinal||undefined}/><span/></div>
       </div>
+      {stakes&&<p className="ranked-tier-stakes" data-testid="ranked-tier-stakes">{stakes.latestChampion?t('Your title defense starts on court.','Защита титула решается на корте.'):stakes.titles?t('A chance to add another earned title.','Шанс завоевать новый титул.'):stakes.finals?t('You reached the final before. Fight for your first title.','Вы уже были в финале. Боритесь за первый титул.'):t('Your first title at this level is within reach.','Первый титул этого уровня — ваша цель.')}</p>}
       <div className="ranked-league-next">
         <RankedRivalArt name={active.next.rivalName}/>
         <div className="ranked-league-next-copy">
@@ -184,6 +211,7 @@ export function RankedCupCard({view,access,t,you,canStart,disabled,resume=false,
         <div>{lastPlacement==='champion'&&<Trophy size={28} color="var(--x2-gold)" data-testid="ranked-earned-cup-recognition" aria-hidden="true"/>}<span className="x2-eyebrow">{tierEvent(last!.tier,last!.ordinal,t)} {t('complete','завершён')}</span><strong>{placementLabel(lastPlacement,t,last!.tier)}</strong></div>
         <span className="ranked-league-outcome-record">{t(`${last!.playerLegs.filter(l=>l.won).length}/${last!.playerLegs.length} Live wins`,`Побед Live: ${last!.playerLegs.filter(l=>l.won).length}/${last!.playerLegs.length}`)}</span>
       </div>:<p className="ranked-league-intro">{t('Earn your place through results on court. No automatic title or new prize.', 'Заработайте место результатами на корте. Без автоматического титула или нового приза.')}</p>}
+      {prestige&&history&&regionalAccess&&nationalAccess&&worldAccess&&<TierJourney history={history} accesses={{open:access,regional:regionalAccess,national:nationalAccess,world:worldAccess}} t={t}/>}
       <div className="ranked-cup-qualification" data-testid="ranked-cup-qualification">
         <strong>{access.ready?t('Qualified through a real league win','Квалификация за реальную победу в лиге'):t('Qualification required','Требуется квалификация')}</strong>
         <span>{access.ready?(typeof access.qualifiedBy==='number'?t(`League event ${access.qualifiedBy} earned your entry.`,`Допуск заработан в событии лиги ${access.qualifiedBy}.`):t('Your completed league result earned entry.','Допуск заработан результатом завершённой лиги.')):accessReason(access,t)}</span>

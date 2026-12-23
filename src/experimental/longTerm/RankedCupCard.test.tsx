@@ -122,3 +122,18 @@ it('rival and partner relationship copy reads existing career records only',()=>
  expect(present).toContain('Career vs this pair');expect(present).toContain('2–3');expect(present).toContain('9</strong> shared sets');
  expect(present).not.toContain('chemistry bonus');
 });
+
+it('makes genuine tier progress and return-to-final stakes visible in Premium only, no synthetic title',()=>{
+ const history=[{ordinal:1,tier:'open' as const,legs:[semiWon,finalWon]},{ordinal:2,tier:'regional' as const,legs:[semiWon,finalLost]},{ordinal:3,tier:'national' as const,legs:[semiWon]}];
+ const higher={...props,history,regionalAccess:access,onStartRegional:noop,nationalAccess:{ready:false,reason:'regional-champion-required'} as const,worldAccess:{ready:false,reason:'national-champion-required'} as const,onStartNational:noop,onStartWorld:noop};
+ const markup=renderToStaticMarkup(<RankedCupCard {...higher} view={base} showTierProgress/>);
+ expect(markup).toContain('Champion · defend your title');
+ expect(markup).toContain('Finalist · return for the title');
+ expect(markup).toMatch(/data-testid="ranked-tier-national-journey"[^]*?Qualification required/);
+ expect(markup).toMatch(/data-testid="ranked-national-start" disabled=""/);
+ expect(renderToStaticMarkup(<RankedCupCard {...higher} view={base} showTierProgress={false}/>)).not.toContain('ranked-tier-journey');
+ const ongoing:RankedCupView={...base,active:{ordinal:4,tier:'regional',roster,playerLegs:[],next:{rivalId:bruno.id,rivalName:bruno.name}}};
+ const current=renderToStaticMarkup(<RankedCupCard {...higher} view={ongoing} showTierProgress/>);
+ expect(current).toContain('You reached the final before. Fight for your first title.');
+ expect(current).not.toContain('ranked-tier-journey');
+});

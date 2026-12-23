@@ -146,3 +146,10 @@
 .ranked-home-heading small {font-size:.69rem;line-height:1.2;}
 .ranked-home-heading button {display:flex;align-items:center;gap:2px;min-height:44px;padding-inline:5px;white-space:normal;font-size:.73rem;}
 .ranked-home-primary {min-height:44px;height:auto;white-space:normal;line-height:1.2;}
+
+.ranked-tier-journey{display:grid;gap:6px;padding:8px;border:1px solid rgba(255,255,255,.12);border-radius:9px}
+.ranked-tier-journey ul{list-style:none;display:grid;gap:4px;margin:0;padding:0}
+.ranked-tier-journey li{display:grid;grid-template-columns:18px minmax(0,1fr);align-items:center;gap:8px}
+.ranked-tier-journey li div{display:grid;gap:1px;min-width:0}
+.ranked-tier-journey li small{font-size:11px;line-height:1.2;overflow-wrap:anywhere}
+.ranked-tier-stakes{font-size:12px;margin:0;color:var(--x2-gold)}
