@@ -1064,7 +1064,7 @@ export function WaveX2CareerView({
   const go = (next: Tab, sub?: X2AthleteTab) => {
     setUniversePrep(undefined);
     if (next !== 'matchday') { setAcademyVisit(undefined); setGlassKitReturn(undefined); setVeteranPick(undefined); setVeteranPickerOpen(false); }
-    if (next !== 'athlete') setVeteranReview(undefined);
+    if (next !== 'athlete') {setVeteranReview(undefined);setRankedEntryReview(undefined);}
     if (next !== 'home') setTrainerReview(undefined);
     if (next !== 'athlete' || sub !== 'talents') {
       setPointPlanDetour(undefined);
