@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { stageSetup } from '../livePractice/careerSetup';
 import { PHYSICAL_POWER_V1_SCALE, PHYSICAL_SCALES } from '../livePractice/sportingSetup';
 import { checkpointScale, finishCareer } from './finishCareer';
@@ -17,6 +17,69 @@ const prepare = () => {
 };
 
 describe('opt-in career Finish transfer', () => {
+  it('offers a visible frame before advancing the accepted finisher and writing an attempt', async () => {
+    const { recorder, active } = prepare();
+    const saved = recorder.checkpoint();
+    const tick = active.tick;
+    let frame: FrameRequestCallback | undefined;
+    const requestFrame = vi.fn((callback: FrameRequestCallback) => { frame = callback; return 1; });
+    const write = vi.fn(async () => false);
+    vi.stubGlobal('document', { visibilityState: 'visible' });
+    vi.stubGlobal('requestAnimationFrame', requestFrame);
+    vi.stubGlobal('cancelAnimationFrame', vi.fn());
+    try {
+      const finish = finishCareer(recorder, active, saved, write);
+      expect(requestFrame).toHaveBeenCalledTimes(1);
+      expect(active.tick).toBe(tick);
+      expect(recorder.checkpoint()).toEqual(saved);
+      expect(write).not.toHaveBeenCalled();
+      frame!(0);
+      expect(active.tick).toBe(tick);
+      expect(write).not.toHaveBeenCalled();
+      expect(await finish).toBe('failed');
+      expect(write).toHaveBeenCalledTimes(1);
+    } finally { vi.unstubAllGlobals(); }
+  });
+
+  it('finishes the accepted request even if the browser stops issuing animation frames', async () => {
+    const { recorder, active } = prepare();
+    const saved = recorder.checkpoint();
+    const tick = active.tick;
+    const cancel = vi.fn();
+    const write = vi.fn(async () => false);
+    vi.useFakeTimers();
+    vi.stubGlobal('document', { visibilityState: 'visible' });
+    vi.stubGlobal('requestAnimationFrame', vi.fn(() => 9));
+    vi.stubGlobal('cancelAnimationFrame', cancel);
+    try {
+      const finish = finishCareer(recorder, active, saved, write);
+      await vi.advanceTimersByTimeAsync(99);
+      expect(active.tick).toBe(tick);
+      expect(write).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(await finish).toBe('failed');
+      expect(cancel).toHaveBeenCalledWith(9);
+      expect(write).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('does not require a frame in an already hidden tab', async () => {
+    const { recorder, active } = prepare();
+    const saved = recorder.checkpoint();
+    const request = vi.fn();
+    const write = vi.fn(async () => false);
+    vi.stubGlobal('document', { visibilityState: 'hidden' });
+    vi.stubGlobal('requestAnimationFrame', request);
+    try {
+      expect(await finishCareer(recorder, active, saved, write)).toBe('failed');
+      expect(request).not.toHaveBeenCalled();
+      expect(write).toHaveBeenCalledTimes(1);
+    } finally { vi.unstubAllGlobals(); }
+  });
+
   it('preserves a manual prefix and yields each completed attempt to the queue before progressing', async () => {
     const { recorder, active } = prepare();
     expect(active.result).toBeFalsy();

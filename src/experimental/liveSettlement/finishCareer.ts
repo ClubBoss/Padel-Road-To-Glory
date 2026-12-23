@@ -10,6 +10,30 @@ import { setupDigestOf, type LiveMatchRecorder, type LiveMatchRecord, type Recor
 export type FinishResult = 'finished' | 'resource_limit' | 'failed';
 type SaveAttempt = (checkpoint: RecorderCheckpoint, finished?: LiveMatchRecord) => Promise<boolean>;
 
+// Finish's caller has already accepted exclusive ownership. Give its running
+// status one render opportunity before starting the CPU-heavy first rally.
+// Hidden tabs may never receive animation frames, so the bounded fallback
+// still completes the accepted request rather than waiting indefinitely.
+function allowFinishPaint(): Promise<void> {
+  if (typeof document === 'undefined' || document.visibilityState !== 'visible' ||
+      typeof requestAnimationFrame !== 'function') return Promise.resolve();
+  return new Promise(resolve => {
+    let task: ReturnType<typeof setTimeout> | undefined;
+    let frame: number | undefined;
+    const complete = () => {
+      clearTimeout(fallback);
+      if (task !== undefined) clearTimeout(task);
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      resolve();
+    };
+    const fallback = setTimeout(complete, 100);
+    frame = requestAnimationFrame(() => {
+      frame = undefined;
+      task = setTimeout(complete, 0);
+    });
+  });
+}
+
 /** A saved serve list carries its original scale in its setup digest, not an explicit field.
  * Keep that scale on resume. The checkpoint resource policy, unlike the kernel, upgrades to v3. */
 export function checkpointScale(setup: SportingSetup, checkpoint: RecorderCheckpoint) {
@@ -32,6 +56,7 @@ export async function finishCareer(
   const finisher = new AutoFinisher(recorder, active);
   if (finisher.activeRally === 'discarded') return 'failed';
 
+  await allowFinishPaint();
   performance.mark('finish-sim-start');
   while (true) {
     const count = recorder.attempts.length;
