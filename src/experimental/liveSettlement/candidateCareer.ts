@@ -17,7 +17,7 @@ import { learnFlatDrive, toggleFlatDrive } from '../../lib/legacies/progression'
 import { hasStaminaCareerMark } from '../livePractice/unifiedStamina';
 import { chooseRacketV1, hasLiveRacketVariantV1, type RacketModelChoiceV1, type RacketReviewV1 } from '../bplus/racketChoiceV1';
 import { canPrepareClubRevisit, hasClubRevisitMark } from '../road8/clubRevisit';
-import { rawBindsClubRevisit,hasRawVisionLongTerm } from './candidateSave';
+import { decodeClockCandidate,rawBindsClubRevisit,hasRawVisionLongTerm } from './candidateSave';
 import { hasHeroMasteryMark, INTEGRATED_RPG_V4, INTEGRATED_RPG_V5, isCombinedRpgMark, isNamedOrdinaryPair, matchesHeroMasteryMark } from '../livePractice/heroMasteryV1';
 import { d23RivalPolicyForOrdinaryLive } from '../livePractice/d23RivalAdapter';
 import { hasOpponentPolicyMark, matchesOpponentPolicyMark } from '../livePractice/opponentPolicyV1';
@@ -573,8 +573,15 @@ export class CandidateCareer {
 
   private get elementTrainingPilot() { return Boolean(this.masteryPilot && !this.a633Pilot && this.outcomes.elementTrainingV1); }
 
-  private decodeRow(row: CareerRow): CandidateSnapshot {
-    const save = decodeCandidate(row.payload,this.staminaPilot,this.masteryPilot,this.a633Pilot,this.elementTrainingPilot||Boolean(this.developmentPilot),this.equipmentMasteryPilot,this.outfitStylePilot,this.outfitPacingPilot,this.flatDrivePilot,this.techniqueMasteryPilot,this.developmentPilot,this.economyPilot,this.outcomes.duplicateFocus,this.outcomes.cashCommission,Boolean(this.outcomes.clubRevisit),this.outcomes.premiumJourney??false,Boolean(this.outcomes.specializationRebuild),Boolean(this.outcomes.masteryJourney),Boolean(this.outcomes.equipmentJourney),Boolean(this.outcomes.controlJourney),this.outcomes.visionLongTerm??false,this.outcomes.partnerGrowthV1===1,Boolean(this.outcomes.manualServiceCareer));
+  private get decodeProfile(): Parameters<typeof decodeCandidate> extends [string,...infer P] ? P : never {
+    return [this.staminaPilot,this.masteryPilot,this.a633Pilot,this.elementTrainingPilot||Boolean(this.developmentPilot),this.equipmentMasteryPilot,this.outfitStylePilot,this.outfitPacingPilot,this.flatDrivePilot,this.techniqueMasteryPilot,this.developmentPilot,this.economyPilot,this.outcomes.duplicateFocus,this.outcomes.cashCommission,Boolean(this.outcomes.clubRevisit),this.outcomes.premiumJourney??false,Boolean(this.outcomes.specializationRebuild),Boolean(this.outcomes.masteryJourney),Boolean(this.outcomes.equipmentJourney),Boolean(this.outcomes.controlJourney),this.outcomes.visionLongTerm??false,this.outcomes.partnerGrowthV1===1,Boolean(this.outcomes.manualServiceCareer)];
+  }
+
+  private decodeRow(row:CareerRow):CandidateSnapshot {
+    return this.acceptDecoded(row,decodeCandidate(row.payload,...this.decodeProfile));
+  }
+
+  private acceptDecoded(row:CareerRow,save:CandidateSave|null):CandidateSnapshot {
     if (!save || !this.acceptsChangeover(save) || this.extension?.incompatible?.(save) || Boolean(save.rpg) !== this.convergence || (save.delta.archive?.upgradeTargetV1 ?? 0) !== (this.outcomes.upgradeTarget ?? 0))
       throw new Error('disposable career could not be verified');
     return { row, save };
@@ -631,8 +638,13 @@ export class CandidateCareer {
     Promise<{ status: 'applied'; snapshot: CandidateSnapshot } | { status: Exclude<CandidateWrite, 'applied'> }> {
     if(!rawBindsClubRevisit(snapshot.row.payload,Boolean(this.outcomes.clubRevisit),this.outcomes.premiumJourney??false,Boolean(this.outcomes.specializationRebuild),Boolean(this.outcomes.masteryJourney),Boolean(this.outcomes.controlJourney),this.outcomes.visionLongTerm??false)||Boolean(snapshot.save.clubRevisitV1)!==Boolean(this.outcomes.clubRevisit)||snapshot.save.premiumJourneyV1!==(typeof this.outcomes.premiumJourney==="number"?this.outcomes.premiumJourney:this.outcomes.premiumJourney?1:undefined)||Boolean(snapshot.save.specializationRebuildV1)!==Boolean(this.outcomes.specializationRebuild)||Boolean(snapshot.save.equipmentJourneyV1)!==Boolean(this.outcomes.equipmentJourney)||Boolean(snapshot.save.premiumMasteryJourneyV1)!==Boolean(this.outcomes.masteryJourney)||Boolean(snapshot.save.premiumControlJourneyV1)!==Boolean(this.outcomes.controlJourney))return {status:'rejected'};
     if(snapshot.save.visionLongTermV1!==(this.outcomes.visionLongTerm===7?7:this.outcomes.visionLongTerm===6?6:this.outcomes.visionLongTerm===5?5:this.outcomes.visionLongTerm===4?4:this.outcomes.visionLongTerm===3?3:this.outcomes.visionLongTerm===2?2:this.outcomes.visionLongTerm?1:undefined))return {status:'rejected'};
+    const clockTest=this.outcomes.visionLongTerm===7&&this.outcomes.upgradeTarget===2&&action.type==='advance';
     if(this.outcomes.visionLongTerm===5||this.outcomes.visionLongTerm===6||this.outcomes.visionLongTerm===7){
-      try{snapshot=this.decodeRow(snapshot.row);}catch{return {status:'rejected'};}
+      try{
+        // Pin row revision + immutable payload before any await. Projected save is not authority.
+        if(clockTest){const row={...snapshot.row};snapshot=this.acceptDecoded(row,await decodeClockCandidate(row.payload,...this.decodeProfile));}
+        else snapshot=this.decodeRow(snapshot.row);
+      }catch{return {status:'rejected'};}
       if(snapshot.save.rankedWorldV1?.active&&!['prepare-ranked-world','ranked-world-cancel','checkpoint','discard','advance'].includes(action.type))return {status:'rejected'};
       if(snapshot.save.rankedCupV1?.active&&!['prepare-ranked-cup','ranked-cup-cancel','checkpoint','discard','advance'].includes(action.type))return {status:'rejected'};
       if(this.outcomes.visionLongTerm!==6&&this.outcomes.visionLongTerm!==7&&['ranked-cup-start','ranked-cup-cancel','prepare-ranked-cup'].includes(action.type))return {status:'rejected'};
@@ -670,7 +682,7 @@ export class CandidateCareer {
     if (action.type === 'apply-point-plan' && !this.allowPointPlans) return { status: 'rejected' };
     // Durable world observations originate only in the stored CAS payload, not a mutable caller snapshot.
     let before = snapshot.save;
-    if(this.outcomes.visionLongTerm===3||this.outcomes.visionLongTerm===4||this.outcomes.visionLongTerm===5||this.outcomes.visionLongTerm===6||this.outcomes.visionLongTerm===7) {
+    if(!clockTest&&(this.outcomes.visionLongTerm===3||this.outcomes.visionLongTerm===4||this.outcomes.visionLongTerm===5||this.outcomes.visionLongTerm===6||this.outcomes.visionLongTerm===7)) {
       try { before=this.decodeRow(snapshot.row).save; } catch { return {status:'rejected'}; }
     }
     const ext = this.extension;

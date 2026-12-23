@@ -22,7 +22,8 @@ import { readTrialPartner, matchesTrialState, type VerifiedTrialPartner } from '
 import { readCrownMastery, type CrownMastery } from '../livingWorld7/crownMastery';
 import { readCrownSeries, type CrownSeries } from '../livingWorld7/postCrownSeries';
 import { validChangeover } from './liveChangeover';
-import { sawAthleteGlassReturn, sawLostRearGlassReturn } from './rearGlassSetback';
+import { settledHistory } from './settledHistory';
+import { clockHistory } from './clockHistory';
 import { axes, availableSp, angleAccess, creditSet, flatDriveAccess, netRushAccess, type RpgState } from '../../lib/legacies/progression';
 import { bindsEconomyChallenger, bindsEconomyPilotMark, hasEconomyChallengerMark, hasEconomyPilotMark, matchesEconomyPilotMark, ECONOMY_CHALLENGER_CONFIG_ID, ECONOMY_PILOT_CONFIG_ID, INCREMENTAL3_CONFIG_ID, hasIncremental3Mark, type EconomyProfile } from '../economyPilot/profileMarker';
 import { validWorldJournal, type WorldLedgerV1 } from '../longTerm/worldLedger';
@@ -304,7 +305,7 @@ export function settledLiveChangeover(save: CandidateSave) {
   return verifiedChangeovers.get(result);
 }
 
-function validLiveResult(result: SavedLiveResult, delta: DeltaState, identity: string,allowPaid:boolean|2|3|4|5|6|7=false,allowPartnerGrowth=false): boolean {
+function validLiveResult(result: SavedLiveResult, delta: DeltaState, identity: string,allowPaid:boolean|2|3|4|5|6|7=false,allowPartnerGrowth=false,replayHistory=settledHistory): boolean {
   if(hasPartnerGrowthMark(result.record.setup)&&!allowPartnerGrowth)return false;
   if(hasRankedEventMark(result.record.setup)&&allowPaid!==5&&allowPaid!==6&&allowPaid!==7||hasRankedCupMark(result.record.setup)&&allowPaid!==6&&allowPaid!==7)return false;
   if(hasWorldCourtMark(result.record.setup)&&allowPaid!==7)return false;
@@ -320,7 +321,7 @@ function validLiveResult(result: SavedLiveResult, delta: DeltaState, identity: s
   const deltaV2 = delta.athlete.economy.ledgerVersion === 2;
   const beforeV2 = before.athlete.economy.ledgerVersion === 2;
   if (!deltaV2 && beforeV2) return false;
-  const replay = verifyLiveRecord(result.record);
+  const replay = replayHistory(result.record);
   const next = replay.ok && settleWithLiveOutcome(before, result.record, replay.outcome, result.preparationRpg);
   if (next && deltaV2 && !beforeV2) {
     const prov = delta.athlete.economy.legacyProvenance;
@@ -347,11 +348,11 @@ function validLiveResult(result: SavedLiveResult, delta: DeltaState, identity: s
     }));
     if (replay.ok && before.matchSeq===0 && before.cleared===0 && delta.cleared===0 &&
         setup.seq===1 && setup.frontierIndex===0 && !before.trialPartner && !setup.champion && !setup.bo3Leg &&
-        isNamedOrdinaryPair(setup.frontierIndex,setup.rivalName) && sawAthleteGlassReturn(replay.points)) {
+        isNamedOrdinaryPair(setup.frontierIndex,setup.rivalName) && replay.athleteGlass) {
       verifiedFirstGlassLessons.set(result,Object.freeze({matchId,rival:setup.rivalName,career:before.athlete.createdAtMs}));
     }
     if (replay.ok && replay.outcome.winner === 'far' && !setup.champion && !setup.bo3Leg &&
-        setup.frontierIndex === delta.cleared && sawLostRearGlassReturn(replay.points)) {
+        setup.frontierIndex === delta.cleared && replay.lostRearGlass) {
       verifiedRearGlassSetbacks.set(result,Object.freeze({seq:next.matchSeq,matchId,rival:setup.rivalName,
         career:before.athlete.createdAtMs,frontier:setup.frontierIndex}));
     }
@@ -515,12 +516,30 @@ export function manualServiceBinding(value:unknown,enabled:boolean):boolean {
   return enabled&&eligible?v.manualServiceCareerV1===1:!Object.hasOwn(v,'manualServiceCareerV1');
 }
 
-export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCrownMastery = false, allowA633Career: boolean|2 = false,
+// Keep the parser and every profile/settlement gate common to the blocking and clock paths.
+function readCandidateEnvelope(raw:string) {
+  const {payload,checksum}=JSON.parse(raw);
+  return typeof payload==='string'&&computeChecksum(payload)===checksum ? JSON.parse(payload) : null;
+}
+type DecodeProfile = Parameters<typeof decodeParsedCandidate> extends [unknown,unknown,unknown,...infer P] ? P : never;
+export function decodeCandidate(raw:string,...profile:DecodeProfile):CandidateSave|null {
+  try { return decodeParsedCandidate(raw,readCandidateEnvelope(raw),settledHistory,...profile); } catch { return null; }
+}
+/** Only a TEST clock advance uses this. Neither the parsed object nor the proof is
+ * exposed to callers. Every new action re-verifies its own immutable source bytes. */
+export async function decodeClockCandidate(raw:string,...profile:DecodeProfile):Promise<CandidateSave|null> {
+  try {
+    const parsed=readCandidateEnvelope(raw);
+    const record=parsed?.result?.source==='live' ? parsed.result.record : undefined;
+    if (!record) return decodeParsedCandidate(raw,parsed,settledHistory,...profile);
+    const verified=await clockHistory(record);
+    return decodeParsedCandidate(raw,parsed,r=>r===record?verified:settledHistory(r),...profile);
+  } catch { return null; }
+}
+function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>, replayHistory:typeof settledHistory, allowStaminaCareer = false, allowCrownMastery = false, allowA633Career: boolean|2 = false,
   allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2|3=false, allowEconomyPilot:EconomyProfile=false,duplicateFocus=false,cashCommission=false,allowClubRevisit=false,allowPremiumJourney:boolean|2|3=false,allowRebuild=false,allowMastery=false,allowEquipmentJourney=false,allowControl=false,allowVisionLongTerm:boolean|2|3|4|5|6|7=false,allowPartnerGrowth=false,allowManualService=false): CandidateSave | null {
   try {
-    const { payload, checksum } = JSON.parse(raw);
-    if (typeof payload !== 'string' || computeChecksum(payload) !== checksum) return null;
-    const parsed = JSON.parse(payload);
+    if (!parsed) return null;
     if(allowManualService?parsed.manualServiceCareerV1!==1||allowVisionLongTerm!==7||!allowPartnerGrowth: Object.hasOwn(parsed,'manualServiceCareerV1'))return null;
     const markers = markerSources(parsed);
     const serviceSources=[markers.delta?.draft,parsed.result?.record?.setup,markers.preparation?.draft,parsed.interrupted?.finished?.setup];
@@ -588,7 +607,7 @@ export function decodeCandidate(raw: string, allowStaminaCareer = false, allowCr
          parsed.rpg?.flatDriveOrdinaryMatch!==flatDriveWitness(result.preparationRpg,result.record))) return null;
 
     const delta = result?.source === 'live'
-      ? deserializeDeltaWithExternalResult(parsed.delta, state => validLiveResult(result, state, parsed.identity,allowVisionLongTerm,allowPartnerGrowth&&markedPartner),true)
+      ? deserializeDeltaWithExternalResult(parsed.delta, state => validLiveResult(result, state, parsed.identity,allowVisionLongTerm,allowPartnerGrowth&&markedPartner,replayHistory),true)
       : deserializeLiveCandidateDelta(parsed.delta);
     const profileActive=allowEquipmentMastery && allowStaminaCareer && allowCrownMastery && (!allowA633Career || allowDevelopment===3);
     const archiveInPreparation = result?.source==='live'?markers.preparation?.archive:undefined;
