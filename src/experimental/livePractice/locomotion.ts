@@ -58,7 +58,7 @@ export class LocomotionTracker {
   }
 
   /** Record ball position on simulation ticks so trails stay smooth at 1x, 2x, and 3x. */
-  recordBall(point: PracticePoint, maxSamples = 11): void {
+  recordBall(point: Readonly<PracticePoint>, maxSamples = 11): void {
     if (point.ready || (this.continuous && (point.result || (point.serve && point.hits === 0)))) {
       if (this.history.length) this.history = [];
       this.historyTick = point.tick;
@@ -92,7 +92,7 @@ export class LocomotionTracker {
   }
 
   /** Newest-first ball positions sampled every second tick, for a short readable trail. */
-  ballTrail(point: PracticePoint, maxSamples = 9): ReadonlyArray<{ x: number; y: number; z: number }> {
+  ballTrail(point: Readonly<PracticePoint>, maxSamples = 9): ReadonlyArray<{ x: number; y: number; z: number }> {
     this.recordBall(point, maxSamples);
     if (!this.continuous || this.history.length === 0) return this.history;
     const { x, y, z } = point.ball;
@@ -198,6 +198,6 @@ export class LocomotionTracker {
   }
 }
 
-export function resolveAll(tracker: LocomotionTracker, point: PracticePoint): Map<string, Locomotion> {
+export function resolveAll(tracker: LocomotionTracker, point: Readonly<PracticePoint>): Map<string, Locomotion> {
   return new Map(point.athletes.map(a => [a.id, tracker.resolve(a, point.tick)]));
 }

@@ -463,13 +463,25 @@ export type ReviewPairPose = Readonly<{
 // point (not each attempt), then replay just the selected contact ticks using
 // exactly the same kernel/setup as verification, including stamina/changeover.
 // These coordinates are presentation, not new settlement evidence.
+export type RecordedRallyInput = Omit<Parameters<Replayer>[0], 'inspectTick'>;
+
+/** Read-only presentation of a previously verified recorded attempt. Never constructs or settles a set. */
+export function observeRecordedRally(kernel: string, input: RecordedRallyInput, inspectTick: NonNullable<Parameters<Replayer>[0]['inspectTick']>) {
+  return replayerFor(kernel)?.({ ...input, inspectTick });
+}
+
 export function reviewLiveRecord(raw: unknown) {
   const inputs: Parameters<Replayer>[0][] = [];
   const result = verifyRecord(raw, Date.now, inputs);
   if (!result.ok) return result;
   const record = raw as LiveMatchRecord;
   const replay = replayerFor(record.kernelVersion)!;
-  return { ...result, pairAt(scoredPoint: number, ticks: readonly number[]): ReadonlyMap<number,ReviewPairPose> {
+  return { ...result,
+    // Same per-point inputs, including the exact changeover plan, stamina and builds, as the verifier.
+    rallyInput(scoredPoint: number): RecordedRallyInput | undefined {
+      return Number.isSafeInteger(scoredPoint) ? inputs[scoredPoint] : undefined;
+    },
+    pairAt(scoredPoint: number, ticks: readonly number[]): ReadonlyMap<number,ReviewPairPose> {
     const poses = new Map<number,ReviewPairPose>();
     const input = inputs[scoredPoint];
     if (!input || !ticks.length || ticks.length > 12 ||

@@ -1,3 +1,4 @@
+import { WatchRally } from '../matchHighlights/WatchRally';
 import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
 import { admittedClubOrdinaryPair, nextClubRevisit, type ClubRevisitProgress } from '../road8/clubRevisit';
 import { resultCaseOpportunity } from './resultCaseOpportunity';
@@ -1050,6 +1051,7 @@ export function LivingResult({
               </> : <>{t('View earned gear','К полученной вещи')} · {archiveModelName(t,firstGearId,true)}</>}
             </button>}
             {!premiumVisualResult && showPayoffBeforeReview && earnedPayoff}
+            {premiumVisualResult && inspectFinal && <WatchRally record={inspectFinal} locale={ru ? 'ru' : 'en'} />}
             {compactAnalysis && seriesOutcome}
             <ResultAnalysis {...(compactAnalysis ? { className:"living-result-pilot-analysis", "data-testid":"pilot-result-analysis" } : {})}>
             {compactAnalysis && <summary>{t('Set details', 'Подробности сета')}</summary>}

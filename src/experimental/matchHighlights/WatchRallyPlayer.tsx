@@ -1,0 +1,85 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { computeCourtStageRect } from '../integratedMatch/courtProjection';
+import { PadelMatchRenderer } from '../integratedMatch/PadelMatchRenderer';
+import { loadPadelSpritePack, type PadelSpritePack } from '../integratedMatch/spriteAtlas';
+import type { LiveMatchRecord } from '../liveSettlement/record';
+import { MAX_CLIP_TICKS, paintRally, recordedKit } from './paintRally';
+import type { RallyClip } from './recordedHighlights';
+
+export default function WatchRallyPlayer({record,locale}:{record:LiveMatchRecord;locale:'en'|'ru'}) {
+  const ru=locale==='ru', [reduced]=useState(()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [clips,setClips]=useState<RallyClip[]>(),[pack,setPack]=useState<PadelSpritePack>(),[failed,setFailed]=useState(false),[selected,setSelected]=useState(0);
+  const [playing,setPlaying]=useState(!reduced),[speed,setSpeed]=useState(1);
+  const [second,setSecond]=useState(0);
+  const elapsed=useRef(0), canvas=useRef<HTMLCanvasElement>(null), renderer=useRef<PadelMatchRenderer|null>(null);
+  const clip=clips?.[selected];
+  useEffect(()=>{
+    let alive=true;
+    let worker:Worker|undefined;
+    try {
+      worker=new Worker(new URL('./rallyVerifier.worker.ts',import.meta.url),{type:'module'});
+      worker.onmessage=(e:MessageEvent<RallyClip[]>)=>{if(alive){if(!e.data.length)setFailed(true);else setClips(e.data)}worker?.terminate();};
+      worker.onerror=()=>{if(alive)setFailed(true);worker?.terminate();};
+      worker.postMessage(record);
+      void loadPadelSpritePack(recordedKit(record)).then(v=>{if(alive)setPack(v)}).catch(()=>{if(alive)setFailed(true)});
+    }catch{setFailed(true)}
+    return ()=>{alive=false;worker?.terminate()};
+  },[record]);
+  const frames=useMemo(()=>{if(!clip||!pack)return;try{return paintRally(record,clip,pack,locale,reduced)}catch{return []}},[record,clip,pack,locale,reduced]);
+  const duration=frames?.length ? (frames[frames.length-1]!.tick-frames[0]!.tick)/60 : 0;
+  useEffect(()=>{
+    const cv=canvas.current;
+    if(!cv||!frames?.length||!pack)return;
+    const ctx=cv.getContext('2d');if(!ctx){setFailed(true);return}
+    const draw=()=>{
+      const w=cv.clientWidth,h=cv.clientHeight,dpr=Math.min(2,window.devicePixelRatio||1);
+      if(w<1||h<1)return;
+      if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+      const tick=frames[0]!.tick+Math.round(elapsed.current*60);
+      // Sampling every two ticks with an additional exact terminal tick.
+      const ix=tick>=frames[frames.length-1]!.tick?frames.length-1:Math.min(frames.length-1,Math.floor((tick-frames[0]!.tick)/2));
+      const row=frames[ix]!;
+      (renderer.current??=new PadelMatchRenderer()).render(ctx,row.frame,pack,w,h,computeCourtStageRect(w,h,'Cplus'),
+        {reducedMotion:reduced,showContactOverlay:false,locale,elapsedSec:row.tick/60,ballNameplateGap:true,ballNameplateCutout:true});
+      cv.dataset.tick=String(row.tick);
+    };
+    let id=0,prev:number|undefined;
+    const raf=(t:number)=>{
+      if(prev!==undefined)elapsed.current=Math.min(duration,elapsed.current+Math.min(0.1,(t-prev)/1000)*speed);
+      prev=t;
+      draw();setSecond(Math.floor(elapsed.current));
+      if(elapsed.current>=duration){setPlaying(false);return}
+      id=requestAnimationFrame(raf);
+    };
+    draw();
+    const ro=new ResizeObserver(draw);ro.observe(cv);
+    if(playing)id=requestAnimationFrame(raf);
+    const hide=()=>{if(document.hidden)setPlaying(false)};
+    document.addEventListener('visibilitychange',hide);
+    return ()=>{cancelAnimationFrame(id);ro.disconnect();document.removeEventListener('visibilitychange',hide)};
+  },[frames,pack,duration,speed,reduced,locale,playing]);
+  if(failed || (frames&&!frames.length))return <p role="status">{ru?'Запись не удалось воспроизвести.':'This recording could not be played.'}</p>;
+  if(!clip||!frames||!clips)return <p role="status">{ru?'Готовим запись розыгрыша…':'Preparing the recorded rally…'}</p>;
+  const select=(i:number)=>{elapsed.current=0;setSecond(0);setSelected(i);setPlaying(!reduced)};
+  const done=elapsed.current>=duration;
+  return <div data-testid="recorded-rally-player">
+    <div style={{display:'flex',flexWrap:'wrap',gap:6}}>{clips.map((item,i)=>
+      <button type="button" key={item.kind} aria-pressed={i===selected} disabled={i===selected} className="x2-btn is-quiet" style={{minHeight:44}}
+        onClick={()=>select(i)}>{item.kind==='decider'?(ru?'Решающее очко':'Set point'):(ru?'Длинный розыгрыш':'Longest exchange')}</button>)}</div>
+    <canvas ref={canvas} data-testid="recorded-rally-court" aria-label={ru?'Записанный розыгрыш на корте':'Recorded rally on court'}
+      style={{display:'block',width:'100%',height:'min(52dvh, 24rem)',marginTop:6,borderRadius:8,background:'#13292c'}}/>
+    <p className="x2-small" style={{margin:'5px 0'}}>{record.setup.athletes[0].name} &amp; {record.setup.athletes[1].name} · {record.setup.rivalName}<br/>
+      {ru?'Очко':'Point'} {clip.index+1} · {ru?'Ударов':'Shots'}: {clip.hits}
+      {clip.end>MAX_CLIP_TICKS && (ru?' · Последние 12 с':' · Final 12s')}
+      {done && (clip.winner==='near'?(ru?' · Очко вашей пары':' · Your pair won the point'):(ru?' · Очко соперников':' · Opponents won the point'))}</p>
+    <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}>
+      <button type="button" data-testid="recorded-rally-play" className="x2-btn" style={{minHeight:44}} onClick={()=>{
+        if(done){elapsed.current=0;setSecond(0)}setPlaying(!playing);
+      }}>{playing?(ru?'Пауза':'Pause'):done?(ru?'Ещё раз':'Replay'):(ru?'Смотреть':'Play')}</button>
+      <button type="button" aria-label={ru?'Скорость воспроизведения':'Playback speed'} className="x2-btn is-quiet" style={{minHeight:44}}
+        onClick={()=>setSpeed(s=>s===1?0.5:1)}>{speed}×</button>
+      <span>{second}s / {Math.ceil(duration)}s</span>
+    </div>
+  </div>;
+}

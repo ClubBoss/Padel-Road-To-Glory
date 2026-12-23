@@ -18,7 +18,7 @@ const NAMES = {
 } as const;
 
 /** Where an unbounced ball will first touch the floor, so its landing can be read before it arrives. */
-export function predictLanding(point: PracticePoint): { x: number; z: number; ticks: number } | undefined {
+export function predictLanding(point: Readonly<PracticePoint>): { x: number; z: number; ticks: number } | undefined {
   if (point.ready || point.result || point.ball.bounced) return undefined;
   const probe = { ...point.ball };
   let landing: { x: number; z: number; ticks: number } | undefined;
@@ -34,7 +34,7 @@ export function predictLanding(point: PracticePoint): { x: number; z: number; ti
  * impact tick this forecasts a copy of the kernel ball; after a real contact it
  * returns the recorded kernel contact. It never touches the live ball.
  */
-export function predictStrike(point: PracticePoint, actor: Athlete, serving: boolean): MatchRenderFrame['actors'][number]['strike'] {
+export function predictStrike(point: Readonly<PracticePoint>, actor: Athlete, serving: boolean): MatchRenderFrame['actors'][number]['strike'] {
   const stroke = actor.stroke;
   if (!stroke || point.ready) return undefined;
   const ticksToImpact = stroke.impact - point.tick;
@@ -86,7 +86,7 @@ export function receiverLoad(age: number): number {
 }
 
 /** Explicit prediction (optional): the ball's next 0.7 s of flight, sampled every 3 ticks. */
-export function predictPath(point: PracticePoint): Array<{ x: number; y: number; z: number }> {
+export function predictPath(point: Readonly<PracticePoint>): Array<{ x: number; y: number; z: number }> {
   if (point.ready || point.result) return [];
   const probe = { ...point.ball };
   const path = [{ x: probe.x, y: probe.y, z: probe.z }];
@@ -97,7 +97,7 @@ export function predictPath(point: PracticePoint): Array<{ x: number; y: number;
   return path;
 }
 
-export function practiceFrame(point: PracticePoint, pointIndex: number, pack: PadelSpritePack,
+export function practiceFrame(point: Readonly<PracticePoint>, pointIndex: number, pack: PadelSpritePack,
   contacts: readonly ContactEvent[], locale: keyof typeof NAMES,
   loco: ReadonlyMap<string, Locomotion>, trail: ReadonlyArray<{ x: number; y: number; z: number }> = [], guide: BallGuide = 'landing', exhibition?: { names?: Record<keyof typeof NAMES.en, string>; equipment: EquipmentLoadout; generatedCast?:Readonly<{style:'power'|'agility'|'control'}> },
   visualMode?: MatchRenderFrame['visualMode'], lockWindup = false, reducedMotion = false, experience = false, continuousCourt = false, clubhousePresentation = false, ordinaryCourtFx = false, athleteIdentity?: LiveAthleteIdentity, truthfulServiceAim = false): MatchRenderFrame {
