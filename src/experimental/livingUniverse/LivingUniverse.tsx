@@ -1,3 +1,4 @@
+import { playerWords } from '../careerWorld/plainWords';
 import { useId, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { BookOpen, ChevronDown } from 'lucide-react';
 import { SchoolLandmarkCard, UniverseArt } from './UniverseArt';
@@ -20,7 +21,7 @@ export function LivingUniverse({ ru, context, onJournal, prepare, clubhouse = fa
   onJournal?: (chapterId: number, opener: HTMLButtonElement) => void;
   prepare?: (schoolId: string) => Prepare | undefined;
 }) {
-  const t = (en: string, localized: string) => ru ? localized : en;
+  const t = playerWords((en, localized) => ru ? localized : en, ru);
   const language = ru ? 'ru' : 'en';
   const story = getUniverseStory(language);
   const [mode, setMode] = useState<'school' | 'story'>(initialMode);
@@ -133,13 +134,13 @@ export function LivingUniverse({ ru, context, onJournal, prepare, clubhouse = fa
                   : t('Prepare your technique', 'Подготовка приёма')}</strong>
               </div>
               {context.sceneId === 'testimony' && <blockquote>{school.witness}</blockquote>}
-              <span>{sport.supportedChoice}</span>
+              <span>{t(sport.supportedChoice, sport.supportedChoice)}</span>
               <span>{sport.courtCue}</span>
               <button type="button" data-testid="universe-prepare" onClick={event => fieldNote.run(event.detail === 0)}>{fieldNote.label}</button>
             </aside> : <div className="universe-practice">
               <strong>{clubhouse && !prep ? t('Court note · no Live setup here', 'Заметка о корте · нет подготовки к Live')
                 : t('Before the next set', 'Перед следующим сетом')}</strong>
-              {(!clubhouse || prep) && <span>{sport.supportedChoice}</span>}
+              {(!clubhouse || prep) && <span>{t(sport.supportedChoice, sport.supportedChoice)}</span>}
               <span>{sport.courtCue}</span>
               {prep && <button type="button" data-testid="universe-prepare" onClick={event => prep.run(event.detail === 0)}>{prep.label}</button>}
             </div>}

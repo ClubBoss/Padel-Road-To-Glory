@@ -14,5 +14,12 @@ export function careerWorldFlag(search: string | URLSearchParams): 'off' | 'on' 
   if (!combined || !single) return 'invalid';
   return q.getAll(CAREER_WORLD_FLAG).length === 1 && q.get(CAREER_WORLD_FLAG) === '1' && careerReputationFlag(q) === 'on' ? 'on' : 'invalid';
 }
-/** Whether this page runs Career World. False where there is no page address, as in a render without a browser. */
-export const careerWorldPage = (): boolean => typeof window !== 'undefined' && careerWorldFlag(window.location?.search ?? '') === 'on';
+/** Whether this page runs Career World. False where there is no page address, as in a render without a browser.
+ * Asked hundreds of times per screen, so the last address is remembered instead of parsed again. */
+let last: { search: string; on: boolean } | undefined;
+export const careerWorldPage = (): boolean => {
+  if (typeof window === 'undefined') return false;
+  const search = window.location?.search ?? '';
+  if (last?.search !== search) last = { search, on: careerWorldFlag(search) === 'on' };
+  return last.on;
+};

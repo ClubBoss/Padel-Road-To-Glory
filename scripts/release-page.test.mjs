@@ -1,0 +1,40 @@
+import { expect, test } from 'vitest';
+import { runInNewContext } from 'node:vm';
+import { careerWorldFlag } from '../src/experimental/careerWorld/flag.ts';
+import { careerReputationFlag } from '../src/experimental/careerReputation/flag.ts';
+import { unifiedAlphaEnabled } from '../src/experimental/athleteMastery9/techniqueMasteryFlag.ts';
+import { PAGE, releasePageScript } from './release-page.mjs';
+
+function open(address, { stored = null, language = 'en-US', storageFails = false } = {}) {
+  const url = new URL(address), kept = { value: stored }, seen = [];
+  const window = { location: url };
+  runInNewContext(releasePageScript(), {
+    window, URLSearchParams, navigator: { language }, document: { documentElement: {} },
+    history: { state: null, replaceState: (_s, _t, to) => seen.push(to) },
+    localStorage: { getItem: () => { if (storageFails) throw new Error('blocked'); return kept.value; }, setItem: (_k, v) => { if (storageFails) throw new Error('blocked'); kept.value = v; } },
+  });
+  return { page: window[PAGE], kept: kept.value, shown: seen.at(-1) };
+}
+
+test('the player address opens the whole Career World profile', () => {
+  const { page, shown } = open('https://game.example/');
+  const marks = new URLSearchParams(page.search);
+  expect(shown).toBe('/?lang=en');
+  expect(careerWorldFlag(marks)).toBe('on');
+  expect(careerReputationFlag(marks)).toBe('on');
+  expect(unifiedAlphaEnabled(page.pathname, page.hostname, marks)).toBe(true);
+  expect(page.href).toBe('https://game.example/');
+});
+test('language: the link, then the last choice, then the phone', () => {
+  const lang = result => new URLSearchParams(result.page.search).getAll('lang');
+  expect(lang(open('https://game.example/?lang=ru'))).toEqual(['ru']);
+  expect(open('https://game.example/?lang=ru').kept).toBe('ru');
+  expect(lang(open('https://game.example/', { stored: 'en', language: 'ru-RU' }))).toEqual(['en']);
+  expect(lang(open('https://game.example/', { language: 'ru-RU' }))).toEqual(['ru']);
+  expect(lang(open('https://game.example/', { language: 'de-DE', storageFails: true }))).toEqual(['en']);
+});
+test('a link cannot switch rules or open another profile', () => {
+  const { page, shown } = open('https://game.example/practice/live?lang=ru&careerWorld1=0&unifiedAlpha1=1');
+  expect(shown).toBe('/?lang=ru');
+  expect(new URLSearchParams(page.search).getAll('careerWorld1')).toEqual(['1']);
+});

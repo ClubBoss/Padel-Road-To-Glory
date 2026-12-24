@@ -397,11 +397,22 @@ function misplacedOpponentPolicy(payload: {result?: SavedResult; interrupted?: C
     hasOpponentPolicyMark(result) || (result?.source === 'live' && hasOpponentPolicyMark(result.record));
 }
 
+// One write asks a dozen marker questions about the same few strings: the envelope, its career state and its preparation.
+// The answer depends only on the exact bytes. The parsed objects are read by the predicates below and never handed out.
+const PARSED_LIMIT = 6;
+const parsedPayloads: { blob: string; value: ReturnType<typeof JSON.parse> }[] = [];
+
 /** Reset/recovery must recognize reserved data even if runtime decoding cannot read it.
  * Raw inspection is limited to the exact authority fields; don't normalize or repair the data. */
 function rawPayload(blob: unknown) {
-  try { return typeof blob === 'string' ? JSON.parse(JSON.parse(blob).payload) : undefined; }
-  catch { return undefined; }
+  if (typeof blob !== 'string') return undefined;
+  const seen = parsedPayloads.find(entry => entry.blob === blob);
+  if (seen) return seen.value;
+  let value;
+  try { value = JSON.parse(JSON.parse(blob).payload); } catch { value = undefined; }
+  parsedPayloads.unshift({ blob, value });
+  parsedPayloads.length = Math.min(parsedPayloads.length, PARSED_LIMIT);
+  return value;
 }
 export function rawBindsClubRevisit(raw:unknown,allowed:boolean,journey:boolean|2|3=false,rebuild=false,mastery=false,control=false,visionLongTerm:boolean|2|3|4|5|6|7=false):boolean {
   const p=rawPayload(raw);

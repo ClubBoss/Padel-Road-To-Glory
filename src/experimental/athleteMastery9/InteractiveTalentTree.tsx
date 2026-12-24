@@ -1,3 +1,4 @@
+import { playerWords } from '../careerWorld/plainWords';
 import { sportingChoiceContactHint } from '../talentV03/ordinaryTechniqueCopy';
 import { Check, ChevronDown, Droplets, Flame, GitMerge, Lock, Mountain, Sparkles, Wind } from 'lucide-react';
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
@@ -113,7 +114,7 @@ export function InteractiveTalentTree({
 
   if (rpg.techniqueProfileV1 !== 'ordinary-techniques-v1') return null;
 
-  const t = (en: string, local: string) => (ru ? local : en);
+  const t = playerWords((en, local) => (ru ? local : en), ru);
   const free = availableSp(rpg);
   const used = techniqueEquippedCountV1(rpg);
   const witness = techniqueProfileSignedOrdinary(rpg);

@@ -4,6 +4,7 @@ import fs from 'fs';
 import {execFileSync} from 'node:child_process';
 import path from 'path';
 import {defineConfig} from 'vite';
+import {releaseDefine, releasePlugin} from './scripts/release-page.mjs';
 
 const rootDir = import.meta.dirname;
 
@@ -21,13 +22,16 @@ function builtCommit(command: 'build' | 'serve'): string {
   } catch { return ''; } // A source snapshot without Git is not a pinned candidate.
 }
 
-export default defineConfig(({command}) => {
+export default defineConfig(({command, mode}) => {
+  // `--mode release` is the player's build: Career World at a short address. Every other mode is unchanged.
+  const release = command === 'build' && mode === 'release';
   return {
-    define: {__PADEL_BUILD_ID__: JSON.stringify(builtCommit(command))},
+    define: {__PADEL_BUILD_ID__: JSON.stringify(builtCommit(command)), ...(release ? releaseDefine : {})},
     build: { license: { fileName: 'third-party-licenses.md' } },
     plugins: [
       react(),
       tailwindcss(),
+      release && releasePlugin(),
       // Keep reference attachments and superseded unverified art out of the build.
       {
         name: 'exclude-reference-and-unverified-art',

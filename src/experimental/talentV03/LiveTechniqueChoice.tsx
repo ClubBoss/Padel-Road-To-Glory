@@ -1,3 +1,4 @@
+import { playerWords } from '../careerWorld/plainWords';
 import { FlatDrivePilotChoice, type FlatDrivePilotView } from './FlatDrivePilotChoice';
 import { careerLifeEnabled } from '../livingCareer8/lifeModel';
 import { TalentBranchHeader, TalentBranchRail, TalentNodeCard } from '../rewardExperience/TalentTreePrimitives';
@@ -45,7 +46,7 @@ export function LiveTechniqueChoice({rpg, ru, disabled, frozen, act, delta, post
   const [rankReview, setRankReview] = useState<string>();
   const rankReviewOpener = useRef<HTMLButtonElement>(null);
   const techniqueLabels = useRef<Partial<Record<TechniqueId, HTMLElement | null>>>({});
-  const t = (en: string, local: string) => ru ? local : en;
+  const t = playerWords((en, local) => ru ? local : en, ru);
   const free = availableSp(rpg);
   const built = options.map(id => ({id, ...liveTechniqueOption(rpg, id)}));
   const names = {angle:t('Soft Angle','Мягкий угол'), rush:t('Net Rush','Атака у сетки')};

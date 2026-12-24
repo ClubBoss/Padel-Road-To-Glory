@@ -180,3 +180,10 @@ on the athlete: `techniqueCatalogueV2`. Every older record and save reads as bef
 plan buttons carry the athlete's own record; wardrobe sections and pre-match tools are icon tiles; case progress is a bar and eight
 pips; a saved build shows its six items. The removed sentences stay for screen readers. "Save this plan for later" is hidden
 unless a plan was already saved, because "My builds" does the same.
+
+## Release cycle (25 Dec, on top of main `fbb0a46`)
+Plan and scores: `release-atlas-plan.md`. Release build: `release-build.md`. No rule, price, odds or save format changed.
+- **Speed.** Opening Career on a 300-set save under a 4x slowed processor: 862/761/658 ms before, 577/418 ms after. The
+  save text is parsed once per exact string, the page address once per address, and the Career page is prepared while Home is idle.
+- **Words.** `careerWorld/plainWords.ts` replaces working names inside Career World only.
+- **End of a court match.** Two pairs side by side, winners framed.

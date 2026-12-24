@@ -1,3 +1,4 @@
+import { playerWords } from '../careerWorld/plainWords';
 import { staminaCareerBenefit } from '../waveX2/staminaCareerCopy';
 import { ArrowDown, Check, Droplets, Flame, GitMerge, Lock, Mountain, RotateCcw, Sparkles, Target, Wind } from 'lucide-react';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
@@ -105,7 +106,7 @@ function CareerWorkbench({
   onApplySpecialization,
 }: TalentWorkbenchProps) {
   const uid = useId();
-  const t = (en: string, local: string) => (ru ? local : en);
+  const t = playerWords((en, local) => (ru ? local : en), ru);
   const pick = (text: { readonly en: string; readonly ru: string }) => (ru ? text.ru : text.en);
 
   const [snapshot, setSnapshot] = useState(() => initialPlan ? undefined : readPreviewSnapshot(storageNamespace));

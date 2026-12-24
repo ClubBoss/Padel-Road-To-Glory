@@ -1,3 +1,4 @@
+import { playerWords } from '../careerWorld/plainWords';
 import { useId } from 'react';
 import type { RpgState, TechniqueId } from '../../lib/legacies/progression';
 import { tierReach } from '../waveX2/techniqueMastery';
@@ -14,7 +15,7 @@ export function LiveSpecializations({rpg, fluency, ru, disabled, onApply}: {
   onApply: (technique: TechniqueId) => void;
 }) {
   const title = useId();
-  const t = (en: string, local: string) => ru ? local : en;
+  const t = playerWords((en, local) => ru ? local : en, ru);
   return <section className="t3-live-choice t3-specializations" aria-labelledby={title}
     data-testid="career-mastery-specializations">
     <h3 id={title}>{t('Earned Live specializations','Заработанные специализации Live')}</h3>
