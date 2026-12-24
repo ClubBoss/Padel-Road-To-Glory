@@ -1,3 +1,6 @@
+import { careerWorldPage } from '../careerWorld/flag';
+import { WORLD_PLAN_HINT } from '../careerWorld/planNames';
+import { FORMAT_NAME, nextFormat } from '../careerWorld/scouting';
 import { sportingChoiceContactHint } from '../talentV03/ordinaryTechniqueCopy';
 import { admittedClubOrdinaryPair } from '../road8/clubRevisit';
 import { receivesOpeningServe } from '../livePractice/serviceSideV3';
@@ -87,7 +90,7 @@ const PLAN_HINT: Record<'en' | 'ru', Record<MatchPlan, string>> = {
 };
 
 // Live plans select positioning/shot profiles, not scripted shots or point outcomes.
-const LIVE_PLAN_HINT: typeof PLAN_HINT = {
+const LIVE_PLAN_HINT: typeof PLAN_HINT = careerWorldPage() ? WORLD_PLAN_HINT : {
   en: { balanced: 'Mix net play with deeper coverage.', net_pressure: 'Your pair tends to position closer to the net.', patient_defense: 'Your pair tends to cover from deeper on court.' },
   ru: { balanced: 'Пара сочетает игру у сетки и в глубине.', net_pressure: 'Ваша пара чаще располагается ближе к сетке.', patient_defense: 'Ваша пара чаще располагается в глубине корта.' },
 };
@@ -388,7 +391,7 @@ export function WaveX2Matchday({
   if (pace.scope !== paceScope) setPace({ scope:paceScope, faster:false });
   const quicker = Boolean(paceScope && pace.scope === paceScope && pace.faster);
   const playLabel = pending ? t('Heading to court…', 'Выходим на корт…')
-    : isTitle ? t('Play title set', 'Играть за титул') : t('Play set', 'Играть сет');
+    : isTitle ? careerWorldPage() ? t('Play for the title', 'Играть за титул') : t('Play title set', 'Играть за титул') : careerWorldPage() ? t('Play match', 'Играть матч') : t('Play set', 'Играть сет');
   const style = styleTail(pairStyle(rivalName), ru);
   const pairPlan = playtest && living && liveOnly && formation && livePairRpg && !pending && !disabled &&
     (draft ? canPlayLive : live && !invalid)
@@ -421,12 +424,12 @@ export function WaveX2Matchday({
       if (usesTitleSeries(state)) {
         const { won, lost } = state.world.series;
         clubStakes = won === 1 && lost === 1 ? t('This is the deciding set. A win earns the title.', 'Это решающий сет. Победа принесёт титул.')
-          : won === 1 ? t('Win this set to earn the title.', 'Победа в этом сете принесёт титул.')
+          : won === 1 ? careerWorldPage() ? t('Win to earn the title.', 'Победа принесёт титул.') : t('Win this set to earn the title.', 'Победа в этом сете принесёт титул.')
           : lost === 1 ? t('Win this set to stay in the title series. Two set wins earn the title.',
             'Победа оставит вас в титульной серии. Для титула нужны две победы в сетах.')
           : t('Win two sets in this series to earn the title.', 'Для титула нужны две победы в сетах этой серии.');
       } else {
-        clubStakes = t('Win this set to earn the title and advance to the next stage.',
+        clubStakes = careerWorldPage() ? t('Win to earn the title and move up.', 'Победа принесёт титул и следующий клуб.') : t('Win this set to earn the title and advance to the next stage.',
           'Победа принесёт титул и откроет следующий этап.');
       }
     } else if (!isTitle) {
@@ -639,14 +642,15 @@ export function WaveX2Matchday({
       : draft.courtSideV1 === 'left' ? t('This set · left side', 'В этом сете · слева') : t('This set · right side', 'В этом сете · справа')}</p>
   ) : null;
 
-  const titleLabel = playtest && allCleared && !(matchProgram && draft) ? t('Arena final', 'Финал арены') : t('Title set', 'Титульный сет');
+  const titleLabel = playtest && allCleared && !(matchProgram && draft) ? t('Arena final', 'Финал арены') : careerWorldPage() ? t('Title match', 'Матч за титул') : t('Title set', 'Титульный сет');
   const showMatch = !invalid || (matchProgram && Boolean(draft));
   const premiumScene = premiumVisual && clubhouse && matchProgram && showMatch;
   const premiumTitlePrep = premiumScene && isTitle && !arenaEvent && !draft && !tour && !invalid;
 
+  const worldFormat = careerWorldPage() && showMatch && !selectedVeteran && !arenaEvent && (draft ? canPlayLive : live) ? nextFormat(state.matchSeq + 1, state.cleared, isTitle, draft ?? undefined) : undefined;
   const formatTitle = selectedVeteran ? t('Veteran club Live','Ветеранский сет Live') : !showMatch ? t('No match selected', 'Матч не выбран') : arenaEvent
     ? ARENA_NAMES[lang][arenaEvent]
-    : isTitle ? titleLabel : living ? t('Club set', 'Клубный сет') : t('Club doubles', 'Клубная пара');
+    : isTitle ? titleLabel : worldFormat && worldFormat !== 'set' ? t('Club match', 'Клубный матч') : living ? t('Club set', 'Клубный сет') : t('Club doubles', 'Клубная пара');
 
   // Venue art and the two actual pairs form one program on valid Clubhouse
   // club routes. Never use a club plate to depict Arena or an unknown save.
@@ -810,6 +814,7 @@ export function WaveX2Matchday({
             <span>{premiumScene && arenaEvent ? t('Arena', 'Арена') : displayedVenue ? venueName(displayedVenue.name, ru) : t('Saved match', 'Сохранённый матч')}{!venueProgram && !premiumScene && ` · ${t('Matchday', 'Матч')}`}</span>
           </span>
           <h2 className="x2-title" data-testid="wx-format-title">{formatTitle}</h2>
+          {worldFormat && <p className="cw-format" data-testid="cw-match-format" data-format={worldFormat}>{FORMAT_NAME[worldFormat][ru ? 1 : 0]}</p>}
           {premiumOrdinary && compactClubStakes && <p className="pv-match-purpose" data-testid="pv-match-purpose">{compactClubStakes}</p>}
           {premiumScene && !arenaEvent && !invalid && !selectedVeteran && (() => { const line = ticketRecord(state, intent?.rivalName ?? draft?.rivalName, ru);
             return line && <p className="pv-match-record" data-testid="pv-match-record" data-tone={line.tone}>{line.text}</p>; })()}
@@ -1186,8 +1191,8 @@ export function WaveX2Matchday({
             const previous=titleRematchScoutingRecord(state,rivalName,lastTitleScouting,latestSetCredit);
             return previous?<TitleRematchScouting key={previous.matchId} record={previous} plan={displayPlan} select={onSelectPlan} t={t} ru={ru}/>:null;
           })()}
-        {premiumOrdinary && <p className="pv-tactic-action" aria-live="polite" data-testid="pv-tactic-action">
-          {displayPlan === 'net_pressure' ? t('Look to move up and take the net.', 'Старайтесь занять позицию у сетки.')
+        {(premiumOrdinary || premiumTitlePrep && careerWorldPage()) && <p className="pv-tactic-action" aria-live="polite" data-testid="pv-tactic-action">
+          {careerWorldPage() ? WORLD_PLAN_HINT[lang][displayPlan] : displayPlan === 'net_pressure' ? t('Look to move up and take the net.', 'Старайтесь занять позицию у сетки.')
             : displayPlan === 'patient_defense' ? t('Stay deeper and work the rally.', 'Оставайтесь глубже и держите мяч в игре.')
             : t('Split time between net and baseline.', 'Чередуйте игру у сетки и задней линии.')}
         </p>}
@@ -1327,7 +1332,7 @@ export function WaveX2Matchday({
                 disabled={disabled || pending || invalid} onClick={() => onPlay(selection, quicker ? 3 : undefined)}>
                 <Play size={18} aria-hidden="true" />
                 {!pending && launchPreparation
-                  ? <span>{playLabel}<small data-testid="wx-play-receive">{launchPreparation}</small></span>
+                  ? <span>{playLabel}<small data-testid="wx-play-receive">{worldFormat && `${FORMAT_NAME[worldFormat][ru ? 1 : 0]} · `}{launchPreparation}</small></span>
                   : playLabel}
               </button>
             ) : crownLiveChoice ? (
@@ -1370,7 +1375,7 @@ export function WaveX2Matchday({
                 onClick={event => { resumeFromKeyboard.current = event.detail === 0; onStartLive(); }}>
                 <Play size={18} aria-hidden="true" />
                  {savedPhase === 'blocked' ? t('Try resuming live set', 'Попробовать продолжить сет')
-                  : checkpoint?.attempts.length ? t('Resume live set', 'Продолжить сет') : t('Play live set', 'Играть сет')}
+                  : checkpoint?.attempts.length ? t('Resume live set', 'Продолжить сет') : careerWorldPage() ? t('Play match', 'Играть матч') : t('Play live set', 'Играть сет')}
               </button>
             )}
             {finished ? (

@@ -1,3 +1,4 @@
+import { planWord } from '../careerWorld/planNames';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { partnerPortrait } from '../waveX2/PlaytestKit';
 import type { LoadedSetup } from './careerSetup';
@@ -17,6 +18,7 @@ export function frozenCourtBrief(eligible: boolean, loaded: LoadedSetup | null |
     case 'defensive': plan = t('Defend', 'Защита'); break;
     default: return;
   }
+  plan = planWord(setup.styles.near, t, plan);
   const side = setup.courtSideV1;
   const receiving = side && side === builds.alex?.courtSideV1
     ? side === 'left' ? t('Receive left', 'Приём слева')

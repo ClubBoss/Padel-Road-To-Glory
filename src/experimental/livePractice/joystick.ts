@@ -180,6 +180,15 @@ export class CourtJoystick {
 
   /** Set once by the Career World court; undefined everywhere else. */
   corner?: CornerTest;
+  /** Career World only: a generous reading of the drawn aim. What it returns is what is sampled and recorded. */
+  shape?: (drawn: Direction, side: -1 | 1) => { aim: Direction; side: -1 | 1 };
+  private side: -1 | 1 = 1;
+  private shaped(drawn: Direction): Direction {
+    if (!this.shape) return drawn;
+    const read = this.shape(drawn, this.side);
+    this.side = read.side;
+    return read.aim;
+  }
 
   /** Wave VI.A: a pressed pointer, a drag not yet sampled or a committed gesture not yet sampled. Read-only. */
   engaged(): boolean {
@@ -188,7 +197,7 @@ export class CourtJoystick {
 
   sample(): Direction | null {
     if (this.aimVersion === HELD_FAMILY_V2) {
-      return this.separating() || !this.selected ? null : { x: this.selected.x, z: this.selected.y };
+      return this.separating() || !this.selected ? null : this.shaped({ x: this.selected.x, z: this.selected.y });
     }
     const intent = this.releasePending ? null : this.intent ?? this.pendingMovement;
     if (!this.releasePending) {

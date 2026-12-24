@@ -1,3 +1,5 @@
+import { careerWorldPage } from '../careerWorld/flag';
+import { LAW_STYLES } from '../livePractice/courtLaw';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { getRivalProfile } from '../../core/match/rivalProfiles';
 import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
@@ -64,7 +66,7 @@ export function livePairPlan(state: DeltaState, rpg: RpgState, selection: MatchS
   return {
     partnerName: partner.name,
     rivalName: rival.name,
-    rivalStyle: styleForRival(getRivalProfile(rival.name, rival.axes).styleKind),
+    rivalStyle: ((draft ? draft.courtLawV1 === 1 : careerWorldPage()) ? LAW_STYLES[rival.name] : undefined) ?? styleForRival(getRivalProfile(rival.name, rival.axes).styleKind),
     build,
     ...(hero && other ? { strengths: { hero, partner: other } } : {}),
     ...(receivingSide === 'left' || receivingSide === 'right' ? { receivingSide } : {}),

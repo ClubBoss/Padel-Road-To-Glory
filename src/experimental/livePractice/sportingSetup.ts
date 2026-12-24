@@ -21,6 +21,7 @@ import type { PrimaryAxes } from '../../core/types';
 import { canPlayChampion, prepareDeltaMatch, type DeltaArenaEvent, type DeltaState } from '../w19/deltaEngine';
 import { CONTEXTUAL_SCALE, contextualBuild } from './contextualV1';
 import { physicalBuildsV1, physicalBuildsV2 } from './physicalV1';
+import { courtLawBuilds, LAW_STYLES } from './courtLaw';
 import { hasOpponentPolicyMark, readOpponentPolicyV1, type OpponentPolicyV1 } from './opponentPolicyV1';
 import { hasHeroMasteryMark, INTEGRATED_RPG_V1, INTEGRATED_RPG_V2, INTEGRATED_RPG_V3, INTEGRATED_RPG_V4, INTEGRATED_RPG_V5, isMasteredRpgMark, isCombinedRpgMark, isIntegratedRpgMark, type HeroMasteryV1 } from './heroMasteryV1';
 import { isHeroTendency } from './d23RivalAdapter';
@@ -70,6 +71,7 @@ export interface SportingSetup {
   readonly clubRevisitV1?:ClubRevisitV1;
   readonly premiumJourneyV1?:1|2|3;
   readonly manualServiceCareerV1?:1|2|3|4|5|6;
+  /** Career World TEST court law: attribute strength, plan fit and match length. */ readonly courtLawV1?:1;
   /** Frozen, earned XP form; versioned separately from existing athlete rank contract. */
   readonly primeSportV1?:1|2|3;
   readonly primeRecoveryV1?:number;
@@ -289,10 +291,10 @@ function pairRelative(hero: PrimaryAxes, partner: PrimaryAxes, rival: PrimaryAxe
 
 /** Versioned Prime physical TEST; XP form is applied exactly once after normal mapping. */
 function primePhysicalBuilds(setup:SportingSetup):Builds {
-  const b=physicalBuildsV1(setup);
+  const law=setup.courtLawV1===1, b=law?courtLawBuilds(setup):physicalBuildsV1(setup);
   if((setup.primeSportV1!==2&&setup.primeSportV1!==3)||!setup.primeFormV1)return b;
   const hero=b.alex!, form=setup.primeFormV1;
-  const axis=(a:keyof PrimaryAxes)=>Math.min(11,hero[a]+.5*form[a]);
+  const axis=(a:keyof PrimaryAxes)=>Math.min(law?20:11,hero[a]+.5*form[a]);
   return {...b,alex:{...hero,power:axis('power'),agility:axis('agility'),control:axis('control')}};
 }
 
@@ -358,6 +360,7 @@ export function sportingSetupFromCareer(career: DeltaState, plan: MatchPlan = 'b
     ...(generated?{worldCourtV1:generated,rankedCupEventV1:draft.rankedCupEventV1}:{}),
     ...(hasClubRevisitMark(draft)?{clubRevisitV1:draft.clubRevisitV1}:{}),
     ...(hasPremiumJourneyMark(draft)?{premiumJourneyV1:draft.premiumJourneyV1}:{}),
+    ...(draft.courtLawV1===1?{courtLawV1:1 as const}:{}),
     ...(Object.hasOwn(draft,'manualServiceCareerV1')?{manualServiceCareerV1:draft.manualServiceCareerV1}:{}),
     rivalStyleKind: rivalStyle,
     partnerId: partner.id,
@@ -374,7 +377,7 @@ export function sportingSetupFromCareer(career: DeltaState, plan: MatchPlan = 'b
       { id: 'rival_a', name: generated?generated.name.split(' & ')[0]!:draft.rivalName, permanent: { ...draft.rivalAxes }, effective: { ...draft.rivalAxes } },
       { id: 'rival_b', name: generated?generated.name.split(' & ')[1]!:draft.rivalName, permanent: { ...draft.rivalAxes }, effective: { ...draft.rivalAxes } },
     ],
-    styles: { near: styleForPlan(draft.selected ?? draft.plan), far: styleForRival(rivalStyle) },
+    styles: { near: styleForPlan(draft.selected ?? draft.plan), far: (draft.courtLawV1 === 1 && !generated ? LAW_STYLES[draft.rivalName] : undefined) ?? styleForRival(rivalStyle) },
     talents: { eligible, active, ...(rpg?.signature ? { signature: rpg.signature } : {}), kernelEffect: 'none' },
     ...(career.sportingEngine ? { sportingEngine: career.sportingEngine } : {}),
   };

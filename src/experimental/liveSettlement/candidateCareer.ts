@@ -744,6 +744,11 @@ export class CandidateCareer {
       if(!preparedLiveSetup(delta,save.rpg))return {status:'rejected'};
       save={...save,delta};
     }
+    // Career World TEST: every set prepared for the court is frozen under court law 1. Quick and Arena preparations never carry it.
+    if(this.outcomes.unifiedCareerWorldV1===1&&!before.delta.draft&&save.delta.draft&&!save.delta.draft.primeQuickV1&&!save.delta.draft.arenaEvent){
+      const delta={...save.delta,draft:{...save.delta.draft,courtLawV1:1 as const}};
+      if(preparedLiveSetup(delta,save.rpg))save={...save,delta};
+    }
     if(this.outcomes.partnerGrowthV1===1&&!validPartnerMatchHistoryAdvance(before.delta,save.delta))return {status:'rejected'};
     if(this.outcomes.partnerGrowthV1===1&&!before.delta.draft&&eligiblePartnerGrowthDraft(save.delta)){
       const profile=veteranPartnerGrowth(save.delta,save.delta.draft!.partnerId);

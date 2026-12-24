@@ -1,3 +1,4 @@
+import { firstServer, hasCourtLawMark, matchFormat } from '../livePractice/courtLaw';
 import {hasPartnerGrowthMark} from '../longTerm/partnerVeteranGrowth';
 import {hasWorldCourtMark} from '../longTerm/worldCourtAdmission';
 import {hasRankedCupMark} from '../longTerm/rankedCupMark';
@@ -266,7 +267,7 @@ export class LiveMatchRecorder {
     if (!validStaminaCareerSetup(setup,scale)) throw new Error('Unsupported stamina career preparation');
     if (setup.staminaCareerV1 === 1) this.stamina = fullStamina();
     if (!validHeroMasterySetup(setup,scale)) throw new Error('Unsupported hero mastery preparation');
-    this.set = new LiveSet(setup.bo3Leg?.first ?? 'near');
+    this.set = new LiveSet(firstServer(setup), matchFormat(setup));
   }
   get limits(): ResourceLimits { return LIMIT_TABLE[this.limitsVersion]; }
 
@@ -291,7 +292,8 @@ export class LiveMatchRecorder {
   next() {
     const spec = strip(this.set.next());
     const index = this.attempts.length;
-    return { spec, seed: liveSeed(this.setup.seed, index), styles: this.chosen ? {...this.setup.styles,near:styleForPlan(this.chosen.plan)} : this.setup.styles, builds: setupBuilds(this.setup, this.scale, this.set.history.length, this.lastSignature), receiver: 'near' as Team };
+    const styles = this.chosen ? {...this.setup.styles,near:styleForPlan(this.chosen.plan)} : this.setup.styles;
+    return { spec, seed: liveSeed(this.setup.seed, index), styles, builds: setupBuilds(this.setup.courtLawV1 === 1 ? {...this.setup,styles} : this.setup, this.scale, this.set.history.length, this.lastSignature), receiver: 'near' as Team };
   }
 
   /** The kernel point for the next serve. The UI must play THIS point: seed, styles, builds and serve come from the recorder, never from the UI. */
@@ -393,6 +395,7 @@ export function checkRecordShape(raw: unknown): VerifyResult | LiveMatchRecord {
     return reject('unsupported_version',undefined,true);
   // World draw and combined profile are career-level selectors, never physical replay inputs.
   if ([r,r.setup].some(v=>Object.hasOwn(v,'worldDrawV1')||Object.hasOwn(v,'unifiedPremiumTestV1')))return reject('unsupported_version',undefined,true);
+  if (hasCourtLawMark(r) || hasCourtLawMark(r.setup) && (r.setup.courtLawV1 !== 1 || r.scale !== CONVERGENCE_SCALE || leg !== undefined)) return reject('unsupported_version',undefined,true);
   if (Object.hasOwn(r,'rarityOverlapV1')||Object.hasOwn(r,'racketRolesV1')||Object.hasOwn(r,'manualServiceCareerV1')||hasPartnerGrowthMark(r)||hasWorldCourtMark(r)||hasRankedCupMark(r)||hasRankedEventMark(r)||Object.hasOwn(r,'primeRecoveryV1')||Object.hasOwn(r,'primeSportV1')||Object.hasOwn(r,'primeFormV1')||Object.hasOwn(r,'premiumMasteryJourneyV1')||Object.hasOwn(r,'equipmentJourneyV1')||hasPremiumJourneyMark(r)||hasClubRevisitMark(r) || Object.hasOwn(r,'economyPilotV1') || (Object.hasOwn(r,'unifiedAlphaV1') || Object.hasOwn(r,'unifiedKitV1')) || hasTechniqueLoadoutV1(r) || hasFlatDrivePilotMark(r) || hasA633CareerMark(r) || hasStaminaCareerMark(r) || !validStaminaCareerSetup(r.setup,r.scale)) return reject('unsupported_version',undefined,true);
   const techniquesPilot = hasTechniqueLoadoutV1(r.setup);
   const flatDrivePilot = r.setup.flatDrivePilotV1 === 1;
@@ -515,9 +518,9 @@ function verifyRecord(raw: unknown, now: () => number, scoredInputs?: Parameters
   if ('ok' in shaped) return shaped;
   const r = shaped;
   const t0 = now();
-  const set = new LiveSet(r.setup.bo3Leg?.first ?? 'near');
+  const set = new LiveSet(firstServer(r.setup), matchFormat(r.setup));
   let lastSignature = -100;
-  const legacyBuilds = r.scale === CONTEXTUAL_SCALE ? undefined : setupBuilds(r.setup, r.scale);
+  let legacyBuilds = r.scale === CONTEXTUAL_SCALE ? undefined : setupBuilds(r.setup, r.scale);
   const points: VerifiedPoint[] = [];
   const replay = replayerFor(r.kernelVersion)!;
   let stamina = r.setup.staminaCareerV1 === 1 ? fullStamina() : undefined;
@@ -528,6 +531,7 @@ function verifyRecord(raw: unknown, now: () => number, scoredInputs?: Parameters
     if (i === r.changeover?.afterAttempt) {
       if (!firstChangeover(set)) return reject('schedule',i);
       styles = {...styles,near:styleForPlan(r.changeover.plan)};
+      if (r.setup.courtLawV1 === 1) legacyBuilds = setupBuilds({...r.setup,styles}, r.scale);
     }
     const expected = strip(set.next());
     if (expected.server !== a.spec.server || expected.attempt !== a.spec.attempt || expected.deuce !== a.spec.deuce) return reject('schedule', i);

@@ -1,6 +1,6 @@
 import './courtEffect.css';
 import type { CSSProperties } from 'react';
-import { ArrowRight, Crosshair, Dumbbell, Footprints, HeartPulse, type LucideIcon } from 'lucide-react';
+import { ArrowRight, ChevronsUp, Crosshair, Dumbbell, Footprints, Grid3x3, HeartPulse, Undo2, type LucideIcon } from 'lucide-react';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { PrimaryAxisId } from '../../core/types';
 import type { RpgState } from '../../lib/legacies/progression';
@@ -9,6 +9,7 @@ import type { ArchiveLoadout } from '../bplus/archive';
 import type { DeltaState } from '../w19/deltaEngine';
 import type { T } from '../waveX2/waveX2Model';
 import { courtDuel, courtForm, formOf, ordinaryAthlete, type CourtForm, type Duel } from './courtEffect';
+import { HABITS } from './scouting';
 import { AXIS_NAME } from './view';
 
 type Row = 'shot' | 'run' | 'spread' | 'saved';
@@ -61,6 +62,14 @@ export function KitEffect({ state, rpg, kit, ru, t }: { state: DeltaState; rpg?:
     <CourtBars now={kit ? worn : formOf(ordinaryAthlete(state, rpg, {}))} then={kit ? formOf(ordinaryAthlete(state, rpg, kit)) : worn} ru={ru} label={t('Before and after', 'До и после')} />
   </section>;
 }
+/** How this pair plays, in three counted habits. No advice: which plan answers them is the player's call. */
+export function RivalHabits({ rival, ru }: { rival: string; ru: boolean }) {
+  const habits = Object.hasOwn(HABITS, rival) ? HABITS[rival] : undefined;
+  if (!habits) return null;
+  const rows = [[Grid3x3, 'At the net', 'У сетки'], [Undo2, 'Lobs', 'Свечи'], [ChevronsUp, 'Smashes', 'Смэши']] as const;
+  return <dl className="cw-habits" data-testid="cw-rival-habits" aria-label={ru ? `Как играют ${rival}` : `How ${rival} play`}>{rows.map(([Icon, en, name], i) =>
+    <div key={en}><dt><Icon size={15} aria-hidden="true" />{ru ? name : en}</dt><dd className="x2-num">≈{habits[i]}%<i aria-hidden="true"><em style={{ width: `${habits[i]! * 2}%` }} /></i></dd></div>)}</dl>;
+}
 /** Matchday: both sides on one scale and, where they lead, the one drill that answers it. */
 export function CourtDuel({ state, rpg, rival, plan, title, club, onDrill, disabled, ru, t }: { state: DeltaState; rpg?: RpgState; rival: string; plan: MatchPlan; title: boolean; club?: number;
   onDrill?: (axis: PrimaryAxisId, keyboard: boolean) => void; disabled?: boolean; ru: boolean; t: T }) {
@@ -70,6 +79,7 @@ export function CourtDuel({ state, rpg, rival, plan, title, club, onDrill, disab
   return <section className="cw-court-effect" data-testid="cw-court-duel">
     <h3><b>{state.athlete.athleteName}</b><span>{rival}</span></h3>
     <CourtBars now={duel.me} them={duel.them} ru={ru} label={t(`${state.athlete.athleteName} and ${rival} on court`, `${state.athlete.athleteName} и ${rival} на корте`)} />
+    <RivalHabits rival={rival} ru={ru} />
     {duel.gap && onDrill && !busy && <button type="button" className="x2-btn is-small is-quiet" data-testid="cw-duel-drill" data-axis={duel.gap} disabled={disabled} onClick={e => onDrill(duel.gap!, e.detail === 0)}>
       <Dumbbell size={16} aria-hidden="true" />{t(`Train ${AXIS_NAME[duel.gap][0]} · 1 min`, `Тренировать: ${AXIS_NAME[duel.gap][1]} · 1 мин`)}</button>}
   </section>;

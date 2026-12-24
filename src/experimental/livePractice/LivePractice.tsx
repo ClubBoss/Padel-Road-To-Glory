@@ -1,3 +1,6 @@
+import type { MatchFormat } from './courtLaw';
+import { outcomeWord } from '../careerWorld/scouting';
+import { planWord } from '../careerWorld/planNames';
 import { careerReputationFlag } from '../careerReputation/flag';
 import { nearPairRoleAtCourt } from './nearPairRole';
 import { isMirroredServiceRules } from './serviceSideV3';
@@ -99,7 +102,7 @@ import { readOrdinarySpeed, writeOrdinarySpeed } from './ordinarySpeedPref';
 import { AssistedManualTransition } from './assistedManualTransition';
 import { generatedPremium4ControlCourt, premium4ControlEnabled } from './premium4Control';
 import './livePractice.css';
-import { AimDial, cornerLegend, towardCorner } from '../careerWorld/aimGuide';
+import { AimDial, cornerLegend, towardCorner, forgivingAim } from '../careerWorld/aimGuide';
 import { careerWorldPage } from '../careerWorld/flag';
 import { courtSharpness, KEY_RUSH, keyPoint, readKeyPoints, screenKeeper, writeKeyPoints } from '../careerWorld/phoneCourt';
 import '../careerWorld/liveCourt.css';
@@ -245,7 +248,7 @@ interface PracticeHud {
   gameBeat?: 'near' | 'far';
   criticalBeat?: CriticalBeat;
   /** Live-set state shown on the court: games, current point labels, who serves and which serve. */
-  set?: { games: [number, number]; points: [string, string]; tieBreak: boolean; golden?: boolean; setPoint?: 'near' | 'far'; server: ActorId; attempt: 1 | 2; winner?: 'near' | 'far'; fault?: 'fault' | 'double' };
+  set?: { games: [number, number]; points: [string, string]; tieBreak: boolean; format?: MatchFormat; golden?: boolean; setPoint?: 'near' | 'far'; server: ActorId; attempt: 1 | 2; winner?: 'near' | 'far'; fault?: 'fault' | 'double' };
 }
 
 interface Controls {
@@ -873,7 +876,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           a633CancelledAt = point.tick;
       }, ordinaryPress ? prior=>onAcceptedPress(prior,joystick.engaged()) : undefined,
       assistedManualTest ? ()=>cancelAssist() : undefined);
-    if (phoneCourt) aimer.corner = towardCorner;
+    if (phoneCourt) { aimer.corner = towardCorner; aimer.shape = forgivingAim; }
     if (ordinaryPress) court.addEventListener('pointerdown', event => {
       if (slowAutoBetweenPoints(playback,{
         ordinary:Boolean(disposable?.onFinish && recorder && modeRef.current==='set'),
@@ -1854,16 +1857,17 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const frozenCast = (hud.changeover || hud.set?.winner) && frozenCourtCast(
     Boolean(ordinaryRecordedCourt && courtVenue), loadedSetup, athleteIdentity) ||
     ((hud.changeover||hud.set?.winner)&&frozenRankedCourtCast(Boolean(ordinaryRecordedCourt&&rankedCourt?.generated),loadedSetup,athleteIdentity));
-  const pointsName = hud.set?.tieBreak ? t.tieBreakWord
+  const threePoints = hud.set?.format === 'points3';
+  const pointsName = threePoints ? translated('First to 3', 'До 3 очков') : hud.set?.tieBreak ? t.tieBreakWord
     : goldenPoint ? translated('Golden point, winner takes the game', 'Золотое очко, победитель берёт гейм')
     : translated('Points', 'Очки');
-  const spokenScore = `${translated('Games', 'Геймы')} ${hud.near}–${hud.far}${
+  const spokenScore = threePoints && hud.set ? `${pointsName} ${hud.set.winner ? `${hud.near}–${hud.far}` : hud.set.points.join('–')}` : `${translated('Games', 'Геймы')} ${hud.near}–${hud.far}${
     hud.set && !hud.set.winner ? `, ${pointsName} ${hud.set.points.join('–')}` : ''}`;
   const resultStage = courtResultStage({ eligible: ordinaryRecordedCourt && Boolean(scoreSides),
     winner: Boolean(hud.set?.winner), rewardReady: Boolean(disposable?.rewardReady), phase: hud.phase,
     recovering: Boolean(finishing || menuOpen || disposable?.notice) });
   const spokenOutcome = announceOrdinaryScore
-    ? ordinaryLiveOutcome({ feedback: feedbackLine, setWinner: hud.set?.winner, resultStage }, translated)
+    ? ordinaryLiveOutcome({ feedback: feedbackLine, setWinner: hud.set?.winner, resultStage, format: hud.set?.format }, translated)
     : undefined;
   function toggleCourtSound() {
     const enabled = !feedback;
@@ -1888,7 +1892,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         </output>
       </div>
     : null;
-  const suggestedPlan = unifiedAgency && hud.changeover
+  const suggestedPlan = unifiedAgency && !careerWorldPage() && hud.changeover
     ? (premiumVisualStamina ? hud.changeover.advice?.plan : observedTacticalOption(hud.changeover.readout, hud.changeover.activeStyle,hud.agencyScout)) : undefined;
   return (
     <main className="live-practice"
@@ -1920,8 +1924,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             ? `, ${pointsName} ${hud.set.points.join('–')}` : ''}`}>
             {clubExhibitionLabel && <small className="live-club-exhibition-label" data-testid="live-club-exhibition-label">{clubExhibitionLabel}</small>}
             {premiumHud ? <PremiumScore paired={clubhouseHud} beat={clubhouseHud ? scoreBeat(hud.phase, hud.set, hud.result?.winner, hud.gameBeat) : undefined}
-              own={scoreSides?.own ?? translated('You', 'Вы')} opponent={scoreSides?.opponent} games={[hud.near, hud.far]}
-              points={hud.set ? { values: hud.set.points, label: hud.set.tieBreak ? translated('TB', 'ТБ') : goldenPoint ? translated('GP', 'ЗО') : translated('Pts', 'Очки'), tieBreak: hud.set.tieBreak, golden: goldenPoint } : undefined} />
+              own={scoreSides?.own ?? translated('You', 'Вы')} opponent={scoreSides?.opponent} games={threePoints && hud.set && !hud.set.winner ? [Number(hud.set.points[0]), Number(hud.set.points[1])] : [hud.near, hud.far]} until={threePoints ? translated('First to 3', 'До 3 очков') : undefined}
+              points={hud.set && !threePoints ? { values: hud.set.points, label: hud.set.tieBreak ? translated('TB', 'ТБ') : goldenPoint ? translated('GP', 'ЗО') : translated('Pts', 'Очки'), tieBreak: hud.set.tieBreak, golden: goldenPoint } : undefined} />
               : <>
                 <span className="live-practice-own-score">
                   <small aria-hidden="true">{translated('You', 'Вы')}</small>{hud.near}
@@ -2048,7 +2052,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           </button>
         )}
         {unifiedAgency && !menuOpen && !hud.changeover && !finishing && !hud.set?.winner &&
-          hud.near+hud.far===0 && (hud.phase==='ready'||hud.phase==='live'||hud.phase==='ended') && (
+          !threePoints && hud.set?.format!=='games1' && hud.near+hud.far===0 && (hud.phase==='ready'||hud.phase==='live'||hud.phase==='ended') && (
           <button type="button" className="live-opt-in-plan" data-testid="live-opt-in-plan" aria-pressed={willReviewPlan}
             onPointerDown={event=>event.stopPropagation()}
             onClick={()=>{willReviewPlanRef.current=!willReviewPlanRef.current;setWillReviewPlan(willReviewPlanRef.current);}}>
@@ -2060,7 +2064,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         </div>
         <div className="live-bottom-annotations">
           {hud.changeoverPlan && <small className="live-changeover-current" data-testid="live-changeover-current" data-plan={hud.changeoverPlan}>
-            {hud.changeoverPlan === 'balanced' ? translated('Plan: Balanced','План: Баланс')
+            {careerWorldPage() ? translated('Plan: ','План: ') + planWord(hud.changeoverPlan, translated, '') : hud.changeoverPlan === 'balanced' ? translated('Plan: Balanced','План: Баланс')
               : hud.changeoverPlan === 'net_pressure' ? translated('Plan: Net pressure','План: Давление у сетки')
               : translated('Plan: Defend','План: Оборона')}
           {unifiedAgency && hud.agencyAfter && <span data-testid="live-agency-observed">
@@ -2078,7 +2082,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
                 <span><strong>{translated('Auto serve','Автоподача')}</strong>{translated('No touch needed','Без касания')}</span>
                 <span><strong>{translated('Drag & hold','Потяните и держите')}</strong>{translated('↔ Aim · ↑ Fast · ↓ Safe','↔ Цель · ↑ Быстрее · ↓ Мягче')}</span>
               </> : <><span><strong><Move size={14} aria-hidden="true" />{translated('Drag to move', 'Веди для движения')}</strong>
-                {translated('Release for Auto', 'Отпусти для Авто')}</span>
+                {phoneCourt ? translated('Release for Auto. Your partner keeps the plan.', 'Отпусти для Авто. Партнёр держит план.') : translated('Release for Auto', 'Отпусти для Авто')}</span>
               <span><strong>{holdAimGuide ? holdAim : translated('Drag to aim', 'Веди для прицела')}</strong>
                 {phoneCourt ? <span className="cw-aim-legend"><AimDial /><span>↖ ↗ {cornerLegend(locale==='ru').short}</span></span> : (catalogueLegend && catalogueLegend.short) || (pressureIntentInCopy ? translated('↑ Pressure · ↓ Lob', '↑ Давление · ↓ Свеча') : translated('↑ Drive · ↓ Lob', '↑ Драйв · ↓ Свеча'))}</span></>}
               {firstCourtPreferenceNote && <small className="court-preference-note" data-testid="court-preference-notice">{firstCourtPreferenceNote}</small>}
@@ -2201,7 +2205,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             </span>
           </> : feedbackLine ? <>
             {hud.set?.winner && <strong className="playtest-final" data-testid="live-set-result">
-              {hud.set.winner === 'near' ? translated('Set won', 'Сет выигран') : translated('Set lost', 'Сет проигран')} · {score}
+              {outcomeWord(hud.set.winner === 'near', hud.set.format, translated)} · {score}
             </strong>}
             {renderedVenue && hud.set?.winner && exhibitionSetup && (
               <span className="live-set-meta" data-testid="live-set-summary-meta">
@@ -2218,7 +2222,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             <span>{t.finish[hud.result.reason]}{hud.shots >= 15 ? ` · ${hud.shots} ${t.longRally}` : ''}</span>
             {hud.set?.fault && <strong>{hud.set.fault === 'double' ? t.doubleFault : t.faultNote}</strong>}
             {hud.set?.winner && <strong data-testid="live-set-result">{exhibitionSetup
-              ? translated(hud.set.winner === 'near' ? 'Set won' : 'Set lost', hud.set.winner === 'near' ? 'Сет выигран' : 'Сет проигран') + ' · ' + score
+              ? outcomeWord(hud.set.winner === 'near', hud.set.format, translated) + ' · ' + score
               : hud.set.winner === 'near' ? t.setWon(hud.near, hud.far) : t.setLost(hud.near, hud.far)}</strong>}
           </>}
           {hud.matchWinner && <strong>{hud.matchWinner === 'near' ? t.matchWon(hud.near, hud.far) : t.matchLost(hud.near, hud.far)}</strong>}
@@ -2276,15 +2280,15 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             <div className="live-changeover-actions">
               {premiumVisualStamina && <button type="button" data-testid="live-changeover-keep" disabled={hud.changeover.pending}
                 onClick={() => controls.current?.chooseChangeover()}>
-                {translated('Keep','Оставить')} {hud.changeover.activeStyle === 'attacking' ? translated('Net pressure','Давление у сетки')
-                  : hud.changeover.activeStyle === 'defensive' ? translated('Defend','Оборону') : translated('Balanced','Баланс')}
+                {translated('Keep','Оставить')} {planWord(hud.changeover.activeStyle, translated, hud.changeover.activeStyle === 'attacking' ? translated('Net pressure','Давление у сетки')
+                  : hud.changeover.activeStyle === 'defensive' ? translated('Defend','Оборону') : translated('Balanced','Баланс'))}
               </button>}
               {CHANGEOVER_PLANS.filter(plan=>!premiumVisualStamina||styleForPlan(plan)!==hud.changeover?.activeStyle).map(plan => <button key={plan} type="button" data-testid={`live-changeover-${plan}`}
                 data-suggested={suggestedPlan === plan ? 'true' : undefined}
                 disabled={hud.changeover?.pending || styleForPlan(plan) === hud.changeover?.activeStyle}
                 onClick={() => controls.current?.chooseChangeover(plan)}>
-                {plan === 'balanced' ? translated('Balanced','Баланс')
-                  : plan === 'net_pressure' ? translated('Net pressure','Давление у сетки') : translated('Defend','Оборона')}
+                {planWord(plan, translated, plan === 'balanced' ? translated('Balanced','Баланс')
+                  : plan === 'net_pressure' ? translated('Net pressure','Давление у сетки') : translated('Defend','Оборона'))}
                 {unifiedAgency && <small>
                   {suggestedPlan === plan
                     ? <><strong>{translated('Option to try','Можно попробовать')}</strong>{' · '}</> : null}

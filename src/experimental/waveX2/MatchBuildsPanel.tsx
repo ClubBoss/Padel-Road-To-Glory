@@ -1,3 +1,5 @@
+import { careerWorldPage } from '../careerWorld/flag';
+import { WORLD_PLAN } from '../careerWorld/planNames';
 import { useRef, useState } from 'react';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import { techniqueTier, type RpgState } from '../../lib/legacies/progression';
@@ -19,7 +21,7 @@ import { eligibleOrdinaryTechniqueNames } from '../talentV03/ordinaryTechniqueCo
 import { TECHNIQUE_PROFILE_V1 } from '../athleteMastery9/techniqueRegistryV1';
 import { AXIS, type T } from './waveX2Model';
 
-const PLAN: Record<MatchPlan, [string, string]> = {
+const PLAN: Readonly<Record<MatchPlan, readonly [string, string]>> = careerWorldPage() ? WORLD_PLAN : {
   balanced: ['Balanced', 'Баланс'], net_pressure: ['Net pressure', 'Давление у сетки'], patient_defense: ['Defend', 'Защита'],
 };
 

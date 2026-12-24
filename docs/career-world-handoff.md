@@ -126,6 +126,17 @@ Measurements and the balance decision: `docs/diminishing-returns-audit.md`, "Bli
 - `livePractice/joystick.ts` has an optional `corner` test that only sets `data-aim-corner`; it is set by the Career World court and undefined elsewhere. Sampled input is the same.
 - `careerWorld/aimGuide.tsx` replaces the up/down legend there. If the kernel's aim changes, this text and `towardCorner` must change with it.
 
+### Core match: court law 1 (24 Dec, wave "Foundation")
+
+Owner-approved for this TEST only. Full rules, numbers and limits: `docs/court-law-1.md`.
+- Matches start at three points and grow to a full set; Cash follows length, experience stays per match.
+- Early levels weigh most. Plans are Aggression, Standard, Defence; each answers one rival style, none is always right, and a wrong
+  one only costs an edge. Matchday shows counted rival habits and never names the answer.
+- The plan belongs to the pair: the player may run, aim, do both or neither, and the partner keeps the plan.
+- New frozen mark `courtLawV1: 1` (draft, setup, digest). Earlier sets and records replay as before. The kernel changed only in the
+  width of its build clamp, which old builds never reach.
+- Atlas needs a DEC for the law if it is ever adopted outside this TEST.
+
 ### Needs an Owner decision (nothing implemented)
 1. **Long gaps late in the career.** In a scripted 500-set career, new reputation deeds had gaps of 56, 33 and 22 sets, and the next home cost about 1.7 times the Cash held at set 300. Options: more deeds, or cheaper late steps.
 

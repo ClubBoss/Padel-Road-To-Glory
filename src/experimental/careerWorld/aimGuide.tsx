@@ -1,9 +1,22 @@
 /**
- * How to hold an aim on the Career World court. Measured on the unchanged match law (docs/diminishing-returns-audit.md):
- * a drag along a diagonal wins more sets than Auto, a drag straight up far fewer. The old hint said only "up" and "down".
- * Words and a drawing only: no input is changed, snapped or corrected.
+ * How to hold an aim on the Career World court. A diagonal beats Auto; a drag straight up used to lose most sets and a flat
+ * wide lob used to win nearly all of them (docs/court-law-1.md). `forgivingAim` reads the thumb generously at both ends.
  */
 type Vector = Readonly<{ x: number; z: number }>;
+export type Side = -1 | 1;
+const DEG = 180 / Math.PI;
+/**
+ * The aim the kernel is given and records, from the aim the thumb draws. Up or down and the length stay the thumb's own.
+ * Close to vertical it leans to the side the thumb is on (the last one when it is dead centre); a flat drag is lifted back.
+ */
+export function forgivingAim({ x, z }: Vector, last: Side = 1): { aim: Vector; side: Side } {
+  const length = Math.hypot(x, z), angle = Math.atan2(Math.abs(x), Math.abs(z)) * DEG;
+  if (!length) return { aim: { x, z }, side: last };
+  const side: Side = angle < 6 ? last : x < 0 ? -1 : 1, lob = z > 0;
+  const read = angle < 45 ? (lob ? 12 + angle * 33 / 45 : 25 + angle * 20 / 45) : 45 + (angle - 45) * (lob ? .1 : .35);
+  const round = (v: number) => Math.round(v * 256) / 256;
+  return { aim: { x: round(side * length * Math.sin(read / DEG)), z: round((lob ? 1 : -1) * length * Math.cos(read / DEG)) }, side };
+}
 /** The thumb is near the edge of the dial and points between the straight line and the side. */
 export function towardCorner({ x, z }: Vector): boolean {
   const angle = Math.atan2(Math.abs(x), Math.abs(z)) * 180 / Math.PI;

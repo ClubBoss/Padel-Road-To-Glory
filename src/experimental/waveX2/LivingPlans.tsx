@@ -1,3 +1,5 @@
+import { careerWorldPage } from '../careerWorld/flag';
+import { WORLD_PLAN } from '../careerWorld/planNames';
 import { Crosshair, Shield, Zap } from 'lucide-react';
 import type { KeyboardEvent } from 'react';
 import type { MatchPlan } from '../../core/match/rallyTrace';
@@ -6,7 +8,8 @@ import type { T } from './waveX2Model';
 
 const icons = { balanced: Crosshair, net_pressure: Zap, patient_defense: Shield };
 
-export const PLAN_LABELS: Record<'en' | 'ru', Record<MatchPlan, string>> = {
+const worldWords = (i: 0 | 1) => Object.fromEntries(DELTA_PLANS.map(p => [p, WORLD_PLAN[p][i]])) as Record<MatchPlan, string>;
+export const PLAN_LABELS: Record<'en' | 'ru', Record<MatchPlan, string>> = careerWorldPage() ? { en: worldWords(0), ru: worldWords(1) } : {
   en: { balanced: 'Balanced', net_pressure: 'Net pressure', patient_defense: 'Defend' },
   ru: { balanced: 'Баланс', net_pressure: 'У сетки', patient_defense: 'Защита' },
 };

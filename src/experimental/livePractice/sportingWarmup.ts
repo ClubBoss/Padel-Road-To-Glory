@@ -1,3 +1,4 @@
+import { careerWorldPage } from '../careerWorld/flag';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { CourtSide } from '../../core/types';
 import type { RpgState } from '../../lib/legacies/progression';
@@ -87,7 +88,7 @@ export function sportingWarmup(state:DeltaState,rpg:RpgState,target:Target,plan:
   if(!locked.draft)return;
   const policy=d23RivalPolicyForOrdinaryLive(locked.draft,true);
   if(!policy)return;
-  let draft={...locked.draft,...(premiumSportingProjection?{primeSportV1:3 as const}:{}),...(combinedA633?{premiumJourneyV1:combinedA633===3?3 as const:2 as const}:{}),heroMasteryV1:INTEGRATED_RPG_V5,opponentPolicyV1:policy,staminaCareerV1:1 as const,
+  let draft={...locked.draft,...(premiumSportingProjection?{primeSportV1:3 as const}:{}),...(combinedA633?{premiumJourneyV1:combinedA633===3?3 as const:2 as const}:{}),heroMasteryV1:INTEGRATED_RPG_V5,opponentPolicyV1:policy,staminaCareerV1:1 as const,...(careerWorldPage()?{courtLawV1:1 as const}:{}),
     ...(variant!=='ordinary'?{a633CareerV1:variant==='a633-v2'?2 as const:1 as const}:{}),...(side?{courtSideV1:side}:{}),
     ...(manualServiceCareerV1!==undefined?{manualServiceCareerV1}:{})};
   if(premiumSportingProjection && eligiblePartnerGrowthDraft({...locked,draft})){

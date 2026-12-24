@@ -204,7 +204,9 @@ export function matchesLegacyTechniqueBindings(progression:Build['progression'],
 }
 
 /** Kernel attribute scale: practice builds use 1-10 (5 neutral); career-derived builds may extend to -2.5..12.5 so late-career gaps are not clamped away. */
-export const axis = (v: number) => (Math.max(-2.5, Math.min(12.5, v)) - 5) / 5;
+/** Builds of earlier laws never leave -2.5..12.5, so the wider bound changes nothing for them; court law 1 uses it. */
+const BUILD_MIN = -7.5, BUILD_MAX = 20;
+export const axis = (v: number) => (Math.max(BUILD_MIN, Math.min(BUILD_MAX, v)) - 5) / 5;
 /** Exertion in a point, 0..1: metres run over FATIGUE_METERS, softened by Agility. */
 export const FATIGUE_METERS = 80;
 const exertion = (a: { build: Build; travel?: number }) => KERNEL.fatigue ? Math.min(1, (a.travel ?? 0) / FATIGUE_METERS) * (1 - 0.25 * axis(a.build.agility)) : 0;
@@ -1132,7 +1134,7 @@ export class PracticePoint {
       : stroke.action === 'volley_fh' || stroke.action === 'volley_bh' ? 'volley' : stroke.action === 'bandeja' ? 'bandeja' : null;
     const contextual = context && actor.team === 'near' ? contextualContact(context, action, this.initiative, this.usedContextualSignature) : undefined;
     if (contextual) {
-      control = axis(actor.build.control + contextual.controlDelta);
+      control = axis(Math.max(-2.5, Math.min(12.5, actor.build.control + contextual.controlDelta)));
       if (contextual.signature) this.usedContextualSignature = true;
     }
     const pace = Math.hypot(this.ball.vx, this.ball.vz);

@@ -1,3 +1,4 @@
+import { formatPurse, matchFormat } from '../livePractice/courtLaw';
 import {hasWorldCourtMark,admittedWorldCourtPair,type WorldCourtHistoryV1} from '../longTerm/worldCourtAdmission';
 import {validWorldCourtProfile,type WorldCourtProfileV1} from '../longTerm/worldCourtProfile';
 import {validPrimeQuickForm,withPrimeQuick} from '../longTerm/primeQuick';
@@ -256,6 +257,7 @@ interface DeltaEncounter {
   readonly clubRevisitV1?:ClubRevisitV1;
   readonly premiumJourneyV1?:1|2|3;
   readonly manualServiceCareerV1?:1|2|3|4|5|6;
+  readonly courtLawV1?:1;
   readonly primeSportV1?:1|2|3;
   seq: number;
   frontierIndex: number;
@@ -779,14 +781,17 @@ function archiveSportReward(s: DeltaState, e: DeltaEncounter, score: SportingSco
   const gp = score.finalScore.gamesPlayer, go = score.finalScore.gamesOpponent;
   const lossCash = e.champion ? f.championLossCents : f.ordinaryLossCents;
   const lossXP = e.champion ? 20 : 12;
-  const eligible = relevant && (won || gp > 0);
-  if (eligible) return { kind: 'career' as const, purse: won ? (e.champion ? f.championWinCents : f.ordinaryWinCents) : lossCash,
+  // Court law 1: only a set verified on court has the short format; Cash follows its length, experience stays per match.
+  const format = match ? 'set' as const : matchFormat(e);
+  // A short match can be lost without a game and still be a real one.
+  const eligible = relevant && (won || gp > 0 || format !== 'set');
+  if (eligible) return { kind: 'career' as const, purse: formatPurse(won ? (e.champion ? f.championWinCents : f.ordinaryWinCents) : lossCash, format),
     xp: won ? (e.champion ? 45 : 24) : lossXP };
   // Scale consolation by the number of games actually contested, with a positive floor.
   // No real-time delay, daily cap, or reward penalty for using See result.
   const fraction = (Math.min(gp, go) + 1) / (Math.max(gp, go) + 1);
   return { kind: (!won && gp === 0 ? 'shutout' : 'practice') as 'shutout' | 'practice',
-    purse: Math.ceil(lossCash * fraction), xp: Math.ceil(lossXP * fraction) };
+    purse: formatPurse(Math.ceil(lossCash * fraction), format), xp: Math.ceil(lossXP * fraction) };
 }
 function settleEncounter(s: DeltaState, e: DeltaEncounter, score: SportingScore, match?: PracticeMatch, captureTour = false): DeltaState {
   if (e.seq !== s.matchSeq + 1 || e.frontierIndex !== deltaFrontier(s).index ||

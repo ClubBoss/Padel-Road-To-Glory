@@ -1,3 +1,4 @@
+import { hasCourtLawMark } from '../livePractice/courtLaw';
 import { validCareer } from '../careerReputation/model';
 import { hasPartnerGrowthMark } from '../longTerm/partnerVeteranGrowth';
 import { validPartnerMatchHistoryAdvance } from '../longTerm/partnerVeteranGrowth';
@@ -556,6 +557,9 @@ function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>,
     const club4=allowClub4Changeover===1;
     if(allowUnifiedWorld!==undefined ? allowUnifiedWorld!==1 || !club4 || !unified || parsed.unifiedCareerWorldV1!==1 ||
        parsed.inc?.world?.singleDrillOnly!==true : Object.hasOwn(parsed,'unifiedCareerWorldV1') || (unified && parsed.inc?.world!==undefined))return null;
+    const markers = markerSources(parsed);
+    if([parsed,parsed.rpg,parsed.result,parsed.result?.record,parsed.interrupted,parsed.interrupted?.checkpoint,parsed.interrupted?.finished].some(hasCourtLawMark) ||
+       allowUnifiedWorld===undefined&&[markers.delta?.draft,markers.preparation?.draft,parsed.result?.record?.setup,parsed.interrupted?.finished?.setup].some(hasCourtLawMark))return null;
     if(allowClub4Changeover!==undefined ? !club4 || !unified || parsed.club4ChangeoverV1!==1 : Object.hasOwn(parsed,'club4ChangeoverV1'))return null;
     if(!club4&&[parsed.result?.record?.changeover,parsed.interrupted?.checkpoint?.changeover,parsed.interrupted?.finished?.changeover].some(v=>v?.version===2))return null;
     if(allowRegionalRotation!==undefined
@@ -567,7 +571,6 @@ function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>,
       ? allowWorldDraw!==1||parsed.worldDrawV1!==1||allowVisionLongTerm!==7||!allowPartnerGrowth||
         allowRacketRoles!==1||allowRegionalRotation!==1||allowManualService!==(unified?6:5)
       : Object.hasOwn(parsed,'worldDrawV1'))return null;
-    const markers = markerSources(parsed);
     if([parsed.rpg,parsed.result,parsed.result?.record,parsed.result?.record?.setup,parsed.result?.preparationRpg,
       parsed.interrupted,parsed.interrupted?.checkpoint,parsed.interrupted?.finished,parsed.interrupted?.finished?.setup,
       markers.delta,markers.delta?.archive,markers.delta?.draft,markers.preparation,markers.preparation?.archive,markers.preparation?.draft]

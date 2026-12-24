@@ -1,3 +1,4 @@
+import { planWord } from '../careerWorld/planNames';
 import { RouteFeedbackButton } from './RouteFeedbackButton';
 import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
 import '../premiumVisualPilot/palette.css';
@@ -3135,7 +3136,7 @@ export function WaveX2CareerView({
             <div className="x2-row" role="group" aria-label={t('Match plan','План на матч')}>
               {(['balanced','net_pressure','patient_defense'] as const).map(p=><button key={p} className="x2-btn is-quiet" type="button"
                 data-testid={'ranked-plan-'+p} aria-pressed={plan===p} disabled={disabled||pendingPlay}
-                onClick={()=>setPlan(p)}>{p==='balanced'?t('Balanced','Баланс'):p==='net_pressure'?t('Net pressure','У сетки'):t('Defense','Защита')}</button>)}
+                onClick={()=>setPlan(p)}>{planWord(p,t,p==='balanced'?t('Balanced','Баланс'):p==='net_pressure'?t('Net pressure','У сетки'):t('Defense','Защита'))}</button>)}
             </div>
             {courtSideEnabled&&<div className="x2-row" role="group" aria-label={t('Court side','Сторона корта')}>
               {(['left','right'] as const).map(side=><button key={side} type="button" className="x2-btn is-quiet"

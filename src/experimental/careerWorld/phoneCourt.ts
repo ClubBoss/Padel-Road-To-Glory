@@ -5,9 +5,9 @@ import { criticalPointStake } from '../livePractice/criticalPointStakes';
  * screen that stays on. Scheduling and drawing only. The set, its ticks and its result are the same as without it.
  */
 type Status = NonNullable<Parameters<typeof criticalPointStake>[0]>;
-/** Break, golden and set points, and the end of a tie-break. All other points are ordinary. */
+/** Break, golden and set points, the end of a tie-break and every point of a three-point match. All other points are ordinary. */
 export const keyPoint = (set: Status | undefined): boolean => Boolean(set && !set.winner &&
-  (criticalPointStake(set) || (set.tieBreak && set.points.some(p => Number(p) >= 5))));
+  (criticalPointStake(set) || (set.tieBreak && (set.format === 'points3' || set.points.some(p => Number(p) >= 5)))));
 /** "Key points only": ordinary points run at three times the 3x speed, key points at 1x with the court in the player's hands. */
 export const KEY_RUSH = 3;
 

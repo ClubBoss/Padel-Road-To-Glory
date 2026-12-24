@@ -1,3 +1,4 @@
+import { WORLD_PLAN } from './planNames';
 import { AXIS_NAME, momentsOf, type Moment } from './moments';
 export { AXIS_NAME };
 import type { MatchPlan } from '../../core/match/rallyTrace';
@@ -17,7 +18,7 @@ import { lessonById, type Pair } from './lessons';
 import { cashPerSet, setDay, type RivalMemory, type SetScore, type TitleMemory, type WorldBlock } from './model';
 import { nextQueueHome, queueSlots } from './queue';
 
-export const PLAN_NAME: Readonly<Record<MatchPlan, Pair>> = { balanced: ['Balanced', 'Баланс'], net_pressure: ['Net pressure', 'У сетки'], patient_defense: ['Defend', 'Защита'] };
+export const PLAN_NAME: Readonly<Record<MatchPlan, Pair>> = WORLD_PLAN;
 export const rankOf = (inc: IncState | undefined) => inc?.career ? rankFor(renown(inc.career)) : 0;
 export const score = (s: SetScore | TitleMemory) => `${s.at(-2)}:${s.at(-1)}`;
 /** Russian plural: 1 сет, 2 сета, 5 сетов. */

@@ -17,7 +17,7 @@ it('announces the existing outcome and current score as real text, including an 
 it('mounts separately from the transient result and keeps a single outcome live region in ordinary Live', () => {
   const source = readFileSync(new URL('./LivePractice.tsx', import.meta.url), 'utf8');
   expect(source).toContain('{announceOrdinaryScore && <OrdinaryLiveAnnouncement');
-  expect(source).toContain('ordinaryLiveOutcome({ feedback: feedbackLine, setWinner: hud.set?.winner, resultStage }, translated)');
+  expect(source).toContain('ordinaryLiveOutcome({ feedback: feedbackLine, setWinner: hud.set?.winner, resultStage, format: hud.set?.format }, translated)');
   expect(source).toContain("role={announceOrdinaryScore ? 'group' : 'status'}");
   expect(source).toContain("role={announceOrdinaryScore ? undefined : 'status'}");
 });
@@ -49,5 +49,6 @@ it('distinguishes the same score while saving, when Result is actionable, and in
   expect(render(ready)).toBe(render(ready));
   expect((render(saving).match(/role="status"/g) ?? []).length).toBe(1);
   expect(ordinaryLiveOutcome({setWinner:'near',resultStage:'ready'},ru)).toBe('Сет выигран. Результат можно открыть');
+  expect(ordinaryLiveOutcome({setWinner:'far',format:'games1'},ru)).toBe('Матч проигран');
   expect(ordinaryLiveOutcome({},en)).toBeUndefined();
 });

@@ -8,6 +8,7 @@ import { MemoryAuthority } from '../liveSettlement/authority';
 import { preparedLiveSetup } from '../liveSettlement/deltaAdapter';
 import { CANDIDATE_SLOT, encodeCandidate } from '../liveSettlement/candidateSave';
 import { axis, reachOf, speedOf } from '../livePractice/simulation';
+import { PLAN_EDGE } from '../livePractice/courtLaw';
 import { CONVERGENCE_SCALE, setupBuilds } from '../livePractice/sportingSetup';
 import { lockDeltaTactic, prepareDeltaMatch } from '../w19/deltaEngine';
 import { courtDuel, courtForm, formOf, ordinaryAthlete } from './courtEffect';
@@ -32,17 +33,20 @@ describe('Court effect uses the match itself', () => {
       const setup = preparedLiveSetup(ready.snapshot.save.delta, ready.snapshot.save.rpg)!, build = setupBuilds(setup, CONVERGENCE_SCALE), me = ordinaryAthlete(s.delta, s.rpg);
       for (const a of ['power', 'agility', 'control'] as const) expect(me.axes[a]).toBeCloseTo(setup.athletes[0].effective[a], 6);
       const duel = courtDuel(s.delta, s.rpg, { rival, plan: 'balanced', title: false })!;
-      expect(duel.me.run).toBeCloseTo(speedOf({ build: build.alex! }), 9);
-      expect(duel.me.reach).toBeCloseTo(reachOf({ build: build.alex! }), 9);
+      expect(setup.courtLawV1).toBe(1);
+      const own = { ...build.alex!, agility: build.alex!.agility - PLAN_EDGE[setup.styles.far][setup.styles.near] }; // The plan is the pair's answer, not an attribute.
+      expect(duel.me.run).toBeCloseTo(speedOf({ build: own }), 9);
+      expect(duel.me.reach).toBeCloseTo(reachOf({ build: own }), 9);
       expect(duel.them.run).toBeCloseTo(speedOf({ build: build.mia! }), 9);
       expect(duel.them.spread).toBeCloseTo(.4 * (1 - .22 * axis(build.mia!.control)), 9);
     }
   });
   it('keeps the separate gear rule of a title set', () => {
-    const s = saves.get(8)!, locked = lockDeltaTactic(prepareDeltaMatch(s.delta, true, 'balanced'), 'balanced'), setup = preparedLiveSetup(locked, s.rpg);
+    const s = saves.get(8)!, locked = lockDeltaTactic(prepareDeltaMatch(s.delta, true, 'balanced'), 'balanced'), setup = preparedLiveSetup({ ...locked, draft: { ...locked.draft!, courtLawV1: 1 } }, s.rpg)!;
     const duel = courtDuel(s.delta, s.rpg, { rival: locked.draft!.rivalName, plan: 'balanced', title: true })!;
     expect(setup).toBeTruthy();
-    expect(duel.me.run).toBeCloseTo(speedOf({ build: setupBuilds(setup!, CONVERGENCE_SCALE).alex! }), 9);
+    const alex = setupBuilds(setup, CONVERGENCE_SCALE).alex!;
+    expect(duel.me.run).toBeCloseTo(speedOf({ build: { ...alex, agility: alex.agility - PLAN_EDGE[setup.styles.far][setup.styles.near] } }), 9);
   });
   it('improves with every rank and never the other way', () => {
     for (let v = 1; v < 40; v++) {

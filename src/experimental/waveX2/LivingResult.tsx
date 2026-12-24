@@ -1,3 +1,6 @@
+import { outcomeWord } from '../careerWorld/scouting';
+import { matchFormat } from '../livePractice/courtLaw';
+import { planWord } from '../careerWorld/planNames';
 import type { CareerGoals } from '../careerWorld/ambition';
 import type { HorizonGoal } from './careerHorizonPlan';
 import { RankGain, ResultAmbition, ResultWorld } from '../careerWorld/CareerWorld';
@@ -473,7 +476,7 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
   const title = rankedHeadline ?? arenaTitle ?? (firstCareerWin ? t('First career win', 'Первая победа в карьере')
     : importedLeg ? t('Title set won', 'Титульный сет выигран')
     : tone === 'milestone' ? (reward.arenaEvent ? t('Cup won', 'Кубок взят') : t('Title won', 'Титул взят'))
-    : reward.won ? t('Set won', 'Сет выигран') : t('Set lost', 'Сет проигран'));
+    : outcomeWord(reward.won, matchFormat(playedSetup), t));
   const Sign = tone === 'milestone' ? Trophy : reward.won ? Award : Shield;
   // Share the Career season crest only when this exact saved Live result
   // carries the earned club-title receipt for the venue actually played.
@@ -485,9 +488,9 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
     ? FRONTIERS[playedSetup.frontierIndex] : undefined;
   const titleArt = titleFrontier?.champion.name === reward.rival && playedSetup
     ? DUET_CLUB_EMBLEMS[playedSetup.frontierIndex] : undefined;
-  const playedStyle = playedSetup?.styles.near === 'attacking' ? t('Net pressure', 'У сетки')
+  const playedStyle = playedSetup?.styles.near === 'attacking' ? planWord('attacking', t, t('Net pressure', 'У сетки'))
     : playedSetup?.styles.near === 'defensive' ? t('Defend', 'Защита')
-    : playedSetup?.styles.near === 'balanced' ? t('Balanced', 'Баланс') : undefined;
+    : playedSetup?.styles.near === 'balanced' ? planWord('balanced', t, t('Balanced', 'Баланс')) : undefined;
   const playedSide = playedSetup?.courtSideV1 === 'left' ? t('Left', 'Слева')
     : playedSetup?.courtSideV1 === 'right' ? t('Right', 'Справа') : undefined;
   const playedPlan = [playedStyle, playedSide,

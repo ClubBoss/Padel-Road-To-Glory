@@ -30,3 +30,7 @@
 .cw-technique-court .is-me { fill: #5fe0c4; stroke: #06281f; stroke-width: 2; } .cw-technique-court .is-high { fill: none; stroke: #5fe0c4; stroke-width: 2; stroke-dasharray: 4 3; }
 .cw-technique-court .is-mate { fill: #2f8f86; } .cw-technique-court .is-rival { fill: #f0785c; }
 @media (prefers-reduced-motion: reduce) { .cw-technique-court .is-out { animation: none; } }
+
+.cw-habits { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 2px 0 0; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .14); }
+.cw-habits > div { display: grid; gap: 4px; align-content: space-between; min-width: 0; } .cw-habits dt { display: flex; align-items: center; gap: 5px; font-size: 12px; line-height: 1.2; } .cw-habits dt svg { flex: none; }
+.cw-habits dd { margin: 0; font-size: 18px; font-weight: 700; color: #ffb09b; } .cw-habits i { display: block; height: 5px; margin-top: 4px; border-radius: 3px; background: rgba(255, 255, 255, .12); overflow: hidden; } .cw-habits em { display: block; height: 100%; background: #f0785c; }
