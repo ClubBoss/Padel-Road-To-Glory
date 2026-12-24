@@ -1,3 +1,4 @@
+import { formatCashCents } from '../../core/economy/ledger';
 import { AXES } from '../v10c/development';
 import { ATHLETE_RANKS, PARTNER_RANK_NAMES, partnerFirstName } from './careerLegacy';
 import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
@@ -28,6 +29,8 @@ export type ReturnSnapshot = Readonly<{
   milestones?: readonly string[];
   /** RPG3 only: comparable, monotone earned ranks and constructed wings. Presentation memory only. */
   peakProgress?: { tiers: readonly number[]; wings: number };
+  /** Career World TEST only: the home bank and the finished home drills when the career was last seen. */
+  bank?: number; drills?: number;
 }>;
 
 const RANK_AXES = ['power', 'agility', 'control', 'endurance'] as const;
@@ -45,6 +48,7 @@ export function returnSnapshot(id: string, at: number, state: DeltaState, rpg: R
     ...(PARTNERS_CATALOG[state.athlete.selectedPartnerId]
       ? { partner: state.athlete.selectedPartnerId, partnerRank: getPartnerGrowth(state.athlete, state.athlete.selectedPartnerId).rank } : {}),
     milestones: careerMilestones(state, rpg, inc).map(m => m.id),
+    ...(inc?.world ? { bank: inc.bankCents, drills: Object.values(inc.world.drills).reduce((a, b) => a + b, 0) } : {}),
     ...(peak ? {peakProgress:{tiers:peak.axes.map(a=>a.tier),wings:inc?.legacyWings ?? 0}} : {}) };
 }
 
@@ -56,6 +60,7 @@ export function readReturnSnapshot(store: Pick<Storage, 'getItem'> | undefined, 
     return x && x.v === 1 && x.id === id && n(x.at) && n(x.sets) && n(x.wins) && n(x.cleared) && n(x.medals) && n(x.xp) &&
       n(x.level) && n(x.points) && n(x.fans) && n(x.owned) && n(x.home) && Array.isArray(x.axes) && x.axes.every(n) &&
       Array.isArray(x.ranks) && x.ranks.every(n) &&
+      (x.bank === undefined || n(x.bank)) && (x.drills === undefined || n(x.drills)) &&
       (x.partner === undefined || typeof x.partner === 'string') &&
       (x.peakProgress === undefined || (x.peakProgress && Array.isArray(x.peakProgress.tiers) && x.peakProgress.tiers.length === AXES.length &&
       x.peakProgress.tiers.every(v=>n(v)&&v<=10) && n(x.peakProgress.wings) && x.peakProgress.wings<=2)) &&
@@ -67,7 +72,7 @@ export function writeReturnSnapshot(store: Pick<Storage, 'setItem'> | undefined,
   try { store?.setItem(returnSnapshotKey(snap.id, slot), JSON.stringify(snap)); } catch { /* presentation only */ }
 }
 
-export type ReturnLine = Readonly<{ id: string; en: string; ru: string }>;
+export type ReturnLine = Readonly<{ id: string; en: string; ru: string; /** The figure alone, for a tile. */ value?: string }>;
 const AXIS_NAME = { power: ['Power', 'Сила'], agility: ['Agility', 'Ловкость'], control: ['Control', 'Контроль'], endurance: ['Endurance', 'Выносливость'] } as const;
 
 /** Truthful differences between an earlier snapshot and the saved career now, biggest milestones first. */
@@ -126,7 +131,7 @@ export function returnLines(prev: ReturnSnapshot, now: ReturnSnapshot, titles?: 
     if (a !== undefined && b !== undefined && b > a) lines.push({ id: `rank-${axis}`, en: `${AXIS_NAME[axis][0]} rank ${a} → ${b}`, ru: `${AXIS_NAME[axis][1]}: ранг ${a} → ${b}` });
   });
   if (now.owned > prev.owned) lines.push({ id: 'items', en: `+${now.owned - prev.owned} new item${now.owned - prev.owned === 1 ? '' : 's'} in the collection`, ru: `Новых вещей в коллекции: ${now.owned - prev.owned}` });
-  if (now.fans > prev.fans) lines.push({ id: 'fans', en: `+${now.fans - prev.fans} fans`, ru: `+${now.fans - prev.fans} фанатов` });
+  if (now.fans > prev.fans) lines.push({ id: 'fans', en: `+${now.fans - prev.fans} fans`, ru: `+${now.fans - prev.fans} фанатов`, value: `+${now.fans - prev.fans}` });
   if (now.home > prev.home) lines.push({ id: 'home', en: 'Moved to a new home', ru: 'Переезд в новый дом' });
   if (now.partner && now.partner === prev.partner && now.partnerRank !== undefined && prev.partnerRank !== undefined &&
       now.partnerRank > prev.partnerRank) {
@@ -142,7 +147,20 @@ export function awayLabel(ms: number): readonly [string, string] {
   return d >= 1 ? [`${d} day${d === 1 ? '' : 's'}`, `${d} дн.`] : h >= 1 ? [`${h} h ${min % 60} min`, `${h} ч ${min % 60} мин`] : [`${min} min`, `${min} мин`];
 }
 
-export type ReturnSummary = Readonly<{ awayMs: number; lines: ReturnLine[] }>;
+/** What happened by itself while nobody was looking: income added to the home bank and home drills that finished. */
+export function awayLines(seen: ReturnSnapshot, now: ReturnSnapshot): ReturnLine[] {
+  const cents = now.sets === seen.sets && seen.bank !== undefined && now.bank !== undefined ? now.bank - seen.bank : 0;
+  const drills = seen.drills !== undefined && now.drills !== undefined ? now.drills - seen.drills : 0;
+  return [...(cents >= 100 ? [{ id: 'income', en: `Earned while away: ${formatCashCents(cents)}`, ru: `Заработано без вас: ${formatCashCents(cents)}`, value: formatCashCents(cents) }] : []),
+    ...(drills > 0 ? [{ id: 'drills', en: `Home drills finished: ${drills}`, ru: `Завершено тренировок: ${drills}`, value: `${drills}` }] : [])];
+}
+
+/** `seen` waits for the career clock to catch up with the return; only then is the absence settled and countable. */
+export type ReturnSummary = Readonly<{ awayMs: number; lines: ReturnLine[]; seen?: ReturnSnapshot; at?: number }>;
+export function settleAway(summary: ReturnSummary, clockMs: number, now: ReturnSnapshot): ReturnSummary {
+  if (!summary.seen || summary.at === undefined || clockMs < summary.at - 5_000) return summary;
+  return { awayMs: summary.awayMs, lines: [...awayLines(summary.seen, now), ...summary.lines] };
+}
 /**
  * Start a new session after a long absence: report everything since the previous session began, then
  * remember the career as it stands now. Within RETURN_AWAY_MS nothing is reported or rewritten.
@@ -154,5 +172,5 @@ export function beginReturnSession(store: Pick<Storage, 'getItem' | 'setItem'> |
   const since = readReturnSnapshot(store, snap.id, 'session') ?? seen;
   writeReturnSnapshot(store, snap, 'session');
   writeReturnSnapshot(store, snap, 'seen');
-  return seen && since ? { awayMs: snap.at - seen.at, lines: returnLines(since, snap, titles) } : undefined;
+  return seen && since ? { awayMs: snap.at - seen.at, lines: returnLines(since, snap, titles), ...(seen.bank === undefined ? {} : { seen, at: snap.at }) } : undefined;
 }

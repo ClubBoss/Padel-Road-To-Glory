@@ -56,3 +56,22 @@ it('Club 4 choice is a fresh isolated profile, not an upgrade to the existing Un
  expect(await open(db,'unified').reset(x.row.rev)).toBe('rejected');expect(await make(controlDb).reset(y.row.rev)).toBe('rejected');
  expect((await test.open()).row).toEqual(x.row);expect((await control.open()).row).toEqual(y.row);
 });
+
+it('admits Career World in one fresh all-feature single-drill athlete, without crossing old Club 4 or Unified saves',async()=>{
+ const opts={...director,...modes.unified,club4ChangeoverV1:1} as const;
+ const ext=incExtension('phase2-200',2,'rpg3',true,true,true);
+ const world=(db:MemoryAuthority)=>new CandidateCareer(db,true,true,ext,true,false,{...opts,unifiedCareerWorldV1:1});
+ const club=(db:MemoryAuthority)=>new CandidateCareer(db,true,true,incExtension('phase2-200',2,'rpg3',true),true,false,opts);
+ const db=new MemoryAuthority(),control=new MemoryAuthority(),ordinary=new MemoryAuthority();
+ const a=await world(db).open(1796800400000),b=await club(control).open(1796800400000),c=await open(ordinary,'unified').open(1796800400000);
+ expect(a.save).toMatchObject({unifiedPremiumTestV1:1,unifiedCareerWorldV1:1,club4ChangeoverV1:1,worldDrawV1:1,
+   manualServiceCareerV1:6,rarityOverlapV1:1,racketRolesV1:1,inc:{world:{singleDrillOnly:true},career:{v:1}}});
+ expect(a.save.delta).toEqual(b.save.delta);
+ await expect(club(db).open()).rejects.toThrow();await expect(world(control).open()).rejects.toThrow();
+ await expect(world(ordinary).open()).rejects.toThrow();await expect(open(db,'unified').open()).rejects.toThrow();
+ expect(await world(control).reset(b.row.rev)).toBe('rejected');expect(await club(db).reset(a.row.rev)).toBe('rejected');
+ expect((await db.read(CANDIDATE_SLOT))?.payload).toBe(a.row.payload);expect((await control.read(CANDIDATE_SLOT))?.payload).toBe(b.row.payload);
+ expect((await ordinary.read(CANDIDATE_SLOT))?.payload).toBe(c.row.payload);
+ expect(()=>new CandidateCareer(db,true,true,ext,true,false,opts)).toThrow(/World/);
+ expect(()=>new CandidateCareer(db,true,true,incExtension('phase2-200',2,'rpg3',true,true),true,false,{...opts,unifiedCareerWorldV1:1})).toThrow(/World/);
+});

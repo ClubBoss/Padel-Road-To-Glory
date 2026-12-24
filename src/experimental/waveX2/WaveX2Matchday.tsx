@@ -100,6 +100,7 @@ export { livingArenaAvailable } from './waveX2Model';
 
 export function WaveX2Matchday({
   clubRevisitPicker,
+  rivalMemory,
   clubRevisitSelection,
   combinedSportingWarmup = false,
   manualServiceCareerV1,
@@ -161,6 +162,7 @@ export function WaveX2Matchday({
   onCancelTour,
 }: {
   clubRevisitPicker?: ReactNode;
+  /** Career World TEST: what the shown pair means to the career. */ rivalMemory?: (rival: string) => ReactNode;
   clubRevisitSelection?: {club:number;rival:string;fixedReview?:LiveMatchRecord;plan:MatchPlan;side?:'left'|'right';
     onPlan:(plan:MatchPlan)=>void;onSide:(side:'left'|'right'|undefined)=>void;onBack:()=>void;onPlay:()=>void;
     onReviewGear?:(keyboard:boolean)=>void;onReviewTechniques?:(keyboard:boolean)=>void};
@@ -1077,6 +1079,7 @@ export function WaveX2Matchday({
         disabled={blocked} onClick={selectedVeteran.onBack}>{t('Back to Arena','Назад на Арену')}</button>
       <div className="club-matchday-venue" data-testid="wx-venue-program">{matchupProgram}</div>
       <section className="x2-card is-flat matchday-game-plan" style={{padding:0,border:0}}>
+        {rivalMemory?.(selectedVeteran.rival)}
         <span className="x2-eyebrow">{t('Game plan','План на игру')}</span>
         <LivingPlans plan={selectedVeteran.plan} labels={PLAN_LABELS[lang]}
           onSelect={selectedVeteran.onPlan} locked={blocked} t={t}/>
@@ -1153,6 +1156,7 @@ export function WaveX2Matchday({
 
       <section className="x2-card is-flat matchday-game-plan" style={{ padding: 0, border: 0 }}>
         {!premiumOrdinary && longerPrepCues}
+        {!invalid && !draft && rivalName && rivalMemory?.(rivalName)}
         <span className={premiumOrdinary ? "x2-eyebrow pv-match-plan-label" : "x2-eyebrow"}>{frozenLivePreparation ? t('Saved for this set', 'План закреплён на этот сет') : t('Game plan', 'План на игру')}</span>
         {frozenLivePreparation ? <div className="matchday-frozen-card" data-testid="wx-frozen-live-preparation">
           <strong>{PLAN_LABELS[lang][displayPlan]}</strong>

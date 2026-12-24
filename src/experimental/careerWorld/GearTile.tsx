@@ -1,0 +1,21 @@
+import { ArrowDown, ArrowUp, Crosshair, Dumbbell, Equal, Footprints } from 'lucide-react';
+import type { archiveModel } from '../bplus/archive';
+import { AXES } from '../v10c/development';
+import { CollectionItemArt } from '../waveX2/CollectionItemIdentity';
+import { gearDeltaText, gearVerdictShort, type GearComparison } from '../waveX2/gearCompare';
+import type { T } from '../waveX2/waveX2Model';
+
+const AXIS_ICON = { power: Dumbbell, agility: Footprints, control: Crosshair } as const;
+
+/** One owned item: its picture and which attributes go up or down against the worn one. Exact numbers open on tap. */
+export function GearTile({ id, grade, name, level, comparison, open, onToggle, t, ru }: {
+  id: Parameters<typeof archiveModel>[0]; grade: string; name: string; level?: string; comparison: GearComparison; open: boolean; onToggle: () => void; t: T; ru: boolean;
+}) {
+  return <button type="button" className="cw-gear-tile" data-testid={`wx-compare-${id}`} data-grade={grade} data-verdict={comparison.verdict} aria-expanded={open} onClick={onToggle}
+    aria-label={`${t('Compare', 'Сравнить')}: ${name}. ${gearVerdictShort(comparison, t)}, ${gearDeltaText(comparison, ru)}`}>
+    <span aria-hidden="true"><CollectionItemArt id={id} compact /></span>
+    <strong>{name}</strong>{level && <b>{level}</b>}
+    <span className="cw-moves" aria-hidden="true">{AXES.map(axis => { const Icon = AXIS_ICON[axis], d = comparison.deltas[axis], Arrow = d > 0 ? ArrowUp : d < 0 ? ArrowDown : Equal;
+      return <span key={axis} data-dir={d > 0 ? 'up' : d < 0 ? 'down' : 'same'}><Icon size={14} /><Arrow size={18} strokeWidth={2.6} /></span>; })}</span>
+  </button>;
+}

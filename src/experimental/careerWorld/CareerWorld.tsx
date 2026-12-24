@@ -1,0 +1,287 @@
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { BookOpen, CalendarDays, Check, ChevronDown, Coins, Crosshair, Dumbbell, Footprints, GraduationCap, HeartHandshake, Lock, Medal, Play, Plus, RotateCcw, Shield, Square, Star, Swords, Trophy, Users, X, Zap, type LucideIcon } from 'lucide-react';
+import type { MatchPlan } from '../../core/match/rallyTrace';
+import type { PrimaryAxisId } from '../../core/types';
+import { careerView, deedById } from '../careerReputation/model';
+import { DUET_CLUB_EMBLEMS, DUET_CUP_MEDALS } from '../duetVisualExcellence/careerArt';
+import { configOf, incCurve, type IncOp, type IncState } from '../incrementalV02/state';
+import { clubMentor } from '../livingWorld7/boardModel';
+import { openClubRivals } from '../livingWorld7/LivingWorld';
+import { recordedSets } from '../livingWorld7/worldModel';
+import { useLongTerm } from '../longTerm/context';
+import { PLAYER } from '../longTerm/worldAscent';
+import { AXES, effortProgress } from '../v10c/development';
+import { tourCupArt, visualWorldClubStage, visualWorldClubTrophy } from '../visualWorld/visualWorldAssets';
+import { FRONTIERS } from '../w181/idleBattlerEngine';
+import type { DeltaArenaEvent, DeltaState } from '../w19/deltaEngine';
+import type { HorizonRoutes } from '../waveX2/CareerHorizonCard';
+import type { HorizonGoal } from '../waveX2/careerHorizonPlan';
+import { homeEvolution } from '../waveX2/HomeEvolution';
+import { mobileRoomThumbnail } from '../waveX2/mobileRoomThumbnail';
+import { venueName } from '../waveX2/waveX2Model';
+import { X3PairArt } from '../waveX3/X3PairArt';
+import { lessonById, LESSONS, nextLessons, type LessonLock, type Pair } from './lessons';
+import { bestPlan, formValue, lessonsDone, pathGames, trainingTransfer, type DrillChoice } from './model';
+import { queueSlots } from './queue';
+import { AXIS_NAME, chronicle, drillGain, factText, PLAN_NAME, rankOf, rivalGap, rivalStory, ruCount, setDate, setLabel, spendPlan, titleName, tourPlan, type Entry } from './view';
+import './careerWorld.css';
+
+type T = (en: string, ru: string) => string;
+type Act = (op: IncOp) => unknown;
+const dollars = (cents: number) => `$${Math.ceil(cents / 100).toLocaleString('en-US')}`;
+const clock = (ms: number) => `${Math.floor(Math.ceil(ms / 1000) / 60)}:${String(Math.ceil(ms / 1000) % 60).padStart(2, '0')}`;
+const AXIS_ICON: Readonly<Record<PrimaryAxisId, LucideIcon>> = { power: Dumbbell, agility: Footprints, control: Crosshair };
+const PLAN_ICON: Readonly<Record<MatchPlan, LucideIcon>> = { balanced: Crosshair, net_pressure: Zap, patient_defense: Shield };
+const part = (n: number): CSSProperties => ({ '--part': `${Math.round(Math.max(0, Math.min(1, n)) * 100)}%` }) as CSSProperties;
+
+/** A new career first learns to play; planning cards join Home after these sets. */
+const FIRST_SETS = 3;
+/** Runs one saved command at a time and says so when it was refused. */
+function useCommand(act: Act | undefined, t: T) {
+  const [failed, setFailed] = useState(false);
+  return { run: (op: IncOp) => { setFailed(false); void Promise.resolve(act?.(op)).then(ok => { if (ok === false) setFailed(true); }, () => setFailed(true)); },
+    note: failed && <p role="status" className="x2-small">{t('Not saved. Try again.', 'Не сохранено. Попробуйте ещё раз.')}</p> };
+}
+function Fold({ id, icon, title, aside, open, children }: { id: string; icon: ReactNode; title: string; aside?: ReactNode; open?: boolean; children: ReactNode }) {
+  return <details className="x2-card cw-fold" data-testid={id} open={open}>
+    <summary>{icon}<strong>{title}</strong>{aside && <span className="cw-aside">{aside}</span>}<ChevronDown size={16} aria-hidden="true" /></summary>
+    <div className="cw-body">{children}</div>
+  </details>;
+}
+function Pips({ have, need, label }: { have: number; need: number; label: string }) {
+  return <span className="cw-pips" role="img" aria-label={`${label}: ${have}/${need}`}>{Array.from({ length: need }, (_, i) => <i key={i} data-on={i < have || undefined} />)}</span>;
+}
+/** The object a title was won for: the club's own trophy, the Arena medal or a cup in its metal. */
+export function TitleArt({ id }: { id: string }) {
+  const [kind, which = ''] = id.split('-'), src = kind === 'club' ? visualWorldClubTrophy(Number(which)) : kind === 'medal' ? DUET_CUP_MEDALS[which as DeltaArenaEvent] : tourCupArt(which);
+  return src ? <img src={src} alt="" loading="lazy" decoding="async" /> : <Trophy strokeWidth={1.4} aria-hidden="true" />;
+}
+
+const LESSON_ICON: Readonly<Record<string, LucideIcon>> = { 'tide-1': Shield, 'tide-2': Swords, 'tide-3': RotateCcw, 'tide-4': Check, 'tide-5': Shield, 'tide-6': Trophy, 'slipstream-1': Users, 'slipstream-2': Users, 'slipstream-3': Footprints, 'slipstream-4': Footprints, 'slipstream-5': Users, 'slipstream-6': Swords,
+  'kiln-1': Zap, 'kiln-2': Star, 'kiln-3': Dumbbell, 'kiln-4': Crosshair, 'kiln-5': Zap, 'kiln-6': Trophy, 'bedrock-1': Swords, 'bedrock-2': Crosshair, 'bedrock-3': Trophy, 'bedrock-4': Swords, 'bedrock-5': Trophy, 'bedrock-6': Star };
+const LOCK: Readonly<Record<LessonLock, Pair>> = {
+  done: ['Done', 'Пройден'], previous: ['After the previous lesson', 'После прошлого урока'],
+  club: ['Opens with the club', 'Откроется вместе с клубом'], crown: ['Opens after the Crown', 'Откроется после Короны'],
+  renown: ['Opens at reputation rank 3', 'Откроется на 3-м ранге репутации'], career: ['Meet more pairs and partners', 'Познакомьтесь с другими парами и партнёрами'],
+};
+/** Four mentors in their own clubs. Tapping one shows the single thing they ask for next. */
+export function MentorBoard({ state, inc, act, disabled, t, ru }: { state: DeltaState; inc: IncState | undefined; act?: Act; disabled: boolean; t: T; ru: boolean }) {
+  const { run, note } = useCommand(act, t), world = inc?.world;
+  const active = world?.active && lessonById(world.active.id), next = world ? nextLessons(state, world, rankOf(inc)) : [];
+  const [picked, pick] = useState<number>();
+  if (!world) return null;
+  const shown = picked ?? active?.mentor ?? next.find(n => !n.lock)?.lesson.mentor ?? 0;
+  const l = (p: Pair) => p[ru ? 1 : 0], busy = disabled || !act || Boolean(state.draft), row = next.find(n => n.lesson.mentor === shown), mine = Boolean(row && active?.id === row.lesson.id);
+  const Icon = row ? LESSON_ICON[row.lesson.id]! : Check;
+  return <Fold id="cw-mentors" open icon={<GraduationCap size={20} aria-hidden="true" />} title={t('Mentors', 'Наставники')} aside={`${world.lessons.length}/${LESSONS.length}`}>
+    <div className="cw-mentors">{[0, 1, 2, 3].map(m => { const mentor = clubMentor(m, ru)!, closed = m > state.cleared, done = lessonsDone(world, m); return <button key={m} type="button" data-testid={`cw-mentor-${m}`} data-active={active?.mentor === m || undefined} aria-pressed={shown === m} disabled={closed}
+      style={{ backgroundImage: `linear-gradient(180deg, rgba(8, 18, 30, .1), rgba(8, 18, 30, .88)), url("${visualWorldClubStage(m)}")` }} onClick={() => pick(m)}>
+      {closed ? <Lock size={26} aria-label={l(LOCK.club)} /> : <img className="cw-face" src={mentor.face.src} alt="" width={72} height={72} decoding="async" />}
+      <strong>{mentor.face.name}</strong><Pips have={done} need={6} label={t('Lessons', 'Уроки')} /></button>; })}</div>
+    <div className="cw-lesson" data-testid="cw-lesson" data-active={mine || undefined}>
+      <Icon size={30} strokeWidth={1.6} aria-hidden="true" />
+      <div><strong>{row ? l(row.lesson.title) : t('All six lessons done', 'Все шесть уроков пройдены')}</strong>{row && <p>{l(row.lesson.task)}</p>}
+        {mine && row!.lesson.need > 1 && <Pips have={world.active!.marks.length} need={row!.lesson.need} label={t('Lesson progress', 'Ход урока')} />}
+        {row?.lock && <small><Lock size={13} aria-hidden="true" /> {l(LOCK[row.lock])}</small>}</div>
+      {row && !row.lock && <button type="button" className={`x2-btn is-small${mine ? ' is-quiet' : ' is-gold'}`} disabled={busy} data-testid={`cw-lesson-${row.lesson.id}`} aria-label={mine ? t('Leave lesson', 'Отложить урок') : `${t('Take lesson', 'Взять урок')}: ${l(row.lesson.title)}`}
+        onClick={() => run({ op: 'world-lesson', id: mine ? null : row.lesson.id })}>{mine ? <X size={18} aria-hidden="true" /> : t('Take', 'Взять')}</button>}
+    </div>
+    {note}
+  </Fold>;
+}
+
+const EVENT: Readonly<Record<string, Pair>> = { league: ['League', 'Лига'], open: ['Open', 'Открытый'], regional: ['Region', 'Регион'], national: ['Nation', 'Страна'], world: ['World', 'Мир'],
+  'Indoor Major': ['Indoor Major', 'Мэйджор в зале'], 'Outdoor Major': ['Outdoor Major', 'Мэйджор под небом'], 'Glass Court Major': ['Glass Major', 'Стеклянный мэйджор'], 'Finals Major': ['Finals Major', 'Финальный мэйджор'] };
+/** The top of Career: the road of four clubs and the one goal that matters now, with the pair or the object it is about. */
+export function CareerGoal({ state, next, onNext, t, ru }: { state: DeltaState; next?: HorizonGoal; onNext?: (keyboard: boolean) => void; t: T; ru: boolean }) {
+  const l = (p: Pair) => p[ru ? 1 : 0], from = next?.from ?? 0, rival = next && (next.veteran?.rival ?? (next.choice && 'name' in next.choice ? next.choice.name : undefined));
+  const event = next?.choice && 'event' in next.choice ? String(next.choice.event) : undefined;
+  const club = Math.min(state.cleared, FRONTIERS.length - 1);
+  return <section className="x2-card cw-goal" data-testid="wx-career-now" style={{ '--stage': `url("${visualWorldClubStage(club)}")` } as CSSProperties} aria-label={t('Career goal', 'Цель карьеры')}>
+    <ol className="cw-road" aria-label={t(`Club titles: ${state.cleared}/${FRONTIERS.length}`, `Титулы клубов: ${state.cleared}/${FRONTIERS.length}`)}>{FRONTIERS.map((f, i) => <li key={f.id} data-state={i < state.cleared ? 'won' : i === state.cleared ? 'now' : undefined}>
+      <button type="button" disabled={i > state.cleared} title={venueName(f.name, ru)} aria-label={`${venueName(f.name, ru)}${i < state.cleared ? t(', title won', ', титул взят') : ''}`} onClick={e => openClubRivals(i, e.detail === 0)}>
+        {i > state.cleared ? <Lock size={18} aria-hidden="true" /> : <img src={DUET_CLUB_EMBLEMS[i]} alt="" width={44} height={44} decoding="async" />}{i < state.cleared && <Check size={13} strokeWidth={3} aria-hidden="true" />}</button></li>)}</ol>
+    {next && <div className="cw-goal-now">
+      {rival ? <X3PairArt name={rival} eager /> : <span className="cw-goal-art"><TitleArt id={event ? `medal-${event}` : state.cleared < FRONTIERS.length ? `club-${club}` : 'cup-world'} /></span>}
+      <div><strong>{l(next.title)}</strong>{next.brings && <small>{l(next.brings).split(' · ')[0]}</small>}
+        <span className="cw-bar" style={part((next.have - from) / Math.max(1, next.need - from))} aria-hidden="true"><i /></span></div>
+    </div>}
+    {next && <button type="button" className="x2-cta is-block lc-play" data-testid="cw-goal-go" disabled={!onNext || Boolean(state.draft)} onClick={e => onNext?.(e.detail === 0)}><Play size={18} aria-hidden="true" />{t('Go', 'Вперёд')}</button>}
+  </section>;
+}
+
+/** Everything a career rarely needs, folded once. It opens itself when a control elsewhere points inside it. */
+export function MoreFold({ id, title, icon, open, children }: { id: string; open?: boolean; title: string; icon: ReactNode; children: ReactNode }) {
+  const box = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const reveal = () => { if (box.current?.querySelector('[data-testid="lw-world-book"], [data-testid="cm-career-disclosure-rivals"]')) box.current.open = true; };
+    window.addEventListener('lw-focus-pair', reveal, true);
+    return () => window.removeEventListener('lw-focus-pair', reveal, true);
+  }, []);
+  return <details ref={box} className="x2-card cw-fold cw-more" data-testid={id} open={open}>
+    <summary>{icon}<strong>{title}</strong><ChevronDown size={16} aria-hidden="true" /></summary>
+    <div className="cw-body">{children}</div>
+  </details>;
+}
+
+/** The season as a track, the ranking as a ladder around the player, and the points each title is worth. */
+export function TourBoard({ state, t, ru, onCompete }: { state: DeltaState; t: T; ru: boolean; onCompete?: (keyboard: boolean) => void }) {
+  const long = useLongTerm(), l = (p: Pair) => p[ru ? 1 : 0];
+  if (state.cleared < FRONTIERS.length || !long?.actualCompetitionWorld) return null;
+  const view = long.actualRank, plan = tourPlan(view), at = 20 - plan.seasonLeft, own = view?.ranking.findIndex(r => r.id === PLAYER) ?? -1;
+  const rows = own < 0 ? [] : view!.ranking.slice(Math.max(0, own - 1), own + 2);
+  return <Fold id="cw-tour" open icon={<CalendarDays size={20} aria-hidden="true" />} title={t(`Season ${view?.season ?? 1}`, `Сезон ${view?.season ?? 1}`)} aside={view ? `#${view.rank}` : undefined}>
+    <div><ol className="cw-track" aria-label={t(`${plan.seasonLeft} events left in the season`, `До конца сезона: ${ruCount(plan.seasonLeft, 'турнир', 'турнира', 'турниров')}`)}>{Array.from({ length: 20 }, (_, i) => <li key={i} data-state={i < at ? 'done' : i === at ? 'now' : undefined} data-major={i % 5 === 4 || undefined}>{i % 5 === 4 && <Trophy size={15} aria-hidden="true" />}</li>)}</ol>
+      <p className="cw-caption"><Trophy size={14} aria-hidden="true" />{l(EVENT[plan.major.name]!)} · {plan.major.events === 1 ? t('next event', 'следующий турнир') : t(`in ${plan.major.events} events`, `через ${ruCount(plan.major.events, 'турнир', 'турнира', 'турниров')}`)}</p></div>
+    {rows.length > 0 && <ol className="cw-ladder" data-testid="cw-tour-ladder">{rows.map(r => { const me = r.id === PLAYER; return <li key={r.id} data-you={me || undefined}><b className="x2-num">{view!.ranking.indexOf(r) + 1}</b>
+      {me ? <span className="cw-you"><Star size={18} aria-hidden="true" /></span> : <X3PairArt name={r.name} />}<strong>{me ? t('You', 'Вы') : r.name}</strong><span className="x2-num">{r.points}</span></li>; })}</ol>}
+    <ul className="cw-prizes" aria-label={t('Ranking points for a title', 'Очки рейтинга за титул')}>{plan.worth.map(w => <li key={w.id}>{tourCupArt(w.id) ? <img src={tourCupArt(w.id)} alt="" width={40} height={40} loading="lazy" decoding="async" /> : <Medal size={28} strokeWidth={1.5} aria-hidden="true" />}<b className="x2-num">+{w.points}</b><small>{l(EVENT[w.id]!)}</small></li>)}</ul>
+    {onCompete && <button type="button" className="x2-btn cw-wide" data-testid="cw-tour-go" onClick={e => onCompete(e.detail === 0)}><Swords size={17} aria-hidden="true" />{t('Compete', 'К турнирам')}</button>}
+    <small className="cw-quiet">{t('Other pairs’ results are simulated', 'Результаты других пар моделируются')}</small>
+  </Fold>;
+}
+
+function EntryArt({ row, ru }: { row: Entry; ru: boolean }) {
+  if (row.kind === 'title') return <TitleArt id={row.id.slice(6)} />;
+  if (row.kind === 'rival') return <X3PairArt name={row.id.slice(6)} />;
+  const lesson = row.kind === 'lesson' ? lessonById(row.id.slice(7)) : undefined, face = lesson && clubMentor(lesson.mentor, ru)?.face.src;
+  return face ? <img className="cw-face" src={face} alt="" loading="lazy" decoding="async" /> : <Star strokeWidth={1.4} aria-hidden="true" />;
+}
+/** The career as a shelf of moments, newest first. The first place is kept for the next one. */
+export function Chronicle({ inc, t, ru }: { inc: IncState | undefined; t: T; ru: boolean }) {
+  const world = inc?.world;
+  if (!inc || !world) return null;
+  const l = (p: readonly [string, string]) => p[ru ? 1 : 0];
+  const deeds = (inc.career?.log ?? []).map(([id, seq]) => { const deed = deedById(id)!; return [deed.title, seq, deed.family === 'clubs' || /^(medal|cup)-/.test(id)] as const; });
+  const rows = chronicle(world, deeds);
+  return <Fold id="cw-chronicle" open icon={<BookOpen size={20} aria-hidden="true" />} title={t('Career story', 'Летопись')} aside={rows.length || undefined}>
+    <ol className="cw-shelf" tabIndex={0} aria-label={t('Career moments, newest first', 'Моменты карьеры, сначала новые')}>
+      {rows.map(row => <li key={row.id} data-kind={row.kind}><span className="cw-art"><EntryArt row={row} ru={ru} /></span>{row.score && <b className="x2-num">{row.score}</b>}<strong>{l(row.title)}</strong><small>{setDate(world, row.seq, ru)}</small></li>)}
+    </ol>
+  </Fold>;
+}
+
+/** Matchday, right above the plan: the balance with this pair, the current run and the plan that works. */
+export function RivalMemoryCard({ state, inc, rival, t, ru }: { state: DeltaState; inc: IncState | undefined; rival: string | undefined; t: T; ru: boolean }) {
+  const world = inc?.world, memory = world && rival && Object.hasOwn(world.rivals, rival) ? world.rivals[rival] : undefined;
+  const sets = recordedSets(state, rival), story = rival ? rivalStory(rival, memory, sets?.played ?? 0) : undefined, plan = bestPlan(memory);
+  const active = world?.active && lessonById(world.active.id), l = (p: Pair) => p[ru ? 1 : 0];
+  if (!world || (!story && !active)) return null;
+  const Lesson = active && LESSON_ICON[active.id]!, Plan = plan && PLAN_ICON[plan.plan];
+  return <div className="cw-match">
+    {story && memory && sets && <aside className="cw-rival" data-testid="cw-rival-memory" data-tone={story.tone} aria-label={t('Rivalry', 'Соперничество')}>
+      <span className="cw-score x2-num" role="img" aria-label={t(`${sets.won} won, ${sets.lost} lost`, `Побед ${sets.won}, поражений ${sets.lost}`)}><b>{sets.won}</b><i /><b>{sets.lost}</b></span>
+      <div><span className="cw-run" data-won={memory.run > 0 || undefined} role="img" aria-label={memory.run > 0 ? t(`${memory.run} wins in a row`, `Побед подряд: ${memory.run}`) : t(`${-memory.run} losses in a row`, `Поражений подряд: ${-memory.run}`)}>{Array.from({ length: Math.min(8, Math.abs(memory.run)) }, (_, i) => <i key={i} />)}</span>
+        <strong>{l(story.line)}</strong></div>
+      {plan && Plan && <span className="cw-plan" data-testid="cw-rival-plan" title={t('Your best plan here', 'Ваш лучший план здесь')}><Plan size={18} aria-hidden="true" /><b className="x2-num">{plan.won}–{plan.lost}</b><small>{l(PLAN_NAME[plan.plan])}</small></span>}
+    </aside>}
+    {active && Lesson && <p data-testid="cw-match-lesson"><Lesson size={18} aria-hidden="true" /><span>{l(active.task)}</span>{active.need > 1 && <Pips have={world.active!.marks.length} need={active.need} label={t('Lesson progress', 'Ход урока')} />}</p>}
+  </div>;
+}
+
+/** The set drawn from its own points: the line climbs with ours and falls with theirs, each game takes its winner's colour. */
+function SetFlow({ path, ru }: { path: string; ru: boolean }) {
+  const games = pathGames(path), all = games.join(''), W = 320, H = 92;
+  let lead = 0; const leads = [0, ...[...all].map(p => (lead += p === 'a' ? 1 : -1))];
+  const top = Math.max(...leads, 1), low = Math.min(...leads, -1), x = (i: number) => i / all.length * W, y = (v: number) => 8 + (top - v) / (top - low) * (H - 16);
+  let at = 0, ours = 0, theirs = 0;
+  const cells = games.map(g => { const from = at, won = g.at(-1) === 'a'; at += g.length; if (won) ours++; else theirs++; return { from, to: at, won, score: `${ours}:${theirs}` }; });
+  const line = leads.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' '), end = leads.at(-1)!;
+  return <figure className="cw-flow" data-testid="cw-result-flow" aria-label={`${ru ? 'Ход сета по геймам' : 'The set game by game'}: ${cells.map(c => c.score).join(', ')}`}>
+    <svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+      {cells.map(c => <rect key={c.from} x={x(c.from) + 1} width={x(c.to) - x(c.from) - 2} y="0" height={H} rx="4" data-won={c.won || undefined} />)}
+      <line x1="0" x2={W} y1={y(0)} y2={y(0)} />
+      <polyline points={line} pathLength="1" />
+      <circle cx={Math.min(W - 6, x(all.length))} cy={y(end)} r="5" />
+    </svg>
+    <ol aria-hidden="true" style={{ gridTemplateColumns: cells.map(c => `minmax(0, ${c.to - c.from}fr)`).join(' ') }}>{cells.map(c => <li key={c.from} className="x2-num" data-won={c.won || undefined}>{c.score}</li>)}</ol>
+  </figure>;
+}
+/** Result: the lesson this set moved, the rivalry it turned and what training changed on court. Nothing when nothing did. */
+export function ResultWorld({ state, inc, ru }: { state: DeltaState; inc: IncState | undefined; ru: boolean }) {
+  const world = inc?.world;
+  if (!world || world.seq !== state.matchSeq) return null;
+  const l = (p: Pair) => p[ru ? 1 : 0], seq = state.matchSeq;
+  const done = world.lessons.find(row => row[1] === seq), lesson = done && lessonById(done[0]), mentor = lesson && clubMentor(lesson.mentor, ru);
+  const active = world.active && lessonById(world.active.id), counted = active && active.need > 1 && world.active!.marks.length > 0, coach = active && clubMentor(active.mentor, ru);
+  const turned = Object.entries(world.rivals).find(([, m]) => m.broke?.[0] === seq);
+  const move = trainingTransfer(world), shown = move && world.form.at(-1)?.[0] === seq && move.setsAfter <= 3 ? move : undefined, Axis = shown && AXIS_ICON[shown.axis];
+  const path = world.path?.[0] === seq ? world.path[1] : undefined;
+  if (!path && !lesson && !counted && !turned && !shown) return null;
+  const top = shown ? Math.max(shown.before, shown.after) * 1.15 : 1;
+  return <div className="cw-result" data-testid="cw-result">
+    {path && <SetFlow path={path} ru={ru} />}
+    {lesson && <div className="cw-earned" data-testid="cw-result-lesson" style={{ backgroundImage: `linear-gradient(90deg, rgba(10, 20, 32, .35), rgba(10, 20, 32, .9) 45%), url("${visualWorldClubStage(lesson.mentor)}")` }}><img className="cw-face" src={mentor?.face.src} alt="" width={72} height={72} />
+      <div><strong>{l(lesson.title)}</strong><Pips have={lesson.step} need={6} label={ru ? `Урок пройден, ${mentor?.face.name}` : `Lesson done, ${mentor?.face.name}`} /><p>{l(lesson.done)}</p></div></div>}
+    {counted && <p data-testid="cw-result-progress">{coach?.face.src && <img className="cw-face" src={coach.face.src} alt="" width={32} height={32} />}<strong>{l(active.title)}</strong><Pips have={world.active!.marks.length} need={active.need} label={ru ? 'Ход урока' : 'Lesson progress'} /></p>}
+    {turned && <p data-testid="cw-result-turned"><Swords size={20} aria-hidden="true" /><strong>{ru ? 'Серия прервана' : 'Run broken'}</strong><span className="cw-run">{Array.from({ length: Math.min(8, turned[1].broke![1]) }, (_, i) => <i key={i} />)}</span><Check size={18} aria-hidden="true" /></p>}
+    {shown && Axis && <div className="cw-transfer" data-testid="cw-result-transfer"><p><Axis size={20} aria-hidden="true" /><strong>{l(AXIS_NAME[shown.axis])} {shown.from} → {shown.to}</strong></p>
+      {([['before', shown.before, shown.setsBefore], ['after', shown.after, shown.setsAfter]] as const).map(([k, value, n]) => <div key={k} data-k={k} style={part(value / top)}><i /><span>{l(factText(shown.axis, value))}</span><small>{ru ? ruCount(n, 'сет', 'сета', 'сетов') : `${n} sets`}</small></div>)}</div>}
+  </div>;
+}
+
+/** Home: three attributes to train, the running drill and the places in the queue the home has earned. */
+export function DrillQueueCard({ state, inc, act, disabled, rival, t, ru }: { state: DeltaState; inc: IncState | undefined; act?: Act; disabled: boolean; rival?: string; t: T; ru: boolean }) {
+  const { run, note } = useCommand(act, t);
+  const [long, setLong] = useState<0 | 1>(0);
+  const world = inc?.world;
+  if (!inc || !world || !state.development || state.matchSeq < FIRST_SETS) return null;
+  const l = (p: Pair) => p[ru ? 1 : 0], home = state.development.home, slots = queueSlots(inc.tier), curve = incCurve(configOf(inc), inc);
+  const blocked = disabled || !act || Boolean(state.draft || state.training || state.development.coach);
+  const length = (big: 0 | 1) => big ? t('5 min', '5 мин') : t('1 min', '1 мин'), label = ([axis, big]: DrillChoice) => `${l(AXIS_NAME[axis])}, ${length(big)}`;
+  const full = Boolean(home) && world.queue.length >= slots, gap = rivalGap(state, rival), last = world.lastDrill, recent = world.form.slice(-5);
+  const Now = home && AXIS_ICON[home.axis], Last = last && AXIS_ICON[last[0]];
+  return <section className="x2-card cw-drills" data-testid="cw-drills" aria-label={t('Training', 'Тренировка')}>
+    <div className="cw-head"><strong>{t('Training', 'Тренировка')}</strong>
+      <div className="cw-length" role="group" aria-label={t('Drill length', 'Длительность')}>{([0, 1] as const).map(v => <button key={v} type="button" aria-pressed={long === v} onClick={() => setLong(v)}>{length(v)}</button>)}</div></div>
+    <div className="cw-axes">{AXES.map(axis => { const Icon = AXIS_ICON[axis], value = state.athlete.axes[axis], p = effortProgress(state, axis, curve), fact = recent.length > 1 ? formValue(recent, axis) : undefined, gain = drillGain(state, inc, axis) * (long ? 5 : 1);
+      return <button key={axis} type="button" data-testid={`cw-drill-${axis}`} disabled={blocked || full || (value >= 30 && !home)} data-now={home?.axis === axis || undefined} onClick={() => run({ op: 'world-queue', queue: [...world.queue, [axis, long]] })}
+        aria-label={`${home ? t('Add to queue', 'В очередь') : t('Start', 'Начать')}: ${label([axis, long])}. ${l(AXIS_NAME[axis])} ${value}. ${t(`+${gain} effort`, `+${gain} усилия`)}${fact === undefined ? '' : `. ${l(factText(axis, fact))}`}`}>
+        <span className="cw-ring" style={part(p.goal ? p.effort / p.goal : 1)}><Icon size={18} aria-hidden="true" /><b className="x2-num">{value}</b></span><strong>{l(AXIS_NAME[axis])}</strong><small className="x2-num">+{gain}</small>
+        {gap?.axis === axis && <em title={rival}><Swords size={12} aria-hidden="true" />{gap.theirs}</em>}</button>; })}</div>
+    <div className="cw-slots">
+      {home && Now ? <button type="button" className="cw-slot" data-now="" data-testid="cw-drill-stop" disabled={blocked} style={part(1 - home.remainingMs / home.durationMs)} aria-label={t('Stop training and clear the queue', 'Остановить тренировку и очистить очередь')} onClick={() => run({ op: 'world-stop' })}><Now size={20} aria-hidden="true" /><small className="x2-num">{home.paused ? t('Pause', 'Пауза') : clock(home.remainingMs)}</small><Square size={11} aria-hidden="true" /></button>
+        : last && Last && state.athlete.axes[last[0]] < 30 && <button type="button" className="x2-btn is-gold cw-wide" data-testid="cw-drill-repeat" disabled={blocked} aria-label={`${t('Repeat', 'Повторить')}: ${label(last)}`} onClick={() => run({ op: 'world-queue', queue: [last] })}><RotateCcw size={16} aria-hidden="true" />{t('Repeat', 'Повторить')}<Last size={17} aria-hidden="true" />{length(last[1])}</button>}
+      {home && [0, 1, 2].map(i => { const q = world.queue[i], Icon = q && AXIS_ICON[q[0]]; return q && Icon ? <button key={i} type="button" className="cw-slot" disabled={blocked} aria-label={`${t('Remove', 'Убрать')}: ${label(q)}`} onClick={() => run({ op: 'world-queue', queue: world.queue.filter((_, k) => k !== i) })}><Icon size={20} aria-hidden="true" /><small>{length(q[1])}</small><X size={11} aria-hidden="true" /></button>
+        : <span key={i} className="cw-slot" data-empty={i < slots || undefined} data-locked={i >= slots || undefined}>{i < slots ? <Plus size={18} aria-label={t('Free place', 'Свободное место')} /> : <><Lock size={15} aria-hidden="true" /><small>{t(`Home ${[3, 5, 7][i]}`, `Дом ${[3, 5, 7][i]}`)}</small></>}</span>; })}
+    </div>
+    {home && state.cleared >= FRONTIERS.length && <small className="cw-quiet">{t('Ranked events start after training', 'Рейтинговые турниры — после тренировки')}</small>}
+    {note}
+  </section>;
+}
+
+/** Home: the three uses of Cash as things to buy, each filling up toward its price. */
+export function SpendCard({ state, inc, act, disabled = false, t, ru, routes }: { state: DeltaState; inc: IncState | undefined; act?: Act; disabled?: boolean; t: T; ru: boolean; routes: HorizonRoutes }) {
+  const { run, note } = useCommand(act, t);
+  if (!inc?.world || !inc.career || state.matchSeq < FIRST_SETS) return null;
+  const rows = spendPlan(state, inc), l = (p: Pair) => p[ru ? 1 : 0], cash = state.athlete.economy.cashCents, home = homeEvolution(inc.tier + 1, configOf(inc).maxTiers, ru, true);
+  if (!rows.length) return null;
+  return <Fold id="cw-spend" open icon={<Coins size={20} aria-hidden="true" />} title={t('Invest', 'Вложить деньги')}>
+    <ul className="cw-spend">{rows.map(r => { const Icon = r.id === 'trainer' ? AXIS_ICON[r.track as PrimaryAxisId] : HeartHandshake, room = r.id === 'home' && home ? mobileRoomThumbnail(home.plate.src) ?? home.plate.src : undefined, project = r.id === 'project' ? Number(r.number) : undefined;
+      return <li key={r.id} data-best={r.best} data-testid={`cw-spend-${r.id}`}><button type="button" disabled={disabled || Boolean(state.draft) || (project ? !act || cash < r.cents : !routes.home)} onClick={e => project ? run({ op: 'career-project', number: project }) : routes.home?.(e.detail === 0)}>
+        <span className="cw-thumb" style={room ? { backgroundImage: `url("${room}")` } : undefined}>{!room && <Icon size={30} strokeWidth={1.5} aria-hidden="true" />}</span>
+        <span className="cw-offer"><strong>{r.id === 'home' && home ? home.name : l(r.title)}</strong><small>{l(r.gives)}</small><span className="cw-bar" style={part(cash / r.cents)} aria-hidden="true"><i /></span>{r.after && cash < r.cents && <small>{l(r.after)}</small>}</span>
+        <b className="x2-num">{dollars(r.cents)}{r.best && <Star size={14} fill="currentColor" aria-label={t('Best use now', 'Лучшее сейчас')} />}</b></button></li>; })}</ul>
+    {note}
+  </Fold>;
+}
+
+/** Home: the cabinet. Every title with its own trophy, the score, the pair it was won against and the day. */
+export function TitleLog({ inc, t, ru }: { inc: IncState | undefined; t: T; ru: boolean }) {
+  const world = inc?.world;
+  if (!world?.titles.length) return null;
+  return <Fold id="cw-titles" open icon={<Trophy size={20} aria-hidden="true" />} title={t('Trophy cabinet', 'Витрина титулов')} aside={world.titles.length}>
+    <ol className="cw-cabinet" tabIndex={0} aria-label={t('Titles, newest first', 'Титулы, сначала новые')}>{[...world.titles].reverse().map(row => <li key={row[0]} title={setLabel(world, row[1], ru)}><TitleArt id={row[0]} /><b className="x2-num">{row[3]}:{row[4]}</b><strong>{titleName(row[0])[ru ? 1 : 0]}</strong><small>{row[2]}</small><small>{setDate(world, row[1], ru)}</small></li>)}</ol>
+  </Fold>;
+}
+
+/** The career's own chapter list on the Career tab. */
+export function CareerWorldPanel({ state, inc, act, disabled, t, ru, next, onNext, onCompete }: {
+  state: DeltaState; inc: IncState | undefined; act?: Act; disabled: boolean; t: T; ru: boolean; next?: HorizonGoal; onNext?: (keyboard: boolean) => void; onCompete?: (keyboard: boolean) => void;
+}) {
+  if (!inc?.world || !careerView(state, inc)) return null;
+  return <><CareerGoal state={state} next={next} onNext={disabled ? undefined : onNext} t={t} ru={ru} />
+    <MentorBoard state={state} inc={inc} act={act} disabled={disabled} t={t} ru={ru} />
+    <TourBoard state={state} t={t} ru={ru} onCompete={disabled || state.draft ? undefined : onCompete} />
+    <Chronicle inc={inc} t={t} ru={ru} /></>;
+}

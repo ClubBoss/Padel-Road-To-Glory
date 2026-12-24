@@ -1,0 +1,258 @@
+import type { MatchScoreState } from '../../core/match/contracts';
+import type { MatchPlan } from '../../core/match/rallyTrace';
+import type { PrimaryAxisId } from '../../core/types';
+import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
+import { cupTitles } from '../careerReputation/model';
+import type { LivePoint } from '../livePractice/liveObjectives';
+import { hasRankedCupMark } from '../longTerm/rankedCupMark';
+import type { RankedCupV1 } from '../longTerm/rankedCup';
+import { hasRankedEventMark } from '../longTerm/rankedEventMark';
+import type { LiveMatchRecord } from '../liveSettlement/record';
+import { FRONTIERS } from '../w181/idleBattlerEngine';
+import type { DeltaArenaEvent, DeltaState } from '../w19/deltaEngine';
+import { LESSONS, lessonById, lessonOpen, type LessonId } from './lessons';
+
+/**
+ * Career World TEST. One isolated block (`inc.world`) that remembers what the career used to forget: how each set
+ * against each pair went, when titles were won, what training changed on court and which mentor lesson is being worked on.
+ *
+ * It is written once per settled set from the verified Live record or the saved Quick receipt. Nothing here pays Cash,
+ * XP, PP, SP, fans or renown, opens an event, or touches the match engine, opponents, prices or case odds.
+ */
+export type SetScore = readonly [seq: number, won: 0 | 1, gamesFor: number, gamesAgainst: number];
+export type RivalMemory = {
+  first: SetScore; last: SetScore;
+  /** Consecutive wins (positive) or losses (negative) up to `last`. */
+  run: number;
+  /** The clearest win and the heaviest loss; the earliest one is kept on a tie. */
+  best?: SetScore; worst?: SetScore;
+  /** The win that ended the longest losing run of two or more, with the length of that run. */
+  broke?: readonly [seq: number, losses: number];
+  /** Sets won and lost per plan, when the plan stayed the same for the whole set. */
+  plans: Partial<Record<MatchPlan, readonly [won: number, lost: number]>>;
+};
+export type TitleMemory = readonly [id: string, seq: number, rival: string, gamesFor: number, gamesAgainst: number];
+/** What the athlete personally did in one Live set, with the attribute values it was played at. */
+export type FormRow = readonly [seq: number, strokes: number, stretched: number, errors: number, speedSum: number, power: number, agility: number, control: number];
+export type DrillChoice = readonly [axis: PrimaryAxisId, long: 0 | 1];
+export type WorldBlock = {
+  v: 1; seq: number;
+  /** First set of each new calendar day: any set's date can be read from it. Days since the epoch. */
+  days: (readonly [seq: number, day: number])[];
+  rivals: Record<string, RivalMemory>;
+  titles: TitleMemory[];
+  lessons: (readonly [id: LessonId, seq: number])[];
+  active?: { id: LessonId; marks: string[] };
+  /** Attributes drilled at home since the last settled set. */
+  drilled: PrimaryAxisId[];
+  /** Home drills finished in this career. */
+  drills: Record<PrimaryAxisId, number>;
+  form: FormRow[];
+  /** Lifetime earned Cash after each of the last sets, for an honest average. */
+  earned: number[];
+  queue: DrillChoice[];
+  lastDrill?: DrillChoice;
+  /** Who won each point of the last set, for the picture on Result. */
+  path?: SetPath;
+};
+/** `a` is a point for the player's pair, `b` for the rivals, `/` closes a game. */
+export type SetPath = readonly [seq: number, points: string];
+export const FORM_ROWS = 40, EARNED_ROWS = 11;
+export const freshWorldBlock = (d?: DeltaState): WorldBlock =>
+  ({ v: 1, seq: d?.matchSeq ?? 0, days: [], rivals: {}, titles: [], lessons: [], drilled: [], drills: { power: 0, agility: 0, control: 0 }, form: [], earned: d ? [d.athlete.economy.lifetimeEarnedCents] : [], queue: [] });
+
+export type SetFact = Readonly<{
+  seq: number; live: boolean; rival: string; won: boolean; gamesFor: number; gamesAgainst: number;
+  champion: boolean; event?: DeltaArenaEvent; ranked: boolean; veteran: boolean;
+  plan?: MatchPlan; side?: 'left' | 'right'; partner?: string;
+}>;
+export type SettledResult = { source: string; record?: LiveMatchRecord };
+type Host = Readonly<{ delta: DeltaState; rankedCupV1?: RankedCupV1; result?: SettledResult | null }>;
+const PLAN_OF = { attacking: 'net_pressure', defensive: 'patient_defense', balanced: 'balanced' } as const;
+const games = (a: number, b: number, won: boolean) => Number.isSafeInteger(a) && Number.isSafeInteger(b) && a >= 0 && b >= 0 && a <= 99 && b <= 99 && (won ? a > b : b > a);
+
+/** The set that was just settled, from its own saved evidence. Undefined when that evidence is missing or is another set's. */
+export function settledFact(h: Host): SetFact | undefined {
+  const { delta, result } = h, slot = `${delta.athlete.createdAtMs}:delta:${delta.matchSeq}`;
+  const record = result?.source === 'live' ? result.record : undefined;
+  if (record && record.setup.seq === delta.matchSeq && record.setup.seed === slot) {
+    const { setup, outcome } = record, won = outcome.winner === 'near', a = outcome.finalScore.gamesPlayer, b = outcome.finalScore.gamesOpponent;
+    if (!games(a, b, won)) return undefined;
+    return { seq: setup.seq, live: true, rival: setup.rivalName, won, gamesFor: a, gamesAgainst: b, champion: setup.champion,
+      ranked: hasRankedCupMark(setup) || hasRankedEventMark(setup), veteran: Boolean(setup.clubRevisitV1), partner: setup.partnerId,
+      ...(record.changeover ? {} : { plan: PLAN_OF[setup.styles.near] }), ...(setup.courtSideV1 ? { side: setup.courtSideV1 } : {}) };
+  }
+  const last = delta.last;
+  if (!last || last.match.seed !== slot) return undefined;
+  const m = last.match, won = m.winner === 'player_pair', a = m.finalScore.gamesPlayer, b = m.finalScore.gamesOpponent;
+  if (!games(a, b, won)) return undefined;
+  const partner = Object.values(PARTNERS_CATALOG).find(p => p.name === m.partnerName)?.id;
+  return { seq: delta.matchSeq, live: false, rival: m.opponentName, won, gamesFor: a, gamesAgainst: b, champion: last.champion, ranked: false, veteran: false,
+    ...(last.arenaEvent ? { event: last.arenaEvent } : {}), ...(partner ? { partner } : {}), ...(m.tacticalShift && m.tacticalShift !== (m.plan ?? 'balanced') ? {} : { plan: m.plan ?? 'balanced' }) };
+}
+
+export type SetForm = Readonly<{ strokes: number; stretched: number; errors: number; winners: number; speedSum: number }>;
+/** The sport kernel's own line for a stretched shot. */
+const FULL_STRETCH = .7;
+/** The athlete's own actions in a verified Live set. The partner and the opponents are never counted as theirs. */
+export function readSetForm(points: readonly LivePoint[]): SetForm {
+  let strokes = 0, stretched = 0, errors = 0, winners = 0, speed = 0;
+  for (const point of points) for (const e of point.events) {
+    if (e.kind === 'stroke' && e.actor === 'alex') { strokes++; speed += e.speed; if (e.stretch >= FULL_STRETCH) stretched++; }
+    else if (e.kind === 'point' && e.terminal?.actor === 'alex') {
+      if (e.terminal.kind === 'winner') winners++;
+      else if (e.terminal.kind !== 'service_fault') errors++;
+    }
+  }
+  return { strokes, stretched, errors, winners, speedSum: Math.round(speed * 10) };
+}
+type Scored = Readonly<{ ours: boolean; games: number }>;
+const pathOf = (points: readonly Scored[]) => points.map((p, i) => `${p.ours ? 'a' : 'b'}${p.games > (points[i - 1]?.games ?? 0) ? '/' : ''}`).join('');
+export const isPath = (s: unknown): s is string => typeof s === 'string' && s.length <= 300 && /^([ab]+\/)+$/.test(s);
+/** A game goes to whoever won its last point. */
+export const pathGames = (path: string): string[] => path.split('/').filter(Boolean);
+const paths = new WeakMap<LiveMatchRecord, string>();
+function setPath(h: Host, fact: SetFact): SetPath | undefined {
+  const path = fact.live ? h.result?.record && paths.get(h.result.record)
+    : pathOf((h.delta.last?.match.events ?? []).map(e => ({ ours: e.winningPair === 'player_pair', games: e.scoreAfter.gamesPlayer + e.scoreAfter.gamesOpponent })));
+  if (!isPath(path)) return undefined;
+  const won = pathGames(path).map(g => g.at(-1) === 'a');
+  return won.filter(Boolean).length === fact.gamesFor && won.filter(w => !w).length === fact.gamesAgainst ? [fact.seq, path] : undefined;
+}
+/** Point events exist only inside the settlement that verified them, so they are handed over by record identity. */
+const forms = new WeakMap<LiveMatchRecord, SetForm>();
+export const rememberSetForm = (record: LiveMatchRecord, points: readonly LivePoint[]) => {
+  forms.set(record, readSetForm(points));
+  paths.set(record, pathOf((points as readonly (LivePoint & { scoreAfter?: MatchScoreState })[]).map(p => ({ ours: p.result.winner === 'near', games: (p.scoreAfter?.gamesPlayer ?? 0) + (p.scoreAfter?.gamesOpponent ?? 0) }))));
+};
+
+const margin = (s: SetScore) => s[2] - s[3];
+export function rememberRival(old: RivalMemory | undefined, f: SetFact): RivalMemory {
+  const now: SetScore = [f.seq, f.won ? 1 : 0, f.gamesFor, f.gamesAgainst], run = old?.run ?? 0;
+  const next: RivalMemory = { first: old?.first ?? now, last: now, run: f.won ? Math.max(0, run) + 1 : Math.min(0, run) - 1, plans: { ...old?.plans } };
+  const best = f.won && (!old?.best || margin(now) > margin(old.best)) ? now : old?.best;
+  const worst = !f.won && (!old?.worst || margin(now) < margin(old.worst)) ? now : old?.worst;
+  const broke = f.won && run <= -2 && -run > (old?.broke?.[1] ?? 0) ? [f.seq, -run] as const : old?.broke;
+  if (f.plan) { const [w, l] = next.plans[f.plan] ?? [0, 0]; next.plans[f.plan] = f.won ? [w + 1, l] : [w, l + 1]; }
+  return { ...next, ...(best ? { best } : {}), ...(worst ? { worst } : {}), ...(broke ? { broke } : {}) };
+}
+
+/** Every title the career holds now, by a stable id. Only its first win is remembered. */
+function heldTitles(h: Host): string[] {
+  const cups = cupTitles(h.rankedCupV1);
+  return [...FRONTIERS.slice(0, h.delta.cleared).map((_, i) => `club-${i}`), ...(h.delta.arenaMedals ?? []).map(e => `medal-${e}`),
+    ...(['open', 'regional', 'national', 'world'] as const).filter(tier => cups[tier]).map(tier => `cup-${tier}`)];
+}
+
+/** Records the set just settled, once. Later calls for the same set change nothing. */
+export function settleWorld(h: Host, world: WorldBlock, renownRank: number): WorldBlock {
+  const d = h.delta;
+  if (d.matchSeq <= world.seq) return world;
+  const earned = [...world.earned, d.athlete.economy.lifetimeEarnedCents].slice(-EARNED_ROWS);
+  const day = Math.max(world.days.at(-1)?.[1] ?? 0, Math.floor(d.clockMs / 86_400_000));
+  const days = world.days.at(-1)?.[1] === day ? world.days : [...world.days, [world.seq + 1, day] as const];
+  const { path: _old, ...kept } = world, fact = settledFact(h), path = fact && setPath(h, fact);
+  let next: WorldBlock = { ...kept, seq: d.matchSeq, days, earned, drilled: [], ...(path ? { path } : {}) };
+  if (!fact) return next;
+  const before = Object.hasOwn(world.rivals, fact.rival) ? world.rivals[fact.rival] : undefined;
+  next = { ...next, rivals: { ...world.rivals, [fact.rival]: rememberRival(before, fact) } };
+  if (fact.won) {
+    const known = new Set(world.titles.map(t => t[0]));
+    const fresh = heldTitles(h).filter(id => !known.has(id)).map((id): TitleMemory => [id, fact.seq, fact.rival, fact.gamesFor, fact.gamesAgainst]);
+    if (fresh.length) next = { ...next, titles: [...world.titles, ...fresh] };
+  }
+  const form = h.result?.record ? forms.get(h.result.record) : undefined;
+  if (fact.live && form) {
+    const a = d.athlete.axes;
+    next = { ...next, form: [...world.form, [fact.seq, form.strokes, form.stretched, form.errors, form.speedSum, a.power, a.agility, a.control] as const].slice(-FORM_ROWS) };
+  }
+  const active = world.active, lesson = active && lessonById(active.id);
+  if (active && lesson && lessonOpen(lesson, d, world, renownRank)) {
+    const marks = lesson.mark({ fact, before, drilled: world.drilled, form: fact.live ? form : undefined, marks: active.marks });
+    if (marks.length >= lesson.need) { const { active: _done, ...rest } = next; next = { ...rest, lessons: [...world.lessons, [lesson.id, fact.seq] as const] }; }
+    else if (marks !== active.marks) next = { ...next, active: { id: active.id, marks: [...marks] } };
+  }
+  return next;
+}
+
+/** Starts or drops a lesson. One lesson at a time, always the player's choice, no penalty for changing it. */
+export function chooseLesson(d: DeltaState, world: WorldBlock, id: string | null, renownRank: number): WorldBlock | null {
+  if (id === null) { if (!world.active) return null; const { active: _drop, ...rest } = world; return rest; }
+  const lesson = lessonById(id);
+  if (!lesson || world.active?.id === id || !lessonOpen(lesson, d, world, renownRank)) return null;
+  return { ...world, active: { id: lesson.id, marks: [] } };
+}
+
+const int = (n: unknown, lo = 0, hi = Number.MAX_SAFE_INTEGER): n is number => Number.isSafeInteger(n) && Number(n) >= lo && Number(n) <= hi;
+const AXES: readonly string[] = ['power', 'agility', 'control'], PLANS: readonly string[] = ['balanced', 'net_pressure', 'patient_defense'];
+const TITLE_ID = /^(club-[0-3]|medal-(glass|overhead|precision)|cup-(open|regional|national|world))$/;
+const obj = (x: unknown): x is Record<string, unknown> => Boolean(x) && typeof x === 'object' && !Array.isArray(x);
+const name = (x: unknown): x is string => typeof x === 'string' && x.length > 0 && x.length <= 60;
+const drill = (x: unknown): x is DrillChoice => Array.isArray(x) && x.length === 2 && AXES.includes(x[0] as string) && (x[1] === 0 || x[1] === 1);
+export const MAX_QUEUE = 3;
+/** A queue command: up to the three places plus the drill that starts at once. */
+export const isDrillQueue = (x: unknown): x is DrillChoice[] => Array.isArray(x) && x.length <= MAX_QUEUE + 1 && x.every(drill);
+
+export function validWorld(raw: unknown, matchSeq = Number.MAX_SAFE_INTEGER): raw is WorldBlock {
+  if (!obj(raw) || raw.v !== 1 || !int(raw.seq, 0, matchSeq)) return false;
+  const w = raw as unknown as WorldBlock, seqOk = (n: unknown) => int(n, 1, w.seq);
+  const score = (s: unknown, won?: 0 | 1) => Array.isArray(s) && s.length === 4 && seqOk(s[0]) && (s[1] === 0 || s[1] === 1) && (won === undefined || s[1] === won) && games(s[2], s[3], s[1] === 1);
+  const rising = (rows: readonly (readonly unknown[])[], at: number, strict: boolean) => rows.every((r, i) => i === 0 || (strict ? Number(r[at]) > Number(rows[i - 1]![at]) : Number(r[at]) >= Number(rows[i - 1]![at])));
+  if (![w.days, w.titles, w.lessons, w.drilled, w.form, w.earned, w.queue].every(Array.isArray) || !obj(w.rivals) || !obj(w.drills) || !(['power', 'agility', 'control'] as const).every(a => int(w.drills[a]))) return false;
+  if (!w.days.every(r => Array.isArray(r) && r.length === 2 && seqOk(r[0]) && int(r[1])) || !rising(w.days, 0, true) || !rising(w.days, 1, true)) return false;
+  if (Object.keys(w.rivals).length > 200) return false;
+  for (const [who, r] of Object.entries(w.rivals)) {
+    if (!name(who) || !obj(r) || !score(r.first) || !score(r.last) || r.first[0] > r.last[0] || !Number.isSafeInteger(r.run) || r.run === 0 || (r.run > 0) !== (r.last[1] === 1) || Math.abs(r.run) > w.seq) return false;
+    if ((r.best !== undefined && !score(r.best, 1)) || (r.worst !== undefined && !score(r.worst, 0)) || !obj(r.plans)) return false;
+    if (r.broke !== undefined && !(Array.isArray(r.broke) && r.broke.length === 2 && seqOk(r.broke[0]) && int(r.broke[1], 2))) return false;
+    if (!Object.entries(r.plans).every(([p, v]) => PLANS.includes(p) && Array.isArray(v) && v.length === 2 && int(v[0]) && int(v[1]) && v[0] + v[1] > 0)) return false;
+  }
+  if (!w.titles.every(t => Array.isArray(t) && t.length === 5 && TITLE_ID.test(String(t[0])) && seqOk(t[1]) && name(t[2]) && games(t[3], t[4], true)) ||
+    new Set(w.titles.map(t => t[0])).size !== w.titles.length || !rising(w.titles, 1, false)) return false;
+  if (!w.lessons.every(l => Array.isArray(l) && l.length === 2 && lessonById(l[0]) && seqOk(l[1])) || new Set(w.lessons.map(l => l[0])).size !== w.lessons.length || !rising(w.lessons, 1, true)) return false;
+  if (w.active !== undefined) {
+    const lesson = obj(w.active) ? lessonById(w.active.id) : undefined;
+    if (!lesson || w.lessons.some(l => l[0] === lesson.id) || !Array.isArray(w.active.marks) || w.active.marks.length >= lesson.need || !w.active.marks.every(name)) return false;
+  }
+  return w.drilled.length <= 3 && new Set(w.drilled).size === w.drilled.length && w.drilled.every(a => AXES.includes(a)) &&
+    w.form.length <= FORM_ROWS && w.form.every(r => Array.isArray(r) && r.length === 8 && seqOk(r[0]) && r.every(n => int(n))) && rising(w.form, 0, true) &&
+    w.earned.length <= EARNED_ROWS && w.earned.every(n => int(n)) && w.earned.every((n, i) => i === 0 || n >= w.earned[i - 1]!) &&
+    w.queue.length <= MAX_QUEUE && w.queue.every(drill) && (w.lastDrill === undefined || drill(w.lastDrill)) &&
+    (w.path === undefined || Array.isArray(w.path) && w.path.length === 2 && seqOk(w.path[0]) && isPath(w.path[1]));
+}
+
+/** The calendar date a set was played, as recorded by this device's clock. */
+export function setDay(world: WorldBlock, seq: number): Date | undefined {
+  const row = [...world.days].reverse().find(r => r[0] <= seq);
+  return row && new Date(row[1] * 86_400_000);
+}
+export const lessonsDone = (world: WorldBlock, mentor: number) => LESSONS.filter(l => l.mentor === mentor && world.lessons.some(([id]) => id === l.id)).length;
+/** Average Cash earned per set over the last recorded sets, home income included. */
+export const cashPerSet = (world: WorldBlock) => world.earned.length < 4 ? undefined : Math.round((world.earned.at(-1)! - world.earned[0]!) / (world.earned.length - 1));
+
+/** The plan that has worked best against this pair, once there is a real difference to speak of. */
+export function bestPlan(memory: RivalMemory | undefined): { plan: MatchPlan; won: number; lost: number } | undefined {
+  const rows = Object.entries(memory?.plans ?? {}).map(([plan, [won, lost]]) => ({ plan: plan as MatchPlan, won, lost, rate: won / (won + lost) })).filter(r => r.won + r.lost >= 2)
+    .sort((a, b) => b.rate - a.rate || b.won + b.lost - a.won - a.lost);
+  const [top, second] = rows;
+  return top && top.rate > .5 && second && top.rate - second.rate >= .15 ? { plan: top.plan, won: top.won, lost: top.lost } : undefined;
+}
+
+export type Transfer = Readonly<{ axis: PrimaryAxisId; from: number; to: number; before: number; after: number; setsBefore: number; setsAfter: number }>;
+const COLUMN = { power: 5, agility: 6, control: 7 } as const;
+/** The court fact each attribute stands for: stroke speed in km/h, share of balls met without a full stretch, share of strokes without an error. */
+export function formValue(rows: readonly FormRow[], axis: PrimaryAxisId): number | undefined {
+  const sum = (i: 1 | 2 | 3 | 4) => rows.reduce((n, r) => n + r[i], 0), strokes = sum(1);
+  if (!strokes) return undefined;
+  return axis === 'power' ? sum(4) / 10 / strokes * 3.6 : axis === 'agility' ? (1 - sum(2) / strokes) * 100 : Math.max(0, 1 - sum(3) / strokes) * 100;
+}
+/** The latest attribute growth with Live sets on both sides of it: up to five before and up to five after. */
+export function trainingTransfer(world: WorldBlock): Transfer | undefined {
+  const all = (['power', 'agility', 'control'] as const).flatMap(axis => {
+    const col = COLUMN[axis], cut = world.form.reduce((at, r, i) => i > 0 && r[col] > world.form[i - 1]![col] ? i : at, -1);
+    if (cut < 2 || world.form.length - cut < 2) return [];
+    const old = world.form.slice(Math.max(0, cut - 5), cut), now = world.form.slice(cut, cut + 5), before = formValue(old, axis), after = formValue(now, axis);
+    return before === undefined || after === undefined ? [] : [{ cut, axis, from: old.at(-1)![col], to: now[0]![col], before, after, setsBefore: old.length, setsAfter: now.length }];
+  });
+  return all.sort((a, b) => b.cut - a.cut)[0];
+}

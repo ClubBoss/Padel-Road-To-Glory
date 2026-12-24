@@ -1,5 +1,7 @@
 import type { CupProgress } from '../careerReputation/model';
 import { ReputationCard, withDeeds } from '../careerReputation/ReputationCard';
+import { DrillQueueCard, SpendCard, TitleLog } from '../careerWorld/CareerWorld';
+import { AXIS_NAME, withLesson } from '../careerWorld/view';
 import { HomeMantel } from '../collectionMastery/HomeMantel';
 import { useCollectionMastery } from '../collectionMastery/context';
 import { configOf } from '../incrementalV02/state';
@@ -12,7 +14,7 @@ import type { DeltaState } from '../w19/deltaEngine';
 import { CareerHorizonCard, type HorizonRoutes } from './CareerHorizonCard';
 import { careerHorizon, type HorizonGoal } from './careerHorizonPlan';
 import { ReturnSummaryCard } from './ReturnSummaryCard';
-import { beginReturnSession, milestoneTitles, returnSnapshot, writeReturnSnapshot, type ReturnSummary } from './returnSummary';
+import { beginReturnSession, milestoneTitles, returnSnapshot, settleAway, writeReturnSnapshot, type ReturnSummary } from './returnSummary';
 import { TrophyShelf } from './TrophyShelf';
 import type { T } from './waveX2Model';
 
@@ -53,7 +55,17 @@ export function useReturnSummary(enabled: boolean, state: DeltaState, rpg: RpgSt
     return () => document.removeEventListener('visibilitychange', onChange);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, id]);
+  useEffect(() => {
+    if (summary?.seen) setSummary(settleAway(summary, state.clockMs, returnSnapshot(id, now(), state, rpg, inc)));
+  }, [summary, id, state, rpg, inc, now]);
   return { summary, close: () => setSummary(undefined) };
+}
+
+/** Opens the screen a goal names. It never starts a match. */
+export function followGoal(goal: HorizonGoal, routes: HorizonRoutes, keyboard: boolean) {
+  if (goal.veteran) routes.veteran?.(goal.veteran, keyboard);
+  else if (goal.choice && routes.choose) routes.choose(goal.choice, keyboard);
+  else routes[goal.route]?.(keyboard);
 }
 
 /** The return summary for the top of Home. Collect is the existing incremental op; the other button only navigates. */
@@ -64,23 +76,37 @@ export function HomeReturnSummary({ cups, state, rpg, inc, act, returning, route
 }) {
   const summary = returning.summary;
   const caseLed = Boolean(useLongTerm());
-  const next: HorizonGoal | undefined = useMemo(() => withDeeds(careerHorizon(state, rpg, inc, veteranProgress, caseLed), state, inc, cups)[0], [state, rpg, inc, veteranProgress, caseLed, cups]);
+  const next: HorizonGoal | undefined = useMemo(() => withLesson(withDeeds(careerHorizon(state, rpg, inc, veteranProgress, caseLed), state, inc, cups), state, inc)[0], [state, rpg, inc, veteranProgress, caseLed, cups]);
   const bank = inc ? collectable(inc, state) : 0;
   if (!summary || (!summary.lines.length && bank < 100)) return null;
+  const last = inc?.world?.lastDrill, d = state.development;
+  const repeat = last && act && d && !d.home && !d.coach && !state.training && state.athlete.axes[last[0]] < 30
+    ? { label: `${AXIS_NAME[last[0]][ru ? 1 : 0]} · ${last[1] ? t('5 min', '5 мин') : t('1 min', '1 мин')}`, run: () => { void act({ op: 'world-queue', queue: [last] }); } } : undefined;
   return <ReturnSummaryCard awayMs={summary.awayMs} lines={summary.lines}
     collectable={bank} onCollect={act ? () => { void act({ op: 'collect' }); } : undefined}
-    next={next} onNext={next ? keyboard => { returning.close(); if (next.veteran) routes.veteran?.(next.veteran, keyboard); else if (next.choice && routes.choose) routes.choose(next.choice, keyboard); else routes[next.route]?.(keyboard); } : undefined}
+    next={next} onNext={next ? keyboard => { returning.close(); followGoal(next, routes, keyboard); } : undefined}
+    {...(inc?.world && routes.match ? { onPlay: (keyboard: boolean) => { returning.close(); routes.match!(keyboard); } } : {})} {...(repeat ? { onRepeat: repeat } : {})}
     onClose={returning.close} t={t} ru={ru} disabled={disabled} />;
 }
 
 /** Trophy shelf and career horizon: success shown at home, and goals for this season and the long term. */
-export function HomeLifeSection({ cups, state, rpg, inc, act, routes, t, ru, disabled, veteranProgress, veteranWins, activeArena = false, clubhouse = false }: {
+export function HomeLifeSection({ cups, state, rpg, inc, act, routes, t, ru, disabled, veteranProgress, veteranWins, rival, activeArena = false, clubhouse = false }: {
+  /** Career World TEST: the pair of the next set, for the training hint. */ rival?: string;
   state: DeltaState; rpg?: RpgState; inc?: IncState; act?: (op: IncOp) => unknown; veteranProgress?: ClubRevisitProgress; veteranWins?: readonly ClubRevisitWin[]; routes: HorizonRoutes; t: T; ru: boolean; disabled: boolean; activeArena?: boolean; clubhouse?: boolean; cups?: CupProgress;
 }) {
   const cm = useCollectionMastery();
   const mantel = clubhouse && cm?.variant === 2;
   const caseLed = Boolean(useLongTerm());
-  const goals = useMemo(() => withDeeds(careerHorizon(state, rpg, inc, veteranProgress, caseLed), state, inc, cups), [state, rpg, inc, veteranProgress, caseLed, cups]);
+  const goals = useMemo(() => withLesson(withDeeds(careerHorizon(state, rpg, inc, veteranProgress, caseLed), state, inc, cups), state, inc), [state, rpg, inc, veteranProgress, caseLed, cups]);
+  // Career World TEST: play, train, one goal, one place for money and one cabinet. Milestones wait in the fold below.
+  if (inc?.world) return <>
+    {!activeArena && <DrillQueueCard state={state} inc={inc} act={act} disabled={disabled} rival={rival} t={t} ru={ru} />}
+    <CareerHorizonCard goals={goals} routes={activeArena ? {} : routes} t={t} ru={ru} disabled={disabled || activeArena} />
+    {!activeArena && <SpendCard act={act} disabled={disabled} state={state} inc={inc} t={t} ru={ru} routes={disabled ? {} : routes} />}
+    <ReputationCard state={state} inc={inc} act={act} disabled={disabled} t={t} ru={ru} />
+    <TitleLog inc={inc} t={t} ru={ru} />
+    {activeArena && <p className="x2-small" data-testid="arena-home-goals-readonly">{t('Goals reopen after the Arena tour.','Цели снова откроются после тура Арены.')}</p>}
+  </>;
   return <>
     <ReputationCard state={state} inc={inc} act={act} disabled={disabled} t={t} ru={ru} />
     {mantel && <HomeMantel state={state} rpg={rpg} inc={inc ? {tier:inc.tier,tiers:configOf(inc).maxTiers} : undefined} t={t} ru={ru} readOnly={disabled || activeArena} />}

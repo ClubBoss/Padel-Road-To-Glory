@@ -28,12 +28,13 @@ import type { MatchPlan } from '../../src/core/match/rallyTrace';
 import { FRONTIERS } from '../../src/experimental/w181/idleBattlerEngine';
 import { pilotLateEntitledPP,pilotEliteEntitledPP,pilotSponsorBonusCentsH,pilotQualifiedXp,pilotRewardForSet } from '../../src/experimental/economyPilot/rewards';
 import { BASE_SEED,CHECKPOINTS,type Habit,type TourPolicy } from './trace';
+import { queueSlots } from '../../src/experimental/careerWorld/queue';
 import type { EconomyProfile } from '../../src/experimental/economyPilot/profileMarker';
 
 export const careerOptions={...(process.env.REVIEW_PAGE_OPTIONS?{crownSeries:true,signedTrial:true}:{}),integratedRpgV1:true,integratedDepthPilot:true,staminaCareer:true,crownMastery:true,equipmentMastery:true,outfitStyles:true,outfitPacing:true,techniqueMastery:true,athleteDevelopment:3 as const};
 /** false = ordinary, true = Premium Economy pilot, 'challenger' = conservative challenger profile. */
 export type Profile=EconomyProfile;
-export const newGame=(authority:MemoryAuthority,pilot:Profile,duplicateFocus=false,cashCommission=false,upgradeTarget:0|1|2=0,premiumB=false,reputation=false)=>new CandidateCareer(authority,true,true,incExtension('phase2-200',2,pilot,reputation),true,false,{...careerOptions,economyPilot:Boolean(pilot),economyChallenger:pilot==='challenger',incremental3:pilot==='rpg3',duplicateFocus,cashCommission,...(upgradeTarget?{upgradeTarget}:{}),...(premiumB?{a633Career:2 as const,clubRevisit:true,premiumJourney:3 as const,controlJourney:true,visionLongTerm:7 as const,rankedRosterPolicy:2 as const,partnerGrowthV1:1 as const}:{})});
+export const newGame=(authority:MemoryAuthority,pilot:Profile,duplicateFocus=false,cashCommission=false,upgradeTarget:0|1|2=0,premiumB=false,reputation=false,world=false)=>new CandidateCareer(authority,true,true,incExtension('phase2-200',2,pilot,reputation,world),true,false,{...careerOptions,economyPilot:Boolean(pilot),economyChallenger:pilot==='challenger',incremental3:pilot==='rpg3',duplicateFocus,cashCommission,...(upgradeTarget?{upgradeTarget}:{}),...(premiumB?{a633Career:2 as const,clubRevisit:true,premiumJourney:3 as const,controlJourney:true,visionLongTerm:7 as const,rankedRosterPolicy:2 as const,partnerGrowthV1:1 as const}:{})});
 const AXES=['power','agility','control'] as const;
 const PLANS=['balanced','net_pressure','patient_defense'] as const;
 const total=(v:Record<string,number>)=>Object.values(v).reduce((a,b)=>a+b,0);
@@ -41,10 +42,11 @@ export type SnapshotCallback=(save:IncSave,n:number,authority:MemoryAuthority)=>
 
 export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=300,policy:TourPolicy='mixed',callback?:SnapshotCallback,marks:readonly number[]=[],share=.6,cases:'top'|'collector'|'commission'='top',fixedFocus?:'control'|'test',commissionControl=false,upgrade:0|1|2=0,premiumB=false,deferCases=false,
  /** Career Reputation TEST. `pick` chooses habits (0 train, 1 profile), `clips` publishes one clip per visit in either profile. */
- life:{reputation?:boolean;pick?:0|1;projects?:boolean;clips?:boolean}={}){
+ life:{reputation?:boolean;pick?:0|1;projects?:boolean;clips?:boolean;
+  /** Career World TEST; `queue` fills every earned drill place on each drill visit. */ world?:boolean;queue?:boolean}={}){
  let preferred:ModelId|undefined;
- const reputation=Boolean(life.reputation),ext=incExtension('phase2-200',2,pilot,reputation);
- let save=(await newGame(new MemoryAuthority(),pilot,fixedFocus==='test',(cases==='commission'||commissionControl),upgrade,premiumB,reputation).open(seed)).save as IncSave;
+ const reputation=Boolean(life.reputation),world=Boolean(life.world),ext=incExtension('phase2-200',2,pilot,reputation,world);
+ let save=(await newGame(new MemoryAuthority(),pilot,fixedFocus==='test',(cases==='commission'||commissionControl),upgrade,premiumB,reputation,world).open(seed)).save as IncSave;
  let attemptsInTour=0,tourStarts=0,drills=0,maxBank=0,passiveCollected=0,eligibleRpgXp=0;
  const rows=[];
  const advance=(s:IncSave,ms:number):IncSave=>{
@@ -85,6 +87,8 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
    if(n%6===0){
      const axis=AXES[(n/6-1)%3]!,next=startHomeProgram(save.delta,axis);
      if(next!==save.delta){drills++;save={...save,delta:next};}
+     const slots=life.queue?queueSlots(save.inc!.tier):0;
+     if(slots&&save.delta.development?.home){const queued=ext.act(save,{op:'world-queue',queue:Array.from({length:slots},(_,i)=>[AXES[(n/6+i)%3]!,1])}) as IncSave|null;assert(queued,'earned drill queue rejected');save=queued;}
    }
    save=advance(save,elapsed);
    const bank=save.inc!.bankCents;
@@ -154,7 +158,7 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
      assert(save.inc!.bankCents<=passiveCapacity(save.inc!,d));
      const authority=new MemoryAuthority(),raw=encodeCandidate(save);
      const row=await authority.adopt(CANDIDATE_SLOT,raw);
-     const restored=await newGame(authority,pilot,fixedFocus==='test',(cases==='commission'||commissionControl),upgrade,premiumB,reputation).open(seed);
+     const restored=await newGame(authority,pilot,fixedFocus==='test',(cases==='commission'||commissionControl),upgrade,premiumB,reputation,world).open(seed);
      assert.equal(restored.row.payload,row.payload);assert.equal(restored.save.delta.matchSeq,n);
      for(const other of [false,true,'challenger','rpg3'] as Profile[])if(other!==pilot)await assert.rejects(newGame(authority,other).open(seed),'cross-profile loaded');
      const late=pilot?pilotLateEntitledPP(d):0,elite=pilot?pilotEliteEntitledPP(d):0;
@@ -170,7 +174,7 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
      const award=pilotRewardForSet(d,n);
      if(award.latePP+award.elitePP>0){
        const authority=new MemoryAuthority();await authority.adopt(CANDIDATE_SLOT,encodeCandidate(save));
-       await newGame(authority,pilot,fixedFocus==='test',(cases==='commission'||commissionControl),upgrade,premiumB,reputation).open(seed);
+       await newGame(authority,pilot,fixedFocus==='test',(cases==='commission'||commissionControl),upgrade,premiumB,reputation,world).open(seed);
        await callback(save,n,authority);
      }
    }

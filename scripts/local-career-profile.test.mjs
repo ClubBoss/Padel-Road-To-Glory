@@ -675,6 +675,14 @@ it('launches the complete fresh Premium option and refuses unmarked hybrid donor
  const url=localCareerUrl(complete);
  const changeover=localCareerUrl({...complete,club4ChangeoverV1:1});
  expect(changeover.searchParams.getAll('club4ChangeoverV1')).toEqual(['1']);
+ const world=localCareerUrl({...complete,club4ChangeoverV1:1,careerWorld:true,unifiedCareerWorldV1:1});
+ for(const k of ['unifiedCareerWorldV1','careerWorld1']){
+   expect(world.searchParams.getAll(k)).toEqual(['1']);world.searchParams.delete(k);
+ }
+ expect(world.href).toBe(changeover.href);
+ for(const bad of [{careerWorld:true},{unifiedCareerWorldV1:1},{careerWorld:true,unifiedCareerWorldV1:2},
+                   {careerWorld:true,unifiedCareerWorldV1:1,club4ChangeoverV1:0}])
+    expect(()=>localCareerUrl({...complete,club4ChangeoverV1:1,...bad})).toThrow();
  changeover.searchParams.delete('club4ChangeoverV1');expect(changeover.href).toBe(url.href);
  expect(()=>localCareerUrl({...base,club4ChangeoverV1:1})).toThrow();
  expect(()=>localCareerUrl({...complete,club4ChangeoverV1:2})).toThrow();

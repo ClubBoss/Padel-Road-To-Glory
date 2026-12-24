@@ -1,0 +1,114 @@
+import { Coins, Crosshair, Dumbbell, Footprints, Shirt, Video } from 'lucide-react';
+import type { CSSProperties, ReactNode } from 'react';
+import { formatCashCents } from '../../core/economy/ledger';
+import type { PrimaryAxisId } from '../../core/types';
+import type { T } from '../waveX2/waveX2Model';
+import { TitleArt } from './CareerWorld';
+
+/** What the living room shows of the career. Everything here is already saved; nothing is offered or invented. */
+export type HomeRoomLife = Readonly<{
+  /** Title ids in the order they were won. */ titles: readonly string[];
+  drill?: Readonly<{ axis: PrimaryAxisId; part: number; leftMs: number }>;
+  /** Money waiting in the home bank. */ bankCents: number; onCollect?: () => void;
+  more?: ReactNode;
+}>;
+
+/** Where a person of true height stands, and the wall ledge each room already has. All values are % of the plate. */
+type Spot = Readonly<{ feet: readonly [x: number, y: number]; tall: number; ledge: readonly [x0: number, y0: number, x1: number, y1: number]; places: number }>;
+const SPOTS: readonly Spot[] = [
+  { feet: [54, 68], tall: 24, ledge: [35, 31, 50, 24.5], places: 2 },
+  { feet: [49, 79], tall: 27, ledge: [18.5, 41, 32.5, 34.6], places: 3 },
+  { feet: [57, 79], tall: 27, ledge: [20, 35.5, 37.2, 27.6], places: 4 },
+  { feet: [50, 80], tall: 27, ledge: [13.2, 43.2, 24.8, 37.6], places: 4 },
+  { feet: [49, 76], tall: 27, ledge: [6, 54.6, 37, 39.8], places: 5 },
+  { feet: [50, 75], tall: 27, ledge: [6, 54.6, 37, 39.8], places: 5 },
+  { feet: [60, 80], tall: 27, ledge: [6, 54.6, 37, 39.8], places: 5 },
+  { feet: [46, 77], tall: 27, ledge: [6, 54.6, 37, 39.8], places: 5 },
+];
+export const homeSpot = (tier: number) => SPOTS[Math.max(0, Math.min(SPOTS.length - 1, tier))]!;
+
+type Thing = Readonly<{ does: 'gear' | 'train' | 'clips'; /** Centre and size in % of the plate. */ x: number; y: number; w: number; h: number; /** Drawn over plates that lack such an object; feet stand at the bottom of the box. */ art?: 'bag' | 'weights' | 'camera' }>;
+const bag = (x: number, foot: number): Thing => ({ does: 'gear', x, y: foot - 5.2, w: 14, h: 10.4, art: 'bag' });
+const weights = (x: number, foot: number): Thing => ({ does: 'train', x, y: foot - 5, w: 15, h: 10, art: 'weights' });
+const camera = (x: number, foot: number): Thing => ({ does: 'clips', x, y: foot - 8.2, w: 8.5, h: 16.4, art: 'camera' });
+/** Each home has one object per job: gear, training and clips. A bed or a sofa has no job in the game, so it is not a button. */
+const THINGS: readonly (readonly Thing[])[] = [
+  [{ does: 'gear', x: 44, y: 43, w: 18, h: 30 }, { does: 'clips', x: 70, y: 56, w: 18, h: 15 }, { does: 'train', x: 82, y: 66, w: 14, h: 11 }],
+  [{ does: 'gear', x: 44, y: 36, w: 14, h: 34 }, { does: 'clips', x: 77, y: 53, w: 24, h: 16 }, weights(72, 83)],
+  [bag(31, 82), { does: 'clips', x: 45, y: 40, w: 20, h: 16 }, weights(76, 80)],
+  [bag(28, 80), { does: 'clips', x: 80, y: 56, w: 22, h: 16 }, weights(74, 80)],
+  [{ does: 'gear', x: 22, y: 33.5, w: 19, h: 11 }, weights(31, 84), camera(63, 90)],
+  [bag(28, 86), { does: 'train', x: 75, y: 67, w: 24, h: 18 }, camera(62, 67)],
+  [{ does: 'gear', x: 75, y: 50, w: 28, h: 18 }, { does: 'train', x: 74, y: 68, w: 14, h: 18 }, { does: 'clips', x: 22, y: 34, w: 20, h: 14 }],
+  [bag(25, 82), weights(70, 86), camera(37, 89)],
+];
+const JOB = { gear: [Shirt, 'Gear', 'Снаряжение'], train: [Dumbbell, 'Training', 'Тренировка'], clips: [Video, 'Record clips', 'Съёмка роликов'] } as const;
+
+const WORTH = ['cup-world', 'club-3', 'cup-national', 'club-2', 'cup-regional', 'club-1', 'cup-open', 'club-0'];
+/** The proudest trophies the room has places for, standing in the order they were won. */
+export function onLedge(titles: readonly string[], places: number): readonly string[] {
+  const rank = (id: string) => { const i = WORTH.indexOf(id); return i < 0 ? WORTH.length : i; };
+  const best = new Set([...titles].sort((a, b) => rank(a) - rank(b)).slice(0, places));
+  return titles.filter(id => best.has(id));
+}
+
+const AXIS_ICON = { power: Dumbbell, agility: Footprints, control: Crosshair } as const;
+const clock = (ms: number) => `${Math.floor(Math.ceil(ms / 1000) / 60)}:${String(Math.ceil(ms / 1000) % 60).padStart(2, '0')}`;
+
+/** Opens every fold around a card, so a control elsewhere can bring the player to it. */
+export function unfold(card: HTMLElement) {
+  for (let p = card.parentElement; p; p = p.parentElement) if (p instanceof HTMLDetailsElement) p.open = true;
+}
+
+/** Opens the computer and clips section of the home gym. Recording stays a separate choice there. */
+export function openClips(from: HTMLElement, keyboard: boolean) {
+  const home = from.closest('.x2-home'), clips = home?.querySelector<HTMLElement>('[data-testid="inc2-optional-computer"]') ?? home?.querySelector<HTMLElement>('[data-testid="inc2-panel"]');
+  if (!clips) return;
+  unfold(clips);
+  if (clips instanceof HTMLDetailsElement) clips.open = true;
+  clips.scrollIntoView({ block: 'start', behavior: 'instant' });
+  if (keyboard) clips.querySelector<HTMLElement>('summary, button:not(:disabled)')?.focus({ preventScroll: true });
+}
+
+/** Opens the one trophy cabinet on Home, wherever it is folded. */
+export function openCabinet(from: HTMLElement, keyboard: boolean) {
+  const cabinet = from.closest('.x2-home')?.querySelector<HTMLDetailsElement>('[data-testid="cw-titles"]');
+  if (!cabinet) return;
+  unfold(cabinet);
+  cabinet.open = true;
+  cabinet.scrollIntoView({ block: 'start', behavior: 'instant' });
+  if (keyboard) cabinet.querySelector('summary')?.focus({ preventScroll: true });
+}
+
+/**
+ * The whole room with the athlete at true size inside it: feet on the floor, head below the door frame.
+ * Earned trophies stand on the ledge of the wall and a running drill is shown above the athlete.
+ */
+export function HomeRoom({ tier, plate, details, hero, kitColor, life, disabled, onGear, onTrain, t }: {
+  tier: number; plate: ReactNode; details?: ReactNode; hero: ReactNode; kitColor?: string; life: HomeRoomLife; disabled: boolean; onGear: (keyboard: boolean) => void; onTrain: () => void; t: T;
+}) {
+  const spot = homeSpot(tier), shown = onLedge(life.titles, spot.places), [x0, y0, x1, y1] = spot.ledge;
+  const Drill = life.drill && AXIS_ICON[life.drill.axis];
+  return <div className="cw-room" data-tier={tier}>
+    {plate}{details}
+    {THINGS[Math.max(0, Math.min(THINGS.length - 1, tier))]!.map(({ does, x, y, w, h, art }) => { const [Icon, en, ru] = JOB[does];
+      return <button key={does} type="button" className="cw-thing" data-testid={`cw-room-${does}`} data-art={art} disabled={disabled} aria-label={t(en, ru)}
+        style={{ left: `${x}%`, top: `${y}%`, width: `${w}%`, height: `${h}%`, zIndex: art ? Math.round(y + h / 2) : undefined }}
+        onClick={e => does === 'gear' ? onGear(e.detail === 0) : does === 'train' ? onTrain() : openClips(e.currentTarget, e.detail === 0)}>
+        {art && <img src={`/assets/visual-world/home/${art}.webp`} alt="" draggable={false} decoding="async" />}<i><Icon size={13} aria-hidden="true" /></i></button>; })}
+    {shown.length > 0 && <button type="button" className="cw-ledge" data-testid="cw-room-trophies" onClick={e => openCabinet(e.currentTarget, e.detail === 0)}
+      aria-label={t(`Trophy cabinet: ${life.titles.length}`, `Витрина титулов: ${life.titles.length}`)}
+      style={{ left: `${x0 - 3}%`, right: `${100 - x1 - 3}%`, top: `${y1 - 9}%`, bottom: `${100 - y0 - 2}%` }} />}
+    {shown.map((id, i) => { const at = spot.places < 2 ? .5 : i / (spot.places - 1);
+      return <span key={id} className="cw-on-ledge" data-title={id} style={{ left: `${x0 + (x1 - x0) * at}%`, top: `${y0 + (y1 - y0) * at}%` }}><TitleArt id={id} /></span>; })}
+    <span className="cw-room-shadow" aria-hidden="true" style={{ left: `${spot.feet[0]}%`, top: `${spot.feet[1]}%` }} />
+    <div className="x2-room-athlete cw-room-hero" data-athlete-kit-color={kitColor} aria-hidden="true" data-busy={life.drill ? '' : undefined}
+      style={{ left: `${spot.feet[0]}%`, bottom: `${100 - spot.feet[1]}%`, height: `${spot.tall}%`, zIndex: Math.round(spot.feet[1]) }}>{hero}</div>
+    {life.drill && Drill && <span className="cw-room-drill" data-testid="cw-room-drill" role="img" aria-label={t(`Training, ${clock(life.drill.leftMs)} left`, `Тренировка, осталось ${clock(life.drill.leftMs)}`)}
+      style={{ left: `${spot.feet[0]}%`, top: `${spot.feet[1] - spot.tall - 2}%`, '--part': `${Math.round(life.drill.part * 100)}%` } as CSSProperties}>
+      <span className="cw-ring"><Drill size={16} aria-hidden="true" /></span><b className="x2-num">{clock(life.drill.leftMs)}</b></span>}
+    {life.bankCents >= 100 && life.onCollect && <button type="button" className="cw-room-bank" data-testid="cw-room-bank" disabled={disabled} onClick={life.onCollect}
+      aria-label={t(`Collect ${formatCashCents(life.bankCents)}`, `Забрать ${formatCashCents(life.bankCents)}`)}>
+      <Coins size={18} aria-hidden="true" /><b className="x2-num">+{formatCashCents(Math.floor(life.bankCents / 100) * 100).replace(/\.00$/, '')}</b></button>}
+  </div>;
+}
