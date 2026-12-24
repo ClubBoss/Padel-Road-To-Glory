@@ -1,3 +1,4 @@
+import { careerReputationFlag } from '../careerReputation/flag';
 import { nearPairRoleAtCourt } from './nearPairRole';
 import { isMirroredServiceRules } from './serviceSideV3';
 import { premiumVisualPilotEnabled } from '../premiumVisualPilot/flag';
@@ -349,7 +350,11 @@ export function courtHallStage(height: number, stage: StageRect): StageRect {
   const top = 78, bottom = 74, h = Math.max(stage.height, Math.min(stage.height * COURT_HALL_STRETCH, height - top - bottom));
   return { ...stage, y: Math.max(Math.min(stage.y, top), (top + height - bottom - h) / 2), height: h };
 }
-const courtHall = () => new URLSearchParams(location.search).get('courtHall1') === '1';
+/** On by default in the Career Reputation TEST only; `courtHall1=0` restores the previous view there, `1` shows it elsewhere. */
+export function courtHallEnabled(search: string): boolean {
+  const choice = new URLSearchParams(search).get('courtHall1');
+  return choice === '1' || (choice === null && careerReputationFlag(search) === 'on');
+}
 function vibrate(pattern: number | number[]): void {
   if (typeof navigator.vibrate !== 'function' || (pattern !== 0 && document.hidden)) return;
   try { navigator.vibrate(pattern); } catch { /* Optional platform feedback. */ }
@@ -770,7 +775,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       setHud(display);
     }
 
-    const hall = courtHall();
+    const hall = courtHallEnabled(location.search);
     function resize() {
       ({ width, height } = court.getBoundingClientRect());
       dpr = Math.min(2, devicePixelRatio || 1);

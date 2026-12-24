@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { computeCourtStageRect } from '../integratedMatch/courtProjection';
-import { courtFirstStage, courtHallStage } from './LivePractice';
+import { courtFirstStage, courtHallEnabled, courtHallStage } from './LivePractice';
 
 const base = (w: number, h: number) => courtFirstStage(w, h, computeCourtStageRect(w, h, 'Cplus'));
 it('grows only in height, inside the free portrait space, and leaves wide screens alone', () => {
@@ -13,4 +13,12 @@ it('grows only in height, inside the free portrait space, and leaves wide screen
   }
   expect(courtHallStage(844, base(390, 844)).height / base(390, 844).height).toBeCloseTo(1.2, 5);
   expect(courtHallStage(800, base(1280, 800))).toEqual(base(1280, 800));
+});
+it('is the default view of the Career Reputation TEST only and can be switched off there', () => {
+  const test = '?manualServiceCareer1=4&collectionMastery1=2&visualPilot1=1&careerReputation1=1';
+  expect(courtHallEnabled(test)).toBe(true);
+  expect(courtHallEnabled(test + '&courtHall1=0')).toBe(false);
+  expect(courtHallEnabled('?manualServiceCareer1=4&collectionMastery1=2&visualPilot1=1')).toBe(false);
+  expect(courtHallEnabled('?careerReputation1=1')).toBe(false);
+  expect(courtHallEnabled('')).toBe(false);
 });

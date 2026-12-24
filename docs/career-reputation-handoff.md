@@ -45,7 +45,12 @@ interrupted match per set, duplicate settlement refused. Scripted player, not a 
 - **Gap:** cup titles are not deeds. 17 Live sets with an Open title and three Regional titles added two deeds; Reputation sees
   just the wins over each pair.
 
+## Court hall
+The painted brick hall stays visible in every venue, continues to both screen edges, and the portrait court is up to 20% taller
+(no gain at 320x568, where there is no spare height). Presentation only. Default in this TEST; `courtHall1=0` restores the
+previous view. All clubs share one hall for now: Clay, Coast and Arena still need artwork of the same quality.
+
 ## Open
-- In the browser one Regional semifinal was played live to its Result (EN 320, scripted touch input). Screen readers and real devices were not checked.
+- In the browser one Regional semifinal (EN 320) and one ordinary Live set (RU 390) were played to the end with scripted touch input. Screen readers and real devices were not checked.
 - Human gates: is a habit choice interesting, are projects worth a slower home, do rooms read as progress.
 - Two existing authority tests exceed their 5 s limit on this container, on the base commit too; they pass with a longer one.
