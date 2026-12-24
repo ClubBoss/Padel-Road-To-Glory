@@ -41,6 +41,27 @@ describe('completed collection as a real owned match kit (authored inventory fix
     expect(reviewCollectionSet(state,1,'rare')?.changes.racket).toBe(rare[0]);
   });
 
+  it('fits the exact owned racket role, preserving the worn shape when either would complete the same series', () => {
+    const drive: ModelId = '1:racket:rare:drive', precision: ModelId = '1:racket:rare:precision';
+    const five = rare.filter(id => !id.includes(':racket:'));
+    const only = (rackets: ModelId[], worn?: ModelId): DeltaState => ({
+      ...fixture, archive: { ...fixture.archive!, racketRolesV1: 1, owned: [...five, ...rackets], equipped: worn ? { racket: worn } : {} },
+    });
+    expect(collectionSetLoadout(only([]),1,'rare')).toBeUndefined();
+    for (const role of [drive, precision]) {
+      const single = only([role]);
+      expect(collectionSetLoadout(single,1,'basic')?.racket).toBe(role);
+      expect(reviewCollectionSet(single,1,'rare')?.changes.racket).toBe(role);
+      const both = only([drive,precision],role);
+      expect(collectionSetLoadout(both,1,'rare')?.racket).toBe(role);
+      expect(reviewCollectionSet(both,1,'rare')?.changes).not.toHaveProperty('racket');
+    }
+    // A legacy family ID is not an exact racket in this pilot, and earlier profiles still use the legacy catalogue.
+    expect(collectionSetLoadout(only(['1:racket:rare']),1,'rare')).toBeUndefined();
+    const legacy = { ...fixture, archive: { ...fixture.archive!, owned: [...five,drive], equipped: {} } };
+    expect(collectionSetLoadout(legacy,1,'rare')).toBeUndefined();
+  });
+
   it('changes all and only the approved owned slots; preview and re-apply cannot consume PP/cash or change the career', () => {
     const before = JSON.stringify(fixture);
     const review = reviewCollectionSet(fixture,1,'rare')!;
