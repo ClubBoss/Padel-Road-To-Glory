@@ -505,6 +505,7 @@ export function reconcile<H extends IncHost>(
   }
   const c = configOf(inc);
   let fansMatch = 0, repeat = 0, unique = 0;
+  const priorSetCounters = inc.seen;
   const medals = medalCount(delta);
   const seenMedals = inc.seen.medals ?? medals;
   if (delta.matchSeq > inc.seen.matchSeq) {
@@ -559,7 +560,7 @@ export function reconcile<H extends IncHost>(
   const career = settleCareer(delta, inc, cupTitles(h.rankedCupV1));
   if (career !== inc.career) inc = { ...inc, career };
   if (inc.world) {
-    let world = settleWorld({ ...h, delta }, inc.world, career ? rankFor(renown(career)) : 0);
+    let world = settleWorld({ ...h, delta }, inc.world, career ? rankFor(renown(career)) : 0, priorSetCounters);
     // A stopped drill ends the queue behind it; nothing starts by itself later.
     if (world.queue.length && !delta.development?.home) world = { ...world, queue: [] };
     if (world !== inc.world) inc = { ...inc, world };

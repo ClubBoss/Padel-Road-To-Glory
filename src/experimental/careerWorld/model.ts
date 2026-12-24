@@ -2,7 +2,6 @@ import type { MatchScoreState } from '../../core/match/contracts';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { PrimaryAxisId } from '../../core/types';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
-import { cupTitles } from '../careerReputation/model';
 import type { LivePoint } from '../livePractice/liveObjectives';
 import { hasRankedCupMark } from '../longTerm/rankedCupMark';
 import type { RankedCupV1 } from '../longTerm/rankedCup';
@@ -84,6 +83,7 @@ export function settledFact(h: Host): SetFact | undefined {
       ranked: hasRankedCupMark(setup) || hasRankedEventMark(setup), veteran: Boolean(setup.clubRevisitV1), partner: setup.partnerId,
       ...(record.changeover ? {} : { plan: PLAN_OF[setup.styles.near] }), ...(setup.courtSideV1 ? { side: setup.courtSideV1 } : {}) };
   }
+  if (result?.source === 'live') return undefined; // Never substitute a Quick receipt for an unbound Live result.
   const last = delta.last;
   if (!last || last.match.seed !== slot) return undefined;
   const m = last.match, won = m.winner === 'player_pair', a = m.finalScore.gamesPlayer, b = m.finalScore.gamesOpponent;
@@ -139,30 +139,41 @@ export function rememberRival(old: RivalMemory | undefined, f: SetFact): RivalMe
   return { ...next, ...(best ? { best } : {}), ...(worst ? { worst } : {}), ...(broke ? { broke } : {}) };
 }
 
-/** Every title the career holds now, by a stable id. Only its first win is remembered. */
-function heldTitles(h: Host): string[] {
-  const cups = cupTitles(h.rankedCupV1);
-  return [...FRONTIERS.slice(0, h.delta.cleared).map((_, i) => `club-${i}`), ...(h.delta.arenaMedals ?? []).map(e => `medal-${e}`),
-    ...(['open', 'regional', 'national', 'world'] as const).filter(tier => cups[tier]).map(tier => `cup-${tier}`)];
+type PriorCounters = Readonly<{ matchSeq: number; cleared: number; medals?: number }>;
+/** A missing journal entry is not evidence of a new trophy. Only the just-settled change can date it. */
+function firstTitleHere(h: Host, f: SetFact, prior?: PriorCounters): string | undefined {
+  if (!f.won || !prior || prior.matchSeq !== f.seq - 1) return;
+  const d = h.delta, record = f.live ? h.result?.record : undefined;
+  if (f.champion && !f.ranked && !f.veteran && d.cleared === prior.cleared + 1 && FRONTIERS[prior.cleared] &&
+      (record ? record.setup.frontierIndex === prior.cleared : d.last?.advanced === true)) return `club-${prior.cleared}`;
+  if (f.event && f.champion && prior.medals !== undefined && d.arenaMedals?.length === prior.medals + 1 &&
+      d.arenaMedals.at(-1) === f.event) return `medal-${f.event}`;
+  const mark = record?.setup.rankedCupEventV1, completed = h.rankedCupV1?.completed;
+  if (!record || mark?.leg !== 1 || !completed) return;
+  const event = completed.at(-1), final = event?.legs[1];
+  if (event?.ordinal !== mark.ordinal || event.legs.length !== 2 || !event.legs[0]?.won || !final?.won ||
+      final.seq !== f.seq || final.matchId !== record.matchId || final.setupDigest !== record.setupDigest ||
+      final.rivalId !== mark.rivalId || final.gamesFor !== f.gamesFor || final.gamesAgainst !== f.gamesAgainst) return;
+  const tier = event.tier ?? 'open';
+  if (!completed.some(e => e.ordinal < event.ordinal && (e.tier ?? 'open') === tier && e.legs.length === 2 && e.legs.every(l => l.won)))
+    return `cup-${tier}`;
 }
 
 /** Records the set just settled, once. Later calls for the same set change nothing. */
-export function settleWorld(h: Host, world: WorldBlock, renownRank: number): WorldBlock {
+export function settleWorld(h: Host, world: WorldBlock, renownRank: number, prior?: PriorCounters): WorldBlock {
   const d = h.delta;
   if (d.matchSeq <= world.seq) return world;
   const earned = [...world.earned, d.athlete.economy.lifetimeEarnedCents].slice(-EARNED_ROWS);
   const day = Math.max(world.days.at(-1)?.[1] ?? 0, Math.floor(d.clockMs / 86_400_000));
-  const days = world.days.at(-1)?.[1] === day ? world.days : [...world.days, [world.seq + 1, day] as const];
+  const days = world.days.at(-1)?.[1] === day ? world.days : [...world.days, [d.matchSeq, day] as const];
   const { path: _old, ...kept } = world, fact = settledFact(h), path = fact && setPath(h, fact);
   let next: WorldBlock = { ...kept, seq: d.matchSeq, days, earned, drilled: [], ...(path ? { path } : {}) };
   if (!fact) return next;
   const before = Object.hasOwn(world.rivals, fact.rival) ? world.rivals[fact.rival] : undefined;
   next = { ...next, rivals: { ...world.rivals, [fact.rival]: rememberRival(before, fact) } };
-  if (fact.won) {
-    const known = new Set(world.titles.map(t => t[0]));
-    const fresh = heldTitles(h).filter(id => !known.has(id)).map((id): TitleMemory => [id, fact.seq, fact.rival, fact.gamesFor, fact.gamesAgainst]);
-    if (fresh.length) next = { ...next, titles: [...world.titles, ...fresh] };
-  }
+  const title = firstTitleHere(h, fact, prior);
+  if (title && !world.titles.some(t => t[0] === title))
+    next = { ...next, titles: [...world.titles, [title, fact.seq, fact.rival, fact.gamesFor, fact.gamesAgainst]] };
   const form = h.result?.record ? forms.get(h.result.record) : undefined;
   if (fact.live && form) {
     const a = d.athlete.axes;

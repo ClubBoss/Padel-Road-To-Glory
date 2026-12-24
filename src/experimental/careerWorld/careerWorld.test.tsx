@@ -63,6 +63,27 @@ describe('Career World isolation', () => {
     expect(ext.reconcile(s)).toEqual(s);
     expect(JSON.stringify(s.inc!.world).length).toBeLessThan(9_000);
   });
+  it('keeps old trophies undated after recovery, a real Quick settlement and reload', async () => {
+    const s = at(200), authority = new MemoryAuthority();
+    expect(s.delta.cleared).toBe(4);
+    const repaired = ext.reconcile(withWorld(s, { seq: 999 })) as IncSave;
+    await authority.adopt(CANDIDATE_SLOT, encodeCandidate(repaired));
+    const game = newGame(authority, 'rpg3', false, false, 2, true, true, true);
+    const start = await game.open(BASE_SEED);
+    const prepare = await game.writeSnapshot(start, { type: 'prepare', args: [false, 'balanced'] });
+    expect(prepare.status).toBe('applied'); if (prepare.status !== 'applied') throw Error(prepare.status);
+    const result = await game.writeSnapshot(prepare.snapshot, { type: 'canonical' });
+    expect(result.status).toBe('applied'); if (result.status !== 'applied') throw Error(result.status);
+    const save = result.snapshot.save as IncSave;
+    expect(save.delta.matchSeq).toBe(201);
+    expect(save.delta.last?.match.winner).toBe('player_pair');
+    expect(save.inc!.world!.rivals[save.delta.last!.match.opponentName]!.last[0]).toBe(201);
+    expect(save.inc!.world!.titles).toEqual([]);
+    expect(save.inc!.world!.form).toEqual([]);
+    expect(save.delta.cleared).toBe(4);
+    expect((await game.writeSnapshot(prepare.snapshot, { type: 'canonical' })).status).not.toBe('applied');
+    expect((await game.open(BASE_SEED)).row.payload).toBe(result.snapshot.row.payload);
+  });
   it('restarts a damaged memory without touching the rest', () => {
     const s = at(200), fixed = ext.reconcile(withWorld(s, { seq: 999 })) as IncSave;
     expect(fixed.inc!.world).toEqual(freshWorldBlock(s.delta));
