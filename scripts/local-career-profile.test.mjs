@@ -644,3 +644,14 @@ it('Premium Sporting 4 requires exact marker7 and emits its own explicit opt-in'
  expect(localCareerUrl({...opts,premiumSport4:true}).searchParams.get('premiumSport41')).toBe('1');
  expect(()=>localCareerUrl({...opts,visionLongTerm:6,premiumSport4:true})).toThrow();
 });
+
+describe('Sporting Choice isolated local profile',()=>{
+  const exact={profile:'full',unifiedAlpha:true,premiumJourney:3,clubRevisit:true,economyPilot:true,incremental3:true,unifiedA633:true,unifiedA633V2:true,assistedManual:true,visionControlJourney:true,racketRoles:1,regionalRotation:1,manualServiceCareer:6,collectionMastery:2,visionLongTerm:7,premiumSport4:true};
+  it('keeps the existing profile unchanged and requires explicit Racket Roles and rotation',()=>{
+    const ordinary=localCareerUrl(),roles=localCareerUrl({...exact,manualServiceCareer:5}),test=localCareerUrl(exact);
+    expect(ordinary.searchParams.has('manualServiceCareer1')).toBe(false);
+    expect(roles.searchParams.get('manualServiceCareer1')).toBe('5');
+    expect(test.searchParams.get('manualServiceCareer1')).toBe('6');
+    for(const key of ['racketRoles','regionalRotation'])expect(()=>localCareerUrl({...exact,[key]:0})).toThrow(/Sporting Choice/);
+  });
+});
