@@ -6,7 +6,7 @@ import type {WorldCourtProfileV1} from '../longTerm/worldCourtProfile';
 import {validRankedCupShape,type RankedCupMark} from '../longTerm/rankedCupMark';
 import {validRankedMatchShape,type RankedEventMark} from '../longTerm/rankedEventMark';
 import {validPrimeRecovery} from '../longTerm/primeEndurance';
-import { ARCHIVE_SLOTS, archiveModel, type ModelId } from '../bplus/archive';
+import { ARCHIVE_SLOTS, archiveModel, racketRoleOf, type ModelId } from '../bplus/archive';
 import { validTechniqueLoadoutV1, type TechniqueLoadoutV1 } from '../athleteMastery9/techniqueRegistryV1';
 import { hasClubRevisitMark, hasPremiumJourneyMark, validClubRevisitAxes, type ClubRevisitV1 } from '../road8/clubRevisit';
 import { hasA633CareerMark } from './a633Career';
@@ -86,6 +86,8 @@ export interface SportingSetup {
   readonly a633CareerV1?: 1 | 2;
   readonly flatDrivePilotV1?: 1;
   readonly unifiedAlphaV1?: 1;
+  /** Distinguishes the exact-model catalogue from prior frozen family IDs; no new execution law. */
+  readonly racketRolesV1?: 1;
   readonly unifiedKitV1?: readonly { readonly id: ModelId; readonly level: 1|2|3|4|5 }[];
   readonly techniqueLoadoutV1?: TechniqueLoadoutV1;
   readonly heroMasteryV1?: HeroMasteryV1;
@@ -181,6 +183,9 @@ export function validTechniqueCareerSetup(setup: SportingSetup, scale: ScaleId):
   if(setup.premiumJourneyV1===3 && Object.hasOwn(setup,"equipmentJourneyV1"))return false;
   if(Object.hasOwn(setup,"equipmentJourneyV1")&&(setup.equipmentJourneyV1!==1||setup.economyPilotV1!==1))return false;
   if (hasEconomyPilotMark(setup) && (setup.economyPilotV1!==1 || scale!==CONVERGENCE_SCALE || hasA633CareerMark(setup)&&!((setup.premiumJourneyV1===2||setup.premiumJourneyV1===3)&&setup.a633CareerV1===2&&setup.unifiedAlphaV1===1) || hasFlatDrivePilotMark(setup))) return false;
+  const roleCatalogue = Object.hasOwn(setup,'racketRolesV1');
+  if (roleCatalogue && (setup.racketRolesV1 !== 1 || setup.unifiedAlphaV1 !== 1 || setup.economyPilotV1 !== 1 ||
+      setup.premiumJourneyV1 !== 3 || setup.a633CareerV1 !== 2 || scale !== CONVERGENCE_SCALE || hasLiveRacketVariantV1(setup))) return false;
   const kit = setup.unifiedKitV1;
   if (hasUnifiedAlphaMark(setup)) {
     if (setup.unifiedAlphaV1!==1 || !hasTechniqueLoadoutV1(setup) ||
@@ -189,7 +194,7 @@ export function validTechniqueCareerSetup(setup: SportingSetup, scale: ScaleId):
     for (const item of kit) {
       const model=item && typeof item.id==='string' ? archiveModel(item.id) : undefined;
       const slot=model ? ARCHIVE_SLOTS.indexOf(model.slot) : -1;
-      if (slot<=lastSlot || Object.keys(item).length!==2 ||
+      if (slot<=lastSlot || (model?.slot === 'racket' && Boolean(racketRoleOf(model.id)) !== roleCatalogue) || Object.keys(item).length!==2 ||
           !Number.isInteger(item.level) || item.level<1 || item.level>5) return false;
       lastSlot=slot;
     }

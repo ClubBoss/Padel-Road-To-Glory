@@ -1,4 +1,4 @@
-import { ARCHIVE_MODELS, ARCHIVE_SLOTS } from '../bplus/archive';
+import { archiveModelsFor, ARCHIVE_SLOTS } from '../bplus/archive';
 import { mapNativeArchiveToEquipmentLoadout } from '../integratedMatch/contract';
 import { permanentRank, type RpgState } from '../../lib/legacies/progression';
 import { effectiveAxes, deltaFrontier, type DeltaState } from '../w19/deltaEngine';
@@ -23,7 +23,7 @@ export function ownWarmup(state: DeltaState, rpg: RpgState, intendedRival: strin
   const worn = Object.entries(state.archive.equipped);
   if (!worn.length || worn.some(([slot,id]) => !ARCHIVE_SLOTS.some(allowed => allowed === slot) ||
       !state.archive?.owned.some(owned => owned === id) ||
-      !ARCHIVE_MODELS.some(model => model.id === id && model.slot === slot))) return;
+      !archiveModelsFor(state.archive).some(model => model.id === id && model.slot === slot))) return;
 
   const stable = effectiveAxes({...state,preparedAxis:undefined});
   const earned = {

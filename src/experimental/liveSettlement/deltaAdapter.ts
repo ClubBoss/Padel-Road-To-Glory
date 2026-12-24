@@ -20,6 +20,7 @@ type RacketMatch = Pick<DeltaMatchDraft,'archiveLoadout'|'champion'|'frontierInd
 
 /** The same read-only selection rule is used for frozen sporting input and Matchday display. */
 function selectedLiveRacket(s: DeltaState, rpg: RpgState | undefined, match: RacketMatch) {
+  if (s.archive?.racketRolesV1 === 1) return; // The fitted exact model already contributes via the six-slot archive.
   const choice = s.archive && readRacketChoiceV1(s.archive.racketChoiceV1,s.archive);
   const model = choice?.selected;
   const integrated = isIntegratedRpgSetup(match);
@@ -97,7 +98,7 @@ function basePreparedLiveSetup(s: DeltaState, rpg?: RpgState):SportingSetup|null
       const id=draft.archiveLoadout?.[slot];
       return id ? [{id,level:masteryLevel(copies.get(id)??0)}] : [];
     });
-    projected={...projected,techniqueLoadoutV1,...(kit?{unifiedAlphaV1:1 as const,unifiedKitV1:kit,...(s.archive.economyPilotV1===1?{economyPilotV1:1 as const}:{})}:{})};
+    projected={...projected,techniqueLoadoutV1,...(kit?{unifiedAlphaV1:1 as const,unifiedKitV1:kit,...(s.archive.racketRolesV1===1?{racketRolesV1:1 as const}:{}),...(s.archive.economyPilotV1===1?{economyPilotV1:1 as const}:{})}:{})};
   }
   if (!hasWorldCourtMark(projected)&&(projected?.a633CareerV1===2||projected?.clubRevisitV1||projected?.premiumJourneyV1===2)&& !validStaminaCareerSetup(projected,CONVERGENCE_SCALE)) return null;
   const model = selectedLiveRacket(s,rpg,draft);
