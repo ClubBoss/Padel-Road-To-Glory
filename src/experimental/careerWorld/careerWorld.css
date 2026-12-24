@@ -346,3 +346,4 @@ dialog.cw-page { width: min(94vw, 26rem); max-height: 92dvh; margin: auto; paddi
 /* The rival board below already draws this record as a score and a run. */
 .x2[data-career-world]:has([data-testid='cw-rival-memory']) [data-testid='pv-match-record'] { display: none; }
 .pv-home[data-world] [data-testid='prime-recognition'] { display: none; } .pv-home[data-world] [data-testid='arena-home-goals-readonly'] { margin: 0 16px; }
+.x2 .cw-page-in > .x2-cta.is-block, .cw-page-in > .x2-cta.is-block { width: 100%; max-width: none; justify-self: stretch; align-self: stretch; }

@@ -68,3 +68,38 @@ Presentation only, inside `careerWorld1=1`. Prices, rewards, opponents, the save
 
 RU 390 late career, folds closed: Career 851 → 449 words and 4653 → 1964 px; Home 307 → 204 words and 3276 → 2322 px; Athlete 267 → 177 words.
 Open: homes 5–8 are drawn in a flatter style than homes 1–4; repainting them needs an artist or image generation. Human review of the new screens has not happened.
+
+## Marathon cycle: development, career, world, legacy (24 Dec)
+
+Base and exact rollback: `b73a94e70cd1a4c5b0ec93983b480ab2b141bfbc`. Everything is inside the Career World TEST; other profiles keep their screens and rules.
+No price, reward, case rule, attribute, opponent, competition rule, queue or save version changed. No migration: new saved fields are optional.
+
+| Player sees | Where |
+| --- | --- |
+| A defeat names one cause from the recorded set and offers one action that opens the right place (lesson, drill, plan). | `coach.ts`, Result |
+| The player chooses what the career is for (home, attribute, partner, rival, club project, cup, reputation). The choice leads Home, Career and Result until it is reached. | `ambition.ts`, op `world-ambition` |
+| A funded club project appears in the club picture, dimmed before the purchase. A new home, wing or project gets one short before/after moment. | `clubs.ts`, `HomeMoment.tsx`, `scripts/art/club_projects.py` |
+| A season road, five competitions with their real field, own record against each pair, the last run as a bracket, and what opens a locked cup. | `season.ts`, `SeasonCard` |
+| Every trophy and story card opens an album page: score, opponent, partner, replay when the last Live record belongs to that set, rematch. Unknown facts are named as unknown. | `album.ts`, `Album.tsx` |
+| The ranking is personal: partners share a place (1, 1, 3, 3). | `longTerm/personalRank.ts` |
+| Rewards, goals, meetings and cup runs are icons, bars, portraits and brackets instead of sentences; the full sentence stays for screen readers. | `Visual.tsx`, `HomeGoals`, `GoalArt`, `DeedArt` |
+
+### For integration
+- New saved fields, both optional and validated: `inc.world.ambition`, `inc.world.mates` (title id to partner id, written at title settlement from now on; older titles stay unknown).
+- Files that overlap SigmaDot areas, all presentation: `ActualWorldRankCard.tsx` (`partner` prop), `RankedHomeEntry.tsx` (`personal` prop), `matchHighlights/WatchRally.tsx` (`back` label), `waveX2/LivingResult.tsx`, `WaveX2Career.tsx`, `WaveX2CareerView.tsx`, `WaveX2Home.tsx`. `actualWorldRanking.ts`, the match engine, eligibility and settlement are untouched.
+- `followGoal` moved from `HomeLifeSection.tsx` to `CareerHorizonCard.tsx`.
+- The repainted homes 5-8 replace `public/assets/career-homes/*.webp`, which other profiles also show; these four images are the only change visible outside the TEST.
+- QA: `scripts/collection-mastery/unified-ranked.mts` builds a career with real signed Live league and cup history.
+
+### Needs an Owner decision (nothing implemented)
+1. **Personal points when partners change.** Points are still earned and stored by the pair; the list only shows them per person. A real personal ranking needs a rule for what a player keeps after changing partner, and personal records for NPCs. It belongs to the competition authority.
+2. **Long gaps late in the career.** In a scripted 500-set career, new reputation deeds had gaps of 56, 33 and 22 sets, and the next home cost about 1.7 times the Cash held at set 300. Options: more deeds, or cheaper late steps.
+
+### Evidence
+- Full suite in two shards at `fce1084e`: 2,860 passed, 0 failed, 58 skipped, 1 todo (base: 2,828 passed). After it only one CSS rule and this document changed. Lint, strict types and build are clean.
+- Browser: careers of 4, 30, 150 and 300+ sets, RU 390 and EN 320/375, all four tabs, no sideways scroll and no page errors. A Quick loss and win, a club project and a home purchase with reload, cup goals and album pages were played through.
+
+### Open gaps
+- Homes 5-8 are still flatter than homes 1-4: `docs/career-homes-asset-brief.md`.
+- No human has played this candidate. A complete manual Live match was not finished in the browser here; Live history comes from scripted signed sets.
+- Some pairs of the world list have no portraits (for example Raul & Zoe) and are shown as initials.
