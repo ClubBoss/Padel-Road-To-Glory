@@ -12,6 +12,7 @@ import { hasOpponentPolicyMark, matchesOpponentPolicyMark, readOpponentPolicyV1,
 import { CONTEXTUAL_KERNEL, CONTEXTUAL_SCALE } from '../livePractice/contextualV1';
 import { RACKET_SPORTING_CHOICE_CAREER_V1, RACKET_MANUAL_CATALOGUE_CAREER_V1, RACKET_MANUAL_GLASS_CAREER_V1, RACKET_SERVICE_RULES_CAREER_V3, RACKET_SERVICE_FENCE_CAREER_V2, RACKET_MANUAL_SERVICE_CAREER_V1, RACKET_D23_STAMINA_A633_TECHNIQUES_V2, RACKET_D23_STAMINA_A633_TECHNIQUES, RACKET_D23_STAMINA_A633_CAREER, RACKET_D23_STAMINA_FLAT_DRIVE, RACKET_D23_STAMINA_TECHNIQUES, RACKET_D23_STAMINA_CAREER, RACKET_D23_RPG_V5, RACKET_D23_RPG_V4, RACKET_D23_RPG_V3, RACKET_D23_RPG_V2, RACKET_D23_RPG_V1, RACKET_D23_RIVAL_PLACEMENT_V1, RACKET_D23_HERO_SOFT_ANGLE_V1, RACKET_CONVERGENCE_V1, PracticePoint, RACKET_COORDINATION_V1, RACKET_POWER_V1, replayPoint, RULES_VERSION, type ServeSpec, type TickInput } from '../livePractice/simulation';
 import { LiveSet } from '../livePractice/liveSet';
+import { liveSetStatus } from '../livePractice/goldenPoint';
 import type { Team } from '../livePractice/ball';
 import { CONVERGENCE_SCALE, PHYSICAL_COORDINATION_SCALE, PHYSICAL_PROGRESSION_SCALE, PHYSICAL_POWER_V1_SCALE, PHYSICAL_POWER_V2_SCALE, executionForSetup, isManualServiceCareerSetup, isPhysicalScale, setupBuilds, SPORTING_SETUP_VERSION, validHeroMasterySetup, validStaminaCareerSetup, hasFlatDrivePilotMark, hasTechniqueLoadoutV1, validLiveRacketVariantSetup, validOpponentPolicySetup, type ScaleId, type SportingSetup } from '../livePractice/sportingSetup';
 import type { MatchScoreState } from '../../core/match/contracts';
@@ -486,13 +487,16 @@ export function observeRecordedRally(kernel: string, input: RecordedRallyInput, 
   return replayerFor(kernel)?.({ ...input, inspectTick });
 }
 
-export function reviewLiveRecord(raw: unknown) {
+export function reviewLiveRecord(raw: unknown, captureScoreBefore = false) {
+  const openings = captureScoreBefore ? new Map<number, ReturnType<typeof liveSetStatus>>() : undefined;
   const inputs: Parameters<Replayer>[0][] = [];
-  const result = verifyRecord(raw, Date.now, inputs);
+  const result = verifyRecord(raw, Date.now, inputs, openings);
   if (!result.ok) return result;
   const record = raw as LiveMatchRecord;
   const replay = replayerFor(record.kernelVersion)!;
   return { ...result,
+    // Optional transient scoreboard from the canonical verifier, before the scored serve (not the post-point score).
+    opening(scoredPoint:number) { return openings?.get(scoredPoint); },
     // Same per-point inputs, including the exact changeover plan, stamina and builds, as the verifier.
     rallyInput(scoredPoint: number): RecordedRallyInput | undefined {
       return Number.isSafeInteger(scoredPoint) ? inputs[scoredPoint] : undefined;
@@ -513,7 +517,7 @@ export function reviewLiveRecord(raw: unknown) {
   }};
 }
 
-function verifyRecord(raw: unknown, now: () => number, scoredInputs?: Parameters<Replayer>[0][]): VerifyResult {
+function verifyRecord(raw: unknown, now: () => number, scoredInputs?: Parameters<Replayer>[0][], openings?:Map<number,ReturnType<typeof liveSetStatus>>): VerifyResult {
   const shaped = checkRecordShape(raw);
   if ('ok' in shaped) return shaped;
   const r = shaped;
@@ -544,9 +548,11 @@ function verifyRecord(raw: unknown, now: () => number, scoredInputs?: Parameters
     // Outcome-level check: engines may end the same point a few frames apart, so the end tick is verified within a tolerance, not exactly.
     if (Math.abs(point.tick - a.ticks) > TICK_TOLERANCE) return reject('tick_mismatch', i);
     if (r.scale === CONTEXTUAL_SCALE && point.events.some(e => e.kind === 'stroke' && e.contextual?.signature)) lastSignature = set.history.length;
+    const opening = openings && liveSetStatus(set);
     const scored = set.record(point.result, point.hits);
     if (stamina) stamina = staminaAfterAttempt(point.athletes, Boolean(scored),r.setup.primeSportV1===3?{alex:r.setup.primeRecoveryV1}:undefined);
     if (scored) {
+      if (opening) openings?.set(points.length, opening);
       points.push({ events: point.events, result: point.result, scoreAfter: set.scoreAfter() });
       scoredInputs?.push(input);
     }

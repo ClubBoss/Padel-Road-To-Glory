@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, expect, it, vi } from 'vitest';
 import { computeCourtStageRect } from '../integratedMatch/courtProjection';
-import { HALL_URLS, hallClub, loadHallArt } from './hallArt';
+import { HALL_URLS, hallArtMayAppear, hallClub, loadHallArt } from './hallArt';
 import { courtFirstStage, courtHallEnabled, courtHallStage } from './LivePractice';
 
 const base = (w: number, h: number) => courtFirstStage(w, h, computeCourtStageRect(w, h, 'Cplus'));
@@ -48,4 +48,13 @@ it('ships each hall at the calibrated court size', () => {
     expect([b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff]).toEqual([896, 1200]);
     expect(b.length).toBeLessThan(270_000);
   }
+});
+
+it('admits late art at a ready serve, without swapping the playing surface in flight', () => {
+  expect(hallArtMayAppear('ready', true)).toBe(true);
+  expect(hallArtMayAppear('paused', true)).toBe(true);
+  for (const phase of ['loading', 'live', 'paused', 'ended', 'error']) {
+    expect(hallArtMayAppear(phase, false)).toBe(false);
+  }
+  expect(hallArtMayAppear('live', true)).toBe(false);
 });

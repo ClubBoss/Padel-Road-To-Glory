@@ -23,3 +23,10 @@ export function recordedCourtVenue(enabled:boolean,setup:SportingSetup|undefined
   }
   return ordinaryCourtVenue(true,setup)??titleFinalCourtVenue(true,setup);
 }
+
+/** Reuse the player's local preference only on a recorded ordinary court.
+ * It is not a property of the recording and cannot change verified input. */
+export function replayCourtContrast(pref:boolean, setup:SportingSetup):boolean {
+  return pref && setup.unifiedAlphaV1===1 && !['rankedEventV1','rankedCupEventV1','worldCourtV1']
+    .some(k=>Object.hasOwn(setup,k)) && Boolean(ordinaryCourtVenue(true,setup));
+}

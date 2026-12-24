@@ -2,7 +2,7 @@ import { recordedHighlights } from './recordedHighlights';
 import type { LiveMatchRecord } from '../liveSettlement/record';
 
 // Verification may replay a long set. Never stall input on the UI thread or touch storage.
-self.onmessage = (message: MessageEvent<LiveMatchRecord>) => {
-  try { self.postMessage(recordedHighlights(message.data)); }
+self.onmessage = (message: MessageEvent<{record:LiveMatchRecord;showCritical:boolean}>) => {
+  try { self.postMessage(recordedHighlights(message.data.record,message.data.showCritical===true)); }
   catch { self.postMessage([]); }
 };
