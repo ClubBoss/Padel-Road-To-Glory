@@ -10,3 +10,9 @@ All 78 lossless WebP pixel-art assets in `public/assets/visual-world/` were dete
 - **Zero copied IP & zero AI output**: Pure deterministic geometric/pixel drawing recipes authored in-repo with Python/Pillow 12.2.0. No source reference image, third-party brand, font, stock material, or AI image generator was used; no rights claim from AI output is made.
 - **Preservation**: All historical assets (`grand-art`, `floors-art`, `max-art`, `duet-visual-excellence`, `wave-x`, `wave-x3`, `wave-x8`, `unified-career`) remain byte-identical and untouched.
 - **Governance**: Standalone authored source notes for the isolated Unified Closed Alpha challenger; human art acceptance and external distribution/launch gates remain open.
+
+## Club project overlays (`projects/project-1..7.webp`)
+
+Seven transparent 480x240 lossless overlays on the stage pixel grid, one per funded club project. Drawn from scratch by
+`scripts/art/club_projects.py` (deterministic Pillow recipe; no external images, stock, fonts or AI generators).
+Composed at runtime over `stages/stage-club-*.webp`; the stages themselves are unchanged.

@@ -62,10 +62,10 @@ const SERIES = [...new Set(ARCHIVE_MODELS.map(m => `${m.tier}:${m.grade}`))].map
 }).filter(series => series.ids.length === 6);
 
 export const PROJECTS: readonly Readonly<{ cents: number; club: number; title: Pair }>[] = [
-  { cents: 150_000, club: 1, title: ['New floodlights for Municipal Club', 'Новое освещение для Municipal Club'] },
-  { cents: 400_000, club: 2, title: ['Junior rackets for the Clay Circuit', 'Ракетки для юниоров Clay Circuit'] },
-  { cents: 1_000_000, club: 3, title: ['A wind wall for Coastal Masters', 'Защита от ветра для Coastal Masters'] },
-  { cents: 2_500_000, club: 4, title: ['A youth stand at Champions Arena', 'Молодёжная трибуна на Champions Arena'] },
+  { cents: 150_000, club: 1, title: ['New floodlights for Municipal Club', 'Новое освещение в Муниципальном клубе'] },
+  { cents: 400_000, club: 2, title: ['Junior rackets for the Clay Circuit', 'Ракетки для юниоров Регионального грунта'] },
+  { cents: 1_000_000, club: 3, title: ['A wind wall for Coastal Masters', 'Защита от ветра на Прибрежных мастерах'] },
+  { cents: 2_500_000, club: 4, title: ['A youth stand at Champions Arena', 'Молодёжная трибуна на Арене чемпионов'] },
   { cents: 6_000_000, club: 4, title: ['A scholarship in your name', 'Стипендия вашего имени'] },
   { cents: 15_000_000, club: 4, title: ['A roof over the hometown courts', 'Крыша над кортами родного города'] },
   { cents: 30_000_000, club: 4, title: ['An academy that carries your name', 'Академия вашего имени'] },

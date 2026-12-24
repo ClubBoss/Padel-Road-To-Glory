@@ -2,6 +2,7 @@ import type { CupProgress } from '../careerReputation/model';
 import { ReputationCard } from '../careerReputation/ReputationCard';
 import { cabinetTitleIds } from '../careerWorld/cabinet';
 import { DrillQueueCard, SpendCard, TitleLog } from '../careerWorld/CareerWorld';
+import { HomeMoment } from '../careerWorld/HomeMoment';
 import { careerGoals, chosen } from '../careerWorld/ambition';
 import { AXIS_NAME } from '../careerWorld/view';
 import type { PrimaryAxisId } from '../../core/types';
@@ -106,6 +107,7 @@ export function HomeLifeSection({ cups, state, rpg, inc, act, routes, t, ru, dis
   const goals = useMemo(() => careerGoals(state, rpg, inc, veteranProgress, caseLed, cups).goals, [state, rpg, inc, veteranProgress, caseLed, cups]);
   // Career World TEST: play, train, one goal, one place for money and one cabinet. Milestones wait in the fold below.
   if (inc?.world) return <>
+    <HomeMoment inc={inc} t={t} ru={ru} />
     {!activeArena && <DrillQueueCard state={state} inc={inc} act={act} disabled={disabled} rival={rival} direction={direction} t={t} ru={ru} />}
     <CareerHorizonCard goals={goals} routes={activeArena ? {} : routes} t={t} ru={ru} disabled={disabled || activeArena} />
     {!activeArena && <SpendCard direction={direction} focus={chosen(inc)} act={act} disabled={disabled} state={state} inc={inc} t={t} ru={ru} routes={disabled ? {} : routes} />}

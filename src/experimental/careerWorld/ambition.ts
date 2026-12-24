@@ -9,6 +9,7 @@ import { PEAK_IDENTITY, PEAK_ROMAN, peakMastery } from '../peakMastery/peakMaste
 import { previouslyMetVeterans, type ClubRevisitProgress } from '../road8/clubRevisit';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import type { DeltaState } from '../w19/deltaEngine';
+import { homeEvolution } from '../waveX2/HomeEvolution';
 import { careerHorizon, type HorizonGoal } from '../waveX2/careerHorizonPlan';
 import { matchIntent, venueName, type MatchChoice } from '../waveX2/waveX2Model';
 import { isAmbitionId, type AmbitionId, type WorldBlock } from './model';
@@ -95,8 +96,17 @@ export function ambitionChoices(x: Sources): readonly Ambition[] {
 export const chosen = (inc: IncState | undefined): AmbitionId | undefined => isAmbitionId(inc?.world?.ambition) ? inc.world.ambition : undefined;
 export type CareerGoals = Readonly<{ goals: readonly HorizonGoal[]; mine?: Ambition; sources?: Sources }>;
 /** Every goal of the career in the order the player cares about: the chosen ambition first, then the usual order. */
+/** Career World keeps trainers, homes and drills in two cards on Home, so a home goal opens the right one and says one short thing. */
+function homeStep(goal: HorizonGoal, inc: IncState): HorizonGoal {
+  if (goal.route !== 'home' || goal.panel) return goal;
+  const panel = goal.id.startsWith('peak-') ? 'drill' as const : 'spend' as const;
+  if (goal.id !== 'next-home') return { ...goal, panel };
+  const max = configOf(inc).maxTiers, name = (ru: boolean) => homeEvolution(Math.min(inc.tier + 1, max - 1), max, ru, true)?.name ?? '';
+  return { ...goal, panel, title: [`Next home: ${name(false)}`, `Новый дом: ${name(true)}`], brings: [`Home ${inc.tier + 2} of ${max}`, `Дом ${inc.tier + 2} из ${max}`] };
+}
+
 export function careerGoals(state: DeltaState, rpg: RpgState | undefined, inc: IncState | undefined, veteran?: ClubRevisitProgress, caseLed = false, cups?: CupProgress, lesson = true): CareerGoals {
-  const base = careerHorizon(state, rpg, inc, veteran, caseLed), usual = withDeeds(base, state, inc, cups), rest = lesson ? withLesson(usual, state, inc) : usual;
+  const plain = careerHorizon(state, rpg, inc, veteran, caseLed), base = inc?.world ? plain.map(g => homeStep(g, inc)) : plain, usual = withDeeds(base, state, inc, cups), rest = lesson ? withLesson(usual, state, inc) : usual;
   if (!inc?.world) return { goals: rest };
   const sources: Sources = { state, ...(rpg ? { rpg } : {}), inc, ...(cups ? { cups } : {}), goals: base }, id = chosen(inc), mine = id && ambition(id, sources), goal = mine?.goal;
   if (!goal) return { goals: rest, sources, ...(mine ? { mine } : {}) };

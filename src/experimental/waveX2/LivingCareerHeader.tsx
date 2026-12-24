@@ -28,6 +28,7 @@ export function LivingCareerHeader({
   livingV05 = false,
   clubhouse = false,
   world = false,
+  compact = false,
   premiumCareer = false,
   premiumRoad,
   intent,
@@ -42,6 +43,7 @@ export function LivingCareerHeader({
   clubhouse?: boolean;
   /** world7: default-off Living World head-to-head line. */
   world?: boolean;
+  compact?: boolean;
   premiumCareer?: boolean;
   premiumRoad?: ReactNode;
   intent?: NextMatch | null;
@@ -106,6 +108,10 @@ export function LivingCareerHeader({
     onClick={event => resumeLive ? resumeLive() : onGoPlay(event.detail === 0)} data-testid="wx-career-play">
     {resumeLive ? t('Resume live set', 'Продолжить сет') : d.action} <ArrowRight size={18} aria-hidden="true" />
   </button>;
+  // Career World TEST: the goal card below already carries the club road, so an open match or tour needs one line and its button.
+  if (compact) return <section className="x2-card cw-now" data-testid="cw-career-open">
+    {nextPortrait && <X3PairArt name={nextPortrait} variant="chip" />}<strong>{d.destination ?? d.title}</strong>{playAction}
+  </section>;
   if (premiumCareer) return <section className="x2-card lc-destination premium-career-destination"
       data-testid="wx-career-now" data-club-biome={clubBiomeForStage(state.cleared)} data-club-stage={Math.min(state.cleared, FRONTIERS.length)}>
     <div className="premium-career-route-heading">

@@ -225,8 +225,10 @@ export function WaveX2Career({
   const schoolPractice = legacies && <LegacyPier restoredCanon={livingV05} premiumStory={premiumStory}
     state={state} ru={ru} tideActions={tideActions} curve={curve} />;
 
+  /* Career World TEST: the goal leads; what a player rarely needs is folded into two places instead of twenty cards. */
+  const goalFirst = Boolean(worldPanel) && !state.draft && !state.tour?.active;
   const header = <>
-      {living ? <LivingCareerHeader premiumCareer={premiumCareer} premiumRoad={premiumCareer ? <LivingCareerLadder premiumCareer clubMap state={state} ru={ru} t={t} onInspectClub={livingWorld ? openClubRivals : undefined} /> : undefined} clubhouse={clubhouse} world={livingWorld} livingV05={livingV05} state={state} ru={ru} t={t} intent={intent} disabled={disabled} onGoPlay={onGoPlay} onResumeOrdinaryLive={onResumeOrdinaryLive} /> : <section className="x2-card" data-testid="wx-career-now">
+      {living ? <LivingCareerHeader compact={Boolean(worldPanel) && !goalFirst} premiumCareer={premiumCareer} premiumRoad={premiumCareer ? <LivingCareerLadder premiumCareer clubMap state={state} ru={ru} t={t} onInspectClub={livingWorld ? openClubRivals : undefined} /> : undefined} clubhouse={clubhouse} world={livingWorld} livingV05={livingV05} state={state} ru={ru} t={t} intent={intent} disabled={disabled} onGoPlay={onGoPlay} onResumeOrdinaryLive={onResumeOrdinaryLive} /> : <section className="x2-card" data-testid="wx-career-now">
         <span className="x2-eyebrow">{t('Your road', 'Ваш путь')} · {t('titles', 'титулы')} {state.cleared}/{FRONTIERS.length}</span>
         <h2 className="x2-title">{playtest ? road.venue : currentObjective(state, ru)}</h2>
         {playtest && <>
@@ -541,8 +543,6 @@ export function WaveX2Career({
   const wall = <>
       <RivalryWall state={state} t={t} ru={ru} />
   </>;
-  /* Career World TEST: the goal leads; what a player rarely needs is folded into two places instead of twenty cards. */
-  const goalFirst = Boolean(worldPanel) && !state.draft && !state.tour?.active;
   return (
     <div ref={route} className={playtest ? 'x2-enter x6 x7-career' : 'x2-enter'} style={{ display: 'flex', flexDirection: 'column', gap: 12 }} data-testid="wx-career-hub" data-premium-career={premiumCareer || undefined}>
 

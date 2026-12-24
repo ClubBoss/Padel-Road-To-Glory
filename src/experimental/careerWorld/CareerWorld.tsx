@@ -4,14 +4,14 @@ import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { PrimaryAxisId } from '../../core/types';
 import { careerView, deedById, PROJECTS } from '../careerReputation/model';
 import { DUET_CLUB_EMBLEMS, DUET_CUP_MEDALS } from '../duetVisualExcellence/careerArt';
-import { configOf, incCurve, type IncOp, type IncState } from '../incrementalV02/state';
+import { configOf, incCurve, sponsorCentsH, type IncOp, type IncState } from '../incrementalV02/state';
 import { clubMentor } from '../livingWorld7/boardModel';
 import { openClubRivals } from '../livingWorld7/LivingWorld';
 import { recordedSets } from '../livingWorld7/worldModel';
 import { useLongTerm } from '../longTerm/context';
 import { PLAYER } from '../longTerm/worldAscent';
 import { AXES, effortProgress } from '../v10c/development';
-import { tourCupArt, visualWorldClubStage, visualWorldClubTrophy } from '../visualWorld/visualWorldAssets';
+import { tourCupArt, visualWorldClubTrophy } from '../visualWorld/visualWorldAssets';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import type { DeltaArenaEvent, DeltaState } from '../w19/deltaEngine';
 import type { HorizonRoutes } from '../waveX2/CareerHorizonCard';
@@ -23,6 +23,7 @@ import { X3PairArt } from '../waveX3/X3PairArt';
 import { peakDrillsAllowed } from '../economyPilot/profileMarker';
 import { PEAK_ROMAN, peakMastery } from '../peakMastery/peakMastery';
 import type { LiveMatchRecord } from '../liveSettlement/record';
+import { clubLayers, clubStyle, PROJECT_PLACE, projectArt } from './clubs';
 import { partnerPortrait } from '../waveX2/PlaytestKit';
 import { ambitionChoices, chosen, type CareerGoals } from './ambition';
 import { lessonNeeds, lessonStart, readLoss, type Fix, type LossRead, type Need, type Setup } from './coach';
@@ -79,7 +80,7 @@ function NeedList({ needs, onFix, disabled, ru }: { needs: readonly Need[]; onFi
 }
 /** Four mentors in their own clubs. Tapping one shows the single thing they ask for next. */
 export function MentorBoard({ state, inc, act, disabled, onPrepare, t, ru }: { state: DeltaState; inc: IncState | undefined; act?: Act; disabled: boolean; /** Opens Matchday with the lesson's setup in place. It never starts a match. */ onPrepare?: (needs: readonly Need[], keyboard: boolean) => void; t: T; ru: boolean }) {
-  const { run, note } = useCommand(act, t), world = inc?.world;
+  const { run, note } = useCommand(act, t), world = inc?.world, funded = inc?.career?.projects ?? 0;
   const active = world?.active && lessonById(world.active.id), next = world ? nextLessons(state, world, rankOf(inc)) : [];
   const [picked, pick] = useState<number>();
   if (!world) return null;
@@ -89,7 +90,7 @@ export function MentorBoard({ state, inc, act, disabled, onPrepare, t, ru }: { s
   const needs = mine && row && !row.lock ? lessonNeeds(row.lesson.id, state, world) : [], start = lessonStart(needs);
   return <Fold id="cw-mentors" open icon={<GraduationCap size={20} aria-hidden="true" />} title={t('Mentors', 'Наставники')} aside={`${world.lessons.length}/${LESSONS.length}`}>
     <div className="cw-mentors">{[0, 1, 2, 3].map(m => { const mentor = clubMentor(m, ru)!, closed = m > state.cleared, done = lessonsDone(world, m); return <button key={m} type="button" data-testid={`cw-mentor-${m}`} data-active={active?.mentor === m || undefined} aria-pressed={shown === m} disabled={closed}
-      style={{ backgroundImage: `linear-gradient(180deg, rgba(8, 18, 30, .1), rgba(8, 18, 30, .88)), url("${visualWorldClubStage(m)}")` }} onClick={() => pick(m)}>
+      style={{ backgroundImage: `linear-gradient(180deg, rgba(8, 18, 30, .1), rgba(8, 18, 30, .88)), ${clubLayers(m, funded)}` }} onClick={() => pick(m)}>
       {closed ? <Lock size={26} aria-label={l(LOCK.club)} /> : <img className="cw-face" src={mentor.face.src} alt="" width={72} height={72} decoding="async" />}
       <strong>{mentor.face.name}</strong><Pips have={done} need={6} label={t('Lessons', 'Уроки')} /></button>; })}</div>
     <div className="cw-lesson" data-testid="cw-lesson" data-active={mine || undefined}>
@@ -111,14 +112,19 @@ export function MentorBoard({ state, inc, act, disabled, onPrepare, t, ru }: { s
 const EVENT: Readonly<Record<string, Pair>> = { league: ['League', 'Лига'], open: ['Open', 'Открытый'], regional: ['Region', 'Регион'], national: ['Nation', 'Страна'], world: ['World', 'Мир'],
   'Indoor Major': ['Indoor Major', 'Мэйджор в зале'], 'Outdoor Major': ['Outdoor Major', 'Мэйджор под небом'], 'Glass Court Major': ['Glass Major', 'Стеклянный мэйджор'], 'Finals Major': ['Finals Major', 'Финальный мэйджор'] };
 /** The top of Career: the road of four clubs and the one goal that matters now, with the pair or the object it is about. */
+/** The club as it stands, with the next project drawn faintly in its place until it is paid for. */
+function ProjectPicture({ number, done = false }: { number: number; done?: boolean }) {
+  return <span className="cw-club" data-done={done || undefined} style={clubStyle(PROJECT_PLACE[number - 1]!, number - 1)}><i style={{ backgroundImage: `url("${projectArt(number)}")` }} /></span>;
+}
 const AMBITION_ICON: Readonly<Record<string, LucideIcon>> = { 'skill-power': Dumbbell, 'skill-agility': Footprints, 'skill-control': Crosshair, collection: Medal };
 /** The picture an ambition is about: the pair, the partner, the next room, the club stage or the cup itself. */
 function AmbitionArt({ id, goal, state, inc, ru }: { id: AmbitionId; goal: HorizonGoal; state: DeltaState; inc: IncState; ru: boolean }) {
   if (id.startsWith('rival:')) return <X3PairArt name={id.slice(6)} />;
   if (id === 'partner') { const src = partnerPortrait(state.athlete.selectedPartnerId, true); return src ? <img className="cw-face" src={src} alt="" width={64} height={64} decoding="async" /> : <Users aria-hidden="true" />; }
   if (id === 'home' || id === 'project') {
-    const home = homeEvolution(Math.min(inc.tier + 1, configOf(inc).maxTiers - 1), configOf(inc).maxTiers, ru, true), club = PROJECTS[inc.career?.projects ?? 0]?.club ?? 1;
-    const src = id === 'project' ? visualWorldClubStage(Math.min(club, FRONTIERS.length) - 1) : home && (mobileRoomThumbnail(home.plate.src) ?? home.plate.src);
+    const funded = inc.career?.projects ?? 0;
+    if (id === 'project') return <ProjectPicture number={Math.min(funded + 1, PROJECTS.length)} />;
+    const home = homeEvolution(Math.min(inc.tier + 1, configOf(inc).maxTiers - 1), configOf(inc).maxTiers, ru, true), src = home && (mobileRoomThumbnail(home.plate.src) ?? home.plate.src);
     return <span className="cw-thumb" style={src ? { backgroundImage: `url("${src}")` } : undefined} />;
   }
   if (id === 'sport') return <TitleArt id={goalTitle(goal, state)} />;
@@ -154,7 +160,7 @@ export function CareerGoal({ state, inc, act, career, disabled = false, next, on
   const l = (p: Pair) => p[ru ? 1 : 0], from = next?.from ?? 0, rival = next && (next.veteran?.rival ?? (next.choice && 'name' in next.choice ? next.choice.name : undefined));
   const event = next?.choice && 'event' in next.choice ? String(next.choice.event) : undefined;
   const club = Math.min(state.cleared, FRONTIERS.length - 1);
-  return <section className="x2-card cw-goal" data-testid="wx-career-now" style={{ '--stage': `url("${visualWorldClubStage(club)}")` } as CSSProperties} aria-label={t('Career goal', 'Цель карьеры')}>
+  return <section className="x2-card cw-goal" data-testid="wx-career-now" style={{ '--stage': clubLayers(club, inc?.career?.projects ?? 0) } as CSSProperties} aria-label={t('Career goal', 'Цель карьеры')}>
     <ol className="cw-road" aria-label={t(`Club titles: ${state.cleared}/${FRONTIERS.length}`, `Титулы клубов: ${state.cleared}/${FRONTIERS.length}`)}>{FRONTIERS.map((f, i) => <li key={f.id} data-state={i < state.cleared ? 'won' : i === state.cleared ? 'now' : undefined}>
       <button type="button" disabled={i > state.cleared} title={venueName(f.name, ru)} aria-label={`${venueName(f.name, ru)}${i < state.cleared ? t(', title won', ', титул взят') : ''}`} onClick={e => openClubRivals(i, e.detail === 0)}>
         {i > state.cleared ? <Lock size={18} aria-hidden="true" /> : <img src={DUET_CLUB_EMBLEMS[i]} alt="" width={44} height={44} decoding="async" />}{i < state.cleared && <Check size={13} strokeWidth={3} aria-hidden="true" />}</button></li>)}</ol>
@@ -163,7 +169,7 @@ export function CareerGoal({ state, inc, act, career, disabled = false, next, on
       <div>{next.mine && <small className="cw-mine"><Star size={13} fill="currentColor" aria-hidden="true" />{t('My goal', 'Моя цель')}</small>}<strong>{l(next.title)}</strong>{next.brings && <small>{l(next.brings).split(' · ')[0]}</small>}
         <span className="cw-bar" style={part((next.have - from) / Math.max(1, next.need - from))} aria-hidden="true"><i /></span></div>
     </div>}
-    {next && <button type="button" className="x2-cta is-block lc-play" data-testid="cw-goal-go" disabled={!onNext || Boolean(state.draft)} onClick={e => onNext?.(e.detail === 0)}><Play size={18} aria-hidden="true" />{t('Go', 'Вперёд')}</button>}
+    {next && !state.draft && !state.tour?.active && <button type="button" className="x2-cta is-block lc-play" data-testid="cw-goal-go" disabled={!onNext} onClick={e => onNext?.(e.detail === 0)}><Play size={18} aria-hidden="true" />{t('Go', 'Вперёд')}</button>}
     {mine && !mine.goal && <p className="cw-ambition-line" data-testid="cw-ambition-done" data-done><Check size={20} strokeWidth={3} aria-hidden="true" /><strong>{l(mine.name)}</strong><span>{t('Goal reached', 'Цель достигнута')}</span></p>}
     {may && <button type="button" className="x2-btn is-quiet cw-wide" data-testid="cw-ambition-open" aria-expanded={open} disabled={disabled} onClick={() => setOpen(!open)}>{mine?.goal ? t('Change my goal', 'Сменить цель') : t('Choose my own goal', 'Выбрать свою цель')}<ChevronDown size={16} aria-hidden="true" /></button>}
     {open && may && inc && career && <AmbitionPicker career={career} state={state} inc={inc} act={act} onDone={() => setOpen(false)} disabled={disabled} t={t} ru={ru} />}
@@ -292,12 +298,16 @@ export function ResultWorld({ state, inc, record, direction, onFix, busy, ru }: 
   const move = trainingTransfer(world), shown = move && world.form.at(-1)?.[0] === seq && move.setsAfter <= 3 ? move : undefined, Axis = shown && AXIS_ICON[shown.axis];
   const path = world.path?.[0] === seq ? world.path[1] : undefined;
   const loss = lossOf(state, inc, record, direction)?.read;
-  if (!path && !lesson && !counted && !turned && !shown && !loss) return null;
+  // A first club title is the only sponsor milestone a set can reach; both rates come from the same rule the bank uses.
+  const club = world?.titles.some(row => row[1] === state.matchSeq && row[0] === `club-${state.cleared - 1}`), was = club ? sponsorCentsH({ ...state, cleared: state.cleared - 1 }) : 0, pays = club ? sponsorCentsH(state) : 0;
+  const sponsor = pays > was ? `${dollars(was)} → ${dollars(pays)}${ru ? '/ч' : '/h'}` : undefined;
+  if (!path && !lesson && !counted && !turned && !shown && !loss && !sponsor) return null;
   const top = shown ? Math.max(shown.before, shown.after) * 1.15 : 1;
   return <div className="cw-result" data-testid="cw-result">
     {path && <SetFlow path={path} ru={ru} />}
-    {lesson && <div className="cw-earned" data-testid="cw-result-lesson" style={{ backgroundImage: `linear-gradient(90deg, rgba(10, 20, 32, .35), rgba(10, 20, 32, .9) 45%), url("${visualWorldClubStage(lesson.mentor)}")` }}><img className="cw-face" src={mentor?.face.src} alt="" width={72} height={72} />
+    {lesson && <div className="cw-earned" data-testid="cw-result-lesson" style={{ backgroundImage: `linear-gradient(90deg, rgba(10, 20, 32, .35), rgba(10, 20, 32, .9) 45%), ${clubLayers(lesson.mentor, inc?.career?.projects ?? 0)}` }}><img className="cw-face" src={mentor?.face.src} alt="" width={72} height={72} />
       <div><strong>{l(lesson.title)}</strong><Pips have={lesson.step} need={6} label={ru ? `Урок пройден, ${mentor?.face.name}` : `Lesson done, ${mentor?.face.name}`} /><p>{l(lesson.done)}</p></div></div>}
+    {sponsor && <p data-testid="cw-result-sponsor"><Coins size={20} aria-hidden="true" /><strong>{ru ? 'Спонсор платит больше' : 'Your sponsor pays more'}</strong><span className="x2-num">{sponsor}</span></p>}
     {loss && <LossCoach read={loss} onFix={onFix} busy={busy} ru={ru} />}
     {counted && !loss && <p data-testid="cw-result-progress">{coach?.face.src && <img className="cw-face" src={coach.face.src} alt="" width={32} height={32} />}<strong>{l(active.title)}</strong><Pips have={world.active!.marks.length} need={active.need} label={ru ? 'Ход урока' : 'Lesson progress'} /></p>}
     {turned && <p data-testid="cw-result-turned"><Swords size={20} aria-hidden="true" /><strong>{ru ? 'Серия прервана' : 'Run broken'}</strong><span className="cw-run">{Array.from({ length: Math.min(8, turned[1].broke![1]) }, (_, i) => <i key={i} />)}</span><Check size={18} aria-hidden="true" /></p>}
@@ -343,12 +353,12 @@ export function DrillQueueCard({ state, inc, act, disabled, rival, direction = [
 export function SpendCard({ state, inc, act, disabled = false, direction, focus, t, ru, routes }: { direction?: readonly PrimaryAxisId[]; /** The career goal the player chose. */ focus?: string; state: DeltaState; inc: IncState | undefined; act?: Act; disabled?: boolean; t: T; ru: boolean; routes: HorizonRoutes }) {
   const { run, note } = useCommand(act, t);
   if (!inc?.world || !inc.career || state.matchSeq < FIRST_SETS) return null;
-  const rows = spendPlan(state, inc, direction, focus), l = (p: Pair) => p[ru ? 1 : 0], cash = state.athlete.economy.cashCents, home = homeEvolution(inc.tier + 1, configOf(inc).maxTiers, ru, true);
+  const rows = spendPlan(state, inc, direction, focus), l = (p: Pair) => p[ru ? 1 : 0], cash = state.athlete.economy.cashCents, home = homeEvolution(Math.min(inc.tier + 1, configOf(inc).maxTiers - 1), configOf(inc).maxTiers, ru, true);
   if (!rows.length) return null;
   return <Fold id="cw-spend" open icon={<Coins size={20} aria-hidden="true" />} title={t('Invest', 'Вложить деньги')}>
-    <ul className="cw-spend">{rows.map(r => { const Icon = r.id === 'trainer' ? AXIS_ICON[r.track as PrimaryAxisId] : HeartHandshake, room = r.id === 'project' ? visualWorldClubStage(Math.min(PROJECTS[Number(r.number) - 1]!.club, FRONTIERS.length) - 1) : r.id === 'home' && home ? mobileRoomThumbnail(home.plate.src) ?? home.plate.src : undefined, project = r.id === 'project' ? Number(r.number) : undefined;
-      return <li key={r.id} data-best={r.best} data-testid={`cw-spend-${r.id}`}><button type="button" disabled={disabled || Boolean(state.draft) || (project ? !act || cash < r.cents : !routes.home)} onClick={e => project ? run({ op: 'career-project', number: project }) : routes.home?.(e.detail === 0)}>
-        <span className="cw-thumb" style={room ? { backgroundImage: `url("${room}")` } : undefined}>{!room && <Icon size={30} strokeWidth={1.5} aria-hidden="true" />}</span>
+    <ul className="cw-spend">{rows.map(r => { const Icon = r.id === 'trainer' ? AXIS_ICON[r.track as PrimaryAxisId] : HeartHandshake, room = (r.id === 'home' || r.id === 'wing') && home ? mobileRoomThumbnail(home.plate.src) ?? home.plate.src : undefined, project = r.id === 'project' ? Number(r.number) : undefined;
+      return <li key={r.id} data-kind={r.id} data-best={r.best} data-testid={`cw-spend-${r.id}`}><button type="button" disabled={disabled || Boolean(state.draft) || (project ? !act || cash < r.cents : !routes.home)} onClick={e => project ? run({ op: 'career-project', number: project }) : routes.home?.(e.detail === 0)}>
+        {project ? <ProjectPicture number={project} /> : <span className="cw-thumb" style={room ? { backgroundImage: `url("${room}")` } : undefined}>{!room && <Icon size={30} strokeWidth={1.5} aria-hidden="true" />}</span>}
         <span className="cw-offer"><strong>{r.id === 'home' && home ? home.name : l(r.title)}</strong><small>{l(r.gives)}</small><span className="cw-bar" style={part(cash / r.cents)} aria-hidden="true"><i /></span>{r.after && cash < r.cents && <small>{l(r.after)}</small>}</span>
         <b className="x2-num">{dollars(r.cents)}{r.best && <Star size={14} fill="currentColor" aria-label={t('Best use now', 'Лучшее сейчас')} />}</b></button></li>; })}</ul>
     {note}
@@ -364,8 +374,8 @@ export function TitleLog({ inc, owned, t, ru }: { inc: IncState | undefined; own
   const recorded = [...world.titles].reverse().filter(row => ids.has(row[0]));
   const undated = [...ids].filter(id => !recorded.some(row => row[0] === id));
   return <Fold id="cw-titles" open icon={<Trophy size={20} aria-hidden="true" />} title={t('Trophy cabinet', 'Витрина титулов')} aside={ids.size}>
-    <ol className="cw-cabinet" tabIndex={0} aria-label={t('Earned titles', 'Заработанные титулы')}>{recorded.map(row => <li key={row[0]} title={setLabel(world, row[1], ru)}><TitleArt id={row[0]} /><b className="x2-num">{row[3]}:{row[4]}</b><strong>{titleName(row[0])[ru ? 1 : 0]}</strong><small>{row[2]}</small><small>{setDate(world, row[1], ru)}</small></li>)}
-      {undated.map(id => <li key={id} data-testid="cw-undated-title"><TitleArt id={id}/><strong>{titleName(id)[ru ? 1 : 0]}</strong><small>{t('Match not recorded','Матч не записан')}</small></li>)}</ol>
+    <ol className="cw-cabinet" tabIndex={0} aria-label={t('Earned titles', 'Заработанные титулы')}>{recorded.map(row => <li key={row[0]} title={setLabel(world, row[1], ru)}><TitleArt id={row[0]} /><b className="x2-num">{row[3]}:{row[4]}</b><strong>{titleName(row[0])[ru ? 1 : 0].split(':')[0]}</strong><small>{row[2]}</small><small>{setDate(world, row[1], ru)}</small></li>)}
+      {undated.map(id => <li key={id} data-testid="cw-undated-title"><TitleArt id={id}/><strong>{titleName(id)[ru ? 1 : 0].split(':')[0]}</strong><small>{t('Match not recorded','Матч не записан')}</small></li>)}</ol>
   </Fold>;
 }
 
