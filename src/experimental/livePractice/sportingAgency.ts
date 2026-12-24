@@ -285,3 +285,24 @@ export function responseObservationCopy(observation:RivalResponseObservation,t:T
     `Short-ball attempts: ${attempts} · before bounce: ${intercepted} · difficult or missed: ${pressure}.`,
     `Попытки укоротить: ${attempts} · до отскока: ${intercepted} · трудные или без ответа: ${pressure}.`);
 }
+
+/** A factual, played return after a tactical decision. Never include the serve
+ * or infer a stroke from a profile, recommendation or point winner. */
+export function firstPlayedPairReply(events: readonly PracticeEvent[]) {
+  for(const e of events) if(e.kind==='stroke'&&e.incoming>0&&(e.actor==='alex'||e.actor==='mateo'))return {actor:e.actor,action:e.action};
+}
+export function pairReplyCopy(reply:NonNullable<ReturnType<typeof firstPlayedPairReply>>,name:ActorName,t:T):string {
+  const action=(()=>{
+    switch(reply.action){
+      case 'lob':return t('lob','свеча');
+      case 'forehand':return t('forehand','форхенд');
+      case 'backhand':return t('backhand','бэкхенд');
+      case 'volley_fh':case 'volley_bh':return t('volley','удар с лёта');
+      case 'glass_recover_fh':case 'glass_recover_bh':return t('glass return','удар от стекла');
+      case 'smash':return t('smash','смэш');
+      case 'bandeja':return t('bandeja','бандеха');
+      default:return t('return','возврат');
+    }
+  })();
+  return t(`First reply: ${name(reply.actor)} · ${action}`,`Первый ответ: ${name(reply.actor)} · ${action}`);
+}

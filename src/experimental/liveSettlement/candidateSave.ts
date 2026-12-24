@@ -102,6 +102,7 @@ export interface CandidateSave {
   schema: 'padel.disposable-career';
   version: 1 | 2 | 3; // v2: isolated Rarity Overlap; v3: fresh Unified Premium TEST, never a migration.
   unifiedPremiumTestV1?:1;
+  club4ChangeoverV1?:1;
   identity: string;
   delta: DeltaState;
   result: SavedResult | null;
@@ -543,7 +544,7 @@ export async function decodeClockCandidate(raw:string,...profile:DecodeProfile):
   } catch { return null; }
 }
 function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>, replayHistory:typeof settledHistory, allowStaminaCareer = false, allowCrownMastery = false, allowA633Career: boolean|2 = false,
-  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2|3=false, allowEconomyPilot:EconomyProfile=false,duplicateFocus=false,cashCommission=false,allowClubRevisit=false,allowPremiumJourney:boolean|2|3=false,allowRebuild=false,allowMastery=false,allowEquipmentJourney=false,allowControl=false,allowVisionLongTerm:boolean|2|3|4|5|6|7=false,allowPartnerGrowth=false,allowManualService:boolean|2|3|4|5|6=false, allowRegionalRotation?:1, allowRacketRoles?:1, allowRarityOverlap?:1, allowWorldDraw?:1, allowUnifiedPremium?:1): CandidateSave | null {
+  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2|3=false, allowEconomyPilot:EconomyProfile=false,duplicateFocus=false,cashCommission=false,allowClubRevisit=false,allowPremiumJourney:boolean|2|3=false,allowRebuild=false,allowMastery=false,allowEquipmentJourney=false,allowControl=false,allowVisionLongTerm:boolean|2|3|4|5|6|7=false,allowPartnerGrowth=false,allowManualService:boolean|2|3|4|5|6=false, allowRegionalRotation?:1, allowRacketRoles?:1, allowRarityOverlap?:1, allowWorldDraw?:1, allowUnifiedPremium?:1, allowClub4Changeover?:1): CandidateSave | null {
   try {
     if (!parsed) return null;
     const unified=allowUnifiedPremium===1;
@@ -551,6 +552,9 @@ function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>,
        !unified || parsed.unifiedPremiumTestV1!==1 || parsed.inc?.career?.v!==1 || allowRarityOverlap!==1 ||
        allowWorldDraw!==1 || allowRacketRoles!==1 || allowManualService!==6 || allowRegionalRotation!==1
        : Object.hasOwn(parsed,'unifiedPremiumTestV1') || (allowRarityOverlap===1 && allowWorldDraw===1))return null;
+    const club4=allowClub4Changeover===1;
+    if(allowClub4Changeover!==undefined ? !club4 || !unified || parsed.club4ChangeoverV1!==1 : Object.hasOwn(parsed,'club4ChangeoverV1'))return null;
+    if(!club4&&[parsed.result?.record?.changeover,parsed.interrupted?.checkpoint?.changeover,parsed.interrupted?.finished?.changeover].some(v=>v?.version===2))return null;
     if(allowRegionalRotation!==undefined
       ? allowRegionalRotation!==1||parsed.regionalRotationV1!==1||allowVisionLongTerm!==7||!allowPartnerGrowth
       : Object.hasOwn(parsed,'regionalRotationV1'))return null;
@@ -564,7 +568,7 @@ function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>,
     if([parsed.rpg,parsed.result,parsed.result?.record,parsed.result?.record?.setup,parsed.result?.preparationRpg,
       parsed.interrupted,parsed.interrupted?.checkpoint,parsed.interrupted?.finished,parsed.interrupted?.finished?.setup,
       markers.delta,markers.delta?.archive,markers.delta?.draft,markers.preparation,markers.preparation?.archive,markers.preparation?.draft]
-      .some(v=>v&&(Object.hasOwn(v,'worldDrawV1')||Object.hasOwn(v,'unifiedPremiumTestV1'))))return null;
+      .some(v=>v&&(Object.hasOwn(v,'worldDrawV1')||Object.hasOwn(v,'unifiedPremiumTestV1')||Object.hasOwn(v,'club4ChangeoverV1'))))return null;
     const roles=allowRacketRoles===1;
     const overlap=allowRarityOverlap===1;
     const bindsOverlap=(v:Record<string,unknown>|undefined,expected:boolean)=>expected ? v?.rarityOverlapV1===1 : !v||!Object.hasOwn(v,'rarityOverlapV1');

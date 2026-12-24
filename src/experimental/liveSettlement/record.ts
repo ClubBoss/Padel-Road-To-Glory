@@ -16,7 +16,7 @@ import { CONVERGENCE_SCALE, PHYSICAL_COORDINATION_SCALE, PHYSICAL_PROGRESSION_SC
 import type { MatchScoreState } from '../../core/match/contracts';
 import { canonicalJson, digestOf, liveSeed } from './digest';
 import { readLiveObjectives, type LiveObjectiveCounts } from '../livePractice/liveObjectives';
-import { changeoverSetupAllowed, firstChangeover, validChangeover, CHANGEOVER_PLANS, type LiveChangeover } from './liveChangeover';
+import { changeoverSetupAllowed, club4ChangeoverEligible, firstChangeover, validChangeover, CHANGEOVER_PLANS, type LiveChangeover } from './liveChangeover';
 import { styleForPlan } from '../livePractice/sportingSetup';
 import type { LivePoint } from '../livePractice/liveObjectives';
 
@@ -258,7 +258,7 @@ export class LiveMatchRecorder {
   private recordedInputs = 0;
   private lastSignature = -100;
   private stamina?: StaminaV1;
-  constructor(readonly setup: SportingSetup, readonly scale: ScaleId = DEFAULT_SCALE, readonly limitsVersion: LimitsVersion = DEFAULT_LIMITS_VERSION) {
+  constructor(readonly setup: SportingSetup, readonly scale: ScaleId = DEFAULT_SCALE, readonly limitsVersion: LimitsVersion = DEFAULT_LIMITS_VERSION, readonly club4ChangeoverTest=false) {
     if (!validOpponentPolicySetup(setup,scale)) throw new Error('Unsupported opponent policy preparation');
     if (!validLiveRacketVariantSetup(setup,scale)) throw new Error('Unsupported racket variant preparation');
     if (hasOpponentPolicyMark(setup))
@@ -276,14 +276,14 @@ export class LiveMatchRecorder {
   get changeover(): LiveChangeover | undefined { return this.chosen; }
 
   get changeoverAvailable(): boolean {
-    return !this.chosen && this.setup.heroMasteryV1 !== 2 && changeoverSetupAllowed(this.setup,this.scale) && firstChangeover(this.set);
+    return !this.chosen && this.setup.heroMasteryV1 !== 2 && changeoverSetupAllowed(this.setup,this.scale,this.club4ChangeoverTest) && firstChangeover(this.set);
   }
 
   chooseChangeover(value: unknown): boolean {
     if (!isCombinedRpgMark(this.setup.heroMasteryV1) && (hasOpponentPolicyMark(this.setup) || hasLiveRacketVariantV1(this.setup) || this.setup.heroMasteryV1 === 2)) return false;
     const plan = CHANGEOVER_PLANS.find(candidate => candidate === value);
     if (!plan || !this.changeoverAvailable || styleForPlan(plan) === this.setup.styles.near) return false;
-    this.chosen = Object.freeze({version:1,afterAttempt:this.attempts.length,plan});
+    this.chosen = Object.freeze({version:club4ChangeoverEligible(this.setup)?2:1,afterAttempt:this.attempts.length,plan});
     return true;
   }
 

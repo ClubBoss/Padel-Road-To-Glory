@@ -125,3 +125,12 @@ describe('scored-rally break advice',()=>{
     .toMatchObject({attempts:3,bouncedDeep:3,glassReturns:1,unreturned:1,returnErrors:1,pressure:2,comfortable:1});
  });
 });
+
+it('describes a real first reply, not a serve or a predicted tactic effect',async()=>{
+  const {firstPlayedPairReply,pairReplyCopy}=await import('./sportingAgency');
+  const events:PracticeEvent[]=[{...hit(3,'alex'),incoming:0} as PracticeEvent,hit(3,'mia'),{...hit(7,'mateo'),action:'lob'} as PracticeEvent,hit(6,'alex')];
+  const reply=firstPlayedPairReply(events);
+  expect(reply).toEqual({actor:'mateo',action:'lob'});
+  expect(firstPlayedPairReply(events.slice(0,2))).toBeUndefined();
+  expect(pairReplyCopy(reply!,a=>a,e=>e)).toBe('First reply: mateo · lob');
+});

@@ -28,7 +28,7 @@ import { sportingWarmupPoint, sportingWarmupRally, sportingWarmupSummary, served
 import { a633CareerRiskVisible, a633HoldingSlowsMovement, heldPreparationAim, isA633CareerFeedback, heldPreparationVisible, preparationTenth, preparedOverheadContact, reachPrepCue, reachPrepFeedbackEnabled, visibleReachPrepCue, type ReachPrepCue } from './reachPrepFeedback';
 import { glassReturnActor, glassReturnName, mergeGlassReturnActor } from './glassReturnReadout';
 import { canRequestTacticsAtBreak } from './optionalBreakOffer';
-import { atOptionalBreak, breakTacticalAdvice, breakTacticalAdviceCopy, opponentResponseCopy, observedTacticalOption, deepPressureResponseCopy, phaseContactEvidence, tacticalTradeoff, scoutPressure, scoutPressureCopy, pairContribution, pairContributionCopy, precedingContactRally } from './sportingAgency';
+import { atOptionalBreak, breakTacticalAdvice, breakTacticalAdviceCopy, opponentResponseCopy, observedTacticalOption, deepPressureResponseCopy, phaseContactEvidence, firstPlayedPairReply, pairReplyCopy, tacticalTradeoff, scoutPressure, scoutPressureCopy, pairContribution, pairContributionCopy, precedingContactRally } from './sportingAgency';
 import { changeoverSetupAllowed, changeoverResumeDisposition, CHANGEOVER_PLANS } from '../liveSettlement/liveChangeover';
 import { styleForPlan } from './sportingSetup';
 import type { MatchPlan } from '../../core/match/rallyTrace';
@@ -215,6 +215,7 @@ interface PracticeHud {
   changeoverPlan?: MatchPlan;
   changeoverOffer?: boolean;
   agencyAfter?: ReturnType<typeof phaseContactEvidence>;
+  agencyAfterReply?: ReturnType<typeof firstPlayedPairReply>;
   agencyBefore?: ReturnType<typeof phaseContactEvidence>;
   agencyScout?: ReturnType<typeof scoutPressure>;
   agencyPartner?: ReturnType<typeof pairContribution>;
@@ -398,6 +399,7 @@ export interface DisposableLiveSet {
   /** Legacy isolated presentation, independent of the combined court’s tactical feature. */
   changeoverPilot?: boolean;
   allowChangeover?: boolean;
+  club4ChangeoverTest?:boolean;
   onFinish?: (recorder: LiveMatchRecorder, active?: PracticePoint) => Promise<FinishResult>;
   onBack: () => void;
   returnSurface?: 'cup';
@@ -427,8 +429,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const staminaOutput = useRef<HTMLOutputElement>(null);
   const changeoverPilot = Boolean(disposable?.changeoverPilot);
   const allowChangeover = changeoverPilot || Boolean(disposable?.allowChangeover);
+  const club4ChangeoverTest=Boolean(disposable?.club4ChangeoverTest);
   const unifiedAgency = Boolean(disposable?.loaded.setup.unifiedAlphaV1===1 && allowChangeover &&
-    disposable.physicalScale && changeoverSetupAllowed(disposable.loaded.setup,disposable.physicalScale));
+    disposable.physicalScale && changeoverSetupAllowed(disposable.loaded.setup,disposable.physicalScale,club4ChangeoverTest));
   const [willReviewPlan,setWillReviewPlan]=useState(false);
   const willReviewPlanRef=useRef(false);
   const personalWarmup = disposable?.kind === 'own-warmup';
@@ -967,17 +970,18 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         const scale = physicalCareer ? (disposable?.physicalScale ?? PHYSICAL_COORDINATION_SCALE) : undefined;
         const recovered: { events: PracticeEvent[] }[] = [];
         let recoveredAfter:ReturnType<typeof phaseContactEvidence>|undefined;
+        let recoveredReply:ReturnType<typeof firstPlayedPairReply>;
         const restored = !clubExhibition && careerEntryRef.current && setup && saved
           ? restoreCheckpoint(saved, setup, scale, unifiedAgency ? {
             observeFirstGamePoint: point => recovered.push({events:[...point.events]}),
-            observeFirstChangedContact: point => {recoveredAfter=phaseContactEvidence([point]);},
-          } : undefined) : null;
-        recorder = !clubExhibition && careerEntryRef.current && setup ? restored || new LiveMatchRecorder(setup, scale) : null;
+            observeFirstChangedContact: point => {recoveredAfter=phaseContactEvidence([point]);recoveredReply=firstPlayedPairReply(point.events);},
+          } : undefined,club4ChangeoverTest) : null;
+        recorder = !clubExhibition && careerEntryRef.current && setup ? restored || new LiveMatchRecorder(setup, scale,undefined,club4ChangeoverTest) : null;
         liveSet = recorder?.set ?? new LiveSet(!clubExhibition && params().get('first') === 'far' ? 'far' : 'near');
         gameOnePoints = unifiedAgency ? (restored ? recovered : []) : allowChangeover && !saved?.attempts.length ? [] : undefined;
         if (audit) delete audit.dataset.record;
         begin('reach', { match: false, keepScore: false, set: true });
-        if(unifiedAgency) update({agencyScout:scoutPressure(gameOnePoints??[]), agencyPartner:pairContribution(gameOnePoints??[]), agencyBefore:precedingContactRally(gameOnePoints??[]), agencyAfter:restored?recoveredAfter:undefined});
+        if(unifiedAgency) update({agencyScout:scoutPressure(gameOnePoints??[]), agencyPartner:pairContribution(gameOnePoints??[]), agencyBefore:precedingContactRally(gameOnePoints??[]), agencyAfter:restored?recoveredAfter:undefined,agencyAfterReply:restored?recoveredReply:undefined});
         if (recorder && atOptionalBreak(allowChangeover,unifiedAgency,recorder.changeoverAvailable,willReviewPlanRef.current))
           update({changeover:changeoverView(recorder.setup.styles.near)});
         if (unifiedAgency && recorder?.changeover) update({changeoverPlan:recorder.changeover.plan});
@@ -1437,7 +1441,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               }),
               changeover:recorder && atOptionalBreak(allowChangeover,unifiedAgency,recorder.changeoverAvailable,willReviewPlanRef.current)
                 ? changeoverView(recorder.setup.styles.near) : undefined,
-              ...(observed?.contacts ? {agencyAfter:observed} : {}),
+              ...(observed?.contacts ? {agencyAfter:observed,agencyAfterReply:firstPlayedPairReply(point.events)} : {}),
               gameBeat: nextGameBeat,
               criticalBeat,
               set: settled, cue: ordinarySignalClarity ? terminalPointCue(display.cue, Boolean(fault)) : (fault ? 'fault' : display.cue),
@@ -2013,6 +2017,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             {' · '}{hud.agencyBefore ? translated(`Net contacts, prior rally → first later rally: ${hud.agencyBefore.netContacts}/${hud.agencyBefore.contacts} → ${hud.agencyAfter.netContacts}/${hud.agencyAfter.contacts}`,
               `Удары у сетки, розыгрыш до → после: ${hud.agencyBefore.netContacts}/${hud.agencyBefore.contacts} → ${hud.agencyAfter.netContacts}/${hud.agencyAfter.contacts}`) : translated(`Observed rally: ${hud.agencyAfter.netContacts}/${hud.agencyAfter.contacts} pair contacts within 3 m of net`,
               `Сыгранный розыгрыш: ${hud.agencyAfter.netContacts}/${hud.agencyAfter.contacts} ударов пары в 3 м от сетки`)}
+            {club4ChangeoverTest&&hud.agencyAfterReply&&' · '+pairReplyCopy(hud.agencyAfterReply,actor=>glassReturnName(loadedSetup,actor,translated),translated)}
           </span>}
           </small>}
           {guideVisible && (
@@ -2193,7 +2198,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           <section className="live-practice-result live-changeover" data-testid="live-changeover" data-premium-break={premiumVisualStamina || undefined}>
             <strong>{translated('Changeover','Смена тактики')}</strong>
             {frozenCast && !premiumVisualStamina && <FrozenCourtCast cast={frozenCast} t={translated}/>}
-            {premiumVisualStamina ? <span>{translated('One change allowed · Auto positioning only','Одна смена · только позиции в Авто')}</span> : <span>{translated('The first game is over. Keep your plan or change it once for the rest of the set.',
+            {premiumVisualStamina ? <span>{club4ChangeoverTest?translated('One change · Auto positioning and shot choices','Одна смена · позиции и удары в Авто'):translated('One change allowed · Auto positioning only','Одна смена · только позиции в Авто')}</span> : <span>{translated('The first game is over. Keep your plan or change it once for the rest of the set.',
               'Первый гейм завершён. Оставьте план или смените его один раз до конца сета.')}</span>}
             {!premiumVisualStamina && hud.changeover.readout && (() => {
               const summary = gameOneChangeoverSummary(hud.changeover.readout, farName, translated);

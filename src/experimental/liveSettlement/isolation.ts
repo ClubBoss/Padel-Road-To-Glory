@@ -73,9 +73,9 @@ type RestoreObservation = {
   observeFirstChangedContact?: (point:PracticePoint)=>void;
 };
 export function restoreCheckpoint(cp: RecorderCheckpoint, setup: SportingSetup, scale: ScaleId = DEFAULT_SCALE,
-  observation?: RestoreObservation): LiveMatchRecorder | null {
+  observation?: RestoreObservation, club4Test=false): LiveMatchRecorder | null {
   if (!matchesEconomyPilotMark(setup,cp) || !matchesOpponentPolicyMark(setup,cp) || !validOpponentPolicySetup(setup,scale) || !validLiveRacketVariantSetup(setup,scale) || !validHeroMasterySetup(setup,scale) || !validStaminaCareerSetup(setup,scale)) return null;
-  return extendCheckpoint(cp, new LiveMatchRecorder(setup, scale), observation);
+  return extendCheckpoint(cp, new LiveMatchRecorder(setup, scale, undefined, club4Test || cp.changeover?.version===2), observation);
 }
 
 /** Consumes a private replay cursor. Discard it even on failure: an invalid suffix
@@ -112,7 +112,7 @@ export function extendCheckpoint(cp: RecorderCheckpoint, rec: LiveMatchRecorder,
       if(observation?.observeFirstChangedContact&&!firstChangedContact&&rec.changeover&&point.result.reason!=='service_fault'&&phaseContactEvidence([point]).contacts>0)firstChangedContact=point;
       rec.complete(point);
     }
-    if (rec.finished || !applyAt(cp.attempts.length)) return null;
+    if (rec.finished || !applyAt(cp.attempts.length) || canonicalJson(rec.changeover??null)!==canonicalJson(cp.changeover??null)) return null;
     if (observation && observed) for (const point of observed) observation.observeFirstGamePoint(point);
     if(firstChangedContact)observation?.observeFirstChangedContact?.(firstChangedContact);
     return rec;

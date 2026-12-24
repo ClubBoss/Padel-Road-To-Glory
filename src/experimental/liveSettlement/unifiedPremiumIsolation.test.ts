@@ -44,3 +44,15 @@ it('incomplete or mislabeled combined state fails closed with its original row i
     expect((await db.read(CANDIDATE_SLOT))?.payload).toBe(payload);
  }
 });
+
+it('Club 4 choice is a fresh isolated profile, not an upgrade to the existing Unified save',async()=>{
+ const make=(a:MemoryAuthority)=>new CandidateCareer(a,true,true,incExtension('phase2-200',2,'rpg3',true),true,false,{...director,...modes.unified,club4ChangeoverV1:1});
+ const db=new MemoryAuthority(),controlDb=new MemoryAuthority();
+ const test=make(db),control=open(controlDb,'unified');
+ const x=await test.open(1796800400000),y=await control.open(1796800400000);
+ expect(x.save).toMatchObject({club4ChangeoverV1:1});
+ expect(y.save).not.toHaveProperty('club4ChangeoverV1');expect(x.save.delta).toEqual(y.save.delta);
+ await expect(open(db,'unified').open()).rejects.toThrow();await expect(make(controlDb).open()).rejects.toThrow();
+ expect(await open(db,'unified').reset(x.row.rev)).toBe('rejected');expect(await make(controlDb).reset(y.row.rev)).toBe('rejected');
+ expect((await test.open()).row).toEqual(x.row);expect((await control.open()).row).toEqual(y.row);
+});

@@ -145,3 +145,47 @@ it('restores the actual first post-change contact-bearing rally from the saved p
  expect(restoreCheckpoint(bad,setup,CONVERGENCE_SCALE,{observeFirstGamePoint:()=>{},observeFirstChangedContact:p=>rejected.push(p)})).toBeNull();
  expect(rejected).toHaveLength(0);
 });
+
+it('admits the existing changeover in ordinary Club 4 only under the explicit new TEST contract', async () => {
+  const {changeoverSetupAllowed,validChangeover}=await import('./liveChangeover');
+  const club4={...setup,frontierIndex:3,rivalName:'Santi & Clara',unifiedAlphaV1:1,manualServiceCareerV1:6,heroMasteryV1:6,racketRolesV1:1,rarityOverlapV1:1,premiumJourneyV1:3,a633CareerV1:2,staminaCareerV1:1} as const;
+  expect(changeoverSetupAllowed(club4,CONVERGENCE_SCALE)).toBe(false);
+  expect(changeoverSetupAllowed(club4,CONVERGENCE_SCALE,true)).toBe(true);
+  expect(validChangeover({version:2,afterAttempt:1,plan:'net_pressure'},club4,CONVERGENCE_SCALE,1)).toBe(true);
+  expect(validChangeover({version:1,afterAttempt:1,plan:'net_pressure'},club4,CONVERGENCE_SCALE,1)).toBe(false);
+  expect(validChangeover({version:2,afterAttempt:1,plan:'net_pressure'},setup,CONVERGENCE_SCALE,1)).toBe(false);
+  for(const protectedSetup of [{champion:true},{rivalName:'Helena & Marco'},{manualServiceCareerV1:5},{bo3Leg:{}},{rankedEventV1:{}},{worldCourtV1:{}},{rankedCupEventV1:{}},{clubRevisitV1:1}]){
+    expect(changeoverSetupAllowed({...club4,...protectedSetup} as unknown as typeof club4,CONVERGENCE_SCALE,true)).toBe(false);
+  }
+});
+
+import club4Record from './club4-changeover.fixture.json';
+import type {LiveMatchRecord} from './record';
+it('replays actual QA career set B30 unchanged unless a single explicit Club 4 plan is chosen',()=>{
+  // Genuine unified 94940903 B30 signed carrier, frozen prior to this TEST:
+  // 06662fc58d3868, Santi & Clara, first game 1:0 after five attempts.
+  const baseline=club4Record as unknown as LiveMatchRecord;
+  expect(verifyLiveRecord(baseline).ok).toBe(true);
+  const run=(test:boolean)=>new LiveMatchRecorder(baseline.setup,baseline.scale,baseline.limits,test);
+  const control=run(false),unchanged=run(true),changed=run(true);
+  for(const rec of [control,unchanged,changed]){
+    expect(firstGame(rec).attempts).toEqual(baseline.attempts.slice(0,5));
+    expect(rec.set.games).toEqual({near:1,far:0});
+  }
+  expect(control.chooseChangeover('net_pressure')).toBe(false);
+  expect(unchanged.changeoverAvailable).toBe(true);
+  expect(changed.chooseChangeover('net_pressure')).toBe(true);
+  const cp=changed.checkpoint();expect(cp.changeover?.version).toBe(2);
+  const restored=restoreCheckpoint(cp,baseline.setup,baseline.scale)!;
+  expect(restored.checkpoint()).toEqual(cp);expect(restored.chooseChangeover('patient_defense')).toBe(false);
+  const manual=restored.newPoint();manual.step({x:0.4,z:0.5});
+  expect(manual.authority).toBe('manual');
+  for(const rec of [control,unchanged,restored])while(!rec.finished)step(rec);
+  expect(control.build()).toEqual(baseline);expect(unchanged.build()).toEqual(baseline);
+  const result=restored.build();expect(verifyLiveRecord(result).ok).toBe(true);
+  expect(result.matchId).toBe('0f80f9f720fa2f');
+  expect(result.setupDigest).toBe(baseline.setupDigest);
+  expect(result.kernelVersion).toBe(baseline.kernelVersion);
+  expect(verifyLiveRecord({...result,changeover:{...result.changeover!,version:1}}).ok).toBe(false);
+  expect(verifyLiveRecord({...result,changeover:{...result.changeover!,afterAttempt:1}}).ok).toBe(false);
+},60000);

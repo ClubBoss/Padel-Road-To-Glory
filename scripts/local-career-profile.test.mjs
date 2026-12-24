@@ -673,6 +673,12 @@ it('launches the complete fresh Premium option and refuses unmarked hybrid donor
    regionalRotation:1,collectionMastery:2,racketRoles:1,manualServiceCareer:6,visualPilot:true,authoredKitMotion:true};
  const complete={...base,unifiedPremiumTestV1:1,careerReputation:true,rarityOverlap:1,worldDraw:1};
  const url=localCareerUrl(complete);
+ const changeover=localCareerUrl({...complete,club4ChangeoverV1:1});
+ expect(changeover.searchParams.getAll('club4ChangeoverV1')).toEqual(['1']);
+ changeover.searchParams.delete('club4ChangeoverV1');expect(changeover.href).toBe(url.href);
+ expect(()=>localCareerUrl({...base,club4ChangeoverV1:1})).toThrow();
+ expect(()=>localCareerUrl({...complete,club4ChangeoverV1:2})).toThrow();
+
  expect(unifiedAlphaEnabled(url.pathname,url.hostname,url.searchParams)).toBe(true);
  for(const [k,v] of Object.entries({unifiedPremiumTestV1:1,careerReputation1:1,racketRolesV1:1,rarityOverlapV1:1,
    worldDraw1:1,manualServiceCareer1:6,collectionMastery1:2,regionalRotation1:1,visualPilot1:1,authoredKitMotion1:1})){
