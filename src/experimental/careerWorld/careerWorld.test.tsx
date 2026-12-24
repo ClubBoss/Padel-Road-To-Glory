@@ -1,3 +1,4 @@
+import { homeSpot, HomeRoom, onLedge } from './HomeRoom';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { newGame, playCareer } from '../../../scripts/economy-pilot/playable';
@@ -265,12 +266,12 @@ describe('Career World views', () => {
   it('renders in both languages and stays silent without the block', () => {
     const { delta: state, inc } = at(200), off = at(200, false).inc;
     for (const [tt, ru] of [[t, false], [tr, true]] as const) {
-      const html = renderToStaticMarkup(<><MentorBoard state={state} inc={inc} act={() => {}} disabled={false} t={tt} ru={ru} /><Chronicle state={state} inc={inc} t={tt} ru={ru} /><DrillQueueCard state={state} inc={inc} act={() => {}} disabled={false} t={tt} ru={ru} /><SpendCard state={state} inc={inc} t={tt} ru={ru} routes={{}} /><TitleLog inc={inc} t={tt} ru={ru} /></>);
+      const html = renderToStaticMarkup(<><MentorBoard state={state} inc={inc} act={() => {}} disabled={false} t={tt} ru={ru} /><Chronicle inc={inc} t={tt} ru={ru} /><DrillQueueCard state={state} inc={inc} act={() => {}} disabled={false} t={tt} ru={ru} /><SpendCard state={state} inc={inc} t={tt} ru={ru} routes={{}} /><TitleLog inc={inc} t={tt} ru={ru} /></>);
       for (const id of ['cw-mentors', 'cw-chronicle', 'cw-drills', 'cw-spend', 'cw-titles', 'cw-lesson']) expect(html).toContain(`data-testid="${id}"`);
       expect(html).not.toMatch(/undefined|NaN/);
       expect(/[А-Яа-я]/.test(html)).toBe(ru);
     }
-    expect(renderToStaticMarkup(<><MentorBoard state={state} inc={off} disabled={false} t={t} ru={false} /><Chronicle state={state} inc={off} t={t} ru={false} /><DrillQueueCard state={state} inc={off} disabled={false} t={t} ru={false} /><ResultWorld state={state} inc={off} ru={false} /></>)).toBe('');
+    expect(renderToStaticMarkup(<><MentorBoard state={state} inc={off} disabled={false} t={t} ru={false} /><Chronicle inc={off} t={t} ru={false} /><DrillQueueCard state={state} inc={off} disabled={false} t={t} ru={false} /><ResultWorld state={state} inc={off} ru={false} /></>)).toBe('');
     expect(nextLessons(state, inc!.world!, 0).length).toBe(4);
     expect([1, 2, 5, 11, 21].map(n => ruCount(n, 'сет', 'сета', 'сетов'))).toEqual(['1 сет', '2 сета', '5 сетов', '11 сетов', '21 сет']);
   });
@@ -286,5 +287,25 @@ describe('Career World views', () => {
     const events = [e('player_pair', 0, 0), e('player_pair', 1, 0), e('opponent_pair', 1, 1), e('player_pair', 2, 1)];
     expect(settleWorld(host(events), freshWorldBlock(), 1).path).toEqual([1, 'aa/b/a/']);
     expect(settleWorld(host(events.slice(0, 3)), freshWorldBlock(), 1).path).toBeUndefined();
+  });
+});
+
+describe('the home room', () => {
+  it('stands the proudest trophies on the ledge, in the order they were won', () => {
+    const titles = ['club-0', 'club-1', 'club-2', 'club-3', 'medal-glass', 'cup-open', 'cup-regional'];
+    expect(onLedge(titles, 3)).toEqual(['club-2', 'club-3', 'cup-regional']);
+    expect(onLedge(['club-0'], 5)).toEqual(['club-0']);
+  });
+  it('gives every home one object for gear, training and clips, and a person no taller than a door', () => {
+    for (let tier = 0; tier < 8; tier++) {
+      const html = renderToStaticMarkup(<HomeRoom tier={tier} plate={<img alt="" />} hero={<i />} disabled={false} onGear={() => {}} onTrain={() => {}} t={(en: string) => en}
+        life={{ titles: ['club-0', 'cup-open'], bankCents: 500, onCollect: () => {}, drill: { axis: 'power', part: .5, leftMs: 30_000 } }} />);
+      for (const id of ['cw-room-gear', 'cw-room-train', 'cw-room-clips', 'cw-room-trophies', 'cw-room-drill', 'cw-room-bank']) expect(html.split(`data-testid="${id}"`)).toHaveLength(2);
+      expect(homeSpot(tier).tall).toBeLessThanOrEqual(27);
+    }
+  });
+  it('shows no trophy, drill or money that the career does not have', () => {
+    const html = renderToStaticMarkup(<HomeRoom tier={0} plate={null} hero={null} disabled={false} onGear={() => {}} onTrain={() => {}} t={(en: string) => en} life={{ titles: [], bankCents: 0 }} />);
+    expect(html).not.toMatch(/cw-room-trophies|cw-room-drill|cw-room-bank|cw-on-ledge/);
   });
 });

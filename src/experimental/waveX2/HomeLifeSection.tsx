@@ -98,13 +98,19 @@ export function HomeLifeSection({ cups, state, rpg, inc, act, routes, t, ru, dis
   const mantel = clubhouse && cm?.variant === 2;
   const caseLed = Boolean(useLongTerm());
   const goals = useMemo(() => withLesson(withDeeds(careerHorizon(state, rpg, inc, veteranProgress, caseLed), state, inc, cups), state, inc), [state, rpg, inc, veteranProgress, caseLed, cups]);
-  return <>
+  // Career World TEST: play, train, one goal, one place for money and one cabinet. Milestones wait in the fold below.
+  if (inc?.world) return <>
     {!activeArena && <DrillQueueCard state={state} inc={inc} act={act} disabled={disabled} rival={rival} t={t} ru={ru} />}
+    <CareerHorizonCard goals={goals} routes={activeArena ? {} : routes} t={t} ru={ru} disabled={disabled || activeArena} />
+    {!activeArena && <SpendCard act={act} disabled={disabled} state={state} inc={inc} t={t} ru={ru} routes={disabled ? {} : routes} />}
+    <ReputationCard state={state} inc={inc} act={act} disabled={disabled} t={t} ru={ru} />
+    <TitleLog inc={inc} t={t} ru={ru} />
+    {activeArena && <p className="x2-small" data-testid="arena-home-goals-readonly">{t('Goals reopen after the Arena tour.','Цели снова откроются после тура Арены.')}</p>}
+  </>;
+  return <>
     <ReputationCard state={state} inc={inc} act={act} disabled={disabled} t={t} ru={ru} />
     {mantel && <HomeMantel state={state} rpg={rpg} inc={inc ? {tier:inc.tier,tiers:configOf(inc).maxTiers} : undefined} t={t} ru={ru} readOnly={disabled || activeArena} />}
     <TrophyShelf mantel={mantel} state={state} rpg={rpg} inc={inc} veteranWins={veteranWins} t={t} ru={ru} />
-    <TitleLog inc={inc} t={t} ru={ru} />
-    {!activeArena && <SpendCard act={act} disabled={disabled} state={state} inc={inc} t={t} ru={ru} routes={disabled ? {} : routes} />}
     {activeArena && <p className="x2-small" data-testid="arena-home-goals-readonly">{t('Your progress and goals stay visible during the Arena tour. Continue or finish the tour before returning to other goals.','Прогресс и цели видны во время тура Арены. Продолжите или завершите тур перед другими целями.')}</p>}
     <CareerHorizonCard goals={goals} routes={activeArena ? {} : routes} t={t} ru={ru} disabled={disabled || activeArena} />
   </>;

@@ -5,8 +5,8 @@ import { useCollectionMastery } from '../collectionMastery/context';
 import {RankedTacticsBrief} from '../longTerm/rankedTactics';
 import type { CupProgress, CupTitles } from '../careerReputation/model';
 import { withDeeds } from '../careerReputation/ReputationCard';
-import { CareerWorldPanel, RivalMemoryCard } from '../careerWorld/CareerWorld';
-import { withLesson } from '../careerWorld/view';
+import { CareerWorldPanel, MoreFold, RivalMemoryCard } from '../careerWorld/CareerWorld';
+import { unfold } from '../careerWorld/HomeRoom';
 import { careerHorizon } from './careerHorizonPlan';
 import type { RankedCupTier } from '../longTerm/rankedCup';
 import {RankedHomeEntry} from '../longTerm/RankedHomeEntry';
@@ -181,7 +181,7 @@ import {rankedCupFollowup,type RankedCupPreparation,type RankedPriorPoint} from 
 import { ActualWorldRankCard } from '../longTerm/ActualWorldRankCard';
 import { useLongTerm } from '../longTerm/context';
 import { worldChallengePreparation, type WorldChallenge } from '../longTerm/worldChallenge';
-import { incProgression, configOf, INC_VERSION_V2, moveQuote } from '../incrementalV02/state';
+import { collectable, incProgression, configOf, INC_VERSION_V2, moveQuote } from '../incrementalV02/state';
 import type { FlatDrivePilotView } from '../talentV03/FlatDrivePilotChoice';
 import { clubhouseUxEnabled, readLivingMute, readLivingStorySeen, writeLivingMute, writeLivingStorySeen } from './livingSession';
 
@@ -198,6 +198,7 @@ import { homeMoveOutcome, homeMoveTarget, type HomeMoveRequest } from './homeMov
 import { firstWinFreeTrainingTarget, resultGearPreparationTarget, resultWinDevelopmentTarget } from './resultWinDevelopment';
 import { crownRivalPreparation } from '../livingWorld7/crownRivalPreparation';
 import { athleteHorizon } from './athleteHorizon';
+import { TrophyShelf } from './TrophyShelf';
 import { followGoal, HomeLifeSection, HomeReturnSummary, useReturnSummary } from './HomeLifeSection';
 import type { HorizonRoutes } from './CareerHorizonCard';
 import { UNIFIED_A633_FLAG, unifiedAlphaEnabled } from '../athleteMastery9/techniqueMasteryFlag';
@@ -1046,6 +1047,7 @@ export function WaveX2CareerView({
     homeInvestmentFocus.current = undefined;
     const details = routeContent.current?.querySelector<HTMLDetailsElement>('details[data-testid="clubhouse-home-upgrades"]');
     if (!details) return;
+    unfold(details);
     details.open = true;
     details.scrollIntoView({block:'start', behavior:'instant'});
     if (request.keyboard) details.querySelector('summary')?.focus({preventScroll:true});
@@ -1159,6 +1161,7 @@ export function WaveX2CareerView({
     const upgrades = document.querySelector<HTMLDetailsElement>('[data-testid="clubhouse-home-upgrades"]');
     const summary = upgrades?.querySelector('summary');
     if (!upgrades || !summary) return;
+    unfold(upgrades);
     upgrades.open = true;
     summary.scrollIntoView({ block: 'nearest' });
     if (keyboard) summary.focus({ preventScroll: true });
@@ -1226,6 +1229,7 @@ export function WaveX2CareerView({
     const keyboard=seriesReturnFocus.current;
     seriesReturnFocus.current=undefined;
     const row=routeContent.current?.querySelector<HTMLElement>('[data-testid="wx-crown-series"]');
+    if (row) unfold(row);
     row?.scrollIntoView({block:'start'});
     if (keyboard) row?.querySelector<HTMLButtonElement>('[data-testid="wx-crown-series-play"]')?.focus({preventScroll:true});
   }, [tab]);
@@ -1530,7 +1534,7 @@ export function WaveX2CareerView({
       goFromControl('matchday', keyboard);
     },
   };
-  const worldNext = incremental?.inc.world ? withLesson(withDeeds(careerHorizon(state, convergence?.rpg, incremental.inc, homeVeteranProgress, Boolean(rankedWorldContext)), state, incremental.inc, reputationCups), state, incremental.inc)[0] : undefined;
+  const worldNext = incremental?.inc.world ? withDeeds(careerHorizon(state, convergence?.rpg, incremental.inc, homeVeteranProgress, Boolean(rankedWorldContext)), state, incremental.inc, reputationCups)[0] : undefined;
   const academyQuery = new URLSearchParams(location.search);
   const academyPractice = clubhouseV2 && academyQuery.getAll('academy1').length === 1 && academyQuery.get('academy1') === '1';
   const academyOnline = academyPractice && premium2 && courtSideEnabled && Boolean(convergence?.rpg) && !academyQuery.has('offline') && !academyQuery.has('localoffline') && !(completeRpg && convergence?.earth);
@@ -2464,6 +2468,13 @@ export function WaveX2CareerView({
               ] : [])
             ]}/>
           : competitionCards());
+  const homeGym = incremental && <IncHomePanel sponsorMatch={sponsorMatch} clubhouse={clubhouse} rankProjectReview={rankProjectReview} reviewTrainerDrill={trainerDrillReview} movePreparation={movePreparation} fundedRepeat={fundedRepeat} drillPlan={drillPlan} restoreDrillPlan={restoreDrillPlan} lifestyleB={lifestyleB && !drillOpen && !problemText && !pendingPlay} earthActive={convergence?.earth !== undefined} earthCapped={Boolean(convergence && convergence.rpg.effort.endurance >= 90)} prop={convergence ? { ...incremental, rpg: convergence.rpg } : incremental} state={state} ru={ru} t={t} disabled={disabled || Boolean(onReopen)} />;
+  const buildStrip = careerBuildNamespace && convergence && !state.draft && !state.tour?.active &&
+        <HomeBuildStrip state={state} rpg={convergence.rpg} build={careerBuild} disabled={careerBuildBusy} ru={ru} t={t}
+          onTrain={careerBuildDrillOpen ? careerBuildTrain : undefined}
+          onAllocate={!careerBuildBusy ? axis => convergence.act({ type: 'allocate', axis }) : undefined}
+          onEarth={careerBuildDrillOpen && completeRpg ? () => convergence.act({ type: 'train-earth' }) : undefined}
+          onOpen={keyboard => goFromControl('athlete', keyboard, 'training')} />;
   return (<>
     {exhibitionActive && <Suspense fallback={<ExhibitionCourtWait t={t} onBack={returnFromExhibition}/>}>
     <ExhibitionCourt t={t} disposable={{
@@ -2482,6 +2493,7 @@ export function WaveX2CareerView({
       data-testid="unified-career"
       data-alpha-art={unifiedLife || undefined}
       data-premium-visual-pilot={visualPilot || undefined}
+      data-career-world={incremental?.inc.world ? '' : undefined}
       data-premium-visual-route={visualPilot ? tab : undefined}
       data-ux-direction={clubhouse ? "clubhouse" : undefined}
       data-alpha-rewards={typeof location!=='undefined' && careerLifeEnabled(location) || undefined}
@@ -2685,19 +2697,17 @@ export function WaveX2CareerView({
             onUpgradeHome={() => void onDevelop(improveDeltaHome)}
             onCollect={() => void onDevelop(collectDelta)}
             incremental={incremental ? { tier: incremental.inc.tier, tiers: configOf(incremental.inc).maxTiers, signature: incremental.inc.career !== undefined, legacyWings:incremental.inc.legacyWings,
+              ...(incremental.inc.world ? { world: { titles: incremental.inc.world.titles.map(x => x[0]), bankCents: collectable(incremental.inc, state), onCollect: () => { void incremental.act({ op: 'collect' }); },
+                ...(state.development?.home ? { drill: { axis: state.development.home.axis, part: 1 - state.development.home.remainingMs / state.development.home.durationMs, leftMs: state.development.home.remainingMs } } : {}),
+                more: <>{homeLife && !state.draft && !state.tour?.active && <TrophyShelf mantel state={state} rpg={convergence?.rpg} inc={incremental.inc} veteranWins={clubRevisitWins} t={t} ru={ru} />}{buildStrip}</> } } : {}),
               panel: <>{homeLife && ((!state.draft && !state.tour?.active) || activeArenaHomeReadOnly) &&
                 <HomeLifeSection rival={state.cleared < FRONTIERS.length ? next?.rivalName : undefined} cups={reputationCups} clubhouse={clubhouse} activeArena={activeArenaHomeReadOnly} state={state} rpg={convergence?.rpg} inc={incremental.inc} act={incremental.act} routes={homeLifeRoutes} veteranProgress={homeVeteranProgress} veteranWins={clubRevisitWins}
                   disabled={disabled || Boolean(onReopen) || pendingPlay || Boolean(problemText)} t={t} ru={ru} />}
                 {!rankedWorldContext?.actualCompetitionWorld && !state.draft && !state.tour?.active && <WorldCard t={t} you={t('You', 'Вы')} />}
                 {!rankedWorldContext?.actualCompetitionWorld && revisitAvailable() && <WorldChallengeCard state={state} t={t} disabled={disabled || pendingPlay || matchdayKitSaving}
                   onPrepare={chooseWorldChallenge}/>}
-                {careerBuildNamespace && convergence && !state.draft && !state.tour?.active &&
-                <HomeBuildStrip state={state} rpg={convergence.rpg} build={careerBuild} disabled={careerBuildBusy} ru={ru} t={t}
-                  onTrain={careerBuildDrillOpen ? careerBuildTrain : undefined}
-                  onAllocate={!careerBuildBusy ? axis => convergence.act({ type: 'allocate', axis }) : undefined}
-                  onEarth={careerBuildDrillOpen && completeRpg ? () => convergence.act({ type: 'train-earth' }) : undefined}
-                  onOpen={keyboard => goFromControl('athlete', keyboard, 'training')} />}
-                <IncHomePanel sponsorMatch={sponsorMatch} clubhouse={clubhouse} rankProjectReview={rankProjectReview} reviewTrainerDrill={trainerDrillReview} movePreparation={movePreparation} fundedRepeat={fundedRepeat} drillPlan={drillPlan} restoreDrillPlan={restoreDrillPlan} lifestyleB={lifestyleB && !drillOpen && !problemText && !pendingPlay} earthActive={convergence?.earth !== undefined} earthCapped={Boolean(convergence && convergence.rpg.effort.endurance >= 90)} prop={convergence ? { ...incremental, rpg: convergence.rpg } : incremental} state={state} ru={ru} t={t} disabled={disabled || Boolean(onReopen)} /></> } : undefined}
+                {!incremental.inc.world && buildStrip}
+                {incremental.inc.world ? <MoreFold id="cw-home-gym" open={Boolean(rankProjectReview)} title={t('Home gym', 'Домашний зал')} icon={<Dumbbell size={20} aria-hidden="true" />}>{homeGym}</MoreFold> : homeGym}</> } : undefined}
           />
         )}
         {tab==='athlete'&&currentRankedReview&&!modal&&<section className="x2-card ranked-entry-preparation" data-testid="ranked-entry-return">
@@ -2736,6 +2746,7 @@ export function WaveX2CareerView({
             choose={model=>chooseRacket?.(model)}/>}
         {tab === 'athlete' && (
           <WaveX2Athlete
+            gearTiles={Boolean(incremental?.inc.world)}
             equipmentMasteryPanel={equipmentMasteryPanel}
             displayName={athleteName.value} athleteKitColor={athleteKit.value}
             displayNameEditor={displayNameScope && !disabled && !pendingPlay && !onReopen && !problemText && !state.draft && !state.tour?.active
@@ -2920,7 +2931,7 @@ export function WaveX2CareerView({
             {t('Backyard Control racket worn · ordinary Live: −0.20 Power, +0.20 Control.',
                'В экипировке Backyard Control · обычный Live: −0,20 силы, +0,20 контроля.')}
           </p>}
-        {((tab==='matchday' && !currentVeteranPick()) || tab==='career' || (tab==='home' && visibleJourney?.followUp)) &&
+        {((tab==='matchday' && !currentVeteranPick()) || (tab==='career' && !incremental?.inc.world) || (tab==='home' && visibleJourney?.followUp)) &&
           prioritizeLateChoice() && visibleJourney && nextJourney &&
           <LateCareerJourneyCard journey={visibleJourney} objective={nextJourney.objective} development={nextJourney.development}
             previous={receiptJourney?.previous} otherRecord={receiptJourney?.otherRecord}
@@ -3155,6 +3166,11 @@ export function WaveX2CareerView({
         {tab === 'career' && rankedCompetition && (!visualPilot || competitionActive) && competitionCards()}
         {tab === 'career' && (
           <WaveX2Career
+            journeyPanel={incremental?.inc.world && prioritizeLateChoice() && visibleJourney && nextJourney &&
+    <LateCareerJourneyCard journey={visibleJourney} objective={nextJourney.objective} development={nextJourney.development}
+                previous={receiptJourney?.previous} otherRecord={receiptJourney?.otherRecord}
+                ready={Boolean(visibleJourney.followUp)} ru={ru} t={t}
+                prepare={keyboard=>openJourneySetup(true,keyboard)} rematch={keyboard=>openJourneySetup(false,keyboard)} />}
             worldPanel={incremental?.inc.world ? <CareerWorldPanel state={state} inc={incremental.inc} act={incremental.act} t={t} ru={ru}
               disabled={disabled || Boolean(onReopen) || pendingPlay || Boolean(problemText)} next={worldNext}
               onNext={worldNext ? keyboard => followGoal(worldNext, homeLifeRoutes, keyboard) : undefined} onCompete={homeLifeRoutes.cup} /> : undefined}
@@ -3598,6 +3614,7 @@ export function WaveX2CareerView({
                 goFromControl('career', keyboard);
                 requestAnimationFrame(() => {
                   const card = routeContent.current?.querySelector<HTMLElement>('[data-testid="crown-mastery"]');
+                  if (card) unfold(card);
                   card?.scrollIntoView({block:'start'});
                   if (keyboard) card?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus({preventScroll:true});
                 });

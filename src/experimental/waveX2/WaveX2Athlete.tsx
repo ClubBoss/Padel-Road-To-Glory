@@ -48,6 +48,7 @@ import { careerPartnerEligible } from '../v10d/career';
 import { axisCost, DELTA_AXES, deltaTechniqueRank, effectiveAxes, PERK_NAMES, type DeltaState } from '../w19/deltaEngine';
 import { WaveXAthleteHero } from '../waveX/WaveXAthleteHero';
 import { resolveEquipmentSlotArt } from '../waveX/waveXAssets';
+import { GearTile } from '../careerWorld/GearTile';
 import { WaveX3AthleteHero } from '../waveX3/WaveX3AthleteHero';
 import { ALEX_X3_BUST_THUMB, resolveX3EquipmentSlotArt } from '../waveX3/waveX3Assets';
 import { KitIcon, kitSource, partnerPortrait } from './PlaytestKit';
@@ -107,7 +108,7 @@ export function WaveX2Athlete({
   playtest = false,
   integrity = false,
   state,
-  displayNameEditor, displayName, athleteKitColor, equipmentMasteryPanel,
+  displayNameEditor, displayName, athleteKitColor, equipmentMasteryPanel, gearTiles = false,
   ru,
   t,
   disabled,
@@ -179,6 +180,7 @@ export function WaveX2Athlete({
   equipmentMasteryPanel?: import('react').ReactNode;
   displayNameEditor?: ReactNode;
   displayName?: string;
+  /** Career World TEST: owned gear as picture tiles with arrows instead of number lines. */ gearTiles?: boolean;
   athleteKitColor?: AthleteKitColor;
   ru: boolean;
   t: T;
@@ -687,7 +689,7 @@ export function WaveX2Athlete({
               <div className="x2-hero-col">{RIGHT.map(slotTile)}</div>
             </div>
             {wornBonus && <>
-              <p className="x2-small" data-testid={ordinaryWardrobe ? "pv-worn-ordinary-bonus" : undefined}>{ordinaryWardrobe ? t('Ordinary Live · kit bonuses (Merge & outfit)', 'Обычный Live · бонусы комплекта (Merge и стиль)')
+              <p className="x2-small" data-testid={ordinaryWardrobe ? "pv-worn-ordinary-bonus" : undefined}>{gearTiles ? t('Kit bonuses', 'Бонусы комплекта') : ordinaryWardrobe ? t('Ordinary Live · kit bonuses (Merge & outfit)', 'Обычный Live · бонусы комплекта (Merge и стиль)')
                 : premiumWardrobe ? t('Base kit bonuses', 'Базовые бонусы') : t('Worn gear · base item bonuses', 'Надетое снаряжение · базовые бонусы вещей')}</p>
               <div className="mega-athlete-compact-stats" data-testid="mega-athlete-compact-stats" data-pv-ordinary-bonus={ordinaryWardrobe || undefined}>
                 {DELTA_AXES.map(key => <div className="mega-athlete-stat-pill" key={key} aria-label={AXIS[lang][key]}>
@@ -749,9 +751,10 @@ export function WaveX2Athlete({
             {slotItems.length === 0 ? (
               <p className="x2-muted">{kit ? t('No other items yet.', 'Других предметов пока нет.') : t('Nothing earned for this slot yet. Wins and cases bring new gear.', 'Для этого слота пока ничего нет. Победы и кейсы приносят снаряжение.')}</p>
             ) : (
-              <div className={experience && kit ? "x2-list club-owned-list" : "x2-list"}>
+              <div className={gearTiles ? "cw-gear" : experience && kit ? "x2-list club-owned-list" : "x2-list"}>
                 {slotItems.map(m => {
                   const on = equippedId === m.id;
+                  if (gearTiles && on) return null; // The worn item is shown in full right above.
                   const diff = bonusSum(m.id) - bonusSum(equippedId);
                   const comparison = compareToEquipped(equipped, m.id);
                   const ordinaryComparison = ordinaryWardrobe ? compareToEquipped(equipped, m.id, mastery) : undefined;
@@ -770,7 +773,10 @@ export function WaveX2Athlete({
                   const comparedKit = showWholeKit ? archiveBonus({...equipped, [m.slot]: m.id}) : undefined;
                   if (convergence && !on) {
                     const showWardrobeArt = clubhouse && road7ExperienceEnabled();
-                    return <div key={m.id} className={`x2-card x2-r-${m.grade}${showWardrobeArt ? ' r7-owned-card' : ''}`}>
+                    const shown = ordinaryComparison ?? comparison, open = compareId === m.id;
+                    const toggle = () => { clearCollectionReview(); setCompareId(open ? undefined : m.id); };
+                    return <div key={m.id} className={`x2-card x2-r-${m.grade}${showWardrobeArt ? ' r7-owned-card' : ''}`} data-open={(gearTiles && open) || undefined}>
+                    {gearTiles ? <GearTile id={m.id} grade={m.grade} name={archiveModelName(t,m.id,true).split(' · ')[0]!} level={level ? MASTERY_ROMAN[level-1] : undefined} comparison={shown} open={open} onToggle={toggle} t={t} ru={ru} /> : <>
                     {showWardrobeArt ? (
                       <div className="r7-owned-card-head" data-testid={`r7-owned-art-${m.id}`}>
                         <span className="r7-owned-card-art" aria-hidden="true"><CollectionItemArt id={m.id} compact /></span>
@@ -794,6 +800,7 @@ export function WaveX2Athlete({
                         clearCollectionReview();
                         setCompareId(compareId === m.id ? undefined : m.id);
                       }}>{t('Compare','Сравнить')}</button>
+                    </>}
                     {compareId===m.id && <div ref={comparePanel} className={premiumAthlete ? "em2-compare" : undefined}
                       {...((collectionReview === m.id || (gearMatch?.focusComparison && gearMatch.model === m.id)) ? {
                         tabIndex: -1, role: 'group', 'aria-label': archiveModelName(t, m.id, true),

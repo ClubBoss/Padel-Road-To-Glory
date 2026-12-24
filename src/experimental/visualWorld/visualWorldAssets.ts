@@ -86,3 +86,8 @@ export const VISUAL_WORLD_ARENA_PAIR_BUSTS: Readonly<Record<string, ApprovedPair
     mirrorSafe: false,
   },
 };
+
+/** Tour cups, drawn by scripts/art/tour_cups.py to stand beside the club trophies. The league has no cup. */
+export function tourCupArt(tier: string): string | undefined {
+  return ['open', 'regional', 'national', 'world'].includes(tier) ? `/assets/visual-world/rewards/cup-${tier}.webp` : undefined;
+}

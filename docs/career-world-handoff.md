@@ -51,3 +51,18 @@ The home reached is the same. To soften the effect, change `queueSlots` in `queu
 
 Not verified: real phones, screen readers, a human career, and whether people find the lessons interesting. Difficulty was read from
 scripted Live sets, not from people. Existing saves of other profiles are not migrated.
+
+## Screens cycle: room, goal first, picture gear (24 Dec)
+
+Presentation only, inside `careerWorld1=1`. Prices, rewards, opponents, the save format and settlement are unchanged; other profiles keep their layout.
+
+- **Home room** (`careerWorld/HomeRoom.tsx`). The plate is shown whole and the athlete stands in it at true size (`SPOTS`, 24–27% of the plate; it was drawn at about 57%). Earned trophies stand on the ledge each room already has (`onLedge`), a running drill shows above the athlete, the bank is a coin button (`collect`).
+- **Objects with a job** (`THINGS`). Every home has exactly one object for gear, training and clips. Objects missing from a plate (padel bag, weights, camera) come from `scripts/art/home_props.py`. Beds and sofas have no game function and are not buttons.
+- **Home order**: play, shortcuts, training, one goal, money, reputation, one trophy cabinet; the gym and "More at home" are folded.
+- **Career order**: `CareerGoal` (club road and one goal), mentors, season, story, then two folds (`cw-career-pairs`, `cw-career-archive`) holding every earlier card. The active lesson stays with the mentors instead of repeating as the goal.
+- `unfold()` opens every fold around a target. Use it whenever code scrolls to a card that may now be folded.
+- **Tour cups**: four drawn cups from `scripts/art/tour_cups.py`, used by the cabinet, the story, the prize row and the room.
+- **Athlete**: owned gear is a tile with one arrow per attribute (`GearTile`); exact numbers open on tap.
+
+RU 390 late career, folds closed: Career 851 → 449 words and 4653 → 1964 px; Home 307 → 204 words and 3276 → 2322 px; Athlete 267 → 177 words.
+Open: homes 5–8 are drawn in a flatter style than homes 1–4; repainting them needs an artist or image generation. Human review of the new screens has not happened.

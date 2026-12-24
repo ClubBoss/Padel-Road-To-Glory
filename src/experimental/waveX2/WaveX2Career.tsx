@@ -19,7 +19,7 @@ import { CareerDisclosure } from '../collectionMastery/CareerDrawer';
 import { HonorShelf, StoryLink } from '../livingCareerV05/LivingCareerExtras';
 import { ClubSetPlanning } from './ClubSetPlanning';
 import { LivingCareerHeader, LivingCareerLadder } from './LivingCareerHeader';
-import { Award, BookOpen, Check, ChevronDown, Coins, Film, Lock, Pause, Play, Trophy, Volume2, VolumeX, X } from 'lucide-react';
+import { Swords, Archive, Award, BookOpen, Check, ChevronDown, Coins, Film, Lock, Pause, Play, Trophy, Volume2, VolumeX, X } from 'lucide-react';
 import { formatCashCents } from '../../core/economy/ledger';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import {
@@ -44,6 +44,8 @@ import { DUET_CLUB_EMBLEMS, DUET_CUP_MEDALS } from '../duetVisualExcellence/care
 import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
 import './clubhouseCareer.css';
 import { crownSeriesCareerObjective, type ObjectiveCandidate } from '../livingWorld7/nextObjective';
+import { MoreFold } from '../careerWorld/CareerWorld';
+import { unfold } from '../careerWorld/HomeRoom';
 import { AfterCrown, TitleMomentCard, WorldBook, openClubRivals, type PostCrownRivalPreparation } from '../livingWorld7/LivingWorld';
 import { PartnershipPursuit, type PartnershipPursuitControls } from '../livingWorld7/PartnershipPursuitPanel';
 import { SeasonCard } from '../livingWorld7/SeasonCard';
@@ -91,7 +93,7 @@ export function WaveX2Career({
   partnershipControls,
   crownTraining,
   crownMasteryPanel,
-  worldPanel,
+  worldPanel, journeyPanel,
   afterCrownAthlete,
   afterCrownMastery,
   afterCrownPrepared,
@@ -150,7 +152,7 @@ export function WaveX2Career({
   rivalExhibition?: { search: string; hostname: string; sideEnabled: boolean; open: (club: number, rival: string, plan: MatchPlan, side: CourtSide | undefined, rivalChoices: boolean, opener: HTMLButtonElement, keyboard: boolean, gear?: ClubExhibitionGear) => void };
   crownSeries?: CrownSeriesControls;
   crownMasteryPanel?: ReactNode;
-  /** Career World TEST: mentors, season calendar and chronicle. */ worldPanel?: ReactNode;
+  /** Career World TEST: mentors, season calendar and chronicle. */ worldPanel?: ReactNode; journeyPanel?: ReactNode;
   /** Athlete development rows for the After the Crown list (athlete layer). */
   afterCrownAthlete?: { rows: ReactNode; open: boolean; next?: ObjectiveCandidate };
   afterCrownMastery?: ObjectiveCandidate;
@@ -212,6 +214,7 @@ export function WaveX2Career({
   const afterCrownSeries = !disabled && crownSeriesVisible ? crownSeriesCareerObjective(state,crownSeries?.book,t,keyboard => {
     const card = route.current?.querySelector<HTMLElement>('[data-testid="wx-crown-series"]');
     if (keyboard) card?.querySelector<HTMLSelectElement>('[data-testid="wx-crown-series-plan"]:enabled')?.focus({preventScroll:true});
+    if (card) unfold(card);
     card?.scrollIntoView({block:'start'});
   }) : undefined;
   const clubhouseWorld = clubhouse && living && Boolean(story || universe || legacies);
@@ -222,12 +225,7 @@ export function WaveX2Career({
   const schoolPractice = legacies && <LegacyPier restoredCanon={livingV05} premiumStory={premiumStory}
     state={state} ru={ru} tideActions={tideActions} curve={curve} />;
 
-  return (
-    <div ref={route} className={playtest ? 'x2-enter x6 x7-career' : 'x2-enter'} style={{ display: 'flex', flexDirection: 'column', gap: 12 }} data-testid="wx-career-hub" data-premium-career={premiumCareer || undefined}>
-
-      {!premiumCareer && livingWorld && <TitleMomentCard state={state} ru={ru} t={t} onOpenChapter={onOpenChapter}
-        liveRecord={liveTitleRecord}
-        nextIntent={earnedArrivalIntent} onPrepare={disabled ? undefined : onPrepareWorldPair} />}
+  const header = <>
       {living ? <LivingCareerHeader premiumCareer={premiumCareer} premiumRoad={premiumCareer ? <LivingCareerLadder premiumCareer clubMap state={state} ru={ru} t={t} onInspectClub={livingWorld ? openClubRivals : undefined} /> : undefined} clubhouse={clubhouse} world={livingWorld} livingV05={livingV05} state={state} ru={ru} t={t} intent={intent} disabled={disabled} onGoPlay={onGoPlay} onResumeOrdinaryLive={onResumeOrdinaryLive} /> : <section className="x2-card" data-testid="wx-career-now">
         <span className="x2-eyebrow">{t('Your road', 'Ваш путь')} · {t('titles', 'титулы')} {state.cleared}/{FRONTIERS.length}</span>
         <h2 className="x2-title">{playtest ? road.venue : currentObjective(state, ru)}</h2>
@@ -257,15 +255,20 @@ export function WaveX2Career({
         </div>
       </section>}
 
-      {worldPanel}
+  </>;
+  const records = <>
       {premiumCareer && <CareerDisclosure enabled id="seasons" label={t('Trophies & records','Трофеи и рекорды')}>
         <LivingCareerLadder recordsOnly state={state} ru={ru} t={t} chronicle={seasonChronicle}
           onOpenChapter={onOpenChapter} learnedTechnique={learnedTechnique}
           onReviewTechnique={disabled || state.draft || state.tour?.active ? undefined : onReviewTechnique} />
       </CareerDisclosure>}
+  </>;
+  const titleMoment = <>
       {premiumCareer && livingWorld && <TitleMomentCard state={state} ru={ru} t={t} onOpenChapter={onOpenChapter}
         liveRecord={liveTitleRecord}
         nextIntent={earnedArrivalIntent} onPrepare={disabled ? undefined : onPrepareWorldPair} />}
+  </>;
+  const tasks = <>
       {clubhouseTalk && !disabled && <ClubhouseTalk state={state} ru={ru} t={t}
         routes={{ ...clubhouseTalk, cup: onOpenArenaCup, tours: onOpenArenaTours }} />}
 
@@ -288,6 +291,8 @@ export function WaveX2Career({
 
       {crownSeries && crownSeriesVisible &&
         <CrownClubSeries state={state} controls={crownSeries} ru={ru} t={t} busy={disabled} terminalLive={postCrownRivalPreparation} />}
+  </>;
+  const story8 = <>
       {living && clubhouse && !premiumCareer && <CareerDisclosure enabled={compactCareer} id="seasons" label={t('Career seasons','Сезоны карьеры')}><LivingCareerLadder clubMap state={state} ru={ru} t={t} chronicle={seasonChronicle} onOpenChapter={onOpenChapter}
         learnedTechnique={learnedTechnique}
         intent={intent} disabled={disabled} onOpenMatchday={onOpenMatchday} onResumeOrdinaryLive={onResumeOrdinaryLive}
@@ -300,9 +305,13 @@ export function WaveX2Career({
         <LegacyPaths state={state} ru={ru} t={t} disabled={disabled || Boolean(state.draft) || Boolean(state.tour?.active)}
           canPrepare={(name: string) => Boolean(rematchSelection(state, { rival: name }, true))} onPrepare={onPrepareAfterCrownRematch} />
       </details>}
+  </>;
+  const plans = <>
       {livingWorld && partnershipControls && <PartnershipPursuit state={state} t={t} controls={partnershipControls} />}
       {clubhouse && living && !disabled && onPlanClubSet &&
         <ClubSetPlanning state={state} ru={ru} t={t} onChoose={onPlanClubSet} postCrownLive={postCrownLive} />}
+  </>;
+  const around = <>
       {clubhouseWorld ? (
         <section className="clubhouse-career-world" aria-label={t('Clubhouse world', 'Мир клуба')} data-testid="wx-career-world">
           <header className="clubhouse-career-world-heading">
@@ -318,6 +327,8 @@ export function WaveX2Career({
       ) : universe}
       {livingV05 && !seasonChronicle && <HonorShelf state={state} ru={ru} t={t} onOpen={onOpenChapter} arenaJournal={clubhouse} />}
       {!clubhouseWorld && schoolPractice}
+  </>;
+  const circle = <>
       {livingWorld && !earlyStoryBoard && <CareerDisclosure enabled={compactCareer} id="club-board" label={t('Club board','Доска клуба')}><ClubBoard state={state} ru={ru} t={t} onOpenChapter={onOpenChapter} /></CareerDisclosure>}
       {living && !clubhouse && <LivingCareerLadder state={state} ru={ru} t={t} chronicle={seasonChronicle} onOpenChapter={onOpenChapter}
         learnedTechnique={learnedTechnique}
@@ -327,6 +338,8 @@ export function WaveX2Career({
         mentorInvitations={careerEvolution} mentorDisciplines={mentorDisciplines} crownMentorChoices={crownMentorChoices} schoolDrills={schoolDrills}
         exhibitSearch={rivalExhibition?.search} exhibitHost={rivalExhibition?.hostname} exhibitSide={rivalExhibition?.sideEnabled} onExhibition={rivalExhibition?.open} /></CareerDisclosure>}
 
+  </>;
+  const desk = <>
       {playtest && !state.draft && (liveRecord || state.last) && (
         <CareerDisclosure enabled={compactCareer} id="last-set" label={t('Last set · replay','Последний сет · повтор')}><LastSetReplay key={`${state.matchSeq}:${liveRecord?.matchId ?? 'canonical'}:${reviewCurrentLive}:${lang}`}
           pointReview={reviewCurrentLive} live={liveRecord} canonical={state.last?.match} t={t} /></CareerDisclosure>
@@ -524,7 +537,25 @@ export function WaveX2Career({
           </div>
         </div>
       </details>
+  </>;
+  const wall = <>
       <RivalryWall state={state} t={t} ru={ru} />
+  </>;
+  /* Career World TEST: the goal leads; what a player rarely needs is folded into two places instead of twenty cards. */
+  const goalFirst = Boolean(worldPanel) && !state.draft && !state.tour?.active;
+  return (
+    <div ref={route} className={playtest ? 'x2-enter x6 x7-career' : 'x2-enter'} style={{ display: 'flex', flexDirection: 'column', gap: 12 }} data-testid="wx-career-hub" data-premium-career={premiumCareer || undefined}>
+
+      {!premiumCareer && livingWorld && <TitleMomentCard state={state} ru={ru} t={t} onOpenChapter={onOpenChapter}
+        liveRecord={liveTitleRecord}
+        nextIntent={earnedArrivalIntent} onPrepare={disabled ? undefined : onPrepareWorldPair} />}
+      {worldPanel ? <>
+        {!goalFirst && header}
+        {worldPanel}
+        {titleMoment}
+        <MoreFold id="cw-career-pairs" title={t('Pairs and challenges', 'Пары и вызовы')} icon={<Swords size={20} aria-hidden="true" />}>{goalFirst && header}{journeyPanel}{tasks}{plans}{circle}{wall}</MoreFold>
+        <MoreFold id="cw-career-archive" title={t('Records and settings', 'Архив и настройки')} icon={<Archive size={20} aria-hidden="true" />}>{records}{story8}{around}{desk}</MoreFold>
+      </> : <>{header}{records}{titleMoment}{tasks}{story8}{plans}{around}{circle}{desk}{wall}</>}
     </div>
   );
 }

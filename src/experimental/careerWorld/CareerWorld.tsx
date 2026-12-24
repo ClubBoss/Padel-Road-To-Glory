@@ -1,22 +1,24 @@
-import { useState, type CSSProperties, type ReactNode } from 'react';
-import { BookOpen, CalendarDays, Check, ChevronDown, Coins, Crosshair, Dumbbell, Footprints, GraduationCap, HeartHandshake, Lock, Play, Plus, RotateCcw, Shield, Square, Star, Swords, Trophy, Users, X, Zap, type LucideIcon } from 'lucide-react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { BookOpen, CalendarDays, Check, ChevronDown, Coins, Crosshair, Dumbbell, Footprints, GraduationCap, HeartHandshake, Lock, Medal, Play, Plus, RotateCcw, Shield, Square, Star, Swords, Trophy, Users, X, Zap, type LucideIcon } from 'lucide-react';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { PrimaryAxisId } from '../../core/types';
 import { careerView, deedById } from '../careerReputation/model';
-import { DUET_CUP_MEDALS } from '../duetVisualExcellence/careerArt';
+import { DUET_CLUB_EMBLEMS, DUET_CUP_MEDALS } from '../duetVisualExcellence/careerArt';
 import { configOf, incCurve, type IncOp, type IncState } from '../incrementalV02/state';
 import { clubMentor } from '../livingWorld7/boardModel';
+import { openClubRivals } from '../livingWorld7/LivingWorld';
 import { recordedSets } from '../livingWorld7/worldModel';
 import { useLongTerm } from '../longTerm/context';
 import { PLAYER } from '../longTerm/worldAscent';
 import { AXES, effortProgress } from '../v10c/development';
-import { visualWorldClubStage, visualWorldClubTrophy } from '../visualWorld/visualWorldAssets';
+import { tourCupArt, visualWorldClubStage, visualWorldClubTrophy } from '../visualWorld/visualWorldAssets';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import type { DeltaArenaEvent, DeltaState } from '../w19/deltaEngine';
 import type { HorizonRoutes } from '../waveX2/CareerHorizonCard';
 import type { HorizonGoal } from '../waveX2/careerHorizonPlan';
 import { homeEvolution } from '../waveX2/HomeEvolution';
 import { mobileRoomThumbnail } from '../waveX2/mobileRoomThumbnail';
+import { venueName } from '../waveX2/waveX2Model';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { lessonById, LESSONS, nextLessons, type LessonLock, type Pair } from './lessons';
 import { bestPlan, formValue, lessonsDone, pathGames, trainingTransfer, type DrillChoice } from './model';
@@ -30,7 +32,6 @@ const dollars = (cents: number) => `$${Math.ceil(cents / 100).toLocaleString('en
 const clock = (ms: number) => `${Math.floor(Math.ceil(ms / 1000) / 60)}:${String(Math.ceil(ms / 1000) % 60).padStart(2, '0')}`;
 const AXIS_ICON: Readonly<Record<PrimaryAxisId, LucideIcon>> = { power: Dumbbell, agility: Footprints, control: Crosshair };
 const PLAN_ICON: Readonly<Record<MatchPlan, LucideIcon>> = { balanced: Crosshair, net_pressure: Zap, patient_defense: Shield };
-const CUP_TINT: Readonly<Record<string, string>> = { league: '#8fb6c9', open: '#d2a566', regional: '#9fc2d4', national: '#e8c552', world: '#f8e39a' };
 const part = (n: number): CSSProperties => ({ '--part': `${Math.round(Math.max(0, Math.min(1, n)) * 100)}%` }) as CSSProperties;
 
 /** A new career first learns to play; planning cards join Home after these sets. */
@@ -51,9 +52,9 @@ function Pips({ have, need, label }: { have: number; need: number; label: string
   return <span className="cw-pips" role="img" aria-label={`${label}: ${have}/${need}`}>{Array.from({ length: need }, (_, i) => <i key={i} data-on={i < have || undefined} />)}</span>;
 }
 /** The object a title was won for: the club's own trophy, the Arena medal or a cup in its metal. */
-function TitleArt({ id }: { id: string }) {
-  const [kind, which = ''] = id.split('-'), src = kind === 'club' ? visualWorldClubTrophy(Number(which)) : kind === 'medal' ? DUET_CUP_MEDALS[which as DeltaArenaEvent] : undefined;
-  return src ? <img src={src} alt="" loading="lazy" decoding="async" /> : <Trophy style={{ color: CUP_TINT[which] }} strokeWidth={1.4} aria-hidden="true" />;
+export function TitleArt({ id }: { id: string }) {
+  const [kind, which = ''] = id.split('-'), src = kind === 'club' ? visualWorldClubTrophy(Number(which)) : kind === 'medal' ? DUET_CUP_MEDALS[which as DeltaArenaEvent] : tourCupArt(which);
+  return src ? <img src={src} alt="" loading="lazy" decoding="async" /> : <Trophy strokeWidth={1.4} aria-hidden="true" />;
 }
 
 const LESSON_ICON: Readonly<Record<string, LucideIcon>> = { 'tide-1': Shield, 'tide-2': Swords, 'tide-3': RotateCcw, 'tide-4': Check, 'tide-5': Shield, 'tide-6': Trophy, 'slipstream-1': Users, 'slipstream-2': Users, 'slipstream-3': Footprints, 'slipstream-4': Footprints, 'slipstream-5': Users, 'slipstream-6': Swords,
@@ -91,6 +92,38 @@ export function MentorBoard({ state, inc, act, disabled, t, ru }: { state: Delta
 
 const EVENT: Readonly<Record<string, Pair>> = { league: ['League', 'Лига'], open: ['Open', 'Открытый'], regional: ['Region', 'Регион'], national: ['Nation', 'Страна'], world: ['World', 'Мир'],
   'Indoor Major': ['Indoor Major', 'Мэйджор в зале'], 'Outdoor Major': ['Outdoor Major', 'Мэйджор под небом'], 'Glass Court Major': ['Glass Major', 'Стеклянный мэйджор'], 'Finals Major': ['Finals Major', 'Финальный мэйджор'] };
+/** The top of Career: the road of four clubs and the one goal that matters now, with the pair or the object it is about. */
+export function CareerGoal({ state, next, onNext, t, ru }: { state: DeltaState; next?: HorizonGoal; onNext?: (keyboard: boolean) => void; t: T; ru: boolean }) {
+  const l = (p: Pair) => p[ru ? 1 : 0], from = next?.from ?? 0, rival = next && (next.veteran?.rival ?? (next.choice && 'name' in next.choice ? next.choice.name : undefined));
+  const event = next?.choice && 'event' in next.choice ? String(next.choice.event) : undefined;
+  const club = Math.min(state.cleared, FRONTIERS.length - 1);
+  return <section className="x2-card cw-goal" data-testid="wx-career-now" style={{ '--stage': `url("${visualWorldClubStage(club)}")` } as CSSProperties} aria-label={t('Career goal', 'Цель карьеры')}>
+    <ol className="cw-road" aria-label={t(`Club titles: ${state.cleared}/${FRONTIERS.length}`, `Титулы клубов: ${state.cleared}/${FRONTIERS.length}`)}>{FRONTIERS.map((f, i) => <li key={f.id} data-state={i < state.cleared ? 'won' : i === state.cleared ? 'now' : undefined}>
+      <button type="button" disabled={i > state.cleared} title={venueName(f.name, ru)} aria-label={`${venueName(f.name, ru)}${i < state.cleared ? t(', title won', ', титул взят') : ''}`} onClick={e => openClubRivals(i, e.detail === 0)}>
+        {i > state.cleared ? <Lock size={18} aria-hidden="true" /> : <img src={DUET_CLUB_EMBLEMS[i]} alt="" width={44} height={44} decoding="async" />}{i < state.cleared && <Check size={13} strokeWidth={3} aria-hidden="true" />}</button></li>)}</ol>
+    {next && <div className="cw-goal-now">
+      {rival ? <X3PairArt name={rival} eager /> : <span className="cw-goal-art"><TitleArt id={event ? `medal-${event}` : state.cleared < FRONTIERS.length ? `club-${club}` : 'cup-world'} /></span>}
+      <div><strong>{l(next.title)}</strong>{next.brings && <small>{l(next.brings).split(' · ')[0]}</small>}
+        <span className="cw-bar" style={part((next.have - from) / Math.max(1, next.need - from))} aria-hidden="true"><i /></span></div>
+    </div>}
+    {next && <button type="button" className="x2-cta is-block lc-play" data-testid="cw-goal-go" disabled={!onNext || Boolean(state.draft)} onClick={e => onNext?.(e.detail === 0)}><Play size={18} aria-hidden="true" />{t('Go', 'Вперёд')}</button>}
+  </section>;
+}
+
+/** Everything a career rarely needs, folded once. It opens itself when a control elsewhere points inside it. */
+export function MoreFold({ id, title, icon, open, children }: { id: string; open?: boolean; title: string; icon: ReactNode; children: ReactNode }) {
+  const box = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const reveal = () => { if (box.current?.querySelector('[data-testid="lw-world-book"], [data-testid="cm-career-disclosure-rivals"]')) box.current.open = true; };
+    window.addEventListener('lw-focus-pair', reveal, true);
+    return () => window.removeEventListener('lw-focus-pair', reveal, true);
+  }, []);
+  return <details ref={box} className="x2-card cw-fold cw-more" data-testid={id} open={open}>
+    <summary>{icon}<strong>{title}</strong><ChevronDown size={16} aria-hidden="true" /></summary>
+    <div className="cw-body">{children}</div>
+  </details>;
+}
+
 /** The season as a track, the ranking as a ladder around the player, and the points each title is worth. */
 export function TourBoard({ state, t, ru, onCompete }: { state: DeltaState; t: T; ru: boolean; onCompete?: (keyboard: boolean) => void }) {
   const long = useLongTerm(), l = (p: Pair) => p[ru ? 1 : 0];
@@ -102,7 +135,7 @@ export function TourBoard({ state, t, ru, onCompete }: { state: DeltaState; t: T
       <p className="cw-caption"><Trophy size={14} aria-hidden="true" />{l(EVENT[plan.major.name]!)} · {plan.major.events === 1 ? t('next event', 'следующий турнир') : t(`in ${plan.major.events} events`, `через ${ruCount(plan.major.events, 'турнир', 'турнира', 'турниров')}`)}</p></div>
     {rows.length > 0 && <ol className="cw-ladder" data-testid="cw-tour-ladder">{rows.map(r => { const me = r.id === PLAYER; return <li key={r.id} data-you={me || undefined}><b className="x2-num">{view!.ranking.indexOf(r) + 1}</b>
       {me ? <span className="cw-you"><Star size={18} aria-hidden="true" /></span> : <X3PairArt name={r.name} />}<strong>{me ? t('You', 'Вы') : r.name}</strong><span className="x2-num">{r.points}</span></li>; })}</ol>}
-    <ul className="cw-prizes" aria-label={t('Ranking points for a title', 'Очки рейтинга за титул')}>{plan.worth.map(w => <li key={w.id}><Trophy size={14 + w.points / 7} strokeWidth={1.5} style={{ color: CUP_TINT[w.id] }} aria-hidden="true" /><b className="x2-num">+{w.points}</b><small>{l(EVENT[w.id]!)}</small></li>)}</ul>
+    <ul className="cw-prizes" aria-label={t('Ranking points for a title', 'Очки рейтинга за титул')}>{plan.worth.map(w => <li key={w.id}>{tourCupArt(w.id) ? <img src={tourCupArt(w.id)} alt="" width={40} height={40} loading="lazy" decoding="async" /> : <Medal size={28} strokeWidth={1.5} aria-hidden="true" />}<b className="x2-num">+{w.points}</b><small>{l(EVENT[w.id]!)}</small></li>)}</ul>
     {onCompete && <button type="button" className="x2-btn cw-wide" data-testid="cw-tour-go" onClick={e => onCompete(e.detail === 0)}><Swords size={17} aria-hidden="true" />{t('Compete', 'К турнирам')}</button>}
     <small className="cw-quiet">{t('Other pairs’ results are simulated', 'Результаты других пар моделируются')}</small>
   </Fold>;
@@ -115,7 +148,7 @@ function EntryArt({ row, ru }: { row: Entry; ru: boolean }) {
   return face ? <img className="cw-face" src={face} alt="" loading="lazy" decoding="async" /> : <Star strokeWidth={1.4} aria-hidden="true" />;
 }
 /** The career as a shelf of moments, newest first. The first place is kept for the next one. */
-export function Chronicle({ state, inc, next, onNext, t, ru }: { state: DeltaState; inc: IncState | undefined; next?: HorizonGoal; onNext?: (keyboard: boolean) => void; t: T; ru: boolean }) {
+export function Chronicle({ inc, t, ru }: { inc: IncState | undefined; t: T; ru: boolean }) {
   const world = inc?.world;
   if (!inc || !world) return null;
   const l = (p: readonly [string, string]) => p[ru ? 1 : 0];
@@ -123,7 +156,6 @@ export function Chronicle({ state, inc, next, onNext, t, ru }: { state: DeltaSta
   const rows = chronicle(world, deeds);
   return <Fold id="cw-chronicle" open icon={<BookOpen size={20} aria-hidden="true" />} title={t('Career story', 'Летопись')} aside={rows.length || undefined}>
     <ol className="cw-shelf" tabIndex={0} aria-label={t('Career moments, newest first', 'Моменты карьеры, сначала новые')}>
-      {next && <li data-kind="next" data-testid="cw-chronicle-next"><button type="button" disabled={!onNext || Boolean(state.draft)} onClick={e => onNext?.(e.detail === 0)}><span className="cw-art"><Play aria-hidden="true" /></span><strong>{l(next.title)}</strong><small>{t('Next', 'Дальше')}</small></button></li>}
       {rows.map(row => <li key={row.id} data-kind={row.kind}><span className="cw-art"><EntryArt row={row} ru={ru} /></span>{row.score && <b className="x2-num">{row.score}</b>}<strong>{l(row.title)}</strong><small>{setDate(world, row.seq, ru)}</small></li>)}
     </ol>
   </Fold>;
@@ -238,8 +270,8 @@ export function SpendCard({ state, inc, act, disabled = false, t, ru, routes }: 
 export function TitleLog({ inc, t, ru }: { inc: IncState | undefined; t: T; ru: boolean }) {
   const world = inc?.world;
   if (!world?.titles.length) return null;
-  return <Fold id="cw-titles" icon={<Trophy size={20} aria-hidden="true" />} title={t('Trophy cabinet', 'Витрина титулов')} aside={world.titles.length}>
-    <ol className="cw-cabinet">{[...world.titles].reverse().map(row => <li key={row[0]} title={setLabel(world, row[1], ru)}><TitleArt id={row[0]} /><b className="x2-num">{row[3]}:{row[4]}</b><strong>{titleName(row[0])[ru ? 1 : 0]}</strong><small>{row[2]}</small><small>{setDate(world, row[1], ru)}</small></li>)}</ol>
+  return <Fold id="cw-titles" open icon={<Trophy size={20} aria-hidden="true" />} title={t('Trophy cabinet', 'Витрина титулов')} aside={world.titles.length}>
+    <ol className="cw-cabinet" tabIndex={0} aria-label={t('Titles, newest first', 'Титулы, сначала новые')}>{[...world.titles].reverse().map(row => <li key={row[0]} title={setLabel(world, row[1], ru)}><TitleArt id={row[0]} /><b className="x2-num">{row[3]}:{row[4]}</b><strong>{titleName(row[0])[ru ? 1 : 0]}</strong><small>{row[2]}</small><small>{setDate(world, row[1], ru)}</small></li>)}</ol>
   </Fold>;
 }
 
@@ -248,7 +280,8 @@ export function CareerWorldPanel({ state, inc, act, disabled, t, ru, next, onNex
   state: DeltaState; inc: IncState | undefined; act?: Act; disabled: boolean; t: T; ru: boolean; next?: HorizonGoal; onNext?: (keyboard: boolean) => void; onCompete?: (keyboard: boolean) => void;
 }) {
   if (!inc?.world || !careerView(state, inc)) return null;
-  return <><MentorBoard state={state} inc={inc} act={act} disabled={disabled} t={t} ru={ru} />
+  return <><CareerGoal state={state} next={next} onNext={disabled ? undefined : onNext} t={t} ru={ru} />
+    <MentorBoard state={state} inc={inc} act={act} disabled={disabled} t={t} ru={ru} />
     <TourBoard state={state} t={t} ru={ru} onCompete={disabled || state.draft ? undefined : onCompete} />
-    <Chronicle state={state} inc={inc} next={next} onNext={disabled ? undefined : onNext} t={t} ru={ru} /></>;
+    <Chronicle inc={inc} t={t} ru={ru} /></>;
 }
