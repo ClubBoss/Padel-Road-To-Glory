@@ -2,6 +2,8 @@ import type { CupProgress } from '../careerReputation/model';
 import { ReputationCard } from '../careerReputation/ReputationCard';
 import { cabinetTitleIds } from '../careerWorld/cabinet';
 import { DrillQueueCard, SpendCard, TitleLog } from '../careerWorld/CareerWorld';
+import type { SeasonSources } from '../careerWorld/season';
+import type { LiveMatchRecord } from '../liveSettlement/record';
 import { HomeMoment } from '../careerWorld/HomeMoment';
 import { careerGoals, chosen } from '../careerWorld/ambition';
 import { AXIS_NAME } from '../careerWorld/view';
@@ -70,6 +72,7 @@ export function useReturnSummary(enabled: boolean, state: DeltaState, rpg: RpgSt
 export function followGoal(goal: HorizonGoal, routes: HorizonRoutes, keyboard: boolean) {
   if (goal.panel && routes.panel) routes.panel(goal.panel, keyboard);
   else if (goal.veteran) routes.veteran?.(goal.veteran, keyboard);
+  else if (goal.route === 'cup' && goal.tier && routes.tier) routes.tier(goal.tier, keyboard);
   else if (goal.choice && routes.choose) routes.choose(goal.choice, keyboard);
   else routes[goal.route]?.(keyboard);
 }
@@ -96,7 +99,8 @@ export function HomeReturnSummary({ cups, state, rpg, inc, act, returning, route
 }
 
 /** Trophy shelf and career horizon: success shown at home, and goals for this season and the long term. */
-export function HomeLifeSection({ cups, state, rpg, inc, act, routes, t, ru, disabled, veteranProgress, veteranWins, rival, direction, activeArena = false, clubhouse = false }: {
+export function HomeLifeSection({ season, record, cups, state, rpg, inc, act, routes, t, ru, disabled, veteranProgress, veteranWins, rival, direction, activeArena = false, clubhouse = false }: {
+  /** Career World TEST: the ranked season and the last Live set, for the album. */ season?: SeasonSources; record?: LiveMatchRecord;
   /** Career World TEST: attributes of the chosen build. */ direction?: readonly PrimaryAxisId[];
   /** Career World TEST: the pair of the next set, for the training hint. */ rival?: string;
   state: DeltaState; rpg?: RpgState; inc?: IncState; act?: (op: IncOp) => unknown; veteranProgress?: ClubRevisitProgress; veteranWins?: readonly ClubRevisitWin[]; routes: HorizonRoutes; t: T; ru: boolean; disabled: boolean; activeArena?: boolean; clubhouse?: boolean; cups?: CupProgress;
@@ -112,7 +116,7 @@ export function HomeLifeSection({ cups, state, rpg, inc, act, routes, t, ru, dis
     <CareerHorizonCard goals={goals} routes={activeArena ? {} : routes} t={t} ru={ru} disabled={disabled || activeArena} />
     {!activeArena && <SpendCard direction={direction} focus={chosen(inc)} act={act} disabled={disabled} state={state} inc={inc} t={t} ru={ru} routes={disabled ? {} : routes} />}
     <ReputationCard state={state} inc={inc} act={act} disabled={disabled} t={t} ru={ru} />
-    <TitleLog owned={cabinetTitleIds(state,cups?.titles,inc.world.titles)} inc={inc} t={t} ru={ru} />
+    <TitleLog owned={cabinetTitleIds(state,cups?.titles,inc.world.titles)} inc={inc} album={{ state, season, record, onNext: disabled || activeArena ? undefined : (goal, keyboard) => followGoal(goal, routes, keyboard) }} t={t} ru={ru} />
     {activeArena && <p className="x2-small" data-testid="arena-home-goals-readonly">{t('Goals reopen after the Arena tour.','Цели снова откроются после тура Арены.')}</p>}
   </>;
   return <>

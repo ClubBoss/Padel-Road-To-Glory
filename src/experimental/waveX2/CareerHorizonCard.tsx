@@ -8,6 +8,8 @@ export type HorizonRoutes = Partial<Record<HorizonRoute, (keyboard: boolean) => 
   veteran?: (pair: {club:number; rival:string}, keyboard:boolean) => void;
   /** Home, scrolled to one of its own cards. */
   panel?: (panel: 'drill' | 'spend', keyboard: boolean) => void;
+  /** Career, on the entry of one ranked event. It never enters the event. */
+  tier?: (tier: NonNullable<HorizonGoal['tier']>, keyboard: boolean) => void;
 };
 const ACTION: Record<HorizonRoute, readonly [string, string]> = {
   match: ['Matchday', 'К матчу'], athlete: ['Athlete', 'Атлет'], home: ['Home gym', 'Домашний зал'],

@@ -1,0 +1,38 @@
+import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { Check, HeartHandshake, RotateCcw, X } from 'lucide-react';
+import { clubMentor } from '../livingWorld7/boardModel';
+import { recordedSets } from '../livingWorld7/worldModel';
+import type { LiveMatchRecord } from '../liveSettlement/record';
+import { WatchRally } from '../matchHighlights/WatchRally';
+import type { DeltaState } from '../w19/deltaEngine';
+import type { HorizonGoal } from '../waveX2/careerHorizonPlan';
+import { X3PairArt } from '../waveX3/X3PairArt';
+import type { Page } from './album';
+import type { WorldBlock } from './model';
+import { setLabel } from './view';
+
+/** One page of the personal album: the object itself, who stood across the net, how it went and what can be played next. */
+export function AlbumPage({ page, art, state, world, record, onClose, onNext, ru }: { page: Page; art: ReactNode; state: DeltaState; world: WorldBlock; record?: LiveMatchRecord; onClose: () => void; onNext?: (goal: HorizonGoal, keyboard: boolean) => void; ru: boolean }) {
+  const dialog = useRef<HTMLDialogElement>(null), title = useId(), l = (p: readonly [string, string]) => p[ru ? 1 : 0], t = (en: string, r: string) => ru ? r : en;
+  useLayoutEffect(() => { const d = dialog.current, from = document.activeElement as HTMLElement | null; d?.showModal?.(); return () => { d?.close?.(); from?.focus?.({ preventScroll: true }); }; }, []);
+  // The page belongs to the moment it was opened for; a new set closes it.
+  const at = useRef(state.matchSeq);
+  useEffect(() => { if (state.matchSeq !== at.current) onClose(); });
+  const all = page.rival ? recordedSets(state, page.rival) : undefined, mentor = page.mentor === undefined ? undefined : clubMentor(page.mentor, ru);
+  const replay = record && page.sets.length > 0 && page.seq !== undefined && record.setup.seq === page.seq ? record : undefined, next = page.next;
+  return <dialog ref={dialog} className="x2 cw-page" data-career-world data-testid="cw-album-page" data-kind={page.kind} aria-labelledby={title} onCancel={e => { if (e.target === e.currentTarget) { e.preventDefault(); onClose(); } }} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="cw-page-in">
+      <button type="button" className="cw-page-x" autoFocus aria-label={t('Close', 'Закрыть')} onClick={onClose}><X size={20} aria-hidden="true" /></button>
+      <div className="cw-page-art">{art}</div>
+      <h2 id={title}>{l(page.title).split(': титул')[0]!.split(': club title')[0]}</h2>
+      {page.seq !== undefined && <small>{setLabel(world, page.seq, ru)}</small>}
+      {page.sets.length > 0 && <ol className="cw-page-sets">{page.sets.map((s, i) => <li key={i} data-won={s.won || undefined}><X3PairArt name={s.rival} /><span>{s.label && <small>{l(s.label)}</small>}<strong>{s.rival}</strong></span><b className="x2-num">{s.score}</b></li>)}</ol>}
+      {mentor?.face.src && <p className="cw-page-fact"><img className="cw-face" src={mentor.face.src} alt="" width={40} height={40} /><strong>{mentor.face.name}</strong></p>}
+      {page.stakes && <p className="cw-page-fact"><Check size={18} aria-hidden="true" /><span>{l(page.stakes)}</span></p>}
+      {page.partner && <p className="cw-page-fact"><HeartHandshake size={18} aria-hidden="true" /><span>{t('With', 'В паре с')} {page.partner}</span></p>}
+      {all && all.played > 1 && <p className="cw-page-fact" data-testid="cw-album-record"><RotateCcw size={18} aria-hidden="true" /><span>{t(`${all.won}–${all.lost} against them so far`, `Общий счёт с ними: ${all.won}–${all.lost}`)}</span></p>}
+      {page.unknown.map(x => <p key={x} className="cw-page-fact" data-unknown data-testid={`cw-album-unknown-${x}`}>{x === 'match' ? t('The match was not recorded', 'Матч не записан') : t('Partner was not recorded', 'Напарник не записан')}</p>)}
+      {replay && <WatchRally record={replay} locale={ru ? 'ru' : 'en'} back={t('Back to the album', 'К альбому')} />}
+      {next && onNext && <button type="button" className="x2-cta is-block" data-testid="cw-album-next" onClick={e => { onClose(); onNext(next, e.detail === 0); }}>{next.route === 'cup' ? t('Play the cup again', 'К новому розыгрышу') : t('Play them again', 'Сыграть снова')}</button>}
+    </div></dialog>;
+}

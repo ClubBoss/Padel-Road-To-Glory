@@ -10,7 +10,8 @@ import { careerGoals, chosen } from '../careerWorld/ambition';
 import type { Fix } from '../careerWorld/coach';
 import { unfold } from '../careerWorld/HomeRoom';
 import { cabinetTitleIds } from '../careerWorld/cabinet';
-import type { RankedCupTier } from '../longTerm/rankedCup';
+import type { SeasonSources } from '../careerWorld/season';
+import type { RankedCupEvent, RankedCupTier } from '../longTerm/rankedCup';
 import {RankedHomeEntry} from '../longTerm/RankedHomeEntry';
 import {premiumSport4Enabled} from '../longTerm/flag';
 import { veteranRematchScoutingRecord, veteranRematchPlan, titleRematchPreparationTarget, titleOpeningPlan } from './RematchScouting';
@@ -405,7 +406,7 @@ export function WaveX2CareerView({
     start:()=>Promise<DeltaState|undefined>;startRegional:()=>Promise<DeltaState|undefined>;
     nationalAccess?:RankedCupAccess;worldAccess?:RankedCupAccess;canStartNational?:boolean;canStartWorld?:boolean;
     startNational?:()=>Promise<DeltaState|undefined>;startWorld?:()=>Promise<DeltaState|undefined>;
-    history?:Parameters<typeof RankedCupCard>[0]['history'];careerState?:Pick<DeltaState,'world'|'athlete'>;partnerForm?:Parameters<typeof RankedCupCard>[0]['partnerForm'];
+    history?:readonly RankedCupEvent[];careerState?:Pick<DeltaState,'world'|'athlete'>;partnerForm?:Parameters<typeof RankedCupCard>[0]['partnerForm'];
     prepare:(ordinal:number,leg:0|1,plan:MatchPlan,side?:'left'|'right')=>Promise<DeltaState|undefined>;
     abandon:(ordinal:number)=>Promise<DeltaState|undefined>;
   };
@@ -826,8 +827,14 @@ export function WaveX2CareerView({
     rankedCup?.canStartWorld&&rankedCup.worldAccess?.ready);
   // Career Reputation names a cup as the next goal only while the player may really enter it.
   const cupKeys=rankedCup?.titles?(['open','regional','national','world'] as const).filter(rankedEntryAvailable).join():undefined;
+  const cupLeague=rankedCup?.access.ready===false&&rankedCup.access.reason==='mini-win-required';
   const cupTitleKey=rankedCup?.titles&&JSON.stringify(rankedCup.titles);
-  const reputationCups=useMemo<CupProgress|undefined>(()=>cupKeys===undefined||!cupTitleKey?undefined:{titles:JSON.parse(cupTitleKey) as CupTitles,open:cupKeys?cupKeys.split(',') as RankedCupTier[]:[]},[cupKeys,cupTitleKey]);
+  const reputationCups=useMemo<CupProgress|undefined>(()=>cupKeys===undefined||!cupTitleKey?undefined:{titles:JSON.parse(cupTitleKey) as CupTitles,open:cupKeys?cupKeys.split(',') as RankedCupTier[]:[],...(cupLeague?{league:true as const}:{})},[cupKeys,cupTitleKey,cupLeague]);
+  /** Career World reads the ranked layer's own decisions; it never admits or draws an event itself. */
+  const worldSeason:SeasonSources|undefined=rankedCup?.titles&&incremental?.inc.world?{titles:rankedCup.titles,history:rankedCup.history??[],
+    access:{open:rankedCup.access,regional:rankedCup.regionalAccess,...(rankedCup.nationalAccess?{national:rankedCup.nationalAccess}:{}),...(rankedCup.worldAccess?{world:rankedCup.worldAccess}:{})},
+    can:(['league','open','regional','national','world'] as const).filter(rankedEntryAvailable),
+    ...(cupActive?{active:{id:cupActive.tier??'open',leg:cupActive.playerLegs.length?1 as const:0 as const,next:cupActive.next.rivalName}}:rankedActive?{active:{id:'league' as const,leg:rankedActive.played?1 as const:0 as const,next:rankedActive.next.name}}:{})}:undefined;
   const rankedReviewBlocked=Boolean(!visualPilot||competitionActive||state.draft||state.tour?.active||state.trialPartner||competitionDisabled);
   const currentRankedReview=validRankedEntryReview(rankedEntryReview,state.athlete.createdAtMs,state.matchSeq,rankedReviewBlocked,rankedEntryAvailable);
   const rankedReviewOpponent=currentRankedReview?rankedEntryOpponent(currentRankedReview.tier,rankedEntryAvailable('league'),{
@@ -1564,7 +1571,7 @@ export function WaveX2CareerView({
       chooseMatchday(pick);
       goFromControl('matchday', keyboard);
     },
-    ...(incremental?.inc.world ? { panel: (panel, keyboard) => {
+    ...(incremental?.inc.world ? { tier: (tier, keyboard) => { if (competitionActive) goFromControl('matchday', keyboard); else browseRanked(keyboard, tier); }, panel: (panel, keyboard) => {
       goFromControl('home', keyboard);
       window.setTimeout(() => { const card = document.querySelector<HTMLElement>(`[data-testid="${panel === 'spend' ? 'cw-spend' : 'cw-drills'}"]`); if (card) { unfold(card); card.scrollIntoView({ block: 'center' }); } }, 80);
     } } : {}),
@@ -2760,7 +2767,7 @@ export function WaveX2CareerView({
                 ...(state.development?.home ? { drill: { axis: state.development.home.axis, part: 1 - state.development.home.remainingMs / state.development.home.durationMs, leftMs: state.development.home.remainingMs } } : {}),
                 more: <>{homeLife && !state.draft && !state.tour?.active && <TrophyShelf mantel state={state} rpg={convergence?.rpg} inc={incremental.inc} veteranWins={clubRevisitWins} t={t} ru={ru} />}{buildStrip}</> } } : {}),
               panel: <>{homeLife && ((!state.draft && !state.tour?.active) || activeArenaHomeReadOnly) &&
-                <HomeLifeSection direction={worldDirection} rival={state.cleared < FRONTIERS.length ? next?.rivalName : undefined} cups={reputationCups} clubhouse={clubhouse} activeArena={activeArenaHomeReadOnly} state={state} rpg={convergence?.rpg} inc={incremental.inc} act={incremental.act} routes={homeLifeRoutes} veteranProgress={homeVeteranProgress} veteranWins={clubRevisitWins}
+                <HomeLifeSection season={worldSeason} record={liveRecord} direction={worldDirection} rival={state.cleared < FRONTIERS.length ? next?.rivalName : undefined} cups={reputationCups} clubhouse={clubhouse} activeArena={activeArenaHomeReadOnly} state={state} rpg={convergence?.rpg} inc={incremental.inc} act={incremental.act} routes={homeLifeRoutes} veteranProgress={homeVeteranProgress} veteranWins={clubRevisitWins}
                   disabled={disabled || Boolean(onReopen) || pendingPlay || Boolean(problemText)} t={t} ru={ru} />}
                 {!rankedWorldContext?.actualCompetitionWorld && !state.draft && !state.tour?.active && <WorldCard t={t} you={t('You', 'Вы')} />}
                 {!rankedWorldContext?.actualCompetitionWorld && revisitAvailable() && <WorldChallengeCard state={state} t={t} disabled={disabled || pendingPlay || matchdayKitSaving}
@@ -3238,7 +3245,7 @@ export function WaveX2CareerView({
                 prepare={keyboard=>openJourneySetup(true,keyboard)} rematch={keyboard=>openJourneySetup(false,keyboard)} />}
             worldPanel={incremental?.inc.world ? <CareerWorldPanel career={worldCareer} state={state} inc={incremental.inc} act={incremental.act} t={t} ru={ru}
               disabled={disabled || Boolean(onReopen) || pendingPlay || Boolean(problemText)} next={worldNext}
-              onNext={worldNext ? keyboard => followGoal(worldNext, homeLifeRoutes, keyboard) : undefined} onCompete={homeLifeRoutes.cup}
+              onNext={worldNext ? keyboard => followGoal(worldNext, homeLifeRoutes, keyboard) : undefined} onCompete={homeLifeRoutes.tier} season={worldSeason} record={liveRecord} onAlbum={(goal, keyboard) => followGoal(goal, homeLifeRoutes, keyboard)}
               onPrepare={(needs, keyboard) => prepareWorldSet(needs.flatMap(n => n.fix && !n.ok ? [n.fix] : []), keyboard)} /> : undefined}
             clubhouse={clubhouse}
             athleteName={athleteName.value}

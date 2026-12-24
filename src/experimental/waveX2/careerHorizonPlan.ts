@@ -40,6 +40,7 @@ export type HorizonGoal = Readonly<{
   veteran?: {club:number; rival:string};
   /** Career World TEST: the exact Home card the step is done in, and whether the player chose this goal. */
   panel?: 'drill' | 'spend'; mine?: true;
+  /** Career World TEST: the exact ranked event a cup goal is about. */ tier?: 'league' | 'open' | 'regional' | 'national' | 'world';
 }>;
 
 /** Average Athlete XP per set (a won set pays 12, a lost one 10): an estimate shown as "about", never a promise. */

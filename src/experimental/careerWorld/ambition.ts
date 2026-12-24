@@ -12,6 +12,7 @@ import type { DeltaState } from '../w19/deltaEngine';
 import { homeEvolution } from '../waveX2/HomeEvolution';
 import { careerHorizon, type HorizonGoal } from '../waveX2/careerHorizonPlan';
 import { matchIntent, venueName, type MatchChoice } from '../waveX2/waveX2Model';
+import { CUP_CHAIN, cupStep } from './season';
 import { isAmbitionId, type AmbitionId, type WorldBlock } from './model';
 import { AXIS_NAME, withLesson } from './view';
 
@@ -27,7 +28,7 @@ const NAME: Readonly<Record<string, Pair>> = { home: ['My home', 'Мой дом'
 export function openRivalry(d: DeltaState, world: WorldBlock): string | undefined {
   return Object.entries(world.rivals).filter(([name, m]) => m.run <= -2 && rivalStep(d, name)).sort((a, b) => a[1].run - b[1].run || b[1].last[0] - a[1].last[0])[0]?.[0];
 }
-function rivalStep(d: DeltaState, name: string): Pick<HorizonGoal, 'route' | 'choice' | 'veteran'> | undefined {
+export function rivalStep(d: DeltaState, name: string): Pick<HorizonGoal, 'route' | 'choice' | 'veteran'> | undefined {
   const picks: MatchChoice[] = [{ kind: 'ordinary', name }, { kind: 'title' }, ...(['glass', 'overhead', 'precision'] as const).map(event => ({ kind: 'cup', event }) as const)];
   const busy = Boolean(d.draft || d.tour?.active), choice = busy ? undefined : picks.find(pick => matchIntent(d, pick)?.rivalName === name);
   if (choice) return { route: 'match', choice };
@@ -76,12 +77,23 @@ function sportGoal(x: Sources): HorizonGoal | undefined {
 }
 const CUP: Readonly<Record<string, Pair>> = { open: ['Win the Open Cup', 'Выиграть Открытый кубок'], regional: ['Win the Regional Cup', 'Выиграть Региональный кубок'], national: ['Win the National Cup', 'Выиграть Национальный кубок'], world: ['Win the World Cup', 'Выиграть Кубок мира'] };
 
+/** A chosen cup, one lawful step at a time: the League win, then each cup that opens the next. */
+function cupGoal(tier: (typeof CUP_CHAIN)[number], { cups }: Sources): HorizonGoal | undefined {
+  const step = cups && cupStep(tier, cups.titles, cups.open);
+  if (!cups || !step) return undefined;
+  const at = CUP_CHAIN.indexOf(tier), won = CUP_CHAIN.slice(0, at + 1).filter(x => cups.titles[x]).length;
+  const row = { id: `cup-${step}`, term: 'season' as const, route: 'cup' as const, have: won, need: at + 1, tier: cups.league ? 'league' as const : step };
+  if (cups.league) return { ...row, title: ['Win a set in the World League', 'Выиграть сет в Мировой лиге'], brings: ['opens the Open Cup', 'откроет Открытый кубок'] };
+  return { ...row, title: CUP[step]!, brings: step === tier ? ['permanent ranking points', 'очки постоянного рейтинга'] : [`on the way to: ${CUP[tier]![0]}`, `по пути к цели: ${CUP[tier]![1]}`] };
+}
+
 export function ambition(id: AmbitionId, x: Sources): Ambition {
   if (id.startsWith('skill-')) { const axis = id.slice(6) as PrimaryAxisId, goal = skillGoal(axis, x); return { id, name: AXIS_NAME[axis], ...(goal ? { goal } : {}) }; }
   if (id.startsWith('rival:')) {
     const name = id.slice(6), m = Object.hasOwn(x.inc.world?.rivals ?? {}, name) ? x.inc.world!.rivals[name] : undefined, step = m && m.run < 0 ? rivalStep(x.state, name) : undefined;
     return { id, name: [`Answer ${name}`, `Ответить: ${name}`], ...(step ? { goal: { id, term: 'season', have: 0, need: 1, title: [`Beat ${name}`, `Победить ${name}`], brings: [`they have won ${-m!.run} in a row`, `их серия побед над вами: ${-m!.run}`], ...step } as HorizonGoal } : {}) };
   }
+  if (id.startsWith('cup:')) { const tier = id.slice(4) as (typeof CUP_CHAIN)[number], goal = cupGoal(tier, x); return { id, name: CUP[tier]!, ...(goal ? { goal } : {}) }; }
   const partner = x.state.athlete.selectedPartnerId, who = PARTNERS_CATALOG[partner]?.name.split(' ')[0] ?? partner;
   const goal = id === 'home' ? homeGoal(x) : id === 'project' ? projectGoal(x) : id === 'sport' ? sportGoal(x) : id === 'partner' ? deedOf(x, s => s.deed.family === 'partners' && s.deed.who === partner)
     : x.goals.find(g => g.id.startsWith('collection-')) ?? deedOf(x, family('collection')) ?? x.goals.find(g => g.id === 'outfit' || g.id.startsWith('legendary-'));

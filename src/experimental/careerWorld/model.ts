@@ -44,6 +44,8 @@ export type WorldBlock = {
   active?: { id: LessonId; marks: string[] };
   /** The goal the player chose for the career. A preference only; unknown values are ignored. */
   ambition?: string;
+  /** Who the player's partner was when a title was won. Titles from before this field stay without one. */
+  mates?: Record<string, string>;
   /** Attributes drilled at home since the last settled set. */
   drilled: PrimaryAxisId[];
   /** Home drills finished in this career. */
@@ -175,7 +177,7 @@ export function settleWorld(h: Host, world: WorldBlock, renownRank: number, prio
   next = { ...next, rivals: { ...world.rivals, [fact.rival]: rememberRival(before, fact) } };
   const title = firstTitleHere(h, fact, prior);
   if (title && !world.titles.some(t => t[0] === title))
-    next = { ...next, titles: [...world.titles, [title, fact.seq, fact.rival, fact.gamesFor, fact.gamesAgainst]] };
+    next = { ...next, titles: [...world.titles, [title, fact.seq, fact.rival, fact.gamesFor, fact.gamesAgainst]], ...(fact.partner ? { mates: { ...world.mates, [title]: fact.partner } } : {}) };
   const form = h.result?.record ? forms.get(h.result.record) : undefined;
   if (fact.live && form) {
     const a = d.athlete.axes;
@@ -199,9 +201,9 @@ export function chooseLesson(d: DeltaState, world: WorldBlock, id: string | null
 }
 
 /** What the player wants from this career. See ambition.ts for the goals behind each one. */
-export type AmbitionId = `skill-${PrimaryAxisId}` | 'home' | 'project' | 'collection' | 'sport' | 'partner' | `rival:${string}`;
+export type AmbitionId = `skill-${PrimaryAxisId}` | 'home' | 'project' | 'collection' | 'sport' | 'partner' | `rival:${string}` | `cup:${'open' | 'regional' | 'national' | 'world'}`;
 const PLAIN: readonly string[] = ['skill-power', 'skill-agility', 'skill-control', 'home', 'project', 'collection', 'sport', 'partner'];
-export const isAmbitionId = (id: unknown): id is AmbitionId => typeof id === 'string' && id.length <= 80 && (PLAIN.includes(id) || /^rival:.+$/.test(id));
+export const isAmbitionId = (id: unknown): id is AmbitionId => typeof id === 'string' && id.length <= 80 && (PLAIN.includes(id) || /^rival:.+$/.test(id) || /^cup:(open|regional|national|world)$/.test(id));
 /** Saves, changes or drops the ambition. A rival must be one the career has met. */
 export function chooseAmbition(world: WorldBlock, id: string | null): WorldBlock | null {
   if (id === null) { if (world.ambition === undefined) return null; const { ambition: _drop, ...rest } = world; return rest; }
@@ -238,6 +240,7 @@ export function validWorld(raw: unknown, matchSeq = Number.MAX_SAFE_INTEGER): ra
     new Set(w.titles.map(t => t[0])).size !== w.titles.length || !rising(w.titles, 1, false)) return false;
   if (!w.lessons.every(l => Array.isArray(l) && l.length === 2 && lessonById(l[0]) && seqOk(l[1])) || new Set(w.lessons.map(l => l[0])).size !== w.lessons.length || !rising(w.lessons, 1, true)) return false;
   if (w.ambition !== undefined && (typeof w.ambition !== 'string' || w.ambition.length > 80)) return false;
+  if (w.mates !== undefined && (!obj(w.mates) || !Object.entries(w.mates).every(([id, who]) => TITLE_ID.test(id) && name(who)))) return false;
   if (w.active !== undefined) {
     const lesson = obj(w.active) ? lessonById(w.active.id) : undefined;
     if (!lesson || w.lessons.some(l => l[0] === lesson.id) || !Array.isArray(w.active.marks) || w.active.marks.length >= lesson.need || !w.active.marks.every(name)) return false;

@@ -29,7 +29,7 @@ export type Deed = Readonly<{
 }>;
 /** Titles won per ranked cup, and the cups the player may enter now. The saved cup book is the only source. */
 export type CupTitles = Readonly<Partial<Record<RankedCupTier, number>>>;
-export type CupProgress = Readonly<{ titles: CupTitles; open: readonly RankedCupTier[] }>;
+export type CupProgress = Readonly<{ titles: CupTitles; open: readonly RankedCupTier[]; /** The ranked cups still wait for a League win. */ league?: true }>;
 /** A title is a finished cup with both its matches won, the same rule the next cup uses for admission. */
 export function cupTitles(book: Pick<RankedCupV1, 'completed'> | undefined): CupTitles {
   const titles: Partial<Record<RankedCupTier, number>> = {};

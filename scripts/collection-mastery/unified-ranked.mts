@@ -42,4 +42,4 @@ for (let i = 0; i < Number(events); i++) {
   else if (rankedCupAccess(s.save.delta, s.save.rankedWorldV1).ready) await cup('open'); else await league();
 }
 writeFileSync(out, JSON.stringify({ payload: s.row.payload, claims })); // A QA clone, never a player save.
-console.log(off, start, rows.join(' | '));
+console.log(off, start, JSON.stringify((s.save as unknown as IncSave).inc?.world?.mates), rows.join(' | '));

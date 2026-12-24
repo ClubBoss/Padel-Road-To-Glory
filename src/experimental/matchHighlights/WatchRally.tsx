@@ -4,7 +4,7 @@ import type { LiveMatchRecord } from '../liveSettlement/record';
 import { capturePlayback, isSamePlayback } from './playbackSelection';
 
 const Player=lazy(()=>import('./WatchRallyPlayer'));
-export function WatchRally({record,locale}:{record:LiveMatchRecord;locale:'en'|'ru'}) {
+export function WatchRally({record,locale,back}:{record:LiveMatchRecord;locale:'en'|'ru';/** Where the close button returns, when it is not Result. */back?:string}) {
   const [selected,setSelected]=useState<ReturnType<typeof capturePlayback>>();
   const open=Boolean(selected&&isSamePlayback(selected,record));
   useEffect(()=>{if(selected&&!open)setSelected(undefined)},[selected,open]);
@@ -22,7 +22,7 @@ export function WatchRally({record,locale}:{record:LiveMatchRecord;locale:'en'|'
       style={{width:'min(94vw, 30rem)', maxWidth:'94vw',maxHeight:'92dvh',overflowY:'auto',boxSizing:'border-box',margin:'auto',padding:12,background:'#112726',color:'#f1f4e8',border:'1px solid #6a8978',borderRadius:12}}>
       <header style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8}}>
         <strong id={title}>{ru?'Повтор розыгрыша':'Rally replay'}</strong>
-        <button type="button" autoFocus className="x2-btn is-quiet" style={{minHeight:44}} onClick={()=>setSelected(undefined)}>{ru?'К результату':'Back to Result'}</button>
+        <button type="button" autoFocus className="x2-btn is-quiet" style={{minHeight:44}} onClick={()=>setSelected(undefined)}>{back??(ru?'К результату':'Back to Result')}</button>
       </header>
       <Suspense fallback={<p role="status">{ru?'Загрузка повтора…':'Loading replay…'}</p>}>
         <Player record={selected.record} locale={locale}/>
