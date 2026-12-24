@@ -23,6 +23,11 @@ export const archiveModelName = (t: Translate, id: ArchiveCase['draws'][number][
   const slotName = localize(t, slots[item.slot]) + (role ? ' ' + (role === 'drive' ? 'Drive' : 'Precision') : '');
   return (stable ? localize(t, series[item.tier]) + ' ' + localize(t, identity[item.grade]) + ' ' + slotName : slotName) + ' · ' + localize(t, grades[item.grade]) + ' · ' + tierLabel(t, item.tier);
 };
+/** Series, and grade with the racket's own direction, for places that already show the slot. */
+export const archiveShortName = (t: Translate, id: ArchiveCase['draws'][number]['id']): readonly [string, string] => {
+  const item = archiveModel(id), role = racketRoleOf(id);
+  return [localize(t, series[item.tier]), localize(t, identity[item.grade]) + (role ? ' · ' + (role === 'drive' ? t('Power', 'Сила') : t('Control', 'Контроль')) : '')];
+};
 
 // Presentation-only ownership projection; borrowed/equipped items never count independently.
 export function basicCollectionSlots(owned: readonly ArchiveCase['draws'][number]['id'][], tier: ArchiveTier) {

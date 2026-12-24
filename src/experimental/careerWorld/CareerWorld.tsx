@@ -10,8 +10,7 @@ import { clubMentor } from '../livingWorld7/boardModel';
 import { openClubRivals } from '../livingWorld7/LivingWorld';
 import { recordedSets } from '../livingWorld7/worldModel';
 import { useLongTerm } from '../longTerm/context';
-import { personalPlace, rankedPeople } from '../longTerm/personalRank';
-import { PLAYER } from '../longTerm/worldAscent';
+import { around, duoLog, personalRanking, type RankedPerson } from '../longTerm/personalRank';
 import { AXES, effortProgress } from '../v10c/development';
 import { tourCupArt, visualWorldClubTrophy } from '../visualWorld/visualWorldAssets';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
@@ -39,6 +38,7 @@ import { seasonEvents, type SeasonEvent, type SeasonEventId, type SeasonSources 
 import { queueSlots } from './queue';
 import { AXIS_NAME, chronicle, drillGain, factText, PLAN_NAME, rankOf, rivalGap, rivalStory, ruCount, setDate, setLabel, spendPlan, titleName, tourPlan, type Entry } from './view';
 import './careerWorld.css';
+import './careerUx.css';
 
 type T = (en: string, ru: string) => string;
 type Act = (op: IncOp) => unknown;
@@ -228,20 +228,33 @@ export function MoreFold({ id, title, icon, open, children }: { id: string; open
   </details>;
 }
 
+/** The personal list of this career, with the partner who stands beside the player now. */
+export function personalOf(view: Parameters<typeof personalRanking>[0], state: DeltaState, inc: IncState | undefined, ru: boolean, you = ru ? 'Вы' : 'You') {
+  return personalRanking(view, duoLog(inc?.world?.duos, state.athlete.story.pairHistory), you, state.athlete.selectedPartnerId, id => PARTNERS_CATALOG[id]?.name.split(' ')[0] ?? id);
+}
+const PersonFace = ({ person: p }: { person: RankedPerson }) => <PersonArt pair={p.pair} side={p.side} name={p.name} src={p.you ? ALEX_X3_BUST_THUMB : p.partner ? partnerPortrait(p.partner, true) ?? undefined : undefined} />;
+/** Result of a finished event: the same points go to both players, each onto their own total. */
+export function RankGain({ state, inc, ru }: { state: DeltaState; inc: IncState | undefined; ru: boolean }) {
+  const view = useLongTerm()?.actualRank, rank = view?.last.seq === state.matchSeq ? personalOf(view, state, inc, ru) : undefined;
+  const both = rank ? rank.people.filter(p => p.gain !== undefined) : [];
+  if (!inc?.world || !both.length) return null;
+  return <ul className="cw-gain" data-testid="cw-rank-gain" aria-label={ru ? 'Очки мирового рейтинга' : 'World ranking points'}>{both.map(p => <li key={p.key}><PersonFace person={p} /><span><strong>{p.name}</strong><small className="x2-num">#{p.place} · {p.points}</small></span><b className="x2-num">+{p.gain}</b></li>)}</ul>;
+}
+
 /** The season as a track, the ranking as a ladder around the player, and the points each title is worth. */
 export function TourBoard({ state, inc, act, season, disabled = false, t, ru, onCompete }: { state: DeltaState; inc?: IncState; act?: Act; season?: SeasonSources; disabled?: boolean; t: T; ru: boolean; onCompete?: (tier: SeasonEventId, keyboard: boolean) => void }) {
   const long = useLongTerm(), l = (p: Pair) => p[ru ? 1 : 0], [picked, pick] = useState<SeasonEventId>();
   if (state.cleared < FRONTIERS.length || !long?.actualCompetitionWorld) return null;
-  const view = long.actualRank, plan = tourPlan(view), at = 20 - plan.seasonLeft, own = view?.ranking.findIndex(r => r.id === PLAYER) ?? -1;
-  const mate = PARTNERS_CATALOG[state.athlete.selectedPartnerId], people = own < 0 ? [] : rankedPeople(view!.ranking, { id: PLAYER, name: t('You', 'Вы'), partner: mate?.name.split(' ')[0] ?? '' }, Math.max(0, own - 1), own + 2), best = Math.max(1, ...people.map(p => p.points));
+  const view = long.actualRank, plan = tourPlan(view), at = 20 - plan.seasonLeft;
+  const rank = personalOf(view, state, inc, ru), list = rank ? around(rank) : [], best = Math.max(1, ...list.map(p => p.points));
   const events = season ? seasonEvents(season) : [], mine = chosen(inc);
   // The event being played, the player's own cup, then the highest one that is open.
   const at0 = events.find(e => e.id === picked) ?? events.find(e => e.state === 'playing') ?? events.find(e => mine === `cup:${e.id}`) ?? [...events].reverse().find(e => e.state === 'open') ?? events[0];
-  return <Fold id="cw-tour" open icon={<CalendarDays size={20} aria-hidden="true" />} title={t(`Season ${view?.season ?? 1}`, `Сезон ${view?.season ?? 1}`)} aside={view?.rank ? `#${personalPlace(view.rank)}` : undefined}>
+  return <Fold id="cw-tour" open icon={<CalendarDays size={20} aria-hidden="true" />} title={t(`Season ${view?.season ?? 1}`, `Сезон ${view?.season ?? 1}`)} aside={rank ? `#${rank.you.place}` : undefined}>
     <div><ol className="cw-track" aria-label={t(`${plan.seasonLeft} events left in the season`, `До конца сезона: ${ruCount(plan.seasonLeft, 'турнир', 'турнира', 'турниров')}`)}>{Array.from({ length: 20 }, (_, i) => <li key={i} data-state={i < at ? 'done' : i === at ? 'now' : undefined} data-major={i % 5 === 4 || undefined}>{i % 5 === 4 && <Trophy size={15} aria-hidden="true" />}</li>)}</ol>
       <p className="cw-caption"><Trophy size={14} aria-hidden="true" />{l(EVENT[plan.major.name]!)} · {plan.major.events === 1 ? t('next event', 'следующий турнир') : t(`in ${plan.major.events} events`, `через ${ruCount(plan.major.events, 'турнир', 'турнира', 'турниров')}`)}</p></div>
-    {people.length > 0 && <ol className="cw-ladder" data-testid="cw-tour-ladder" aria-label={t('Personal world list. Partners share a place.', 'Личный мировой рейтинг. Напарники делят место.')}>{people.map(p => <li key={p.key} data-you={p.you} data-mate={p.partner} data-side={p.side} style={part(p.points / best)}><b className="x2-num">{p.place}</b>
-      <PersonArt pair={p.pair} side={p.side} name={p.name} src={p.you ? ALEX_X3_BUST_THUMB : p.partner ? partnerPortrait(state.athlete.selectedPartnerId, true) ?? undefined : undefined} /><strong>{p.name}</strong><span className="x2-num">{p.points}</span></li>)}</ol>}
+    {list.length > 0 && <ol className="cw-ladder" data-testid="cw-tour-ladder" aria-label={t('Personal world list. Each player keeps their own points.', 'Личный мировой рейтинг. Очки у каждого свои.')}>{list.map((p, i) => <li key={p.key} data-you={p.you} data-mate={p.partner} data-join={list[i - 1]?.place === p.place || undefined} data-gap={(i > 0 && rank!.people.indexOf(p) !== rank!.people.indexOf(list[i - 1]!) + 1) || undefined} style={part(p.points / best)}><b className="x2-num">{p.place}</b>
+      <PersonFace person={p} /><strong>{p.name}</strong>{p.gain !== undefined && <em className="x2-num" title={t('Last event', 'Последний турнир')}>+{p.gain}</em>}<span className="x2-num">{p.points}</span></li>)}</ol>}
     <ul className="cw-prizes" aria-label={t('Ranking points for a title', 'Очки рейтинга за титул')}>{plan.worth.map(w => <li key={w.id}><SeasonPick event={events.find(e => e.id === w.id)} on={at0?.id === w.id} own={mine === `cup:${w.id}`} label={l(EVENT[w.id]!)} onPick={pick} t={t}>{tourCupArt(w.id) ? <img src={tourCupArt(w.id)} alt="" width={40} height={40} loading="lazy" decoding="async" /> : <Medal size={28} strokeWidth={1.5} aria-hidden="true" />}<b className="x2-num">+{w.points}</b><small>{l(EVENT[w.id]!)}</small></SeasonPick></li>)}</ul>
     {at0 && <SeasonCard event={at0} state={state} own={mine === `cup:${at0.id}`} act={act} disabled={disabled} onCompete={onCompete} t={t} ru={ru} />}
     <small className="cw-quiet">{t('Other pairs’ results are simulated', 'Результаты других пар моделируются')}</small>
@@ -305,6 +318,7 @@ export function Chronicle({ inc, album, t, ru }: { inc: IncState | undefined; al
   const l = (p: readonly [string, string]) => p[ru ? 1 : 0];
   const deeds = (inc.career?.log ?? []).map(([id, seq]) => { const deed = deedById(id)!; return [deed.title, seq, deed.family === 'clubs' || /^(medal|cup)-/.test(id), id] as const; });
   const rows = chronicle(world, deeds);
+  if (!rows.length) return null; // An empty shelf says nothing on day one.
   return <Fold id="cw-chronicle" open icon={<BookOpen size={20} aria-hidden="true" />} title={t('Career story', 'Летопись')} aside={rows.length || undefined}>
     <ol className="cw-shelf" tabIndex={0} aria-label={t('Career moments, newest first', 'Моменты карьеры, сначала новые')}>
       {rows.map(row => <li key={row.id} data-kind={row.kind}><AlbumButton onOpen={open && (() => open(row))}><span className="cw-art"><EntryArt row={row} ru={ru} /></span>{row.score && <b className="x2-num">{row.score}</b>}<strong>{l(row.title)}</strong><small>{setDate(world, row.seq, ru)}</small></AlbumButton></li>)}

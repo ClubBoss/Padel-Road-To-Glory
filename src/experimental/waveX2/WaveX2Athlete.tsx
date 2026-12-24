@@ -29,7 +29,7 @@ import './em2Athlete.css';
 import './clubhouseAthlete.css';
 import { athleteTabFromKey } from './athleteTabNavigation';
 import { LegacyGearSummary } from '../../components/LegacyGearSummary';
-import { Check, Dumbbell, Mountain, Zap, Footprints, Package, Pause, Play, Sparkles, Target, UserCheck, X } from 'lucide-react';
+import { Check, Dumbbell, Mountain, Zap, Footprints, Package, Pause, Play, Shirt, Sparkles, Target, Trophy, UserCheck, Users, X } from 'lucide-react';
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { formatCashCents } from '../../core/economy/ledger';
@@ -49,6 +49,7 @@ import { axisCost, DELTA_AXES, deltaTechniqueRank, effectiveAxes, PERK_NAMES, ty
 import { WaveXAthleteHero } from '../waveX/WaveXAthleteHero';
 import { resolveEquipmentSlotArt } from '../waveX/waveXAssets';
 import { GearTile } from '../careerWorld/GearTile';
+import { MergeShelf } from '../careerWorld/MergeShelf';
 import { WaveX3AthleteHero } from '../waveX3/WaveX3AthleteHero';
 import { ALEX_X3_BUST_THUMB, resolveX3EquipmentSlotArt } from '../waveX3/waveX3Assets';
 import { KitIcon, kitSource, partnerPortrait } from './PlaytestKit';
@@ -103,12 +104,15 @@ const ON_COURT: Record<'en' | 'ru', Record<string, string>> = {
 
 const bonusSum = (id?: ModelId) => (id ? DELTA_AXES.reduce((s, a) => s + archiveModel(id).bonus[a], 0) : 0);
 
+/** A partner keeps their own ranking points, whoever they play with next. */
+const PartnerRank = ({ rank, t }: { rank: Readonly<{ place: number; points: number }>; t: T }) => <span className="cw-chips" data-testid="cw-partner-rank"><span role="img" aria-label={t(`World place ${rank.place}, ${rank.points} points`, `Место в мире: ${rank.place}, очков: ${rank.points}`)}><Trophy size={15} aria-hidden="true" /><b className="x2-num">#{rank.place}</b><b className="x2-num">{rank.points}</b></span></span>;
+
 export function WaveX2Athlete({
   isX3 = false,
   playtest = false,
   integrity = false,
   state,
-  displayNameEditor, displayName, athleteKitColor, equipmentMasteryPanel, gearTiles = false,
+  displayNameEditor, displayName, athleteKitColor, equipmentMasteryPanel, gearTiles = false, partnerRanks,
   ru,
   t,
   disabled,
@@ -181,6 +185,7 @@ export function WaveX2Athlete({
   displayNameEditor?: ReactNode;
   displayName?: string;
   /** Career World TEST: owned gear as picture tiles with arrows instead of number lines. */ gearTiles?: boolean;
+  /** Career World TEST: everyone's own place and points in the world list. */ partnerRanks?: Readonly<Record<string, Readonly<{ place: number; points: number }>>>;
   athleteKitColor?: AthleteKitColor;
   ru: boolean;
   t: T;
@@ -630,10 +635,11 @@ export function WaveX2Athlete({
               event.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`[data-testid="wx-subtab-${next}"]`)?.focus();
             }}
             onClick={() => onTab(k)}>
+            {gearTiles && (k === 'equipment' ? <Shirt size={19} aria-hidden="true" /> : k === 'training' ? <Dumbbell size={19} aria-hidden="true" /> : k === 'talents' ? <Sparkles size={19} aria-hidden="true" /> : <Users size={19} aria-hidden="true" />)}
             <span>{k === 'equipment'
-              ? t('Gear', talentWorkbench ? 'Снаряж.' : 'Снаряжение')
+              ? t('Gear', talentWorkbench && !gearTiles ? 'Снаряж.' : 'Снаряжение')
               : k === 'training'
-                ? t('Training', talentWorkbench ? 'Тренир.' : 'Тренировки')
+                ? t('Training', gearTiles ? 'Тренировка' : talentWorkbench ? 'Тренир.' : 'Тренировки')
                 : k === 'talents'
                   ? t('Talents', 'Таланты')
                   : t('Partner', 'Напарник')}</span>
@@ -951,11 +957,13 @@ export function WaveX2Athlete({
           </section>
           {premiumWardrobe && !caseReturn && athleteMatchCard}
 
+          <div className={gearTiles ? 'cw-gear-tools' : undefined} style={gearTiles ? undefined : { display: 'contents' }}>
           {kit && clubhouse && convergence && onConfirmKitFitting && !gearReturn && wardrobeDisclosure(t('Fit equipment', 'Подбор экипировки'),
             <KitFittingPanel state={state} disabled={disabled || equipAttempt?.phase === 'saving'} ru={ru} t={t}
               target={developmentMatch} presetNamespace={developmentMatch?.mode === 'live' ? ownedKitPresetNamespace : undefined} confirm={onConfirmKitFitting} preferAxis={preferKitAxis ?? buildChoice} />)}
           {kit && convergence && wardrobeDisclosure(t('Kit attributes and totals', 'Характеристики комплекта'), <LegacyGearSummary state={state} ru={ru} ranks={convergenceGearRanks} showTotals={detailedKitTotals} />)}
-          {kit && equipmentMasteryPanel && wardrobeDisclosure(t('Equipment mastery', 'Мастерство экипировки'),equipmentMasteryPanel)}
+          {kit && equipmentMasteryPanel && wardrobeDisclosure(t('Equipment mastery', 'Мастерство экипировки'),gearTiles && archive?.equipmentMastery === 1 ? <MergeShelf archive={archive} t={t} ru={ru} /> : equipmentMasteryPanel)}
+          </div>
           {kit&&!gearReturn&&!gearMatch&&<DuplicateFocusPanel state={state} t={t} disabled={disabled} buy={id=>void buyCase({kind:'sport',mergeTarget:id})}/>}
           {kit&&!gearReturn&&!gearMatch&&state.archive?.upgradeTargetV1&&wardrobeDisclosure(t('Upgrade target', 'Цель улучшения'),<UpgradeTargetPanel state={state} t={t} ru={ru} disabled={disabled||equipAttempt?.phase==='saving'} picked={selectedUpgradeTarget}
             onPick={setSelectedUpgradeTarget} reviewFit={clubhouse&&convergence&&onConfirmKitFitting?reviewOwnedItem:undefined}
@@ -1311,7 +1319,8 @@ export function WaveX2Athlete({
                         )}</small>}
                       </div>
                     </div>
-                    {convergence && !capped && <p className="x2-small" data-testid="wx-drill-remaining">
+                    {/* Career World: the bar above already says how much is left. */}
+                    {convergence && !capped && !gearTiles && <p className="x2-small" data-testid="wx-drill-remaining">
                       {t('Effort to next rank', 'Усилий до повышения')} · {Math.max(0,goal-effort)}
                       {selectedImpact && <span data-testid="wx-training-impact"><br/>
                         {pending !== null ? t('On completion: ', 'По завершении: ') : t('Short session: ', 'Короткое занятие: ')}
@@ -1366,7 +1375,7 @@ export function WaveX2Athlete({
             })}
           </div>
           {training && !elementFirst && elementTraining && <details className="pv-panel pv-disclosure pv-advanced-drill" data-testid="pv-idle-element-training">
-            <summary>{t('Post-cap element training', 'Тренировка стихий после лимита')}</summary>
+            <summary>{gearTiles ? t('Element training', 'Тренировка стихий') : t('Post-cap element training', 'Тренировка стихий после лимита')}</summary>
             {elementTraining}
           </details>}
           {premiumAthlete && clubhouse && progressionPanel}
@@ -1442,6 +1451,7 @@ export function WaveX2Athlete({
                       <div className="club-current-pair">
                         <span className="x2-eyebrow"><UserCheck size={14} aria-hidden="true" /> {t('Current pair', 'В паре')}</span>
                         <h3 className="x2-h3">{displayName ?? state.athlete.athleteName} &amp; {p.name}</h3>
+                        {partnerRanks?.[p.id] && <PartnerRank rank={partnerRanks[p.id]!} t={t} />}
                         <strong>{t('Chemistry', 'Сыгранность')} {chem}</strong>
                         {clubhouse && growth && <div className="x2-small" data-testid="wx-current-partner-growth">
                           <strong>{t(`Duo rank ${growth.rank}/4`, `Уровень пары ${growth.rank}/4`)}</strong>
@@ -1450,9 +1460,9 @@ export function WaveX2Athlete({
                             <p>{t('Chemistry', 'Сыгранность')}: {Math.min(chem, growth.nextMilestone.chemistry)}/{growth.nextMilestone.chemistry}
                               {' · '}{t('Sets together', 'Сеты вместе')}: {Math.min(growth.played, growth.nextMilestone.played)}/{growth.nextMilestone.played}
                               {growth.nextMilestone.wins > 0 && <> · {t('Wins together', 'Победы вместе')}: {Math.min(growth.wins, growth.nextMilestone.wins)}/{growth.nextMilestone.wins}</>}</p>
-                          </details> : <p>{veteranForm?t('Base duo rank complete · Live form continues','Базовый уровень пары максимален · форма Live растёт дальше'):t('Highest duo rank reached', 'Достигнут высший уровень пары')}</p>}
+                          </details> : gearTiles ? null : <p>{veteranForm?t('Base duo rank complete · Live form continues','Базовый уровень пары максимален · форма Live растёт дальше'):t('Highest duo rank reached', 'Достигнут высший уровень пары')}</p>}
                         </div>}
-                        {veteranForm&&<VeteranPartnerReadout profile={veteranForm} t={t} frozen={Boolean(state.draft)}/>}
+                        {veteranForm&&<VeteranPartnerReadout profile={veteranForm} t={t} plain={gearTiles} frozen={Boolean(state.draft)}/>}
                         {onOpenChapter && storyLink}
                       </div>
                       <div className="x7-axes">
@@ -1473,17 +1483,18 @@ export function WaveX2Athlete({
                       <div>
                         <strong>{featuredTrial === p.id ? `${displayName ?? state.athlete.athleteName} & ${p.name}` : p.name}</strong>
                         {playtest && !state.cleared && <span className="x2-small"> · {t('Locked', 'Закрыто')}</span>}
+                        {partnerRanks?.[p.id] && <PartnerRank rank={partnerRanks[p.id]!} t={t} />}
                         {compactComparison && partnerNow && currentPartner ? <>
                           <div className="pv-pair-tradeoff" data-testid={`inc2-compare-${p.id}`}>
                             <small>{played ? t('Switch vs','Замена вместо') : t('Trial vs','Проба вместо')} {currentPartner.name}</small>
                             <div>{DELTA_AXES.map(key => <span key={key} data-testid={`pv-partner-tradeoff-${key}`}>
                               {AXIS_SHORT[lang][key]} {signedGear(axes[key] - partnerNow.effectiveAxes[key])}
                             </span>)}
-                              <span>{t('Chemistry','Сыгранность')} {signedGear(chem - partnerNow.chemistry)}</span>
+                              <span>{t('Chemistry','Сыгранность')} {gearTiles ? `${chem}/100` : signedGear(chem - partnerNow.chemistry)}</span>
                             </div>
                           </div>
                           <details className="pv-disclosure pv-pair-detail">
-                            <summary>{t('Player details','Подробнее о напарнике')}</summary>
+                            <summary>{gearTiles ? t('Details','Подробнее') : t('Player details','Подробнее о напарнике')}</summary>
                             {otherVitals}{matchupNote}{storyLink}
                           </details>
                         </> : <>{otherVitals}{matchupNote}{storyLink}</>}
@@ -1548,7 +1559,7 @@ export function WaveX2Athlete({
             {premiumAthlete && <>
               {!premiumWardrobe && !state.cleared && <p className="x2-small">{t('New partners after your first club title.', 'Новые напарники после первого клубного титула.')}</p>}
               {state.cleared > 0 && <details className="em2-partner-side">
-                <summary>{t('Side · Quick Result', 'Сторона · Быстрый результат')}</summary>
+                <summary>{gearTiles ? t('Court side', 'Сторона корта') : t('Side · Quick Result', 'Сторона · Быстрый результат')}</summary>
             <div className="x2-split">
               <div>
                 <span className="x2-eyebrow">{t('Doubles pair', 'Пара')}</span>

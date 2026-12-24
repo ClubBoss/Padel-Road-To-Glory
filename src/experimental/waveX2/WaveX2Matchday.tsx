@@ -692,7 +692,7 @@ export function WaveX2Matchday({
               ));
   const receiveSetup = (formation && (live || crownLiveChoice) && !draft && !invalid && (
         <section className="matchday-receive">
-          <span className="x2-eyebrow">{t('Receive & recover · next Live set', pairPlan ? 'Приём и возврат на позицию · следующий сет Live' : 'Приём и возврат · следующий сет Live')}</span>
+          <span className="x2-eyebrow">{rivalMemory ? t('Your side on return', 'Ваша сторона на приёме') : t('Receive & recover · next Live set', pairPlan ? 'Приём и возврат на позицию · следующий сет Live' : 'Приём и возврат · следующий сет Live')}</span>
           <div className={receivingDiagram ? "x2-seg matchday-receiving-diagram" : "x2-seg"} role="group"
             aria-label={t('Court side', 'Сторона корта')} aria-describedby={receivingDiagram ? 'matchday-receive-hint' : undefined}>
             {(['left', 'right'] as const).map(side => (
@@ -1086,7 +1086,7 @@ export function WaveX2Matchday({
         <p className="x2-small">{LIVE_PLAN_HINT[lang][selectedVeteran.plan]}</p>
       </section>
       {formation && <section className="matchday-receive">
-        <span className="x2-eyebrow">{t('Receive & recover · next Live set','Приём и возврат · следующий сет Live')}</span>
+        <span className="x2-eyebrow">{rivalMemory ? t('Your side on return', 'Ваша сторона на приёме') : t('Receive & recover · next Live set','Приём и возврат · следующий сет Live')}</span>
         <div className="x2-seg" role="group" aria-label={t('Court side','Сторона корта')}>
           {(['left','right'] as const).map(side=><button key={side} type="button" className="x2-side-choice"
             style={{minHeight:44}} data-testid={'wx-side-'+side} disabled={blocked} aria-pressed={selectedVeteran.side===side}
@@ -1347,7 +1347,7 @@ export function WaveX2Matchday({
                 aria-describedby={[arenaBrief ? "wx-arena-objective" : arenaWinGoal ? "wx-arena-win-progress" : undefined, quickOnlyReason && "wx-quick-only-reason"].filter(Boolean).join(" ") || undefined}
                 disabled={disabled || pending || invalid} onClick={() => onQuick(selection)}>
                 <FastForward size={18} aria-hidden="true" />
-                {liveOnly ? t('Quick · classic rules', 'Быстрый · классические правила') : playtest ? t('Quick result', 'Быстрый результат') : arenaEvent ? t('Play cup', 'Играть кубок') : t('Play event set', 'Играть сет')}
+                {liveOnly && !rivalMemory ? t('Quick · classic rules', 'Быстрый · классические правила') : playtest ? t('Quick result', 'Быстрый результат') : arenaEvent ? t('Play cup', 'Играть кубок') : t('Play event set', 'Играть сет')}
               </button>
             )}
             {quickOnlyReason && <p className="x2-small matchday-mode-note" id="wx-quick-only-reason" data-testid="wx-quick-only-reason">{quickOnlyReason}</p>}

@@ -649,7 +649,7 @@ export function WaveX2Home({
         <div className="pv-home-reward-action" data-testid="pv-home-reward-action">{rewardActions}</div>}
       {visualPilot && <nav className="pv-home-rail" aria-label={t('Clubhouse shortcuts','Быстрый доступ')}>
         {roomActions}
-        {gymAnchor}
+        {!world && gymAnchor}
         {world ? world.titles.length > 0 && <button type="button" className="x2-hotspot" data-testid="cw-rail-trophies" onClick={event => openCabinet(event.currentTarget, event.detail === 0)}>
           <i><Trophy size={15} aria-hidden="true" /></i><span className="x2-hotspot-label">{t('Titles', 'Титулы')} · {world.titles.length}</span></button>
           : <RoomTrophyShelf state={state} ru={ru} t={t} />}
@@ -702,7 +702,7 @@ export function WaveX2Home({
                 data-testid="home-review-points"
                 onClick={event => athleteDevelopment.open(event.detail === 0)}>
                 {freeSp === 1
-                  ? t('Review 1 development point', 'К 1 очку развития')
+                  ? t('Review 1 development point', world ? 'Распределить очко' : 'К 1 очку развития')
                   : t(`Review ${freeSp} development points`, `К очкам развития (${freeSp})`)}
               </button>
             : !reviewSoftAngle && !reviewNetRush && !active && !earth && !showTrainingMatch && <button type="button" className="x2-btn is-small" style={{minHeight:44}}

@@ -44,7 +44,7 @@ export function UpgradeTargetPanel({ state, t, disabled, buy, picked: selected, 
   return <section className="x2-card collection-upgrade-target" data-testid="upgrade-target" data-target={target} data-level={level}>
     <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
       <span style={{ width: 44, height: 44, display: 'grid', placeItems: 'center', flex: 'none' }} data-testid="upgrade-target-art"><KitIcon slot={model.slot} id={target} /></span>
-      <p className="x2-eyebrow" style={{ margin: 0 }}>{t('Upgrade target · TEST', 'Цель улучшения · TEST')}</p>
+      <p className="x2-eyebrow" style={{ margin: 0 }}>{t('Upgrade target', 'Цель улучшения')}</p>
     </div>
     {active ? <p style={{ margin: 0 }} data-testid="upgrade-target-locked">
       <strong>{archiveModelName(t, target, true)}</strong>{worn.has(target) ? t(' · worn', ' · надета') : t(' · in the collection', ' · в коллекции')}
@@ -64,7 +64,7 @@ export function UpgradeTargetPanel({ state, t, disabled, buy, picked: selected, 
     </div>}
     <p className="x2-small" style={{ margin: 0 }} data-testid="upgrade-target-progress">
       {t(`Item level ${MASTERY_ROMAN[level - 1]} · +${displayMasteryRate(masteryItemRate(p,target,c),ru)}% to its bonuses`, `Уровень ${MASTERY_ROMAN[level - 1]} · +${displayMasteryRate(masteryItemRate(p,target,c),ru)}% к бонусам`)}
-      {next !== undefined && <> · {t(`level ${(MASTERY_ROMAN as readonly string[])[level]} at ${next} ${next === 1 ? 'copy' : 'copies'} (${c}/${next})`, `уровень ${(MASTERY_ROMAN as readonly string[])[level]} на ${next} копиях (${c}/${next})`)}</>}
+      {next !== undefined && <> · {t(`level ${(MASTERY_ROMAN as readonly string[])[level]} at ${next} ${next === 1 ? 'copy' : 'copies'} (${c}/${next})`, `уровень ${(MASTERY_ROMAN as readonly string[])[level]} — копий ${c} из ${next}`)}</>}
       {next !== undefined && <progress value={c} max={next} aria-label={t('Copies toward next level', 'Копии до следующего уровня')} style={{ display: 'block', width: '100%' }} />}
     </p>
     {(() => { const g = nextLevelGain(target, c, p,copies); return g && <p className="x2-small" style={{ margin: 0 }} data-testid="upgrade-target-gain">

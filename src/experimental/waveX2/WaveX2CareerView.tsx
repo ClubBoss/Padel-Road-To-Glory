@@ -5,7 +5,7 @@ import { useCollectionMastery } from '../collectionMastery/context';
 import {RankedTacticsBrief} from '../longTerm/rankedTactics';
 import type { CupProgress, CupTitles } from '../careerReputation/model';
 import { unifiedPremiumSignature } from '../careerReputation/flag';
-import { CareerWorldPanel, MoreFold, RivalMemoryCard } from '../careerWorld/CareerWorld';
+import { CareerWorldPanel, personalOf, MoreFold, RivalMemoryCard } from '../careerWorld/CareerWorld';
 import { careerGoals, chosen } from '../careerWorld/ambition';
 import type { Fix } from '../careerWorld/coach';
 import { unfold } from '../careerWorld/HomeRoom';
@@ -895,7 +895,7 @@ export function WaveX2CareerView({
     onPlay={keyboard=>{if(cupActive)void playCompetition(rankedCup,cupActive.ordinal,cupActive.playerLegs.length as 0|1,keyboard);}}
     onAbandon={async keyboard=>{if(!cupActive||!rankedCup.canAbandon||competitionDisabled)return;
       if(await rankedCup.abandon(cupActive.ordinal))goFromControl('home',keyboard);}}/>:undefined;
-  const competitionCards=()=><>{cupActive?cupCard():rankedActive?rankedCard():<>{rankedWorldContext?.actualCompetitionWorld&&<ActualWorldRankCard partner={incremental?.inc.world?PARTNERS_CATALOG[state.athlete.selectedPartnerId]?.name.split(' ')[0]:undefined} sharedNote={sharedCompetitionNote} view={rankedWorldContext.actualRank} you={athleteName.value||t('You','Вы')} t={t} kit={rankedWorldContext.kit} onGear={keyboard=>goFromControl('athlete',keyboard,'equipment')}/>} {rankedCard()}{cupCard()}</>}
+  const competitionCards=()=><>{cupActive?cupCard():rankedActive?rankedCard():<>{rankedWorldContext?.actualCompetitionWorld&&<ActualWorldRankCard personal={personalRank} sharedNote={sharedCompetitionNote} view={rankedWorldContext.actualRank} you={athleteName.value||t('You','Вы')} t={t} kit={rankedWorldContext.kit} onGear={keyboard=>goFromControl('athlete',keyboard,'equipment')}/>} {rankedCard()}{cupCard()}</>}
     {sharedCompetitionNote&&<p className="ranked-league-note" data-testid="ranked-competition-note">{t('Local game standings, not a real-world ranking. Your sets are played; NPC sets are simulated. Normal match rewards only; no rank-based entry or stat bonus.','Локальная игровая таблица, не реальный мировой рейтинг. Ваши сеты сыграны; сеты NPC моделируются. Только обычные награды за матч; рейтинг не даёт допуска или бонусов характеристик.')}</p>}</>;
   const rankedCupResult=Boolean(rankedCup&&liveRecord?.setup.rankedCupEventV1&&liveRecord.setup.seq===state.matchSeq);
   const rankedMiniResult=Boolean(rankedCompetition&&liveRecord?.setup.rankedEventV1&&liveRecord.setup.seq===state.matchSeq);
@@ -1275,6 +1275,7 @@ export function WaveX2CareerView({
   const displayNameScope=playtest && clubhouse && careerEvolution && integratedRpg && staminaCareer
     ? athleteDisplayNameKey(presentationNamespace,careerIdentity) : undefined;
   const athleteName=useAthleteDisplayName(displayNameScope);
+  const personalRank=incremental?.inc.world?personalOf(rankedWorldContext?.actualRank,state,incremental.inc,ru,athleteName.value||undefined):undefined;
   const kitColorScope=displayNameScope ? athleteKitColorKey(presentationNamespace,careerIdentity) : undefined;
   const athleteKit=useAthleteKitColor(kitColorScope);
   const goalStorageReady = !problemText && !onReopen;
@@ -2525,7 +2526,7 @@ export function WaveX2CareerView({
   };
   const rankedHomeEntry = tab === 'home' && rankedCompetition && !competitionActive && !activeArenaHomeReadOnly && (
           typeof location!=='undefined' && premiumSport4Enabled(new URLSearchParams(location.search))
-          ? <RankedHomeEntry personal={Boolean(incremental?.inc.world)} view={rankedWorldContext?.actualRank} disabled={competitionDisabled} t={t} onBrowse={keyboard=>browseRanked(keyboard)} onReviewGear={visualPilot?reviewRankedEntry:undefined} entries={[
+          ? <RankedHomeEntry place={personalRank?.you.place} view={rankedWorldContext?.actualRank} disabled={competitionDisabled} t={t} onBrowse={keyboard=>browseRanked(keyboard)} onReviewGear={visualPilot?reviewRankedEntry:undefined} entries={[
               {tier:'league',available:rankedCompetition.canStart,start:async keyboard=>{if(!competitionDisabled&&rankedCompetition.canStart&&await rankedCompetition.start())rankedOpen(keyboard);}},
               ...(rankedCup ? [
                 {tier:'open' as const,available:rankedCup.canStart&&rankedCup.access.ready,start:async (keyboard:boolean)=>{if(!competitionDisabled&&rankedCup.canStart&&await rankedCup.start())rankedOpen(keyboard);}},
@@ -2813,7 +2814,7 @@ export function WaveX2CareerView({
             choose={model=>chooseRacket?.(model)}/>}
         {tab === 'athlete' && (
           <WaveX2Athlete
-            gearTiles={Boolean(incremental?.inc.world)}
+            gearTiles={Boolean(incremental?.inc.world)} partnerRanks={personalRank&&Object.fromEntries(personalRank.people.filter(p=>p.partner).map(p=>[p.partner!,p]))}
             equipmentMasteryPanel={equipmentMasteryPanel}
             displayName={athleteName.value} athleteKitColor={athleteKit.value}
             displayNameEditor={displayNameScope && !disabled && !pendingPlay && !onReopen && !problemText && !state.draft && !state.tour?.active
@@ -3568,7 +3569,9 @@ export function WaveX2CareerView({
             seriesReturnFocus.current=event.detail===0;
             goFromControl('career',event.detail===0);
           }}>{t(`Back to series vs ${activeSeriesVisit.rival}`, `Назад в серию: ${activeSeriesVisit.rival}`)}</button>}
-        {tab === 'career' && visualPilot && rankedCompetition && !competitionActive && <details className="pv-panel pv-disclosure" data-testid="pv-career-competitions"><summary>{t('Ranked competitions', 'Рейтинговые турниры')}</summary>{competitionCards()}</details>}
+        {tab === 'career' && visualPilot && rankedCompetition && !competitionActive && (incremental?.inc.world
+          ? <MoreFold id="pv-career-competitions" title={t('Ranked competitions', 'Рейтинговые турниры')} icon={<Trophy size={20} aria-hidden="true" />}>{competitionCards()}</MoreFold>
+          : <details className="pv-panel pv-disclosure" data-testid="pv-career-competitions"><summary>{t('Ranked competitions', 'Рейтинговые турниры')}</summary>{competitionCards()}</details>)}
       </main>
 
       {blockedReceipt && (

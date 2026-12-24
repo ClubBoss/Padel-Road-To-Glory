@@ -13,7 +13,7 @@ export type ActualStanding=Readonly<{id:string;name:string;points:number;npcSimu
 export type ActualWorldRanking=Readonly<{
   test:true;npcSimulated:true;cycles:number;rank:number;points:number;bestRank:number;cyclesAtOne:number;
   ranking:readonly ActualStanding[];seasonRank:number|null;seasonStandings:readonly ActualStanding[];
-  season:number;seasonCycle:number;last:ActualRankedCycle;
+  season:number;seasonCycle:number;last:ActualRankedCycle;/** Every verified finished event, for the personal list. */events:readonly ActualRankedCycle[];
 }>;
 
 type CycleRecord=Readonly<{cycle:ActualRankedCycle;startSeq:number;legs:readonly RankedPlayerLeg[]}>;
@@ -114,5 +114,5 @@ export function actualWorldRanking(mini:RankedWorldV1|undefined,cup:RankedCupV1|
   return {test:true,npcSimulated:true,cycles:cycles.length,rank:ranking.findIndex(r=>r.id===RANKED_PLAYER)+1,
     points:rolling(RANKED_PLAYER),bestRank,cyclesAtOne,ranking,
     seasonRank:seasonCycle?seasonStandings.findIndex(r=>r.id===RANKED_PLAYER)+1:null,seasonStandings,
-    season:Math.floor(cycles.length/SEASON_WEEKS)+1,seasonCycle,last:cycles.at(-1)!};
+    season:Math.floor(cycles.length/SEASON_WEEKS)+1,seasonCycle,last:cycles.at(-1)!,events:cycles};
 }

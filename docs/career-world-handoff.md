@@ -81,23 +81,34 @@ No price, reward, case rule, attribute, opponent, competition rule, queue or sav
 | A funded club project appears in the club picture, dimmed before the purchase. A new home, wing or project gets one short before/after moment. | `clubs.ts`, `HomeMoment.tsx`, `scripts/art/club_projects.py` |
 | A season road, five competitions with their real field, own record against each pair, the last run as a bracket, and what opens a locked cup. | `season.ts`, `SeasonCard` |
 | Every trophy and story card opens an album page: score, opponent, partner, replay when the last Live record belongs to that set, rematch. Unknown facts are named as unknown. | `album.ts`, `Album.tsx` |
-| The ranking is personal: partners share a place (1, 1, 3, 3). | `longTerm/personalRank.ts` |
+| The ranking is personal. A winning pair adds the event's points to each player; each keeps their own total after a partner change. | `longTerm/personalRank.ts`, `RankGain` on the Result |
 | Rewards, goals, meetings and cup runs are icons, bars, portraits and brackets instead of sentences; the full sentence stays for screen readers. | `Visual.tsx`, `HomeGoals`, `GoalArt`, `DeedArt` |
 
 ### For integration
 - New saved fields, both optional and validated: `inc.world.ambition`, `inc.world.mates` (title id to partner id, written at title settlement from now on; older titles stay unknown).
-- Files that overlap SigmaDot areas, all presentation: `ActualWorldRankCard.tsx` (`partner` prop), `RankedHomeEntry.tsx` (`personal` prop), `matchHighlights/WatchRally.tsx` (`back` label), `waveX2/LivingResult.tsx`, `WaveX2Career.tsx`, `WaveX2CareerView.tsx`, `WaveX2Home.tsx`. `actualWorldRanking.ts`, the match engine, eligibility and settlement are untouched.
+- Files that overlap SigmaDot areas, all presentation: `ActualWorldRankCard.tsx` (`partner` prop), `RankedHomeEntry.tsx` (`personal` prop), `matchHighlights/WatchRally.tsx` (`back` label), `waveX2/LivingResult.tsx`, `WaveX2Career.tsx`, `WaveX2CareerView.tsx`, `WaveX2Home.tsx`. The match engine, eligibility and settlement are untouched.
+- Personal ranking (Owner decision, 24 Dec). The player's points are the last 20 ranked events; a partner's points are only the events played beside the player; a former partner keeps theirs; a new partner starts at 0. Other world pairs never split. Equal points put the player below. New optional validated field `inc.world.duos` records which partner played each ranked event; an older career is credited only when it had a single partner. `actualWorldRanking.ts` got one additive output, `events` (the verified cycles it already read). Points per event, seeding, eligibility and settlement are unchanged.
 - `followGoal` moved from `HomeLifeSection.tsx` to `CareerHorizonCard.tsx`.
 - The repainted homes 5-8 replace `public/assets/career-homes/*.webp`, which other profiles also show; these four images are the only change visible outside the TEST.
 - QA: `scripts/collection-mastery/unified-ranked.mts` builds a career with real signed Live league and cup history.
 
+### Interface pass (24 Dec)
+All in `careerWorld/careerUx.css` plus small world-only branches; other profiles keep their screens.
+- One fold style with one arrow, 12 px text floor, Athlete sections with an icon and the full word.
+- Short phones (up to 740 px high): the game plan is no longer hidden under the play button.
+- Home: the athlete card buttons no longer overlap; the second gym shortcut is gone.
+- Gear: compact item names, Merge as pictures with level and copies (`MergeShelf.tsx`), fold tools in a grid.
+- Partner: place and points, plain chemistry value, no TEST or engine notes. Talents: the unused design preview is hidden.
+- `UpgradeTargetPanel` wording (no TEST mark, copies "x of y") is shared with other profiles.
+
 ### Needs an Owner decision (nothing implemented)
-1. **Personal points when partners change.** Points are still earned and stored by the pair; the list only shows them per person. A real personal ranking needs a rule for what a player keeps after changing partner, and personal records for NPCs. It belongs to the competition authority.
-2. **Long gaps late in the career.** In a scripted 500-set career, new reputation deeds had gaps of 56, 33 and 22 sets, and the next home cost about 1.7 times the Cash held at set 300. Options: more deeds, or cheaper late steps.
+1. **Long gaps late in the career.** In a scripted 500-set career, new reputation deeds had gaps of 56, 33 and 22 sets, and the next home cost about 1.7 times the Cash held at set 300. Options: more deeds, or cheaper late steps.
 
 ### Evidence
 - Full suite in two shards at `fce1084e`: 2,860 passed, 0 failed, 58 skipped, 1 todo (base: 2,828 passed). After it only one CSS rule and this document changed. Lint, strict types and build are clean.
 - Browser: careers of 4, 30, 150 and 300+ sets, RU 390 and EN 320/375, all four tabs, no sideways scroll and no page errors. A Quick loss and win, a club project and a home purchase with reload, cup goals and album pages were played through.
+
+- Personal ranking and interface pass: full suite in two shards, 2,865 passed, 1 timed out at its own 15 s limit while browser checks shared the machine (`flatDriveAuthority.test.ts`; passes alone in 11 s). Two Result tests were added afterwards and pass. The Result points are proven by render tests, not by a ranked Live event played in the browser.
 
 ### Open gaps
 - Homes 5-8 are still flatter than homes 1-4: `docs/career-homes-asset-brief.md`.

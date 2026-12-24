@@ -1,0 +1,76 @@
+/* One interface language for the Career World profile: readable text, one kind of fold, calm spacing. */
+.x2[data-career-world] { --cw-fold: #14262f; }
+
+/* Nothing a player should read is smaller than 12 px. */
+.x2.x2.x2[data-career-world] :is(.x2-eyebrow, .x2-small, .x2-coin b, .x2-slot-name, .x2-slot small, .x2-stat small, .club-subtab-cue, .pv-match-purpose, .pv-match-record, .x2-room-plaque small, .x2-room-plaque .x2-eyebrow, .t3-node small, .club-venue-eyebrow) { font-size: max(12px, .75rem); }
+
+/* Every fold: same surface, same words, one arrow on the right. */
+.x2.x2.x2[data-career-world] :is(.pv-wardrobe-disclosure, .pv-disclosure:not(.pv-pair-detail), .em2-partner-side, .x2-axis-more, .em2-progression) { min-width: 0; margin: 0; padding: 0; border: 1px solid rgba(143, 200, 190, .22); border-radius: 14px; background: var(--cw-fold); }
+.x2.x2.x2[data-career-world] :is(.pv-wardrobe-disclosure, .pv-disclosure, .em2-partner-side, .x2-axis-more, .em2-progression) > summary { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 14px; color: #f3efe2; font: 600 15px/1.25 var(--x2-body, inherit); letter-spacing: 0; text-transform: none; cursor: pointer; list-style: none; }
+.x2[data-career-world] details > summary::-webkit-details-marker { display: none; }
+.x2.x2.x2[data-career-world] details:not(.cw-fold) > summary { list-style: none; }
+.x2[data-career-world] details:not(.cw-fold) > summary:not(:has(> svg:last-child))::after { content: ''; flex: none; width: 9px; height: 9px; margin: -4px 4px 0 auto; border: solid currentColor; border-width: 0 2px 2px 0; rotate: 45deg; opacity: .75; }
+.x2[data-career-world] details[open]:not(.cw-fold) > summary:not(:has(> svg:last-child))::after { rotate: 225deg; margin-top: 5px; }
+.x2.x2.x2[data-career-world] details:not(.cw-fold) > summary:not(:has(> svg:last-child)) { display: flex; align-items: center; gap: 8px; }
+.x2.x2.x2[data-career-world] :is(.pv-disclosure, .em2-partner-side, .x2-axis-more, .em2-progression)[open] > :not(summary) { margin-inline: 12px; } .x2.x2.x2[data-career-world] :is(.pv-disclosure, .em2-partner-side, .x2-axis-more, .em2-progression)[open] { padding-bottom: 12px; }
+.x2.x2[data-career-world] .cw-fold { display: block; padding: 6px 14px; } .x2.x2[data-career-world] .cw-fold > .cw-body { padding: 8px 0 10px; }
+
+/* Athlete sections: a picture and the whole word. */
+.x2.x2.x2[data-career-world] .wf-athlete-tabs button { position: relative; display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 56px; padding: 6px 2px; font: 600 12px/1.1 var(--x2-body, inherit); letter-spacing: 0; text-transform: none; }
+.x2.x2.x2[data-career-world] .wf-athlete-tabs button > span { font: inherit; letter-spacing: 0; text-transform: none; }
+.x2.x2.x2[data-career-world] .wf-athlete-tabs .club-subtab-cue { position: absolute; top: 3px; left: calc(50% + 10px); margin: 0; padding: 1px 6px; border-radius: 9px; background: #ffd447; color: #1a1205; }
+.x2[data-career-world] .cw-gear-tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; } .x2[data-career-world] .cw-gear-tools > details[open] { grid-column: 1 / -1; }
+
+/* Drafts that are not part of the game yet, and lines that repeat what the picture says. */
+.x2[data-career-world] :is(.t3-preview-fold, .pv-pair-tradeoff > small) { display: none; }
+.x2[data-career-world] :is([data-testid='pv-match-record'], [data-testid='pv-home-record'])[data-tone='first'] { display: none; }
+
+/* Partner cards. */
+.x2.x2.x2[data-career-world] .pv-pair-path .x2-partner { grid-template-columns: 76px minmax(0, 1fr); gap: 10px 14px; align-items: start; padding: 14px; border: 1px solid rgba(143, 200, 190, .22); background: var(--cw-fold); }
+.x2.x2.x2[data-career-world] .pv-pair-path .x2-partner > img { width: 76px; height: 76px; border-radius: 14px; }
+.x2.x2.x2[data-career-world] .pv-pair-path .x2-partner strong { font-size: 17px; } .x2[data-career-world] .pv-pair-path .cw-chips { margin-top: 6px; }
+.x2.x2.x2[data-career-world] .pv-pair-path .x2-partner > :is(button, .x2-chip, .x2-small) { grid-column: 1 / -1; width: 100%; max-width: none; justify-self: stretch; margin: 0; }
+.x2.x2.x2[data-career-world] .pv-pair-tradeoff span { padding: 5px 9px; border-radius: 12px; font-size: 13px; background: rgba(255, 255, 255, .08); }
+.x2.x2.x2[data-career-world] .pv-pair-detail > summary { min-height: 44px; font-size: 14px; }
+.x2.x2.x2[data-career-world] .clubhouse-career-practice h3, .x2.x2.x2[data-career-world] :is(h2, h3) { font-family: var(--x2-display, system-ui), sans-serif; }
+
+/* The last small labels, and the tier badge that sat on top of its tick. */
+.x2.x2.x2[data-career-world] :is([data-testid^='wx-tab-'], .x2-side-sub, .x2-vs-mark, .clubhouse-home-resident, .ad-ledger-chip, .alpha-slot-tier, .rx-slot-lv-pill, .t3-link-btn, .x2-coin) { font-size: 12px !important; }
+.x2.x2.x2.x2[data-career-world] :is(.x2-slot .x2-slot-name, .x2-slot .x2-small, .wf-athlete-tabs button, [data-testid='mega-athlete-compact-stats'] span, [data-testid='wx-hero-view-toggle'] span, [data-testid='pv-home-next-home'] small, [data-testid='rx-athlete-outfit-status'], [data-testid='wx-element-power'] small, [data-testid='career-reputation'] small, [data-testid='pv-worn-ordinary-bonus'], [data-testid='ordinary-technique-tree-v1'] summary, [data-testid^='alpha-earned-rarity'], [data-testid='alpha-outfit-insignias'] li) { font-size: 12px !important; }
+.x2.x2.x2[data-career-world] .x2-slot > .x6-worn { display: none; }
+.x2.x2.x2[data-career-world] .pv-pair-detail > summary { padding: 0; } .x2.x2.x2[data-career-world] .cw-gear-tools > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+.cw-gear-tile small { font-size: 12px; opacity: .8; text-align: center; line-height: 1.2; } .x2 .cw-gear .cw-gear-tile { min-height: 0; }
+.cw-shelf strong { hyphens: auto; }
+@media (max-width: 359px) { .x2.x2[data-career-world] .x2-coin-xp { display: none !important; } .x2.x2.x2[data-career-world] .x2-slot .x2-small { display: none; } }
+
+/* Athlete card on Home: progress on top, its buttons below, never one over another. */
+.x2.x2.x2[data-career-world] .pv-home [data-testid='home-athlete-development'] { display: flex; flex-flow: row wrap; align-items: center; gap: 10px; height: auto; }
+.x2.x2.x2[data-career-world] .pv-home [data-testid='home-athlete-development'] > .clubhouse-home-dev-copy { flex: 1 1 100%; min-width: 0; display: grid; gap: 10px; }
+.x2.x2.x2[data-career-world] .pv-home [data-testid='home-athlete-development'] button { position: static; flex: 1 1 100%; width: 100%; max-width: none; margin: 0; white-space: normal; }
+
+/* The play dock floats above the tabs: close its frame at the bottom. */
+.x2.x2.x2[data-career-world] .living-live-launch { border-bottom: 1px solid rgba(231, 188, 129, .35); border-radius: 14px; }
+
+/* Merge: the item, its level and the bar to the next one. */
+.cw-merge { display: grid; gap: 14px; padding: 4px 8px 10px; } .cw-merge p { margin: 0; font-size: 14px; line-height: 1.4; opacity: .85; }
+.cw-merge ul { list-style: none; margin: 0; padding: 0; } .cw-merge-items { display: grid; gap: 8px; }
+.cw-merge-items li { position: relative; display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 12px 8px 8px; border-radius: 12px; background: rgba(255, 255, 255, .05); }
+.cw-merge-items li[data-worn] { background: rgba(110, 200, 150, .13); }
+.cw-merge-art { position: relative; display: grid; place-items: center; width: 52px; height: 52px; } .x2 .cw-merge-art .alpha-item-frame { width: 48px; height: 48px; }
+.cw-merge-art > svg:last-child { position: absolute; right: -2px; bottom: -2px; padding: 2px; border-radius: 50%; background: #6fd08c; color: #0a2114; }
+.cw-merge-copy { display: grid; gap: 2px; min-width: 0; } .cw-merge-copy strong { font-size: 15px; line-height: 1.2; } .cw-merge-copy small { font-size: 12px; opacity: .8; } .cw-merge-copy .cw-bar { margin-top: 5px; }
+.cw-merge-level { display: grid; justify-items: end; min-width: 40px; } .cw-merge-level b { font: 600 20px/1 var(--x2-display, inherit); color: #ffd98a; } .cw-merge-level small { font-size: 12px; opacity: .85; }
+.cw-merge-sets { display: flex; flex-wrap: wrap; gap: 8px; } .cw-merge-sets li { display: flex; gap: 8px; padding: 6px 12px; border-radius: 14px; background: rgba(255, 255, 255, .07); font-size: 13px; } .cw-merge-sets li[data-full] { background: rgba(255, 212, 71, .2); }
+
+/* Short phones: the game plan must stay visible above the play button. */
+.x2[data-career-world] [data-testid='wx-title-live-note'] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-height: 740px) {
+  .x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] [data-testid='wx-vs-stage'] > .x2-side { height: 76px; min-height: 76px; overflow: hidden; }
+  .x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] [data-testid='wx-vs-stage'] > .x2-side .x2-side-art { height: 76px; overflow: hidden; }
+  .x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] [data-testid='wx-vs-stage'] .x2-side-sub { display: none; }
+}
+@media (max-width: 359px) { .x2.x2[data-career-world] [data-testid='cw-rival-memory'] { padding-block: 8px; } }
+
+.x2[data-career-world] progress { appearance: none; height: 6px; margin-top: 6px; border: 0; border-radius: 3px; overflow: hidden; background: rgba(255, 255, 255, .14); }
+.x2[data-career-world] progress::-webkit-progress-bar { background: transparent; } .x2[data-career-world] progress::-webkit-progress-value { background: #7fd08a; } .x2[data-career-world] progress::-moz-progress-bar { background: #7fd08a; }
+.x2.x2[data-career-world] button[data-testid^='cw-event-'] { padding-inline: 0; } .x2.x2.x2[data-career-world] button[data-testid^='cw-event-'] small { font-size: 12px; letter-spacing: -.01em; overflow-wrap: normal; }
