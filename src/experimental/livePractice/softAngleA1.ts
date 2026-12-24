@@ -14,6 +14,11 @@ export function softAngleA1Mode(path: string, query: URLSearchParams, careerEntr
 /** Both legal nominal flights need a comparable opponent reach estimate.
  * Prefer the ordinary target if no clear gain or any player shot is in flight. */
 export function preferSoftAngleA1(ordinarySlack: number | undefined, angleSlack: number | undefined, committed: boolean) {
-  return !committed && ordinarySlack !== undefined && angleSlack !== undefined &&
+  return !committed && harderNominalReturn(ordinarySlack, angleSlack);
+}
+
+/** Geometry comparison only. Does not authorize changing a committed aim. */
+export function harderNominalReturn(ordinarySlack: number | undefined, angleSlack: number | undefined) {
+  return ordinarySlack !== undefined && angleSlack !== undefined &&
     Number.isFinite(ordinarySlack) && Number.isFinite(angleSlack) && angleSlack + 0.08 < ordinarySlack;
 }
