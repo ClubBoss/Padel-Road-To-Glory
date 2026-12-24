@@ -1,4 +1,4 @@
-import { ARCHIVE_GRADES, ARCHIVE_MODELS, ARCHIVE_TIERS, archiveModel, archivePrice, commissionOptions, type ModelId } from '../bplus/archive';
+import { ARCHIVE_GRADES, ARCHIVE_MODELS, archiveFamilyId, ARCHIVE_TIERS, archiveModel, archivePrice, commissionOptions, type ModelId } from '../bplus/archive';
 import type { DeltaState } from '../w19/deltaEngine';
 
 /**
@@ -30,7 +30,7 @@ export function chestPPReturn(meanRefundPP: number): number {
 
 /** Completed collection sets: each tier's six-slot Basic set and each exact-rarity series (as the milestones count them). */
 export function completedCollectionSets(s: DeltaState): number {
-  const owned = new Set(s.archive?.owned ?? []);
+  const owned = new Set<ModelId>((s.archive?.owned ?? []).map(archiveFamilyId));
   let done = 0;
   for (const tier of ARCHIVE_TIERS) {
     if (new Set(ARCHIVE_MODELS.filter(m => m.tier === tier && owned.has(m.id)).map(m => m.slot)).size === 6) done++;

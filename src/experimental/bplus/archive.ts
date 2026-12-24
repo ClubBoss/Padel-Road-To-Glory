@@ -25,7 +25,16 @@ export type ArchiveMode = 'sport' | 'focus' | 'sport-stable';
 export type ArchiveTier = typeof ARCHIVE_TIERS[number];
 export type ArchiveSlot = typeof ARCHIVE_SLOTS[number];
 type ArchiveGrade = typeof ARCHIVE_GRADES[number];
-export type ModelId = `${ArchiveTier}:${ArchiveSlot}:${ArchiveGrade}`;
+export type ArchiveFamilyId = `${ArchiveTier}:${ArchiveSlot}:${ArchiveGrade}`;
+export type RacketRole = 'drive'|'precision';
+export type ModelId = ArchiveFamilyId | `${ArchiveTier}:racket:${ArchiveGrade}:${RacketRole}`;
+export const archiveFamilyId = (id:ModelId):ArchiveFamilyId => id.split(':').slice(0,3).join(':') as ArchiveFamilyId;
+export function racketRoleOf(id:string):RacketRole|undefined {
+  if(typeof id!=='string')return;
+  const role=id.split(':')[3];
+  return role==='drive'||role==='precision'?role:undefined;
+}
+export const archiveRacketRole=racketRoleOf;
 export type ArchiveLoadout = Partial<Record<ArchiveSlot, ModelId>>;
 
 const VECTORS: Record<ArchiveSlot, PrimaryAxes> = {
@@ -39,14 +48,23 @@ const VECTORS: Record<ArchiveSlot, PrimaryAxes> = {
 const FACTOR = { common: 1, rare: 1.3, epic: 1.6, legendary: 1.9 };
 const DUPLICATE_PERCENT = { common: 10, rare: 15, epic: 20, legendary: 20 };
 
-export const ARCHIVE_MODELS = ARCHIVE_TIERS.flatMap(tier => ARCHIVE_SLOTS.flatMap(slot =>
+type ArchiveModel = { id: ModelId; tier: ArchiveTier; slot: ArchiveSlot; grade: ArchiveGrade; bonus: PrimaryAxes };
+export const ARCHIVE_MODELS:ArchiveModel[] = ARCHIVE_TIERS.flatMap(tier => ARCHIVE_SLOTS.flatMap(slot =>
   ARCHIVE_GRADES.filter(grade => tier >= 3 || grade !== 'legendary').map(grade => {
     const id: ModelId = `${tier}:${slot}:${grade}`;
     const scale = FACTOR[grade] + .6 * (tier - 1);
     const v = VECTORS[slot];
     return { id, tier, slot, grade, bonus: { power: v.power * scale, agility: v.agility * scale, control: v.control * scale } };
   })));
-const MODELS = new Map(ARCHIVE_MODELS.map(model => [model.id, model]));
+// Exact model identity changes only in the isolated profile; base catalogue and family odds stay frozen.
+const ROLE_MODELS:ArchiveModel[]=ARCHIVE_MODELS.flatMap(model=>model.slot!=='racket'?[model]:
+  (['drive','precision'] as const).map(role=>{
+    const shift=(role==='drive'?1:-1)*.30*(FACTOR[model.grade]+.6*(model.tier-1));
+    return {...model,id:`${model.tier}:racket:${model.grade}:${role}` as ModelId,
+      bonus:{...model.bonus,power:model.bonus.power+shift,control:model.bonus.control-shift}};
+  }));
+export const archiveModelsFor=(p?:ArchiveProgress)=>p?.racketRolesV1===1?ROLE_MODELS:ARCHIVE_MODELS;
+const MODELS = new Map([...ARCHIVE_MODELS,...ROLE_MODELS].map(model => [model.id, model]));
 export const archiveModel = (id: ModelId) => MODELS.get(id)!;
 export const archiveTarget = (tier: ArchiveTier, slot: ArchiveSlot): ModelId => `${tier}:${slot}:rare`;
 export const archiveTier = (cleared: number) => ARCHIVE_TIERS[Math.min(cleared, 3)]!;
@@ -69,6 +87,7 @@ export interface ArchiveProgress {
   mode: ArchiveMode;
   revision: number;
   racketChoiceV1?: RacketChoiceV1;
+  racketRolesV1?: 1;
   equipmentMastery?: 1;
   outfitStyles?: 1;
   outfitPacing?: 2;
@@ -197,6 +216,10 @@ function settleCase(p: ArchiveProgress, seed: number, source: CaseSource, tier: 
   const caseId = source.kind === 'earned' ? source.milestone : 'purchase:' + (p.cases.filter(c=>c.kind!=='commission').length + 1);
   const rng = new Mulberry32Rng(`${seed}:archive-v1:${tier}:${caseId}`);
   const owned = new Set(p.owned);
+  const families = p.racketRolesV1===1 ? new Set<ModelId>(p.owned.map(archiveFamilyId)) : owned;
+  // Independent domain: a role roll cannot consume a grade, slot, pity, PP or Cash roll.
+  const exact = (id:ModelId):ModelId => p.racketRolesV1===1 && archiveModel(id).slot==='racket' && !racketRoleOf(id)
+    ? `${tier}:racket:${archiveModel(id).grade}:${new Mulberry32Rng(`${seed}:racket-roles-v1:${tier}:${caseId}`).nextInt(0,2)===0?'drive':'precision'}` : id;
   const focus = { ...p.focus };
   const draw = (id: ModelId, protection?: Draw['protection']): Draw => {
     const duplicate = owned.has(id);
@@ -210,7 +233,7 @@ function settleCase(p: ArchiveProgress, seed: number, source: CaseSource, tier: 
   // Draw the natural second before any replacement consumes RNG.
   const secondRoll = rng.nextInt(0, 100);
   const ppRoll = rng.nextInt(0, 100);
-  let first = natural;
+  let first:ModelId = exact(natural);
   let protection: Draw['protection'];
   const unownedApparel = (want: typeof ARCHIVE_GRADES[number]) => ARCHIVE_MODELS.filter(model =>
     model.tier === tier && model.grade === want && model.slot !== 'racket' && model.slot !== 'overgrip' && !owned.has(model.id));
@@ -221,9 +244,9 @@ function settleCase(p: ArchiveProgress, seed: number, source: CaseSource, tier: 
     ? (['common', 'rare', 'epic'] as const)
       .filter(want => eligibleSets >= (want === 'epic' ? 125 : want === 'rare' ? 40 : 0))
       .map(unownedApparel).find(items => items.length > 0) : undefined;
-  const legendary = legendaryGuarantee(p, tier, source, grade, owned);
+  const legendary = legendaryGuarantee(p, tier, source, grade, families);
   if (legendary) {
-    first = legendary[rng.nextInt(0, legendary.length)]!.id;
+    first = exact(legendary[rng.nextInt(0, legendary.length)]!.id);
     protection = 'legendary';
   } else if (wardrobeTarget?.length) {
     if (!wardrobeTarget.some(model => model.id === natural)) {
@@ -233,12 +256,12 @@ function settleCase(p: ArchiveProgress, seed: number, source: CaseSource, tier: 
   } else if (grade !== 'legendary' && owned.has(first)) {
     const missingSlots = ARCHIVE_SLOTS.filter(candidate => !p.owned.some(id => archiveModel(id).slot === candidate));
     if (missingSlots.length) {
-      first = `${tier}:${missingSlots[rng.nextInt(0, missingSlots.length)]!}:common`;
+      first = exact(`${tier}:${missingSlots[rng.nextInt(0, missingSlots.length)]!}:common`);
       protection = 'slot';
     } else if ((p.dry[tier] ?? 0) >= 2) {
-      const eligible = ARCHIVE_MODELS.filter(model => model.tier === tier && model.grade !== 'legendary' && !owned.has(model.id));
+      const eligible = ARCHIVE_MODELS.filter(model => model.tier === tier && model.grade !== 'legendary' && !families.has(model.id));
       if (eligible.length) {
-        first = eligible[rng.nextInt(0, eligible.length)]!.id;
+        first = exact(eligible[rng.nextInt(0, eligible.length)]!.id);
         protection = 'dry';
       }
     }
@@ -275,7 +298,7 @@ function settleCase(p: ArchiveProgress, seed: number, source: CaseSource, tier: 
     ? Math.floor(tierPurse(tier - 1) * DUPLICATE_PERCENT[archiveModel(item.id).grade] / 100) : 0), 0));
   const receipt: ArchiveCase = { ...source, tier, seq, draws, ppHalf, cashCents, ...(chest?{masteryChest:chest}:{}) };
   return { ...p, owned: [...owned], focus, ppHalf: p.ppHalf + ppHalf, cases: [...p.cases, receipt],
-    dry: { ...p.dry, [tier]: draws.every(item => item.duplicate) ? Math.min(2, (p.dry[tier] ?? 0) + 1) : 0 } };
+    dry: { ...p.dry, [tier]: draws.every(item => p.racketRolesV1===1 ? families.has(archiveFamilyId(item.id)) : item.duplicate) ? Math.min(2, (p.dry[tier] ?? 0) + 1) : 0 } };
 }
 
 // Each block of 8 sets pays 4 PP times the mean original tier. Adding one
@@ -335,7 +358,7 @@ const commissionTx=(seq:number,id:ModelId,paid:number)=>'delta:'+seq+':archive-c
 /** Post-Crown, 3.0 only: a reached tier's missing non-Legendary model, paid in earned Cash. Legendaries stay case-only. */
 export function commissionAllowed(s: DeltaState, id: ModelId, revision: number, cashCents = s.athlete.economy.cashCents): boolean {
   const p = s.archive, model = MODELS.get(id);
-  return Boolean(p && model && p.incremental3V1 === 1 && p.cashCommissionV1===1 && (!Object.hasOwn(p,'duplicateFocusV1') || p.equipmentJourneyV1===1&&p.duplicateFocusV1===1) && p.mode === 'sport-stable' && !s.draft &&
+  return Boolean(p && model && !racketRoleOf(id) && !p.racketRolesV1 && p.incremental3V1 === 1 && p.cashCommissionV1===1 && (!Object.hasOwn(p,'duplicateFocusV1') || p.equipmentJourneyV1===1&&p.duplicateFocusV1===1) && p.mode === 'sport-stable' && !s.draft &&
     p.revision === revision && s.cleared >= ARCHIVE_TIERS.length && model.grade !== 'legendary' &&
     model.tier <= archiveTier(s.cleared) && !p.owned.includes(id) && cashCents >= commissionPrice(id));
 }
@@ -399,6 +422,14 @@ export function initUpgradeTarget(s: DeltaState, variant: 1 | 2): DeltaState {
     ? s : { ...s, archive: { ...p, upgradeTargetV1: variant } };
 }
 
+export function initRacketRoles(s:DeltaState):DeltaState {
+  const p=s.archive;
+  if(!p || p.mode!=='sport-stable' || p.equipmentMastery!==1 || p.upgradeTargetV1!==2 || p.incremental3V1!==1 ||
+    p.revision!==0 || p.owned.length || p.cases.length || s.matchSeq!==0 || s.txSeq!==0 || s.last || s.draft ||
+    Object.hasOwn(p,'racketRolesV1') || Object.hasOwn(p,'racketChoiceV1') || Object.hasOwn(p,'cashCommissionV1') || Object.hasOwn(p,'duplicateFocusV1'))return s;
+  return {...s,archive:{...p,racketRolesV1:1}};
+}
+
 function nativeMilestones(s: DeltaState): Set<string> {
   const expected = new Set<string>();
   for (let chapter = 0; chapter < ARCHIVE_TIERS.length; chapter++) {
@@ -440,6 +471,10 @@ export function validArchive(s: DeltaState): boolean {
   const cap = ledgerCapFor(s.athlete.economy);
   const prov = s.athlete.economy.legacyProvenance;
   let replay = freshArchive(p.mode);
+  if(Object.hasOwn(p,'racketRolesV1')){
+    if(p.racketRolesV1!==1 || p.upgradeTargetV1!==2 || p.equipmentMastery!==1 || Object.hasOwn(p,'racketChoiceV1'))return false;
+    replay={...replay,racketRolesV1:1};
+  }
   const mastery=p.equipmentMastery;
   if (p.outfitPacing !== undefined && (p.outfitPacing !== 2 || p.outfitStyles !== 1)) return false;
   if (p.outfitStyles !== undefined && (p.outfitStyles !== 1 || mastery !== 1)) return false;
@@ -481,7 +516,7 @@ export function validArchive(s: DeltaState): boolean {
     applyPilotThrough(entry.seq);
     if (entry.kind === 'commission') {
       const model = MODELS.get(entry.model);
-      if (p.cashCommissionV1 !== 1 || !ledger.incAuthority || !model || cleared < ARCHIVE_TIERS.length || model.grade === 'legendary' ||
+      if (p.cashCommissionV1 !== 1 || racketRoleOf(entry.model) || !ledger.incAuthority || !model || cleared < ARCHIVE_TIERS.length || model.grade === 'legendary' ||
           entry.tier !== model.tier || replay.owned.includes(entry.model) || entry.paidCents !== commissionPrice(entry.model) || !Number.isSafeInteger(entry.txSeq) || entry.txSeq<=previousCommissionTx || entry.txSeq>s.txSeq) return false;
       seq = entry.seq;
       const tx=commissionTx(entry.txSeq,entry.model,entry.paidCents);
