@@ -5,6 +5,7 @@ import { loadPadelSpritePack, type PadelSpritePack } from '../integratedMatch/sp
 import type { LiveMatchRecord } from '../liveSettlement/record';
 import { MAX_CLIP_TICKS, paintRally, recordedKit } from './paintRally';
 import type { RallyClip } from './recordedHighlights';
+import { attachRegionalCourtBanks, rankedRegionalCourtPair } from '../livePractice/regionalCourtPilot';
 
 export default function WatchRallyPlayer({record,locale}:{record:LiveMatchRecord;locale:'en'|'ru'}) {
   const ru=locale==='ru', [reduced]=useState(()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -16,12 +17,25 @@ export default function WatchRallyPlayer({record,locale}:{record:LiveMatchRecord
   useEffect(()=>{
     let alive=true;
     let worker:Worker|undefined;
+    let readyClips:RallyClip[]|undefined, basePack:PadelSpritePack|undefined;
+    let pendingRegional:PadelSpritePack['regional'];
+    // Use the recorded setup, never the current roster or the player's new gear.
+    // Choose the bank once at clip admission; a slow or failed optional atlas
+    // neither delays the worker/base pack nor swaps an actor mid-rally.
+    const pair=rankedRegionalCourtPair(location.pathname,location.hostname,new URLSearchParams(location.search),record.setup,true);
+    const publish=()=>{
+      if(!alive || !readyClips || !basePack)return;
+      setPack(attachRegionalCourtBanks(basePack,pendingRegional,pair,'ready',0,false));
+      setClips(readyClips);
+    };
+    if(pair)void import('../integratedMatch/regionalSprites').then(m=>m.loadRegionalSpriteBanks())
+      .then(banks=>{if(alive)pendingRegional=banks;}).catch(()=>{ /* optional art; fallback stays honest */ });
     try {
       worker=new Worker(new URL('./rallyVerifier.worker.ts',import.meta.url),{type:'module'});
-      worker.onmessage=(e:MessageEvent<RallyClip[]>)=>{if(alive){if(!e.data.length)setFailed(true);else setClips(e.data)}worker?.terminate();};
+      worker.onmessage=(e:MessageEvent<RallyClip[]>)=>{if(alive){if(!e.data.length)setFailed(true);else {readyClips=e.data;publish();}}worker?.terminate();};
       worker.onerror=()=>{if(alive)setFailed(true);worker?.terminate();};
       worker.postMessage(record);
-      void loadPadelSpritePack(recordedKit(record)).then(v=>{if(alive)setPack(v)}).catch(()=>{if(alive)setFailed(true)});
+      void loadPadelSpritePack(recordedKit(record)).then(v=>{if(alive){basePack=v;publish();}}).catch(()=>{if(alive)setFailed(true)});
     }catch{setFailed(true)}
     return ()=>{alive=false;worker?.terminate()};
   },[record]);

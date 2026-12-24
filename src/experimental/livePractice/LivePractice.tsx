@@ -71,7 +71,7 @@ import { venueCourtLabel, venueIsIndoor } from '../integratedMatch/venueAtmosphe
 import type { StageRect } from '../integratedMatch/courtProjection';
 import { computeCourtStageRect } from '../integratedMatch/courtProjection';
 import { loadPadelSpritePack, type PadelSpritePack } from '../integratedMatch/spriteAtlas';
-import { attachRegionalCourtBanks, regionalCourtPair } from './regionalCourtPilot';
+import { attachRegionalCourtBanks, regionalCourtPair, rankedRegionalCourtPair } from './regionalCourtPilot';
 import { soundFx } from '../../adapters/audio/soundFx';
 import type { CourtImpact } from '../../adapters/audio/courtImpacts';
 import { CourtSound, type CourtAudioMode } from '../../adapters/audio/courtSound';
@@ -700,7 +700,11 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     let pendingRegional: PadelSpritePack['regional'];
     const regionalPair=regionalCourtPair(location.pathname,location.hostname,params(),courtVenue,disposable?.loaded.setup,
       Boolean(disposable?.kind === undefined && disposable?.onAttempt && disposable.onFinish && !changeoverPilot &&
-        disposable.returnSurface !== 'cup' && disposable.loaded.source === 'career' && disposable.loaded.equipment));
+        disposable.returnSurface !== 'cup' && disposable.loaded.source === 'career' && disposable.loaded.equipment)) ??
+      rankedRegionalCourtPair(location.pathname,location.hostname,params(),disposable?.loaded.setup,
+        Boolean(disposable?.kind===undefined && disposable?.onAttempt && disposable.onFinish &&
+          !changeoverPilot && disposable.returnSurface==='cup' && disposable.loaded.source==='career' &&
+          disposable.loaded.equipment));
     if (regionalPair) void import('../integratedMatch/regionalSprites')
       .then(module=>module.loadRegionalSpriteBanks())
       .then(banks=>{ if (!abort.signal.aborted) pendingRegional=banks; })

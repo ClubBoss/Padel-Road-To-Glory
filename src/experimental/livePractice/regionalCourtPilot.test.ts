@@ -41,3 +41,29 @@ it('leaves the already ready base pack alone on slow, missing, failed or aborted
   expect(pack.regional).toBeUndefined();
   expect(attachRegionalCourtBanks(view,candidate,pair,'live',5,false)).toBe(view);
 });
+
+import { rankedRegionalCourtPair } from './regionalCourtPilot';
+import { authoredRivalPair } from './npcSportingIdentity';
+import type { SportingSetup } from './sportingSetup';
+const rankedSetup = (n = name): SportingSetup => ({
+  ...setup, frontierIndex:3, rivalName:n, athletes:[setup.athletes[0],setup.athletes[1],
+    {...setup.athletes[2],name:n},{...setup.athletes[3],name:n}],
+  premiumJourneyV1:3,primeSportV1:3,a633CareerV1:2,
+  clubRevisitV1:{version:1,club:1},
+  rankedCupEventV1:{format:'cup-regional-v1',ordinal:2,leg:0,rivalId:authoredRivalPair(n)![0].pairId},
+  racketRolesV1:1,
+} as SportingSetup);
+const ranked=(s=rankedSetup(),q='',admitted=true)=>rankedRegionalCourtPair('/playtest','127.0.0.1',new URLSearchParams(q),s,admitted);
+it('uses only the original exact regional pair in an admitted frozen ranked setup',()=>{
+  expect(ranked()).toEqual(['lina','hugo']);
+  expect(ranked(rankedSetup('Rafa & Bea'))).toEqual(['rafa','bea']);
+  const a=rankedSetup();
+  expect(ranked({...a,racketRolesV1:undefined})).toBeUndefined();
+  expect(ranked({...a,racketRolesV1:undefined},'regionalCourt1=1')).toEqual(['lina','hugo']);
+  expect(ranked(a,'',false)).toBeUndefined();
+  expect(ranked({...a,rankedCupEventV1:{...a.rankedCupEventV1!,rivalId:'wrong'}})).toBeUndefined();
+  expect(ranked({...a,champion:true})).toBeUndefined();
+  expect(ranked({...a,athletes:[a.athletes[0],a.athletes[1],{...a.athletes[2],name:'Rafa & Bea'},a.athletes[3]]})).toBeUndefined();
+  expect(ranked(a,'proof=1')).toBeUndefined();
+  expect(rankedRegionalCourtPair('/playtest','remote.example',new URLSearchParams(),a,true)).toBeUndefined();
+});
