@@ -1,3 +1,4 @@
+import { gearValue } from './gearCompare';
 import { allocate, angleAccess, availableSp, netRushAccess, permanentRank, techniqueTier, remainingSp,
   type Axis, type RpgState } from '../../lib/legacies/progression';
 import { archiveBonus } from '../bplus/archive';
@@ -88,7 +89,7 @@ export function PointAllocationReview({ choice, t, onInvest, onKeep, onReviewTec
   const reviewRush = netRush && choice.rushCompetes && onReviewNetRush;
   const rushTierGain = netRush && choice.rushTierBefore && choice.rushTierAfter &&
     choice.rushTierAfter > choice.rushTierBefore ? choice.rushTierAfter : undefined;
-  const kit = Number(choice.kit.toFixed(3));
+  const kit = gearValue(choice.kit);
   const signedKit = kit > 0 ? '+'+kit : String(kit);
   return <div className="legacy-point-review" data-testid="allocate-review">
     <div role="status" id={detailId} className="legacy-point-detail">

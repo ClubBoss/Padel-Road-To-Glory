@@ -1,11 +1,12 @@
 import { isNetRushWarmup } from '../livePractice/netRushWarmup';
 import { partnerWarmupName, type PartnerWarmupRole } from '../livePractice/partnerWarmup';
-import { lazy, Suspense, useLayoutEffect, useRef } from 'react';
+import { piece } from './piece';
+import { Suspense, useLayoutEffect, useRef } from 'react';
 import { isRacketModelV2 } from '../bplus/racketChoiceV1';
 import { CONVERGENCE_SCALE, PHYSICAL_COORDINATION_SCALE, validLiveRacketVariantSetup } from '../livePractice/sportingSetup';
 import type { LoadedSetup } from '../livePractice/careerSetup';
 
-const LivePractice = lazy(() => import('../livePractice/LivePractice').then(module => ({default:module.LivePractice})));
+const LivePractice = piece(() => import('../livePractice/LivePractice').then(module => ({default:module.LivePractice})));
 
 export function OwnWarmupDialog({ loaded, locale, close, partnerRole, contactDrill, cancel, notice, returnTo }: {
   loaded: LoadedSetup; locale: 'en' | 'ru'; close: () => void; cancel?: () => void; notice?: string; returnTo?: 'racket-choice' | 'partner-choice';

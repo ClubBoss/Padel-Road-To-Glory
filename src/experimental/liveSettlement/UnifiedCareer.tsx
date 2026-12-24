@@ -39,13 +39,14 @@ import { FRONTIERS } from '../w181/idleBattlerEngine';
 import type { DeltaState } from '../w19/deltaEngine';
 import type { UnifiedCareerView } from '../w19/DeltaView';
 import { clubhouseUxEnabled, isLivingCareer, isProductIntegrity, LEGACIES_DB, LIVING_DB, PRODUCT_INTEGRITY_DB, writeLivingMute } from '../waveX2/livingSession';
+import { piece, reachable } from '../waveX2/piece';
 import { loadCourtView } from './courtViewLoad';
 import { IdbAuthority } from './authority';
 import { isExperienceQuickWins, isPremiumExperience, isMaximumCompletion, isGrandQuality, isQualityFloors, isProductWave1, isProductContinuous, isProductNext, isProductFollow, isProductJourneys, isProductOutcomes, PEX_OUTCOMES_CAREER_DB, PEX_JOURNEYS_CAREER_DB, PEX_FOLLOW_CAREER_DB, PEX_NEXT_CAREER_DB, PEX_CONTINUOUS_CAREER_DB, PEX_WAVE1_CAREER_DB, QUALITY_FLOORS_CAREER_DB, GRAND_QUALITY_CAREER_DB, COMPLETION_CAREER_DB, PREMIUM_EXPERIENCE_CAREER_DB, QUICK_WINS_CAREER_DB } from '../experienceQuickWins';
 import { cupPresentationCarry, cupReturnToCareer } from '../convergenceCup/presentationCarry';
 import { withPinnedRelease } from '../offlineRoute';
 import { cupEntryBlock } from '../convergenceCup/legaciesCup';
-import { CandidateCareer, canStartRankedWorld, canCancelRankedWorld, canStartRankedCup, canCancelRankedCup, type CandidateAction, type CandidateSnapshot } from './candidateCareer';
+import { CandidateCareer, deviceFull, canStartRankedWorld, canCancelRankedWorld, canStartRankedCup, canCancelRankedCup, type CandidateAction, type CandidateSnapshot } from './candidateCareer';
 import { settledLiveChangeover, verifiedFirstGlassLesson, verifiedLivePpBlock, verifiedRearGlassSetback } from './candidateSave';
 import { preparedLiveSetup } from './deltaAdapter';
 import { samePreparedCourt } from './currentCourt';
@@ -66,7 +67,7 @@ import { talent3Carry, talent3Enabled } from '../talentV03/flag';
 // existing profile selection below remains the sole authority for which renders.
 const DeltaView=lazy(()=>import('../w19/DeltaView').then(m=>({default:m.DeltaView})));
 const WaveXCareerView=lazy(()=>import('../waveX/WaveXCareerView').then(m=>({default:m.WaveXCareerView})));
-const WaveX2CareerView = lazy(() => import('../waveX2/WaveX2CareerView').then(m => ({ default: m.WaveX2CareerView })));
+const WaveX2CareerView = piece(() => import('../waveX2/WaveX2CareerView').then(m => ({ default: m.WaveX2CareerView })));
 // This legacy kit canvas is decorative; it must not pull court art into Home.
 const AthleteEquipmentPreview = lazy(() => import('./AthleteEquipmentPreview').then(m => ({ default:m.AthleteEquipmentPreview }))
   .catch(() => ({ default:() => <></> })));
@@ -79,7 +80,8 @@ const button = 'min-h-[44px] rounded-lg px-3 py-2 text-sm font-semibold padel-co
 const frame = 'min-h-[100dvh] max-w-[460px] mx-auto p-3 text-[var(--padel-paper)]';
 
 type Court = Pick<DisposableLiveSet, 'loaded' | 'checkpoint' | 'openingPace' | 'athleteIdentity' | 'pauseOnMount'> & { View: typeof LivePractice; reservation: number; scale: ScaleId; returnOwner?: CourtReturnOwner };
-type Problem = 'stale' | 'unavailable' | 'rejected' | 'checkpoint' | 'court-load';
+const trouble = (error: unknown): Problem => deviceFull(error) ? 'full' : 'unavailable';
+type Problem = 'full' | 'stale' | 'unavailable' | 'rejected' | 'checkpoint' | 'court-load';
 
 const PLAYTEST_DB = 'padel_wave_x4_playtest_v1';
 
@@ -321,9 +323,9 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
         } catch { setReward(false); }
       }
       setProblem(undefined);
-    } catch {
+    } catch (error) {
       latest.current = undefined;
-      setProblem('unavailable');
+      setProblem(trouble(error));
     } finally {
       locked.current = false;
       setBusy(false);
@@ -355,9 +357,9 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
           return result.snapshot.save.delta;
         }
         if (result.status !== 'rejected') latest.current = undefined;
-        if (!clockOnly || result.status !== 'rejected') setProblem(result.status);
-      } catch {
-        setProblem('unavailable');
+        if (!clockOnly || result.status !== 'rejected') setProblem('full' in result ? 'full' : result.status);
+      } catch (error) {
+        setProblem(trouble(error));
         latest.current = undefined;
       }
     });
@@ -434,7 +436,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
       const result = await career.writeSnapshot(current, { type: 'checkpoint', checkpoint, finished });
       if (result.status !== 'applied') {
         latest.current = undefined;
-        setProblem(result.status);
+        setProblem('full' in result ? 'full' : result.status);
         return false;
       }
       observeCareer(result.snapshot);
@@ -442,9 +444,9 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
       const settled = await settle(finished, reservation);
       if (settled) setFreshRewardReservation(reservation);
       return settled;
-    }).catch(() => {
+    }).catch(error => {
       latest.current = undefined;
-      setProblem('unavailable');
+      setProblem(trouble(error));
       return false;
     });
     queue.current = pending.then(() => undefined);
@@ -479,9 +481,9 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
         publish(returned.current);
         setReward(returned.reward);
         setProblem(undefined);
-      } catch {
+      } catch (error) {
         latest.current = undefined;
-        setProblem('unavailable');
+        setProblem(trouble(error));
         setReward(false);
       } finally {
         locked.current = false;
@@ -496,8 +498,8 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
     setBusy(true);
     try {
       if (await settle(record, reservation)) setReward(true);
-    } catch {
-      setProblem('unavailable');
+    } catch (error) {
+      setProblem(trouble(error));
       latest.current = undefined;
     } finally {
       locked.current = false;
@@ -506,6 +508,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
   }
 
   const problemText = problem === 'stale' ? t('Career changed in another tab. Reopen to continue.', 'Карьера изменилась в другой вкладке. Откройте её заново.')
+    : problem === 'full' ? t('This device has no free space, so nothing new was saved. Free some space and open the career again.', 'На устройстве нет места, новое не сохранилось. Освободите место и откройте карьеру снова.')
     : problem === 'unavailable' ? t('Could not access or verify this career.', 'Не удалось прочитать или проверить эту карьеру.')
     : problem === 'checkpoint' ? t('This live checkpoint could not be resumed. You can use the canonical result.', 'Не удалось продолжить живой сет. Можно выбрать обычный результат.')
     : problem === 'rejected' ? t('This action is unavailable right now.', 'Это действие сейчас недоступно.') : '';
@@ -544,8 +547,8 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
             setCourt(undefined);
           }
           return outcome;
-        } catch {
-          setProblem('unavailable');
+        } catch (error) {
+          setProblem(trouble(error));
           return 'failed';
         } finally { locked.current = false; }
       } : undefined,
@@ -565,9 +568,9 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
           : t('Court did not load', 'Корт не загрузился')}</h1>
         <p role={openingCourt ? 'status' : 'alert'}>{openingCourt
           ? t('Your saved set will be available if you go back.', 'Если вернуться, сохранённый сет останется доступен.')
-          : t('Your saved set is unchanged. Reopen this tab to continue it.', 'Сохранённый сет не изменился. Откройте эту вкладку заново, чтобы продолжить.')}</p>
+          : t('Your saved set is unchanged. Check the connection and reopen it.', 'Сохранённый сет не изменился. Проверьте связь и откройте его заново.')}</p>
         <button type="button" className={button + ' sunny-primary'} autoFocus
-          onClick={openingCourt ? abandonCourtOpening : () => location.reload()}>
+          onClick={openingCourt ? abandonCourtOpening : () => void reachable(location.href).then(ok => { if (ok) location.reload(); })}>
           {openingCourt ? t('Back to saved set', 'К сохранённому сету') : t('Reopen saved set', 'Открыть сохранённый сет заново')}
         </button>
       </section>
@@ -659,10 +662,10 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
             !current.save.delta.tour?.active && setup.frontierIndex < FRONTIERS.length - 1 &&
             Boolean(FRONTIERS[setup.frontierIndex]?.ordinaryRivals.some(pair=>pair.name === setup.rivalName)) });
         mountCourt(current, presentation, true, pace === 3 ? 3 : undefined);
-      } catch {
+      } catch (error) {
         if (!request.signal.aborted && courtRequest.current === request) {
           latest.current = undefined;
-          setProblem('unavailable');
+          setProblem(trouble(error));
         }
       } finally {
         if (!request.signal.aborted && courtRequest.current === request) {

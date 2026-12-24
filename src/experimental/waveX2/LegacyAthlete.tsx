@@ -1,3 +1,4 @@
+import { gearValue } from './gearCompare';
 import { TechniqueMastery } from './techniqueMastery';
 import { staminaCareerBenefit } from './staminaCareerCopy';
 import { PointPlans, type ControlPlanReview } from './PointPlans';
@@ -137,7 +138,7 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
         const core = (axis === 'endurance' ? 0 : delta.athlete.axes[axis]) + permanentRank(rpg, axis);
         const kit = axis === 'endurance' ? 0 : gear[axis];
         const [element, name] = copy[axis][ru ? 1 : 0].split(' · ');
-        const rank = core + (kit ? ' +' + Number(kit.toFixed(3)) : '');
+        const rank = core + (kit ? ' +' + gearValue(kit) : '');
         const ready = !wait && free > 0;
         const reviewRpg = ready && rpg.techniqueProfileV1 === 'ordinary-techniques-v1' &&
           !delta.tour?.active && !delta.trialPartner && !delta.sportResearch ? allocate(rpg,axis) : undefined;

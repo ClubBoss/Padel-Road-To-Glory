@@ -125,6 +125,8 @@ export interface CandidateProgression { advance: DeltaAdvanceOptions; enduranceB
 export const EARTH_EFFORT = 15;
 
 export interface CandidateSnapshot { row: CareerRow; save: CandidateSave }
+/** A full device is the one storage failure the player can fix. */
+export const deviceFull = (error: unknown): boolean => error instanceof DOMException && error.name === 'QuotaExceededError';
 export type CandidateWrite = 'applied' | 'rejected' | 'stale' | 'unavailable';
 
 function advance(save: CandidateSave, now: number, progression?: CandidateProgression, elementTraining = false): CandidateSave {
@@ -671,7 +673,7 @@ export class CandidateCareer {
   }
 
   async writeSnapshot(snapshot: CandidateSnapshot, action: CandidateAction, now?: number):
-    Promise<{ status: 'applied'; snapshot: CandidateSnapshot } | { status: Exclude<CandidateWrite, 'applied'> }> {
+    Promise<{ status: 'applied'; snapshot: CandidateSnapshot } | { status: Exclude<CandidateWrite, 'applied'>; /** The device has no free space. Nothing was written. */ full?: true }> {
     if(!rawBindsClubRevisit(snapshot.row.payload,Boolean(this.outcomes.clubRevisit),this.outcomes.premiumJourney??false,Boolean(this.outcomes.specializationRebuild),Boolean(this.outcomes.masteryJourney),Boolean(this.outcomes.controlJourney),this.outcomes.visionLongTerm??false)||Boolean(snapshot.save.clubRevisitV1)!==Boolean(this.outcomes.clubRevisit)||snapshot.save.premiumJourneyV1!==(typeof this.outcomes.premiumJourney==="number"?this.outcomes.premiumJourney:this.outcomes.premiumJourney?1:undefined)||Boolean(snapshot.save.specializationRebuildV1)!==Boolean(this.outcomes.specializationRebuild)||Boolean(snapshot.save.equipmentJourneyV1)!==Boolean(this.outcomes.equipmentJourney)||Boolean(snapshot.save.premiumMasteryJourneyV1)!==Boolean(this.outcomes.masteryJourney)||Boolean(snapshot.save.premiumControlJourneyV1)!==Boolean(this.outcomes.controlJourney))return {status:'rejected'};
     if(snapshot.save.visionLongTermV1!==(this.outcomes.visionLongTerm===7?7:this.outcomes.visionLongTerm===6?6:this.outcomes.visionLongTerm===5?5:this.outcomes.visionLongTerm===4?4:this.outcomes.visionLongTerm===3?3:this.outcomes.visionLongTerm===2?2:this.outcomes.visionLongTerm?1:undefined))return {status:'rejected'};
     const clockTest=this.outcomes.visionLongTerm===7&&this.outcomes.upgradeTarget===2&&action.type==='advance';
@@ -769,7 +771,7 @@ export class CandidateCareer {
       return result.ok ? {
         status: 'applied', snapshot: { save, row: { ...snapshot.row, rev: result.rev, payload } },
       } : { status: 'stale' };
-    } catch { return { status: 'unavailable' }; }
+    } catch (error) { return { status: 'unavailable', ...(deviceFull(error) ? { full: true as const } : {}) }; }
   }
 
   /** Fixture compatibility is callable only against the explicitly supplied disposable authority. */

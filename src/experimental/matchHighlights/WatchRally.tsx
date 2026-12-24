@@ -1,9 +1,10 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useId, useRef, useState } from 'react';
+import { piece } from '../waveX2/piece';
+import { Suspense, useEffect, useLayoutEffect, useId, useRef, useState } from 'react';
 import type { LiveMatchRecord } from '../liveSettlement/record';
 
 import { capturePlayback, isSamePlayback } from './playbackSelection';
 
-const Player=lazy(()=>import('./WatchRallyPlayer'));
+const Player=piece(()=>import('./WatchRallyPlayer'));
 export function WatchRally({record,locale,back}:{record:LiveMatchRecord;locale:'en'|'ru';/** Where the close button returns, when it is not Result. */back?:string}) {
   const [selected,setSelected]=useState<ReturnType<typeof capturePlayback>>();
   const open=Boolean(selected&&isSamePlayback(selected,record));

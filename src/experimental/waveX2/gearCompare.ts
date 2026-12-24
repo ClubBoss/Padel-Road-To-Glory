@@ -1,3 +1,4 @@
+import { careerWorldFlag } from '../careerWorld/flag';
 import type { PrimaryAxisId } from '../../core/types';
 import { nextMasteryRarity, roundedArchiveAxes, archiveBonus, archiveModel, type ArchiveProgress, type ArchiveLoadout, type ArchiveSlot } from '../bplus/archive';
 import { EQUIPMENT_MASTERY_THRESHOLDS, masteryLoadoutBonus } from '../bplus/equipmentMastery';
@@ -17,7 +18,9 @@ export const AXIS_SHORT: Record<'en' | 'ru', Record<PrimaryAxisId, string>> = {
 };
 
 /** Archive bonuses include thousandths. Keep small swaps visible without trailing zeroes. */
-export const gearValue = (value: number) => Number(value.toFixed(3));
+/** Career World reads two decimals everywhere; the other profiles keep their three. */
+const digits = () => typeof window !== 'undefined' && careerWorldFlag(window.location.search) === 'on' ? 2 : 3;
+export const gearValue = (value: number) => Number(value.toFixed(digits()));
 
 export type GearVerdict = 'equipped' | 'starter' | 'upgrade' | 'mixed' | 'equal' | 'weaker';
 export type GearComparison = { verdict: GearVerdict; deltas: Record<PrimaryAxisId, number>; current?: ModelId };

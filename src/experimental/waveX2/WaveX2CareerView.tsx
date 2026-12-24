@@ -9,6 +9,7 @@ import type { HorizonGoal } from './careerHorizonPlan';
 import { opening, type Feature } from '../careerWorld/opening';
 import { chapterQuests } from '../careerWorld/quests';
 import { OpeningStrip, QuestCard, ResultSteps, StoryScene, StoryShelf } from '../careerWorld/Story';
+import { fetchPieces, piece } from './piece';
 import { CourtDuel } from '../careerWorld/CourtEffect';
 import { CareerWorldPanel, personalOf, MoreFold, RivalMemoryCard } from '../careerWorld/CareerWorld';
 import { careerGoals, chosen } from '../careerWorld/ambition';
@@ -238,12 +239,16 @@ const loadResultPresentation=()=>import('./LivingResult').then(m=>{
   loadedResult=m.LivingResult;
   return {default:m.LivingResult};
 });
-const LivingResult=lazy(loadResultPresentation);
+const LivingResult=piece(loadResultPresentation);
 // These opt-in deep athlete and world tools are not rendered on Home, Matchday or Gear.
 // Delay their independent presentation bundles until their actual screen is opened.
-const TalentWorkbench=lazy(()=>import('../talentV03/TalentWorkbench').then(m=>({default:m.TalentWorkbench})));
-const SpecializationRebuildPanel=lazy(()=>import('../talentV03/SpecializationRebuildPanel').then(m=>({default:m.SpecializationRebuildPanel})));
-const LivingUniverse=lazy(()=>import('../livingUniverse/LivingUniverse').then(m=>({default:m.LivingUniverse})));
+const loadTalentWorkbench=()=>import('../talentV03/TalentWorkbench').then(m=>({default:m.TalentWorkbench}));
+const TalentWorkbench=piece(loadTalentWorkbench);
+const loadSpecializationRebuildPanel=()=>import('../talentV03/SpecializationRebuildPanel').then(m=>({default:m.SpecializationRebuildPanel}));
+const SpecializationRebuildPanel=piece(loadSpecializationRebuildPanel);
+const loadLivingUniverse=()=>import('../livingUniverse/LivingUniverse').then(m=>({default:m.LivingUniverse}));
+const LivingUniverse=piece(loadLivingUniverse);
+const SMALL_PIECES=[loadLivingUniverse,loadTalentWorkbench,loadResultPresentation,loadSpecializationRebuildPanel];
 const prewarmResultPresentation=()=>{ if(!loadedResult)void loadResultPresentation().catch(()=>{}); };
 
 const ExhibitionCourt = lazy(() => import('../livePractice/LivePractice')
@@ -515,6 +520,8 @@ export function WaveX2CareerView({
     if (key) return { key, target: validLocalePreparation(state, readPreparationTarget(key)) };
   });
   // Read in the initializer but consume after mount, so both Strict Mode initializers agree.
+  const world = Boolean(incremental?.inc.world);
+  useEffect(() => world ? fetchPieces(SMALL_PIECES) : undefined, [world]);
   useEffect(() => { if (localeOpening) writePreparationTarget(localeOpening.key); }, [localeOpening]);
   const [choice, setChoice] = useState<MatchChoice | undefined>(() => localeOpening?.target
     ? { kind:'ordinary', name:localeOpening.target.rival } : undefined);

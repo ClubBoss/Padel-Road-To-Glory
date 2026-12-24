@@ -12,7 +12,7 @@
 .x2[data-career-world] details:not(.cw-fold) > summary:not(:has(> svg:last-child))::after { content: ''; flex: none; width: 9px; height: 9px; margin: -4px 4px 0 auto; border: solid currentColor; border-width: 0 2px 2px 0; rotate: 45deg; opacity: .75; }
 .x2[data-career-world] details[open]:not(.cw-fold) > summary:not(:has(> svg:last-child))::after { rotate: 225deg; margin-top: 5px; }
 .x2.x2.x2[data-career-world] details:not(.cw-fold) > summary:not(:has(> svg:last-child)) { display: flex; align-items: center; gap: 8px; }
-.x2.x2.x2[data-career-world] :is(.pv-disclosure, .em2-partner-side, .x2-axis-more, .em2-progression)[open] > :not(summary) { margin-inline: 12px; } .x2.x2.x2[data-career-world] :is(.pv-disclosure, .em2-partner-side, .x2-axis-more, .em2-progression)[open] { padding-bottom: 12px; }
+.x2.x2.x2[data-career-world] :is(.pv-disclosure, .em2-partner-side, .x2-axis-more, .em2-progression)[open] > :not(summary) { margin-inline: 12px; } .x2.x2.x2.x2[data-career-world] .x2-axis-more { width: auto; } .x2.x2.x2[data-career-world] :is(.pv-disclosure, .em2-partner-side, .x2-axis-more, .em2-progression)[open] { padding-bottom: 12px; }
 .x2.x2[data-career-world] .cw-fold { display: block; padding: 6px 14px; } .x2.x2[data-career-world] .cw-fold > .cw-body { padding: 8px 0 10px; }
 
 /* Athlete sections: a picture and the whole word. */
