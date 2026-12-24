@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ALEX_X3_BUST_THUMB } from './waveX3Assets';
+import { courtRole } from '../integratedMatch/racketRoleShape';
 import { wornTiers, wornLayerUrls, type WornTiers } from '../integratedMatch/wornEquipment';
 import type { ArchiveLoadout } from '../bplus/archive';
 import {
@@ -104,6 +105,96 @@ export function resolveHomeLayerUrls(equipped?: ArchiveLoadout, enabled?:boolean
   };
 }
 
+/** The high-resolution showcase has the original face irreversibly baked
+ * over Alex's torso. Do not erase it or paint a different face over the body.
+ * Exact role models in the equipment doll use the original registered court
+ * ready pose instead. Both roles share that pose, hand socket and wearable kit. */
+export function showcaseRoleModel(equipped:ArchiveLoadout|undefined,pose:'showcase'|'home',testId:string) {
+  const id=equipped?.racket;
+  return testId==='wx-hero-athlete' && pose==='showcase' && id && courtRole(id)?id:undefined;
+}
+
+function RoleShowcaseHero({equipped,className,testId,onRenderedWorn}:{
+  equipped:ArchiveLoadout;className:string;testId:string;
+  onRenderedWorn?:(tiers:WornTiers)=>void;
+}) {
+  const [ready,setReady]=useState(false), [failed,setFailed]=useState(false);
+  const canvas=useRef<HTMLCanvasElement>(null);
+  const onRendered=useRef(onRenderedWorn);onRendered.current=onRenderedWorn;
+  useEffect(()=>{
+    let active=true;
+    const kit=mapNativeArchiveToEquipmentLoadout(equipped);
+    // Only exact loaded props can appear. No legacy generic graphite face.
+    void import('../integratedMatch/spriteAtlas').then(async m=>{
+      const pack=await m.loadPadelSpritePack(kit);
+      if(!active || !canvas.current)return;
+      if(pack.modelRacketArt?.model!==equipped.racket || pack.modelRacketArt?.grip!==kit.overgrip)
+        throw Error('Exact role prop unavailable');
+      const expected=wornTiers(kit);
+      if(expected.shorts!==pack.worn?.shorts || expected.shoes!==pack.worn?.shoes)
+        throw Error('Worn role preview unavailable');
+      const {bank}=m.resolveIdentityActionBank(pack,'alex','near',kit.jersey,kit.wristband);
+      const body=bank.ready.frames[0]!;
+      const prop=m.resolveRacketSet(pack,kit.racket,kit.overgrip,kit.rawNative?.racket)[body.racketOrientation];
+      const cv=canvas.current,ctx=cv.getContext('2d');
+      if(!ctx)throw Error('No preview canvas');
+      // Keep the body and racket in one immutable ready pose. Their existing
+      // anchor and angle stay fixed; calculate a shared scale to avoid crop.
+      const cvW=cv.width,cvH=cv.height;
+      const pivotX=body.handX-body.anchorX,pivotY=body.handY-body.anchorY;
+      const k=body.height*.39/prop.height,cos=Math.cos(body.racketAngle),sin=Math.sin(body.racketAngle);
+      const xs=[-body.anchorX,body.width-body.anchorX],ys=[-body.anchorY,body.height-body.anchorY];
+      for(const x of [-prop.anchorX,prop.width-prop.anchorX])for(const y of [-prop.anchorY,prop.height-prop.anchorY]){
+        xs.push(pivotX+k*(cos*x-sin*y)); ys.push(pivotY+k*(sin*x+cos*y));
+      }
+      const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys);
+      const scale=Math.min((cvW-20)/(right-left),(cvH-20)/(bottom-top));
+      const x=(cvW-(right-left)*scale)/2-left*scale,y=cvH-10-bottom*scale;
+      const drawBody=()=>ctx.drawImage(body.canvas,x-body.anchorX*scale,y-body.anchorY*scale,body.width*scale,body.height*scale);
+      const drawProp=()=>{
+        ctx.save();ctx.translate(x+pivotX*scale,y+pivotY*scale);ctx.rotate(body.racketAngle);
+        ctx.drawImage(prop.canvas,-prop.anchorX*scale*k,-prop.anchorY*scale*k,prop.width*scale*k,prop.height*scale*k);ctx.restore();
+      };
+      ctx.clearRect(0,0,cvW,cvH);ctx.imageSmoothingEnabled=false;
+      if(body.racketBehind){drawProp();drawBody();}else{drawBody();drawProp();}
+      setReady(true);onRendered.current?.(pack.worn??{});
+    }).catch(()=>{if(active)setFailed(true);});
+    return ()=>{active=false;};
+    // The caller keys this component by the whole exact equipped kit.
+  },[equipped]);
+  const kit=mapNativeArchiveToEquipmentLoadout(equipped),worn=wornTiers(kit);
+  if(failed)return <img src={ALEX_X3_BUST_THUMB} alt="Alex" data-testid={testId} data-fallback="portrait" className={className}/>;
+  return <canvas ref={canvas} width={240} height={380} className={className} data-testid={testId}
+    data-pose="court-ready" data-racket={kit.racket} data-role-racket={ready?equipped.racket:undefined}
+    data-jersey={kit.jersey} data-overgrip={kit.overgrip} data-wristband={kit.wristband}
+    data-shorts-tier={ready?worn.shorts:undefined} data-shoes-tier={ready?worn.shoes:undefined}
+    aria-label="Alex" />;
+}
+
+/** Keep the premium front portrait as the default. Tap the paper doll to
+ * inspect the exact equipped kit on the original court pose; there is no
+ * inventory action or hidden gear change. The visible label and focusable
+ * button expose both views without another panel or additional screen height. */
+function RoleHeroToggle({equipped,className,testId,onRenderedWorn}:{
+  equipped:ArchiveLoadout;className:string;testId:string;
+  onRenderedWorn?:(tiers:WornTiers)=>void;
+}) {
+  const [court,setCourt]=useState(false);
+  const ru=typeof location!=='undefined'&&new URLSearchParams(location.search).get('lang')==='ru';
+  const spec=resolveShowcaseLayerUrls(equipped);
+  const urlsKey=spec.urls.join('|');
+  return <button type="button" data-testid="wx-hero-view-toggle" aria-pressed={court}
+    aria-label={court?(ru?'Показать портрет':'Show portrait'):(ru?'Посмотреть экипировку на корте':'View equipment on court')}
+    onClick={()=>setCourt(v=>!v)} style={{padding:0,border:0,background:'transparent',display:'block',position:'relative',minWidth:44,minHeight:44,height:'100%',maxWidth:'100%'}}>
+    {court?<RoleShowcaseHero {...{equipped,className,testId,onRenderedWorn}} />:
+      <HeroLayers key={urlsKey} {...{spec,pose:'showcase',urlsKey,className,testId,onRenderedWorn}} />}
+    <span aria-hidden="true" style={{position:'absolute',bottom:1,left:'50%',transform:'translateX(-50%)',whiteSpace:'nowrap',
+      background:'#14242e',color:'#f4e6c9',borderRadius:5,padding:'3px 5px',fontSize:10,lineHeight:'13px'}}>
+      {court?(ru?'Портрет':'Portrait'):(ru?'На корте':'Court view')} ↗
+    </span>
+  </button>
+}
+
 /**
  * Isolated Wave X.3 modular Alex compositor.
  * Replaces pixel-threshold recoloring and rotated racket overlay with pixel-locked
@@ -122,6 +213,8 @@ export function WaveX3AthleteHero({
   testId?: string;
   onRenderedWorn?: (tiers:WornTiers)=>void;
 }) {
+  const model=showcaseRoleModel(equipped,pose,testId);
+  if(model && equipped)return <RoleHeroToggle key={JSON.stringify(equipped)} {...{equipped,className,testId,onRenderedWorn}} />;
   const spec = pose === 'showcase' ? resolveShowcaseLayerUrls(equipped) : resolveHomeLayerUrls(equipped);
   const urlsKey = spec.urls.join('|');
   // A kit change must retire the old canvas even if the replacement cannot load.
