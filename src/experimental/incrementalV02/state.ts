@@ -176,6 +176,7 @@ export interface IncQuarantine { clockMs: number; block: unknown; blockDigest?: 
 /** Minimal save shape this module needs; CandidateSave satisfies it structurally. */
 export interface IncHost {
   delta: DeltaState; rpg?: RpgState; earth?: { remaining: number; id: string }; inc?: IncState; incQuarantine?: IncQuarantine[];
+  /** Exact, isolated profile that can recover its narrative journal independently. */ unifiedCareerWorldV1?: 1;
   /** Read only, for Career Reputation deeds. */ rankedCupV1?: RankedCupV1;
   /** Read only, for the Career World memory of the set just settled. */ result?: SettledResult | null;
 }
@@ -392,6 +393,17 @@ function boundedCopy(raw: unknown): unknown {
 }
 
 interface Salvage { inc: IncState; refundCents: number; levelsKept: boolean; failClosed?: boolean }
+/** The optional chronicle is not authority over money. Only isolate this repair when every
+ * non-world field validates, including the ledger, the separately pinned profile and its bank cap. */
+function recoverJournalOnly(h: IncHost, version: IncVersion, pilot: EconomyProfile): Salvage | undefined {
+  const x = h.inc, w = x?.world;
+  if (h.unifiedCareerWorldV1 !== 1 || version !== INC_VERSION_V2 || pilot !== 'rpg3' ||
+      !x || w?.singleDrillOnly !== true || !Array.isArray(w.queue) || w.queue.length !== 0 ||
+      validWorld(w, h.delta.matchSeq)) return;
+  const repaired: IncState = { ...x, world: { ...freshWorldBlock(h.delta), singleDrillOnly: true } };
+  if (validInc(repaired, h.delta, version, pilot) && repaired.bankCents <= passiveCapacity(repaired, h.delta))
+    return { inc: repaired, refundCents: 0, levelsKept: true };
+}
 /** Keeps every field that still reads correctly; never charges or credits fans retroactively. */
 function salvage(raw: unknown, delta: DeltaState, ladder: IncLadder, version: IncVersion = INC_VERSION, economyPilot: EconomyProfile = false): Salvage {
   const x = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown> & Partial<IncState>;
@@ -473,7 +485,7 @@ export function reconcile<H extends IncHost>(
   if (raw === undefined) inc = freshInc(delta, ladder, undefined, supportedVersion, economyPilot);
   else if (validInc(raw, delta, supportedVersion, economyPilot)) inc = raw;
   else {
-    const s = salvage(raw, delta, ladder, supportedVersion, economyPilot);
+    const s = recoverJournalOnly(h, supportedVersion, economyPilot) ?? salvage(raw, delta, ladder, supportedVersion, economyPilot);
     // Insufficient durable evidence on v2: preserve the damaged state untouched and fail closed (never fabricate Cash).
     if (s.failClosed) return h;
     inc = s.inc;
