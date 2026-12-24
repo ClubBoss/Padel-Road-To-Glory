@@ -16,10 +16,10 @@ it('announces the existing outcome and current score as real text, including an 
 });
 it('mounts separately from the transient result and keeps a single outcome live region in ordinary Live', () => {
   const source = readFileSync(new URL('./LivePractice.tsx', import.meta.url), 'utf8');
-  expect(source).toContain('{announceOrdinaryScore && <OrdinaryLiveAnnouncement');
+  expect(source).toContain('{announceSettledScore && <OrdinaryLiveAnnouncement');
   expect(source).toContain('ordinaryLiveOutcome({ feedback: feedbackLine, setWinner: hud.set?.winner, resultStage }, translated)');
-  expect(source).toContain("role={announceOrdinaryScore ? 'group' : 'status'}");
-  expect(source).toContain("role={announceOrdinaryScore ? undefined : 'status'}");
+  expect(source).toContain("role={announceSettledScore ? 'group' : 'status'}");
+  expect(source).toContain("role={announceSettledScore ? undefined : 'status'}");
 });
 
 const en = (value: string) => value;

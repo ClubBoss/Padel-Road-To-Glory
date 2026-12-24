@@ -2,7 +2,7 @@ import { expect,it } from 'vitest';
 import type { SportingSetup } from '../livePractice/sportingSetup';
 import fixture from './earned-rally.fixture.json';
 import { authoredRivalPair } from '../livePractice/npcSportingIdentity';
-import { recordedCourtVenue, replayHallEnabled } from './replayPresentation';
+import { recordedCourtVenue, replayCourtContrast, replayHallEnabled } from './replayPresentation';
 
 const base=fixture.setup as unknown as SportingSetup;
 // Structural examples only: actual B30 recording playback is verified separately.
@@ -49,4 +49,14 @@ it('reuses the admitted regional competition venue and refuses a mismatched even
  expect(recordedCourtVenue(true,s)).toEqual({frontierIndex:1,rankedStage:'regional'});
  expect(recordedCourtVenue(true,{...s,rankedCupEventV1:{...s.rankedCupEventV1!,rivalId:'not-the-admitted-pair'}})).toBeUndefined();
  expect(recordedCourtVenue(true,{...arena,unifiedAlphaV1:undefined})).toBeUndefined();
+});
+
+it('preserves an ordinary court contrast preference without applying it to competition or historical setups',()=>{
+  expect(replayCourtContrast(true,arena)).toBe(true);
+  expect(replayCourtContrast(false,arena)).toBe(false);
+  for(const setup of [ {...arena,rivalName:'Unknown'}, {...arena,champion:true}, {...arena,unifiedAlphaV1:undefined},
+    {...arena,worldCourtV1:undefined},{...arena,rankedEventV1:undefined},{...arena,rankedCupEventV1:undefined},
+    {...arena,bo3Leg:{version:'bo3-rpg-v2',ordinal:0,first:'near'} as const} ]) {
+    expect(replayCourtContrast(true,setup)).toBe(false);
+  }
 });
