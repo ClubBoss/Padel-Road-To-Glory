@@ -1272,3 +1272,46 @@ it('celebrates only a recorded terminal Cup placement in the premium headline', 
     expect(render(false,{placement:'runner-up'})).toContain('View cup bracket');
   } finally { vi.unstubAllGlobals(); }
 });
+
+
+it('keeps one exact unified earned item by the score before secondary reward details and preserves older profiles', () => {
+  const state0=createArchiveCareer(1000,'sport-stable');
+  const matchSeq=7, rival='Mia & Leo', slot=`${state0.athlete.createdAtMs}:delta:${matchSeq}`;
+  const item = '1:shoes:rare' as const;
+  const earned:ArchiveCase={kind:'earned',milestone:'milestone:first-win',seq:matchSeq,tier:1,
+    ppHalf:0,cashCents:0,draws:[{id:item,duplicate:false}]};
+  // Presentation fixture only; genuine signed records are verified in the browser.
+  const state={...state0,matchSeq,wins:4,archive:{...state0.archive!,cases:[earned],owned:[item]}};
+  const record={matchId:'display-prize',slot,setup:{...stageSetup('early').setup,seq:matchSeq,rivalName:rival},
+    outcome:{winner:'near',finalScore:{gamesPlayer:4,gamesOpponent:2,setsWonPlayer:1,setsWonOpponent:0}}} as unknown as LiveMatchRecord;
+  const reward={...loss,rival,won:true,scoreLabel:'4–2'};
+  const query='?unifiedPremiumTestV1=1&careerReputation1=1&manualServiceCareer1=6&collectionMastery1=2&visualPilot1=1&authoredKitMotion1=1&racketRolesV1=1&rarityOverlapV1=1&regionalRotation1=1&worldDraw1=1';
+  const setLocation=(search=query)=>vi.stubGlobal('window',{location:{pathname:'/playtest',hostname:'localhost',search},matchMedia:()=>({matches:false})});
+  const render=(change:Partial<Parameters<typeof LivingResult>[0]>={})=>renderToStaticMarkup(
+    <CollectionMasteryProvider value={{variant:2,record:earnedRecord('test',undefined)}}>
+      <LivingResult {...actions} clubhouse explainRewardSource premium2 state={state} liveRecord={record}
+        onReviewUpgrade={noOp} reward={reward} {...change}/>
+    </CollectionMasteryProvider>);
+  try {
+    setLocation();
+    const html=render();
+    const spot=html.indexOf('data-testid="result-earned-spotlight"');
+    expect(spot).toBeGreaterThan(html.indexOf('data-testid="wx-result-score"'));
+    expect(spot).toBeLessThan(html.indexOf('aria-label="Set rewards"'));
+    expect(spot).toBeLessThan(html.indexOf('data-testid="wx-reward-item"'));
+    expect(html).toContain('data-model="1:shoes:rare" data-outcome="new"');
+    expect(html).toContain('Compare gear');
+    expect(render({ru:true,t:(_en,ru)=>ru})).toContain('Полученная вещь');
+    expect(render({onReviewUpgrade:undefined})).toContain('View receipt');
+    for(const change of [
+      {state:{...state, matchSeq:8}},
+      {state:{...state,archive:{...state.archive,owned:[]}}},
+      {state:{...state,archive:{...state.archive,cases:[earned,earned]}}},
+      {liveRecord:{...record,slot:'different:delta:7'}},
+      {reward:{...reward,won:false}},
+      {problemText:'Reopen'},
+    ]) expect(render(change)).not.toContain('result-earned-spotlight');
+    setLocation('?visualPilot1=1');
+    expect(render()).not.toContain('result-earned-spotlight');
+  }finally{vi.unstubAllGlobals();}
+});

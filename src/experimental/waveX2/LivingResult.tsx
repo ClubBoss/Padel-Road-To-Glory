@@ -1,4 +1,5 @@
 import { ResultReputation } from '../careerReputation/ReputationCard';
+import { unifiedPremiumSignature } from '../careerReputation/flag';
 import type { IncState } from '../incrementalV02/state';
 import { WatchRally } from '../matchHighlights/WatchRally';
 import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
@@ -13,7 +14,7 @@ import { unifiedAlphaEnabled } from '../athleteMastery9/techniqueMasteryFlag';
 import { ChestRevealStage } from '../rewardExperience/ChestRevealStage';
 import { ResultHeroSpotlight } from '../artDirection/ClubhouseStageArt';
 import { unifiedAlphaVisualWorldEnabled, visualWorldClubTrophy } from '../visualWorld/visualWorldAssets';
-import { masteryDuplicateOutcome } from '../bplus/equipmentMastery';
+import { EQUIPMENT_MASTERY_THRESHOLDS, MASTERY_ROMAN, masteryDuplicateOutcome } from '../bplus/equipmentMastery';
 import { careerResultReaction } from './careerResultReaction';
 import { AthleteKitAccent } from './AthleteKitAccent';
 import type { AthleteKitColor } from './athleteDisplayName';
@@ -54,6 +55,8 @@ import { canReadPostCrownTacticalReview, type LateTacticalFacts, type PostCrownT
 import { canReviewTitleFinalLivePoint } from '../livePractice/titleFinalCourt';
 import { setSportingDebriefLines, pointLossLesson } from '../livePractice/liveMatchReadout';
 import { ReceiptDraws } from './GearDecision';
+import { ReceiptOutfitFitting } from './ReceiptCollectionPath';
+import type { KitFitting } from './kitFitting';
 import { resultPpGain, setOutcome } from './economyCopy';
 import { arenaObjectiveReceipt, arenaResultContinuation } from './arenaObjectivePresentation';
 import { arenaResultRecognition, firstDefeatNote } from './livingResultNote';
@@ -105,6 +108,7 @@ interface LivingResultProps {
   onEquip: (id: ModelId) => void;
   onViewGear: (id: ModelId) => void;
   onReviewUpgrade?: (id: ModelId, keyboard: boolean) => void;
+  onConfirmOutfitFitting?: (fitting:KitFitting)=>Promise<boolean>;
   onRematch?: (keyboard: boolean) => void;
   crownLiveRematchReview?: boolean;
   onTrain: () => void;
@@ -360,7 +364,7 @@ export function LivingResult({ careerInc,
   athleteDisplayName, athleteKitColor,
   premium2 = false, clubhouse = false, cupAvailableAfterCrown = false, conciseLossResult = false,
   state, reward, liveRecord, resultPP, livePpBlock, rpgGain, athleteRpg, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, freshReward, canSpendDevelopmentPoint, bankedWinDevelopmentRival, firstGlassPractice, firstWinFreeTraining, trainerInvestment, onDevelopment, onReviewCase, t, ru, busy, equipping, equipFailed, problemText,
-  onEquip, onViewGear, onReviewUpgrade, trialDecision, postCrownTacticalReview, lateJourneyOutcome, crownMasteryProgress, onReviewCrownSeries, onReviewArena, onReturnClubRevisit, onChooseClubRevisit, veteranProgress, onNextVeteran, onVeteranRematch, onRematch, crownLiveRematchReview, onTrain, onCounterPreparation, counterPractice, changeoverReview, liveLossSetupReview, liveWinSetupReview, quickControlReview, onNext, rankedEvent, nextLive, nextIntent, onHome, story, buildStep, clubGoalNote,
+  onEquip, onViewGear, onReviewUpgrade, onConfirmOutfitFitting, trialDecision, postCrownTacticalReview, lateJourneyOutcome, crownMasteryProgress, onReviewCrownSeries, onReviewArena, onReturnClubRevisit, onChooseClubRevisit, veteranProgress, onNextVeteran, onVeteranRematch, onRematch, crownLiveRematchReview, onTrain, onCounterPreparation, counterPractice, changeoverReview, liveLossSetupReview, liveWinSetupReview, quickControlReview, onNext, rankedEvent, nextLive, nextIntent, onHome, story, buildStep, clubGoalNote,
 }: LivingResultProps) {
   const dialog = useRef<HTMLDivElement>(null);
   const receiptSheet = useRef<HTMLElement>(null);
@@ -740,6 +744,31 @@ export function LivingResult({ careerInc,
     earned?.kind === 'earned' && earned.milestone === 'milestone:first-win' && earned.draws.some(draw => !draw.duplicate));
   const firstUnifiedPayoff = Boolean(prioritizeFirstWinGear && exactSource && !problemText && athleteRpg?.athleteDevelopmentV1===3);
   const firstGearId = firstUnifiedPayoff ? earned?.draws.find(draw=>!draw.duplicate)?.id : undefined;
+  // The dedicated unified TEST has a verified, single-item mastery receipt. Show
+  // the equipment actually earned here before money and optional analysis,
+  // not inferred from today's equipment or an older case. Older profiles keep
+  // the first-win jump and all their existing receipt ordering.
+  const unifiedRewardSpotlight = premiumVisualResult && typeof window !== 'undefined' &&
+    unifiedPremiumSignature(new URLSearchParams(window.location.search));
+  const spotlightCandidates = unifiedRewardSpotlight && !busy && !problemText && playedSetup &&
+    !state.draft && liveRecord?.slot === `${state.athlete.createdAtMs}:delta:${state.matchSeq}` &&
+    earned?.kind === 'earned' && earned.draws.filter(draw=>state.archive?.owned.includes(draw.id));
+  const spotlightDraw = !firstGearId && spotlightCandidates
+    ? spotlightCandidates.find(draw=>!draw.duplicate) ??
+      spotlightCandidates.find(draw=>earned && masteryDuplicateOutcome(state.archive,earned,draw.id)?.kind==='promoted') ??
+      spotlightCandidates[0]
+    : undefined;
+  const spotlightId = spotlightDraw?.id;
+  const spotlightMerge = spotlightDraw?.duplicate && earned
+    ? masteryDuplicateOutcome(state.archive,earned,spotlightDraw.id) : undefined;
+  const spotlightFloor = spotlightMerge ? EQUIPMENT_MASTERY_THRESHOLDS[spotlightMerge.level-1]! : 0;
+  const spotlightLabel = !spotlightDraw ? undefined : !spotlightDraw.duplicate ? t('Earned gear','Полученная вещь')
+    : spotlightMerge?.kind === 'promoted' ? t(`Merge · Level ${MASTERY_ROMAN[spotlightMerge.level-1]}`,`Улучшение · уровень ${MASTERY_ROMAN[spotlightMerge.level-1]}`)
+    : spotlightMerge?.kind === 'progress' ? t(`Merge · ${spotlightMerge.copies-spotlightFloor}/${spotlightMerge.next-spotlightFloor} copies`,`Улучшение · копии ${spotlightMerge.copies-spotlightFloor}/${spotlightMerge.next-spotlightFloor}`)
+    : spotlightMerge?.kind === 'max' ? t('Extra copy · maximum level','Лишняя копия · максимальный уровень')
+    : t('Duplicate earned','Получен дубликат');
+  const spotlightCompare = spotlightDraw && (!spotlightDraw.duplicate || spotlightMerge?.kind==='promoted') &&
+    state.archive?.equipped[archiveModel(spotlightDraw.id).slot] !== spotlightDraw.id && onReviewUpgrade;
   const worldFirstReward = road7ExperienceEnabled();
   const showPayoffBeforeReview = Boolean(exactSource && playedSetup?.unifiedAlphaV1===1 && !reward.champion && !reward.arenaEvent);
   const courtReview = <>
@@ -1050,7 +1079,25 @@ export function LivingResult({ careerInc,
                 <strong>{reward.rival}</strong>
               </div>
             </div>}
-            {premiumVisualResult && earnedPayoff}
+            {spotlightId && <button type="button" className="x2-btn is-quiet living-result-item-spotlight"
+              data-testid="result-earned-spotlight" data-model={spotlightId}
+              data-outcome={spotlightDraw?.duplicate ? spotlightMerge?.kind ?? 'duplicate' : 'new'}
+              onClick={event=>{
+                if(spotlightCompare) { spotlightCompare(spotlightId,event.detail===0); return; }
+                const target = firstEarnedGear.current;
+                if(!target)return;
+                target.focus({preventScroll:true});
+                target.scrollIntoView({block:'start',inline:'nearest'});
+              }}>
+              <CollectionItemArt id={spotlightId} compact />
+              <span className="living-result-spotlight-copy">
+                <small>{spotlightLabel}</small>
+                <strong>{archiveModelName(t,spotlightId,true)}</strong>
+                <span>{spotlightCompare ? t('Compare gear','Сравнить снаряжение') : t('View receipt','К награде')}</span>
+              </span>
+              <ArrowRight size={16} aria-hidden="true"/>
+            </button>}
+            {premiumVisualResult && !unifiedRewardSpotlight && earnedPayoff}
             {firstGearId && <button type="button" className={`x2-btn is-quiet${worldFirstReward ? " wf-first-gear" : ""}`} style={{minHeight:44,maxWidth:'100%',whiteSpace:'normal'}}
               data-testid="result-first-reward-jump" onClick={()=>{
                 const target=firstEarnedGear.current;
@@ -1064,6 +1111,7 @@ export function LivingResult({ careerInc,
                 <ArrowRight size={15} aria-hidden="true" />
               </> : <>{t('View earned gear','К полученной вещи')} · {archiveModelName(t,firstGearId,true)}</>}
             </button>}
+            {premiumVisualResult && unifiedRewardSpotlight && earnedPayoff}
             {!premiumVisualResult && showPayoffBeforeReview && earnedPayoff}
             {premiumVisualResult && inspectFinal && <WatchRally record={inspectFinal} locale={ru ? 'ru' : 'en'} />}
             {compactAnalysis && seriesOutcome}
@@ -1174,8 +1222,8 @@ export function LivingResult({ careerInc,
                 ? (rpgGain === undefined ? t('Scoreless set · Cash and XP only, not counted for PP', 'Сухое поражение · только Cash и XP, без зачёта PP') : t('Scoreless set · No progress toward set PP', 'Сухое поражение · без зачёта PP за сеты'))
                 : (rpgGain === undefined ? t('Practice set · Cash and XP only, not counted for PP', 'Тренировочный сет · только Cash и XP, без зачёта PP') : t('Practice set · No progress toward set PP', 'Тренировочный сет · без зачёта PP за сеты'))}
           </p>}
-          {earned && <div className="living-result-draws" ref={firstGearId ? firstEarnedGear : undefined}
-            {...(firstGearId ? {tabIndex:-1,role:'region','data-testid':'result-first-earned-gear','aria-label':t('Earned case and equipment','Заработанный кейс и экипировка')} : {})}>
+          {earned && <div className="living-result-draws" ref={firstGearId || spotlightId ? firstEarnedGear : undefined}
+            {...(firstGearId || spotlightId ? {tabIndex:-1,role:'region','data-testid':'result-first-earned-gear','aria-label':t('Earned case and equipment','Заработанный кейс и экипировка')} : {})}>
             {!prioritizeFirstWinGear && caseSourceNote}
             <ChestRevealStage receipt={earned} archive={state.archive} enabled={careerLifeResult}
               title={t('Earned case', 'Заработанный кейс')} ru={ru} t={t}
@@ -1225,6 +1273,9 @@ export function LivingResult({ careerInc,
                   </button>
                 </div>;
               }} />
+            {unifiedRewardSpotlight && spotlightCandidates && <ReceiptOutfitFitting state={state} receipt={earned}
+              t={t} ru={ru} disabled={busy || Boolean(state.draft) || Boolean(rankedEvent?.active)}
+              confirm={onConfirmOutfitFitting}/>}
             </ChestRevealStage>
             {prioritizeFirstWinGear && caseSourceNote}
           </div>}

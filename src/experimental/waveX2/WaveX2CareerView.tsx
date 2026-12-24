@@ -3549,6 +3549,11 @@ export function WaveX2CareerView({
           t={t} ru={ru} busy={resultBusy} equipping={equipping} equipFailed={failedSeq === state.matchSeq} problemText={clubhouse ? problemText : undefined}
           onEquip={id => { void inlineEquip(id); }}
           onReviewUpgrade={reviewUpgrade}
+          onConfirmOutfitFitting={allowKitFitting && !competitionActive && !resultBusy && !state.draft &&
+            !state.tour?.active && !problemText && !onReopen ? async fitting => {
+              if (competitionActive || resultBusy || quickBusy.current || pendingPlay || state.draft || state.tour?.active) return false;
+              return commitMatchdayKit(fitting);
+            } : undefined}
           onReviewCase={rankedResult ? (!competitionActive && !resultBusy && !disabled && !problemText && !onReopen ? keyboard=>{
               if(!resultCaseOpportunity(state,rewardInfo,{record:liveRecord,resultPP,block:livePpBlock}))return;
               setCaseDetour(undefined);

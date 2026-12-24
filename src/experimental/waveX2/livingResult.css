@@ -721,3 +721,36 @@
 /* Visual pilot: the career meaning of the set stays visible above folded set details. */
 .living-result-career-life { display: grid; gap: 6px; margin: 8px 0 4px; }
 .living-result-career-life > p { margin: 0; }
+
+/* A single actionable earned-item strip belongs with the score, before analysis.
+ * Keep the existing full chest receipt available further down, not another modal. */
+.living-result .living-result-item-spotlight {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) 16px;
+  align-items: center;
+  min-block-size: 64px;
+  min-inline-size: 0;
+  width: 100%;
+  gap: 8px;
+  padding: 5px 8px;
+  border-color: #cda56a;
+  border-radius: 12px;
+  background: linear-gradient(100deg, #453722, #253b42);
+  color: #fff4d6;
+  text-align: start;
+  white-space: normal;
+}
+.living-result-item-spotlight .alpha-item-frame {
+  inline-size: 46px;
+  block-size: 46px;
+}
+.living-result-spotlight-copy {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.living-result-spotlight-copy small { font-size: .68rem; color: #ffdfa4; }
+.living-result-spotlight-copy strong { font-size: .86rem; color: #fff4d6; }
+.living-result-spotlight-copy span { font-size: .71rem; color: #d6e6df; }
