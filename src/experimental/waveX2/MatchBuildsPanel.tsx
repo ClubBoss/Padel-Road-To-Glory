@@ -10,11 +10,13 @@ import {rivalPolicyRallyRead} from './matchupRead';
 import { kitLean } from './kitFocus';
 import type { KitFitting } from './kitFitting';
 import {
-  readMatchRecipes, recipeRacketModel, recipeTechnique, reviewMatchRecipe, saveMatchRecipe, sameRecipe,
+  readMatchRecipes, recipeRacketModel, recipeTechnique, projectMatchRecipe, reviewMatchRecipe, saveMatchRecipe, sameRecipe,
   type MatchRecipe, type RecipeSlot, type SpecializationFluency,
 } from './careerBuild';
 import { racketDepthCopy } from './racketDepthCopy';
-import { gearValue } from './gearCompare';
+import { gearValue, ordinaryKitBonus } from './gearCompare';
+import { eligibleOrdinaryTechniqueNames } from '../talentV03/ordinaryTechniqueCopy';
+import { TECHNIQUE_PROFILE_V1 } from '../athleteMastery9/techniqueRegistryV1';
 import { AXIS, type T } from './waveX2Model';
 
 const PLAN: Record<MatchPlan, [string, string]> = {
@@ -59,9 +61,11 @@ export function MatchBuildsPanel({ state, namespace, plan, side, sideAvailable, 
   const policy = ordinaryComparison && d23RivalPolicyForOrdinaryLive({
     champion:false,rivalName:ordinaryComparison.rival,frontierIndex:deltaFrontier(state).index,
   },true);
+  const mastery = state.archive?.equipmentMastery===1;
   const kitTradeoff=(r:MatchRecipe)=>{
     if (!Object.keys(r.kit).length) return;
-    const before=archiveBonus(worn),after=archiveBonus(r.kit);
+    const bonus=(kit:ArchiveLoadout)=>mastery?ordinaryKitBonus(state.archive,kit):archiveBonus(kit);
+    const before=bonus(worn),after=bonus(r.kit);
     return (['power','agility','control'] as const).flatMap(axis=>{
       const delta=gearValue(after[axis]-before[axis]);
       return Number(delta) ? [`${AXIS[lang][axis]} ${Number(delta)>0 ? '+' : ''}${delta}`] : [];
@@ -88,7 +92,11 @@ export function MatchBuildsPanel({ state, namespace, plan, side, sideAvailable, 
     const offset = isLiveRacketVariantV1(r.racketModel,true,true) ? racketVariantDelta(r.racketModel) : undefined;
     const stats = bonus ? (['power','agility','control'] as const)
       .map(axis => gearValue(bonus[axis] + (offset?.[axis] ?? 0) / 100)).join(' / ') : undefined;
-    return [racket, stats ? t(`Racket P/A/C ${stats}`,`Ракетка С/Л/К ${stats}`) : undefined,
+    const modern=recipeRpg?.techniqueProfileV1===TECHNIQUE_PROFILE_V1;
+    const projected=modern&&projectMatchRecipe(state,recipeRpg,r,sideAvailable,fluency);
+    const equipped=projected?eligibleOrdinaryTechniqueNames(projected.rpg,ru):undefined;
+    return [racket, stats ? mastery?t(`Base racket P/A/C ${stats}`,`База ракетки С/Л/К ${stats}`):t(`Racket P/A/C ${stats}`,`Ракетка С/Л/К ${stats}`) : undefined,
+      modern ? equipped===undefined ? undefined : t('Live techniques: ','Приёмы Live: ')+(equipped.join(' · ')||t('None equipped','Не выбраны')) :
       r.technique === 'none' ? t('Ordinary shots only','Только обычные удары') :
         r.technique === undefined ? t('Keeps current techniques','Приёмы без изменений') : [rush,angle].filter(Boolean).join(' + ')]
       .filter(Boolean).join(' · ');
@@ -132,7 +140,7 @@ export function MatchBuildsPanel({ state, namespace, plan, side, sideAvailable, 
         const recipe = recipes[slot];
         const review = recipe && reviewMatchRecipe(state, recipe, sideAvailable, recipeRpg, fluency);
         const cue=review?.kind==='ready' && policy ? rivalPolicyRallyRead(recipe!.plan,policy,t) : undefined;
-        const trade=ordinaryComparison && recipe && review?.kind==='ready' ? kitTradeoff(recipe) : undefined;
+        const trade=(ordinaryComparison || (mastery && recipeRpg)) && recipe && review?.kind==='ready' ? kitTradeoff(recipe) : undefined;
         const active = review?.kind === 'ready' && sameRecipe(recipe, current);
         const mayReplace = !active || (recipeRpg && (recipe?.technique === undefined ||
           (racketModel !== undefined && recipe?.racketModel === undefined)));
@@ -146,7 +154,9 @@ export function MatchBuildsPanel({ state, namespace, plan, side, sideAvailable, 
           {recipeRpg && recipe && <small>{details(recipe)}</small>}
           {cue && <small data-testid={`wx-match-build-opening-${slot}`}>{cue}</small>}
           {trade && <small data-testid={`wx-match-build-kit-tradeoff-${slot}`}>
-            {t(`Worn kit difference: ${trade}. Existing tuning follows its own model.`,
+            {mastery ? t(`Ordinary Live kit: ${trade} (Merge and outfit included).`,
+              `Комплект для обычного Live: ${trade} (с Merge и бонусом формы).`) :
+              t(`Worn kit difference: ${trade}. Existing tuning follows its own model.`,
               `Разница с надетым комплектом: ${trade}. Настройка относится к своей модели ракетки.`)}
           </small>}
           {review?.kind === 'stale' && <small>{ordinaryComparison && (recipe?.technique !== undefined || recipe?.racketModel !== undefined)

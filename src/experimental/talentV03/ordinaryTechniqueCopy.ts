@@ -1,4 +1,5 @@
-import type { TechniqueIdV1 } from '../athleteMastery9/techniqueRegistryV1';
+import { TECHNIQUE_IDS_V1, techniqueTierV1, validTechniqueLoadoutV1, type TechniqueIdV1 } from '../athleteMastery9/techniqueRegistryV1';
+import { permanentRank, techniqueAccessV1, techniqueEquippedV1, techniqueLearnedV1, type RpgState } from '../../lib/legacies/progression';
 
 type Localized = readonly [en: string, ru: string];
 type ShotCopy = Readonly<{ name: Localized; family: Localized; contact: Localized }>;
@@ -65,4 +66,41 @@ export function sportingChoiceContactHint(id:TechniqueIdV1,ru:boolean):string|un
       'После заднего стекла: прицельтесь и держите вверх для контратаки, вниз для свечи.'],
   };
   return hint[id]?.[ru?1:0];
+}
+
+
+/** Display only techniques the next ordinary setup could actually freeze.
+ * The save's learned/active flags are not themselves a sporting entitlement. */
+export function eligibleOrdinaryTechniqueNames(rpg:RpgState, ru:boolean) {
+  return TECHNIQUE_IDS_V1.flatMap(id=>{
+    const tier=techniqueTierV1(id,axis=>permanentRank(rpg,axis));
+    return tier&&techniqueAccessV1(rpg,id)&&techniqueEquippedV1(rpg,id)&&techniqueLearnedV1(rpg,id)
+      ? [ordinaryTechniqueName(id,ru)+' '+['I','II','III'][tier-1]] : [];
+  });
+}
+
+/** Compact neutral legend for the actual frozen Manual catalogue; no promise
+ * that a ball is eligible and no substitute for the player's chosen target. */
+export function manualTechniqueLegend(version:unknown, loadout:unknown, protectedCourt:boolean, ru:boolean) {
+  if(protectedCourt || !validTechniqueLoadoutV1(loadout) || (version!==4&&version!==5&&version!==6))return;
+  const t=(en:string,local:string)=>ru?local:en;
+  const ids=loadout.active.map(entry=>entry.id);
+  const glass=ids.includes('glass_counter'), flat=version>=5&&ids.includes('flat_drive');
+  const finish=version>=5&&ids.includes('overhead_finish'), angle=version===6&&ids.includes('soft_angle');
+  const names=[glass,flat,finish,angle].filter(Boolean).length;
+  if(!names)return;
+  const short=angle&&names===1?t('↖ ↗ Soft angle · ↓ Lob','↖ ↗ Мягкий угол · ↓ Свеча')
+    : angle?t('↖↗ Angle · ↑ Attack · ↓ Lob','↖↗ Угол · ↑ Атака · ↓ Свеча')
+    : glass&&names===1?t('Off glass: ↑ counter attempt · ↓ lob','От стекла: ↑ контратака · ↓ свеча')
+    : glass?t('↑ Pressure · ↓ Lob','↑ Давление · ↓ Свеча')
+    : flat&&finish?t('↑ Drive / finish · ↓ Lob','↑ Драйв / смэш · ↓ Свеча')
+    : flat?t('↑ Drive · ↓ Lob','↑ Драйв · ↓ Свеча'):t('↑ Finish · ↓ Lob','↑ Смэш · ↓ Свеча');
+  const contexts=[
+    angle?t('At the net aim wide across court and slightly up for a short volley.','У сетки цельтесь широко по диагонали и чуть вверх для короткого удара с лёта.'):undefined,
+    flat?t('On a prepared groundstroke, aim and hold up for a drive.','На подготовленном ударе с отскока прицельтесь и держите вверх для драйва.'):undefined,
+    finish?t('On a prepared overhead, aim and hold up for a finish.','На подготовленном ударе сверху прицельтесь и держите вверх для добивания.'):undefined,
+    glass?t('Off glass, aim and hold up for a counter attempt.','После стекла прицельтесь и держите вверх для контратаки.'):undefined,
+  ].filter(Boolean);
+  return {short,help:contexts.join(' ')+' '+t('Down still requests a lob; the contact decides whether a technique is possible.',
+    'Вниз по-прежнему означает свечу; возможность приёма зависит от контакта.')};
 }

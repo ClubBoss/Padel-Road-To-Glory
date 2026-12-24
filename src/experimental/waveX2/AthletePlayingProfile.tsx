@@ -6,7 +6,9 @@ import { hasLongAthlete, angleAccess, availableSp, athleteLevel, nextAthleteXp, 
 import { archiveBonus } from '../bplus/archive';
 import { DELTA_AXES, type DeltaState } from '../w19/deltaEngine';
 import { AthleteCadenceMeter } from './AthleteCadenceMeter';
-import { gearValue } from './gearCompare';
+import { gearValue, ordinaryKitBonus } from './gearCompare';
+import { eligibleOrdinaryTechniqueNames } from '../talentV03/ordinaryTechniqueCopy';
+import { TECHNIQUE_PROFILE_V1 } from '../athleteMastery9/techniqueRegistryV1';
 import { AXIS, type T } from './waveX2Model';
 
 type Ranks = Partial<DeltaState['athlete']['axes']>;
@@ -48,7 +50,9 @@ export function AthletePlayingProfile({state, ranks, rpg, ru, t, openTraining, o
   const high = partnerAxes && Math.max(...DELTA_AXES.map(axis => partnerAxes[axis]));
   const strengths = partnerAxes && DELTA_AXES.filter(axis => partnerAxes[axis] === high)
     .map(axis => AXIS[ru ? 'ru' : 'en'][axis]).join(' / ');
-  const worn = archiveBonus(state.archive.equipped);
+  const mastery = state.archive.equipmentMastery === 1;
+  const worn = mastery ? ordinaryKitBonus(state.archive,state.archive.equipped) : archiveBonus(state.archive.equipped);
+  const catalogue = rpg?.techniqueProfileV1===TECHNIQUE_PROFILE_V1 ? eligibleOrdinaryTechniqueNames(rpg,ru) : undefined;
   const points = rpg && Math.max(0, availableSp(rpg));
   const technique = !rpg ? undefined : !angleAccess(rpg) ? t('Locked','Закрыт')
     : rpg.learnedAngle && rpg.activeAngle ? t('Equipped','Оснащён')
@@ -68,7 +72,7 @@ export function AthletePlayingProfile({state, ranks, rpg, ru, t, openTraining, o
   const content = <>
     {rpg && <SavedAthleteCadence rpg={rpg} t={t} state={state} />}
     <details className="em2-progression" data-testid="wx-playing-profile">
-      <summary>{t('How I play', 'Моя игра')}{rpg?.learnedAngle && rpg.activeAngle && angleAccess(rpg)
+      <summary>{t('How I play', 'Моя игра')}{catalogue ? (catalogue.length > 0 ? t(` · Live: ${catalogue.length} techniques`, ` · Live: ${catalogue.length} приём(а)`) : '') : rpg?.learnedAngle && rpg.activeAngle && angleAccess(rpg)
         ? t(' · Live: Soft Angle equipped', ' · Live: «Мягкий угол» оснащён') : ''}</summary>
       <p className="x2-small">{state.draft
         ? t('The prepared set keeps its saved setup. These are the inputs for a new Live setup.',
@@ -81,7 +85,7 @@ export function AthletePlayingProfile({state, ranks, rpg, ru, t, openTraining, o
           <th scope="col">{t('On court','На корте')}</th>
           <th scope="col">{t('Base','База')}</th>
           <th scope="col">{t('Developed','Развитие')}</th>
-          <th scope="col">{t('Worn kit','Снаряж.')}</th>
+          <th scope="col">{mastery?t('Live kit','Live-снаряж.'):t('Worn kit','Снаряж.')}</th>
         </tr></thead>
         <tbody>{DELTA_AXES.map(axis => <tr key={axis} data-testid={`wx-playing-profile-${axis}`}>
           <th scope="row">{AXIS[ru ? 'ru' : 'en'][axis]}<br/><small>{t(courtRole[axis][0], courtRole[axis][1])}</small></th>
@@ -90,19 +94,23 @@ export function AthletePlayingProfile({state, ranks, rpg, ru, t, openTraining, o
           <td>+{gearValue(worn[axis])}</td>
         </tr>)}</tbody>
       </table>
+      {mastery&&<p className="x2-small">{t('Live kit includes Merge and matching outfit effects. Quick and protected matches retain their own rules.',
+        'В Live учтены Merge и бонус комплекта. Быстрые и защищённые матчи сохраняют свои правила.')}</p>}
       <p className="x2-small">{t(
         'Training can raise base ranks. The Developed column includes point investment and earned ranks. Worn kit is a separate Live input. Endurance trains separately; this comparison shows no Endurance modifier.',
         'Тренировки могут повышать базовые ранги. В столбце «Развитие» учтены вложенные очки и заработанные ранги. Надетое снаряжение учитывается в Live отдельно. Выносливость тренируется отдельно; здесь её модификатор не показан.',
       )}</p>
       {rpg && <div className="x2-small" data-testid="wx-playing-profile-live-build">
-        <p>{t('Live · Soft Angle','Live · «Мягкий угол»')}: <strong>{technique}</strong>.{' '}
+        <p>{catalogue
+          ? <>{t('Ordinary Live techniques','Приёмы обычного Live')}: <strong>{catalogue.join(' · ') || t('None equipped','Не выбраны')}</strong></>
+          : <>{t('Live · Soft Angle','Live · «Мягкий угол»')}: <strong>{technique}</strong></>}.{' '}
           {t(`Development points available: ${points}`, `Свободных очков развития: ${points}`)}.</p>
-        {angleNext && <p data-testid="wx-playing-profile-angle-next">{angleNext}</p>}
+        {!catalogue && angleNext && <p data-testid="wx-playing-profile-angle-next">{angleNext}</p>}
         {!state.draft && <div className="x2-split">
           {Boolean(points) && openAttributes && <button type="button" className="x2-btn" style={{minHeight:44}} onClick={openAttributes}>
             {t('Review point options','К вариантам вложения')}
           </button>}
-          {angleAccess(rpg) && openTalents && <button type="button" className="x2-btn" style={{minHeight:44}} onClick={openTalents}>
+          {(catalogue !== undefined || angleAccess(rpg)) && openTalents && <button type="button" className="x2-btn" style={{minHeight:44}} onClick={openTalents}>
             {t('Open Talents','К талантам')}
           </button>}
         </div>}

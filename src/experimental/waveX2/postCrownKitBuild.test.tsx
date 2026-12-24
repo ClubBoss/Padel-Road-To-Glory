@@ -72,3 +72,23 @@ it('compares both available openings and the owned kit difference without enabli
     expect(draw()).toContain('cannot be applied here');
   } finally { vi.unstubAllGlobals(); }
 });
+
+it('reports actual ordinary Live kit tradeoffs rather than the unmerged base difference',()=>{
+  const grip = '3:overgrip:common' as const, lower = '2:overgrip:common' as const, shorts = '1:shorts:common' as const;
+  const merged = {...state, archive:{...state.archive!, equipmentMastery:1 as const,racketRolesV1:1 as const,rarityOverlapV1:1 as const,
+    owned:[grip,lower,shorts],equipped:{overgrip:grip,shorts},
+    cases:[{seq:1,kind:'sport' as const,tier:3 as const,draws:[{id:grip,duplicate:true}],ppHalf:0,cashCents:75,
+      masteryChest:{version:1 as const,bonusPpHalf:0,pricePpHalf:72}}]}};
+  const map=new Map<string,string>();
+  const storage={getItem:(k:string)=>map.get(k)??null,setItem:(k:string,v:string)=>{map.set(k,v);},removeItem:(k:string)=>{map.delete(k);}};
+  expect(saveMatchRecipe('two',merged.athlete.createdAtMs,'B',{kit:{overgrip:lower,shorts},plan:'patient_defense'},storage)).toBe(true);
+  vi.stubGlobal('window',{localStorage:storage});
+  try{
+    const html=renderToStaticMarkup(<MatchBuildsPanel state={merged} namespace="two" plan="balanced"
+      sideAvailable disabled={false} onStage={()=>undefined} confirmKit={async()=>false} ru={false} t={en=>en}
+      ordinaryComparison={{rival:'Bruno & Alba',apply:async()=>false}}/>);
+    expect(html).toContain('Power -0.14');
+    expect(html).toContain('Control -0.47');
+    expect(html).toContain('Ordinary Live');
+  }finally{vi.unstubAllGlobals();}
+});

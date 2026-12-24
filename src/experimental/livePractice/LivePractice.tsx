@@ -5,7 +5,7 @@ import { premiumVisualPilotEnabled } from '../premiumVisualPilot/flag';
 import { courtStaminaValues, STAMINA_ACTORS, syncCourtStaminaReadout } from './courtStaminaReadout';
 import { techniqueCourtCueMeta, techniqueCourtFeedbackForEvent } from '../athleteMastery9/techniqueCourtFeedback';
 import '../artDirection/clubhouseArtDirection.css';
-import { ordinaryTechniqueName } from '../talentV03/ordinaryTechniqueCopy';
+import { manualTechniqueLegend, ordinaryTechniqueName } from '../talentV03/ordinaryTechniqueCopy';
 import type { TechniqueIdV1 } from '../athleteMastery9/techniqueRegistryV1';
 import { careerLifeEnabled } from '../livingCareer8/lifeModel';
 import { a633CancelCue, a633ContactRiskVisual, blocksA633SpatialRisk, buildA633ReachVisual } from './a633Presentation';
@@ -1723,20 +1723,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const zoneGuide = experience && disposable?.aimVersion === HELD_FAMILY_V2;
   const guideVisible = playtest && live && (hud.firstPoint || (zoneGuide && hud.phase==='ready')) && authority==='auto' && !pacing.locked;
   const ownServiceGuide = Boolean(zoneGuide && manualServiceCareer && hud.manualServeWindow && guideVisible);
-  const glassGuide = (disposable?.loaded.setup.manualServiceCareerV1 === 4 || disposable?.loaded.setup.manualServiceCareerV1 === 5 || disposable?.loaded.setup.manualServiceCareerV1 === 6) &&
-    disposable.loaded.setup.techniqueLoadoutV1?.active.some(entry=>entry.id==='glass_counter') && !ownServiceGuide;
-  const glassGuideCopy = translated('Off glass: ↑ counter attempt · ↓ lob', 'От стекла: ↑ контратака · ↓ свеча');
-  const manualCatalogue=(disposable?.loaded.setup.manualServiceCareerV1===5 || disposable?.loaded.setup.manualServiceCareerV1===6) ? disposable.loaded.setup.techniqueLoadoutV1?.active : undefined;
-  const flatGuide=manualCatalogue?.some(entry=>entry.id==='flat_drive'), finishGuide=manualCatalogue?.some(entry=>entry.id==='overhead_finish');
-  // Replace the existing direction line, not a second panel. The long
-  // description explains the conditional stroke without promising a proc.
-  const manualAngle=disposable?.loaded.setup.manualServiceCareerV1===6 && !rankedCourt && manualCatalogue?.some(entry=>entry.id==='soft_angle');
-  const catalogueGuide=manualAngle ? translated('↖ ↗ Soft angle · ↓ Lob','↖ ↗ Мягкий угол · ↓ Свеча') : flatGuide&&finishGuide ? translated('↑ Drive / finish · ↓ Lob','↑ Драйв / смэш · ↓ Свеча')
-    : flatGuide ? translated('↑ Drive · ↓ Lob','↑ Драйв · ↓ Свеча')
-    : finishGuide ? translated('↑ Finish · ↓ Lob','↑ Смэш · ↓ Свеча') : '';
-  const catalogueHelp=manualAngle ? translated('At the net aim wide across court and slightly up for a short volley. Down still requests a lob.',
-    'У сетки цельтесь широко по диагонали и чуть вверх для короткого удара с лёта. Вниз по-прежнему означает свечу.') : catalogueGuide ? translated('Aim and hold up for your equipped attack on a suitable ball. Down still requests a lob.',
-    'Прицельтесь и удерживайте вверх: на подходящем мяче возможен ваш атакующий приём. Вниз по-прежнему означает свечу.') : '';
+  const catalogueLegend = !ownServiceGuide && manualTechniqueLegend(disposable?.loaded.setup.manualServiceCareerV1,
+    disposable?.loaded.setup.techniqueLoadoutV1,Boolean(rankedCourt),locale==='ru');
   const serviceGestureHelp = aimOnLeft
     ? translated('Auto serves without a touch. To serve yourself, drag on the left and hold until contact. Aim left or right; up for pace, down for safety.',
       'Авто подаст без касания. Чтобы подать самому, потяните слева и держите до удара. Влево или вправо для направления, вверх для скорости, вниз для надёжности.')
@@ -2028,7 +2016,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           </span>}
           </small>}
           {guideVisible && (
-            zoneGuide ? <div className="playtest-guidance court-zone-guide" role="img" aria-label={(ownServiceGuide ? serviceGestureHelp : guidance + ' ' + swing + (glassGuide ? ' ' + glassGuideCopy : '') + (catalogueHelp ? ' '+catalogueHelp : '')) + (firstCourtPreferenceNote ? ' ' + firstCourtPreferenceNote : '')}
+            zoneGuide ? <div className="playtest-guidance court-zone-guide" role="img" aria-label={(ownServiceGuide ? serviceGestureHelp : guidance + ' ' + swing + (catalogueLegend ? ' '+catalogueLegend.help : '')) + (firstCourtPreferenceNote ? ' ' + firstCourtPreferenceNote : '')}
               data-aim-on-left={aimOnLeft || undefined}
               style={{ gridTemplateColumns: `${(aimOnLeft ? 1-MOVE_FRACTION : MOVE_FRACTION) * 100}% 1fr` }}>
               {ownServiceGuide ? <>
@@ -2037,7 +2025,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               </> : <><span><strong><Move size={14} aria-hidden="true" />{translated('Drag to move', 'Веди для движения')}</strong>
                 {translated('Release for Auto', 'Отпусти для Авто')}</span>
               <span><strong>{holdAimGuide ? holdAim : translated('Drag to aim', 'Веди для прицела')}</strong>
-                {catalogueGuide || (glassGuide ? glassGuideCopy : pressureIntentInCopy ? translated('↑ Pressure · ↓ Lob', '↑ Давление · ↓ Свеча') : translated('↑ Drive · ↓ Lob', '↑ Драйв · ↓ Свеча'))}</span></>}
+                {(catalogueLegend && catalogueLegend.short) || (pressureIntentInCopy ? translated('↑ Pressure · ↓ Lob', '↑ Давление · ↓ Свеча') : translated('↑ Drive · ↓ Lob', '↑ Драйв · ↓ Свеча'))}</span></>}
               {firstCourtPreferenceNote && <small className="court-preference-note" data-testid="court-preference-notice">{firstCourtPreferenceNote}</small>}
             </div> :
             <div className="playtest-guidance">{experience

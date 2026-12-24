@@ -84,3 +84,31 @@ it('shows the actual missing Soft Angle requirements and separates free study fr
   expect(view(freshRpg(),false,{...state,draft:{rivalName:'Mia & Leo'}} as typeof state))
     .not.toContain('wx-playing-profile-angle-next');
 });
+
+it('shows ordinary Live Merge contribution and the complete eligible technique loadout, not legacy Angle alone', () => {
+  const base = createArchiveCareer(1000, 'sport-stable');
+  // Structural fixture: the same two models/levels as the earned B30 kit.
+  const grip = '3:overgrip:common' as const, shorts = '1:shorts:common' as const;
+  const state = {...base, archive: {...base.archive!, racketRolesV1:1 as const, rarityOverlapV1:1 as const,
+    equipmentMastery:1 as const, owned:[grip,shorts], equipped:{overgrip:grip,shorts},
+    cases:[{seq:1,tier:3 as const,kind:'sport' as const,draws:[{id:grip,duplicate:true}],ppHalf:0,cashCents:75,
+      masteryChest:{version:1 as const,bonusPpHalf:0,pricePpHalf:72}}]}};
+  const earned = {...creditSet(freshRpg(), {id:'ordinary-earned-fixture',won:true}), xp:320,
+    techniqueProfileV1:'ordinary-techniques-v1' as const, techniqueOrdinaryMatch:'ordinary-earned-fixture',
+    athleteDevelopmentV1:3 as const, ranks:{power:2,agility:2,control:1,endurance:0},
+    learnedAngle:true,activeAngle:true, learnedTechniqueIdsV1:['flat_drive','overhead_finish','glass_counter'] as const,
+    activeTechniqueIdsV1:['flat_drive','overhead_finish'] as const};
+  const render=(ru:boolean) => renderToStaticMarkup(<AthletePlayingProfile state={state} ranks={earned.ranks}
+    ru={ru} t={(en,local)=>ru?local:en} rpg={earned}/>);
+  for(const ru of [false,true]){
+    const html=render(ru);
+    expect(html).toMatch(/wx-playing-profile-power".*?<td>4<\/td><td>\+2<\/td><td>\+0.46<\/td>/);
+    expect(html).toMatch(/wx-playing-profile-agility".*?<td>[^<]+<\/td><td>\+2<\/td><td>\+0.45<\/td>/);
+    expect(html).toMatch(/wx-playing-profile-control".*?<td>[^<]+<\/td><td>\+1<\/td><td>\+1.56<\/td>/);
+    expect(html).toContain(ru?'Плоский драйв I':'Flat Drive I');
+    expect(html).toContain(ru?'Добивание сверху I':'Overhead Finish I');
+    expect(html).toContain(ru?'Мягкий угол I':'Soft Angle I');
+    expect(html).not.toContain(ru?'Контратака от стекла I':'Glass Counter I');
+    expect(html).toContain(ru?'Быстрые и защищённые матчи':'Quick and protected matches');
+  }
+});
