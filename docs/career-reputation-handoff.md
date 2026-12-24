@@ -34,7 +34,18 @@ clip per visit. This is a scripted policy, not a player.
 - Trade-off: buying every project costs the active habit about one home (5 instead of 6 at set 300). Fans are about 25–35% higher at 1000.
 - The returning habit still holds about $470–535k at set 1000 (baseline about $580k): late Cash is reduced, not solved.
 
+## Live and Regional rotation (`scripts/collection-mastery/live-rotation.mts`)
+Earned Quick careers continued with full signed Live sets through the real authority; reload after every write, one
+interrupted match per set, duplicate settlement refused. Scripted player, not a human.
+- Two careers x 5 Regional editions: the draw advanced one veteran every edition, wrapped after the sixth pair, and did not
+  change after a withdrawal. 34 sets, all settled once.
+- Manual Glass Counter exists only in ordinary Live. Ranked events keep their protected kernel, so it does nothing in a cup.
+- Same 28 ordinary setups: Auto V4 24 wins, the scripted gesture 25 under V3 and 25 under V4 (285 counters under V4).
+  No visible power shift in this sample; it is too small to rule out a modest one.
+- **Gap:** cup titles are not deeds. 17 Live sets with an Open title and three Regional titles added two deeds; Reputation sees
+  just the wins over each pair.
+
 ## Open
-- Only Quick was played end to end in the browser; Live, screen readers and real devices were not checked.
+- In the browser one Regional semifinal was played live to its Result (EN 320, scripted touch input). Screen readers and real devices were not checked.
 - Human gates: is a habit choice interesting, are projects worth a slower home, do rooms read as progress.
 - Two existing authority tests exceed their 5 s limit on this container, on the base commit too; they pass with a longer one.
