@@ -22,6 +22,7 @@ import { d23RivalProfileBrief } from './d23RivalAdapter';
 import { gameOneChangeoverSummary, summarizeLivePoints, type LiveSetReadout } from './liveMatchReadout';
 import { readHighContrastCourt, writeHighContrastCourt } from './courtContrastPref';
 import { MOVE_FRACTION, movementZone, readAimOnLeft, writeAimOnLeft } from './touchLayout';
+import { courtPreferenceNotice } from './courtPreferenceContinuity';
 import { sportingWarmupPoint, sportingWarmupRally, sportingWarmupSummary, MAX_PRACTICE_RALLY_ORDINAL, type SportingWarmupFeed } from './sportingWarmup';
 import { a633CareerRiskVisible, a633HoldingSlowsMovement, heldPreparationAim, isA633CareerFeedback, heldPreparationVisible, preparationTenth, preparedOverheadContact, reachPrepCue, reachPrepFeedbackEnabled, visibleReachPrepCue, type ReachPrepCue } from './reachPrepFeedback';
 import { glassReturnActor, glassReturnName, mergeGlassReturnActor } from './glassReturnReadout';
@@ -621,7 +622,15 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   // the sporting setup, athlete handedness, protected formats or replay identity.
   const touchLayoutEnabled = Boolean(manualServiceCareer && premiumVisualStamina && allowCourtContrast &&
     !disposable?.loaded.setup.clubRevisitV1 && !rankedCourt);
-  const [prefersAimOnLeft,setPrefersAimOnLeft] = useState(() => touchLayoutEnabled && readAimOnLeft());
+  // The explicit Premium local career profile can contain protected setups
+  // without the manual-service marker. Read the same saved preferences for the
+  // explanatory notice there, but leave the existing input/render gates intact.
+  const localCourtPreferences = Boolean(playtest && clubhouseHud && disposable?.unified &&
+    disposable.onFinish && disposable.loaded.source === 'career' && !disposable.kind &&
+    premiumSport4Enabled(params()) && params().getAll('collectionMastery1').length === 1 &&
+    params().get('collectionMastery1') === '2' && params().getAll('manualServiceCareer1').length === 1 &&
+    ['1','2','3','4','5'].includes(params().get('manualServiceCareer1') ?? ''));
+  const [prefersAimOnLeft,setPrefersAimOnLeft] = useState(() => (touchLayoutEnabled || localCourtPreferences) && readAimOnLeft());
   const aimOnLeft = touchLayoutEnabled && prefersAimOnLeft;
   const aimOnLeftRef = useRef(aimOnLeft);
   aimOnLeftRef.current = aimOnLeft;
@@ -1704,6 +1713,10 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       'Авто подаст без касания. Чтобы подать самому, потяните слева и держите до удара. Влево или вправо для направления, вверх для скорости, вниз для надёжности.')
     : translated('Auto serves without a touch. To serve yourself, drag on the right and hold until contact. Aim left or right; up for pace, down for safety.',
     'Авто подаст без касания. Чтобы подать самому, потяните справа и держите до удара. Влево или вправо для направления, вверх для скорости, вниз для надёжности.');
+  const fixedCourtPreferenceNote = courtPreferenceNotice(localCourtPreferences,
+    { aimOnLeft: prefersAimOnLeft, highContrast: highContrastCourt },
+    { aimLayout: touchLayoutEnabled, contrast: allowCourtContrast }, translated);
+  const firstCourtPreferenceNote = hud.firstPoint ? fixedCourtPreferenceNote : undefined;
   const holdAimGuide = zoneGuide && (inc2Enabled() || clubhousePressureCopy);
   const showAimHoldCue = heldAimHoldCue({
     ordinaryClubhouse: Boolean(renderedVenue),
@@ -1986,7 +1999,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           </span>}
           </small>}
           {guideVisible && (
-            zoneGuide ? <div className="playtest-guidance court-zone-guide" role="img" aria-label={ownServiceGuide ? serviceGestureHelp : guidance + ' ' + swing + (glassGuide ? ' ' + glassGuideCopy : '') + (catalogueHelp ? ' '+catalogueHelp : '')}
+            zoneGuide ? <div className="playtest-guidance court-zone-guide" role="img" aria-label={(ownServiceGuide ? serviceGestureHelp : guidance + ' ' + swing + (glassGuide ? ' ' + glassGuideCopy : '') + (catalogueHelp ? ' '+catalogueHelp : '')) + (firstCourtPreferenceNote ? ' ' + firstCourtPreferenceNote : '')}
               data-aim-on-left={aimOnLeft || undefined}
               style={{ gridTemplateColumns: `${(aimOnLeft ? 1-MOVE_FRACTION : MOVE_FRACTION) * 100}% 1fr` }}>
               {ownServiceGuide ? <>
@@ -1996,14 +2009,23 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
                 {translated('Release for Auto', 'Отпусти для Авто')}</span>
               <span><strong>{holdAimGuide ? holdAim : translated('Drag to aim', 'Веди для прицела')}</strong>
                 {catalogueGuide || (glassGuide ? glassGuideCopy : pressureIntentInCopy ? translated('↑ Pressure · ↓ Lob', '↑ Давление · ↓ Свеча') : translated('↑ Drive · ↓ Lob', '↑ Драйв · ↓ Свеча'))}</span></>}
+              {firstCourtPreferenceNote && <small className="court-preference-note" data-testid="court-preference-notice">{firstCourtPreferenceNote}</small>}
             </div> :
             <div className="playtest-guidance">{experience
-              ? translated('Left: move · Right: aim · Release for Auto', 'Слева движение · Справа прицел · Отпустите для Авто')
-              : <>{guidance}<br />{swing}</>}</div>
+              ? aimOnLeft ? translated('Right: move · Left: aim · Release for Auto', 'Справа движение · Слева прицел · Отпустите для Авто')
+                : translated('Left: move · Right: aim · Release for Auto', 'Слева движение · Справа прицел · Отпустите для Авто')
+              : <>{guidance}<br />{swing}</>}
+              {firstCourtPreferenceNote && <small className="court-preference-note" data-testid="court-preference-notice">{firstCourtPreferenceNote}</small>}
+            </div>
           )}
         </div>
         {!playtest && exhibitionSetup && !reachPrepWarmup && <span className="live-practice-exhibition">{disposable?.unified ? translated('Career set', 'Сет карьеры') : sportingPractice ? translated('Practice point · no reward','Тренировочное очко · без наград') : disposable ? translated('Disposable career set', 'Тестовый сет карьеры') : exhibitionNote}</span>}
-        {hud.phase === 'loading' && <span className="live-practice-float" role="status">{t.loading}</span>}
+        {hud.phase === 'loading' && <span className="live-practice-float" role="status">{t.loading}
+          {fixedCourtPreferenceNote && <small className="court-preference-note" data-testid="court-preference-loading">{fixedCourtPreferenceNote}</small>}
+        </span>}
+        {hud.phase === 'ready' && !guideVisible && firstCourtPreferenceNote && <div className="playtest-guidance">
+          <small className="court-preference-note" data-testid="court-preference-notice">{firstCourtPreferenceNote}</small>
+        </div>}
         {!playtest && hud.set && !hud.set.winner && (hud.phase === 'ready' || hud.phase === 'live') && <span className="live-practice-serve" role="status">{t.serves(playerLabel(hud.set.server), hud.set.attempt)}{loaded.current ? ` · ${loaded.current.setup.rivalName}` : ''}</span>}
         {!playtest && !rehearsal && hud.phase === 'ready' && <span className="live-practice-float live-practice-hint">{manualServiceTest && hud.set?.server === 'alex' ? translated('Your serve: hold aim until contact, or leave Auto', 'Ваша подача: держите прицел до удара или оставьте Auto') : t.youMove}</span>}
         {rehearsal && !academy && hud.phase === 'ready' && <span className="live-practice-rehearsal-hint" data-testid={a633OverheadHelp ? "a633-overhead-prompt" : undefined}>{rehearsalHelp}</span>}
@@ -2297,6 +2319,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
                 </p>}
             </header>}
             {careerStaminaReadout}
+            {fixedCourtPreferenceNote && <p className="live-practice-help" data-testid="court-preference-paused">{fixedCourtPreferenceNote}</p>}
             <button type="button" className="live-finish-resume" ref={pauseResume} onClick={() => controls.current?.togglePause(true)}>
               <Play size={16} aria-hidden="true"/>{t.resume}
             </button>
@@ -2361,6 +2384,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               {feedback ? translated('On', 'Вкл') : translated('Off', 'Выкл')}
             </button>}
         </fieldset>}
+        {fixedCourtPreferenceNote && <p className="live-practice-help" data-testid="court-preference-settings">{fixedCourtPreferenceNote}</p>}
         {touchLayoutEnabled && <fieldset className="live-practice-sound">
           <legend>{translated('Touch controls','Сенсорное управление')}</legend>
           <button type="button" role="switch" data-testid="court-aim-left-switch"
