@@ -75,4 +75,4 @@ dialog.cw-scene[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) a
 .cw-story button:focus-visible, .cw-shelf-story button:focus-visible, .cw-scene button:focus-visible, .cw-opened:focus-visible, .cw-result-steps:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .cw-scene-stage, .cw-story-head i { animation: none !important; } }
 /* While Training is the only page a new career has met, there is nothing to switch between. */
-.x2[data-career-world] [role='tablist']:has(> :only-child) { display: none; }
+.x2[data-career-world] .x2-seg[role='tablist']:has(> :only-child) { display: none !important; }
