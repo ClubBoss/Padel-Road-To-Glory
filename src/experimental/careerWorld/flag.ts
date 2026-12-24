@@ -10,6 +10,7 @@ export function careerWorldFlag(search: string | URLSearchParams): 'off' | 'on' 
   if(q.has('unifiedCareerWorldV1') && (!combined || !single || !q.has(CAREER_WORLD_FLAG) ||
      q.getAll('club4ChangeoverV1').length!==1 || q.get('club4ChangeoverV1')!=='1'))return 'invalid';
   if (!q.has(CAREER_WORLD_FLAG)) return 'off';
-  if (combined && !single) return 'invalid';
+  // The queue-capable donor remains an immutable Git control, never a launch path here.
+  if (!combined || !single) return 'invalid';
   return q.getAll(CAREER_WORLD_FLAG).length === 1 && q.get(CAREER_WORLD_FLAG) === '1' && careerReputationFlag(q) === 'on' ? 'on' : 'invalid';
 }

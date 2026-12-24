@@ -1,5 +1,7 @@
 # Career World TEST: handoff
 
+**Integrated Premium TEST (24 Dec).** Launch the sealed build with `--unified-premium-career-world-v1` (loopback 6306). This starts one **fresh** isolated Unified + Club 4 + Career World athlete with a single intentional home drill and no queue. Older unified careers are unchanged, not imported. The queue-based measurements and legacy command below describe immutable donor `da1dabf8`, **not** a launchable profile or progression feature in this candidate.
+
 Isolated TEST on top of Career Reputation. Launcher flag `--career-world-v1` (needs `--career-reputation-v1`), URL `careerWorld1=1`,
 database suffix `_career_world_test_v1`. The profiles refuse each other's saves. Default profile, Atlas and `main` are untouched.
 

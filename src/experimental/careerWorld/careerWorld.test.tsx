@@ -34,10 +34,16 @@ const fact = (patch: Partial<SetFact> = {}): SetFact => ({ seq: 9, live: true, r
 const input = (patch: Partial<LessonInput> = {}): LessonInput => ({ fact: fact(), before: undefined, drilled: [], form: { strokes: 50, stretched: 1, errors: 1, winners: 5, speedSum: 9000 }, marks: [], ...patch });
 
 describe('Career World isolation', () => {
-  it('opens only on the exact Career Reputation TEST', () => {
+  it('opens only on the exact isolated Unified Career World TEST; the queue-capable donor cannot start here', () => {
     const base = 'manualServiceCareer1=4&collectionMastery1=2&visualPilot1=1';
     expect(careerWorldFlag(base)).toBe('off');
-    expect(careerWorldFlag(`${base}&careerReputation1=1&careerWorld1=1`)).toBe('on');
+    expect(careerWorldFlag(`${base}&careerReputation1=1&careerWorld1=1`)).toBe('invalid');
+    const combined = new URLSearchParams('manualServiceCareer1=6&collectionMastery1=2&visualPilot1=1&unifiedPremiumTestV1=1&careerReputation1=1&authoredKitMotion1=1&racketRolesV1=1&rarityOverlapV1=1&regionalRotation1=1&worldDraw1=1&careerWorld1=1&unifiedCareerWorldV1=1&club4ChangeoverV1=1');
+    expect(careerWorldFlag(combined)).toBe('on');
+    for(const key of ['unifiedCareerWorldV1','careerWorld1','unifiedPremiumTestV1','club4ChangeoverV1','manualServiceCareer1','racketRolesV1','careerReputation1']) {
+      const missing=new URLSearchParams(combined); missing.delete(key); expect(careerWorldFlag(missing)).toBe('invalid');
+      const dup=new URLSearchParams(combined); dup.append(key,dup.get(key)!); expect(careerWorldFlag(dup)).toBe('invalid');
+    }
     for (const q of [`${base}&careerWorld1=1`, `${base}&careerReputation1=1&careerWorld1=2`, `${base}&careerReputation1=1&careerWorld1=1&careerWorld1=1`]) expect(careerWorldFlag(q)).toBe('invalid');
     expect(() => localCareerUrl({ careerWorld: true })).toThrow();
   });
