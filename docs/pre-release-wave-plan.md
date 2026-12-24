@@ -19,3 +19,11 @@ Below 7 today: A2 A4 B1 B4 B5 C2 C4 C5 D2 E2 (6) and F4 (5). C1 F1 F5 are at 8, 
 - G-HUMAN / G-DEVICE rungs: a newcomer without help, a real iPhone/Android, a real screen reader, "is it fun".
 - Rights to art and sound, privacy, support, private access (R57, R59, F5 commercial, COM-01, ONLINE-01).
 - New prices, rewards, odds, match law or save migrations: owner decision, none is made here.
+
+## Result (24 Dec 2026)
+| Package | Done | Not done |
+|---|---|---|
+| 1 | `courtEffect.ts` / `CourtEffect.tsx`: drive speed, running, accuracy and endurance from the match kernel, before and after, on Training and Gear; both sides on Matchday with one drill for the largest shortfall; a court plan for every technique. A test proves the shown athlete equals the one an ordinary Live set freezes, at sets 8, 30 and 70 | The two planned techniques stay planned: their match law is an owner decision |
+| 2 | `moments.ts`: record runs, leads taken, gaps closed, Peak tiers and every hundredth set, dated in the career story and named on Result. In the scripted 500-set career the longest silence fell from 56 to under 40 sets | No reward, price or deed was added |
+| 3 | Focus never behind the bars, whole words with correct hyphens, tabs and duel at 200% text, 320 px headings, named chronicle entries, two-decimal values, landscape court and pause (`liveCourt.css`) | Real phone, real screen reader |
+| 4 | A part that fails to download no longer empties the page (`waveX2/piece.tsx`) and small parts are fetched while idle; a full device is named (`deviceFull`); two tabs, reload during a set, offline and full storage were walked in Chromium | The reward matrix relies on the existing settlement tests. A Live court cannot start offline unless its code was already loaded |

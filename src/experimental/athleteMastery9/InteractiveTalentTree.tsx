@@ -28,7 +28,7 @@ import {
   type TalentVisualStatus,
 } from '../rewardExperience/TalentTreePrimitives';
 import { TechniqueCourt } from '../careerWorld/CourtEffect';
-import { careerWorldFlag } from '../careerWorld/flag';
+import { careerWorldPage } from '../careerWorld/flag';
 import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
 import { ordinaryTechniqueDescription, ordinaryTechniqueName } from '../talentV03/ordinaryTechniqueCopy';
 
@@ -97,7 +97,7 @@ export function InteractiveTalentTree({
   sportingChoice?:boolean;
 }) {
   const visualPilot = usePremiumVisualPilot();
-  const courtScenes = typeof window !== 'undefined' && careerWorldFlag(window.location.search) === 'on';
+  const courtScenes = careerWorldPage();
   const heading = useId();
   const [chosenId, setSelectedId] = useState<TechniqueIdV1>();
   const [branchFilter, setBranchFilter] = useState<'all' | Axis | 'hybrid'>('all');

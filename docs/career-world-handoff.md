@@ -109,6 +109,13 @@ Owner request: tasks that lead a new player in, sections that open one by one, a
 - New optional saved field `inc.world.guide` (`story`, `seen`, `all`) and operation `world-guide`; validated, view only. Older saves open unchanged.
 - Overlap: `StoryOpening.tsx` now exports its picture as `OpeningBoard`; small world-only branches in `WaveX2CareerView`, `WaveX2Home`, `WaveX2Athlete`, `WaveX2Career`, `HomeLifeSection`, `LivingResult`.
 
+### Pre-release wave (24 Dec)
+Plan, results and what is left: `docs/pre-release-wave-plan.md`. For integration:
+- `livePractice/simulation.ts` only exports existing maths (`axis`, `speedOf`, `controlSpread`); match results do not change.
+- New optional validated fields: `inc.world.moments`, `streak`, `peaks`. An older career starts counting from its next set; no past is invented.
+- **Shared with other profiles:** `piece.tsx` replaces `lazy` in `WaveX2CareerView`, `UnifiedCareer`, `OwnWarmupDialog` and `WatchRally`; `UnifiedCareer` names a full device and checks the server before reloading a court that did not load. `candidateCareer.writeSnapshot` may return `full: true` beside `unavailable`.
+- `LivePractice` carries `data-career-world`; the landscape layout applies only there.
+
 ### Needs an Owner decision (nothing implemented)
 1. **Long gaps late in the career.** In a scripted 500-set career, new reputation deeds had gaps of 56, 33 and 22 sets, and the next home cost about 1.7 times the Cash held at set 300. Options: more deeds, or cheaper late steps.
 
@@ -119,6 +126,8 @@ Owner request: tasks that lead a new player in, sections that open one by one, a
 - Personal ranking and interface pass: full suite in two shards, 2,865 passed, 1 timed out at its own 15 s limit while browser checks shared the machine (`flatDriveAuthority.test.ts`; passes alone in 11 s). Two Result tests were added afterwards and pass. The Result points are proven by render tests, not by a ranked Live event played in the browser.
 
 - First steps, chapters and scenes: full suite in two shards, 2,880 passed, 0 failed, 58 skipped, 1 todo; afterwards one guard line changed, and the Career World, story and waveX2 tests (728) were run again. Browser: a new career played one Live set to its Result (a loss) and followed the next step; every open step of careers with 1, 4, 12, 30 and 70 sets leads to the right screen; RU 390, EN 320/375, no page errors. Not yet observed with real newcomers.
+
+- Pre-release wave: full suite in four shards with a 30 s test limit (this machine exceeds the 5 s default on two authority tests, the same on the previous commit), 2,899 passed, 0 failed, 58 skipped, 1 todo. A first Live set was played by Auto to its Result in Chromium.
 
 ### Open gaps
 - Homes 5-8 are still flatter than homes 1-4: `docs/career-homes-asset-brief.md`.

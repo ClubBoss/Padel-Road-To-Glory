@@ -76,7 +76,7 @@
 .x2.x2[data-career-world] button[data-testid^='cw-event-'] { padding-inline: 0; } .x2.x2.x2[data-career-world] button[data-testid^='cw-event-'] small { font-size: 12px; letter-spacing: -.01em; overflow-wrap: normal; }
 
 /* Words stay whole: a column may grow to its longest word, and a word that still does not fit takes a hyphen. */
-.x2.x2[data-career-world] :is(p, strong, small, span, b, em, dt, dd, li, button, summary, h2, h3, h4) { overflow-wrap: break-word; word-break: normal; hyphens: auto; hyphenate-limit-chars: 10 4 4; }
+.x2.x2[data-career-world] :is(p, strong, small, span, b, em, dt, dd, li, button, summary, h2, h3, h4) { overflow-wrap: break-word; word-break: normal; hyphens: auto; hyphenate-limit-chars: 8 3 3; }
 /* Keyboard focus on a fold is never left behind the tab bar or the header. */
 .x2[data-career-world] :is(button, a, summary, input, select, [tabindex='0']) { scroll-margin-block: 84px 100px; }
 .x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] :is(button, summary) { scroll-margin-block-end: 190px; }
@@ -94,3 +94,4 @@
   .x2.x2.x2[data-career-world] .ranked-home-heading > button { flex: 1 1 100%; }
 }
 .x2.x2.x2[data-career-world] .pv-home-disclosure .x2-btn { max-width: 100%; height: auto; padding-inline: 10px; white-space: normal; }
+.x2.x2[data-career-world] .am9-map-name { -webkit-line-clamp: 4; hyphens: auto; max-height: none; }

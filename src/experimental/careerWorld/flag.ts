@@ -14,3 +14,5 @@ export function careerWorldFlag(search: string | URLSearchParams): 'off' | 'on' 
   if (!combined || !single) return 'invalid';
   return q.getAll(CAREER_WORLD_FLAG).length === 1 && q.get(CAREER_WORLD_FLAG) === '1' && careerReputationFlag(q) === 'on' ? 'on' : 'invalid';
 }
+/** Whether this page runs Career World. False where there is no page address, as in a render without a browser. */
+export const careerWorldPage = (): boolean => typeof window !== 'undefined' && careerWorldFlag(window.location?.search ?? '') === 'on';
