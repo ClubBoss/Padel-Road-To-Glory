@@ -48,7 +48,7 @@ it('cannot silently adopt the independent World Draw control or a relabelled sav
  const row=(await make(new MemoryAuthority(),true).open(1796800400000)).save;
  const {rarityOverlapV1:_,...controlArchive}=row.delta.archive!;
  const {rarityOverlapV1:_marker,...controlEnvelope}=row;
- for(const bad of [{...row,version:1 as const},{...row,worldDrawV1:1}, {...row,delta:{...row.delta,archive:controlArchive}},controlEnvelope]){
+ for(const bad of [{...row,version:1 as const},{...row,worldDrawV1:1 as const}, {...row,delta:{...row.delta,archive:controlArchive}},controlEnvelope]){
    const db=new MemoryAuthority();
    await db.adopt(CANDIDATE_SLOT,encodeCandidate(bad));
    for(const profile of [false,true])await expect(make(db,profile).open()).rejects.toThrow();
