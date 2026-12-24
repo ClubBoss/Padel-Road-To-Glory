@@ -342,6 +342,14 @@ export function courtFirstStage(width: number, height: number, base: StageRect):
   const h = base.height * COURT_FIRST_SCALE;
   return { x: (width - w) / 2, y: (height - h) / 2, width: w, height: h };
 }
+/** Court Hall TEST (`courtHall1=1`): a portrait screen has spare height, so the camera looks slightly steeper and the court grows into it. */
+export const COURT_HALL_STRETCH = 1.2;
+export function courtHallStage(height: number, stage: StageRect): StageRect {
+  if (stage.x > 0) return stage;
+  const top = 78, bottom = 74, h = Math.max(stage.height, Math.min(stage.height * COURT_HALL_STRETCH, height - top - bottom));
+  return { ...stage, y: Math.max(Math.min(stage.y, top), (top + height - bottom - h) / 2), height: h };
+}
+const courtHall = () => new URLSearchParams(location.search).get('courtHall1') === '1';
 function vibrate(pattern: number | number[]): void {
   if (typeof navigator.vibrate !== 'function' || (pattern !== 0 && document.hidden)) return;
   try { navigator.vibrate(pattern); } catch { /* Optional platform feedback. */ }
@@ -762,6 +770,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       setHud(display);
     }
 
+    const hall = courtHall();
     function resize() {
       ({ width, height } = court.getBoundingClientRect());
       dpr = Math.min(2, devicePixelRatio || 1);
@@ -1533,8 +1542,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         ...(readyServeBox ? { readyServeBox } : {}),
         ...(renderedVenue ? { venue: renderedVenue, ordinaryCourtFx: true } : {}),
         ...(presentationCourt ? { ordinaryContactReadability: true } : {}),
-      }, pack, width, height, courtFirstStage(width, height, computeCourtStageRect(width, height, 'Cplus')), {
-        locale, reducedMotion, showContactOverlay: false, elapsedSec: shown.tick * STEP, ballNameplateGap, ballNameplateCutout: ballOnsetContrast, highContrastCourt: highContrastRef.current,
+      }, pack, width, height, hall ? courtHallStage(height, courtFirstStage(width, height, computeCourtStageRect(width, height, 'Cplus'))) : courtFirstStage(width, height, computeCourtStageRect(width, height, 'Cplus')), {
+        ...(hall ? { paintedHall: true } : {}), locale, reducedMotion, showContactOverlay: false, elapsedSec: shown.tick * STEP, ballNameplateGap, ballNameplateCutout: ballOnsetContrast, highContrastCourt: highContrastRef.current,
       });
       if (audit && auditTick !== point.tick) {
         const trace = (p: PracticePoint) => JSON.stringify({ ...p.replayData(), result: p.result, athletes: p.athletes, ball: p.ball });
