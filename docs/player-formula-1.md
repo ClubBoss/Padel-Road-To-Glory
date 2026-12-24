@@ -41,6 +41,9 @@ Arena 1589–1598. Their cards did not change. `RIVAL_EASE` still makes the firs
 - Best plan: Hammer <- Defend 54%, All-round <- Standard 51%, Wall <- Net 53%; the wrong plan 48%. It helps, it does not decide.
 - Arena cups need no slower court under this mark: 8–17 s a point, 0 stuck of 180. Glass is easy (28 of 30 in Elite), Overhead with Standard hard (2 of 10).
 
+- Two equal-cost rackets (1.5 points moved between Power and Control), 60 sets each: Power is ahead against Lina & Hugo
+  (53.6 against 50.7% of points), Control slightly ahead against the other three pairs (by 1.3–2.3%). The gaps are close to the noise.
+
 These are automatic matches. How hard it feels by hand needs real players.
 
 ## To add something
