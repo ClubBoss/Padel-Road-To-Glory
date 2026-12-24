@@ -5,7 +5,10 @@ import { loadPadelSpritePack, type PadelSpritePack } from '../integratedMatch/sp
 import type { LiveMatchRecord } from '../liveSettlement/record';
 import { MAX_CLIP_TICKS, paintRally, recordedKit } from './paintRally';
 import type { RallyClip } from './recordedHighlights';
-import { attachRegionalCourtBanks, rankedRegionalCourtPair } from '../livePractice/regionalCourtPilot';
+import { attachRegionalCourtBanks, rankedRegionalCourtPair, regionalCourtPair } from '../livePractice/regionalCourtPilot';
+import { loadHallArt } from '../livePractice/hallArt';
+import { venueCourtLabel } from '../integratedMatch/venueAtmosphere';
+import { recordedCourtVenue, replayHallEnabled } from './replayPresentation';
 
 export default function WatchRallyPlayer({record,locale}:{record:LiveMatchRecord;locale:'en'|'ru'}) {
   const ru=locale==='ru', [reduced]=useState(()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -14,22 +17,34 @@ export default function WatchRallyPlayer({record,locale}:{record:LiveMatchRecord
   const [second,setSecond]=useState(0);
   const elapsed=useRef(0), canvas=useRef<HTMLCanvasElement>(null), renderer=useRef<PadelMatchRenderer|null>(null);
   const clip=clips?.[selected];
+  const [hallTest]=useState(()=>replayHallEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)));
+  const venue=useMemo(()=>recordedCourtVenue(hallTest,record.setup),[hallTest,record]);
+  const [hallArt,setHallArt]=useState<HTMLImageElement>();
   useEffect(()=>{
     let alive=true;
     let worker:Worker|undefined;
     let readyClips:RallyClip[]|undefined, basePack:PadelSpritePack|undefined;
     let pendingRegional:PadelSpritePack['regional'];
+    let pendingHall:HTMLImageElement|undefined, published=false;
     // Use the recorded setup, never the current roster or the player's new gear.
     // Choose the bank once at clip admission; a slow or failed optional atlas
     // neither delays the worker/base pack nor swaps an actor mid-rally.
-    const pair=rankedRegionalCourtPair(location.pathname,location.hostname,new URLSearchParams(location.search),record.setup,true);
+    const q=new URLSearchParams(location.search);
+    const pair=rankedRegionalCourtPair(location.pathname,location.hostname,q,record.setup,true) ??
+      (venue ? regionalCourtPair(location.pathname,location.hostname,q,venue,record.setup,true) : undefined);
     const publish=()=>{
-      if(!alive || !readyClips || !basePack)return;
+      if(!alive || published || !readyClips || !basePack)return;
+      published=true;
+      setHallArt(pendingHall);
       setPack(attachRegionalCourtBanks(basePack,pendingRegional,pair,'ready',0,false));
       setClips(readyClips);
     };
     if(pair)void import('../integratedMatch/regionalSprites').then(m=>m.loadRegionalSpriteBanks())
       .then(banks=>{if(alive)pendingRegional=banks;}).catch(()=>{ /* optional art; fallback stays honest */ });
+    // Venue art, like the optional regional atlas, is opportunistic. Start it
+    // beside verification; never hold or replace an in-flight replay for art.
+    if(venue && venue.frontierIndex>0)void loadHallArt(venue.frontierIndex)
+      .then(art=>{if(alive && !published)pendingHall=art;}).catch(()=>{ /* optional art */ });
     try {
       worker=new Worker(new URL('./rallyVerifier.worker.ts',import.meta.url),{type:'module'});
       worker.onmessage=(e:MessageEvent<RallyClip[]>)=>{if(alive){if(!e.data.length)setFailed(true);else {readyClips=e.data;publish();}}worker?.terminate();};
@@ -38,7 +53,7 @@ export default function WatchRallyPlayer({record,locale}:{record:LiveMatchRecord
       void loadPadelSpritePack(recordedKit(record)).then(v=>{if(alive){basePack=v;publish();}}).catch(()=>{if(alive)setFailed(true)});
     }catch{setFailed(true)}
     return ()=>{alive=false;worker?.terminate()};
-  },[record]);
+  },[record,venue]);
   const frames=useMemo(()=>{if(!clip||!pack)return;try{return paintRally(record,clip,pack,locale,reduced)}catch{return []}},[record,clip,pack,locale,reduced]);
   const duration=frames?.length ? (frames[frames.length-1]!.tick-frames[0]!.tick)/60 : 0;
   useEffect(()=>{
@@ -54,8 +69,9 @@ export default function WatchRallyPlayer({record,locale}:{record:LiveMatchRecord
       // Sampling every two ticks with an additional exact terminal tick.
       const ix=tick>=frames[frames.length-1]!.tick?frames.length-1:Math.min(frames.length-1,Math.floor((tick-frames[0]!.tick)/2));
       const row=frames[ix]!;
-      (renderer.current??=new PadelMatchRenderer()).render(ctx,row.frame,pack,w,h,computeCourtStageRect(w,h,'Cplus'),
-        {reducedMotion:reduced,showContactOverlay:false,locale,elapsedSec:row.tick/60,ballNameplateGap:true,ballNameplateCutout:true});
+      (renderer.current??=new PadelMatchRenderer()).render(ctx,venue ? {...row.frame,venue,ordinaryCourtFx:true} : row.frame,pack,w,h,computeCourtStageRect(w,h,'Cplus'),
+        {reducedMotion:reduced,showContactOverlay:false,locale,elapsedSec:row.tick/60,ballNameplateGap:true,ballNameplateCutout:true,
+          ...(venue ? {paintedHall:true,hallArt} : {})});
       cv.dataset.tick=String(row.tick);
     };
     let id=0,prev:number|undefined;
@@ -72,7 +88,7 @@ export default function WatchRallyPlayer({record,locale}:{record:LiveMatchRecord
     const hide=()=>{if(document.hidden)setPlaying(false)};
     document.addEventListener('visibilitychange',hide);
     return ()=>{cancelAnimationFrame(id);ro.disconnect();document.removeEventListener('visibilitychange',hide)};
-  },[frames,pack,duration,speed,reduced,locale,playing]);
+  },[frames,pack,duration,speed,reduced,locale,playing,venue,hallArt]);
   if(failed || (frames&&!frames.length))return <p role="status">{ru?'Запись не удалось воспроизвести.':'This recording could not be played.'}</p>;
   if(!clip||!frames||!clips)return <p role="status">{ru?'Готовим запись розыгрыша…':'Preparing the recorded rally…'}</p>;
   const select=(i:number)=>{elapsed.current=0;setSecond(0);setSelected(i);setPlaying(!reduced)};
@@ -81,9 +97,13 @@ export default function WatchRallyPlayer({record,locale}:{record:LiveMatchRecord
     <div style={{display:'flex',flexWrap:'wrap',gap:6}}>{clips.map((item,i)=>
       <button type="button" key={item.kind} aria-pressed={i===selected} disabled={i===selected} className="x2-btn is-quiet" style={{minHeight:44}}
         onClick={()=>select(i)}>{item.kind==='decider'?(ru?'Решающее очко':'Set point'):(ru?'Длинный розыгрыш':'Longest exchange')}</button>)}</div>
-    <canvas ref={canvas} data-testid="recorded-rally-court" aria-label={ru?'Записанный розыгрыш на корте':'Recorded rally on court'}
+    <canvas ref={canvas} data-testid="recorded-rally-court"
+      data-recorded-venue={venue?.frontierIndex}
+      data-hall-art={venue ? venue.frontierIndex===0?'original':hallArt?'loaded':'fallback' : undefined}
+      aria-label={ru?'Записанный розыгрыш на корте':'Recorded rally on court'}
       style={{display:'block',width:'100%',height:'min(52dvh, 24rem)',marginTop:6,borderRadius:8,background:'#13292c'}}/>
-    <p className="x2-small" style={{margin:'5px 0'}}>{record.setup.athletes[0].name} &amp; {record.setup.athletes[1].name} · {record.setup.rivalName}<br/>
+    <p className="x2-small" style={{margin:'5px 0'}}>{venue && <>{venueCourtLabel(venue,locale)}{venue.frontierIndex>0 && !hallArt &&
+      (ru?' · Изображение корта недоступно':' · Venue artwork unavailable')}<br/></>}{record.setup.athletes[0].name} &amp; {record.setup.athletes[1].name} · {record.setup.rivalName}<br/>
       {ru?'Очко':'Point'} {clip.index+1} · {ru?'Ударов':'Shots'}: {clip.hits}
       {clip.end>MAX_CLIP_TICKS && (ru?' · Последние 12 с':' · Final 12s')}
       {done && (clip.winner==='near'?(ru?' · Очко вашей пары':' · Your pair won the point'):(ru?' · Очко соперников':' · Opponents won the point'))}</p>
