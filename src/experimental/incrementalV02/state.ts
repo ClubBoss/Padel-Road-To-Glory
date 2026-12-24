@@ -17,6 +17,7 @@
  *   unreadable infrastructure is refunded through the ledger, and the raw block is quarantined.
  * - A block written by a newer version is held untouched.
  */
+import type { RankedCupV1 } from '../longTerm/rankedCup';
 import {
   creditCash,
   debitCash,
@@ -32,7 +33,7 @@ import {
 } from '../../core/economy/ledger';
 import { elementSessionAxis,type RpgState } from '../../lib/legacies/progression';
 import {
-  careerEffects, choosePerk, freshCareerBlock, nextProject, settleCareer, showcaseCrowd, validCareer, withPercent, type CareerBlock,
+  careerEffects, choosePerk, cupTitles, freshCareerBlock, nextProject, settleCareer, showcaseCrowd, validCareer, withPercent, type CareerBlock,
 } from '../careerReputation/model';
 import { digestOf } from '../liveSettlement/digest';
 import type { CandidateProgression } from '../liveSettlement/candidateCareer';
@@ -171,6 +172,7 @@ export interface IncQuarantine { clockMs: number; block: unknown; blockDigest?: 
 /** Minimal save shape this module needs; CandidateSave satisfies it structurally. */
 export interface IncHost {
   delta: DeltaState; rpg?: RpgState; earth?: { remaining: number; id: string }; inc?: IncState; incQuarantine?: IncQuarantine[];
+  /** Read only, for Career Reputation deeds. */ rankedCupV1?: RankedCupV1;
 }
 export const medalCount = (d: DeltaState) => d.arenaMedals?.length ?? 0;
 /** Unique sporting milestones that carry permanent fame. */
@@ -543,7 +545,7 @@ export function reconcile<H extends IncHost>(
     bankCents, remainder: add >= room ? 0 : aud.remainder, content, contentDone, last,
     ...(repeat > 0 || inc.reputation ? { reputation: { repeatTitles: (inc.reputation?.repeatTitles ?? 0) + repeat } } : {}),
     seen: { matchSeq: delta.matchSeq, wins: delta.wins, titles: delta.titles, cleared: delta.cleared, clockMs: delta.clockMs, medals, blocked: blockedNow, ...(economyPilot ? { sponsorBonusCentsH: pilotSponsorBonusCentsH(delta) } : {}) } };
-  const career = settleCareer(delta, inc);
+  const career = settleCareer(delta, inc, cupTitles(h.rankedCupV1));
   if (career !== inc.career) inc = { ...inc, career };
   return { ...h, delta, inc, ...(quarantine ? { incQuarantine: quarantine } : {}) };
 }

@@ -1067,7 +1067,7 @@ export function LivingResult({ careerInc,
             {!premiumVisualResult && showPayoffBeforeReview && earnedPayoff}
             {premiumVisualResult && inspectFinal && <WatchRally record={inspectFinal} locale={ru ? 'ru' : 'en'} />}
             {compactAnalysis && seriesOutcome}
-            {!rankedEvent && <ResultReputation state={state} inc={careerInc} ru={ru} />}
+            <ResultReputation state={state} inc={careerInc} ru={ru} addedOnly={Boolean(rankedEvent)} />
             {careerLifeOutside && <div className="living-result-career-life" data-testid="result-career-life">
               <ResultHistoryLine state={state} rival={reward.rival} won={reward.won} ru={ru} titleWon={titleFrontier?.champion.name === reward.rival} skipNext={Boolean(careerInc?.career || rankedEvent || veteranProgress && onReturnClubRevisit)} />
             </div>}

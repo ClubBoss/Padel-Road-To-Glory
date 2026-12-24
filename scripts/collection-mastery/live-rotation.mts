@@ -19,7 +19,7 @@ import { rankedCupAccess, rankedCupBinding, rankedRegionalCupAccess, type Ranked
 import { rankedEventBinding } from '../../src/experimental/longTerm/rankedWorld';
 import { rebuildReviewKey, respecPriceCents } from '../../src/lib/legacies/specializationRebuild';
 import { availableSp, techniqueEquippedV1 } from '../../src/lib/legacies/progression';
-import { nextDeeds, renown } from '../../src/experimental/careerReputation/model';
+import { cupTitles, nextDeeds, renown } from '../../src/experimental/careerReputation/model';
 
 const [off = '0', start = '150', regionals = '6', out, mode = 'glass'] = process.argv.slice(2);
 const make = (a: MemoryAuthority, reputation = true) => new CandidateCareer(a, true, true, incExtension('phase2-200', 2, 'rpg3', reputation), true, false, {
@@ -119,7 +119,9 @@ for (let i = 0; i < Number(regionals) && reason.ready; i++) {
 }
 for (const rival of ['Bruno & Alba', 'Santi & Clara', 'Bruno & Alba']) await live('ordinary', { type: 'prepare', args: [false, 'balanced', undefined, false, rival], postCrownLive: true, courtSideV1: 'right' });
 await assert.rejects(make(a, false).open()); // The profile without reputation refuses this save.
+const titles = cupTitles(s.save.rankedCupV1), logged = new Map(inc().career!.log);
+for (const tier of ['open', 'regional'] as const) { assert.equal(logged.has(`cup-${tier}-1`), Boolean(titles[tier])); if (titles[tier]) { const kind = rows.filter(r => r.kind === tier), first = kind.find((r, i) => i > 0 && r.won && kind[i - 1]!.won && kind[i - 1]!.seq === r.seq - 1)!; assert(logged.get(`cup-${tier}-1`)! >= first.seq); } }
 const deeds = inc().career!.log.length, result = { off, mode, start: startSeq, end: s.save.delta.matchSeq, minis, opens, regional: reason.ready ? 'ready' : reason.reason, editions, rows, longestPoint: Math.max(0, ...maxPoint),
   deeds: [log0, deeds], renown: renown(inc().career), next: nextDeeds(s.save.delta, inc()).slice(0, 3).map(d => d.deed.id), veterans: s.save.delta.world!.rivals };
 if (out) { writeFileSync(out, JSON.stringify(result)); writeFileSync(out + '.carrier', JSON.stringify({ payload: s.row.payload, claims })); } // The carrier is a QA clone, never a player save.
-console.log(JSON.stringify({ off, mode, sets: rows.length, minis, opens, regional: result.regional, editions, won: rows.filter(r => r.won).length, asked: rows.reduce((n, r) => n + r.asked, 0), counters: rows.reduce((n, r) => n + r.counters, 0), deeds: result.deeds, next: result.next }));
+console.log(JSON.stringify({ off, mode, sets: rows.length, minis, opens, regional: result.regional, titles, newDeeds: rows.flatMap(r => r.newDeeds), editions, won: rows.filter(r => r.won).length, asked: rows.reduce((n, r) => n + r.asked, 0), counters: rows.reduce((n, r) => n + r.counters, 0), deeds: result.deeds, next: result.next }));

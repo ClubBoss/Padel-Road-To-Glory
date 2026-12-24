@@ -42,8 +42,12 @@ interrupted match per set, duplicate settlement refused. Scripted player, not a 
 - Manual Glass Counter exists only in ordinary Live. Ranked events keep their protected kernel, so it does nothing in a cup.
 - Same 28 ordinary setups: Auto V4 24 wins, the scripted gesture 25 under V3 and 25 under V4 (285 counters under V4).
   No visible power shift in this sample; it is too small to rule out a modest one.
-- **Gap:** cup titles are not deeds. 17 Live sets with an Open title and three Regional titles added two deeds; Reputation sees
-  just the wins over each pair.
+- Ranked cup titles are deeds (Open, Regional, National, World; 1st, 3rd and a late step each, 2–4 renown), read only from
+  the saved cup book and logged in the set that won the cup. The same 17 Live sets now add five deeds instead of two.
+  A cup is named as a goal only while the player may enter it, and opens the existing cups screen. A title won in this TEST
+  before this change is logged with the next saved action, so its set number is later than the real one.
+  National and World titles are covered by unit tests only; no scripted career has reached them yet.
+- Quick-only careers cannot earn these deeds, so the pacing above is unchanged for them; cup players rank up sooner.
 
 ## Court hall
 The painted brick hall stays visible in every venue, continues to both screen edges, and the portrait court is up to 20% taller

@@ -13,7 +13,7 @@ import type { DeltaState } from '../w19/deltaEngine';
 import { careerReputationFlag } from './flag';
 import { deedGoal, ReputationCard, ResultReputation, withDeeds } from './ReputationCard';
 import {
-  careerEffects, careerView, DEEDS, deedById, HOME_BENEFITS, nextDeeds, nextProject, NO_EFFECTS, openChoice, PERKS, PROJECTS, rankFor, RANKS, renown,
+  careerEffects, careerView, cupTitles, DEEDS, deedById, HOME_BENEFITS, nextDeeds, nextProject, NO_EFFECTS, openChoice, PERKS, PROJECTS, rankFor, RANKS, renown,
   settleCareer, showcaseCrowd, validCareer, wantedSeries, type CareerBlock,
 } from './model';
 
@@ -129,6 +129,40 @@ describe('choices and effects', () => {
     const poor = { ...s, delta: { ...s.delta, athlete: { ...s.delta.athlete, economy: { ...s.delta.athlete.economy, cashCents: project.cents - 1 } } } } as IncSave;
     expect(ext.act(poor, { op: 'career-project', number: 1 })).toBeNull();
     expect(nextProject(s.delta, { ...s.inc!.career!, projects: PROJECTS.length })).toBeUndefined();
+  });
+});
+
+describe('ranked cup titles', () => {
+  const leg = (won: boolean) => ({ won }) as never;
+  const book = (...rows: [tier: 'regional' | 'national' | 'world' | undefined, ...won: boolean[]][]) => ({ completed: rows.map(([tier, ...won]) => ({ ...(tier ? { tier } : {}), legs: won.map(leg) })) }) as never;
+  it('counts only cups won in both matches', () => {
+    expect(cupTitles(undefined)).toEqual({});
+    expect(cupTitles(book([undefined, true, true], [undefined, true, false], ['regional', false], ['regional', true, true], ['regional', true, true]))).toEqual({ open: 1, regional: 2 });
+  });
+  it('logs a title once, in the set that settled it, and never without the cup book', () => {
+    const s = at(300), before = s.inc!.career!, titles = cupTitles(book([undefined, true, true], ['regional', true, true]));
+    expect(settleCareer(s.delta, s.inc!)).toBe(before);
+    const after = settleCareer(s.delta, s.inc!, titles)!;
+    expect(after.log.slice(before.log.length)).toEqual([['cup-open-1', 300], ['cup-regional-1', 300]]);
+    expect(renown(after) - renown(before)).toBe(4);
+    expect(settleCareer(s.delta, { ...s.inc!, career: after }, titles)).toBe(after);
+    expect(settleCareer(s.delta, { ...s.inc!, career: undefined }, titles)).toBeUndefined();
+    expect((ext.reconcile({ ...s, rankedCupV1: book([undefined, true, true]) } as never) as IncSave).inc!.career!.log.at(-1)).toEqual(['cup-open-1', 300]);
+  });
+  it('offers only a cup the player may enter and opens the existing cups screen', () => {
+    const s = at(300), won = { ...s.inc!, career: settleCareer(s.delta, s.inc!, { open: 1 })! }, cups = (open: readonly ('open' | 'regional')[]) => nextDeeds(s.delta, won, { titles: { open: 1 }, open }).filter(d => d.deed.cup).map(d => d.deed.id);
+    expect(nextDeeds(s.delta, s.inc!).some(d => d.deed.cup)).toBe(false);
+    expect(cups([])).toEqual([]);
+    expect(cups(['open'])).toEqual(['cup-open-3']);
+    expect(cups(['open', 'regional'])).toEqual(['cup-regional-1']);
+    const step = nextDeeds(s.delta, s.inc!, { titles: {}, open: ['open'] }).find(d => d.deed.cup)!;
+    expect(deedGoal(s.delta, step, careerView(s.delta, s.inc!)!).route).toBe('cup');
+  });
+  it('keeps a ranked Result to what the set added', () => {
+    const s = at(300), career = settleCareer(s.delta, s.inc!, { open: 1 }), quiet = { ...s.inc!, career: { ...s.inc!.career!, log: s.inc!.career!.log.filter(([, seq]) => seq < 300) } };
+    expect(renderToStaticMarkup(<ResultReputation state={s.delta} inc={quiet} ru={false} addedOnly />)).toBe('');
+    const html = renderToStaticMarkup(<ResultReputation state={s.delta} inc={{ ...s.inc!, career }} ru addedOnly />);
+    expect(html).toContain('Победа в Открытом кубке'); expect(html).not.toContain('result-next-deed');
   });
 });
 

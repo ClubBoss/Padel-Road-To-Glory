@@ -3,12 +3,13 @@ import { ARCHIVE_MODELS, archiveTier, type ModelId } from '../bplus/archive';
 import { masteryCopies, masteryLevel } from '../bplus/equipmentMastery';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
+import type { RankedCupTier, RankedCupV1 } from '../longTerm/rankedCup';
 
 /**
  * Career Reputation TEST. One isolated, optional block inside the incremental home state (`inc.career`).
  *
  * - Deeds are facts the career already persists (rival and pair records, titles, Arena, tours, collection, home,
- *   clips, funded club projects). Each deed is logged once with the set it happened in: that log is both the
+ *   clips, funded club projects, won ranked cups). Each deed is logged once with the set it happened in: that log is both the
  *   athlete history and the only source of renown.
  * - Renown ranks open one permanent choice of two career habits.
  * - Every effect is off court: home drill credit, bank hours, clip fans, match fans, audience income. Nothing here
@@ -20,15 +21,30 @@ export type CareerBlock = { v: 1; log: [id: string, seq: number][]; perks: strin
 export type CareerHost = Readonly<{ tier: number; contentDone: number; legacyWings?: number; reputation?: { repeatTitles: number }; career?: CareerBlock }>;
 export const freshCareerBlock = (): CareerBlock => ({ v: 1, log: [], perks: [], projects: 0 });
 
-export type DeedFamily = 'clubs' | 'rivals' | 'partners' | 'defence' | 'arena' | 'tours' | 'collection' | 'home' | 'clips' | 'projects';
+export type DeedFamily = 'clubs' | 'rivals' | 'partners' | 'defence' | 'arena' | 'tours' | 'collection' | 'home' | 'clips' | 'projects' | 'cups';
 export type Deed = Readonly<{
   id: string; family: DeedFamily; points: number; need: number; title: Pair;
   /** Rival pair or partner this deed belongs to. */
-  who?: string; event?: DeltaArenaEvent;
+  who?: string; event?: DeltaArenaEvent; cup?: RankedCupTier;
 }>;
+/** Titles won per ranked cup, and the cups the player may enter now. The saved cup book is the only source. */
+export type CupTitles = Readonly<Partial<Record<RankedCupTier, number>>>;
+export type CupProgress = Readonly<{ titles: CupTitles; open: readonly RankedCupTier[] }>;
+/** A title is a finished cup with both its matches won, the same rule the next cup uses for admission. */
+export function cupTitles(book: Pick<RankedCupV1, 'completed'> | undefined): CupTitles {
+  const titles: Partial<Record<RankedCupTier, number>> = {};
+  for (const e of book?.completed ?? []) if (e.legs.length === 2 && e.legs.every(l => l.won)) titles[e.tier ?? 'open'] = (titles[e.tier ?? 'open'] ?? 0) + 1;
+  return titles;
+}
 
 const CUP_PAIRS: readonly (readonly [string, DeltaArenaEvent])[] = [['Yara & Noa', 'glass'], ['Jules & Ren', 'overhead'], ['Aya & Emil', 'precision']];
 const CUP_NAME: Record<DeltaArenaEvent, Pair> = { glass: ['Glass Cup', 'Стеклянный кубок'], overhead: ['Overhead Cup', 'Кубок смэша'], precision: ['Precision Cup', 'Кубок точности'] };
+const RANKED_CUPS: readonly Readonly<{ tier: RankedCupTier; name: Pair; first: string; steps: readonly (readonly [number, number])[] }>[] = [
+  { tier: 'open', name: ['Open Cup', 'Открытый кубок'], first: 'Победа в Открытом кубке', steps: [[1, 2], [3, 2], [10, 3]] },
+  { tier: 'regional', name: ['Regional Cup', 'Региональный кубок'], first: 'Победа в Региональном кубке', steps: [[1, 2], [3, 2], [8, 3]] },
+  { tier: 'national', name: ['National Cup', 'Национальный кубок'], first: 'Победа в Национальном кубке', steps: [[1, 3], [3, 3], [8, 3]] },
+  { tier: 'world', name: ['World Cup', 'Кубок мира'], first: 'Победа в Кубке мира', steps: [[1, 4], [3, 4], [8, 4]] },
+];
 const PARTNERS = ['partner_mateo', 'partner_sofia', 'partner_lucas'] as const;
 const partnerName = (id: string) => PARTNERS_CATALOG[id]?.name.split(' ')[0] ?? id;
 
@@ -72,6 +88,8 @@ export const DEEDS: readonly Deed[] = [
   ...steps('home', 'home', [[3, 1], [4, 1], [5, 2], [6, 2], [7, 2], [8, 3]], n => [`Moved into home ${n} of 8`, `Переезд в дом ${n} из 8`]),
   ...steps('home', 'wing', [[1, 2], [2, 2]], n => [`Legacy Wing ${n} built`, `Построено Крыло наследия ${n}`]),
   ...steps('clips', 'clips', [[3, 1], [15, 1], [40, 2], [100, 3], [300, 2], [650, 3]], n => [`${n} clips published`, `Опубликовано клипов: ${n}`]),
+  ...RANKED_CUPS.flatMap(({ tier, name, first, steps: list }) => steps('cups', `cup-${tier}`, list,
+    n => n === 1 ? [`${name[0]} win`, first] : [`${name[0]} titles: ${n}`, `${name[1]}, титулов: ${n}`], { cup: tier })),
   ...PROJECTS.map((p, i): Deed => ({ id: `project-${i + 1}`, family: 'projects', need: i + 1, points: 3, title: p.title })),
 ];
 const BY_ID = new Map(DEEDS.map(d => [d.id, d]));
@@ -89,7 +107,7 @@ const seriesDone = (owned: readonly string[]) => { const has = new Set(owned); r
 const toursDone = (d: DeltaState) => { const t = d.tour; return t ? t.completed.styles + t.completed.mastery + (t.eliteCompleted?.styles ?? 0) + (t.eliteCompleted?.mastery ?? 0) : 0; };
 
 /** Current progress of every deed counter, from persisted records only. All of them only ever grow. */
-function progress(d: DeltaState, inc: CareerHost) {
+function progress(d: DeltaState, inc: CareerHost, cups: CupTitles = {}) {
   const owned: readonly string[] = d.archive?.owned ?? [];
   const merged = d.archive ? [...masteryCopies(d.archive.cases).values()].filter(n => masteryLevel(n) >= 5).length : 0;
   const series = seriesDone(owned), tours = toursDone(d);
@@ -105,6 +123,7 @@ function progress(d: DeltaState, inc: CareerHost) {
       case 'home': return deed.id.startsWith('wing') ? inc.legacyWings ?? 0 : inc.tier + 1;
       case 'clips': return inc.contentDone;
       case 'projects': return inc.career?.projects ?? 0;
+      case 'cups': return cups[deed.cup!] ?? 0;
     }
   };
 }
@@ -162,10 +181,10 @@ export function showcaseCrowd(inc: CareerHost | undefined, owned: readonly strin
 export const withPercent = (value: number, percent: number) => percent ? Math.floor(value * (100 + percent) / 100) : value;
 
 /** Logs every deed that became true, stamped with the set just settled. Idempotent. */
-export function settleCareer(d: DeltaState, inc: CareerHost): CareerBlock | undefined {
+export function settleCareer(d: DeltaState, inc: CareerHost, cups?: CupTitles): CareerBlock | undefined {
   const career = inc.career;
   if (!career) return undefined;
-  const have = progress(d, inc), known = new Set(career.log.map(([id]) => id));
+  const have = progress(d, inc, cups), known = new Set(career.log.map(([id]) => id));
   const fresh = DEEDS.filter(deed => !known.has(deed.id) && have(deed) >= deed.need);
   return fresh.length ? { ...career, log: [...career.log, ...fresh.map((deed): [string, number] => [deed.id, d.matchSeq])] } : career;
 }
@@ -195,11 +214,11 @@ export const nextProject = (d: DeltaState, career: CareerBlock | undefined) => {
 
 export type DeedStep = Readonly<{ deed: Deed; have: number; cost: number }>;
 /** A rough effort per family in sets. Used only to order suggestions; never shown as a promise. */
-const EFFORT: Record<DeedFamily, number> = { clubs: 12, rivals: 3.5, partners: 1.3, defence: 3, arena: 5, tours: 9, collection: 19, home: 45, clips: 1, projects: 30 };
+const EFFORT: Record<DeedFamily, number> = { clubs: 12, rivals: 3.5, partners: 1.3, defence: 3, arena: 5, tours: 9, collection: 19, home: 45, clips: 1, projects: 30, cups: 5 };
 /** The nearest open deed in each family, best value first, limited to what the player can act on now. */
-export function nextDeeds(d: DeltaState, inc: CareerHost): DeedStep[] {
+export function nextDeeds(d: DeltaState, inc: CareerHost, cups?: CupProgress): DeedStep[] {
   if (!inc.career) return [];
-  const have = progress(d, inc), done = new Set(inc.career.log.map(([id]) => id)), crowned = d.cleared >= FRONTIERS.length;
+  const have = progress(d, inc, cups?.titles), done = new Set(inc.career.log.map(([id]) => id)), crowned = d.cleared >= FRONTIERS.length;
   const pairs: readonly string[] = (FRONTIERS[Math.min(d.cleared, FRONTIERS.length - 1)]?.ordinaryRivals ?? []).map(r => r.name);
   const best = new Map<DeedFamily, DeedStep>();
   for (const deed of DEEDS) {
@@ -208,6 +227,7 @@ export function nextDeeds(d: DeltaState, inc: CareerHost): DeedStep[] {
     if ((deed.family === 'arena' || deed.family === 'tours' || deed.family === 'defence') && !crowned) continue;
     if (deed.family === 'partners' && deed.who !== d.athlete.selectedPartnerId && !(d.athlete.story.pairHistory?.[deed.who!]?.played)) continue;
     if (deed.family === 'projects' && !nextProject(d, inc.career)?.open) continue;
+    if (deed.cup && !cups?.open.includes(deed.cup)) continue;
     if (deed.id.startsWith('wing') && inc.tier < 7) continue;
     const at = have(deed), counted = deed.family === 'home' || deed.family === 'projects' || deed.family === 'clubs';
     // A series is worth its missing pieces; each named piece is rarer than any new item, a level V Merge rarer still.

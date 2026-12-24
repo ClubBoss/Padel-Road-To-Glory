@@ -4,7 +4,7 @@ import type { IncOp, IncState } from '../incrementalV02/state';
 import type { DeltaState } from '../w19/deltaEngine';
 import { matchIntent, type MatchChoice } from '../waveX2/waveX2Model';
 import type { HorizonGoal } from '../waveX2/careerHorizonPlan';
-import { showcaseCrowd, careerEffects, careerView, deedById, effectLines, nextDeeds, nextProject, wantedSeries, type Deed, type DeedStep, type Pair } from './model';
+import { showcaseCrowd, careerEffects, careerView, deedById, effectLines, nextDeeds, nextProject, wantedSeries, type CupProgress, type Deed, type DeedStep, type Pair } from './model';
 import { collectionPlan } from '../bplus/collectionPlan';
 import { archiveModelName } from '../bplus/archiveLabels';
 import './reputation.css';
@@ -30,7 +30,7 @@ export function deedGoal(state: DeltaState, step: DeedStep, view: NonNullable<Re
   const { deed } = step;
   const pick: MatchChoice | undefined = deed.event ? { kind: 'cup', event: deed.event } : deed.family === 'rivals' && deed.who ? { kind: 'ordinary', name: deed.who } : undefined;
   const choice = pick && !state.draft && !state.tour?.active && matchIntent(state, pick) ? pick : undefined;
-  const route = deed.family === 'collection' ? 'gear' : deed.family === 'home' || deed.family === 'clips' || deed.family === 'projects' ? 'home'
+  const route = deed.cup ? 'cup' : deed.family === 'collection' ? 'gear' : deed.family === 'home' || deed.family === 'clips' || deed.family === 'projects' ? 'home'
     : deed.family === 'tours' ? 'career' : deed.family === 'partners' && deed.who !== state.athlete.selectedPartnerId ? 'partner' : 'match';
   const left = view.next ? Math.max(0, view.next.need - view.points) : 0;
   const path = deed.id.startsWith('series') || deed.id.startsWith('items') ? wantedPath(state) : undefined, wanted = deed.id.startsWith('series') ? path : undefined;
@@ -42,10 +42,10 @@ export function deedGoal(state: DeltaState, step: DeedStep, view: NonNullable<Re
     brings: path ? [`${path.path[0]} · ${reward[0]}`, `${path.path[1]} · ${reward[1]}`] : reward };
 }
 /** One next goal, not two lists: the club road leads until the Crown, afterwards the nearest deed does. */
-export function withDeeds(goals: readonly HorizonGoal[], state: DeltaState, inc: IncState | undefined): readonly HorizonGoal[] {
+export function withDeeds(goals: readonly HorizonGoal[], state: DeltaState, inc: IncState | undefined, cups?: CupProgress): readonly HorizonGoal[] {
   const view = inc && careerView(state, inc);
   if (!view) return goals;
-  const deeds = nextDeeds(state, inc).filter(s => s.deed.family !== 'clubs').slice(0, 4).map(step => deedGoal(state, step, view));
+  const deeds = nextDeeds(state, inc, cups).filter(s => s.deed.family !== 'clubs').slice(0, 4).map(step => deedGoal(state, step, view));
   // A cup, rival or partner that a deed already names would be the same goal twice.
   const named = new Set(deeds.flatMap(g => g.choice ? [JSON.stringify(g.choice)] : []));
   const rest = goals.filter(g => !g.choice || !named.has(JSON.stringify(g.choice)));
@@ -101,15 +101,15 @@ export function ReputationCard({ state, inc, act, disabled, t, ru }: {
   </section>;
 }
 
-/** Result: what this set added to the career, and the one goal it leads to. */
-export function ResultReputation({ state, inc, ru }: { state: DeltaState; inc: IncState | undefined; ru: boolean }) {
+/** Result: what this set added to the career, and the one goal it leads to. A ranked cup already names its own next step. */
+export function ResultReputation({ state, inc, ru, addedOnly = false }: { state: DeltaState; inc: IncState | undefined; ru: boolean; addedOnly?: boolean }) {
   const view = inc && careerView(state, inc);
-  if (!view) return null;
+  if (!view || (addedOnly && !view.fresh.length)) return null;
   const l = (p: Pair) => p[ru ? 1 : 0];
   const step = nextDeeds(state, inc).find(s => state.cleared >= 4 || s.deed.family === 'clubs' || s.deed.family === 'rivals');
   return <div className="rep-result" data-testid="result-reputation">
     {view.fresh.slice(0, 3).map(deed => <p key={deed.id} data-testid="result-deed"><Star size={14} aria-hidden="true" /><strong>{l(deed.title)}</strong><DeedMark deed={deed} /></p>)}
     {view.choice ? <p data-testid="result-reputation-choice"><strong>{ru ? `Репутация: «${view.name[1]}». На Главной ждёт выбор привычки.` : `Reputation: ${view.name[0]}. A career habit is waiting on Home.`}</strong></p>
-      : step && <p data-testid="result-next-deed"><span>{ru ? 'Дальше' : 'Next'} · <strong>{l(step.deed.title)}</strong>{step.deed.need > 1 && ` · ${step.have}/${step.deed.need}`}{view.next && ` · ${ru ? 'известность' : 'renown'} ${view.points}/${view.next.need}`}</span></p>}
+      : !addedOnly && step && <p data-testid="result-next-deed"><span>{ru ? 'Дальше' : 'Next'} · <strong>{l(step.deed.title)}</strong>{step.deed.need > 1 && ` · ${step.have}/${step.deed.need}`}{view.next && ` · ${ru ? 'известность' : 'renown'} ${view.points}/${view.next.need}`}</span></p>}
   </div>;
 }

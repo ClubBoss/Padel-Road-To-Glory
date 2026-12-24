@@ -1,4 +1,5 @@
 import { CAREER_REPUTATION_DB_SUFFIX, careerReputationFlag } from '../careerReputation/flag';
+import { cupTitles } from '../careerReputation/model';
 import { premiumVisualPilotEnabled } from '../premiumVisualPilot/flag';
 import {veteranPartnerGrowth} from '../longTerm/partnerVeteranGrowth';
 import { LONG_TERM_DB_SUFFIX, LONG_TERM_FLAG, longTermEnabled, premiumSport4Enabled } from "../longTerm/flag";
@@ -854,7 +855,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
           abandon:ordinal=>change({type:'ranked-world-cancel',ordinal}),
         }:undefined}
         rankedCup={(visionLongTerm===6||visionLongTerm===7)&&state.cleared>=FRONTIERS.length?{
-          view:rankedCupView(save.rankedCupV1,save.identity),access:rankedCupAccess(state,save.rankedWorldV1),regionalAccess:rankedRegionalCupAccess(state,save.rankedWorldV1,save.rankedCupV1,save.regionalRotationV1),
+          ...(careerReputation?{titles:cupTitles(save.rankedCupV1)}:{}),view:rankedCupView(save.rankedCupV1,save.identity),access:rankedCupAccess(state,save.rankedWorldV1),regionalAccess:rankedRegionalCupAccess(state,save.rankedWorldV1,save.rankedCupV1,save.regionalRotationV1),
           canStart:canStartRankedCup(save),canStartRegional:canStartRankedCup(save,'regional'),canAbandon:canCancelRankedCup(save),
           ...(visionLongTerm===7?{nationalAccess:rankedNationalCupAccess(state,save.rankedWorldV1,save.rankedCupV1,premiumSport4?2:undefined),worldAccess:rankedWorldCupAccess(state,save.rankedWorldV1,save.rankedCupV1,premiumSport4?2:undefined),canStartNational:canStartRankedCup(save,'national',premiumSport4?2:undefined),canStartWorld:canStartRankedCup(save,'world',premiumSport4?2:undefined),startNational:()=>change({type:'ranked-cup-start',tier:'national'}),startWorld:()=>change({type:'ranked-cup-start',tier:'world'}),history:save.rankedCupV1?.completed,careerState:state,partnerForm:premiumSport4?(state.draft?state.draft.partnerGrowthV1:veteranPartnerGrowth(state,state.athlete.selectedPartnerId)):undefined}:{}),
           resume:Boolean(state.draft?.rankedCupEventV1),recoveryPending:Boolean(state.draft?.rankedCupEventV1&&finished),

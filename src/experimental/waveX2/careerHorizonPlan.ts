@@ -25,7 +25,7 @@ export const athleteAtPeak = (state: DeltaState) =>
   state.archive?.economyPilotV1 === 1 && AXES.every(axis => state.athlete.axes[axis] >= DEVELOPMENT_CAP);
 
 /** Where a goal is advanced: an existing screen, never a new action. */
-export type HorizonRoute = 'match' | 'athlete' | 'home' | 'gear' | 'career' | 'partner';
+export type HorizonRoute = 'match' | 'athlete' | 'home' | 'gear' | 'career' | 'partner' | 'cup';
 export type HorizonTerm = 'season' | 'career' | 'legacy';
 export type HorizonGoal = Readonly<{
   id: string; term: HorizonTerm; route: HorizonRoute;
