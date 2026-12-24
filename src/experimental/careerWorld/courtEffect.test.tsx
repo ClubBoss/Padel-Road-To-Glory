@@ -1,0 +1,82 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { newGame, playCareer } from '../../../scripts/economy-pilot/playable';
+import { BASE_SEED } from '../../../scripts/economy-pilot/trace';
+import { TECHNIQUE_IDS_V1 } from '../athleteMastery9/techniqueRegistryV1';
+import type { IncSave } from '../incrementalV02/extension';
+import { MemoryAuthority } from '../liveSettlement/authority';
+import { preparedLiveSetup } from '../liveSettlement/deltaAdapter';
+import { CANDIDATE_SLOT, encodeCandidate } from '../liveSettlement/candidateSave';
+import { axis, reachOf, speedOf } from '../livePractice/simulation';
+import { CONVERGENCE_SCALE, setupBuilds } from '../livePractice/sportingSetup';
+import { lockDeltaTactic, prepareDeltaMatch } from '../w19/deltaEngine';
+import { courtDuel, courtForm, formOf, ordinaryAthlete } from './courtEffect';
+import { CourtBars, CourtDuel, courtValue, DrillEffect, KitEffect, TechniqueCourt } from './CourtEffect';
+
+const saves = new Map<number, IncSave>(), t = (en: string) => en;
+beforeAll(async () => {
+  await playCareer(BASE_SEED, 'returning', 'rpg3', 70, 'mixed', (s, n) => { if ([8, 30, 70].includes(n)) saves.set(n, s); }, [8, 30, 70], .6, 'top', undefined, false, 2, true, false,
+    { reputation: true, projects: true, clips: true, world: true, unified: true });
+}, 90_000);
+const flat = (v: number) => ({ power: v, agility: v, control: v });
+
+describe('Court effect uses the match itself', () => {
+  it('shows exactly the athlete the next Live set freezes', async () => {
+    for (const [n, crown] of [[8, false], [30, false], [70, true]] as const) {
+      const s = saves.get(n)!, authority = new MemoryAuthority();
+      await authority.adopt(CANDIDATE_SLOT, encodeCandidate(s));
+      const game = newGame(authority, 'rpg3', false, false, 2, true, true, true, true), start = await game.open(BASE_SEED);
+      const rival = prepareDeltaMatch(s.delta, false, 'balanced').draft!.rivalName;
+      const ready = await game.writeSnapshot(start, { type: 'prepare', args: [false, 'balanced', undefined, undefined, rival], courtSideV1: 'left', ...(crown ? { postCrownLive: true } : {}) } as never);
+      if (ready.status !== 'applied') throw Error(`${n}: ${ready.status}`);
+      const setup = preparedLiveSetup(ready.snapshot.save.delta, ready.snapshot.save.rpg)!, build = setupBuilds(setup, CONVERGENCE_SCALE), me = ordinaryAthlete(s.delta, s.rpg);
+      for (const a of ['power', 'agility', 'control'] as const) expect(me.axes[a]).toBeCloseTo(setup.athletes[0].effective[a], 6);
+      const duel = courtDuel(s.delta, s.rpg, { rival, plan: 'balanced', title: false })!;
+      expect(duel.me.run).toBeCloseTo(speedOf({ build: build.alex! }), 9);
+      expect(duel.me.reach).toBeCloseTo(reachOf({ build: build.alex! }), 9);
+      expect(duel.them.run).toBeCloseTo(speedOf({ build: build.mia! }), 9);
+      expect(duel.them.spread).toBeCloseTo(.4 * (1 - .22 * axis(build.mia!.control)), 9);
+    }
+  });
+  it('keeps the separate gear rule of a title set', () => {
+    const s = saves.get(8)!, locked = lockDeltaTactic(prepareDeltaMatch(s.delta, true, 'balanced'), 'balanced'), setup = preparedLiveSetup(locked, s.rpg);
+    const duel = courtDuel(s.delta, s.rpg, { rival: locked.draft!.rivalName, plan: 'balanced', title: true })!;
+    expect(setup).toBeTruthy();
+    expect(duel.me.run).toBeCloseTo(speedOf({ build: setupBuilds(setup!, CONVERGENCE_SCALE).alex! }), 9);
+  });
+  it('improves with every rank and never the other way', () => {
+    for (let v = 1; v < 40; v++) {
+      const a = courtForm(flat(v)), b = courtForm(flat(v + 1));
+      expect(b.shot).toBeGreaterThan(a.shot); expect(b.run).toBeGreaterThan(a.run); expect(b.reach).toBeGreaterThan(a.reach); expect(b.spread).toBeLessThan(a.spread);
+    }
+    expect(courtForm(flat(5), 4).saved).toBeCloseTo(.38, 9); expect(courtForm(flat(5)).saved).toBeCloseTo(0, 9);
+    expect(formOf({ axes: flat(9), endurance: 0 }, { power: 1 })).toMatchObject({ run: courtForm(flat(9)).run, spread: courtForm(flat(9)).spread });
+  });
+  it('changes nothing in the career and says nothing while a set is prepared', () => {
+    const s = saves.get(30)!, before = JSON.stringify(s), prepared = prepareDeltaMatch(s.delta, false, 'balanced');
+    courtDuel(s.delta, s.rpg, { rival: prepared.draft!.rivalName, plan: 'balanced', title: false });
+    expect(JSON.stringify(s)).toBe(before);
+    expect(courtDuel(prepared, s.rpg, { rival: prepared.draft!.rivalName, plan: 'balanced', title: false })).toBeUndefined();
+    expect(courtDuel(s.delta, s.rpg, { rival: 'Nobody & Noone', plan: 'balanced', title: false })).toBeUndefined();
+  });
+});
+
+describe('Court effect on screen', () => {
+  it('never shows a change as two equal numbers', () => {
+    expect(courtValue('run', 5.801, false, 5.803)).toBe('5.801'); expect(courtValue('run', 5.8, true, 6)).toBe('5,80'); expect(courtValue('saved', .19, false)).toBe('-19');
+    const now = courtForm(flat(20)), html = renderToStaticMarkup(<CourtBars now={now} then={courtForm(flat(21))} ru={false} label="x" />);
+    expect(html.match(/data-dir="up"/g)).toHaveLength(3);
+  });
+  it('draws training, kit and the duel, and offers one drill only where the rivals lead', () => {
+    const s = saves.get(30)!, rival = prepareDeltaMatch(s.delta, false, 'balanced').draft!.rivalName, base = { state: s.delta, rpg: s.rpg, ru: false, t };
+    expect(renderToStaticMarkup(<DrillEffect {...base} axis="control" />)).toContain('data-row="spread" data-dir="up"');
+    expect(renderToStaticMarkup(<KitEffect {...base} />)).toContain('cw-kit-effect');
+    expect(renderToStaticMarkup(<KitEffect {...base} kit={{}} />)).toContain('data-dir="down"');
+    const duel = courtDuel(s.delta, s.rpg, { rival, plan: 'balanced', title: false })!, idle = { ...s.delta, training: null, development: { ...s.delta.development!, home: undefined, coach: undefined } } as never;
+    const html = renderToStaticMarkup(<CourtDuel {...base} state={idle} rival={rival} plan="balanced" title={false} onDrill={() => {}} />);
+    expect(html.includes('cw-duel-drill')).toBe(Boolean(duel.gap));
+  });
+  it('has a court scene for every technique', () => {
+    for (const id of TECHNIQUE_IDS_V1) expect(renderToStaticMarkup(<TechniqueCourt id={id} />)).toContain(`data-scene="${id}"`);
+  });
+});

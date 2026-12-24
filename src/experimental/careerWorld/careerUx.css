@@ -74,3 +74,19 @@
 .x2[data-career-world] progress { appearance: none; height: 6px; margin-top: 6px; border: 0; border-radius: 3px; overflow: hidden; background: rgba(255, 255, 255, .14); }
 .x2[data-career-world] progress::-webkit-progress-bar { background: transparent; } .x2[data-career-world] progress::-webkit-progress-value { background: #7fd08a; } .x2[data-career-world] progress::-moz-progress-bar { background: #7fd08a; }
 .x2.x2[data-career-world] button[data-testid^='cw-event-'] { padding-inline: 0; } .x2.x2.x2[data-career-world] button[data-testid^='cw-event-'] small { font-size: 12px; letter-spacing: -.01em; overflow-wrap: normal; }
+
+/* Words stay whole: a column may grow to its longest word, and a word that still does not fit takes a hyphen. */
+.x2.x2[data-career-world] :is(p, strong, small, span, b, em, dt, dd, li, button, summary, h2, h3, h4) { overflow-wrap: break-word; word-break: normal; hyphens: auto; hyphenate-limit-chars: 10 4 4; }
+/* Keyboard focus on a fold is never left behind the tab bar or the header. */
+.x2[data-career-world] summary { scroll-margin-block: 84px 100px; }
+/* Narrow phones: a heading keeps its own line and its badge goes under it. */
+.x2.x2[data-career-world] .cw-fold > .cw-body > * { min-width: 0; max-width: 100%; }
+.x2.x2[data-career-world] .cw-more > .cw-body { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 374px) {
+  .x2.x2.x2[data-career-world] .clubhouse-home-upgrades > summary { display: flex; flex-wrap: wrap; gap: 6px 8px; }
+  .x2.x2.x2[data-career-world] .clubhouse-home-upgrades > summary > span:first-child { flex: 1 1 60%; min-width: min(100%, max-content); }
+  .x2.x2.x2[data-career-world] .lw-club-head { flex-wrap: wrap; } .x2.x2.x2[data-career-world] .lw-club-copy { flex: 1 1 160px; }
+  .x2.x2.x2[data-career-world] .ranked-home-heading { flex-wrap: wrap; } .x2.x2.x2[data-career-world] .ranked-home-heading > div { flex: 1 1 170px; }
+  .x2.x2.x2[data-career-world] .ranked-home-heading > button { flex: 1 1 100%; }
+}
+.x2.x2.x2[data-career-world] .pv-home-disclosure .x2-btn { max-width: 100%; height: auto; padding-inline: 10px; white-space: normal; }

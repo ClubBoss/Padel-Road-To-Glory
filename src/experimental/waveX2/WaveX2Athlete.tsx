@@ -48,6 +48,7 @@ import { careerPartnerEligible } from '../v10d/career';
 import { axisCost, DELTA_AXES, deltaTechniqueRank, effectiveAxes, PERK_NAMES, type DeltaState } from '../w19/deltaEngine';
 import { WaveXAthleteHero } from '../waveX/WaveXAthleteHero';
 import { resolveEquipmentSlotArt } from '../waveX/waveXAssets';
+import { DrillEffect, KitEffect } from '../careerWorld/CourtEffect';
 import { GearTile } from '../careerWorld/GearTile';
 import { MergeShelf } from '../careerWorld/MergeShelf';
 import { WaveX3AthleteHero } from '../waveX3/WaveX3AthleteHero';
@@ -750,6 +751,8 @@ export function WaveX2Athlete({
             </p>}
           </section>
 
+          {gearTiles && wornBonus && DELTA_AXES.some(key => wornBonus[key]) && <KitEffect state={state} rpg={playingRpg} ru={ru} t={t} />}
+
           <section className={`x2-card ${equippedId ? `x2-r-${archiveModel(equippedId).grade}` : ''}`} data-testid="wx-slot-detail" data-club-kit={experience && kit ? (alternatives > 0 ? 'alternatives' : 'worn') : undefined} ref={detailRef} key={kit ? slot : undefined}>
             {experience && kit ? <EquippedKitSpotlight slot={slot} id={equippedId} ru={ru} t={t}
               mode={coverage.find(report => report.channel === slot)?.renderMode} /> : <div className="club-worn-item">
@@ -853,7 +856,8 @@ export function WaveX2Athlete({
                         tabIndex: -1, role: 'group', 'aria-label': archiveModelName(t, m.id, true),
                       } : {})}>
                       {clubhouse && kit && <KitComparisonStage slot={m.slot} worn={equippedId} alternative={m.id} t={t}/>}
-                      {ordinaryComparison && ordinaryTotals && <div className="x2-small" data-testid="pv-ordinary-kit-choice">
+                      {gearTiles && <KitEffect state={state} rpg={playingRpg} kit={proposed} ru={ru} t={t} />}
+                      {!gearTiles && ordinaryComparison && ordinaryTotals && <div className="x2-small" data-testid="pv-ordinary-kit-choice">
                         <strong>{t('Whole kit if equipped','Комплект после замены')}</strong>
                         <dl className="pv-kit-choice-values" aria-label={t('Ordinary Live kit bonuses: worn to proposed','Бонусы обычного Live: надето и примерка')}>
                           {DELTA_AXES.map(a=><div key={a}><dt>{AXIS[lang][a]}</dt><dd>{gearValue(ordinaryTotals[0]![a])} → <b>{gearValue(ordinaryTotals[1]![a])}</b></dd></div>)}
@@ -1316,7 +1320,8 @@ export function WaveX2Athlete({
                             background:'repeating-linear-gradient(135deg, #e7bc81 0 2px, #624f38 2px 4px)',
                           }} />}
                         </div>
-                        {convergence && (premiumWardrobe || developmentRank > 0) && <small className="x2-small" data-testid="wx-drill-development-contribution">{t(
+                        {gearTiles && !capped && <DrillEffect state={state} rpg={playingRpg} axis={a} ru={ru} t={t} />}
+                        {convergence && !gearTiles && (premiumWardrobe || developmentRank > 0) && <small className="x2-small" data-testid="wx-drill-development-contribution">{t(
                           premiumWardrobe ? `Base ${perm[a]} · Development +${developmentRank} · Gear separate` : `${perm[a]} base rank + ${developmentRank} development rank. Gear is separate.`,
                           premiumWardrobe ? `База ${perm[a]} · Развитие +${developmentRank} · Экипировка отдельно` : `${perm[a]} базовый ранг + ${developmentRank} ранг развития. Экипировка отдельно.`,
                         )}</small>}

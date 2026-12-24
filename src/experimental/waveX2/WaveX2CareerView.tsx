@@ -9,6 +9,7 @@ import type { HorizonGoal } from './careerHorizonPlan';
 import { opening, type Feature } from '../careerWorld/opening';
 import { chapterQuests } from '../careerWorld/quests';
 import { OpeningStrip, QuestCard, ResultSteps, StoryScene, StoryShelf } from '../careerWorld/Story';
+import { CourtDuel } from '../careerWorld/CourtEffect';
 import { CareerWorldPanel, personalOf, MoreFold, RivalMemoryCard } from '../careerWorld/CareerWorld';
 import { careerGoals, chosen } from '../careerWorld/ambition';
 import type { Fix } from '../careerWorld/coach';
@@ -3138,8 +3139,9 @@ export function WaveX2CareerView({
         </>}
         {tab === 'matchday' && !competitionActive && (
           <WaveX2Matchday
-            rivalMemory={incremental?.inc.world ? name => { const pick = currentVeteranPick(); return <RivalMemoryCard state={state} inc={incremental.inc} rival={name} record={liveRecord} onFix={applyWorldFix} disabled={worldBlocked || Boolean(state.draft)} t={t} ru={ru}
-              setup={{ plan: pick?.plan ?? plan, side: courtSideEnabled ? pick?.side ?? courtSide : undefined, rival: name, partner: state.athlete.selectedPartnerId, veteran: Boolean(pick), live: Boolean(pick || matchdayIntent?.live), stage: !pick && Boolean(matchdayIntent?.champion || matchdayIntent?.arenaEvent) }} />; } : undefined}
+            rivalMemory={incremental?.inc.world ? name => { const pick = currentVeteranPick(), title = !pick && Boolean(matchdayIntent?.champion); return <>{(pick || !matchdayIntent?.arenaEvent && (!title || matchdayIntent?.live)) && <CourtDuel state={state} rpg={convergence?.rpg} rival={name} plan={pick?.plan ?? plan} title={title} club={pick?.club}
+              onDrill={(axis, keyboard) => applyWorldFix({ do: 'drill', axis }, keyboard)} disabled={worldBlocked || Boolean(state.draft)} ru={ru} t={t} />}<RivalMemoryCard state={state} inc={incremental.inc} rival={name} record={liveRecord} onFix={applyWorldFix} disabled={worldBlocked || Boolean(state.draft)} t={t} ru={ru}
+              setup={{ plan: pick?.plan ?? plan, side: courtSideEnabled ? pick?.side ?? courtSide : undefined, rival: name, partner: state.athlete.selectedPartnerId, veteran: Boolean(pick), live: Boolean(pick || matchdayIntent?.live), stage: !pick && Boolean(matchdayIntent?.champion || matchdayIntent?.arenaEvent) }} /></>; } : undefined}
             combinedSportingWarmup={combinedSportingWarmup}
             manualServiceCareerV1={manualServiceCareerV1}
             mirroredServiceCareer={mirroredServiceCareer}

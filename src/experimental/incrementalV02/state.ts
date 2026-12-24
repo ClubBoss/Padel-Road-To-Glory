@@ -35,6 +35,8 @@ import { elementSessionAxis,type RpgState } from '../../lib/legacies/progression
 import {
   careerEffects, choosePerk, cupTitles, freshCareerBlock, nextProject, settleCareer, showcaseCrowd, validCareer, withPercent, type CareerBlock, rankFor, renown,
 } from '../careerReputation/model';
+import { rememberPeaks, type Peaks } from '../careerWorld/moments';
+import { peakMastery } from '../peakMastery/peakMastery';
 import { chooseAmbition, rememberGuide, type GuideNote, chooseLesson, freshWorldBlock, settleWorld, validWorld, type DrillChoice, type SettledResult, type WorldBlock } from '../careerWorld/model';
 import { followDrills, setQueue } from '../careerWorld/queue';
 import { digestOf } from '../liveSettlement/digest';
@@ -573,6 +575,8 @@ export function reconcile<H extends IncHost>(
   if (career !== inc.career) inc = { ...inc, career };
   if (inc.world) {
     let world = settleWorld({ ...h, delta }, inc.world, career ? rankFor(renown(career)) : 0, priorSetCounters);
+    const peak = peakMastery(delta, inc);
+    if (peak && world.seq > inc.world.seq) world = rememberPeaks(world, Object.fromEntries(peak.axes.map(a => [a.axis, a.tier])) as Peaks);
     // A stopped drill ends the queue behind it; nothing starts by itself later.
     if (world.queue.length && !delta.development?.home) world = { ...world, queue: [] };
     if (world !== inc.world) inc = { ...inc, world };

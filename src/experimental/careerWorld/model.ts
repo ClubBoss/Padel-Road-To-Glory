@@ -1,3 +1,4 @@
+import { rememberMoments, validMoments, type MomentRow, type Peaks, type Streak } from './moments';
 import { DUO_ROWS, rememberDuo, type DuoLog } from '../longTerm/personalRank';
 import type { MatchScoreState } from '../../core/match/contracts';
 import type { MatchPlan } from '../../core/match/rallyTrace';
@@ -52,6 +53,10 @@ export type WorldBlock = {
   mates?: Record<string, string>;
   /** Who played beside the player in ranked events, so that each keeps their own ranking points. */
   duos?: DuoLog;
+  /** Record runs, leads taken and gaps closed, see moments.ts. Absent on careers from before these fields. */
+  moments?: MomentRow[];
+  streak?: Streak;
+  peaks?: Peaks;
   /** Attributes drilled at home since the last settled set. */
   drilled: PrimaryAxisId[];
   /** Home drills finished in this career. */
@@ -181,6 +186,7 @@ export function settleWorld(h: Host, world: WorldBlock, renownRank: number, prio
   if (!fact) return next;
   const before = Object.hasOwn(world.rivals, fact.rival) ? world.rivals[fact.rival] : undefined;
   next = { ...next, rivals: { ...world.rivals, [fact.rival]: rememberRival(before, fact) } };
+  next = { ...next, ...rememberMoments(world, fact, d, path?.[1]) };
   const title = firstTitleHere(h, fact, prior);
   if (title && !world.titles.some(t => t[0] === title))
     next = { ...next, titles: [...world.titles, [title, fact.seq, fact.rival, fact.gamesFor, fact.gamesAgainst]], ...(fact.partner ? { mates: { ...world.mates, [title]: fact.partner } } : {}) };
@@ -263,6 +269,7 @@ export function validWorld(raw: unknown, matchSeq = Number.MAX_SAFE_INTEGER): ra
     new Set(w.titles.map(t => t[0])).size !== w.titles.length || !rising(w.titles, 1, false)) return false;
   if (!w.lessons.every(l => Array.isArray(l) && l.length === 2 && lessonById(l[0]) && seqOk(l[1])) || new Set(w.lessons.map(l => l[0])).size !== w.lessons.length || !rising(w.lessons, 1, true)) return false;
   if (w.ambition !== undefined && (typeof w.ambition !== 'string' || w.ambition.length > 80)) return false;
+  if (!validMoments(w)) return false;
   if (w.guide !== undefined && !validGuide(w.guide)) return false;
   if (w.duos !== undefined && (!Array.isArray(w.duos) || w.duos.length > DUO_ROWS || !w.duos.every(r => Array.isArray(r) && r.length === 2 && seqOk(r[0]) && name(r[1])) || !rising(w.duos, 0, true))) return false;
   if (w.mates !== undefined && (!obj(w.mates) || !Object.entries(w.mates).every(([id, who]) => TITLE_ID.test(id) && name(who)))) return false;

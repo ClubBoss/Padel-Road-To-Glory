@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { BookOpen, CalendarDays, Check, ChevronDown, Coins, Crosshair, Dumbbell, Footprints, GraduationCap, HeartHandshake, House, Lock, Medal, Play, Plus, RotateCcw, Shield, Shirt, Square, Star, Swords, Trophy, Users, Video, X, Zap, type LucideIcon } from 'lucide-react';
+import { BookOpen, CalendarDays, Check, ChevronDown, Coins, Crosshair, Dumbbell, Flame, Footprints, GraduationCap, HeartHandshake, House, Lock, Medal, Play, Plus, RotateCcw, Shield, Shirt, Square, Star, Swords, Trophy, Users, Video, X, Zap, type LucideIcon } from 'lucide-react';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { PrimaryAxisId } from '../../core/types';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
@@ -34,6 +34,7 @@ import { ambitionChoices, chosen, type CareerGoals } from './ambition';
 import { lessonNeeds, lessonStart, readLoss, type Fix, type LossRead, type Need, type Setup } from './coach';
 import { lessonById, LESSONS, nextLessons, type LessonLock, type Pair } from './lessons';
 import { bestPlan, formValue, lessonsDone, pathGames, settledFact, trainingTransfer, type AmbitionId, type DrillChoice, type WorldBlock } from './model';
+import { momentOf, type Moment } from './moments';
 import { seasonEvents, type SeasonEvent, type SeasonEventId, type SeasonSources } from './season';
 import { queueSlots } from './queue';
 import { AXIS_NAME, chronicle, drillGain, factText, PLAN_NAME, rankOf, rivalGap, rivalStory, ruCount, setDate, setLabel, spendPlan, titleName, tourPlan, type Entry } from './view';
@@ -292,10 +293,16 @@ function DeedArt({ id, count: counted = true }: { id: string; count?: boolean })
   return <>{deed.family === 'rivals' && deed.who ? <X3PairArt name={deed.who} /> : face ? <img className="cw-face" src={face} alt="" loading="lazy" decoding="async" />
     : deed.event ? <TitleArt id={`medal-${deed.event}`} /> : deed.cup ? <TitleArt id={`cup-${deed.cup}`} /> : deed.family === 'clubs' ? <TitleArt id={`club-${Math.min(deed.need, FRONTIERS.length) - 1}`} /> : <Icon strokeWidth={1.4} aria-hidden="true" />}{count}</>;
 }
+const MOMENT_ICON: Readonly<Record<Moment['kind'], LucideIcon>> = { run: Flame, lead: Swords, gap: RotateCcw, peak: Dumbbell, century: CalendarDays };
+function MomentArt({ moment: { kind, count, rival, axis } }: { moment: Moment }) {
+  const Icon = axis ? AXIS_ICON[axis] : MOMENT_ICON[kind];
+  return rival ? <X3PairArt name={rival} /> : <><Icon strokeWidth={1.4} aria-hidden="true" /><em className="x2-num">{count}</em></>;
+}
 function EntryArt({ row, ru }: { row: Entry; ru: boolean }) {
   if (row.kind === 'title') return <TitleArt id={row.id.slice(6)} />;
   if (row.kind === 'rival') return <X3PairArt name={row.id.slice(6)} />;
   if (row.deed) return <DeedArt id={row.deed} />;
+  if (row.moment) return <MomentArt moment={row.moment} />;
   const lesson = row.kind === 'lesson' ? lessonById(row.id.slice(7)) : undefined, face = lesson && clubMentor(lesson.mentor, ru)?.face.src;
   return face ? <img className="cw-face" src={face} alt="" loading="lazy" decoding="async" /> : <Star strokeWidth={1.4} aria-hidden="true" />;
 }
@@ -400,7 +407,8 @@ export function ResultWorld({ state, inc, record, direction, onFix, busy, ru }: 
   // A first club title is the only sponsor milestone a set can reach; both rates come from the same rule the bank uses.
   const club = world?.titles.some(row => row[1] === state.matchSeq && row[0] === `club-${state.cleared - 1}`), was = club ? sponsorCentsH({ ...state, cleared: state.cleared - 1 }) : 0, pays = club ? sponsorCentsH(state) : 0;
   const sponsor = pays > was ? `${dollars(was)} → ${dollars(pays)}${ru ? '/ч' : '/h'}` : undefined;
-  if (!path && !lesson && !counted && !turned && !shown && !loss && !sponsor) return null;
+  const moments = (world.moments ?? []).filter(row => row[1] === seq).map(momentOf);
+  if (!path && !moments.length && !lesson && !counted && !turned && !shown && !loss && !sponsor) return null;
   const top = shown ? Math.max(shown.before, shown.after) * 1.15 : 1;
   return <div className="cw-result" data-testid="cw-result">
     {path && <SetFlow path={path} ru={ru} />}
@@ -409,6 +417,7 @@ export function ResultWorld({ state, inc, record, direction, onFix, busy, ru }: 
     {sponsor && <p data-testid="cw-result-sponsor"><Coins size={20} aria-hidden="true" /><strong>{ru ? 'Спонсор платит больше' : 'Your sponsor pays more'}</strong><span className="x2-num">{sponsor}</span></p>}
     {loss && <LossCoach read={loss} onFix={onFix} busy={busy} ru={ru} />}
     {counted && !loss && <p data-testid="cw-result-progress">{coach?.face.src && <img className="cw-face" src={coach.face.src} alt="" width={32} height={32} />}<strong>{l(active.title)}</strong><Pips have={world.active!.marks.length} need={active.need} label={ru ? 'Ход урока' : 'Lesson progress'} /></p>}
+    {moments.map(m => { const Icon = m.axis ? AXIS_ICON[m.axis] : MOMENT_ICON[m.kind]; return <p key={m.id} data-testid="cw-result-moment" data-kind={m.kind}><Icon size={20} aria-hidden="true" /><strong>{l(m.title)}</strong></p>; })}
     {turned && <p data-testid="cw-result-turned"><Swords size={20} aria-hidden="true" /><strong>{ru ? 'Серия прервана' : 'Run broken'}</strong><span className="cw-run">{Array.from({ length: Math.min(8, turned[1].broke![1]) }, (_, i) => <i key={i} />)}</span><Check size={18} aria-hidden="true" /></p>}
     {shown && Axis && <div className="cw-transfer" data-testid="cw-result-transfer"><p><Axis size={20} aria-hidden="true" /><strong>{l(AXIS_NAME[shown.axis])} {shown.from} → {shown.to}</strong></p>
       {([['before', shown.before, shown.setsBefore], ['after', shown.after, shown.setsAfter]] as const).map(([k, value, n]) => <div key={k} data-k={k} style={part(value / top)}><i /><span>{l(factText(shown.axis, value))}</span><small>{ru ? ruCount(n, 'сет', 'сета', 'сетов') : `${n} sets`}</small></div>)}</div>}

@@ -1,0 +1,104 @@
+import './courtEffect.css';
+import type { CSSProperties } from 'react';
+import { ArrowRight, Crosshair, Dumbbell, Footprints, HeartPulse, type LucideIcon } from 'lucide-react';
+import type { MatchPlan } from '../../core/match/rallyTrace';
+import type { PrimaryAxisId } from '../../core/types';
+import type { RpgState } from '../../lib/legacies/progression';
+import type { TechniqueIdV1 } from '../athleteMastery9/techniqueRegistryV1';
+import type { ArchiveLoadout } from '../bplus/archive';
+import type { DeltaState } from '../w19/deltaEngine';
+import type { T } from '../waveX2/waveX2Model';
+import { courtDuel, courtForm, formOf, ordinaryAthlete, type CourtForm, type Duel } from './courtEffect';
+import { AXIS_NAME } from './view';
+
+type Row = 'shot' | 'run' | 'spread' | 'saved';
+const ROWS: Readonly<Record<Row, { icon: LucideIcon; en: string; ru: string; unit: readonly [string, string]; digits: number; scale: number }>> = {
+  shot: { icon: Dumbbell, en: 'Drive', ru: 'Удар', unit: ['m/s', 'м/с'], digits: 1, scale: 1 },
+  run: { icon: Footprints, en: 'Running', ru: 'Бег', unit: ['m/s', 'м/с'], digits: 2, scale: 1 },
+  spread: { icon: Crosshair, en: 'Accuracy', ru: 'Точность', unit: ['cm', 'см'], digits: 0, scale: 100 },
+  saved: { icon: HeartPulse, en: 'Tiring', ru: 'Усталость', unit: ['%', '%'], digits: 0, scale: -100 },
+};
+const AXIS_ROW: Readonly<Record<PrimaryAxisId | 'endurance', Row>> = { power: 'shot', agility: 'run', control: 'spread', endurance: 'saved' };
+const flat = (v: number) => ({ power: v, agility: v, control: v });
+const LOW = courtForm(flat(0)), HIGH = courtForm(flat(200));
+/** Bars run from an untrained player to the top of the match scale; for scatter the full bar is the smallest one. */
+const part = (row: Row, f: CourtForm) => row === 'saved' ? f.saved / .38 : (f[row] - LOW[row]) / (HIGH[row] - LOW[row]);
+/** Text of one value. Two values that differ but round to the same text get one more digit. */
+export function courtValue(row: Row, value: number, ru: boolean, other?: number): string {
+  const { digits, scale } = ROWS[row], at = (v: number, d: number) => (v * scale).toLocaleString(ru ? 'ru-RU' : 'en-US', { minimumFractionDigits: d, maximumFractionDigits: d }).replace(/^-0$/, '0');
+  let d = digits;
+  while (other !== undefined && d < 3 && Math.abs(other - value) > 1e-9 && at(value, d) === at(other, d)) d++;
+  return (row === 'spread' ? '±' : '') + at(value, d);
+}
+const unit = (row: Row, ru: boolean) => ROWS[row].unit[ru ? 1 : 0];
+
+/** One line per court quality. `then` draws the change, `them` marks the opponents. */
+export function CourtBars({ now, then, them, rows = ['shot', 'run', 'spread'], ru, label }: {
+  now: CourtForm; then?: CourtForm; them?: CourtForm; rows?: readonly Row[]; ru: boolean; label: string }) {
+  return <dl className="cw-court-bars" aria-label={label} data-duel={them ? true : undefined}>{rows.map(row => {
+    const { icon: Icon, ...copy } = ROWS[row], next = then?.[row], moved = next !== undefined && Math.abs(next - now[row]) > 1e-9;
+    const a = part(row, now), b = then ? part(row, then) : a, rival = them && part(row, them), ahead = rival !== undefined && Math.abs(a - rival) > .005 ? a > rival : undefined;
+    return <div key={row} data-row={row} data-dir={moved ? b > a ? 'up' : 'down' : undefined} data-ahead={ahead}>
+      <dt><Icon size={16} aria-hidden="true" />{ru ? copy.ru : copy.en}</dt>
+      <dd>
+        <i aria-hidden="true" style={{ '--a': Math.max(.02, Math.min(a, b)), '--b': Math.max(.02, a, b), ...(rival === undefined ? {} : { '--r': Math.max(.02, rival) }) } as CSSProperties} />
+        <span className="x2-num">{courtValue(row, now[row], ru, next ?? them?.[row])}{moved && <> <ArrowRight size={13} aria-label={ru ? 'станет' : 'to'} /> <b>{courtValue(row, next!, ru, now[row])}</b></>}
+          {them ? <em><span className="cw-sr">{ru ? 'у них' : 'theirs'}</span> {courtValue(row, them[row], ru, now[row])}</em> : null} <small>{unit(row, ru)}</small></span>
+      </dd>
+    </div>; })}</dl>;
+}
+
+/** Training: what the next rank of this attribute adds on court. */
+export function DrillEffect({ state, rpg, axis, ru, t }: { state: DeltaState; rpg?: RpgState; axis: PrimaryAxisId; ru: boolean; t: T }) {
+  const me = ordinaryAthlete(state, rpg);
+  return <CourtBars now={formOf(me)} then={formOf(me, { [axis]: 1 })} rows={[AXIS_ROW[axis]]} ru={ru} label={t('On court after the next rank', 'На корте после следующего ранга')} />;
+}
+/** Gear: what the worn kit gives, or what changes if the reviewed item is put on. */
+export function KitEffect({ state, rpg, kit, ru, t }: { state: DeltaState; rpg?: RpgState; kit?: ArchiveLoadout; ru: boolean; t: T }) {
+  const worn = formOf(ordinaryAthlete(state, rpg));
+  return <section className="cw-court-effect" data-testid={kit ? 'cw-kit-change' : 'cw-kit-effect'}>
+    <h3>{kit ? t('On court if you wear it', 'На корте, если надеть') : t('What the kit gives on court', 'Что комплект даёт на корте')}</h3>
+    <CourtBars now={kit ? worn : formOf(ordinaryAthlete(state, rpg, {}))} then={kit ? formOf(ordinaryAthlete(state, rpg, kit)) : worn} ru={ru} label={t('Before and after', 'До и после')} />
+  </section>;
+}
+/** Matchday: both sides on one scale and, where they lead, the one drill that answers it. */
+export function CourtDuel({ state, rpg, rival, plan, title, club, onDrill, disabled, ru, t }: { state: DeltaState; rpg?: RpgState; rival: string; plan: MatchPlan; title: boolean; club?: number;
+  onDrill?: (axis: PrimaryAxisId, keyboard: boolean) => void; disabled?: boolean; ru: boolean; t: T }) {
+  const duel: Duel | undefined = courtDuel(state, rpg, { rival, plan, title, ...(club === undefined ? {} : { club }) });
+  if (!duel) return null;
+  const busy = Boolean(state.development?.home || state.development?.coach || state.training);
+  return <section className="cw-court-effect" data-testid="cw-court-duel">
+    <h3><b>{state.athlete.athleteName}</b><span>{rival}</span></h3>
+    <CourtBars now={duel.me} them={duel.them} ru={ru} label={t(`${state.athlete.athleteName} and ${rival} on court`, `${state.athlete.athleteName} и ${rival} на корте`)} />
+    {duel.gap && onDrill && !busy && <button type="button" className="x2-btn is-small is-quiet" data-testid="cw-duel-drill" data-axis={duel.gap} disabled={disabled} onClick={e => onDrill(duel.gap!, e.detail === 0)}>
+      <Dumbbell size={16} aria-hidden="true" />{t(`Train ${AXIS_NAME[duel.gap][0]} · 1 min`, `Тренировать: ${AXIS_NAME[duel.gap][1]} · 1 мин`)}</button>}
+  </section>;
+}
+
+type Spot = readonly [x: number, z: number];
+/** Court plan in metres, ours at the bottom. The scene each technique is made for, as its rule in the match kernel reads. */
+const SCENES: Readonly<Record<TechniqueIdV1, { me: Spot; from: Spot; via?: Spot; to: Spot; rivals: readonly [Spot, Spot]; high?: true; lob?: true }>> = {
+  flat_drive: { me: [2.2, 7.6], from: [1.2, -6.4], to: [-3.6, -8], rivals: [[1.6, -5], [-1, -5.4]] },
+  net_rush: { me: [2, 2.4], from: [1, -6.2], to: [4.1, -3], rivals: [[1, -6.4], [-2.2, -6.4]] },
+  soft_angle: { me: [2.2, 2.4], from: [1.4, -6], to: [-4.2, -2.6], rivals: [[1.6, -6.2], [-1.8, -6.4]] },
+  overhead_finish: { me: [1.4, 3.4], from: [-1.4, -7], to: [-3.6, -5.4], rivals: [[2.4, -6.6], [.2, -7]], high: true },
+  glass_counter: { me: [1.8, 7.6], from: [1, -2.8], via: [3, 9.9], to: [-3.7, -8], rivals: [[1.4, -2.8], [-1.6, -2.8]] },
+  reset_lob: { me: [2.2, 8.4], from: [1, -2.8], to: [-1.8, -8.2], rivals: [[1.4, -2.6], [-1.6, -2.6]], lob: true },
+  patient_bandeja: { me: [1.4, 4.2], from: [-1.4, -7], to: [2.8, -8.4], rivals: [[2, -5], [-1.6, -5]], high: true },
+};
+const px = ([x, z]: Spot) => `${(x + 5) * 10},${(z + 10) * 10}`;
+/** Where the player stands, where the ball comes from and where the technique sends it. The sentence beside it says the same. */
+export function TechniqueCourt({ id }: { id: TechniqueIdV1 }) {
+  const s = SCENES[id], [mx, mz] = s.me, [tx, tz] = s.to, bend: Spot = s.lob ? [mx + 3.4, (mz + tz) / 2] : [(mx + tx) / 2, (mz + tz) / 2];
+  const dot = ([x, z]: Spot, kind: string, r: number) => <circle className={`is-${kind}`} cx={(x + 5) * 10} cy={(z + 10) * 10} r={r} />;
+  return <svg className="cw-technique-court" viewBox="-4 -4 108 208" aria-hidden="true" data-scene={id}>
+    <rect className="is-floor" width="100" height="200" rx="2" />
+    <path className="is-line" d="M0 30.5H100M0 169.5H100M50 30.5V169.5" /><path className="is-net" d="M-4 100H104" />
+    {s.via && <path className="is-glass" d="M0 200H100" />}
+    <polyline className="is-in" points={[s.from, ...(s.via ? [s.via] : []), s.me].map(px).join(' ')} />
+    <path className="is-out" pathLength="1" d={`M${px(s.me)}Q${px(bend)} ${px(s.to)}`} />
+    {dot(s.to, 'aim', 11)}{dot(s.to, 'aim-core', 4)}
+    {s.rivals.map((r, i) => <g key={i}>{dot(r, 'rival', 7)}</g>)}
+    {dot([mx > 0 ? -2.4 : 2.4, mz], 'mate', 7)}{s.high && dot(s.me, 'high', 14)}{dot(s.me, 'me', 9)}
+  </svg>;
+}

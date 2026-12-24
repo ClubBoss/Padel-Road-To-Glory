@@ -27,6 +27,8 @@ import {
   type TalentVisualFamily,
   type TalentVisualStatus,
 } from '../rewardExperience/TalentTreePrimitives';
+import { TechniqueCourt } from '../careerWorld/CourtEffect';
+import { careerWorldFlag } from '../careerWorld/flag';
 import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
 import { ordinaryTechniqueDescription, ordinaryTechniqueName } from '../talentV03/ordinaryTechniqueCopy';
 
@@ -95,6 +97,7 @@ export function InteractiveTalentTree({
   sportingChoice?:boolean;
 }) {
   const visualPilot = usePremiumVisualPilot();
+  const courtScenes = typeof window !== 'undefined' && careerWorldFlag(window.location.search) === 'on';
   const heading = useId();
   const [chosenId, setSelectedId] = useState<TechniqueIdV1>();
   const [branchFilter, setBranchFilter] = useState<'all' | Axis | 'hybrid'>('all');
@@ -256,7 +259,8 @@ export function InteractiveTalentTree({
             <small aria-live="polite">{info.badge}{info.tier > 0 && ` · ${t('Tier','Уровень')} ${info.tier}/3`}</small>
           </header>
           {info.admitted ? <>
-            <p>{sportingChoice ? sportingChoiceContactHint(info.id,ru) ?? info.copy.contact : info.copy.contact}</p>
+            {courtScenes ? <div className="cw-technique-row"><TechniqueCourt id={info.id} /><p>{sportingChoiceContactHint(info.id,ru) ?? info.copy.contact}</p></div>
+            : <p>{sportingChoice ? sportingChoiceContactHint(info.id,ru) ?? info.copy.contact : info.copy.contact}</p>}
             <div className="am9-pv-requirements" aria-label={t('Requirements','Условия')}>
               {info.requirements.map(([axis, rank], index) => <span key={axis} data-met={permanentRank(rpg, axis) >= rank || undefined}>
                 {permanentRank(rpg, axis) >= rank && <Check size={12} aria-hidden="true" />}

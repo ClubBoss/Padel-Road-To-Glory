@@ -204,7 +204,7 @@ export function matchesLegacyTechniqueBindings(progression:Build['progression'],
 }
 
 /** Kernel attribute scale: practice builds use 1-10 (5 neutral); career-derived builds may extend to -2.5..12.5 so late-career gaps are not clamped away. */
-const axis = (v: number) => (Math.max(-2.5, Math.min(12.5, v)) - 5) / 5;
+export const axis = (v: number) => (Math.max(-2.5, Math.min(12.5, v)) - 5) / 5;
 /** Exertion in a point, 0..1: metres run over FATIGUE_METERS, softened by Agility. */
 export const FATIGUE_METERS = 80;
 const exertion = (a: { build: Build; travel?: number }) => KERNEL.fatigue ? Math.min(1, (a.travel ?? 0) / FATIGUE_METERS) * (1 - 0.25 * axis(a.build.agility)) : 0;
@@ -212,11 +212,13 @@ type ExecutionAthlete = { build: Build; travel?: number; staminaV1?: number; sta
 // Use the larger load, never stack it with the existing point-local travel term.
 const activeLoad = (a: ExecutionAthlete) => a.staminaV1 === undefined ? exertion(a) : Math.max(exertion(a), staminaFatigue(a.staminaV1));
 const v2Load = (a: ExecutionAthlete) => a.staminaV2 ? staminaFatigueV2(a.staminaV1 ?? 1) : 0;
-const speedOf = (a: ExecutionAthlete) => SPEED * (1 + 0.08 * axis(a.build.agility)) * (1 - (a.staminaV2 ? Math.max(.14 * exertion(a), .24 * v2Load(a)) : .14 * activeLoad(a)));
+export const speedOf = (a: ExecutionAthlete) => SPEED * (1 + 0.08 * axis(a.build.agility)) * (1 - (a.staminaV2 ? Math.max(.14 * exertion(a), .24 * v2Load(a)) : .14 * activeLoad(a)));
 const accelOf = (a: ExecutionAthlete) => ACCELERATION * (1 + 0.12 * axis(a.build.agility)) * (1 - (a.staminaV2 ? Math.max(.10 * exertion(a), .20 * v2Load(a)) : .10 * activeLoad(a)));
 /** Chemistry shortens (above 60) or lengthens (below 60) a partner's reading of the shot by up to a tick or two. */
 const syncTicks = (a: { build: Build }) => a.build.sync === undefined ? 0 : Math.max(-2, Math.min(2, Math.round((a.build.sync - 60) / 25)));
 export const reachOf = (a: ExecutionAthlete) => REACH * (1 + 0.05 * axis(a.build.agility)) * (a.staminaV2 ? 1 - .16 * v2Load(a) : 1);
+/** How much Control narrows the sideways scatter of every shot. */
+export const controlSpread = (control: number) => 1 - 0.22 * control;
 export const AIM_BUFFER_TICKS = 120;
 export const PRESSURE_ARC = 0.46;
 const PRESSURE_DEPTH = 7.0;
@@ -1158,7 +1160,7 @@ export class PracticePoint {
     const earthWindow = this.racketVersion === RACKET_D23_RPG_V3 && actor.id === 'alex' ? EARTH_WINDOW * reserve : 0;
     const mastery = masteryV3 && actor.id === 'alex' ? progression?.mastery : undefined;
     let masteryWindow: 'tier' | 'earth' | undefined;
-    const spread = ((loft ? 0.62 : 0.8) + 1.55 * stretch * stretch + 0.021 * pace + hard * 0.035 * running) * (this.racketVersion ? 1 : profile.risk) * (1 - 0.22 * control) * glassHarder * (1 + 0.5 * executionLoad) * staminaScatter * (1 + (loft ? 0.10 : 0.05) * (1 - preparation));
+    const spread = ((loft ? 0.62 : 0.8) + 1.55 * stretch * stretch + 0.021 * pace + hard * 0.035 * running) * (this.racketVersion ? 1 : profile.risk) * controlSpread(control) * glassHarder * (1 + 0.5 * executionLoad) * staminaScatter * (1 + (loft ? 0.10 : 0.05) * (1 - preparation));
     if (!intent && KERNEL.riskAwareAim) {
       // Auto keeps the aim away from the side glass by half its own expected scatter plus the style's safety margin.
       const xMax = Math.max(1.5, 4.93 - spread / 2 - profile.safety);
