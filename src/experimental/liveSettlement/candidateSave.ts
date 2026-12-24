@@ -99,7 +99,7 @@ export function candidateTrialPartner(save:CandidateSave): VerifiedTrialPartner 
 
 export interface CandidateSave {
   schema: 'padel.disposable-career';
-  version: 1;
+  version: 1 | 2; // v2 reserved for the fresh Rarity Overlap TEST; historical readers explicitly reject it.
   identity: string;
   delta: DeltaState;
   result: SavedResult | null;
@@ -188,7 +188,7 @@ export function validRpg(s: RpgState | undefined,allowPaid=false): boolean {
 export const candidateIdentity = (delta: DeltaState) => String(delta.athlete.createdAtMs);
 export function wrapCandidate(delta: DeltaState, reservation: number | null = null): CandidateSave {
   return {
-    schema: 'padel.disposable-career', version: 1, identity: candidateIdentity(delta), delta,
+    schema: 'padel.disposable-career', version: delta.archive?.rarityOverlapV1===1?2:1, identity: candidateIdentity(delta), delta,
     result: delta.last ? { source: 'canonical' } : null, reservation, interrupted: null,
   };
 }
@@ -615,7 +615,7 @@ function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>,
         hasStaminaCareerMark(parsed?.interrupted) || hasStaminaCareerMark(parsed?.interrupted?.checkpoint) ||
         hasStaminaCareerMark(parsed?.result)) return null;
     if (misplacedOpponentPolicy(parsed) || hasHeroMasteryMark(parsed) || hasHeroMasteryMark(parsed?.interrupted) || hasHeroMasteryMark(parsed?.result)) return null;
-    if (parsed.schema !== 'padel.disposable-career' || parsed.version !== 1 || typeof parsed.delta !== 'string') return null;
+    if (parsed.schema !== 'padel.disposable-career' || parsed.version !== (overlap?2:1) || typeof parsed.delta !== 'string') return null;
     const result: SavedResult | null = parsed.result;
     if(allowFlatDrive&&allowTechniqueMastery)return null;
     if (allowA633Career && allowDevelopment===3 ? parsed.unifiedA633V1!==(allowA633Career===2?2:1) : Object.hasOwn(parsed,'unifiedA633V1')) return null;

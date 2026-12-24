@@ -36,3 +36,18 @@ it('neither stacks both laws nor counts the opposite shape; highest six-slot cei
  expect(cents(mix,new Map([[other,10]]))).toEqual(cents(mix,new Map()));
  expect(masteryItemRate(p,'1:racket:common:drive',10)).toBeCloseTo(30);expect(masteryItemRate(r,'1:racket:common:drive',10)).toBe(10);
 });
+
+it('respects the actual athlete-plus-equipment rounding expression at half cents, including mixed worn loadouts',async()=>{
+ const {createArchiveCareer}=await import('../v10g/sportFirst'), {effectiveAxes}=await import('../w19/deltaEngine');
+ const state=createArchiveCareer(1796800400000,'sport-stable');
+ for(const m of archiveModelsFor(p)){
+   const next=nextMasteryRarity(m.id);if(!next)continue;
+   for(const rest of [{},{racket:'1:racket:rare:precision' as const,jersey:'4:jersey:rare' as const,shorts:'2:shorts:epic' as const}]){
+     const worn={...rest,[m.slot]:m.id},after={...rest,[m.slot]:next};
+     const player={...state,athlete:{...state.athlete,axes:{power:4,agility:6,control:5}},archive:{...p,equipped:worn}};
+     const base=effectiveAxes(player),expected=effectiveAxes({...player,archive:{...p,equipped:after}});
+     const d=masteryLoadoutBonus(p,worn,bonus,new Map([[m.id,10]]),budget=>effectiveAxes(player,'additive',budget));
+     for(const axis of ['power','control','agility'] as const)expect(Math.round(base[axis]*100)+d[axis],m.id+axis).toBe(Math.round(expected[axis]*100));
+   }
+ }
+});

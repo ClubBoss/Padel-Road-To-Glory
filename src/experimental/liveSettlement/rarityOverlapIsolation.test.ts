@@ -14,6 +14,7 @@ const make=(a:MemoryAuthority,overlap:boolean)=>new CandidateCareer(a,true,true,
 it('separate Rarity Overlap career: open, prepare, settle once, replay, reload and reject the control',async()=>{
  const a=new MemoryAuthority(),b=new MemoryAuthority(),pilot=make(a,true),control=make(b,false);
  const start=await pilot.open(1796800400000), prior=await control.open(1796800400000);
+ expect(start.save.version).toBe(2);expect(prior.save.version).toBe(1);
  const action={type:'prepare' as const,args:[false,'balanced',undefined,false,'Mia & Leo'] as [false,'balanced',undefined,false,string]};
  expect(await pilot.write(start,action)).toBe('applied');expect(await control.write(prior,action)).toBe('applied');
  await expect(make(a,false).open()).rejects.toThrow();await expect(make(b,true).open()).rejects.toThrow();
@@ -47,7 +48,7 @@ it('cannot silently adopt the independent World Draw control or a relabelled sav
  const row=(await make(new MemoryAuthority(),true).open(1796800400000)).save;
  const {rarityOverlapV1:_,...controlArchive}=row.delta.archive!;
  const {rarityOverlapV1:_marker,...controlEnvelope}=row;
- for(const bad of [{...row,worldDrawV1:1}, {...row,delta:{...row.delta,archive:controlArchive}},controlEnvelope]){
+ for(const bad of [{...row,version:1 as const},{...row,worldDrawV1:1}, {...row,delta:{...row.delta,archive:controlArchive}},controlEnvelope]){
    const db=new MemoryAuthority();
    await db.adopt(CANDIDATE_SLOT,encodeCandidate(bad));
    for(const profile of [false,true])await expect(make(db,profile).open()).rejects.toThrow();

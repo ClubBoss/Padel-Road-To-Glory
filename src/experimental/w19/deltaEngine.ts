@@ -403,7 +403,7 @@ export function gearClass(level: number): string {
 export function gearBonus(level: number): PrimaryAxes {
   return { power: level * 0.06, agility: level * 0.04, control: level * 0.08 };
 }
-export function effectiveAxes(s: DeltaState, mode: DeltaModifierMode = 'additive'): PrimaryAxes {
+export function effectiveAxes(s: DeltaState, mode: DeltaModifierMode = 'additive', projectedArchiveBudget?:ReturnType<typeof archiveBaseBudget>): PrimaryAxes {
   const original = gearBonus(s.gearLevel);
   const edition = s.workshop?.active;
   const base = s.athlete.axes;
@@ -412,7 +412,7 @@ export function effectiveAxes(s: DeltaState, mode: DeltaModifierMode = 'additive
   let roleTransfer=0;
   if (s.archive) {
     if(s.archive.racketRolesV1===1){
-      const budget=archiveBaseBudget(s.archive.equipped);
+      const budget=projectedArchiveBudget??archiveBaseBudget(s.archive.equipped);
       Object.assign(bonus,budget.bonus);roleTransfer=budget.transfer;
     }else Object.assign(bonus, archiveBonus(s.archive.equipped));
   } else if (s.equipment) {

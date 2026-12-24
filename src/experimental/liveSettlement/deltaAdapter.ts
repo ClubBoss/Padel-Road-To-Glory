@@ -12,7 +12,7 @@ import {hasWorldCourtMark,admittedSportingPair} from '../longTerm/worldCourtAdmi
 import { hasHeroMasteryMark, INTEGRATED_RPG_V5, isMasteredRpgMark, isNamedOrdinaryPair } from '../livePractice/heroMasteryV1';
 import { hasOpponentPolicyMark } from '../livePractice/opponentPolicyV1';
 import { CONVERGENCE_SCALE, isIntegratedRpgSetup, sportingSetupFromCareer, validHeroMasterySetup, validStaminaCareerSetup, validOpponentPolicySetup, type SportingSetup } from '../livePractice/sportingSetup';
-import { deltaFrontier, isPostCrownOrdinaryLiveDraft, postCrownOrdinaryLivePair, settleDeltaSportingScore, type DeltaMatchDraft, type DeltaState } from '../w19/deltaEngine';
+import { effectiveAxes, deltaFrontier, isPostCrownOrdinaryLiveDraft, postCrownOrdinaryLivePair, settleDeltaSportingScore, type DeltaMatchDraft, type DeltaState } from '../w19/deltaEngine';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { rewardInput, setupDigestOf, type LiveMatchRecord, type LiveOutcome } from './record';
 
@@ -106,7 +106,8 @@ function basePreparedLiveSetup(s: DeltaState, rpg?: RpgState):SportingSetup|null
       draft.staminaCareerV1 === 1 && draft.heroMasteryV1 === INTEGRATED_RPG_V5 &&
       !s.trialPartner && draft.partnerId === s.athlete.selectedPartnerId &&
       admittedSportingPair(draft)) {
-    const bonus=masteryLoadoutBonus(s.archive,draft.archiveLoadout,id=>archiveModel(id).bonus);
+    const bonus=masteryLoadoutBonus(s.archive,draft.archiveLoadout,id=>archiveModel(id).bonus,undefined,
+      s.archive.rarityOverlapV1===1?budget=>effectiveAxes(s,'additive',budget):undefined);
     const style = outfitStyleLiveBonus(s.archive, draft.archiveLoadout);
     bonus.agility += Math.round(style.agility * 100);
     bonus.control += Math.round(style.control * 100);

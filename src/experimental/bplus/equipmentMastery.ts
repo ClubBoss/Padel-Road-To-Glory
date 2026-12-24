@@ -1,5 +1,5 @@
 import type { PrimaryAxes } from '../../core/types';
-import {ARCHIVE_SLOTS,archiveBaseBudget,archiveFamilyId,archiveScale,nextMasteryRarity,racketRoleOf} from './archive';
+import {ARCHIVE_SLOTS,archiveBaseBudget,archiveFamilyId,archiveScale,nextMasteryRarity,projectArchiveBudget,racketRoleOf} from './archive';
 import type { ArchiveCase, ArchiveLoadout, ArchiveProgress, ArchiveTier, ModelId } from './archive';
 
 export const EQUIPMENT_MASTERY_DB_SUFFIX = '_equipment_mastery_auto_test_v1';
@@ -48,7 +48,10 @@ export function upgradeBonus(base:PrimaryAxes,copies:number):PrimaryAxes {
   // beyond the strictly capped coefficient in the snapshot itself.
   return {power:base.power*rate/100,agility:base.agility*rate/100,control:base.control*rate/100};
 }
-export function masteryLoadoutBonus(p:ArchiveProgress, kit:ArchiveLoadout | undefined, bonus:(id:ModelId)=>PrimaryAxes, projectedCopies?:ReadonlyMap<ModelId,number>):PrimaryAxes {
+const zeroBaseProjection=({bonus,transfer}:ReturnType<typeof archiveBaseBudget>)=>
+  projectArchiveBudget({power:0,agility:0,control:0},bonus,transfer);
+export function masteryLoadoutBonus(p:ArchiveProgress, kit:ArchiveLoadout | undefined, bonus:(id:ModelId)=>PrimaryAxes, projectedCopies?:ReadonlyMap<ModelId,number>,
+  projectBudget:(value:ReturnType<typeof archiveBaseBudget>)=>PrimaryAxes=zeroBaseProjection):PrimaryAxes {
   const sum={power:0,agility:0,control:0};
   if(p.equipmentMastery!==1)return sum;
   const copies=projectedCopies??masteryCopies(p.cases);
@@ -76,10 +79,12 @@ export function masteryLoadoutBonus(p:ArchiveProgress, kit:ArchiveLoadout | unde
         if(!next)legacyTransfer=(role==='drive'?1:-1)*Math.round(Math.abs(shift)*masteryRate(count));
       }
     }
+    // Actual court preparation rounds the athlete plus kit together. Respect that
+    // exact rounding order on half-cent boundaries, not an assumed zero-stat hero.
+    const targetAxes=projectBudget({bonus:target,transfer}),baseAxes=projectBudget(base);
     for(const axis of ['power','agility','control'] as const)
-      sum[axis]=Math.round(100*target[axis])-Math.round(100*base.bonus[axis])+Math.round(100*legacy[axis]);
-    const shift=transfer-base.transfer+legacyTransfer;
-    return {...sum,power:sum.power+shift,control:sum.control-shift};
+      sum[axis]=Math.round(100*targetAxes[axis])-Math.round(100*baseAxes[axis])+Math.round(100*legacy[axis]);
+    return {...sum,power:sum.power+legacyTransfer,control:sum.control-legacyTransfer};
   }
   let transferCents=0;
   for(const id of Object.values(kit??{})){
