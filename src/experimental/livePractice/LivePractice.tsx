@@ -71,7 +71,7 @@ import { PadelMatchRenderer } from '../integratedMatch/PadelMatchRenderer';
 import { venueCourtLabel, venueIsIndoor } from '../integratedMatch/venueAtmosphere';
 import type { StageRect } from '../integratedMatch/courtProjection';
 import { computeCourtStageRect } from '../integratedMatch/courtProjection';
-import { hallClub, loadHallArt } from './hallArt';
+import { hallArtMayAppear, hallClub, loadHallArt } from './hallArt';
 import { loadPadelSpritePack, type PadelSpritePack } from '../integratedMatch/spriteAtlas';
 import { attachRegionalCourtBanks, regionalCourtPair, rankedRegionalCourtPair } from './regionalCourtPilot';
 import { soundFx } from '../../adapters/audio/soundFx';
@@ -799,8 +799,12 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
 
     const hall = courtHallEnabled(location.search);
     let hallArt: HTMLImageElement | undefined;
-    // The match opens in its own hall; a slow picture never holds the court for more than a moment.
-    const hallReady = hall ? Promise.race([loadHallArt(hallClub(renderedVenue, disposable?.loaded.setup)).then(art => { hallArt = art; }), new Promise<void>(done => setTimeout(done, 2500))]) : undefined;
+    // The calibrated brick court is already in the essential pack. The optional hall
+    // may arrive later, without delaying the first serve or repainting a ball in flight.
+    let pendingHall: HTMLImageElement | undefined;
+    if (hall) void loadHallArt(hallClub(renderedVenue, disposable?.loaded.setup))
+      .then(art => { if (!abort.signal.aborted) pendingHall = art; })
+      .catch(() => { /* Keep the calibrated fallback. */ });
     function resize() {
       ({ width, height } = court.getBoundingClientRect());
       dpr = Math.min(2, devicePixelRatio || 1);
@@ -1120,6 +1124,11 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       if (transferred.current) return;
       raf = requestAnimationFrame(render);
       if (!pack || !width || !height) return;
+      if (pendingHall && hallArtMayAppear(display.phase, point.ready)) {
+        hallArt = pendingHall;
+        pendingHall = undefined;
+        lastFrame = null;
+      }
       if (pendingRegional) {
         const nextPack=attachRegionalCourtBanks(pack,pendingRegional,regionalPair,display.phase,point.tick,abort.signal.aborted);
         if (nextPack !== pack) {
@@ -1589,7 +1598,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
 
     if (careerEntryRef.current && !loaded.current) {
       update({ phase: 'error' });
-    } else loadPadelSpritePack(exhibitionRef.current?.equipment).then(async loaded => { await hallReady; return loaded; }).then(loaded => {
+    } else loadPadelSpritePack(exhibitionRef.current?.equipment).then(loaded => {
       if (abort.signal.aborted) return;
       pack = loaded;
       // Reflect only the actual dressed bank loaded for this frozen court.

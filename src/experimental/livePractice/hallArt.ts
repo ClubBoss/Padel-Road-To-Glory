@@ -10,6 +10,11 @@ export const hallClub = (venue: Pick<CourtVenueSpec, 'frontierIndex'> | undefine
 /** Club order: Municipal keeps the original brick hall that ships with the sprite pack. */
 export const HALL_URLS: readonly (string | undefined)[] = [undefined, clay, coast, arena];
 
+/** Never swap the backdrop while the ball is in play, including when paused mid-rally. */
+export function hallArtMayAppear(phase: string, beforeServe: boolean): boolean {
+  return beforeServe && (phase === 'ready' || phase === 'paused');
+}
+
 /** Loads one venue hall. Any failure or size mismatch falls back to the brick hall, never blocks a match. */
 export async function loadHallArt(frontierIndex: number | undefined): Promise<HTMLImageElement | undefined> {
   const url = HALL_URLS[frontierIndex ?? 0];
