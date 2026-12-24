@@ -14,7 +14,7 @@ import { careerLifeEnabled } from '../livingCareer8/lifeModel';
 import { activeAlphaOutfitStyle } from '../bplus/alphaOutfits';
 import { outfitStyleLiveBonus } from '../liveSettlement/deltaAdapter';
 import { OutfitInsigniaShelf } from './AlphaOutfitStyles';
-import { masteryCopies, masteryLevel, masteryRate, MASTERY_ROMAN, EQUIPMENT_MASTERY_THRESHOLDS } from '../bplus/equipmentMastery';
+import { masteryCopies, masteryLevel, masteryItemRate, MASTERY_ROMAN, EQUIPMENT_MASTERY_THRESHOLDS } from '../bplus/equipmentMastery';
 import { GrowthComparison, growthComparison, growthComparisonScope } from './GrowthComparison';
 import type { AthleteKitColor } from './athleteDisplayName';
 import { focusKitFitting } from './kitFocus';
@@ -40,7 +40,7 @@ import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
 import type { CourtSide, PrimaryAxisId } from '../../core/types';
 import { UpgradeTargetPanel } from '../collectionMastery/UpgradeTargetPanel';
 import { DuplicateFocusPanel } from '../bplus/DuplicateFocusPanel';
-import { archiveModelName } from '../bplus/archiveLabels';
+import { archiveModelName,displayMasteryRate } from '../bplus/archiveLabels';
 import { archiveBonus, archiveModel, archivePrice, archivePurchaseAllowed, archiveTier, upgradeTargetEligible, type ArchiveSlot, type ArchiveRequest } from '../bplus/archive';
 import { buildEquipmentCoverageReport, mapNativeArchiveToEquipmentLoadout } from '../integratedMatch/contract';
 import { DEVELOPMENT_CAP, COACH_CAP, COACH_MS, HOME_MS, FOCUSED_HOME_MS, EXTENDED_HOME_MS, creditEffort, effortProgress, HOME_EQUIPMENT_COST, homeCredit, homeEffort, startCoach, type EffortCurve } from '../v10c/development';
@@ -457,7 +457,7 @@ export function WaveX2Athlete({
   const styleArchive = alphaPresentation && mastery?.outfitStyles === 1 ? mastery : undefined;
   const wornStyle = styleArchive ? activeAlphaOutfitStyle(styleArchive) : undefined;
   const styleBonus = wornStyle ? outfitStyleLiveBonus(styleArchive) : undefined;
-  const ordinaryWardrobe = premiumWardrobe && kit && Boolean(mastery);
+  const ordinaryWardrobe = (premiumWardrobe || mastery?.rarityOverlapV1===1) && kit && Boolean(mastery);
   const wornBonus = kit && archive && (alphaPresentation || ordinaryWardrobe)
     ? ordinaryWardrobe ? ordinaryKitBonus(archive, equipped) : archiveBonus(equipped) : undefined;
   const choicePriority = (id: ModelId) => {
@@ -792,7 +792,7 @@ export function WaveX2Athlete({
                   const proposed={...equipped,[m.slot]:m.id};
                   const trialComparison=mastery && compareId===m.id && !state.draft && !state.tour?.active && !state.trialPartner;
                   const level=copies?masteryLevel(copies.get(m.id)??0):undefined;
-                  const rate=copies?masteryRate(copies.get(m.id)??0):0;
+                  const rate=copies?masteryItemRate(mastery,m.id,copies.get(m.id)??0):0;
                   const wornLevel=copies&&equippedId?masteryLevel(copies.get(equippedId)??0):undefined;
                   const ordinaryTotals=trialComparison ? [equipped,proposed].map(items=>ordinaryKitBonus(mastery,items)):undefined;
                   // Commit the exact reviewed whole kit atomically where this
@@ -811,12 +811,12 @@ export function WaveX2Athlete({
                         <div className="r7-owned-card-copy">
                           <strong>{archiveModelName(t,m.id,true)}</strong>
                           <CollectionItemIdentity id={m.id} t={t} />
-                          {level&&<p className="x2-small" data-testid="wx-merge-item-level">{t('Level','Уровень')} {MASTERY_ROMAN[level-1]}{rate>0?' · +'+rate+'%':''}</p>}
+                          {level&&<p className="x2-small" data-testid="wx-merge-item-level">{t('Level','Уровень')} {MASTERY_ROMAN[level-1]}{rate>0?' · +'+displayMasteryRate(rate,ru)+'%':''}</p>}
                         </div>
                       </div>
                     ) : <>
                       <strong>{archiveModelName(t,m.id,true)}</strong>
-                      {level&&<p className="x2-small" data-testid="wx-merge-item-level">{t('Level','Уровень')} {MASTERY_ROMAN[level-1]}{rate>0?' · +'+rate+'%':''}</p>}
+                      {level&&<p className="x2-small" data-testid="wx-merge-item-level">{t('Level','Уровень')} {MASTERY_ROMAN[level-1]}{rate>0?' · +'+displayMasteryRate(rate,ru)+'%':''}</p>}
                     </>}
                     {ordinaryComparison ? <p className="x2-small pv-owned-ordinary-delta" data-testid="pv-owned-ordinary-delta" data-verdict={ordinaryComparison.verdict}>
                       <strong>{gearVerdictShort(ordinaryComparison,t)}</strong> · {gearDeltaText(ordinaryComparison,ru)}

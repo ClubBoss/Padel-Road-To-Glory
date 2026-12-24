@@ -31,3 +31,7 @@ export function basicCollectionSlots(owned: readonly ArchiveCase['draws'][number
     return item.tier === tier && item.slot === slot;
   }));
 }
+
+/** Localized display only; preserve the exact authority value for all calculations. */
+export const displayMasteryRate = (rate:number, ru=false) =>
+  rate.toLocaleString(ru?'ru-RU':'en-US',{maximumFractionDigits:1});

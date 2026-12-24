@@ -3,7 +3,7 @@ import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
 import { masteryDuplicateOutcome, MASTERY_ROMAN } from '../bplus/equipmentMastery';
 import type { ReactNode } from 'react';
 import { formatCashCents } from '../../core/economy/ledger';
-import { archiveModelName } from '../bplus/archiveLabels';
+import { archiveModelName,displayMasteryRate } from '../bplus/archiveLabels';
 import { archiveModel, type ArchiveCase, type ArchiveLoadout, type ArchiveProgress } from '../bplus/archive';
 import { kitSource } from './PlaytestKit';
 import { CollectionItemArt, CollectionItemIdentity } from './CollectionItemIdentity';
@@ -34,7 +34,7 @@ export function ReceiptDraws({ receipt, equipped, archive, ru, t, compact = fals
   resultCash?: 'included' | 'separate';
   action?: (draw: ArchiveCase['draws'][number], c: GearComparison) => ReactNode;
 }) {
-  const ordinary = usePremiumVisualPilot() && archive?.equipmentMastery === 1;
+  const ordinary = (usePremiumVisualPilot() || archive?.rarityOverlapV1===1) && archive?.equipmentMastery === 1;
   const signed = resultCash ? (n: number) => formatResultGear(n, ru) : undefined;
   return (
     <>
@@ -43,8 +43,8 @@ export function ReceiptDraws({ receipt, equipped, archive, ru, t, compact = fals
         const event=masteryDuplicateOutcome(archive,receipt,d.id);
         const level=event?MASTERY_ROMAN[event.level-1]:undefined;
         const masteryText=event?.kind==='max'?t('Already at maximum Level V. No extra power.', 'Уже максимальный уровень V. Усиления нет.')
-          : event?.kind==='promoted' ? t(`Upgraded to Level ${level}: +${event.rate}% to this item’s bonuses in ordinary Live when worn.`,
-            `Теперь уровень ${level}: +${event.rate}% к бонусам надетого предмета в обычном Live.`)
+          : event?.kind==='promoted' ? t(`Upgraded to Level ${level}: +${displayMasteryRate(event.rate,ru)}% to this item’s bonuses in ordinary Live when worn.`,
+            `Теперь уровень ${level}: +${displayMasteryRate(event.rate,ru)}% к бонусам надетого предмета в обычном Live.`)
           : event ? t(`Merge progress ${event.copies}/${event.next} toward Level ${MASTERY_ROMAN.at(event.level)}; current bonus unchanged.`,
             `Прогресс улучшения ${event.copies}/${event.next} до уровня ${MASTERY_ROMAN.at(event.level)}; бонус пока не изменился.`) : undefined;
         // The visual pilot shows the same whole-kit sporting comparison as Gear.

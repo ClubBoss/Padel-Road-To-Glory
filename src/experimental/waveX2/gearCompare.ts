@@ -1,6 +1,6 @@
 import type { PrimaryAxisId } from '../../core/types';
-import { roundedArchiveAxes, archiveBonus, archiveModel, type ArchiveProgress, type ArchiveLoadout, type ArchiveSlot } from '../bplus/archive';
-import { masteryLoadoutBonus } from '../bplus/equipmentMastery';
+import { nextMasteryRarity, roundedArchiveAxes, archiveBonus, archiveModel, type ArchiveProgress, type ArchiveLoadout, type ArchiveSlot } from '../bplus/archive';
+import { EQUIPMENT_MASTERY_THRESHOLDS, masteryLoadoutBonus } from '../bplus/equipmentMastery';
 import { alphaOutfitBonus } from '../bplus/alphaOutfits';
 import { DELTA_AXES, type DeltaState } from '../w19/deltaEngine';
 
@@ -25,10 +25,10 @@ export type GearComparison = { verdict: GearVerdict; deltas: Record<PrimaryAxisI
 /** Ordinary Live eligible equipment contribution, not full athlete attributes.
  * Uses the same rounded Merge and outfit additions as the frozen Live setup.
  * Quick and protected matches keep their original base equipment contribution. */
-export function ordinaryKitBonus(archive: ArchiveProgress | undefined, kit: ArchiveLoadout) {
+export function ordinaryKitBonus(archive: ArchiveProgress | undefined, kit: ArchiveLoadout, projectedCopies?: ReadonlyMap<ModelId,number>) {
   const base = archive?.racketRolesV1===1 ? roundedArchiveAxes({power:0,agility:0,control:0},kit) : archiveBonus(kit);
   if (archive?.equipmentMastery !== 1) return base;
-  const merge = masteryLoadoutBonus(archive, kit, id => archiveModel(id).bonus);
+  const merge = masteryLoadoutBonus(archive, kit, id => archiveModel(id).bonus, projectedCopies);
   const style = archive.outfitStyles === 1
     ? alphaOutfitBonus({owned: archive.owned, equipped:kit}) : {agility:0,control:0};
   return {
@@ -36,6 +36,24 @@ export function ordinaryKitBonus(archive: ArchiveProgress | undefined, kit: Arch
     agility:(Math.round(base.agility*100)+merge.agility+Math.round(style.agility*100))/100,
     control:(Math.round(base.control*100)+merge.control+Math.round(style.control*100))/100,
   };
+}
+
+/**
+ * A catalogue reference for a single owned item; not a simulated unlock, fitted kit or outfit.
+ * Compare three rounded axes of the same tier, slot and (for a racket) shape, with the
+ * adjacent model at level I. Derive the first reachable match, including actual copy distance.
+ */
+export function adjacentRarityReference(p: ArchiveProgress | undefined, id: ModelId, copies: number) {
+  if (p?.rarityOverlapV1!==1 || p.equipmentMastery!==1 || !p.owned.includes(id)) return;
+  const neighbor=nextMasteryRarity(id);
+  if(!neighbor) return;
+  const {slot}=archiveModel(id);
+  const reference=ordinaryKitBonus(p,{[slot]:neighbor},new Map());
+  for(const [i,threshold] of EQUIPMENT_MASTERY_THRESHOLDS.entries()) {
+    const candidate=ordinaryKitBonus(p,{[slot]:id},new Map([[id,threshold]]));
+    if(DELTA_AXES.every(axis=>candidate[axis]===reference[axis]))
+      return {neighbor,level:i+1,required:threshold,remaining:Math.max(0,threshold-copies)};
+  }
 }
 
 /**

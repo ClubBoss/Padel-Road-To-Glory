@@ -1,6 +1,6 @@
-import { ARCHIVE_GRADES, ARCHIVE_SLOTS, ARCHIVE_TIERS, archiveModel, type ArchiveProgress } from './archive';
-import { archiveModelName, archiveSeriesName } from './archiveLabels';
-import { EQUIPMENT_MASTERY_THRESHOLDS, masteryCopies, masteryLevel, masteryRate, masteryLoadoutBonus } from './equipmentMastery';
+import { ARCHIVE_GRADES, ARCHIVE_SLOTS, ARCHIVE_TIERS, archiveFamilyId, archiveModel, type ArchiveProgress } from './archive';
+import { archiveModelName, archiveSeriesName, displayMasteryRate } from './archiveLabels';
+import { EQUIPMENT_MASTERY_THRESHOLDS, masteryCopies, masteryLevel, masteryItemRate, masteryLoadoutBonus } from './equipmentMastery';
 
 export function EquipmentMasteryPanel({archive,ru}:{archive:ArchiveProgress;ru:boolean}) {
   if(archive.equipmentMastery!==1) return null;
@@ -27,13 +27,13 @@ export function EquipmentMasteryPanel({archive,ru}:{archive:ArchiveProgress;ru:b
         {worn&&<span> · {t('Worn','Надето')}</span>}
         <p>{level<5?t(`${copies}/${next} exact duplicates toward the next level`,
           `${copies}/${next} точных дубликатов до следующего уровня`):t('Maximum level · extra copies do not add power','Максимальный уровень · лишние копии не усиливают предмет')}</p>
-        {level>1&&<p>{t(`+${masteryRate(copies)}% to this item’s existing bonuses, before rounding the worn kit`,
-          `+${masteryRate(copies)}% к бонусам предмета до округления надетого комплекта`)}</p>}
+        {level>1&&<p>{t(`+${displayMasteryRate(masteryItemRate(archive,id,copies),ru)}% to this item’s existing bonuses, before rounding the worn kit`,
+          `+${displayMasteryRate(masteryItemRate(archive,id,copies),ru)}% к бонусам предмета до округления надетого комплекта`)}</p>}
       </li>;
     })}</ul>
     <h3>{t('Collections','Коллекции')}</h3>
     {ARCHIVE_TIERS.map(tier=>ARCHIVE_GRADES.map(grade=>{
-      const count=ARCHIVE_SLOTS.filter(slot=>archive.owned.includes(`${tier}:${slot}:${grade}`)).length;
+      const count=ARCHIVE_SLOTS.filter(slot=>archive.rarityOverlapV1===1 ? archive.owned.some(id=>archiveFamilyId(id)===`${tier}:${slot}:${grade}`) : archive.owned.includes(`${tier}:${slot}:${grade}`)).length;
       return count>0?<p key={tier+grade}>{archiveSeriesName(t,tier)} · {gradeName[grade]} · {count}/6{count===6?' · '+t('Collection complete','Коллекция собрана'):''}</p>:null;
     }))}
     <p>{t('Collections count distinct items, not Merge levels.','В коллекции считаются разные предметы, а не уровни улучшения.')}</p>

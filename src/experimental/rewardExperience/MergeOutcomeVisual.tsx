@@ -1,10 +1,11 @@
 import { ArrowUpRight, Crown, Layers, Sparkles, TrendingUp } from 'lucide-react';
 import { type ArchiveCase, type ArchiveProgress, type ModelId } from '../bplus/archive';
+import {displayMasteryRate} from '../bplus/archiveLabels';
 import {
   EQUIPMENT_MASTERY_THRESHOLDS,
   MASTERY_ROMAN,
   masteryDuplicateOutcome,
-  masteryRate,
+  masteryItemRate,
 } from '../bplus/equipmentMastery';
 import type { T } from '../waveX2/waveX2Model';
 
@@ -43,6 +44,7 @@ export function MergeOutcomeVisual({
     );
   }
 
+  const formatRate=(n:number)=>displayMasteryRate(n,t('en','ru')==='ru');
   const event = masteryDuplicateOutcome(archive, receipt, id);
   if (!event) {
     return (
@@ -82,7 +84,7 @@ export function MergeOutcomeVisual({
           <span className="rx-merge-level-jump x2-num" data-testid="rx-merge-level-jump">
             {t('Lv', 'Ур.')} {prevRoman} <ArrowUpRight size={12} aria-hidden="true" /> <strong>{currentRoman}</strong>
           </span>
-          <span className="rx-merge-rate is-promoted x2-num">{masteryRate(EQUIPMENT_MASTERY_THRESHOLDS[event.level-2]!)}% → +{event.rate}%</span>
+          <span className="rx-merge-rate is-promoted x2-num">{formatRate(masteryItemRate(archive,id,EQUIPMENT_MASTERY_THRESHOLDS[event.level-2]!))}% → +{formatRate(event.rate)}%</span>
         </div>
         <div className="rx-merge-level-track" aria-label={t(`Level ${currentRoman} of V`, `Уровень ${currentRoman} из V`)}>
           {MASTERY_ROMAN.map((level,index)=><span key={level} data-achieved={index<event.level}
@@ -97,7 +99,7 @@ export function MergeOutcomeVisual({
   const tierGoal = event.next;
   const totalSlots = Math.max(1, tierGoal - tierStart);
   const filledSlots = Math.max(0, Math.min(totalSlots, event.copies - tierStart));
-  const nextRate = masteryRate(tierGoal);
+  const nextRate = formatRate(masteryItemRate(archive,id,tierGoal));
 
   return (
     <div className="rx-merge-strip is-progress" data-testid="rx-merge-outcome" data-outcome="progress">

@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import './upgradeTarget.css';
 import { racketRoleOf, archiveModel, archivePrice, archivePurchaseAllowed, archiveTier, upgradeTargetEligible, upgradeTargetState, UPGRADE_PITY, type ModelId } from '../bplus/archive';
-import { archiveModelName } from '../bplus/archiveLabels';
-import { EQUIPMENT_MASTERY_THRESHOLDS, MASTERY_ROMAN, masteryCopies, masteryLevel, masteryRate } from '../bplus/equipmentMastery';
+import { archiveModelName, displayMasteryRate } from '../bplus/archiveLabels';
+import { EQUIPMENT_MASTERY_THRESHOLDS, MASTERY_ROMAN, masteryCopies, masteryLevel, masteryItemRate } from '../bplus/equipmentMastery';
 import type { DeltaState } from '../w19/deltaEngine';
 import { compareToEquipped, ordinaryKitBonus, gearValue, gearDeltaText } from '../waveX2/gearCompare';
 import { type MouseEvent } from 'react';
+import { AdjacentRarityLine } from '../waveX2/CollectionItemIdentity';
 import { KitIcon } from '../waveX2/PlaytestKit';
 import { nextLevelGain, drawOdds } from './rules';
 import type { T } from '../waveX2/waveX2Model';
@@ -27,8 +28,8 @@ export function UpgradeTargetPanel({ state, t, disabled, buy, picked: selected, 
   const eligible = p.owned.filter(id => archiveModel(id).tier <= open && upgradeTargetEligible(p, id, archiveModel(id).tier))
     .sort((a, b) => Number(worn.has(b)) - Number(worn.has(a)) || GRADE_ORDER[archiveModel(a).grade] - GRADE_ORDER[archiveModel(b).grade] || archiveModel(b).tier - archiveModel(a).tier);
   // Default suggestion: the item whose next level adds the most, worn items first.
-  const gainOf = (id: ModelId) => (nextLevelGain(id, copies.get(id) ?? 0) ?? []).reduce((n, [, v]) => n + v, 0) * (worn.has(id) ? 1 : .5);
-  const suggested = [...eligible].sort((a, b) => gainOf(b) - gainOf(a))[0];
+  const gainOf = (id: ModelId) => (nextLevelGain(id, copies.get(id) ?? 0, p,copies) ?? []).reduce((n, [, v]) => n + v, 0) * (worn.has(id) ? 1 : .5);
+  const suggested = eligible.map(id=>({id,gain:gainOf(id)})).sort((a,b)=>b.gain-a.gain)[0]?.id;
   const target = active?.target ?? (picked && eligible.includes(picked) ? picked : suggested);
   if (!target) return null;
   const model = archiveModel(target), c = copies.get(target) ?? 0, level = masteryLevel(c);
@@ -62,19 +63,20 @@ export function UpgradeTargetPanel({ state, t, disabled, buy, picked: selected, 
         data-testid="upgrade-target-fit" disabled={disabled} onClick={openFit}>{t('Review fitting · 0 PP','Примерить · 0 PP')}</button>}
     </div>}
     <p className="x2-small" style={{ margin: 0 }} data-testid="upgrade-target-progress">
-      {t(`Item level ${MASTERY_ROMAN[level - 1]} · +${masteryRate(c)}% to its bonuses`, `Уровень ${MASTERY_ROMAN[level - 1]} · +${masteryRate(c)}% к бонусам`)}
+      {t(`Item level ${MASTERY_ROMAN[level - 1]} · +${displayMasteryRate(masteryItemRate(p,target,c),ru)}% to its bonuses`, `Уровень ${MASTERY_ROMAN[level - 1]} · +${displayMasteryRate(masteryItemRate(p,target,c),ru)}% к бонусам`)}
       {next !== undefined && <> · {t(`level ${(MASTERY_ROMAN as readonly string[])[level]} at ${next} ${next === 1 ? 'copy' : 'copies'} (${c}/${next})`, `уровень ${(MASTERY_ROMAN as readonly string[])[level]} на ${next} копиях (${c}/${next})`)}</>}
       {next !== undefined && <progress value={c} max={next} aria-label={t('Copies toward next level', 'Копии до следующего уровня')} style={{ display: 'block', width: '100%' }} />}
     </p>
-    {(() => { const g = nextLevelGain(target, c); return g && <p className="x2-small" style={{ margin: 0 }} data-testid="upgrade-target-gain">
-      <strong>{t('Next level', 'Следующий уровень')}</strong>: {g.map(([axis, v]) => `+${v.toFixed(2)} ${t(axis[0], axis[1])}`).join(' · ')} {t('in ordinary Live', 'в обычном Live')}</p>; })()}
+    {(() => { const g = nextLevelGain(target, c, p,copies); return g && <p className="x2-small" style={{ margin: 0 }} data-testid="upgrade-target-gain">
+      <strong>{t('Next level', 'Следующий уровень')}</strong>: {g.length ? g.map(([axis, v]) => `${v>0?'+':''}${v.toFixed(2)} ${t(axis[0], axis[1])}`).join(' · ') : t('No rounded stat change in this kit','В этом комплекте характеристики после округления не изменятся')} {t('in ordinary Live', 'в обычном Live')}</p>; })()}
+    <AdjacentRarityLine archive={p} id={target} copies={c} t={t} />
     <details className="x2-small" data-testid="upgrade-target-rules"><summary style={{ minHeight: 44, display: 'flex', alignItems: 'center' }}>{t('How copies arrive', 'Как приходят копии')}</summary>
       <ul style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 2 }}>
         <li>{t(`Natural Tier ${model.tier} roll: ${drawOdds(model.tier)}.`, `Базовый бросок тира ${model.tier}: ${drawOdds(model.tier, true)}.`)}</li>
         <li>{t('A new item always stays new: discovery and the Legendary guarantee come first.', 'Новая вещь всегда остаётся новой: открытия и гарантия легендарки важнее.')}</li>
         <li>{t('Only a duplicate can turn into a copy of the target; copies you already have are never used up.', 'Копией цели может стать только дубликат; уже полученные копии не тратятся.')}</li>
         <li>{t('The target stays locked until it gains a level; changing what you wear does not affect it.', 'Цель закреплена до следующего уровня; смена экипировки на неё не влияет.')}</li>
-        <li>{t('Item level V is the cap: +10% to the item’s own bonuses.', 'Уровень V — предел: +10% к бонусам вещи.')}</li>
+        <li>{t(`Item level V is the cap: +${displayMasteryRate(masteryItemRate(p,target,10))}% to the item’s own bonuses.`, `Уровень V — предел: +${displayMasteryRate(masteryItemRate(p,target,10),true)}% к бонусам вещи.`)}</li>
       </ul></details>
     <p className="x2-small" style={{ margin: 0 }}>
       {t(`In a targeted Sport case, an unprotected non-Legendary duplicate of the same rarity (${model.grade}) becomes a copy of this item. New items and Legendary draws stay as they are.`,

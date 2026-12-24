@@ -204,7 +204,7 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
             {t('Actual first shot on the same feed, not a win forecast.','Фактический первый удар в одинаковой ситуации, не прогноз победы.')}</p>}
           <p className="sport-choice-note">{t('Try either setup without changing equipment or earning rewards. Apply only if you want to wear it.','Попробуйте оба варианта без смены экипировки и наград. Примените комплект, только если хотите его надеть.')}</p>
           <details className="sport-choice-detail"><summary>{t('Match attributes & contact details','Характеристики матча и детали удара')}</summary>
-            <p className="x2-small">{t('Equipment bonuses: worn → proposed','Бонусы снаряжения: надето → примерка')}</p>
+            <p className="x2-small">{state.archive?.rarityOverlapV1===1 && preview.ordinary ? t('Base only · Quick and protected sets', 'Только база · быстрые и защищённые сеты') : t('Equipment bonuses: worn → proposed','Бонусы снаряжения: надето → примерка')}</p>
             <dl style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:4}} className="x2-small">
               {DELTA_AXES.map(axis=><div key={axis}><dt>{AXIS[lang][axis]}</dt><dd>{preview.before[axis]} → {preview.projected[axis]} · {signedGear(gearValue(preview.projected[axis]-preview.before[axis]))}</dd></div>)}
             </dl>
@@ -221,7 +221,7 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
             notice={(warmupSession?.kit==='proposed'?t('Proposed kit.','Выбранный комплект.'):t('Worn kit.','Надетый комплект.'))+' '+
               ((liveWarmup.setup.manualServiceCareerV1===5||liveWarmup.setup.manualServiceCareerV1===6)?t('Same legal served rally, current earned ranks and techniques. No one-set boosts or rewards.','Тот же розыгрыш с подачи по правилам, ваши постоянные ранги и приёмы. Без разовой подготовки и наград.'):t('Same high-ball feed, current earned ranks and techniques. No one-set boosts or rewards.','Тот же высокий мяч, ваши постоянные ранги и приёмы. Без разовой подготовки и наград.'))}/>}
         </div> : <>
-        <p className="x2-small">{t('Equipment bonuses: worn → proposed', 'Бонусы снаряжения: надето → примерка')}</p>
+        <p className="x2-small">{state.archive?.rarityOverlapV1===1 && preview.ordinary ? t('Base only · Quick and protected sets', 'Только база · быстрые и защищённые сеты') : t('Equipment bonuses: worn → proposed', 'Бонусы снаряжения: надето → примерка')}</p>
         <dl style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 4 }} className="x2-small">
           {DELTA_AXES.map(axis => <div key={axis}><dt>{AXIS[lang][axis]}</dt><dd>
             {preview.before[axis]} → {preview.projected[axis]} · {signedGear(gearValue(preview.projected[axis] - preview.before[axis]))}
