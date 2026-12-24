@@ -4,7 +4,7 @@ import { sportingChoiceContactHint } from '../talentV03/ordinaryTechniqueCopy';
 import { servedSportingWarmup } from '../livePractice/sportingWarmup';
 import { isA633CareerFeedback } from '../livePractice/reachPrepFeedback';
 const v6='racket-d23-rpg-stamina-a633-techniques-sporting-choice-1';
-const load={profile:'ordinary-techniques-v1',active:[{id:'soft_angle',tier:1},{id:'net_rush',tier:1}]};
+const load={profile:'ordinary-techniques-v1',active:[{id:'net_rush',tier:1},{id:'soft_angle',tier:1}]};
 const frozen={a633CareerV1:2,manualServiceCareerV1:6,staminaCareerV1:1,unifiedAlphaV1:1,champion:false,techniqueLoadoutV1:load} as const;
 describe('Sporting Choice feedback uses its real frozen court, not a career URL',()=>{
  it('admits the exact opted-in ordinary court and refuses protected and older identities',()=>{
