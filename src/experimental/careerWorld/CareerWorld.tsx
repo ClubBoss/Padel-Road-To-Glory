@@ -268,11 +268,16 @@ export function SpendCard({ state, inc, act, disabled = false, t, ru, routes }: 
 }
 
 /** Home: the cabinet. Every title with its own trophy, the score, the pair it was won against and the day. */
-export function TitleLog({ inc, t, ru }: { inc: IncState | undefined; t: T; ru: boolean }) {
+export function TitleLog({ inc, owned, t, ru }: { inc: IncState | undefined; owned?: readonly string[]; t: T; ru: boolean }) {
   const world = inc?.world;
-  if (!world?.titles.length) return null;
-  return <Fold id="cw-titles" open icon={<Trophy size={20} aria-hidden="true" />} title={t('Trophy cabinet', 'Витрина титулов')} aside={world.titles.length}>
-    <ol className="cw-cabinet" tabIndex={0} aria-label={t('Titles, newest first', 'Титулы, сначала новые')}>{[...world.titles].reverse().map(row => <li key={row[0]} title={setLabel(world, row[1], ru)}><TitleArt id={row[0]} /><b className="x2-num">{row[3]}:{row[4]}</b><strong>{titleName(row[0])[ru ? 1 : 0]}</strong><small>{row[2]}</small><small>{setDate(world, row[1], ru)}</small></li>)}</ol>
+  if (!world) return null;
+  const ids = new Set(owned ?? world.titles.map(row => row[0]));
+  if (!ids.size) return null;
+  const recorded = [...world.titles].reverse().filter(row => ids.has(row[0]));
+  const undated = [...ids].filter(id => !recorded.some(row => row[0] === id));
+  return <Fold id="cw-titles" open icon={<Trophy size={20} aria-hidden="true" />} title={t('Trophy cabinet', 'Витрина титулов')} aside={ids.size}>
+    <ol className="cw-cabinet" tabIndex={0} aria-label={t('Earned titles', 'Заработанные титулы')}>{recorded.map(row => <li key={row[0]} title={setLabel(world, row[1], ru)}><TitleArt id={row[0]} /><b className="x2-num">{row[3]}:{row[4]}</b><strong>{titleName(row[0])[ru ? 1 : 0]}</strong><small>{row[2]}</small><small>{setDate(world, row[1], ru)}</small></li>)}
+      {undated.map(id => <li key={id} data-testid="cw-undated-title"><TitleArt id={id}/><strong>{titleName(id)[ru ? 1 : 0]}</strong><small>{t('Match not recorded','Матч не записан')}</small></li>)}</ol>
   </Fold>;
 }
 

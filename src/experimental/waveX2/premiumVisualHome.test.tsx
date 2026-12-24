@@ -10,11 +10,11 @@ vi.mock('../premiumVisualPilot/flag', () => ({ usePremiumVisualPilot: () => true
 
 const noop = () => undefined;
 const state = createArchiveCareer(1_800_000_000_000, 'sport-stable');
-const render = (tier: number, ru: boolean, active?: boolean) => renderToStaticMarkup(
+const render = (tier: number, ru: boolean, active?: boolean, world = false) => renderToStaticMarkup(
   <WaveX2Home state={state} playtest living experience premium2 clubhouse ru={ru} t={(en,local) => ru ? local : en}
     disabled={false} busyPlay={false} onPlay={noop} onOpenMatchday={noop} onOpenWardrobe={noop}
     onOpenTraining={noop} onUpgradeHome={noop} onCollect={noop} displayName="Elmar"
-    incremental={{tier,tiers:8,panel:<span data-testid="real-home-panel" />}}
+    incremental={{tier,tiers:8,...(world ? {world:{titles:[],bankCents:0}} : {}),panel:<span data-testid="real-home-panel" />}}
     competitionEntry={<a href="#competition">Existing entry</a>}
     activeCompetition={active ? <button>Existing resume</button> : undefined}/>,
 );
@@ -95,4 +95,16 @@ it('offers the actual next home from the room itself, without a second journey t
   }
   expect(render(7,false)).not.toContain('data-testid="pv-home-next-home"');
   expect(render(0,false,true)).not.toContain('data-testid="pv-home-next-home"');
+});
+
+it('keeps the next move outside closed folds in the interactive World room without fake progress', () => {
+  for(const ru of [false,true]) for(const tier of [0,3,6,7]){
+    const html=render(tier,ru,false,true);
+    const room=html.slice(html.indexOf('data-testid="wx-living-room"'),html.indexOf('data-testid="wx-next-ticket"'));
+    expect(room).toContain('data-testid="r7-home-tier-pips"');
+    expect(room.includes('data-testid="pv-home-next-home"')).toBe(tier<7);
+    if(tier<7)expect(room).toContain(HOME_NAMES[ru?'ru':'en'][tier+1]);
+    expect(room).not.toContain('data-testid="cw-room-trophies"');
+  }
+  expect(render(0,false,true,true)).not.toContain('data-testid="pv-home-next-home"');
 });

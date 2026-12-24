@@ -1,5 +1,6 @@
 import type { CupProgress } from '../careerReputation/model';
 import { ReputationCard, withDeeds } from '../careerReputation/ReputationCard';
+import { cabinetTitleIds } from '../careerWorld/cabinet';
 import { DrillQueueCard, SpendCard, TitleLog } from '../careerWorld/CareerWorld';
 import { AXIS_NAME, withLesson } from '../careerWorld/view';
 import { HomeMantel } from '../collectionMastery/HomeMantel';
@@ -104,7 +105,7 @@ export function HomeLifeSection({ cups, state, rpg, inc, act, routes, t, ru, dis
     <CareerHorizonCard goals={goals} routes={activeArena ? {} : routes} t={t} ru={ru} disabled={disabled || activeArena} />
     {!activeArena && <SpendCard act={act} disabled={disabled} state={state} inc={inc} t={t} ru={ru} routes={disabled ? {} : routes} />}
     <ReputationCard state={state} inc={inc} act={act} disabled={disabled} t={t} ru={ru} />
-    <TitleLog inc={inc} t={t} ru={ru} />
+    <TitleLog owned={cabinetTitleIds(state,cups?.titles,inc.world.titles)} inc={inc} t={t} ru={ru} />
     {activeArena && <p className="x2-small" data-testid="arena-home-goals-readonly">{t('Goals reopen after the Arena tour.','Цели снова откроются после тура Арены.')}</p>}
   </>;
   return <>

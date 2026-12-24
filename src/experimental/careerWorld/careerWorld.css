@@ -180,7 +180,9 @@ button.cw-slot > svg:last-child { position: absolute; top: 5px; right: 5px; opac
 .x2 .cw-room-bank { position: absolute; right: 8px; bottom: 5%; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 99px; background: linear-gradient(#ffdf85, #e2a52e); color: #2a1804; font: inherit; box-shadow: 0 3px 0 #87560f; cursor: pointer; }
 .cw-room-bank b { font-family: var(--x2-display, inherit); font-size: 18px; }
 .cw-room-bank:active { translate: 0 2px; box-shadow: 0 1px 0 #87560f; }
-.x2[data-premium-visual-pilot][data-ux-direction='clubhouse'] .pv-home[data-world] .x2-room-plaque { position: absolute; z-index: 3; inset: 8px auto auto 12px; width: auto; max-width: 42%; padding: 0; border: 0; background: none; box-shadow: none; }
+.cw-room-heading { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 8px; padding: 4px 10px; }
+.x2[data-premium-visual-pilot][data-ux-direction='clubhouse'] .pv-home[data-world] .cw-room-heading .x2-room-plaque { position: static; width: auto; min-width: 0; max-width: none; padding: 0; border: 0; background: none; box-shadow: none; }
+.x2[data-premium-visual-pilot] .pv-home[data-world] .cw-room-heading .pv-home-next-home { position: static; inline-size: auto; max-inline-size: min(38vw,145px); }
 .pv-home[data-world] .x2-room-plaque .x2-title { font-size: 20px; line-height: 1.05; overflow-wrap: normal; }
 .x2[data-premium-visual-pilot][data-ux-direction='clubhouse'] .pv-home[data-world] .pv-home-rail { display: grid; grid-template-columns: repeat(auto-fit, minmax(68px, 1fr)); gap: 6px; }
 .x2[data-premium-visual-pilot][data-ux-direction='clubhouse'] .pv-home[data-world] .pv-home-rail > :is(button, .x2-hotspot) { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 100%; min-width: 0; min-height: 64px; padding: 6px 2px; text-align: center; font-size: 12px; font-weight: 600; font-family: inherit; }

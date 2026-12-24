@@ -213,8 +213,8 @@ export function WaveX2Career({
   const crownSeriesVisible = Boolean(crownSeries && clubhouse && playtest && living && state.cleared === FRONTIERS.length);
   const afterCrownSeries = !disabled && crownSeriesVisible ? crownSeriesCareerObjective(state,crownSeries?.book,t,keyboard => {
     const card = route.current?.querySelector<HTMLElement>('[data-testid="wx-crown-series"]');
-    if (keyboard) card?.querySelector<HTMLSelectElement>('[data-testid="wx-crown-series-plan"]:enabled')?.focus({preventScroll:true});
     if (card) unfold(card);
+    if (keyboard) card?.querySelector<HTMLSelectElement>('[data-testid="wx-crown-series-plan"]:enabled')?.focus({preventScroll:true});
     card?.scrollIntoView({block:'start'});
   }) : undefined;
   const clubhouseWorld = clubhouse && living && Boolean(story || universe || legacies);

@@ -8,6 +8,7 @@ import { unifiedPremiumSignature } from '../careerReputation/flag';
 import { withDeeds } from '../careerReputation/ReputationCard';
 import { CareerWorldPanel, MoreFold, RivalMemoryCard } from '../careerWorld/CareerWorld';
 import { unfold } from '../careerWorld/HomeRoom';
+import { cabinetTitleIds } from '../careerWorld/cabinet';
 import { careerHorizon } from './careerHorizonPlan';
 import type { RankedCupTier } from '../longTerm/rankedCup';
 import {RankedHomeEntry} from '../longTerm/RankedHomeEntry';
@@ -2727,7 +2728,7 @@ export function WaveX2CareerView({
             onUpgradeHome={() => void onDevelop(improveDeltaHome)}
             onCollect={() => void onDevelop(collectDelta)}
             incremental={incremental ? { tier: incremental.inc.tier, tiers: configOf(incremental.inc).maxTiers, signature: incremental.inc.career !== undefined, legacyWings:incremental.inc.legacyWings,
-              ...(incremental.inc.world ? { world: { titles: incremental.inc.world.titles.map(x => x[0]), bankCents: collectable(incremental.inc, state), onCollect: () => { void incremental.act({ op: 'collect' }); },
+              ...(incremental.inc.world ? { world: { titles: cabinetTitleIds(state,reputationCups?.titles,incremental.inc.world.titles), bankCents: collectable(incremental.inc, state), onCollect: () => { void incremental.act({ op: 'collect' }); },
                 ...(state.development?.home ? { drill: { axis: state.development.home.axis, part: 1 - state.development.home.remainingMs / state.development.home.durationMs, leftMs: state.development.home.remainingMs } } : {}),
                 more: <>{homeLife && !state.draft && !state.tour?.active && <TrophyShelf mantel state={state} rpg={convergence?.rpg} inc={incremental.inc} veteranWins={clubRevisitWins} t={t} ru={ru} />}{buildStrip}</> } } : {}),
               panel: <>{homeLife && ((!state.draft && !state.tour?.active) || activeArenaHomeReadOnly) &&
@@ -3670,7 +3671,13 @@ export function WaveX2CareerView({
             }) ? keyboard => {
               onDismissReward();
               goFromControl('career',keyboard);
-              requestAnimationFrame(()=>routeContent.current?.querySelector('[data-testid="wx-crown-series"]')?.scrollIntoView({block:'start'}));
+              requestAnimationFrame(()=>{
+                const series = routeContent.current?.querySelector<HTMLElement>('[data-testid="wx-crown-series"]');
+                if (!series) return;
+                unfold(series);
+                series.scrollIntoView({block:'start'});
+                if (keyboard) { series.tabIndex = -1; series.focus({preventScroll:true}); }
+              });
             } : undefined}
           onCounterPreparation={!rankedResult && unifiedLife && preparationNamespace && !resultBusy && !pendingPlay && !problemText && !onReopen &&
             rewardInfo.source==='live' && !rewardInfo.champion && !rewardInfo.arenaEvent &&
