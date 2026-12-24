@@ -1,5 +1,5 @@
 import type { PrimaryAxisId } from '../../core/types';
-import { archiveBonus, archiveModel, type ArchiveProgress, type ArchiveLoadout, type ArchiveSlot } from '../bplus/archive';
+import { roundedArchiveAxes, archiveBonus, archiveModel, type ArchiveProgress, type ArchiveLoadout, type ArchiveSlot } from '../bplus/archive';
 import { masteryLoadoutBonus } from '../bplus/equipmentMastery';
 import { alphaOutfitBonus } from '../bplus/alphaOutfits';
 import { DELTA_AXES, type DeltaState } from '../w19/deltaEngine';
@@ -26,7 +26,7 @@ export type GearComparison = { verdict: GearVerdict; deltas: Record<PrimaryAxisI
  * Uses the same rounded Merge and outfit additions as the frozen Live setup.
  * Quick and protected matches keep their original base equipment contribution. */
 export function ordinaryKitBonus(archive: ArchiveProgress | undefined, kit: ArchiveLoadout) {
-  const base = archiveBonus(kit);
+  const base = archive?.racketRolesV1===1 ? roundedArchiveAxes({power:0,agility:0,control:0},kit) : archiveBonus(kit);
   if (archive?.equipmentMastery !== 1) return base;
   const merge = masteryLoadoutBonus(archive, kit, id => archiveModel(id).bonus);
   const style = archive.outfitStyles === 1

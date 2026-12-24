@@ -2,7 +2,8 @@ import {renderToStaticMarkup as render} from 'react-dom/server';
 import {expect,it} from 'vitest';
 import {createArchiveCareer} from '../v10g/sportFirst';
 import {CollectionPanel,collectionSummary} from './CollectionPanel';
-import {archiveModelsFor} from '../bplus/archive';
+import {ordinaryKitBonus} from './gearCompare';
+import {archiveFamilyId,archiveModelsFor} from '../bplus/archive';
 import {archiveModelName} from '../bplus/archiveLabels';
 import {KitIcon} from './PlaytestKit';
 import {collectionPlan} from '../bplus/collectionPlan';
@@ -43,5 +44,14 @@ it('publishes the unprotected natural likelihood for a missing second role, not 
   for(const [missing,value,subOne] of [['1:racket:common:drive',6,false],['1:racket:rare:precision',1,false],['1:racket:epic:drive',0,true]] as const){
     const state={...fresh,archive:{...archive,owned:all.filter(id=>id!==missing),dry:{1:12}}};
     expect(collectionPlan(state)[0]).toMatchObject({newChance:value,newChanceUnderOne:subOne});
+  }
+});
+
+it('shows a fair exchange on Gear at every tier and grade, including half-cent cases',()=>{
+  for(const m of archiveModelsFor(archive).filter(m=>m.slot==='racket')) {
+    const pilot={...archive,equipmentMastery:1 as const};
+    const axes=ordinaryKitBonus(pilot,{racket:m.id});
+    const neutral=ordinaryKitBonus(pilot,{racket:archiveFamilyId(m.id)});
+    expect(Math.round(100*(axes.power+axes.control))).toBe(Math.round(100*(neutral.power+neutral.control)));
   }
 });
