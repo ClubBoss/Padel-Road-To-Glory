@@ -20,6 +20,10 @@ it('is the default view of the Career Reputation TEST only and can be switched o
   const test = '?manualServiceCareer1=4&collectionMastery1=2&visualPilot1=1&careerReputation1=1';
   expect(courtHallEnabled(test)).toBe(true);
   expect(courtHallEnabled(test + '&courtHall1=0')).toBe(false);
+  expect(courtHallEnabled(test + '&courtHall1=1')).toBe(true);
+  expect(courtHallEnabled('?courtHall1=1')).toBe(false);
+  expect(courtHallEnabled(test.replace('Career1=4', 'Career1=6') + '&courtHall1=1')).toBe(false);
+  expect(courtHallEnabled(test + '&courtHall1=1&courtHall1=0')).toBe(false);
   expect(courtHallEnabled('?manualServiceCareer1=4&collectionMastery1=2&visualPilot1=1')).toBe(false);
   expect(courtHallEnabled('?careerReputation1=1')).toBe(false);
   expect(courtHallEnabled('')).toBe(false);

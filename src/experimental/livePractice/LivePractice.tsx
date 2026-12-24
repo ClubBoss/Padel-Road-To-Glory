@@ -352,10 +352,10 @@ export function courtHallStage(height: number, stage: StageRect): StageRect {
   const top = 78, bottom = 74, h = Math.max(stage.height, Math.min(stage.height * COURT_HALL_STRETCH, height - top - bottom));
   return { ...stage, y: Math.max(Math.min(stage.y, top), (top + height - bottom - h) / 2), height: h };
 }
-/** On by default in the Career Reputation TEST only; `courtHall1=0` restores the previous view there, `1` shows it elsewhere. */
+/** Career Reputation TEST only. A local opt-out restores the original view; no other profile adopts the hall. */
 export function courtHallEnabled(search: string): boolean {
-  const choice = new URLSearchParams(search).get('courtHall1');
-  return choice === '1' || (choice === null && careerReputationFlag(search) === 'on');
+  const q = new URLSearchParams(search), choice = q.getAll('courtHall1');
+  return careerReputationFlag(q) === 'on' && (choice.length === 0 || (choice.length === 1 && choice[0] === '1'));
 }
 function vibrate(pattern: number | number[]): void {
   if (typeof navigator.vibrate !== 'function' || (pattern !== 0 && document.hidden)) return;
