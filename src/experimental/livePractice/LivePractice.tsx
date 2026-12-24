@@ -99,6 +99,7 @@ import { readOrdinarySpeed, writeOrdinarySpeed } from './ordinarySpeedPref';
 import { AssistedManualTransition } from './assistedManualTransition';
 import { generatedPremium4ControlCourt, premium4ControlEnabled } from './premium4Control';
 import './livePractice.css';
+import { AimDial, cornerLegend, towardCorner } from '../careerWorld/aimGuide';
 import { careerWorldPage } from '../careerWorld/flag';
 import { courtSharpness, KEY_RUSH, keyPoint, readKeyPoints, screenKeeper, writeKeyPoints } from '../careerWorld/phoneCourt';
 import '../careerWorld/liveCourt.css';
@@ -872,6 +873,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           a633CancelledAt = point.tick;
       }, ordinaryPress ? prior=>onAcceptedPress(prior,joystick.engaged()) : undefined,
       assistedManualTest ? ()=>cancelAssist() : undefined);
+    if (phoneCourt) aimer.corner = towardCorner;
     if (ordinaryPress) court.addEventListener('pointerdown', event => {
       if (slowAutoBetweenPoints(playback,{
         ordinary:Boolean(disposable?.onFinish && recorder && modeRef.current==='set'),
@@ -1936,7 +1938,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               aria-label={pacing.locked ? t.speedLocked : pacing.key ? translated('Key points only: ordinary points pass quickly, key points play at 1×. Switch to 2×', 'Только важные очки: обычные проходят быстро, важные идут на 1×. Переключить на 2×')
                 : phoneCourt && pacing.speed === 1 ? translated('Auto speed 1×. Switch to key points only', 'Скорость авто 1×. Переключить на важные очки') : t.speedNext(pacing.speed)}
               onClick={() => controls.current?.cycleSpeed()}>{pacing.key ? <FastForward size={19} aria-hidden="true" /> : <>{pacing.speed}×</>}</button>}
-            {pacing.key && !menuOpen && hud.phase !== 'paused' && !hud.set?.winner && <span className="cw-key-points" data-testid="cw-key-points" data-now={pacing.speed === 1 || undefined}>{pacing.speed === 1 ? translated('Take control', 'Берите игру') : translated('Key points', 'Важные очки')}</span>}
+            {pacing.key && !menuOpen && hud.phase !== 'paused' && !hud.set?.winner && <span className="cw-key-points" data-testid="cw-key-points" data-now={pacing.speed === 1 || undefined}>{pacing.speed === 1 ? translated('Take control ↖ ↗', 'Берите игру ↖ ↗') : translated('Key points', 'Важные очки')}</span>}
             <button type="button" ref={pauseToolbar} disabled={!available || (hud.phase === 'ended' && (!disposable?.onFinish || Boolean(hud.set?.winner)))} aria-label={hud.phase === 'paused' ? t.resume : t.pause}
               onClick={() => controls.current?.togglePause(true)}>
               {hud.phase === 'paused' ? <Play size={17} aria-hidden="true" /> : <Pause size={17} aria-hidden="true" />}
@@ -2069,7 +2071,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           </span>}
           </small>}
           {guideVisible && (
-            zoneGuide ? <div className="playtest-guidance court-zone-guide" role="img" aria-label={(ownServiceGuide ? serviceGestureHelp : guidance + ' ' + swing + (catalogueLegend ? ' '+catalogueLegend.help : '')) + (firstCourtPreferenceNote ? ' ' + firstCourtPreferenceNote : '')}
+            zoneGuide ? <div className="playtest-guidance court-zone-guide" role="img" aria-label={(ownServiceGuide ? serviceGestureHelp : guidance + ' ' + swing + (phoneCourt ? ' '+cornerLegend(locale==='ru').help : '') + (catalogueLegend ? ' '+catalogueLegend.help : '')) + (firstCourtPreferenceNote ? ' ' + firstCourtPreferenceNote : '')}
               data-aim-on-left={aimOnLeft || undefined}
               style={{ gridTemplateColumns: `${(aimOnLeft ? 1-MOVE_FRACTION : MOVE_FRACTION) * 100}% 1fr` }}>
               {ownServiceGuide ? <>
@@ -2078,7 +2080,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               </> : <><span><strong><Move size={14} aria-hidden="true" />{translated('Drag to move', 'Веди для движения')}</strong>
                 {translated('Release for Auto', 'Отпусти для Авто')}</span>
               <span><strong>{holdAimGuide ? holdAim : translated('Drag to aim', 'Веди для прицела')}</strong>
-                {(catalogueLegend && catalogueLegend.short) || (pressureIntentInCopy ? translated('↑ Pressure · ↓ Lob', '↑ Давление · ↓ Свеча') : translated('↑ Drive · ↓ Lob', '↑ Драйв · ↓ Свеча'))}</span></>}
+                {phoneCourt ? <span className="cw-aim-legend"><AimDial /><span>↖ ↗ {cornerLegend(locale==='ru').short}</span></span> : (catalogueLegend && catalogueLegend.short) || (pressureIntentInCopy ? translated('↑ Pressure · ↓ Lob', '↑ Давление · ↓ Свеча') : translated('↑ Drive · ↓ Lob', '↑ Драйв · ↓ Свеча'))}</span></>}
               {firstCourtPreferenceNote && <small className="court-preference-note" data-testid="court-preference-notice">{firstCourtPreferenceNote}</small>}
             </div> :
             <div className="playtest-guidance">{experience

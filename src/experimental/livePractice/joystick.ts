@@ -1,5 +1,7 @@
 import { hemisphereAim, type Aim, type Direction, type RacketInput } from './simulation';
 
+/** Career World only: marks a drag that points to a corner. Drawing only, never part of the sampled input. */
+export type CornerTest = (direction: Direction) => boolean;
 export const HELD_FAMILY_V2 = 'held-family-v2' as const;
 
 /** Interpret a *pointer* only. The kernel records the normalised command, not this gesture.
@@ -99,6 +101,9 @@ export class CourtJoystick {
       if (this.selected) {
         this.stick.style.setProperty('--aim-mark', this.selected.y > 0 ? '1' : '-1');
         if (this.stick.dataset) this.stick.dataset.aimDir = this.selected.y > 0 ? 'lob' : 'pressure';
+        if (this.corner && this.stick.dataset) {
+          if (this.corner(this.intent)) this.stick.dataset.aimCorner = 'true'; else delete this.stick.dataset.aimCorner;
+        }
       }
     }
     this.stick.style.setProperty('--stick-x', `${this.intent.x * 23}px`);
@@ -173,6 +178,9 @@ export class CourtJoystick {
     return { held, ...(swing === undefined ? {} : { swing: swing && { x: swing.x, y: swing.z } }) };
   }
 
+  /** Set once by the Career World court; undefined everywhere else. */
+  corner?: CornerTest;
+
   /** Wave VI.A: a pressed pointer, a drag not yet sampled or a committed gesture not yet sampled. Read-only. */
   engaged(): boolean {
     return this.pointer !== null || this.intent !== null || this.pendingSwing !== undefined || this.pendingMovement !== null;
@@ -207,6 +215,7 @@ export class CourtJoystick {
     if (this.stick.dataset) {
       delete this.stick.dataset.engaged;
       delete this.stick.dataset.aimDir;
+      delete this.stick.dataset.aimCorner;
     }
     this.stick.style.removeProperty('--stick-x');
     this.stick.style.removeProperty('--stick-y');

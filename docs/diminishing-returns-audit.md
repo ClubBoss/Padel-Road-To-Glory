@@ -27,12 +27,38 @@ Set lengths: Auto points of ten real career set-ups (sets 1-30), simulated tick 
 - **Career in numbers** (`Numbers.tsx`): share of sets won, pairs, clubs, easiest and hardest pair, first set to today in match units.
 
 ## Needs the owner or SigmaDot, in order of effect
-1. **The losing stretch.** Seven scripted careers (Quick sets, plans mixed by script, no easier opponents chosen) won about 16% of sets 21-50. Before set 10 and after the fourth club they win more. A new player may stop there. Options: opponents' strength per club, the title requirement, or a softer ordinary pool. This is match balance, so nothing was changed.
+1. **Balance of aim and plans on court** (measured below). Drags straight up and sideways lose, a wide shallow lob wins about 90% of sets, "Net pressure" beats the other plans against every pair tested. This is the match law, so nothing was changed.
+   *Correction:* this place used to name a "losing stretch" of 16% wins in sets 21-50. That came from scripted **Quick** careers. Before the Crown this profile offers only Live sets, and Quick makes title sets much harder (1 of 72, against 24 of 60 on court by Auto: the same three careers, plan Balanced). Played on court by Auto, careers win about half of their sets and reach the Crown after about 20-25.
 2. **Losing the save.** The career lives only in this browser. Safari may clear a site that is not visited, and an app added to the iPhone home screen starts with its own empty storage. Needed before release: an account, or a signed save file. Do not advertise "add to home screen" before that.
 3. **Shorter sets.** Late sets reach 60-76 points. A shorter format would change the match law and replays.
 4. **Daily rotation or events** as in Brawl Stars: needs rewards or a server.
 5. **iPhone vibration:** Safari does not offer it to web pages. Only a native shell would.
 6. **Real opponents:** ONLINE-01.
+
+## Blind spots measured afterwards (24 Dec, second cycle)
+Question: what was never measured and would change a player's result? Whole Live sets, the unchanged kernel, real career states built by Live sets,
+all 12 opponents (two pairs and the title of each club), about 300-390 sets per row. "Hand" = aim starts 0.3 s after the rivals' shot, random side, angle off by up to 12 degrees; movement stays automatic.
+
+| Hold | Net pressure | Balanced |
+|---|---|---|
+| Auto, no touch | 63-66% | 37-43% |
+| Hand, diagonal up (45 degrees) | **79%** | 50% |
+| Hand, straight up | **34%** | 18% |
+| Hand, diagonal up, key points only | 73% | - |
+| Hand, straight up, key points only | 56% | - |
+| Hand, straight down (lob) | 65% | - |
+| Hand, wide and slightly down (62 degrees) | **90%** | - |
+| Almost sideways (85 degrees), exact | 4% | - |
+
+"Defend" on Auto won 27% where Balanced won 40% and Net pressure 61%.
+
+- **Found:** the court invited the player to take over on key points and taught "up = drive, down = lob". Read literally, that is worse than not touching the screen.
+- **Changed (Career World only, no input or match rule):** the hint and the dial show the four diagonals (`aimGuide.tsx`), the dial lights up while the thumb points to a corner, and Matchday shows the athlete's own saved balance on each plan above the plan buttons (`planRecord`).
+- **Tried and not changed:** other coach rules for changing the plan. Median sets to the Crown over eight careers: 20 to 24.5 with every rule, within noise.
+- **Not proven:** the script reacts evenly and never tires. Whether real players follow the diagonals is a question for a phone and people.
+
+**Decision for the owner / SigmaDot:** (a) make a straight drag less costly, (b) weaken the wide shallow lob, (c) give Balanced and Defend situations where they are the better plan.
+Any of these is a new kernel version, because replays depend on the current one.
 
 ## Where returns are now small
 More cards, goals, stories or screen polish add little: each tab has one main action and few words. What is left is balance (1), saves (2),

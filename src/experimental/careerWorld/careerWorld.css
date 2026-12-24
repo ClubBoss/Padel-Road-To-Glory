@@ -350,3 +350,11 @@ dialog.cw-page { width: min(94vw, 26rem); max-height: 92dvh; margin: auto; paddi
 .x2 .cw-ladder li { grid-template-columns: 38px 40px minmax(0, 1fr) auto auto; border-radius: 10px; margin-top: 0; } .x2 .cw-ladder li[data-join] { margin-top: -4px; border-top-left-radius: 0; border-top-right-radius: 0; } .cw-ladder li:has(+ [data-join]) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; } .cw-ladder li[data-gap] { margin-top: 10px; }
 .cw-ladder em, .cw-gain b { color: #8fe3a6; font: 700 15px/1 var(--x2-body); } .cw-ladder li > span.x2-num { grid-column: 5; }
 .cw-gain { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; } .cw-gain li { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 52px; padding: 4px 10px 4px 6px; border-radius: 12px; background: rgba(255, 255, 255, .07); } .cw-gain span:not(.cw-person) { display: grid; } .cw-gain b { font-size: 20px; }
+
+/* Your own balance on each plan, above the plan buttons. */
+.cw-plans { display: grid; gap: 6px; } .cw-plans h3 { margin: 0; font-size: 13px; font-weight: 600; opacity: .8; }
+.cw-plans ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.cw-plans li { display: grid; gap: 4px; align-content: start; min-width: 0; padding: 8px 10px; border-radius: 10px; background: rgba(4, 12, 24, .55); }
+.cw-plans li > span { display: flex; align-items: center; gap: 5px; font-size: 12px; overflow-wrap: anywhere; } .cw-plans li svg { flex: none; }
+.cw-plans b { font-size: 17px; } .cw-plans small { font-size: 12px; line-height: 1.3; } .cw-plans li[data-empty] { background: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16); }
+.cw-plans i { display: block; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .16); overflow: hidden; } .cw-plans em { display: block; height: 100%; background: #7fd08a; }

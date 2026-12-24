@@ -121,6 +121,11 @@ Audit against other games, what was done and what to decide: `docs/diminishing-r
 - `livePractice/playbackSpeed.ts` gained `rush`; it stays 1 in every other profile, where the pace button also keeps its 1-2-3 order.
 - `LivePractice.tsx` uses the new parts only when `careerWorldPage()` is true. No new saved field.
 
+### Aim and plans (24 Dec, second cycle)
+Measurements and the balance decision: `docs/diminishing-returns-audit.md`, "Blind spots".
+- `livePractice/joystick.ts` has an optional `corner` test that only sets `data-aim-corner`; it is set by the Career World court and undefined elsewhere. Sampled input is the same.
+- `careerWorld/aimGuide.tsx` replaces the up/down legend there. If the kernel's aim changes, this text and `towardCorner` must change with it.
+
 ### Needs an Owner decision (nothing implemented)
 1. **Long gaps late in the career.** In a scripted 500-set career, new reputation deeds had gaps of 56, 33 and 22 sets, and the next home cost about 1.7 times the Cash held at set 300. Options: more deeds, or cheaper late steps.
 
@@ -135,6 +140,8 @@ Audit against other games, what was done and what to decide: `docs/diminishing-r
 - Pre-release wave: full suite in four shards with a 30 s test limit (this machine exceeds the 5 s default on two authority tests, the same on the previous commit), 2,899 passed, 0 failed, 58 skipped, 1 todo. A first Live set was played by Auto to its Result in Chromium.
 
 - Phone wave: full suite in four shards, 30 s test limit, 2,908 passed, 0 failed, 58 skipped, 1 todo; lint, types and build clean.
+
+- Aim and plans: full suite in four shards, 30 s test limit, 2,911 passed, 0 failed, 58 skipped, 1 todo; lint, types and build clean. Afterwards one CSS offset changed.
 
 ### Open gaps
 - Homes 5-8 are still flatter than homes 1-4: `docs/career-homes-asset-brief.md`.

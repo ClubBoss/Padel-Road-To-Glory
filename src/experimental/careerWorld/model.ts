@@ -293,6 +293,15 @@ export const lessonsDone = (world: WorldBlock, mentor: number) => LESSONS.filter
 /** Average Cash earned per set over the last recorded sets, home income included. */
 export const cashPerSet = (world: WorldBlock) => world.earned.length < 4 ? undefined : Math.round((world.earned.at(-1)! - world.earned[0]!) / (world.earned.length - 1));
 
+/** Sets needed before the athlete's own balance by plan says anything. */
+export const PLAN_RECORD_FROM = 5;
+/** The athlete's saved balance on each plan against every pair met: a record, not a forecast. */
+export function planRecord(world: WorldBlock): readonly { plan: MatchPlan; won: number; lost: number }[] | undefined {
+  const rows = (PLANS as readonly MatchPlan[]).map(plan => Object.values(world.rivals).reduce((sum, m) => {
+    const [won, lost] = m.plans[plan] ?? [0, 0]; return { plan, won: sum.won + won, lost: sum.lost + lost }; }, { plan, won: 0, lost: 0 }));
+  return rows.reduce((n, r) => n + r.won + r.lost, 0) >= PLAN_RECORD_FROM ? rows : undefined;
+}
+
 /** The plan that has worked best against this pair, once there is a real difference to speak of. */
 export function bestPlan(memory: RivalMemory | undefined): { plan: MatchPlan; won: number; lost: number } | undefined {
   const rows = Object.entries(memory?.plans ?? {}).map(([plan, [won, lost]]) => ({ plan: plan as MatchPlan, won, lost, rate: won / (won + lost) })).filter(r => r.won + r.lost >= 2)

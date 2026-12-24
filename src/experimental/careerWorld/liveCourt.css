@@ -24,6 +24,16 @@
 
 /* Key points only: the pace button keeps its place, a short label under the tools says what the pace is doing. */
 .live-practice[data-career-world] .live-practice-tools { position: relative; }
-.live-practice[data-career-world] .cw-key-points { position: absolute; top: calc(100% + 68px); right: 0; padding: 6px 12px; border-radius: 999px; background: rgba(10, 20, 32, .86); color: #ffd447; font-size: 13px; font-weight: 650; line-height: 1.2; white-space: nowrap; pointer-events: none; }
+.live-practice[data-career-world] .cw-key-points { position: absolute; top: calc(100% + 104px); right: 0; padding: 6px 12px; border-radius: 999px; background: rgba(10, 20, 32, .86); color: #ffd447; font-size: 13px; font-weight: 650; line-height: 1.2; white-space: nowrap; pointer-events: none; }
 .live-practice[data-career-world] .cw-key-points[data-now] { background: #ffd447; color: #14131a; }
 @media (orientation: landscape) and (max-height: 500px) { .live-practice[data-career-world] .cw-key-points { top: 8px; right: calc(100% + 8px); } }
+
+/* The aim dial shows where a hold works: the four diagonals. It turns gold while the thumb points to a corner. */
+.live-practice[data-career-world] .live-practice-stick.live-practice-aim { width: 96px; height: 96px; }
+.live-practice[data-career-world] .live-practice-aim::before { content: ''; position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(from 25deg, #ffd447 0 40deg, transparent 0 90deg, #ffd447 0 130deg, transparent 0 180deg, #ffd447 0 220deg, transparent 0 270deg, #ffd447 0 310deg, transparent 0);
+  -webkit-mask: radial-gradient(circle, transparent 62%, #000 63%); mask: radial-gradient(circle, transparent 62%, #000 63%); opacity: .6; }
+.live-practice[data-career-world] .live-practice-aim[data-aim-corner]::before { opacity: 1; }
+.live-practice[data-career-world][data-ux-direction='clubhouse'] .live-practice-aim[data-aim-corner][data-aim-dir] { border-color: #ffd447; }
+.live-practice[data-career-world] .cw-aim-legend { display: grid; justify-items: center; gap: 3px; }
+.cw-aim-dial { flex: none; } .cw-aim-dial circle { fill: rgba(255, 255, 255, .08); stroke: rgba(255, 255, 255, .4); } .cw-aim-dial path { fill: #ffd447; }
