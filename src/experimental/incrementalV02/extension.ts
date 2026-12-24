@@ -1,5 +1,5 @@
 import { freshCareerBlock } from '../careerReputation/model';
-import { freshWorldBlock, isDrillQueue, rememberSetForm } from '../careerWorld/model';
+import { freshWorldBlock, isDrillChoice, isDrillQueue, rememberSetForm } from '../careerWorld/model';
 import type { EconomyProfile } from '../economyPilot/profileMarker';
 import { EARTH_EFFORT, type CandidateExtension } from '../liveSettlement/candidateCareer';
 import type { CandidateSave } from '../liveSettlement/candidateSave';
@@ -19,6 +19,7 @@ export function isIncOp(o: unknown): o is IncOp {
   if (x.op === 'career-perk') return typeof x.id === 'string';
   if (x.op === 'career-project') return Number.isSafeInteger(x.number);
   if (x.op === 'world-lesson') return x.id === null || typeof x.id === 'string';
+  if (x.op === 'world-drill') return isDrillChoice(x.drill);
   if (x.op === 'world-queue') return isDrillQueue(x.queue);
   return x.op === 'world-stop' || x.op === 'move' || x.op === 'wing' || x.op === 'content' || x.op === 'cancel-content' || x.op === 'collect';
 }
@@ -32,19 +33,23 @@ export function isIncOp(o: unknown): o is IncOp {
  * - `world`: Career World TEST, the same isolation rule for its own block.
  * - `economyPilot`: separately pinned fresh 200-level V2 pilot; archive marker is mandatory.
  */
-export function incExtension(ladder: IncLadder, version: IncVersion = INC_VERSION, economyPilot: EconomyProfile = false, career = false, world = false): CandidateExtension {
+export function incExtension(ladder: IncLadder, version: IncVersion = INC_VERSION, economyPilot: EconomyProfile = false, career = false, world = false, singleDrillOnly = false): CandidateExtension {
+  if (singleDrillOnly && !world) throw new Error('Single home drills require Career World');
   if (world && !career) throw new Error('Career World requires the Career Reputation TEST');
   if (career && (version !== INC_VERSION_V2 || economyPilot !== 'rpg3')) throw new Error('Career Reputation requires the exact RPG3 TEST');
   const config = ladderConfig(ladder, version, economyPilot);
   return {
     ...(career?{careerReputationV1:1 as const}:{}),
+    ...(singleDrillOnly ? { unifiedCareerWorldV1: 1 as const } : {}),
     prepareInitial: version === INC_VERSION_V2
       ? save => {
         const ready = reconcile({ ...save, delta: enableExpandedLedgerOnFreshDelta(save.delta) } as IncHost & CandidateSave, ladder, INC_VERSION_V2, economyPilot);
-        return career && ready.inc ? { ...ready, inc: { ...ready.inc, career: freshCareerBlock(), ...(world ? { world: freshWorldBlock(ready.delta) } : {}) } } : ready;
+        return career && ready.inc ? { ...ready, inc: { ...ready.inc, career: freshCareerBlock(), ...(world ? { world: { ...freshWorldBlock(ready.delta), ...(singleDrillOnly ? { singleDrillOnly: true as const } : {}) } } : {}) } } : ready;
       }
       : undefined,
-    incompatible: save => incompatibleIncHost(save as IncSave, version, economyPilot) || ((save as IncSave).inc?.career !== undefined) !== career || ((save as IncSave).inc?.world !== undefined) !== world,
+    incompatible: save => incompatibleIncHost(save as IncSave, version, economyPilot) || ((save as IncSave).inc?.career !== undefined) !== career || ((save as IncSave).inc?.world !== undefined) !== world ||
+      (save as IncSave).inc?.world?.singleDrillOnly !== (singleDrillOnly ? true : undefined) ||
+      (singleDrillOnly && (save as IncSave).inc?.world?.queue?.length !== 0),
     progression: save => {
       const inc = (save as IncSave).inc;
       const live = inc && validInc(inc, save.delta, version, economyPilot) ? inc : undefined;
@@ -53,6 +58,6 @@ export function incExtension(ladder: IncLadder, version: IncVersion = INC_VERSIO
     advanced: (before, after) => afterAdvance(before as IncHost & CandidateSave, after as IncHost & CandidateSave, EARTH_EFFORT),
     ...(world ? { verified: rememberSetForm } : {}),
     reconcile: save => reconcile(save as IncHost & CandidateSave, ladder, version, economyPilot),
-    act: (save, op) => (isIncOp(op) ? act(save as IncHost & CandidateSave, op, version, economyPilot) : null),
+    act: (save, op) => (isIncOp(op) && !(singleDrillOnly && op.op === 'world-queue') ? act(save as IncHost & CandidateSave, op, version, economyPilot) : null),
   };
 }

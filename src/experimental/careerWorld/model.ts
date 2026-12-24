@@ -50,6 +50,8 @@ export type WorldBlock = {
   form: FormRow[];
   /** Lifetime earned Cash after each of the last sets, for an honest average. */
   earned: number[];
+  /** Only on a fresh unified Career World save; no backlog is legal in this profile. */
+  singleDrillOnly?: true;
   queue: DrillChoice[];
   lastDrill?: DrillChoice;
   /** Who won each point of the last set, for the picture on Result. */
@@ -188,10 +190,10 @@ const AXES: readonly string[] = ['power', 'agility', 'control'], PLANS: readonly
 const TITLE_ID = /^(club-[0-3]|medal-(glass|overhead|precision)|cup-(open|regional|national|world))$/;
 const obj = (x: unknown): x is Record<string, unknown> => Boolean(x) && typeof x === 'object' && !Array.isArray(x);
 const name = (x: unknown): x is string => typeof x === 'string' && x.length > 0 && x.length <= 60;
-const drill = (x: unknown): x is DrillChoice => Array.isArray(x) && x.length === 2 && AXES.includes(x[0] as string) && (x[1] === 0 || x[1] === 1);
+export const isDrillChoice = (x: unknown): x is DrillChoice => Array.isArray(x) && x.length === 2 && AXES.includes(x[0] as string) && (x[1] === 0 || x[1] === 1);
 export const MAX_QUEUE = 3;
 /** A queue command: up to the three places plus the drill that starts at once. */
-export const isDrillQueue = (x: unknown): x is DrillChoice[] => Array.isArray(x) && x.length <= MAX_QUEUE + 1 && x.every(drill);
+export const isDrillQueue = (x: unknown): x is DrillChoice[] => Array.isArray(x) && x.length <= MAX_QUEUE + 1 && x.every(isDrillChoice);
 
 export function validWorld(raw: unknown, matchSeq = Number.MAX_SAFE_INTEGER): raw is WorldBlock {
   if (!obj(raw) || raw.v !== 1 || !int(raw.seq, 0, matchSeq)) return false;
@@ -199,6 +201,7 @@ export function validWorld(raw: unknown, matchSeq = Number.MAX_SAFE_INTEGER): ra
   const score = (s: unknown, won?: 0 | 1) => Array.isArray(s) && s.length === 4 && seqOk(s[0]) && (s[1] === 0 || s[1] === 1) && (won === undefined || s[1] === won) && games(s[2], s[3], s[1] === 1);
   const rising = (rows: readonly (readonly unknown[])[], at: number, strict: boolean) => rows.every((r, i) => i === 0 || (strict ? Number(r[at]) > Number(rows[i - 1]![at]) : Number(r[at]) >= Number(rows[i - 1]![at])));
   if (![w.days, w.titles, w.lessons, w.drilled, w.form, w.earned, w.queue].every(Array.isArray) || !obj(w.rivals) || !obj(w.drills) || !(['power', 'agility', 'control'] as const).every(a => int(w.drills[a]))) return false;
+  if (w.singleDrillOnly !== undefined && (w.singleDrillOnly !== true || w.queue.length !== 0)) return false;
   if (!w.days.every(r => Array.isArray(r) && r.length === 2 && seqOk(r[0]) && int(r[1])) || !rising(w.days, 0, true) || !rising(w.days, 1, true)) return false;
   if (Object.keys(w.rivals).length > 200) return false;
   for (const [who, r] of Object.entries(w.rivals)) {
@@ -217,7 +220,7 @@ export function validWorld(raw: unknown, matchSeq = Number.MAX_SAFE_INTEGER): ra
   return w.drilled.length <= 3 && new Set(w.drilled).size === w.drilled.length && w.drilled.every(a => AXES.includes(a)) &&
     w.form.length <= FORM_ROWS && w.form.every(r => Array.isArray(r) && r.length === 8 && seqOk(r[0]) && r.every(n => int(n))) && rising(w.form, 0, true) &&
     w.earned.length <= EARNED_ROWS && w.earned.every(n => int(n)) && w.earned.every((n, i) => i === 0 || n >= w.earned[i - 1]!) &&
-    w.queue.length <= MAX_QUEUE && w.queue.every(drill) && (w.lastDrill === undefined || drill(w.lastDrill)) &&
+    w.queue.length <= MAX_QUEUE && w.queue.every(isDrillChoice) && (w.lastDrill === undefined || isDrillChoice(w.lastDrill)) &&
     (w.path === undefined || Array.isArray(w.path) && w.path.length === 2 && seqOk(w.path[0]) && isPath(w.path[1]));
 }
 

@@ -81,7 +81,7 @@ export function HomeReturnSummary({ cups, state, rpg, inc, act, returning, route
   if (!summary || (!summary.lines.length && bank < 100)) return null;
   const last = inc?.world?.lastDrill, d = state.development;
   const repeat = last && act && d && !d.home && !d.coach && !state.training && state.athlete.axes[last[0]] < 30
-    ? { label: `${AXIS_NAME[last[0]][ru ? 1 : 0]} · ${last[1] ? t('5 min', '5 мин') : t('1 min', '1 мин')}`, run: () => { void act({ op: 'world-queue', queue: [last] }); } } : undefined;
+    ? { label: `${AXIS_NAME[last[0]][ru ? 1 : 0]} · ${last[1] ? t('5 min', '5 мин') : t('1 min', '1 мин')}`, run: () => { void act(inc.world?.singleDrillOnly ? { op: 'world-drill', drill: last } : { op: 'world-queue', queue: [last] }); } } : undefined;
   return <ReturnSummaryCard awayMs={summary.awayMs} lines={summary.lines}
     collectable={bank} onCollect={act ? () => { void act({ op: 'collect' }); } : undefined}
     next={next} onNext={next ? keyboard => { returning.close(); followGoal(next, routes, keyboard); } : undefined}

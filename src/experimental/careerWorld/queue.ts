@@ -33,6 +33,9 @@ export function followDrills<H extends Host>(before: H, after: H, curveOf: (h: H
     return { ...h, inc: { ...h.inc!, world: { ...world, drills, lastDrill: drill, queue, drilled: AXES.filter(a => a === drill[0] || world.drilled.includes(a)) } } };
   };
   const choice = (p: { axis: DrillChoice[0]; durationMs: number }): DrillChoice => [p.axis, p.durationMs >= FOCUSED_HOME_MS ? 1 : 0];
+  // Unified career only records the drill the normal authority just completed. Idle time
+  // is not a request to start another, even if a stale backlog was supplied.
+  if (after.inc.world.singleDrillOnly || before.inc?.world?.singleDrillOnly) return finish(after, choice(first), []);
   let left = Math.min(DELTA_CAP_MS, after.delta.clockMs - before.delta.clockMs) - (before.delta.development?.coach?.remainingMs ?? 0) - first.remainingMs;
   let cur = finish(after, choice(first), after.inc.world.queue);
   while (cur.inc!.world!.queue.length && !cur.earth && !cur.delta.draft && !cur.delta.training && !cur.delta.development?.coach) {
@@ -54,7 +57,7 @@ export function followDrills<H extends Host>(before: H, after: H, curveOf: (h: H
 /** Sets the whole queue. With no drill running, its first entry starts at once. Null when a slot is not earned. */
 export function setQueue(h: Host & { inc: { tier: number; world?: WorldBlock } }, queue: readonly DrillChoice[]): { delta: DeltaState; world: WorldBlock } | null {
   const world = h.inc.world, d = h.delta;
-  if (!world || !d.development || d.draft || queue.some(([axis]) => !AXES.includes(axis))) return null;
+  if (!world || world.singleDrillOnly || !d.development || d.draft || queue.some(([axis]) => !AXES.includes(axis))) return null;
   const copy = queue.map(([axis, long]) => [axis, long] as const);
   if (d.development.home) return copy.length <= queueSlots(h.inc.tier) ? { delta: d, world: { ...world, queue: copy } } : null;
   if (!copy.length || copy.length > queueSlots(h.inc.tier) + 1 || h.earth || d.development.coach || d.training) return null;

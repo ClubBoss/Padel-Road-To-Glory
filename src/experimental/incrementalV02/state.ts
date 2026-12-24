@@ -40,7 +40,7 @@ import { followDrills, setQueue } from '../careerWorld/queue';
 import { digestOf } from '../liveSettlement/digest';
 import type { CandidateProgression } from '../liveSettlement/candidateCareer';
 import type { PrimaryAxisId } from '../../core/types';
-import { AXES, cancelHomeProgram, DEVELOPMENT_CAP, effortProgress, homeEffort, type EffortCurve } from '../v10c/development';
+import { AXES, cancelHomeProgram, DEVELOPMENT_CAP, effortProgress, homeEffort, startHomeProgram, type EffortCurve } from '../v10c/development';
 import { incomeRate, type DeltaState } from '../w19/deltaEngine';
 import { pilotSponsorBonusCentsH } from '../economyPilot/rewards';
 import { archiveEconomyProfile, ECONOMY_CHALLENGER_CONFIG_ID, INCREMENTAL3_CONFIG_ID, type EconomyProfile } from '../economyPilot/profileMarker';
@@ -449,7 +449,8 @@ function salvage(raw: unknown, delta: DeltaState, ladder: IncLadder, version: In
       ...(economyPilot ? { sponsorBonusCentsH: sn.sponsorBonusCentsH as number } : {}) } };
   // An isolated career keeps its history and choices; a damaged block restarts from the same persisted records.
   if (x.career !== undefined) inc = { ...inc, career: validCareer(x.career, delta.matchSeq) ? x.career : freshCareerBlock() };
-  if (x.world !== undefined) inc = { ...inc, career: inc.career ?? freshCareerBlock(), world: validWorld(x.world, delta.matchSeq) ? x.world : freshWorldBlock(delta) };
+  const singleDrillOnly = x.world?.singleDrillOnly === true;
+  if (x.world !== undefined) inc = { ...inc, career: inc.career ?? freshCareerBlock(), world: validWorld(x.world, delta.matchSeq) ? x.world : { ...freshWorldBlock(delta), ...(singleDrillOnly ? { singleDrillOnly: true as const } : {}) } };
   return { inc: { ...inc, last: { kind: 'recovered', refundCents, levelsKept } }, refundCents, levelsKept };
 }
 
@@ -578,6 +579,7 @@ export type IncOp =
   | { op: 'career-project'; number: number }
   /** Career World TEST only. */
   | { op: 'world-lesson'; id: string | null }
+  | { op: 'world-drill'; drill: DrillChoice }
   | { op: 'world-queue'; queue: readonly DrillChoice[] }
   | { op: 'world-stop' };
 
@@ -676,6 +678,11 @@ export function act<H extends IncHost>(h: H, o: IncOp, supportedVersion?: IncVer
     case 'world-lesson': {
       const world = d.draft || !inc.world || !inc.career ? null : chooseLesson(d, inc.world, o.id, rankFor(renown(inc.career)));
       return world ? { ...h, inc: { ...inc, world } } : null;
+    }
+    case 'world-drill': {
+      if (!inc.world?.singleDrillOnly || h.earth) return null;
+      const next = startHomeProgram(d, o.drill[0], o.drill[1] === 1);
+      return next === d ? null : { ...h, delta: next };
     }
     case 'world-queue': {
       const next = setQueue({ ...h, inc }, o.queue);

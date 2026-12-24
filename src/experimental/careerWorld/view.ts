@@ -126,7 +126,7 @@ export function spendPlan(state: DeltaState, inc: IncState): readonly Spend[] {
       after: ['Also required for the next home, so nothing is lost.', 'Он всё равно нужен для переезда, деньги не пропадут.'] });
   }
   if (move !== null) {
-    const total = levels + move, benefit = [homeBenefitText(inc.tier + 1, false), homeBenefitText(inc.tier + 1, true)], slot = nextQueueHome(inc.tier) === inc.tier + 1, n = queueSlots(inc.tier + 1);
+    const total = levels + move, benefit = [homeBenefitText(inc.tier + 1, false), homeBenefitText(inc.tier + 1, true)], slot = !inc.world?.singleDrillOnly && nextQueueHome(inc.tier) === inc.tier + 1, n = queueSlots(inc.tier + 1);
     const up = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
     const gives: Pair = [[benefit[0], slot ? `drill queue: ${enCount(n, 'place')}` : ''].filter(Boolean).map((x, i) => i ? x! : up(x!)).join(' · ') || 'Opens the next trainer levels.', [benefit[1], slot ? `очередь тренировок: ${ruCount(n, 'место', 'места', 'мест')}` : ''].filter(Boolean).map((x, i) => i ? x! : up(x!)).join(' · ') || 'Откроет следующие уровни тренажёров.'];
     const after = sets(total);
