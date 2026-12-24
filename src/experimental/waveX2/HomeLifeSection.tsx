@@ -1,7 +1,7 @@
 import type { CupProgress } from '../careerReputation/model';
 import { ReputationCard } from '../careerReputation/ReputationCard';
 import { cabinetTitleIds } from '../careerWorld/cabinet';
-import { DrillQueueCard, SpendCard, TitleLog } from '../careerWorld/CareerWorld';
+import { DrillQueueCard, HomeGoals, SpendCard, TitleLog } from '../careerWorld/CareerWorld';
 import type { SeasonSources } from '../careerWorld/season';
 import type { LiveMatchRecord } from '../liveSettlement/record';
 import { HomeMoment } from '../careerWorld/HomeMoment';
@@ -18,7 +18,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { RpgState } from '../../lib/legacies/progression';
 import { collectable, type IncOp, type IncState } from '../incrementalV02/state';
 import type { DeltaState } from '../w19/deltaEngine';
-import { CareerHorizonCard, type HorizonRoutes } from './CareerHorizonCard';
+import { CareerHorizonCard, followGoal, type HorizonRoutes } from './CareerHorizonCard';
 import type { HorizonGoal } from './careerHorizonPlan';
 import { ReturnSummaryCard } from './ReturnSummaryCard';
 import { beginReturnSession, milestoneTitles, returnSnapshot, settleAway, writeReturnSnapshot, type ReturnSummary } from './returnSummary';
@@ -68,14 +68,6 @@ export function useReturnSummary(enabled: boolean, state: DeltaState, rpg: RpgSt
   return { summary, close: () => setSummary(undefined) };
 }
 
-/** Opens the screen a goal names. It never starts a match. */
-export function followGoal(goal: HorizonGoal, routes: HorizonRoutes, keyboard: boolean) {
-  if (goal.panel && routes.panel) routes.panel(goal.panel, keyboard);
-  else if (goal.veteran) routes.veteran?.(goal.veteran, keyboard);
-  else if (goal.route === 'cup' && goal.tier && routes.tier) routes.tier(goal.tier, keyboard);
-  else if (goal.choice && routes.choose) routes.choose(goal.choice, keyboard);
-  else routes[goal.route]?.(keyboard);
-}
 
 /** The return summary for the top of Home. Collect is the existing incremental op; the other button only navigates. */
 export function HomeReturnSummary({ cups, state, rpg, inc, act, returning, routes, t, ru, disabled, veteranProgress }: {
@@ -108,12 +100,12 @@ export function HomeLifeSection({ season, record, cups, state, rpg, inc, act, ro
   const cm = useCollectionMastery();
   const mantel = clubhouse && cm?.variant === 2;
   const caseLed = Boolean(useLongTerm());
-  const goals = useMemo(() => careerGoals(state, rpg, inc, veteranProgress, caseLed, cups).goals, [state, rpg, inc, veteranProgress, caseLed, cups]);
+  const career = useMemo(() => careerGoals(state, rpg, inc, veteranProgress, caseLed, cups), [state, rpg, inc, veteranProgress, caseLed, cups]), goals = career.goals;
   // Career World TEST: play, train, one goal, one place for money and one cabinet. Milestones wait in the fold below.
   if (inc?.world) return <>
     <HomeMoment inc={inc} t={t} ru={ru} />
     {!activeArena && <DrillQueueCard state={state} inc={inc} act={act} disabled={disabled} rival={rival} direction={direction} t={t} ru={ru} />}
-    <CareerHorizonCard goals={goals} routes={activeArena ? {} : routes} t={t} ru={ru} disabled={disabled || activeArena} />
+    <HomeGoals career={career} state={state} inc={inc} routes={activeArena ? {} : routes} t={t} ru={ru} disabled={disabled || activeArena} />
     {!activeArena && <SpendCard direction={direction} focus={chosen(inc)} act={act} disabled={disabled} state={state} inc={inc} t={t} ru={ru} routes={disabled ? {} : routes} />}
     <ReputationCard state={state} inc={inc} act={act} disabled={disabled} t={t} ru={ru} />
     <TitleLog owned={cabinetTitleIds(state,cups?.titles,inc.world.titles)} inc={inc} album={{ state, season, record, onNext: disabled || activeArena ? undefined : (goal, keyboard) => followGoal(goal, routes, keyboard) }} t={t} ru={ru} />

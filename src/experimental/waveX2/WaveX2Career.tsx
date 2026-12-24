@@ -552,8 +552,7 @@ export function WaveX2Career({
       {worldPanel ? <>
         {!goalFirst && header}
         {worldPanel}
-        {titleMoment}
-        <MoreFold id="cw-career-pairs" title={t('Pairs and challenges', 'Пары и вызовы')} icon={<Swords size={20} aria-hidden="true" />}>{goalFirst && header}{journeyPanel}{tasks}{plans}{circle}{wall}</MoreFold>
+        <MoreFold id="cw-career-pairs" title={t('Pairs and challenges', 'Пары и вызовы')} icon={<Swords size={20} aria-hidden="true" />}>{goalFirst && header}{titleMoment}{journeyPanel}{tasks}{plans}{circle}{wall}</MoreFold>
         <MoreFold id="cw-career-archive" title={t('Records and settings', 'Архив и настройки')} icon={<Archive size={20} aria-hidden="true" />}>{records}{story8}{around}{desk}</MoreFold>
       </> : <>{header}{records}{titleMoment}{tasks}{story8}{plans}{around}{circle}{desk}{wall}</>}
     </div>

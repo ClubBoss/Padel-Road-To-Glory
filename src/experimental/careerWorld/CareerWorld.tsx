@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { BookOpen, CalendarDays, Check, ChevronDown, Coins, Crosshair, Dumbbell, Footprints, GraduationCap, HeartHandshake, Lock, Medal, Play, Plus, RotateCcw, Shield, Square, Star, Swords, Trophy, Users, X, Zap, type LucideIcon } from 'lucide-react';
+import { BookOpen, CalendarDays, Check, ChevronDown, Coins, Crosshair, Dumbbell, Footprints, GraduationCap, HeartHandshake, House, Lock, Medal, Play, Plus, RotateCcw, Shield, Shirt, Square, Star, Swords, Trophy, Users, Video, X, Zap, type LucideIcon } from 'lucide-react';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { PrimaryAxisId } from '../../core/types';
+import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { careerView, deedById, PROJECTS } from '../careerReputation/model';
 import { DUET_CLUB_EMBLEMS, DUET_CUP_MEDALS } from '../duetVisualExcellence/careerArt';
 import { configOf, incCurve, sponsorCentsH, type IncOp, type IncState } from '../incrementalV02/state';
@@ -9,22 +10,25 @@ import { clubMentor } from '../livingWorld7/boardModel';
 import { openClubRivals } from '../livingWorld7/LivingWorld';
 import { recordedSets } from '../livingWorld7/worldModel';
 import { useLongTerm } from '../longTerm/context';
+import { personalPlace, rankedPeople } from '../longTerm/personalRank';
 import { PLAYER } from '../longTerm/worldAscent';
 import { AXES, effortProgress } from '../v10c/development';
 import { tourCupArt, visualWorldClubTrophy } from '../visualWorld/visualWorldAssets';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import type { DeltaArenaEvent, DeltaState } from '../w19/deltaEngine';
-import type { HorizonRoutes } from '../waveX2/CareerHorizonCard';
+import { followGoal, type HorizonRoutes } from '../waveX2/CareerHorizonCard';
 import type { HorizonGoal } from '../waveX2/careerHorizonPlan';
 import { homeEvolution } from '../waveX2/HomeEvolution';
 import { mobileRoomThumbnail } from '../waveX2/mobileRoomThumbnail';
 import { venueName } from '../waveX2/waveX2Model';
+import { ALEX_X3_BUST_THUMB } from '../waveX3/waveX3Assets';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { peakDrillsAllowed } from '../economyPilot/profileMarker';
 import { PEAK_ROMAN, peakMastery } from '../peakMastery/peakMastery';
 import type { LiveMatchRecord } from '../liveSettlement/record';
 import { clubLayers, clubStyle, PROJECT_PLACE, projectArt } from './clubs';
 import { partnerPortrait } from '../waveX2/PlaytestKit';
+import { Bracket, Chips, chipsOf, PersonArt } from './Visual';
 import { AlbumPage } from './Album';
 import { albumPage } from './album';
 import { ambitionChoices, chosen, type CareerGoals } from './ambition';
@@ -114,6 +118,37 @@ export function MentorBoard({ state, inc, act, disabled, onPrepare, t, ru }: { s
 
 const EVENT: Readonly<Record<string, Pair>> = { league: ['League', 'Лига'], open: ['Open', 'Открытый'], regional: ['Region', 'Регион'], national: ['Nation', 'Страна'], world: ['World', 'Мир'],
   'Indoor Major': ['Indoor Major', 'Мэйджор в зале'], 'Outdoor Major': ['Outdoor Major', 'Мэйджор под небом'], 'Glass Court Major': ['Glass Major', 'Стеклянный мэйджор'], 'Finals Major': ['Finals Major', 'Финальный мэйджор'] };
+/** What a goal is about, as a picture: a pair, a room, a club, a cup, an attribute or a piece of gear. */
+function GoalArt({ goal, career, state, inc, ru }: { goal: HorizonGoal; career?: CareerGoals; state: DeltaState; inc: IncState; ru: boolean }) {
+  if (goal.mine && career?.mine) return <AmbitionArt id={career.mine.id} goal={goal} state={state} inc={inc} ru={ru} />;
+  const rival = goal.veteran?.rival ?? (goal.choice && 'name' in goal.choice ? goal.choice.name : undefined), event = goal.choice && 'event' in goal.choice ? String(goal.choice.event) : undefined;
+  if (rival) return <X3PairArt name={rival} />;
+  if (goal.id.startsWith('deed-')) return <DeedArt id={goal.id.slice(5)} count={false} />;
+  if (/^(next-home|legacy-wing|wing-)/.test(goal.id)) return <AmbitionArt id="home" goal={goal} state={state} inc={inc} ru={ru} />;
+  if (goal.id.startsWith('project-')) return <AmbitionArt id="project" goal={goal} state={state} inc={inc} ru={ru} />;
+  const axis = AXES.find(a => goal.id.includes(a));
+  if (axis) return <AmbitionArt id={`skill-${axis}`} goal={goal} state={state} inc={inc} ru={ru} />;
+  if (goal.route === 'gear') return <Shirt size={44} strokeWidth={1.5} aria-hidden="true" />;
+  if (goal.route === 'partner') return <AmbitionArt id="partner" goal={goal} state={state} inc={inc} ru={ru} />;
+  return <TitleArt id={event ? `medal-${event}` : state.cleared < FRONTIERS.length ? `club-${state.cleared}` : goalTitle(goal, state)} />;
+}
+/** The count sits on the picture, so the title does not repeat it. */
+const COUNT = / \((\d+\/\d+)\)$/;
+const countOf = (goal: HorizonGoal, ru: boolean) => goal.title[ru ? 1 : 0].match(COUNT)?.[1];
+const shortTitle = (goal: HorizonGoal, ru: boolean) => goal.title[ru ? 1 : 0].replace(COUNT, '');
+/** Home: the goal that matters now as one large button, the others as pictures one swipe away. */
+export function HomeGoals({ career, state, inc, routes, disabled = false, t, ru }: { career: CareerGoals; state: DeltaState; inc: IncState; routes: HorizonRoutes; disabled?: boolean; t: T; ru: boolean }) {
+  const [next, ...rest] = career.goals, may = (g: HorizonGoal) => !disabled && Boolean(g.panel ? routes.panel : g.veteran ? routes.veteran : g.choice ? routes.choose : routes[g.route]);
+  if (!next) return null;
+  const tile = (g: HorizonGoal, big: boolean) => <button type="button" className={big ? 'cw-goal-big' : 'cw-goal-tile'} data-testid={`career-horizon-go-${g.id}`} disabled={!may(g)} onClick={e => followGoal(g, routes, e.detail === 0)}>
+    <span className="cw-goal-art"><GoalArt goal={g} career={career} state={state} inc={inc} ru={ru} />{countOf(g, ru) && <em className="x2-num">{countOf(g, ru)}</em>}</span>
+    <span className="cw-goal-text">{big && g.mine && <small className="cw-mine"><Star size={13} fill="currentColor" aria-hidden="true" />{t('My goal', 'Моя цель')}</small>}<strong>{shortTitle(g, ru)}</strong>{big && <Chips text={g.brings} ru={ru} />}<span className="cw-bar" style={part(amount(g))} aria-hidden="true"><i /></span></span>
+    {big && <Play size={20} fill="currentColor" aria-hidden="true" />}</button>;
+  return <section className="x2-card cw-goals" data-testid="career-horizon" aria-label={t('Career goals', 'Цели карьеры')}>
+    <div data-testid="career-horizon-next">{tile(next, true)}</div>
+    {rest.length > 0 && <ul className="cw-goal-shelf" data-testid="career-horizon-more" aria-label={t('More goals', 'Другие цели')}>{rest.slice(0, 7).map(g => <li key={g.id}>{tile(g, false)}</li>)}</ul>}
+  </section>;
+}
 /** The top of Career: the road of four clubs and the one goal that matters now, with the pair or the object it is about. */
 /** The club as it stands, with the next project drawn faintly in its place until it is paid for. */
 function ProjectPicture({ number, done = false }: { number: number; done?: boolean }) {
@@ -162,15 +197,14 @@ export function ResultAmbition({ career, onGo, busy, ru }: { career?: CareerGoal
 export function CareerGoal({ state, inc, act, career, disabled = false, next, onNext, t, ru }: { state: DeltaState; inc?: IncState; act?: Act; career?: CareerGoals; disabled?: boolean; next?: HorizonGoal; onNext?: (keyboard: boolean) => void; t: T; ru: boolean }) {
   const [open, setOpen] = useState(false), mine = career?.mine, may = Boolean(inc?.world && act && state.matchSeq >= FIRST_SETS);
   const l = (p: Pair) => p[ru ? 1 : 0], from = next?.from ?? 0, rival = next && (next.veteran?.rival ?? (next.choice && 'name' in next.choice ? next.choice.name : undefined));
-  const event = next?.choice && 'event' in next.choice ? String(next.choice.event) : undefined;
   const club = Math.min(state.cleared, FRONTIERS.length - 1);
   return <section className="x2-card cw-goal" data-testid="wx-career-now" style={{ '--stage': clubLayers(club, inc?.career?.projects ?? 0) } as CSSProperties} aria-label={t('Career goal', 'Цель карьеры')}>
     <ol className="cw-road" aria-label={t(`Club titles: ${state.cleared}/${FRONTIERS.length}`, `Титулы клубов: ${state.cleared}/${FRONTIERS.length}`)}>{FRONTIERS.map((f, i) => <li key={f.id} data-state={i < state.cleared ? 'won' : i === state.cleared ? 'now' : undefined}>
       <button type="button" disabled={i > state.cleared} title={venueName(f.name, ru)} aria-label={`${venueName(f.name, ru)}${i < state.cleared ? t(', title won', ', титул взят') : ''}`} onClick={e => openClubRivals(i, e.detail === 0)}>
         {i > state.cleared ? <Lock size={18} aria-hidden="true" /> : <img src={DUET_CLUB_EMBLEMS[i]} alt="" width={44} height={44} decoding="async" />}{i < state.cleared && <Check size={13} strokeWidth={3} aria-hidden="true" />}</button></li>)}</ol>
     {next && <div className="cw-goal-now">
-      {mine?.goal && inc && next.mine ? <span className="cw-goal-art"><AmbitionArt id={mine.id} goal={mine.goal} state={state} inc={inc} ru={ru} /></span> : rival ? <X3PairArt name={rival} eager /> : <span className="cw-goal-art"><TitleArt id={event ? `medal-${event}` : state.cleared < FRONTIERS.length ? `club-${club}` : goalTitle(next, state)} /></span>}
-      <div>{next.mine && <small className="cw-mine"><Star size={13} fill="currentColor" aria-hidden="true" />{t('My goal', 'Моя цель')}</small>}<strong>{l(next.title)}</strong>{next.brings && <small>{l(next.brings).split(' · ')[0]}</small>}
+      {rival && !next.mine ? <X3PairArt name={rival} eager /> : <span className="cw-goal-art">{inc ? <GoalArt goal={next} career={career} state={state} inc={inc} ru={ru} /> : <TitleArt id={goalTitle(next, state)} />}{countOf(next, ru) && <em className="x2-num">{countOf(next, ru)}</em>}</span>}
+      <div>{next.mine && <small className="cw-mine"><Star size={13} fill="currentColor" aria-hidden="true" />{t('My goal', 'Моя цель')}</small>}<strong>{shortTitle(next, ru)}</strong><Chips text={next.brings} ru={ru} />
         <span className="cw-bar" style={part((next.have - from) / Math.max(1, next.need - from))} aria-hidden="true"><i /></span></div>
     </div>}
     {next && !state.draft && !state.tour?.active && <button type="button" className="x2-cta is-block lc-play" data-testid="cw-goal-go" disabled={!onNext} onClick={e => onNext?.(e.detail === 0)}><Play size={18} aria-hidden="true" />{t('Go', 'Вперёд')}</button>}
@@ -199,15 +233,15 @@ export function TourBoard({ state, inc, act, season, disabled = false, t, ru, on
   const long = useLongTerm(), l = (p: Pair) => p[ru ? 1 : 0], [picked, pick] = useState<SeasonEventId>();
   if (state.cleared < FRONTIERS.length || !long?.actualCompetitionWorld) return null;
   const view = long.actualRank, plan = tourPlan(view), at = 20 - plan.seasonLeft, own = view?.ranking.findIndex(r => r.id === PLAYER) ?? -1;
-  const rows = own < 0 ? [] : view!.ranking.slice(Math.max(0, own - 1), own + 2);
+  const mate = PARTNERS_CATALOG[state.athlete.selectedPartnerId], people = own < 0 ? [] : rankedPeople(view!.ranking, { id: PLAYER, name: t('You', 'Вы'), partner: mate?.name.split(' ')[0] ?? '' }, Math.max(0, own - 1), own + 2), best = Math.max(1, ...people.map(p => p.points));
   const events = season ? seasonEvents(season) : [], mine = chosen(inc);
   // The event being played, the player's own cup, then the highest one that is open.
   const at0 = events.find(e => e.id === picked) ?? events.find(e => e.state === 'playing') ?? events.find(e => mine === `cup:${e.id}`) ?? [...events].reverse().find(e => e.state === 'open') ?? events[0];
-  return <Fold id="cw-tour" open icon={<CalendarDays size={20} aria-hidden="true" />} title={t(`Season ${view?.season ?? 1}`, `Сезон ${view?.season ?? 1}`)} aside={view ? `#${view.rank}` : undefined}>
+  return <Fold id="cw-tour" open icon={<CalendarDays size={20} aria-hidden="true" />} title={t(`Season ${view?.season ?? 1}`, `Сезон ${view?.season ?? 1}`)} aside={view?.rank ? `#${personalPlace(view.rank)}` : undefined}>
     <div><ol className="cw-track" aria-label={t(`${plan.seasonLeft} events left in the season`, `До конца сезона: ${ruCount(plan.seasonLeft, 'турнир', 'турнира', 'турниров')}`)}>{Array.from({ length: 20 }, (_, i) => <li key={i} data-state={i < at ? 'done' : i === at ? 'now' : undefined} data-major={i % 5 === 4 || undefined}>{i % 5 === 4 && <Trophy size={15} aria-hidden="true" />}</li>)}</ol>
       <p className="cw-caption"><Trophy size={14} aria-hidden="true" />{l(EVENT[plan.major.name]!)} · {plan.major.events === 1 ? t('next event', 'следующий турнир') : t(`in ${plan.major.events} events`, `через ${ruCount(plan.major.events, 'турнир', 'турнира', 'турниров')}`)}</p></div>
-    {rows.length > 0 && <ol className="cw-ladder" data-testid="cw-tour-ladder">{rows.map(r => { const me = r.id === PLAYER; return <li key={r.id} data-you={me || undefined}><b className="x2-num">{view!.ranking.indexOf(r) + 1}</b>
-      {me ? <span className="cw-you"><Star size={18} aria-hidden="true" /></span> : <X3PairArt name={r.name} />}<strong>{me ? t('You', 'Вы') : r.name}</strong><span className="x2-num">{r.points}</span></li>; })}</ol>}
+    {people.length > 0 && <ol className="cw-ladder" data-testid="cw-tour-ladder" aria-label={t('Personal world list. Partners share a place.', 'Личный мировой рейтинг. Напарники делят место.')}>{people.map(p => <li key={p.key} data-you={p.you} data-mate={p.partner} data-side={p.side} style={part(p.points / best)}><b className="x2-num">{p.place}</b>
+      <PersonArt pair={p.pair} side={p.side} name={p.name} src={p.you ? ALEX_X3_BUST_THUMB : p.partner ? partnerPortrait(state.athlete.selectedPartnerId, true) ?? undefined : undefined} /><strong>{p.name}</strong><span className="x2-num">{p.points}</span></li>)}</ol>}
     <ul className="cw-prizes" aria-label={t('Ranking points for a title', 'Очки рейтинга за титул')}>{plan.worth.map(w => <li key={w.id}><SeasonPick event={events.find(e => e.id === w.id)} on={at0?.id === w.id} own={mine === `cup:${w.id}`} label={l(EVENT[w.id]!)} onPick={pick} t={t}>{tourCupArt(w.id) ? <img src={tourCupArt(w.id)} alt="" width={40} height={40} loading="lazy" decoding="async" /> : <Medal size={28} strokeWidth={1.5} aria-hidden="true" />}<b className="x2-num">+{w.points}</b><small>{l(EVENT[w.id]!)}</small></SeasonPick></li>)}</ul>
     {at0 && <SeasonCard event={at0} state={state} own={mine === `cup:${at0.id}`} act={act} disabled={disabled} onCompete={onCompete} t={t} ru={ru} />}
     <small className="cw-quiet">{t('Other pairs’ results are simulated', 'Результаты других пар моделируются')}</small>
@@ -225,7 +259,7 @@ function SeasonCard({ event, state, own, act, disabled, onCompete, t, ru }: { ev
   return <div className="cw-event" data-testid="cw-event" data-state={event.state}>
     <strong>{l(EVENT_NAME[event.id])}{event.now && <small>{l(event.now)}</small>}</strong>
     {event.field.length > 0 && <ul className="cw-field">{event.field.map(name => { const sets = recordedSets(state, name); return <li key={name}><X3PairArt name={name} /><span>{name}</span>{sets && sets.played > 0 ? <b className="x2-num">{sets.won}:{sets.lost}</b> : <small>{t('New', 'Впервые')}</small>}</li>; })}</ul>}
-    {event.last && <p className="cw-page-fact" data-won={event.last.won || undefined}>{event.last.won ? <Trophy size={18} aria-hidden="true" /> : <RotateCcw size={18} aria-hidden="true" />}<span>{t('Last time', 'Прошлый раз')}: {l(event.last.place)} · {event.last.rival} {event.last.score}</span></p>}
+    {event.run && <Bracket legs={event.run} art={<TitleArt id={`cup-${event.id}`} />} ru={ru} />}
     {event.need && <p className="cw-page-fact" data-testid="cw-event-need"><Lock size={18} aria-hidden="true" /><span>{l(event.need)}</span></p>}
     <div className="cw-event-go">
       {event.state !== 'locked' && onCompete && <button type="button" className="x2-btn is-gold" data-testid="cw-tour-go" disabled={disabled} onClick={e => onCompete(event.id, e.detail === 0)}><Swords size={17} aria-hidden="true" />{event.state === 'playing' ? t('Continue', 'Продолжить') : t('Compete', 'К турниру')}</button>}
@@ -235,9 +269,20 @@ function SeasonCard({ event, state, own, act, disabled, onCompete, t, ru }: { ev
 }
 const EVENT_NAME: Readonly<Record<SeasonEventId, Pair>> = { league: ['World League', 'Мировая лига'], open: ['Open Cup', 'Открытый кубок'], regional: ['Regional Cup', 'Региональный кубок'], national: ['National Cup', 'Национальный кубок'], world: ['World Championship', 'Мировой чемпионат'] };
 
+const DEED_ICON: Readonly<Record<string, LucideIcon>> = { clips: Video, collection: Shirt, defence: Shield, tours: Swords, home: House };
+/** The person, the object or the club a deed was done for, with the number that was reached. */
+function DeedArt({ id, count: counted = true }: { id: string; count?: boolean }) {
+  const deed = deedById(id);
+  if (!deed) return <Star strokeWidth={1.4} aria-hidden="true" />;
+  const count = counted && deed.need > 1 && deed.family !== 'projects' ? <em className="x2-num">{deed.need}</em> : null, face = deed.family === 'partners' && deed.who ? partnerPortrait(deed.who, true) : undefined, Icon = DEED_ICON[deed.family] ?? Trophy;
+  if (deed.family === 'projects') return <ProjectPicture number={deed.need} done />;
+  return <>{deed.family === 'rivals' && deed.who ? <X3PairArt name={deed.who} /> : face ? <img className="cw-face" src={face} alt="" loading="lazy" decoding="async" />
+    : deed.event ? <TitleArt id={`medal-${deed.event}`} /> : deed.cup ? <TitleArt id={`cup-${deed.cup}`} /> : deed.family === 'clubs' ? <TitleArt id={`club-${Math.min(deed.need, FRONTIERS.length) - 1}`} /> : <Icon strokeWidth={1.4} aria-hidden="true" />}{count}</>;
+}
 function EntryArt({ row, ru }: { row: Entry; ru: boolean }) {
   if (row.kind === 'title') return <TitleArt id={row.id.slice(6)} />;
   if (row.kind === 'rival') return <X3PairArt name={row.id.slice(6)} />;
+  if (row.deed) return <DeedArt id={row.deed} />;
   const lesson = row.kind === 'lesson' ? lessonById(row.id.slice(7)) : undefined, face = lesson && clubMentor(lesson.mentor, ru)?.face.src;
   return face ? <img className="cw-face" src={face} alt="" loading="lazy" decoding="async" /> : <Star strokeWidth={1.4} aria-hidden="true" />;
 }
@@ -258,7 +303,7 @@ export function Chronicle({ inc, album, t, ru }: { inc: IncState | undefined; al
   const world = inc?.world, { open, page } = useAlbum(album, world, ru);
   if (!inc || !world) return null;
   const l = (p: readonly [string, string]) => p[ru ? 1 : 0];
-  const deeds = (inc.career?.log ?? []).map(([id, seq]) => { const deed = deedById(id)!; return [deed.title, seq, deed.family === 'clubs' || /^(medal|cup)-/.test(id)] as const; });
+  const deeds = (inc.career?.log ?? []).map(([id, seq]) => { const deed = deedById(id)!; return [deed.title, seq, deed.family === 'clubs' || /^(medal|cup)-/.test(id), id] as const; });
   const rows = chronicle(world, deeds);
   return <Fold id="cw-chronicle" open icon={<BookOpen size={20} aria-hidden="true" />} title={t('Career story', 'Летопись')} aside={rows.length || undefined}>
     <ol className="cw-shelf" tabIndex={0} aria-label={t('Career moments, newest first', 'Моменты карьеры, сначала новые')}>
@@ -399,7 +444,7 @@ export function SpendCard({ state, inc, act, disabled = false, direction, focus,
     <ul className="cw-spend">{rows.map(r => { const Icon = r.id === 'trainer' ? AXIS_ICON[r.track as PrimaryAxisId] : HeartHandshake, room = (r.id === 'home' || r.id === 'wing') && home ? mobileRoomThumbnail(home.plate.src) ?? home.plate.src : undefined, project = r.id === 'project' ? Number(r.number) : undefined;
       return <li key={r.id} data-kind={r.id} data-best={r.best} data-testid={`cw-spend-${r.id}`}><button type="button" disabled={disabled || Boolean(state.draft) || (project ? !act || cash < r.cents : !routes.home)} onClick={e => project ? run({ op: 'career-project', number: project }) : routes.home?.(e.detail === 0)}>
         {project ? <ProjectPicture number={project} /> : <span className="cw-thumb" style={room ? { backgroundImage: `url("${room}")` } : undefined}>{!room && <Icon size={30} strokeWidth={1.5} aria-hidden="true" />}</span>}
-        <span className="cw-offer"><strong>{r.id === 'home' && home ? home.name : l(r.title)}</strong><small>{l(r.gives)}</small><span className="cw-bar" style={part(cash / r.cents)} aria-hidden="true"><i /></span>{r.after && cash < r.cents && <small>{l(r.after)}</small>}</span>
+        <span className="cw-offer"><strong>{r.id === 'home' && home ? home.name : l(r.title)}</strong><Chips text={r.gives} ru={ru}>{r.after && cash < r.cents && chipsOf(l(r.after)).map(c => <span key={c.label} role="img" aria-label={c.label} title={c.label}><c.icon size={15} aria-hidden="true" /><b className="x2-num">{c.value}</b></span>)}</Chips><span className="cw-bar" style={part(cash / r.cents)} aria-hidden="true"><i /></span></span>
         <b className="x2-num">{dollars(r.cents)}{r.best && <Star size={14} fill="currentColor" aria-label={t('Best use now', 'Лучшее сейчас')} />}</b></button></li>; })}</ul>
     {note}
   </Fold>;

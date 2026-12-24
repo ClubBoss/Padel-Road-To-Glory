@@ -203,7 +203,8 @@ import { firstWinFreeTrainingTarget, resultGearPreparationTarget, resultWinDevel
 import { crownRivalPreparation } from '../livingWorld7/crownRivalPreparation';
 import { athleteHorizon } from './athleteHorizon';
 import { TrophyShelf } from './TrophyShelf';
-import { followGoal, HomeLifeSection, HomeReturnSummary, useReturnSummary } from './HomeLifeSection';
+import { followGoal } from './CareerHorizonCard';
+import { HomeLifeSection, HomeReturnSummary, useReturnSummary } from './HomeLifeSection';
 import type { HorizonRoutes } from './CareerHorizonCard';
 import { UNIFIED_A633_FLAG, unifiedAlphaEnabled } from '../athleteMastery9/techniqueMasteryFlag';
 import { schoolDrillOffer, type SchoolDrillOffer } from '../livingWorld7/schoolDrill';
@@ -894,7 +895,7 @@ export function WaveX2CareerView({
     onPlay={keyboard=>{if(cupActive)void playCompetition(rankedCup,cupActive.ordinal,cupActive.playerLegs.length as 0|1,keyboard);}}
     onAbandon={async keyboard=>{if(!cupActive||!rankedCup.canAbandon||competitionDisabled)return;
       if(await rankedCup.abandon(cupActive.ordinal))goFromControl('home',keyboard);}}/>:undefined;
-  const competitionCards=()=><>{cupActive?cupCard():rankedActive?rankedCard():<>{rankedWorldContext?.actualCompetitionWorld&&<ActualWorldRankCard sharedNote={sharedCompetitionNote} view={rankedWorldContext.actualRank} you={athleteName.value||t('You','Вы')} t={t} kit={rankedWorldContext.kit} onGear={keyboard=>goFromControl('athlete',keyboard,'equipment')}/>} {rankedCard()}{cupCard()}</>}
+  const competitionCards=()=><>{cupActive?cupCard():rankedActive?rankedCard():<>{rankedWorldContext?.actualCompetitionWorld&&<ActualWorldRankCard partner={incremental?.inc.world?PARTNERS_CATALOG[state.athlete.selectedPartnerId]?.name.split(' ')[0]:undefined} sharedNote={sharedCompetitionNote} view={rankedWorldContext.actualRank} you={athleteName.value||t('You','Вы')} t={t} kit={rankedWorldContext.kit} onGear={keyboard=>goFromControl('athlete',keyboard,'equipment')}/>} {rankedCard()}{cupCard()}</>}
     {sharedCompetitionNote&&<p className="ranked-league-note" data-testid="ranked-competition-note">{t('Local game standings, not a real-world ranking. Your sets are played; NPC sets are simulated. Normal match rewards only; no rank-based entry or stat bonus.','Локальная игровая таблица, не реальный мировой рейтинг. Ваши сеты сыграны; сеты NPC моделируются. Только обычные награды за матч; рейтинг не даёт допуска или бонусов характеристик.')}</p>}</>;
   const rankedCupResult=Boolean(rankedCup&&liveRecord?.setup.rankedCupEventV1&&liveRecord.setup.seq===state.matchSeq);
   const rankedMiniResult=Boolean(rankedCompetition&&liveRecord?.setup.rankedEventV1&&liveRecord.setup.seq===state.matchSeq);
@@ -2524,7 +2525,7 @@ export function WaveX2CareerView({
   };
   const rankedHomeEntry = tab === 'home' && rankedCompetition && !competitionActive && !activeArenaHomeReadOnly && (
           typeof location!=='undefined' && premiumSport4Enabled(new URLSearchParams(location.search))
-          ? <RankedHomeEntry view={rankedWorldContext?.actualRank} disabled={competitionDisabled} t={t} onBrowse={keyboard=>browseRanked(keyboard)} onReviewGear={visualPilot?reviewRankedEntry:undefined} entries={[
+          ? <RankedHomeEntry personal={Boolean(incremental?.inc.world)} view={rankedWorldContext?.actualRank} disabled={competitionDisabled} t={t} onBrowse={keyboard=>browseRanked(keyboard)} onReviewGear={visualPilot?reviewRankedEntry:undefined} entries={[
               {tier:'league',available:rankedCompetition.canStart,start:async keyboard=>{if(!competitionDisabled&&rankedCompetition.canStart&&await rankedCompetition.start())rankedOpen(keyboard);}},
               ...(rankedCup ? [
                 {tier:'open' as const,available:rankedCup.canStart&&rankedCup.access.ready,start:async (keyboard:boolean)=>{if(!competitionDisabled&&rankedCup.canStart&&await rankedCup.start())rankedOpen(keyboard);}},

@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react';
-import { Check, HeartHandshake, RotateCcw, X } from 'lucide-react';
+import { Check, HeartHandshake, X } from 'lucide-react';
 import { clubMentor } from '../livingWorld7/boardModel';
 import { recordedSets } from '../livingWorld7/worldModel';
 import type { LiveMatchRecord } from '../liveSettlement/record';
@@ -9,6 +9,7 @@ import type { HorizonGoal } from '../waveX2/careerHorizonPlan';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import type { Page } from './album';
 import type { WorldBlock } from './model';
+import { Versus } from './Visual';
 import { setLabel } from './view';
 
 /** One page of the personal album: the object itself, who stood across the net, how it went and what can be played next. */
@@ -30,7 +31,7 @@ export function AlbumPage({ page, art, state, world, record, onClose, onNext, ru
       {mentor?.face.src && <p className="cw-page-fact"><img className="cw-face" src={mentor.face.src} alt="" width={40} height={40} /><strong>{mentor.face.name}</strong></p>}
       {page.stakes && <p className="cw-page-fact"><Check size={18} aria-hidden="true" /><span>{l(page.stakes)}</span></p>}
       {page.partner && <p className="cw-page-fact"><HeartHandshake size={18} aria-hidden="true" /><span>{t('With', 'В паре с')} {page.partner}</span></p>}
-      {all && all.played > 1 && <p className="cw-page-fact" data-testid="cw-album-record"><RotateCcw size={18} aria-hidden="true" /><span>{t(`${all.won}–${all.lost} against them so far`, `Общий счёт с ними: ${all.won}–${all.lost}`)}</span></p>}
+      {all && all.played > 1 && <div className="cw-page-fact" data-testid="cw-album-record"><Versus won={all.won} lost={all.lost} label={t(`${all.won}–${all.lost} against them so far`, `Общий счёт с ними: ${all.won}–${all.lost}`)} /></div>}
       {page.unknown.map(x => <p key={x} className="cw-page-fact" data-unknown data-testid={`cw-album-unknown-${x}`}>{x === 'match' ? t('The match was not recorded', 'Матч не записан') : t('Partner was not recorded', 'Напарник не записан')}</p>)}
       {replay && <WatchRally record={replay} locale={ru ? 'ru' : 'en'} back={t('Back to the album', 'К альбому')} />}
       {next && onNext && <button type="button" className="x2-cta is-block" data-testid="cw-album-next" onClick={e => { onClose(); onNext(next, e.detail === 0); }}>{next.route === 'cup' ? t('Play the cup again', 'К новому розыгрышу') : t('Play them again', 'Сыграть снова')}</button>}

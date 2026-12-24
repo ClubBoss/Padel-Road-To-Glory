@@ -62,15 +62,15 @@ export function titleName(id: string): Pair {
   return club ? [`${venueName(club.name, false)}: club title`, `${venueName(club.name, true)}: титул клуба`] : CUP[which] ?? [id, id];
 }
 
-export type Entry = Readonly<{ id: string; seq: number; kind: 'title' | 'lesson' | 'rival' | 'deed'; title: Pair; score?: string }>;
+export type Entry = Readonly<{ id: string; seq: number; kind: 'title' | 'lesson' | 'rival' | 'deed'; title: Pair; score?: string; /** The reputation deed behind this moment, for its picture. */ deed?: string }>;
 /** One chronicle of the career: titles with their score, lessons, turned rivalries and reputation deeds, newest first. */
-export function chronicle(world: WorldBlock, deeds: readonly (readonly [title: Pair, seq: number, club: boolean])[]): Entry[] {
+export function chronicle(world: WorldBlock, deeds: readonly (readonly [title: Pair, seq: number, club: boolean, id?: string])[]): Entry[] {
   const rows: Entry[] = [
     ...world.titles.map((t): Entry => ({ id: `title-${t[0]}`, seq: t[1], kind: 'title', title: titleName(t[0]), score: score(t) })),
     ...world.lessons.map(([id, seq]): Entry => { const lesson = lessonById(id)!; return { id: `lesson-${id}`, seq, kind: 'lesson', title: lesson.title }; }),
     ...Object.entries(world.rivals).flatMap(([name, m]): Entry[] => m.broke ? [{ id: `rival-${name}`, seq: m.broke[0], kind: 'rival', title: [`${m.broke[1]} losses answered`, `Ответ после ${ruCount(m.broke[1], 'поражения', 'поражений', 'поражений')}`] }] : []),
     // A deed about a title is already told by the title itself, with its score.
-    ...deeds.filter(d => !d[2] || !world.titles.some(x => x[1] === d[1])).map(([title, seq], i): Entry => ({ id: `deed-${i}`, seq, kind: 'deed', title })),
+    ...deeds.filter(d => !d[2] || !world.titles.some(x => x[1] === d[1])).map(([title, seq, , deed], i): Entry => ({ id: `deed-${i}`, seq, kind: 'deed', title, ...(deed ? { deed } : {}) })),
   ];
   const order = { title: 0, rival: 1, lesson: 2, deed: 3 };
   return rows.sort((a, b) => b.seq - a.seq || order[a.kind] - order[b.kind]);

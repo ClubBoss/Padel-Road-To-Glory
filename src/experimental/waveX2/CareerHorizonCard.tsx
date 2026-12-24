@@ -11,6 +11,14 @@ export type HorizonRoutes = Partial<Record<HorizonRoute, (keyboard: boolean) => 
   /** Career, on the entry of one ranked event. It never enters the event. */
   tier?: (tier: NonNullable<HorizonGoal['tier']>, keyboard: boolean) => void;
 };
+/** Opens the screen a goal names. It never starts a match. */
+export function followGoal(goal: HorizonGoal, routes: HorizonRoutes, keyboard: boolean) {
+  if (goal.panel && routes.panel) routes.panel(goal.panel, keyboard);
+  else if (goal.veteran) routes.veteran?.(goal.veteran, keyboard);
+  else if (goal.route === 'cup' && goal.tier && routes.tier) routes.tier(goal.tier, keyboard);
+  else if (goal.choice && routes.choose) routes.choose(goal.choice, keyboard);
+  else routes[goal.route]?.(keyboard);
+}
 const ACTION: Record<HorizonRoute, readonly [string, string]> = {
   match: ['Matchday', 'К матчу'], athlete: ['Athlete', 'Атлет'], home: ['Home gym', 'Домашний зал'],
   gear: ['Gear', 'Экипировка'], career: ['Career', 'Карьера'], partner: ['Partners', 'Партнёры'],

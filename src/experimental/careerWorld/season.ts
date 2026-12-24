@@ -16,6 +16,7 @@ export type SeasonEvent = Readonly<{
   /** The pairs already drawn for the next edition. */ field: readonly string[];
   /** The one thing that opens it. */ need?: Pair; now?: Pair;
   last?: Readonly<{ place: Pair; rival: string; score: string; won: boolean }>;
+  /** The last run, set by set. */ run?: readonly Readonly<{ rival: string; score: string; won: boolean }>[];
 }>;
 const NEED: Readonly<Record<string, Pair>> = {
   'mini-win-required': ['Win a set in the World League', 'Выиграть сет в Мировой лиге'], 'open-champion-required': ['Win the Open Cup', 'Выиграть Открытый кубок'],
@@ -33,7 +34,8 @@ export function seasonEvents(x: SeasonSources): readonly SeasonEvent[] {
       field: playing ? [playing.next] : id === 'league' ? open ? rankedRoster().map(p => p.name) : [] : access?.ready ? access.roster.map(p => p.name) : [],
       ...(playing ? { now: id === 'league' ? [`Match ${playing.leg + 1} of 2`, `Матч ${playing.leg + 1} из 2`] as Pair : (playing.leg ? ['The final', 'Финал'] : ['Semi-final', 'Полуфинал']) as Pair } : {}),
       ...(!playing && !open ? { need: access && !access.ready && NEED[access.reason] || BUSY } : {}),
-      ...(leg && rival ? { last: { place: leg.won ? ['Champions', 'Титул'] : run!.legs.length === 2 ? ['Lost the final', 'Поражение в финале'] : ['Out in the semi-final', 'Вылет в полуфинале'], rival, score: `${leg.gamesFor}:${leg.gamesAgainst}`, won: leg.won } } : {}) };
+      ...(leg && rival ? { last: { place: leg.won ? ['Champions', 'Титул'] : run!.legs.length === 2 ? ['Lost the final', 'Поражение в финале'] : ['Out in the semi-final', 'Вылет в полуфинале'], rival, score: `${leg.gamesFor}:${leg.gamesAgainst}`, won: leg.won },
+        run: run!.legs.map(x => ({ rival: run!.roster.find(p => p.id === x.rivalId)?.name ?? '', score: `${x.gamesFor}:${x.gamesAgainst}`, won: x.won })) } : {}) };
   });
 }
 /** The first cup on the way to `target` that is not won yet. Undefined when `target` itself is already won. */

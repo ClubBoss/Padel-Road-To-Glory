@@ -1,3 +1,5 @@
+import { recordedSets } from '../livingWorld7/worldModel';
+import { Versus } from '../careerWorld/Visual';
 import { homeBenefitText } from '../careerReputation/model';
 import { useEffect, useRef } from 'react';
 import { prewarmOrdinaryCourt } from '../liveSettlement/courtPrewarm';
@@ -341,6 +343,7 @@ export function WaveX2Home({
           </button>
   </>;
   const world = visualPilot && evolution ? incremental?.world : undefined;
+  const ticketSets = world ? recordedSets(state, rival) : undefined, buildSets = world ? recordedSets(state, buildUp?.name) : undefined;
   const plateImage = <img src={plate.src} ref={roomImage} width={tier===0?768:900} height={tier===0?768:900} alt={roomName} className="x2-room-plate" data-testid="wx-room-plate"
     style={evolution && !evolution.authored ? {filter:homePlateFinish(evolution.tier)} : undefined} draggable={false} decoding="async"
     {...(isX3 ? ({ fetchPriority: 'high' } as Record<string, string>) : {})} />;
@@ -581,7 +584,7 @@ export function WaveX2Home({
           (firstWinGoal ? t('Win your first set', 'Выиграйте первый сет')
             : !draftOpen && !eventChoice ? next?.champion ? t('Win the club title','Выиграть титул клуба')
               : t(`Title set · ${progress.wins}/${progress.needed}`, `Титульный сет · ${progress.wins}/${progress.needed}`) : goal)}</p>
-          {ticketLine && <p className="pv-home-record" data-testid="pv-home-record" data-tone={ticketLine.tone}>{ticketLine.text}</p>}</> : <div className="x2-ticket-head">
+          {world && ticketLine && ticketSets ? <div className="cw-ticket-versus" data-testid="pv-home-record" data-tone={ticketLine.tone}><Versus won={ticketSets.won} lost={ticketSets.lost} label={ticketLine.text} /></div> : ticketLine && <p className="pv-home-record" data-testid="pv-home-record" data-tone={ticketLine.tone}>{ticketLine.text}</p>}</> : <div className="x2-ticket-head">
           {playtest ? (
             <div>
               <span className="x2-eyebrow club-venue-eyebrow">
@@ -618,7 +621,7 @@ export function WaveX2Home({
         {actionBeforeLineup && actions}
         {buildUp && <button type="button" className="x2-btn is-quiet pv-home-build-up" data-testid="pv-home-build-up"
           style={{ minHeight: 44, whiteSpace: 'normal' }} onClick={event => onChooseOpponent?.({ kind: 'ordinary', name: buildUp.name }, event.detail === 0)}>
-          {buildUp.text}</button>}
+          {world && buildSets ? <span className="cw-ticket-other"><X3PairArt name={buildUp.name} /><span className="cw-sr">{buildUp.text}</span><strong aria-hidden="true">{buildUp.name}</strong><Versus won={buildSets.won} lost={buildSets.lost} label="" /></span> : buildUp.text}</button>}
         {!visualPilot && rewardActions}
         {!visualPilot && actionBeforeLineup && !draftOpen && storyPin}
         {!visualPilot && collectionMastery && next && onReviewMatchupAxis && !disabled && !busyPlay && !earth && !active && <MatchupEdge state={state} next={next} {...(last?{last}:{})} t={t} onReview={onReviewMatchupAxis}/>}
