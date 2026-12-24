@@ -98,7 +98,7 @@ function basePreparedLiveSetup(s: DeltaState, rpg?: RpgState):SportingSetup|null
       const id=draft.archiveLoadout?.[slot];
       return id ? [{id,level:masteryLevel(copies.get(id)??0)}] : [];
     });
-    projected={...projected,techniqueLoadoutV1,...(kit?{unifiedAlphaV1:1 as const,unifiedKitV1:kit,...(s.archive.racketRolesV1===1?{racketRolesV1:1 as const}:{}),...(s.archive.economyPilotV1===1?{economyPilotV1:1 as const}:{})}:{})};
+    projected={...projected,techniqueLoadoutV1,...(kit?{unifiedAlphaV1:1 as const,unifiedKitV1:kit,...(s.archive.rarityOverlapV1===1?{rarityOverlapV1:1 as const}:{}),...(s.archive.racketRolesV1===1?{racketRolesV1:1 as const}:{}),...(s.archive.economyPilotV1===1?{economyPilotV1:1 as const}:{})}:{})};
   }
   if (!hasWorldCourtMark(projected)&&(projected?.a633CareerV1===2||projected?.clubRevisitV1||projected?.premiumJourneyV1===2)&& !validStaminaCareerSetup(projected,CONVERGENCE_SCALE)) return null;
   const model = selectedLiveRacket(s,rpg,draft);

@@ -67,6 +67,15 @@ const ROLE_MODELS:ArchiveModel[]=ARCHIVE_MODELS.flatMap(model=>model.slot!=='rac
 export const archiveModelsFor=(p?:ArchiveProgress)=>p?.racketRolesV1===1?ROLE_MODELS:ARCHIVE_MODELS;
 const MODELS = new Map([...ARCHIVE_MODELS,...ROLE_MODELS].map(model => [model.id, model]));
 export const archiveModel = (id: ModelId) => MODELS.get(id)!;
+/** Same tier, slot and exact role; there is no Legendary in the first two tiers. */
+export function nextMasteryRarity(id:ModelId):ModelId|undefined {
+  const m=MODELS.get(id); if(!m)return;
+  const next=ARCHIVE_GRADES[ARCHIVE_GRADES.indexOf(m.grade)+1]; if(!next)return;
+  const role=racketRoleOf(id);
+  const target=(role?`${m.tier}:racket:${next}:${role}`:`${m.tier}:${m.slot}:${next}`) as ModelId;
+  return MODELS.has(target)?target:undefined;
+}
+export const archiveScale=(id:ModelId)=>{const m=archiveModel(id);return FACTOR[m.grade]+.6*(m.tier-1);};
 export const archiveTarget = (tier: ArchiveTier, slot: ArchiveSlot): ModelId => `${tier}:${slot}:rare`;
 export const archiveTier = (cleared: number) => ARCHIVE_TIERS[Math.min(cleared, 3)]!;
 
@@ -89,6 +98,7 @@ export interface ArchiveProgress {
   revision: number;
   racketChoiceV1?: RacketChoiceV1;
   racketRolesV1?: 1;
+  rarityOverlapV1?: 1;
   equipmentMastery?: 1;
   outfitStyles?: 1;
   outfitPacing?: 2;
@@ -450,6 +460,14 @@ export function initRacketRoles(s:DeltaState):DeltaState {
   return {...s,archive:{...p,racketRolesV1:1}};
 }
 
+/** Construction only: no migration of earned inventory or a signed career. */
+export function initRarityOverlap(s:DeltaState):DeltaState {
+  const p=s.archive;
+  if(!p||p.racketRolesV1!==1||p.revision!==0||p.cases.length||p.owned.length||Object.keys(p.equipped).length||
+     s.matchSeq!==0||s.txSeq!==0||s.last||s.draft||Object.hasOwn(p,'rarityOverlapV1'))return s;
+  return {...s,archive:{...p,rarityOverlapV1:1}};
+}
+
 function nativeMilestones(s: DeltaState): Set<string> {
   const expected = new Set<string>();
   for (let chapter = 0; chapter < ARCHIVE_TIERS.length; chapter++) {
@@ -494,6 +512,10 @@ export function validArchive(s: DeltaState): boolean {
   if(Object.hasOwn(p,'racketRolesV1')){
     if(p.racketRolesV1!==1 || p.upgradeTargetV1!==2 || p.equipmentMastery!==1 || Object.hasOwn(p,'racketChoiceV1'))return false;
     replay={...replay,racketRolesV1:1};
+  }
+  if(Object.hasOwn(p,'rarityOverlapV1')){
+    if(p.rarityOverlapV1!==1 || p.racketRolesV1!==1)return false;
+    replay={...replay,rarityOverlapV1:1};
   }
   const mastery=p.equipmentMastery;
   if (p.outfitPacing !== undefined && (p.outfitPacing !== 2 || p.outfitStyles !== 1)) return false;

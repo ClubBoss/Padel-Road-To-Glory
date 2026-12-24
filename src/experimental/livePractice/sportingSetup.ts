@@ -88,6 +88,7 @@ export interface SportingSetup {
   readonly unifiedAlphaV1?: 1;
   /** Distinguishes the exact-model catalogue from prior frozen family IDs; no new execution law. */
   readonly racketRolesV1?: 1;
+  readonly rarityOverlapV1?: 1;
   readonly unifiedKitV1?: readonly { readonly id: ModelId; readonly level: 1|2|3|4|5 }[];
   readonly techniqueLoadoutV1?: TechniqueLoadoutV1;
   readonly heroMasteryV1?: HeroMasteryV1;
@@ -184,6 +185,7 @@ export function validTechniqueCareerSetup(setup: SportingSetup, scale: ScaleId):
   if(Object.hasOwn(setup,"equipmentJourneyV1")&&(setup.equipmentJourneyV1!==1||setup.economyPilotV1!==1))return false;
   if (hasEconomyPilotMark(setup) && (setup.economyPilotV1!==1 || scale!==CONVERGENCE_SCALE || hasA633CareerMark(setup)&&!((setup.premiumJourneyV1===2||setup.premiumJourneyV1===3)&&setup.a633CareerV1===2&&setup.unifiedAlphaV1===1) || hasFlatDrivePilotMark(setup))) return false;
   const roleCatalogue = Object.hasOwn(setup,'racketRolesV1');
+  if(Object.hasOwn(setup,'rarityOverlapV1')&&(setup.rarityOverlapV1!==1||!roleCatalogue))return false;
   if (roleCatalogue && (setup.racketRolesV1 !== 1 || setup.unifiedAlphaV1 !== 1 || setup.economyPilotV1 !== 1 ||
       setup.premiumJourneyV1 !== 3 || setup.a633CareerV1 !== 2 || scale !== CONVERGENCE_SCALE || hasLiveRacketVariantV1(setup))) return false;
   const kit = setup.unifiedKitV1;

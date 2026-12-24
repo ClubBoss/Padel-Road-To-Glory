@@ -1,5 +1,5 @@
 import type { PrimaryAxes } from '../../core/types';
-import {archiveFamilyId,racketRoleOf} from './archive';
+import {ARCHIVE_SLOTS,archiveBaseBudget,archiveFamilyId,archiveScale,nextMasteryRarity,racketRoleOf} from './archive';
 import type { ArchiveCase, ArchiveLoadout, ArchiveProgress, ArchiveTier, ModelId } from './archive';
 
 export const EQUIPMENT_MASTERY_DB_SUFFIX = '_equipment_mastery_auto_test_v1';
@@ -36,16 +36,51 @@ export function masteryLevel(copies:number):1|2|3|4|5 {
   return copies>=10?5:copies>=6?4:copies>=3?3:copies>=1?2:1;
 }
 export const masteryRate=(copies:number)=>RATES[masteryLevel(copies)-1]!;
+// Fraction of the gap to the next model at the SAME tier/slot/role (not extra power on top).
+const OVERLAP_FRACTION=[0,.4,.7,.9,1] as const;
+export function masteryItemRate(p:Pick<ArchiveProgress,'rarityOverlapV1'>|undefined,id:ModelId,copies:number):number {
+  const next=p?.rarityOverlapV1===1&&nextMasteryRarity(id);
+  return next ? (archiveScale(next)-archiveScale(id))/archiveScale(id)*100*OVERLAP_FRACTION[masteryLevel(copies)-1]! : masteryRate(copies);
+}
 export function upgradeBonus(base:PrimaryAxes,copies:number):PrimaryAxes {
   const rate=masteryRate(copies);
   // Small items still gain only their existing axes; never round an amount up
   // beyond the strictly capped coefficient in the snapshot itself.
   return {power:base.power*rate/100,agility:base.agility*rate/100,control:base.control*rate/100};
 }
-export function masteryLoadoutBonus(p:ArchiveProgress, kit:ArchiveLoadout | undefined, bonus:(id:ModelId)=>PrimaryAxes):PrimaryAxes {
+export function masteryLoadoutBonus(p:ArchiveProgress, kit:ArchiveLoadout | undefined, bonus:(id:ModelId)=>PrimaryAxes, projectedCopies?:ReadonlyMap<ModelId,number>):PrimaryAxes {
   const sum={power:0,agility:0,control:0};
   if(p.equipmentMastery!==1)return sum;
-  const copies=masteryCopies(p.cases);
+  const copies=projectedCopies??masteryCopies(p.cases);
+  // Rebuild the lower-grade part of the frozen kit at its effective scale, then subtract
+  // its ORIGINAL rounded base. Independent per-item rounding would break V vs next I.
+  if(p.rarityOverlapV1===1 && Object.values(kit??{}).some(id=>(copies.get(id)??0)>0&&nextMasteryRarity(id))){
+    const base=archiveBaseBudget(kit??{});
+    const target={power:0,agility:0,control:0}, legacy={power:0,agility:0,control:0};
+    let transfer=0,legacyTransfer=0;
+    const interpolate=(a:number,b:number,f:number)=>f===1?b:f===0?a:a+(b-a)*f;
+    for(const slot of ARCHIVE_SLOTS){
+      const id=kit?.[slot];if(!id)continue;
+      const count=copies.get(id)??0, role=racketRoleOf(id), family=role?archiveFamilyId(id):id;
+      const from=bonus(family), next=nextMasteryRarity(id);
+      const to=next?bonus(role?archiveFamilyId(next):next):from;
+      const f=next?OVERLAP_FRACTION[masteryLevel(count)-1]!:0;
+      const retained=!next?upgradeBonus(from,count):undefined;
+      for(const axis of ['power','agility','control'] as const){
+        target[axis]+=interpolate(from[axis],to[axis],f);
+        if(retained)legacy[axis]+=retained[axis];
+      }
+      if(role){
+        const shift=bonus(id).power-from.power;
+        transfer=Math.round(100*interpolate(shift,next?bonus(next).power-to.power:shift,f));
+        if(!next)legacyTransfer=(role==='drive'?1:-1)*Math.round(Math.abs(shift)*masteryRate(count));
+      }
+    }
+    for(const axis of ['power','agility','control'] as const)
+      sum[axis]=Math.round(100*target[axis])-Math.round(100*base.bonus[axis])+Math.round(100*legacy[axis]);
+    const shift=transfer-base.transfer+legacyTransfer;
+    return {...sum,power:sum.power+shift,control:sum.control-shift};
+  }
   let transferCents=0;
   for(const id of Object.values(kit??{})){
     const count=copies.get(id)??0;
@@ -69,6 +104,6 @@ export function masteryDuplicateOutcome(p:ArchiveProgress|undefined, receipt:Arc
   const before=masteryCopies(p.cases.slice(0,index)).get(id)??0;
   const copies=Math.min(10,before+1), level=masteryLevel(copies);
   return {kind:before===10?'max':level>masteryLevel(before)?'promoted':'progress', level,copies,
-    next:level===5?10:EQUIPMENT_MASTERY_THRESHOLDS[level],rate:masteryRate(copies)} as const;
+    next:level===5?10:EQUIPMENT_MASTERY_THRESHOLDS[level],rate:masteryItemRate(p,id,copies)} as const;
 }
 export const MASTERY_ROMAN=['I','II','III','IV','V'] as const;
