@@ -99,6 +99,8 @@ import { readOrdinarySpeed, writeOrdinarySpeed } from './ordinarySpeedPref';
 import { AssistedManualTransition } from './assistedManualTransition';
 import { generatedPremium4ControlCourt, premium4ControlEnabled } from './premium4Control';
 import './livePractice.css';
+import { careerWorldFlag } from '../careerWorld/flag';
+import '../careerWorld/liveCourt.css';
 
 type Locale = 'en' | 'ru';
 type Phase = 'loading' | 'ready' | 'live' | 'paused' | 'ended' | 'error';
@@ -1845,6 +1847,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     ? (premiumVisualStamina ? hud.changeover.advice?.plan : observedTacticalOption(hud.changeover.readout, hud.changeover.activeStyle,hud.agencyScout)) : undefined;
   return (
     <main className="live-practice"
+      data-career-world={(typeof window !== 'undefined' && careerWorldFlag(window.location.search) === 'on') || undefined}
       data-closed-alpha-live={clubhouseHud && disposable?.unified && !personalWarmup &&
         typeof window !== 'undefined' && careerLifeEnabled(window.location) || undefined}
       data-manual-service-career={manualServiceCareer || undefined} data-manual-service-test={manualServiceTest || undefined} data-assisted-manual={assistedManualTest || undefined} data-accelerated-handoff={assistedManualTest && acceleratedHandoff || undefined} data-ranked-court-stage={rankedCourt?.tier} data-ranked-court-round={rankedCourt?.final?'final':rankedCourt?.tier==='league'?undefined:rankedCourt?'semi':undefined} data-ordinary-court-fx={Boolean(renderedVenue) || undefined} data-live-signal-clarity={ordinarySignalClarity || undefined} data-a633={reachPrepTest || undefined} data-a633-scenario={reachPrepTest ? rehearsal : undefined} data-a633-law={reachPrepFixed ? 'pilot' : reachPrepWarmup ? 'current' : reachPrepCareer ? 'career-test' : undefined} data-athlete-kit-color={athleteIdentity?.kitColor === 'original' ? undefined : athleteIdentity?.kitColor} data-title-final-court={Boolean(titleFinalVenue) || undefined} data-playtest={playtest || undefined} data-experience={experience || undefined} data-premium2={disposable?.premium2 || undefined} data-premium-hud={premiumHud || undefined} data-ux-direction={clubhouseHud ? 'clubhouse' : undefined} data-alpha-art={disposable?.loaded.setup.unifiedAlphaV1===1 || undefined} data-aim-version={rehearsal ? HELD_FAMILY_V2 : disposable?.aimVersion} lang={locale} data-phase={hud.phase} data-speed={fastForward ? pacing.speed : undefined} data-visual={visualMode} data-equipment={equipmentTag} data-menu={menuOpen} data-exhibition={careerEntry && !disposable || undefined} data-wave3={physicalCandidate ? racketVersion : undefined} data-soft-angle-a1={angleLabActive ? angleLab : undefined} data-volley-rehearsal={rehearsal === 'volley' || undefined} data-rehearsal={rehearsal} data-academy={academy || undefined} data-academy-run={hud.academyRun} data-own-warmup={personalWarmup || undefined} data-partner-warmup={partnerRole}>

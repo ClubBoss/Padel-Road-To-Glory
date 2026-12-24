@@ -1,14 +1,14 @@
 /* Career World: what an attribute, an item or a technique does on court. Loaded with CourtEffect.tsx. */
-.x2 .cw-court-effect { display: grid; gap: 10px; padding: 14px; border: 1px solid rgba(126, 190, 200, .28); border-radius: 16px; background: linear-gradient(180deg, #123243, #0e2636); }
+.x2 .cw-court-effect { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 14px; border: 1px solid rgba(126, 190, 200, .28); border-radius: 16px; background: linear-gradient(180deg, #123243, #0e2636); }
 .x2 .cw-court-effect h3 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; margin: 0; font: 600 16px/1.25 inherit; font-family: inherit; letter-spacing: 0; text-transform: none; }
 .cw-court-effect h3 b { color: #5fe0c4; } .cw-court-effect h3 b + span { color: #ff9f86; }
 .cw-court-bars { display: grid; gap: 10px; margin: 0; min-width: 0; }
 .cw-court-bars > div { display: grid; gap: 5px; min-width: 0; }
 .cw-court-bars dt { display: flex; align-items: center; gap: 7px; font-size: 14px; line-height: 1.2; } .cw-court-bars dt svg { flex: none; opacity: .85; }
 .cw-court-bars dd { display: contents; }
-.cw-court-bars i { --w: calc(var(--b) * 100%); grid-column: 1 / -1; position: relative; display: block; height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--fill, #5fe0c4) calc(var(--a) * 100%), var(--grow, #5fe0c4) 0 var(--w), rgba(255, 255, 255, .12) 0); }
-.cw-court-bars > div { grid-template-columns: minmax(0, 1fr) auto; } .cw-court-bars dd > span { grid-column: 2; grid-row: 1; font-size: 15px; line-height: 1.2; text-align: right; }
-.cw-court-bars small { font-size: 12px; opacity: .8; } .x2 .cw-court-bars dd svg { display: inline-block; vertical-align: -2px; opacity: .8; } .cw-court-bars dd > span { white-space: nowrap; }
+.cw-court-bars i { --w: calc(var(--b) * 100%); flex: 1 0 100%; order: 1; position: relative; display: block; height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--fill, #5fe0c4) calc(var(--a) * 100%), var(--grow, #5fe0c4) 0 var(--w), rgba(255, 255, 255, .12) 0); }
+.cw-court-bars > div { display: flex; flex-wrap: wrap; justify-content: space-between; } .cw-court-bars dd > span { flex: 0 1 auto; margin-inline-start: auto; font-size: 15px; line-height: 1.2; text-align: right; }
+.cw-court-bars small { font-size: 12px; opacity: .8; } .x2 .cw-court-bars dd svg { display: inline-block; vertical-align: -2px; opacity: .8; } .cw-court-bars dd > span { overflow-wrap: normal; }
 .cw-court-bars [data-dir='up'] { --grow: #ffd447; } .cw-court-bars [data-dir='up'] b { color: #ffd98a; }
 .cw-court-bars [data-dir='down'] { --grow: repeating-linear-gradient(135deg, #ff9f86 0 3px, #7d3b2d 3px 6px); --fill: #5fe0c4; } .cw-court-bars [data-dir='down'] b { color: #ffb09b; }
 .cw-court-bars [data-dir='down'] i { background: linear-gradient(90deg, #5fe0c4 calc(var(--a) * 100%), #c65a43 0 var(--w), rgba(255, 255, 255, .12) 0); }

@@ -78,7 +78,11 @@
 /* Words stay whole: a column may grow to its longest word, and a word that still does not fit takes a hyphen. */
 .x2.x2[data-career-world] :is(p, strong, small, span, b, em, dt, dd, li, button, summary, h2, h3, h4) { overflow-wrap: break-word; word-break: normal; hyphens: auto; hyphenate-limit-chars: 10 4 4; }
 /* Keyboard focus on a fold is never left behind the tab bar or the header. */
-.x2[data-career-world] summary { scroll-margin-block: 84px 100px; }
+.x2[data-career-world] :is(button, a, summary, input, select, [tabindex='0']) { scroll-margin-block: 84px 100px; }
+.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] :is(button, summary) { scroll-margin-block-end: 190px; }
+/* Large text: tabs take a second row instead of running into each other. */
+.x2.x2.x2[data-career-world] .x2-seg[role='tablist'] { display: flex !important; flex-wrap: wrap; column-gap: 0 !important; } .x2.x2.x2[data-career-world] .x2-seg[role='tablist'] > [role='tab'] { flex: 1 1 auto; min-width: min-content; padding-inline: 2px; }
+.x2.x2.x2[data-career-world] .x2-seg[role='tablist'] > [role='tab'] :is(span, small, strong) { hyphens: manual; overflow-wrap: normal; }
 /* Narrow phones: a heading keeps its own line and its badge goes under it. */
 .x2.x2[data-career-world] .cw-fold > .cw-body > * { min-width: 0; max-width: 100%; }
 .x2.x2[data-career-world] .cw-more > .cw-body { grid-template-columns: minmax(0, 1fr); }

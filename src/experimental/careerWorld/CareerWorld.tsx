@@ -59,7 +59,7 @@ function useCommand(act: Act | undefined, t: T) {
 }
 function Fold({ id, icon, title, aside, open, children }: { id: string; icon: ReactNode; title: string; aside?: ReactNode; open?: boolean; children: ReactNode }) {
   return <details className="x2-card cw-fold" data-testid={id} open={open}>
-    <summary>{icon}<strong>{title}</strong>{aside && <span className="cw-aside">{aside}</span>}<ChevronDown size={16} aria-hidden="true" /></summary>
+    <summary>{icon}<strong role="heading" aria-level={2}>{title}</strong>{aside && <span className="cw-aside">{aside}</span>}<ChevronDown size={16} aria-hidden="true" /></summary>
     <div className="cw-body">{children}</div>
   </details>;
 }
@@ -224,7 +224,7 @@ export function MoreFold({ id, title, icon, open, children }: { id: string; open
     return () => window.removeEventListener('lw-focus-pair', reveal, true);
   }, []);
   return <details ref={box} className="x2-card cw-fold cw-more" data-testid={id} open={open}>
-    <summary>{icon}<strong>{title}</strong><ChevronDown size={16} aria-hidden="true" /></summary>
+    <summary>{icon}<strong role="heading" aria-level={2}>{title}</strong><ChevronDown size={16} aria-hidden="true" /></summary>
     <div className="cw-body">{children}</div>
   </details>;
 }

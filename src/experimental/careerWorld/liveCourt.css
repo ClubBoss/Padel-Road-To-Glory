@@ -1,0 +1,23 @@
+/* Career World, phone held sideways: the court keeps the middle, everything else stands beside it. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .live-practice[data-career-world][data-ux-direction='clubhouse'] { --side: max(150px, calc((100vw - 78vh) / 2 - 16px)); }
+  .live-practice[data-career-world][data-ux-direction='clubhouse'] .live-practice-hud-stack::before { display: none; }
+  .live-practice[data-career-world][data-ux-direction='clubhouse'] .live-practice-hud-stack > .unified-stamina.unified-stamina-career[data-premium-stamina] {
+    position: absolute; top: 66px; left: max(8px, env(safe-area-inset-left)); width: min(var(--side), 220px); max-width: none; height: auto; bottom: auto; margin: 0; padding: 10px; }
+  .live-practice[data-career-world] .live-a633-career-note { top: 220px; bottom: auto; }
+  .live-practice[data-career-world] .live-practice-hud-stack .unified-stamina-career output[data-stamina-grid] { grid-template-columns: minmax(0, 1fr); gap: 9px; }
+  .live-practice[data-career-world] [data-stamina-actor]:nth-child(3) { border-inline-start: 0; padding-inline-start: 0; }
+  .live-practice[data-career-world] .live-stamina-values { font-size: 12px; }
+  .live-practice[data-career-world][data-ux-direction='clubhouse'] .live-practice-hud-stack > .live-opt-in-plan {
+    position: absolute; top: 66px; right: max(8px, env(safe-area-inset-right)); left: auto; width: min(var(--side), 220px); margin: 0; transform: none; }
+  .live-practice[data-career-world][data-ux-direction='clubhouse'] .playtest-guidance.court-zone-guide {
+    left: 0; right: 0; width: auto; max-width: none; display: flex; justify-content: space-between; padding: 0 max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); border: 0; background: none; box-shadow: none; pointer-events: none; }
+  .live-practice[data-career-world][data-ux-direction='clubhouse'] .playtest-guidance.court-zone-guide > span { flex: 0 1 auto; width: min(var(--side), 220px); padding: 8px 10px; border: 0; border-radius: 9px; background: rgba(11, 18, 20, .92); }
+  .live-practice[data-career-world] .live-practice-hud-stack .unified-stamina-career output { display: grid; }
+  .live-practice[data-career-world][data-ux-direction='clubhouse'] .live-finish:has(> .live-finish-resume) { grid-template: auto auto auto auto 1fr / minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 6px 14px; width: min(760px, calc(100% - 28px)); max-width: none; max-height: calc(100% - 74px); inset: 64px 14px auto; margin-inline: auto; }
+  .live-practice[data-career-world] .live-finish:has(> .live-finish-resume) > header { grid-area: 1 / 1 / 3 / 2; }
+  .live-practice[data-career-world] .live-finish:has(> .live-finish-resume) > .unified-stamina { grid-area: 3 / 1; }
+  .live-practice[data-career-world] .live-finish:has(> .live-finish-resume) > .clubhouse-pause-sound { grid-area: 4 / 1; }
+  .live-practice[data-career-world] .live-finish:has(> .live-finish-resume) > :is(button, p) { grid-column: 2; }
+  .live-practice[data-career-world] .live-practice-menu { max-height: calc(100% - 16px); }
+}
