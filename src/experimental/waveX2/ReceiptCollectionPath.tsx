@@ -41,7 +41,7 @@ export function receiptOutfitCompletions(archive: ArchiveProgress | undefined, r
   return outfitRows({...archive,owned:[...earned],equipped:{}}).filter(row=>row.collected&&!seen.has(outfitKey(row)));
 }
 
-type CompletionProps={state:DeltaState;receipt:ArchiveCase;t:T;ru:boolean;disabled:boolean;confirm?:(fitting:KitFitting)=>Promise<boolean>};
+type CompletionProps={state:DeltaState;receipt:ArchiveCase;t:T;ru:boolean;disabled:boolean;confirm?:(fitting:KitFitting)=>Promise<boolean>;reviewInGear?:(id:ModelId)=>void};
 
 /** The same optional, atomic owned-clothing fitting as the wardrobe. Persistent
  * history is a static receipt acknowledgement; no new animation or grant. */
@@ -52,7 +52,7 @@ export function ReceiptOutfitFitting(props:CompletionProps) {
     {rows.map(row=><CompletedOutfitCard key={outfitKey(row)+':'+props.receipt.seq} row={row} {...props}/>)}
   </div>;
 }
-function CompletedOutfitCard({row,state,t,ru,disabled,confirm}:CompletionProps&{row:CompletedOutfit}) {
+function CompletedOutfitCard({row,state,t,ru,disabled,confirm,reviewInGear}:CompletionProps&{row:CompletedOutfit}) {
   const [request,setRequest]=useState<KitFitting>();
   const [status,setStatus]=useState<'saving'|'reported'|'failed'>();
   const lock=useRef(false);
@@ -78,6 +78,9 @@ function CompletedOutfitCard({row,state,t,ru,disabled,confirm}:CompletionProps&{
     {worn||saved?<p className="x2-small" role="status">{saved ? t('Outfit saved · racket and grip unchanged','Комплект сохранён · ракетка и обмотка не изменились') : t('Outfit worn','Комплект надет')}</p>:null}
     {!request&&!worn&&fit&&confirm&&<button type="button" className="x2-btn is-small" style={{minHeight:44}} data-testid="wx-receipt-review-outfit"
       disabled={disabled} onClick={()=>{setRequest(fit);setStatus(undefined)}}>{t('Review four-piece fitting','Примерить четыре вещи')}</button>}
+    {!confirm&&!worn&&fit&&reviewInGear&&<button type="button" className="x2-btn is-small" style={{minHeight:44}}
+      data-testid="wx-receipt-outfit-gear" disabled={disabled}
+      onClick={()=>reviewInGear(row.pieces[0].id)}>{t('Open Gear · fit for free','В экипировку · примерка бесплатно')}</button>}
     {request&&!saved&&preview&&<div data-testid="wx-receipt-outfit-preview">
       <OrdinaryKitComparison preview={preview} t={t} ru={ru}/>
       <p className="x2-small">{t('Only the four clothing slots change. Racket and grip stay yours.','Меняются только четыре предмета одежды. Ракетка и обмотка остаются.')}</p>

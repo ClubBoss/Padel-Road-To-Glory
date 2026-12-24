@@ -56,7 +56,6 @@ import { canReviewTitleFinalLivePoint } from '../livePractice/titleFinalCourt';
 import { setSportingDebriefLines, pointLossLesson } from '../livePractice/liveMatchReadout';
 import { ReceiptDraws } from './GearDecision';
 import { ReceiptOutfitFitting } from './ReceiptCollectionPath';
-import type { KitFitting } from './kitFitting';
 import { resultPpGain, setOutcome } from './economyCopy';
 import { arenaObjectiveReceipt, arenaResultContinuation } from './arenaObjectivePresentation';
 import { arenaResultRecognition, firstDefeatNote } from './livingResultNote';
@@ -108,7 +107,6 @@ interface LivingResultProps {
   onEquip: (id: ModelId) => void;
   onViewGear: (id: ModelId) => void;
   onReviewUpgrade?: (id: ModelId, keyboard: boolean) => void;
-  onConfirmOutfitFitting?: (fitting:KitFitting)=>Promise<boolean>;
   onRematch?: (keyboard: boolean) => void;
   crownLiveRematchReview?: boolean;
   onTrain: () => void;
@@ -364,7 +362,7 @@ export function LivingResult({ careerInc,
   athleteDisplayName, athleteKitColor,
   premium2 = false, clubhouse = false, cupAvailableAfterCrown = false, conciseLossResult = false,
   state, reward, liveRecord, resultPP, livePpBlock, rpgGain, athleteRpg, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, freshReward, canSpendDevelopmentPoint, bankedWinDevelopmentRival, firstGlassPractice, firstWinFreeTraining, trainerInvestment, onDevelopment, onReviewCase, t, ru, busy, equipping, equipFailed, problemText,
-  onEquip, onViewGear, onReviewUpgrade, onConfirmOutfitFitting, trialDecision, postCrownTacticalReview, lateJourneyOutcome, crownMasteryProgress, onReviewCrownSeries, onReviewArena, onReturnClubRevisit, onChooseClubRevisit, veteranProgress, onNextVeteran, onVeteranRematch, onRematch, crownLiveRematchReview, onTrain, onCounterPreparation, counterPractice, changeoverReview, liveLossSetupReview, liveWinSetupReview, quickControlReview, onNext, rankedEvent, nextLive, nextIntent, onHome, story, buildStep, clubGoalNote,
+  onEquip, onViewGear, onReviewUpgrade, trialDecision, postCrownTacticalReview, lateJourneyOutcome, crownMasteryProgress, onReviewCrownSeries, onReviewArena, onReturnClubRevisit, onChooseClubRevisit, veteranProgress, onNextVeteran, onVeteranRematch, onRematch, crownLiveRematchReview, onTrain, onCounterPreparation, counterPractice, changeoverReview, liveLossSetupReview, liveWinSetupReview, quickControlReview, onNext, rankedEvent, nextLive, nextIntent, onHome, story, buildStep, clubGoalNote,
 }: LivingResultProps) {
   const dialog = useRef<HTMLDivElement>(null);
   const receiptSheet = useRef<HTMLElement>(null);
@@ -1274,8 +1272,8 @@ export function LivingResult({ careerInc,
                 </div>;
               }} />
             {unifiedRewardSpotlight && spotlightCandidates && <ReceiptOutfitFitting state={state} receipt={earned}
-              t={t} ru={ru} disabled={busy || Boolean(state.draft) || Boolean(rankedEvent?.active)}
-              confirm={onConfirmOutfitFitting}/>}
+              t={t} ru={ru} disabled={busy || Boolean(state.draft) || Boolean(rankedEvent?.active) || Boolean(problemText)}
+              reviewInGear={onViewGear}/>}
             </ChestRevealStage>
             {prioritizeFirstWinGear && caseSourceNote}
           </div>}

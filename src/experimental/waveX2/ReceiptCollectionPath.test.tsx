@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { archiveModel, type ArchiveCase } from '../bplus/archive';
 import { masteryChest } from '../bplus/equipmentMastery';
 import { createArchiveCareer } from '../v10g/sportFirst';
-import { receiptCollectionPath,ReceiptCollectionPath } from './ReceiptCollectionPath';
+import { receiptCollectionPath,ReceiptCollectionPath,ReceiptOutfitFitting } from './ReceiptCollectionPath';
 import { applyPastSeriesCase,pastSeriesCaseQuote,readPastSeriesReceipt } from './pastSeriesCase';
 
 const initial=createArchiveCareer(1000,'sport-stable');
@@ -77,6 +77,11 @@ it('celebrates the receipt that introduced the fourth exact clothing item, not a
    expect(html).toContain(ru?'Комплект собран':'Outfit completed');
    expect(html).not.toContain('wx-receipt-next-collection');
    expect(html).toContain('wx-receipt-review-outfit');
+   const handoff=renderToStaticMarkup(<ReceiptOutfitFitting state={final} receipt={shoes} t={(en,loc)=>ru?loc:en} ru={ru}
+     disabled={false} reviewInGear={()=>{}}/>);
+   expect(handoff).toContain('wx-receipt-outfit-complete');
+   expect(handoff).toContain('wx-receipt-outfit-gear');
+   expect(handoff).not.toContain('wx-receipt-review-outfit');
  }
  expect(JSON.stringify(final)).toBe(unchanged);
 });
