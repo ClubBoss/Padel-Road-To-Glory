@@ -31,6 +31,7 @@ export type ModelId = ArchiveFamilyId | `${ArchiveTier}:racket:${ArchiveGrade}:$
 export const archiveFamilyId = (id:ModelId):ArchiveFamilyId => id.split(':').slice(0,3).join(':') as ArchiveFamilyId;
 export function racketRoleOf(id:string):RacketRole|undefined {
   if(typeof id!=='string')return;
+  if(!MODELS.has(id as ModelId))return;
   const role=id.split(':')[3];
   return role==='drive'||role==='precision'?role:undefined;
 }

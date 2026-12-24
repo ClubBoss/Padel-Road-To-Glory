@@ -1,4 +1,5 @@
 import type { PrimaryAxes } from '../../core/types';
+import {archiveFamilyId,racketRoleOf} from './archive';
 import type { ArchiveCase, ArchiveLoadout, ArchiveProgress, ArchiveTier, ModelId } from './archive';
 
 export const EQUIPMENT_MASTERY_DB_SUFFIX = '_equipment_mastery_auto_test_v1';
@@ -45,13 +46,19 @@ export function masteryLoadoutBonus(p:ArchiveProgress, kit:ArchiveLoadout | unde
   const sum={power:0,agility:0,control:0};
   if(p.equipmentMastery!==1)return sum;
   const copies=masteryCopies(p.cases);
+  let transferCents=0;
   for(const id of Object.values(kit??{})){
-    const extra=upgradeBonus(bonus(id),copies.get(id)??0);
+    const count=copies.get(id)??0;
+    // Round a single transfer, not two independently rounded new budgets. Exact-model receipts alone set the rank.
+    const role=p.racketRolesV1===1?racketRoleOf(id):undefined;
+    const neutral=bonus(role?archiveFamilyId(id):id);
+    if(role)transferCents=(role==='drive'?1:-1)*Math.round(Math.abs(bonus(id).power-neutral.power)*masteryRate(count));
+    const extra=upgradeBonus(neutral,count);
     sum.power+=extra.power;
     sum.agility+=extra.agility;
     sum.control+=extra.control;
   }
-  return {power:Math.round(sum.power*100),agility:Math.round(sum.agility*100),control:Math.round(sum.control*100)};
+  return {power:Math.round(sum.power*100)+transferCents,agility:Math.round(sum.agility*100),control:Math.round(sum.control*100)-transferCents};
 }
 
 /** Exact observed chest boundary; later duplicates must not change historical presentation. */
