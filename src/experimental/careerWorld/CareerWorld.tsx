@@ -20,8 +20,12 @@ import { homeEvolution } from '../waveX2/HomeEvolution';
 import { mobileRoomThumbnail } from '../waveX2/mobileRoomThumbnail';
 import { venueName } from '../waveX2/waveX2Model';
 import { X3PairArt } from '../waveX3/X3PairArt';
+import { peakDrillsAllowed } from '../economyPilot/profileMarker';
+import { PEAK_ROMAN, peakMastery } from '../peakMastery/peakMastery';
+import type { LiveMatchRecord } from '../liveSettlement/record';
+import { lessonNeeds, lessonStart, readLoss, type Fix, type LossRead, type Need, type Setup } from './coach';
 import { lessonById, LESSONS, nextLessons, type LessonLock, type Pair } from './lessons';
-import { bestPlan, formValue, lessonsDone, pathGames, trainingTransfer, type DrillChoice } from './model';
+import { bestPlan, formValue, lessonsDone, pathGames, settledFact, trainingTransfer, type DrillChoice } from './model';
 import { queueSlots } from './queue';
 import { AXIS_NAME, chronicle, drillGain, factText, PLAN_NAME, rankOf, rivalGap, rivalStory, ruCount, setDate, setLabel, spendPlan, titleName, tourPlan, type Entry } from './view';
 import './careerWorld.css';
@@ -64,8 +68,15 @@ const LOCK: Readonly<Record<LessonLock, Pair>> = {
   club: ['Opens with the club', 'Откроется вместе с клубом'], crown: ['Opens after the Crown', 'Откроется после Короны'],
   renown: ['Opens at reputation rank 3', 'Откроется на 3-м ранге репутации'], career: ['Meet more pairs and partners', 'Познакомьтесь с другими парами и партнёрами'],
 };
+const NEED_ICON: Readonly<Record<Need['id'], LucideIcon>> = { plan: Shield, side: Footprints, partner: Users, drill: Dumbbell, rival: Swords, stage: Trophy, live: Play };
+/** What the chosen lesson needs before the set. A tap sets that one thing; a tick means it is set. */
+function NeedList({ needs, onFix, disabled, ru }: { needs: readonly Need[]; onFix?: (fix: Fix, keyboard: boolean) => void; disabled?: boolean; ru: boolean }) {
+  if (!needs.length) return null;
+  return <ul className="cw-needs" data-testid="cw-needs">{needs.map(n => { const Icon = n.id === 'plan' && n.plan ? PLAN_ICON[n.plan] : NEED_ICON[n.id], body = <><Icon size={15} aria-hidden="true" /><span>{n.label[ru ? 1 : 0]}</span>{n.ok ? <Check size={15} strokeWidth={3} aria-label={ru ? 'Готово' : 'Set'} /> : n.wait ? <small>{ru ? 'идёт' : 'running'}</small> : null}</>;
+    return <li key={n.id} data-ok={n.ok || undefined}>{n.fix && onFix && !n.ok ? <button type="button" data-testid={`cw-need-${n.id}`} disabled={disabled} onClick={e => onFix(n.fix!, e.detail === 0)}>{body}</button> : <span data-testid={`cw-need-${n.id}`}>{body}</span>}</li>; })}</ul>;
+}
 /** Four mentors in their own clubs. Tapping one shows the single thing they ask for next. */
-export function MentorBoard({ state, inc, act, disabled, t, ru }: { state: DeltaState; inc: IncState | undefined; act?: Act; disabled: boolean; t: T; ru: boolean }) {
+export function MentorBoard({ state, inc, act, disabled, onPrepare, t, ru }: { state: DeltaState; inc: IncState | undefined; act?: Act; disabled: boolean; /** Opens Matchday with the lesson's setup in place. It never starts a match. */ onPrepare?: (needs: readonly Need[], keyboard: boolean) => void; t: T; ru: boolean }) {
   const { run, note } = useCommand(act, t), world = inc?.world;
   const active = world?.active && lessonById(world.active.id), next = world ? nextLessons(state, world, rankOf(inc)) : [];
   const [picked, pick] = useState<number>();
@@ -73,6 +84,7 @@ export function MentorBoard({ state, inc, act, disabled, t, ru }: { state: Delta
   const shown = picked ?? active?.mentor ?? next.find(n => !n.lock)?.lesson.mentor ?? 0;
   const l = (p: Pair) => p[ru ? 1 : 0], busy = disabled || !act || Boolean(state.draft), row = next.find(n => n.lesson.mentor === shown), mine = Boolean(row && active?.id === row.lesson.id);
   const Icon = row ? LESSON_ICON[row.lesson.id]! : Check;
+  const needs = mine && row && !row.lock ? lessonNeeds(row.lesson.id, state, world) : [], start = lessonStart(needs);
   return <Fold id="cw-mentors" open icon={<GraduationCap size={20} aria-hidden="true" />} title={t('Mentors', 'Наставники')} aside={`${world.lessons.length}/${LESSONS.length}`}>
     <div className="cw-mentors">{[0, 1, 2, 3].map(m => { const mentor = clubMentor(m, ru)!, closed = m > state.cleared, done = lessonsDone(world, m); return <button key={m} type="button" data-testid={`cw-mentor-${m}`} data-active={active?.mentor === m || undefined} aria-pressed={shown === m} disabled={closed}
       style={{ backgroundImage: `linear-gradient(180deg, rgba(8, 18, 30, .1), rgba(8, 18, 30, .88)), url("${visualWorldClubStage(m)}")` }} onClick={() => pick(m)}>
@@ -85,6 +97,10 @@ export function MentorBoard({ state, inc, act, disabled, t, ru }: { state: Delta
         {row?.lock && <small><Lock size={13} aria-hidden="true" /> {l(LOCK[row.lock])}</small>}</div>
       {row && !row.lock && <button type="button" className={`x2-btn is-small${mine ? ' is-quiet' : ' is-gold'}`} disabled={busy} data-testid={`cw-lesson-${row.lesson.id}`} aria-label={mine ? t('Leave lesson', 'Отложить урок') : `${t('Take lesson', 'Взять урок')}: ${l(row.lesson.title)}`}
         onClick={() => run({ op: 'world-lesson', id: mine ? null : row.lesson.id })}>{mine ? <X size={18} aria-hidden="true" /> : t('Take', 'Взять')}</button>}
+      {mine && row && !row.lock && <div className="cw-lesson-next"><NeedList needs={needs} ru={ru} />
+        <button type="button" className="x2-btn is-gold cw-wide" data-testid="cw-lesson-go" disabled={busy || start.kind === 'wait' || (start.kind === 'match' && !onPrepare)}
+          onClick={e => start.kind === 'drill' ? run({ op: 'world-drill', drill: [start.axis, 0] }) : onPrepare?.(needs, e.detail === 0)}>
+          {start.kind === 'match' ? <Swords size={17} aria-hidden="true" /> : <Dumbbell size={17} aria-hidden="true" />}{start.kind === 'drill' ? t('Start the drill · 1 min', 'Начать тренировку · 1 мин') : start.kind === 'wait' ? t('Drill running', 'Тренировка идёт') : t('Prepare the set', 'Подготовить сет')}</button></div>}
     </div>
     {note}
   </Fold>;
@@ -162,11 +178,14 @@ export function Chronicle({ inc, t, ru }: { inc: IncState | undefined; t: T; ru:
 }
 
 /** Matchday, right above the plan: the balance with this pair, the current run and the plan that works. */
-export function RivalMemoryCard({ state, inc, rival, t, ru }: { state: DeltaState; inc: IncState | undefined; rival: string | undefined; t: T; ru: boolean }) {
+export function RivalMemoryCard({ state, inc, rival, setup, record, onFix, disabled, t, ru }: { state: DeltaState; inc: IncState | undefined; rival: string | undefined;
+  setup?: Setup; /** The last settled Live set, for the lesson of a defeat. */ record?: LiveMatchRecord; onFix?: (fix: Fix, keyboard: boolean) => void; disabled?: boolean; t: T; ru: boolean }) {
   const world = inc?.world, memory = world && rival && Object.hasOwn(world.rivals, rival) ? world.rivals[rival] : undefined;
   const sets = recordedSets(state, rival), story = rival ? rivalStory(rival, memory, sets?.played ?? 0) : undefined, plan = bestPlan(memory);
   const active = world?.active && lessonById(world.active.id), l = (p: Pair) => p[ru ? 1 : 0];
-  if (!world || (!story && !active)) return null;
+  const loss = world && setup && lossOf(state, inc, record), again = loss && loss.rival === rival ? loss.read : undefined, change = again?.advice.find(a => a.id === 'plan');
+  if (!world || (!story && !active && !change)) return null;
+  const needs = active && setup ? lessonNeeds(active.id, state, world, setup) : [];
   const Lesson = active && LESSON_ICON[active.id]!, Plan = plan && PLAN_ICON[plan.plan];
   return <div className="cw-match">
     {story && memory && sets && <aside className="cw-rival" data-testid="cw-rival-memory" data-tone={story.tone} aria-label={t('Rivalry', 'Соперничество')}>
@@ -175,7 +194,10 @@ export function RivalMemoryCard({ state, inc, rival, t, ru }: { state: DeltaStat
         <strong>{l(story.line)}</strong></div>
       {plan && Plan && <span className="cw-plan" data-testid="cw-rival-plan" title={t('Your best plan here', 'Ваш лучший план здесь')}><Plan size={18} aria-hidden="true" /><b className="x2-num">{plan.won}–{plan.lost}</b><small>{l(PLAN_NAME[plan.plan])}</small></span>}
     </aside>}
-    {active && Lesson && <p data-testid="cw-match-lesson"><Lesson size={18} aria-hidden="true" /><span>{l(active.task)}</span>{active.need > 1 && <Pips have={world.active!.marks.length} need={active.need} label={t('Lesson progress', 'Ход урока')} />}</p>}
+    {change?.id === 'plan' && setup && <p className="cw-again" data-testid="cw-match-change"><RotateCcw size={18} aria-hidden="true" /><span>{again!.facts[0] ? l(again!.facts[0]) : l(change.why)}</span>
+      {setup.plan === change.plan ? <b><Check size={15} strokeWidth={3} aria-hidden="true" /> {l(PLAN_NAME[change.plan])}</b> : onFix && <button type="button" className="x2-btn is-small is-quiet" disabled={disabled} data-testid="cw-match-change-plan" onClick={e => onFix({ do: 'plan', plan: change.plan }, e.detail === 0)}>{t('Try', 'Попробовать')}: {l(PLAN_NAME[change.plan])}</button>}</p>}
+    {active && Lesson && <div className="cw-match-lesson" data-testid="cw-match-lesson"><Lesson size={18} aria-hidden="true" /><span>{l(active.task)}</span>{active.need > 1 && <Pips have={world.active!.marks.length} need={active.need} label={t('Lesson progress', 'Ход урока')} />}
+      <NeedList needs={needs} onFix={onFix} disabled={disabled} ru={ru} /></div>}
   </div>;
 }
 
@@ -197,8 +219,26 @@ function SetFlow({ path, ru }: { path: string; ru: boolean }) {
     <ol aria-hidden="true" style={{ gridTemplateColumns: cells.map(c => `minmax(0, ${c.to - c.from}fr)`).join(' ') }}>{cells.map(c => <li key={c.from} className="x2-num" data-won={c.won || undefined}>{c.score}</li>)}</ol>
   </figure>;
 }
+/** The lost set just settled, read from its own saved record, or undefined when the last set was won or has no record. */
+function lossOf(state: DeltaState, inc: IncState | undefined, record: LiveMatchRecord | undefined, direction?: readonly PrimaryAxisId[]): { rival: string; read: LossRead } | undefined {
+  const world = inc?.world, slot = `${state.athlete.createdAtMs}:delta:${state.matchSeq}`, live = record?.setup.seed === slot;
+  const fact = world && settledFact({ delta: state, result: live ? { source: 'live', record } : { source: 'canonical' } }), read = fact && readLoss(state, world, fact, direction);
+  return fact && read ? { rival: fact.rival, read } : undefined;
+}
+/** Result after a defeat: what happened by the numbers, and one or two things to change. The lesson is never marked as done here. */
+function LossCoach({ read, onFix, busy, ru }: { read: LossRead; onFix?: (fix: readonly Fix[], keyboard: boolean) => void; busy?: boolean; ru: boolean }) {
+  const l = (p: Pair) => p[ru ? 1 : 0], face = read.lesson && clubMentor(read.lesson.lesson.mentor, ru)?.face;
+  return <div className="cw-loss" data-testid="cw-result-loss">
+    {read.facts.length > 0 && <ul>{read.facts.map(f => <li key={f[0]}>{l(f)}</li>)}</ul>}
+    {read.advice.map(a => { const Icon = a.id === 'plan' ? PLAN_ICON[a.plan] : AXIS_ICON[a.axis], fixes: readonly Fix[] | undefined = a.id === 'drill' ? [{ do: 'drill', axis: a.axis }] : a.choice ? [{ do: 'choose', choice: a.choice }, { do: 'plan', plan: a.plan }] : undefined;
+      const what = a.id === 'plan' ? (ru ? `Реванш · ${l(PLAN_NAME[a.plan])}` : `Rematch · ${l(PLAN_NAME[a.plan])}`) : `${l(AXIS_NAME[a.axis])} · ${ru ? '1 мин' : '1 min'}`;
+      const body = <><Icon size={22} aria-hidden="true" /><span><strong>{what}</strong><small>{l(a.why)}</small></span></>;
+      return fixes && onFix ? <button key={a.id} type="button" data-testid={`cw-loss-${a.id}`} disabled={busy} onClick={e => onFix(fixes, e.detail === 0)}>{body}<Play size={16} aria-hidden="true" /></button> : <p key={a.id} data-testid={`cw-loss-${a.id}`}>{body}</p>; })}
+    {read.lesson && <p className="cw-loss-lesson" data-testid="cw-loss-lesson">{face?.src && <img className="cw-face" src={face.src} alt="" width={36} height={36} />}<span><strong>{l(read.lesson.lesson.title)}</strong><small>{l(read.lesson.note)}</small></span></p>}
+  </div>;
+}
 /** Result: the lesson this set moved, the rivalry it turned and what training changed on court. Nothing when nothing did. */
-export function ResultWorld({ state, inc, ru }: { state: DeltaState; inc: IncState | undefined; ru: boolean }) {
+export function ResultWorld({ state, inc, record, direction, onFix, busy, ru }: { state: DeltaState; inc: IncState | undefined; record?: LiveMatchRecord; direction?: readonly PrimaryAxisId[]; onFix?: (fix: readonly Fix[], keyboard: boolean) => void; busy?: boolean; ru: boolean }) {
   const world = inc?.world;
   if (!world || world.seq !== state.matchSeq) return null;
   const l = (p: Pair) => p[ru ? 1 : 0], seq = state.matchSeq;
@@ -207,13 +247,15 @@ export function ResultWorld({ state, inc, ru }: { state: DeltaState; inc: IncSta
   const turned = Object.entries(world.rivals).find(([, m]) => m.broke?.[0] === seq);
   const move = trainingTransfer(world), shown = move && world.form.at(-1)?.[0] === seq && move.setsAfter <= 3 ? move : undefined, Axis = shown && AXIS_ICON[shown.axis];
   const path = world.path?.[0] === seq ? world.path[1] : undefined;
-  if (!path && !lesson && !counted && !turned && !shown) return null;
+  const loss = lossOf(state, inc, record, direction)?.read;
+  if (!path && !lesson && !counted && !turned && !shown && !loss) return null;
   const top = shown ? Math.max(shown.before, shown.after) * 1.15 : 1;
   return <div className="cw-result" data-testid="cw-result">
     {path && <SetFlow path={path} ru={ru} />}
     {lesson && <div className="cw-earned" data-testid="cw-result-lesson" style={{ backgroundImage: `linear-gradient(90deg, rgba(10, 20, 32, .35), rgba(10, 20, 32, .9) 45%), url("${visualWorldClubStage(lesson.mentor)}")` }}><img className="cw-face" src={mentor?.face.src} alt="" width={72} height={72} />
       <div><strong>{l(lesson.title)}</strong><Pips have={lesson.step} need={6} label={ru ? `Урок пройден, ${mentor?.face.name}` : `Lesson done, ${mentor?.face.name}`} /><p>{l(lesson.done)}</p></div></div>}
-    {counted && <p data-testid="cw-result-progress">{coach?.face.src && <img className="cw-face" src={coach.face.src} alt="" width={32} height={32} />}<strong>{l(active.title)}</strong><Pips have={world.active!.marks.length} need={active.need} label={ru ? 'Ход урока' : 'Lesson progress'} /></p>}
+    {loss && <LossCoach read={loss} onFix={onFix} busy={busy} ru={ru} />}
+    {counted && !loss && <p data-testid="cw-result-progress">{coach?.face.src && <img className="cw-face" src={coach.face.src} alt="" width={32} height={32} />}<strong>{l(active.title)}</strong><Pips have={world.active!.marks.length} need={active.need} label={ru ? 'Ход урока' : 'Lesson progress'} /></p>}
     {turned && <p data-testid="cw-result-turned"><Swords size={20} aria-hidden="true" /><strong>{ru ? 'Серия прервана' : 'Run broken'}</strong><span className="cw-run">{Array.from({ length: Math.min(8, turned[1].broke![1]) }, (_, i) => <i key={i} />)}</span><Check size={18} aria-hidden="true" /></p>}
     {shown && Axis && <div className="cw-transfer" data-testid="cw-result-transfer"><p><Axis size={20} aria-hidden="true" /><strong>{l(AXIS_NAME[shown.axis])} {shown.from} → {shown.to}</strong></p>
       {([['before', shown.before, shown.setsBefore], ['after', shown.after, shown.setsAfter]] as const).map(([k, value, n]) => <div key={k} data-k={k} style={part(value / top)}><i /><span>{l(factText(shown.axis, value))}</span><small>{ru ? ruCount(n, 'сет', 'сета', 'сетов') : `${n} sets`}</small></div>)}</div>}
@@ -221,7 +263,7 @@ export function ResultWorld({ state, inc, ru }: { state: DeltaState; inc: IncSta
 }
 
 /** Home: three attributes to train, the running drill and the places in the queue the home has earned. */
-export function DrillQueueCard({ state, inc, act, disabled, rival, t, ru }: { state: DeltaState; inc: IncState | undefined; act?: Act; disabled: boolean; rival?: string; t: T; ru: boolean }) {
+export function DrillQueueCard({ state, inc, act, disabled, rival, direction = [], t, ru }: { state: DeltaState; inc: IncState | undefined; act?: Act; disabled: boolean; rival?: string; /** Attributes of the build the player chose on Athlete. */ direction?: readonly PrimaryAxisId[]; t: T; ru: boolean }) {
   const { run, note } = useCommand(act, t);
   const [long, setLong] = useState<0 | 1>(0);
   const world = inc?.world;
@@ -231,31 +273,33 @@ export function DrillQueueCard({ state, inc, act, disabled, rival, t, ru }: { st
   const length = (big: 0 | 1) => big ? t('5 min', '5 мин') : t('1 min', '1 мин'), label = ([axis, big]: DrillChoice) => `${l(AXIS_NAME[axis])}, ${length(big)}`;
   const single = world.singleDrillOnly === true;
   const full = Boolean(home) && (single || world.queue.length >= slots), gap = rivalGap(state, rival), last = world.lastDrill, recent = world.form.slice(-5);
-  const Now = home && AXIS_ICON[home.axis], Last = last && AXIS_ICON[last[0]];
+  const Now = home && AXIS_ICON[home.axis], Last = last && AXIS_ICON[last[0]], peakOpen = peakDrillsAllowed(state.archive), peak = peakMastery(state, inc);
+  const grown = [...direction, ...AXES.filter(a => !direction.includes(a))].map(a => trainingTransfer(world, a)).find(Boolean);
   return <section className="x2-card cw-drills" data-testid="cw-drills" aria-label={t('Training', 'Тренировка')}>
     <div className="cw-head"><strong>{t('Training', 'Тренировка')}</strong>
       <div className="cw-length" role="group" aria-label={t('Drill length', 'Длительность')}>{([0, 1] as const).map(v => <button key={v} type="button" aria-pressed={long === v} onClick={() => setLong(v)}>{length(v)}</button>)}</div></div>
-    <div className="cw-axes">{AXES.map(axis => { const Icon = AXIS_ICON[axis], value = state.athlete.axes[axis], p = effortProgress(state, axis, curve), fact = recent.length > 1 ? formValue(recent, axis) : undefined, gain = drillGain(state, inc, axis) * (long ? 5 : 1);
-      return <button key={axis} type="button" data-testid={`cw-drill-${axis}`} disabled={blocked || full || (value >= 30 && !home)} data-now={home?.axis === axis || undefined} onClick={() => run(single ? { op: 'world-drill', drill: [axis, long] } : { op: 'world-queue', queue: [...world.queue, [axis, long]] })}
-        aria-label={`${home && !single ? t('Add to queue', 'В очередь') : t('Start', 'Начать')}: ${label([axis, long])}. ${l(AXIS_NAME[axis])} ${value}. ${t(`+${gain} effort`, `+${gain} усилия`)}${fact === undefined ? '' : `. ${l(factText(axis, fact))}`}`}>
-        <span className="cw-ring" style={part(p.goal ? p.effort / p.goal : 1)}><Icon size={18} aria-hidden="true" /><b className="x2-num">{value}</b></span><strong>{l(AXIS_NAME[axis])}</strong><small className="x2-num">+{gain}</small>
+    <div className="cw-axes">{AXES.map(axis => { const Icon = AXIS_ICON[axis], value = state.athlete.axes[axis], p = effortProgress(state, axis, curve), fact = recent.length > 1 ? formValue(recent, axis) : undefined, top = value >= 30 ? peak?.axes.find(x => x.axis === axis) : undefined, mine = direction.includes(axis), gain = drillGain(state, inc, axis) * (long ? 5 : 1);
+      return <button key={axis} type="button" data-testid={`cw-drill-${axis}`} disabled={blocked || full || (value >= 30 && !home && !peakOpen)} data-now={home?.axis === axis || undefined} data-mine={mine || undefined} onClick={() => run(single ? { op: 'world-drill', drill: [axis, long] } : { op: 'world-queue', queue: [...world.queue, [axis, long]] })}
+        aria-label={`${home && !single ? t('Add to queue', 'В очередь') : t('Start', 'Начать')}: ${label([axis, long])}. ${l(AXIS_NAME[axis])} ${value}. ${t(`+${gain} effort`, `+${gain} усилия`)}${fact === undefined ? '' : `. ${l(factText(axis, fact))}`}${mine ? t('. Your direction', '. Ваше направление') : ''}`}>
+        <span className="cw-ring" style={part(top?.next ? top.effort / top.next : p.goal ? p.effort / p.goal : 1)}><Icon size={18} aria-hidden="true" /><b className="x2-num">{value}</b></span><strong>{l(AXIS_NAME[axis])}{mine && <Star size={12} fill="currentColor" aria-hidden="true" />}</strong><small className="x2-num">{top ? `${t('Peak', 'Пик')} ${top.tier ? PEAK_ROMAN[top.tier - 1] : '0'} · ` : ''}+{gain}</small>
         {gap?.axis === axis && <em title={rival}><Swords size={12} aria-hidden="true" />{gap.theirs}</em>}</button>; })}</div>
     <div className="cw-slots">
       {home && Now ? <button type="button" className="cw-slot" data-now="" data-testid="cw-drill-stop" disabled={blocked} style={part(1 - home.remainingMs / home.durationMs)} aria-label={single ? t('Stop training', 'Остановить тренировку') : t('Stop training and clear the queue', 'Остановить тренировку и очистить очередь')} onClick={() => run({ op: 'world-stop' })}><Now size={20} aria-hidden="true" /><small className="x2-num">{home.paused ? t('Pause', 'Пауза') : clock(home.remainingMs)}</small><Square size={11} aria-hidden="true" /></button>
-        : last && Last && state.athlete.axes[last[0]] < 30 && <button type="button" className="x2-btn is-gold cw-wide" data-testid="cw-drill-repeat" disabled={blocked} aria-label={`${t('Repeat', 'Повторить')}: ${label(last)}`} onClick={() => run(single ? { op: 'world-drill', drill: last } : { op: 'world-queue', queue: [last] })}><RotateCcw size={16} aria-hidden="true" />{t('Repeat', 'Повторить')}<Last size={17} aria-hidden="true" />{length(last[1])}</button>}
+        : last && Last && (peakOpen || state.athlete.axes[last[0]] < 30) && <button type="button" className="x2-btn is-gold cw-wide" data-testid="cw-drill-repeat" disabled={blocked} aria-label={`${t('Repeat', 'Повторить')}: ${label(last)}`} onClick={() => run(single ? { op: 'world-drill', drill: last } : { op: 'world-queue', queue: [last] })}><RotateCcw size={16} aria-hidden="true" />{t('Repeat', 'Повторить')}<Last size={17} aria-hidden="true" />{length(last[1])}</button>}
       {home && !single && [0, 1, 2].map(i => { const q = world.queue[i], Icon = q && AXIS_ICON[q[0]]; return q && Icon ? <button key={i} type="button" className="cw-slot" disabled={blocked} aria-label={`${t('Remove', 'Убрать')}: ${label(q)}`} onClick={() => run({ op: 'world-queue', queue: world.queue.filter((_, k) => k !== i) })}><Icon size={20} aria-hidden="true" /><small>{length(q[1])}</small><X size={11} aria-hidden="true" /></button>
         : <span key={i} className="cw-slot" data-empty={i < slots || undefined} data-locked={i >= slots || undefined}>{i < slots ? <Plus size={18} aria-label={t('Free place', 'Свободное место')} /> : <><Lock size={15} aria-hidden="true" /><small>{t(`Home ${[3, 5, 7][i]}`, `Дом ${[3, 5, 7][i]}`)}</small></>}</span>; })}
     </div>
+    {grown && <p className="cw-grown" data-testid="cw-grown"><strong>{l(AXIS_NAME[grown.axis])} {grown.from} → {grown.to}</strong><span>{l(factText(grown.axis, grown.before))} → {l(factText(grown.axis, grown.after)).match(/[\d]+(%| \S+)?/)?.[0]}</span></p>}
     {home && state.cleared >= FRONTIERS.length && <small className="cw-quiet">{t('Ranked events start after training', 'Рейтинговые турниры — после тренировки')}</small>}
     {note}
   </section>;
 }
 
 /** Home: the three uses of Cash as things to buy, each filling up toward its price. */
-export function SpendCard({ state, inc, act, disabled = false, t, ru, routes }: { state: DeltaState; inc: IncState | undefined; act?: Act; disabled?: boolean; t: T; ru: boolean; routes: HorizonRoutes }) {
+export function SpendCard({ state, inc, act, disabled = false, direction, t, ru, routes }: { direction?: readonly PrimaryAxisId[]; state: DeltaState; inc: IncState | undefined; act?: Act; disabled?: boolean; t: T; ru: boolean; routes: HorizonRoutes }) {
   const { run, note } = useCommand(act, t);
   if (!inc?.world || !inc.career || state.matchSeq < FIRST_SETS) return null;
-  const rows = spendPlan(state, inc), l = (p: Pair) => p[ru ? 1 : 0], cash = state.athlete.economy.cashCents, home = homeEvolution(inc.tier + 1, configOf(inc).maxTiers, ru, true);
+  const rows = spendPlan(state, inc, direction), l = (p: Pair) => p[ru ? 1 : 0], cash = state.athlete.economy.cashCents, home = homeEvolution(inc.tier + 1, configOf(inc).maxTiers, ru, true);
   if (!rows.length) return null;
   return <Fold id="cw-spend" open icon={<Coins size={20} aria-hidden="true" />} title={t('Invest', 'Вложить деньги')}>
     <ul className="cw-spend">{rows.map(r => { const Icon = r.id === 'trainer' ? AXIS_ICON[r.track as PrimaryAxisId] : HeartHandshake, room = r.id === 'home' && home ? mobileRoomThumbnail(home.plate.src) ?? home.plate.src : undefined, project = r.id === 'project' ? Number(r.number) : undefined;
@@ -282,12 +326,13 @@ export function TitleLog({ inc, owned, t, ru }: { inc: IncState | undefined; own
 }
 
 /** The career's own chapter list on the Career tab. */
-export function CareerWorldPanel({ state, inc, act, disabled, t, ru, next, onNext, onCompete }: {
+export function CareerWorldPanel({ state, inc, act, disabled, t, ru, next, onNext, onCompete, onPrepare }: {
+  onPrepare?: (needs: readonly Need[], keyboard: boolean) => void;
   state: DeltaState; inc: IncState | undefined; act?: Act; disabled: boolean; t: T; ru: boolean; next?: HorizonGoal; onNext?: (keyboard: boolean) => void; onCompete?: (keyboard: boolean) => void;
 }) {
   if (!inc?.world || !careerView(state, inc)) return null;
   return <><CareerGoal state={state} next={next} onNext={disabled ? undefined : onNext} t={t} ru={ru} />
-    <MentorBoard state={state} inc={inc} act={act} disabled={disabled} t={t} ru={ru} />
+    <MentorBoard state={state} inc={inc} act={act} disabled={disabled} onPrepare={onPrepare} t={t} ru={ru} />
     <TourBoard state={state} t={t} ru={ru} onCompete={disabled || state.draft ? undefined : onCompete} />
     <Chronicle inc={inc} t={t} ru={ru} /></>;
 }

@@ -1,4 +1,6 @@
 import { ResultWorld } from '../careerWorld/CareerWorld';
+import type { PrimaryAxisId } from '../../core/types';
+import type { Fix } from '../careerWorld/coach';
 import { ResultReputation } from '../careerReputation/ReputationCard';
 import { unifiedPremiumSignature } from '../careerReputation/flag';
 import type { IncState } from '../incrementalV02/state';
@@ -115,6 +117,7 @@ interface LivingResultProps {
   postCrownTacticalReview?: PostCrownTacticalActions;
   /** Career Reputation TEST: the committed home block, read-only. */
   careerInc?: IncState;
+  /** Career World TEST: the chosen build and the existing actions a defeat can point to. */ worldDirection?: readonly PrimaryAxisId[]; onWorldFix?: (fixes: readonly Fix[], keyboard: boolean) => void;
   lateJourneyOutcome?: {rival:string;opening:MatchPlan;score:string};
   crownMasteryProgress?: { total: number; open: (keyboard: boolean) => void };
   onReviewCrownSeries?: (keyboard:boolean)=>void;
@@ -359,7 +362,7 @@ function qualifyingNext(state: DeltaState, reward: WaveXRewardInfo, record: Live
   return { wins, rival: authority.rivalName, titleReady: authority.champion };
 }
 
-export function LivingResult({ careerInc,
+export function LivingResult({ careerInc, worldDirection, onWorldFix,
   athleteDisplayName, athleteKitColor,
   premium2 = false, clubhouse = false, cupAvailableAfterCrown = false, conciseLossResult = false,
   state, reward, liveRecord, resultPP, livePpBlock, rpgGain, athleteRpg, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, freshReward, canSpendDevelopmentPoint, bankedWinDevelopmentRival, firstGlassPractice, firstWinFreeTraining, trainerInvestment, onDevelopment, onReviewCase, t, ru, busy, equipping, equipFailed, problemText,
@@ -1114,7 +1117,7 @@ export function LivingResult({ careerInc,
             {!premiumVisualResult && showPayoffBeforeReview && earnedPayoff}
             {premiumVisualResult && inspectFinal && <WatchRally record={inspectFinal} locale={ru ? 'ru' : 'en'} />}
             {compactAnalysis && seriesOutcome}
-            <ResultWorld state={state} inc={careerInc} ru={ru} />
+            <ResultWorld state={state} inc={careerInc} record={liveRecord} direction={worldDirection} onFix={onWorldFix} busy={busy} ru={ru} />
             <ResultReputation state={state} inc={careerInc} ru={ru} addedOnly={Boolean(rankedEvent)} />
             {careerLifeOutside && <div className="living-result-career-life" data-testid="result-career-life">
               <ResultHistoryLine state={state} rival={reward.rival} won={reward.won} ru={ru} titleWon={titleFrontier?.champion.name === reward.rival} skipNext={Boolean(careerInc?.career || rankedEvent || veteranProgress && onReturnClubRevisit)} />

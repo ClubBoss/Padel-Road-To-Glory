@@ -104,7 +104,7 @@ export function tourPlan(view: ActualWorldRankView | undefined): Tour {
 export const drillGain = (state: DeltaState, inc: IncState, axis: PrimaryAxisId) => { const base = homeEffort(state, axis); return base + trainingBonus(base, trackYield(inc, axis)); };
 export type Spend = Readonly<{ id: 'trainer' | 'home' | 'project'; track?: Track; number?: number; cents: number; title: Pair; gives: Pair; after?: Pair; best?: true }>;
 /** The three honest uses of Cash, each with its price, what it gives and what it does to the way to the next home. */
-export function spendPlan(state: DeltaState, inc: IncState): readonly Spend[] {
+export function spendPlan(state: DeltaState, inc: IncState, direction: readonly PrimaryAxisId[] = []): readonly Spend[] {
   const c = configOf(inc), cash = state.athlete.economy.cashCents, perSet = inc.world && cashPerSet(inc.world), out: Spend[] = [];
   const cap = tierCap(c, inc.tier), move = movePrice(c, inc.tier);
   let levels = 0;
@@ -117,8 +117,9 @@ export function spendPlan(state: DeltaState, inc: IncState): readonly Spend[] {
     if (n > 200) return undefined;
     return [`About ${enCount(n, 'set')}`, `Примерно ${ruCount(n, 'сет', 'сета', 'сетов')}`];
   };
-  // The attribute that is furthest behind gets the trainer; the other two tracks do not make drills stronger.
-  const axis = [...AXES].filter(a => inc.local[a] < cap && state.athlete.axes[a] < 30).sort((a, b) => state.athlete.axes[a] - state.athlete.axes[b])[0];
+  // The trainer follows the direction the player chose; without one, the attribute that is furthest behind.
+  const own = (a: PrimaryAxisId) => Number(direction.includes(a));
+  const axis = [...AXES].filter(a => inc.local[a] < cap && state.athlete.axes[a] < 30).sort((a, b) => own(b) - own(a) || state.athlete.axes[a] - state.athlete.axes[b])[0];
   if (axis) {
     const q = quote(inc, Number.MAX_SAFE_INTEGER, axis, 1), base = homeEffort(state, axis), now = drillGain(state, inc, axis), then = base + trainingBonus(base, q.afterYield);
     out.push({ id: 'trainer', track: axis, cents: q.cost, title: [`${AXIS_NAME[axis][0]} trainer`, `Тренажёр: ${AXIS_NAME[axis][1]}`],

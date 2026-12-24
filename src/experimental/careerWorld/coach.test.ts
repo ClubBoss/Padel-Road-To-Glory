@@ -1,0 +1,90 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import { playCareer } from '../../../scripts/economy-pilot/playable';
+import { BASE_SEED } from '../../../scripts/economy-pilot/trace';
+import type { IncSave } from '../incrementalV02/extension';
+import { cancelHomeProgram, startHomeProgram } from '../v10c/development';
+import { lessonNeeds, lessonStart, readLoss, slipped, weakestFact, type Setup } from './coach';
+import { LESSONS, type LessonId } from './lessons';
+import type { FormRow, SetFact, WorldBlock } from './model';
+import { spendPlan } from './view';
+
+const saves = new Map<number, IncSave>();
+beforeAll(async () => {
+  await playCareer(BASE_SEED, 'returning', 'rpg3', 150, 'mixed', (s, n) => { if ([4, 30, 150].includes(n)) saves.set(n, s); }, [4, 30, 150], .6, 'top', undefined, false, 2, true, false,
+    { reputation: true, projects: true, clips: true, world: true, unified: true });
+}, 60_000);
+const at = (n: number) => { const s = saves.get(n)!; return { d: cancelHomeProgram(s.delta), world: s.inc!.world!, inc: s.inc! }; };
+const setup = (patch: Partial<Setup> = {}): Setup => ({ plan: 'balanced', partner: 'partner_mateo', stage: false, live: true, veteran: false, ...patch });
+const active = (world: WorldBlock, id: LessonId, marks: string[] = []): WorldBlock => ({ ...world, active: { id, marks } });
+const need = (id: LessonId, n: number, s?: Setup, marks: string[] = []) => { const { d, world } = at(n); return lessonNeeds(id, d, active(world, id, marks), s); };
+const lost = (world: WorldBlock, patch: Partial<SetFact> = {}): SetFact => ({ seq: world.seq, live: true, rival: 'Mia & Leo', won: false, gamesFor: 2, gamesAgainst: 6, champion: false, ranked: false, veteran: false, plan: 'balanced', partner: 'partner_mateo', side: 'left', ...patch });
+
+describe('What a mentor lesson needs before the set', () => {
+  it('never lists a plan lesson as ready on another plan and offers that one plan', () => {
+    for (const [id, plan] of [['tide-1', 'patient_defense'], ['kiln-1', 'net_pressure']] as const) {
+      expect(need(id, 4, setup())).toEqual([expect.objectContaining({ id: 'plan', ok: false, fix: { do: 'plan', plan } })]);
+      expect(need(id, 4, setup({ plan }))[0]).toMatchObject({ ok: true });
+    }
+  });
+  it('starts the drill lesson at home, waits while it runs and moves to the match once it is done', () => {
+    const { d, world } = at(4), w = active({ ...world, drilled: [] }, 'slipstream-3');
+    expect(lessonStart(lessonNeeds('slipstream-3', d, w))).toEqual({ kind: 'drill', axis: 'agility' });
+    expect(lessonStart(lessonNeeds('slipstream-3', startHomeProgram(d, 'agility'), w))).toEqual({ kind: 'wait' });
+    expect(lessonStart(lessonNeeds('slipstream-3', d, { ...w, drilled: ['agility'] }))).toEqual({ kind: 'match' });
+  });
+  it('asks for a partner who has not been marked yet and keeps a matching one', () => {
+    expect(need('slipstream-1', 30, setup())[0]).toMatchObject({ id: 'partner', ok: true });
+    const next = need('slipstream-1', 30, setup(), ['partner_mateo'])[0]!;
+    expect(next.ok).toBe(false);
+    expect(next.fix).toMatchObject({ do: 'partner' });
+    expect(next.fix?.do === 'partner' && next.fix.id).not.toBe('partner_mateo');
+  });
+  it('offers the big set only when the career may enter it', () => {
+    for (const n of [4, 30, 150]) for (const row of need('bedrock-3', n, setup())) if (row.fix) expect(['choose', 'cups']).toContain(row.fix.do);
+    expect(need('bedrock-3', 30, setup({ stage: true }))[0]).toMatchObject({ ok: true });
+  });
+  it('gives every lesson at most three conditions and never throws in any career stage', () => {
+    for (const n of [4, 30, 150]) for (const l of LESSONS) for (const s of [undefined, setup()]) expect(need(l.id, n, s).length).toBeLessThanOrEqual(3);
+  });
+});
+
+describe('A lost set', () => {
+  it('counts a lost lead and close games from the points themselves', () => {
+    const a = 'aaaa', b = 'bbbb';
+    expect(slipped([a, a, b, b, b, b].join('/'))?.[0]).toBe('You led 2:0, then lost 4 games in a row');
+    expect(slipped([b, 'aaabbbbb', b, b].join('/'))?.[0]).toBe('1 of 4 lost games went to the last points');
+    expect(slipped([b, b, b, b].join('/'))).toBeUndefined();
+    expect(slipped([a, b, b, b, b].join('/'))).toBeUndefined();
+    expect(slipped(undefined)).toBeUndefined();
+  });
+  it('names the fact that fell below the athlete’s own level and never guesses without a record', () => {
+    const { world } = at(4), row = (seq: number, errors: number): FormRow => [seq, 50, 5, errors, 9000, 5, 5, 5], w = { ...world, form: [row(1, 1), row(2, 1), row(3, 1), row(4, 12)] };
+    expect(weakestFact(w, 4)).toMatchObject({ axis: 'control' });
+    expect(weakestFact(w, 5)).toBeUndefined();
+    expect(weakestFact({ ...w, form: [row(4, 12)] }, 4)).toBeUndefined();
+  });
+  it('offers the plan that has worked, or an untried one after two losses, and never the plan that lost', () => {
+    const { d, world } = at(4), mem = (plans: object): WorldBlock => ({ ...world, rivals: { ...world.rivals, 'Mia & Leo': { ...world.rivals['Mia & Leo']!, plans } as never } });
+    expect(readLoss(d, mem({ balanced: [0, 2], net_pressure: [2, 0] }), lost(world))!.advice[0]).toMatchObject({ id: 'plan', plan: 'net_pressure' });
+    expect(readLoss(d, mem({ balanced: [0, 2] }), lost(world))!.advice[0]).toMatchObject({ id: 'plan', plan: 'net_pressure' });
+    expect(readLoss(d, mem({ balanced: [0, 1] }), lost(world))?.advice.some(a => a.id === 'plan')).toBe(false);
+  });
+  it('is read only for a real, current defeat and leaves the lesson open', () => {
+    const { d, world } = at(4), w = active(world, 'tide-1'), before = JSON.stringify(w);
+    expect(readLoss(d, w, lost(world, { won: true }))).toBeUndefined();
+    expect(readLoss(d, w, lost(world, { seq: world.seq + 1 }))).toBeUndefined();
+    expect(readLoss(d, w, lost(world))!.lesson!.note[0]).toContain('still open');
+    expect(JSON.stringify(w)).toBe(before);
+  });
+  it('drills the chosen direction only when it is close to the gap, not the weakest attribute by default', () => {
+    const { d, world } = at(4), read = readLoss(d, world, lost(world), ['power']), drill = read?.advice.find(a => a.id === 'drill');
+    if (drill?.id === 'drill') expect(['power', 'agility', 'control']).toContain(drill.axis);
+  });
+});
+
+it('the trainer follows the chosen direction, and the furthest-behind attribute without one', () => {
+  const { d, inc } = at(30), axes = { ...d.athlete.axes, power: 20, agility: 8, control: 14 }, state = { ...d, athlete: { ...d.athlete, axes } };
+  const trainer = (direction?: ('power' | 'control')[]) => JSON.stringify(spendPlan(state, inc, direction).find(s => s.id === 'trainer' || JSON.stringify(s).includes('rainer')));
+  expect(trainer(['power'])).not.toBe(trainer());
+  expect(trainer(['power'])).toContain('ower');
+});

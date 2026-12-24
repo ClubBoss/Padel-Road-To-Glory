@@ -261,8 +261,8 @@ export function formValue(rows: readonly FormRow[], axis: PrimaryAxisId): number
   return axis === 'power' ? sum(4) / 10 / strokes * 3.6 : axis === 'agility' ? (1 - sum(2) / strokes) * 100 : Math.max(0, 1 - sum(3) / strokes) * 100;
 }
 /** The latest attribute growth with Live sets on both sides of it: up to five before and up to five after. */
-export function trainingTransfer(world: WorldBlock): Transfer | undefined {
-  const all = (['power', 'agility', 'control'] as const).flatMap(axis => {
+export function trainingTransfer(world: WorldBlock, only?: PrimaryAxisId): Transfer | undefined {
+  const all = (['power', 'agility', 'control'] as const).filter(a => !only || a === only).flatMap(axis => {
     const col = COLUMN[axis], cut = world.form.reduce((at, r, i) => i > 0 && r[col] > world.form[i - 1]![col] ? i : at, -1);
     if (cut < 2 || world.form.length - cut < 2) return [];
     const old = world.form.slice(Math.max(0, cut - 5), cut), now = world.form.slice(cut, cut + 5), before = formValue(old, axis), after = formValue(now, axis);

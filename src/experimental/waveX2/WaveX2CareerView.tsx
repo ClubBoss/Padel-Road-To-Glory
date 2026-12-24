@@ -7,6 +7,7 @@ import type { CupProgress, CupTitles } from '../careerReputation/model';
 import { unifiedPremiumSignature } from '../careerReputation/flag';
 import { withDeeds } from '../careerReputation/ReputationCard';
 import { CareerWorldPanel, MoreFold, RivalMemoryCard } from '../careerWorld/CareerWorld';
+import type { Fix } from '../careerWorld/coach';
 import { unfold } from '../careerWorld/HomeRoom';
 import { cabinetTitleIds } from '../careerWorld/cabinet';
 import { careerHorizon } from './careerHorizonPlan';
@@ -35,7 +36,7 @@ import { RacketChoicePanel } from './RacketChoicePanel';
 import { earnedRacketTrial, earnedRacketTrialEnabled } from './earnedRacketTrial';
 import { IntegratedLiveBuild } from './IntegratedLiveBuild';
 import { localTrainingFocusEnabled, readBuildChoice, writeBuildChoice, type BuildChoice } from './buildChoice';
-import { careerBuildEnabled, MATCH_PLANS, recipePreparationUpdate, reviewMatchRecipe, readCareerBuild, readMatchRecipes, sameRecipe, writeCareerBuild, type CareerBuild, type MatchRecipe } from './careerBuild';
+import { buildAxes, careerBuildEnabled, MATCH_PLANS, recipePreparationUpdate, reviewMatchRecipe, readCareerBuild, readMatchRecipes, sameRecipe, writeCareerBuild, type CareerBuild, type MatchRecipe } from './careerBuild';
 import { CareerBuildCard, HomeBuildStrip, ResultBuildStep } from './CareerBuildCard';
 import { MatchBuildsPanel } from './MatchBuildsPanel';
 import { CrownAirComparisonCard } from './CrownAirComparisonCard';
@@ -1565,6 +1566,25 @@ export function WaveX2CareerView({
       goFromControl('matchday', keyboard);
     },
   };
+  const worldBlocked = disabled || pendingPlay || Boolean(onReopen || problemText);
+  /** One condition of a lesson or one advice after a defeat. Every branch is an action the career already has; none starts a match. */
+  function applyWorldFix(fix: Fix, keyboard: boolean) {
+    if (worldBlocked || quickBusy.current || matchdayKitWrite.current || state.draft) return;
+    if (fix.do === 'drill') { void incremental?.act?.({ op: 'world-drill', drill: [fix.axis, 0] }); return; }
+    if (fix.do === 'partner') { if (fix.met) void onDevelop(s => switchDeltaPartner(s, fix.id)); else goFromControl('athlete', keyboard, 'partner'); return; }
+    if (fix.do === 'plan') { selectMatchdayPlan(fix.plan); setVeteranPick(pick => pick && { ...pick, plan: fix.plan }); return; }
+    if (fix.do === 'side') { selectMatchdaySide(fix.side); setVeteranPick(pick => pick && { ...pick, side: fix.side }); return; }
+    if (fix.do === 'choose') { homeLifeRoutes.choose?.(fix.choice, keyboard); return; }
+    if (fix.do === 'revisit' && revisitAvailable()) { setChoice(undefined); setOpenArena(false); goFromControl('matchday', keyboard); setVeteranPickerOpen(true); return; }
+    browseRanked(keyboard, 'all');
+  }
+  /** Opens Matchday on the right pair with the asked plan and side already picked. */
+  function prepareWorldSet(fixes: readonly Fix[], keyboard: boolean) {
+    const place = fixes.find(f => f.do === 'choose' || f.do === 'revisit' || f.do === 'cups') ?? fixes.find(f => f.do === 'partner' && !f.met), plan = fixes.find(f => f.do === 'plan'), side = fixes.find(f => f.do === 'side');
+    if (place) applyWorldFix(place, keyboard); else goFromControl('matchday', keyboard);
+    if (plan?.do === 'plan') { optedInToLocalSetup.current = true; setPlan(plan.plan); }
+    if (side?.do === 'side' && courtSideEnabled) setCourtSide(side.side);
+  }
   const worldNext = incremental?.inc.world ? withDeeds(careerHorizon(state, convergence?.rpg, incremental.inc, homeVeteranProgress, Boolean(rankedWorldContext)), state, incremental.inc, reputationCups)[0] : undefined;
   const academyQuery = new URLSearchParams(location.search);
   const academyPractice = clubhouseV2 && academyQuery.getAll('academy1').length === 1 && academyQuery.get('academy1') === '1';
@@ -1630,6 +1650,9 @@ export function WaveX2CareerView({
     if (careerBuildScope && writeCareerBuild(careerBuildNamespace, state.athlete.createdAtMs, build))
       setCareerBuildPref({ scope: careerBuildScope, build });
   };
+  /** Career World TEST: the existing local build choice, as the attributes it develops. It stays readable during a tour. */
+  const worldBuild = incremental?.inc.world ? careerBuildScope ? careerBuild : readCareerBuild(presentationNamespace, state.athlete.createdAtMs) : undefined;
+  const worldDirection = worldBuild ? buildAxes(worldBuild) : [];
   const [careerBuildKitAxis, setCareerBuildKitAxis] = useState<PrimaryAxisId>();
   const careerBuildBusy = disabled || pendingPlay || Boolean(modal) || Boolean(problemText) || Boolean(onReopen);
   const careerBuildDrillOpen = !careerBuildBusy && !state.draft && !state.tour?.active && !state.training &&
@@ -2732,7 +2755,7 @@ export function WaveX2CareerView({
                 ...(state.development?.home ? { drill: { axis: state.development.home.axis, part: 1 - state.development.home.remainingMs / state.development.home.durationMs, leftMs: state.development.home.remainingMs } } : {}),
                 more: <>{homeLife && !state.draft && !state.tour?.active && <TrophyShelf mantel state={state} rpg={convergence?.rpg} inc={incremental.inc} veteranWins={clubRevisitWins} t={t} ru={ru} />}{buildStrip}</> } } : {}),
               panel: <>{homeLife && ((!state.draft && !state.tour?.active) || activeArenaHomeReadOnly) &&
-                <HomeLifeSection rival={state.cleared < FRONTIERS.length ? next?.rivalName : undefined} cups={reputationCups} clubhouse={clubhouse} activeArena={activeArenaHomeReadOnly} state={state} rpg={convergence?.rpg} inc={incremental.inc} act={incremental.act} routes={homeLifeRoutes} veteranProgress={homeVeteranProgress} veteranWins={clubRevisitWins}
+                <HomeLifeSection direction={worldDirection} rival={state.cleared < FRONTIERS.length ? next?.rivalName : undefined} cups={reputationCups} clubhouse={clubhouse} activeArena={activeArenaHomeReadOnly} state={state} rpg={convergence?.rpg} inc={incremental.inc} act={incremental.act} routes={homeLifeRoutes} veteranProgress={homeVeteranProgress} veteranWins={clubRevisitWins}
                   disabled={disabled || Boolean(onReopen) || pendingPlay || Boolean(problemText)} t={t} ru={ru} />}
                 {!rankedWorldContext?.actualCompetitionWorld && !state.draft && !state.tour?.active && <WorldCard t={t} you={t('You', 'Вы')} />}
                 {!rankedWorldContext?.actualCompetitionWorld && revisitAvailable() && <WorldChallengeCard state={state} t={t} disabled={disabled || pendingPlay || matchdayKitSaving}
@@ -3062,7 +3085,8 @@ export function WaveX2CareerView({
         </>}
         {tab === 'matchday' && !competitionActive && (
           <WaveX2Matchday
-            rivalMemory={incremental?.inc.world ? name => <RivalMemoryCard state={state} inc={incremental.inc} rival={name} t={t} ru={ru} /> : undefined}
+            rivalMemory={incremental?.inc.world ? name => { const pick = currentVeteranPick(); return <RivalMemoryCard state={state} inc={incremental.inc} rival={name} record={liveRecord} onFix={applyWorldFix} disabled={worldBlocked || Boolean(state.draft)} t={t} ru={ru}
+              setup={{ plan: pick?.plan ?? plan, side: courtSideEnabled ? pick?.side ?? courtSide : undefined, rival: name, partner: state.athlete.selectedPartnerId, veteran: Boolean(pick), live: Boolean(pick || matchdayIntent?.live), stage: !pick && Boolean(matchdayIntent?.champion || matchdayIntent?.arenaEvent) }} />; } : undefined}
             combinedSportingWarmup={combinedSportingWarmup}
             manualServiceCareerV1={manualServiceCareerV1}
             mirroredServiceCareer={mirroredServiceCareer}
@@ -3209,7 +3233,8 @@ export function WaveX2CareerView({
                 prepare={keyboard=>openJourneySetup(true,keyboard)} rematch={keyboard=>openJourneySetup(false,keyboard)} />}
             worldPanel={incremental?.inc.world ? <CareerWorldPanel state={state} inc={incremental.inc} act={incremental.act} t={t} ru={ru}
               disabled={disabled || Boolean(onReopen) || pendingPlay || Boolean(problemText)} next={worldNext}
-              onNext={worldNext ? keyboard => followGoal(worldNext, homeLifeRoutes, keyboard) : undefined} onCompete={homeLifeRoutes.cup} /> : undefined}
+              onNext={worldNext ? keyboard => followGoal(worldNext, homeLifeRoutes, keyboard) : undefined} onCompete={homeLifeRoutes.cup}
+              onPrepare={(needs, keyboard) => prepareWorldSet(needs.flatMap(n => n.fix && !n.ok ? [n.fix] : []), keyboard)} /> : undefined}
             clubhouse={clubhouse}
             athleteName={athleteName.value}
             curve={incremental?.curve}
@@ -3546,7 +3571,11 @@ export function WaveX2CareerView({
       )}
       {living && resultB && !blockedReceipt && showReward && rewardInfo && (
         <Suspense fallback={<div className="x2-sheet-backdrop"><section className="x2-sheet" role="status" aria-live="polite">{t('Opening your result…','Открываем результат…')}</section></div>}>
-        <LivingResult careerInc={incremental?.inc} freshReward={freshReward} athleteDisplayName={athleteName.value} athleteKitColor={athleteKit.value} clubhouse={clubhouse} cupAvailableAfterCrown={Boolean(convergence?.cup && !onReopen && !problemText)} preserveLossTraining={incremental?.inc.version === INC_VERSION_V2} explainRewardSource={Boolean(incremental)} conciseLossResult={conciseLossResult} premium2={premium2} experience={experience} newPoint={newPoint && Boolean(convergence)}
+        <LivingResult careerInc={incremental?.inc} worldDirection={worldDirection} onWorldFix={incremental?.inc.world && !worldBlocked && !resultBusy ? (fixes, keyboard) => {
+            onDismissReward();
+            const drill = fixes.find(f => f.do === 'drill');
+            if (drill) { applyWorldFix(drill, keyboard); goFromControl('home', keyboard); } else prepareWorldSet(fixes, keyboard);
+          } : undefined} freshReward={freshReward} athleteDisplayName={athleteName.value} athleteKitColor={athleteKit.value} clubhouse={clubhouse} cupAvailableAfterCrown={Boolean(convergence?.cup && !onReopen && !problemText)} preserveLossTraining={incremental?.inc.version === INC_VERSION_V2} explainRewardSource={Boolean(incremental)} conciseLossResult={conciseLossResult} premium2={premium2} experience={experience} newPoint={newPoint && Boolean(convergence)}
           firstGlassPractice={firstGlassTarget ? {rival:firstGlassTarget.rival, prepare:()=>{
             const target=getFirstGlassTarget();
             if (!target || !sameOrdinaryLivePreparation(firstGlassTarget,target)) return false;

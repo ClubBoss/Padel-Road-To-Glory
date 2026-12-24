@@ -3,6 +3,8 @@ import { ReputationCard, withDeeds } from '../careerReputation/ReputationCard';
 import { cabinetTitleIds } from '../careerWorld/cabinet';
 import { DrillQueueCard, SpendCard, TitleLog } from '../careerWorld/CareerWorld';
 import { AXIS_NAME, withLesson } from '../careerWorld/view';
+import type { PrimaryAxisId } from '../../core/types';
+import { peakDrillsAllowed } from '../economyPilot/profileMarker';
 import { HomeMantel } from '../collectionMastery/HomeMantel';
 import { useCollectionMastery } from '../collectionMastery/context';
 import { configOf } from '../incrementalV02/state';
@@ -81,7 +83,7 @@ export function HomeReturnSummary({ cups, state, rpg, inc, act, returning, route
   const bank = inc ? collectable(inc, state) : 0;
   if (!summary || (!summary.lines.length && bank < 100)) return null;
   const last = inc?.world?.lastDrill, d = state.development;
-  const repeat = last && act && d && !d.home && !d.coach && !state.training && state.athlete.axes[last[0]] < 30
+  const repeat = last && act && d && !d.home && !d.coach && !state.training && (state.athlete.axes[last[0]] < 30 || peakDrillsAllowed(state.archive))
     ? { label: `${AXIS_NAME[last[0]][ru ? 1 : 0]} · ${last[1] ? t('5 min', '5 мин') : t('1 min', '1 мин')}`, run: () => { void act(inc.world?.singleDrillOnly ? { op: 'world-drill', drill: last } : { op: 'world-queue', queue: [last] }); } } : undefined;
   return <ReturnSummaryCard awayMs={summary.awayMs} lines={summary.lines}
     collectable={bank} onCollect={act ? () => { void act({ op: 'collect' }); } : undefined}
@@ -91,7 +93,8 @@ export function HomeReturnSummary({ cups, state, rpg, inc, act, returning, route
 }
 
 /** Trophy shelf and career horizon: success shown at home, and goals for this season and the long term. */
-export function HomeLifeSection({ cups, state, rpg, inc, act, routes, t, ru, disabled, veteranProgress, veteranWins, rival, activeArena = false, clubhouse = false }: {
+export function HomeLifeSection({ cups, state, rpg, inc, act, routes, t, ru, disabled, veteranProgress, veteranWins, rival, direction, activeArena = false, clubhouse = false }: {
+  /** Career World TEST: attributes of the chosen build. */ direction?: readonly PrimaryAxisId[];
   /** Career World TEST: the pair of the next set, for the training hint. */ rival?: string;
   state: DeltaState; rpg?: RpgState; inc?: IncState; act?: (op: IncOp) => unknown; veteranProgress?: ClubRevisitProgress; veteranWins?: readonly ClubRevisitWin[]; routes: HorizonRoutes; t: T; ru: boolean; disabled: boolean; activeArena?: boolean; clubhouse?: boolean; cups?: CupProgress;
 }) {
@@ -101,9 +104,9 @@ export function HomeLifeSection({ cups, state, rpg, inc, act, routes, t, ru, dis
   const goals = useMemo(() => withLesson(withDeeds(careerHorizon(state, rpg, inc, veteranProgress, caseLed), state, inc, cups), state, inc), [state, rpg, inc, veteranProgress, caseLed, cups]);
   // Career World TEST: play, train, one goal, one place for money and one cabinet. Milestones wait in the fold below.
   if (inc?.world) return <>
-    {!activeArena && <DrillQueueCard state={state} inc={inc} act={act} disabled={disabled} rival={rival} t={t} ru={ru} />}
+    {!activeArena && <DrillQueueCard state={state} inc={inc} act={act} disabled={disabled} rival={rival} direction={direction} t={t} ru={ru} />}
     <CareerHorizonCard goals={goals} routes={activeArena ? {} : routes} t={t} ru={ru} disabled={disabled || activeArena} />
-    {!activeArena && <SpendCard act={act} disabled={disabled} state={state} inc={inc} t={t} ru={ru} routes={disabled ? {} : routes} />}
+    {!activeArena && <SpendCard direction={direction} act={act} disabled={disabled} state={state} inc={inc} t={t} ru={ru} routes={disabled ? {} : routes} />}
     <ReputationCard state={state} inc={inc} act={act} disabled={disabled} t={t} ru={ru} />
     <TitleLog owned={cabinetTitleIds(state,cups?.titles,inc.world.titles)} inc={inc} t={t} ru={ru} />
     {activeArena && <p className="x2-small" data-testid="arena-home-goals-readonly">{t('Goals reopen after the Arena tour.','Цели снова откроются после тура Арены.')}</p>}
