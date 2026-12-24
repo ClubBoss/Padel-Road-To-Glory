@@ -5,6 +5,8 @@ import { loadPadelSpritePack, type PadelSpritePack } from '../integratedMatch/sp
 import type { LiveMatchRecord } from '../liveSettlement/record';
 import { MAX_CLIP_TICKS, paintRally, recordedKit } from './paintRally';
 import type { RallyClip } from './recordedHighlights';
+import { criticalRallyCaption } from './criticalRally';
+import { unifiedPremiumSignature } from '../careerReputation/flag';
 import { attachRegionalCourtBanks, rankedRegionalCourtPair, regionalCourtPair } from '../livePractice/regionalCourtPilot';
 import { loadHallArt } from '../livePractice/hallArt';
 import { venueCourtLabel } from '../integratedMatch/venueAtmosphere';
@@ -49,7 +51,7 @@ export default function WatchRallyPlayer({record,locale}:{record:LiveMatchRecord
       worker=new Worker(new URL('./rallyVerifier.worker.ts',import.meta.url),{type:'module'});
       worker.onmessage=(e:MessageEvent<RallyClip[]>)=>{if(alive){if(!e.data.length)setFailed(true);else {readyClips=e.data;publish();}}worker?.terminate();};
       worker.onerror=()=>{if(alive)setFailed(true);worker?.terminate();};
-      worker.postMessage(record);
+      worker.postMessage({record, showCritical:location.pathname==='/playtest' && ['localhost','127.0.0.1','[::1]'].includes(location.hostname) && unifiedPremiumSignature(q)});
       void loadPadelSpritePack(recordedKit(record)).then(v=>{if(alive){basePack=v;publish();}}).catch(()=>{if(alive)setFailed(true)});
     }catch{setFailed(true)}
     return ()=>{alive=false;worker?.terminate()};
@@ -96,7 +98,7 @@ export default function WatchRallyPlayer({record,locale}:{record:LiveMatchRecord
   return <div data-testid="recorded-rally-player">
     <div style={{display:'flex',flexWrap:'wrap',gap:6}}>{clips.map((item,i)=>
       <button type="button" key={item.kind} aria-pressed={i===selected} disabled={i===selected} className="x2-btn is-quiet" style={{minHeight:44}}
-        onClick={()=>select(i)}>{item.kind==='decider'?(ru?'Решающее очко':'Set point'):(ru?'Длинный розыгрыш':'Longest exchange')}</button>)}</div>
+        onClick={()=>select(i)}>{item.kind==='decider'?(ru?'Решающее очко':'Set point'):item.kind==='critical'?(ru?'Ваш ключевой мяч':'Your key point'):(ru?'Длинный розыгрыш':'Longest exchange')}</button>)}</div>
     <canvas ref={canvas} data-testid="recorded-rally-court"
       data-recorded-venue={venue?.frontierIndex}
       data-hall-art={venue ? venue.frontierIndex===0?'original':hallArt?'loaded':'fallback' : undefined}
@@ -104,7 +106,7 @@ export default function WatchRallyPlayer({record,locale}:{record:LiveMatchRecord
       style={{display:'block',width:'100%',height:'min(52dvh, 24rem)',marginTop:6,borderRadius:8,background:'#13292c'}}/>
     <p className="x2-small" style={{margin:'5px 0'}}>{venue && <>{venueCourtLabel(venue,locale)}{venue.frontierIndex>0 && !hallArt &&
       (ru?' · Изображение корта недоступно':' · Venue artwork unavailable')}<br/></>}{record.setup.athletes[0].name} &amp; {record.setup.athletes[1].name} · {record.setup.rivalName}<br/>
-      {ru?'Очко':'Point'} {clip.index+1} · {ru?'Ударов':'Shots'}: {clip.hits}
+      {clip.critical && <span data-testid="recorded-critical-point">{criticalRallyCaption(clip.critical,ru)}<br/></span>}{ru?'Очко':'Point'} {clip.index+1} · {ru?'Ударов':'Shots'}: {clip.hits}
       {clip.end>MAX_CLIP_TICKS && (ru?' · Последние 12 с':' · Final 12s')}
       {done && (clip.winner==='near'?(ru?' · Очко вашей пары':' · Your pair won the point'):(ru?' · Очко соперников':' · Opponents won the point'))}</p>
     <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}>

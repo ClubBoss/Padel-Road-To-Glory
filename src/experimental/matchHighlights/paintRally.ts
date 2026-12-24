@@ -7,7 +7,8 @@ import { practiceFrame, type ContactEvent } from '../livePractice/practiceFrame'
 import { observeRecordedRally, type LiveMatchRecord } from '../liveSettlement/record';
 import type { RallyClip } from './recordedHighlights';
 
-export const MAX_CLIP_TICKS=12*60;
+import { firstClipTick } from './clipWindow';
+export { MAX_CLIP_TICKS } from './clipWindow';
 export const SAMPLE_TICKS=2;
 export function recordedKit(record: LiveMatchRecord) {
   const slots:ArchiveLoadout={};
@@ -17,7 +18,7 @@ export function recordedKit(record: LiveMatchRecord) {
 
 /** Bounded render snapshots from the verifier's exact scored input; never query the current athlete/inventory. */
 export function paintRally(record:LiveMatchRecord, clip:RallyClip, pack:PadelSpritePack, locale:'en'|'ru', reduced:boolean) {
-  const start=Math.max(1,clip.end-MAX_CLIP_TICKS+1),frames:{tick:number;frame:MatchRenderFrame}[]=[];
+  const start=firstClipTick(clip.end),frames:{tick:number;frame:MatchRenderFrame}[]=[];
   const tracker=new LocomotionTracker(true,true,true),setup=record.setup;
   const [mia,leo]=setup.rivalName.split(' & ');
   const exhibition={equipment:recordedKit(record),names:{alex:setup.athletes[0].name,mateo:setup.athletes[1].name,
