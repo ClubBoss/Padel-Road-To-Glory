@@ -18,14 +18,19 @@ const isManual = (manual: ManualState) => manual.input || manual.commitment;
 
 export class MatchPlayback {
   private current: PlaybackSpeed = 1;
+  private extra = 1;
   /** Simulated seconds owed to the fixed-step loop. Always below one STEP after a completed drain. */
   accumulator = 0;
 
   get speed(): PlaybackSpeed { return this.current; }
+  /** Further multiplier over the chosen speed, for passages the player asked to pass over. Still whole ticks; any other choice or a touch ends it. */
+  get rushing(): boolean { return this.extra > 1; }
+  rush(factor: number): void { this.extra = this.current > 1 ? factor : 1; }
 
   /** Explicit player choice. Acceleration is refused while manual input or a manual commitment is unresolved. */
   select(speed: PlaybackSpeed, manual: ManualState): PlaybackSpeed {
     this.current = speed > 1 && isManual(manual) ? 1 : speed;
+    this.extra = 1;
     return this.current;
   }
 
@@ -43,6 +48,7 @@ export class MatchPlayback {
   takeover(manual: ManualState): boolean {
     if (this.current === 1 || !isManual(manual)) return false;
     this.current = 1;
+    this.extra = 1;
     return true;
   }
 
@@ -55,7 +61,7 @@ export class MatchPlayback {
    * At 1x this is exactly the PR93 loop: accumulator += elapsed * pace; while (accumulator >= STEP) { step; -= STEP }.
    */
   run(elapsedSec: number, pace: number, ready: () => boolean, step: () => boolean): number {
-    this.accumulator += elapsedSec * pace * this.current; // x * 1 is exact: 1x is bit-identical to PR93
+    this.accumulator += elapsedSec * pace * this.current * this.extra; // x * 1 is exact: 1x is bit-identical to PR93
     let ticks = 0;
     while (this.accumulator >= STEP && ready()) {
       const keepGoing = step();
@@ -67,7 +73,7 @@ export class MatchPlayback {
   }
 
   /** Real-time presentation delays (between points) shrink with the chosen speed; sporting time does not. */
-  delay(ms: number): number { return ms / this.current; }
+  delay(ms: number): number { return ms / (this.current * this.extra); }
 }
 
 /** Accept only an explicit plain court press while a non-terminal ordinary

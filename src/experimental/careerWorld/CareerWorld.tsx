@@ -29,6 +29,8 @@ import { clubLayers, clubStyle, PROJECT_PLACE, projectArt } from './clubs';
 import { partnerPortrait } from '../waveX2/PlaytestKit';
 import { Bracket, Chips, chipsOf, PersonArt } from './Visual';
 import { AlbumPage } from './Album';
+import { CareerNumbers, NUMBERS_FROM } from './Numbers';
+import type { RpgState } from '../../lib/legacies/progression';
 import { albumPage } from './album';
 import { ambitionChoices, chosen, type CareerGoals } from './ambition';
 import { lessonNeeds, lessonStart, readLoss, type Fix, type LossRead, type Need, type Setup } from './coach';
@@ -488,12 +490,12 @@ export function TitleLog({ inc, owned, album, t, ru }: { inc: IncState | undefin
 }
 
 /** The career's own chapter list on the Career tab. */
-export function CareerWorldPanel({ state, inc, act, disabled, t, ru, next, onNext, onCompete, onPrepare, career, season, record, onAlbum, story, strip, mentor, mentorsOpen = true }: {
+export function CareerWorldPanel({ rpg, state, inc, act, disabled, t, ru, next, onNext, onCompete, onPrepare, career, season, record, onAlbum, story, strip, mentor, mentorsOpen = true }: {
   /** The mentor the current chapter asks a lesson of. */ mentor?: number;
   /** The chapters of the story, what opens next and whether the mentors have been met. */ story?: ReactNode; strip?: ReactNode; mentorsOpen?: boolean;
   season?: SeasonSources; /** The last settled Live set, for its own replay. */ record?: LiveMatchRecord; onAlbum?: (goal: HorizonGoal, keyboard: boolean) => void;
   career?: CareerGoals;
-  onPrepare?: (needs: readonly Need[], keyboard: boolean) => void;
+  onPrepare?: (needs: readonly Need[], keyboard: boolean) => void; rpg?: RpgState;
   state: DeltaState; inc: IncState | undefined; act?: Act; disabled: boolean; t: T; ru: boolean; next?: HorizonGoal; onNext?: (keyboard: boolean) => void; onCompete?: (tier: SeasonEventId, keyboard: boolean) => void;
 }) {
   if (!inc?.world || !careerView(state, inc)) return null;
@@ -501,5 +503,6 @@ export function CareerWorldPanel({ state, inc, act, disabled, t, ru, next, onNex
     {story}{strip}
     {mentorsOpen && <MentorBoard first={mentor} state={state} inc={inc} act={act} disabled={disabled} onPrepare={onPrepare} t={t} ru={ru} />}
     <TourBoard state={state} inc={inc} act={act} season={season} disabled={disabled} t={t} ru={ru} onCompete={onCompete} />
+    {state.matchSeq >= NUMBERS_FROM && <Fold id="cw-numbers" open icon={<Medal size={20} aria-hidden="true" />} title={t('Career in numbers', 'Карьера в цифрах')}><CareerNumbers state={state} rpg={rpg} t={t} ru={ru} /></Fold>}
     <Chronicle inc={inc} album={{ state, season, record, onNext: disabled ? undefined : onAlbum }} t={t} ru={ru} /></>;
 }

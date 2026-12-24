@@ -95,3 +95,16 @@
 }
 .x2.x2.x2[data-career-world] .pv-home-disclosure .x2-btn { max-width: 100%; height: auto; padding-inline: 10px; white-space: normal; }
 .x2.x2[data-career-world] .am9-map-name { -webkit-line-clamp: 4; hyphens: auto; max-height: none; }
+
+/* The career in numbers. */
+.cw-numbers { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.cw-numbers-top { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 16px; align-items: center; }
+.cw-ring { display: grid; place-items: center; width: 100%; height: auto; aspect-ratio: 1; align-self: center; border-radius: 50%; background: radial-gradient(closest-side, #12262f 74%, transparent 76%), conic-gradient(#5fe0c4 var(--part), #c65a43 0); }
+.cw-ring b { font-size: 24px; }
+.cw-numbers-top dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 8px; margin: 0; }
+.cw-numbers-top dl > div { display: grid; gap: 3px; } .cw-numbers-top dt { font-size: 12px; line-height: 1.2; opacity: .85; }
+.cw-numbers-top dd { margin: 0; font-size: 26px; line-height: 1; } .cw-numbers-top dd small { font-size: 14px; opacity: .75; }
+.cw-numbers-pair { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 12px; align-items: center; } .cw-numbers-pair > div { display: grid; gap: 3px; min-width: 0; }
+.cw-numbers-pair .cw-art { display: block; width: 72px; min-width: 0; height: 52px; border-radius: 10px; overflow: hidden; } .cw-numbers-pair small { font-size: 12px; opacity: .85; }
+.cw-numbers-pair .cw-art > * { width: 100%; height: 100%; min-width: 0; object-fit: cover; }
+@media (max-width: 350px) { .cw-numbers-top { grid-template-columns: 72px minmax(0, 1fr); gap: 10px; } .cw-numbers-top dl { grid-template-columns: repeat(3, auto); gap: 6px; } .cw-ring b { font-size: 19px; } .cw-numbers-top dd { font-size: 19px; } .cw-numbers-top dd small { font-size: 12px; } }

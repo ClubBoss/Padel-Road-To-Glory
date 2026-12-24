@@ -116,6 +116,11 @@ Plan, results and what is left: `docs/pre-release-wave-plan.md`. For integration
 - **Shared with other profiles:** `piece.tsx` replaces `lazy` in `WaveX2CareerView`, `UnifiedCareer`, `OwnWarmupDialog` and `WatchRally`; `UnifiedCareer` names a full device and checks the server before reloading a court that did not load. `candidateCareer.writeSnapshot` may return `full: true` beside `unavailable`.
 - `LivePractice` carries `data-career-world`; the landscape layout applies only there.
 
+### Phone wave (24 Dec)
+Audit against other games, what was done and what to decide: `docs/diminishing-returns-audit.md`.
+- `livePractice/playbackSpeed.ts` gained `rush`; it stays 1 in every other profile, where the pace button also keeps its 1-2-3 order.
+- `LivePractice.tsx` uses the new parts only when `careerWorldPage()` is true. No new saved field.
+
 ### Needs an Owner decision (nothing implemented)
 1. **Long gaps late in the career.** In a scripted 500-set career, new reputation deeds had gaps of 56, 33 and 22 sets, and the next home cost about 1.7 times the Cash held at set 300. Options: more deeds, or cheaper late steps.
 
@@ -128,6 +133,8 @@ Plan, results and what is left: `docs/pre-release-wave-plan.md`. For integration
 - First steps, chapters and scenes: full suite in two shards, 2,880 passed, 0 failed, 58 skipped, 1 todo; afterwards one guard line changed, and the Career World, story and waveX2 tests (728) were run again. Browser: a new career played one Live set to its Result (a loss) and followed the next step; every open step of careers with 1, 4, 12, 30 and 70 sets leads to the right screen; RU 390, EN 320/375, no page errors. Not yet observed with real newcomers.
 
 - Pre-release wave: full suite in four shards with a 30 s test limit (this machine exceeds the 5 s default on two authority tests, the same on the previous commit), 2,899 passed, 0 failed, 58 skipped, 1 todo. A first Live set was played by Auto to its Result in Chromium.
+
+- Phone wave: full suite in four shards, 30 s test limit, 2,908 passed, 0 failed, 58 skipped, 1 todo; lint, types and build clean.
 
 ### Open gaps
 - Homes 5-8 are still flatter than homes 1-4: `docs/career-homes-asset-brief.md`.

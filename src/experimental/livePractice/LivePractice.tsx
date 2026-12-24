@@ -66,7 +66,7 @@ import { inc2Enabled } from '../incrementalV02/flag';
 import { softAngleA1Mode } from './softAngleA1';
 import { buildRehearsalSetup, canOfferPracticeRehearsal, firstPairReply, pairRehearsalHref, pairRehearsalSetup, practiceBuildChoice, practicePairPlan, PRACTICE_BUDGET, PRACTICE_FEEDS, practiceRehearsal, practiceRehearsalHref, rehearsalContact, type ShotRehearsal, type RehearsalContact } from './practiceRehearsal';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, Move, Pause, Play, RotateCcw, Settings, Volume2, VolumeX, X } from 'lucide-react';
+import { ArrowLeft, FastForward, Move, Pause, Play, RotateCcw, Settings, Volume2, VolumeX, X } from 'lucide-react';
 import { PadelMatchRenderer } from '../integratedMatch/PadelMatchRenderer';
 import { venueCourtLabel, venueIsIndoor } from '../integratedMatch/venueAtmosphere';
 import type { StageRect } from '../integratedMatch/courtProjection';
@@ -100,6 +100,7 @@ import { AssistedManualTransition } from './assistedManualTransition';
 import { generatedPremium4ControlCourt, premium4ControlEnabled } from './premium4Control';
 import './livePractice.css';
 import { careerWorldPage } from '../careerWorld/flag';
+import { courtSharpness, KEY_RUSH, keyPoint, readKeyPoints, screenKeeper, writeKeyPoints } from '../careerWorld/phoneCourt';
 import '../careerWorld/liveCourt.css';
 
 type Locale = 'en' | 'ru';
@@ -513,7 +514,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const clubhousePressureCopy = clubhouseHud && disposable?.aimVersion === HELD_FAMILY_V2;
   const visualModeRef = useRef(visualMode);
   visualModeRef.current = visualMode;
-  const [pacing, setPacing] = useState<{ speed: PlaybackSpeed; locked: boolean }>({ speed: 1, locked: false });
+  const [pacing, setPacing] = useState<{ speed: PlaybackSpeed; locked: boolean; key?: boolean }>({ speed: 1, locked: false });
+  const phoneCourt = careerWorldPage();
   const [recordLimit, setRecordLimit] = useState(false);
   const controls = useRef<Controls | null>(null);
   const surface = useRef<HTMLDivElement>(null);
@@ -772,7 +774,10 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     const playback = new MatchPlayback();
     const assist=new AssistedManualTransition(acceleratedHandoff);
     const cancelAssist=(now=performance.now())=>{assist.cancel(now);delete court.dataset.handoffPulse;};
-    let pacingShown = { speed: playback.speed, locked: false };
+    let pacingShown: { speed: PlaybackSpeed; locked: boolean; key?: boolean } = { speed: playback.speed, locked: false };
+    // Career World only: ordinary points pass quickly, key points are played at 1x. Pacing only, see phoneCourt.ts.
+    let keyOnly = false;
+    const keepScreen = phoneCourt ? screenKeeper() : undefined;
     let raf = 0;
     let width = 0;
     let height = 0;
@@ -785,10 +790,23 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     function showPacing() {
       const manual = pacingManualState();
       const locked = playback.speed === 1 && (manual.input || manual.commitment);
-      if (pacingShown.speed !== playback.speed || pacingShown.locked !== locked) {
-        pacingShown = { speed: playback.speed, locked };
+      if (pacingShown.speed !== playback.speed || pacingShown.locked !== locked || Boolean(pacingShown.key) !== keyOnly) {
+        pacingShown = { speed: playback.speed, locked, ...(keyOnly ? { key: true } : {}) };
         setPacing(pacingShown);
       }
+    }
+    function paceKeyPoints() {
+      if (!keyOnly) return;
+      const manual = pacingManualState();
+      playback.select(keyPoint(display.set) ? 1 : 3, manual);
+      playback.rush(KEY_RUSH);
+      showPacing();
+    }
+    /** The player took over an ordinary point: from here the set runs at the player's pace. */
+    function endKeyOnly() {
+      if (!keyOnly) return;
+      keyOnly = false;
+      writeKeyPoints(false);
     }
 
     function update(change: Partial<PracticeHud>) {
@@ -805,7 +823,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     const hallReady = hall ? Promise.race([loadHallArt(hallClub(renderedVenue, disposable?.loaded.setup)).then(art => { hallArt = art; }), new Promise<void>(done => setTimeout(done, 2500))]) : undefined;
     function resize() {
       ({ width, height } = court.getBoundingClientRect());
-      dpr = Math.min(2, devicePixelRatio || 1);
+      dpr = Math.min(phoneCourt ? courtSharpness.cap : 2, devicePixelRatio || 1);
       courtCanvas.width = Math.round(width * dpr);
       courtCanvas.height = Math.round(height * dpr);
       lastFrame = null;
@@ -820,6 +838,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     const onAcceptedPress=(previouslyEngaged:boolean,otherEngaged:boolean)=>{
       if (!ordinaryPress) return;
       const slowed=playback.takeover({input:true,commitment:false});
+      if (slowed) endKeyOnly();
       if (slowed && rememberOrdinarySpeed) writeOrdinarySpeed(1);
       // Assess the sampled authority BEFORE the newly accepted touch. The
       // other finger and queued gestures cannot start a second handoff.
@@ -1054,6 +1073,21 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       resume,
       cycleSpeed() {
         if (!fastForward) return;
+        if (keyOnly) {
+          endKeyOnly();
+          playback.select(2, pacingManualState());
+          if (rememberOrdinarySpeed) writeOrdinarySpeed(playback.speed);
+          showPacing();
+          return;
+        }
+        if (phoneCourt && recorder && playback.speed === 1) {
+          if (playback.next(pacingManualState()) === null) return; // Refused while a hand is on the court, like any other speed.
+          assist.interruptAutoDwell();
+          keyOnly = true;
+          writeKeyPoints(true);
+          paceKeyPoints();
+          return;
+        }
         const next = playback.next(pacingManualState());
         if (next !== null) {
           assist.interruptAutoDwell();
@@ -1115,6 +1149,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         update({ ...INITIAL_HUD, cue: undefined, ...(reachPrepTest ? { reachPrep: undefined, reachHeld: false, reachAim: undefined, reachLevel: undefined, a633MoveSlowed: false, a633Cancelled:false, preparedOverhead: undefined, rehearsalAimRisk: undefined } : {}), result: undefined, decisiveContact:undefined,errorContact:undefined, matchWinner: undefined, phase: 'ready', scenario, changeover:undefined, changeoverOffer:false, changeoverPlan:recorder?.changeover?.plan, academyRun: opts.academyRun, academyResult: undefined, serveHandoff, gameBeat: undefined, criticalBeat: undefined, rehearsalContact: undefined, sportingPracticeSummary:undefined, sportingPracticeRally:sportingPractice && loaded.current ? sportingWarmupRally(loaded.current,scenario,practiceOrdinal) : undefined, wornRacketResult: undefined, rushPracticeApplied: undefined, pairReply: undefined, practiceBuildResult: undefined,
           ...readyHudScore(display, same, set?.games),
           ...(set && liveSet ? { set, firstPoint: !liveSet.history.length, manualServeWindow: manualServiceCareer && careerManualServiceWindow(point), manualShot: false, aimLabel: undefined, ...(activeVenue ? { aimHolding: false } : {}) } : {}) });
+        if (opts.set) paceKeyPoints();
       }
     }
 
@@ -1132,10 +1167,15 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       }
       if (fastForward) showPacing();
       const elapsed = lastTime === null ? 0 : Math.min(0.1, (now - lastTime) / 1000);
+      if (phoneCourt) {
+        keepScreen?.(display.phase === 'ready' || display.phase === 'live' || display.phase === 'ended');
+        if (lastTime !== null && display.phase === 'live' && courtSharpness.frame(now - lastTime, dpr)) resize();
+      }
       lastTime = now;
       if ((display.phase === 'ready' || display.phase === 'live') && !display.changeover && (!academy || display.academyRun)) {
         // Takeover is decided before any input is sampled or any of this frame's ticks advance.
         if (playback.takeover(manualState())) {
+          endKeyOnly();
           if (rememberOrdinarySpeed) writeOrdinarySpeed(1);
           cueUntilTick = point.tick + 110;
           update({ cue: 'takeover' });
@@ -1172,7 +1212,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           if (continuousCourt) {
             for (const athlete of point.athletes) tracker.resolve(athlete, point.tick);
           }
-          if (audio && !point.ready && !point.result) {
+          if (audio && !point.ready && !point.result && !playback.rushing) {
             const alex = point.athletes[0]!;
             const footstep = feet.step(alex);
             if (footstep) {
@@ -1608,6 +1648,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       // Restore the same recorder and serve as normal, but don't let a loading
       // interruption auto-play it on resolution or on return to the window.
       if (readiness.holdLoadedCourt(display.phase, document.hidden)) pause();
+      const keyPreferred = phoneCourt && fastForward && recorder && readKeyPoints() && openingPace.current !== 3;
       const preferredPace = openingPace.current === 3 ? 3 : rememberOrdinarySpeed ? readOrdinarySpeed() : 1;
       const optedIn = openingPace.current === 3;
       openingPace.current = undefined;
@@ -1617,6 +1658,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         if (optedIn && rememberOrdinarySpeed) writeOrdinarySpeed(playback.speed);
         showPacing();
       }
+      if (keyPreferred && display.phase === 'ready' && !transferred.current && !document.hidden) { keyOnly = true; paceKeyPoints(); }
     }).catch(() => {
       if (!abort.signal.aborted) update({ phase: 'error' });
     });
@@ -1641,6 +1683,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); }, options);
     return () => {
       abort.abort();
+      keepScreen?.(false);
       audio?.stop();
       audioSession.current = null;
       observer.disconnect();
@@ -1888,10 +1931,12 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             </div>}
           </div>}
           <div className="live-practice-tools">
-            {fastForward && <button type="button" className="live-practice-speed" data-testid="match-speed" data-speed={pacing.speed}
+            {fastForward && <button type="button" className="live-practice-speed" data-testid="match-speed" data-speed={pacing.key ? 'key' : pacing.speed}
               disabled={!available || pacing.locked} aria-describedby="live-practice-speed-help"
-              aria-label={pacing.locked ? t.speedLocked : t.speedNext(pacing.speed)}
-              onClick={() => controls.current?.cycleSpeed()}>{pacing.speed}×</button>}
+              aria-label={pacing.locked ? t.speedLocked : pacing.key ? translated('Key points only: ordinary points pass quickly, key points play at 1×. Switch to 2×', 'Только важные очки: обычные проходят быстро, важные идут на 1×. Переключить на 2×')
+                : phoneCourt && pacing.speed === 1 ? translated('Auto speed 1×. Switch to key points only', 'Скорость авто 1×. Переключить на важные очки') : t.speedNext(pacing.speed)}
+              onClick={() => controls.current?.cycleSpeed()}>{pacing.key ? <FastForward size={19} aria-hidden="true" /> : <>{pacing.speed}×</>}</button>}
+            {pacing.key && !menuOpen && hud.phase !== 'paused' && !hud.set?.winner && <span className="cw-key-points" data-testid="cw-key-points" data-now={pacing.speed === 1 || undefined}>{pacing.speed === 1 ? translated('Take control', 'Берите игру') : translated('Key points', 'Важные очки')}</span>}
             <button type="button" ref={pauseToolbar} disabled={!available || (hud.phase === 'ended' && (!disposable?.onFinish || Boolean(hud.set?.winner)))} aria-label={hud.phase === 'paused' ? t.resume : t.pause}
               onClick={() => controls.current?.togglePause(true)}>
               {hud.phase === 'paused' ? <Play size={17} aria-hidden="true" /> : <Pause size={17} aria-hidden="true" />}

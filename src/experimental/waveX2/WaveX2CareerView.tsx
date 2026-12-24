@@ -11,6 +11,7 @@ import { chapterQuests } from '../careerWorld/quests';
 import { OpeningStrip, QuestCard, ResultSteps, StoryScene, StoryShelf } from '../careerWorld/Story';
 import { fetchPieces, piece } from './piece';
 import { CourtDuel } from '../careerWorld/CourtEffect';
+import { keepCareer } from '../careerWorld/phoneCourt';
 import { CareerWorldPanel, personalOf, MoreFold, RivalMemoryCard } from '../careerWorld/CareerWorld';
 import { careerGoals, chosen } from '../careerWorld/ambition';
 import type { Fix } from '../careerWorld/coach';
@@ -521,6 +522,8 @@ export function WaveX2CareerView({
   });
   // Read in the initializer but consume after mount, so both Strict Mode initializers agree.
   const world = Boolean(incremental?.inc.world);
+  const worldSaved = world && state.matchSeq > 0;
+  useEffect(() => { if (worldSaved) keepCareer(); }, [worldSaved]);
   useEffect(() => world ? fetchPieces(SMALL_PIECES) : undefined, [world]);
   useEffect(() => { if (localeOpening) writePreparationTarget(localeOpening.key); }, [localeOpening]);
   const [choice, setChoice] = useState<MatchChoice | undefined>(() => localeOpening?.target
@@ -3294,7 +3297,7 @@ export function WaveX2CareerView({
                 ready={Boolean(visibleJourney.followUp)} ru={ru} t={t}
                 prepare={keyboard=>openJourneySetup(true,keyboard)} rematch={keyboard=>openJourneySetup(false,keyboard)} />}
             pairsOpen={!incremental?.inc.world || sectionOpen('pairs')}
-            worldPanel={incremental?.inc.world ? <CareerWorldPanel mentorsOpen={sectionOpen('mentors')} mentor={Number.isNaN(stepMentor) ? undefined : stepMentor} strip={worldStrip} story={<StoryShelf state={state} inc={incremental.inc} seen={storySeen} onScene={setWorldScene} ru={ru} />} career={worldCareer} state={state} inc={incremental.inc} act={incremental.act} t={t} ru={ru}
+            worldPanel={incremental?.inc.world ? <CareerWorldPanel rpg={convergence?.rpg} mentorsOpen={sectionOpen('mentors')} mentor={Number.isNaN(stepMentor) ? undefined : stepMentor} strip={worldStrip} story={<StoryShelf state={state} inc={incremental.inc} seen={storySeen} onScene={setWorldScene} ru={ru} />} career={worldCareer} state={state} inc={incremental.inc} act={incremental.act} t={t} ru={ru}
               disabled={disabled || Boolean(onReopen) || pendingPlay || Boolean(problemText)} next={worldNext}
               onNext={worldNext ? keyboard => followGoal(worldNext, homeLifeRoutes, keyboard) : undefined} onCompete={homeLifeRoutes.tier} season={worldSeason} record={liveRecord} onAlbum={(goal, keyboard) => followGoal(goal, homeLifeRoutes, keyboard)}
               onPrepare={(needs, keyboard) => prepareWorldSet(needs.flatMap(n => n.fix && !n.ok ? [n.fix] : []), keyboard)} /> : undefined}
