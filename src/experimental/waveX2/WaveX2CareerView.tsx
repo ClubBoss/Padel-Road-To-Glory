@@ -4,10 +4,11 @@ import '../premiumVisualPilot/palette.css';
 import { useCollectionMastery } from '../collectionMastery/context';
 import {RankedTacticsBrief} from '../longTerm/rankedTactics';
 import type { CupProgress, CupTitles } from '../careerReputation/model';
+import { unifiedPremiumSignature } from '../careerReputation/flag';
 import type { RankedCupTier } from '../longTerm/rankedCup';
 import {RankedHomeEntry} from '../longTerm/RankedHomeEntry';
 import {premiumSport4Enabled} from '../longTerm/flag';
-import { veteranRematchScoutingRecord, veteranRematchPlan } from './RematchScouting';
+import { veteranRematchScoutingRecord, veteranRematchPlan, titleRematchPreparationTarget, titleOpeningPlan } from './RematchScouting';
 import { admittedClubOrdinaryPair, clubRevisitProgress, canPrepareClubRevisit, clubRevisitResultProgress, nextClubRevisit, validVeteranPreparation, type VeteranPreparationPick, type ClubRevisitWin } from '../road8/clubRevisit';
 import { ClubRevisitPicker } from '../road8/ClubRevisitPicker';
 import { peakMastery } from '../peakMastery/peakMastery';
@@ -631,6 +632,12 @@ export function WaveX2CareerView({
   function selectMatchdayPlan(nextPlan: MatchPlan) {
     optedInToLocalSetup.current = true;
     setPlan(nextPlan);
+    if (developmentPreparationEnabled && !competitionActive && !disabled && !pendingPlay && !problemText && !onReopen && !modal &&
+        typeof location!=='undefined' && unifiedPremiumSignature(new URLSearchParams(location.search)) &&
+        matchdayIntent?.champion && !matchdayIntent.arenaEvent && rewardInfo?.source==='live' && rewardInfo.champion && !rewardInfo.won) {
+      const target=titleRematchPreparationTarget(state,matchdayIntent.rivalName,liveRecord,convergence?.rpg.earnedSets.at(-1),nextPlan,courtSide);
+      if(target){rememberPreparation(target);setChoice(undefined);return;}
+    }
     if ((preserveRematchPlan || preparedDevelopment) && preparation && preparedIntent) rememberPreparation({ ...preparation, plan: nextPlan });
   }
 
@@ -1031,6 +1038,10 @@ export function WaveX2CareerView({
   // hidden Quick settlement. An unverifiable old/modal state fails closed.
   const crownLiveLoss = state.cleared === FRONTIERS.length && rewardInfo?.source === 'live' &&
     !rewardInfo.won && !rewardInfo.champion && !rewardInfo.arenaEvent;
+  const titleRematchReview = modal && developmentPreparationEnabled && preparationNamespace && !competitionActive && !disabled && !pendingPlay &&
+      !problemText && !onReopen && typeof location!=='undefined' && unifiedPremiumSignature(new URLSearchParams(location.search)) &&
+      rewardInfo?.source==='live' && rewardInfo.champion && !rewardInfo.won && !rewardInfo.arenaEvent && liveRecord
+    ? titleRematchPreparationTarget(state,rewardInfo.rival,liveRecord,convergence?.rpg.earnedSets.at(-1),titleOpeningPlan(liveRecord)) : undefined;
   const crownLiveRematch = crownLiveLoss && postCrownLive && preparationNamespace && !disabled && !pendingPlay &&
     !onReopen && !problemText && rematch && rewardInfo ? resultPreparationTarget(state, rewardInfo, {
       legacy:false, quickDevelopment:false, postCrownLive:true,
@@ -3071,6 +3082,8 @@ export function WaveX2CareerView({
             formation={courtSideEnabled ? {side: state.draft?.courtSideV1 ?? courtSide, select: selectMatchdaySide} : undefined}
             livePairRpg={courtSideEnabled ? convergence?.rpg : undefined}
             latestSetCredit={convergence?.rpg.earnedSets.at(-1)}
+            lastTitleScouting={!problemText && !onReopen && !modal && !competitionActive && typeof location!=='undefined' &&
+              unifiedPremiumSignature(new URLSearchParams(location.search)) && rewardInfo?.source==='live' && rewardInfo.champion && !rewardInfo.won && !rewardInfo.arenaEvent ? liveRecord : undefined}
             lastLiveScouting={!problemText && !onReopen && !modal && ((rewardInfo?.source==='live' && !rewardInfo.champion && !rewardInfo.arenaEvent) || (currentVeteranPick() && liveRecord?.setup.clubRevisitV1)) ? liveRecord : undefined}
             safeDraftExit={safeDraftExit}
             canPauseAndLeave={clubhouseV2 && !onReopen && !problemText && !modal}
@@ -3588,8 +3601,16 @@ export function WaveX2CareerView({
             returnToPreparation: (keyboard, compare) => openTacticalReview('matchday', keyboard, compare),
             openDevelopment: (focus, keyboard) => openTacticalReview(focus, keyboard),
           } : undefined}
-          crownLiveRematchReview={Boolean(crownLiveRematch)}
-          onRematch={rankedResult ? undefined : crownLiveLoss ? crownLiveRematch ? reviewCrownLiveRematch : undefined : rematch ? () => {
+          crownLiveRematchReview={Boolean(crownLiveRematch || titleRematchReview)}
+          onRematch={rankedResult ? undefined : titleRematchReview ? keyboard => {
+            if(resultBusy || !preparationChoice(state,titleRematchReview,true) || !titleRematchReview.plan)return;
+            setChoice(undefined);
+            setPlan(titleRematchReview.plan);
+            if(courtSideEnabled)setCourtSide(titleRematchReview.side);
+            rememberPreparation(titleRematchReview);
+            onDismissReward();
+            goFromControl('matchday',keyboard);
+          } : crownLiveLoss ? crownLiveRematch ? reviewCrownLiveRematch : undefined : rematch ? () => {
             if (!clubhouse) onDismissReward();
             void (!(matchIntent(state)?.live) ? quick(rematch, clubhouse) : play(rematch, clubhouse));
           } : undefined}

@@ -4,7 +4,7 @@ import { receivesOpeningServe } from '../livePractice/serviceSideV3';
 import { ticketRecord } from '../collectionMastery/stakes';
 import { prewarmOrdinaryCourt } from '../liveSettlement/courtPrewarm';
 import { road7ExperienceEnabled } from '../road7Experience/road7Flag';
-import { RematchScouting, rematchScoutingRecord, veteranRematchScoutingRecord } from './RematchScouting';
+import { RematchScouting, rematchScoutingRecord, veteranRematchScoutingRecord, TitleRematchScouting, titleRematchScoutingRecord } from './RematchScouting';
 import { MatchdayTechniqueStrip } from '../athleteMastery9/AthleteSpecializationCard';
 import { careerLifeEnabled } from '../livingCareer8/lifeModel';
 import './closedAlphaVisual.css';
@@ -146,6 +146,7 @@ export function WaveX2Matchday({
   livePairRpg,
   latestSetCredit,
   lastLiveScouting,
+  lastTitleScouting,
   schoolPrepCue,
   clubGoalNote,
   clubGoalChoice,
@@ -210,6 +211,7 @@ export function WaveX2Matchday({
   livePairRpg?: RpgState;
   latestSetCredit?: string;
   lastLiveScouting?: LiveMatchRecord;
+  lastTitleScouting?: LiveMatchRecord;
   schoolPrepCue?: ReactNode;
   clubGoalNote?: string;
   clubGoalChoice?: { rival: string; select: () => void };
@@ -1175,6 +1177,11 @@ export function WaveX2Matchday({
             </button>
           ))}
         </div>}
+        {lastTitleScouting && integratedSporting && clubhouse && live && isTitle && !arenaEvent && !draft && !tour && !invalid &&
+          !disabled && !pending && !livePreparationBusy && !selectedVeteran && (()=>{
+            const previous=titleRematchScoutingRecord(state,rivalName,lastTitleScouting,latestSetCredit);
+            return previous?<TitleRematchScouting key={previous.matchId} record={previous} plan={displayPlan} select={onSelectPlan} t={t} ru={ru}/>:null;
+          })()}
         {premiumOrdinary && <p className="pv-tactic-action" aria-live="polite" data-testid="pv-tactic-action">
           {displayPlan === 'net_pressure' ? t('Look to move up and take the net.', 'Старайтесь занять позицию у сетки.')
             : displayPlan === 'patient_defense' ? t('Stay deeper and work the rally.', 'Оставайтесь глубже и держите мяч в игре.')

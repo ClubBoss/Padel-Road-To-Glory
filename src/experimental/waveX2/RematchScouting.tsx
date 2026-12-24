@@ -6,9 +6,10 @@ import { CONVERGENCE_SCALE, styleForPlan } from '../livePractice/sportingSetup';
 import { D23_CLUB_REVISIT_KERNEL, D23_PREMIUM_JOURNEY_REVISIT_KERNEL, D23_PREMIUM_SPORTING_JOURNEY_KERNEL, D23_VISION_JOURNEY_KERNEL, D23_PREMIUM_MASTERY_JOURNEY_KERNEL, verifyLiveRecord, type LiveMatchRecord } from '../liveSettlement/record';
 import { admittedClubOrdinaryPair, canPrepareClubRevisit } from '../road8/clubRevisit';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
-import type { DeltaState } from '../w19/deltaEngine';
+import { DELTA_PLANS, type DeltaState } from '../w19/deltaEngine';
 import { PLAN_LABELS } from './LivingPlans';
-import type { T } from './waveX2Model';
+import { matchIntent, type T } from './waveX2Model';
+import { preparationChoice, type PreparationTarget } from './rematchPreparation';
 
 /** Prior settled ordinary Live only. Do not show a previous opponent, title,
  * Quick result, in-flight draft, or a record belonging to another athlete. */
@@ -77,6 +78,62 @@ export function RematchScouting({record,plan,select,t,ru}:{record:LiveMatchRecor
         <p className="x2-small">{inconclusiveFacts}{inconclusiveFacts&&<br/>}
           {t('No clear alternative to your selected plan from this set.','Этот сет не даёт явной альтернативы выбранному плану.')}</p>}
       <small>{t('Last encounter, not a prediction. Changing the plan does not start a match.','Это прошлый сет, не прогноз. Смена плана не запускает матч.')}</small>
+    </>}
+  </div>;
+}
+
+/** Only a credited, lost, protected club final at the presently eligible stage.
+ * This exposes a prior receipt for optional review, never a new sporting law. */
+export function titleRematchScoutingRecord(state:DeltaState,rival:string,record?:LiveMatchRecord,credit?:string) {
+  const current=matchIntent(state,{kind:'title'});
+  if (!current?.live || !current.champion || current.arenaEvent || current.rivalName!==rival ||
+      state.draft || state.last || state.tour?.active || state.trialPartner || state.sportResearch ||
+      state.archive?.mode!=='sport-stable' || !state.matchSeq || state.cleared>=FRONTIERS.length ||
+      !record || !credit || record.matchId!==credit || record.scale!==CONVERGENCE_SCALE ||
+      record.kernelVersion!=='live-kernel-convergence-side-v1' || !record.setup.champion || record.setup.bo3Leg ||
+      record.setup.seq!==state.matchSeq || record.slot!==`${state.athlete.createdAtMs}:delta:${state.matchSeq}` ||
+      record.setup.seed!==record.slot || record.setup.frontierIndex!==state.cleared ||
+      record.setup.rivalName!==rival || FRONTIERS[state.cleared]?.champion.name!==rival ||
+      record.outcome.winner!=='far' || record.outcome.finalScore.setsWonPlayer!==0 ||
+      record.outcome.finalScore.setsWonOpponent!==1) return;
+  return record;
+}
+
+export function titleOpeningPlan(record:LiveMatchRecord):MatchPlan {
+  return record.setup.styles.near==='attacking'?'net_pressure':record.setup.styles.near==='defensive'?'patient_defense':'balanced';
+}
+
+/** Reuse the existing reloadable navigation hint; actual reservation remains
+ * with the title-match authority, not with this review. */
+export function titleRematchPreparationTarget(state:DeltaState,rival:string,record:LiveMatchRecord|undefined,credit:string|undefined,plan:MatchPlan,side=record?.setup.courtSideV1):PreparationTarget|undefined {
+  if(!DELTA_PLANS.includes(plan)||!titleRematchScoutingRecord(state,rival,record,credit)) return;
+  const target={career:state.athlete.createdAtMs,seq:state.matchSeq,frontier:state.cleared,rival,champion:true,plan,development:'live' as const,...(side==='left'||side==='right'?{side}:{})};
+  if(preparationChoice(state,target,true)?.kind==='title')return target;
+}
+
+export function TitleRematchScouting({record,plan,select,t,ru}:{record:LiveMatchRecord;plan:MatchPlan;select:(plan:MatchPlan)=>void;t:T;ru:boolean}) {
+  const [review,setReview]=useState<ReturnType<typeof reviewRematchScouting>>();
+  const [opened,setOpened]=useState(false);
+  const prior=titleOpeningPlan(record);
+  const advice=review?observedPressureAdvice(review.tacticalObservation,record.setup.styles.near):undefined;
+  const facts=review?(breakTacticalAdviceCopy(advice,t)??responseObservationCopy(review.tacticalObservation,t)):undefined;
+  const labels=PLAN_LABELS[ru?'ru':'en'];
+  return <div className="alpha-matchup" data-testid="wx-title-rematch-scouting">
+    {!opened?<button type="button" className="x2-btn is-quiet" style={{minHeight:44}}
+      onClick={()=>{setReview(reviewRematchScouting(record));setOpened(true);}}>
+      {t('Review the lost title set','Разобрать проигранный титульный сет')}</button>:
+      !review?<p role="status">{t('Previous title set could not be verified. Preparation is unchanged.','Не удалось проверить прошлый титульный сет. Подготовка не изменилась.')}</p>:<>
+      <p className="x2-small"><strong>{record.setup.rivalName} · {review.score}</strong><br/>
+        {t('Previous opening','Прошлый план')}: {labels[prior]}</p>
+      <p className="x2-small">{facts??t('No clear pressure pattern from this set.','В этом сете нет явно выраженного давления.')}</p>
+      <button type="button" className="x2-btn is-quiet" style={{minHeight:44}} data-testid="wx-title-rematch-keep"
+        aria-pressed={plan===prior} onClick={()=>select(prior)}>{t('Keep previous','Оставить прежний')}: {labels[prior]}</button>
+      {advice&&advice.plan!==prior&&<>
+        <p className="x2-small">{tacticalTradeoff(advice.plan,t)}</p>
+        <button type="button" className="x2-btn is-quiet" style={{minHeight:44}} data-testid="wx-title-rematch-alternative"
+          aria-pressed={plan===advice.plan} onClick={()=>select(advice.plan)}>{t('Try','Попробовать')}: {labels[advice.plan]}</button></>}
+      {!advice&&<p className="x2-small">{t('You can still choose another game plan above.','Другой план игры по-прежнему можно выбрать выше.')}</p>}
+      <small>{t('Based on your previous final, not a prediction. No match starts until you play.','По вашему прошлому финалу, не прогноз. Матч не начнётся, пока вы не выберете игру.')}</small>
     </>}
   </div>;
 }
