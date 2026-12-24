@@ -133,6 +133,23 @@ export function archiveBonus(loadout: ArchiveLoadout): PrimaryAxes {
   return bonus;
 }
 
+// Keep the previously rounded whole-kit stat budget, then transfer integer hundredths
+// between Power and Control. Never independently round the two shifted half-cent values.
+export function archiveBaseBudget(kit:ArchiveLoadout):{bonus:PrimaryAxes;transfer:number} {
+  const id=kit.racket;
+  if(!id||!racketRoleOf(id))return {bonus:archiveBonus(kit),transfer:0};
+  const family=archiveFamilyId(id);
+  return {bonus:archiveBonus({...kit,racket:family}),transfer:Math.round((archiveModel(id).bonus.power-archiveModel(family).bonus.power)*100)};
+}
+export function projectArchiveBudget(base:PrimaryAxes,neutral:PrimaryAxes,transfer:number):PrimaryAxes {
+  return {power:(Math.round((base.power+neutral.power)*100)+transfer)/100,agility:Math.round((base.agility+neutral.agility)*100)/100,
+    control:(Math.round((base.control+neutral.control)*100)-transfer)/100};
+}
+export function roundedArchiveAxes(base:PrimaryAxes,kit:ArchiveLoadout):PrimaryAxes {
+  const {bonus,transfer}=archiveBaseBudget(kit);
+  return projectArchiveBudget(base,bonus,transfer);
+}
+
 export const archivePrice = (tier: ArchiveTier, request: ArchiveRequest) => tier * (request.kind === 'sport' ? 12 : 28);
 /** Progress is derived from actual earned-PP Sport receipts, not a mutable counter.
  * One global target remains locked until an exact duplicate is received, including
@@ -596,10 +613,10 @@ export function validArchive(s: DeltaState): boolean {
   if (s.last) {
     const priorOwned = p.cases.filter(c => c.seq < s.matchSeq).flatMap(c => c.draws.map(item => item.id));
     if (!validLoadout(s.last.archiveLoadout, priorOwned)) return false;
-    const bonus = archiveBonus(s.last.archiveLoadout!);
     const rpg = s.last.match.rpg;
-    if (!rpg || (['power', 'agility', 'control'] as const).some(axis =>
-      s.last!.athleteAxes[axis] !== withPrimeQuick({power:Math.round((rpg.competence.power+bonus.power)*100)/100,agility:Math.round((rpg.competence.agility+bonus.agility)*100)/100,control:Math.round((rpg.competence.control+bonus.control)*100)/100},s.last!.primeQuickV1)[axis])) return false;
+    if (!rpg) return false;
+    const axes=withPrimeQuick(roundedArchiveAxes(rpg.competence,s.last.archiveLoadout!),s.last.primeQuickV1);
+    if ((['power','agility','control'] as const).some(axis=>s.last!.athleteAxes[axis]!==axes[axis]))return false;
   }
   return true;
 }

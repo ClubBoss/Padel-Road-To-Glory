@@ -1,4 +1,5 @@
 import {expect,it} from 'vitest';
+import {createArchiveCareer} from '../v10g/sportFirst';import {effectiveAxes} from '../w19/deltaEngine';
 import {masteryLoadoutBonus,masteryLevel} from './equipmentMastery';
 import type {ArchiveCase,ModelId} from './archive';
 import {ARCHIVE_MODELS,archiveFamilyId,archiveModel,archiveModelsFor,freshArchive,racketRoleOf} from './archive';
@@ -25,5 +26,15 @@ it('transfers the same rounded Mastery budget between axes, independently at eve
     const neutral=masteryLoadoutBonus({...freshArchive('sport-stable'),equipmentMastery:1,cases:cases(family)},{racket:family},b);
     expect(role.power+role.control,model.id+' '+masteryLevel(copies)).toBe(neutral.power+neutral.control);
     expect(role.agility).toBe(neutral.agility);
+  }
+});
+
+it('keeps the rounded on-court base budget even at half-cent family boundaries and with other gear',()=>{
+ const state=createArchiveCareer(1796800400000,'sport-stable');
+ for(const role of archiveModelsFor({...state.archive!,racketRolesV1:1}).filter(m=>m.slot==='racket'))
+  for(const worn of [{},{shoes:'4:shoes:legendary' as const,wristband:'2:wristband:rare' as const}]){
+   const setup=(racket:ModelId,pilot:boolean)=>effectiveAxes({...state,archive:{...state.archive!,...(pilot?{racketRolesV1:1 as const}:{}),equipped:{...worn,racket}}});
+   const a=setup(role.id,true),b=setup(archiveFamilyId(role.id),false);
+   expect(Math.round(100*(a.power+a.control)),role.id).toBe(Math.round(100*(b.power+b.control)));expect(a.agility).toBe(b.agility);
   }
 });

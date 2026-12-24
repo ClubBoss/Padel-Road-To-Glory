@@ -6,7 +6,7 @@ import { careerPartnerEligible, recordCareerWorld, usesTitleSeries, type CareerW
 import { advanceDevelopment, HOME_EQUIPMENT_COST, type Development, type EffortCurve } from '../v10c/development';
 import { architectureBonus } from '../v10b/architectureResearch';
 import { attachEquipmentReward, equipmentEntitlement, frameProfile, type EquipmentProgress } from '../v10b/rewards';
-import { archiveBonus, settleArchiveMatch, type ArchiveLoadout, type ArchiveProgress } from '../bplus/archive';
+import { archiveBonus, archiveBaseBudget, projectArchiveBudget, settleArchiveMatch, type ArchiveLoadout, type ArchiveProgress } from '../bplus/archive';
 import type { FrameId } from '../v10b/catalog';
 import { CLUB_FRAMES, type ClubFrameId } from '../v9a/equipment';
 /**
@@ -409,8 +409,12 @@ export function effectiveAxes(s: DeltaState, mode: DeltaModifierMode = 'additive
   const base = s.athlete.axes;
   const prepared = s.preparedAxis;
   const bonus = { ...original };
+  let roleTransfer=0;
   if (s.archive) {
-    Object.assign(bonus, archiveBonus(s.archive.equipped));
+    if(s.archive.racketRolesV1===1){
+      const budget=archiveBaseBudget(s.archive.equipped);
+      Object.assign(bonus,budget.bonus);roleTransfer=budget.transfer;
+    }else Object.assign(bonus, archiveBonus(s.archive.equipped));
   } else if (s.equipment) {
     const profile = frameProfile(s, s.equipment.equipped);
     const researchBonus=architectureBonus(s,s.equipment.equipped);
@@ -435,6 +439,7 @@ export function effectiveAxes(s: DeltaState, mode: DeltaModifierMode = 'additive
       control: Math.round(base.control * multiplier(0.005) * 100) / 100 };
   }
   if (s.equipment) for (const axis of DELTA_AXES) bonus[axis] = Math.max(1 - base[axis], bonus[axis]);
+  if(roleTransfer!==0)return projectArchiveBudget(base,bonus,roleTransfer);
   return { power: Math.round((base.power + bonus.power) * 100) / 100,
     agility: Math.round((base.agility + bonus.agility) * 100) / 100,
     control: Math.round((base.control + bonus.control) * 100) / 100 };
