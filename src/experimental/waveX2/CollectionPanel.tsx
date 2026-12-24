@@ -1,5 +1,5 @@
 import { bestCollectionTier } from '../bplus/collectionPlan';
-import { CollectionFacts } from '../bplus/CollectionFacts';
+import { CollectionDesiredChance, CollectionFacts } from '../bplus/CollectionFacts';
 import { masteryCopies } from '../bplus/equipmentMastery';
 import { useEffect, useId, useRef, useState } from 'react';
 import { archiveIdentityName, archiveModelName, archiveSeriesName, basicCollectionSlots } from '../bplus/archiveLabels';
@@ -261,6 +261,7 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
           {living && <CollectionItemIdentity id={picked} t={t} />}
           {mastery && <CollectionItemMastery archive={mastery} id={picked} copies={masteryCopies(mastery.cases).get(picked) ?? 0} t={t} />}
           <span className="x2-small" style={{ display: 'block' }}>{stateText(st, m)}</span>
+          {living&&(st==='missing'||st==='past')&&<CollectionDesiredChance state={state} id={picked} t={t} ru={ru}/>}
           {origin && <span className="x2-small" style={{ display: 'block' }} data-testid="wx-col-source">{origin}</span>}
           <span className="x2-small x2-num" style={{ display: 'block' }}>
             {DELTA_AXES.filter(a => m.bonus[a] > 0).map(a => `+${gearValue(m.bonus[a])} ${AXIS_SHORT[lang][a]}`).join(' · ')}
@@ -363,7 +364,7 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
         {living && openPastSeriesCase && shownTier < current && <PastSeriesCasePanel key={`${state.athlete.createdAtMs}:${shownTier}`}
           state={state} tier={shownTier} disabled={disabled} ru={ru} t={t} openCase={openPastSeriesCase}
           initialHandoff={caseHandoff?.quote.tier === shownTier ? caseHandoff : undefined}
-          onInspectReceipt={inspectReceiptTarget}
+          onInspectReceipt={inspectReceiptTarget} onFitCollection={onFitCollection}
           onKeepTarget={(target,keyboard) => {
             setSlot(archiveModel(target).slot);
             setPicked(target);

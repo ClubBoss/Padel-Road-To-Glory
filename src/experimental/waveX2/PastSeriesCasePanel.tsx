@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { CollectionDesiredChance } from '../bplus/CollectionFacts';
+import type { KitFitting } from './kitFitting';
 import { archiveModelName, archiveSeriesName } from '../bplus/archiveLabels';
 import { archiveModelsFor, type ModelId, archivePrice, archiveTier, type ArchiveTier } from '../bplus/archive';
 import type { DeltaState } from '../w19/deltaEngine';
@@ -11,7 +13,7 @@ import type { T } from './waveX2Model';
 
 export type OpenPastSeriesCase = (quote: PastSeriesQuote) => Promise<DeltaState | undefined>;
 
-export function PastSeriesCasePanel({state,tier,disabled,ru,t,openCase,initialHandoff,onKeepTarget,onInspectReceipt}: {
+export function PastSeriesCasePanel({state,tier,disabled,ru,t,openCase,initialHandoff,onKeepTarget,onInspectReceipt,onFitCollection}: {
   state: DeltaState;
   tier: ArchiveTier;
   disabled: boolean;
@@ -21,6 +23,7 @@ export function PastSeriesCasePanel({state,tier,disabled,ru,t,openCase,initialHa
   initialHandoff?: { quote:PastSeriesQuote; keyboard:boolean; target?:ModelId };
   onKeepTarget?: (target:ModelId, keyboard:boolean) => void;
   onInspectReceipt?: (target:CollectionReceiptTarget)=>void;
+  onFitCollection?: (fitting:KitFitting)=>Promise<boolean>;
 }) {
   const archive = state.archive;
   const admittedHandoff = initialHandoff?.quote.tier === tier ? initialHandoff : undefined;
@@ -70,6 +73,7 @@ export function PastSeriesCasePanel({state,tier,disabled,ru,t,openCase,initialHa
       <strong>{selected} · {t('Tier', 'Уровень')} {tier} · {price} PP</strong>
       <span className="x2-small">{archive.equipmentMastery?t('Balance after full price, before any PP bonus','Баланс после полной цены, до бонусных PP'):t('Balance', 'Баланс')}: {pp(review.balanceHalf)} → {pp(review.balanceHalf - 2 * review.cost)}</span>
       {target && <span className="x2-small" data-testid="wx-past-series-target">{t('You were looking for:', 'Вы искали:')} <strong>{archiveModelName(t,target,true)}</strong></span>}
+      {target&&<CollectionDesiredChance state={state} id={target} t={t} ru={ru}/>}
       <span className="x2-small">{archive.equipmentMastery
         ? t(`One random item, guaranteed Cash and a chance of bonus PP. Exact duplicates advance Merge below the cap. Unowned models remaining: ${pool.length}.`,
           `Один случайный предмет, гарантированные деньги и шанс бонусных PP. Точные дубликаты развивают предмет до максимума. Несобранных моделей: ${pool.length}.`)
@@ -100,7 +104,7 @@ export function PastSeriesCasePanel({state,tier,disabled,ru,t,openCase,initialHa
     {saved && <div data-testid="wx-past-series-receipt">
       <strong role="status">{selected} · {receipt ? t('Purchase saved','Покупка сохранена') : t('Latest saved case receipt','Последний сохранённый чек')} · {saved.masteryChest?t('price','цена')+' '+pp(saved.masteryChest.pricePpHalf):pp(-saved.ppHalf)}</strong>
       <ReceiptDraws receipt={saved} archive={archive} equipped={archive.equipped} ru={ru} t={t} compact />
-      {onInspectReceipt&&<ReceiptCollectionPath state={state} receipt={saved} t={t} inspect={onInspectReceipt}/> }
+      {onInspectReceipt&&<ReceiptCollectionPath state={state} receipt={saved} t={t} inspect={onInspectReceipt} ru={ru} disabled={disabled||saving} confirm={onFitCollection}/> }
       {receipt && <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}} onClick={() => {
         if (!inFlight.current) { setReview(undefined); setSubmitted(false); }
       }}>{t('Done','Готово')}</button>}

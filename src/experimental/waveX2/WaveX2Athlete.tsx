@@ -1036,7 +1036,7 @@ export function WaveX2Athlete({
                           {t('Compare purchased gear', 'Сравнить покупку')}
                         </button>}</>;
                     } : undefined} />
-                  {!gearReturn && living && <ReceiptCollectionPath state={state} receipt={lastBought} t={t} inspect={target=>{if(wardrobeCollectionRef.current) wardrobeCollectionRef.current.open=true; setReceiptTarget(target);}}/>}
+                  {!gearReturn && living && <ReceiptCollectionPath state={state} receipt={lastBought} t={t} ru={ru} disabled={disabled||equipAttempt?.phase==='saving'} confirm={!gearMatch&&!equipInFlight.current&&clubhouse&&convergence?onConfirmKitFitting:undefined} inspect={target=>{if(wardrobeCollectionRef.current) wardrobeCollectionRef.current.open=true; setReceiptTarget(target);}}/>}
                 </ChestRevealStage>
               </div>
             )}

@@ -56,3 +56,27 @@ it('keeps exact collection links with a compact, localized progress strip in the
    }
  } finally { vi.unstubAllGlobals(); }
 });
+
+it('celebrates the receipt that introduced the fourth exact clothing item, not any subsequent duplicate',()=>{
+ const shorts: ArchiveCase={...chest,kind:'earned',seq:5,milestone:'milestone:first-win',draws:[{id:'1:shorts:common',duplicate:false}]};
+ const shirt: ArchiveCase={...chest,kind:'earned',seq:9,milestone:'win:0:2',draws:[{id:'1:jersey:common',duplicate:false}]};
+ const band: ArchiveCase={...chest,kind:'sport',seq:9,draws:[{id:'1:wristband:common',duplicate:false}]};
+ const shoes: ArchiveCase={...chest,kind:'earned',seq:13,milestone:'milestone:title:1',draws:[{id:'1:shoes:common',duplicate:false}]};
+ // Unit fixture mirrors the genuine B13 chronology, not a sporting or acquisition simulation.
+ const final={...state,matchSeq:30,archive:{...state.archive,cases:[shorts,shirt,band,shoes,chest],owned:['1:shorts:common','1:jersey:common','1:wristband:common','1:shoes:common'] as typeof state.archive.owned}};
+ const unchanged=JSON.stringify(final);
+ expect(receiptCollectionPath(final,band)?.completed).toEqual([]);
+ expect(receiptCollectionPath(final,shoes)?.completed.map(row=>[row.kind,row.id])).toEqual([['rarity','1:common']]);
+ expect(receiptCollectionPath(final,chest)?.completed).toEqual([]);
+ expect(receiptCollectionPath(final,{...shoes})).toBeUndefined();
+ const incomplete={...final,archive:{...final.archive,owned: final.archive.owned.filter(id=>id!=='1:jersey:common')}};
+ expect(receiptCollectionPath(incomplete,shoes)?.completed).toEqual([]);
+ for(const ru of [false,true]){
+   const html=renderToStaticMarkup(<ReceiptCollectionPath state={final} receipt={shoes} ru={ru} t={(en,loc)=>ru?loc:en} inspect={()=>{}} confirm={async()=>false}/>);
+   expect(html).toContain('wx-receipt-outfit-complete');
+   expect(html).toContain(ru?'Комплект собран':'Outfit completed');
+   expect(html).not.toContain('wx-receipt-next-collection');
+   expect(html).toContain('wx-receipt-review-outfit');
+ }
+ expect(JSON.stringify(final)).toBe(unchanged);
+});
