@@ -555,7 +555,7 @@ export function WaveX2Home({
   return (
     <div data-world={world ? '' : undefined} className={'x2-home x2-enter' + (playtest ? ' x7-home' : '') + (room ? ' lh-home' : '') + (experience ? ' freeze-home' : '') + (premiumHome ? ' premium-home-reflow' : '') + (complete ? ' completion-home' : '') + (clubhouse ? ' clubhouse-home' : '') + (visualPilot ? ' pv-home' : '')} data-testid="wx-home-screen">
       <section className="x2-room" data-testid="wx-living-room" data-housing-tier={evolution?.tier ?? tier} data-home-appearance={evolution?.appearance} aria-label={roomName}>
-        {world ? <div className="cw-room-heading">{plaque}{nextMove}</div> : premiumHome && plaque}
+        {world ? <div className="cw-room-heading">{plaque}{world.open?.('invest') !== false && nextMove}</div> : premiumHome && plaque}
         {premiumHome ? <div className="premium-home-stage">{stage}</div> : stage}
         {!premiumHome && !world && plaque}
         {!world && nextMove}
@@ -647,7 +647,8 @@ export function WaveX2Home({
       </section>}
       {visualPilot && (firstGear || (!activeTour && onOpenCases && collectionMastery && caseReadiness(state))) &&
         <div className="pv-home-reward-action" data-testid="pv-home-reward-action">{rewardActions}</div>}
-      {visualPilot && <nav className="pv-home-rail" aria-label={t('Clubhouse shortcuts','Быстрый доступ')}>
+      {world?.story}
+      {visualPilot && world?.open?.('goals') !== false && <nav className="pv-home-rail" aria-label={t('Clubhouse shortcuts','Быстрый доступ')}>
         {roomActions}
         {!world && gymAnchor}
         {world ? world.titles.length > 0 && <button type="button" className="x2-hotspot" data-testid="cw-rail-trophies" onClick={event => openCabinet(event.currentTarget, event.detail === 0)}>
@@ -713,7 +714,7 @@ export function WaveX2Home({
       })()}
       {cupRunway && <ClubRunway state={state} ru={ru} t={t} />}
       {incremental?.panel}
-      {world && <MoreFold id="cw-home-more" title={t('More at home', 'Ещё дома')} icon={<Layers size={20} aria-hidden="true" />}>{world.more}{notes}</MoreFold>}
+      {world && world.open?.('invest') !== false && <MoreFold id="cw-home-more" title={t('More at home', 'Ещё дома')} icon={<Layers size={20} aria-hidden="true" />}>{world.more}{notes}</MoreFold>}
     </div>
   );
 }

@@ -35,6 +35,7 @@ export type TitleMemory = readonly [id: string, seq: number, rival: string, game
 /** What the athlete personally did in one Live set, with the attribute values it was played at. */
 export type FormRow = readonly [seq: number, strokes: number, stretched: number, errors: number, speedSum: number, power: number, agility: number, control: number];
 export type DrillChoice = readonly [axis: PrimaryAxisId, long: 0 | 1];
+export type Guide = Readonly<{ story?: number; seen?: readonly string[]; all?: true }>;
 export type WorldBlock = {
   v: 1; seq: number;
   /** First set of each new calendar day: any set's date can be read from it. Days since the epoch. */
@@ -45,6 +46,8 @@ export type WorldBlock = {
   active?: { id: LessonId; marks: string[] };
   /** The goal the player chose for the career. A preference only; unknown values are ignored. */
   ambition?: string;
+  /** What the player has already been shown: chapters read, sections looked at, or everything open at once. View only. */
+  guide?: Guide;
   /** Who the player's partner was when a title was won. Titles from before this field stay without one. */
   mates?: Record<string, string>;
   /** Who played beside the player in ranked events, so that each keeps their own ranking points. */
@@ -215,6 +218,22 @@ export function chooseAmbition(world: WorldBlock, id: string | null): WorldBlock
   return { ...world, ambition: id };
 }
 
+/** Remembers one thing the player has seen. A chapter count only grows; nothing here changes play. */
+export type GuideNote = Readonly<{ story: number } | { seen: string } | { all: boolean }>;
+const FEATURE_ID = /^[a-z]{3,12}$/;
+export const isGuideNote = (x: unknown): x is GuideNote => obj(x) && Object.keys(x).length === 1 && (int(x.story, 1, 7) || (typeof x.seen === 'string' && FEATURE_ID.test(x.seen)) || typeof x.all === 'boolean');
+export function rememberGuide(world: WorldBlock, note: GuideNote): WorldBlock | null {
+  const was = world.guide ?? {};
+  if ('story' in note) return note.story <= (was.story ?? 0) ? null : { ...world, guide: { ...was, story: note.story } };
+  if ('seen' in note) return was.seen?.includes(note.seen) || (was.seen?.length ?? 0) >= SEEN_ROWS ? null : { ...world, guide: { ...was, seen: [...(was.seen ?? []), note.seen] } };
+  if (note.all === Boolean(was.all)) return null;
+  const { all: _all, ...rest } = was;
+  return { ...world, guide: note.all ? { ...rest, all: true } : rest };
+}
+const SEEN_ROWS = 24;
+const validGuide = (g: unknown) => obj(g) && (g.story === undefined || int(g.story, 1, 7)) && (g.all === undefined || g.all === true) &&
+  (g.seen === undefined || (Array.isArray(g.seen) && g.seen.length <= SEEN_ROWS && g.seen.every(x => typeof x === 'string' && FEATURE_ID.test(x)) && new Set(g.seen).size === g.seen.length));
+
 const int = (n: unknown, lo = 0, hi = Number.MAX_SAFE_INTEGER): n is number => Number.isSafeInteger(n) && Number(n) >= lo && Number(n) <= hi;
 const AXES: readonly string[] = ['power', 'agility', 'control'], PLANS: readonly string[] = ['balanced', 'net_pressure', 'patient_defense'];
 const TITLE_ID = /^(club-[0-3]|medal-(glass|overhead|precision)|cup-(open|regional|national|world))$/;
@@ -244,6 +263,7 @@ export function validWorld(raw: unknown, matchSeq = Number.MAX_SAFE_INTEGER): ra
     new Set(w.titles.map(t => t[0])).size !== w.titles.length || !rising(w.titles, 1, false)) return false;
   if (!w.lessons.every(l => Array.isArray(l) && l.length === 2 && lessonById(l[0]) && seqOk(l[1])) || new Set(w.lessons.map(l => l[0])).size !== w.lessons.length || !rising(w.lessons, 1, true)) return false;
   if (w.ambition !== undefined && (typeof w.ambition !== 'string' || w.ambition.length > 80)) return false;
+  if (w.guide !== undefined && !validGuide(w.guide)) return false;
   if (w.duos !== undefined && (!Array.isArray(w.duos) || w.duos.length > DUO_ROWS || !w.duos.every(r => Array.isArray(r) && r.length === 2 && seqOk(r[0]) && name(r[1])) || !rising(w.duos, 0, true))) return false;
   if (w.mates !== undefined && (!obj(w.mates) || !Object.entries(w.mates).every(([id, who]) => TITLE_ID.test(id) && name(who)))) return false;
   if (w.active !== undefined) {

@@ -112,7 +112,7 @@ export function WaveX2Athlete({
   playtest = false,
   integrity = false,
   state,
-  displayNameEditor, displayName, athleteKitColor, equipmentMasteryPanel, gearTiles = false, partnerRanks,
+  displayNameEditor, displayName, athleteKitColor, equipmentMasteryPanel, gearTiles = false, sectionOpen, openingStrip, partnerRanks,
   ru,
   t,
   disabled,
@@ -185,6 +185,7 @@ export function WaveX2Athlete({
   displayNameEditor?: ReactNode;
   displayName?: string;
   /** Career World TEST: owned gear as picture tiles with arrows instead of number lines. */ gearTiles?: boolean;
+  /** Career World TEST: which pages this career has met, and what opens next. */ sectionOpen?: (page: 'gear' | 'talents' | 'partner') => boolean; openingStrip?: ReactNode;
   /** Career World TEST: everyone's own place and points in the world list. */ partnerRanks?: Readonly<Record<string, Readonly<{ place: number; points: number }>>>;
   athleteKitColor?: AthleteKitColor;
   ru: boolean;
@@ -569,9 +570,10 @@ export function WaveX2Athlete({
     !state.development?.home && !state.development?.coach && !state.training && state.athlete.axes.control < DEVELOPMENT_CAP
     ? quickLobTrainingChoice(state, latestSetCredit) : undefined;
 
-  const subTabs: readonly X2AthleteTab[] = talentWorkbench
+  const everyTab: readonly X2AthleteTab[] = talentWorkbench
     ? ['equipment', 'training', 'talents', 'partner']
     : ['equipment', 'training', 'partner'];
+  const subTabs = sectionOpen ? everyTab.filter(k => k === tab || k === 'training' || sectionOpen(k === 'equipment' ? 'gear' : k)) : everyTab;
 
   const panelSpacing = training || kit ? 7 : 12;
   const wardrobeDisclosure = (label:string, contents:ReactNode, ref?: React.Ref<HTMLDetailsElement>) =>
@@ -649,6 +651,7 @@ export function WaveX2Athlete({
         })}
       </div>
 
+      {openingStrip}
       <div role="tabpanel" id={`${tabId}-panel`} aria-labelledby={`${tabId}-${tab}`}
         style={{ display: 'flex', flexDirection: 'column', gap: panelSpacing }}>
       {!premiumWardrobe && trainingIdentity}

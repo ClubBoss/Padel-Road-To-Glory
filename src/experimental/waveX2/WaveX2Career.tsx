@@ -93,7 +93,7 @@ export function WaveX2Career({
   partnershipControls,
   crownTraining,
   crownMasteryPanel,
-  worldPanel, journeyPanel,
+  worldPanel, pairsOpen = true, journeyPanel,
   afterCrownAthlete,
   afterCrownMastery,
   afterCrownPrepared,
@@ -152,6 +152,7 @@ export function WaveX2Career({
   rivalExhibition?: { search: string; hostname: string; sideEnabled: boolean; open: (club: number, rival: string, plan: MatchPlan, side: CourtSide | undefined, rivalChoices: boolean, opener: HTMLButtonElement, keyboard: boolean, gear?: ClubExhibitionGear) => void };
   crownSeries?: CrownSeriesControls;
   crownMasteryPanel?: ReactNode;
+  /** Career World TEST: whether pairs and challenges have opened yet. */ pairsOpen?: boolean;
   /** Career World TEST: mentors, season calendar and chronicle. */ worldPanel?: ReactNode; journeyPanel?: ReactNode;
   /** Athlete development rows for the After the Crown list (athlete layer). */
   afterCrownAthlete?: { rows: ReactNode; open: boolean; next?: ObjectiveCandidate };
@@ -552,7 +553,7 @@ export function WaveX2Career({
       {worldPanel ? <>
         {!goalFirst && header}
         {worldPanel}
-        <MoreFold id="cw-career-pairs" title={t('Pairs and challenges', 'Пары и вызовы')} icon={<Swords size={20} aria-hidden="true" />}>{goalFirst && header}{titleMoment}{journeyPanel}{tasks}{plans}{circle}{wall}</MoreFold>
+        {pairsOpen && <MoreFold id="cw-career-pairs" title={t('Pairs and challenges', 'Пары и вызовы')} icon={<Swords size={20} aria-hidden="true" />}>{goalFirst && header}{titleMoment}{journeyPanel}{tasks}{plans}{circle}{wall}</MoreFold>}
         <MoreFold id="cw-career-archive" title={t('Records and settings', 'Архив и настройки')} icon={<Archive size={20} aria-hidden="true" />}>{records}{story8}{around}{desk}</MoreFold>
       </> : <>{header}{records}{titleMoment}{tasks}{story8}{plans}{around}{circle}{desk}{wall}</>}
     </div>

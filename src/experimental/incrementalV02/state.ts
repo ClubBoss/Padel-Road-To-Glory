@@ -35,7 +35,7 @@ import { elementSessionAxis,type RpgState } from '../../lib/legacies/progression
 import {
   careerEffects, choosePerk, cupTitles, freshCareerBlock, nextProject, settleCareer, showcaseCrowd, validCareer, withPercent, type CareerBlock, rankFor, renown,
 } from '../careerReputation/model';
-import { chooseAmbition, chooseLesson, freshWorldBlock, settleWorld, validWorld, type DrillChoice, type SettledResult, type WorldBlock } from '../careerWorld/model';
+import { chooseAmbition, rememberGuide, type GuideNote, chooseLesson, freshWorldBlock, settleWorld, validWorld, type DrillChoice, type SettledResult, type WorldBlock } from '../careerWorld/model';
 import { followDrills, setQueue } from '../careerWorld/queue';
 import { digestOf } from '../liveSettlement/digest';
 import type { CandidateProgression } from '../liveSettlement/candidateCareer';
@@ -593,6 +593,7 @@ export type IncOp =
   /** Career World TEST only. */
   | { op: 'world-lesson'; id: string | null }
   | { op: 'world-ambition'; id: string | null }
+  | { op: 'world-guide'; note: GuideNote }
   | { op: 'world-drill'; drill: DrillChoice }
   | { op: 'world-queue'; queue: readonly DrillChoice[] }
   | { op: 'world-stop' };
@@ -695,6 +696,10 @@ export function act<H extends IncHost>(h: H, o: IncOp, supportedVersion?: IncVer
     }
     case 'world-ambition': {
       const world = inc.world ? chooseAmbition(inc.world, o.id) : null;
+      return world ? { ...h, inc: { ...inc, world } } : null;
+    }
+    case 'world-guide': {
+      const world = inc.world ? rememberGuide(inc.world, o.note) : null;
       return world ? { ...h, inc: { ...inc, world } } : null;
     }
     case 'world-drill': {

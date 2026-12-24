@@ -86,12 +86,12 @@ function NeedList({ needs, onFix, disabled, ru }: { needs: readonly Need[]; onFi
     return <li key={n.id} data-ok={n.ok || undefined}>{n.fix && onFix && !n.ok ? <button type="button" data-testid={`cw-need-${n.id}`} disabled={disabled} onClick={e => onFix(n.fix!, e.detail === 0)}>{body}</button> : <span data-testid={`cw-need-${n.id}`}>{body}</span>}</li>; })}</ul>;
 }
 /** Four mentors in their own clubs. Tapping one shows the single thing they ask for next. */
-export function MentorBoard({ state, inc, act, disabled, onPrepare, t, ru }: { state: DeltaState; inc: IncState | undefined; act?: Act; disabled: boolean; /** Opens Matchday with the lesson's setup in place. It never starts a match. */ onPrepare?: (needs: readonly Need[], keyboard: boolean) => void; t: T; ru: boolean }) {
+export function MentorBoard({ first, state, inc, act, disabled, onPrepare, t, ru }: { /** Shown first unless a lesson is under way. */ first?: number; state: DeltaState; inc: IncState | undefined; act?: Act; disabled: boolean; /** Opens Matchday with the lesson's setup in place. It never starts a match. */ onPrepare?: (needs: readonly Need[], keyboard: boolean) => void; t: T; ru: boolean }) {
   const { run, note } = useCommand(act, t), world = inc?.world, funded = inc?.career?.projects ?? 0;
   const active = world?.active && lessonById(world.active.id), next = world ? nextLessons(state, world, rankOf(inc)) : [];
   const [picked, pick] = useState<number>();
   if (!world) return null;
-  const shown = picked ?? active?.mentor ?? next.find(n => !n.lock)?.lesson.mentor ?? 0;
+  const shown = picked ?? active?.mentor ?? (first !== undefined && next.some(n => n.lesson.mentor === first && !n.lock) ? first : undefined) ?? next.find(n => !n.lock)?.lesson.mentor ?? 0;
   const l = (p: Pair) => p[ru ? 1 : 0], busy = disabled || !act || Boolean(state.draft), row = next.find(n => n.lesson.mentor === shown), mine = Boolean(row && active?.id === row.lesson.id);
   const Icon = row ? LESSON_ICON[row.lesson.id]! : Check;
   const needs = mine && row && !row.lock ? lessonNeeds(row.lesson.id, state, world) : [], start = lessonStart(needs);
@@ -479,7 +479,9 @@ export function TitleLog({ inc, owned, album, t, ru }: { inc: IncState | undefin
 }
 
 /** The career's own chapter list on the Career tab. */
-export function CareerWorldPanel({ state, inc, act, disabled, t, ru, next, onNext, onCompete, onPrepare, career, season, record, onAlbum }: {
+export function CareerWorldPanel({ state, inc, act, disabled, t, ru, next, onNext, onCompete, onPrepare, career, season, record, onAlbum, story, strip, mentor, mentorsOpen = true }: {
+  /** The mentor the current chapter asks a lesson of. */ mentor?: number;
+  /** The chapters of the story, what opens next and whether the mentors have been met. */ story?: ReactNode; strip?: ReactNode; mentorsOpen?: boolean;
   season?: SeasonSources; /** The last settled Live set, for its own replay. */ record?: LiveMatchRecord; onAlbum?: (goal: HorizonGoal, keyboard: boolean) => void;
   career?: CareerGoals;
   onPrepare?: (needs: readonly Need[], keyboard: boolean) => void;
@@ -487,7 +489,8 @@ export function CareerWorldPanel({ state, inc, act, disabled, t, ru, next, onNex
 }) {
   if (!inc?.world || !careerView(state, inc)) return null;
   return <><CareerGoal state={state} inc={inc} act={act} career={career} disabled={disabled} next={next} onNext={disabled ? undefined : onNext} t={t} ru={ru} />
-    <MentorBoard state={state} inc={inc} act={act} disabled={disabled} onPrepare={onPrepare} t={t} ru={ru} />
+    {story}{strip}
+    {mentorsOpen && <MentorBoard first={mentor} state={state} inc={inc} act={act} disabled={disabled} onPrepare={onPrepare} t={t} ru={ru} />}
     <TourBoard state={state} inc={inc} act={act} season={season} disabled={disabled} t={t} ru={ru} onCompete={onCompete} />
     <Chronicle inc={inc} album={{ state, season, record, onNext: disabled ? undefined : onAlbum }} t={t} ru={ru} /></>;
 }

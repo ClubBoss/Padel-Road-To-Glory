@@ -101,6 +101,14 @@ All in `careerWorld/careerUx.css` plus small world-only branches; other profiles
 - Partner: place and points, plain chemistry value, no TEST or engine notes. Talents: the unused design preview is hidden.
 - `UpgradeTargetPanel` wording (no TEST mark, copies "x of y") is shared with other profiles.
 
+### First steps, chapters and scenes (24 Dec)
+Owner request: tasks that lead a new player in, sections that open one by one, a story that is seen. View of saved facts only: no new reward, price, gate on a match, or canon.
+- **Sections open one by one** (`opening.ts`): gear, mentors, investments, talents, clips, pairs, goals, partner. Every rule also opens by sets played (all by set 12), so defeats never keep a section shut. A control that leads to a closed section still opens it. "Open all" shows everything at once. Other profiles are not affected.
+- **Chapter steps** (`quests.ts`, `QuestCard`): three to five steps for each of the seven chapters, on Home under the next match and as one line on Result. A step that cannot be finished today is never the suggested one. Steps are optional; the chapter still turns on the existing milestone.
+- **Scenes** (`storyBeats.ts`, `StoryScene`, `StoryShelf`): the approved seven chapters of "Unfinished Final" cut into lines, with the existing portraits, clubs and noticeboard. `storyBeats.test.ts` checks that the lines joined together equal the approved text in EN and RU. Never opened by itself; can be left at any moment and seen again in Career. D21/D22 are unchanged; "The Forgotten Champion" is not used.
+- New optional saved field `inc.world.guide` (`story`, `seen`, `all`) and operation `world-guide`; validated, view only. Older saves open unchanged.
+- Overlap: `StoryOpening.tsx` now exports its picture as `OpeningBoard`; small world-only branches in `WaveX2CareerView`, `WaveX2Home`, `WaveX2Athlete`, `WaveX2Career`, `HomeLifeSection`, `LivingResult`.
+
 ### Needs an Owner decision (nothing implemented)
 1. **Long gaps late in the career.** In a scripted 500-set career, new reputation deeds had gaps of 56, 33 and 22 sets, and the next home cost about 1.7 times the Cash held at set 300. Options: more deeds, or cheaper late steps.
 
@@ -109,6 +117,8 @@ All in `careerWorld/careerUx.css` plus small world-only branches; other profiles
 - Browser: careers of 4, 30, 150 and 300+ sets, RU 390 and EN 320/375, all four tabs, no sideways scroll and no page errors. A Quick loss and win, a club project and a home purchase with reload, cup goals and album pages were played through.
 
 - Personal ranking and interface pass: full suite in two shards, 2,865 passed, 1 timed out at its own 15 s limit while browser checks shared the machine (`flatDriveAuthority.test.ts`; passes alone in 11 s). Two Result tests were added afterwards and pass. The Result points are proven by render tests, not by a ranked Live event played in the browser.
+
+- First steps, chapters and scenes: full suite in two shards, 2,880 passed, 0 failed, 58 skipped, 1 todo; afterwards one guard line changed, and the Career World, story and waveX2 tests (728) were run again. Browser: a new career played one Live set to its Result (a loss) and followed the next step; every open step of careers with 1, 4, 12, 30 and 70 sets leads to the right screen; RU 390, EN 320/375, no page errors. Not yet observed with real newcomers.
 
 ### Open gaps
 - Homes 5-8 are still flatter than homes 1-4: `docs/career-homes-asset-brief.md`.

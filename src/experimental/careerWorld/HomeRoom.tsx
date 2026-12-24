@@ -11,6 +11,8 @@ export type HomeRoomLife = Readonly<{
   drill?: Readonly<{ axis: PrimaryAxisId; part: number; leftMs: number }>;
   /** Money waiting in the home bank. */ bankCents: number; onCollect?: () => void;
   more?: ReactNode;
+  /** The current chapter and its steps, right under the next match. */ story?: ReactNode;
+  /** Which sections this career has met; an object of a closed one is only furniture. */ open?: (section: 'gear' | 'clips' | 'invest' | 'goals') => boolean;
 }>;
 
 /** Where a person of true height stands, and the wall ledge each room already has. All values are % of the plate. */
@@ -91,7 +93,7 @@ export function HomeRoom({ tier, plate, details, hero, kitColor, life, disabled,
   const Drill = life.drill && AXIS_ICON[life.drill.axis];
   return <div className="cw-room" data-tier={tier}>
     {plate}{details}
-    {THINGS[Math.max(0, Math.min(THINGS.length - 1, tier))]!.map(({ does, x, y, w, h, art }) => { const [Icon, en, ru] = JOB[does];
+    {THINGS[Math.max(0, Math.min(THINGS.length - 1, tier))]!.filter(({ does }) => does === 'train' || !life.open || life.open(does)).map(({ does, x, y, w, h, art }) => { const [Icon, en, ru] = JOB[does];
       return <button key={does} type="button" className="cw-thing" data-testid={`cw-room-${does}`} data-art={art} disabled={disabled} aria-label={t(en, ru)}
         style={{ left: `${x}%`, top: `${y}%`, width: `${w}%`, height: `${h}%`, zIndex: art ? Math.round(y + h / 2) : undefined }}
         onClick={e => does === 'gear' ? onGear(e.detail === 0) : does === 'train' ? onTrain() : openClips(e.currentTarget, e.detail === 0)}>

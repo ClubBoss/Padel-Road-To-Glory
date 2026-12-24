@@ -120,6 +120,7 @@ interface LivingResultProps {
   /** Career Reputation TEST: the committed home block, read-only. */
   careerInc?: IncState;
   /** Career World TEST: the chosen build and the existing actions a defeat can point to. */ worldDirection?: readonly PrimaryAxisId[]; onWorldFix?: (fixes: readonly Fix[], keyboard: boolean) => void;
+  /** Career World TEST: the steps of the current chapter. */ worldSteps?: ReactNode;
   worldCareer?: CareerGoals; onWorldGoal?: (goal: HorizonGoal, keyboard: boolean) => void;
   lateJourneyOutcome?: {rival:string;opening:MatchPlan;score:string};
   crownMasteryProgress?: { total: number; open: (keyboard: boolean) => void };
@@ -365,7 +366,7 @@ function qualifyingNext(state: DeltaState, reward: WaveXRewardInfo, record: Live
   return { wins, rival: authority.rivalName, titleReady: authority.champion };
 }
 
-export function LivingResult({ careerInc, worldDirection, onWorldFix, worldCareer, onWorldGoal,
+export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps, worldCareer, onWorldGoal,
   athleteDisplayName, athleteKitColor,
   premium2 = false, clubhouse = false, cupAvailableAfterCrown = false, conciseLossResult = false,
   state, reward, liveRecord, resultPP, livePpBlock, rpgGain, athleteRpg, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, freshReward, canSpendDevelopmentPoint, bankedWinDevelopmentRival, firstGlassPractice, firstWinFreeTraining, trainerInvestment, onDevelopment, onReviewCase, t, ru, busy, equipping, equipFailed, problemText,
@@ -1121,6 +1122,7 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldCaree
             {premiumVisualResult && inspectFinal && <WatchRally record={inspectFinal} locale={ru ? 'ru' : 'en'} />}
             {compactAnalysis && seriesOutcome}
             <ResultWorld state={state} inc={careerInc} record={liveRecord} direction={worldDirection} onFix={onWorldFix} busy={busy} ru={ru} />
+            {worldSteps}
             <ResultAmbition career={worldCareer} onGo={onWorldGoal} busy={busy} ru={ru} />
             <ResultReputation ownGoal={Boolean(worldCareer?.mine)} state={state} inc={careerInc} ru={ru} addedOnly={Boolean(rankedEvent)} />
             {careerLifeOutside && <div className="living-result-career-life" data-testid="result-career-life">
