@@ -701,9 +701,11 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     const regionalPair=regionalCourtPair(location.pathname,location.hostname,params(),courtVenue,disposable?.loaded.setup,
       Boolean(disposable?.kind === undefined && disposable?.onAttempt && disposable.onFinish && !changeoverPilot &&
         disposable.returnSurface !== 'cup' && disposable.loaded.source === 'career' && disposable.loaded.equipment)) ??
+      // UnifiedCareer ranked sets use the ordinary recorded court; returnSurface=
+      // 'cup' is the distinct LegacyCourt route, not the authenticated rank mark.
       rankedRegionalCourtPair(location.pathname,location.hostname,params(),disposable?.loaded.setup,
         Boolean(disposable?.kind===undefined && disposable?.onAttempt && disposable.onFinish &&
-          !changeoverPilot && disposable.returnSurface==='cup' && disposable.loaded.source==='career' &&
+          !changeoverPilot && disposable.returnSurface!=='cup' && disposable.loaded.source==='career' &&
           disposable.loaded.equipment));
     if (regionalPair) void import('../integratedMatch/regionalSprites')
       .then(module=>module.loadRegionalSpriteBanks())
