@@ -38,6 +38,8 @@ export type HorizonGoal = Readonly<{
   /** A selectable sporting goal: the exact Matchday choice to preselect. Selecting never starts a match. */
   choice?: MatchChoice;
   veteran?: {club:number; rival:string};
+  /** Career World TEST: the exact Home card the step is done in, and whether the player chose this goal. */
+  panel?: 'drill' | 'spend'; mine?: true;
 }>;
 
 /** Average Athlete XP per set (a won set pays 12, a lost one 10): an estimate shown as "about", never a promise. */

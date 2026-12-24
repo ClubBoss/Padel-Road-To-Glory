@@ -263,3 +263,18 @@ button.cw-slot > svg:last-child { position: absolute; top: 5px; right: 5px; opac
 .cw-loss .cw-face { width: 36px; height: 36px; }
 .cw-axes button[data-mine] strong { color: #f4c14e; } .cw-axes strong svg { margin-left: 4px; vertical-align: -1px; }
 .cw-grown { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; margin: 0; font-size: 14px; }
+
+/* The player's own goal. */
+.cw-ambitions { display: grid; gap: 10px; }
+.cw-ambitions ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.x2 .cw-ambitions li button { display: grid; grid-template-rows: 72px 1fr auto; justify-items: center; align-items: center; gap: 6px; width: 100%; height: 100%; min-height: 132px; padding: 8px 6px 10px; border: 2px solid transparent; border-radius: 12px; background: rgba(255, 255, 255, .06); color: inherit; font: inherit; text-align: center; box-shadow: none; }
+.x2 .cw-ambitions li button[aria-pressed='true'] { border-color: var(--x2-gold, #e8b84a); background: rgba(232, 184, 74, .12); }
+.cw-ambitions strong { font-size: 14px; line-height: 1.2; overflow-wrap: anywhere; } .cw-ambitions .cw-bar { width: 100%; }
+.cw-ambition-art { display: grid; place-items: center; width: 100%; height: 72px; color: #cfe3ec; }
+.cw-ambition-art > img { max-width: 72px; max-height: 72px; object-fit: contain; image-rendering: pixelated; }
+.cw-ambition-art .cw-thumb { width: 100%; height: 72px; } .x2 .cw-ambition-art .x2-pair { width: 100%; height: 72px; min-height: 0; margin: 0; }
+.x2 .cw-goal-art .x2-pair { width: 104px; height: 88px; min-height: 0; margin: 0; } .cw-goal-art > .cw-face { border-radius: 50%; } .cw-goal-art > .cw-thumb { width: 104px; height: 88px; }
+.cw-mine { display: flex; align-items: center; gap: 5px; color: var(--x2-gold, #e8b84a); font-weight: 700; opacity: 1 !important; }
+.cw-ambition-line { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px 10px; width: 100%; min-height: 48px; margin: 0; padding: 8px 12px; border: 1px solid rgba(244, 193, 78, .4); border-radius: 12px; background: rgba(244, 193, 78, .08); color: inherit; font: inherit; text-align: left; }
+.cw-ambition-line > svg:first-child { color: var(--x2-gold, #e8b84a); } .cw-ambition-line strong { font-size: 15px; } .cw-ambition-line .cw-bar { grid-column: 1 / -1; width: 100%; }
+.cw-ambition-line[data-done] { border-color: rgba(120, 214, 150, .5); background: rgba(120, 214, 150, .1); }

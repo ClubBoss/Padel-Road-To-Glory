@@ -1,8 +1,9 @@
 import type { CupProgress } from '../careerReputation/model';
-import { ReputationCard, withDeeds } from '../careerReputation/ReputationCard';
+import { ReputationCard } from '../careerReputation/ReputationCard';
 import { cabinetTitleIds } from '../careerWorld/cabinet';
 import { DrillQueueCard, SpendCard, TitleLog } from '../careerWorld/CareerWorld';
-import { AXIS_NAME, withLesson } from '../careerWorld/view';
+import { careerGoals, chosen } from '../careerWorld/ambition';
+import { AXIS_NAME } from '../careerWorld/view';
 import type { PrimaryAxisId } from '../../core/types';
 import { peakDrillsAllowed } from '../economyPilot/profileMarker';
 import { HomeMantel } from '../collectionMastery/HomeMantel';
@@ -15,7 +16,7 @@ import type { RpgState } from '../../lib/legacies/progression';
 import { collectable, type IncOp, type IncState } from '../incrementalV02/state';
 import type { DeltaState } from '../w19/deltaEngine';
 import { CareerHorizonCard, type HorizonRoutes } from './CareerHorizonCard';
-import { careerHorizon, type HorizonGoal } from './careerHorizonPlan';
+import type { HorizonGoal } from './careerHorizonPlan';
 import { ReturnSummaryCard } from './ReturnSummaryCard';
 import { beginReturnSession, milestoneTitles, returnSnapshot, settleAway, writeReturnSnapshot, type ReturnSummary } from './returnSummary';
 import { TrophyShelf } from './TrophyShelf';
@@ -66,7 +67,8 @@ export function useReturnSummary(enabled: boolean, state: DeltaState, rpg: RpgSt
 
 /** Opens the screen a goal names. It never starts a match. */
 export function followGoal(goal: HorizonGoal, routes: HorizonRoutes, keyboard: boolean) {
-  if (goal.veteran) routes.veteran?.(goal.veteran, keyboard);
+  if (goal.panel && routes.panel) routes.panel(goal.panel, keyboard);
+  else if (goal.veteran) routes.veteran?.(goal.veteran, keyboard);
   else if (goal.choice && routes.choose) routes.choose(goal.choice, keyboard);
   else routes[goal.route]?.(keyboard);
 }
@@ -79,7 +81,7 @@ export function HomeReturnSummary({ cups, state, rpg, inc, act, returning, route
 }) {
   const summary = returning.summary;
   const caseLed = Boolean(useLongTerm());
-  const next: HorizonGoal | undefined = useMemo(() => withLesson(withDeeds(careerHorizon(state, rpg, inc, veteranProgress, caseLed), state, inc, cups), state, inc)[0], [state, rpg, inc, veteranProgress, caseLed, cups]);
+  const next: HorizonGoal | undefined = useMemo(() => careerGoals(state, rpg, inc, veteranProgress, caseLed, cups).goals[0], [state, rpg, inc, veteranProgress, caseLed, cups]);
   const bank = inc ? collectable(inc, state) : 0;
   if (!summary || (!summary.lines.length && bank < 100)) return null;
   const last = inc?.world?.lastDrill, d = state.development;
@@ -101,12 +103,12 @@ export function HomeLifeSection({ cups, state, rpg, inc, act, routes, t, ru, dis
   const cm = useCollectionMastery();
   const mantel = clubhouse && cm?.variant === 2;
   const caseLed = Boolean(useLongTerm());
-  const goals = useMemo(() => withLesson(withDeeds(careerHorizon(state, rpg, inc, veteranProgress, caseLed), state, inc, cups), state, inc), [state, rpg, inc, veteranProgress, caseLed, cups]);
+  const goals = useMemo(() => careerGoals(state, rpg, inc, veteranProgress, caseLed, cups).goals, [state, rpg, inc, veteranProgress, caseLed, cups]);
   // Career World TEST: play, train, one goal, one place for money and one cabinet. Milestones wait in the fold below.
   if (inc?.world) return <>
     {!activeArena && <DrillQueueCard state={state} inc={inc} act={act} disabled={disabled} rival={rival} direction={direction} t={t} ru={ru} />}
     <CareerHorizonCard goals={goals} routes={activeArena ? {} : routes} t={t} ru={ru} disabled={disabled || activeArena} />
-    {!activeArena && <SpendCard direction={direction} act={act} disabled={disabled} state={state} inc={inc} t={t} ru={ru} routes={disabled ? {} : routes} />}
+    {!activeArena && <SpendCard direction={direction} focus={chosen(inc)} act={act} disabled={disabled} state={state} inc={inc} t={t} ru={ru} routes={disabled ? {} : routes} />}
     <ReputationCard state={state} inc={inc} act={act} disabled={disabled} t={t} ru={ru} />
     <TitleLog owned={cabinetTitleIds(state,cups?.titles,inc.world.titles)} inc={inc} t={t} ru={ru} />
     {activeArena && <p className="x2-small" data-testid="arena-home-goals-readonly">{t('Goals reopen after the Arena tour.','Цели снова откроются после тура Арены.')}</p>}

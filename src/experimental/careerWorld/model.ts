@@ -42,6 +42,8 @@ export type WorldBlock = {
   titles: TitleMemory[];
   lessons: (readonly [id: LessonId, seq: number])[];
   active?: { id: LessonId; marks: string[] };
+  /** The goal the player chose for the career. A preference only; unknown values are ignored. */
+  ambition?: string;
   /** Attributes drilled at home since the last settled set. */
   drilled: PrimaryAxisId[];
   /** Home drills finished in this career. */
@@ -196,6 +198,17 @@ export function chooseLesson(d: DeltaState, world: WorldBlock, id: string | null
   return { ...world, active: { id: lesson.id, marks: [] } };
 }
 
+/** What the player wants from this career. See ambition.ts for the goals behind each one. */
+export type AmbitionId = `skill-${PrimaryAxisId}` | 'home' | 'project' | 'collection' | 'sport' | 'partner' | `rival:${string}`;
+const PLAIN: readonly string[] = ['skill-power', 'skill-agility', 'skill-control', 'home', 'project', 'collection', 'sport', 'partner'];
+export const isAmbitionId = (id: unknown): id is AmbitionId => typeof id === 'string' && id.length <= 80 && (PLAIN.includes(id) || /^rival:.+$/.test(id));
+/** Saves, changes or drops the ambition. A rival must be one the career has met. */
+export function chooseAmbition(world: WorldBlock, id: string | null): WorldBlock | null {
+  if (id === null) { if (world.ambition === undefined) return null; const { ambition: _drop, ...rest } = world; return rest; }
+  if (!isAmbitionId(id) || world.ambition === id || (id.startsWith('rival:') && !Object.hasOwn(world.rivals, id.slice(6)))) return null;
+  return { ...world, ambition: id };
+}
+
 const int = (n: unknown, lo = 0, hi = Number.MAX_SAFE_INTEGER): n is number => Number.isSafeInteger(n) && Number(n) >= lo && Number(n) <= hi;
 const AXES: readonly string[] = ['power', 'agility', 'control'], PLANS: readonly string[] = ['balanced', 'net_pressure', 'patient_defense'];
 const TITLE_ID = /^(club-[0-3]|medal-(glass|overhead|precision)|cup-(open|regional|national|world))$/;
@@ -224,6 +237,7 @@ export function validWorld(raw: unknown, matchSeq = Number.MAX_SAFE_INTEGER): ra
   if (!w.titles.every(t => Array.isArray(t) && t.length === 5 && TITLE_ID.test(String(t[0])) && seqOk(t[1]) && name(t[2]) && games(t[3], t[4], true)) ||
     new Set(w.titles.map(t => t[0])).size !== w.titles.length || !rising(w.titles, 1, false)) return false;
   if (!w.lessons.every(l => Array.isArray(l) && l.length === 2 && lessonById(l[0]) && seqOk(l[1])) || new Set(w.lessons.map(l => l[0])).size !== w.lessons.length || !rising(w.lessons, 1, true)) return false;
+  if (w.ambition !== undefined && (typeof w.ambition !== 'string' || w.ambition.length > 80)) return false;
   if (w.active !== undefined) {
     const lesson = obj(w.active) ? lessonById(w.active.id) : undefined;
     if (!lesson || w.lessons.some(l => l[0] === lesson.id) || !Array.isArray(w.active.marks) || w.active.marks.length >= lesson.need || !w.active.marks.every(name)) return false;

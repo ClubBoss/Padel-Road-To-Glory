@@ -5,12 +5,11 @@ import { useCollectionMastery } from '../collectionMastery/context';
 import {RankedTacticsBrief} from '../longTerm/rankedTactics';
 import type { CupProgress, CupTitles } from '../careerReputation/model';
 import { unifiedPremiumSignature } from '../careerReputation/flag';
-import { withDeeds } from '../careerReputation/ReputationCard';
 import { CareerWorldPanel, MoreFold, RivalMemoryCard } from '../careerWorld/CareerWorld';
+import { careerGoals, chosen } from '../careerWorld/ambition';
 import type { Fix } from '../careerWorld/coach';
 import { unfold } from '../careerWorld/HomeRoom';
 import { cabinetTitleIds } from '../careerWorld/cabinet';
-import { careerHorizon } from './careerHorizonPlan';
 import type { RankedCupTier } from '../longTerm/rankedCup';
 import {RankedHomeEntry} from '../longTerm/RankedHomeEntry';
 import {premiumSport4Enabled} from '../longTerm/flag';
@@ -1565,6 +1564,10 @@ export function WaveX2CareerView({
       chooseMatchday(pick);
       goFromControl('matchday', keyboard);
     },
+    ...(incremental?.inc.world ? { panel: (panel, keyboard) => {
+      goFromControl('home', keyboard);
+      window.setTimeout(() => { const card = document.querySelector<HTMLElement>(`[data-testid="${panel === 'spend' ? 'cw-spend' : 'cw-drills'}"]`); if (card) { unfold(card); card.scrollIntoView({ block: 'center' }); } }, 80);
+    } } : {}),
   };
   const worldBlocked = disabled || pendingPlay || Boolean(onReopen || problemText);
   /** One condition of a lesson or one advice after a defeat. Every branch is an action the career already has; none starts a match. */
@@ -1585,7 +1588,8 @@ export function WaveX2CareerView({
     if (plan?.do === 'plan') { optedInToLocalSetup.current = true; setPlan(plan.plan); }
     if (side?.do === 'side' && courtSideEnabled) setCourtSide(side.side);
   }
-  const worldNext = incremental?.inc.world ? withDeeds(careerHorizon(state, convergence?.rpg, incremental.inc, homeVeteranProgress, Boolean(rankedWorldContext)), state, incremental.inc, reputationCups)[0] : undefined;
+  const worldCareer = incremental?.inc.world ? careerGoals(state, convergence?.rpg, incremental.inc, homeVeteranProgress, Boolean(rankedWorldContext), reputationCups, false) : undefined;
+  const worldNext = worldCareer?.goals[0];
   const academyQuery = new URLSearchParams(location.search);
   const academyPractice = clubhouseV2 && academyQuery.getAll('academy1').length === 1 && academyQuery.get('academy1') === '1';
   const academyOnline = academyPractice && premium2 && courtSideEnabled && Boolean(convergence?.rpg) && !academyQuery.has('offline') && !academyQuery.has('localoffline') && !(completeRpg && convergence?.earth);
@@ -1652,7 +1656,8 @@ export function WaveX2CareerView({
   };
   /** Career World TEST: the existing local build choice, as the attributes it develops. It stays readable during a tour. */
   const worldBuild = incremental?.inc.world ? careerBuildScope ? careerBuild : readCareerBuild(presentationNamespace, state.athlete.createdAtMs) : undefined;
-  const worldDirection = worldBuild ? buildAxes(worldBuild) : [];
+  const ownSkill = AXES.find(axis => chosen(incremental?.inc) === `skill-${axis}`);
+  const worldDirection = ownSkill ? [ownSkill] : worldBuild ? buildAxes(worldBuild) : [];
   const [careerBuildKitAxis, setCareerBuildKitAxis] = useState<PrimaryAxisId>();
   const careerBuildBusy = disabled || pendingPlay || Boolean(modal) || Boolean(problemText) || Boolean(onReopen);
   const careerBuildDrillOpen = !careerBuildBusy && !state.draft && !state.tour?.active && !state.training &&
@@ -3231,7 +3236,7 @@ export function WaveX2CareerView({
                 previous={receiptJourney?.previous} otherRecord={receiptJourney?.otherRecord}
                 ready={Boolean(visibleJourney.followUp)} ru={ru} t={t}
                 prepare={keyboard=>openJourneySetup(true,keyboard)} rematch={keyboard=>openJourneySetup(false,keyboard)} />}
-            worldPanel={incremental?.inc.world ? <CareerWorldPanel state={state} inc={incremental.inc} act={incremental.act} t={t} ru={ru}
+            worldPanel={incremental?.inc.world ? <CareerWorldPanel career={worldCareer} state={state} inc={incremental.inc} act={incremental.act} t={t} ru={ru}
               disabled={disabled || Boolean(onReopen) || pendingPlay || Boolean(problemText)} next={worldNext}
               onNext={worldNext ? keyboard => followGoal(worldNext, homeLifeRoutes, keyboard) : undefined} onCompete={homeLifeRoutes.cup}
               onPrepare={(needs, keyboard) => prepareWorldSet(needs.flatMap(n => n.fix && !n.ok ? [n.fix] : []), keyboard)} /> : undefined}
@@ -3571,7 +3576,7 @@ export function WaveX2CareerView({
       )}
       {living && resultB && !blockedReceipt && showReward && rewardInfo && (
         <Suspense fallback={<div className="x2-sheet-backdrop"><section className="x2-sheet" role="status" aria-live="polite">{t('Opening your result…','Открываем результат…')}</section></div>}>
-        <LivingResult careerInc={incremental?.inc} worldDirection={worldDirection} onWorldFix={incremental?.inc.world && !worldBlocked && !resultBusy ? (fixes, keyboard) => {
+        <LivingResult worldCareer={worldCareer} onWorldGoal={worldBlocked || resultBusy ? undefined : (goal, keyboard) => { onDismissReward(); followGoal(goal, homeLifeRoutes, keyboard); }} careerInc={incremental?.inc} worldDirection={worldDirection} onWorldFix={incremental?.inc.world && !worldBlocked && !resultBusy ? (fixes, keyboard) => {
             onDismissReward();
             const drill = fixes.find(f => f.do === 'drill');
             if (drill) { applyWorldFix(drill, keyboard); goFromControl('home', keyboard); } else prepareWorldSet(fixes, keyboard);

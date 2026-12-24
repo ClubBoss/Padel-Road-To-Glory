@@ -115,7 +115,7 @@ export function ReputationCard({ state, inc, act, disabled, t, ru }: {
 }
 
 /** Result: what this set added to the career, and the one goal it leads to. A ranked cup already names its own next step. */
-export function ResultReputation({ state, inc, ru, addedOnly = false }: { state: DeltaState; inc: IncState | undefined; ru: boolean; addedOnly?: boolean }) {
+export function ResultReputation({ state, inc, ru, addedOnly = false, ownGoal = false }: { /** The player's own goal is already shown. */ ownGoal?: boolean; state: DeltaState; inc: IncState | undefined; ru: boolean; addedOnly?: boolean }) {
   const view = inc && careerView(state, inc);
   if (!view || (addedOnly && !view.fresh.length)) return null;
   const l = (p: Pair) => p[ru ? 1 : 0];
@@ -123,7 +123,7 @@ export function ResultReputation({ state, inc, ru, addedOnly = false }: { state:
   return <div className="rep-result" data-testid="result-reputation">
     {view.fresh.slice(0, 3).map(deed => <p key={deed.id} data-testid="result-deed"><Star size={14} aria-hidden="true" /><strong>{l(deed.title)}</strong><DeedMark deed={deed} /></p>)}
     {inc.world ? view.choice ? <p data-testid="result-reputation-choice"><Star size={20} fill="currentColor" aria-hidden="true" /><strong>{l(view.name)}</strong><span className="cw-pips" role="img" aria-label={ru ? `Новый ранг репутации: ${view.rank}` : `New reputation rank: ${view.rank}`}>{RANKS.map((_, i) => <i key={i} data-on={i < view.rank || undefined} />)}</span></p>
-      : !addedOnly && step && <p data-testid="result-next-deed"><Star size={14} aria-hidden="true" /><span>{l(step.deed.title)}</span><span className="cw-bar" role="img" aria-label={`${step.have}/${step.deed.need}`} style={{ '--part': `${Math.round(step.have / step.deed.need * 100)}%` } as CSSProperties}><i /></span></p>
+      : !addedOnly && !ownGoal && step && <p data-testid="result-next-deed"><Star size={14} aria-hidden="true" /><span>{l(step.deed.title)}</span><span className="cw-bar" role="img" aria-label={`${step.have}/${step.deed.need}`} style={{ '--part': `${Math.round(step.have / step.deed.need * 100)}%` } as CSSProperties}><i /></span></p>
       : view.choice ? <p data-testid="result-reputation-choice"><strong>{ru ? `Репутация: «${view.name[1]}». На Главной ждёт выбор привычки.` : `Reputation: ${view.name[0]}. A career habit is waiting on Home.`}</strong></p>
       : !addedOnly && step && <p data-testid="result-next-deed"><span>{ru ? 'Дальше' : 'Next'} · <strong>{l(step.deed.title)}</strong>{step.deed.need > 1 && ` · ${step.have}/${step.deed.need}`}{view.next && ` · ${ru ? 'известность' : 'renown'} ${view.points}/${view.next.need}`}</span></p>}
   </div>;

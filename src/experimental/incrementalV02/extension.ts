@@ -18,7 +18,7 @@ export function isIncOp(o: unknown): o is IncOp {
   if (x.op === 'buy') return (TRACKS as readonly string[]).includes(x.track) && (x.count === 'max' || (Number.isSafeInteger(x.count) && x.count >= 1));
   if (x.op === 'career-perk') return typeof x.id === 'string';
   if (x.op === 'career-project') return Number.isSafeInteger(x.number);
-  if (x.op === 'world-lesson') return x.id === null || typeof x.id === 'string';
+  if (x.op === 'world-lesson' || x.op === 'world-ambition') return x.id === null || typeof x.id === 'string';
   if (x.op === 'world-drill') return isDrillChoice(x.drill);
   if (x.op === 'world-queue') return isDrillQueue(x.queue);
   return x.op === 'world-stop' || x.op === 'move' || x.op === 'wing' || x.op === 'content' || x.op === 'cancel-content' || x.op === 'collect';

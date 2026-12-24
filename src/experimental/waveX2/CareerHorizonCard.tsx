@@ -6,6 +6,8 @@ export type HorizonRoutes = Partial<Record<HorizonRoute, (keyboard: boolean) => 
   /** Open Matchday with this exact opponent or cup selected. It never starts the match. */
   choose?: (choice: MatchChoice, keyboard: boolean) => void;
   veteran?: (pair: {club:number; rival:string}, keyboard:boolean) => void;
+  /** Home, scrolled to one of its own cards. */
+  panel?: (panel: 'drill' | 'spend', keyboard: boolean) => void;
 };
 const ACTION: Record<HorizonRoute, readonly [string, string]> = {
   match: ['Matchday', 'К матчу'], athlete: ['Athlete', 'Атлет'], home: ['Home gym', 'Домашний зал'],
@@ -34,7 +36,8 @@ export function CareerHorizonCard({ goals, routes, t, ru, disabled = false }: {
       <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 10 }}>
         {list.map(goal => {
           const { choose, veteran } = routes, { choice, veteran: pair } = goal;
-          const run = pair ? veteran && ((keyboard:boolean) => veteran(pair, keyboard))
+          const { panel } = goal, open = routes.panel;
+          const run = panel && open ? (keyboard: boolean) => open(panel, keyboard) : pair ? veteran && ((keyboard:boolean) => veteran(pair, keyboard))
             : choice && choose ? (keyboard: boolean) => choose(choice, keyboard) : routes[goal.route];
           const from = goal.from ?? 0, pct = Math.max(0, Math.min(100, Math.round((goal.have - from) / Math.max(1, goal.need - from) * 100)));
           return <li key={goal.id} data-testid={`career-horizon-${goal.id}`} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: '2px 8px', alignItems: 'center' }}>
@@ -53,7 +56,7 @@ export function CareerHorizonCard({ goals, routes, t, ru, disabled = false }: {
   };
   return <section className="x2-card" data-testid="career-horizon" aria-label={t('Your career horizon', 'Горизонт карьеры')}
     style={{ display: 'grid', gap: 8 }}>
-    {next && group('next', [next], t('Next goal', 'Следующая цель'), Flag)}
+    {next && group('next', [next], next.mine ? t('My goal', 'Моя цель') : t('Next goal', 'Следующая цель'), Flag)}
     {!!later.length && <details className="x2-details" data-testid="career-horizon-more">
       <summary style={{minHeight:44,display:'flex',alignItems:'center',justifyContent:'space-between'}}>
         {t('More career goals','Другие цели карьеры')}<ChevronDown size={14} aria-hidden="true" />

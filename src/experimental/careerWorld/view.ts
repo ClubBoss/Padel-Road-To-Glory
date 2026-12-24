@@ -1,7 +1,8 @@
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { PrimaryAxisId } from '../../core/types';
 import { homeBenefitText, nextProject, rankFor, renown } from '../careerReputation/model';
-import { globalOrdinal, movePrice, price, tierCap, TRACKS, trainingBonus, type Track } from '../incrementalV02/economy';
+import { PEAK_HOME_TIERS, PEAK_ROMAN } from '../peakMastery/peakMastery';
+import { globalOrdinal, LEGACY_WING_CENTS, movePrice, price, tierCap, TRACKS, trainingBonus, type Track } from '../incrementalV02/economy';
 import { configOf, quote, trackYield, type IncState } from '../incrementalV02/state';
 import type { ActualWorldRankView } from '../longTerm/ActualWorldRankCard';
 import { MAJOR_EVERY, MAJORS, PLAYER, POINTS, SEASON_WEEKS, WARMUP_WEEKS } from '../longTerm/worldAscent';
@@ -102,9 +103,9 @@ export function tourPlan(view: ActualWorldRankView | undefined): Tour {
 
 /** What a short home drill credits now. */
 export const drillGain = (state: DeltaState, inc: IncState, axis: PrimaryAxisId) => { const base = homeEffort(state, axis); return base + trainingBonus(base, trackYield(inc, axis)); };
-export type Spend = Readonly<{ id: 'trainer' | 'home' | 'project'; track?: Track; number?: number; cents: number; title: Pair; gives: Pair; after?: Pair; best?: true }>;
+export type Spend = Readonly<{ id: 'trainer' | 'home' | 'project' | 'wing'; track?: Track; number?: number; cents: number; title: Pair; gives: Pair; after?: Pair; best?: true }>;
 /** The three honest uses of Cash, each with its price, what it gives and what it does to the way to the next home. */
-export function spendPlan(state: DeltaState, inc: IncState, direction: readonly PrimaryAxisId[] = []): readonly Spend[] {
+export function spendPlan(state: DeltaState, inc: IncState, direction: readonly PrimaryAxisId[] = [], focus?: string): readonly Spend[] {
   const c = configOf(inc), cash = state.athlete.economy.cashCents, perSet = inc.world && cashPerSet(inc.world), out: Spend[] = [];
   const cap = tierCap(c, inc.tier), move = movePrice(c, inc.tier);
   let levels = 0;
@@ -133,6 +134,11 @@ export function spendPlan(state: DeltaState, inc: IncState, direction: readonly 
     const after = sets(total);
     out.push({ id: 'home', cents: total, title: ['Next home, with every trainer level left', 'Следующий дом вместе с оставшимися тренажёрами'], gives, ...(after ? { after } : {}) });
   }
+  const wing = LEGACY_WING_CENTS[inc.legacyWings ?? 0];
+  if (move === null && c.peakMasteryV1 && wing !== undefined) {
+    const total = levels + wing, tier = PEAK_ROMAN[PEAK_HOME_TIERS + (inc.legacyWings ?? 0)]!, after = sets(total), n = (inc.legacyWings ?? 0) + 1;
+    out.push({ id: 'wing', cents: total, title: [`Legacy Wing ${n}${levels ? ', with every trainer level left' : ''}`, `Крыло наследия ${n}${levels ? ' вместе с тренажёрами' : ''}`], gives: [`Opens Peak ${tier}`, `Открывает пик ${tier}`], ...(after ? { after } : {}) });
+  }
   const project = nextProject(state, inc.career);
   if (project?.open) {
     const delay = perSet && perSet > 0 ? Math.ceil(project.cents / perSet) : 0;
@@ -140,7 +146,9 @@ export function spendPlan(state: DeltaState, inc: IncState, direction: readonly 
       ...(move !== null && project.cents > levels + move ? { after: ['Costs more than the next home: better after the move.', 'Дороже следующего дома: лучше после переезда.'] as Pair }
         : move !== null && delay && delay <= 200 ? { after: [`Puts the next home off by about ${enCount(delay, 'set')}.`, `Отложит переезд примерно на ${ruCount(delay, 'сет', 'сета', 'сетов')}.`] as Pair } : {}) });
   }
-  const best = out.find(s => s.id === 'home' && s.cents <= cash) ?? out.find(s => s.id === 'trainer' && s.cents <= cash) ?? (move === null ? out.find(s => s.id === 'project' && s.cents <= cash) : undefined);
+  const mine = out.find(s => s.id === focus || (focus === 'home' && s.id === 'wing') || (focus?.startsWith('skill-') && s.id === 'trainer' && focus === `skill-${s.track}`));
+  if (mine) out.sort((a, b) => Number(b === mine) - Number(a === mine));
+  const best = (mine && mine.cents <= cash ? mine : undefined) ?? out.find(s => s.id === 'home' && s.cents <= cash) ?? out.find(s => s.id === 'trainer' && s.cents <= cash) ?? (move === null ? out.find(s => s.id === 'project' && s.cents <= cash) : undefined);
   return out.map(s => s === best ? { ...s, best: true } : s);
 }
 
