@@ -110,6 +110,7 @@ export interface CandidateSave {
   premiumJourneyV1?:1|2|3;
   regionalRotationV1?:1;
   racketRolesV1?:1;
+  worldDrawV1?:1;
   rarityOverlapV1?:1;
   manualServiceCareerV1?:1|2|3|4|5|6;
   specializationRebuildV1?:1;
@@ -540,7 +541,7 @@ export async function decodeClockCandidate(raw:string,...profile:DecodeProfile):
   } catch { return null; }
 }
 function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>, replayHistory:typeof settledHistory, allowStaminaCareer = false, allowCrownMastery = false, allowA633Career: boolean|2 = false,
-  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2|3=false, allowEconomyPilot:EconomyProfile=false,duplicateFocus=false,cashCommission=false,allowClubRevisit=false,allowPremiumJourney:boolean|2|3=false,allowRebuild=false,allowMastery=false,allowEquipmentJourney=false,allowControl=false,allowVisionLongTerm:boolean|2|3|4|5|6|7=false,allowPartnerGrowth=false,allowManualService:boolean|2|3|4|5|6=false, allowRegionalRotation?:1, allowRacketRoles?:1, allowRarityOverlap?:1): CandidateSave | null {
+  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2|3=false, allowEconomyPilot:EconomyProfile=false,duplicateFocus=false,cashCommission=false,allowClubRevisit=false,allowPremiumJourney:boolean|2|3=false,allowRebuild=false,allowMastery=false,allowEquipmentJourney=false,allowControl=false,allowVisionLongTerm:boolean|2|3|4|5|6|7=false,allowPartnerGrowth=false,allowManualService:boolean|2|3|4|5|6=false, allowRegionalRotation?:1, allowRacketRoles?:1, allowRarityOverlap?:1, allowWorldDraw?:1): CandidateSave | null {
   try {
     if (!parsed) return null;
     if(allowRegionalRotation!==undefined
@@ -548,7 +549,15 @@ function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>,
       : Object.hasOwn(parsed,'regionalRotationV1'))return null;
     if(allowManualService===6&&(allowRacketRoles!==1||allowRegionalRotation!==1))return null;
     if(allowManualService?parsed.manualServiceCareerV1!==(allowManualService===true?1:allowManualService)||allowVisionLongTerm!==7||!allowPartnerGrowth: Object.hasOwn(parsed,'manualServiceCareerV1'))return null;
+    if(allowWorldDraw!==undefined
+      ? allowWorldDraw!==1||parsed.worldDrawV1!==1||allowVisionLongTerm!==7||!allowPartnerGrowth||
+        allowRacketRoles!==1||allowRegionalRotation!==1||allowManualService!==5
+      : Object.hasOwn(parsed,'worldDrawV1'))return null;
     const markers = markerSources(parsed);
+    if([parsed.rpg,parsed.result,parsed.result?.record,parsed.result?.record?.setup,parsed.result?.preparationRpg,
+      parsed.interrupted,parsed.interrupted?.checkpoint,parsed.interrupted?.finished,parsed.interrupted?.finished?.setup,
+      markers.delta,markers.delta?.archive,markers.delta?.draft,markers.preparation,markers.preparation?.archive,markers.preparation?.draft]
+      .some(v=>v&&Object.hasOwn(v,'worldDrawV1')))return null;
     const roles=allowRacketRoles===1;
     // The separate National/World Draw control has different world authority; never open or migrate it here.
     if([parsed,parsed.rpg,parsed.result,parsed.result?.record,parsed.result?.record?.setup,parsed.result?.preparationRpg,
@@ -681,7 +690,7 @@ function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>,
     if(cupMarked){
       const evidence=worldEvidence(save);
       if(allowVisionLongTerm!==6&&allowVisionLongTerm!==7||!cup||!ranked||!evidence||!save.rpg||!validRankedCup(cup,{
-        identity:save.identity,matchSeq:delta.matchSeq,wins:evidence.wins,earnedSets:save.rpg.earnedSets},ranked,allowRegionalRotation===1?previouslyMetVeterans(delta):undefined))return null;
+        identity:save.identity,matchSeq:delta.matchSeq,wins:evidence.wins,earnedSets:save.rpg.earnedSets},ranked,allowRegionalRotation===1?previouslyMetVeterans(delta):undefined,allowWorldDraw))return null;
     }
     const cupBinding=rankedCupBinding(cup),cupDraft=hasRankedCupMark(delta.draft);
     if(cupDraft&&(!cupBinding||allowVisionLongTerm!==6&&allowVisionLongTerm!==7||!delta.draft||!rankedCupMatchesBinding(delta.draft.rankedCupEventV1,cupBinding,delta.draft,cup?.active?.tier??'open')))return null;

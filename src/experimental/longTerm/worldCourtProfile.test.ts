@@ -52,3 +52,22 @@ describe('optional style-diverse generated roster policy 2',()=>{
    }
  });
 });
+
+describe('fixed seeded bracket TEST policy 3',()=>{
+ it('reorders exactly the admitted profiles, represents each seat, and never changes an older draw',()=>{
+   const firstSeats=new Set<string>();
+   for(const tier of ['national','world'] as const){
+     for(const week of [23,24,25,26,30,40,60,100,160]){
+       const control=generatedWorldRoster(identity,week,tier,2)!;
+       const drawn=generatedWorldRoster(identity,week,tier,3)!;
+       expect(drawn).toHaveLength(3);
+       expect([...drawn].sort((a,b)=>a.pairId.localeCompare(b.pairId))).toEqual([...control].sort((a,b)=>a.pairId.localeCompare(b.pairId)));
+       expect(generatedWorldRoster(identity,week,tier,3)).toEqual(drawn);
+       expect(generatedWorldRoster(identity,week,tier,2)).toEqual(control);
+       firstSeats.add(String(control.findIndex(p=>p.pairId===drawn[0].pairId)));
+     }
+   }
+   expect(firstSeats).toEqual(new Set(['0','1','2']));
+   expect(generatedWorldRoster(identity,800,'world',3)).toBeUndefined();
+ });
+});

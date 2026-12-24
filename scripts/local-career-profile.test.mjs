@@ -655,3 +655,14 @@ describe('Sporting Choice isolated local profile',()=>{
     for(const key of ['racketRoles','regionalRotation'])expect(()=>localCareerUrl({...exact,[key]:0})).toThrow(/Sporting Choice/);
   });
 });
+it('National/World draw has its own marker only on the exact Racket Roles career',()=>{
+ const opts={profile:'full',unifiedAlpha:true,premiumJourney:3,clubRevisit:true,economyPilot:true,incremental3:true,unifiedA633:true,unifiedA633V2:true,assistedManual:true,visionControlJourney:true,visionLongTerm:7,premiumSport4:true,collectionMastery:2,racketRoles:1,regionalRotation:1,manualServiceCareer:5};
+ const old=localCareerUrl(opts),draw=localCareerUrl({...opts,worldDraw:1});
+ expect(old.searchParams.has('worldDraw1')).toBe(false);
+ expect(draw.searchParams.getAll('worldDraw1')).toEqual(['1']);
+ expect(unifiedAlphaEnabled(draw.pathname,draw.hostname,draw.searchParams)).toBe(true);
+ draw.searchParams.delete('worldDraw1');expect(draw.href).toBe(old.href);
+ for(const bad of [{racketRoles:0},{regionalRotation:0},{manualServiceCareer:4},{worldDraw:2}]){
+   expect(()=>localCareerUrl({...opts,worldDraw:1,...bad})).toThrow(/World draw requires/);
+ }
+});

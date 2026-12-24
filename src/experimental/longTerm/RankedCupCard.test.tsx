@@ -1,3 +1,4 @@
+import {generatedWorldRoster} from './worldCourtProfile';
 import {expect,it,vi} from 'vitest';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {RankedCupCard,type RankedCupView,type RankedCupAccess} from './RankedCupCard';
@@ -222,4 +223,19 @@ it('names the actual Regional first pair even when a higher cup is the primary a
   const html=renderToStaticMarkup(<RankedCupCard {...props} view={base} regionalAccess={secondary} canStartRegional onStartRegional={noop} nationalAccess={access} canStartNational onStartNational={noop}/>);
   expect(html).toContain('Your semifinal: Mia &amp; Leo');expect(html).toContain('Santi &amp; Clara · Bruno &amp; Alba');
  }finally{visualPilot.on=false;}
+});
+
+it('World draw bracket uses the actual first drawn profile without representing a projected title',()=>{
+ const tier='national',identity='1796800400000',week=23,roster=generatedWorldRoster(identity,week,tier,3)!.map(worldProfile=>({
+   id:worldProfile.pairId,name:worldProfile.name,club:3,role:'world' as const,worldProfile
+ }));
+ const next=roster[0]!;
+ const view:RankedCupView={...base,active:{ordinal:4,tier,roster,playerLegs:[],next:{rivalId:next.id,rivalName:next.name,worldProfile:next.worldProfile}}};
+ const html=renderToStaticMarkup(<RankedCupCard {...props} view={view}/>);
+ expect(html).toContain(next.name.replace('&','&amp;'));
+ expect(html).toContain(roster[1]!.name.replace('&','&amp;'));
+ expect(html).toContain(roster[2]!.name.replace('&','&amp;'));
+ expect(html).toContain('Result not yet available');
+ expect(html).not.toContain('National Cup champion');
+ expect(html).not.toContain('Final · Played Live');
 });

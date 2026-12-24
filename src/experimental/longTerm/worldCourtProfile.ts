@@ -1,4 +1,4 @@
-import { npcPopulation, npcRating, type NpcPair, type NpcStyle } from './npcWorld';
+import { npcPopulation, npcRating, hash, mulberry, type NpcPair, type NpcStyle } from './npcWorld';
 import { canonicalJson } from '../liveSettlement/digest';
 import type { OpponentPolicyV1, OpponentProfileId } from '../livePractice/opponentPolicyV1';
 
@@ -9,7 +9,7 @@ export const COURT_PROFILE_VERSION=1 as const;
 export type WorldCompetitionLevel='amateur'|'professional'|'national'|'international'|'elite';
 export type WorldCourtPhase='rising'|'peak'|'fading';
 export type GeneratedWorldTier='national'|'world';
-export type GeneratedWorldRosterPolicy=1|2;
+export type GeneratedWorldRosterPolicy=1|2|3;
 export type WorldCourtProfileV1=Readonly<{
   v:typeof COURT_PROFILE_VERSION;identity:string;pairId:string;name:string;style:NpcStyle;home:string;authored:false;
   week:number;rating:number;level:WorldCompetitionLevel;phase:WorldCourtPhase;potential:number;developmentRate:number;
@@ -55,7 +55,7 @@ export function worldCourtPolicy(profile:Pick<WorldCourtProfileV1,'style'>):Oppo
 /** Fixed independent strength bands. Selection is not rerolled after withdrawal because world week only advances
  * when an actual ranked competition completes. No weaker fallback if a band lacks three eligible pairs. */
 export function generatedWorldRoster(identity:string,week:number,tier:GeneratedWorldTier,policy:GeneratedWorldRosterPolicy=1):readonly [WorldCourtProfileV1,WorldCourtProfileV1,WorldCourtProfileV1]|undefined {
-  if(!identity||!validWeek(week)||(tier!=='national'&&tier!=='world')||(policy!==1&&policy!==2))return;
+  if(!identity||!validWeek(week)||(tier!=='national'&&tier!=='world')||(policy!==1&&policy!==2&&policy!==3))return;
   const profiles=npcPopulation(identity).filter(p=>!p.authored).map(p=>project(identity,p,week))
     .filter(p=>tier==='national'?p.rating>=96&&p.rating<108:p.rating>=108)
     .sort((a,b)=>b.rating-a.rating||(a.pairId<b.pairId?-1:a.pairId>b.pairId?1:0));
@@ -73,5 +73,18 @@ export function generatedWorldRoster(identity:string,week:number,tier:GeneratedW
     if(!selected.some(p=>p.pairId===profile.pairId))selected.push(profile);
   }
   selected.sort((a,b)=>b.rating-a.rating||(a.pairId<b.pairId?-1:a.pairId>b.pairId?1:0));
+  if(policy===3){
+    // Deterministic unbiased Fisher–Yates draw of the same admitted roster.
+    // Include the tier and edition week, not ordinal, matchSeq or player stats:
+    // cancelling the edition or reloading cannot draw a new opponent.
+    const random=mulberry(hash('ranked-world-bracket-v1',identity,week,tier));
+    for(let i=selected.length-1;i>0;i--){
+      const range=i+1,limit=2**32-(2**32%range);
+      let word:number;
+      do { word=Math.floor(random()*2**32); } while(word>=limit);
+      const j=word%range;
+      [selected[i],selected[j]]=[selected[j]!,selected[i]!];
+    }
+  }
   return [selected[0]!,selected[1]!,selected[2]!];
 }

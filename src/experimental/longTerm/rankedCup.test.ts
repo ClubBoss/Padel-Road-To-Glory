@@ -241,4 +241,44 @@ describe('generated-world National and World tiers on the same knockout authorit
    const wrongQualification={...worldStart,active:{...active,qualifiedTierBy:2}};
    expect(validRankedCup(wrongQualification,evidence(worldStart,league,96),league)).toBe(false);
  });
+ it('only admits generated draw policy 3 in the isolated test, binds both legs and cannot redraw by withdrawal',()=>{
+   // Existing unit admission fixture, not an actual National or World career.
+   const openWon=complete(open(league)),regionalStart=startRankedCup(openWon,identity,mature(92),league,'regional')!;
+   const regionalWon=complete(regionalStart),regionalRunnerUp=complete(regionalStart,false);
+   expect(rankedNationalCupAccess(mature(94),league,regionalRunnerUp,3)).toEqual({ready:false,reason:'regional-champion-required'});
+   expect(rankedWorldCupAccess(mature(94),league,regionalWon,3)).toEqual({ready:false,reason:'national-champion-required'});
+   expect(startRankedCup(regionalRunnerUp,identity,mature(94),league,'national',3)).toBeUndefined();
+   expect(startRankedCup(regionalWon,identity,mature(94),league,'regional',3)).toBeUndefined();
+   const national=startRankedCup(regionalWon,identity,mature(94),league,'national',3)!;
+   expect(national.active).toMatchObject({rosterPolicy:3,worldWeek:23});
+   const oldNational=startRankedCup(regionalWon,identity,mature(94),league,'national',2)!;
+   expect(national.completed).toEqual(oldNational.completed);
+   expect(national.active!.roster.map(p=>p.id).sort()).toEqual(oldNational.active!.roster.map(p=>p.id).sort());
+   const ev=evidence(national,league,94),pool=eligibleClubRevisitPairs(mature(94));
+   expect(validRankedCup(national,ev,league,pool,1)).toBe(true);
+   expect(validRankedCup(national,ev,league,pool)).toBe(false);
+   expect(validRankedCup(oldNational,ev,league,pool,1)).toBe(false);
+   expect(validRankedCup(oldNational,ev,league,pool)).toBe(true);
+   const roundtrip=JSON.parse(JSON.stringify(national)) as RankedCupV1;
+   expect(validRankedCup(roundtrip,ev,league,pool,1)).toBe(true);
+   expect(rankedCupBinding(roundtrip)).toEqual(rankedCupBinding(national));
+   const wrong={...national,active:{...national.active!,roster:[national.active!.roster[1],national.active!.roster[0],national.active!.roster[2]]}};
+   expect(validRankedCup(wrong,ev,league,pool,1)).toBe(false);
+   const binding=rankedCupBinding(national)!;
+   const semi=recordRankedCupLeg(national,leg(binding,true))!,finalist=rankedCupBinding(semi)!;
+   expect(finalist.rivalId).toBe(rankedCupView(semi,identity).active!.npcSemi!.winnerId);
+   expect(recordRankedCupLeg(semi,{...leg(finalist,true),rivalId:binding.rivalId})).toBeUndefined();
+   const retry=startRankedCup(cancelRankedCup(semi)!,identity,mature(95),league,'national',3)!;
+   expect(retry.active!.roster).toEqual(national.active!.roster);
+   const retrySemi=recordRankedCupLeg(retry,leg(rankedCupBinding(retry)!,true))!;
+   expect(rankedCupBinding(retrySemi)!.rivalId).toBe(finalist.rivalId);
+   expect(rankedCupView(retrySemi,identity).active!.npcSemi).toEqual(rankedCupView(semi,identity).active!.npcSemi);
+   expect(validRankedCup(retrySemi,evidence(retrySemi,league,96),league,pool,1)).toBe(true);
+   const nationalWon=recordRankedCupLeg(semi,leg(finalist,true))!;
+   const world=startRankedCup(nationalWon,identity,mature(96),league,'world',3)!;
+   expect(world.active).toMatchObject({tier:'world',rosterPolicy:3,worldWeek:24});
+   expect(validRankedCup(world,evidence(world,league,96),league,pool,1)).toBe(true);
+   expect(validRankedCup(world,evidence(world,league,96),league,pool)).toBe(false);
+ });
+
 });

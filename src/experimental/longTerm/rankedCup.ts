@@ -18,7 +18,7 @@ export type RankedCupEvent=Readonly<{
 }> & (
   Readonly<{tier?:never;qualifiedOpenBy?:never;qualifiedTierBy?:never;worldWeek?:never;rosterPolicy?:never}> |
   Readonly<{tier:'regional';qualifiedOpenBy:number;regionalDrawV1?:1;qualifiedTierBy?:never;worldWeek?:never;rosterPolicy?:never}> |
-  Readonly<{tier:GeneratedWorldTier;qualifiedTierBy:number;worldWeek:number;qualifiedOpenBy?:never;rosterPolicy?:2}>);
+  Readonly<{tier:GeneratedWorldTier;qualifiedTierBy:number;worldWeek:number;qualifiedOpenBy?:never;rosterPolicy?:2|3}>);
 export type RankedCupV1=Readonly<{
   v:1;identity:string;nextOrdinal:number;completed:readonly RankedCupEvent[];cancelled:readonly RankedCupEvent[];active?:RankedCupEvent;
 }>;
@@ -27,7 +27,7 @@ export type RankedCupAccess=Readonly<{ready:true;roster:RankedCupRoster;qualifie
   Readonly<{ready:false;reason:'mini-win-required'|'ordinary-unavailable'|'veteran-unavailable'}>;
 export type RankedRegionalCupAccess=Readonly<{ready:true;roster:RankedCupRoster;qualifiedBy:number;qualifiedOpenBy:number;rotatingDraw?:1}>|
   Readonly<{ready:false;reason:'mini-win-required'|'ordinary-unavailable'|'open-champion-required'|'veteran-roster-required'}>;
-export type RankedGeneratedCupAccess=Readonly<{ready:true;roster:RankedCupRoster;qualifiedBy:number;qualifiedTierBy:number;worldWeek:number;rosterPolicy?:2}>|
+export type RankedGeneratedCupAccess=Readonly<{ready:true;roster:RankedCupRoster;qualifiedBy:number;qualifiedTierBy:number;worldWeek:number;rosterPolicy?:2|3}>|
   Readonly<{ready:false;reason:'mini-win-required'|'ordinary-unavailable'|'regional-champion-required'|'national-champion-required'|'world-roster-required'}>;
 const final=FRONTIERS.length-1;
 const int=(x:unknown,min=0):x is number=>typeof x==='number'&&Number.isSafeInteger(x)&&x>=min;
@@ -81,12 +81,12 @@ export function rankedRegionalCupAccess(s:DeltaState,mini:RankedWorldV1|undefine
   return roster?{ready:true,roster,qualifiedBy:qualification.ordinal,qualifiedOpenBy:open.ordinal,...(rotation===1?{rotatingDraw:1 as const}:{})}:{ready:false,reason:'veteran-roster-required'};
 }
 const championOfTier=(event:RankedCupEvent,tier:RankedCupTier)=>(event.tier??'open')===tier&&event.legs.length===2&&event.legs.every(l=>l.won);
-function worldRoster(identity:string,week:number,tier:GeneratedWorldTier,rosterPolicy?:2):RankedCupRoster|undefined{
+function worldRoster(identity:string,week:number,tier:GeneratedWorldTier,rosterPolicy?:2|3):RankedCupRoster|undefined{
   const profiles=generatedWorldRoster(identity,week,tier,rosterPolicy??1);
   const pair=(p:WorldCourtProfileV1):RankedCupPair=>({id:p.pairId,name:p.name,club:final,role:'world',worldProfile:p});
   return profiles?[pair(profiles[0]),pair(profiles[1]),pair(profiles[2])]:undefined;
 }
-function rankedGeneratedAccess(s:DeltaState,mini:RankedWorldV1|undefined,cup:RankedCupV1|undefined,tier:GeneratedWorldTier,rosterPolicy?:2):RankedGeneratedCupAccess{
+function rankedGeneratedAccess(s:DeltaState,mini:RankedWorldV1|undefined,cup:RankedCupV1|undefined,tier:GeneratedWorldTier,rosterPolicy?:2|3):RankedGeneratedCupAccess{
   const identity=String(s.athlete.createdAtMs),qualification=qualifyingMini(mini,identity,s.matchSeq);
   if(!qualification)return {ready:false,reason:'mini-win-required'};
   const prior=tier==='national'?'regional':'national';
@@ -95,12 +95,12 @@ function rankedGeneratedAccess(s:DeltaState,mini:RankedWorldV1|undefined,cup:Ran
   if(mini?.active||cup?.active||!rankedRoster().every(pair=>postCrownOrdinaryLivePair(s,pair.name))||s.draft)return {ready:false,reason:'ordinary-unavailable'};
   const worldWeek=WARMUP_WEEKS+mini!.completed.length+cup!.completed.length;
   const roster=worldRoster(identity,worldWeek,tier,rosterPolicy);
-  return roster?{ready:true,roster,qualifiedBy:qualification.ordinal,qualifiedTierBy:champion.ordinal,worldWeek,...(rosterPolicy===2?{rosterPolicy}:{})}:{ready:false,reason:'world-roster-required'};
+  return roster?{ready:true,roster,qualifiedBy:qualification.ordinal,qualifiedTierBy:champion.ordinal,worldWeek,...(rosterPolicy!==undefined?{rosterPolicy}:{})}:{ready:false,reason:'world-roster-required'};
 }
-export const rankedNationalCupAccess=(s:DeltaState,mini:RankedWorldV1|undefined,cup:RankedCupV1|undefined,rosterPolicy?:2)=>rankedGeneratedAccess(s,mini,cup,'national',rosterPolicy);
-export const rankedWorldCupAccess=(s:DeltaState,mini:RankedWorldV1|undefined,cup:RankedCupV1|undefined,rosterPolicy?:2)=>rankedGeneratedAccess(s,mini,cup,'world',rosterPolicy);
+export const rankedNationalCupAccess=(s:DeltaState,mini:RankedWorldV1|undefined,cup:RankedCupV1|undefined,rosterPolicy?:2|3)=>rankedGeneratedAccess(s,mini,cup,'national',rosterPolicy);
+export const rankedWorldCupAccess=(s:DeltaState,mini:RankedWorldV1|undefined,cup:RankedCupV1|undefined,rosterPolicy?:2|3)=>rankedGeneratedAccess(s,mini,cup,'world',rosterPolicy);
 
-function validRoster(raw:unknown,tier:RankedCupTier,identity:string,week?:number,rosterPolicy?:2,rotated?:RankedCupRoster):raw is RankedCupRoster{
+function validRoster(raw:unknown,tier:RankedCupTier,identity:string,week?:number,rosterPolicy?:2|3,rotated?:RankedCupRoster):raw is RankedCupRoster{
   if(!Array.isArray(raw)||raw.length!==3)return false;
   if(tier==='national'||tier==='world'){
     if(!int(week))return false;
@@ -124,11 +124,11 @@ const events=(state:RankedCupV1)=>[...state.completed,...state.cancelled,...(sta
 const end=(event:RankedCupEvent)=>event.startedSeq+event.legs.length;
 const previousSeq=(state:RankedCupV1)=>events(state).reduce((seq,e)=>Math.max(seq,end(e)),0);
 
-export function startRankedCup(state:RankedCupV1|undefined,identity:string,s:DeltaState,mini:RankedWorldV1|undefined,tier:RankedCupTier='open',rosterPolicy?:2,rotation?:1):RankedCupV1|undefined{
+export function startRankedCup(state:RankedCupV1|undefined,identity:string,s:DeltaState,mini:RankedWorldV1|undefined,tier:RankedCupTier='open',rosterPolicy?:2|3,rotation?:1):RankedCupV1|undefined{
   if(identity!==String(s.athlete.createdAtMs)||!int(s.matchSeq,1)||state&&(state.identity!==identity||state.active||s.matchSeq<previousSeq(state)))return;
   if(tier!=='open'&&tier!=='regional'&&tier!=='national'&&tier!=='world')return;
   if(rotation!==undefined&&(rotation!==1||tier!=='regional'))return;
-  if(rosterPolicy!==undefined&&(rosterPolicy!==2||tier!=='national'&&tier!=='world'))return;
+  if(rosterPolicy!==undefined&&(rosterPolicy!==2&&rosterPolicy!==3||tier!=='national'&&tier!=='world'))return;
   const admission=tier==='national'||tier==='world'?rankedGeneratedAccess(s,mini,state,tier,rosterPolicy):
     tier==='regional'?rankedRegionalCupAccess(s,mini,state,rotation):rankedCupAccess(s,mini);
   if(!admission.ready)return;
@@ -138,7 +138,7 @@ export function startRankedCup(state:RankedCupV1|undefined,identity:string,s:Del
   if(tier==='regional'&&(!('qualifiedOpenBy' in admission)||!int(admission.qualifiedOpenBy,1)))return;
   if((tier==='national'||tier==='world')&&(!('qualifiedTierBy' in admission)||!int(admission.qualifiedTierBy,1)||!('worldWeek' in admission)||!int(admission.worldWeek)))return;
   const active:RankedCupEvent=(tier==='national'||tier==='world')&&'qualifiedTierBy' in admission&&int(admission.qualifiedTierBy,1)&&'worldWeek' in admission&&int(admission.worldWeek)?
-    {...base,tier,qualifiedTierBy:admission.qualifiedTierBy,worldWeek:admission.worldWeek,...(rosterPolicy===2?{rosterPolicy}:{})}:
+    {...base,tier,qualifiedTierBy:admission.qualifiedTierBy,worldWeek:admission.worldWeek,...(rosterPolicy!==undefined?{rosterPolicy}:{})}:
     'qualifiedOpenBy' in admission&&int(admission.qualifiedOpenBy,1)?{...base,tier:'regional',qualifiedOpenBy:admission.qualifiedOpenBy,...(rotation===1&&cup.completed.some(e=>e.tier==='regional')?{regionalDrawV1:1 as const}:{})}:base;
   return {...cup,nextOrdinal:cup.nextOrdinal+1,active};
 }
@@ -172,7 +172,7 @@ export function recordRankedCupLeg(state:RankedCupV1|undefined,leg:RankedPlayerL
 
 /** Existing archive/earned set history is the integrity witness. Exact older signed scores and eligibility are
  * atomically captured by the admitting authority, not reconstructed from a cumulative win total. */
-export function validRankedCup(raw:unknown,evidence:RankedWorldEvidence,mini:RankedWorldV1|undefined,rotationPool?:VeteranPool):raw is RankedCupV1{
+export function validRankedCup(raw:unknown,evidence:RankedWorldEvidence,mini:RankedWorldV1|undefined,rotationPool?:VeteranPool,worldDraw?:1):raw is RankedCupV1{
   const keys=['v','identity','nextOrdinal','completed','cancelled',...(raw&&typeof raw==='object'&&Object.hasOwn(raw,'active')?['active']:[])];
   if(!shape(raw,keys)||raw.v!==1||raw.identity!==evidence.identity||!mini||mini.identity!==evidence.identity||
     !int(raw.nextOrdinal,2)||!Array.isArray(raw.completed)||!Array.isArray(raw.cancelled)||!int(evidence.matchSeq)||
@@ -211,8 +211,11 @@ export function validRankedCup(raw:unknown,evidence:RankedWorldEvidence,mini:Ran
       if(!qualified||!championOfTier(qualified,prior)||end(qualified)>e.startedSeq)return false;
     }
     if(generated&&(!int(e.worldWeek)||e.worldWeek!==WARMUP_WEEKS+mini.completed.filter(m=>m.legs[1].seq<=Number(e.startedSeq)).length+cycle))return false;
-    if(markedRoster&&e.rosterPolicy!==2)return false;
-    const rosterPolicy=markedRoster?2 as const:undefined;
+    if(markedRoster&&(e.rosterPolicy!==2&&e.rosterPolicy!==3))return false;
+    // Historical profiles never admit shuffled events. The separate TEST
+    // always uses draw policy 3 for generated National and World cups.
+    if(generated&&(worldDraw===1?e.rosterPolicy!==3:e.rosterPolicy===3))return false;
+    const rosterPolicy=e.rosterPolicy===3?3 as const:markedRoster?2 as const:undefined;
     // Recompute the captured roster only for this opt-in save. Count a draw
     // only after all of its actual legs below have passed the earned-set witness.
     const rotated=regional&&rotationPool?selectRankedRegionalRoster(rotationPool,regionalCompletions):undefined;
