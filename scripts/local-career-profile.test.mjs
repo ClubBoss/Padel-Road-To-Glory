@@ -666,3 +666,24 @@ it('National/World draw has its own marker only on the exact Racket Roles career
    expect(()=>localCareerUrl({...opts,worldDraw:1,...bad})).toThrow(/World draw requires/);
  }
 });
+
+it('launches the complete fresh Premium option and refuses unmarked hybrid donors',()=>{
+ const base={profile:'full',unifiedAlpha:true,premiumJourney:3,clubRevisit:true,economyPilot:true,incremental3:true,
+   unifiedA633:true,unifiedA633V2:true,assistedManual:true,visionControlJourney:true,visionLongTerm:7,premiumSport4:true,
+   regionalRotation:1,collectionMastery:2,racketRoles:1,manualServiceCareer:6,visualPilot:true,authoredKitMotion:true};
+ const complete={...base,unifiedPremiumTestV1:1,careerReputation:true,rarityOverlap:1,worldDraw:1};
+ const url=localCareerUrl(complete);
+ expect(unifiedAlphaEnabled(url.pathname,url.hostname,url.searchParams)).toBe(true);
+ for(const [k,v] of Object.entries({unifiedPremiumTestV1:1,careerReputation1:1,racketRolesV1:1,rarityOverlapV1:1,
+   worldDraw1:1,manualServiceCareer1:6,collectionMastery1:2,regionalRotation1:1,visualPilot1:1,authoredKitMotion1:1})){
+   expect(url.searchParams.getAll(k)).toEqual([String(v)]);
+ }
+ for(const k of ['cashCommission1','duplicateFocus1','dualStamina1'])expect(url.searchParams.has(k)).toBe(false);
+ expect(()=>localCareerUrl({...complete,unifiedPremiumTestV1:0})).toThrow(/composition requires/);
+ for(const key of ['worldDraw','rarityOverlap','careerReputation','authoredKitMotion','visualPilot','racketRoles','regionalRotation']){
+   expect(()=>localCareerUrl({...complete,[key]:0})).toThrow();
+ }
+ for(const opts of [{...base,worldDraw:1},{...base,rarityOverlap:1},{...base,careerReputation:true}])
+   expect(()=>localCareerUrl(opts)).toThrow();
+ expect(localCareerUrl(base).searchParams.has('unifiedPremiumTestV1')).toBe(false);
+});
