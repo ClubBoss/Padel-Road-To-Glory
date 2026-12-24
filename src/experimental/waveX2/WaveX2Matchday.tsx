@@ -13,7 +13,7 @@ import { ordinaryNetRushWarmup } from '../livePractice/netRushWarmup';
 import { AthleteKitAccent } from './AthleteKitAccent';
 import type { AthleteKitColor } from './athleteDisplayName';
 import { partnerWarmup, partnerWarmupEnabled, partnerWarmupName, type PartnerWarmupRole } from '../livePractice/partnerWarmup';
-import { sportingWarmup, sportingTechniqueDrills, ordinaryTechniqueContext } from '../livePractice/sportingWarmup';
+import { sportingWarmup, sportingTechniqueDrills, ordinaryTechniqueContext, servedSportingWarmup } from '../livePractice/sportingWarmup';
 import { unifiedAlphaEnabled, UNIFIED_A633_FLAG } from '../athleteMastery9/techniqueMasteryFlag';
 import { ordinaryTechniqueName, ordinaryTechniqueDescription } from '../talentV03/ordinaryTechniqueCopy';
 import { OwnWarmupDialog } from './OwnWarmupDialog';
@@ -101,6 +101,7 @@ export function WaveX2Matchday({
   clubRevisitPicker,
   clubRevisitSelection,
   combinedSportingWarmup = false,
+  manualServiceCareerV1,
   mirroredServiceCareer = false,
   integratedSporting = false,
   ordinaryRacketTuning,
@@ -162,6 +163,7 @@ export function WaveX2Matchday({
     onPlan:(plan:MatchPlan)=>void;onSide:(side:'left'|'right'|undefined)=>void;onBack:()=>void;onPlay:()=>void;
     onReviewGear?:(keyboard:boolean)=>void;onReviewTechniques?:(keyboard:boolean)=>void};
   combinedSportingWarmup?:boolean|3;
+  manualServiceCareerV1?:5;
   mirroredServiceCareer?:boolean;
   integratedSporting?: boolean;
   ordinaryRacketTuning?: LiveRacketVariantV1;
@@ -527,7 +529,7 @@ export function WaveX2Matchday({
   const sporting = localSportingPractice && releaseQuery && livePairRpg && intent &&
     unifiedAlphaEnabled(location.pathname,location.hostname,releaseQuery) &&
     (showShotRehearsal || crownLiveChoice)
-    ? sportingWarmup(state,livePairRpg,intent,displayPlan,receivingSide,releaseQuery.get('unifiedA6332')==='1'?'a633-v2':releaseQuery.get(UNIFIED_A633_FLAG)==='1'?'a633':'ordinary',combinedSportingWarmup,premiumSportingProjection) : undefined;
+    ? sportingWarmup(state,livePairRpg,intent,displayPlan,receivingSide,releaseQuery.get('unifiedA6332')==='1'?'a633-v2':releaseQuery.get(UNIFIED_A633_FLAG)==='1'?'a633':'ordinary',combinedSportingWarmup,premiumSportingProjection,manualServiceCareerV1) : undefined;
   // Reuse the existing frozen authority readout, including actual worn Merge /
   // outfit contributions. Prime is a separate kernel form, not an item bonus.
   const projectedHero = sporting?.setup.primeSportV1===3 ? sporting.setup.athletes[0] : undefined;
@@ -540,7 +542,7 @@ export function WaveX2Matchday({
   const sportingKey=sporting && JSON.stringify(['sporting',sporting.setup,sporting.builds]);
   const techniqueDrills=sporting && sportingKey ? sportingTechniqueDrills(sporting).map(drill=>({...drill,key:sportingKey+':'+drill.id})):[];
   const techniqueDrillKey=techniqueDrills.map(d=>d.key).join('|');
-  const ordinarySporting=Boolean(sporting && !sporting.setup.a633CareerV1);
+  const ordinarySporting=Boolean(sporting && servedSportingWarmup(sporting.setup));
   const sportingCoverKey=ordinarySporting && sportingKey ? sportingKey+':cover' : undefined;
   const [warmupSession, setWarmupSession] = useState<string>();
   const focusedDrill=techniqueDrills.find(d=>d.key===warmupSession);
@@ -1052,7 +1054,7 @@ export function WaveX2Matchday({
         {matchBuilds && !draft && (live || (crownMasteryKit && crownLiveChoice)) && !invalid && !isTitle && !arenaEvent && !tour && matchBuilds}
         {matchdayKit && !draft && (live || (crownMasteryKit && crownLiveChoice)) && !invalid && !isTitle && !arenaEvent && !tour && <div data-testid="wx-matchday-kit"><MatchdayKitFittingScope value={{ warmup: (Boolean(sporting?.setup.a633CareerV1) && intent || ownWarmupAllowed) && livePairRpg ? {
           key: JSON.stringify([state.athlete.createdAtMs, state.matchSeq, state.cleared, rivalName, displayPlan, formation?.side]),
-          project: (fitting: KitFitting) => Boolean(sporting?.setup.a633CareerV1) && intent ? sportingKitWarmup(state,livePairRpg,intent,displayPlan,receivingSide,fitting,sporting?.setup.a633CareerV1===2?'a633-v2':'a633',combinedSportingWarmup,premiumSportingProjection) : kitWarmup(state, livePairRpg, rivalName, fitting),
+          project: (fitting: KitFitting) => Boolean(sporting?.setup.a633CareerV1) && intent ? sportingKitWarmup(state,livePairRpg,intent,displayPlan,receivingSide,fitting,sporting?.setup.a633CareerV1===2?'a633-v2':'a633',combinedSportingWarmup,premiumSportingProjection,manualServiceCareerV1) : kitWarmup(state, livePairRpg, rivalName, fitting),
         } : undefined }}>{matchdayKit}</MatchdayKitFittingScope></div>}
         {nextSetLedger && !draft && (live || crownLiveChoice) && !invalid && !isTitle && !arenaEvent && !tour && nextSetLedger}
         {!freshMatchup && equippedSoftAngle && <p className="x2-small" data-testid="wx-live-soft-angle">

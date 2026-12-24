@@ -94,7 +94,7 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
   const warmups = !disabled && !waiting && sameTarget && preview && request && matchday?.warmup?.project(request.kit);
   const warmupKey = warmups && JSON.stringify([matchday?.warmup?.key, request?.kit, warmups.worn.builds.alex, warmups.proposed.builds.alex]);
   const [matchedRead,setMatchedRead]=useState<{key:string;results:ReturnType<typeof compareSportingKitContacts>}>();
-  const sportingCompare=warmups && warmups.worn.sportingWarmup && warmups.worn.sportingWarmupInitialFeed==='coverage' && warmups.proposed.sportingWarmupInitialFeed==='coverage' ? warmups as NonNullable<ReturnType<typeof sportingKitWarmup>> : undefined;
+  const sportingCompare=warmups && warmups.worn.sportingWarmup && warmups.proposed.sportingWarmup && warmups.worn.sportingWarmupInitialFeed===warmups.proposed.sportingWarmupInitialFeed ? warmups as NonNullable<ReturnType<typeof sportingKitWarmup>> : undefined;
   const liveWarmup = warmupSession && warmups && warmupSession.key === warmupKey ? warmups[warmupSession.kit] : undefined;
   useEffect(() => {
     if (warmupSession && warmupSession.key !== warmupKey) setWarmupSession(undefined);
@@ -199,7 +199,7 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
             onTry={(kit,button)=>{if(pending.current)return;warmupOpener.current=button;setWarmupSession({key:warmupKey,kit});}}/></div>
           <button type="button" className="x2-btn is-small" data-testid="wx-kit-matched-auto"
             onClick={()=>setMatchedRead({key:warmupKey,results:compareSportingKitContacts(sportingCompare)})}>
-            {t('Compare same high ball in Auto','Сравнить тот же высокий мяч в Авто')}</button>
+            {sportingCompare.worn.setup.manualServiceCareerV1===5?t('Compare same rally in Auto','Сравнить тот же розыгрыш в Авто'):t('Compare same high ball in Auto','Сравнить тот же высокий мяч в Авто')}</button>
           {matchedRead?.key===warmupKey && <p className="sport-choice-note">
             {t('Actual first shot on the same feed, not a win forecast.','Фактический первый удар в одинаковой ситуации, не прогноз победы.')}</p>}
           <p className="sport-choice-note">{t('Try either setup without changing equipment or earning rewards. Apply only if you want to wear it.','Попробуйте оба варианта без смены экипировки и наград. Примените комплект, только если хотите его надеть.')}</p>
@@ -219,7 +219,7 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
           </details>
           {liveWarmup && <OwnWarmupDialog loaded={liveWarmup} locale={lang} close={closeWarmup}
             notice={(warmupSession?.kit==='proposed'?t('Proposed kit.','Выбранный комплект.'):t('Worn kit.','Надетый комплект.'))+' '+
-              t('Same high-ball feed, current earned ranks and techniques. No one-set boosts or rewards.','Тот же высокий мяч, ваши постоянные ранги и приёмы. Без разовой подготовки и наград.')}/>}
+              (liveWarmup.setup.manualServiceCareerV1===5?t('Same legal served rally, current earned ranks and techniques. No one-set boosts or rewards.','Тот же розыгрыш с подачи по правилам, ваши постоянные ранги и приёмы. Без разовой подготовки и наград.'):t('Same high-ball feed, current earned ranks and techniques. No one-set boosts or rewards.','Тот же высокий мяч, ваши постоянные ранги и приёмы. Без разовой подготовки и наград.'))}/>}
         </div> : <>
         <p className="x2-small">{t('Equipment bonuses: worn → proposed', 'Бонусы снаряжения: надето → примерка')}</p>
         <dl style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 4 }} className="x2-small">

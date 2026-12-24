@@ -253,6 +253,7 @@ export function WaveX2CareerView({
   postCrownLive = false,
   clubRevisitEnabled = false,
   combinedSportingWarmup = false,
+  manualServiceCareerV1,
   mirroredServiceCareer = false,
   specializationRebuild,
   clubRevisitWins,
@@ -358,6 +359,7 @@ export function WaveX2CareerView({
   postCrownLive?: boolean;
   clubRevisitEnabled?: boolean;
   combinedSportingWarmup?:boolean|3;
+  manualServiceCareerV1?:5;
   mirroredServiceCareer?:boolean;
   specializationRebuild?: {blocked:boolean};
   clubRevisitWins?: readonly ClubRevisitWin[];
@@ -3025,6 +3027,7 @@ export function WaveX2CareerView({
         {tab === 'matchday' && !competitionActive && (
           <WaveX2Matchday
             combinedSportingWarmup={combinedSportingWarmup}
+            manualServiceCareerV1={manualServiceCareerV1}
             mirroredServiceCareer={mirroredServiceCareer}
             clubRevisitPicker={revisitAvailable() ? <ClubRevisitPicker pairs={clubRevisitProgress(state,clubRevisitWins).pairs}
               open={veteranPickerOpen} disabled={disabled || pendingPlay || matchdayKitSaving}
@@ -3635,7 +3638,7 @@ export function WaveX2CareerView({
               if(resultBusy || quickBusy.current || pendingPlay || matchdayKitWrite.current) return;
               return resultCounterPractice(state,convergence.rpg,liveRecord,convergence.rpg.earnedSets.at(-1),nextPlan,pressure,
                 courtSideEnabled ? courtSide ?? liveRecord?.setup.courtSideV1 : undefined,postCrownLive,
-                new URLSearchParams(location.search).get('unifiedA6332')==='1'?2:new URLSearchParams(location.search).get(UNIFIED_A633_FLAG)==='1',combinedSportingWarmup);
+                new URLSearchParams(location.search).get('unifiedA6332')==='1'?2:new URLSearchParams(location.search).get(UNIFIED_A633_FLAG)==='1',combinedSportingWarmup,manualServiceCareerV1);
             }:undefined}
           changeoverReview={!rankedResult && verifiedChangeover && changeoverTarget ? {...verifiedChangeover, rival:changeoverTarget.rival, open: keyboard => {
             if (resultBusy || quickBusy.current || readSettledChangeover?.(state) !== verifiedChangeover) return;

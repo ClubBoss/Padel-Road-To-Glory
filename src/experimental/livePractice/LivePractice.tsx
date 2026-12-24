@@ -23,7 +23,7 @@ import { gameOneChangeoverSummary, summarizeLivePoints, type LiveSetReadout } fr
 import { readHighContrastCourt, writeHighContrastCourt } from './courtContrastPref';
 import { MOVE_FRACTION, movementZone, readAimOnLeft, writeAimOnLeft } from './touchLayout';
 import { courtPreferenceNotice } from './courtPreferenceContinuity';
-import { sportingWarmupPoint, sportingWarmupRally, sportingWarmupSummary, MAX_PRACTICE_RALLY_ORDINAL, type SportingWarmupFeed } from './sportingWarmup';
+import { sportingWarmupPoint, sportingWarmupRally, sportingWarmupSummary, servedSportingWarmup, MAX_PRACTICE_RALLY_ORDINAL, type SportingWarmupFeed } from './sportingWarmup';
 import { a633CareerRiskVisible, a633HoldingSlowsMovement, heldPreparationAim, isA633CareerFeedback, heldPreparationVisible, preparationTenth, preparedOverheadContact, reachPrepCue, reachPrepFeedbackEnabled, visibleReachPrepCue, type ReachPrepCue } from './reachPrepFeedback';
 import { glassReturnActor, glassReturnName, mergeGlassReturnActor } from './glassReturnReadout';
 import { canRequestTacticsAtBreak } from './optionalBreakOffer';
@@ -419,7 +419,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const willReviewPlanRef=useRef(false);
   const personalWarmup = disposable?.kind === 'own-warmup';
   const sportingPractice = Boolean(personalWarmup && disposable.loaded.sportingWarmup);
-  const ordinarySportingPractice = sportingPractice && !disposable?.loaded.setup.a633CareerV1;
+  const ordinarySportingPractice = sportingPractice && Boolean(disposable && servedSportingWarmup(disposable.loaded.setup));
   const projectedSportingRole = personalWarmup ? disposable.loaded.sportingWarmupRole : undefined;
   const projectedSportingPartnerName = disposable?.loaded.setup.athletes[1].name ?? '';
   const partnerRole = personalWarmup ? disposable.partnerRole : undefined;
@@ -630,8 +630,11 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     premiumSport4Enabled(params()) && params().getAll('collectionMastery1').length === 1 &&
     params().get('collectionMastery1') === '2' && params().getAll('manualServiceCareer1').length === 1 &&
     ['1','2','3','4','5'].includes(params().get('manualServiceCareer1') ?? ''));
-  const [prefersAimOnLeft,setPrefersAimOnLeft] = useState(() => (touchLayoutEnabled || localCourtPreferences) && readAimOnLeft());
-  const aimOnLeft = touchLayoutEnabled && prefersAimOnLeft;
+  // A V5 rehearsal reads the same handedness preference, but exposes no
+  // settings write or match authority. Its directional input stays familiar.
+  const samePracticeLayout = sportingPractice && disposable?.loaded.setup.manualServiceCareerV1===5;
+  const [prefersAimOnLeft,setPrefersAimOnLeft] = useState(() => (touchLayoutEnabled || localCourtPreferences || samePracticeLayout) && readAimOnLeft());
+  const aimOnLeft = (touchLayoutEnabled || samePracticeLayout) && prefersAimOnLeft;
   const aimOnLeftRef = useRef(aimOnLeft);
   aimOnLeftRef.current = aimOnLeft;
   const rushPractice = personalWarmup && isNetRushWarmup(loadedSetup,contactDrill);
