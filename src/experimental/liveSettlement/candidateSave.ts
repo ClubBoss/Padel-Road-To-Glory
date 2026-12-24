@@ -109,6 +109,7 @@ export interface CandidateSave {
   clubRevisitV1?:1;
   premiumJourneyV1?:1|2|3;
   regionalRotationV1?:1;
+  racketRolesV1?:1;
   manualServiceCareerV1?:1|2|3|4|5;
   specializationRebuildV1?:1;
   clubRevisitWins?: readonly ClubRevisitWin[];
@@ -538,7 +539,7 @@ export async function decodeClockCandidate(raw:string,...profile:DecodeProfile):
   } catch { return null; }
 }
 function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>, replayHistory:typeof settledHistory, allowStaminaCareer = false, allowCrownMastery = false, allowA633Career: boolean|2 = false,
-  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2|3=false, allowEconomyPilot:EconomyProfile=false,duplicateFocus=false,cashCommission=false,allowClubRevisit=false,allowPremiumJourney:boolean|2|3=false,allowRebuild=false,allowMastery=false,allowEquipmentJourney=false,allowControl=false,allowVisionLongTerm:boolean|2|3|4|5|6|7=false,allowPartnerGrowth=false,allowManualService:boolean|2|3|4|5=false, allowRegionalRotation?:1): CandidateSave | null {
+  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2|3=false, allowEconomyPilot:EconomyProfile=false,duplicateFocus=false,cashCommission=false,allowClubRevisit=false,allowPremiumJourney:boolean|2|3=false,allowRebuild=false,allowMastery=false,allowEquipmentJourney=false,allowControl=false,allowVisionLongTerm:boolean|2|3|4|5|6|7=false,allowPartnerGrowth=false,allowManualService:boolean|2|3|4|5=false, allowRegionalRotation?:1, allowRacketRoles?:1): CandidateSave | null {
   try {
     if (!parsed) return null;
     if(allowRegionalRotation!==undefined
@@ -546,6 +547,15 @@ function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>,
       : Object.hasOwn(parsed,'regionalRotationV1'))return null;
     if(allowManualService?parsed.manualServiceCareerV1!==(allowManualService===true?1:allowManualService)||allowVisionLongTerm!==7||!allowPartnerGrowth: Object.hasOwn(parsed,'manualServiceCareerV1'))return null;
     const markers = markerSources(parsed);
+    const roles=allowRacketRoles===1;
+    const bindsRoles=(v:Record<string,unknown>|undefined,expected:boolean)=>expected ? v?.racketRolesV1===1 : !v||!Object.hasOwn(v,'racketRolesV1');
+    if(allowRacketRoles!==undefined&&(!roles||allowVisionLongTerm!==7||!allowPartnerGrowth) ||
+      !bindsRoles(parsed,roles)||!bindsRoles(markers.delta?.archive,roles)||
+      parsed.result?.source==='live'&&!bindsRoles(markers.preparation?.archive,roles))return null;
+    if([parsed.rpg,parsed.result,parsed.result?.record,parsed.result?.preparationRpg,parsed.interrupted,parsed.interrupted?.checkpoint,
+      parsed.interrupted?.finished,markers.delta?.draft,markers.preparation?.draft].some(v=>!bindsRoles(v,false)))return null;
+    for(const setup of [parsed.result?.record?.setup,parsed.interrupted?.finished?.setup])
+      if(setup&&!bindsRoles(setup,roles&&setup.unifiedAlphaV1===1))return null;
     const serviceSources=[markers.delta?.draft,parsed.result?.record?.setup,markers.preparation?.draft,parsed.interrupted?.finished?.setup];
     if(serviceSources.some(v=>!manualServiceBinding(v,allowManualService))||[parsed.rpg,parsed.result,parsed.result?.record,parsed.result?.preparationRpg,parsed.interrupted,parsed.interrupted?.checkpoint,parsed.interrupted?.finished].some(v=>v&&Object.hasOwn(v,'manualServiceCareerV1')))return null;
     const markedPartner=Object.hasOwn(parsed,'premiumPartnerGrowthV1');
@@ -625,7 +635,7 @@ function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>,
     if(Boolean(delta?.archive?.equipmentMastery)!==profileActive || (result?.source==='live' && masteryInPreparation!==profileActive) ||
        (profileActive && a633Bound && allowDevelopment!==3)) return null;
     if (!delta || !delta.development || delta.archive?.mode !== 'sport-stable' || parsed.identity !== candidateIdentity(delta)) return null;
-    if(allowRegionalRotation===1&&delta.archive?.upgradeTargetV1!==2)return null;
+    if((allowRegionalRotation===1||roles)&&delta.archive?.upgradeTargetV1!==2)return null;
     const {crownSeries:rawSeries,...stored}=parsed;
     const rawMastery: unknown = stored.crownMastery;
     const crownSeries=readCrownSeries(rawSeries,delta);
@@ -714,7 +724,7 @@ function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>,
       if(preparation){
         if((allowVisionLongTerm!==3&&allowVisionLongTerm!==4&&allowVisionLongTerm!==5&&allowVisionLongTerm!==6&&allowVisionLongTerm!==7)||!save.rpg||!validRpg(preparation.rpg,true)||!validDevelopmentHistory(preparation.rpg,true,save.identity)||typeof preparation.delta!=='string')return null;
         const before=deserializeDeltaWithExternalResult(preparation.delta,()=>true,true),draft=before?.draft;
-        if(!before||!draft?.primeQuickV1||!draft.selected||candidateIdentity(before)!==save.identity||!postCrownOrdinaryLivePair(before,draft.rivalName)||before.matchSeq!==delta.matchSeq-1||preparation.rpg.sets!==before.matchSeq||digestOf(draft.primeQuickV1)!==digestOf(primeQuickForm(preparation.rpg,before.athlete.axes)))return null;
+        if(!before||!bindsRoles(before.archive as unknown as Record<string,unknown>|undefined,roles)||!draft?.primeQuickV1||!draft.selected||candidateIdentity(before)!==save.identity||!postCrownOrdinaryLivePair(before,draft.rivalName)||before.matchSeq!==delta.matchSeq-1||preparation.rpg.sets!==before.matchSeq||digestOf(draft.primeQuickV1)!==digestOf(primeQuickForm(preparation.rpg,before.athlete.axes)))return null;
         const after=settleDeltaMatch(before,draft.selected);
         const credited=creditSet(preparation.rpg,{id:'quick:'+after.matchSeq,won:after.wins>before.wins});
         if(after.matchSeq!==delta.matchSeq||digestOf(after.last)!==digestOf(delta.last)||after.wins!==delta.wins||after.titles!==delta.titles||after.cleared!==delta.cleared||credited.xp!==save.rpg.xp||digestOf(credited.earnedSets)!==digestOf(save.rpg.earnedSets))return null;

@@ -253,7 +253,9 @@ function settleCase(p: ArchiveProgress, seed: number, source: CaseSource, tier: 
       first = wardrobeTarget[rng.nextInt(0, wardrobeTarget.length)]!.id;
       protection = 'apparel';
     }
-  } else if (grade !== 'legendary' && owned.has(first)) {
+  } else if (grade !== 'legendary' && families.has(natural)) {
+    // The historical six-slot/family guarantee resolves BEFORE the role sub-pool.
+    // Only Collection B targeting (below) requires ownership of the exact natural model.
     const missingSlots = ARCHIVE_SLOTS.filter(candidate => !p.owned.some(id => archiveModel(id).slot === candidate));
     if (missingSlots.length) {
       first = exact(`${tier}:${missingSlots[rng.nextInt(0, missingSlots.length)]!}:common`);

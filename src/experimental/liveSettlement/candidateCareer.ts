@@ -34,7 +34,7 @@ import { buildPointPlan, pointPlanReviewKey, POINT_PLAN_COST, type PointPlanId }
 import { bindsAthleteDevelopment, developmentBlock,allocate,canTrainElementAtCap,elementSessionAxis,ELEMENT_TRAINING_AXES,ELEMENT_TRAINING_EFFORT_CAP,type ElementTrainingAxis, creditSet, creditTraining, freshRpg, learnAngle, learnNetRush, toggleAngle, toggleNetRush, type Axis, type TechniqueId } from '../../lib/legacies/progression';
 import { computeChecksum } from '../../adapters/storage/saveStorage';
 import { bindsEconomyPilotMark, matchesEconomyPilotMark, type EconomyProfile } from '../economyPilot/profileMarker';
-import { initEconomyPilot, initUpgradeTarget, archiveTier, buyArchiveCase, equipArchiveModel, initEquipmentMastery } from '../bplus/archive';
+import { initEconomyPilot, initUpgradeTarget, initRacketRoles, archiveTier, buyArchiveCase, equipArchiveModel, initEquipmentMastery } from '../bplus/archive';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { startHomeProgram } from '../v10c/development';
 import { reconcileWorldJournal } from '../longTerm/worldLedger';
@@ -454,7 +454,10 @@ export class CandidateCareer {
   constructor(private readonly authority: CareerAuthority, private readonly convergence = false, private readonly strictLive = false,
     private readonly extension?: CandidateExtension, private readonly allowCourtSide = false,
     private readonly allowPointPlans = false,
-    private readonly outcomes: Readonly<{ crownSeries?: boolean; liveChangeover?: boolean; signedTrial?: boolean; heroMasteryV1?: boolean; rivalPlacementV1?: boolean; racketChoiceV1?: boolean; integratedRpgV1?: boolean; integratedDepthPilot?: boolean; staminaCareer?: boolean; crownMastery?: boolean; a633Career?: boolean|2; elementTrainingV1?:boolean; equipmentMastery?:boolean; outfitStyles?:boolean; outfitPacing?:boolean; flatDrivePilot?:boolean; techniqueMastery?:boolean; athleteDevelopment?:boolean|2|3; economyPilot?:boolean; economyChallenger?:boolean; incremental3?:boolean; duplicateFocus?:boolean; cashCommission?:boolean; clubRevisit?:boolean; premiumJourney?:boolean|2|3; specializationRebuild?:boolean; equipmentJourney?:boolean; masteryJourney?:boolean; controlJourney?:boolean; visionLongTerm?:boolean|2|3|4|5|6|7; rankedRosterPolicy?:2; regionalRotationV1?:1; partnerGrowthV1?:1; upgradeTarget?:1|2; manualServiceCareer?:boolean|2|3|4|5 }> = {}) {
+    private readonly outcomes: Readonly<{ crownSeries?: boolean; liveChangeover?: boolean; signedTrial?: boolean; heroMasteryV1?: boolean; rivalPlacementV1?: boolean; racketChoiceV1?: boolean; integratedRpgV1?: boolean; integratedDepthPilot?: boolean; staminaCareer?: boolean; crownMastery?: boolean; a633Career?: boolean|2; elementTrainingV1?:boolean; equipmentMastery?:boolean; outfitStyles?:boolean; outfitPacing?:boolean; flatDrivePilot?:boolean; techniqueMastery?:boolean; athleteDevelopment?:boolean|2|3; economyPilot?:boolean; economyChallenger?:boolean; incremental3?:boolean; duplicateFocus?:boolean; cashCommission?:boolean; clubRevisit?:boolean; premiumJourney?:boolean|2|3; specializationRebuild?:boolean; equipmentJourney?:boolean; masteryJourney?:boolean; controlJourney?:boolean; visionLongTerm?:boolean|2|3|4|5|6|7; rankedRosterPolicy?:2; regionalRotationV1?:1; racketRolesV1?:1; partnerGrowthV1?:1; upgradeTarget?:1|2; manualServiceCareer?:boolean|2|3|4|5 }> = {}) {
+    if(outcomes.racketRolesV1!==undefined&&(outcomes.racketRolesV1!==1||outcomes.visionLongTerm!==7||outcomes.rankedRosterPolicy!==2||
+      outcomes.partnerGrowthV1!==1||outcomes.upgradeTarget!==2||outcomes.racketChoiceV1||outcomes.cashCommission||outcomes.duplicateFocus))
+      throw new Error('Racket Roles requires fresh case-led Collection B Ranked Pro TEST');
     if(outcomes.regionalRotationV1!==undefined&&(outcomes.regionalRotationV1!==1||outcomes.visionLongTerm!==7||outcomes.rankedRosterPolicy!==2||outcomes.partnerGrowthV1!==1||outcomes.upgradeTarget!==2))throw new Error('Regional roster rotation requires exact Collection B Ranked Pro TEST');
     if(outcomes.rankedRosterPolicy!==undefined && (outcomes.rankedRosterPolicy!==2||outcomes.visionLongTerm!==7))throw new Error('Ranked roster policy requires exact Ranked Pro TEST');
     if(outcomes.manualServiceCareer!==undefined&&outcomes.manualServiceCareer!==false&&outcomes.manualServiceCareer!==true&&outcomes.manualServiceCareer!==2&&outcomes.manualServiceCareer!==3&&outcomes.manualServiceCareer!==4&&outcomes.manualServiceCareer!==5)throw new Error('Unknown service career TEST');
@@ -527,12 +530,13 @@ export class CandidateCareer {
     const initial=createArchiveCareer(now, 'sport-stable');
     const equipped = this.equipmentMasteryPilot ? initEquipmentMastery(initial,this.outfitStylePilot,this.outfitPacingPilot) : initial;
     const piloted = this.economyPilot ? initEconomyPilot(equipped,this.economyPilot==='rpg3'?'rpg3':this.economyPilot==='challenger',this.outcomes.duplicateFocus,this.outcomes.cashCommission,this.outcomes.equipmentJourney) : equipped;
-    const save = wrapCandidate(this.outcomes.upgradeTarget ? initUpgradeTarget(piloted, this.outcomes.upgradeTarget) : piloted);
+    const targeted=this.outcomes.upgradeTarget ? initUpgradeTarget(piloted,this.outcomes.upgradeTarget) : piloted;
+    const save=wrapCandidate(this.outcomes.racketRolesV1===1?initRacketRoles(targeted):targeted);
     const rpg = freshRpg();
     const base = this.convergence ? { ...save, rpg: this.flatDrivePilot ? {...rpg,flatDrivePilotV1:1 as const} :
       this.techniqueMasteryPilot ? {...rpg,techniqueProfileV1:TECHNIQUE_PROFILE_V1,...(this.developmentPilot?{athleteDevelopmentV1:this.developmentPilot===true?1 as const:this.developmentPilot}:{})} : rpg } : save;
     const isolated = this.economyPilot ? {...base,economyPilotV1:1 as const,...(this.outcomes.duplicateFocus?{duplicateFocusV1:1 as const}:{}),...(this.outcomes.cashCommission?{cashCommissionV1:1 as const}:{}),...(this.outcomes.premiumJourney?{clubRevisitV1:1 as const,premiumJourneyV1:typeof this.outcomes.premiumJourney==="number"?this.outcomes.premiumJourney:1 as const,...((this.outcomes.premiumJourney===2||this.outcomes.premiumJourney===3)?{unifiedA633V1:2 as const}:{})}:{})}: this.a633Pilot && this.developmentPilot===3 ? {...base,unifiedA633V1:this.a633Pilot===2?2 as const:1 as const}:this.outcomes.clubRevisit?{...base,clubRevisitV1:1 as const}:base;
-    const marked={...isolated,...(this.outcomes.regionalRotationV1===1?{regionalRotationV1:1 as const}:{}),...(this.outcomes.manualServiceCareer?{manualServiceCareerV1:this.outcomes.manualServiceCareer===true?1 as const:this.outcomes.manualServiceCareer}:{}),...(this.outcomes.specializationRebuild?{specializationRebuildV1:1 as const}:{}),...(this.outcomes.equipmentJourney?{equipmentJourneyV1:1 as const}:{}),...(this.outcomes.masteryJourney?{premiumMasteryJourneyV1:1 as const}:{}),...(this.outcomes.controlJourney?{premiumControlJourneyV1:1 as const}:{}),...(this.outcomes.visionLongTerm?{visionLongTermV1:this.outcomes.visionLongTerm===7?7 as const:this.outcomes.visionLongTerm===6?6 as const:this.outcomes.visionLongTerm===5?5 as const:this.outcomes.visionLongTerm===4?4 as const:this.outcomes.visionLongTerm===3?3 as const:this.outcomes.visionLongTerm===2?2 as const:1 as const}:{})};
+    const marked={...isolated,...(this.outcomes.racketRolesV1===1?{racketRolesV1:1 as const}:{}),...(this.outcomes.regionalRotationV1===1?{regionalRotationV1:1 as const}:{}),...(this.outcomes.manualServiceCareer?{manualServiceCareerV1:this.outcomes.manualServiceCareer===true?1 as const:this.outcomes.manualServiceCareer}:{}),...(this.outcomes.specializationRebuild?{specializationRebuildV1:1 as const}:{}),...(this.outcomes.equipmentJourney?{equipmentJourneyV1:1 as const}:{}),...(this.outcomes.masteryJourney?{premiumMasteryJourneyV1:1 as const}:{}),...(this.outcomes.controlJourney?{premiumControlJourneyV1:1 as const}:{}),...(this.outcomes.visionLongTerm?{visionLongTermV1:this.outcomes.visionLongTerm===7?7 as const:this.outcomes.visionLongTerm===6?6 as const:this.outcomes.visionLongTerm===5?5 as const:this.outcomes.visionLongTerm===4?4 as const:this.outcomes.visionLongTerm===3?3 as const:this.outcomes.visionLongTerm===2?2 as const:1 as const}:{})};
     return this.extension?.prepareInitial ? this.extension.prepareInitial(marked) : marked;
   }
 
@@ -584,7 +588,7 @@ export class CandidateCareer {
   private get elementTrainingPilot() { return Boolean(this.masteryPilot && !this.a633Pilot && this.outcomes.elementTrainingV1); }
 
   private get decodeProfile(): Parameters<typeof decodeCandidate> extends [string,...infer P] ? P : never {
-    return [this.staminaPilot,this.masteryPilot,this.a633Pilot,this.elementTrainingPilot||Boolean(this.developmentPilot),this.equipmentMasteryPilot,this.outfitStylePilot,this.outfitPacingPilot,this.flatDrivePilot,this.techniqueMasteryPilot,this.developmentPilot,this.economyPilot,this.outcomes.duplicateFocus,this.outcomes.cashCommission,Boolean(this.outcomes.clubRevisit),this.outcomes.premiumJourney??false,Boolean(this.outcomes.specializationRebuild),Boolean(this.outcomes.masteryJourney),Boolean(this.outcomes.equipmentJourney),Boolean(this.outcomes.controlJourney),this.outcomes.visionLongTerm??false,this.outcomes.partnerGrowthV1===1,this.outcomes.manualServiceCareer??false,this.outcomes.regionalRotationV1];
+    return [this.staminaPilot,this.masteryPilot,this.a633Pilot,this.elementTrainingPilot||Boolean(this.developmentPilot),this.equipmentMasteryPilot,this.outfitStylePilot,this.outfitPacingPilot,this.flatDrivePilot,this.techniqueMasteryPilot,this.developmentPilot,this.economyPilot,this.outcomes.duplicateFocus,this.outcomes.cashCommission,Boolean(this.outcomes.clubRevisit),this.outcomes.premiumJourney??false,Boolean(this.outcomes.specializationRebuild),Boolean(this.outcomes.masteryJourney),Boolean(this.outcomes.equipmentJourney),Boolean(this.outcomes.controlJourney),this.outcomes.visionLongTerm??false,this.outcomes.partnerGrowthV1===1,this.outcomes.manualServiceCareer??false,this.outcomes.regionalRotationV1,this.outcomes.racketRolesV1];
   }
 
   private decodeRow(row:CareerRow):CandidateSnapshot {
@@ -760,7 +764,7 @@ export class CandidateCareer {
   }
 
   private allowsRacketChoice():boolean {
-    return Boolean(this.strictLive && (this.outcomes.integratedRpgV1 ||
+    return Boolean(this.strictLive && !this.outcomes.racketRolesV1 && (this.outcomes.integratedRpgV1 ||
       (!this.outcomes.liveChangeover && this.outcomes.racketChoiceV1 && !this.outcomes.heroMasteryV1 && !this.outcomes.rivalPlacementV1)));
   }
 

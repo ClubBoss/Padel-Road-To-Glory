@@ -53,6 +53,8 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
     const envelope = JSON.parse(raw) as { payload?: string; checksum?: string };
     if (typeof envelope.payload !== 'string' || computeChecksum(envelope.payload) !== envelope.checksum) return null;
     const parsed = JSON.parse(envelope.payload) as DeltaState;
+    // Role IDs are admitted only through the disposable candidate envelope and its profile binding.
+    if(!allowD23Live&&Object.hasOwn(parsed.archive??{},'racketRolesV1'))return null;
     const equipment=parsed.equipment as (NonNullable<DeltaState['equipment']>&{packedCases?:unknown})|undefined;
     if (equipment && Object.hasOwn(equipment,'packedCases')) {
       if (!equipment.caseLedger || Object.hasOwn(equipment,'cases')) return null;
