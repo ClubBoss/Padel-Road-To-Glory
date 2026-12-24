@@ -4,7 +4,7 @@ import { masteryCopies } from '../bplus/equipmentMastery';
 import { useEffect, useId, useRef, useState } from 'react';
 import { archiveIdentityName, archiveModelName, archiveSeriesName, basicCollectionSlots } from '../bplus/archiveLabels';
 import {
-  ARCHIVE_GRADES, ARCHIVE_MODELS, ARCHIVE_SLOTS, ARCHIVE_TIERS, archiveModelsFor, archiveFamilyId, racketRoleOf, archiveModel, archiveTier, commissionAllowed, commissionOptions, commissionPrice, type ArchiveCase, type ArchiveSlot, type ArchiveTier,
+  ARCHIVE_GRADES, ARCHIVE_MODELS, ARCHIVE_SLOTS, ARCHIVE_TIERS, archiveModelsFor, archiveFamilyId, upgradeTargetEligible, racketRoleOf, archiveModel, archiveTier, commissionAllowed, commissionOptions, commissionPrice, type ArchiveCase, type ArchiveSlot, type ArchiveTier,
 } from '../bplus/archive';
 import { DELTA_AXES, type DeltaState } from '../w19/deltaEngine';
 import { GearDeltaLine } from './GearDecision';
@@ -133,13 +133,14 @@ export function revealGearCollection(surface: HTMLElement | null, keyboard: bool
   if (keyboard) summary.focus({preventScroll:true});
 }
 
-export function CollectionPanel({ reveal = false, living = false, state, ru, t, disabled, onEquip, onSeeCases, onReviewOwned, openPastSeriesCase, onCommission, onFitCollection, reviewSlot, initialOpen = false, initialView = 'slot', initialPicked, recordedHistory = false, receiptTarget, onReceiptTargetApplied }: {
+export function CollectionPanel({ reveal = false, living = false, state, ru, t, disabled, onEquip, onSeeCases, onReviewOwned, onUpgradeTarget, openPastSeriesCase, onCommission, onFitCollection, reviewSlot, initialOpen = false, initialView = 'slot', initialPicked, recordedHistory = false, receiptTarget, onReceiptTargetApplied }: {
   reveal?: boolean; living?: boolean; state: DeltaState; ru: boolean; t: T; disabled: boolean; onEquip: (id: ModelId) => void; onSeeCases?: () => void;
   openPastSeriesCase?: OpenPastSeriesCase;
   /** RPG & Incremental 3.0 TEST: buy a chosen missing model for Cash after the Crown. */
   onCommission?: (id: ModelId,revision:number) => Promise<boolean> | void;
   onFitCollection?: (fitting: KitFitting) => Promise<boolean>;
   onReviewOwned?: (id: ModelId, opener: HTMLButtonElement) => void;
+  onUpgradeTarget?: (id:ModelId)=>void;
   /** Keep an in-progress receipt handoff in its original equipment slot. */
   reviewSlot?: ArchiveSlot;
   /** Static-render seams only; the live screen always starts closed on the slot view. */
@@ -302,6 +303,11 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
               {t('Compare with worn kit', 'Сравнить с надетым')}
             </button>
           )}
+          {mine && onUpgradeTarget && state.archive && !disabled && !state.draft && !state.tour?.active &&
+            upgradeTargetEligible(state.archive,picked,m.tier) && <button type="button" className="x2-btn is-small is-quiet"
+              style={{minHeight:44}} data-testid="wx-col-upgrade-target" data-model={picked} onClick={()=>onUpgradeTarget(picked)}>
+              {t('Upgrade this item','Улучшить этот предмет')}
+            </button>}
           {st === 'owned' && (
             <button type="button" className="x2-btn is-small" data-testid="wx-col-equip" disabled={disabled || Boolean(state.draft)} onClick={() => onEquip(picked)}>
               {t('Equip', 'Надеть')}

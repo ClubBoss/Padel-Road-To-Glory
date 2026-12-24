@@ -1,3 +1,4 @@
+import { TargetReceiptOutcome } from '../collectionMastery/targetReceiptOutcome';
 import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
 import { masteryDuplicateOutcome, MASTERY_ROMAN } from '../bplus/equipmentMastery';
 import type { ReactNode } from 'react';
@@ -78,6 +79,7 @@ export function ReceiptDraws({ receipt, equipped, archive, ru, t, compact = fals
           </div>
         );
       })}
+      <TargetReceiptOutcome archive={archive} receipt={receipt} t={t}/>
       {receipt.masteryChest && <p className="x2-small" data-testid="wx-mastery-chest-points">
         {receipt.masteryChest.pricePpHalf>0?t('Case price: ','Цена кейса: ')+receipt.masteryChest.pricePpHalf/2+' PP · ':null}
         {receipt.masteryChest.bonusPpHalf>0?'+'+receipt.masteryChest.bonusPpHalf/2+' PP '+t('from this chest','из этого кейса'):t('No bonus PP in this chest','В этом кейсе нет бонусных PP')}
