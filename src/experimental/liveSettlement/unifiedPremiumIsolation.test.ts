@@ -35,8 +35,9 @@ it('one versioned fresh athlete; independent old readers cannot claim or reset t
 });
 it('incomplete or mislabeled combined state fails closed with its original row intact',async()=>{
  const {save}=await open(new MemoryAuthority(),'unified').open(1796800400000);
+ const inc=(save as unknown as {inc:{career:unknown}}).inc;
  for(const change of [{version:2},{unifiedPremiumTestV1:2},{worldDrawV1:undefined},{rarityOverlapV1:undefined},
-    {unifiedPremiumTestV1:undefined},{manualServiceCareerV1:5},{inc:undefined},
+    {unifiedPremiumTestV1:undefined},{manualServiceCareerV1:5},{inc:undefined},{inc:{...inc,career:{v:1,log:[['not-earned',20]],projects:0,perks:[]}}},
     {delta:{...save.delta,archive:{...save.delta.archive!,unifiedPremiumTestV1:1}}}]){
     const db=new MemoryAuthority(),payload=encodeCandidate({...save,...change} as typeof save);
     await db.adopt(CANDIDATE_SLOT,payload);await expect(open(db,'unified').open()).rejects.toThrow();

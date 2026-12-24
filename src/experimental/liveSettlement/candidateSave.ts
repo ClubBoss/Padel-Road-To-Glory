@@ -1,3 +1,4 @@
+import { validCareer } from '../careerReputation/model';
 import { hasPartnerGrowthMark } from '../longTerm/partnerVeteranGrowth';
 import { validPartnerMatchHistoryAdvance } from '../longTerm/partnerVeteranGrowth';
 import {hasWorldCourtMark} from '../longTerm/worldCourtAdmission';
@@ -661,6 +662,8 @@ function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>,
     if(Boolean(delta?.archive?.equipmentMastery)!==profileActive || (result?.source==='live' && masteryInPreparation!==profileActive) ||
        (profileActive && a633Bound && allowDevelopment!==3)) return null;
     if (!delta || !delta.development || delta.archive?.mode !== 'sport-stable' || parsed.identity !== candidateIdentity(delta)) return null;
+    // Do not silently repair, discard or backdate this profile's permanent career history.
+    if(unified && !validCareer(parsed.inc.career,delta.matchSeq))return null;
     if((allowRegionalRotation===1||roles)&&delta.archive?.upgradeTargetV1!==2)return null;
     const {crownSeries:rawSeries,...stored}=parsed;
     const rawMastery: unknown = stored.crownMastery;

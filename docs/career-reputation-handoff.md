@@ -1,9 +1,16 @@
 # Career Reputation TEST: handoff
 
 Base `54f9d3f4`. Isolated profile on Service Rules V3 or V4 + Collection B + visual pilot. Every other profile keeps its save,
-economy and rooms. **Not merged, not deployed, Atlas not edited.**
+economy and rooms. **Historical donor:** not merged into main, not deployed. Its content is now available in the local unified TEST below.
 
-## Run
+## Integrated local Premium TEST (one athlete, one save)
+The historical controls below remain available. For the unified, fresh career, use the built and sealed local Premium integration instead:
+
+`node scripts/local-candidate-seal.mjs launch <path-to-this-build-seal.json> --unified-premium-test-v1 --lang=ru`
+
+This one option includes Career Reputation, Sporting Choice V6, Racket Roles, Rarity Overlap, Regional rotation, fixed National/World draws and authored kit visuals. Default loopback port: 6302. The fresh save uses envelope v3 and its own DB suffix `_unified_premium_test_v1`; existing personal and individual TEST saves are not migrated. Changing competition entrants still requires legitimate qualification. Ordinary release and historical controls stay unchanged. Integration rollback: `50e1d465ab2995e377a9c04ef2a19439f821d20d`.
+
+## Run the historical reputation-only donor
 `bun run build`, then
 `node scripts/local-career-profile.mjs --profile=full --stamina-career --career-mastery --preview --html-sha256=<sha256 of dist/index.html> --unified-premium-collection-b-test --visual-pilot-v1 --service-rules-career-v3 --career-reputation-v1 --lang=ru`
 Add `--regional-rotation-test-v1` and replace V3 with `--manual-glass-career-v1` to play it with the newest Regional
