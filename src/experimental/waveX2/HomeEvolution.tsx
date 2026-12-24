@@ -7,9 +7,12 @@ const APPEARANCES = ['borrowed-room','shared-flat','club-studio','court-loft','c
  * For the extended incremental ladder the Loft is reused as the common architectural
  * shell, with original furniture and decorative finishes unique to earned homes 5–8.
  * Never infer an earned tier from spending, an upgrade quote, or athlete rank. */
-export function homeEvolution(tier:number,tiers:number,ru:boolean) {
+/** Career Reputation TEST: homes 5–8 have their own rendered rooms (scripts/home-interiors), same avatar and hotspot anchors. */
+const AUTHORED: Readonly<Record<number,string>> = { 4:'coach-house', 5:'training-villa', 6:'academy-wing', 7:'champions-estate' };
+export function homeEvolution(tier:number,tiers:number,ru:boolean,signature=false) {
   if (!Number.isInteger(tier) || tier<0 || tier>=tiers || tier>=APPEARANCES.length) return;
-  return {tier,appearance:APPEARANCES[tier]!,name:(HOME_NAMES[ru?'ru':'en'][tier] ?? HOUSING_TITLES.en[0]),plate:resolveX2RoomPlate(tier)};
+  const room=signature?AUTHORED[tier]:undefined, plate=resolveX2RoomPlate(tier);
+  return {authored:Boolean(room),tier,appearance:APPEARANCES[tier]!,name:(HOME_NAMES[ru?'ru':'en'][tier] ?? HOUSING_TITLES.en[0]),plate:room?{...plate,src:`/assets/career-homes/${room}.webp`}:plate};
 }
 
 const FINISHES = {
@@ -25,9 +28,16 @@ export function homePlateFinish(tier:number) { return FINISHES[tier as keyof typ
  * Cosmetic interior design only: a coaching board, framed view, storage wall or
  * estate panel is not a new item, championship, trainer entitlement or action.
  * Absolute and pointer-transparent, so the same portrait and touch controls stay usable. */
-export function HomeEvolutionDetails({tier,legacyWings}:{tier:number;legacyWings?:number}) {
+export function HomeEvolutionDetails({tier,legacyWings,authored=false}:{tier:number;legacyWings?:number;authored?:boolean}) {
   const f=FINISHES[tier as keyof typeof FINISHES];
   if(!f)return null;
+  if(authored) {
+    if(!legacyWings || !Number.isInteger(legacyWings) || legacyWings>2)return null;
+    return <svg viewBox="0 0 500 500" aria-hidden="true" focusable="false" style={{position:'absolute',inset:0,width:'100%',height:'100%',pointerEvents:'none'}}>
+      {Array.from({length:legacyWings},(_,i)=><g key={i} data-testid="alpha-home-legacy-wing" data-wing={i+1} transform={`matrix(1 -.45 0 1 ${64+i*34} ${184-i*15})`}>
+        <rect width="24" height="34" rx="2" fill="#d9ba79" stroke="#fff1bf" strokeWidth="1.5"/><text x="12" y="22" textAnchor="middle" fill="#423f38" fontSize="13" fontWeight="bold">{i===0?'I':'II'}</text></g>)}
+    </svg>;
+  }
   return <svg viewBox="0 0 500 500" aria-hidden="true" focusable="false" data-testid="alpha-home-evolution-art" data-home-decor={APPEARANCES[tier]}
     style={{position:'absolute',inset:0,width:'100%',height:'100%',pointerEvents:'none',overflow:'hidden'}}>
     {/* Perspective floor runner: below the bed and away from both interaction anchors. */}

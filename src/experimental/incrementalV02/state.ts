@@ -17,6 +17,7 @@
  *   unreadable infrastructure is refunded through the ledger, and the raw block is quarantined.
  * - A block written by a newer version is held untouched.
  */
+import type { RankedCupV1 } from '../longTerm/rankedCup';
 import {
   creditCash,
   debitCash,
@@ -31,6 +32,9 @@ import {
   validIncRefundAuthority,
 } from '../../core/economy/ledger';
 import { elementSessionAxis,type RpgState } from '../../lib/legacies/progression';
+import {
+  careerEffects, choosePerk, cupTitles, freshCareerBlock, nextProject, settleCareer, showcaseCrowd, validCareer, withPercent, type CareerBlock,
+} from '../careerReputation/model';
 import { digestOf } from '../liveSettlement/digest';
 import type { CandidateProgression } from '../liveSettlement/candidateCareer';
 import type { PrimaryAxisId } from '../../core/types';
@@ -159,6 +163,8 @@ export interface IncState {
   recovered?: number;
   /** 3.0 TEST only: Legacy Wings built at the completed final home (1 or 2). */
   legacyWings?: number;
+  /** Career Reputation TEST only: athlete history, chosen habits and funded club projects. */
+  career?: CareerBlock;
 }
 
 /** A damaged block kept beside the save for diagnosis; the newest three are kept (plus refund digest provenance). */
@@ -166,6 +172,7 @@ export interface IncQuarantine { clockMs: number; block: unknown; blockDigest?: 
 /** Minimal save shape this module needs; CandidateSave satisfies it structurally. */
 export interface IncHost {
   delta: DeltaState; rpg?: RpgState; earth?: { remaining: number; id: string }; inc?: IncState; incQuarantine?: IncQuarantine[];
+  /** Read only, for Career Reputation deeds. */ rankedCupV1?: RankedCupV1;
 }
 export const medalCount = (d: DeltaState) => d.arenaMedals?.length ?? 0;
 /** Unique sporting milestones that carry permanent fame. */
@@ -252,6 +259,7 @@ export function validInc(s: unknown, delta?: DeltaState, supportedVersion?: IncV
   if (x.seen.blocked !== undefined && typeof x.seen.blocked !== 'boolean') return false;
   if (x.reputation !== undefined && (!x.reputation || !int(x.reputation.repeatTitles))) return false;
   if (x.recovered !== undefined && !int(x.recovered)) return false;
+  if (x.career !== undefined && !validCareer(x.career, delta?.matchSeq)) return false;
   if (delta && (x.seen.matchSeq > delta.matchSeq || x.seen.clockMs > delta.clockMs)) return false;
   return true;
 }
@@ -278,13 +286,21 @@ export function investedCents(c: IncConfig, tier: number, local: Record<Track, n
 }
 
 export const configOf = (s: IncState) => ladderConfig(s.ladder, s.version, incProfile(s));
-export const trackYield = (s: IncState, t: Track) => yieldAt(configOf(s), globalOrdinal(configOf(s), s.tier, s.local[t]));
+/** Career Reputation TEST: habits and homes 5–8 add to the drill yield of every training track. Zero elsewhere. */
+const drillYield = (s: IncState, t: Track) => (t === 'computer' ? 0 : careerEffects(s).drill);
+export const trackYield = (s: IncState, t: Track) => yieldAt(configOf(s), globalOrdinal(configOf(s), s.tier, s.local[t])) + drillYield(s, t);
 export const trackLevel = (s: IncState, t: Track) => globalOrdinal(configOf(s), s.tier, s.local[t]) + 1;
 export const atTierMax = (s: IncState, t: Track) => s.local[t] >= tierCap(configOf(s), s.tier);
 export const allAtTierMax = (s: IncState) => TRACKS.every(t => atTierMax(s, t));
-export const audienceCentsH = (s: IncState) => audienceRate(configOf(s), s.fans);
+export const audienceCentsH = (s: IncState) => withPercent(audienceRate(configOf(s), s.fans), careerEffects(s).audience);
+/** Fans a finished clip adds for this home, including Career Reputation effects. */
+export const clipFans = (s: IncState, computerYield: number, milestones: number, currentFans = s.fans) =>
+  withPercent(contentFans(configOf(s), computerYield, milestones, currentFans), careerEffects(s).clips);
+/** Hours one bank fill can hold: the config cap plus any Career Reputation hours. */
+export const bankHours = (s: IncState) => configOf(s).capHours + careerEffects(s).hours;
+const bankConfig = (s: IncState): IncConfig => { const c = configOf(s), hours = bankHours(s); return hours === c.capHours ? c : { ...c, capHours: hours }; };
 export const sponsorCentsH = (d: DeltaState) => incomeRate(d) + (hasEconomyPilot(d) ? pilotSponsorBonusCentsH(d) : 0);
-export const passiveCapacity = (s: IncState, d: DeltaState) => bankCapacity(configOf(s), sponsorCentsH(d) + audienceCentsH(s));
+export const passiveCapacity = (s: IncState, d: DeltaState) => bankCapacity(bankConfig(s), sponsorCentsH(d) + audienceCentsH(s));
 /** Content progresses only while no physical program or match runs, so it never doubles as free time. */
 export const contentBlocked = (h: IncHost) => Boolean(h.delta.draft || h.delta.development?.home || h.delta.development?.coach || h.delta.training || h.earth);
 
@@ -422,6 +438,8 @@ function salvage(raw: unknown, delta: DeltaState, ladder: IncLadder, version: In
     inc = { ...inc, seen: { matchSeq: sn.matchSeq as number, wins: sn.wins as number, titles: sn.titles as number, cleared: sn.cleared as number,
       clockMs: sn.clockMs as number, blocked: typeof sn.blocked === 'boolean' ? sn.blocked : undefined, medals: int(sn.medals) && (sn.medals as number) <= medalCount(delta) ? sn.medals as number : medalCount(delta),
       ...(economyPilot ? { sponsorBonusCentsH: sn.sponsorBonusCentsH as number } : {}) } };
+  // An isolated career keeps its history and choices; a damaged block restarts from the same persisted records.
+  if (x.career !== undefined) inc = { ...inc, career: validCareer(x.career, delta.matchSeq) ? x.career : freshCareerBlock() };
   return { inc: { ...inc, last: { kind: 'recovered', refundCents, levelsKept } }, refundCents, levelsKept };
 }
 
@@ -487,6 +505,7 @@ export function reconcile<H extends IncHost>(
     const f = inc.seen.cleared;
     fansMatch = wins * matchFans(c, true, false, f) + (matches - wins) * matchFans(c, false, false, f) +
       unique * titleFans(c, f, false) + repeat * titleFans(c, f, true);
+    if (inc.career) fansMatch = withPercent(fansMatch, careerEffects(inc).crowd + showcaseCrowd(inc, delta.archive?.owned));
   }
   const elapsed = Math.max(0, delta.clockMs - inc.seen.clockMs);
   const blockedNow = contentBlocked(h);
@@ -499,11 +518,15 @@ export function reconcile<H extends IncHost>(
       content = null;
       contentDone++;
       // Defined completion order: match deltas settle first, then clip gain evaluates at `inc.fans + fansMatch`.
-      fansContent = contentFans(c, trackYield(inc, 'computer'), uniqueMilestones(delta), inc.fans + fansMatch);
+      fansContent = clipFans(inc, trackYield(inc, 'computer'), uniqueMilestones(delta), inc.fans + fansMatch);
     }
   }
   // Bound elapsed independently for passive money accrual only (training & content timers use full `elapsed`).
-  const moneyElapsed = Math.min(elapsed, c.capHours * MS_PER_HOUR);
+  const moneyElapsed = Math.min(elapsed, bankHours(inc) * MS_PER_HOUR);
+  // The authority stops its own sponsor accrual at the config cap. Career Reputation hours continue it here, at the
+  // rate in force before any set settled in this step.
+  const lateMs = inc.career ? Math.max(0, moneyElapsed - c.capHours * MS_PER_HOUR) : 0;
+  const late = lateMs > 0 ? accrue(incomeRate({ ...delta, wins: inc.seen.wins, cleared: inc.seen.cleared }), lateMs, 0).gained : 0;
   // The base sponsor is already accrued by advanceDelta at its prior rate.
   // Add only the pilot supplement, also at the prior seen rate, to this same
   // bank (using the audience remainder). A new achievement never retroactively
@@ -513,15 +536,17 @@ export function reconcile<H extends IncHost>(
   const sponsor = delta.bankCents;
   if (sponsor > 0) delta = { ...delta, bankCents: 0 };
   const fans = inc.fans + fansMatch + fansContent;
-  const capacity = bankCapacity(c, sponsorCentsH(delta) + audienceRate(c, fans));
+  const capacity = passiveCapacity({ ...inc, fans }, delta);
   const room = Math.max(0, capacity - inc.bankCents);
-  const add = safeAddCents(aud.gained, sponsor, MAX_TECHNICAL_LEDGER_CENTS) ?? MAX_TECHNICAL_LEDGER_CENTS;
+  const add = safeAddCents(aud.gained, sponsor + late, MAX_TECHNICAL_LEDGER_CENTS) ?? MAX_TECHNICAL_LEDGER_CENTS;
   const bankCents = inc.bankCents + Math.min(room, add);
   const last: IncGain | null = fansMatch > 0 ? { kind: 'match', fans: fansMatch } : fansContent > 0 ? { kind: 'content', fans: fansContent } : inc.last;
   inc = { ...inc, fans, fansFrom: { matches: inc.fansFrom.matches + fansMatch, content: inc.fansFrom.content + fansContent },
     bankCents, remainder: add >= room ? 0 : aud.remainder, content, contentDone, last,
     ...(repeat > 0 || inc.reputation ? { reputation: { repeatTitles: (inc.reputation?.repeatTitles ?? 0) + repeat } } : {}),
     seen: { matchSeq: delta.matchSeq, wins: delta.wins, titles: delta.titles, cleared: delta.cleared, clockMs: delta.clockMs, medals, blocked: blockedNow, ...(economyPilot ? { sponsorBonusCentsH: pilotSponsorBonusCentsH(delta) } : {}) } };
+  const career = settleCareer(delta, inc, cupTitles(h.rankedCupV1));
+  if (career !== inc.career) inc = { ...inc, career };
   return { ...h, delta, inc, ...(quarantine ? { incQuarantine: quarantine } : {}) };
 }
 
@@ -531,14 +556,17 @@ export type IncOp =
   | { op: 'wing' }
   | { op: 'content' }
   | { op: 'cancel-content' }
-  | { op: 'collect' };
+  | { op: 'collect' }
+  /** Career Reputation TEST only. */
+  | { op: 'career-perk'; id: string }
+  | { op: 'career-project'; number: number };
 
 export interface Quote { count: number; cost: number; nextPrice: number | null; afterYield: number; afterLevel: number }
 export function quote(s: IncState, cash: number, t: Track, count: number | 'max'): Quote {
   const c = configOf(s);
   const q = bulkQuote(c, s.tier, s.local[t], cash, count === 'max' ? Infinity : count);
   const g = globalOrdinal(c, s.tier, s.local[t] + q.count);
-  return { ...q, afterYield: yieldAt(c, g), afterLevel: g + 1 };
+  return { ...q, afterYield: yieldAt(c, g) + drillYield(s, t), afterLevel: g + 1 };
 }
 export type HomeRankProject = Readonly<{
   career: number; seq: number; tx: number; tier: number; track: PrimaryAxisId; trainer: number;
@@ -614,6 +642,17 @@ export function act<H extends IncHost>(h: H, o: IncOp, supportedVersion?: IncVer
       return inc.content || contentBlocked(h) ? null : { ...h, inc: { ...inc, content: { remainingMs: configOf(inc).contentMs } } };
     case 'cancel-content':
       return inc.content ? { ...h, inc: { ...inc, content: null } } : null;
+    case 'career-perk': {
+      const career = d.draft || !inc.career ? null : choosePerk(inc.career, o.id);
+      return career ? { ...h, inc: { ...inc, career } } : null;
+    }
+    case 'career-project': {
+      const project = nextProject(d, inc.career);
+      if (d.draft || !inc.career || !project?.open || project.number !== o.number || project.cents > d.athlete.economy.cashCents) return null;
+      // A gift to a club, not home infrastructure: an ordinary debit, outside the refundable home principal.
+      const paid = ledgerMove(d, project.cents, 'career-project-' + project.number, 'debit');
+      return paid === d ? null : { ...h, delta: paid, inc: { ...inc, career: { ...inc.career, projects: project.number } } };
+    }
     case 'collect': {
       const cents = collectable(inc, d);
       if (cents < 1) return null;

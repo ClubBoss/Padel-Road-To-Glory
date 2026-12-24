@@ -1,7 +1,7 @@
 import { Footprints, Monitor, Mountain, Target, Zap, ArrowRight, CheckCircle2, Home } from 'lucide-react';
 import { type MouseEvent } from 'react';
-import { configOf, trackLevel, trackYield, uniqueMilestones, type IncState } from './state';
-import { TRACKS, tierCap, yieldAt, trainingBonus, contentFans, type Track } from './economy';
+import { clipFans, configOf, trackLevel, trackYield, uniqueMilestones, type IncState } from './state';
+import { TRACKS, tierCap, yieldAt, trainingBonus, type Track } from './economy';
 import { homeEffort, DEVELOPMENT_CAP } from '../v10c/development';
 import { EARTH_EFFORT } from '../liveSettlement/candidateCareer';
 import type { DeltaState } from '../w19/deltaEngine';
@@ -63,10 +63,10 @@ export function GymActivityReceipt({inc,state,t,summary,homeName,earthCapped}:{i
   }
   if(event?.kind==='buy' && event.level===trackLevel(inc,event.track) && event.count>0 && event.level>event.count) {
     const track=event.track, Icon=ICONS[track], c=configOf(inc);
-    const before=yieldAt(c,event.level-event.count-1), after=trackYield(inc,track);
+    const after=trackYield(inc,track), before=yieldAt(c,event.level-event.count-1)+after-yieldAt(c,event.level-1);
     const capped=track==='endurance'?earthCapped:track!=='computer'&&state.athlete.axes[track]>=DEVELOPMENT_CAP;
     const benefit=(rate:number)=>{
-      if(track==='computer') return contentFans(c,rate,uniqueMilestones(state),inc.fans);
+      if(track==='computer') return clipFans(inc,rate,uniqueMilestones(state));
       const base=track==='endurance'?EARTH_EFFORT:homeEffort(state,track);
       return base+trainingBonus(base,rate);
     };

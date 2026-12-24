@@ -147,6 +147,10 @@ export interface RendererOptions {
   readonly ballNameplateCutout?: boolean;
   /** Presentation-only accessibility: bolder ball rim, clearer shadow ring, and shape-coded team markers. */
   readonly highContrastCourt?: boolean;
+  /** Court Hall TEST: the painted club hall stays visible in every venue and continues to both screen edges. */
+  readonly paintedHall?: boolean;
+  /** The venue's own hall at the size and calibration of the base court. Absent: the brick hall. */
+  readonly hallArt?: HTMLImageElement;
 }
 
 interface ActorRenderMetrics {
@@ -313,13 +317,26 @@ export class PadelMatchRenderer {
     // LAYER 1: Calibrated Indoor Brick Club Court Backdrop (exact same crop matrix as projection!)
     if (pack?.ready) {
       ctx.imageSmoothingEnabled = false;
-      const sx = pack.courtImage.naturalWidth * cal.crop.left;
-      const sy = pack.courtImage.naturalHeight * cal.crop.top;
-      const sw = pack.courtImage.naturalWidth * cal.crop.width;
-      const sh = pack.courtImage.naturalHeight * cal.crop.height;
-      ctx.drawImage(pack.courtImage, sx, sy, sw, sh, stage.x, stage.y, stage.width, stage.height);
+      const court = options.paintedHall && options.hallArt || pack.courtImage;
+      const sx = court.naturalWidth * cal.crop.left;
+      const sy = court.naturalHeight * cal.crop.top;
+      const sw = court.naturalWidth * cal.crop.width;
+      const sh = court.naturalHeight * cal.crop.height;
+      ctx.drawImage(court, sx, sy, sw, sh, stage.x, stage.y, stage.width, stage.height);
+      if (options.paintedHall) {
+        // The same artwork and scale: its own cropped rafters above, its own floorboards below.
+        const px = stage.height / sh, rafters = Math.min(sy, stage.y / px);
+        if (rafters > 0) ctx.drawImage(court, sx, sy - rafters, sw, rafters, stage.x, stage.y - rafters * px, stage.width, rafters * px + 1);
+        const floorY = stage.y + stage.height, left = cssHeight - floorY;
+        if (left > 0) {
+          ctx.drawImage(court, sx, court.naturalHeight - 8, sw, 7, stage.x, floorY - 1, stage.width, left + 1);
+          const shade = ctx.createLinearGradient(0, floorY, 0, cssHeight);
+          shade.addColorStop(0, 'rgba(14, 16, 24, 0)'); shade.addColorStop(1, 'rgba(14, 16, 24, .72)');
+          ctx.fillStyle = shade; ctx.fillRect(0, floorY, cssWidth, left);
+        }
+      }
 
-      if (venue?.frontierIndex === 1 && (pack.regional || unifiedAlphaVisualWorldEnabled())) {
+      if (options.paintedHall) { /* keep the painted hall */ } else if (venue?.frontierIndex === 1 && (pack.regional || unifiedAlphaVisualWorldEnabled())) {
         this.renderRegionalClaySurround(ctx, stage, framing);
       } else if (venue && (venue.frontierIndex === 2 || venue.frontierIndex === 3) && unifiedAlphaVisualWorldEnabled()) {
         renderVisualWorldCourtSurround(ctx, stage, framing, venue.frontierIndex, options);

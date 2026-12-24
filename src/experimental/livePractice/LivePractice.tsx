@@ -1,3 +1,4 @@
+import { careerReputationFlag } from '../careerReputation/flag';
 import { nearPairRoleAtCourt } from './nearPairRole';
 import { isMirroredServiceRules } from './serviceSideV3';
 import { premiumVisualPilotEnabled } from '../premiumVisualPilot/flag';
@@ -70,6 +71,7 @@ import { PadelMatchRenderer } from '../integratedMatch/PadelMatchRenderer';
 import { venueCourtLabel, venueIsIndoor } from '../integratedMatch/venueAtmosphere';
 import type { StageRect } from '../integratedMatch/courtProjection';
 import { computeCourtStageRect } from '../integratedMatch/courtProjection';
+import { hallClub, loadHallArt } from './hallArt';
 import { loadPadelSpritePack, type PadelSpritePack } from '../integratedMatch/spriteAtlas';
 import { attachRegionalCourtBanks, regionalCourtPair, rankedRegionalCourtPair } from './regionalCourtPilot';
 import { soundFx } from '../../adapters/audio/soundFx';
@@ -342,6 +344,18 @@ export function courtFirstStage(width: number, height: number, base: StageRect):
   const w = base.width * COURT_FIRST_SCALE;
   const h = base.height * COURT_FIRST_SCALE;
   return { x: (width - w) / 2, y: (height - h) / 2, width: w, height: h };
+}
+/** Court Hall TEST (`courtHall1=1`): a portrait screen has spare height, so the camera looks slightly steeper and the court grows into it. */
+export const COURT_HALL_STRETCH = 1.2;
+export function courtHallStage(height: number, stage: StageRect): StageRect {
+  if (stage.x > 0) return stage;
+  const top = 78, bottom = 74, h = Math.max(stage.height, Math.min(stage.height * COURT_HALL_STRETCH, height - top - bottom));
+  return { ...stage, y: Math.max(Math.min(stage.y, top), (top + height - bottom - h) / 2), height: h };
+}
+/** On by default in the Career Reputation TEST only; `courtHall1=0` restores the previous view there, `1` shows it elsewhere. */
+export function courtHallEnabled(search: string): boolean {
+  const choice = new URLSearchParams(search).get('courtHall1');
+  return choice === '1' || (choice === null && careerReputationFlag(search) === 'on');
 }
 function vibrate(pattern: number | number[]): void {
   if (typeof navigator.vibrate !== 'function' || (pattern !== 0 && document.hidden)) return;
@@ -780,6 +794,10 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       setHud(display);
     }
 
+    const hall = courtHallEnabled(location.search);
+    let hallArt: HTMLImageElement | undefined;
+    // The match opens in its own hall; a slow picture never holds the court for more than a moment.
+    const hallReady = hall ? Promise.race([loadHallArt(hallClub(renderedVenue, disposable?.loaded.setup)).then(art => { hallArt = art; }), new Promise<void>(done => setTimeout(done, 2500))]) : undefined;
     function resize() {
       ({ width, height } = court.getBoundingClientRect());
       dpr = Math.min(2, devicePixelRatio || 1);
@@ -1551,8 +1569,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         ...(readyServeBox ? { readyServeBox } : {}),
         ...(renderedVenue ? { venue: renderedVenue, ordinaryCourtFx: true } : {}),
         ...(presentationCourt ? { ordinaryContactReadability: true } : {}),
-      }, pack, width, height, courtFirstStage(width, height, computeCourtStageRect(width, height, 'Cplus')), {
-        locale, reducedMotion, showContactOverlay: false, elapsedSec: shown.tick * STEP, ballNameplateGap, ballNameplateCutout: ballOnsetContrast, highContrastCourt: highContrastRef.current,
+      }, pack, width, height, hall ? courtHallStage(height, courtFirstStage(width, height, computeCourtStageRect(width, height, 'Cplus'))) : courtFirstStage(width, height, computeCourtStageRect(width, height, 'Cplus')), {
+        ...(hall ? { paintedHall: true, hallArt } : {}), locale, reducedMotion, showContactOverlay: false, elapsedSec: shown.tick * STEP, ballNameplateGap, ballNameplateCutout: ballOnsetContrast, highContrastCourt: highContrastRef.current,
       });
       if (audit && auditTick !== point.tick) {
         const trace = (p: PracticePoint) => JSON.stringify({ ...p.replayData(), result: p.result, athletes: p.athletes, ball: p.ball });
@@ -1567,7 +1585,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
 
     if (careerEntryRef.current && !loaded.current) {
       update({ phase: 'error' });
-    } else loadPadelSpritePack(exhibitionRef.current?.equipment).then(loaded => {
+    } else loadPadelSpritePack(exhibitionRef.current?.equipment).then(async loaded => { await hallReady; return loaded; }).then(loaded => {
       if (abort.signal.aborted) return;
       pack = loaded;
       // Reflect only the actual dressed bank loaded for this frozen court.
