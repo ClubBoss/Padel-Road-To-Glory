@@ -28,12 +28,14 @@ function courtEvents(events:readonly PracticeEvent[]): CourtContact[] {
  * actual stroke and in the frozen loadout; the legacy cue path is retained
  * for historical records without a versioned loadout. */
 export function contactTechnique(event:PracticeEvent,setup?:SportingSetup):{kind:TechniqueKind;id:EvidencedTechniqueId;versioned:boolean}|undefined {
-  if(event.kind!=='stroke'||event.actor!=='alex'||!Number.isFinite(event.incoming)||event.incoming<=0||event.requested)return;
+  if(event.kind!=='stroke'||event.actor!=='alex'||!Number.isFinite(event.incoming)||event.incoming<=0)return;
   if(setup?.techniqueLoadoutV1 || event.technique!==undefined) {
     const id=ordinaryAppliedTechnique(event,setup);
     if(isEvidencedTechniqueId(id))return {kind:techniqueKind[id],id,versioned:true};
     return;
   }
+  // Legacy cues must not reinterpret a committed manual stroke.
+  if(event.requested)return;
   if(appliedNetRush(event))return {kind:'rush',id:'net_rush',versioned:false};
   if(appliedSoftAngle(event))return {kind:'angle',id:'soft_angle',versioned:false};
 }
@@ -47,7 +49,14 @@ function earnedTechniqueClips(points:readonly Pick<LivePoint,'events'>[],setup?:
     const steps=courtEvents(events);
     for(let j=0;j<events.length;j++) {
       const hit=events[j]!, applied=contactTechnique(hit,setup);
-      if(!applied || found[applied.kind])continue;
+      if(!applied)continue;
+      const prior=found[applied.kind];
+      const priorShot=prior?.steps[prior.focus];
+      // In the new Manual Glass profile, prefer the player's first genuinely
+      // requested counter over a preceding automatic example of the same
+      // technique. No additional tile and no reinterpretation of old records.
+      const manualCounter=applied.id==='glass_counter' && hit.kind==='stroke' && hit.requested==='pressure';
+      if(prior && !(manualCounter && priorShot?.kind==='stroke' && priorShot.requested===undefined))continue;
       const contact=steps.indexOf(hit as CourtContact);
       if(contact<0)continue;
       const start=Math.max(0,contact-2);

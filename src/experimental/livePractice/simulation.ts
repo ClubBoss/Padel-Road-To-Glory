@@ -127,7 +127,8 @@ export const RACKET_SERVICE_FENCE_LAB_V2 = 'racket-manual-service-fence-lab-v2' 
 export const RACKET_SERVICE_FENCE_CAREER_V2 = 'racket-d23-rpg-stamina-a633-techniques-service-fence-2' as const;
 export const RACKET_SERVICE_RULES_LAB_V3 = 'racket-manual-service-rules-lab-v3' as const;
 export const RACKET_SERVICE_RULES_CAREER_V3 = 'racket-d23-rpg-stamina-a633-techniques-service-rules-3' as const;
-export const isManualServiceCareerExecution=(v:unknown)=>v===RACKET_MANUAL_SERVICE_CAREER_V1||v===RACKET_SERVICE_FENCE_CAREER_V2||v===RACKET_SERVICE_RULES_CAREER_V3;
+export const RACKET_MANUAL_GLASS_CAREER_V1 = 'racket-d23-rpg-stamina-a633-techniques-manual-glass-1' as const;
+export const isManualServiceCareerExecution=(v:unknown)=>v===RACKET_MANUAL_SERVICE_CAREER_V1||v===RACKET_SERVICE_FENCE_CAREER_V2||v===RACKET_SERVICE_RULES_CAREER_V3||v===RACKET_MANUAL_GLASS_CAREER_V1;
 const isServiceLab=(v?:unknown)=>v===RACKET_MANUAL_SERVICE_LAB_V1||v===RACKET_SERVICE_FENCE_LAB_V2||v===RACKET_SERVICE_RULES_LAB_V3;
 export const isManualService=(v?:unknown)=>isServiceLab(v)||isManualServiceCareerExecution(v);
 const isA633V2=(v?:unknown)=>v===RACKET_D23_STAMINA_A633_TECHNIQUES_V2||isManualServiceCareerExecution(v);
@@ -160,7 +161,7 @@ export const RACKET_D23_RPG_V4 = 'racket-d23-rpg-v4' as const;
 export const RACKET_D23_RPG_V5 = 'racket-d23-rpg-v5' as const;
 export const RACKET_D23_RPG_V3 = 'racket-d23-rpg-v3' as const;
 export const RACKET_D23_RIVAL_PROFILES_V1 = 'racket-d23-rival-profiles-v1' as const;
-export type RacketVersion = typeof RACKET_SERVICE_RULES_LAB_V3 | typeof RACKET_SERVICE_RULES_CAREER_V3 | typeof RACKET_SERVICE_FENCE_CAREER_V2 | typeof RACKET_SERVICE_FENCE_LAB_V2 | typeof RACKET_MANUAL_SERVICE_CAREER_V1 | typeof RACKET_MANUAL_SERVICE_LAB_V1 | typeof RACKET_D23_STAMINA_A633_TECHNIQUES_V2 | typeof RACKET_D23_STAMINA_A633_TECHNIQUES | typeof RACKET_D23_STAMINA_TECHNIQUES | typeof RACKET_D23_STAMINA_FLAT_DRIVE | typeof RACKET_A633_LAB_V2 | typeof RACKET_A633_LAB_V1 | typeof RACKET_D23_STAMINA_A633_CAREER | typeof RACKET_D23_STAMINA_CAREER | typeof RACKET_UNIFIED_STAMINA_V2 | typeof RACKET_UNIFIED_STAMINA_V1 | typeof RACKET_D23_RPG_V5 | typeof RACKET_D23_RPG_V4 | typeof RACKET_D23_RPG_V3 | typeof RACKET_D23_RPG_V2 | typeof RACKET_D23_RIVAL_PROFILES_V1 | typeof RACKET_D23_RPG_V1 | typeof RACKET_D23_RIVAL_PLACEMENT_V1 | typeof RACKET_D23_HERO_SOFT_ANGLE_V1 | typeof RACKET_SOFT_ANGLE_A1 | typeof RACKET_CONVERGENCE_V1 | typeof RACKET_POWER_V1 | typeof RACKET_V1 | typeof RACKET_HELD_V1 | typeof RACKET_PREP_B | typeof RACKET_PREP_C | typeof RACKET_CAPABILITY_V1 | typeof RACKET_COORDINATION_V1;
+export type RacketVersion = typeof RACKET_MANUAL_GLASS_CAREER_V1 | typeof RACKET_SERVICE_RULES_LAB_V3 | typeof RACKET_SERVICE_RULES_CAREER_V3 | typeof RACKET_SERVICE_FENCE_CAREER_V2 | typeof RACKET_SERVICE_FENCE_LAB_V2 | typeof RACKET_MANUAL_SERVICE_CAREER_V1 | typeof RACKET_MANUAL_SERVICE_LAB_V1 | typeof RACKET_D23_STAMINA_A633_TECHNIQUES_V2 | typeof RACKET_D23_STAMINA_A633_TECHNIQUES | typeof RACKET_D23_STAMINA_TECHNIQUES | typeof RACKET_D23_STAMINA_FLAT_DRIVE | typeof RACKET_A633_LAB_V2 | typeof RACKET_A633_LAB_V1 | typeof RACKET_D23_STAMINA_A633_CAREER | typeof RACKET_D23_STAMINA_CAREER | typeof RACKET_UNIFIED_STAMINA_V2 | typeof RACKET_UNIFIED_STAMINA_V1 | typeof RACKET_D23_RPG_V5 | typeof RACKET_D23_RPG_V4 | typeof RACKET_D23_RPG_V3 | typeof RACKET_D23_RPG_V2 | typeof RACKET_D23_RIVAL_PROFILES_V1 | typeof RACKET_D23_RPG_V1 | typeof RACKET_D23_RIVAL_PLACEMENT_V1 | typeof RACKET_D23_HERO_SOFT_ANGLE_V1 | typeof RACKET_SOFT_ANGLE_A1 | typeof RACKET_CONVERGENCE_V1 | typeof RACKET_POWER_V1 | typeof RACKET_V1 | typeof RACKET_HELD_V1 | typeof RACKET_PREP_B | typeof RACKET_PREP_C | typeof RACKET_CAPABILITY_V1 | typeof RACKET_COORDINATION_V1;
 export const isCapability = (v?: RacketVersion) => v === RACKET_CAPABILITY_V1 || isCoordination(v);
 const isA633Lab = (v?: RacketVersion) => v === RACKET_A633_LAB_V1 || v === RACKET_A633_LAB_V2;
 export const isCoordination = (v?: RacketVersion) => isA633Lab(v) || isUnifiedStamina(v) || v === RACKET_D23_RPG_V5 || v === RACKET_D23_RPG_V4 || v === RACKET_D23_RPG_V3 || v === RACKET_D23_RPG_V2 || v === RACKET_D23_RIVAL_PROFILES_V1 || v === RACKET_D23_RPG_V1 || v === RACKET_D23_RIVAL_PLACEMENT_V1 || v === RACKET_D23_HERO_SOFT_ANGLE_V1 || v === RACKET_SOFT_ANGLE_A1 || v === RACKET_CONVERGENCE_V1 || v === RACKET_COORDINATION_V1 || v === RACKET_POWER_V1;
@@ -554,7 +555,7 @@ export class PracticePoint {
     const combinedWarmup = (racketVersion === RACKET_D23_STAMINA_A633_TECHNIQUES || isA633V2(racketVersion)) &&
       (scenario === 'glass' || scenario === 'prep_attack' || scenario === 'reach' || scenario === 'prep_volley') && !serve && receiver === 'near';
     const ordinaryServe = scenario === 'serve' && Boolean(serve);
-    if ((racketVersion === RACKET_SERVICE_FENCE_CAREER_V2 || racketVersion === RACKET_SERVICE_RULES_CAREER_V3) && !ordinaryServe) throw new Error('Service fence career TEST requires an ordinary served setup');
+    if ((racketVersion === RACKET_SERVICE_FENCE_CAREER_V2 || racketVersion === RACKET_SERVICE_RULES_CAREER_V3 || racketVersion === RACKET_MANUAL_GLASS_CAREER_V1) && !ordinaryServe) throw new Error('Service fence career TEST requires an ordinary served setup');
     if (isTechniqueCareer(racketVersion) &&
         ((!ordinaryServe && !combinedWarmup) || !stamina || !opponentPolicy || clubRivalReply ||
          !validTechniqueLoadoutV1(builds.alex?.techniqueLoadoutV1) ||
@@ -1372,6 +1373,23 @@ export class PracticePoint {
     // vetted candidate now competes with other eligible offers through one selector.
     const techniques = isTechniqueCareer(this.racketVersion) && actor.id === 'alex'
       ? actor.build.techniqueLoadoutV1?.active : undefined;
+    // The same learned Glass Counter window/flight for Auto and explicit Manual.
+    // Manual chooses its own target and may accept risk; no Auto target or
+    // ordinary-first ranking may replace that committed choice.
+    const counterTier = techniques?.find(entry => entry.id === 'glass_counter')?.tier;
+    const counterArc = counterTier && offGlass && (this.rivalsAtNet(actor.team) || counterTier >= 3) && (stretch < 0.9 || counterTier >= 2)
+      ? [1.05, 0.95, 0.85][counterTier - 1] : undefined;
+    if (this.racketVersion === RACKET_MANUAL_GLASS_CAREER_V1 && stroke.explicit && intent &&
+        requested === 'pressure' && counterArc !== undefined) {
+      const flight = { ...this.ball };
+      // A physically legal nominal flight is required at the exact chosen
+      // aim. The usual sampled dispersion, contact and error laws still apply.
+      if (driveToCapped(flight, target.x, target.z, counterArc, actor.team, paceCap) && clearFirstBounce(flight)) {
+        arc = requestedArc = counterArc;
+        resolved = 'pressure';
+        technique = 'glass_counter';
+      }
+    }
     if (techniques && !intent && !stroke.explicit && !this.manualCommitment && !tendency) {
       type TechShot = { id: TechniqueIdV1; target: Direction; arc: number; paceCap: number; action?: AthleteActionKind };
       const protect = (aim: Direction) => KERNEL.riskAwareAim ? protectedAutoTarget(aim, depth, spread, paceFactor, profile.safety, depthSpread) : aim;
@@ -1382,7 +1400,6 @@ export class PracticePoint {
       const tierOf = (id: TechniqueIdV1) => techniques.find(entry=>entry.id===id)?.tier;
       const ground = !offGlass && !loft && (stroke.action === 'forehand' || stroke.action === 'backhand');
       const overhead = !offGlass && !loft && (stroke.action === 'smash' || stroke.action === 'bandeja');
-      const atNet = this.rivalsAtNet(actor.team);
       const offers: TechShot[] = [];
       const flat = tierOf('flat_drive');
       if (flat && ground && Math.abs(actor.z) >= 4 && stretch < [0.6, 0.72, 0.84][flat - 1]! && this.ball.y > 0.4) {
@@ -1400,10 +1417,9 @@ export class PracticePoint {
         const best = corners.reduce((a, b) => openness(b) > openness(a) ? b : a);
         offers.push({ id: 'overhead_finish', target: protect(best), arc: Math.max(0.28, 0.34 - 0.05 * power) + COMFORT_SMASH * (1 - comfort), paceCap: PACE_CAP_SMASH, action: 'smash' });
       }
-      const counter = tierOf('glass_counter');
-      if (counter && offGlass && (atNet || counter >= 3) && (stretch < 0.9 || counter >= 2))
+      if (counterArc !== undefined)
         // Air × Earth: a driven counter off the glass (the ordinary glass return is a high loft) to the same target.
-        offers.push({ id: 'glass_counter', target, arc: [1.05, 0.95, 0.85][counter - 1]!, paceCap });
+        offers.push({ id: 'glass_counter', target, arc: counterArc, paceCap });
       const ordinaryFlight = offers.length ? flightOf(target, requestedArc, paceCap) : undefined;
       // returnOpportunity advances the ball it is given: probe copies, keep the flights intact.
       const ordinarySlack = ordinaryFlight ? returnOpportunity({ ...ordinaryFlight }, rivals, this.tick, this.racketVersion) : undefined;

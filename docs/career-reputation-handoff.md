@@ -1,11 +1,13 @@
 # Career Reputation TEST: handoff
 
-Base `54f9d3f4`. Isolated profile on Service Rules V3 + Collection B + visual pilot. Every other profile keeps its save,
+Base `54f9d3f4`. Isolated profile on Service Rules V3 or V4 + Collection B + visual pilot. Every other profile keeps its save,
 economy and rooms. **Not merged, not deployed, Atlas not edited.**
 
 ## Run
 `bun run build`, then
 `node scripts/local-career-profile.mjs --profile=full --stamina-career --career-mastery --preview --html-sha256=<sha256 of dist/index.html> --unified-premium-collection-b-test --visual-pilot-v1 --service-rules-career-v3 --career-reputation-v1 --lang=ru`
+Add `--regional-rotation-test-v1` and replace V3 with `--manual-glass-career-v1` to play it with the newest Regional
+rotation and Manual Glass Counter TESTs (merged from `8797b226`). Each combination has its own save.
 Port 6166. Flag `careerReputation1=1`; DB suffix `_career_reputation_test_v1`. Rollback: omit the flag.
 
 ## What it adds (`src/experimental/careerReputation`)
@@ -36,4 +38,3 @@ clip per visit. This is a scripted policy, not a player.
 - Only Quick was played end to end in the browser; Live, screen readers and real devices were not checked.
 - Human gates: is a habit choice interesting, are projects worth a slower home, do rooms read as progress.
 - Two existing authority tests exceed their 5 s limit on this container, on the base commit too; they pass with a longer one.
-- A newer local tip `8797b226` exists on the owner's Mac and is not included here.

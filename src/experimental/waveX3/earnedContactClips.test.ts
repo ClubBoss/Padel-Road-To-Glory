@@ -95,3 +95,27 @@ it('samples at most twelve exact ticks once when many authenticated clips share 
   expect(ticks.length).toBeLessThanOrEqual(12);
   expect(ticks).toEqual(expect.arrayContaining([20,120,220,21,121,221]));
 });
+
+import {readFileSync} from 'node:fs';
+import {reviewLiveRecord,type LiveMatchRecord} from '../liveSettlement/record';
+import {contactTechnique} from './courtContactClips';
+
+// The optional QA carrier is the previously played, signed B79→B80 career
+// result. Re-verify its recorded inputs, not a newly fabricated event or win.
+it.skipIf(!process.env.PADEL_MANUAL_GLASS_OUTPUT_CARRIER)('shows a genuine signed Manual Glass Counter in Result with exact sampled replay poses',()=>{
+ const source=JSON.parse(readFileSync(process.env.PADEL_MANUAL_GLASS_OUTPUT_CARRIER!,'utf8'));
+ const record=JSON.parse(JSON.parse(source.row.payload).payload).result.record as LiveMatchRecord;
+ const review=reviewLiveRecord(record);
+ if(!review.ok||!('pairAt' in review))throw new Error('Expected verified signed QA result');
+ const clips=courtContactClips(review.points,review.pairAt,true,record.setup,false);
+ const counter=clips.find(c=>c.technique==='glass_counter');
+ expect(counter).toBeDefined();
+ const contact=counter!.steps[counter!.focus]!;
+ expect(contact).toMatchObject({kind:'stroke',actor:'alex',tick:855,requested:'pressure',resolved:'pressure',technique:'glass_counter',offGlass:true});
+ expect(counter!.pairAt?.get(contact.tick)).toBeDefined();
+ expect(review.rallyInput(counter!.point-1)).toBeDefined();
+ expect(contactTechnique(contact,record.setup)).toEqual({kind:'counter',id:'glass_counter',versioned:true});
+ for(const old of [1,2,3] as const)expect(contactTechnique(contact,{...record.setup,manualServiceCareerV1:old})).toBeUndefined();
+ expect(contactTechnique(contact,undefined)).toBeUndefined();
+ expect(contactTechnique(contact,{...record.setup,techniqueLoadoutV1:{profile:'ordinary-techniques-v1',active:[]}})).toBeUndefined();
+});

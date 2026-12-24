@@ -12,7 +12,7 @@ import { techniqueAccessV1, techniqueEquippedCountV1, techniqueProfileSignedOrdi
 import { canTrainElementAtCap, elementSessionAxis, bindsAthleteDevelopment, developmentBlock, validDevelopmentHistory } from '../../lib/legacies/progression';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import {validRebuildReceipt,retainsLearnedTechnique} from '../../lib/legacies/specializationRebuild';
-import { hasClubRevisitMark,hasPremiumJourneyMark,appendClubRevisitWin,validClubRevisitWins,type ClubRevisitWin } from '../road8/clubRevisit';
+import { previouslyMetVeterans,hasClubRevisitMark,hasPremiumJourneyMark,appendClubRevisitWin,validClubRevisitWins,type ClubRevisitWin } from '../road8/clubRevisit';
 import { hasA633CareerMark } from '../livePractice/a633Career';
 import { hasStaminaCareerMark } from '../livePractice/unifiedStamina';
 import { awardRacketChoiceV1, hasLiveRacketVariantV1, hasRacketChoiceV1 } from '../bplus/racketChoiceV1';
@@ -108,7 +108,8 @@ export interface CandidateSave {
   unifiedA633V1?: 1 | 2;
   clubRevisitV1?:1;
   premiumJourneyV1?:1|2|3;
-  manualServiceCareerV1?:1|2|3;
+  regionalRotationV1?:1;
+  manualServiceCareerV1?:1|2|3|4;
   specializationRebuildV1?:1;
   clubRevisitWins?: readonly ClubRevisitWin[];
   economyPilotV1?: 1;
@@ -508,7 +509,7 @@ function bindsEconomyMarkers(sources:MarkerSources,pilot:EconomyProfile,duplicat
   return p?.result?.source!=='live' || archiveBound(preparation?.archive,pilot) && bindsEconomyPilotMark(p.result.record?.setup,true);
 }
 // The marker may exist only on this dedicated save and its eligible ordinary preparations.
-export function manualServiceBinding(value:unknown,enabled:boolean|2|3):boolean {
+export function manualServiceBinding(value:unknown,enabled:boolean|2|3|4):boolean {
   if(!value||typeof value!=='object')return true;
   const v=value as Record<string,unknown>;
   const eligible=v.premiumJourneyV1===3&&v.a633CareerV1===2&&v.staminaCareerV1===1&&v.champion===false&&
@@ -537,9 +538,12 @@ export async function decodeClockCandidate(raw:string,...profile:DecodeProfile):
   } catch { return null; }
 }
 function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>, replayHistory:typeof settledHistory, allowStaminaCareer = false, allowCrownMastery = false, allowA633Career: boolean|2 = false,
-  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2|3=false, allowEconomyPilot:EconomyProfile=false,duplicateFocus=false,cashCommission=false,allowClubRevisit=false,allowPremiumJourney:boolean|2|3=false,allowRebuild=false,allowMastery=false,allowEquipmentJourney=false,allowControl=false,allowVisionLongTerm:boolean|2|3|4|5|6|7=false,allowPartnerGrowth=false,allowManualService:boolean|2|3=false): CandidateSave | null {
+  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2|3=false, allowEconomyPilot:EconomyProfile=false,duplicateFocus=false,cashCommission=false,allowClubRevisit=false,allowPremiumJourney:boolean|2|3=false,allowRebuild=false,allowMastery=false,allowEquipmentJourney=false,allowControl=false,allowVisionLongTerm:boolean|2|3|4|5|6|7=false,allowPartnerGrowth=false,allowManualService:boolean|2|3|4=false, allowRegionalRotation?:1): CandidateSave | null {
   try {
     if (!parsed) return null;
+    if(allowRegionalRotation!==undefined
+      ? allowRegionalRotation!==1||parsed.regionalRotationV1!==1||allowVisionLongTerm!==7||!allowPartnerGrowth
+      : Object.hasOwn(parsed,'regionalRotationV1'))return null;
     if(allowManualService?parsed.manualServiceCareerV1!==(allowManualService===true?1:allowManualService)||allowVisionLongTerm!==7||!allowPartnerGrowth: Object.hasOwn(parsed,'manualServiceCareerV1'))return null;
     const markers = markerSources(parsed);
     const serviceSources=[markers.delta?.draft,parsed.result?.record?.setup,markers.preparation?.draft,parsed.interrupted?.finished?.setup];
@@ -621,6 +625,7 @@ function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>,
     if(Boolean(delta?.archive?.equipmentMastery)!==profileActive || (result?.source==='live' && masteryInPreparation!==profileActive) ||
        (profileActive && a633Bound && allowDevelopment!==3)) return null;
     if (!delta || !delta.development || delta.archive?.mode !== 'sport-stable' || parsed.identity !== candidateIdentity(delta)) return null;
+    if(allowRegionalRotation===1&&delta.archive?.upgradeTargetV1!==2)return null;
     const {crownSeries:rawSeries,...stored}=parsed;
     const rawMastery: unknown = stored.crownMastery;
     const crownSeries=readCrownSeries(rawSeries,delta);
@@ -650,7 +655,7 @@ function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>,
     if(cupMarked){
       const evidence=worldEvidence(save);
       if(allowVisionLongTerm!==6&&allowVisionLongTerm!==7||!cup||!ranked||!evidence||!save.rpg||!validRankedCup(cup,{
-        identity:save.identity,matchSeq:delta.matchSeq,wins:evidence.wins,earnedSets:save.rpg.earnedSets},ranked))return null;
+        identity:save.identity,matchSeq:delta.matchSeq,wins:evidence.wins,earnedSets:save.rpg.earnedSets},ranked,allowRegionalRotation===1?previouslyMetVeterans(delta):undefined))return null;
     }
     const cupBinding=rankedCupBinding(cup),cupDraft=hasRankedCupMark(delta.draft);
     if(cupDraft&&(!cupBinding||allowVisionLongTerm!==6&&allowVisionLongTerm!==7||!delta.draft||!rankedCupMatchesBinding(delta.draft.rankedCupEventV1,cupBinding,delta.draft,cup?.active?.tier??'open')))return null;

@@ -162,6 +162,9 @@ describe('isolation and recovery', () => {
       premiumJourney: 3, visionLongTerm: 7, visionControlJourney: true, assistedManual: true, premiumSport4: true, collectionMastery: 2, visualPilot: true } as const;
     const url = localCareerUrl({ ...base, manualServiceCareer: 3, careerReputation: true } as never) as URL;
     expect(careerReputationFlag(url.search)).toBe('on');
+    const newest = localCareerUrl({ ...base, manualServiceCareer: 4, regionalRotation: 1, careerReputation: true } as never) as URL;
+    expect(careerReputationFlag(newest.search)).toBe('on');
+    expect(['manualServiceCareer1', 'regionalRotation1', 'careerReputation1'].map(k => newest.searchParams.get(k))).toEqual(['4', '1', '1']);
     expect(careerReputationFlag((localCareerUrl({ ...base, manualServiceCareer: 3 } as never) as URL).search)).toBe('off');
     expect(() => localCareerUrl({ ...base, manualServiceCareer: 2, careerReputation: true } as never)).toThrow(/Career Reputation/);
     for (const [key, value] of [['manualServiceCareer1', '2'], ['collectionMastery1', '1'], ['visualPilot1', '0'], ['careerReputation1', '2']] as const) { const q = new URLSearchParams(url.search); q.set(key, value); expect(careerReputationFlag(q)).toBe('invalid'); }

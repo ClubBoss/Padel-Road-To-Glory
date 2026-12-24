@@ -6,7 +6,8 @@
  */
 export function isMirroredServiceRules(version: unknown): boolean {
   return version === 'racket-d23-rpg-stamina-a633-techniques-service-rules-3' ||
-    version === 'racket-manual-service-rules-lab-v3';
+    version === 'racket-manual-service-rules-lab-v3' ||
+    version === 'racket-d23-rpg-stamina-a633-techniques-manual-glass-1';
 }
 
 export function serviceSideSign(server: string, deuce: boolean, serverRelative = false): 1 | -1 {

@@ -45,6 +45,9 @@ import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
 import { DUET_CLUB_EMBLEMS, DUET_CUP_MEDALS } from '../duetVisualExcellence/careerArt';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { CourtContactReview } from '../waveX3/CourtContactReview';
+import { RankedEntryActions } from '../longTerm/RankedEntryActions';
+import { rankedEntryLabel } from '../longTerm/rankedEntryPreparation';
+import type { RankedCupPreparation } from '../longTerm/rankedCupFollowup';
 import { canReviewOrdinaryLivePoint, canReviewRankedLivePoint, reviewClubLiveSet } from '../waveX3/LastSetReplay';
 import { exactPostCrownLiveResult } from './rematchPreparation';
 import { canReadPostCrownTacticalReview, type LateTacticalFacts, type PostCrownTacticalActions } from './postCrownTacticalReview';
@@ -125,7 +128,7 @@ interface LivingResultProps {
   liveWinSetupReview?: {rival: string; open: (keyboard: boolean) => void};
   quickControlReview?: {rival: string; succeeded: number; attempts: number; open: (keyboard: boolean) => void};
   onNext: (keyboard: boolean, titleObjective: boolean) => void;
-  rankedEvent?: {format?:'cup';tier?:'open'|'regional'|'national'|'world';active:boolean;nextRival?:string;ordinal:number;place?:number;placement?:'semifinal'|'runner-up'|'champion';open:(keyboard:boolean)=>void};
+  rankedEvent?: {format?:'cup';tier?:'open'|'regional'|'national'|'world';active:boolean;nextRival?:string;ordinal:number;place?:number;placement?:'semifinal'|'runner-up'|'champion';followup?:RankedCupPreparation;open:(keyboard:boolean)=>void};
   nextLive: boolean;
   nextIntent?: NextMatch | null;
   onHome: (keyboard: boolean) => void;
@@ -224,9 +227,9 @@ function FirstGlassPractice({ next, t, ru }: {next:NonNullable<LivingResultProps
   </section>;
 }
 
-function ResultFinalPointReview({ live, t, ru, lateTactical, sameMateo, onCounterPreparation, counterPractice, ranked, lessonEnabled, preciseWallLesson, onLessonTraining }: {
+function ResultFinalPointReview({ live, t, ru, lateTactical, sameMateo, onCounterPreparation, counterPractice, ranked, lessonEnabled, preciseWallLesson, onLessonTraining, rankedFollowup }: {
   live: LiveMatchRecord; t: T; ru:boolean; lateTactical?: PostCrownTacticalActions; sameMateo?: boolean; onCounterPreparation?: LivingResultProps['onCounterPreparation']; counterPractice?:CounterPracticeProjection;
-  ranked?:{ordinal:number;cup:boolean}; lessonEnabled?:boolean; preciseWallLesson?:boolean; onLessonTraining?:()=>void;
+  ranked?:{ordinal:number;cup:boolean}; lessonEnabled?:boolean; preciseWallLesson?:boolean; onLessonTraining?:()=>void; rankedFollowup?:RankedCupPreparation;
 }) {
   const [open, setOpen] = useState(false);
   const [review, setReview] = useState<ReturnType<typeof reviewClubLiveSet> | null>();
@@ -258,6 +261,10 @@ function ResultFinalPointReview({ live, t, ru, lateTactical, sameMateo, onCounte
     {open && <div id={id} className="living-result-note" data-testid="result-final-point-details" aria-live="polite">
       {review?.final ? <><strong>{review.final.title}</strong>{review.final.detail && <div>{review.final.detail}</div>}</>
         : t('Point details unavailable for this set.', 'Разбор очка для этого сета недоступен.')}
+      {rankedFollowup && review?.final && <button type="button" className="x2-btn is-quiet" style={{minHeight:44}}
+        data-testid="ranked-result-followup-point" onClick={event=>rankedFollowup.prepare('equipment',event.detail===0,{rival:live.setup.rivalName,title:[review.final!.title,review.final!.detail].filter(Boolean).join(' · '),ru})}>
+        {t('Take this point into your next cup preparation','Учесть это очко при подготовке к следующему кубку')}
+      </button>}
       {lessonEnabled && review && (()=>{const lesson=pointLossLesson(review.lostPoints,t,preciseWallLesson);return lesson?<section data-testid="result-point-loss-lesson">
         <strong>{t('What cost points','Из-за чего терялись очки')}</strong>
         <p>{lesson.fact}</p><p>{lesson.lesson}</p>
@@ -739,7 +746,7 @@ export function LivingResult({ careerInc,
     {firstGlassPractice && inspectFinal && playedVenue?.index===0 && state.matchSeq===1 &&
       <FirstGlassPractice key={inspectFinal.matchId} next={firstGlassPractice} t={t} ru={ru} />}
     {inspectFinal && <ResultFinalPointReview key={`${inspectFinal.matchId}:${ru}`} live={inspectFinal} t={t} ru={ru} lateTactical={lateTactical}
-      ranked={rankedReview||undefined} lessonEnabled={lessonEnabled} preciseWallLesson={premiumVisualResult} onLessonTraining={rankedReview&&!rankedEvent?.active&&!busy&&!problemText?onTrain:undefined}
+      ranked={rankedReview||undefined} rankedFollowup={rankedReview&&!rankedEvent?.active&&!busy&&!problemText?rankedEvent?.followup:undefined} lessonEnabled={lessonEnabled} preciseWallLesson={premiumVisualResult} onLessonTraining={rankedReview&&!rankedEvent?.active&&!busy&&!problemText?onTrain:undefined}
       onCounterPreparation={inspectFinal.setup.unifiedAlphaV1===1 && !reward.champion && !reward.arenaEvent ? onCounterPreparation : undefined}
       counterPractice={inspectFinal.setup.unifiedAlphaV1===1 && !reward.champion && !reward.arenaEvent ? counterPractice : undefined}
       sameMateo={inspectFinal.setup.partnerId==='partner_mateo' && state.athlete.selectedPartnerId==='partner_mateo' && !state.trialPartner} />}
@@ -1291,6 +1298,13 @@ export function LivingResult({ careerInc,
             {!rankedHeadline && <p className="x2-small">{rankedEvent.active?t(`Set counted. Next: ${rankedEvent.nextRival??''}`,`Сет засчитан. Далее: ${rankedEvent.nextRival??''}`):
               rankedEvent.format==='cup'?rankedEvent.placement==='champion'?t('Real final won · Cup champion','Настоящий финал выигран · чемпион кубка'):rankedEvent.placement==='runner-up'?t('Final played · Runner-up','Финал сыгран · финалист'):t('Semifinal completed · eliminated','Полуфинал сыгран · выбывание'):rankedEvent.place!==undefined?t(`Both real sets completed · place ${rankedEvent.place}`,`Оба реальных сета сыграны · место ${rankedEvent.place}`):t('Event completed.','Событие завершено.')}</p>}
             <small>{t('Ordinary match rewards only.','Только обычные награды матча.')}</small>
+          </section>}
+          {rankedEvent?.followup&&!rankedEvent.active&&!busy&&!problemText&&<section className="x2-inset" data-testid="ranked-result-followup">
+            <strong>{rankedEvent.placement==='champion'?t('Next competition','Следующее соревнование'):t('Prepare a new attempt','Подготовьте новую попытку')}</strong>
+            <p className="x2-small">{rankedEntryLabel(rankedEvent.followup.tier,t)} · {t('Semifinal','Полуфинал')} · {rankedEvent.followup.rival}</p>
+            <RankedEntryActions id="ranked-result-followup" t={t} disabled={false} techniques={rankedEvent.followup.techniquesAvailable}
+              onGear={keyboard=>rankedEvent.followup?.prepare('equipment',keyboard)}
+              onSection={(section,keyboard)=>rankedEvent.followup?.prepare(section,keyboard)}/>
           </section>}
           {immediateAction && <button type="button" autoFocus={!adaptiveReceipt && !prioritizeFirstWinGear}
             ref={!adaptiveReceipt && prioritizeFirstWinGear ? focusFirstWinAction : undefined} className="x2-cta is-block"

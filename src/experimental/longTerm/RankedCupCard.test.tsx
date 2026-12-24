@@ -214,3 +214,12 @@ it('offers gear, actual technique and partner review only before an eligible eve
   expect(match).not.toContain('ranked-cup-review-talents');expect(match).not.toContain('ranked-cup-review-partner');
  }finally{visualPilot.on=false}
 });
+
+it('names the actual Regional first pair even when a higher cup is the primary action',()=>{
+ visualPilot.on=true;
+ try{
+  const secondary={...access,ready:true as const,roster:[veteran,santi,bruno],rotatingDraw:1 as const};
+  const html=renderToStaticMarkup(<RankedCupCard {...props} view={base} regionalAccess={secondary} canStartRegional onStartRegional={noop} nationalAccess={access} canStartNational onStartNational={noop}/>);
+  expect(html).toContain('Your semifinal: Mia &amp; Leo');expect(html).toContain('Santi &amp; Clara · Bruno &amp; Alba');
+ }finally{visualPilot.on=false;}
+});

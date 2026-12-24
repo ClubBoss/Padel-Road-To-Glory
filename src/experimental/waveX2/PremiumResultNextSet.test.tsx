@@ -281,6 +281,15 @@ describe.skipIf(!base)('premium authentic long career progress uses the current 
       expect(html).toMatch(/aria-valuemax="37" aria-valuenow="11"/);
       expect(html).toContain('11/37 XP');
       expect(html).toContain('data-earned-segment="10"');
+      const followup={tier:'regional' as const,rival:'Mia & Leo',prepare:noop,techniquesAvailable:true};
+      const recovery=render(save,{clubhouse:true,pilot:true,cadence:true,noIntent:true,rankedEvent:{...rankedEvent,followup}});
+      expect(recovery).toContain('data-testid="ranked-result-followup"');
+      expect(recovery).toContain('Mia &amp; Leo');
+      expect(recovery).toContain('ranked-result-followup-gear');
+      expect(recovery).toContain('ranked-result-followup-talents');
+      expect(recovery).toContain('ranked-result-followup-partner');
+      const active=render(save,{clubhouse:true,pilot:true,cadence:true,noIntent:true,rankedEvent:{...rankedEvent,active:true,followup}});
+      expect(active).not.toContain('ranked-result-followup');
     }finally{vi.unstubAllGlobals();}
   });
 });

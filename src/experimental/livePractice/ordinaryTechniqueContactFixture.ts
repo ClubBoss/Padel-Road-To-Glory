@@ -15,6 +15,7 @@ export interface AuthoredContact {
   preparation?: number;
   power?: number;
   control?: number;
+  agility?: number;
   stamina?: number;
 }
 type Commitment = { explicit: true; aim?: Aim };
@@ -31,7 +32,7 @@ export function playAuthoredContact(
   manual?: Commitment,
 ) {
   const point = new PracticePoint('serve', fixture.seed, { near:'balanced', far:'balanced' },
-    { alex:{ power:fixture.power ?? 7, agility:5, control:fixture.control ?? 5, ...overrides } },
+    { alex:{ power:fixture.power ?? 7, agility:fixture.agility ?? 5, control:fixture.control ?? 5, ...overrides } },
     'near', { server:'mia', deuce:true, attempt:1 }, version,
     undefined, { version:1, far:['all_rounder','defensive_retriever'] }, fullStamina());
   point.tick = 179;
@@ -66,4 +67,10 @@ export const flatDriveContact: AuthoredContact = {
   seed:16, action:'forehand',
   ball:{x:-1.9,y:.91,z:7.15,vx:-1.4,vy:1.6,vz:11.4,hitter:'far',bounced:true,offGlass:false},
   places:[{x:-2,z:7.44},{x:2,z:4.9},{x:-2.5,z:-5},{x:1.3,z:-3.2}],
+};
+
+export const glassCounterContact: AuthoredContact = {
+ seed:16,action:'glass_recover_fh',
+ ball:{x:-1.75,y:.94,z:8.35,vx:.9,vy:-.25,vz:-9.9,hitter:'far',bounced:true,offGlass:true},
+ places:[{x:-1.82,z:8.2},{x:2.25,z:5.9},{x:-2.1,z:-1.7},{x:1.9,z:-2.1}],
 };

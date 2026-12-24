@@ -20,7 +20,7 @@ export type CupOpponentProfile=Readonly<{rating:number;style:'power'|'agility'|'
 type CupPair = Readonly<{id:string;name:string;club:number;role:'ordinary'|'veteran'|'world';worldProfile?:CupOpponentProfile}>;
 type CupLeg = Readonly<{rivalId:string;won:boolean;gamesFor:number;gamesAgainst:number}>;
 type CupTotals = Readonly<{events:number;championships:number;finals:number;actualWins:number;actualLosses:number}>;
-export type RankedCupAccess = Readonly<{ready:true;roster:readonly CupPair[];qualifiedBy:unknown;qualifiedOpenBy?:unknown;qualifiedTierBy?:unknown;worldWeek?:number}
+export type RankedCupAccess = Readonly<{ready:true;roster:readonly CupPair[];qualifiedBy:unknown;qualifiedOpenBy?:unknown;rotatingDraw?:1;qualifiedTierBy?:unknown;worldWeek?:number}
   |{ready:false;reason:'mini-win-required'|'ordinary-unavailable'|'veteran-unavailable'|'open-champion-required'|'veteran-roster-required'|'regional-champion-required'|'national-champion-required'|'world-roster-required'}>;
 export type RankedCupView = Readonly<{
   active?: Readonly<{ordinal:number;tier?:CupTier;roster:readonly CupPair[];playerLegs:readonly CupLeg[];
@@ -197,7 +197,11 @@ export function RankedCupCard({view,access,t,you,canStart,disabled,resume=false,
         onClick={e=>onStart(e.detail===0)}>{regionalAccess?t('Enter Open Cup','Вступить в открытый кубок'):lastPlacement?t('Enter next cup','Вступить в следующий кубок'):t('Enter knockout cup','Вступить в кубок')}</button></>;
   const regionalEntry = regionalAccess&&onStartRegional&&<div className="ranked-cup-regional-entry" data-testid="ranked-regional-entry">
         <strong>{t('Regional Cup','Региональный кубок')}</strong>
-        <p>{regionalAccess.ready?t('Unlocked by an actual Open Cup championship. Three eligible veteran pairs await.','Допуск заработан реальной победой в Open Cup. Вас ждут три доступные пары ветеранов.'):accessReason(regionalAccess,t)}</p>
+        {regionalAccess.ready&&regionalAccess.rotatingDraw===1
+          ? (!visualPilot||disabled||!canStartRegional||canStartNational&&nationalAccess?.ready||canStartWorld&&worldAccess?.ready)&&<p>
+              {t('Your semifinal: ','Ваш полуфинал: ')}{regionalAccess.roster[0]?.name}<br/>
+              <small>{t('Other semifinal: ','Другой полуфинал: ')}{regionalAccess.roster.slice(1).map(p=>p.name).join(' · ')}</small></p>
+          : <p>{regionalAccess.ready?t('Unlocked by an actual Open Cup championship. Three eligible veteran pairs await.','Допуск заработан реальной победой в Open Cup. Вас ждут три доступные пары ветеранов.'):accessReason(regionalAccess,t)}</p>}
         <button type="button" className="x2-btn is-quiet ranked-league-primary" data-testid="ranked-regional-start" disabled={disabled||!canStartRegional||!regionalAccess.ready} onClick={event=>onStartRegional(event.detail===0)}>{t('Enter Regional Cup','Вступить в региональный кубок')}</button>
       </div>;
   const nationalEntry = nationalAccess&&onStartNational&&<HigherCupEntry tier="national" access={nationalAccess} canStart={canStartNational} disabled={disabled} onStart={onStartNational} t={t}/>;
