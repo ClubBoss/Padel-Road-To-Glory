@@ -1,7 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import { summarizeLivePoints } from './liveMatchReadout';
 import type { PracticeEvent } from './simulation';
-import { breakTacticalAdvice, breakTacticalAdviceCopy, atOptionalBreak, opponentResponse, phaseContactEvidence, summarizeAgencyChange } from './sportingAgency';
+import { observeRivalResponses, breakTacticalAdvice, breakTacticalAdviceCopy, atOptionalBreak, opponentResponse, phaseContactEvidence, summarizeAgencyChange } from './sportingAgency';
 
 const lobs = summarizeLivePoints([{events:Array.from({length:4},()=>({kind:'stroke',incoming:1,actor:'mia',action:'lob'} as PracticeEvent))}]);
 const hit=(z:number,actor:'alex'|'mateo'|'mia'='alex',offGlass=false):PracticeEvent=>({kind:'stroke',tick:1,incoming:1,actor,action:'forehand',x:0,y:1,z,offGlass,reach:1,speed:1,stretch:0});
@@ -66,26 +66,62 @@ describe('observational scouting on the actual court',()=>{
 });
 
 describe('scored-rally break advice',()=>{
- const shot=(kind:'deep'|'short'|'glass'|'lob',actor:'mia'|'leo'|'alex'='mia')=>({
-   ...hit(6,actor==='leo'?'mia':actor,kind==='glass'),actor,
+ const shot=(kind:'deep'|'short'|'glass'|'lob'):PracticeEvent=>({
+   ...hit(-6,'mia',kind==='glass'),
    ...(kind==='lob'?{action:'lob' as const,rivalDecision:'deep_corner' as const}:kind==='deep'?{rivalDecision:'deep_corner' as const}:
     kind==='short'?{rivalDecision:'front_corner' as const}:{}),
+ } as PracticeEvent);
+ const floor=(z:number):PracticeEvent=>({kind:'surface',tick:1,surface:'floor',x:1,z,y:0,team:'near'});
+ const reply=(z:number,stretched=false,overhead=false,offGlass=false):PracticeEvent=>({
+   ...hit(z,'alex',offGlass),stretch:stretched?0.8:0.3,action:overhead?'smash':'forehand'
+ } as PracticeEvent);
+ const end:PracticeEvent={kind:'point',tick:1,winner:'near',reason:'second_bounce'};
+ const rally=(...events:PracticeEvent[])=>({events:[...events,end]});
+ const lob=()=>[shot('lob'),reply(4,true,true)];
+ const short=()=>[shot('short'),floor(3),reply(3,true)];
+ it('does not turn many comfortable intercepts into a direction recommendation',()=>{
+   const points=[rally(shot('lob'),reply(3,false,true),shot('lob'),reply(3,false,true)),rally(shot('lob'),reply(4,false,true))];
+   expect(observeRivalResponses(points).deep).toMatchObject({attempts:3,intercepted:3,comfortable:3,pressure:0});
+   expect(breakTacticalAdvice(points,'balanced')).toBeUndefined();
  });
- it('rejects one long exchange and glass-only reads; counts overlapping deep/lob contacts once',()=>{
-   expect(breakTacticalAdvice([{events:[shot('lob'),shot('lob'),shot('deep')]}],'balanced')).toBeUndefined();
-   expect(breakTacticalAdvice([{events:[shot('glass'),shot('glass')]},{events:[shot('glass')]}],'balanced')).toBeUndefined();
-   expect(breakTacticalAdvice([{events:[shot('lob'),shot('deep')]},{events:[shot('deep','leo'),shot('deep','alex')]}],'balanced'))
-     .toEqual({plan:'patient_defense',evidence:{contacts:3,rallies:2}});
+ it('counts a repeated difficult overhead reply, not the attempted lob alone',()=>{
+   const points=[rally(...lob(),...lob()),rally(...lob())];
+   expect(observeRivalResponses(points).deep).toMatchObject({attempts:3,intercepted:3,stretched:3,pressure:3,pressureRallies:2,bouncedDeep:0});
+   expect(breakTacticalAdvice(points,'balanced')).toMatchObject({plan:'patient_defense',evidence:{pressure:3,pressureRallies:2}});
+   expect(breakTacticalAdvice(points,'defensive')).toBeUndefined();
+   expect(breakTacticalAdvice([rally(...lob(),...lob(),...lob())],'balanced')).toBeUndefined();
+ });
+ it('counts actual landing depth, not the intended short shot if it landed deep',()=>{
+   const points=[rally(shot('short'),floor(8),reply(8,true),shot('short'),floor(7),reply(7,true)),rally(shot('short'),floor(9),reply(9,true))];
+   expect(observeRivalResponses(points).short).toMatchObject({attempts:3,bouncedDeep:3,pressure:0});
+   expect(breakTacticalAdvice(points,'defensive')).toBeUndefined();
  });
  it('uses the same evidence and plan for the clue, and stays quiet if that plan is already active',()=>{
-   const short=[{events:[shot('short'),shot('short')]},{events:[shot('short','leo')]}];
-   const advice=breakTacticalAdvice(short,'defensive');
+   const points=[rally(...short(),...short()),rally(...short())];
+   const advice=breakTacticalAdvice(points,'defensive');
    expect(advice?.plan).toBe('net_pressure');
-   expect(breakTacticalAdviceCopy(advice,en=>en)).toContain('3 short corners across 2 rallies');
-   expect(breakTacticalAdviceCopy(advice,(_en,ru)=>ru)).toContain('Короткие углы: 3');
-   expect(breakTacticalAdvice(short,'attacking')).toBeUndefined();
-   const mixed=[...short,{events:[shot('lob'),shot('deep')]},{events:[shot('deep','leo')]}];
+   expect(breakTacticalAdviceCopy(advice,en=>en)).toContain('3 of 3');
+   expect(breakTacticalAdviceCopy(advice,(_en,ru)=>ru)).toContain('3 из 3');
+   expect(breakTacticalAdvice(points,'attacking')).toBeUndefined();
+   const mixed=[...points,rally(...lob(),...lob()),rally(...lob())];
    expect(breakTacticalAdvice(mixed,'attacking')?.plan).toBe('balanced');
    expect(breakTacticalAdvice(mixed,'balanced')).toBeUndefined();
+ });
+ it('requires a meaningful share of difficult replies; incomplete rallies and rival glass alone do not establish pressure',()=>{
+   const points=[rally(...lob(),...lob(),shot('lob'),reply(3,false,true),shot('lob'),reply(3,false,true)),
+     rally(...lob(),shot('lob'),reply(3,false,true),shot('lob'),reply(3,false,true),shot('lob'),reply(3,false,true))];
+   expect(observeRivalResponses(points).deep).toMatchObject({attempts:8,pressure:3});
+   expect(breakTacticalAdvice(points,'balanced')).toBeUndefined();
+   expect(breakTacticalAdvice([{events:[shot('lob'),shot('lob')]},rally(shot('lob'))],'balanced')).toBeUndefined();
+   expect(breakTacticalAdvice([rally(shot('glass'),shot('glass')),rally(shot('glass'))],'balanced')).toBeUndefined();
+ });
+ it('distinguishes a legal bounce and glass return from a terminal unreturned ball or reply error',()=>{
+   const glass:PracticeEvent={kind:'surface',tick:1,surface:'glass',wall:'rear_near',x:1,z:10,y:1,team:'near'};
+   const miss:PracticeEvent={kind:'point',tick:1,winner:'far',reason:'second_bounce',terminal:{kind:'winner',actor:'mia',team:'far',action:'lob'}};
+   const err:PracticeEvent={kind:'point',tick:1,winner:'far',reason:'net',terminal:{kind:'forced_error',actor:'alex',team:'near',action:'forehand'}};
+   expect(observeRivalResponses([rally(shot('lob'),floor(8),glass,reply(8,false,false,true)),
+    {events:[shot('lob'),floor(8),glass,floor(7),miss]},
+    {events:[shot('deep'),floor(7),reply(7,false),err]}]).deep)
+    .toMatchObject({attempts:3,bouncedDeep:3,glassReturns:1,unreturned:1,returnErrors:1,pressure:2,comfortable:1});
  });
 });

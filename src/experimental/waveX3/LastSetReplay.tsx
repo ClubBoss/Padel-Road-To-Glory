@@ -4,7 +4,7 @@ import type { PracticeMatch } from '../../core/match/practiceMatch';
 import { reviewLiveRecord, verifyLiveRecord, type LiveMatchRecord } from '../liveSettlement/record';
 import type { LivePoint } from '../livePractice/liveObjectives';
 import { canReviewTitleFinalLivePoint } from '../livePractice/titleFinalCourt';
-import { summarizeAgencyChange } from '../livePractice/sportingAgency';
+import { observeRivalResponses, summarizeAgencyChange } from '../livePractice/sportingAgency';
 import { summarizeLivePoints, summarizeLostPoints } from '../livePractice/liveMatchReadout';
 import { CONVERGENCE_SCALE } from '../livePractice/sportingSetup';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
@@ -79,6 +79,7 @@ export function reviewClubLiveSet(live: LiveMatchRecord, t: T, lateTactical = fa
     roles: pairRoleCounts(replay.points),
     readout,
     lostPoints:summarizeLostPoints(replay.points),
+    tacticalObservation:observeRivalResponses(replay.points),
     agencyChange:live.setup.unifiedAlphaV1===1 && live.changeover ? summarizeAgencyChange(replay.points) : undefined,
     ...(inspect?.ok ? {
       ...(lateTactical?{lateTactical:projectLateTacticalReview(live.setup,replay.points,live.changeover?.plan,readout)}:{}),

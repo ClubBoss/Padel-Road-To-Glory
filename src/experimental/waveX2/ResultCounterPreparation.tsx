@@ -3,7 +3,7 @@ import { sportingWarmup } from '../livePractice/sportingWarmup';
 import type { LoadedSetup } from '../livePractice/careerSetup';
 import { matchIntent } from './waveX2Model';
 import type { MatchPlan } from '../../core/match/rallyTrace';
-import { opponentResponse, opponentResponseCopy, tacticalTradeoff } from '../livePractice/sportingAgency';
+import { breakTacticalAdviceCopy, observedPressureAdvice, opponentResponse, opponentResponseCopy, tacticalTradeoff } from '../livePractice/sportingAgency';
 import { styleForPlan } from '../livePractice/sportingSetup';
 import type { LiveMatchRecord } from '../liveSettlement/record';
 import type { DeltaState } from '../w19/deltaEngine';
@@ -60,10 +60,18 @@ export function ResultCounterPreparation({live,review,open,practice,t}:{live:Liv
   review:NonNullable<ReturnType<typeof reviewClubLiveSet>>;open:(plan:MatchPlan,keyboard:boolean)=>void;
   practice?:{project:CounterPracticeProjection;start:(offer:CounterPracticeOffer,keyboard:boolean)=>void};t:T}) {
   const active=live.changeover ? styleForPlan(live.changeover.plan) : live.setup.styles.near;
-  const suggestion=opponentResponse(review.readout,active);
-  const explanation=opponentResponseCopy(review.readout,active,t);
+  const observed=live.setup.premiumJourneyV1===3;
+  const advice=observed?observedPressureAdvice(review.tacticalObservation,active):undefined;
+  const legacy=observed?undefined:opponentResponse(review.readout,active);
+  const suggestion=advice??legacy;
+  const explanation=observed?breakTacticalAdviceCopy(advice,t):opponentResponseCopy(review.readout,active,t);
   if(!suggestion || !explanation) return null;
-  const offer=practice?.project(suggestion.plan,suggestion.kind);
+  // Keep existing available feeds only. Do not claim a lob rehearsal represents
+  // a purely deep-corner pattern, or project a new sporting mechanic.
+  const pressure:CounterPressure|undefined=legacy?.kind??(
+    advice?.plan==='balanced'?'mixed':advice?.plan==='net_pressure'?'short':
+      advice?.plan==='patient_defense'&&advice.evidence.lobs>=Math.ceil(advice.evidence.attempts/2)?'lobs':undefined);
+  const offer=pressure?practice?.project(suggestion.plan,pressure):undefined;
   return <section data-testid="result-counter-preparation">
     <strong>{t('Try a different response next set','Попробовать другой ответ в следующем сете')}</strong>
     <p>{explanation}<br/>{tacticalTradeoff(suggestion.plan,t)}</p>
@@ -72,8 +80,8 @@ export function ResultCounterPreparation({live,review,open,practice,t}:{live:Liv
       onClick={event=>open(suggestion.plan,event.detail===0)}>
       {t(`Prepare vs ${live.setup.rivalName}: ${PLAN_LABELS.en[suggestion.plan]}`,`Подготовиться к ${live.setup.rivalName}: ${PLAN_LABELS.ru[suggestion.plan]}`)}
     </button>
-    {offer && practice && <button type="button" className="x2-btn is-quiet" style={{minHeight:44}} data-testid="result-counter-practice-button"
-      onClick={event=>{const current=practice.project(suggestion.plan,suggestion.kind);if(current)practice.start(current,event.detail===0);}}>
+    {offer && practice && pressure && <button type="button" className="x2-btn is-quiet" style={{minHeight:44}} data-testid="result-counter-practice-button"
+      onClick={event=>{const current=practice.project(suggestion.plan,pressure);if(current)practice.start(current,event.detail===0);}}>
       {t('Rehearse this plan with my athlete', 'Отработать этот план своим атлетом')}
     </button>}
     <small>{offer ? t('Prepare now or rehearse and return to the same Matchday. You choose when to play.','Подготовьтесь сейчас или потренируйтесь и вернитесь к той же подготовке. Начало сета остаётся за вами.') : t('Opens Matchday; you still choose when to play.','Откроет подготовку; начало сета остаётся за вами.')}</small>

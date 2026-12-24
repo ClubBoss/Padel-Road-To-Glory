@@ -1,6 +1,7 @@
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { LiveSetReadout } from './liveMatchReadout';
 import type { PracticeEvent, Style } from './simulation';
+import { COURT_WORLD } from '../integratedMatch/courtProjection';
 
 type T = (en:string, ru:string)=>string;
 type Rally = { readonly events:readonly PracticeEvent[] };
@@ -150,43 +151,137 @@ export function precedingContactRally(points:readonly Rally[]) {
   return evidence.contacts?evidence:undefined;
 }
 
-type BreakEvidence = Readonly<{ contacts:number; rallies:number }>;
+type Depth = 'deep'|'short';
+type Stroke = Extract<PracticeEvent,{kind:'stroke'}>;
+type Point = Extract<PracticeEvent,{kind:'point'}>;
+type ResponseFacts = {
+  attempts:number; lobs:number; intercepted:number; bouncedDeep:number; bouncedShort:number;
+  glassReturns:number; stretched:number; returnErrors:number; comfortable:number;
+  unreturned:number; inconclusive:number; pressure:number; pressureRallies:number;
+};
+type BreakEvidence = Readonly<ResponseFacts>;
+export type RivalResponseObservation = Readonly<Record<Depth,BreakEvidence>>;
 export type BreakTacticalAdvice =
   | { readonly plan:'balanced'; readonly deep:BreakEvidence; readonly short:BreakEvidence }
   | { readonly plan:'patient_defense'|'net_pressure'; readonly evidence:BreakEvidence };
+const halfSideDepth=COURT_WORLD.HALF_L/2;
+const emptyResponse = ():ResponseFacts=>({attempts:0,lobs:0,intercepted:0,bouncedDeep:0,bouncedShort:0,
+  glassReturns:0,stretched:0,returnErrors:0,comfortable:0,unreturned:0,inconclusive:0,pressure:0,pressureRallies:0});
+const nearActor=(actor:Stroke['actor'])=>actor==='alex'||actor==='mateo';
+const landingDepth=(z:number):Depth|undefined=>Number.isFinite(z)&&z>=0&&z<=COURT_WORLD.HALF_L+0.04
+  ? z>halfSideDepth?'deep':'short' : undefined;
 
-/** Optional first-break guidance, derived from actual returns in distinct scored rallies.
- * One contact counts once even if a lob was also a deep-corner decision. Glass
- * returns can describe the rival but don't independently justify moving up. */
-export function breakTacticalAdvice(points:readonly Rally[],active:Style):BreakTacticalAdvice|undefined {
-  let deepContacts=0,deepRallies=0,shortContacts=0,shortRallies=0;
-  for(const {events} of points){
-    let deep=0,short=0;
-    for(const e of events){
-      if(e.kind!=='stroke'||!(e.incoming>0)||(e.actor!=='mia'&&e.actor!=='leo'))continue;
-      if(e.action==='lob'||e.rivalDecision==='deep_corner')deep++;
-      else if(e.rivalDecision==='front_corner')short++;
+/** Inspect the next actual response to one rival stroke, not its intended
+ * target or the final score of an unrelated later exchange. */
+function responseTo(events:readonly PracticeEvent[],index:number,shot:Stroke,depth:Depth,out:ResponseFacts):boolean {
+  let bounce:Depth|undefined, floors=0, glass=false;
+  for(let j=index+1;j<events.length;j++){
+    const e=events[j]!;
+    if(e.kind==='surface'){
+      if(e.team!=='near')break;
+      if(e.surface==='floor'){
+        floors++;
+        if(floors===1){
+          bounce=landingDepth(e.z);
+          if(!bounce)break;
+          if(bounce==='deep')out.bouncedDeep++;else out.bouncedShort++;
+        }
+      }else if(e.surface==='glass'&&floors===1)glass=true;
+      else break; // Illegal or unresolved trajectory, not a proven tactical failure.
+    }else if(e.kind==='stroke'){
+      if(!nearActor(e.actor)||!(e.incoming>0)||floors>1||!Number.isFinite(e.stretch))break;
+      if(!floors)out.intercepted++;
+      if(glass&&e.offGlass)out.glassReturns++;
+      const stretched=e.stretch>=0.7; // Same existing forced-error reach threshold.
+      if(stretched)out.stretched++;
+      const next=events.slice(j+1).find(event=>event.kind==='stroke'||event.kind==='point');
+      const error=next?.kind==='point'&&next.winner==='far'&&next.terminal?.actor===e.actor&&
+        next.terminal.team==='near'&&(next.terminal.kind==='forced_error'||next.terminal.kind==='unforced_error');
+      if(error)out.returnErrors++;
+      if(!stretched&&!error)out.comfortable++;
+      // For an intercepted lob, the high-ball overhead is observable even
+      // before a landing. For corner drives use the actual contact zone.
+      const reachedZone=bounce??(!floors&&shot.action==='lob'&&(e.action==='smash'||e.action==='bandeja')
+        ? 'deep':landingDepth(e.z));
+      return reachedZone===depth&&(stretched||Boolean(error));
+    }else if(e.kind==='point'){
+      if(floors===2&&e.reason==='second_bounce'&&e.winner==='far'&&e.terminal?.kind==='winner'&&
+        e.terminal.team==='far'&&e.terminal.actor===shot.actor&&e.terminal.action===shot.action){
+        out.unreturned++;
+        return bounce===depth;
+      }
+      break;
     }
-    deepContacts+=deep; shortContacts+=short;
-    if(deep)deepRallies++;
-    if(short)shortRallies++;
   }
-  const deep=deepContacts>=3&&deepRallies>=2?{contacts:deepContacts,rallies:deepRallies}:undefined;
-  const short=shortContacts>=3&&shortRallies>=2?{contacts:shortContacts,rallies:shortRallies}:undefined;
+  out.inconclusive++;
+  return false;
+}
+
+/** Shared read-only projection of completed scored rallies. Actual bounce,
+ * contact and terminal outcomes are distinct from the chosen shot. Ignore
+ * partial tape, count each contact once, and keep a separate rally count. */
+export function observeRivalResponses(points:readonly Rally[]):RivalResponseObservation {
+  const result={deep:emptyResponse(),short:emptyResponse()};
+  for(const {events} of points){
+    const endings=events.filter((e):e is Point=>e.kind==='point');
+    if(endings.length!==1||events.at(-1)?.kind!=='point'||endings[0]!.reason==='service_fault')continue;
+    const pressured={deep:false,short:false};
+    for(let i=0;i<events.length;i++){
+      const shot=events[i]!;
+      if(shot.kind!=='stroke'||!(shot.incoming>0)||nearActor(shot.actor))continue;
+      const depth=shot.action==='lob'||shot.rivalDecision==='deep_corner'?'deep':
+        shot.rivalDecision==='front_corner'?'short':undefined;
+      if(!depth)continue;
+      const out=result[depth];
+      out.attempts++;
+      if(shot.action==='lob')out.lobs++;
+      if(responseTo(events,i,shot,depth,out)){out.pressure++;pressured[depth]=true;}
+    }
+    if(pressured.deep)result.deep.pressureRallies++;
+    if(pressured.short)result.short.pressureRallies++;
+  }
+  return result;
+}
+
+/** Optional suggestion, not a causal prediction: require repeated difficult
+ * responses across distinct points and at least half of the attempted
+ * direction. A comfortable intercept or an illegal/missing reply provides
+ * no reason by itself to move the pair. */
+export function observedPressureAdvice(observation:RivalResponseObservation,active:Style):BreakTacticalAdvice|undefined {
+  const enough=(x:BreakEvidence)=>x.pressure>=3&&x.pressureRallies>=2&&x.pressure*2>=x.attempts;
+  const deep=enough(observation.deep)?observation.deep:undefined;
+  const short=enough(observation.short)?observation.short:undefined;
   if(deep&&short)return active==='balanced'?undefined:{plan:'balanced',deep,short};
   if(deep&&active!=='defensive')return {plan:'patient_defense',evidence:deep};
   if(short&&active!=='attacking')return {plan:'net_pressure',evidence:short};
 }
 
+export function breakTacticalAdvice(points:readonly Rally[],active:Style):BreakTacticalAdvice|undefined {
+  return observedPressureAdvice(observeRivalResponses(points),active);
+}
+
 export function breakTacticalAdviceCopy(advice:BreakTacticalAdvice|undefined,t:T):string|undefined {
   if(!advice)return;
   if(advice.plan==='balanced')return t(
-    `Deep balls in ${advice.deep.rallies} rallies, short corners in ${advice.short.rallies}. Balanced leaves room to adjust either way.`,
-    `Глубокие мячи: ${advice.deep.rallies} розыгр. Короткие углы: ${advice.short.rallies} розыгр. Баланс даёт возможность менять глубину.`);
-  const {contacts,rallies}=advice.evidence;
+    `Difficult replies to deep balls in ${advice.deep.pressureRallies} rallies and short balls in ${advice.short.pressureRallies}. Balanced may leave room to adjust either way.`,
+    `Трудные ответы: глубокие мячи в ${advice.deep.pressureRallies} розыгр., короткие — в ${advice.short.pressureRallies}. Баланс позволит менять глубину.`);
+  const {attempts,pressure,intercepted}=advice.evidence;
   return advice.plan==='patient_defense'?t(
-    `${contacts} deep balls across ${rallies} rallies. A deeper base may help, but leaves more space up front.`,
-    `Глубокие мячи: ${contacts}, розыгрышей: ${rallies}. Глубокая позиция может помочь, но у сетки будет больше свободного места.`):t(
-    `${contacts} short corners across ${rallies} rallies. A closer base may shorten the run, but leaves more space behind.`,
-    `Короткие углы: ${contacts}, розыгрышей: ${rallies}. Позиция ближе к сетке может помочь, но за спиной будет больше свободного места.`);
+    `${pressure} of ${attempts} deep/lob attempts drew difficult replies or no return (${intercepted} met before bounce). A deeper base may help.`,
+    `На ${pressure} из ${attempts} глубоких мячей и свечей ответить было трудно или не удалось (${intercepted} приняты до отскока). Можно попробовать оборону.`):t(
+    `${pressure} of ${attempts} short-ball attempts drew difficult replies or no return (${intercepted} met before bounce). A closer base may help.`,
+    `На ${pressure} из ${attempts} попыток укоротить ответить было трудно или не удалось (${intercepted} приняты до отскока). Можно попробовать давление у сетки.`);
+}
+
+/** Compact facts for preparation when the evidence is insufficient for a
+ * directional suggestion. Do not imply a pre-bounce reply actually landed. */
+export function responseObservationCopy(observation:RivalResponseObservation,t:T):string|undefined{
+  const depth=observation.deep.attempts>=observation.short.attempts?'deep':'short';
+  const {attempts,pressure,intercepted}=observation[depth];
+  if(!attempts)return;
+  return depth==='deep'?t(
+    `Deep/lob attempts: ${attempts} · before bounce: ${intercepted} · difficult or missed: ${pressure}.`,
+    `Попытки глубоких ударов и свечей: ${attempts} · до отскока: ${intercepted} · трудные или без ответа: ${pressure}.`):t(
+    `Short-ball attempts: ${attempts} · before bounce: ${intercepted} · difficult or missed: ${pressure}.`,
+    `Попытки укоротить: ${attempts} · до отскока: ${intercepted} · трудные или без ответа: ${pressure}.`);
 }
