@@ -1,5 +1,5 @@
 import { pilotOriginalEliteCases,pilotEliteEntitledPP,pilotLateEntitledPP,pilotDistinctAchievements,pilotQualifiedXp,ELITE_PILOT_MILESTONES,LATE_PILOT_MILESTONES,PILOT_PP_PER_MILESTONE } from '../economyPilot/rewards';
-import { ARCHIVE_MODELS, archiveTier } from '../bplus/archive';
+import { archiveModelsFor, archiveTier } from '../bplus/archive';
 import { describeAlphaRarityOutfits } from '../bplus/alphaOutfits';
 import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
 import { matchIntent, type MatchChoice } from './waveX2Model';
@@ -196,7 +196,7 @@ export function gearAspiration(state: DeltaState) {
   const archive = state.archive;
   if (!archive) return;
   const owned = new Set(archive.owned), tier = archiveTier(state.cleared);
-  const available=ARCHIVE_MODELS.filter(model=>model.tier<=tier && !owned.has(model.id));
+  const available=archiveModelsFor(archive).filter(model=>model.tier<=tier && !owned.has(model.id));
   const nearestOutfit=archive.outfitStyles===1 ? describeAlphaRarityOutfits(archive)
     .filter(outfit=>outfit.tier<=tier && outfit.ownedCount>0 && !outfit.collected)
     .sort((a,b)=>b.ownedCount-a.ownedCount || b.tier-a.tier)[0] : undefined;

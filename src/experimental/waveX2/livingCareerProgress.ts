@@ -1,6 +1,6 @@
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { DELTA_ARENA_EVENTS, deltaTourUnlocked, type DeltaState } from '../w19/deltaEngine';
-import { ARCHIVE_MODELS, archiveTier } from '../bplus/archive';
+import { archiveModelsFor, archiveTier } from '../bplus/archive';
 import { ARENA_NAMES, titleProgress, venueName, type NextMatch, type T } from './waveX2Model';
 
 /** The real next action, not a new schedule. Cup actions still open the Matchday picker. */
@@ -70,6 +70,6 @@ export function arenaCupWinGoal(state: DeltaState, ru: boolean, t: T): string | 
 export function currentSeries(state: DeltaState) {
   const tier = archiveTier(state.cleared);
   const owned = new Set(state.archive?.owned);
-  const models = ARCHIVE_MODELS.filter((m) => m.tier === tier);
+  const models = archiveModelsFor(state.archive).filter((m) => m.tier === tier);
   return { tier, available: models.length, owned: models.filter((m) => owned.has(m.id)).length };
 }

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Footprints } from 'lucide-react';
-import { ARCHIVE_MODELS } from '../bplus/archive';
+import { RacketRoleIcon } from './RacketRoleIcon';
+import { ARCHIVE_MODELS, racketRoleOf } from '../bplus/archive';
 import type { ArchiveLoadout, ArchiveSlot } from '../bplus/archive';
 import { mapNativeArchiveToEquipmentLoadout } from '../integratedMatch/contract';
 import { resolvePartnerPortrait } from '../waveX/waveXAssets';
@@ -38,6 +39,8 @@ export function catalogKitEnabled(): boolean {
 }
 
 export function KitIcon(props: KitProps & { catalogArt?: boolean; fallback?: ReactNode }) {
+  const role=props.slot==='racket' && props.id && racketRoleOf(props.id);
+  if(role) return <RacketRoleIcon role={role}/>;
   const catalog = catalogKitSource(props, props.catalogArt ?? catalogKitEnabled());
   if (catalog && props.id) return <KitArtImg src={duetCatalogKit(props.id)} alt="" data-art="catalog" decoding="async" loading={props.fallback ? 'lazy' : undefined}
     fallback={props.fallback ? <KitArtImg src={catalog} data-art="catalog" decoding="async" loading="lazy" fallback={props.fallback} />

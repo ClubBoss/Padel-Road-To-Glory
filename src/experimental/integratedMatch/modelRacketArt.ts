@@ -1,3 +1,5 @@
+import type { ModelId } from '../bplus/archive';
+import { ROLE_FACE, courtRole, type RacketShapeRole } from './racketRoleShape';
 import { unifiedAlphaEnabled } from '../athleteMastery9/techniqueMasteryFlag';
 import type { EquipmentLoadout, OvergripVisualId } from './contract';
 import type { ProcessedRacketSet, ProcessedSprite } from './spriteAtlas';
@@ -5,7 +7,8 @@ import type { ProcessedRacketSet, ProcessedSprite } from './spriteAtlas';
 /** Original two-model visual-only TEST. Model reference: existing approved
  * visual-world/catalog/4-racket-{common,epic}.webp. No portrait resampling,
  * branding or changes to any sporting model. */
-export type CourtArtModel = '4:racket:common'|'4:racket:epic';
+type RoleProp = Extract<ModelId,`${string}:${RacketShapeRole}`>;
+export type CourtArtModel = '4:racket:common'|'4:racket:epic'|RoleProp;
 export const MODEL_RACKET_ART_FLAG='realModelRacketArt1';
 export function modelRacketArtEnabled(path:string,host:string,query:URLSearchParams) {
   return query.getAll(MODEL_RACKET_ART_FLAG).length===1 && query.get(MODEL_RACKET_ART_FLAG)==='1' &&
@@ -14,6 +17,9 @@ export function modelRacketArtEnabled(path:string,host:string,query:URLSearchPar
 export function ownedCourtArtModel(kit?:Partial<EquipmentLoadout>, enabled=typeof location!=='undefined' &&
   modelRacketArtEnabled(location.pathname,location.hostname,new URLSearchParams(location.search))):CourtArtModel|undefined {
   const id=kit?.rawNative?.racket;
+  // Only the tagged TEST authority can originate these exact frozen loadout IDs.
+  // Legacy art flags cannot turn a family ID into one of the new roles.
+  if (id && kit?.racket==='graphite_pro' && courtRole(id)) return id as RoleProp;
   return enabled && kit?.racket==='graphite_pro' && (id==='4:racket:common'||id==='4:racket:epic') ? id:undefined;
 }
 type Point=readonly [number,number];
@@ -40,7 +46,7 @@ export function racketArtPoint(anchor:Anchor,[u,q]:Point):Point {
   const side=u*faceWidthProjection(anchor);
   return [anchor.anchorX+q*dx-side*dy,anchor.anchorY+q*dy+side*dx];
 }
-export function racketArtOutline(model:CourtArtModel) {return model==='4:racket:common'?COMMON:EPIC;}
+export function racketArtOutline(model:CourtArtModel) {const role=courtRole(model); return role ? ROLE_FACE[role] : model==='4:racket:common'?COMMON:EPIC;}
 function inner(poly:readonly Point[],k:number):Point[]{return poly.map(([u,q])=>[u*k,1+(q-1)*k]);}
 function inside(x:number,y:number,poly:readonly Point[]) {
   let hit=false;
@@ -55,7 +61,11 @@ function inside(x:number,y:number,poly:readonly Point[]) {
  * copying any reference image. The transparent prop retains the exact
  * registered width, height, hand pivot and sweet-spot projection. */
 export function racketArtPixels(model:CourtArtModel, anchor:Anchor, grip:OvergripVisualId, w=48,h=80) {
-  const data=new Uint8ClampedArray(w*h*4),colors=COLORS[model];
+  const role=courtRole(model);
+  const data=new Uint8ClampedArray(w*h*4),colors=role==='drive'
+    ? {border:[28,31,39],rim:[231,146,100],edge:[255,224,163],face:[97,53,66],accent:[255,222,161]} as const
+    : role==='precision' ? {border:[20,35,42],rim:[105,196,181],edge:[207,249,216],face:[33,72,84],accent:[208,241,204]} as const
+    : COLORS[model==='4:racket:common'?'4:racket:common':'4:racket:epic'];
   const outer=racketArtOutline(model), rim=inner(outer,.94), face=inner(outer,model==='4:racket:common'?.80:.75);
   const dx=anchor.sweetSpotOffsetX,dy=anchor.sweetSpotOffsetY,d2=dx*dx+dy*dy;
   if(d2<=0) return data;

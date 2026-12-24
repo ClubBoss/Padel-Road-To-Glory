@@ -1,6 +1,6 @@
 import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
 import { archiveIdentityName, archiveModelName, archiveSeriesName, archiveRarityName } from '../bplus/archiveLabels';
-import { archiveModel, type ArchiveLoadout, type ArchiveSlot } from '../bplus/archive';
+import { racketRoleOf, archiveModel, type ArchiveLoadout, type ArchiveSlot } from '../bplus/archive';
 import { buildEquipmentCoverageReport, mapNativeArchiveToEquipmentLoadout, type SlotRenderMode } from '../integratedMatch/contract';
 import { DELTA_AXES } from '../w19/deltaEngine';
 import { gearValue, SLOT } from './gearCompare';
@@ -19,18 +19,19 @@ export function EquippedKitSpotlight({ slot, id, mode, ru, t }: {
   const premium = usePremiumVisualPilot();
   const lang = ru ? 'ru' : 'en';
   const item = id ? archiveModel(id) : undefined;
+  const role=id && racketRoleOf(id);
   const bonuses = item ? DELTA_AXES.filter(axis => item.bonus[axis] > 0) : [];
   return <div className="club-worn-item equipped-kit-spotlight" data-testid="equipped-kit-spotlight">
     <div className="equipped-kit-art" aria-hidden="true">{id ? <CollectionItemArt id={id} /> : <KitIcon slot={slot} />}</div>
     <div className="equipped-kit-detail">
       <span className="x2-eyebrow">{SLOT[lang][slot]} · {t('equipped', 'надето')}</span>
       <h3 className="x2-h3 x2-rarity">{item && premium
-        ? `${archiveSeriesName(t,item.tier)} ${archiveIdentityName(t,item.grade)}`
+        ? `${archiveSeriesName(t,item.tier)} ${archiveIdentityName(t,item.grade)}${role ? role==='drive' ? ' Drive' : ' Precision' : ''}`
         : id ? archiveModelName(t, id, true) : t('Starter kit', 'Стартовый комплект')}</h3>
       {item && premium
         ? <span className="pv-worn-tier">{t('Tier','Тир')} {item.tier} · <span className={`x2-r-${item.grade}`}>{archiveRarityName(t,item.grade)}</span></span>
         : id && <CollectionItemIdentity id={id} t={t} />}
-      <p className="x2-small" data-testid="wx-slot-honesty">{mode === 'authored_geometry'
+      <p className="x2-small" data-testid="wx-slot-honesty">{role ? (role==='drive' ? t('Diamond · power first.', 'Ромб · акцент на силе.') : t('Round · control first.', 'Круг · акцент на контроле.')) : mode === 'authored_geometry'
         ? t('Racket shape is shown on court.', 'На корте видна форма ракетки.')
         : mode === 'palette_layer'
           ? t('Equipment color is shown on court.', 'На корте виден цвет экипировки.')
@@ -57,7 +58,8 @@ export function KitComparisonStage({slot, worn, alternative, t}: {
   const premium = usePremiumVisualPilot();
   const modelName = (id: NonNullable<ArchiveLoadout[ArchiveSlot]>) => {
     const item=archiveModel(id);
-    return premium ? `${archiveSeriesName(t,item.tier)} ${archiveIdentityName(t,item.grade)}` : archiveModelName(t,id);
+    const role=racketRoleOf(id);
+    return premium ? `${archiveSeriesName(t,item.tier)} ${archiveIdentityName(t,item.grade)}${role ? role==='drive'?' Drive':' Precision' : ''}` : archiveModelName(t,id);
   };
   // Compare the exact equipped channels, not the rarity or collection image.
   const renderChannel = (id: ArchiveLoadout[ArchiveSlot]) =>
@@ -66,6 +68,7 @@ export function KitComparisonStage({slot, worn, alternative, t}: {
   const appearance = !before || !after ? undefined
     : after.renderMode === 'unsupported' ? t('Stats only; court appearance stays the same.', 'Только характеристики; вид на корте не изменится.')
       : before.visualId === after.visualId ? t('Same on-court appearance.', 'Вид на корте не изменится.')
+      : slot==='racket' && (racketRoleOf(alternative) || (worn && racketRoleOf(worn))) ? t('Different shape on court.', 'На корте изменится форма ракетки.')
       : slot === 'racket' ? t('Racket shape changes; models can share a court sprite.', 'Форма ракетки изменится; у моделей может быть общий спрайт.')
         : t('Equipment color changes.', 'Цвет снаряжения изменится.');
   return <section className="equipped-compare-stage" data-testid="wx-compare-kit-art"

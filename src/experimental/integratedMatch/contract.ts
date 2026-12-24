@@ -1,3 +1,4 @@
+import { courtRole } from './racketRoleShape';
 import type { WornTiers } from './wornEquipment';
 import type { MatchScoreState } from '../../core/match/contracts';
 import type { ArchiveLoadout } from '../bplus/archive';
@@ -408,18 +409,20 @@ export function buildEquipmentCoverageReport(loadout: EquipmentLoadout, rendered
   const overgripSupported = knownOvergrips.has(loadout.overgrip);
   const wristbandSupported = knownWristbands.has(loadout.wristband);
 
+  const role = raw.racket && loadout.racket==='graphite_pro' && courtRole(raw.racket);
   const exactRacketMapped =
     !raw.racket ||
     raw.racket === 'starter:racket' ||
     raw.racket === '1:racket:common' ||
     raw.racket === '2:racket:common' ||
-    raw.racket === '1:racket:epic';
+    raw.racket === '1:racket:epic' ||
+    Boolean(role);
 
   return [
     {
       channel: 'racket',
       equippedId: raw.racket ?? loadout.racket,
-      visualId: loadout.racket,
+      visualId: role ? 'role:'+role : loadout.racket,
       renderMode: racketSupported ? (exactRacketMapped ? 'authored_geometry' : 'fallback_base') : 'fallback_base',
       honestNote: !racketSupported
         ? 'Unknown racket ID — falling back to Northglass base sprite'

@@ -1,6 +1,6 @@
 import { PEAK_IDENTITY, PEAK_ROMAN, peakMastery } from '../peakMastery/peakMastery';
 import { AXIS } from './waveX2Model';
-import { ARCHIVE_GRADES, ARCHIVE_MODELS, ARCHIVE_TIERS, archiveModel } from '../bplus/archive';
+import { ARCHIVE_GRADES, ARCHIVE_MODELS, ARCHIVE_TIERS, archiveFamilyId, archiveModel } from '../bplus/archive';
 import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { hasLongAthlete, remainingSp, type RpgState } from '../../lib/legacies/progression';
@@ -101,13 +101,14 @@ export function careerMilestones(state: DeltaState, rpg: RpgState | undefined, i
   if (best && best !== 'common') list.push({ id: `gear-${best}`, title: [`${GRADE[best][0]} gear earned`, `Получена ${GRADE[best][1]} вещь`] });
   // 3.0 TEST: each completed Basic collection (one model per slot of a tier) and exact-rarity series is its own accomplishment.
   const vault = state.archive;
+  const families = new Set(vault?.owned.map(archiveFamilyId));
   if (vault?.incremental3V1 === 1) for (const tier of ARCHIVE_TIERS) {
-    const mine = ARCHIVE_MODELS.filter(m => m.tier === tier && vault.owned.includes(m.id));
+    const mine = ARCHIVE_MODELS.filter(m => m.tier === tier && families.has(archiveFamilyId(m.id)));
     if (new Set(mine.map(m => m.slot)).size === 6) list.push({ id: `basic-${tier}`,
       title: [`Tier ${tier} Basic collection`, `Базовая коллекция уровня ${tier}`], detail: ['one model in every slot', 'модель в каждом слоте'] });
     for (const grade of ARCHIVE_GRADES) {
       const all = ARCHIVE_MODELS.filter(m => m.tier === tier && m.grade === grade);
-      if (all.length && all.every(m => vault.owned.includes(m.id))) list.push({ id: `series-${tier}-${grade}`,
+      if (all.length && all.every(m => families.has(archiveFamilyId(m.id)))) list.push({ id: `series-${tier}-${grade}`,
         title: [`Tier ${tier} ${SERIES[grade][0]} series`, `Серия уровня ${tier}: ${SERIES[grade][1]}`], detail: ['all six slots at this rarity', 'все шесть слотов этой редкости'] });
     }
   }
@@ -170,16 +171,17 @@ export function milestoneChapter(id: string): MilestoneChapter {
 /** 3.0 TEST: completed Basic collections and exact-rarity series against all that exist. Read-only. */
 export function collectionBook(state: DeltaState): Readonly<{ done: number; total: number }> | undefined {
   const vault = state.archive;
+  const families = new Set(vault?.owned.map(archiveFamilyId));
   if (vault?.incremental3V1 !== 1) return;
   let done = 0, total = 0;
   for (const tier of ARCHIVE_TIERS) {
     total += 1;
-    if (new Set(ARCHIVE_MODELS.filter(m => m.tier === tier && vault.owned.includes(m.id)).map(m => m.slot)).size === 6) done += 1;
+    if (new Set(ARCHIVE_MODELS.filter(m => m.tier === tier && families.has(archiveFamilyId(m.id))).map(m => m.slot)).size === 6) done += 1;
     for (const grade of ARCHIVE_GRADES) {
       const all = ARCHIVE_MODELS.filter(m => m.tier === tier && m.grade === grade);
       if (!all.length) continue;
       total += 1;
-      if (all.every(m => vault.owned.includes(m.id))) done += 1;
+      if (all.every(m => families.has(archiveFamilyId(m.id)))) done += 1;
     }
   }
   return { done, total };

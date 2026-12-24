@@ -1188,7 +1188,7 @@ export async function loadPadelSpritePack(kit?: Partial<EquipmentLoadout>): Prom
   }
   const runtime = await loadRuntimeSpritePack();
   resolveIdentityActionBank(runtime, 'alex', 'near', jersey, wristband);
-  return runtime;
+  return kit?.rawNative?.racket && ownedCourtArtModel(kit,false) ? withModelRacketArt(runtime,kit) : runtime;
 }
 
 function loadRuntimeSpritePack(): Promise<PadelSpritePack> {

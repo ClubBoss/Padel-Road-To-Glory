@@ -1,6 +1,6 @@
 import { EQUIPMENT_MASTERY_THRESHOLDS, MASTERY_ROMAN, masteryLevel, masteryRate } from '../bplus/equipmentMastery';
 import { archiveIdentityName, archiveSeriesName } from '../bplus/archiveLabels';
-import { archiveModel, type ArchiveLoadout } from '../bplus/archive';
+import { archiveModel, racketRoleOf, type ArchiveLoadout } from '../bplus/archive';
 import { KitIcon } from './PlaytestKit';
 import type { T } from './waveX2Model';
 import './collectionItemIdentity.css';
@@ -24,8 +24,9 @@ export function CollectionItemArt({ id, compact = false }: { id: ModelId; compac
 
 export function CollectionItemIdentity({ id, t }: { id: ModelId; t: T }) {
   const model = archiveModel(id);
+  const role=racketRoleOf(id);
   return <span className="alpha-item-identity" data-testid="alpha-item-identity">
-    <span>{archiveSeriesName(t, model.tier)}</span>
+    {role ? <span>{role==='drive' ? t('Diamond · power', 'Ромб · сила') : t('Round · control', 'Круг · контроль')}</span> : <span>{archiveSeriesName(t, model.tier)}</span>}
     <span className={`x2-rarity x2-r-${model.grade}`}>{archiveIdentityName(t, model.grade)}</span>
   </span>;
 }

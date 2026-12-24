@@ -1,7 +1,7 @@
 import { nextClubRevisit, type ClubRevisitProgress } from '../road8/clubRevisit';
 import { nextCollectionAccomplishment, type TierPlan } from '../bplus/collectionPlan';
 import type { ArchiveTier } from '../bplus/archive';
-import { ARCHIVE_MODELS, archiveTier, commissionOptions, commissionPrice, LEGENDARY_GUARANTEE, legendaryDryCases } from '../bplus/archive';
+import { archiveFamilyId, ARCHIVE_MODELS, archiveTier, commissionOptions, commissionPrice, LEGENDARY_GUARANTEE, legendaryDryCases } from '../bplus/archive';
 import { activeAlphaOutfitStyle, describeAlphaOutfitStyles } from '../bplus/alphaOutfits';
 import { famePermille, globalOrdinal, movePrice, price, tierCap, tierStart } from '../incrementalV02/economy';
 import { HOME_NAMES, mult } from '../incrementalV02/IncHomePanel';
@@ -193,7 +193,7 @@ export function careerHorizon(state: DeltaState, rpg: RpgState | undefined, inc:
   if (vault?.incremental3V1 === 1) {
     const tier = archiveTier(state.cleared);
     const legendaries = ARCHIVE_MODELS.filter(m => m.tier === tier && m.grade === 'legendary');
-    const ownedLegendaries = legendaries.filter(m => vault.owned.includes(m.id)).length;
+    const ownedLegendaries = legendaries.filter(m => vault.owned.some(id => archiveFamilyId(id) === m.id)).length;
     if (tier >= 3 && ownedLegendaries < legendaries.length) {
       const dry = legendaryDryCases(vault, tier);
       goals.push({ id: `legendary-${tier}-${ownedLegendaries}`, term: 'legacy', route: 'gear', have: dry, need: LEGENDARY_GUARANTEE,

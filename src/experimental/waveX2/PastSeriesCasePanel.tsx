@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { archiveModelName, archiveSeriesName } from '../bplus/archiveLabels';
-import { ARCHIVE_MODELS, archivePrice, archiveTier, type ArchiveTier } from '../bplus/archive';
+import { archiveModelsFor, type ModelId, archivePrice, archiveTier, type ArchiveTier } from '../bplus/archive';
 import type { DeltaState } from '../w19/deltaEngine';
 import { ReceiptCollectionPath, type CollectionReceiptTarget } from './ReceiptCollectionPath';
 import { ReceiptDraws } from './GearDecision';
 import { isCurrentPastSeriesQuote, latestPastSeriesReceipt, pastSeriesCaseQuote, readPastSeriesReceipt, type PastSeriesQuote } from './pastSeriesCase';
 import type { T } from './waveX2Model';
 
-type ModelId = typeof ARCHIVE_MODELS[number]['id'];
+
 
 export type OpenPastSeriesCase = (quote: PastSeriesQuote) => Promise<DeltaState | undefined>;
 
@@ -44,7 +44,7 @@ export function PastSeriesCasePanel({state,tier,disabled,ru,t,openCase,initialHa
   const saved = receipt ?? history;
   const selected = archiveSeriesName(t,tier);
   const owned = new Set(archive.owned);
-  const pool = ARCHIVE_MODELS.filter(model => model.tier === tier && !owned.has(model.id));
+  const pool = archiveModelsFor(archive).filter(model => model.tier === tier && !owned.has(model.id));
   const target = pool.find(model => model.id === admittedHandoff?.target)?.id;
   const price = archivePrice(tier,{kind:'sport'});
   const pp = (half: number) => new Intl.NumberFormat(ru ? 'ru' : 'en',{maximumFractionDigits:1}).format(half / 2) + ' PP';

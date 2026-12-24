@@ -4,7 +4,7 @@ import { masteryCopies } from '../bplus/equipmentMastery';
 import { useEffect, useId, useRef, useState } from 'react';
 import { archiveIdentityName, archiveModelName, archiveSeriesName, basicCollectionSlots } from '../bplus/archiveLabels';
 import {
-  ARCHIVE_GRADES, ARCHIVE_MODELS, ARCHIVE_SLOTS, ARCHIVE_TIERS, archiveModel, archiveTier, commissionAllowed, commissionOptions, commissionPrice, type ArchiveCase, type ArchiveSlot, type ArchiveTier,
+  ARCHIVE_GRADES, ARCHIVE_MODELS, ARCHIVE_SLOTS, ARCHIVE_TIERS, archiveModelsFor, archiveFamilyId, racketRoleOf, archiveModel, archiveTier, commissionAllowed, commissionOptions, commissionPrice, type ArchiveCase, type ArchiveSlot, type ArchiveTier,
 } from '../bplus/archive';
 import { DELTA_AXES, type DeltaState } from '../w19/deltaEngine';
 import { GearDeltaLine } from './GearDecision';
@@ -68,10 +68,11 @@ function ownedCollectionAlternative(state:DeltaState, wanted:ModelId) {
 
 export function collectionSummary(s: DeltaState) {
   const owned = s.archive?.owned ?? [];
+  const families = new Set(owned.map(archiveFamilyId));
   const prestige = ARCHIVE_TIERS.flatMap(tier => gradesFor(tier).map(grade =>
-    ARCHIVE_MODELS.filter(m => m.tier === tier && m.grade === grade).every(m => owned.includes(m.id)))).filter(Boolean).length;
+    ARCHIVE_MODELS.filter(m => m.tier === tier && m.grade === grade).every(m => families.has(archiveFamilyId(m.id))))).filter(Boolean).length;
   const basic = ARCHIVE_TIERS.filter(tier => basicCollectionSlots(owned, tier).length === 6).length;
-  return { owned: owned.length, total: ARCHIVE_MODELS.length, prestige, prestigeTotal: ARCHIVE_TIERS.reduce((n, tier) => n + gradesFor(tier).length, 0), basic };
+  return { owned: owned.length, total: archiveModelsFor(s.archive).length, prestige, prestigeTotal: ARCHIVE_TIERS.reduce((n, tier) => n + gradesFor(tier).length, 0), basic };
 }
 
 /** A duplicate never changes the documented origin of an already owned model.
@@ -191,7 +192,9 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
   const completedSets = recordedHistory ? ARCHIVE_TIERS.filter(series =>
     basicCollectionSlots(owned, series).length === ARCHIVE_SLOTS.length) : [];
 
-  const slotModels = ARCHIVE_MODELS.filter(m => m.slot === slot && tiers.includes(m.tier));
+  const catalogue = archiveModelsFor(state.archive);
+  const ownedFamilies = new Set(owned.map(archiveFamilyId));
+  const slotModels = catalogue.filter(m => m.slot === slot && tiers.includes(m.tier));
   const slotOwned = slotModels.filter(m => owned.includes(m.id)).length;
 
   const stateText = (st: CollectionState, m: ReturnType<typeof archiveModel>) => living ? ({
@@ -210,6 +213,8 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
 
   const cell = (m: ReturnType<typeof archiveModel>, label: string) => {
     const st = collectionState(state, m.id);
+    const role = racketRoleOf(m.id);
+    if (role) label = label + ' · ' + (role === 'drive' ? 'Drive' : 'Precision');
     return (
       <button key={m.id} type="button" className={`x2-col-cell x2-r-${m.grade} is-${st}`} data-testid={`wx-col-model-${m.id}`} data-state={st}
         aria-pressed={picked === m.id} aria-label={`${archiveModelName(t, m.id, true)} · ${stateText(st, m)}`} onClick={() => setPicked(picked === m.id ? undefined : m.id)}>
@@ -265,7 +270,8 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
           {state.archive?.equipmentMastery === 1 && st !== 'equipped' && (equipped[m.slot] || missingCurrent) && <span className="x2-small">{t('Eligible ordinary Live · whole kit change (including Merge & outfit)','Допустимый обычный Live · изменение комплекта (Merge и стиль)')}</span>}
           {st !== 'equipped' && (equipped[m.slot] || missingCurrent) && <GearDeltaLine c={compareToEquipped(equipped, picked,state.archive)} ru={ru} t={t} testId="wx-col-delta" compare />}
           <span className="x2-small" style={{ display: 'block' }} data-testid="wx-col-art">
-            {art ? t('Art: shared court look for this line, not unique to this model.', 'Картинка: общий вид на корте для линейки, не уникальна для модели.')
+            {racketRoleOf(picked) ? t('Only copies of this exact model advance its Merge.', 'Только копии этой модели идут в её улучшение.')
+              : art ? t('Art: shared court look for this line, not unique to this model.', 'Картинка: общий вид на корте для линейки, не уникальна для модели.')
               : catalogArt ? t('Collection art · stats only on court.', 'Рисунок в коллекции · на корте меняются только характеристики.')
               : t('Slot icon · stats only, not drawn on court yet.', 'Значок слота · только характеристики, на корте пока не рисуется.')}
           </span>
@@ -309,7 +315,7 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
 
   const slotGrid = () => {
     const rows = tiers.map(tr => {
-      const models = gradesFor(tr).map(g => archiveModel(`${tr}:${slot}:${g}`)).filter(m =>
+      const models = gradesFor(tr).flatMap(g => slotModels.filter(m => m.tier === tr && m.grade === g)).filter(m =>
         filter === 'all' || (filter === 'owned' ? owned.includes(m.id) : !owned.includes(m.id)));
       if (!models.length) return null;
       return (
@@ -336,7 +342,7 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
         {(!living || pools) && <div className="x2-col-chips" role="group" aria-label={t('Tier', 'Уровень')}>
           {ARCHIVE_TIERS.map(tr => (
             <button key={tr} type="button" className="x2-col-chip" aria-pressed={shownTier === tr} data-testid={`wx-col-tier-${tr}`} onClick={() => { setTier(tr); setPicked(undefined); setCaseHandoff(undefined); }}>
-              {archiveSeriesName(t, tr)} {owned.filter(id => archiveModel(id).tier === tr).length}/{ARCHIVE_MODELS.filter(m => m.tier === tr).length}{tr > current ? t(' · locked', ' · закрыто') : ''}
+              {archiveSeriesName(t, tr)} {owned.filter(id => archiveModel(id).tier === tr).length}/{catalogue.filter(m => m.tier === tr).length}{tr > current ? t(' · locked', ' · закрыто') : ''}
             </button>
           ))}
         </div>}
@@ -366,7 +372,7 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
           }} />}
         <div className="x2-col-chips" role="group" aria-label={t('Rarity set', 'Набор по редкости')}>
           {grades.map(gr => {
-            const n = ARCHIVE_MODELS.filter(m => m.tier === shownTier && m.grade === gr && owned.includes(m.id)).length;
+            const n = ARCHIVE_MODELS.filter(m => m.tier === shownTier && m.grade === gr && ownedFamilies.has(archiveFamilyId(m.id))).length;
             return (
               <button key={gr} type="button" className={`x2-col-chip x2-r-${gr}`} aria-pressed={g === gr} data-testid={`wx-col-grade-${gr}`} data-count={n} onClick={() => { setGrade(gr); setPicked(undefined); }}>
                 {archiveIdentityName(t, gr)} {n}/6{n === 6 ? ' ✓' : ''}
@@ -376,14 +382,14 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
         </div>
         {living && <div className="alpha-collection-coverage x2-small" data-testid="alpha-collection-coverage">
           <span>{t('Apparel collected', 'Одежда собрана')}: {(['jersey', 'shorts', 'shoes', 'wristband'] as const).filter(slot => owned.includes(`${shownTier}:${slot}:${g}`)).length}/4</span>
-          <span>{SLOT[lang].racket}: {owned.includes(`${shownTier}:racket:${g}`) ? t('Owned', 'Есть') : t('Not owned', 'Нет')}</span>
+          <span>{SLOT[lang].racket}: {ownedFamilies.has(`${shownTier}:racket:${g}`) ? t('Owned', 'Есть') : t('Not owned', 'Нет')}</span>
           <span>{SLOT[lang].overgrip}: {owned.includes(`${shownTier}:overgrip:${g}`) ? t('Owned', 'Есть') : t('Not owned', 'Нет')}</span>
         </div>}
         <div className="x2-col-set" data-testid="wx-col-set" data-tier={shownTier} data-grade={g}>
-          {SLOT_ORDER.map(sl => cell(archiveModel(`${shownTier}:${sl}:${g}`), SLOT[lang][sl]))}
+          {SLOT_ORDER.flatMap(sl => catalogue.filter(m => m.tier === shownTier && m.grade === g && m.slot === sl).map(m => cell(m,SLOT[lang][sl])))}
         </div>
-        <p className="x2-small">{t(`Prestige set · exact rarity: ${archiveIdentityName(t, g)} ${ARCHIVE_MODELS.filter(m => m.tier === shownTier && m.grade === g && owned.includes(m.id)).length}/6`,
-          `Престижный набор · точная редкость: ${archiveIdentityName(t, g)} ${ARCHIVE_MODELS.filter(m => m.tier === shownTier && m.grade === g && owned.includes(m.id)).length}/6`)}</p>
+        <p className="x2-small">{t(`Prestige set · exact rarity: ${archiveIdentityName(t, g)} ${ARCHIVE_MODELS.filter(m => m.tier === shownTier && m.grade === g && ownedFamilies.has(archiveFamilyId(m.id))).length}/6`,
+          `Престижный набор · точная редкость: ${archiveIdentityName(t, g)} ${ARCHIVE_MODELS.filter(m => m.tier === shownTier && m.grade === g && ownedFamilies.has(archiveFamilyId(m.id))).length}/6`)}</p>
         {living && state.archive?.outfitPacing === 2 && <AlphaRarityOutfits key={`${state.athlete.createdAtMs}:${shownTier}:rarity`}
           state={state} tier={shownTier} ru={ru} t={t} disabled={disabled} confirm={onFitCollection} />}
         {living && state.archive?.outfitStyles === 1 && <AlphaOutfitStyles key={`${state.athlete.createdAtMs}:${shownTier}:styles`}

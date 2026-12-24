@@ -1,5 +1,5 @@
 import {
-  ARCHIVE_GRADES, ARCHIVE_MODELS, ARCHIVE_SLOTS, ARCHIVE_TIERS, archivePrice, archiveTier, LEGENDARY_GUARANTEE, legendaryDryCases,
+  ARCHIVE_GRADES, ARCHIVE_MODELS, archiveModelsFor, archiveFamilyId, ARCHIVE_SLOTS, ARCHIVE_TIERS, archivePrice, archiveTier, LEGENDARY_GUARANTEE, legendaryDryCases,
   type ArchiveProgress, type ArchiveSlot, type ArchiveTier,
 } from './archive';
 import type { DeltaState } from '../w19/deltaEngine';
@@ -33,20 +33,22 @@ export function newItemChance(p: ArchiveProgress, tier: ArchiveTier): number {
 
 function newItemChanceExact(p: ArchiveProgress, tier: ArchiveTier): number {
   const owned = new Set(p.owned);
+  const families = new Set(p.owned.map(archiveFamilyId));
+  const models = archiveModelsFor(p).filter(m => m.tier === tier);
   const missingSlot = ARCHIVE_SLOTS.some(slot => !p.owned.some(id => id.split(':')[1] === slot));
-  const unownedOrdinary = ARCHIVE_MODELS.some(m => m.tier === tier && m.grade !== 'legendary' && !owned.has(m.id));
-  const unownedLegendary = ARCHIVE_MODELS.some(m => m.tier === tier && m.grade === 'legendary' && !owned.has(m.id));
+  const unownedOrdinary = ARCHIVE_MODELS.some(m => m.tier === tier && m.grade !== 'legendary' && !families.has(archiveFamilyId(m.id)));
+  const unownedLegendary = ARCHIVE_MODELS.some(m => m.tier === tier && m.grade === 'legendary' && !families.has(archiveFamilyId(m.id)));
   const guaranteed = p.incremental3V1 === 1 && tier >= 3 && unownedLegendary && legendaryDryCases(p, tier) >= LEGENDARY_GUARANTEE - 1;
   const odds = GRADE_ODDS(tier);
   let chance = 0;
   for (const grade of ARCHIVE_GRADES) for (const slot of ARCHIVE_SLOTS) {
     const weight = odds[grade] / ARCHIVE_SLOTS.length;
     if (!weight) continue;
-    const isNew = !owned.has(`${tier}:${slot}:${grade}`);
+    const family = models.filter(m => m.slot === slot && m.grade === grade);
+    const freshShare = family.filter(m => !owned.has(m.id)).length / family.length;
     if (grade !== 'legendary' && guaranteed) { chance += weight; continue; }
-    if (isNew) { chance += weight; continue; }
-    if (grade === 'legendary') continue;
-    if (missingSlot || ((p.dry[tier] ?? 0) >= 2 && unownedOrdinary)) chance += weight;
+    if (grade !== 'legendary' && (missingSlot || ((p.dry[tier] ?? 0) >= 2 && unownedOrdinary))) chance += weight;
+    else chance += weight * freshShare;
   }
   return chance;
 }
@@ -56,7 +58,7 @@ export function collectionPlan(state: DeltaState): readonly TierPlan[] {
   if (!p) return [];
   const open = archiveTier(state.cleared);
   return ARCHIVE_TIERS.filter(tier => tier <= open).map(tier => {
-    const models = ARCHIVE_MODELS.filter(m => m.tier === tier);
+    const models = archiveModelsFor(p).filter(m => m.tier === tier);
     return {
       tier, price: archivePrice(tier, { kind: 'sport' }),
       owned: models.filter(m => p.owned.includes(m.id)).length, total: models.length,
@@ -81,9 +83,10 @@ export function nextCollectionAccomplishment(state: DeltaState) {
   const plans = collectionPlan(state);
   const basic = plans.filter(plan => plan.basicMissing.length > 0).sort((a, b) => a.basicMissing.length - b.basicMissing.length || a.tier - b.tier)[0];
   if (basic) return { kind: 'basic' as const, tier: basic.tier, have: 6 - basic.basicMissing.length, need: 6, missing: basic.basicMissing, plan: basic };
+  const families = new Set(p.owned.map(archiveFamilyId));
   const series = plans.flatMap(plan => (['common', 'rare', 'epic'] as const).map(grade => {
     const models = ARCHIVE_MODELS.filter(m => m.tier === plan.tier && m.grade === grade);
-    return { kind: 'series' as const, tier: plan.tier, grade, have: models.filter(m => p.owned.includes(m.id)).length, need: models.length, plan };
+    return { kind: 'series' as const, tier: plan.tier, grade, have: models.filter(m => families.has(archiveFamilyId(m.id))).length, need: models.length, plan };
   })).filter(s => s.have < s.need).sort((a, b) => (b.have - a.have) || a.tier - b.tier)[0];
   return series;
 }

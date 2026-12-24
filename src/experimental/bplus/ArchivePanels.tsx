@@ -12,7 +12,7 @@ import { formatCashCents } from '../../core/economy/ledger';
 import { FrameArt } from '../v10b/EquipmentPanels';
 import type { DeltaState } from '../w19/deltaEngine';
 import {
-  ARCHIVE_MODELS, ARCHIVE_SLOTS, ARCHIVE_TIERS, ARCHIVE_GRADES, archiveModel, archivePrice, archivePurchaseAllowed, archiveTarget, archiveTier,
+  archiveModelsFor, archiveFamilyId, ARCHIVE_MODELS, ARCHIVE_SLOTS, ARCHIVE_TIERS, ARCHIVE_GRADES, archiveModel, archivePrice, archivePurchaseAllowed, archiveTarget, archiveTier,
   buyArchiveCase, equipArchiveModel, type ArchiveCase, type ArchiveRequest, type ArchiveSlot, type ArchiveTier,
 } from './archive';
 
@@ -95,7 +95,7 @@ export function ArchiveLocker({ state, action, active, t, experience, careerView
   const stable = archive.mode === 'sport-stable';
   const latest = archive.cases.at(-1)?.draws.filter(x=>!x.duplicate).map(x=>x.id)??[];
   const filtered = archive.owned.filter(id => (!tier || archiveModel(id).tier === tier) && (!careerView || grade==='all' || archiveModel(id).grade===grade));
-  const seriesModels = ARCHIVE_MODELS.filter(model=>model.tier===tier && (grade==='all'||model.grade===grade));
+  const seriesModels = archiveModelsFor(archive).filter(model=>model.tier===tier && (grade==='all'||model.grade===grade));
   return <section className="padel-panel rounded-xl p-3 flex flex-col gap-3" data-testid="archive-locker">
     {careerView!=='collection' && <><h2 className="font-bold">{t('Equipment', 'Экипировка')}</h2>
     <ul className="grid grid-cols-2 gap-2" data-testid={finalUx&&careerView==='gear'?'archive-slot-list':undefined}>
@@ -114,9 +114,9 @@ export function ArchiveLocker({ state, action, active, t, experience, careerView
       {archive.owned.filter(id=>archiveModel(id).slot===slotChoice).map(id=>{const model=archiveModel(id);const d=modelDelta(state,id);return <article key={id} className="padel-inset rounded-lg p-2" data-rarity={model.grade} data-testid="final-ux-gear-model" data-model={id}><div className="flex items-center gap-2"><ArchiveArt artDirection={artDirection} slot={model.slot} id={id}/><div className="min-w-0"><strong>{localize(t,series[model.tier])} · {localize(t,identity[model.grade])} {localize(t,slots[model.slot])}</strong><p className="text-sm">{localize(t,grades[model.grade])} · {tierLabel(t,model.tier)}</p></div></div>{d.current===id?<p>{t('Equipped','Экипировано')}</p>:<><p>{archive.equipmentMastery?t('Base Power / Agility / Control','Базовые сила / ловкость / контроль'):t('Power / Agility / Control','Сила / Ловкость / Контроль')}: {d.values.map(signed).join(' / ')}</p><button className={control} type="button" disabled={!active||Boolean(state.draft)} onClick={()=>void action(s=>equipArchiveModel(s,id,archive.revision))}>{t('Equip','Экипировать')}</button></>}</article>;})}
       </section>}</>}
     {careerView!=='gear' && <>
-    <h3 className="font-semibold">{t('Collection', 'Коллекция')} · {archive.owned.length}{stable && ' / '+ARCHIVE_MODELS.length}</h3>
+    <h3 className="font-semibold">{t('Collection', 'Коллекция')} · {archive.owned.length}{stable && ' / '+archiveModelsFor(archive).length}</h3>
     {collectionAccessibility && careerView==='collection' && <p className="text-sm">{t('Basic collections: own all 6 equipment slots in one tier, any rarity. No need to equip them.','Базовые коллекции: владейте предметами всех 6 слотов одного уровня, любой редкости. Экипировать их не нужно.')}</p>}
-    {experience && <div className="grid grid-cols-2 gap-2" data-testid="archive-series-progress">{ARCHIVE_TIERS.map(value => <button key={value} type="button" className={control+' text-left break-words'} aria-pressed={tier===value} onClick={()=>{setTier(value);setGrade('all');}}>{localize(t,series[value])} · {archive.owned.filter(id=>archiveModel(id).tier===value).length}/{ARCHIVE_MODELS.filter(model=>model.tier===value).length}{collectionAccessibility && careerView==='collection' && <span className="block text-xs" data-testid={'archive-basic-tier-'+value}>{t('Basic','Базовая')} · {basicCollectionSlots(archive.owned,value).length}/6{basicCollectionSlots(archive.owned,value).length===6?' ✓':''}</span>}</button>)}</div>}
+    {experience && <div className="grid grid-cols-2 gap-2" data-testid="archive-series-progress">{ARCHIVE_TIERS.map(value => <button key={value} type="button" className={control+' text-left break-words'} aria-pressed={tier===value} onClick={()=>{setTier(value);setGrade('all');}}>{localize(t,series[value])} · {archive.owned.filter(id=>archiveModel(id).tier===value).length}/{archiveModelsFor(archive).filter(model=>model.tier===value).length}{collectionAccessibility && careerView==='collection' && <span className="block text-xs" data-testid={'archive-basic-tier-'+value}>{t('Basic','Базовая')} · {basicCollectionSlots(archive.owned,value).length}/6{basicCollectionSlots(archive.owned,value).length===6?' ✓':''}</span>}</button>)}</div>}
     <label>
       <span className="sr-only">{t('Collection tier', 'Уровень предметов коллекции')}</span>
       <select className={control} value={tier} onChange={e => {setTier(Number(e.target.value) as ArchiveTier | 0);setGrade('all');}}>
@@ -134,7 +134,7 @@ export function ArchiveLocker({ state, action, active, t, experience, careerView
     })()}
     {careerView==='collection' && tier!==0 && <section className="padel-inset rounded-lg p-2 flex flex-col gap-2" data-testid="archive-six-piece-series">
       <h3 className="font-semibold">{localize(t,series[tier])} · {collectionAccessibility?t('Prestige series · exact rarity','Престижные серии · точная редкость'):t('Six-piece series','Серии из 6 предметов')}</h3>
-      <div className="grid grid-cols-2 gap-1">{ARCHIVE_GRADES.filter(g=>ARCHIVE_MODELS.some(m=>m.tier===tier&&m.grade===g)).map(g=>{const models=ARCHIVE_MODELS.filter(m=>m.tier===tier&&m.grade===g);const owned=models.filter(m=>archive.owned.includes(m.id)).length;return <button type="button" key={g} className={control+' text-left break-words'} aria-pressed={grade===g} onClick={()=>setGrade(grade===g?'all':g)}>{localize(t,grades[g])} · {owned}/{models.length}{owned===models.length?' ✓':''}</button>})}</div>
+      <div className="grid grid-cols-2 gap-1">{ARCHIVE_GRADES.filter(g=>ARCHIVE_MODELS.some(m=>m.tier===tier&&m.grade===g)).map(g=>{const models=ARCHIVE_MODELS.filter(m=>m.tier===tier&&m.grade===g);const owned=models.filter(m=>archive.owned.some(id=>archiveFamilyId(id)===m.id)).length;return <button type="button" key={g} className={control+' text-left break-words'} aria-pressed={grade===g} onClick={()=>setGrade(grade===g?'all':g)}>{localize(t,grades[g])} · {owned}/{models.length}{owned===models.length?' ✓':''}</button>})}</div>
       {grade!=='all' && <ul className="grid grid-cols-2 gap-1 text-xs" aria-label={t('Series checklist','Состав серии')}>{seriesModels.map(m=><li key={m.id}>{archive.owned.includes(m.id)?'✓ ':'○ '}{localize(t,slots[m.slot])} · {archive.owned.includes(m.id)?t('Owned','Есть'):t('Missing','Нет')}</li>)}</ul>}
     </section>}
     {state.draft && <p>{t('Finish the saved set to change equipment.', 'Завершите сохранённый сет, чтобы сменить экипировку.')}</p>}
@@ -238,7 +238,7 @@ export function ExperienceReceipt({receipt,state,action,active,t,history=false,f
   const compactIdentity=identityProof&&['bplus-sport-athlete-identity','bplus-sport-hybrid-art','bplus-sport-integrated-match'].includes(new URLSearchParams(window.location.search).get('sportfirst')??'');
   const archive=state.archive!;
   const count=archive.owned.filter(id=>archiveModel(id).tier===receipt.tier).length;
-  const total=ARCHIVE_MODELS.filter(model=>model.tier===receipt.tier).length;
+  const total=archiveModelsFor(archive).filter(model=>model.tier===receipt.tier).length;
   const draw=receipt.draws[0]!;
   const model=archiveModel(draw.id);
   const comparison=modelDelta(state,draw.id);

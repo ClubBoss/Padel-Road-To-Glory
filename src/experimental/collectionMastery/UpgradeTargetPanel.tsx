@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import './upgradeTarget.css';
-import { archiveModel, archivePrice, archivePurchaseAllowed, archiveTier, upgradeTargetEligible, upgradeTargetState, UPGRADE_PITY, type ModelId } from '../bplus/archive';
+import { racketRoleOf, archiveModel, archivePrice, archivePurchaseAllowed, archiveTier, upgradeTargetEligible, upgradeTargetState, UPGRADE_PITY, type ModelId } from '../bplus/archive';
 import { archiveModelName } from '../bplus/archiveLabels';
 import { EQUIPMENT_MASTERY_THRESHOLDS, MASTERY_ROMAN, masteryCopies, masteryLevel, masteryRate } from '../bplus/equipmentMastery';
 import type { DeltaState } from '../w19/deltaEngine';
@@ -26,6 +26,7 @@ export function UpgradeTargetPanel({ state, t, disabled, buy }: { state: DeltaSt
   const target = active?.target ?? (picked && eligible.includes(picked) ? picked : suggested);
   if (!target) return null;
   const model = archiveModel(target), c = copies.get(target) ?? 0, level = masteryLevel(c);
+  const otherRole = (id:ModelId) => Boolean(racketRoleOf(id) && p.equipped.racket && racketRoleOf(p.equipped.racket) && racketRoleOf(p.equipped.racket)!==racketRoleOf(id));
   const next = level < 5 ? (EQUIPMENT_MASTERY_THRESHOLDS as readonly number[])[level]! : undefined;
   const request = { kind: 'sport' as const, upgradeTarget: target };
   const price = archivePrice(model.tier, request), can = archivePurchaseAllowed(state, model.tier, request, p.revision);
@@ -40,10 +41,10 @@ export function UpgradeTargetPanel({ state, t, disabled, buy }: { state: DeltaSt
       <br /><small className="x2-small">{t('Locked until it reaches the next item level.', 'Закреплена, пока не получит следующий уровень.')}</small></p>
       : <label className="x2-small collection-upgrade-target-picker">{t('Choose an owned item, worn or not', 'Выберите свою вещь, надетую или нет')}
         <select value={target} disabled={disabled} onChange={e => setPicked(e.target.value as ModelId)} data-testid="upgrade-target-select">
-          {eligible.map(id => { const o = upgradeOutlook(p, id); return <option key={id} value={id}>{id === suggested ? '★ ' : ''}{archiveModelName(t, id, true)} · {MASTERY_ROMAN[masteryLevel(copies.get(id) ?? 0) - 1]}{worn.has(id) ? t(' · worn', ' · надета') : o.beatsWornAt ? t(` · beats worn at ${MASTERY_ROMAN[o.beatsWornAt - 1]}`, ` · сильнее надетой на ${MASTERY_ROMAN[o.beatsWornAt - 1]}`) : ''}</option>; })}
+          {eligible.map(id => { const o = upgradeOutlook(p, id); return <option key={id} value={id}>{id === suggested ? '★ ' : ''}{archiveModelName(t, id, true)} · {MASTERY_ROMAN[masteryLevel(copies.get(id) ?? 0) - 1]}{worn.has(id) ? t(' · worn', ' · надета') : !otherRole(id) && o.beatsWornAt ? t(` · beats worn at ${MASTERY_ROMAN[o.beatsWornAt - 1]}`, ` · сильнее надетой на ${MASTERY_ROMAN[o.beatsWornAt - 1]}`) : ''}</option>; })}
         </select></label>}
     {(() => { const o = upgradeOutlook(p, target); return !o.worn && <p className="x2-small" style={{ margin: 0 }} data-testid="upgrade-target-outlook">
-      {o.beatsWornAt ? t(`Becomes stronger than your worn ${model.slot} at item level ${MASTERY_ROMAN[o.beatsWornAt - 1]}: a real alternative, never a forced swap.`,
+      {otherRole(target) ? t('A different racket shape: compare power and control in Gear. Only this model’s copies advance its level.', 'Другая форма ракетки: сравните силу и контроль в экипировке. Только копии этой модели повышают её уровень.') : o.beatsWornAt ? t(`Becomes stronger than your worn ${model.slot} at item level ${MASTERY_ROMAN[o.beatsWornAt - 1]}: a real alternative, never a forced swap.`,
         `На уровне ${MASTERY_ROMAN[o.beatsWornAt - 1]} станет сильнее надетой вещи в этом слоте: настоящая альтернатива, без обязательной замены.`)
         : t(`Even at level V it reaches ${Math.round(o.maxShare * 100)}% of your worn ${model.slot}: a collection goal rather than a stronger build.`,
           `Даже на уровне V это ${Math.round(o.maxShare * 100)}% от надетой вещи: цель коллекции, а не сила.`)}</p>; })()}

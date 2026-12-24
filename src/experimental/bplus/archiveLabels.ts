@@ -1,4 +1,4 @@
-import { ARCHIVE_SLOTS, ARCHIVE_GRADES, archiveModel, type ArchiveCase, type ArchiveTier } from './archive';
+import { ARCHIVE_SLOTS, ARCHIVE_GRADES, racketRoleOf, archiveModel, type ArchiveCase, type ArchiveTier } from './archive';
 
 // Lightweight shared presentation; importing a model name must not load legacy gear screens.
 type Translate = (en: string, ru: string) => string;
@@ -19,7 +19,9 @@ export const archiveIdentityName = (t: Translate, grade: typeof ARCHIVE_GRADES[n
 export const archiveRarityName = (t: Translate, grade: typeof ARCHIVE_GRADES[number]) => localize(t, grades[grade]);
 export const archiveModelName = (t: Translate, id: ArchiveCase['draws'][number]['id'], stable = false) => {
   const item = archiveModel(id);
-  return (stable ? localize(t, series[item.tier]) + ' ' + localize(t, identity[item.grade]) + ' ' + localize(t, slots[item.slot]) : localize(t, slots[item.slot])) + ' · ' + localize(t, grades[item.grade]) + ' · ' + tierLabel(t, item.tier);
+  const role = racketRoleOf(id);
+  const slotName = localize(t, slots[item.slot]) + (role ? ' ' + (role === 'drive' ? 'Drive' : 'Precision') : '');
+  return (stable ? localize(t, series[item.tier]) + ' ' + localize(t, identity[item.grade]) + ' ' + slotName : slotName) + ' · ' + localize(t, grades[item.grade]) + ' · ' + tierLabel(t, item.tier);
 };
 
 // Presentation-only ownership projection; borrowed/equipped items never count independently.

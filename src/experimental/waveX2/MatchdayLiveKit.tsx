@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { BASE_RACKET_V1, type LiveRacketVariantV1 } from '../bplus/racketChoiceV1';
 import { racketDepthCopy } from './racketDepthCopy';
-import { ARCHIVE_SLOTS, archiveModel, type ArchiveLoadout } from '../bplus/archive';
+import { ARCHIVE_SLOTS, archiveModel, racketRoleOf, type ArchiveLoadout } from '../bplus/archive';
 import { archiveModelName } from '../bplus/archiveLabels';
 import { ItemPortrait } from '../bplus/ArtSlice';
 import { AXIS, type T } from './waveX2Model';
@@ -37,7 +37,8 @@ export function MatchdayLiveKit({ racket: equippedRacket, equipped, angle, build
     const id = equipped?.[slot];
     if (!id || archiveModel(id)?.slot !== slot) return [];
     const mode = coverage?.find(channel => channel.channel === slot)?.renderMode;
-    const detail = mode === 'authored_geometry' ? t('Shape on court', 'Форма на корте')
+    const role = slot==='racket' && racketRoleOf(id);
+    const detail = role ? (role==='drive' ? t('Diamond · power', 'Ромб · сила') : t('Round · control', 'Круг · контроль')) : mode === 'authored_geometry' ? t('Shape on court', 'Форма на корте')
       : mode === 'palette_layer' ? t('Color on court', 'Цвет на корте')
         : mode === 'fallback_base' ? t('Shared court model', 'Общая модель на корте')
           : mode === 'unsupported' ? t('Stats only on court', 'На корте только характеристики') : undefined;
@@ -54,7 +55,7 @@ export function MatchdayLiveKit({ racket: equippedRacket, equipped, angle, build
         {t('My Live setup', 'Моя подготовка к Live')}{angle && <> · {t('Soft Angle', 'Мягкий угол')}</>}
       </summary>
       {racket && !items.length && <div data-testid="wx-live-kit-racket" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <ItemPortrait slot="racket" id={racket} />
+         {racketRoleOf(racket) ? <KitIcon slot="racket" id={racket}/> : <ItemPortrait slot="racket" id={racket} />}
         <span>{t('Racket equipped:', 'Выбранная ракетка:')} {archiveModelName(t, racket, true)}{tuningReadout}</span>
       </div>}
       {items.length > 0 && <ul className="matchday-live-worn-items" data-testid="wx-live-worn-items"
