@@ -1,3 +1,4 @@
+import { PlanCourt } from '../careerWorld/MiniCourt';
 import { careerWorldPage } from '../careerWorld/flag';
 import { WORLD_PLAN } from '../careerWorld/planNames';
 import { Crosshair, Shield, Zap } from 'lucide-react';
@@ -14,7 +15,7 @@ export const PLAN_LABELS: Record<'en' | 'ru', Record<MatchPlan, string>> = caree
   ru: { balanced: 'Баланс', net_pressure: 'У сетки', patient_defense: 'Защита' },
 };
 
-export function LivingPlans({ plan, labels, onSelect, locked, t, label, describedBy = 'living-plan-hint', testIdPrefix = 'wx-plan' }: {
+export function LivingPlans({ plan, labels, onSelect, locked, t, label, describedBy = 'living-plan-hint', testIdPrefix = 'wx-plan', records }: {
   plan: MatchPlan;
   labels: Record<MatchPlan, string>;
   onSelect: (plan: MatchPlan) => void;
@@ -23,6 +24,8 @@ export function LivingPlans({ plan, labels, onSelect, locked, t, label, describe
   label?: string;
   describedBy?: string;
   testIdPrefix?: string;
+  /** Career World TEST: own sets won and lost on each plan. */
+  records?: readonly { plan: MatchPlan; won: number; lost: number }[];
 }) {
   const handleKey = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const step = event.key === 'ArrowDown' || event.key === 'ArrowRight' ? 1
@@ -36,12 +39,14 @@ export function LivingPlans({ plan, labels, onSelect, locked, t, label, describe
   return (
     <div className="living-plans" role="radiogroup" aria-label={label ?? t('Game plan', 'План на игру')} aria-describedby={describedBy}>
       {DELTA_PLANS.map((choice, index) => {
-        const Icon = icons[choice];
+        const Icon = icons[choice], own = records?.find(r => r.plan === choice), all = own ? own.won + own.lost : 0;
         return (
           <button key={choice} type="button" role="radio" aria-checked={plan === choice} tabIndex={plan === choice ? 0 : -1}
             data-testid={`${testIdPrefix}-${choice}`} disabled={locked} onKeyDown={event => handleKey(event, index)} onClick={() => onSelect(choice)}>
-            <Icon size={15} aria-hidden="true"/>
+            {careerWorldPage() ? <PlanCourt plan={choice} /> : <Icon size={15} aria-hidden="true"/>}
             <span>{labels[choice]}</span>
+            {own && all > 0 && <span className="cw-plan-own" role="img" aria-label={t(`Your sets: ${own.won} won, ${own.lost} lost`, `Ваши сеты: побед ${own.won}, поражений ${own.lost}`)}>
+              <i><em style={{ width: `${own.won / all * 100}%` }} /></i><b className="x2-num">{own.won}–{own.lost}</b></span>}
           </button>
         );
       })}

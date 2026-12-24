@@ -1,4 +1,5 @@
 import { careerWorldPage } from '../careerWorld/flag';
+import { PlanCourt } from '../careerWorld/MiniCourt';
 import { WORLD_PLAN } from '../careerWorld/planNames';
 import { useRef, useState } from 'react';
 import type { MatchPlan } from '../../core/match/rallyTrace';
@@ -9,6 +10,7 @@ import { CONTROL_RACKET_V1, POWER_RACKET_V1, isLiveRacketVariantV1, racketVarian
 import {deltaFrontier,type DeltaState} from '../w19/deltaEngine';
 import {d23RivalPolicyForOrdinaryLive} from '../livePractice/d23RivalAdapter';
 import {rivalPolicyRallyRead} from './matchupRead';
+import { CollectionItemArt } from './CollectionItemIdentity';
 import { kitLean } from './kitFocus';
 import type { KitFitting } from './kitFitting';
 import {
@@ -137,11 +139,12 @@ export function MatchBuildsPanel({ state, namespace, plan, side, sideAvailable, 
       const active = ready && sameRecipe(recipe, current), trade = recipe && ready && !active ? kitTradeoff(recipe) : undefined, note = message?.slot === slot ? message.kind : undefined;
       return <div key={slot} data-testid={`wx-match-build-${slot}`} data-state={!recipe ? 'empty' : !ready ? 'stale' : active ? 'active' : 'ready'}>
         <strong>{slot}{active && <small>{t(' · on', ' · надета')}</small>}</strong>
-        {recipe && <span>{PLAN[recipe.plan][ru ? 1 : 0]}</span>}
+        {recipe && <span className="cw-build-plan"><PlanCourt plan={recipe.plan} />{PLAN[recipe.plan][ru ? 1 : 0]}</span>}
+        {recipe && <span className="cw-build-kit" aria-hidden="true">{Object.values(recipe.kit).filter(Boolean).map(id => <CollectionItemArt key={id} id={id!} compact />)}</span>}
         {trade && <small className="x2-num">{trade}</small>}
         {recipe && ready && !active && <button type="button" className="x2-btn is-small" disabled={disabled || saving} data-testid={`wx-match-build-use-${slot}`} onClick={() => void use(slot)}>{t('Use', 'Взять')}<span className="cw-sr"> {slot}</span></button>}
-        {!active && <button type="button" className="x2-btn is-small is-quiet" disabled={disabled || saving} data-testid={`wx-match-build-save-${slot}`} onClick={() => save(slot)}>{recipe ? t('Replace', 'Заменить') : t('Save current', 'Сохранить')}<span className="cw-sr"> {slot}</span></button>}
-        {(note || recipe && !ready) && <small role="status">{outcome(note ?? 'stale')}</small>}
+        {!active && <button type="button" className="x2-btn is-small is-quiet" disabled={disabled || saving} data-testid={`wx-match-build-save-${slot}`} onClick={() => save(slot)}>{recipe ? t('Replace', 'Заменить') : t('Save', 'Сохранить')}<span className="cw-sr"> {slot}</span></button>}
+        {(note || recipe && !ready) && <small role="status" className={active ? 'cw-sr' : undefined}>{outcome(note ?? 'stale')}</small>}
       </div>;
     })}</div></section>;
   return <section className="x2-card" data-testid="wx-match-builds" lang={lang} aria-busy={saving}>

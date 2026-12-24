@@ -1,4 +1,5 @@
 import { careerWorldPage } from '../careerWorld/flag';
+import { SideCourt } from '../careerWorld/MiniCourt';
 import { WORLD_PLAN_HINT } from '../careerWorld/planNames';
 import { FORMAT_NAME, nextFormat } from '../careerWorld/scouting';
 import { sportingChoiceContactHint } from '../talentV03/ordinaryTechniqueCopy';
@@ -45,7 +46,7 @@ import { angleAccess } from '../../lib/legacies/progression';
 import { MatchdayTrainingCommitment } from './MatchdayTrainingCommitment';
 import { revealFocusedMatchdayControl } from './matchdayFocus';
 import { partnerPortrait } from './PlaytestKit';
-import { ChevronDown, ChevronRight, FastForward, Play, RotateCcw, Swords, Trophy, X } from 'lucide-react';
+import { ChevronDown, ChevronRight, Dumbbell, FastForward, Play, RotateCcw, Shield, Sparkles, Swords, Target, Trophy, X } from 'lucide-react';
 import { meeting, recordedSets } from '../livingWorld7/worldModel';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { MatchPlan } from '../../core/match/rallyTrace';
@@ -104,6 +105,7 @@ export { livingArenaAvailable } from './waveX2Model';
 export function WaveX2Matchday({
   clubRevisitPicker,
   rivalMemory,
+  planRecords,
   clubRevisitSelection,
   combinedSportingWarmup = false,
   manualServiceCareerV1,
@@ -166,6 +168,7 @@ export function WaveX2Matchday({
 }: {
   clubRevisitPicker?: ReactNode;
   /** Career World TEST: what the shown pair means to the career. */ rivalMemory?: (rival: string) => ReactNode;
+  /** Career World TEST: own sets on each plan. */ planRecords?: Parameters<typeof LivingPlans>[0]['records'];
   clubRevisitSelection?: {club:number;rival:string;fixedReview?:LiveMatchRecord;plan:MatchPlan;side?:'left'|'right';
     onPlan:(plan:MatchPlan)=>void;onSide:(side:'left'|'right'|undefined)=>void;onBack:()=>void;onPlay:()=>void;
     onReviewGear?:(keyboard:boolean)=>void;onReviewTechniques?:(keyboard:boolean)=>void};
@@ -707,6 +710,7 @@ export function WaveX2Matchday({
                 aria-label={receivingDiagram ? (side === 'left' ? t('Choose left receiving side', 'Выбрать приём слева')
                   : t('Choose right receiving side', 'Выбрать приём справа')) : undefined}
                 onClick={() => formation.select(formation.side === side ? undefined : side)}>
+                {careerWorldPage() && <SideCourt side={side} />}
                 {receivingDiagram
                   ? <span>{side === 'left' ? t('Left', 'Слева') : t('Right', 'Справа')}</span>
                   : side === 'left' ? t('Left', 'Слева') : t('Right', 'Справа')}
@@ -985,7 +989,8 @@ export function WaveX2Matchday({
           <OwnWarmupDialog loaded={tuningWarmup.loaded} locale={lang} close={closeWarmup} notice={tuningNotice}
             {...(tuningWarmup.drill ? {contactDrill:tuningWarmup.drill} : {})} />}
         {standaloneControls && clubhouse && !draft && !invalid && !disabled && !pending && !arenaEvent && !tour &&
-          ((!isTitle && (live || (standaloneControls.lateLive && crownLiveChoice))) || standaloneControls.neutralRestore) && <details data-testid="wx-standalone-preparation">
+          ((!isTitle && (live || (standaloneControls.lateLive && crownLiveChoice))) || standaloneControls.neutralRestore) &&
+          (!careerWorldPage() || standaloneControls.restore || standaloneControls.neutralRestore) && <details data-testid="wx-standalone-preparation">
           <summary style={{minHeight:44}}>{standaloneControls.neutralRestore ? t('Saved ordinary Live plan', 'Сохранённый план обычного Live')
             : t('Plan for later', 'План на потом')}</summary>
           <p className="x2-small">{t('Save the opponent, tactic and court side. Your current partner and worn kit still apply.',
@@ -1003,19 +1008,20 @@ export function WaveX2Matchday({
             : standaloneControls.message === 'restored' ? t('Plan restored. No match started.', 'План восстановлен. Матч не начат.')
             : t('Saved plan is unavailable.', 'Сохранённый план недоступен.')}</p>}
         </details>}
+        <div className={careerWorldPage() ? 'cw-tools' : undefined} style={careerWorldPage() ? undefined : { display: 'contents' }}>
         {onReviewTechniques && ((freshMatchup && !allCleared) || crownLiveChoice) && !pending && !disabled &&
           !isTitle && !arenaEvent && !tour &&
           <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}}
             data-testid="wx-matchday-review-techniques" onClick={event => onReviewTechniques(event.detail === 0)}>
-            {t('Review techniques', 'Проверить приёмы')}
+            {careerWorldPage() ? <><Sparkles size={22} aria-hidden="true" />{t('Techniques', 'Приёмы')}</> : t('Review techniques', 'Проверить приёмы')}
           </button>}
         {sporting && sportingKey && <>
           <button type="button" className="x2-btn is-small" style={{minHeight:44}} data-testid="wx-sporting-warmup"
             onClick={event=>{warmupOpener.current=event.currentTarget;setWarmupSession(sportingKey);}}>
-            {t('Practice with my current build','Тренировка с текущей сборкой')}
+            {careerWorldPage() ? <><Target size={22} aria-hidden="true" />{t('Try', 'Проба')}</> : t('Practice with my current build','Тренировка с текущей сборкой')}
           </button>
           {ordinarySporting && sportingCoverKey && <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}} data-testid="wx-sporting-practice-cover"
-            onClick={event=>{warmupOpener.current=event.currentTarget;setWarmupSession(sportingCoverKey);}}>{t('Practice partner coverage','Тренировать страховку напарника')}</button>}
+            onClick={event=>{warmupOpener.current=event.currentTarget;setWarmupSession(sportingCoverKey);}}>{careerWorldPage() ? <><Shield size={22} aria-hidden="true" />{t('Cover', 'Страховка')}</> : t('Practice partner coverage','Тренировать страховку напарника')}</button>}
           <p className="x2-small">{ordinarySporting ? t('A legal practice serve with your worn kit, earned skills and selected pair. Try receiving or covering; the engine decides when a technique fits. No rewards or career changes.',
             'Тренировочная подача по правилам с вашей экипировкой, навыками и парой. Примите мяч или страхуйте напарника; приёмы применяются по ситуации. Без наград и изменений карьеры.') : t('Return of serve, back glass and high ball with your worn gear, earned skills and current plan. Try Manual preparation or let Auto show your equipped techniques. No rewards or changes to your career.',
             'Приём подачи, отскок от стекла и высокий мяч с вашей экипировкой, навыками и планом. Попробуйте ручную подготовку или Авто с оснащёнными приёмами. Без наград и изменений карьеры.')}</p>
@@ -1061,8 +1067,9 @@ export function WaveX2Matchday({
           !isTitle && !arenaEvent && !tour &&
           <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}}
             data-testid="wx-matchday-review-training" onClick={event => onReviewTraining(event.detail === 0)}>
-            {t('Train before this set', 'Тренировка перед сетом')}
+            {careerWorldPage() ? <><Dumbbell size={22} aria-hidden="true" />{t('Train', 'Тренировка')}</> : t('Train before this set', 'Тренировка перед сетом')}
           </button>}
+        </div>
         {matchBuilds && !draft && (live || (crownMasteryKit && crownLiveChoice)) && !invalid && !isTitle && !arenaEvent && !tour && matchBuilds}
         {matchdayKit && !draft && (live || (crownMasteryKit && crownLiveChoice)) && !invalid && !isTitle && !arenaEvent && !tour && <div data-testid="wx-matchday-kit"><MatchdayKitFittingScope value={{ warmup: (Boolean(sporting?.setup.a633CareerV1) && intent || ownWarmupAllowed) && livePairRpg ? {
           key: JSON.stringify([state.athlete.createdAtMs, state.matchSeq, state.cleared, rivalName, displayPlan, formation?.side]),
@@ -1088,7 +1095,7 @@ export function WaveX2Matchday({
       <section className="x2-card is-flat matchday-game-plan" style={{padding:0,border:0}}>
         {rivalMemory?.(selectedVeteran.rival)}
         <span className="x2-eyebrow">{t('Game plan','План на игру')}</span>
-        <LivingPlans plan={selectedVeteran.plan} labels={PLAN_LABELS[lang]}
+        <LivingPlans records={planRecords} plan={selectedVeteran.plan} labels={PLAN_LABELS[lang]}
           onSelect={selectedVeteran.onPlan} locked={blocked} t={t}/>
         <p className="x2-small">{LIVE_PLAN_HINT[lang][selectedVeteran.plan]}</p>
       </section>
@@ -1098,7 +1105,7 @@ export function WaveX2Matchday({
           {(['left','right'] as const).map(side=><button key={side} type="button" className="x2-side-choice"
             style={{minHeight:44}} data-testid={'wx-side-'+side} disabled={blocked} aria-pressed={selectedVeteran.side===side}
             onClick={()=>selectedVeteran.onSide(selectedVeteran.side===side?undefined:side)}>
-            {side==='left'?t('Left','Слева'):t('Right','Справа')}</button>)}
+            {careerWorldPage() && <SideCourt side={side} />}{side==='left'?t('Left','Слева'):t('Right','Справа')}</button>)}
         </div>
       </section>}
       {(() => {
@@ -1172,7 +1179,7 @@ export function WaveX2Matchday({
             {frozenKitCount > 0 && <> · {t(`${frozenKitCount} archive kit item${frozenKitCount === 1 ? '' : 's'} locked`, `Предметов из коллекции: ${frozenKitCount}`)}</>}
           </p>
           {frozenReceiving ?? <p className="x2-small">{t('Default receiving formation', 'Обычная расстановка на приёме')}</p>}
-        </div> : living ? <LivingPlans plan={displayPlan} labels={PLAN_LABELS[lang]} onSelect={onSelectPlan} locked={Boolean(draft) || livePreparationBusy} t={t}/> :
+        </div> : living ? <LivingPlans records={planRecords} plan={displayPlan} labels={PLAN_LABELS[lang]} onSelect={onSelectPlan} locked={Boolean(draft) || livePreparationBusy} t={t}/> :
         <div className="x2-seg" role="radiogroup" aria-label={t('Game plan', 'План на игру')}>
           {DELTA_PLANS.map(p => (
             <button
@@ -1201,7 +1208,7 @@ export function WaveX2Matchday({
         {premiumOrdinary ? <details className="pv-panel pv-disclosure pv-match-prepare" data-testid="pv-match-prepare">
           <summary>{t('Preparation', 'Подготовка')}<span className="pv-prep-rivals">{t('Rivals, lineup & kit', 'Соперники, состав и комплект')}</span><ChevronDown size={16} aria-hidden="true" /></summary>
           <div className="pv-match-prepare-body">
-            <p className="x2-small">{crownLiveChoice || !liveOnly ? t('Court or Quick result. Choose below without changing your plan.', 'Корт или быстрый результат. Выбор ниже не меняет ваш план.') : t('Court set. You can switch between Auto and Manual on court.', 'Сет на корте. Авто и ручное управление переключаются во время игры.')}</p>
+            <p className="x2-small pv-prep-note">{crownLiveChoice || !liveOnly ? t('Court or Quick result. Choose below without changing your plan.', 'Корт или быстрый результат. Выбор ниже не меняет ваш план.') : t('Court set. You can switch between Auto and Manual on court.', 'Сет на корте. Авто и ручное управление переключаются во время игры.')}</p>
             {programStakes}{firstLiveGuide}{sessionNote}
             {opponentPreparation}{longerPrepCues}
             {partnerReview}{receiveSetup}{paceSetup}

@@ -35,7 +35,7 @@ import { albumPage, pairPage } from './albumPage';
 import { ambitionChoices, chosen, type CareerGoals } from './ambition';
 import { lessonNeeds, lessonStart, readLoss, type Fix, type LossRead, type Need, type Setup } from './coach';
 import { lessonById, LESSONS, nextLessons, type LessonLock, type Pair } from './lessons';
-import { bestPlan, formValue, lessonsDone, pathGames, planRecord, settledFact, trainingTransfer, type AmbitionId, type DrillChoice, type WorldBlock } from './model';
+import { bestPlan, formValue, lessonsDone, pathGames, settledFact, trainingTransfer, type AmbitionId, type DrillChoice, type WorldBlock } from './model';
 import { momentOf, type Moment } from './moments';
 import { seasonEvents, type SeasonEvent, type SeasonEventId, type SeasonSources } from './season';
 import { queueSlots } from './queue';
@@ -358,33 +358,22 @@ export function RivalMemoryCard({ state, inc, rival, setup, record, onFix, disab
   const sets = recordedSets(state, rival), story = rival ? rivalStory(rival, memory, sets?.played ?? 0) : undefined, plan = bestPlan(memory);
   const active = world?.active && lessonById(world.active.id), l = (p: Pair) => p[ru ? 1 : 0];
   const loss = world && setup && lossOf(state, inc, record), again = loss && loss.rival === rival ? loss.read : undefined, change = again?.advice.find(a => a.id === 'plan');
-  const plans = world && planRecord(world);
-  if (!world || (!story && !active && !change && !plans)) return null;
+  if (!world || (!story && !active && !change)) return null;
   const needs = active && setup ? lessonNeeds(active.id, state, world, setup) : [];
   const Lesson = active && LESSON_ICON[active.id]!, Plan = plan && PLAN_ICON[plan.plan];
   return <div className="cw-match">
     {story && memory && sets && <aside className="cw-rival" data-testid="cw-rival-memory" data-tone={story.tone} aria-label={t('Rivalry', 'Соперничество')}>
       <span className="cw-score x2-num" role="img" aria-label={t(`${sets.won} won, ${sets.lost} lost`, `Побед ${sets.won}, поражений ${sets.lost}`)}><b>{sets.won}</b><i /><b>{sets.lost}</b></span>
       <div><span className="cw-run" data-won={memory.run > 0 || undefined} role="img" aria-label={memory.run > 0 ? t(`${memory.run} wins in a row`, `Побед подряд: ${memory.run}`) : t(`${-memory.run} losses in a row`, `Поражений подряд: ${-memory.run}`)}>{Array.from({ length: Math.min(8, Math.abs(memory.run)) }, (_, i) => <i key={i} />)}</span>
-        <strong>{l(story.line)}</strong></div>
+        <strong className="cw-sr">{l(story.line)}</strong></div>
       {plan && Plan && <span className="cw-plan" data-testid="cw-rival-plan" title={t('Your best plan here', 'Ваш лучший план здесь')}><Plan size={18} aria-hidden="true" /><b className="x2-num">{plan.won}–{plan.lost}</b><small>{l(PLAN_NAME[plan.plan])}</small></span>}
     </aside>}
     {change?.id === 'plan' && setup && <p className="cw-again" data-testid="cw-match-change"><RotateCcw size={18} aria-hidden="true" /><span>{again!.facts[0] ? l(again!.facts[0]) : l(change.why)}</span>
       {setup.plan === change.plan ? <b><Check size={15} strokeWidth={3} aria-hidden="true" /> {l(PLAN_NAME[change.plan])}</b> : onFix && <button type="button" className="x2-btn is-small is-quiet" disabled={disabled} data-testid="cw-match-change-plan" onClick={e => onFix({ do: 'plan', plan: change.plan }, e.detail === 0)}>{t('Try', 'Попробовать')}: {l(PLAN_NAME[change.plan])}</button>}</p>}
     {active && Lesson && <div className="cw-match-lesson" data-testid="cw-match-lesson"><Lesson size={18} aria-hidden="true" /><span>{l(active.task)}</span>{active.need > 1 && <Pips have={world.active!.marks.length} need={active.need} label={t('Lesson progress', 'Ход урока')} />}
       <NeedList needs={needs} onFix={onFix} disabled={disabled} ru={ru} /></div>}
-    {plans && <PlanRecord rows={plans} ru={ru} />}
   </div>;
 }
-/** Your own balance on each plan, in the order of the plan buttons below. */
-function PlanRecord({ rows, ru }: { rows: NonNullable<ReturnType<typeof planRecord>>; ru: boolean }) {
-  return <section className="cw-plans" data-testid="cw-plan-record" aria-label={ru ? 'Ваши сеты по планам' : 'Your sets by plan'}><h3>{ru ? 'Ваши сеты по планам' : 'Your sets by plan'}</h3>
-    <ul>{rows.map(({ plan, won, lost }) => { const Icon = PLAN_ICON[plan], name = PLAN_NAME[plan][ru ? 1 : 0], all = won + lost;
-      return <li key={plan} data-plan={plan} data-empty={!all || undefined}><span><Icon size={16} aria-hidden="true" />{name}</span>
-        {all ? <><b className="x2-num" role="img" aria-label={ru ? `Побед ${won}, поражений ${lost}` : `${won} won, ${lost} lost`}>{won}–{lost}</b><i aria-hidden="true"><em style={{ width: `${won / all * 100}%` }} /></i></>
-          : <small>{ru ? 'не пробовали' : 'not tried'}</small>}</li>; })}</ul></section>;
-}
-
 /** The set drawn from its own points: the line climbs with ours and falls with theirs, each game takes its winner's colour. */
 function SetFlow({ path, ru }: { path: string; ru: boolean }) {
   const games = pathGames(path), all = games.join(''), W = 320, H = 92;

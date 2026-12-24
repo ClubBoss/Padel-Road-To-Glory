@@ -1,3 +1,4 @@
+import { Pips } from '../careerWorld/MiniCourt';
 import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
 import './premiumWardrobe.css';
 import './premiumAthleteJourney.css';
@@ -29,7 +30,7 @@ import './em2Athlete.css';
 import './clubhouseAthlete.css';
 import { athleteTabFromKey } from './athleteTabNavigation';
 import { LegacyGearSummary } from '../../components/LegacyGearSummary';
-import { Check, Dumbbell, Mountain, Zap, Footprints, Package, Pause, Play, Shirt, Sparkles, Target, Trophy, UserCheck, Users, X } from 'lucide-react';
+import { BarChart3, Boxes, Check, ChevronsUp, Dumbbell, Mountain, Zap, Footprints, Package, Pause, Play, Shirt, Sparkles, Target, Trophy, UserCheck, Users, X } from 'lucide-react';
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { formatCashCents } from '../../core/economy/ledger';
@@ -535,7 +536,7 @@ export function WaveX2Athlete({
         {kit && id && <Check className="x6-worn" size={13} aria-hidden="true" />}
         <span className="x2-slot-name">{SLOT[lang][s]}</span>
         {convergence && <span className="x2-small" data-testid={`wx-owned-${s}`}
-          hidden={premiumAthlete && !owned.some(m => archiveModel(m).slot === s)}>{owned.filter(m => archiveModel(m).slot === s).length} {t('owned', 'есть')}</span>}
+          hidden={premiumAthlete && !owned.some(m => archiveModel(m).slot === s)}>{gearTiles ? `×${owned.filter(m => archiveModel(m).slot === s).length}` : <>{owned.filter(m => archiveModel(m).slot === s).length} {t('owned', 'есть')}</>}</span>}
         {!premiumWardrobe && <span className={`x2-slot-flag ${visible(s) ? 'is-visible' : ''}`}>{visible(s) ? t('COURT', 'КОРТ') : t('STATS', 'СТАТЫ')}</span>}
       </button>
     );
@@ -578,9 +579,9 @@ export function WaveX2Athlete({
   const subTabs = sectionOpen ? everyTab.filter(k => k === tab || k === 'training' || sectionOpen(k === 'equipment' ? 'gear' : k)) : everyTab;
 
   const panelSpacing = training || kit ? 7 : 12;
-  const wardrobeDisclosure = (label:string, contents:ReactNode, ref?: React.Ref<HTMLDetailsElement>) =>
+  const wardrobeDisclosure = (label:string, contents:ReactNode, ref?: React.Ref<HTMLDetailsElement>, icon?: ReactNode) =>
     premiumWardrobe && !gearReturn && !gearMatch ? <details className="pv-wardrobe-disclosure" ref={ref}>
-      <summary>{label}</summary><div className="pv-wardrobe-disclosure-body">{contents}</div>
+      <summary>{gearTiles && icon}{label}</summary><div className="pv-wardrobe-disclosure-body">{contents}</div>
     </details> : contents;
 
 
@@ -966,16 +967,15 @@ export function WaveX2Athlete({
           {premiumWardrobe && !caseReturn && athleteMatchCard}
 
           <div className={gearTiles ? 'cw-gear-tools' : undefined} style={gearTiles ? undefined : { display: 'contents' }}>
-          {kit && clubhouse && convergence && onConfirmKitFitting && !gearReturn && wardrobeDisclosure(t('Fit equipment', 'Подбор экипировки'),
+          {kit && clubhouse && convergence && onConfirmKitFitting && !gearReturn && wardrobeDisclosure(gearTiles ? t('Fit kit', 'Подбор') : t('Fit equipment', 'Подбор экипировки'),
             <KitFittingPanel state={state} disabled={disabled || equipAttempt?.phase === 'saving'} ru={ru} t={t}
-              target={developmentMatch} presetNamespace={developmentMatch?.mode === 'live' ? ownedKitPresetNamespace : undefined} confirm={onConfirmKitFitting} preferAxis={preferKitAxis ?? buildChoice} />)}
-          {kit && convergence && wardrobeDisclosure(t('Kit attributes and totals', 'Характеристики комплекта'), <LegacyGearSummary state={state} ru={ru} ranks={convergenceGearRanks} showTotals={detailedKitTotals} />)}
-          {kit && equipmentMasteryPanel && wardrobeDisclosure(t('Equipment mastery', 'Мастерство экипировки'),gearTiles && archive?.equipmentMastery === 1 ? <MergeShelf archive={archive} t={t} ru={ru} /> : equipmentMasteryPanel)}
-          </div>
+              target={developmentMatch} presetNamespace={developmentMatch?.mode === 'live' ? ownedKitPresetNamespace : undefined} confirm={onConfirmKitFitting} preferAxis={preferKitAxis ?? buildChoice} />,undefined,<Shirt size={22} aria-hidden="true" />)}
+          {kit && convergence && wardrobeDisclosure(gearTiles ? t('Stats', 'Статы') : t('Kit attributes and totals', 'Характеристики комплекта'), <LegacyGearSummary state={state} ru={ru} ranks={convergenceGearRanks} showTotals={detailedKitTotals} />,undefined,<BarChart3 size={22} aria-hidden="true" />)}
+          {kit && equipmentMasteryPanel && wardrobeDisclosure(gearTiles ? t('Merge', 'Слияние') : t('Equipment mastery', 'Мастерство экипировки'),gearTiles && archive?.equipmentMastery === 1 ? <MergeShelf archive={archive} t={t} ru={ru} /> : equipmentMasteryPanel,undefined,<ChevronsUp size={22} aria-hidden="true" />)}
           {kit&&!gearReturn&&!gearMatch&&<DuplicateFocusPanel state={state} t={t} disabled={disabled} buy={id=>void buyCase({kind:'sport',mergeTarget:id})}/>}
-          {kit&&!gearReturn&&!gearMatch&&state.archive?.upgradeTargetV1&&wardrobeDisclosure(t('Upgrade target', 'Цель улучшения'),<UpgradeTargetPanel state={state} t={t} ru={ru} disabled={disabled||equipAttempt?.phase==='saving'} picked={selectedUpgradeTarget}
+          {kit&&!gearReturn&&!gearMatch&&state.archive?.upgradeTargetV1&&wardrobeDisclosure(gearTiles ? t('Target', 'Цель') : t('Upgrade target', 'Цель улучшения'),<UpgradeTargetPanel state={state} t={t} ru={ru} disabled={disabled||equipAttempt?.phase==='saving'} picked={selectedUpgradeTarget}
             onPick={setSelectedUpgradeTarget} reviewFit={clubhouse&&convergence&&onConfirmKitFitting?reviewOwnedItem:undefined}
-            buy={id=>void buyCase({kind:'sport',upgradeTarget:id})}/>,wardrobeTargetRef)}
+            buy={id=>void buyCase({kind:'sport',upgradeTarget:id})}/>,wardrobeTargetRef,<Target size={22} aria-hidden="true" />)}
           {kit && <OutfitInsigniaShelf state={state} t={t} />}
           {kit && living && wardrobeDisclosure(t('Collection', 'Коллекция') + ` · ${owned.length}`, <CollectionPanel living reveal receiptTarget={receiptTarget} onReceiptTargetApplied={()=>setReceiptTarget(undefined)} recordedHistory={clubhouse} state={state} ru={ru} t={t} disabled={disabled} onEquip={onEquip}
             openPastSeriesCase={!gearReturn && clubhouse && convergence ? onOpenPastSeriesCase : undefined}
@@ -989,13 +989,14 @@ export function WaveX2Athlete({
               const panel = casesRef.current;
               panel?.focus({preventScroll:true});
               panel?.scrollIntoView({block:'nearest'});
-            } : undefined} />, wardrobeCollectionRef)}
+            } : undefined} />, wardrobeCollectionRef,<Boxes size={22} aria-hidden="true" />)}
+          </div>
           <section className="x2-card" data-testid="wx-cases" ref={casesRef} tabIndex={-1}
             aria-label={t('Equipment cases', 'Кейсы снаряжения')}>
             <div className="x2-split">
               <div>
                 <span className="x2-eyebrow">{t('Equipment cases', 'Кейсы снаряжения')}</span>
-                <span className="x2-muted x2-num">{t('Balance', 'Баланс')}: {pp % 1 === 0 ? pp : pp.toFixed(1)} PP</span>
+                <span className="x2-muted x2-num">{gearTiles ? `${pp % 1 === 0 ? pp : pp.toFixed(1)} / ${sportCost} PP` : <>{t('Balance', 'Баланс')}: {pp % 1 === 0 ? pp : pp.toFixed(1)} PP</>}</span>
               </div>
               {clubhouse && road7ExperienceEnabled() ? (() => {
                 const chestGrade: VisualWorldGrade = tier >= 4 ? 'legendary' : tier === 3 ? 'epic' : tier === 2 ? 'rare' : 'common';
@@ -1078,11 +1079,12 @@ export function WaveX2Athlete({
             )}
             {kit && setsPP && (
               <div className="x2-pp-sets" data-testid="wx-pp-sets" data-remainder={setsPP.remainder}>
-                <span className="x2-small x2-num">
+                {gearTiles && <><Pips done={setsPP.remainder} of={8} /><b className="x2-num" aria-hidden="true">+{setsPP.nextBlockPP} PP</b></>}
+                <span className={gearTiles ? 'cw-sr' : 'x2-small x2-num'}>
                   {t(`Counted sets ${setsPP.remainder}/8 · next +${setsPP.nextBlockPP} PP at Tier ${setsPP.tier}`,
                     `Зачётные сеты ${setsPP.remainder}/8 · затем +${setsPP.nextBlockPP} PP на уровне ${setsPP.tier}`)}
                 </span>
-                <div className="x2-meter is-thin" aria-hidden="true"><span style={{ width: `${(setsPP.remainder / 8) * 100}%` }} /></div>
+                {!gearTiles && <div className="x2-meter is-thin" aria-hidden="true"><span style={{ width: `${(setsPP.remainder / 8) * 100}%` }} /></div>}
               </div>
             )}
             {kit && (

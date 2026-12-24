@@ -108,3 +108,25 @@
 .cw-numbers-pair .cw-art { display: block; width: 72px; min-width: 0; height: 52px; border-radius: 10px; overflow: hidden; } .cw-numbers-pair small { font-size: 12px; opacity: .85; }
 .cw-numbers-pair .cw-art > * { width: 100%; height: 100%; min-width: 0; object-fit: cover; }
 @media (max-width: 350px) { .cw-numbers-top { grid-template-columns: 72px minmax(0, 1fr); gap: 10px; } .cw-numbers-top dl { grid-template-columns: repeat(3, auto); gap: 6px; } .cw-ring b { font-size: 19px; } .cw-numbers-top dd { font-size: 19px; } .cw-numbers-top dd small { font-size: 12px; } }
+/* Choices are pictures: a court from above for plan and side, icon tiles for tools, pips for steps. */
+.cw-court { display: block; width: 100%; max-width: 72px; height: auto; margin: 0 auto; }
+.cw-court-floor { fill: #1d5f9e; } .cw-court-zone { fill: rgb(255 216 74 / .38); } .cw-court-line { fill: none; stroke: rgb(255 255 255 / .55); stroke-width: 1; } .cw-court-net { stroke: #fff; stroke-width: 2.4; }
+.cw-court .is-you { fill: #ffd84a; stroke: #10202a; stroke-width: 1; } .cw-court .is-mate { fill: #5fe0c3; stroke: #10202a; stroke-width: 1; }
+.x2.x2[data-career-world] .living-plans > button { flex-direction: column; gap: 6px; padding: 8px 6px; min-height: 84px; }
+.x2.x2[data-career-world] .x2-side-choice { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px; }
+.x2[data-career-world] :is(#living-plan-hint, #matchday-receive-hint, [data-testid='pv-tactic-action'], #inc2-case-note, [data-testid='wx-pp-short'], [data-testid='wx-focus-reason'], .cw-tools > p, .cw-tools .matchday-pair-warmup > small) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.x2[data-career-world] :is(.pv-prep-note, [data-testid='wx-buy-targeted-case'][aria-describedby='wx-focus-mode-description']) { display: none; }
+.cw-tools { position: relative; display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 8px; } .cw-tools:empty { display: none; }
+.x2.x2[data-career-world] .cw-tools > button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 76px !important; padding: 8px 2px; font-size: 13px; letter-spacing: 0; white-space: normal; }
+.cw-tools > .matchday-pair-warmup { grid-column: 1 / -1; }
+.x2.x2.x2[data-career-world] .cw-gear-tools > .pv-wardrobe-disclosure > summary { display: flex; align-items: center; gap: 10px; min-height: 56px; } .cw-gear-tools summary > svg { flex: none; color: #ffd84a; }
+.x2.x2.x2[data-career-world] .cw-gear-tools > :not(.pv-wardrobe-disclosure) { grid-column: 1 / -1; }
+.cw-pips { display: flex; gap: 5px; flex: 1; } .cw-pips > i { flex: 1; height: 10px; border-radius: 4px; background: rgb(255 255 255 / .16); } .cw-pips > i[data-on] { background: #6db3ff; }
+.x2[data-career-world] .x2-pp-sets { display: flex; align-items: center; gap: 12px; }
+.cw-build-plan { display: grid; gap: 4px; text-align: center; } .cw-build-kit { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; justify-items: center; } .cw-build-kit > * { width: 100% !important; max-width: 34px; height: auto !important; aspect-ratio: 1; }
+.x2.x2.x2[data-career-world] .living-matchday .matchday-h2h { display: none; }
+.cw-plan-own { display: grid; gap: 4px; width: 100%; font-size: 13px; } .cw-plan-own > i { display: block; height: 5px; border-radius: 3px; background: rgb(255 255 255 / .18); overflow: hidden; } .cw-plan-own em { display: block; height: 100%; background: #7fd08a; }
+.x2.x2.x2[data-career-world][data-alpha-art] .living-matchday .pv-match-prepare .wf-rival-selector { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .x2.x2.x2[data-career-world][data-alpha-art] .wf-rival-selector > button { border-radius: 14px; padding: 8px 4px; min-width: 0; }
+.x2.x2[data-career-world] .wf-rival-style { display: none; }
+.cw-gear-tools > [data-testid='outfit-insignia'], .cw-gear-tools > :not(.pv-wardrobe-disclosure) { order: 1; }
+.x2.x2.x2[data-career-world] .cw-gear-tools > .pv-wardrobe-disclosure:last-child { grid-column: 1 / -1; }

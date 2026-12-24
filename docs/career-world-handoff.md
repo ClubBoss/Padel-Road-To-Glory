@@ -175,3 +175,8 @@ on the athlete: `techniqueCatalogueV2`. Every older record and save reads as bef
 | Two builds | side by side, one tap each | `MatchBuildsPanel.tsx` |
 
 `inc.world.pairs` starts from the first set after this build. "First set together" is written only if it really was the first.
+
+**Pictures instead of sentences** (`careerWorld/MiniCourt.tsx`, `careerUx.css`): plan and receiving side are drawn on a small court; the
+plan buttons carry the athlete's own record; wardrobe sections and pre-match tools are icon tiles; case progress is a bar and eight
+pips; a saved build shows its six items. The removed sentences stay for screen readers. "Save this plan for later" is hidden
+unless a plan was already saved, because "My builds" does the same.
