@@ -1,13 +1,14 @@
-import { useState } from 'react';
-import { ChevronDown, HeartHandshake, History, Star } from 'lucide-react';
+import { useState, type CSSProperties } from 'react';
+import { ChevronDown, Dumbbell, HeartHandshake, History, Star, Users } from 'lucide-react';
 import type { IncOp, IncState } from '../incrementalV02/state';
 import type { DeltaState } from '../w19/deltaEngine';
 import { matchIntent, type MatchChoice } from '../waveX2/waveX2Model';
 import type { HorizonGoal } from '../waveX2/careerHorizonPlan';
-import { showcaseCrowd, careerEffects, careerView, deedById, effectLines, nextDeeds, nextProject, wantedSeries, type CupProgress, type Deed, type DeedStep, type Pair } from './model';
+import { RANKS, showcaseCrowd, careerEffects, careerView, deedById, effectLines, nextDeeds, nextProject, wantedSeries, type CupProgress, type Deed, type DeedStep, type Pair } from './model';
 import { collectionPlan } from '../bplus/collectionPlan';
 import { archiveModelName } from '../bplus/archiveLabels';
 import './reputation.css';
+import '../careerWorld/careerWorld.css';
 
 type T = (en: string, ru: string) => string;
 const dollars = (cents: number) => `$${Math.round(cents / 100).toLocaleString('en-US')}`;
@@ -70,6 +71,16 @@ export function ReputationCard({ state, inc, act, disabled, t, ru }: {
   const effects = careerEffects(inc);
   const active = effectLines({ ...effects, crowd: effects.crowd + showcaseCrowd(inc, state.archive?.owned) });
   const cash = state.athlete.economy.cashCents;
+  if (inc.world) return <section className="x2-card rep-card" data-testid="career-reputation" data-rank={view.rank}>
+    <div className="cw-emblem"><span className="cw-ring" style={{ '--part': `${next ? Math.round((points - view.from) / (next.need - view.from) * 100) : 100}%` } as CSSProperties}><Star fill="currentColor" aria-hidden="true" /></span>
+      <div><strong data-testid="career-reputation-name">{l(view.name)}</strong>
+        <span className="cw-pips" role="img" aria-label={t(`Reputation rank ${view.rank} of ${RANKS.length}`, `Ранг репутации ${view.rank} из ${RANKS.length}`)}>{RANKS.map((_, i) => <i key={i} data-on={i < view.rank || undefined} />)}</span>
+        <small className="x2-num">{next ? `${points} / ${next.need}` : points}</small></div></div>
+    {choice && <div className="cw-perks" data-testid="career-reputation-choice" role="group" aria-label={t('Choose one habit for the whole career', 'Выберите одну привычку на всю карьеру')}>
+      {choice.map((perk, i) => <button key={perk.id} type="button" data-testid={`career-perk-${perk.id}`} disabled={busy} onClick={() => run({ op: 'career-perk', id: perk.id })}>
+        {i ? <Users size={30} strokeWidth={1.5} aria-hidden="true" /> : <Dumbbell size={30} strokeWidth={1.5} aria-hidden="true" />}<strong>{l(perk.name)}</strong><small>{effectLines(perk.effects).map(l).join(' · ')}</small></button>)}</div>}
+    {failed && <p role="status" className="x2-small">{t('Not saved. Try again.', 'Не сохранено. Попробуйте ещё раз.')}</p>}
+  </section>;
   return <section className="x2-card rep-card" data-testid="career-reputation" data-rank={view.rank}>
     <div className="rep-head">
       <Star size={20} aria-hidden="true" />
@@ -109,7 +120,9 @@ export function ResultReputation({ state, inc, ru, addedOnly = false }: { state:
   const step = nextDeeds(state, inc).find(s => state.cleared >= 4 || s.deed.family === 'clubs' || s.deed.family === 'rivals');
   return <div className="rep-result" data-testid="result-reputation">
     {view.fresh.slice(0, 3).map(deed => <p key={deed.id} data-testid="result-deed"><Star size={14} aria-hidden="true" /><strong>{l(deed.title)}</strong><DeedMark deed={deed} /></p>)}
-    {view.choice ? <p data-testid="result-reputation-choice"><strong>{ru ? `Репутация: «${view.name[1]}». На Главной ждёт выбор привычки.` : `Reputation: ${view.name[0]}. A career habit is waiting on Home.`}</strong></p>
+    {inc.world ? view.choice ? <p data-testid="result-reputation-choice"><Star size={20} fill="currentColor" aria-hidden="true" /><strong>{l(view.name)}</strong><span className="cw-pips" role="img" aria-label={ru ? `Новый ранг репутации: ${view.rank}` : `New reputation rank: ${view.rank}`}>{RANKS.map((_, i) => <i key={i} data-on={i < view.rank || undefined} />)}</span></p>
+      : !addedOnly && step && <p data-testid="result-next-deed"><Star size={14} aria-hidden="true" /><span>{l(step.deed.title)}</span><span className="cw-bar" role="img" aria-label={`${step.have}/${step.deed.need}`} style={{ '--part': `${Math.round(step.have / step.deed.need * 100)}%` } as CSSProperties}><i /></span></p>
+      : view.choice ? <p data-testid="result-reputation-choice"><strong>{ru ? `Репутация: «${view.name[1]}». На Главной ждёт выбор привычки.` : `Reputation: ${view.name[0]}. A career habit is waiting on Home.`}</strong></p>
       : !addedOnly && step && <p data-testid="result-next-deed"><span>{ru ? 'Дальше' : 'Next'} · <strong>{l(step.deed.title)}</strong>{step.deed.need > 1 && ` · ${step.have}/${step.deed.need}`}{view.next && ` · ${ru ? 'известность' : 'renown'} ${view.points}/${view.next.need}`}</span></p>}
   </div>;
 }

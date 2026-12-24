@@ -33,12 +33,14 @@ import {
 } from '../../core/economy/ledger';
 import { elementSessionAxis,type RpgState } from '../../lib/legacies/progression';
 import {
-  careerEffects, choosePerk, cupTitles, freshCareerBlock, nextProject, settleCareer, showcaseCrowd, validCareer, withPercent, type CareerBlock,
+  careerEffects, choosePerk, cupTitles, freshCareerBlock, nextProject, settleCareer, showcaseCrowd, validCareer, withPercent, type CareerBlock, rankFor, renown,
 } from '../careerReputation/model';
+import { chooseLesson, freshWorldBlock, settleWorld, validWorld, type DrillChoice, type SettledResult, type WorldBlock } from '../careerWorld/model';
+import { followDrills, setQueue } from '../careerWorld/queue';
 import { digestOf } from '../liveSettlement/digest';
 import type { CandidateProgression } from '../liveSettlement/candidateCareer';
 import type { PrimaryAxisId } from '../../core/types';
-import { AXES, DEVELOPMENT_CAP, effortProgress, homeEffort, type EffortCurve } from '../v10c/development';
+import { AXES, cancelHomeProgram, DEVELOPMENT_CAP, effortProgress, homeEffort, type EffortCurve } from '../v10c/development';
 import { incomeRate, type DeltaState } from '../w19/deltaEngine';
 import { pilotSponsorBonusCentsH } from '../economyPilot/rewards';
 import { archiveEconomyProfile, ECONOMY_CHALLENGER_CONFIG_ID, INCREMENTAL3_CONFIG_ID, type EconomyProfile } from '../economyPilot/profileMarker';
@@ -165,6 +167,8 @@ export interface IncState {
   legacyWings?: number;
   /** Career Reputation TEST only: athlete history, chosen habits and funded club projects. */
   career?: CareerBlock;
+  /** Career World TEST only: rivals, titles, lessons, court form and the drill queue. Never a source of rewards. */
+  world?: WorldBlock;
 }
 
 /** A damaged block kept beside the save for diagnosis; the newest three are kept (plus refund digest provenance). */
@@ -173,6 +177,7 @@ export interface IncQuarantine { clockMs: number; block: unknown; blockDigest?: 
 export interface IncHost {
   delta: DeltaState; rpg?: RpgState; earth?: { remaining: number; id: string }; inc?: IncState; incQuarantine?: IncQuarantine[];
   /** Read only, for Career Reputation deeds. */ rankedCupV1?: RankedCupV1;
+  /** Read only, for the Career World memory of the set just settled. */ result?: SettledResult | null;
 }
 export const medalCount = (d: DeltaState) => d.arenaMedals?.length ?? 0;
 /** Unique sporting milestones that carry permanent fame. */
@@ -260,6 +265,7 @@ export function validInc(s: unknown, delta?: DeltaState, supportedVersion?: IncV
   if (x.reputation !== undefined && (!x.reputation || !int(x.reputation.repeatTitles))) return false;
   if (x.recovered !== undefined && !int(x.recovered)) return false;
   if (x.career !== undefined && !validCareer(x.career, delta?.matchSeq)) return false;
+  if (x.world !== undefined && (x.career === undefined || !validWorld(x.world, delta?.matchSeq))) return false;
   if (delta && (x.seen.matchSeq > delta.matchSeq || x.seen.clockMs > delta.clockMs)) return false;
   return true;
 }
@@ -353,6 +359,13 @@ export function incProgression(c: IncConfig, inc?: IncState): CandidateProgressi
   };
 }
 
+/** The trainer's share of the home drill that finished between two states, as the authority credited it. */
+function drillBonus(before: IncHost, after: IncHost, inc: IncState): IncState {
+  const b = before.delta.development?.home;
+  if (!b || b.paused || before.delta.draft || after.delta.development?.home !== null) return inc;
+  const bonus = trainingBonus(b.effort, trackYield(inc, b.axis));
+  return bonus > 0 ? { ...inc, bonusEffort: { ...inc.bonusEffort, [b.axis]: inc.bonusEffort[b.axis] + bonus }, last: { kind: 'drill', track: b.axis, base: b.effort, bonus } } : inc;
+}
 /**
  * Called after the authority advanced time. Records the trainer bonus that the authority already
  * credited in the same step (Home drill, Endurance session). It never credits effort itself.
@@ -360,18 +373,14 @@ export function incProgression(c: IncConfig, inc?: IncState): CandidateProgressi
 export function afterAdvance<H extends IncHost>(before: H, after: H, enduranceBase = 15): H {
   const inc = after.inc;
   if (!inc || !validInc(inc)) return after;
-  let cur = inc;
-  const b = before.delta.development?.home;
-  if (b && !b.paused && !before.delta.draft && after.delta.development?.home === null) {
-    const bonus = trainingBonus(b.effort, trackYield(cur, b.axis));
-    if (bonus > 0) cur = { ...cur, bonusEffort: { ...cur.bonusEffort, [b.axis]: cur.bonusEffort[b.axis] + bonus }, last: { kind: 'drill', track: b.axis, base: b.effort, bonus } };
-  }
+  let cur = drillBonus(before, after, inc);
   const earth = before.earth;
   if (earth && !elementSessionAxis(earth.id) && !after.earth && after.rpg?.claimedTraining.includes(earth.id) && !before.rpg?.claimedTraining.includes(earth.id)) {
     const bonus = trainingBonus(enduranceBase, trackYield(cur, 'endurance'));
     if (bonus > 0) cur = { ...cur, bonusEffort: { ...cur.bonusEffort, endurance: cur.bonusEffort.endurance + bonus }, last: { kind: 'drill', track: 'endurance', base: enduranceBase, bonus } };
   }
-  return cur === inc ? after : { ...after, inc: cur };
+  const done = cur === inc ? after : { ...after, inc: cur };
+  return cur.world ? followDrills(before, done, h => incCurve(configOf(h.inc!), h.inc), (from, to) => ({ ...to, inc: drillBonus(from, to, to.inc!) })) : done;
 }
 
 function boundedCopy(raw: unknown): unknown {
@@ -440,6 +449,7 @@ function salvage(raw: unknown, delta: DeltaState, ladder: IncLadder, version: In
       ...(economyPilot ? { sponsorBonusCentsH: sn.sponsorBonusCentsH as number } : {}) } };
   // An isolated career keeps its history and choices; a damaged block restarts from the same persisted records.
   if (x.career !== undefined) inc = { ...inc, career: validCareer(x.career, delta.matchSeq) ? x.career : freshCareerBlock() };
+  if (x.world !== undefined) inc = { ...inc, career: inc.career ?? freshCareerBlock(), world: validWorld(x.world, delta.matchSeq) ? x.world : freshWorldBlock(delta) };
   return { inc: { ...inc, last: { kind: 'recovered', refundCents, levelsKept } }, refundCents, levelsKept };
 }
 
@@ -547,6 +557,12 @@ export function reconcile<H extends IncHost>(
     seen: { matchSeq: delta.matchSeq, wins: delta.wins, titles: delta.titles, cleared: delta.cleared, clockMs: delta.clockMs, medals, blocked: blockedNow, ...(economyPilot ? { sponsorBonusCentsH: pilotSponsorBonusCentsH(delta) } : {}) } };
   const career = settleCareer(delta, inc, cupTitles(h.rankedCupV1));
   if (career !== inc.career) inc = { ...inc, career };
+  if (inc.world) {
+    let world = settleWorld({ ...h, delta }, inc.world, career ? rankFor(renown(career)) : 0);
+    // A stopped drill ends the queue behind it; nothing starts by itself later.
+    if (world.queue.length && !delta.development?.home) world = { ...world, queue: [] };
+    if (world !== inc.world) inc = { ...inc, world };
+  }
   return { ...h, delta, inc, ...(quarantine ? { incQuarantine: quarantine } : {}) };
 }
 
@@ -559,7 +575,11 @@ export type IncOp =
   | { op: 'collect' }
   /** Career Reputation TEST only. */
   | { op: 'career-perk'; id: string }
-  | { op: 'career-project'; number: number };
+  | { op: 'career-project'; number: number }
+  /** Career World TEST only. */
+  | { op: 'world-lesson'; id: string | null }
+  | { op: 'world-queue'; queue: readonly DrillChoice[] }
+  | { op: 'world-stop' };
 
 export interface Quote { count: number; cost: number; nextPrice: number | null; afterYield: number; afterLevel: number }
 export function quote(s: IncState, cash: number, t: Track, count: number | 'max'): Quote {
@@ -652,6 +672,18 @@ export function act<H extends IncHost>(h: H, o: IncOp, supportedVersion?: IncVer
       // A gift to a club, not home infrastructure: an ordinary debit, outside the refundable home principal.
       const paid = ledgerMove(d, project.cents, 'career-project-' + project.number, 'debit');
       return paid === d ? null : { ...h, delta: paid, inc: { ...inc, career: { ...inc.career, projects: project.number } } };
+    }
+    case 'world-lesson': {
+      const world = d.draft || !inc.world || !inc.career ? null : chooseLesson(d, inc.world, o.id, rankFor(renown(inc.career)));
+      return world ? { ...h, inc: { ...inc, world } } : null;
+    }
+    case 'world-queue': {
+      const next = setQueue({ ...h, inc }, o.queue);
+      return next ? { ...h, delta: next.delta, inc: { ...inc, world: next.world } } : null;
+    }
+    case 'world-stop': {
+      const stopped = inc.world ? cancelHomeProgram(d) : d;
+      return stopped === d ? null : { ...h, delta: stopped, inc: { ...inc, world: { ...inc.world!, queue: [] } } };
     }
     case 'collect': {
       const cents = collectable(inc, d);

@@ -45,6 +45,7 @@ import type { CandidateSave } from './candidateSave';
 import type { CareerAuthority, CareerRow } from './authority';
 import { boundLiveSetup, preparedLiveSetup } from './deltaAdapter';
 import { settleLiveAtomic } from './settle';
+import type { LivePoint } from '../livePractice/liveObjectives';
 import { LiveMatchRecorder, verifyLiveRecord, type LiveMatchRecord, type RecorderCheckpoint } from './record';
 import { careerIdentityOf } from './career';
 import { canonicalJson } from './digest';
@@ -110,6 +111,8 @@ export interface CandidateExtension {
   advanced(before: CandidateSave, after: CandidateSave): CandidateSave;
   /** Idempotent derived settlement, applied to every save this authority writes. */
   reconcile(save: CandidateSave): CandidateSave;
+  /** The verified record of the Live set about to be settled, with the point events its replay proved. */
+  verified?(record: LiveMatchRecord, points: readonly LivePoint[]): void;
   /** Extension commands; null rejects. */
   act(save: CandidateSave, op: unknown): CandidateSave | null;
   /** Optional progression policy for time advancement (effort curve, trainer bonus, sponsor auto-collect). */
@@ -841,6 +844,7 @@ export class CandidateCareer {
         const disciplines = this.masteryPilot ? earnedCrownDisciplines(mastered,verifiedRecord,points) : undefined;
         const prepared = disciplines && mastered.crownMastery
           ? {...mastered,crownMastery:{...mastered.crownMastery,disciplines}} : mastered;
+        this.extension?.verified?.(verifiedRecord,points);
         const reconciled=this.extension ? this.extension.reconcile(prepared) : prepared;
         if(this.outcomes.partnerGrowthV1===1&&!validPartnerMatchHistoryAdvance(save.delta,reconciled.delta))throw new Error('Partner match history progression invalid');
         const payload=encodeCandidate((this.outcomes.visionLongTerm===3||this.outcomes.visionLongTerm===4||this.outcomes.visionLongTerm===5||this.outcomes.visionLongTerm===6||this.outcomes.visionLongTerm===7)?reconcileWorldJournal(save,reconciled):reconciled);

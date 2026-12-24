@@ -1,7 +1,8 @@
 /** Earned-career evidence for the converged profile: Manual Glass Counter V4 + Regional rotation + Career Reputation.
  * A Quick career from the deterministic harness is marked for this profile in disposable memory, then every ranked match is a
  * full signed Live set through the real authority, with a reload after every write. A scripted player, not a human.
- * Run: npx tsx --import ./scripts/collection-mastery/ignore-assets.mjs scripts/collection-mastery/live-rotation.mts <seedOffset> <startSet> <regionals> <out.json> [glass|auto|compare]
+ * Run: npx tsx --import ./scripts/collection-mastery/ignore-assets.mjs scripts/collection-mastery/live-rotation.mts <seedOffset> <startSet> <regionals> <out.json> [glass|auto|compare] [world]
+ * `world` runs the Career World TEST block too: the player always works on the first open mentor lesson and queues every drill place.
  * `compare` settles nothing: it replays the same ordinary setups under V3 and V4 with the same deliberate gesture. */
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
@@ -19,23 +20,27 @@ import { rankedCupAccess, rankedCupBinding, rankedRegionalCupAccess, type Ranked
 import { rankedEventBinding } from '../../src/experimental/longTerm/rankedWorld';
 import { rebuildReviewKey, respecPriceCents } from '../../src/lib/legacies/specializationRebuild';
 import { availableSp, techniqueEquippedV1 } from '../../src/lib/legacies/progression';
-import { cupTitles, nextDeeds, renown } from '../../src/experimental/careerReputation/model';
+import { readSetForm, rememberSetForm } from '../../src/experimental/careerWorld/model';
+import { nextLessons } from '../../src/experimental/careerWorld/lessons';
+import { cupTitles, nextDeeds, rankFor, renown } from '../../src/experimental/careerReputation/model';
 
-const [off = '0', start = '150', regionals = '6', out, mode = 'glass'] = process.argv.slice(2);
-const make = (a: MemoryAuthority, reputation = true) => new CandidateCareer(a, true, true, incExtension('phase2-200', 2, 'rpg3', reputation), true, false, {
+const [off = '0', start = '150', regionals = '6', out, mode = 'glass', layer] = process.argv.slice(2), worldOn = layer === 'world';
+let form: ReturnType<typeof readSetForm> | undefined;
+const make = (a: MemoryAuthority, reputation = true) => new CandidateCareer(a, true, true, { ...incExtension('phase2-200', 2, 'rpg3', reputation, reputation && worldOn), ...(worldOn && reputation ? { verified: (record, points) => { rememberSetForm(record, points); form = readSetForm(points); } } : {}) }, true, false, {
   integratedRpgV1: true, integratedDepthPilot: true, staminaCareer: true, crownMastery: true, equipmentMastery: true, outfitStyles: true, outfitPacing: true,
   techniqueMastery: true, athleteDevelopment: 3, clubRevisit: true, economyPilot: true, incremental3: true, a633Career: 2, premiumJourney: 3, controlJourney: true,
   visionLongTerm: 7, rankedRosterPolicy: 2, partnerGrowthV1: 1, upgradeTarget: 2, regionalRotationV1: 1, manualServiceCareer: 4 });
 let source: IncSave | undefined;
-await playCareer(BASE_SEED + Number(off), 'returning', 'rpg3', Number(start), 'mixed', s => { source = s; }, [Number(start)], .6, 'top', undefined, false, 2, true, false, { reputation: true, projects: true, clips: true });
+await playCareer(BASE_SEED + Number(off), 'returning', 'rpg3', Number(start), 'mixed', s => { source = s; }, [Number(start)], .6, 'top', undefined, false, 2, true, false, { reputation: true, projects: true, clips: true, world: worldOn, queue: worldOn });
 const a = new MemoryAuthority();
 await a.adopt(CANDIDATE_SLOT, encodeCandidate({ ...source!, manualServiceCareerV1: 4, regionalRotationV1: 1 } as never));
 let s = await make(a).open();
 const g = make(a), inc = () => (s.save as IncSave).inc!, log0 = inc().career!.log.length, startSeq = s.save.delta.matchSeq;
 const act = async (action: CandidateAction) => { const status = await g.write(s, action); assert.equal(status, 'applied', JSON.stringify(action)); s = await make(a).open(); };
+if (s.save.delta.development?.home) await act({ type: 'advance', now: s.save.delta.clockMs + 1_200_000 }); // Ranked events wait for a running drill, as for a player.
 if (s.save.delta.tour?.active) await act({ type: 'cancelTour' });
 
-type Row = { seq: number; kind: string; rival: string; won: boolean; score: unknown; asked: number; counters: number; counterPoints: number; points: number; pointsWon: number; cash: number; newDeeds: string[] };
+type Row = { seq: number; kind: string; rival: string; won: boolean; score: unknown; asked: number; counters: number; counterPoints: number; form?: typeof form; points: number; pointsWon: number; cash: number; newDeeds: string[] };
 const equipped = () => techniqueEquippedV1(s.save.rpg!, 'glass_counter');
 const claims: unknown[] = [], rows: Row[] = [], maxPoint: number[] = [];
 /** One point. The scripted player waits for the ball to come off the glass, then asks for a counter in one direction. */
@@ -67,7 +72,14 @@ const live = async (kind: string, action: CandidateAction) => {
   assert.equal((await g.settle(record, reservation)).status, 'applied'); assert.equal((await g.settle(record, reservation)).status, 'duplicate');
   claims.push(await a.claim(record.slot)); s = await make(a).open();
   assert.equal(s.save.delta.matchSeq, before.matchSeq + 1);
-  rows.push({ seq: s.save.delta.matchSeq, kind, rival: setup.rivalName, won: s.save.delta.wins > before.wins, score: record.outcome.finalScore, asked, counters, counterPoints, points, pointsWon, cash: s.save.delta.athlete.economy.cashCents - before.athlete.economy.cashCents, newDeeds: inc().career!.log.slice(deeds).map(([id]) => id) });
+  if (worldOn) {
+    const w = inc().world!, m = w.rivals[setup.rivalName]!, row = w.form.at(-1)!;
+    assert.equal(w.path?.[0], w.seq, 'the last Live set is drawn from its verified points');
+    assert.equal(w.seq, s.save.delta.matchSeq); assert.equal(row[0], w.seq); assert(row[1] > 0); assert.deepEqual(m.last, [w.seq, record.outcome.winner === 'near' ? 1 : 0, record.outcome.finalScore.gamesPlayer, record.outcome.finalScore.gamesOpponent]);
+    const open = w.active ? undefined : nextLessons(s.save.delta, w, rankFor(renown(inc().career))).filter(x => !x.lock).sort((x, y) => y.lesson.mentor % 2 - x.lesson.mentor % 2)[0]; // Sofia's and Marco's first lessons need no fixed plan.
+    if (open) await act({ type: 'ext', op: { op: 'world-lesson', id: open.lesson.id } });
+  }
+  rows.push({ seq: s.save.delta.matchSeq, kind, rival: setup.rivalName, won: s.save.delta.wins > before.wins, score: record.outcome.finalScore, asked, counters, counterPoints, form, points, pointsWon, cash: s.save.delta.athlete.economy.cashCents - before.athlete.economy.cashCents, newDeeds: inc().career!.log.slice(deeds).map(([id]) => id) });
 };
 const world = async () => { await act({ type: 'ranked-world-start' }); do { const b = rankedEventBinding(s.save.rankedWorldV1)!; await live('mini', { type: 'prepare-ranked-world', ordinal: b.ordinal, leg: b.leg, plan: 'balanced', courtSideV1: 'right' }); } while (s.save.rankedWorldV1?.active); };
 const cup = async (tier: RankedCupTier) => { await act({ type: 'ranked-cup-start', tier }); do { const b = rankedCupBinding(s.save.rankedCupV1)!; await live(tier, { type: 'prepare-ranked-cup', ordinal: b.ordinal, leg: b.leg, plan: 'balanced', courtSideV1: 'right' }); } while (s.save.rankedCupV1?.active); };
@@ -122,6 +134,6 @@ await assert.rejects(make(a, false).open()); // The profile without reputation r
 const titles = cupTitles(s.save.rankedCupV1), logged = new Map(inc().career!.log);
 for (const tier of ['open', 'regional'] as const) { assert.equal(logged.has(`cup-${tier}-1`), Boolean(titles[tier])); if (titles[tier]) { const kind = rows.filter(r => r.kind === tier), first = kind.find((r, i) => i > 0 && r.won && kind[i - 1]!.won && kind[i - 1]!.seq === r.seq - 1)!; assert(logged.get(`cup-${tier}-1`)! >= first.seq); } }
 const deeds = inc().career!.log.length, result = { off, mode, start: startSeq, end: s.save.delta.matchSeq, minis, opens, regional: reason.ready ? 'ready' : reason.reason, editions, rows, longestPoint: Math.max(0, ...maxPoint),
-  deeds: [log0, deeds], renown: renown(inc().career), next: nextDeeds(s.save.delta, inc()).slice(0, 3).map(d => d.deed.id), veterans: s.save.delta.world!.rivals };
+  ...(worldOn ? { world: inc().world } : {}), deeds: [log0, deeds], renown: renown(inc().career), next: nextDeeds(s.save.delta, inc()).slice(0, 3).map(d => d.deed.id), veterans: s.save.delta.world!.rivals };
 if (out) { writeFileSync(out, JSON.stringify(result)); writeFileSync(out + '.carrier', JSON.stringify({ payload: s.row.payload, claims })); } // The carrier is a QA clone, never a player save.
 console.log(JSON.stringify({ off, mode, sets: rows.length, minis, opens, regional: result.regional, titles, newDeeds: rows.flatMap(r => r.newDeeds), editions, won: rows.filter(r => r.won).length, asked: rows.reduce((n, r) => n + r.asked, 0), counters: rows.reduce((n, r) => n + r.counters, 0), deeds: result.deeds, next: result.next }));

@@ -4,6 +4,10 @@ import '../premiumVisualPilot/palette.css';
 import { useCollectionMastery } from '../collectionMastery/context';
 import {RankedTacticsBrief} from '../longTerm/rankedTactics';
 import type { CupProgress, CupTitles } from '../careerReputation/model';
+import { withDeeds } from '../careerReputation/ReputationCard';
+import { CareerWorldPanel, RivalMemoryCard } from '../careerWorld/CareerWorld';
+import { withLesson } from '../careerWorld/view';
+import { careerHorizon } from './careerHorizonPlan';
 import type { RankedCupTier } from '../longTerm/rankedCup';
 import {RankedHomeEntry} from '../longTerm/RankedHomeEntry';
 import {premiumSport4Enabled} from '../longTerm/flag';
@@ -194,7 +198,7 @@ import { homeMoveOutcome, homeMoveTarget, type HomeMoveRequest } from './homeMov
 import { firstWinFreeTrainingTarget, resultGearPreparationTarget, resultWinDevelopmentTarget } from './resultWinDevelopment';
 import { crownRivalPreparation } from '../livingWorld7/crownRivalPreparation';
 import { athleteHorizon } from './athleteHorizon';
-import { HomeLifeSection, HomeReturnSummary, useReturnSummary } from './HomeLifeSection';
+import { followGoal, HomeLifeSection, HomeReturnSummary, useReturnSummary } from './HomeLifeSection';
 import type { HorizonRoutes } from './CareerHorizonCard';
 import { UNIFIED_A633_FLAG, unifiedAlphaEnabled } from '../athleteMastery9/techniqueMasteryFlag';
 import { schoolDrillOffer, type SchoolDrillOffer } from '../livingWorld7/schoolDrill';
@@ -1526,6 +1530,7 @@ export function WaveX2CareerView({
       goFromControl('matchday', keyboard);
     },
   };
+  const worldNext = incremental?.inc.world ? withLesson(withDeeds(careerHorizon(state, convergence?.rpg, incremental.inc, homeVeteranProgress, Boolean(rankedWorldContext)), state, incremental.inc, reputationCups), state, incremental.inc)[0] : undefined;
   const academyQuery = new URLSearchParams(location.search);
   const academyPractice = clubhouseV2 && academyQuery.getAll('academy1').length === 1 && academyQuery.get('academy1') === '1';
   const academyOnline = academyPractice && premium2 && courtSideEnabled && Boolean(convergence?.rpg) && !academyQuery.has('offline') && !academyQuery.has('localoffline') && !(completeRpg && convergence?.earth);
@@ -2681,7 +2686,7 @@ export function WaveX2CareerView({
             onCollect={() => void onDevelop(collectDelta)}
             incremental={incremental ? { tier: incremental.inc.tier, tiers: configOf(incremental.inc).maxTiers, signature: incremental.inc.career !== undefined, legacyWings:incremental.inc.legacyWings,
               panel: <>{homeLife && ((!state.draft && !state.tour?.active) || activeArenaHomeReadOnly) &&
-                <HomeLifeSection cups={reputationCups} clubhouse={clubhouse} activeArena={activeArenaHomeReadOnly} state={state} rpg={convergence?.rpg} inc={incremental.inc} act={incremental.act} routes={homeLifeRoutes} veteranProgress={homeVeteranProgress} veteranWins={clubRevisitWins}
+                <HomeLifeSection rival={state.cleared < FRONTIERS.length ? next?.rivalName : undefined} cups={reputationCups} clubhouse={clubhouse} activeArena={activeArenaHomeReadOnly} state={state} rpg={convergence?.rpg} inc={incremental.inc} act={incremental.act} routes={homeLifeRoutes} veteranProgress={homeVeteranProgress} veteranWins={clubRevisitWins}
                   disabled={disabled || Boolean(onReopen) || pendingPlay || Boolean(problemText)} t={t} ru={ru} />}
                 {!rankedWorldContext?.actualCompetitionWorld && !state.draft && !state.tour?.active && <WorldCard t={t} you={t('You', 'Вы')} />}
                 {!rankedWorldContext?.actualCompetitionWorld && revisitAvailable() && <WorldChallengeCard state={state} t={t} disabled={disabled || pendingPlay || matchdayKitSaving}
@@ -3014,6 +3019,7 @@ export function WaveX2CareerView({
         </>}
         {tab === 'matchday' && !competitionActive && (
           <WaveX2Matchday
+            rivalMemory={incremental?.inc.world ? name => <RivalMemoryCard state={state} inc={incremental.inc} rival={name} t={t} ru={ru} /> : undefined}
             combinedSportingWarmup={combinedSportingWarmup}
             mirroredServiceCareer={mirroredServiceCareer}
             clubRevisitPicker={revisitAvailable() ? <ClubRevisitPicker pairs={clubRevisitProgress(state,clubRevisitWins).pairs}
@@ -3149,6 +3155,9 @@ export function WaveX2CareerView({
         {tab === 'career' && rankedCompetition && (!visualPilot || competitionActive) && competitionCards()}
         {tab === 'career' && (
           <WaveX2Career
+            worldPanel={incremental?.inc.world ? <CareerWorldPanel state={state} inc={incremental.inc} act={incremental.act} t={t} ru={ru}
+              disabled={disabled || Boolean(onReopen) || pendingPlay || Boolean(problemText)} next={worldNext}
+              onNext={worldNext ? keyboard => followGoal(worldNext, homeLifeRoutes, keyboard) : undefined} onCompete={homeLifeRoutes.cup} /> : undefined}
             clubhouse={clubhouse}
             athleteName={athleteName.value}
             curve={incremental?.curve}

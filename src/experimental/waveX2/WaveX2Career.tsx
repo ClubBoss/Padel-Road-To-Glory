@@ -91,6 +91,7 @@ export function WaveX2Career({
   partnershipControls,
   crownTraining,
   crownMasteryPanel,
+  worldPanel,
   afterCrownAthlete,
   afterCrownMastery,
   afterCrownPrepared,
@@ -149,6 +150,7 @@ export function WaveX2Career({
   rivalExhibition?: { search: string; hostname: string; sideEnabled: boolean; open: (club: number, rival: string, plan: MatchPlan, side: CourtSide | undefined, rivalChoices: boolean, opener: HTMLButtonElement, keyboard: boolean, gear?: ClubExhibitionGear) => void };
   crownSeries?: CrownSeriesControls;
   crownMasteryPanel?: ReactNode;
+  /** Career World TEST: mentors, season calendar and chronicle. */ worldPanel?: ReactNode;
   /** Athlete development rows for the After the Crown list (athlete layer). */
   afterCrownAthlete?: { rows: ReactNode; open: boolean; next?: ObjectiveCandidate };
   afterCrownMastery?: ObjectiveCandidate;
@@ -255,6 +257,7 @@ export function WaveX2Career({
         </div>
       </section>}
 
+      {worldPanel}
       {premiumCareer && <CareerDisclosure enabled id="seasons" label={t('Trophies & records','Трофеи и рекорды')}>
         <LivingCareerLadder recordsOnly state={state} ru={ru} t={t} chronicle={seasonChronicle}
           onOpenChapter={onOpenChapter} learnedTechnique={learnedTechnique}
