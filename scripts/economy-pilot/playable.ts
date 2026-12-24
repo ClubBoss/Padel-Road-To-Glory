@@ -7,6 +7,7 @@
 import { bestCollectionTier } from '../../src/experimental/bplus/collectionPlan';
 import { wingQuote } from '../../src/experimental/incrementalV02/state';
 import { peakMastery } from '../../src/experimental/peakMastery/peakMastery';
+import { nextProject,openChoice } from '../../src/experimental/careerReputation/model';
 import assert from 'node:assert/strict';
 import { mkdirSync,writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -32,16 +33,18 @@ import type { EconomyProfile } from '../../src/experimental/economyPilot/profile
 export const careerOptions={...(process.env.REVIEW_PAGE_OPTIONS?{crownSeries:true,signedTrial:true}:{}),integratedRpgV1:true,integratedDepthPilot:true,staminaCareer:true,crownMastery:true,equipmentMastery:true,outfitStyles:true,outfitPacing:true,techniqueMastery:true,athleteDevelopment:3 as const};
 /** false = ordinary, true = Premium Economy pilot, 'challenger' = conservative challenger profile. */
 export type Profile=EconomyProfile;
-export const newGame=(authority:MemoryAuthority,pilot:Profile,duplicateFocus=false,cashCommission=false,upgradeTarget:0|1|2=0,premiumB=false)=>new CandidateCareer(authority,true,true,incExtension('phase2-200',2,pilot),true,false,{...careerOptions,economyPilot:Boolean(pilot),economyChallenger:pilot==='challenger',incremental3:pilot==='rpg3',duplicateFocus,cashCommission,...(upgradeTarget?{upgradeTarget}:{}),...(premiumB?{a633Career:2 as const,clubRevisit:true,premiumJourney:3 as const,controlJourney:true,visionLongTerm:7 as const,rankedRosterPolicy:2 as const,partnerGrowthV1:1 as const}:{})});
+export const newGame=(authority:MemoryAuthority,pilot:Profile,duplicateFocus=false,cashCommission=false,upgradeTarget:0|1|2=0,premiumB=false,reputation=false)=>new CandidateCareer(authority,true,true,incExtension('phase2-200',2,pilot,reputation),true,false,{...careerOptions,economyPilot:Boolean(pilot),economyChallenger:pilot==='challenger',incremental3:pilot==='rpg3',duplicateFocus,cashCommission,...(upgradeTarget?{upgradeTarget}:{}),...(premiumB?{a633Career:2 as const,clubRevisit:true,premiumJourney:3 as const,controlJourney:true,visionLongTerm:7 as const,rankedRosterPolicy:2 as const,partnerGrowthV1:1 as const}:{})});
 const AXES=['power','agility','control'] as const;
 const PLANS=['balanced','net_pressure','patient_defense'] as const;
 const total=(v:Record<string,number>)=>Object.values(v).reduce((a,b)=>a+b,0);
 export type SnapshotCallback=(save:IncSave,n:number,authority:MemoryAuthority)=>Promise<void>|void;
 
-export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=300,policy:TourPolicy='mixed',callback?:SnapshotCallback,marks:readonly number[]=[],share=.6,cases:'top'|'collector'|'commission'='top',fixedFocus?:'control'|'test',commissionControl=false,upgrade:0|1|2=0,premiumB=false,deferCases=false){
+export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=300,policy:TourPolicy='mixed',callback?:SnapshotCallback,marks:readonly number[]=[],share=.6,cases:'top'|'collector'|'commission'='top',fixedFocus?:'control'|'test',commissionControl=false,upgrade:0|1|2=0,premiumB=false,deferCases=false,
+ /** Career Reputation TEST. `pick` chooses habits (0 train, 1 profile), `clips` publishes one clip per visit in either profile. */
+ life:{reputation?:boolean;pick?:0|1;projects?:boolean;clips?:boolean}={}){
  let preferred:ModelId|undefined;
- const ext=incExtension('phase2-200',2,pilot);
- let save=(await newGame(new MemoryAuthority(),pilot,fixedFocus==='test',(cases==='commission'||commissionControl),upgrade,premiumB).open(seed)).save as IncSave;
+ const reputation=Boolean(life.reputation),ext=incExtension('phase2-200',2,pilot,reputation);
+ let save=(await newGame(new MemoryAuthority(),pilot,fixedFocus==='test',(cases==='commission'||commissionControl),upgrade,premiumB,reputation).open(seed)).save as IncSave;
  let attemptsInTour=0,tourStarts=0,drills=0,maxBank=0,passiveCollected=0,eligibleRpgXp=0;
  const rows=[];
  const advance=(s:IncSave,ms:number):IncSave=>{
@@ -91,6 +94,15 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
    if(collected){
      passiveCollected+=collected.delta.athlete.economy.cashCents-save.delta.athlete.economy.cashCents;
      save=collected;assert.equal(ext.act(save,{op:'collect'}),null,'double collection');
+   }
+   if(life.clips&&!save.inc!.content){const clip=ext.act(save,{op:'content'}) as IncSave|null;if(clip)save=clip;}
+   for(let choice=openChoice(save.inc!.career);choice;choice=openChoice(save.inc!.career)){
+     const next=ext.act(save,{op:'career-perk',id:choice[life.pick??0].id}) as IncSave|null;assert(next,'open career choice rejected');save=ext.reconcile(next) as IncSave;
+   }
+   // A gift is bought only from Cash the home budget leaves idle.
+   const gift=life.projects?nextProject(save.delta,save.inc!.career):undefined;
+   if(gift?.open&&gift.cents<=save.delta.athlete.economy.cashCents*.8){
+     const next=ext.act(save,{op:'career-project',number:gift.number}) as IncSave|null;assert(next,'open club project rejected');save=ext.reconcile(next) as IncSave;
    }
    save=invest(save);
    let d=save.delta,rpg=save.rpg!;
@@ -142,7 +154,7 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
      assert(save.inc!.bankCents<=passiveCapacity(save.inc!,d));
      const authority=new MemoryAuthority(),raw=encodeCandidate(save);
      const row=await authority.adopt(CANDIDATE_SLOT,raw);
-     const restored=await newGame(authority,pilot,fixedFocus==='test',(cases==='commission'||commissionControl),upgrade,premiumB).open(seed);
+     const restored=await newGame(authority,pilot,fixedFocus==='test',(cases==='commission'||commissionControl),upgrade,premiumB,reputation).open(seed);
      assert.equal(restored.row.payload,row.payload);assert.equal(restored.save.delta.matchSeq,n);
      for(const other of [false,true,'challenger','rpg3'] as Profile[])if(other!==pilot)await assert.rejects(newGame(authority,other).open(seed),'cross-profile loaded');
      const late=pilot?pilotLateEntitledPP(d):0,elite=pilot?pilotEliteEntitledPP(d):0;
@@ -158,7 +170,7 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
      const award=pilotRewardForSet(d,n);
      if(award.latePP+award.elitePP>0){
        const authority=new MemoryAuthority();await authority.adopt(CANDIDATE_SLOT,encodeCandidate(save));
-       await newGame(authority,pilot,fixedFocus==='test',(cases==='commission'||commissionControl),upgrade,premiumB).open(seed);
+       await newGame(authority,pilot,fixedFocus==='test',(cases==='commission'||commissionControl),upgrade,premiumB,reputation).open(seed);
        await callback(save,n,authority);
      }
    }

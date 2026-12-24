@@ -1,3 +1,4 @@
+import { homeBenefitText } from '../careerReputation/model';
 import { useEffect, useRef } from 'react';
 import { prewarmOrdinaryCourt } from '../liveSettlement/courtPrewarm';
 import { mobileRoomThumbnail } from './mobileRoomThumbnail';
@@ -158,7 +159,7 @@ export function WaveX2Home({
   onUpgradeHome: () => void;
   onCollect: () => void;
   /** V0.2 incremental slice (flag-gated): its home tier drives the room art, and its panel replaces the cosmetic move and sponsor chip. */
-  incremental?: { tier: number; tiers: number; legacyWings?: number; panel: ReactNode };
+  incremental?: { tier: number; tiers: number; signature?: boolean; legacyWings?: number; panel: ReactNode };
   clubGoalLine?: string;
   crownSeriesResume?: { round:1 | 2; rival:string; open:(keyboard:boolean)=>void };
 }) {
@@ -166,7 +167,7 @@ export function WaveX2Home({
   const tier = Math.max(0, Math.min(3, incremental ? incremental.tier : state.housing));
   const evolution = clubhouse && incremental && (visualPilot || (typeof window !== 'undefined' &&
     unifiedAlphaEnabled(window.location.pathname,window.location.hostname,new URLSearchParams(window.location.search))))
-    ? homeEvolution(incremental.tier,incremental.tiers,ru) : undefined;
+    ? homeEvolution(incremental.tier,incremental.tiers,ru,incremental.signature) : undefined;
   const plate = evolution?.plate ?? resolveX2RoomPlate(tier);
   const roomName = evolution?.name ?? HOUSING_TITLES[ru ? 'ru' : 'en'][tier] ?? HOUSING_TITLES.en[0];
   const cost = housingCost(state);
@@ -345,12 +346,12 @@ export function WaveX2Home({
             alt={roomName}
             className="x2-room-plate"
             data-testid="wx-room-plate"
-            style={evolution ? {filter:homePlateFinish(evolution.tier)} : undefined}
+            style={evolution && !evolution.authored ? {filter:homePlateFinish(evolution.tier)} : undefined}
             draggable={false}
             decoding="async"
             {...(isX3 ? ({ fetchPriority: 'high' } as Record<string, string>) : {})}
           />
-          {evolution && <HomeEvolutionDetails tier={evolution.tier} legacyWings={peakDrillsAllowed(state.archive) ? incremental?.legacyWings : undefined}/>}
+          {evolution && <HomeEvolutionDetails tier={evolution.tier} authored={evolution.authored} legacyWings={peakDrillsAllowed(state.archive) ? incremental?.legacyWings : undefined}/>}
           <div className="x2-room-light" style={{ '--lx': `${plate.athlete.left}%`, '--ly': `${100 - plate.athlete.bottom - 6}%` } as CSSProperties} aria-hidden="true" />
           {clubhouse && <ClubhouseSunRays />}
           <div className="x2-room-shadow" style={{ left: `${plate.athlete.left}%`, bottom: `${plate.athlete.bottom}%` }} aria-hidden="true" />
@@ -377,7 +378,7 @@ export function WaveX2Home({
         </div>
   );
   const nextHome = visualPilot && evolution && incremental && evolution.tier + 1 < incremental.tiers
-    ? homeEvolution(evolution.tier + 1, incremental.tiers, ru) : undefined;
+    ? homeEvolution(evolution.tier + 1, incremental.tiers, ru, incremental.signature) : undefined;
   const canReviewMove = !draftOpen && !activeTour && !activeCompetition;
   // Navigation only: the existing incremental panel remains the authority for
   // prerequisites, funding, move confirmation and the actual transaction.
@@ -601,14 +602,15 @@ export function WaveX2Home({
           {evolution.tier + 1 < incremental.tiers && <small>{t('Next:', 'Далее:')} {homeEvolution(evolution.tier + 1, incremental.tiers, ru)?.name}</small>}
         </summary>
         <ol className="pv-home-ladder">
-          {Array.from({ length: incremental.tiers }, (_, rank) => homeEvolution(rank, incremental.tiers, ru)).flatMap(home => home ? [
+          {Array.from({ length: incremental.tiers }, (_, rank) => homeEvolution(rank, incremental.tiers, ru, incremental.signature)).flatMap(home => home ? [
             <li key={home.tier} aria-current={home.tier === evolution.tier ? 'true' : undefined}>
               <span className="pv-home-mini" data-tier={home.tier}>
-                <img src={mobileRoomThumbnail(home.plate.src)} width={256} height={256} alt="" loading="lazy" decoding="async" fetchPriority="low" style={{ filter: homePlateFinish(home.tier) }} />
-                <HomeEvolutionDetails tier={home.tier} />
+                <img src={mobileRoomThumbnail(home.plate.src)} width={256} height={256} alt="" loading="lazy" decoding="async" fetchPriority="low" style={{ filter: home.authored ? undefined : homePlateFinish(home.tier) }} />
+                {!home.authored && <HomeEvolutionDetails tier={home.tier} />}
               </span>
               <span><strong>{home.name}</strong><small>{home.tier === evolution.tier ? t('Current home', 'Текущий дом')
                 : home.tier < evolution.tier ? t('Previous home', 'Прежний дом') : t('On the housing path', 'На пути к переезду')}</small>
+              {incremental.signature && homeBenefitText(home.tier, ru) && <small data-testid="pv-home-benefit">{homeBenefitText(home.tier, ru)}</small>}
               {home.tier === evolution.tier + 1 && canReviewMove && <button type="button" className="x2-btn is-quiet"
                 data-testid="pv-home-review-move" disabled={disabled || busyPlay} onClick={reviewMove}>{t('Review move requirements', 'Условия переезда')}</button>}
             </span>

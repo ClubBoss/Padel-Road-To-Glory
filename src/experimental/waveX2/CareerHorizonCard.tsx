@@ -10,6 +10,7 @@ export type HorizonRoutes = Partial<Record<HorizonRoute, (keyboard: boolean) => 
 const ACTION: Record<HorizonRoute, readonly [string, string]> = {
   match: ['Matchday', 'К матчу'], athlete: ['Athlete', 'Атлет'], home: ['Home gym', 'Домашний зал'],
   gear: ['Gear', 'Экипировка'], career: ['Career', 'Карьера'], partner: ['Partners', 'Партнёры'],
+  cup: ['Ranked cups', 'Рейтинговые кубки'],
 };
 
 /**
