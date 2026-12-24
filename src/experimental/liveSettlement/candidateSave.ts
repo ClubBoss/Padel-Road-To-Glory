@@ -99,7 +99,8 @@ export function candidateTrialPartner(save:CandidateSave): VerifiedTrialPartner 
 
 export interface CandidateSave {
   schema: 'padel.disposable-career';
-  version: 1 | 2; // v2 reserved for the fresh Rarity Overlap TEST; historical readers explicitly reject it.
+  version: 1 | 2 | 3; // v2: isolated Rarity Overlap; v3: fresh Unified Premium TEST, never a migration.
+  unifiedPremiumTestV1?:1;
   identity: string;
   delta: DeltaState;
   result: SavedResult | null;
@@ -541,9 +542,14 @@ export async function decodeClockCandidate(raw:string,...profile:DecodeProfile):
   } catch { return null; }
 }
 function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>, replayHistory:typeof settledHistory, allowStaminaCareer = false, allowCrownMastery = false, allowA633Career: boolean|2 = false,
-  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2|3=false, allowEconomyPilot:EconomyProfile=false,duplicateFocus=false,cashCommission=false,allowClubRevisit=false,allowPremiumJourney:boolean|2|3=false,allowRebuild=false,allowMastery=false,allowEquipmentJourney=false,allowControl=false,allowVisionLongTerm:boolean|2|3|4|5|6|7=false,allowPartnerGrowth=false,allowManualService:boolean|2|3|4|5|6=false, allowRegionalRotation?:1, allowRacketRoles?:1, allowRarityOverlap?:1, allowWorldDraw?:1): CandidateSave | null {
+  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2|3=false, allowEconomyPilot:EconomyProfile=false,duplicateFocus=false,cashCommission=false,allowClubRevisit=false,allowPremiumJourney:boolean|2|3=false,allowRebuild=false,allowMastery=false,allowEquipmentJourney=false,allowControl=false,allowVisionLongTerm:boolean|2|3|4|5|6|7=false,allowPartnerGrowth=false,allowManualService:boolean|2|3|4|5|6=false, allowRegionalRotation?:1, allowRacketRoles?:1, allowRarityOverlap?:1, allowWorldDraw?:1, allowUnifiedPremium?:1): CandidateSave | null {
   try {
     if (!parsed) return null;
+    const unified=allowUnifiedPremium===1;
+    if(allowUnifiedPremium!==undefined?
+       !unified || parsed.unifiedPremiumTestV1!==1 || parsed.inc?.career?.v!==1 || allowRarityOverlap!==1 ||
+       allowWorldDraw!==1 || allowRacketRoles!==1 || allowManualService!==6 || allowRegionalRotation!==1
+       : Object.hasOwn(parsed,'unifiedPremiumTestV1') || (allowRarityOverlap===1 && allowWorldDraw===1))return null;
     if(allowRegionalRotation!==undefined
       ? allowRegionalRotation!==1||parsed.regionalRotationV1!==1||allowVisionLongTerm!==7||!allowPartnerGrowth
       : Object.hasOwn(parsed,'regionalRotationV1'))return null;
@@ -551,22 +557,17 @@ function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>,
     if(allowManualService?parsed.manualServiceCareerV1!==(allowManualService===true?1:allowManualService)||allowVisionLongTerm!==7||!allowPartnerGrowth: Object.hasOwn(parsed,'manualServiceCareerV1'))return null;
     if(allowWorldDraw!==undefined
       ? allowWorldDraw!==1||parsed.worldDrawV1!==1||allowVisionLongTerm!==7||!allowPartnerGrowth||
-        allowRacketRoles!==1||allowRegionalRotation!==1||allowManualService!==5
+        allowRacketRoles!==1||allowRegionalRotation!==1||allowManualService!==(unified?6:5)
       : Object.hasOwn(parsed,'worldDrawV1'))return null;
     const markers = markerSources(parsed);
     if([parsed.rpg,parsed.result,parsed.result?.record,parsed.result?.record?.setup,parsed.result?.preparationRpg,
       parsed.interrupted,parsed.interrupted?.checkpoint,parsed.interrupted?.finished,parsed.interrupted?.finished?.setup,
       markers.delta,markers.delta?.archive,markers.delta?.draft,markers.preparation,markers.preparation?.archive,markers.preparation?.draft]
-      .some(v=>v&&Object.hasOwn(v,'worldDrawV1')))return null;
+      .some(v=>v&&(Object.hasOwn(v,'worldDrawV1')||Object.hasOwn(v,'unifiedPremiumTestV1'))))return null;
     const roles=allowRacketRoles===1;
-    // The separate National/World Draw control has different world authority; never open or migrate it here.
-    if([parsed,parsed.rpg,parsed.result,parsed.result?.record,parsed.result?.record?.setup,parsed.result?.preparationRpg,
-      parsed.interrupted,parsed.interrupted?.checkpoint,parsed.interrupted?.finished,parsed.interrupted?.finished?.setup,
-      markers.delta,markers.delta?.archive,markers.delta?.draft,markers.preparation,markers.preparation?.archive,markers.preparation?.draft]
-      .some(v=>v&&Object.hasOwn(v,'worldDrawV1')))return null;
     const overlap=allowRarityOverlap===1;
     const bindsOverlap=(v:Record<string,unknown>|undefined,expected:boolean)=>expected ? v?.rarityOverlapV1===1 : !v||!Object.hasOwn(v,'rarityOverlapV1');
-    if(allowRarityOverlap!==undefined&&(!overlap||!roles||allowRegionalRotation!==1||allowManualService!==5) ||
+    if(allowRarityOverlap!==undefined&&(!overlap||!roles||allowRegionalRotation!==1||allowManualService!==(unified?6:5)) ||
        !bindsOverlap(parsed,overlap)||!bindsOverlap(markers.delta?.archive,overlap)||
        parsed.result?.source==='live'&&!bindsOverlap(markers.preparation?.archive,overlap))return null;
     if([parsed.rpg,parsed.result,parsed.result?.record,parsed.result?.preparationRpg,parsed.interrupted,parsed.interrupted?.checkpoint,
@@ -624,7 +625,7 @@ function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>,
         hasStaminaCareerMark(parsed?.interrupted) || hasStaminaCareerMark(parsed?.interrupted?.checkpoint) ||
         hasStaminaCareerMark(parsed?.result)) return null;
     if (misplacedOpponentPolicy(parsed) || hasHeroMasteryMark(parsed) || hasHeroMasteryMark(parsed?.interrupted) || hasHeroMasteryMark(parsed?.result)) return null;
-    if (parsed.schema !== 'padel.disposable-career' || parsed.version !== (overlap?2:1) || typeof parsed.delta !== 'string') return null;
+    if (parsed.schema !== 'padel.disposable-career' || parsed.version !== (unified?3:overlap?2:1) || typeof parsed.delta !== 'string') return null;
     const result: SavedResult | null = parsed.result;
     if(allowFlatDrive&&allowTechniqueMastery)return null;
     if (allowA633Career && allowDevelopment===3 ? parsed.unifiedA633V1!==(allowA633Career===2?2:1) : Object.hasOwn(parsed,'unifiedA633V1')) return null;

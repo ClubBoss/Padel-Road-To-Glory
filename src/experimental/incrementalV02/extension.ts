@@ -32,6 +32,7 @@ export function incExtension(ladder: IncLadder, version: IncVersion = INC_VERSIO
   if (career && (version !== INC_VERSION_V2 || economyPilot !== 'rpg3')) throw new Error('Career Reputation requires the exact RPG3 TEST');
   const config = ladderConfig(ladder, version, economyPilot);
   return {
+    ...(career?{careerReputationV1:1 as const}:{}),
     prepareInitial: version === INC_VERSION_V2
       ? save => {
         const ready = reconcile({ ...save, delta: enableExpandedLedgerOnFreshDelta(save.delta) } as IncHost & CandidateSave, ladder, INC_VERSION_V2, economyPilot);
