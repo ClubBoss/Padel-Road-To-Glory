@@ -1,4 +1,17 @@
-# Current project context — 2026-12-12
+# Current project context — 2026-12-25
+
+## Start here: one shared line
+
+- On 25.12.2026 the owner approved bringing `main` up to date. `main` on GitHub is the shared base again: it contains the recommended local line `b73a94e7`, its three follow-ups (`d85b33cd`, `bb39b30f`, `08068eb0`) and Career World court law 1 (`8d590f35`).
+- Start new work from this line, not from `b73a94e7` or an older local branch. On the owner's Mac it is the branch `local/main-line-20261225`.
+- This was a source integration only: no deployment, no save migration, no production default. `/` still opens the older app. Career World opens only through `--unified-premium-career-world-v1`.
+- World Draw and Rarity Overlap are already inside this line (`36275f72`, `f8f391aa`, `5a8b8c3d`). Their old standalone branches `e4bc0406` and `78af51cf` are comparison copies; do not merge them again.
+- Later merges into `main` still need the owner's explicit approval. Human and physical phone acceptance stay OPEN. The Atlas remains authoritative.
+- Handoff: [career-world-handoff.md](career-world-handoff.md) and [court-law-1.md](court-law-1.md).
+
+The rest of this page is the 12 December snapshot, kept as history. Where it disagrees with this section, this section wins.
+
+## Snapshot of 12 December
 
 This is a dated navigation snapshot, not a second masterplan or a live status counter. The live project Atlas (provided through project context) is authoritative for decisions, hypotheses and Tasks. See Atlas §47.174, §47.153 and Tasks 69–84. Do not infer authorization from this file. Check latest Manager instructions, branch HEAD and exact CI before each handoff. If Atlas access is unavailable, use this snapshot, latest explicit instructions and verified source; flag conflicts.
 
