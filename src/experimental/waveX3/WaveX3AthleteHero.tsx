@@ -55,7 +55,8 @@ export function resolveShowcaseLayerUrls(equipped?: ArchiveLoadout, enabled?:boo
 
   const worn=wornTiers(loadout,enabled);
   const urls: string[] = ['/assets/wave-x3/alex/alex-showcase-base.webp',...wornLayerUrls('showcase',worn)];
-  if (jersey !== 'starter') urls.push(`/assets/wave-x3/alex/alex-showcase-jersey-${jersey}.webp`);
+  if (worn.jersey) urls.push(`/assets/career-art/worn/alex-showcase-jersey-${worn.jersey}.webp`);
+  else if (jersey !== 'starter') urls.push(`/assets/wave-x3/alex/alex-showcase-jersey-${jersey}.webp`);
   if (wristband !== 'navy') urls.push(`/assets/wave-x3/alex/alex-showcase-wrist-${wristband}.webp`);
   if (racket !== 'northglass') urls.push(`/assets/wave-x3/alex/alex-showcase-racket-${racket}.webp`);
   if (overgrip !== 'cream') urls.push(`/assets/wave-x3/alex/alex-showcase-grip-${overgrip}.webp`);
@@ -92,7 +93,8 @@ export function resolveHomeLayerUrls(equipped?: ArchiveLoadout, enabled?:boolean
 
   const worn=wornTiers(loadout,enabled);
   const urls: string[] = ['/assets/wave-x3/alex/alex-home-base.webp',...wornLayerUrls('home',worn)];
-  if (jersey !== 'starter') urls.push(`/assets/wave-x3/alex/alex-home-jersey-${jersey}.webp`);
+  if (worn.jersey) urls.push(`/assets/career-art/worn/alex-home-jersey-${worn.jersey}.webp`);
+  else if (jersey !== 'starter') urls.push(`/assets/wave-x3/alex/alex-home-jersey-${jersey}.webp`);
   if (wristband !== 'navy') urls.push(`/assets/wave-x3/alex/alex-home-wrist-${wristband}.webp`);
 
   return {

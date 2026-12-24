@@ -52,8 +52,9 @@
 .live-practice[data-career-world] .live-practice-result[data-final] .live-frozen-cast[data-winner='far'] [data-side='near'] { opacity: .62; }
 .live-practice[data-career-world] .live-practice-result[data-final] .live-frozen-cast[data-winner='near'] [data-side='near'],
 .live-practice[data-career-world] .live-practice-result[data-final] .live-frozen-cast[data-winner='far'] [data-side='far'] { border-color: #ffd447; }
-/* Short phones: smaller faces keep the button clear of both pairs. */
-@media (max-height: 640px) {
+/* Short phones: the button stands under both pairs instead of over them. */
+@media (max-height: 680px) {
+  .live-practice[data-playtest][data-career-world] .live-practice-result[data-final] button { position: static; }
   .live-practice[data-career-world] .live-practice-result[data-final] .live-frozen-cast-side { padding: 4px; }
-  .live-practice[data-career-world] .live-practice-result[data-final] .live-frozen-cast-art img { width: 44px; height: 44px; }
+  .live-practice[data-career-world] .live-practice-result[data-final] .live-frozen-cast-art img { width: 48px; height: 48px; }
 }

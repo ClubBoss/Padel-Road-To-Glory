@@ -1,5 +1,5 @@
 import {expect,it} from 'vitest';
-import {applyWornPixels,wornEquipmentTier,wornLayerUrls,wornMaskRect,wornTiers} from './wornEquipment';
+import {applyJerseyPixels,applyWornPixels,wornBaseFrame,wornEquipmentTier,wornLayerUrls,wornMaskRect,wornTiers} from './wornEquipment';
 import {buildEquipmentCoverageReport,mapNativeArchiveToEquipmentLoadout} from './contract';
 import {resolveHomeLayerUrls,resolveShowcaseLayerUrls} from '../waveX3/WaveX3AthleteHero';
 import masks from '../../assets/integrated-match/worn-equipment/manifest.json';
@@ -51,4 +51,22 @@ it('recolors only selected authored channels while preserving all alpha, periphe
   const shorts=source.slice();applyWornPixels(shorts,mask,{shorts:'t3'});
   expect([...shorts.slice(4)]).toEqual([...source.slice(4)]);
   expect(()=>applyWornPixels(source,new Uint8ClampedArray(0),{})).toThrow();
+});
+it('gives a shirt its series colour in Career World only, and paints cloth alone',()=>{
+  const kit=mapNativeArchiveToEquipmentLoadout({jersey:'4:jersey:epic'});
+  expect(wornTiers(kit,true)).not.toHaveProperty('jersey');
+  // One column, ten rows: hair, two rows of teal cloth, skin, dark outline, a see-through edge, shorts and legs below the shirt.
+  const teal=new Uint8ClampedArray([[140,70,40,255],[140,70,40,255],[40,120,120,255],[30,90,92,255],[210,150,105,255],[20,30,34,255],[40,120,120,90],[40,120,120,255],[40,120,120,255],[40,120,120,255]].flat());
+  const worn=teal.slice();applyJerseyPixels(worn,teal,10,'t4');
+  const changed=Array.from({length:10},(_,i)=>i).filter(i=>[0,1,2].some(c=>worn[i*4+c]!==teal[i*4+c]));
+  expect(changed).toEqual([2,3]);
+  expect(worn[8]!).toBeGreaterThan(worn[10]!);
+  expect([...teal.filter((_,i)=>i%4===3)]).toEqual([...worn.filter((_,i)=>i%4===3)]);
+});
+it('every frame a shirt can be worn on has an untinted twin of the same size',()=>{
+  const f=sprites.frames as Record<string,{atlas:string;tw:number;th:number}>;
+  for(const id of Object.keys(masks.frameToMask)){
+    const base=f[wornBaseFrame(id)!]!;
+    expect([base.atlas,base.tw,base.th]).toEqual(['core',f[id]!.tw,f[id]!.th]);
+  }
 });

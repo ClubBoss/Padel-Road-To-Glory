@@ -15,3 +15,7 @@ it('names only real items and files that exist', () => {
   for (const id of Object.keys(GEAR_ART)) expect(known.has(id), id).toBe(true);
   for (const src of [...Object.values(GEAR_ART), ...Object.values(FACE_ART)]) expect(existsSync('public' + src), src).toBe(true);
 });
+it('draws every item a player can own', () => {
+  for (const { id } of archiveModelsFor({ racketRolesV1: 1 } as Parameters<typeof archiveModelsFor>[0])) expect(gearArt(id), id).toBeTruthy();
+  expect(new Set(Object.values(GEAR_ART)).size).toBe(28);
+});

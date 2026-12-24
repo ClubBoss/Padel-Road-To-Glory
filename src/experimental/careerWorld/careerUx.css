@@ -130,3 +130,23 @@
 .x2.x2[data-career-world] .wf-rival-style { display: none; }
 .cw-gear-tools > [data-testid='outfit-insignia'], .cw-gear-tools > :not(.pv-wardrobe-disclosure) { order: 1; }
 .x2.x2.x2[data-career-world] .cw-gear-tools > .pv-wardrobe-disclosure:last-child { grid-column: 1 / -1; }
+/* Drawn gear carries its series colour, so the picture gets the room: on the worn tiles the border already tells the rarity
+   and the tier label the series; elsewhere the corner mark steps back. */
+.x2.x2[data-career-world] .alpha-item-icon:has([data-art='career']) { inline-size: 86%; block-size: 86%; }
+.x2.x2[data-career-world] .alpha-item-frame:has([data-art='career']) > .alpha-item-series { width: 27%; }
+.x2.x2.x2.x2[data-career-world] .x2-slot { --gear: 46px; }
+.x2.x2.x2.x2[data-career-world] .x2-slot .wf-slot-art { inline-size: var(--gear); block-size: var(--gear); }
+.x2.x2.x2.x2[data-career-world] .x2-slot .alpha-item-frame:has([data-art='career']) { inline-size: var(--gear); block-size: var(--gear); background: none; box-shadow: none; overflow: visible; }
+.x2.x2.x2.x2[data-career-world] .x2-slot .alpha-item-frame:has([data-art='career']) > :is(.alpha-item-plate, .alpha-item-series) { display: none; }
+.x2.x2.x2.x2[data-career-world][data-ux-direction] [data-athlete-tab='equipment'] [data-testid='wx-paperdoll'] .x2-slot img[data-art='career'] { width: 100%; height: 100%; max-block-size: none; }
+.x2.x2.x2.x2[data-career-world] .x2-slot:has([data-art='career']) .x2-small { position: absolute; right: 6px; bottom: 22px; }
+@media (max-height: 680px), (max-width: 359px) { .x2.x2.x2.x2[data-career-world] .x2-slot { --gear: 32px; } }
+/* Collection: slots are one row of pictures with their name under them, and every item is seen at a size that shows its shape. */
+.x2.x2[data-career-world] .cw-col-slots { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+.x2.x2[data-career-world] .cw-col-slots .x2-col-chip { display: grid; justify-items: center; gap: 2px; min-width: 0; padding: 5px 0; font: 500 11px/1.2 var(--x2-display); letter-spacing: -.01em; white-space: nowrap; }
+.x2.x2[data-career-world] .cw-col-slots .x2-col-chip img { width: 34px; height: 34px; }
+.x2.x2.x2[data-career-world][data-ux-direction][data-alpha-art] [data-testid='wx-collection'] .x2-col-cell .collection-shelf-art { width: 64px; height: 64px; }
+.x2.x2[data-career-world] .collection-shelf-art .alpha-item-frame:has([data-art='career']) { inline-size: 64px; block-size: 64px; background: none; box-shadow: none; overflow: visible; }
+.x2.x2[data-career-world] .collection-shelf-art .alpha-item-frame:has([data-art='career']) > :is(.alpha-item-plate, .alpha-item-series) { display: none; }
+.x2.x2[data-career-world] .collection-shelf-art .alpha-item-gems { bottom: -3px; }
+.x2.x2[data-career-world] .collection-shelf :is(.is-missing, .is-past, .is-locked) .collection-shelf-art { opacity: .5; filter: grayscale(.75); }
