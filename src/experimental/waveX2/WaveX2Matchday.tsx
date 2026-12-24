@@ -1,3 +1,4 @@
+import { sportingChoiceContactHint } from '../talentV03/ordinaryTechniqueCopy';
 import { admittedClubOrdinaryPair } from '../road8/clubRevisit';
 import { receivesOpeningServe } from '../livePractice/serviceSideV3';
 import { ticketRecord } from '../collectionMastery/stakes';
@@ -163,7 +164,7 @@ export function WaveX2Matchday({
     onPlan:(plan:MatchPlan)=>void;onSide:(side:'left'|'right'|undefined)=>void;onBack:()=>void;onPlay:()=>void;
     onReviewGear?:(keyboard:boolean)=>void;onReviewTechniques?:(keyboard:boolean)=>void};
   combinedSportingWarmup?:boolean|3;
-  manualServiceCareerV1?:5;
+  manualServiceCareerV1?:5|6;
   mirroredServiceCareer?:boolean;
   integratedSporting?: boolean;
   ordinaryRacketTuning?: LiveRacketVariantV1;
@@ -1008,7 +1009,7 @@ export function WaveX2Matchday({
             'Тренировочная подача по правилам с вашей экипировкой, навыками и парой. Примите мяч или страхуйте напарника; приёмы применяются по ситуации. Без наград и изменений карьеры.') : t('Return of serve, back glass and high ball with your worn gear, earned skills and current plan. Try Manual preparation or let Auto show your equipped techniques. No rewards or changes to your career.',
             'Приём подачи, отскок от стекла и высокий мяч с вашей экипировкой, навыками и планом. Попробуйте ручную подготовку или Авто с оснащёнными приёмами. Без наград и изменений карьеры.')}</p>
           {techniqueDrills.length>0 && <div className="matchday-pair-warmup" data-testid="wx-equipped-technique-drills">
-            <small>{ordinarySporting ? t('Focus on an equipped technique with a legal first or second serve and a receiving or cover position. Auto chooses; Manual aim still takes priority.',
+            <small>{manualServiceCareerV1===6 ? t('Start from a legal serve, then try your equipped technique when the ball fits.', 'Начните с подачи по правилам и попробуйте оснащённый приём на подходящем мяче.') : ordinarySporting ? t('Focus on an equipped technique with a legal first or second serve and a receiving or cover position. Auto chooses; Manual aim still takes priority.',
               'Отработайте оснащённый приём после первой или второй подачи, на приёме или страховке. Авто выбирает удар; ручной прицел имеет приоритет.') : t('Try an equipped technique in its usual situation. Auto chooses; your Manual aim still takes priority.',
               'Попробуйте оснащённый приём в подходящей ситуации. Авто выбирает удар; ручной прицел имеет приоритет.')}</small>
             {techniqueDrills.map(drill=><button key={drill.id} type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}}
@@ -1026,7 +1027,7 @@ export function WaveX2Matchday({
                 `Starts with ${context.serverName}'s ${context.attempt===1?'first':'second'} serve · ${context.role==='return'?'you receive':'your partner receives; cover the open court'}. The target shot may not occur in this rally.`,
                 `Начинаем с игрока ${context.serverName} · ${context.attempt===1?'первая':'вторая'} подача · ${context.role==='return'?'вы принимаете':'напарник принимает; страхуйте свободный корт'}. Целевой удар может не возникнуть в этом розыгрыше.`
               )+' ' : '';
-              return briefing+ordinaryTechniqueDescription(focusedDrill.id,ru).contact+' · '+t('No rewards.','Без наград.');
+              return briefing+(manualServiceCareerV1===6?sportingChoiceContactHint(focusedDrill.id,ru)??ordinaryTechniqueDescription(focusedDrill.id,ru).contact:ordinaryTechniqueDescription(focusedDrill.id,ru).contact)+' · '+t('No rewards.','Без наград.');
             })()}/>}
           {sportingCoverKey && warmupSession===sportingCoverKey && <OwnWarmupDialog loaded={{...sporting,sportingWarmupRole:'cover'}} locale={lang} close={closeWarmup}
             notice={t('Partner receives the legal serve. Cover the open space; no career credit or rewards.',

@@ -1,5 +1,5 @@
 import type { TechniqueIdV1 } from './techniqueRegistryV1';
-import { isTechniqueCareer, RACKET_MANUAL_CATALOGUE_CAREER_V1, RACKET_MANUAL_GLASS_CAREER_V1 } from '../livePractice/simulation';
+import { isTechniqueCareer, RACKET_SPORTING_CHOICE_CAREER_V1, RACKET_MANUAL_CATALOGUE_CAREER_V1, RACKET_MANUAL_GLASS_CAREER_V1 } from '../livePractice/simulation';
 import { validTechniqueCareerSetup, type ScaleId, type SportingSetup } from '../livePractice/sportingSetup';
 import { ordinaryAppliedTechnique } from '../talentV03/ordinaryTechniqueContact';
 
@@ -85,7 +85,8 @@ export function techniqueCourtFeedbackForEvent(
   if (!ordinary || !isTechniqueCareer(execution) ||
       !setup || !validTechniqueCareerSetup(setup, scale) ||
       typeof event.incoming !== 'number' || !Number.isFinite(event.incoming) || event.incoming <= 0) return;
-  if (event.requested !== undefined && execution !== RACKET_MANUAL_GLASS_CAREER_V1 && execution !== RACKET_MANUAL_CATALOGUE_CAREER_V1) return;
+  if (event.requested !== undefined && execution !== RACKET_SPORTING_CHOICE_CAREER_V1 && execution !== RACKET_MANUAL_GLASS_CAREER_V1 && execution !== RACKET_MANUAL_CATALOGUE_CAREER_V1) return;
+  if ((execution===RACKET_SPORTING_CHOICE_CAREER_V1)!==(setup.manualServiceCareerV1===6)) return;
   const applied = ordinaryAppliedTechnique(event, setup);
   return techniqueCourtCueMeta(applied);
 }

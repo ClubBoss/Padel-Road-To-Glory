@@ -629,10 +629,10 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     disposable.onFinish && disposable.loaded.source === 'career' && !disposable.kind &&
     premiumSport4Enabled(params()) && params().getAll('collectionMastery1').length === 1 &&
     params().get('collectionMastery1') === '2' && params().getAll('manualServiceCareer1').length === 1 &&
-    ['1','2','3','4','5'].includes(params().get('manualServiceCareer1') ?? ''));
+    ['1','2','3','4','5','6'].includes(params().get('manualServiceCareer1') ?? ''));
   // A V5 rehearsal reads the same handedness preference, but exposes no
   // settings write or match authority. Its directional input stays familiar.
-  const samePracticeLayout = sportingPractice && disposable?.loaded.setup.manualServiceCareerV1===5;
+  const samePracticeLayout = sportingPractice && (disposable?.loaded.setup.manualServiceCareerV1===5 || disposable?.loaded.setup.manualServiceCareerV1===6);
   const [prefersAimOnLeft,setPrefersAimOnLeft] = useState(() => (touchLayoutEnabled || localCourtPreferences || samePracticeLayout) && readAimOnLeft());
   const aimOnLeft = (touchLayoutEnabled || samePracticeLayout) && prefersAimOnLeft;
   const aimOnLeftRef = useRef(aimOnLeft);
@@ -1705,17 +1705,19 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const zoneGuide = experience && disposable?.aimVersion === HELD_FAMILY_V2;
   const guideVisible = playtest && live && (hud.firstPoint || (zoneGuide && hud.phase==='ready')) && authority==='auto' && !pacing.locked;
   const ownServiceGuide = Boolean(zoneGuide && manualServiceCareer && hud.manualServeWindow && guideVisible);
-  const glassGuide = (disposable?.loaded.setup.manualServiceCareerV1 === 4 || disposable?.loaded.setup.manualServiceCareerV1 === 5) &&
+  const glassGuide = (disposable?.loaded.setup.manualServiceCareerV1 === 4 || disposable?.loaded.setup.manualServiceCareerV1 === 5 || disposable?.loaded.setup.manualServiceCareerV1 === 6) &&
     disposable.loaded.setup.techniqueLoadoutV1?.active.some(entry=>entry.id==='glass_counter') && !ownServiceGuide;
   const glassGuideCopy = translated('Off glass: ↑ counter attempt · ↓ lob', 'От стекла: ↑ контратака · ↓ свеча');
-  const manualCatalogue=disposable?.loaded.setup.manualServiceCareerV1===5 ? disposable.loaded.setup.techniqueLoadoutV1?.active : undefined;
+  const manualCatalogue=(disposable?.loaded.setup.manualServiceCareerV1===5 || disposable?.loaded.setup.manualServiceCareerV1===6) ? disposable.loaded.setup.techniqueLoadoutV1?.active : undefined;
   const flatGuide=manualCatalogue?.some(entry=>entry.id==='flat_drive'), finishGuide=manualCatalogue?.some(entry=>entry.id==='overhead_finish');
   // Replace the existing direction line, not a second panel. The long
   // description explains the conditional stroke without promising a proc.
-  const catalogueGuide=flatGuide&&finishGuide ? translated('↑ Drive / finish · ↓ Lob','↑ Драйв / смэш · ↓ Свеча')
+  const manualAngle=disposable?.loaded.setup.manualServiceCareerV1===6 && !rankedCourt && manualCatalogue?.some(entry=>entry.id==='soft_angle');
+  const catalogueGuide=manualAngle ? translated('↖ ↗ Soft angle · ↓ Lob','↖ ↗ Мягкий угол · ↓ Свеча') : flatGuide&&finishGuide ? translated('↑ Drive / finish · ↓ Lob','↑ Драйв / смэш · ↓ Свеча')
     : flatGuide ? translated('↑ Drive · ↓ Lob','↑ Драйв · ↓ Свеча')
     : finishGuide ? translated('↑ Finish · ↓ Lob','↑ Смэш · ↓ Свеча') : '';
-  const catalogueHelp=catalogueGuide ? translated('Aim and hold up for your equipped attack on a suitable ball. Down still requests a lob.',
+  const catalogueHelp=manualAngle ? translated('At the net aim wide across court and slightly up for a short volley. Down still requests a lob.',
+    'У сетки цельтесь широко по диагонали и чуть вверх для короткого удара с лёта. Вниз по-прежнему означает свечу.') : catalogueGuide ? translated('Aim and hold up for your equipped attack on a suitable ball. Down still requests a lob.',
     'Прицельтесь и удерживайте вверх: на подходящем мяче возможен ваш атакующий приём. Вниз по-прежнему означает свечу.') : '';
   const serviceGestureHelp = aimOnLeft
     ? translated('Auto serves without a touch. To serve yourself, drag on the left and hold until contact. Aim left or right; up for pace, down for safety.',

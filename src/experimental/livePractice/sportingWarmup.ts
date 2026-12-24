@@ -9,7 +9,7 @@ import type { LoadedSetup } from './careerSetup';
 import { d23RivalPolicyForOrdinaryLive } from './d23RivalAdapter';
 import { INTEGRATED_RPG_V5 } from './heroMasteryV1';
 import { CONVERGENCE_SCALE, executionForSetup, setupBuilds, validStaminaCareerSetup, type SportingSetup } from './sportingSetup';
-import { PracticePoint, RACKET_MANUAL_CATALOGUE_CAREER_V1, RACKET_D23_STAMINA_A633_TECHNIQUES_V2, RACKET_D23_STAMINA_A633_TECHNIQUES, RACKET_D23_STAMINA_TECHNIQUES, type PracticeEvent, type Scenario } from './simulation';
+import { PracticePoint, RACKET_SPORTING_CHOICE_CAREER_V1, RACKET_MANUAL_CATALOGUE_CAREER_V1, RACKET_D23_STAMINA_A633_TECHNIQUES_V2, RACKET_D23_STAMINA_A633_TECHNIQUES, RACKET_D23_STAMINA_TECHNIQUES, type PracticeEvent, type Scenario } from './simulation';
 import { techniqueAdmittedV1, type TechniqueIdV1 } from '../athleteMastery9/techniqueRegistryV1';
 import { fullStamina } from './unifiedStamina';
 import { partnerWarmupReturn, partnerWarmupServe,type PartnerServeContext,type PartnerWarmupRole } from './partnerWarmup';
@@ -31,8 +31,8 @@ const techniqueServeContexts:Partial<Record<TechniqueIdV1,PartnerServeContext&{r
   net_rush:{server:'mia',attempt:2,role:'cover'},
   soft_angle:{server:'mia',attempt:1,role:'return'},
 };
-/** V5 is deliberately bound to legal served points, not synthetic A633 feeds. */
-export const servedSportingWarmup = (setup:Pick<SportingSetup,"a633CareerV1"|"manualServiceCareerV1">) => !setup.a633CareerV1 || setup.manualServiceCareerV1===5;
+/** Versioned Manual catalogue practice is deliberately bound to legal served points, not synthetic A633 feeds. */
+export const servedSportingWarmup = (setup:Pick<SportingSetup,"a633CareerV1"|"manualServiceCareerV1">) => !setup.a633CareerV1 || setup.manualServiceCareerV1===5 || setup.manualServiceCareerV1===6;
 
 export function ordinaryTechniqueContext(load:LoadedSetup){
   const context=load.sportingWarmupServeContext;
@@ -56,10 +56,11 @@ type Target = {rivalName:string;ordinaryName?:string;champion:boolean;live:boole
 /** Read-only projected preparation. The ordinary adapter resolves the owned kit,
  * actual Merge/outfit bonus, permanent ranks and eligible equipped techniques.
  * Do not reserve a match, invoke any settlement, or carry a pending prepared boost. */
-export function sportingWarmup(state:DeltaState,rpg:RpgState,target:Target,plan:MatchPlan,side?:CourtSide,variant:'a633'|'a633-v2'|'ordinary'='a633',combinedA633:boolean|3=false,premiumSportingProjection=false,manualServiceCareerV1?:5):LoadedSetup|undefined {
+export function sportingWarmup(state:DeltaState,rpg:RpgState,target:Target,plan:MatchPlan,side?:CourtSide,variant:'a633'|'a633-v2'|'ordinary'='a633',combinedA633:boolean|3=false,premiumSportingProjection=false,manualServiceCareerV1?:5|6):LoadedSetup|undefined {
   // The decoded V5 career marker (not a query or an equipment ID) authorizes
   // the same Prime + veteran projection used by the ordinary reservation.
-  if(manualServiceCareerV1===5) {
+  if(manualServiceCareerV1!==undefined) {
+    if(manualServiceCareerV1===6 && state.archive?.racketRolesV1!==1)return;
     if(combinedA633!==3 || variant!=='a633-v2')return;
     premiumSportingProjection=true;
   }
@@ -88,13 +89,13 @@ export function sportingWarmup(state:DeltaState,rpg:RpgState,target:Target,plan:
   if(!policy)return;
   let draft={...locked.draft,...(premiumSportingProjection?{primeSportV1:3 as const}:{}),...(combinedA633?{premiumJourneyV1:combinedA633===3?3 as const:2 as const}:{}),heroMasteryV1:INTEGRATED_RPG_V5,opponentPolicyV1:policy,staminaCareerV1:1 as const,
     ...(variant!=='ordinary'?{a633CareerV1:variant==='a633-v2'?2 as const:1 as const}:{}),...(side?{courtSideV1:side}:{}),
-    ...(manualServiceCareerV1===5?{manualServiceCareerV1}:{})};
+    ...(manualServiceCareerV1!==undefined?{manualServiceCareerV1}:{})};
   if(premiumSportingProjection && eligiblePartnerGrowthDraft({...locked,draft})){
     const profile=veteranPartnerGrowth(locked,draft.partnerId);
     if(profile)draft={...draft,partnerGrowthV1:profile};
   }
   const setup=preparedLiveSetup({...locked,draft},rpg);
-  if(!setup || setup.unifiedAlphaV1!==1 || executionForSetup(setup,CONVERGENCE_SCALE)!==(manualServiceCareerV1===5?RACKET_MANUAL_CATALOGUE_CAREER_V1:variant==='a633-v2'?RACKET_D23_STAMINA_A633_TECHNIQUES_V2:variant==='a633'?RACKET_D23_STAMINA_A633_TECHNIQUES:RACKET_D23_STAMINA_TECHNIQUES) ||
+  if(!setup || setup.unifiedAlphaV1!==1 || executionForSetup(setup,CONVERGENCE_SCALE)!==(manualServiceCareerV1===6?RACKET_SPORTING_CHOICE_CAREER_V1:manualServiceCareerV1===5?RACKET_MANUAL_CATALOGUE_CAREER_V1:variant==='a633-v2'?RACKET_D23_STAMINA_A633_TECHNIQUES_V2:variant==='a633'?RACKET_D23_STAMINA_A633_TECHNIQUES:RACKET_D23_STAMINA_TECHNIQUES) ||
     !validStaminaCareerSetup(setup,CONVERGENCE_SCALE))return;
   return {setup,builds:setupBuilds(setup,CONVERGENCE_SCALE),source:'career',sportingWarmup:true,
     equipment:mapNativeArchiveToEquipmentLoadout(state.archive.equipped)};
@@ -121,7 +122,7 @@ export function sportingWarmupRally(load:LoadedSetup,choice:SportingWarmupFeed='
 
 export function sportingWarmupPoint(load:LoadedSetup,choice:SportingWarmupFeed='reach',ordinal=0):PracticePoint {
   const execution=executionForSetup(load.setup,CONVERGENCE_SCALE);
-  if (!load.sportingWarmup || (execution!==RACKET_MANUAL_CATALOGUE_CAREER_V1 && execution!==RACKET_D23_STAMINA_A633_TECHNIQUES_V2 && execution!==RACKET_D23_STAMINA_A633_TECHNIQUES && execution!==RACKET_D23_STAMINA_TECHNIQUES))
+  if (!load.sportingWarmup || (execution!==RACKET_SPORTING_CHOICE_CAREER_V1 && execution!==RACKET_MANUAL_CATALOGUE_CAREER_V1 && execution!==RACKET_D23_STAMINA_A633_TECHNIQUES_V2 && execution!==RACKET_D23_STAMINA_A633_TECHNIQUES && execution!==RACKET_D23_STAMINA_TECHNIQUES))
     throw new Error('Sporting warm-up requires validated technique setup');
   if(servedSportingWarmup(load.setup) && choice!=='reach')
     throw new Error('Ordinary technique rehearsal requires a legal served point');

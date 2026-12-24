@@ -71,7 +71,7 @@ export interface TalentWorkbenchProps {
   onTrainAxis?: (axis: FamilyId, keyboard: boolean) => void;
   postCapWaterTraining?: boolean;
   flatDrivePilot?: FlatDrivePilotView;
-  ordinaryTechniquePilot?: { locked: boolean };
+  ordinaryTechniquePilot?: { locked: boolean; sportingChoice?:boolean };
   onOpenPartners?: () => void;
   /** Return only from an explicit earned Control plan; no match start. */
   pointPlanReturn?: { rival: string; open: (keyboard: boolean) => void };
@@ -258,7 +258,7 @@ function CareerWorkbench({
       {liveChoice && !techniqueTree && specializationFluency && onApplySpecialization && <LiveSpecializations rpg={rpg} ru={ru}
         fluency={specializationFluency} onApply={onApplySpecialization}
         disabled={wait || Boolean(delta.tour?.active || delta.trialPartner || delta.sportResearch)} />}
-      {techniqueTree ? <OrdinaryTechniqueTree rpg={rpg} ru={ru} locked={techniqueTree.locked || wait} act={act}
+      {techniqueTree ? <OrdinaryTechniqueTree sportingChoice={techniqueTree.sportingChoice} rpg={rpg} ru={ru} locked={techniqueTree.locked || wait} act={act}
         showcase={<WaveX3AthleteHero equipped={delta.archive?.equipped} testId="am9-pv-technique-athlete" />} /> :
       liveChoice ? <LiveTechniqueChoice rpg={rpg} delta={delta} ru={ru} frozen={inMatch}
         disabled={disabled || Boolean(delta.tour?.active || delta.trialPartner || delta.sportResearch)} act={act} postCapWaterTraining={postCapWaterTraining}

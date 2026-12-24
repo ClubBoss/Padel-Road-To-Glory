@@ -49,3 +49,20 @@ export function ordinaryTechniqueDescription(id: TechniqueIdV1, ru: boolean) {
   const lang = ru ? 1 : 0;
   return { name: copy[id].name[lang], family: copy[id].family[lang], contact: copy[id].contact[lang] };
 }
+
+/** Ordinary Sporting Choice court only. Describes how to try the move, not an activation. */
+export function sportingChoiceContactHint(id:TechniqueIdV1,ru:boolean):string|undefined {
+  const hint:Partial<Record<TechniqueIdV1,Localized>>={
+    soft_angle:['Near the net, aim wide across court with the stick slightly up. A clean volley can take pace off the ball without changing your target.',
+      'У сетки цельтесь широко по диагонали, чуть отклонив стик вверх. На удобном мяче с лёта можно смягчить удар, не меняя цели.'],
+    net_rush:['Auto only: on a comfortable volley, attack the open corner. In Manual you pick the target.',
+      'Только Авто: на удобном мяче с лёта атакует свободный угол. Вручную цель выбираете вы.'],
+    flat_drive:['Backcourt: aim and hold up on a prepared groundstroke to try a flatter drive.',
+      'С задней линии: прицельтесь и держите стик вверх на подготовленном ударе после отскока.'],
+    overhead_finish:['Aim and hold up under a high ball to try an overhead finish.',
+      'Под высоким мячом прицельтесь и держите стик вверх, чтобы попробовать добивание.'],
+    glass_counter:['After the back glass: aim and hold up for a counter; hold down for a lob.',
+      'После заднего стекла: прицельтесь и держите вверх для контратаки, вниз для свечи.'],
+  };
+  return hint[id]?.[ru?1:0];
+}

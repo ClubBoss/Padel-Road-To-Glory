@@ -8,28 +8,29 @@ import { incExtension } from '../incrementalV02/extension';
 import { preparedLiveSetup } from '../liveSettlement/deltaAdapter';
 import { CONVERGENCE_SCALE,executionForSetup,setupBuilds } from '../livePractice/sportingSetup';
 import { sportingWarmup,sportingWarmupPoint,sportingWarmupRally,sportingTechniqueDrills } from '../livePractice/sportingWarmup';
-import { PracticePoint,RACKET_MANUAL_CATALOGUE_CAREER_V1 as V5,RACKET_D23_STAMINA_A633_TECHNIQUES_V2 as OLD } from '../livePractice/simulation';
+import { PracticePoint,RACKET_MANUAL_CATALOGUE_CAREER_V1 as V5,RACKET_SPORTING_CHOICE_CAREER_V1 as V6,RACKET_D23_STAMINA_A633_TECHNIQUES_V2 as OLD } from '../livePractice/simulation';
 import { playAuthoredContact,flatDriveContact,type AuthoredContact } from '../livePractice/ordinaryTechniqueContactFixture';
 import { fullStamina } from '../livePractice/unifiedStamina';
 import { createKitFitting,kitFittingSlots } from '../waveX2/kitFitting';
 import { sportingKitWarmup,compareSportingKitContacts } from '../waveX2/kitWarmup';
 
-const make=(authority:MemoryAuthority,roles=false)=>new CandidateCareer(authority,true,true,incExtension('phase2-200',2,'rpg3'),true,false,{
+const make=(authority:MemoryAuthority,roles=false,version:5|6=5)=>new CandidateCareer(authority,true,true,incExtension('phase2-200',2,'rpg3'),true,false,{
  integratedRpgV1:true,integratedDepthPilot:true,staminaCareer:true,crownMastery:true,equipmentMastery:true,outfitStyles:true,outfitPacing:true,
  techniqueMastery:true,athleteDevelopment:3,clubRevisit:true,economyPilot:true,incremental3:true,a633Career:2,premiumJourney:3,controlJourney:true,
- visionLongTerm:7,rankedRosterPolicy:2,partnerGrowthV1:1,upgradeTarget:2,manualServiceCareer:5,regionalRotationV1:1,...(roles?{racketRolesV1:1 as const}:{})});
+ visionLongTerm:7,rankedRosterPolicy:2,partnerGrowthV1:1,upgradeTarget:2,manualServiceCareer:version,regionalRotationV1:1,...(roles?{racketRolesV1:1 as const}:{})});
 const target=(rivalName:string)=>({rivalName,ordinaryName:rivalName,champion:false,live:true});
-it('legal serve practice agrees with the actual frozen V5 ordinary match setup, without saving',async()=>{
- const authority=new MemoryAuthority(),g=make(authority,true),fresh=await g.open(1796800400000);
+it.each([5,6] as const)('legal serve practice agrees with the actual frozen V%i ordinary match setup, without saving',async(version)=>{
+ const versionedKernel=version===6?V6:V5;
+ const authority=new MemoryAuthority(),g=make(authority,true,version),fresh=await g.open(1796800400000);
  const {delta,rpg,manualServiceCareerV1}=fresh.save;
- expect(manualServiceCareerV1).toBe(5);
+ expect(manualServiceCareerV1).toBe(version);
  const t=target('Mia & Leo');
  const old=sportingWarmup(delta,rpg!,t,'balanced','right','a633-v2',3,true)!;
- const load=sportingWarmup(delta,rpg!,t,'balanced','right','a633-v2',3,true,5)!;
+ const load=sportingWarmup(delta,rpg!,t,'balanced','right','a633-v2',3,true,version)!;
  expect(executionForSetup(old.setup,CONVERGENCE_SCALE)).toBe(OLD);
- expect(executionForSetup(load.setup,CONVERGENCE_SCALE)).toBe(V5);
- expect(sportingWarmup(delta,rpg!,{...t,champion:true},'balanced','right','a633-v2',3,true,5)).toBeUndefined();
- expect(sportingWarmup(delta,rpg!,t,'balanced','right','a633',3,true,5)).toBeUndefined();
+ expect(executionForSetup(load.setup,CONVERGENCE_SCALE)).toBe(versionedKernel);
+ expect(sportingWarmup(delta,rpg!,{...t,champion:true},'balanced','right','a633-v2',3,true,version)).toBeUndefined();
+ expect(sportingWarmup(delta,rpg!,t,'balanced','right','a633',3,true,version)).toBeUndefined();
  expect((await g.open()).row.payload).toBe(fresh.row.payload);
  expect(await g.write(fresh,{type:'prepare',args:[false,'balanced',undefined,false,t.rivalName],courtSideV1:'right'})).toBe('applied');
  const actual=preparedLiveSetup((await g.open()).save.delta,rpg)!;
@@ -37,7 +38,7 @@ it('legal serve practice agrees with the actual frozen V5 ordinary match setup, 
  const rally=sportingWarmupRally(load,'reach',0);
  expect(rally.serve).toBeTruthy();
  const practice=sportingWarmupPoint(load,'reach',0);
- const reference=new PracticePoint('serve',rally.seed,actual.styles,setupBuilds(actual,CONVERGENCE_SCALE),'near',rally.serve,V5,undefined,actual.opponentPolicyV1,fullStamina());
+ const reference=new PracticePoint('serve',rally.seed,actual.styles,setupBuilds(actual,CONVERGENCE_SCALE),'near',rally.serve,versionedKernel,undefined,actual.opponentPolicyV1,fullStamina());
  for(const p of [practice,reference])while(!p.result&&p.tick<1800)p.step(null);
  expect(practice.events).toEqual(reference.events);
  expect(practice.result).toEqual(reference.result);

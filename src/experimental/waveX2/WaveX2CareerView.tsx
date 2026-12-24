@@ -359,7 +359,7 @@ export function WaveX2CareerView({
   postCrownLive?: boolean;
   clubRevisitEnabled?: boolean;
   combinedSportingWarmup?:boolean|3;
-  manualServiceCareerV1?:5;
+  manualServiceCareerV1?:5|6;
   mirroredServiceCareer?:boolean;
   specializationRebuild?: {blocked:boolean};
   clubRevisitWins?: readonly ClubRevisitWin[];
@@ -2812,7 +2812,8 @@ export function WaveX2CareerView({
                 careerMastery={careerEvolution}
                 flatDrivePilot={flatDrivePilot}
                 ordinaryTechniquePilot={careerEvolution && staminaCareer && driveRpg?.techniqueProfileV1 === 'ordinary-techniques-v1'
-                  ? {locked:driveLocked || openArena || matchdayKitSaving || Boolean(visualPilot && competitionActive)} : undefined}
+                  ? {locked:driveLocked || openArena || matchdayKitSaving || Boolean(visualPilot && competitionActive),
+                    sportingChoice:manualServiceCareerV1===6 && !openArena && !competitionActive && !state.draft} : undefined}
                 postCapWaterTraining={Boolean(elementTrainingAvailable)}
                 specializationFluency={specializationFluency}
                 onApplySpecialization={specializationFluency

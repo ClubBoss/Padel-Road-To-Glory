@@ -55,7 +55,7 @@ function earnedTechniqueClips(points:readonly Pick<LivePoint,'events'>[],setup?:
       // For opted-in Manual profiles, prefer the player's first genuinely
       // requested technique over a preceding automatic example of the same
       // technique. No additional tile and no reinterpretation of old records.
-      const manualContact=(applied.id==='glass_counter' || setup?.manualServiceCareerV1===5) && hit.kind==='stroke' && hit.requested==='pressure';
+      const manualContact=(applied.id==='glass_counter' || setup?.manualServiceCareerV1===5 || setup?.manualServiceCareerV1===6) && hit.kind==='stroke' && hit.requested==='pressure';
       if(prior && !(manualContact && priorShot?.kind==='stroke' && priorShot.requested===undefined))continue;
       const contact=steps.indexOf(hit as CourtContact);
       if(contact<0)continue;

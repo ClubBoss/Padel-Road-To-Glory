@@ -1,3 +1,4 @@
+import { sportingChoiceContactHint } from '../talentV03/ordinaryTechniqueCopy';
 import { Check, ChevronDown, Droplets, Flame, GitMerge, Lock, Mountain, Sparkles, Wind } from 'lucide-react';
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
@@ -84,12 +85,14 @@ export function InteractiveTalentTree({
   locked,
   act,
   showcase,
+  sportingChoice=false,
 }: {
   rpg: RpgState;
   ru: boolean;
   locked: boolean;
   act: (action: CandidateAction) => void;
   showcase?: ReactNode;
+  sportingChoice?:boolean;
 }) {
   const visualPilot = usePremiumVisualPilot();
   const heading = useId();
@@ -253,7 +256,7 @@ export function InteractiveTalentTree({
             <small aria-live="polite">{info.badge}{info.tier > 0 && ` · ${t('Tier','Уровень')} ${info.tier}/3`}</small>
           </header>
           {info.admitted ? <>
-            <p>{info.copy.contact}</p>
+            <p>{sportingChoice ? sportingChoiceContactHint(info.id,ru) ?? info.copy.contact : info.copy.contact}</p>
             <div className="am9-pv-requirements" aria-label={t('Requirements','Условия')}>
               {info.requirements.map(([axis, rank], index) => <span key={axis} data-met={permanentRank(rpg, axis) >= rank || undefined}>
                 {permanentRank(rpg, axis) >= rank && <Check size={12} aria-hidden="true" />}
@@ -278,7 +281,7 @@ export function InteractiveTalentTree({
             <strong>{info.copy.name}</strong>
             {info.tier > 0 && <small className="am9-tier-pill">{t('Tier', 'Уровень')} {info.tier}/3</small>}
           </header>
-          <p className="am9-node-contact">{info.copy.contact}</p>
+          <p className="am9-node-contact">{sportingChoice ? sportingChoiceContactHint(info.id,ru) ?? info.copy.contact : info.copy.contact}</p>
           {info.admitted && (
             <div className="am9-node-cost-row">
               <span>
@@ -393,7 +396,7 @@ export function InteractiveTalentTree({
       aria-labelledby={heading}
       data-testid="ordinary-technique-tree-v1"
     >
-      {!visualPilot && <small className="x2-small">{t('Techniques are Auto-only in this pilot. Manual shot choices stay yours.',
+      {!visualPilot && !sportingChoice && <small className="x2-small">{t('Techniques are Auto-only in this pilot. Manual shot choices stay yours.',
         'В этом тесте приёмы работают только в Авто. В ручном режиме удар выбираете вы.')}</small>}
       {/* 1. Wrap-safe Interactive Header + 3-Slot Active Loadout Dock */}
       <header className="am9-tree-head">
