@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { RankedCupEvent } from '../longTerm/rankedCup';
 import { createArchiveCareer } from '../v10g/sportFirst';
-import { albumPage, titlePage } from './album';
+import { albumPage, titlePage } from './albumPage';
 import { AlbumPage } from './Album';
 import { chooseAmbition, freshWorldBlock, isAmbitionId, validWorld, type WorldBlock } from './model';
 import { cupStep, seasonEvents, type SeasonSources } from './season';

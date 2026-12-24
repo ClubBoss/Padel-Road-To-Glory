@@ -7,7 +7,7 @@ import type { DeltaState } from '../w19/deltaEngine';
 import type { T } from '../waveX2/waveX2Model';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { CourtBars } from './CourtEffect';
-import { courtForm, formOf, ordinaryAthlete } from './courtEffect';
+import { courtForm, formOf, ordinaryAthlete } from './courtNumbers';
 import { Versus } from './Visual';
 
 export const NUMBERS_FROM = 5;

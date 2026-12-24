@@ -7,7 +7,7 @@ import { WatchRally } from '../matchHighlights/WatchRally';
 import type { DeltaState } from '../w19/deltaEngine';
 import type { HorizonGoal } from '../waveX2/careerHorizonPlan';
 import { X3PairArt } from '../waveX3/X3PairArt';
-import type { Page } from './album';
+import type { Page } from './albumPage';
 import type { WorldBlock } from './model';
 import { Versus } from './Visual';
 import { setLabel } from './view';

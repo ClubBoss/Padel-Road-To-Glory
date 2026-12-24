@@ -31,7 +31,7 @@ import { Bracket, Chips, chipsOf, PersonArt } from './Visual';
 import { AlbumPage } from './Album';
 import { CareerNumbers, NUMBERS_FROM } from './Numbers';
 import type { RpgState } from '../../lib/legacies/progression';
-import { albumPage } from './album';
+import { albumPage } from './albumPage';
 import { ambitionChoices, chosen, type CareerGoals } from './ambition';
 import { lessonNeeds, lessonStart, readLoss, type Fix, type LossRead, type Need, type Setup } from './coach';
 import { lessonById, LESSONS, nextLessons, type LessonLock, type Pair } from './lessons';

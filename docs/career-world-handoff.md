@@ -80,7 +80,7 @@ No price, reward, case rule, attribute, opponent, competition rule, queue or sav
 | The player chooses what the career is for (home, attribute, partner, rival, club project, cup, reputation). The choice leads Home, Career and Result until it is reached. | `ambition.ts`, op `world-ambition` |
 | A funded club project appears in the club picture, dimmed before the purchase. A new home, wing or project gets one short before/after moment. | `clubs.ts`, `HomeMoment.tsx`, `scripts/art/club_projects.py` |
 | A season road, five competitions with their real field, own record against each pair, the last run as a bracket, and what opens a locked cup. | `season.ts`, `SeasonCard` |
-| Every trophy and story card opens an album page: score, opponent, partner, replay when the last Live record belongs to that set, rematch. Unknown facts are named as unknown. | `album.ts`, `Album.tsx` |
+| Every trophy and story card opens an album page: score, opponent, partner, replay when the last Live record belongs to that set, rematch. Unknown facts are named as unknown. | `albumPage.ts`, `Album.tsx` |
 | The ranking is personal. A winning pair adds the event's points to each player; each keeps their own total after a partner change. | `longTerm/personalRank.ts`, `RankGain` on the Result |
 | Rewards, goals, meetings and cup runs are icons, bars, portraits and brackets instead of sentences; the full sentence stays for screen readers. | `Visual.tsx`, `HomeGoals`, `GoalArt`, `DeedArt` |
 

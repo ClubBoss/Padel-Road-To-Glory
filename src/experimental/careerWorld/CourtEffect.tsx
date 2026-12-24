@@ -8,7 +8,7 @@ import type { TechniqueIdV1 } from '../athleteMastery9/techniqueRegistryV1';
 import type { ArchiveLoadout } from '../bplus/archive';
 import type { DeltaState } from '../w19/deltaEngine';
 import type { T } from '../waveX2/waveX2Model';
-import { courtDuel, courtForm, formOf, ordinaryAthlete, type CourtForm, type Duel } from './courtEffect';
+import { courtDuel, courtForm, formOf, ordinaryAthlete, type CourtForm, type Duel } from './courtNumbers';
 import { HABITS } from './scouting';
 import { AXIS_NAME } from './view';
 

@@ -11,7 +11,7 @@ import { axis, reachOf, speedOf } from '../livePractice/simulation';
 import { PLAN_EDGE } from '../livePractice/courtLaw';
 import { CONVERGENCE_SCALE, setupBuilds } from '../livePractice/sportingSetup';
 import { lockDeltaTactic, prepareDeltaMatch } from '../w19/deltaEngine';
-import { courtDuel, courtForm, formOf, ordinaryAthlete } from './courtEffect';
+import { courtDuel, courtForm, formOf, ordinaryAthlete } from './courtNumbers';
 import { CourtBars, CourtDuel, courtValue, DrillEffect, KitEffect, TechniqueCourt } from './CourtEffect';
 
 const saves = new Map<number, IncSave>(), t = (en: string) => en;
