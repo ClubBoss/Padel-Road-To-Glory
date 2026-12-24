@@ -1,5 +1,7 @@
-import { expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { afterEach, expect, it, vi } from 'vitest';
 import { computeCourtStageRect } from '../integratedMatch/courtProjection';
+import { HALL_URLS, hallClub, loadHallArt } from './hallArt';
 import { courtFirstStage, courtHallEnabled, courtHallStage } from './LivePractice';
 
 const base = (w: number, h: number) => courtFirstStage(w, h, computeCourtStageRect(w, h, 'Cplus'));
@@ -21,4 +23,25 @@ it('is the default view of the Career Reputation TEST only and can be switched o
   expect(courtHallEnabled('?manualServiceCareer1=4&collectionMastery1=2&visualPilot1=1')).toBe(false);
   expect(courtHallEnabled('?careerReputation1=1')).toBe(false);
   expect(courtHallEnabled('')).toBe(false);
+});
+
+afterEach(() => vi.unstubAllGlobals());
+const picture = (w: number, h: number, ok = true) => vi.stubGlobal('Image', class { src = ''; naturalWidth = w; naturalHeight = h; decode() { return ok ? Promise.resolve() : Promise.reject(new Error('broken')); } });
+it('gives every later club its own hall and keeps the brick hall as the first club and the fallback', async () => {
+  expect(HALL_URLS[0]).toBeUndefined(); expect(new Set(HALL_URLS.slice(1)).size).toBe(3);
+  expect(hallClub({ frontierIndex: 2 }, { frontierIndex: 3 } as never)).toBe(2);
+  expect(hallClub(undefined, { frontierIndex: 3, clubRevisitV1: { club: 1 } } as never)).toBe(1);
+  expect(hallClub(undefined, { frontierIndex: 3 } as never)).toBe(3);
+  expect(hallClub(undefined, undefined)).toBe(0);
+  picture(896, 1200); expect(await loadHallArt(0)).toBeUndefined(); expect(await loadHallArt(2)).toMatchObject({ src: HALL_URLS[2] });
+  picture(800, 600); expect(await loadHallArt(1)).toBeUndefined();
+  picture(896, 1200, false); expect(await loadHallArt(3)).toBeUndefined();
+});
+it('ships each hall at the calibrated court size', () => {
+  for (const name of ['clay', 'coast', 'arena']) {
+    const b = readFileSync(`src/assets/integrated-match/court-halls/${name}.webp`);
+    expect(b.toString('latin1', 12, 16)).toBe('VP8 ');
+    expect([b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff]).toEqual([896, 1200]);
+    expect(b.length).toBeLessThan(270_000);
+  }
 });

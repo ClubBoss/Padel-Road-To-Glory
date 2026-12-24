@@ -50,9 +50,13 @@ interrupted match per set, duplicate settlement refused. Scripted player, not a 
 - Quick-only careers cannot earn these deeds, so the pacing above is unchanged for them; cup players rank up sooner.
 
 ## Court hall
-The painted brick hall stays visible in every venue, continues to both screen edges, and the portrait court is up to 20% taller
+The painted hall stays visible in every venue, continues to both screen edges, and the portrait court is up to 20% taller
 (no gain at 320x568, where there is no spare height). Presentation only. Default in this TEST; `courtHall1=0` restores the
-previous view. All clubs share one hall for now: Clay, Coast and Arena still need artwork of the same quality.
+previous view. Municipal keeps the brick hall;
+Clay, Coast and Arena have their own plates in `src/assets/integrated-match/court-halls/`, authored by
+`scripts/court-halls/render.py` around the original turf, lines, net, near glass and side fences, so the projection is unchanged.
+Only the hosting club's plate is loaded (about 190-245 KB); if it fails or is late, the brick hall is shown.
+At 320x568 the HUD hides the upper motifs (lighthouse, sun, clock, scoreboard). Not checked on real devices.
 
 ## Open
 - In the browser one Regional semifinal (EN 320) and one ordinary Live set (RU 390) were played to the end with scripted touch input. Screen readers and real devices were not checked.
