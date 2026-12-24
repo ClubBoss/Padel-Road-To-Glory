@@ -19,10 +19,12 @@ function wantedPath(state: DeltaState) {
   const wanted = wantedSeries(state), plan = wanted && collectionPlan(state).find(p => p.tier === wanted.tier);
   if (!wanted || !plan) return undefined;
   const pp = (state.archive?.ppHalf ?? 0) / 2, more = wanted.missing.length - 1, id = wanted.missing[0]!;
+  const roleChoice = state.archive?.racketRolesV1 === 1 && id.split(':')[1] === 'racket';
+  const wantedName = (t: T) => archiveModelName(t, id, true) + (roleChoice ? t(' (Drive or Precision)', ' (Drive или Precision)') : '');
   const chance = plan.newChanceUnderOne ? ['under 1%', 'меньше 1%'] : [`at least ${plan.newChance}%`, `не меньше ${plan.newChance}%`];
   return { have: wanted.have, title: [`Finish the tier ${wanted.tier} ${GRADE[wanted.grade]![0]} series (${wanted.have}/6)`, `Собрать серию уровня ${wanted.tier}: ${GRADE[wanted.grade]![1]} (${wanted.have}/6)`] as Pair,
-    path: [`Wanted: ${archiveModelName(en, id, true)}${more ? ` and ${more} more` : ''} · tier ${wanted.tier} Sport case, ${plan.price} PP (you have ${pp}) · any new item: ${chance[0]}`,
-      `Ищем: ${archiveModelName(russian, id, true)}${more ? ` и ещё ${more}` : ''} · спорт-кейс уровня ${wanted.tier}, ${plan.price} PP (у вас ${pp}) · любая новая вещь: ${chance[1]}`] as Pair };
+    path: [`Wanted: ${wantedName(en)}${more ? ` and ${more} more` : ''} · tier ${wanted.tier} Sport case, ${plan.price} PP (you have ${pp}) · any new item: ${chance[0]}`,
+      `Ищем: ${wantedName(russian)}${more ? ` и ещё ${more}` : ''} · спорт-кейс уровня ${wanted.tier}, ${plan.price} PP (у вас ${pp}) · любая новая вещь: ${chance[1]}`] as Pair };
 }
 
 /** An open deed as the existing next-goal row: it opens a screen that already exists and never starts a match. */

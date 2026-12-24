@@ -1,5 +1,5 @@
 import type { DeltaArenaEvent, DeltaState } from '../w19/deltaEngine';
-import { ARCHIVE_MODELS, archiveTier, type ModelId } from '../bplus/archive';
+import { ARCHIVE_MODELS, archiveFamilyId, archiveTier, type ArchiveFamilyId, type ModelId } from '../bplus/archive';
 import { masteryCopies, masteryLevel } from '../bplus/equipmentMastery';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
@@ -55,9 +55,10 @@ const rivalTitle = (name: string) => (need: number): Pair => need === 1 ? [`Firs
   : [`${need} set wins over ${name}`, `Побед над ${name}: ${need}`];
 const slug = (name: string) => name.toLowerCase().replace(/[^a-z]+/g, '-');
 
+// A series is six slot families; Drive and Precision are separate owned models of the same racket family.
 const SERIES = [...new Set(ARCHIVE_MODELS.map(m => `${m.tier}:${m.grade}`))].map(key => {
   const models = ARCHIVE_MODELS.filter(m => `${m.tier}:${m.grade}` === key);
-  return { key, ids: models.map(m => m.id) };
+  return { key, ids: models.map(m => archiveFamilyId(m.id)) };
 }).filter(series => series.ids.length === 6);
 
 export const PROJECTS: readonly Readonly<{ cents: number; club: number; title: Pair }>[] = [
@@ -95,20 +96,20 @@ export const DEEDS: readonly Deed[] = [
 const BY_ID = new Map(DEEDS.map(d => [d.id, d]));
 export const deedById = (id: string) => BY_ID.get(id);
 
-export type WantedSeries = Readonly<{ tier: number; grade: string; have: number; missing: readonly ModelId[] }>;
+export type WantedSeries = Readonly<{ tier: number; grade: string; have: number; missing: readonly ArchiveFamilyId[] }>;
 /** The unfinished six-piece series closest to complete among the case tiers the player may already open. */
 export function wantedSeries(d: DeltaState): WantedSeries | undefined {
   if (!d.archive) return undefined;
-  const has = new Set<string>(d.archive.owned), open = archiveTier(d.cleared);
+  const has = new Set(d.archive.owned.map(archiveFamilyId)), open = archiveTier(d.cleared);
   return SERIES.map(({ key, ids }) => { const [tier, grade] = key.split(':') as [string, string], missing = ids.filter(id => !has.has(id)); return { tier: Number(tier), grade, have: ids.length - missing.length, missing }; })
     .filter(s => s.tier <= open && s.missing.length > 0).sort((a, b) => b.have - a.have || b.tier - a.tier || a.grade.localeCompare(b.grade))[0];
 }
-const seriesDone = (owned: readonly string[]) => { const has = new Set(owned); return SERIES.filter(s => s.ids.every(id => has.has(id))).length; };
+const seriesDone = (owned: readonly ModelId[]) => { const has = new Set(owned.map(archiveFamilyId)); return SERIES.filter(s => s.ids.every(id => has.has(id))).length; };
 const toursDone = (d: DeltaState) => { const t = d.tour; return t ? t.completed.styles + t.completed.mastery + (t.eliteCompleted?.styles ?? 0) + (t.eliteCompleted?.mastery ?? 0) : 0; };
 
 /** Current progress of every deed counter, from persisted records only. All of them only ever grow. */
 function progress(d: DeltaState, inc: CareerHost, cups: CupTitles = {}) {
-  const owned: readonly string[] = d.archive?.owned ?? [];
+  const owned = d.archive?.owned ?? [];
   const merged = d.archive ? [...masteryCopies(d.archive.cases).values()].filter(n => masteryLevel(n) >= 5).length : 0;
   const series = seriesDone(owned), tours = toursDone(d);
   return (deed: Deed): number => {
@@ -175,7 +176,7 @@ export function careerEffects(inc: CareerHost | undefined): Effects {
   return sum;
 }
 /** Showcase: owned items draw a crowd even when a stronger one is worn: 1% per two items, 4% per complete series. */
-export function showcaseCrowd(inc: CareerHost | undefined, owned: readonly string[] | undefined): number {
+export function showcaseCrowd(inc: CareerHost | undefined, owned: readonly ModelId[] | undefined): number {
   return inc?.career && owned ? Math.floor(owned.length / 2) + 4 * seriesDone(owned) : 0;
 }
 export const withPercent = (value: number, percent: number) => percent ? Math.floor(value * (100 + percent) / 100) : value;
