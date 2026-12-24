@@ -1,3 +1,4 @@
+import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import type { DeltaState } from '../w19/deltaEngine';
 import type { PrimaryAxisId } from '../../core/types';
 import { PEAK_ROMAN } from '../peakMastery/peakMastery';
@@ -14,7 +15,7 @@ export type Streak = readonly [now: number, best: number];
 export const AXIS_NAME: Readonly<Record<PrimaryAxisId, Pair>> = { power: ['Power', 'Сила'], agility: ['Agility', 'Ловкость'], control: ['Control', 'Контроль'] };
 const AXES = ['power', 'agility', 'control'] as const;
 export const RUN_FROM = 5, GAP_FROM = 3, LEAD_LOSSES = 3, CENTURY = 100;
-const ID = /^(run-[1-9]\d{0,3}|gap-\d|peak-(power|agility|control)-([1-9]|10)|lead:.{1,60})$/;
+const ID = /^(run-[1-9]\d{0,3}|gap-\d|peak-(power|agility|control)-([1-9]|10)|lead:.{1,60}|wins-[1-9]\d{0,3}:.{1,60}|pair-[1-9]\d{0,3}:[a-z_]{1,40})$/;
 type Kept = Pick<WorldBlock, 'moments' | 'streak'>;
 /** Peak tiers already told, by attribute. The first reading of an older career only sets this mark: its past has no known date. */
 export type Peaks = Readonly<Record<PrimaryAxisId, number>>;
@@ -35,6 +36,11 @@ export function rememberMoments(old: Kept, fact: SetFact, d: DeltaState, path: s
   }
   const sets = d.world?.rivals && Object.hasOwn(d.world.rivals, fact.rival) ? d.world.rivals[fact.rival] : undefined, lead = `lead:${fact.rival}`;
   if (fact.won && sets && sets.played - sets.won >= LEAD_LOSSES && sets.won * 2 === sets.played + 1 && !rows.some(r => r[0] === lead)) rows.push([lead, fact.seq]);
+  // Round numbers of a real rivalry and a real pair. They are written in the set that reaches them, never afterwards.
+  const beaten = fact.won && sets ? sets.won : 0, beat = `wins-${beaten}:${fact.rival}`;
+  if ((beaten === 5 || beaten > 0 && beaten % 10 === 0) && !rows.some(r => r[0] === beat)) rows.push([beat, fact.seq]);
+  const together = fact.partner ? d.athlete.story.pairHistory?.[fact.partner]?.played ?? 0 : 0, pair = `pair-${together}:${fact.partner}`;
+  if ((together === 10 || together > 0 && together % 25 === 0) && !rows.some(r => r[0] === pair)) rows.push([pair, fact.seq]);
   const gap = fact.won && path ? closedGap(path) : 0;
   if (gap >= GAP_FROM && !rows.some(r => r[0].startsWith('gap-') && Number(r[0].slice(4)) >= gap)) rows.push([`gap-${gap}`, fact.seq]);
   return { streak: [run, Math.max(best, run)], ...(rows.length ? { moments: rows } : {}) };
@@ -54,9 +60,15 @@ export function validMoments({ moments, streak, peaks, seq }: Pick<WorldBlock, '
   return moments === undefined || Array.isArray(moments) && moments.every((r, i) => Array.isArray(r) && r.length === 2 && typeof r[0] === 'string' && ID.test(r[0]) && int(r[1], i ? moments[i - 1]![1] : 1, seq)) &&
     new Set(moments.map(r => r[0])).size === moments.length;
 }
-export type Moment = Readonly<{ id: string; seq: number; kind: 'run' | 'lead' | 'gap' | 'peak' | 'century'; count: number; rival?: string; axis?: PrimaryAxisId; title: Pair }>;
+export type Moment = Readonly<{ id: string; seq: number; kind: 'run' | 'lead' | 'gap' | 'peak' | 'century' | 'wins' | 'pair'; count: number; rival?: string; partner?: string; axis?: PrimaryAxisId; title: Pair }>;
 export function momentOf([id, seq]: MomentRow): Moment {
   if (id.startsWith('lead:')) { const rival = id.slice(5); return { id, seq, kind: 'lead', count: 0, rival, title: [`Ahead of ${rival} on sets`, `Впереди по сетам: ${rival}`] }; }
+  if (id.startsWith('wins-') || id.startsWith('pair-')) {
+    const at = id.indexOf(':'), count = Number(id.slice(5, at)), who = id.slice(at + 1);
+    if (id[0] === 'w') return { id, seq, kind: 'wins', count, rival: who, title: [`${count} wins over ${who}`, `Побед над парой ${who}: ${count}`] };
+    const name = PARTNERS_CATALOG[who]?.name ?? '';
+    return { id, seq, kind: 'pair', count, partner: who, title: [`${count} sets with ${name}`, `${name}: сетов вместе ${count}`] };
+  }
   if (id.startsWith('peak-')) { const [, axis, tier] = id.split('-') as [string, PrimaryAxisId, string], n = Number(tier), name = AXIS_NAME[axis]; return { id, seq, kind: 'peak', count: n, axis, title: [`${name[0]}: Peak ${PEAK_ROMAN[n - 1]}`, `${name[1]}: пик ${PEAK_ROMAN[n - 1]}`] }; }
   const kind = id.startsWith('run') ? 'run' as const : 'gap' as const, count = Number(id.slice(4));
   return { id, seq, kind, count, title: kind === 'run' ? [`Record run: ${count} wins`, `Рекорд: побед подряд ${count}`] : [`Won from ${count} games down`, `Победа: отыграно геймов ${count}`] };

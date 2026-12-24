@@ -22,6 +22,9 @@ export function ordinaryAppliedTechnique(event: ContactWitness, setup: unknown):
   const loadout = frozen && 'techniqueLoadoutV1' in frozen ? frozen.techniqueLoadoutV1 : undefined;
   if (event.kind !== 'stroke' || event.actor !== 'alex' || !validTechniqueLoadoutV1(loadout)) return;
   if (event.requested !== undefined) {
+    // Second catalogue: the player's own lob or bandeja, played steadier.
+    if ((event.technique==='reset_lob' && event.action==='lob' || event.technique==='patient_bandeja' && event.action==='bandeja') &&
+        loadout.active.some(entry=>entry.id===event.technique)) return event.technique;
     const version=frozen && 'manualServiceCareerV1' in frozen ? frozen.manualServiceCareerV1 : undefined;
     if ((version!==4 && version!==5 && version!==6) || event.requested!=='pressure' || event.resolved!=='pressure' ||
         typeof event.incoming!=='number' || !Number.isFinite(event.incoming) || event.incoming<=0 ||

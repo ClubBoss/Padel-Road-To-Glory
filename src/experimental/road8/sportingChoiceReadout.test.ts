@@ -24,11 +24,11 @@ describe('Sporting Choice feedback uses its real frozen court, not a career URL'
   expect(ordinaryAppliedTechnique(angle,{...frozen,manualServiceCareerV1:5})).toBeUndefined();
   expect(ordinaryAppliedTechnique(angle,{...frozen,techniqueLoadoutV1:{...load,active:[{id:'net_rush',tier:1}]}})).toBeUndefined();
  });
- it('distinguishes the short manual volley and Auto-only Rush in both languages; planned moves have no gesture',()=>{
+ it('distinguishes the short manual volley and Auto-only Rush in both languages, and the gesture of the two later moves',()=>{
   for(const ru of [false,true]) {
     expect(sportingChoiceContactHint('soft_angle',ru)).toContain(ru?'по диагонали':'across court');
     expect(sportingChoiceContactHint('net_rush',ru)).toContain(ru?'Только Авто':'Auto only');
-    expect(sportingChoiceContactHint('reset_lob',ru)).toBeUndefined();
+    for(const id of ['reset_lob','patient_bandeja'] as const) expect(sportingChoiceContactHint(id,ru)).toContain(ru?'стик':'hold');
   }
  });
  it('uses legal served rallies, never an injected feed, for the new version',()=>{

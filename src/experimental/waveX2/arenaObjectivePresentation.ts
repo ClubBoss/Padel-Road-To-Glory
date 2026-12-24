@@ -1,3 +1,4 @@
+import type { SettledCup } from '../liveSettlement/objectives';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { DELTA_ARENA_EVENTS, DELTA_PLANS, DELTA_ARENA_OBJECTIVE_VERSION, deltaArenaRival, deltaCupObjective, deltaTourAllowedPlans, deltaTourUnlocked,
   type DeltaArenaEvent, type DeltaArenaObjectiveVersion, type DeltaState } from '../w19/deltaEngine';
@@ -43,7 +44,7 @@ export function arenaMatchdayBrief(state:DeltaState,event:DeltaArenaEvent|undefi
     return t('To count this tour round, win the set','Для зачёта раунда тура выиграйте сет')+' · '+condition(event,version,t);
   }
   if (tour) return; // existing Styles plan disclosure remains authoritative
-  if (!elite&&!state.arenaMedals?.includes(event)) return t('First medal: win this Quick set.','Первая медаль: выиграйте этот быстрый сет.');
+  if (!elite&&!state.arenaMedals?.includes(event)) return intent?.lateLive||draft?.lateLiveV1 ? t('First medal: win this set.','Первая медаль: выиграйте этот сет.') : t('First medal: win this Quick set.','Первая медаль: выиграйте этот быстрый сет.');
   if (!state.arenaMastery?.includes(event))
     return t('Optional mastery: win the set','Мастерство по желанию: выиграйте сет')+' · '+condition(event,version,t);
 }
@@ -65,19 +66,34 @@ export function canonicalArenaReceipt(state:DeltaState,reward:WaveXRewardInfo) {
   return {event,last};
 }
 
+/** The same receipt for a cup played on court: the score and the objective both come from its verified replay. */
+export function liveArenaReceipt(state:DeltaState,reward:WaveXRewardInfo):SettledCup|undefined {
+  const cup=reward.liveCup;
+  return cup&&reward.source==='live'&&reward.champion&&reward.arenaEvent===cup.event&&!state.draft&&state.cleared===FRONTIERS.length&&
+    deltaArenaRival(cup.event,cup.elite,state.eliteCalibration).name===reward.rival?cup:undefined;
+}
 export function arenaObjectiveReceipt(state:DeltaState,reward:WaveXRewardInfo,firstMedal:boolean,eliteMasteryFinal:boolean,t:T) {
+  const live=liveArenaReceipt(state,reward);
+  if (live) {
+    if (firstMedal||!state.arenaMedals?.includes(live.event)||
+        !live.mastered&&state.arenaMastery?.includes(live.event)&&state.tour?.active?.format!=='mastery'&&!eliteMasteryFinal) return;
+    return objectiveLine(live.event,3,live.measured.value,live.measured.achieved,live.measured.errors,reward.won,t);
+  }
   const receipt=canonicalArenaReceipt(state,reward);
   if (!receipt||firstMedal||!state.arenaMedals?.includes(receipt.event)) return;
   const {event,last}=receipt;
   if (!last.arenaMastered&&state.arenaMastery?.includes(event)&&state.tour?.active?.format!=='mastery'&&!eliteMasteryFinal) return;
   const version=last.arenaObjectiveVersion??1;
   const measured=deltaCupObjective(event,last.match,version);
+  return objectiveLine(event,version,measured.value,measured.achieved,measured.errors,reward.won,t);
+}
+function objectiveLine(event:DeltaArenaEvent,version:DeltaArenaObjectiveVersion,value:number,achieved:boolean,errors:number|undefined,won:boolean,t:T) {
   const copy=arenaObjectiveCopy(event,version,t);
-  const text=`${copy.metric}: ${measured.value} (${measured.comparison==='at_least'?'≥':'≤'} ${measured.target})`+
-    (measured.errorLimit!==undefined?` · ${t('Unforced errors','Невынужденные ошибки')}: ${measured.errors} (≤ ${measured.errorLimit})`:'');
-  return {achieved:measured.achieved,text,status:measured.achieved?t('Sporting objective met','Игровая цель выполнена')
+  const text=`${copy.metric}: ${value} (${copy.comparison==='at_least'?'≥':'≤'} ${copy.target})`+
+    ('errorLimit' in copy?` · ${t('Unforced errors','Невынужденные ошибки')}: ${errors} (≤ ${copy.errorLimit})`:'');
+  return {achieved,text,status:achieved?t('Sporting objective met','Игровая цель выполнена')
     :t('Sporting objective not met','Игровая цель не выполнена'),
-    ...(reward.won?{}:{requiresWin:t('A set win is required.','Нужна победа в сете.')})};
+    ...(won?{}:{requiresWin:t('A set win is required.','Нужна победа в сете.')})};
 }
 
 
@@ -128,6 +144,14 @@ function buildArenaContinuation(state:DeltaState,nextEvent:DeltaArenaEvent,plans
  * from the active tour. Cup wins consume the two qualifying wins; the player
  * must earn them again before the next Cup becomes playable. */
 export function arenaResultContinuation(state:DeltaState,reward:WaveXRewardInfo) {
+  if (reward.source==='live') {
+    const cup=liveArenaReceipt(state,reward), touring=state.tour?.active;
+    // A court set belongs here only when it was a cup, or a qualifying set of the open tour.
+    if (!arenaRouteContext(state)||!cup&&(!touring||reward.champion||reward.arenaEvent)||touring&&!deltaTourUnlocked(state)||cup&&cup.elite!==Boolean(touring?.elite)) return;
+    const round=eligibleTourRound(state,cup?.event);
+    const event=touring?round?.event:cup&&!reward.won?cup.event:DELTA_ARENA_EVENTS.find(e=>!state.arenaMedals?.includes(e));
+    return event?buildArenaContinuation(state,event,round?.plans??DELTA_PLANS,event===cup?.event,undefined,cup||reward.won?undefined:reward.rival):undefined;
+  }
   const receipt=canonicalArenaReceipt(state,reward);
   const active=state.tour?.active,last=state.last;
   if(!last||!arenaRouteContext(state))return;

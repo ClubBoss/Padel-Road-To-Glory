@@ -1,4 +1,5 @@
-import { hasCourtLawMark } from '../livePractice/courtLaw';
+import { hasShotSkillMark } from '../livePractice/shotSkill';
+import { hasCourtLawMark, hasPartnerMannerMark } from '../livePractice/courtLaw';
 import { eligiblePartnerGrowthDraft, hasPartnerGrowthMark, validEarnedPartnerGrowth } from '../longTerm/partnerVeteranGrowth';
 import {hasWorldCourtMark,admittedWorldCourtPair,admittedSportingPair,validWorldCourtHistory} from '../longTerm/worldCourtAdmission';
 import {hasRankedCupMark,validRankedCupShape} from '../longTerm/rankedCupMark';
@@ -24,7 +25,7 @@ import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { computeChecksum, validateAthleteState } from '../../adapters/storage/saveStorage';
 import { ledgerCapFor, validIncRefundAuthority, validLegacyProvenance } from '../../core/economy/ledger';
 import { validRecordedMatch } from '../../core/match/recordedMatchValidation';
-import { DELTA_ARENA_EVENTS, deltaArenaRival, DELTA_AXES, DELTA_EDITIONS, DELTA_PERKS, DELTA_PLANS, DELTA_TIER_MAX, DELTA_REVIEW_BATCH, DELTA_TOUR_FORMATS, canPlayChampion, deltaChapterCount, deltaCupObjective, deltaEliteUnlocked, deltaFrontier, deltaRival, effectiveAxes, deltaTourFeatured, deltaTourUnlocked, isPostCrownOrdinaryLiveDraft, postCrownOrdinaryLivePair, prepareDeltaMatch, gearCost, gearLimit, incomeCapacity, type DeltaState } from './deltaEngine';
+import { hasLateLiveMark, isArenaLiveDraft, tourBlocksLive, DELTA_ARENA_EVENTS, deltaArenaRival, DELTA_AXES, DELTA_EDITIONS, DELTA_PERKS, DELTA_PLANS, DELTA_TIER_MAX, DELTA_REVIEW_BATCH, DELTA_TOUR_FORMATS, canPlayChampion, deltaChapterCount, deltaCupObjective, deltaEliteUnlocked, deltaFrontier, deltaRival, effectiveAxes, deltaTourFeatured, deltaTourUnlocked, isPostCrownOrdinaryLiveDraft, postCrownOrdinaryLivePair, prepareDeltaMatch, gearCost, gearLimit, incomeCapacity, type DeltaState } from './deltaEngine';
 import { readTourJournal } from './tourJournal';
 export const DELTA_SAVE_KEY = 'padel_road_to_glory_experiment_delta_v1';
 export function serializeDelta(state: DeltaState): string {
@@ -190,8 +191,11 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
     } else if (s.matchSeq !== 0 && !verifyExternalResult) return null;
     if (s.draft) {
       const d = s.draft;
-      if(hasCourtLawMark(d)&&(!allowD23Live||d.courtLawV1!==1||d.primeQuickV1||d.arenaEvent))return null;
-      if(Object.hasOwn(d,'manualServiceCareerV1')&&(!allowD23Live||(d.manualServiceCareerV1!==1&&d.manualServiceCareerV1!==2&&d.manualServiceCareerV1!==3&&d.manualServiceCareerV1!==4&&d.manualServiceCareerV1!==5&&d.manualServiceCareerV1!==6)||d.manualServiceCareerV1===6&&s.archive?.racketRolesV1!==1||d.premiumJourneyV1!==3||d.a633CareerV1!==2||d.staminaCareerV1!==1||d.champion||d.arenaEvent||d.arenaElite||s.tour?.active||s.trialPartner||d.clubRevisitV1||d.rankedEventV1||d.rankedCupEventV1||d.worldCourtV1||d.primeQuickV1))return null;
+      if(hasShotSkillMark(d)&&(d.shotSkillV1!==1||!hasCourtLawMark(d)))return null;
+      if(hasPartnerMannerMark(d)&&(d.partnerMannerV1!==1||!hasCourtLawMark(d)))return null;
+      if(hasCourtLawMark(d)&&(!allowD23Live||d.courtLawV1!==(d.arenaEvent?2:1)||d.primeQuickV1||d.arenaEvent&&d.lateLiveV1!==1))return null;
+      if(hasLateLiveMark(d)&&(!allowD23Live||(d.arenaEvent?!isArenaLiveDraft(s):!isPostCrownOrdinaryLiveDraft(s))))return null;
+      if(Object.hasOwn(d,'manualServiceCareerV1')&&(!allowD23Live||(d.manualServiceCareerV1!==1&&d.manualServiceCareerV1!==2&&d.manualServiceCareerV1!==3&&d.manualServiceCareerV1!==4&&d.manualServiceCareerV1!==5&&d.manualServiceCareerV1!==6)||d.manualServiceCareerV1===6&&s.archive?.racketRolesV1!==1||d.premiumJourneyV1!==3||d.a633CareerV1!==2||d.staminaCareerV1!==1||d.champion||d.arenaEvent||d.arenaElite||tourBlocksLive(s)||s.trialPartner||d.clubRevisitV1||d.rankedEventV1||d.rankedCupEventV1||d.worldCourtV1||d.primeQuickV1))return null;
       if(Object.hasOwn(d,'primeQuickV1')&&(!allowD23Live||!validPrimeQuickForm(d.primeQuickV1)||!postCrownOrdinaryLivePair(s,d.rivalName)||d.champion||d.arenaEvent||d.arenaElite||hasClubRevisitMark(d)||hasHeroMasteryMark(d)||hasOpponentPolicyMark(d)||hasStaminaCareerMark(d)||Object.hasOwn(d,'primeSportV1')||d.courtSideV1!==undefined))return null;
       if(hasPartnerGrowthMark(d)&&(!allowD23Live||!eligiblePartnerGrowthDraft(s)||!validEarnedPartnerGrowth(s,d.partnerGrowthV1,d.partnerId)))return null;
       if(hasRankedCupMark(d)&&(!allowD23Live||!validRankedCupShape(d)||d.arenaEvent||d.arenaElite||d.primeQuickV1))return null;
@@ -206,17 +210,17 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
       if (hasStaminaCareerMark(d) && (!allowD23Live || d.staminaCareerV1 !== 1 || d.heroMasteryV1 !== INTEGRATED_RPG_V5 || d.arenaElite || !hasOpponentPolicyMark(d))) return null;
       // D23 marks belong only to eligible, singly versioned Live preparations.
       if (hasOpponentPolicyMark(d) && (!allowD23Live || !readOpponentPolicyV1(d.opponentPolicyV1) ||
-          (hasHeroMasteryMark(d) && !isIntegratedRpgMark(d.heroMasteryV1)) || !d.selected || d.champion || d.arenaEvent || s.tour?.active ||
+          (hasHeroMasteryMark(d) && !isIntegratedRpgMark(d.heroMasteryV1)) || !d.selected || d.champion || d.arenaEvent || tourBlocksLive(s) ||
           s.trialPartner || d.partnerId !== s.athlete.selectedPartnerId || s.athlete.economy.ledgerVersion !== 2 ||
           !s.development || s.archive?.mode !== 'sport-stable' || !admittedSportingPair(d))) return null;
       if (hasHeroMasteryMark(d) && (!allowD23Live || !isHeroMasteryValue(d.heroMasteryV1) || (isCombinedRpgMark(d.heroMasteryV1) && !readOpponentPolicyV1(d.opponentPolicyV1)) || !d.selected ||
-          d.champion || d.arenaEvent || s.tour?.active || s.trialPartner || d.partnerId !== s.athlete.selectedPartnerId ||
+          d.champion || d.arenaEvent || tourBlocksLive(s) || s.trialPartner || d.partnerId !== s.athlete.selectedPartnerId ||
           s.athlete.economy.ledgerVersion !== 2 || !s.development || s.archive?.mode !== 'sport-stable' ||
           !admittedSportingPair(d))) return null;
       if (s.cleared >= FRONTIERS.length && (d.courtSideV1 !== undefined || hasHeroMasteryMark(d) || hasOpponentPolicyMark(d)) &&
           !isPostCrownOrdinaryLiveDraft(s)) return null;
       if (d.courtSideV1 !== undefined && ((d.courtSideV1 !== 'left' && d.courtSideV1 !== 'right') ||
-          !d.selected || s.athlete.economy.ledgerVersion !== 2 || !s.development || s.archive?.mode !== 'sport-stable' || d.arenaEvent || s.tour?.active)) return null;
+          !d.selected || s.athlete.economy.ledgerVersion !== 2 || !s.development || s.archive?.mode !== 'sport-stable' || d.arenaEvent || tourBlocksLive(s))) return null;
       if (d.arenaEvent !== undefined && (s.cleared !== 4 || !d.champion || d.opening !== 'club' ||
         !DELTA_ARENA_EVENTS.includes(d.arenaEvent))) return null;
       if (d.arenaObjectiveVersion !== undefined && (!d.arenaEvent ||

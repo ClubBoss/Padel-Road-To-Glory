@@ -55,3 +55,12 @@
 }
 .alpha-item-mastery { display: grid; gap: 2px; margin-block: 5px; }
 .alpha-item-mastery progress { inline-size: 100%; max-inline-size: 12rem; block-size: 6px; accent-color: #55c4a3; }
+
+.alpha-item-series{position:absolute;z-index:2;top:3%;left:3%;width:34%;max-width:26px;aspect-ratio:1;border-radius:22%;background:#101a33;box-shadow:0 0 0 1.5px var(--series)}
+.alpha-item-series path{fill:none;stroke:var(--series);stroke-width:2.6;stroke-linecap:square;stroke-linejoin:round}
+.alpha-item-series[data-series="1"]{--series:#7fd08a}.alpha-item-series[data-series="2"]{--series:#6fc3ff}
+.alpha-item-series[data-series="3"]{--series:#ff9d6b}.alpha-item-series[data-series="4"]{--series:#ffd45e}
+.alpha-item-gems{position:absolute;z-index:2;left:0;right:0;bottom:7%;display:flex;justify-content:center;gap:4%;pointer-events:none}
+.alpha-item-gems span{width:9%;max-width:7px;aspect-ratio:1;transform:rotate(45deg);background:#e8eef8;box-shadow:0 0 0 1.5px #101a33}
+.alpha-item-gems[data-grade="rare"] span{background:#6fd3ff}.alpha-item-gems[data-grade="epic"] span{background:#d3a0ff}.alpha-item-gems[data-grade="legendary"] span{background:#ffd95e}
+.alpha-item-frame:has(.alpha-item-series) .alpha-item-icon svg{inline-size:100%;block-size:100%;min-block-size:0}

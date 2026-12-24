@@ -8,8 +8,8 @@ import type { ReviewPairPose } from '../liveSettlement/record';
 import type { PracticeEvent } from '../livePractice/simulation';
 
 type CourtContact = Extract<PracticeEvent, { kind: 'stroke' | 'serve' | 'surface' }>;
-type TechniqueKind = 'rush'|'angle'|'drive'|'finish'|'counter';
-const techniqueKind: Readonly<Record<EvidencedTechniqueId,TechniqueKind>> = {net_rush:'rush',soft_angle:'angle',flat_drive:'drive',overhead_finish:'finish',glass_counter:'counter'};
+type TechniqueKind = 'rush'|'angle'|'drive'|'finish'|'counter'|'reset'|'patient';
+const techniqueKind: Readonly<Record<EvidencedTechniqueId,TechniqueKind>> = {net_rush:'rush',soft_angle:'angle',flat_drive:'drive',overhead_finish:'finish',glass_counter:'counter',reset_lob:'reset',patient_bandeja:'patient'};
 export type CourtContactClip = { kind:'glass'|'net'|TechniqueKind; point:number; steps:readonly CourtContact[]; focus:number; technique?:EvidencedTechniqueId; terminal?:Pick<Extract<PracticeEvent,{kind:'point'}>,'winner'|'reason'>; pairAt?: ReadonlyMap<number,ReviewPairPose> };
 
 /** Complement the actor on an actual near-side return, not a serve or a rival shot. */

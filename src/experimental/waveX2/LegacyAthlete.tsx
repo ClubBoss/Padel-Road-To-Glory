@@ -4,7 +4,7 @@ import { staminaCareerBenefit } from './staminaCareerCopy';
 import { PointPlans, type ControlPlanReview } from './PointPlans';
 import { useId, useRef, useState } from 'react';
 import { hasLongAthlete, allocate, angleAccess, availableSp, axes, athleteLevel, nextAthleteXp, nextAthletePointXp, level, netRushAccess, permanentRank, techniqueAccessV1, techniqueLearnedV1, thresholds, type Axis, type RpgState } from '../../lib/legacies/progression';
-import { TECHNIQUE_ADMITTED_IDS_V1 } from '../athleteMastery9/techniqueRegistryV1';
+import { techniqueCatalogue } from '../athleteMastery9/techniqueRegistryV1';
 import { ordinaryTechniqueName } from '../talentV03/ordinaryTechniqueCopy';
 import type { CandidateAction } from '../liveSettlement/candidateCareer';
 import type { DeltaState } from '../w19/deltaEngine';
@@ -142,7 +142,7 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
         const ready = !wait && free > 0;
         const reviewRpg = ready && rpg.techniqueProfileV1 === 'ordinary-techniques-v1' &&
           !delta.tour?.active && !delta.trialPartner && !delta.sportResearch ? allocate(rpg,axis) : undefined;
-        const unlock = reviewRpg && TECHNIQUE_ADMITTED_IDS_V1
+        const unlock = reviewRpg && techniqueCatalogue(rpg)
           .filter(id => !techniqueLearnedV1(rpg,id) && !techniqueAccessV1(rpg,id) && techniqueAccessV1(reviewRpg,id))
           .map(id=>ordinaryTechniqueName(id,ru)).join(' · ');
         return <button type="button" data-axis={axis} key={axis} data-testid={'convergence-allocate-' + axis}

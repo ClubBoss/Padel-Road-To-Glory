@@ -1,4 +1,4 @@
-import { canonicalArenaReceipt } from './arenaObjectivePresentation';
+import { canonicalArenaReceipt, liveArenaReceipt } from './arenaObjectivePresentation';
 import { archiveTier, type ArchiveCase } from '../bplus/archive';
 import { deltaCupObjective, deltaEliteUnlocked,
   type DeltaArenaEvent, type DeltaState, type DeltaTourFormat } from '../w19/deltaEngine';
@@ -38,15 +38,16 @@ type ArenaRecognition =
  * until its normal entitlement cap; without that case, don't infer a final. */
 export function arenaResultRecognition(state: DeltaState, reward: WaveXRewardInfo,
   earned: ArchiveCase | undefined): ArenaRecognition | undefined {
-  const receipt = canonicalArenaReceipt(state,reward);
-  if (!receipt || !reward.won || !state.arenaMedals?.includes(receipt.event)) return;
-  const {event,last}=receipt;
-  const masteryEarned = last.arenaMastered === true && Boolean(state.arenaMastery?.includes(event)) &&
+  const court = liveArenaReceipt(state,reward);
+  const receipt = court ? undefined : canonicalArenaReceipt(state,reward), event = court?.event ?? receipt?.event;
+  if (!event || !receipt && !court || !reward.won || !state.arenaMedals?.includes(event)) return;
+  const last=receipt?.last, elite=court ? court.elite : last?.arenaElite;
+  const masteryEarned = court ? court.mastered : last?.arenaMastered === true && Boolean(state.arenaMastery?.includes(event)) &&
     deltaCupObjective(event,last.match,last.arenaObjectiveVersion ?? 1).achieved;
   const caseBound = earned?.kind === 'earned' && state.archive?.mode === 'sport-stable' &&
     earned.seq === state.matchSeq && earned.tier === archiveTier(state.cleared) &&
     state.archive.cases.filter(c=>c.kind==='earned'&&c.milestone===earned.milestone).length===1;
-  if (last.arenaElite && caseBound && !state.tour?.active && deltaEliteUnlocked(state)) {
+  if (elite && caseBound && !state.tour?.active && deltaEliteUnlocked(state)) {
     for (const format of ['styles','mastery'] as const) {
       const ordinal = state.tour?.eliteCompleted?.[format];
       if (ordinal && Number.isSafeInteger(ordinal) && ordinal>0 &&
@@ -55,6 +56,6 @@ export function arenaResultRecognition(state: DeltaState, reward: WaveXRewardInf
     }
   }
   if (masteryEarned) return {kind:'arena-mastery',event};
-  if (!last.arenaElite && caseBound && earned.milestone===`milestone:cup:${event}`)
+  if (!elite && caseBound && earned.milestone===`milestone:cup:${event}`)
     return {kind:'arena-medal',event};
 }

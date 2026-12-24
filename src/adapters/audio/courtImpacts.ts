@@ -35,8 +35,21 @@ const PROFILES: Readonly<Record<CourtImpactKind, ImpactProfile>> = {
   step: { ms: 96, decay: 66, noise: 0.67, cutoff: 1220, modes: [[92, 0.35, 89], [197, 0.27, 116]] },
 };
 
-export function buildCourtImpulses(indoor = false): ReadonlyMap<CourtImpactKind, Float32Array<ArrayBuffer>> {
-  return new Map(Object.entries(PROFILES).map(([kind, profile]) => {
+// A phone speaker plays almost nothing below about 500 Hz, where most of the energy of the profiles above lies. These keep
+// the material order (soft touch, hit, smash; glass rings, wire rattles, cloth hisses, turf thuds) in the band a phone has.
+const PHONE_PROFILES: typeof PROFILES = {
+  racket: { ms: 74, decay: 104, noise: 0.5, cutoff: 4200, modes: [[640, 0.5, 92], [980, 0.42, 104], [1420, 0.16, 150]] },
+  hard_racket: { ms: 112, decay: 74, noise: 1, cutoff: 8200, modes: [[560, 0.5, 60], [1240, 0.3, 82], [2350, 0.4, 88]] },
+  soft_racket: { ms: 52, decay: 190, noise: 0.12, cutoff: 2600, modes: [[720, 0.6, 128], [1080, 0.12, 190]] },
+  glass: { ms: 240, decay: 170, noise: 0.24, cutoff: 7000, modes: [[1180, 0.24, 30], [1905, 0.34, 24], [3120, 0.3, 27], [4380, 0.14, 40]] },
+  mesh: { ms: 120, decay: 34, noise: 0.95, cutoff: 9000, modes: [[2650, 0.12, 60], [3900, 0.16, 52], [5200, 0.12, 60]] },
+  turf: { ms: 40, decay: 210, noise: 0.42, cutoff: 1500, modes: [[520, 0.5, 190], [830, 0.2, 230]] },
+  net: { ms: 170, decay: 27, noise: 1, cutoff: 1500, modes: [[610, 0.1, 40]] },
+  step: { ms: 60, decay: 120, noise: 0.7, cutoff: 1500, modes: [[560, 0.2, 150]] },
+};
+
+export function buildCourtImpulses(indoor = false, phone = false): ReadonlyMap<CourtImpactKind, Float32Array<ArrayBuffer>> {
+  return new Map(Object.entries(phone ? PHONE_PROFILES : PROFILES).map(([kind, profile]) => {
     const dry = buildImpulse(profile);
     return [kind as CourtImpactKind, indoor && (kind === 'glass' || kind.endsWith('racket'))
       ? indoorReflections(dry) : dry];

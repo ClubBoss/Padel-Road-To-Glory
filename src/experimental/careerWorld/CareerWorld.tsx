@@ -31,7 +31,7 @@ import { Bracket, Chips, chipsOf, PersonArt } from './Visual';
 import { AlbumPage } from './Album';
 import { CareerNumbers, NUMBERS_FROM } from './Numbers';
 import type { RpgState } from '../../lib/legacies/progression';
-import { albumPage } from './albumPage';
+import { albumPage, pairPage } from './albumPage';
 import { ambitionChoices, chosen, type CareerGoals } from './ambition';
 import { lessonNeeds, lessonStart, readLoss, type Fix, type LossRead, type Need, type Setup } from './coach';
 import { lessonById, LESSONS, nextLessons, type LessonLock, type Pair } from './lessons';
@@ -295,9 +295,11 @@ function DeedArt({ id, count: counted = true }: { id: string; count?: boolean })
   return <>{deed.family === 'rivals' && deed.who ? <X3PairArt name={deed.who} /> : face ? <img className="cw-face" src={face} alt="" loading="lazy" decoding="async" />
     : deed.event ? <TitleArt id={`medal-${deed.event}`} /> : deed.cup ? <TitleArt id={`cup-${deed.cup}`} /> : deed.family === 'clubs' ? <TitleArt id={`club-${Math.min(deed.need, FRONTIERS.length) - 1}`} /> : <Icon strokeWidth={1.4} aria-hidden="true" />}{count}</>;
 }
-const MOMENT_ICON: Readonly<Record<Moment['kind'], LucideIcon>> = { run: Flame, lead: Swords, gap: RotateCcw, peak: Dumbbell, century: CalendarDays };
-function MomentArt({ moment: { kind, count, rival, axis } }: { moment: Moment }) {
+const MOMENT_ICON: Readonly<Record<Moment['kind'], LucideIcon>> = { run: Flame, lead: Swords, gap: RotateCcw, peak: Dumbbell, century: CalendarDays, wins: Swords, pair: HeartHandshake };
+function MomentArt({ moment: { kind, count, rival, axis, partner } }: { moment: Moment }) {
   const Icon = axis ? AXIS_ICON[axis] : MOMENT_ICON[kind];
+  const face = partner && partnerPortrait(partner, true);
+  if (face) return <img className="cw-face" src={face} alt="" loading="lazy" decoding="async" />;
   return rival ? <X3PairArt name={rival} /> : <><Icon strokeWidth={1.4} aria-hidden="true" /><em className="x2-num">{count}</em></>;
 }
 function EntryArt({ row, ru }: { row: Entry; ru: boolean }) {
@@ -318,20 +320,34 @@ function useAlbum(album: AlbumProps | undefined, world: WorldBlock | undefined, 
   const page = row && albumPage(row, { state: album.state, world, cups: album.season?.history, cupOpen: row.kind === 'title' && album.season?.can.includes(row.id.slice(10) as SeasonEventId) });
   return { open: setRow, page: page && <AlbumPage key={page.id} page={page} art={<EntryArt row={row} ru={ru} />} state={album.state} world={world} record={album.record} onClose={close} onNext={album.onNext} ru={ru} /> };
 }
+const MANNER: Readonly<Record<string, readonly [LucideIcon, string, string]>> = {
+  partner_mateo: [Flame, 'Attacks first', 'Бьёт первым'], partner_sofia: [Shield, 'Keeps the ball', 'Держит мяч'], partner_lucas: [Star, 'Reads the game', 'Играет по ситуации'] };
+/** How this partner plays on court and, on tap, what the pair has been through together. */
+export function PairStory({ id, inc, state, ru }: { id: string; inc: IncState; state: DeltaState; ru: boolean }) {
+  const [open, setOpen] = useState(false), world = inc.world, page = world && pairPage(id, { state, world }), manner = MANNER[id], Icon = manner?.[0];
+  const face = partnerPortrait(id, true);
+  return <span className="cw-pair-story">{manner && Icon && <span className="cw-pair-manner" data-testid={`cw-manner-${id}`}><Icon size={14} aria-hidden="true" />{manner[ru ? 2 : 1]}</span>}
+    {page && <button type="button" className="cw-pair-open" aria-haspopup="dialog" data-testid={`cw-pair-${id}`} onClick={() => setOpen(true)}><HeartHandshake size={16} aria-hidden="true" />{ru ? 'Наша история' : 'Our story'}</button>}
+    {open && page && world && <AlbumPage page={page} art={face ? <img className="cw-face" src={face} alt="" /> : null} titleArt={x => <TitleArt id={x} />} state={state} world={world} onClose={() => setOpen(false)} ru={ru} />}</span>;
+}
 function AlbumButton({ onOpen, children }: { onOpen?: () => void; children: ReactNode }) {
   return onOpen ? <button type="button" className="cw-moment-open" aria-haspopup="dialog" onClick={onOpen}>{children}</button> : <>{children}</>;
 }
+/** The newest moments first; the rest of a long career opens on tap. */
+const SHELF_FIRST = 10;
 export function Chronicle({ inc, album, t, ru }: { inc: IncState | undefined; album?: AlbumProps; t: T; ru: boolean }) {
+  const [all, setAll] = useState(false);
   const world = inc?.world, { open, page } = useAlbum(album, world, ru);
   if (!inc || !world) return null;
   const l = (p: readonly [string, string]) => p[ru ? 1 : 0];
   const deeds = (inc.career?.log ?? []).map(([id, seq]) => { const deed = deedById(id)!; return [deed.title, seq, deed.family === 'clubs' || /^(medal|cup)-/.test(id), id] as const; });
   const rows = chronicle(world, deeds);
+  const shown = all ? rows : rows.slice(0, SHELF_FIRST);
   if (!rows.length) return null; // An empty shelf says nothing on day one.
   return <Fold id="cw-chronicle" open icon={<BookOpen size={20} aria-hidden="true" />} title={t('Career story', 'Летопись')} aside={rows.length || undefined}>
     <ol className="cw-shelf" tabIndex={0} aria-label={t('Career moments, newest first', 'Моменты карьеры, сначала новые')}>
-      {rows.map(row => <li key={row.id} data-kind={row.kind}><AlbumButton onOpen={open && (() => open(row))}><span className="cw-art"><EntryArt row={row} ru={ru} /></span>{row.score && <b className="x2-num">{row.score}</b>}<strong>{l(row.title)}</strong><small>{setDate(world, row.seq, ru)}</small></AlbumButton></li>)}
-    </ol>{page}
+      {shown.map(row => <li key={row.id} data-kind={row.kind}><AlbumButton onOpen={open && (() => open(row))}><span className="cw-art"><EntryArt row={row} ru={ru} /></span>{row.score && <b className="x2-num">{row.score}</b>}<strong>{l(row.title)}</strong><small>{setDate(world, row.seq, ru)}</small></AlbumButton></li>)}
+    </ol>{shown.length < rows.length && <button type="button" className="x2-btn is-small is-quiet" data-testid="cw-chronicle-all" onClick={() => setAll(true)}>{t('Whole story', 'Вся история')}</button>}{page}
   </Fold>;
 }
 

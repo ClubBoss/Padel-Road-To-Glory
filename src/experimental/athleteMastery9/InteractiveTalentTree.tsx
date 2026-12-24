@@ -118,7 +118,7 @@ export function InteractiveTalentTree({
   const used = techniqueEquippedCountV1(rpg);
   const witness = techniqueProfileSignedOrdinary(rpg);
 
-  const equippedIds = TECHNIQUE_IDS_V1.filter(id => techniqueAdmittedV1(id) && techniqueEquippedV1(rpg, id));
+  const equippedIds = TECHNIQUE_IDS_V1.filter(id => techniqueAdmittedV1(id, rpg) && techniqueEquippedV1(rpg, id));
   const equippedNames = equippedIds.map(id => ordinaryTechniqueName(id, ru));
 
   function evaluateTechnique(id: TechniqueIdV1) {
@@ -128,7 +128,7 @@ export function InteractiveTalentTree({
     const stats = requirements.map(
       ([axis, needed]) => STAT_NAMES[axis][ru ? 1 : 0] + ' ' + permanentRank(rpg, axis) + '/' + needed,
     );
-    const admitted = techniqueAdmittedV1(id);
+    const admitted = techniqueAdmittedV1(id, rpg);
     const access = admitted && techniqueAccessV1(rpg, id);
     const learned = admitted && techniqueLearnedV1(rpg, id);
     const equipped = learned && techniqueEquippedV1(rpg, id);

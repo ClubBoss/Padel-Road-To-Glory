@@ -24,8 +24,15 @@ describe('sporting moments', () => {
     expect(rememberMoments({}, fact(3, true), against(3, 2), undefined).moments).toBeUndefined();
     const led = rememberMoments({}, fact(9, true), against(7, 4), undefined);
     expect(led.moments).toEqual([['lead:A & B', 9]]);
-    expect(rememberMoments(led, fact(11, true), against(9, 5), undefined).moments).toEqual(led.moments);
+    expect(rememberMoments(led, fact(11, true), against(9, 5), undefined).moments).toEqual([['lead:A & B', 9], ['wins-5:A & B', 11]]);
     expect(rememberMoments({}, fact(9, false), against(7, 4), undefined).moments).toBeUndefined();
+  });
+  it('dates round numbers of a rivalry and of a pair in the set that reaches them', () => {
+    const mate = (played: number) => ({ athlete: { story: { pairHistory: { partner_sofia: { played, wins: 1, sessions: 0 } } } } }) as unknown as DeltaState, us = { ...fact(30, false), partner: 'partner_sofia' };
+    const kept = rememberMoments({}, us, mate(25), undefined);
+    expect(kept.moments).toEqual([['pair-25:partner_sofia', 30]]); expect(validMoments({ ...kept, seq: 30 })).toBe(true);
+    expect(momentOf(kept.moments![0]!)).toMatchObject({ kind: 'pair', partner: 'partner_sofia', title: ['25 sets with Sofia Navarro', 'Sofia Navarro: сетов вместе 25'] });
+    expect(rememberMoments({}, us, mate(26), undefined).moments).toBeUndefined(); // a passed number is never written later
   });
   it('reads the closed gap from who won each game', () => {
     expect(closedGap('b/b/b/a/a/a/a/')).toBe(3); expect(closedGap('a/a/a/')).toBe(0);
@@ -55,13 +62,13 @@ describe('a long career', () => {
     for (const [n, s] of saves) {
       const world = s.inc!.world!, rows = momentsOf(world);
       expect(validWorld(JSON.parse(JSON.stringify(world)), n)).toBe(true);
-      expect(rows.length).toBeLessThan(80); expect(rows.some(r => r.kind === 'century')).toBe(true);
+      expect(rows.length).toBeLessThan(100); expect(rows.some(r => r.kind === 'century')).toBe(true);
       for (const row of rows) expect(row.title[1]).not.toMatch(/undefined|NaN/);
     }
     expect((saves.get(500)!.inc!.world!.moments ?? []).map(momentOf).some(m => m.kind === 'peak')).toBe(true);
   });
-  it('has something to tell at least every 40 sets', () => {
+  it('has something to tell at least every 25 sets', () => {
     const inc = saves.get(500)!.inc!, seqs = [...new Set(chronicle(inc.world!, inc.career!.log.map(([id, seq]) => [[id, id], seq, false] as const)).map(r => r.seq))].sort((a, b) => a - b);
-    expect(Math.max(...seqs.map((q, i) => q - (seqs[i - 1] ?? 0)))).toBeLessThanOrEqual(40);
+    expect(Math.max(...seqs.map((q, i) => q - (seqs[i - 1] ?? 0)))).toBeLessThanOrEqual(25);
   });
 });

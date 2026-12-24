@@ -1,3 +1,4 @@
+import { careerWorldPage } from '../careerWorld/flag';
 import type { PrimaryAxisId } from '../../core/types';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import type { ArchiveCase } from '../bplus/archive';
@@ -11,6 +12,9 @@ import {
   deltaEliteUnlocked,
   DELTA_ARENA_EVENTS,
   deltaRival,
+  arenaLiveReady,
+  deltaTourAllowedPlans,
+  besideTour,
   isPostCrownOrdinaryLiveDraft,
   postCrownOrdinaryLivePair,
   deltaTourUnlocked,
@@ -62,6 +66,8 @@ export interface NextMatch extends MatchSelection {
   readonly live: boolean;
   /** An exact alternative to the current post-Crown ordinary Quick choice. */
   readonly postCrownOrdinaryLive?: true;
+  /** Career World TEST: this Arena cup, or this ordinary set during a tour, may also be played on court. Quick stays. */
+  readonly lateLive?: true;
 }
 
 /** The set one tap on Play will prepare. Mirrors the engine defaults; never invents an opponent. */
@@ -88,6 +94,13 @@ export type MatchChoice = { readonly kind: 'ordinary'; readonly name: string }
   | { readonly kind: 'title' }
   | { readonly kind: 'cup'; readonly event: DeltaArenaEvent };
 
+/** The cup a ready final is worth most for: the round the open tour still needs, then a missing medal, then a missing mastery. */
+export function neededCup(state: DeltaState): DeltaArenaEvent {
+  const tour = state.tour?.active && state.tour;
+  return (tour ? DELTA_ARENA_EVENTS.find(e => deltaTourAllowedPlans(tour, e).length) : undefined) ?? DELTA_ARENA_EVENTS.find(e => !state.arenaMedals?.includes(e)) ??
+    DELTA_ARENA_EVENTS.find(e => !state.arenaMastery?.includes(e)) ?? DELTA_ARENA_EVENTS[state.titles % DELTA_ARENA_EVENTS.length]!;
+}
+
 /** A read-only playtest projection. Never silently substitutes an invalid explicit choice. */
 export function matchIntent(state: DeltaState, choice?: MatchChoice, postCrownLive = false): NextMatch | null {
   const { draft } = state;
@@ -97,12 +110,19 @@ export function matchIntent(state: DeltaState, choice?: MatchChoice, postCrownLi
     champion: draft.champion, arenaEvent: draft.arenaEvent,
     rivalName: draft.rivalName, rivalStyle: pairStyle(draft.rivalName),
     live: (live && !draft.arenaEvent) || (postCrownLive && isPostCrownOrdinaryLiveDraft(state)),
+    ...(draft.lateLiveV1 === 1 ? { lateLive: true as const } : {}),
   };
-  if (!choice) return nextMatch(state, postCrownLive);
+  const late = postCrownLive && careerWorldPage();
+  const tourSet = (name: string) => late && Boolean(state.tour?.active) && postCrownOrdinaryLivePair(besideTour(state), name);
+  if (late && arenaLiveReady(state) && (!choice || choice.kind === 'title')) return matchIntent(state, { kind: 'cup', event: neededCup(state) }, postCrownLive);
+  if (!choice) {
+    const next = nextMatch(state, postCrownLive);
+    return !next.champion && tourSet(next.rivalName) ? { ...next, lateLive: true } : next;
+  }
   if (choice.kind === 'ordinary') {
     const rival = deltaFrontier(state).ordinaryRivals.find(r => r.name === choice.name);
     if (!state.world?.functional || !rival) return null;
-    return { champion: false, rivalName: rival.name, rivalStyle: rival.style, ordinaryName: rival.name, live,
+    return { champion: false, rivalName: rival.name, rivalStyle: rival.style, ordinaryName: rival.name, live, ...(tourSet(rival.name) ? { lateLive: true as const } : {}),
       ...(postCrownLive && postCrownOrdinaryLivePair(state, rival.name) ? { postCrownOrdinaryLive: true as const } : {}) };
   }
   if (!canPlayChampion(state)) return null;
@@ -114,7 +134,8 @@ export function matchIntent(state: DeltaState, choice?: MatchChoice, postCrownLi
   const elite = Boolean(state.tour?.active?.elite);
   if (elite && !deltaEliteUnlocked(state)) return null;
   const rival = deltaRival(state, true, 'club', choice.event, elite);
-  return { champion: true, arenaEvent: choice.event, elite, rivalName: rival.name, rivalStyle: pairStyle(rival.name), live: false };
+  return { champion: true, arenaEvent: choice.event, elite, rivalName: rival.name, rivalStyle: pairStyle(rival.name), live: false,
+    ...(late && arenaLiveReady(state) ? { lateLive: true as const } : {}) };
 }
 
 /** Read-only projection of the existing first-win award on a ready ordinary Live route.

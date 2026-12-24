@@ -11,7 +11,7 @@ import { d23RivalPolicyForOrdinaryLive } from './d23RivalAdapter';
 import { INTEGRATED_RPG_V5 } from './heroMasteryV1';
 import { CONVERGENCE_SCALE, executionForSetup, setupBuilds, validStaminaCareerSetup, type SportingSetup } from './sportingSetup';
 import { PracticePoint, RACKET_SPORTING_CHOICE_CAREER_V1, RACKET_MANUAL_CATALOGUE_CAREER_V1, RACKET_D23_STAMINA_A633_TECHNIQUES_V2, RACKET_D23_STAMINA_A633_TECHNIQUES, RACKET_D23_STAMINA_TECHNIQUES, type PracticeEvent, type Scenario } from './simulation';
-import { techniqueAdmittedV1, type TechniqueIdV1 } from '../athleteMastery9/techniqueRegistryV1';
+import { type TechniqueIdV1 } from '../athleteMastery9/techniqueRegistryV1';
 import { fullStamina } from './unifiedStamina';
 import { partnerWarmupReturn, partnerWarmupServe,type PartnerServeContext,type PartnerWarmupRole } from './partnerWarmup';
 
@@ -31,6 +31,8 @@ const techniqueServeContexts:Partial<Record<TechniqueIdV1,PartnerServeContext&{r
   overhead_finish:{server:'leo',attempt:1,role:'cover'},
   net_rush:{server:'mia',attempt:2,role:'cover'},
   soft_angle:{server:'mia',attempt:1,role:'return'},
+  patient_bandeja:{server:'leo',attempt:1,role:'cover'},
+  reset_lob:{server:'leo',attempt:1,role:'return'},
 };
 /** Versioned Manual catalogue practice is deliberately bound to legal served points, not synthetic A633 feeds. */
 export const servedSportingWarmup = (setup:Pick<SportingSetup,"a633CareerV1"|"manualServiceCareerV1">) => !setup.a633CareerV1 || setup.manualServiceCareerV1===5 || setup.manualServiceCareerV1===6;
@@ -47,7 +49,7 @@ export function sportingTechniqueDrills(load:LoadedSetup) {
     const a633=!servedSportingWarmup(load.setup);
     const context=techniqueServeContexts[id];
     const feed=a633 ? techniqueFeeds[id] : 'reach' as const;
-    return techniqueAdmittedV1(id)&&feed&&(a633||context)?[{id,tier,feed,loaded:{...load,sportingWarmupInitialFeed:feed,sportingWarmupFocus:id,
+    return feed&&(a633||context)?[{id,tier,feed,loaded:{...load,sportingWarmupInitialFeed:feed,sportingWarmupFocus:id,
       ...(!a633&&context?{sportingWarmupRole:context.role,sportingWarmupServeContext:{server:context.server,attempt:context.attempt}}:{})}}]:[];
   });
 }

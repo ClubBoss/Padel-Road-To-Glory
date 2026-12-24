@@ -10,6 +10,12 @@ const PEAK_LEVEL: Readonly<Record<CourtImpactKind, number>> = {
   glass: 0.057, mesh: 0.049, turf: 0.04, net: 0.04, step: 0.018,
 };
 
+/** Levels for the phone palette: the same order of importance, evened out for what a small speaker plays. */
+const PHONE_LEVEL: typeof PEAK_LEVEL = {
+  racket: 0.085, hard_racket: 0.115, soft_racket: 0.068,
+  glass: 0.066, mesh: 0.05, turf: 0.05, net: 0.06, step: 0.014,
+};
+
 /** Live exhibition comparison owns a gain bus and a fixed-size sample bank. */
 export class CourtSound {
   private ctx?: AudioContext;
@@ -20,7 +26,7 @@ export class CourtSound {
   private mode: CourtAudioMode = 'synth';
   private volume = 1;
 
-  constructor(private readonly indoor = false) {}
+  constructor(private readonly indoor = false, private readonly phone = false) {}
 
   activate(): void {
     // Incidental court touches must not take audio focus while muted.
@@ -61,7 +67,8 @@ export class CourtSound {
       }
       if (this.mode === 'synth' || !court) {
         if (this.mode === 'court' && (baseline === 'point_win' || baseline === 'point_loss')) {
-          soundFx.playCourtPoint(baseline, this.bus);
+          if (this.phone) soundFx.playPhoneCue(baseline, this.bus);
+          else soundFx.playCourtPoint(baseline, this.bus);
         } else if (baseline) {
           soundFx.playTone(baseline, this.bus);
         }
@@ -73,7 +80,7 @@ export class CourtSound {
       const level = this.ctx.createGain();
       source.buffer = this.buffers.get(court.kind)!;
       source.playbackRate.value = 0.88 + court.strength * 0.22;
-      level.gain.value = PEAK_LEVEL[court.kind] * (0.55 + court.strength * 0.45) * (court.distanceGain ?? 1);
+      level.gain.value = (this.phone ? PHONE_LEVEL : PEAK_LEVEL)[court.kind] * (0.55 + court.strength * 0.45) * (court.distanceGain ?? 1);
       source.connect(level);
       let panner: StereoPannerNode | undefined;
       if (court.pan && Number.isFinite(court.pan)) {
@@ -113,7 +120,8 @@ export class CourtSound {
         this.bus.gain.value = this.volume;
         this.bus.connect(this.ctx.destination);
       }
-      soundFx.playCourtCadence(kind, this.bus);
+      if (this.phone) soundFx.playPhoneCue(kind, this.bus);
+      else soundFx.playCourtCadence(kind, this.bus);
     } catch {
       // Output device can disappear between check and playback.
     }
@@ -130,7 +138,7 @@ export class CourtSound {
   private prepare(): void {
     if (!this.ctx || this.buffers.size) return;
     const buffers = new Map<CourtImpactKind, AudioBuffer>();
-    for (const [kind, pcm] of buildCourtImpulses(this.indoor)) {
+    for (const [kind, pcm] of buildCourtImpulses(this.indoor, this.phone)) {
       const buffer = this.ctx.createBuffer(1, pcm.length, IMPACT_SAMPLE_RATE);
       buffer.copyToChannel(pcm, 0);
       buffers.set(kind, buffer);

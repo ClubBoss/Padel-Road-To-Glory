@@ -12,7 +12,7 @@ import { debitCash } from '../../core/economy/ledger';
 import {rebuildRanks,rebuildReviewKey,respecRanks} from '../../lib/legacies/specializationRebuild';
 import type {AxisRanks} from '../../lib/legacies/progression';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
-import { TECHNIQUE_PROFILE_V1, techniqueAdmittedV1, type TechniqueIdV1 } from '../athleteMastery9/techniqueRegistryV1';
+import { TECHNIQUE_PROFILE_V1, isSecondCatalogue, techniqueAdmittedV1, type TechniqueIdV1 } from '../athleteMastery9/techniqueRegistryV1';
 import { learnTechniqueV1, toggleTechniqueV1 } from '../../lib/legacies/progression';
 import { learnFlatDrive, toggleFlatDrive } from '../../lib/legacies/progression';
 import { hasStaminaCareerMark } from '../livePractice/unifiedStamina';
@@ -38,14 +38,14 @@ import { initEconomyPilot, initUpgradeTarget, initRacketRoles, initRarityOverlap
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { startHomeProgram } from '../v10c/development';
 import { reconcileWorldJournal } from '../longTerm/worldLedger';
-import { advanceDelta, type DeltaAdvanceOptions, DELTA_PLANS, lockDeltaTactic, postCrownOrdinaryLivePair, prepareDeltaMatch, settleDeltaMatch, startDeltaTour, cancelDeltaTour, type DeltaState, type DeltaTourFormat } from '../w19/deltaEngine';
+import { arenaLiveReady, besideTour, advanceDelta, type DeltaAdvanceOptions, DELTA_PLANS, lockDeltaTactic, postCrownOrdinaryLivePair, prepareDeltaMatch, settleDeltaMatch, startDeltaTour, cancelDeltaTour, type DeltaState, type DeltaTourFormat } from '../w19/deltaEngine';
 import { deserializeDelta,serializeDelta } from '../w19/deltaStorage';
 import { applyCandidateLive, candidateTrialPartner, CANDIDATE_SLOT, decodeCandidate, encodeCandidate, hasRawOpponentPolicy, hasRawOpponentDraft, hasRawHeroDraft, hasRawHeroMastery, hasRawRacketChoice, hasRawStaminaCareer, hasRawCrownMastery, hasRawElementTraining, hasRawEquipmentMastery, hasRawFlatDrivePilot, hasRawTechniqueMastery, hasRawAthleteDevelopment, storedCareerProfileMatches, hasRawEconomyPilot, rawBindsEconomyPilot, wrapCandidate } from './candidateSave';
 import type { CandidateSave } from './candidateSave';
 import type { CareerAuthority, CareerRow } from './authority';
 import { boundLiveSetup, preparedLiveSetup } from './deltaAdapter';
 import { settleLiveAtomic } from './settle';
-import type { LivePoint } from '../livePractice/liveObjectives';
+import { readLiveObjectives, type LivePoint } from '../livePractice/liveObjectives';
 import { LiveMatchRecorder, verifyLiveRecord, type LiveMatchRecord, type RecorderCheckpoint } from './record';
 import { careerIdentityOf } from './career';
 import { canonicalJson } from './digest';
@@ -81,7 +81,7 @@ export type CandidateAction =
   | {type:'crown-series-start'; first:string}
   | {type:'crown-series-round'; id:number; rival:string; plan:MatchPlan}
   | {type:'crown-series-cancel'; id:number}
-  | { type: 'prepare'; courtSideV1?: 'left' | 'right'; postCrownLive?: true; revisitClub?:number; args: Parameters<typeof prepareDeltaMatch> extends [unknown, ...infer Args] ? Args : never }
+  | { type: 'prepare'; courtSideV1?: 'left' | 'right'; postCrownLive?: true; /** Career World TEST: an Arena cup, or an ordinary set while a tour is open, on court. */ lateLive?: true; revisitClub?:number; args: Parameters<typeof prepareDeltaMatch> extends [unknown, ...infer Args] ? Args : never }
   | { type: 'canonical'; captureTour?: true }
   | { type: 'develop'; change: (state: DeltaState) => DeltaState }
   | { type: 'buy' }
@@ -288,9 +288,12 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
     }
     case 'learn-technique-v1':
     case 'toggle-technique-v1': {
-      if (save.rpg?.techniqueProfileV1!==TECHNIQUE_PROFILE_V1 || techniqueWriteLocked(save) || !techniqueAdmittedV1(action.id)) return null;
-      const rpg=action.type==='learn-technique-v1'?learnTechniqueV1(save.rpg,action.id):toggleTechniqueV1(save.rpg,action.id);
-      return rpg===save.rpg?null:{...save,rpg};
+      if (save.rpg?.techniqueProfileV1!==TECHNIQUE_PROFILE_V1 || techniqueWriteLocked(save)) return null;
+      // Career World TEST: the first lesson from the second catalogue marks this athlete; nobody else's save changes.
+      const own:NonNullable<typeof save.rpg>=action.type==='learn-technique-v1' && save.unifiedCareerWorldV1===1 && isSecondCatalogue(action.id) ? {...save.rpg,techniqueCatalogueV2:1} : save.rpg;
+      if (!techniqueAdmittedV1(action.id,own)) return null;
+      const rpg=action.type==='learn-technique-v1'?learnTechniqueV1(own,action.id):toggleTechniqueV1(own,action.id);
+      return rpg===own?null:{...save,rpg};
     }
     case 'learn-flat-drive':
     case 'toggle-flat-drive': {
@@ -316,9 +319,19 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
       const revisit=action.revisitClub;
       if(action.args.slice(5).some(x=>x!==undefined)||revisit!==undefined&&(!save.clubRevisitV1||!action.postCrownLive||a633Career&&save.premiumJourneyV1!==2&&save.premiumJourneyV1!==3||
           !canPrepareClubRevisit(s,revisit,action.args[4])))return null;
+      if (action.lateLive && (revisit!==undefined || action.args[2]!==undefined ? revisit!==undefined || action.postCrownLive || !action.args[0] : !action.postCrownLive || !s.tour?.active)) return null;
+      if (action.lateLive && !action.postCrownLive) {
+        // The same preparation as Quick, frozen for the court. No other option may ride along.
+        if (!integratedRpg || !save.rpg || save.crownSeries?.active || save.interrupted || action.courtSideV1!==undefined || !arenaLiveReady(s)) return null;
+        const cup = lockDeltaTactic(prepareDeltaMatch(s, true, action.args[1], action.args[2], action.args[3]), action.args[1]);
+        if (!cup.draft) return null;
+        const delta = {...cup, draft: {...cup.draft, lateLiveV1: 1 as const}};
+        return preparedLiveSetup(delta, save.rpg) ? {...save, delta, reservation: nextRevision} : null;
+      }
+      const late = action.lateLive === true, asked = late ? besideTour(s) : s;
       if (action.postCrownLive && (!integratedRpg || !save.rpg || save.crownSeries?.active || save.interrupted ||
           action.args[0] !== false || action.args[2] !== undefined || action.args[3] ||
-          !(revisit!==undefined?canPrepareClubRevisit(s,revisit,action.args[4]):postCrownOrdinaryLivePair(s, action.args[4])))) return null;
+          !(revisit!==undefined?canPrepareClubRevisit(s,revisit,action.args[4]):postCrownOrdinaryLivePair(asked, action.args[4])))) return null;
       const quickPrime=(save.visionLongTermV1===3||save.visionLongTermV1===4||save.visionLongTermV1===5||save.visionLongTermV1===6||save.visionLongTermV1===7)&&save.rpg&&!action.postCrownLive&&action.courtSideV1===undefined&&!action.args[0]&&!action.args[2]&&!action.args[3]&&revisit===undefined&&!save.crownSeries?.active&&postCrownOrdinaryLivePair(s,action.args[4])?primeQuickForm(save.rpg,s.athlete.axes):undefined;
       const prepared = prepareDeltaMatch(s, action.args[0],action.args[1],action.args[2],action.args[3],action.args[4],revisit,quickPrime&&Object.values(quickPrime).some(x=>x>0)?quickPrime:undefined);
       if (prepared === s) return null;
@@ -329,7 +342,7 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
         if (!draft || (side !== undefined && side !== 'left' && side !== 'right')) return null;
         const policy = d23RivalPolicyForOrdinaryLive(draft, true);
         if (!policy) return null;
-        const delta = { ...locked, draft: { ...draft, ...((save.premiumJourneyV1===2||save.premiumJourneyV1===3)?{premiumJourneyV1:save.premiumJourneyV1}:revisit!==undefined&&save.premiumJourneyV1===1?{premiumJourneyV1:1 as const}:{}), heroMasteryV1: integratedMark, opponentPolicyV1: policy,...((save.visionLongTermV1===4||save.visionLongTermV1===5||save.visionLongTermV1===6||save.visionLongTermV1===7)?{primeSportV1:3 as const}:save.visionLongTermV1===3?{primeSportV1:2 as const}:save.visionLongTermV1===2?{primeSportV1:1 as const}:{}),
+        const delta = { ...locked, draft: { ...draft, ...(late ? {lateLiveV1: 1 as const} : {}), ...((save.premiumJourneyV1===2||save.premiumJourneyV1===3)?{premiumJourneyV1:save.premiumJourneyV1}:revisit!==undefined&&save.premiumJourneyV1===1?{premiumJourneyV1:1 as const}:{}), heroMasteryV1: integratedMark, opponentPolicyV1: policy,...((save.visionLongTermV1===4||save.visionLongTermV1===5||save.visionLongTermV1===6||save.visionLongTermV1===7)?{primeSportV1:3 as const}:save.visionLongTermV1===3?{primeSportV1:2 as const}:save.visionLongTermV1===2?{primeSportV1:1 as const}:{}),
           ...(staminaCareer ? { staminaCareerV1: 1 as const, ...(a633Career ? { a633CareerV1: a633Career===2?2 as const:1 as const } : {}) } : {}),
           ...(side === undefined ? {} : { courtSideV1: side }) } };
         return preparedLiveSetup(delta, save.rpg) ? { ...save, delta, reservation: nextRevision } : null;
@@ -687,6 +700,7 @@ export class CandidateCareer {
       if(snapshot.save.rankedCupV1?.active&&!['prepare-ranked-cup','ranked-cup-cancel','checkpoint','discard','advance'].includes(action.type))return {status:'rejected'};
       if(this.outcomes.visionLongTerm!==6&&this.outcomes.visionLongTerm!==7&&['ranked-cup-start','ranked-cup-cancel','prepare-ranked-cup'].includes(action.type))return {status:'rejected'};
     }else if(['ranked-world-start','ranked-world-cancel','prepare-ranked-world','ranked-cup-start','ranked-cup-cancel','prepare-ranked-cup'].includes(action.type))return {status:'rejected'};
+    if(action.type==='prepare'&&action.lateLive!==undefined&&(action.lateLive!==true||this.outcomes.unifiedCareerWorldV1!==1))return {status:'rejected'};
     if(action.type==='respec-v2'&&!this.outcomes.visionLongTerm)return {status:'rejected'};
     if(action.type==='specialization-rebuild-v1'&&!this.outcomes.specializationRebuild)return {status:"rejected"};
     if(action.type==='prepare'&&action.revisitClub!==undefined&&!this.outcomes.clubRevisit)return {status:'rejected'};
@@ -744,9 +758,9 @@ export class CandidateCareer {
       if(!preparedLiveSetup(delta,save.rpg))return {status:'rejected'};
       save={...save,delta};
     }
-    // Career World TEST: every set prepared for the court is frozen under court law 1. Quick and Arena preparations never carry it.
-    if(this.outcomes.unifiedCareerWorldV1===1&&!before.delta.draft&&save.delta.draft&&!save.delta.draft.primeQuickV1&&!save.delta.draft.arenaEvent){
-      const delta={...save.delta,draft:{...save.delta.draft,courtLawV1:1 as const}};
+    // Career World TEST: every set prepared for the court is frozen under court law 1, an Arena cup under law 2. Quick preparations never carry it.
+    if(this.outcomes.unifiedCareerWorldV1===1&&!before.delta.draft&&save.delta.draft&&!save.delta.draft.primeQuickV1&&(!save.delta.draft.arenaEvent||save.delta.draft.lateLiveV1===1)){
+      const delta={...save.delta,draft:{...save.delta.draft,courtLawV1:save.delta.draft.arenaEvent?2 as const:1 as const,partnerMannerV1:1 as const,shotSkillV1:1 as const}};
       if(preparedLiveSetup(delta,save.rpg))save={...save,delta};
     }
     if(this.outcomes.partnerGrowthV1===1&&!validPartnerMatchHistoryAdvance(before.delta,save.delta))return {status:'rejected'};
@@ -857,7 +871,7 @@ export class CandidateCareer {
         if (!save) throw new Error('invalid disposable career');
         if (save.result?.source === 'live' && save.result.receipt.matchId === verifiedRecord.matchId) return { reject: 'already' };
         const progressed = now === undefined ? save : this.advanced(save, now);
-        const next = applyCandidateLive(progressed, verifiedRecord, outcome,this.allowsRacketChoice());
+        const next = applyCandidateLive(progressed, verifiedRecord, outcome,this.allowsRacketChoice(),readLiveObjectives(points,'near'));
         if (!next) {
           // A bound v2 set can still be unpaid (purse or duplicate exceeds ledger room).
           // Superseded would permanently consume the slot. Abort to the existing pending path.

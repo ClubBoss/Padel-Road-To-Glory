@@ -25,6 +25,8 @@ import { readCrownMastery, type CrownMastery } from '../livingWorld7/crownMaster
 import { readCrownSeries, type CrownSeries } from '../livingWorld7/postCrownSeries';
 import { validChangeover } from './liveChangeover';
 import { settledHistory } from './settledHistory';
+import { liveCupObjective, type SettledCup } from './objectives';
+import type { LiveObjectiveCounts } from '../livePractice/liveObjectives';
 import { clockHistory } from './clockHistory';
 import { axes, availableSp, angleAccess, creditSet, flatDriveAccess, netRushAccess, type RpgState } from '../../lib/legacies/progression';
 import { bindsEconomyChallenger, bindsEconomyPilotMark, hasEconomyChallengerMark, hasEconomyPilotMark, matchesEconomyPilotMark, ECONOMY_CHALLENGER_CONFIG_ID, ECONOMY_PILOT_CONFIG_ID, INCREMENTAL3_CONFIG_ID, hasIncremental3Mark, type EconomyProfile } from '../economyPilot/profileMarker';
@@ -34,7 +36,7 @@ import { pilotRewardForSet } from '../economyPilot/rewards';
 import { archiveTier } from '../bplus/archive';
 import { computeChecksum } from '../../adapters/storage/saveStorage';
 import { deserializeLiveCandidateDelta, deserializeDeltaWithExternalResult, serializeDelta } from '../w19/deltaStorage';
-import {settleDeltaMatch,postCrownOrdinaryLivePair,type DeltaState} from '../w19/deltaEngine';
+import {hasLateLiveMark,settleDeltaMatch,postCrownOrdinaryLivePair,type DeltaState} from '../w19/deltaEngine';
 import { preparedLiveSetup, settleWithLiveOutcome } from './deltaAdapter';
 import { setupDigestOf, verifyLiveRecord, type LiveMatchRecord, type LiveOutcome, type RecorderCheckpoint } from './record';
 import { digestOf } from './digest';
@@ -157,14 +159,14 @@ function flatDriveWitness(rpg: RpgState | undefined, record: LiveMatchRecord): s
     : undefined;
 }
 
-const techniqueRpgKeys=['techniqueProfileV1','techniqueOrdinaryMatch','learnedTechniqueIdsV1','activeTechniqueIdsV1'] as const;
+const techniqueRpgKeys=['techniqueProfileV1','techniqueOrdinaryMatch','learnedTechniqueIdsV1','activeTechniqueIdsV1','techniqueCatalogueV2'] as const;
 const hasTechniqueRpg=(rpg:unknown)=>Boolean(rpg && typeof rpg==='object' && techniqueRpgKeys.some(k=>Object.hasOwn(rpg,k)));
 const hasTechniqueSetup=(setup:unknown)=>Boolean(setup && typeof setup==='object' && Object.hasOwn(setup,'techniqueLoadoutV1'));
 function validTechniqueRpg(s:RpgState,allowPaid=false):boolean {
   if(!hasTechniqueRpg(s))return true;
   const validIds=(ids:unknown):ids is TechniqueIdV1[]=>Array.isArray(ids)&&ids.length>0&&
-    ids.every((id,i)=>id!=='soft_angle'&&id!=='net_rush'&&techniqueAdmittedV1(id)&&(i===0||ids[i-1]<id));
-  return !hasFlatDriveRpg(s)&&s.techniqueProfileV1===TECHNIQUE_PROFILE_V1&&
+    ids.every((id,i)=>id!=='soft_angle'&&id!=='net_rush'&&techniqueAdmittedV1(id,s)&&(i===0||ids[i-1]<id));
+  return !hasFlatDriveRpg(s)&&s.techniqueProfileV1===TECHNIQUE_PROFILE_V1&&(!Object.hasOwn(s,'techniqueCatalogueV2')||s.techniqueCatalogueV2===1)&&
     (!Object.hasOwn(s,'techniqueOrdinaryMatch')||
       (typeof s.techniqueOrdinaryMatch==='string'&&/^[a-f0-9]{14}$/.test(s.techniqueOrdinaryMatch)&&techniqueProfileSignedOrdinary(s)))&&
     (!s.learnedAngle||techniqueAccessV1(s,'soft_angle')||retainsLearnedTechnique(s,'soft_angle',allowPaid))&&(!s.learnedNetRush||techniqueAccessV1(s,'net_rush')||retainsLearnedTechnique(s,'net_rush',allowPaid))&&
@@ -214,7 +216,7 @@ function makeReceipt(before: DeltaState, after: DeltaState, record: LiveMatchRec
   };
 }
 
-export function applyCandidateLive(save: CandidateSave, record: LiveMatchRecord, outcome: LiveOutcome, racketChoice = false): CandidateSave | null {
+export function applyCandidateLive(save: CandidateSave, record: LiveMatchRecord, outcome: LiveOutcome, racketChoice = false, objectives?: LiveObjectiveCounts): CandidateSave | null {
   if(!manualServiceBinding(record.setup,save.manualServiceCareerV1===1?true:save.manualServiceCareerV1??false))return null;
   if(record.setup.primeSportV1!==(record.setup.premiumJourneyV1===3?((save.visionLongTermV1===4||save.visionLongTermV1===5||save.visionLongTermV1===6||save.visionLongTermV1===7)?3:save.visionLongTermV1===3?2:save.visionLongTermV1===2?1:undefined):undefined))return null;
   if(record.setup.premiumJourneyV1!==((save.premiumJourneyV1===2||save.premiumJourneyV1===3)&&record.setup.a633CareerV1===2?save.premiumJourneyV1:save.premiumJourneyV1===1&&hasClubRevisitMark(record.setup)?1:undefined))return null;
@@ -233,7 +235,7 @@ export function applyCandidateLive(save: CandidateSave, record: LiveMatchRecord,
   const cupAfter=cup&&cupLeg?recordRankedCupLeg(cup,cupLeg):undefined;
   if(isCup&&!cupAfter)return null;
 
-  const next = settleWithLiveOutcome(save.delta, record, outcome, save.rpg);
+  const next = settleWithLiveOutcome(save.delta, record, outcome, save.rpg, objectives);
   if (!next || save.reservation === null) return null;
   const preparation = serializeDelta({ ...save.delta, last: null });
   const draft = save.delta.draft;
@@ -314,6 +316,13 @@ export function settledLiveChangeover(save: CandidateSave) {
   return verifiedChangeovers.get(result);
 }
 
+const settledCups = new WeakMap<SavedLiveResult, SettledCup>();
+/** The Arena set this career has just settled on court, from its own replay. Undefined for every other result. */
+export function settledLiveCup(save: CandidateSave): SettledCup | undefined {
+  const { result, delta } = save;
+  return result?.source === 'live' && result.receipt.seq === delta.matchSeq ? settledCups.get(result) : undefined;
+}
+
 function validLiveResult(result: SavedLiveResult, delta: DeltaState, identity: string,allowPaid:boolean|2|3|4|5|6|7=false,allowPartnerGrowth=false,replayHistory=settledHistory): boolean {
   if(hasPartnerGrowthMark(result.record.setup)&&!allowPartnerGrowth)return false;
   if(hasRankedEventMark(result.record.setup)&&allowPaid!==5&&allowPaid!==6&&allowPaid!==7||hasRankedCupMark(result.record.setup)&&allowPaid!==6&&allowPaid!==7)return false;
@@ -331,7 +340,7 @@ function validLiveResult(result: SavedLiveResult, delta: DeltaState, identity: s
   const beforeV2 = before.athlete.economy.ledgerVersion === 2;
   if (!deltaV2 && beforeV2) return false;
   const replay = replayHistory(result.record);
-  const next = replay.ok && settleWithLiveOutcome(before, result.record, replay.outcome, result.preparationRpg);
+  const next = replay.ok && settleWithLiveOutcome(before, result.record, replay.outcome, result.preparationRpg, replay.objectives);
   if (next && deltaV2 && !beforeV2) {
     const prov = delta.athlete.economy.legacyProvenance;
     if (!prov || next.matchSeq > prov.migratedAtMatchSeq) return false;
@@ -339,7 +348,7 @@ function validLiveResult(result: SavedLiveResult, delta: DeltaState, identity: s
   const valid = Boolean(next && Number.isSafeInteger(result.receipt?.reservation) && result.receipt.reservation >= 1 &&
     digestOf(makeReceipt(before, next, result.record, result.preparation, result.receipt.reservation)) === digestOf(result.receipt) &&
     delta.matchSeq === next.matchSeq && delta.wins === next.wins && delta.localWins === next.localWins &&
-    delta.cleared === next.cleared && delta.titles === next.titles && delta.archive?.eligibility === next.archive?.eligibility &&
+    delta.cleared === next.cleared && delta.titles === next.titles && digestOf(delta.arenaMedals ?? null) === digestOf(next.arenaMedals ?? null) && delta.archive?.eligibility === next.archive?.eligibility &&
     (!hasEconomyPilotMark(delta.archive) || digestOf(delta.archive?.economyPilotHistory)===digestOf(next.archive?.economyPilotHistory)) &&
     // The journal can advance between matches without changing the settled sporting world.
     (delta.world?.functional?.storyRead ?? 0) >= (next.world?.functional?.storyRead ?? 0) &&
@@ -350,6 +359,9 @@ function validLiveResult(result: SavedLiveResult, delta: DeltaState, identity: s
     const trial=readTrialPartner(before,delta,result.record);
     if (trial) verifiedTrialPartners.set(result,trial);
     rememberLivePpBlock(result, before, next);
+    const event = before.draft?.arenaEvent, measured = event && replay.ok ? liveCupObjective(event, replay.objectives, replay.outcome.winner) : undefined;
+    if (event && measured?.status === 'available') settledCups.set(result, Object.freeze({ event, elite: before.draft?.arenaElite === true, measured,
+      mastered: Boolean(next.arenaMastery?.includes(event)) && !before.arenaMastery?.includes(event) }));
     const {setup, matchId, changeover, version} = result.record;
     if (version === 2 && changeover) verifiedChangeovers.set(result, Object.freeze({
       from: setup.styles.near === 'attacking' ? 'net_pressure' : setup.styles.near === 'defensive' ? 'patient_defense' : 'balanced',
@@ -558,8 +570,9 @@ function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>,
     if(allowUnifiedWorld!==undefined ? allowUnifiedWorld!==1 || !club4 || !unified || parsed.unifiedCareerWorldV1!==1 ||
        parsed.inc?.world?.singleDrillOnly!==true : Object.hasOwn(parsed,'unifiedCareerWorldV1') || (unified && parsed.inc?.world!==undefined))return null;
     const markers = markerSources(parsed);
-    if([parsed,parsed.rpg,parsed.result,parsed.result?.record,parsed.interrupted,parsed.interrupted?.checkpoint,parsed.interrupted?.finished].some(hasCourtLawMark) ||
-       allowUnifiedWorld===undefined&&[markers.delta?.draft,markers.preparation?.draft,parsed.result?.record?.setup,parsed.interrupted?.finished?.setup].some(hasCourtLawMark))return null;
+    if([parsed,parsed.rpg,parsed.result,parsed.result?.record,parsed.interrupted,parsed.interrupted?.checkpoint,parsed.interrupted?.finished].some(v => hasCourtLawMark(v) || hasLateLiveMark(v)) ||
+       [parsed.result?.record?.setup,parsed.interrupted?.finished?.setup].some(hasLateLiveMark) ||
+       allowUnifiedWorld===undefined&&[markers.delta?.draft,markers.preparation?.draft,parsed.result?.record?.setup,parsed.interrupted?.finished?.setup].some(v => hasCourtLawMark(v) || hasLateLiveMark(v)))return null;
     if(allowClub4Changeover!==undefined ? !club4 || !unified || parsed.club4ChangeoverV1!==1 : Object.hasOwn(parsed,'club4ChangeoverV1'))return null;
     if(!club4&&[parsed.result?.record?.changeover,parsed.interrupted?.checkpoint?.changeover,parsed.interrupted?.finished?.changeover].some(v=>v?.version===2))return null;
     if(allowRegionalRotation!==undefined
@@ -648,6 +661,7 @@ function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>,
     if(!bindsAthleteDevelopment(parsed.rpg,allowDevelopment) ||
        (result?.source==='live' && !bindsAthleteDevelopment(result.preparationRpg,allowDevelopment))) return null;
     const sharedActive=allowTechniqueMastery&&allowStaminaCareer&&allowCrownMastery&&(!allowA633Career||allowDevelopment===3)&&(!allowElementTraining||allowDevelopment)&&(!allowEquipmentMastery||allowDevelopment===3);
+    if (parsed.unifiedCareerWorldV1!==1 && [parsed.rpg,parsed.result?.preparationRpg].some(rpg=>Object.hasOwn(rpg??{},'techniqueCatalogueV2'))) return null;
     if (sharedActive ? parsed.rpg?.techniqueProfileV1!==TECHNIQUE_PROFILE_V1 : hasTechniqueMarkers(parsed)) return null;
     if(result?.source==='live'&&sharedActive&&(result.preparationRpg?.techniqueProfileV1!==TECHNIQUE_PROFILE_V1 ||
         parsed.rpg?.techniqueOrdinaryMatch!==techniqueWitness(result.preparationRpg,result.record)))return null;

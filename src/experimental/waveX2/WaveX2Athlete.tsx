@@ -113,7 +113,7 @@ export function WaveX2Athlete({
   playtest = false,
   integrity = false,
   state,
-  displayNameEditor, displayName, athleteKitColor, equipmentMasteryPanel, gearTiles = false, sectionOpen, openingStrip, partnerRanks,
+  displayNameEditor, displayName, athleteKitColor, equipmentMasteryPanel, gearTiles = false, sectionOpen, openingStrip, partnerRanks, pairStory,
   ru,
   t,
   disabled,
@@ -187,6 +187,7 @@ export function WaveX2Athlete({
   displayName?: string;
   /** Career World TEST: owned gear as picture tiles with arrows instead of number lines. */ gearTiles?: boolean;
   /** Career World TEST: which pages this career has met, and what opens next. */ sectionOpen?: (page: 'gear' | 'talents' | 'partner') => boolean; openingStrip?: ReactNode;
+  /** Career World TEST: a partner's manner and shared history. */ pairStory?: (id: string) => ReactNode;
   /** Career World TEST: everyone's own place and points in the world list. */ partnerRanks?: Readonly<Record<string, Readonly<{ place: number; points: number }>>>;
   athleteKitColor?: AthleteKitColor;
   ru: boolean;
@@ -1460,6 +1461,7 @@ export function WaveX2Athlete({
                         <span className="x2-eyebrow"><UserCheck size={14} aria-hidden="true" /> {t('Current pair', 'В паре')}</span>
                         <h3 className="x2-h3">{displayName ?? state.athlete.athleteName} &amp; {p.name}</h3>
                         {partnerRanks?.[p.id] && <PartnerRank rank={partnerRanks[p.id]!} t={t} />}
+                        {pairStory?.(p.id)}
                         <strong>{t('Chemistry', 'Сыгранность')} {chem}</strong>
                         {clubhouse && growth && <div className="x2-small" data-testid="wx-current-partner-growth">
                           <strong>{t(`Duo rank ${growth.rank}/4`, `Уровень пары ${growth.rank}/4`)}</strong>
@@ -1492,6 +1494,7 @@ export function WaveX2Athlete({
                         <strong>{featuredTrial === p.id ? `${displayName ?? state.athlete.athleteName} & ${p.name}` : p.name}</strong>
                         {playtest && !state.cleared && <span className="x2-small"> · {t('Locked', 'Закрыто')}</span>}
                         {partnerRanks?.[p.id] && <PartnerRank rank={partnerRanks[p.id]!} t={t} />}
+                        {pairStory?.(p.id)}
                         {compactComparison && partnerNow && currentPartner ? <>
                           <div className="pv-pair-tradeoff" data-testid={`inc2-compare-${p.id}`}>
                             <small>{played ? t('Switch vs','Замена вместо') : t('Trial vs','Проба вместо')} {currentPartner.name}</small>

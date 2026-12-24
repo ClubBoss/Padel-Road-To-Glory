@@ -209,7 +209,7 @@ export function WaveX2Matchday({
   liveCheckpointProblem?: boolean;
   pending: boolean;
   onSelectPlan: (p: MatchPlan) => void;
-  onPlay: (sel: MatchSelection, pace?: 3, postCrownLive?: true) => void;
+  onPlay: (sel: MatchSelection, pace?: 3, postCrownLive?: true, lateLive?: true) => void;
   sessionPace?: boolean;
   liveOnly?: boolean;
   formation?: {side?: 'left' | 'right'; select: (side: 'left' | 'right' | undefined) => void};
@@ -357,9 +357,11 @@ export function WaveX2Matchday({
     intent?.postCrownOrdinaryLive === true && !live && !draft && !invalid && !isTitle && !arenaEvent &&
     !tour && !state.trialPartner && !selection.elite &&
     intent.ordinaryName === rivalName && ordinary.some(pair => pair.name === rivalName);
+  /** Career World TEST: an Arena cup, or a set during a tour, can be played on court as well as settled by Quick. */
+  const lateLive = Boolean(intent?.lateLive && !live && !draft && !invalid && !selectedVeteran && intent.rivalName === rivalName);
   const premiumOrdinary = premiumVisual && clubhouse && matchProgram && !draft && !invalid &&
     !selectedVeteran && !isTitle && !arenaEvent && !tour && (live || crownLiveChoice);
-  const quickOnlyReason = playtest && !draft && !live && !crownLiveChoice && !invalid && !selectedVeteran
+  const quickOnlyReason = playtest && !draft && !live && !crownLiveChoice && !lateLive && !invalid && !selectedVeteran
     ? arenaEvent
       ? t('This Arena round uses Quick result; court play is unavailable here.', 'Этот раунд Арены проходит в быстром режиме, без выхода на корт.')
       : state.tour?.active
@@ -1344,11 +1346,16 @@ export function WaveX2Matchday({
                   {t('Play Live set', 'Играть сет на корте')}{receiveLabel && <> · {receiveLabel}</>}
                 </>}
               </button>
+            ) : lateLive ? (
+              <button type="button" className="x2-cta is-block" data-testid="wx-late-live" ref={nextPlay}
+                disabled={disabled || pending || invalid} onClick={() => onPlay(selection, undefined, undefined, true)}>
+                <Play size={18} aria-hidden="true" /> {pending ? t('Heading to court…', 'Выходим на корт…') : t('Play on court', 'Играть на корте')}
+              </button>
             ) : null}
             {!live && (
-              <button type="button" className={crownLiveChoice ? 'x2-btn is-quiet' : 'x2-cta is-block'}
-                data-testid="wx-play-event" ref={crownLiveChoice ? undefined : nextPlay}
-                style={crownLiveChoice ? { minHeight:44 } : undefined}
+              <button type="button" className={crownLiveChoice || lateLive ? 'x2-btn is-quiet' : 'x2-cta is-block'}
+                data-testid="wx-play-event" ref={crownLiveChoice || lateLive ? undefined : nextPlay}
+                style={crownLiveChoice || lateLive ? { minHeight:44 } : undefined}
                 aria-describedby={[arenaBrief ? "wx-arena-objective" : arenaWinGoal ? "wx-arena-win-progress" : undefined, quickOnlyReason && "wx-quick-only-reason"].filter(Boolean).join(" ") || undefined}
                 disabled={disabled || pending || invalid} onClick={() => onQuick(selection)}>
                 <FastForward size={18} aria-hidden="true" />
@@ -1385,7 +1392,7 @@ export function WaveX2Matchday({
               </button>
             ) : (
               <div className="x2-row">
-                {!revisitDraft && ((!liveOnly && !(integratedSporting && titleFinalDraft)) || !canPlayLive) && <button type="button" className={canPlayLive ? 'x2-btn is-quiet' : 'x2-cta is-block'} data-testid="wx-canonical-result" aria-describedby={arenaBrief ? "wx-arena-objective" : undefined} disabled={disabled} onClick={onCanonical}>
+                {!revisitDraft && draft.lateLiveV1 !== 1 && ((!liveOnly && !(integratedSporting && titleFinalDraft)) || !canPlayLive) && <button type="button" className={canPlayLive ? 'x2-btn is-quiet' : 'x2-cta is-block'} data-testid="wx-canonical-result" aria-describedby={arenaBrief ? "wx-arena-objective" : undefined} disabled={disabled} onClick={onCanonical}>
                   <FastForward size={15} aria-hidden="true" />
                   {t('Quick result', 'Быстрый результат')}
                 </button>}

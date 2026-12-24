@@ -4,6 +4,8 @@ import { permanentRank, type RpgState } from '../../lib/legacies/progression';
 import { driveTo, type Ball } from '../livePractice/ball';
 import { axis, controlSpread, PRESSURE_ARC, reachOf, speedOf } from '../livePractice/simulation';
 import { courtLawAxis, rivalEase } from '../livePractice/courtLaw';
+import { paidFor, type PlayerType } from '../livePractice/playerFormula';
+import { typeOfPair } from '../livePractice/playerTypes';
 import { advanceStamina } from '../livePractice/unifiedStamina';
 import { primeProjection } from '../longTerm/athletePrime';
 import { AXES } from '../v10c/development';
@@ -29,8 +31,8 @@ const kernel = (axes: PrimaryAxes, form?: Form) => Object.fromEntries(AXES.map(a
   return [a, extra ? Math.min(20, value + .5 * extra) : value];
 })) as Record<PrimaryAxisId, number>;
 
-export function courtForm(axes: PrimaryAxes, endurance = 0, form?: Form): CourtForm {
-  const build = kernel(axes, form), ball: Ball = { x: 1.5, y: 1.6, z: 3.5, vx: 0, vy: 0, vz: 0, hitter: 'far', bounced: true, offGlass: false };
+export function courtForm(axes: PrimaryAxes, endurance = 0, form?: Form, type?: PlayerType): CourtForm {
+  const earned = kernel(axes, form), build = type ? paidFor(type, earned) : earned, ball: Ball = { x: 1.5, y: 1.6, z: 3.5, vx: 0, vy: 0, vz: 0, hitter: 'far', bounced: true, offGlass: false };
   driveTo(ball, -3.5, -8.2, PRESSURE_ARC - .07 * axis(build.power), 'near');
   return { shot: Math.hypot(ball.vx, ball.vy, ball.vz), run: speedOf({ build }), reach: reachOf({ build }),
     spread: PLACED_SCATTER * controlSpread(axis(build.control)) / 2, saved: 1 - (1 - advanceStamina(1, endurance, .1)) / .1 };
@@ -58,7 +60,7 @@ export function courtDuel(d: DeltaState, rpg: RpgState | undefined, set: Readonl
   const mine: CourtAthlete = set.title ? { endurance: ordinary.endurance,
     axes: Object.fromEntries(AXES.map(a => [a, draft.athleteAxes[a] + (rpg ? permanentRank(rpg, a) : 0)])) as unknown as PrimaryAxes } : ordinary;
   const me = formOf(mine), ease = rivalEase(draft.frontierIndex, draft.champion),
-    them = courtForm(Object.fromEntries(AXES.map(a => [a, draft.rivalAxes[a] - ease])) as unknown as PrimaryAxes);
+    them = courtForm(Object.fromEntries(AXES.map(a => [a, draft.rivalAxes[a] - ease])) as unknown as PrimaryAxes, 0, undefined, typeOfPair(draft.rivalName));
   const lead: Record<PrimaryAxisId, number> = { power: them.shot / me.shot - 1, agility: them.run / me.run - 1, control: 1 - them.spread / me.spread };
   const gap = [...AXES].sort((a, b) => lead[b] - lead[a])[0]!;
   return { me, them, ...(lead[gap] > .004 ? { gap } : {}) };

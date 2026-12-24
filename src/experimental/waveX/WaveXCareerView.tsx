@@ -1,3 +1,4 @@
+import type { SettledCup } from '../liveSettlement/objectives';
 import {
   Award,
   ChevronRight,
@@ -74,6 +75,8 @@ export interface WaveXRewardInfo {
   readonly won: boolean;
   readonly champion?: boolean;
   readonly arenaEvent?: DeltaArenaEvent;
+  /** Set when an Arena cup was played on court. */
+  readonly liveCup?: SettledCup;
 }
 
 export function WaveXCareerView({

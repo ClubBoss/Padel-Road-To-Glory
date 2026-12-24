@@ -22,6 +22,22 @@ export type SoundKind =
   | 'error'
   | 'bounce';
 
+export type PhoneCue = CourtCadenceKind | 'point_win' | 'point_loss';
+type Note = readonly [hz: number, at: number, seconds: number, level: number];
+/** Score cues for a phone speaker. Told apart by rhythm, not only pitch: a point is two notes, an important point is two
+ * equal knocks and an answer, a game is three steps, the match is a longer phrase. Ours rise, theirs settle lower. */
+export const PHONE_CUES: Readonly<Record<PhoneCue, readonly Note[]>> = {
+  point_win: [[784, 0, .06, .03], [1175, .055, .12, .038]],
+  point_loss: [[784, 0, .06, .028], [587, .055, .12, .032]],
+  pressure_win: [[659, 0, .05, .036], [659, .11, .05, .036], [1319, .24, .24, .046]],
+  pressure_loss: [[659, 0, .05, .034], [659, .11, .05, .034], [523, .24, .24, .038]],
+  game_win: [[784, 0, .08, .036], [988, .08, .08, .04], [1175, .16, .2, .046]],
+  game_loss: [[784, 0, .08, .03], [698, .08, .08, .03], [587, .16, .2, .034]],
+  set_win: [[784, 0, .1, .042], [988, .1, .1, .044], [1175, .2, .1, .046], [1568, .32, .16, .05], [1175, .5, .08, .04], [1568, .6, .42, .052]],
+  set_loss: [[784, 0, .12, .034], [659, .14, .12, .034], [587, .28, .12, .032], [523, .44, .34, .034]],
+  fault: [[622, 0, .05, .03], [554, .08, .08, .028]],
+};
+
 class SoundFxService {
   private ctx: AudioContext | null = null;
   private muted = false;
@@ -110,6 +126,10 @@ class SoundFxService {
     this.playNote(ctx, output, 'triangle', 466.16, 466.16, 0, 0.058, 0.032);
     const answer = kind === 'point_win' ? 698.46 : 349.23;
     this.playNote(ctx, output, 'sine', answer, answer, 0.046, 0.10, 0.041);
+  }
+
+  playPhoneCue(kind: PhoneCue, output: GainNode): void {
+    for (const [hz, at, seconds, level] of PHONE_CUES[kind]) this.playNote(output.context, output, 'triangle', hz, hz, at, seconds, level);
   }
 
   /** Distinct, restrained sporting punctuation for service faults, games, and sets. */

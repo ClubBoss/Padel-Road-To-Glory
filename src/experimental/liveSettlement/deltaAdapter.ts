@@ -1,7 +1,7 @@
 import { eligiblePartnerGrowthDraft, hasPartnerGrowthMark, validEarnedPartnerGrowth } from '../longTerm/partnerVeteranGrowth';
 import {primeRecoveryPermille} from '../longTerm/primeEndurance';
 import { primeProjection } from '../longTerm/athletePrime';
-import { TECHNIQUE_PROFILE_V1, TECHNIQUE_IDS_V1, techniqueTierV1, type TechniqueLoadoutV1 } from '../athleteMastery9/techniqueRegistryV1';
+import { TECHNIQUE_PROFILE_V1, TECHNIQUE_PROFILE_V2, TECHNIQUE_IDS_V1, techniqueTierV1, type TechniqueLoadoutV1 } from '../athleteMastery9/techniqueRegistryV1';
 import { ARCHIVE_SLOTS, archiveModel, type ArchiveLoadout, type ArchiveProgress } from '../bplus/archive';
 import { alphaOutfitBonus } from '../bplus/alphaOutfits';
 import { masteryCopies, masteryLevel, masteryLoadoutBonus } from '../bplus/equipmentMastery';
@@ -12,7 +12,9 @@ import {hasWorldCourtMark,admittedSportingPair} from '../longTerm/worldCourtAdmi
 import { hasHeroMasteryMark, INTEGRATED_RPG_V5, isMasteredRpgMark, isNamedOrdinaryPair } from '../livePractice/heroMasteryV1';
 import { hasOpponentPolicyMark } from '../livePractice/opponentPolicyV1';
 import { CONVERGENCE_SCALE, isIntegratedRpgSetup, sportingSetupFromCareer, validHeroMasterySetup, validStaminaCareerSetup, validOpponentPolicySetup, type SportingSetup } from '../livePractice/sportingSetup';
-import { effectiveAxes, deltaFrontier, isPostCrownOrdinaryLiveDraft, postCrownOrdinaryLivePair, settleDeltaSportingScore, type DeltaMatchDraft, type DeltaState } from '../w19/deltaEngine';
+import { effectiveAxes, deltaFrontier, isArenaLiveDraft, isPostCrownOrdinaryLiveDraft, tourBlocksLive, postCrownOrdinaryLivePair, settleDeltaSportingScore, type DeltaMatchDraft, type DeltaState } from '../w19/deltaEngine';
+import { liveCupObjective } from './objectives';
+import type { LiveObjectiveCounts } from '../livePractice/liveObjectives';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { rewardInput, setupDigestOf, type LiveMatchRecord, type LiveOutcome } from './record';
 
@@ -57,7 +59,7 @@ export function outfitStyleLiveBonus(archive: ArchiveProgress | undefined, equip
 function basePreparedLiveSetup(s: DeltaState, rpg?: RpgState):SportingSetup|null {
   const draft = s.draft;
   if (!draft?.selected || !s.development || s.archive?.mode !== 'sport-stable' ||
-      (s.cleared >= FRONTIERS.length && !isPostCrownOrdinaryLiveDraft(s)) || draft.arenaEvent || s.tour?.active) return null;
+      (s.cleared >= FRONTIERS.length && !isPostCrownOrdinaryLiveDraft(s) && !isArenaLiveDraft(s)) || (draft.arenaEvent && !isArenaLiveDraft(s)) || tourBlocksLive(s)) return null;
   const setup = sportingSetupFromCareer(s);
   const integrated = isIntegratedRpgSetup(draft);
   let projected = setup && rpg ? applyRpg(setup, rpg, integrated, isMasteredRpgMark(draft.heroMasteryV1)) : setup;
@@ -91,7 +93,7 @@ function basePreparedLiveSetup(s: DeltaState, rpg?: RpgState):SportingSetup|null
       const tier=techniqueTierV1(id,axis=>permanentRank(rpg,axis));
       return tier&&techniqueEquippedV1(rpg,id)&&techniqueLearnedV1(rpg,id)&&techniqueAccessV1(rpg,id)?[{id,tier}]:[];
     });
-    const techniqueLoadoutV1:TechniqueLoadoutV1={profile:TECHNIQUE_PROFILE_V1,active};
+    const techniqueLoadoutV1:TechniqueLoadoutV1={profile:rpg.techniqueCatalogueV2===1?TECHNIQUE_PROFILE_V2:TECHNIQUE_PROFILE_V1,active};
     const unified = rpg.athleteDevelopmentV1===3;
     const copies = unified ? masteryCopies(s.archive.cases) : undefined;
     const kit = copies && ARCHIVE_SLOTS.flatMap(slot => {
@@ -154,9 +156,12 @@ export function boundLiveSetup(s: DeltaState, record: LiveMatchRecord, rpg?: Rpg
 }
 
 /** Only call with the outcome produced by verifyLiveRecord. Bind it to the current frozen, locked preparation. */
-export function settleWithLiveOutcome(s: DeltaState, record: LiveMatchRecord, verified: LiveOutcome, rpg?: RpgState): DeltaState | null {
+export function settleWithLiveOutcome(s: DeltaState, record: LiveMatchRecord, verified: LiveOutcome, rpg?: RpgState, objectives?: LiveObjectiveCounts): DeltaState | null {
   const setup = boundLiveSetup(s, record, rpg);
   if (!setup) return null;
-  const next = settleDeltaSportingScore(s, rewardInput(verified));
+  // The cup objective of an Arena set is read from the same replay as its score.
+  const cup = s.draft?.arenaEvent && objectives ? liveCupObjective(s.draft.arenaEvent, objectives, verified.winner) : undefined;
+  if (s.draft?.arenaEvent && cup?.status !== 'available') return null;
+  const next = settleDeltaSportingScore(s, rewardInput(verified), cup?.status === 'available' ? cup.achieved : undefined);
   return next.matchSeq === setup.seq ? next : null;
 }

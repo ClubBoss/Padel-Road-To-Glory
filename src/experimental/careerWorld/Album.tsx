@@ -10,10 +10,10 @@ import { X3PairArt } from '../waveX3/X3PairArt';
 import type { Page } from './albumPage';
 import type { WorldBlock } from './model';
 import { Versus } from './Visual';
-import { setLabel } from './view';
+import { setLabel, titleName } from './view';
 
 /** One page of the personal album: the object itself, who stood across the net, how it went and what can be played next. */
-export function AlbumPage({ page, art, state, world, record, onClose, onNext, ru }: { page: Page; art: ReactNode; state: DeltaState; world: WorldBlock; record?: LiveMatchRecord; onClose: () => void; onNext?: (goal: HorizonGoal, keyboard: boolean) => void; ru: boolean }) {
+export function AlbumPage({ page, art, state, world, record, titleArt, onClose, onNext, ru }: { titleArt?: (id: string) => ReactNode; page: Page; art: ReactNode; state: DeltaState; world: WorldBlock; record?: LiveMatchRecord; onClose: () => void; onNext?: (goal: HorizonGoal, keyboard: boolean) => void; ru: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null), title = useId(), l = (p: readonly [string, string]) => p[ru ? 1 : 0], t = (en: string, r: string) => ru ? r : en;
   useLayoutEffect(() => { const d = dialog.current, from = document.activeElement as HTMLElement | null; d?.showModal?.(); return () => { d?.close?.(); from?.focus?.({ preventScroll: true }); }; }, []);
   // The page belongs to the moment it was opened for; a new set closes it.
@@ -29,6 +29,8 @@ export function AlbumPage({ page, art, state, world, record, onClose, onNext, ru
       {page.seq !== undefined && <small>{setLabel(world, page.seq, ru)}</small>}
       {page.sets.length > 0 && <ol className="cw-page-sets">{page.sets.map((s, i) => <li key={i} data-won={s.won || undefined}><X3PairArt name={s.rival} /><span>{s.label && <small>{l(s.label)}</small>}<strong>{s.rival}</strong></span><b className="x2-num">{s.score}</b></li>)}</ol>}
       {mentor?.face.src && <p className="cw-page-fact"><img className="cw-face" src={mentor.face.src} alt="" width={40} height={40} /><strong>{mentor.face.name}</strong></p>}
+      {page.tally && <div className="cw-page-fact" data-testid="cw-pair-tally"><Versus won={page.tally[0]} lost={page.tally[1]} label={t(`Together: ${page.tally[0]}–${page.tally[1]}`, `Вместе: ${page.tally[0]}–${page.tally[1]}`)} /></div>}
+      {page.titles && page.titles.length > 0 && titleArt && <div className="cw-page-titles" data-testid="cw-pair-titles">{page.titles.map(id => <span key={id} role="img" aria-label={l(titleName(id))}>{titleArt(id)}</span>)}</div>}
       {page.stakes && <p className="cw-page-fact"><Check size={18} aria-hidden="true" /><span>{l(page.stakes)}</span></p>}
       {page.partner && <p className="cw-page-fact"><HeartHandshake size={18} aria-hidden="true" /><span>{t('With', 'В паре с')} {page.partner}</span></p>}
       {all && all.played > 1 && <div className="cw-page-fact" data-testid="cw-album-record"><Versus won={all.won} lost={all.lost} label={t(`${all.won}–${all.lost} against them so far`, `Общий счёт с ними: ${all.won}–${all.lost}`)} /></div>}

@@ -748,7 +748,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     const continuousCourt = premium && continuousPresentation;
     const clubhousePresentation = clubhouseHud && continuousCourt;
     const tracker = new LocomotionTracker(premium, continuousCourt, clubhousePresentation);
-    const audio = (compareAudio || experience) ? new CourtSound(activeVenue ? venueIsIndoor(activeVenue) : clubhousePresentation) : null;
+    const audio = (compareAudio || experience) ? new CourtSound(activeVenue ? venueIsIndoor(activeVenue) : clubhousePresentation, phoneCourt) : null;
     if (experience && audio) {
       audio.configure('court', feedbackRef.current ? 0.72 : 0);
       // Play/Resume was already a gesture in the parent career when available.

@@ -1,6 +1,6 @@
 import { CAREER_REPUTATION_DB_SUFFIX, careerReputationFlag, unifiedPremiumSignature } from '../careerReputation/flag';
 import { cupTitles } from '../careerReputation/model';
-import { CAREER_WORLD_DB_SUFFIX, careerWorldFlag } from '../careerWorld/flag';
+import { CAREER_WORLD_DB_SUFFIX, careerWorldFlag, careerWorldPage } from '../careerWorld/flag';
 import { premiumVisualPilotEnabled } from '../premiumVisualPilot/flag';
 import {veteranPartnerGrowth} from '../longTerm/partnerVeteranGrowth';
 import { LONG_TERM_DB_SUFFIX, LONG_TERM_FLAG, longTermEnabled, premiumSport4Enabled } from "../longTerm/flag";
@@ -47,7 +47,7 @@ import { cupPresentationCarry, cupReturnToCareer } from '../convergenceCup/prese
 import { withPinnedRelease } from '../offlineRoute';
 import { cupEntryBlock } from '../convergenceCup/legaciesCup';
 import { CandidateCareer, deviceFull, canStartRankedWorld, canCancelRankedWorld, canStartRankedCup, canCancelRankedCup, type CandidateAction, type CandidateSnapshot } from './candidateCareer';
-import { settledLiveChangeover, verifiedFirstGlassLesson, verifiedLivePpBlock, verifiedRearGlassSetback } from './candidateSave';
+import { settledLiveChangeover, settledLiveCup, verifiedFirstGlassLesson, verifiedLivePpBlock, verifiedRearGlassSetback } from './candidateSave';
 import { preparedLiveSetup } from './deltaAdapter';
 import { samePreparedCourt } from './currentCourt';
 import { readCourtReturn, type CourtReturnOwner } from './courtReturn';
@@ -748,6 +748,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
   };
 
   if (waveX) {
+    const liveCup = settledLiveCup(save);
     const rewardInfo = score && cash !== undefined && xp !== undefined ? {
       scoreLabel: `${score.gamesPlayer}–${score.gamesOpponent}`,
       rival: rival ?? '',
@@ -756,7 +757,8 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
       xp,
       won: score.gamesPlayer > score.gamesOpponent,
       champion: playtest && liveResult ? liveResult.record.setup.champion : Boolean(state.last?.champion),
-      arenaEvent: state.last?.arenaEvent,
+      arenaEvent: liveCup?.event ?? state.last?.arenaEvent,
+      ...(liveCup ? { liveCup } : {}),
     } : undefined;
     if (ux === 'wave-x2' || ux === 'wave-x3') {
       return <LongTermProvider value={longTermView}><CollectionMasteryProvider value={collectionMastery?{variant:collectionMastery,identity:save.identity,record:earnedRecord(save.identity,save.rankedCupV1)}:undefined}><Suspense fallback={living ? <main className={frame}><p role="status">{t('Opening your career…', 'Открываем карьеру…')}</p></main> : null}>
@@ -829,7 +831,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
           if (delta && after?.delta === delta && after.identity === before.identity &&
               after.delta.matchSeq === before.delta.matchSeq) return after.earth?.id;
         } : undefined}
-        convergence={convergence && save.rpg ? { rpg: save.rpg, earth: save.earth?.remaining, earthSessionId: save.earth?.id, athletePlan,
+        convergence={convergence && save.rpg ? { rpg: careerWorldPage() && !save.rpg.techniqueCatalogueV2 ? { ...save.rpg, techniqueCatalogueV2: 1 } : save.rpg, earth: save.earth?.remaining, earthSessionId: save.earth?.id, athletePlan,
           act: action => { void change(action); },
           cup: !liveChangeover && !racketChoiceV1 && !integratedRpgV1 && cupBlocked === undefined ? withPinnedRelease('/convergence/cup?lang=' + (ru ? 'ru' : 'en') + (closure ? '&closure=1' : '') + (experience ? '&experience=1&finish=1&beta=1&living=1&integrity=1&legacies=1&convergence=1' : '') + (quickWins ? '&quickwins=1' : '') + (premium2 ? '&premium2=1' : '') + (complete ? '&complete=1' : '') + (grand ? '&grand=1' : '') + (floors ? '&floors=1' : '') + (wave1 ? '&wave1=1' : '') + (continuous ? '&continuous=1' : '') + (pexNext ? '&next=1' : '') + (pexFollow ? '&follow=1' : '') + (pexJourneys ? '&journeys=1' : '') + (pexOutcomes ? '&outcomes=1' : '') + inc2Carry(location.search) + talent3Carry(location.search) + cupPresentationCarry(location.search, experience, pexOutcomes), location.search) : undefined } : undefined}
         talent3={talent3}
@@ -895,8 +897,8 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
           abandon:ordinal=>change({type:'ranked-cup-cancel',ordinal}),
         }:undefined}
         clubRevisitWins={clubRevisit?save.clubRevisitWins:undefined}
-        onPrepare={(champion, plan, arenaEvent, elite, ordinaryName, courtSideV1, postCrownLive, revisitClub) =>
-          change({ type: 'prepare', args: [champion, plan, arenaEvent, elite, ordinaryName], courtSideV1, postCrownLive, revisitClub })}
+        onPrepare={(champion, plan, arenaEvent, elite, ordinaryName, courtSideV1, postCrownLive, revisitClub, lateLive) =>
+          change({ type: 'prepare', args: [champion, plan, arenaEvent, elite, ordinaryName], courtSideV1, postCrownLive, revisitClub, lateLive })}
         onStartLive={start}
         sessionPace={sessionPace}
         crownSeries={clubSeries ? {

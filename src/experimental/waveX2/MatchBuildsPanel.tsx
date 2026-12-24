@@ -127,6 +127,23 @@ export function MatchBuildsPanel({ state, namespace, plan, side, sideAvailable, 
     } catch { setMessage({ slot, kind: 'failed' }); }
     finally { busy.current = false; setSaving(false); }
   };
+  const outcome = (note: 'saved' | 'used' | 'stale' | 'failed' | 'unavailable') => note === 'saved' ? t('Saved', 'Сохранено') : note === 'used' ? t('Ready to play', 'Готово к игре')
+    : note === 'stale' ? t('This kit is no longer yours to wear', 'Этот комплект уже не надеть') : note === 'failed' ? t('Not changed. Try again', 'Не изменилось. Попробуйте ещё раз') : t('Could not save here', 'Здесь не сохранить');
+  // Career World: two cards side by side, one tap each. The full review stays behind the same checks.
+  if (careerWorldPage()) return <section className="x2-card cw-builds" data-testid="wx-match-builds" lang={lang} aria-busy={saving}>
+    <h3 className="x2-h3">{t('My builds', 'Мои сборки')}</h3>
+    <div>{(['A', 'B'] as const).map(slot => {
+      const recipe = recipes[slot], review = recipe && reviewMatchRecipe(state, recipe, sideAvailable, recipeRpg, fluency), ready = review?.kind === 'ready';
+      const active = ready && sameRecipe(recipe, current), trade = recipe && ready && !active ? kitTradeoff(recipe) : undefined, note = message?.slot === slot ? message.kind : undefined;
+      return <div key={slot} data-testid={`wx-match-build-${slot}`} data-state={!recipe ? 'empty' : !ready ? 'stale' : active ? 'active' : 'ready'}>
+        <strong>{slot}{active && <small>{t(' · on', ' · надета')}</small>}</strong>
+        {recipe && <span>{PLAN[recipe.plan][ru ? 1 : 0]}</span>}
+        {trade && <small className="x2-num">{trade}</small>}
+        {recipe && ready && !active && <button type="button" className="x2-btn is-small" disabled={disabled || saving} data-testid={`wx-match-build-use-${slot}`} onClick={() => void use(slot)}>{t('Use', 'Взять')}<span className="cw-sr"> {slot}</span></button>}
+        {!active && <button type="button" className="x2-btn is-small is-quiet" disabled={disabled || saving} data-testid={`wx-match-build-save-${slot}`} onClick={() => save(slot)}>{recipe ? t('Replace', 'Заменить') : t('Save current', 'Сохранить')}<span className="cw-sr"> {slot}</span></button>}
+        {(note || recipe && !ready) && <small role="status">{outcome(note ?? 'stale')}</small>}
+      </div>;
+    })}</div></section>;
   return <section className="x2-card" data-testid="wx-match-builds" lang={lang} aria-busy={saving}>
     <p className="x2-eyebrow">{t('Match builds', 'Сборки на матч')}</p>
     <p className="x2-small">{ordinaryComparison

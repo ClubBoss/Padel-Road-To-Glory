@@ -5,12 +5,12 @@ import type { HorizonGoal } from '../waveX2/careerHorizonPlan';
 import { rivalStep } from './ambition';
 import { lessonById, type Pair } from './lessons';
 import { PLAN_NAME, titleName, type Entry } from './view';
-import type { WorldBlock } from './model';
+import type { PairSet, WorldBlock } from './model';
 
 /** One set on an album page. `won` is from the player's side. */
 export type PageSet = Readonly<{ label?: Pair; rival: string; score: string; won: boolean }>;
 export type Page = Readonly<{
-  id: string; kind: Entry['kind']; title: Pair; seq?: number;
+  id: string; kind: Entry['kind'] | 'pair'; /** Sets won and lost with this partner. */ tally?: readonly [won: number, lost: number]; titles?: readonly string[]; title: Pair; seq?: number;
   rival?: string; /** What the match was played for. */ stakes?: Pair;
   sets: readonly PageSet[]; partner?: string; /** The mentor whose lesson it was. */ mentor?: number;
   /** Facts an older career never saved. They are named as missing and never guessed. */
@@ -39,6 +39,15 @@ export function titlePage(id: string, { state, world, cups, cupOpen }: AlbumSour
   const next = own ?? rematch(state, rival);
   const { stakes: _seen, ...rest } = base; // A cup page already shows its semi-final and final.
   return { ...(event ? rest : base), seq, rival, sets, ...(partner ? { partner } : {}), unknown: partner ? [] : ['partner'], ...(next ? { next } : {}) };
+}
+/** What the player and one partner have been through together, only from saved sets. */
+export function pairPage(id: string, { state, world }: AlbumSources): Page | undefined {
+  const who = partnerOf(id), h = state.athlete.story.pairHistory?.[id], m = world.pairs?.[id];
+  if (!who || !h?.played) return undefined;
+  const set = (label: Pair, s: PairSet): PageSet => ({ label, rival: s[1], score: `${s[3]}:${s[4]}`, won: s[2] === 1 });
+  const titles = world.titles.map(t => t[0]).filter(t => world.mates?.[t] === id);
+  return { id: `pair-${id}`, kind: 'pair', title: [who, who], tally: [h.wins, h.played - h.wins], titles, unknown: [],
+    sets: [...(m?.first ? [set(['First set together', 'Первый сет вместе'], m.first)] : []), ...(m?.close && m.close[0] !== m.first?.[0] ? [set(['Closest win', 'Самая трудная победа'], m.close)] : [])] };
 }
 /** Any moment of the career story as one page. */
 export function albumPage(row: Entry, x: AlbumSources): Page {

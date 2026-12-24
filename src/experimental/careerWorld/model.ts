@@ -10,7 +10,7 @@ import type { RankedCupV1 } from '../longTerm/rankedCup';
 import { hasRankedEventMark } from '../longTerm/rankedEventMark';
 import type { LiveMatchRecord } from '../liveSettlement/record';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
-import type { DeltaArenaEvent, DeltaState } from '../w19/deltaEngine';
+import { DELTA_ARENA_EVENTS, DELTA_ARENA_RIVALS, type DeltaArenaEvent, type DeltaState } from '../w19/deltaEngine';
 import { LESSONS, lessonById, lessonOpen, type LessonId } from './lessons';
 
 /**
@@ -51,6 +51,8 @@ export type WorldBlock = {
   guide?: Guide;
   /** Who the player's partner was when a title was won. Titles from before this field stay without one. */
   mates?: Record<string, string>;
+  /** Memorable sets with each partner. Older careers start remembering from here. */
+  pairs?: Record<string, PairMemory>;
   /** Who played beside the player in ranked events, so that each keeps their own ranking points. */
   duos?: DuoLog;
   /** Record runs, leads taken and gaps closed, see moments.ts. Absent on careers from before these fields. */
@@ -71,6 +73,10 @@ export type WorldBlock = {
   /** Who won each point of the last set, for the picture on Result. */
   path?: SetPath;
 };
+/** A set worth remembering with one partner. */
+export type PairSet = readonly [seq: number, rival: string, won: 0 | 1, gamesFor: number, gamesAgainst: number];
+/** `first` exists only when the career really saw the first set together; `close` is the narrowest win. */
+export type PairMemory = Readonly<{ first?: PairSet; close?: PairSet }>;
 /** `a` is a point for the player's pair, `b` for the rivals, `/` closes a game. */
 export type SetPath = readonly [seq: number, points: string];
 export const FORM_ROWS = 40, EARNED_ROWS = 11;
@@ -92,10 +98,11 @@ export function settledFact(h: Host): SetFact | undefined {
   const { delta, result } = h, slot = `${delta.athlete.createdAtMs}:delta:${delta.matchSeq}`;
   const record = result?.source === 'live' ? result.record : undefined;
   if (record && record.setup.seq === delta.matchSeq && record.setup.seed === slot) {
-    const { setup, outcome } = record, won = outcome.winner === 'near', a = outcome.finalScore.gamesPlayer, b = outcome.finalScore.gamesOpponent;
+    const { setup, outcome } = record, cup = DELTA_ARENA_EVENTS.find(e => DELTA_ARENA_RIVALS[e].name === setup.rivalName), won = outcome.winner === 'near', a = outcome.finalScore.gamesPlayer, b = outcome.finalScore.gamesOpponent;
     if (!games(a, b, won)) return undefined;
     return { seq: setup.seq, live: true, rival: setup.rivalName, won, gamesFor: a, gamesAgainst: b, champion: setup.champion,
       ranked: hasRankedCupMark(setup) || hasRankedEventMark(setup), veteran: Boolean(setup.clubRevisitV1), partner: setup.partnerId,
+      ...(cup && setup.champion && setup.frontierIndex === 3 ? { event: cup } : {}),
       ...(record.changeover ? {} : { plan: PLAN_OF[setup.styles.near] }), ...(setup.courtSideV1 ? { side: setup.courtSideV1 } : {}) };
   }
   if (result?.source === 'live') return undefined; // Never substitute a Quick receipt for an unbound Live result.
@@ -154,6 +161,12 @@ export function rememberRival(old: RivalMemory | undefined, f: SetFact): RivalMe
   return { ...next, ...(best ? { best } : {}), ...(worst ? { worst } : {}), ...(broke ? { broke } : {}) };
 }
 
+export function rememberPair(old: WorldBlock['pairs'], f: SetFact, first: boolean): Record<string, PairMemory> {
+  const pairs = old ?? {}, who = f.partner!, was = Object.hasOwn(pairs, who) ? pairs[who]! : {}, now: PairSet = [f.seq, f.rival, f.won ? 1 : 0, f.gamesFor, f.gamesAgainst];
+  const close = f.won && (!was.close || now[3] - now[4] < was.close[3] - was.close[4]) ? now : was.close;
+  return { ...pairs, [who]: { ...was, ...(first && !was.first ? { first: now } : {}), ...(close ? { close } : {}) } };
+}
+
 type PriorCounters = Readonly<{ matchSeq: number; cleared: number; medals?: number }>;
 /** A missing journal entry is not evidence of a new trophy. Only the just-settled change can date it. */
 function firstTitleHere(h: Host, f: SetFact, prior?: PriorCounters): string | undefined {
@@ -190,6 +203,7 @@ export function settleWorld(h: Host, world: WorldBlock, renownRank: number, prio
   const title = firstTitleHere(h, fact, prior);
   if (title && !world.titles.some(t => t[0] === title))
     next = { ...next, titles: [...world.titles, [title, fact.seq, fact.rival, fact.gamesFor, fact.gamesAgainst]], ...(fact.partner ? { mates: { ...world.mates, [title]: fact.partner } } : {}) };
+  if (fact.partner) next = { ...next, pairs: rememberPair(world.pairs, fact, d.athlete.story.pairHistory?.[fact.partner]?.played === 1) };
   if (fact.ranked && fact.partner) next = { ...next, duos: rememberDuo(world.duos, d.athlete.story.pairHistory, fact.seq, fact.partner) };
   const form = h.result?.record ? forms.get(h.result.record) : undefined;
   if (fact.live && form) {
@@ -272,6 +286,8 @@ export function validWorld(raw: unknown, matchSeq = Number.MAX_SAFE_INTEGER): ra
   if (!validMoments(w)) return false;
   if (w.guide !== undefined && !validGuide(w.guide)) return false;
   if (w.duos !== undefined && (!Array.isArray(w.duos) || w.duos.length > DUO_ROWS || !w.duos.every(r => Array.isArray(r) && r.length === 2 && seqOk(r[0]) && name(r[1])) || !rising(w.duos, 0, true))) return false;
+  const pairSet = (s: unknown, won?: 1) => s === undefined || Array.isArray(s) && s.length === 5 && name(s[1]) && score([s[0], s[2], s[3], s[4]], won);
+  if (w.pairs !== undefined && (!obj(w.pairs) || !Object.entries(w.pairs).every(([who, p]) => Object.hasOwn(PARTNERS_CATALOG, who) && obj(p) && Object.keys(p).every(k => k === 'first' || k === 'close') && pairSet(p.first) && pairSet(p.close, 1)))) return false;
   if (w.mates !== undefined && (!obj(w.mates) || !Object.entries(w.mates).every(([id, who]) => TITLE_ID.test(id) && name(who)))) return false;
   if (w.active !== undefined) {
     const lesson = obj(w.active) ? lessonById(w.active.id) : undefined;

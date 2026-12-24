@@ -13,7 +13,7 @@ import { OpeningStrip, QuestCard, ResultSteps, StoryScene, StoryShelf } from '..
 import { fetchPieces, piece } from './piece';
 import { CourtDuel } from '../careerWorld/CourtEffect';
 import { keepCareer } from '../careerWorld/phoneCourt';
-import { CareerWorldPanel, personalOf, MoreFold, RivalMemoryCard } from '../careerWorld/CareerWorld';
+import { CareerWorldPanel, personalOf, MoreFold, PairStory, RivalMemoryCard } from '../careerWorld/CareerWorld';
 import { careerGoals, chosen } from '../careerWorld/ambition';
 import type { Fix } from '../careerWorld/coach';
 import { unfold } from '../careerWorld/HomeRoom';
@@ -423,7 +423,7 @@ export function WaveX2CareerView({
     prepare:(ordinal:number,leg:0|1,plan:MatchPlan,side?:'left'|'right')=>Promise<DeltaState|undefined>;
     abandon:(ordinal:number)=>Promise<DeltaState|undefined>;
   };
-  onPrepare: (champion: boolean, plan: MatchPlan, arenaEvent?: DeltaArenaEvent, elite?: boolean, ordinaryName?: string, courtSideV1?: 'left' | 'right', postCrownLive?: true, revisitClub?:number) => Promise<DeltaState | undefined>;
+  onPrepare: (champion: boolean, plan: MatchPlan, arenaEvent?: DeltaArenaEvent, elite?: boolean, ordinaryName?: string, courtSideV1?: 'left' | 'right', postCrownLive?: true, revisitClub?:number, lateLive?: true) => Promise<DeltaState | undefined>;
   onStartLive: (preparedPace?: DeltaState) => void;
   sessionPace?: boolean;
   onCanonical: () => Promise<unknown>;
@@ -787,12 +787,14 @@ export function WaveX2CareerView({
 
   const matchdayKitWrite = useRef(false);
   const [matchdayKitSaving, setMatchdayKitSaving] = useState(false);
-  const play = async (sel: MatchSelection, fromReceipt = false, pace?: 3, crownLiveRequested?: true) => {
+  const play = async (sel: MatchSelection, fromReceipt = false, pace?: 3, crownLiveRequested?: true, lateLive?: true) => {
     if (rankedCompetition?.view.active||rankedCup?.view.active) {goFromControl('matchday',false);return;}
     if (matchdayKitWrite.current) return;
     if (crownLiveRequested && (state.draft || quickBusy.current || disabled || pendingPlay || modal || onReopen || problemText ||
         matchdayIntent?.postCrownOrdinaryLive !== true || sel.champion || sel.arenaEvent || sel.elite ||
         sel.ordinaryName !== matchdayIntent.ordinaryName)) return;
+    if (lateLive && (state.draft || quickBusy.current || disabled || pendingPlay || modal || onReopen || problemText || matchdayIntent?.lateLive !== true ||
+        sel.arenaEvent !== matchdayIntent.arenaEvent || sel.ordinaryName !== matchdayIntent.ordinaryName)) return;
     if (state.draft) {
       if (canPlayLive && !finished) {prewarmResultPresentation();onStartLive();}
       return;
@@ -809,7 +811,9 @@ export function WaveX2CareerView({
       return;
     }
     setPendingPlay(true);
-    const write = crownLiveRequested
+    const write = lateLive
+      ? onPrepare(sel.champion, plan, sel.arenaEvent, sel.elite, sel.ordinaryName, sel.arenaEvent || !courtSideEnabled ? undefined : courtSide, sel.arenaEvent ? undefined : true, undefined, true)
+      : crownLiveRequested
       ? onPrepare(sel.champion, plan, sel.arenaEvent, sel.elite, sel.ordinaryName, courtSideEnabled ? courtSide : undefined, true)
       : onPrepare(sel.champion, plan, sel.arenaEvent, sel.elite, sel.ordinaryName, courtSideEnabled ? courtSide : undefined);
     const prepared = fromReceipt ? await confirmReceiptPreparation(write, onDismissReward) : await write;
@@ -2865,7 +2869,7 @@ export function WaveX2CareerView({
             choose={model=>chooseRacket?.(model)}/>}
         {tab === 'athlete' && (
           <WaveX2Athlete
-            gearTiles={Boolean(incremental?.inc.world)} {...(incremental?.inc.world ? { sectionOpen, openingStrip: worldStrip } : {})} partnerRanks={personalRank&&Object.fromEntries(personalRank.people.filter(p=>p.partner).map(p=>[p.partner!,p]))}
+            gearTiles={Boolean(incremental?.inc.world)} {...(incremental?.inc.world ? { sectionOpen, openingStrip: worldStrip, pairStory: (id: string) => <PairStory id={id} inc={incremental!.inc} state={state} ru={t('en','ru') === 'ru'} /> } : {})} partnerRanks={personalRank&&Object.fromEntries(personalRank.people.filter(p=>p.partner).map(p=>[p.partner!,p]))}
             equipmentMasteryPanel={equipmentMasteryPanel}
             displayName={athleteName.value} athleteKitColor={athleteKit.value}
             displayNameEditor={displayNameScope && !disabled && !pendingPlay && !onReopen && !problemText && !state.draft && !state.tour?.active
@@ -3266,7 +3270,7 @@ export function WaveX2CareerView({
             pending={pendingPlay}
             onSelectPlan={selectMatchdayPlan}
             sessionPace={sessionPace}
-            onPlay={(sel, pace, crownLive) => void play(sel, false, pace, crownLive)}
+            onPlay={(sel, pace, crownLive, late) => void play(sel, false, pace, crownLive, late)}
             onQuick={sel => void quick(sel)}
             onStartLive={() => {prewarmResultPresentation();onStartLive();}}
             onCanonical={() => void onCanonical()}

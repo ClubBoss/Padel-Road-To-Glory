@@ -11,7 +11,7 @@ import {
 import { archiveBonus } from '../bplus/archive';
 import {
   TECHNIQUE_ACTIVE_CAP_V1,
-  TECHNIQUE_ADMITTED_IDS_V1,
+  techniqueCatalogue,
   TECHNIQUE_REQUIREMENTS_V1,
   techniqueAdmittedV1,
   techniqueTierV1,
@@ -142,7 +142,7 @@ export function AthleteSpecializationCard({
   const isV1 = rpg.techniqueProfileV1 === 'ordinary-techniques-v1';
 
   const activeTechniques = isV1
-    ? TECHNIQUE_ADMITTED_IDS_V1.filter(id => techniqueEquippedV1(rpg, id)).map(id => ({
+    ? techniqueCatalogue(rpg).filter(id => techniqueEquippedV1(rpg, id)).map(id => ({
         id,
         name: ordinaryTechniqueName(id, ru),
         tier: techniqueTierV1(id, axis => permanentRank(rpg, axis)) ?? 1,
@@ -176,7 +176,7 @@ export function AthleteSpecializationCard({
           <strong>{ru ? compared.ruName : compared.enName}</strong>
           <p>{ru ? compared.ruStrength : compared.enStrength}</p>
           <div className="am9-compare-techs">
-            {compared.techniques.filter(techniqueAdmittedV1).map(id => {
+            {compared.techniques.filter(id => techniqueAdmittedV1(id, rpg)).map(id => {
               const learned = isV1 && techniqueLearnedV1(rpg, id);
               const equipped = isV1 && techniqueEquippedV1(rpg, id);
               const needs = AXES_META.flatMap(axis => {
@@ -308,7 +308,7 @@ export function MatchdayTechniqueStrip({
   t: T;
 }) {
   if (!rpg || rpg.techniqueProfileV1 !== 'ordinary-techniques-v1') return null;
-  const active = TECHNIQUE_ADMITTED_IDS_V1.filter(id => techniqueEquippedV1(rpg, id));
+  const active = techniqueCatalogue(rpg).filter(id => techniqueEquippedV1(rpg, id));
 
   return (
     <div className="am9-matchday-strip" data-testid="am9-matchday-techniques">

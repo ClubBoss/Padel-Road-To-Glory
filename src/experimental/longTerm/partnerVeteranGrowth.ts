@@ -61,7 +61,7 @@ export function validEarnedPartnerGrowth(s:DeltaState,raw:unknown,partnerId:stri
 export function eligiblePartnerGrowthDraft(s:DeltaState):boolean{
   const d=s.draft;
   return !!d&&s.cleared===FRONTIERS.length&&s.titles>=FRONTIERS.length&&d.frontierIndex===FRONTIERS.length-1&&
-    d.champion===false&&!d.arenaEvent&&!d.arenaElite&&!s.tour?.active&&!s.trialPartner&&d.partnerId===s.athlete.selectedPartnerId&&
+    d.champion===false&&!d.arenaEvent&&!d.arenaElite&&(!s.tour?.active||d.lateLiveV1===1)&&!s.trialPartner&&d.partnerId===s.athlete.selectedPartnerId&&
     d.premiumJourneyV1===3&&d.primeSportV1===3&&d.staminaCareerV1===1&&d.a633CareerV1===2&&!d.primeQuickV1;
 }
 

@@ -1,7 +1,7 @@
 /** Deliberate, single Crown-era TEST rebuild. Derived from the reviewed ccde1494
  * point-reallocation challenger, but returns invested ranks to the existing
  * pool and covers the current five versioned techniques. */
-import {TECHNIQUE_ADMITTED_IDS_V1, TECHNIQUE_PROFILE_V1, type TechniqueIdV1} from '../../experimental/athleteMastery9/techniqueRegistryV1';
+import {techniqueCatalogue, TECHNIQUE_PROFILE_V1, type TechniqueIdV1} from '../../experimental/athleteMastery9/techniqueRegistryV1';
 import {axes,availableSp,techniqueAccessV1,techniqueEquippedV1,techniqueLearnedV1,toggleTechniqueV1,type AxisRanks,type RpgState} from './progression';
 import {pointPlanReviewKey} from './pointPlans';
 export type RebuildReceipt=Readonly<{seq:number; before:AxisRanks; after:AxisRanks; retained:readonly TechniqueIdV1[];
@@ -33,7 +33,7 @@ export function respecRanks(rpg:RpgState,after:AxisRanks,paidCents=0):RpgState|u
 function rebuild(rpg:RpgState,after:AxisRanks,retainDormant=false):RpgState|undefined{
  if(rpg.techniqueProfileV1!==TECHNIQUE_PROFILE_V1||!after||Object.keys(after).length!==axes.length||
  !axes.every(a=>Number.isSafeInteger(after[a])&&after[a]>=0&&after[a]<=rpg.ranks[a])||!axes.some(a=>after[a]<rpg.ranks[a]))return;
- const retained=TECHNIQUE_ADMITTED_IDS_V1.filter(id=>techniqueLearnedV1(rpg,id));
+ const retained=techniqueCatalogue(rpg).filter(id=>techniqueLearnedV1(rpg,id));
  const proofs:Partial<Record<TechniqueIdV1,AxisRanks>>={};
  if(retainDormant)for(const id of retained){
    if(techniqueAccessV1(rpg,id))continue;
@@ -45,7 +45,7 @@ function rebuild(rpg:RpgState,after:AxisRanks,retainDormant=false):RpgState|unde
  }
  let next:RpgState={...rpg,ranks:{...after},rebuildReceiptV1:{seq:rpg.sets,before:{...rpg.ranks},after:{...after},retained,
    ...(Object.keys(proofs).length?{retainedProofs:proofs}:{})}};
- for(const id of TECHNIQUE_ADMITTED_IDS_V1)if(techniqueEquippedV1(next,id)&&!techniqueAccessV1(next,id))next=toggleTechniqueV1(next,id);
+ for(const id of techniqueCatalogue(rpg))if(techniqueEquippedV1(next,id)&&!techniqueAccessV1(next,id))next=toggleTechniqueV1(next,id);
  return availableSp(next)>availableSp(rpg)?next:undefined;
 }
 /** A receipt is embedded in the actual RPG progression, not in a match setup.
@@ -75,7 +75,7 @@ export function validRebuildReceipt(rpg:RpgState,allowPaid=false):boolean{
      return !r.retained.includes(id)||!validProofRanks(prior)||!techniqueAccessV1({...rpg,ranks:prior},id);
    }))return false;
  }
- return (r.retained as readonly TechniqueIdV1[]).every(id=>(TECHNIQUE_ADMITTED_IDS_V1 as readonly TechniqueIdV1[]).includes(id)&&techniqueLearnedV1(rpg,id)&&
+ return (r.retained as readonly TechniqueIdV1[]).every(id=>techniqueCatalogue(rpg).includes(id)&&techniqueLearnedV1(rpg,id)&&
    (techniqueAccessV1(old,id)||Boolean(allowPaid&&proofs&&Object.hasOwn(proofs,id)&&validProofRanks(proofs[id])&&
        techniqueAccessV1({...rpg,ranks:proofs[id]!},id))));
 }

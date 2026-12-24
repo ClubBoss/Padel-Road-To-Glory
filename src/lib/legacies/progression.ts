@@ -17,6 +17,7 @@ export type RpgState=Readonly<{
   techniqueOrdinaryMatch?:string;
   learnedTechniqueIdsV1?:readonly TechniqueIdV1[];
   activeTechniqueIdsV1?:readonly TechniqueIdV1[];
+  techniqueCatalogueV2?:1;
   rebuildReceiptV1?:RebuildReceipt;
 }>;
 const zero=()=>({power:0,agility:0,control:0,endurance:0});
@@ -74,7 +75,7 @@ export const techniqueLearnedV1=(s:RpgState,id:TechniqueIdV1)=>id==='soft_angle'
   id==='net_rush'?s.learnedNetRush===true:Boolean(s.learnedTechniqueIdsV1?.includes(id));
 export const techniqueEquippedV1=(s:RpgState,id:TechniqueIdV1)=>id==='soft_angle'?s.activeAngle:
   id==='net_rush'?s.activeNetRush===true:Boolean(s.activeTechniqueIdsV1?.includes(id));
-export const techniqueAccessV1=(s:RpgState,id:TechniqueIdV1)=>techniqueProfileSignedOrdinary(s) && techniqueAdmittedV1(id) &&
+export const techniqueAccessV1=(s:RpgState,id:TechniqueIdV1)=>techniqueProfileSignedOrdinary(s) && techniqueAdmittedV1(id,s) &&
   (Object.entries(TECHNIQUE_REQUIREMENTS_V1[id]) as [Axis,number][]).every(([axis,min])=>permanentRank(s,axis)>=min);
 export function learnTechniqueV1(s:RpgState,id:TechniqueIdV1):RpgState {
   if(!techniqueAccessV1(s,id)||techniqueLearnedV1(s,id))return s;
@@ -83,7 +84,7 @@ export function learnTechniqueV1(s:RpgState,id:TechniqueIdV1):RpgState {
   return {...s,learnedTechniqueIdsV1:[...(s.learnedTechniqueIdsV1??[]),id].sort()};
 }
 export function toggleTechniqueV1(s:RpgState,id:TechniqueIdV1):RpgState {
-  if(s.techniqueProfileV1!==TECHNIQUE_PROFILE_V1||!techniqueAdmittedV1(id))return s;
+  if(s.techniqueProfileV1!==TECHNIQUE_PROFILE_V1||!techniqueAdmittedV1(id,s))return s;
   if(!techniqueEquippedV1(s,id)&&(!techniqueAccessV1(s,id)||!techniqueLearnedV1(s,id)||availableSp(s)<1||
       techniqueEquippedCountV1(s)>=TECHNIQUE_ACTIVE_CAP_V1))return s;
   if(id==='soft_angle')return toggleAngle(s);

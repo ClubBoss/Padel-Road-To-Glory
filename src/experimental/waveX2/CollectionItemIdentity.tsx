@@ -2,6 +2,8 @@ import { EQUIPMENT_MASTERY_THRESHOLDS, MASTERY_ROMAN, masteryLevel, masteryItemR
 import { archiveIdentityName, archiveSeriesName, archiveRarityName, displayMasteryRate } from '../bplus/archiveLabels';
 import { archiveModel, racketRoleOf, type ArchiveProgress, type ArchiveLoadout } from '../bplus/archive';
 import { adjacentRarityReference } from './gearCompare';
+import { careerWorldPage } from '../careerWorld/flag';
+import { gearArt } from '../careerWorld/careerArt';
 import { KitIcon } from './PlaytestKit';
 import type { T } from './waveX2Model';
 import './collectionItemIdentity.css';
@@ -15,11 +17,21 @@ const RARITY_PLATE = {
 
 type ModelId = NonNullable<ArchiveLoadout[keyof ArchiveLoadout]>;
 
+// The four series and the marks their shirts carry in the catalogue: band, sash, chevron, double chevron.
+const SERIES_MARK = { 1: 'M3 8H13', 2: 'M3 12L13 4', 3: 'M3 5L8 10L13 5', 4: 'M3 3L8 7L13 3M3 8.5L8 12.5L13 8.5' } as const;
+const GEMS = { common: 1, rare: 2, epic: 3, legendary: 4 } as const;
+/** Career World: series in the corner, rarity as one to four gems, so a picture alone tells two items of one slot apart, colour or not. */
+function ItemMark({ tier, grade }: { tier: 1 | 2 | 3 | 4; grade: keyof typeof GEMS }) {
+  return <><svg className="alpha-item-series" data-series={tier} viewBox="0 0 16 16"><path d={SERIES_MARK[tier]} /></svg>
+    <span className="alpha-item-gems" data-grade={grade}>{Array.from({ length: GEMS[grade] }, (_, i) => <span key={i} />)}</span></>;
+}
+
 export function CollectionItemArt({ id, compact = false }: { id: ModelId; compact?: boolean }) {
-  const model = archiveModel(id);
+  const model = archiveModel(id), world = careerWorldPage(), own = world ? gearArt(id) : undefined;
   return <span className={`alpha-item-frame${compact ? ' is-compact' : ''}`} aria-hidden="true">
     <img className="alpha-item-plate" src={RARITY_PLATE[model.grade]} alt="" decoding="async" draggable={false} />
-    <span className="alpha-item-icon"><KitIcon slot={model.slot} id={model.id} /></span>
+    <span className="alpha-item-icon">{own ? <img src={own} alt="" data-art="career" decoding="async" draggable={false} /> : <KitIcon slot={model.slot} id={model.id} />}</span>
+    {world && <ItemMark tier={model.tier} grade={model.grade} />}
   </span>;
 }
 

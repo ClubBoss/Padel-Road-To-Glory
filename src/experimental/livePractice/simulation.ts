@@ -1,3 +1,4 @@
+import { missChance, shotRow, smashNerve, type ShotId } from './shotSkill';
 import { validTechniqueLoadoutV1, type TechniqueIdV1, type TechniqueLoadoutV1 } from '../athleteMastery9/techniqueRegistryV1';
 import { manualServiceTarget } from './manualServicePractice';
 import { isMirroredServiceRules, serviceSideSign } from './serviceSideV3';
@@ -185,7 +186,7 @@ export type Gesture = 'pressure' | 'finesse' | 'placed';
 /** Match axes on the kernel scale (1-10, 5 neutral). `sync` is the partner's pair chemistry (0-100), read only for the second athlete of a pair. */
 /** Integrated RPG v3 only. Tier 1 is absent; each tier is frozen at preparation from permanent ranks. */
 export type RpgMasteryV3 = { readonly angle?: 2 | 3; readonly rush?: 2 | 3 };
-export interface Build { techniqueLoadoutV1?: TechniqueLoadoutV1; racketProfileV2?: 'power' | 'control'; courtSideV1?: 'left' | 'right'; progression?: { endurance:number; angle:boolean; tendency?: HeroTendency; mastery?: RpgMasteryV3; flatDrive?: 1 | 2 | 3 }; power: number; agility: number; control: number; sync?: number; contextual?: ContextualBuild }
+export interface Build { /** Share of a hard shot's surprise this player sees coming. */ read?: number; /** Shots follow the common difficulty table (shotSkill.ts). */ shotSkill?: 1; /** Shots this player does better than their stats say (playerFormula.ts). */ perk?: Readonly<Partial<Record<ShotId, number>>>; /** Partner only: whose shots they choose, instead of the pair's plan. */ manner?: Style; techniqueLoadoutV1?: TechniqueLoadoutV1; racketProfileV2?: 'power' | 'control'; courtSideV1?: 'left' | 'right'; progression?: { endurance:number; angle:boolean; tendency?: HeroTendency; mastery?: RpgMasteryV3; flatDrive?: 1 | 2 | 3 }; power: number; agility: number; control: number; sync?: number; contextual?: ContextualBuild }
 export const NEUTRAL_BUILD: Build = { power: 5, agility: 5, control: 5 };
 export const BUILD_PRESETS = {
   balanced: { power: 5, agility: 5, control: 5 },
@@ -224,6 +225,8 @@ export const controlSpread = (control: number) => 1 - 0.22 * control;
 export const AIM_BUFFER_TICKS = 120;
 export const PRESSURE_ARC = 0.46;
 const PRESSURE_DEPTH = 7.0;
+/** Reset Lob and Patient Bandeja by tier: share of the ordinary scatter left. */
+const STEADY = [0.8, 0.7, 0.6] as const;
 /** v3: how far the Earth reserve (at most 0.8) extends a learned technique's stretch window. */
 const EARTH_WINDOW = 0.12;
 const MASTERED_MARGIN = 0.25;
@@ -400,6 +403,14 @@ function playable(ball: Ball, team: Team, serveLive = false): boolean {
   if (serveLive && !ball.bounced) return false;
   return ball.hitter !== team && sideOf(ball.z) === team
     && Math.abs(ball.z) >= MIN_Z && ball.y >= MIN_HEIGHT && ball.y <= MAX_HEIGHT;
+}
+
+/** A shot that never lands in the court: into the net, or past the line to the back glass. */
+function missedShot(ball: Ball, x: number, depth: number, hitter: Team, miss: 'net' | 'long'): void {
+  ball.hitter = hitter; ball.bounced = ball.offGlass = false;
+  const z = miss === 'net' ? 0 : depth * (COURT_WORLD.HALF_L + 0.6), y = miss === 'net' ? 0.45 : 1.3;
+  const time = Math.max(0.16, Math.abs(z - ball.z) / (miss === 'net' ? 15 : 17));
+  ball.vx = (clamp(x, -4, 4) - ball.x) * (miss === 'net' ? 0.4 : 0.8) / time; ball.vz = (z - ball.z) / time; ball.vy = (y - ball.y) / time + 9.81 * time / 2;
 }
 
 function chooseStroke(actor: Athlete, ball: Ball, lobDepth: number, rivalsAtNet: boolean): AthleteActionKind {
@@ -733,7 +744,7 @@ export class PracticePoint {
     const pair = this.athletes.filter(a => a.team === receiving);
     const quickest = isA633V2(this.racketVersion) ? 0 : Math.max(...pair.map(a => axis(a.build.agility)));
     const age = this.tick - this.lastHit;
-    const reacting = age < Math.min(...pair.map(a => tauOf(a, this.racketVersion)));
+    const reacting = age < Math.min(...pair.map(a => this.lateness(a)));
     if ((KERNEL.anticipation || !reacting) && (!this.plan || this.tick % 4 === 0)) this.plan = findIntercept(this.perceived(pair, quickest), pair, this.serveUnsettled(), isCoordination(this.racketVersion), this.plan?.chaser);
     const plan = this.plan;
     const chaser = plan?.chaser ?? pair[0];
@@ -753,14 +764,14 @@ export class PracticePoint {
         z: sideSign(actor.team) * this.restDepth(actor.team, profile),
       };
       let target = plan && actor === chaser ? chaseTarget : plan && actor === cover ? coverTarget : rest;
-      if (plan && actor.team === receiving && age < tauOf(actor, this.racketVersion)) {
+      if (plan && actor.team === receiving && age < this.lateness(actor)) {
         // Graded anticipation: awareness of the shot grows continuously from contact to this athlete's own reaction time.
-        const aware = KERNEL.anticipation ? ((t) => t * Math.sqrt(t))(age / tauOf(actor, this.racketVersion)) : 0;
+        const aware = KERNEL.anticipation ? ((t) => t * Math.sqrt(t))(age / this.lateness(actor)) : 0;
         target = { x: rest.x + (target.x - rest.x) * aware, z: rest.z + (target.z - rest.z) * aware };
       }
       actor.intent = actor === alex && input ? input : arrive(actor, target);
       if (KERNEL.initiative && plan && actor === chaser && actor.team === receiving && !(actor === alex && input)
-        && Math.abs(target.z) - Math.abs(actor.z) > 2.2 && age < tauOf(actor, this.racketVersion) + TURN_BASE - (isA633V2(this.racketVersion) ? 0 : Math.round(3 * axis(actor.build.agility)))) {
+        && Math.abs(target.z) - Math.abs(actor.z) > 2.2 && age < this.lateness(actor) + TURN_BASE - (isA633V2(this.racketVersion) ? 0 : Math.round(3 * axis(actor.build.agility)))) {
         // Retreating from a ball played over the head: the athlete first has to turn and gather speed.
         actor.intent = { x: actor.intent.x * TURN_SPEED, z: actor.intent.z * TURN_SPEED };
       }
@@ -841,7 +852,7 @@ export class PracticePoint {
       const reach = distance(actor, this.ball);
       if (reach > reachOf(actor)) continue;
       if (this.racketVersion && stroke.action === 'smash' && (this.ball.y < 2 || Math.abs(actor.z) >= 5.8)) {
-        stroke = { ...stroke, action: chooseStroke(actor, this.ball, STYLE_PROFILES[this.styles[actor.team]].lobDepth, this.rivalsAtNet(actor.team)) };
+        stroke = { ...stroke, action: this.strokeOf(actor, this.ball) };
         actor.stroke = stroke;
       }
       let clubRivalLift = false;
@@ -889,7 +900,7 @@ export class PracticePoint {
     const heldReady = Boolean(heldAim || (preparing && held && !this.heldConsumed && this.heldTicks >= 9));
     const striker = pair.filter(a => !a.stroke && !(this.racketVersion && a === alex && held && !heldReady))
       .map(actor => {
-        const stroke = { action: chooseStroke(actor, probe, STYLE_PROFILES[this.styles[actor.team]].lobDepth, this.rivalsAtNet(actor.team)), start: this.tick,
+        const stroke = { action: this.strokeOf(actor, probe), start: this.tick,
           impact: this.tick + WINDUP, end: this.tick + WINDUP + FOLLOW_THROUGH, madeContact: false, ...(preparing ? { preparation: actor.preparation ?? 0 } : {}) };
         const projected = { ...actor, stroke };
         for (let i = 0; i < WINDUP; i += 1) moveAthlete(projected, actor.intent, probe);
@@ -911,7 +922,7 @@ export class PracticePoint {
   }
 
   private intentStroke(actor: Athlete, ball: Ball, aim: Aim | null): AthleteActionKind {
-    const contextual = chooseStroke(actor, ball, STYLE_PROFILES[this.styles[actor.team]].lobDepth, this.rivalsAtNet(actor.team));
+    const contextual = this.strokeOf(actor, ball);
     if (!aim || ball.offGlass || ball.y > 1.65) return contextual;
     if (aim.y > 0) return 'lob';
     if (contextual !== 'lob') return contextual;
@@ -1009,7 +1020,7 @@ export class PracticePoint {
       speed: Math.hypot(this.ball.vx, this.ball.vy, this.ball.vz), ...(requested ? { requested, resolved: requested } : {}) });
     if (server.stroke) server.stroke.madeContact = true;
     this.hits += 1;
-    this.lastHit = this.tick;
+    this.lastHit = this.tick; this.bite = 0;
     this.misread = { x: this.perceive() * 2.4, z: this.perceive() * 2 * PERCEPTION_ERROR * this.ball.vz };
     this.plan = undefined;
   }
@@ -1055,9 +1066,34 @@ export class PracticePoint {
     return (this.rng >>> 0) / 0x100000000;
   }
 
+  /** Ticks before an athlete answers the last hit. A hard shot that landed leaves the other pair a little later. */
+  private bite = 0;
+  private lateness(a: Athlete): number { return tauOf(a, this.racketVersion) + (a.team === this.ball.hitter ? 0 : Math.round(this.bite * (1 - (a.build.read ?? 0)))); }
+
+  /** An athlete who would miss the smash too often plays the bandeja. A player who asks for the attack still gets the smash. */
+  private nerve(actor: Athlete, ball: Ball, action: AthleteActionKind): AthleteActionKind {
+    if (action !== 'smash' || !actor.build.shotSkill || actor.id === 'alex' && this.aimIntent?.y && this.aimIntent.y < 0) return action;
+    const reach = clamp(Math.hypot(ball.x - actor.x, ball.z - actor.z) / reachOf(actor), 0, 1);
+    const extra = missChance(shotRow('smash'), actor.build, reach, actor.build.perk?.smash) - missChance(shotRow('bandeja'), actor.build, reach, actor.build.perk?.bandeja);
+    return extra > smashNerve(actor.build, this.shotStyle(actor)) ? 'bandeja' : 'smash';
+  }
+
+  /** The stroke this athlete would play here. A partner with a manner finishes more (attacking) or keeps the ball in play (defensive). */
+  private strokeOf(actor: Athlete, ball: Ball): AthleteActionKind {
+    const usual = chooseStroke(actor, ball, STYLE_PROFILES[this.shotStyle(actor)].lobDepth, this.rivalsAtNet(actor.team));
+    const manner = actor.id === 'mateo' ? actor.build.manner : undefined, deep = Math.abs(actor.z);
+    if (manner === 'attacking') {
+      if (usual === 'bandeja' && ball.y >= 1.94 && deep < 5.8) return this.nerve(actor, ball, 'smash');
+      if (usual === 'lob' && ball.y >= 1.1 && deep < 6) return (ball.x - actor.x) * sideSign(actor.team) < 0 ? 'forehand' : 'backhand';
+    }
+    if (manner === 'defensive' && usual === 'smash' && (ball.y < 2.12 || deep > 5)) return 'bandeja';
+    return this.nerve(actor, ball, usual);
+  }
+  private shotStyle(actor: Athlete): Style { return actor.id === 'mateo' && actor.build.manner || this.styles[actor.team]; }
+
   private targetContext(actor: Athlete, ball: Ball, action: AthleteActionKind) {
     const rivals = this.athletes.filter(a => a.team !== actor.team);
-    const profile = STYLE_PROFILES[this.styles[actor.team]];
+    const profile = STYLE_PROFILES[this.shotStyle(actor)];
     const attacking = ball.y > profile.attackHeight || Math.abs(actor.z) < profile.attackDepth;
     const loft = action === 'lob' || ball.offGlass;
     const depth = -sideSign(actor.team);
@@ -1474,6 +1510,28 @@ export class PracticePoint {
         if (chosen.shot.action) profileAction = chosen.shot.action;
       }
     }
+    // Technique catalogue v2 only (a v1 loadout can never hold these ids). Both are safe answers to a hard ball and land closer
+    // to the aim. Auto trades a stretched groundstroke for the lob; the bandeja, and any shot a Manual player aimed, keeps its target.
+    let steady = 1;
+    const resetTier = tierOf('reset_lob'), patientTier = tierOf('patient_bandeja');
+    if (!technique && (resetTier || patientTier)) {
+      const own = !intent && !stroke.explicit && !this.manualCommitment;
+      const overhead = stroke.action === 'bandeja' || stroke.action === 'smash';
+      const reset = resetTier && !overhead && action !== 'volley' && Math.abs(actor.z) >= 5 && this.rivalsAtNet(actor.team) &&
+        stretch >= [0.8, 0.65, 0.5][resetTier - 1]! && (own || loft);
+      if (reset) {
+        const tighter = STEADY[resetTier - 1]!, best = openness(corners[1]!) > openness(corners[0]!) ? corners[1]! : corners[0]!;
+        const aim = own ? (KERNEL.riskAwareAim ? protectedAutoTarget(best, depth, spread * tighter, 1, profile.safety, depthSpread * tighter) : best) : target;
+        const flight = { ...this.ball };
+        if (driveToCapped(flight, aim.x, aim.z, 1.52, actor.team, Infinity) && clearFirstBounce(flight)) {
+          target = aim; arc = requestedArc = 1.52; paceCap = Infinity; steady = tighter; loft = true;
+          technique = 'reset_lob'; profileAction = 'lob';
+        }
+      } else if (patientTier && stroke.action === 'bandeja' && !profileAction && !offGlass && !loft && resolved !== 'pressure' &&
+          stretch >= [0.7, 0.55, 0.4][patientTier - 1]!) {
+        steady = STEADY[patientTier - 1]!; technique = 'patient_bandeja';
+      }
+    }
     const fromDepth = Math.abs(target.z);
     const angleTier = masteryV3 ? (mastery?.angle ?? 1) : 1;
     // Tier 2 (Water rank 3): also from a deep ordinary target, landing no deeper than 4 m.
@@ -1553,7 +1611,7 @@ export class PracticePoint {
     // target, RNG order, legal conditions, or any old racket/record.
     const model = v5Features(this.racketVersion) && actor.id === 'alex'
       ? actor.build.racketProfileV2 : undefined;
-    const landingSpread = model === 'control' && offGlass ? 0.8 : 1;
+    const landingSpread = (model === 'control' && offGlass ? 0.8 : 1) * steady;
     // Optional lab only: ambitious lateral angles have less room for execution
     // error. Control dampens the additional lateral scatter, never choosing a shot.
     const angleDispersion = this.racketVersion === RACKET_A633_LAB_V2 || isA633Career(this.racketVersion)
@@ -1578,6 +1636,9 @@ export class PracticePoint {
     }
     const targetX = target.x + (this.random() - 0.5) * spread * paceFactor * landingSpread * angleDispersion;
     const targetZ = target.z + depth * (this.random() - 0.5) * depthSpread * paceFactor * landingSpread;
+    // One seeded draw per shot, only under the mark: the shot goes into the net or straight to the back glass.
+    const shotRule = actor.build.shotSkill ? shotRow(profileAction ?? stroke.action, technique) : undefined;
+    const miss = shotRule && this.random() < missChance(shotRule, actor.build, stretch, actor.build.perk?.[technique ?? profileAction ?? stroke.action]) ? this.random() < 0.5 ? 'net' as const : 'long' as const : undefined;
     const powerOverhead = model === 'power' && !loft && !offGlass && stroke.action === 'smash' &&
       preparation >= 0.8 && stretch <= 0.75;
     if (powerOverhead) requestedArc *= 0.95;
@@ -1591,7 +1652,8 @@ export class PracticePoint {
       driveToCapped(uncushioned, targetX, targetZ, uncushionedArc, actor.team, paceCap, NET_MARGIN - sloppy);
       ordinaryHorizontalPace = Math.hypot(uncushioned.vx, uncushioned.vz);
     }
-    if (capability) driveToCapped(this.ball, targetX, targetZ, requestedArc, actor.team, paceCap, NET_MARGIN - sloppy);
+    if (miss) { technique = undefined; missedShot(this.ball, targetX, depth, actor.team, miss); }
+    else if (capability) driveToCapped(this.ball, targetX, targetZ, requestedArc, actor.team, paceCap, NET_MARGIN - sloppy);
     else driveTo(this.ball, targetX, targetZ, arc, actor.team, NET_MARGIN - sloppy);
     if (ordinaryHorizontalPace !== undefined && Math.hypot(this.ball.vx, this.ball.vz) >= ordinaryHorizontalPace - 1e-8) technique = undefined;
     // A deep lob or a fast attacking shot takes the initiative; the other side then has to retreat and the shot's owner may advance.
@@ -1599,7 +1661,7 @@ export class PracticePoint {
     else if (needed >= INITIATIVE_PACE) this.initiative = actor.team;
     if (isPreparation(this.racketVersion) && !loft) stroke.end += Math.round(5 * preparation * comfort);
     if (KERNEL.contactCost) stroke.end += Math.round(8 * stretch * stretch * (1 - 0.3 * axis(actor.build.agility)));
-    this.lastHit = this.tick;
+    this.lastHit = this.tick; this.bite = shotRule && !miss ? shotRule.bite : 0;
     this.misread = { x: this.perceive() * 2 * PERCEPTION_ERROR * this.ball.vx + this.perceive() * 2.4, z: this.perceive() * 2 * PERCEPTION_ERROR * this.ball.vz };
     this.plan = undefined;
     this.coverage = undefined;

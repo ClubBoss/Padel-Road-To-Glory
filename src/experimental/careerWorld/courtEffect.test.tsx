@@ -8,7 +8,7 @@ import { MemoryAuthority } from '../liveSettlement/authority';
 import { preparedLiveSetup } from '../liveSettlement/deltaAdapter';
 import { CANDIDATE_SLOT, encodeCandidate } from '../liveSettlement/candidateSave';
 import { axis, reachOf, speedOf } from '../livePractice/simulation';
-import { PLAN_EDGE } from '../livePractice/courtLaw';
+import { PLAN_EDGE, PLAN_EDGE_SKILL } from '../livePractice/courtLaw';
 import { CONVERGENCE_SCALE, setupBuilds } from '../livePractice/sportingSetup';
 import { lockDeltaTactic, prepareDeltaMatch } from '../w19/deltaEngine';
 import { courtDuel, courtForm, formOf, ordinaryAthlete } from './courtNumbers';
@@ -33,8 +33,8 @@ describe('Court effect uses the match itself', () => {
       const setup = preparedLiveSetup(ready.snapshot.save.delta, ready.snapshot.save.rpg)!, build = setupBuilds(setup, CONVERGENCE_SCALE), me = ordinaryAthlete(s.delta, s.rpg);
       for (const a of ['power', 'agility', 'control'] as const) expect(me.axes[a]).toBeCloseTo(setup.athletes[0].effective[a], 6);
       const duel = courtDuel(s.delta, s.rpg, { rival, plan: 'balanced', title: false })!;
-      expect(setup.courtLawV1).toBe(1);
-      const own = { ...build.alex!, agility: build.alex!.agility - PLAN_EDGE[setup.styles.far][setup.styles.near] }; // The plan is the pair's answer, not an attribute.
+      expect(setup.courtLawV1).toBe(1); expect(setup.shotSkillV1).toBe(1);
+      const own = { ...build.alex!, agility: build.alex!.agility - PLAN_EDGE_SKILL[setup.styles.far][setup.styles.near] }; // The plan is the pair's answer, not an attribute.
       expect(duel.me.run).toBeCloseTo(speedOf({ build: own }), 9);
       expect(duel.me.reach).toBeCloseTo(reachOf({ build: own }), 9);
       expect(duel.them.run).toBeCloseTo(speedOf({ build: build.mia! }), 9);

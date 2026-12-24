@@ -8,11 +8,13 @@ export type EvidencedTechniqueId =
   | 'net_rush'
   | 'flat_drive'
   | 'overhead_finish'
-  | 'glass_counter';
+  | 'glass_counter'
+  | 'reset_lob'
+  | 'patient_bandeja';
 
 export interface TechniqueCourtCueMeta {
   readonly id: EvidencedTechniqueId;
-  readonly element: 'water' | 'air' | 'fire' | 'fire_air' | 'air_earth';
+  readonly element: 'water' | 'air' | 'fire' | 'fire_air' | 'air_earth' | 'earth' | 'water_earth';
   readonly glyph: string;
   readonly accent: string;
   readonly enHint: string;
@@ -59,6 +61,22 @@ const TECHNIQUE_CUE_META: Readonly<Record<EvidencedTechniqueId, TechniqueCourtCu
     accent: '#5eead4',
     enHint: 'Deep glass counter',
     ruHint: 'Контратака от стекла',
+  },
+  reset_lob: {
+    id: 'reset_lob',
+    element: 'earth',
+    glyph: '⛰️',
+    accent: '#d6b27c',
+    enHint: 'Lob to recover',
+    ruHint: 'Свеча: время вернуться',
+  },
+  patient_bandeja: {
+    id: 'patient_bandeja',
+    element: 'water_earth',
+    glyph: '🌊',
+    accent: '#93c5fd',
+    enHint: 'Safe deep bandeja',
+    ruHint: 'Бандеха в глубину',
   },
 };
 

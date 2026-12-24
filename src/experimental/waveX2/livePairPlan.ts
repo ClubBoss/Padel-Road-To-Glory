@@ -66,7 +66,7 @@ export function livePairPlan(state: DeltaState, rpg: RpgState, selection: MatchS
   return {
     partnerName: partner.name,
     rivalName: rival.name,
-    rivalStyle: ((draft ? draft.courtLawV1 === 1 : careerWorldPage()) ? LAW_STYLES[rival.name] : undefined) ?? styleForRival(getRivalProfile(rival.name, rival.axes).styleKind),
+    rivalStyle: ((draft ? Boolean(draft.courtLawV1) : careerWorldPage()) ? LAW_STYLES[rival.name] : undefined) ?? styleForRival(getRivalProfile(rival.name, rival.axes).styleKind),
     build,
     ...(hero && other ? { strengths: { hero, partner: other } } : {}),
     ...(receivingSide === 'left' || receivingSide === 'right' ? { receivingSide } : {}),

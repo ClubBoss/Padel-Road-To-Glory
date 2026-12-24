@@ -1,3 +1,6 @@
+import { courtLawAxis, LAW_LOW, LAW_PACE, LAW_SPAN, paidFor, TYPES, type PlayerType } from './playerFormula';
+import { PARTNER_TYPE, typeOfPair } from './playerTypes';
+import type { ShotSkillMark } from './shotSkill';
 import type { PrimaryAxes } from '../../core/types';
 import type { Team } from './ball';
 import type { Build, Builds, Style } from './simulation';
@@ -8,8 +11,13 @@ import type { Build, Builds, Style } from './simulation';
  * The rally kernel is untouched: the law only decides the builds and the score it is given. The mark is part of the
  * frozen setup and of its digest, so a set without it is replayed exactly as before. A change of any number below
  * needs a new value of the mark.
+ *
+ * Court law 2 is law 1 for an Arena cup: every player gives up the same Agility and Control, because at Arena levels nobody
+ * missed and one point could last for minutes, and the cup is played to three games. Everything else is law 1.
  */
-export type CourtLawMark = { readonly courtLawV1?: 1 };
+export type CourtLaw = 1 | 2;
+export type CourtLawMark = { readonly courtLawV1?: CourtLaw };
+export const isCourtLaw = (v: unknown): v is CourtLaw => v === 1 || v === 2;
 export const hasCourtLawMark = (v: unknown): boolean => Boolean(v && typeof v === 'object' && Object.hasOwn(v, 'courtLawV1'));
 
 /** `points3`: first to three points. `games1..3`: first to that many games. `set`: the short set with its tie-break. */
@@ -23,6 +31,7 @@ const ORDINARY: readonly MatchFormat[] = ['games1', 'games2', 'games3', 'set'];
 const TITLE: readonly MatchFormat[] = ['games2', 'games3', 'set', 'set'];
 
 export function matchFormat(m: FormatSource | undefined): MatchFormat {
+  if (m?.courtLawV1 === 2) return 'games3';
   if (m?.courtLawV1 !== 1 || m.seq > SHORT_MATCHES || m.bo3Leg || m.clubRevisitV1 || m.rankedEventV1 || m.rankedCupEventV1 || m.worldCourtV1 || m.arenaEvent) return 'set';
   if (m.champion) return TITLE[m.frontierIndex] ?? 'set';
   return m.seq <= FIRST_MATCHES && m.frontierIndex === 0 ? 'points3' : ORDINARY[m.frontierIndex] ?? 'set';
@@ -35,9 +44,7 @@ export const firstServer = (m: FormatSource & { bo3Leg?: { first: Team } }): Tea
 export const PURSE_PERCENT: Readonly<Record<MatchFormat, number>> = { points3: 12, games1: 16, games2: 42, games3: 67, set: 100 };
 export const formatPurse = (cents: number, format: MatchFormat): number => Math.ceil(cents * PURSE_PERCENT[format] / 100);
 
-/** Earned attribute to the kernel's scale (5 neutral). Early levels weigh most; the last ones still count. */
-export const LAW_LOW = -4, LAW_SPAN = 23, LAW_PACE = 12;
-export const courtLawAxis = (earned: number): number => LAW_LOW + LAW_SPAN * (1 - Math.exp(-Math.max(0, earned) / LAW_PACE));
+export { courtLawAxis, LAW_LOW, LAW_PACE, LAW_SPAN };
 
 /** A partner trains with Alex: half of the lead Alex has over them in an attribute is theirs on court. */
 export const PARTNER_SHARE = .5;
@@ -69,18 +76,43 @@ export const PLAN_EDGE: Record<Style, Record<Style, number>> = {
   defensive: { attacking: -1.5, balanced: 0, defensive: .2 },
 };
 
-type LawSetup = Readonly<{ frontierIndex: number; champion: boolean; chemistry: number; styles: Readonly<{ near: Style; far: Style }>;
+/** The same with the shot table. Measured: `npm run -s players:table -- --check --plans`. */
+export const PLAN_EDGE_SKILL: Record<Style, Record<Style, number>> = {
+  attacking: { attacking: -2, balanced: -.6, defensive: 5.4 },
+  balanced: { attacking: -.8, balanced: 1.9, defensive: 1.7 },
+  defensive: { attacking: .9, balanced: -.6, defensive: -.2 },
+};
+
+/** Career World TEST: the partner picks their own shots by character while the plan still places the pair. A set without the
+ * mark keeps both players on the plan's shots. Measured: docs/partner-manner-1.md. */
+export type PartnerMannerMark = { readonly partnerMannerV1?: 1 };
+export const hasPartnerMannerMark = (v: unknown): boolean => Boolean(v && typeof v === 'object' && Object.hasOwn(v, 'partnerMannerV1'));
+export const PARTNER_MANNER: Readonly<Record<string, Style>> = { partner_mateo: 'attacking', partner_sofia: 'defensive', partner_lucas: 'balanced' };
+
+type LawSetup = CourtLawMark & PartnerMannerMark & ShotSkillMark & Readonly<{ partnerId?: string; rivalName?: string; frontierIndex: number; champion: boolean; chemistry: number; styles: Readonly<{ near: Style; far: Style }>;
   athletes: readonly Readonly<{ effective: Readonly<PrimaryAxes> }>[] }>;
 const AXES = ['power', 'agility', 'control'] as const;
 export const rivalEase = (frontier: number, champion: boolean): number => RIVAL_EASE[frontier]?.[champion ? 1 : 0] ?? 0;
 export const partnerOnCourt = (partner: Readonly<PrimaryAxes>, hero: Readonly<PrimaryAxes>): PrimaryAxes =>
   Object.fromEntries(AXES.map(a => [a, partner[a] + PARTNER_SHARE * Math.max(0, hero[a] - partner[a])])) as unknown as PrimaryAxes;
 
+/** Kernel units of Agility and Control every player gives up in an Arena cup. Measured: docs/court-law-2.md. */
+export const ARENA_PACE = 6;
+
 export function courtLawBuilds(setup: LawSetup): Builds {
   const [hero, partner, a, b] = setup.athletes.map(x => x.effective) as [PrimaryAxes, PrimaryAxes, PrimaryAxes, PrimaryAxes];
-  const edge = PLAN_EDGE[setup.styles.far][setup.styles.near], ease = rivalEase(setup.frontierIndex, setup.champion);
-  const near = (e: PrimaryAxes, sync?: number): Build => ({ power: courtLawAxis(e.power), agility: courtLawAxis(e.agility) + edge,
-    control: courtLawAxis(e.control) + edge, ...(sync === undefined ? {} : { sync }) });
-  const far = (e: PrimaryAxes): Build => ({ power: courtLawAxis(e.power - ease), agility: courtLawAxis(e.agility - ease), control: courtLawAxis(e.control - ease) });
-  return { alex: near(hero), mateo: near(partnerOnCourt(partner, hero), setup.chemistry), mia: far(a), leo: far(b) };
+  const edge = (setup.shotSkillV1 === 1 ? PLAN_EDGE_SKILL : PLAN_EDGE)[setup.styles.far][setup.styles.near], ease = rivalEase(setup.frontierIndex, setup.champion), pace = setup.courtLawV1 === 2 && setup.shotSkillV1 !== 1 ? ARENA_PACE : 0; // With the shot table points end by themselves.
+  const near = (e: PrimaryAxes, sync?: number): Build => ({ power: courtLawAxis(e.power), agility: courtLawAxis(e.agility) + edge - pace,
+    control: courtLawAxis(e.control) + edge - pace, ...(sync === undefined ? {} : { sync }) });
+  const far = (e: PrimaryAxes): Build => ({ power: courtLawAxis(e.power - ease), agility: courtLawAxis(e.agility - ease) - pace, control: courtLawAxis(e.control - ease) - pace });
+  const manner = setup.partnerMannerV1 === 1 && setup.partnerId ? PARTNER_MANNER[setup.partnerId] : undefined;
+  const skill = setup.shotSkillV1 === 1 ? { shotSkill: 1 as const } : {};
+  // One formula for every player: a type's perk is paid for with the stats it is worth (playerFormula.ts).
+  const typed = (build: Build, type: PlayerType | undefined): Build => {
+    if (setup.shotSkillV1 !== 1 || !type) return { ...build, ...skill };
+    const { perk, read } = TYPES[type];
+    return { ...build, ...skill, perk, ...(read ? { read } : {}), ...paidFor(type, build) };
+  };
+  const foe = typeOfPair(setup.rivalName ?? '', setup.styles.far), mate = manner && setup.partnerId ? PARTNER_TYPE[setup.partnerId] : undefined;
+  return { alex: { ...near(hero), ...skill }, mateo: { ...typed(near(partnerOnCourt(partner, hero), setup.chemistry), mate), ...(manner ? { manner } : {}) }, mia: typed(far(a), foe), leo: typed(far(b), foe) };
 }

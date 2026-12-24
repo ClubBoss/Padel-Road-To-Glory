@@ -52,7 +52,7 @@ export function CourtContactReview({clips,setup,t,onPractice,onPairPractice}:{
   const index=Math.min(selection.step,clip.steps.length-1);
   const step=clip.steps[index];
   const kindLabel=(kind:CourtContactClip['kind'])=>kind==='glass' ? t('Off the glass','После стекла')
-    : kind==='net' ? t('At the net','У сетки') : ordinaryTechniqueName(kind==='rush'?'net_rush':kind==='angle'?'soft_angle':kind==='drive'?'flat_drive':kind==='finish'?'overhead_finish':'glass_counter',t('en','ru')==='ru');
+    : kind==='net' ? t('At the net','У сетки') : ordinaryTechniqueName(kind==='rush'?'net_rush':kind==='angle'?'soft_angle':kind==='drive'?'flat_drive':kind==='finish'?'overhead_finish':kind==='reset'?'reset_lob':kind==='patient'?'patient_bandeja':'glass_counter',t('en','ru')==='ru');
   const practiceKind=clip.kind==='glass'||clip.kind==='net'?clip.kind:undefined;
   const label=stepLabel(step,setup,t);
   const positions=clip.pairAt?.get(step.tick);

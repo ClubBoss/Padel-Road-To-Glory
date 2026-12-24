@@ -158,3 +158,20 @@ Owner-approved for this TEST only. Full rules, numbers and limits: `docs/court-l
 - Homes 5-8 are still flatter than homes 1-4: `docs/career-homes-asset-brief.md`.
 - No human has played this candidate. A complete manual Live match was not finished in the browser here; Live history comes from scripted signed sets.
 - Some pairs of the world list have no portraits (for example Raul & Zoe) and are shown as initials.
+
+## Mega cycle "6.9 to 7.3" (25 Dec, on top of main `0168b206`)
+All inside Career World TEST. New frozen marks on a prepared set: `lateLiveV1`, `courtLawV1: 2`, `partnerMannerV1`, `shotSkillV1`;
+on the athlete: `techniqueCatalogueV2`. Every older record and save reads as before; no save is migrated.
+
+| Part | What changed | Read |
+|---|---|---|
+| Late tour, Arena | can be played on court; Quick stays; one reward; exit and reload keep the match | `court-law-2.md` |
+| Faces, gear | empty slots and a brief; today's art is a placeholder, another agent draws | `art-brief-career-world.md` |
+| Techniques | Reset Lob and Patient Bandeja open after an ordinary court set | `partner-manner-1.md` |
+| Shots and players | one difficulty table, one hidden Elo rating, five types, two measuring commands | `player-formula-1.md` |
+| Sound | a phone palette: every impact has most of its energy above 500 Hz | `adapters/audio/phonePalette.test.ts` |
+| Partner | own shots on court; "Our story": record, titles, first set together, closest win (`inc.world.pairs`) | `partner-manner-1.md` |
+| Career page | newest ten moments, the rest on tap: 818 to 212 words at 500 sets; longest silence 43 to 22 sets | `moments.ts` |
+| Two builds | side by side, one tap each | `MatchBuildsPanel.tsx` |
+
+`inc.world.pairs` starts from the first set after this build. "First set together" is written only if it really was the first.

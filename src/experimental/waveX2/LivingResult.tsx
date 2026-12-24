@@ -590,12 +590,12 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
   const activeTour = state.tour?.active;
   const arenaReceipt = state.last;
   const tourScorecard = clubhouse && exactSource && !state.draft && !problemText &&
-    activeTour && reward.source === 'canonical' && reward.arenaEvent && arenaReceipt &&
+    activeTour && reward.arenaEvent && (reward.liveCup ? reward.liveCup.elite === Boolean(activeTour.elite) : reward.source === 'canonical' && arenaReceipt &&
     arenaReceipt.arenaEvent === reward.arenaEvent && arenaReceipt.champion &&
-    reward.won && arenaReceipt.match.winner === 'player_pair' &&
-    activeTour.rounds.some(round => round.seq === state.matchSeq && round.event === reward.arenaEvent) &&
+    arenaReceipt.match.winner === 'player_pair' &&
     Boolean(arenaReceipt.arenaElite) === Boolean(activeTour.elite) &&
-    arenaReceipt.match.seed === state.athlete.createdAtMs + ':delta:' + state.matchSeq
+    arenaReceipt.match.seed === state.athlete.createdAtMs + ':delta:' + state.matchSeq) &&
+    reward.won && activeTour.rounds.some(round => round.seq === state.matchSeq && round.event === reward.arenaEvent)
     ? {
         title: activeTour.format === 'styles' ? t('Styles tour', 'Тур стилей') : t('Mastery tour', 'Тур мастерства'),
         count: activeTour.rounds.length,
@@ -1348,7 +1348,7 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
               </p>}
               {arenaReview && <p data-testid="result-arena-return-stakes">
                 {arenaReview.kind==='qualifier' ? <>{t('Wins to reopen Cups','Победы для доступа к кубкам')}: {arenaReview.qualifyingWins}/2 · {t('Next cup goal','Следующая цель')}: {ARENA_NAMES[ru?'ru':'en'][arenaReview.event]}</> :
-                  <>{ARENA_NAMES[ru?'ru':'en'][arenaReview.event]} · {t('Quick','Быстрый сет')} · {tactic(arenaReview.plan)}</>}
+                  <>{ARENA_NAMES[ru?'ru':'en'][arenaReview.event]} · {!reward.liveCup && <>{t('Quick','Быстрый сет')} · </>}{tactic(arenaReview.plan)}</>}
                 {arenaReview.tour && <> · {arenaReview.tour==='styles'?t('Styles tour','Тур стилей'):t('Mastery tour','Тур мастерства')} {arenaReview.count}/{DELTA_ARENA_EVENTS.length}</>}
               </p>}
               {recapProgress && <p data-testid={crownCupAvailable ? 'result-crown-cup' : 'result-arena-cup-progress'}>

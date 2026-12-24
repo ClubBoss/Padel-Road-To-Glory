@@ -31,8 +31,8 @@ const copy: Record<TechniqueIdV1, ShotCopy> = {
   },
   patient_bandeja: {
     name: ['Patient Bandeja', 'Терпеливая бандеха'], family: ['Water × Earth', 'Вода × Земля'],
-    contact: ['A difficult overhead may become a controlled, deep bandeja instead of a risky smash.',
-      'Вместо рискованного смэша сложный мяч сверху можно сыграть контролируемой бандехой в глубину.'],
+    contact: ['On a difficult high ball the bandeja lands closer to where it was aimed.',
+      'На трудном высоком мяче бандеха ложится ближе к цели.'],
   },
   glass_counter: {
     name: ['Glass Counter', 'Контратака от стекла'], family: ['Air × Earth', 'Воздух × Земля'],
@@ -64,6 +64,10 @@ export function sportingChoiceContactHint(id:TechniqueIdV1,ru:boolean):string|un
       'Под высоким мячом прицельтесь и держите стик вверх, чтобы попробовать добивание.'],
     glass_counter:['After the back glass: aim and hold up for a counter; hold down for a lob.',
       'После заднего стекла: прицельтесь и держите вверх для контратаки, вниз для свечи.'],
+    reset_lob:['Deep in court with both opponents at the net: hold down for a lob. On a hard ball it lands closer to your aim.',
+      'В глубине, когда соперники у сетки, держите стик вниз для свечи. На трудном мяче она ляжет точнее.'],
+    patient_bandeja:['Under a hard high ball, aim without holding up: the bandeja lands closer to your aim.',
+      'Под трудным высоким мячом прицельтесь, не держа стик вверх: бандеха ляжет точнее.'],
   };
   return hint[id]?.[ru?1:0];
 }

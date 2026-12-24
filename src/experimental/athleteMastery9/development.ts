@@ -4,7 +4,7 @@ import {
   type ElementTrainingAxis, type RpgState,
 } from '../../lib/legacies/progression';
 import { EARTH_EFFORT } from '../liveSettlement/candidateCareer';
-import { TECHNIQUE_ADMITTED_IDS_V1, TECHNIQUE_REQUIREMENTS_V1, techniqueTierV1, type TechniqueIdV1, type TechniqueRankAxisV1 } from './techniqueRegistryV1';
+import { techniqueCatalogue, TECHNIQUE_REQUIREMENTS_V1, techniqueTierV1, type TechniqueIdV1, type TechniqueRankAxisV1 } from './techniqueRegistryV1';
 
 const THRESHOLDS = [30, ELEMENT_TRAINING_EFFORT_CAP] as const;
 const isTrainable = (axis: TechniqueRankAxisV1): axis is ElementTrainingAxis => (ELEMENT_TRAINING_AXES as readonly string[]).includes(axis);
@@ -38,7 +38,7 @@ export type AdvancedGoal = Readonly<{
 export function advancedGoal(rpg: RpgState, crowned: boolean): AdvancedGoal | undefined {
   const used = developmentRanksUsed(rpg);
   let best: AdvancedGoal | undefined;
-  for (const id of TECHNIQUE_ADMITTED_IDS_V1) {
+  for (const id of techniqueCatalogue(rpg)) {
     if (!techniqueLearnedV1(rpg, id)) continue;
     const tier = techniqueTierV1(id, axis => permanentRank(rpg, axis));
     if (tier === undefined || tier === 3) continue;
