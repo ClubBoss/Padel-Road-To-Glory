@@ -373,3 +373,10 @@ Fact: the story asks for mentor lessons, but on court nothing showed that a less
 - Home training shows the attribute with the points the player added, the number Athlete shows (`own` in `DrillQueueCard`); it was 13 on Home and 17 on Athlete in the same career.
 - Career numbers no longer run into one another from 100 sets on.
 - The paw on Home (pets and things) opens with the first win instead of the first title or the tenth set. Prices are the same.
+
+## The closest set (25 Dec, wave 7 after the Crown)
+
+Fact, measured on court rules (`playCareer` with `court`, 5 careers): 4 to 8 losses in a row before the last club champion, and the game answered with "losses in a row, the hardest 0:4". The scores do not grow evenly from try to try, so the game does not say that they do.
+
+- `RivalMemory.near`: the closest loss of the open losing run; a win takes it away. An optional field, old saves read as before.
+- After two losses in a row the defeat screen and the pair's card on Matchday show it as games won out of the games needed, and say so when the set just played is the closest yet. Odds, rivals and pay are unchanged.

@@ -30,6 +30,7 @@ export type RivalMemory = {
   run: number;
   /** The clearest win and the heaviest loss; the earliest one is kept on a tie. */
   best?: SetScore; worst?: SetScore;
+  /** The closest loss of the losing run that is still open; the earliest one on a tie. A win ends the run and takes it away. */ near?: SetScore;
   /** The win that ended the longest losing run of two or more, with the length of that run. */
   broke?: readonly [seq: number, losses: number];
   /** Sets won and lost per plan, when the plan stayed the same for the whole set. */
@@ -166,9 +167,10 @@ export function rememberRival(old: RivalMemory | undefined, f: SetFact): RivalMe
   const next: RivalMemory = { first: old?.first ?? now, last: now, run: f.won ? Math.max(0, run) + 1 : Math.min(0, run) - 1, plans: { ...old?.plans } };
   const best = f.won && (!old?.best || margin(now) > margin(old.best)) ? now : old?.best;
   const worst = !f.won && (!old?.worst || margin(now) < margin(old.worst)) ? now : old?.worst;
+  const near = f.won ? undefined : !old?.near || margin(now) > margin(old.near) ? now : old.near;
   const broke = f.won && run <= -2 && -run > (old?.broke?.[1] ?? 0) ? [f.seq, -run] as const : old?.broke;
   if (f.plan) { const [w, l] = next.plans[f.plan] ?? [0, 0]; next.plans[f.plan] = f.won ? [w + 1, l] : [w, l + 1]; }
-  return { ...next, ...(best ? { best } : {}), ...(worst ? { worst } : {}), ...(broke ? { broke } : {}) };
+  return { ...next, ...(best ? { best } : {}), ...(worst ? { worst } : {}), ...(near ? { near } : {}), ...(broke ? { broke } : {}) };
 }
 
 export function rememberPair(old: WorldBlock['pairs'], f: SetFact, first: boolean): Record<string, PairMemory> {
@@ -291,7 +293,7 @@ export function validWorld(raw: unknown, matchSeq = Number.MAX_SAFE_INTEGER): ra
   if (Object.keys(w.rivals).length > 200) return false;
   for (const [who, r] of Object.entries(w.rivals)) {
     if (!name(who) || !obj(r) || !score(r.first) || !score(r.last) || r.first[0] > r.last[0] || !Number.isSafeInteger(r.run) || r.run === 0 || (r.run > 0) !== (r.last[1] === 1) || Math.abs(r.run) > w.seq) return false;
-    if ((r.best !== undefined && !score(r.best, 1)) || (r.worst !== undefined && !score(r.worst, 0)) || !obj(r.plans)) return false;
+    if ((r.best !== undefined && !score(r.best, 1)) || (r.worst !== undefined && !score(r.worst, 0)) || (r.near !== undefined && (!score(r.near, 0) || r.run > 0)) || !obj(r.plans)) return false;
     if (r.broke !== undefined && !(Array.isArray(r.broke) && r.broke.length === 2 && seqOk(r.broke[0]) && int(r.broke[1], 2))) return false;
     if (!Object.entries(r.plans).every(([p, v]) => PLANS.includes(p) && Array.isArray(v) && v.length === 2 && int(v[0]) && int(v[1]) && v[0] + v[1] > 0)) return false;
   }

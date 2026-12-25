@@ -38,7 +38,7 @@ import { albumPage, pairPage } from './albumPage';
 import { ambitionChoices, chosen, type CareerGoals } from './ambition';
 import { lessonNeeds, lessonStart, readLoss, type Fix, type LossRead, type Need, type Setup } from './coach';
 import { lessonById, LESSONS, nextLessons, type LessonLock, type Pair } from './lessons';
-import { bestPlan, formValue, lessonsDone, pathGames, settledFact, trainingTransfer, type AmbitionId, type DrillChoice, type WorldBlock } from './model';
+import { bestPlan, formValue, lessonsDone, pathGames, settledFact, trainingTransfer, type AmbitionId, type DrillChoice, type WorldBlock , type RivalMemory } from './model';
 import { momentOf, type Moment } from './moments';
 import { seasonEvents, type SeasonEvent, type SeasonEventId, type SeasonSources } from './season';
 import { queueSlots } from './queue';
@@ -369,7 +369,7 @@ export function RivalMemoryCard({ state, inc, rival, setup, record, onFix, disab
   return <div className="cw-match">
     {story && memory && sets && <aside className="cw-rival" data-testid="cw-rival-memory" data-tone={story.tone} aria-label={t('Rivalry', 'Соперничество')}>
       <span className="cw-score x2-num" role="img" aria-label={t(`${sets.won} won, ${sets.lost} lost`, `Побед ${sets.won}, поражений ${sets.lost}`)}><b>{sets.won}</b><small>{t('won', 'побед')}</small><i /><b>{sets.lost}</b><small>{t('lost', 'поражений')}</small></span>
-      <div><span className="cw-run" data-won={memory.run > 0 || undefined} role="img" aria-label={memory.run > 0 ? t(`${memory.run} wins in a row`, `Побед подряд: ${memory.run}`) : t(`${-memory.run} losses in a row`, `Поражений подряд: ${-memory.run}`)}>{Array.from({ length: Math.min(8, Math.abs(memory.run)) }, (_, i) => <i key={i} />)}</span>
+      <div>{memory.run <= -2 && memory.near?.[2] ? <ClosestSet memory={memory} /> : <span className="cw-run" data-won={memory.run > 0 || undefined} role="img" aria-label={memory.run > 0 ? t(`${memory.run} wins in a row`, `Побед подряд: ${memory.run}`) : t(`${-memory.run} losses in a row`, `Поражений подряд: ${-memory.run}`)}>{Array.from({ length: Math.min(8, Math.abs(memory.run)) }, (_, i) => <i key={i} />)}</span>}
         <strong className="cw-sr">{l(story.line)}</strong></div>
       {plan && Plan && <span className="cw-plan" data-testid="cw-rival-plan" title={t('Your best plan here', 'Ваш лучший план здесь')}><Plan size={18} aria-hidden="true" /><b className="x2-num">{plan.won}–{plan.lost}</b><small>{l(PLAN_NAME[plan.plan])}</small></span>}
     </aside>}
@@ -403,6 +403,14 @@ function lossOf(state: DeltaState, inc: IncState | undefined, record: LiveMatchR
   const fact = world && settledFact({ delta: state, result: live ? { source: 'live', record } : { source: 'canonical' } }), read = fact && readLoss(state, world, fact, direction);
   return fact && read ? { rival: fact.rival, read } : undefined;
 }
+/** A losing run shown by its closest set: games won out of the games it took. `fresh` when the set just played is that one. */
+export function ClosestSet({ memory, fresh = false }: { memory: RivalMemory | undefined; fresh?: boolean }) {
+  const near = memory && memory.run <= -2 ? memory.near : undefined;
+  if (!near || near[2] === 0) return null;
+  const [, , won, need] = near;
+  return <p className="cw-near" data-testid="cw-near" data-fresh={fresh || undefined}><strong>{fresh ? 'Closest yet' : 'Closest so far'}</strong>
+    <span role="img" aria-label={`${won} games of ${need}`}>{Array.from({ length: need }, (_, i) => <i key={i} data-on={i < won || undefined} />)}</span><b className="x2-num">{won}:{need}</b></p>;
+}
 /** Result after a defeat: what happened by the numbers, and one or two things to change. The lesson is never marked as done here. */
 function LossCoach({ read, onFix, busy, ru }: { read: LossRead; onFix?: (fix: readonly Fix[], keyboard: boolean) => void; busy?: boolean; ru: boolean }) {
   const l = (p: Pair) => p[ru ? 1 : 0], face = read.lesson && clubMentor(read.lesson.lesson.mentor, ru)?.face;
@@ -434,11 +442,13 @@ export function ResultWorld({ state, inc, record, direction, onFix, busy, you, r
   const signed = state.wins === 1 && !state.cleared && wonNow ? sponsorCentsH(state) : 0;
   const moments = (world.moments ?? []).filter(row => row[1] === seq).map(momentOf);
   const fact = settledFact({ delta: state, result: live ? { source: 'live', record: record! } : null }), stars = freshStars(world, fact);
+  const lost = fact && !fact.won && Object.hasOwn(world.rivals, fact.rival) ? world.rivals[fact.rival] : undefined;
   const deal = world.deals?.now && world.deals.now.from < seq, voice = world.said?.[0] === seq;
-  if (!stars.length && !deal && !voice && !path && !moments.length && !lesson && !counted && !turned && !shown && !loss && !club && !signed) return null;
+  if (!stars.length && !deal && !voice && !path && !lost && !moments.length && !lesson && !counted && !turned && !shown && !loss && !club && !signed) return null;
   const top = shown ? Math.max(shown.before, shown.after) * 1.15 : 1;
   return <div className="cw-result" data-testid="cw-result">
     {path && <SetFlow path={path} ru={ru} />}
+    {lost && <ClosestSet memory={lost} fresh={lost.near?.[0] === seq} />}
     {fact && stars.length > 0 && <p data-testid="cw-result-stars"><strong>{fact.rival}</strong><RivalStars memory={world.rivals[fact.rival]} fresh={stars} /></p>}
     {voice && <ResultVoice state={state} world={world} partner={live ? record!.setup.partnerId : undefined} />}
     {deal && <ResultDeal world={world} />}
