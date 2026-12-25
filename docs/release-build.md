@@ -6,7 +6,7 @@
 - **Why a separate build.** Career World is a set of about 60 address flags that the code accepts only on localhost.
   `scripts/release-page.mjs` gives the bundle that address as its own page object at build time, so the public address
   stays `/` and works on any host. No flag gate in `src` is loosened: the ordinary build behaves as before.
-- **Language.** `/?lang=ru` or `/?lang=en`; otherwise the last choice, then the phone's language.
+- **Language.** `/?lang=ru` or `/?lang=en`; otherwise the last choice, then English. The choice is in Settings.
 - **Words.** `plainWords.ts` swaps working names (TEST, Live, Merge, Quick-type) for player words in Career World.
 - **First picture.** The page draws the icon and name before any code; React replaces them with the career. If a screen's file cannot
   load, `release.tsx` offers "Try again" instead of an empty page. Icons and the share picture: `scripts/release-art.py`. The home-screen

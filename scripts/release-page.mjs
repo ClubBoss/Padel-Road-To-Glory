@@ -11,7 +11,7 @@ export function releasePageScript(marks = careerWorldMarks()) {
   return `(function(){
 var real=window.location,key='padel_rtg_language',ask=new URLSearchParams(real.search).getAll('lang'),lang=ask.length===1&&(ask[0]==='ru'||ask[0]==='en')?ask[0]:'';
 try{if(lang)localStorage.setItem(key,lang);else lang=localStorage.getItem(key)}catch(e){}
-if(lang!=='ru'&&lang!=='en')lang=/^(ru|be|kk|ky|uk|az|hy|uz|tg)\\b/i.test(navigator.language||'')?'ru':'en';
+if(lang!=='ru'&&lang!=='en')lang='en';
 if(real.pathname!=='/'||real.search!=='?lang='+lang)history.replaceState(history.state,'','/?lang='+lang);
 document.documentElement.lang=lang;
 window.${PAGE}={search:${JSON.stringify('?' + marks + '&lang=')}+lang,pathname:'/playtest',hostname:'localhost',
@@ -25,7 +25,7 @@ export const releaseDefine = { 'window.location': PAGE, 'globalThis.location': P
 
 const TEXT = {
   title: 'Padel: Road to Glory',
-  about: 'Rise from a backyard court to the padel Crown. Play sets with one hand, train your athlete, collect gear and beat every rival pair. English and Russian.',
+  about: 'Rise from a backyard court to the padel Crown. Play sets with one hand, train your athlete, collect gear and beat every rival pair. In English.',
 };
 /** What a phone needs to put the game on its home screen: name, icons, no browser bars. */
 export const releaseManifest = () => ({

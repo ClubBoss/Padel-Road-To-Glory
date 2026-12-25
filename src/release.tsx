@@ -1,6 +1,9 @@
 import { Component, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { applyComfort } from './experimental/careerWorld/comfort';
 import './index.css';
+
+applyComfort(); // Before the first screen, so that the player's text size and calm motion never jump in.
 
 const ru = () => document.documentElement.lang === 'ru';
 function Failed({ title }: { title: readonly [string, string] }) {

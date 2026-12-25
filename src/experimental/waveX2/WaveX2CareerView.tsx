@@ -1,6 +1,7 @@
 import { planRecord } from '../careerWorld/model';
 import { planWord } from '../careerWorld/planNames';
-import { lostWith } from '../careerWorld/lostWith';
+import { lastSetup } from '../careerWorld/lastSetup';
+import { pageTop } from '../careerWorld/pageTop';
 import { RouteFeedbackButton } from './RouteFeedbackButton';
 import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
 import '../premiumVisualPilot/palette.css';
@@ -120,7 +121,7 @@ import type { CandidateAction } from '../liveSettlement/candidateCareer';
 import { tideSoftAngleDecision } from './LegacyPier';
 import { LegacyAthlete } from './LegacyAthlete';
 import { LEGACIES_DB } from "./livingSession";
-import { Award, Dumbbell, Home, Map as MapIcon, Play, RotateCcw, Shield, Swords, Trophy, User, Volume2, VolumeX } from 'lucide-react';
+import { Award, Dumbbell, Home, Map as MapIcon, Play, RotateCcw, Settings, Shield, Swords, Trophy, User, Volume2, VolumeX } from 'lucide-react';
 import { careerWorldPage } from '../careerWorld/flag';
 import { lazy, Suspense, useCallback, useMemo, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { HomeStorySheet, LivingStoryJournal, LivingStoryTeaser } from '../livingStory/LivingStory';
@@ -231,6 +232,7 @@ import { crownRivalPreparation } from '../livingWorld7/crownRivalPreparation';
 import { athleteHorizon } from './athleteHorizon';
 import { TrophyShelf } from './TrophyShelf';
 import { followGoal } from './CareerHorizonCard';
+import { ComfortSheet } from '../careerWorld/ComfortSheet';
 import { HomeShop, RoomThings } from '../careerWorld/OffCourt';
 import { thingsOpen } from '../careerWorld/life';
 import { HomeLifeSection, HomeReturnSummary, useReturnSummary } from './HomeLifeSection';
@@ -481,7 +483,7 @@ export function WaveX2CareerView({
   const [visitedSections, setVisitedSections] = useState<readonly Feature[]>([]);
   const athleteSection = (page: X2AthleteTab): Feature | undefined => page === 'equipment' ? 'gear' : page === 'training' ? undefined : page;
   const visitSection = (id: Feature) => setVisitedSections(was => was.includes(id) ? was : [...was, id]);
-  const [homeShop, setHomeShop] = useState(false);
+  const [homeShop, setHomeShop] = useState(false), [comfort, setComfort] = useState(false);
   const [worldScene, setWorldScene] = useState<SceneId>(), [boardTab, setBoardTab] = useState<BoardTab>('chapters');
   // The Athlete page opens on Gear, or on Training while a new career has no gear to show.
   const athleteTab = athletePage === 'equipment' && !visitedSections.includes('gear') && !opening(state, incremental?.inc, convergence?.rpg).has('gear') ? 'training' : athletePage;
@@ -576,13 +578,13 @@ export function WaveX2CareerView({
   const [carryNotice, setCarryNotice] = useState(() => returnNotice(state, carriedPreparation, Boolean(preparedChoice)));
   const keptLocaleOpening = choice?.kind === 'ordinary' && choice.name === localeOpening?.target?.rival &&
     state.matchSeq === localeOpening.target.seq && state.cleared === localeOpening.target.frontier;
-  const [lostSetup] = useState(() => careerWorldPage() ? lostWith(state, liveRecord) : undefined);
+  const [playedSetup] = useState(() => careerWorldPage() ? lastSetup(state, liveRecord) : undefined);
   const [courtSide, setCourtSide] = useState<'left' | 'right' | undefined>(() =>
-    courtSideEnabled ? (localeOpening?.target ? localeOpening.target.side : preparedChoice ? preparation?.side : lostSetup?.side) : undefined);
+    courtSideEnabled ? (localeOpening?.target ? localeOpening.target.side : preparedChoice ? preparation?.side : playedSetup?.side) : undefined);
   const [plan, setPlan] = useState<MatchPlan>(() => state.draft?.plan ?? localeOpening?.target?.plan
     ?? ((preserveRematchPlan || preparation?.development) && preparedChoice ? preparation?.plan : undefined)
-    // A court match unmounts this screen: a rematch starts from the plan and side it was lost with, not silently from Standard.
-    ?? lostSetup?.plan ?? 'balanced');
+    // A court match unmounts this screen: the next set starts from the plan and side last played, not silently from Standard.
+    ?? playedSetup?.plan ?? 'balanced');
   const intent = integrity ? matchIntent(state, choice, postCrownLive) : undefined;
   // Carry is only a default for Matchday and the explicitly relabeled Home action.
   // Explicit opponent choices always win; no other entry changes its behavior.
@@ -1226,7 +1228,7 @@ export function WaveX2CareerView({
     setOpenArena(false);
     if (next !== 'career') { journalReturnFocus.current = undefined; setStoryOpen(false); setJournalRequest(undefined); requestJournalSchool(0); }
     setTab(next);
-    window.scrollTo(0, 0);
+    pageTop();
   };
 
   function goFromControl(next: Tab, keyboard: boolean, sub?: X2AthleteTab) {
@@ -2700,6 +2702,16 @@ export function WaveX2CareerView({
           matchdayIntent?.live && !matchdayIntent.champion && !matchdayIntent.arenaEvent && (!staminaCareer || staminaMatchday) && sectionOpen('talents') &&
           <IntegratedLiveBuild racketInKit={Boolean(ordinaryRacketTuning)} staminaCareer={staminaMatchday} rpg={convergence.rpg} racket={state.archive?.equipped.racket === BASE_RACKET_V1 && !isRacketModelV2(state.archive?.racketChoiceV1?.selected)
             ? state.archive?.racketChoiceV1?.selected : undefined} t={t} rivalName={matchdayIntent.rivalName}/>;
+  const changeLanguage = (event: import("react").MouseEvent<HTMLAnchorElement>) => {
+    if (!staminaCareer || !unmodifiedLocaleClick(event)) return;
+    const key = localePreparationNamespace(presentationNamespace, window.location.href, event.currentTarget.href);
+    if (!key) return;
+    const target = tab === 'matchday' && reviewRouteAvailable() && !openArena && !academyVisit &&
+      !universePrep && !trialPick && !quickBusy.current && !matchdayKitWrite.current
+      ? captureLocalePreparation(state, choice, plan, courtSideEnabled ? courtSide : undefined,
+        optedInToLocalSetup.current && !preparedIntent) : undefined;
+    writePreparationTarget(key, target);
+  };
   return (<>
     {exhibitionActive && <Suspense fallback={<ExhibitionCourtWait t={t} onBack={returnFromExhibition}/>}>
     <ExhibitionCourt t={t} disposable={{
@@ -2761,17 +2773,8 @@ export function WaveX2CareerView({
           >
             {muted ? <VolumeX size={16} aria-hidden="true" /> : <Volume2 size={16} aria-hidden="true" />}
           </button>}
-          <a className="x2-icon-btn" href={languageHref} aria-label={t('Switch to Russian', 'Переключиться на английский')}
-            onClick={event => {
-              if (!staminaCareer || !unmodifiedLocaleClick(event)) return;
-              const key = localePreparationNamespace(presentationNamespace, window.location.href, event.currentTarget.href);
-              if (!key) return;
-              const target = tab === 'matchday' && reviewRouteAvailable() && !openArena && !academyVisit &&
-                !universePrep && !trialPick && !quickBusy.current && !matchdayKitWrite.current
-                ? captureLocalePreparation(state, choice, plan, courtSideEnabled ? courtSide : undefined,
-                  optedInToLocalSetup.current && !preparedIntent) : undefined;
-              writePreparationTarget(key, target);
-            }}>{ru ? 'EN' : 'RU'}</a>
+          {incremental?.inc.world ? <button type="button" className="x2-icon-btn" data-testid="cw-settings-open" aria-label="Settings" aria-haspopup="dialog" onClick={() => setComfort(true)}><Settings size={18} aria-hidden="true" /></button>
+            : <a className="x2-icon-btn" href={languageHref} aria-label={t('Switch to Russian', 'Переключиться на английский')} onClick={changeLanguage}>{ru ? 'EN' : 'RU'}</a>}
         </div>
       </header>
 
@@ -2820,6 +2823,8 @@ export function WaveX2CareerView({
       {experience && living && homeStory && tab === 'home' && !state.draft && !modal && !onReopen && (
         <HomeStorySheet {...(clubhouse ? earnedJournal : {})} currentOrdinaryRival={careerLifeEnabled(location) ? journalOrdinaryRival : undefined} honestGoal={honestJournalGoal} preciseRead={preciseJournalRead} premiumStory={premium2} state={state} ru={ru} seen={storySeen} onSeen={rememberStory} onDismiss={() => setHomeStory(false)} />
       )}
+      {comfort && !modal && <ComfortSheet muted={muted} onSound={toggleMute} onClose={() => setComfort(false)}
+        language={<a href={languageHref} lang={ru ? 'en' : 'ru'} data-testid="cw-comfort-language" onClick={changeLanguage}>{ru ? 'English' : 'Русский (unfinished)'}</a>} />}
       {homeShop && !modal && tab === 'home' && incremental?.inc.world && <HomeShop state={state} inc={incremental.inc} act={incremental.act} disabled={disabled} onClose={() => setHomeShop(false)} />}
       {(heroIntro || heroEdit && tab === 'home' && !modal) && <HeroIntro name={athleteName.value ?? state.athlete.athleteName} look={heroIntro ? undefined : heroLook.chosen ?? PAINTED} place={worldStage(0, 0)} onDone={(look, name) => {
         if (name && name !== (athleteName.value ?? state.athlete.athleteName)) void athleteName.save(athleteName.value, name === state.athlete.athleteName ? '' : name);

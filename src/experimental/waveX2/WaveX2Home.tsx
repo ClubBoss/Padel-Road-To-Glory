@@ -446,7 +446,7 @@ export function WaveX2Home({
   );
   const nextMove = nextHome && canReviewMove && <button type="button" className="pv-home-next-home"
             data-testid="pv-home-next-home" disabled={disabled || busyPlay} onClick={reviewMove}
-            aria-label={t(`Review move requirements: ${nextHome.name}`, `Условия переезда: ${nextHome.name}`)}>
+            aria-label={t(`Next home: ${nextHome.name}. Review move requirements`, `Условия переезда: ${nextHome.name}`)}>
             <span><small>{t('Next home', 'Следующий дом')}</small><strong>{nextHome.name}</strong></span>
             <ArrowUpRight size={15} aria-hidden="true" />
           </button>;

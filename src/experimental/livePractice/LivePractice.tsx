@@ -109,13 +109,15 @@ import { generatedPremium4ControlCourt, premium4ControlEnabled } from './premium
 import './livePractice.css';
 import { AimDial, cornerLegend, towardCorner, forgivingAim } from '../careerWorld/aimGuide';
 import { careerWorldPage } from '../careerWorld/flag';
+import { ComfortCourt } from '../careerWorld/ComfortCourt';
+import { calmMotion, canBuzz, readComfort } from '../careerWorld/comfort';
 import { CourtSpectacle, crowdReaction, type PointEnd } from '../careerWorld/courtSpectacle';
 import { FirstTouch, useFirstTouch } from '../careerWorld/firstTouch';
 import { pointWords } from '../careerWorld/pointWords';
 import { aimSpread } from '../careerWorld/aimForecast';
 import { leadingElement } from '../careerWorld/courtElements';
 import { isWholeCourt, onCurrentCourt } from './wholeCourt';
-import { AIM_AGAIN, aimAdvice, COURT_CUES, DECIDING, DECIDING_SHORT, gameCount } from '../careerWorld/courtWords';
+import { aimAgain, aimAdvice, COURT_CUES, DECIDING, DECIDING_SHORT, gameCount } from '../careerWorld/courtWords';
 import { courtSharpness, KEY_RUSH, keyPoint, readKeyPoints, screenKeeper, writeKeyPoints } from '../careerWorld/phoneCourt';
 import '../careerWorld/liveCourt.css';
 
@@ -559,8 +561,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const [audioMode, setAudioMode] = useState<CourtAudioMode>('synth');
   const [volume, setVolume] = useState(100);
   const [muted, setMuted] = useState(() => params().get('fx') === '0');
-  const [haptics, setHaptics] = useState(false);
-  const hapticsRef = useRef(false);
+  // Career World: the player's own switch (careerWorld/comfort.ts), felt only while the set runs at its real pace.
+  const [haptics, setHaptics] = useState(() => careerWorldPage() && canBuzz() && readComfort().buzz);
+  const hapticsRef = useRef(haptics);
   const audioSession = useRef<CourtSound | null>(null);
   useEffect(() => {
     if (!clubExhibition && !personalWarmup) return;
@@ -745,7 +748,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     const audit = proof.current;
     const abort = new AbortController();
     const renderer = new PadelMatchRenderer();
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    // Asked anew each time: Calm motion can be switched while the set is paused.
+    const asked = matchMedia('(prefers-reduced-motion: reduce)'), reduced = { get matches() { return calmMotion() || asked.matches; } };
     let pack: PadelSpritePack | null = null;
     let pendingRegional: PadelSpritePack['regional'];
     const regionalPair=regionalCourtPair(location.pathname,location.hostname,params(),courtVenue,disposable?.loaded.setup,
@@ -1395,7 +1399,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
                 if (impact) audio.play(undefined, impact);
               } else audio.play(tone, impact);
             }
-            if (hapticsRef.current) {
+            if (hapticsRef.current && playback.speed === 1) {
               const pattern = racketHaptic(event);
               if (pattern) vibrate(pattern);
             }
@@ -2112,7 +2116,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               data-cue-state={reachPrepReadout} aria-live="off">{reachPrepText[reachPrepReadout]}</span>}
             {reachPrepTest && hud.a633Cancelled && hud.phase === 'live' && !showAimHoldCue && !reachPrepReadout && !menuOpen && (
               <span className="live-aim-cancel-cue" data-testid="a633-cancel-cue" aria-live="off">
-                {translated(phoneCourt ? AIM_AGAIN : 'Aim cancelled', 'Прицел отменён')}
+                {translated(phoneCourt ? aimAgain(aimOnLeft) : 'Aim cancelled', 'Прицел отменён')}
               </span>
             )}
             {showAimHoldCue && (
@@ -2584,6 +2588,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               : translated('Move: left · Aim: right','Ход слева · Прицел справа')}
           </button>
         </fieldset>}
+        {phoneCourt && <ComfortCourt />}
         {allowCourtContrast && <fieldset className="live-practice-sound">
           <legend>{translated('High-contrast court', 'Высокий контраст корта')}</legend>
           <button
@@ -2717,10 +2722,10 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         </ClubhouseSettingsOptions>
         <div className="live-practice-menu-foot">
           {!disposable && !academy && <button type="button" disabled={!available} onClick={() => careerEntry || manualServiceTest ? controls.current?.startSet() : restart(hud.scenario)}><RotateCcw size={15} aria-hidden="true" />{t.restart}</button>}
-          <div className="live-practice-language" aria-label={locale === 'en' ? 'Language' : 'Язык'}>
+          {!phoneCourt && <div className="live-practice-language" aria-label={locale === 'en' ? 'Language' : 'Язык'}>
             <button type="button" lang="en" aria-label="English" aria-pressed={locale === 'en'} onClick={() => setLocale('en')}>EN</button>
             <button type="button" lang="ru" aria-label="Русский" aria-pressed={locale === 'ru'} onClick={() => setLocale('ru')}>RU</button>
-          </div>
+          </div>}
           <button type="button" disabled={holdOrdinarySettingsLoad && hud.phase === 'loading'}
             onClick={() => {
               dismissMenu(true);

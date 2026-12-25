@@ -25,7 +25,7 @@ export function Chips({ text, ru, children }: { text?: Pair; ru: boolean; childr
 }
 /** Sets won and lost against one pair as a split bar. */
 export function Versus({ won, lost, label }: { won: number; lost: number; label: string }) {
-  return <span className="cw-versus" role="img" aria-label={label}><b className="x2-num">{won}</b><i style={{ '--part': `${Math.round(won / Math.max(1, won + lost) * 100)}%` } as CSSProperties} /><b className="x2-num">{lost}</b></span>;
+  return <span className="cw-versus" role="img" aria-label={label || `${won}–${lost}`}><b className="x2-num">{won}</b><i style={{ '--part': `${Math.round(won / Math.max(1, won + lost) * 100)}%` } as CSSProperties} /><b className="x2-num">{lost}</b></span>;
 }
 /** One player of a known pair, or the initial when that portrait does not exist. */
 export function PersonArt({ pair, side, name, src }: { pair: string; side: 0 | 1; name: string; src?: string }) {

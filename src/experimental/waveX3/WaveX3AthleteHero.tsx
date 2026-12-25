@@ -190,7 +190,7 @@ function RoleHeroToggle({equipped,className,testId,onRenderedWorn}:{
   const spec=resolveShowcaseLayerUrls(equipped);
   const urlsKey=spec.urls.join('|');
   return <button type="button" data-testid="wx-hero-view-toggle" aria-pressed={court}
-    aria-label={court?(ru?'Показать портрет':'Show portrait'):(ru?'Посмотреть экипировку на корте':'View equipment on court')}
+    aria-label={court?(ru?'Показать портрет':'Show portrait'):(ru?'Посмотреть экипировку на корте':'Court view: your equipment on court')}
     onClick={()=>setCourt(v=>!v)} style={{padding:0,border:0,background:'transparent',display:'block',position:'relative',minWidth:44,minHeight:44,height:'100%',maxWidth:'100%'}}>
     {court?<RoleShowcaseHero {...{equipped,className,testId,onRenderedWorn}} />:
       <HeroLayers key={urlsKey} {...{spec,pose:'showcase',urlsKey,className,testId,onRenderedWorn}} />}

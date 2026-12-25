@@ -526,7 +526,8 @@ export function WaveX2Career({
         </div>
       </details>)}
 
-      <details className="x2-details" data-testid="wx-settings-panel">
+      {/* Career World keeps its settings one tap from every screen. */}
+      {!worldPanel && <details className="x2-details" data-testid="wx-settings-panel">
         <summary>
           {t('Settings', 'Настройки')}
           <ChevronDown size={16} aria-hidden="true" />
@@ -540,7 +541,7 @@ export function WaveX2Career({
             {!playtest && <a className="x2-btn is-small is-quiet" href={ru ? '/career/live?lang=ru' : '/career/live'}>{t('Classic view', 'Классический вид')}</a>}
           </div>
         </div>
-      </details>
+      </details>}
   </>;
   const wall = <>
       <RivalryWall state={state} t={t} ru={ru} />
@@ -555,7 +556,7 @@ export function WaveX2Career({
         {!goalFirst && header}
         {worldPanel}
         {pairsOpen && <MoreFold id="cw-career-pairs" title={t('Pairs and challenges', 'Пары и вызовы')} icon={<Swords size={20} aria-hidden="true" />}>{goalFirst && header}{titleMoment}{journeyPanel}{tasks}{plans}{circle}{wall}</MoreFold>}
-        <MoreFold id="cw-career-archive" title={t('Records and settings', 'Архив и настройки')} icon={<Archive size={20} aria-hidden="true" />}>{records}{story8}{around}{desk}</MoreFold>
+        <MoreFold id="cw-career-archive" title={t('Records', 'Архив')} icon={<Archive size={20} aria-hidden="true" />}>{records}{story8}{around}{desk}</MoreFold>
       </> : <>{header}{records}{titleMoment}{tasks}{story8}{plans}{around}{circle}{desk}{wall}</>}
     </div>
   );
