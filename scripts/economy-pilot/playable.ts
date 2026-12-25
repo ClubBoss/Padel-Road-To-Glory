@@ -13,7 +13,7 @@ import { mkdirSync,writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { incExtension,type IncSave } from '../../src/experimental/incrementalV02/extension';
-import { audienceCentsH,configOf,passiveCapacity,sponsorCentsH,validInc,trackLevel } from '../../src/experimental/incrementalV02/state';
+import { audienceCentsH,configOf,hourCents,passiveCapacity,sponsorCentsH,validInc,trackLevel } from '../../src/experimental/incrementalV02/state';
 import { TRACKS,globalOrdinal,price,tierCap,movePrice } from '../../src/experimental/incrementalV02/economy';
 import { MemoryAuthority } from '../../src/experimental/liveSettlement/authority';
 import { CandidateCareer,advanceCandidate } from '../../src/experimental/liveSettlement/candidateCareer';
@@ -28,6 +28,7 @@ import type { MatchPlan } from '../../src/core/match/rallyTrace';
 import { FRONTIERS } from '../../src/experimental/w181/idleBattlerEngine';
 import { pilotLateEntitledPP,pilotEliteEntitledPP,pilotSponsorBonusCentsH,pilotQualifiedXp,pilotRewardForSet } from '../../src/experimental/economyPilot/rewards';
 import { BASE_SEED,CHECKPOINTS,type Habit,type TourPolicy } from './trace';
+import { dealsOpen,HOME_THINGS,offers,thingOwned } from '../../src/experimental/careerWorld/life';
 import { queueSlots } from '../../src/experimental/careerWorld/queue';
 import type { EconomyProfile } from '../../src/experimental/economyPilot/profileMarker';
 
@@ -45,12 +46,12 @@ export type SnapshotCallback=(save:IncSave,n:number,authority:MemoryAuthority)=>
 export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=300,policy:TourPolicy='mixed',callback?:SnapshotCallback,marks:readonly number[]=[],share=.6,cases:'top'|'collector'|'commission'='top',fixedFocus?:'control'|'test',commissionControl=false,upgrade:0|1|2=0,premiumB=false,deferCases=false,
  /** Career Reputation TEST. `pick` chooses habits (0 train, 1 profile), `clips` publishes one clip per visit in either profile. */
  life:{reputation?:boolean;pick?:0|1;projects?:boolean;clips?:boolean;
-  /** Career World TEST; `queue` fills every earned drill place on each drill visit. */ world?:boolean;queue?:boolean;
+  /** Career World TEST; `queue` fills every earned drill place on each drill visit. */ world?:boolean;queue?:boolean;/** Signs a sponsor contract whenever one is offered and buys things for the home from idle Cash. */ life?:boolean;
   /** The fresh single-drill Unified Premium Career World; needs `premiumB`, `reputation` and `world`. */ unified?:boolean}={}){
  let preferred:ModelId|undefined;
  const reputation=Boolean(life.reputation),world=Boolean(life.world),unified=Boolean(life.unified),ext=unified?incExtension('phase2-200',2,pilot,true,true,true):incExtension('phase2-200',2,pilot,reputation,world);
  let save=(await newGame(new MemoryAuthority(),pilot,fixedFocus==='test',(cases==='commission'||commissionControl),upgrade,premiumB,reputation,world,unified).open(seed)).save as IncSave;
- let attemptsInTour=0,tourStarts=0,drills=0,maxBank=0,passiveCollected=0,eligibleRpgXp=0;
+ let dealCents=0,attemptsInTour=0,tourStarts=0,drills=0,maxBank=0,passiveCollected=0,eligibleRpgXp=0;
  const rows=[];
  const advance=(s:IncSave,ms:number):IncSave=>{
    const next=advanceCandidate(s,s.delta.clockMs+ms,ext.progression?.(s));
@@ -110,6 +111,14 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
    const gift=life.projects?nextProject(save.delta,save.inc!.career):undefined;
    if(gift?.open&&gift.cents<=save.delta.athlete.economy.cashCents*.8){
      const next=ext.act(save,{op:'career-project',number:gift.number}) as IncSave|null;assert(next,'open club project rejected');save=ext.reconcile(next) as IncSave;
+   }
+   if(life.life&&dealsOpen(save.delta)){
+     // The bot plays its plans in turn and never bends them to a contract, so a player who does keeps more of them.
+     if(save.inc!.world!.deals?.now?.end){const next=ext.act(save,{op:'world-deal',brand:null}) as IncSave|null;assert(next,'ended contract rejected');dealCents+=next.delta.athlete.economy.cashCents-save.delta.athlete.economy.cashCents;save=ext.reconcile(next) as IncSave;assert.equal(ext.act(save,{op:'world-deal',brand:null}),null,'double contract pay');}
+     const pick=offers(save.delta,save.inc!.world!.deals,hourCents(save.inc!,save.delta))[n%3];
+     if(pick){const next=ext.act(save,{op:'world-deal',brand:pick.brand.id}) as IncSave|null;assert(next,'open contract rejected');save=ext.reconcile(next) as IncSave;}
+     const thing=HOME_THINGS.filter(t=>!t.from&&!thingOwned(t,save.inc!.world!.things,save.inc!.world!.deals)).sort((a,b)=>a.cents-b.cents)[0];
+     if(thing&&thing.cents<=save.delta.athlete.economy.cashCents*.4){const next=ext.act(save,{op:'world-thing',id:thing.id}) as IncSave|null;assert(next,'open thing rejected');save=ext.reconcile(next) as IncSave;}
    }
    save=invest(save);
    let d=save.delta,rpg=save.rpg!;
@@ -171,7 +180,7 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
        drills,bonusEffort:{...save.inc!.bonusEffort},bonusEffortTotal:total(save.inc!.bonusEffort),passiveCollected,maxBank,sponsor:sponsorCentsH(d),bonusSponsor:pilot?pilotSponsorBonusCentsH(d):0,audience:audienceCentsH(save.inc!),
        level:athleteLevel(rpg),points:earnedSp(rpg),eligibleRpgXp,eligibleSets:d.archive!.eligibleSets,pp:d.archive!.ppHalf/2,late,elitePP:elite,
        owned:d.archive!.owned.length,paidCases:d.archive!.cases.filter(c=>c.kind==='sport').length,mergeIIPlus:[...masteryCopies(d.archive!.cases).values()].filter(x=>masteryLevel(x)>1).length,
-       outfits:describeAlphaRarityOutfits(d.archive).filter(o=>o.collected).length,peak:peakMastery(d,save.inc)?.axes.map(x=>x.tier)??null,wings:save.inc!.legacyWings??0,legendaries:d.archive!.owned.filter(id=>archiveModel(id).grade==='legendary').length,reload:true});
+       outfits:describeAlphaRarityOutfits(d.archive).filter(o=>o.collected).length,peak:peakMastery(d,save.inc)?.axes.map(x=>x.tier)??null,wings:save.inc!.legacyWings??0,things:save.inc!.world?.things?.own.length??0,deals:save.inc!.world?.deals?.round??0,dealsKept:Object.values(save.inc!.world?.deals?.kept??{}).reduce((a,b)=>a+(b??0),0),dealCents,earnedCents:d.athlete.economy.lifetimeEarnedCents,legendaries:d.archive!.owned.filter(id=>archiveModel(id).grade==='legendary').length,reload:true});
      if(callback)await callback(save,n,authority);
    }else if(callback&&pilot){
      const award=pilotRewardForSet(d,n);

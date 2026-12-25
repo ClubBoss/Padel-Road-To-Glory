@@ -35,7 +35,7 @@ export function deedGoal(state: DeltaState, step: DeedStep, view: NonNullable<Re
   const pick: MatchChoice | undefined = deed.event ? { kind: 'cup', event: deed.event } : deed.family === 'rivals' && deed.who ? { kind: 'ordinary', name: deed.who } : undefined;
   const choice = pick && !state.draft && !state.tour?.active && matchIntent(state, pick) ? pick : undefined;
   const route = deed.cup ? 'cup' : deed.family === 'collection' ? 'gear' : deed.family === 'home' || deed.family === 'clips' || deed.family === 'projects' ? 'home'
-    : deed.family === 'tours' ? 'career' : deed.family === 'partners' && deed.who !== state.athlete.selectedPartnerId ? 'partner' : 'match';
+    : deed.family === 'tours' ? state.tour?.active ? 'match' : 'career' : deed.family === 'partners' && deed.who !== state.athlete.selectedPartnerId ? 'partner' : 'match';
   const left = view.next ? Math.max(0, view.next.need - view.points) : 0;
   const path = deed.id.startsWith('series') || deed.id.startsWith('items') ? wantedPath(state) : undefined, wanted = deed.id.startsWith('series') ? path : undefined;
   const reward: Pair = view.next ? [`+${deed.points} renown · ${left} to “${view.next.name[0]}” and a new career habit`, `+${deed.points} к известности · до «${view.next.name[1]}» и новой привычки: ${left}`]

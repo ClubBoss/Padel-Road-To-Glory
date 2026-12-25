@@ -159,7 +159,7 @@ describe('Story on screen', () => {
   it('puts a turned page before the next step on Result, and shows every page of the board', () => {
     const s = saves.get(12)!, html = renderToStaticMarkup(<ResultSteps chapter={chapter(s)} scene={2} onScene={() => {}} onGo={() => {}} ru />);
     expect(html).toContain('cw-result-scene'); expect(html).not.toContain('cw-result-steps');
-    for (const [tab, mark, n] of [['people', /data-testid="cw-person-[a-z]+"/g, 7], ['feats', /data-testid="cw-shelf-/g, 15]] as const)
+    for (const [tab, mark, n] of [['people', /data-testid="cw-person-[a-z]+"/g, 7], ['feats', /data-testid="cw-shelf-/g, 16]] as const)
       expect(renderToStaticMarkup(<StoryBoard state={s.delta} inc={s.inc} chapter={chapter(s)} seen={3} tab={tab} onTab={() => {}} onScene={() => {}} ru />).match(mark)).toHaveLength(n);
   });
 });

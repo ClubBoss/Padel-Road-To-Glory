@@ -22,6 +22,8 @@ export function isIncOp(o: unknown): o is IncOp {
   if (x.op === 'world-guide') return isGuideNote(x.note);
   if (x.op === 'world-drill') return isDrillChoice(x.drill);
   if (x.op === 'world-queue') return isDrillQueue(x.queue);
+  if (x.op === 'world-deal') return x.brand === null || typeof x.brand === 'string';
+  if (x.op === 'world-thing') return typeof x.id === 'string';
   return x.op === 'world-stop' || x.op === 'move' || x.op === 'wing' || x.op === 'content' || x.op === 'cancel-content' || x.op === 'collect';
 }
 

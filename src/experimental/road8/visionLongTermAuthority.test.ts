@@ -108,6 +108,15 @@ it('charges an exact earned Cash debit once after a real post-Crown settlement, 
  const settled=await settleRevisit(g,reloaded),fresh=await make(a).open(BASE_SEED);
  expect(fresh.save.delta.matchSeq).toBe(reloaded.save.delta.matchSeq+1);
  expect(fresh.save.rpg!.rebuildReceiptV1).toEqual(r.rebuildReceiptV1);
+ // The same write may place the returned points again, never more than were returned.
+ const spare=new MemoryAuthority();await spare.adopt(CANDIDATE_SLOT,encodeCandidate(fresh.save));
+ const h=make(spare),spareStart=await h.open(BASE_SEED);
+ const f=spareStart.save.rpg!,cents=respecPriceCents(f),taken=action(spareStart,cents),from=(['power','agility','control','endurance'] as const).find(a=>f.ranks[a]>0)!,to=from==='endurance'?'control' as const:'endurance' as const;
+ expect(await h.write(spareStart,{...taken,place:{...taken.after,[to]:f.ranks[to]+12}})).toBe('rejected');
+ expect(await h.write(spareStart,{...taken,place:{...taken.after,[from]:-1}})).toBe('rejected');
+ const placed=await h.writeSnapshot(spareStart,{...taken,place:{...taken.after,[to]:f.ranks[to]+1}});
+ expect(placed.status).toBe('applied');
+ if(placed.status==='applied')expect((await make(spare).open(BASE_SEED)).save.rpg!.ranks).toEqual({...taken.after,[to]:f.ranks[to]+1});
  expect(fresh.save.result?.source).toBe('live');
  if(fresh.save.result?.source!=='live')throw new Error('Missing frozen preparation');
  expect(fresh.save.result.preparationRpg?.rebuildReceiptV1).toEqual(r.rebuildReceiptV1);
