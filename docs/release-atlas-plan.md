@@ -103,7 +103,7 @@ Proposed scores: C4 8 to 8.5, D3 7.5 (own drawings still needed), F4 6.5 to 7 (f
 | Fact | Change | Evidence |
 |---|---|---|
 | A reload without a connection opened nothing; the first match did not start if the line dropped right after opening; pictures were missing offline | the phone keeps its own copy of the game, `release-build.md` | Chromium: reload, four tabs, a match and its result with the host switched off; WebKitGTK 2.52: reload with the host off |
-| "Court did not load" stayed on screen after the line came back | the page opens the saved set by itself on reconnect | code only; the repeated case was not replayed in a browser |
+| "Court did not load" stayed on screen after the line came back | the page opens the saved set by itself on reconnect | Chromium: court file blocked, then the line restored: saved set is back and opens |
 | First screen's code came in three steps, one after another | asked for at once | time to Home, 1.6 Mbit/s and 6x slowed processor: 6.8, 7.4, 7.6 s to 6.0, 6.0, 6.1 s; 9 Mbit/s and 4x: 2.3-2.9 s to 2.2-2.4 s |
 
 Checked, nothing broken, nothing changed: WebKit plays the first match to its result with no errors; hiding the page and turning the phone
