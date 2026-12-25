@@ -1,6 +1,7 @@
 import type { MatchFormat } from './courtLaw';
 import { outcomeWord } from '../careerWorld/scouting';
-import { planWord } from '../careerWorld/planNames';
+import { planWord, STYLE_PLAN } from '../careerWorld/planNames';
+import { courtLesson, LessonNote, LessonWatch, type LessonState } from '../careerWorld/courtLesson';
 import { careerReputationFlag } from '../careerReputation/flag';
 import { nearPairRoleAtCourt } from './nearPairRole';
 import { isMirroredServiceRules } from './serviceSideV3';
@@ -254,6 +255,7 @@ interface PracticeHud {
   manualServeWindow?: boolean;
   serveHandoff?: ActorId;
   gameBeat?: 'near' | 'far';
+  /** Career World: how the running mentor lesson stands after this point. */ lesson?: LessonState;
   criticalBeat?: CriticalBeat;
   /** Live-set state shown on the court: games, current point labels, who serves and which serve. */
   set?: { games: [number, number]; points: [string, string]; tieBreak: boolean; format?: MatchFormat; golden?: boolean; setPoint?: 'near' | 'far'; server: ActorId; attempt: 1 | 2; winner?: 'near' | 'far'; fault?: 'fault' | 'double' };
@@ -799,6 +801,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     // Career World only: ordinary points pass quickly, key points are played at 1x. Pacing only, see phoneCourt.ts.
     let keyOnly = false;
     // Career World only: spectators, camera and the weight of a hit. Drawing and pacing, see courtSpectacle.ts.
+    const lessonWatch = phoneCourt && courtLesson() && disposable?.onFinish && !disposable.kind ? new LessonWatch(courtLesson()!) : undefined;
     const spectacle = phoneCourt ? new CourtSpectacle(hallClub(renderedVenue, disposable?.loaded.setup), leadingElement(disposable?.loaded.setup.depthLawV1?.ranks)) : undefined;
     const calm = () => reduced.matches || playback.speed !== 1;
     let foreseen: { point: PracticePoint; tick: number; risk?: RehearsalAimRisk } | undefined;
@@ -1483,7 +1486,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           }
           const over = modeRef.current === 'match' && Math.max(near, far) >= MATCH_TARGET;
           if (liveSet && modeRef.current === 'set') {
-            const attempt = liveSet.next().attempt;
+            const attempt = liveSet.next().attempt, opening = !liveSet.history.length;
             if (liveSet.games.near + liveSet.games.far === 0 && point.result.reason !== 'service_fault') {
               gameOnePoints?.push({ events: [...point.events] });
               if(unifiedAgency) update({agencyScout:scoutPressure(gameOnePoints??[]),agencyPartner:pairContribution(gameOnePoints??[]),agencyBefore:precedingContactRally(gameOnePoints??[])});
@@ -1533,6 +1536,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               ...(observed?.contacts ? {agencyAfter:observed,agencyAfterReply:firstPlayedPairReply(point.events)} : {}),
               gameBeat: cupLeg ? earnedGameBeat(display.set,settled,point.result.winner) : nextGameBeat,
               criticalBeat: cupLeg ? criticalPointBeat(display.set,settled,point.result.winner) : criticalBeat,
+              lesson: lessonWatch?.add(point.events, opening, Boolean(nextGameBeat), liveSet.games, recorder && !recorder.changeover ? STYLE_PLAN[recorder.setup.styles.near] : undefined),
               set: settled, cue: ordinarySignalClarity ? terminalPointCue(display.cue, Boolean(fault)) : (fault ? 'fault' : display.cue),
               ...(reachPrepCareer ? { rehearsalAimRisk: !fault && careerRisk && careerRisk.tick > reachPrepVisibleAfter
                 ? careerRisk : undefined } : {}) });
@@ -2302,6 +2306,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               ? outcomeWord(hud.set.winner === 'near', hud.set.format, translated) + ' · ' + score
               : hud.set.winner === 'near' ? t.setWon(hud.near, hud.far) : t.setLost(hud.near, hud.far)}</strong>}
           </>}
+          {hud.lesson && courtLesson() && <LessonNote lesson={courtLesson()!} state={hud.lesson} />}
           {hud.matchWinner && <strong>{hud.matchWinner === 'near' ? t.matchWon(hud.near, hud.far) : t.matchLost(hud.near, hud.far)}</strong>}
           {clubExhibition && hud.set?.winner && <button type="button" data-testid="live-club-exhibition-return"
             onClick={() => controls.current?.back()}>

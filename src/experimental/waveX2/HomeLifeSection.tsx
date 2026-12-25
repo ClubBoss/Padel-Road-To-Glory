@@ -19,7 +19,7 @@ import { useLongTerm } from '../longTerm/context';
 import type { ClubRevisitProgress, ClubRevisitWin } from '../road8/clubRevisit';
 import { Coins, Dumbbell, Handshake, Target, Trophy } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { availableSp, type RpgState } from '../../lib/legacies/progression';
+import { availableSp, permanentRank, type RpgState } from '../../lib/legacies/progression';
 import { collectable, type IncOp, type IncState } from '../incrementalV02/state';
 import type { DeltaState } from '../w19/deltaEngine';
 import { CareerHorizonCard, followGoal, type HorizonRoutes } from './CareerHorizonCard';
@@ -113,7 +113,7 @@ export function HomeLifeSection({ open = () => true, athlete, gym, onAwards, sea
     <HomeMoment inc={inc} t={t} ru={ru} />
     <Deck id="cw-home-deck" label={t('Home', 'Дом')} cards={[
       { id: 'train', label: t('Train', 'Тренировка'), icon: Dumbbell, off: activeArena || !drillsOpen(state) && !athlete, mark: Boolean(rpg && availableSp(rpg) > 0),
-        panel: <>{!activeArena && <DrillQueueCard state={state} inc={inc} act={act} disabled={disabled} rival={rival} direction={direction} t={t} ru={ru} />}{athlete}</> },
+        panel: <>{!activeArena && <DrillQueueCard own={rpg && { power: permanentRank(rpg, 'power'), agility: permanentRank(rpg, 'agility'), control: permanentRank(rpg, 'control') }} state={state} inc={inc} act={act} disabled={disabled} rival={rival} direction={direction} t={t} ru={ru} />}{athlete}</> },
       { id: 'goals', label: t('Goals', 'Цели'), icon: Target, off: !open('goals'), mark: Boolean(careerView(state, inc)?.choice),
         panel: <><HomeGoals career={career} state={state} inc={inc} routes={activeArena ? {} : routes} t={t} ru={ru} disabled={disabled || activeArena} />
           <ReputationCard onAwards={onAwards} state={state} inc={inc} act={act} disabled={disabled} t={t} ru={ru} /></> },

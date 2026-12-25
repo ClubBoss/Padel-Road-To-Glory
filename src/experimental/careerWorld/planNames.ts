@@ -6,7 +6,7 @@ import { careerWorldPage } from './flag';
 export const WORLD_PLAN: Readonly<Record<MatchPlan, readonly [en: string, ru: string]>> = {
   balanced: ['Standard', 'Стандарт'], net_pressure: ['Aggression', 'Агрессия'], patient_defense: ['Defence', 'Защита'],
 };
-const STYLE_PLAN: Record<Style, MatchPlan> = { balanced: 'balanced', attacking: 'net_pressure', defensive: 'patient_defense' };
+export const STYLE_PLAN: Record<Style, MatchPlan> = { balanced: 'balanced', attacking: 'net_pressure', defensive: 'patient_defense' };
 type T = (en: string, ru: string) => string;
 /** The plan's name on a shared screen: the Career World word there, `other` everywhere else. */
 export function planWord(plan: MatchPlan | Style, t: T, other: string): string {
