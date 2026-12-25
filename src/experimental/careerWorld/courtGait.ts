@@ -1,71 +1,91 @@
 import type { ActorLegs, PresentationActorState } from '../integratedMatch/contract';
 
 /**
- * Steps for players who travel in the ready stance. Each foot stands still on the court while the body passes over it, then
- * swings to the next spot, so nobody slides. Derived only from positions on screen: distance drives the step, not time.
+ * Steps and turns for players who travel in the ready stance. A foot stays on its spot until the body has moved away from it,
+ * then takes one step to where the body is going. A small adjustment is a shift of weight over still feet, not a patter.
+ * Derived only from the positions shown.
  */
-/** Furthest a foot gets from its place in the stance, metres. The painted legs cannot reach much further. */
-export const REACH = .24;
-const START = .5, STOP = .22, BLEND_MS = 130, TELEPORT = .8;
+/** Furthest a planted foot gets from its place in the stance, metres. Beyond it the foot trails behind a sprint. */
+export const REACH = .27;
+/** How far the body moves off a foot before it steps. */
+const LOOSE = .23, LEAD = .24, SETTLE = .08;
+/** One foot in the air and the least it stays down, milliseconds. A fast player floats between long steps instead of pattering. */
+const airTime = (speed: number) => 280 + 30 * Math.min(3, speed), STANCE_MS = 130;
+const TELEPORT = .8;
+/** A turn needs clear sideways travel, and lasts: players do not twitch between two sides. */
+const TURN_SPEED = 2, FRONT_SPEED = 1.1, FRONT_MS = 450, HOLD_MS = 800, CLOSE_MS = 90, OPEN_MS = 150;
 
-/** Ground covered by one step of both feet, metres. Longer when fast, so that a sprint does not become a flutter. */
-export const strideOf = (speed: number): number => .95 + .14 * speed;
+interface Foot { x: number; z: number; fromX: number; fromZ: number; toX: number; toZ: number; air: number; down: number }
+export type Facing = -1 | 0 | 1;
+interface Walk { x: number; z: number; at: number; vx: number; vz: number; still: number; left: Foot; right: Foot; facing: Facing; next: Facing; turned: number; slow: number }
+const planted = (x: number, z: number): Foot => ({ x, z, fromX: x, fromZ: z, toX: x, toZ: z, air: -1, down: 1e9 });
 
-/** Where one foot is along the travel (metres from its place in the stance) and how high. The first part of the cycle is stance. */
-export function footAt(phase: number, stride: number, speed: number): { along: number; lift: number } {
-  const p = phase - Math.floor(phase), reach = Math.min(REACH, stride / 4), stance = 2 * reach / stride;
-  if (p < stance) return { along: reach - p * stride, lift: 0 };
-  const t = (p - stance) / (1 - stance), glide = t * t * (3 - 2 * t);
-  return { along: -reach + 2 * reach * glide, lift: Math.sin(t * Math.PI) * Math.min(.17, .07 + .022 * speed) };
-}
-
-interface Walk { x: number; z: number; at: number; phase: number; speed: number; dx: number; dz: number; moving: boolean; weight: number }
+export interface Gait { readonly legs: ActorLegs; readonly facing: Facing; readonly turning: number }
 
 export class CourtGait {
   private readonly walks = new Map<string, Walk>();
 
   reset(): void { this.walks.clear(); }
 
-  /** Advance to the position shown at `now` (ms) and return the legs, or nothing for a player who stands. */
-  step(id: string, x: number, z: number, now: number): ActorLegs | undefined {
-    const w = this.walks.get(id);
+  /** Advance to the position shown at `now` (ms). `front`: this player has a painted front stance to come back to. */
+  step(id: string, x: number, z: number, now: number, front = false): Gait {
+    let w = this.walks.get(id);
     if (!w || now < w.at || Math.hypot(x - w.x, z - w.z) > TELEPORT) {
-      this.walks.set(id, { x, z, at: now, phase: 0, speed: 0, dx: 1, dz: 0, moving: false, weight: 0 });
-      return undefined;
+      w = { x, z, at: now, vx: 0, vz: 0, still: 0, left: planted(x, z), right: planted(x, z), facing: 0, next: 0, turned: 1e9, slow: 0 };
+      this.walks.set(id, w);
     }
-    const ms = now - w.at;
+    const ms = Math.min(100, now - w.at);
     if (ms > 0) {
-      const mx = x - w.x, mz = z - w.z, moved = Math.hypot(mx, mz), blend = Math.min(1, ms / 60);
-      w.speed += (Math.min(8, moved / ms * 1000) - w.speed) * blend;
-      if (moved > .001) { w.dx += (mx / moved - w.dx) * blend; w.dz += (mz / moved - w.dz) * blend; }
-      w.moving = w.speed > (w.moving ? STOP : START);
-      w.weight = Math.max(0, Math.min(1, w.weight + (w.moving ? ms : -ms) / BLEND_MS));
-      if (!w.weight) w.phase = 0;
-      w.phase += moved / strideOf(w.speed);
+      const blend = Math.min(1, ms / 90);
+      w.vx += ((x - w.x) / ms * 1000 - w.vx) * blend; w.vz += ((z - w.z) / ms * 1000 - w.vz) * blend;
       w.x = x; w.z = z; w.at = now;
+      this.walk(w, ms); this.turn(w, ms, front);
     }
-    if (!w.weight) return undefined;
-    const stride = strideOf(w.speed), foot = (phase: number) => {
-      const f = footAt(phase, stride, w.speed);
-      return { x: f.along * w.dx * w.weight, z: f.along * w.dz * w.weight, lift: f.lift * w.weight };
-    };
-    // The foot on the side of the travel opens the step.
-    const lead = w.phase + .5, trail = w.phase;
-    return { left: foot(w.dx < 0 ? lead : trail), right: foot(w.dx < 0 ? trail : lead) };
+    const place = (f: Foot) => ({ x: f.x - x, z: f.z - z, lift: f.air < 0 ? 0 : Math.sin(f.air * Math.PI) * Math.min(.11, .05 + .015 * Math.hypot(w.vx, w.vz)) });
+    return { legs: { left: place(w.left), right: place(w.right) }, facing: w.facing, turning: w.turned < 0 ? 1 + w.turned / CLOSE_MS : Math.max(0, 1 - w.turned / OPEN_MS) };
+  }
+
+  private walk(w: Walk, ms: number): void {
+    const speed = Math.hypot(w.vx, w.vz), feet = [w.left, w.right] as const;
+    w.still = speed < .25 ? w.still + ms : 0;
+    const lead = speed > 0 ? Math.min(LEAD, speed * .14) / speed : 0;
+    for (const f of feet) if (f.air >= 0) {
+      f.air += ms / airTime(speed);
+      // The landing spot follows the body, so that a change of mind is one longer step.
+      f.toX = w.x + w.vx * lead; f.toZ = w.z + w.vz * lead;
+      const t = Math.min(1, f.air), glide = t * t * (3 - 2 * t);
+      f.x = f.fromX + (f.toX - f.fromX) * glide; f.z = f.fromZ + (f.toZ - f.fromZ) * glide;
+      if (t >= 1) { f.air = -1; f.down = 0; }
+    } else f.down += ms;
+    const off = (f: Foot) => Math.hypot(f.x - w.x, f.z - w.z);
+    const [near, far] = off(w.left) > off(w.right) ? [w.right, w.left] : [w.left, w.right];
+    const free = near.air < 0 || near.air > (speed > 1.5 ? .42 : .8);
+    if (far.air < 0 && far.down >= STANCE_MS && free && off(far) > (w.still > 220 ? SETTLE : LOOSE)) { far.air = 0; far.fromX = far.x; far.fromZ = far.z; }
+    for (const f of feet) {
+      const d = off(f);
+      if (d > REACH) { f.x = w.x + (f.x - w.x) * REACH / d; f.z = w.z + (f.z - w.z) * REACH / d; }
+    }
+  }
+
+  private turn(w: Walk, ms: number, front: boolean): void {
+    w.turned += ms;
+    if (w.turned >= 0) w.facing = w.next;
+    w.slow = Math.abs(w.vx) < FRONT_SPEED ? w.slow + ms : 0;
+    const wanted: Facing = Math.abs(w.vx) > TURN_SPEED && Math.abs(w.vx) > Math.abs(w.vz) * .7 ? (w.vx < 0 ? -1 : 1) : front && w.slow > FRONT_MS ? 0 : w.facing;
+    if (wanted !== w.facing && w.turned >= HOLD_MS) { w.next = wanted; w.turned = -CLOSE_MS; }
   }
 
   /**
    * Career World's running look. The painted run poses all face right and hold the same leg in front, so they slide, and to the
-   * left they run backwards. The ready stance with real steps faces the play in every direction.
+   * left they run backwards. The ready stance with real steps and a turned body works in every direction.
    */
   dress(actors: readonly PresentationActorState[], now: number): readonly PresentationActorState[] {
     return actors.map(a => {
       if (a.position.mode !== 'world-3d') return a;
-      const legs = this.step(a.id, a.position.x, a.position.z, now);
-      const running = a.action === 'run_left' || a.action === 'run_right';
-      if (!running && a.action !== 'ready') return a;
+      const { legs, facing, turning } = this.step(a.id, a.position.x, a.position.z, now, a.isHero);
+      if (a.action !== 'ready' && a.action !== 'run_left' && a.action !== 'run_right') return a;
       const kinematics = a.kinematics ?? { leanRad: 0, crouchPx: 0, isPlanted: true };
-      return { ...a, action: 'ready' as const, kinematics: { ...kinematics, shuffleStep: undefined, shufflePx: legs ? 14 * Math.max(legs.left.lift, legs.right.lift) : 0, ...(legs ? { legs } : {}) } };
+      return { ...a, action: 'ready' as const, kinematics: { ...kinematics, shuffleStep: undefined, shufflePx: 0, legs, facing, turning } };
     });
   }
 }
