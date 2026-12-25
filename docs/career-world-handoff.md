@@ -290,6 +290,27 @@ screens hid training, investments, goals and the story step for all that time, a
 
 - **Aim and elements on court (25 Dec, after depth law 1):** see `docs/aim-and-elements.md`. Drawing and a read-only forecast only.
 
+
+## Phone screens (25 Dec, on top of PR #121)
+
+Measured, not judged by eye: `scripts/qa/phone-careers.ts` plays careers of 1, 4, 30, 110 and 320 sets, `scripts/qa/phone-audit.mjs` opens every screen of each in the
+size a phone browser leaves with its own bars open (393x660, 375x553, 320x454) and says how many screens long it is and how far the thing the player came for is below the fold.
+
+| Screen, 375x553, 320 sets | Before | After |
+|---|---|---|
+| Home | 5.7 screens, 53 buttons | 2.5 screens, 33 buttons |
+| Career | 6.6 screens | 2.8 screens |
+| Match: the plan | 483 px below the play button | seen at once |
+| Gear: other items for the slot | 1204 px below | their tops are seen, 111 px short of whole |
+
+- `Deck.tsx`: one row of tabs instead of a column of cards. Home: Train, Goals, Invest, Sponsors, Titles. Career: Story, Mentors, Season, Stats, Album. A hidden section stays in the page,
+  so `unfold(node)` brings it to the front from anywhere; call it before any `scrollIntoView` into Home or Career. A dot means something waits: a free point, a habit to choose, a sponsor
+  without a contract or with money, a purchase larger than a trainer that can be paid now.
+- The home gym lives in Invest, the athlete's next step in Train. The row of three shortcuts on Home is gone: the same three are in the room and in the tabs.
+- Match: plan, side, then what is known about the rivals. Gear: other items are a swipe row right under the figure, the worn item after them. Result: "Other options" beside the main button.
+- Sizes live in `phoneFit.css`, only for Career World. No rule, price, reward, text of the story or save field changed.
+- Not solved: at 320x454 the plan of a tour match is 12 px short, and the first other partner on 375x553 still needs a swipe. Training and Talents were short enough and stay as they were.
+**Check on people:** whether they find Invest, Sponsors and the mentors behind the tabs, and whether the dots are noticed or annoy.
   Since depth law 1 points still shape the athlete then, so the board also draws the character (`BuildShape.tsx`: smashes, net and glass, sure strokes) and hides the bars that do not move.
 
 ## Your own player, prizes and contracts (25 Dec, wave 3 after the Crown)

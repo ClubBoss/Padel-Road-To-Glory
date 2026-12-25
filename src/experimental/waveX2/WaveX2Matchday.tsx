@@ -888,6 +888,8 @@ export function WaveX2Matchday({
         {!premiumOrdinary && partnerReview}
       </section>}
   </>;
+  // Career World: the one choice of this screen comes first, what is known about the rivals right under it.
+  const planFirst = careerWorldPage(), scouting = !invalid && !draft && rivalName && rivalMemory?.(rivalName);
   const preparationDetails = <>
         {compactScouting ? <div className="alpha-matchup" data-testid="wx-tactic-hint">
           <p className="x2-small" id="living-plan-hint" aria-live="polite">
@@ -1181,7 +1183,7 @@ export function WaveX2Matchday({
 
       <section className="x2-card is-flat matchday-game-plan" style={{ padding: 0, border: 0 }}>
         {!premiumOrdinary && longerPrepCues}
-        {!invalid && !draft && rivalName && rivalMemory?.(rivalName)}
+        {!planFirst && scouting}
         <span className={premiumOrdinary ? "x2-eyebrow pv-match-plan-label" : "x2-eyebrow"}>{frozenLivePreparation ? t('Saved for this set', 'План закреплён на этот сет') : t('Game plan', 'План на игру')}</span>
         {frozenLivePreparation ? <div className="matchday-frozen-card" data-testid="wx-frozen-live-preparation">
           <strong>{PLAN_LABELS[lang][displayPlan]}</strong>
@@ -1216,6 +1218,7 @@ export function WaveX2Matchday({
             : displayPlan === 'patient_defense' ? t('Stay deeper and work the rally.', 'Оставайтесь глубже и держите мяч в игре.')
             : t('Split time between net and baseline.', 'Чередуйте игру у сетки и задней линии.')}
         </p>}
+        {planFirst && <>{!premiumOrdinary && receiveSetup}{scouting}</>}
         {premiumOrdinary ? <details className="pv-panel pv-disclosure pv-match-prepare" data-testid="pv-match-prepare">
           <summary>{t('Preparation', 'Подготовка')}<span className="pv-prep-rivals">{t('Rivals, lineup & kit', 'Соперники, состав и комплект')}</span><ChevronDown size={16} aria-hidden="true" /></summary>
           <div className="pv-match-prepare-body">
@@ -1233,7 +1236,7 @@ export function WaveX2Matchday({
         </details> : preparationDetails}
       </section>
 
-      {!premiumOrdinary && receiveSetup}
+      {!planFirst && !premiumOrdinary && receiveSetup}
       {!frozenLivePreparation && frozenReceiving}
 
       {!draft && (!living || arenaAvailable) && (

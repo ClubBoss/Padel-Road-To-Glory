@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { BookOpen, CalendarDays, Check, ChevronDown, Coins, Crosshair, Dumbbell, Flame, Footprints, GraduationCap, HeartHandshake, House, Lock, Medal, Play, Plus, RotateCcw, Shield, Shirt, Square, Star, Swords, Trophy, Users, Video, X, Zap, type LucideIcon } from 'lucide-react';
+import { BarChart3, BookOpen, CalendarDays, Check, ChevronDown, Coins, Crosshair, Dumbbell, Flame, Footprints, GraduationCap, HeartHandshake, House, Images, Lock, Medal, Play, Plus, RotateCcw, Shield, Shirt, Square, Star, Swords, Trophy, Users, Video, X, Zap, type LucideIcon } from 'lucide-react';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { PrimaryAxisId } from '../../core/types';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
@@ -42,6 +42,7 @@ import { bestPlan, formValue, lessonsDone, pathGames, settledFact, trainingTrans
 import { momentOf, type Moment } from './moments';
 import { seasonEvents, type SeasonEvent, type SeasonEventId, type SeasonSources } from './season';
 import { queueSlots } from './queue';
+import { Deck } from './Deck';
 import { AXIS_NAME, chronicle, drillGain, factText, PLAN_NAME, rankOf, rivalGap, rivalStory, ruCount, setDate, setLabel, spendPlan, titleName, tourPlan, type Entry } from './view';
 import './careerWorld.css';
 import './careerUx.css';
@@ -488,6 +489,10 @@ export function DrillQueueCard({ state, inc, act, disabled, rival, direction = [
 }
 
 /** Home: the three uses of Cash as things to buy, each filling up toward its price. */
+/** Something larger than a trainer's level can be paid for right now. */
+export const bigBuyReady = (state: DeltaState, inc: IncState, direction?: readonly PrimaryAxisId[], focus?: string) => Boolean(inc.world && inc.career && state.matchSeq >= FIRST_SETS) &&
+  spendPlan(state, inc, direction, focus).some(r => r.id !== 'trainer' && state.athlete.economy.cashCents >= r.cents);
+export const drillsOpen = (state: DeltaState) => Boolean(state.development) && state.matchSeq >= FIRST_SETS;
 export function SpendCard({ state, inc, act, disabled = false, direction, focus, t, ru, routes }: { direction?: readonly PrimaryAxisId[]; /** The career goal the player chose. */ focus?: string; state: DeltaState; inc: IncState | undefined; act?: Act; disabled?: boolean; t: T; ru: boolean; routes: HorizonRoutes }) {
   const { run, note } = useCommand(act, t);
   if (!inc?.world || !inc.career || state.matchSeq < FIRST_SETS) return null;
@@ -526,11 +531,18 @@ export function CareerWorldPanel({ rpg, state, inc, act, disabled, t, ru, next, 
   onPrepare?: (needs: readonly Need[], keyboard: boolean) => void; rpg?: RpgState;
   state: DeltaState; inc: IncState | undefined; act?: Act; disabled: boolean; t: T; ru: boolean; next?: HorizonGoal; onNext?: (keyboard: boolean) => void; onCompete?: (tier: SeasonEventId, keyboard: boolean) => void;
 }) {
+  const long = useLongTerm();
   if (!inc?.world || !careerView(state, inc)) return null;
   return <><CareerGoal state={state} inc={inc} act={act} career={career} disabled={disabled} next={next} onNext={disabled ? undefined : onNext} t={t} ru={ru} />
-    {story}{strip}
-    {mentorsOpen && <MentorBoard first={mentor} state={state} inc={inc} act={act} disabled={disabled} onPrepare={onPrepare} t={t} ru={ru} />}
-    <TourBoard state={state} inc={inc} act={act} season={season} disabled={disabled} t={t} ru={ru} onCompete={onCompete} />
-    {state.matchSeq >= NUMBERS_FROM && <Fold id="cw-numbers" open icon={<Medal size={20} aria-hidden="true" />} title={t('Career in numbers', 'Карьера в цифрах')}><CareerNumbers state={state} rpg={rpg} t={t} ru={ru} /></Fold>}
-    <Chronicle inc={inc} album={{ state, season, record, onNext: disabled ? undefined : onAlbum }} t={t} ru={ru} /></>;
+    {strip}
+    <Deck id="cw-career-deck" label={t('Career', 'Карьера')} cards={[
+      { id: 'story', label: t('Story', 'Сюжет'), icon: BookOpen, off: !story, panel: story },
+      { id: 'mentors', label: t('Mentors', 'Уроки'), icon: GraduationCap, off: !mentorsOpen, panel: <MentorBoard first={mentor} state={state} inc={inc} act={act} disabled={disabled} onPrepare={onPrepare} t={t} ru={ru} /> },
+      { id: 'season', label: t('Season', 'Сезон'), icon: CalendarDays, off: state.cleared < FRONTIERS.length || !long?.actualCompetitionWorld,
+        panel: <TourBoard state={state} inc={inc} act={act} season={season} disabled={disabled} t={t} ru={ru} onCompete={onCompete} /> },
+      { id: 'stats', label: t('Stats', 'Цифры'), icon: BarChart3, off: state.matchSeq < NUMBERS_FROM,
+        panel: <Fold id="cw-numbers" open icon={<Medal size={20} aria-hidden="true" />} title={t('Career in numbers', 'Карьера в цифрах')}><CareerNumbers state={state} rpg={rpg} t={t} ru={ru} /></Fold> },
+      { id: 'album', label: t('Album', 'Летопись'), icon: Images, off: !inc.career?.log.length && !chronicle(inc.world, []).length,
+        panel: <Chronicle inc={inc} album={{ state, season, record, onNext: disabled ? undefined : onAlbum }} t={t} ru={ru} /> },
+    ]} /></>;
 }

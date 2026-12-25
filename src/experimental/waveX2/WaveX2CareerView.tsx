@@ -114,7 +114,7 @@ import { LegacyAthlete } from './LegacyAthlete';
 import { LEGACIES_DB } from "./livingSession";
 import { Award, Dumbbell, Home, Map as MapIcon, Play, RotateCcw, Shield, Swords, Trophy, User, Volume2, VolumeX } from 'lucide-react';
 import { careerWorldPage } from '../careerWorld/flag';
-import { lazy, Suspense, useCallback, useMemo, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useMemo, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { HomeStorySheet, LivingStoryJournal, LivingStoryTeaser } from '../livingStory/LivingStory';
 import { HomeCareerBrief } from '../livingCareer8/CareerLife';
 import { careerLifeEnabled } from '../livingCareer8/lifeModel';
@@ -1696,7 +1696,7 @@ export function WaveX2CareerView({
   };
   const openAwards = (keyboard: boolean) => {
     setBoardTab('feats'); goFromControl('career', keyboard);
-    window.setTimeout(() => document.querySelector('[data-testid="cw-story-shelf"]')?.scrollIntoView({ block: 'start' }), 80);
+    window.setTimeout(() => { const board = document.querySelector<HTMLElement>('[data-testid="cw-story-shelf"]'); if (board) { unfold(board); board.scrollIntoView({ block: 'start' }); } }, 80);
   };
   const noteSection = (id: Feature) => { if (worldOpening.fresh.some(f => f.id === id)) void incremental?.act?.({ op: 'world-guide', note: { seen: id } }); };
   const lookAtSection = (id: Feature, keyboard: boolean) => {
@@ -2651,6 +2651,9 @@ export function WaveX2CareerView({
             ]}/>
           : competitionCards());
   const homeGym = incremental && <IncHomePanel sponsorMatch={sponsorMatch} clubhouse={clubhouse} rankProjectReview={rankProjectReview} reviewTrainerDrill={trainerDrillReview} movePreparation={movePreparation} fundedRepeat={fundedRepeat} drillPlan={drillPlan} restoreDrillPlan={restoreDrillPlan} lifestyleB={lifestyleB && !drillOpen && !problemText && !pendingPlay} earthActive={convergence?.earth !== undefined} earthCapped={Boolean(convergence && convergence.rpg.effort.endurance >= 90)} prop={convergence ? { ...incremental, rpg: convergence.rpg } : incremental} state={state} ru={ru} t={t} disabled={disabled || Boolean(onReopen)} />;
+  const homeLifeShown = homeLife && ((!state.draft && !tourShut) || activeArenaHomeReadOnly);
+  // The gym lives in the Invest section; while a set is being prepared the sections are away and it stands alone.
+  const worldGym = (sectionOpen('invest') || Boolean(rankProjectReview)) && <MoreFold id="cw-home-gym" open={Boolean(rankProjectReview)} title={t('Home gym', 'Домашний зал')} icon={<Dumbbell size={20} aria-hidden="true" />}>{homeGym}</MoreFold>;
   const buildStrip = careerBuildNamespace && convergence && !state.draft && !state.tour?.active &&
         <HomeBuildStrip state={state} rpg={convergence.rpg} build={careerBuild} disabled={careerBuildBusy} ru={ru} t={t}
           onTrain={careerBuildDrillOpen ? careerBuildTrain : undefined}
@@ -2893,14 +2896,14 @@ export function WaveX2CareerView({
                 titles: cabinetTitleIds(state,reputationCups?.titles,incremental.inc.world.titles), bankCents: collectable(incremental.inc, state), hourCents: sponsorCentsH(state) + audienceCentsH(incremental.inc), onCollect: () => { void incremental.act({ op: 'collect' }); },
                 ...(state.development?.home ? { drill: { axis: state.development.home.axis, part: 1 - state.development.home.remainingMs / state.development.home.durationMs, leftMs: state.development.home.remainingMs } } : {}),
                 more: <>{homeLife && !state.draft && <TrophyShelf mantel state={state} rpg={convergence?.rpg} inc={incremental.inc} veteranWins={clubRevisitWins} t={t} ru={ru} />}{buildStrip}</> } } : {}),
-              panel: <>{homeLife && ((!state.draft && !tourShut) || activeArenaHomeReadOnly) &&
-                <HomeLifeSection open={sectionOpen} onAwards={openAwards} season={worldSeason} record={liveRecord} direction={worldDirection} rival={state.cleared < FRONTIERS.length ? next?.rivalName : undefined} cups={reputationCups} clubhouse={clubhouse} activeArena={activeArenaHomeReadOnly && tourShut} state={state} rpg={convergence?.rpg} inc={incremental.inc} act={incremental.act} routes={homeLifeRoutes} veteranProgress={homeVeteranProgress} veteranWins={clubRevisitWins}
+              panel: (athlete: ReactNode) => <>{homeLifeShown &&
+                <HomeLifeSection athlete={incremental.inc.world && athlete} gym={incremental.inc.world && worldGym} open={sectionOpen} onAwards={openAwards} season={worldSeason} record={liveRecord} direction={worldDirection} rival={state.cleared < FRONTIERS.length ? next?.rivalName : undefined} cups={reputationCups} clubhouse={clubhouse} activeArena={activeArenaHomeReadOnly && tourShut} state={state} rpg={convergence?.rpg} inc={incremental.inc} act={incremental.act} routes={homeLifeRoutes} veteranProgress={homeVeteranProgress} veteranWins={clubRevisitWins}
                   disabled={disabled || Boolean(onReopen) || pendingPlay || Boolean(problemText)} t={t} ru={ru} />}
                 {!rankedWorldContext?.actualCompetitionWorld && sectionOpen('pairs') && !state.draft && !state.tour?.active && <WorldCard t={t} you={t('You', 'Вы')} />}
                 {!rankedWorldContext?.actualCompetitionWorld && revisitAvailable() && <WorldChallengeCard state={state} t={t} disabled={disabled || pendingPlay || matchdayKitSaving}
                   onPrepare={chooseWorldChallenge}/>}
                 {!incremental.inc.world && buildStrip}
-                {incremental.inc.world ? (sectionOpen('invest') || Boolean(rankProjectReview)) && <MoreFold id="cw-home-gym" open={Boolean(rankProjectReview)} title={t('Home gym', 'Домашний зал')} icon={<Dumbbell size={20} aria-hidden="true" />}>{homeGym}</MoreFold> : homeGym}</> } : undefined}
+                {incremental.inc.world ? !homeLifeShown && <>{athlete}{worldGym}</> : homeGym}</> } : undefined}
           />
         )}
         {tab==='athlete'&&currentRankedReview&&!modal&&<section className="x2-card ranked-entry-preparation" data-testid="ranked-entry-return">
