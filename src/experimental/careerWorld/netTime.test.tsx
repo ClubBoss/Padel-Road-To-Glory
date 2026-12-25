@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
 import { NetBars, NET_SINCE, netShift } from './NetBars';
-import { NetTimer } from './netTime';
+import { netTimeOf, NetTimer, rememberNetTime } from './netTime';
 
 const t = (en: string) => en;
 const players = (ours: number, theirs: number) => [{ id: 'alex', z: ours }, { id: 'mateo', z: ours }, { id: 'mia', z: -theirs }, { id: 'leo', z: -theirs }];
@@ -25,4 +25,13 @@ it('shows game 1 first and the change only after enough play', () => {
   expect(later).toContain('since the change'); expect(later).toContain('was 60%'); expect(later).toContain('was 30%');
   expect(netShift(first, little, t)).toBeUndefined();
   expect(netShift(first, enough, t)).toBe('You at the net 30%, was 60%');
+});
+
+it('hands the result only the set just verified', () => {
+  const rally = { net: { ours: [1, 4], theirs: [3, 4] } } as const;
+  rememberNetTime('a', [rally, rally]);
+  expect(netTimeOf('a')).toEqual({ ours: [2, 8], theirs: [6, 8] });
+  expect(netTimeOf('b')).toBeUndefined();
+  rememberNetTime('a', []);
+  expect(netTimeOf('a')).toBeUndefined();
 });

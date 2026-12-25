@@ -20,10 +20,23 @@ export class NetTimer {
       this.rally[at + 1]!++;
     }
   }
-  /** The rally is over and counts for this phase; without a phase it is forgotten. */
-  end(phase?: Phase) {
-    if (phase) this.sum[phase] = this.sum[phase].map((n, i) => n + this.rally[i]!);
+  /** The rally is over and counts for this phase; without a phase it is only handed back. */
+  end(phase?: Phase): NetTime {
+    const rally = this.rally;
+    if (phase) this.sum[phase] = this.sum[phase].map((n, i) => n + rally[i]!);
     this.rally = [0, 0, 0, 0];
+    return pairs(rally);
   }
-  read(phase: Phase): NetTime { const [a, b, c, d] = this.sum[phase] as [number, number, number, number]; return { ours: [a, b], theirs: [c, d] }; }
+  read(phase: Phase): NetTime { return pairs(this.sum[phase]); }
 }
+const pairs = (n: readonly number[]): NetTime => ({ ours: [n[0]!, n[1]!], theirs: [n[2]!, n[3]!] });
+
+/** Only the set just verified: positions are not in the save, so after a reload the result simply has no such line. */
+let latest: readonly [matchId: string, time: NetTime] | undefined;
+export function rememberNetTime(matchId: string, points: readonly { readonly net?: NetTime }[]) {
+  const sum = [0, 0, 0, 0];
+  for (const { net } of points) if (net) [...net.ours, ...net.theirs].forEach((n, i) => { sum[i]! += n; });
+  latest = [matchId, pairs(sum)];
+}
+export const netTimeOf = (matchId: string | undefined): NetTime | undefined =>
+  matchId !== undefined && latest?.[0] === matchId && latest[1].ours[1] > 0 && latest[1].theirs[1] > 0 ? latest[1] : undefined;

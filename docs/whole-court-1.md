@@ -50,7 +50,7 @@ mark where game 1 stood. Time is used and not balls met at the net, because only
 | Time, Lina & Hugo | 43% | 59% | 33% |
 | Balls met there | 54% | 56% | 51% |
 
-Spread of one game: 4-6 points for time, 9-12 for balls.
+Spread of one game: 4-6 points for time, 9-12 for balls. The result screen uses time as well.
 
 The scouted habits (`scouting.ts`) were counted again, 40 Auto matches a pair, and the three Arena pairs were added. Time at the net and most lobs held; smashes had
 fallen to about half since court law 1 and were shown too high. Mia & Leo came out at 48% at the net from very short matches and stay at 45 (their set style is
