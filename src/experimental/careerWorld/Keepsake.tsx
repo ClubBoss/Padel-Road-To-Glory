@@ -46,11 +46,12 @@ export function RaffleTicket() {
 }
 /** The photo at the Arena: a net, two shadows, and one of them is bent almost to the floor. */
 export function LostPair({ score }: { /** What Rosa writes into the oldest empty square. */ score?: string }) {
-  return <svg viewBox="0 0 320 224" aria-hidden="true"><path d="M0 0h320v224H0z" fill="#e8d3a4" /><path d="M12 12h296v164H12z" fill="#8d8568" /><path d="M12 112h296v64H12z" fill="#6d6b58" />
+  const own = paintedProp('lost-pair');
+  return <svg viewBox="0 0 320 224" aria-hidden="true"><path d="M0 0h320v224H0z" fill="#e8d3a4" />{own ? <image href={own} x="12" y="12" width="296" height="164" /> : <><path d="M12 12h296v164H12z" fill="#8d8568" /><path d="M12 112h296v64H12z" fill="#6d6b58" />
     <path d="M40 24v90M110 20v94M210 20v94M280 24v90M12 62h296" stroke="#c9bd92" strokeWidth="2" opacity=".6" /><path d="M12 142h296" stroke="#e8d3a4" strokeWidth="5" /><path d="M12 150h296M12 158h296M12 166h296" stroke="#cbbf98" strokeWidth="1.5" opacity=".7" />
     <g fill="#2b2a2c"><circle cx="196" cy="54" r="13" /><path d="M180 72q16-8 32 0l6 38-8 40h-12l-3-30-5 30h-12l-4-42z" /><path d="M206 76l28-30 7 6-27 36z" /><ellipse cx="244" cy="38" rx="13" ry="17" transform="rotate(35 244 38)" />
       <circle cx="112" cy="122" r="12" /><path d="M118 126q32-14 48 8l4 16h-14l-8-10-8 10h-40l4-10 14-2z" /></g>
-    <path d="M12 12l60 0-44 164H12z" fill="#fff5d8" opacity=".14" />
+    <path d="M12 12l60 0-44 164H12z" fill="#fff5d8" opacity=".14" /></>}
     <path d="M24 202h170" stroke="#8b694b" strokeWidth="2" strokeDasharray="60 8" /><rect x="250" y="183" width="46" height="32" fill={score ? '#fff0a9' : '#f3e4bf'} stroke="#8b694b" strokeWidth="2.5" />
     {score && <text x="273" y="206" textAnchor="middle" fontSize="20" fontWeight="800" fill="#3a2418" transform="rotate(-5 273 200)">{score}</text>}</svg>;
 }

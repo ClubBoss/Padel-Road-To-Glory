@@ -55,9 +55,9 @@ def icon(safe):
 
 
 def share():
-    stage = load('visual-world/stages/stage-club-3')
+    stage = load('career-art/stages/stage-club-3')
     scale = max(1200 / stage.width, 630 / stage.height)
-    stage = stage.resize((round(stage.width * scale), round(stage.height * scale)), Image.NEAREST)
+    stage = stage.resize((round(stage.width * scale), round(stage.height * scale)), Image.LANCZOS)
     left, top = (stage.width - 1200) // 2, (stage.height - 630) // 2
     im = stage.crop((left, top, left + 1200, top + 630))
     im.alpha_composite(Image.new('RGBA', im.size, (8, 20, 30, 70)))

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { BrandId } from './life';
+import { paintedLife } from './paintedArt';
 
 /**
  * Drawings of the things for the home and the five sponsors, in the line and colours of the rooms. Everything stands on
@@ -44,7 +45,9 @@ const ART: Readonly<Record<string, ReactNode>> = {
   onair: <><path d="M30 14v12M70 14v12" {...line} /><path d="M8 26h84v44H8z" fill="#2a1420" {...line} /><path d="M14 32h72v32H14z" fill="#e23b3b" className="cw-thing-glow" /><text x="50" y="56" textAnchor="middle" fontSize="18" fontWeight="900" fontFamily="system-ui, sans-serif" fill="#fff">ON AIR</text></>,
 };
 export const hasThingArt = (id: string) => Object.hasOwn(ART, id);
-export const ThingArt = ({ id }: { id: string }) => <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false" data-thing={id}>{ART[id]}</svg>;
+/** A painted picture sits in the same box, so every place that shows a drawing shows it the same way. */
+const Painted = ({ src }: { src: string }) => <image href={src} width="100" height="100" />;
+export const ThingArt = ({ id }: { id: string }) => { const own = paintedLife('things', id); return <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false" data-thing={id}>{own ? <Painted src={own} /> : ART[id]}</svg>; };
 
 const LOGO: Readonly<Record<BrandId, readonly [string, ReactNode]>> = {
   rayo: ['#f2622e', <path key="r" d="M56 14L26 56h20l-6 32 34-46H52z" fill="#ffe066" stroke="#fff" strokeWidth="3" strokeLinejoin="round" />],
@@ -53,4 +56,4 @@ const LOGO: Readonly<Record<BrandId, readonly [string, ReactNode]>> = {
   doble: ['#1f8a78', <g key="d"><path d="M26 18h18v32q14 4 14 14 0 10-14 10-18 0-18-20z" fill="#ffd447" /><path d="M56 18h18v24q12 4 12 13 0 9-14 9-6 0-9-2 1-9-7-14z" fill="#fff" /></g>],
   pista: ['#7a3fa0', <g key="p"><path d="M16 28h68v44H16z" fill="#fff" /><path d="M42 38l20 12-20 12z" fill="#7a3fa0" /><path d="M36 12l14 16 14-16" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" /></g>],
 };
-export const BrandLogo = ({ id }: { id: BrandId }) => <svg className="cw-brand" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><rect width="100" height="100" rx="24" fill={LOGO[id][0]} /><g transform="translate(50 50) scale(.86) translate(-50 -48)">{LOGO[id][1]}</g></svg>;
+export const BrandLogo = ({ id }: { id: BrandId }) => { const own = paintedLife('brands', id); return <svg className="cw-brand" viewBox="0 0 100 100" aria-hidden="true" focusable="false">{own ? <Painted src={own} /> : <><rect width="100" height="100" rx="24" fill={LOGO[id][0]} /><g transform="translate(50 50) scale(.86) translate(-50 -48)">{LOGO[id][1]}</g></>}</svg>; };

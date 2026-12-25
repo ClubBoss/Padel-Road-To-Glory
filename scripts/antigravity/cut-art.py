@@ -13,7 +13,7 @@ import io
 import json
 import os
 import sys
-from PIL import Image, ImageChops, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
 
 HERE, RAW, ART = 'scripts/antigravity/', 'art-raw/', 'public/assets/'
 SHEETS = json.load(open(HERE + 'set.json', encoding='utf-8'))
@@ -63,7 +63,7 @@ def fit(cell, spec):
     if how == 'cover':
         scale = max(w / cell.width, h / cell.height)
         big = cell.convert('RGB').resize((round(cell.width * scale), round(cell.height * scale)), Image.LANCZOS)
-        if scale > 1.35:
+        if scale > spec.get('soft', 1.35):
             bad.append(f'too small ({cell.width}x{cell.height}), will look soft')
         x, y = (big.width - w) // 2, (big.height - h) // 2
         return big.crop((x, y, x + w, y + h)), bad
@@ -73,6 +73,9 @@ def fit(cell, spec):
     if box[0] <= 1 or box[2] >= cell.width - 1 or box[1] <= 1 or (how != 'bust' and box[3] >= cell.height - 1):
         bad.append('touches the edge of its cell: it is cut or runs into its neighbour')
     art = cell.crop(box)
+    if how == 'photo':  # a flat picture: only its inside, without the edge
+        x, y = art.width * .025, art.height * .025
+        return ImageOps.fit(art.crop((round(x), round(y), round(art.width - x), round(art.height - y))).convert('RGB'), (w, h), Image.LANCZOS), bad
     out = Image.new('RGBA', (w, h))
     if how == 'bust':  # one head size and one shoulder line for everybody
         scale = min(h * .94 / art.height, w * 1.04 / art.width)
@@ -111,6 +114,22 @@ def strip(cells, spec):
     return out, bad
 
 
+def still(cells, spec):
+    """Frames of one motion, side by side. Every frame keeps its place in the cell, so the body does not jump; only the foot line is evened out."""
+    w, h, bad, out = spec['w'], spec['h'], [], Image.new('RGBA', (spec['w'] * len(cells), spec['h']))
+    boxes = [solid_box(c) for c in cells]
+    if not all(boxes):
+        return None, ['a frame is missing']
+    scale = min([h * .97 / max(b[3] - b[1] for b in boxes), w / cells[0].width * 1.15])
+    for n, (cell, b) in enumerate(zip(cells, boxes)):
+        if b[0] <= 1 or b[2] >= cell.width - 1 or b[1] <= 1 or b[3] >= cell.height - 1:
+            bad.append(f'frame {n + 1} touches the edge of its cell')
+        art = cell.crop(b).resize((round((b[2] - b[0]) * scale), round((b[3] - b[1]) * scale)), Image.LANCZOS)
+        x = round(w / 2 + (b[0] - cell.width / 2) * scale)
+        out.paste(art, (n * w + max(0, min(w - art.width, x)), h - art.height))
+    return out, bad
+
+
 def save(im, path, limit):
     for quality in range(90, 39, -6):
         data = io.BytesIO()
@@ -138,7 +157,7 @@ def cut(sheet):
     step = sheet.get('strip', 1)
     for n in range(0, len(sheet['cells']), step):
         spec = sheet['cells'][n]
-        art, bad = fit(cell_of(im, sheet, n), spec) if step == 1 else strip([cell_of(im, sheet, n + i) for i in range(step)], spec)
+        art, bad = fit(cell_of(im, sheet, n), spec) if step == 1 else (still if sheet.get('still') else strip)([cell_of(im, sheet, n + i) for i in range(step)], spec)
         name = os.path.splitext(os.path.basename(spec['path']))[0]
         if art is not None:
             bad.append(save(art, ART + spec['path'], spec['kb']))
@@ -192,6 +211,11 @@ def upcoming(ids=()):
     for s in SHEETS:
         if s['id'] in ids or not ids and not raw(s['id']):
             refs = ' '.join(f'{HERE}refs/{r}' for r in s['refs'])
+            wave = [w for w in SHEETS if w['wave'] == s['wave']]
+            done = sum(bool(raw(w['id'])) for w in wave)
+            if not ids and not done and s['wave']:
+                print(f'WAVE {s["wave"] - 1} IS COMPLETE: commit and push it before you draw this sheet')
+            print(f'wave: {s["wave"]}, {done} of {len(wave)} sheets drawn')
             print(f'sheet: {s["id"]}\nprompt: {HERE}prompts/{s["id"]}.txt\nattach: {refs}\naspect: {s["aspect"]}\nsave as: art-raw/{s["id"]}.png')
             return
     print('ALL SHEETS DRAWN')
@@ -201,7 +225,7 @@ def family(slot):
     folder, name = slot.split('/')
     if folder == 'faces':
         return slot if name in ('mateo', 'sofia', 'lucas') else None
-    return {'icons': name.split('-')[0], 'stages': 'club', 'projects': 'club', 'world': 'world', 'props': 'props', 'matchday': 'matchday'}.get(folder)
+    return {'icons': name.split('-')[0], 'stages': 'club', 'projects': 'club', 'world': 'world', 'props': 'props', 'things': 'things', 'brands': 'brands', 'matchday': 'matchday'}.get(folder)
 
 
 def list_painted():
