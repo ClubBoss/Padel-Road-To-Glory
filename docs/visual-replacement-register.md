@@ -3,7 +3,7 @@
 One list of every picture in Career World that is temporary, and where its replacement comes from. Asked for by the owner on 25 Dec 2026.
 Kept by the art lead (branch `claude/project-thread-w50iw2`). Other threads send new rows here instead of starting a second list.
 
-**States.** `ordered`: in the first Antigravity order. `next`: temporary, goes into the next order. `after`: rebuilt by a script once other art lands.
+**States.** `ordered`: in the first Antigravity order. `next`: temporary, goes into the next order. `proposed`: an improvement the owner has not decided on. `after`: rebuilt by a script once other art lands.
 `done`: painted file is in the game. `keep`: finished, not to be replaced.
 
 **Styles.** Screens are painted (reference `scripts/antigravity/refs/style-board.webp`). The court is pixel art in the style of the players on court.
@@ -34,7 +34,9 @@ Exact names, sizes, weights and descriptions: `scripts/antigravity/set.json`. Pr
 
 | What | Where | Need | State |
 |---|---|---|---|
-| Spectators, 9 people (PR 109) | Court, behind the far glass, about 22×30 px, up to 1.4 times larger | `career-art/crowd/1.webp` to `9.webp`: 576×272, transparent, under 30 KB, three 192×272 frames: watching, clapping, cheering. Style of the players on court (`src/assets/integrated-match`, `mia_leo_full_motion_sheet`, `alex_front_hero`). Front view, body centred, feet or thighs on the bottom edge, head in the top 112 px. No yellow, teal or orange clothes, no text. Same name replaces. Full brief: `docs/court-spectacle.md` | next |
+| Spectators, 9 people | Court, behind the far glass, about 22×30 px, up to 1.4 times larger | `career-art/crowd/1.webp` to `9.webp`: 576×272, transparent, under 30 KB, three 192×272 frames: watching, clapping, cheering. Style of the players on court (`src/assets/integrated-match`, `mia_leo_full_motion_sheet`, `alex_front_hero`). Front view, body centred, feet or thighs on the bottom edge, head in the top 112 px. No yellow, teal or orange clothes, no text. Same name replaces. Full brief: `docs/court-spectacle.md` | next |
+| Side step of the players | Court; PR 111 moves the legs of the ready stance in code until then | 4 to 6 frames per player, facing the play, left and right drawn separately, same scale and foot line as the ready pose, racket hand empty | proposed, with code; owner has not decided |
+| Forehand and backhand in-between frames | Court; rivals reuse one pose twice | More frames per stroke, same sheet rules | proposed, with code; owner has not decided |
 | Victory pose of the rivals | Court, after a point; the camera now shows it closer | A stroke frame stands in (`approximate` in `spriteAtlas.ts`). Needs a drawn pose and code | next, with code |
 | Starting kit: racket, shirt, grip, wristband, shorts, shoes | Athlete, gear at 44 to 69 px | 6 painted items 256×256, same hand as the 28 collection items; today pixel art beside painted items | next |
 | Share picture | Link preview of the release | `scripts/release-art.py`; its background is the old arena view | after `stage-club-3` |
