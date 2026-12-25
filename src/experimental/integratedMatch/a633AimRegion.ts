@@ -37,10 +37,11 @@ export function renderA633AimRegion(ctx:CanvasRenderingContext2D,risk:RehearsalA
 }
 
 /** The same area before the stroke, while the thumb still holds the aim: it narrows with skill, a good position and a full charge.
- * A risky aim is red with longer gaps and says the chance to stay in play, so that colour is never the only sign. */
+ * A risky aim is red with longer gaps and says the chance to stay in play. A drive past both rivals is green with a second line inside,
+ * one towards a body is pale. Colour is never the only sign. */
 export function renderAimSpread(ctx: CanvasRenderingContext2D, aim: Readonly<{ target: Readonly<{ x: number; z: number }>; color: string }>,
   spread: NonNullable<NonNullable<MatchRenderFrame['aimPreview']>['spread']>, stage: StageRect, framing: CourtFramingMode, highContrast: boolean) {
-  const { x, z } = aim.target, { HALF_W, HALF_L } = COURT_WORLD, risky = spread.chance < RISKY, color = risky ? '#ff5d4d' : aim.color;
+  const { x, z } = aim.target, { HALF_W, HALF_L } = COURT_WORLD, risky = spread.chance < RISKY, color = risky ? '#ff5d4d' : spread.open === undefined ? aim.color : spread.open ? '#5dffa8' : '#c9d3df';
   const quad = (left: number, right: number, far: number, near: number) => [[left, far], [right, far], [right, near], [left, near]].map(([px, pz]) => projectCourtToStage(px!, 0, pz!, stage, framing));
   const path = (points: ReturnType<typeof quad>) => { ctx.beginPath(); points.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath(); };
   const area = quad(x - spread.x, x + spread.x, z - spread.z, z + spread.z);
@@ -51,6 +52,7 @@ export function renderAimSpread(ctx: CanvasRenderingContext2D, aim: Readonly<{ t
   if (risky) ctx.setLineDash([5, 4]);
   ctx.globalAlpha = .7; ctx.lineWidth = 3.4; ctx.strokeStyle = '#0c1622'; ctx.stroke();
   ctx.globalAlpha = 1; ctx.lineWidth = 1.8; ctx.strokeStyle = color; ctx.stroke();
+  if (spread.open) { path(quad(x - spread.x * .6, x + spread.x * .6, z - spread.z * .6, z + spread.z * .6)); ctx.lineWidth = 1.4; ctx.stroke(); }
   ctx.restore();
   if (!risky) return;
   const top = Math.min(...area.map(p => p.y)), middle = (area[0]!.x + area[1]!.x) / 2;

@@ -17,6 +17,7 @@ describe('aim forecast', () => {
   it('counts the shot rule and the part of the area beyond the walls', () => {
     expect(aimSpread(risk())).toEqual({ x: .5, z: .5, chance: 1 });
     expect(aimSpread(risk({ miss: .2 })).chance).toBeCloseTo(.8);
+    expect([aimSpread(risk({ room: 1.4 })).open, aimSpread(risk({ room: .3 })).open]).toEqual([true, false]);
     expect(aimSpread(risk({ aim: { x: 4.97, z: -6 } })).chance).toBeCloseTo(.5, 1);
     expect(aimSpread(risk({ aim: { x: 4.97, z: -6 }, miss: .2 })).chance).toBeCloseTo(.4, 1);
   });
@@ -34,7 +35,7 @@ describe('aim forecast', () => {
         const p = set.newPoint(); let held = 0, seen: RehearsalAimRisk | undefined, events = 0;
         while (!p.result && set.withinBudget(p)) {
           held = p.ball.hitter === 'far' && !p.ready && p.hits > 0 ? held + 1 : 0;
-          if (look && held > 15 && held % 5 === 0) seen = p.foreseeAim() ?? seen;
+          if (look && held > 15) seen = p.foreseeAim() ?? seen;
           p.step(held > 40 ? { x: .3, z: 0 } : null, held > 14 ? { x: n % 2 ? .8 : -.8, y: -.6 } : null, { held: held > 14 });
           for (; events < p.events.length; events++) { const e = p.events[events]!; if (e.kind !== 'stroke') continue;
             const real = e.actor === 'alex' ? p.lastRehearsalAimRisk() : undefined;

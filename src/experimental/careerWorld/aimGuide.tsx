@@ -24,7 +24,7 @@ export function towardCorner({ x, z }: Vector): boolean {
 }
 export const cornerLegend = (ru: boolean) => ru
   ? { short: 'Драйв · ↙ ↘ Свеча', help: 'Ведите по диагонали до края круга: вверх к углу для драйва, вниз к углу для свечи. Мяч прямо по центру соперникам проще вернуть.' }
-  : { short: 'Drive · ↙ ↘ Lob', help: 'Drag along a diagonal to the edge of the circle: up to a corner for a drive, down to a corner for a lob. A ball down the middle is easier for them to return.' };
+  : { short: 'Drive · ↙ ↘ Lob', help: 'Drag along a diagonal to the edge of the circle: up to a corner for a drive, down to a corner for a lob. A green area is a drive past both rivals: they reach it late. A ball at a rival comes back sooner.' };
 
 /** The dial as a picture: four diagonals lit, the straight lines dark. */
 export function AimDial() {

@@ -1650,7 +1650,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         if (!foreseen || foreseen.point !== point || point.tick - foreseen.tick >= 3) { const risk = point.foreseeAim(); foreseen = { point, tick: point.tick, ...(risk ? { risk } : {}) }; }
       } else if (point.aimCommand?.phase !== 'committed' || foreseen?.point !== point) foreseen = undefined;
       const spread = foreseen?.risk && presented.aimPreview ? aimSpread(foreseen.risk) : undefined;
-      if (spread) courtCanvas.dataset.aimChance = spread.chance.toFixed(2); else delete courtCanvas.dataset.aimChance;
+      if (spread) courtCanvas.dataset.aimChance = `${spread.chance.toFixed(2)}${spread.open ? ' open' : ''}`; else delete courtCanvas.dataset.aimChance;
       const camera = spectacle?.view({ actors: presented.actors, ...(readyServer ? { readyServer } : {}) }, stage, width, height, calm()) ?? { zoom: 1, x: 0, y: 0 };
       ctx!.setTransform(dpr * camera.zoom, 0, 0, dpr * camera.zoom, dpr * camera.x, dpr * camera.y);
       const dressed = spectacle?.dress(presented, calm()) ?? presented;

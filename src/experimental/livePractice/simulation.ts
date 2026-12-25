@@ -1,4 +1,5 @@
 import { CHARGE_TICKS, chargeMobility, chargePace } from './chargeLaw';
+import { passingRoom, placeBite } from './placeLaw';
 import { missChance, shotRow, smashNerve, type ShotId } from './shotSkill';
 import { validTechniqueLoadoutV1, type TechniqueIdV1, type TechniqueLoadoutV1 } from '../athleteMastery9/techniqueRegistryV1';
 import { manualServiceTarget } from './manualServicePractice';
@@ -103,6 +104,8 @@ export type RehearsalAimRisk = Readonly<{
   overlapsRearWall: boolean;
   /** Chance of the shot rule to put this contact into the net or long. Absent where a set has no such rule. */
   miss?: number;
+  /** Metres between this drive and the nearest rival it passes, under place law 1. */
+  room?: number;
 }>;
 /** Optional shot intent. x: lateral placement (-1 left .. 1 right). y: gesture, up (-1) requests pressure, down (+1) a softer, higher shot. */
 export interface Aim { x: number; y: number }
@@ -189,7 +192,7 @@ export type Gesture = 'pressure' | 'finesse' | 'placed';
 /** Match axes on the kernel scale (1-10, 5 neutral). `sync` is the partner's pair chemistry (0-100), read only for the second athlete of a pair. */
 /** Integrated RPG v3 only. Tier 1 is absent; each tier is frozen at preparation from permanent ranks. */
 export type RpgMasteryV3 = { readonly angle?: 2 | 3; readonly rush?: 2 | 3 };
-export interface Build { /** Depth law 1: `read` counts in parts of a tick. */ fine?: 1; /** Depth law 1: learned techniques look for their moment on more balls. */ wide?: 1; /** Share of a hard shot's surprise this player sees coming. */ read?: number; /** Shots follow the common difficulty table (shotSkill.ts). */ shotSkill?: 1; /** A held stroke charges slowly and costs speed from the start (chargeLaw.ts). */ charge?: 1; /** Shots this player does better than their stats say (playerFormula.ts). */ perk?: Readonly<Partial<Record<ShotId, number>>>; /** Partner only: whose shots they choose, instead of the pair's plan. */ manner?: Style; techniqueLoadoutV1?: TechniqueLoadoutV1; racketProfileV2?: 'power' | 'control'; courtSideV1?: 'left' | 'right'; progression?: { endurance:number; angle:boolean; tendency?: HeroTendency; mastery?: RpgMasteryV3; flatDrive?: 1 | 2 | 3 }; power: number; agility: number; control: number; sync?: number; contextual?: ContextualBuild }
+export interface Build { /** Where a hand-aimed drive goes decides how late the rivals reach it (placeLaw.ts). */ place?: 1; /** Depth law 1: `read` counts in parts of a tick. */ fine?: 1; /** Depth law 1: learned techniques look for their moment on more balls. */ wide?: 1; /** Share of a hard shot's surprise this player sees coming. */ read?: number; /** Shots follow the common difficulty table (shotSkill.ts). */ shotSkill?: 1; /** A held stroke charges slowly and costs speed from the start (chargeLaw.ts). */ charge?: 1; /** Shots this player does better than their stats say (playerFormula.ts). */ perk?: Readonly<Partial<Record<ShotId, number>>>; /** Partner only: whose shots they choose, instead of the pair's plan. */ manner?: Style; techniqueLoadoutV1?: TechniqueLoadoutV1; racketProfileV2?: 'power' | 'control'; courtSideV1?: 'left' | 'right'; progression?: { endurance:number; angle:boolean; tendency?: HeroTendency; mastery?: RpgMasteryV3; flatDrive?: 1 | 2 | 3 }; power: number; agility: number; control: number; sync?: number; contextual?: ContextualBuild }
 export const NEUTRAL_BUILD: Build = { power: 5, agility: 5, control: 5 };
 export const BUILD_PRESETS = {
   balanced: { power: 5, agility: 5, control: 5 },
@@ -1640,6 +1643,7 @@ export class PracticePoint {
       ? actor.build.racketProfileV2 : undefined;
     const shotRule = actor.build.shotSkill ? shotRow(profileAction ?? stroke.action, technique) : undefined;
     const missing = shotRule ? missChance(shotRule, actor.build, stretch, actor.build.perk?.[technique ?? profileAction ?? stroke.action]) : 0;
+    const room = actor.build.place && intent && stroke.explicit && !loft ? passingRoom(this.ball, target, rivals) : undefined;
     const landingSpread = (model === 'control' && offGlass ? 0.8 : 1) * steady;
     // Optional lab only: ambitious lateral angles have less room for execution
     // error. Control dampens the additional lateral scatter, never choosing a shot.
@@ -1660,7 +1664,7 @@ export class PracticePoint {
         const depthHalfSpan = 0.5 * depthSpread * paceFactor * landingSpread;
         this.aimedRehearsalRisk = { tick: this.tick, aim: { ...target }, lateralHalfSpan, depthHalfSpan,
           overlapsSideWall: Math.abs(target.x) + lateralHalfSpan >= COURT_WORLD.HALF_W - COURT_WORLD.BALL_RADIUS,
-          overlapsRearWall: Math.abs(target.z) + depthHalfSpan >= COURT_WORLD.HALF_L - COURT_WORLD.BALL_RADIUS, ...(shotRule ? { miss: missing } : {}) };
+          overlapsRearWall: Math.abs(target.z) + depthHalfSpan >= COURT_WORLD.HALF_L - COURT_WORLD.BALL_RADIUS, ...(shotRule ? { miss: missing } : {}), ...(room === undefined ? {} : { room }) };
       } else this.aimedRehearsalRisk = undefined;
     }
     const targetX = target.x + (this.random() - 0.5) * spread * paceFactor * landingSpread * angleDispersion;
@@ -1689,7 +1693,7 @@ export class PracticePoint {
     else if (needed >= INITIATIVE_PACE) this.initiative = actor.team;
     if (isPreparation(this.racketVersion) && !loft) stroke.end += Math.round(5 * preparation * comfort);
     if (KERNEL.contactCost) stroke.end += Math.round(8 * stretch * stretch * (1 - 0.3 * axis(actor.build.agility)));
-    this.lastHit = this.tick; this.bite = shotRule && !miss ? shotRule.bite : 0;
+    this.lastHit = this.tick; this.bite = (shotRule && !miss ? shotRule.bite : 0) + (room !== undefined && !miss ? placeBite(room) : 0);
     this.misread = { x: this.perceive() * 2 * PERCEPTION_ERROR * this.ball.vx + this.perceive() * 2.4, z: this.perceive() * 2 * PERCEPTION_ERROR * this.ball.vz };
     this.plan = undefined;
     this.coverage = undefined;

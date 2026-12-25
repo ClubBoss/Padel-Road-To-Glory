@@ -73,7 +73,7 @@ export interface SportingSetup {
   readonly clubRevisitV1?:ClubRevisitV1;
   readonly premiumJourneyV1?:1|2|3;
   readonly manualServiceCareerV1?:1|2|3|4|5|6;
-  /** Career World TEST court law: attribute strength, plan fit and match length. */ readonly courtLawV1?:1|2; /** The partner plays their own shots. */ readonly partnerMannerV1?:1; /** Every shot has its own chance to miss. */ readonly shotSkillV1?:1; /** A held stroke charges slowly: stronger and slower as it fills. */ readonly chargeLawV1?:1; /** Equipment after the growth curve and a partner of the athlete's level. */ readonly kitLawV1?:KitLawV1; /** Talent points shape the athlete, techniques look for their moment, the tour develops. */ readonly depthLawV1?:DepthLawV1;
+  /** Career World TEST court law: attribute strength, plan fit and match length. */ readonly courtLawV1?:1|2; /** The partner plays their own shots. */ readonly partnerMannerV1?:1; /** Every shot has its own chance to miss. */ readonly shotSkillV1?:1; /** A held stroke charges slowly: stronger and slower as it fills. */ readonly chargeLawV1?:1; /** A drive aimed by hand past the rivals reaches them late. */ readonly placeLawV1?:1; /** Equipment after the growth curve and a partner of the athlete's level. */ readonly kitLawV1?:KitLawV1; /** Talent points shape the athlete, techniques look for their moment, the tour develops. */ readonly depthLawV1?:DepthLawV1;
   /** Frozen, earned XP form; versioned separately from existing athlete rank contract. */
   readonly primeSportV1?:1|2|3;
   readonly primeRecoveryV1?:number;
@@ -362,7 +362,7 @@ export function sportingSetupFromCareer(career: DeltaState, plan: MatchPlan = 'b
     ...(generated?{worldCourtV1:generated,rankedCupEventV1:draft.rankedCupEventV1}:{}),
     ...(hasClubRevisitMark(draft)?{clubRevisitV1:draft.clubRevisitV1}:{}),
     ...(hasPremiumJourneyMark(draft)?{premiumJourneyV1:draft.premiumJourneyV1}:{}),
-    ...(isCourtLaw(draft.courtLawV1)?{courtLawV1:draft.courtLawV1}:{}),...(isCourtLaw(draft.courtLawV1)&&draft.partnerMannerV1===1?{partnerMannerV1:1 as const}:{}),...(isCourtLaw(draft.courtLawV1)&&draft.shotSkillV1===1?{shotSkillV1:1 as const,...(draft.chargeLawV1===1?{chargeLawV1:1 as const}:{})}:{}),
+    ...(isCourtLaw(draft.courtLawV1)?{courtLawV1:draft.courtLawV1}:{}),...(isCourtLaw(draft.courtLawV1)&&draft.partnerMannerV1===1?{partnerMannerV1:1 as const}:{}),...(isCourtLaw(draft.courtLawV1)&&draft.shotSkillV1===1?{shotSkillV1:1 as const,...(draft.chargeLawV1===1?{chargeLawV1:1 as const,...(draft.placeLawV1===1?{placeLawV1:1 as const}:{})}:{})}:{}),
     ...(Object.hasOwn(draft,'manualServiceCareerV1')?{manualServiceCareerV1:draft.manualServiceCareerV1}:{}),
     rivalStyleKind: rivalStyle,
     partnerId: partner.id,

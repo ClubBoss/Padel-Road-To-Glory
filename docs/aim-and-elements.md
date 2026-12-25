@@ -1,6 +1,6 @@
 # Honest aim and elements on court (Career World TEST)
 
-Wave of 25 Dec 2026. Drawing and a read-only forecast: no shot, draw, tick, saved record or mark changes, so no save is touched.
+Wave of 25 Dec 2026, before place law 1. Drawing and a read-only forecast: no shot, draw, tick, saved record or mark changes, so no save is touched.
 
 ## Aim: the area the ball can really come down in
 Before, the circle under the aim always had the same size, and the real scatter was drawn only after the stroke.
