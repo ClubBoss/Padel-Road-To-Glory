@@ -52,7 +52,7 @@ function rows(x: Src, chapter: number): readonly Row[] {
   const cup = (tier: 'open' | 'regional' | 'national' | 'world', name: Pair, main?: true): Row => ({ id: `cup-${tier}`, kind: 'cup', name, have: Number(Boolean(cups?.titles[tier])), go: go('cup', { tier: cups?.league ? 'league' : tier }), ...(main ? { main } : {}) });
   const together = (id: 'partner_sofia' | 'partner_lucas', n: number, name: Pair): Row => ({ id: `${id.slice(8)}-${n}`, kind: 'partner', name, have: state.athlete.story.pairHistory?.[id]?.played ?? 0, need: n, go: go('partner'), who: id === 'partner_sofia' ? 'sofia' : 'lucas' });
   /** A step that an achievement already counts. */
-  const deed = (id: string, kind: QuestKind, name: Pair, wait?: boolean): Row => { const d = deedById(id)!; return { id, kind, name, have: progress(state, inc, cups?.titles)(d), need: d.need, go: go(kind === 'gear' ? 'gear' : kind === 'tour' ? 'career' : 'match'), ...(wait ? { wait } : {}) }; };
+  const deed = (id: string, kind: QuestKind, name: Pair, wait?: boolean): Row => { const d = deedById(id)!; return { id, kind, name, have: progress(state, inc, cups?.titles)(d), need: d.need, go: go(kind === 'gear' ? 'gear' : kind === 'tour' && !state.tour?.active ? 'career' : 'match'), ...(wait ? { wait } : {}) }; };
   // The three Arena cups can be won in any order, so none of them alone turns that page.
   switch (chapter) {
     case 0: return [

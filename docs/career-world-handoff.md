@@ -269,3 +269,15 @@ partners, rivals and mentors who react to what happened (D21). Rules in `life.ts
 - **Awards.** One more shelf, "Off court", with 16 awards that pay nothing (227 in all).
 - **Save.** Four optional fields in `inc.world`: `deals`, `things`, `slump`, `said`. An older save opens as it is; no migration.
 - `npm run -s career:pace` and `career:story` take contracts and things as well; `--life=off` and a third argument `off` show the career without them.
+
+## Open doors after the Crown (25 Dec, on top of PR #120)
+
+Fact: in 600 simulated sets about 90% of the sets after the Crown (487 of 538 to 548, three careers) are played with an Arena tour open, and the
+screens hid training, investments, goals and the story step for all that time, although the career rules allow them.
+
+- `tourShut` in `WaveX2CareerView.tsx` is the old gate for every other profile. In Career World goals, training, Invest, the story step and the
+  trophy shelf stay usable. A goal that needs a set leads to the running tour. What the rules lock stays locked: techniques, the racket choice,
+  moving points and other competitions. No tour rule changed.
+- **Move your points** (`talentV03/MovePoints.tsx`) replaces four drop-downs and a separate place to spend the points again. Take, put, see the court change, confirm once.
+  `respec-v2` takes an optional `place`; the save, the 25 set wait and the price of skipping it are the same.
+- Seen on the way: with a strong late kit the court scale is full, so three points of Power added nothing to Drive. The board shows it honestly.

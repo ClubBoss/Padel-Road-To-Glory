@@ -212,7 +212,7 @@ export function CareerGoal({ state, inc, act, career, disabled = false, next, on
       <div>{next.mine && <small className="cw-mine"><Star size={13} fill="currentColor" aria-hidden="true" />{t('My goal', 'Моя цель')}</small>}<strong>{shortTitle(next, ru)}</strong><Chips text={next.brings} ru={ru} />
         <span className="cw-bar" style={part((next.have - from) / Math.max(1, next.need - from))} aria-hidden="true"><i /></span></div>
     </div>}
-    {next && !state.draft && !state.tour?.active && <button type="button" className="x2-cta is-block lc-play" data-testid="cw-goal-go" disabled={!onNext} onClick={e => onNext?.(e.detail === 0)}><Play size={18} aria-hidden="true" />{t('Go', 'Вперёд')}</button>}
+    {next && !state.draft && <button type="button" className="x2-cta is-block lc-play" data-testid="cw-goal-go" disabled={!onNext} onClick={e => onNext?.(e.detail === 0)}><Play size={18} aria-hidden="true" />{t('Go', 'Вперёд')}</button>}
     {mine && !mine.goal && <p className="cw-ambition-line" data-testid="cw-ambition-done" data-done><Check size={20} strokeWidth={3} aria-hidden="true" /><strong>{l(mine.name)}</strong><span>{t('Goal reached', 'Цель достигнута')}</span></p>}
     {may && <button type="button" className="x2-btn is-quiet cw-wide" data-testid="cw-ambition-open" aria-expanded={open} disabled={disabled} onClick={() => setOpen(!open)}>{mine?.goal ? t('Change my goal', 'Сменить цель') : t('Choose my own goal', 'Выбрать свою цель')}<ChevronDown size={16} aria-hidden="true" /></button>}
     {open && may && inc && career && <AmbitionPicker career={career} state={state} inc={inc} act={act} onDone={() => setOpen(false)} disabled={disabled} t={t} ru={ru} />}

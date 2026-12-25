@@ -136,3 +136,8 @@ set 320. The new content is on exactly those roads. Whether the story makes peop
 
 Not solved: a player who rests a lot still has $65,000 on hand after 600 sets (the next club project costs more than that); late Quick is won by anyone
 (the tactics thread owns it). Whether people want the things and read the voices: check on people.
+
+### Wave 7, 25 Dec: open doors after the Crown
+
+About 90% of simulated sets after the Crown fall inside an Arena tour, where Home was half closed. Goals, training, investments and the story now stay open; tour rules are unchanged.
+Points are moved on one board in one step. Details: `career-world-handoff.md`, "Open doors after the Crown".
