@@ -214,3 +214,18 @@ Owner's request: story, quests, tasks and awards as one organism; then more thou
 - `npm run -s career:story` prints chapters, lost steps, quiet stretches and awards for simulated careers.
 
 **Court spectacle** (spectators, camera, weight of a hit, celebration): `court-spectacle.md`. Drawing and pacing only, records replay unchanged.
+
+## The lost pair (25 Dec, on top of main `c90cc7d`)
+
+Owner's request: bring back the agreed idea (a world that lives by padel, a silly first racket won by accident, the road to the championship) as a
+hybrid with what is written, and tell only what the game can show. Plan: https://claude.ai/artifact/S9EaJq2GhZz5Fcjv5MMtvh . D21 direction kept; exact canon is still TEST.
+
+- `storyBeats.ts`: chapters 1-7 keep every approved word (`storyBeats.test.ts`); lines marked `added` bring the raffle and the clues. Chapters 8-12 are
+  rewritten. New lines are English only (owner, 25 Dec), so the Russian screen shows them in English.
+- `Keepsake.tsx`: the raffle racket. A thing of the story, never an item: no slot, value or strength. It hangs at home (`HomeRoom`, `NAIL`), and its sticker
+  lifts with watched chapters only, so the wall never runs ahead. After chapter 12 the raffle ticket hangs there. A tap opens the chapter it belongs to.
+- A brand-new career (no set played, nothing watched) opens the first scene by itself once; it can be skipped at any line. Older saves are not interrupted.
+- `duckFans.ts` + `courtSpectacle.ts`: from chapter 8 some spectators wear a rubber duck. Drawing only.
+- Rosa is the seventh person: three scenes by sets played, written so that they give nothing away before chapter 11.
+- Left out on purpose: a newspaper after each win and a pink racket in the player's hand on court. Elena lends an ordinary racket instead.
+- No new saved field, reward, price or gate. Placeholders: `faces/rosa`, `faces/maestro`, `scenes/bakery`; the racket, ticket and old photo are drawn in code.

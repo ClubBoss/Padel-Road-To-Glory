@@ -21,6 +21,8 @@ import { CareerWorldPanel, personalOf, MoreFold, PairStory, RivalMemoryCard } fr
 import { careerGoals, chosen } from '../careerWorld/ambition';
 import type { Fix } from '../careerWorld/coach';
 import { unfold } from '../careerWorld/HomeRoom';
+import { GIVEN_AWAY, PEEL_CHAPTER, peelAfter } from '../careerWorld/Keepsake';
+import { bringDucks } from '../careerWorld/duckFans';
 import { cabinetTitleIds } from '../careerWorld/cabinet';
 import type { SeasonSources } from '../careerWorld/season';
 import type { RankedCupEvent, RankedCupTier } from '../longTerm/rankedCup';
@@ -1650,6 +1652,10 @@ export function WaveX2CareerView({
   const worldPeople = incremental?.inc.world ? peopleOf(state, incremental.inc.world) : [], waiting = unwatched(worldPeople, incremental?.inc.world?.guide?.seen);
   const newChapter = worldChapter && storySeen <= worldChapter.id ? worldChapter.id : undefined;
   const resultScene = newChapter ?? waiting.find(id => { const at = personScene(id)!; return worldPeople.some(p => p.person.id === at[0] && p.person.by !== 'lessons' && p.have === p.person.needs[at[1] - 1]); });
+  // A brand-new career begins with the raffle: once, before anything was played, and it can be skipped at any line.
+  const raffle = tab === 'home' && !modal && !worldBlocked && !state.draft && state.matchSeq === 0 && worldChapter?.id === 0 && storySeen === 0;
+  useEffect(() => { if (raffle) setWorldScene(at => at ?? 0); }, [raffle]);
+  useEffect(() => { bringDucks(storySeen >= 8); return () => bringDucks(false); }, [storySeen]);
   const closeScene = (id: SceneId) => {
     const person = personScene(id), mark = person && sceneMark(...person);
     if (typeof id === 'number') { if (id + 1 > storySeen) rememberStory(id + 1); }
@@ -2843,7 +2849,8 @@ export function WaveX2CareerView({
             incremental={incremental ? { tier: incremental.inc.tier, tiers: configOf(incremental.inc).maxTiers, signature: incremental.inc.career !== undefined, legacyWings:incremental.inc.legacyWings,
               ...(incremental.inc.world ? { world: { open: sectionOpen,
                 story: <>{worldChapter && <QuestCard inc={incremental.inc} chapter={worldChapter} unread={newChapter !== undefined} person={waiting[0]} onScene={setWorldScene}
-                  onGo={worldBlocked || state.draft || state.tour?.active ? undefined : followStep} ru={ru} />}{worldStrip}</>, titles: cabinetTitleIds(state,reputationCups?.titles,incremental.inc.world.titles), bankCents: collectable(incremental.inc, state), onCollect: () => { void incremental.act({ op: 'collect' }); },
+                  onGo={worldBlocked || state.draft || state.tour?.active ? undefined : followStep} ru={ru} />}{worldStrip}</>, ...(storySeen > 0 ? { keepsake: { peel: peelAfter(storySeen), given: storySeen >= GIVEN_AWAY, onOpen: () => setWorldScene(storySeen >= GIVEN_AWAY ? GIVEN_AWAY - 1 : PEEL_CHAPTER[peelAfter(storySeen)]) } } : {}),
+                titles: cabinetTitleIds(state,reputationCups?.titles,incremental.inc.world.titles), bankCents: collectable(incremental.inc, state), onCollect: () => { void incremental.act({ op: 'collect' }); },
                 ...(state.development?.home ? { drill: { axis: state.development.home.axis, part: 1 - state.development.home.remainingMs / state.development.home.durationMs, leftMs: state.development.home.remainingMs } } : {}),
                 more: <>{homeLife && !state.draft && !state.tour?.active && <TrophyShelf mantel state={state} rpg={convergence?.rpg} inc={incremental.inc} veteranWins={clubRevisitWins} t={t} ru={ru} />}{buildStrip}</> } } : {}),
               panel: <>{homeLife && ((!state.draft && !state.tour?.active) || activeArenaHomeReadOnly) &&

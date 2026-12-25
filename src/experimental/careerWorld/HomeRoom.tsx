@@ -4,6 +4,7 @@ import { formatCashCents } from '../../core/economy/ledger';
 import type { PrimaryAxisId } from '../../core/types';
 import type { T } from '../waveX2/waveX2Model';
 import { TitleArt } from './CareerWorld';
+import { DuckRacket, RaffleTicket, type Peel } from './Keepsake';
 
 /** What the living room shows of the career. Everything here is already saved; nothing is offered or invented. */
 export type HomeRoomLife = Readonly<{
@@ -11,6 +12,7 @@ export type HomeRoomLife = Readonly<{
   drill?: Readonly<{ axis: PrimaryAxisId; part: number; leftMs: number }>;
   /** Money waiting in the home bank. */ bankCents: number; onCollect?: () => void;
   more?: ReactNode;
+  /** The raffle racket of the story, or the ticket that stays when the racket is given away. Opens the chapter it belongs to. */ keepsake?: Readonly<{ peel: Peel; given: boolean; onOpen?: () => void }>;
   /** The current chapter and its steps, right under the next match. */ story?: ReactNode;
   /** Which sections this career has met; an object of a closed one is only furniture. */ open?: (section: 'gear' | 'clips' | 'invest' | 'goals') => boolean;
 }>;
@@ -27,6 +29,8 @@ const SPOTS: readonly Spot[] = [
   { feet: [60, 80], tall: 27, ledge: [6, 54.6, 37, 39.8], places: 5 },
   { feet: [46, 77], tall: 27, ledge: [6, 54.6, 37, 39.8], places: 5 },
 ];
+/** A free piece of wall in each home for the raffle racket. */
+const NAIL: readonly (readonly [x: number, y: number])[] = [[17, 38], [8.5, 40], [9, 38], [36.8, 34], [37, 27], [37, 27], [37, 27], [37, 28]];
 export const homeSpot = (tier: number) => SPOTS[Math.max(0, Math.min(SPOTS.length - 1, tier))]!;
 
 type Thing = Readonly<{ does: 'gear' | 'train' | 'clips'; /** Centre and size in % of the plate. */ x: number; y: number; w: number; h: number; /** Drawn over plates that lack such an object; feet stand at the bottom of the box. */ art?: 'bag' | 'weights' | 'camera' }>;
@@ -91,8 +95,11 @@ export function HomeRoom({ tier, plate, details, hero, kitColor, life, disabled,
 }) {
   const spot = homeSpot(tier), shown = onLedge(life.titles, spot.places), [x0, y0, x1, y1] = spot.ledge;
   const Drill = life.drill && AXIS_ICON[life.drill.axis];
+  const nail = NAIL[Math.max(0, Math.min(NAIL.length - 1, tier))]!;
   return <div className="cw-room" data-tier={tier}>
     {plate}{details}
+    {life.keepsake && <button type="button" className="cw-nail" data-testid="cw-room-keepsake" disabled={disabled || !life.keepsake.onOpen} aria-label={life.keepsake.given ? 'The raffle ticket' : 'The racket with a duck'}
+      style={{ left: `${nail[0]}%`, top: `${nail[1]}%` }} onClick={life.keepsake.onOpen}>{life.keepsake.given ? <RaffleTicket /> : <DuckRacket peel={life.keepsake.peel} />}</button>}
     {THINGS[Math.max(0, Math.min(THINGS.length - 1, tier))]!.filter(({ does }) => does === 'train' || !life.open || life.open(does)).map(({ does, x, y, w, h, art }) => { const [Icon, en, ru] = JOB[does];
       return <button key={does} type="button" className="cw-thing" data-testid={`cw-room-${does}`} data-art={art} disabled={disabled} aria-label={t(en, ru)}
         style={{ left: `${x}%`, top: `${y}%`, width: `${w}%`, height: `${h}%`, zIndex: art ? Math.round(y + h / 2) : undefined }}

@@ -23,8 +23,8 @@ export function storyCount(state: DeltaState, cups?: CupProgress): number {
 export const chapterTitle = (id: number): Pair => id < BOOK_ONE ? [CHAPTERS[id]!.title, CHAPTERS[id]!.ruTitle] : BOOK_TWO_TITLES[id - BOOK_ONE]!;
 
 /** People with a story of their own. Each has three scenes, and each scene waits for something lived together. */
-export type PersonId = 'mateo' | 'nora' | 'elena' | 'sofia' | 'lucas' | 'marco';
-export type Person = Readonly<{ id: PersonId; by: 'sets' | 'lessons' | 'wins'; needs: readonly [number, number, number]; /** Partner id, rival pair or mentor number. */ key: string | number }>;
+export type PersonId = 'mateo' | 'nora' | 'elena' | 'sofia' | 'lucas' | 'marco' | 'rosa';
+export type Person = Readonly<{ id: PersonId; by: 'sets' | 'lessons' | 'wins' | 'career'; needs: readonly [number, number, number]; /** Partner id, rival pair or mentor number. */ key: string | number }>;
 export const PEOPLE: readonly Person[] = [
   { id: 'mateo', by: 'sets', key: 'partner_mateo', needs: [10, 40, 120] },
   { id: 'nora', by: 'wins', key: 'Nora & Sam', needs: [1, 5, 15] },
@@ -32,16 +32,18 @@ export const PEOPLE: readonly Person[] = [
   { id: 'sofia', by: 'sets', key: 'partner_sofia', needs: [3, 15, 50] },
   { id: 'lucas', by: 'sets', key: 'partner_lucas', needs: [3, 15, 50] },
   { id: 'marco', by: 'lessons', key: 3, needs: [2, 4, 6] },
+  { id: 'rosa', by: 'career', key: 'sets', needs: [6, 45, 130] },
 ];
 export type PersonView = Readonly<{ person: Person; /** Scenes earned, 0 to 3. */ open: number; have: number; need: number; /** Whether the career has reached them. */ met: boolean }>;
 export function personHave(p: Person, state: DeltaState, world: WorldBlock): number {
+  if (p.by === 'career') return state.matchSeq;
   if (p.by === 'lessons') return lessonsDone(world, Number(p.key));
   if (p.by === 'sets') return state.athlete.story.pairHistory?.[p.key as string]?.played ?? 0;
   const rows = state.world?.rivals;
   return rows && Object.hasOwn(rows, p.key as string) ? rows[p.key as string]!.won : 0;
 }
 export function peopleOf(state: DeltaState, world: WorldBlock): readonly PersonView[] {
-  const reach: Readonly<Record<PersonId, number>> = { mateo: 0, nora: 0, elena: 0, sofia: 1, lucas: 2, marco: 3 };
+  const reach: Readonly<Record<PersonId, number>> = { mateo: 0, nora: 0, elena: 0, sofia: 1, lucas: 2, marco: 3, rosa: 0 };
   return PEOPLE.map(person => {
     const have = personHave(person, state, world), open = person.needs.filter(n => have >= n).length;
     return { person, open, have, need: person.needs[Math.min(open, 2)]!, met: state.cleared >= Math.min(reach[person.id], FRONTIERS.length) || have > 0 };

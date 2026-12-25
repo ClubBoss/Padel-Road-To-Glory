@@ -14,13 +14,15 @@ import { TitleArt } from './CareerWorld';
 import { BEATS, CHAPTER_CLUB, CHAPTER_FACE, NAMES, PEOPLE_BEATS, type Prop, type Who } from './storyBeats';
 import { BOOK_ONE, CHAPTER_COUNT, chapterTitle, pageRows, personScene, type SceneId } from './storyline';
 import { titleName } from './view';
-import { chapterPlace, faceArt, GIRL_FACE } from './careerArt';
+import { BAKERY, chapterPlace, faceArt, GIRL_FACE, STORY_FACE } from './careerArt';
+import { DuckRacket, LostPair, RaffleTicket, type Peel } from './Keepsake';
 import './story.css';
 
 type T = (en: string, ru: string) => string;
 const pairFace = (pair: string, second: boolean) => { const art = resolveX3PairArt(pair, true, true, true); return art.kind === 'busts' ? second ? art.thumbB : art.thumbA : undefined; };
 /** Everyone in the story wears the face they already have in the career. */
 export const FACE: Readonly<Record<Who, () => string | undefined>> = {
+  rosa: () => STORY_FACE.rosa, maestro: () => STORY_FACE.maestro,
   elena: () => clubMentor(0, false)?.face.src, nora: () => faceArt('Nora', '/assets/max-art/nora.webp'), sam: () => pairFace('Nora & Sam', true), girl: () => GIRL_FACE, mia: () => pairFace('Mia & Leo', false), leo: () => pairFace('Mia & Leo', true),
   sofia: () => partnerPortrait('partner_sofia', true), lucas: () => partnerPortrait('partner_lucas', true), mateo: () => partnerPortrait('partner_mateo', true),
   helena: () => pairFace('Helena & Marco', false), marco: () => pairFace('Helena & Marco', true),
@@ -44,6 +46,11 @@ function BoardPage({ inc, chapter, ru }: { inc: IncState | undefined; chapter: n
 }
 function PropArt({ prop, inc, chapter, ru }: { prop: Prop; inc: IncState | undefined; chapter: number; ru: boolean }) {
   if (prop === 'page') return <BoardPage inc={inc} chapter={chapter} ru={ru} />;
+  if (prop.startsWith('duck')) return <div className="cw-keepsake" role="img" aria-label="A pink racket with a duck on it"><DuckRacket peel={Number(prop.at(-1)) as Peel} /></div>;
+  if (prop === 'ticket') return <div className="cw-keepsake" role="img" aria-label="Raffle ticket number one"><RaffleTicket /></div>;
+  if (prop === 'pair' || prop === 'weight') return <div className="cw-board is-pair" role="img" aria-label="An old photo: two shadows at the net"><LostPair {...(prop === 'weight' ? { score: '3:2' } : {})} /></div>;
+  if (prop === 'paper') return <div className="cw-page is-paper" aria-hidden="true"><small>The Morning Set</small><strong>Local player wins a set</strong><i /><i /><span>Weather: page 7</span></div>;
+  if (prop === 'closed') return <div className="cw-page is-closed" aria-hidden="true"><strong>Closed</strong><span>Gone to a match</span></div>;
   if (prop === 'newcomer') return <div className="cw-page is-new" role="img" aria-label={ru ? 'Чистая карточка новичка' : 'A newcomer’s blank card'}><Users aria-hidden="true" /><i /><i /></div>;
   return prop === 'invitation' || prop === 'signed' ? <Invitation signed={prop === 'signed'} ru={ru} />
     : <div className="cw-board"><OpeningBoard beat={prop === 'board' ? 0 : 1} {...(prop === 'filled' ? { score: '4:6' } : {})} /></div>;
@@ -63,8 +70,8 @@ export function StoryScene({ inc, scene, onClose, ru }: { inc: IncState | undefi
   const forward = () => last ? onClose() : setAt(at + 1);
   // The clubs have portrait paintings of their courts; the hometown hall has its own stage picture.
   const club = person ? PERSON_CLUB[person[0]] ?? 0 : CHAPTER_CLUB[chapter] ?? 0, court = chapterPlace(chapter) ?? (club > 0 ? duetMatchdayBackdrop(club) : null);
-  const place = court ? { '--stage': `url("${court}")` } as CSSProperties : stage(club, inc?.career?.projects ?? 0);
-  return <dialog ref={box} className="cw-scene" data-court={court ? '' : undefined} data-testid="cw-scene" data-chapter={person ? undefined : chapter} data-scene={scene} aria-label={title} style={place} onCancel={e => { e.preventDefault(); onClose(); }}>
+  const place = beat.place === 'bakery' ? { '--stage': `url("${BAKERY}")` } as CSSProperties : court ? { '--stage': `url("${court}")` } as CSSProperties : stage(club, inc?.career?.projects ?? 0);
+  return <dialog ref={box} className="cw-scene" data-court={court || beat.place ? '' : undefined} data-testid="cw-scene" data-chapter={person ? undefined : chapter} data-scene={scene} aria-label={title} style={place} onCancel={e => { e.preventDefault(); onClose(); }}>
     <header><ol aria-hidden="true">{beats.map((b, i) => <li key={b.text[0]} data-on={i <= at || undefined} />)}</ol>
       <div><span><small>{person ? (ru ? `Сцена ${person[1]} из 3` : `Scene ${person[1]} of 3`) : ru ? `Глава ${chapter + 1}` : `Chapter ${chapter + 1}`}</small><strong>{title}</strong></span>
         <button type="button" className="cw-scene-x" data-testid="cw-scene-close" aria-label={ru ? 'Пропустить сцену' : 'Skip the scene'} onClick={onClose}><X size={22} aria-hidden="true" /></button></div></header>

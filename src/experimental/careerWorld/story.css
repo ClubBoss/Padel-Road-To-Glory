@@ -103,6 +103,14 @@
 .cw-page li[data-blank] { min-height: 34px; border-bottom-style: dashed; }
 .cw-page.is-new { display: grid; gap: 16px; justify-items: center; width: min(70%, 230px); padding: 24px; } .cw-page.is-new svg { width: 64px; height: 64px; opacity: .45; } .cw-page.is-new i { width: 100%; height: 2px; background: rgba(75, 52, 33, .4); }
 
+/* Things of the story: the raffle racket, the town paper and the note on the bakery door. */
+.cw-keepsake svg { display: block; height: clamp(170px, 34dvh, 290px); filter: drop-shadow(0 10px 16px rgba(0, 0, 0, .6)); transform: rotate(8deg); }
+.cw-scene-stage[data-prop]:has(.cw-scene-cast) .cw-keepsake svg { height: clamp(130px, 26dvh, 230px); }
+.cw-page:is(.is-paper, .is-closed) { display: grid; gap: 10px; justify-items: center; text-align: center; font-family: Georgia, serif; }
+.is-paper small { width: 100%; padding-bottom: 8px; border-bottom: 3px double #3f2b1c; font-size: 17px; } .cw-page.is-paper strong { font-size: 30px; line-height: 1.05; } .is-paper i { width: 100%; height: 2px; background: rgba(75, 52, 33, .35); } .is-paper span { justify-self: end; font-size: 14px; }
+.cw-page.is-closed { width: min(74%, 250px); padding: 26px 18px; } .cw-page.is-closed strong { font-size: 38px; } .is-closed span { font-size: 17px; }
+.cw-board.is-pair { flex: none; width: auto; } .cw-board.is-pair svg { width: auto; height: clamp(140px, 28dvh, 250px); max-width: 100%; }
+
 /* The scene fills the phone; the picture carries it and the line stays short. */
 dialog.cw-scene { position: fixed; inset: 0; width: min(100vw, 480px); max-width: none; height: 100dvh; max-height: none; margin: 0 auto; padding: 0; border: 0; color: #fff; background: linear-gradient(180deg, rgba(8, 16, 28, .72), rgba(8, 16, 28, .1) 28%, rgba(8, 16, 28, .2) 50%, rgba(8, 16, 28, .96) 82%), var(--stage) center / cover no-repeat #0b1626; image-rendering: pixelated; overflow: hidden; }
 dialog.cw-scene[data-court] { background: linear-gradient(180deg, rgba(8, 16, 28, .5), rgba(8, 16, 28, 0) 24%, rgba(8, 16, 28, 0) 55%, rgba(8, 16, 28, .94) 82%), var(--stage) center top / cover no-repeat #0b1626; }

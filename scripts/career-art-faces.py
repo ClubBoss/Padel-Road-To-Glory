@@ -33,6 +33,9 @@ BASES['alex'] = dict(BASES['mateo'], src='wave-x3/busts/bust-alex', dark=118, ha
 # Shared with the court (integratedMatch/courtLook.ts): head, hair, skin, shirt, trim, extras (bun, bob, band, beard, ears).
 with open('src/experimental/careerWorld/people.json', encoding='utf-8') as source:
     PEOPLE = {name: (p['head'], p['hair'], p['skin'], p['shirt'], p['trim'], set(p['extras'])) for name, p in json.load(source).items()}
+# People of the story who never step on a court. Same tuple as above.
+PEOPLE['rosa'] = ('mia', (196, 192, 188), (214, 158, 122), (236, 222, 196), (196, 74, 74), {'bun', 'ears'})
+PEOPLE['maestro'] = ('alex', (226, 222, 210), (226, 170, 132), (244, 242, 236), (226, 188, 92), set())
 
 
 def light(a):

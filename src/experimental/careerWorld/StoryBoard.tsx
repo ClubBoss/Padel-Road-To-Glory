@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
-import { Check, ChevronLeft, ChevronRight, GraduationCap, Lock, Play, Star, Trophy, Users, type LucideIcon } from 'lucide-react';
+import { CalendarDays, Check, ChevronLeft, ChevronRight, GraduationCap, Lock, Play, Star, Trophy, Users, type LucideIcon } from 'lucide-react';
 import type { CupProgress } from '../careerReputation/model';
 import type { IncState } from '../incrementalV02/state';
 import type { DeltaState } from '../w19/deltaEngine';
@@ -19,7 +19,7 @@ export type BoardTab = 'chapters' | 'people' | 'feats';
 type Go = (goal: HorizonGoal, keyboard: boolean) => void;
 const AHEAD: readonly Pair[] = [['Start', 'Начало'], ['First win', 'Первая победа'], ['Club title', 'Титул клуба'], ['Regional title', 'Титул региона'], ['Masters title', 'Титул мастеров'], ['Arena title', 'Титул Арены'], ['Three Arena cups', 'Три кубка Арены'],
   ['World League win', 'Победа в Мировой лиге'], ['Open Cup', 'Открытый кубок'], ['Regional Cup', 'Региональный кубок'], ['National Cup', 'Национальный кубок'], ['World Cup', 'Кубок мира']];
-const NEED: Readonly<Record<Person['by'], readonly [LucideIcon, string, string]>> = { sets: [Users, 'Sets together', 'Сеты вместе'], lessons: [GraduationCap, 'Lessons', 'Уроки'], wins: [Trophy, 'Wins', 'Победы'] };
+const NEED: Readonly<Record<Person['by'], readonly [LucideIcon, string, string]>> = { sets: [Users, 'Sets together', 'Сеты вместе'], lessons: [GraduationCap, 'Lessons', 'Уроки'], wins: [Trophy, 'Wins', 'Победы'], career: [CalendarDays, 'Sets played', 'Сыграно сетов'] };
 const MENTOR: readonly Who[] = ['elena', 'sofia', 'lucas', 'marco'];
 
 function Chapters({ inc, count, chapter, seen, onScene, onGo, ru }: { inc: IncState | undefined; count: number; chapter?: Chapter; seen: number; onScene: (scene: SceneId) => void; onGo?: Go; ru: boolean }) {

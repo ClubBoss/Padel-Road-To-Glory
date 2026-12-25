@@ -3,6 +3,7 @@ import type { MatchRenderFrame, RendererOptions } from '../integratedMatch/Padel
 import type { CrowdReaction } from '../../adapters/audio/crowdSound';
 import type { Athlete, PracticeEvent } from '../livePractice/simulation';
 import type { Team } from '../livePractice/ball';
+import { ducksInStands } from './duckFans';
 
 /**
  * What makes a point on the Career World court worth watching: spectators behind the glass, a camera that goes to the pair
@@ -47,6 +48,9 @@ const POSES = 3, LOOKS = 9;
 export const CROWD_ART: readonly string[] = Array.from({ length: LOOKS }, (_, i) => `/assets/career-art/crowd/${i + 1}.webp`);
 /** Seats behind the far glass by club. Fewer people watch a first match in the municipal hall than a night in the arena. */
 export const CROWD: readonly (readonly [front: number, back: number])[] = [[10, 0], [11, 6], [12, 10], [14, 13]];
+
+/** A rubber duck on a head, in cells of the spectators: x, y, width, height. */
+const DUCK_CELLS: readonly (readonly [number, number, number, number, string])[] = [[0, 3, 8, 3, '#ffd33d'], [1, 6, 6, 1, '#e0a51d'], [1, 0, 4, 4, '#ffd33d'], [-1, 2, 2, 1, '#ff8a3d'], [2, 1, 1, 1, '#2b2020']];
 
 /** One sheet of everybody. A person whose file is missing leaves an empty seat; the match never waits for the pictures. */
 function crowdSheet(): HTMLCanvasElement | undefined {
@@ -225,7 +229,7 @@ export class CourtSpectacle {
     if (!this.sheet) return;
     const { crop } = getCourtCalibration(FRAMING), kx = stage.width / (896 * crop.width), ky = stage.height / (1200 * crop.height);
     const X = (raw: number) => stage.x + (raw - 896 * crop.left) * kx, Y = (raw: number) => stage.y + (raw - 1200 * crop.top) * ky;
-    const [front, back] = CROWD[this.club] ?? CROWD[0]!, ball = frame.ball.position;
+    const [front, back] = CROWD[this.club] ?? CROWD[0]!, ducks = ducksInStands(), ball = frame.ball.position;
     // Heads follow the ball, as they do along any court.
     const side = ball.mode === 'world-3d' && frame.ball.visible ? Math.max(-1, Math.min(1, ball.x / 2.5)) : 0;
     this.look += (side - this.look) * .12;
@@ -249,6 +253,7 @@ export class CourtSpectacle {
         const headCells = pose === 2 ? 0 : HEAD;
         if (headCells) ctx.drawImage(this.sheet, look * COLS * SHARP, pose * ROWS * SHARP, COLS * SHARP, headCells * SHARP, X(at - w / 2 + turn), Y(top), w * kx, headCells * CELL * ky + .5);
         ctx.drawImage(this.sheet, look * COLS * SHARP, (pose * ROWS + headCells) * SHARP, COLS * SHARP, (ROWS - headCells) * SHARP, X(at - w / 2), Y(top + headCells * CELL), w * kx, (ROWS - headCells) * CELL * ky);
+        if (ducks && n % 3 === 1) for (const [x, y, dw, dh, color] of DUCK_CELLS) { ctx.fillStyle = color; ctx.fillRect(X(at + turn * +(pose !== 2) + (x - 4) * CELL), Y(top + (y - 4) * CELL), dw * CELL * kx + .3, dh * CELL * ky + .3); }
       }
     }
     ctx.restore();
