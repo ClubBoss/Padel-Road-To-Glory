@@ -56,7 +56,8 @@ import { openTabCareer, rememberTabCareer, reopenKnownCareer, type KnownCareer }
 import { CareerRecoverySupport } from './CareerRecoverySupport';
 import { checkpointScale, finishCareer } from './finishCareer';
 import { restoreCheckpoint } from './isolation';
-import type { LiveMatchRecord, RecorderCheckpoint } from './record';
+import { AutoFinisher } from './finishAuto';
+import { LiveMatchRecorder, type LiveMatchRecord, type RecorderCheckpoint } from './record';
 import './disposableCareer.css';
 import { incExtension, type IncSave } from '../incrementalV02/extension';
 import { configOf, incCurve, validInc } from '../incrementalV02/state';
@@ -504,6 +505,32 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
     })();
   }
 
+  /** The set Quick has just played, for its label on the result. */
+  const quickSet = useRef<number | undefined>(undefined);
+  /** Career World TEST: Quick is the same set on the same court, played by Auto without showing it. Gear, partner, techniques and
+   * rivals therefore count exactly as on court. False: this preparation has no court set, so the classic Quick settles it. */
+  async function settleOnCourt(): Promise<boolean> {
+    await queue.current;
+    const current = latest.current?.save, setup = current?.delta.draft?.depthLawV1 === 1 ? preparedLiveSetup(current.delta, current.rpg) : null;
+    if (!careerWorld || locked.current || !current?.reservation || !setup || current.interrupted?.finished) return false;
+    const saved = current.interrupted?.checkpoint, restored = saved && restoreCheckpoint(saved, setup, CONVERGENCE_SCALE);
+    if (saved && !restored) { setProblem('checkpoint'); return true; }
+    locked.current = true;
+    setBusy(true);
+    try {
+      const recorder = restored || new LiveMatchRecorder(setup, CONVERGENCE_SCALE), finisher = new AutoFinisher(recorder);
+      if (await finisher.finish() !== 'finished') { setProblem('unavailable'); return true; }
+      if (await recordAttempt(current.reservation, recorder.checkpoint(), finisher.record())) { quickSet.current = current.reservation; setReward(true); }
+    } catch (error) {
+      latest.current = undefined;
+      setProblem(trouble(error));
+    } finally {
+      locked.current = false;
+      setBusy(false);
+    }
+    return true;
+  }
+
   async function recover(record: LiveMatchRecord, reservation: number) {
     if (locked.current || !latest.current || latest.current.save.reservation !== reservation) return;
     locked.current = true;
@@ -766,6 +793,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
       scoreLabel: `${score.gamesPlayer}–${score.gamesOpponent}`,
       rival: rival ?? '',
       source: (liveResult ? 'live' : 'canonical') as 'live' | 'canonical',
+      ...(liveResult && quickSet.current === liveResult.receipt.reservation ? { quick: true as const } : {}),
       cashCents: cash,
       xp,
       won: score.gamesPlayer > score.gamesOpponent,
@@ -923,6 +951,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
           cancel:id=>{ void change({type:'crown-series-cancel',id}); },
         } : undefined}
         onCanonical={async () => {
+          if (careerWorld && await settleOnCourt()) return;
           const captureTour = finishEnabled && clubhouseUxEnabled(location.pathname, query,
             playtest && living && premium2 && convergence && Boolean(save.rpg)) && completedTourJournalEnabled(location.search);
           if (await change(captureTour ? { type: 'canonical', captureTour: true } : { type: 'canonical' })) setReward(true);

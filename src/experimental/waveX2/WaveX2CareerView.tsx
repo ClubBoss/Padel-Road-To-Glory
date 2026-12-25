@@ -109,6 +109,7 @@ import { tideSoftAngleDecision } from './LegacyPier';
 import { LegacyAthlete } from './LegacyAthlete';
 import { LEGACIES_DB } from "./livingSession";
 import { Award, Dumbbell, Home, Map as MapIcon, Play, RotateCcw, Shield, Swords, Trophy, User, Volume2, VolumeX } from 'lucide-react';
+import { careerWorldPage } from '../careerWorld/flag';
 import { lazy, Suspense, useCallback, useMemo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { HomeStorySheet, LivingStoryJournal, LivingStoryTeaser } from '../livingStory/LivingStory';
 import { HomeCareerBrief } from '../livingCareer8/CareerLife';
@@ -167,7 +168,7 @@ import { WaveX2Career } from './WaveX2Career';
 import { blockedRecordedSet, blockedRecordedSetCopy, savedSetPhase } from './savedSetPresentation';
 import { WaveX2Home } from './WaveX2Home';
 import { livingArenaAvailable, WaveX2Matchday } from './WaveX2Matchday';
-import { earnedCaseForLastSet, matchIntent, nextMatch, rematchSelection, venueName, type MatchChoice, type MatchSelection, type T } from './waveX2Model';
+import { cupNeedsCourt, earnedCaseForLastSet, matchIntent, nextMatch, rematchSelection, venueName, type MatchChoice, type MatchSelection, type T } from './waveX2Model';
 import { confirmReceiptPreparation, equipFromReceipt, receiptAction } from './resultReceipt';
 import './waveX2.css';
 import './betaResult.css';
@@ -524,6 +525,7 @@ export function WaveX2CareerView({
   const partnerDetour = useRef<PreparationTarget | undefined>(undefined);
   const [gearReturn, setGearReturn] = useState<{ model: ModelId; career: number; seq: number; frontier: number; rival: string; champion: boolean; titleLive?: true; purchaseIndex?: number; purchaseReviewId?: number; keyboard?: boolean }>();
   const quickBusy = useRef(false);
+  const [quickRunning, setQuickRunning] = useState(false);
   const [glassKitReturn, setGlassKitReturn] = useState<{ target: PreparationTarget; fitting: KitFitting }>();
   const [localeOpening] = useState(() => {
     if (!staminaCareer || typeof window === 'undefined' || onReopen || problemText) return;
@@ -983,18 +985,32 @@ export function WaveX2CareerView({
     if (!prepared?.draft) setPendingPlay(false);
   };
   const quick = async (sel: MatchSelection, fromReceipt = false) => {
+    if (sel.arenaEvent && !state.draft && cupNeedsCourt(matchIntent(state, { kind: 'cup', event: sel.arenaEvent }, postCrownLive))) {
+      // A rematch from the result opens the cup's page; there the only way in is the court.
+      if (fromReceipt) onDismissReward();
+      setChoice({ kind: 'cup', event: sel.arenaEvent });
+      goFromControl('matchday', false);
+      return;
+    }
     if (competitionActive || matchdayKitWrite.current || quickBusy.current || (convergence && state.cleared < 4 && !sel.arenaEvent)) return;
     quickBusy.current = true;
+    setQuickRunning(true);
     prewarmResultPresentation();
     try {
       if (!state.draft) {
-        const write = onPrepare(sel.champion, plan, sel.arenaEvent, sel.elite, sel.ordinaryName);
+        // Career World TEST: Quick prepares the court set whenever there is one, so that both ways to play share rivals, gear and techniques.
+        const same = careerWorldPage() && matchdayIntent && matchdayIntent.arenaEvent === sel.arenaEvent && matchdayIntent.ordinaryName === sel.ordinaryName;
+        const late = same && matchdayIntent.lateLive === true, court = same && matchdayIntent.postCrownOrdinaryLive === true;
+        const write = late || court
+          ? onPrepare(sel.champion, plan, sel.arenaEvent, sel.elite, sel.ordinaryName, sel.arenaEvent || !courtSideEnabled ? undefined : courtSide, sel.arenaEvent ? undefined : true, undefined, late ? true : undefined)
+          : onPrepare(sel.champion, plan, sel.arenaEvent, sel.elite, sel.ordinaryName);
         const prepared = fromReceipt ? await confirmReceiptPreparation(write, onDismissReward) : await write;
         if (!prepared) return;
       }
       await onCanonical();
     } finally {
       quickBusy.current = false;
+      setQuickRunning(false);
     }
   };
   const playNext = () => {
@@ -3193,7 +3209,7 @@ export function WaveX2CareerView({
           {competitionCards()}
         </>}
         {tab === 'matchday' && !competitionActive && (
-          <WaveX2Matchday
+          <WaveX2Matchday quickRunning={quickRunning}
             planRecords={incremental?.inc.world && planRecord(incremental.inc.world)}
             rivalMemory={incremental?.inc.world ? name => { const pick = currentVeteranPick(), title = !pick && Boolean(matchdayIntent?.champion); return <>{(pick || !matchdayIntent?.arenaEvent && (!title || matchdayIntent?.live)) && <CourtDuel state={state} rpg={convergence?.rpg} rival={name} plan={pick?.plan ?? plan} title={title} club={pick?.club}
               onDrill={(axis, keyboard) => applyWorldFix({ do: 'drill', axis }, keyboard)} disabled={worldBlocked || Boolean(state.draft)} ru={ru} t={t} />}<RivalMemoryCard state={state} inc={incremental.inc} rival={name} record={liveRecord} onFix={applyWorldFix} disabled={worldBlocked || Boolean(state.draft)} t={t} ru={ru}

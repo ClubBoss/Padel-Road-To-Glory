@@ -894,7 +894,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           a633CancelledAt = point.tick;
       }, ordinaryPress ? prior=>onAcceptedPress(prior,joystick.engaged()) : undefined,
       assistedManualTest ? ()=>cancelAssist() : undefined);
-    if (phoneCourt) { aimer.corner = towardCorner; aimer.shape = forgivingAim; }
+    if (phoneCourt) { joystick.thumb = 'move'; aimer.thumb = 'aim'; aimer.corner = towardCorner; aimer.shape = forgivingAim; }
     if (ordinaryPress) court.addEventListener('pointerdown', event => {
       if (slowAutoBetweenPoints(playback,{
         ordinary:Boolean(disposable?.onFinish && recorder && modeRef.current==='set'),
@@ -2450,7 +2450,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             <button type="button" className="live-finish-resume" ref={pauseResume} onClick={() => controls.current?.togglePause(true)}>
               <Play size={16} aria-hidden="true"/>{t.resume}
             </button>
-            {!hud.changeover && <>
+            {/* A cup is an event: Auto may play it, but it is seen to the end. */}
+            {!hud.changeover && !(phoneCourt && disposable.loaded.setup.courtLawV1 === 2) && <>
               <button type="button" data-testid="finish-auto" aria-describedby="finish-note" onClick={() => controls.current?.finish()}>
                 {translated('Finish automatically', 'Доиграть автоматически')}
               </button>

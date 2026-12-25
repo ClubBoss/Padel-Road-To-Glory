@@ -400,7 +400,7 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
       (e.shiftKey ? tail : head)?.focus();
     }
   }
-  const source = reward.source === 'live' ? t('On court', 'На корте') : t('Quick result', 'Быстрый результат');
+  const source = reward.source === 'live' && !reward.quick ? t('On court', 'На корте') : t('Quick result', 'Быстрый результат');
   const earned = earnedCaseForLastSet(state);
   const sourceLabel = earned?.kind === 'earned' ? earnedCaseLabel(earned.milestone, t) : undefined;
   // Live Cash already includes duplicates; canonical Cash is the purse only.
@@ -1362,7 +1362,7 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
               </p>}
               {arenaReview && <p data-testid="result-arena-return-stakes">
                 {arenaReview.kind==='qualifier' ? <>{t('Wins to reopen Cups','Победы для доступа к кубкам')}: {arenaReview.qualifyingWins}/2 · {t('Next cup goal','Следующая цель')}: {ARENA_NAMES[ru?'ru':'en'][arenaReview.event]}</> :
-                  <>{ARENA_NAMES[ru?'ru':'en'][arenaReview.event]} · {!reward.liveCup && <>{t('Quick','Быстрый сет')} · </>}{tactic(arenaReview.plan)}</>}
+                  <>{ARENA_NAMES[ru?'ru':'en'][arenaReview.event]} · {!reward.liveCup && !careerWorldPage() && <>{t('Quick','Быстрый сет')} · </>}{tactic(arenaReview.plan)}</>}
                 {arenaReview.tour && <> · {arenaReview.tour==='styles'?t('Styles tour','Тур стилей'):t('Mastery tour','Тур мастерства')} {arenaReview.count}/{DELTA_ARENA_EVENTS.length}</>}
               </p>}
               {recapProgress && <p data-testid={crownCupAvailable ? 'result-crown-cup' : 'result-arena-cup-progress'}>

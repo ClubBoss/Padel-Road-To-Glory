@@ -84,7 +84,7 @@ import './livingMatchday.css';
 import './premiumPilotMatchday.css';
 import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
 import { premiumSport4Enabled } from '../longTerm/flag';
-import { activePartner, ARENA_NAMES, firstWinCaseGoal, livingArenaAvailable, pairStyle, titleProgress, styleTail, venueName, type MatchChoice, type MatchSelection, type NextMatch, type T } from './waveX2Model';
+import { activePartner, cupNeedsCourt, ARENA_NAMES, firstWinCaseGoal, livingArenaAvailable, pairStyle, titleProgress, styleTail, venueName, type MatchChoice, type MatchSelection, type NextMatch, type T } from './waveX2Model';
 
 const PLAN_HINT: Record<'en' | 'ru', Record<MatchPlan, string>> = {
   en: { balanced: 'Steady rallies, no big risks.', net_pressure: 'Take the net early and finish volleys.', patient_defense: 'Use the glass, wait for the error.' },
@@ -162,6 +162,7 @@ export function WaveX2Matchday({
   earthRemainingMs,
   onStartLive,
   onCanonical,
+  quickRunning = false,
   onDiscard,
   onRecover,
   onStartTour,
@@ -230,6 +231,8 @@ export function WaveX2Matchday({
   onQuick: (sel: MatchSelection) => void;
   onStartLive: () => void;
   onCanonical: () => void;
+  /** Career World TEST: Quick plays the court set out of sight; this takes about a second on a phone. */
+  quickRunning?: boolean;
   onDiscard: () => void;
   onRecover: () => void;
   onStartTour: (format: DeltaTourFormat, elite: boolean) => void;
@@ -1333,7 +1336,11 @@ export function WaveX2Matchday({
       )}
 
       <div className={`x2-dock-action${living && (live || crownLiveChoice) && !draft ? " living-live-launch" : ""}`} data-testid={draft ? 'wx-draft-actions' : 'wx-play-actions'}>
-        {!draft ? (
+        {quickRunning && careerWorldPage() ? (
+          <button type="button" className="x2-cta is-block" data-testid="wx-quick-running" disabled aria-live="polite">
+            <FastForward size={18} aria-hidden="true" /> {t('Playing the set…', 'Играем сет…')}
+          </button>
+        ) : !draft ? (
           <>
             {!premiumOrdinary && paceSetup}
             {live ? (
@@ -1355,12 +1362,12 @@ export function WaveX2Matchday({
                 </>}
               </button>
             ) : lateLive ? (
-              <button type="button" className="x2-cta is-block" data-testid="wx-late-live" ref={nextPlay}
+              <button type="button" className="x2-cta is-block" data-testid="wx-late-live" ref={nextPlay} aria-describedby={cupNeedsCourt(intent) && arenaBrief ? 'wx-arena-objective' : undefined}
                 disabled={disabled || pending || invalid} onClick={() => onPlay(selection, undefined, undefined, true)}>
                 <Play size={18} aria-hidden="true" /> {pending ? t('Heading to court…', 'Выходим на корт…') : t('Play on court', 'Играть на корте')}
               </button>
             ) : null}
-            {!live && (
+            {!live && !(lateLive && cupNeedsCourt(intent)) && (
               <button type="button" className={crownLiveChoice || lateLive ? 'x2-btn is-quiet' : 'x2-cta is-block'}
                 data-testid="wx-play-event" ref={crownLiveChoice || lateLive ? undefined : nextPlay}
                 style={crownLiveChoice || lateLive ? { minHeight:44 } : undefined}

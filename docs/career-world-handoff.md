@@ -250,6 +250,12 @@ A new career was played in the release build from the first opening, through a w
 No rule, reward, price, odds or save field changed. New words are English only. Auto alone wins the first match in 50 of 60 tries (`career:court -- --careers=1 --cap=1 --plans --sets=60`), so it was left alone.
 **Check on people:** whether they touch the court in the first match, put the item on, and come back the next day.
 
+## Depth of the match (25 Dec, branch `claude/project-thread-r6tg0n`)
+New frozen mark `depthLawV1` (only with `kitLawV1`): talent points shape the athlete, techniques look for their moment, rivals develop with
+the number of sets after the Crown. Quick in Career World plays the court set by Auto out of sight (`settleOnCourt` in `UnifiedCareer.tsx`).
+Thumb rules of the Career World court are in `joystick.ts` (`thumb`). Numbers, what was dropped and what needs a real phone: `depth-law-1.md`.
+Measure with `npm run -s match:depth`.
+
 ## Life beside the court (25 Dec, on top of main `a0ff858`)
 
 Agreed long ago and missing until now: Cash for the athlete's life and decor (D29, D35), sponsors tied to how the career is played (D35),

@@ -187,7 +187,7 @@ export type Gesture = 'pressure' | 'finesse' | 'placed';
 /** Match axes on the kernel scale (1-10, 5 neutral). `sync` is the partner's pair chemistry (0-100), read only for the second athlete of a pair. */
 /** Integrated RPG v3 only. Tier 1 is absent; each tier is frozen at preparation from permanent ranks. */
 export type RpgMasteryV3 = { readonly angle?: 2 | 3; readonly rush?: 2 | 3 };
-export interface Build { /** Share of a hard shot's surprise this player sees coming. */ read?: number; /** Shots follow the common difficulty table (shotSkill.ts). */ shotSkill?: 1; /** A held stroke charges slowly and costs speed from the start (chargeLaw.ts). */ charge?: 1; /** Shots this player does better than their stats say (playerFormula.ts). */ perk?: Readonly<Partial<Record<ShotId, number>>>; /** Partner only: whose shots they choose, instead of the pair's plan. */ manner?: Style; techniqueLoadoutV1?: TechniqueLoadoutV1; racketProfileV2?: 'power' | 'control'; courtSideV1?: 'left' | 'right'; progression?: { endurance:number; angle:boolean; tendency?: HeroTendency; mastery?: RpgMasteryV3; flatDrive?: 1 | 2 | 3 }; power: number; agility: number; control: number; sync?: number; contextual?: ContextualBuild }
+export interface Build { /** Depth law 1: `read` counts in parts of a tick. */ fine?: 1; /** Depth law 1: learned techniques look for their moment on more balls. */ wide?: 1; /** Share of a hard shot's surprise this player sees coming. */ read?: number; /** Shots follow the common difficulty table (shotSkill.ts). */ shotSkill?: 1; /** A held stroke charges slowly and costs speed from the start (chargeLaw.ts). */ charge?: 1; /** Shots this player does better than their stats say (playerFormula.ts). */ perk?: Readonly<Partial<Record<ShotId, number>>>; /** Partner only: whose shots they choose, instead of the pair's plan. */ manner?: Style; techniqueLoadoutV1?: TechniqueLoadoutV1; racketProfileV2?: 'power' | 'control'; courtSideV1?: 'left' | 'right'; progression?: { endurance:number; angle:boolean; tendency?: HeroTendency; mastery?: RpgMasteryV3; flatDrive?: 1 | 2 | 3 }; power: number; agility: number; control: number; sync?: number; contextual?: ContextualBuild }
 export const NEUTRAL_BUILD: Build = { power: 5, agility: 5, control: 5 };
 export const BUILD_PRESETS = {
   balanced: { power: 5, agility: 5, control: 5 },
@@ -208,6 +208,8 @@ export function matchesLegacyTechniqueBindings(progression:Build['progression'],
 /** Kernel attribute scale: practice builds use 1-10 (5 neutral); career-derived builds may extend to -2.5..12.5 so late-career gaps are not clamped away. */
 /** Builds of earlier laws never leave -2.5..12.5, so the wider bound changes nothing for them; court law 1 uses it. */
 const BUILD_MIN = -7.5, BUILD_MAX = 20;
+/** Depth law 1: seconds a soft angle has to take from the rivals; a short ball that gains less only invites them forward. */
+const ANGLE_GAIN = .3;
 export const axis = (v: number) => (Math.max(BUILD_MIN, Math.min(BUILD_MAX, v)) - 5) / 5;
 /** Exertion in a point, 0..1: metres run over FATIGUE_METERS, softened by Agility. */
 export const FATIGUE_METERS = 80;
@@ -1072,7 +1074,9 @@ export class PracticePoint {
 
   /** Ticks before an athlete answers the last hit. A hard shot that landed leaves the other pair a little later. */
   private bite = 0;
-  private lateness(a: Athlete): number { return tauOf(a, this.racketVersion) + (a.team === this.ball.hitter ? 0 : Math.round(this.bite * (1 - (a.build.read ?? 0)))); }
+  private lateness(a: Athlete): number { return tauOf(a, this.racketVersion) + (a.team === this.ball.hitter ? 0 : (a.build.fine ? Math.floor(this.bite * (1 - (a.build.read ?? 0)) + this.dither) : Math.round(this.bite * (1 - (a.build.read ?? 0))))); }
+  /** Decides, once for each shot, whether a part of a tick counts; so reading the game grows smoothly and not in jumps. */
+  private get dither(): number { return (Math.imul(this.lastHit + 1, 2654435761) >>> 0) / 4294967296; }
 
   /** An athlete who would miss the smash too often plays the bandeja. A player who asks for the attack still gets the smash. */
   private nerve(actor: Athlete, ball: Ball, action: AthleteActionKind): AthleteActionKind {
@@ -1275,7 +1279,7 @@ export class PracticePoint {
     const heroTendency = rpgKernel && actor.id === 'alex' && progression?.tendency && !intent && !stroke.explicit && !this.manualCommitment
       ? progression.tendency : undefined;
     let tendency: HeroTendency | undefined;
-    if (((rivalPlacement && actor.team === 'far') || heroTendency) && !stroke.explicit && (action === 'volley' || offGlass)) {
+    if (((rivalPlacement && actor.team === 'far') || heroTendency) && !stroke.explicit && (action === 'volley' || offGlass) && !actor.build.wide) {
       const protect = (aim: Direction) => KERNEL.riskAwareAim
         ? protectedAutoTarget(aim,depth,spread,paceFactor,profile.safety,depthSpread) : aim;
       const ordinaryIntent: D23RivalIntent = target.z === protect(corners[0]!).z ? 'deep_corner'
@@ -1446,8 +1450,11 @@ export class PracticePoint {
     const tierOf = (id: TechniqueIdV1) => techniques?.find(entry=>entry.id===id)?.tier;
     const flatTier = tierOf('flat_drive');
     const finishTier = tierOf('overhead_finish');
-    const flatWindow = flatTier && !offGlass && !loft &&
-      (stroke.action === 'forehand' || stroke.action === 'backhand') && Math.abs(actor.z) >= 4 &&
+    // Depth law 1: a learned technique is looked for on more balls, so that it is seen in a set. The court read still has to
+    // prefer it, and the shot table still asks for the skill.
+    const wide = actor.build.wide === 1;
+    const flatWindow = flatTier && !offGlass && (wide && !stroke.explicit || !loft) &&
+      (stroke.action === 'forehand' || stroke.action === 'backhand' || wide && stroke.action === 'lob') && Math.abs(actor.z) >= (wide ? 3 : 4) &&
       stretch < [0.6, 0.72, 0.84][flatTier - 1]! && this.ball.y > 0.4;
     const flatOpening = (aim:Direction) => !!flatTier && openness(aim) > profile.openSpace * [0.8, 0.65, 0.5][flatTier - 1]!;
     const flatArc = () => Math.max(0.3, PRESSURE_ARC - 0.07 * power) + COMFORT_PRESSURE * (1 - comfort);
@@ -1479,12 +1486,23 @@ export class PracticePoint {
         return driveToCapped(flight, aim.x, aim.z, shotArc, actor.team, cap) && clearFirstBounce(flight) ? flight : undefined;
       };
       const offers: TechShot[] = [];
+      const rush = wide ? tierOf('net_rush') : undefined, angle = wide ? tierOf('soft_angle') : undefined, ground = stroke.action === 'forehand' || stroke.action === 'backhand' || stroke.action === 'lob';
+      // Air: a deep ball behind a pair that is not at the net, and the team follows it in.
+      if (rush && !this.rivalsAtNet(actor.team) && stroke.action !== 'smash' && stretch < [0.55, 0.7, 0.85][rush - 1]! && this.ball.y > 0.5) {
+        const deep = openness(corners[1]!) > openness(corners[0]!) ? corners[1]! : corners[0]!;
+        offers.push({ id: 'net_rush', target: protect(deep), arc: Math.min(requestedArc, 0.62), paceCap });
+      }
+      // Water: a short, low ball to the side, away from both rivals. Never instead of a lob: that would hand over the net.
+      if (angle && !loft && (ground || action === 'volley' || stroke.action === 'bandeja') && Math.abs(actor.z) <= [5, 6, 7][angle - 1]! && stretch < [0.55, 0.7, 0.85][angle - 1]! && this.ball.y > 0.5) {
+        const short = [-1, 1].map(side => ({ x: side * 3.6, z: depth * 3.1 })), best = openness(short[1]!) > openness(short[0]!) ? short[1]! : short[0]!;
+        offers.push({ id: 'soft_angle', target: protect(best), arc: 0.55, paceCap });
+      }
       if (flatWindow) {
         // Fire: the existing open-space attack (flat and fast to a corner far from both rivals), seen
         // earlier: the ordinary threshold scaled down by the tier. Power keeps lowering the arc, as in the ordinary law.
         const deep = [{ x: -profile.margin, z: depth * PRESSURE_DEPTH }, { x: profile.margin, z: depth * PRESSURE_DEPTH }, ...corners.slice(2)];
         const best = deep.reduce((a, b) => openness(b) > openness(a) ? b : a);
-        if (flatOpening(best) && (best.x !== target.x || best.z !== target.z))
+        if (wide || flatOpening(best) && (best.x !== target.x || best.z !== target.z))
           offers.push({ id: 'flat_drive', target: protect(best), arc: flatArc(), paceCap });
       }
       // Fire × Air: only on a clean, set-up overhead; the court read alone ignores the smash's own error risk.
@@ -1505,12 +1523,12 @@ export class PracticePoint {
         if (!flight) continue;
         const slack = returnOpportunity({ ...flight }, rivals, this.tick, this.racketVersion);
         if (!Number.isFinite(slack)) continue;
-        const ok = preferSoftAngleA1(ordinarySlack, slack, false);
+        const ok = wide ? ordinarySlack - slack > (shot.id === 'soft_angle' ? ANGLE_GAIN : 0) : preferSoftAngleA1(ordinarySlack, slack, false);
         const gain = ordinarySlack - slack;
         if (ok && (!chosen || gain > chosen.gain || (gain === chosen.gain && shot.id < chosen.shot.id))) chosen = { shot, gain };
       }
       if (chosen) {
-        technique = chosen.shot.id;
+        technique = chosen.shot.id; if (wide && loft) loft = false;
         target = chosen.shot.target; requestedArc = chosen.shot.arc; arc = chosen.shot.arc; paceCap = chosen.shot.paceCap;
         if (chosen.shot.action) profileAction = chosen.shot.action;
       }
@@ -1545,7 +1563,7 @@ export class PracticePoint {
     const angleWindow = (tier: number, earth: number) => action === 'volley' && Math.abs(actor.z) <= (tier >= 3 ? 4.6 : 3.6) &&
       stretch < (tier >= 3 ? 0.92 : 0.86) + earth && preparation >= 0.25 && pace >= 12 && pace < (tier >= 3 ? 27 : 24) &&
       fromDepth > 2.5 && fromDepth <= (tier >= 2 ? 7.2 : 4.65) && Math.abs(target.x) >= (tier >= 3 ? 1.0 : 1.25);
-    const angleOpen = Boolean(progression?.angle) && angleWindow(angleTier, earthWindow);
+    const angleOpen = Boolean(progression?.angle) && !(wide && !intent && !stroke.explicit) && angleWindow(angleTier, earthWindow);
     const angleCandidate = angleOpen
       ? { fromDepth, toDepth: Math.max(2.5, Math.min(fromDepth - 0.65, 4.0)) } : undefined;
     let softAngle = angleCandidate;

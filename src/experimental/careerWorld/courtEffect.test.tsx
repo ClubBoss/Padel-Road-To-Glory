@@ -44,7 +44,7 @@ describe('Court effect uses the match itself', () => {
     }
   });
   it('counts the whole kit in a title set too', () => {
-    const s = saves.get(8)!, locked = lockDeltaTactic(prepareDeltaMatch(s.delta, true, 'balanced'), 'balanced'), setup = preparedLiveSetup({ ...locked, draft: { ...locked.draft!, courtLawV1: 1, partnerMannerV1: 1, shotSkillV1: 1, kitLawV1: 1 } }, s.rpg)!;
+    const s = saves.get(8)!, locked = lockDeltaTactic(prepareDeltaMatch(s.delta, true, 'balanced'), 'balanced'), setup = preparedLiveSetup({ ...locked, draft: { ...locked.draft!, courtLawV1: 1, partnerMannerV1: 1, shotSkillV1: 1, kitLawV1: 1, depthLawV1: 1 } }, s.rpg)!;
     const duel = courtDuel(s.delta, s.rpg, { rival: locked.draft!.rivalName, plan: 'balanced', title: true })!;
     expect(setup).toBeTruthy();
     const alex = setupBuilds(setup, CONVERGENCE_SCALE).alex!;
