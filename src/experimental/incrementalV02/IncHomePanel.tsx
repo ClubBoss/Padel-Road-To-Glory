@@ -30,7 +30,8 @@ import { athleteLevel as longAthleteLevel, hasLongAthlete, LONG_ATHLETE_THRESHOL
 import { trainingBonus } from './economy';
 import './incV02.css';
 import { unifiedAlphaVisualWorldEnabled } from '../visualWorld/visualWorldAssets';
-import { GymActivityReceipt, GymProgressScene } from './GymProgressScene';
+import { GymActivityReceipt, GymProgressScene, ICONS as GYM_ICONS } from './GymProgressScene';
+import { careerWorldPage } from '../careerWorld/flag';
 
 export interface IncrementalProp { inc: IncState; cashCents: number; act: (op: IncOp) => unknown; careerXp?: number; curve?: EffortCurve;
   /** The saved athlete, when the caller has it: Long Athlete careers keep levelling and earn points at 12, 25 and 45. */
@@ -243,13 +244,23 @@ function CollectBank({ prop, state, plan, disabled, available, compact, t }: {
 
 type RankProjectReview = { rival: string; open: (axis: PrimaryAxisId, keyboard: boolean, committed?: DeltaState) => void };
 /** RPG & Incremental 3.0 TEST: fund every trainer evenly in one tap, through exact-count existing buys. */
-function EvenFundingOffer({ inc, cashCents, act, disabled, t, compact }: {
+type Funded = readonly (readonly [track: Track, from: number, to: number])[];
+/** Career World: what one tap of funding became, trainer by trainer; the ordinary receipt names only the last one bought. */
+export function FundedTrainers({ levels }: { levels: Funded }) {
+  return <ul className="inc2-funded" data-testid="inc2-funded" role="status">{levels.map(([track, from, to]) => {
+    const Icon = GYM_ICONS[track];
+    return <li key={track} aria-label={`${track} trainer, level ${from} to ${to}`}><Icon size={20} aria-hidden="true"/><b className="x2-num">{from} → {to}</b></li>;
+  })}</ul>;
+}
+function EvenFundingOffer({ inc, cashCents, act, disabled, t, compact, onFunded }: {
+  onFunded: (levels: Funded) => void;
   inc: IncState; cashCents: number; act: IncrementalProp['act']; disabled: boolean; t: T; compact: (cents: number) => string;
 }) {
   const [status, setStatus] = useState<'funding' | 'failed'>();
   const plan = evenHomeFunding(inc, cashCents);
   if (!plan) return null;
   const run = async () => {
+    const before = TRACKS.map(track => [track, trackLevel(inc, track), trackLevel(inc, track) + (plan.counts[track] ?? 0)] as const).filter(([, from, to]) => to > from);
     setStatus('funding');
     for (const track of TRACKS) {
       const count = plan.counts[track];
@@ -258,6 +269,7 @@ function EvenFundingOffer({ inc, cashCents, act, disabled, t, compact }: {
       if (!applied) { setStatus('failed'); return; }
     }
     setStatus(undefined);
+    onFunded(before);
   };
   return <div className="inc2-even-funding" data-testid="inc2-even-funding">
     <button type="button" disabled={disabled || status === 'funding'} onClick={() => void run()}>
@@ -353,11 +365,12 @@ type IncHomePanelProps = {
 
 export function IncHomePanel(props: IncHomePanelProps) {
   const collectionMastery = useCollectionMastery();
-  return <IncHomePanelContent {...props} compactGym={Boolean(props.clubhouse && collectionMastery?.variant === 2)} />;
+  const [funded, setFunded] = useState<Funded>();
+  return <IncHomePanelContent {...props} funded={funded} onFunded={setFunded} compactGym={Boolean(props.clubhouse && collectionMastery?.variant === 2)} />;
 }
 
 /** Pure view for the existing home action contract; the profile wrapper selects compact presentation. */
-export function IncHomePanelContent({ prop, state, ru, t, disabled, earthActive, earthCapped, reviewTrainerDrill, movePreparation, fundedRepeat, drillPlan, restoreDrillPlan, rankProjectReview, sponsorMatch, lifestyleB = false, clubhouse = false, compactGym = false }: IncHomePanelProps & { compactGym?: boolean }) {
+export function IncHomePanelContent({ prop, state, ru, t, disabled, earthActive, earthCapped, reviewTrainerDrill, movePreparation, fundedRepeat, drillPlan, restoreDrillPlan, rankProjectReview, sponsorMatch, lifestyleB = false, clubhouse = false, compactGym = false, funded, onFunded = () => {} }: IncHomePanelProps & { compactGym?: boolean; funded?: Funded; onFunded?: (levels: Funded) => void }) {
   const { inc, cashCents, act } = prop;
   const repeatAxis = clubhouse && fundedRepeat && !disabled && !earthActive ? fundedHomeRepeatAxis(inc, state) : undefined;
   const collectedChoice = clubhouse && lifestyleB && !earthActive && !disabled && typeof location !== 'undefined' &&
@@ -375,6 +388,7 @@ export function IncHomePanelContent({ prop, state, ru, t, disabled, earthActive,
   const hasNextHome = inc.tier + 1 < c.maxTiers;
   const lastTrack = moveChoice && hasNextHome && ready === TRACKS.length - 1 ? TRACKS.find(k => inc.local[k] < cap) : undefined;
   const busy = disabled || Boolean(state.draft);
+  const showFunded = careerWorldPage() && funded && inc.last?.kind === 'buy' && funded.every(([track, , to]) => trackLevel(inc, track) === to);
   const funding = lifestyleB && moveChoice && !busy && !state.tour?.active ? homeMoveFunding(state, inc, move) : undefined;
   // Reputation is a sporting progression route, not a prerequisite for moving.
   const reputation = clubhouse && lifestyleB && inc.version === INC_VERSION_V2 &&
@@ -447,7 +461,7 @@ export function IncHomePanelContent({ prop, state, ru, t, disabled, earthActive,
         </summary>
         {gymScene && <GymProgressScene inc={inc} t={t} />}
         {peakCap !== null && !busy && wingQuote(inc) !== null && <LegacyWingOffer inc={inc} cashCents={cashCents} act={act} disabled={disabled} t={t} compact={compact} />}
-        {peakCap !== null && !busy && !fundingUpFront && <EvenFundingOffer inc={inc} cashCents={cashCents} act={act} disabled={disabled} t={t} compact={compact} />}
+        {peakCap !== null && !busy && !fundingUpFront && <EvenFundingOffer inc={inc} cashCents={cashCents} act={act} disabled={disabled} t={t} compact={compact} onFunded={onFunded} />}
         {list}
       </details>
     : list;
@@ -604,7 +618,7 @@ export function IncHomePanelContent({ prop, state, ru, t, disabled, earthActive,
         </small>
       </section>}
       {clubhouse ? athleteLevel(false) : figures}
-      {gain && (gymScene ? <GymActivityReceipt inc={inc} state={state} t={t} summary={gain}
+      {showFunded ? <FundedTrainers levels={funded!} /> : gain && (gymScene ? <GymActivityReceipt inc={inc} state={state} t={t} summary={gain}
         homeName={names[inc.tier] ?? names[0]} earthCapped={earthCapped} /> : <p className="inc2-gain" key={JSON.stringify(inc.last)} role="status" data-testid="inc2-gain">{gain}</p>)}
       {!compactGym && reputationPanel}
 
@@ -620,7 +634,7 @@ export function IncHomePanelContent({ prop, state, ru, t, disabled, earthActive,
 
       {(!compactGym || !compareComputer || afterComputer) && computerClipChoice}
 
-      {fundingUpFront && <EvenFundingOffer inc={inc} cashCents={cashCents} act={act} disabled={disabled} t={t} compact={compact} />}
+      {fundingUpFront && <EvenFundingOffer inc={inc} cashCents={cashCents} act={act} disabled={disabled} t={t} compact={compact} onFunded={onFunded} />}
       {trainerChoices(<ul className="inc2-tracks">
         {TRACKS.map(k => {
           const Icon = ICON[k];
