@@ -26,8 +26,16 @@ describe('the first words after hours away', () => {
     expect(morningOf(world({ rivals: { X: met(1, won) } }), RIVAL, 9 * H)?.id).toBe('won');
     expect(morningOf(world({ rivals: { X: met(-1, lost) } }), RIVAL, 9 * H)?.id).toBe('lost');
   });
+  it('do not repeat one closest score through a long losing run, and say when it gets closer', () => {
+    const long: RivalMemory = { ...met(-5, [9, 0, 2, 3], [8, 0, 2, 3]), first: [2, 0, 0, 3] }, at = (seq: number, m = long) => morningOf(world({ seq, rivals: { [RIVAL]: m } }), RIVAL, 9 * H);
+    expect(at(9)).toMatchObject({ id: 'closer', n: 5, first: '0:3', score: '2:3' });
+    expect([9, 10, 11, 12].map(seq => at(seq)?.id)).toEqual(['closer', 'debt', 'closer', 'near']);
+    expect(new Set([9, 10, 11, 12].map(seq => morningWords(at(seq)!, 'partner_mateo', seq))).size).toBe(4);
+    // A shorter match is not a closer one.
+    expect(at(9, { ...long, last: [9, 0, 0, 1] })?.id).not.toBe('closer');
+  });
   it('are short, differ between partners and never name a plan', () => {
-    const all = (Object.keys(MORNING) as MorningId[]).flatMap(id => ['partner_mateo', 'partner_sofia', 'partner_lucas'].flatMap(p => [0, 1].map(seq => morningWords({ id, who: RIVAL, n: 4, score: '2:3' }, p, seq))));
+    const all = (Object.keys(MORNING) as MorningId[]).flatMap(id => ['partner_mateo', 'partner_sofia', 'partner_lucas'].flatMap(p => [0, id === 'closer' ? 2 : 1].map(seq => morningWords({ id, who: RIVAL, n: 4, score: '2:3', first: '0:3' }, p, seq))));
     expect(new Set(all).size).toBe(all.length);
     for (const line of all) { expect(line.length, line).toBeLessThan(90); expect(line).not.toMatch(/defen|aggress|standard|attack|net\b|undefined|plan/i); }
     expect(morningWords({ id: 'won', who: RIVAL, n: 0, score: '' }, 'someone else', 0)).toBe(morningWords({ id: 'won', who: RIVAL, n: 0, score: '' }, 'partner_mateo', 0));

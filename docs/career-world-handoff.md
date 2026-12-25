@@ -406,6 +406,17 @@ The third agent played as a club padel player who likes builds and tactics (new 
   (`closedUntil.ts`). The rule itself is unchanged.
 - Not a fault: the record under each plan on Match is the whole career's. The record against one pair is on the result.
 
+## Imitated players, fifth pass (25 Dec, main 6817733)
+
+Three imitated players on main 6817733: a busy person (six sittings with breaks of 10 to 120 hours), a lover of builds (30 sets) and a veteran after the Crown (one tour match). They show what is unclear. They do not show comfort in the hand, sound, enjoyment, or whether a person comes back.
+
+- **A learned technique without a point.** The build lover learned techniques and could equip none: no free point, the next one about seven sets away, and nothing said so. The card now shows the way to the next point as a bar and a number of sets. Before the last free point goes into an attribute, the review names the technique it could put on court instead.
+- **Codes under the techniques** ("3/2", "T2/3", "2+2", "R3") are words now: `On court`, `Learned`, `Learn free`, `Play 1 set`, or the missing rank (`Earth 2`).
+- **Fourth day after five losses.** The partner repeated the same closest score through the whole run. From three losses in a row the words change with every set and say when the score gets closer ("0:3, then 2:3"). A shorter match never counts as closer.
+- **Two different numbers for one attribute.** The advice after a loss counted trained ranks only ("you have 5") while Training shows the total ("7"). The advice now says "They have trained this more than you", which is what is compared.
+
+Not changed: points can be moved only after the Crown. Opening that earlier is a change of the rules and of what a save may hold, so it needs the owner's yes. Findings on Home, Match, Result and Career went to the thread that is reworking those screens.
+
 ## Imitated players, third pass (25 Dec, main after PR #136)
 
 The novice again from the first screen (27 minutes), and a collector of things (new career, then 30 sets, a day away). One agent is one player: it shows

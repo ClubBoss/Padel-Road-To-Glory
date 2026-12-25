@@ -136,7 +136,7 @@ export function readLoss(d: DeltaState, world: WorldBlock, fact: SetFact, direct
   if (!d.development?.home && !d.training && !d.development?.coach) {
     const gap = rivalGap(d, fact.rival), own = AXES.find(a => direction.includes(a) && d.athlete.axes[a] < 30 && gap && gap.theirs - gap.yours <= 1);
     const axis = weak?.axis ?? own ?? gap?.axis;
-    if (axis && d.athlete.axes[axis] < 30) advice.push({ id: 'drill', axis, why: weak ? ['This is what fell in the set', 'Именно это просело в сете'] : axis === own ? ['Your chosen direction', 'Ваше направление'] : [`They have ${gap!.theirs}, you have ${gap!.yours}`, `У них ${gap!.theirs}, у вас ${gap!.yours}`] });
+    if (axis && d.athlete.axes[axis] < 30) advice.push({ id: 'drill', axis, why: weak ? ['This is what fell in the set', 'Именно это просело в сете'] : axis === own ? ['Your chosen direction', 'Ваше направление'] : ['They have trained this more than you', 'Они тренировали это больше'] });
   }
   const active = world.active && lessonById(world.active.id);
   const kept = world.active?.marks.length ?? 0;
