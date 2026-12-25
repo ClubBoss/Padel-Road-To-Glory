@@ -192,3 +192,7 @@ Plan and scores: `release-atlas-plan.md`. Release build: `release-build.md`. No 
   The racket on court keeps its role colour (power red, control teal), and the grip and wristband on court still have three colours.
 - **Whole careers on court** can be replayed with `npm run -s career:court` (add `-- --plans` to compare plans pair by pair). Results: `release-atlas-plan.md`.
 Wave 4: rivals wear their portrait's colours on court (`courtLook.ts`, read from `people.json`); colour only, so records replay unchanged.
+
+## Equipment, cases and partners (25 Dec)
+Every worn item counts in every kind of set, level V included; rivals wear a kit too; a partner always stands near the athlete's own level.
+Rule, numbers and how to measure again: `kit-law-1.md`. Mark `kitLawV1`; older sets replay as before.

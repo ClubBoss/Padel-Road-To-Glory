@@ -1,3 +1,5 @@
+import { careerWorldPage } from '../careerWorld/flag';
+import { ordinaryKitBonus } from './gearCompare';
 import { ChevronDown } from 'lucide-react';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { PrimaryAxisId } from '../../core/types';
@@ -37,7 +39,8 @@ export function nextSetLedger(state: DeltaState, rpg: RpgState | undefined, plan
   const program = state.development?.home ?? state.development?.coach;
   const kind = state.development?.home ? 'home' : 'coach';
   const archive = state.archive;
-  const mastered = ordinaryMastery && archive?.equipmentMastery === 1 && !state.draft &&
+  const kitLaw = careerWorldPage() && archive?.rarityOverlapV1 === 1; // The kit row already holds item levels and the outfit.
+  const mastered = !kitLaw && ordinaryMastery && archive?.equipmentMastery === 1 && !state.draft &&
     !state.trialPartner && !state.tour?.active && !archive.racketChoiceV1?.selected ? archive : undefined;
   const mastery = mastered ? masteryLoadoutBonus(mastered, mastered.equipped, id => archiveModel(id).bonus) : undefined;
   const activeMastery = mastery && AXES.some(axis => mastery[axis] > 0) ? mastery : undefined;
@@ -54,7 +57,7 @@ export function nextSetLedger(state: DeltaState, rpg: RpgState | undefined, plan
     base: { ...state.athlete.axes },
     baseTrainingMaxed: Boolean(state.development && AXES.every(axis => state.athlete.axes[axis] >= DEVELOPMENT_CAP)),
     ...(rankSession ? { rankSession } : {}),
-    kit: archiveBonus(state.archive?.equipped ?? {}),
+    kit: kitLaw ? ordinaryKitBonus(archive, archive.equipped) : archiveBonus(state.archive?.equipped ?? {}),
     ranks: rpg ? { power: permanentRank(rpg, 'power'), agility: permanentRank(rpg, 'agility'), control: permanentRank(rpg, 'control'),
       endurance: permanentRank(rpg, 'endurance') } : undefined,
     ...(program ? { training: { kind, axis: program.axis as PrimaryAxisId, remainingMs: program.remainingMs, paused: Boolean(program.paused),
@@ -102,7 +105,7 @@ export function NextSetLedger({ rows, ru, t, prepare, compact = false }: { rows:
     <p className="x2-eyebrow">{t('What this Live set uses', 'Что войдёт в этот сет')}</p>
     <ul className="x2-small x2-num">
       <li data-testid="next-set-one">{t('Only this set: ', 'Только этот сет: ')}{PLAN_LABELS[ru ? 'ru' : 'en'][rows.oneSet.plan]} · {side}</li>
-      <li data-testid="next-set-kit">{t('Base bonuses from worn gear: ', 'Базовые бонусы надетой экипировки: ')}
+      <li data-testid="next-set-kit">{careerWorldPage() ? t('Worn gear: ', 'Надетая экипировка: ') : t('Base bonuses from worn gear: ', 'Базовые бонусы надетой экипировки: ')}
         {kit || t('no bonuses', 'без бонусов')}. {t('Active racket tuning is shown separately.', 'Действующая настройка ракетки показана отдельно.')}</li>
       {rows.mastery&&<li data-testid="next-set-mastery">{t('Worn Merge improvements for this ordinary Live set: ', 'Улучшения надетых предметов для этого обычного Live: ')}
         {Object.entries(rows.mastery).filter(([,n])=>n>0).map(([axis,n])=>l(AXIS[axis as PrimaryAxisId])+' +'+(n/100).toLocaleString(ru?'ru-RU':'en-US')).join(' · ')}

@@ -2,6 +2,7 @@ import { careerWorldPage } from '../careerWorld/flag';
 import type { PrimaryAxisId } from '../../core/types';
 import { nextMasteryRarity, roundedArchiveAxes, archiveBonus, archiveModel, type ArchiveProgress, type ArchiveLoadout, type ArchiveSlot } from '../bplus/archive';
 import { EQUIPMENT_MASTERY_THRESHOLDS, masteryLoadoutBonus } from '../bplus/equipmentMastery';
+import { kitItems, kitPoints } from '../bplus/kitPoints';
 import { alphaOutfitBonus } from '../bplus/alphaOutfits';
 import { DELTA_AXES, type DeltaState } from '../w19/deltaEngine';
 
@@ -29,6 +30,7 @@ export type GearComparison = { verdict: GearVerdict; deltas: Record<PrimaryAxisI
  * Uses the same rounded Merge and outfit additions as the frozen Live setup.
  * Quick and protected matches keep their original base equipment contribution. */
 export function ordinaryKitBonus(archive: ArchiveProgress | undefined, kit: ArchiveLoadout, projectedCopies?: ReadonlyMap<ModelId,number>) {
+  if (archive?.rarityOverlapV1 === 1 && careerWorldPage()) return kitPoints(kitItems(archive, kit, projectedCopies)); // Kit law 1: one table for the court and every screen.
   const base = archive?.racketRolesV1===1 ? roundedArchiveAxes({power:0,agility:0,control:0},kit) : archiveBonus(kit);
   if (archive?.equipmentMastery !== 1) return base;
   const merge = masteryLoadoutBonus(archive, kit, id => archiveModel(id).bonus, projectedCopies);
