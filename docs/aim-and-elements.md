@@ -35,3 +35,14 @@ earth behind the ball, and a mark where it first comes down.
 
 ## Open
 - Whether the red area makes people choose a safer aim, and whether it is seen under a thumb, needs a real phone and real players.
+
+## Words on the court (25 Dec 2026)
+
+Two walk-throughs of the game by simulated players found labels that said what failed and not what to do. `careerWorld/courtWords.ts` now holds the Career World lines, English only:
+
+- A missed swing says "Move closer to the ball" or "Wait for the ball", a refused power shot says "Move closer for a power shot", a cancelled aim says "Hold right to aim again".
+- The aim spread in metres is gone from the match, because the area on the court shows it. A line appears only after a hit with less than 90% chance to stay in: "Aim further from the side" or "Aim shorter".
+- The key-points label is a button: one touch returns the set to 1x and keeps it there.
+- Before the first serve of a match of one or two games the status line shows "15 · 30 · 40 · game". The deciding point says "Next point wins the game" in place of "GP".
+
+These lines are about the controls. They never say where to play or what the rivals will do. A first title to two games takes about 17 points and two minutes of rallies at 1x; that is its format, not a slowdown, so it was left alone.
