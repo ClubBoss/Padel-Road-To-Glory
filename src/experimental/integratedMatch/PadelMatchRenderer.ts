@@ -5,7 +5,6 @@ import { renderSettledCourtGlyph } from './settledCourtGlyph';
 import type { RehearsalAimRisk } from '../livePractice/simulation';
 import type { A633ReachVisual } from '../livePractice/a633Presentation';
 import { shuffleSprite } from './shuffleSprite';
-import { turnedSprite, turnWidth, type TurnedSprites } from './turnedSprite';
 import { drawStepping, type SteppingFeet } from './steppingSprite';
 import { inBodyScreenEnvelope } from './bodyScreenEnvelope';
 import { splitFlightAtNet } from './flightDepth';
@@ -287,7 +286,6 @@ function normalizeAngleDelta(delta: number): number {
  */
 export class PadelMatchRenderer {
   public lastContactTelemetry: RenderedContactTelemetry | null = null;
-  private readonly turnedSprites: TurnedSprites = new WeakMap();
   private readonly shuffleSprites = new WeakMap<ProcessedSprite, Map<number, HTMLCanvasElement>>();
   private readonly heroTintedBodies = new WeakMap<HTMLCanvasElement, ProcessedSprite>();
   private readonly castTintSprites = new WeakMap<ProcessedSprite, Map<string, HTMLCanvasElement>>();
@@ -978,12 +976,7 @@ export class PadelMatchRenderer {
       }
     }
 
-    const facing = actor.kinematics?.facing ?? 0;
-    // Regional players are painted from the front and need no turn.
-    const turns = actor.action === 'ready' && facing !== 0 && !regionalBank;
-    const sprite: ProcessedSprite = turns
-      ? turnedSprite(this.turnedSprites, sequence.frames[frameIdx]!, actor.isHero ? bank.glass_watch.frames[0] : undefined, facing)
-      : sequence.frames[frameIdx]!;
+    const sprite: ProcessedSprite = sequence.frames[frameIdx]!;
     const recordedFoot = this.projectActorFoot(actor, stage, framing);
     const heightPxAt = (scale: number) =>
       stage.height * cal.crop.athleteHeightRatio * scale * sprite.heightScale;
@@ -1002,10 +995,9 @@ export class PadelMatchRenderer {
     const baseLean = options.reducedMotion ? 0 : (actor.kinematics?.leanRad ?? 0);
 
     // Local coordinates relative to grounded foot pivot (0, 0) so lean never slides planted feet!
-    const girth = options.reducedMotion ? 1 : turnWidth(actor.kinematics?.turning ?? 0);
-    const localDrawX0 = -sprite.anchorX * drawScale0 * girth;
+    const localDrawX0 = -sprite.anchorX * drawScale0;
     const localDrawY0 = -sprite.anchorY * drawScale0 * readyHeight - strideBob * readyHeight + crouchPx;
-    const localHandX0 = localDrawX0 + sprite.handX * drawScale0 * girth;
+    const localHandX0 = localDrawX0 + sprite.handX * drawScale0;
     const localHandY0 = localDrawY0 + sprite.handY * drawScale0 * readyHeight;
 
     const isStroke = isStrokeAction(actor.action);
@@ -1170,7 +1162,7 @@ export class PadelMatchRenderer {
     // Sprite geometry at the drawn feet.
     const drawScale = drawScaleAt(foot.scale);
     const k = foot.scale / Math.max(1e-6, recordedFoot.scale);
-    const drawW = sprite.width * drawScale * girth;
+    const drawW = sprite.width * drawScale;
     const drawH = sprite.height * drawScale * readyHeight;
     const localDrawX = localDrawX0 * k;
     const localDrawY = localDrawY0 * k;
