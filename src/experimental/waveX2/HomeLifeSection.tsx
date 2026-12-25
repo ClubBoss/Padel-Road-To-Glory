@@ -7,6 +7,7 @@ import type { LiveMatchRecord } from '../liveSettlement/record';
 import { DealCard } from '../careerWorld/OffCourt';
 import { Deck } from '../careerWorld/Deck';
 import { dealsOpen } from '../careerWorld/life';
+import { MorningWord, morningOf } from '../careerWorld/morning';
 import { HomeMoment } from '../careerWorld/HomeMoment';
 import { careerGoals, chosen } from '../careerWorld/ambition';
 import { AXIS_NAME } from '../careerWorld/view';
@@ -74,7 +75,8 @@ export function useReturnSummary(enabled: boolean, state: DeltaState, rpg: RpgSt
 
 
 /** The return summary for the top of Home. Collect is the existing incremental op; the other button only navigates. */
-export function HomeReturnSummary({ cups, state, rpg, inc, act, returning, routes, t, ru, disabled, veteranProgress }: {
+export function HomeReturnSummary({ cups, state, rpg, inc, act, returning, routes, t, ru, disabled, veteranProgress, rival }: {
+  /** Career World: the pair of the next set. */ rival?: string;
   state: DeltaState; rpg?: RpgState; inc?: IncState; act?: (op: IncOp) => unknown;
   veteranProgress?: ClubRevisitProgress;
   cups?: CupProgress; returning: ReturnType<typeof useReturnSummary>; routes: HorizonRoutes; t: T; ru: boolean; disabled: boolean;
@@ -87,7 +89,8 @@ export function HomeReturnSummary({ cups, state, rpg, inc, act, returning, route
   const last = inc?.world?.lastDrill, d = state.development;
   const repeat = last && act && d && !d.home && !d.coach && !state.training && (state.athlete.axes[last[0]] < 30 || peakDrillsAllowed(state.archive))
     ? { label: `${AXIS_NAME[last[0]][ru ? 1 : 0]} · ${last[1] ? t('5 min', '5 мин') : t('1 min', '1 мин')}`, run: () => { void act(inc.world?.singleDrillOnly ? { op: 'world-drill', drill: last } : { op: 'world-queue', queue: [last] }); } } : undefined;
-  return <ReturnSummaryCard awayMs={summary.awayMs} lines={summary.lines}
+  const word = !ru && inc?.world && morningOf(inc.world, rival, summary.awayMs) ? <MorningWord state={state} world={inc.world} rival={rival} awayMs={summary.awayMs} /> : undefined;
+  return <ReturnSummaryCard word={word} awayMs={summary.awayMs} lines={summary.lines}
     collectable={bank} onCollect={act ? () => { void act({ op: 'collect' }); } : undefined}
     next={next} onNext={next ? keyboard => { returning.close(); followGoal(next, routes, keyboard); } : undefined}
     {...(inc?.world && routes.match ? { onPlay: (keyboard: boolean) => { returning.close(); routes.match!(keyboard); } } : {})} {...(repeat ? { onRepeat: repeat } : {})}

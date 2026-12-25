@@ -67,3 +67,13 @@
 .cw-shop-art svg { display: block; width: 92px; height: 92px; } .cw-shop footer strong { font-size: 18px; } .cw-shop footer p { margin: 4px 0 0; font-size: 14px; line-height: 1.35; opacity: .9; }
 .cw-shop footer > :is(button, .cw-shop-gift) { grid-column: 1 / -1; min-height: 50px; } .cw-shop-gift { display: flex; align-items: center; justify-content: center; gap: 12px; } .cw-shop-gift > span { display: grid; gap: 5px; } .cw-shop-gift small { font-size: 13px; }
 @media (max-height: 700px) { .cw-shop li > button > svg { width: 44px; height: 44px; } .cw-shop li { width: 72px; } .cw-shop footer { grid-template-columns: 64px minmax(0, 1fr); } .cw-shop-art svg { width: 64px; height: 64px; } }
+
+/* The plates have an opaque dark ground; its sides melt into the page, or a change of light would show the edge of the picture. */
+.x2 .cw-room:not([data-light='evening']) .x2-room-plate { -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); }
+/* The room follows the clock of the phone. The plates are painted in the evening, so the evening needs no change. */
+.cw-room[data-light='night'] :is(.x2-room-plate, .cw-room-hero > *, .cw-thing img, .cw-on-ledge img) { filter: brightness(.7) saturate(.88); }
+.cw-room[data-light='morning'] .x2-room-plate { filter: brightness(1.14) saturate(.82) contrast(.96); }
+.cw-room[data-light='day'] .x2-room-plate { filter: brightness(1.2) saturate(.95); }
+.cw-return .cw-voice { gap: 2px 12px; } .cw-return .cw-voice .cw-face { grid-row: 1; width: 44px; height: 44px; }
+.cw-return .cw-voice figcaption { grid-area: 2 / 1; padding: 0; text-align: center; line-height: 1; } .cw-return .cw-voice blockquote { grid-area: 1 / 2 / 3; padding: 8px 12px; }
+.cw-return:has(.cw-voice) > header { order: 1; } .cw-return:has(.cw-voice) > :not(.cw-voice, .x2-cta, header) { order: 2; } .x2 .cw-return:has(.cw-voice) { padding-top: 10px; }

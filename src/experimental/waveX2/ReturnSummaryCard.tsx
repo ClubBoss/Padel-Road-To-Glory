@@ -1,4 +1,5 @@
 import { ChevronRight, Coins, Dumbbell, History, Play, RotateCcw, Users, X, type LucideIcon } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { formatCashCents } from '../../core/economy/ledger';
 import '../careerWorld/careerWorld.css';
 import type { HorizonGoal } from './careerHorizonPlan';
@@ -11,7 +12,8 @@ const TILE: Readonly<Record<string, readonly [LucideIcon, string, string]>> = { 
  * looked, offers the existing Collect action and one route to the next goal. It never collects, trains or
  * starts a match by itself.
  */
-export function ReturnSummaryCard({ awayMs, lines, collectable, onCollect, next, onNext, onPlay, onRepeat, onClose, t, ru, disabled = false }: {
+export function ReturnSummaryCard({ awayMs, lines, collectable, onCollect, next, onNext, onPlay, onRepeat, onClose, t, ru, disabled = false, word }: {
+  /** Career World: the partner's first words after hours away. They lead back to the court, so the other goal steps aside. */ word?: ReactNode;
   awayMs: number; lines: readonly ReturnLine[]; collectable: number; onCollect?: () => void;
   next?: HorizonGoal; onNext?: (keyboard: boolean) => void; onPlay?: (keyboard: boolean) => void; onRepeat?: { label: string; run: () => void }; onClose: () => void; t: T; ru: boolean; disabled?: boolean;
 }) {
@@ -25,16 +27,17 @@ export function ReturnSummaryCard({ awayMs, lines, collectable, onCollect, next,
   if (onPlay) return <section className="x2-card cw-return" data-testid="return-summary" aria-label={t('While you were away', 'Пока вас не было')}>
     <header>
       <p aria-label={t(`Welcome back · away ${en}`, `С возвращением · вас не было ${rus}`)}><History size={16} aria-hidden="true" />{ru ? rus : en}</p>
-      {tiles.map(line => { const Icon = TILE[line.id]![0]; return <span key={line.id} data-testid={`return-line-${line.id}`} role="img" aria-label={ru ? line.ru : line.en}><Icon size={18} aria-hidden="true" /><b className="x2-num">{line.value}</b></span>; })}
+      {tiles.filter(line => !word || line.id !== 'income').map(line => { const Icon = TILE[line.id]![0]; return <span key={line.id} data-testid={`return-line-${line.id}`} role="img" aria-label={ru ? line.ru : line.en}><Icon size={18} aria-hidden="true" /><b className="x2-num">{line.value}</b></span>; })}
       <button type="button" className="x2-btn is-small is-quiet" data-testid="return-summary-close" aria-label={t('Close summary', 'Закрыть сводку')} onClick={onClose}><X size={16} aria-hidden="true" /></button>
     </header>
+    {word}
     <button type="button" className="x2-cta is-block" data-testid="return-summary-play" disabled={disabled} onClick={event => onPlay(event.detail === 0)}>
       <Play size={18} aria-hidden="true" /> {t('Play', 'Играть')}
     </button>
     {onRepeat && <button type="button" className="x2-btn is-small is-quiet" data-testid="return-summary-repeat" disabled={disabled} onClick={onRepeat.run}>
       <RotateCcw size={14} aria-hidden="true" /> {t('Repeat', 'Повторить')}: {onRepeat.label}
     </button>}
-    {next && onNext && !(next.route === 'match' && !next.choice && !next.veteran) && <button type="button" className="x2-btn is-small is-quiet" data-testid="return-summary-go" disabled={disabled} onClick={event => onNext(event.detail === 0)}>
+    {!word && next && onNext && !(next.route === 'match' && !next.choice && !next.veteran) && <button type="button" className="x2-btn is-small is-quiet" data-testid="return-summary-go" disabled={disabled} onClick={event => onNext(event.detail === 0)}>
       {ru ? next.title[1] : next.title[0]}<ChevronRight size={16} aria-hidden="true" />
     </button>}
     {changes}
