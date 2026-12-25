@@ -2,6 +2,7 @@ import { getCourtCalibration, projectCourtToStage, type StageRect } from '../int
 import type { MatchRenderFrame, RendererOptions } from '../integratedMatch/PadelMatchRenderer';
 import type { CrowdReaction } from '../../adapters/audio/crowdSound';
 import type { Athlete, PracticeEvent } from '../livePractice/simulation';
+import { CourtGait } from './courtGait';
 import type { Team } from '../livePractice/ball';
 
 /**
@@ -87,6 +88,7 @@ export class CourtSpectacle {
   private tension?: number;
   private server?: { x: number; y: number };
   private flight = 0;
+  private readonly gait = new CourtGait();
 
   constructor(private readonly club: number) {}
 
@@ -94,7 +96,7 @@ export class CourtSpectacle {
   begin(key = false): void {
     this.ended = undefined; this.tension = key ? 0 : undefined; this.stop = 0; this.flight = 0;
     this.from = this.camera; this.away = 0;
-    this.speeds.clear(); this.server = undefined;
+    this.speeds.clear(); this.gait.reset(); this.server = undefined;
   }
 
   private random(): number { return (this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0) / 0x100000000; }
@@ -199,7 +201,7 @@ export class CourtSpectacle {
     return this.camera = STILL;
   }
 
-  /** The frame with a wider trail for a hard hit, a jump under a smash and winners who jump for joy. */
+  /** The frame with a wider trail for a hard hit, real steps and winners who jump for joy. */
   dress(frame: MatchRenderFrame, calm: boolean): MatchRenderFrame {
     const trailWeight = this.flight > POWER_SPEED ? 1.9 : 1.3, joy = this.ended && !this.ended.fault ? this.ended : undefined;
     const hop = (index: number) => {
@@ -208,8 +210,9 @@ export class CourtSpectacle {
       return at < 0 || at > jumps ? 0 : Math.abs(Math.sin(at * Math.PI)) * (joy.set ? .34 : .22);
     };
     let winner = 0;
-    return { ...frame, trailWeight, actors: joy && !calm ? frame.actors.map(a => a.team !== joy.winner || a.action !== 'celebrate' || a.position.mode !== 'world-3d' ? a
-      : { ...a, position: { ...a.position, jumpY: hop(winner++) } }) : frame.actors };
+    const actors = this.gait.dress(frame.actors, this.clock);
+    return { ...frame, trailWeight, actors: joy && !calm ? actors.map(a => a.team !== joy.winner || a.action !== 'celebrate' || a.position.mode !== 'world-3d' ? a
+      : { ...a, position: { ...a.position, jumpY: hop(winner++) } }) : actors };
   }
 
   layers(frame: MatchRenderFrame, calm: boolean): NonNullable<RendererOptions['spectacle']> {

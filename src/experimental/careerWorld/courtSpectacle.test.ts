@@ -69,7 +69,7 @@ describe('court spectacle', () => {
     s.event(stroke(34), true); s.end({ ...point, set: true }, true); s.advance(500);
     expect(s.pace()).toBe(1);
     expect(s.view(frame, stage, W, H, true)).toEqual({ zoom: 1, x: 0, y: 0 });
-    expect(s.dress(frame, true).actors).toBe((frame as { actors: unknown }).actors);
+    expect(s.dress(frame, true).actors).toEqual((frame as { actors: unknown }).actors);
   });
 
   it('lets only the winners jump, and lands them', () => {

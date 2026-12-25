@@ -5,6 +5,7 @@ import { renderSettledCourtGlyph } from './settledCourtGlyph';
 import type { RehearsalAimRisk } from '../livePractice/simulation';
 import type { A633ReachVisual } from '../livePractice/a633Presentation';
 import { shuffleSprite } from './shuffleSprite';
+import { drawStepping, type SteppingFeet } from './steppingSprite';
 import { inBodyScreenEnvelope } from './bodyScreenEnvelope';
 import { splitFlightAtNet } from './flightDepth';
 import { serviceMarkerStrokes } from './readyServiceMarker';
@@ -27,6 +28,7 @@ import {
 } from './courtProjection';
 import type {
   AthleteActionKind,
+  FootOffset,
   IntegratedMatchFrame,
   PoseCoverageStatus,
   PresentationActorState,
@@ -225,6 +227,8 @@ interface AthleteLayout {
   readonly actor: PresentationActorState;
   /** Drawn feet (the recorded position plus any solved floor step). */
   readonly foot: ProjectedPoint;
+  /** Where each foot stands apart from its painted place, for a player who steps. */
+  readonly feet?: SteppingFeet;
   readonly ground: ProjectedPoint;
   /** Camera-relative depth of the body; larger is closer to the camera. */
   readonly depth: number;
@@ -1266,9 +1270,18 @@ export class PadelMatchRenderer {
       ? projectCourtToStage(0, 0, racketWorldZ, stage, framing).depthT
       : depth;
 
+    // The body rises a little in mid-step; the feet stay on the court.
+    const legs = actor.kinematics?.legs, at = actor.position;
+    const place = (step: FootOffset) => {
+      const p = at.mode === 'world-3d' ? projectCourtToStage(at.x + step.x, at.jumpY + step.lift, at.z + step.z, stage, framing) : recordedFoot;
+      return { x: p.x - recordedFoot.x, y: p.y - recordedFoot.y + strideBob * readyHeight };
+    };
+    const feet = legs && !options.reducedMotion && actor.action === 'ready' ? { left: place(legs.left), right: place(legs.right) } : undefined;
+
     return {
       actor,
       foot,
+      ...(feet ? { feet } : {}),
       ground,
       depth,
       racketDepth,
@@ -1583,7 +1596,8 @@ export class PadelMatchRenderer {
       }
       const body = actor.action === 'ready' && step && !options.reducedMotion
         ? shuffleSprite(this.shuffleSprites, baseSprite, step) : baseSprite.canvas;
-      ctx.drawImage(body, l.localDrawX, l.localDrawY, l.drawW, l.drawH);
+      if (l.feet) drawStepping(ctx, baseSprite, l.localDrawX, l.localDrawY, l.drawW, l.drawH, l.feet);
+      else ctx.drawImage(body, l.localDrawX, l.localDrawY, l.drawW, l.drawH);
       ctx.restore();
     };
 
