@@ -14,17 +14,17 @@ Exact names, sizes, weights and descriptions: `scripts/antigravity/set.json`. Pr
 
 | What | Where the player sees it | Pictures | File, size | State |
 |---|---|---|---|---|
-| Rivals | Matchday, result, mentors, story | 28 | `career-art/faces/<name>` 512×512 | ordered; Nora, Sam, Inez, Dani reviewed and accepted |
-| Partners Mateo, Sofia, Lucas | Partner tab, matchday, ranking | 3 | `career-art/faces/<name>` 512×512 | ordered |
-| Girl with a borrowed racket | Story | 1 | `career-art/faces/girl` 512×512 | ordered |
+| Rivals | Matchday, result, mentors, story | 28 | `career-art/faces/<name>` 512×512 | done |
+| Partners Mateo, Sofia, Lucas | Partner tab, matchday, ranking | 3 | `career-art/faces/<name>` 512×512 | done |
+| Girl with a borrowed racket | Story | 1 | `career-art/faces/girl` 512×512 | done |
 | World table faces | World ranking (letters today) | 40 | `career-art/world/<name>` 256×256 | ordered |
-| Achievement emblems | Achievements | 15 | `career-art/awards/<id>` 256×256 | ordered |
+| Achievement emblems | Achievements | 15 | `career-art/awards/<id>` 256×256 | done |
 | Club trophies, tour cups | Goals, cabinet, result, home ledge | 4 + 4 | `career-art/icons/trophy-club-*`, `cup-*` 256×256 | ordered |
-| Arena medals | Goals, cabinet, journal | 3 | `career-art/icons/medal-*` 256×256 | ordered |
+| Arena medals | Goals, cabinet, journal | 3 | `career-art/icons/medal-*` 256×256 | done |
 | Club emblems | Career road, matchday, result | 4 | `career-art/icons/emblem-club-*` 256×256 | ordered |
 | Chests, closed and open | Cases | 8 | `career-art/icons/chest-*` 256×256 | ordered |
 | Bag, camera, weights | Home room | 3 | `career-art/icons/home-*` 256×256 | ordered |
-| Club views | Career, home, gear and training backdrop | 4 | `career-art/stages/stage-club-*` 960×480 | ordered |
+| Club views | Career, home, gear and training backdrop | 4 | `career-art/stages/stage-club-*` 960×480 | ordered; club 1 accepted, waits for the other three and the projects |
 | Funded projects | On top of the club views | 7 | `career-art/projects/project-*` 960×480, transparent | ordered |
 | Matchday backdrops | Matchday, road, journal | 4 | `career-art/matchday/<club>` 720×1280 | ordered |
 | Homes 5 to 8 | Home | 4, plus 4 thumbnails made by the script | `career-homes/<name>` 900×900 | ordered |
@@ -67,6 +67,6 @@ Alex's racket already follows the equipped model. Rivals show no racket on their
 
 ## Entry for the Atlas (for the Strategic Manager)
 > **Visual replacement register.** All temporary art of Career World is listed in `docs/visual-replacement-register.md`, one list for all threads.
-> Order 1 (Antigravity, 34 sheets, 137 pictures) is running: 4 rival faces accepted on 25 Dec 2026. Next order: 9 court spectators, frames for
+> Order 1 (Antigravity, 34 sheets, 137 pictures) is running: 11 sheets with 51 pictures accepted on 25 Dec 2026, 50 of them in the game. Next order: 9 court spectators, frames for
 > smoother players (strokes, side step, victory) and Sofia's own body in the players' pixel style, the 6 starting kit items, and two people, a bakery and keepsakes of the story. The wiring is ready; a picture replaces its placeholder without changes to rules, layout or saves. Definition of done: no row left in
 > `ordered`, `next` or `after`.
