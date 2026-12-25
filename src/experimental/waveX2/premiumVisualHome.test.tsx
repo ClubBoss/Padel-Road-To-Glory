@@ -101,10 +101,10 @@ it('keeps the next move outside closed folds in the interactive World room witho
   for(const ru of [false,true]) for(const tier of [0,3,6,7]){
     const html=render(tier,ru,false,true);
     const room=html.slice(html.indexOf('data-testid="wx-living-room"'),html.indexOf('data-testid="wx-next-ticket"'));
-    expect(room).toContain('data-testid="r7-home-tier-pips"');
-    expect(room.includes('data-testid="pv-home-next-home"')).toBe(tier<7);
-    if(tier<7)expect(room).toContain(HOME_NAMES[ru?'ru':'en'][tier+1]);
+    expect(room).toContain(HOME_NAMES[ru?'ru':'en'][tier]);
+    // The room names only the home the player lives in; the next one waits behind the tap on investments.
+    expect(html).not.toContain('data-testid="pv-home-next-home"');
+    expect(html).toContain('data-testid="wx-next-ticket"');
     expect(room).not.toContain('data-testid="cw-room-trophies"');
   }
-  expect(render(0,false,true,true)).not.toContain('data-testid="pv-home-next-home"');
 });

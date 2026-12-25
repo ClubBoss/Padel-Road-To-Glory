@@ -1726,7 +1726,7 @@ export function WaveX2CareerView({
   const heroIntro = raffle && Boolean(displayNameScope) && !heroLook.chosen;
   // Then the start is told in order: the next page opens by itself once the result is closed, until the first title.
   const nextPage = pageToTell(worldChapter?.id, storySeen, state.matchSeq);
-  const told = (tab === 'home' || tab === 'matchday') && !modal && !worldBlocked && !state.draft && !heroIntro ? nextPage : undefined;
+  const told = (tab === 'home' || tab === 'matchday') && !modal && !worldBlocked && !state.draft && !heroIntro && !unboxed ? nextPage : undefined;
   useEffect(() => { if (told !== undefined) setWorldScene(at => at ?? told); }, [told]);
   // No clean-up: the career leaves the screen while a set is played, and that is when the stands are drawn.
   useEffect(() => { bringDucks(storySeen >= 8); }, [storySeen]);
