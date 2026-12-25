@@ -36,7 +36,7 @@ import { physicalBuildsV1 } from '../livePractice/physicalV1';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import { PLAN_LABELS } from './LivingPlans';
 import { TrialResultDecision, type TrialResultControls } from './TrialResultDecision';
-import { athleteThresholds, hasLongAthlete, nextAthleteXp, thresholds, type RpgState } from '../../lib/legacies/progression';
+import { athleteThresholds, availableSp, hasLongAthlete, nextAthleteXp, thresholds, type RpgState } from '../../lib/legacies/progression';
 import { AthleteCadenceMeter } from './AthleteCadenceMeter';
 import { arenaCupWinGoal } from './livingCareerProgress';
 import { Fragment } from 'react';
@@ -646,6 +646,8 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
     bankedWinDevelopmentRival === nextIntent?.rivalName && bankedWinDevelopmentRival !== reward.rival && nextIntent.live &&
     !nextIntent.champion && !nextIntent.arenaEvent && !nextIntent.elite);
   const canAllocate = !rankedEvent?.active && Boolean(onDevelopment && ((newPoint && canSpendDevelopmentPoint !== false) || bankedAllocation || savedWinAllocation));
+  // Career World: a defeat, the title set included, says how many earned points are still waiting.
+  const waitingPoints = careerWorldPage() && !reward.won && onDevelopment && !rankedEvent?.active && canSpendDevelopmentPoint === true && athleteRpg ? availableSp(athleteRpg) : 0;
   const savedWinHint = savedWinAllocation ? t(`After development: ${bankedWinDevelopmentRival}`, `После развития: ${bankedWinDevelopmentRival}`) : undefined;
   const spendReview = clubhouse && playedSetup && reward.won && !reward.champion && !reward.arenaEvent && trainerInvestment &&
     nextIntent?.live && !nextIntent.champion && !nextIntent.arenaEvent && !nextIntent.elite &&
@@ -952,7 +954,7 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
   </button>;
 
   const ResultOptions = compactOptions ? 'details' : Fragment;
-  const directAllocation = canAllocate && !(newPoint && unifiedAlphaVisualWorldEnabled()) && <button type="button" className={quickTrainingFirst ? 'x2-btn is-quiet' : 'x2-btn'}
+  const directAllocation = canAllocate && !waitingPoints && !(newPoint && unifiedAlphaVisualWorldEnabled()) && <button type="button" className={quickTrainingFirst ? 'x2-btn is-quiet' : 'x2-btn'}
         data-testid="result-development" aria-describedby={savedWinHint ? "result-banked-win-development" : undefined} disabled={busy} onClick={onDevelopment}>
         {savedWinAllocation ? t('Use saved development points', 'Вложить сохранённые очки')
           : quickTrainingFirst ? t('Live development', 'Развитие для Live') :
@@ -1017,12 +1019,12 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
       </div>}
     </div>
 
-    {newPoint && unifiedAlphaVisualWorldEnabled() && <section className="living-result-earned-development" data-testid="result-new-point">
+    {(newPoint || waitingPoints > 0) && unifiedAlphaVisualWorldEnabled() && <section className="living-result-earned-development" data-testid="result-new-point">
       <span className="living-result-point-emblem" aria-hidden="true"><Award size={26} /></span>
-      <div><strong>{t('New development point earned', 'Заработано очко развития')}</strong>
-        {(!premiumVisualResult || !canAllocate) && <small>{t('Keep growing your permanent athlete build.', 'Продолжайте развивать специализацию атлета.')}</small>}</div>
-      {canAllocate && <button type="button" className="x2-btn" disabled={busy} onClick={onDevelopment}
-        data-testid="result-development">{t('Use earned point', 'Вложить очко')}</button>}
+      <div><strong>{waitingPoints > 1 ? `${waitingPoints} development points to use` : !newPoint ? '1 development point to use' : t('New development point earned', 'Заработано очко развития')}</strong>
+        {(!premiumVisualResult || !canAllocate && !waitingPoints) && <small>{t('Keep growing your permanent athlete build.', 'Продолжайте развивать специализацию атлета.')}</small>}</div>
+      {(canAllocate || waitingPoints > 0) && <button type="button" className="x2-btn" disabled={busy} onClick={onDevelopment}
+        data-testid="result-development">{waitingPoints > 1 ? 'Use them now' : t('Use earned point', 'Вложить очко')}</button>}
     </section>}
   </>;
   return (

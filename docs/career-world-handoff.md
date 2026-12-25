@@ -406,6 +406,21 @@ The third agent played as a club padel player who likes builds and tactics (new 
   (`closedUntil.ts`). The rule itself is unchanged.
 - Not a fault: the record under each plan on Match is the whole career's. The record against one pair is on the result.
 
+## Imitated players, third pass (25 Dec, main after PR #136)
+
+The novice again from the first screen (27 minutes), and a collector of things (new career, then 30 sets, a day away). One agent is one player: it shows
+where a screen misleads, not how often people do.
+
+- **Novice:** lost the first title set four times with three development points unspent. A lost title set never named them. The defeat now says
+  "3 development points to use" with one button, and the Athlete tab carries the number. The fifth set was won after the points went into Power and the plan changed.
+- **Novice, both rounds:** "Fund all trainers" emptied the wallet and named only the last trainer bought. It now shows every trainer, before and after (`FundedTrainers`).
+- **Novice:** 10 of 12 PP for a case, then the first title made it 10 of 24. The price rule is unchanged. When the current case is out of reach the case card also
+  offers the best case of a series already passed, at its own old price; it was sold before too, three folds deep in the collection.
+- **Collector:** the collection was two screens down behind two closed rows. "10/98" beside the case button opens it at once.
+- **Collector:** in a compact case receipt the series mark was drawn at 44 px over the item, so half of the prize was black. A case of a passed series now opens like any
+  other case (`ChestRevealStage`), the prize large.
+- Left for real people: whether the defeat run before the first title makes them leave, whether 98 things are a goal anyone wants.
+
 ## Sponsor contracts on the whole court (25 Dec, wave 8 after the Crown)
 
 Measured with `career:pace --court=on`, three careers, sets 101-200, Auto. Before is the build of wave 3, so the change holds everything done to the court on 25 Dec, not one PR.
@@ -436,3 +451,6 @@ The second club's champion, Camila & Diego, is a wall only on one plan: 60 Auto 
   goal on Career and Home (`careerGoals`, `WorldRoad`). The same step opens chapter 8 of the story.
 - A goal the player chose stays first. After the World Cup the usual order returns. During an Arena tour the only button is the tour's own.
 - Admission, draws, points and rewards of ranked events are unchanged.
+
+A lesson that asks for a plan, a side or a partner is not shown on Matchday before a club title set (`lessonWaits`): an imitated novice
+took "Win a set with Defence" into the final and lost it 0:2. The lesson still counts there if the player does it.

@@ -7,7 +7,7 @@ import { EARTH_EFFORT } from '../liveSettlement/candidateCareer';
 import type { DeltaState } from '../w19/deltaEngine';
 
 type T = (en:string,ru:string)=>string;
-const ICONS = {power:Zap,agility:Footprints,control:Target,endurance:Mountain,computer:Monitor};
+export const ICONS = {power:Zap,agility:Footprints,control:Target,endurance:Mountain,computer:Monitor};
 const AXIS = {
   power:['Power','Сила'], agility:['Agility','Ловкость'], control:['Control','Контроль'],
   endurance:['Endurance','Выносливость'], computer:['Computer','Компьютер'],

@@ -3,7 +3,7 @@ import { playCareer } from '../../../scripts/economy-pilot/playable';
 import { BASE_SEED } from '../../../scripts/economy-pilot/trace';
 import type { IncSave } from '../incrementalV02/extension';
 import { cancelHomeProgram, startHomeProgram } from '../v10c/development';
-import { lessonNeeds, lessonStart, readLoss, slipped, weakestFact, type Setup } from './coach';
+import { lessonNeeds, lessonStart, lessonWaits, readLoss, slipped, weakestFact, type Setup } from './coach';
 import { LESSONS, type LessonId } from './lessons';
 import type { FormRow, SetFact, WorldBlock } from './model';
 import { spendPlan } from './view';
@@ -87,4 +87,12 @@ it('the trainer follows the chosen direction, and the furthest-behind attribute 
   const trainer = (direction?: ('power' | 'control')[]) => JSON.stringify(spendPlan(state, inc, direction).find(s => s.id === 'trainer' || JSON.stringify(s).includes('rainer')));
   expect(trainer(['power'])).not.toBe(trainer());
   expect(trainer(['power'])).toContain('ower');
+});
+
+it('keeps a lesson about a plan quiet before a club title set, and only there', () => {
+  const { d } = at(4), ordinary: Setup = { plan: 'balanced', partner: 'partner_mateo', stage: false, live: true, veteran: false }, title = { ...ordinary, stage: true };
+  const before = { ...d, cleared: 0 }, after = { ...d, cleared: 4 };
+  expect(['tide-1', 'slipstream-1', 'slipstream-2', 'kiln-1'].map(id => lessonWaits(id as LessonId, before, title))).toEqual([true, true, true, true]);
+  expect(['tide-1', 'slipstream-1', 'kiln-1'].some(id => lessonWaits(id as LessonId, before, ordinary) || lessonWaits(id as LessonId, after, title))).toBe(false);
+  expect(['tide-6', 'kiln-6', 'bedrock-3', 'tide-4', 'tide-2'].some(id => lessonWaits(id as LessonId, before, title))).toBe(false);
 });
