@@ -101,6 +101,8 @@ export type RehearsalAimRisk = Readonly<{
   depthHalfSpan: number;
   overlapsSideWall: boolean;
   overlapsRearWall: boolean;
+  /** Chance of the shot rule to put this contact into the net or long. Absent where a set has no such rule. */
+  miss?: number;
 }>;
 /** Optional shot intent. x: lateral placement (-1 left .. 1 right). y: gesture, up (-1) requests pressure, down (+1) a softer, higher shot. */
 export interface Aim { x: number; y: number }
@@ -540,6 +542,8 @@ export class PracticePoint {
   readonly athletes: Athlete[];
   readonly events: PracticeEvent[] = [];
   private aimedRehearsalRisk?: RehearsalAimRisk;
+  /** Only on the copy `foreseeAim` plays ahead: every rule set answers there, not only those with a readout of their own. */
+  declare private foreseeing?: true;
   readonly inputs: TickInput[] = [];
   readonly ball: Ball;
   tick = 0;
@@ -1634,6 +1638,8 @@ export class PracticePoint {
     // target, RNG order, legal conditions, or any old racket/record.
     const model = v5Features(this.racketVersion) && actor.id === 'alex'
       ? actor.build.racketProfileV2 : undefined;
+    const shotRule = actor.build.shotSkill ? shotRow(profileAction ?? stroke.action, technique) : undefined;
+    const missing = shotRule ? missChance(shotRule, actor.build, stretch, actor.build.perk?.[technique ?? profileAction ?? stroke.action]) : 0;
     const landingSpread = (model === 'control' && offGlass ? 0.8 : 1) * steady;
     // Optional lab only: ambitious lateral angles have less room for execution
     // error. Control dampens the additional lateral scatter, never choosing a shot.
@@ -1643,7 +1649,7 @@ export class PracticePoint {
       ? 1 + 0.20 * clamp((Math.abs(target.x) - 3.2) / 0.9, 0, 1) *
         (1 - 0.6 * clamp((actor.build.control - 1) / 9, 0, 1))
       : 1;
-    if (actor.id === 'alex' && (isA633Career(this.racketVersion) ||
+    if (actor.id === 'alex' && (this.foreseeing || isA633Career(this.racketVersion) ||
         ((this.racketVersion === RACKET_COORDINATION_V1 || this.racketVersion === RACKET_CONVERGENCE_V1 ||
           isA633Lab(this.racketVersion)) && !this.serve && !this.clubRivalReply &&
           (this.scenario === 'glass' || this.scenario === 'prep_attack')))) {
@@ -1654,14 +1660,13 @@ export class PracticePoint {
         const depthHalfSpan = 0.5 * depthSpread * paceFactor * landingSpread;
         this.aimedRehearsalRisk = { tick: this.tick, aim: { ...target }, lateralHalfSpan, depthHalfSpan,
           overlapsSideWall: Math.abs(target.x) + lateralHalfSpan >= COURT_WORLD.HALF_W - COURT_WORLD.BALL_RADIUS,
-          overlapsRearWall: Math.abs(target.z) + depthHalfSpan >= COURT_WORLD.HALF_L - COURT_WORLD.BALL_RADIUS };
+          overlapsRearWall: Math.abs(target.z) + depthHalfSpan >= COURT_WORLD.HALF_L - COURT_WORLD.BALL_RADIUS, ...(shotRule ? { miss: missing } : {}) };
       } else this.aimedRehearsalRisk = undefined;
     }
     const targetX = target.x + (this.random() - 0.5) * spread * paceFactor * landingSpread * angleDispersion;
     const targetZ = target.z + depth * (this.random() - 0.5) * depthSpread * paceFactor * landingSpread;
     // One seeded draw per shot, only under the mark: the shot goes into the net or straight to the back glass.
-    const shotRule = actor.build.shotSkill ? shotRow(profileAction ?? stroke.action, technique) : undefined;
-    const miss = shotRule && this.random() < missChance(shotRule, actor.build, stretch, actor.build.perk?.[technique ?? profileAction ?? stroke.action]) ? this.random() < 0.5 ? 'net' as const : 'long' as const : undefined;
+    const miss = shotRule && this.random() < missing ? this.random() < 0.5 ? 'net' as const : 'long' as const : undefined;
     const powerOverhead = model === 'power' && !loft && !offGlass && stroke.action === 'smash' &&
       preparation >= 0.8 && stretch <= 0.75;
     if (powerOverhead) requestedArc *= 0.95;
@@ -1695,6 +1700,19 @@ export class PracticePoint {
   lastRehearsalAimRisk(): RehearsalAimRisk | undefined {
     const found = this.aimedRehearsalRisk;
     return found && { ...found, aim: { ...found.aim } };
+  }
+
+  /** What the hero's next contact would be if the thumb kept this aim and this run: the real rule played ahead on a copy.
+   * The copy has its own draws, and only the bounds of the scatter leave it, never where the ball will land. */
+  foreseeAim(ticks = 110): RehearsalAimRisk | undefined {
+    if (this.result || !this.racketHeld || this.heldConsumed || this.ball.hitter !== 'far') return undefined;
+    const { events, inputs, builds, ...state } = this;
+    void inputs;
+    const ahead: PracticePoint = Object.assign(Object.create(PracticePoint.prototype) as PracticePoint, structuredClone(state), { events: [...events], inputs: [], builds, foreseeing: true });
+    const from = this.tick;
+    for (let i = 0; i < ticks && !ahead.result && ahead.ball.hitter === 'far'; i++) ahead.step(this.lastMove, this.lastAim, { held: true });
+    const risk = ahead.lastRehearsalAimRisk();
+    return risk && risk.tick > from ? risk : undefined;
   }
 
   /** Read-only feedback for the held-family adapter. An explicit windup locks its

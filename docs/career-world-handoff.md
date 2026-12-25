@@ -287,3 +287,5 @@ screens hid training, investments, goals and the story step for all that time, a
 - **Move your points** (`talentV03/MovePoints.tsx`) replaces four drop-downs and a separate place to spend the points again. Take, put, see the court change, confirm once.
   `respec-v2` takes an optional `place`; the save, the 25 set wait and the price of skipping it are the same.
 - Seen on the way: with a strong late kit the court scale is full, so three points of Power added nothing to Drive. The board shows it honestly.
+
+- **Aim and elements on court (25 Dec, after depth law 1):** see `docs/aim-and-elements.md`. Drawing and a read-only forecast only.

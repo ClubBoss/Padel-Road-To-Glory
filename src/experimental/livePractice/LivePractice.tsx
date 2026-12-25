@@ -93,7 +93,7 @@ import { LiveSet } from './liveSet';
 import { PHYSICAL_COORDINATION_SCALE, executionForSetup, type ScaleId } from './sportingSetup';
 import { LocomotionTracker, resolveAll } from './locomotion';
 import { automaticServeOpening, careerManualServiceWindow, practiceFrame, type BallGuide, type ContactEvent } from './practiceFrame';
-import { reachOf, HOLDOUT_SCENARIOS, type ActorId, type Direction, type PracticeEvent, type Terminal, PointClosure, PracticePoint, replayPoint, RACKET_D23_RPG_V5, isTechniqueCareer, RACKET_POWER_V1, RACKET_UNIFIED_STAMINA_V1, RACKET_UNIFIED_STAMINA_V2, RACKET_MANUAL_SERVICE_LAB_V1, RACKET_SERVICE_FENCE_LAB_V2, RACKET_SERVICE_RULES_LAB_V3, isManualService, RACKET_V1, RACKET_HELD_V1, RACKET_PREP_B, RACKET_PREP_C, RACKET_CAPABILITY_V1, RACKET_COORDINATION_V1, RACKET_A633_LAB_V2, RACKET_SOFT_ANGLE_A1, isPreparation, SCENARIOS, STEP, STYLES, BUILD_PRESETS, type Authority, type ScenarioId, type Style, type Styles } from './simulation';
+import { reachOf, HOLDOUT_SCENARIOS, type ActorId, type Direction, type PracticeEvent, type RehearsalAimRisk, type Terminal, PointClosure, PracticePoint, replayPoint, RACKET_D23_RPG_V5, isTechniqueCareer, RACKET_POWER_V1, RACKET_UNIFIED_STAMINA_V1, RACKET_UNIFIED_STAMINA_V2, RACKET_MANUAL_SERVICE_LAB_V1, RACKET_SERVICE_FENCE_LAB_V2, RACKET_SERVICE_RULES_LAB_V3, isManualService, RACKET_V1, RACKET_HELD_V1, RACKET_PREP_B, RACKET_PREP_C, RACKET_CAPABILITY_V1, RACKET_COORDINATION_V1, RACKET_A633_LAB_V2, RACKET_SOFT_ANGLE_A1, isPreparation, SCENARIOS, STEP, STYLES, BUILD_PRESETS, type Authority, type ScenarioId, type Style, type Styles } from './simulation';
 import { decisiveRallyContact, terminalErrorContact, isDecisiveGlassReturn, pointFeedback, type DecisiveRallyContact } from '../waveX3/playtestFeedback';
 import type { Finish, PointResult } from './ball';
 import { ballOnsetContrastEnabled, continuousCourtPresentationEnabled, courtFeel, courtFeelEnabled, courtTone, wave1CourtReadabilityEnabled } from './courtFeel';
@@ -108,6 +108,8 @@ import { careerWorldPage } from '../careerWorld/flag';
 import { CourtSpectacle, crowdReaction, type PointEnd } from '../careerWorld/courtSpectacle';
 import { FirstTouch, useFirstTouch } from '../careerWorld/firstTouch';
 import { pointWords } from '../careerWorld/pointWords';
+import { aimSpread } from '../careerWorld/aimForecast';
+import { leadingElement } from '../careerWorld/courtElements';
 import { courtSharpness, KEY_RUSH, keyPoint, readKeyPoints, screenKeeper, writeKeyPoints } from '../careerWorld/phoneCourt';
 import '../careerWorld/liveCourt.css';
 
@@ -793,8 +795,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     // Career World only: ordinary points pass quickly, key points are played at 1x. Pacing only, see phoneCourt.ts.
     let keyOnly = false;
     // Career World only: spectators, camera and the weight of a hit. Drawing and pacing, see courtSpectacle.ts.
-    const spectacle = phoneCourt ? new CourtSpectacle(hallClub(renderedVenue, disposable?.loaded.setup)) : undefined;
+    const spectacle = phoneCourt ? new CourtSpectacle(hallClub(renderedVenue, disposable?.loaded.setup), leadingElement(disposable?.loaded.setup.depthLawV1?.ranks)) : undefined;
     const calm = () => reduced.matches || playback.speed !== 1;
+    let foreseen: { point: PracticePoint; tick: number; risk?: RehearsalAimRisk } | undefined;
     const keepScreen = phoneCourt ? screenKeeper() : undefined;
     let raf = 0;
     let width = 0;
@@ -1642,11 +1645,18 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         serviceFault:point.result?.reason === 'service_fault', age:shown.tick-point.tick,
       });
       const stage = hall ? courtHallStage(height, courtFirstStage(width, height, computeCourtStageRect(width, height, 'Cplus'))) : courtFirstStage(width, height, computeCourtStageRect(width, height, 'Cplus'));
+      // While the thumb holds an aim, the real rule is played ahead a few times a second: the drawn area is the one the ball gets.
+      if (phoneCourt && presented.aimPreview && display.phase === 'live' && point.aimCommand?.phase === 'holding') {
+        if (!foreseen || foreseen.point !== point || point.tick - foreseen.tick >= 3) { const risk = point.foreseeAim(); foreseen = { point, tick: point.tick, ...(risk ? { risk } : {}) }; }
+      } else if (point.aimCommand?.phase !== 'committed' || foreseen?.point !== point) foreseen = undefined;
+      const spread = foreseen?.risk && presented.aimPreview ? aimSpread(foreseen.risk) : undefined;
+      if (spread) courtCanvas.dataset.aimChance = spread.chance.toFixed(2); else delete courtCanvas.dataset.aimChance;
       const camera = spectacle?.view({ actors: presented.actors, ...(readyServer ? { readyServer } : {}) }, stage, width, height, calm()) ?? { zoom: 1, x: 0, y: 0 };
       ctx!.setTransform(dpr * camera.zoom, 0, 0, dpr * camera.zoom, dpr * camera.x, dpr * camera.y);
       const dressed = spectacle?.dress(presented, calm()) ?? presented;
       renderer.render(ctx!, {
         ...dressed,
+        ...(spread && foreseen?.risk && presented.aimPreview ? { aimPreview: { ...presented.aimPreview, target: foreseen.risk.aim, spread } } : {}),
         ...(earnedCourtGame ? {earnedCourtGame} : {}),
         ...(nearPairChaser ? {nearPairChaser} : {}),
         ...(premiumVisualStamina && guideRef.current === 'path' && !shown.ready && !shown.result ? { projectedFlightGuide: true as const } : {}),

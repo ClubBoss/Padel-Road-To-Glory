@@ -1,5 +1,5 @@
 import { nearPairRoleLabel, type NearPairChaser, type NearPairRole } from '../livePractice/nearPairRole';
-import { renderA633AimRegion } from './a633AimRegion';
+import { renderA633AimRegion, renderAimSpread } from './a633AimRegion';
 import type { SettledCourtMark } from '../livePractice/settledCourtMark';
 import { renderSettledCourtGlyph } from './settledCourtGlyph';
 import type { RehearsalAimRisk } from '../livePractice/simulation';
@@ -1469,7 +1469,9 @@ export class PadelMatchRenderer {
           const add = (from: ProjectedPoint, to: ProjectedPoint) => {
             const phase = guideDistance;
             if (frame.projectedFlightGuide) guideDistance += Math.hypot(to.x - from.x, to.y - from.y);
-            items.push({ key: (from.depthT + to.depthT) / 2, order: 0.5,
+            // A wide coloured trail never covers the ball itself: next to it, on the same side of the net, it is painted first.
+            const depth = (from.depthT + to.depthT) / 2, beside = frame.trailWeight !== undefined && i < 3 && !crossing;
+            items.push({ key: beside ? Math.min(depth, ballKey) : depth, order: 0.5,
               draw: () => this.renderTrailStroke(ctx, frame, from, to, frac, widthScale, phase) });
           };
           if (crossing) {
@@ -1809,22 +1811,26 @@ export class PadelMatchRenderer {
 
     // 1. Intended landing target zone: outer soft dispersion halo (honest uncertainty, never a guaranteed laser dot)
     //    + crisp inner crosshair ellipse. Readable in both normal and reduced-motion modes.
+    if (aim.spread) renderAimSpread(ctx, aim, aim.spread, stage, framing, Boolean(options.highContrastCourt));
     const outerRx = aim.careerServiceTarget ? Math.max(9,18 * dest.scale) : 18 * dest.scale;
     const outerRy = outerRx * 0.38;
-    ctx.fillStyle = aim.color;
-    ctx.globalAlpha = 0.14;
-    ctx.beginPath();
-    ctx.ellipse(dest.x, dest.y, outerRx, outerRy, 0, 0, Math.PI * 2);
-    ctx.fill();
+    if (!aim.spread) {
+      ctx.fillStyle = aim.color;
+      ctx.globalAlpha = 0.14;
+      ctx.beginPath();
+      ctx.ellipse(dest.x, dest.y, outerRx, outerRy, 0, 0, Math.PI * 2);
+      ctx.fill();
 
+      ctx.globalAlpha = 0.48;
+      ctx.lineWidth = Math.max(1, 1.2 * dest.scale);
+      ctx.setLineDash([Math.max(2, 3 * dest.scale), Math.max(2, 2.5 * dest.scale)]);
+      ctx.beginPath();
+      ctx.ellipse(dest.x, dest.y, outerRx, outerRy, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = aim.color;
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
     ctx.strokeStyle = aim.color;
-    ctx.globalAlpha = 0.48;
-    ctx.lineWidth = Math.max(1, 1.2 * dest.scale);
-    ctx.setLineDash([Math.max(2, 3 * dest.scale), Math.max(2, 2.5 * dest.scale)]);
-    ctx.beginPath();
-    ctx.ellipse(dest.x, dest.y, outerRx, outerRy, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
 
     const innerRx = aim.careerServiceTarget ? Math.max(5,8.5 * dest.scale) : 8.5 * dest.scale;
     const innerRy = innerRx * 0.38;
