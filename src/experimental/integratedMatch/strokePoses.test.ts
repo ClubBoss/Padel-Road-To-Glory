@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ActionSequence, ProcessedSprite } from './spriteAtlas';
-import { meetingPoses, mirrored, racketSide, turnedForStroke } from './strokePoses';
+import { meetingPoses, chooseMeeting, mirrored, racketSide, turnedForStroke, wristRange } from './strokePoses';
 
 const sprite = (handX: number) => ({ canvas: { width: 100, height: 200 }, width: 100, height: 200, anchorX: 40, anchorY: 200, handX, handY: 80, racketAngle: .5 }) as unknown as ProcessedSprite;
 const sequence = (...frames: ProcessedSprite[]) => ({ frames, contactProgress: .5 }) as unknown as ActionSequence;
@@ -20,7 +20,7 @@ describe('painted poses that meet the ball', () => {
   it('offers every ground stroke on both sides and prefers the recorded one', () => {
     const own = sprite(90), other = sprite(70), poses = meetingPoses({ forehand: sequence(own), backhand: sequence(other) }, 'forehand', false);
     expect(poses).toHaveLength(4);
-    expect(poses[0]).toEqual({ sprite: own, mirrored: false, cost: 0 });
+    expect(poses[0]).toEqual({ sprite: own, mirrored: false, own: true, cost: 0 });
     expect(Math.min(...poses.slice(1).map(p => p.cost))).toBeGreaterThan(0);
   });
 
@@ -35,5 +35,15 @@ describe('painted poses that meet the ball', () => {
     const side = sprite(90), ready = sprite(80);
     expect(racketSide(turnedForStroke(side, ready, true, 1))).toBe(1);
     expect(racketSide(turnedForStroke(side, ready, true, -1))).toBe(-1);
+  });
+
+  it('walks to the ball instead of folding the wrist', () => {
+    const own = sprite(90), poses = meetingPoses({ forehand: sequence(own) }, 'forehand', false), sweet = { x: 0, y: -40 };
+    const meet = (x: number, y: number) => chooseMeeting(poses, { ball: { x, y }, metre: { x: 60, z: 30 }, maxStep: 1, size: () => 1, sweet })!;
+    expect(wristRange(own).max - wristRange(own).min).toBeLessThan(2.5);
+    expect(meet(160, -120).stepX).toBeGreaterThan(.5);
+    expect(meet(-160, -120).mirrored).toBe(true);
+    expect(meet(60, -40).bend).toBeGreaterThan(0);
+    expect(Math.hypot(meet(900, 0).stepX, meet(900, 0).stepZ)).toBeCloseTo(1);
   });
 });

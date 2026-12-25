@@ -1,3 +1,4 @@
+import type { Coming } from './courtWindup';
 import type { ActorLegs, FootOffset, PresentationActorState } from '../integratedMatch/contract';
 
 /**
@@ -78,10 +79,11 @@ export class CourtGait {
    * left they run backwards. The ready stance with real steps works in every direction. The body turns
    * only in a stroke, where the turn is painted.
    */
-  dress(actors: readonly PresentationActorState[], now: number, turned: (id: string) => -1 | 1 | undefined = () => undefined): readonly PresentationActorState[] {
+  dress(actors: readonly PresentationActorState[], now: number, turned: (id: string) => -1 | 1 | undefined = () => undefined,
+    coming: (id: string) => Coming | undefined = () => undefined, drawn: (id: string) => { x: number; z: number } | undefined = () => undefined): readonly PresentationActorState[] {
     return actors.map(a => {
       if (a.position.mode !== 'world-3d') return a;
-      const legs = this.step(a.id, a.position.x, a.position.z, now);
+      const off = drawn(a.id), legs = this.step(a.id, a.position.x + (off?.x ?? 0), a.position.z + (off?.z ?? 0), now), ahead = coming(a.id);
       const kinematics = a.kinematics ?? { leanRad: 0, crouchPx: 0, isPlanted: true };
       if (a.strike) {
         // The feet come under the painted stroke by contact and step out of it again at the end of the follow-through.
@@ -92,7 +94,7 @@ export class CourtGait {
       }
       const side = a.team === 'near' ? turned(a.id) : undefined;
       if (a.action !== 'ready' && a.action !== 'run_left' && a.action !== 'run_right') return a;
-      return { ...a, action: 'ready' as const, kinematics: { ...kinematics, shuffleStep: undefined, shufflePx: 0, legs, ...(side ? { pose: 'turned' as const, side } : {}) } };
+      return { ...a, action: 'ready' as const, kinematics: { ...kinematics, shuffleStep: undefined, shufflePx: 0, legs, ...(side ? { pose: 'turned' as const, side } : {}), ...(ahead ? { coming: ahead } : {}) } };
     });
   }
 }

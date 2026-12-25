@@ -95,6 +95,7 @@ export class CourtSpectacle {
   private flight = 0;
   private readonly gait = new CourtGait();
   private readonly windup = new CourtWindup();
+  private readonly steps = new Map<string, { x: number; z: number }>();
 
   constructor(private readonly club: number) {}
 
@@ -102,7 +103,7 @@ export class CourtSpectacle {
   begin(key = false): void {
     this.ended = undefined; this.tension = key ? 0 : undefined; this.stop = 0; this.flight = 0;
     this.from = this.camera; this.away = 0;
-    this.speeds.clear(); this.gait.reset(); this.windup.reset(); this.server = undefined;
+    this.speeds.clear(); this.gait.reset(); this.windup.reset(); this.steps.clear(); this.server = undefined;
   }
 
   private random(): number { return (this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0) / 0x100000000; }
@@ -219,7 +220,7 @@ export class CourtSpectacle {
       return at < 0 || at > jumps ? 0 : Math.abs(Math.sin(at * Math.PI)) * (joy.set ? .34 : .22);
     };
     let winner = 0;
-    const actors = this.gait.dress(frame.actors, this.clock, id => this.windup.side(id));
+    const actors = this.gait.dress(frame.actors, this.clock, id => this.windup.side(id), id => this.windup.coming(id), id => this.steps.get(id));
     return { ...frame, trailWeight, actors: joy && !calm ? actors.map(a => a.team !== joy.winner || a.action !== 'celebrate' || a.position.mode !== 'world-3d' ? a
       : { ...a, position: { ...a.position, jumpY: hop(winner++) } }) : actors };
   }
@@ -229,6 +230,7 @@ export class CourtSpectacle {
       backdrop: (ctx, stage, court) => this.drawCrowd(ctx, stage, court, frame, calm),
       ground: (ctx, stage) => this.drawBits(ctx, stage, true),
       air: (ctx, stage) => { this.drawRipples(ctx, stage, calm); this.drawBits(ctx, stage, false); this.drawHits(ctx, stage); },
+      stepped: (id, x, z) => { this.steps.set(id, { x, z }); },
     };
   }
 

@@ -1,3 +1,4 @@
+import { CHARGE_TICKS, chargeMobility, chargePace } from './chargeLaw';
 import { missChance, shotRow, smashNerve, type ShotId } from './shotSkill';
 import { validTechniqueLoadoutV1, type TechniqueIdV1, type TechniqueLoadoutV1 } from '../athleteMastery9/techniqueRegistryV1';
 import { manualServiceTarget } from './manualServicePractice';
@@ -186,7 +187,7 @@ export type Gesture = 'pressure' | 'finesse' | 'placed';
 /** Match axes on the kernel scale (1-10, 5 neutral). `sync` is the partner's pair chemistry (0-100), read only for the second athlete of a pair. */
 /** Integrated RPG v3 only. Tier 1 is absent; each tier is frozen at preparation from permanent ranks. */
 export type RpgMasteryV3 = { readonly angle?: 2 | 3; readonly rush?: 2 | 3 };
-export interface Build { /** Share of a hard shot's surprise this player sees coming. */ read?: number; /** Shots follow the common difficulty table (shotSkill.ts). */ shotSkill?: 1; /** Shots this player does better than their stats say (playerFormula.ts). */ perk?: Readonly<Partial<Record<ShotId, number>>>; /** Partner only: whose shots they choose, instead of the pair's plan. */ manner?: Style; techniqueLoadoutV1?: TechniqueLoadoutV1; racketProfileV2?: 'power' | 'control'; courtSideV1?: 'left' | 'right'; progression?: { endurance:number; angle:boolean; tendency?: HeroTendency; mastery?: RpgMasteryV3; flatDrive?: 1 | 2 | 3 }; power: number; agility: number; control: number; sync?: number; contextual?: ContextualBuild }
+export interface Build { /** Share of a hard shot's surprise this player sees coming. */ read?: number; /** Shots follow the common difficulty table (shotSkill.ts). */ shotSkill?: 1; /** A held stroke charges slowly and costs speed from the start (chargeLaw.ts). */ charge?: 1; /** Shots this player does better than their stats say (playerFormula.ts). */ perk?: Readonly<Partial<Record<ShotId, number>>>; /** Partner only: whose shots they choose, instead of the pair's plan. */ manner?: Style; techniqueLoadoutV1?: TechniqueLoadoutV1; racketProfileV2?: 'power' | 'control'; courtSideV1?: 'left' | 'right'; progression?: { endurance:number; angle:boolean; tendency?: HeroTendency; mastery?: RpgMasteryV3; flatDrive?: 1 | 2 | 3 }; power: number; agility: number; control: number; sync?: number; contextual?: ContextualBuild }
 export const NEUTRAL_BUILD: Build = { power: 5, agility: 5, control: 5 };
 export const BUILD_PRESETS = {
   balanced: { power: 5, agility: 5, control: 5 },
@@ -788,8 +789,11 @@ export class PracticePoint {
           : isA633Career(this.racketVersion)
             ? 1 + 0.24 * clamp((actor.build.power - 1) / 9 - 0.25 * staminaFatigue(actor.staminaV1 ?? 1), 0, 1)
             : 1;
-        actor.preparation = wants && !(actor === alex && released) ? Math.min(1, (actor.preparation ?? 0) + prepRate / PREP_TICKS) : 0;
-        actor.preparationMobility = (this.racketVersion === RACKET_PREP_C || isCapability(this.racketVersion)) ? preparationMobility(actor.preparation) : 1;
+        // Charge law 1: only a stroke the player holds. It starts from nothing, fills evenly and slows the player as it fills.
+        const charging = userOwns && actor.build.charge === 1;
+        const before = charging && this.heldTicks === 1 ? 0 : actor.preparation ?? 0;
+        actor.preparation = wants && !(actor === alex && released) ? Math.min(1, before + prepRate / (charging ? CHARGE_TICKS : PREP_TICKS)) : 0;
+        actor.preparationMobility = charging ? chargeMobility(actor.preparation) : (this.racketVersion === RACKET_PREP_C || isCapability(this.racketVersion)) ? preparationMobility(actor.preparation) : 1;
         actor.preparationAction = wants ? this.intentStroke(actor, plan?.ball ?? this.ball, userOwns ? aim : null) : undefined;
       }
       moveAthlete(actor, actor.intent, this.ball);
@@ -1227,6 +1231,7 @@ export class PracticePoint {
       // Longer flight lowers horizontal pace while preserving the chosen landing target.
       // Preparation helps most on comfortable attacking contacts, not stretched saves.
       arc *= 1 + (compact ? 0.10 : 0.48) * (1 - preparation) * (0.35 + 0.65 * comfort);
+      if (stroke.explicit && actor.build.charge === 1) arc *= chargePace(preparation, comfort);
     }
     let paceCap = stroke.action === 'smash' ? PACE_CAP_SMASH : stroke.action === 'bandeja' ? PACE_CAP_BANDEJA : Infinity;
     if (actor.staminaV2 && Number.isFinite(paceCap)) paceCap *= 1 - .32 * v2Load(actor);
