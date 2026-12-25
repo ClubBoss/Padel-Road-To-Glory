@@ -6,6 +6,7 @@ import { availableSp, axes, techniqueAccessV1, techniqueLearnedV1, type Axis, ty
 import { placeRanks, rebuildReviewKey, respecPriceCents, respecRanks, respecSetsLeft, RESPEC_COOLDOWN_SETS } from '../../lib/legacies/specializationRebuild';
 import { techniqueCatalogue, type TechniqueIdV1 } from '../athleteMastery9/techniqueRegistryV1';
 import { BuildShape } from './BuildShape';
+import { closedUntil } from './closedUntil';
 import { CourtBars } from '../careerWorld/CourtEffect';
 import { formOf, ordinaryAthlete } from '../careerWorld/courtNumbers';
 import type { CandidateAction } from '../liveSettlement/candidateCareer';
@@ -30,11 +31,11 @@ export function MovePoints({ rpg, delta, blocked, ru, act }: { rpg: RpgState; de
   // A bar that is already full says nothing about a move, so only the bars that move are drawn; the character below always answers.
   const before = formOf(ordinaryAthlete(delta, rpg)), after = step && formOf(ordinaryAthlete(delta, step.next)), rows = after ? (['shot', 'run', 'spread', 'saved'] as const).filter(k => Math.abs(after[k] - before[k]) > 1e-9) : [];
   const set = (a: Axis, by: number) => setPlan({ at: key, want: { ...want, [a]: want[a] + by } });
-  const why = done ? 'After your next set' : delta.tour?.active ? 'After the Arena tour' : delta.development?.home || delta.development?.coach || delta.training ? 'After training' : blocked ? 'After this event' : poor ? formatCashCents(price) : undefined;
+  const why = done ? 'After your next set' : blocked && closedUntil(delta) ? closedUntil(delta) : blocked ? 'After this event' : poor ? formatCashCents(price) : undefined;
   const techniques = step ? techniqueCatalogue(rpg).filter(id => techniqueAccessV1(rpg, id) !== techniqueAccessV1(step.next, id)) : [];
   return <details className="mp" data-testid="specialization-respec">
     <summary><Shuffle size={20} aria-hidden="true" /><strong>Move your points</strong>
-      <span className="mp-when" data-free={!left || undefined}>{left ? <><Hourglass size={14} aria-hidden="true" /><span className="cw-sr">Free again in </span>{left} {left === 1 ? 'set' : 'sets'}</> : 'Free'}</span><ChevronDown className="mp-turn" size={18} aria-hidden="true" /></summary>
+      <span className="mp-when" data-free={!left && !shut || undefined}>{blocked && why ? <><Lock size={14} aria-hidden="true" />{why}</> : left ? <><Hourglass size={14} aria-hidden="true" /><span className="cw-sr">Free again in </span>{left} {left === 1 ? 'set' : 'sets'}</> : 'Free'}</span><ChevronDown className="mp-turn" size={18} aria-hidden="true" /></summary>
     <div className="mp-body">
       <ul>{axes.map(a => { const [Icon, name] = AXIS[a], was = rpg.ranks[a], now = want[a];
         return <li key={a} data-axis={a}><Icon size={20} aria-hidden="true" /><span className="mp-name">{name}
