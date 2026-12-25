@@ -19,5 +19,5 @@ export function learnedAim(aim: Aim | null, mode: LobLearningMode, learned: bool
   return aim && mode === 'unlock' && !learned && aim.y >= (hemisphere ? 1 / 256 : 0.45) ? { ...aim, y: hemisphere ? -aim.y : 0 } : aim;
 }
 export function learnedRacket(input: RacketInput, mode: LobLearningMode, learned: boolean): RacketInput {
-  return { held: input.held, ...(input.swing === undefined ? {} : { swing: learnedAim(input.swing, mode, learned) }) };
+  return { held: input.held, ...(input.kept ? { kept: true as const } : {}), ...(input.swing === undefined ? {} : { swing: learnedAim(input.swing, mode, learned) }) };
 }

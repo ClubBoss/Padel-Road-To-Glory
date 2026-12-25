@@ -1,6 +1,8 @@
 import { gearValue } from './gearCompare';
-import { allocate, angleAccess, availableSp, netRushAccess, permanentRank, techniqueTier, remainingSp,
+import { allocate, angleAccess, availableSp, netRushAccess, permanentRank, techniqueAccessV1, techniqueEquippedCountV1, techniqueEquippedV1, techniqueTier, remainingSp,
   type Axis, type RpgState } from '../../lib/legacies/progression';
+import { ordinaryTechniqueName } from '../talentV03/ordinaryTechniqueCopy';
+import { TECHNIQUE_ACTIVE_CAP_V1, techniqueCatalogue } from '../athleteMastery9/techniqueRegistryV1';
 import { archiveBonus } from '../bplus/archive';
 import type { DeltaState } from '../w19/deltaEngine';
 import type { T } from './waveX2Model';
@@ -41,6 +43,9 @@ export function pointAllocationPreview(rpg: RpgState, delta: DeltaState, axis: A
     rushTierBefore: netRushAccess(rpg) ? techniqueTier(rpg, 'rush') : undefined,
     rushTierAfter: netRushAccess(next) ? techniqueTier(next, 'rush') : undefined,
     rushAlreadyEquipped: rpg.activeNetRush === true,
+    /** Techniques this very point could put on court instead: open already, off, and nothing else left to pay for them. */
+    techniquesWaiting: remaining === 0 && rpg.techniqueProfileV1 === 'ordinary-techniques-v1' && techniqueEquippedCountV1(rpg) < TECHNIQUE_ACTIVE_CAP_V1
+      ? techniqueCatalogue(rpg).filter(id => techniqueAccessV1(rpg, id) && !techniqueEquippedV1(rpg, id)).map(id => ordinaryTechniqueName(id, false)) : [],
     canFreeRpgPoint: next.activeAngle && next.learnedAngle && angleAccess(next) };
 }
 
@@ -100,6 +105,7 @@ export function PointAllocationReview({ choice, t, onInvest, onKeep, onReviewTec
           : t(`After this: ${choice.remaining} development points left`, `Остаток очков развития: ${choice.remaining}`)}</small>
       <small>{t('Investing is permanent. You can keep the point and still play or train.',
         'Вложение необратимо. Можно сохранить очко и всё равно играть или тренироваться.')}</small>
+      {choice.techniquesWaiting.length > 0 && <small data-testid="allocate-technique-waiting"><b>Your last free point.</b> Keep it to put {choice.techniquesWaiting[0]} on court.</small>}
       {angle && <small>{angle}</small>}
       {rush && <small>{rush}</small>}
       {rushTierGain && <small data-testid="allocate-rush-tier-gain">

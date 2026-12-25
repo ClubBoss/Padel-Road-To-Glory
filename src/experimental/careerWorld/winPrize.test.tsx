@@ -34,7 +34,7 @@ it('promises exactly the money and the item that a win then pays', () => {
 
 it('shows the money, the item only where there is one, and a quieter sum for a repeat', () => {
   const text = (p: Parameters<typeof WinPrize>[0]['prize']) => renderToStaticMarkup(<WinPrize prize={p} />);
-  expect(text({ cents: 16_500, about: false, gear: true })).toContain('aria-label="For a win: $165 and an item"');
+  expect(text({ cents: 16_500, about: false, gear: true })).toContain('aria-label="For a win: $165 and a case"');
   expect(text({ cents: 2_730, about: false, gear: false })).toContain('aria-label="For a win: $27.30"');
   expect(text({ cents: 4_000, about: true, gear: false })).toMatch(/data-about="true".*≈\$40/);
   expect(text(undefined)).toBe('');

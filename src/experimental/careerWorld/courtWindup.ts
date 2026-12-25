@@ -1,4 +1,5 @@
 import type { PresentationActorState } from '../integratedMatch/contract';
+import type { A633ReachVisual } from '../livePractice/a633Presentation';
 import { advanceBall, type Ball } from '../livePractice/ball';
 import { reachOf, STEP, type Athlete, type PracticePoint } from '../livePractice/simulation';
 
@@ -7,11 +8,23 @@ import { reachOf, STEP, type Athlete, type PracticePoint } from '../livePractice
  * is still on its way. Read-only: looks ahead along the flight that everybody sees. The stroke itself, its moment and its kind
  * stay the recorded ones.
  */
-const AHEAD = 24, REACT = 8, KEEP_MS = 330, DOUBT_MS = 90;
+const AHEAD = 24, REACT = 8, KEEP_MS = 330, DOUBT_MS = 90, FLASH = 18;
 const SPEED = 5.5;
 
 export type Coming = NonNullable<NonNullable<PresentationActorState['kinematics']>['coming']>;
-type Seen = Pick<PracticePoint, 'tick' | 'ready' | 'result' | 'hits' | 'ball' | 'athletes' | 'events'>;
+type Seen = Pick<PracticePoint, 'tick' | 'ready' | 'result' | 'hits' | 'ball' | 'athletes' | 'events'> & Partial<Pick<PracticePoint, 'aimCommand'>>;
+
+/** The side of the hero the ball will pass on, long before it is known who takes it. */
+export function passingSide(point: Readonly<Seen>): -1 | 1 | undefined {
+  const hero = point.athletes[0]!, probe: Ball = { ...point.ball };
+  if (point.ready || point.result || probe.hitter !== 'far') return undefined;
+  for (let t = 0; t < 120; t++) {
+    if (probe.z > hero.z - .4 || advanceBall(probe, STEP)) break;
+  }
+  const off = probe.x - hero.x;
+  // A ball further to the left is run to first, and where the player stops is not known yet.
+  return Math.abs(off) < .25 || off < -1.3 ? undefined : off < 0 ? -1 : 1;
+}
 
 /** The next player to hit and the side of the body the ball comes to, from the flight of the ball. */
 export function nextStroke(point: Readonly<Seen>): { id: string; side: -1 | 1; ticks: number; coming: Coming } | undefined {
@@ -40,7 +53,10 @@ export function nextStroke(point: Readonly<Seen>): { id: string; side: -1 | 1; t
 export class CourtWindup {
   private readonly turns = new Map<string, { lost: number; side: -1 | 1; doubt: number; coming?: Coming }>();
 
-  reset(): void { this.turns.clear(); }
+  private lifted = 0; private liftSide: -1 | 1 = 1; private liftDoubt = 0; private fullFor = 0;
+  private seen?: Omit<A633ReachVisual, 'preparation' | 'flash'>;
+
+  reset(): void { this.turns.clear(); this.lifted = 0; this.liftSide = 1; this.liftDoubt = 0; this.fullFor = 0; this.seen = undefined; }
 
   advance(point: Readonly<Seen>): void {
     const next = nextStroke(point);
@@ -57,7 +73,22 @@ export class CourtWindup {
       }
     }
     for (const a of point.athletes) if (a.stroke) this.turns.delete(a.id);
+    // The hero's arm follows the charge up at once and comes down gently when the stroke is given up.
+    const hero = point.athletes[0]!, phase = point.aimCommand?.phase;
+    const charge = phase === 'holding' ? hero.preparation ?? 0 : phase === 'committed' ? hero.stroke?.preparation ?? 0 : 0;
+    this.lifted = charge > 0 ? Math.min(charge, this.lifted + .12) : hero.stroke ? 0 : Math.max(0, this.lifted - .08);
+    this.fullFor = this.lifted > .99 ? this.fullFor + 1 : 0;
+    if (phase === 'holding' || phase === 'committed') { const y = point.aimCommand?.aim?.y; this.seen = { groundReach: reachOf(hero), phase: phase === 'holding' ? 'preparing' : 'committed', intent: y ? y > 0 ? 'lob' : 'pressure' : 'placed' }; }
+    const side = passingSide(point);
+    this.liftDoubt = side && side !== this.liftSide ? this.liftDoubt + 1 : 0;
+    if (side && (this.lifted < .1 || this.liftDoubt * STEP * 1000 > DOUBT_MS)) this.liftSide = side;
   }
+
+  /** How far the hero's arm is up, and on which side. */
+  lift(id: string): { readonly raise: number; readonly side: -1 | 1 } | undefined { return id === 'alex' && this.lifted > 0 ? { raise: this.lifted, side: this.liftSide } : undefined; }
+
+  /** The arc on the court, from the same strength as the arm, so that both always tell the same. */
+  arc(): A633ReachVisual | undefined { return this.lifted > 0 && this.seen ? { ...this.seen, preparation: this.lifted, ...(this.fullFor ? { flash: Math.max(0, 1 - (this.fullFor - 1) / FLASH) } : {}) } : undefined; }
 
   coming(id: string): Coming | undefined { return this.turns.get(id)?.coming; }
 

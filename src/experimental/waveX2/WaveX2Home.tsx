@@ -32,7 +32,7 @@ import './freezeExperience.css';
 import { ClubRunway } from '../convergenceCup/ClubRunway';
 import { StoryLink } from '../livingCareerV05/LivingCareerExtras';
 import { rivalChapter } from '../livingCareerV05/livingV05';
-import { Layers, Pencil, ArrowUpRight, BookOpen, Coins, Dumbbell, History, Play, Shirt, Swords, Trophy } from 'lucide-react';
+import { Pencil, ArrowUpRight, BookOpen, Coins, Dumbbell, History, Play, Shirt, Swords, Trophy } from 'lucide-react';
 import { livingHomeState, type RecentHomeSet } from './livingHomeModel';
 import './livingHome.css';
 import './premiumHome.css';
@@ -40,7 +40,6 @@ import './clubhouseHome.css';
 import { TrainingMatchHandoff, type DrillContinuation, type TrainingMatchTarget } from './TrainingMatchHandoff';
 import { savedSetCopy, type SavedSetPhase } from './savedSetPresentation';
 import { HOME_MS } from '../v10c/development';
-import { MoreFold } from '../careerWorld/CareerWorld';
 import { HomeRoom, unfold, type HomeRoomLife } from '../careerWorld/HomeRoom';
 import { angleAccess, availableSp, effortRank, netRushAccess, nextTierRank, permanentRank, techniqueAxis, techniqueTier, remainingSp, type RpgState, type TechniqueId } from '../../lib/legacies/progression';
 import { SavedAthleteCadence } from './AthletePlayingProfile';
@@ -165,7 +164,7 @@ export function WaveX2Home({
   onUpgradeHome: () => void;
   onCollect: () => void;
   /** V0.2 incremental slice (flag-gated): its home tier drives the room art, and its panel replaces the cosmetic move and sponsor chip. */
-  incremental?: { tier: number; tiers: number; signature?: boolean; legacyWings?: number; /** Career World TEST places the athlete's next step inside the panel. */ panel: ReactNode | ((athlete: ReactNode) => ReactNode); /** Career World TEST */ world?: HomeRoomLife };
+  incremental?: { tier: number; tiers: number; signature?: boolean; legacyWings?: number; /** Career World TEST places the athlete's next step inside the panel. */ panel: ReactNode | ((athlete: ReactNode, more?: ReactNode) => ReactNode); /** Career World TEST */ world?: HomeRoomLife };
   clubGoalLine?: string;
   crownSeriesResume?: { round:1 | 2; rival:string; open:(keyboard:boolean)=>void };
 }) {
@@ -265,7 +264,7 @@ export function WaveX2Home({
   ) : activeTour ? (
     <button type="button" className="x2-cta is-block" data-testid="wx-home-play" onClick={event => onOpenActiveTour?.(event.detail === 0)}>
       <Trophy size={18} aria-hidden="true" />
-      {t('Review active Arena tour', 'Открыть текущий тур Арены')}
+      {incremental?.world ? t('Next cup', 'Следующий кубок') : t('Review active Arena tour', 'Открыть текущий тур Арены')}
     </button>
   ) : next?.live ? (
     <button type="button" className="x2-cta is-block" data-testid="wx-home-play" disabled={disabled || busyPlay} onClick={onPlay}>
@@ -288,7 +287,7 @@ export function WaveX2Home({
   const actionBeforeLineup = visualPilot || complete || clubhouse;
   const roomUpgradeAnchor = clubhouse && Boolean(incremental) && !draftOpen && !activeTour &&
     typeof window !== 'undefined' && careerLifeEnabled(window.location);
-  const actions = journal && !(actionBeforeLineup && storyPin) ? (
+  const actions = journal && !incremental?.world && !(actionBeforeLineup && storyPin) ? (
           <div className="lh-actions">
             {play}
             <button type="button" className="lh-journal" data-testid="lh-journal"
@@ -412,10 +411,10 @@ export function WaveX2Home({
             {clubhouse ? <div className="clubhouse-home-byline">
               <span className="clubhouse-home-resident" data-testid="clubhouse-resident">{onEditPlayer ? <button type="button" className="hl-resident" data-testid="hero-edit" aria-label={`${displayName ?? state.athlete.athleteName}. Change name and look`} onClick={onEditPlayer}>{displayName ?? state.athlete.athleteName}<Pencil size={12} aria-hidden="true" /></button> : displayName ?? state.athlete.athleteName}</span>
               <AthleteKitAccent color={athleteKitColor} t={t} />
-              <span className="x2-eyebrow">{t('Home', 'Дом')} · {incremental ? `${incremental.tier + 1}/${incremental.tiers}` : `${tier + 1}/4`}</span>
+              {!world && <span className="x2-eyebrow">{t('Home', 'Дом')} · {incremental ? `${incremental.tier + 1}/${incremental.tiers}` : `${tier + 1}/4`}</span>}
             </div> : <span className="x2-eyebrow">{t('Home', 'Дом')} · {incremental ? `${incremental.tier + 1}/${incremental.tiers}` : `${tier + 1}/4`}</span>}
             <h2 className="x2-title">{roomName}</h2>
-            {evolution && (
+            {evolution && !world && (
               <div className="r7-home-tier-pips" aria-hidden="true" data-testid="r7-home-tier-pips">
                 {Array.from({ length: incremental!.tiers }, (_, i) => (
                   <span key={i} className={i <= evolution.tier ? 'is-on' : ''} />
@@ -609,7 +608,7 @@ export function WaveX2Home({
   return (
     <div data-world={world ? '' : undefined} className={'x2-home x2-enter' + (playtest ? ' x7-home' : '') + (room ? ' lh-home' : '') + (experience ? ' freeze-home' : '') + (premiumHome ? ' premium-home-reflow' : '') + (complete ? ' completion-home' : '') + (clubhouse ? ' clubhouse-home' : '') + (visualPilot ? ' pv-home' : '')} data-testid="wx-home-screen">
       <section className="x2-room" data-testid="wx-living-room" data-housing-tier={evolution?.tier ?? tier} data-home-appearance={evolution?.appearance} aria-label={roomName}>
-        {world ? <div className="cw-room-heading">{plaque}{world.open?.('invest') !== false && nextMove}</div> : premiumHome && plaque}
+        {world ? <div className="cw-room-heading">{plaque}</div> : premiumHome && plaque}
         {premiumHome ? <div className="premium-home-stage">{stage}</div> : stage}
         {!premiumHome && !world && plaque}
         {!world && nextMove}
@@ -673,7 +672,7 @@ export function WaveX2Home({
         </div>}
 
         {actionBeforeLineup && actions}
-        {buildUp && <button type="button" className="x2-btn is-quiet pv-home-build-up" data-testid="pv-home-build-up"
+        {buildUp && !world && <button type="button" className="x2-btn is-quiet pv-home-build-up" data-testid="pv-home-build-up"
           style={{ minHeight: 44, whiteSpace: 'normal' }} onClick={event => onChooseOpponent?.({ kind: 'ordinary', name: buildUp.name }, event.detail === 0)}>
           {world && buildSets ? <span className="cw-ticket-other"><X3PairArt name={buildUp.name} /><span className="cw-sr">{buildUp.text}</span><strong aria-hidden="true">{buildUp.name}</strong><Versus won={buildSets.won} lost={buildSets.lost} label="" /></span> : buildUp.text}</button>}
         {!visualPilot && rewardActions}
@@ -699,7 +698,7 @@ export function WaveX2Home({
           </button>
         )}
       </section>}
-      {visualPilot && (firstGear || (!activeTour && onOpenCases && collectionMastery && caseReadiness(state))) &&
+      {visualPilot && !world && (firstGear || (!activeTour && onOpenCases && collectionMastery && caseReadiness(state))) &&
         <div className="pv-home-reward-action" data-testid="pv-home-reward-action">{rewardActions}</div>}
       {world?.story}
       {visualPilot && !world && <nav className="pv-home-rail" aria-label={t('Clubhouse shortcuts','Быстрый доступ')}>
@@ -712,8 +711,7 @@ export function WaveX2Home({
       {!activeCompetition && showTrainingMatch && <TrainingMatchHandoff receipt={drillReceipt} target={trainingMatch} continuation={continuation || undefined} ru={ru} t={t} />}
       {!world && development}
       {cupRunway && <ClubRunway state={state} ru={ru} t={t} />}
-      {typeof incremental?.panel === 'function' ? incremental.panel(world && development) : incremental?.panel}
-      {world && world.open?.('invest') !== false && <MoreFold id="cw-home-more" title={t('More at home', 'Ещё дома')} icon={<Layers size={20} aria-hidden="true" />}>{world.more}{notes}</MoreFold>}
+      {typeof incremental?.panel === 'function' ? incremental.panel(world && development, world && world.open?.('invest') !== false && <>{(firstGear || onOpenCases && collectionMastery && caseReadiness(state)) && <div className="pv-home-reward-action">{rewardActions}</div>}{world.more}{notes}</>) : incremental?.panel}
     </div>
   );
 }

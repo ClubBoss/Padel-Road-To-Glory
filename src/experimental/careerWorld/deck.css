@@ -9,3 +9,13 @@
 .x2 .cw-deck-panels > div[hidden] { display: none; }
 /* The tab already names the section, so its own heading is not repeated. */
 .x2.x2.x2[data-career-world] .cw-deck-panels > div > .cw-fold:first-child:not(.cw-more) > summary { display: none; }
+/* The same sections as pictures only; each opens in a sheet. */
+.cw-launch-row { display: flex; justify-content: space-around; gap: 2px; }
+.x2 .cw-launch-row > button { position: relative; display: grid; flex: 1 1 0; justify-items: center; align-content: start; gap: 5px; min-width: 44px; min-height: 64px; padding: 2px 0; border: 0; background: none; box-shadow: none; color: #dfe9ef; font: 600 12px/1.1 var(--x2-body, inherit); cursor: pointer; }
+.cw-launch-row > button > i { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: rgba(255, 255, 255, .09); color: #ffe3a0; }
+.cw-launch-row > button:active > i { scale: .92; }
+.x2 .cw-launch-row > button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; border-radius: 12px; }
+.cw-launch-row > button[data-mark]::after { content: ''; position: absolute; top: 2px; left: calc(50% + 13px); width: 11px; height: 11px; border: 2px solid #0b1c30; border-radius: 50%; background: #ff7d5c; }
+/* Inside a sheet a card is not a card again. */
+.x2.x2.x2.x2.x2[data-career-world] .cw-sheet .cw-deck-panels > div { gap: 14px; }
+.x2.x2.x2.x2.x2[data-career-world] .cw-sheet .cw-deck-panels > div > :is(.x2-card, .cw-fold):not(.cw-more) { padding: 0; border: 0; background: none; box-shadow: none; }

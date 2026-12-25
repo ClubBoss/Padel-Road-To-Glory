@@ -182,6 +182,15 @@ export function driveToCapped(ball: Ball, x: number, z: number, loft: number, hi
   return Math.hypot(ball.vx, ball.vy, ball.vz) <= cap + 1e-8;
 }
 
+/** Presentation only: a ball that has hit the net sinks into it and drops on the side it came from. The point is recorded with the ball exactly in the net line. */
+export function stopAtNet(ball: Ball): Ball {
+  const from = ball.vz > 0 ? -1 : 1;
+  ball.z = from * (RADIUS + .02);
+  ball.vz = from * Math.min(.55, Math.abs(ball.vz) * .05);
+  ball.vx *= .12; ball.vy = Math.max(-1, Math.min(.4, ball.vy * .2));
+  return ball;
+}
+
 /**
  * Presentation-only dead-ball physics after a point has ended: gravity, floor and wall bounces with losses, rolling
  * friction, then rest. No rules, no events. The net is a soft barrier.

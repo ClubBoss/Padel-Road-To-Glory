@@ -1,0 +1,136 @@
+/* The calm wave: one surface, one gold button, no frame inside a frame. What is not needed at once waits in a sheet. */
+
+/* Result: title, two pairs with the score between them, the reward, one piece of news, one button. */
+.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] { width: min(100%, 460px); padding: 0; border: 0; border-radius: 24px 24px 0 0; background: radial-gradient(120% 60% at 50% 0, #24505a, transparent 70%) #13242f; box-shadow: none; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm][data-outcome='milestone'] { background: radial-gradient(120% 60% at 50% 0, #7a5c1e, transparent 70%) #13242f; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm].is-defeat { background: radial-gradient(120% 60% at 50% 0, #353a4d, transparent 70%) #13242f; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .living-result-main { padding: 0; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .living-result-scorecard { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(10px, 2.4svh, 18px); margin: 0; padding: clamp(14px, 3svh, 24px) 16px 4px; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .living-result-scorecard > * { margin: 0; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .living-result-scorecard::before, .x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .living-result-scorecard::after { display: none; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .living-result-top { display: flex; justify-content: center; min-height: 0; padding: 0; border: 0; background: none; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .living-result-top::before, .x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .living-result-top::after, .x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] :is(.living-result-mode, .living-result-heading > svg, .living-result-heading > .club-result-earned-crest:not(:first-child)) { display: none; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .living-result-heading { display: flex; align-items: center; justify-content: center; gap: 12px; border: 0; background: none; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .living-result-heading h2 { margin: 0; font-size: 30px; line-height: 1.1; color: #fff4d6; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .living-result-board { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .living-result-board::before, .x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .living-result-board::after { display: none; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] :is(.living-result-own-label, .living-result-rival) { display: grid; justify-items: center; align-content: start; gap: 6px; grid-row: 1; min-width: 0; padding: 0; border: 0; background: none; text-align: center; font-size: 13px; line-height: 1.2; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .living-result-own-label { grid-column: 1; } .x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .living-result-rival { grid-column: 3; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .living-result-rival strong { font-size: 13px; font-weight: 700; color: #ffc9b8; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .living-result-score-pair { grid-row: 1; grid-column: 2; display: flex; align-items: center; gap: 8px; width: auto; margin: 0; padding: 0; border: 0; background: none; font-size: clamp(48px, 9svh, 64px); line-height: 1; }
+/* The reward is three numbers in one row, not three boxes. */
+.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .x2-gains { display: flex; justify-content: center; gap: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .x2-gain { display: grid; flex: 1 1 0; justify-items: center; gap: 2px; min-height: 0; padding: 0 6px; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .x2-gain + .x2-gain { border-left: 1px solid rgba(255, 255, 255, .14); }
+.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .x2-gain > span { font: 500 13px/1.2 var(--x2-body, inherit); letter-spacing: 0; text-transform: none; color: #c6d4da; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .x2-gain > strong { font-size: 24px; line-height: 1.15; }
+/* One piece of news. A thing that fits better is put on in the same row. */
+.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .living-result-scorecard > :is(.living-result-item-spotlight, .wf-first-gear) { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 6px 12px 6px 6px; border: 0; border-radius: 16px; background: rgba(255, 255, 255, .08); box-shadow: none; text-align: left; text-transform: none; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] :is(.living-result-spotlight-copy, .wf-prize-copy) { flex: 1; display: grid; gap: 1px; min-width: 0; padding: 0; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] :is(.living-result-spotlight-copy, .wf-prize-copy) > span { display: none; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] :is(.living-result-spotlight-copy, .wf-prize-copy) > small { font: 500 13px/1.2 var(--x2-body, inherit); letter-spacing: 0; text-transform: none; color: #ffd98a; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] :is(.living-result-spotlight-copy, .wf-prize-copy) > strong { font: 700 15px/1.25 var(--x2-body, inherit); letter-spacing: 0; text-transform: none; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .living-result-scorecard > .cw-wear { min-height: 44px; margin-top: -6px; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .living-result-earned-development { display: flex; align-items: center; gap: 10px; min-height: 60px; margin: 0; padding: 6px 8px 6px 12px; border: 0; border-radius: 16px; background: rgba(255, 255, 255, .08); box-shadow: none; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .living-result-earned-development::before { display: none; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .living-result-earned-development > div { flex: 1; min-width: 0; } .x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .living-result-earned-development > button { flex: none; width: auto; max-width: 42%; min-height: 44px; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .living-result-scorecard > :is(.cw-new-page, .cw-result) { border: 0; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .living-result-scorecard > .cw-new-page { min-height: 64px; padding-block: 6px; border-radius: 16px; background: rgba(255, 212, 71, .16); }
+.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .cw-loss > button { border: 0; border-radius: 16px; background: rgba(255, 255, 255, .08); }
+/* The button, and two quiet words under it. */
+.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .living-result-actions { gap: 4px; padding: 12px 16px calc(8px + env(safe-area-inset-bottom)); border: 0; background: none; box-shadow: none; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .living-result-actions > .x2-cta.is-block { flex: 1 1 100%; min-height: 54px; }
+.cw-result-foot { display: grid; grid-template-columns: 1fr 1fr; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .cw-result-foot > button { width: 100%; min-height: 46px; margin: 0; border: 0; background: none; box-shadow: none; color: #d5e1e6; font: 600 15px/1 var(--x2-body, inherit); letter-spacing: 0; text-transform: none; }
+/* Details: the same calm rows, without the captions that repeat the screen above. */
+.x2.x2.x2.x2.x2.x2[data-career-world] .cw-sheet[data-testid='cw-result-details'] .cw-sheet-body > * { margin: 0; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .cw-sheet[data-testid='cw-result-details'] :is(.club-result-played-plan, .club-result-road, .living-result-set-summary, [data-testid='wx-result-purse'], [data-testid='earned-case-source'], [data-testid='wx-set-pp']) { display: none; }
+@media (max-width: 350px), (max-height: 500px) {
+  .x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .living-result-heading h2 { font-size: 24px; }
+  .x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .living-result-scorecard { gap: 8px; padding: 10px 12px 2px; }
+  .x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .living-result-actions { padding: 8px 12px 4px; }
+  .x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .x2-gain > strong { font-size: 20px; }
+}
+
+/* Home: the room, one match, one line of story, the rest behind pictures. */
+.x2.x2.x2.x2.x2.x2[data-career-world] .x2-coin { padding: 0 4px; border: 0; background: none; box-shadow: none; font-size: 18px !important; } .x2.x2.x2.x2.x2.x2[data-career-world] .x2-coin b { font-size: 14px; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .x2-top-actions .x2-icon-btn { border: 0; background: none; box-shadow: none; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .pv-home[data-world] { display: flex; flex-direction: column; gap: 10px; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .pv-home[data-world] > * { margin-block: 0; }
+.x2.x2.x2.x2.x2.x2[data-career-world][data-ux-direction='clubhouse'] .pv-home[data-world] .x2-room { position: relative; margin: 0; border: 0; background: #071019; box-shadow: none; overflow: hidden; }
+.x2.x2.x2.x2.x2.x2[data-career-world][data-ux-direction='clubhouse'] .pv-home[data-world] .premium-home-stage { width: min(100%, 480px, max(190px, calc(100svh - 388px))); margin-inline: auto; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .pv-home[data-world] .cw-room-heading { position: absolute; inset: 0 0 auto; z-index: 110; padding: 8px 16px; background: none; pointer-events: none; text-shadow: 0 1px 6px #02070c, 0 0 2px #02070c; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .pv-home[data-world] .cw-room-heading :is(button, a) { pointer-events: auto; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .pv-home[data-world] .cw-room-heading .x2-title { font: 500 14px/1.2 var(--x2-body, inherit); letter-spacing: 0; text-transform: none; color: #d6e2e8; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .pv-home[data-world] .cw-room-heading .hl-resident { font-size: 20px; font-weight: 700; }
+.x2.x2.x2[data-career-world] .cw-thing > i { width: 20px; height: 20px; background: rgba(10, 20, 30, .62); color: #ffe9bd; box-shadow: 0 0 0 1px rgba(255, 233, 189, .55); }
+.x2.x2.x2.x2.x2.x2[data-career-world] .pv-home[data-world] .x2-ticket { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; margin-inline: 16px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .pv-home[data-world] .x2-ticket::before, .x2.x2.x2.x2.x2.x2[data-career-world] .pv-home[data-world] .x2-ticket::after { display: none; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .pv-home[data-world] .x2-ticket > * { grid-column: 1 / -1; margin: 0; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .pv-home[data-world] .pv-home-rival { grid-area: 1 / 1; display: grid; grid-template-columns: 58px minmax(0, 1fr); align-items: center; gap: 2px 12px; min-height: 48px; padding: 0 0 18px; border: 0; background: none; box-shadow: none; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .pv-home[data-world] .pv-home-rival strong { font-size: 19px; line-height: 1.15; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .pv-home[data-world] .pv-home-rival + .pv-home-objective { grid-area: 1 / 1; align-self: end; padding: 0 0 2px 70px; font-size: 14px; font-weight: 500; line-height: 1.2; color: #b9c9d1; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .pv-home[data-world] .pv-home-objective { font-size: 16px; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .pv-home[data-world] .cw-ticket-versus { grid-area: 1 / 2; width: 92px; padding: 0; border: 0; background: none; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .pv-home[data-world] .x2-ticket .x2-cta { min-height: 56px; }
+.x2 .cw-story-row { position: relative; display: grid; grid-template-columns: 46px minmax(0, 1fr) 20px; align-items: center; gap: 12px; min-height: 58px; margin: 0 16px; padding: 5px 12px 5px 6px; border: 0; border-radius: 18px; background: rgba(255, 255, 255, .07); color: #f4f7f8; font: inherit; text-align: left; cursor: pointer; }
+.cw-story-row > img { width: 46px; height: 46px; border-radius: 50%; background: #173044; object-fit: cover; object-position: top; }
+.cw-story-row > span:not(.cw-sr) { display: grid; gap: 1px; min-width: 0; } .cw-story-row small { font-size: 13px; color: #b9c9d1; } .cw-story-row strong { font-size: 16px; line-height: 1.2; }
+.cw-story-row[data-mark]::after { content: ''; position: absolute; top: 6px; left: 42px; width: 12px; height: 12px; border: 2px solid #0b1c30; border-radius: 50%; background: #ff7d5c; }
+.x2 .cw-story-row:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .cw-sheet .cw-story { padding: 0; border: 0; background: none; box-shadow: none; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .cw-sheet .cw-story-head { border-radius: 18px; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .pv-home > :is(.cw-case-row, .cw-opened) { width: auto; margin-inline: 16px; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .cw-opened { min-height: 58px; padding: 5px 12px 5px 8px; border: 0; border-radius: 18px; background: rgba(255, 212, 71, .16); }
+.x2.x2.x2.x2.x2.x2[data-career-world] .pv-home > .cw-launch { margin: 0 8px; }
+.x2.x2.x2.x2.x2.x2[data-career-world][data-ux-direction='clubhouse'] .pv-home[data-world] .cw-room-heading .x2-room-plaque { backdrop-filter: none; background: none; }
+/* One dark frame around every screen: no lines between the top, the page and the tabs. */
+.x2.x2.x2.x2.x2.x2[data-career-world] .x2-top { border: 0; background: #071019; box-shadow: none; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .x2-dock { border: 0; background: #071019; box-shadow: none; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .x2-dock button { background: none; box-shadow: none; }
+
+/* Career: one goal, one button, the rest behind pictures. */
+.x2.x2.x2.x2.x2.x2[data-career-world][data-ux-direction] .x2-card.cw-goal.cw-goal { gap: 16px 0; padding: 16px 16px 18px; border: 0; border-radius: 22px; box-shadow: none; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .cw-goal.cw-goal > .x2-cta.lc-play { flex: 1 1 100%; min-height: 56px; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .cw-goal.cw-goal > .cw-wide { flex: 1 1 100%; min-height: 40px; border: 0; background: none; box-shadow: none; color: #d5e1e6; font: 600 15px/1 var(--x2-body, inherit); letter-spacing: 0; text-transform: none; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .cw-launch-row[data-count='7'], .x2.x2.x2.x2.x2.x2[data-career-world] .cw-launch-row[data-count='8'] { display: grid; grid-template-columns: repeat(4, 1fr); row-gap: 14px; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .cw-rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+
+.x2.x2.x2.x2.x2.x2[data-career-world][data-ux-direction] { background: linear-gradient(#071019, #0c1c2b 45%, #0a1723); }
+
+/* Match: who plays, the plan, the button. */
+.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] { gap: 14px; border: 0; background: none; }
+.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] [data-testid='wx-match-program'] { padding: 4px 16px 0; border: 0; background: none; box-shadow: none; }
+.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] [data-testid='wx-match-program']::before, .x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] [data-testid='wx-match-program']::after { display: none; }
+.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] [data-testid='wx-match-program'] > div { justify-content: space-between; }
+.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] [data-testid='wx-match-program'] :is(.club-venue-eyebrow, .pv-match-purpose, .pv-match-record, .x2-small) { display: none; }
+.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] .club-matchday-venue { border: 0; background: none; box-shadow: none; overflow: visible; }
+.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] [data-testid='wx-vs-stage'] { margin: 8px 0 0; border: 0; border-radius: 22px; overflow: hidden; }
+.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] [data-testid='wx-vs-stage'] .x2-side-sub { display: none; }
+.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] .matchday-game-plan > .x2-eyebrow, .x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] .matchday-receive > .x2-eyebrow { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] .living-plans { gap: 8px; }
+.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] .living-plans > button { border: 0; border-radius: 18px; background: rgba(255, 255, 255, .07); box-shadow: none; }
+.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] .living-plans > button:is([aria-checked='true'], [aria-pressed='true']) { background: #1c5fc4; box-shadow: inset 0 0 0 2px #ffd447; }
+.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] .x2-dock-action { border: 0; background: linear-gradient(transparent, #0a1723 22%); box-shadow: none; }
+.cw-match-more { display: flex; justify-content: center; gap: 4px; }
+.x2 .cw-match-more > button { display: inline-flex; flex: 1 1 0; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 4px; border: 0; background: none; color: #d5e1e6; font: 600 15px/1.15 var(--x2-body, inherit); cursor: pointer; }
+.x2 .cw-match-more > button:focus-visible { outline: 3px solid #fff; border-radius: 12px; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .cw-sheet .cw-court-effect { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .x2-main { background: none; }
+.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] .matchday-receive { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .matchday-receive .x2-seg { gap: 8px; padding: 0; border: 0; background: none; box-shadow: none; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .matchday-receive .x2-side-choice { border: 0; border-radius: 18px; background: rgba(255, 255, 255, .07); box-shadow: none; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .matchday-receive .x2-side-choice[aria-pressed='true'] { background: #1c5fc4; box-shadow: inset 0 0 0 2px #ffd447; }
+.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] [data-testid='wx-match-program'] > div { flex-wrap: nowrap; }
+.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] [data-testid='wx-match-program'] .cw-match-tags { display: flex; flex-wrap: nowrap; gap: 6px; }
+.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] [data-testid='wx-match-program'] .x2-title { min-width: 0; font-size: 22px; white-space: nowrap; }
+.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] :is(.cw-format, .cw-win-prize) { padding: 0 4px; background: none; color: #ffe3a0; font-size: 14px; white-space: nowrap; }
+.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] [data-testid='wx-play-receive'] { display: none; }
+.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-opponent-selector'] { gap: 8px; margin: 0; padding: 0; border: 0; background: none; }
+.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-opponent-selector'] button { border: 0; border-radius: 18px; background: rgba(255, 255, 255, .07); box-shadow: none; }
+.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-opponent-selector'] button:is([aria-pressed='true'], .is-on, .is-active) { box-shadow: inset 0 0 0 2px #ffd447; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .pv-home[data-world] { background: none; }
+@media (max-height: 520px) {
+  .x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] { gap: 8px; padding-top: 0; }
+  .x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-match-program'] { padding-top: 0; }
+}

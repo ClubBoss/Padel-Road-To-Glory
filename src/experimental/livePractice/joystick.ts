@@ -31,9 +31,20 @@ const CANCEL_RETURN_ZONE = 6;
  * Career World only: rules for a real thumb, which covers about 10 px and does not see the centre it left.
  * - Near an edge of the screen the full throw is as long as the room there, so a lob is not lost at the bottom of a phone.
  * - The movement stick follows a thumb that went further than the leash, so turning back answers at once.
- * - Lifting the thumb takes the stroke back. The middle of the dial does not: a turn from a drive to a lob passes through it.
+ * - The movement stick is short: full speed a small move away from the start, because a thumb seldom goes further than 30 px.
+ * - A thumb on the movement side leads from the touch on, also while it rests, and stays the leader from one point to the next.
+ * - The court is drawn from behind, so a metre along it looks 2.3 times shorter than a metre across. `STEEP` turns a slanted drag
+ *   towards the net or the back glass, so the player goes closer to where the thumb points.
+ * - Lifting the thumb keeps the aim and the strength reached so far until the stroke (`keeps`). A new drag before it aims again, a tap
+ *   takes the stroke back. The middle of the dial does not: a turn from a drive to a lob passes through it.
  */
-const EDGE = 6, SHORTEST_THROW = 22, LEASH = 60;
+const EDGE = 6, SHORTEST_THROW = 22;
+const MOVE_DEAD = 4, MOVE_THROW = 26, MOVE_LEASH = 34, STEEP = 1.5;
+function walk(x: number, y: number, full: number): Direction {
+  const length = Math.hypot(x, y), power = Math.min(1, Math.max(0, (length - MOVE_DEAD) / (full - MOVE_DEAD)));
+  const scale = power / Math.max(1e-6, Math.hypot(x, y * STEEP));
+  return { x: x * scale, z: y * STEEP * scale };
+}
 
 /** Pointer ownership is scoped to the court. The simulation samples intent at its own clock. */
 export class CourtJoystick {
@@ -49,6 +60,9 @@ export class CourtJoystick {
   private pointer: { id: number; began: number; x: number; y: number; dragged: boolean; cancelArmed?: boolean } | null = null;
   /** Set once by the Career World court; undefined everywhere else. */
   thumb?: 'move' | 'aim';
+  /** Career World only: may a lifted thumb leave its aim behind now? */
+  keeps?: () => boolean;
+  private kept: { aim: Aim; ticks: number } | null = null;
   private waiting: Pick<PointerEvent, 'pointerId' | 'timeStamp' | 'clientX' | 'clientY'> | null = null;
   private readonly listeners = new AbortController();
 
@@ -70,7 +84,7 @@ export class CourtJoystick {
     if ((event.target as Element | null)?.closest?.('button, a')) return;
     const bounds = this.court.getBoundingClientRect();
     if (!this.zone((event.clientX - bounds.left) / Math.max(1, bounds.width))) return;
-    if (this.enabled()) this.begin(event);
+    if (this.thumb === 'move' || this.enabled()) this.begin(event);
     else this.waiting = { pointerId: event.pointerId, timeStamp: event.timeStamp, clientX: event.clientX, clientY: event.clientY };
   };
   /** A thumb put down between two points starts its gesture where it is once play goes on. */
@@ -90,6 +104,7 @@ export class CourtJoystick {
     this.place(event.clientX, event.clientY);
     if (this.stick.dataset) this.stick.dataset.engaged = 'true';
     this.stick.hidden = false;
+    if (this.thumb === 'move') this.intent = { x: 0, z: 0 };
     // Notify the presentation scheduler at the accepted input event, even
     // when the entire gesture ends before the next simulation frame.
     this.onAcceptedPress?.(previouslyEngaged);
@@ -104,9 +119,9 @@ export class CourtJoystick {
     const pointer = this.pointer;
     if (!pointer || pointer.id !== event.pointerId || event.timeStamp < pointer.began) return;
     let x = event.clientX - pointer.x, z = event.clientY - pointer.y, length = Math.hypot(x, z);
-    if (this.thumb === 'move' && length > LEASH) {
-      pointer.x += x * (1 - LEASH / length); pointer.y += z * (1 - LEASH / length);
-      x *= LEASH / length; z *= LEASH / length; length = LEASH;
+    if (this.thumb === 'move' && length > MOVE_LEASH) {
+      pointer.x += x * (1 - MOVE_LEASH / length); pointer.y += z * (1 - MOVE_LEASH / length);
+      x *= MOVE_LEASH / length; z *= MOVE_LEASH / length; length = MOVE_LEASH;
       this.place(pointer.x, pointer.y);
     }
     if (!this.thumb && this.cancelToNeutral && this.preparation && this.aimVersion === HELD_FAMILY_V2) {
@@ -119,10 +134,12 @@ export class CourtJoystick {
       }
       if (length >= CANCEL_ARM_ZONE) pointer.cancelArmed = true;
     }
-    pointer.dragged ||= length >= DEAD_ZONE;
+    pointer.dragged ||= length >= (this.thumb === 'move' ? MOVE_DEAD : DEAD_ZONE);
     if (!pointer.dragged) return;
+    // A new drag takes over from the kept aim. The hold goes on, so the strength fills further.
+    this.kept = null;
     // An intentional drag owns movement until release. Returning to center commands braking.
-    this.intent = movementDirection(x, z, length, this.thumb && this.room(pointer, x, z, length));
+    this.intent = this.thumb === 'move' ? walk(x, z, this.room(pointer, x, z, length)) : movementDirection(x, z, length, this.thumb && this.room(pointer, x, z, length));
     if (this.aimVersion === HELD_FAMILY_V2) {
       this.selected = heldAimV2(this.intent, this.selected);
       // Local gesture feedback only; never consume or confirm a kernel sample.
@@ -147,13 +164,22 @@ export class CourtJoystick {
   private room(from: { x: number; y: number }, x: number, z: number, length: number): number {
     const rect = this.court.getBoundingClientRect(), ux = x / Math.max(1, length), uz = z / Math.max(1, length);
     const until = (at: number, step: number, low: number, high: number) => Math.abs(step) < .05 ? Infinity : ((step > 0 ? high - EDGE : low + EDGE) - at) / step;
-    return Math.max(SHORTEST_THROW, Math.min(MAX_THROW, until(from.x, ux, rect.left, rect.right), until(from.y, uz, rect.top, rect.bottom)));
+    return Math.max(SHORTEST_THROW, Math.min(this.thumb === 'move' ? MOVE_THROW : MAX_THROW, until(from.x, ux, rect.left, rect.right), until(from.y, uz, rect.top, rect.bottom)));
   }
 
   private end = (event: PointerEvent) => {
     if (this.waiting?.pointerId === event.pointerId) { this.waiting = null; return; }
     if (this.pointer?.id !== event.pointerId || event.timeStamp < this.pointer.began) return;
     if (event.type === 'lostpointercapture' && this.court.hasPointerCapture(event.pointerId)) return;
+    if (event.type === 'pointerup' && this.pointer.dragged && this.selected && this.keeps?.()) {
+      const kept = { aim: this.selected, ticks: 0 }, held = this.pointer.id;
+      this.pointer = null; this.intent = null; this.selected = null; this.kept = kept;
+      if (this.court.hasPointerCapture(held)) this.court.releasePointerCapture(held);
+      this.hide();
+      return;
+    }
+    // A touch without a drag lets go of the kept aim and is not a swing of its own.
+    if (this.kept && !this.pointer.dragged) { this.release(); this.onCancel?.(); return; }
     // Lifted before the ball came: tell the court, which knows whether a stroke was still open.
     if (this.thumb === 'aim' && this.cancelToNeutral && event.type === 'pointerup' && this.pointer.dragged) this.onCancel?.();
     const pointer = this.pointer;
@@ -169,7 +195,7 @@ export class CourtJoystick {
       // position of this known drag, never the possibly opposite stale vector.
       const x = event.clientX - pointer.x, z = event.clientY - pointer.y;
       const length = Math.hypot(x, z);
-      if (length > DEAD_ZONE) shortMovement = movementDirection(x, z, length, this.thumb && this.room(pointer, x, z, length));
+      if (length > DEAD_ZONE) shortMovement = this.thumb === 'move' ? walk(x, z, this.room(pointer, x, z, length)) : movementDirection(x, z, length, this.thumb && this.room(pointer, x, z, length));
     }
     this.releaseKeepingQueuedSwing();
     this.pendingMovement = shortMovement;
@@ -212,14 +238,22 @@ export class CourtJoystick {
       this.swingAfterRelease = false;
       return { held: false };
     }
-    const held = this.pointer !== null && !(this.aimVersion && this.separating());
+    const held = (this.pointer !== null || this.kept !== null) && !(this.aimVersion && this.separating());
     if (this.aimVersion) {
       this.releasePending = false;
       this.sampledHold = held;
     }
     const swing = this.pendingSwing;
     this.pendingSwing = undefined;
-    return { held, ...(swing === undefined ? {} : { swing: swing && { x: swing.x, y: swing.z } }) };
+    if (this.kept) this.kept.ticks++;
+    return { held, ...(held && this.kept ? { kept: true as const } : {}), ...(swing === undefined ? {} : { swing: swing && { x: swing.x, y: swing.z } }) };
+  }
+
+  /** The point ended or the next one begins: a movement thumb still on the glass goes on leading, any other hold ends. */
+  carry(): void {
+    if (this.thumb !== 'move' || !this.pointer) { this.release(); return; }
+    this.pendingMovement = null;
+    this.sampledGesture = false;
   }
 
   /** Set once by the Career World court; undefined everywhere else. */
@@ -236,13 +270,19 @@ export class CourtJoystick {
 
   /** Wave VI.A: a pressed pointer, a drag not yet sampled or a committed gesture not yet sampled. Read-only. */
   engaged(): boolean {
-    return this.pointer !== null || this.intent !== null || this.pendingSwing !== undefined || this.pendingMovement !== null;
+    return this.pointer !== null || this.kept !== null || this.intent !== null || this.pendingSwing !== undefined || this.pendingMovement !== null;
   }
+
+  /** Ticks since the thumb left its aim behind; undefined when nothing is kept. */
+  get keptFor(): number | undefined { return this.kept?.ticks; }
+  /** The stroke is played or can no longer come: a thumb that is down again keeps its own hold. */
+  letGo(): void { if (this.kept) { if (this.pointer) { this.kept = null; this.releasePending = true; } else this.release(); } }
 
   sample(): Direction | null {
     this.admitWaiting();
     if (this.aimVersion === HELD_FAMILY_V2) {
-      return this.separating() || !this.selected ? null : this.shaped({ x: this.selected.x, z: this.selected.y });
+      const aim = this.kept?.aim ?? this.selected;
+      return this.separating() || !aim ? null : this.shaped({ x: aim.x, z: aim.y });
     }
     const intent = this.releasePending ? null : this.intent ?? this.pendingMovement;
     if (!this.releasePending) {
@@ -263,8 +303,13 @@ export class CourtJoystick {
     this.swingAfterRelease = false;
     this.intent = null;
     this.selected = null;
+    this.kept = null;
     this.releasePending ||= this.sampledManual || this.sampledHold;
     if (pointer && this.court.hasPointerCapture(pointer.id)) this.court.releasePointerCapture(pointer.id);
+    this.hide();
+  }
+
+  private hide(): void {
     this.stick.hidden = true;
     if (this.stick.dataset) {
       delete this.stick.dataset.engaged;

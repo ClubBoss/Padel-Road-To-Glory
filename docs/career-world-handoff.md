@@ -406,6 +406,17 @@ The third agent played as a club padel player who likes builds and tactics (new 
   (`closedUntil.ts`). The rule itself is unchanged.
 - Not a fault: the record under each plan on Match is the whole career's. The record against one pair is on the result.
 
+## Imitated players, fifth pass (25 Dec, main 6817733)
+
+Three imitated players on main 6817733: a busy person (six sittings with breaks of 10 to 120 hours), a lover of builds (30 sets) and a veteran after the Crown (one tour match). They show what is unclear. They do not show comfort in the hand, sound, enjoyment, or whether a person comes back.
+
+- **A learned technique without a point.** The build lover learned techniques and could equip none: no free point, the next one about seven sets away, and nothing said so. The card now shows the way to the next point as a bar and a number of sets. Before the last free point goes into an attribute, the review names the technique it could put on court instead.
+- **Codes under the techniques** ("3/2", "T2/3", "2+2", "R3") are words now: `On court`, `Learned`, `Learn free`, `Play 1 set`, or the missing rank (`Earth 2`).
+- **Fourth day after five losses.** The partner repeated the same closest score through the whole run. From three losses in a row the words change with every set and say when the score gets closer ("0:3, then 2:3"). A shorter match never counts as closer.
+- **Two different numbers for one attribute.** The advice after a loss counted trained ranks only ("you have 5") while Training shows the total ("7"). The advice now says "They have trained this more than you", which is what is compared.
+
+Not changed: points can be moved only after the Crown. Opening that earlier is a change of the rules and of what a save may hold, so it needs the owner's yes. Findings on Home, Match, Result and Career went to the thread that is reworking those screens.
+
 ## Imitated players, third pass (25 Dec, main after PR #136)
 
 The novice again from the first screen (27 minutes), and a collector of things (new career, then 30 sets, a day away). One agent is one player: it shows
@@ -456,3 +467,29 @@ A lesson that asks for a plan, a side or a partner is not shown on Matchday befo
 took "Win a set with Defence" into the final and lost it 0:2. The lesson still counts there if the player does it.
 
 Settings for text size, motion, touch and the left hand, and two more imitated players: [comfort.md](comfort.md).
+
+## The start, told in order (25 Dec)
+The owner played the start on a phone and could not follow it. Chapters 1-3 (first screen to the first title) are written anew for somebody who knows
+nothing: where I am, what I get, who this is, what I want, what to do now. One thought a line; a name appears with the words that say who it is
+(`storyBeats.test.ts` checks this). The old photo with the empty square moved from chapter 1 to chapter 2, the archivist is gone (Sofia brings the
+invitation), and the last scene of chapter 12 repeats Elena's new first words. `livingStory/storyModel.ts` is untouched.
+- `NameBoard` (`Story.tsx`): the real pairs of the hometown club, with the player nowhere, at the bottom, at the top.
+- `pageToTell` (`storyline.ts`): chapters 2 and 3 open by themselves once, when the result is closed on Home or Match. "Play next set" on a result goes
+  through the scene to the Match screen instead of starting the set over it. A career that never watched the story is not interrupted.
+
+**Chapters 4-12** were reread the same way (Antigravity's review, branch `antigravity/story-review`, checked against the game and taken in part). The plot
+is the same; the approved words of chapters 4-7 are no longer kept line by line. Every chapter says what was won and what comes next; Lucas, Sam, Helena
+and the Maestro are introduced; the two finals are told apart (Elena's own, and the older one of the lost pair); Rosa says plainly that she held the
+racket. The number of marks in a line follows the painted racket (`props/duck-1..3`: one, three, four). `storyBeats.test.ts` checks clue before use.
+
+## Calm screens and closed cases (wave 3 of the phone screens)
+
+Elmar: the screens are overloaded, the win panel scrolls, a case must be opened before the player sees what is in it.
+
+- One main button per screen, no frames inside frames, one dark background. Styles live in `careerWorld/calm.css`; everything secondary sits in a bottom sheet (`careerWorld/Sheet.tsx`). Sheet content stays mounted, so links into sections (`unfold`, `showDeckCard`) still open it.
+- Result: title, score, case, cash, XP and the next step on one screen without scrolling at 393x660, 375x553 and 320x454. Statistics, advice, net time and lessons are behind Details.
+- Home and Career: the goal, then a row of round icons (`Deck sheet`). Match: pairs, plan, side, play; rival numbers behind "You and them", preparation behind "Opponents and kit".
+- Closed cases: `sealedCases.ts` keeps a presentation-only note in localStorage. The reward is settled and saved as before (odds, prices and contents untouched); only the display hides it until the case is opened. A case left closed survives a reload and waits on Home and in Gear.
+- Do not key `CaseOpening` by its place in the archive: the state is rebuilt by the save and the scene would start again.
+- A story page never opens over the case scene (`told` waits for `!unboxed`).
+- Not done yet: Gear, Training, Talents, Partner keep the old look until Elmar has seen this one.
