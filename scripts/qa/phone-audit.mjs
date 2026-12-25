@@ -63,7 +63,7 @@ async function visit(career, [width, height]) {
     await id('wx-tab-matchday').tap(); await page.waitForTimeout(400);
     const quick = page.locator('[data-testid="wx-play-event"], [data-testid="wx-quick-result"]').first();
     if (await quick.count()) await quick.tap();
-    else { await id('wx-play-now').tap(); await id('match-speed').tap(); await id('live-set-open-result').waitFor({ timeout: 150_000 }); await id('live-set-open-result').tap(); }
+    else { await id('wx-play-now').tap(); await id('match-speed').tap(); const done = page.getByTestId('live-set-open-result').or(page.getByRole('button', { name: 'View reward' })).first(); await done.waitFor({ timeout: 600_000 }); await done.tap(); }
     await id('wx-result').or(page.locator('[data-testid*="result"]')).first().waitFor(); await page.waitForTimeout(6000);
     await look('result', process.env.RESULT_MAIN ?? '.x2-cta, .is-gold');
   }
