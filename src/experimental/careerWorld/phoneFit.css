@@ -70,3 +70,88 @@
 @media (max-height: 600px) { .x2.x2.x2[data-premium-visual-pilot][data-ux-direction='clubhouse'] .pv-home[data-world] .cw-room-heading .x2-room-plaque { backdrop-filter: none; text-shadow: 0 1px 4px #07131f; } }
 /* A second offer after a win shares its row with "Other options" as well. */
 .x2.x2.x2[data-career-world] .living-result-actions > .living-result-visible-next-choice { flex: 1 1 50%; }
+
+/* Second wave. Partner: the current pair is a short card, the others stand in one row under it; a swipe shows the next. */
+.x2.x2.x2.x2.x2[data-career-world] .x7-duo { grid-template-columns: 84px minmax(0, 1fr); }
+.x2.x2.x2.x2.x2[data-career-world] .x7-duo > .x3-duo-stack { max-width: 84px; height: 84px; }
+.x2.x2.x2.x2.x2[data-career-world] .x7-duo .club-current-pair { gap: 3px 10px; }
+.x2.x2.x2.x2.x2[data-career-world] .x7-duo .cw-pair-story { display: contents; } .x2.x2.x2.x2.x2[data-career-world] .x7-duo :is(.cw-pair-manner, .cw-mate-level) { flex: 1 1 100%; }
+.x2.x2.x2.x2.x2[data-career-world] .x7-duo .club-current-pair :is(.cw-pair-open, .living5-link, [data-testid='wx-current-partner-growth'] > details) { order: 1; }
+.x2.x2.x2.x2.x2[data-career-world] .x7-duo [data-testid='wx-current-partner-growth'] { display: contents; }
+.x2.x2.x2.x2.x2[data-career-world] .x7-duo [data-testid='wx-current-partner-growth'] > details[open] { flex: 1 1 100%; }
+.x2.x2.x2.x2.x2[data-career-world] .x7-duo .x7-axes { padding-block: 4px; }
+.x2.x2.x2[data-career-world] .cw-partner-row { display: flex; align-items: stretch; gap: 8px; margin-inline: -10px; padding: 0 10px 4px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: 10px; scrollbar-width: none; }
+.x2.x2.x2.x2[data-career-world] .cw-partner-row > .x2-partner { flex: 0 0 min(100%, 292px); grid-template-columns: 56px minmax(0, 1fr); grid-auto-rows: min-content; gap: 4px 10px; scroll-snap-align: start; }
+.x2.x2.x2.x2[data-career-world] .cw-partner-row > .x2-partner:only-child { flex-basis: 100%; }
+.x2.x2.x2.x2[data-career-world] .cw-partner-row > .x2-partner > img { width: 56px; height: 56px; grid-row: 1 / span 3; }
+.x2.x2.x2.x2[data-career-world] .cw-partner-row > .x2-partner:not(.club-trial-pair) > div { display: contents; }
+.x2.x2.x2.x2[data-career-world] .cw-partner-row > .x2-partner:not(.club-trial-pair) > div > * { grid-column: 2; margin: 0; }
+.x2.x2.x2.x2[data-career-world] .cw-partner-row > .x2-partner:not(.club-trial-pair) > div > :is(.pv-pair-tradeoff, .pv-pair-detail, p, button) { grid-column: 1 / -1; }
+.x2.x2.x2.x2[data-career-world] .cw-partner-row > .x2-partner:not(.club-trial-pair) > div > :is(.pv-pair-detail, p, button) { order: 2; }
+.x2.x2.x2.x2[data-career-world] .cw-partner-row .pv-pair-tradeoff > div { margin: 0; gap: 4px; }
+.x2.x2.x2.x2[data-career-world] .cw-partner-row .pv-pair-tradeoff span { padding: 3px 7px; }
+
+/* Training: the four attributes in one row, so the drill and its button are on the first screen. */
+.x2.x2.x2.x2[data-career-world] [data-testid='wx-equipment-view'] .max-rpg-axes.max-rpg-axes .x6-axis { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; flex: 1 1 20%; min-inline-size: min-content; min-height: 48px; padding: 4px 1px; }
+.x2.x2.x2.x2[data-career-world] [data-testid='wx-equipment-view'] .max-rpg-axes.max-rpg-axes .club-axis-name { font-size: 12px; letter-spacing: 0; }
+.x2.x2.x2.x2[data-career-world] [data-testid='wx-equipment-view'] > .cw-opened { min-height: 48px; padding-block: 3px; }
+
+/* Talents: the chosen technique is a short card, the whole tree stands right under it, attributes after both. */
+.x2.x2.x2.x2[data-career-world] [data-athlete-tab='talents'] .em2-progression:not([open]):not(:has(> summary > b)) { order: 1; }
+.x2.x2.x2.x2[data-career-world] [data-testid='v03-talent-workbench'] { padding: 0; border: 0; background: none; box-shadow: none; }
+.x2.x2.x2.x2[data-career-world] .am9-pv-tree { padding: 8px; }
+.x2.x2.x2.x2[data-career-world] .am9-pv-selected { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 4px 12px; align-items: center; padding: 8px 10px; }
+.x2.x2.x2.x2[data-career-world] .am9-pv-selected > * { grid-column: 1 / -1; margin: 0; }
+.x2.x2.x2.x2[data-career-world] .am9-pv-selected > .cw-technique-row { display: contents; }
+.x2.x2.x2.x2[data-career-world] .am9-pv-selected .cw-technique-court { grid-column: 1; grid-row: 2 / span 2; width: 56px; }
+.x2.x2.x2.x2[data-career-world] .am9-pv-selected :is(.cw-technique-row > p, .am9-pv-requirements) { grid-column: 2; margin: 0; }
+@media (max-height: 740px) {
+  .x2.x2.x2.x2[data-career-world] .am9-pv-tree .am9-constellation { padding: 6px; }
+  .x2.x2.x2.x2[data-career-world] .am9-pv-tree .am9-pv-athlete-stage { grid-template: auto / repeat(4, minmax(0, 1fr)); gap: 6px; min-height: 0; }
+  .x2.x2.x2.x2[data-career-world] .am9-pv-tree .am9-pv-athlete-art { display: none; }
+  .x2.x2.x2.x2[data-career-world] .am9-pv-tree .am9-pv-athlete-stage > .am9-root-node { grid-area: auto; flex-flow: row wrap; gap: 0 4px; min-height: 44px; padding: 3px 2px; }
+  .x2.x2.x2.x2[data-career-world] .am9-pv-tree .am9-pv-athlete-stage .am9-root-rank { flex: 1 0 100%; text-align: center; }
+  .x2.x2.x2.x2[data-career-world] .am9-pv-tree .am9-pv-athlete-stage + .am9-connectors { visibility: visible; height: 8px; }
+  .x2.x2.x2.x2[data-career-world] .am9-pv-tree .am9-connectors.is-hybrid { height: 12px; }
+  .x2.x2.x2.x2[data-career-world] .am9-pv-tree .am9-map-node { min-height: 0; padding: 4px 3px; gap: 1px; }
+  .x2.x2.x2.x2[data-career-world] .am9-pv-tree .am9-map-orb { width: 22px; height: 22px; }
+}
+
+/* Career: "Go" and "my own goal" share a row, the open event above stays quiet, so the tabs of the deck are on the first screen. */
+.x2.x2.x2[data-career-world] .cw-goal.cw-goal { display: flex; flex-flow: row wrap; gap: 12px 8px; padding: 12px; }
+.x2.x2.x2[data-career-world] .cw-goal.cw-goal > * { flex: 1 1 100%; min-width: 0; margin: 0; }
+.x2.x2.x2[data-career-world] .cw-goal.cw-goal > .x2-cta.lc-play { flex: 1 1 52%; width: auto; }
+.x2.x2.x2[data-career-world] .cw-goal.cw-goal > .cw-wide { flex: 1 1 36%; width: auto; line-height: 1.15; white-space: normal; }
+.x2.x2.x2[data-career-world] .cw-goal .cw-road button { width: 50px; height: 50px; } .x2.x2.x2[data-career-world] .cw-goal .cw-road button img { width: 38px; height: 38px; }
+.x2.x2.x2[data-career-world] .cw-goal .cw-road li + li::before { top: 25px; right: calc(50% + 26px); left: calc(-50% + 26px); }
+.x2.x2.x2[data-career-world] .cw-now.cw-now > .x2-cta { min-height: 44px; border: 1px solid rgba(255, 212, 71, .6); background: none; box-shadow: none; color: #ffd447; text-shadow: none; }
+
+/* Rivals: two pairs in a row. */
+.x2.x2.x2[data-career-world] .cw-book-pairs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.x2.x2.x2[data-career-world] .cw-book-pairs li > :is(button, div) { grid-template-columns: auto minmax(0, 1fr); gap: 4px 6px; height: 100%; padding: 6px; }
+.x2.x2.x2[data-career-world] .cw-book-pairs li > button > svg { display: none; }
+.x2.x2.x2[data-career-world] .cw-book-pairs .cw-book-faces img { width: 34px; height: 34px; } .x2.x2.x2[data-career-world] .cw-book-pairs .cw-book-faces img + img { margin-left: -12px; }
+.x2.x2.x2[data-career-world] .cw-book-pairs .cw-book-text { display: contents; } .x2.x2.x2[data-career-world] .cw-book-pairs .cw-book-text strong { grid-column: 1 / -1; grid-row: 2; font-size: 14px; }
+.x2.x2.x2[data-career-world] .cw-book-pairs .cw-stars { justify-self: end; gap: 2px; } .x2.x2.x2[data-career-world] .cw-book-pairs .cw-stars i { width: 18px; height: 18px; }
+
+/* Awards: four shelves in a row where the names still fit. */
+@media (min-width: 360px) { .x2.x2.x2[data-career-world] .cw-medals { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } .x2.x2.x2[data-career-world] .cw-medals button { padding-inline: 2px; } .x2.x2.x2[data-career-world] .cw-medals strong { font-size: 13px; } }
+@media (max-height: 600px) {
+  .x2.x2.x2.x2[data-career-world] > .x2-main { padding-top: 6px; }
+  .x2.x2.x2.x2[data-career-world] [data-testid='wx-equipment-view'] > .cw-opened { min-height: 44px; padding-block: 1px; }
+}
+
+/* Back after a break: what happened in one line, then Play. The rest is below. */
+.x2 .cw-return { display: grid; gap: 8px; padding: 6px 10px 10px; }
+.cw-return header { display: flex; align-items: center; gap: 4px 14px; min-width: 0; } .cw-return header > button { margin-left: auto; }
+.cw-return header :is(p, span) { display: inline-flex; align-items: center; gap: 5px; margin: 0; font-size: 14px; white-space: nowrap; } .cw-return header svg { flex: none; color: #ffd447; } .cw-return header b { font-size: 17px; }
+.x2 .cw-return .x2-btn { min-width: 44px; min-height: 44px; } .x2 .cw-return > .x2-btn { justify-content: center; width: 100%; white-space: normal; }
+
+/* Home: income and the pet stand at the edges of the screen, beside the room and not over its things. */
+.x2.x2[data-career-world] .cw-room-bank { right: max(-56px, calc((100% - min(100vw, 480px)) / 2 + 8px)); bottom: 20px; }
+.x2.x2[data-career-world] .cw-room-shop { left: max(-56px, calc((100% - min(100vw, 480px)) / 2 + 8px)); bottom: 20px; }
+
+/* Match: the page ends at the tab bar, and the record with a pair says what its numbers are. */
+.x2.x2.x2[data-career-world] > .x2-main.is-bleed:has(> [data-testid='wx-matchday-view']) { padding-bottom: 0; }
+.x2.x2.x2.x2[data-career-world] > .x2-main.is-bleed > [data-testid='wx-matchday-view'] { padding-bottom: calc(var(--x2-dock-h) + env(safe-area-inset-bottom)); }
+.cw-rival .cw-score small { align-self: end; margin-inline: -3px 2px; font-size: 12px; opacity: .8; }
