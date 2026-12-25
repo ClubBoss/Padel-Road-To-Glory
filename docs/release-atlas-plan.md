@@ -66,7 +66,7 @@ Question: is any part of the way to the Crown a wall, and does one plan carry a 
 | changed every set | 4 | 21-24 | 2-3 |
 | Net pressure | 4 | 19-24 | 3-5 |
 | Standard | 4 | 23-26 | 4-5 |
-| Defend | 2 | 29 and 39 | 8 and 15 |
+| Defend | 4 | 22-39 | 3-15 |
 
 Every career reached the Crown. With `--plans` (12 pairs, 3 careers, 24 sets each) Standard is usually best against
 all-round pairs, Net against defensive ones and Defend or Net against attacking ones, by about 3-6% of points. Only a player who
