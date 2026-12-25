@@ -190,3 +190,4 @@ Plan and scores: `release-atlas-plan.md`. Release build: `release-build.md`. No 
 - **Drawn gear and faces.** 28 items and 28 rivals replace pixel art through `careerArt.ts`; both sets are redrawn by
   `scripts/career-art-gear.py` and `scripts/career-art-faces.py`. The shirt on Alex follows the picture (`JERSEY_RGB`), on screens and on court.
   The racket on court keeps its role colour (power red, control teal), and the grip and wristband on court still have three colours.
+- **Whole careers on court** can be replayed with `npm run -s career:court` (add `-- --plans` to compare plans pair by pair). Results: `release-atlas-plan.md`.

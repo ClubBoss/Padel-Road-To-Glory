@@ -44,3 +44,38 @@ own estimate of the current build after the 24-25 Dec waves; the Atlas itself is
 1. **F5 + F4 + E5**: a release build with a clean address, and fast screens in a long career.
 2. **C4 + C1 + A6**: gear drawings of the brief. Then **D3 + F1**: faces, one pair as a trial first.
 3. Balance check of whole careers (B, D); change only what is measured as broken.
+
+## Result, 25 Dec
+| Direction | Before | After | Evidence |
+|---|---|---|---|
+| F5 | 7 | 8.5 | `release-build.md`, `scripts/smoke-release.mjs` at 320, 375 and 390 px, RU and EN |
+| C4 | 6.5 | 8 | 28 drawings, one colour and mark per series |
+| C1 / A6 | 8 / 7 | 8.5 / 7.5 | items seen at 46-64 px instead of 22-36; the shirt on Alex is the shirt in the picture |
+| D3 | 7 | 7.5 | 28 painted faces; four heads behind them, so 8 needs an artist |
+| F1 | 8 | 8.5 | one art style on the main screens |
+| F4 | 6 | 6.5 | Career tab at 300 sets 862/761/658 ms to 577/418 ms, 4x slowed processor; 7 needs a real phone |
+| E5 | 7 | 7.5 | the same measurement |
+| A4, D5 | 7, 7.5 | same | measured below, nothing broken, nothing changed |
+
+### Wave 3: whole careers on court
+Question: is any part of the way to the Crown a wall, and does one plan carry a career? Decision that depended on it: change
+`RIVAL_EASE` or the plan table. Tool: `npm run -s career:court`, Auto only, real purchases, training and cases.
+
+| Plan for the whole career | Careers | Sets to the Crown | Longest losing run |
+|---|---|---|---|
+| changed every set | 4 | 21-24 | 2-3 |
+| Net pressure | 4 | 19-24 | 3-5 |
+| Standard | 4 | 23-26 | 4-5 |
+| Defend | 2 | 29 and 39 | 8 and 15 |
+
+Every career reached the Crown. With `--plans` (12 pairs, 3 careers, 24 sets each) Standard is usually best against
+all-round pairs, Net against defensive ones and Defend or Net against attacking ones, by about 3-6% of points. Only a player who
+keeps Defend against all-round pairs meets a wall: Helena & Marco, 9 of 72 title sets against 27 of 72 with Standard. Any
+other plan ends it, so the table stays. Whether people do change the plan after a loss: check on people.
+
+### Stopped, and why
+- At the cap without people: A1, A3, A5, B3, C2, C3, C5, D1, D2, D4, E1-E4, E6, F2, F3, F6 and, after wave 3, A4 and D5.
+- Needs the owner: B1, B4 (prices, offers), C3 (odds), F5 (hosting, account or save backup).
+- Needs an artist: homes 5-8 (B2), own drawings for each rival (D3).
+- Not raised although the table hoped for it: A2, A5, B5, C2, C5, E2 (half a point each). No measurement here would prove the gain.
+- Known remainder: on court the racket keeps its role colour, and the grip and wristband have three colours for four series.
