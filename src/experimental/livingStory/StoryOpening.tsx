@@ -1,8 +1,8 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 
-/** The noticeboard with the old photo; `1` moves the blank score to the front. */
-export function OpeningBoard({ beat }: { beat: number }) {
+/** The noticeboard with the old photo; `1` moves the blank score to the front, `score` writes it in. */
+export function OpeningBoard({ beat, score }: { beat: number; score?: string }) {
   const token = useId();
   return (
     <svg viewBox="0 0 320 162" aria-hidden="true">
@@ -48,7 +48,8 @@ export function OpeningBoard({ beat }: { beat: number }) {
         {beat === 1 && <g data-testid="floors-opening-clue" aria-hidden="true">
           <path fill="#fff0a9" opacity=".53" d="M67 36h21v25H67z"/>
           <path stroke="#fff1b4" strokeWidth="2" fill="none" d="M66 35H89V62H66Z"/>
-          <path stroke="#ad8254" strokeWidth=".75" strokeDasharray="1.2 1.6" fill="none" d="M70 56h14"/>
+          {score ? <text x="77.5" y="53" textAnchor="middle" fontSize="13" fontWeight="800" fill="#3a2418" transform="rotate(-6 77 50)">{score}</text>
+            : <path stroke="#ad8254" strokeWidth=".75" strokeDasharray="1.2 1.6" fill="none" d="M70 56h14"/>}
           <path stroke="#d6a15d" strokeWidth="2" fill="none" d="M91 36h4v6m-4 20h4v-6"/>
         </g>}
         <circle cx="49" cy="4" r="4" fill="#9f5342"/><circle cx="48" cy="3" r="1" fill="#ffd2ad"/>

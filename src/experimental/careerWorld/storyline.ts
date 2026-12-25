@@ -1,0 +1,68 @@
+import { CHAPTERS } from '../v10f/story';
+import type { CupProgress } from '../careerReputation/model';
+import { FRONTIERS } from '../w181/idleBattlerEngine';
+import { deltaChapterCount, type DeltaState } from '../w19/deltaEngine';
+import type { Pair } from './lessons';
+import { lessonsDone, type TitleMemory, type WorldBlock } from './model';
+import { BOOK_TWO_TITLES } from './storyBeats';
+
+/**
+ * How far the story has been lived. The first seven chapters turn as before; the second book follows the ranked road,
+ * from the first World League win to the World Cup. Everything is read from saved facts: nothing here is stored or paid.
+ */
+export const BOOK_ONE = CHAPTERS.length, CHAPTER_COUNT = BOOK_ONE + BOOK_TWO_TITLES.length;
+const ROAD = ['open', 'regional', 'national', 'world'] as const;
+
+export function storyCount(state: DeltaState, cups?: CupProgress): number {
+  const first = deltaChapterCount(state);
+  if (first < BOOK_ONE || !cups || (cups.league && !ROAD.some(tier => cups.titles[tier]))) return first;
+  // The cups open one another, so the first one not won yet is where the book lies open.
+  const next = ROAD.findIndex(tier => !cups.titles[tier]);
+  return BOOK_ONE + 1 + (next < 0 ? ROAD.length : next);
+}
+export const chapterTitle = (id: number): Pair => id < BOOK_ONE ? [CHAPTERS[id]!.title, CHAPTERS[id]!.ruTitle] : BOOK_TWO_TITLES[id - BOOK_ONE]!;
+
+/** People with a story of their own. Each has three scenes, and each scene waits for something lived together. */
+export type PersonId = 'mateo' | 'nora' | 'elena' | 'sofia' | 'lucas' | 'marco';
+export type Person = Readonly<{ id: PersonId; by: 'sets' | 'lessons' | 'wins'; needs: readonly [number, number, number]; /** Partner id, rival pair or mentor number. */ key: string | number }>;
+export const PEOPLE: readonly Person[] = [
+  { id: 'mateo', by: 'sets', key: 'partner_mateo', needs: [10, 40, 120] },
+  { id: 'nora', by: 'wins', key: 'Nora & Sam', needs: [1, 5, 15] },
+  { id: 'elena', by: 'lessons', key: 0, needs: [2, 4, 6] },
+  { id: 'sofia', by: 'sets', key: 'partner_sofia', needs: [3, 15, 50] },
+  { id: 'lucas', by: 'sets', key: 'partner_lucas', needs: [3, 15, 50] },
+  { id: 'marco', by: 'lessons', key: 3, needs: [2, 4, 6] },
+];
+export type PersonView = Readonly<{ person: Person; /** Scenes earned, 0 to 3. */ open: number; have: number; need: number; /** Whether the career has reached them. */ met: boolean }>;
+export function personHave(p: Person, state: DeltaState, world: WorldBlock): number {
+  if (p.by === 'lessons') return lessonsDone(world, Number(p.key));
+  if (p.by === 'sets') return state.athlete.story.pairHistory?.[p.key as string]?.played ?? 0;
+  const rows = state.world?.rivals;
+  return rows && Object.hasOwn(rows, p.key as string) ? rows[p.key as string]!.won : 0;
+}
+export function peopleOf(state: DeltaState, world: WorldBlock): readonly PersonView[] {
+  const reach: Readonly<Record<PersonId, number>> = { mateo: 0, nora: 0, elena: 0, sofia: 1, lucas: 2, marco: 3 };
+  return PEOPLE.map(person => {
+    const have = personHave(person, state, world), open = person.needs.filter(n => have >= n).length;
+    return { person, open, have, need: person.needs[Math.min(open, 2)]!, met: state.cleared >= Math.min(reach[person.id], FRONTIERS.length) || have > 0 };
+  });
+}
+
+/** A scene is a chapter by number, or a person's scene such as `sofia-2`. */
+export type SceneId = number | `${PersonId}-${1 | 2 | 3}`;
+/** The mark kept in `guide.seen` once a person's scene was watched: letters only, like the other marks there. */
+export const sceneMark = (id: PersonId, part: number) => `${id}${'abc'[part - 1]}`;
+export const personScene = (id: SceneId): readonly [PersonId, number] | undefined => {
+  if (typeof id === 'number') return undefined;
+  const [who, part] = id.split('-') as [PersonId, string];
+  return [who, Number(part)];
+};
+/** Scenes of people that are earned and not watched, in the order they were written. */
+export const unwatched = (people: readonly PersonView[], seen: readonly string[] = []): readonly SceneId[] =>
+  [1, 2, 3].flatMap(part => people.filter(p => p.open >= part && !seen.includes(sceneMark(p.person.id, part))).map(p => `${p.person.id}-${part}` as SceneId));
+
+/** The titles written on the board so far, oldest first. The page in the second book shows the player's own scores. */
+export const pageRows = (world: WorldBlock | undefined, upTo?: string, beforeCups = false): readonly TitleMemory[] => {
+  const rows = (world?.titles ?? []).filter(t => !beforeCups || !t[0].startsWith('cup-')), at = upTo === undefined ? -1 : rows.findIndex(t => t[0] === upTo);
+  return (at < 0 ? rows : rows.slice(0, at + 1)).slice(-4);
+};

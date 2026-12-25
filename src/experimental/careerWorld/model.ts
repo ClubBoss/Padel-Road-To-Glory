@@ -199,13 +199,13 @@ export function settleWorld(h: Host, world: WorldBlock, renownRank: number, prio
   if (!fact) return next;
   const before = Object.hasOwn(world.rivals, fact.rival) ? world.rivals[fact.rival] : undefined;
   next = { ...next, rivals: { ...world.rivals, [fact.rival]: rememberRival(before, fact) } };
-  next = { ...next, ...rememberMoments(world, fact, d, path?.[1]) };
+  const form = h.result?.record ? forms.get(h.result.record) : undefined;
+  next = { ...next, ...rememberMoments(world, fact, d, path?.[1], form) };
   const title = firstTitleHere(h, fact, prior);
   if (title && !world.titles.some(t => t[0] === title))
     next = { ...next, titles: [...world.titles, [title, fact.seq, fact.rival, fact.gamesFor, fact.gamesAgainst]], ...(fact.partner ? { mates: { ...world.mates, [title]: fact.partner } } : {}) };
   if (fact.partner) next = { ...next, pairs: rememberPair(world.pairs, fact, d.athlete.story.pairHistory?.[fact.partner]?.played === 1) };
   if (fact.ranked && fact.partner) next = { ...next, duos: rememberDuo(world.duos, d.athlete.story.pairHistory, fact.seq, fact.partner) };
-  const form = h.result?.record ? forms.get(h.result.record) : undefined;
   if (fact.live && form) {
     const a = d.athlete.axes;
     next = { ...next, form: [...world.form, [fact.seq, form.strokes, form.stretched, form.errors, form.speedSum, a.power, a.agility, a.control] as const].slice(-FORM_ROWS) };
@@ -240,8 +240,10 @@ export function chooseAmbition(world: WorldBlock, id: string | null): WorldBlock
 
 /** Remembers one thing the player has seen. A chapter count only grows; nothing here changes play. */
 export type GuideNote = Readonly<{ story: number } | { seen: string } | { all: boolean }>;
+/** Seven chapters of the first book and five of the second. */
+const STORY_MAX = 12;
 const FEATURE_ID = /^[a-z]{3,12}$/;
-export const isGuideNote = (x: unknown): x is GuideNote => obj(x) && Object.keys(x).length === 1 && (int(x.story, 1, 7) || (typeof x.seen === 'string' && FEATURE_ID.test(x.seen)) || typeof x.all === 'boolean');
+export const isGuideNote = (x: unknown): x is GuideNote => obj(x) && Object.keys(x).length === 1 && (int(x.story, 1, STORY_MAX) || (typeof x.seen === 'string' && FEATURE_ID.test(x.seen)) || typeof x.all === 'boolean');
 export function rememberGuide(world: WorldBlock, note: GuideNote): WorldBlock | null {
   const was = world.guide ?? {};
   if ('story' in note) return note.story <= (was.story ?? 0) ? null : { ...world, guide: { ...was, story: note.story } };
@@ -250,8 +252,9 @@ export function rememberGuide(world: WorldBlock, note: GuideNote): WorldBlock | 
   const { all: _all, ...rest } = was;
   return { ...world, guide: note.all ? { ...rest, all: true } : rest };
 }
-const SEEN_ROWS = 24;
-const validGuide = (g: unknown) => obj(g) && (g.story === undefined || int(g.story, 1, 7)) && (g.all === undefined || g.all === true) &&
+/** Eight sections and eighteen scenes of people, with room to spare. */
+const SEEN_ROWS = 48;
+const validGuide = (g: unknown) => obj(g) && (g.story === undefined || int(g.story, 1, STORY_MAX)) && (g.all === undefined || g.all === true) &&
   (g.seen === undefined || (Array.isArray(g.seen) && g.seen.length <= SEEN_ROWS && g.seen.every(x => typeof x === 'string' && FEATURE_ID.test(x)) && new Set(g.seen).size === g.seen.length));
 
 const int = (n: unknown, lo = 0, hi = Number.MAX_SAFE_INTEGER): n is number => Number.isSafeInteger(n) && Number(n) >= lo && Number(n) <= hi;

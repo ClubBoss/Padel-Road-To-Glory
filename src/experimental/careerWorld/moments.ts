@@ -3,7 +3,7 @@ import type { DeltaState } from '../w19/deltaEngine';
 import type { PrimaryAxisId } from '../../core/types';
 import { PEAK_ROMAN } from '../peakMastery/peakMastery';
 import type { Pair } from './lessons';
-import type { SetFact, WorldBlock } from './model';
+import type { SetFact, SetForm, WorldBlock } from './model';
 
 /**
  * Sporting moments that no title or deed tells: a record winning run, the lead taken in a rivalry, the biggest gap
@@ -14,8 +14,8 @@ export type MomentRow = readonly [id: string, seq: number];
 export type Streak = readonly [now: number, best: number];
 export const AXIS_NAME: Readonly<Record<PrimaryAxisId, Pair>> = { power: ['Power', 'Сила'], agility: ['Agility', 'Ловкость'], control: ['Control', 'Контроль'] };
 const AXES = ['power', 'agility', 'control'] as const;
-export const RUN_FROM = 5, GAP_FROM = 3, LEAD_LOSSES = 3, CENTURY = 100;
-const ID = /^(run-[1-9]\d{0,3}|gap-\d|peak-(power|agility|control)-([1-9]|10)|lead:.{1,60}|wins-[1-9]\d{0,3}:.{1,60}|pair-[1-9]\d{0,3}:[a-z_]{1,40})$/;
+export const RUN_FROM = 5, GAP_FROM = 3, LEAD_LOSSES = 3, CENTURY = 100, WON_FROM = 3, LONG_SET = 150, CLEAN_FROM = 20;
+const ID = /^(run-[1-9]\d{0,3}|gap-\d|peak-(power|agility|control)-([1-9]|10)|lead:.{1,60}|wins-[1-9]\d{0,3}:.{1,60}|skill-(clean|long)|pair-[1-9]\d{0,3}:[a-z_]{1,40})$/;
 type Kept = Pick<WorldBlock, 'moments' | 'streak'>;
 /** Peak tiers already told, by attribute. The first reading of an older career only sets this mark: its past has no known date. */
 export type Peaks = Readonly<Record<PrimaryAxisId, number>>;
@@ -27,7 +27,7 @@ export function closedGap(path: string): number {
   return gap;
 }
 /** A run is told when it ends or keeps growing past its record, so only its longest number stays. */
-export function rememberMoments(old: Kept, fact: SetFact, d: DeltaState, path: string | undefined): Kept {
+export function rememberMoments(old: Kept, fact: SetFact, d: DeltaState, path: string | undefined, form?: SetForm): Kept {
   const [now, best] = old.streak ?? [0, 0], run = fact.won ? now + 1 : 0, rows: MomentRow[] = [...(old.moments ?? [])];
   if (run > best && run >= RUN_FROM) {
     const last = rows.findIndex(r => r[0] === `run-${run - 1}` && r[1] === fact.seq - 1);
@@ -43,6 +43,9 @@ export function rememberMoments(old: Kept, fact: SetFact, d: DeltaState, path: s
   if ((together === 10 || together > 0 && together % 25 === 0) && !rows.some(r => r[0] === pair)) rows.push([pair, fact.seq]);
   const gap = fact.won && path ? closedGap(path) : 0;
   if (gap >= GAP_FROM && !rows.some(r => r[0].startsWith('gap-') && Number(r[0].slice(4)) >= gap)) rows.push([`gap-${gap}`, fact.seq]);
+  // What the player's own hands did in a won Live set. Each is written once, the first time.
+  if (fact.won && fact.live && form) for (const [id, hit] of [['skill-clean', form.errors === 0 && form.strokes >= CLEAN_FROM], ['skill-long', form.strokes >= LONG_SET]] as const)
+    if (hit && !rows.some(r => r[0] === id)) rows.push([id, fact.seq]);
   return { streak: [run, Math.max(best, run)], ...(rows.length ? { moments: rows } : {}) };
 }
 /** Peak Mastery tiers reached since the last set, dated by the set they were first seen after. */
@@ -60,7 +63,7 @@ export function validMoments({ moments, streak, peaks, seq }: Pick<WorldBlock, '
   return moments === undefined || Array.isArray(moments) && moments.every((r, i) => Array.isArray(r) && r.length === 2 && typeof r[0] === 'string' && ID.test(r[0]) && int(r[1], i ? moments[i - 1]![1] : 1, seq)) &&
     new Set(moments.map(r => r[0])).size === moments.length;
 }
-export type Moment = Readonly<{ id: string; seq: number; kind: 'run' | 'lead' | 'gap' | 'peak' | 'century' | 'wins' | 'pair'; count: number; rival?: string; partner?: string; axis?: PrimaryAxisId; title: Pair }>;
+export type Moment = Readonly<{ id: string; seq: number; kind: 'run' | 'lead' | 'gap' | 'peak' | 'century' | 'wins' | 'pair' | 'skill'; count: number; rival?: string; partner?: string; axis?: PrimaryAxisId; title: Pair }>;
 export function momentOf([id, seq]: MomentRow): Moment {
   if (id.startsWith('lead:')) { const rival = id.slice(5); return { id, seq, kind: 'lead', count: 0, rival, title: [`Ahead of ${rival} on sets`, `Впереди по сетам: ${rival}`] }; }
   if (id.startsWith('wins-') || id.startsWith('pair-')) {
@@ -70,6 +73,7 @@ export function momentOf([id, seq]: MomentRow): Moment {
     return { id, seq, kind: 'pair', count, partner: who, title: [`${count} sets with ${name}`, `${name}: сетов вместе ${count}`] };
   }
   if (id.startsWith('peak-')) { const [, axis, tier] = id.split('-') as [string, PrimaryAxisId, string], n = Number(tier), name = AXIS_NAME[axis]; return { id, seq, kind: 'peak', count: n, axis, title: [`${name[0]}: Peak ${PEAK_ROMAN[n - 1]}`, `${name[1]}: пик ${PEAK_ROMAN[n - 1]}`] }; }
+  if (id.startsWith('skill-')) return { id, seq, kind: 'skill', count: id === 'skill-long' ? LONG_SET : 0, title: id === 'skill-long' ? [`A set of ${LONG_SET} strokes`, `Сет на ${LONG_SET} ударов`] : ['A set without an error', 'Сет без своих ошибок'] };
   const kind = id.startsWith('run') ? 'run' as const : 'gap' as const, count = Number(id.slice(4));
   return { id, seq, kind, count, title: kind === 'run' ? [`Record run: ${count} wins`, `Рекорд: побед подряд ${count}`] : [`Won from ${count} games down`, `Победа: отыграно геймов ${count}`] };
 }

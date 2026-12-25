@@ -14,6 +14,12 @@ export const GEAR_ART: Readonly<Record<string, string>> = Object.fromEntries([1,
   ['racket:drive', 'racket:precision', 'jersey', 'overgrip', 'wristband', 'shoes', 'shorts'].map(kind =>
     [`${series}:${kind}`, `/assets/career-art/gear/${series}-${kind.replace(':', '-')}.webp`])));
 
+/** The emblem of an awards shelf and the place of a second-book chapter. A new drawing replaces the file of the same name. */
+export const AWARD_SHELVES = ['character', 'tactics', 'team', 'clubs', 'rivals', 'lessons', 'partners', 'defence', 'arena', 'tours', 'cups', 'collection', 'home', 'projects', 'clips'] as const;
+export const awardArt = (shelf: (typeof AWARD_SHELVES)[number]): string => `/assets/career-art/awards/${shelf}.webp`;
+export const chapterPlace = (id: number): string | undefined => id >= 7 && id <= 11 ? `/assets/career-art/scenes/chapter-${id + 1}.webp` : undefined;
+export const GIRL_FACE = '/assets/career-art/faces/girl.webp';
+
 export const gearArt = (id: string, table: Readonly<Record<string, string>> = GEAR_ART): string | undefined => {
   const [tier, slot, , role] = id.split(':');
   return table[id] ?? table[[tier, slot, role].filter(Boolean).join(':')];
