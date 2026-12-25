@@ -417,6 +417,20 @@ Three imitated players on main 6817733: a busy person (six sittings with breaks 
 
 Not changed: points can be moved only after the Crown. Opening that earlier is a change of the rules and of what a save may hold, so it needs the owner's yes. Findings on Home, Match, Result and Career went to the thread that is reworking those screens.
 
+### Titles by an imitated hand (25 Dec, main after step law 1)
+
+`scripts/title-hands.ts`: four careers built by Auto, the first title set of each club replayed 30 times per career with each kind of hand on the Standard plan. Movement stays with Auto. Sets won (120 sets a cell, one standard error about 4.5 points, more between careers):
+
+| Club title | Auto | First evening | Usual player | Practised player |
+|---|---|---|---|---|
+| 1 Inez & Dani | 54% | 52% | 61% | 62% |
+| 2 Camila & Diego | 31% | 37% | 43% | 52% |
+| 3 Valeria & Tomas | 52% | 68% | 86% | 91% |
+| 4 Helena & Marco | 40% | 51% | 71% | 96% |
+| All | 44% | 52% | 65% | 75% |
+
+The delays and errors of each hand are guesses, written at the top of the script. Aiming by hand is a way to win a title, and it grows with practice. The second title is the hardest for every hand, harder than the third and the fourth: the road is not even there. Odds were not changed; that needs the owner's yes.
+
 ## Imitated players, third pass (25 Dec, main after PR #136)
 
 The novice again from the first screen (27 minutes), and a collector of things (new career, then 30 sets, a day away). One agent is one player: it shows
@@ -472,10 +486,15 @@ Settings for text size, motion, touch and the left hand, and two more imitated p
 The owner played the start on a phone and could not follow it. Chapters 1-3 (first screen to the first title) are written anew for somebody who knows
 nothing: where I am, what I get, who this is, what I want, what to do now. One thought a line; a name appears with the words that say who it is
 (`storyBeats.test.ts` checks this). The old photo with the empty square moved from chapter 1 to chapter 2, the archivist is gone (Sofia brings the
-invitation), and the last scene of chapter 12 repeats Elena's new first words. Chapters 4-7 keep the approved words; `livingStory/storyModel.ts` is untouched.
+invitation), and the last scene of chapter 12 repeats Elena's new first words. `livingStory/storyModel.ts` is untouched.
 - `NameBoard` (`Story.tsx`): the real pairs of the hometown club, with the player nowhere, at the bottom, at the top.
 - `pageToTell` (`storyline.ts`): chapters 2 and 3 open by themselves once, when the result is closed on Home or Match. "Play next set" on a result goes
   through the scene to the Match screen instead of starting the set over it. A career that never watched the story is not interrupted.
+
+**Chapters 4-12** were reread the same way (Antigravity's review, branch `antigravity/story-review`, checked against the game and taken in part). The plot
+is the same; the approved words of chapters 4-7 are no longer kept line by line. Every chapter says what was won and what comes next; Lucas, Sam, Helena
+and the Maestro are introduced; the two finals are told apart (Elena's own, and the older one of the lost pair); Rosa says plainly that she held the
+racket. The number of marks in a line follows the painted racket (`props/duck-1..3`: one, three, four). `storyBeats.test.ts` checks clue before use.
 
 ## Calm screens and closed cases (wave 3 of the phone screens)
 
