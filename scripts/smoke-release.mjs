@@ -25,6 +25,12 @@ try {
   await page.goto(origin + '/');
   await id('wx-tab-home').waitFor();
   assert.equal(page.url(), `${origin}/?lang=${lang}`);
+  // A new career opens on the raffle, once. It can be left at any line, and the racket then hangs at home.
+  await id('cw-scene').waitFor();
+  await check('raffle');
+  await id('cw-scene-close').tap();
+  await id('cw-scene').waitFor({ state: 'detached' });
+  await id('cw-room-keepsake').waitFor();
   for (const tab of ['home', 'athlete', 'career', 'matchday']) { await id('wx-tab-' + tab).tap(); await page.waitForTimeout(500); await check(tab); }
   await page.getByRole('button', { name: /^(играть|play)/i }).last().tap();
   await id('match-speed').tap(); // key points only: the shortest honest way through a set
@@ -41,6 +47,7 @@ try {
   await id('wx-tab-home').waitFor();
   await page.waitForTimeout(800);
   assert.equal(await saved(), 1, 'a reload settles nothing again');
+  assert.equal(await id('cw-scene').count(), 0, 'the raffle is not told twice');
   await check('after-reload');
   assert.deepEqual(problems, []);
   console.log(`release smoke ${lang} ${width}x${height}: passed`);

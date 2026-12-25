@@ -18,6 +18,9 @@ export const GEAR_ART: Readonly<Record<string, string>> = Object.fromEntries([1,
 export const AWARD_SHELVES = ['character', 'tactics', 'team', 'clubs', 'rivals', 'lessons', 'partners', 'defence', 'arena', 'tours', 'cups', 'collection', 'home', 'projects', 'clips'] as const;
 export const awardArt = (shelf: (typeof AWARD_SHELVES)[number]): string => `/assets/career-art/awards/${shelf}.webp`;
 export const chapterPlace = (id: number): string | undefined => id >= 7 && id <= 11 ? `/assets/career-art/scenes/chapter-${id + 1}.webp` : undefined;
+/** People and places that exist only in the story. */
+export const STORY_FACE = { rosa: '/assets/career-art/faces/rosa.webp', maestro: '/assets/career-art/faces/maestro.webp' } as const;
+export const BAKERY = '/assets/career-art/scenes/bakery.webp';
 export const GIRL_FACE = '/assets/career-art/faces/girl.webp';
 
 export const gearArt = (id: string, table: Readonly<Record<string, string>> = GEAR_ART): string | undefined => {
