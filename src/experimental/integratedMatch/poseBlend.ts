@@ -34,12 +34,3 @@ export class PoseBlend {
     if (m) Object.assign(m, { handX, handY, rotation });
   }
 }
-
-const guards = new WeakMap<ProcessedSprite, ProcessedSprite>();
-/** The side-on stance before a stroke. The hero's painted guard hides the racket behind the head: here it stands in the fist. */
-export function turnedForStroke(side: ProcessedSprite, ready: ProcessedSprite, hero: boolean): ProcessedSprite {
-  if (!hero) return side;
-  let guard = guards.get(side);
-  if (!guard) guards.set(side, guard = { ...side, handX: .9 * side.width, handY: .36 * side.height, racketAngle: .5, racketBehind: false, drawGripOverlay: ready.drawGripOverlay });
-  return guard;
-}

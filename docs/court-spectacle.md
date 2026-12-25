@@ -10,7 +10,9 @@ events. Ticks, input, results, records and saves do not depend on it, and other 
 | Hit over 27 m/s | Also its real speed in km/h and an 85 ms pause (the same ticks, later) |
 | Any movement between strokes | A foot stays on its spot until the body leaves it, then takes one step. Small adjustments shift the weight only (`courtGait.ts`) |
 | Before a stroke | Our pair turns side-on about 0.35 s before contact, looks ahead along the flight (`courtWindup.ts`). Before, the whole turn took 0.05 s |
-| Stroke | Three calm poses (turned, contact, turned back) instead of five in 0.3 s; the racket travels between them (`poseBlend.ts`). Contact itself is untouched |
+| Stroke | Three calm poses (turned, contact, turned back) instead of five in 0.3 s; the racket travels between them (`poseBlend.ts`). Contact: see the next row |
+| Ball on the racket | At contact the ball is on the drawn racket face in all 204 measured strokes (47% before) and the wrist never bends more than 0.75 rad from the line of the arm. From the flight of the ball the renderer knows about 0.4 s ahead which painted stroke, as drawn or mirrored, reaches it (`chooseMeeting` in `strokePoses.ts`) and walks the drawn body there, up to 1 m; the feet take real steps. Knees bend for a low ball. Only the drawing changes: ticks and results do not |
+| Stroke arc | While the player holds the aim, the outer arc in front of them spans the reach and a second one grows from the feet; they meet at a full charge (`strokeArc.ts`, rule: `charge-law-1.md`). Tried and dropped: one arc filling from left to right, where the maximum is less clear. It replaces the floor brackets and the bar under the name |
 | Bounce, glass, hard stop | Turf sand, a ring on the glass, sand under the shoes |
 | Before a point that decides | The camera leans in to the server and is back when the ball is served |
 | End of a point | The camera goes to the pair that won, winners jump, spectators clap: polite, warm or big (`crowdReaction`) |

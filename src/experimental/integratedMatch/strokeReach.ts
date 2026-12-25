@@ -33,6 +33,8 @@ export interface StrokeReachBounds {
   readonly stepM: number;
   /** Maximum extra racket rotation around the hand, radians. */
   readonly wristRad: number;
+  /** The hand's own limits instead of the symmetrical one. */
+  readonly wrist?: { readonly min: number; readonly max: number };
   /** Minimum floor distance kept between the drawn feet and a low contact, metres. */
   readonly bodyClearanceM: number;
   /** Largest floor distance a step may leave between the feet and the contact, metres. */
@@ -158,7 +160,7 @@ export function solveStrokeReach(input: StrokeReachInput): StrokeReachSolution {
     const hand = handAt(f, a);
     const base = input.racketRotation + a;
     const wanted = Math.atan2(t.y - hand.y, t.x - hand.x) - sweetAngle;
-    const wrist = clamp(normalizeAngle(wanted - base), -bounds.wristRad, bounds.wristRad);
+    const wrist = clamp(normalizeAngle(wanted - base), bounds.wrist?.min ?? -bounds.wristRad, bounds.wrist?.max ?? bounds.wristRad);
     const tip = rotate({ x: input.sweetLocal.x * k, y: input.sweetLocal.y * k }, base + wrist);
     const residual = Math.hypot(hand.x + tip.x - t.x, hand.y + tip.y - t.y);
     return { f, hand, wrist, residual };

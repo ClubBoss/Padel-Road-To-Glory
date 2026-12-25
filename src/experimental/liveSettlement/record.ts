@@ -1,3 +1,4 @@
+import { hasChargeLawMark } from '../livePractice/chargeLaw';
 import { hasShotSkillMark } from '../livePractice/shotSkill';
 import { hasKitLawMark, validKitLaw } from '../livePractice/kitLaw';
 import { isCourtLaw, firstServer, hasCourtLawMark, hasPartnerMannerMark, matchFormat } from '../livePractice/courtLaw';
@@ -399,6 +400,7 @@ export function checkRecordShape(raw: unknown): VerifyResult | LiveMatchRecord {
   // World draw and combined profile are career-level selectors, never physical replay inputs.
   if ([r,r.setup].some(v=>Object.hasOwn(v,'worldDrawV1')||Object.hasOwn(v,'unifiedPremiumTestV1')))return reject('unsupported_version',undefined,true);
   if (hasShotSkillMark(r) || hasShotSkillMark(r.setup) && (r.setup.shotSkillV1 !== 1 || !hasCourtLawMark(r.setup))) return reject('unsupported_version',undefined,true);
+  if (hasChargeLawMark(r) || hasChargeLawMark(r.setup) && (r.setup.chargeLawV1 !== 1 || !hasShotSkillMark(r.setup))) return reject('unsupported_version',undefined,true);
   if (hasKitLawMark(r) || hasKitLawMark(r.setup) && (!validKitLaw(r.setup.kitLawV1) || !hasShotSkillMark(r.setup))) return reject('unsupported_version',undefined,true);
   if (hasPartnerMannerMark(r) || hasPartnerMannerMark(r.setup) && (r.setup.partnerMannerV1 !== 1 || !hasCourtLawMark(r.setup))) return reject('unsupported_version',undefined,true);
   if (hasCourtLawMark(r) || hasCourtLawMark(r.setup) && (!isCourtLaw(r.setup.courtLawV1) || r.setup.courtLawV1 === 2 && !r.setup.champion || r.scale !== CONVERGENCE_SCALE || leg !== undefined)) return reject('unsupported_version',undefined,true);
