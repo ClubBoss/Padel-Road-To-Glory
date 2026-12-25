@@ -456,3 +456,12 @@ A lesson that asks for a plan, a side or a partner is not shown on Matchday befo
 took "Win a set with Defence" into the final and lost it 0:2. The lesson still counts there if the player does it.
 
 Settings for text size, motion, touch and the left hand, and two more imitated players: [comfort.md](comfort.md).
+
+## The start, told in order (25 Dec)
+The owner played the start on a phone and could not follow it. Chapters 1-3 (first screen to the first title) are written anew for somebody who knows
+nothing: where I am, what I get, who this is, what I want, what to do now. One thought a line; a name appears with the words that say who it is
+(`storyBeats.test.ts` checks this). The old photo with the empty square moved from chapter 1 to chapter 2, the archivist is gone (Sofia brings the
+invitation), and the last scene of chapter 12 repeats Elena's new first words. Chapters 4-7 keep the approved words; `livingStory/storyModel.ts` is untouched.
+- `NameBoard` (`Story.tsx`): the real pairs of the hometown club, with the player nowhere, at the bottom, at the top.
+- `pageToTell` (`storyline.ts`): chapters 2 and 3 open by themselves once, when the result is closed on Home or Match. "Play next set" on a result goes
+  through the scene to the Match screen instead of starting the set over it. A career that never watched the story is not interrupted.
