@@ -255,3 +255,35 @@ New frozen mark `depthLawV1` (only with `kitLawV1`): talent points shape the ath
 the number of sets after the Crown. Quick in Career World plays the court set by Auto out of sight (`settleOnCourt` in `UnifiedCareer.tsx`).
 Thumb rules of the Career World court are in `joystick.ts` (`thumb`). Numbers, what was dropped and what needs a real phone: `depth-law-1.md`.
 Measure with `npm run -s match:depth`.
+
+## Life beside the court (25 Dec, on top of main `a0ff858`)
+
+Agreed long ago and missing until now: Cash for the athlete's life and decor (D29, D35), sponsors tied to how the career is played (D35),
+partners, rivals and mentors who react to what happened (D21). Rules in `life.ts` and `voices.ts`, screens in `OffCourt.tsx`, drawings in `ThingArt.tsx`.
+
+- **Sponsors.** After the first club title Home offers three contracts of five invented sponsors, such as "Win 3 sets with Defence" within 9 sets.
+  One at a time, by choice; missing or dropping it costs nothing. The money is taken by hand, once. Offers depend only on how many
+  contracts were closed, so a reload never changes them, and a contract can be dropped only after a set. Kept contracts raise a
+  sponsor's stars: it asks for more, pays for that much more, and after three sends a thing for the home.
+- **Pay** is a share of what the career earns by itself in an hour (`hourCents`). Simulated, 600 sets: 0 to 6% more Cash per hundred sets for a player who also rests,
+  15 to 47% more after set 100 for one who only plays and earns little while away. The bot does not bend its play to contracts.
+- **Things for the home.** 17 to buy for $150 to $40,000 and 5 sponsor gifts, in three places: a friend, a corner, a wall. They move along to every next home,
+  help nowhere on court and are never needed for a move. An ordinary debit, outside the refundable money of the home. The pet is
+  glad after a won set and answers a tap.
+- **Voices.** At most one sentence after a set, only for a real event (revenge, comeback, slump, long run, lost lead), with its real number: about one set in four.
+  A voice never names a plan. All of these texts are new, English only, and wait for the owner's reading.
+- **Awards.** One more shelf, "Off court", with 16 awards that pay nothing (227 in all).
+- **Save.** Four optional fields in `inc.world`: `deals`, `things`, `slump`, `said`. An older save opens as it is; no migration.
+- `npm run -s career:pace` and `career:story` take contracts and things as well; `--life=off` and a third argument `off` show the career without them.
+
+## Open doors after the Crown (25 Dec, on top of PR #120)
+
+Fact: in 600 simulated sets about 90% of the sets after the Crown (487 of 538 to 548, three careers) are played with an Arena tour open, and the
+screens hid training, investments, goals and the story step for all that time, although the career rules allow them.
+
+- `tourShut` in `WaveX2CareerView.tsx` is the old gate for every other profile. In Career World goals, training, Invest, the story step and the
+  trophy shelf stay usable. A goal that needs a set leads to the running tour. What the rules lock stays locked: techniques, the racket choice,
+  moving points and other competitions. No tour rule changed.
+- **Move your points** (`talentV03/MovePoints.tsx`) replaces four drop-downs and a separate place to spend the points again. Take, put, see the court change, confirm once.
+  `respec-v2` takes an optional `place`; the save, the 25 set wait and the price of skipping it are the same.
+- Seen on the way: with a strong late kit the court scale is full, so three points of Power added nothing to Drive. The board shows it honestly.

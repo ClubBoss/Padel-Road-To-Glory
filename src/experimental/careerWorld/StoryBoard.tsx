@@ -4,6 +4,7 @@ import type { CupProgress } from '../careerReputation/model';
 import type { IncState } from '../incrementalV02/state';
 import type { DeltaState } from '../w19/deltaEngine';
 import type { HorizonGoal } from '../waveX2/careerHorizonPlan';
+import { ThingArt } from './ThingArt';
 import { achievements, tally, type Feat, type Shelf, type ShelfId } from './achievements';
 import { awardArt } from './careerArt';
 import { DeedArt } from './CareerWorld';
@@ -44,9 +45,12 @@ function People({ state, inc, onScene, ru }: { state: DeltaState; inc: IncState;
 }
 
 /** The picture of one achievement: a person, a trophy, a rival pair or the sign of its shelf. */
+/** Awards of the life beside the court are shown by the things themselves. */
+const LIFE_ART: Readonly<Record<string, string>> = { deals: 'coffee', brands: 'onair', gifts: 'fridge', things: 'records', pets: 'dog' };
 function FeatArt({ id, shelf }: { id: string; shelf: ShelfId }) {
   const who = shelf === 'lessons' ? MENTOR[lessonById(id)?.mentor ?? 0] : undefined;
   if (who) return <img className="cw-face" src={FACE[who]()} alt="" loading="lazy" decoding="async" />;
+  if (shelf === 'life') return <ThingArt id={LIFE_ART[id.split('-')[0]!] ?? 'dog'} />;
   return shelf === 'character' || shelf === 'tactics' || shelf === 'team' ? <img src={awardArt(shelf)} alt="" decoding="async" /> : <DeedArt id={id} count={false} />;
 }
 function FeatRow({ feat, shelf, inc, onGo, ru }: { feat: Feat; shelf: ShelfId; inc: IncState; onGo?: Go; ru: boolean }) {
@@ -64,7 +68,7 @@ function Feats({ shelves, inc, onGo, ru }: { shelves: readonly Shelf[]; inc: Inc
   if (shown) return <div className="cw-feats-open" data-testid="cw-feats-open"><button ref={back} type="button" className="cw-feats-back" data-testid="cw-feats-back" onClick={() => pick(undefined)}><ChevronLeft size={20} aria-hidden="true" /><strong>{l(shown.name)}</strong><span className="x2-num">{shown.done}/{shown.total}</span></button>
     <ul className="cw-feat-list">{[...shown.next, ...shown.latest].map(f => <FeatRow key={f.id} feat={f} shelf={shown.id} inc={inc} onGo={onGo} ru={ru} />)}</ul></div>;
   return <ul className="cw-medals" ref={grid}>{shelves.map(s => <li key={s.id}><button type="button" data-testid={`cw-shelf-${s.id}`} data-metal={s.metal} style={part(s.done / s.total) as CSSProperties} onClick={() => pick(s.id)}>
-    <i><img src={awardArt(s.id)} alt="" width={42} height={42} decoding="async" /></i><strong>{l(s.name)}</strong><span className="x2-num">{s.done}/{s.total}</span></button></li>)}</ul>;
+    <i>{s.id === 'life' ? <ThingArt id="dog" /> : <img src={awardArt(s.id)} alt="" width={42} height={42} decoding="async" />}</i><strong>{l(s.name)}</strong><span className="x2-num">{s.done}/{s.total}</span></button></li>)}</ul>;
 }
 
 export function StoryBoard({ state, inc, cups, chapter, seen, tab, onTab, onScene, onGo, ru }: { state: DeltaState; inc: IncState | undefined; cups?: CupProgress; chapter?: Chapter; seen: number; tab: BoardTab; onTab: (tab: BoardTab) => void; onScene: (scene: SceneId) => void; onGo?: Go; ru: boolean }) {

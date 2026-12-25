@@ -2,15 +2,16 @@ import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { DeltaState } from '../w19/deltaEngine';
 import type { HorizonGoal } from '../waveX2/careerHorizonPlan';
 import type { Pair } from './lessons';
+import { BRANDS, GIFT_AFTER, ownedThings } from './life';
 import type { RivalMemory, WorldBlock } from './model';
 import { WON_FROM } from './moments';
 
 /**
  * Awards for how the career was played, not for how much: a comeback, a settled score, one pair beaten in three different
  * ways, titles won beside different partners. Reputation deeds count volume; these read the memory of rivals, titles and
- * moments that every set already writes. They pay nothing and none of them can be lost again.
+ * moments that every set already writes. The last shelf is about life beside the court. They pay nothing and none of them can be lost again.
  */
-export type FeatShelf = 'character' | 'tactics' | 'team';
+export type FeatShelf = 'character' | 'tactics' | 'team' | 'life';
 export type PlayFeat = Readonly<{ id: string; shelf: FeatShelf; title: Pair; have: number; need: number; /** The set it was done in, when it is known. */ seq?: number; go?: HorizonGoal['route'] }>;
 const PLANS: readonly MatchPlan[] = ['balanced', 'net_pressure', 'patient_defense'];
 const plansWon = (r: RivalMemory) => PLANS.filter(p => (r.plans[p]?.[0] ?? 0) > 0).length;
@@ -57,6 +58,14 @@ export function playFeats(state: DeltaState, world: WorldBlock): readonly PlayFe
   steps('team', 'titles', [2, 3], kinds, n => [`Win titles with ${n} partners`, `Титулы с разными партнёрами: ${n}`], 'partner');
   steps('team', 'each-win', [5, 25, 75], least, n => [`${n} wins with each partner`, `С каждым партнёром по ${n} побед`], 'partner');
   steps('team', 'one-mate', [5, 9], Math.max(0, ...who.map(p => mates.filter(m => m === p).length)), n => [`${n} titles with one partner`, `Титулы с одним партнёром: ${n}`], 'match');
+
+  // Off court: sponsors who came back and a home that is lived in. English only for now.
+  const both = (text: string): Pair => [text, text], kept = Object.values(world.deals?.kept ?? {}), total = kept.reduce((a, b) => a + b, 0), own = ownedThings(world.things, world.deals);
+  steps('life', 'deals', [1, 5, 15, 40, 100], total, n => both(n === 1 ? 'Keep your first contract' : `Keep ${n} contracts`));
+  steps('life', 'brands', [3, BRANDS.length], kept.length, n => both(n === BRANDS.length ? 'Keep a contract with every sponsor' : `Keep contracts with ${n} sponsors`));
+  steps('life', 'gifts', [1, BRANDS.length], kept.filter(n => n >= GIFT_AFTER).length, n => both(n === 1 ? 'A gift from a sponsor' : 'A gift from every sponsor'));
+  steps('life', 'things', [1, 5, 10, 17], own.filter(t => !t.from).length, n => both(n === 1 ? 'Something of your own at home' : `${n} things of your own at home`), 'home');
+  steps('life', 'pets', [1, 3, 6], own.filter(t => t.place === 'pet').length, n => both(n === 1 ? 'Somebody waits at home' : `${n} friends at home`), 'home');
   return out;
 }
 /** Awards that the last settled set has brought. */

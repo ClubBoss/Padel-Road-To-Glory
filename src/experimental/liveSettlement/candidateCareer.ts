@@ -9,7 +9,7 @@ import {hasRankedEventMark,rankedEventMatchesBinding} from '../longTerm/rankedEv
 import {worldEvidence} from '../longTerm/worldLedger';
 import {primeQuickForm} from '../longTerm/primeQuick';
 import { debitCash } from '../../core/economy/ledger';
-import {rebuildRanks,rebuildReviewKey,respecRanks} from '../../lib/legacies/specializationRebuild';
+import {rebuildRanks,rebuildReviewKey,placeRanks,respecRanks} from '../../lib/legacies/specializationRebuild';
 import type {AxisRanks} from '../../lib/legacies/progression';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { TECHNIQUE_PROFILE_V1, isSecondCatalogue, techniqueAdmittedV1, type TechniqueIdV1 } from '../athleteMastery9/techniqueRegistryV1';
@@ -63,7 +63,7 @@ export type LiveMatchRecipeAction = {
 
 export type CandidateAction =
   | {type:'specialization-rebuild-v1'; after:AxisRanks; reviewed:string}
-  | {type:'respec-v2'; after:AxisRanks; reviewed:string; paidCents:number}
+  | {type:'respec-v2'; after:AxisRanks; /** Final ranks: the returned points are placed again in the same write. */ place?:AxisRanks; reviewed:string; paidCents:number}
   | {type:'ranked-cup-start';tier?:RankedCupTier}
   | {type:'ranked-cup-cancel';ordinal:number}
   | {type:'prepare-ranked-cup';ordinal:number;leg:0|1;plan:MatchPlan;courtSideV1?:'left'|'right'}
@@ -241,7 +241,7 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
     case 'respec-v2': {
       if(!save.visionLongTermV1||!Number.isSafeInteger(action.paidCents)||!save.rpg||s.cleared<FRONTIERS.length||techniqueWriteLocked(save)||save.earth||s.training||s.development?.home||s.development?.coach||
         action.reviewed!==rebuildReviewKey(save.rpg,s.athlete.createdAtMs,s.matchSeq))return null;
-      const rpg=respecRanks(save.rpg,action.after,action.paidCents);
+      const returned=respecRanks(save.rpg,action.after,action.paidCents),rpg=returned&&action.place?placeRanks(returned,action.place):returned;
       if(!rpg)return null;
       if(!action.paidCents)return {...save,rpg};
       const txSeq=s.txSeq+1,debit=debitCash(s.athlete.economy,action.paidCents,'delta:'+txSeq+':respec:'+s.matchSeq+':'+action.paidCents);

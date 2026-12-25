@@ -1,0 +1,69 @@
+/* Things in the room. The wrapper gives the place, the drawing inside moves. */
+.cw-lived { position: absolute; translate: -50% 0; aspect-ratio: 1; pointer-events: none; }
+.cw-lived svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.cw-lived[data-place='wall'] svg { transform: skewY(var(--tilt, 0deg)); filter: drop-shadow(0 3px 2px rgba(0, 0, 0, .45)); }
+.cw-lived:is([data-place='floor'], [data-place='pet'])::before { content: ''; position: absolute; left: 4%; right: 4%; bottom: -4%; height: 16%; border-radius: 50%; background: radial-gradient(closest-side, rgba(12, 5, 4, .55), transparent); }
+.cw-lived > * { position: relative; }
+.x2 .cw-pet { min-width: 44px; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; }
+.cw-pet > span { display: block; transform-origin: 50% 100%; } .cw-pet:focus-visible { outline: 3px solid #fff4d6; border-radius: 12px; }
+.cw-pet > svg { position: absolute; left: 50%; top: -6px; width: 18px; height: 18px; translate: -50% 0; opacity: 0; }
+.x2 .cw-room-shop { position: absolute; z-index: 101; left: 8px; bottom: 5%; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 0; border-radius: 50%; background: #fff4d6; color: #2a1804; box-shadow: 0 3px 0 #a88a55, 0 4px 10px rgba(0, 0, 0, .5); cursor: pointer; }
+.cw-room-shop:active { translate: 0 2px; } .cw-room-shop:focus-visible { outline: 3px solid #ffd447; outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .cw-lived { animation: cw-arrive .45s cubic-bezier(.2, 1.4, .4, 1) 1; }
+  .cw-pet[data-mood='glad'] > span { animation: cw-pet-glad 2.6s ease-in-out infinite; }
+  .cw-pet > span[data-hop] { animation: cw-pet-hop .5s ease-out 1; } .cw-pet > svg { animation: cw-pet-heart .9s ease-out 1; }
+  .cw-lived .cw-pet-tail { transform-origin: 74px 74px; animation: cw-tail .7s ease-in-out infinite alternate; } .cw-pet[data-mood='near'] .cw-pet-tail { animation-duration: 2.2s; }
+  .cw-lived .cw-pet-swim { animation: cw-swim 4s ease-in-out infinite alternate; } .cw-lived .cw-thing-steam { animation: cw-steam 2.4s ease-in-out infinite; }
+  .cw-lived .cw-thing-glow { animation: cw-glow 3s ease-in-out infinite; } .cw-lived .cw-thing-blink { animation: cw-blink 1.6s linear infinite alternate; }
+}
+@keyframes cw-arrive { from { opacity: 0; scale: .6; } }
+@keyframes cw-pet-glad { 0%, 60%, 100% { transform: none; } 70% { transform: translateY(-9%) scale(.98, 1.03); } 80% { transform: scale(1.05, .95); } 90% { transform: translateY(-4%); } }
+@keyframes cw-pet-hop { 40% { transform: translateY(-22%) scale(.96, 1.05); } 80% { transform: scale(1.07, .92); } }
+@keyframes cw-pet-heart { 0% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-26px) scale(1.25); } }
+@keyframes cw-tail { to { transform: rotate(-16deg); } }
+@keyframes cw-swim { from { transform: translateX(-3px); } to { transform: translateX(4px); } }
+@keyframes cw-steam { 50% { transform: translateY(-4px); opacity: .35; } }
+@keyframes cw-glow { 50% { opacity: .78; } }
+@keyframes cw-blink { from { transform: translateX(-10px); } to { transform: translateX(5px); } }
+
+/* Sponsors. */
+.cw-brand { flex: none; width: 48px; height: 48px; border-radius: 12px; }
+.x2.x2[data-career-world] .cw-deals { display: grid; gap: 10px; padding: 12px 14px 14px; }
+.cw-deals h2 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 17px; }
+.cw-deals ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.x2 .cw-deals li > button { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 8px 12px 8px 8px; border: 1px solid rgba(143, 200, 190, .22); border-radius: 14px; background: rgba(255, 255, 255, .05); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.cw-deals li > button:active { translate: 0 1px; background: rgba(255, 255, 255, .1); } .cw-deals button:focus-visible { outline: 3px solid #ffd447; outline-offset: 2px; }
+.cw-deal-text { display: grid; gap: 3px; min-width: 0; } .cw-deal-text strong { font-size: 15px; line-height: 1.25; }
+.cw-deal-text small { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: 12px; opacity: .9; }
+.cw-bond { display: inline-flex; align-items: center; gap: 1px; color: #8fa5a5; } .cw-bond [data-on] { color: #ffd447; } .cw-bond > svg:last-child:not([data-on]):nth-child(6) { margin-left: 4px; color: #ff9fb0; }
+.cw-deal-terms { display: grid; justify-items: end; gap: 3px; } .cw-deal-terms b { color: #ffd98a; font-size: 18px; } .cw-deal-terms span { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; opacity: .85; }
+.cw-deal-now { display: flex; align-items: center; gap: 12px; } .cw-deal-now > div { flex: 1; display: grid; gap: 7px; min-width: 0; } .cw-deal-now strong { font-size: 15px; line-height: 1.25; }
+.cw-deal-row, .cw-deal-left { display: inline-flex; align-items: center; gap: 12px; } .cw-deal-left { gap: 5px; font-size: 14px; } .cw-deal-sum { color: #ffd98a; font-size: 18px; }
+.x2 .cw-deal-drop { display: grid; place-items: center; width: 44px; height: 44px; margin: 0 -8px 0 -6px; padding: 0; border: 0; background: none; color: inherit; opacity: .6; cursor: pointer; }
+.x2 .cw-deal-pay { display: inline-flex; align-items: center; gap: 6px; min-height: 46px; padding: 0 16px; border: 0; border-radius: 99px; background: linear-gradient(#ffdf85, #e2a52e); color: #2a1804; font: inherit; font-size: 17px; box-shadow: 0 3px 0 #87560f; cursor: pointer; }
+.cw-deals[data-state='missed'] .cw-brand { filter: grayscale(.8); }
+.x2 .cw-result .cw-result-deal { display: flex; align-items: center; gap: 12px; } .cw-result-deal .cw-brand { width: 34px; height: 34px; border-radius: 9px; } .cw-result-deal strong { flex: 1; } .cw-result-deal b { color: #ffd98a; font-size: 18px; }
+
+/* One sentence from one person. */
+.cw-voice { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 14px; margin: 0; }
+.cw-voice .cw-face { grid-row: 1 / 3; display: grid; place-items: center; width: 52px; height: 52px; }
+.cw-voice blockquote { position: relative; margin: 0; padding: 10px 14px; border-radius: 14px; background: #fff4d6; color: #2a1804; font-size: 15px; line-height: 1.35; font-weight: 600; }
+.cw-voice blockquote::before { content: ''; position: absolute; left: -7px; top: 18px; border: 7px solid transparent; border-width: 6px 8px 6px 0; border-right-color: #fff4d6; }
+.cw-voice figcaption { padding-left: 14px; font-size: 12px; opacity: .8; }
+
+/* The sheet with things for the home. */
+.x2-sheet.cw-shop { gap: 10px; padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); max-height: 88dvh; overflow: hidden; }
+.cw-shop header { display: flex; align-items: center; gap: 12px; } .cw-shop h2 { flex: 1; margin: 0; font-size: 20px; } .cw-shop header b { color: #ffd98a; font-size: 18px; }
+.x2 .cw-shop-close, .cw-shop .cw-shop-close { display: grid; place-items: center; width: 44px; height: 44px; margin: -6px -8px -6px 0; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.cw-shop-shelves { display: grid; gap: 10px; min-height: 0; overflow-y: auto; } .cw-shop h3 { margin: 0 0 6px; font-size: 14px; opacity: .85; }
+.cw-shop ul { display: flex; gap: 8px; margin: 0 -14px; padding: 2px 14px 4px; list-style: none; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
+.cw-shop li { flex: none; width: 82px; scroll-snap-align: center; }
+.cw-shop li > button { display: grid; justify-items: center; gap: 4px; width: 100%; padding: 8px 6px 6px; border: 2px solid transparent; border-radius: 14px; background: rgba(255, 255, 255, .07); color: inherit; font: inherit; cursor: pointer; }
+.cw-shop li > button > svg { width: 56px; height: 56px; } .cw-shop li small { display: grid; place-items: center; min-height: 18px; font-size: 13px; font-weight: 700; color: #ffd98a; }
+.cw-shop li > button[data-own] { background: rgba(110, 200, 150, .16); } .cw-shop li > button[data-own] small { color: #8fe0ae; } .cw-shop li > button[data-dear] small { color: #a9b6bd; }
+.cw-shop li > button[aria-pressed='true'] { border-color: #fff4d6; } .cw-shop button:focus-visible { outline: 3px solid #ffd447; outline-offset: 1px; }
+.cw-shop footer { display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 8px 14px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, .14); }
+.cw-shop-art svg { display: block; width: 92px; height: 92px; } .cw-shop footer strong { font-size: 18px; } .cw-shop footer p { margin: 4px 0 0; font-size: 14px; line-height: 1.35; opacity: .9; }
+.cw-shop footer > :is(button, .cw-shop-gift) { grid-column: 1 / -1; min-height: 50px; } .cw-shop-gift { display: flex; align-items: center; justify-content: center; gap: 12px; } .cw-shop-gift > span { display: grid; gap: 5px; } .cw-shop-gift small { font-size: 13px; }
+@media (max-height: 700px) { .cw-shop li > button > svg { width: 44px; height: 44px; } .cw-shop li { width: 72px; } .cw-shop footer { grid-template-columns: 64px minmax(0, 1fr); } .cw-shop-art svg { width: 64px; height: 64px; } }

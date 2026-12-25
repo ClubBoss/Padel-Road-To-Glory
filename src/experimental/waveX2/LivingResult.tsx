@@ -1152,7 +1152,7 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
                 {t('Your profile:', 'Ваш профиль:')} <strong data-testid="wx-result-athlete-name">{athleteDisplayName ?? state.athlete.athleteName}</strong>{' '}
                 <AthleteKitAccent color={athleteKitColor} t={t} />
               </p>}
-            {careerReaction && (
+            {careerReaction && !(careerReaction.kind === 'rival' && careerInc?.world?.said?.[0] === state.matchSeq) && (
               <p
                 className="living-result-career-reaction"
                 data-testid="wx-result-career-reaction"
