@@ -85,6 +85,11 @@ export type NativeLogicalPosition = {
 
 export type HeroKitColor = 'original' | 'tide' | 'sunset';
 
+/** A foot moved on the court, in metres: sideways, in depth and off the ground. */
+export interface FootOffset { readonly x: number; readonly z: number; readonly lift: number }
+/** Named by the side of the screen. */
+export interface ActorLegs { readonly left: FootOffset; readonly right: FootOffset }
+
 export interface PresentationActorState {
   readonly id: string;
   readonly identity: AthleteIdentityId;
@@ -104,6 +109,10 @@ export interface PresentationActorState {
     readonly leanRad: number; // subtle grounded torso lean around foot anchor (-0.08..+0.08 rad)
     readonly shufflePx?: number;
     readonly shuffleStep?: -2 | -1 | 1 | 2; // negative lifts the screen-left shoe
+    /** Career World: each foot's place relative to the stance. The body stays where it is. */
+    readonly legs?: ActorLegs;
+    /** Career World: the body turns before the stroke, meets the ball and turns back. Changes the drawn pose only. */
+    readonly pose?: 'turned' | 'contact' | 'rest';
     readonly readyCompression?: number; // fraction of body height loaded around the foot pivot
     readonly crouchPx: number; // grounded knee-bend dip during split-step/plant (0..3.5px)
     readonly isPlanted: boolean;

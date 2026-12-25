@@ -8,6 +8,9 @@ events. Ticks, input, results, records and saves do not depend on it, and other 
 | Any time | Spectators stand behind the far glass: 10 in the municipal hall, 17, 22 and 27 in the next clubs. Their heads follow the ball |
 | Hit over 24 m/s | Wide trail, sparks, a short knock of the picture |
 | Hit over 27 m/s | Also its real speed in km/h and an 85 ms pause (the same ticks, later) |
+| Any movement between strokes | A foot stays on its spot until the body leaves it, then takes one step. Small adjustments shift the weight only (`courtGait.ts`) |
+| Before a stroke | Our pair turns side-on about 0.35 s before contact, looks ahead along the flight (`courtWindup.ts`). Before, the whole turn took 0.05 s |
+| Stroke | Three calm poses (turned, contact, turned back) instead of five in 0.3 s; the racket travels between them (`poseBlend.ts`). Contact itself is untouched |
 | Bounce, glass, hard stop | Turf sand, a ring on the glass, sand under the shoes |
 | Before a point that decides | The camera leans in to the server and is back when the ball is served |
 | End of a point | The camera goes to the pair that won, winners jump, spectators clap: polite, warm or big (`crowdReaction`) |
@@ -17,6 +20,14 @@ events. Ticks, input, results, records and saves do not depend on it, and other 
 - Applause is synthesized in `src/adapters/audio/crowdSound.ts`, on the court's own volume and mute, with one voice of its own.
 - Cost: one frame of a rally 6.3 to 6.6 ms, of a match celebration 6.5 to 7.8 ms (Chromium, software drawing, 390 x 760 at 1.5).
 - Tried and changed: coarse spectators (did not match the players' drawing); the match card over the winners.
+- Steps: before, 85% of the ground between strokes was covered in the ready stance with feet that barely moved, and the painted run
+  poses, all facing right with the same leg in front, ran backwards to the left. Now the legs of the ready stance are moved in code
+  (`steppingSprite.ts`), so any body or kit steps in any direction. During a stroke the feet still follow the painted pose.
+- Tried and changed: steps driven by distance alone (4.3 a second for every player, without a pause: it flickered). Now 3.0 a second,
+  0.7 when almost still. A sprint allows some sliding instead of a flutter: about 9% of all ground.
+- Tried and removed: turning the body towards the travel by mirroring the stance. In a flat drawing it looked as if space broke.
+  The body turns only in a stroke.
+- Better than this needs art: gradual stroke frames for all six players, and a side step of 4 to 6 frames for each player, facing the play, in both directions.
 - Not proven here: how applause sounds on a phone speaker, and whether people find a match more exciting.
 
 ## Spectator pictures (placeholders, to be painted)
