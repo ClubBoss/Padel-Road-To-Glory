@@ -40,42 +40,32 @@ interface Bit { x: number; y: number; z: number; vx: number; vy: number; vz: num
 interface Hit { x: number; y: number; z: number; age: number; power: number; kmh?: number}
 interface Ripple { x: number; y: number; z: number; age: number; side: boolean }
 
-// Spectators: 24 x 34 cells, the grain of the players' own drawing, in three poses. Muted clothes: never the yellow of the
-// ball or the kits of the four players.
-const CELL = 2.05, COLS = 24, ROWS = 34, HEAD = 14;
-const SKIN = [['#d9a077', '#b77d58'], ['#a96f4a', '#855335'], ['#e6b58f', '#c48f6b'], ['#7d4f36', '#5f3a27']] as const;
-const HAIR = ['#2a1d1a', '#5a3825', '#8a6a42', '#3b3b46', '#94908a'];
-const SHIRT = [['#6d7f9c', '#526280'], ['#8c6a86', '#6c4f68'], ['#5f8a74', '#476a59'], ['#a07a5d', '#7d5d45'], ['#8a8f98', '#696e78'], ['#9c5f5f', '#794646'], ['#546a92', '#3f5174']] as const;
-type Pose = 'watch' | 'clap' | 'cheer';
-const POSES: readonly Pose[] = ['watch', 'clap', 'cheer'];
-const LOOKS = 9;
+// Spectators are pictures: public/assets/career-art/crowd/1.webp ... 9.webp, one person each in three poses side by side. A new
+// picture under the same name replaces a person and nothing here changes. Brief: docs/court-spectacle.md.
+const CELL = 2.05, COLS = 24, ROWS = 34, HEAD = 14, SHARP = 4;
+const POSES = 3, LOOKS = 9;
+export const CROWD_ART: readonly string[] = Array.from({ length: LOOKS }, (_, i) => `/assets/career-art/crowd/${i + 1}.webp`);
 /** Seats behind the far glass by club. Fewer people watch a first match in the municipal hall than a night in the arena. */
 export const CROWD: readonly (readonly [front: number, back: number])[] = [[10, 0], [11, 6], [12, 10], [14, 13]];
 
-function paintCrowd(): HTMLCanvasElement | undefined {
+/** One sheet of everybody. A person whose file is missing leaves an empty seat; the match never waits for the pictures. */
+function crowdSheet(): HTMLCanvasElement | undefined {
   const sheet = document.createElement('canvas');
-  sheet.width = LOOKS * COLS; sheet.height = POSES.length * ROWS;
+  sheet.width = LOOKS * COLS * SHARP; sheet.height = POSES * ROWS * SHARP;
   const c = sheet.getContext('2d');
   if (!c) return undefined;
-  // Each person twice: first a cell larger in dark, which leaves an outline like the players have, then in colour.
-  for (const outline of [true, false]) for (let look = 0; look < LOOKS; look++) for (const [row, pose] of POSES.entries()) {
-    const px = (x: number, y: number, w: number, h: number, color: string) => { const o = Number(outline); c.fillStyle = outline ? '#161a24' : color;
-      c.fillRect(look * COLS + x - o, row * ROWS + Math.max(0, y - o), w + 2 * o, Math.min(h + 2 * o, ROWS - Math.max(0, y - o))); };
-    const [skin, shade] = SKIN[look % SKIN.length]!, hair = HAIR[look * 2 % HAIR.length]!, [shirt, fold] = SHIRT[look % SHIRT.length]!;
-    px(8, 27, 8, 7, '#2c3342'); // trousers
-    px(7, 15, 10, 12, shirt); px(6, 16, 12, 9, shirt); px(14, 16, 4, 11, fold); px(8, 22, 5, 1, fold);
-    if (look % 3 === 0) px(11, 15, 2, 12, '#d8d3c6'); // open jacket
-    px(10, 12, 4, 4, shade); px(8, 5, 8, 7, skin); px(9, 12, 6, 1, skin); px(14, 6, 2, 6, shade); // neck, face
-    px(10, 8, 1, 1, '#2b2020'); px(13, 8, 1, 1, '#2b2020'); px(11, 10, 2, 1, shade);
-    px(8, 3, 8, 3, hair); px(9, 2, 6, 1, hair); px(7, 4, 1, 4, hair); px(16, 4, 1, 4, hair);
-    if (look % 3 === 1) { px(6, 5, 2, 11, hair); px(16, 5, 2, 11, hair); } // long hair
-    if (look % 4 === 3) { px(8, 2, 8, 3, '#b8b2a4'); px(6, 5, 11, 1, '#8f897c'); } // cap
-    if (pose === 'watch') { px(4, 17, 2, 8, shirt); px(18, 17, 2, 8, fold); px(4, 25, 2, 2, skin); px(18, 25, 2, 2, shade); }
-    if (pose === 'clap') { px(5, 17, 2, 5, shirt); px(17, 17, 2, 5, fold); px(6, 20, 4, 2, shirt); px(14, 20, 4, 2, fold); px(10, 18, 4, 4, skin); px(12, 18, 1, 4, shade); }
-    if (pose === 'cheer') { px(4, 7, 2, 11, shirt); px(18, 7, 2, 11, fold); px(4, 3, 2, 4, skin); px(18, 3, 2, 4, shade); px(10, 10, 4, 2, '#5a2a26'); }
+  c.imageSmoothingQuality = 'high';
+  for (const [look, src] of CROWD_ART.entries()) {
+    const art = new Image();
+    art.onload = () => {
+      const w = art.naturalWidth / POSES, x = look * COLS * SHARP;
+      for (let pose = 0; pose < POSES; pose++) c.drawImage(art, pose * w, 0, w, art.naturalHeight, x, pose * ROWS * SHARP, COLS * SHARP, ROWS * SHARP);
+      // Dusk behind the glass: the audience stays behind the players in brightness as well as in depth.
+      c.save(); c.beginPath(); c.rect(x, 0, COLS * SHARP, sheet.height); c.clip();
+      c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(20, 34, 52, .16)'; c.fillRect(x, 0, COLS * SHARP, sheet.height); c.restore();
+    };
+    art.src = src;
   }
-  // Dusk behind the glass: the audience stays behind the players in brightness as well as in depth.
-  c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(20, 34, 52, .16)'; c.fillRect(0, 0, sheet.width, sheet.height);
   return sheet;
 }
 
@@ -231,7 +221,7 @@ export class CourtSpectacle {
   }
 
   private drawCrowd(ctx: CanvasRenderingContext2D, stage: StageRect, court: HTMLImageElement, frame: MatchRenderFrame, calm: boolean): void {
-    if (this.sheet === undefined) this.sheet = paintCrowd() ?? null;
+    if (this.sheet === undefined) this.sheet = crowdSheet() ?? null;
     if (!this.sheet) return;
     const { crop } = getCourtCalibration(FRAMING), kx = stage.width / (896 * crop.width), ky = stage.height / (1200 * crop.height);
     const X = (raw: number) => stage.x + (raw - 896 * crop.left) * kx, Y = (raw: number) => stage.y + (raw - 1200 * crop.top) * ky;
@@ -243,7 +233,7 @@ export class CourtSpectacle {
     const until = reaction === 'big' ? 2800 : reaction === 'warm' ? 1800 : reaction ? 1100 : 0;
     ctx.save();
     ctx.beginPath(); ctx.rect(X(GLASS.left), Y(GLASS.top), (GLASS.right - GLASS.left) * kx, (GLASS.floor - GLASS.top) * ky); ctx.clip();
-    ctx.imageSmoothingEnabled = false;
+    ctx.imageSmoothingEnabled = true;
     for (const [count, lift, dim] of [[back, 20, .72], [front, 0, 1]] as const) {
       ctx.globalAlpha = dim;
       for (let i = 0; i < count; i++) {
@@ -257,8 +247,8 @@ export class CourtSpectacle {
         const top = GLASS.floor - ROWS * CELL + 4 - lift - bob, look = n % LOOKS, w = COLS * CELL, turn = calm ? 0 : Math.round(this.look * 1.4) * 1.5;
         // Body, then the head turned by a cell towards the ball.
         const headCells = pose === 2 ? 0 : HEAD;
-        if (headCells) ctx.drawImage(this.sheet, look * COLS, pose * ROWS, COLS, headCells, X(at - w / 2 + turn), Y(top), w * kx, headCells * CELL * ky + .5);
-        ctx.drawImage(this.sheet, look * COLS, pose * ROWS + headCells, COLS, ROWS - headCells, X(at - w / 2), Y(top + headCells * CELL), w * kx, (ROWS - headCells) * CELL * ky);
+        if (headCells) ctx.drawImage(this.sheet, look * COLS * SHARP, pose * ROWS * SHARP, COLS * SHARP, headCells * SHARP, X(at - w / 2 + turn), Y(top), w * kx, headCells * CELL * ky + .5);
+        ctx.drawImage(this.sheet, look * COLS * SHARP, (pose * ROWS + headCells) * SHARP, COLS * SHARP, (ROWS - headCells) * SHARP, X(at - w / 2), Y(top + headCells * CELL), w * kx, (ROWS - headCells) * CELL * ky);
       }
     }
     ctx.restore();

@@ -18,3 +18,13 @@ events. Ticks, input, results, records and saves do not depend on it, and other 
 - Cost: one frame of a rally 6.3 to 6.6 ms, of a match celebration 6.5 to 7.8 ms (Chromium, software drawing, 390 x 760 at 1.5).
 - Tried and changed: coarse spectators (did not match the players' drawing); the match card over the winners.
 - Not proven here: how applause sounds on a phone speaker, and whether people find a match more exciting.
+
+## Spectator pictures (placeholders, to be painted)
+Today's nine spectators are drawn by `scripts/career-art-crowd.py`. New art replaces the files, no code changes.
+
+- Files: `public/assets/career-art/crowd/1.webp` ... `9.webp`, one person each. WebP, transparent, 576 x 272, under 30 KB.
+- Three poses side by side, 192 x 272 each, same person and scale: **watching** (arms down), **clapping** (hands at the chest), **cheering**
+  (both arms up, mouth open). Facing the viewer, feet or thighs on the bottom edge, body centred in its third, nothing crossing into the next.
+- The head stays inside the top 40% (112 px) in the first two poses: the court moves that part to follow the ball.
+- Style of the players on court: painted pixel art with a dark outline, light from the upper left. Must read at 22 x 30 px.
+- Nine different people (age, build, hair, skin). Muted clothes: no yellow (ball), no teal or orange (the two pairs). No text or logos.

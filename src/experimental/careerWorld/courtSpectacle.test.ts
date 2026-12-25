@@ -1,8 +1,9 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { buildApplause } from '../../adapters/audio/crowdSound';
 import { computeCourtStageRect } from '../integratedMatch/courtProjection';
 import type { PracticeEvent } from '../livePractice/simulation';
-import { CourtSpectacle, crowdReaction, endZoom, frameOn, type PointEnd } from './courtSpectacle';
+import { CourtSpectacle, CROWD_ART, crowdReaction, endZoom, frameOn, type PointEnd } from './courtSpectacle';
 
 const point: PointEnd = { winner: 'near', fault: false, key: false, game: false, set: false, hits: 4 };
 const stroke = (speed: number, incoming = 8) => ({ kind: 'stroke', tick: 1, actor: 'alex', action: 'smash', x: 1, y: 2, z: 3, speed, incoming } as unknown as PracticeEvent);
@@ -87,5 +88,13 @@ it('applause is finite, normalised, repeatable and ends in silence', () => {
     expect(Math.max(...a.map(Math.abs))).toBeLessThanOrEqual(1.0001);
     expect(Math.abs(a.at(-1)!)).toBeLessThan(1e-6);
     expect(buildApplause(kind)).toEqual(a);
+  }
+});
+
+it('every spectator has a small transparent picture under the name the court asks for', () => {
+  for (const src of CROWD_ART) {
+    const file = readFileSync('public' + src);
+    expect(file.subarray(8, 12).toString(), src).toBe('WEBP');
+    expect(file.length, src).toBeLessThan(30_000);
   }
 });
