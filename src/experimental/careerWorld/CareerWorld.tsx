@@ -287,7 +287,7 @@ const EVENT_NAME: Readonly<Record<SeasonEventId, Pair>> = { league: ['World Leag
 
 const DEED_ICON: Readonly<Record<string, LucideIcon>> = { clips: Video, collection: Shirt, defence: Shield, tours: Swords, home: House };
 /** The person, the object or the club a deed was done for, with the number that was reached. */
-function DeedArt({ id, count: counted = true }: { id: string; count?: boolean }) {
+export function DeedArt({ id, count: counted = true }: { id: string; count?: boolean }) {
   const deed = deedById(id);
   if (!deed) return <Star strokeWidth={1.4} aria-hidden="true" />;
   const count = counted && deed.need > 1 && deed.family !== 'projects' ? <em className="x2-num">{deed.need}</em> : null, face = deed.family === 'partners' && deed.who ? partnerPortrait(deed.who, true) : undefined, Icon = DEED_ICON[deed.family] ?? Trophy;
@@ -295,12 +295,12 @@ function DeedArt({ id, count: counted = true }: { id: string; count?: boolean })
   return <>{deed.family === 'rivals' && deed.who ? <X3PairArt name={deed.who} /> : face ? <img className="cw-face" src={face} alt="" loading="lazy" decoding="async" />
     : deed.event ? <TitleArt id={`medal-${deed.event}`} /> : deed.cup ? <TitleArt id={`cup-${deed.cup}`} /> : deed.family === 'clubs' ? <TitleArt id={`club-${Math.min(deed.need, FRONTIERS.length) - 1}`} /> : <Icon strokeWidth={1.4} aria-hidden="true" />}{count}</>;
 }
-const MOMENT_ICON: Readonly<Record<Moment['kind'], LucideIcon>> = { run: Flame, lead: Swords, gap: RotateCcw, peak: Dumbbell, century: CalendarDays, wins: Swords, pair: HeartHandshake };
+const MOMENT_ICON: Readonly<Record<Moment['kind'], LucideIcon>> = { run: Flame, lead: Swords, gap: RotateCcw, peak: Dumbbell, century: CalendarDays, wins: Swords, pair: HeartHandshake, skill: Crosshair };
 function MomentArt({ moment: { kind, count, rival, axis, partner } }: { moment: Moment }) {
   const Icon = axis ? AXIS_ICON[axis] : MOMENT_ICON[kind];
   const face = partner && partnerPortrait(partner, true);
   if (face) return <img className="cw-face" src={face} alt="" loading="lazy" decoding="async" />;
-  return rival ? <X3PairArt name={rival} /> : <><Icon strokeWidth={1.4} aria-hidden="true" /><em className="x2-num">{count}</em></>;
+  return rival ? <X3PairArt name={rival} /> : <><Icon strokeWidth={1.4} aria-hidden="true" />{count > 0 && <em className="x2-num">{count}</em>}</>;
 }
 function EntryArt({ row, ru }: { row: Entry; ru: boolean }) {
   if (row.kind === 'title') return <TitleArt id={row.id.slice(6)} />;

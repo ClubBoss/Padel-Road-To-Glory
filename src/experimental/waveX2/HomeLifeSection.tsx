@@ -91,8 +91,8 @@ export function HomeReturnSummary({ cups, state, rpg, inc, act, returning, route
 }
 
 /** Trophy shelf and career horizon: success shown at home, and goals for this season and the long term. */
-export function HomeLifeSection({ open = () => true, season, record, cups, state, rpg, inc, act, routes, t, ru, disabled, veteranProgress, veteranWins, rival, direction, activeArena = false, clubhouse = false }: {
-  /** Career World TEST: sections this career has met. */ open?: (section: 'goals' | 'invest') => boolean;
+export function HomeLifeSection({ open = () => true, onAwards, season, record, cups, state, rpg, inc, act, routes, t, ru, disabled, veteranProgress, veteranWins, rival, direction, activeArena = false, clubhouse = false }: {
+  /** Career World TEST: sections this career has met. */ open?: (section: 'goals' | 'invest') => boolean; /** Career World TEST: opens the awards of this career. */ onAwards?: (keyboard: boolean) => void;
   /** Career World TEST: the ranked season and the last Live set, for the album. */ season?: SeasonSources; record?: LiveMatchRecord;
   /** Career World TEST: attributes of the chosen build. */ direction?: readonly PrimaryAxisId[];
   /** Career World TEST: the pair of the next set, for the training hint. */ rival?: string;
@@ -108,7 +108,7 @@ export function HomeLifeSection({ open = () => true, season, record, cups, state
     {!activeArena && <DrillQueueCard state={state} inc={inc} act={act} disabled={disabled} rival={rival} direction={direction} t={t} ru={ru} />}
     {open('goals') && <HomeGoals career={career} state={state} inc={inc} routes={activeArena ? {} : routes} t={t} ru={ru} disabled={disabled || activeArena} />}
     {!activeArena && open('invest') && <SpendCard direction={direction} focus={chosen(inc)} act={act} disabled={disabled} state={state} inc={inc} t={t} ru={ru} routes={disabled ? {} : routes} />}
-    {open('goals') && <ReputationCard state={state} inc={inc} act={act} disabled={disabled} t={t} ru={ru} />}
+    {open('goals') && <ReputationCard onAwards={onAwards} state={state} inc={inc} act={act} disabled={disabled} t={t} ru={ru} />}
     <TitleLog owned={cabinetTitleIds(state,cups?.titles,inc.world.titles)} inc={inc} album={{ state, season, record, onNext: disabled || activeArena ? undefined : (goal, keyboard) => followGoal(goal, routes, keyboard) }} t={t} ru={ru} />
     {activeArena && <p className="x2-small" data-testid="arena-home-goals-readonly">{t('Goals reopen after the Arena tour.','Цели снова откроются после тура Арены.')}</p>}
   </>;

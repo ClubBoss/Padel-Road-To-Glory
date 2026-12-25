@@ -192,3 +192,19 @@ Plan and scores: `release-atlas-plan.md`. Release build: `release-build.md`. No 
   The racket on court keeps its role colour (power red, control teal), and the grip and wristband on court still have three colours.
 - **Whole careers on court** can be replayed with `npm run -s career:court` (add `-- --plans` to compare plans pair by pair). Results: `release-atlas-plan.md`.
 Wave 4: rivals wear their portrait's colours on court (`courtLook.ts`, read from `people.json`); colour only, so records replay unchanged.
+
+## Story cycle (25 Dec, on top of main `5e41ae9`)
+
+Owner's request: story, quests, tasks and awards as one organism; then more thought about which awards are needed.
+
+- `storyline.ts`: twelve chapters. The first seven turn as before and keep every approved word; `storyCount` adds one for the first World
+  League win and one for each ranked cup. Also six people with three scenes each. Nothing is stored except `guide.seen` marks.
+- `storyBeats.ts`: **the text of chapters 8-12 and of the people is new and waits for the owner's reading.**
+- `quests.ts`: steps for every chapter. A side step left behind stays in `left`; a chapter with every side step done gets its gold seal.
+  After the World Cup the steps are the nearest reputation deeds, so the road never runs dry.
+- `feats.ts`: 33 awards for how a career was played (character, tactics, team), read from memory the save already keeps. Two of them need a new
+  moment row, `skill-clean` and `skill-long`, written once in `moments.ts`. Awards pay nothing; only deeds give renown, as before.
+- `achievements.ts` + `StoryBoard.tsx`: one card on Career with chapters, people and awards (15 shelves, 211 awards).
+- Result shows a turned page first (`ResultSteps`), Home shows a waiting scene of a person, the reputation emblem opens the awards.
+- Pictures under `public/assets/career-art/awards`, `scenes` and `faces/girl.webp` are placeholders: replace the file, keep the name.
+- `npm run -s career:story` prints chapters, lost steps, quiet stretches and awards for simulated careers.
