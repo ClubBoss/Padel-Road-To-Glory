@@ -1389,7 +1389,8 @@ export function WaveX2CareerView({
     setPlan(target.plan);
     setCourtSide(undefined);
     goFromControl('matchday',keyboard);
-    setOpenArena(target.kind==='cup');
+    // Career World: the round and its plan are already chosen, so Match opens at the top with Play in sight.
+    setOpenArena(target.kind==='cup'&&!incremental?.inc.world);
   };
   const resumeActiveArenaTour=(keyboard:boolean)=>{
     if(disabled||pendingPlay||quickBusy.current||problemText||onReopen||state.draft)return;
