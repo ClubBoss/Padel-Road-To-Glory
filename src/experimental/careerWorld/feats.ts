@@ -5,6 +5,7 @@ import type { Pair } from './lessons';
 import { BRANDS, GIFT_AFTER, ownedThings } from './life';
 import type { RivalMemory, WorldBlock } from './model';
 import { WON_FROM } from './moments';
+import { rivalBook, starTally } from './rivalStars';
 
 /**
  * Awards for how the career was played, not for how much: a comeback, a settled score, one pair beaten in three different
@@ -47,6 +48,7 @@ export function playFeats(state: DeltaState, world: WorldBlock): readonly PlayFe
   steps('tactics', 'every-plan', [5, 25, 60], each, n => [`${n} wins with each plan`, `Каждым планом по ${n} побед`], 'match');
   const answer = rivals.flatMap(r => r.worst && r.best && r.worst[2] === 0 && r.best[3] === 0 ? [Math.max(r.worst[0], r.best[0])] : []);
   steps('tactics', 'mirror', [1], answer.length, () => ['Lose 0:4 to a pair and beat it 4:0', 'Проиграть паре 0:4 и выиграть 4:0'], 'match', answer);
+  steps('tactics', 'stars', [12, 24, 40], starTally(rivalBook(state, world)).have, n => [`${n} stars in the rivals' book`, `${n} stars in the rivals' book`], 'match');
   const errorless = at(id => id === 'skill-clean'), long = at(id => id === 'skill-long');
   steps('tactics', 'errorless', [1], errorless.length, () => ['Win a set on court without an error', 'Сет на корте без своих ошибок'], 'match', errorless);
   steps('tactics', 'marathon', [1], long.length, () => ['Win a set on court with 150 strokes', 'Сет на корте: 150 своих ударов'], 'match', long);

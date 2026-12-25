@@ -107,7 +107,7 @@ export { livingArenaAvailable } from './waveX2Model';
 
 export function WaveX2Matchday({
   clubRevisitPicker,
-  rivalMemory,
+  rivalMemory, rivalStars,
   planRecords,
   clubRevisitSelection,
   combinedSportingWarmup = false,
@@ -171,7 +171,7 @@ export function WaveX2Matchday({
   onCancelTour,
 }: {
   clubRevisitPicker?: ReactNode;
-  /** Career World TEST: what the shown pair means to the career. */ rivalMemory?: (rival: string) => ReactNode;
+  /** Career World TEST: what the shown pair means to the career. */ rivalMemory?: (rival: string) => ReactNode; /** How that pair has been beaten so far. */ rivalStars?: (rival: string) => ReactNode;
   /** Career World TEST: own sets on each plan. */ planRecords?: Parameters<typeof LivingPlans>[0]['records'];
   clubRevisitSelection?: {club:number;rival:string;fixedReview?:LiveMatchRecord;plan:MatchPlan;side?:'left'|'right';
     onPlan:(plan:MatchPlan)=>void;onSide:(side:'left'|'right'|undefined)=>void;onBack:()=>void;onPlay:()=>void;
@@ -785,7 +785,7 @@ export function WaveX2Matchday({
                 {record && <span className="x2-pick-record x2-num" data-testid="wx-rival-h2h-pill"
                   aria-label={t(`Recorded sets: ${record.won} won, ${record.lost} lost`,
                     `Учтённые сеты: ${record.won} побед, ${record.lost} поражений`)}>{record.won}–{record.lost}</span>}
-                <WinPrize prize={prizeOf(false, r.name)} />
+                {rivalStars ? <span className="cw-pick-tags"><WinPrize prize={prizeOf(false, r.name)} />{rivalStars(r.name)}</span> : <WinPrize prize={prizeOf(false, r.name)} />}
               </button>
             );
           })}

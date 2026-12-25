@@ -303,3 +303,16 @@ screens hid training, investments, goals and the story step for all that time, a
   Whole careers (2 a habit, 400 sets, `--court=on`), before and after: contracts kept 24.5 of 48 and 22.5 of 36 (active), 20 of 45.5 and 26.5 of 38 (returning);
   all income of the career -1% and +2%, so nothing else had to be rebalanced. The simulated player does not always bend its plan to the contract.
 - `career:pace` takes `--court=on` (every set by the court rules, as Quick plays it) and `--from=`.
+
+## The rivals' book (25 Dec, wave 4 after the Crown)
+
+Fact, three simulated careers of 400 sets by the court rules: after set 300 more than half of the sets bring nothing new. The simulated player does not
+play ranked cups, lessons or other partners, so a person meets fewer empty sets. After about set 53 ten of the fifteen pairs were never met again:
+earlier clubs can be revisited, but nothing asked for it.
+
+- `rivalStars.ts`: four stars a pair, a win with each plan and a 4:0. Read from `world.rivals`, so nothing is stored, paid or unlocked and old careers have theirs at once.
+  Listed are only pairs that can still be met: 12 after the Crown, 48 stars. Champions of the first three clubs are played once and are left out.
+- Seen on the club board (tab Rivals, a tap arranges the set), on the opponent buttons, in "Revisit earlier clubs" and on the result when a set brings a star.
+  Three new awards (12, 24 and 40 stars) pay nothing, like the others on that shelf.
+- During an Arena tour no other match can be arranged, so the book says so. That rule is unchanged.
+- **Check on people:** whether the four signs are understood without words and whether anybody goes back for a star.

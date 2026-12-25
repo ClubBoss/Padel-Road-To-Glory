@@ -11,6 +11,7 @@ import type { HorizonGoal } from './careerHorizonPlan';
 import { opening, type Feature } from '../careerWorld/opening';
 import { chapterQuests } from '../careerWorld/quests';
 import { OpeningStrip, QuestCard, ResultSteps, stage as worldStage, StoryScene } from '../careerWorld/Story';
+import { RivalStars } from '../careerWorld/RivalBook';
 import { StoryBoard, type BoardTab } from '../careerWorld/StoryBoard';
 import { peopleOf, personScene, sceneMark, unwatched, type SceneId } from '../careerWorld/storyline';
 import { fetchPieces, piece } from './piece';
@@ -1706,6 +1707,7 @@ export function WaveX2CareerView({
     window.setTimeout(() => { const node = document.querySelector<HTMLElement>(`[data-testid="${card}"]`); if (!node) return; unfold(node); if (node instanceof HTMLDetailsElement) node.open = true; node.scrollIntoView({ block: 'center' }); }, 80);
   };
   /** A step of the chapter opens the place it is done in; a lesson opens its own mentor. */
+  const starWorld = incremental?.inc.world, rivalStars = starWorld && ((rival: string) => <RivalStars memory={Object.hasOwn(starWorld.rivals, rival) ? starWorld.rivals[rival] : undefined} />);
   const followStep = (goal: HorizonGoal, keyboard: boolean) => goal.id.startsWith('quest-lesson') ? lookAtSection('mentors', keyboard) : followGoal(goal, homeLifeRoutes, keyboard);
   const stepMentor = Number([...(worldChapter?.quests ?? []), ...(worldChapter?.left ?? [])].find(q => q.kind === 'lesson' && !q.done && !q.wait)?.id.split('-')[1] ?? NaN);
   const openEverything = incremental?.act ? () => { void incremental.act({ op: 'world-guide', note: { all: true } }); } : undefined;
@@ -3223,6 +3225,7 @@ export function WaveX2CareerView({
         {tab === 'matchday' && !competitionActive && (
           <WaveX2Matchday quickRunning={quickRunning}
             planRecords={incremental?.inc.world && planRecord(incremental.inc.world)}
+            rivalStars={rivalStars}
             rivalMemory={incremental?.inc.world ? name => { const pick = currentVeteranPick(), title = !pick && Boolean(matchdayIntent?.champion); return <>{(pick || !matchdayIntent?.arenaEvent && (!title || matchdayIntent?.live)) && <CourtDuel state={state} you={athleteName.value} rpg={convergence?.rpg} rival={name} plan={pick?.plan ?? plan} title={title} club={pick?.club}
               onDrill={(axis, keyboard) => applyWorldFix({ do: 'drill', axis }, keyboard)} disabled={worldBlocked || Boolean(state.draft)} ru={ru} t={t} />}<RivalMemoryCard state={state} inc={incremental.inc} rival={name} record={liveRecord} onFix={applyWorldFix} disabled={worldBlocked || Boolean(state.draft)} t={t} ru={ru}
               setup={{ plan: pick?.plan ?? plan, side: courtSideEnabled ? pick?.side ?? courtSide : undefined, rival: name, partner: state.athlete.selectedPartnerId, veteran: Boolean(pick), live: Boolean(pick || matchdayIntent?.live), stage: !pick && Boolean(matchdayIntent?.champion || matchdayIntent?.arenaEvent) }} /></>; } : undefined}
@@ -3231,6 +3234,7 @@ export function WaveX2CareerView({
             mirroredServiceCareer={mirroredServiceCareer}
             clubRevisitPicker={revisitAvailable() ? <ClubRevisitPicker pairs={clubRevisitProgress(state,clubRevisitWins).pairs}
               open={veteranPickerOpen} disabled={disabled || pendingPlay || matchdayKitSaving}
+              mark={rivalStars}
               onSelect={(club,rival)=>{
                 if(!revisitAvailable() || disabled || pendingPlay || matchdayKitWrite.current || !canPrepareClubRevisit(state,club,rival))return;
                 setVeteranPick({club,rival,career:state.athlete.createdAtMs,seq:state.matchSeq,plan,side:courtSideEnabled?courtSide:undefined});
