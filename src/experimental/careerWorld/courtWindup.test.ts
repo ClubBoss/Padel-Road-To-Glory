@@ -18,7 +18,7 @@ describe('turning before a stroke', () => {
             since.delete(a.id);
           } else if (!a.stroke) {
             hitting.delete(a.id);
-            if (windup.has(a.id)) since.set(a.id, since.get(a.id) ?? point.tick); else if (since.delete(a.id)) idle++;
+            if (windup.side(a.id)) since.set(a.id, since.get(a.id) ?? point.tick); else if (since.delete(a.id)) idle++;
           }
         }
       }

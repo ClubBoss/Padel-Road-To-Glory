@@ -219,7 +219,7 @@ export class CourtSpectacle {
       return at < 0 || at > jumps ? 0 : Math.abs(Math.sin(at * Math.PI)) * (joy.set ? .34 : .22);
     };
     let winner = 0;
-    const actors = this.gait.dress(frame.actors, this.clock, id => this.windup.has(id));
+    const actors = this.gait.dress(frame.actors, this.clock, id => this.windup.side(id));
     return { ...frame, trailWeight, actors: joy && !calm ? actors.map(a => a.team !== joy.winner || a.action !== 'celebrate' || a.position.mode !== 'world-3d' ? a
       : { ...a, position: { ...a.position, jumpY: hop(winner++) } }) : actors };
   }

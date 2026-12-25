@@ -1,19 +1,18 @@
-import type { AthleteActionKind } from '../integratedMatch/contract';
 import { advanceBall, type Ball } from '../livePractice/ball';
-import { reachOf, sideSign, STEP, type Athlete, type PracticePoint } from '../livePractice/simulation';
+import { reachOf, STEP, type Athlete, type PracticePoint } from '../livePractice/simulation';
 
 /**
  * A painted stroke lasts 5 ticks before contact, too short to see a body turn. Players therefore start to turn while the ball
  * is still on its way. Read-only: looks ahead along the flight that everybody sees. The stroke itself, its moment and its kind
  * stay the recorded ones.
  */
-const AHEAD = 24, REACT = 8, KEEP_MS = 330;
+const AHEAD = 24, REACT = 8, KEEP_MS = 330, DOUBT_MS = 90;
 const SPEED = 5.5;
 
 type Seen = Pick<PracticePoint, 'tick' | 'ready' | 'result' | 'hits' | 'ball' | 'athletes' | 'events'>;
 
-/** The next player to hit and the likely stroke, from the flight of the ball. */
-export function nextStroke(point: Readonly<Seen>): { id: string; action: AthleteActionKind; ticks: number } | undefined {
+/** The next player to hit and the side of the body the ball comes to, from the flight of the ball. */
+export function nextStroke(point: Readonly<Seen>): { id: string; side: -1 | 1; ticks: number } | undefined {
   if (point.ready || point.result || !point.hits) return undefined;
   let i = point.events.length - 1;
   while (i >= 0 && point.events[i]!.kind !== 'stroke') i--;
@@ -29,27 +28,30 @@ export function nextStroke(point: Readonly<Seen>): { id: string; action: Athlete
     };
     const a = gap(pair[0]!) <= gap(pair[1]!) ? pair[0]! : pair[1]!;
     if (gap(a) > reachOf(a)) continue;
-    const right = (probe.x - (a.x + a.vx * t * STEP)) * sideSign(a.team) < 0;
-    const action: AthleteActionKind = probe.offGlass ? (right ? 'glass_recover_fh' : 'glass_recover_bh')
-      : probe.y > 1.65 ? (probe.y >= 2 && Math.abs(a.z) < 5.8 ? 'smash' : 'bandeja')
-        : !probe.bounced && Math.abs(a.z) < 4 ? (right ? 'volley_fh' : 'volley_bh') : right ? 'forehand' : 'backhand';
-    return { id: a.id, action, ticks: t };
+    return { id: a.id, side: probe.x < a.x + a.vx * t * STEP ? -1 : 1, ticks: t };
   }
   return undefined;
 }
 
-/** Who has turned to hit. A turn outlasts a short doubt about the flight, so that nobody twitches. */
+/** Who has turned to hit, and to which side of the screen. A turn outlasts a short doubt about the flight, so that nobody twitches. */
 export class CourtWindup {
-  private readonly lost = new Map<string, number>();
+  private readonly turns = new Map<string, { lost: number; side: -1 | 1; doubt: number }>();
 
-  reset(): void { this.lost.clear(); }
+  reset(): void { this.turns.clear(); }
 
   advance(point: Readonly<Seen>): void {
-    const next = nextStroke(point)?.id;
-    for (const [id, ticks] of this.lost) if (id !== next) { if ((ticks + 1) * STEP * 1000 > KEEP_MS) this.lost.delete(id); else this.lost.set(id, ticks + 1); }
-    if (next) this.lost.set(next, 0);
-    for (const a of point.athletes) if (a.stroke) this.lost.delete(a.id);
+    const next = nextStroke(point);
+    for (const [id, turn] of this.turns) if (id !== next?.id && ++turn.lost * STEP * 1000 > KEEP_MS) this.turns.delete(id);
+    if (next) {
+      const turn = this.turns.get(next.id);
+      if (!turn) this.turns.set(next.id, { lost: 0, side: next.side, doubt: 0 });
+      else {
+        turn.lost = 0; turn.doubt = next.side === turn.side ? 0 : turn.doubt + 1;
+        if (turn.doubt * STEP * 1000 > DOUBT_MS) { turn.side = next.side; turn.doubt = 0; }
+      }
+    }
+    for (const a of point.athletes) if (a.stroke) this.turns.delete(a.id);
   }
 
-  has(id: string): boolean { return this.lost.has(id); }
+  side(id: string): -1 | 1 | undefined { return this.turns.get(id)?.side; }
 }

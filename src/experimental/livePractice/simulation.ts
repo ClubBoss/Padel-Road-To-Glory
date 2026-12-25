@@ -358,7 +358,7 @@ function athlete(id: ActorId, team: Team, lane: -1 | 1, position: Direction, bui
 }
 
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
-export const sideSign = (team: Team) => team === 'near' ? 1 : -1;
+const sideSign = (team: Team) => team === 'near' ? 1 : -1;
 const distance = (a: Direction, b: Direction) => Math.hypot(a.x - b.x, a.z - b.z);
 
 function arrive(actor: Athlete, target: Direction): Direction {

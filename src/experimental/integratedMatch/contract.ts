@@ -112,6 +112,8 @@ export interface PresentationActorState {
     /** Career World: each foot's place relative to the stance. The body stays where it is. */
     readonly legs?: ActorLegs;
     /** Career World: the body turns before the stroke, meets the ball and turns back. Changes the drawn pose only. */
+    /** The side of the screen the ball will be met on. */
+    readonly side?: -1 | 1;
     readonly pose?: 'turned' | 'contact' | 'rest';
     readonly readyCompression?: number; // fraction of body height loaded around the foot pivot
     readonly crouchPx: number; // grounded knee-bend dip during split-step/plant (0..3.5px)

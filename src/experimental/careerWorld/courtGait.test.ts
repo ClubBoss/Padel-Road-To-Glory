@@ -53,7 +53,7 @@ describe('steps on the Career World court', () => {
     const poses = (action: 'forehand' | 'smash' | 'serve', team: 'near' | 'far') => [5, 3, 2, 1, 0, -7, -8, -14].map(t => strokePose(action, team, t));
     expect(poses('forehand', 'near')).toEqual(['turned', 'turned', 'contact', 'contact', 'contact', 'contact', 'turned', 'turned']);
     expect(poses('forehand', 'far')).toEqual(['contact', 'contact', 'contact', 'contact', 'contact', 'contact', 'rest', 'rest']);
-    expect(poses('smash', 'near')).toEqual(['turned', 'turned', 'contact', 'contact', undefined, undefined, undefined, undefined]);
+    expect(poses('smash', 'near')).toEqual(['turned', 'turned', 'contact', 'contact', 'contact', undefined, undefined, undefined]);
     expect(new Set(poses('serve', 'near'))).toEqual(new Set([undefined]));
   });
 

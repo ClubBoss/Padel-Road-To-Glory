@@ -24,7 +24,7 @@ const planted = (x: number, z: number): Foot => ({ x, z, fromX: x, fromZ: z, toX
 export function strokePose(action: PresentationActorState['action'], team: PresentationActorState['team'], ticks: number): 'turned' | 'contact' | 'rest' | undefined {
   if (action === 'serve') return undefined;
   if (ticks > 0) return ticks > 2 && team === 'near' ? 'turned' : 'contact';
-  if (action === 'smash' || action === 'bandeja') return undefined;
+  if (action === 'smash' || action === 'bandeja') return ticks > -3 ? 'contact' : undefined;
   return ticks > -8 ? 'contact' : team === 'near' ? 'turned' : 'rest';
 }
 
@@ -78,7 +78,7 @@ export class CourtGait {
    * left they run backwards. The ready stance with real steps works in every direction. The body turns
    * only in a stroke, where the turn is painted.
    */
-  dress(actors: readonly PresentationActorState[], now: number, turned: (id: string) => boolean = () => false): readonly PresentationActorState[] {
+  dress(actors: readonly PresentationActorState[], now: number, turned: (id: string) => -1 | 1 | undefined = () => undefined): readonly PresentationActorState[] {
     return actors.map(a => {
       if (a.position.mode !== 'world-3d') return a;
       const legs = this.step(a.id, a.position.x, a.position.z, now);
@@ -90,8 +90,9 @@ export class CourtGait {
         const ease = (f: FootOffset) => ({ x: f.x * k, z: f.z * k, lift: f.lift * k });
         return { ...a, kinematics: { ...kinematics, legs: { left: ease(legs.left), right: ease(legs.right) }, ...(pose ? { pose } : {}) } };
       }
+      const side = a.team === 'near' ? turned(a.id) : undefined;
       if (a.action !== 'ready' && a.action !== 'run_left' && a.action !== 'run_right') return a;
-      return { ...a, action: 'ready' as const, kinematics: { ...kinematics, shuffleStep: undefined, shufflePx: 0, legs, ...(a.team === 'near' && turned(a.id) ? { pose: 'turned' as const } : {}) } };
+      return { ...a, action: 'ready' as const, kinematics: { ...kinematics, shuffleStep: undefined, shufflePx: 0, legs, ...(side ? { pose: 'turned' as const, side } : {}) } };
     });
   }
 }

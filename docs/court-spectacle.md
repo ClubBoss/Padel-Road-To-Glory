@@ -10,7 +10,9 @@ events. Ticks, input, results, records and saves do not depend on it, and other 
 | Hit over 27 m/s | Also its real speed in km/h and an 85 ms pause (the same ticks, later) |
 | Any movement between strokes | A foot stays on its spot until the body leaves it, then takes one step. Small adjustments shift the weight only (`courtGait.ts`) |
 | Before a stroke | Our pair turns side-on about 0.35 s before contact, looks ahead along the flight (`courtWindup.ts`). Before, the whole turn took 0.05 s |
-| Stroke | Three calm poses (turned, contact, turned back) instead of five in 0.3 s; the racket travels between them (`poseBlend.ts`). Contact itself is untouched |
+| Stroke | Three calm poses (turned, contact, turned back) instead of five in 0.3 s; the racket travels between them (`poseBlend.ts`). Contact: see the next row |
+| Ball on the racket | At contact the ball is on the drawn racket face in 97% of 268 measured strokes (47% before). Of all painted ground strokes, as drawn or mirrored, the renderer takes the one whose racket reaches this ball (`strokePoses.ts`, `meet` in the renderer), adds a step up to 0.6 m and bent knees or tiptoes. Rivals' lowest lobs still miss by a few pixels. Only the drawing changes: the kernel, its ticks and results do not |
+| Stroke arc | While the player holds the aim, an arc on the court shows how far the racket gets; a bright one runs along it to the racket side as the preparation grows (`strokeArc.ts`). It replaces the floor brackets and the bar under the name in Career World |
 | Bounce, glass, hard stop | Turf sand, a ring on the glass, sand under the shoes |
 | Before a point that decides | The camera leans in to the server and is back when the ball is served |
 | End of a point | The camera goes to the pair that won, winners jump, spectators clap: polite, warm or big (`crowdReaction`) |
