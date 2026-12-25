@@ -24,6 +24,8 @@ import type { Fix } from '../careerWorld/coach';
 import { unfold } from '../careerWorld/HomeRoom';
 import { GIVEN_AWAY, PEEL_CHAPTER, peelAfter } from '../careerWorld/Keepsake';
 import { bringDucks } from '../careerWorld/duckFans';
+import { bringFans, fameLevel } from '../careerWorld/courtFame';
+import { rankOf } from '../careerWorld/view';
 import { cabinetTitleIds } from '../careerWorld/cabinet';
 import type { SeasonSources } from '../careerWorld/season';
 import type { RankedCupEvent, RankedCupTier } from '../longTerm/rankedCup';
@@ -1688,6 +1690,10 @@ export function WaveX2CareerView({
   useEffect(() => { if (raffle && !heroIntro) setWorldScene(at => at ?? 0); }, [raffle, heroIntro]);
   // No clean-up: the career leaves the screen while a set is played, and that is when the stands are drawn.
   useEffect(() => { bringDucks(storySeen >= 8); }, [storySeen]);
+  const fame = incremental?.inc.world ? fameLevel(state.cleared, rankOf(incremental.inc)) : 0;
+  const fameName = athleteName.value || state.athlete.athleteName;
+  // Kept while the court is open, where this view is gone; the next career sets its own.
+  useEffect(() => { bringFans(fame ? { name: fameName, level: fame } : undefined); }, [fame, fameName]);
   const closeScene = (id: SceneId) => {
     const person = personScene(id), mark = person && sceneMark(...person);
     if (typeof id === 'number') { if (id + 1 > storySeen) rememberStory(id + 1); }

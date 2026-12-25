@@ -416,7 +416,7 @@ function LossCoach({ read, onFix, busy, ru }: { read: LossRead; onFix?: (fix: re
   </div>;
 }
 /** Result: the lesson this set moved, the rivalry it turned and what training changed on court. Nothing when nothing did. */
-export function ResultWorld({ state, inc, record, direction, onFix, busy, ru }: { state: DeltaState; inc: IncState | undefined; record?: LiveMatchRecord; direction?: readonly PrimaryAxisId[]; onFix?: (fix: readonly Fix[], keyboard: boolean) => void; busy?: boolean; ru: boolean }) {
+export function ResultWorld({ state, inc, record, direction, onFix, busy, you, ru }: { /** Name on the fans' banners. */ you?: string; state: DeltaState; inc: IncState | undefined; record?: LiveMatchRecord; direction?: readonly PrimaryAxisId[]; onFix?: (fix: readonly Fix[], keyboard: boolean) => void; busy?: boolean; ru: boolean }) {
   const world = inc?.world;
   if (!world || world.seq !== state.matchSeq) return null;
   const l = (p: Pair) => p[ru ? 1 : 0], seq = state.matchSeq;
@@ -435,7 +435,7 @@ export function ResultWorld({ state, inc, record, direction, onFix, busy, ru }: 
   const moments = (world.moments ?? []).filter(row => row[1] === seq).map(momentOf);
   const fact = settledFact({ delta: state, result: live ? { source: 'live', record: record! } : null }), stars = freshStars(world, fact);
   const deal = world.deals?.now && world.deals.now.from < seq, voice = world.said?.[0] === seq;
-  if (!stars.length && !deal && !voice && !path && !moments.length && !lesson && !counted && !turned && !shown && !loss && !sponsor && !signed) return null;
+  if (!stars.length && !deal && !voice && !path && !moments.length && !lesson && !counted && !turned && !shown && !loss && !club && !signed) return null;
   const top = shown ? Math.max(shown.before, shown.after) * 1.15 : 1;
   return <div className="cw-result" data-testid="cw-result">
     {path && <SetFlow path={path} ru={ru} />}
@@ -445,6 +445,7 @@ export function ResultWorld({ state, inc, record, direction, onFix, busy, ru }: 
     {lesson && <div className="cw-earned" data-testid="cw-result-lesson" style={{ backgroundImage: `linear-gradient(90deg, rgba(10, 20, 32, .35), rgba(10, 20, 32, .9) 45%), ${clubLayers(lesson.mentor, inc?.career?.projects ?? 0)}` }}><img className="cw-face" src={mentor?.face.src} alt="" width={72} height={72} />
       <div><strong>{l(lesson.title)}</strong><Pips have={lesson.step} need={6} label={ru ? `Урок пройден, ${mentor?.face.name}` : `Lesson done, ${mentor?.face.name}`} /><p>{l(lesson.done)}</p></div></div>}
     {sponsor && <p data-testid="cw-result-sponsor"><Coins size={20} aria-hidden="true" /><strong>{ru ? 'Спонсор платит больше' : 'Your sponsor pays more'}</strong><span className="x2-num">{sponsor}</span></p>}
+    {club && <p data-testid="cw-result-fans"><Users size={20} aria-hidden="true" /><strong>{state.cleared > 1 ? 'More fans at your courts' : 'Fans now bring your name'}</strong><b className="cw-banner">{you ?? state.athlete.athleteName}</b></p>}
     {signed > 0 && <p data-testid="cw-result-signed"><Coins size={20} aria-hidden="true" /><strong>First sponsor. Pays even while you are away</strong><span className="x2-num">{dollars(signed)}/h</span></p>}
     {loss && <LossCoach read={loss} onFix={onFix} busy={busy} ru={ru} />}
     {counted && !loss && <p data-testid="cw-result-progress">{coach?.face.src && <img className="cw-face" src={coach.face.src} alt="" width={32} height={32} />}<strong>{l(active.title)}</strong><Pips have={world.active!.marks.length} need={active.need} label={ru ? 'Ход урока' : 'Lesson progress'} /></p>}

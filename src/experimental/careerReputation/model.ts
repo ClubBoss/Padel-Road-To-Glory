@@ -131,7 +131,7 @@ export function progress(d: DeltaState, inc: CareerHost, cups: CupTitles = {}) {
 
 /** Renown needed for each rank. Rank 1 lands around the Crown; the last ones belong to a very long career. */
 export const RANKS: readonly Readonly<{ need: number; name: Pair }>[] = [
-  { need: 26, name: ['Local name', 'Местная знаменитость'] },
+  { need: 26, name: ['Name of the season', 'Местная знаменитость'] },
   { need: 38, name: ['Crowd favourite', 'Любимец трибун'] },
   { need: 50, name: ['Feared rival', 'Грозный соперник'] },
   { need: 62, name: ['Tour figure', 'Фигура тура'] },
@@ -140,6 +140,8 @@ export const RANKS: readonly Readonly<{ need: number; name: Pair }>[] = [
   { need: 122, name: ['Living legend', 'Живая легенда'] },
 ];
 export const STARTING_RANK: Pair = ['Unknown name', 'Пока без имени'];
+/** A champion is never an unknown name: before the first rank a career is known by its last club title. */
+const TITLE_NAMES: readonly Pair[] = (['Club champion', 'Regional champion', 'Masters champion', 'Arena champion'] as const).map(n => [n, n]);
 export const renown = (career: CareerBlock | undefined) => (career?.log ?? []).reduce((sum, [id]) => sum + (BY_ID.get(id)?.points ?? 0), 0);
 export const rankFor = (points: number) => RANKS.filter(r => points >= r.need).length;
 
@@ -243,7 +245,7 @@ export function careerView(d: DeltaState, inc: CareerHost) {
   const career = inc.career;
   if (!career) return undefined;
   const points = renown(career), rank = rankFor(points), next = RANKS[rank];
-  return { career, points, rank, name: rank ? RANKS[rank - 1]!.name : STARTING_RANK, next, from: rank ? RANKS[rank - 1]!.need : 0,
+  return { career, points, rank, name: rank ? RANKS[rank - 1]!.name : TITLE_NAMES[Math.min(d.cleared, TITLE_NAMES.length) - 1] ?? STARTING_RANK, next, from: rank ? RANKS[rank - 1]!.need : 0,
     choice: openChoice(career), fresh: d.matchSeq > 0 ? career.log.filter(([, seq]) => seq === d.matchSeq).map(([id]) => BY_ID.get(id)!) : [] };
 }
 /** The plain consequence of a set of effects, in words the home and the choice share. */
