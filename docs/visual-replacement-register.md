@@ -27,7 +27,7 @@ Exact names, sizes, weights and descriptions: `scripts/antigravity/set.json`. Pr
 | Club views | Career, home, gear and training backdrop | 4 | `career-art/stages/stage-club-*` 960×480 | done |
 | Funded projects | On top of the club views | 7 | `career-art/projects/project-*` 960×480, transparent | done |
 | Matchday backdrops | Matchday, road, journal | 4 | `career-art/matchday/<club>` 720×1280 | done |
-| Homes 5 to 8 | Home | 4, plus 4 thumbnails made by the script | `career-homes/<name>` 900×900 | accepted; goes in together with new places for things in `HomeRoom.tsx` (Home thread) |
+| Homes 5 to 8 | Home | 4, plus 4 thumbnails made by the script | `career-homes/<name>` 900×900 | done (PR 148) |
 | Story chapters 8 to 12 | Story | 5 | `career-art/scenes/chapter-*` 720×1280 | 8 done, 9 to 12 ordered |
 
 ## Order 2: 7 sheets, 41 cells, same prompt and script
@@ -66,6 +66,7 @@ Wave 2 and chapter 8 arrived on 26 Dec: 34 of 48 sheets are done, 14 are left.
 | What | Where | Need | State |
 |---|---|---|---|
 | Spectators, 9 people | Court, behind the far glass, about 22×30 px, up to 1.4 times larger | `career-art/crowd/1.webp` to `9.webp`: 576×272, transparent, under 30 KB, three 192×272 frames: watching, clapping, cheering. Style of the players on court (`src/assets/integrated-match`, `mia_leo_full_motion_sheet`, `alex_front_hero`). Front view, body centred, feet or thighs on the bottom edge, top of the head about 40 px down, head inside the top 128 px. No yellow, teal or orange clothes, no text. Same name replaces. Leave free space above the heads: PR 115 puts rubber ducks there. Full brief: `docs/court-spectacle.md` | done |
+| Large cases, 4 ranks in 3 states: closed, ajar with light in the gap, open | Opening a case, up to 190 px wide; 256×256 is a little soft on a phone | 12 pictures 768×768, transparent, same cases as `icons/chest-*`, one angle and size; one sheet 2×2 per rank keeps the detail. Not urgent | next |
 | A woman's body for the near side: Sofia | Court. Hair, skin and shirt already follow her portrait; the body is Mateo's | One rear sheet with the same poses as `mateo_full_motion_sheet`, ponytail | ordered, order 3; needs work in code after it arrives |
 | Smoother players: forehand and backhand (first) | Court; Alex and Mateo from behind, Mia, Leo, Nora, Sam from the front | 5 to 6 frames each: ready, backswing, contact, follow-through, recovery. The body turns gradually out of the ready stance and back; no two neighbouring frames jump | ordered, order 3; needs work in code after it arrives |
 | Smoother players: side step | Same six | 4 frames right and 4 left: feet together, lead foot out, wide, trailing foot in. The body keeps exactly the ready stance, only the legs change (the owner disliked turning on the move) | proposed: not ordered, the legs already move in code and the owner likes the softer steps |
