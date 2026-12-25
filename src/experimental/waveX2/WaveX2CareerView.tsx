@@ -26,6 +26,9 @@ import { GIVEN_AWAY, PEEL_CHAPTER, peelAfter } from '../careerWorld/Keepsake';
 import { bringDucks } from '../careerWorld/duckFans';
 import { bringFans, fameLevel } from '../careerWorld/courtFame';
 import { rankOf } from '../careerWorld/view';
+import { bringLesson } from '../careerWorld/courtLesson';
+import { clubMentor } from '../livingWorld7/boardModel';
+import { lessonById } from '../careerWorld/lessons';
 import { cabinetTitleIds } from '../careerWorld/cabinet';
 import type { SeasonSources } from '../careerWorld/season';
 import type { RankedCupEvent, RankedCupTier } from '../longTerm/rankedCup';
@@ -1703,6 +1706,9 @@ export function WaveX2CareerView({
   // No clean-up: the career leaves the screen while a set is played, and that is when the stands are drawn.
   useEffect(() => { bringDucks(storySeen >= 8); }, [storySeen]);
   const fame = incremental?.inc.world ? fameLevel(state.cleared, rankOf(incremental.inc)) : 0;
+  const lessonOn = incremental?.inc.world?.active, lessonMarks = lessonOn?.marks.length ?? 0, lessonId = lessonOn?.id;
+  useEffect(() => { const row = lessonById(lessonId);
+    bringLesson(row && { id: row.id, title: row.title[0], face: clubMentor(row.mentor, false)?.face.src, marks: lessonMarks, need: row.need }); }, [lessonId, lessonMarks]);
   const fameName = athleteName.value || state.athlete.athleteName;
   // Kept while the court is open, where this view is gone; the next career sets its own.
   useEffect(() => { bringFans(fame ? { name: fameName, level: fame } : undefined); }, [fame, fameName]);
