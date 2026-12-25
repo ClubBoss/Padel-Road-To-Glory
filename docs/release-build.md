@@ -8,6 +8,9 @@
   stays `/` and works on any host. No flag gate in `src` is loosened: the ordinary build behaves as before.
 - **Language.** `/?lang=ru` or `/?lang=en`; otherwise the last choice, then the phone's language.
 - **Words.** `plainWords.ts` swaps working names (TEST, Live, Merge, Quick-type) for player words in Career World.
+- **First picture.** The page draws the icon and name before any code; React replaces them with the career. If a screen's file cannot
+  load, `release.tsx` offers "Try again" instead of an empty page. Icons and the share picture: `scripts/release-art.py`. The home-screen
+  manifest is written at build time. `og:image` is a root path; some networks want the full address, so set it once the host is known.
 - **Host.** Any static host over HTTPS with `index.html` at the root. No server, account or key.
 
 ## Check

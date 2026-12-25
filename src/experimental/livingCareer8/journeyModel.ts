@@ -1,3 +1,4 @@
+import { careerWorldPage } from '../careerWorld/flag';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
 import { recordedSets, type SetRecord } from '../livingWorld7/worldModel';
@@ -165,6 +166,7 @@ export interface PartnerIdentity {
 }
 
 /** The selected partner as a teammate: who they are, the duo rank you built and the next rank. */
+const NICKNAME_RU: Readonly<Record<string, string>> = { Hammer: 'Молот', 'The Wall': 'Стена', Maestro: 'Маэстро' };
 export function partnerIdentity(state: DeltaState, ru: boolean): PartnerIdentity | undefined {
   const id = state.athlete?.selectedPartnerId;
   const partner = id ? PARTNERS_CATALOG[id] : undefined;
@@ -172,7 +174,7 @@ export function partnerIdentity(state: DeltaState, ru: boolean): PartnerIdentity
   const g = getPartnerGrowth(state.athlete, id);
   const pick = (pair: readonly [string, string]) => ru ? pair[1] : pair[0];
   return {
-    id, name: partner.name, nickname: partner.nickname, role: ROLE[partner.archetype] && pick(ROLE[partner.archetype]!),
+    id, name: partner.name, nickname: ru && careerWorldPage() ? NICKNAME_RU[partner.nickname ?? ''] ?? partner.nickname : partner.nickname, role: ROLE[partner.archetype] && pick(ROLE[partner.archetype]!),
     rank: g.rank, rankLabel: pick(DUO_RANK[g.rank]!), played: g.played, wins: g.wins,
     next: g.nextMilestone ? { label: pick(DUO_RANK[g.rank + 1]!), played: g.played, wins: g.wins, chemistry: g.chemistry,
       needPlayed: g.nextMilestone.played, needWins: g.nextMilestone.wins, needChemistry: g.nextMilestone.chemistry } : undefined,

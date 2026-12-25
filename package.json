@@ -18,6 +18,7 @@
     "balance:sim": "tsx scripts/balance-sim.ts",
     "players:table": "tsx scripts/player-table.ts",
     "shots:table": "tsx scripts/shot-table.ts",
+    "career:pace": "node --import tsx --import ./scripts/collection-mastery/ignore-assets.mjs scripts/economy-pilot/pace.ts",
     "career:court": "node --import tsx --import ./scripts/collection-mastery/ignore-assets.mjs scripts/court-career.ts"
   },
   "dependencies": {

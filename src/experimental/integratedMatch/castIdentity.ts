@@ -1,4 +1,5 @@
 import type { AthleteIdentityId, HeroKitColor, PresentationActorState } from './contract';
+import { applyCourtLook, type CourtLook } from './courtLook';
 import type { PadelSpritePack, ProcessedSprite } from './spriteAtlas';
 
 export interface CastVisualProfile {
@@ -11,9 +12,11 @@ export interface CastVisualProfile {
   readonly kitTintStrength?: number;
   /** Nameplate rim accent color matching the athlete's team/club identity. */
   readonly accentColor: string;
+  /** Career World: hair and shirt of the painted portrait instead of the kit tint. */
+  readonly look?: CourtLook;
 }
 
-type KitTint = Pick<CastVisualProfile, 'key' | 'kitTintRgb' | 'kitTintStrength'>;
+type KitTint = Pick<CastVisualProfile, 'key' | 'kitTintRgb' | 'kitTintStrength'> & Partial<Pick<CastVisualProfile, 'look' | 'baseBank'>>;
 const HERO_KIT_TINTS: Readonly<Record<Exclude<HeroKitColor, 'original'>, KitTint>> = {
   tide: { key: 'hero-tide', kitTintRgb: [72, 197, 216], kitTintStrength: 0.8 },
   sunset: { key: 'hero-sunset', kitTintRgb: [239, 159, 91], kitTintStrength: 0.8 },
@@ -305,7 +308,7 @@ export function getCastTintedSprite(
   sprite: ProcessedSprite,
   profile: KitTint,
 ): HTMLCanvasElement {
-  if (!profile.kitTintRgb || !profile.kitTintStrength || typeof document === 'undefined') {
+  if ((!profile.look && (!profile.kitTintRgb || !profile.kitTintStrength)) || typeof document === 'undefined') {
     return sprite.canvas;
   }
   let byKey = cache.get(sprite);
@@ -330,8 +333,14 @@ export function getCastTintedSprite(
   try {
     const img = ctx.getImageData(0, 0, w, h);
     const data = img.data;
-    const [tr, tg, tb] = profile.kitTintRgb;
-    const strength = profile.kitTintStrength;
+    if (profile.look && profile.baseBank && profile.baseBank !== 'mateo') {
+      applyCourtLook(data, h, profile.baseBank, profile.look);
+      ctx.putImageData(img, 0, 0);
+      byKey.set(profile.key, out);
+      return out;
+    }
+    const [tr, tg, tb] = profile.kitTintRgb!;
+    const strength = profile.kitTintStrength!;
     const yStart = Math.floor(h * 0.23);
     const yEnd = Math.ceil(h * 0.72);
 

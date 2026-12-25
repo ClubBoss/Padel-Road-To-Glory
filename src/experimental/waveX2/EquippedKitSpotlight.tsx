@@ -1,5 +1,6 @@
+import { careerWorldPage } from '../careerWorld/flag';
 import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
-import { archiveIdentityName, archiveModelName, archiveSeriesName, archiveRarityName } from '../bplus/archiveLabels';
+import { racketRoleName, archiveIdentityName, archiveModelName, archiveSeriesName, archiveRarityName } from '../bplus/archiveLabels';
 import { racketRoleOf, archiveModel, type ArchiveLoadout, type ArchiveSlot } from '../bplus/archive';
 import { buildEquipmentCoverageReport, mapNativeArchiveToEquipmentLoadout, type SlotRenderMode } from '../integratedMatch/contract';
 import { DELTA_AXES } from '../w19/deltaEngine';
@@ -26,10 +27,10 @@ export function EquippedKitSpotlight({ slot, id, mode, ru, t }: {
     <div className="equipped-kit-detail">
       <span className="x2-eyebrow">{SLOT[lang][slot]} · {t('equipped', 'надето')}</span>
       <h3 className="x2-h3 x2-rarity">{item && premium
-        ? `${archiveSeriesName(t,item.tier)} ${archiveIdentityName(t,item.grade)}${role ? role==='drive' ? ' Drive' : ' Precision' : ''}`
+        ? `${archiveSeriesName(t,item.tier)} ${archiveIdentityName(t,item.grade)}${role ? racketRoleName(t, role) : ''}`
         : id ? archiveModelName(t, id, true) : t('Starter kit', 'Стартовый комплект')}</h3>
       {item && premium
-        ? <span className="pv-worn-tier">{t('Tier','Тир')} {item.tier} · <span className={`x2-r-${item.grade}`}>{archiveRarityName(t,item.grade)}</span></span>
+        ? <span className="pv-worn-tier">{t('Tier', careerWorldPage() ? 'Уровень' : 'Тир')} {item.tier} · <span className={`x2-r-${item.grade}`}>{archiveRarityName(t,item.grade)}</span></span>
         : id && <CollectionItemIdentity id={id} t={t} />}
       <p className="x2-small" data-testid="wx-slot-honesty">{role ? (role==='drive' ? t('Diamond · power first.', 'Ромб · акцент на силе.') : t('Round · control first.', 'Круг · акцент на контроле.')) : mode === 'authored_geometry'
         ? t('Racket shape is shown on court.', 'На корте видна форма ракетки.')
@@ -59,7 +60,7 @@ export function KitComparisonStage({slot, worn, alternative, t}: {
   const modelName = (id: NonNullable<ArchiveLoadout[ArchiveSlot]>) => {
     const item=archiveModel(id);
     const role=racketRoleOf(id);
-    return premium ? `${archiveSeriesName(t,item.tier)} ${archiveIdentityName(t,item.grade)}${role ? role==='drive'?' Drive':' Precision' : ''}` : archiveModelName(t,id);
+    return premium ? `${archiveSeriesName(t,item.tier)} ${archiveIdentityName(t,item.grade)}${role ? racketRoleName(t, role) : ''}` : archiveModelName(t,id);
   };
   // Compare the exact equipped channels, not the rarity or collection image.
   const renderChannel = (id: ArchiveLoadout[ArchiveSlot]) =>

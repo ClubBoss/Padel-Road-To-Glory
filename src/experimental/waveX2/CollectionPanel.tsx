@@ -267,17 +267,17 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
           <span className="x2-small x2-num" style={{ display: 'block' }}>
             {DELTA_AXES.filter(a => m.bonus[a] > 0).map(a => `+${gearValue(m.bonus[a])} ${AXIS_SHORT[lang][a]}`).join(' · ')}
           </span>
-          {setFit && <span className="x2-small" style={{ display:'block' }} data-testid="wx-col-set-fit">
+          {setFit && !careerWorldPage() && <span className="x2-small" style={{ display:'block' }} data-testid="wx-col-set-fit">
             {setFit} · {t('if earned', 'если выпадет')}
           </span>}
-          {state.archive?.equipmentMastery === 1 && st !== 'equipped' && (equipped[m.slot] || missingCurrent) && <span className="x2-small">{t('Eligible ordinary Live · whole kit change (including Merge & outfit)','Допустимый обычный Live · изменение комплекта (Merge и стиль)')}</span>}
+          {!careerWorldPage() && state.archive?.equipmentMastery === 1 && st !== 'equipped' && (equipped[m.slot] || missingCurrent) && <span className="x2-small">{t('Eligible ordinary Live · whole kit change (including Merge & outfit)','Допустимый обычный Live · изменение комплекта (Merge и стиль)')}</span>}
           {st !== 'equipped' && (equipped[m.slot] || missingCurrent) && <GearDeltaLine c={compareToEquipped(equipped, picked,state.archive)} ru={ru} t={t} testId="wx-col-delta" compare />}
-          <span className="x2-small" style={{ display: 'block' }} data-testid="wx-col-art">
+          {!careerWorldPage() && <span className="x2-small" style={{ display: 'block' }} data-testid="wx-col-art">
             {racketRoleOf(picked) ? t('Only copies of this exact model advance its Merge.', 'Только копии этой модели идут в её улучшение.')
               : art ? t('Art: shared court look for this line, not unique to this model.', 'Картинка: общий вид на корте для линейки, не уникальна для модели.')
               : catalogArt ? t('Collection art · stats only on court.', 'Рисунок в коллекции · на корте меняются только характеристики.')
               : t('Slot icon · stats only, not drawn on court yet.', 'Значок слота · только характеристики, на корте пока не рисуется.')}
-          </span>
+          </span>}
           {alternative && onReviewOwned && <button type="button" className="x2-btn is-small is-quiet"
             style={{minHeight:44}} data-testid="wx-col-use-owned" data-model={alternative}
             onClick={event => onReviewOwned(alternative,event.currentTarget)}>

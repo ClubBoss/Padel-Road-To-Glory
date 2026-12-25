@@ -22,17 +22,56 @@ reload:function(){real.reload()},assign:function(to){real.assign(to)},replace:fu
 
 /** Vite pieces of `--mode release`: one entry, one page description, one address. */
 export const releaseDefine = { 'window.location': PAGE, 'globalThis.location': PAGE, location: PAGE };
+
+const TEXT = {
+  title: 'Padel: Road to Glory',
+  about: 'Rise from a backyard court to the padel Crown. Play sets with one hand, train your athlete, collect gear and beat every rival pair. English and Russian.',
+};
+/** What a phone needs to put the game on its home screen: name, icons, no browser bars. */
+export const releaseManifest = () => ({
+  name: TEXT.title, short_name: 'Padel', description: TEXT.about, start_url: '/', scope: '/', id: '/',
+  display: 'standalone', orientation: 'portrait', background_color: '#0b1c26', theme_color: '#0b1c26',
+  icons: [192, 512].map(side => ({ src: `/assets/release/icon-${side}.png`, sizes: `${side}x${side}`, type: 'image/png' }))
+    .concat({ src: '/assets/release/icon-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }),
+});
+/** Shown with the page itself, before any game code: React replaces it with the first screen. */
+const SPLASH = `<div class="boot" role="status"><img src="/assets/release/icon-192.png" alt="" width="112" height="112" /><b>Padel: Road to Glory</b><i></i></div>`;
+const SPLASH_CSS = `.boot{min-height:100vh;min-height:100dvh;display:grid;place-content:center;justify-items:center;gap:18px;background:radial-gradient(circle at 50% 42%,#134a52,#0b1c26 62%);color:#f5efe6;font:700 20px/1.2 system-ui,sans-serif}
+.boot img{border-radius:26px;box-shadow:0 10px 30px #0008}.boot i{width:132px;height:4px;border-radius:4px;overflow:hidden;background:#ffffff24;position:relative}
+.boot i:after{content:"";position:absolute;inset:0 60% 0 0;border-radius:4px;background:#ffd84a;animation:boot 1.1s ease-in-out infinite alternate}@keyframes boot{to{transform:translateX(150%)}}
+@media (prefers-reduced-motion:reduce){.boot i:after{animation:none}}`;
+
+export function releaseHtml(html) {
+  const swap = (from, to) => {
+    if (!html.includes(from)) throw new Error(`Release page: index.html no longer has ${from}`);
+    html = html.replace(from, to);
+  };
+  swap('/src/main.tsx', '/src/release.tsx');
+  swap('<div id="root"></div>', `<div id="root">${SPLASH}</div>`);
+  swap('<link rel="icon" type="image/png" href="/assets/w08/hero-portrait.png" />', '<link rel="icon" type="image/png" href="/assets/release/icon-192.png" />');
+  swap('<link rel="apple-touch-icon" href="/assets/w08/hero-portrait.png" />',
+    '<link rel="apple-touch-icon" href="/assets/release/icon-192.png" />\n    <link rel="manifest" href="/manifest.webmanifest" />');
+  swap('content="#14131A"', 'content="#0b1c26"');
+  // Both descriptions in index.html speak of the older pixel-art game.
+  html = html.replace(/content="[^"]*pixel-art[^"]*"/g, `content="${TEXT.about}"`);
+  return html;
+}
 export const releasePlugin = () => ({
   name: 'padel-release-page',
   apply: 'build',
+  generateBundle() {
+    this.emitFile({ type: 'asset', fileName: 'manifest.webmanifest', source: JSON.stringify(releaseManifest()) });
+  },
   transformIndexHtml: {
     order: 'pre',
-    handler: html => {
-      if (!html.includes('/src/main.tsx')) throw new Error('Release page: the entry script moved');
-      return {
-        html: html.replace('/src/main.tsx', '/src/release.tsx'),
-        tags: [{ tag: 'script', children: releasePageScript(), injectTo: 'head-prepend' }],
-      };
-    },
+    handler: html => ({
+      html: releaseHtml(html),
+      tags: [
+        { tag: 'script', children: releasePageScript(), injectTo: 'head-prepend' },
+        { tag: 'style', children: SPLASH_CSS, injectTo: 'head' },
+        { tag: 'meta', attrs: { property: 'og:image', content: '/assets/release/share.jpg' }, injectTo: 'head' },
+        { tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' }, injectTo: 'head' },
+      ],
+    }),
   },
 });
