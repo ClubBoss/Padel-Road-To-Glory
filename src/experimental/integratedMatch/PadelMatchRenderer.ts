@@ -75,6 +75,8 @@ export type MatchRenderFrame = Omit<IntegratedMatchFrame, 'source' | 'diagnostic
   readonly wave1Readability?: boolean;
   readonly continuousPresentation?: boolean;
   readonly depthSortedFlight?: boolean;
+  /** Career World: how much wider and brighter the recorded flight is drawn. Absent: 1. */
+  readonly trailWeight?: number;
   /** Local visual pilot: the guide projects future flight, not observed path. */
   readonly projectedFlightGuide?: true;
   readonly coveringPartnerId?: string;
@@ -152,6 +154,12 @@ export interface RendererOptions {
   readonly paintedHall?: boolean;
   /** The venue's own hall at the size and calibration of the base court. Absent: the brick hall. */
   readonly hallArt?: HTMLImageElement;
+  /** Career World: extra drawing at three depths of the court. Drawing only; it reads the frame and changes nothing in it. */
+  readonly spectacle?: {
+    readonly backdrop: (ctx: CanvasRenderingContext2D, stage: StageRect, court: HTMLImageElement) => void;
+    readonly ground: (ctx: CanvasRenderingContext2D, stage: StageRect) => void;
+    readonly air: (ctx: CanvasRenderingContext2D, stage: StageRect) => void;
+  };
 }
 
 interface ActorRenderMetrics {
@@ -337,6 +345,8 @@ export class PadelMatchRenderer {
         }
       }
 
+      options.spectacle?.backdrop(ctx, stage, court);
+
       if (options.paintedHall) { /* keep the painted hall */ } else if (venue?.frontierIndex === 1 && (pack.regional || unifiedAlphaVisualWorldEnabled())) {
         this.renderRegionalClaySurround(ctx, stage, framing);
       } else if (venue && (venue.frontierIndex === 2 || venue.frontierIndex === 3) && unifiedAlphaVisualWorldEnabled()) {
@@ -393,6 +403,7 @@ export class PadelMatchRenderer {
 
     // LAYER 2: Ground FX — Turf bounce ripples, ground shadows, Alex own-athlete turf marker
     this.renderGroundLayer(ctx, frame, stage, framing, options, layouts);
+    options.spectacle?.ground(ctx, stage);
     if (frame.a633ContactRisk && !frame.isHoldingPoint)
       renderA633AimRegion(ctx,frame.a633ContactRisk,stage,framing,Boolean(options.highContrastCourt));
     if (frame.a633Reach && !frame.isHoldingPoint) {
@@ -440,6 +451,7 @@ export class PadelMatchRenderer {
 
     // LAYER 7: Subtle Foreground Near Rear-Glass Glaze
     this.renderForegroundNearGlassGlaze(ctx, stage, framing, frame.visualMode === 'premium-v1', venue);
+    options.spectacle?.air(ctx, stage);
     const protectSurfaceRebound = Boolean(visibleFlight && (observed?.kind === 'glass' || observed?.kind === 'net'));
     const protectOrdinaryContact = Boolean(protectedStriker);
     let ballOutline: BallOutline | undefined;
@@ -2466,7 +2478,8 @@ export class PadelMatchRenderer {
     a: ProjectedPoint, b: ProjectedPoint, fraction: number, scale: number, guideDistance = 0): void {
     const enhanced = Boolean(frame.visualMode);
     const alpha = (frame.ball.opacity ?? 1) * fraction;
-    const width = Math.max(1, (enhanced ? 4.1 : 3.8) * scale * fraction);
+    const weight = frame.projectedFlightGuide ? 1 : frame.trailWeight ?? 1;
+    const width = Math.max(1, (enhanced ? 4.1 : 3.8) * scale * fraction) * weight;
     ctx.save();
     ctx.lineCap = frame.projectedFlightGuide ? 'butt' : 'round';
     if (frame.projectedFlightGuide) {
@@ -2485,7 +2498,7 @@ export class PadelMatchRenderer {
       ctx.stroke();
     }
     ctx.strokeStyle = frame.ball.trailColor;
-    ctx.globalAlpha = alpha * (frame.readingDepth ? 0.48 : enhanced ? 0.58 : 0.42);
+    ctx.globalAlpha = Math.min(1, alpha * (frame.readingDepth ? 0.48 : enhanced ? 0.58 : 0.42) * weight);
     ctx.lineWidth = width;
     ctx.stroke();
     ctx.restore();

@@ -58,3 +58,12 @@
   .live-practice[data-career-world] .live-practice-result[data-final] .live-frozen-cast-side { padding: 4px; }
   .live-practice[data-career-world] .live-practice-result[data-final] .live-frozen-cast-art img { width: 48px; height: 48px; }
 }
+
+/* The end of the match belongs to the pair that won it: the card waits a moment and stands below them, not over them. */
+@media (orientation: portrait) {
+  .live-practice[data-playtest][data-premium2][data-career-world] .live-practice-result[data-final] { top: auto; bottom: max(14px, env(safe-area-inset-bottom)); }
+}
+@media (orientation: portrait) and (prefers-reduced-motion: no-preference) {
+  .live-practice[data-playtest][data-premium2][data-career-world] .live-practice-result[data-final] { animation: cw-final-card .34s ease-out .7s backwards; }
+  @keyframes cw-final-card { from { opacity: 0; translate: 0 24px; } }
+}

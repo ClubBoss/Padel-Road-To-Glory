@@ -192,3 +192,5 @@ Plan and scores: `release-atlas-plan.md`. Release build: `release-build.md`. No 
   The racket on court keeps its role colour (power red, control teal), and the grip and wristband on court still have three colours.
 - **Whole careers on court** can be replayed with `npm run -s career:court` (add `-- --plans` to compare plans pair by pair). Results: `release-atlas-plan.md`.
 Wave 4: rivals wear their portrait's colours on court (`courtLook.ts`, read from `people.json`); colour only, so records replay unchanged.
+
+**Court spectacle** (spectators, camera, weight of a hit, celebration): `court-spectacle.md`. Drawing and pacing only, records replay unchanged.
