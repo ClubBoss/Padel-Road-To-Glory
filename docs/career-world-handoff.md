@@ -354,6 +354,21 @@ Fact: a champion of all four clubs was still called "Unknown name" at set 60 (25
 - The set that wins a club title shows the banner on the result (`cw-result-fans`), next to the higher sponsor rate that was already there.
 - The flag stays set while the court is open, because the career view is unmounted there.
 
+## Imitated players, first pass (25 Dec)
+
+Two AI agents played the release build as ordinary people, seeing only the phone screen: a novice with no interest in sport (393x660) and
+someone who plays in two-minute bursts (375x553). Each played a new career for 12-16 minutes, then a later one (30 and 150 sets) for 9 minutes.
+This finds what is unclear or broken. It does not prove interest or return: **check on people**.
+
+- **Broken, fixed:** the result of a won Arena cup was cut off. The sheet had `overflow: hidden`, so focus could scroll it (226 px in the same
+  match before, 0 after) and a finger could not bring it back. The sheet is `clip` now; only the receipt body scrolls.
+- **Both players:** "+" on an attribute seemed dead, because the Invest button opened under the tab bar. It now comes into view.
+- Invest on Home opens the gym at the purchase that was tapped (`HorizonRoutes.buy`), not at its first line. Before a move is possible it stops at
+  "Fund all trainers". It buys nothing by itself.
+- After a defeat the advice (`ResultWorld`) stands before the replay and the course of the set.
+- The case button says "Finish the saved set first" when a paused set is what blocks it. "Cases · 3 PP" read as a price; it is now "3/12 PP".
+- Not a fault: a won item that is worse in one attribute offers Compare, not Wear now.
+- Passed to the owners of those parts: finger hints and the scoring change (court), the welcome card above Play (screens), pets earlier (career).
 ## Phone screens, second wave (25 Dec, on top of PR #122 and #125)
 
 - Talents: the chosen technique is a short card, the tree stands right under it (four elements in one row on screens under 740 px), attributes move below unless there are points to invest.

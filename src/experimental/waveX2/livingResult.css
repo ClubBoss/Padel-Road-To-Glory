@@ -3,11 +3,10 @@
   padding: 0;
   display: flex;
   gap: 0;
-  overflow: hidden;
+  /* Clip, not hidden: only the receipt body may scroll. A hidden sheet is still scrolled by focus, and a finger cannot bring it back. */
+  overflow: clip;
   max-height: min(96dvh, 720px);
 }
-/* Only the scrollable receipt body moves, including during the entrance transition. */
-.x6.x2-sheet.beta-result.living-result[data-first-win-gear] { overflow: clip; }
 
 .living-result-main {
   display: grid;

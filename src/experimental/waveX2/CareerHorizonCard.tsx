@@ -5,6 +5,8 @@ import type { MatchChoice, T } from './waveX2Model';
 export type HorizonRoutes = Partial<Record<HorizonRoute, (keyboard: boolean) => void>> & {
   /** Open Matchday with this exact opponent or cup selected. It never starts the match. */
   choose?: (choice: MatchChoice, keyboard: boolean) => void;
+  /** Home gym, at the button that buys this. Nothing is bought until it is pressed. */
+  buy?: (id: 'trainer' | 'home' | 'wing', track: string | undefined, keyboard: boolean) => void;
   veteran?: (pair: {club:number; rival:string}, keyboard:boolean) => void;
   /** Home, scrolled to one of its own cards. */
   panel?: (panel: 'drill' | 'spend', keyboard: boolean) => void;

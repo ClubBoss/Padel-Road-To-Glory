@@ -754,7 +754,7 @@ export function WaveX2Athlete({
             <button type="button" className="x2-btn is-quiet" onClick={() => {
               casesRef.current?.focus({preventScroll:true});
               casesRef.current?.scrollIntoView({block:'start'});
-            }}>{t('Cases', 'Кейсы')} · {pp} PP</button>
+            }}>{t('Cases', 'Кейсы')} · {pp % 1 === 0 ? pp : pp.toFixed(1)}/{sportCost} PP</button>
           </div> : premiumAthlete && <h2 className="freeze-gear-head">{t('Match kit','Комплект на матч')}</h2>}
           {!premiumWardrobe && experience && !premiumAthlete && <div className="freeze-gear-head"><strong>{t('Match kit','Комплект на матч')}</strong><small>{t('Choose a slot to compare','Выберите слот для сравнения')}</small></div>}
           <section className={`x2-hero ${experience ? 'freeze-hero' : ''} ${isX3 ? 'is-x3-stage' : ''}`} data-testid="wx-paperdoll" data-club-stage={clubhouse && unifiedAlphaVisualWorldEnabled() ? Math.min(3, state.cleared) : undefined}>
@@ -1034,7 +1034,7 @@ export function WaveX2Athlete({
             <div className="x2-row">
               <button type="button" className="x2-btn" aria-describedby={caseReserve ? 'inc2-case-note inc2-case-reserve' : curve ? 'inc2-case-note' : undefined} data-testid="wx-buy-case" disabled={disabled || !canSport} onClick={() => void buyCase(sportReq)}>
                 <Package size={15} aria-hidden="true" />
-                {t('Sport case', 'Спорт-кейс')} · {sportCost} PP
+                {gearTiles && state.draft && pp >= sportCost ? t('Finish the saved set first', 'Сначала завершите сохранённый сет') : <>{t('Sport case', 'Спорт-кейс')} · {sportCost} PP</>}
               </button>
               <button type="button" className="x2-btn is-quiet" data-testid="wx-buy-targeted-case" aria-describedby={unavailableFocusMode ? 'wx-focus-mode-description' : undefined} disabled={disabled || !canFocus} onClick={() => void buyCase(focusReq)}>
                 <Target size={15} aria-hidden="true" />

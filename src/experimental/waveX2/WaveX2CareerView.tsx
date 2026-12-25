@@ -1273,6 +1273,18 @@ export function WaveX2CareerView({
     summary.scrollIntoView({ block: 'nearest' });
     if (keyboard) summary.focus({ preventScroll: true });
   }
+  /** Invest on Home names one purchase: open the gym at that purchase, not at its first line. */
+  function openHomePurchase(id: 'trainer' | 'home' | 'wing', track: string | undefined, keyboard: boolean) {
+    openHomeUpgrades(keyboard);
+    const button = (name: string) => document.querySelector<HTMLButtonElement>(`[data-testid="${name}"]`);
+    const target = id === 'trainer' ? button(`inc2-buy-${track}`) : id === 'home' ? button('inc2-move')
+      : document.querySelector<HTMLButtonElement>('[data-testid="inc2-legacy-wing"] button');
+    // Before every trainer is ready there is no move button yet: the way to it is funding the trainers.
+    const next = target ?? document.querySelector<HTMLButtonElement>('[data-testid="inc2-even-funding"] button');
+    if (!next) return;
+    next.scrollIntoView({ block: 'center' });
+    if (keyboard) next.focus({ preventScroll: true });
+  }
 
   function openMatchday(keyboard = false) {
     goFromControl('matchday', keyboard);
@@ -1645,7 +1657,7 @@ export function WaveX2CareerView({
     veteran: homeVeteranProgress ? (pair,keyboard) => selectVeteranGoal(pair,keyboard) : undefined,
     match: keyboard => openMatchday(keyboard), athlete: keyboard => goFromControl('athlete', keyboard, 'training'),
     gear: keyboard => goFromControl('athlete', keyboard, 'equipment'), career: keyboard => goFromControl('career', keyboard),
-    home: keyboard => openHomeUpgrades(keyboard), cup: keyboard => browseRanked(keyboard, 'cup'), partner: keyboard => goFromControl('athlete', keyboard, 'partner'),
+    home: keyboard => openHomeUpgrades(keyboard), buy: (id, track, keyboard) => openHomePurchase(id, track, keyboard), cup: keyboard => browseRanked(keyboard, 'cup'), partner: keyboard => goFromControl('athlete', keyboard, 'partner'),
     // Same as the Career cup cards: preselect a lawful opponent or cup on Matchday; the match starts only from there.
     choose: (pick, keyboard) => {
       if (state.tour?.active && !tourShut) { openMatchday(keyboard); return; }

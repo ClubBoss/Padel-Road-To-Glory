@@ -3,7 +3,7 @@ import { gearValue } from './gearCompare';
 import { TechniqueMastery } from './techniqueMastery';
 import { staminaCareerBenefit } from './staminaCareerCopy';
 import { PointPlans, type ControlPlanReview } from './PointPlans';
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { hasLongAthlete, allocate, angleAccess, availableSp, axes, athleteLevel, nextAthleteXp, nextAthletePointXp, level, netRushAccess, permanentRank, techniqueAccessV1, techniqueLearnedV1, thresholds, type Axis, type RpgState } from '../../lib/legacies/progression';
 import { techniqueCatalogue } from '../athleteMastery9/techniqueRegistryV1';
 import { ordinaryTechniqueName } from '../talentV03/ordinaryTechniqueCopy';
@@ -62,6 +62,11 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
     rpg.ranks,rpg.effort,rpg.learnedAngle,rpg.activeAngle,rpg.learnedNetRush,rpg.activeNetRush,delta.athlete.axes,delta.archive?.equipped]) : '';
   const selection = reviewPermanentAllocation && !wait && picked?.key === key
     ? pointAllocationPreview(rpg, delta, picked.axis) : null;
+  // "+" only opens the decision. On a phone it opens under the tab bar, so bring its buttons into view.
+  const reviewedAxis = selection?.axis;
+  useEffect(() => {
+    if (reviewedAxis) document.querySelector('[data-testid="allocate-confirm"]')?.scrollIntoView?.({ block: 'nearest' });
+  }, [reviewedAxis]);
   const reviewingRush = integratedRpg && selection?.rushCompetes && rushReview?.key === key &&
     rushReview.axis === selection.axis ? rushReview : undefined;
   function reviewNetRush(opener: HTMLButtonElement) {
