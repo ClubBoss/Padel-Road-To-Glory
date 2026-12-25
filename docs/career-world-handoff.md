@@ -395,3 +395,13 @@ Fact, measured on court rules (`playCareer` with `court`, 5 careers): 4 to 8 los
 
 - `RivalMemory.near`: the closest loss of the open losing run; a win takes it away. An optional field, old saves read as before.
 - After two losses in a row the defeat screen and the pair's card on Matchday show it as games won out of the games needed, and say so when the set just played is the closest yet. Odds, rivals and pay are unchanged.
+## Imitated players, second pass (25 Dec)
+
+The third agent played as a club padel player who likes builds and tactics (new career, then a career of 70 sets with a tour open), on the build with the first fixes.
+
+- It tried a plan against one pair, won with it and with the opposite one, and no screen said whether the plan had done anything. The result now shows
+  the share of balls each pair met within 4.2 m of the net (`netShare.ts`, the scout's line, serves left out) and every plan's record against that very pair.
+  It recommends nothing. Point events are not in the save, so after a reload only the records remain.
+- "Learn for free" and "Move your points · Free" stayed bright while an Arena tour kept them shut, and did nothing. Both now say until when
+  (`closedUntil.ts`). The rule itself is unchanged.
+- Not a fault: the record under each plan on Match is the whole career's. The record against one pair is on the result.
