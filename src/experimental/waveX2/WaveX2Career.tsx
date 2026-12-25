@@ -355,7 +355,7 @@ export function WaveX2Career({
           return (
             <div key={f.name} className={`x2-stop ${won ? 'is-won' : now ? 'is-now' : 'is-locked'}`} data-testid={`wx-stage-${i}`}>
               <span className="x2-stop-dot" aria-hidden="true">{playtest && i === 0 && f.name === 'Frontier 1 · Municipal Club'
-                ? <img src="/assets/wave-x8/career/emblem-municipal-club.webp" alt="" width={32} height={32} />
+                ? <img src={DUET_CLUB_EMBLEMS[0]} alt="" width={32} height={32} />
                 : playtest && i > 0 && (won || now) && DUET_CLUB_EMBLEMS[i]
                 ? <CareerArtImg src={DUET_CLUB_EMBLEMS[i]} alt="" width={32} height={32} fallback={won ? <Trophy size={16} /> : i + 1} />
                 : won ? <Trophy size={16} /> : now ? i + 1 : <Lock size={14} />}</span>

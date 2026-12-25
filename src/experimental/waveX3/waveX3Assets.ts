@@ -25,8 +25,9 @@ export interface ApprovedPairBusts {
   readonly mirrorSafe: boolean;
 }
 
-export const ALEX_X3_BUST = '/assets/wave-x3/busts/bust-alex.webp';
-export const ALEX_X3_BUST_THUMB = '/assets/wave-x3/busts/bust-alex-192.webp';
+/** Career World has the same bust without the light ragged edge (scripts/career-art-edges.py). */
+export const ALEX_X3_BUST = careerWorldPage() ? '/assets/career-art/faces/alex.webp' : '/assets/wave-x3/busts/bust-alex.webp';
+export const ALEX_X3_BUST_THUMB = careerWorldPage() ? ALEX_X3_BUST : '/assets/wave-x3/busts/bust-alex-192.webp';
 
 export const BOUND_X3_PAIR_BUSTS: Readonly<Record<string, ApprovedPairBusts>> = {
   'Mia & Leo': {

@@ -213,7 +213,7 @@ export function practiceFrame(point: Readonly<PracticePoint>, pointIndex: number
         const regionalBank = regionalId ? pack.regional?.[regionalId] : undefined;
         const { bank } = regionalBank
           ? { bank: regionalBank }
-          : generatedCast?{bank:castBankFromPack(pack,resolveGeneratedCastVisualProfile(generatedCast.style,actor.id).baseBank)}:resolveIdentityActionBank(pack, appearance.identity, actor.team, equipment.jersey, equipment.wristband);
+          : generatedCast?{bank:castBankFromPack(pack,resolveGeneratedCastVisualProfile(generatedCast.style,actor.id,displayName).baseBank)}:resolveIdentityActionBank(pack, appearance.identity, actor.team, equipment.jersey, equipment.wristband);
         const cp = bank[action].contactProgress;
         actionProgress = point.tick <= impact
           ? cp * Math.max(0, point.tick - start) / Math.max(1, impact - start)
@@ -241,7 +241,7 @@ export function practiceFrame(point: Readonly<PracticePoint>, pointIndex: number
           crouchPx = load * 2.5;
         }
       } else if (preparing) {
-        const { bank } = generatedCast?{bank:castBankFromPack(pack,resolveGeneratedCastVisualProfile(generatedCast.style,actor.id).baseBank)}:resolveIdentityActionBank(pack, appearance.identity, actor.team, equipment.jersey, equipment.wristband);
+        const { bank } = generatedCast?{bank:castBankFromPack(pack,resolveGeneratedCastVisualProfile(generatedCast.style,actor.id,displayName).baseBank)}:resolveIdentityActionBank(pack, appearance.identity, actor.team, equipment.jersey, equipment.wristband);
         actionProgress = bank[action].contactProgress * 0.75 * (actor.preparation ?? 0);
         if (enhanced) crouchPx = Math.min(2.2, (actor.preparation ?? 0) * 2.2);
       }

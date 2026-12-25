@@ -9,11 +9,12 @@ import { DUET_STARTER_KIT, duetCatalogKit } from '../duetVisualExcellence/kitArt
 import { KitArtImg } from '../duetVisualExcellence/KitArtImg';
 import { visualWorldCatalogArt } from '../visualWorld/visualWorldAssets';
 import { gearArt } from '../careerWorld/careerArt';
+import { paintedArt } from '../careerWorld/paintedArt';
 import { careerWorldPage } from '../careerWorld/flag';
 
 export function partnerPortrait(id: string, playtest: boolean) {
   return playtest && id === 'partner_mateo'
-    ? '/assets/wave-x8/busts/bust-mateo-192.webp'
+    ? paintedArt('/assets/wave-x8/busts/bust-mateo-192.webp')
     : resolvePartnerPortrait(id);
 }
 

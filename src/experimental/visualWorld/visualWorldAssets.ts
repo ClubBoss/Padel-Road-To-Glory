@@ -1,5 +1,6 @@
 import { ARCHIVE_MODELS, type ArchiveSlot, type ModelId } from '../bplus/archive';
 import { unifiedAlphaEnabled } from '../athleteMastery9/techniqueMasteryFlag';
+import { paintedArt } from '../careerWorld/paintedArt';
 import type { ApprovedPairBusts } from '../waveX3/waveX3Assets';
 
 export type VisualWorldGrade = 'common' | 'rare' | 'epic' | 'legendary';
@@ -38,19 +39,19 @@ export function visualWorldCatalogArt(
 /** Original closed/open 128×128 pixel-art equipment case illustration by rarity grade. */
 export function visualWorldChestArt(grade: VisualWorldGrade, phase: 'anticipation' | 'revealed'): string {
   const state = phase === 'anticipation' ? 'closed' : 'open';
-  return `/assets/visual-world/rewards/chest-${grade}-${state}.webp`;
+  return paintedArt(`/assets/visual-world/rewards/chest-${grade}-${state}.webp`);
 }
 
 /** Original bespoke 128×128 pixel-art Club Championship Trophy for frontier stages 0..3. */
 export function visualWorldClubTrophy(frontierIndex: number): string | undefined {
   if (!Number.isInteger(frontierIndex) || frontierIndex < 0 || frontierIndex > 3) return undefined;
-  return `/assets/visual-world/rewards/trophy-club-${frontierIndex}.webp`;
+  return paintedArt(`/assets/visual-world/rewards/trophy-club-${frontierIndex}.webp`);
 }
 
 /** Original 480×240 pixel-art Club Training & Showcase stage backdrop for frontier stages 0..3. */
 export function visualWorldClubStage(frontierIndex: number): string {
   const idx = Math.max(0, Math.min(3, frontierIndex));
-  return `/assets/visual-world/stages/stage-club-${idx}.webp`;
+  return paintedArt(`/assets/visual-world/stages/stage-club-${idx}.webp`);
 }
 
 /**
@@ -89,5 +90,5 @@ export const VISUAL_WORLD_ARENA_PAIR_BUSTS: Readonly<Record<string, ApprovedPair
 
 /** Tour cups, drawn by scripts/art/tour_cups.py to stand beside the club trophies. The league has no cup. */
 export function tourCupArt(tier: string): string | undefined {
-  return ['open', 'regional', 'national', 'world'].includes(tier) ? `/assets/visual-world/rewards/cup-${tier}.webp` : undefined;
+  return ['open', 'regional', 'national', 'world'].includes(tier) ? paintedArt(`/assets/visual-world/rewards/cup-${tier}.webp`) : undefined;
 }

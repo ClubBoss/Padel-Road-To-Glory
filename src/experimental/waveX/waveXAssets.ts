@@ -1,3 +1,4 @@
+import { paintedArt } from '../careerWorld/paintedArt';
 import type { ArchiveSlot } from '../bplus/archive';
 import type { DeltaArenaEvent } from '../w19/deltaEngine';
 
@@ -48,9 +49,9 @@ export const WAVE_X_BACKDROPS = {
 } as const;
 
 export function resolvePartnerPortrait(partnerId: string): string {
-  if (partnerId === 'partner_sofia') return '/assets/wave-x/portrait-sofia.webp';
-  if (partnerId === 'partner_lucas') return '/assets/wave-x/portrait-lucas.webp';
-  return '/assets/wave-x/portrait-mateo.webp';
+  if (partnerId === 'partner_sofia') return paintedArt('/assets/wave-x/portrait-sofia.webp');
+  if (partnerId === 'partner_lucas') return paintedArt('/assets/wave-x/portrait-lucas.webp');
+  return paintedArt('/assets/wave-x/portrait-mateo.webp');
 }
 
 export const ALEX_PORTRAIT = '/assets/wave-x/portrait-alex.webp';

@@ -1,0 +1,1613 @@
+[
+ {
+  "id": "faces-1",
+  "group": 1,
+  "aspect": "1:1",
+  "cols": 2,
+  "rows": 2,
+  "transparent": true,
+  "refs": [
+   "style-board.webp",
+   "faces-1.webp"
+  ],
+  "cells": [
+   {
+    "path": "career-art/faces/nora.webp",
+    "w": 512,
+    "h": 512,
+    "kb": 45,
+    "fit": "bust",
+    "shirt": [
+     128,
+     146,
+     74
+    ]
+   },
+   {
+    "path": "career-art/faces/sam.webp",
+    "w": 512,
+    "h": 512,
+    "kb": 45,
+    "fit": "bust",
+    "shirt": [
+     76,
+     128,
+     110
+    ]
+   },
+   {
+    "path": "career-art/faces/inez.webp",
+    "w": 512,
+    "h": 512,
+    "kb": 45,
+    "fit": "bust",
+    "shirt": [
+     76,
+     116,
+     156
+    ]
+   },
+   {
+    "path": "career-art/faces/dani.webp",
+    "w": 512,
+    "h": 512,
+    "kb": 45,
+    "fit": "bust",
+    "shirt": [
+     124,
+     86,
+     110
+    ]
+   }
+  ]
+ },
+ {
+  "id": "faces-2",
+  "group": 1,
+  "aspect": "1:1",
+  "cols": 2,
+  "rows": 2,
+  "transparent": true,
+  "refs": [
+   "style-board.webp",
+   "faces-2.webp"
+  ],
+  "cells": [
+   {
+    "path": "career-art/faces/lina.webp",
+    "w": 512,
+    "h": 512,
+    "kb": 45,
+    "fit": "bust",
+    "shirt": [
+     78,
+     136,
+     150
+    ]
+   },
+   {
+    "path": "career-art/faces/hugo.webp",
+    "w": 512,
+    "h": 512,
+    "kb": 45,
+    "fit": "bust",
+    "shirt": [
+     132,
+     134,
+     80
+    ]
+   },
+   {
+    "path": "career-art/faces/rafa.webp",
+    "w": 512,
+    "h": 512,
+    "kb": 45,
+    "fit": "bust",
+    "shirt": [
+     82,
+     140,
+     172
+    ]
+   },
+   {
+    "path": "career-art/faces/bea.webp",
+    "w": 512,
+    "h": 512,
+    "kb": 45,
+    "fit": "bust",
+    "shirt": [
+     168,
+     100,
+     138
+    ]
+   }
+  ]
+ },
+ {
+  "id": "faces-3",
+  "group": 1,
+  "aspect": "1:1",
+  "cols": 2,
+  "rows": 2,
+  "transparent": true,
+  "refs": [
+   "style-board.webp",
+   "faces-3.webp"
+  ],
+  "cells": [
+   {
+    "path": "career-art/faces/camila.webp",
+    "w": 512,
+    "h": 512,
+    "kb": 45,
+    "fit": "bust",
+    "shirt": [
+     172,
+     94,
+     76
+    ]
+   },
+   {
+    "path": "career-art/faces/diego.webp",
+    "w": 512,
+    "h": 512,
+    "kb": 45,
+    "fit": "bust",
+    "shirt": [
+     112,
+     114,
+     164
+    ]
+   },
+   {
+    "path": "career-art/faces/marcos.webp",
+    "w": 512,
+    "h": 512,
+    "kb": 45,
+    "fit": "bust",
+    "shirt": [
+     72,
+     140,
+     120
+    ]
+   },
+   {
+    "path": "career-art/faces/elena.webp",
+    "w": 512,
+    "h": 512,
+    "kb": 45,
+    "fit": "bust",
+    "shirt": [
+     104,
+     110,
+     126
+    ]
+   }
+  ]
+ },
+ {
+  "id": "faces-4",
+  "group": 1,
+  "aspect": "1:1",
+  "cols": 2,
+  "rows": 2,
+  "transparent": true,
+  "refs": [
+   "style-board.webp",
+   "faces-4.webp"
+  ],
+  "cells": [
+   {
+    "path": "career-art/faces/nadia.webp",
+    "w": 512,
+    "h": 512,
+    "kb": 45,
+    "fit": "bust",
+    "shirt": [
+     78,
+     126,
+     156
+    ]
+   },
+   {
+    "path": "career-art/faces/victor.webp",
+    "w": 512,
+    "h": 512,
+    "kb": 45,
+    "fit": "bust",
+    "shirt": [
+     142,
+     132,
+     188
+    ]
+   },
+   {
+    "path": "career-art/faces/valeria.webp",
+    "w": 512,
+    "h": 512,
+    "kb": 45,
+    "fit": "bust",
+    "shirt": [
+     160,
+     92,
+     114
+    ]
+   },
+   {
+    "path": "career-art/faces/tomas.webp",
+    "w": 512,
+    "h": 512,
+    "kb": 45,
+    "fit": "bust",
+    "shirt": [
+     100,
+     134,
+     118
+    ]
+   }
+  ]
+ },
+ {
+  "id": "faces-5",
+  "group": 1,
+  "aspect": "1:1",
+  "cols": 2,
+  "rows": 2,
+  "transparent": true,
+  "refs": [
+   "style-board.webp",
+   "faces-5.webp"
+  ],
+  "cells": [
+   {
+    "path": "career-art/faces/jules.webp",
+    "w": 512,
+    "h": 512,
+    "kb": 45,
+    "fit": "bust",
+    "shirt": [
+     172,
+     58,
+     52
+    ]
+   },
+   {
+    "path": "career-art/faces/ren.webp",
+    "w": 512,
+    "h": 512,
+    "kb": 45,
+    "fit": "bust",
+    "shirt": [
+     172,
+     58,
+     52
+    ]
+   },
+   {
+    "path": "career-art/faces/yara.webp",
+    "w": 512,
+    "h": 512,
+    "kb": 45,
+    "fit": "bust",
+    "shirt": [
+     46,
+     138,
+     150
+    ]
+   },
+   {
+    "path": "career-art/faces/noa.webp",
+    "w": 512,
+    "h": 512,
+    "kb": 45,
+    "fit": "bust",
+    "shirt": [
+     46,
+     138,
+     150
+    ]
+   }
+  ]
+ },
+ {
+  "id": "faces-6",
+  "group": 1,
+  "aspect": "1:1",
+  "cols": 2,
+  "rows": 2,
+  "transparent": true,
+  "refs": [
+   "style-board.webp",
+   "faces-6.webp"
+  ],
+  "cells": [
+   {
+    "path": "career-art/faces/bruno.webp",
+    "w": 512,
+    "h": 512,
+    "kb": 45,
+    "fit": "bust",
+    "shirt": [
+     176,
+     108,
+     76
+    ]
+   },
+   {
+    "path": "career-art/faces/alba.webp",
+    "w": 512,
+    "h": 512,
+    "kb": 45,
+    "fit": "bust",
+    "shirt": [
+     88,
+     160,
+     164
+    ]
+   },
+   {
+    "path": "career-art/faces/santi.webp",
+    "w": 512,
+    "h": 512,
+    "kb": 45,
+    "fit": "bust",
+    "shirt": [
+     110,
+     114,
+     188
+    ]
+   },
+   {
+    "path": "career-art/faces/clara.webp",
+    "w": 512,
+    "h": 512,
+    "kb": 45,
+    "fit": "bust",
+    "shirt": [
+     208,
+     148,
+     116
+    ]
+   }
+  ]
+ },
+ {
+  "id": "faces-7",
+  "group": 1,
+  "aspect": "1:1",
+  "cols": 2,
+  "rows": 2,
+  "transparent": true,
+  "refs": [
+   "style-board.webp",
+   "faces-7.webp"
+  ],
+  "cells": [
+   {
+    "path": "career-art/faces/helena.webp",
+    "w": 512,
+    "h": 512,
+    "kb": 45,
+    "fit": "bust",
+    "shirt": [
+     160,
+     120,
+     86
+    ]
+   },
+   {
+    "path": "career-art/faces/marco.webp",
+    "w": 512,
+    "h": 512,
+    "kb": 45,
+    "fit": "bust",
+    "shirt": [
+     118,
+     98,
+     148
+    ]
+   },
+   {
+    "path": "career-art/faces/aya.webp",
+    "w": 512,
+    "h": 512,
+    "kb": 45,
+    "fit": "bust",
+    "shirt": [
+     52,
+     98,
+     172
+    ]
+   },
+   {
+    "path": "career-art/faces/emil.webp",
+    "w": 512,
+    "h": 512,
+    "kb": 45,
+    "fit": "bust",
+    "shirt": [
+     52,
+     98,
+     172
+    ]
+   }
+  ]
+ },
+ {
+  "id": "faces-8",
+  "group": 1,
+  "aspect": "1:1",
+  "cols": 2,
+  "rows": 2,
+  "transparent": true,
+  "refs": [
+   "style-board.webp",
+   "faces-8.webp"
+  ],
+  "cells": [
+   {
+    "path": "career-art/faces/girl.webp",
+    "w": 512,
+    "h": 512,
+    "kb": 45,
+    "fit": "bust"
+   },
+   {
+    "path": "career-art/faces/mateo.webp",
+    "w": 512,
+    "h": 512,
+    "kb": 45,
+    "fit": "bust"
+   },
+   {
+    "path": "career-art/faces/sofia.webp",
+    "w": 512,
+    "h": 512,
+    "kb": 45,
+    "fit": "bust"
+   },
+   {
+    "path": "career-art/faces/lucas.webp",
+    "w": 512,
+    "h": 512,
+    "kb": 45,
+    "fit": "bust"
+   }
+  ]
+ },
+ {
+  "id": "awards-1",
+  "group": 1,
+  "aspect": "1:1",
+  "cols": 3,
+  "rows": 3,
+  "transparent": true,
+  "refs": [
+   "style-board.webp"
+  ],
+  "cells": [
+   {
+    "path": "career-art/awards/character.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "object"
+   },
+   {
+    "path": "career-art/awards/tactics.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "object"
+   },
+   {
+    "path": "career-art/awards/team.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "object"
+   },
+   {
+    "path": "career-art/awards/clubs.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "object"
+   },
+   {
+    "path": "career-art/awards/rivals.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "object"
+   },
+   {
+    "path": "career-art/awards/lessons.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "object"
+   },
+   {
+    "path": "career-art/awards/partners.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "object"
+   },
+   {
+    "path": "career-art/awards/defence.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "object"
+   },
+   {
+    "path": "career-art/awards/arena.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "object"
+   }
+  ]
+ },
+ {
+  "id": "awards-2",
+  "group": 1,
+  "aspect": "1:1",
+  "cols": 3,
+  "rows": 3,
+  "transparent": true,
+  "refs": [
+   "style-board.webp",
+   "awards-2.webp"
+  ],
+  "cells": [
+   {
+    "path": "career-art/awards/tours.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "object"
+   },
+   {
+    "path": "career-art/awards/cups.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "object"
+   },
+   {
+    "path": "career-art/awards/collection.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "object"
+   },
+   {
+    "path": "career-art/awards/home.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "object"
+   },
+   {
+    "path": "career-art/awards/projects.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "object"
+   },
+   {
+    "path": "career-art/awards/clips.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "object"
+   },
+   {
+    "path": "career-art/icons/medal-glass.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "object"
+   },
+   {
+    "path": "career-art/icons/medal-overhead.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "object"
+   },
+   {
+    "path": "career-art/icons/medal-precision.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "object"
+   }
+  ]
+ },
+ {
+  "id": "trophies",
+  "group": 1,
+  "aspect": "1:1",
+  "cols": 3,
+  "rows": 3,
+  "transparent": true,
+  "refs": [
+   "style-board.webp",
+   "trophies.webp"
+  ],
+  "cells": [
+   {
+    "path": "career-art/icons/trophy-club-0.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "object"
+   },
+   {
+    "path": "career-art/icons/trophy-club-1.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "object"
+   },
+   {
+    "path": "career-art/icons/trophy-club-2.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "object"
+   },
+   {
+    "path": "career-art/icons/trophy-club-3.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "object"
+   },
+   {
+    "path": "career-art/icons/cup-open.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "object"
+   },
+   {
+    "path": "career-art/icons/cup-regional.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "object"
+   },
+   {
+    "path": "career-art/icons/cup-national.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "object"
+   },
+   {
+    "path": "career-art/icons/cup-world.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "object"
+   }
+  ]
+ },
+ {
+  "id": "chests",
+  "group": 1,
+  "aspect": "16:9",
+  "cols": 4,
+  "rows": 2,
+  "transparent": true,
+  "refs": [
+   "style-board.webp",
+   "chests.webp"
+  ],
+  "cells": [
+   {
+    "path": "career-art/icons/chest-common-closed.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "object"
+   },
+   {
+    "path": "career-art/icons/chest-rare-closed.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "object"
+   },
+   {
+    "path": "career-art/icons/chest-epic-closed.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "object"
+   },
+   {
+    "path": "career-art/icons/chest-legendary-closed.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "object"
+   },
+   {
+    "path": "career-art/icons/chest-common-open.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "object"
+   },
+   {
+    "path": "career-art/icons/chest-rare-open.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "object"
+   },
+   {
+    "path": "career-art/icons/chest-epic-open.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "object"
+   },
+   {
+    "path": "career-art/icons/chest-legendary-open.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "object"
+   }
+  ]
+ },
+ {
+  "id": "emblems",
+  "group": 1,
+  "aspect": "1:1",
+  "cols": 3,
+  "rows": 3,
+  "transparent": true,
+  "refs": [
+   "style-board.webp",
+   "emblems.webp"
+  ],
+  "cells": [
+   {
+    "path": "career-art/icons/emblem-club-0.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "object"
+   },
+   {
+    "path": "career-art/icons/emblem-club-1.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "object"
+   },
+   {
+    "path": "career-art/icons/emblem-club-2.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "object"
+   },
+   {
+    "path": "career-art/icons/emblem-club-3.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "object"
+   },
+   {
+    "path": "career-art/icons/home-bag.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "object"
+   },
+   {
+    "path": "career-art/icons/home-camera.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "object"
+   },
+   {
+    "path": "career-art/icons/home-weights.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "object"
+   }
+  ]
+ },
+ {
+  "id": "stage-0",
+  "group": 2,
+  "aspect": "16:9",
+  "cols": 1,
+  "rows": 1,
+  "transparent": false,
+  "refs": [
+   "style-board.webp",
+   "stage-0.webp"
+  ],
+  "cells": [
+   {
+    "path": "career-art/stages/stage-club-0.webp",
+    "w": 960,
+    "h": 480,
+    "kb": 90,
+    "fit": "cover"
+   }
+  ]
+ },
+ {
+  "id": "stage-1",
+  "group": 2,
+  "aspect": "16:9",
+  "cols": 1,
+  "rows": 1,
+  "transparent": false,
+  "refs": [
+   "style-board.webp",
+   "stage-1.webp"
+  ],
+  "cells": [
+   {
+    "path": "career-art/stages/stage-club-1.webp",
+    "w": 960,
+    "h": 480,
+    "kb": 90,
+    "fit": "cover"
+   }
+  ]
+ },
+ {
+  "id": "stage-2",
+  "group": 2,
+  "aspect": "16:9",
+  "cols": 1,
+  "rows": 1,
+  "transparent": false,
+  "refs": [
+   "style-board.webp",
+   "stage-2.webp"
+  ],
+  "cells": [
+   {
+    "path": "career-art/stages/stage-club-2.webp",
+    "w": 960,
+    "h": 480,
+    "kb": 90,
+    "fit": "cover"
+   }
+  ]
+ },
+ {
+  "id": "stage-3",
+  "group": 2,
+  "aspect": "16:9",
+  "cols": 1,
+  "rows": 1,
+  "transparent": false,
+  "refs": [
+   "style-board.webp",
+   "stage-3.webp"
+  ],
+  "cells": [
+   {
+    "path": "career-art/stages/stage-club-3.webp",
+    "w": 960,
+    "h": 480,
+    "kb": 90,
+    "fit": "cover"
+   }
+  ]
+ },
+ {
+  "id": "projects",
+  "group": 2,
+  "aspect": "1:1",
+  "cols": 2,
+  "rows": 4,
+  "transparent": true,
+  "refs": [
+   "style-board.webp",
+   "projects.webp"
+  ],
+  "cells": [
+   {
+    "path": "career-art/projects/project-1.webp",
+    "w": 960,
+    "h": 480,
+    "kb": 40,
+    "fit": "box",
+    "box": [
+     0,
+     12,
+     960,
+     480
+    ]
+   },
+   {
+    "path": "career-art/projects/project-2.webp",
+    "w": 960,
+    "h": 480,
+    "kb": 40,
+    "fit": "box",
+    "box": [
+     16,
+     280,
+     724,
+     452
+    ]
+   },
+   {
+    "path": "career-art/projects/project-3.webp",
+    "w": 960,
+    "h": 480,
+    "kb": 40,
+    "fit": "box",
+    "box": [
+     0,
+     48,
+     960,
+     320
+    ]
+   },
+   {
+    "path": "career-art/projects/project-4.webp",
+    "w": 960,
+    "h": 480,
+    "kb": 40,
+    "fit": "box",
+    "box": [
+     12,
+     288,
+     360,
+     476
+    ]
+   },
+   {
+    "path": "career-art/projects/project-5.webp",
+    "w": 960,
+    "h": 480,
+    "kb": 40,
+    "fit": "box",
+    "box": [
+     664,
+     72,
+     916,
+     476
+    ]
+   },
+   {
+    "path": "career-art/projects/project-6.webp",
+    "w": 960,
+    "h": 480,
+    "kb": 40,
+    "fit": "box",
+    "box": [
+     0,
+     0,
+     960,
+     480
+    ]
+   },
+   {
+    "path": "career-art/projects/project-7.webp",
+    "w": 960,
+    "h": 480,
+    "kb": 40,
+    "fit": "box",
+    "box": [
+     184,
+     56,
+     436,
+     248
+    ]
+   }
+  ]
+ },
+ {
+  "id": "home-5",
+  "group": 2,
+  "aspect": "1:1",
+  "cols": 1,
+  "rows": 1,
+  "transparent": false,
+  "refs": [
+   "style-board.webp",
+   "home-5.webp"
+  ],
+  "cells": [
+   {
+    "path": "career-homes/coach-house.webp",
+    "w": 900,
+    "h": 900,
+    "kb": 145,
+    "fit": "cover",
+    "thumb": "src/assets/mobile-art/room-4.webp"
+   }
+  ]
+ },
+ {
+  "id": "home-6",
+  "group": 2,
+  "aspect": "1:1",
+  "cols": 1,
+  "rows": 1,
+  "transparent": false,
+  "refs": [
+   "style-board.webp",
+   "home-6.webp"
+  ],
+  "cells": [
+   {
+    "path": "career-homes/training-villa.webp",
+    "w": 900,
+    "h": 900,
+    "kb": 145,
+    "fit": "cover",
+    "thumb": "src/assets/mobile-art/room-5.webp"
+   }
+  ]
+ },
+ {
+  "id": "home-7",
+  "group": 2,
+  "aspect": "1:1",
+  "cols": 1,
+  "rows": 1,
+  "transparent": false,
+  "refs": [
+   "style-board.webp",
+   "home-7.webp"
+  ],
+  "cells": [
+   {
+    "path": "career-homes/academy-wing.webp",
+    "w": 900,
+    "h": 900,
+    "kb": 145,
+    "fit": "cover",
+    "thumb": "src/assets/mobile-art/room-6.webp"
+   }
+  ]
+ },
+ {
+  "id": "home-8",
+  "group": 2,
+  "aspect": "1:1",
+  "cols": 1,
+  "rows": 1,
+  "transparent": false,
+  "refs": [
+   "style-board.webp",
+   "home-8.webp"
+  ],
+  "cells": [
+   {
+    "path": "career-homes/champions-estate.webp",
+    "w": 900,
+    "h": 900,
+    "kb": 145,
+    "fit": "cover",
+    "thumb": "src/assets/mobile-art/room-7.webp"
+   }
+  ]
+ },
+ {
+  "id": "chapter-8",
+  "group": 2,
+  "aspect": "9:16",
+  "cols": 1,
+  "rows": 1,
+  "transparent": false,
+  "refs": [
+   "style-board.webp"
+  ],
+  "cells": [
+   {
+    "path": "career-art/scenes/chapter-8.webp",
+    "w": 720,
+    "h": 1280,
+    "kb": 130,
+    "fit": "cover"
+   }
+  ]
+ },
+ {
+  "id": "chapter-9",
+  "group": 2,
+  "aspect": "9:16",
+  "cols": 1,
+  "rows": 1,
+  "transparent": false,
+  "refs": [
+   "style-board.webp"
+  ],
+  "cells": [
+   {
+    "path": "career-art/scenes/chapter-9.webp",
+    "w": 720,
+    "h": 1280,
+    "kb": 130,
+    "fit": "cover"
+   }
+  ]
+ },
+ {
+  "id": "chapter-10",
+  "group": 2,
+  "aspect": "9:16",
+  "cols": 1,
+  "rows": 1,
+  "transparent": false,
+  "refs": [
+   "style-board.webp"
+  ],
+  "cells": [
+   {
+    "path": "career-art/scenes/chapter-10.webp",
+    "w": 720,
+    "h": 1280,
+    "kb": 130,
+    "fit": "cover"
+   }
+  ]
+ },
+ {
+  "id": "chapter-11",
+  "group": 2,
+  "aspect": "9:16",
+  "cols": 1,
+  "rows": 1,
+  "transparent": false,
+  "refs": [
+   "style-board.webp"
+  ],
+  "cells": [
+   {
+    "path": "career-art/scenes/chapter-11.webp",
+    "w": 720,
+    "h": 1280,
+    "kb": 130,
+    "fit": "cover"
+   }
+  ]
+ },
+ {
+  "id": "chapter-12",
+  "group": 2,
+  "aspect": "9:16",
+  "cols": 1,
+  "rows": 1,
+  "transparent": false,
+  "refs": [
+   "style-board.webp"
+  ],
+  "cells": [
+   {
+    "path": "career-art/scenes/chapter-12.webp",
+    "w": 720,
+    "h": 1280,
+    "kb": 130,
+    "fit": "cover"
+   }
+  ]
+ },
+ {
+  "id": "matchday-0",
+  "group": 3,
+  "aspect": "9:16",
+  "cols": 1,
+  "rows": 1,
+  "transparent": false,
+  "refs": [
+   "style-board.webp"
+  ],
+  "cells": [
+   {
+    "path": "career-art/matchday/municipal-club.webp",
+    "w": 720,
+    "h": 1280,
+    "kb": 130,
+    "fit": "cover"
+   }
+  ]
+ },
+ {
+  "id": "matchday-1",
+  "group": 3,
+  "aspect": "9:16",
+  "cols": 1,
+  "rows": 1,
+  "transparent": false,
+  "refs": [
+   "style-board.webp",
+   "matchday-1.webp"
+  ],
+  "cells": [
+   {
+    "path": "career-art/matchday/regional-clay-circuit.webp",
+    "w": 720,
+    "h": 1280,
+    "kb": 130,
+    "fit": "cover"
+   }
+  ]
+ },
+ {
+  "id": "matchday-2",
+  "group": 3,
+  "aspect": "9:16",
+  "cols": 1,
+  "rows": 1,
+  "transparent": false,
+  "refs": [
+   "style-board.webp",
+   "matchday-2.webp"
+  ],
+  "cells": [
+   {
+    "path": "career-art/matchday/coastal-masters.webp",
+    "w": 720,
+    "h": 1280,
+    "kb": 130,
+    "fit": "cover"
+   }
+  ]
+ },
+ {
+  "id": "matchday-3",
+  "group": 3,
+  "aspect": "9:16",
+  "cols": 1,
+  "rows": 1,
+  "transparent": false,
+  "refs": [
+   "style-board.webp",
+   "matchday-3.webp"
+  ],
+  "cells": [
+   {
+    "path": "career-art/matchday/champions-arena.webp",
+    "w": 720,
+    "h": 1280,
+    "kb": 130,
+    "fit": "cover"
+   }
+  ]
+ },
+ {
+  "id": "world-1",
+  "group": 3,
+  "aspect": "1:1",
+  "cols": 4,
+  "rows": 4,
+  "transparent": true,
+  "refs": [
+   "style-board.webp"
+  ],
+  "cells": [
+   {
+    "path": "career-art/world/ana.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 16,
+    "fit": "bust"
+   },
+   {
+    "path": "career-art/world/carla.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 16,
+    "fit": "bust"
+   },
+   {
+    "path": "career-art/world/facu.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 16,
+    "fit": "bust"
+   },
+   {
+    "path": "career-art/world/gala.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 16,
+    "fit": "bust"
+   },
+   {
+    "path": "career-art/world/irene.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 16,
+    "fit": "bust"
+   },
+   {
+    "path": "career-art/world/jon.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 16,
+    "fit": "bust"
+   },
+   {
+    "path": "career-art/world/kira.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 16,
+    "fit": "bust"
+   },
+   {
+    "path": "career-art/world/lucas.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 16,
+    "fit": "bust"
+   },
+   {
+    "path": "career-art/world/marta.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 16,
+    "fit": "bust"
+   },
+   {
+    "path": "career-art/world/nico.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 16,
+    "fit": "bust"
+   },
+   {
+    "path": "career-art/world/olga.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 16,
+    "fit": "bust"
+   },
+   {
+    "path": "career-art/world/pablo.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 16,
+    "fit": "bust"
+   },
+   {
+    "path": "career-art/world/rita.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 16,
+    "fit": "bust"
+   },
+   {
+    "path": "career-art/world/sergio.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 16,
+    "fit": "bust"
+   },
+   {
+    "path": "career-art/world/tania.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 16,
+    "fit": "bust"
+   },
+   {
+    "path": "career-art/world/unai.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 16,
+    "fit": "bust"
+   }
+  ]
+ },
+ {
+  "id": "world-2",
+  "group": 3,
+  "aspect": "4:3",
+  "cols": 4,
+  "rows": 3,
+  "transparent": true,
+  "refs": [
+   "style-board.webp"
+  ],
+  "cells": [
+   {
+    "path": "career-art/world/vera.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 16,
+    "fit": "bust"
+   },
+   {
+    "path": "career-art/world/wes.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 16,
+    "fit": "bust"
+   },
+   {
+    "path": "career-art/world/ximena.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 16,
+    "fit": "bust"
+   },
+   {
+    "path": "career-art/world/yago.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 16,
+    "fit": "bust"
+   },
+   {
+    "path": "career-art/world/zoe.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 16,
+    "fit": "bust"
+   },
+   {
+    "path": "career-art/world/cris.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 16,
+    "fit": "bust"
+   },
+   {
+    "path": "career-art/world/dario.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 16,
+    "fit": "bust"
+   },
+   {
+    "path": "career-art/world/eva.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 16,
+    "fit": "bust"
+   },
+   {
+    "path": "career-art/world/fede.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 16,
+    "fit": "bust"
+   },
+   {
+    "path": "career-art/world/gema.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 16,
+    "fit": "bust"
+   },
+   {
+    "path": "career-art/world/ivo.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 16,
+    "fit": "bust"
+   },
+   {
+    "path": "career-art/world/julia.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 16,
+    "fit": "bust"
+   }
+  ]
+ },
+ {
+  "id": "world-3",
+  "group": 3,
+  "aspect": "4:3",
+  "cols": 4,
+  "rows": 3,
+  "transparent": true,
+  "refs": [
+   "style-board.webp"
+  ],
+  "cells": [
+   {
+    "path": "career-art/world/lara.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 16,
+    "fit": "bust"
+   },
+   {
+    "path": "career-art/world/nerea.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 16,
+    "fit": "bust"
+   },
+   {
+    "path": "career-art/world/oscar.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 16,
+    "fit": "bust"
+   },
+   {
+    "path": "career-art/world/paula.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 16,
+    "fit": "bust"
+   },
+   {
+    "path": "career-art/world/raul.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 16,
+    "fit": "bust"
+   },
+   {
+    "path": "career-art/world/sofia.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 16,
+    "fit": "bust"
+   },
+   {
+    "path": "career-art/world/teo.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 16,
+    "fit": "bust"
+   },
+   {
+    "path": "career-art/world/lia.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 16,
+    "fit": "bust"
+   },
+   {
+    "path": "career-art/world/mateus.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 16,
+    "fit": "bust"
+   },
+   {
+    "path": "career-art/world/noor.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 16,
+    "fit": "bust"
+   },
+   {
+    "path": "career-art/world/omar.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 16,
+    "fit": "bust"
+   },
+   {
+    "path": "career-art/world/pia.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 16,
+    "fit": "bust"
+   }
+  ]
+ }
+]

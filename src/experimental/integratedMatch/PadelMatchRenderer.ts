@@ -12,6 +12,7 @@ import { resolveVenueAtmosphere, serviceBoxCorners, type CourtVenueSpec } from '
 import { renderVisualWorldCourtSurround } from '../visualWorld/courtVenueSurrounds';
 import { unifiedAlphaVisualWorldEnabled } from '../visualWorld/visualWorldAssets';
 import { castBankFromPack, castNameplateAccent, compactHeroNameplate, getCastTintedSprite, heroKitTint, resolveCastVisualProfile, resolveGeneratedCastVisualProfile, type CastVisualProfile } from './castIdentity';
+import { careerWorldPage } from '../careerWorld/flag';
 import { withCourtLook } from './courtLook';
 import { resolveRegionalIdentity } from './regionalSprites';
 import { resolveTournamentPortraits, type TournamentPennant } from './tournamentIdentity';
@@ -926,8 +927,10 @@ export class PadelMatchRenderer {
     const cal = getCourtCalibration(framing);
     const regionalId = !actor.isHero && actor.team === 'far' && !actor.generatedCast ? resolveRegionalIdentity(actor.displayName) : undefined;
     const regionalBank = regionalId ? pack.regional?.[regionalId] : undefined;
-    const castProfile = !regionalBank && frame.ordinaryCourtFx && !actor.isHero && actor.identity === 'unknown'
-      ? (actor.generatedCast&&actor.team==='far'?resolveGeneratedCastVisualProfile(actor.generatedCast.style,actor.id):withCourtLook(resolveCastVisualProfile(actor.displayName, actor.team, actor.id)))
+    // Career World shows the people of the portraits in every match, cups and arena included.
+    const people = frame.ordinaryCourtFx || careerWorldPage();
+    const castProfile = !regionalBank && people && !actor.isHero && actor.identity === 'unknown'
+      ? (actor.generatedCast&&actor.team==='far'?resolveGeneratedCastVisualProfile(actor.generatedCast.style,actor.id,actor.displayName):withCourtLook(resolveCastVisualProfile(actor.displayName, actor.team, actor.id),actor.displayName))
       : undefined;
     const resolvedBank = regionalBank
       ? { bank: regionalBank, supportedIdentity: true }
@@ -1289,7 +1292,9 @@ export class PadelMatchRenderer {
       sweetSpotY,
       isStroke,
       racketFirst: sprite.racketBehind && (!isStroke || authoredSmash),
-      castProfile,
+      // A rival with a sheet of their own keeps it, in the colours of the portrait.
+      castProfile: castProfile ?? (!regionalBank && !actor.isHero && actor.team === 'far' && careerWorldPage()
+        ? withCourtLook(resolveCastVisualProfile(actor.displayName, 'far', actor.id), actor.displayName) : undefined),
     };
   }
 

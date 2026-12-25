@@ -39,6 +39,6 @@ Series marks to repeat in the pattern: 1 band, 2 sash, 3 chevron, 4 double chevr
 The corner mark and gems in `CollectionItemIdentity.tsx` (`ItemMark`) are placeholders; restyle or remove them if the art makes them redundant.
 
 ## 4. Owner decision, 25 Dec
-New art will be made in Antigravity; today's drawings are placeholders until then. The order with one prompt per file (28 faces,
-homes 5-8, 40 world-table faces) is `release/antigravity/zadanie-risunki.md` in the project's shared files. Hair and shirt colours
-come from `src/experimental/careerWorld/people.json`; the court paints rivals from the same file, so new art must keep them.
+New art is made in Antigravity. The full list with states is [visual-replacement-register.md](visual-replacement-register.md); the order
+itself is `scripts/antigravity/`. Hair and shirt colours come from `src/experimental/careerWorld/people.json`; the court paints rivals
+from the same file, so new art must keep them.
