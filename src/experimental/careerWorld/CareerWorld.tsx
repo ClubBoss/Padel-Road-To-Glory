@@ -3,7 +3,7 @@ import { BarChart3, BookOpen, CalendarDays, Check, ChevronDown, Coins, Crosshair
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { PrimaryAxisId } from '../../core/types';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
-import { careerView, deedById, PROJECTS } from '../careerReputation/model';
+import { careerView, deedById, PROJECTS, type CupProgress } from '../careerReputation/model';
 import { DUET_CLUB_EMBLEMS } from '../duetVisualExcellence/careerArt';
 import { configOf, incCurve, sponsorCentsH, type IncOp, type IncState } from '../incrementalV02/state';
 import { clubMentor } from '../livingWorld7/boardModel';
@@ -42,7 +42,7 @@ import { lessonNeeds, lessonStart, readLoss, type Fix, type LossRead, type Need,
 import { lessonById, LESSONS, nextLessons, type LessonLock, type Pair } from './lessons';
 import { bestPlan, formValue, lessonsDone, pathGames, settledFact, trainingTransfer, type AmbitionId, type DrillChoice, type WorldBlock , type RivalMemory } from './model';
 import { momentOf, type Moment } from './moments';
-import { seasonEvents, type SeasonEvent, type SeasonEventId, type SeasonSources } from './season';
+import { CUP_CHAIN, seasonEvents, type SeasonEvent, type SeasonEventId, type SeasonSources } from './season';
 import { queueSlots } from './queue';
 import { Deck } from './Deck';
 import { AXIS_NAME, chronicle, drillGain, factText, PLAN_NAME, rankOf, rivalGap, rivalStory, ruCount, setDate, setLabel, spendPlan, titleName, tourPlan, type Entry } from './view';
@@ -204,20 +204,30 @@ export function ResultAmbition({ career, onGo, busy, ru }: { career?: CareerGoal
   if (!goal) return <p className="cw-ambition-line" data-testid="cw-result-ambition" data-done><Check size={20} strokeWidth={3} aria-hidden="true" /><strong>{l(mine.name)}</strong><span>{ru ? 'Цель достигнута' : 'Goal reached'}</span></p>;
   return <button type="button" className="cw-ambition-line" data-testid="cw-result-ambition" disabled={busy || !onGo} onClick={e => onGo?.(goal, e.detail === 0)}><Star size={20} fill="currentColor" aria-hidden="true" /><strong>{l(goal.title)}</strong><Play size={16} aria-hidden="true" /><span className="cw-bar" style={part(amount(goal))} aria-hidden="true"><i /></span></button>;
 }
+/** After the last club: the road from the Crown through the World League and three cups to the World Cup. */
+export function WorldRoad({ cups, t, ru }: { cups: CupProgress; t: T; ru: boolean }) {
+  const last = FRONTIERS.length - 1, won = [!cups.league, ...CUP_CHAIN.map(c => Boolean(cups.titles[c]))], now = won.indexOf(false);
+  const name = (i: number) => i ? titleName(`cup-${CUP_CHAIN[i - 1]!}`)[ru ? 1 : 0] : t('World League', 'Мировая лига');
+  return <ol className="cw-road cw-road-world" data-testid="cw-world-road" aria-label={t(`Road to the World Cup: ${won.filter(Boolean).length} of ${won.length}`, `Путь к Кубку мира: ${won.filter(Boolean).length} из ${won.length}`)}>
+    <li data-state="won"><button type="button" title={venueName(FRONTIERS[last]!.name, ru)} aria-label={`${venueName(FRONTIERS[last]!.name, ru)}${t(', title won', ', титул взят')}`} onClick={e => openClubRivals(last, e.detail === 0)}><img src={DUET_CLUB_EMBLEMS[last]} alt="" width={38} height={38} decoding="async" /><Check size={13} strokeWidth={3} aria-hidden="true" /></button></li>
+    {won.map((done, i) => <li key={i} data-state={done ? 'won' : i === now ? 'now' : undefined} data-last={i === won.length - 1 || undefined}><span role="img" title={name(i)} aria-label={`${name(i)}${done ? t(', won', ', есть победа') : ''}`}>
+      {i ? <TitleArt id={`cup-${CUP_CHAIN[i - 1]!}`} /> : <Swords size={20} aria-hidden="true" />}{done && <Check size={13} strokeWidth={3} aria-hidden="true" />}</span></li>)}</ol>;
+}
 export function CareerGoal({ state, inc, act, career, disabled = false, next, onNext, t, ru }: { state: DeltaState; inc?: IncState; act?: Act; career?: CareerGoals; disabled?: boolean; next?: HorizonGoal; onNext?: (keyboard: boolean) => void; t: T; ru: boolean }) {
   const [open, setOpen] = useState(false), mine = career?.mine, may = Boolean(inc?.world && act && state.matchSeq >= FIRST_SETS);
   const l = (p: Pair) => p[ru ? 1 : 0], from = next?.from ?? 0, rival = next && (next.veteran?.rival ?? (next.choice && 'name' in next.choice ? next.choice.name : undefined));
-  const club = Math.min(state.cleared, FRONTIERS.length - 1);
+  const club = Math.min(state.cleared, FRONTIERS.length - 1), cups = state.cleared >= FRONTIERS.length ? career?.sources?.cups : undefined;
   return <section className="x2-card cw-goal" data-testid="wx-career-now" style={{ '--stage': clubLayers(club, inc?.career?.projects ?? 0) } as CSSProperties} aria-label={t('Career goal', 'Цель карьеры')}>
-    <ol className="cw-road" aria-label={t(`Club titles: ${state.cleared}/${FRONTIERS.length}`, `Титулы клубов: ${state.cleared}/${FRONTIERS.length}`)}>{FRONTIERS.map((f, i) => <li key={f.id} data-state={i < state.cleared ? 'won' : i === state.cleared ? 'now' : undefined}>
+{cups ? <WorldRoad cups={cups} t={t} ru={ru} /> : <ol className="cw-road" aria-label={t(`Club titles: ${state.cleared}/${FRONTIERS.length}`, `Титулы клубов: ${state.cleared}/${FRONTIERS.length}`)}>{FRONTIERS.map((f, i) => <li key={f.id} data-state={i < state.cleared ? 'won' : i === state.cleared ? 'now' : undefined}>
       <button type="button" disabled={i > state.cleared} title={venueName(f.name, ru)} aria-label={`${venueName(f.name, ru)}${i < state.cleared ? t(', title won', ', титул взят') : ''}`} onClick={e => openClubRivals(i, e.detail === 0)}>
-        {i > state.cleared ? <Lock size={18} aria-hidden="true" /> : <img src={DUET_CLUB_EMBLEMS[i]} alt="" width={44} height={44} decoding="async" />}{i < state.cleared && <Check size={13} strokeWidth={3} aria-hidden="true" />}</button></li>)}</ol>
+        {i > state.cleared ? <Lock size={18} aria-hidden="true" /> : <img src={DUET_CLUB_EMBLEMS[i]} alt="" width={44} height={44} decoding="async" />}{i < state.cleared && <Check size={13} strokeWidth={3} aria-hidden="true" />}</button></li>)}</ol>}
     {next && <div className="cw-goal-now">
       {rival && !next.mine ? <X3PairArt name={rival} eager /> : <span className="cw-goal-art">{inc ? <GoalArt goal={next} career={career} state={state} inc={inc} ru={ru} /> : <TitleArt id={goalTitle(next, state)} />}{countOf(next, ru) && <em className="x2-num">{countOf(next, ru)}</em>}</span>}
       <div>{next.mine && <small className="cw-mine"><Star size={13} fill="currentColor" aria-hidden="true" />{t('My goal', 'Моя цель')}</small>}<strong>{shortTitle(next, ru)}</strong><Chips text={next.brings} ru={ru} />
         <span className="cw-bar" style={part((next.have - from) / Math.max(1, next.need - from))} aria-hidden="true"><i /></span></div>
     </div>}
-    {next && !state.draft && <button type="button" className="x2-cta is-block lc-play" data-testid="cw-goal-go" disabled={!onNext} onClick={e => onNext?.(e.detail === 0)}><Play size={18} aria-hidden="true" />{t('Go', 'Вперёд')}</button>}
+    {/* A ranked event cannot be entered during an Arena tour; the tour's own button stands above. */}
+    {next && !state.draft && !(next.route === 'cup' && state.tour?.active) && <button type="button" className="x2-cta is-block lc-play" data-testid="cw-goal-go" disabled={!onNext} onClick={e => onNext?.(e.detail === 0)}><Play size={18} aria-hidden="true" />{t('Go', 'Вперёд')}</button>}
     {mine && !mine.goal && <p className="cw-ambition-line" data-testid="cw-ambition-done" data-done><Check size={20} strokeWidth={3} aria-hidden="true" /><strong>{l(mine.name)}</strong><span>{t('Goal reached', 'Цель достигнута')}</span></p>}
     {may && <button type="button" className="x2-btn is-quiet cw-wide" data-testid="cw-ambition-open" aria-expanded={open} disabled={disabled} onClick={() => setOpen(!open)}>{mine?.goal ? t('Change my goal', 'Сменить цель') : t('Choose my own goal', 'Выбрать свою цель')}<ChevronDown size={16} aria-hidden="true" /></button>}
     {open && may && inc && career && <AmbitionPicker career={career} state={state} inc={inc} act={act} onDone={() => setOpen(false)} disabled={disabled} t={t} ru={ru} />}

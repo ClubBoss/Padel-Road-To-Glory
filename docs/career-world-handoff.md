@@ -428,3 +428,11 @@ The second club's champion, Camila & Diego, is a wall only on one plan: 60 Auto 
   existing return card; Play stands right below. English only.
 - The room follows the clock of the phone: morning, day, evening (as painted), night. CSS only.
 - Whether this brings anybody back is a question for the closed test: ask how many returned the next day.
+
+## The road after the Crown
+
+- Career used to lead a finished four-club career to counters such as "100 set wins over Santi & Clara", while the World League and its cups
+  lay folded at the bottom. Now the road goes on: Crown, World League, Open, Regional, National, World Cup, and its next step is the first
+  goal on Career and Home (`careerGoals`, `WorldRoad`). The same step opens chapter 8 of the story.
+- A goal the player chose stays first. After the World Cup the usual order returns. During an Arena tour the only button is the tour's own.
+- Admission, draws, points and rewards of ranked events are unchanged.

@@ -121,7 +121,11 @@ export function careerGoals(state: DeltaState, rpg: RpgState | undefined, inc: I
   const plain = careerHorizon(state, rpg, inc, veteran, caseLed), base = inc?.world ? plain.map(g => homeStep(g, inc)) : plain, usual = withDeeds(base, state, inc, cups), rest = lesson ? withLesson(usual, state, inc) : usual;
   if (!inc?.world) return { goals: rest };
   const sources: Sources = { state, ...(rpg ? { rpg } : {}), inc, ...(cups ? { cups } : {}), goals: base }, id = chosen(inc), mine = id && ambition(id, sources), goal = mine?.goal;
-  if (!goal) return { goals: rest, sources, ...(mine ? { mine } : {}) };
+  if (!goal) {
+    // After the last club the career has one road left, and it leads to the World Cup. Counters and small awards stand behind it.
+    const road = state.cleared >= FRONTIERS.length ? cupGoal('world', sources) : undefined;
+    return { goals: road ? [road, ...rest.filter(g => g.id !== road.id && g.title[0] !== road.title[0])] : rest, sources, ...(mine ? { mine } : {}) };
+  }
   const same = (g: HorizonGoal) => g.id === goal.id || g.title[0] === goal.title[0] || Boolean(goal.choice && g.choice && JSON.stringify(g.choice) === JSON.stringify(goal.choice));
   return { goals: [{ ...goal, term: 'season', mine: true }, ...rest.filter(g => !same(g))], mine, sources };
 }
