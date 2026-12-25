@@ -162,6 +162,7 @@ export function WaveX2Matchday({
   earthRemainingMs,
   onStartLive,
   onCanonical,
+  quickRunning = false,
   onDiscard,
   onRecover,
   onStartTour,
@@ -230,6 +231,8 @@ export function WaveX2Matchday({
   onQuick: (sel: MatchSelection) => void;
   onStartLive: () => void;
   onCanonical: () => void;
+  /** Career World TEST: Quick plays the court set out of sight; this takes about a second on a phone. */
+  quickRunning?: boolean;
   onDiscard: () => void;
   onRecover: () => void;
   onStartTour: (format: DeltaTourFormat, elite: boolean) => void;
@@ -1333,7 +1336,11 @@ export function WaveX2Matchday({
       )}
 
       <div className={`x2-dock-action${living && (live || crownLiveChoice) && !draft ? " living-live-launch" : ""}`} data-testid={draft ? 'wx-draft-actions' : 'wx-play-actions'}>
-        {!draft ? (
+        {quickRunning && careerWorldPage() ? (
+          <button type="button" className="x2-cta is-block" data-testid="wx-quick-running" disabled aria-live="polite">
+            <FastForward size={18} aria-hidden="true" /> {t('Playing the set…', 'Играем сет…')}
+          </button>
+        ) : !draft ? (
           <>
             {!premiumOrdinary && paceSetup}
             {live ? (

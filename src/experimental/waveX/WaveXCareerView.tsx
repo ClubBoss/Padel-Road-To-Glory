@@ -70,6 +70,8 @@ export interface WaveXRewardInfo {
   readonly scoreLabel: string;
   readonly rival: string;
   readonly source: 'live' | 'canonical';
+  /** Career World TEST: a court set that Quick played out of sight. */
+  readonly quick?: true;
   readonly cashCents: number;
   readonly xp: number;
   readonly won: boolean;

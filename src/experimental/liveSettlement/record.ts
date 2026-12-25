@@ -1,6 +1,7 @@
 import { hasChargeLawMark } from '../livePractice/chargeLaw';
 import { hasShotSkillMark } from '../livePractice/shotSkill';
 import { hasKitLawMark, validKitLaw } from '../livePractice/kitLaw';
+import { hasDepthLawMark, validDepthLaw } from '../livePractice/depthLaw';
 import { isCourtLaw, firstServer, hasCourtLawMark, hasPartnerMannerMark, matchFormat } from '../livePractice/courtLaw';
 import {hasPartnerGrowthMark} from '../longTerm/partnerVeteranGrowth';
 import {hasWorldCourtMark} from '../longTerm/worldCourtAdmission';
@@ -402,6 +403,7 @@ export function checkRecordShape(raw: unknown): VerifyResult | LiveMatchRecord {
   if (hasShotSkillMark(r) || hasShotSkillMark(r.setup) && (r.setup.shotSkillV1 !== 1 || !hasCourtLawMark(r.setup))) return reject('unsupported_version',undefined,true);
   if (hasChargeLawMark(r) || hasChargeLawMark(r.setup) && (r.setup.chargeLawV1 !== 1 || !hasShotSkillMark(r.setup))) return reject('unsupported_version',undefined,true);
   if (hasKitLawMark(r) || hasKitLawMark(r.setup) && (!validKitLaw(r.setup.kitLawV1) || !hasShotSkillMark(r.setup))) return reject('unsupported_version',undefined,true);
+  if (hasDepthLawMark(r) || hasDepthLawMark(r.setup) && (!validDepthLaw(r.setup.depthLawV1) || !hasKitLawMark(r.setup))) return reject('unsupported_version',undefined,true);
   if (hasPartnerMannerMark(r) || hasPartnerMannerMark(r.setup) && (r.setup.partnerMannerV1 !== 1 || !hasCourtLawMark(r.setup))) return reject('unsupported_version',undefined,true);
   if (hasCourtLawMark(r) || hasCourtLawMark(r.setup) && (!isCourtLaw(r.setup.courtLawV1) || r.setup.courtLawV1 === 2 && !r.setup.champion || r.scale !== CONVERGENCE_SCALE || leg !== undefined)) return reject('unsupported_version',undefined,true);
   if (Object.hasOwn(r,'rarityOverlapV1')||Object.hasOwn(r,'racketRolesV1')||Object.hasOwn(r,'manualServiceCareerV1')||hasPartnerGrowthMark(r)||hasWorldCourtMark(r)||hasRankedCupMark(r)||hasRankedEventMark(r)||Object.hasOwn(r,'primeRecoveryV1')||Object.hasOwn(r,'primeSportV1')||Object.hasOwn(r,'primeFormV1')||Object.hasOwn(r,'premiumMasteryJourneyV1')||Object.hasOwn(r,'equipmentJourneyV1')||hasPremiumJourneyMark(r)||hasClubRevisitMark(r) || Object.hasOwn(r,'economyPilotV1') || (Object.hasOwn(r,'unifiedAlphaV1') || Object.hasOwn(r,'unifiedKitV1')) || hasTechniqueLoadoutV1(r) || hasFlatDrivePilotMark(r) || hasA633CareerMark(r) || hasStaminaCareerMark(r) || !validStaminaCareerSetup(r.setup,r.scale)) return reject('unsupported_version',undefined,true);

@@ -1,5 +1,6 @@
-import { courtLawAxis, LAW_LOW, LAW_PACE, LAW_SPAN, paidFor, TYPES, type PlayerType } from './playerFormula';
+import { courtLawAxis, ELO_PER_X, LAW_LOW, LAW_PACE, LAW_SPAN, paidFor, ratingOf, strengthOfCourt, TYPES, type PlayerType } from './playerFormula';
 import { dressedCourt, mateCourt, rivalKit, type KitLawMark } from './kitLaw';
+import { readTogether, rivalRead, talentLean, talentPerk, talentRead, type DepthLawMark } from './depthLaw';
 import { PARTNER_TYPE, typeOfPair } from './playerTypes';
 import type { ChargeLawMark } from './chargeLaw';
 import type { ShotSkillMark } from './shotSkill';
@@ -91,7 +92,7 @@ export type PartnerMannerMark = { readonly partnerMannerV1?: 1 };
 export const hasPartnerMannerMark = (v: unknown): boolean => Boolean(v && typeof v === 'object' && Object.hasOwn(v, 'partnerMannerV1'));
 export const PARTNER_MANNER: Readonly<Record<string, Style>> = { partner_mateo: 'attacking', partner_sofia: 'defensive', partner_lucas: 'balanced' };
 
-type LawSetup = CourtLawMark & KitLawMark & PartnerMannerMark & ShotSkillMark & ChargeLawMark & Readonly<{ partnerId?: string; rivalName?: string; frontierIndex: number; champion: boolean; chemistry: number; styles: Readonly<{ near: Style; far: Style }>;
+type LawSetup = CourtLawMark & KitLawMark & DepthLawMark & PartnerMannerMark & ShotSkillMark & ChargeLawMark & Readonly<{ partnerId?: string; rivalName?: string; frontierIndex: number; champion: boolean; chemistry: number; styles: Readonly<{ near: Style; far: Style }>;
   athletes: readonly Readonly<{ effective: Readonly<PrimaryAxes> }>[] }>;
 const AXES = ['power', 'agility', 'control'] as const;
 export const rivalEase = (frontier: number, champion: boolean): number => RIVAL_EASE[frontier]?.[champion ? 1 : 0] ?? 0;
@@ -107,17 +108,23 @@ export function courtLawBuilds(setup: LawSetup): Builds {
   // Kit law 1: equipment counts after the growth curve, the partner stands near the athlete, and the rivals' own equipment is weighed against ours.
   const law = setup.kitLawV1, court = (e: PrimaryAxes): PrimaryAxes => ({ power: courtLawAxis(e.power), agility: courtLawAxis(e.agility), control: courtLawAxis(e.control) });
   const alex = law ? dressedCourt(law.bare, law.points) : court(hero), mate = law ? mateCourt(partner, alex, law.mate) : court(partnerOnCourt(partner, hero));
+  // Depth law 1: talent points shape the athlete at the same strength, and the rivals grew since their card was written.
+  const depth = law ? setup.depthLawV1 : undefined, lean = depth && talentLean(depth.ranks);
+  const card = (e: PrimaryAxes): PrimaryAxes => court({ power: e.power - ease, agility: e.agility - ease, control: e.control - ease });
+  const rise = depth?.rise ?? 0;
   const worn = law ? rivalKit(setup.frontierIndex, setup.champion) : 0;
   const near = (e: PrimaryAxes, sync?: number): Build => ({ power: e.power - worn, agility: e.agility - worn + edge - pace, control: e.control - worn + edge - pace, ...(sync === undefined ? {} : { sync }) });
-  const far = (e: PrimaryAxes): Build => ({ power: courtLawAxis(e.power - ease), agility: courtLawAxis(e.agility - ease) - pace, control: courtLawAxis(e.control - ease) - pace });
+  const far = (e: PrimaryAxes): Build => { const own = card(e), read = depth ? rivalRead(ratingOf(strengthOfCourt(own)) + rise * 100 / LAW_SPAN * ELO_PER_X) : 0; return { ...(read ? { read } : {}), power: own.power + rise, agility: own.agility + rise - pace, control: own.control + rise - pace }; };
   const manner = setup.partnerMannerV1 === 1 && setup.partnerId ? PARTNER_MANNER[setup.partnerId] : undefined;
   const skill = setup.shotSkillV1 === 1 ? { shotSkill: 1 as const } : {};
   // One formula for every player: a type's perk is paid for with the stats it is worth (playerFormula.ts).
+  const fine = depth ? { fine: 1 as const } : {};
   const typed = (build: Build, type: PlayerType | undefined): Build => {
-    if (setup.shotSkillV1 !== 1 || !type) return { ...build, ...skill };
+    if (setup.shotSkillV1 !== 1 || !type) return { ...build, ...skill, ...fine };
     const { perk, read } = TYPES[type];
-    return { ...build, ...skill, perk, ...(read ? { read } : {}), ...paidFor(type, build) };
+    return { ...build, ...skill, ...fine, perk, ...(read || build.read ? { read: readTogether(read, build.read) } : {}), ...paidFor(type, build) };
   };
   const foe = typeOfPair(setup.rivalName ?? '', setup.styles.far), type = manner && setup.partnerId ? PARTNER_TYPE[setup.partnerId] : undefined;
-  return { alex: { ...near(alex), ...skill, ...(setup.chargeLawV1 === 1 ? { charge: 1 as const } : {}) }, mateo: { ...typed(near(mate, setup.chemistry), type), ...(manner ? { manner } : {}) }, mia: typed(far(a), foe), leo: typed(far(b), foe) };
+  const shaped = lean ? { power: alex.power + lean.power, agility: alex.agility + lean.agility, control: alex.control + lean.control } : alex;
+  return { alex: { ...near(shaped), ...skill, ...(depth ? { perk: talentPerk(depth.ranks), read: talentRead(depth.ranks), ...fine, wide: 1 as const } : {}), ...(setup.chargeLawV1 === 1 ? { charge: 1 as const } : {}) }, mateo: { ...typed(near(mate, setup.chemistry), type), ...(manner ? { manner } : {}) }, mia: typed(far(a), foe), leo: typed(far(b), foe) };
 }

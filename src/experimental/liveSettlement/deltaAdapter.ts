@@ -1,6 +1,7 @@
 import type { PrimaryAxes } from '../../core/types';
 import { kitItems, kitPoints } from '../bplus/kitPoints';
 import type { KitLawV1 } from '../livePractice/kitLaw';
+import { rivalRise, type DepthLawV1, type TourKind } from '../livePractice/depthLaw';
 import { eligiblePartnerGrowthDraft, hasPartnerGrowthMark, mateStep, validEarnedPartnerGrowth } from '../longTerm/partnerVeteranGrowth';
 import {primeRecoveryPermille} from '../longTerm/primeEndurance';
 import { primeProjection } from '../longTerm/athletePrime';
@@ -139,9 +140,15 @@ export function kitLawOf(s: DeltaState, rpg: RpgState | undefined, kit: ArchiveL
   return { v: 1, bare: { power: rank('power'), agility: rank('agility'), control: rank('control') }, points: kitPoints(kitItems(archive, kit)), mate: mateStep(s, partnerId) };
 }
 
+/** Which place on the tour this prepared set has. Only the career after the Crown meets a tour that develops. */
+export const tourKind = (d: DeltaMatchDraft): TourKind => d.arenaEvent ? d.arenaElite ? 'elite' : 'arena' : d.worldCourtV1 ? 'world' : d.rankedCupEventV1 ? 'cup' : d.rankedEventV1 ? 'league' : d.clubRevisitV1 ? 'veteran' : 'regular';
+export function depthLawOf(s: DeltaState, rpg: RpgState | undefined, draft: DeltaMatchDraft): DepthLawV1 {
+  const rank = (axis: keyof PrimaryAxes) => rpg ? permanentRank(rpg, axis) : 0;
+  return { v: 1, rise: s.cleared < FRONTIERS.length ? 0 : rivalRise(tourKind(draft), draft.rivalName, draft.rivalAxes, draft.seq), ranks: { power: rank('power'), agility: rank('agility'), control: rank('control') } };
+}
 export function preparedLiveSetup(s: DeltaState,rpg?: RpgState): SportingSetup|null {
   const setup = eventLiveSetup(s, rpg), draft = s.draft;
-  return setup && draft?.kitLawV1 === 1 && setup.shotSkillV1 === 1 ? { ...setup, kitLawV1: kitLawOf(s, rpg, draft.archiveLoadout, draft.partnerId) } : setup;
+  return setup && draft?.kitLawV1 === 1 && setup.shotSkillV1 === 1 ? { ...setup, kitLawV1: kitLawOf(s, rpg, draft.archiveLoadout, draft.partnerId), ...(draft.depthLawV1 === 1 ? { depthLawV1: depthLawOf(s, rpg, draft) } : {}) } : setup;
 }
 function eventLiveSetup(s: DeltaState,rpg?: RpgState): SportingSetup|null {
   const setup=basePreparedLiveSetup(s,rpg);

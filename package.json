@@ -21,6 +21,7 @@
     "career:pace": "node --import tsx --import ./scripts/collection-mastery/ignore-assets.mjs scripts/economy-pilot/pace.ts",
     "gear:value": "node --import tsx --import ./scripts/collection-mastery/ignore-assets.mjs scripts/gear-value.ts",
     "career:story": "node --import tsx --import ./scripts/collection-mastery/ignore-assets.mjs scripts/economy-pilot/story.ts",
+    "match:depth": "node --import tsx --import ./scripts/collection-mastery/ignore-assets.mjs scripts/match-depth.ts",
     "career:court": "node --import tsx --import ./scripts/collection-mastery/ignore-assets.mjs scripts/court-career.ts"
   },
   "dependencies": {

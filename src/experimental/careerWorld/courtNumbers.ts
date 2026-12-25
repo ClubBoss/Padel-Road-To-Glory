@@ -5,6 +5,8 @@ import { driveTo, type Ball } from '../livePractice/ball';
 import { axis, controlSpread, PRESSURE_ARC, reachOf, speedOf } from '../livePractice/simulation';
 import { rivalEase } from '../livePractice/courtLaw';
 import { dressedCourt, mateCourt, rivalKit } from '../livePractice/kitLaw';
+import { talentLean } from '../livePractice/depthLaw';
+import { depthLawOf } from '../liveSettlement/deltaAdapter';
 import { earnedAxis, paidFor, type PlayerType } from '../livePractice/playerFormula';
 import { typeOfPair } from '../livePractice/playerTypes';
 import { advanceStamina } from '../livePractice/unifiedStamina';
@@ -35,24 +37,25 @@ const kernel = (axes: PrimaryAxes, form?: Form, gear?: PrimaryAxes) => { const c
   return [a, extra ? Math.min(20, value + .5 * extra) : value];
 })) as Record<PrimaryAxisId, number>; };
 
-/** `gear`: points of worn equipment. `extraKit`: court units of equipment a rival pair already wears. */
-export function courtForm(axes: PrimaryAxes, endurance = 0, form?: Form, type?: PlayerType, gear?: PrimaryAxes, extraKit = 0): CourtForm {
-  const earned = kernel(axes, form, gear), own = type ? paidFor(type, earned) : earned, build = { power: own.power + extraKit, agility: own.agility + extraKit, control: own.control + extraKit }, ball: Ball = { x: 1.5, y: 1.6, z: 3.5, vx: 0, vy: 0, vz: 0, hitter: 'far', bounced: true, offGlass: false };
+/** `gear`: points of worn equipment. `extra`: court units on top: equipment of a rival pair, the shape talent points give our athlete. `grown`: what a rival pair gained with the tour. */
+export function courtForm(axes: PrimaryAxes, endurance = 0, form?: Form, type?: PlayerType, gear?: PrimaryAxes, extra: number | PrimaryAxes = 0, grown = 0): CourtForm {
+  const more = typeof extra === 'number' ? { power: extra, agility: extra, control: extra } : extra, base = kernel(axes, form, gear), earned = { power: base.power + grown, agility: base.agility + grown, control: base.control + grown }, own = type ? paidFor(type, earned) : earned, build = { power: own.power + more.power, agility: own.agility + more.agility, control: own.control + more.control }, ball: Ball = { x: 1.5, y: 1.6, z: 3.5, vx: 0, vy: 0, vz: 0, hitter: 'far', bounced: true, offGlass: false };
   driveTo(ball, -3.5, -8.2, PRESSURE_ARC - .07 * axis(build.power), 'near');
   return { shot: Math.hypot(ball.vx, ball.vy, ball.vz), run: speedOf({ build }), reach: reachOf({ build }),
     spread: PLACED_SCATTER * controlSpread(axis(build.control)) / 2, saved: 1 - (1 - advanceStamina(1, endurance, .1)) / .1 };
 }
 
 /** `axes` are the athlete's own; `gear` is the worn kit in points. */
-export type CourtAthlete = Readonly<{ axes: PrimaryAxes; gear?: PrimaryAxes; endurance: number; form?: Form }>;
+export type CourtAthlete = Readonly<{ axes: PrimaryAxes; gear?: PrimaryAxes; /** Court units talent points move between the attributes (depth law 1). */ lean?: PrimaryAxes; endurance: number; form?: Form }>;
 export const formOf = (a: CourtAthlete, plus?: Partial<PrimaryAxes>) =>
-  courtForm({ power: a.axes.power + (plus?.power ?? 0), agility: a.axes.agility + (plus?.agility ?? 0), control: a.axes.control + (plus?.control ?? 0) }, a.endurance, a.form, undefined, a.gear);
+  courtForm({ power: a.axes.power + (plus?.power ?? 0), agility: a.axes.agility + (plus?.agility ?? 0), control: a.axes.control + (plus?.control ?? 0) }, a.endurance, a.form, undefined, a.gear, a.lean);
 
 /** The athlete of the next set: base, development and the given kit. Equal to the setup the match freezes. */
 export function ordinaryAthlete(d: DeltaState, rpg: RpgState | undefined, kit: ArchiveLoadout | undefined = d.archive?.equipped): CourtAthlete {
   const gear = d.archive && kit ? kitPoints(kitItems(d.archive, kit)) : undefined;
   const axes = Object.fromEntries(AXES.map(a => [a, d.athlete.axes[a] + (rpg ? permanentRank(rpg, a) : 0)])) as unknown as PrimaryAxes;
-  return { axes, ...(gear ? { gear } : {}), endurance: rpg ? permanentRank(rpg, 'endurance') : 0, ...(rpg ? { form: primeProjection(rpg, d.athlete.axes).form } : {}) };
+  const lean = rpg && talentLean({ power: permanentRank(rpg, 'power'), agility: permanentRank(rpg, 'agility'), control: permanentRank(rpg, 'control') });
+  return { axes, ...(gear ? { gear } : {}), ...(lean ? { lean } : {}), endurance: rpg ? permanentRank(rpg, 'endurance') : 0, ...(rpg ? { form: primeProjection(rpg, d.athlete.axes).form } : {}) };
 }
 
 /** The partner as the court sees them: distance from the athlete in rating points, and the attributes that level corresponds to. */
@@ -69,7 +72,7 @@ export function courtDuel(d: DeltaState, rpg: RpgState | undefined, set: Readonl
   if (!draft || draft.rivalName !== set.rival) return undefined;
   // The kit counts in full in every set; only the late form stays out of title sets.
   const { form, ...bare } = ordinaryAthlete(d, rpg), me = formOf(set.title || !form ? bare : { ...bare, form }), ease = rivalEase(draft.frontierIndex, draft.champion),
-    them = courtForm(Object.fromEntries(AXES.map(a => [a, draft.rivalAxes[a] - ease])) as unknown as PrimaryAxes, 0, undefined, typeOfPair(draft.rivalName), undefined, rivalKit(draft.frontierIndex, draft.champion));
+    them = courtForm(Object.fromEntries(AXES.map(a => [a, draft.rivalAxes[a] - ease])) as unknown as PrimaryAxes, 0, undefined, typeOfPair(draft.rivalName), undefined, rivalKit(draft.frontierIndex, draft.champion), depthLawOf(d, rpg, draft).rise);
   const lead: Record<PrimaryAxisId, number> = { power: them.shot / me.shot - 1, agility: them.run / me.run - 1, control: 1 - them.spread / me.spread };
   const gap = [...AXES].sort((a, b) => lead[b] - lead[a])[0]!;
   return { me, them, ...(lead[gap] > .004 ? { gap } : {}) };
