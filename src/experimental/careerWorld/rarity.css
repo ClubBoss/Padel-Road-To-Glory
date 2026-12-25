@@ -1,0 +1,55 @@
+/* Career World: rarity read in one glance, before any word. Grey, blue, violet, gold: the whole plate behind the item, the same
+   everywhere an item is shown. Gold is kept for Legendary, so the chosen slot is marked with white. One to four gems repeat the
+   rarity for those who do not tell the colours apart. */
+.x2.x2.x2[data-career-world] :is([data-grade='common'], .x2-r-common) { --plate-hi: #93a1b3; --plate-lo: #3c4858; --plate-line: #b4c0ce; --plate-glow: transparent; }
+.x2.x2.x2[data-career-world] :is([data-grade='rare'], .x2-r-rare) { --plate-hi: #4db4ff; --plate-lo: #0a4db0; --plate-line: #9ad8ff; --plate-glow: rgb(60 160 255 / .35); }
+.x2.x2.x2[data-career-world] :is([data-grade='epic'], .x2-r-epic) { --plate-hi: #cb7bff; --plate-lo: #5a17ab; --plate-line: #ebc6ff; --plate-glow: rgb(180 90 255 / .5); }
+.x2.x2.x2[data-career-world] :is([data-grade='legendary'], .x2-r-legendary) { --plate-hi: #ffe680; --plate-lo: #c96a00; --plate-line: #fff3bd; --plate-glow: rgb(255 196 50 / .75);
+  --plate-rays: repeating-conic-gradient(from 0deg at 50% 42%, rgb(255 255 255 / .34) 0 9deg, transparent 9deg 24deg); }
+
+/* The picture's own frame. */
+.x2.x2.x2.x2.x2[data-career-world][data-career-world] .alpha-item-frame[data-grade] {
+  border-radius: 12px; overflow: hidden;
+  background: radial-gradient(circle at 50% 42%, rgb(255 255 255 / .42), transparent 58%), var(--plate-rays, linear-gradient(transparent, transparent)), linear-gradient(160deg, var(--plate-hi), var(--plate-lo));
+  box-shadow: inset 0 0 0 2px var(--plate-line), 0 0 14px var(--plate-glow);
+}
+.x2.x2.x2.x2.x2[data-career-world][data-career-world] .alpha-item-frame[data-grade] > .alpha-item-plate { display: none; }
+.x2.x2.x2[data-career-world] .alpha-item-frame[data-grade] .alpha-item-icon { filter: drop-shadow(0 0 1px rgb(6 12 26 / .9)) drop-shadow(0 2px 3px rgb(6 12 26 / .6)); }
+
+/* A worn tile is one plate: the frame inside steps back. The dark foot keeps the name readable on every colour. */
+.x2.x2.x2.x2.x2[data-career-world][data-ux-direction][data-alpha-art] [data-testid='wx-paperdoll'] .x2-slot:is(.x2-r-common, .x2-r-rare, .x2-r-epic, .x2-r-legendary) {
+  border: 2px solid var(--plate-line);
+  background: linear-gradient(0deg, rgb(7 13 28 / .9) 0 24px, transparent 34px), radial-gradient(circle at 50% 38%, rgb(255 255 255 / .38), transparent 52%), var(--plate-rays, linear-gradient(transparent, transparent)), linear-gradient(160deg, var(--plate-hi), var(--plate-lo));
+  box-shadow: 0 3px 0 rgb(5 13 18 / .78), 0 0 14px var(--plate-glow);
+}
+.x2.x2.x2.x2.x2[data-career-world][data-career-world][data-ux-direction] .x2-slot .alpha-item-frame[data-grade] { background: none; box-shadow: none; overflow: visible; }
+.x2.x2.x2.x2.x2[data-career-world][data-ux-direction][data-alpha-art] [data-testid='wx-paperdoll'] .x2-slot.is-selected { border-color: #fff; box-shadow: 0 0 0 3px #fff, 0 0 16px rgb(255 255 255 / .45); }
+.x2.x2.x2.x2.x2[data-career-world][data-ux-direction][data-alpha-art] [data-testid='wx-paperdoll'] .x2-slot .x2-slot-name { color: #fff; }
+.x2.x2.x2.x2.x2[data-career-world] .x2-slot:has([data-art='career']) .x2-small { bottom: 28px; right: 4px; padding: 0 4px; border-radius: 6px; background: rgb(7 13 28 / .72); color: #fff; }
+
+/* The plate fills the tile's picture and leaves the item level its own corner. */
+.x2.x2.x2.x2.x2[data-career-world][data-career-world] .cw-gear-tile .alpha-item-frame[data-grade] { width: 64px; height: 64px; }
+.x2.x2.x2[data-career-world] .cw-gear-tile > b { top: 2px; right: 0; padding: 0 5px; border-radius: 6px; background: rgb(7 13 28 / .8); color: #fff; opacity: 1; }
+
+/* Cards that hold an item carry its colour too. */
+.x2.x2.x2.x2.x2[data-career-world][data-ux-direction] :is(.x2-col-cell:not(.is-missing, .is-past, .is-locked), .r7-owned-card, .x2-unlock):is(.x2-r-common, .x2-r-rare, .x2-r-epic, .x2-r-legendary) {
+  border: 1.5px solid var(--plate-line) !important;
+  background: linear-gradient(165deg, color-mix(in srgb, var(--plate-lo) 62%, #0b1a2b), #0b1a2b 78%) !important;
+}
+.x2.x2.x2.x2.x2[data-career-world][data-ux-direction] .x2-col-cell[aria-pressed='true'] { outline: 3px solid #fff; }
+
+/* The opened case names the rarity in its colour and stops under the top bar. */
+.x2.x2.x2[data-career-world] .rx-chest-stage { scroll-margin-top: 84px; }
+.x2.x2.x2[data-career-world] .cw-prize-rarity { margin: 0; color: var(--plate-hi); font: 700 22px/1.1 var(--x2-display); letter-spacing: .04em; text-transform: uppercase; }
+.x2.x2.x2.x2[data-career-world] .rx-prize-spotlight .alpha-item-series { display: none; }
+
+/* A Legendary is rare enough to move: a slow band of light over the plate. */
+.x2.x2.x2[data-career-world] :is(.x2-slot.x2-r-legendary, .alpha-item-frame[data-grade='legendary']) { position: relative; }
+.x2.x2.x2[data-career-world] :is(.x2-slot.x2-r-legendary, :not(.x2-slot) > * > .alpha-item-frame[data-grade='legendary'], .x2-unlock > .alpha-item-frame[data-grade='legendary'])::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(110deg, transparent 38%, rgb(255 255 255 / .65) 50%, transparent 62%) 130% 0 / 260% 100% no-repeat;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .x2.x2.x2[data-career-world] :is(.x2-slot.x2-r-legendary, .alpha-item-frame[data-grade='legendary'])::after { animation: cw-gold 4s ease-in-out infinite; }
+}
+@keyframes cw-gold { 0%, 55% { background-position: 130% 0; } 100% { background-position: -40% 0; } }

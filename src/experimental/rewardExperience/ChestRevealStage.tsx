@@ -1,13 +1,14 @@
 import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
 import { FastForward, Sparkles } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { archiveIdentityName, archiveSeriesName } from '../bplus/archiveLabels';
+import { archiveIdentityName, archiveRarityName, archiveSeriesName } from '../bplus/archiveLabels';
 import { archiveModel, type ArchiveCase, type ArchiveProgress, type ArchiveRequest, type ArchiveTier, archivePurchaseAllowed } from '../bplus/archive';
 import { masteryDuplicateOutcome } from '../bplus/equipmentMastery';
 import type { DeltaState } from '../w19/deltaEngine';
 import { MergeOutcomeVisual } from './MergeOutcomeVisual';
 import type { T } from '../waveX2/waveX2Model';
 import { unifiedAlphaVisualWorldEnabled, visualWorldChestArt } from '../visualWorld/visualWorldAssets';
+import { careerWorldPage } from '../careerWorld/flag';
 import { ChestRarityHalo } from '../road7Experience/ChestRarityHalo';
 
 const GRADE_RANK = { common: 1, rare: 2, epic: 3, legendary: 4 } as const;
@@ -76,6 +77,10 @@ function ReceiptStage({ receipt, archive, title, fresh, t, compact, externalSkip
     typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: no-preference)').matches);
   const [finished, setFinished] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  const stage = useRef<HTMLElement>(null);
+  // Career World: a case opened in the wardrobe shows its prize at once instead of below the fold.
+  const show = Boolean(fresh && compact && careerWorldPage()), calm = useRef(!motion);
+  useEffect(() => { if (show) stage.current?.scrollIntoView?.({ block: 'start', behavior: calm.current ? 'auto' : 'smooth' }); }, [show]);
   const grade = highestGrade(receipt);
   const compactPrize = usePremiumVisualPilot() && archive?.cases.includes(receipt);
   const movements = receipt.draws.flatMap(draw => {
@@ -100,6 +105,7 @@ function ReceiptStage({ receipt, archive, title, fresh, t, compact, externalSkip
 
   return (
     <section
+      ref={stage}
       className={`rx-chest-stage is-${grade}${compact ? ' is-compact' : ''}${phase === 'revealed' ? ' is-revealed' : ' is-opening'}${motion ? '' : ' is-static'}`}
       data-testid="rx-chest-stage"
       data-chest-grade={grade}
@@ -161,7 +167,8 @@ function ReceiptStage({ receipt, archive, title, fresh, t, compact, externalSkip
             <Sparkles size={12} aria-hidden="true" />
             <span>{title}</span>
           </h4>
-          {compactPrize && <p className="rx-chest-credited">{t('Already credited', 'Уже начислено')}</p>}
+          {compactPrize && (careerWorldPage() ? <p className={`cw-prize-rarity x2-r-${grade}`}>{archiveRarityName(t, grade)}</p>
+            : <p className="rx-chest-credited">{t('Already credited', 'Уже начислено')}</p>)}
           {!itemTellsOutcome && <div className="rx-chest-meta">
             <span className={`rx-rarity-chip is-${grade}`}>
               {archiveSeriesName(t, receipt.tier)} · {archiveIdentityName(t, grade)}

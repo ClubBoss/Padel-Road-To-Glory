@@ -214,3 +214,8 @@ Owner's request: story, quests, tasks and awards as one organism; then more thou
 - `npm run -s career:story` prints chapters, lost steps, quiet stretches and awards for simulated careers.
 
 **Court spectacle** (spectators, camera, weight of a hit, celebration): `court-spectacle.md`. Drawing and pacing only, records replay unchanged.
+
+## Rarity at a glance (25 Dec)
+`careerWorld/rarity.css` paints the plate behind an item everywhere it is shown: grey, blue, violet, gold with rays and a moving light. Gold belongs to
+Legendary only, so the chosen slot has a white ring (it used to be gold). Gems still repeat the rarity without colour. A bought case scrolls its prize
+into view and names the rarity. New places need only `CollectionItemArt` or a `x2-r-<grade>` class.

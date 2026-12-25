@@ -42,6 +42,7 @@ import { queueSlots } from './queue';
 import { AXIS_NAME, chronicle, drillGain, factText, PLAN_NAME, rankOf, rivalGap, rivalStory, ruCount, setDate, setLabel, spendPlan, titleName, tourPlan, type Entry } from './view';
 import './careerWorld.css';
 import './careerUx.css';
+import './rarity.css';
 
 type T = (en: string, ru: string) => string;
 type Act = (op: IncOp) => unknown;
