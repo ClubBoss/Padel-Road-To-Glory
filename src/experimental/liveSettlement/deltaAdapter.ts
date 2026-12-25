@@ -106,7 +106,8 @@ function basePreparedLiveSetup(s: DeltaState, rpg?: RpgState):SportingSetup|null
     });
     projected={...projected,techniqueLoadoutV1,...(kit?{unifiedAlphaV1:1 as const,unifiedKitV1:kit,...(s.archive.rarityOverlapV1===1?{rarityOverlapV1:1 as const}:{}),...(s.archive.racketRolesV1===1?{racketRolesV1:1 as const}:{}),...(s.archive.economyPilotV1===1?{economyPilotV1:1 as const}:{})}:{})};
   }
-  if (!hasWorldCourtMark(projected)&&(projected?.a633CareerV1===2||projected?.clubRevisitV1||projected?.premiumJourneyV1===2)&& !validStaminaCareerSetup(projected,CONVERGENCE_SCALE)) return null;
+  // A league or cup set gets its event only in eventLiveSetup, which then checks the whole of it.
+  if (!hasWorldCourtMark(projected)&&projected?.wholeCourtV1!==1&&(projected?.a633CareerV1===2||projected?.clubRevisitV1||projected?.premiumJourneyV1===2)&& !validStaminaCareerSetup(projected,CONVERGENCE_SCALE)) return null;
   const model = selectedLiveRacket(s,rpg,draft);
   if (projected && !model && s.archive.equipmentMastery && !draft.champion && (!draft.a633CareerV1 || rpg?.athleteDevelopmentV1===3) &&
       draft.staminaCareerV1 === 1 && draft.heroMasteryV1 === INTEGRATED_RPG_V5 &&
@@ -152,7 +153,7 @@ export function preparedLiveSetup(s: DeltaState,rpg?: RpgState): SportingSetup|n
 }
 function eventLiveSetup(s: DeltaState,rpg?: RpgState): SportingSetup|null {
   const setup=basePreparedLiveSetup(s,rpg);
-  if(!s.draft?.primeSportV1)return hasPartnerGrowthMark(s.draft)?null:setup;
+  if(!s.draft?.primeSportV1)return hasPartnerGrowthMark(s.draft)||s.draft?.wholeCourtV1?null:setup;
   if(!setup||!rpg||setup.premiumJourneyV1!==3||setup.a633CareerV1!==2||setup.unifiedAlphaV1!==1)return null;
   const form=primeProjection(rpg,s.athlete.axes).form;
   const [hero,...others]=setup.athletes;

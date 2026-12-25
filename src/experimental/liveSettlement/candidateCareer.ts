@@ -1,3 +1,4 @@
+import { isEventSet } from '../livePractice/wholeCourt';
 import {exchangeKnownTechnique} from '../athleteMastery9/techniqueExchange';
 import { eligiblePartnerGrowthDraft, veteranPartnerGrowth, validPartnerMatchHistoryAdvance } from '../longTerm/partnerVeteranGrowth';
 import {worldCourtPolicy} from '../longTerm/worldCourtProfile';
@@ -762,6 +763,12 @@ export class CandidateCareer {
     if(this.outcomes.unifiedCareerWorldV1===1&&!before.delta.draft&&save.delta.draft&&!save.delta.draft.primeQuickV1&&(!save.delta.draft.arenaEvent||save.delta.draft.lateLiveV1===1)){
       const delta={...save.delta,draft:{...save.delta.draft,courtLawV1:save.delta.draft.arenaEvent?2 as const:1 as const,partnerMannerV1:1 as const,shotSkillV1:1 as const,chargeLawV1:1 as const,placeLawV1:1 as const,...(save.delta.archive?.rarityOverlapV1===1?{kitLawV1:1 as const,depthLawV1:1 as const}:{})}};
       if(preparedLiveSetup(delta,save.rpg))save={...save,delta};
+      // Whole court 1: a league, cup or club set takes the same hand controls as an ordinary one.
+      const event=save.delta.draft!;
+      if(this.outcomes.manualServiceCareer===6&&event.placeLawV1===1&&isEventSet(event)&&event.premiumJourneyV1===3&&event.a633CareerV1===2&&event.staminaCareerV1===1){
+        const whole={...save.delta,draft:{...event,manualServiceCareerV1:6 as const,wholeCourtV1:1 as const}};
+        if(preparedLiveSetup(whole,save.rpg))save={...save,delta:whole};
+      }
     }
     if(this.outcomes.partnerGrowthV1===1&&!validPartnerMatchHistoryAdvance(before.delta,save.delta))return {status:'rejected'};
     if(this.outcomes.partnerGrowthV1===1&&!before.delta.draft&&eligiblePartnerGrowthDraft(save.delta)){

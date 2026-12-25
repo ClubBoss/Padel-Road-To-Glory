@@ -110,6 +110,7 @@ import { FirstTouch, useFirstTouch } from '../careerWorld/firstTouch';
 import { pointWords } from '../careerWorld/pointWords';
 import { aimSpread } from '../careerWorld/aimForecast';
 import { leadingElement } from '../careerWorld/courtElements';
+import { isWholeCourt } from './wholeCourt';
 import { AIM_AGAIN, aimAdvice, COURT_CUES, DECIDING, DECIDING_SHORT, gameCount } from '../careerWorld/courtWords';
 import { courtSharpness, KEY_RUSH, keyPoint, readKeyPoints, screenKeeper, writeKeyPoints } from '../careerWorld/phoneCourt';
 import '../careerWorld/liveCourt.css';
@@ -660,8 +661,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const manualServiceCareer = Boolean(disposable?.loaded.setup.manualServiceCareerV1) && isManualService(racketVersion);
   // A device preference for the isolated ordinary career court only. Never change
   // the sporting setup, athlete handedness, protected formats or replay identity.
+  const wholeCourt = Boolean(disposable && isWholeCourt(disposable.loaded.setup));
   const touchLayoutEnabled = Boolean(manualServiceCareer && premiumVisualStamina && allowCourtContrast &&
-    !disposable?.loaded.setup.clubRevisitV1 && !rankedCourt);
+    (wholeCourt || !disposable?.loaded.setup.clubRevisitV1 && !rankedCourt));
   // The explicit Premium local career profile can contain protected setups
   // without the manual-service marker. Read the same saved preferences for the
   // explanatory notice there, but leave the existing input/render gates intact.
@@ -1640,7 +1642,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         risk:reachPrepCareer ? point.lastRehearsalAimRisk() : undefined,events:point.events,
       });
       const nearPairChaser=nearPairRoleAtCourt({
-        enabled:Boolean(manualServiceCareer && premiumVisualStamina && allowCourtContrast && !rankedCourt),
+        enabled:Boolean(manualServiceCareer && premiumVisualStamina && allowCourtContrast && (wholeCourt || !rankedCourt)),
         phase:display.phase,currentFrame:shown===point && !transferred.current,chaser:point.nearPairChaser(),
       });
       // Existing canvas; attribute is a projection for native witnesses, never
@@ -1842,7 +1844,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const firstTouch = useFirstTouch(teaching, hud.manualServeWindow ? undefined : hud.aimHolding || authority === 'shot' ? 'aim' : authority === 'manual' ? 'run' : undefined);
   const touchVisible = teaching && live && !hud.manualServeWindow && !menuOpen && !hud.set?.winner && Boolean(firstTouch.show || firstTouch.done);
   const catalogueLegend = !ownServiceGuide && manualTechniqueLegend(disposable?.loaded.setup.manualServiceCareerV1,
-    disposable?.loaded.setup.techniqueLoadoutV1,Boolean(rankedCourt),locale==='ru');
+    disposable?.loaded.setup.techniqueLoadoutV1,Boolean(rankedCourt) && !wholeCourt,locale==='ru');
   const serviceGestureHelp = aimOnLeft
     ? translated('Auto serves without a touch. To serve yourself, drag on the left and hold until contact. Aim left or right; up for pace, down for safety.',
       'Авто подаст без касания. Чтобы подать самому, потяните слева и держите до удара. Влево или вправо для направления, вверх для скорости, вниз для надёжности.')
