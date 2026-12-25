@@ -27,7 +27,7 @@ function ItemMark({ tier, grade }: { tier: 1 | 2 | 3 | 4; grade: keyof typeof GE
 
 export function CollectionItemArt({ id, compact = false }: { id: ModelId; compact?: boolean }) {
   const model = archiveModel(id), world = careerWorldPage();
-  return <span className={`alpha-item-frame${compact ? ' is-compact' : ''}`} aria-hidden="true">
+  return <span className={`alpha-item-frame${compact ? ' is-compact' : ''}`} data-grade={model.grade} aria-hidden="true">
     <img className="alpha-item-plate" src={RARITY_PLATE[model.grade]} alt="" decoding="async" draggable={false} />
     <span className="alpha-item-icon"><KitIcon slot={model.slot} id={model.id} /></span>
     {world && <ItemMark tier={model.tier} grade={model.grade} />}

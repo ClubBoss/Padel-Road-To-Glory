@@ -229,3 +229,8 @@ hybrid with what is written, and tell only what the game can show. Plan: https:/
 - Rosa is the seventh person: three scenes by sets played, written so that they give nothing away before chapter 11.
 - Left out on purpose: a newspaper after each win and a pink racket in the player's hand on court. Elena lends an ordinary racket instead.
 - No new saved field, reward, price or gate. Placeholders: `faces/rosa`, `faces/maestro`, `scenes/bakery`; the racket, ticket and old photo are drawn in code.
+
+## Rarity at a glance (25 Dec)
+`careerWorld/rarity.css` paints the plate behind an item everywhere it is shown: grey, blue, violet, gold with rays and a moving light. Gold belongs to
+Legendary only, so the chosen slot has a white ring (it used to be gold). Gems still repeat the rarity without colour. A bought case scrolls its prize
+into view and names the rarity. New places need only `CollectionItemArt` or a `x2-r-<grade>` class.
