@@ -1,3 +1,4 @@
+import { FRONTIERS } from '../w181/idleBattlerEngine';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { PrimaryAxisId } from '../../core/types';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
@@ -88,6 +89,10 @@ export function lessonNeeds(id: LessonId, d: DeltaState, world: WorldBlock, setu
   if (asks.live && setup && !asks.revisit) out.push({ id: 'live', ok: setup.live, label: ['Live set', 'Сет в Live'], ...(setup.live || d.cleared < 4 ? {} : { fix: { do: 'revisit' } }) });
   return out;
 }
+/** A lesson that asks for a plan, a side or a partner says nothing before a club title set: there the player chooses freely. It still counts if the
+ * player does it. Lessons about big sets stay, and after the last club, where cups are everyday sets, so do all of them. */
+export const lessonWaits = (id: LessonId, d: DeltaState, setup: Setup | undefined): boolean =>
+  Boolean(setup?.stage && d.cleared < FRONTIERS.length && !ASKS[id].stage && (ASKS[id].plan || ASKS[id].side || ASKS[id].partner));
 /** The first thing to do from the mentor's card: finish the drill first, otherwise go and set the match up. */
 export function lessonStart(needs: readonly Need[]): Readonly<{ kind: 'drill'; axis: PrimaryAxisId } | { kind: 'wait' } | { kind: 'match' }> {
   const drill = needs.find(n => n.id === 'drill' && !n.ok);
