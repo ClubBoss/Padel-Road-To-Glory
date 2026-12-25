@@ -37,6 +37,7 @@ import {
 } from '../careerReputation/model';
 import { rememberPeaks, type Peaks } from '../careerWorld/moments';
 import { peakMastery } from '../peakMastery/peakMastery';
+import { closeDeal, placeThing, signDeal } from '../careerWorld/life';
 import { chooseAmbition, rememberGuide, type GuideNote, chooseLesson, freshWorldBlock, settleWorld, validWorld, type DrillChoice, type SettledResult, type WorldBlock } from '../careerWorld/model';
 import { followDrills, setQueue } from '../careerWorld/queue';
 import { digestOf } from '../liveSettlement/digest';
@@ -309,6 +310,8 @@ export const clipFans = (s: IncState, computerYield: number, milestones: number,
 export const bankHours = (s: IncState) => configOf(s).capHours + careerEffects(s).hours;
 const bankConfig = (s: IncState): IncConfig => { const c = configOf(s), hours = bankHours(s); return hours === c.capHours ? c : { ...c, capHours: hours }; };
 export const sponsorCentsH = (d: DeltaState) => incomeRate(d) + (hasEconomyPilot(d) ? pilotSponsorBonusCentsH(d) : 0);
+/** What the career earns by itself in an hour. */
+export const hourCents = (s: IncState, d: DeltaState) => sponsorCentsH(d) + audienceCentsH(s);
 export const passiveCapacity = (s: IncState, d: DeltaState) => bankCapacity(bankConfig(s), sponsorCentsH(d) + audienceCentsH(s));
 /** Content progresses only while no physical program or match runs, so it never doubles as free time. */
 export const contentBlocked = (h: IncHost) => Boolean(h.delta.draft || h.delta.development?.home || h.delta.development?.coach || h.delta.training || h.earth);
@@ -600,7 +603,11 @@ export type IncOp =
   | { op: 'world-guide'; note: GuideNote }
   | { op: 'world-drill'; drill: DrillChoice }
   | { op: 'world-queue'; queue: readonly DrillChoice[] }
-  | { op: 'world-stop' };
+  | { op: 'world-stop' }
+  /** Sponsor contracts: sign one of the offers, close the one that has ended or is not wanted, or take the money of a kept one. */
+  | { op: 'world-deal'; brand: string | null }
+  /** Things for the home: buy one, or put an owned one out or away. */
+  | { op: 'world-thing'; id: string };
 
 export interface Quote { count: number; cost: number; nextPrice: number | null; afterYield: number; afterLevel: number }
 export function quote(s: IncState, cash: number, t: Track, count: number | 'max'): Quote {
@@ -718,6 +725,28 @@ export function act<H extends IncHost>(h: H, o: IncOp, supportedVersion?: IncVer
     case 'world-stop': {
       const stopped = inc.world ? cancelHomeProgram(d) : d;
       return stopped === d ? null : { ...h, delta: stopped, inc: { ...inc, world: { ...inc.world!, queue: [] } } };
+    }
+    case 'world-deal': {
+      const world = inc.world, now = world?.deals?.now;
+      if (d.draft || !world) return null;
+      if (o.brand !== null) {
+        const deals = signDeal(d, world.deals, hourCents(inc, d), o.brand);
+        return deals ? { ...h, inc: { ...inc, world: { ...world, deals } } } : null;
+      }
+      // A contract is given a set before it can be dropped, so the offers cannot be turned over like cards.
+      if (!now || (!now.end && d.matchSeq <= now.from)) return null;
+      // Paid once, together with closing the contract: a second tap finds nothing to close.
+      const paid = now.end === 'kept' ? ledgerMove(d, now.cents, 'world-deal-' + (world.deals!.round + 1), 'credit') : d;
+      if (now.end === 'kept' && paid === d) return null;
+      return { ...h, delta: paid, inc: { ...inc, world: { ...world, deals: closeDeal(world.deals!) } } };
+    }
+    case 'world-thing': {
+      const world = inc.world, next = world && !d.draft ? placeThing(d, world.things, world.deals, o.id) : null;
+      if (!world || !next || next.cents > d.athlete.economy.cashCents) return null;
+      // An ordinary purchase outside the refundable home principal, like a gift to a club.
+      const paid = next.cents ? ledgerMove(d, next.cents, 'world-thing-' + o.id, 'debit') : d;
+      if (next.cents && paid === d) return null;
+      return { ...h, delta: paid, inc: { ...inc, world: { ...world, things: next.things } } };
     }
     case 'collect': {
       const cents = collectable(inc, d);

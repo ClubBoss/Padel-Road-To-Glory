@@ -124,3 +124,15 @@ keep the heap at 17-21 MB. Match smoothness cannot be judged here: this machine 
 
 Not improved: a player who takes no lesson, no second partner and no ranked cup still meets a stretch of 37-40 sets without a new award after
 set 320. The new content is on exactly those roads. Whether the story makes people come back: check on people.
+
+### Wave 6, 25 Dec: life after the Crown
+
+| Fact (before) | Change | Evidence |
+|---|---|---|
+| Longest stretch without anything new: 64 and 82 sets (after about set 440) | sponsor contracts, things for the home, 16 awards | `career:story`, same 2 careers x 600 sets: 24 and 31 |
+| Cash only bought trainers, homes and club projects | 17 things from $150 to $40,000 and 5 gifts, seen in the room | all eight rooms, 320, 375 and 390 px |
+| A sponsor was a number per hour | five sponsors, a choice of three contracts, stars | `life.test.tsx`: paid once, refused when damaged |
+| One fixed line per rival pair | 15 kinds of reaction by rival, partner or mentor | `voices.test.ts`; about one set in four |
+
+Not solved: a player who rests a lot still has $65,000 on hand after 600 sets (the next club project costs more than that); late Quick is won by anyone
+(the tactics thread owns it). Whether people want the things and read the voices: check on people.

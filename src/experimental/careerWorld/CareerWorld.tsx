@@ -31,6 +31,7 @@ import { Bracket, Chips, chipsOf, PersonArt } from './Visual';
 import { AlbumPage } from './Album';
 import { CareerNumbers, NUMBERS_FROM } from './Numbers';
 import type { RpgState } from '../../lib/legacies/progression';
+import { ResultDeal, ResultVoice } from './OffCourt';
 import { albumPage, pairPage } from './albumPage';
 import { ambitionChoices, chosen, type CareerGoals } from './ambition';
 import { lessonNeeds, lessonStart, readLoss, type Fix, type LossRead, type Need, type Setup } from './coach';
@@ -429,10 +430,13 @@ export function ResultWorld({ state, inc, record, direction, onFix, busy, ru }: 
   const live = record?.setup.seed === `${state.athlete.createdAtMs}:delta:${seq}`, wonNow = live ? record!.outcome.winner === 'near' : state.last?.match.winner === 'player_pair';
   const signed = state.wins === 1 && !state.cleared && wonNow ? sponsorCentsH(state) : 0;
   const moments = (world.moments ?? []).filter(row => row[1] === seq).map(momentOf);
-  if (!path && !moments.length && !lesson && !counted && !turned && !shown && !loss && !sponsor && !signed) return null;
+  const deal = world.deals?.now && world.deals.now.from < seq, voice = world.said?.[0] === seq;
+  if (!deal && !voice && !path && !moments.length && !lesson && !counted && !turned && !shown && !loss && !sponsor && !signed) return null;
   const top = shown ? Math.max(shown.before, shown.after) * 1.15 : 1;
   return <div className="cw-result" data-testid="cw-result">
     {path && <SetFlow path={path} ru={ru} />}
+    {voice && <ResultVoice state={state} world={world} partner={live ? record!.setup.partnerId : undefined} />}
+    {deal && <ResultDeal world={world} />}
     {lesson && <div className="cw-earned" data-testid="cw-result-lesson" style={{ backgroundImage: `linear-gradient(90deg, rgba(10, 20, 32, .35), rgba(10, 20, 32, .9) 45%), ${clubLayers(lesson.mentor, inc?.career?.projects ?? 0)}` }}><img className="cw-face" src={mentor?.face.src} alt="" width={72} height={72} />
       <div><strong>{l(lesson.title)}</strong><Pips have={lesson.step} need={6} label={ru ? `Урок пройден, ${mentor?.face.name}` : `Lesson done, ${mentor?.face.name}`} /><p>{l(lesson.done)}</p></div></div>}
     {sponsor && <p data-testid="cw-result-sponsor"><Coins size={20} aria-hidden="true" /><strong>{ru ? 'Спонсор платит больше' : 'Your sponsor pays more'}</strong><span className="x2-num">{sponsor}</span></p>}

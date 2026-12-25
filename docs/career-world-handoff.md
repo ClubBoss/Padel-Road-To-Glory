@@ -249,3 +249,23 @@ A new career was played in the release build from the first opening, through a w
 
 No rule, reward, price, odds or save field changed. New words are English only. Auto alone wins the first match in 50 of 60 tries (`career:court -- --careers=1 --cap=1 --plans --sets=60`), so it was left alone.
 **Check on people:** whether they touch the court in the first match, put the item on, and come back the next day.
+
+## Life beside the court (25 Dec, on top of main `a0ff858`)
+
+Agreed long ago and missing until now: Cash for the athlete's life and decor (D29, D35), sponsors tied to how the career is played (D35),
+partners, rivals and mentors who react to what happened (D21). Rules in `life.ts` and `voices.ts`, screens in `OffCourt.tsx`, drawings in `ThingArt.tsx`.
+
+- **Sponsors.** After the first club title Home offers three contracts of five invented sponsors, such as "Win 3 sets with Defence" within 9 sets.
+  One at a time, by choice; missing or dropping it costs nothing. The money is taken by hand, once. Offers depend only on how many
+  contracts were closed, so a reload never changes them, and a contract can be dropped only after a set. Kept contracts raise a
+  sponsor's stars: it asks for more, pays for that much more, and after three sends a thing for the home.
+- **Pay** is a share of what the career earns by itself in an hour (`hourCents`). Simulated, 600 sets: 0 to 6% more Cash per hundred sets for a player who also rests,
+  15 to 47% more after set 100 for one who only plays and earns little while away. The bot does not bend its play to contracts.
+- **Things for the home.** 17 to buy for $150 to $40,000 and 5 sponsor gifts, in three places: a friend, a corner, a wall. They move along to every next home,
+  help nowhere on court and are never needed for a move. An ordinary debit, outside the refundable money of the home. The pet is
+  glad after a won set and answers a tap.
+- **Voices.** At most one sentence after a set, only for a real event (revenge, comeback, slump, long run, lost lead), with its real number: about one set in four.
+  A voice never names a plan. All of these texts are new, English only, and wait for the owner's reading.
+- **Awards.** One more shelf, "Off court", with 16 awards that pay nothing (227 in all).
+- **Save.** Four optional fields in `inc.world`: `deals`, `things`, `slump`, `said`. An older save opens as it is; no migration.
+- `npm run -s career:pace` and `career:story` take contracts and things as well; `--life=off` and a third argument `off` show the career without them.

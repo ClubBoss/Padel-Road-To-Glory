@@ -6,7 +6,7 @@ import { OpeningBoard } from '../livingStory/StoryOpening';
 import { clubMentor } from '../livingWorld7/boardModel';
 import { partnerPortrait } from '../waveX2/PlaytestKit';
 import type { HorizonGoal } from '../waveX2/careerHorizonPlan';
-import { resolveX3PairArt } from '../waveX3/waveX3Assets';
+import { pairFace } from './pairFace';
 import { clubLayers } from './clubs';
 import type { Feature, Opening } from './opening';
 import type { Chapter, QuestKind } from './quests';
@@ -19,7 +19,6 @@ import { DuckRacket, LostPair, RaffleTicket, type Peel } from './Keepsake';
 import './story.css';
 
 type T = (en: string, ru: string) => string;
-const pairFace = (pair: string, second: boolean) => { const art = resolveX3PairArt(pair, true, true, true); return art.kind === 'busts' ? second ? art.thumbB : art.thumbA : undefined; };
 /** Everyone in the story wears the face they already have in the career. */
 export const FACE: Readonly<Record<Who, () => string | undefined>> = {
   rosa: () => STORY_FACE.rosa, maestro: () => STORY_FACE.maestro,
