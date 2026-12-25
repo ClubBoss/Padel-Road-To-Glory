@@ -356,3 +356,4 @@ Fact: the story asks for mentor lessons, but on court nothing showed that a less
 - Lesson texts call the plans by their names on the buttons: Defence, Aggression.
 - Home training shows the attribute with the points the player added, the number Athlete shows (`own` in `DrillQueueCard`); it was 13 on Home and 17 on Athlete in the same career.
 - Career numbers no longer run into one another from 100 sets on.
+- The paw on Home (pets and things) opens with the first win instead of the first title or the tenth set. Prices are the same.
