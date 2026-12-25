@@ -339,6 +339,8 @@ export function readyHudScore(display: Pick<PracticeHud, 'near' | 'far'>, keepSc
 const INITIAL_HUD: PracticeHud = { scenario: 'reach', phase: 'loading', authority: 'auto', near: 0, far: 0, shots: 0 };
 const PACES = ['1', '0.85', '0.75'] as const;
 const DEFAULT_PACE = 0.85;
+/** How long an aim waits for a ball after the thumb is lifted: 4 s of play. */
+const KEEP_AIM_TICKS = 240;
 const params = () => new URLSearchParams(location.search);
 export const ballNameplateGapEnabled = (query: URLSearchParams, pathname: string, eligible: boolean) =>
   eligible && /^\/playtest\/?$/.test(pathname) && query.get('courtBallGap3') === '1';
@@ -918,7 +920,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           a633CancelledAt = point.tick;
       }, ordinaryPress ? prior=>onAcceptedPress(prior,joystick.engaged()) : undefined,
       assistedManualTest ? ()=>cancelAssist() : undefined);
-    if (phoneCourt) { joystick.thumb = 'move'; aimer.thumb = 'aim'; aimer.corner = towardCorner; aimer.shape = forgivingAim; }
+    if (phoneCourt) { joystick.thumb = 'move'; aimer.thumb = 'aim'; aimer.corner = towardCorner; aimer.shape = forgivingAim;
+      aimer.keeps = () => display.phase === 'live' && !point.result && point.aimCommand?.phase === 'holding'; }
     if (ordinaryPress) court.addEventListener('pointerdown', event => {
       if (slowAutoBetweenPoints(playback,{
         ordinary:Boolean(disposable?.onFinish && recorder && modeRef.current==='set'),
@@ -1260,9 +1263,13 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           const direction = aimSample && { x: aimSample.x, y: aimSample.z };
           const pairEventStart = pairPlan && !pairReply ? point.events.length : undefined;
           const buildEventStart = selectedBuild && practiceShotSpeed === undefined ? point.events.length : undefined;
+          const eventsBefore = point.events.length;
           point.step(joystick.sample(),
             physicalCandidate ? learnedAim(direction, lobMode, lobLearnedRef.current, isPreparation(racketVersion)) : direction,
             physicalCandidate ? learnedRacket(aimer.sampleRacket(), lobMode, lobLearnedRef.current) : undefined);
+          // A kept aim ends with its own stroke, with the partner's, or when no ball came for it.
+          if (aimer.keptFor !== undefined && (point.aimCommand?.phase !== 'holding' || aimer.keptFor > KEEP_AIM_TICKS ||
+              point.events.slice(eventsBefore).some(event => event.kind === 'stroke' && event.actor === 'mateo'))) aimer.letGo();
           if (pairEventStart !== undefined && point.events.length > pairEventStart) {
             pairReply = firstPairReply(point.events, pairEventStart, point.athletes[1]!.z);
           }
@@ -1281,7 +1288,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           if (continuousCourt) {
             for (const athlete of point.athletes) tracker.resolve(athlete, point.tick);
           }
-          if (audio && !point.ready && !point.result && !playback.rushing) {
+          // Career World has no step sounds: they covered the ball.
+          if (audio && !phoneCourt && !point.ready && !point.result && !playback.rushing) {
             const alex = point.athletes[0]!;
             const footstep = feet.step(alex);
             if (footstep) {
@@ -1702,7 +1710,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         ...(nearPairChaser ? {nearPairChaser} : {}),
         ...(premiumVisualStamina && guideRef.current === 'path' && !shown.ready && !shown.result ? { projectedFlightGuide: true as const } : {}),
         ...(a633ContactRisk ? {a633ContactRisk} : {}),
-        ...(a633Reach ? {a633Reach} : {}),
+        // The Career World court shows the arc itself, from the strength that also lifts the arm.
+        ...(a633Reach && !spectacle ? {a633Reach} : {}),
+        ...(phoneCourt && careerStamina ? { energy: Object.fromEntries(shown.athletes.map(a => [a.id, a.staminaV1 ?? 1])) } : {}),
         ...(display.a633Cancelled && a633CancelledAt !== undefined && display.phase === 'live' && !point.result
           ? {a633CancelProgress:(point.tick-a633CancelledAt)/32} : {}),
         ...(readyServer ? { readyServer } : {}),
@@ -1875,9 +1885,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const catalogueLegend = !ownServiceGuide && manualTechniqueLegend(disposable?.loaded.setup.manualServiceCareerV1,
     disposable?.loaded.setup.techniqueLoadoutV1,Boolean(rankedCourt) && !wholeCourt,locale==='ru');
   const serviceGestureHelp = aimOnLeft
-    ? translated('Auto serves without a touch. To serve yourself, drag on the left and hold until contact. Aim left or right; up for pace, down for safety.',
+    ? translated(`Auto serves without a touch. To serve yourself, drag on the left${phoneCourt ? '' : ' and hold until contact'}. Aim left or right; up for pace, down for safety.`,
       'Авто подаст без касания. Чтобы подать самому, потяните слева и держите до удара. Влево или вправо для направления, вверх для скорости, вниз для надёжности.')
-    : translated('Auto serves without a touch. To serve yourself, drag on the right and hold until contact. Aim left or right; up for pace, down for safety.',
+    : translated(`Auto serves without a touch. To serve yourself, drag on the right${phoneCourt ? '' : ' and hold until contact'}. Aim left or right; up for pace, down for safety.`,
     'Авто подаст без касания. Чтобы подать самому, потяните справа и держите до удара. Влево или вправо для направления, вверх для скорости, вниз для надёжности.');
   const fixedCourtPreferenceNote = courtPreferenceNotice(localCourtPreferences,
     { aimOnLeft: prefersAimOnLeft, highContrast: highContrastCourt },
@@ -1922,11 +1932,11 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const appliedTechniqueMeta = hud.cue === 'appliedTechnique' ? techniqueCourtCueMeta(hud.appliedTechnique) : undefined;
   const holdAim = translated('Hold aim until contact', 'Держи прицел до удара');
   const swing = aimOnLeft
-    ? (reachPrepTest ? translated('Left: tap to swing. Drag to prepare and aim. Return to center before the swing to cancel.',
+    ? (reachPrepTest ? translated(phoneCourt ? 'Left: tap to swing. Drag to aim, then let go: the aim stays until the hit. Tap to drop it.' : 'Left: tap to swing. Drag to prepare and aim. Return to center before the swing to cancel.',
       'Слева: касание — удар. Ведите, чтобы подготовить и направить удар. Вернитесь в центр до замаха, чтобы отменить.')
       : translated('Left: tap to swing or drag to aim. Hold until contact.', 'Слева: коснитесь для удара или ведите для прицела. Держите до контакта.'))
     : reachPrepTest
-    ? translated('Tap to swing. Drag to prepare and aim. Return to center before the swing to cancel.',
+    ? translated(phoneCourt ? 'Tap to swing. Drag to aim, then let go: the aim stays until the hit. Tap to drop it.' : 'Tap to swing. Drag to prepare and aim. Return to center before the swing to cancel.',
         'Касание — удар. Ведите, чтобы подготовить и направить удар. Вернитесь в центр до замаха, чтобы отменить.')
     : holdAimGuide
     ? pressureIntentInCopy
@@ -2119,7 +2129,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
                 {translated(phoneCourt ? aimAgain(aimOnLeft) : 'Aim cancelled', 'Прицел отменён')}
               </span>
             )}
-            {showAimHoldCue && (
+            {/* On the Career World court the arc, the raised arm and the kept target say this without words. */}
+            {showAimHoldCue && !phoneCourt && (
               <span className="live-aim-hold-cue" data-testid="live-aim-hold-cue" data-preparing={reachHeld || undefined}>
                 {reachHeld && <i className="live-reach-held-mark" data-testid="live-reach-held-preparation" aria-hidden="true" />}{reachMeter}
                 {moveSlowed && <span data-testid="a633-preparation-mobility">{moveSlowedText} · </span>}

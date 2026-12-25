@@ -103,11 +103,11 @@ export function extendCheckpoint(cp: RecorderCheckpoint, rec: LiveMatchRecorder,
       const n = rec.next();
       if (n.spec.server !== a.spec.server || n.spec.attempt !== a.spec.attempt || n.spec.deuce !== a.spec.deuce) return null;
       const point = rec.newPoint();
-      let idx = 0; let move = null as TickMove; let aim = null as TickAim; let held = false;
+      let idx = 0; let move = null as TickMove; let aim = null as TickAim; let held = false; let kept = false;
       for (let t = 1; t <= a.ticks && !point.result; t += 1) {
         let swing: Parameters<typeof point.step>[1] | undefined;
-        if (a.inputs[idx]?.tick === t) { const inp = a.inputs[idx++]!; move = inp.move; aim = inp.aim ?? null; if (inp.racket) { held = inp.racket.held; swing = inp.racket.swing; } }
-        point.step(move, aim, point.racketVersion ? { held, ...(swing === undefined ? {} : { swing }) } : undefined);
+        if (a.inputs[idx]?.tick === t) { const inp = a.inputs[idx++]!; move = inp.move; aim = inp.aim ?? null; if (inp.racket) { held = inp.racket.held; kept = Boolean(inp.racket.kept); swing = inp.racket.swing; } }
+        point.step(move, aim, point.racketVersion ? { held, ...(kept ? { kept: true as const } : {}), ...(swing === undefined ? {} : { swing }) } : undefined);
         observation?.observeTick?.(point);
       }
       if (!point.result || point.tick !== a.ticks || idx !== a.inputs.length) return null;

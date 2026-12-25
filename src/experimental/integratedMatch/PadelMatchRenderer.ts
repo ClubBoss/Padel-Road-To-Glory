@@ -6,6 +6,7 @@ import type { RehearsalAimRisk } from '../livePractice/simulation';
 import type { A633ReachVisual } from '../livePractice/a633Presentation';
 import { shuffleSprite } from './shuffleSprite';
 import { PoseBlend, type BlendedPose } from './poseBlend';
+import { backswing, heldBank, raisedFist, RAISE_FROM } from './grips';
 import { chooseMeeting, meetingPoses, mirrored, racketSide, turnedForStroke, wristRange, type Meeting } from './strokePoses';
 import { drawStrokeArc } from './strokeArc';
 import { drawStepping, type SteppingFeet } from './steppingSprite';
@@ -94,6 +95,8 @@ export type MatchRenderFrame = Omit<IntegratedMatchFrame, 'source' | 'diagnostic
   readonly readyServer?: { readonly server: string; readonly attempt: 1 | 2 };
   /** Presentation-only pre-serve diagonal service box highlight (never alters physics or serve legality). */
   readonly readyServeBox?: { readonly server: string; readonly deuce: boolean; readonly attempt: 1 | 2; readonly manualCareer?: true; readonly serverRelative?: true };
+  /** Energy left, 0..1, by athlete: a thin scale under the name. */
+  readonly energy?: Readonly<Record<string, number>>;
   /** Presentation-only career club/title venue atmosphere (never alters projection or ball visibility). */
   readonly venue?: CourtVenueSpec;
   readonly ordinaryCourtFx?: true;
@@ -299,6 +302,17 @@ function normalizeAngleDelta(delta: number): number {
  * Consumes `IntegratedMatchFrame` in either 'world-3d' (live native match)
  * or 'native-300x330' (PR77 read-only fixtures) without mutating inputs or running local physics.
  */
+/** The plate grows by this much for the energy scale. */
+const ENERGY_PX = 5;
+/** Energy left, inside the player's own name plate: full green, amber below half, red when the legs are gone. */
+function drawEnergy(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, energy: number): void {
+  const left = Math.max(0, Math.min(1, energy));
+  ctx.fillStyle = '#05090d'; ctx.beginPath(); ctx.roundRect(x, y, width, 3.5, 1.75); ctx.fill();
+  if (left * width < 1) return;
+  ctx.fillStyle = left > .5 ? '#5fd08a' : left > .25 ? '#ffc247' : '#ff6a55';
+  ctx.beginPath(); ctx.roundRect(x, y, left * width, 3.5, Math.min(1.75, left * width / 2)); ctx.fill();
+}
+
 export class PadelMatchRenderer {
   public lastContactTelemetry: RenderedContactTelemetry | null = null;
   private readonly poseBlend = new PoseBlend();
@@ -529,7 +543,7 @@ export class PadelMatchRenderer {
         frame.lastHitterId === actor.id, Boolean(frame.ordinaryCourtFx && frame.readyServer?.server === actor.id), Boolean(frame.ordinaryCourtFx), flightCutout,
         actor.isHero && !frame.isHoldingPoint && !actor.kinematics?.legs ? frame.a633Reach : undefined, Boolean(options.highContrastCourt),
         frame.nearPairChaser && actor.team === 'near' && !frame.isHoldingPoint ? actor.id === frame.nearPairChaser ? 'chase' : 'cover' : undefined,
-        Boolean(frame.isHoldingPoint && frame.earnedCourtGame?.side === actor.team));
+        Boolean(frame.isHoldingPoint && frame.earnedCourtGame?.side === actor.team), frame.energy?.[actor.id]);
     }
 
     // Measure actual rendered racket sweet-spot to ball separation WITHOUT modifying ball coordinates!
@@ -998,7 +1012,9 @@ export class PadelMatchRenderer {
             actor.equipment.jersey,
             actor.equipment.wristband,
           );
-    const { bank, supportedIdentity } = resolvedBank;
+    const { supportedIdentity } = resolvedBank;
+    // Career World: the racket lies in the painted fist in every pose.
+    const bank = options.spectacle && !regionalBank ? heldBank(resolvedBank.bank, actor.identity !== 'unknown' ? actor.identity : castProfile?.baseBank ?? (actor.team === 'near' ? 'mateo' : 'leo')) : resolvedBank.bank;
 
     const authoredSequence = this.withLowContact(bank, actor, frame);
     const poseStatus: PoseCoverageStatus =
@@ -1036,7 +1052,9 @@ export class PadelMatchRenderer {
     // An overhead met with a borrowed pose finishes in it: its own painted finish would throw the arm up after the ball has gone.
     if (meeting && !meeting.own && actor.strike && !pose) pose = actor.strike.ticksToImpact > -8 ? 'contact' : actor.team === 'near' ? 'turned' : 'rest';
     const side = meeting ? racketSide(meeting.sprite) : actor.kinematics?.side ?? 1;
-    const sprite: ProcessedSprite = pose === 'turned' && !regionalBank ? turnedForStroke(bank.glass_watch.frames[0]!, bank.ready.frames[0]!, actor.isHero, side)
+    const charge = pose === 'turned' && actor.isHero ? actor.kinematics?.raise ?? 0 : 0;
+    const swing = charge > RAISE_FROM ? backswing(bank.glass_watch.frames[0]!, raisedFist(bank), charge) : undefined;
+    const sprite: ProcessedSprite = pose === 'turned' && !regionalBank ? turnedForStroke(swing?.sprite ?? bank.glass_watch.frames[0]!, side)
       : pose === 'contact' && meeting ? meeting.sprite : pose === 'rest' ? bank.ready.frames[0]!
         : meeting?.mirrored && actor.strike ? mirrored(sequence.frames[frameIdx]!) : sequence.frames[frameIdx]!;
     this.racketSides.set(actor.id, racketSide(sprite));
@@ -1107,7 +1125,7 @@ export class PadelMatchRenderer {
     const syLocal0 = racketSprite.sweetSpotOffsetY * racketScale0;
 
     let leanRad = baseLean;
-    let racketRotation = sprite.racketAngle + wristDelta + baseLean;
+    let racketRotation = (swing ? side * swing.angle : sprite.racketAngle) + wristDelta + baseLean;
     if (settledReaction && !registeredReaction && actor.action === 'celebrate' && frame.earnedCourtGame?.side === actor.team) {
       racketRotation = winningPairGesture(sprite.racketAngle + baseLean, frame.earnedCourtGame.age, options.reducedMotion);
     }
@@ -1624,6 +1642,7 @@ export class PadelMatchRenderer {
     wave1Readability = false,
   ): void {
     const { actor, foot, sprite } = l;
+    const fist = l.drawH / sprite.heightScale * .036;
     const drawRacket = () => {
       ctx.save();
       ctx.translate(l.handX, l.handY);
@@ -1651,6 +1670,8 @@ export class PadelMatchRenderer {
         ctx.stroke();
       }
 
+      // The handle ends inside the fist instead of lying over the wrist.
+      if (options.spectacle) { ctx.beginPath(); ctx.rect(-l.racketHeightPx, -l.racketHeightPx * 1.2, l.racketHeightPx * 2, l.racketHeightPx * 1.2 + fist * .55); ctx.clip(); }
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(
         l.racketSprite.canvas,
@@ -1695,6 +1716,14 @@ export class PadelMatchRenderer {
     };
 
     const drawGripFingers = () => {
+      // Career World: the painted fist itself closes over the handle. Between two poses it is on its way, so the plain fingers stand in.
+      if (options.spectacle && !l.blend) {
+        ctx.save();
+        ctx.beginPath(); ctx.arc(l.handX, l.handY, fist, 0, Math.PI * 2); ctx.clip();
+        drawBody();
+        ctx.restore();
+        return;
+      }
       if (!sprite.drawGripOverlay) return;
       const r = Math.max(1.4, 2.1 * foot.scale);
       ctx.save();
@@ -2721,6 +2750,7 @@ export class PadelMatchRenderer {
     highContrastCourt = false,
     pairRole?: NearPairRole,
     earnedGame = false,
+    energy?: number,
   ): void {
     const isHero = actor.isHero;
     const fontSize = Math.max(8.5, Math.round((isHero ? 10.5 : 9.2) * (0.74 + 0.28 * foot.scale)));
@@ -2737,7 +2767,7 @@ export class PadelMatchRenderer {
     const textW = ctx.measureText(label).width;
     const padX = isHero ? 6.5 : 5;
     const boxW = textW + padX * 2 + serverDotW + shapeMarkerW;
-    const boxH = fontSize + 5;
+    const boxH = fontSize + 5 + (energy === undefined ? 0 : ENERGY_PX);
     const bx = Math.max(stage.x + 4, Math.min(stage.x + stage.width - boxW - 4, foot.x - boxW * 0.5));
     let by = Math.min(stage.y + stage.height - boxH - 4, foot.y + 4.5 * foot.scale);
     let cutout = false;
@@ -2827,10 +2857,12 @@ export class PadelMatchRenderer {
     ctx.fillStyle = (lastHitter || earnedGame) ? '#101c27' : isHero ? '#fde6b0' : '#dce7f3';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(label, bx + (boxW + serverDotW + shapeMarkerW) * 0.5, by + boxH * 0.5 + 0.5);
+    const textH = boxH - (energy === undefined ? 0 : ENERGY_PX);
+    ctx.fillText(label, bx + (boxW + serverDotW + shapeMarkerW) * 0.5, by + textH * 0.5 + 0.5);
+    if (energy !== undefined) drawEnergy(ctx, bx + 4, by + textH - .5, boxW - 8, energy);
     if (shapeMarkerW > 0) {
       const mx = bx + padX + serverDotW + 3;
-      const my = by + boxH * 0.5;
+      const my = by + textH * 0.5;
       ctx.fillStyle = (lastHitter || earnedGame) ? '#101c27' : actor.team === 'near' ? '#8ce9e4' : '#ffb48a';
       ctx.beginPath();
       if (actor.team === 'near') {
@@ -2849,7 +2881,7 @@ export class PadelMatchRenderer {
     if (isServer) {
       ctx.fillStyle = (lastHitter || earnedGame) ? '#101c27' : '#ffe08a';
       ctx.beginPath();
-      ctx.arc(bx + padX + 2.5, by + boxH * 0.5, 2.3, 0, Math.PI * 2);
+      ctx.arc(bx + padX + 2.5, by + textH * 0.5, 2.3, 0, Math.PI * 2);
       ctx.fill();
     }
     // Isolated A633: crisp accumulated-preparation bar attached flush beneath Alex's
