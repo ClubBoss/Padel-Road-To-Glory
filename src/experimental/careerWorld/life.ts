@@ -108,8 +108,8 @@ export const HOME_THINGS: readonly Thing[] = [
 ];
 export const thingById = (id: unknown): Thing | undefined => HOME_THINGS.find(t => t.id === id);
 export type Things = Readonly<{ own: readonly string[]; show: Readonly<Partial<Record<Place, string>>> }>;
-/** The first purchase waits until the player has met Home and its trainers. */
-export const thingsOpen = (d: DeltaState) => d.cleared > 0 || d.matchSeq >= 10;
+/** Open from the first win, with the first sponsor money: a room to fill is a reason to come back before the first title. */
+export const thingsOpen = (d: DeltaState) => d.wins > 0 || d.cleared > 0 || d.matchSeq >= 10;
 export const thingOwned = (t: Thing, things: Things | undefined, deals: Deals | undefined) => t.from ? (deals?.kept[t.from] ?? 0) >= GIFT_AFTER : Boolean(things?.own.includes(t.id));
 export const ownedThings = (things: Things | undefined, deals: Deals | undefined): readonly Thing[] => HOME_THINGS.filter(t => thingOwned(t, things, deals));
 /** What a tap on a thing does to the home. `cents` is what has to be paid first; a thing already owned is only put out or away. */
