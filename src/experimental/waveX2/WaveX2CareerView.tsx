@@ -10,7 +10,7 @@ import { unifiedPremiumSignature } from '../careerReputation/flag';
 import type { HorizonGoal } from './careerHorizonPlan';
 import { opening, type Feature } from '../careerWorld/opening';
 import { chapterQuests } from '../careerWorld/quests';
-import { OpeningStrip, QuestCard, ResultSteps, StoryScene } from '../careerWorld/Story';
+import { OpeningStrip, QuestCard, ResultSteps, stage as worldStage, StoryScene } from '../careerWorld/Story';
 import { StoryBoard, type BoardTab } from '../careerWorld/StoryBoard';
 import { peopleOf, personScene, sceneMark, unwatched, type SceneId } from '../careerWorld/storyline';
 import { fetchPieces, piece } from './piece';
@@ -43,6 +43,9 @@ import { nextOrdinaryRacketTuning } from '../liveSettlement/deltaAdapter';
 import { firstResultGlassPreparation } from './firstResultGlassPractice';
 import { AthleteDisplayName, useAthleteDisplayName, useAthleteKitColor } from './AthleteDisplayNameEditor';
 import { athleteDisplayNameKey, athleteKitColorKey } from './athleteDisplayName';
+import { heroLookKey } from '../heroLook/heroLook';
+import { useHeroLookChoice } from '../heroLook/HeroFace';
+import { HeroIntro } from '../heroLook/HeroLookPicker';
 import { BASE_RACKET_V1, CONTROL_RACKET_V1, isRacketModelV2, type RacketModelChoiceV1 } from '../bplus/racketChoiceV1';
 import { d23RivalPolicyForOrdinaryLive, d23RivalProfilePair } from '../livePractice/d23RivalAdapter';
 import { isNamedOrdinaryPair } from '../livePractice/heroMasteryV1';
@@ -1343,6 +1346,7 @@ export function WaveX2CareerView({
   const personalRank=incremental?.inc.world?personalOf(rankedWorldContext?.actualRank,state,incremental.inc,ru,athleteName.value||undefined):undefined;
   const kitColorScope=displayNameScope ? athleteKitColorKey(presentationNamespace,careerIdentity) : undefined;
   const athleteKit=useAthleteKitColor(kitColorScope);
+  const heroLook=useHeroLookChoice(displayNameScope && incremental?.inc.world ? heroLookKey(presentationNamespace,careerIdentity) : undefined);
   const goalStorageReady = !problemText && !onReopen;
   const partnership = useObjectivePreference(partnershipEnabled && goalStorageReady ? presentationNamespace : undefined,
     careerIdentity, partnershipPreference);
@@ -1677,7 +1681,9 @@ export function WaveX2CareerView({
   const resultScene = newChapter ?? waiting.find(id => { const at = personScene(id)!; return worldPeople.some(p => p.person.id === at[0] && p.person.by !== 'lessons' && p.have === p.person.needs[at[1] - 1]); });
   // A brand-new career begins with the raffle: once, before anything was played, and it can be skipped at any line.
   const raffle = tab === 'home' && !modal && !worldBlocked && !state.draft && state.matchSeq === 0 && worldChapter?.id === 0 && storySeen === 0;
-  useEffect(() => { if (raffle) setWorldScene(at => at ?? 0); }, [raffle]);
+  /** Before the first line of the story the player says who they are. A career that has been played keeps its look and can change it in the profile. */
+  const heroIntro = raffle && Boolean(displayNameScope) && !heroLook.chosen;
+  useEffect(() => { if (raffle && !heroIntro) setWorldScene(at => at ?? 0); }, [raffle, heroIntro]);
   // No clean-up: the career leaves the screen while a set is played, and that is when the stands are drawn.
   useEffect(() => { bringDucks(storySeen >= 8); }, [storySeen]);
   const closeScene = (id: SceneId) => {
@@ -2769,6 +2775,10 @@ export function WaveX2CareerView({
         <HomeStorySheet {...(clubhouse ? earnedJournal : {})} currentOrdinaryRival={careerLifeEnabled(location) ? journalOrdinaryRival : undefined} honestGoal={honestJournalGoal} preciseRead={preciseJournalRead} premiumStory={premium2} state={state} ru={ru} seen={storySeen} onSeen={rememberStory} onDismiss={() => setHomeStory(false)} />
       )}
       {homeShop && !modal && tab === 'home' && incremental?.inc.world && <HomeShop state={state} inc={incremental.inc} act={incremental.act} disabled={disabled} onClose={() => setHomeShop(false)} />}
+      {heroIntro && <HeroIntro name={athleteName.value ?? state.athlete.athleteName} place={worldStage(0, 0)} onDone={(look, name) => {
+        if (name && name !== state.athlete.athleteName) void athleteName.save(athleteName.value, name);
+        heroLook.choose(look);
+      }} />}
       {worldScene !== undefined && !modal && incremental?.inc.world && <StoryScene key={worldScene} inc={incremental.inc} scene={worldScene} ru={ru} onClose={() => closeScene(worldScene)} />}
       <main inert={modal || undefined} ref={routeContent}
         aria-label={keyboardRouteFocus || returnFromCup ? routeLabel[tab] : undefined}
@@ -2929,7 +2939,7 @@ export function WaveX2CareerView({
             equipmentMasteryPanel={equipmentMasteryPanel}
             displayName={athleteName.value} athleteKitColor={athleteKit.value}
             displayNameEditor={displayNameScope && !disabled && !pendingPlay && !onReopen && !problemText && !state.draft && !tourShut
-              ? <AthleteDisplayName compact={unifiedLife} key={displayNameScope} {...athleteName} kit={kitColorScope ? athleteKit : undefined} fallback={state.athlete.athleteName} t={t} /> : undefined}
+              ? <AthleteDisplayName compact={unifiedLife} key={displayNameScope} {...athleteName} kit={kitColorScope ? athleteKit : undefined} look={incremental?.inc.world ? { value: heroLook.chosen, choose: heroLook.choose } : undefined} fallback={state.athlete.athleteName} t={t} /> : undefined}
             clubhouse={clubhouse}
             partnerComparison={!currentRankedReview && unifiedLife && returnFromPartnerReview && convergence && !problemText && !onReopen && !pendingPlay &&
               convergence.earth===undefined && !state.trialPartner && !matchdayKitSaving ? {

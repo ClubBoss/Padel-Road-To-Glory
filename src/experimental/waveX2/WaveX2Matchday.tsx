@@ -73,7 +73,7 @@ import { ALEX_PORTRAIT, WAVE_X_BACKDROPS } from '../waveX/waveXAssets';
 import { useDuetMatchdayBackdrop } from '../duetVisualExcellence/matchdayArt';
 import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
 import { DUET_CLUB_EMBLEMS } from '../duetVisualExcellence/careerArt';
-import { ALEX_X3_BUST } from '../waveX3/waveX3Assets';
+import { HeroFace } from '../heroLook/HeroFace';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { PairArt } from './PairArt';
 import { LivingPlans, PLAN_LABELS } from './LivingPlans';
@@ -845,7 +845,7 @@ export function WaveX2Matchday({
           <div className="x2-side-art">
             <div className={`x2-pair ${isX3 ? 'x3-bust-tile is-ally-bust' : ''}${athleteKitColor && athleteKitColor !== 'original' ? ' x2-athlete-accent-portrait' : ''}`}
               data-athlete-kit-color={athleteKitColor}>
-              <img src={isX3 ? ALEX_X3_BUST : ALEX_PORTRAIT} alt={athleteDisplayName ?? state.athlete.athleteName} decoding="async" />
+              {isX3 ? <HeroFace full alt={athleteDisplayName ?? state.athlete.athleteName} decoding="async" /> : <img src={ALEX_PORTRAIT} alt={athleteDisplayName ?? state.athlete.athleteName} decoding="async" />}
             </div>
             <div className={`x2-pair ${isX3 ? 'x3-bust-tile is-ally-bust' : ''}`}>
               <img src={partnerPortrait(partner.id, playtest)} alt={partner.name} decoding="async" />

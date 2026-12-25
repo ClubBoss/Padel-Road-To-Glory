@@ -1,4 +1,5 @@
-import { ALEX_X3_BUST_THUMB, resolveX3PairArt } from '../waveX3/waveX3Assets';
+import { HeroFace } from '../heroLook/HeroFace';
+import { resolveX3PairArt } from '../waveX3/waveX3Assets';
 import { frozenCourtPartner } from './frozenCourtBrief';
 import { rankedCourtPresentation } from './rankedCourtPresentation';
 import { ordinaryCourtVenue } from './ordinaryCourtVenue';
@@ -41,7 +42,7 @@ export function FrozenCourtCast({cast,winner,t}:{cast:NonNullable<ReturnType<typ
     role="group" aria-label={t('Actual match participants','Участники текущего матча')}>
     <span className="live-frozen-cast-side" data-side="near" title={own}>
       <span className="live-frozen-cast-art" aria-hidden="true">
-        <img src={ALEX_X3_BUST_THUMB} alt="" width={25} height={25}/>
+        <HeroFace alt="" width={25} height={25}/>
         <img src={cast.partner.src} alt="" width={25} height={25}/>
       </span>
       <span className="live-frozen-cast-name">{own}</span>

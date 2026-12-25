@@ -10,7 +10,7 @@ import type { DeltaState } from '../w19/deltaEngine';
 import { AXIS, trainingClock, type T } from './waveX2Model';
 import { ParkedCoachReceipt, type TrainingMatchTarget } from './TrainingMatchHandoff';
 import { completedDrill, completedEarthDrill, completedParkedCoach, parkedCoachReceiptVisible, type DrillReceipt, type EarthDrillState } from './drillProgress';
-import { ALEX_X3_BUST_THUMB } from '../waveX3/waveX3Assets';
+import { HeroFace } from '../heroLook/HeroFace';
 import { permanentRank, type RpgState } from '../../lib/legacies/progression';
 import { PEAK_HOME_TIERS, PEAK_ROMAN, type PeakMastery } from '../peakMastery/peakMastery';
 import './homeDrill.css';
@@ -146,7 +146,7 @@ export function HomeDrill({curve, rpg, earthSeconds, completeRpg, nextTrainingUx
     onCancel={e => {e.preventDefault(); onClose();}} onClick={e => {if (e.target === e.currentTarget) onClose();}}>
     <section className="hd-body">
       <header className="hd-head">
-        <img src={ALEX_X3_BUST_THUMB} width={42} height={42} alt="" aria-hidden="true"/>
+        <HeroFace width={42} height={42} alt="" aria-hidden="true"/>
         <div>
           <div className="hd-kicker"><Dumbbell size={13} aria-hidden="true"/>{t('HOME BASE','ДОМ')}</div>
           <h2 id="hd-title">{program ? dev.coach ? t('Coach session','Занятие с тренером') : t('Training session','Тренировка') : t('Train at home','Тренировка дома')}</h2>

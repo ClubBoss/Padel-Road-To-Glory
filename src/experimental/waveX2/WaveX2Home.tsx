@@ -51,7 +51,7 @@ import { axisCost, DELTA_ARENA_EVENTS, DELTA_AXES, deltaFrontier, housingCost, t
 import { WaveXAthleteHero } from '../waveX/WaveXAthleteHero';
 import { partnerPortrait } from './PlaytestKit';
 import { WaveX3AthleteHero } from '../waveX3/WaveX3AthleteHero';
-import { ALEX_X3_BUST_THUMB } from '../waveX3/waveX3Assets';
+import { HeroFace } from '../heroLook/HeroFace';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
 import { DUET_CLUB_EMBLEMS } from '../duetVisualExcellence/careerArt';
@@ -457,7 +457,7 @@ export function WaveX2Home({
             <div className="x2-pair is-ally x3-duo-chip is-ally-duo">
               <div className="x3-duo-stack" role="img" aria-label={`${state.athlete.athleteName} & ${partner.name}`}>
                 <img className="x3-duo-back" src={partnerPortrait(partner.id, playtest)} alt="" aria-hidden="true" decoding="async" />
-                <img className="x3-duo-front" src={ALEX_X3_BUST_THUMB} alt="" aria-hidden="true" decoding="async" />
+                <HeroFace className="x3-duo-front" alt="" aria-hidden="true" decoding="async" />
               </div>
             </div>
           ) : (

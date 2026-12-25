@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { ALEX_X3_BUST_THUMB } from './waveX3Assets';
+import { HeroFace, useHeroLook } from '../heroLook/HeroFace';
+import { paintedPicture } from '../heroLook/heroArt';
+import { courtHeroSprite } from '../heroLook/courtHero';
+import { lookId } from '../heroLook/heroLook';
 import { courtRole } from '../integratedMatch/racketRoleShape';
 import { wornTiers, wornLayerUrls, type WornTiers } from '../integratedMatch/wornEquipment';
 import type { ArchiveLoadout } from '../bplus/archive';
@@ -123,6 +126,7 @@ function RoleShowcaseHero({equipped,className,testId,onRenderedWorn}:{
   const [ready,setReady]=useState(false), [failed,setFailed]=useState(false);
   const canvas=useRef<HTMLCanvasElement>(null);
   const onRendered=useRef(onRenderedWorn);onRendered.current=onRenderedWorn;
+  const look=useHeroLook(),lookKey=lookId(look);
   useEffect(()=>{
     let active=true;
     const kit=mapNativeArchiveToEquipmentLoadout(equipped);
@@ -136,7 +140,7 @@ function RoleShowcaseHero({equipped,className,testId,onRenderedWorn}:{
       if(expected.shorts!==pack.worn?.shorts || expected.shoes!==pack.worn?.shoes)
         throw Error('Worn role preview unavailable');
       const {bank}=m.resolveIdentityActionBank(pack,'alex','near',kit.jersey,kit.wristband);
-      const body=bank.ready.frames[0]!;
+      const plain=bank.ready.frames[0]!,body=courtHeroSprite(plain,plain,look);
       const prop=m.resolveRacketSet(pack,kit.racket,kit.overgrip,kit.rawNative?.racket)[body.racketOrientation];
       const cv=canvas.current,ctx=cv.getContext('2d');
       if(!ctx)throw Error('No preview canvas');
@@ -163,9 +167,9 @@ function RoleShowcaseHero({equipped,className,testId,onRenderedWorn}:{
     }).catch(()=>{if(active)setFailed(true);});
     return ()=>{active=false;};
     // The caller keys this component by the whole exact equipped kit.
-  },[equipped]);
+  },[equipped,lookKey]);
   const kit=mapNativeArchiveToEquipmentLoadout(equipped),worn=wornTiers(kit);
-  if(failed)return <img src={ALEX_X3_BUST_THUMB} alt="Alex" data-testid={testId} data-fallback="portrait" className={className}/>;
+  if(failed)return <HeroFace alt="Alex" data-testid={testId} data-fallback="portrait" className={className}/>;
   return <canvas ref={canvas} width={240} height={380} className={className} data-testid={testId}
     data-pose="court-ready" data-racket={kit.racket} data-role-racket={ready?equipped.racket:undefined}
     data-jersey={kit.jersey} data-overgrip={kit.overgrip} data-wristband={kit.wristband}
@@ -235,15 +239,16 @@ function HeroLayers({ spec, pose, urlsKey, className, testId, onRenderedWorn }: 
   const [failed, setFailed] = useState(false);
   const onRendered=useRef(onRenderedWorn);onRendered.current=onRenderedWorn;
   const [ready,setReady]=useState(false);
+  const look=useHeroLook(),lookKey=lookId(look);
 
   useEffect(() => {
     let cancelled = false;
-    void Promise.all(urlsKey.split('|').map(loadLayerImage))
+    void Promise.all(urlsKey.split('|').map(src => paintedPicture(src, look) ?? loadLayerImage(src)))
       .then(images => {
         if (cancelled || !canvasRef.current || images.length === 0) return;
         const base = images[0]!;
-        const w = base.naturalWidth || (pose === 'showcase' ? 240 : 112);
-        const h = base.naturalHeight || (pose === 'showcase' ? 600 : 290);
+        const w = (base instanceof HTMLCanvasElement ? base.width : base.naturalWidth) || (pose === 'showcase' ? 240 : 112);
+        const h = (base instanceof HTMLCanvasElement ? base.height : base.naturalHeight) || (pose === 'showcase' ? 600 : 290);
         const canvas = canvasRef.current;
         canvas.width = w;
         canvas.height = h;
@@ -263,10 +268,10 @@ function HeroLayers({ spec, pose, urlsKey, className, testId, onRenderedWorn }: 
     return () => {
       cancelled = true;
     };
-  }, [pose, urlsKey]);
+  }, [pose, urlsKey, lookKey]);
 
   if (failed) return (
-    <img src={ALEX_X3_BUST_THUMB} alt="Alex" data-testid={testId} data-fallback="portrait"
+    <HeroFace alt="Alex" data-testid={testId} data-fallback="portrait"
       style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
   );
 
