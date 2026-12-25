@@ -45,6 +45,10 @@ export function worldFace(name: string, set: ReadonlySet<string> = ready, on = c
 export function paintedProp(name: string, set: ReadonlySet<string> = ready, on = careerWorldPage()): string | undefined {
   return on && set.has(`props/${name}`) ? `${ROOT}props/${name}.webp` : undefined;
 }
+/** A thing for the home or a sponsor's sign, drawn in code until its picture exists. */
+export function paintedLife(kind: 'things' | 'brands', id: string, set: ReadonlySet<string> = ready, on = careerWorldPage()): string | undefined {
+  return on && set.has(`${kind}/${id}`) ? `${ROOT}${kind}/${id}.webp` : undefined;
+}
 /** Style sheets cannot call paintedArt, so they read the four club stages from the page. */
 export function paintedStageVars(set: ReadonlySet<string> = ready, on = careerWorldPage()): Record<string, string> {
   return Object.fromEntries([0, 1, 2, 3].flatMap(club => {
