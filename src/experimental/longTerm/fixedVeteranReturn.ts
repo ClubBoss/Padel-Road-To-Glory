@@ -1,5 +1,6 @@
 import {CONVERGENCE_SCALE} from '../livePractice/sportingSetup';
-import {D23_VISION_PRIME_ENDURANCE_KERNEL,D23_VISION_RANKED_REGIONAL_KERNEL,type LiveMatchRecord} from '../liveSettlement/record';
+import {isWholeCourt} from '../livePractice/wholeCourt';
+import {D23_SPORTING_CHOICE_CAREER_KERNEL,D23_VISION_PRIME_ENDURANCE_KERNEL,D23_VISION_RANKED_REGIONAL_KERNEL,type LiveMatchRecord} from '../liveSettlement/record';
 import {admittedClubOrdinaryPair} from '../road8/clubRevisit';
 import type {DeltaState} from '../w19/deltaEngine';
 import {rankedCupFollowup} from './rankedCupFollowup';
@@ -16,11 +17,12 @@ export function fixedVeteranReturn({state,record,credit,access,last,blocked}:Inp
     record.scale!==CONVERGENCE_SCALE||record.setup.seq!==state.matchSeq||record.slot!==`${state.athlete.createdAtMs}:delta:${state.matchSeq}`||
     record.setup.seed!==record.slot||record.setup.primeSportV1!==3||record.setup.premiumJourneyV1!==3||record.setup.a633CareerV1!==2||
     record.setup.unifiedAlphaV1!==1||record.setup.staminaCareerV1!==1||!record.setup.clubRevisitV1||
-    !admittedClubOrdinaryPair(record.setup)||record.setup.rankedEventV1||record.setup.worldCourtV1||record.setup.manualServiceCareerV1)return;
+    !admittedClubOrdinaryPair(record.setup)||record.setup.rankedEventV1||record.setup.worldCourtV1||record.setup.manualServiceCareerV1&&!isWholeCourt(record.setup))return;
  const choice=worldChallenges(state).find(c=>c.role==='veteran-exhibition'&&c.club===record.setup.clubRevisitV1!.club&&c.rival===record.setup.rivalName);
  if(!choice)return;
- if(record.kernelVersion===D23_VISION_PRIME_ENDURANCE_KERNEL&&!record.setup.rankedCupEventV1)return {choice,record,type:'exhibition'};
- if(record.kernelVersion!==D23_VISION_RANKED_REGIONAL_KERNEL||record.outcome.winner!=='far'||last?.tier!=='regional'||
+ const whole=isWholeCourt(record.setup)&&record.kernelVersion===D23_SPORTING_CHOICE_CAREER_KERNEL;
+ if((whole||record.kernelVersion===D23_VISION_PRIME_ENDURANCE_KERNEL)&&!record.setup.rankedCupEventV1)return {choice,record,type:'exhibition'};
+ if(!(whole&&record.setup.rankedCupEventV1?.format==='cup-regional-v1')&&record.kernelVersion!==D23_VISION_RANKED_REGIONAL_KERNEL||record.outcome.winner!=='far'||last?.tier!=='regional'||
     record.setup.rankedCupEventV1?.rivalId!==choice.pairId)return;
  const next=rankedCupFollowup({last,blocked:false,record,credit,career:state.athlete.createdAtMs,seq:state.matchSeq,
    accesses:{regional:access},available:tier=>tier==='regional'});
