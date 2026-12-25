@@ -1,0 +1,14 @@
+/* A bottom sheet: the page keeps one thing, the rest waits here. */
+.x2 dialog.cw-sheet { position: fixed; inset: auto 0 0; box-sizing: border-box; width: min(100%, 520px); max-width: none; max-height: min(88dvh, 820px); margin: 0 auto; padding: 0; border: 0; border-radius: 22px 22px 0 0; background: #13242f; color: #f4f7f8; overflow: hidden; }
+.x2 dialog.cw-sheet[open] { display: flex; }
+.x2 dialog.cw-sheet::backdrop { background: rgba(3, 9, 18, .62); }
+.cw-sheet-box { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
+.cw-sheet-box > header { display: flex; flex: none; align-items: center; justify-content: space-between; min-height: 56px; padding: 6px 6px 0 18px; }
+.x2 .cw-sheet-box > header > h2 { margin: 0; color: inherit; font: 700 20px/1.2 var(--x2-body, inherit); letter-spacing: 0; text-transform: none; }
+.x2 .cw-sheet-close { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: none; box-shadow: none; color: inherit; cursor: pointer; }
+.x2 .cw-sheet-close:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+.cw-sheet-body { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 12px; min-height: 0; padding: 4px 16px calc(20px + env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; }
+@media (prefers-reduced-motion: no-preference) {
+  .x2 dialog.cw-sheet[open] { animation: cw-sheet-up .22s cubic-bezier(.2, .8, .3, 1); }
+  @keyframes cw-sheet-up { from { transform: translateY(40%); opacity: 0; } }
+}

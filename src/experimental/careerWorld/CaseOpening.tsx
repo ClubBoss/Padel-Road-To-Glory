@@ -1,0 +1,55 @@
+import { Check, Sparkles } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { archiveModel, type ArchiveCase, type ModelId } from '../bplus/archive';
+import { archiveIdentityName, archiveModelName, archiveRarityName, archiveSeriesName, localize, slots } from '../bplus/archiveLabels';
+import { MASTERY_ROMAN, masteryDuplicateOutcome } from '../bplus/equipmentMastery';
+import { visualWorldChestArt } from '../visualWorld/visualWorldAssets';
+import type { DeltaState } from '../w19/deltaEngine';
+import { CollectionItemArt } from '../waveX2/CollectionItemIdentity';
+import { compareToEquipped, gearDeltaText } from '../waveX2/gearCompare';
+import { receiptAction } from '../waveX2/resultReceipt';
+import { formatResultCash } from '../waveX2/resultNumbers';
+import './caseOpening.css';
+
+const en = (word: string) => word;
+const RANK = ['common', 'rare', 'epic', 'legendary'] as const;
+const FULL: Readonly<Record<string, string>> = { PWR: 'Power', AGI: 'Agility', CTL: 'Control' };
+
+/** A won case waiting to be opened. It never says what is inside. */
+export function CaseRow({ count, onOpen, disabled }: { count: number; onOpen: () => void; disabled?: boolean }) {
+  return <button type="button" className="cw-case-row" data-testid="cw-case-open" disabled={disabled} onClick={onOpen} aria-label={count > 1 ? `Open a case. ${count} are waiting` : 'Open your case'}>
+    <img src={visualWorldChestArt('common', 'anticipation')} alt="" width={56} height={56} decoding="async" /><strong>{count > 1 ? `${count} cases` : 'Your case'}</strong><b>Open</b></button>;
+}
+
+/** The case shakes, opens and gives what it holds. A tap skips the wait; with calm motion there is none. */
+export function CaseOpening({ receipt, state, onWear, onClose, disabled }: { receipt: ArchiveCase; state: DeltaState; onWear: (id: ModelId) => unknown; onClose: () => void; disabled?: boolean }) {
+  const box = useRef<HTMLDialogElement>(null), done = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(() => typeof window === 'undefined' || typeof window.matchMedia !== 'function' || !window.matchMedia('(prefers-reduced-motion: no-preference)').matches);
+  const archive = state.archive, models = receipt.draws.map(d => archiveModel(d.id));
+  const best = RANK[Math.max(...models.map(m => RANK.indexOf(m.grade)))] ?? 'common';
+  useEffect(() => { const node = box.current; if (node && !node.open) if (node.showModal) node.showModal(); else node.open = true; }, []);
+  useEffect(() => { if (open) { done.current?.focus({ preventScroll: true }); return; } const timer = window.setTimeout(() => setOpen(true), 1100); return () => window.clearTimeout(timer); }, [open]);
+  const rows = receipt.draws.map((draw, i) => {
+    const model = models[i]!, base = draw.duplicate ? undefined : compareToEquipped(archive?.equipped ?? {}, draw.id);
+    const real = base && archive?.equipmentMastery === 1 ? compareToEquipped(archive.equipped, draw.id, archive) : base;
+    return { draw, model, better: real, fit: base ? receiptAction(false, base.verdict, real?.verdict) : 'none', copy: draw.duplicate ? masteryDuplicateOutcome(archive, receipt, draw.id) : undefined };
+  });
+  const wear = rows.length === 1 && rows[0]!.fit === 'equip' ? rows[0]!.draw.id : undefined;
+  return <dialog ref={box} className={`cw-case x2-r-${best}`} data-testid="cw-case" data-open={open || undefined} aria-label={open ? 'Your new gear' : 'Opening the case'} onCancel={e => { e.preventDefault(); onClose(); }} onClick={() => { if (!open) setOpen(true); }}>
+    <img className="cw-case-chest" src={visualWorldChestArt(open ? best : 'common', open ? 'revealed' : 'anticipation')} alt="" width={160} height={160} draggable={false} />
+    {open && <>
+      <ul className="cw-case-items" data-many={rows.length > 1 || undefined}>{rows.map(({ draw, model, better, fit, copy }) => <li key={draw.id} className={`x2-r-${model.grade}`} data-testid="cw-case-item" data-model={draw.id}>
+        <CollectionItemArt id={draw.id} />
+        <small className="cw-prize-rarity">{archiveRarityName(en, model.grade)}</small>
+        <strong>{archiveSeriesName(en, model.tier)} {archiveIdentityName(en, model.grade)} {localize(en, slots[model.slot])}</strong>
+        {fit === 'worn' ? <span data-good><Check size={16} strokeWidth={3} aria-hidden="true" />On you now</span>
+          : better ? better.verdict !== 'equal' && <span data-good={fit === 'equip' || undefined}>{gearDeltaText(better, false).split(' · ').filter(v => !/^0\s/.test(v)).map(v => v.replace(/PWR|AGI|CTL/, k => FULL[k]!)).join(' · ')}</span>
+          : <span>{copy?.kind === 'promoted' ? `Level ${MASTERY_ROMAN[copy.level - 1]}` : copy?.kind === 'progress' ? `Copy ${copy.copies} of ${copy.next}` : 'You already have it'}</span>}
+        {rows.length > 1 && fit === 'equip' && <button type="button" className="x2-btn is-small" disabled={disabled} aria-label={`Wear it: ${archiveModelName(en, draw.id, true)}`} onClick={() => onWear(draw.id)}>Wear it</button>}
+      </li>)}</ul>
+      {(receipt.ppHalf > 0 || receipt.cashCents > 0) && <p className="cw-case-extra">{receipt.ppHalf > 0 && <b><Sparkles size={15} aria-hidden="true" />+{receipt.ppHalf / 2} PP</b>}{receipt.cashCents > 0 && <b>+{formatResultCash(receipt.cashCents, false)}</b>}</p>}
+      <footer>{wear && <button type="button" className="x2-cta is-block" data-testid="cw-case-wear" disabled={disabled} onClick={() => onWear(wear)}>Wear it</button>}
+        <button ref={done} type="button" className={wear ? 'cw-case-later' : 'x2-cta is-block'} data-testid="cw-case-done" onClick={onClose}>{wear ? 'Later' : 'Done'}</button></footer>
+    </>}
+  </dialog>;
+}

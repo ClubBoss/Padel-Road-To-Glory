@@ -476,3 +476,15 @@ invitation), and the last scene of chapter 12 repeats Elena's new first words. C
 - `NameBoard` (`Story.tsx`): the real pairs of the hometown club, with the player nowhere, at the bottom, at the top.
 - `pageToTell` (`storyline.ts`): chapters 2 and 3 open by themselves once, when the result is closed on Home or Match. "Play next set" on a result goes
   through the scene to the Match screen instead of starting the set over it. A career that never watched the story is not interrupted.
+
+## Calm screens and closed cases (wave 3 of the phone screens)
+
+Elmar: the screens are overloaded, the win panel scrolls, a case must be opened before the player sees what is in it.
+
+- One main button per screen, no frames inside frames, one dark background. Styles live in `careerWorld/calm.css`; everything secondary sits in a bottom sheet (`careerWorld/Sheet.tsx`). Sheet content stays mounted, so links into sections (`unfold`, `showDeckCard`) still open it.
+- Result: title, score, case, cash, XP and the next step on one screen without scrolling at 393x660, 375x553 and 320x454. Statistics, advice, net time and lessons are behind Details.
+- Home and Career: the goal, then a row of round icons (`Deck sheet`). Match: pairs, plan, side, play; rival numbers behind "You and them", preparation behind "Opponents and kit".
+- Closed cases: `sealedCases.ts` keeps a presentation-only note in localStorage. The reward is settled and saved as before (odds, prices and contents untouched); only the display hides it until the case is opened. A case left closed survives a reload and waits on Home and in Gear.
+- Do not key `CaseOpening` by its place in the archive: the state is rebuilt by the save and the scene would start again.
+- A story page never opens over the case scene (`told` waits for `!unboxed`).
+- Not done yet: Gear, Training, Talents, Partner keep the old look until Elmar has seen this one.

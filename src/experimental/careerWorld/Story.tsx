@@ -16,6 +16,7 @@ import { BEATS, CHAPTER_CLUB, CHAPTER_FACE, NAMES, PEOPLE_BEATS, type Prop, type
 import { BOOK_ONE, CHAPTER_COUNT, chapterTitle, pageRows, personScene, type SceneId } from './storyline';
 import { titleName } from './view';
 import { BAKERY, chapterPlace, faceArt, GIRL_FACE, STORY_FACE } from './careerArt';
+import { openSheet, Sheet } from './Sheet';
 import { DuckRacket, LostPair, RaffleTicket, type Peel } from './Keepsake';
 import './story.css';
 
@@ -95,9 +96,9 @@ export function StoryScene({ inc, scene, onClose, ru }: { inc: IncState | undefi
 export const KIND: Readonly<Record<QuestKind, LucideIcon>> = { match: Swords, title: Trophy, gear: Shirt, train: Dumbbell, points: Star, lesson: GraduationCap, partner: Users, home: House, club: Building2, medal: Medal, cup: Trophy, tour: Medal, defence: Shield, rival: Swords, clips: Video };
 /** Home: the chapter being lived, its steps as marks on a road, and the one to do now. */
 export function QuestCard({ inc, chapter, unread, person, onScene, onGo, disabled = false, ru }: { inc: IncState; chapter: Chapter; unread: boolean; /** A person whose new scene is waiting. */ person?: SceneId; onScene: (scene: SceneId) => void; onGo?: (goal: HorizonGoal, keyboard: boolean) => void; disabled?: boolean; ru: boolean }) {
-  const [picked, pick] = useState<string>(), l = (p: readonly [string, string]) => p[ru ? 1 : 0];
+  const sheet = useRef<HTMLDialogElement>(null), [picked, pick] = useState<string>(), l = (p: readonly [string, string]) => p[ru ? 1 : 0];
   const shown = chapter.quests.find(q => q.id === picked) ?? chapter.now, face = FACE[CHAPTER_FACE[chapter.id]!](), who = person === undefined ? undefined : personScene(person)?.[0];
-  return <section className="x2-card cw-story" data-testid="cw-quests" data-chapter={chapter.id} aria-label={ru ? 'История карьеры' : 'Career story'}>
+  const card = <section className="x2-card cw-story" data-testid="cw-quests" data-chapter={chapter.id} aria-label={ru ? 'История карьеры' : 'Career story'}>
     <button type="button" className="cw-story-head" data-testid="cw-story-open" data-unread={unread || undefined} style={stage(CHAPTER_CLUB[chapter.id]!, inc.career?.projects ?? 0)} onClick={() => onScene(chapter.id)}>
       <img src={face} alt="" width={64} height={64} decoding="async" /><span><small>{ru ? `Глава ${chapter.id + 1} из ${CHAPTER_COUNT}` : `Chapter ${chapter.id + 1} of ${CHAPTER_COUNT}`}</small><strong>{l(chapterTitle(chapter.id))}</strong></span>
       <i aria-hidden="true"><Play size={18} fill="currentColor" /></i><span className="cw-sr">{ru ? 'Смотреть сцену' : 'Watch the scene'}</span></button>
@@ -108,6 +109,13 @@ export function QuestCard({ inc, chapter, unread, person, onScene, onGo, disable
       : <button type="button" className="cw-step-go" data-testid="cw-quest-go" disabled={disabled || !onGo} onClick={e => onGo?.(shown.goal, e.detail === 0)}><img src={FACE[shown.who]()} alt={l(NAMES[shown.who])} width={36} height={36} decoding="async" /><strong>{l(shown.name)}</strong>{shown.need > 1 && <span className="x2-num">{shown.have}/{shown.need}</span>}<ChevronRight size={20} aria-hidden="true" /></button>)}
     {who && person !== undefined && !unread && <button type="button" className="cw-visit" data-testid="cw-visit" onClick={() => onScene(person)}><img src={FACE[who]()} alt="" width={36} height={36} decoding="async" /><strong>{l(NAMES[who])}</strong><Play size={16} fill="currentColor" aria-hidden="true" /><span className="cw-sr">{ru ? 'Новая сцена' : 'New scene'}</span></button>}
   </section>;
+  const news = unread || person !== undefined, next = chapter.now;
+  return <>
+    <button type="button" className="cw-story-row" data-testid="cw-story-row" aria-haspopup="dialog" data-mark={news || undefined} onClick={() => openSheet(sheet.current)}>
+      <img src={news && who ? FACE[who]() : face} alt="" width={44} height={44} decoding="async" /><span><small>{l(chapterTitle(chapter.id))}</small><strong>{l((next ?? shown)?.name ?? chapterTitle(chapter.id))}</strong></span>
+      {news && <span className="cw-sr">{ru ? 'Новая сцена' : 'New scene'}</span>}<ChevronRight size={20} aria-hidden="true" /></button>
+    <Sheet ref={sheet} id="cw-story-sheet" title={ru ? `Глава ${chapter.id + 1}` : `Chapter ${chapter.id + 1}`}>{card}</Sheet>
+  </>;
 }
 
 /** Result: a page that this set has turned comes first; otherwise the same road, with the steps it has finished already ticked. */
