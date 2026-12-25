@@ -15,7 +15,7 @@ import { chapterQuests } from '../careerWorld/quests';
 import { OpeningStrip, QuestCard, ResultSteps, stage as worldStage, StoryScene } from '../careerWorld/Story';
 import { RivalStars } from '../careerWorld/RivalBook';
 import { StoryBoard, type BoardTab } from '../careerWorld/StoryBoard';
-import { peopleOf, personScene, sceneMark, unwatched, type SceneId } from '../careerWorld/storyline';
+import { pageToTell, peopleOf, personScene, sceneMark, unwatched, type SceneId } from '../careerWorld/storyline';
 import { fetchPieces, piece } from './piece';
 import { verifiedSetExperience } from '../clubhouseTalk/setExperience';
 import { CourtDuel } from '../careerWorld/CourtEffect';
@@ -1713,7 +1713,10 @@ export function WaveX2CareerView({
   /** Before the first line of the story the player says who they are. A career that has been played keeps its look and can change it in the profile. */
   const [heroEdit, setHeroEdit] = useState(false);
   const heroIntro = raffle && Boolean(displayNameScope) && !heroLook.chosen;
-  useEffect(() => { if (raffle && !heroIntro) setWorldScene(at => at ?? 0); }, [raffle, heroIntro]);
+  // Then the start is told in order: the next page opens by itself once the result is closed, until the first title.
+  const nextPage = pageToTell(worldChapter?.id, storySeen, state.matchSeq);
+  const told = (tab === 'home' || tab === 'matchday') && !modal && !worldBlocked && !state.draft && !heroIntro ? nextPage : undefined;
+  useEffect(() => { if (told !== undefined) setWorldScene(at => at ?? told); }, [told]);
   // No clean-up: the career leaves the screen while a set is played, and that is when the stands are drawn.
   useEffect(() => { bringDucks(storySeen >= 8); }, [storySeen]);
   const fame = incremental?.inc.world ? fameLevel(state.cleared, rankOf(incremental.inc)) : 0;
@@ -4014,6 +4017,8 @@ export function WaveX2CareerView({
           rankedEvent={rankedCupResult?{format:'cup',tier:cupActive?.tier??rankedCup?.view.last?.tier,active:Boolean(cupActive),nextRival:cupActive?.next.rivalName,ordinal:liveRecord!.setup.rankedCupEventV1!.ordinal,placement:cupActive?undefined:rankedCup?.view.last?.placement,followup:rankedFollowup,open:rankedResultNext}:rankedMiniResult?{active:Boolean(rankedActive),nextRival:rankedActive?.next.name,ordinal:liveRecord!.setup.rankedEventV1!.ordinal,place:rankedActive?undefined:rankedCompetition?.view.last?.table.find(p=>p.id==='you')?.rank,open:rankedResultNext}:undefined}
           onNext={(keyboard, titleObjective) => {
             if(rankedResult){rankedResultNext(keyboard);return;}
+            // The start of the story is told before the next set, not skipped over by it.
+            if (nextPage !== undefined) { onDismissReward(); goFromControl(tone === 'milestone' ? 'home' : 'matchday', keyboard); return; }
             if (clubhouse && tone !== 'milestone' && next?.live) { void play(next, true); return; }
             if (titleObjective) titleObjectiveFocus.current = {keyboard, career:state.athlete.createdAtMs, seq:state.matchSeq};
             onDismissReward();
