@@ -1120,7 +1120,7 @@
     "path": "career-art/projects/project-1.webp",
     "w": 960,
     "h": 480,
-    "kb": 40,
+    "kb": 65,
     "fit": "box",
     "box": [
      0,
@@ -1133,7 +1133,7 @@
     "path": "career-art/projects/project-2.webp",
     "w": 960,
     "h": 480,
-    "kb": 40,
+    "kb": 65,
     "fit": "box",
     "box": [
      16,
@@ -1146,7 +1146,7 @@
     "path": "career-art/projects/project-3.webp",
     "w": 960,
     "h": 480,
-    "kb": 40,
+    "kb": 65,
     "fit": "box",
     "box": [
      0,
@@ -1159,7 +1159,7 @@
     "path": "career-art/projects/project-4.webp",
     "w": 960,
     "h": 480,
-    "kb": 40,
+    "kb": 65,
     "fit": "box",
     "box": [
      12,
@@ -1172,7 +1172,7 @@
     "path": "career-art/projects/project-5.webp",
     "w": 960,
     "h": 480,
-    "kb": 40,
+    "kb": 65,
     "fit": "box",
     "box": [
      664,
@@ -1185,7 +1185,7 @@
     "path": "career-art/projects/project-6.webp",
     "w": 960,
     "h": 480,
-    "kb": 40,
+    "kb": 65,
     "fit": "box",
     "box": [
      0,
@@ -1198,7 +1198,7 @@
     "path": "career-art/projects/project-7.webp",
     "w": 960,
     "h": 480,
-    "kb": 40,
+    "kb": 65,
     "fit": "box",
     "box": [
      184,
@@ -1211,10 +1211,10 @@
   "wave": 1
  },
  {
-  "id": "things-pets",
-  "aspect": "4:3",
+  "id": "things-1",
+  "aspect": "1:1",
   "cols": 3,
-  "rows": 2,
+  "rows": 3,
   "transparent": true,
   "refs": [
    "style-board.webp"
@@ -1297,20 +1297,7 @@
      248,
      246
     ]
-   }
-  ],
-  "wave": 2
- },
- {
-  "id": "things-floor",
-  "aspect": "4:3",
-  "cols": 3,
-  "rows": 2,
-  "transparent": true,
-  "refs": [
-   "style-board.webp"
-  ],
-  "cells": [
+   },
    {
     "path": "career-art/things/cactus.webp",
     "w": 256,
@@ -1349,7 +1336,20 @@
      248,
      246
     ]
-   },
+   }
+  ],
+  "wave": 2
+ },
+ {
+  "id": "things-2",
+  "aspect": "1:1",
+  "cols": 3,
+  "rows": 3,
+  "transparent": true,
+  "refs": [
+   "style-board.webp"
+  ],
+  "cells": [
    {
     "path": "career-art/things/arcade.webp",
     "w": 256,
@@ -1388,111 +1388,7 @@
      248,
      246
     ]
-   }
-  ],
-  "wave": 2
- },
- {
-  "id": "things-wall",
-  "aspect": "4:3",
-  "cols": 3,
-  "rows": 2,
-  "transparent": true,
-  "refs": [
-   "style-board.webp"
-  ],
-  "cells": [
-   {
-    "path": "career-art/things/poster.webp",
-    "w": 256,
-    "h": 256,
-    "kb": 22,
-    "fit": "box",
-    "box": [
-     8,
-     26,
-     248,
-     246
-    ]
    },
-   {
-    "path": "career-art/things/neon.webp",
-    "w": 256,
-    "h": 256,
-    "kb": 22,
-    "fit": "box",
-    "box": [
-     8,
-     26,
-     248,
-     246
-    ]
-   },
-   {
-    "path": "career-art/things/cuckoo.webp",
-    "w": 256,
-    "h": 256,
-    "kb": 22,
-    "fit": "box",
-    "box": [
-     8,
-     26,
-     248,
-     246
-    ]
-   },
-   {
-    "path": "career-art/things/map.webp",
-    "w": 256,
-    "h": 256,
-    "kb": 22,
-    "fit": "box",
-    "box": [
-     8,
-     26,
-     248,
-     246
-    ]
-   },
-   {
-    "path": "career-art/things/window.webp",
-    "w": 256,
-    "h": 256,
-    "kb": 22,
-    "fit": "box",
-    "box": [
-     8,
-     26,
-     248,
-     246
-    ]
-   },
-   {
-    "path": "career-art/things/socks.webp",
-    "w": 256,
-    "h": 256,
-    "kb": 22,
-    "fit": "box",
-    "box": [
-     8,
-     26,
-     248,
-     246
-    ]
-   }
-  ],
-  "wave": 2
- },
- {
-  "id": "gifts",
-  "aspect": "1:1",
-  "cols": 3,
-  "rows": 3,
-  "transparent": true,
-  "refs": [
-   "style-board.webp"
-  ],
-  "cells": [
    {
     "path": "career-art/things/fridge.webp",
     "w": 256,
@@ -1533,7 +1429,98 @@
     ]
    },
    {
+    "path": "career-art/things/cuckoo.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "box",
+    "box": [
+     8,
+     26,
+     248,
+     246
+    ]
+   },
+   {
+    "path": "career-art/things/socks.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "box",
+    "box": [
+     8,
+     26,
+     248,
+     246
+    ]
+   },
+   {
     "path": "career-art/things/onair.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "box",
+    "box": [
+     8,
+     26,
+     248,
+     246
+    ]
+   }
+  ],
+  "wave": 2
+ },
+ {
+  "id": "things-3",
+  "aspect": "1:1",
+  "cols": 3,
+  "rows": 3,
+  "transparent": true,
+  "refs": [
+   "style-board.webp"
+  ],
+  "cells": [
+   {
+    "path": "career-art/things/poster.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "box",
+    "box": [
+     8,
+     26,
+     248,
+     246
+    ]
+   },
+   {
+    "path": "career-art/things/neon.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "box",
+    "box": [
+     8,
+     26,
+     248,
+     246
+    ]
+   },
+   {
+    "path": "career-art/things/map.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "box",
+    "box": [
+     8,
+     26,
+     248,
+     246
+    ]
+   },
+   {
+    "path": "career-art/things/window.webp",
     "w": 256,
     "h": 256,
     "kb": 22,
@@ -1614,29 +1601,9 @@
   "wave": 2
  },
  {
-  "id": "matchday-0",
-  "aspect": "9:16",
-  "cols": 1,
-  "rows": 1,
-  "transparent": false,
-  "refs": [
-   "style-board.webp"
-  ],
-  "cells": [
-   {
-    "path": "career-art/matchday/municipal-club.webp",
-    "w": 720,
-    "h": 1280,
-    "kb": 130,
-    "fit": "cover"
-   }
-  ],
-  "wave": 2
- },
- {
   "id": "matchday-1",
-  "aspect": "9:16",
-  "cols": 1,
+  "aspect": "1:1",
+  "cols": 2,
   "rows": 1,
   "transparent": false,
   "refs": [
@@ -1645,19 +1612,28 @@
   ],
   "cells": [
    {
+    "path": "career-art/matchday/municipal-club.webp",
+    "w": 720,
+    "h": 1280,
+    "kb": 130,
+    "fit": "cover",
+    "soft": 1.5
+   },
+   {
     "path": "career-art/matchday/regional-clay-circuit.webp",
     "w": 720,
     "h": 1280,
     "kb": 130,
-    "fit": "cover"
+    "fit": "cover",
+    "soft": 1.5
    }
   ],
   "wave": 2
  },
  {
   "id": "matchday-2",
-  "aspect": "9:16",
-  "cols": 1,
+  "aspect": "1:1",
+  "cols": 2,
   "rows": 1,
   "transparent": false,
   "refs": [
@@ -1670,37 +1646,25 @@
     "w": 720,
     "h": 1280,
     "kb": 130,
-    "fit": "cover"
-   }
-  ],
-  "wave": 2
- },
- {
-  "id": "matchday-3",
-  "aspect": "9:16",
-  "cols": 1,
-  "rows": 1,
-  "transparent": false,
-  "refs": [
-   "style-board.webp",
-   "matchday-3.webp"
-  ],
-  "cells": [
+    "fit": "cover",
+    "soft": 1.5
+   },
    {
     "path": "career-art/matchday/champions-arena.webp",
     "w": 720,
     "h": 1280,
     "kb": 130,
-    "fit": "cover"
+    "fit": "cover",
+    "soft": 1.5
    }
   ],
   "wave": 2
  },
  {
   "id": "crowd-1",
-  "aspect": "1:1",
+  "aspect": "9:16",
   "cols": 3,
-  "rows": 3,
+  "rows": 5,
   "transparent": true,
   "refs": [
    "court-board.webp"
@@ -1765,6 +1729,48 @@
    },
    {
     "path": "career-art/crowd/3.webp",
+    "w": 192,
+    "h": 272,
+    "kb": 30,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/crowd/4.webp",
+    "w": 192,
+    "h": 272,
+    "kb": 30,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/crowd/4.webp",
+    "w": 192,
+    "h": 272,
+    "kb": 30,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/crowd/4.webp",
+    "w": 192,
+    "h": 272,
+    "kb": 30,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/crowd/5.webp",
+    "w": 192,
+    "h": 272,
+    "kb": 30,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/crowd/5.webp",
+    "w": 192,
+    "h": 272,
+    "kb": 30,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/crowd/5.webp",
     "w": 192,
     "h": 272,
     "kb": 30,
@@ -1775,9 +1781,9 @@
  },
  {
   "id": "crowd-2",
-  "aspect": "1:1",
+  "aspect": "3:4",
   "cols": 3,
-  "rows": 3,
+  "rows": 4,
   "transparent": true,
   "refs": [
    "court-board.webp"
@@ -1785,48 +1791,6 @@
   "strip": 3,
   "cells": [
    {
-    "path": "career-art/crowd/4.webp",
-    "w": 192,
-    "h": 272,
-    "kb": 30,
-    "fit": "strip"
-   },
-   {
-    "path": "career-art/crowd/4.webp",
-    "w": 192,
-    "h": 272,
-    "kb": 30,
-    "fit": "strip"
-   },
-   {
-    "path": "career-art/crowd/4.webp",
-    "w": 192,
-    "h": 272,
-    "kb": 30,
-    "fit": "strip"
-   },
-   {
-    "path": "career-art/crowd/5.webp",
-    "w": 192,
-    "h": 272,
-    "kb": 30,
-    "fit": "strip"
-   },
-   {
-    "path": "career-art/crowd/5.webp",
-    "w": 192,
-    "h": 272,
-    "kb": 30,
-    "fit": "strip"
-   },
-   {
-    "path": "career-art/crowd/5.webp",
-    "w": 192,
-    "h": 272,
-    "kb": 30,
-    "fit": "strip"
-   },
-   {
     "path": "career-art/crowd/6.webp",
     "w": 192,
     "h": 272,
@@ -1846,21 +1810,7 @@
     "h": 272,
     "kb": 30,
     "fit": "strip"
-   }
-  ],
-  "wave": 2
- },
- {
-  "id": "crowd-3",
-  "aspect": "1:1",
-  "cols": 3,
-  "rows": 3,
-  "transparent": true,
-  "refs": [
-   "court-board.webp"
-  ],
-  "strip": 3,
-  "cells": [
+   },
    {
     "path": "career-art/crowd/7.webp",
     "w": 192,
@@ -1947,7 +1897,7 @@
     "thumb": "src/assets/mobile-art/room-4.webp"
    }
   ],
-  "wave": 3
+  "wave": 2
  },
  {
   "id": "home-6",
@@ -1969,7 +1919,7 @@
     "thumb": "src/assets/mobile-art/room-5.webp"
    }
   ],
-  "wave": 3
+  "wave": 2
  },
  {
   "id": "home-7",
@@ -1991,7 +1941,7 @@
     "thumb": "src/assets/mobile-art/room-6.webp"
    }
   ],
-  "wave": 3
+  "wave": 2
  },
  {
   "id": "home-8",
@@ -2013,7 +1963,7 @@
     "thumb": "src/assets/mobile-art/room-7.webp"
    }
   ],
-  "wave": 3
+  "wave": 2
  },
  {
   "id": "chapter-8",
@@ -2117,8 +2067,8 @@
  },
  {
   "id": "world-1",
-  "aspect": "1:1",
-  "cols": 4,
+  "aspect": "4:3",
+  "cols": 5,
   "rows": 4,
   "transparent": true,
   "refs": [
@@ -2236,20 +2186,7 @@
     "h": 256,
     "kb": 16,
     "fit": "bust"
-   }
-  ],
-  "wave": 3
- },
- {
-  "id": "world-2",
-  "aspect": "4:3",
-  "cols": 4,
-  "rows": 3,
-  "transparent": true,
-  "refs": [
-   "style-board.webp"
-  ],
-  "cells": [
+   },
    {
     "path": "career-art/world/vera.webp",
     "w": 256,
@@ -2277,7 +2214,20 @@
     "h": 256,
     "kb": 16,
     "fit": "bust"
-   },
+   }
+  ],
+  "wave": 3
+ },
+ {
+  "id": "world-2",
+  "aspect": "4:3",
+  "cols": 5,
+  "rows": 4,
+  "transparent": true,
+  "refs": [
+   "style-board.webp"
+  ],
+  "cells": [
    {
     "path": "career-art/world/zoe.webp",
     "w": 256,
@@ -2333,20 +2283,7 @@
     "h": 256,
     "kb": 16,
     "fit": "bust"
-   }
-  ],
-  "wave": 3
- },
- {
-  "id": "world-3",
-  "aspect": "4:3",
-  "cols": 4,
-  "rows": 3,
-  "transparent": true,
-  "refs": [
-   "style-board.webp"
-  ],
-  "cells": [
+   },
    {
     "path": "career-art/world/lara.webp",
     "w": 256,
@@ -2504,7 +2441,79 @@
     "fit": "strip"
    }
   ],
-  "wave": 4
+  "wave": 3
+ },
+ {
+  "id": "victory",
+  "aspect": "4:3",
+  "cols": 4,
+  "rows": 2,
+  "transparent": true,
+  "refs": [
+   "court-board.webp",
+   "court-nora-sam.webp"
+  ],
+  "strip": 2,
+  "still": true,
+  "cells": [
+   {
+    "path": "career-art/motion/mia-victory.webp",
+    "w": 320,
+    "h": 400,
+    "kb": 110,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/motion/mia-victory.webp",
+    "w": 320,
+    "h": 400,
+    "kb": 110,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/motion/leo-victory.webp",
+    "w": 320,
+    "h": 400,
+    "kb": 110,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/motion/leo-victory.webp",
+    "w": 320,
+    "h": 400,
+    "kb": 110,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/motion/nora-victory.webp",
+    "w": 320,
+    "h": 400,
+    "kb": 110,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/motion/nora-victory.webp",
+    "w": 320,
+    "h": 400,
+    "kb": 110,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/motion/sam-victory.webp",
+    "w": 320,
+    "h": 400,
+    "kb": 110,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/motion/sam-victory.webp",
+    "w": 320,
+    "h": 400,
+    "kb": 110,
+    "fit": "strip"
+   }
+  ],
+  "wave": 3
  },
  {
   "id": "motion-alex",
@@ -2589,7 +2598,7 @@
     "fit": "strip"
    }
   ],
-  "wave": 4
+  "wave": 3
  },
  {
   "id": "motion-mateo",
@@ -3008,78 +3017,6 @@
    },
    {
     "path": "career-art/motion/sam-backhand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
-   }
-  ],
-  "wave": 4
- },
- {
-  "id": "victory",
-  "aspect": "4:3",
-  "cols": 4,
-  "rows": 2,
-  "transparent": true,
-  "refs": [
-   "court-board.webp",
-   "court-nora-sam.webp"
-  ],
-  "strip": 2,
-  "still": true,
-  "cells": [
-   {
-    "path": "career-art/motion/mia-victory.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
-   },
-   {
-    "path": "career-art/motion/mia-victory.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
-   },
-   {
-    "path": "career-art/motion/leo-victory.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
-   },
-   {
-    "path": "career-art/motion/leo-victory.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
-   },
-   {
-    "path": "career-art/motion/nora-victory.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
-   },
-   {
-    "path": "career-art/motion/nora-victory.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
-   },
-   {
-    "path": "career-art/motion/sam-victory.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
-   },
-   {
-    "path": "career-art/motion/sam-victory.webp",
     "w": 320,
     "h": 400,
     "kb": 110,

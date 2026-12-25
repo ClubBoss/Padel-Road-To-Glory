@@ -63,7 +63,7 @@ def fit(cell, spec):
     if how == 'cover':
         scale = max(w / cell.width, h / cell.height)
         big = cell.convert('RGB').resize((round(cell.width * scale), round(cell.height * scale)), Image.LANCZOS)
-        if scale > 1.35:
+        if scale > spec.get('soft', 1.35):
             bad.append(f'too small ({cell.width}x{cell.height}), will look soft')
         x, y = (big.width - w) // 2, (big.height - h) // 2
         return big.crop((x, y, x + w, y + h)), bad

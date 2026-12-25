@@ -117,45 +117,61 @@ def later():
              'man of 50, dark skin, flat cream cap, brown jacket', 'woman of 25, long black hair, light grey hoodie', 'man of 35, dark skin, short curls, brick red sweater',
              'boy of 14, blond hair, navy jacket', 'woman of 60, dark skin, grey hair, cream head scarf, dusty blue coat', 'woman of 30, brown bob, lilac blouse')
     poses = ('watching, arms down', 'clapping, hands together at the chest', 'cheering, mouth open, elbows bent and both fists raised no higher than the top of the head')
-    for k in range(3):
-        items = [(f'career-art/crowd/{k * 3 + i + 1}.webp', 192, 272, 30, 'strip', None, f'{who}: {pose}') for i, who in enumerate(crowd[k * 3:k * 3 + 3]) for pose in poses]
-        sheet(f'crowd-{k + 1}', 4, 3, 3, items, grid(3, 3, 'one padel spectator, front view, from the head down to the thighs, body centred, thighs cut by the bottom of the cell')
-              + 'Every row is one person in three poses: same face, clothes, scale and head position, only arms and mouth change. No yellow, orange or teal clothes. ', style=COURT, board='court-board.webp', strip=3)
+    for k, (first, last) in enumerate(((0, 5), (5, 9))):
+        items = [(f'career-art/crowd/{i + 1}.webp', 192, 272, 30, 'strip', None, f'{crowd[i]}: {pose}') for i in range(first, last) for pose in poses]
+        sheet(f'crowd-{k + 1}', 4, 3, last - first, items, grid(3, last - first, 'one padel spectator, front view, from the head down to the thighs, body centred, thighs cut by the bottom of the cell')
+              + 'Every row is one person in three poses: same face, clothes, scale and head position, only arms and mouth change. No yellow, orange or teal clothes. ',
+              aspect='9:16' if last - first == 5 else '3:4', style=COURT, board='court-board.webp', strip=3)
 
 
 # What the player meets first comes first. A wave is about one quota window (11 pictures) and ends with a push.
 WAVES = (
     'faces-1 faces-2 faces-3 faces-4 faces-5 faces-6 faces-7 faces-8 awards-1 awards-2 stage-0',
     'starting-kit story-people bakery keepsakes trophies chests emblems stage-1 stage-2 stage-3 projects',
-    'things-pets things-floor things-wall gifts matchday-0 matchday-1 matchday-2 matchday-3 crowd-1 crowd-2 crowd-3',
-    'home-5 home-6 home-7 home-8 chapter-8 chapter-9 chapter-10 chapter-11 chapter-12 world-1 world-2 world-3',
-    'sofia-body motion-alex motion-mateo motion-mia motion-leo motion-nora motion-sam victory',
+    'things-1 things-2 things-3 matchday-1 matchday-2 crowd-1 crowd-2 home-5 home-6 home-7 home-8',
+    'chapter-8 chapter-9 chapter-10 chapter-11 chapter-12 world-1 world-2 sofia-body victory motion-alex',
+    'motion-mateo motion-mia motion-leo motion-nora motion-sam',
 )
 
 
 def life():
     """Third order, 25 Dec: things for the home and the signs of the sponsors."""
     thing = lambda id, text: (f'career-art/things/{id}.webp', 256, 256, 22, 'box', None, text, {'box': (8, 26, 248, 246)})
-    obj = 'one object for a cosy room, simple strong silhouette, readable at 44 px, resting shadow not drawn'
-    sheet('things-pets', 5, 3, 2, [thing('goldfish', 'orange goldfish in a round glass bowl on a small wooden stand'), thing('cat', 'grey cat sitting, face to the viewer, unimpressed look'),
-        thing('dog', 'ginger dog sitting with a yellow-green ball in its mouth, happy'), thing('tortoise', 'small tortoise walking, seen from the side, calm face'),
-        thing('parrot', 'red parrot with blue and yellow wing on a wooden perch'), thing('duck', 'real yellow duck standing, proud look')],
-        grid(3, 2, obj) + 'Pets of a padel player, charming and full of character, complete from head to feet. ', aspect='4:3')
-    sheet('things-floor', 5, 3, 2, [thing('cactus', 'cactus with one pink flower in a terracotta pot'), thing('records', 'record player on a small wooden cabinet with records on the shelf'),
-        thing('telescope', 'brass and navy telescope on a wooden tripod'), thing('arcade', 'violet arcade machine, a tiny padel court on its screen'),
-        thing('aquarium', 'wide aquarium on a wooden cabinet, two orange and two yellow fish'), thing('piano', 'dark red upright piano with open keys')],
-        grid(3, 2, obj) + 'Furniture that stands on the floor, seen from the front and slightly from above, complete to its feet. ', aspect='4:3')
-    sheet('things-wall', 5, 3, 2, [thing('poster', 'old paper cup poster with a torn lower edge, painted racket and ball, colour bars instead of words'), thing('neon', 'round neon lamp shaped like a padel ball, yellow-green light on a dark square board'),
-        thing('cuckoo', 'wooden cuckoo clock with a small yellow duck looking out of its door, two weights'), thing('map', 'folded paper map with a dashed route between small pins'),
-        thing('window', 'arched stained glass window with a yellow-green ball in the middle, red, gold, blue and teal glass'), thing('socks', 'two pairs of striped socks, red and teal, pegged on a short string')],
-        grid(3, 2, obj) + 'Things that hang on a wall, seen straight from the front, nothing behind them. ', aspect='4:3')
     logo = lambda id, text: (f'career-art/brands/{id}.webp', 256, 256, 18, 'box', None, 'square sign with rounded corners filling most of its cell: ' + text, {'box': (0, 0, 256, 256)})
-    sheet('gifts', 5, 3, 3, [thing('fridge', 'small red drinks fridge with a glass door, rows of orange, yellow and green bottles'), thing('glasscourt', 'table model of a blue padel court with glass walls and a tiny net'),
-        thing('coffee', 'chrome and red espresso machine on a wooden stand, a cup under it'), thing('onair', 'red glowing studio lamp sign on two short chains, a white microphone symbol on it'),
-        logo('rayo', 'yellow lightning bolt on orange'), logo('muro', 'four glass blocks on blue, one of them yellow-green'), logo('globo', 'cream coffee cup on dark brown, a dotted lob curve above it'),
-        logo('doble', 'one yellow and one white sock side by side on teal'), logo('pista', 'white television with a violet play triangle on violet')],
-        grid(3, 3, 'one object or one sign, simple strong silhouette, readable at 44 px, resting shadow not drawn')
-        + 'The first four are gifts for a room, complete to their feet. The last five are flat painted signs of invented sponsors, picture only, all exactly the same size and shape. ')
+    obj = grid(3, 3, 'one object for a cosy room, simple strong silhouette, readable at 44 px, resting shadow not drawn')
+    sheet('things-1', 5, 3, 3, [
+        thing('goldfish', 'orange goldfish in a round glass bowl on a small wooden stand'),
+        thing('cat', 'grey cat sitting, face to the viewer, unimpressed look'),
+        thing('dog', 'ginger dog sitting with a yellow-green ball in its mouth, happy'),
+        thing('tortoise', 'small tortoise walking, seen from the side, calm face'),
+        thing('parrot', 'red parrot with blue and yellow wing on a wooden perch'),
+        thing('duck', 'real yellow duck standing, proud look'),
+        thing('cactus', 'cactus with one pink flower in a terracotta pot'),
+        thing('records', 'record player on a small wooden cabinet with records on the shelf'),
+        thing('telescope', 'brass and navy telescope on a wooden tripod'),
+    ], obj + 'Six pets of a padel player, charming and full of character, then three things that stand on the floor. Everything complete down to its feet. ')
+    sheet('things-2', 5, 3, 3, [
+        thing('arcade', 'violet arcade machine, a tiny padel court on its screen'),
+        thing('aquarium', 'wide aquarium on a wooden cabinet, two orange and two yellow fish'),
+        thing('piano', 'dark red upright piano with open keys'),
+        thing('fridge', 'small red drinks fridge with a glass door, rows of orange, yellow and green bottles'),
+        thing('glasscourt', 'table model of a blue padel court with glass walls and a tiny net'),
+        thing('coffee', 'chrome and red espresso machine on a wooden stand, a cup under it'),
+        thing('cuckoo', 'wooden cuckoo clock with a small yellow duck looking out of its door, two weights'),
+        thing('socks', 'two pairs of striped socks, red and teal, pegged on a short string'),
+        thing('onair', 'red glowing studio lamp sign on two short chains, a white microphone symbol on it'),
+    ], obj + 'Six things that stand on the floor, seen from the front and slightly from above, complete down to their feet, then three that hang on a wall. ')
+    sheet('things-3', 5, 3, 3, [
+        thing('poster', 'old paper cup poster with a torn lower edge, painted racket and ball, colour bars instead of words'),
+        thing('neon', 'round neon lamp shaped like a padel ball, yellow-green light on a dark square board'),
+        thing('map', 'folded paper map with a dashed route between small pins'),
+        thing('window', 'arched stained glass window with a yellow-green ball in the middle, red, gold, blue and teal glass'),
+        logo('rayo', 'yellow lightning bolt on orange'),
+        logo('muro', 'four glass blocks on blue, one of them yellow-green'),
+        logo('globo', 'cream coffee cup on dark brown, a dotted lob curve above it'),
+        logo('doble', 'one yellow and one white sock side by side on teal'),
+        logo('pista', 'white television with a violet play triangle on violet'),
+    ], obj + 'Four things that hang on a wall, seen straight from the front, nothing behind them, then five flat painted signs of invented sponsors, picture only, all exactly the same size and shape. ')
 
 
 def players():
@@ -267,7 +283,7 @@ def main():
     built = {1: 'row of four modern floodlights hanging from a slim beam, soft light cones', 2: 'junior corner: three children with small rackets, a ball basket and a wooden equipment shelf',
              3: 'long new glass court wall with slim steel posts and a small red flag', 4: 'small wooden spectator stand filled with cheering fans', 5: 'tall burgundy banner with a gold cup beside a small golden player statue',
              6: 'timber roof with wooden posts and three warm hanging lamps', 7: 'white academy building with a red flag and a ball sign over the door'}
-    sheet('projects', 2, 2, 4, [(f'career-art/projects/project-{n}.webp', 960, 480, 40, 'box', frame(n), built[n], {'box': [v * 2 for v in boxes[n]]}) for n in range(1, 8)],
+    sheet('projects', 2, 2, 4, [(f'career-art/projects/project-{n}.webp', 960, 480, 65, 'box', frame(n), built[n], {'box': [v * 2 for v in boxes[n]]}) for n in range(1, 8)],
           grid(2, 4, 'one wide object seen straight from the front') + 'Things the player builds at a club; the last cell stays empty. The second attached picture shows today\'s placeholders in the same order. ')
 
     home = lambda name, room, text: sheet(f'home-{room + 1}', 2, 1, 1, [(f'career-homes/{name}.webp', 900, 900, 145, 'cover', f'career-homes/{name}.webp', text, {'thumb': f'src/assets/mobile-art/room-{room}.webp'})],
@@ -287,17 +303,17 @@ def main():
     scene(12, 'Club door open to bright morning light, noticeboard beside it, a racket bag by the step')
     clubs = ('municipal-club', 'regional-clay-circuit', 'coastal-masters', 'champions-arena')
     says = ('Hometown brick hall with arched windows and old lamps', 'Clay club with a clock tower, cypress trees and a warm evening sky', 'Seaside court on a pier with a lighthouse and string lights at dusk', 'Night arena, full stands of soft lights, scoreboard with a gold cup')
-    for n, (club, text) in enumerate(zip(clubs, says)):
-        sheet(f'matchday-{n}', 3, 1, 1, [(f'career-art/matchday/{club}.webp', 720, 1280, 130, 'cover', None if n == 0 else f'duet-visual-excellence/matchday/matchday-{club}.webp', text)],
-              'Tall background behind match text on a phone: a padel court seen from behind the near baseline, the place in the upper half, calm dark court below, low contrast, no people. ', aspect='9:16', clear=False)
+    for k in (0, 2):
+        sheet(f'matchday-{k // 2 + 1}', 3, 2, 1, [(f'career-art/matchday/{clubs[n]}.webp', 720, 1280, 130, 'cover', None if n == 0 else f'duet-visual-excellence/matchday/matchday-{clubs[n]}.webp', says[n], {'soft': 1.5}) for n in (k, k + 1)],
+              'Two separate tall pictures side by side, each exactly half of the image, meeting in the middle without a gap or frame. Each is a background behind match text on a phone: a padel court seen from behind the near baseline, '
+              'the place in the upper half, calm dark court below, low contrast, no people. ', clear=False)
 
     # The court reads the same table, so a player looks alike in the list and in the match.
     world = json.load(open('src/experimental/careerWorld/worldPeople.json', encoding='utf-8'))
-    for k in range(1, 4):
-        items = [(f'career-art/world/{name}.webp', 256, 256, 16, 'bust', None, f'{p["sex"]}, {p["words"]}') for name, p in world.items() if p['sheet'] == k]
-        rows = len(items) // 4
-        sheet(f'world-{k}', 3, 4, rows, items, grid(4, rows, 'one head-and-shoulders portrait of a padel player, three-quarter view, same head size in every cell') + 'Every person has a different face and age. ',
-              aspect='1:1' if rows == 4 else '4:3')
+    names = list(world)
+    for k in range(2):
+        items = [(f'career-art/world/{name}.webp', 256, 256, 16, 'bust', None, f'{world[name]["sex"]}, {world[name]["words"]}') for name in names[k * 20:k * 20 + 20]]
+        sheet(f'world-{k + 1}', 3, 5, 4, items, grid(5, 4, 'one head-and-shoulders portrait of a padel player, three-quarter view, same head size in every cell') + 'Every person has a different face and age. ', aspect='4:3')
     later()
     life()
     players()
