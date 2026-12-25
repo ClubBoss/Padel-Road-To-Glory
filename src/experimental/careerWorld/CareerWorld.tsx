@@ -438,6 +438,8 @@ export function ResultWorld({ state, inc, record, direction, onFix, busy, you, r
   if (!stars.length && !deal && !voice && !path && !moments.length && !lesson && !counted && !turned && !shown && !loss && !club && !signed) return null;
   const top = shown ? Math.max(shown.before, shown.after) * 1.15 : 1;
   return <div className="cw-result" data-testid="cw-result">
+    {/* A defeat asks "what now": the advice first, the course of the set after it. */}
+    {loss && <LossCoach read={loss} onFix={onFix} busy={busy} ru={ru} />}
     {path && <SetFlow path={path} ru={ru} />}
     {fact && stars.length > 0 && <p data-testid="cw-result-stars"><strong>{fact.rival}</strong><RivalStars memory={world.rivals[fact.rival]} fresh={stars} /></p>}
     {voice && <ResultVoice state={state} world={world} partner={live ? record!.setup.partnerId : undefined} />}
@@ -447,7 +449,6 @@ export function ResultWorld({ state, inc, record, direction, onFix, busy, you, r
     {sponsor && <p data-testid="cw-result-sponsor"><Coins size={20} aria-hidden="true" /><strong>{ru ? 'Спонсор платит больше' : 'Your sponsor pays more'}</strong><span className="x2-num">{sponsor}</span></p>}
     {club && <p data-testid="cw-result-fans"><Users size={20} aria-hidden="true" /><strong>{state.cleared > 1 ? 'More fans at your courts' : 'Fans now bring your name'}</strong><b className="cw-banner">{you ?? state.athlete.athleteName}</b></p>}
     {signed > 0 && <p data-testid="cw-result-signed"><Coins size={20} aria-hidden="true" /><strong>First sponsor. Pays even while you are away</strong><span className="x2-num">{dollars(signed)}/h</span></p>}
-    {loss && <LossCoach read={loss} onFix={onFix} busy={busy} ru={ru} />}
     {counted && !loss && <p data-testid="cw-result-progress">{coach?.face.src && <img className="cw-face" src={coach.face.src} alt="" width={32} height={32} />}<strong>{l(active.title)}</strong><Pips have={world.active!.marks.length} need={active.need} label={ru ? 'Ход урока' : 'Lesson progress'} /></p>}
     {moments.map(m => { const Icon = m.axis ? AXIS_ICON[m.axis] : MOMENT_ICON[m.kind]; return <p key={m.id} data-testid="cw-result-moment" data-kind={m.kind}><Icon size={20} aria-hidden="true" /><strong>{l(m.title)}</strong></p>; })}
     {turned && <p data-testid="cw-result-turned"><Swords size={20} aria-hidden="true" /><strong>{ru ? 'Серия прервана' : 'Run broken'}</strong><span className="cw-run">{Array.from({ length: Math.min(8, turned[1].broke![1]) }, (_, i) => <i key={i} />)}</span><Check size={18} aria-hidden="true" /></p>}
