@@ -32,9 +32,9 @@ describe('painted poses that meet the ball', () => {
   });
 
   it('turns to the side the ball comes to', () => {
-    const side = sprite(90), ready = sprite(80);
-    expect(racketSide(turnedForStroke(side, ready, true, 1))).toBe(1);
-    expect(racketSide(turnedForStroke(side, ready, true, -1))).toBe(-1);
+    const side = sprite(90);
+    expect(racketSide(turnedForStroke(side, 1))).toBe(1);
+    expect(racketSide(turnedForStroke(side, -1))).toBe(-1);
   });
 
   it('walks to the ball instead of folding the wrist', () => {

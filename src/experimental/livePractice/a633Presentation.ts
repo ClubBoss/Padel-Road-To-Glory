@@ -5,6 +5,8 @@ export interface A633ReachVisual {
   readonly preparation:number;
   readonly phase:'preparing'|'committed';
   readonly intent:'pressure'|'lob'|'placed';
+  /** Career World: 1 at the moment the charge became full, then down to 0. */
+  readonly flash?:number;
 }
 type CommandPhase = 'holding'|'committed'|'release';
 

@@ -114,6 +114,8 @@ export interface PresentationActorState {
     /** Career World: each foot's place relative to the stance. The body stays where it is. */
     readonly legs?: ActorLegs;
     /** Career World: the body turns before the stroke, meets the ball and turns back. Changes the drawn pose only. */
+    /** How full the stroke is that the player holds, 0..1: the arm with the racket rises with it. */
+    readonly raise?: number;
     /** The side of the screen the ball will be met on. */
     readonly side?: -1 | 1;
     /** The ball this player is about to hit, from its flight, and where the player will be by then. */

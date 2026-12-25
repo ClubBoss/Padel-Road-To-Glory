@@ -49,3 +49,15 @@ Today's nine spectators are drawn by `scripts/career-art-crowd.py`. New art repl
 - The head stays inside the top 40% (112 px) in the first two poses: the court moves that part to follow the ball.
 - Style of the players on court: painted pixel art with a dark outline, light from the upper left. Must read at 22 x 30 px.
 - Nine different people (age, build, hair, skin). Muted clothes: no yellow (ball), no teal or orange (the two pairs). No text or logos.
+
+## Second owner's round (25 Dec 2026)
+- **Net**: after a net fault the ball sinks into the net and drops on the hitter's side (`stopAtNet`, only the picture after the point).
+- **Steps** have no sound in Career World.
+- **Racket in the fist** (`integratedMatch/grips.ts`): the fist of every painted pose was measured, so the racket no longer stands on a forearm or
+  beside the head; a hanging arm lets it hang. The painted fist is drawn over the handle. A pose is known by its frame size, so repainted
+  frames keep the anchors of their own sheet and need a new line here.
+- **Backswing**: the hero turns and the fist rises with the charge, before the face up to one half, then above the shoulder.
+- **Arc**: thin and see-through, brighter with the charge, one flash when full. It and the arm take one number from `CourtWindup`. Before, the arc
+  was hidden for up to two seconds whenever a line of text was shown and at any pace but 1x.
+- **Energy** is a thin scale in the name plate under each player; the four scales at the top are left to screen readers.
+- **Kept aim**: `docs/kept-aim.md`.

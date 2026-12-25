@@ -1,4 +1,5 @@
 import type { Coming } from './courtWindup';
+import { RAISE_FROM } from '../integratedMatch/grips';
 import type { ActorLegs, FootOffset, PresentationActorState } from '../integratedMatch/contract';
 
 /**
@@ -80,21 +81,22 @@ export class CourtGait {
    * only in a stroke, where the turn is painted.
    */
   dress(actors: readonly PresentationActorState[], now: number, turned: (id: string) => -1 | 1 | undefined = () => undefined,
-    coming: (id: string) => Coming | undefined = () => undefined, drawn: (id: string) => { x: number; z: number } | undefined = () => undefined): readonly PresentationActorState[] {
+    coming: (id: string) => Coming | undefined = () => undefined, drawn: (id: string) => { x: number; z: number } | undefined = () => undefined,
+    lift: (id: string) => { readonly raise: number; readonly side: -1 | 1 } | undefined = () => undefined): readonly PresentationActorState[] {
     return actors.map(a => {
       if (a.position.mode !== 'world-3d') return a;
-      const off = drawn(a.id), legs = this.step(a.id, a.position.x + (off?.x ?? 0), a.position.z + (off?.z ?? 0), now), ahead = coming(a.id);
+      const off = drawn(a.id), legs = this.step(a.id, a.position.x + (off?.x ?? 0), a.position.z + (off?.z ?? 0), now), ahead = coming(a.id), up = lift(a.id), arm = up && up.raise > RAISE_FROM ? up : undefined;
       const kinematics = a.kinematics ?? { leanRad: 0, crouchPx: 0, isPlanted: true };
       if (a.strike) {
         // The feet come under the painted stroke by contact and step out of it again at the end of the follow-through.
         const t = a.strike.ticksToImpact, pose = strokePose(a.action, a.team, t);
         const k = t > 0 ? Math.min(1, t / 5) : pose ? Math.max(0, Math.min(1, (-t - 8) / 6)) : 0;
         const ease = (f: FootOffset) => ({ x: f.x * k, z: f.z * k, lift: f.lift * k });
-        return { ...a, kinematics: { ...kinematics, legs: { left: ease(legs.left), right: ease(legs.right) }, ...(pose ? { pose } : {}) } };
+        return { ...a, kinematics: { ...kinematics, legs: { left: ease(legs.left), right: ease(legs.right) }, ...(pose ? { pose } : {}), ...(arm ? { raise: arm.raise, side: arm.side } : {}) } };
       }
-      const side = a.team === 'near' ? turned(a.id) : undefined;
+      const side = a.team === 'near' ? turned(a.id) ?? arm?.side : undefined;
       if (a.action !== 'ready' && a.action !== 'run_left' && a.action !== 'run_right') return a;
-      return { ...a, action: 'ready' as const, kinematics: { ...kinematics, shuffleStep: undefined, shufflePx: 0, legs, ...(side ? { pose: 'turned' as const, side } : {}), ...(ahead ? { coming: ahead } : {}) } };
+      return { ...a, action: 'ready' as const, kinematics: { ...kinematics, shuffleStep: undefined, shufflePx: 0, legs, ...(side ? { pose: 'turned' as const, side } : {}), ...(arm ? { raise: arm.raise } : {}), ...(ahead ? { coming: ahead } : {}) } };
     });
   }
 }

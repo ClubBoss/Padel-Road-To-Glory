@@ -88,3 +88,7 @@
 .live-practice[data-career-world] .live-changeover .live-frozen-cast-side { padding: 6px; }
 .live-practice[data-career-world] .live-changeover .live-frozen-cast-art img { width: 40px; height: 40px; }
 .live-practice[data-career-world] .clubhouse-court-heading .cw-net-bars { grid-column: 1 / -1; }
+
+/* Energy stands under each player on the court. The four numbers stay for a screen reader. */
+.live-practice[data-career-world][data-ux-direction='clubhouse'] .live-practice-hud-stack > .unified-stamina.unified-stamina-career[data-premium-stamina] {
+  position: absolute; width: 1px; height: 1px; min-height: 0; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); }

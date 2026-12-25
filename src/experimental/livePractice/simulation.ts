@@ -13,7 +13,7 @@ import { selectD23AthleteMastery } from './d23AthleteMastery';
 import { contextualContact, type ContextualBuild, type ContextualContact } from './contextualV1';
 import type { AthleteActionKind } from '../integratedMatch/contract';
 import { COURT_WORLD } from '../integratedMatch/courtProjection';
-import { advanceBall, advanceDead, driveTo, driveToCapped, otherTeam, sideOf, type Ball, type Contact, type PointResult, type Team } from './ball';
+import { advanceBall, advanceDead, stopAtNet, driveTo, driveToCapped, otherTeam, sideOf, type Ball, type Contact, type PointResult, type Team } from './ball';
 
 export const STEP = 1 / 60;
 export const RULES_VERSION = 1;
@@ -109,7 +109,8 @@ export type RehearsalAimRisk = Readonly<{
 }>;
 /** Optional shot intent. x: lateral placement (-1 left .. 1 right). y: gesture, up (-1) requests pressure, down (+1) a softer, higher shot. */
 export interface Aim { x: number; y: number }
-export interface RacketInput { held: boolean; swing?: Aim | null }
+/** `kept`: the thumb was lifted before the ball came. The aim and the strength reached so far stay until the stroke. */
+export interface RacketInput { held: boolean; kept?: true; swing?: Aim | null }
 export const RACKET_V1 = 'racket-release-v1' as const;
 export const RACKET_HELD_V1 = 'racket-held-v1' as const;
 export const RACKET_PREP_B = 'racket-prep-b-v1' as const;
@@ -558,6 +559,7 @@ export class PracticePoint {
   private lastMove: Direction | null = null;
   private lastAim: Aim | null = null;
   private racketHeld = false;
+  private racketKept = false;
   private heldConsumed = false;
   private heldTicks = 0;
   private selectedAim: Aim | null = null;
@@ -720,11 +722,12 @@ export class PracticePoint {
       x: Math.round(clamp(rawSwing.x, -1, 1) * 256) / 256,
       y: Math.round(clamp(rawSwing.y, -1, 1) * 256) / 256,
     };
-    const racketChanged = held !== this.racketHeld || swing !== undefined;
+    const kept = held && Boolean(racket?.kept);
+    const racketChanged = held !== this.racketHeld || kept !== this.racketKept || swing !== undefined;
     if (moveChanged || aimChanged || racketChanged) {
       const record: TickInput = { tick: this.tick, move: input };
       if (aim || this.lastAim) record.aim = aim;
-      if (racketChanged) record.racket = { held, ...(swing === undefined ? {} : { swing }) };
+      if (racketChanged) record.racket = { held, ...(kept ? { kept: true as const } : {}), ...(swing === undefined ? {} : { swing }) };
       this.inputs.push(record);
       this.lastMove = input;
       this.lastAim = aim;
@@ -734,6 +737,7 @@ export class PracticePoint {
     const consumedRelease = released && this.heldConsumed;
     if (held !== this.racketHeld) this.heldConsumed = false;
     this.racketHeld = held;
+    this.racketKept = kept;
     this.heldTicks = held ? this.heldTicks + 1 : 0;
     if (!this.racketVersion) {
       // Legacy buffered aim is unchanged.
@@ -801,7 +805,9 @@ export class PracticePoint {
         // Charge law 1: only a stroke the player holds. It starts from nothing, fills evenly and slows the player as it fills.
         const charging = userOwns && actor.build.charge === 1;
         const before = charging && this.heldTicks === 1 ? 0 : actor.preparation ?? 0;
-        actor.preparation = wants && !(actor === alex && released) ? Math.min(1, before + prepRate / (charging ? CHARGE_TICKS : PREP_TICKS)) : 0;
+        // A stroke kept after the thumb was lifted neither fills nor empties, and goes on slowing the player as much as it is full.
+        const gain = userOwns && kept ? 0 : prepRate / (charging ? CHARGE_TICKS : PREP_TICKS);
+        actor.preparation = wants && !(actor === alex && released) ? Math.min(1, before + gain) : 0;
         actor.preparationMobility = charging ? chargeMobility(actor.preparation) : (this.racketVersion === RACKET_PREP_C || isCapability(this.racketVersion)) ? preparationMobility(actor.preparation) : 1;
         actor.preparationAction = wants ? this.intentStroke(actor, plan?.ball ?? this.ball, userOwns ? aim : null) : undefined;
       }
@@ -1714,7 +1720,7 @@ export class PracticePoint {
     void inputs;
     const ahead: PracticePoint = Object.assign(Object.create(PracticePoint.prototype) as PracticePoint, structuredClone(state), { events: [...events], inputs: [], builds, foreseeing: true });
     const from = this.tick;
-    for (let i = 0; i < ticks && !ahead.result && ahead.ball.hitter === 'far'; i++) ahead.step(this.lastMove, this.lastAim, { held: true });
+    for (let i = 0; i < ticks && !ahead.result && ahead.ball.hitter === 'far'; i++) ahead.step(this.lastMove, this.lastAim, { held: true, ...(this.racketKept ? { kept: true as const } : {}) });
     const risk = ahead.lastRehearsalAimRisk();
     return risk && risk.tick > from ? risk : undefined;
   }
@@ -1778,15 +1784,15 @@ export function replayPoint(record: Pick<ReturnType<PracticePoint['replayData']>
   let index = 0;
   let move: Direction | null = null;
   let aim: Aim | null = null;
-  let held = false;
+  let held = false, kept = false;
   for (let tick = 1; tick <= record.ticks && !point.result; tick += 1) {
     let swing: Aim | null | undefined;
     if (record.inputs[index]?.tick === tick) {
       const input = record.inputs[index++];
       move = input.move; aim = input.aim ?? null;
-      if (input.racket) { held = input.racket.held; swing = input.racket.swing; }
+      if (input.racket) { held = input.racket.held; kept = Boolean(input.racket.kept); swing = input.racket.swing; }
     }
-    point.step(move, aim, record.racketVersion ? { held, ...(swing === undefined ? {} : { swing }) } : undefined);
+    point.step(move, aim, record.racketVersion ? { held, ...(kept ? { kept: true as const } : {}), ...(swing === undefined ? {} : { swing }) } : undefined);
     record.inspectTick?.(point);
   }
   return point;
@@ -1808,7 +1814,7 @@ export class PointClosure {
 
   constructor(readonly point: PracticePoint) {
     this.athletes = point.athletes.map(a => ({ ...a, stroke: null, intent: IDLE }));
-    this.ball = { ...point.ball };
+    this.ball = point.result?.reason === 'net' ? stopAtNet({ ...point.ball }) : { ...point.ball };
     this.tick = point.tick;
     this.from = point.tick;
   }

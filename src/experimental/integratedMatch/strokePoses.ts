@@ -82,10 +82,5 @@ export function chooseMeeting(poses: readonly StrokePose[], view: {
   return best;
 }
 
-const guards = new WeakMap<ProcessedSprite, ProcessedSprite>();
-/** The side-on stance before and after a stroke. The hero's painted guard hides the racket behind the head: here it stands in the fist. */
-export function turnedForStroke(side: ProcessedSprite, ready: ProcessedSprite, hero: boolean, to: -1 | 1): ProcessedSprite {
-  let guard = hero ? guards.get(side) : side;
-  if (!guard) guards.set(side, guard = { ...side, handX: .9 * side.width, handY: .36 * side.height, racketAngle: .5, racketBehind: false, drawGripOverlay: ready.drawGripOverlay });
-  return to < 0 ? mirrored(guard) : guard;
-}
+/** The side-on stance before and after a stroke. */
+export const turnedForStroke = (guard: ProcessedSprite, to: -1 | 1): ProcessedSprite => to < 0 ? mirrored(guard) : guard;
