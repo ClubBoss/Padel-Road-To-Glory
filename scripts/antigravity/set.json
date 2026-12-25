@@ -1609,5 +1609,419 @@
     "fit": "bust"
    }
   ]
+ },
+ {
+  "id": "story-people",
+  "group": 4,
+  "aspect": "16:9",
+  "cols": 2,
+  "rows": 1,
+  "transparent": true,
+  "refs": [
+   "style-board.webp",
+   "story-people.webp"
+  ],
+  "cells": [
+   {
+    "path": "career-art/faces/rosa.webp",
+    "w": 512,
+    "h": 512,
+    "kb": 45,
+    "fit": "bust"
+   },
+   {
+    "path": "career-art/faces/maestro.webp",
+    "w": 512,
+    "h": 512,
+    "kb": 45,
+    "fit": "bust"
+   }
+  ]
+ },
+ {
+  "id": "bakery",
+  "group": 4,
+  "aspect": "9:16",
+  "cols": 1,
+  "rows": 1,
+  "transparent": false,
+  "refs": [
+   "style-board.webp",
+   "bakery.webp"
+  ],
+  "cells": [
+   {
+    "path": "career-art/scenes/bakery.webp",
+    "w": 720,
+    "h": 1280,
+    "kb": 130,
+    "fit": "cover"
+   }
+  ]
+ },
+ {
+  "id": "keepsakes",
+  "group": 4,
+  "aspect": "4:3",
+  "cols": 3,
+  "rows": 2,
+  "transparent": true,
+  "refs": [
+   "style-board.webp"
+  ],
+  "cells": [
+   {
+    "path": "career-art/props/duck-0.webp",
+    "w": 240,
+    "h": 400,
+    "kb": 30,
+    "fit": "box",
+    "box": [
+     8,
+     8,
+     232,
+     392
+    ]
+   },
+   {
+    "path": "career-art/props/duck-1.webp",
+    "w": 240,
+    "h": 400,
+    "kb": 30,
+    "fit": "box",
+    "box": [
+     8,
+     8,
+     232,
+     392
+    ]
+   },
+   {
+    "path": "career-art/props/duck-2.webp",
+    "w": 240,
+    "h": 400,
+    "kb": 30,
+    "fit": "box",
+    "box": [
+     8,
+     8,
+     232,
+     392
+    ]
+   },
+   {
+    "path": "career-art/props/duck-3.webp",
+    "w": 240,
+    "h": 400,
+    "kb": 30,
+    "fit": "box",
+    "box": [
+     8,
+     8,
+     232,
+     392
+    ]
+   },
+   {
+    "path": "career-art/props/ticket.webp",
+    "w": 240,
+    "h": 400,
+    "kb": 30,
+    "fit": "box",
+    "box": [
+     8,
+     8,
+     232,
+     392
+    ]
+   }
+  ]
+ },
+ {
+  "id": "starting-kit",
+  "group": 4,
+  "aspect": "4:3",
+  "cols": 3,
+  "rows": 2,
+  "transparent": true,
+  "refs": [
+   "style-board.webp",
+   "starting-kit.webp"
+  ],
+  "cells": [
+   {
+    "path": "career-art/icons/kit-racket.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "object"
+   },
+   {
+    "path": "career-art/icons/kit-jersey.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "object"
+   },
+   {
+    "path": "career-art/icons/kit-overgrip.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "object"
+   },
+   {
+    "path": "career-art/icons/kit-wristband.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "object"
+   },
+   {
+    "path": "career-art/icons/kit-shorts.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "object"
+   },
+   {
+    "path": "career-art/icons/kit-shoes.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 22,
+    "fit": "object"
+   }
+  ]
+ },
+ {
+  "id": "crowd-1",
+  "group": 4,
+  "aspect": "1:1",
+  "cols": 3,
+  "rows": 3,
+  "transparent": true,
+  "refs": [
+   "court-board.webp"
+  ],
+  "strip": 3,
+  "cells": [
+   {
+    "path": "career-art/crowd/1.webp",
+    "w": 192,
+    "h": 272,
+    "kb": 30,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/crowd/1.webp",
+    "w": 192,
+    "h": 272,
+    "kb": 30,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/crowd/1.webp",
+    "w": 192,
+    "h": 272,
+    "kb": 30,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/crowd/2.webp",
+    "w": 192,
+    "h": 272,
+    "kb": 30,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/crowd/2.webp",
+    "w": 192,
+    "h": 272,
+    "kb": 30,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/crowd/2.webp",
+    "w": 192,
+    "h": 272,
+    "kb": 30,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/crowd/3.webp",
+    "w": 192,
+    "h": 272,
+    "kb": 30,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/crowd/3.webp",
+    "w": 192,
+    "h": 272,
+    "kb": 30,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/crowd/3.webp",
+    "w": 192,
+    "h": 272,
+    "kb": 30,
+    "fit": "strip"
+   }
+  ]
+ },
+ {
+  "id": "crowd-2",
+  "group": 4,
+  "aspect": "1:1",
+  "cols": 3,
+  "rows": 3,
+  "transparent": true,
+  "refs": [
+   "court-board.webp"
+  ],
+  "strip": 3,
+  "cells": [
+   {
+    "path": "career-art/crowd/4.webp",
+    "w": 192,
+    "h": 272,
+    "kb": 30,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/crowd/4.webp",
+    "w": 192,
+    "h": 272,
+    "kb": 30,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/crowd/4.webp",
+    "w": 192,
+    "h": 272,
+    "kb": 30,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/crowd/5.webp",
+    "w": 192,
+    "h": 272,
+    "kb": 30,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/crowd/5.webp",
+    "w": 192,
+    "h": 272,
+    "kb": 30,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/crowd/5.webp",
+    "w": 192,
+    "h": 272,
+    "kb": 30,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/crowd/6.webp",
+    "w": 192,
+    "h": 272,
+    "kb": 30,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/crowd/6.webp",
+    "w": 192,
+    "h": 272,
+    "kb": 30,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/crowd/6.webp",
+    "w": 192,
+    "h": 272,
+    "kb": 30,
+    "fit": "strip"
+   }
+  ]
+ },
+ {
+  "id": "crowd-3",
+  "group": 4,
+  "aspect": "1:1",
+  "cols": 3,
+  "rows": 3,
+  "transparent": true,
+  "refs": [
+   "court-board.webp"
+  ],
+  "strip": 3,
+  "cells": [
+   {
+    "path": "career-art/crowd/7.webp",
+    "w": 192,
+    "h": 272,
+    "kb": 30,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/crowd/7.webp",
+    "w": 192,
+    "h": 272,
+    "kb": 30,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/crowd/7.webp",
+    "w": 192,
+    "h": 272,
+    "kb": 30,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/crowd/8.webp",
+    "w": 192,
+    "h": 272,
+    "kb": 30,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/crowd/8.webp",
+    "w": 192,
+    "h": 272,
+    "kb": 30,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/crowd/8.webp",
+    "w": 192,
+    "h": 272,
+    "kb": 30,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/crowd/9.webp",
+    "w": 192,
+    "h": 272,
+    "kb": 30,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/crowd/9.webp",
+    "w": 192,
+    "h": 272,
+    "kb": 30,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/crowd/9.webp",
+    "w": 192,
+    "h": 272,
+    "kb": 30,
+    "fit": "strip"
+   }
+  ]
  }
 ]

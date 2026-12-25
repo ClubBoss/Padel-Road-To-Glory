@@ -17,6 +17,8 @@ const RULES: readonly (readonly [RegExp, string])[] = [
   [new RegExp(`^${DUET}matchday/(municipal-club)-original-study\\.svg$`), 'matchday/$1'],
   [/^\/assets\/wave-x\/portrait-(mateo|sofia|lucas)\.webp$/, 'faces/$1'],
   [/^\/assets\/wave-x8\/busts\/bust-(mateo)-192\.webp$/, 'faces/$1'],
+  [/^\/assets\/(?:wave-x3\/equipment\/equip-northglass|wave-x8\/equipment\/equip-(?:starter|cream|navy))-(racket|jersey|overgrip|wristband)\.webp$/, 'icons/kit-$1'],
+  [/^\/assets\/duet-visual-excellence\/kit\/equip-starter-(shorts|shoes)\.webp$/, 'icons/kit-$1'],
 ];
 const EMBLEMS = ['municipal-club', 'regional-clay-circuit', 'coastal-masters', 'champions-arena'];
 
@@ -38,6 +40,10 @@ export function paintedArt(older: string, set: ReadonlySet<string> = ready, on =
 export function worldFace(name: string, set: ReadonlySet<string> = ready, on = careerWorldPage()): string | undefined {
   const slot = `world/${name.toLowerCase()}`;
   return on && set.has(slot) ? `${ROOT}${slot}.webp` : undefined;
+}
+/** A keepsake of the story, drawn in code until its picture exists. */
+export function paintedProp(name: string, set: ReadonlySet<string> = ready, on = careerWorldPage()): string | undefined {
+  return on && set.has(`props/${name}`) ? `${ROOT}props/${name}.webp` : undefined;
 }
 /** Style sheets cannot call paintedArt, so they read the four club stages from the page. */
 export function paintedStageVars(set: ReadonlySet<string> = ready, on = careerWorldPage()): Record<string, string> {

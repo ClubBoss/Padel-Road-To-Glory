@@ -3,7 +3,7 @@
 One list of every picture in Career World that is temporary, and where its replacement comes from. Asked for by the owner on 25 Dec 2026.
 Kept by the art lead (branch `claude/project-thread-w50iw2`). Other threads send new rows here instead of starting a second list.
 
-**States.** `ordered`: in the first Antigravity order. `next`: temporary, goes into the next order. `proposed`: an improvement the owner has not decided on. `after`: rebuilt by a script once other art lands.
+**States.** `ordered`: in an Antigravity order. `next`: temporary, goes into the next order. `proposed`: an improvement the owner has not decided on. `after`: rebuilt by a script once other art lands.
 `done`: painted file is in the game. `keep`: finished, not to be replaced.
 
 **Styles.** Screens are painted (reference `scripts/antigravity/refs/style-board.webp`). The court is pixel art in the style of the players on court.
@@ -30,20 +30,32 @@ Exact names, sizes, weights and descriptions: `scripts/antigravity/set.json`. Pr
 | Homes 5 to 8 | Home | 4, plus 4 thumbnails made by the script | `career-homes/<name>` 900×900 | ordered |
 | Story chapters 8 to 12 | Story | 5 | `career-art/scenes/chapter-*` 720×1280 | ordered |
 
+## Order 2: 7 sheets, 41 cells, same prompt and script
+Runs after the last sheet of order 1. All places are wired: the keepsakes and the starting kit appear as whole families after `cut-art.py list`, the rest replaces files of the same name.
+
+| What | Sheet | File, size |
+|---|---|---|
+| Rosa, the Maestro | `story-people` | `career-art/faces/` 512×512 |
+| Rosa's bakery | `bakery` | `career-art/scenes/bakery` 720×1280 |
+| Pink racket with the duck in 4 states, raffle ticket | `keepsakes` | `career-art/props/` 240×400 |
+| Starting kit, 6 items | `starting-kit` | `career-art/icons/kit-*` 256×256 |
+| Spectators, 9 people in 3 poses | `crowd-1` to `crowd-3` | `career-art/crowd/1` to `9`, 576×272 |
+
 ## Not in order 1
 
 | What | Where | Need | State |
 |---|---|---|---|
-| Spectators, 9 people | Court, behind the far glass, about 22×30 px, up to 1.4 times larger | `career-art/crowd/1.webp` to `9.webp`: 576×272, transparent, under 30 KB, three 192×272 frames: watching, clapping, cheering. Style of the players on court (`src/assets/integrated-match`, `mia_leo_full_motion_sheet`, `alex_front_hero`). Front view, body centred, feet or thighs on the bottom edge, head in the top 112 px. No yellow, teal or orange clothes, no text. Same name replaces. Leave free space above the heads: PR 115 puts rubber ducks there. Full brief: `docs/court-spectacle.md` | next |
+| Spectators, 9 people | Court, behind the far glass, about 22×30 px, up to 1.4 times larger | `career-art/crowd/1.webp` to `9.webp`: 576×272, transparent, under 30 KB, three 192×272 frames: watching, clapping, cheering. Style of the players on court (`src/assets/integrated-match`, `mia_leo_full_motion_sheet`, `alex_front_hero`). Front view, body centred, feet or thighs on the bottom edge, head in the top 112 px. No yellow, teal or orange clothes, no text. Same name replaces. Leave free space above the heads: PR 115 puts rubber ducks there. Full brief: `docs/court-spectacle.md` | ordered, order 2 |
 | A woman's body for the near side: Sofia | Court. Hair, skin and shirt already follow her portrait; the body is Mateo's | One rear sheet with the same poses as `mateo_full_motion_sheet`, ponytail | next, with code |
 | Smoother players: forehand and backhand (first) | Court; Alex and Mateo from behind, Mia, Leo, Nora, Sam from the front | 5 to 6 frames each: ready, backswing, contact, follow-through, recovery. The body turns gradually out of the ready stance and back; no two neighbouring frames jump | next, with code |
 | Smoother players: side step | Same six | 4 frames right and 4 left: feet together, lead foot out, wide, trailing foot in. The body keeps exactly the ready stance, only the legs change (the owner disliked turning on the move) | next, with code |
 | Smoother players: victory pose | Mia, Leo, Nora, Sam | 2 frames each | next, with code |
-| Rosa, the old baker (PR 115) | Story | `career-art/faces/rosa.webp` 512×512: silver hair in a bun, cream blouse, warm | next |
-| Maestro, the false former champion (PR 115) | Story | `career-art/faces/maestro.webp` 512×512: white shirt, vain | next |
-| Rosa's small-town bakery (PR 115) | Story | `career-art/scenes/bakery.webp` 720×1280: inside, quiet lower third for text | next |
-| Story keepsakes (PR 115) | Story; drawn in code in `Keepsake.tsx` | Pink racket with a duck sticker in 4 states (the sticker lifts step by step), raffle ticket, old photo of the lost pair | next, with code |
-| Starting kit: racket, shirt, grip, wristband, shorts, shoes | Athlete, gear at 44 to 69 px | 6 painted items 256×256, same hand as the 28 collection items; today pixel art beside painted items | next |
+| Rosa, the old baker (PR 115) | Story | `career-art/faces/rosa.webp` 512×512: silver hair in a bun, cream blouse, warm | ordered, order 2 |
+| Maestro, the false former champion (PR 115) | Story | `career-art/faces/maestro.webp` 512×512: white shirt, vain | ordered, order 2 |
+| Rosa's small-town bakery (PR 115) | Story | `career-art/scenes/bakery.webp` 720×1280: inside, quiet lower third for text | ordered, order 2 |
+| Story keepsakes: racket, ticket | Story, home wall | Order 2 | ordered, order 2 |
+| Old photo of the lost pair | Story; drawn in code in `Keepsake.tsx` | The score on it changes, so the picture needs an empty strip and the number stays in code | next, with code |
+| Starting kit: racket, shirt, grip, wristband, shorts, shoes | Athlete, gear at 44 to 69 px | 6 painted items 256×256, same hand as the 28 collection items; today pixel art beside painted items | ordered, order 2 |
 | *Rules for all court player frames* | | Same person, kit colours and scale as `mia_leo_full_motion_sheet`, `mateo_full_motion_sheet`, `alex_rear_actions`; one foot line; right-handed, right hand closed as on a grip, NO racket drawn; no shadow; plain background; frames do not touch. Until then PR 111 moves the painted legs in code | |
 | Share picture | Link preview of the release | `scripts/release-art.py`; its background is the old arena view | after `stage-club-3` |
 | Alex in the shirts of four series | Home and Athlete | Recoloured by `scripts/career-art-gear.py`; good enough, own drawings optional | keep |
@@ -67,6 +79,6 @@ Alex's racket already follows the equipped model. Rivals show no racket on their
 
 ## Entry for the Atlas (for the Strategic Manager)
 > **Visual replacement register.** All temporary art of Career World is listed in `docs/visual-replacement-register.md`, one list for all threads.
-> Order 1 (Antigravity, 34 sheets, 137 pictures) is running: 11 sheets with 51 pictures accepted on 25 Dec 2026, 50 of them in the game. Next order: 9 court spectators, frames for
-> smoother players (strokes, side step, victory) and Sofia's own body in the players' pixel style, the 6 starting kit items, and two people, a bakery and keepsakes of the story. The wiring is ready; a picture replaces its placeholder without changes to rules, layout or saves. Definition of done: no row left in
+> Order 1 (Antigravity, 34 sheets, 137 pictures) is running: 11 sheets with 51 pictures accepted on 25 Dec 2026, 50 of them in the game. Order 2 (7 sheets) is ready: 9 court spectators,
+> the 6 starting kit items, two people, a bakery and keepsakes of the story. After it: frames for smoother players (strokes, side step, victory) and Sofia's own body. The wiring is ready; a picture replaces its placeholder without changes to rules, layout or saves. Definition of done: no row left in
 > `ordered`, `next` or `after`.

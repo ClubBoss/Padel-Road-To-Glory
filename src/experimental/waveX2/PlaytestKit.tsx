@@ -59,14 +59,15 @@ export function KitIcon(props: KitProps & { catalogArt?: boolean; fallback?: Rea
       : props.fallback;
     return <KitArtImg src={vwCatalog} alt="" data-art="visual-world-catalog" decoding="async" loading={props.fallback ? 'lazy' : undefined} fallback={courtFallback} />;
   }
-  if (src) return props.fallback ? <KitArtImg src={src} data-art="court" decoding="async" loading="lazy" fallback={props.fallback} />
-    : <img src={src} alt="" data-art="court" />;
+  const shown = src && (props.id ? src : paintedArt(src));
+  if (shown) return props.fallback ? <KitArtImg src={shown} data-art="court" decoding="async" loading="lazy" fallback={props.fallback} />
+    : <img src={shown} alt="" data-art="court" />;
   const outline = props.slot === 'shoes'
     ? <Footprints aria-hidden="true" data-art="slot" />
     : <svg aria-hidden="true" data-art="slot" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
         <path d="M5 4h14l2 16h-7l-2-7-2 7H3zM5 8h14" />
       </svg>;
   if (props.id === undefined && (props.slot === 'shoes' || props.slot === 'shorts'))
-    return <KitArtImg src={DUET_STARTER_KIT[props.slot]} alt="" data-art="starter" fallback={outline} />;
+    return <KitArtImg src={paintedArt(DUET_STARTER_KIT[props.slot])} alt="" data-art="starter" fallback={outline} />;
   return outline;
 }
