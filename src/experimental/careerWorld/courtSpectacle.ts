@@ -19,14 +19,18 @@ export const POWER_SPEED = 24, SPEED_TAG = 27;
 export const LONG_RALLY = 12;
 const FRAMING = 'Cplus';
 const STOP_MS = 85, PUNCH_MS = 260, TAG_MS = 950, EASE_IN_MS = 420, EASE_OUT_MS = 380, MAX_BITS = 90, MARK_MS = 620;
+/** A new title: how long paper falls, how soon the trophy comes down, its height in the picture of a 390 px phone. */
+const TITLE_MS = 6000, TITLE_BITS = 190, TROPHY_AT = 420, TROPHY_IN = 760, TROPHY_SIZE = 74;
 
 export interface PointEnd {
   readonly winner: Team; readonly fault: boolean; readonly key: boolean; readonly game: boolean; readonly set: boolean; readonly hits: number;
+  /** The picture of the new title this set has just won. */ readonly title?: string;
 }
 /** How loudly the audience answers. A service fault is met with silence. Good play by the rivals gets polite applause. */
 export function crowdReaction(end: PointEnd): CrowdReaction | undefined {
   if (end.fault) return undefined;
   if (end.winner === 'far') return end.set || end.hits >= LONG_RALLY ? 'warm' : 'polite';
+  if (end.title) return 'roar';
   return end.set || (end.key && end.game) ? 'big' : end.key || end.game || end.hits >= LONG_RALLY ? 'warm' : 'polite';
 }
 /** How close the camera goes after a point. 1 is the ordinary view of the whole court. */
@@ -100,6 +104,7 @@ export class CourtSpectacle {
   private tension?: number;
   private server?: { x: number; y: number };
   private flight = 0;
+  private trophy?: HTMLImageElement; private paperDue = 0; private papers = false;
   private readonly gait = new CourtGait();
   private readonly windup = new CourtWindup();
   private readonly steps = new Map<string, { x: number; z: number }>();
@@ -108,14 +113,15 @@ export class CourtSpectacle {
 
   /** A new point: the camera returns, what is in the air finishes on its own. Before a point that decides, it leans in to the server. */
   begin(key = false): void {
+    this.trophy = undefined; this.papers = false;
     this.ended = undefined; this.tension = key ? 0 : undefined; this.stop = 0; this.flight = 0; this.charged = undefined;
     this.from = this.camera; this.away = 0;
     this.speeds.clear(); this.gait.reset(); this.windup.reset(); this.steps.clear(); this.server = undefined;
   }
 
   private random(): number { return (this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0) / 0x100000000; }
-  private throwBits(count: number, make: () => Omit<Bit, 'age'>): void {
-    for (let i = 0; i < count && this.bits.length < MAX_BITS; i++) this.bits.push({ ...make(), age: 0 });
+  private throwBits(count: number, make: () => Omit<Bit, 'age'>, most = MAX_BITS): void {
+    for (let i = 0; i < count && this.bits.length < most; i++) this.bits.push({ ...make(), age: 0 });
   }
 
   /** One recorded event. `calm`: reduced motion or an accelerated pace, where only the flight itself is shown. */
@@ -160,24 +166,35 @@ export class CourtSpectacle {
     }
   }
 
+  /** A new title is being celebrated: shown in full at any pace of the match. */
+  get grand(): boolean { return Boolean(this.ended?.title); }
+
   end(end: PointEnd, calm: boolean): void {
+    this.trophy = undefined; this.paperDue = 0; this.papers = false;
+    if (end.title && end.winner === 'near') { this.trophy = new Image(); this.trophy.src = end.title; }
     this.ended = { ...end, age: 0 }; this.from = this.camera; this.stop = 0;
     if (calm || end.winner !== 'near' || end.fault || !(end.set || end.game)) return;
-    const colors = ['#ffd447', '#7fe0cf', '#ff9957', '#f4f1e4', '#8fb8ff'];
-    this.throwBits(end.set ? 70 : 26, () => ({ x: (this.random() - .5) * 9, y: 3.6 + this.random() * 2.6, z: 1 + this.random() * 7, vx: (this.random() - .5) * 1.4, vy: -.2 - this.random() * .8, vz: 0,
-      life: 2000 + this.random() * 1400, size: 4, color: colors[Math.floor(this.random() * colors.length)]!, ground: false, paper: true }));
+    this.papers = this.grand;
+    this.paper(end.set ? 70 : 26);
+  }
+
+  private paper(count: number): void {
+    const gold = this.grand, colors = gold ? ['#ffd447', '#ffe89a', '#f6b73c', '#f4f1e4', '#7fe0cf'] : ['#ffd447', '#7fe0cf', '#ff9957', '#f4f1e4', '#8fb8ff'];
+    this.throwBits(count, () => ({ x: (this.random() - .5) * 9, y: 3.6 + this.random() * 2.6, z: 1 + this.random() * 7, vx: (this.random() - .5) * 1.4, vy: -.2 - this.random() * .8, vz: 0,
+      life: 2000 + this.random() * 1400, size: 4, color: colors[Math.floor(this.random() * colors.length)]!, ground: false, paper: true }), gold ? TITLE_BITS : MAX_BITS);
   }
 
   /** Share of real time the point advances at: a breath at the moment of a very hard hit. The ticks are the same ones. */
   pace(): number { return this.stop > 0 ? .12 : 1; }
   /** Something still moves although the sporting picture stands still. */
-  get moving(): boolean { return this.tension !== undefined || Boolean(this.ended && this.ended.age < 5000) || this.away < EASE_OUT_MS || this.bits.length > 0 || this.hits.length > 0 || this.ripples.length > 0 || this.marks.length > 0 || this.punch < PUNCH_MS; }
+  get moving(): boolean { return this.tension !== undefined || Boolean(this.ended && this.ended.age < (this.grand ? TITLE_MS + 2000 : 5000)) || this.away < EASE_OUT_MS || this.bits.length > 0 || this.hits.length > 0 || this.ripples.length > 0 || this.marks.length > 0 || this.punch < PUNCH_MS; }
 
   advance(ms: number): void {
     if (this.tension !== undefined && this.away >= EASE_OUT_MS) this.tension += ms;
     this.clock += ms; this.away += ms; this.punch += ms;
     this.stop = Math.max(0, this.stop - ms);
     if (this.ended) this.ended.age += ms;
+    if (this.papers && this.ended && this.ended.age < TITLE_MS) { this.paperDue += ms; if (this.paperDue > 260) { this.paperDue = 0; this.paper(12); } }
     const dt = ms / 1000;
     for (const b of this.bits) {
       b.age += ms;
@@ -229,7 +246,7 @@ export class CourtSpectacle {
     const trailWeight = this.flight > POWER_SPEED ? 1.9 : 1.3, joy = this.ended && !this.ended.fault ? this.ended : undefined;
     const hop = (index: number) => {
       if (calm || !joy || joy.age < 240) return 0;
-      const jumps = joy.set ? 6 : joy.key || joy.game ? 4 : 2, at = (joy.age - 240 - index * 90) / 330;
+      const jumps = joy.title ? 14 : joy.set ? 6 : joy.key || joy.game ? 4 : 2, at = (joy.age - 240 - index * 90) / 330;
       return at < 0 || at > jumps ? 0 : Math.abs(Math.sin(at * Math.PI)) * (joy.set ? .34 : .22);
     };
     let winner = 0;
@@ -244,7 +261,7 @@ export class CourtSpectacle {
     return {
       backdrop: (ctx, stage, court) => this.drawCrowd(ctx, stage, court, frame, calm),
       ground: (ctx, stage) => { this.drawMarks(ctx, stage, true); this.drawBits(ctx, stage, true); },
-      air: (ctx, stage) => { this.drawRipples(ctx, stage, calm); this.drawMarks(ctx, stage, false); this.drawBits(ctx, stage, false); this.drawHits(ctx, stage); },
+      air: (ctx, stage) => { this.drawRipples(ctx, stage, calm); this.drawMarks(ctx, stage, false); this.drawBits(ctx, stage, false); this.drawHits(ctx, stage); this.drawTrophy(ctx, stage, frame, calm); },
       stepped: (id, x, z) => { this.steps.set(id, { x, z }); },
     };
   }
@@ -259,7 +276,7 @@ export class CourtSpectacle {
     const side = ball.mode === 'world-3d' && frame.ball.visible ? Math.max(-1, Math.min(1, ball.x / 2.5)) : 0;
     this.look += (side - this.look) * .12;
     const end = this.ended && !this.ended.fault ? this.ended : undefined, reaction = end && crowdReaction(end);
-    const until = reaction === 'big' ? 2800 : reaction === 'warm' ? 1800 : reaction ? 1100 : 0;
+    const until = reaction === 'roar' ? TITLE_MS : reaction === 'big' ? 2800 : reaction === 'warm' ? 1800 : reaction ? 1100 : 0;
     ctx.save();
     ctx.beginPath(); ctx.rect(X(GLASS.left), Y(GLASS.top), (GLASS.right - GLASS.left) * kx, (GLASS.floor - GLASS.top) * ky); ctx.clip();
     ctx.imageSmoothingEnabled = true;
@@ -270,7 +287,7 @@ export class CourtSpectacle {
         const at = GLASS.left + (i + .5) * (GLASS.right - GLASS.left) / count + shift;
         const busy = Boolean(end && end.age > 120 + (n * 53) % 260 && end.age < until + (n * 29) % 300);
         const beat = Math.floor((this.clock + n * 61) / 130) % 2;
-        const cheers = busy && (reaction === 'big' || (reaction === 'warm' && n % 3 === 0));
+        const cheers = busy && (reaction === 'big' || reaction === 'roar' || (reaction === 'warm' && n % 3 === 0));
         const pose = cheers ? 2 : busy && (calm || beat) ? 1 : 0;
         const bob = calm ? 0 : cheers ? beat * 5 : (Math.floor((this.clock + n * 400) / 900) % 2) * 1.2;
         const top = GLASS.floor - ROWS * CELL + 4 - lift - bob, look = n % LOOKS, w = COLS * CELL, turn = calm ? 0 : Math.round(this.look * 1.4) * 1.5;
@@ -362,6 +379,36 @@ export class CourtSpectacle {
       }
       ctx.restore();
     }
+  }
+
+  /** The new trophy comes down over the pair that won it and stays there, in slowly turning light. */
+  private drawTrophy(ctx: CanvasRenderingContext2D, stage: StageRect, frame: MatchRenderFrame, calm: boolean): void {
+    const art = this.trophy, age = this.ended?.age ?? 0;
+    if (!art?.complete || !art.naturalWidth || age < TROPHY_AT) return;
+    let x = 0, y = 0, n = 0;
+    for (const a of frame.actors) if (a.team === 'near' && a.position.mode === 'world-3d') { const p = projectCourtToStage(a.position.x, 2.2, a.position.z, stage, FRAMING); x += p.x; y += p.y; n++; }
+    if (!n) return;
+    const unit = stage.width / 390, t = calm ? 1 : Math.min(1, (age - TROPHY_AT) / TROPHY_IN), size = TROPHY_SIZE * unit;
+    // Falls, touches down with one small bounce.
+    const fall = t < .7 ? 1 - (t / .7) ** 2 : Math.sin((t - .7) / .3 * Math.PI) * .09;
+    const cx = x / n, cy = y / n - size * .95 - fall * 210 * unit + (calm || t < 1 ? 0 : Math.sin(this.clock / 420) * 2 * unit);
+    ctx.save();
+    ctx.translate(cx, cy);
+    const glow = Math.max(0, (t - .7) / .3);
+    if (glow > 0) {
+      const turn = calm ? 0 : this.clock / 2600, far = size * 1.25;
+      const light = ctx.createRadialGradient(0, 0, size * .2, 0, 0, far);
+      light.addColorStop(0, 'rgba(255, 226, 140, .62)'); light.addColorStop(1, 'rgba(255, 226, 140, 0)');
+      ctx.globalAlpha = glow; ctx.fillStyle = light;
+      ctx.beginPath(); ctx.arc(0, 0, far * .8, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) { const a = turn + i * Math.PI / 5; ctx.moveTo(0, 0); ctx.arc(0, 0, far, a, a + .24); ctx.closePath(); }
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    const w = size * Math.min(1, art.naturalWidth / art.naturalHeight), h = size * Math.min(1, art.naturalHeight / art.naturalWidth);
+    ctx.drawImage(art, -w / 2, -h / 2, w, h);
+    ctx.restore();
   }
 
   private drawHits(ctx: CanvasRenderingContext2D, stage: StageRect): void {

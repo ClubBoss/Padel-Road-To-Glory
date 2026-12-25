@@ -2,6 +2,7 @@ import type { MatchFormat } from './courtLaw';
 import { outcomeWord } from '../careerWorld/scouting';
 import { planWord, STYLE_PLAN } from '../careerWorld/planNames';
 import { courtLesson, LessonNote, LessonWatch, type LessonState } from '../careerWorld/courtLesson';
+import { ownedTitles, titleArt, titleAtStake } from '../careerWorld/titleStake';
 import { careerReputationFlag } from '../careerReputation/flag';
 import { nearPairRoleAtCourt } from './nearPairRole';
 import { isMirroredServiceRules } from './serviceSideV3';
@@ -803,7 +804,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     // Career World only: spectators, camera and the weight of a hit. Drawing and pacing, see courtSpectacle.ts.
     const lessonWatch = phoneCourt && courtLesson() && disposable?.onFinish && !disposable.kind ? new LessonWatch(courtLesson()!) : undefined;
     const spectacle = phoneCourt ? new CourtSpectacle(hallClub(renderedVenue, disposable?.loaded.setup), leadingElement(disposable?.loaded.setup.depthLawV1?.ranks)) : undefined;
-    const calm = () => reduced.matches || playback.speed !== 1;
+    const stake = spectacle && disposable?.onFinish && !disposable.kind ? titleAtStake(disposable.loaded.setup, ownedTitles()) : undefined;
+    // A new title is celebrated in full at any pace, unless the phone asks for less motion.
+    const calm = () => reduced.matches || (playback.speed !== 1 && !spectacle?.grand);
     let foreseen: { point: PracticePoint; tick: number; risk?: RehearsalAimRisk } | undefined;
     const keepScreen = phoneCourt ? screenKeeper() : undefined;
     let raf = 0;
@@ -1520,7 +1523,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             if (scoreCadence && audio) {
               for (const cue of settledCourtScoreCues(settled, nextGameBeat, pointTone, criticalBeat)) {
                 if (cue === 'point_win' || cue === 'point_loss') audio.play(cue);
-                else audio.playCadence(cue);
+                else audio.playCadence(cue === 'set_win' && stake ? 'title_win' : cue);
               }
             }
             const careerRisk = reachPrepCareer && playback.speed === 1 ? point.lastRehearsalAimRisk() : undefined;
@@ -1566,9 +1569,10 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           }
           if (spectacle) {
             const end: PointEnd = { winner: point.result.winner, fault: point.result.reason === 'service_fault' && !display.set?.winner, key: Boolean(display.criticalBeat),
-              game: Boolean(display.gameBeat), set: Boolean(display.set?.winner), hits: point.hits };
+              game: Boolean(display.gameBeat), set: Boolean(display.set?.winner), hits: point.hits,
+              ...(stake && display.set?.winner === 'near' ? { title: titleArt(stake) } : {}) };
             spectacle.end(end, calm());
-            const applause = playback.rushing ? undefined : crowdReaction(end);
+            const applause = playback.rushing && !end.title ? undefined : crowdReaction(end);
             if (applause) audio?.playCrowd(applause);
           }
           // Natural closure: the point is scored and frozen; the ball and athletes settle on their own.
@@ -1923,6 +1927,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const ordinaryRecordedCourt = clubhouseHud && checkpointExit && Boolean(disposable?.unified) && !clubExhibition;
   const announceSettledScore = competitionReadout || (ordinaryRecordedCourt && disposable?.loaded.setup.champion === false &&
     disposable.loaded.setup.bo3Leg === undefined);
+  const titleId = hud.set?.winner === 'near' && phoneCourt && disposable?.onFinish && !disposable.kind ? titleAtStake(disposable.loaded.setup, ownedTitles()) : undefined;
+  const titleWord = titleId && (titleId.startsWith('club') ? translated('Title won', 'Титул взят') : translated('Cup won', 'Кубок взят'));
   const scoreSides = frozenScoreSides(ordinaryRecordedCourt, loadedSetup, translated('You', 'Вы'));
   const frozenCast = (hud.changeover || hud.set?.winner) && frozenCourtCast(
     Boolean(ordinaryRecordedCourt && courtVenue), loadedSetup, athleteIdentity) ||
@@ -2285,8 +2291,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               {t.finish[hud.result.reason]}
             </span>
           </> : feedbackLine ? <>
-            {hud.set?.winner && <strong className="playtest-final" data-testid="live-set-result">
-              {outcomeWord(hud.set.winner === 'near', hud.set.format, translated)} · {score}
+            {hud.set?.winner && <strong className="playtest-final" data-title={titleWord ? true : undefined} data-testid="live-set-result">
+              {titleWord ?? outcomeWord(hud.set.winner === 'near', hud.set.format, translated)} · {score}
             </strong>}
             {renderedVenue && hud.set?.winner && exhibitionSetup && (
               <span className="live-set-meta" data-testid="live-set-summary-meta">

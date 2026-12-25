@@ -4,7 +4,7 @@ import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { PrimaryAxisId } from '../../core/types';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { careerView, deedById, PROJECTS } from '../careerReputation/model';
-import { DUET_CLUB_EMBLEMS, DUET_CUP_MEDALS } from '../duetVisualExcellence/careerArt';
+import { DUET_CLUB_EMBLEMS } from '../duetVisualExcellence/careerArt';
 import { configOf, incCurve, sponsorCentsH, type IncOp, type IncState } from '../incrementalV02/state';
 import { clubMentor } from '../livingWorld7/boardModel';
 import { openClubRivals } from '../livingWorld7/LivingWorld';
@@ -12,9 +12,10 @@ import { recordedSets } from '../livingWorld7/worldModel';
 import { useLongTerm } from '../longTerm/context';
 import { around, duoLog, personalRanking, type RankedPerson } from '../longTerm/personalRank';
 import { AXES, effortProgress } from '../v10c/development';
-import { tourCupArt, visualWorldClubTrophy } from '../visualWorld/visualWorldAssets';
+import { titleArt } from './titleStake';
+import { tourCupArt } from '../visualWorld/visualWorldAssets';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
-import type { DeltaArenaEvent, DeltaState } from '../w19/deltaEngine';
+import type { DeltaState } from '../w19/deltaEngine';
 import { followGoal, type HorizonRoutes } from '../waveX2/CareerHorizonCard';
 import type { HorizonGoal } from '../waveX2/careerHorizonPlan';
 import { homeEvolution } from '../waveX2/HomeEvolution';
@@ -76,7 +77,7 @@ function Pips({ have, need, label }: { have: number; need: number; label: string
 }
 /** The object a title was won for: the club's own trophy, the Arena medal or a cup in its metal. */
 export function TitleArt({ id }: { id: string }) {
-  const [kind, which = ''] = id.split('-'), src = kind === 'club' ? visualWorldClubTrophy(Number(which)) : kind === 'medal' ? DUET_CUP_MEDALS[which as DeltaArenaEvent] : tourCupArt(which);
+  const src = titleArt(id);
   return src ? <img src={src} alt="" loading="lazy" decoding="async" /> : <Trophy strokeWidth={1.4} aria-hidden="true" />;
 }
 
