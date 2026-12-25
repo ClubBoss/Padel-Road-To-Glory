@@ -31,6 +31,7 @@ describe('frozen presentation on court break', () => {
     expect(initial.setup.partnerId).toBe(restored.setup.partnerId);
     expect(initial.setup.rivalName).toBe(restored.setup.rivalName);
     expect(frozenCourtBrief(true,initial,en)).toBe('Set plan · Net pressure · Receive right');
+    expect(frozenCourtBrief(true,initial,en,'patient_defense')).toBe('Plan now · Defend · Receive right');
     expect(frozenCourtBrief(true,restored,en)).toBe(frozenCourtBrief(true,initial,en));
     expect(frozenCourtBrief(true,restored,ru)).toBe('План сета · У сетки · Приём справа');
     expect(frozenCourtBrief(false,initial,en)).toBeUndefined();

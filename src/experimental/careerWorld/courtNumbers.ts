@@ -12,7 +12,7 @@ import { typeOfPair } from '../livePractice/playerTypes';
 import { advanceStamina } from '../livePractice/unifiedStamina';
 import { primeProjection } from '../longTerm/athletePrime';
 import { AXES } from '../v10c/development';
-import { prepareDeltaMatch, type DeltaState } from '../w19/deltaEngine';
+import { prepareDeltaMatch, type DeltaArenaEvent, type DeltaState } from '../w19/deltaEngine';
 import { kitItems, kitPoints } from '../bplus/kitPoints';
 import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
 import { mateStep } from '../longTerm/partnerVeteranGrowth';
@@ -66,9 +66,9 @@ export function partnerForm(d: DeltaState, rpg: RpgState | undefined, id: string
 
 export type Duel = Readonly<{ me: CourtForm; them: CourtForm; /** Attribute where they lead most, if they lead anywhere. */ gap?: PrimaryAxisId }>;
 /** Both sides of the next set, or undefined when it is not played as a Live set by these rules. */
-export function courtDuel(d: DeltaState, rpg: RpgState | undefined, set: Readonly<{ rival: string; plan: MatchPlan; title: boolean; /** Earlier club this pair is revisited in. */ club?: number }>): Duel | undefined {
+export function courtDuel(d: DeltaState, rpg: RpgState | undefined, set: Readonly<{ rival: string; plan: MatchPlan; title: boolean; /** Earlier club this pair is revisited in. */ club?: number; /** Arena cup this pair is met in. */ cup?: DeltaArenaEvent; elite?: boolean }>): Duel | undefined {
   if (d.draft) return undefined;
-  const draft = prepareDeltaMatch(d, set.title, set.plan, undefined, undefined, set.title ? undefined : set.rival, set.club).draft;
+  const draft = prepareDeltaMatch(d, set.title, set.plan, set.cup, set.elite, set.title ? undefined : set.rival, set.club).draft;
   if (!draft || draft.rivalName !== set.rival) return undefined;
   // The kit counts in full in every set; only the late form stays out of title sets.
   const { form, ...bare } = ordinaryAthlete(d, rpg), me = formOf(set.title || !form ? bare : { ...bare, form }), ease = rivalEase(draft.frontierIndex, draft.champion),

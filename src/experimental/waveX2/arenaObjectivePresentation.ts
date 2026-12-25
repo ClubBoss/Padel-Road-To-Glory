@@ -9,8 +9,8 @@ import { livingArenaAvailable, matchIntent, nextMatch, type MatchChoice, type Ne
 /** Copy of the versioned objective contract for pre-match disclosure only.
  * Settlement always uses deltaCupObjective; the measured receipt below reads
  * its actual targets and observations, not these copy thresholds. */
-export function arenaObjectiveCopy(event: DeltaArenaEvent, version: DeltaArenaObjectiveVersion, t: T) {
-  if (event === 'overhead') return { metric:t('Smash or vibora winners','Виннеры смэшем или виборой'), target:3, comparison:'at_least' as const };
+export function arenaObjectiveCopy(event: DeltaArenaEvent, version: DeltaArenaObjectiveVersion, t: T, live = false) {
+  if (event === 'overhead') return { metric:live ? t('Smash winners','Виннеры смэшем') : t('Smash or vibora winners','Виннеры смэшем или виборой'), target:3, comparison:'at_least' as const };
   if (event === 'glass') return {metric:version===1 ? t('Won rallies of 6 shots or more','Выигранные розыгрыши от 6 ударов')
     : version===2 ? t('Glass-return winners','Виннеры от стекла')
       : t('Won points after successful glass recovery','Выигранные очки после успешного возврата от стекла'),
@@ -20,8 +20,8 @@ export function arenaObjectiveCopy(event: DeltaArenaEvent, version: DeltaArenaOb
       : t('Won points after a successful lob or bandeja winner','Выигранные очки после успешной свечи или виннера бандехой'),
       target:4,comparison:'at_least' as const,errorLimit:2};
 }
-function condition(event:DeltaArenaEvent,version:DeltaArenaObjectiveVersion,t:T) {
-  const rule=arenaObjectiveCopy(event,version,t);
+function condition(event:DeltaArenaEvent,version:DeltaArenaObjectiveVersion,t:T,live:boolean) {
+  const rule=arenaObjectiveCopy(event,version,t,live);
   return `${rule.metric}: ${rule.comparison==='at_least'?'≥':'≤'} ${rule.target}`+
     ('errorLimit' in rule ? ` · ${t('Unforced errors','Невынужденные ошибки')}: ≤ ${rule.errorLimit}` : '');
 }
@@ -38,15 +38,17 @@ export function arenaMatchdayBrief(state:DeltaState,event:DeltaArenaEvent|undefi
       draft.frontierIndex!==FRONTIERS.length-1||draft.seq!==state.matchSeq+1)
     : (!livingArenaAvailable(state)||!intent?.champion||intent.live||intent.arenaEvent!==event||intent.rivalName!==rival)) return;
   const version=draft ? draft.arenaObjectiveVersion??1 : state.sportingEngine?3:DELTA_ARENA_OBJECTIVE_VERSION;
+  // On court the kernel plays no vibora, so only a smash counts there.
+  const live=Boolean(intent?.lateLive||draft?.lateLiveV1);
   if (tour?.format==='mastery') {
     if (tour.rounds.some(round=>round.event===event))
       return t('This round already counted. Replaying it adds no tour round.','Этот раунд уже засчитан. Повтор не добавит раунд тура.');
-    return t('To count this tour round, win the set','Для зачёта раунда тура выиграйте сет')+' · '+condition(event,version,t);
+    return t('To count this tour round, win the set','Для зачёта раунда тура выиграйте сет')+' · '+condition(event,version,t,live);
   }
-  if (tour) return; // existing Styles plan disclosure remains authoritative
-  if (!elite&&!state.arenaMedals?.includes(event)) return intent?.lateLive||draft?.lateLiveV1 ? t('First medal: win this set.','Первая медаль: выиграйте этот сет.') : t('First medal: win this Quick set.','Первая медаль: выиграйте этот быстрый сет.');
+  if (tour&&!live) return; // existing Styles plan disclosure remains authoritative
+  if (!elite&&!state.arenaMedals?.includes(event)) return live ? t('First medal: win this set.','Первая медаль: выиграйте этот сет.') : t('First medal: win this Quick set.','Первая медаль: выиграйте этот быстрый сет.');
   if (!state.arenaMastery?.includes(event))
-    return t('Optional mastery: win the set','Мастерство по желанию: выиграйте сет')+' · '+condition(event,version,t);
+    return t('Optional mastery: win the set','Мастерство по желанию: выиграйте сет')+' · '+condition(event,version,t,live);
 }
 
 /** A canonical Cup score belonging to this exact current receipt, including
@@ -77,7 +79,7 @@ export function arenaObjectiveReceipt(state:DeltaState,reward:WaveXRewardInfo,fi
   if (live) {
     if (firstMedal||!state.arenaMedals?.includes(live.event)||
         !live.mastered&&state.arenaMastery?.includes(live.event)&&state.tour?.active?.format!=='mastery'&&!eliteMasteryFinal) return;
-    return objectiveLine(live.event,3,live.measured.value,live.measured.achieved,live.measured.errors,reward.won,t);
+    return objectiveLine(live.event,3,live.measured.value,live.measured.achieved,live.measured.errors,reward.won,t,true);
   }
   const receipt=canonicalArenaReceipt(state,reward);
   if (!receipt||firstMedal||!state.arenaMedals?.includes(receipt.event)) return;
@@ -87,8 +89,8 @@ export function arenaObjectiveReceipt(state:DeltaState,reward:WaveXRewardInfo,fi
   const measured=deltaCupObjective(event,last.match,version);
   return objectiveLine(event,version,measured.value,measured.achieved,measured.errors,reward.won,t);
 }
-function objectiveLine(event:DeltaArenaEvent,version:DeltaArenaObjectiveVersion,value:number,achieved:boolean,errors:number|undefined,won:boolean,t:T) {
-  const copy=arenaObjectiveCopy(event,version,t);
+function objectiveLine(event:DeltaArenaEvent,version:DeltaArenaObjectiveVersion,value:number,achieved:boolean,errors:number|undefined,won:boolean,t:T,live=false) {
+  const copy=arenaObjectiveCopy(event,version,t,live);
   const text=`${copy.metric}: ${value} (${copy.comparison==='at_least'?'≥':'≤'} ${copy.target})`+
     ('errorLimit' in copy?` · ${t('Unforced errors','Невынужденные ошибки')}: ${errors} (≤ ${copy.errorLimit})`:'');
   return {achieved,text,status:achieved?t('Sporting objective met','Игровая цель выполнена')
