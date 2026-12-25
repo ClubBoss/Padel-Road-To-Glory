@@ -342,3 +342,12 @@ earlier clubs can be revisited, but nothing asked for it.
 - **Check on people:** whether the four signs are understood without words and whether anybody goes back for a star.
 
 - **Place law 1 (25 Dec):** a hand-aimed drive past both rivals reaches them late, one at a body comes back sooner. Mark `placeLawV1`, numbers in `docs/place-law-1.md`.
+
+## Fame you can see (25 Dec, wave 5 after the Crown)
+
+Fact: a champion of all four clubs was still called "Unknown name" at set 60 (25 of 26 renown), and nothing on court showed fame.
+
+- `careerReputation/model.ts`: before the first renown rank the name comes from club titles (Club, Regional, Masters, Arena champion). The first rank is now "Name of the season". Thresholds, perks and lesson gates did not move.
+- `careerWorld/courtFame.ts`: picture only, the same pattern as `duckFans.ts`. `fameLevel` = club titles (0-4) + renown rank (0-7). It adds spectators (never fewer than the club has, 14 a row at most) and one to three banners with the player's own name, each in its own pane of glass; a name wider than a pane hangs once. Banners are lifted for a point won and stand still in calm motion.
+- The set that wins a club title shows the banner on the result (`cw-result-fans`), next to the higher sponsor rate that was already there.
+- The flag stays set while the court is open, because the career view is unmounted there.
