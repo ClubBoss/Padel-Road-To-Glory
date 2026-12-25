@@ -451,3 +451,6 @@ The second club's champion, Camila & Diego, is a wall only on one plan: 60 Auto 
   goal on Career and Home (`careerGoals`, `WorldRoad`). The same step opens chapter 8 of the story.
 - A goal the player chose stays first. After the World Cup the usual order returns. During an Arena tour the only button is the tour's own.
 - Admission, draws, points and rewards of ranked events are unchanged.
+
+A lesson that asks for a plan, a side or a partner is not shown on Matchday before a club title set (`lessonWaits`): an imitated novice
+took "Win a set with Defence" into the final and lost it 0:2. The lesson still counts there if the player does it.

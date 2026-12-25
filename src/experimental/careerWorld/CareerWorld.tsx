@@ -38,7 +38,7 @@ import { freshStars } from './rivalStars';
 import { netTimeOf, type NetTime } from './netTime';
 import { albumPage, pairPage } from './albumPage';
 import { ambitionChoices, chosen, type CareerGoals } from './ambition';
-import { lessonNeeds, lessonStart, readLoss, type Fix, type LossRead, type Need, type Setup } from './coach';
+import { lessonNeeds, lessonStart, lessonWaits, readLoss, type Fix, type LossRead, type Need, type Setup } from './coach';
 import { lessonById, LESSONS, nextLessons, type LessonLock, type Pair } from './lessons';
 import { bestPlan, formValue, lessonsDone, pathGames, settledFact, trainingTransfer, type AmbitionId, type DrillChoice, type WorldBlock , type RivalMemory } from './model';
 import { momentOf, type Moment } from './moments';
@@ -373,7 +373,7 @@ export function RivalMemoryCard({ state, inc, rival, setup, record, onFix, disab
   setup?: Setup; /** The last settled Live set, for the lesson of a defeat. */ record?: LiveMatchRecord; onFix?: (fix: Fix, keyboard: boolean) => void; disabled?: boolean; t: T; ru: boolean }) {
   const world = inc?.world, memory = world && rival && Object.hasOwn(world.rivals, rival) ? world.rivals[rival] : undefined;
   const sets = recordedSets(state, rival), story = rival ? rivalStory(rival, memory, sets?.played ?? 0) : undefined, plan = bestPlan(memory);
-  const active = world?.active && lessonById(world.active.id), l = (p: Pair) => p[ru ? 1 : 0];
+  const running = world?.active && lessonById(world.active.id), active = running && !lessonWaits(running.id, state, setup) ? running : undefined, l = (p: Pair) => p[ru ? 1 : 0];
   const loss = world && setup && lossOf(state, inc, record), again = loss && loss.rival === rival ? loss.read : undefined, change = again?.advice.find(a => a.id === 'plan');
   if (!world || (!story && !active && !change)) return null;
   const needs = active && setup ? lessonNeeds(active.id, state, world, setup) : [];
