@@ -287,3 +287,16 @@ screens hid training, investments, goals and the story step for all that time, a
 - **Move your points** (`talentV03/MovePoints.tsx`) replaces four drop-downs and a separate place to spend the points again. Take, put, see the court change, confirm once.
   `respec-v2` takes an optional `place`; the save, the 25 set wait and the price of skipping it are the same.
 - Seen on the way: with a strong late kit the court scale is full, so three points of Power added nothing to Drive. The board shows it honestly.
+
+## Your own player, prizes and contracts (25 Dec, wave 3 after the Crown)
+
+- **Your player.** A new Career World career opens with one screen: skin (5), hair (6), name, Start. The pencil beside the name at home opens it again.
+  The choice is stored beside the profile name in `localStorage`, one per career (`heroLook/heroLook.ts`); the save, the kernel and the match record know nothing of it.
+- Colour only. `scripts/hero-look-masks.py` finds hair and skin of the four painted pictures and writes `career-art/look/*.webp` (3 KB in all); `heroArt.ts` paints them once per look.
+  Court frames have no masks: `courtHero.ts` finds hair and skin on the untinted frame. The painted hero is untouched byte for byte.
+- Use `HeroFace` (or `useHeroFace`) wherever the hero's portrait is shown. New art of the hero needs new masks. Another haircut, another sex and a left-handed hero need new art, and the last one kernel work.
+- **Prizes.** `winPrize` in `deltaEngine.ts` asks the same rule that settles the set, so the match and every pair to choose from show the money and the item that a win really brings
+  (`winPrize.test.tsx` settles every case). A repeat against a beaten pair shows a quieter, approximate sum.
+- **Contracts.** Fact: an Arena tour takes one win with each plan, so "win 3 to 5 sets with one plan" in 9 to 13 sets was kept 15, 1 and 0 times of 100 by a player who wins 55% and tries.
+  Now these contracts last 14, 20 and 26 sets (about 75 of 100), and "in a row" 12, 19 and 26. Pay per contract is unchanged.
+- `career:pace` takes `--court=on` (every set by the court rules, as Quick plays it) and `--from=`.
