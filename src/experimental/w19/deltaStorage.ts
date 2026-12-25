@@ -1,5 +1,6 @@
 import { hasChargeLawMark } from '../livePractice/chargeLaw';
 import { hasPlaceLawMark } from '../livePractice/placeLaw';
+import { hasWholeCourtMark, isEventSet, isWholeCourt } from '../livePractice/wholeCourt';
 import { hasShotSkillMark } from '../livePractice/shotSkill';
 import { hasKitLawMark } from '../livePractice/kitLaw';
 import { hasDepthLawMark } from '../livePractice/depthLaw';
@@ -203,7 +204,8 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
       if(hasPartnerMannerMark(d)&&(d.partnerMannerV1!==1||!hasCourtLawMark(d)))return null;
       if(hasCourtLawMark(d)&&(!allowD23Live||d.courtLawV1!==(d.arenaEvent?2:1)||d.primeQuickV1||d.arenaEvent&&d.lateLiveV1!==1))return null;
       if(hasLateLiveMark(d)&&(!allowD23Live||(d.arenaEvent?!isArenaLiveDraft(s):!isPostCrownOrdinaryLiveDraft(s))))return null;
-      if(Object.hasOwn(d,'manualServiceCareerV1')&&(!allowD23Live||(d.manualServiceCareerV1!==1&&d.manualServiceCareerV1!==2&&d.manualServiceCareerV1!==3&&d.manualServiceCareerV1!==4&&d.manualServiceCareerV1!==5&&d.manualServiceCareerV1!==6)||d.manualServiceCareerV1===6&&s.archive?.racketRolesV1!==1||d.premiumJourneyV1!==3||d.a633CareerV1!==2||d.staminaCareerV1!==1||d.champion||d.arenaEvent||d.arenaElite||tourBlocksLive(s)||s.trialPartner||d.clubRevisitV1||d.rankedEventV1||d.rankedCupEventV1||d.worldCourtV1||d.primeQuickV1))return null;
+      if(Object.hasOwn(d,'manualServiceCareerV1')&&(!allowD23Live||(d.manualServiceCareerV1!==1&&d.manualServiceCareerV1!==2&&d.manualServiceCareerV1!==3&&d.manualServiceCareerV1!==4&&d.manualServiceCareerV1!==5&&d.manualServiceCareerV1!==6)||d.manualServiceCareerV1===6&&s.archive?.racketRolesV1!==1||d.premiumJourneyV1!==3||d.a633CareerV1!==2||d.staminaCareerV1!==1||d.champion||d.arenaEvent||d.arenaElite||tourBlocksLive(s)||s.trialPartner||isEventSet(d)&&!isWholeCourt(d)||d.primeQuickV1))return null;
+      if(hasWholeCourtMark(d)&&(!isWholeCourt(d)||!hasPlaceLawMark(d)))return null;
       if(Object.hasOwn(d,'primeQuickV1')&&(!allowD23Live||!validPrimeQuickForm(d.primeQuickV1)||!postCrownOrdinaryLivePair(s,d.rivalName)||d.champion||d.arenaEvent||d.arenaElite||hasClubRevisitMark(d)||hasHeroMasteryMark(d)||hasOpponentPolicyMark(d)||hasStaminaCareerMark(d)||Object.hasOwn(d,'primeSportV1')||d.courtSideV1!==undefined))return null;
       if(hasPartnerGrowthMark(d)&&(!allowD23Live||!eligiblePartnerGrowthDraft(s)||!validEarnedPartnerGrowth(s,d.partnerGrowthV1,d.partnerId)))return null;
       if(hasRankedCupMark(d)&&(!allowD23Live||!validRankedCupShape(d)||d.arenaEvent||d.arenaElite||d.primeQuickV1))return null;

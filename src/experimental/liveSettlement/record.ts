@@ -1,5 +1,6 @@
 import { hasChargeLawMark } from '../livePractice/chargeLaw';
 import { hasPlaceLawMark } from '../livePractice/placeLaw';
+import { hasWholeCourtMark, isWholeCourt } from '../livePractice/wholeCourt';
 import { hasShotSkillMark } from '../livePractice/shotSkill';
 import { hasKitLawMark, validKitLaw } from '../livePractice/kitLaw';
 import { hasDepthLawMark, validDepthLaw } from '../livePractice/depthLaw';
@@ -404,6 +405,7 @@ export function checkRecordShape(raw: unknown): VerifyResult | LiveMatchRecord {
   if (hasShotSkillMark(r) || hasShotSkillMark(r.setup) && (r.setup.shotSkillV1 !== 1 || !hasCourtLawMark(r.setup))) return reject('unsupported_version',undefined,true);
   if (hasChargeLawMark(r) || hasChargeLawMark(r.setup) && (r.setup.chargeLawV1 !== 1 || !hasShotSkillMark(r.setup))) return reject('unsupported_version',undefined,true);
   if (hasPlaceLawMark(r) || hasPlaceLawMark(r.setup) && (r.setup.placeLawV1 !== 1 || !hasChargeLawMark(r.setup))) return reject('unsupported_version',undefined,true);
+  if (hasWholeCourtMark(r) || hasWholeCourtMark(r.setup) && (!isWholeCourt(r.setup) || !hasPlaceLawMark(r.setup))) return reject('unsupported_version',undefined,true);
   if (hasKitLawMark(r) || hasKitLawMark(r.setup) && (!validKitLaw(r.setup.kitLawV1) || !hasShotSkillMark(r.setup))) return reject('unsupported_version',undefined,true);
   if (hasDepthLawMark(r) || hasDepthLawMark(r.setup) && (!validDepthLaw(r.setup.depthLawV1) || !hasKitLawMark(r.setup))) return reject('unsupported_version',undefined,true);
   if (hasPartnerMannerMark(r) || hasPartnerMannerMark(r.setup) && (r.setup.partnerMannerV1 !== 1 || !hasCourtLawMark(r.setup))) return reject('unsupported_version',undefined,true);
@@ -416,7 +418,7 @@ export function checkRecordShape(raw: unknown): VerifyResult | LiveMatchRecord {
   const visionJourney=r.setup.premiumJourneyV1===3;
   const manualService=isManualServiceCareerSetup(r.setup);
   if((r.kernelVersion===D23_MANUAL_SERVICE_CAREER_KERNEL||r.kernelVersion===D23_SERVICE_FENCE_CAREER_KERNEL||r.kernelVersion===D23_SERVICE_RULES_CAREER_KERNEL||r.kernelVersion===D23_MANUAL_GLASS_CAREER_KERNEL||r.kernelVersion===D23_MANUAL_CATALOGUE_CAREER_KERNEL||r.kernelVersion===D23_SPORTING_CHOICE_CAREER_KERNEL)!==manualService||manualService&&r.setup.primeSportV1!==3)return reject('kernel_mismatch');
-  const prime=r.setup.primeSportV1===1,primePhysical=r.setup.primeSportV1===2,primeEndurance=r.setup.primeSportV1===3,ranked=hasRankedEventMark(r.setup),cup=hasRankedCupMark(r.setup),regional=r.setup.rankedCupEventV1?.format==='cup-regional-v1',national=r.setup.rankedCupEventV1?.format==='cup-national-v1',worldCup=r.setup.rankedCupEventV1?.format==='cup-world-v1';
+  const prime=r.setup.primeSportV1===1,primePhysical=r.setup.primeSportV1===2,primeEndurance=r.setup.primeSportV1===3,ranked=!manualService&&hasRankedEventMark(r.setup),cup=!manualService&&hasRankedCupMark(r.setup),regional=r.setup.rankedCupEventV1?.format==='cup-regional-v1',national=r.setup.rankedCupEventV1?.format==='cup-national-v1',worldCup=r.setup.rankedCupEventV1?.format==='cup-world-v1';
   const masteryJourney=r.setup.premiumMasteryJourneyV1===1;
   const journey=r.setup.premiumJourneyV1===1;
   const a633V2 = r.setup.a633CareerV1 === 2;

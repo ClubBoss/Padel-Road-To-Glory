@@ -1,3 +1,4 @@
+import { hasWholeCourtMark, isWholeCourt } from '../livePractice/wholeCourt';
 import { hasCourtLawMark } from '../livePractice/courtLaw';
 import { validCareer } from '../careerReputation/model';
 import { hasPartnerGrowthMark } from '../longTerm/partnerVeteranGrowth';
@@ -543,6 +544,7 @@ function bindsEconomyMarkers(sources:MarkerSources,pilot:EconomyProfile,duplicat
 export function manualServiceBinding(value:unknown,enabled:boolean|2|3|4|5|6):boolean {
   if(!value||typeof value!=='object')return true;
   const v=value as Record<string,unknown>;
+  if(hasWholeCourtMark(v))return enabled===6&&isWholeCourt(v)&&v.premiumJourneyV1===3&&v.a633CareerV1===2&&v.staminaCareerV1===1&&v.champion===false;
   const eligible=v.premiumJourneyV1===3&&v.a633CareerV1===2&&v.staminaCareerV1===1&&v.champion===false&&
    !v.rankedEventV1&&!v.rankedCupEventV1&&!v.worldCourtV1&&!v.clubRevisitV1&&!v.bo3Leg&&!v.arenaEvent&&!v.arenaElite;
   return enabled&&eligible?v.manualServiceCareerV1===(enabled===true?1:enabled):!Object.hasOwn(v,'manualServiceCareerV1');
