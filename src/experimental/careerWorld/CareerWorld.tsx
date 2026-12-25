@@ -368,7 +368,7 @@ export function RivalMemoryCard({ state, inc, rival, setup, record, onFix, disab
   const Lesson = active && LESSON_ICON[active.id]!, Plan = plan && PLAN_ICON[plan.plan];
   return <div className="cw-match">
     {story && memory && sets && <aside className="cw-rival" data-testid="cw-rival-memory" data-tone={story.tone} aria-label={t('Rivalry', 'Соперничество')}>
-      <span className="cw-score x2-num" role="img" aria-label={t(`${sets.won} won, ${sets.lost} lost`, `Побед ${sets.won}, поражений ${sets.lost}`)}><b>{sets.won}</b><i /><b>{sets.lost}</b></span>
+      <span className="cw-score x2-num" role="img" aria-label={t(`${sets.won} won, ${sets.lost} lost`, `Побед ${sets.won}, поражений ${sets.lost}`)}><b>{sets.won}</b><small>{t('won', 'побед')}</small><i /><b>{sets.lost}</b><small>{t('lost', 'поражений')}</small></span>
       <div><span className="cw-run" data-won={memory.run > 0 || undefined} role="img" aria-label={memory.run > 0 ? t(`${memory.run} wins in a row`, `Побед подряд: ${memory.run}`) : t(`${-memory.run} losses in a row`, `Поражений подряд: ${-memory.run}`)}>{Array.from({ length: Math.min(8, Math.abs(memory.run)) }, (_, i) => <i key={i} />)}</span>
         <strong className="cw-sr">{l(story.line)}</strong></div>
       {plan && Plan && <span className="cw-plan" data-testid="cw-rival-plan" title={t('Your best plan here', 'Ваш лучший план здесь')}><Plan size={18} aria-hidden="true" /><b className="x2-num">{plan.won}–{plan.lost}</b><small>{l(PLAN_NAME[plan.plan])}</small></span>}

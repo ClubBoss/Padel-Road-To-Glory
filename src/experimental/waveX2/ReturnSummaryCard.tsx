@@ -1,4 +1,4 @@
-import { Coins, Dumbbell, History, Play, RotateCcw, Users, X, type LucideIcon } from 'lucide-react';
+import { ChevronRight, Coins, Dumbbell, History, Play, RotateCcw, Users, X, type LucideIcon } from 'lucide-react';
 import { formatCashCents } from '../../core/economy/ledger';
 import '../careerWorld/careerWorld.css';
 import type { HorizonGoal } from './careerHorizonPlan';
@@ -21,6 +21,24 @@ export function ReturnSummaryCard({ awayMs, lines, collectable, onCollect, next,
   const changes = rest.length > 0 && <ul className="x2-small" style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 2 }}>
     {rest.slice(0, 5).map(line => <li key={line.id} data-testid={`return-line-${line.id}`}>{ru ? line.ru : line.en}</li>)}
   </ul>;
+  // Career World: one line of what happened and the way back to the court; the rest waits under the button.
+  if (onPlay) return <section className="x2-card cw-return" data-testid="return-summary" aria-label={t('While you were away', 'Пока вас не было')}>
+    <header>
+      <p aria-label={t(`Welcome back · away ${en}`, `С возвращением · вас не было ${rus}`)}><History size={16} aria-hidden="true" />{ru ? rus : en}</p>
+      {tiles.map(line => { const Icon = TILE[line.id]![0]; return <span key={line.id} data-testid={`return-line-${line.id}`} role="img" aria-label={ru ? line.ru : line.en}><Icon size={18} aria-hidden="true" /><b className="x2-num">{line.value}</b></span>; })}
+      <button type="button" className="x2-btn is-small is-quiet" data-testid="return-summary-close" aria-label={t('Close summary', 'Закрыть сводку')} onClick={onClose}><X size={16} aria-hidden="true" /></button>
+    </header>
+    <button type="button" className="x2-cta is-block" data-testid="return-summary-play" disabled={disabled} onClick={event => onPlay(event.detail === 0)}>
+      <Play size={18} aria-hidden="true" /> {t('Play', 'Играть')}
+    </button>
+    {onRepeat && <button type="button" className="x2-btn is-small is-quiet" data-testid="return-summary-repeat" disabled={disabled} onClick={onRepeat.run}>
+      <RotateCcw size={14} aria-hidden="true" /> {t('Repeat', 'Повторить')}: {onRepeat.label}
+    </button>}
+    {next && onNext && !(next.route === 'match' && !next.choice && !next.veteran) && <button type="button" className="x2-btn is-small is-quiet" data-testid="return-summary-go" disabled={disabled} onClick={event => onNext(event.detail === 0)}>
+      {ru ? next.title[1] : next.title[0]}<ChevronRight size={16} aria-hidden="true" />
+    </button>}
+    {changes}
+  </section>;
   return <section className="x2-card" data-testid="return-summary" aria-label={t('While you were away', 'Пока вас не было')}
     style={{ display: 'grid', gap: 8 }}>
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
@@ -30,27 +48,22 @@ export function ReturnSummaryCard({ awayMs, lines, collectable, onCollect, next,
       <button type="button" className="x2-btn is-small is-quiet" style={{ minHeight: 44, minWidth: 44 }} data-testid="return-summary-close"
         aria-label={t('Close summary', 'Закрыть сводку')} onClick={onClose}><X size={16} aria-hidden="true" /></button>
     </div>
-    {onPlay && tiles.length > 0 && <ul className="cw-tiles">{tiles.map(line => { const Icon = TILE[line.id]![0]; return <li key={line.id} data-testid={`return-line-${line.id}`} aria-label={ru ? line.ru : line.en}><Icon size={22} aria-hidden="true" /><b className="x2-num">{line.value}</b><small>{TILE[line.id]![ru ? 2 : 1]}</small></li>; })}</ul>}
-    {!onPlay && lines.length > 0 && <p className="x2-small" style={{ margin: 0 }}>{t('Since your last session', 'С прошлой сессии')}</p>}
-    {!onPlay && changes}
+    {lines.length > 0 && <p className="x2-small" style={{ margin: 0 }}>{t('Since your last session', 'С прошлой сессии')}</p>}
+    {changes}
     {collectable >= 100 && onCollect && <button type="button" className="x2-btn is-small is-gold" style={{ minHeight: 44, justifySelf: 'start' }}
       data-testid="return-summary-collect" disabled={disabled} onClick={onCollect}>
       <Coins size={14} aria-hidden="true" /> {t(`Collect ${formatCashCents(collectable)} of passive income`, `Собрать ${formatCashCents(collectable)} пассивного дохода`)}
     </button>}
     {next && <p className="x2-small" style={{ margin: 0 }} data-testid="return-summary-next">
       {t('Next goal', 'Следующая цель')}: <b>{ru ? next.title[1] : next.title[0]}</b>
-      {next.brings && !onPlay && <> · {ru ? next.brings[1] : next.brings[0]}</>}
+      {next.brings && <> · {ru ? next.brings[1] : next.brings[0]}</>}
     </p>}
     {onRepeat && <button type="button" className="x2-btn is-small is-quiet" style={{ minHeight: 44, justifySelf: 'start' }} data-testid="return-summary-repeat" disabled={disabled} onClick={onRepeat.run}>
       <RotateCcw size={14} aria-hidden="true" /> {t('Repeat', 'Повторить')}: {onRepeat.label}
     </button>}
-    {onPlay && <button type="button" className="x2-cta is-block" data-testid="return-summary-play" disabled={disabled} onClick={event => onPlay(event.detail === 0)}>
-      <Play size={18} aria-hidden="true" /> {t('Play', 'Играть')}
-    </button>}
-    {next && onNext && !(onPlay && (next.route === 'match' && !next.choice && !next.veteran)) && <button type="button" className="x2-btn is-small" style={{ minHeight: 44, justifySelf: "start" }} data-testid="return-summary-go"
+    {next && onNext && <button type="button" className="x2-btn is-small" style={{ minHeight: 44, justifySelf: "start" }} data-testid="return-summary-go"
       disabled={disabled} onClick={event => onNext(event.detail === 0)}>
       <Play size={16} aria-hidden="true" /> {next.route === 'match' || next.choice ? t('To Matchday', 'К матчу') : t('Open', 'Открыть')}
     </button>}
-    {onPlay && changes}
   </section>;
 }

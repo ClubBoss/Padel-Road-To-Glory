@@ -135,7 +135,7 @@ export function WaveX2Matchday({
   onInspectRival,
   standaloneControls,
   matchdayKit,
-  nextSetLedger,
+  nextSetLedger, liveBuild,
   matchBuilds,
   crownMasteryKit,
   ru,
@@ -199,6 +199,7 @@ export function WaveX2Matchday({
   matchdayKit?: ReactNode;
   /** Read-only: what the next ordinary Live set will use, by how long each part lasts. */
   nextSetLedger?: ReactNode;
+  /** Career World: the build taken on court, above the play button instead of under the end of the page. */ liveBuild?: ReactNode;
   /** Optional portable match builds (careerBuild1), shown with the kit controls on ordinary Live. */
   matchBuilds?: ReactNode;
   crownMasteryKit?: boolean;
@@ -1345,6 +1346,7 @@ export function WaveX2Matchday({
         </details>
       )}
 
+      {liveBuild}
       <div className={`x2-dock-action${living && (live || crownLiveChoice) && !draft ? " living-live-launch" : ""}`} data-testid={draft ? 'wx-draft-actions' : 'wx-play-actions'}>
         {quickRunning && careerWorldPage() ? (
           <button type="button" className="x2-cta is-block" data-testid="wx-quick-running" disabled aria-live="polite">

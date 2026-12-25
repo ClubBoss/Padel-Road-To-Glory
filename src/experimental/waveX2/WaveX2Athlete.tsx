@@ -1573,7 +1573,7 @@ export function WaveX2Athlete({
               return <div className="x2-list pv-pair-path">
                 {active.map(renderPartner)}
                 {available.length > 0 && <strong className="pv-pair-available">{t('Available partners','Доступные напарники')}</strong>}
-                {available.map(renderPartner)}
+                {gearTiles && available.length > 0 ? <div className="cw-partner-row" role="group" aria-label={t('Available partners','Доступные напарники')}>{available.map(renderPartner)}</div> : available.map(renderPartner)}
                 {future.length > 0 && <details className="pv-panel pv-disclosure pv-later-partners" data-testid="pv-later-partners">
                   <summary>{state.cleared === 0
                     ? t('Partners unlock after your first club title','Напарники откроются после первого клубного титула')
