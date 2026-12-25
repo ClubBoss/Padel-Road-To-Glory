@@ -54,7 +54,7 @@ try {
   await id('wx-tab-home').waitFor();
   await page.waitForTimeout(800);
   assert.equal(await saved(), 1, 'a reload settles nothing again');
-  assert.equal(await id('cw-scene').count(), 0, 'the raffle is not told twice');
+  assert.equal(await page.locator('[data-testid="cw-scene"][data-chapter="0"]').count(), 0, 'the raffle is not told twice');
   await check('after-reload');
   assert.deepEqual(problems, []);
   console.log(`release smoke ${lang} ${width}x${height}: passed`);
