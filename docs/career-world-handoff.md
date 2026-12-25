@@ -419,3 +419,12 @@ Measured with `career:pace --court=on`, three careers, sets 101-200, Auto. Befor
 Only the number of sets a contract gives changed (`TASKS` in `life.ts`), never its pay. A contract already signed keeps its own length.
 
 The second club's champion, Camila & Diego, is a wall only on one plan: 60 Auto sets a plan gave Standard 16 wins, Aggression 19, Defence 27. The pair was left as it is.
+
+## A reason to come back tomorrow
+
+- An empty home bank says what will wait and when ("+$217, 8 h"), not a rate per hour. The numbers are the bank's own capacity and hours.
+- After four hours or more the partner meets the player with one sentence about the exact point where the career stopped: the closest set
+  still open with the next pair, a title, a run (`careerWorld/morning.tsx`). Read from the saved world block, never settled, shown with the
+  existing return card; Play stands right below. English only.
+- The room follows the clock of the phone: morning, day, evening (as painted), night. CSS only.
+- Whether this brings anybody back is a question for the closed test: ask how many returned the next day.

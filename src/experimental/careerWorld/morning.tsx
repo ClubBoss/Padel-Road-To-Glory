@@ -1,0 +1,75 @@
+import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
+import type { DeltaState } from '../w19/deltaEngine';
+import { partnerPortrait } from '../waveX2/PlaytestKit';
+import type { WorldBlock } from './model';
+
+/**
+ * The first words after hours away. The partner picks up exactly where the career stopped: the closest set still open with the
+ * next pair, a title just won, a run. Read from saved facts, shown once with the summary of the absence, never settled. Nobody
+ * names a plan or claims something the game did not do. English only for now.
+ */
+export const HOURS_FOR_A_WORD = 4;
+const HOUR = 3_600_000;
+export type MorningId = 'days' | 'title' | 'near' | 'debt' | 'run' | 'lost' | 'won';
+export type Morning = Readonly<{ id: MorningId; who: string; n: number; score: string }>;
+type Line = (m: Morning) => string;
+type Mate = 'partner_mateo' | 'partner_sofia' | 'partner_lucas';
+
+export const MORNING: Readonly<Record<MorningId, Readonly<Record<Mate, readonly Line[]>>>> = {
+  days: {
+    partner_mateo: [m => `${m.n} days! I kept your place on the bench. ${m.who} are waiting.`, m => `${m.n} days without padel. How did you survive? Come, ${m.who} are free.`],
+    partner_sofia: [m => `${m.n} days. ${m.who} did not get any easier while you rested.`, m => `There you are. ${m.n} days is enough holiday for anyone.`],
+    partner_lucas: [m => `${m.n} days. I counted, there was nothing else to do.`, m => `Good to see you. ${m.who} are still on the board, right where you left them.`] },
+  title: {
+    partner_mateo: [() => 'I woke up and checked: yes, we really won it.', m => `The cup is still there. I looked twice. Next: ${m.who}.`],
+    partner_sofia: [() => 'Enough admiring the cup. There are more of them.', m => `Champions, good. ${m.who} do not care. Let us go.`],
+    partner_lucas: [() => 'So it was not a dream. I had my doubts at breakfast.', m => `One cup higher on the shelf. ${m.who} will want to take us down.`] },
+  near: {
+    partner_mateo: [m => `${m.score}. I played that last game again in my head. We win it today.`, m => `I could not stop thinking about ${m.score}. ${m.who} got away with one.`],
+    partner_sofia: [m => `${m.score}. I am still angry about it. Get your racket.`, m => `${m.who} think ${m.score} was the end of it. It was not.`],
+    partner_lucas: [m => `${m.score}. One bounce, maybe two. Let us go and collect them.`, m => `I looked at ${m.score} again, this time with coffee. It is not a big number.`] },
+  debt: {
+    partner_mateo: [m => `${m.who} have had ${m.n} in a row. That is a debt, and I hate debts.`, m => `${m.n} in a row to ${m.who}. New day, new balls.`],
+    partner_sofia: [m => `${m.n} losses to ${m.who}. I slept badly. Good.`, m => `${m.who} again. I want them to stop smiling.`],
+    partner_lucas: [m => `${m.who} won ${m.n} in a row. Nobody wins them all.`, m => `${m.n} in a row. Statistically, they are getting nervous.`] },
+  run: {
+    partner_mateo: [m => `${m.n} wins in a row. I am wearing the same socks. Do not ask.`, m => `${m.n} in a row! ${m.who} must have heard by now.`],
+    partner_sofia: [m => `${m.n} in a row. Let us not be the ones who stop it.`, m => `${m.n} wins. ${m.who} want to be the end of the story. No.`],
+    partner_lucas: [m => `${m.n} in a row. I am trying not to mention it.`, m => `Still ${m.n} in a row. It did not go away while you were gone.`] },
+  lost: {
+    partner_mateo: [m => `The last score is old news. ${m.who} today?`, () => 'I am here, you are here, the court is free. What else do we need?'],
+    partner_sofia: [() => 'I do not want to end on a loss. Do you?', m => `The last one was theirs. ${m.who} get us awake this time.`],
+    partner_lucas: [() => 'The last one is played. The next one is not.', m => `I have forgotten the last set. Mostly. ${m.who}?`] },
+  won: {
+    partner_mateo: [m => `We left as winners. ${m.who} are next, and I feel good.`, () => 'I was here early. I may have told everybody about the last set.'],
+    partner_sofia: [m => `Good win last time. ${m.who} are next.`, () => 'My arms are fresh. Are yours?'],
+    partner_lucas: [m => `We won, we rested. ${m.who} now?`, () => 'Good, you are back. I was running out of things to tape.'] },
+};
+
+/** Where the career stopped, as one fact. `rival` is the pair of the next set. */
+export function morningOf(world: Pick<WorldBlock, 'seq' | 'rivals' | 'titles' | 'streak'> | undefined, rival: string | undefined, awayMs: number): Morning | undefined {
+  if (!world || !world.seq || !rival || awayMs < HOURS_FOR_A_WORD * HOUR) return undefined;
+  const say = (id: MorningId, n = 0, score = ''): Morning => ({ id, who: rival, n, score });
+  const days = Math.floor(awayMs / (24 * HOUR)), met = world.rivals[rival], run = world.streak?.[0] ?? 0;
+  if (days >= 3) return say('days', days);
+  if (world.titles.at(-1)?.[1] === world.seq) return say('title');
+  if (met && met.run < 0 && met.near && met.near[3] - met.near[2] === 1) return say('near', 0, `${met.near[2]}:${met.near[3]}`);
+  if (met && met.run <= -2) return say('debt', -met.run);
+  if (run >= 3) return say('run', run);
+  const last = Object.values(world.rivals).find(r => r.last[0] === world.seq)?.last;
+  return last && say(last[1] ? 'won' : 'lost');
+}
+const mateOf = (partner: string): Mate => Object.hasOwn(MORNING.won, partner) ? partner as Mate : 'partner_mateo';
+/** The same words for the whole absence, other ones after the next set. */
+export const morningWords = (m: Morning, partner: string, seq: number) => { const lines = MORNING[m.id][mateOf(partner)]; return lines[seq % lines.length]!(m); };
+
+export function MorningWord({ state, world, rival, awayMs }: { state: DeltaState; world: WorldBlock | undefined; rival?: string; awayMs: number }) {
+  const m = morningOf(world, rival, awayMs), partner = state.athlete.selectedPartnerId;
+  if (!m) return null;
+  return <figure className="cw-voice" data-testid="cw-morning" data-fact={m.id}><img className="cw-face" src={partnerPortrait(partner, true)} alt="" width={52} height={52} decoding="async" />
+    <blockquote>{morningWords(m, partner, world!.seq)}</blockquote><figcaption>{PARTNERS_CATALOG[partner]?.name.split(' ')[0]}</figcaption></figure>;
+}
+
+export type DayLight = 'morning' | 'day' | 'evening' | 'night';
+/** The light in the room by the clock of the phone. The rooms are painted in the evening. */
+export const dayLight = (hour: number): DayLight => hour < 6 || hour >= 22 ? 'night' : hour < 10 ? 'morning' : hour < 17 ? 'day' : 'evening';

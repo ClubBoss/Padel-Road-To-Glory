@@ -6,6 +6,7 @@ import { formatCashCents } from '../../core/economy/ledger';
 import type { PrimaryAxisId } from '../../core/types';
 import type { T } from '../waveX2/waveX2Model';
 import { TitleArt } from './CareerWorld';
+import { dayLight } from './morning';
 import { DuckRacket, RaffleTicket, type Peel } from './Keepsake';
 
 /** What the living room shows of the career. Everything here is already saved; nothing is offered or invented. */
@@ -14,6 +15,7 @@ export type HomeRoomLife = Readonly<{
   drill?: Readonly<{ axis: PrimaryAxisId; part: number; leftMs: number }>;
   /** Money waiting in the home bank. */ bankCents: number; onCollect?: () => void;
   /** What the career earns by itself in an hour; shown while there is nothing to collect yet. */ hourCents?: number;
+  /** What a full home bank holds and how long an empty one takes to fill. */ full?: Readonly<{ cents: number; hours: number }>;
   more?: ReactNode;
   /** Things the player bought for the home and the way to choose them. */ lived?: ReactNode;
   /** The raffle racket of the story, or the ticket that stays when the racket is given away. Opens the chapter it belongs to. */ keepsake?: Readonly<{ peel: Peel; given: boolean; onOpen?: () => void }>;
@@ -101,7 +103,7 @@ export function HomeRoom({ tier, plate, details, hero, kitColor, life, disabled,
   const spot = homeSpot(tier), shown = onLedge(life.titles, spot.places), [x0, y0, x1, y1] = spot.ledge;
   const Drill = life.drill && AXIS_ICON[life.drill.axis];
   const nail = NAIL[Math.max(0, Math.min(NAIL.length - 1, tier))]!;
-  return <div className="cw-room" data-tier={tier}>
+  return <div className="cw-room" data-tier={tier} data-light={dayLight(new Date().getHours())}>
     {plate}{details}
     {life.keepsake && <button type="button" className="cw-nail" data-testid="cw-room-keepsake" disabled={disabled || !life.keepsake.onOpen} aria-label={life.keepsake.given ? 'The raffle ticket' : 'The racket with a duck'}
       style={{ left: `${nail[0]}%`, top: `${nail[1]}%` }} onClick={life.keepsake.onOpen}>{life.keepsake.given ? <RaffleTicket /> : <DuckRacket peel={life.keepsake.peel} />}</button>}
@@ -125,6 +127,7 @@ export function HomeRoom({ tier, plate, details, hero, kitColor, life, disabled,
     {life.bankCents >= 100 && life.onCollect && <button type="button" className="cw-room-bank" data-testid="cw-room-bank" disabled={disabled} onClick={life.onCollect}
       aria-label={t(`Collect ${formatCashCents(life.bankCents)}`, `Забрать ${formatCashCents(life.bankCents)}`)}>
       <Coins size={18} aria-hidden="true" /><b className="x2-num">+{formatCashCents(Math.floor(life.bankCents / 100) * 100).replace(/\.00$/, '')}</b></button>}
-    {life.bankCents < 100 && Boolean(life.hourCents) && <p className="cw-room-hour" data-testid="cw-room-hour"><Coins size={16} aria-hidden="true" /><b className="x2-num">{formatCashCents(life.hourCents!).replace(/\.00$/, '')}/h</b><Moon size={14} aria-hidden="true" /><span className="cw-sr">Earned even while you are away</span></p>}
+    {life.bankCents < 100 && Boolean(life.hourCents) && <p className="cw-room-hour" data-testid="cw-room-hour"><Coins size={16} aria-hidden="true" /><b className="x2-num">{life.full ? `+${formatCashCents(Math.floor(life.full.cents / 100) * 100).replace(/\.00$/, '')}` : `${formatCashCents(life.hourCents!).replace(/\.00$/, '')}/h`}</b><Moon size={14} aria-hidden="true" />
+      {life.full && <span className="x2-num" aria-hidden="true">{life.full.hours} h</span>}<span className="cw-sr">{life.full ? `waits for you in ${life.full.hours} hours, also while you are away` : 'Earned even while you are away'}</span></p>}
   </div>;
 }
