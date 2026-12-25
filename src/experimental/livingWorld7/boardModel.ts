@@ -1,3 +1,4 @@
+import { faceArt } from '../careerWorld/careerArt';
 import { deltaChapterCount, type DeltaState } from '../w19/deltaEngine';
 import { completePortraitsEnabled, COMPLETE_NORA_PORTRAIT, elenaPortrait } from '../waveX2/completePortraits';
 import { partnerPortrait } from '../waveX2/PlaytestKit';
@@ -25,8 +26,8 @@ export interface BoardPin {
 }
 export interface ClubBoardView { pins: BoardPin[]; chapters: number; next?: string }
 
-const MARCO = '/assets/grand-art/marco.webp';
-const HELENA = '/assets/grand-art/helena.webp';
+const MARCO = faceArt('Marco', '/assets/grand-art/marco.webp');
+const HELENA = faceArt('Helena', '/assets/grand-art/helena.webp');
 // Same milestone names as the Journal (storyModel), for the chapter that comes next.
 const NEXT = [
   ['First win', 'Первая победа'], ['Club title', 'Титул клуба'], ['Regional title', 'Региональный титул'],

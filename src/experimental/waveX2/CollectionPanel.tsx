@@ -479,7 +479,7 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
                 {SLOT_ORDER.map(sl => (
                   <button key={sl} type="button" className="x2-col-chip" aria-pressed={slot === sl} data-testid={`wx-col-slot-${sl}`} onClick={() => { setSlot(sl); setPicked(undefined); }}>
                     {careerWorldPage() && <KitIcon slot={sl} id={catalogue.find(m => m.slot === sl && m.tier === current)?.id} />}
-                    <span>{SLOT[lang][sl]}</span> {!living && `${owned.filter(id => archiveModel(id).slot === sl).length}/14`}
+                    {SLOT[lang][sl]} {!living && `${owned.filter(id => archiveModel(id).slot === sl).length}/14`}
                   </button>
                 ))}
               </div>

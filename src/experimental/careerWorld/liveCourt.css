@@ -54,7 +54,7 @@
 .live-practice[data-career-world] .live-practice-result[data-final] .live-frozen-cast[data-winner='far'] [data-side='far'] { border-color: #ffd447; }
 /* Short phones: the button stands under both pairs instead of over them. */
 @media (max-height: 680px) {
-  .live-practice[data-playtest][data-career-world] .live-practice-result[data-final] button { position: static; }
+  .live-practice[data-playtest][data-career-world] .live-practice-result[data-final] button { position: static; width: 100%; }
   .live-practice[data-career-world] .live-practice-result[data-final] .live-frozen-cast-side { padding: 4px; }
   .live-practice[data-career-world] .live-practice-result[data-final] .live-frozen-cast-art img { width: 48px; height: 48px; }
 }

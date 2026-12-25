@@ -187,3 +187,6 @@ Plan and scores: `release-atlas-plan.md`. Release build: `release-build.md`. No 
   save text is parsed once per exact string, the page address once per address, and the Career page is prepared while Home is idle.
 - **Words.** `careerWorld/plainWords.ts` replaces working names inside Career World only.
 - **End of a court match.** Two pairs side by side, winners framed.
+- **Drawn gear and faces.** 28 items and 28 rivals replace pixel art through `careerArt.ts`; both sets are redrawn by
+  `scripts/career-art-gear.py` and `scripts/career-art-faces.py`. The shirt on Alex follows the picture (`JERSEY_RGB`), on screens and on court.
+  The racket on court keeps its role colour (power red, control teal), and the grip and wristband on court still have three colours.
