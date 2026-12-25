@@ -1,0 +1,206 @@
+#!/usr/bin/env python3
+"""Writes the art order for an image agent: scripts/antigravity/{set.json,prompts/*.txt,refs/*.webp}.
+
+One sheet is one generation. Small things share a sheet, so they come out in one hand and cost one call.
+Needs Pillow. Run: python3 scripts/antigravity/make-pack.py
+"""
+import json
+import os
+from PIL import Image
+
+HERE, ART = 'scripts/antigravity/', 'public/assets/'
+PEOPLE = json.load(open('src/experimental/careerWorld/people.json', encoding='utf-8'))
+STYLE = ('STYLE, the same for every picture of this set: hand-painted 2D game art like the attached style board. Clean dark brown outline '
+         '(#2c1a18) of even thickness, soft cel shading with two or three tones and a thin warm rim light, key light from the upper left. '
+         'Warm terracotta, cream and gold against deep teal and navy; rich colour, never neon, never grey. Slightly stylised, friendly, premium. '
+         'Not pixel art, not 3D, not photo, not anime, not flat vector. Original design: no text, letters, numbers, logos, brands, watermark or real person.')
+CLEAR = 'Background: fully transparent PNG. If transparency is not possible, one flat pure magenta #FF00FF with no shadow on it.'
+WHERE = {(2, 2): ('top left', 'top right', 'bottom left', 'bottom right')}
+
+
+def grid(cols, rows, what):
+    return (f'One image, an exact invisible grid of {cols} columns and {rows} rows, equal cells, no lines or frames between them. Each cell holds {what}, '
+            'centred, with a clear empty margin of at least 8 percent; nothing crosses into another cell. ')
+
+
+def cells(cols, rows, items):
+    place = WHERE.get((cols, rows)) or [f'row {i // cols + 1}, column {i % cols + 1}' for i in range(cols * rows)]
+    return ' '.join(f'({place[i]}) {text}.' for i, text in enumerate(items))
+
+
+hexa = lambda c: '#%02x%02x%02x' % tuple(c)
+LOOK = {'bun': 'hair in a bun', 'bob': 'short bob', 'band': 'sports headband', 'beard': 'short beard', 'ears': 'small gold earrings'}
+WOMEN = set('nora inez lina bea camila elena nadia valeria jules yara alba clara helena aya'.split())
+# One trait of shape each, so that people differ by face and not only by colour.
+TRAIT = dict(
+    nora='30s, round face, freckles, kind smile', sam='30s, square jaw, buzz cut', inez='sharp cheekbones, confident smirk', dani='wide friendly face, messy fringe',
+    lina='narrow face, thick straight brows', hugo='40s, broad nose, sun lines by the eyes', rafa='long face, tousled hair, half smile', bea='dimples, soft chin, bright smile',
+    camila='strong jaw, determined look', diego='thin face, slicked back hair', marcos='heavy brows, full cheeks', elena='high forehead, calm grey eyes',
+    nadia='large eyes, long high ponytail', victor='shaved sides, small scar through one brow', valeria='pointed chin, winged eyeliner, high ponytail', tomas='boyish face, cowlick, grin',
+    jules='gap-toothed grin, curly hair', ren='angular face, undercut', yara='full lips, braids tied back', noa='oval face, short twists',
+    bruno='thick neck, bent nose, calm', alba='thin straight nose, straight fringe', santi='lean face, silver at the temples', clara='wavy ponytail, light lashes, gentle look',
+    helena='45, elegant mature face, stern look', marco='50, deep-set eyes, tired warm smile', aya='heart-shaped face, blunt fringe', emil='long nose, wavy hair to the ears')
+
+
+def person(name):
+    p = PEOPLE[name]
+    extras = ', '.join(LOOK[e] for e in p['extras'] if not (e == 'bun' and 'ponytail' in TRAIT[name]))
+    return (f'{"woman" if name in WOMEN else "man"}, {TRAIT[name]}{", " + extras if extras else ""}; hair {hexa(p["hair"])}, skin {hexa(p["skin"])}, '
+            f'polo shirt {hexa(p["shirt"])} with collar {hexa(p["trim"])}')
+
+
+SHEETS = []
+
+
+def sheet(id, group, cols, rows, items, prompt, aspect='1:1', refs=(), clear=True):
+    """items: (output path without public/assets/, width, height, KB limit, fit, reference picture or None, description)."""
+    text = '\n'.join(filter(None, [prompt + (cells(cols, rows, [i[6] for i in items]) if cols * rows > 1 else items[0][6] + '.'), CLEAR if clear else 'Full picture edge to edge, no frame.', STYLE]))
+    open(f'{HERE}prompts/{id}.txt', 'w', encoding='utf-8').write(text + '\n')
+    names = ['style-board.webp', *refs]
+    have = [i[5] for i in items]
+    if any(have):
+        cw, ch = (320, round(320 * items[0][2] / items[0][1])) if cols * rows == 1 else (256, 256)
+        if cols * rows == 1:
+            cw, ch = cw * 2, ch * 2
+        board = Image.new('RGB', (cw * cols, ch * rows), (70, 84, 92))
+        for n, path in enumerate(have):
+            if not path:
+                continue
+            im = Image.open(ART + path).convert('RGBA')
+            if cols * rows > 1 and im.getbbox():
+                im = im.crop(im.getbbox())
+            scale = min(cw * .94 / im.width, ch * .94 / im.height) if cols * rows > 1 else max(cw / im.width, ch / im.height)
+            im = im.resize((round(im.width * scale), round(im.height * scale)), Image.LANCZOS)
+            board.paste(im, (n % cols * cw + (cw - im.width) // 2, n // cols * ch + (ch - im.height) // 2), im)
+        board.save(f'{HERE}refs/{id}.webp', quality=82, method=6)
+        names.append(f'{id}.webp')
+    SHEETS.append(dict(id=id, group=group, aspect=aspect, cols=cols, rows=rows, transparent=clear, refs=names,
+                       cells=[dict(path=i[0], w=i[1], h=i[2], kb=i[3], fit=i[4], **(i[7] if len(i) > 7 else {})) for i in items]))
+
+
+def style_board():
+    board = Image.new('RGB', (1024, 768), (16, 44, 54))
+    for path, x, y, side in (('wave-x3/busts/bust-alex', 0, 0, 340), ('wave-x3/busts/bust-mia-leo-a', 342, 0, 340), ('wave-x3/busts/bust-mia-leo-b', 684, 0, 340),
+                             ('unified-career/room-3', 0, 344, 424), ('unified-career/room-0', 430, 344, 424),
+                             ('career-art/gear/4-racket-drive', 858, 350, 160), ('career-art/gear/3-shoes', 858, 550, 160)):
+        im = Image.open(ART + path + '.webp').convert('RGBA').resize((side, side), Image.LANCZOS)
+        board.paste(im, (x, y), im)
+    board.save(HERE + 'refs/style-board.webp', quality=88, method=6)
+
+
+def main():
+    for folder in ('prompts', 'refs'):
+        os.makedirs(HERE + folder, exist_ok=True)
+    style_board()
+
+    bust = grid(2, 2, 'one head-and-shoulders portrait of a padel player, three-quarter view turned to the right, same head size and eye line in every cell, shoulders cut by the bottom of the cell')
+    keep = ('The second attached picture shows placeholders in the same order: keep each hair colour, shirt colour and headband, but give every person a clearly different face, '
+            'head shape, age and hairstyle, readable at 44 px. ')
+    names = list(PEOPLE)
+    for k in range(7):
+        four = names[k * 4:k * 4 + 4]
+        sheet(f'faces-{k + 1}', 1, 2, 2, [(f'career-art/faces/{n}.webp', 512, 512, 45, 'bust', f'career-art/faces/{n}.webp', person(n), {'shirt': PEOPLE[n]['shirt']}) for n in four], bust + keep)
+    sheet('faces-8', 1, 2, 2, [
+        ('career-art/faces/girl.webp', 512, 512, 45, 'bust', None, 'shy girl of about 11 in a plain sports T-shirt, neat hair, a borrowed oversized padel racket resting on her shoulder'),
+        ('career-art/faces/mateo.webp', 512, 512, 45, 'bust', 'wave-x/portrait-mateo.webp', 'Mateo, man, warm wide smile, short black hair, teal polo with navy shoulders'),
+        ('career-art/faces/sofia.webp', 512, 512, 45, 'bust', 'wave-x/portrait-sofia.webp', 'Sofia, woman, focused look, dark brown ponytail, teal polo with navy shoulders'),
+        ('career-art/faces/lucas.webp', 512, 512, 45, 'bust', 'wave-x/portrait-lucas.webp', 'Lucas, man, calm thoughtful look, sandy tousled hair, teal polo with navy shoulders'),
+    ], bust + 'The second attached picture shows three of them today: keep them recognisable. ')
+
+    obj = 'one bold object with a simple strong silhouette, readable at 40 px, resting shadow not drawn'
+    icon = lambda name, text, ref=None: (f'career-art/{name}.webp', 256, 256, 22, 'object', ref, text)
+    award = lambda name, text: icon('awards/' + name, text)
+    sheet('awards-1', 1, 3, 3, [
+        award('character', 'phoenix feather lying over a padel racket'), award('tactics', 'small chalk court board with one arrow'), award('team', 'two hands holding one racket'),
+        award('clubs', 'club pennant on a short pole'), award('rivals', 'two crossed padel rackets'), award('lessons', 'open tactics notebook with a pencil'),
+        award('partners', 'two sports caps side by side, teal and terracotta'), award('defence', 'round shield with a ball mark'), award('arena', 'arena entrance arch with lights'),
+    ], grid(3, 3, obj) + 'Achievement emblems of a padel career, no ring or frame around them. ')
+    medal = {'glass': 'wave-x8/career/medal-glass-cup.webp', 'overhead': 'duet-visual-excellence/career/medal-overhead-cup.webp', 'precision': 'duet-visual-excellence/career/medal-precision-cup.webp'}
+    sheet('awards-2', 1, 3, 3, [
+        award('tours', 'travel suitcase with plain picture stickers'), award('cups', 'tall silver cup'), award('collection', 'folded sports kit with shoes on top'),
+        award('home', 'small house with one lit window'), award('projects', 'trowel and a few bricks'), award('clips', 'curl of film strip'),
+        icon('icons/medal-glass', 'gold medal on a blue ribbon, glass wall relief', medal['glass']), icon('icons/medal-overhead', 'gold medal on a red ribbon, smash relief', medal['overhead']),
+        icon('icons/medal-precision', 'gold medal on a green ribbon, target relief', medal['precision']),
+    ], grid(3, 3, obj) + 'Achievement emblems and medals of a padel career, no ring or frame around them. ')
+    R = 'visual-world/rewards/'
+    sheet('trophies', 1, 3, 3, [
+        icon('icons/trophy-club-0', 'club trophy: classic golden two-handled cup, wooden base', R + 'trophy-club-0.webp'), icon('icons/trophy-club-1', 'club trophy: terracotta clay amphora with gold handles', R + 'trophy-club-1.webp'),
+        icon('icons/trophy-club-2', 'club trophy: blue glass wave holding a yellow ball', R + 'trophy-club-2.webp'), icon('icons/trophy-club-3', 'club trophy: golden crown with a teal gem', R + 'trophy-club-3.webp'),
+        icon('icons/cup-open', 'tour cup, step 1: bronze padel racket on a base', R + 'cup-open.webp'), icon('icons/cup-regional', 'tour cup, step 2: silver lidded cup with a yellow ball on top', R + 'cup-regional.webp'),
+        icon('icons/cup-national', 'tour cup, step 3: gold star plate with laurel', R + 'cup-national.webp'), icon('icons/cup-world', 'tour cup, step 4, the grandest: globe held by golden wings with a small crown', R + 'cup-world.webp'),
+    ], grid(3, 3, obj) + 'Eight trophies; the last cell stays empty. Same base height, richer from step to step. The second attached picture shows today\'s placeholders in the same order. ')
+    chests = [(g, s) for s in ('closed', 'open') for g in ('common', 'rare', 'epic', 'legendary')]
+    tint = {'common': 'teal and copper', 'rare': 'blue and silver', 'epic': 'violet and silver', 'legendary': 'gold and deep navy with a laurel lock'}
+    sheet('chests', 1, 4, 2, [icon(f'icons/chest-{g}-{s}', f'{s} sports chest, {tint[g]}' + (', warm light rising from inside' if s == 'open' else ''), f'{R}chest-{g}-{s}.webp') for g, s in chests],
+          grid(4, 2, obj) + 'The same sports equipment chest in four ranks: closed in the top row, open in the bottom row, one size and one angle. The second attached picture shows today\'s placeholders in the same order. ', aspect='16:9')
+    E = 'duet-visual-excellence/career/emblem-'
+    sheet('emblems', 1, 3, 3, [
+        icon('icons/emblem-club-0', 'gold-edged shield of a brick hometown club: crossed rackets and a ball', 'wave-x8/career/emblem-municipal-club.webp'),
+        icon('icons/emblem-club-1', 'gold-edged shield of a clay club: clock tower, cypress trees', E + 'regional-clay-circuit.webp'),
+        icon('icons/emblem-club-2', 'gold-edged shield of a seaside club: red and white lighthouse, sail', E + 'coastal-masters.webp'),
+        icon('icons/emblem-club-3', 'gold-edged shield of a champions arena: gold cup under lights', E + 'champions-arena.webp'),
+        icon('icons/home-bag', 'teal sports bag with a racket handle sticking out', 'visual-world/home/bag.webp'), icon('icons/home-camera', 'ring light on a tripod with a phone in it', 'visual-world/home/camera.webp'),
+        icon('icons/home-weights', 'dumbbells and a terracotta kettlebell on a navy mat', 'visual-world/home/weights.webp'),
+    ], grid(3, 3, obj) + 'The second attached picture shows today\'s placeholders in the same order; the last two cells stay empty. ')
+
+    stage = lambda n, text: sheet(f'stage-{n}', 2, 1, 1, [(f'career-art/stages/stage-club-{n}.webp', 960, 480, 90, 'cover', f'visual-world/stages/stage-club-{n}.webp', text)],
+                                  'Wide establishing view of a padel club, camera at eye height behind the near baseline, blue or clay court with white lines in the lower half, horizon in the middle, no people. '
+                                  'Keep the layout of the second attached picture. ', aspect='16:9', clear=False)
+    stage(0, 'Hometown municipal hall: brick walls, three arched windows with evening sun, old lamps, worn blue court')
+    stage(1, 'Regional clay club on a hill: terracotta court, clock tower, cypress trees, white clubhouse with a tiled roof, golden hour')
+    stage(2, 'Coastal club on a wooden pier: teal court, striped lighthouse, string lights, sails, low orange sun over the sea')
+    stage(3, 'Champions arena at night: navy stands full of soft lights, scoreboard with a gold cup, blue glass court under beams')
+    frame = lambda n: f'visual-world/projects/project-{n}.webp'
+    boxes = {1: (0, 6, 480, 240), 2: (8, 140, 362, 226), 3: (0, 24, 480, 160), 4: (6, 144, 180, 238), 5: (332, 36, 458, 238), 6: (0, 0, 480, 240), 7: (92, 28, 218, 124)}
+    built = {1: 'row of four modern floodlights hanging from a slim beam, soft light cones', 2: 'junior corner: three children with small rackets, a ball basket and a wooden equipment shelf',
+             3: 'long new glass court wall with slim steel posts and a small red flag', 4: 'small wooden spectator stand filled with cheering fans', 5: 'tall burgundy banner with a gold cup beside a small golden player statue',
+             6: 'timber roof with wooden posts and three warm hanging lamps', 7: 'white academy building with a red flag and a ball sign over the door'}
+    sheet('projects', 2, 2, 4, [(f'career-art/projects/project-{n}.webp', 960, 480, 40, 'box', frame(n), built[n], {'box': [v * 2 for v in boxes[n]]}) for n in range(1, 8)],
+          grid(2, 4, 'one wide object seen straight from the front') + 'Things the player builds at a club; the last cell stays empty. The second attached picture shows today\'s placeholders in the same order. ')
+
+    home = lambda name, room, text: sheet(f'home-{room + 1}', 2, 1, 1, [(f'career-homes/{name}.webp', 900, 900, 145, 'cover', f'career-homes/{name}.webp', text, {'thumb': f'src/assets/mobile-art/room-{room}.webp'})],
+                                          'Isometric cutaway room. Keep exactly the camera, floor diamond, wall height and dark surroundings of the second attached picture, and the brush detail of the two rooms on the style board: '
+                                          'hand-placed wood grain, soft contact shadows, one warm and one cool light source. Middle of the floor empty. No people, no trophies. ', clear=False)
+    home('coach-house', 4, "Coach's house: leather sofa, tactics board, table-tennis table, racket rail, kilim, coffee table; green lamp, late afternoon window")
+    home('training-villa', 5, 'Training villa: plunge pool, massage bench, treadmill, framed jersey, sea window; noon light, cool bounce from the pool')
+    home('academy-wing', 6, 'Academy wing: mini court, lockers, bench row, analysis screens, view of the courts; cool evening, warm court lights')
+    home('champions-estate', 7, 'Champion\'s estate: fireplace, green sofa, bookshelf, chequered marble floor, empty trophy wall, racket on a plinth; warm fire, dark wood')
+
+    scene = lambda n, text: sheet(f'chapter-{n}', 2, 1, 1, [(f'career-art/scenes/chapter-{n}.webp', 720, 1280, 130, 'cover', None, text)],
+                                  'Tall story picture for a phone screen, one clear focus in the upper two thirds, bottom third calm and dark for text, no people, no readable writing. ', aspect='9:16', clear=False)
+    scene(8, 'Club hall noticeboard with one clean empty page and a world map beside it, evening lamp')
+    scene(9, 'Empty glass padel court after closing, one lamp still on, long shadows, quiet blue night')
+    scene(10, 'Club terrace table at sunset, a big silver cup used as a teapot, steam, mismatched tea glasses')
+    scene(11, 'Small club court at golden hour with bunting and full benches seen from behind the net, two old rackets leaning on the net')
+    scene(12, 'Club door open to bright morning light, noticeboard beside it, a racket bag by the step')
+    clubs = ('municipal-club', 'regional-clay-circuit', 'coastal-masters', 'champions-arena')
+    says = ('Hometown brick hall with arched windows and old lamps', 'Clay club with a clock tower, cypress trees and a warm evening sky', 'Seaside court on a pier with a lighthouse and string lights at dusk', 'Night arena, full stands of soft lights, scoreboard with a gold cup')
+    for n, (club, text) in enumerate(zip(clubs, says)):
+        sheet(f'matchday-{n}', 3, 1, 1, [(f'career-art/matchday/{club}.webp', 720, 1280, 130, 'cover', None if n == 0 else f'duet-visual-excellence/matchday/matchday-{club}.webp', text)],
+              'Tall background behind match text on a phone: a padel court seen from behind the near baseline, the place in the upper half, calm dark court below, low contrast, no people. ', aspect='9:16', clear=False)
+
+    world = ('Ana Carla Facu Gala Irene Jon Kira Lucas Marta Nico Olga Pablo Rita Sergio Tania Unai|Vera Wes Ximena Yago Zoe Cris Dario Eva Fede Gema Ivo Julia|Lara Nerea Oscar Paula Raul Sofia Teo Lia Mateus Noor Omar Pia').split('|')
+    men = set('Facu Jon Lucas Nico Pablo Sergio Unai Wes Yago Cris Dario Fede Ivo Oscar Raul Teo Mateus Omar'.split())
+    hair = ('black curls', 'blonde braid', 'red wavy hair', 'dark bob', 'grey short hair', 'brown ponytail', 'shaved head', 'black undercut', 'auburn bun', 'sandy fringe', 'long black hair')
+    skin = ('light', 'olive', 'brown', 'dark brown', 'tan')
+    shirt = ('teal', 'terracotta', 'gold', 'navy', 'burgundy', 'olive green', 'cream')
+    n = 0
+    for k, group in enumerate(world):
+        items = []
+        for name in group.split():
+            style = hair[n * 7 % len(hair)]
+            if name in men:
+                style = {'blonde braid': 'blonde short hair', 'dark bob': 'dark wavy hair', 'brown ponytail': 'brown side parting and stubble', 'auburn bun': 'auburn beard and short hair', 'long black hair': 'long black hair tied back'}.get(style, style)
+            elif style in ('shaved head', 'black undercut'):
+                style = 'very short black hair'
+            items.append((f'career-art/world/{name.lower()}.webp', 256, 256, 16, 'bust', None, f'{"man" if name in men else "woman"}, {style}, {skin[n * 3 % 5]} skin, {shirt[n * 5 % 7]} polo'))
+            n += 1
+        rows = len(items) // 4
+        sheet(f'world-{k + 1}', 3, 4, rows, items, grid(4, rows, 'one head-and-shoulders portrait of a padel player, three-quarter view, same head size in every cell') + 'Every person has a different face and age. ',
+              aspect='1:1' if rows == 4 else '4:3')
+    json.dump(SHEETS, open(HERE + 'set.json', 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
+    print(len(SHEETS), 'sheets,', sum(len(s['cells']) for s in SHEETS), 'pictures;', {g: sum(s['group'] == g for s in SHEETS) for g in (1, 2, 3)})
+
+
+if __name__ == '__main__':
+    main()

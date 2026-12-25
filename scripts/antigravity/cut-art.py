@@ -1,0 +1,191 @@
+#!/usr/bin/env python3
+"""Cuts raw sheets into the game's files and checks them, so an image agent never has to write or run its own image code.
+
+  python3 scripts/antigravity/cut-art.py next [sheet]  the next (or named) sheet to draw: prompt file, attachments, aspect, where to save
+  python3 scripts/antigravity/cut-art.py faces-1       cuts art-raw/faces-1.(png|jpg|webp), writes the files and one preview
+  python3 scripts/antigravity/cut-art.py status        what is ready, what is missing; also draws art-raw/preview/all.webp
+
+Needs Pillow only (python3 -m pip install pillow). Prints OK or one line per problem.
+"""
+import glob
+import io
+import json
+import os
+import sys
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
+
+HERE, RAW, ART = 'scripts/antigravity/', 'art-raw/', 'public/assets/'
+SHEETS = json.load(open(HERE + 'set.json', encoding='utf-8'))
+BACK = (20, 48, 58)
+
+
+def raw(id):
+    found = [f for f in glob.glob(f'{RAW}{id}.*') if f.lower().endswith(('.png', '.jpg', '.jpeg', '.webp'))]
+    return max(found, key=os.path.getmtime) if found else None
+
+
+def clear_background(im):
+    """A picture without transparency has one flat colour behind it (magenta by request); that colour becomes transparent."""
+    if im.getchannel('A').getextrema()[0] < 40:
+        return im, None
+    corners = [im.getpixel(p)[:3] for p in ((3, 3), (im.width - 4, 3), (3, im.height - 4), (im.width - 4, im.height - 4))]
+    if max(max(abs(a - b) for a, b in zip(corners[0], c)) for c in corners) > 40:
+        return im, 'no transparency and no flat background'
+    key = corners[0]
+    far = ImageChops.difference(im.convert('RGB'), Image.new('RGB', im.size, key)).split()
+    far = ImageChops.lighter(ImageChops.lighter(far[0], far[1]), far[2])
+    alpha = far.point(lambda v: 0 if v < 45 else 255 if v > 110 else round((v - 45) * 255 / 65)).filter(ImageFilter.MinFilter(3))
+    if key[0] > 180 and key[2] > 180 and key[1] < 90:  # magenta light left on the edge
+        r, g, b = im.convert('RGB').split()
+        spill = ImageChops.subtract(ImageChops.darker(r, b), g)
+        near = alpha.filter(ImageFilter.MinFilter(5)).point(lambda v: 255 if v < 250 else 0)
+        cut = ImageChops.multiply(spill, near)
+        im = Image.merge('RGBA', (ImageChops.subtract(r, cut), g, ImageChops.subtract(b, cut), alpha))
+    else:
+        im.putalpha(alpha)
+    return im, None
+
+
+def cell_of(im, sheet, n):
+    w, h = im.width / sheet['cols'], im.height / sheet['rows']
+    x, y = n % sheet['cols'], n // sheet['cols']
+    return im.crop((round(x * w), round(y * h), round((x + 1) * w), round((y + 1) * h)))
+
+
+def solid_box(im):
+    return im.getchannel('A').point(lambda v: 255 if v > 60 else 0).getbbox()
+
+
+def fit(cell, spec):
+    """The finished picture and a list of problems."""
+    w, h, how, bad = spec['w'], spec['h'], spec['fit'], []
+    if how == 'cover':
+        scale = max(w / cell.width, h / cell.height)
+        big = cell.convert('RGB').resize((round(cell.width * scale), round(cell.height * scale)), Image.LANCZOS)
+        if scale > 1.35:
+            bad.append(f'too small ({cell.width}x{cell.height}), will look soft')
+        x, y = (big.width - w) // 2, (big.height - h) // 2
+        return big.crop((x, y, x + w, y + h)), bad
+    box = solid_box(cell)
+    if not box or (box[2] - box[0]) * (box[3] - box[1]) < cell.width * cell.height * .06:
+        return None, ['cell is empty']
+    if box[0] <= 1 or box[2] >= cell.width - 1 or box[1] <= 1 or (how != 'bust' and box[3] >= cell.height - 1):
+        bad.append('touches the edge of its cell: it is cut or runs into its neighbour')
+    art = cell.crop(box)
+    out = Image.new('RGBA', (w, h))
+    if how == 'bust':  # one head size and one shoulder line for everybody
+        scale = min(h * .94 / art.height, w * 1.04 / art.width)
+        art = art.resize((round(art.width * scale), round(art.height * scale)), Image.LANCZOS)
+        head = solid_box(art.crop((0, 0, art.width, max(1, art.height // 3)))) or (0, 0, art.width, 1)
+        out.paste(art, (round(w / 2 - (head[0] + head[2]) / 2), h - art.height))
+        if 'shirt' in spec:
+            low = art.crop((round(art.width * .3), round(art.height * .82), round(art.width * .7), art.height))
+            rgb = [sum(v * c for v, c in enumerate(band.histogram(low.getchannel('A').point(lambda a: 255 if a > 200 else 0)))) / max(1, sum(band.histogram(low.getchannel('A').point(lambda a: 255 if a > 200 else 0)))) for band in low.convert('RGB').split()]
+            if sum((a - b) ** 2 for a, b in zip(rgb, spec['shirt'])) ** .5 > 85:
+                bad.append(f'shirt colour is far from {"#%02x%02x%02x" % tuple(spec["shirt"])}')
+        return out, bad
+    x0, y0, x1, y1 = spec.get('box') or (w * .05, h * .05, w * .95, h * .95)
+    scale = min((x1 - x0) / art.width, (y1 - y0) / art.height)
+    art = art.resize((max(1, round(art.width * scale)), max(1, round(art.height * scale))), Image.LANCZOS)
+    top = y0 if 'box' in spec and y0 < h * .1 else y1 - art.height if 'box' in spec else (y0 + y1 - art.height) / 2
+    out.paste(art, (round((x0 + x1 - art.width) / 2), round(top)))
+    return out, bad
+
+
+def save(im, path, limit):
+    for quality in range(90, 39, -6):
+        data = io.BytesIO()
+        im.save(data, 'WEBP', quality=quality, method=6)
+        if len(data.getvalue()) <= limit * 1024:
+            break
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'wb') as out:
+        out.write(data.getvalue())
+    return None if len(data.getvalue()) <= limit * 1024 else f'over {limit} KB'
+
+
+def cut(sheet):
+    source = raw(sheet['id'])
+    if not source:
+        return [f'art-raw/{sheet["id"]}.png is missing']
+    im, problems, done = Image.open(source).convert('RGBA'), [], []
+    want = eval_ratio(sheet['aspect'])
+    if abs(im.width / im.height / want - 1) > .12:
+        problems.append(f'picture is {im.width}x{im.height}, expected {sheet["aspect"]}')
+    if sheet['transparent']:
+        im, trouble = clear_background(im)
+        if trouble:
+            return problems + [trouble]
+    for n, spec in enumerate(sheet['cells']):
+        art, bad = fit(cell_of(im, sheet, n), spec)
+        name = os.path.splitext(os.path.basename(spec['path']))[0]
+        if art is not None:
+            bad.append(save(art, ART + spec['path'], spec['kb']))
+            if 'thumb' in spec:
+                bad.append(save(art.resize((256, 256), Image.LANCZOS), spec['thumb'], 14))
+            done.append(art)
+        problems += [f'{name}: {b}' for b in bad if b]
+    preview(sheet['id'], done)
+    return problems
+
+
+def eval_ratio(text):
+    a, b = text.split(':')
+    return int(a) / int(b)
+
+
+def preview(id, arts):
+    """Top: every picture large. Bottom: the same at the size a phone shows it."""
+    if not arts:
+        return
+    side, small = (300, 58) if len(arts) > 1 else (520, 0)
+    cols = min(4, len(arts))
+    rows = -(-len(arts) // cols)
+    board = Image.new('RGB', (cols * side, rows * side + (small + 12 if small else 0)), BACK)
+    for n, art in enumerate(arts):
+        for size, x, y in ((side - 12, n % cols * side + 6, n // cols * side + 6), (small, 6 + n * (small + 8), rows * side + 6)):
+            if size and x + size <= board.width:
+                tiny = art.convert('RGBA')
+                tiny.thumbnail((size, size), Image.LANCZOS)
+                board.paste(tiny, (x, y), tiny)
+    os.makedirs(RAW + 'preview', exist_ok=True)
+    board.save(f'{RAW}preview/{id}.webp', quality=85)
+
+
+def status():
+    ready = [s for s in SHEETS if raw(s['id'])]
+    print(f'{len(ready)} of {len(SHEETS)} sheets drawn; missing: ' + (', '.join(s['id'] for s in SHEETS if s not in ready) or 'none'))
+    paths = [ART + c['path'] for s in ready for c in s['cells'] if os.path.exists(ART + c['path'])]
+    if paths:
+        board = Image.new('RGB', (14 * 92, -(-len(paths) // 14) * 92), BACK)
+        for n, path in enumerate(paths):
+            im = Image.open(path).convert('RGBA')
+            im.thumbnail((86, 86), Image.LANCZOS)
+            board.paste(im, (n % 14 * 92 + 3, n // 14 * 92 + 3), im)
+        os.makedirs(RAW + 'preview', exist_ok=True)
+        board.save(RAW + 'preview/all.webp', quality=85)
+        print('preview: art-raw/preview/all.webp')
+
+
+def upcoming(ids=()):
+    for s in SHEETS:
+        if s['id'] in ids or not ids and not raw(s['id']):
+            refs = ' '.join(f'{HERE}refs/{r}' for r in s['refs'])
+            print(f'sheet: {s["id"]}\nprompt: {HERE}prompts/{s["id"]}.txt\nattach: {refs}\naspect: {s["aspect"]}\nsave as: art-raw/{s["id"]}.png')
+            return
+    print('ALL SHEETS DRAWN')
+
+
+if __name__ == '__main__':
+    what = sys.argv[1:] or ['next']
+    if what[0] == 'next':
+        upcoming(what[1:])
+    elif what == ['status']:
+        status()
+    else:
+        known = {s['id']: s for s in SHEETS}
+        for id in known if what == ['all'] else what:
+            if id not in known:
+                sys.exit(f'unknown sheet {id}')
+            problems = cut(known[id])
+            print(f'{id}: ' + ('OK' if not problems else 'CHECK\n  ' + '\n  '.join(problems)) + f'  preview art-raw/preview/{id}.webp')
