@@ -71,6 +71,9 @@ type RestoreObservation = {
   observeFirstGamePoint: (point: PracticePoint) => void;
   /** Exact first completed, contact-bearing rally after the persisted plan change. */
   observeFirstChangedContact?: (point:PracticePoint)=>void;
+  /** Every tick of every replayed rally, and each finished rally with the recorder as it stood before it. */
+  observeTick?: (point: PracticePoint) => void;
+  observeRally?: (rec: LiveMatchRecorder, point: PracticePoint) => void;
 };
 export function restoreCheckpoint(cp: RecorderCheckpoint, setup: SportingSetup, scale: ScaleId = DEFAULT_SCALE,
   observation?: RestoreObservation, club4Test=false): LiveMatchRecorder | null {
@@ -105,10 +108,12 @@ export function extendCheckpoint(cp: RecorderCheckpoint, rec: LiveMatchRecorder,
         let swing: Parameters<typeof point.step>[1] | undefined;
         if (a.inputs[idx]?.tick === t) { const inp = a.inputs[idx++]!; move = inp.move; aim = inp.aim ?? null; if (inp.racket) { held = inp.racket.held; swing = inp.racket.swing; } }
         point.step(move, aim, point.racketVersion ? { held, ...(swing === undefined ? {} : { swing }) } : undefined);
+        observation?.observeTick?.(point);
       }
       if (!point.result || point.tick !== a.ticks || idx !== a.inputs.length) return null;
       if (observed && rec.set.games.near + rec.set.games.far === 0 && point.result.reason !== 'service_fault')
         observed.push(point);
+      observation?.observeRally?.(rec, point);
       if(observation?.observeFirstChangedContact&&!firstChangedContact&&rec.changeover&&point.result.reason!=='service_fault'&&phaseContactEvidence([point]).contacts>0)firstChangedContact=point;
       rec.complete(point);
     }

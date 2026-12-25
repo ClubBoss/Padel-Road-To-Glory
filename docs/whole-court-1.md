@@ -38,6 +38,24 @@ So the third title and the late cups stopped being a walk-over, and the road to 
 **Checked.** Saving, reloading and settling of a title, a tour cup and the three Arena cups. In the browser at 320, 375 and 393: own serve, stamina, the aim
 side, in a title final and an Arena cup.
 
+## What a player sees of the plan (25 Dec 2026)
+
+A simulated player could not read the line after a change of plan, so the break and the pause now show two bars, "time at the net" for you and for them, with a
+mark where game 1 stood. Time is used and not balls met at the net, because only time follows the plan. 40 first games a plan, Auto, our pair:
+
+| | Standard | Aggression | Defence |
+|---|---|---|---|
+| Time within 4.2 m of the net, Santi & Clara | 52% | 60% | 36% |
+| Balls met there | 45% | 43% | 42% |
+| Time, Lina & Hugo | 43% | 59% | 33% |
+| Balls met there | 54% | 56% | 51% |
+
+Spread of one game: 4-6 points for time, 9-12 for balls. The result screen uses time as well.
+
+The scouted habits (`scouting.ts`) were counted again, 40 Auto matches a pair, and the three Arena pairs were added. Time at the net and most lobs held; smashes had
+fallen to about half since court law 1 and were shown too high. Mia & Leo came out at 48% at the net from very short matches and stay at 45 (their set style is
+the middle one).
+
 ## Open
 - The fourth title was not measured by itself, only inside the eight careers.
 - A person playing by hand may find the third title harder or easier than Auto does: needs the closed test.

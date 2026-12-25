@@ -3,15 +3,16 @@ import type { Pair } from './lessons';
 
 /**
  * What a scout would write down about each club pair, percent: time a player spends within 4.2 m of the net, and the share
- * of lobs and smashes among their shots. Counted in the match itself under court law 1 against a Standard pair of equal
- * attributes (docs/court-law-1.md). It names no plan: reading it is the player's part.
+ * of lobs and smashes among their shots. Counted in 40 Auto matches a pair on the whole court, against a career's own pair on Standard
+ * at that club, rounded to 5 (docs/whole-court-1.md). It names no plan: reading it is the player's part.
  */
 export type Habits = readonly [net: number, lobs: number, smashes: number];
 export const HABITS: Readonly<Partial<Record<string, Habits>>> = {
-  'Mia & Leo': [40, 25, 20], 'Nora & Sam': [35, 25, 20], 'Inez & Dani': [50, 10, 15],
-  'Lina & Hugo': [50, 10, 25], 'Rafa & Bea': [30, 25, 10], 'Camila & Diego': [50, 10, 10],
-  'Marcos & Elena': [40, 25, 25], 'Nadia & Victor': [30, 30, 10], 'Valeria & Tomas': [35, 25, 20],
-  'Bruno & Alba': [50, 5, 30], 'Santi & Clara': [40, 20, 15], 'Helena & Marco': [40, 20, 30],
+  'Mia & Leo': [45, 10, 15], 'Nora & Sam': [35, 15, 10], 'Inez & Dani': [50, 5, 10],
+  'Lina & Hugo': [50, 5, 15], 'Rafa & Bea': [35, 25, 0], 'Camila & Diego': [50, 10, 5],
+  'Marcos & Elena': [40, 25, 5], 'Nadia & Victor': [35, 25, 0], 'Valeria & Tomas': [35, 25, 0],
+  'Bruno & Alba': [50, 5, 20], 'Santi & Clara': [40, 25, 5], 'Helena & Marco': [40, 25, 10],
+  'Yara & Noa': [35, 25, 5], 'Jules & Ren': [50, 5, 20], 'Aya & Emil': [40, 25, 5],
 };
 
 export const FORMAT_NAME: Readonly<Record<MatchFormat, Pair>> = {

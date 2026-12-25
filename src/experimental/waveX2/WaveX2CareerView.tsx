@@ -1,5 +1,6 @@
 import { planRecord } from '../careerWorld/model';
 import { planWord } from '../careerWorld/planNames';
+import { lostWith } from '../careerWorld/lostWith';
 import { RouteFeedbackButton } from './RouteFeedbackButton';
 import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
 import '../premiumVisualPilot/palette.css';
@@ -575,10 +576,13 @@ export function WaveX2CareerView({
   const [carryNotice, setCarryNotice] = useState(() => returnNotice(state, carriedPreparation, Boolean(preparedChoice)));
   const keptLocaleOpening = choice?.kind === 'ordinary' && choice.name === localeOpening?.target?.rival &&
     state.matchSeq === localeOpening.target.seq && state.cleared === localeOpening.target.frontier;
+  const [lostSetup] = useState(() => careerWorldPage() ? lostWith(state, liveRecord) : undefined);
   const [courtSide, setCourtSide] = useState<'left' | 'right' | undefined>(() =>
-    courtSideEnabled ? (localeOpening?.target ? localeOpening.target.side : preparedChoice ? preparation?.side : undefined) : undefined);
+    courtSideEnabled ? (localeOpening?.target ? localeOpening.target.side : preparedChoice ? preparation?.side : lostSetup?.side) : undefined);
   const [plan, setPlan] = useState<MatchPlan>(() => state.draft?.plan ?? localeOpening?.target?.plan
-    ?? ((preserveRematchPlan || preparation?.development) && preparedChoice ? preparation?.plan : undefined) ?? 'balanced');
+    ?? ((preserveRematchPlan || preparation?.development) && preparedChoice ? preparation?.plan : undefined)
+    // A court match unmounts this screen: a rematch starts from the plan and side it was lost with, not silently from Standard.
+    ?? lostSetup?.plan ?? 'balanced');
   const intent = integrity ? matchIntent(state, choice, postCrownLive) : undefined;
   // Carry is only a default for Matchday and the explicitly relabeled Home action.
   // Explicit opponent choices always win; no other entry changes its behavior.
@@ -3263,7 +3267,7 @@ export function WaveX2CareerView({
           <WaveX2Matchday quickRunning={quickRunning} liveBuild={incremental?.inc.world ? liveBuild : undefined}
             planRecords={incremental?.inc.world && planRecord(incremental.inc.world)}
             rivalStars={rivalStars}
-            rivalMemory={incremental?.inc.world ? name => { const pick = currentVeteranPick(), title = !pick && Boolean(matchdayIntent?.champion); return <>{(pick || !matchdayIntent?.arenaEvent && (!title || matchdayIntent?.live)) && <CourtDuel state={state} you={athleteName.value} rpg={convergence?.rpg} rival={name} plan={pick?.plan ?? plan} title={title} club={pick?.club}
+            rivalMemory={incremental?.inc.world ? name => { const pick = currentVeteranPick(), title = !pick && Boolean(matchdayIntent?.champion); return <>{(pick || (matchdayIntent?.arenaEvent ? matchdayIntent.lateLive : !title || matchdayIntent?.live)) && <CourtDuel state={state} you={athleteName.value} rpg={convergence?.rpg} rival={name} plan={pick?.plan ?? plan} title={title} club={pick?.club} cup={pick ? undefined : matchdayIntent?.arenaEvent} elite={matchdayIntent?.elite}
               onDrill={(axis, keyboard) => applyWorldFix({ do: 'drill', axis }, keyboard)} disabled={worldBlocked || Boolean(state.draft)} ru={ru} t={t} />}<RivalMemoryCard state={state} inc={incremental.inc} rival={name} record={liveRecord} onFix={applyWorldFix} disabled={worldBlocked || Boolean(state.draft)} t={t} ru={ru}
               setup={{ plan: pick?.plan ?? plan, side: courtSideEnabled ? pick?.side ?? courtSide : undefined, rival: name, partner: state.athlete.selectedPartnerId, veteran: Boolean(pick), live: Boolean(pick || matchdayIntent?.live), stage: !pick && Boolean(matchdayIntent?.champion || matchdayIntent?.arenaEvent) }} /></>; } : undefined}
             combinedSportingWarmup={combinedSportingWarmup}

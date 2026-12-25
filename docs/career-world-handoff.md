@@ -400,7 +400,7 @@ Fact, measured on court rules (`playCareer` with `court`, 5 careers): 4 to 8 los
 The third agent played as a club padel player who likes builds and tactics (new career, then a career of 70 sets with a tour open), on the build with the first fixes.
 
 - It tried a plan against one pair, won with it and with the opposite one, and no screen said whether the plan had done anything. The result now shows
-  the share of balls each pair met within 4.2 m of the net (`netShare.ts`, the scout's line, serves left out) and every plan's record against that very pair.
+  the share of time each pair spent within 4.2 m of the net (`netTime.ts`, the scout's line; balls met there do not follow the plan, see `whole-court-1.md`) and every plan's record against that very pair.
   It recommends nothing. Point events are not in the save, so after a reload only the records remain.
 - "Learn for free" and "Move your points · Free" stayed bright while an Arena tour kept them shut, and did nothing. Both now say until when
   (`closedUntil.ts`). The rule itself is unchanged.

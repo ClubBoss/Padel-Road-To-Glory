@@ -6,7 +6,7 @@ import type { PrimaryAxisId } from '../../core/types';
 import type { RpgState } from '../../lib/legacies/progression';
 import type { TechniqueIdV1 } from '../athleteMastery9/techniqueRegistryV1';
 import type { ArchiveLoadout } from '../bplus/archive';
-import type { DeltaState } from '../w19/deltaEngine';
+import type { DeltaArenaEvent, DeltaState } from '../w19/deltaEngine';
 import type { T } from '../waveX2/waveX2Model';
 import { courtDuel, courtForm, formOf, ordinaryAthlete, type CourtForm, type Duel } from './courtNumbers';
 import { HABITS } from './scouting';
@@ -71,9 +71,9 @@ export function RivalHabits({ rival, ru }: { rival: string; ru: boolean }) {
     <div key={en}><dt><Icon size={15} aria-hidden="true" />{ru ? name : en}</dt><dd className="x2-num">≈{habits[i]}%<i aria-hidden="true"><em style={{ width: `${habits[i]! * 2}%` }} /></i></dd></div>)}</dl>;
 }
 /** Matchday: both sides on one scale and, where they lead, the one drill that answers it. */
-export function CourtDuel({ state, you = state.athlete.athleteName, rpg, rival, plan, title, club, onDrill, disabled, ru, t }: { state: DeltaState; /** The player's own name. */ you?: string; rpg?: RpgState; rival: string; plan: MatchPlan; title: boolean; club?: number;
+export function CourtDuel({ state, you = state.athlete.athleteName, rpg, rival, plan, title, club, cup, elite, onDrill, disabled, ru, t }: { state: DeltaState; /** The player's own name. */ you?: string; rpg?: RpgState; rival: string; plan: MatchPlan; title: boolean; club?: number; cup?: DeltaArenaEvent; elite?: boolean;
   onDrill?: (axis: PrimaryAxisId, keyboard: boolean) => void; disabled?: boolean; ru: boolean; t: T }) {
-  const duel: Duel | undefined = courtDuel(state, rpg, { rival, plan, title, ...(club === undefined ? {} : { club }) });
+  const duel: Duel | undefined = courtDuel(state, rpg, { rival, plan, title, ...(club === undefined ? {} : { club }), ...(cup ? { cup, elite: Boolean(elite) } : {}) });
   if (!duel) return null;
   const busy = Boolean(state.development?.home || state.development?.coach || state.training);
   return <section className="cw-court-effect" data-testid="cw-court-duel">
