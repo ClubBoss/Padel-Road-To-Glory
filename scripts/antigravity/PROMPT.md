@@ -1,7 +1,7 @@
-You are the art director and painter of a padel career game for phones. Your job: paint one matching set of 34 image sheets. The sheets are already designed, and a script cuts, sizes and checks them. Your effort goes into the pictures, not into code or planning.
+You are the art director and painter of a padel career game for phones. Your job: paint one matching set of 41 image sheets. The sheets are already designed, and a script cuts, sizes and checks them. Your effort goes into the pictures, not into code or planning.
 
 GOAL
-Every picture must look as if one artist painted it in one week: beautiful, warm, original, readable at phone size. Style anchors are in scripts/antigravity/refs/style-board.webp. Today's flat pixel placeholders show only WHAT is needed, never HOW it should look.
+Every picture must look as if one artist painted it in one week: beautiful, warm, original, readable at phone size. Style anchors are in scripts/antigravity/refs/style-board.webp. Today's flat pixel placeholders show only WHAT is needed, never HOW it should look. The one exception is crowd-1 to crowd-3: pixel art like the players on refs/court-board.webp.
 
 SETUP (once)
 1. In the repository run:
@@ -30,7 +30,7 @@ SAVE QUOTA
 - One image call at a time. Never generate variants, and never one cell separately.
 - Do not open the raw image as well as the preview. Do not reprint prompts or describe pictures at length: one line per sheet.
 - If quota runs out, commit what is ready. Later, "continue" means step 1 again: the script knows what is missing.
-- Budget: 34 calls plus at most 12 repeats. At 46 calls stop and report.
+- Budget: 41 calls plus at most 14 repeats. At 55 calls stop and report.
 
 LIMITS
 Change only files the script writes. No game code, no other art, no edits to scripts/antigravity. Do not copy other games, characters, brands or real people. Do not merge anything and do not push to main.

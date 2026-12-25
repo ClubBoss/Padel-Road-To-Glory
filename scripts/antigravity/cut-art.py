@@ -93,6 +93,24 @@ def fit(cell, spec):
     return out, bad
 
 
+def strip(cells, spec):
+    """One person in several poses, side by side, all in the scale of the first pose and on one foot line."""
+    w, h, bad, out = spec['w'], spec['h'], [], Image.new('RGBA', (spec['w'] * len(cells), spec['h']))
+    boxes = [solid_box(c) for c in cells]
+    if not all(boxes):
+        return None, ['a pose is missing']
+    scale = min([h * .96 / (boxes[0][3] - boxes[0][1])] + [w * .98 / (b[2] - b[0]) for b in boxes])
+    for n, (cell, b) in enumerate(zip(cells, boxes)):
+        if b[0] <= 1 or b[2] >= cell.width - 1 or b[1] <= 1:
+            bad.append(f'pose {n + 1} touches the edge of its cell')
+        art = cell.crop(b)
+        art = art.resize((round(art.width * scale), round(art.height * scale)), Image.LANCZOS)
+        if art.height > h:
+            bad.append(f'pose {n + 1} is {round((art.height / h - 1) * 100)}% too tall: raised hands are cut')
+        out.paste(art, (n * w + (w - art.width) // 2, h - art.height))
+    return out, bad
+
+
 def save(im, path, limit):
     for quality in range(90, 39, -6):
         data = io.BytesIO()
@@ -117,8 +135,10 @@ def cut(sheet):
         im, trouble = clear_background(im)
         if trouble:
             return problems + [trouble]
-    for n, spec in enumerate(sheet['cells']):
-        art, bad = fit(cell_of(im, sheet, n), spec)
+    step = sheet.get('strip', 1)
+    for n in range(0, len(sheet['cells']), step):
+        spec = sheet['cells'][n]
+        art, bad = fit(cell_of(im, sheet, n), spec) if step == 1 else strip([cell_of(im, sheet, n + i) for i in range(step)], spec)
         name = os.path.splitext(os.path.basename(spec['path']))[0]
         if art is not None:
             bad.append(save(art, ART + spec['path'], spec['kb']))
@@ -181,7 +201,7 @@ def family(slot):
     folder, name = slot.split('/')
     if folder == 'faces':
         return slot if name in ('mateo', 'sofia', 'lucas') else None
-    return {'icons': name.split('-')[0], 'stages': 'club', 'projects': 'club', 'world': 'world', 'matchday': 'matchday'}.get(folder)
+    return {'icons': name.split('-')[0], 'stages': 'club', 'projects': 'club', 'world': 'world', 'props': 'props', 'matchday': 'matchday'}.get(folder)
 
 
 def list_painted():
