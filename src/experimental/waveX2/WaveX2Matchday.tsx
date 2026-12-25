@@ -47,7 +47,7 @@ import { angleAccess } from '../../lib/legacies/progression';
 import { MatchdayTrainingCommitment } from './MatchdayTrainingCommitment';
 import { revealFocusedMatchdayControl } from './matchdayFocus';
 import { partnerPortrait } from './PlaytestKit';
-import { ChevronDown, ChevronRight, Dumbbell, FastForward, Play, RotateCcw, Shield, Sparkles, Swords, Target, Trophy, X } from 'lucide-react';
+import { BarChart3, ChevronDown, ChevronRight, Users, Dumbbell, FastForward, Play, RotateCcw, Shield, Sparkles, Swords, Target, Trophy, X } from 'lucide-react';
 import { meeting, recordedSets } from '../livingWorld7/worldModel';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { MatchPlan } from '../../core/match/rallyTrace';
@@ -74,6 +74,8 @@ import { useDuetMatchdayBackdrop } from '../duetVisualExcellence/matchdayArt';
 import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
 import { DUET_CLUB_EMBLEMS } from '../duetVisualExcellence/careerArt';
 import { WinPrize } from '../careerWorld/WinPrize';
+import { openSheet, Sheet } from '../careerWorld/Sheet';
+import '../careerWorld/calm.css';
 import { winPrize } from '../w19/deltaEngine';
 import { HeroFace } from '../heroLook/HeroFace';
 import { X3PairArt } from '../waveX3/X3PairArt';
@@ -242,6 +244,7 @@ export function WaveX2Matchday({
   onCancelTour: () => void;
 }) {
   const premiumVisual = usePremiumVisualPilot();
+  const rivalSheet = useRef<HTMLDialogElement>(null), prepareSheet = useRef<HTMLDialogElement>(null);
   const discardDialog = useRef<HTMLDialogElement>(null);
   const nextPlay = useRef<HTMLButtonElement>(null);
   const returnAction = useRef<HTMLButtonElement>(null);
@@ -890,7 +893,7 @@ export function WaveX2Matchday({
       </section>}
   </>;
   // Career World: the one choice of this screen comes first, what is known about the rivals right under it.
-  const planFirst = careerWorldPage(), scouting = !invalid && !draft && rivalName && rivalMemory?.(rivalName);
+  const planFirst = careerWorldPage(), prepared = premiumOrdinary || premiumTitlePrep, calm = planFirst && Boolean(rivalMemory), scouting = !invalid && !draft && rivalName && rivalMemory?.(rivalName);
   const preparationDetails = <>
         {compactScouting ? <div className="alpha-matchup" data-testid="wx-tactic-hint">
           <p className="x2-small" id="living-plan-hint" aria-live="polite">
@@ -1219,8 +1222,18 @@ export function WaveX2Matchday({
             : displayPlan === 'patient_defense' ? t('Stay deeper and work the rally.', 'Оставайтесь глубже и держите мяч в игре.')
             : t('Split time between net and baseline.', 'Чередуйте игру у сетки и задней линии.')}
         </p>}
-        {planFirst && <>{!premiumOrdinary && receiveSetup}{scouting}</>}
-        {premiumOrdinary ? <details className="pv-panel pv-disclosure pv-match-prepare" data-testid="pv-match-prepare">
+        {planFirst && <>{!premiumOrdinary && receiveSetup}{!calm && scouting}</>}
+        {calm && (scouting || prepared) && <div className="cw-match-more">
+          {scouting && <button type="button" data-testid="cw-rival-open" aria-haspopup="dialog" onClick={() => openSheet(rivalSheet.current)}><BarChart3 size={18} aria-hidden="true" />You and them</button>}
+          {prepared && <button type="button" data-testid="cw-prepare-open" aria-haspopup="dialog" onClick={() => openSheet(prepareSheet.current)}><Users size={18} aria-hidden="true" />Opponents and kit</button>}
+        </div>}
+        {calm && scouting && <Sheet ref={rivalSheet} id="cw-rival-sheet" title={rivalName}>{scouting}</Sheet>}
+        {calm && prepared ? <Sheet ref={prepareSheet} id={premiumOrdinary ? 'pv-match-prepare' : 'pv-title-prepare'} title="Opponents and kit">
+          {!premiumTitlePrep && <>{programStakes}{firstLiveGuide}{sessionNote}</>}
+          {opponentPreparation}
+          {!premiumTitlePrep && <>{longerPrepCues}{partnerReview}{receiveSetup}{paceSetup}</>}
+          {preparationDetails}{liveBuild}
+        </Sheet> : premiumOrdinary ? <details className="pv-panel pv-disclosure pv-match-prepare" data-testid="pv-match-prepare">
           <summary>{t('Preparation', 'Подготовка')}<span className="pv-prep-rivals">{t('Rivals, lineup & kit', 'Соперники, состав и комплект')}</span><ChevronDown size={16} aria-hidden="true" /></summary>
           <div className="pv-match-prepare-body">
             <p className="x2-small pv-prep-note">{crownLiveChoice || !liveOnly ? t('Court or Quick result. Choose below without changing your plan.', 'Корт или быстрый результат. Выбор ниже не меняет ваш план.') : t('Court set. You can switch between Auto and Manual on court.', 'Сет на корте. Авто и ручное управление переключаются во время игры.')}</p>
@@ -1346,7 +1359,7 @@ export function WaveX2Matchday({
         </details>
       )}
 
-      {liveBuild}
+      {!(calm && prepared) && liveBuild}
       <div className={`x2-dock-action${living && (live || crownLiveChoice) && !draft ? " living-live-launch" : ""}`} data-testid={draft ? 'wx-draft-actions' : 'wx-play-actions'}>
         {quickRunning && careerWorldPage() ? (
           <button type="button" className="x2-cta is-block" data-testid="wx-quick-running" disabled aria-live="polite">

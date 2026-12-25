@@ -13,7 +13,7 @@ import { angleAccess, type RpgState } from '../../lib/legacies/progression';
 import { arenaEpilogueChapter } from '../livingCareerV05/livingV05';
 import { LegacyPier, type TideActions } from "./LegacyPier";
 import type { EffortCurve } from "../v10c/development";
-import { useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { useCollectionMastery } from '../collectionMastery/context';
 import { CareerDisclosure } from '../collectionMastery/CareerDrawer';
 import { HonorShelf, StoryLink } from '../livingCareerV05/LivingCareerExtras';
@@ -44,7 +44,7 @@ import { DUET_CLUB_EMBLEMS, DUET_CUP_MEDALS } from '../duetVisualExcellence/care
 import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
 import './clubhouseCareer.css';
 import { crownSeriesCareerObjective, type ObjectiveCandidate } from '../livingWorld7/nextObjective';
-import { MoreFold } from '../careerWorld/CareerWorld';
+import type { DeckCard } from '../careerWorld/Deck';
 import { unfold } from '../careerWorld/HomeRoom';
 import { AfterCrown, TitleMomentCard, WorldBook, openClubRivals, type PostCrownRivalPreparation } from '../livingWorld7/LivingWorld';
 import { PartnershipPursuit, type PartnershipPursuitControls } from '../livingWorld7/PartnershipPursuitPanel';
@@ -94,7 +94,7 @@ export function WaveX2Career({
   partnershipControls,
   crownTraining,
   crownMasteryPanel,
-  worldPanel, pairsOpen = true, journeyPanel,
+  worldPanel, ranked, pairsOpen = true, journeyPanel,
   afterCrownAthlete,
   afterCrownMastery,
   afterCrownPrepared,
@@ -154,7 +154,7 @@ export function WaveX2Career({
   crownSeries?: CrownSeriesControls;
   crownMasteryPanel?: ReactNode;
   /** Career World TEST: whether pairs and challenges have opened yet. */ pairsOpen?: boolean;
-  /** Career World TEST: mentors, season calendar and chronicle. */ worldPanel?: ReactNode; journeyPanel?: ReactNode;
+  /** Career World TEST: mentors, season calendar and chronicle. */ worldPanel?: (extra: readonly DeckCard[]) => ReactNode; /** Career World TEST: ranked competitions, among the pictures of Career. */ ranked?: ReactNode; journeyPanel?: ReactNode;
   /** Athlete development rows for the After the Crown list (athlete layer). */
   afterCrownAthlete?: { rows: ReactNode; open: boolean; next?: ObjectiveCandidate };
   afterCrownMastery?: ObjectiveCandidate;
@@ -226,6 +226,15 @@ export function WaveX2Career({
     state.cleared === 0 && !disabled && !state.draft && !state.tour?.active;
   const schoolPractice = legacies && <LegacyPier restoredCanon={livingV05} premiumStory={premiumStory}
     state={state} ru={ru} tideActions={tideActions} curve={curve} />;
+
+  // Career World: a control elsewhere that names a pair opens the sheet with the book of rivals.
+  const sheets = Boolean(worldPanel);
+  useEffect(() => {
+    if (!sheets) return;
+    const reveal = () => { const book = route.current?.querySelector<HTMLElement>('[data-testid="lw-book"], [data-testid="cm-career-disclosure-rivals"]'); if (book) unfold(book); };
+    window.addEventListener('lw-focus-pair', reveal, true);
+    return () => window.removeEventListener('lw-focus-pair', reveal, true);
+  }, [sheets]);
 
   /* Career World TEST: the goal leads; what a player rarely needs is folded into two places instead of twenty cards. */
   const goalFirst = Boolean(worldPanel) && !state.draft && !state.tour?.active;
@@ -553,10 +562,11 @@ export function WaveX2Career({
         liveRecord={liveTitleRecord}
         nextIntent={earnedArrivalIntent} onPrepare={disabled ? undefined : onPrepareWorldPair} />}
       {worldPanel ? <>
-        {!goalFirst && header}
-        {worldPanel}
-        {pairsOpen && <MoreFold id="cw-career-pairs" title={t('Pairs and challenges', 'Пары и вызовы')} icon={<Swords size={20} aria-hidden="true" />}>{goalFirst && header}{titleMoment}{journeyPanel}{tasks}{plans}{circle}{wall}</MoreFold>}
-        <MoreFold id="cw-career-archive" title={t('Records', 'Архив')} icon={<Archive size={20} aria-hidden="true" />}>{records}{story8}{around}{desk}</MoreFold>
+        {worldPanel([
+          ...(ranked ? [{ id: 'ranked', label: t('Ranked', 'Рейтинг'), icon: Trophy, panel: <div className="cw-rows" data-testid="pv-career-competitions">{ranked}</div> }] : []),
+          ...(pairsOpen ? [{ id: 'pairs', label: t('Pairs', 'Пары'), icon: Swords, panel: <div className="cw-rows" data-testid="cw-career-pairs">{goalFirst && header}{titleMoment}{journeyPanel}{tasks}{plans}{circle}{wall}</div> }] : []),
+          { id: 'archive', label: t('Records', 'Архив'), icon: Archive, panel: <div className="cw-rows" data-testid="cw-career-archive">{records}{story8}{around}{desk}</div> },
+        ])}
       </> : <>{header}{records}{titleMoment}{tasks}{story8}{plans}{around}{circle}{desk}{wall}</>}
     </div>
   );

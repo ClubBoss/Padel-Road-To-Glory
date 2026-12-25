@@ -40,7 +40,7 @@ import { athleteThresholds, availableSp, hasLongAthlete, nextAthleteXp, threshol
 import { AthleteCadenceMeter } from './AthleteCadenceMeter';
 import { arenaCupWinGoal } from './livingCareerProgress';
 import { Fragment } from 'react';
-import { ArrowRight, Award, Check, ChevronDown, Coins, Dumbbell, Home, Map, RotateCcw, Shield, Sparkles, Trophy, Zap } from 'lucide-react';
+import { ListPlus, ArrowRight, Award, Check, ChevronDown, Coins, Dumbbell, Home, Map, RotateCcw, Shield, Sparkles, Trophy, Zap } from 'lucide-react';
 import { useCallback, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { partnerPortrait } from './PlaytestKit';
@@ -79,6 +79,8 @@ import { livingDestination } from './livingCareerProgress';
 import './livingResult.css';
 import { ResultHistoryLine } from '../livingCareer8/CareerLife';
 import { careerLifeEnabled, REACTION_ALIASES } from '../livingCareer8/lifeModel';
+import { openSheet, Sheet } from '../careerWorld/Sheet';
+import '../careerWorld/calm.css';
 
 type ModelId = ArchiveCase['draws'][number]['id'];
 
@@ -126,7 +128,7 @@ interface LivingResultProps {
   /** Career Reputation TEST: the committed home block, read-only. */
   careerInc?: IncState;
   /** Career World TEST: the chosen build and the existing actions a defeat can point to. */ worldDirection?: readonly PrimaryAxisId[]; onWorldFix?: (fixes: readonly Fix[], keyboard: boolean) => void;
-  /** Career World TEST: the steps of the current chapter. */ worldSteps?: ReactNode;
+  /** Career World TEST: the steps of the current chapter. */ worldSteps?: ReactNode; /** Career World TEST: the case this set won is still closed; nothing here says what is inside. */ caseRow?: ReactNode;
   worldCareer?: CareerGoals; onWorldGoal?: (goal: HorizonGoal, keyboard: boolean) => void;
   lateJourneyOutcome?: {rival:string;opening:MatchPlan;score:string};
   crownMasteryProgress?: { total: number; open: (keyboard: boolean) => void };
@@ -372,7 +374,7 @@ function qualifyingNext(state: DeltaState, reward: WaveXRewardInfo, record: Live
   return { wins, rival: authority.rivalName, titleReady: authority.champion };
 }
 
-export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps, worldCareer, onWorldGoal,
+export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps, caseRow, worldCareer, onWorldGoal,
   athleteDisplayName, athleteKitColor,
   premium2 = false, clubhouse = false, cupAvailableAfterCrown = false, conciseLossResult = false,
   state, reward, liveRecord, resultPP, livePpBlock, rpgGain, athleteRpg, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, freshReward, canSpendDevelopmentPoint, bankedWinDevelopmentRival, firstGlassPractice, firstWinFreeTraining, trainerInvestment, onDevelopment, onReviewCase, t, ru, busy, equipping, equipFailed, problemText,
@@ -382,6 +384,7 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
   const receiptSheet = useRef<HTMLElement>(null);
   const receiptBody = useRef<HTMLDivElement>(null);
   const firstEarnedGear = useRef<HTMLDivElement>(null);
+  const details = useRef<HTMLDialogElement>(null);
   const receiptFooter = useRef<HTMLElement>(null);
   const recapDestinationId = useId();
   const titleObjectiveId = useId();
@@ -618,6 +621,7 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
   const pilotPP=(pilotReward?.latePP??0)+(pilotReward?.elitePP??0);
   // Exact transient archive delta already includes pilot PP. A reopened result
   // uses the validated persisted sequence award, never adds it twice.
+  const sealed = Boolean(caseRow && earned);
   const pp = resultPpGain(resultPP, earned?.ppHalf, outcome)+(resultPP===undefined?pilotPP:0);
   const duplicateCash = earned?.cashCents ?? 0;
   const setCash = reward.source === 'canonical' ? reward.cashCents : reward.cashCents - duplicateCash;
@@ -698,7 +702,7 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
     liveRecord?.slot === `${state.athlete.createdAtMs}:delta:${state.matchSeq}` &&
     earned?.kind === 'earned' && !earned.masteryChest && earned.milestone === 'milestone:title:1' &&
     earned.draws.length > 0 && earned.draws.every(draw => draw.duplicate));
-  const displayedCash = firstTitleDuplicate ? setCash : totalCash;
+  const displayedCash = firstTitleDuplicate || sealed ? setCash : totalCash;
   const seriesFollowup = importedLeg && shownNext?.live && shownNext.champion && shownNext.rivalName === seriesTitle
     ? seriesTitle : undefined;
   const primaryLabel = rankedEvent ? (rankedEvent.active?(rankedEvent.format==='cup'?t('Prepare cup final','Подготовить финал кубка'):t('Next league set','Следующий сет лиги')):(rankedEvent.format==='cup'?t('View cup bracket','Сетка кубка'):t('View league standings','Таблица лиги'))) : primaryVeteranRematch ? t('Review veteran rematch setup','К подготовке ветеранского реванша') : onReturnClubRevisit ? t('Back to Arena','Назад на Арену') : arenaReview ? arenaReview.kind==='qualifier'?t('Review qualifying set','К отборочному сету'):arenaReview.retry ? t('Review cup rematch setup','К настройкам реванша в кубке') : t('Review next cup setup','К настройкам следующего кубка') : seriesFollowup ? oldSeries?.lost === 1 ? t('See deciding set', 'К решающему сету')
@@ -756,14 +760,14 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
   const prioritizeFirstWinGear = Boolean(clubhouse && playedSetup && reward.won && !reward.champion && !reward.arenaEvent &&
     earned?.kind === 'earned' && earned.milestone === 'milestone:first-win' && earned.draws.some(draw => !draw.duplicate));
   const firstUnifiedPayoff = Boolean(prioritizeFirstWinGear && exactSource && !problemText && athleteRpg?.athleteDevelopmentV1===3);
-  const firstGearId = firstUnifiedPayoff ? earned?.draws.find(draw=>!draw.duplicate)?.id : undefined;
+  const firstGearId = firstUnifiedPayoff && !sealed ? earned?.draws.find(draw=>!draw.duplicate)?.id : undefined;
   // The dedicated unified TEST has a verified, single-item mastery receipt. Show
   // the equipment actually earned here before money and optional analysis,
   // not inferred from today's equipment or an older case. Older profiles keep
   // the first-win jump and all their existing receipt ordering.
   const unifiedRewardSpotlight = premiumVisualResult && typeof window !== 'undefined' &&
     unifiedPremiumSignature(new URLSearchParams(window.location.search));
-  const spotlightCandidates = unifiedRewardSpotlight && !busy && !problemText && playedSetup &&
+  const spotlightCandidates = unifiedRewardSpotlight && !sealed && !busy && !problemText && playedSetup &&
     !state.draft && liveRecord?.slot === `${state.athlete.createdAtMs}:delta:${state.matchSeq}` &&
     earned?.kind === 'earned' && earned.draws.filter(draw=>state.archive?.owned.includes(draw.id));
   const spotlightDraw = !firstGearId && spotlightCandidates
@@ -953,12 +957,16 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
     {winSetup ? t('Review next setup', 'К подготовке к следующему сету') : t('Review rematch setup', 'К подготовке к реваншу')}
   </button>;
 
-  const ResultOptions = compactOptions ? 'details' : Fragment;
+  const ResultOptions = compactOptions && !(worldResult && premiumVisualResult) ? 'details' : Fragment;
   const directAllocation = canAllocate && !waitingPoints && !(newPoint && unifiedAlphaVisualWorldEnabled()) && <button type="button" className={quickTrainingFirst ? 'x2-btn is-quiet' : 'x2-btn'}
         data-testid="result-development" aria-describedby={savedWinHint ? "result-banked-win-development" : undefined} disabled={busy} onClick={onDevelopment}>
         {savedWinAllocation ? t('Use saved development points', 'Вложить сохранённые очки')
           : quickTrainingFirst ? t('Live development', 'Развитие для Live') :
             newPoint && athleteRpg?.athleteDevelopmentV1===3 ? t('Use earned point','Вложить заработанное очко') : t('Develop athlete', 'Развить атлета')}
+      </button>;
+  const homeButton = <button type="button" autoFocus={!adaptiveReceipt && !immediateAction && !prioritizeFirstWinGear}
+        ref={!adaptiveReceipt && !immediateAction && prioritizeFirstWinGear ? focusFirstWinAction : undefined} className="x2-btn is-quiet" data-testid="wx-reward-home" disabled={busy} onClick={event => onHome(event.detail === 0)}>
+        <Home size={15} aria-hidden="true" />{t('Home', 'Домой')}
       </button>;
   const secondaryActions = (
     <div className={canAllocate && showTraining ? "living-result-secondary has-three" : "living-result-secondary"}
@@ -967,10 +975,7 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
       {!promoteTraining && (quickTrainingFirst || firstLossTrainingChoice) && trainAction}
       {!compactOptions && directAllocation}
       {!promoteTraining && !quickTrainingFirst && !firstLossTrainingChoice && trainAction}
-      <button type="button" autoFocus={!adaptiveReceipt && !immediateAction && !prioritizeFirstWinGear}
-        ref={!adaptiveReceipt && !immediateAction && prioritizeFirstWinGear ? focusFirstWinAction : undefined} className="x2-btn is-quiet" data-testid="wx-reward-home" disabled={busy} onClick={event => onHome(event.detail === 0)}>
-        <Home size={15} aria-hidden="true" />{t('Home', 'Домой')}
-      </button>
+      {!(worldResult && premiumVisualResult) && homeButton}
     </div>
   );
   const setSummary = setSummaryFacts && (
@@ -988,7 +993,7 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
   // visible above the folded set details; only the analysis itself folds away.
   const careerLifeOutside = Boolean(premiumVisualResult && careerLifeResult);
   const compactAnalysis = Boolean(premiumVisualResult && (setSummary || inspectFinal || preparationNote || resultObservation));
-  const ResultAnalysis = compactAnalysis ? 'details' : Fragment;
+  const ResultAnalysis = compactAnalysis && !(worldResult && premiumVisualResult) ? 'details' : Fragment;
   const seriesOutcome = <>
             {importedLeg && <p className="living-result-note" data-testid="result-imported-series">
               {oldSeries?.lost === 1 ? t('Series tied 1–1', 'Счёт в серии 1–1') : t('Series score 1–0', 'Счёт в серии 1–0')}
@@ -998,12 +1003,12 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
               <strong dir="ltr">{terminalTie[0]}–{terminalTie[1]}</strong>
             </div>}
   </>;
-  const earnedPayoff = <>
-    <div className="x2-gains" data-no-pp={premiumVisualResult && pp === 0 || undefined} aria-label={t('Set rewards', 'Награды за сет')}>
-      <div className="x2-gain" data-zero={displayedCash === 0 ? 'true' : undefined}><span><Coins size={13} aria-hidden="true" />{showPurse && (duplicateCash === 0 || firstTitleDuplicate) ? t('Match Cash', 'Деньги за сет') : t('Cash', 'Деньги')}</span><strong>+{formatResultCash(displayedCash, ru)}</strong></div>
-      <div className="x2-gain" data-zero={(rpgGain ?? reward.xp) === 0 ? 'true' : undefined}><span><Zap size={13} aria-hidden="true" />{rpgGain === undefined ? "XP" : t("Athlete XP","Опыт атлета")}</span><strong data-testid="wx-athlete-xp">+{rpgGain ?? reward.xp}</strong></div>
-      {(!premiumVisualResult || pp > 0) && <div className="x2-gain" data-zero={pp === 0 ? 'true' : undefined}><span><Sparkles size={13} aria-hidden="true" />PP</span><strong>+{pp}</strong></div>}
-      {earnedXp !== undefined && nextXp !== undefined && <div className="club-result-athlete-cadence">
+  // Career World: one screen, no scrolling. Score, reward, one piece of news and one button; everything else waits in Details.
+  const calm = worldResult && premiumVisualResult;
+  const pointWaits = (newPoint || waitingPoints > 0) && unifiedAlphaVisualWorldEnabled();
+  const itemNews = Boolean(firstGearId) || Boolean(spotlightDraw && (!spotlightDraw.duplicate || spotlightMerge?.kind === 'promoted'));
+  const news = !calm ? undefined : sealed ? 'case' : itemNews ? 'item' : pointWaits ? 'point' : undefined;
+  const athleteCadence = earnedXp !== undefined && nextXp !== undefined && <div className="club-result-athlete-cadence">
         <AthleteCadenceMeter xp={levelCadence?.xp ?? earnedXp} target={levelCadence?.target ?? nextXp}
           earned={levelCadence?.earned ?? rpgGain}
           label={hasLongAthlete(athleteRpg)?t('XP toward next level','Опыт до следующего уровня'):t('XP toward next point', 'Опыт до следующего очка')} />
@@ -1016,21 +1021,305 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
               `${earnedXp}/${nextXp} to next ${hasLongAthlete(athleteRpg)?"level":"point"}`,
               `${earnedXp}/${nextXp} до ${hasLongAthlete(athleteRpg)?"уровня":"очка развития"}`,
             )}</small>
-      </div>}
-    </div>
-
-    {(newPoint || waitingPoints > 0) && unifiedAlphaVisualWorldEnabled() && <section className="living-result-earned-development" data-testid="result-new-point">
+      </div>;
+  const shownPp = sealed ? Math.max(0, pp - casePP) : pp;
+  const gains = <div className="x2-gains" data-no-pp={premiumVisualResult && shownPp === 0 || undefined} aria-label={t('Set rewards', 'Награды за сет')}>
+      <div className="x2-gain" data-zero={displayedCash === 0 ? 'true' : undefined}><span><Coins size={13} aria-hidden="true" />{showPurse && (duplicateCash === 0 || firstTitleDuplicate) ? t('Match Cash', 'Деньги за сет') : t('Cash', 'Деньги')}</span><strong>+{formatResultCash(displayedCash, ru)}</strong></div>
+      <div className="x2-gain" data-zero={(rpgGain ?? reward.xp) === 0 ? 'true' : undefined}><span><Zap size={13} aria-hidden="true" />{rpgGain === undefined ? "XP" : t("Athlete XP","Опыт атлета")}</span><strong data-testid="wx-athlete-xp">+{rpgGain ?? reward.xp}</strong></div>
+      {(!premiumVisualResult || shownPp > 0) && <div className="x2-gain" data-zero={shownPp === 0 ? 'true' : undefined}><span><Sparkles size={13} aria-hidden="true" />PP</span><strong>+{shownPp}</strong></div>}
+      {!calm && athleteCadence}
+    </div>;
+  const pointCard = pointWaits && <section className="living-result-earned-development" data-testid="result-new-point">
       <span className="living-result-point-emblem" aria-hidden="true"><Award size={26} /></span>
       <div><strong>{waitingPoints > 1 ? `${waitingPoints} development points to use` : !newPoint ? '1 development point to use' : t('New development point earned', 'Заработано очко развития')}</strong>
         {(!premiumVisualResult || !canAllocate && !waitingPoints) && <small>{t('Keep growing your permanent athlete build.', 'Продолжайте развивать специализацию атлета.')}</small>}</div>
       {(canAllocate || waitingPoints > 0) && <button type="button" className="x2-btn" disabled={busy} onClick={onDevelopment}
         data-testid="result-development">{waitingPoints > 1 ? 'Use them now' : t('Use earned point', 'Вложить очко')}</button>}
-    </section>}
+    </section>;
+  const earnedPayoff = <>{gains}{(!calm || news === 'point') && pointCard}</>;
+  const worldFacts = { you: athleteDisplayName, state, inc: careerInc, record: liveRecord, direction: worldDirection, onFix: onWorldFix, busy, ru };
+  const spotlight = spotlightId && <button type="button" className="x2-btn is-quiet living-result-item-spotlight"
+              data-testid="result-earned-spotlight" data-model={spotlightId}
+              data-outcome={spotlightDraw?.duplicate ? spotlightMerge?.kind ?? 'duplicate' : 'new'}
+              onClick={event=>{
+                if(spotlightCompare) { spotlightCompare(spotlightId,event.detail===0); return; }
+                const target = firstEarnedGear.current;
+                if(!target)return;
+                openSheet(target);
+                target.focus({preventScroll:true});
+                target.scrollIntoView({block:'start',inline:'nearest'});
+              }}>
+              <CollectionItemArt id={spotlightId} compact />
+              <span className="living-result-spotlight-copy">
+                <small>{spotlightLabel}</small>
+                <strong>{archiveModelName(t,spotlightId,true)}</strong>
+                <span>{spotlightCompare ? t('Compare gear','Сравнить снаряжение') : t('View receipt','К награде')}</span>
+              </span>
+              <ArrowRight size={16} aria-hidden="true"/>
+            </button>;
+  const setStory = <>
+            {reward.won && premiumVisualResult && inspectFinal && <WatchRally record={inspectFinal} locale={ru ? 'ru' : 'en'} />}
+            {compactAnalysis && seriesOutcome}
+            <ResultWorld part={calm ? 'rest' : undefined} {...worldFacts} />
+            {/* After a defeat, what to do next comes before the replay and the course of the set. */}
+            {!reward.won && premiumVisualResult && inspectFinal && <WatchRally record={inspectFinal} locale={ru ? 'ru' : 'en'} />}
+            {worldSteps}
+            <ResultAmbition career={worldCareer} onGo={onWorldGoal} busy={busy} ru={ru} />
+            <ResultReputation ownGoal={Boolean(worldCareer?.mine)} state={state} inc={careerInc} ru={ru} addedOnly={Boolean(rankedEvent)} />
+            {careerLifeOutside && <div className="living-result-career-life" data-testid="result-career-life">
+              <ResultHistoryLine state={state} rival={reward.rival} won={reward.won} ru={ru} titleWon={titleFrontier?.champion.name === reward.rival} skipNext={Boolean(careerInc?.career || rankedEvent || veteranProgress && onReturnClubRevisit)} />
+            </div>}
+            <ResultAnalysis {...(compactAnalysis && !calm ? { className:"living-result-pilot-analysis", "data-testid":"pilot-result-analysis" } : {})}>
+            {compactAnalysis && !calm && <summary>{t('Set details', 'Подробности сета')}</summary>}
+            {clubhouse && (athleteDisplayName || (athleteKitColor && athleteKitColor !== 'original')) &&
+              <p className="x2-small x2-current-result-athlete" data-testid="wx-result-athlete-profile">
+                {t('Your profile:', 'Ваш профиль:')} <strong data-testid="wx-result-athlete-name">{athleteDisplayName ?? state.athlete.athleteName}</strong>{' '}
+                <AthleteKitAccent color={athleteKitColor} t={t} />
+              </p>}
+            {careerReaction && !(careerReaction.kind === 'rival' && careerInc?.world?.said?.[0] === state.matchSeq) && (
+              <p
+                className="living-result-career-reaction"
+                data-testid="wx-result-career-reaction"
+                data-reaction-kind={careerReaction.kind}
+              >
+                {careerReaction.text}
+              </p>
+            )}
+            {careerLifeResult && !careerReaction && REACTION_ALIASES[reward.rival] && (() => {
+              const quote = careerResultReaction({ won: reward.won, rival: REACTION_ALIASES[reward.rival]!, t });
+              return quote && <p className="living-result-career-reaction" data-testid="wx-result-career-reaction" data-reaction-kind={quote.kind}>{quote.text}</p>;
+            })()}
+            {careerLifeResult && !careerLifeOutside && <ResultHistoryLine state={state} rival={reward.rival} won={reward.won} ru={ru} titleWon={titleFrontier?.champion.name === reward.rival} skipNext={Boolean(careerInc?.career || rankedEvent || veteranProgress && onReturnClubRevisit)} />}
+            {setSummary}
+            {!prioritizeFirstWinGear && preparationNote}
+            {resultObservation && <p className={premium2 ? "living-result-note living-result-observation" : "living-result-note"} id={quickCoach ? quickControlNoteId : undefined} data-testid="living-result-note">{resultObservation}</p>}
+            {lateTactical && lateJourneyOutcome && <p className="living-result-note" data-testid="late-journey-outcome">
+              {t(`Follow-up played vs ${lateJourneyOutcome.rival} with ${PLAN_LABELS.en[lateJourneyOutcome.opening]}. Review the rallies before adapting again.`,
+                `Сет против ${lateJourneyOutcome.rival} сыгран с планом «${PLAN_LABELS.ru[lateJourneyOutcome.opening]}». Перед новым выбором разберите розыгрыши.`)}
+            </p>}
+            {compactAnalysis && courtReview}
+            </ResultAnalysis>
+  </>;
+  const receipts = <>
+          {firstTitleDuplicate && titleObjective && <div className="living-result-title-progress" data-testid="result-first-title-next">
+            <Trophy size={16} aria-hidden="true" />
+            <div>
+              <strong>{t(`Next: ${titleObjective.title}`, `Далее: ${titleObjective.title}`)}</strong>
+              <small id={titleObjectiveId} data-testid="result-title-objective">
+                {titleObjective.titleTrack} · {titleObjective.count}/{titleObjective.goal}
+                {titleObjective.destination && <> · {t(`Next opponents: ${titleObjective.destination}`, `Следующие соперники: ${titleObjective.destination}`)}</>}
+              </small>
+            </div>
+          </div>}
+          {!premiumVisualResult && !showPayoffBeforeReview && earnedPayoff}
+          {caseOpportunity && onReviewCase && <section className="x2-inset" data-testid="result-case-opportunity">
+            <strong>{premiumVisualResult ? t('You can now afford a Sport case','Теперь хватает PP на спорт-кейс')
+              : t('Your reward unlocked a Sport case','Награда открыла доступ к спорт-кейсу')}</strong>
+            <p className="x2-small">{premiumVisualResult
+              ? t(`Balance: ${caseOpportunity.availablePP} PP · Cost: ${caseOpportunity.price} PP`,
+                  `Баланс: ${caseOpportunity.availablePP} PP · Цена: ${caseOpportunity.price} PP`)
+              : <>{caseOpportunity.beforePP} → {caseOpportunity.availablePP} PP · {t('Price','Цена')}: {caseOpportunity.price} PP</>}</p>
+            <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}} data-testid="result-review-case"
+              onClick={event=>onReviewCase(event.detail===0)}>{t('Review equipment case','Посмотреть кейс экипировки')}</button>
+            <small className="x2-small">{premiumVisualResult ? t('Reviewing does not spend PP.', 'Просмотр не тратит PP.')
+              : t('Review only. You can keep your PP and return to your match setup.',
+                'Только просмотр. Можно сохранить PP и вернуться к подготовке матча.')}</small>
+          </section>}
+          {!veteranContinuation && veteranOutcomeProgress}
+          {onReturnClubRevisit && <p className="living-result-note" data-testid="road8-revisit-result">
+            {t('Earlier club Live · ordinary Arena rewards · Cup qualification unchanged.', 'Live в прежнем клубе · обычные награды Арены · отбор к кубкам без изменений.')}
+          </p>}
+          {!prioritizeFirstWinGear && titleProgressCard}
+          {arenaCupProgress && !recapNext && <p className="living-result-note" data-testid="result-arena-cup-progress">{arenaCupProgress}</p>}
+          {arenaMeasured && <p className="living-result-note" data-testid="result-arena-objective" data-met={arenaMeasured.achieved}>
+            <strong>{arenaMeasured.status}</strong> · {arenaMeasured.text}
+            {arenaMeasured.requiresWin && <> · {arenaMeasured.requiresWin}</>}
+          </p>}
+          {tourScorecard && <section className="living-result-title-progress" data-testid="result-tour-scorecard"
+            aria-label={t('Current tour scorecard', 'Зачёт текущего тура')}>
+            <Trophy size={16} aria-hidden="true" />
+            <div>
+              <strong>{tourScorecard.title} · {t('Round counted', 'Раунд засчитан')}</strong>
+              {tourScorecard.remaining.length > 0 && <small>{t('Cups still to score', 'Кубки без зачёта')}: {
+                tourScorecard.remaining.map(event => ARENA_NAMES[ru ? 'ru' : 'en'][event]).join(' · ')
+              }</small>}
+            </div>
+            <b>{tourScorecard.count}/{DELTA_ARENA_EVENTS.length}<span className="sr-only">{
+              t(' tour rounds counted', ' раундов тура засчитано')
+            }</span></b>
+          </section>}
+          {showPurse && !sealed && duplicateCash > 0 && !firstTitleDuplicate && <p className="x2-small x2-set-line" data-testid="wx-result-purse">
+            {t('Match Cash', 'Деньги за сет')} · +{formatResultCash(setCash, ru)}
+          </p>}
+          {pilotPP>0 && <p className="x2-small x2-set-line" data-testid="wx-result-pilot-pp">
+            {t('Earned career milestone','Заработанная веха карьеры')} · +{pilotPP} PP
+            {!!pilotReward?.latePP && <> · {t('Athlete development','Развитие атлета')} +{pilotReward.latePP}</>}
+            {!!pilotReward?.elitePP && <> · {t('Elite tours','Элитные туры')} +{pilotReward.elitePP}</>}
+          </p>}
+          {compactBreakdown !== undefined && !sealed && <div className="club-result-breakdown" aria-label={t('Point reward sources', 'Источники PP')}>
+            <span data-testid="wx-set-pp" data-kind="counted">{t(`+${compactBreakdown} PP from sets (8/8)`, `+${compactBreakdown} PP за сеты (8/8)`)}</span>
+            <span data-testid="wx-result-case-pp">{t(`+${casePP} PP from case`, `+${casePP} PP из кейса`)}</span>
+          </div>}
+          {outcome && compactBreakdown === undefined && <p className="x2-small x2-set-line" data-testid="wx-set-pp" data-kind={outcome.kind}>
+            {outcome.kind === 'counted'
+              ? outcome.awarded > 0
+                ? t(`Counted set · 8/8 · +${outcome.awarded} PP from sets`, `Зачётный сет · 8/8 · +${outcome.awarded} PP за сеты`)
+                : t(`Counted set · ${outcome.remainder}/8 toward set PP`, `Зачётный сет · ${outcome.remainder}/8 до PP за сеты`)
+              : outcome.kind === 'shutout'
+                ? (rpgGain === undefined ? t('Scoreless set · Cash and XP only, not counted for PP', 'Сухое поражение · только Cash и XP, без зачёта PP') : t('Scoreless set · No progress toward set PP', 'Сухое поражение · без зачёта PP за сеты'))
+                : (rpgGain === undefined ? t('Practice set · Cash and XP only, not counted for PP', 'Тренировочный сет · только Cash и XP, без зачёта PP') : t('Practice set · No progress toward set PP', 'Тренировочный сет · без зачёта PP за сеты'))}
+          </p>}
+          {earned && !sealed && <div className="living-result-draws" ref={firstGearId || spotlightId ? firstEarnedGear : undefined}
+            {...(firstGearId || spotlightId ? {tabIndex:-1,role:'region','data-testid':'result-first-earned-gear','aria-label':t('Earned case and equipment','Заработанный кейс и экипировка')} : {})}>
+            {!prioritizeFirstWinGear && caseSourceNote}
+            <ChestRevealStage receipt={earned} archive={state.archive} enabled={careerLifeResult}
+              title={t('Earned case', 'Заработанный кейс')} ru={ru} t={t}
+              fresh={Boolean(exactSource && reward.source === 'live' && liveRecord?.slot === `${state.athlete.createdAtMs}:delta:${state.matchSeq}` && rewardMotion)}
+              externalSkip={showRewardAccent}>
+            <ReceiptDraws plain={experience} resultCash={firstTitleDuplicate ? 'separate' : 'included'} receipt={earned} archive={state.archive} equipped={state.archive?.equipped ?? {}} t={t} ru={ru}
+              action={(draw, comparison) => {
+                const promoted=masteryDuplicateOutcome(state.archive,earned,draw.id)?.kind==='promoted';
+                if(promoted && onReviewUpgrade && state.archive?.equipped[archiveModel(draw.id).slot]!==draw.id){
+                  return <button type="button" className="x2-btn is-quiet" data-testid="px-review-merged-gear"
+                    disabled={busy || Boolean(state.draft)} onClick={event=>onReviewUpgrade(draw.id,event.detail===0)}>
+                    {t('Compare upgraded gear','Сравнить улучшенный предмет')}
+                  </button>;
+                }
+                const ordinaryVerdict = premiumVisualResult && state.archive?.equipmentMastery === 1
+                  ? compareToEquipped(state.archive.equipped, draw.id, state.archive).verdict : undefined;
+                const action = receiptAction(draw.duplicate, comparison.verdict, ordinaryVerdict);
+                if (action === 'none' || action === 'worn') return null;
+                // An owned trade-off/alternative should open a comparison, not
+                // a generic slot detour. The existing route returns to Matchday
+                // without requiring the player to change their current loadout.
+                if (action === 'inspect' && playedSetup && reward.won && onReviewUpgrade &&
+                    state.archive?.owned.includes(draw.id)) {
+                  const compare = t('Compare with worn gear', 'Сравнить с надетым');
+                  return <button type="button" className="x2-btn is-quiet"
+                    data-testid="px-review-earned-alternative" aria-label={`${compare} · ${archiveModelName(t, draw.id, true)}`}
+                    disabled={busy} onClick={event => onReviewUpgrade(draw.id, event.detail === 0)}>
+                    {compare}
+                  </button>;
+                }
+                const equip = action === 'equip';
+                const label = equip ? t('Equip', 'Надеть') : t('View Gear', 'Снаряжение');
+                const actionControl = <button type="button" className={equip ? 'x2-btn px-equip' : 'x2-btn is-quiet'}
+                  data-testid={equip ? 'px-equip-inline' : 'px-view-gear'} aria-label={`${label} · ${archiveModelName(t, draw.id, true)}`}
+                  disabled={busy || Boolean(state.draft) || Boolean(rankedEvent?.active&&equip)} onClick={() => (equip ? onEquip : onViewGear)(draw.id)}>
+                  {equipping === draw.id ? t('Equipping…', 'Надеваем…') : label}
+                </button>;
+                if (!equip || !onReviewUpgrade || reward.source !== 'live' || !reward.won) return actionControl;
+                const review = t('Compare gear', 'Сравнить снаряжение');
+                return <div className="living-result-gear-actions" data-testid="result-gear-actions" role="group"
+                  aria-label={t('Earned gear options', 'Действия с наградной экипировкой')}>
+                  {actionControl}
+                  <button type="button" className="x2-btn is-quiet"
+                    data-testid="px-review-upgrade" aria-label={`${review} · ${archiveModelName(t, draw.id, true)}`}
+                    disabled={busy || Boolean(state.draft)} onClick={event => onReviewUpgrade(draw.id, event.detail === 0)}>
+                    {review}
+                  </button>
+                </div>;
+              }} />
+            {unifiedRewardSpotlight && spotlightCandidates && <ReceiptOutfitFitting state={state} receipt={earned}
+              t={t} ru={ru} disabled={busy || Boolean(state.draft) || Boolean(rankedEvent?.active) || Boolean(problemText)}
+              reviewInGear={onViewGear}/>}
+            </ChestRevealStage>
+            {prioritizeFirstWinGear && caseSourceNote}
+          </div>}
+          {prioritizeFirstWinGear && preparationNote}
+          {prioritizeFirstWinGear && titleProgressCard}
+  </>;
+  const after = <>
+          {!compactAnalysis && (firstGearId || showPayoffBeforeReview) && courtReview}
+          {crownCupAvailable && !recapNext && <p className="living-result-note" data-testid="result-crown-cup">
+            {t('Legacies Cup is available in Career.', 'Кубок наследия доступен в карьере.')}
+          </p>}
+          {clubGoalNote && <p className="living-result-note" data-testid="result-club-goal">{clubGoalNote}</p>}
+          {buildStep}
+          {!(worldResult && prioritizeFirstWinGear && worldSteps) && story}
+          {prioritizeFirstWinGear && investOpen && trainerReview}
+  </>;
+  const road = <>
+          {recapNext && !firstTitleDuplicate && (
+            <section className="club-result-road" data-testid="result-rivalry-road"
+              aria-label={t('From this set to what comes next', 'От этого сета к следующему шагу')}>
+              {!compactOptions && <>
+                <div><small>{t('Completed set', 'Завершённый сет')}</small><strong>{reward.rival}</strong></div>
+                <ArrowRight className="club-result-road-arrow" size={16} aria-hidden="true" />
+              </>}
+              <div><small>{arenaReview ? arenaReview.kind==='qualifier'?t('Qualifying opponent','Соперник по отбору'):t('Cup setup','Подготовка кубка') : tone === 'milestone' || importedLeg ? t('Next stop', 'Далее') : reward.won
+                ? t('Next opponent', 'Следующий соперник') : t('Rematch opponent', 'Соперник по реваншу')}</small>
+                <strong id={recapDestinationId}>{recapNext}</strong></div>
+              {titleObjective && <p id={titleObjectiveId} data-testid="result-title-objective">
+                {titleObjective.titleTrack} · {titleObjective.count}/{titleObjective.goal}
+                {titleObjective.destination && <> · {t(`Next opponents: ${titleObjective.destination}`, `Следующие соперники: ${titleObjective.destination}`)}</>}
+              </p>}
+              {firstWinRetry && <p id={firstWinRetryId} data-testid="result-first-win-goal">
+                {t('Win a set to earn your first gear case.', 'Выиграйте сет, чтобы получить первый кейс экипировки.')}
+              </p>}
+              {arenaReview && <p data-testid="result-arena-return-stakes">
+                {arenaReview.kind==='qualifier' ? <>{t('Wins to reopen Cups','Победы для доступа к кубкам')}: {arenaReview.qualifyingWins}/2 · {t('Next cup goal','Следующая цель')}: {ARENA_NAMES[ru?'ru':'en'][arenaReview.event]}</> :
+                  <>{ARENA_NAMES[ru?'ru':'en'][arenaReview.event]} · {!reward.liveCup && !careerWorldPage() && <>{t('Quick','Быстрый сет')} · </>}{tactic(arenaReview.plan)}</>}
+                {arenaReview.tour && <> · {arenaReview.tour==='styles'?t('Styles tour','Тур стилей'):t('Mastery tour','Тур мастерства')} {arenaReview.count}/{DELTA_ARENA_EVENTS.length}</>}
+              </p>}
+              {recapProgress && <p data-testid={crownCupAvailable ? 'result-crown-cup' : 'result-arena-cup-progress'}>
+                {recapProgress}
+              </p>}
+            </section>
+          )}
+  </>;
+  const options = <>
+          <ResultOptions {...(compactOptions && !calm ? {className:"living-result-pilot-options", "data-testid":"pilot-result-options"} : {})}>
+          {compactOptions && !calm && <summary>{t('Other options', 'Другие действия')}</summary>}
+          {onReturnClubRevisit && onVeteranRematch && (primaryVeteranRematch
+            ? <button type="button" className="x2-btn is-quiet" style={{minHeight:44}}
+                disabled={busy} data-testid="road8-revisit-return-arena" onClick={event=>onReturnClubRevisit(event.detail===0)}>
+                {t('Back to Arena','Назад на Арену')}</button>
+            : <button type="button" className="x2-btn is-quiet" style={{minHeight:44}}
+                disabled={busy} data-testid="road8-revisit-rematch" onClick={event=>onVeteranRematch(event.detail===0)}>
+                {t(`Review rematch setup vs ${reward.rival}`, `К реваншу с ${reward.rival}`)}</button>)}
+          {onReturnClubRevisit && onNextVeteran && nextClubRevisit(veteranProgress) && !(primaryVeteranRematch && nextClubRevisit(veteranProgress)?.rival===reward.rival) && <button type="button" className="x2-btn is-quiet" style={{minHeight:44}}
+            disabled={busy} data-testid="road8-revisit-next-rival" onClick={event=>onNextVeteran(event.detail===0)}>
+            {t(`Prepare vs ${nextClubRevisit(veteranProgress)!.rival}`, `Подготовка к встрече: ${nextClubRevisit(veteranProgress)!.rival}`)}
+          </button>}
+          {onChooseClubRevisit && <button type="button" className="x2-btn is-quiet" style={{minHeight:44}}
+            disabled={busy} data-testid="road8-revisit-choose-next"
+            onClick={event=>onChooseClubRevisit(event.detail===0)}>{t('Choose another veteran rivalry','Выбрать другую ветеранскую встречу')}</button>}
+          {firstLossTrainingChoice && secondaryActions}
+
+          {crownMasteryProgress && !busy && !problemText && <button type="button" className="x2-btn is-quiet"
+            style={{minHeight:44}} data-testid="crown-mastery-live-result"
+            onClick={event => crownMasteryProgress.open(event.detail === 0)}>
+            {t(`Winning setup saved · Crown Mastery ${crownMasteryProgress.total}/2`,
+              `Победный план сохранён · Мастерство ${crownMasteryProgress.total}/2`)}
+          </button>}
+          {onReviewCrownSeries && !busy && !problemText && <button type="button" className="x2-btn is-quiet"
+            data-testid="wx-crown-series-return" onClick={event=>onReviewCrownSeries(event.detail===0)}>
+            {t('Back to Crown Club Series','К клубной серии после Короны')}
+          </button>}
+          {changeoverReview && setupReview?.rival === changeoverReview.rival && <>
+            <p className="x2-small" data-testid="wx-result-changeover">
+              {t(`After game 1: ${tactic(changeoverReview.from)} → ${tactic(changeoverReview.to)}`,
+                `После первого гейма: ${tactic(changeoverReview.from)} → ${tactic(changeoverReview.to)}`)}
+            </p>
+            <button type="button" className="x2-btn is-quiet" style={{minHeight:44}} data-testid="wx-reward-use-changeover"
+              onClick={event=>changeoverReview.open(event.detail===0)}>
+              {winSetup
+                ? t(`Prepare vs ${changeoverReview.rival} with ${tactic(changeoverReview.to)}`,
+                    `Подготовиться к ${changeoverReview.rival}: ${tactic(changeoverReview.to)}`)
+                : t(`Prepare rematch with ${tactic(changeoverReview.to)}`, `Подготовить реванш: ${tactic(changeoverReview.to)}`)}
+            </button>
+          </>}
+          {!promoteSetup && setupReviewAction}
+          {savedWinHint && <p className="x2-small" id="result-banked-win-development" data-testid="result-banked-win-development">{savedWinHint}</p>}
+          {!prioritizeFirstWinGear && investOpen && trainerReview}
+          {!firstLossTrainingChoice && secondaryActions}
+          </ResultOptions>
   </>;
   return (
     <div ref={dialog} onKeyDown={keyboardSafe ? keepFocus : undefined} className="x2-sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="x2-result-title">
       <section ref={adaptiveReceipt ? receiptSheet : undefined} className={`x2-sheet is-${tone} x6 beta-result living-result`} data-testid="unified-result" data-premium2={premium2 || undefined} data-wave1-art={wave1Art || undefined} data-source={reward.source} data-outcome={tone} data-result-recognition={arenaRecognition?.kind ?? (firstCareerWin ? 'first-win' : titleArt ? 'club-title' : undefined)} data-club-result={clubhouse || undefined} data-alpha-art={typeof location !== 'undefined' &&
-        unifiedAlphaEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)) || undefined} data-payoff-first={showPayoffBeforeReview || undefined} data-receipt-adaptive={adaptiveReceipt || undefined} data-first-win-gear={prioritizeFirstWinGear || undefined} data-premium-result-pilot={premiumVisualResult || undefined}>
+        unifiedAlphaEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)) || undefined} data-payoff-first={showPayoffBeforeReview || undefined} data-receipt-adaptive={adaptiveReceipt || undefined} data-first-win-gear={prioritizeFirstWinGear || undefined} data-premium-result-pilot={premiumVisualResult || undefined} data-calm={calm || undefined} data-news={news}>
         <div className="living-result-main" ref={adaptiveReceipt ? receiptBody : undefined} {...(adaptiveReceipt && !accessibleSummary ? { tabIndex: -1 } : undefined)} {...(accessibleSummary && {
           'data-testid': 'next-result-summary',
           tabIndex: 0,
@@ -1102,29 +1391,14 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
                 <strong>{reward.rival}</strong>
               </div>
             </div>}
-            {spotlightId && <button type="button" className="x2-btn is-quiet living-result-item-spotlight"
-              data-testid="result-earned-spotlight" data-model={spotlightId}
-              data-outcome={spotlightDraw?.duplicate ? spotlightMerge?.kind ?? 'duplicate' : 'new'}
-              onClick={event=>{
-                if(spotlightCompare) { spotlightCompare(spotlightId,event.detail===0); return; }
-                const target = firstEarnedGear.current;
-                if(!target)return;
-                target.focus({preventScroll:true});
-                target.scrollIntoView({block:'start',inline:'nearest'});
-              }}>
-              <CollectionItemArt id={spotlightId} compact />
-              <span className="living-result-spotlight-copy">
-                <small>{spotlightLabel}</small>
-                <strong>{archiveModelName(t,spotlightId,true)}</strong>
-                <span>{spotlightCompare ? t('Compare gear','Сравнить снаряжение') : t('View receipt','К награде')}</span>
-              </span>
-              <ArrowRight size={16} aria-hidden="true"/>
-            </button>}
+            {(!calm || news === 'item') && spotlight}
+            {sealed && caseRow}
             {premiumVisualResult && !unifiedRewardSpotlight && earnedPayoff}
             {firstGearId && <button type="button" className={`x2-btn is-quiet${worldFirstReward ? " wf-first-gear" : ""}`} style={{minHeight:44,maxWidth:'100%',whiteSpace:'normal'}}
               data-testid="result-first-reward-jump" onClick={()=>{
                 const target=firstEarnedGear.current;
                 if(!target)return;
+                openSheet(target);
                 target.focus({preventScroll:true});
                 target.scrollIntoView({block:'start',inline:'nearest'});
               }}>
@@ -1137,190 +1411,17 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
             {wearPrize}
             {premiumVisualResult && unifiedRewardSpotlight && earnedPayoff}
             {!premiumVisualResult && showPayoffBeforeReview && earnedPayoff}
-            {reward.won && premiumVisualResult && inspectFinal && <WatchRally record={inspectFinal} locale={ru ? 'ru' : 'en'} />}
-            {compactAnalysis && seriesOutcome}
-            <ResultWorld you={athleteDisplayName} state={state} inc={careerInc} record={liveRecord} direction={worldDirection} onFix={onWorldFix} busy={busy} ru={ru} />
-            {/* After a defeat, what to do next comes before the replay and the course of the set. */}
-            {!reward.won && premiumVisualResult && inspectFinal && <WatchRally record={inspectFinal} locale={ru ? 'ru' : 'en'} />}
-            {worldSteps}
-            <ResultAmbition career={worldCareer} onGo={onWorldGoal} busy={busy} ru={ru} />
-            <ResultReputation ownGoal={Boolean(worldCareer?.mine)} state={state} inc={careerInc} ru={ru} addedOnly={Boolean(rankedEvent)} />
-            {careerLifeOutside && <div className="living-result-career-life" data-testid="result-career-life">
-              <ResultHistoryLine state={state} rival={reward.rival} won={reward.won} ru={ru} titleWon={titleFrontier?.champion.name === reward.rival} skipNext={Boolean(careerInc?.career || rankedEvent || veteranProgress && onReturnClubRevisit)} />
-            </div>}
-            <ResultAnalysis {...(compactAnalysis ? { className:"living-result-pilot-analysis", "data-testid":"pilot-result-analysis" } : {})}>
-            {compactAnalysis && <summary>{t('Set details', 'Подробности сета')}</summary>}
-            {clubhouse && (athleteDisplayName || (athleteKitColor && athleteKitColor !== 'original')) &&
-              <p className="x2-small x2-current-result-athlete" data-testid="wx-result-athlete-profile">
-                {t('Your profile:', 'Ваш профиль:')} <strong data-testid="wx-result-athlete-name">{athleteDisplayName ?? state.athlete.athleteName}</strong>{' '}
-                <AthleteKitAccent color={athleteKitColor} t={t} />
-              </p>}
-            {careerReaction && !(careerReaction.kind === 'rival' && careerInc?.world?.said?.[0] === state.matchSeq) && (
-              <p
-                className="living-result-career-reaction"
-                data-testid="wx-result-career-reaction"
-                data-reaction-kind={careerReaction.kind}
-              >
-                {careerReaction.text}
-              </p>
-            )}
-            {careerLifeResult && !careerReaction && REACTION_ALIASES[reward.rival] && (() => {
-              const quote = careerResultReaction({ won: reward.won, rival: REACTION_ALIASES[reward.rival]!, t });
-              return quote && <p className="living-result-career-reaction" data-testid="wx-result-career-reaction" data-reaction-kind={quote.kind}>{quote.text}</p>;
-            })()}
-            {careerLifeResult && !careerLifeOutside && <ResultHistoryLine state={state} rival={reward.rival} won={reward.won} ru={ru} titleWon={titleFrontier?.champion.name === reward.rival} skipNext={Boolean(careerInc?.career || rankedEvent || veteranProgress && onReturnClubRevisit)} />}
-            {setSummary}
-            {!prioritizeFirstWinGear && preparationNote}
-            {resultObservation && <p className={premium2 ? "living-result-note living-result-observation" : "living-result-note"} id={quickCoach ? quickControlNoteId : undefined} data-testid="living-result-note">{resultObservation}</p>}
-            {lateTactical && lateJourneyOutcome && <p className="living-result-note" data-testid="late-journey-outcome">
-              {t(`Follow-up played vs ${lateJourneyOutcome.rival} with ${PLAN_LABELS.en[lateJourneyOutcome.opening]}. Review the rallies before adapting again.`,
-                `Сет против ${lateJourneyOutcome.rival} сыгран с планом «${PLAN_LABELS.ru[lateJourneyOutcome.opening]}». Перед новым выбором разберите розыгрыши.`)}
-            </p>}
-            {compactAnalysis && courtReview}
-            </ResultAnalysis>
+            {calm ? <ResultWorld part="advice" {...worldFacts} /> : setStory}
             {!compactAnalysis && seriesOutcome}
             {!compactAnalysis && !firstGearId && !showPayoffBeforeReview && courtReview}
 
           </Scorecard>
 
-          {firstTitleDuplicate && titleObjective && <div className="living-result-title-progress" data-testid="result-first-title-next">
-            <Trophy size={16} aria-hidden="true" />
-            <div>
-              <strong>{t(`Next: ${titleObjective.title}`, `Далее: ${titleObjective.title}`)}</strong>
-              <small id={titleObjectiveId} data-testid="result-title-objective">
-                {titleObjective.titleTrack} · {titleObjective.count}/{titleObjective.goal}
-                {titleObjective.destination && <> · {t(`Next opponents: ${titleObjective.destination}`, `Следующие соперники: ${titleObjective.destination}`)}</>}
-              </small>
-            </div>
-          </div>}
-          {!premiumVisualResult && !showPayoffBeforeReview && earnedPayoff}
-          {caseOpportunity && onReviewCase && <section className="x2-inset" data-testid="result-case-opportunity">
-            <strong>{premiumVisualResult ? t('You can now afford a Sport case','Теперь хватает PP на спорт-кейс')
-              : t('Your reward unlocked a Sport case','Награда открыла доступ к спорт-кейсу')}</strong>
-            <p className="x2-small">{premiumVisualResult
-              ? t(`Balance: ${caseOpportunity.availablePP} PP · Cost: ${caseOpportunity.price} PP`,
-                  `Баланс: ${caseOpportunity.availablePP} PP · Цена: ${caseOpportunity.price} PP`)
-              : <>{caseOpportunity.beforePP} → {caseOpportunity.availablePP} PP · {t('Price','Цена')}: {caseOpportunity.price} PP</>}</p>
-            <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}} data-testid="result-review-case"
-              onClick={event=>onReviewCase(event.detail===0)}>{t('Review equipment case','Посмотреть кейс экипировки')}</button>
-            <small className="x2-small">{premiumVisualResult ? t('Reviewing does not spend PP.', 'Просмотр не тратит PP.')
-              : t('Review only. You can keep your PP and return to your match setup.',
-                'Только просмотр. Можно сохранить PP и вернуться к подготовке матча.')}</small>
-          </section>}
-          {!veteranContinuation && veteranOutcomeProgress}
-          {onReturnClubRevisit && <p className="living-result-note" data-testid="road8-revisit-result">
-            {t('Earlier club Live · ordinary Arena rewards · Cup qualification unchanged.', 'Live в прежнем клубе · обычные награды Арены · отбор к кубкам без изменений.')}
-          </p>}
-          {!prioritizeFirstWinGear && titleProgressCard}
-          {arenaCupProgress && !recapNext && <p className="living-result-note" data-testid="result-arena-cup-progress">{arenaCupProgress}</p>}
-          {arenaMeasured && <p className="living-result-note" data-testid="result-arena-objective" data-met={arenaMeasured.achieved}>
-            <strong>{arenaMeasured.status}</strong> · {arenaMeasured.text}
-            {arenaMeasured.requiresWin && <> · {arenaMeasured.requiresWin}</>}
-          </p>}
-          {tourScorecard && <section className="living-result-title-progress" data-testid="result-tour-scorecard"
-            aria-label={t('Current tour scorecard', 'Зачёт текущего тура')}>
-            <Trophy size={16} aria-hidden="true" />
-            <div>
-              <strong>{tourScorecard.title} · {t('Round counted', 'Раунд засчитан')}</strong>
-              {tourScorecard.remaining.length > 0 && <small>{t('Cups still to score', 'Кубки без зачёта')}: {
-                tourScorecard.remaining.map(event => ARENA_NAMES[ru ? 'ru' : 'en'][event]).join(' · ')
-              }</small>}
-            </div>
-            <b>{tourScorecard.count}/{DELTA_ARENA_EVENTS.length}<span className="sr-only">{
-              t(' tour rounds counted', ' раундов тура засчитано')
-            }</span></b>
-          </section>}
-          {showPurse && duplicateCash > 0 && !firstTitleDuplicate && <p className="x2-small x2-set-line" data-testid="wx-result-purse">
-            {t('Match Cash', 'Деньги за сет')} · +{formatResultCash(setCash, ru)}
-          </p>}
-          {pilotPP>0 && <p className="x2-small x2-set-line" data-testid="wx-result-pilot-pp">
-            {t('Earned career milestone','Заработанная веха карьеры')} · +{pilotPP} PP
-            {!!pilotReward?.latePP && <> · {t('Athlete development','Развитие атлета')} +{pilotReward.latePP}</>}
-            {!!pilotReward?.elitePP && <> · {t('Elite tours','Элитные туры')} +{pilotReward.elitePP}</>}
-          </p>}
-          {compactBreakdown !== undefined && <div className="club-result-breakdown" aria-label={t('Point reward sources', 'Источники PP')}>
-            <span data-testid="wx-set-pp" data-kind="counted">{t(`+${compactBreakdown} PP from sets (8/8)`, `+${compactBreakdown} PP за сеты (8/8)`)}</span>
-            <span data-testid="wx-result-case-pp">{t(`+${casePP} PP from case`, `+${casePP} PP из кейса`)}</span>
-          </div>}
-          {outcome && compactBreakdown === undefined && <p className="x2-small x2-set-line" data-testid="wx-set-pp" data-kind={outcome.kind}>
-            {outcome.kind === 'counted'
-              ? outcome.awarded > 0
-                ? t(`Counted set · 8/8 · +${outcome.awarded} PP from sets`, `Зачётный сет · 8/8 · +${outcome.awarded} PP за сеты`)
-                : t(`Counted set · ${outcome.remainder}/8 toward set PP`, `Зачётный сет · ${outcome.remainder}/8 до PP за сеты`)
-              : outcome.kind === 'shutout'
-                ? (rpgGain === undefined ? t('Scoreless set · Cash and XP only, not counted for PP', 'Сухое поражение · только Cash и XP, без зачёта PP') : t('Scoreless set · No progress toward set PP', 'Сухое поражение · без зачёта PP за сеты'))
-                : (rpgGain === undefined ? t('Practice set · Cash and XP only, not counted for PP', 'Тренировочный сет · только Cash и XP, без зачёта PP') : t('Practice set · No progress toward set PP', 'Тренировочный сет · без зачёта PP за сеты'))}
-          </p>}
-          {earned && <div className="living-result-draws" ref={firstGearId || spotlightId ? firstEarnedGear : undefined}
-            {...(firstGearId || spotlightId ? {tabIndex:-1,role:'region','data-testid':'result-first-earned-gear','aria-label':t('Earned case and equipment','Заработанный кейс и экипировка')} : {})}>
-            {!prioritizeFirstWinGear && caseSourceNote}
-            <ChestRevealStage receipt={earned} archive={state.archive} enabled={careerLifeResult}
-              title={t('Earned case', 'Заработанный кейс')} ru={ru} t={t}
-              fresh={Boolean(exactSource && reward.source === 'live' && liveRecord?.slot === `${state.athlete.createdAtMs}:delta:${state.matchSeq}` && rewardMotion)}
-              externalSkip={showRewardAccent}>
-            <ReceiptDraws plain={experience} resultCash={firstTitleDuplicate ? 'separate' : 'included'} receipt={earned} archive={state.archive} equipped={state.archive?.equipped ?? {}} t={t} ru={ru}
-              action={(draw, comparison) => {
-                const promoted=masteryDuplicateOutcome(state.archive,earned,draw.id)?.kind==='promoted';
-                if(promoted && onReviewUpgrade && state.archive?.equipped[archiveModel(draw.id).slot]!==draw.id){
-                  return <button type="button" className="x2-btn is-quiet" data-testid="px-review-merged-gear"
-                    disabled={busy || Boolean(state.draft)} onClick={event=>onReviewUpgrade(draw.id,event.detail===0)}>
-                    {t('Compare upgraded gear','Сравнить улучшенный предмет')}
-                  </button>;
-                }
-                const ordinaryVerdict = premiumVisualResult && state.archive?.equipmentMastery === 1
-                  ? compareToEquipped(state.archive.equipped, draw.id, state.archive).verdict : undefined;
-                const action = receiptAction(draw.duplicate, comparison.verdict, ordinaryVerdict);
-                if (action === 'none' || action === 'worn') return null;
-                // An owned trade-off/alternative should open a comparison, not
-                // a generic slot detour. The existing route returns to Matchday
-                // without requiring the player to change their current loadout.
-                if (action === 'inspect' && playedSetup && reward.won && onReviewUpgrade &&
-                    state.archive?.owned.includes(draw.id)) {
-                  const compare = t('Compare with worn gear', 'Сравнить с надетым');
-                  return <button type="button" className="x2-btn is-quiet"
-                    data-testid="px-review-earned-alternative" aria-label={`${compare} · ${archiveModelName(t, draw.id, true)}`}
-                    disabled={busy} onClick={event => onReviewUpgrade(draw.id, event.detail === 0)}>
-                    {compare}
-                  </button>;
-                }
-                const equip = action === 'equip';
-                const label = equip ? t('Equip', 'Надеть') : t('View Gear', 'Снаряжение');
-                const actionControl = <button type="button" className={equip ? 'x2-btn px-equip' : 'x2-btn is-quiet'}
-                  data-testid={equip ? 'px-equip-inline' : 'px-view-gear'} aria-label={`${label} · ${archiveModelName(t, draw.id, true)}`}
-                  disabled={busy || Boolean(state.draft) || Boolean(rankedEvent?.active&&equip)} onClick={() => (equip ? onEquip : onViewGear)(draw.id)}>
-                  {equipping === draw.id ? t('Equipping…', 'Надеваем…') : label}
-                </button>;
-                if (!equip || !onReviewUpgrade || reward.source !== 'live' || !reward.won) return actionControl;
-                const review = t('Compare gear', 'Сравнить снаряжение');
-                return <div className="living-result-gear-actions" data-testid="result-gear-actions" role="group"
-                  aria-label={t('Earned gear options', 'Действия с наградной экипировкой')}>
-                  {actionControl}
-                  <button type="button" className="x2-btn is-quiet"
-                    data-testid="px-review-upgrade" aria-label={`${review} · ${archiveModelName(t, draw.id, true)}`}
-                    disabled={busy || Boolean(state.draft)} onClick={event => onReviewUpgrade(draw.id, event.detail === 0)}>
-                    {review}
-                  </button>
-                </div>;
-              }} />
-            {unifiedRewardSpotlight && spotlightCandidates && <ReceiptOutfitFitting state={state} receipt={earned}
-              t={t} ru={ru} disabled={busy || Boolean(state.draft) || Boolean(rankedEvent?.active) || Boolean(problemText)}
-              reviewInGear={onViewGear}/>}
-            </ChestRevealStage>
-            {prioritizeFirstWinGear && caseSourceNote}
-          </div>}
-          {prioritizeFirstWinGear && preparationNote}
-          {prioritizeFirstWinGear && titleProgressCard}
+          {!calm && receipts}
           {problemText && <p role="alert" className="living-result-note">{problemText}</p>}
           {equipFailed && <p role="alert" className="living-result-note">{t('Could not equip. Try again or keep playing.', 'Не удалось надеть. Повторите или продолжите игру.')}</p>}
           {newPoint && !unifiedAlphaVisualWorldEnabled() && <p className="living-result-note" data-testid="result-new-point">{t('New development point earned', 'Заработано очко развития')}</p>}
-          {!compactAnalysis && (firstGearId || showPayoffBeforeReview) && courtReview}
-          {crownCupAvailable && !recapNext && <p className="living-result-note" data-testid="result-crown-cup">
-            {t('Legacies Cup is available in Career.', 'Кубок наследия доступен в карьере.')}
-          </p>}
-          {clubGoalNote && <p className="living-result-note" data-testid="result-club-goal">{clubGoalNote}</p>}
-          {buildStep}
-          {!(worldResult && prioritizeFirstWinGear && worldSteps) && story}
-          {prioritizeFirstWinGear && investOpen && trainerReview}
+          {!calm && after}
         </div>
         {adaptiveReceipt && moreBelow && (
           <button
@@ -1346,33 +1447,7 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
         <footer ref={adaptiveReceipt ? receiptFooter : undefined} className="living-result-actions" data-receipt-route={recapNext ? tone : undefined}
           data-veteran-continuation={veteranContinuation || undefined}>
           {veteranContinuation && veteranOutcomeProgress}
-          {recapNext && !firstTitleDuplicate && (
-            <section className="club-result-road" data-testid="result-rivalry-road"
-              aria-label={t('From this set to what comes next', 'От этого сета к следующему шагу')}>
-              {!compactOptions && <>
-                <div><small>{t('Completed set', 'Завершённый сет')}</small><strong>{reward.rival}</strong></div>
-                <ArrowRight className="club-result-road-arrow" size={16} aria-hidden="true" />
-              </>}
-              <div><small>{arenaReview ? arenaReview.kind==='qualifier'?t('Qualifying opponent','Соперник по отбору'):t('Cup setup','Подготовка кубка') : tone === 'milestone' || importedLeg ? t('Next stop', 'Далее') : reward.won
-                ? t('Next opponent', 'Следующий соперник') : t('Rematch opponent', 'Соперник по реваншу')}</small>
-                <strong id={recapDestinationId}>{recapNext}</strong></div>
-              {titleObjective && <p id={titleObjectiveId} data-testid="result-title-objective">
-                {titleObjective.titleTrack} · {titleObjective.count}/{titleObjective.goal}
-                {titleObjective.destination && <> · {t(`Next opponents: ${titleObjective.destination}`, `Следующие соперники: ${titleObjective.destination}`)}</>}
-              </p>}
-              {firstWinRetry && <p id={firstWinRetryId} data-testid="result-first-win-goal">
-                {t('Win a set to earn your first gear case.', 'Выиграйте сет, чтобы получить первый кейс экипировки.')}
-              </p>}
-              {arenaReview && <p data-testid="result-arena-return-stakes">
-                {arenaReview.kind==='qualifier' ? <>{t('Wins to reopen Cups','Победы для доступа к кубкам')}: {arenaReview.qualifyingWins}/2 · {t('Next cup goal','Следующая цель')}: {ARENA_NAMES[ru?'ru':'en'][arenaReview.event]}</> :
-                  <>{ARENA_NAMES[ru?'ru':'en'][arenaReview.event]} · {!reward.liveCup && !careerWorldPage() && <>{t('Quick','Быстрый сет')} · </>}{tactic(arenaReview.plan)}</>}
-                {arenaReview.tour && <> · {arenaReview.tour==='styles'?t('Styles tour','Тур стилей'):t('Mastery tour','Тур мастерства')} {arenaReview.count}/{DELTA_ARENA_EVENTS.length}</>}
-              </p>}
-              {recapProgress && <p data-testid={crownCupAvailable ? 'result-crown-cup' : 'result-arena-cup-progress'}>
-                {recapProgress}
-              </p>}
-            </section>
-          )}
+          {!calm && road}
           {rankedEvent&&<section className="x2-inset" data-testid="ranked-event-receipt">
             <strong>{rankedEvent.format==='cup'?(rankedEvent.tier==='world'?t('World Championship · TEST','Мировой чемпионат · TEST'):rankedEvent.tier==='national'?t('National Cup','Национальный кубок'):rankedEvent.tier==='regional'?t('Regional Cup','Региональный кубок'):t('Open Cup','Открытый кубок')):t('World League','Мировая лига')} · {t(`Event ${rankedEvent.ordinal}`,`Событие ${rankedEvent.ordinal}`)}</strong>
             {!rankedHeadline && <p className="x2-small">{rankedEvent.active?t(`Set counted. Next: ${rankedEvent.nextRival??''}`,`Сет засчитан. Далее: ${rankedEvent.nextRival??''}`):
@@ -1395,57 +1470,19 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
             <Next size={17} aria-hidden="true" />{primaryLabel}
           </button>}
           {trialDecision && !problemText && <TrialResultDecision controls={trialDecision} t={t} busy={busy} />}
-          {(promoteTraining || promoteSetup) && <div className="living-result-visible-next-choice" data-testid="result-visible-next-choice">
+          {!calm && (promoteTraining || promoteSetup) && <div className="living-result-visible-next-choice" data-testid="result-visible-next-choice">
             {promoteTraining ? trainAction : setupReviewAction}
           </div>}
-          {compactOptions && directAllocation}
-          <ResultOptions {...(compactOptions ? {className:"living-result-pilot-options", "data-testid":"pilot-result-options"} : {})}>
-          {compactOptions && <summary>{t('Other options', 'Другие действия')}</summary>}
-          {onReturnClubRevisit && onVeteranRematch && (primaryVeteranRematch
-            ? <button type="button" className="x2-btn is-quiet" style={{minHeight:44}}
-                disabled={busy} data-testid="road8-revisit-return-arena" onClick={event=>onReturnClubRevisit(event.detail===0)}>
-                {t('Back to Arena','Назад на Арену')}</button>
-            : <button type="button" className="x2-btn is-quiet" style={{minHeight:44}}
-                disabled={busy} data-testid="road8-revisit-rematch" onClick={event=>onVeteranRematch(event.detail===0)}>
-                {t(`Review rematch setup vs ${reward.rival}`, `К реваншу с ${reward.rival}`)}</button>)}
-          {onReturnClubRevisit && onNextVeteran && nextClubRevisit(veteranProgress) && !(primaryVeteranRematch && nextClubRevisit(veteranProgress)?.rival===reward.rival) && <button type="button" className="x2-btn is-quiet" style={{minHeight:44}}
-            disabled={busy} data-testid="road8-revisit-next-rival" onClick={event=>onNextVeteran(event.detail===0)}>
-            {t(`Prepare vs ${nextClubRevisit(veteranProgress)!.rival}`, `Подготовка к встрече: ${nextClubRevisit(veteranProgress)!.rival}`)}
-          </button>}
-          {onChooseClubRevisit && <button type="button" className="x2-btn is-quiet" style={{minHeight:44}}
-            disabled={busy} data-testid="road8-revisit-choose-next"
-            onClick={event=>onChooseClubRevisit(event.detail===0)}>{t('Choose another veteran rivalry','Выбрать другую ветеранскую встречу')}</button>}
-          {firstLossTrainingChoice && secondaryActions}
-
-          {crownMasteryProgress && !busy && !problemText && <button type="button" className="x2-btn is-quiet"
-            style={{minHeight:44}} data-testid="crown-mastery-live-result"
-            onClick={event => crownMasteryProgress.open(event.detail === 0)}>
-            {t(`Winning setup saved · Crown Mastery ${crownMasteryProgress.total}/2`,
-              `Победный план сохранён · Мастерство ${crownMasteryProgress.total}/2`)}
-          </button>}
-          {onReviewCrownSeries && !busy && !problemText && <button type="button" className="x2-btn is-quiet"
-            data-testid="wx-crown-series-return" onClick={event=>onReviewCrownSeries(event.detail===0)}>
-            {t('Back to Crown Club Series','К клубной серии после Короны')}
-          </button>}
-          {changeoverReview && setupReview?.rival === changeoverReview.rival && <>
-            <p className="x2-small" data-testid="wx-result-changeover">
-              {t(`After game 1: ${tactic(changeoverReview.from)} → ${tactic(changeoverReview.to)}`,
-                `После первого гейма: ${tactic(changeoverReview.from)} → ${tactic(changeoverReview.to)}`)}
-            </p>
-            <button type="button" className="x2-btn is-quiet" style={{minHeight:44}} data-testid="wx-reward-use-changeover"
-              onClick={event=>changeoverReview.open(event.detail===0)}>
-              {winSetup
-                ? t(`Prepare vs ${changeoverReview.rival} with ${tactic(changeoverReview.to)}`,
-                    `Подготовиться к ${changeoverReview.rival}: ${tactic(changeoverReview.to)}`)
-                : t(`Prepare rematch with ${tactic(changeoverReview.to)}`, `Подготовить реванш: ${tactic(changeoverReview.to)}`)}
-            </button>
-          </>}
-          {!promoteSetup && setupReviewAction}
-          {savedWinHint && <p className="x2-small" id="result-banked-win-development" data-testid="result-banked-win-development">{savedWinHint}</p>}
-          {!prioritizeFirstWinGear && investOpen && trainerReview}
-          {!firstLossTrainingChoice && secondaryActions}
-          </ResultOptions>
+          {!calm && compactOptions && directAllocation}
+          {calm ? <div className="cw-result-foot">
+            {homeButton}
+            <button type="button" className="x2-btn is-quiet" data-testid="cw-result-more" aria-haspopup="dialog" onClick={() => openSheet(details.current)}><ListPlus size={17} aria-hidden="true" />Details</button>
+          </div> : options}
         </footer>
+        {calm && <Sheet id="cw-result-details" title="Set details" ref={details}>
+          {setStory}{news !== 'item' && spotlight}{news !== 'point' && pointCard}{athleteCadence}{receipts}{after}{road}
+          {promoteTraining ? trainAction : promoteSetup && setupReviewAction}{news === 'point' ? null : directAllocation}{options}
+        </Sheet>}
       </section>
     </div>
   );
