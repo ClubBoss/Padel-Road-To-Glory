@@ -16,11 +16,11 @@ const sets = Number(arg('sets', '600')), habit = arg('habit', 'returning') as 'r
 async function main() {
   for (let i = 0; i < Number(arg('careers', '3')); i++) {
     const every = Array.from({ length: sets }, (_, k) => k + 1);
-    const rows = await playCareer(BASE_SEED + i, habit, 'rpg3', sets, 'mixed', undefined, every, .9, 'collector', undefined, false, 2, true, false,
-      { reputation: true, projects: true, clips: true, world: true, unified: true, life: arg('life', 'on') !== 'off' });
+    const rows = await playCareer(BASE_SEED + i + Number(arg('from', '0')), habit, 'rpg3', sets, 'mixed', undefined, every, .9, 'collector', undefined, false, 2, true, false,
+      { reputation: true, projects: true, clips: true, world: true, unified: true, life: arg('life', 'on') !== 'off', court: arg('court', 'off') !== 'off' });
     const count = (n: number) => {
       const r = rows[n]!;
-      return { bought: Object.values(r.trainerLevels).reduce((a, b) => a + b, 0) + r.home + r.wings, things: r.things, deals: r.deals, kept: r.dealsKept, dealCents: r.dealCents, earned: r.earnedCents, cases: r.paidCases, items: r.owned };
+      return { bought: Object.values(r.trainerLevels).reduce((a, b) => a + b, 0) + r.home + r.wings, things: r.things, deals: r.deals, kept: r.dealsKept, dealCents: r.dealCents, earned: r.earnedCents, wins: r.wins, cases: r.paidCases, items: r.owned };
     };
     for (let from = 0; from < sets; from += 100) {
       const to = Math.min(sets, from + 100) - 1, a = count(from), b = count(to);
@@ -30,7 +30,7 @@ async function main() {
         dry = now.bought + now.cases + now.items + now.things + now.kept > was.bought + was.cases + was.items + was.things + was.kept ? 0 : dry + 1;
         longest = Math.max(longest, dry);
       }
-      console.log(`career ${i} sets ${from + 1}-${to + 1}: home ${rows[to]!.home}, purchases ${b.bought - a.bought}, cases ${b.cases - a.cases}, new items ${b.items - a.items}, longest empty run ${longest}, things ${b.things - a.things}, contracts kept ${b.kept - a.kept} of ${b.deals - a.deals}, earned $${Math.round((b.earned - a.earned) / 100)} (contracts $${Math.round((b.dealCents - a.dealCents) / 100)}), cash $${Math.round(rows[to]!.cash / 100)}`);
+      console.log(`${habit} court=${arg('court','off')} career ${i + Number(arg('from', '0'))} won ${b.wins - a.wins} sets ${from + 1}-${to + 1}: home ${rows[to]!.home}, purchases ${b.bought - a.bought}, cases ${b.cases - a.cases}, new items ${b.items - a.items}, longest empty run ${longest}, things ${b.things - a.things}, contracts kept ${b.kept - a.kept} of ${b.deals - a.deals}, earned $${Math.round((b.earned - a.earned) / 100)} (contracts $${Math.round((b.dealCents - a.dealCents) / 100)}), cash $${Math.round(rows[to]!.cash / 100)}`);
     }
   }
 }

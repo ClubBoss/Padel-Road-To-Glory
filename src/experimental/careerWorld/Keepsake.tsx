@@ -1,3 +1,5 @@
+import { paintedProp } from './paintedArt';
+
 /**
  * The raffle racket: pink, with a duck on it. A keepsake of the story and never an item, so it has no slot, value or strength.
  * Under the sticker are the marks of the four schools; how much of them shows follows the chapters already watched.
@@ -14,6 +16,8 @@ const HOLES = [28, 42, 56, 70, 84, 98].flatMap(y => [36, 48, 60, 72, 84].map(x =
 const DUCK: Readonly<Record<Peel, string>> = { 0: 'translate(60 64)', 1: 'translate(66 58) rotate(13)', 2: 'translate(66 46) rotate(22) scale(.8)', 3: 'translate(61 122) rotate(-9) scale(.52)' };
 
 export function DuckRacket({ peel }: { peel: Peel }) {
+  const own = paintedProp(`duck-${peel}`);
+  if (own) return <img src={own} alt="" data-peel={peel} decoding="async" draggable={false} />;
   return <svg viewBox="0 0 120 200" aria-hidden="true" data-peel={peel}>
     <path d="M52 118h16l4 14-4 60a5 5 0 0 1-5 4h-6a5 5 0 0 1-5-4l-4-60z" fill="#5a3a3f" stroke="#2c1a18" strokeWidth="3" />
     <path d="M51 146h18M51 156h18M52 166h16M52 176h16" stroke="#8a5f60" strokeWidth="3" />
@@ -35,6 +39,8 @@ export function DuckRacket({ peel }: { peel: Peel }) {
   </svg>;
 }
 export function RaffleTicket() {
+  const own = paintedProp('ticket');
+  if (own) return <img src={own} alt="" decoding="async" draggable={false} />;
   return <svg viewBox="0 0 120 200" aria-hidden="true"><g transform="rotate(-6 60 90)"><path d="M14 50h92v22a9 9 0 0 0 0 18v40H14V90a9 9 0 0 0 0-18z" fill="#ffe7b0" stroke="#2c1a18" strokeWidth="4" /><path d="M24 60h72M24 120h72" stroke="#c46a52" strokeWidth="4" strokeDasharray="6 5" />
     <text x="60" y="108" textAnchor="middle" fontSize="40" fontWeight="800" fill="#c23f4e">1</text></g><circle cx="60" cy="44" r="6" fill="#c23f4e" stroke="#2c1a18" strokeWidth="2" /></svg>;
 }

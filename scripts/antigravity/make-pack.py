@@ -14,6 +14,8 @@ STYLE = ('STYLE, the same for every picture of this set: hand-painted 2D game ar
          '(#2c1a18) of even thickness, soft cel shading with two or three tones and a thin warm rim light, key light from the upper left. '
          'Warm terracotta, cream and gold against deep teal and navy; rich colour, never neon, never grey. Slightly stylised, friendly, premium. '
          'Not pixel art, not 3D, not photo, not anime, not flat vector. Original design: no text, letters, numbers, logos, brands, watermark or real person.')
+COURT = ('STYLE: detailed pixel art exactly like the players on the attached court board: hard square pixels of one size, thin dark outline (#1c1420), three or four tones per colour, '
+         'the same realistic proportions and head size. Not painted, not smooth, not blocky toy figures. Original people: no text, letters, logos, brands, watermark or real person.')
 CLEAR = 'Background: fully transparent PNG. If transparency is not possible, one flat pure magenta #FF00FF with no shadow on it.'
 WHERE = {(2, 2): ('top left', 'top right', 'bottom left', 'bottom right')}
 
@@ -52,11 +54,11 @@ def person(name):
 SHEETS = []
 
 
-def sheet(id, group, cols, rows, items, prompt, aspect='1:1', refs=(), clear=True):
+def sheet(id, group, cols, rows, items, prompt, aspect='1:1', refs=(), clear=True, style=STYLE, board='style-board.webp', strip=1):
     """items: (output path without public/assets/, width, height, KB limit, fit, reference picture or None, description)."""
-    text = '\n'.join(filter(None, [prompt + (cells(cols, rows, [i[6] for i in items]) if cols * rows > 1 else items[0][6] + '.'), CLEAR if clear else 'Full picture edge to edge, no frame.', STYLE]))
+    text = '\n'.join(filter(None, [prompt + (cells(cols, rows, [i[6] for i in items]) if cols * rows > 1 else items[0][6] + '.'), CLEAR if clear else 'Full picture edge to edge, no frame.', style]))
     open(f'{HERE}prompts/{id}.txt', 'w', encoding='utf-8').write(text + '\n')
-    names = ['style-board.webp', *refs]
+    names = [board, *refs]
     have = [i[5] for i in items]
     if any(have):
         cw, ch = (320, round(320 * items[0][2] / items[0][1])) if cols * rows == 1 else (256, 256)
@@ -74,7 +76,7 @@ def sheet(id, group, cols, rows, items, prompt, aspect='1:1', refs=(), clear=Tru
             board.paste(im, (n % cols * cw + (cw - im.width) // 2, n // cols * ch + (ch - im.height) // 2), im)
         board.save(f'{HERE}refs/{id}.webp', quality=82, method=6)
         names.append(f'{id}.webp')
-    SHEETS.append(dict(id=id, group=group, aspect=aspect, cols=cols, rows=rows, transparent=clear, refs=names,
+    SHEETS.append(dict(id=id, group=group, aspect=aspect, cols=cols, rows=rows, transparent=clear, refs=names, **({'strip': strip} if strip > 1 else {}),
                        cells=[dict(path=i[0], w=i[1], h=i[2], kb=i[3], fit=i[4], **(i[7] if len(i) > 7 else {})) for i in items]))
 
 
@@ -88,10 +90,49 @@ def style_board():
     board.save(HERE + 'refs/style-board.webp', quality=88, method=6)
 
 
+def later():
+    """Second order, 25 Dec: story, starting kit and the people behind the glass."""
+    sheet('story-people', 4, 2, 1, [
+        ('career-art/faces/rosa.webp', 512, 512, 45, 'bust', 'career-art/faces/rosa.webp', 'Rosa, woman of about 65, small-town baker: round warm face, laugh lines, silver hair in a loose bun, cream blouse, flour-dusted apron straps'),
+        ('career-art/faces/maestro.webp', 512, 512, 45, 'bust', 'career-art/faces/maestro.webp', 'the Maestro, man of about 60 who only claims to be a champion: swept-back silver hair, thin moustache, vain raised eyebrow, spotless white polo, sunglasses hanging on the collar'),
+    ], grid(2, 1, 'one head-and-shoulders portrait, three-quarter view turned to the right, same head size and eye line, shoulders cut by the bottom of the cell')
+        + 'The second attached picture shows placeholders in the same order: keep hair and clothes colours, but give both a much older face of their own. ', aspect='16:9')
+    sheet('bakery', 4, 1, 1, [('career-art/scenes/bakery.webp', 720, 1280, 130, 'cover', 'career-art/scenes/bakery.webp', "Inside Rosa's small-town bakery in the morning: brick wall, two shelves of golden bread, striped awning over the counter window, "
+          'warm lamps, a blank chalk score board with chalk strokes only, dark wooden counter below')],
+          'Tall story picture for a phone screen, one clear focus in the upper two thirds, bottom third calm and dark for text, no people, no readable writing. Keep the layout of the second attached picture. ', aspect='9:16', clear=False)
+    duck = ('duck sticker flat in the middle of the face, nothing else to see', 'duck sticker with one lower corner curled up, two small white wave lines showing under it',
+            'duck sticker half peeled and shifted up, white wave lines and a small white flame showing', 'face free: white wave lines, a small flame, three wind lines and a small mountain in white; the duck sticker now sits small on the grip')
+    prop = lambda name, text: (f'career-art/props/{name}.webp', 240, 400, 30, 'box', None, text, {'box': (8, 8, 232, 392)})
+    sheet('keepsakes', 4, 3, 2, [prop(f'duck-{i}', f'pink padel racket standing upright, grip down, {text}') for i, text in enumerate(duck)] + [prop('ticket', 'single cream raffle ticket pinned by a red pin, a small duck drawing in the middle')],
+          grid(3, 2, 'one keepsake seen straight from the front') + 'The first four are the very same pink racket with a cheerful yellow duck sticker, same size, angle and light; only the sticker moves. The last cell stays empty. ', aspect='4:3')
+    kit = lambda slot, ref, text: (f'career-art/icons/kit-{slot}.webp', 256, 256, 22, 'object', ref, text)
+    X8 = 'wave-x8/equipment/equip-'
+    sheet('starting-kit', 4, 3, 2, [
+        kit('racket', 'wave-x3/equipment/equip-northglass-racket.webp', 'simple first padel racket, dark navy face with round holes, teal rim, white grip'), kit('jersey', X8 + 'starter-jersey.webp', 'plain first sports shirt'),
+        kit('overgrip', X8 + 'cream-overgrip.webp', 'roll of cream grip tape'), kit('wristband', X8 + 'navy-wristband.webp', 'plain navy wristband'),
+        kit('shorts', 'duet-visual-excellence/kit/equip-starter-shorts.webp', 'plain sports shorts'), kit('shoes', 'duet-visual-excellence/kit/equip-starter-shoes.webp', 'pair of simple white sports shoes with teal details, no stripes logo'),
+    ], grid(3, 2, 'one bold object, readable at 40 px, resting shadow not drawn') + "The second attached picture shows today's placeholders in the same order: keep their colours. Honest beginner's gear, clean but modest. ", aspect='4:3')
+    crowd = ('man of 30, black short hair, denim blue open jacket over a cream shirt', 'woman of 40, long light brown hair, plum sweater', 'man of 65, grey hair, glasses, moss green cardigan',
+             'man of 50, dark skin, flat cream cap, brown jacket', 'woman of 25, long black hair, light grey hoodie', 'man of 35, dark skin, short curls, brick red sweater',
+             'boy of 14, blond hair, navy jacket', 'woman of 60, dark skin, grey hair, cream head scarf, dusty blue coat', 'woman of 30, brown bob, lilac blouse')
+    poses = ('watching, arms down', 'clapping, hands together at the chest', 'cheering, mouth open, elbows bent and both fists raised no higher than the top of the head')
+    for k in range(3):
+        items = [(f'career-art/crowd/{k * 3 + i + 1}.webp', 192, 272, 30, 'strip', None, f'{who}: {pose}') for i, who in enumerate(crowd[k * 3:k * 3 + 3]) for pose in poses]
+        sheet(f'crowd-{k + 1}', 4, 3, 3, items, grid(3, 3, 'one padel spectator, front view, from the head down to the thighs, body centred, thighs cut by the bottom of the cell')
+              + 'Every row is one person in three poses: same face, clothes, scale and head position, only arms and mouth change. No yellow, orange or teal clothes. ', style=COURT, board='court-board.webp', strip=3)
+
+
+def court_board():
+    im = Image.open('src/assets/integrated-match/mia_leo_full_motion_sheet_1796937151444.jpg').convert('RGB')
+    im.thumbnail((1024, 1024), Image.LANCZOS)
+    im.save(HERE + 'refs/court-board.webp', quality=88, method=6)
+
+
 def main():
     for folder in ('prompts', 'refs'):
         os.makedirs(HERE + folder, exist_ok=True)
     style_board()
+    court_board()
 
     bust = grid(2, 2, 'one head-and-shoulders portrait of a padel player, three-quarter view turned to the right, same head size and eye line in every cell, shoulders cut by the bottom of the cell')
     keep = ('The second attached picture shows placeholders in the same order: keep each hair colour, shirt colour and headband, but give every person a clearly different face, '
@@ -186,6 +227,7 @@ def main():
         rows = len(items) // 4
         sheet(f'world-{k}', 3, 4, rows, items, grid(4, rows, 'one head-and-shoulders portrait of a padel player, three-quarter view, same head size in every cell') + 'Every person has a different face and age. ',
               aspect='1:1' if rows == 4 else '4:3')
+    later()
     json.dump(SHEETS, open(HERE + 'set.json', 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
     print(len(SHEETS), 'sheets,', sum(len(s['cells']) for s in SHEETS), 'pictures;', {g: sum(s['group'] == g for s in SHEETS) for g in (1, 2, 3)})
 

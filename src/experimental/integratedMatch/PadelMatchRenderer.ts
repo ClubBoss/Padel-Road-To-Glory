@@ -18,6 +18,7 @@ import { unifiedAlphaVisualWorldEnabled } from '../visualWorld/visualWorldAssets
 import { castBankFromPack, castNameplateAccent, compactHeroNameplate, getCastTintedSprite, heroKitTint, resolveCastVisualProfile, resolveGeneratedCastVisualProfile, type CastVisualProfile } from './castIdentity';
 import { careerWorldPage } from '../careerWorld/flag';
 import { withCourtLook } from './courtLook';
+import { courtFingers, courtHeroSprite } from '../heroLook/courtHero';
 import { resolveRegionalIdentity } from './regionalSprites';
 import { resolveTournamentPortraits, type TournamentPennant } from './tournamentIdentity';
 import {
@@ -1678,7 +1679,7 @@ export class PadelMatchRenderer {
             this.heroTintedBodies.set(canvas, base);
           }
         }
-        return base;
+        return actor.isHero ? courtHeroSprite(from, base, actor.heroLook) : base;
       };
       const baseSprite = dressed(sprite);
       const body = actor.action === 'ready' && step && !options.reducedMotion
@@ -1697,7 +1698,7 @@ export class PadelMatchRenderer {
       if (!sprite.drawGripOverlay) return;
       const r = Math.max(1.4, 2.1 * foot.scale);
       ctx.save();
-      ctx.fillStyle = actor.identity === 'mateo' ? '#b87446' : '#cf8c5a';
+      ctx.fillStyle = (actor.isHero ? courtFingers(actor.heroLook) : undefined) ?? (actor.identity === 'mateo' ? '#b87446' : '#cf8c5a');
       ctx.strokeStyle = 'rgba(27, 29, 36, 0.72)';
       ctx.lineWidth = Math.max(0.6, 0.75 * foot.scale);
       ctx.beginPath();

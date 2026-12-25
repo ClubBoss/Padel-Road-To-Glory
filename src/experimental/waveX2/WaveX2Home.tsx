@@ -32,7 +32,7 @@ import './freezeExperience.css';
 import { ClubRunway } from '../convergenceCup/ClubRunway';
 import { StoryLink } from '../livingCareerV05/LivingCareerExtras';
 import { rivalChapter } from '../livingCareerV05/livingV05';
-import { Layers, ArrowUpRight, BookOpen, Coins, Dumbbell, History, Play, Shirt, Swords, Trophy } from 'lucide-react';
+import { Layers, Pencil, ArrowUpRight, BookOpen, Coins, Dumbbell, History, Play, Shirt, Swords, Trophy } from 'lucide-react';
 import { livingHomeState, type RecentHomeSet } from './livingHomeModel';
 import './livingHome.css';
 import './premiumHome.css';
@@ -51,7 +51,7 @@ import { axisCost, DELTA_ARENA_EVENTS, DELTA_AXES, deltaFrontier, housingCost, t
 import { WaveXAthleteHero } from '../waveX/WaveXAthleteHero';
 import { partnerPortrait } from './PlaytestKit';
 import { WaveX3AthleteHero } from '../waveX3/WaveX3AthleteHero';
-import { ALEX_X3_BUST_THUMB } from '../waveX3/waveX3Assets';
+import { HeroFace } from '../heroLook/HeroFace';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
 import { DUET_CLUB_EMBLEMS } from '../duetVisualExcellence/careerArt';
@@ -108,7 +108,7 @@ export function WaveX2Home({
   incremental,
   clubGoalLine,
   crownSeriesResume,
-  displayName, athleteKitColor,
+  displayName, athleteKitColor, onEditPlayer,
   returnPanel, activeCompetition, competitionEntry, onChooseOpponent,
 }: {
   /** Opens Matchday with this lawful opponent preselected; it never starts the match. */
@@ -119,6 +119,8 @@ export function WaveX2Home({
   activeCompetition?: ReactNode;
   competitionEntry?: ReactNode;
   displayName?: string;
+  /** Opens the screen with the name, hair and skin of the player. */
+  onEditPlayer?: () => void;
   athleteKitColor?: AthleteKitColor;
   isX3?: boolean;
   playtest?: boolean;
@@ -410,7 +412,7 @@ export function WaveX2Home({
     <div className="x2-room-plaque">
           <div>
             {clubhouse ? <div className="clubhouse-home-byline">
-              <span className="clubhouse-home-resident" data-testid="clubhouse-resident">{displayName ?? state.athlete.athleteName}</span>
+              <span className="clubhouse-home-resident" data-testid="clubhouse-resident">{onEditPlayer ? <button type="button" className="hl-resident" data-testid="hero-edit" aria-label={`${displayName ?? state.athlete.athleteName}. Change name and look`} onClick={onEditPlayer}>{displayName ?? state.athlete.athleteName}<Pencil size={12} aria-hidden="true" /></button> : displayName ?? state.athlete.athleteName}</span>
               <AthleteKitAccent color={athleteKitColor} t={t} />
               <span className="x2-eyebrow">{t('Home', 'Дом')} · {incremental ? `${incremental.tier + 1}/${incremental.tiers}` : `${tier + 1}/4`}</span>
             </div> : <span className="x2-eyebrow">{t('Home', 'Дом')} · {incremental ? `${incremental.tier + 1}/${incremental.tiers}` : `${tier + 1}/4`}</span>}
@@ -457,7 +459,7 @@ export function WaveX2Home({
             <div className="x2-pair is-ally x3-duo-chip is-ally-duo">
               <div className="x3-duo-stack" role="img" aria-label={`${state.athlete.athleteName} & ${partner.name}`}>
                 <img className="x3-duo-back" src={partnerPortrait(partner.id, playtest)} alt="" aria-hidden="true" decoding="async" />
-                <img className="x3-duo-front" src={ALEX_X3_BUST_THUMB} alt="" aria-hidden="true" decoding="async" />
+                <HeroFace className="x3-duo-front" alt="" aria-hidden="true" decoding="async" />
               </div>
             </div>
           ) : (

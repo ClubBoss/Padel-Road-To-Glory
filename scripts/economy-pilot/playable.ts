@@ -17,6 +17,9 @@ import { audienceCentsH,configOf,hourCents,passiveCapacity,sponsorCentsH,validIn
 import { TRACKS,globalOrdinal,price,tierCap,movePrice } from '../../src/experimental/incrementalV02/economy';
 import { MemoryAuthority } from '../../src/experimental/liveSettlement/authority';
 import { CandidateCareer,advanceCandidate } from '../../src/experimental/liveSettlement/candidateCareer';
+import { preparedLiveSetup } from '../../src/experimental/liveSettlement/deltaAdapter';
+import { LiveMatchRecorder } from '../../src/experimental/liveSettlement/record';
+import { CONVERGENCE_SCALE } from '../../src/experimental/livePractice/sportingSetup';
 import { CANDIDATE_SLOT,encodeCandidate } from '../../src/experimental/liveSettlement/candidateSave';
 import { creditSet, athleteLevel, earnedSp, allocate, availableSp } from '../../src/lib/legacies/progression';
 import { archiveModel,archiveTier,archivePurchaseAllowed,buyArchiveCase,equipArchiveModel,validArchive,duplicateFocusEligible,upgradeTargetEligible,upgradeTargetState,commissionArchiveModel,commissionOptions,commissionPrice,type ModelId } from '../../src/experimental/bplus/archive';
@@ -47,7 +50,8 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
  /** Career Reputation TEST. `pick` chooses habits (0 train, 1 profile), `clips` publishes one clip per visit in either profile. */
  life:{reputation?:boolean;pick?:0|1;projects?:boolean;clips?:boolean;
   /** Career World TEST; `queue` fills every earned drill place on each drill visit. */ world?:boolean;queue?:boolean;/** Signs a sponsor contract whenever one is offered and buys things for the home from idle Cash. */ life?:boolean;
-  /** The fresh single-drill Unified Premium Career World; needs `premiumB`, `reputation` and `world`. */ unified?:boolean}={}){
+  /** The fresh single-drill Unified Premium Career World; needs `premiumB`, `reputation` and `world`. */ unified?:boolean;
+  /** Quick as Career World plays it: the prepared court set by Auto, settled and paid by the Live path. */ court?:boolean}={}){
  let preferred:ModelId|undefined;
  const reputation=Boolean(life.reputation),world=Boolean(life.world),unified=Boolean(life.unified),ext=unified?incExtension('phase2-200',2,pilot,true,true,true):incExtension('phase2-200',2,pilot,reputation,world);
  let save=(await newGame(new MemoryAuthority(),pilot,fixedFocus==='test',(cases==='commission'||commissionControl),upgrade,premiumB,reputation,world,unified).open(seed)).save as IncSave;
@@ -56,6 +60,21 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
  const advance=(s:IncSave,ms:number):IncSave=>{
    const next=advanceCandidate(s,s.delta.clockMs+ms,ext.progression?.(s));
    return ext.reconcile(ext.advanced(s,next)) as IncSave;
+ };
+ const onCourt=async(s:IncSave,champion:boolean,plan:MatchPlan,event?:DeltaArenaEvent):Promise<IncSave>=>{
+   const d=s.delta,authority=new MemoryAuthority();await authority.adopt(CANDIDATE_SLOT,encodeCandidate(s));
+   const career=newGame(authority,pilot,fixedFocus==='test',(cases==='commission'||commissionControl),upgrade,premiumB,reputation,world,unified),start=await career.open(seed);
+   const late=d.cleared===FRONTIERS.length,elite=Boolean(event&&d.tour?.active?.elite),name=prepareDeltaMatch(d,champion,plan,event,elite).draft?.rivalName;
+   const ready=await career.writeSnapshot(start,event?{type:'prepare',args:[true,plan,event,elite,undefined],lateLive:true}
+     :late?{type:'prepare',args:[false,plan,undefined,false,name],postCrownLive:true,...(d.tour?.active?{lateLive:true as const}:{})}:{type:'prepare',args:[champion,plan,undefined,false]});
+   assert(ready.status==='applied',`court set ${d.matchSeq+1} ${champion} ${event} ${name}: ${ready.status}`);
+   const setup=preparedLiveSetup(ready.snapshot.save.delta,ready.snapshot.save.rpg);assert(setup,'no court set');
+   const set=new LiveMatchRecorder(setup,CONVERGENCE_SCALE);
+   while(!set.finished){const p=set.newPoint();while(!p.result&&set.withinBudget(p))p.step(null,null);set.complete(p);}
+   const record=set.build(),reservation=ready.snapshot.save.reservation!;
+   assert.equal(await career.write(ready.snapshot,{type:'checkpoint',checkpoint:set.checkpoint(),finished:record}),'applied');
+   const done=await career.settle(record,reservation);assert(done.status==='applied',`court settle ${done.status}`);
+   return (await career.open(seed)).save as IncSave;
  };
  const invest=(s:IncSave):IncSave=>{
    let x=s;
@@ -138,14 +157,18 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
        DELTA_ARENA_EVENTS.find(e=>!d.arenaMedals?.includes(e))??DELTA_ARENA_EVENTS[(n-1)%DELTA_ARENA_EVENTS.length];
      if(active&&event)plan=active.format==='mastery'?(event==='glass'?'patient_defense':event==='overhead'?'net_pressure':'balanced'):deltaTourAllowedPlans(d.tour!,event)[0]??plan;
    }
+   let settled:typeof d;
+   if(life.court){save=await onCourt({...save,delta:d,rpg},champion,plan,event);settled=save.delta;rpg=save.rpg!;}else{
    const prep=lockDeltaTactic(prepareDeltaMatch(d,champion,plan,event,Boolean(event&&d.tour?.active?.elite)),plan);
    assert(prep.draft);
-   const settled=settleDeltaMatch(prep,plan,true);
+   settled=settleDeltaMatch(prep,plan,true);
    assert.equal(settled.matchSeq,n);assert.equal(settleDeltaMatch(settled,plan),settled);
+   }
+   assert.equal(settled.matchSeq,n);
    const won=settled.wins>d.wins;
    if(d.tour?.active)attemptsInTour++;
    if(settled.archive!.eligibleSets!>d.archive!.eligibleSets!)eligibleRpgXp+=won?12:10;
-   rpg=creditSet(rpg,{id:'quick:'+n,won});assert.equal(creditSet(rpg,{id:'quick:'+n,won}),rpg);
+   if(!life.court){rpg=creditSet(rpg,{id:'quick:'+n,won});assert.equal(creditSet(rpg,{id:'quick:'+n,won}),rpg);}
    d=settled;
    // 'collector': after the Crown, buy the already-open Sport case tier most likely to add a new model per PP.
    const locked=upgrade?upgradeTargetState(d.archive!)?.target:undefined;
@@ -160,7 +183,7 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
    const value=(id:Parameters<typeof archiveModel>[0])=>Object.values(archiveModel(id).bonus).reduce((a,b)=>a+b,0);
    for(const id of d.archive!.owned){const worn=d.archive!.equipped[archiveModel(id).slot];if((!preferred||archiveModel(id).slot!==archiveModel(preferred).slot)&&(!worn||value(id)>value(worn)))d=equipArchiveModel(d,id,d.archive!.revision);}
    if(preferred)d=equipArchiveModel(d,preferred,d.archive!.revision);
-   save=ext.reconcile({...save,delta:d,rpg,result:{source:'canonical'}}) as IncSave;
+   save=ext.reconcile({...save,delta:d,rpg,...(life.court?{}:{result:{source:'canonical' as const}})}) as IncSave;
    assert.equal(save.rpg!.sets,n);
    assert(earnedSp(rpg)<=11,'no new SP');
    if(pilot)assert.equal(pilotQualifiedXp(d),eligibleRpgXp);
