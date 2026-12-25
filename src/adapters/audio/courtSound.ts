@@ -1,4 +1,5 @@
 import { buildCourtImpulses, IMPACT_SAMPLE_RATE, type CourtImpact, type CourtImpactKind } from './courtImpacts';
+import { buildApplause, CROWD_SAMPLE_RATE, type CrowdReaction } from './crowdSound';
 import { soundFx, type SoundKind, type CourtCadenceKind } from './soundFx';
 
 export type CourtAudioMode = 'synth' | 'court';
@@ -16,6 +17,9 @@ const PHONE_LEVEL: typeof PEAK_LEVEL = {
   glass: 0.066, mesh: 0.05, turf: 0.05, net: 0.06, step: 0.014,
 };
 
+/** Applause stays under the rackets: it answers a point, it never covers one. */
+const CROWD_LEVEL: Readonly<Record<CrowdReaction, number>> = { polite: 0.03, warm: 0.06, big: 0.085 };
+
 /** Live exhibition comparison owns a gain bus and a fixed-size sample bank. */
 export class CourtSound {
   private ctx?: AudioContext;
@@ -23,6 +27,8 @@ export class CourtSound {
   private readonly buffers = new Map<CourtImpactKind, AudioBuffer>();
   private readonly voices = new Set<AudioBufferSourceNode>();
   private quietStep?: AudioBufferSourceNode;
+  private readonly applause = new Map<CrowdReaction, AudioBuffer>();
+  private crowd?: AudioBufferSourceNode;
   private mode: CourtAudioMode = 'synth';
   private volume = 1;
 
@@ -127,7 +133,43 @@ export class CourtSound {
     }
   }
 
+  /** The audience has its own single voice, so it never takes one from a ball contact. */
+  playCrowd(kind: CrowdReaction): void {
+    if (this.mode !== 'court' || this.volume === 0 || !this.ctx || this.ctx.state !== 'running' || document.hidden) return;
+    try {
+      if (!this.bus) {
+        this.bus = this.ctx.createGain();
+        this.bus.gain.value = this.volume;
+        this.bus.connect(this.ctx.destination);
+      }
+      let buffer = this.applause.get(kind);
+      if (!buffer) {
+        const pcm = buildApplause(kind);
+        buffer = this.ctx.createBuffer(1, pcm.length, CROWD_SAMPLE_RATE);
+        buffer.copyToChannel(pcm, 0);
+        this.applause.set(kind, buffer);
+      }
+      this.crowd?.stop();
+      const source = this.ctx.createBufferSource(), level = this.ctx.createGain();
+      source.buffer = buffer;
+      level.gain.value = CROWD_LEVEL[kind];
+      source.connect(level);
+      level.connect(this.bus);
+      source.onended = () => {
+        source.disconnect();
+        level.disconnect();
+        if (this.crowd === source) this.crowd = undefined;
+      };
+      source.start(this.ctx.currentTime + 0.12);
+      this.crowd = source;
+    } catch {
+      // The output device can disappear between check and playback.
+    }
+  }
+
   stop(): void {
+    this.crowd?.stop();
+    this.crowd = undefined;
     for (const voice of this.voices) voice.stop();
     this.voices.clear();
     this.quietStep = undefined;

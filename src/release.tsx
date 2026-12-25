@@ -17,8 +17,36 @@ export class Rescue extends Component<{ children: ReactNode }, { failed: boolean
   render() { return this.state.failed ? <Failed title={['This screen did not open', 'Экран не открылся']} /> : this.props.children; }
 }
 
+/** A newer build that was saved during an earlier visit starts now, before anything is on screen. Never holds the game for long. */
+async function newerBuild(): Promise<void> {
+  const workers = navigator.serviceWorker as ServiceWorkerContainer | undefined;
+  const waiting = (await workers?.getRegistration().catch(() => undefined))?.waiting;
+  if (!workers || !waiting) return;
+  await new Promise<void>(stay => {
+    const timer = setTimeout(done, 2500);
+    function done() { clearTimeout(timer); workers!.removeEventListener('controllerchange', reload); workers!.removeEventListener('message', done); stay(); }
+    function reload() { clearTimeout(timer); window.location.reload(); }
+    workers.addEventListener('controllerchange', reload);
+    workers.addEventListener('message', done);
+    workers.startMessages();
+    waiting.postMessage('padel-switch');
+  });
+}
+
 /** Entry of `vite build --mode release`: Career World and nothing else. Development keeps `main.tsx`. */
 const root = createRoot(document.getElementById('root')!);
-void import('./experimental/liveSettlement/UnifiedCareer')
-  .then(({ UnifiedCareer }) => root.render(<Rescue><UnifiedCareer playtest /></Rescue>))
+void Promise.all([import('./experimental/liveSettlement/UnifiedCareer'), newerBuild()])
+  .then(([{ UnifiedCareer }]) => root.render(<Rescue><UnifiedCareer playtest /></Rescue>))
   .catch(() => root.render(<Failed title={['The game did not load', 'Игра не загрузилась']} />));
+
+/** Keeps a copy of the game on the phone, so that it opens and plays without a connection (scripts/release-worker.js). */
+async function keepOffline() {
+  const { serviceWorker, connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
+  if (!serviceWorker) return;
+  await serviceWorker.register('/sw.js', { updateViaCache: 'none' });
+  const ready = await serviceWorker.ready;
+  // The remaining art waits: the first minutes belong to the player's own connection.
+  if (!connection?.saveData) setTimeout(() => ready.active?.postMessage('padel-fill'), 15_000);
+}
+// After the first screen and the court have had the line to themselves. A refusal (private window, full phone) only means "online".
+setTimeout(() => void keepOffline().catch(() => undefined), 5000);
