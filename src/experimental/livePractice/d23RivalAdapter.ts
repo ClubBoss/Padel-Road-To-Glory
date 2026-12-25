@@ -58,6 +58,16 @@ export function d23ProfilePairBrief(rivalName:string,pair:OpponentPolicyV1['far'
   return `${first} ${profileTrait(pair[0], t)}; ${second} ${profileTrait(pair[1], t)}.`;
 }
 
+/** The pairs of the three Arena cups, by the style their card names. */
+const arenaRoster: Readonly<Record<string, OpponentPolicyV1['far']>> = {
+  'Yara & Noa': ['defensive_retriever', 'all_rounder'], 'Jules & Ren': ['net_attacker', 'power_finisher'], 'Aya & Emil': ['control_player', 'lob_specialist'],
+};
+/** Title finals and cups on the whole court. */
+export function rivalPolicyForChampion(rivalName: string): OpponentPolicyV1 | undefined {
+  const far = Object.hasOwn(championRoster, rivalName) ? championRoster[rivalName] : Object.hasOwn(arenaRoster, rivalName) ? arenaRoster[rivalName] : undefined;
+  return far && readOpponentPolicyV1({ version: 1, far });
+}
+
 type RivalSetup = Pick<SportingSetup, 'champion' | 'bo3Leg' | 'frontierIndex' | 'rivalName' | 'clubRevisitV1'>;
 
 /** Only the caller can affirm existing ordinary Live admission at new match preparation.

@@ -70,6 +70,7 @@ Checked by touch emulation at 320, 375 and 393. **Needs a real phone:** comfort 
 
 ## Open
 - Cups after about set 200 are still mostly won by a strong pair (19-20 of 20), though by fewer points. Reading is the only lever left and it is steep.
+  Changed later on 25 Dec by whole court 1: 34 of 72 instead of 68 of 72 at set 200, see docs/whole-court-1.md.
 - League, national and world rivals use the same rule but were not measured set by set.
 - Income after the Crown falls a little with the lost sets; the thread that owns Cash measures it.
 - Whether builds and rivals feel right must be checked on people.

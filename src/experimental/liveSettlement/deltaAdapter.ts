@@ -1,3 +1,4 @@
+import { onCurrentCourt } from '../livePractice/wholeCourt';
 import type { PrimaryAxes } from '../../core/types';
 import { kitItems, kitPoints } from '../bplus/kitPoints';
 import type { KitLawV1 } from '../livePractice/kitLaw';
@@ -90,7 +91,7 @@ function basePreparedLiveSetup(s: DeltaState, rpg?: RpgState):SportingSetup|null
       (rpg.athleteDevelopmentV1===3
         ? s.archive.equipmentMastery===1 && s.archive.outfitStyles===1 && s.archive.outfitPacing===2
         : !s.archive.equipmentMastery) && projected.progression &&
-      !draft.champion && !projected.bo3Leg && (!draft.a633CareerV1 || rpg.athleteDevelopmentV1===3) && draft.staminaCareerV1===1 &&
+      onCurrentCourt(draft) && !projected.bo3Leg && (!draft.a633CareerV1 || rpg.athleteDevelopmentV1===3) && draft.staminaCareerV1===1 &&
       draft.heroMasteryV1===INTEGRATED_RPG_V5 && !s.trialPartner && !s.sportResearch &&
       draft.partnerId===s.athlete.selectedPartnerId && admittedSportingPair(draft)) {
     const active=[...TECHNIQUE_IDS_V1].sort().flatMap(id=>{
@@ -109,7 +110,7 @@ function basePreparedLiveSetup(s: DeltaState, rpg?: RpgState):SportingSetup|null
   // A league or cup set gets its event only in eventLiveSetup, which then checks the whole of it.
   if (!hasWorldCourtMark(projected)&&projected?.wholeCourtV1!==1&&(projected?.a633CareerV1===2||projected?.clubRevisitV1||projected?.premiumJourneyV1===2)&& !validStaminaCareerSetup(projected,CONVERGENCE_SCALE)) return null;
   const model = selectedLiveRacket(s,rpg,draft);
-  if (projected && !model && s.archive.equipmentMastery && !draft.champion && (!draft.a633CareerV1 || rpg?.athleteDevelopmentV1===3) &&
+  if (projected && !model && s.archive.equipmentMastery && onCurrentCourt(draft) && (!draft.a633CareerV1 || rpg?.athleteDevelopmentV1===3) &&
       draft.staminaCareerV1 === 1 && draft.heroMasteryV1 === INTEGRATED_RPG_V5 &&
       !s.trialPartner && draft.partnerId === s.athlete.selectedPartnerId &&
       admittedSportingPair(draft)) {

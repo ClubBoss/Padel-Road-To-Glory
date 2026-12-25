@@ -1,3 +1,4 @@
+import { onCurrentCourt } from './wholeCourt';
 import { RACKET_SPORTING_CHOICE_CAREER_V1, type Athlete, type PracticeEvent } from './simulation';
 
 const blockedKeys = ['proof', 'offline', 'localoffline', 'mode', 'seed', 'entry', 'savekey', 'cup', 'arena', 'courtBallGap3', 'courtBallOnset1', 'reachPrep1'];
@@ -23,7 +24,7 @@ export function isA633CareerFeedback(input: { ordinary: boolean; execution: unkn
   const setup = input.frozen as { a633CareerV1?: unknown; staminaCareerV1?: unknown; champion?: unknown; bo3Leg?: unknown; unifiedAlphaV1?: unknown; manualServiceCareerV1?:unknown };
   if (setup.unifiedAlphaV1 === 1 ? input.execution !== (setup.a633CareerV1===2?(setup.manualServiceCareerV1===6?RACKET_SPORTING_CHOICE_CAREER_V1:setup.manualServiceCareerV1===5?'racket-d23-rpg-stamina-a633-techniques-manual-catalogue-1':setup.manualServiceCareerV1===4?'racket-d23-rpg-stamina-a633-techniques-manual-glass-1':setup.manualServiceCareerV1===3?'racket-d23-rpg-stamina-a633-techniques-service-rules-3':setup.manualServiceCareerV1===2?'racket-d23-rpg-stamina-a633-techniques-service-fence-2':setup.manualServiceCareerV1===1?'racket-d23-rpg-stamina-a633-techniques-manual-service-1':'racket-d23-rpg-stamina-a633-techniques-2'):'racket-d23-rpg-stamina-a633-techniques-1')
     : setup.a633CareerV1!==1 || input.execution !== 'racket-d23-rpg-stamina-a633-1') return false;
-  return (setup.a633CareerV1 === 1 || setup.a633CareerV1 === 2) && setup.staminaCareerV1 === 1 && setup.champion === false && setup.bo3Leg === undefined;
+  return (setup.a633CareerV1 === 1 || setup.a633CareerV1 === 2) && setup.staminaCareerV1 === 1 && onCurrentCourt(setup) && setup.bo3Leg === undefined;
 }
 
 export function a633CareerRiskVisible(input: {
