@@ -7,6 +7,7 @@ import { clubMentor } from '../livingWorld7/boardModel';
 import { partnerPortrait } from '../waveX2/PlaytestKit';
 import type { HorizonGoal } from '../waveX2/careerHorizonPlan';
 import { pairFace } from './pairFace';
+import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { clubLayers } from './clubs';
 import type { Feature, Opening } from './opening';
 import type { Chapter, QuestKind } from './quests';
@@ -35,6 +36,13 @@ function Invitation({ signed, ru }: { signed: boolean; ru: boolean }) {
 }
 /** The cup each chapter of the second book was won with: the last line written on its page. */
 const PAGE_CUP: Readonly<Record<number, string>> = { 8: 'cup-open', 9: 'cup-regional', 10: 'cup-national', 11: 'cup-world' };
+/** The best pairs of the hometown club. The player is not there yet, then last, then first. */
+const LADDER = FRONTIERS[0]!, CLUB_PAIRS = [LADDER.champion.name, ...[...LADDER.ordinaryRivals].reverse().map(r => r.name)];
+function NameBoard({ place }: { place: 0 | 1 | 2 }) {
+  const you = 'You & Mateo', rows = place === 2 ? [you, ...CLUB_PAIRS] : place === 1 ? [...CLUB_PAIRS, you] : CLUB_PAIRS;
+  return <div className="cw-page is-names" role="img" aria-label={`Club board: ${rows.join(', ')}`}><ol>{rows.map((name, i) => <li key={name} data-you={name === you || undefined}><b className="x2-num">{i + 1}</b><strong>{name}</strong>{i === 0 && <Trophy size={20} aria-hidden="true" />}</li>)}
+    {place === 0 && <li data-blank=""><b className="x2-num">{rows.length + 1}</b></li>}</ol></div>;
+}
 /** The clean page Elena left for future matches, filled with the player's own titles and scores. */
 function BoardPage({ inc, chapter, ru }: { inc: IncState | undefined; chapter: number; ru: boolean }) {
   const cup = PAGE_CUP[chapter], rows = pageRows(inc?.world, cup, chapter === BOOK_ONE), missing = cup && rows.at(-1)?.[0] !== cup;
@@ -45,6 +53,7 @@ function BoardPage({ inc, chapter, ru }: { inc: IncState | undefined; chapter: n
 }
 function PropArt({ prop, inc, chapter, ru }: { prop: Prop; inc: IncState | undefined; chapter: number; ru: boolean }) {
   if (prop === 'page') return <BoardPage inc={inc} chapter={chapter} ru={ru} />;
+  if (prop.startsWith('names')) return <NameBoard place={Number(prop.at(-1)) as 0 | 1 | 2} />;
   if (prop.startsWith('duck')) return <div className="cw-keepsake" role="img" aria-label="A pink racket with a duck on it"><DuckRacket peel={Number(prop.at(-1)) as Peel} /></div>;
   if (prop === 'ticket') return <div className="cw-keepsake" role="img" aria-label="Raffle ticket number one"><RaffleTicket /></div>;
   if (prop === 'pair' || prop === 'weight') return <div className="cw-board is-pair" role="img" aria-label="An old photo: two shadows at the net"><LostPair {...(prop === 'weight' ? { score: '3:2' } : {})} /></div>;

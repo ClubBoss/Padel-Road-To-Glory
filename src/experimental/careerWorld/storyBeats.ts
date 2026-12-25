@@ -1,15 +1,17 @@
 import type { Pair } from './lessons';
 
 /**
- * The story, one line at a time. Chapters 1 to 7 hold every word of the approved “Unfinished Final”; the lines marked `added`
- * bring in the town that lives by padel, the raffle racket and the lost pair (owner, 25 Dec 2026). storyBeats.test.ts joins the
+ * The story, one line at a time. Chapters 4 to 7 hold every word of the approved “Unfinished Final”; the lines marked `added`
+ * bring in the town that lives by padel, the raffle racket and the lost pair (owner, 25 Dec 2026).
+ * Chapters 1 to 3 were written anew on 25 Dec: the owner played the start and could not follow it. storyBeats.test.ts joins the
  * approved lines back together and compares them. New lines are written in English first, so both languages show the English one.
  */
 export type Who = 'rosa' | 'maestro' | 'elena' | 'nora' | 'mia' | 'leo' | 'sofia' | 'lucas' | 'marco' | 'helena' | 'mateo' | 'sam' | 'girl';
 /** An object the line is about: the noticeboard with the photo, its blank score, the invitation as far as it is
  * signed, the page with the player's own titles, the score that was filled in at last, or a newcomer's first card.
+ * `names0` to `names2`: the pairs of the hometown club, with the player nowhere, at the bottom and at the top.
  * `duck0` to `duck3`: the raffle racket with more and more of its sticker lifted. */
-export type Prop = 'duck0' | 'duck1' | 'duck2' | 'duck3' | 'paper' | 'pair' | 'closed' | 'ticket' | 'weight' | 'board' | 'score' | 'invitation' | 'signed' | 'page' | 'filled' | 'newcomer';
+export type Prop = 'names0' | 'names1' | 'names2' | 'duck0' | 'duck1' | 'duck2' | 'duck3' | 'paper' | 'pair' | 'closed' | 'ticket' | 'weight' | 'board' | 'score' | 'invitation' | 'signed' | 'page' | 'filled' | 'newcomer';
 export type Beat = Readonly<{ who: readonly Who[]; prop?: Prop; /** Told in another place than its chapter. */ place?: 'bakery'; /** Not part of the approved chapter text. */ added?: true; text: Pair }>;
 const add = (who: readonly Who[], text: string, more: Partial<Pick<Beat, 'prop' | 'place'>> = {}): Beat => ({ who, ...more, added: true, text: [text, text] });
 export const NAMES: Readonly<Record<Who, Pair>> = { rosa: ['Rosa', 'Роза'], maestro: ['The Maestro', 'Маэстро'], elena: ['Elena', 'Елена'], nora: ['Nora', 'Нора'], mia: ['Mia', 'Миа'], leo: ['Leo', 'Лео'], sofia: ['Sofia', 'София'], lucas: ['Lucas', 'Лукас'], marco: ['Marco', 'Марко'], helena: ['Helena', 'Хелена'], mateo: ['Mateo', 'Матео'], sam: ['Sam', 'Сэм'], girl: ['Newcomer', 'Новенькая'] };
@@ -18,26 +20,33 @@ export const CHAPTER_CLUB = [0, 0, 1, 2, 3, 3, 3, 0, 1, 2, 0, 0] as const;
 export const CHAPTER_FACE: readonly Who[] = ['elena', 'nora', 'sofia', 'lucas', 'marco', 'elena', 'mateo', 'nora', 'maestro', 'sofia', 'elena', 'rosa'];
 
 export const BEATS: readonly (readonly Beat[])[] = [
+  // The start, up to the first title, reads in order for somebody who knows nothing: where I am, what I get, who this is, what I want, what to do now.
   [
-    add(['rosa'], 'In this town the bakery opens after the morning match, and the news starts with the score.', { place: 'bakery' }),
-    add(['rosa'], 'You came for bread. “Congratulations,” says Rosa. “You have won the raffle.”', { place: 'bakery' }),
-    add([], 'The prize is a padel racket. It is pink. There is a duck on it.', { prop: 'duck0', place: 'bakery' }),
-    add(['elena'], 'Elena looks at the duck a little too long. “It has a sweet spot,” she says. “Somewhere. I’ll lend you one of ours.”', { prop: 'duck0' }),
-    { who: ['elena'], prop: 'board', text: ['You want your own name on the board. Elena pins it beside an old doubles photo with a blank final score.', 'Ты хочешь увидеть своё имя на доске клуба. Елена прикрепляет его рядом со старым фото пары, где пустует клетка финального счёта.'] },
-    { who: ['elena'], prop: 'score', text: ['“Not a printing error,” she says. “Let’s get you through a set first.”', '«Не опечатка, — говорит она. — Сначала сыграем сет».'] },
+    add([], 'You are new in this town. Everybody here plays padel. Everybody but you.', { place: 'bakery' }),
+    add(['rosa'], 'Every morning you buy bread from Rosa and watch the court across the street.', { place: 'bakery' }),
+    add(['rosa'], 'Today she hands you a padel racket. “You won our raffle,” says Rosa. It is pink, with a duck on it.', { prop: 'duck0', place: 'bakery' }),
+    add(['elena'], 'So you cross the street to the club. Elena, the coach, looks at the duck for a long time.', { prop: 'duck0' }),
+    add(['elena'], '“Hang that one at home,” she says. “I’ll lend you a normal one. What do you want here?”'),
+    add([], 'You look at the board of the best pairs in the club. You want your name on it. At the very top.', { prop: 'names0' }),
+    add(['elena', 'mateo'], '“Then you need a partner. Padel is two against two,” says Elena. “Mateo will play beside you.”'),
+    add(['mia', 'leo'], 'Mia and Leo are already on court. Win one set, and you are in the club.'),
   ],
   [
-    add([], 'You are on the front page. The weather is on page seven.', { prop: 'paper' }),
-    { who: ['mia', 'leo'], text: ['Your first win earns you a place at the club. Mia and Leo congratulate you, then argue about whose turn it is to sweep.', 'Первая победа даёт тебе место в клубе. Миа и Лео поздравляют тебя и спорят, чья очередь подметать корт.'] },
-    { who: ['nora'], prop: 'board', text: ['Nora notices the photo. “Elena used to play with Marco. Ask why there’s only one signature.”', 'Нора замечает фото: «Елена играла с Марко. Спроси, почему подпись только одна».'] },
-    { who: ['nora'], text: ['Inez and Dani still hold the club title.', 'Титул клуба всё ещё у Инес и Дани.'] },
+    add([], 'You won your first set. In this town that is front-page news. The weather is on page seven.', { prop: 'paper' }),
     add(['rosa'], 'Rosa keeps the end piece of the bread for you. “For winners,” she says. “An old rule of the house.”', { place: 'bakery' }),
+    add(['elena'], 'You are in the club now. Elena writes your name on the board. At the very bottom.', { prop: 'names1' }),
+    add(['nora'], '“The top belongs to Inez and Dani,” says Nora, who plays here too. “Keep winning, and they have to play you for it.”'),
+    add([], 'Next to the board hangs an old photo: young Elena and a man. The square for the final score is empty.', { prop: 'score' }),
+    add(['elena'], '“Not a printing error,” says Elena. “But that is my story. Go and play yours.”'),
   ],
   [
-    { who: ['sofia'], text: ['The club title opens the regional circuit. Sofia offers a trial set: “I return everything except borrowed lunchboxes.”', 'Титул клуба открывает региональный этап. София предлагает пробный сет: «Возвращаю всё, кроме одолженных контейнеров с обедом».'] },
-    { who: [], prop: 'invitation', text: ['An archivist recognizes the photo: Marco signed the invitation to the final. Elena didn’t.', 'Архивариус узнаёт снимок: Марко подписал приглашение на финал. Елена — нет.'] },
-    add(['sofia'], 'At home a corner of the duck has come loose. “A painted wave,” says Sofia. “That is the old Tide mark. Ask Elena.”', { prop: 'duck1' }),
-    add(['elena'], 'Elena says she has to sweep the court. The court was swept this morning.'),
+    add(['elena'], 'You beat Inez and Dani. Your name goes to the top of the board: club champion.', { prop: 'names2' }),
+    add(['sofia'], 'Champions may play the regional tour: new courts, stronger pairs. Sofia comes from there.'),
+    add(['sofia'], '“Try a set with me as your partner,” she says. “I return everything. Except borrowed lunchboxes.”'),
+    add(['sofia'], 'Sofia knows the man in Elena’s photo. “That is Marco. They were a pair, and they reached a big final.”', { prop: 'board' }),
+    add(['sofia'], '“Here is the invitation to it. Marco signed. Elena did not. Nobody here knows why.”', { prop: 'invitation' }),
+    add([], 'At home a corner of the duck sticker has come loose. There is a small painted wave under it.', { prop: 'duck1' }),
+    add(['elena'], 'You ask Elena about the wave. She says she has to sweep the court. The court was swept this morning.'),
   ],
   [
     { who: ['lucas'], text: ['At the Coastal Masters, Lucas finds the old match notes. Elena hid a sore wrist; Marco called for attacks. Neither asked.', 'У Прибрежных мастеров Лукас находит старые записи. Елена скрывала боль в запястье. Марко звал в атаку. Никто не спросил другого.'] },
@@ -100,9 +109,11 @@ export const BEATS: readonly (readonly Beat[])[] = [
     { who: ['elena'], prop: 'page', text: ['There is no higher board, so Elena hangs your page where it all began.', 'Доски выше не бывает, и Елена вешает твою страницу там, где всё началось.'] },
     { who: ['girl'], text: ['A girl from the junior group stands at the door with a borrowed racket and can’t decide to come in.', 'У двери стоит девочка из детской группы с чужой ракеткой и не решается войти.'] },
     { who: [], prop: 'newcomer', text: ['You pin up her name and point at the empty square. “Not a printing error. Let’s get you through a set first.”', 'Ты прикрепляешь её имя и показываешь на пустую клетку: «Не опечатка. Сначала сыграем сет».'] },
-    add(['girl'], 'Then you take the duck off your wall. “It has a sweet spot,” you tell her. “Somewhere.”', { prop: 'duck3' }),
+    add(['girl'], 'Then you take the duck off your wall. “Hang this one at home,” you tell her. “I’ll lend you a normal one.”', { prop: 'duck3' }),
   ],
 ];
+/** The first page is about the racket now; the empty square is met in chapter 2. */
+export const FIRST_TITLE: Pair = ['The pink racket', 'The pink racket'];
 export const BOOK_TWO_TITLES: readonly Pair[] = [['Ducks in the stands', 'Ducks in the stands'], ['The lost champion', 'The lost champion'], ['Closed today', 'Closed today'], ['Two tickets home', 'Two tickets home'], ['Room on the board', 'Место на доске']];
 
 /** Three short scenes for each of seven people. When each opens is decided in storyline.ts, and every line fits that fact. */

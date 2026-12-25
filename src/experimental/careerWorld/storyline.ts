@@ -4,7 +4,7 @@ import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { deltaChapterCount, type DeltaState } from '../w19/deltaEngine';
 import type { Pair } from './lessons';
 import { lessonsDone, type TitleMemory, type WorldBlock } from './model';
-import { BOOK_TWO_TITLES } from './storyBeats';
+import { BOOK_TWO_TITLES, FIRST_TITLE } from './storyBeats';
 
 /**
  * How far the story has been lived. The first seven chapters turn as before; the second book follows the ranked road,
@@ -20,7 +20,12 @@ export function storyCount(state: DeltaState, cups?: CupProgress): number {
   const next = ROAD.findIndex(tier => !cups.titles[tier]);
   return BOOK_ONE + 1 + (next < 0 ? ROAD.length : next);
 }
-export const chapterTitle = (id: number): Pair => id < BOOK_ONE ? [CHAPTERS[id]!.title, CHAPTERS[id]!.ruTitle] : BOOK_TWO_TITLES[id - BOOK_ONE]!;
+export const chapterTitle = (id: number): Pair => id === 0 ? FIRST_TITLE : id < BOOK_ONE ? [CHAPTERS[id]!.title, CHAPTERS[id]!.ruTitle] : BOOK_TWO_TITLES[id - BOOK_ONE]!;
+
+/** Chapters that open by themselves, one at a time: the start of a career is told in order, up to the first title. Later pages wait to be opened. */
+export const TOLD = 3;
+export const pageToTell = (chapter: number | undefined, seen: number, sets: number): number | undefined =>
+  chapter !== undefined && chapter < TOLD && seen <= chapter && (seen > 0 || sets === 0) ? seen : undefined;
 
 /** People with a story of their own. Each has three scenes, and each scene waits for something lived together. */
 export type PersonId = 'mateo' | 'nora' | 'elena' | 'sofia' | 'lucas' | 'marco' | 'rosa';
