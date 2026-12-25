@@ -1,0 +1,40 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { FirstTouch, nextTouch, readTouches, writeTouches } from './firstTouch';
+import { pointWords } from './pointWords';
+import { HomeRoom, type HomeRoomLife } from './HomeRoom';
+
+describe('the first touches', () => {
+  it('teaches running, then aiming, then never again', () => {
+    let saved = '';
+    const box = { getItem: () => saved, setItem: (_: string, v: string) => { saved = v; } };
+    expect(nextTouch(readTouches(box))).toBe('run');
+    writeTouches({ run: true }, box);
+    expect(nextTouch(readTouches(box))).toBe('aim');
+    writeTouches({ run: true, aim: true }, box);
+    expect(nextTouch(readTouches(box))).toBeUndefined();
+  });
+  it('is shown again when the phone keeps nothing, and never throws', () => {
+    const broken = { getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); } };
+    expect(readTouches(broken)).toEqual({});
+    expect(() => writeTouches({ run: true }, broken)).not.toThrow();
+  });
+  it('stands on the half of the screen it speaks about, also with the thumbs swapped', () => {
+    const side = (show: 'run' | 'aim', aimOnLeft: boolean) => /data-side="(\w+)"/.exec(renderToStaticMarkup(<FirstTouch show={show} aimOnLeft={aimOnLeft} />))![1];
+    expect([side('run', false), side('aim', false), side('run', true), side('aim', true)]).toEqual(['left', 'right', 'right', 'left']);
+    expect(renderToStaticMarkup(<FirstTouch aimOnLeft={false} />)).toBe('');
+  });
+});
+
+it('says how a point ended in everyday words and leaves everything else as it was', () => {
+  const t = pointWords((en, ru) => `${en}|${ru}`);
+  expect(t('Wall or fence before bounce', 'x')).toBe('missed the court|x');
+  expect(t('Smash', 'x')).toBe('Smash|x');
+});
+
+it('shows the hourly income only while there is nothing to collect', () => {
+  const room = (life: Partial<HomeRoomLife>) => renderToStaticMarkup(<HomeRoom tier={0} plate={null} hero={null} disabled={false} onGear={() => {}} onTrain={() => {}} t={(en: string) => en} life={{ titles: [], bankCents: 0, onCollect: () => {}, ...life }} />);
+  expect(room({ hourCents: 600 })).toContain('$6/h');
+  expect(room({ hourCents: 0 })).not.toContain('cw-room-hour');
+  expect(room({ hourCents: 600, bankCents: 500 })).not.toContain('cw-room-hour');
+});

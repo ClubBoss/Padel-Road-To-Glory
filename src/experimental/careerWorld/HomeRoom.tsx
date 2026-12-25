@@ -1,5 +1,5 @@
 import { paintedArt } from './paintedArt';
-import { Coins, Crosshair, Dumbbell, Footprints, Shirt, Video } from 'lucide-react';
+import { Coins, Crosshair, Dumbbell, Footprints, Moon, Shirt, Video } from 'lucide-react';
 import type { CSSProperties, ReactNode } from 'react';
 import { formatCashCents } from '../../core/economy/ledger';
 import type { PrimaryAxisId } from '../../core/types';
@@ -12,6 +12,7 @@ export type HomeRoomLife = Readonly<{
   /** Title ids in the order they were won. */ titles: readonly string[];
   drill?: Readonly<{ axis: PrimaryAxisId; part: number; leftMs: number }>;
   /** Money waiting in the home bank. */ bankCents: number; onCollect?: () => void;
+  /** What the career earns by itself in an hour; shown while there is nothing to collect yet. */ hourCents?: number;
   more?: ReactNode;
   /** The raffle racket of the story, or the ticket that stays when the racket is given away. Opens the chapter it belongs to. */ keepsake?: Readonly<{ peel: Peel; given: boolean; onOpen?: () => void }>;
   /** The current chapter and its steps, right under the next match. */ story?: ReactNode;
@@ -120,5 +121,6 @@ export function HomeRoom({ tier, plate, details, hero, kitColor, life, disabled,
     {life.bankCents >= 100 && life.onCollect && <button type="button" className="cw-room-bank" data-testid="cw-room-bank" disabled={disabled} onClick={life.onCollect}
       aria-label={t(`Collect ${formatCashCents(life.bankCents)}`, `Забрать ${formatCashCents(life.bankCents)}`)}>
       <Coins size={18} aria-hidden="true" /><b className="x2-num">+{formatCashCents(Math.floor(life.bankCents / 100) * 100).replace(/\.00$/, '')}</b></button>}
+    {life.bankCents < 100 && Boolean(life.hourCents) && <p className="cw-room-hour" data-testid="cw-room-hour"><Coins size={16} aria-hidden="true" /><b className="x2-num">{formatCashCents(life.hourCents!).replace(/\.00$/, '')}/h</b><Moon size={14} aria-hidden="true" /><span className="cw-sr">Earned even while you are away</span></p>}
   </div>;
 }

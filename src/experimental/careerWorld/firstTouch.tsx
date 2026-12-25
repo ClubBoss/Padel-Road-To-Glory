@@ -1,0 +1,57 @@
+import { useEffect, useState } from 'react';
+import { Check, Pointer } from 'lucide-react';
+import './firstTouch.css';
+
+/**
+ * The first matches teach the two drags by showing them: a finger that runs, then a finger that aims. One gesture at a time,
+ * and each lesson ends when the player has made that gesture. Drawing only: the court, its input and its records do not know about it.
+ */
+export type Touch = 'run' | 'aim';
+export type Learned = Readonly<Partial<Record<Touch, true>>>;
+const KEY = 'padel_rtg_career_world_first_touch_v1';
+const ORDER: readonly Touch[] = ['run', 'aim'];
+const DONE_MS = 1600;
+
+export function readTouches(storage?: Pick<Storage, 'getItem'>): Learned {
+  try {
+    const saved = ((storage ?? window.localStorage).getItem(KEY) ?? '').split(',');
+    return Object.fromEntries(ORDER.filter(t => saved.includes(t)).map(t => [t, true]));
+  } catch { return {}; }
+}
+export function writeTouches(learned: Learned, storage?: Pick<Storage, 'setItem'>): void {
+  try { (storage ?? window.localStorage).setItem(KEY, ORDER.filter(t => learned[t]).join(',')); } catch { /* The lesson is shown again next time. */ }
+}
+export const nextTouch = (learned: Learned): Touch | undefined => ORDER.find(t => !learned[t]);
+
+/** `made` is the gesture the court has just accepted from the player's thumb. */
+export function useFirstTouch(active: boolean, made: Touch | undefined): Readonly<{ show?: Touch; done?: Touch }> {
+  const [learned, setLearned] = useState<Learned>(() => readTouches()), [done, setDone] = useState<Touch>();
+  const fresh = active && made && !learned[made] ? made : undefined;
+  useEffect(() => {
+    if (!fresh) return;
+    setLearned(before => { const now = { ...before, [fresh]: true as const }; writeTouches(now); return now; });
+    setDone(fresh);
+  }, [fresh]);
+  useEffect(() => {
+    if (!done) return;
+    const timer = window.setTimeout(() => setDone(undefined), DONE_MS);
+    return () => window.clearTimeout(timer);
+  }, [done]);
+  if (!active) return {};
+  const show = nextTouch(learned);
+  return done ? { done } : show ? { show } : {};
+}
+
+const WORDS: Readonly<Record<Touch, readonly [title: string, note: string]>> = {
+  run: ['Drag to run', 'Let go and Alex plays alone'],
+  aim: ['Hold and drag to aim', 'Up: hard. Down: high lob'],
+};
+export function FirstTouch({ show, done, aimOnLeft }: { show?: Touch; done?: Touch; aimOnLeft: boolean }) {
+  const touch = done ?? show;
+  if (!touch) return null;
+  const [title, note] = WORDS[touch], left = (touch === 'aim') === aimOnLeft;
+  return <div className="cw-touch" data-testid="cw-first-touch" data-touch={touch} data-done={done ? '' : undefined} data-side={left ? 'left' : 'right'} role="status">
+    <span className="cw-touch-pad" aria-hidden="true">{done ? <Check size={40} strokeWidth={3} /> : <Pointer size={40} strokeWidth={2.25} />}</span>
+    <strong>{done ? 'That’s it!' : title}</strong>{!done && <small>{note}</small>}
+  </div>;
+}

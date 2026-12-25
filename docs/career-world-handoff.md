@@ -234,3 +234,18 @@ hybrid with what is written, and tell only what the game can show. Plan: https:/
 `careerWorld/rarity.css` paints the plate behind an item everywhere it is shown: grey, blue, violet, gold with rays and a moving light. Gold belongs to
 Legendary only, so the chosen slot has a white ring (it used to be gold). Gems still repeat the rarity without colour. A bought case scrolls its prize
 into view and names the rarity. New places need only `CollectionItemArt` or a `x2-r-<grade>` class.
+
+## First ten minutes (25 Dec, on top of main `11bf663`)
+A new career was played in the release build from the first opening, through a win and a loss, to a return 20 hours later. What a newcomer met, and what changed:
+
+| Fact | Change |
+|---|---|
+| The first match plays itself, and the way to join in was six lines of small print ("Your partner keeps the plan") | `firstTouch.tsx`: a moving finger shows the run, then the aim. Each lesson ends with the player's own gesture and is remembered on the phone (`padel_rtg_career_world_first_touch_v1`). Only in the three-point matches that open a career; later ones keep the written legend |
+| The first item could be worn only three screens below the score | "Wear it" beside the score, for every new item that is an improvement; the old receipt stays below |
+| Result offered a paid trainer before investments open, a second link to the same chapter and "Skip effect" | hidden in Career World until they mean something |
+| The sponsor pays from the first win, day and night, and nothing said so before the player left | a line on the first win's Result and the hourly sum in the room while there is nothing to collect |
+| Coming back, the button to play was below a list of changes | money, collect and play first, the list below |
+| "Wall or fence before bounce", "second bounce" | `pointWords.ts`: "missed the court", "nobody got to it" |
+
+No rule, reward, price, odds or save field changed. New words are English only. Auto alone wins the first match in 50 of 60 tries (`career:court -- --careers=1 --cap=1 --plans --sets=60`), so it was left alone.
+**Check on people:** whether they touch the court in the first match, put the item on, and come back the next day.

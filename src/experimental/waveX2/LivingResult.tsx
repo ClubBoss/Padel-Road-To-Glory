@@ -7,6 +7,8 @@ import { RankGain, ResultAmbition, ResultWorld } from '../careerWorld/CareerWorl
 import type { PrimaryAxisId } from '../../core/types';
 import type { Fix } from '../careerWorld/coach';
 import { ResultReputation } from '../careerReputation/ReputationCard';
+import { careerWorldPage } from '../careerWorld/flag';
+import { opening } from '../careerWorld/opening';
 import { unifiedPremiumSignature } from '../careerReputation/flag';
 import type { IncState } from '../incrementalV02/state';
 import { WatchRally } from '../matchHighlights/WatchRally';
@@ -38,7 +40,7 @@ import { athleteThresholds, hasLongAthlete, nextAthleteXp, thresholds, type RpgS
 import { AthleteCadenceMeter } from './AthleteCadenceMeter';
 import { arenaCupWinGoal } from './livingCareerProgress';
 import { Fragment } from 'react';
-import { ArrowRight, Award, ChevronDown, Coins, Dumbbell, Home, Map, RotateCcw, Shield, Sparkles, Trophy, Zap } from 'lucide-react';
+import { ArrowRight, Award, Check, ChevronDown, Coins, Dumbbell, Home, Map, RotateCcw, Shield, Sparkles, Trophy, Zap } from 'lucide-react';
 import { useCallback, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { partnerPortrait } from './PlaytestKit';
@@ -779,6 +781,16 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
     : t('Duplicate earned','Получен дубликат');
   const spotlightCompare = spotlightDraw && (!spotlightDraw.duplicate || spotlightMerge?.kind==='promoted') &&
     state.archive?.equipped[archiveModel(spotlightDraw.id).slot] !== spotlightDraw.id && onReviewUpgrade;
+  // Career World: a new item that makes the athlete better can be put on right beside the score, not three screens below it.
+  const worldResult = Boolean(careerInc?.world) && careerWorldPage();
+  const prizeId = firstGearId ?? (spotlightDraw && !spotlightDraw.duplicate ? spotlightDraw.id : undefined);
+  const prizeAction = worldResult && prizeId && state.archive ? receiptAction(false, compareToEquipped(state.archive.equipped, prizeId).verdict,
+    state.archive.equipmentMastery === 1 ? compareToEquipped(state.archive.equipped, prizeId, state.archive).verdict : undefined) : undefined;
+  const wearPrize = prizeId && (prizeAction === 'worn' ? <p className="cw-wear" data-testid="cw-prize-worn" role="status"><Check size={18} strokeWidth={3} aria-hidden="true" />{t('On you now', 'Уже на вас')}</p>
+    : prizeAction === 'equip' && <button type="button" className="x2-btn is-gold cw-wear" data-testid="cw-prize-wear" aria-label={`${t('Wear it', 'Надеть')} · ${archiveModelName(t, prizeId, true)}`}
+      disabled={busy || Boolean(state.draft) || Boolean(rankedEvent?.active)} onClick={() => onEquip(prizeId)}>{equipping === prizeId ? t('Equipping…', 'Надеваем…') : t('Wear it', 'Надеть')}</button>);
+  // A paid trainer is not offered before the career has opened investments.
+  const investOpen = !worldResult || !careerInc || opening(state, careerInc, athleteRpg).has('invest');
   const worldFirstReward = road7ExperienceEnabled();
   const showPayoffBeforeReview = Boolean(exactSource && playedSetup?.unifiedAlphaV1===1 && !reward.champion && !reward.arenaEvent);
   const courtReview = <>
@@ -1062,7 +1074,7 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
                 </span>}
               </span>
             </header>
-            {showRewardAccent && rewardMotion && <button className="living-result-skip-reward" type="button" onClick={event => {
+            {showRewardAccent && rewardMotion && !worldResult && <button className="living-result-skip-reward" type="button" onClick={event => {
               const heading = event.currentTarget.parentElement?.querySelector<HTMLElement>('#x2-result-title');
               setSkippedReward(true);
               heading?.focus();
@@ -1121,6 +1133,7 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
                 <ArrowRight size={15} aria-hidden="true" />
               </> : <>{t('View earned gear','К полученной вещи')} · {archiveModelName(t,firstGearId,true)}</>}
             </button>}
+            {wearPrize}
             {premiumVisualResult && unifiedRewardSpotlight && earnedPayoff}
             {!premiumVisualResult && showPayoffBeforeReview && earnedPayoff}
             {premiumVisualResult && inspectFinal && <WatchRally record={inspectFinal} locale={ru ? 'ru' : 'en'} />}
@@ -1303,8 +1316,8 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
           </p>}
           {clubGoalNote && <p className="living-result-note" data-testid="result-club-goal">{clubGoalNote}</p>}
           {buildStep}
-          {story}
-          {prioritizeFirstWinGear && trainerReview}
+          {!(worldResult && prioritizeFirstWinGear && worldSteps) && story}
+          {prioritizeFirstWinGear && investOpen && trainerReview}
         </div>
         {adaptiveReceipt && moreBelow && (
           <button
@@ -1426,7 +1439,7 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
           </>}
           {!promoteSetup && setupReviewAction}
           {savedWinHint && <p className="x2-small" id="result-banked-win-development" data-testid="result-banked-win-development">{savedWinHint}</p>}
-          {!prioritizeFirstWinGear && trainerReview}
+          {!prioritizeFirstWinGear && investOpen && trainerReview}
           {!firstLossTrainingChoice && secondaryActions}
           </ResultOptions>
         </footer>

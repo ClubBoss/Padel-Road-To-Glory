@@ -1,6 +1,7 @@
 import { courtLawAxis, LAW_LOW, LAW_PACE, LAW_SPAN, paidFor, TYPES, type PlayerType } from './playerFormula';
 import { dressedCourt, mateCourt, rivalKit, type KitLawMark } from './kitLaw';
 import { PARTNER_TYPE, typeOfPair } from './playerTypes';
+import type { ChargeLawMark } from './chargeLaw';
 import type { ShotSkillMark } from './shotSkill';
 import type { PrimaryAxes } from '../../core/types';
 import type { Team } from './ball';
@@ -90,7 +91,7 @@ export type PartnerMannerMark = { readonly partnerMannerV1?: 1 };
 export const hasPartnerMannerMark = (v: unknown): boolean => Boolean(v && typeof v === 'object' && Object.hasOwn(v, 'partnerMannerV1'));
 export const PARTNER_MANNER: Readonly<Record<string, Style>> = { partner_mateo: 'attacking', partner_sofia: 'defensive', partner_lucas: 'balanced' };
 
-type LawSetup = CourtLawMark & KitLawMark & PartnerMannerMark & ShotSkillMark & Readonly<{ partnerId?: string; rivalName?: string; frontierIndex: number; champion: boolean; chemistry: number; styles: Readonly<{ near: Style; far: Style }>;
+type LawSetup = CourtLawMark & KitLawMark & PartnerMannerMark & ShotSkillMark & ChargeLawMark & Readonly<{ partnerId?: string; rivalName?: string; frontierIndex: number; champion: boolean; chemistry: number; styles: Readonly<{ near: Style; far: Style }>;
   athletes: readonly Readonly<{ effective: Readonly<PrimaryAxes> }>[] }>;
 const AXES = ['power', 'agility', 'control'] as const;
 export const rivalEase = (frontier: number, champion: boolean): number => RIVAL_EASE[frontier]?.[champion ? 1 : 0] ?? 0;
@@ -118,5 +119,5 @@ export function courtLawBuilds(setup: LawSetup): Builds {
     return { ...build, ...skill, perk, ...(read ? { read } : {}), ...paidFor(type, build) };
   };
   const foe = typeOfPair(setup.rivalName ?? '', setup.styles.far), type = manner && setup.partnerId ? PARTNER_TYPE[setup.partnerId] : undefined;
-  return { alex: { ...near(alex), ...skill }, mateo: { ...typed(near(mate, setup.chemistry), type), ...(manner ? { manner } : {}) }, mia: typed(far(a), foe), leo: typed(far(b), foe) };
+  return { alex: { ...near(alex), ...skill, ...(setup.chargeLawV1 === 1 ? { charge: 1 as const } : {}) }, mateo: { ...typed(near(mate, setup.chemistry), type), ...(manner ? { manner } : {}) }, mia: typed(far(a), foe), leo: typed(far(b), foe) };
 }

@@ -5,7 +5,9 @@ import { renderSettledCourtGlyph } from './settledCourtGlyph';
 import type { RehearsalAimRisk } from '../livePractice/simulation';
 import type { A633ReachVisual } from '../livePractice/a633Presentation';
 import { shuffleSprite } from './shuffleSprite';
-import { PoseBlend, turnedForStroke, type BlendedPose } from './poseBlend';
+import { PoseBlend, type BlendedPose } from './poseBlend';
+import { chooseMeeting, meetingPoses, mirrored, racketSide, turnedForStroke, wristRange, type Meeting } from './strokePoses';
+import { drawStrokeArc } from './strokeArc';
 import { drawStepping, type SteppingFeet } from './steppingSprite';
 import { inBodyScreenEnvelope } from './bodyScreenEnvelope';
 import { splitFlightAtNet } from './flightDepth';
@@ -163,6 +165,8 @@ export interface RendererOptions {
     readonly backdrop: (ctx: CanvasRenderingContext2D, stage: StageRect, court: HTMLImageElement) => void;
     readonly ground: (ctx: CanvasRenderingContext2D, stage: StageRect) => void;
     readonly air: (ctx: CanvasRenderingContext2D, stage: StageRect) => void;
+    /** How far from their recorded place a player was drawn, metres: the feet have to walk there. */
+    readonly stepped: (id: string, x: number, z: number) => void;
   };
 }
 
@@ -177,6 +181,12 @@ interface ActorRenderMetrics {
   readonly poseStatus: PoseCoverageStatus;
 }
 
+/** Career World: a longer last step, so that the racket and not only the reach gets to the ball. */
+const MEETING_BOUNDS = { stepM: 1, bodyClearanceM: 0.15, maxFloorGapM: 1.4 } as const;
+/** Ticks before contact at which the drawn body starts to move to where it has to stand, and its largest slide per tick, metres. */
+const MEETING_AHEAD = 24, MEETING_SLIDE_M_PER_TICK = 0.075;
+/** The share of the step done at `ticks` before contact. */
+const approach = (ticks: number) => { const t = Math.max(0, Math.min(1, 1 - (ticks - 1) / MEETING_AHEAD)); return t * t * (3 - 2 * t); };
 /** Racket face offset from the ball along the striking direction, metres. */
 const RACKET_FACE_DEPTH_M = 0.06;
 /** Smallest depth-key separation used to place one item just in front of another. */
@@ -291,6 +301,10 @@ function normalizeAngleDelta(delta: number): number {
 export class PadelMatchRenderer {
   public lastContactTelemetry: RenderedContactTelemetry | null = null;
   private readonly poseBlend = new PoseBlend();
+  /** The painted pose each athlete meets the current ball in, chosen once for a stroke. */
+  private readonly meetings = new Map<string, { key: string; pose: Meeting }>();
+  /** The side of the screen each athlete's racket is drawn on. */
+  private readonly racketSides = new Map<string, -1 | 1>();
   private readonly shuffleSprites = new WeakMap<ProcessedSprite, Map<number, HTMLCanvasElement>>();
   private readonly heroTintedBodies = new WeakMap<HTMLCanvasElement, ProcessedSprite>();
   private readonly castTintSprites = new WeakMap<ProcessedSprite, Map<string, HTMLCanvasElement>>();
@@ -416,7 +430,11 @@ export class PadelMatchRenderer {
     if (frame.a633ContactRisk && !frame.isHoldingPoint)
       renderA633AimRegion(ctx,frame.a633ContactRisk,stage,framing,Boolean(options.highContrastCourt));
     if (frame.a633Reach && !frame.isHoldingPoint) {
-      this.renderA633ReachFootprint(ctx, frame, frame.a633Reach, stage, framing);
+      const hero = frame.actors.find(actor => actor.isHero);
+      if (hero?.kinematics?.legs && hero.position.mode === 'world-3d') {
+        const drawn = this.reachMemory.get(hero.id);
+        drawStrokeArc(ctx, { x: hero.position.x + (drawn?.drawnX ?? 0), z: hero.position.z + (drawn?.drawnZ ?? 0) }, frame.a633Reach, stage, framing);
+      } else this.renderA633ReachFootprint(ctx, frame, frame.a633Reach, stage, framing);
     } else if (frame.heldHeroGroundReach && Number.isFinite(frame.heldHeroGroundReach) && frame.heldHeroGroundReach > 0 && !frame.isHoldingPoint) {
       const heldReach = frame.heldHeroGroundReach;
       const hero = frame.actors.find(actor => actor.id === 'alex' && actor.isHero);
@@ -508,7 +526,7 @@ export class PadelMatchRenderer {
       const flightCutout = (ordinaryPlateClear || (regionalId && pack?.regional?.[regionalId])) ? ballOutline : undefined;
       this.renderTurfNameplate(ctx, actor, foot, stage, options.locale ?? 'en', frame.visualMode === 'premium-v1', plates, clearBallPlate, Boolean(options.ballNameplateCutout), ballOutline,
         frame.lastHitterId === actor.id, Boolean(frame.ordinaryCourtFx && frame.readyServer?.server === actor.id), Boolean(frame.ordinaryCourtFx), flightCutout,
-        actor.isHero && !frame.isHoldingPoint ? frame.a633Reach : undefined, Boolean(options.highContrastCourt),
+        actor.isHero && !frame.isHoldingPoint && !actor.kinematics?.legs ? frame.a633Reach : undefined, Boolean(options.highContrastCourt),
         frame.nearPairChaser && actor.team === 'near' && !frame.isHoldingPoint ? actor.id === frame.nearPairChaser ? 'chase' : 'cover' : undefined,
         Boolean(frame.isHoldingPoint && frame.earnedCourtGame?.side === actor.team));
     }
@@ -921,6 +939,34 @@ export class PadelMatchRenderer {
     return { ...base, frames };
   }
 
+  /**
+   * Career World: the painted stroke that reaches this ball with a natural wrist, and where the body has to stand for it. Known
+   * from the flight of the ball before the stroke starts, so that the player walks there instead of bending the racket.
+   */
+  private meet(actor: PresentationActorState, bank: Readonly<Record<string, ActionSequence>>, frame: MatchRenderFrame, pack: PadelSpritePack, stage: StageRect, framing: CourtFramingMode, options: RendererOptions): Meeting | undefined {
+    const coming = actor.kinematics?.coming, target = actor.strike ?? coming, at = actor.position;
+    if (!target || at.mode !== 'world-3d') return undefined;
+    // Chosen again a few times while the ball is on its way, then once for the stroke itself.
+    const key = actor.strike ? `${frame.pointIndex}:${actor.action}:${Math.round(options.elapsedSec * 60 + target.ticksToImpact)}` : `${frame.pointIndex}:ahead:${Math.ceil(target.ticksToImpact / 5)}`;
+    const known = this.meetings.get(actor.id);
+    if (known?.key === key) return known.pose;
+    const action = actor.strike ? actor.action : target.y > 1.75 ? 'smash' : 'forehand', overhead = action === 'smash' || action === 'bandeja';
+    const cal = getCourtCalibration(framing), x = coming?.fromX ?? at.x, z = coming?.fromZ ?? at.z;
+    const foot = projectCourtToStage(x, at.jumpY, z, stage, framing), ball = projectCourtToStage(target.x, target.y, target.z, stage, framing);
+    const racket = resolveRacketSet(pack, actor.equipment.racket, actor.equipment.overgrip, actor.isHero ? actor.equipment.rawNative?.racket : undefined).upright;
+    const racketScale = stage.height * cal.crop.racketHeightRatio * foot.scale / Math.max(1, racket.height);
+    const turnedTo = this.racketSides.get(actor.id);
+    const pose = chooseMeeting(meetingPoses(bank, action, overhead), {
+      ball: { x: ball.x - foot.x, y: ball.y - foot.y }, maxStep: MEETING_BOUNDS.stepM,
+      metre: { x: projectCourtToStage(x + 1, at.jumpY, z, stage, framing).x - foot.x, z: projectCourtToStage(x, at.jumpY, z + .5, stage, framing).y - projectCourtToStage(x, at.jumpY, z - .5, stage, framing).y },
+      size: sprite => stage.height * cal.crop.athleteHeightRatio * foot.scale * sprite.heightScale / Math.max(1, sprite.height),
+      sweet: { x: racket.sweetSpotOffsetX * racketScale, y: racket.sweetSpotOffsetY * racketScale },
+      ...(turnedTo && (actor.team === 'near' || actor.strike) ? { turnedTo } : {}),
+    });
+    if (pose) this.meetings.set(actor.id, { key, pose });
+    return pose;
+  }
+
   private layoutAthlete(
     actor: PresentationActorState,
     ballScreen: ProjectedPoint,
@@ -983,9 +1029,16 @@ export class PadelMatchRenderer {
       }
     }
 
-    const pose = actor.kinematics?.pose;
+    let pose = actor.kinematics?.pose;
     if (pose === 'contact') frameIdx = Math.min(sequence.frames.length - 1, Math.floor(sequence.contactProgress * sequence.frames.length));
-    const sprite: ProcessedSprite = pose === 'turned' && !regionalBank ? turnedForStroke(bank.glass_watch.frames[0]!, bank.ready.frames[0]!, actor.isHero) : pose === 'rest' ? bank.ready.frames[0]! : sequence.frames[frameIdx]!;
+    const meeting = actor.kinematics?.legs && (actor.strike ? actor.action !== 'serve' : actor.kinematics.coming) ? this.meet(actor, bank, frame, pack, stage, framing, options) : undefined;
+    // An overhead met with a borrowed pose finishes in it: its own painted finish would throw the arm up after the ball has gone.
+    if (meeting && !meeting.own && actor.strike && !pose) pose = actor.strike.ticksToImpact > -8 ? 'contact' : actor.team === 'near' ? 'turned' : 'rest';
+    const side = meeting ? racketSide(meeting.sprite) : actor.kinematics?.side ?? 1;
+    const sprite: ProcessedSprite = pose === 'turned' && !regionalBank ? turnedForStroke(bank.glass_watch.frames[0]!, bank.ready.frames[0]!, actor.isHero, side)
+      : pose === 'contact' && meeting ? meeting.sprite : pose === 'rest' ? bank.ready.frames[0]!
+        : meeting?.mirrored && actor.strike ? mirrored(sequence.frames[frameIdx]!) : sequence.frames[frameIdx]!;
+    this.racketSides.set(actor.id, racketSide(sprite));
     const recordedFoot = this.projectActorFoot(actor, stage, framing);
     const heightPxAt = (scale: number) =>
       stage.height * cal.crop.athleteHeightRatio * scale * sprite.heightScale;
@@ -1036,7 +1089,7 @@ export class PadelMatchRenderer {
       const expression = weight > 0
         ? swingCurve + (strokeExpression(actor.action, p, cp) - swingCurve) * weight
         : swingCurve;
-      wristDelta = expression * sequence.wristArcRad * dirSign;
+      wristDelta = expression * sequence.wristArcRad * (meeting ? meeting.mirrored ? -1 : 1 : dirSign);
     } else if (!options.reducedMotion) {
       wristDelta = Math.sin(options.elapsedSec * 2.1 + actor.stridePhase * 0.45) * sequence.wristArcRad;
     }
@@ -1062,7 +1115,7 @@ export class PadelMatchRenderer {
     let floorZ = actor.position.mode === 'world-3d' ? actor.position.z : Number.NaN;
     let racketWorldZ = floorZ;
     let reachWeight = 0;
-    let reachTarget: { screen: ProjectedPoint; bound: number; weight: number } | null = null;
+    let reachTarget: { screen: ProjectedPoint; min: number; max: number; weight: number } | null = null;
     let reachActive = false;
     const live = frame.source === 'native-live-match' || frame.source === 'live-practice';
     const strike = actor.strike;
@@ -1080,24 +1133,24 @@ export class PadelMatchRenderer {
         reachActive = true;
         const targetScreen = projectCourtToStage(strike.x, strike.y, strike.z, stage, framing);
         const n = sequence.frames.length;
-        const contactSprite = sequence.frames[
+        const contactSprite = meeting?.sprite ?? sequence.frames[
           Math.min(n - 1, Math.floor(Math.max(0, Math.min(0.999, sequence.contactProgress)) * n))
         ]!;
         const contactScale =
           (stage.height * cal.crop.athleteHeightRatio * recordedFoot.scale * contactSprite.heightScale) /
           Math.max(1, contactSprite.height);
         const chx = (contactSprite.handX - contactSprite.anchorX) * contactScale;
-        const chy = (contactSprite.handY - contactSprite.anchorY) * contactScale - strideBob + crouchPx;
+        const chy = (contactSprite.handY - contactSprite.anchorY) * contactScale - strideBob + crouchPx + (meeting ? meeting.bend * contactSprite.height * contactScale : 0);
         const cosB = Math.cos(baseLean);
         const sinB = Math.sin(baseLean);
         const overhead = actor.action === 'smash' || actor.action === 'bandeja';
         const baseBounds = frame.visualMode === 'premium-v1'
-          ? { ...DEFAULT_REACH_BOUNDS, leanRad: 0.1 }
+          ? { ...DEFAULT_REACH_BOUNDS, leanRad: 0.1, ...(meeting ? { ...MEETING_BOUNDS, wrist: wristRange(contactSprite) } : {}) }
           : DEFAULT_REACH_BOUNDS;
         const bounds = authoredSmash ? { ...baseBounds, wristRad: 1.22 } : baseBounds;
         // Temporal continuity: one stroke keeps one solution family and the drawn feet
         // slide at a bounded rate, so the step never jumps between frames.
-        const memoryKey = `${frame.pointIndex}:${actor.action}`;
+        const memoryKey = meeting ? `${frame.pointIndex}:meeting` : `${frame.pointIndex}:${actor.action}`;
         const memory = this.reachMemory.get(actor.id);
         const dtSec = memory ? options.elapsedSec - memory.elapsedSec : Number.NaN;
         const fresh = !memory || memory.key !== memoryKey || !(dtSec >= 0) || dtSec > REACH_MEMORY_GAP_SEC;
@@ -1114,14 +1167,16 @@ export class PadelMatchRenderer {
           bounds,
           ...(fresh ? {} : { prior: { stepX: memory.stepX, stepZ: memory.stepZ, leanDelta: memory.leanDelta } }),
         });
-        let stepX = solved.stepX * weights.body;
-        let stepZ = solved.stepZ * weights.body;
+        const walked = meeting && strike.ticksToImpact > 0 ? approach(strike.ticksToImpact) : weights.body;
+        let stepX = solved.stepX * walked;
+        let stepZ = solved.stepZ * walked;
         let leanDelta = solved.leanDelta * weights.body;
         if (!fresh) {
           const ticks = Math.max(1, dtSec * 60);
           const leanSlide = frame.visualMode === 'premium-v1' ? 0.025 : MAX_LEAN_SLIDE_RAD_PER_TICK;
-          stepX = towards(memory.drawnX, stepX, MAX_STEP_SLIDE_M_PER_TICK * ticks);
-          stepZ = towards(memory.drawnZ, stepZ, MAX_STEP_SLIDE_M_PER_TICK * ticks);
+          const slide = meeting ? strike.ticksToImpact > 0 ? .16 : MEETING_SLIDE_M_PER_TICK : MAX_STEP_SLIDE_M_PER_TICK;
+          stepX = towards(memory.drawnX, stepX, slide * ticks);
+          stepZ = towards(memory.drawnZ, stepZ, slide * ticks);
           leanDelta = towards(memory.drawnLean, leanDelta, leanSlide * ticks);
         }
         this.reachMemory.set(actor.id, {
@@ -1134,7 +1189,7 @@ export class PadelMatchRenderer {
         foot = projectCourtToStage(pos.x + stepX, pos.jumpY, pos.z + stepZ, stage, framing);
         ground = projectCourtToStage(pos.x + stepX, 0, pos.z + stepZ, stage, framing);
         floorZ = pos.z + stepZ;
-        reachTarget = { screen: targetScreen, bound: bounds.wristRad, weight: weights.racket };
+        reachTarget = { screen: targetScreen, min: bounds.wrist?.min ?? -bounds.wristRad, max: bounds.wrist?.max ?? bounds.wristRad, weight: weights.racket };
         // The racket face meets the ball from the striker's side of it: the near
         // team strikes from the camera side, the far team from the far side.
         const faceZ = strike.z + (actor.team === 'near' ? 1 : -1) * RACKET_FACE_DEPTH_M;
@@ -1147,21 +1202,25 @@ export class PadelMatchRenderer {
     if (!reachActive) {
       const memory = this.reachMemory.get(actor.id);
       const dtSec = memory ? options.elapsedSec - memory.elapsedSec : Number.NaN;
+      const walk = meeting && !strike && actor.kinematics?.coming ? approach(actor.kinematics.coming.ticksToImpact) : 0;
       const pending = memory && Math.abs(memory.drawnX) + Math.abs(memory.drawnZ) + Math.abs(memory.drawnLean) > 1e-4;
-      if (memory && pending && actor.position.mode === 'world-3d' && dtSec >= 0 && dtSec <= REACH_MEMORY_GAP_SEC) {
+      if (memory && (pending || walk > 0) && actor.position.mode === 'world-3d' && dtSec >= 0 && dtSec <= REACH_MEMORY_GAP_SEC) {
         const pos = actor.position;
         const ticks = Math.max(1, dtSec * 60);
         const leanSlide = frame.visualMode === 'premium-v1' ? 0.025 : MAX_LEAN_SLIDE_RAD_PER_TICK;
-        const stepX = towards(memory.drawnX, 0, MAX_STEP_SLIDE_M_PER_TICK * ticks);
-        const stepZ = towards(memory.drawnZ, 0, MAX_STEP_SLIDE_M_PER_TICK * ticks);
+        const slide = actor.kinematics?.legs ? MEETING_SLIDE_M_PER_TICK : MAX_STEP_SLIDE_M_PER_TICK;
+        const stepX = towards(memory.drawnX, meeting ? meeting.stepX * walk : 0, slide * ticks);
+        const stepZ = towards(memory.drawnZ, meeting ? meeting.stepZ * walk : 0, slide * ticks);
         const leanDelta = towards(memory.drawnLean, 0, leanSlide * ticks);
-        this.reachMemory.set(actor.id, { ...memory, elapsedSec: options.elapsedSec, drawnX: stepX, drawnZ: stepZ, drawnLean: leanDelta });
+        this.reachMemory.set(actor.id, { ...memory, elapsedSec: options.elapsedSec, ...(meeting ? { key: `${frame.pointIndex}:meeting`, stepX: meeting.stepX, stepZ: meeting.stepZ, leanDelta: 0 } : {}), drawnX: stepX, drawnZ: stepZ, drawnLean: leanDelta });
         leanRad = baseLean + leanDelta;
         racketRotation += leanDelta;
         foot = projectCourtToStage(pos.x + stepX, pos.jumpY, pos.z + stepZ, stage, framing);
         ground = projectCourtToStage(pos.x + stepX, 0, pos.z + stepZ, stage, framing);
         floorZ = pos.z + stepZ;
         racketWorldZ = floorZ;
+      } else if (meeting && walk > 0) {
+        this.reachMemory.set(actor.id, { key: `${frame.pointIndex}:meeting`, elapsedSec: options.elapsedSec, stepX: meeting.stepX, stepZ: meeting.stepZ, leanDelta: 0, drawnX: 0, drawnZ: 0, drawnLean: 0 });
       } else {
         // The stroke's reach has fully released; the next stroke starts fresh.
         this.reachMemory.delete(actor.id);
@@ -1169,14 +1228,16 @@ export class PadelMatchRenderer {
     }
 
     // Sprite geometry at the drawn feet.
+    if (actor.kinematics?.legs) { const drawn = this.reachMemory.get(actor.id); options.spectacle?.stepped(actor.id, drawn?.drawnX ?? 0, drawn?.drawnZ ?? 0); }
     const drawScale = drawScaleAt(foot.scale);
     const k = foot.scale / Math.max(1e-6, recordedFoot.scale);
     const drawW = sprite.width * drawScale;
     const drawH = sprite.height * drawScale * readyHeight;
     const localDrawX = localDrawX0 * k;
-    const localDrawY = localDrawY0 * k;
+    const bendPx = meeting && strike ? meeting.bend * drawH * reachWeight : 0;
+    const localDrawY = localDrawY0 * k + bendPx;
     let localHandX = localHandX0 * k;
-    let localHandY = localHandY0 * k;
+    let localHandY = localHandY0 * k + bendPx;
     // Career World: the body and the racket travel between two painted poses. At contact nothing is blended.
     const blend = actor.kinematics?.legs && !options.reducedMotion ? this.poseBlend.begin(actor.id, sprite, options.elapsedSec, 1 - reachWeight) : undefined;
     if (blend) { localHandX += (blend.handX * foot.scale - localHandX) * blend.weight; localHandY += (blend.handY * foot.scale - localHandY) * blend.weight; }
@@ -1195,7 +1256,9 @@ export class PadelMatchRenderer {
         Math.atan2(reachTarget.screen.y - handScreenY, reachTarget.screen.x - handScreenX) -
         Math.atan2(syLocal, sxLocal);
       const diff = normalizeAngleDelta(wanted - racketRotation);
-      racketRotation += Math.max(-reachTarget.bound, Math.min(reachTarget.bound, diff)) * reachTarget.weight;
+      // A pose other than the one at contact has its own arm, so its own limits.
+      const own = meeting && sprite !== meeting.sprite ? wristRange(sprite) : reachTarget;
+      racketRotation += Math.max(own.min, Math.min(own.max, diff)) * reachTarget.weight;
     }
 
     if (blend) racketRotation += normalizeAngleDelta(blend.rotation - racketRotation) * blend.weight;
@@ -1289,7 +1352,7 @@ export class PadelMatchRenderer {
     const legs = actor.kinematics?.legs, at = actor.position;
     const place = (step: FootOffset) => {
       const p = at.mode === 'world-3d' ? projectCourtToStage(at.x + step.x, at.jumpY + step.lift, at.z + step.z, stage, framing) : recordedFoot;
-      return { x: p.x - recordedFoot.x, y: p.y - recordedFoot.y + strideBob * readyHeight };
+      return { x: p.x - recordedFoot.x, y: p.y - recordedFoot.y + strideBob * readyHeight - bendPx };
     };
     const feet = legs && !options.reducedMotion ? { left: place(legs.left), right: place(legs.right) } : undefined;
 

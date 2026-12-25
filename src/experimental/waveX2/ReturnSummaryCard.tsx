@@ -17,6 +17,10 @@ export function ReturnSummaryCard({ awayMs, lines, collectable, onCollect, next,
 }) {
   const [en, rus] = awayLabel(awayMs);
   const tiles = onPlay ? lines.filter(line => line.value && TILE[line.id]) : [], rest = lines.filter(line => !tiles.includes(line));
+  // In Career World money and the way back to the court come first; the list of changes stands below them.
+  const changes = rest.length > 0 && <ul className="x2-small" style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 2 }}>
+    {rest.slice(0, 5).map(line => <li key={line.id} data-testid={`return-line-${line.id}`}>{ru ? line.ru : line.en}</li>)}
+  </ul>;
   return <section className="x2-card" data-testid="return-summary" aria-label={t('While you were away', 'Пока вас не было')}
     style={{ display: 'grid', gap: 8 }}>
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
@@ -28,9 +32,7 @@ export function ReturnSummaryCard({ awayMs, lines, collectable, onCollect, next,
     </div>
     {onPlay && tiles.length > 0 && <ul className="cw-tiles">{tiles.map(line => { const Icon = TILE[line.id]![0]; return <li key={line.id} data-testid={`return-line-${line.id}`} aria-label={ru ? line.ru : line.en}><Icon size={22} aria-hidden="true" /><b className="x2-num">{line.value}</b><small>{TILE[line.id]![ru ? 2 : 1]}</small></li>; })}</ul>}
     {!onPlay && lines.length > 0 && <p className="x2-small" style={{ margin: 0 }}>{t('Since your last session', 'С прошлой сессии')}</p>}
-    {rest.length > 0 && <ul className="x2-small" style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 2 }}>
-      {rest.slice(0, 5).map(line => <li key={line.id} data-testid={`return-line-${line.id}`}>{ru ? line.ru : line.en}</li>)}
-    </ul>}
+    {!onPlay && changes}
     {collectable >= 100 && onCollect && <button type="button" className="x2-btn is-small is-gold" style={{ minHeight: 44, justifySelf: 'start' }}
       data-testid="return-summary-collect" disabled={disabled} onClick={onCollect}>
       <Coins size={14} aria-hidden="true" /> {t(`Collect ${formatCashCents(collectable)} of passive income`, `Собрать ${formatCashCents(collectable)} пассивного дохода`)}
@@ -49,5 +51,6 @@ export function ReturnSummaryCard({ awayMs, lines, collectable, onCollect, next,
       disabled={disabled} onClick={event => onNext(event.detail === 0)}>
       <Play size={16} aria-hidden="true" /> {next.route === 'match' || next.choice ? t('To Matchday', 'К матчу') : t('Open', 'Открыть')}
     </button>}
+    {onPlay && changes}
   </section>;
 }
