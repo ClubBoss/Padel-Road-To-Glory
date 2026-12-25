@@ -24,9 +24,10 @@
 
 /* Key points only: the pace button keeps its place, a short label under the tools says what the pace is doing. */
 .live-practice[data-career-world] .live-practice-tools { position: relative; }
-.live-practice[data-career-world] .cw-key-points { position: absolute; top: calc(100% + 104px); right: 0; padding: 6px 12px; border-radius: 999px; background: rgba(10, 20, 32, .86); color: #ffd447; font-size: 13px; font-weight: 650; line-height: 1.2; white-space: nowrap; pointer-events: none; }
-.live-practice[data-career-world] .cw-key-points[data-now] { background: #ffd447; color: #14131a; }
-@media (orientation: landscape) and (max-height: 500px) { .live-practice[data-career-world] .cw-key-points { top: 8px; right: calc(100% + 8px); } }
+.live-practice[data-career-world] .live-practice-tools button.cw-key-points.cw-key-points.cw-key-points { position: absolute; top: calc(100% + 96px); right: 0; display: grid; place-items: center; width: auto; height: auto; min-height: 48px; padding: 0; border: 0; background: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; white-space: nowrap; }
+.live-practice[data-career-world] .live-practice-tools button.cw-key-points.cw-key-points.cw-key-points > span { padding: 8px 14px; border-radius: 999px; background: rgba(10, 20, 32, .86); color: #ffd447; font-size: 13px; font-weight: 650; line-height: 1.2; }
+.live-practice[data-career-world] .live-practice-tools button.cw-key-points.cw-key-points.cw-key-points[data-now] > span { background: #ffd447; color: #14131a; }
+@media (orientation: landscape) and (max-height: 500px) { .live-practice[data-career-world] .live-practice-tools button.cw-key-points.cw-key-points.cw-key-points { top: 8px; right: calc(100% + 8px); } }
 
 /* The aim dial shows where a hold works: the four diagonals. It turns gold while the thumb points to a corner. */
 .live-practice[data-career-world] .live-practice-stick.live-practice-aim { width: 96px; height: 96px; }

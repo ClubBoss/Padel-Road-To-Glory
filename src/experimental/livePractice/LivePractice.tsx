@@ -110,6 +110,7 @@ import { FirstTouch, useFirstTouch } from '../careerWorld/firstTouch';
 import { pointWords } from '../careerWorld/pointWords';
 import { aimSpread } from '../careerWorld/aimForecast';
 import { leadingElement } from '../careerWorld/courtElements';
+import { AIM_AGAIN, aimAdvice, COURT_CUES, DECIDING, DECIDING_SHORT, gameCount } from '../careerWorld/courtWords';
 import { courtSharpness, KEY_RUSH, keyPoint, readKeyPoints, screenKeeper, writeKeyPoints } from '../careerWorld/phoneCourt';
 import '../careerWorld/liveCourt.css';
 
@@ -273,6 +274,7 @@ interface Controls {
   leavePaused: () => void;
   finish: () => void;
   cycleSpeed: () => void;
+  takeControl: () => void;
 }
 
 type HeldAimView = {
@@ -1097,6 +1099,14 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           holdOrdinarySettingsLoad)) pause();
       },
       resume,
+      /** The key-points label: from here the set runs at 1x and stays there. */
+      takeControl() {
+        if (!keyOnly) return;
+        endKeyOnly();
+        playback.select(1, pacingManualState());
+        if (rememberOrdinarySpeed) writeOrdinarySpeed(playback.speed);
+        showPacing();
+      },
       cycleSpeed() {
         if (!fastForward) return;
         if (keyOnly) {
@@ -1779,6 +1789,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const riskEdge = aimRisk?.overlapsSideWall && aimRisk.overlapsRearWall ? translated('May cross side and back boundaries', 'Возможен выход за боковую и заднюю границы')
     : aimRisk?.overlapsSideWall ? translated('May cross a side boundary', 'Возможен выход за боковую границу')
     : aimRisk?.overlapsRearWall ? translated('May cross the back boundary', 'Возможен выход за заднюю границу') : undefined;
+  const advice = phoneCourt ? aimAdvice(aimRisk) : undefined;
   const buildName = { power: translated('Power build', 'Силовая сборка'), agility: translated('Agility build', 'Сборка на ловкость') };
   const otherBuild = selectedBuild === 'power' ? 'agility' : 'power';
   const paceNumber = (speed: number) => speed.toLocaleString(locale, { maximumFractionDigits: 2, minimumFractionDigits: 2 }) + ' ' + translated('m/s', 'м/с');
@@ -1803,7 +1814,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const goldenPoint = clubhouseHud && Boolean(hud.set?.golden) &&
     (live || hud.phase === 'paused') && !finishing;
   const criticalStake = showPointStakes && (live || hud.phase==='paused') && !finishing ? criticalPointStake(hud.set) : undefined;
-  const criticalLabel = criticalStake && (criticalStake.kind==='set' ? rankedChampionshipPoint(rankedCourt,criticalStake.side,translated) ?? (titleFinalVenue ? criticalStake.side==='near'?translated('Title point','Титул-бол'):translated('Rival title point','Титул-бол соперников') :criticalPointLabel(criticalStake,translated)) : criticalPointLabel(criticalStake,translated));
+  const criticalLabel = criticalStake && (criticalStake.kind==='set' ? rankedChampionshipPoint(rankedCourt,criticalStake.side,translated) ?? (titleFinalVenue ? criticalStake.side==='near'?translated('Title point','Титул-бол'):translated('Rival title point','Титул-бол соперников') :criticalPointLabel(criticalStake,translated)) : phoneCourt && criticalStake.kind==='golden' && locale !== 'ru' ? DECIDING : criticalPointLabel(criticalStake,translated));
   const authority = live && hud.authority === 'auto' && hud.manualShot ? 'shot' : hud.authority;
   const recoveryActor = renderedVenue && hud.cue === 'recovery' ? hud.glassActor : undefined;
   const shotCueActor = renderedVenue && (hud.cue === 'lob' || hud.cue === 'bandeja' || hud.cue === 'smash') ? hud.shotActor : undefined;
@@ -1984,7 +1995,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             {clubExhibitionLabel && <small className="live-club-exhibition-label" data-testid="live-club-exhibition-label">{clubExhibitionLabel}</small>}
             {premiumHud ? <PremiumScore paired={clubhouseHud} beat={clubhouseHud ? scoreBeat(hud.phase, hud.set, hud.result?.winner, hud.gameBeat) : undefined}
               own={scoreSides?.own ?? translated('You', 'Вы')} opponent={scoreSides?.opponent} games={threePoints && hud.set && !hud.set.winner ? [Number(hud.set.points[0]), Number(hud.set.points[1])] : [hud.near, hud.far]} until={threePoints ? translated('First to 3', 'До 3 очков') : undefined}
-              points={hud.set && !threePoints ? { values: hud.set.points, label: hud.set.tieBreak ? translated('TB', 'ТБ') : goldenPoint ? translated('GP', 'ЗО') : translated('Pts', 'Очки'), tieBreak: hud.set.tieBreak, golden: goldenPoint } : undefined} />
+              points={hud.set && !threePoints ? { values: hud.set.points, label: hud.set.tieBreak ? translated('TB', 'ТБ') : goldenPoint ? translated(phoneCourt ? DECIDING_SHORT : 'GP', 'ЗО') : translated('Pts', 'Очки'), tieBreak: hud.set.tieBreak, golden: goldenPoint } : undefined} />
               : <>
                 <span className="live-practice-own-score">
                   <small aria-hidden="true">{translated('You', 'Вы')}</small>{hud.near}
@@ -2001,7 +2012,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               aria-label={pacing.locked ? t.speedLocked : pacing.key ? translated('Key points only: ordinary points pass quickly, key points play at 1×. Switch to 2×', 'Только важные очки: обычные проходят быстро, важные идут на 1×. Переключить на 2×')
                 : phoneCourt && pacing.speed === 1 ? translated('Auto speed 1×. Switch to key points only', 'Скорость авто 1×. Переключить на важные очки') : t.speedNext(pacing.speed)}
               onClick={() => controls.current?.cycleSpeed()}>{pacing.key ? <FastForward size={19} aria-hidden="true" /> : <>{pacing.speed}×</>}</button>}
-            {pacing.key && !menuOpen && hud.phase !== 'paused' && !hud.set?.winner && <span className="cw-key-points" data-testid="cw-key-points" data-now={pacing.speed === 1 || undefined}>{pacing.speed === 1 ? translated('Take control ↖ ↗', 'Берите игру ↖ ↗') : translated('Key points', 'Важные очки')}</span>}
+            {pacing.key && !menuOpen && hud.phase !== 'paused' && !hud.set?.winner && <button type="button" className="cw-key-points" data-testid="cw-key-points" data-now={pacing.speed === 1 || undefined}
+              onPointerDown={() => controls.current?.takeControl()} onClick={() => controls.current?.takeControl()}>
+              <span>{pacing.speed === 1 ? translated('Take control', 'Берите игру') : translated('Key points · play all', 'Важные очки')}</span></button>}
             <button type="button" ref={pauseToolbar} disabled={!available || (hud.phase === 'ended' && (!disposable?.onFinish || Boolean(hud.set?.winner)))} aria-label={hud.phase === 'paused' ? t.resume : t.pause}
               onClick={() => controls.current?.togglePause(true)}>
               {hud.phase === 'paused' ? <Play size={17} aria-hidden="true" /> : <Pause size={17} aria-hidden="true" />}
@@ -2039,6 +2052,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
                 : t.serves(playerLabel(hud.set.server), hud.set.attempt)}
               {hud.manualServeWindow&&!showAimHoldCue&&!ownServiceGuide&&<small data-testid="career-service-hint"> · {translated('Hold aim or Auto','Держите прицел или Авто')}</small>}
             </span>}
+            {phoneCourt && locale !== 'ru' && hud.phase === 'ready' && gameCount(hud.set) && <span className="live-court-venue-pill" data-testid="cw-game-count">{gameCount(hud.set)}</span>}
             {cupLeg && hud.phase==='ready' && <span className="live-court-venue-pill" data-testid="live-cup-set-number">{translated(`Set ${cupLeg} of 3`,`Сет ${cupLeg} из 3`)}</span>}
             {criticalStake && criticalLabel && <span className="live-rally-pill live-critical-stake" data-testid={criticalStake.kind==='set'?'live-set-point-cue':'live-critical-point-cue'} data-kind={criticalStake.kind} data-side={criticalStake.side}>{criticalLabel}</span>}
             {!showPointStakes && renderedVenue && hud.phase === 'ready' && hud.set.setPoint && (
@@ -2060,7 +2074,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
                     : hud.cue === 'appliedTechnique' && hud.appliedTechnique
                       ? <>{ordinaryTechniqueName(hud.appliedTechnique, locale === 'ru')}
                           {appliedTechniqueMeta && <span> · {locale === 'ru' ? appliedTechniqueMeta.ruHint : appliedTechniqueMeta.enHint}</span>}
-                        </> : t[hud.cue]}</span>
+                        </> : (phoneCourt && locale !== 'ru' && COURT_CUES[hud.cue]) || t[hud.cue]}</span>
             )}
             {showRallyCounter && <span className="live-rally-pill" data-testid="live-rally-counter">
               {translated(`${hud.shots} shots`, `${hud.shots} уд.`)}
@@ -2069,7 +2083,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               data-cue-state={reachPrepReadout} aria-live="off">{reachPrepText[reachPrepReadout]}</span>}
             {reachPrepTest && hud.a633Cancelled && hud.phase === 'live' && !showAimHoldCue && !reachPrepReadout && !menuOpen && (
               <span className="live-aim-cancel-cue" data-testid="a633-cancel-cue" aria-live="off">
-                {translated('Aim cancelled', 'Прицел отменён')}
+                {translated(phoneCourt ? AIM_AGAIN : 'Aim cancelled', 'Прицел отменён')}
               </span>
             )}
             {showAimHoldCue && (
@@ -2095,12 +2109,12 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           className="live-a633-career-note" data-testid="a633-career-test">
           {sportingPractice ? translated('Practice only · no rewards','Только тренировка · без наград') : translated('Local career test', 'Локальный тест карьеры')}
         </small>}
-        {showCareerRisk && aimRisk && <small className="live-a633-career-note" data-testid="a633-career-contact-risk"
+        {showCareerRisk && aimRisk && (!phoneCourt || locale === 'ru' || advice) && <small className="live-a633-career-note" data-testid="a633-career-contact-risk"
           aria-live="off">
-          {translated(
+          {phoneCourt && locale !== 'ru' ? advice : translated(
             `Aim spread ±${riskSize(aimRisk.lateralHalfSpan)} m across · ±${riskSize(aimRisk.depthHalfSpan)} m deep`,
             `Разброс ±${riskSize(aimRisk.lateralHalfSpan)} м вбок · ±${riskSize(aimRisk.depthHalfSpan)} м вглубь`,
-          )}{riskEdge && <span> · {riskEdge}</span>}
+          )}{!(phoneCourt && locale !== 'ru') && riskEdge && <span> · {riskEdge}</span>}
           <span className="sr-only"> {translated('At contact; not where the ball landed.', 'В момент удара, не место отскока.')}</span>
         </small>}
         {live && careerStaminaReadout}
