@@ -34,7 +34,8 @@ Exact names, sizes, weights and descriptions: `scripts/antigravity/set.json`. Pr
 
 | What | Where | Need | State |
 |---|---|---|---|
-| Spectators | Court, behind the far glass | Pixel art in the style of the players; poses and sizes come from the court thread (PR 109) | next |
+| Spectators, 9 people (PR 109) | Court, behind the far glass, about 22×30 px, up to 1.4 times larger | `career-art/crowd/1.webp` to `9.webp`: 576×272, transparent, under 30 KB, three 192×272 frames: watching, clapping, cheering. Style of the players on court (`src/assets/integrated-match`, `mia_leo_full_motion_sheet`, `alex_front_hero`). Front view, body centred, feet or thighs on the bottom edge, head in the top 112 px. No yellow, teal or orange clothes, no text. Same name replaces. Full brief: `docs/court-spectacle.md` | next |
+| Victory pose of the rivals | Court, after a point; the camera now shows it closer | A stroke frame stands in (`approximate` in `spriteAtlas.ts`). Needs a drawn pose and code | next, with code |
 | Starting kit: racket, shirt, grip, wristband, shorts, shoes | Athlete, gear at 44 to 69 px | 6 painted items 256×256, same hand as the 28 collection items; today pixel art beside painted items | next |
 | Share picture | Link preview of the release | `scripts/release-art.py`; its background is the old arena view | after `stage-club-3` |
 | Alex in the shirts of four series | Home and Athlete | Recoloured by `scripts/career-art-gear.py`; good enough, own drawings optional | keep |
@@ -51,6 +52,6 @@ Exact names, sizes, weights and descriptions: `scripts/antigravity/set.json`. Pr
 
 ## Entry for the Atlas (for the Strategic Manager)
 > **Visual replacement register.** All temporary art of Career World is listed in `docs/visual-replacement-register.md`, one list for all threads.
-> Order 1 (Antigravity, 34 sheets, 137 pictures) is running: 4 rival faces accepted on 25 Dec 2026. Next order: court spectators in the players' pixel style and
-> the 6 starting kit items. The wiring is ready; a picture replaces its placeholder without changes to rules, layout or saves. Definition of done: no row left in
+> Order 1 (Antigravity, 34 sheets, 137 pictures) is running: 4 rival faces accepted on 25 Dec 2026. Next order: 9 court spectators and a rivals' victory pose in
+> the players' pixel style, and the 6 starting kit items. The wiring is ready; a picture replaces its placeholder without changes to rules, layout or saves. Definition of done: no row left in
 > `ordered`, `next` or `after`.
