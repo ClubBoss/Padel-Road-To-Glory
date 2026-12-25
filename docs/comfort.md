@@ -11,6 +11,28 @@ Atlas F4 (6, the lowest direction), part of F3, D2 and B5. Base `eb45ce18`, 25 D
 | The letters "RU" stood on every screen of an English game; a phone in Russian, Azerbaijani and ten more languages opened a half-Russian game | Settings gear in that place, language at the end of the sheet; the first opening is English | `release-page.test.mjs` |
 | With reduced motion parts of Home lay over an open sheet | `.x2-enter` is always its own layer | screenshots |
 
+## Control: Auto, Assisted, Manual (26 Dec 2026)
+Owner's request: everyone picks the way to play that suits them. One choice in Settings and in the menu of a set (`controlMode.ts`), kept on the phone, changed at any moment.
+
+| | Thumb down | Thumb lifted | Auto pace | Quick |
+|---|---|---|---|---|
+| Auto | you lead at 1x | the game plays; the chosen pace is back after 1.2 s | 2x at first, then the last one chosen | as before |
+| Assisted (default) | you lead at 1x | the game helps, the set stays at 1x | as before | as before |
+| Manual | you lead | the player stands | none | only where there is no court set, so nobody is stuck; a rematch opens the match page |
+
+- Assisted is the court as it was, so running careers go on unchanged.
+- In every mode the swing at a ball within reach is made by the game, because there is no swing button. Without an aim it is the ordinary stroke.
+- Rules, rewards, odds, rivals and saves are the same: in Manual a standing player is recorded as a thumb at rest.
+- Points won, `scripts/step-law.ts --modes`, 400 sets a line (error about 1 point), first set and eight attribute points further:
+
+| | First set | Later |
+|---|---|---|
+| Auto or Assisted, never touched | 66.6% | 61.6% |
+| Manual, thumb 0.1 s / 0.25 s / 0.5 s behind the ball | 67.5 / 65.6 / 62.8% | 62.8 / 60.0 / 53.0% |
+| Manual, never touched | 45.0% | 25.9% |
+
+So Manual is harder for a slow hand and can still be won, and the unaimed stroke needed no change. The simulated person always runs to the right place; a real one will not.
+
 Measured and left alone: contrast. Every one of the 1200 texts, compared with the pixels really under it, meets 4.5:1 (3:1 for large). Ball and pairs stay apart in a deuteranopia picture.
 
 ## Two imitated players (AI, new build)

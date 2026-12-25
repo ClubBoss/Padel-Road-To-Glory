@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 
 import { ALargeSmall, CircleDot, Hand, Languages, Vibrate, Volume2, VolumeX, Waves, X, type LucideIcon } from 'lucide-react';
 import { readHighContrastCourt, writeHighContrastCourt } from '../livePractice/courtContrastPref';
 import { readAimOnLeft, writeAimOnLeft } from '../livePractice/touchLayout';
+import { ControlChoice } from './ControlChoice';
 import { applyComfort, canBuzz, canGrow, readComfort, writeComfort, type Comfort } from './comfort';
 import './comfort.css';
 
@@ -36,6 +37,7 @@ export function ComfortSheet({ muted, onSound, language, onClose }: { muted: boo
       <Row id="calm" icon={Waves} name="Calm motion" note="No shakes or flashes" on={now.calm} onToggle={() => flip('calm')} />
       {canBuzz() && <Row id="buzz" icon={Vibrate} name="Feel your shots" note="The phone taps on contact" on={now.buzz} onToggle={() => flip('buzz')} />}
       <h3>On court</h3>
+      <ControlChoice />
       <Row id="left" icon={Hand} name="Left-handed aim" note={left ? 'Aim left, move right' : 'Now: move left, aim right'} on={left} onToggle={() => { writeAimOnLeft(!left); setLeft(!left); }} />
       <Row id="clear" icon={CircleDot} name="Clearer ball and pairs" note="Bold ball, marked pairs" on={clear} onToggle={() => { writeHighContrastCourt(!clear); setClear(!clear); }} />
       <footer><span><Languages size={18} aria-hidden="true" />{language}</span>{build && <small>Build {build}</small>}</footer>

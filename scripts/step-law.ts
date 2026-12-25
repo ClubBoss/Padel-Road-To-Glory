@@ -2,7 +2,7 @@
  * How well the player obeys the thumb, measured on the real joystick, clock and match rules: time from touch to step and to turn,
  * how much of a rally the thumb is not obeyed, and what the step law does to the share of points won.
  *
- *   node --import tsx --import ./scripts/collection-mastery/ignore-assets.mjs scripts/step-law.ts [--sets=400]
+ *   node --import tsx --import ./scripts/collection-mastery/ignore-assets.mjs scripts/step-law.ts [--sets=400] [--modes]
  */
 import { newGame } from './economy-pilot/playable';
 import { BASE_SEED } from './economy-pilot/trace';
@@ -14,7 +14,7 @@ import { MemoryAuthority } from '../src/experimental/liveSettlement/authority';
 import { preparedLiveSetup } from '../src/experimental/liveSettlement/deltaAdapter';
 import { LiveMatchRecorder } from '../src/experimental/liveSettlement/record';
 
-const SETS = Number(process.argv.find(a => a.startsWith('--sets='))?.slice(7) ?? '400'), TICK = 1000 / 60, W = 393, H = 852;
+const SETS = Number(process.argv.find(a => a.startsWith('--sets='))?.slice(7) ?? '400'), TICK = 1000 / 60, W = 393, H = 852, MODES = process.argv.includes('--modes');
 const stage = computeCourtStageRect(W, H, 'Cplus');
 const onScreen = (p: { x: number; z: number }) => projectCourtToStage(p.x, 0, p.z, stage, 'Cplus');
 
@@ -70,6 +70,7 @@ function play(setup: SportingSetup, late: number, walk: boolean, sum: { points: 
       const waits = point.hits === 0;
       sum.ticks++; if (waits) sum.still++; else if (me.stroke) sum.stroke++;
       if (late === Infinity) { point.step(null); continue; }
+      if (late < 0) { point.step({ x: 0, z: 0 }); continue; } // Manual control with the phone on the table.
       wishes.push(wished(point));
       const wish = wishes[Math.max(0, wishes.length - 1 - late)]!, d = Math.max(.9, Math.hypot(wish.x - me.x, wish.z - me.z));
       point.step(waits && !walk ? null : { x: (wish.x - me.x) / d, z: (wish.z - me.z) / d });
@@ -87,9 +88,11 @@ async function main() {
   await game().write(state, { type: 'prepare', args: [false, 'balanced'], courtSideV1: 'right' } as Parameters<ReturnType<typeof game>['write']>[1]);
   state = await game().open(BASE_SEED);
   const { stepLawV1: _mark, kitLawV1: _kit, depthLawV1: _depth, ...first } = preparedLiveSetup(state.save.delta, state.save.rpg!)!;
-  for (const more of [0, 8].filter(m => !process.env.MORE || Number(process.env.MORE) === m)) {
+  for (const more of [0, 8]) {
     const base = { ...first, athletes: first.athletes.map(a => ({ ...a, effective: { power: a.effective.power + more, agility: a.effective.agility + more, control: a.effective.control + more } })) } as unknown as SportingSetup;
-    for (const [name, late, walk] of [['Auto', Infinity, false], ['person 0.1 s late', 6, false], ['person 0.25 s late', 15, false], ['person 0.1 s late, walks before the serve', 6, true]] as const) for (const law of ['before', 'step law']) {
+    // `--modes`: only the lines that compare the three ways to control, all under the step law.
+    const lines: Array<[string, number, boolean]> = MODES ? [['Auto or Assisted, never touched', Infinity, false], ['Manual, 0.1 s late', 6, false], ['Manual, 0.25 s late', 15, false], ['Manual, 0.5 s late', 30, false], ['Manual, never touched', -1, true]] : [['Auto', Infinity, false], ['person 0.1 s late', 6, false], ['person 0.25 s late', 15, false], ['person 0.1 s late, walks before the serve', 6, true]];
+    for (const [name, late, walk] of lines) for (const law of MODES ? ['step law'] : ['before', 'step law']) {
       const sum = { points: 0, won: 0, ticks: 0, still: 0, stroke: 0 }, setup = law === 'before' ? base : { ...base, stepLawV1: 1 as const };
       for (let k = 0; k < SETS; k++) play({ ...setup, seed: `${base.seed}s${k}` }, late, walk, sum);
       console.log(more ? 'later' : 'first set', name, law, `points ${(100 * sum.won / sum.points).toFixed(1)}% of ${sum.points}; waiting for the serve ${Math.round(100 * sum.still / sum.ticks)}%, in a stroke ${Math.round(100 * sum.stroke / sum.ticks)}% of the time`);

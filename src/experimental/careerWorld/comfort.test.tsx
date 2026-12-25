@@ -31,5 +31,6 @@ test('the sheet names every switch and says whether it is on; what the phone can
   const html = renderToStaticMarkup(<ComfortSheet muted onSound={() => {}} language={<a href="/?lang=ru">RU</a>} onClose={() => {}} />);
   expect(html).toMatch(/aria-checked="false" aria-label="Sound"/);
   for (const name of ['Bigger text', 'Calm motion', 'Left-handed aim', 'Clearer ball and pairs']) expect(html).toContain(`aria-label="${name}"`);
+  expect(html).toMatch(/role="radio" aria-checked="true" aria-label="Assisted\./);
   expect(html).not.toContain('Feel your shots'); // An iPhone has no vibration for web pages.
 });

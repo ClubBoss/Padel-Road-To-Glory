@@ -13,3 +13,9 @@
 .cw-comfort :is(button, a):focus-visible { outline: 3px solid #fff4d6; outline-offset: 2px; }
 .cw-comfort footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; font-size: 14px; } .cw-comfort footer > span { display: flex; align-items: center; gap: 8px; } .cw-comfort footer small { font-size: 13px; opacity: .75; user-select: text; }
 .cw-comfort footer a { display: inline-grid; align-items: center; min-height: 44px; color: #fff4d6; }
+/* Auto, Assisted, Manual: the chosen one is filled and underlined, not only coloured. */
+.cw-control { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 8px; border-radius: 14px; background: rgba(255, 255, 255, .07); }
+.cw-control.cw-control button { min-width: 0; min-height: 48px; padding: 4px; border: 2px solid #b9c6cf; border-radius: 10px; background: none; color: inherit; font: inherit; font-size: 15px; font-weight: 700; box-shadow: none; cursor: pointer; }
+.cw-control.cw-control button[aria-checked='true'] { border-color: #ffd447; background: #ffd447; color: #14202c; text-decoration: underline; text-underline-offset: 4px; }
+.cw-control small { grid-column: 1 / -1; min-height: 18px; font-size: 13px; line-height: 1.35; text-align: center; opacity: .9; }
+.cw-control button:focus-visible { outline: 3px solid #fff4d6; outline-offset: 2px; }
