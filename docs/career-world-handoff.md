@@ -417,6 +417,20 @@ Three imitated players on main 6817733: a busy person (six sittings with breaks 
 
 Not changed: points can be moved only after the Crown. Opening that earlier is a change of the rules and of what a save may hold, so it needs the owner's yes. Findings on Home, Match, Result and Career went to the thread that is reworking those screens.
 
+### Titles by an imitated hand (25 Dec, main after step law 1)
+
+`scripts/title-hands.ts`: four careers built by Auto, the first title set of each club replayed 30 times per career with each kind of hand on the Standard plan. Movement stays with Auto. Sets won (120 sets a cell, one standard error about 4.5 points, more between careers):
+
+| Club title | Auto | First evening | Usual player | Practised player |
+|---|---|---|---|---|
+| 1 Inez & Dani | 54% | 52% | 61% | 62% |
+| 2 Camila & Diego | 31% | 37% | 43% | 52% |
+| 3 Valeria & Tomas | 52% | 68% | 86% | 91% |
+| 4 Helena & Marco | 40% | 51% | 71% | 96% |
+| All | 44% | 52% | 65% | 75% |
+
+The delays and errors of each hand are guesses, written at the top of the script. Aiming by hand is a way to win a title, and it grows with practice. The second title is the hardest for every hand, harder than the third and the fourth: the road is not even there. Odds were not changed; that needs the owner's yes.
+
 ## Imitated players, third pass (25 Dec, main after PR #136)
 
 The novice again from the first screen (27 minutes), and a collector of things (new career, then 30 sets, a day away). One agent is one player: it shows
