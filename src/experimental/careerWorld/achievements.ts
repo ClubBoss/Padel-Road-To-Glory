@@ -15,7 +15,7 @@ export type ShelfId = DeedFamily | 'lessons' | FeatShelf;
 export type Feat = Readonly<{ id: string; title: Pair; have: number; need: number; done: boolean; /** The set it happened in, when the save knows it. */ seq?: number; goal?: HorizonGoal }>;
 export type Shelf = Readonly<{ id: ShelfId; name: Pair; done: number; total: number; /** 0 to 4: nothing yet, bronze, silver, gold, complete. */ metal: 0 | 1 | 2 | 3 | 4; next: readonly Feat[]; latest: readonly Feat[] }>;
 export const SHELF_NAME: Readonly<Record<ShelfId, Pair>> = {
-  character: ['Character', 'Характер'], tactics: ['Tactics', 'Тактика'], team: ['Team', 'Команда'], clubs: ['Clubs', 'Клубы'], rivals: ['Rivals', 'Соперники'], lessons: ['Lessons', 'Уроки'], partners: ['Partners', 'Напарники'],
+  character: ['Character', 'Характер'], tactics: ['Tactics', 'Тактика'], team: ['Team', 'Команда'], life: ['Off court', 'Off court'], clubs: ['Clubs', 'Клубы'], rivals: ['Rivals', 'Соперники'], lessons: ['Lessons', 'Уроки'], partners: ['Partners', 'Напарники'],
   defence: ['Defences', 'Защиты'], arena: ['Arena', 'Арена'], tours: ['Tours', 'Туры'], cups: ['Cups', 'Кубки'], collection: ['Collection', 'Коллекция'], home: ['Home', 'Дом'], projects: ['Projects', 'Проекты'], clips: ['Clips', 'Клипы'] };
 const ORDER = Object.keys(SHELF_NAME) as ShelfId[];
 const SHOWN = 3;
@@ -39,7 +39,7 @@ export function achievements(state: DeltaState, inc: IncState, cups: CupProgress
   const learned = new Map(world.lessons), played = playFeats(state, world).map(({ shelf: on, go, ...f }) => ({ on, feat: { ...f, done: f.have >= f.need,
     ...(go && f.have < f.need ? { goal: { id: `feat-${f.id}`, term: 'season', route: go, title: f.title, have: f.have, need: f.need } } : {}) } satisfies Feat }));
   const own: Partial<Record<ShelfId, readonly Feat[]>> = {
-    ...Object.fromEntries((['character', 'tactics', 'team'] as const).map(on => [on, played.filter(p => p.on === on).map(p => p.feat)])),
+    ...Object.fromEntries((['character', 'tactics', 'team', 'life'] as const).map(on => [on, played.filter(p => p.on === on).map(p => p.feat)])),
     lessons: LESSONS.map(l => { const seq = learned.get(l.id); return { id: l.id, title: l.title, have: Number(seq !== undefined), need: 1, done: seq !== undefined, ...(seq ? { seq } : {}) }; }),
   };
   return ORDER.map(id => shelf(id, own[id] ?? deeds.filter(d => d.family === id).map(d => d.feat)));

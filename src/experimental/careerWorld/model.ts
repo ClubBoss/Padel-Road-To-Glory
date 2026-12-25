@@ -11,6 +11,9 @@ import { hasRankedEventMark } from '../longTerm/rankedEventMark';
 import type { LiveMatchRecord } from '../liveSettlement/record';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { DELTA_ARENA_EVENTS, DELTA_ARENA_RIVALS, type DeltaArenaEvent, type DeltaState } from '../w19/deltaEngine';
+import { settleDeal, validDeals, validThings, type Deals, type Things } from './life';
+import { closedGap } from './moments';
+import { lostLead, remember, slumpAfter, validSaid, voiceFor, type Said } from './voices';
 import { LESSONS, lessonById, lessonOpen, type LessonId } from './lessons';
 
 /**
@@ -72,6 +75,13 @@ export type WorldBlock = {
   lastDrill?: DrillChoice;
   /** Who won each point of the last set, for the picture on Result. */
   path?: SetPath;
+  /** Sponsor contracts and things for the home, see life.ts. Absent until the first one is taken. */
+  deals?: Deals;
+  things?: Things;
+  /** Losses in a row over all pairs, counted from the first set with this field. */
+  slump?: number;
+  /** What somebody said about the last set, see voices.ts. */
+  said?: Said;
 };
 /** A set worth remembering with one partner. */
 export type PairSet = readonly [seq: number, rival: string, won: 0 | 1, gamesFor: number, gamesAgainst: number];
@@ -194,13 +204,16 @@ export function settleWorld(h: Host, world: WorldBlock, renownRank: number, prio
   const earned = [...world.earned, d.athlete.economy.lifetimeEarnedCents].slice(-EARNED_ROWS);
   const day = Math.max(world.days.at(-1)?.[1] ?? 0, Math.floor(d.clockMs / 86_400_000));
   const days = world.days.at(-1)?.[1] === day ? world.days : [...world.days, [d.matchSeq, day] as const];
-  const { path: _old, ...kept } = world, fact = settledFact(h), path = fact && setPath(h, fact);
-  let next: WorldBlock = { ...kept, seq: d.matchSeq, days, earned, drilled: [], ...(path ? { path } : {}) };
+  const { path: _old, said, ...kept } = world, fact = settledFact(h), path = fact && setPath(h, fact), deals = settleDeal(world.deals, d.matchSeq, fact);
+  let next: WorldBlock = { ...kept, seq: d.matchSeq, days, earned, drilled: [], ...(path ? { path } : {}), ...(deals ? { deals } : {}) };
   if (!fact) return next;
   const before = Object.hasOwn(world.rivals, fact.rival) ? world.rivals[fact.rival] : undefined;
   next = { ...next, rivals: { ...world.rivals, [fact.rival]: rememberRival(before, fact) } };
   const form = h.result?.record ? forms.get(h.result.record) : undefined;
   next = { ...next, ...rememberMoments(world, fact, d, path?.[1], form) };
+  const met = d.world?.rivals && Object.hasOwn(d.world.rivals, fact.rival) ? d.world.rivals[fact.rival]!.played : 0;
+  const voice = voiceFor(fact, { rival: before, slump: world.slump ?? 0, run: world.streak?.[0] ?? 0, ...(said ? { said } : {}) }, { met, gap: path && fact.won ? closedGap(path[1]) : 0, lead: path && !fact.won ? lostLead(path[1]) : 0 });
+  next = { ...next, slump: slumpAfter(world, fact.won), ...(voice ? { said: remember(fact.seq, voice) } : {}) };
   const title = firstTitleHere(h, fact, prior);
   if (title && !world.titles.some(t => t[0] === title))
     next = { ...next, titles: [...world.titles, [title, fact.seq, fact.rival, fact.gamesFor, fact.gamesAgainst]], ...(fact.partner ? { mates: { ...world.mates, [title]: fact.partner } } : {}) };
@@ -287,6 +300,8 @@ export function validWorld(raw: unknown, matchSeq = Number.MAX_SAFE_INTEGER): ra
   if (!w.lessons.every(l => Array.isArray(l) && l.length === 2 && lessonById(l[0]) && seqOk(l[1])) || new Set(w.lessons.map(l => l[0])).size !== w.lessons.length || !rising(w.lessons, 1, true)) return false;
   if (w.ambition !== undefined && (typeof w.ambition !== 'string' || w.ambition.length > 80)) return false;
   if (!validMoments(w)) return false;
+  if ((w.deals !== undefined && !validDeals(w.deals, w.seq)) || (w.things !== undefined && !validThings(w.things, w.deals))) return false;
+  if ((w.slump !== undefined && !int(w.slump, 0, w.seq)) || (w.said !== undefined && !validSaid(w.said, w.seq))) return false;
   if (w.guide !== undefined && !validGuide(w.guide)) return false;
   if (w.duos !== undefined && (!Array.isArray(w.duos) || w.duos.length > DUO_ROWS || !w.duos.every(r => Array.isArray(r) && r.length === 2 && seqOk(r[0]) && name(r[1])) || !rising(w.duos, 0, true))) return false;
   const pairSet = (s: unknown, won?: 1) => s === undefined || Array.isArray(s) && s.length === 5 && name(s[1]) && score([s[0], s[2], s[3], s[4]], won);

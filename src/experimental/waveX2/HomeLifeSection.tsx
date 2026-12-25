@@ -4,6 +4,7 @@ import { cabinetTitleIds } from '../careerWorld/cabinet';
 import { DrillQueueCard, HomeGoals, SpendCard, TitleLog } from '../careerWorld/CareerWorld';
 import type { SeasonSources } from '../careerWorld/season';
 import type { LiveMatchRecord } from '../liveSettlement/record';
+import { DealCard } from '../careerWorld/OffCourt';
 import { HomeMoment } from '../careerWorld/HomeMoment';
 import { careerGoals, chosen } from '../careerWorld/ambition';
 import { AXIS_NAME } from '../careerWorld/view';
@@ -106,6 +107,7 @@ export function HomeLifeSection({ open = () => true, onAwards, season, record, c
   if (inc?.world) return <>
     <HomeMoment inc={inc} t={t} ru={ru} />
     {!activeArena && <DrillQueueCard state={state} inc={inc} act={act} disabled={disabled} rival={rival} direction={direction} t={t} ru={ru} />}
+    {open('goals') && <DealCard state={state} inc={inc} act={act} disabled={disabled} />}
     {open('goals') && <HomeGoals career={career} state={state} inc={inc} routes={activeArena ? {} : routes} t={t} ru={ru} disabled={disabled || activeArena} />}
     {!activeArena && open('invest') && <SpendCard direction={direction} focus={chosen(inc)} act={act} disabled={disabled} state={state} inc={inc} t={t} ru={ru} routes={disabled ? {} : routes} />}
     {open('goals') && <ReputationCard onAwards={onAwards} state={state} inc={inc} act={act} disabled={disabled} t={t} ru={ru} />}

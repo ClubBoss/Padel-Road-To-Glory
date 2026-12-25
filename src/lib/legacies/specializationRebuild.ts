@@ -2,7 +2,7 @@
  * point-reallocation challenger, but returns invested ranks to the existing
  * pool and covers the current five versioned techniques. */
 import {techniqueCatalogue, TECHNIQUE_PROFILE_V1, type TechniqueIdV1} from '../../experimental/athleteMastery9/techniqueRegistryV1';
-import {axes,availableSp,techniqueAccessV1,techniqueEquippedV1,techniqueLearnedV1,toggleTechniqueV1,type AxisRanks,type RpgState} from './progression';
+import {allocate,axes,availableSp,techniqueAccessV1,techniqueEquippedV1,techniqueLearnedV1,toggleTechniqueV1,type AxisRanks,type RpgState} from './progression';
 import {pointPlanReviewKey} from './pointPlans';
 export type RebuildReceipt=Readonly<{seq:number; before:AxisRanks; after:AxisRanks; retained:readonly TechniqueIdV1[];
  /** Long-Term RPG TEST only: earned Cash paid to skip the rest of the cooldown. */
@@ -29,6 +29,13 @@ export function respecRanks(rpg:RpgState,after:AxisRanks,paidCents=0):RpgState|u
  const next=rebuild(rpg,after,true);
  if(!next)return;
  return paidCents?{...next,rebuildReceiptV1:{...next.rebuildReceiptV1!,paidCents}}:next;
+}
+/** Returned points put back in the same step, one ordinary allocation each. `place` holds the final ranks. */
+export function placeRanks(rpg:RpgState,place:AxisRanks):RpgState|undefined{
+ if(!place||Object.keys(place).length!==axes.length||!axes.every(a=>Number.isSafeInteger(place[a])&&place[a]>=rpg.ranks[a]&&place[a]<=11))return;
+ let next=rpg;
+ for(const a of axes)while(next.ranks[a]<place[a]){const grown=allocate(next,a);if(grown===next)return;next=grown;}
+ return next;
 }
 function rebuild(rpg:RpgState,after:AxisRanks,retainDormant=false):RpgState|undefined{
  if(rpg.techniqueProfileV1!==TECHNIQUE_PROFILE_V1||!after||Object.keys(after).length!==axes.length||

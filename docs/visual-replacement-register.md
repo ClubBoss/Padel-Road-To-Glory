@@ -56,6 +56,7 @@ Runs after the last sheet of order 1. All places are wired: the keepsakes and th
 | Story keepsakes: racket, ticket | Story, home wall | Order 2 | ordered, order 2 |
 | Old photo of the lost pair | Story; drawn in code in `Keepsake.tsx` | The score on it changes, so the picture needs an empty strip and the number stays in code | next, with code |
 | Starting kit: racket, shirt, grip, wristband, shorts, shoes | Athlete, gear at 44 to 69 px | 6 painted items 256×256, same hand as the 28 collection items; today pixel art beside painted items | ordered, order 2 |
+| Things for the home, 22, and logos of 5 invented sponsors | Home room at 40 to 60 px, home sheet, Sponsors card; drawn in code in `ThingArt.tsx` | 27 painted pictures 256×256, transparent, standing on the lower edge; same line and light as homes 5 to 8. Ids in `life.ts` | next, with code |
 | *Rules for all court player frames* | | Same person, kit colours and scale as `mia_leo_full_motion_sheet`, `mateo_full_motion_sheet`, `alex_rear_actions`; one foot line; right-handed, right hand closed as on a grip, NO racket drawn; no shadow; plain background; frames do not touch. Until then PR 111 moves the painted legs in code | |
 | Share picture | Link preview of the release | `scripts/release-art.py`; its background is the old arena view | after `stage-club-3` |
 | Alex in the shirts of four series | Home and Athlete | Recoloured by `scripts/career-art-gear.py`; good enough, own drawings optional | keep |

@@ -14,6 +14,7 @@ export type HomeRoomLife = Readonly<{
   /** Money waiting in the home bank. */ bankCents: number; onCollect?: () => void;
   /** What the career earns by itself in an hour; shown while there is nothing to collect yet. */ hourCents?: number;
   more?: ReactNode;
+  /** Things the player bought for the home and the way to choose them. */ lived?: ReactNode;
   /** The raffle racket of the story, or the ticket that stays when the racket is given away. Opens the chapter it belongs to. */ keepsake?: Readonly<{ peel: Peel; given: boolean; onOpen?: () => void }>;
   /** The current chapter and its steps, right under the next match. */ story?: ReactNode;
   /** Which sections this career has met; an object of a closed one is only furniture. */ open?: (section: 'gear' | 'clips' | 'invest' | 'goals') => boolean;
@@ -107,6 +108,7 @@ export function HomeRoom({ tier, plate, details, hero, kitColor, life, disabled,
         style={{ left: `${x}%`, top: `${y}%`, width: `${w}%`, height: `${h}%`, zIndex: art ? Math.round(y + h / 2) : undefined }}
         onClick={e => does === 'gear' ? onGear(e.detail === 0) : does === 'train' ? onTrain() : openClips(e.currentTarget, e.detail === 0)}>
         {art && <img src={paintedArt(`/assets/visual-world/home/${art}.webp`)} alt="" draggable={false} decoding="async" />}<i><Icon size={13} aria-hidden="true" /></i></button>; })}
+    {life.lived}
     {shown.length > 0 && <button type="button" className="cw-ledge" data-testid="cw-room-trophies" onClick={e => openCabinet(e.currentTarget, e.detail === 0)}
       aria-label={t(`Trophy cabinet: ${life.titles.length}`, `Витрина титулов: ${life.titles.length}`)}
       style={{ left: `${x0 - 3}%`, right: `${100 - x1 - 3}%`, top: `${y1 - 9}%`, bottom: `${100 - y0 - 2}%` }} />}
