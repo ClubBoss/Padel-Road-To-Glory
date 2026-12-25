@@ -105,6 +105,7 @@ import { generatedPremium4ControlCourt, premium4ControlEnabled } from './premium
 import './livePractice.css';
 import { AimDial, cornerLegend, towardCorner, forgivingAim } from '../careerWorld/aimGuide';
 import { careerWorldPage } from '../careerWorld/flag';
+import { CourtSpectacle, crowdReaction, type PointEnd } from '../careerWorld/courtSpectacle';
 import { courtSharpness, KEY_RUSH, keyPoint, readKeyPoints, screenKeeper, writeKeyPoints } from '../careerWorld/phoneCourt';
 import '../careerWorld/liveCourt.css';
 
@@ -789,6 +790,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     let pacingShown: { speed: PlaybackSpeed; locked: boolean; key?: boolean } = { speed: playback.speed, locked: false };
     // Career World only: ordinary points pass quickly, key points are played at 1x. Pacing only, see phoneCourt.ts.
     let keyOnly = false;
+    // Career World only: spectators, camera and the weight of a hit. Drawing and pacing, see courtSpectacle.ts.
+    const spectacle = phoneCourt ? new CourtSpectacle(hallClub(renderedVenue, disposable?.loaded.setup)) : undefined;
+    const calm = () => reduced.matches || playback.speed !== 1;
     const keepScreen = phoneCourt ? screenKeeper() : undefined;
     let raf = 0;
     let width = 0;
@@ -1166,6 +1170,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         update({ ...INITIAL_HUD, cue: undefined, ...(reachPrepTest ? { reachPrep: undefined, reachHeld: false, reachAim: undefined, reachLevel: undefined, a633MoveSlowed: false, a633Cancelled:false, preparedOverhead: undefined, rehearsalAimRisk: undefined } : {}), result: undefined, decisiveContact:undefined,errorContact:undefined, matchWinner: undefined, phase: 'ready', scenario, changeover:undefined, changeoverOffer:false, changeoverPlan:recorder?.changeover?.plan, academyRun: opts.academyRun, academyResult: undefined, serveHandoff, gameBeat: undefined, criticalBeat: undefined, rehearsalContact: undefined, sportingPracticeSummary:undefined, sportingPracticeRally:sportingPractice && loaded.current ? sportingWarmupRally(loaded.current,scenario,practiceOrdinal) : undefined, wornRacketResult: undefined, rushPracticeApplied: undefined, pairReply: undefined, practiceBuildResult: undefined,
           ...readyHudScore(display, same, set?.games),
           ...(set && liveSet ? { set, firstPoint: !liveSet.history.length, manualServeWindow: manualServiceCareer && careerManualServiceWindow(point), manualShot: false, aimLabel: undefined, ...(activeVenue ? { aimHolding: false } : {}) } : {}) });
+        spectacle?.begin(Boolean(opts.set && keyPoint(display.set)));
         if (opts.set) paceKeyPoints();
       }
     }
@@ -1206,7 +1211,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         let quietStep: CourtImpact | undefined;
         let foregroundSound = false;
         if (assistedManualTest && reduced.matches && assist.active)cancelAssist(now);
-        const pacedElapsed=assistedManualTest ? assist.elapsed(now,elapsed) : elapsed;
+        const pacedElapsed=(assistedManualTest ? assist.elapsed(now,elapsed) : elapsed)*(spectacle?.pace() ?? 1);
         if(!assist.active)delete court.dataset.handoffPulse;
         const acceleratedAuto=acceleratedHandoff && playback.speed>1 && !document.hidden && !reduced.matches &&
           display.phase==='live' && !point.ready && !point.result && point.authority==='auto' &&
@@ -1230,6 +1235,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               practiceApproachSpeed = Math.max(practiceApproachSpeed, Math.hypot(alex.vx, alex.vz));
             }
           }
+          if (!point.ready) spectacle?.feet(point.athletes, calm());
           if (visualModeRef.current) tracker.recordBall(point, 11);
           if (continuousCourt) {
             for (const athlete of point.athletes) tracker.resolve(athlete, point.tick);
@@ -1307,6 +1313,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         let pointTone: CourtPointTone | undefined;
         for (; eventIndex < point.events.length; eventIndex += 1) {
           const event = point.events[eventIndex];
+          if (event) spectacle?.event(event, calm());
           const retainManual = event.kind === 'stroke' && retainOrdinaryManualOutcome({
             cue:display.cue, expires:cueUntilTick, tick:point.tick,
             ordinary:Boolean(presentationCourt && clubhouseHud && disposable?.loaded.setup.unifiedAlphaV1 === 1 &&
@@ -1535,6 +1542,13 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               practiceBuildResult: selectedBuild && practiceShotSpeed !== undefined
                 ? { shotSpeed: practiceShotSpeed, approachSpeed: practiceApproachSpeed } : undefined });
           }
+          if (spectacle) {
+            const end: PointEnd = { winner: point.result.winner, fault: point.result.reason === 'service_fault' && !display.set?.winner, key: Boolean(display.criticalBeat),
+              game: Boolean(display.gameBeat), set: Boolean(display.set?.winner), hits: point.hits };
+            spectacle.end(end, calm());
+            const applause = playback.rushing ? undefined : crowdReaction(end);
+            if (applause) audio?.playCrowd(applause);
+          }
           // Natural closure: the point is scored and frozen; the ball and athletes settle on their own.
           closure = new PointClosure(point);
           closureDoneAt = 0;
@@ -1569,7 +1583,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       const reducedMotion = reduced.matches;
       const shown = closureFrame(point, closure, display.phase, clubhouseHud);
       const key = { point, tick: shown.tick, locale, reducedMotion, phase: clubhouseHud ? display.phase : undefined };
-      const unchangedFrame = sameVisibleCourtFrame(lastFrame, key) && lastHighContrast === highContrastRef.current;
+      const stirring = Boolean(spectacle && display.phase !== 'paused' && (spectacle.advance(elapsed * 1000), spectacle.moving));
+      const unchangedFrame = !stirring && sameVisibleCourtFrame(lastFrame, key) && lastHighContrast === highContrastRef.current;
       const reserveOutput = staminaOutput.current;
       // Pause and court own separate layout slots. Seed a remounted readout
       // even if the frozen canvas has no new frame to paint.
@@ -1586,7 +1601,6 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       if (unchangedFrame) return;
       lastFrame = key;
       lastHighContrast = highContrastRef.current;
-      ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
       const frame = practiceFrame(shown, rehearsal ? 0 : display.near + display.far - Number(Boolean(point.result)), pack, contacts, locale,
         resolveAll(tracker, shown), tracker.ballTrail(shown, visualModeRef.current ? 11 : 9), guideRef.current, exhibitionRef.current, visualModeRef.current, Boolean(aimVersion), reducedMotion, experience, continuousCourt, clubhousePresentation, Boolean(renderedVenue), athleteIdentity, premiumVisualStamina);
       const presented = selective ? courtFeel(frame, shown, guideRef.current, reducedMotion, wave1Readability, continuousPresentation, ballOnsetContrast, clubhousePresentation, presentationCourt, premiumVisualStamina) : frame;
@@ -1624,8 +1638,12 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         pointWinner:point.result?.winner, gameWinner:display.set?.winner ?? display.gameBeat,
         serviceFault:point.result?.reason === 'service_fault', age:shown.tick-point.tick,
       });
+      const stage = hall ? courtHallStage(height, courtFirstStage(width, height, computeCourtStageRect(width, height, 'Cplus'))) : courtFirstStage(width, height, computeCourtStageRect(width, height, 'Cplus'));
+      const camera = spectacle?.view({ actors: presented.actors, ...(readyServer ? { readyServer } : {}) }, stage, width, height, calm()) ?? { zoom: 1, x: 0, y: 0 };
+      ctx!.setTransform(dpr * camera.zoom, 0, 0, dpr * camera.zoom, dpr * camera.x, dpr * camera.y);
+      const dressed = spectacle?.dress(presented, calm()) ?? presented;
       renderer.render(ctx!, {
-        ...presented,
+        ...dressed,
         ...(earnedCourtGame ? {earnedCourtGame} : {}),
         ...(nearPairChaser ? {nearPairChaser} : {}),
         ...(premiumVisualStamina && guideRef.current === 'path' && !shown.ready && !shown.result ? { projectedFlightGuide: true as const } : {}),
@@ -1637,7 +1655,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         ...(readyServeBox ? { readyServeBox } : {}),
         ...(renderedVenue ? { venue: renderedVenue, ordinaryCourtFx: true } : {}),
         ...(presentationCourt ? { ordinaryContactReadability: true } : {}),
-      }, pack, width, height, hall ? courtHallStage(height, courtFirstStage(width, height, computeCourtStageRect(width, height, 'Cplus'))) : courtFirstStage(width, height, computeCourtStageRect(width, height, 'Cplus')), {
+      }, pack, width, height, stage, {
+        ...(spectacle ? { spectacle: spectacle.layers(dressed, calm()) } : {}),
         ...(hall ? { paintedHall: true, hallArt } : {}), locale, reducedMotion, showContactOverlay: false, elapsedSec: shown.tick * STEP, ballNameplateGap, ballNameplateCutout: ballOnsetContrast, highContrastCourt: highContrastRef.current,
       });
       if (audit && auditTick !== point.tick) {
@@ -2055,7 +2074,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             : reachPrepReadout && <span className="live-reach-prep-cue" data-testid="live-reach-prep-cue"
                 data-cue-state={reachPrepReadout}>{reachPrepText[reachPrepReadout]}</span>}
         </div>}
-        {reachPrepCareer && hud.phase === 'ready' && !menuOpen && !finishing && <small
+        {reachPrepCareer && !(phoneCourt && !sportingPractice) && hud.phase === 'ready' && !menuOpen && !finishing && <small
           className="live-a633-career-note" data-testid="a633-career-test">
           {sportingPractice ? translated('Practice only · no rewards','Только тренировка · без наград') : translated('Local career test', 'Локальный тест карьеры')}
         </small>}

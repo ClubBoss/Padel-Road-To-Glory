@@ -208,3 +208,5 @@ Owner's request: story, quests, tasks and awards as one organism; then more thou
 - Result shows a turned page first (`ResultSteps`), Home shows a waiting scene of a person, the reputation emblem opens the awards.
 - Pictures under `public/assets/career-art/awards`, `scenes` and `faces/girl.webp` are placeholders: replace the file, keep the name.
 - `npm run -s career:story` prints chapters, lost steps, quiet stretches and awards for simulated careers.
+
+**Court spectacle** (spectators, camera, weight of a hit, celebration): `court-spectacle.md`. Drawing and pacing only, records replay unchanged.
