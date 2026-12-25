@@ -134,7 +134,7 @@ export function revealGearCollection(surface: HTMLElement | null, keyboard: bool
   if (keyboard) summary.focus({preventScroll:true});
 }
 
-export function CollectionPanel({ reveal = false, living = false, state, ru, t, disabled, onEquip, onSeeCases, onReviewOwned, onUpgradeTarget, openPastSeriesCase, onCommission, onFitCollection, reviewSlot, initialOpen = false, initialView = 'slot', initialPicked, recordedHistory = false, receiptTarget, onReceiptTargetApplied }: {
+export function CollectionPanel({ reveal = false, living = false, state, ru, t, disabled, onEquip, onSeeCases, onReviewOwned, onUpgradeTarget, openPastSeriesCase, onCommission, onFitCollection, reviewSlot, initialOpen = false, initialView = 'slot', initialPicked, recordedHistory = false, receiptTarget, onReceiptTargetApplied, seriesTarget, onSeriesTargetApplied }: {
   reveal?: boolean; living?: boolean; state: DeltaState; ru: boolean; t: T; disabled: boolean; onEquip: (id: ModelId) => void; onSeeCases?: () => void;
   openPastSeriesCase?: OpenPastSeriesCase;
   /** RPG & Incremental 3.0 TEST: buy a chosen missing model for Cash after the Crown. */
@@ -146,6 +146,8 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
   reviewSlot?: ArchiveSlot;
   /** Static-render seams only; the live screen always starts closed on the slot view. */
   initialOpen?: boolean; initialView?: 'slot' | 'set'; initialPicked?: ModelId; recordedHistory?: boolean; receiptTarget?: CollectionReceiptTarget; onReceiptTargetApplied?: ()=>void;
+  /** Career World: open the shelf on this series' set, where its Sport case is reviewed. */
+  seriesTarget?: ArchiveTier; onSeriesTargetApplied?: ()=>void;
 }) {
   const lang = ru ? 'ru' : 'en';
   const [open, setOpen] = useState(initialOpen);
@@ -183,6 +185,21 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
   useEffect(()=>{
     if(receiptTarget){inspectReceiptTarget(receiptTarget);onReceiptTargetApplied?.();}
   },[receiptTarget]); // explicit one-shot receipt handoff
+  const shelf = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (!seriesTarget) return;
+    setOpen(true); setPools(seriesTarget !== current); setTier(seriesTarget); setView('set'); setPicked(undefined); setCaseHandoff(undefined);
+    onSeriesTargetApplied?.();
+    window.requestAnimationFrame(() => (shelf.current?.querySelector('[data-testid="wx-past-series-case"]') ?? shelf.current)?.scrollIntoView({block:'center',behavior:'instant'}));
+  }, [seriesTarget]); // explicit one-shot series handoff
+  // Career World: one tap on the Collection row shows the collection, not a second closed row.
+  useEffect(() => {
+    const row = careerWorldPage() ? shelf.current?.parentElement?.closest('details') : undefined;
+    if (!row) return;
+    const show = () => { if (row.open) setOpen(true); };
+    row.addEventListener('toggle', show);
+    return () => row.removeEventListener('toggle', show);
+  }, []);
 
   useEffect(() => {
     if (reveal && picked) inspection.current?.scrollIntoView({block:'nearest'});
@@ -411,7 +428,7 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
   };
 
   return (
-    <details className={`x2-card x2-collection${living ? " collection-shelf" : ""}`} data-testid="wx-collection" open={open} onToggle={e => setOpen(e.currentTarget.open)}>
+    <details className={`x2-card x2-collection${living ? " collection-shelf" : ""}`} data-testid="wx-collection" ref={shelf} open={open} onToggle={e => setOpen(e.currentTarget.open)}>
       <summary data-testid="wx-collection-summary">
         <span>
           <span className="x2-eyebrow">{t('Collection', 'Коллекция')}</span>{' '}

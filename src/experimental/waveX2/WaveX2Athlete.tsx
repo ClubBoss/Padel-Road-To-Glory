@@ -42,8 +42,8 @@ import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
 import type { CourtSide, PrimaryAxisId } from '../../core/types';
 import { UpgradeTargetPanel } from '../collectionMastery/UpgradeTargetPanel';
 import { DuplicateFocusPanel } from '../bplus/DuplicateFocusPanel';
-import { archiveModelName,displayMasteryRate } from '../bplus/archiveLabels';
-import { archiveBonus, archiveModel, archivePrice, archivePurchaseAllowed, archiveTier, upgradeTargetEligible, type ArchiveSlot, type ArchiveRequest } from '../bplus/archive';
+import { archiveModelName,displayMasteryRate, archiveSeriesName } from '../bplus/archiveLabels';
+import { archiveBonus, archiveModel, archivePrice, archivePurchaseAllowed, archiveTier, upgradeTargetEligible, type ArchiveSlot, type ArchiveRequest, type ArchiveTier } from '../bplus/archive';
 import { buildEquipmentCoverageReport, mapNativeArchiveToEquipmentLoadout } from '../integratedMatch/contract';
 import { DEVELOPMENT_CAP, COACH_CAP, COACH_MS, HOME_MS, FOCUSED_HOME_MS, EXTENDED_HOME_MS, creditEffort, effortProgress, HOME_EQUIPMENT_COST, homeCredit, homeEffort, startCoach, type EffortCurve } from '../v10c/development';
 import { careerPartnerEligible } from '../v10d/career';
@@ -75,7 +75,8 @@ import { quickLobTrainingChoice } from './quickLobTrainingChoice';
 import { AthletePlayingProfile } from './AthletePlayingProfile';
 import { EquippedKitSpotlight, KitComparisonStage } from './EquippedKitSpotlight';
 import { AthleteRibbon } from './AthleteRibbon';
-import { CollectionPanel, collectionCompareReturnTarget } from './CollectionPanel';
+import { CollectionPanel, collectionCompareReturnTarget, collectionSummary } from './CollectionPanel';
+import { collectionPlan } from '../bplus/collectionPlan';
 import type { OpenPastSeriesCase } from './PastSeriesCasePanel';
 import { KitFittingPanel } from './KitFittingPanel';
 import { createKitFitting, type KitFitting } from './kitFitting';
@@ -308,6 +309,7 @@ export function WaveX2Athlete({
   const comparePanel = useRef<HTMLDivElement>(null);
   const [collectionReview, setCollectionReview] = useState<ModelId>();
   const [receiptTarget,setReceiptTarget]=useState<CollectionReceiptTarget>();
+  const [seriesTarget,setSeriesTarget]=useState<ArchiveTier>();
   const collectionOpener = useRef<HTMLButtonElement | undefined>(undefined);
   function clearCollectionReview() {
     setCollectionReview(undefined);
@@ -397,6 +399,11 @@ export function WaveX2Athlete({
   const pp = archive ? archive.ppHalf / 2 : 0;
   const caseReserve = curve && !disabled ? sportCaseReserve(state) : undefined;
   const canSport = Boolean(archive && archivePurchaseAllowed(state, tier, sportReq, archive.revision));
+  const collection = collectionSummary(state);
+  // Career World: when the current case is out of reach, a series already passed still sells its own at its lower price.
+  const olderCases = gearTiles && kit && living && clubhouse && convergence && !gearReturn && !gearMatch && !state.draft && !state.tour?.active &&
+    onOpenPastSeriesCase && archive?.mode === 'sport-stable' && pp < sportCost ? collectionPlan(state).filter(plan => plan.tier < tier && plan.newChance > 0) : [];
+  const olderCase = olderCases.filter(plan => plan.price <= pp).sort((a, b) => b.newChance - a.newChance)[0] ?? olderCases[0];
   const canFocus = Boolean(archive && archivePurchaseAllowed(state, tier, focusReq, archive.revision));
   const perm = state.athlete.axes;
   const eff = effectiveAxes(state);
@@ -751,6 +758,13 @@ export function WaveX2Athlete({
         <>
           {premiumWardrobe ? <div className="pv-wardrobe-heading">
             <h2>{displayName || state.athlete.athleteName}<small>{t('Match kit', 'Комплект на матч')}</small></h2>
+            {gearTiles && living && <button type="button" className="x2-btn is-quiet pv-collection-shortcut" data-testid="wx-collection-shortcut"
+              aria-label={`Collection, ${collection.owned} of ${collection.total}`} onClick={() => {
+                const row = wardrobeCollectionRef.current;
+                if (!row) return;
+                row.open = true;
+                row.scrollIntoView({block:'start'});
+              }}><Boxes size={18} aria-hidden="true" /> {collection.owned}/{collection.total}</button>}
             <button type="button" className="x2-btn is-quiet" onClick={() => {
               casesRef.current?.focus({preventScroll:true});
               casesRef.current?.scrollIntoView({block:'start'});
@@ -987,7 +1001,7 @@ export function WaveX2Athlete({
             onPick={setSelectedUpgradeTarget} reviewFit={clubhouse&&convergence&&onConfirmKitFitting?reviewOwnedItem:undefined}
             buy={id=>void buyCase({kind:'sport',upgradeTarget:id})}/>,wardrobeTargetRef,<Target size={22} aria-hidden="true" />)}
           {kit && <OutfitInsigniaShelf state={state} t={t} />}
-          {kit && living && wardrobeDisclosure(t('Collection', 'Коллекция') + ` · ${owned.length}`, <CollectionPanel living reveal receiptTarget={receiptTarget} onReceiptTargetApplied={()=>setReceiptTarget(undefined)} recordedHistory={clubhouse} state={state} ru={ru} t={t} disabled={disabled} onEquip={onEquip}
+          {kit && living && wardrobeDisclosure(t('Collection', 'Коллекция') + ` · ${owned.length}`, <CollectionPanel living reveal receiptTarget={receiptTarget} onReceiptTargetApplied={()=>setReceiptTarget(undefined)} seriesTarget={seriesTarget} onSeriesTargetApplied={()=>setSeriesTarget(undefined)} recordedHistory={clubhouse} state={state} ru={ru} t={t} disabled={disabled} onEquip={onEquip}
             openPastSeriesCase={!gearReturn && clubhouse && convergence ? onOpenPastSeriesCase : undefined}
             onCommission={!gearReturn && clubhouse && convergence ? onCommission : undefined}
             onFitCollection={!gearReturn && !gearMatch && clubhouse && convergence && !equipInFlight.current &&
@@ -1041,6 +1055,10 @@ export function WaveX2Athlete({
                 {unavailableFocusMode ? t('Focus case', 'Целевой кейс') : <>{kit && t('Focus · ', 'Фокус · ')}{SLOT[lang][slot]} · {focusCost} PP</>}
               </button>
             </div>
+            {olderCase && <button type="button" className="x2-btn is-quiet" style={{minHeight:44}} data-testid="wx-older-case" onClick={() => {
+              if (wardrobeCollectionRef.current) wardrobeCollectionRef.current.open = true;
+              setSeriesTarget(olderCase.tier);
+            }}><Package size={15} aria-hidden="true" /> {archiveSeriesName(t, olderCase.tier)} case · {olderCase.price} PP</button>}
             {kit && lastBought && (
               <div className="x2-case-receipt" data-testid="wx-case-receipt" tabIndex={-1}>
                 <span className="x2-eyebrow" role="status">{lastBought.kind==='sport'&&lastBought.upgradeTarget ? t('Targeted Sport case opened','Спорт-кейс цели открыт') : lastBought.kind === 'focus' || lastBought.kind==='sport'&&lastBought.mergeTarget ? t('Focus case opened', 'Целевой кейс открыт') : t('Sport case opened', 'Спорт-кейс открыт')}{!lastBought.masteryChest && ` · ${lastBought.ppHalf / 2} PP`}</span>
