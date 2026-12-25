@@ -3,6 +3,7 @@ import { dressedCourt, mateCourt, rivalKit, type KitLawMark } from './kitLaw';
 import { readTogether, rivalRead, talentLean, talentPerk, talentRead, type DepthLawMark } from './depthLaw';
 import { PARTNER_TYPE, typeOfPair } from './playerTypes';
 import type { ChargeLawMark } from './chargeLaw';
+import type { StepLawMark } from './stepLaw';
 import type { PlaceLawMark } from './placeLaw';
 import type { ShotSkillMark } from './shotSkill';
 import type { PrimaryAxes } from '../../core/types';
@@ -93,7 +94,7 @@ export type PartnerMannerMark = { readonly partnerMannerV1?: 1 };
 export const hasPartnerMannerMark = (v: unknown): boolean => Boolean(v && typeof v === 'object' && Object.hasOwn(v, 'partnerMannerV1'));
 export const PARTNER_MANNER: Readonly<Record<string, Style>> = { partner_mateo: 'attacking', partner_sofia: 'defensive', partner_lucas: 'balanced' };
 
-type LawSetup = CourtLawMark & KitLawMark & DepthLawMark & PartnerMannerMark & ShotSkillMark & ChargeLawMark & PlaceLawMark & Readonly<{ partnerId?: string; rivalName?: string; frontierIndex: number; champion: boolean; chemistry: number; styles: Readonly<{ near: Style; far: Style }>;
+type LawSetup = CourtLawMark & KitLawMark & DepthLawMark & PartnerMannerMark & ShotSkillMark & ChargeLawMark & PlaceLawMark & StepLawMark & Readonly<{ partnerId?: string; rivalName?: string; frontierIndex: number; champion: boolean; chemistry: number; styles: Readonly<{ near: Style; far: Style }>;
   athletes: readonly Readonly<{ effective: Readonly<PrimaryAxes> }>[] }>;
 const AXES = ['power', 'agility', 'control'] as const;
 export const rivalEase = (frontier: number, champion: boolean): number => RIVAL_EASE[frontier]?.[champion ? 1 : 0] ?? 0;
@@ -127,5 +128,5 @@ export function courtLawBuilds(setup: LawSetup): Builds {
   };
   const foe = typeOfPair(setup.rivalName ?? '', setup.styles.far), type = manner && setup.partnerId ? PARTNER_TYPE[setup.partnerId] : undefined;
   const shaped = lean ? { power: alex.power + lean.power, agility: alex.agility + lean.agility, control: alex.control + lean.control } : alex;
-  return { alex: { ...near(shaped), ...skill, ...(depth ? { perk: talentPerk(depth.ranks), read: talentRead(depth.ranks), ...fine, wide: 1 as const } : {}), ...(setup.chargeLawV1 === 1 ? { charge: 1 as const } : {}), ...(setup.placeLawV1 === 1 ? { place: 1 as const } : {}) }, mateo: { ...typed(near(mate, setup.chemistry), type), ...(manner ? { manner } : {}) }, mia: typed(far(a), foe), leo: typed(far(b), foe) };
+  return { alex: { ...near(shaped), ...skill, ...(depth ? { perk: talentPerk(depth.ranks), read: talentRead(depth.ranks), ...fine, wide: 1 as const } : {}), ...(setup.chargeLawV1 === 1 ? { charge: 1 as const } : {}), ...(setup.placeLawV1 === 1 ? { place: 1 as const } : {}), ...(setup.stepLawV1 === 1 ? { step: 1 as const } : {}) }, mateo: { ...typed(near(mate, setup.chemistry), type), ...(manner ? { manner } : {}) }, mia: typed(far(a), foe), leo: typed(far(b), foe) };
 }

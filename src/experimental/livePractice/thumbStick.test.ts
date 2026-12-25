@@ -22,6 +22,23 @@ describe('Career World thumb', () => {
     send('pointerdown', 80, 300); send('pointermove', 240, 300); expect(input.sample()!.x).toBe(1);
     send('pointermove', 140, 300); expect(input.sample()!.x).toBeLessThan(-.7);
   });
+  it('runs at full speed on a short drag and goes closer to where a slanted one points', () => {
+    const { input, send } = rig('move');
+    send('pointerdown', 80, 300); send('pointermove', 108, 300); expect(input.sample()!.x).toBe(1);
+    send('pointermove', 100, 280); const slanted = input.sample()!; expect(-slanted.z / slanted.x).toBeCloseTo(1.5); expect(Math.hypot(slanted.x, slanted.z)).toBeLessThanOrEqual(1.0001);
+  });
+  it('leads from the touch on, also while the thumb rests, and hands over when it is lifted', () => {
+    const { input, send } = rig('move');
+    send('pointerdown', 80, 300); expect(input.sample()).toEqual({ x: 0, z: 0 });
+    send('pointerup', 80, 300); input.sample(); expect(input.sample()).toBeNull();
+  });
+  it('keeps a movement thumb from one point to the next, also one that moved in between', () => {
+    const { input, send, state } = rig('move');
+    send('pointerdown', 80, 300); send('pointermove', 110, 300); expect(input.sample()!.x).toBe(1);
+    state.on = false; input.carry(); send('pointermove', 50, 300); input.carry(); state.on = true;
+    expect(input.sample()!.x).toBe(-1); send('pointerup', 50, 300); input.sample(); expect(input.sample()).toBeNull();
+    const aim = rig('aim'); aim.send('pointerdown', 240, 300); aim.input.carry(); expect(aim.input.sampleRacket().held).toBe(false);
+  });
   it('keeps the hold while the thumb passes the middle from a drive to a lob, and lifting takes the stroke back', () => {
     const { input, send, state } = rig('aim');
     send('pointerdown', 240, 300); send('pointermove', 210, 262); expect(input.sample()!.z).toBeLessThan(0); expect(input.sampleRacket().held).toBe(true);
