@@ -98,3 +98,17 @@ of 600 simulated sets. Up to set 300 the longest run without a purchase, case or
 so no price is broken. A higher lifetime value cannot be shown by simulation: it needs return visits of real people.
 
 Proposed scores: C4 8 to 8.5, D3 7.5 (own drawings still needed), F4 6.5 to 7 (first picture), F5 8.5 to 8.8, F6 stays.
+
+### Wave 5, 25 Dec: story, quests and awards as one line
+
+| Fact (before) | Change | Evidence |
+|---|---|---|
+| Story ended at sets 59-79, careers go on for 400+ | five chapters on the ranked road, 18 scenes with six people | `story.test.tsx`, scenes at 320 and 390 px |
+| 1-3 side steps vanished on each page turn; an impossible Open Cup step in chapter 6 | steps carry over, gold seal, steps for all twelve chapters | `career:story`: steps lost 0 in 3 careers x 400 sets |
+| After the four cups the road was empty | the nearest reputation deeds become the steps | `story.test.tsx` |
+| 154 awards, all counting volume, no page of their own | page with 15 shelves; +33 awards for character, tactics and team; 24 lessons counted | 211 awards, bot earns 18 of the 33 |
+| Story, steps, mentors and reputation did not point at each other | Club board, "New chapter" on Result, giver's face on a step, emblem opens awards | browser run from a first set to the scene |
+| The athlete of the Home room showed through the Result sheet | the room is its own layer | screenshot |
+
+Not improved: a player who takes no lesson, no second partner and no ranked cup still meets a stretch of 37-40 sets without a new award after
+set 320. The new content is on exactly those roads. Whether the story makes people come back: check on people.
