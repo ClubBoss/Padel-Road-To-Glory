@@ -1,9 +1,9 @@
-import { formatPurse, matchFormat } from '../livePractice/courtLaw';
+import { formatPurse, matchFormat, type MatchFormat } from '../livePractice/courtLaw';
 import {hasWorldCourtMark,admittedWorldCourtPair,type WorldCourtHistoryV1} from '../longTerm/worldCourtAdmission';
 import {validWorldCourtProfile,type WorldCourtProfileV1} from '../longTerm/worldCourtProfile';
 import {validPrimeQuickForm,withPrimeQuick} from '../longTerm/primeQuick';
 import { kitBonus, type AthleteKit } from '../v10h/athleteKit';
-import { careerPartnerEligible, recordCareerWorld, usesTitleSeries, type CareerWorld } from '../v10d/career';
+import { careerPartnerEligible, ELITE_CASE_CAP, recordCareerWorld, usesTitleSeries, type CareerWorld } from '../v10d/career';
 import { advanceDevelopment, HOME_EQUIPMENT_COST, type Development, type EffortCurve } from '../v10c/development';
 import { architectureBonus } from '../v10b/architectureResearch';
 import { attachEquipmentReward, equipmentEntitlement, frameProfile, type EquipmentProgress } from '../v10b/rewards';
@@ -786,8 +786,9 @@ function encounterSnapshot(s: DeltaState, champion: boolean, mode: DeltaModifier
  * A played but irrelevant repeat remains useful practice; a scoreless loss retains
  * consolation. Never changes opponent strength, match outcome, or earned entitlements. */
 type SportingScore = Pick<PracticeMatch, 'winner' | 'finalScore'>;
+type RewardedSet = Pick<DeltaEncounter, 'champion' | 'rivalName' | 'arenaEvent' | 'arenaElite' | 'clubRevisitV1' | 'worldCourtV1'> & Parameters<typeof matchFormat>[0];
 
-function archiveSportReward(s: DeltaState, e: DeltaEncounter, score: SportingScore, match?: PracticeMatch, arena?: ArenaSet) {
+function archiveSportReward(s: DeltaState, e: RewardedSet, score: SportingScore, match?: PracticeMatch, arena?: ArenaSet, length?: MatchFormat) {
   const f = deltaFrontier(s);
   const won = score.winner === 'player_pair';
   const event = e.arenaEvent;
@@ -804,7 +805,7 @@ function archiveSportReward(s: DeltaState, e: DeltaEncounter, score: SportingSco
   const lossXP = e.champion ? 20 : 12;
   // Court law 1: only a set verified on court has the short format; Cash follows its length, experience stays per match.
   // An Arena cup pays the same on court as in Quick, whatever its length.
-  const format = match || event ? 'set' as const : matchFormat(e);
+  const format = length ?? (match || event ? 'set' as const : matchFormat(e));
   // A short match can be lost without a game and still be a real one.
   const eligible = relevant && (won || gp > 0 || format !== 'set');
   if (eligible) return { kind: 'career' as const, purse: formatPurse(won ? (e.champion ? f.championWinCents : f.ordinaryWinCents) : lossCash, format),
@@ -814,6 +815,25 @@ function archiveSportReward(s: DeltaState, e: DeltaEncounter, score: SportingSco
   const fraction = (Math.min(gp, go) + 1) / (Math.max(gp, go) + 1);
   return { kind: (!won && gp === 0 ? 'shutout' : 'practice') as 'shutout' | 'practice',
     purse: formatPurse(Math.ceil(lossCash * fraction), format), xp: Math.ceil(lossXP * fraction) };
+}
+/** The wins that carry an item: the two that open a title, the title itself, the first medal of a cup and the last cup of an elite styles tour. */
+function bringsItem(s: DeltaState, set: Pick<DeltaEncounter, 'champion' | 'arenaEvent' | 'arenaElite' | 'clubRevisitV1'>, plan: MatchPlan): boolean {
+  const event = set.arenaEvent, active = s.tour?.active;
+  if (event && set.arenaElite) return Boolean(active?.elite && active.format === 'styles' && active.rounds.length === DELTA_ARENA_EVENTS.length - 1 && deltaTourAllowedPlans(s.tour!, event).includes(plan) &&
+    s.archive!.cases.filter(c => c.kind === 'earned' && c.milestone.startsWith('milestone:elite:')).length < ELITE_CASE_CAP);
+  if (event) return !s.arenaMedals?.includes(event);
+  if (s.cleared >= FRONTIERS.length || set.clubRevisitV1) return false;
+  return set.champion ? !usesTitleSeries(s) || s.world?.series.won === 1 : s.localWins < 2;
+}
+/** What a win in this set would pay, by the same rule that settles it. `gear` says that it also brings an item.
+ * A repeat against a beaten pair pays by how close the score was, so its sum is only `about`: it is counted for one game lost in three. */
+export function winPrize(s: DeltaState, set: Pick<DeltaEncounter, 'champion' | 'rivalName' | 'arenaEvent' | 'arenaElite' | 'clubRevisitV1'>, plan: MatchPlan, length: MatchFormat): { cents: number; about: boolean; gear: boolean } | undefined {
+  if (s.archive?.mode !== 'sport-stable' || (set.champion && !canPlayChampion(s))) return;
+  const score = { winner: 'player_pair' as const, finalScore: { gamesPlayer: 3, gamesOpponent: 1 } } as SportingScore;
+  const reward = archiveSportReward(s, { ...set, seq: s.matchSeq + 1, frontierIndex: deltaFrontier(s).index }, score, undefined,
+    set.arenaEvent ? { tactic: plan, won: true, achieved: () => false } : undefined, length);
+  return { cents: reward.purse, about: reward.kind !== 'career',
+    gear: bringsItem(s, set, plan) };
 }
 function settleEncounter(s: DeltaState, e: DeltaEncounter, score: SportingScore, match?: PracticeMatch, captureTour = false, live?: ArenaSet): DeltaState {
   if (e.seq !== s.matchSeq + 1 || e.frontierIndex !== deltaFrontier(s).index ||

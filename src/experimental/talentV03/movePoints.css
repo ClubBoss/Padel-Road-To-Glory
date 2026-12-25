@@ -17,3 +17,8 @@
 .mp-body .mp-techniques { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .mp-techniques li { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 99px; background: rgba(255, 141, 122, .16); color: #ffc2b7; font-size: 13px; } .mp-techniques li[data-opens] { background: rgba(98, 214, 142, .18); color: #a9f5c6; }
 .x2 .mp-why, .x2 .mp-note { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; font-size: 14px; } .mp-note { opacity: .85; }
+.mp-shape { position: relative; margin: 20px 0 22px; } .mp-shape > svg { display: block; width: 200px; max-width: 100%; height: auto; margin: 0 auto; overflow: visible; }
+.mp-shape-area { fill: rgba(99, 217, 195, .12); stroke: rgba(143, 200, 190, .55); stroke-width: 1.5; stroke-linejoin: round; } .mp-shape-rays { fill: none; stroke: rgba(143, 200, 190, .25); }
+.mp-shape-way { stroke: #ffd447; stroke-width: 2; stroke-dasharray: 4 4; } .mp-shape-was { fill: #10262e; stroke: #cfe6e1; stroke-width: 2; } .mp-shape-now { fill: #ffd447; stroke: #10262e; stroke-width: 2; }
+.mp-shape > span { position: absolute; display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 700; white-space: nowrap; opacity: .8; } .mp-shape > [data-on] { color: #ffd447; opacity: 1; }
+.mp-shape > [data-way='power'] { left: 50%; top: -14px; translate: -50%; } .mp-shape > [data-way='agility'] { left: 0; bottom: -10px; } .mp-shape > [data-way='control'] { right: 0; bottom: -10px; }

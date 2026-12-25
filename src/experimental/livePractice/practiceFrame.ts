@@ -249,6 +249,7 @@ export function practiceFrame(point: Readonly<PracticePoint>, pointIndex: number
         id: actor.id, identity: appearance.identity, identitySupported: appearance.supported, isHero: hero, displayName,...(generatedCast?{generatedCast}:{}),
         ...(hero && athleteIdentity?.name ? { customizedHeroName: true as const } : {}),
         ...(hero && athleteIdentity?.kitColor && athleteIdentity.kitColor !== 'original' ? { heroKitColor: athleteIdentity.kitColor } : {}),
+        ...(hero && athleteIdentity?.look ? { heroLook: athleteIdentity.look } : {}),
         team: actor.team, handedness: 'right', position: { mode: 'world-3d', x: actor.x, z: actor.z, jumpY: 0 },
         action, actionProgress, stridePhase: motion.stridePhase,
         kinematics: { leanRad: motion.leanRad, crouchPx, shufflePx: clubhousePresentation && action === 'ready' ? 0 : motion.shufflePx,

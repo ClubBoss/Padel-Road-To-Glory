@@ -71,14 +71,14 @@ export function RivalHabits({ rival, ru }: { rival: string; ru: boolean }) {
     <div key={en}><dt><Icon size={15} aria-hidden="true" />{ru ? name : en}</dt><dd className="x2-num">≈{habits[i]}%<i aria-hidden="true"><em style={{ width: `${habits[i]! * 2}%` }} /></i></dd></div>)}</dl>;
 }
 /** Matchday: both sides on one scale and, where they lead, the one drill that answers it. */
-export function CourtDuel({ state, rpg, rival, plan, title, club, onDrill, disabled, ru, t }: { state: DeltaState; rpg?: RpgState; rival: string; plan: MatchPlan; title: boolean; club?: number;
+export function CourtDuel({ state, you = state.athlete.athleteName, rpg, rival, plan, title, club, onDrill, disabled, ru, t }: { state: DeltaState; /** The player's own name. */ you?: string; rpg?: RpgState; rival: string; plan: MatchPlan; title: boolean; club?: number;
   onDrill?: (axis: PrimaryAxisId, keyboard: boolean) => void; disabled?: boolean; ru: boolean; t: T }) {
   const duel: Duel | undefined = courtDuel(state, rpg, { rival, plan, title, ...(club === undefined ? {} : { club }) });
   if (!duel) return null;
   const busy = Boolean(state.development?.home || state.development?.coach || state.training);
   return <section className="cw-court-effect" data-testid="cw-court-duel">
-    <h3><b>{state.athlete.athleteName}</b><span>{rival}</span></h3>
-    <CourtBars now={duel.me} them={duel.them} ru={ru} label={t(`${state.athlete.athleteName} and ${rival} on court`, `${state.athlete.athleteName} и ${rival} на корте`)} />
+    <h3><b>{you}</b><span>{rival}</span></h3>
+    <CourtBars now={duel.me} them={duel.them} ru={ru} label={t(`${you} and ${rival} on court`, `${you} и ${rival} на корте`)} />
     <RivalHabits rival={rival} ru={ru} />
     {duel.gap && onDrill && !busy && <button type="button" className="x2-btn is-small is-quiet" data-testid="cw-duel-drill" data-axis={duel.gap} disabled={disabled} onClick={e => onDrill(duel.gap!, e.detail === 0)}>
       <Dumbbell size={16} aria-hidden="true" />{t(`Train ${AXIS_NAME[duel.gap][0]} · 1 min`, `Тренировать: ${AXIS_NAME[duel.gap][1]} · 1 мин`)}</button>}

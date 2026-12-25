@@ -56,7 +56,8 @@ import { DrillEffect, KitEffect } from '../careerWorld/CourtEffect';
 import { GearTile } from '../careerWorld/GearTile';
 import { MergeShelf } from '../careerWorld/MergeShelf';
 import { WaveX3AthleteHero } from '../waveX3/WaveX3AthleteHero';
-import { ALEX_X3_BUST_THUMB, resolveX3EquipmentSlotArt } from '../waveX3/waveX3Assets';
+import { HeroFace } from '../heroLook/HeroFace';
+import { resolveX3EquipmentSlotArt } from '../waveX3/waveX3Assets';
 import { KitIcon, kitSource, partnerPortrait } from './PlaytestKit';
 import { partnerMatchupFit } from './partnerMatchupFit';
 import { AXIS, trainingClock, type T } from './waveX2Model';
@@ -1467,7 +1468,7 @@ export function WaveX2Athlete({
                     <div key={p.id} className="x7-duo" data-testid={`wx-partner-${p.id}`}>
                       <div className="x3-duo-stack" aria-hidden="true">
                         <img className="x3-duo-back" src={partnerPortrait(p.id, playtest)} alt="" />
-                        <img className="x3-duo-front" src={ALEX_X3_BUST_THUMB} alt="" />
+                        <HeroFace className="x3-duo-front" alt="" />
                       </div>
                       <div className="club-current-pair">
                         <span className="x2-eyebrow"><UserCheck size={14} aria-hidden="true" /> {t('Current pair', 'В паре')}</span>
@@ -1500,7 +1501,7 @@ export function WaveX2Athlete({
                     <div key={p.id} className={`x2-partner ${selected ? 'is-on' : ''}${featuredTrial === p.id ? ' club-trial-pair' : ''}`}
                       data-testid={`wx-partner-${p.id}`} data-featured-trial={featuredTrial === p.id || undefined}>
                       {featuredTrial === p.id ? <div className="club-trial-lineup" aria-hidden="true">
-                        <img src={ALEX_X3_BUST_THUMB} alt="" />
+                        <HeroFace alt="" />
                         <img src={partnerPortrait(p.id, playtest)} alt="" />
                       </div> : <img src={partnerPortrait(p.id, playtest)} alt={p.name} />}
                       <div>

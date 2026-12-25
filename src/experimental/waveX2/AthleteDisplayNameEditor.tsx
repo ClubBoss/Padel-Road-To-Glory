@@ -3,6 +3,9 @@ import { useCallback, useId, useRef, useState, useSyncExternalStore } from 'reac
 import { ATHLETE_DISPLAY_NAME_MAX, ATHLETE_KIT_COLORS, readAthleteDisplayName, writeAthleteDisplayName, readAthleteKitColor, writeAthleteKitColor } from './athleteDisplayName';
 import { AthleteKitAccent } from './AthleteKitAccent';
 import type { T } from './waveX2Model';
+import { HeroFace } from '../heroLook/HeroFace';
+import { LookSwatches } from '../heroLook/HeroLookPicker';
+import { PAINTED, type HeroLook } from '../heroLook/heroLook';
 
 const signal='padel-athlete-display-name';
 const empty=()=>undefined;
@@ -41,8 +44,8 @@ export function useAthleteKitColor(key?:string) {
   return useAthletePresentation(key,readAthleteKitColor,writeAthleteKitColor);
 }
 
-type EditorProps = ReturnType<typeof useAthleteDisplayName> & {fallback: string; t:T; compact?:boolean; kit?:ReturnType<typeof useAthleteKitColor>};
-export function AthleteDisplayName({value,save,fallback,t,kit,compact=false}: EditorProps) {
+type EditorProps = ReturnType<typeof useAthleteDisplayName> & {fallback: string; t:T; compact?:boolean; kit?:ReturnType<typeof useAthleteKitColor>; look?:{value?:HeroLook;choose:(look:HeroLook)=>boolean}};
+export function AthleteDisplayName({value,save,fallback,t,kit,look,compact=false}: EditorProps) {
   const input=useId();
   const [edit,setEdit]=useState<{expected?:string;draft:string}>();
   const [error,setError]=useState(false);
@@ -62,6 +65,8 @@ export function AthleteDisplayName({value,save,fallback,t,kit,compact=false}: Ed
       </span>
     </summary>}
     <div className="ad-profile-body">
+    {look && <div className="hl-profile" data-testid="wx-athlete-look"><HeroFace width={96} height={96} />
+      <LookSwatches look={look.value ?? PAINTED} onPick={look.choose} /></div>}
     <div className="x2-row">
       {!compact && label}
       {!edit && <button ref={editButton} type="button" className="x2-btn is-quiet" style={{minHeight:44}} data-testid="wx-athlete-display-name-edit"

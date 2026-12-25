@@ -308,3 +308,32 @@ size a phone browser leaves with its own bars open (393x660, 375x553, 320x454) a
 - Sizes live in `phoneFit.css`, only for Career World. No rule, price, reward, text of the story or save field changed.
 - Not solved: at 320x454 the plan of a tour match is 12 px short, and the first other partner on 375x553 still needs a swipe. Training and Talents were short enough and stay as they were.
 **Check on people:** whether they find Invest, Sponsors and the mentors behind the tabs, and whether the dots are noticed or annoy.
+  Since depth law 1 points still shape the athlete then, so the board also draws the character (`BuildShape.tsx`: smashes, net and glass, sure strokes) and hides the bars that do not move.
+
+## Your own player, prizes and contracts (25 Dec, wave 3 after the Crown)
+
+- **Your player.** A new Career World career opens with one screen: skin (5), hair (6), name, Start. The pencil beside the name at home opens it again.
+  The choice is stored beside the profile name in `localStorage`, one per career (`heroLook/heroLook.ts`); the save, the kernel and the match record know nothing of it.
+- Colour only. `scripts/hero-look-masks.py` finds hair and skin of the four painted pictures and writes `career-art/look/*.webp` (3 KB in all); `heroArt.ts` paints them once per look.
+  Court frames have no masks: `courtHero.ts` finds hair and skin on the untinted frame. The painted hero is untouched byte for byte.
+- Use `HeroFace` (or `useHeroFace`) wherever the hero's portrait is shown. New art of the hero needs new masks. Another haircut, another sex and a left-handed hero need new art, and the last one kernel work.
+- **Prizes.** `winPrize` in `deltaEngine.ts` asks the same rule that settles the set, so the match and every pair to choose from show the money and the item that a win really brings
+  (`winPrize.test.tsx` settles every case). A repeat against a beaten pair shows a quieter, approximate sum.
+- **Contracts.** Fact: an Arena tour takes one win with each plan, so "win 3 to 5 sets with one plan" in 9 to 13 sets was kept 15, 1 and 0 times of 100 by a player who wins 55% and tries.
+  Now these contracts last 14, 20 and 26 sets (about 75 of 100), and "in a row" 12, 19 and 26. Pay per contract is unchanged.
+  Whole careers (2 a habit, 400 sets, `--court=on`), before and after: contracts kept 24.5 of 48 and 22.5 of 36 (active), 20 of 45.5 and 26.5 of 38 (returning);
+  all income of the career -1% and +2%, so nothing else had to be rebalanced. The simulated player does not always bend its plan to the contract.
+- `career:pace` takes `--court=on` (every set by the court rules, as Quick plays it) and `--from=`.
+
+## The rivals' book (25 Dec, wave 4 after the Crown)
+
+Fact, three simulated careers of 400 sets by the court rules: after set 300 more than half of the sets bring nothing new. The simulated player does not
+play ranked cups, lessons or other partners, so a person meets fewer empty sets. After about set 53 ten of the fifteen pairs were never met again:
+earlier clubs can be revisited, but nothing asked for it.
+
+- `rivalStars.ts`: four stars a pair, a win with each plan and a 4:0. Read from `world.rivals`, so nothing is stored, paid or unlocked and old careers have theirs at once.
+  Listed are only pairs that can still be met: 12 after the Crown, 48 stars. Champions of the first three clubs are played once and are left out.
+- Seen on the club board (tab Rivals, a tap arranges the set), on the opponent buttons, in "Revisit earlier clubs" and on the result when a set brings a star.
+  Three new awards (12, 24 and 40 stars) pay nothing, like the others on that shelf.
+- During an Arena tour no other match can be arranged, so the book says so. That rule is unchanged.
+- **Check on people:** whether the four signs are understood without words and whether anybody goes back for a star.

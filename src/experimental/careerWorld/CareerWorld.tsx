@@ -20,7 +20,7 @@ import type { HorizonGoal } from '../waveX2/careerHorizonPlan';
 import { homeEvolution } from '../waveX2/HomeEvolution';
 import { mobileRoomThumbnail } from '../waveX2/mobileRoomThumbnail';
 import { venueName } from '../waveX2/waveX2Model';
-import { ALEX_X3_BUST_THUMB } from '../waveX3/waveX3Assets';
+import { useHeroFace } from '../heroLook/HeroFace';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { peakDrillsAllowed } from '../economyPilot/profileMarker';
 import { PEAK_ROMAN, peakMastery } from '../peakMastery/peakMastery';
@@ -32,6 +32,8 @@ import { AlbumPage } from './Album';
 import { CareerNumbers, NUMBERS_FROM } from './Numbers';
 import type { RpgState } from '../../lib/legacies/progression';
 import { ResultDeal, ResultVoice } from './OffCourt';
+import { RivalStars } from './RivalBook';
+import { freshStars } from './rivalStars';
 import { albumPage, pairPage } from './albumPage';
 import { ambitionChoices, chosen, type CareerGoals } from './ambition';
 import { lessonNeeds, lessonStart, readLoss, type Fix, type LossRead, type Need, type Setup } from './coach';
@@ -238,7 +240,7 @@ export function MoreFold({ id, title, icon, open, children }: { id: string; open
 export function personalOf(view: Parameters<typeof personalRanking>[0], state: DeltaState, inc: IncState | undefined, ru: boolean, you = ru ? 'Вы' : 'You') {
   return personalRanking(view, duoLog(inc?.world?.duos, state.athlete.story.pairHistory), you, state.athlete.selectedPartnerId, id => PARTNERS_CATALOG[id]?.name.split(' ')[0] ?? id);
 }
-const PersonFace = ({ person: p }: { person: RankedPerson }) => <PersonArt pair={p.pair} side={p.side} name={p.name} src={p.you ? ALEX_X3_BUST_THUMB : p.partner ? partnerPortrait(p.partner, true) ?? undefined : undefined} />;
+const PersonFace = ({ person: p }: { person: RankedPerson }) => { const own = useHeroFace(); return <PersonArt pair={p.pair} side={p.side} name={p.name} src={p.you ? own : p.partner ? partnerPortrait(p.partner, true) ?? undefined : undefined} />; };
 /** Result of a finished event: the same points go to both players, each onto their own total. */
 export function RankGain({ state, inc, ru }: { state: DeltaState; inc: IncState | undefined; ru: boolean }) {
   const view = useLongTerm()?.actualRank, rank = view?.last.seq === state.matchSeq ? personalOf(view, state, inc, ru) : undefined;
@@ -431,11 +433,13 @@ export function ResultWorld({ state, inc, record, direction, onFix, busy, ru }: 
   const live = record?.setup.seed === `${state.athlete.createdAtMs}:delta:${seq}`, wonNow = live ? record!.outcome.winner === 'near' : state.last?.match.winner === 'player_pair';
   const signed = state.wins === 1 && !state.cleared && wonNow ? sponsorCentsH(state) : 0;
   const moments = (world.moments ?? []).filter(row => row[1] === seq).map(momentOf);
+  const fact = settledFact({ delta: state, result: live ? { source: 'live', record: record! } : null }), stars = freshStars(world, fact);
   const deal = world.deals?.now && world.deals.now.from < seq, voice = world.said?.[0] === seq;
-  if (!deal && !voice && !path && !moments.length && !lesson && !counted && !turned && !shown && !loss && !sponsor && !signed) return null;
+  if (!stars.length && !deal && !voice && !path && !moments.length && !lesson && !counted && !turned && !shown && !loss && !sponsor && !signed) return null;
   const top = shown ? Math.max(shown.before, shown.after) * 1.15 : 1;
   return <div className="cw-result" data-testid="cw-result">
     {path && <SetFlow path={path} ru={ru} />}
+    {fact && stars.length > 0 && <p data-testid="cw-result-stars"><strong>{fact.rival}</strong><RivalStars memory={world.rivals[fact.rival]} fresh={stars} /></p>}
     {voice && <ResultVoice state={state} world={world} partner={live ? record!.setup.partnerId : undefined} />}
     {deal && <ResultDeal world={world} />}
     {lesson && <div className="cw-earned" data-testid="cw-result-lesson" style={{ backgroundImage: `linear-gradient(90deg, rgba(10, 20, 32, .35), rgba(10, 20, 32, .9) 45%), ${clubLayers(lesson.mentor, inc?.career?.projects ?? 0)}` }}><img className="cw-face" src={mentor?.face.src} alt="" width={72} height={72} />

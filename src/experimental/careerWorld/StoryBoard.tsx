@@ -10,13 +10,15 @@ import { awardArt } from './careerArt';
 import { DeedArt } from './CareerWorld';
 import { lessonById, type Pair } from './lessons';
 import type { Chapter } from './quests';
+import { RivalBook } from './RivalBook';
+import { rivalBook, starTally } from './rivalStars';
 import { FACE, KIND, part, stage } from './Story';
 import { CHAPTER_CLUB, CHAPTER_FACE, NAMES, type Who } from './storyBeats';
 import { CHAPTER_COUNT, chapterTitle, peopleOf, PEOPLE, sceneMark, storyCount, unwatched, type Person, type SceneId } from './storyline';
 import { setLabel } from './view';
 
 /** The club noticeboard: chapters, people and achievements of one career in one place. */
-export type BoardTab = 'chapters' | 'people' | 'feats';
+export type BoardTab = 'chapters' | 'people' | 'rivals' | 'feats';
 type Go = (goal: HorizonGoal, keyboard: boolean) => void;
 const AHEAD: readonly Pair[] = [['Start', 'Начало'], ['First win', 'Первая победа'], ['Club title', 'Титул клуба'], ['Regional title', 'Титул региона'], ['Masters title', 'Титул мастеров'], ['Arena title', 'Титул Арены'], ['Three Arena cups', 'Три кубка Арены'],
   ['World League win', 'Победа в Мировой лиге'], ['Open Cup', 'Открытый кубок'], ['Regional Cup', 'Региональный кубок'], ['National Cup', 'Национальный кубок'], ['World Cup', 'Кубок мира']];
@@ -74,10 +76,11 @@ function Feats({ shelves, inc, onGo, ru }: { shelves: readonly Shelf[]; inc: Inc
 export function StoryBoard({ state, inc, cups, chapter, seen, tab, onTab, onScene, onGo, ru }: { state: DeltaState; inc: IncState | undefined; cups?: CupProgress; chapter?: Chapter; seen: number; tab: BoardTab; onTab: (tab: BoardTab) => void; onScene: (scene: SceneId) => void; onGo?: Go; ru: boolean }) {
   const tabs = useRef<HTMLDivElement>(null);
   if (!inc?.world) return null;
-  const count = storyCount(state, cups), people = peopleOf(state, inc.world), shelves = achievements(state, inc, cups), total = tally(shelves);
+  const count = storyCount(state, cups), people = peopleOf(state, inc.world), shelves = achievements(state, inc, cups), total = tally(shelves), stars = starTally(rivalBook(state, inc.world));
   const TABS: readonly (readonly [BoardTab, Pair, string, boolean])[] = [
     ['chapters', ['Chapters', 'Главы'], `${count}/${CHAPTER_COUNT}`, seen < count],
     ['people', ['People', 'Люди'], `${people.reduce((n, p) => n + p.open, 0)}/${PEOPLE.length * 3}`, unwatched(people, inc.world.guide?.seen).length > 0],
+    ['rivals', ['Rivals', 'Rivals'], `${stars.have}/${stars.total}`, false],
     ['feats', ['Awards', 'Награды'], `${total.done}/${total.total}`, false]];
   const move = (e: KeyboardEvent) => {
     const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!step) return;
@@ -86,9 +89,10 @@ export function StoryBoard({ state, inc, cups, chapter, seen, tab, onTab, onScen
   };
   const page: Readonly<Record<BoardTab, ReactNode>> = {
     chapters: <Chapters inc={inc} count={count} chapter={chapter} seen={seen} onScene={onScene} onGo={onGo} ru={ru} />,
+    rivals: <RivalBook state={state} world={inc.world} onGo={onGo} />,
     people: <People state={state} inc={inc} onScene={onScene} ru={ru} />, feats: <Feats shelves={shelves} inc={inc} onGo={onGo} ru={ru} /> };
   return <section className="x2-card cw-club-board" data-testid="cw-story-shelf" aria-label={ru ? 'Доска клуба' : 'Club board'}>
-    <div className="cw-tabs" role="tablist" aria-label={ru ? 'Доска клуба' : 'Club board'} ref={tabs} onKeyDown={move}>{TABS.map(([id, name, n, fresh]) => <button key={id} type="button" role="tab" id={`cw-tab-${id}`} aria-controls="cw-board-page" aria-selected={tab === id} tabIndex={tab === id ? 0 : -1} data-testid={`cw-board-${id}`} data-fresh={fresh || undefined} onClick={() => onTab(id)}><strong>{name[ru ? 1 : 0]}</strong><span className="x2-num">{n}</span></button>)}</div>
+    <div className="cw-tabs" data-tabs={TABS.length} role="tablist" aria-label={ru ? 'Доска клуба' : 'Club board'} ref={tabs} onKeyDown={move}>{TABS.map(([id, name, n, fresh]) => <button key={id} type="button" role="tab" id={`cw-tab-${id}`} aria-controls="cw-board-page" aria-selected={tab === id} tabIndex={tab === id ? 0 : -1} data-testid={`cw-board-${id}`} data-fresh={fresh || undefined} onClick={() => onTab(id)}><strong>{name[ru ? 1 : 0]}</strong><span className="x2-num">{n}</span></button>)}</div>
     <div role="tabpanel" id="cw-board-page" aria-labelledby={`cw-tab-${tab}`}>{page[tab]}</div>
   </section>;
 }

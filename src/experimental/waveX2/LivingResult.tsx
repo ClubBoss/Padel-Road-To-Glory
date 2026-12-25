@@ -24,7 +24,7 @@ import { unifiedAlphaEnabled } from '../athleteMastery9/techniqueMasteryFlag';
 import { ChestRevealStage } from '../rewardExperience/ChestRevealStage';
 import { ResultHeroSpotlight } from '../artDirection/ClubhouseStageArt';
 import { unifiedAlphaVisualWorldEnabled, visualWorldClubTrophy } from '../visualWorld/visualWorldAssets';
-import { ALEX_X3_BUST_THUMB } from '../waveX3/waveX3Assets';
+import { HeroFace } from '../heroLook/HeroFace';
 import { EQUIPMENT_MASTERY_THRESHOLDS, MASTERY_ROMAN, masteryDuplicateOutcome } from '../bplus/equipmentMastery';
 import { careerResultReaction } from './careerResultReaction';
 import { AthleteKitAccent } from './AthleteKitAccent';
@@ -730,16 +730,15 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
   const continuous = !!presentationQuery && continuousCourtPresentationEnabled(true, presentationQuery);
   const scorePair = (clubhouse || continuous) ? /^(\d+)–(\d+)$/.exec(reward.scoreLabel) : null;
   const accessibleSummary = continuous && presentationQuery?.get('next') === '1';
-  // Name the played pair only from the verified record, never today's roster.
+  // Name the played pair only from the verified record, never today's roster. The one hero goes by the name the player gave.
   const playedHero = playedSetup?.athletes[0];
   const playedPartner = playedSetup?.athletes[1];
   const pairLabel = playedHero?.id === 'hero' && playedPartner?.id === 'partner' &&
     playedHero.name.trim() && playedPartner.name.trim()
-    ? `${playedHero.name} & ${playedPartner.name}` : t('Your pair', 'Ваша пара');
+    ? `${athleteDisplayName ?? playedHero.name} & ${playedPartner.name}` : t('Your pair', 'Ваша пара');
   // Alex is the single career athlete. Do not infer the partner from the current
   // lineup: an archived score may predate a partner change.
-  const playerBust = <img className="club-result-alex"
-    src={ALEX_X3_BUST_THUMB} alt="" width={52} height={52} decoding="async" />;
+  const playerBust = <HeroFace className="club-result-alex" alt="" width={52} height={52} decoding="async" />;
   const playedPartnerId = playedSetup?.partnerId;
   const recordedPartnerArt = playedPartnerId && playedHero?.id === 'hero' && playedPartner?.id === 'partner' &&
     playedHero.name.trim() && playedPartner.name.trim() && Object.hasOwn(PARTNERS_CATALOG, playedPartnerId)

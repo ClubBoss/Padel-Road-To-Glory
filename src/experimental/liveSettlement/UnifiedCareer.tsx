@@ -17,6 +17,7 @@ import { EquipmentMasteryPanel } from '../bplus/EquipmentMasteryPanel';
 import { equipmentMasteryEnabled, EQUIPMENT_MASTERY_DB_SUFFIX, outfitStylesEnabled, OUTFIT_STYLES_DB_SUFFIX, outfitPacingEnabled, OUTFIT_PACING_DB_SUFFIX } from '../bplus/equipmentMastery';
 import { ELEMENT_TRAINING_DB_SUFFIX,ELEMENT_TRAINING_FLAG, elementTrainingEnabled } from '../talentV03/elementTrainingFlag';
 import { A633_CAREER_FLAG, a633CareerEnabled } from '../livePractice/a633Career';
+import { heroLookKey, readHeroLook } from '../heroLook/heroLook';
 import { athleteDisplayNameKey, athleteKitColorKey, readAthleteDisplayName, readAthleteKitColor } from '../waveX2/athleteDisplayName';
 import { staminaCareerEnabled } from '../livePractice/unifiedStamina';
 import { racketChoiceEnabled } from '../bplus/racketChoiceV1';
@@ -645,9 +646,10 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
     // Freeze presentation for this mount; do not add preferences to the recorded sporting setup.
     const name = crownMastery && !delta.draft?.arenaEvent ? readAthleteDisplayName(athleteDisplayNameKey(db, delta.athlete.createdAtMs)) : undefined;
     const kitColor = crownMastery && !delta.draft?.arenaEvent ? readAthleteKitColor(athleteKitColorKey(db, delta.athlete.createdAtMs)) : undefined;
+    const look = careerWorldPage() ? readHeroLook(heroLookKey(db, delta.athlete.createdAtMs)) : undefined;
     setCourt({
       View:presentation.view, pauseOnMount:presentation.interrupted, reservation, checkpoint, scale: courtScale, openingPace: faster,
-      athleteIdentity: name || kitColor ? { name, kitColor } : undefined,
+      athleteIdentity: name || kitColor || look ? { name, kitColor, ...(look ? { look } : {}) } : undefined,
       returnOwner: bindReturn ? { row: current.row, identity: save.identity, reservation } : undefined,
       loaded: { setup, builds: setupBuilds(setup, courtScale), source: 'career',
         equipment: mapNativeArchiveToEquipmentLoadout(delta.draft?.archiveLoadout) },
