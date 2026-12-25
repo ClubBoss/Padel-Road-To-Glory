@@ -1137,7 +1137,7 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
             {!premiumVisualResult && showPayoffBeforeReview && earnedPayoff}
             {premiumVisualResult && inspectFinal && <WatchRally record={inspectFinal} locale={ru ? 'ru' : 'en'} />}
             {compactAnalysis && seriesOutcome}
-            <ResultWorld state={state} inc={careerInc} record={liveRecord} direction={worldDirection} onFix={onWorldFix} busy={busy} ru={ru} />
+            <ResultWorld you={athleteDisplayName} state={state} inc={careerInc} record={liveRecord} direction={worldDirection} onFix={onWorldFix} busy={busy} ru={ru} />
             {worldSteps}
             <ResultAmbition career={worldCareer} onGo={onWorldGoal} busy={busy} ru={ru} />
             <ResultReputation ownGoal={Boolean(worldCareer?.mine)} state={state} inc={careerInc} ru={ru} addedOnly={Boolean(rankedEvent)} />

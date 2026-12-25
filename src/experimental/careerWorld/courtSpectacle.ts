@@ -6,6 +6,7 @@ import { CourtGait } from './courtGait';
 import { CourtWindup } from './courtWindup';
 import type { Team } from '../livePractice/ball';
 import { ducksInStands } from './duckFans';
+import { BANNER_HIGH, bannerCloth, bannerSpots, bannerWidth, courtFame, seatsFor } from './courtFame';
 
 /**
  * What makes a point on the Career World court worth watching: spectators behind the glass, a camera that goes to the pair
@@ -239,7 +240,7 @@ export class CourtSpectacle {
     if (!this.sheet) return;
     const { crop } = getCourtCalibration(FRAMING), kx = stage.width / (896 * crop.width), ky = stage.height / (1200 * crop.height);
     const X = (raw: number) => stage.x + (raw - 896 * crop.left) * kx, Y = (raw: number) => stage.y + (raw - 1200 * crop.top) * ky;
-    const [front, back] = CROWD[this.club] ?? CROWD[0]!, ducks = ducksInStands(), ball = frame.ball.position;
+    const fame = courtFame(), [front, back] = seatsFor(CROWD[this.club] ?? CROWD[0]!, fame.level), ducks = ducksInStands(), ball = frame.ball.position;
     // Heads follow the ball, as they do along any court.
     const side = ball.mode === 'world-3d' && frame.ball.visible ? Math.max(-1, Math.min(1, ball.x / 2.5)) : 0;
     this.look += (side - this.look) * .12;
@@ -269,6 +270,12 @@ export class CourtSpectacle {
     ctx.restore();
     ctx.imageSmoothingEnabled = false;
     for (const post of POSTS) ctx.drawImage(court, post - 5, GLASS.top, 10, GLASS.floor - GLASS.top, X(post - 5), Y(GLASS.top), 10 * kx, (GLASS.floor - GLASS.top) * ky);
+    // The player's own people hang the name low on the glass during play and lift it for a point won.
+    const joy = end && end.winner === 'near' && reaction && end.age < until, wide = bannerWidth(fame.name);
+    for (const [i, at] of bannerSpots(fame.name, fame.level, [GLASS.left, ...POSTS, GLASS.right]).entries()) {
+      const cloth = bannerCloth(fame.name, i), wave = calm ? 0 : Math.sin(this.clock / (joy ? 90 : 900) + i * 2) * (joy ? 3 : 1);
+      if (cloth) ctx.drawImage(cloth, X(at - wide / 2), Y(GLASS.floor - BANNER_HIGH - 2 - (joy ? 44 : 0) + wave), wide * kx, BANNER_HIGH * ky);
+    }
   }
 
   private drawBits(ctx: CanvasRenderingContext2D, stage: StageRect, ground: boolean): void {
