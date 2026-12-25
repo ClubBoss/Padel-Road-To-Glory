@@ -454,3 +454,5 @@ The second club's champion, Camila & Diego, is a wall only on one plan: 60 Auto 
 
 A lesson that asks for a plan, a side or a partner is not shown on Matchday before a club title set (`lessonWaits`): an imitated novice
 took "Win a set with Defence" into the final and lost it 0:2. The lesson still counts there if the player does it.
+
+Settings for text size, motion, touch and the left hand, and two more imitated players: [comfort.md](comfort.md).

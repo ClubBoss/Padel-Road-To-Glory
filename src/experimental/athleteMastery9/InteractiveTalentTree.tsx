@@ -1,6 +1,6 @@
 import { playerWords } from '../careerWorld/plainWords';
 import { sportingChoiceContactHint } from '../talentV03/ordinaryTechniqueCopy';
-import { Check, ChevronDown, Droplets, Flame, GitMerge, Lock, Mountain, Sparkles, Wind } from 'lucide-react';
+import { BookOpenCheck, Check, ChevronDown, Droplets, Flame, GitMerge, Lock, Mountain, Sparkles, Wind } from 'lucide-react';
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
   availableSp,
@@ -157,7 +157,10 @@ export function InteractiveTalentTree({
           : status === 'needs-slot' || status === 'needs-point'
             ? 'needs-point'
             : 'ready';
+    /** Learned and not worn: its own words and mark, so that a tap on Learn visibly did something. */
+    const known = courtScenes && learned && !equipped && status !== 'locked';
     const badge =
+      known && status === 'needs-point' ? t('Learned · needs a point', 'Изучен · нужно очко') : known && status === 'needs-slot' ? t('Learned · no free slot', 'Изучен · нет слота') :
       status === 'planned'
         ? t('Not in this pilot', 'Не входит в этот тест')
         : status === 'locked'
@@ -185,7 +188,7 @@ export function InteractiveTalentTree({
           ? t('Unequip · return 1 point', 'Снять · вернуть 1 очко')
           : t('Equip · use 1 point', 'Оснастить · занять 1 очко');
 
-    return { id, copy, requirements, family, stats, admitted, access, learned, equipped, status, tone, badge, tier, action, actionLabel };
+    return { id, copy, requirements, family, stats, admitted, access, learned, equipped, status, tone, known, badge, tier, action, actionLabel };
   }
 
   const allNodes = TECHNIQUE_IDS_V1.map(evaluateTechnique);
@@ -272,6 +275,7 @@ export function InteractiveTalentTree({
               {!witness && <span><Lock size={12} aria-hidden="true"/>{t('Finish 1 ordinary Live set','Завершите 1 обычный Live-сет')}</span>}
             </div>
           </> : <p>{t('Planned only. Does not change your game.', 'Пока только в плане. Не влияет на игру.')}</p>}
+          {info.known && info.status === 'needs-point' && !equippedIds.length && <p className="cw-learned" data-testid="cw-technique-learned"><BookOpenCheck size={18} aria-hidden="true" />Learned for good. Your next free point puts it on court.</p>}
           {renderAction(info, true)}
         </article> : <TalentNodeCard
           family={info.family}
@@ -492,6 +496,8 @@ export function InteractiveTalentTree({
                     <Check size={14} aria-hidden="true" />
                   ) : !info.admitted || info.status === 'locked' ? (
                     <Lock size={13} aria-hidden="true" />
+                  ) : info.known ? (
+                    <BookOpenCheck size={14} aria-hidden="true" />
                   ) : (
                     <AxisIcon axis={info.family} size={14} />
                   )}
@@ -539,6 +545,8 @@ export function InteractiveTalentTree({
                     <Check size={14} aria-hidden="true" />
                   ) : !info.admitted || info.status === 'locked' ? (
                     <Lock size={13} aria-hidden="true" />
+                  ) : info.known ? (
+                    <BookOpenCheck size={14} aria-hidden="true" />
                   ) : (
                     <GitMerge size={14} aria-hidden="true" />
                   )}

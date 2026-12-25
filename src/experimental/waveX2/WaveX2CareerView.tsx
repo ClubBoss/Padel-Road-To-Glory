@@ -1,6 +1,7 @@
 import { planRecord } from '../careerWorld/model';
 import { planWord } from '../careerWorld/planNames';
-import { lostWith } from '../careerWorld/lostWith';
+import { lastSetup } from '../careerWorld/lastSetup';
+import { pageTop } from '../careerWorld/pageTop';
 import { RouteFeedbackButton } from './RouteFeedbackButton';
 import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
 import '../premiumVisualPilot/palette.css';
@@ -577,13 +578,13 @@ export function WaveX2CareerView({
   const [carryNotice, setCarryNotice] = useState(() => returnNotice(state, carriedPreparation, Boolean(preparedChoice)));
   const keptLocaleOpening = choice?.kind === 'ordinary' && choice.name === localeOpening?.target?.rival &&
     state.matchSeq === localeOpening.target.seq && state.cleared === localeOpening.target.frontier;
-  const [lostSetup] = useState(() => careerWorldPage() ? lostWith(state, liveRecord) : undefined);
+  const [playedSetup] = useState(() => careerWorldPage() ? lastSetup(state, liveRecord) : undefined);
   const [courtSide, setCourtSide] = useState<'left' | 'right' | undefined>(() =>
-    courtSideEnabled ? (localeOpening?.target ? localeOpening.target.side : preparedChoice ? preparation?.side : lostSetup?.side) : undefined);
+    courtSideEnabled ? (localeOpening?.target ? localeOpening.target.side : preparedChoice ? preparation?.side : playedSetup?.side) : undefined);
   const [plan, setPlan] = useState<MatchPlan>(() => state.draft?.plan ?? localeOpening?.target?.plan
     ?? ((preserveRematchPlan || preparation?.development) && preparedChoice ? preparation?.plan : undefined)
-    // A court match unmounts this screen: a rematch starts from the plan and side it was lost with, not silently from Standard.
-    ?? lostSetup?.plan ?? 'balanced');
+    // A court match unmounts this screen: the next set starts from the plan and side last played, not silently from Standard.
+    ?? playedSetup?.plan ?? 'balanced');
   const intent = integrity ? matchIntent(state, choice, postCrownLive) : undefined;
   // Carry is only a default for Matchday and the explicitly relabeled Home action.
   // Explicit opponent choices always win; no other entry changes its behavior.
@@ -1227,7 +1228,7 @@ export function WaveX2CareerView({
     setOpenArena(false);
     if (next !== 'career') { journalReturnFocus.current = undefined; setStoryOpen(false); setJournalRequest(undefined); requestJournalSchool(0); }
     setTab(next);
-    window.scrollTo(0, 0);
+    pageTop();
   };
 
   function goFromControl(next: Tab, keyboard: boolean, sub?: X2AthleteTab) {

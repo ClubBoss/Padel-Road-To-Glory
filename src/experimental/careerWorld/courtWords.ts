@@ -11,7 +11,7 @@ export const COURT_CUES: Partial<Record<string, string>> = {
   swingNotPlayable: 'Wait for the ball',
   downgrade: 'Move closer for a power shot',
 };
-export const AIM_AGAIN = 'Hold right to aim again';
+export const aimAgain = (aimOnLeft: boolean) => `Hold ${aimOnLeft ? 'left' : 'right'} to aim again`;
 
 /** Said at the moment of the hit, and only when the shot really risked going out: a corner that is safe enough is a good aim. */
 export const aimAdvice = (risk: RehearsalAimRisk | undefined): string | undefined =>

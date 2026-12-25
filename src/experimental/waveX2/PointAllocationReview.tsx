@@ -96,8 +96,8 @@ export function PointAllocationReview({ choice, t, onInvest, onKeep, onReviewTec
       <strong>{rank}</strong>
       {choice.comparison && <GrowthComparison comparison={choice.comparison} t={t} />}
       <small>{!choice.comparison && kit !== 0 && <>{t(`Gear bonus ${signedKit} unchanged`, `Бонус экипировки ${signedKit} не изменится`)} · </>}
-        {choice.remaining === 1 ? t('1 development point left','Останется 1 очко развития')
-          : t(`${choice.remaining} development points left`, `Остаток очков развития: ${choice.remaining}`)}</small>
+        {choice.remaining === 1 ? t('After this: 1 development point left','Останется 1 очко развития')
+          : t(`After this: ${choice.remaining} development points left`, `Остаток очков развития: ${choice.remaining}`)}</small>
       <small>{t('Investing is permanent. You can keep the point and still play or train.',
         'Вложение необратимо. Можно сохранить очко и всё равно играть или тренироваться.')}</small>
       {angle && <small>{angle}</small>}

@@ -192,3 +192,12 @@
 .inc2-funded b { font-size: 12.5px; letter-spacing: -.02em; white-space: nowrap; }
 @keyframes cw-funded { from { opacity: 0; transform: translateY(6px); } }
 @media (prefers-reduced-motion: reduce) { .inc2-funded li { animation: none; } }
+
+/* A technique that is learned but not worn: said in words and with an open book, not by a darker tile. */
+.cw-learned { display: flex; align-items: center; gap: 8px; margin: 0; padding: 9px 11px; border-radius: 12px; background: rgba(255, 244, 214, .12); color: #fff4d6; font-size: 14px; line-height: 1.35; font-weight: 600; } .cw-learned svg { flex: none; color: #ffd98a; }
+/* An attribute with a kit bonus ("5 +0.15") keeps to its own card on a 320 px layout. */
+.x2.x2.x2[data-career-world] [data-athlete-tab] .legacy-axes > button { grid-template-columns: auto minmax(max-content, 1fr) auto; min-width: 0; }
+/* The level badge stands at the picture's lower edge, not over the number of owned items. */
+.x2.x2.x2[data-career-world] .x2-slot .rx-slot-lv-pill { top: auto; right: auto; bottom: 24px; left: 5px; }
+/* Both pairs on the result are read alike; who won is said by the title and the score. */
+.x2.x2.x2[data-career-world] .living-result[data-club-result] .living-result-own-label, .x2.x2.x2[data-career-world] .living-result[data-club-result] .living-result-own-label span { color: #fff4d6; font-weight: 700; }

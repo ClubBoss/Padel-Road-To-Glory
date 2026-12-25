@@ -49,6 +49,7 @@ function setCalm(on: boolean): void {
   else { for (const [media, text] of before) media.mediaText = text; before.clear(); }
   if (!watching) { watching = true; document.addEventListener('load', e => { if (calm && e.target instanceof HTMLLinkElement) calmSheets(); }, true); }
 }
+export const calmMotion = (): boolean => calm;
 export function applyComfort(now = readComfort()): void {
   if (typeof document === 'undefined') return;
   const meta = document.querySelector('meta[name="viewport"]'), content = viewportFor(now.big && canGrow());

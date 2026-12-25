@@ -60,6 +60,7 @@ import { restoreCheckpoint } from './isolation';
 import { AutoFinisher } from './finishAuto';
 import { LiveMatchRecorder, type LiveMatchRecord, type RecorderCheckpoint } from './record';
 import './disposableCareer.css';
+import { pageTop } from '../careerWorld/pageTop';
 import { incExtension, type IncSave } from '../incrementalV02/extension';
 import { configOf, incCurve, validInc } from '../incrementalV02/state';
 import { inc2CareerDb, inc2Carry, inc2EcoV2Enabled, inc2Enabled, inc2Ladder } from '../incrementalV02/flag';
@@ -641,7 +642,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
       return;
     }
     setProblem(undefined);
-    window.scrollTo(0, 0);
+    pageTop();
     setFocusDraftReturn(false);
     // Freeze presentation for this mount; do not add preferences to the recorded sporting setup.
     const name = crownMastery && !delta.draft?.arenaEvent ? readAthleteDisplayName(athleteDisplayNameKey(db, delta.athlete.createdAtMs)) : undefined;
