@@ -360,3 +360,14 @@ Fact: a champion of all four clubs was still called "Unknown name" at set 60 (25
 - Match: the page ends at the tab bar, the build on court (`liveBuild`) is above the play button, the record with a pair says won and lost. Home: income and pet buttons stand at the edges of the screen.
 - 375x553, before and after, 30 sets: Talents 2.6 to 2.1 screens, Partner 2.5 to 1.7, Career 2.4 to 2.2; Play on the return card 652 to 419 px from the top (the tab bar starts at 489).
 - `phone-audit.mjs` RESULT=1 now also finds the "View reward" button, which mid-career title sets use. Without a graphics card a full set takes many minutes.
+
+## The mentor watches the set (25 Dec, wave 6 after the Crown)
+
+Fact: the story asks for mentor lessons, but on court nothing showed that a lesson was running or how it stood.
+
+- `careerWorld/courtLesson.tsx`: the career view hands over the running lesson (`bringLesson`), the court shows a note on the point card: after a point that moved the lesson and at the end of a game. Winners, own errors and lost games are dots, balls reached in time are a bar with the 35% mark; other lessons show the face, the title and the sets already counted. A cross means this set can no longer finish it.
+- Reading only. The lesson is still settled from the verified set (`lessons.ts`, `readSetForm`). A set opened in the middle shows nothing, because its earlier points are not there to count. A lesson about a plan is silent on another plan or after the plan was changed, as such a set does not count.
+- Lesson texts call the plans by their names on the buttons: Defence, Aggression.
+- Home training shows the attribute with the points the player added, the number Athlete shows (`own` in `DrillQueueCard`); it was 13 on Home and 17 on Athlete in the same career.
+- Career numbers no longer run into one another from 100 sets on.
+- The paw on Home (pets and things) opens with the first win instead of the first title or the tenth set. Prices are the same.
