@@ -1,5 +1,5 @@
 import { careerWorldPage } from '../careerWorld/flag';
-import { Pips } from '../careerWorld/MiniCourt';
+import { Pips, SideCourt } from '../careerWorld/MiniCourt';
 import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
 import './premiumWardrobe.css';
 import './premiumAthleteJourney.css';
@@ -177,7 +177,7 @@ export function WaveX2Athlete({
   onStartCoach,
   onCoachPausedHome,
   onImproveAxis,
-  onSelectSide,
+  onSelectSide, ownSide,
   onInviteTrial,
   onOpenTrial, trialMatchMode,
   onSwitchPartner,
@@ -262,7 +262,7 @@ export function WaveX2Athlete({
   onStartCoach: (axis: PrimaryAxisId) => void;
   onCoachPausedHome?: (axis: PrimaryAxisId) => void;
   onImproveAxis: (axis: PrimaryAxisId) => void;
-  onSelectSide: (side: CourtSide) => void;
+  onSelectSide: (side: CourtSide) => void; /** Career World: the side every set starts from. */ ownSide?: CourtSide;
   onInviteTrial: (id: string) => void;
   onOpenTrial?: () => void;
   trialMatchMode?: 'live' | 'quick';
@@ -1590,6 +1590,11 @@ export function WaveX2Athlete({
               const future = alternatives.filter(p => !available.includes(p));
               return <div className="x2-list pv-pair-path">
                 {active.map(renderPartner)}
+                {gearTiles && <section className="cw-own-side" data-testid="cw-own-side">
+                  <h3 id="cw-own-side-title">Your side</h3>
+                  <div role="radiogroup" aria-labelledby="cw-own-side-title">{(['left', 'right'] as const).map(side => <button key={side} type="button" role="radio" aria-checked={ownSide === side} data-testid={`wx-side-${side}`}
+                    disabled={disabled || Boolean(state.draft)} onClick={() => onSelectSide(side)}><SideCourt side={side} /><span>{side === 'left' ? 'Left' : 'Right'}</span></button>)}</div>
+                </section>}
                 {available.length > 0 && <strong className="pv-pair-available">{t('Available partners','Доступные напарники')}</strong>}
                 {gearTiles && available.length > 0 ? <div className="cw-partner-row" role="group" aria-label={t('Available partners','Доступные напарники')}>{available.map(renderPartner)}</div> : available.map(renderPartner)}
                 {future.length > 0 && <details className="pv-panel pv-disclosure pv-later-partners" data-testid="pv-later-partners">
@@ -1602,8 +1607,8 @@ export function WaveX2Athlete({
             })()}
             {premiumAthlete && <>
               {!premiumWardrobe && !state.cleared && <p className="x2-small">{t('New partners after your first club title.', 'Новые напарники после первого клубного титула.')}</p>}
-              {state.cleared > 0 && <details className="em2-partner-side">
-                <summary>{gearTiles ? t('Court side', 'Сторона корта') : t('Side · Quick Result', 'Сторона · Быстрый результат')}</summary>
+              {state.cleared > 0 && !gearTiles && <details className="em2-partner-side">
+                <summary>{t('Side · Quick Result', 'Сторона · Быстрый результат')}</summary>
             <div className="x2-split">
               <div>
                 <span className="x2-eyebrow">{t('Doubles pair', 'Пара')}</span>

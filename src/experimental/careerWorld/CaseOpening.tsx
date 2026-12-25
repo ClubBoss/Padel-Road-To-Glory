@@ -1,5 +1,5 @@
 import { Check, Sparkles } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { archiveModel, type ArchiveCase, type ModelId } from '../bplus/archive';
 import { archiveIdentityName, archiveModelName, archiveRarityName, archiveSeriesName, localize, slots } from '../bplus/archiveLabels';
 import { MASTERY_ROMAN, masteryDuplicateOutcome } from '../bplus/equipmentMastery';
@@ -21,6 +21,17 @@ export function CaseRow({ count, onOpen, disabled }: { count: number; onOpen: ()
     <img src={visualWorldChestArt('common', 'anticipation')} alt="" width={56} height={56} decoding="async" /><strong>{count > 1 ? `${count} cases` : 'Your case'}</strong><b>Open</b></button>;
 }
 
+const SPARKS = Array.from({ length: 8 }, (_, i) => i);
+/** The prize of the set, large and alive: it breathes, a light runs over it and now and then it cannot wait. The whole picture is the button. */
+export function CaseHero({ onOpen, disabled }: { onOpen: () => void; disabled?: boolean }) {
+  const art = visualWorldChestArt('common', 'anticipation');
+  return <button type="button" className="cw-case-hero" data-testid="cw-case-open" disabled={disabled} onClick={onOpen} aria-label="Open your case">
+    <span className="cw-case-stage" aria-hidden="true"><i className="cw-case-rays" /><i className="cw-case-glow" /><i className="cw-case-ground" />
+      <span className="cw-case-body" style={{ '--case': `url(${art})` } as CSSProperties}><img src={art} alt="" width={256} height={256} decoding="async" /><i /></span>
+      {SPARKS.map(i => <b key={i} style={{ '--i': i } as CSSProperties} />)}</span>
+    <strong>Open case</strong></button>;
+}
+
 /** The case shakes, opens and gives what it holds. A tap skips the wait; with calm motion there is none. */
 export function CaseOpening({ receipt, state, onWear, onClose, disabled }: { receipt: ArchiveCase; state: DeltaState; onWear: (id: ModelId) => unknown; onClose: () => void; disabled?: boolean }) {
   const box = useRef<HTMLDialogElement>(null), done = useRef<HTMLButtonElement>(null);
@@ -28,7 +39,7 @@ export function CaseOpening({ receipt, state, onWear, onClose, disabled }: { rec
   const archive = state.archive, models = receipt.draws.map(d => archiveModel(d.id));
   const best = RANK[Math.max(...models.map(m => RANK.indexOf(m.grade)))] ?? 'common';
   useEffect(() => { const node = box.current; if (node && !node.open) if (node.showModal) node.showModal(); else node.open = true; }, []);
-  useEffect(() => { if (open) { done.current?.focus({ preventScroll: true }); return; } const timer = window.setTimeout(() => setOpen(true), 1100); return () => window.clearTimeout(timer); }, [open]);
+  useEffect(() => { if (open) { done.current?.focus({ preventScroll: true }); return; } const timer = window.setTimeout(() => setOpen(true), 1400); return () => window.clearTimeout(timer); }, [open]);
   const rows = receipt.draws.map((draw, i) => {
     const model = models[i]!, base = draw.duplicate ? undefined : compareToEquipped(archive?.equipped ?? {}, draw.id);
     const real = base && archive?.equipmentMastery === 1 ? compareToEquipped(archive.equipped, draw.id, archive) : base;
@@ -36,7 +47,9 @@ export function CaseOpening({ receipt, state, onWear, onClose, disabled }: { rec
   });
   const wear = rows.length === 1 && rows[0]!.fit === 'equip' ? rows[0]!.draw.id : undefined;
   return <dialog ref={box} className={`cw-case x2-r-${best}`} data-testid="cw-case" data-open={open || undefined} aria-label={open ? 'Your new gear' : 'Opening the case'} onCancel={e => { e.preventDefault(); onClose(); }} onClick={() => { if (!open) setOpen(true); }}>
-    <img className="cw-case-chest" src={visualWorldChestArt(open ? best : 'common', open ? 'revealed' : 'anticipation')} alt="" width={160} height={160} draggable={false} />
+    <div className="cw-case-scene" aria-hidden="true"><i className="cw-case-rays" /><i className="cw-case-glow" />
+      <img key={open ? 'open' : 'closed'} className="cw-case-chest" src={visualWorldChestArt(open ? best : 'common', open ? 'revealed' : 'anticipation')} alt="" width={256} height={256} draggable={false} />
+      {open && <i className="cw-case-flash" />}{open && SPARKS.map(i => <b key={i} style={{ '--i': i } as CSSProperties} />)}</div>
     {open && <>
       <ul className="cw-case-items" data-many={rows.length > 1 || undefined}>{rows.map(({ draw, model, better, fit, copy }) => <li key={draw.id} className={`x2-r-${model.grade}`} data-testid="cw-case-item" data-model={draw.id}>
         <CollectionItemArt id={draw.id} />

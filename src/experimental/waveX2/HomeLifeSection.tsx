@@ -5,7 +5,8 @@ import { bigBuyReady, DrillQueueCard, drillsOpen, HomeGoals, SpendCard, TitleLog
 import type { SeasonSources } from '../careerWorld/season';
 import type { LiveMatchRecord } from '../liveSettlement/record';
 import { DealCard } from '../careerWorld/OffCourt';
-import { Deck } from '../careerWorld/Deck';
+import { Deck, type DeckCard } from '../careerWorld/Deck';
+import { useHomeCards, type HomeCard } from '../careerWorld/homeCards';
 import { dealsOpen } from '../careerWorld/life';
 import { MorningWord, morningOf } from '../careerWorld/morning';
 import { HomeMoment } from '../careerWorld/HomeMoment';
@@ -98,7 +99,8 @@ export function HomeReturnSummary({ cups, state, rpg, inc, act, returning, route
 }
 
 /** Trophy shelf and career horizon: success shown at home, and goals for this season and the long term. */
-export function HomeLifeSection({ open = () => true, athlete, gym, more, onAwards, season, record, cups, state, rpg, inc, act, routes, t, ru, disabled, veteranProgress, veteranWins, rival, direction, activeArena = false, clubhouse = false }: {
+export function HomeLifeSection({ onLook, open = () => true, athlete, gym, more, onAwards, season, record, cups, state, rpg, inc, act, routes, t, ru, disabled, veteranProgress, veteranWins, rival, direction, activeArena = false, clubhouse = false }: {
+  /** Career World: a section of Home was opened. */ onLook?: (id: string) => void;
   /** Career World TEST: sections this career has met. */ open?: (section: 'goals' | 'invest') => boolean; /** Career World TEST: opens the awards of this career. */ onAwards?: (keyboard: boolean) => void;
   /** Career World TEST: the ranked season and the last Live set, for the album. */ season?: SeasonSources; record?: LiveMatchRecord;
   /** Career World TEST: the athlete's own next step, and the home gym; each lives in the section it belongs to. */ athlete?: ReactNode; gym?: ReactNode; /** Career World TEST: the shelf, the homes and the notes. */ more?: ReactNode;
@@ -112,9 +114,7 @@ export function HomeLifeSection({ open = () => true, athlete, gym, more, onAward
   const career = useMemo(() => careerGoals(state, rpg, inc, veteranProgress, caseLed, cups), [state, rpg, inc, veteranProgress, caseLed, cups]), goals = career.goals;
   // Career World TEST: play, train, one goal, one place for money and one cabinet. Milestones wait in the fold below.
   const titles = inc?.world ? cabinetTitleIds(state, cups?.titles, inc.world.titles) : [];
-  if (inc?.world) return <>
-    <HomeMoment inc={inc} t={t} ru={ru} />
-    <Deck sheet id="cw-home-deck" label={t('Home', 'Дом')} cards={[
+  const sections: readonly (DeckCard & { id: HomeCard })[] = inc?.world ? [
       { id: 'train', label: t('Train', 'Тренировка'), icon: Dumbbell, off: activeArena || !drillsOpen(state) && !athlete, mark: Boolean(rpg && availableSp(rpg) > 0),
         panel: <>{!activeArena && <DrillQueueCard own={rpg && { power: permanentRank(rpg, 'power'), agility: permanentRank(rpg, 'agility'), control: permanentRank(rpg, 'control') }} state={state} inc={inc} act={act} disabled={disabled} rival={rival} direction={direction} t={t} ru={ru} />}{athlete}</> },
       { id: 'goals', label: t('Goals', 'Цели'), icon: Target, off: !open('goals'), mark: Boolean(careerView(state, inc)?.choice),
@@ -127,7 +127,12 @@ export function HomeLifeSection({ open = () => true, athlete, gym, more, onAward
       { id: 'titles', label: t('Titles', 'Титулы'), icon: Trophy, off: titles.length === 0,
         panel: <TitleLog owned={titles} inc={inc} album={{ state, season, record, onNext: disabled || activeArena ? undefined : (goal, keyboard) => followGoal(goal, routes, keyboard) }} t={t} ru={ru} /> },
       { id: 'more', label: t('More', 'Ещё'), icon: Layers, off: !more, panel: more },
-    ]} />
+  ] : [];
+  const { shown, fresh, look } = useHomeCards(state, inc, sections.filter(c => !c.off).map(c => c.id));
+  if (inc?.world) return <>
+    <HomeMoment inc={inc} t={t} ru={ru} />
+    <Deck sheet id="cw-home-deck" label={t('Home', 'Дом')} onLook={id => { look(id); onLook?.(id); }}
+      cards={sections.map(c => ({ ...c, off: !shown.includes(c.id), fresh: fresh.includes(c.id) }))} />
     {activeArena && <p className="x2-small" data-testid="arena-home-goals-readonly">{t('Goals reopen after the Arena tour.','Цели снова откроются после тура Арены.')}</p>}
   </>;
   return <>

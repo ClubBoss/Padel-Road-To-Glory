@@ -488,3 +488,10 @@ Elmar: the screens are overloaded, the win panel scrolls, a case must be opened 
 - Do not key `CaseOpening` by its place in the archive: the state is rebuilt by the save and the scene would start again.
 - A story page never opens over the case scene (`told` waits for `!unboxed`).
 - Not done yet: Gear, Training, Talents, Partner keep the old look until Elmar has seen this one.
+
+## Festive case, Home one picture at a time, the side chosen once (Elmar's answer to wave 3)
+
+- Result with a closed case: `CaseHero` is the one bright button (rays, breathing glow, light over the lid, a jump now and then), the next step stays quiet until the case is open. Only transform and opacity move; calm motion stops all of it. Chest art is 256x256, shown at up to 190 px.
+- Home: `homeCards.ts` spreads out what a first title would open at once (More from set 5, Goals 6, Titles 7, Sponsors 9). A new picture is gold with "New" until opened. Careers already under way keep everything they see; the note is presentation only.
+- Side: chosen on the partner page (`ownSide.ts`, localStorage), used by every set; Match no longer asks. A lesson may ask for the other side for its own set, then Match shows one line about it. Until a choice is made the last set's side is used, as before.
+- Career stays as in wave 3 until Elmar picks one of the pictured variants.
