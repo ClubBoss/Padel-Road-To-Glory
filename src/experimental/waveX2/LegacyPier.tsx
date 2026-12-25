@@ -1,3 +1,4 @@
+import { careerWorldPage } from '../careerWorld/flag';
 import { faceArt } from '../careerWorld/careerArt';
 import { elenaPortrait } from './completePortraits';
 import { partnerPortrait } from './PlaytestKit';
@@ -127,7 +128,7 @@ export function LegacyPier({state,ru,tideActions,premiumStory=false,restoredCano
              : t('Learned. ', 'Приём изучен. ') + equipmentChoice;
  const softAngleLesson = softAngle ? <>
    <small>{t('When equipped, Soft Angle can shorten a prepared short diagonal volley near the net in Live.',
-     'В Live оснащённый «Мягкий угол» может укоротить подготовленный диагональный удар с лёта у сетки.')}</small>
+     careerWorldPage() ? 'Приём «Мягкий угол» может укоротить подготовленный диагональный удар с лёта у сетки.' : 'В Live оснащённый «Мягкий угол» может укоротить подготовленный диагональный удар с лёта у сетки.')}</small>
    <small data-testid="tide-soft-angle-state">{softAngleProgress}</small>
    <button type="button" className="x2-btn is-small is-quiet" data-testid="tide-soft-angle-review"
      onClick={e => softAngle.open(e.detail === 0)}>{t('Review Soft Angle', 'Открыть «Мягкий угол»')}</button>

@@ -191,3 +191,4 @@ Plan and scores: `release-atlas-plan.md`. Release build: `release-build.md`. No 
   `scripts/career-art-gear.py` and `scripts/career-art-faces.py`. The shirt on Alex follows the picture (`JERSEY_RGB`), on screens and on court.
   The racket on court keeps its role colour (power red, control teal), and the grip and wristband on court still have three colours.
 - **Whole careers on court** can be replayed with `npm run -s career:court` (add `-- --plans` to compare plans pair by pair). Results: `release-atlas-plan.md`.
+Wave 4: rivals wear their portrait's colours on court (`courtLook.ts`, read from `people.json`); colour only, so records replay unchanged.

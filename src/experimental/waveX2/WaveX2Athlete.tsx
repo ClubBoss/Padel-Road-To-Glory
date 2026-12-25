@@ -1,3 +1,4 @@
+import { careerWorldPage } from '../careerWorld/flag';
 import { Pips } from '../careerWorld/MiniCourt';
 import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
 import './premiumWardrobe.css';
@@ -780,7 +781,7 @@ export function WaveX2Athlete({
             {premiumWardrobe && kit && equippedId && copies && (() => {
               const count=copies.get(equippedId)??0, level=masteryLevel(count), next=level === 5 ? undefined : EQUIPMENT_MASTERY_THRESHOLDS[level];
               return <p className="pv-wardrobe-merge" data-testid="pv-wardrobe-merge">
-                <strong>Merge {MASTERY_ROMAN[level-1]}</strong>
+                <strong>{careerWorldPage() ? t('Merge', 'Слияние') : 'Merge'} {MASTERY_ROMAN[level-1]}</strong>
                 <span>{next === undefined ? t('Maximum level','Максимальный уровень') :
                   t(`${count}/${next} copies to ${MASTERY_ROMAN[Math.min(level,4)]}`, `${count}/${next} копий до ${MASTERY_ROMAN[Math.min(level,4)]}`)}</span>
               </p>;

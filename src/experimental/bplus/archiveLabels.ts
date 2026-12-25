@@ -1,5 +1,7 @@
 import { ARCHIVE_SLOTS, ARCHIVE_GRADES, racketRoleOf, archiveModel, type ArchiveCase, type ArchiveTier } from './archive';
 
+import { careerWorldPage } from '../careerWorld/flag';
+
 // Lightweight shared presentation; importing a model name must not load legacy gear screens.
 type Translate = (en: string, ru: string) => string;
 export const localize = (t: Translate, pair: readonly [string, string]) => t(pair[0], pair[1]);
@@ -17,10 +19,13 @@ export const identity = { common: ['Rally', 'Ралли'], rare: ['Match', 'Ма
 export const archiveSeriesName = (t: Translate, tier: ArchiveTier) => localize(t, series[tier]);
 export const archiveIdentityName = (t: Translate, grade: typeof ARCHIVE_GRADES[number]) => localize(t, identity[grade]);
 export const archiveRarityName = (t: Translate, grade: typeof ARCHIVE_GRADES[number]) => localize(t, grades[grade]);
+/** The racket's direction inside a name: a plain word in Career World, the older working name elsewhere. */
+export const racketRoleName = (t: Translate, role: 'drive' | 'precision') =>
+  careerWorldPage() ? ' · ' + (role === 'drive' ? t('Power', 'Сила') : t('Control', 'Контроль')) : role === 'drive' ? ' Drive' : ' Precision';
 export const archiveModelName = (t: Translate, id: ArchiveCase['draws'][number]['id'], stable = false) => {
   const item = archiveModel(id);
   const role = racketRoleOf(id);
-  const slotName = localize(t, slots[item.slot]) + (role ? ' ' + (role === 'drive' ? 'Drive' : 'Precision') : '');
+  const slotName = localize(t, slots[item.slot]) + (role ? racketRoleName(t, role) : '');
   return (stable ? localize(t, series[item.tier]) + ' ' + localize(t, identity[item.grade]) + ' ' + slotName : slotName) + ' · ' + localize(t, grades[item.grade]) + ' · ' + tierLabel(t, item.tier);
 };
 /** Series, and grade with the racket's own direction, for places that already show the slot. */

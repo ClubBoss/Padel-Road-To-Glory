@@ -77,6 +77,8 @@ const importCourt = () => import('../livePractice/LivePractice').then(m => m.Liv
 
 /** `vite build --mode release`. */
 const RELEASE = import.meta.env.MODE === 'release';
+/** The release page's own first picture (scripts/release-page.mjs), kept until the career is on screen. */
+const Boot = () => <div className="boot" role="status"><img src="/assets/release/boot.webp" alt="" width={112} height={112} /><b>Padel: Road to Glory</b><i /></div>;
 export const UNIFIED_CAREER_DB = 'padel_wave9_unified_career_v1';
 const scale = PHYSICAL_POWER_V1_SCALE;
 const button = 'min-h-[44px] rounded-lg px-3 py-2 text-sm font-semibold padel-control';
@@ -583,6 +585,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
     <CareerRecoverySupport t={t} problem={problem} profile={a633Career ? 'a633' : crownMastery ? 'career-mastery' : 'stamina'}
       onReopen={() => void reopen()} />
   </main>;
+  if (!state && RELEASE && !problemText) return <Boot />;
   if (!state) return <main className={frame}>
     {problemText ? <><p role="alert">{problemText}</p><button className={button} onClick={() => void reopen()}>{t('Reopen career', 'Открыть карьеру заново')}</button></>
       : <p role="status">{t('Opening live career…', 'Загрузка живой карьеры…')}</p>}
@@ -764,7 +767,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
       ...(liveCup ? { liveCup } : {}),
     } : undefined;
     if (ux === 'wave-x2' || ux === 'wave-x3') {
-      return <LongTermProvider value={longTermView}><CollectionMasteryProvider value={collectionMastery?{variant:collectionMastery,identity:save.identity,record:earnedRecord(save.identity,save.rankedCupV1)}:undefined}><Suspense fallback={living ? <main className={frame}><p role="status">{t('Opening your career…', 'Открываем карьеру…')}</p></main> : null}>
+      return <LongTermProvider value={longTermView}><CollectionMasteryProvider value={collectionMastery?{variant:collectionMastery,identity:save.identity,record:earnedRecord(save.identity,save.rankedCupV1)}:undefined}><Suspense fallback={RELEASE ? <Boot /> : living ? <main className={frame}><p role="status">{t('Opening your career…', 'Открываем карьеру…')}</p></main> : null}>
         {liveChangeover && !integratedRpgV1 && <aside role="note" className="cgx-diagnostic-strip" data-testid="changeover-pilot-notice">
           {t('Live changeover pilot · separate local career. Your normal save is untouched.', 'Пилот смены тактики · отдельная локальная карьера. Обычное сохранение не затронуто.')}
           {' '}<a href={normalCareerHref}>{t('Back to normal career','К обычной карьере')}</a>
@@ -949,6 +952,6 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
       {problemText}
       {!latest.current && <button className={button} onClick={() => void reopen()}>{t('Reopen career', 'Открыть карьеру заново')}</button>}
     </div>}
-    <Suspense fallback={<main className={frame}><p role="status">{t('Opening your career…','Открываем карьеру…')}</p></main>}><DeltaView playerEntry onBack={() => location.assign('/')} unified={view}/></Suspense>
+    <Suspense fallback={RELEASE ? <Boot /> : <main className={frame}><p role="status">{t('Opening your career…','Открываем карьеру…')}</p></main>}><DeltaView playerEntry onBack={() => location.assign('/')} unified={view}/></Suspense>
   </>;
 }

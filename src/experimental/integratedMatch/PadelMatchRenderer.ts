@@ -12,6 +12,7 @@ import { resolveVenueAtmosphere, serviceBoxCorners, type CourtVenueSpec } from '
 import { renderVisualWorldCourtSurround } from '../visualWorld/courtVenueSurrounds';
 import { unifiedAlphaVisualWorldEnabled } from '../visualWorld/visualWorldAssets';
 import { castBankFromPack, castNameplateAccent, compactHeroNameplate, getCastTintedSprite, heroKitTint, resolveCastVisualProfile, resolveGeneratedCastVisualProfile, type CastVisualProfile } from './castIdentity';
+import { withCourtLook } from './courtLook';
 import { resolveRegionalIdentity } from './regionalSprites';
 import { resolveTournamentPortraits, type TournamentPennant } from './tournamentIdentity';
 import {
@@ -914,7 +915,7 @@ export class PadelMatchRenderer {
     const regionalId = !actor.isHero && actor.team === 'far' && !actor.generatedCast ? resolveRegionalIdentity(actor.displayName) : undefined;
     const regionalBank = regionalId ? pack.regional?.[regionalId] : undefined;
     const castProfile = !regionalBank && frame.ordinaryCourtFx && !actor.isHero && actor.identity === 'unknown'
-      ? (actor.generatedCast&&actor.team==='far'?resolveGeneratedCastVisualProfile(actor.generatedCast.style,actor.id):resolveCastVisualProfile(actor.displayName, actor.team, actor.id))
+      ? (actor.generatedCast&&actor.team==='far'?resolveGeneratedCastVisualProfile(actor.generatedCast.style,actor.id):withCourtLook(resolveCastVisualProfile(actor.displayName, actor.team, actor.id)))
       : undefined;
     const resolvedBank = regionalBank
       ? { bank: regionalBank, supportedIdentity: true }

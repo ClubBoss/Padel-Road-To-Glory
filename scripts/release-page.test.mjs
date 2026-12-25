@@ -3,7 +3,8 @@ import { runInNewContext } from 'node:vm';
 import { careerWorldFlag } from '../src/experimental/careerWorld/flag.ts';
 import { careerReputationFlag } from '../src/experimental/careerReputation/flag.ts';
 import { unifiedAlphaEnabled } from '../src/experimental/athleteMastery9/techniqueMasteryFlag.ts';
-import { PAGE, releasePageScript } from './release-page.mjs';
+import { existsSync, readFileSync } from 'node:fs';
+import { PAGE, releaseHtml, releaseManifest, releasePageScript } from './release-page.mjs';
 
 function open(address, { stored = null, language = 'en-US', storageFails = false } = {}) {
   const url = new URL(address), kept = { value: stored }, seen = [];
@@ -37,4 +38,12 @@ test('a link cannot switch rules or open another profile', () => {
   const { page, shown } = open('https://game.example/practice/live?lang=ru&careerWorld1=0&unifiedAlpha1=1');
   expect(shown).toBe('/?lang=ru');
   expect(new URLSearchParams(page.search).getAll('careerWorld1')).toEqual(['1']);
+});
+test('the page shows the game before its code and speaks of today\'s game', () => {
+  const html = releaseHtml(readFileSync('index.html', 'utf8'));
+  expect(html).toContain('class="boot"');
+  expect(html).toContain('/src/release.tsx');
+  expect(html).not.toMatch(/pixel-art|hero-portrait|main\.tsx/);
+  for (const { src } of releaseManifest().icons) expect(existsSync('public' + src), src).toBe(true);
+  for (const file of ['share.jpg', 'boot.webp']) expect(existsSync('public/assets/release/' + file), file).toBe(true);
 });

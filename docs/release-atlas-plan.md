@@ -75,7 +75,26 @@ other plan ends it, so the table stays. Whether people do change the plan after 
 
 ### Stopped, and why
 - At the cap without people: A1, A3, A5, B3, C2, C3, C5, D1, D2, D4, E1-E4, E6, F2, F3, F6 and, after wave 3, A4 and D5.
-- Needs the owner: B1, B4 (prices, offers), C3 (odds), F5 (hosting, account or save backup).
+- Needs the owner: F5 (hosting; save backup comes later by his decision). B1, B4 and C3 were measured in wave 4 and stay.
 - Needs an artist: homes 5-8 (B2), own drawings for each rival (D3).
 - Not raised although the table hoped for it: A2, A5, B5, C2, C5, E2 (half a point each). No measurement here would prove the gain.
 - Known remainder: on court the racket keeps its role colour, and the grip and wristband have three colours for four series.
+
+### Wave 4, 25 Dec (after PR #106 was merged)
+Owner's answers: merge if it is a plus; saves later; art in Antigravity, placeholders until then; prices, odds and offers only
+if the change is a gain for the player and should raise lifetime value.
+
+| Fact | Change | Evidence |
+|---|---|---|
+| A rival's portrait and court figure were two different people (Valeria pink in the picture, blonde on court) | hair and shirt of the portrait on court, one table for both: `careerWorld/people.json`, `integratedMatch/courtLook.ts` | court screenshot, `courtLook.test.ts` |
+| The picture in the collection card covered the item's name; art was 30 px behind a plate | 84-88 px drawing beside the text, three service lines removed | screenshots at 320 and 390 px |
+| About 100 kinds of label at 9-11 px | 11.5 px or more, no sideways scroll at 320 px | text scan of four careers |
+| Drive, Precision, Merge, Hammer, "In Live" in Russian text; two titles cut at 320 px; a 13 px tick box | player words, titles wrap, 24 px box | the same scan |
+| Empty page for 2.2 s, then a bare line of text; old pixel icon; a lost file could end in an empty page | first picture with the page itself, new icons, share picture, home-screen manifest, a way back on failure | slowed network: first picture at 0.6 s, was after the code |
+
+**Prices, odds, offers: measured, not changed.** Question: is there a stretch with nothing to earn? `npm run -s career:pace`, five careers
+of 600 simulated sets. Up to set 300 the longest run without a purchase, case or new item is usually 1-6 sets (once 13), up to set
+500 it is 3-17. Only after about 500 sets, when all eight homes are finished, does Cash have little left to buy. That is weeks of play,
+so no price is broken. A higher lifetime value cannot be shown by simulation: it needs return visits of real people.
+
+Proposed scores: C4 8 to 8.5, D3 7.5 (own drawings still needed), F4 6.5 to 7 (first picture), F5 8.5 to 8.8, F6 stays.

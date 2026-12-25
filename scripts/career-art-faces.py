@@ -4,6 +4,7 @@
 Hair, skin, shirt, headband, beard and earrings follow each rival's older pixel portrait, so nobody turns into someone else.
 Needs Pillow and numpy. Run: python3 scripts/career-art-faces.py [name ...]
 """
+import json
 import os
 import sys
 import numpy as np
@@ -29,37 +30,9 @@ BASES = {
 }
 BASES['alex'] = dict(BASES['mateo'], src='wave-x3/busts/bust-alex', dark=118, hair_to=280)
 
-# name: base, hair, skin, shirt, trim, extras (bun, bob, band, beard, ears)
-PEOPLE = {
-    'nora': ('mia', (214, 128, 52), (250, 196, 148), (128, 146, 74), (232, 212, 164), {'bun'}),
-    'sam': ('leo', (92, 58, 56), (222, 148, 104), (76, 128, 110), (150, 186, 160), set()),
-    'inez': ('mia', (150, 84, 50), (226, 164, 118), (76, 116, 156), (226, 198, 96), {'bun', 'ears'}),
-    'dani': ('mateo', (128, 84, 48), (246, 196, 138), (124, 86, 110), (218, 192, 120), set()),
-    'lina': ('mia', (128, 88, 78), (238, 176, 146), (78, 136, 150), (178, 218, 194), {'bob', 'band'}),
-    'hugo': ('alex', (128, 100, 62), (226, 168, 112), (132, 134, 80), (226, 204, 148), {'beard'}),
-    'rafa': ('mateo', (150, 84, 50), (248, 184, 130), (82, 140, 172), (190, 226, 246), {'band'}),
-    'bea': ('mia', (150, 72, 116), (216, 158, 124), (168, 100, 138), (240, 212, 196), {'bun'}),
-    'camila': ('mia', (112, 70, 50), (214, 144, 98), (172, 94, 76), (236, 170, 96), {'bob', 'ears'}),
-    'diego': ('leo', (104, 68, 100), (220, 176, 130), (112, 114, 164), (222, 190, 108), set()),
-    'marcos': ('leo', (76, 54, 42), (228, 168, 124), (72, 140, 120), (164, 214, 178), {'beard'}),
-    'elena': ('mia', (92, 78, 96), (240, 176, 120), (104, 110, 126), (196, 160, 142), {'bob'}),
-    'nadia': ('mia', (128, 92, 148), (242, 196, 160), (78, 126, 156), (184, 216, 238), {'ears'}),
-    'victor': ('mateo', (62, 48, 70), (206, 140, 94), (142, 132, 188), (222, 196, 236), {'band'}),
-    'valeria': ('mia', (176, 96, 112), (242, 198, 154), (160, 92, 114), (230, 200, 142), {'ears'}),
-    'tomas': ('alex', (160, 116, 62), (234, 176, 134), (100, 134, 118), (230, 208, 156), set()),
-    'jules': ('mia', (170, 80, 46), (252, 202, 162), (172, 58, 52), (250, 206, 124), {'bob'}),
-    'ren': ('leo', (58, 64, 92), (222, 158, 122), (172, 58, 52), (250, 206, 124), {'band'}),
-    'yara': ('mia', (100, 66, 92), (230, 166, 130), (46, 138, 150), (166, 244, 232), {'band'}),
-    'noa': ('mateo', (96, 74, 58), (206, 148, 110), (46, 138, 150), (166, 244, 232), set()),
-    'bruno': ('mateo', (72, 62, 62), (214, 146, 104), (176, 108, 76), (240, 174, 128), {'beard'}),
-    'alba': ('mia', (156, 98, 56), (242, 178, 114), (88, 160, 164), (190, 232, 218), {'bun', 'band'}),
-    'santi': ('leo', (122, 116, 120), (224, 166, 130), (110, 114, 188), (190, 200, 242), {'beard'}),
-    'clara': ('mia', (212, 146, 72), (250, 188, 140), (208, 148, 116), (250, 214, 174), set()),
-    'helena': ('mia', (176, 142, 100), (250, 206, 156), (160, 120, 86), (238, 212, 150), {'bun', 'ears'}),
-    'marco': ('alex', (128, 118, 134), (222, 168, 128), (118, 98, 148), (222, 186, 110), {'beard'}),
-    'aya': ('mia', (72, 78, 122), (252, 208, 172), (52, 98, 172), (254, 222, 112), {'bob'}),
-    'emil': ('alex', (176, 130, 66), (234, 180, 142), (52, 98, 172), (254, 222, 112), set()),
-}
+# Shared with the court (integratedMatch/courtLook.ts): head, hair, skin, shirt, trim, extras (bun, bob, band, beard, ears).
+with open('src/experimental/careerWorld/people.json', encoding='utf-8') as source:
+    PEOPLE = {name: (p['head'], p['hair'], p['skin'], p['shirt'], p['trim'], set(p['extras'])) for name, p in json.load(source).items()}
 
 
 def light(a):
