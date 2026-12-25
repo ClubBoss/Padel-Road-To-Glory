@@ -364,3 +364,11 @@ dialog.cw-page { width: min(94vw, 26rem); max-height: 92dvh; margin: auto; paddi
 .cw-builds > div > div[data-state='active'] { border-color: currentColor; } .cw-builds .x2-btn { min-height: 44px; } .cw-builds strong { font-size: 18px; } .cw-builds :is(span, small) { font-size: 14px; }
 /* Painted pictures are larger than their place and shrink smoothly; only the older pixel art keeps hard pixels. */
 img[src*='/career-art/'], [style*='/career-art/'] { image-rendering: auto !important; }
+/* Nothing to collect yet: what the career earns by itself, day and night. */
+.x2 .cw-room-hour { position: absolute; z-index: 101; right: 8px; bottom: 5%; display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 7px 12px; border-radius: 99px; background: rgba(10, 20, 32, .82); color: #ffe9b8; font-size: 15px; }
+.cw-room-hour svg:first-child { color: var(--x2-gold, #e8b84a); }
+.cw-result > p > .x2-num { white-space: nowrap; margin-left: auto; font-weight: 700; color: var(--x2-gold, #e8b84a); }
+/* The prize of the set: put it on without looking for it. */
+.x2 .cw-wear { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; margin: 0; font-size: 17px; }
+.x2.x2.x2.x2.x2 .living-result.living-result button.cw-wear { border: 2px solid #ffd447; color: #ffd447; }
+.x2 p.cw-wear { min-height: 36px; color: #8fe3b5; font-weight: 650; }

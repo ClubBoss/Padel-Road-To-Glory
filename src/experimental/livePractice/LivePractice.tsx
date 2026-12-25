@@ -106,6 +106,8 @@ import './livePractice.css';
 import { AimDial, cornerLegend, towardCorner, forgivingAim } from '../careerWorld/aimGuide';
 import { careerWorldPage } from '../careerWorld/flag';
 import { CourtSpectacle, crowdReaction, type PointEnd } from '../careerWorld/courtSpectacle';
+import { FirstTouch, useFirstTouch } from '../careerWorld/firstTouch';
+import { pointWords } from '../careerWorld/pointWords';
 import { courtSharpness, KEY_RUSH, keyPoint, readKeyPoints, screenKeeper, writeKeyPoints } from '../careerWorld/phoneCourt';
 import '../careerWorld/liveCourt.css';
 
@@ -1814,6 +1816,10 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const zoneGuide = experience && disposable?.aimVersion === HELD_FAMILY_V2;
   const guideVisible = playtest && live && (hud.firstPoint || (zoneGuide && hud.phase==='ready')) && authority==='auto' && !pacing.locked;
   const ownServiceGuide = Boolean(zoneGuide && manualServiceCareer && hud.manualServeWindow && guideVisible);
+  // The three-point matches that open a career show the two drags with a moving finger instead of the written legend.
+  const teaching = phoneCourt && Boolean(playtest && zoneGuide) && hud.set?.format === 'points3';
+  const firstTouch = useFirstTouch(teaching, hud.manualServeWindow ? undefined : hud.aimHolding || authority === 'shot' ? 'aim' : authority === 'manual' ? 'run' : undefined);
+  const touchVisible = teaching && live && !hud.manualServeWindow && !menuOpen && !hud.set?.winner && Boolean(firstTouch.show || firstTouch.done);
   const catalogueLegend = !ownServiceGuide && manualTechniqueLegend(disposable?.loaded.setup.manualServiceCareerV1,
     disposable?.loaded.setup.techniqueLoadoutV1,Boolean(rankedCourt),locale==='ru');
   const serviceGestureHelp = aimOnLeft
@@ -1879,7 +1885,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     : translated('Tap on the right to swing or hold to aim.', 'Справа коснитесь для удара или удерживайте для прицела.');
   // A first fault ends a PracticePoint, not a scored LiveSet point. Use the
   // non-scoring result copy in both HUDs.
-  const feedbackLine = (playtest || hud.set?.fault === 'fault' || hud.result?.serviceFence) && hud.result ? pointFeedback(hud.result, hud.terminal, hud.set?.fault, exhibition?.names ?? {}, farName, translated,
+  const feedbackLine = (playtest || hud.set?.fault === 'fault' || hud.result?.serviceFence) && hud.result ? pointFeedback(hud.result, hud.terminal, hud.set?.fault, exhibition?.names ?? {}, farName, phoneCourt ? pointWords(translated) : translated,
     clubhouseHud && hud.cue === 'recoveryWin',hud.decisiveContact,hud.errorContact) : undefined;
   const outcomeSurface = pointOutcomeSurface({ clubhouse: clubhouseHud, canPause: Boolean(disposable?.onFinish),
     result: Boolean(hud.result), finishedSet: Boolean(hud.set?.winner), phase: hud.phase,
@@ -2118,7 +2124,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             {club4ChangeoverTest&&hud.agencyAfterReply&&' · '+pairReplyCopy(hud.agencyAfterReply,actor=>glassReturnName(loadedSetup,actor,translated),translated)}
           </span>}
           </small>}
-          {guideVisible && (
+          {touchVisible && <FirstTouch {...firstTouch} aimOnLeft={aimOnLeft} />}
+          {guideVisible && !teaching && (
             zoneGuide ? <div className="playtest-guidance court-zone-guide" role="img" aria-label={(ownServiceGuide ? serviceGestureHelp : guidance + ' ' + swing + (phoneCourt ? ' '+cornerLegend(locale==='ru').help : '') + (catalogueLegend ? ' '+catalogueLegend.help : '')) + (firstCourtPreferenceNote ? ' ' + firstCourtPreferenceNote : '')}
               data-aim-on-left={aimOnLeft || undefined}
               style={{ gridTemplateColumns: `${(aimOnLeft ? 1-MOVE_FRACTION : MOVE_FRACTION) * 100}% 1fr` }}>
@@ -2164,7 +2171,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           data-point-winner={ordinarySignalClarity && !hud.set?.winner && hud.set?.fault !== 'fault' ? hud.result.winner : undefined}
           data-point-fault={premiumHud && !hud.set?.winner ? hud.set?.fault : undefined}
           data-game-beat={clubhouseHud && hud.phase === 'ended' ? hud.gameBeat : undefined} role={announceSettledScore ? undefined : 'status'}>
-          {tournamentBeat ? <small className="live-critical-beat" data-testid="live-competition-beat" data-side={hud.result.winner}>{tournamentBeat}</small> : !competitionReadout && premiumCriticalStakes && hud.criticalBeat && <small className="live-critical-beat" data-testid="live-critical-point-beat" data-side={hud.criticalBeat.winner}>{criticalBeatLabel(hud.criticalBeat,translated)}</small>}
+          {tournamentBeat ? <small className="live-critical-beat" data-testid="live-competition-beat" data-side={hud.result.winner}>{tournamentBeat}</small> : !competitionReadout && premiumCriticalStakes && hud.criticalBeat && !(phoneCourt && hud.set?.winner) && <small className="live-critical-beat" data-testid="live-critical-point-beat" data-side={hud.criticalBeat.winner}>{criticalBeatLabel(hud.criticalBeat,translated)}</small>}
           {sportingPractice && hud.sportingPracticeSummary ? <>
             <strong data-testid="sporting-practice-result">{hud.result.winner==='near'?translated('Practice point won','Тренировочное очко выиграно'):translated('Practice point lost','Тренировочное очко проиграно')}</strong>
             <span>{translated(`Your contacts: ${hud.sportingPracticeSummary.contacts}`,`Ваши удары: ${hud.sportingPracticeSummary.contacts}`)}

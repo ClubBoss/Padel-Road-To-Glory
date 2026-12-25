@@ -1,0 +1,16 @@
+/* The finger stands on the half of the court it speaks about, so the picture itself says where to touch. */
+.live-practice .cw-touch { position: absolute; z-index: 12; bottom: max(14px, env(safe-area-inset-bottom)); display: grid; justify-items: center; gap: 4px; width: min(56%, 230px); padding: 12px 10px; border-radius: 16px; background: rgba(10, 20, 32, .88); color: #fff; text-align: center; pointer-events: none; }
+.live-practice .cw-touch[data-side='left'] { left: 10px; }
+.live-practice .cw-touch[data-side='right'] { right: 10px; }
+.cw-touch strong { font-size: 18px; line-height: 1.2; }
+.cw-touch small { font-size: 13px; line-height: 1.3; opacity: .85; }
+.cw-touch-pad { display: grid; place-items: center; width: 132px; height: 64px; border-radius: 99px; background: rgba(255, 255, 255, .1); color: #ffd447; }
+.cw-touch[data-touch='aim'] .cw-touch-pad { width: 78px; height: 78px; }
+.cw-touch[data-done] .cw-touch-pad { width: 64px; height: 64px; background: #2f9e6b; color: #fff; }
+@media (prefers-reduced-motion: no-preference) {
+  .cw-touch[data-touch='run']:not([data-done]) svg { animation: cw-touch-run 2s ease-in-out infinite; }
+  .cw-touch[data-touch='aim']:not([data-done]) svg { animation: cw-touch-aim 2.4s ease-in-out infinite; }
+}
+@keyframes cw-touch-run { 0%, 100% { translate: -36px 0; } 50% { translate: 36px 0; } }
+@keyframes cw-touch-aim { 0%, 12% { translate: 0 0; } 32%, 46% { translate: 20px -20px; } 60% { translate: 0 0; } 78%, 90% { translate: 20px 20px; } 100% { translate: 0 0; } }
+@media (orientation: landscape) and (max-height: 500px) { .live-practice .cw-touch { width: 170px; padding: 8px; } }
