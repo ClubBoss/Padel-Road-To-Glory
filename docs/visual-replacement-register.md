@@ -49,6 +49,9 @@ Runs after the last sheet of order 1. All places are wired: the keepsakes and th
 | Sofia from behind, 8 poses | `sofia-body` | `career-art/motion/sofia-rear` 2560×400 |
 | Victory, 2 poses, four rivals | `victory` | `career-art/motion/<name>-victory` 640×400 |
 
+Alex and Mateo get three backswing frames instead of a ready and a recovery frame: fist at the waist, at the shoulder, above it (PR 141 lifts the hand with the charge).
+A redrawn court frame needs a new line in `src/experimental/integratedMatch/grips.ts`; the court thread writes it, so tell it when frames arrive.
+
 The last three rows are raw material: the court does not read them yet. They are checked and wired in code before they reach the game.
 
 ## Waves
