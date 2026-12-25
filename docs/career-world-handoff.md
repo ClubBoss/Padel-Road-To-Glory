@@ -343,6 +343,8 @@ earlier clubs can be revisited, but nothing asked for it.
 
 - **Place law 1 (25 Dec):** a hand-aimed drive past both rivals reaches them late, one at a body comes back sooner. Mark `placeLawV1`, numbers in `docs/place-law-1.md`.
 
+League, ranked cup and club-evening sets use the same hand controls as ordinary sets: [whole-court-1.md](whole-court-1.md).
+
 ## Fame you can see (25 Dec, wave 5 after the Crown)
 
 Fact: a champion of all four clubs was still called "Unknown name" at set 60 (25 of 26 renown), and nothing on court showed fame.
