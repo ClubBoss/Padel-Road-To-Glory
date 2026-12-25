@@ -384,3 +384,10 @@ img[src*='/career-art/'], [style*='/career-art/'] { image-rendering: auto !impor
 .cw-near { display: flex; align-items: center; gap: 6px 10px; margin: 0; font-size: 15px; } .cw-near > span { display: inline-flex; gap: 5px; margin-left: auto; }
 .cw-near i { width: 14px; height: 14px; border: 2px solid rgba(255, 255, 255, .55); border-radius: 50%; } .cw-near i[data-on] { border-color: #6fe39a; background: #6fe39a; }
 .cw-near[data-fresh] strong { color: #ffd98a; } .cw-near b { font-size: 17px; }
+.cw-plan-read { display: grid; gap: 10px; }
+.cw-plan-read figure { display: grid; gap: 6px; margin: 0; } .cw-plan-read figcaption { font-size: 14px; font-weight: 700; }
+.cw-plan-read figure > div { display: grid; grid-template-columns: 40px minmax(0, 1fr) 44px; align-items: center; gap: 8px; font-size: 14px; }
+.cw-plan-read figure i { height: 10px; border-radius: 99px; background: linear-gradient(90deg, #5fe0c3 var(--part), rgba(255, 255, 255, .12) 0); }
+.cw-plan-read figure [data-who="They"] i { background: linear-gradient(90deg, #ef8464 var(--part), rgba(255, 255, 255, .12) 0); } .cw-plan-read figure b { text-align: end; }
+.cw-plan-read ul { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.cw-plan-read li { display: grid; justify-items: center; gap: 3px; padding: 8px 4px; border: 1px solid rgba(255, 255, 255, .14); border-radius: 12px; font-size: 13px; } .cw-plan-read li[data-now] { border-color: #ffd84a; background: rgba(255, 216, 74, .1); } .cw-plan-read li b { font-size: 16px; }

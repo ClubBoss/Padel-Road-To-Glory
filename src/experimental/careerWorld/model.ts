@@ -1,3 +1,4 @@
+import { rememberNetShare } from './netShare';
 import { rememberMoments, validMoments, type MomentRow, type Peaks, type Streak } from './moments';
 import { DUO_ROWS, rememberDuo, type DuoLog } from '../longTerm/personalRank';
 import type { MatchScoreState } from '../../core/match/contracts';
@@ -158,6 +159,7 @@ function setPath(h: Host, fact: SetFact): SetPath | undefined {
 const forms = new WeakMap<LiveMatchRecord, SetForm>();
 export const rememberSetForm = (record: LiveMatchRecord, points: readonly LivePoint[]) => {
   forms.set(record, readSetForm(points));
+  rememberNetShare(record, points);
   paths.set(record, pathOf((points as readonly (LivePoint & { scoreAfter?: MatchScoreState })[]).map(p => ({ ours: p.result.winner === 'near', games: (p.scoreAfter?.gamesPlayer ?? 0) + (p.scoreAfter?.gamesOpponent ?? 0) }))));
 };
 
