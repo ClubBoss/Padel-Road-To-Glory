@@ -40,6 +40,8 @@ try {
   await id('live-set-open-result').tap();
   await page.waitForTimeout(2500);
   await check('result');
+  // A won first match brings an item that can be worn right beside the score.
+  if (await id('cw-prize-wear').count()) { await id('cw-prize-wear').tap(); await id('cw-prize-worn').waitFor(); }
   const saved = () => page.evaluate(async () => { const [db] = await indexedDB.databases(); const open = await new Promise(ok => { const r = indexedDB.open(db.name); r.onsuccess = () => ok(r.result); });
     const claims = await new Promise(ok => { const r = open.transaction('claims').objectStore('claims').count(); r.onsuccess = () => ok(r.result); }); open.close(); return claims; });
   assert.equal(await saved(), 1, 'one set, one settlement');
