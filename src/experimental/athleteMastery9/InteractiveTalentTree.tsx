@@ -4,6 +4,7 @@ import { BookOpenCheck, Check, ChevronDown, Droplets, Flame, GitMerge, Lock, Mou
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
   availableSp,
+  nextAthletePointXp,
   permanentRank,
   techniqueAccessV1,
   techniqueEquippedCountV1,
@@ -119,6 +120,8 @@ export function InteractiveTalentTree({
   const t = playerWords((en, local) => (ru ? local : en), ru);
   const free = availableSp(rpg);
   const used = techniqueEquippedCountV1(rpg);
+  /** The way to the point a learned technique waits for. A set brings 10 to 12 XP. */
+  const pointAt = nextAthletePointXp(rpg), setsToPoint = pointAt === undefined ? 0 : Math.ceil((pointAt - rpg.xp) / 11);
   const witness = techniqueProfileSignedOrdinary(rpg);
 
   const equippedIds = TECHNIQUE_IDS_V1.filter(id => techniqueAdmittedV1(id, rpg) && techniqueEquippedV1(rpg, id));
@@ -200,6 +203,13 @@ export function InteractiveTalentTree({
   const selectedId = chosenId ?? defaultNode?.id ?? 'flat_drive';
   const selectedParents = new Set(Object.keys(TECHNIQUE_REQUIREMENTS_V1[selectedId]) as Axis[]);
 
+  /** Under a node: where the technique stands, or the ranks it still asks for. */
+  function plainMeta(info: ReturnType<typeof evaluateTechnique>) {
+    if (!courtScenes || !info.admitted) return undefined;
+    if (info.status === 'locked') return info.requirements.filter(([axis, rank]) => permanentRank(rpg, axis) < rank).map(([axis, rank]) => `${ROOT_PILLARS.find(p => p.axis === axis)!.en} ${rank}`).join(' · ') || 'Play 1 set';
+    return info.equipped ? 'On court' : info.known ? 'Learned' : 'Learn free';
+  }
+
   function selectTreeNode(id: TechniqueIdV1, keyboard: boolean) {
     setSelectedId(id);
     setBranchFilter('all');
@@ -262,7 +272,7 @@ export function InteractiveTalentTree({
         >
           <header>
             <strong><AxisIcon axis={info.family} size={16} />{info.copy.name}</strong>
-            <small aria-live="polite">{info.badge}{info.tier > 0 && ` · ${t('Tier','Уровень')} ${info.tier}/3`}</small>
+            <small aria-live="polite">{info.badge}{info.tier > 0 && (courtScenes ? ` · Level ${info.tier} of 3` : ` · ${t('Tier','Уровень')} ${info.tier}/3`)}</small>
           </header>
           {info.admitted ? <>
             {courtScenes ? <div className="cw-technique-row"><TechniqueCourt id={info.id} /><p>{sportingChoiceContactHint(info.id,ru) ?? info.copy.contact}</p></div>
@@ -270,12 +280,14 @@ export function InteractiveTalentTree({
             <div className="am9-pv-requirements" aria-label={t('Requirements','Условия')}>
               {info.requirements.map(([axis, rank], index) => <span key={axis} data-met={permanentRank(rpg, axis) >= rank || undefined}>
                 {permanentRank(rpg, axis) >= rank && <Check size={12} aria-hidden="true" />}
-                {info.stats[index]}
+                {courtScenes ? permanentRank(rpg, axis) >= rank ? `${STAT_NAMES[axis][0]} ${rank}` : `${STAT_NAMES[axis][0]} ${permanentRank(rpg, axis)} of ${rank}` : info.stats[index]}
               </span>)}
               {!witness && <span><Lock size={12} aria-hidden="true"/>{t('Finish 1 ordinary Live set','Завершите 1 обычный Live-сет')}</span>}
             </div>
           </> : <p>{t('Planned only. Does not change your game.', 'Пока только в плане. Не влияет на игру.')}</p>}
-          {info.known && info.status === 'needs-point' && !equippedIds.length && <p className="cw-learned" data-testid="cw-technique-learned"><BookOpenCheck size={18} aria-hidden="true" />Learned for good. Your next free point puts it on court.</p>}
+          {info.known && info.status === 'needs-point' && !equippedIds.length && <div className="cw-learned" data-testid="cw-technique-learned"><BookOpenCheck size={18} aria-hidden="true" />
+            <p>Learned for good. {pointAt === undefined ? 'Every point is already placed.' : <>Your next point puts it on court: about <b className="x2-num">{setsToPoint}</b> {setsToPoint === 1 ? 'set' : 'sets'}.</>}</p>
+            {pointAt !== undefined && <progress aria-label="XP to the next point" value={rpg.xp} max={pointAt} />}</div>}
           {renderAction(info, true)}
         </article> : <TalentNodeCard
           family={info.family}
@@ -453,7 +465,7 @@ export function InteractiveTalentTree({
                   <AxisIcon axis={pillar.axis} size={14} />
                 </span>
                 <span className="am9-root-name">{ru ? pillar.ru : pillar.en}</span>
-                <strong className="am9-root-rank x2-num">{t('R', 'Р')}{rank}</strong>
+                <strong className="am9-root-rank x2-num">{!courtScenes && t('R', 'Р')}{rank}</strong>
               </button>
             );
           })}
@@ -504,7 +516,7 @@ export function InteractiveTalentTree({
                 </span>
                 <span className="am9-map-name">{info.copy.name}</span>
                 <span className="am9-map-meta x2-num">
-                  {!info.admitted ? t('Planned', 'В плане') : info.tier > 0 ? `${t('T', 'У')}${info.tier}/3` : info.stats[0]?.split(' ').at(-1)}
+                  {plainMeta(info) ?? (!info.admitted ? t('Planned', 'В плане') : info.tier > 0 ? `${t('T', 'У')}${info.tier}/3` : info.stats[0]?.split(' ').at(-1))}
                 </span>
               </button>
             );
@@ -553,7 +565,7 @@ export function InteractiveTalentTree({
                 </span>
                 <span className="am9-map-name">{info.copy.name}</span>
                 <span className="am9-map-meta x2-num">
-                  {!info.admitted ? t('Planned', 'В плане') : info.tier > 0 ? `${t('T', 'У')}${info.tier}/3` : t('2+2', '2+2')}
+                  {plainMeta(info) ?? (!info.admitted ? t('Planned', 'В плане') : info.tier > 0 ? `${t('T', 'У')}${info.tier}/3` : t('2+2', '2+2'))}
                 </span>
               </button>
             );
