@@ -36,9 +36,8 @@ Exact names, sizes, weights and descriptions: `scripts/antigravity/set.json`. Pr
 |---|---|---|---|
 | Spectators, 9 people | Court, behind the far glass, about 22×30 px, up to 1.4 times larger | `career-art/crowd/1.webp` to `9.webp`: 576×272, transparent, under 30 KB, three 192×272 frames: watching, clapping, cheering. Style of the players on court (`src/assets/integrated-match`, `mia_leo_full_motion_sheet`, `alex_front_hero`). Front view, body centred, feet or thighs on the bottom edge, head in the top 112 px. No yellow, teal or orange clothes, no text. Same name replaces. Full brief: `docs/court-spectacle.md` | next |
 | A woman's body for the near side: Sofia | Court. Hair, skin and shirt already follow her portrait; the body is Mateo's | One rear sheet with the same poses as `mateo_full_motion_sheet`, ponytail | next, with code |
-| Smoother players: turn | Court; each of Alex and Mateo (from behind), Mia, Leo, Nora, Sam (from the front) | 3 ready frames: turned left, straight, turned right | next, with code |
-| Smoother players: side step | Same six | 4 frames right and 4 left: feet together, lead foot out, wide, trailing foot in; body to the net, slightly turned to the travel | next, with code |
-| Smoother players: forehand and backhand | Mia, Leo, Nora, Sam | 5 different frames each: ready, backswing, contact, follow-through, recovery | next, with code |
+| Smoother players: forehand and backhand (first) | Court; Alex and Mateo from behind, Mia, Leo, Nora, Sam from the front | 5 to 6 frames each: ready, backswing, contact, follow-through, recovery. The body turns gradually out of the ready stance and back; no two neighbouring frames jump | next, with code |
+| Smoother players: side step | Same six | 4 frames right and 4 left: feet together, lead foot out, wide, trailing foot in. The body keeps exactly the ready stance, only the legs change (the owner disliked turning on the move) | next, with code |
 | Smoother players: victory pose | Mia, Leo, Nora, Sam | 2 frames each | next, with code |
 | Starting kit: racket, shirt, grip, wristband, shorts, shoes | Athlete, gear at 44 to 69 px | 6 painted items 256×256, same hand as the 28 collection items; today pixel art beside painted items | next |
 | *Rules for all court player frames* | | Same person, kit colours and scale as `mia_leo_full_motion_sheet`, `mateo_full_motion_sheet`, `alex_rear_actions`; one foot line; right-handed, right hand closed as on a grip, NO racket drawn; no shadow; plain background; frames do not touch. Until then PR 111 moves the painted legs in code | |
@@ -65,5 +64,5 @@ Alex's racket already follows the equipped model. Rivals show no racket on their
 ## Entry for the Atlas (for the Strategic Manager)
 > **Visual replacement register.** All temporary art of Career World is listed in `docs/visual-replacement-register.md`, one list for all threads.
 > Order 1 (Antigravity, 34 sheets, 137 pictures) is running: 4 rival faces accepted on 25 Dec 2026. Next order: 9 court spectators, frames for
-> smoother players (turn, side step, strokes, victory) and Sofia's own body in the players' pixel style, and the 6 starting kit items. The wiring is ready; a picture replaces its placeholder without changes to rules, layout or saves. Definition of done: no row left in
+> smoother players (strokes, side step, victory) and Sofia's own body in the players' pixel style, and the 6 starting kit items. The wiring is ready; a picture replaces its placeholder without changes to rules, layout or saves. Definition of done: no row left in
 > `ordered`, `next` or `after`.
