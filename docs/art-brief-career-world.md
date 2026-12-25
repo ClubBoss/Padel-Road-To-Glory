@@ -6,6 +6,11 @@ one line per file in `src/experimental/careerWorld/careerArt.ts`. No layout or r
 Style reference: Alex and Mia & Leo (`public/assets/wave-x3/busts/bust-mia-leo-a.webp`). Painted, clean dark outline,
 soft light from the upper left, transparent background, no text, no logos, original characters only.
 
+**Status 25 Dec: filled.** `scripts/career-art-gear.py` and `scripts/career-art-faces.py` draw all 28 items (seven kinds in four
+series) and all 28 rivals from the project's own painted sources. Series colours: 1 green, 2 blue, 3 clay, 4 gold; Alex wears the
+same shirt colour on every screen and on court. Four painted heads stand behind the 28 faces, so an artist's own drawing of
+a rival is still welcome: replace the file, nothing else changes.
+
 ## 1. Faces (most visible)
 WebP 512×512, transparent, head and shoulders, same head size and eye line as Mia. Must read at 44 px.
 Path `public/assets/career-art/faces/<name>.webp`. A pair switches when both files are listed in `FACE_ART`.

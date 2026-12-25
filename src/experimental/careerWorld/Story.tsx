@@ -13,13 +13,14 @@ import { clubLayers } from './clubs';
 import type { Feature, Opening } from './opening';
 import type { Chapter, QuestKind } from './quests';
 import { BEATS, CHAPTER_CLUB, CHAPTER_FACE, NAMES, type Prop, type Who } from './storyBeats';
+import { faceArt } from './careerArt';
 import './story.css';
 
 type T = (en: string, ru: string) => string;
 const pairFace = (pair: string, second: boolean) => { const art = resolveX3PairArt(pair, true, true, true); return art.kind === 'busts' ? second ? art.thumbB : art.thumbA : undefined; };
 /** Everyone in the story wears the face they already have in the career. */
 const FACE: Readonly<Record<Who, () => string | undefined>> = {
-  elena: () => clubMentor(0, false)?.face.src, nora: () => '/assets/max-art/nora.webp', mia: () => pairFace('Mia & Leo', false), leo: () => pairFace('Mia & Leo', true),
+  elena: () => clubMentor(0, false)?.face.src, nora: () => faceArt('Nora', '/assets/max-art/nora.webp'), mia: () => pairFace('Mia & Leo', false), leo: () => pairFace('Mia & Leo', true),
   sofia: () => partnerPortrait('partner_sofia', true), lucas: () => partnerPortrait('partner_lucas', true), mateo: () => partnerPortrait('partner_mateo', true),
   helena: () => pairFace('Helena & Marco', false), marco: () => pairFace('Helena & Marco', true),
 };

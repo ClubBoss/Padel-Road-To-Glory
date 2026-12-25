@@ -1,5 +1,6 @@
 import { archiveModel, type ModelId } from '../bplus/archive';
 import { unifiedAlphaEnabled } from '../athleteMastery9/techniqueMasteryFlag';
+import { careerWorldPage } from '../careerWorld/flag';
 import type { EquipmentLoadout } from './contract';
 import masks from '../../assets/integrated-match/worn-equipment/manifest.json';
 import atlasUrl from '../../assets/integrated-match/worn-equipment/alex-masks.webp';
@@ -7,18 +8,21 @@ import type { ProcessedSprite } from './spriteAtlas';
 
 export type WornTier = 't1'|'t2'|'t3'|'t4';
 export type WornSlot = 'shorts'|'shoes';
-export type WornTiers = Partial<Record<WornSlot,WornTier>>;
+/** A shirt has a series colour in Career World only, the same one as its picture (scripts/career-art-gear.py). */
+export type WornTiers = Partial<Record<WornSlot|'jersey',WornTier>>;
+export const JERSEY_RGB: Readonly<Record<WornTier,readonly [number,number,number]>> = { t1:[88,146,74], t2:[56,130,190], t3:[190,82,52], t4:[206,158,56] };
 export const wornEquipmentProfileEnabled = () => typeof location !== 'undefined' &&
   unifiedAlphaEnabled(location.pathname,location.hostname,new URLSearchParams(location.search));
 
 /** Only actual known native item IDs in their correct slot; tier art is shared
  * (not a claim of unique model/rarity art). Unowned/starter stays original. */
-export function wornEquipmentTier(id: string|undefined,slot:WornSlot):WornTier|undefined {
+export function wornEquipmentTier(id: string|undefined,slot:WornSlot|'jersey'):WornTier|undefined {
   const model=id ? archiveModel(id as ModelId) : undefined;
   return model?.slot===slot && [1,2,3,4].includes(model.tier) ? `t${model.tier}` as WornTier : undefined;
 }
 export function wornTiers(kit?: Pick<EquipmentLoadout,'shorts'|'shoes'|'rawNative'>, enabled=wornEquipmentProfileEnabled()):WornTiers {
-  return enabled ? {shorts:wornEquipmentTier(kit?.rawNative?.shorts??kit?.shorts,'shorts'),
+  const jersey=enabled&&careerWorldPage()?wornEquipmentTier(kit?.rawNative?.jersey,'jersey'):undefined;
+  return enabled ? {...(jersey?{jersey}:{}),shorts:wornEquipmentTier(kit?.rawNative?.shorts??kit?.shorts,'shorts'),
     shoes:wornEquipmentTier(kit?.rawNative?.shoes??kit?.shoes,'shoes')} : {};
 }
 export function wornLayerUrls(pose:'home'|'showcase',tiers:WornTiers):string[] {
@@ -66,9 +70,23 @@ export function applyWornPixels(data:Uint8ClampedArray, mask:Uint8ClampedArray, 
   }
 }
 
+/** The shirt's own cloth, found on the untinted teal frame of the same pose, so skin, trim and outline stay as painted. */
+export function applyJerseyPixels(data:Uint8ClampedArray,teal:Uint8ClampedArray,height:number,tier:WornTier):void {
+  if(data.length!==teal.length) throw new Error('Jersey frame pixel dimensions mismatch');
+  const row=data.length/height,rgb=JERSEY_RGB[tier];
+  for(let i=0;i<data.length;i+=4){
+    const r=teal[i]!,g=teal[i+1]!,b=teal[i+2]!,y=Math.floor(i/row)/height;
+    if(g<=r+14||b<=r+12||g<=52||r>=145||y<=.14||y>=.62||teal[i+3]!<200)continue;
+    const gain=Math.max(.22,Math.min(1.25,luma(teal,i)/112));
+    for(let c=0;c<3;c++)data[i+c]=Math.min(255,Math.round(rgb[c]!*gain));
+  }
+}
+/** The untinted core frame that shares this frame's pose. */
+export const wornBaseFrame=(id:string):string|undefined=>(masks.frameToMask as Record<string,string>)[id];
+
 /** Called during bank construction, never per RAF. Copy metadata exactly:
  * anchor, hand socket, frame dimensions, racket and stroke timing unchanged. */
-export function wornSprite(sprite:ProcessedSprite,id:string,atlas:HTMLImageElement,tiers:WornTiers):ProcessedSprite {
+export function wornSprite(sprite:ProcessedSprite,id:string,atlas:HTMLImageElement,tiers:WornTiers,teal?:ProcessedSprite):ProcessedSprite {
   const rect=wornMaskRect(id);
   if(!rect)return sprite;
   const [x,y,w,h]=rect;
@@ -77,9 +95,14 @@ export function wornSprite(sprite:ProcessedSprite,id:string,atlas:HTMLImageEleme
   const ctx=canvas.getContext('2d',{willReadFrequently:true})!;
   ctx.drawImage(atlas,x!,y!,w,h,0,0,w,h);
   const mask=ctx.getImageData(0,0,w,h);
+  let shirt:ImageData|undefined;
+  if(tiers.jersey&&teal&&teal.canvas.width===w&&teal.canvas.height===h){
+    ctx.clearRect(0,0,w,h);ctx.drawImage(teal.canvas,0,0);shirt=ctx.getImageData(0,0,w,h);
+  }
   ctx.clearRect(0,0,w,h);ctx.drawImage(sprite.canvas,0,0);
   const image=ctx.getImageData(0,0,w,h);
   applyWornPixels(image.data,mask.data,tiers);
+  if(shirt)applyJerseyPixels(image.data,shirt.data,h,tiers.jersey!);
   ctx.putImageData(image,0,0);
   return {...sprite,canvas};
 }

@@ -11,7 +11,7 @@ import type {
   WristbandVisualId,
 } from './contract';
 
-import { wornTiers, loadWornMaskAtlas, wornSprite, type WornTiers } from './wornEquipment';
+import { wornTiers, loadWornMaskAtlas, wornBaseFrame, wornSprite, type WornTiers } from './wornEquipment';
 import { PrebakedSpriteSource, fetchPrebakedManifest, prebakedEnabled, prebakedUrl } from './prebakedSprites';
 import type { RegionalIdentityId } from './regionalSprites';
 import authoredRackets from '../../assets/integrated-match/authored-rackets/manifest.json';
@@ -1169,15 +1169,19 @@ export async function loadPadelSpritePack(kit?: Partial<EquipmentLoadout>): Prom
       const pack = await loading;
       await ensurePrebakedKit(pack, jersey, wristband);
       const tiers=wornTiers(kit);
-      if(tiers.shoes||tiers.shorts){
+      if(tiers.shoes||tiers.shorts||tiers.jersey){
         // Isolate this dressed bank from cached original and all other loadouts.
         // A failure preserves the regular bank rather than falling into extraction.
         try {
           const atlas=await loadWornMaskAtlas();
           const src=pack.prebaked!;
-          const dressed=src.bank(src.manifest.layout.alexByJersey[jersey]![wristband]!, (sprite,id)=>wornSprite(sprite,id,atlas,tiers));
+          const dress=(sprite:ProcessedSprite,id:string)=>{
+            const base=tiers.jersey?wornBaseFrame(id):undefined;
+            return wornSprite(sprite,id,atlas,tiers,base?src.sprite(base):undefined);
+          };
+          const dressed=src.bank(src.manifest.layout.alexByJersey[jersey]![wristband]!,dress);
           const fitted={...pack,worn:tiers,alexByJersey:{...pack.alexByJersey,[jersey]:{...pack.alexByJersey[jersey],[wristband]:dressed}}};
-          return withModelRacketArt(withAuthoredKitMotion(fitted,jersey,wristband,(s,id)=>wornSprite(s,id,atlas,tiers)),kit);
+          return withModelRacketArt(withAuthoredKitMotion(fitted,jersey,wristband,dress),kit);
         }catch(error){console.warn('[spriteAtlas] retaining original shorts/shoes',error);return withModelRacketArt(pack,kit);}
       }
       return withModelRacketArt(withAuthoredKitMotion(pack,jersey,wristband),kit);

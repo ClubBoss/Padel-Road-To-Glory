@@ -8,6 +8,8 @@ import { resolvePartnerPortrait } from '../waveX/waveXAssets';
 import { DUET_STARTER_KIT, duetCatalogKit } from '../duetVisualExcellence/kitArt';
 import { KitArtImg } from '../duetVisualExcellence/KitArtImg';
 import { visualWorldCatalogArt } from '../visualWorld/visualWorldAssets';
+import { gearArt } from '../careerWorld/careerArt';
+import { careerWorldPage } from '../careerWorld/flag';
 
 export function partnerPortrait(id: string, playtest: boolean) {
   return playtest && id === 'partner_mateo'
@@ -39,6 +41,8 @@ export function catalogKitEnabled(): boolean {
 }
 
 export function KitIcon(props: KitProps & { catalogArt?: boolean; fallback?: ReactNode }) {
+  const own = props.id && careerWorldPage() ? gearArt(props.id) : undefined;
+  if (own) return <img src={own} alt="" data-art="career" decoding="async" draggable={false} />;
   const role=props.slot==='racket' && props.id && racketRoleOf(props.id);
   if(role) return <RacketRoleIcon role={role}/>;
   const catalog = catalogKitSource(props, props.catalogArt ?? catalogKitEnabled());

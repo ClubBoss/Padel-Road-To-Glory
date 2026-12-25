@@ -1,3 +1,4 @@
+import { faceArt } from '../careerWorld/careerArt';
 import { elenaPortrait } from './completePortraits';
 import { partnerPortrait } from './PlaytestKit';
 import { useState } from 'react';
@@ -90,7 +91,7 @@ export function LegacyPier({state,ru,tideActions,premiumStory=false,restoredCano
  const mentors = [null, t('Sofia','София'), t('Lucas','Лукас'), t('Marco','Марко')];
  const floorsMentorPortraits = typeof window !== 'undefined' &&
    new URLSearchParams(window.location.search).get('floors') === '1';
- const mentorPortraits = [null, partnerPortrait('partner_sofia', true), partnerPortrait('partner_lucas', true), '/assets/grand-art/marco.webp'];
+ const mentorPortraits = [null, partnerPortrait('partner_sofia', true), partnerPortrait('partner_lucas', true), faceArt('Marco', '/assets/grand-art/marco.webp')];
  const exercises = [null, t('Train Agility','Тренировать ловкость'), t('Train Power','Тренировать силу'), t('Develop Endurance','Развить выносливость')];
  const previews = [null,
    t('Read the gap. Call the middle before your partner crosses.', 'Читай свободную зону. Возьми центр, пока партнёр не пересёк площадку.'),

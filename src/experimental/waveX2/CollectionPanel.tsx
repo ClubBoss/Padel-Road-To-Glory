@@ -24,6 +24,7 @@ import './livingCareerProgress.css';
 import './collectionShelf.css';
 import { CollectionItemArt, CollectionItemIdentity, CollectionItemMastery } from './CollectionItemIdentity';
 import type { CollectionReceiptTarget } from './ReceiptCollectionPath';
+import { careerWorldPage } from '../careerWorld/flag';
 import { road7ExperienceEnabled } from '../road7Experience/road7Flag';
 import { formatCashCents } from '../../core/economy/ledger';
 
@@ -215,7 +216,7 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
   const cell = (m: ReturnType<typeof archiveModel>, label: string) => {
     const st = collectionState(state, m.id);
     const role = racketRoleOf(m.id);
-    if (role) label = label + ' · ' + (role === 'drive' ? 'Drive' : 'Precision');
+    if (role) label = label + ' · ' + (careerWorldPage() ? (role === 'drive' ? t('Power', 'Сила') : t('Control', 'Контроль')) : role === 'drive' ? 'Drive' : 'Precision');
     return (
       <button key={m.id} type="button" className={`x2-col-cell x2-r-${m.grade} is-${st}`} data-testid={`wx-col-model-${m.id}`} data-state={st}
         aria-pressed={picked === m.id} aria-label={`${archiveModelName(t, m.id, true)} · ${stateText(st, m)}`} onClick={() => setPicked(picked === m.id ? undefined : m.id)}>
@@ -474,9 +475,10 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
           <div className="x2-col-view-panel" role="tabpanel" id={`${viewId}-panel`} aria-labelledby={`${viewId}-${view}`}>
           {view === 'slot' ? (
             <>
-              <div className="x2-col-chips" role="group" aria-label={t('Slot', 'Слот')}>
+              <div className={`x2-col-chips${careerWorldPage() ? ' cw-col-slots' : ''}`} role="group" aria-label={t('Slot', 'Слот')}>
                 {SLOT_ORDER.map(sl => (
                   <button key={sl} type="button" className="x2-col-chip" aria-pressed={slot === sl} data-testid={`wx-col-slot-${sl}`} onClick={() => { setSlot(sl); setPicked(undefined); }}>
+                    {careerWorldPage() && <KitIcon slot={sl} id={catalogue.find(m => m.slot === sl && m.tier === current)?.id} />}
                     {SLOT[lang][sl]} {!living && `${owned.filter(id => archiveModel(id).slot === sl).length}/14`}
                   </button>
                 ))}

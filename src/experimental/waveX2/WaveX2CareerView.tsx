@@ -12,6 +12,7 @@ import { opening, type Feature } from '../careerWorld/opening';
 import { chapterQuests } from '../careerWorld/quests';
 import { OpeningStrip, QuestCard, ResultSteps, StoryScene, StoryShelf } from '../careerWorld/Story';
 import { fetchPieces, piece } from './piece';
+import { verifiedSetExperience } from '../clubhouseTalk/setExperience';
 import { CourtDuel } from '../careerWorld/CourtEffect';
 import { keepCareer } from '../careerWorld/phoneCourt';
 import { CareerWorldPanel, personalOf, MoreFold, PairStory, RivalMemoryCard } from '../careerWorld/CareerWorld';
@@ -527,6 +528,12 @@ export function WaveX2CareerView({
   const worldSaved = world && state.matchSeq > 0;
   useEffect(() => { if (worldSaved) keepCareer(); }, [worldSaved]);
   useEffect(() => world ? fetchPieces(SMALL_PIECES) : undefined, [world]);
+  // Career talks replay the last set to prove it. Doing it while Home is idle keeps the Career tab quick; the proof is remembered.
+  const talkCredit = convergence?.rpg.earnedSets.at(-1);
+  useEffect(() => world && liveRecord
+    ? fetchPieces([async () => { verifiedSetExperience(state, liveRecord, talkCredit); }], 2500) : undefined,
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `state` changes every second; one proof belongs to one record.
+  [world, liveRecord?.matchId, talkCredit]);
   useEffect(() => { if (localeOpening) writePreparationTarget(localeOpening.key); }, [localeOpening]);
   const [choice, setChoice] = useState<MatchChoice | undefined>(() => localeOpening?.target
     ? { kind:'ordinary', name:localeOpening.target.rival } : undefined);

@@ -37,3 +37,24 @@
 .live-practice[data-career-world][data-ux-direction='clubhouse'] .live-practice-aim[data-aim-corner][data-aim-dir] { border-color: #ffd447; }
 .live-practice[data-career-world] .cw-aim-legend { display: grid; justify-items: center; gap: 3px; }
 .cw-aim-dial { flex: none; } .cw-aim-dial circle { fill: rgba(255, 255, 255, .08); stroke: rgba(255, 255, 255, .4); } .cw-aim-dial path { fill: #ffd447; }
+
+/* The set is over: both pairs face each other at a size a thumb-length away can read; the winners stand in the light. */
+.live-practice[data-career-world] .live-practice-result[data-final] .live-set-meta { display: grid; gap: 8px; width: 100%; }
+.live-practice[data-career-world] .live-practice-result[data-final] .live-frozen-cast { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; width: 100%; }
+.live-practice[data-career-world] .live-practice-result[data-final] .live-frozen-cast-vs { display: none; }
+.live-practice[data-career-world] .live-practice-result[data-final] .live-frozen-cast-side { display: grid; justify-items: center; gap: 0; padding: 8px 6px; border: 2px solid transparent; border-radius: 12px; background: rgba(24, 96, 112, .5); overflow: hidden; }
+.live-practice[data-career-world] .live-practice-result[data-final] .live-frozen-cast-side[data-side='far'] { background: rgba(130, 46, 28, .5); }
+.live-practice[data-career-world] .live-practice-result[data-final] .live-frozen-cast-art { display: flex; justify-content: center; }
+.live-practice[data-career-world] .live-practice-result[data-final] .live-frozen-cast-art img { width: 64px; height: 64px; border: 0; border-radius: 10px; background: none; object-fit: contain; }
+.live-practice[data-career-world] .live-practice-result[data-final] .live-frozen-cast-art img + img { margin-left: -8px; }
+.live-practice[data-career-world] .live-practice-result[data-final] .live-frozen-cast-name { font-size: 13px; line-height: 1.25; text-align: center; }
+.live-practice[data-career-world] .live-practice-result[data-final] .live-frozen-cast[data-winner='near'] [data-side='far'],
+.live-practice[data-career-world] .live-practice-result[data-final] .live-frozen-cast[data-winner='far'] [data-side='near'] { opacity: .62; }
+.live-practice[data-career-world] .live-practice-result[data-final] .live-frozen-cast[data-winner='near'] [data-side='near'],
+.live-practice[data-career-world] .live-practice-result[data-final] .live-frozen-cast[data-winner='far'] [data-side='far'] { border-color: #ffd447; }
+/* Short phones: the button stands under both pairs instead of over them. */
+@media (max-height: 680px) {
+  .live-practice[data-playtest][data-career-world] .live-practice-result[data-final] button { position: static; width: 100%; }
+  .live-practice[data-career-world] .live-practice-result[data-final] .live-frozen-cast-side { padding: 4px; }
+  .live-practice[data-career-world] .live-practice-result[data-final] .live-frozen-cast-art img { width: 48px; height: 48px; }
+}

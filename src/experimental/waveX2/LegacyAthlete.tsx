@@ -1,3 +1,4 @@
+import { playerWords } from '../careerWorld/plainWords';
 import { gearValue } from './gearCompare';
 import { TechniqueMastery } from './techniqueMastery';
 import { staminaCareerBenefit } from './staminaCareerCopy';
@@ -32,7 +33,7 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
   rpg: RpgState; delta: DeltaState; remaining?: number; disabled: boolean; ru: boolean;
   act: (a: CandidateAction) => void; cupWithRpg?: boolean; directEarthTraining?: boolean; reviewPermanentAllocation?: boolean; ordinaryQuickPrep?: boolean;
 }) {
-  const t = (en:string, russian:string) => ru ? russian : en;
+  const t = playerWords((en, russian) => ru ? russian : en, ru);
   const free = availableSp(rpg);
   const n = athleteLevel(rpg);
   const nextXp = nextAthleteXp(rpg);

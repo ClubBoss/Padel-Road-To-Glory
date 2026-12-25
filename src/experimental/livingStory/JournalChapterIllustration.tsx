@@ -1,3 +1,4 @@
+import { faceArt } from '../careerWorld/careerArt';
 import { BookOpen, Trophy } from 'lucide-react';
 import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
 import { DUET_CUP_MEDALS } from '../duetVisualExcellence/careerArt';
@@ -21,7 +22,7 @@ const ELENA:Person={name:'Coach Elena',ru:'Тренер Елена',coach:true};
 const SOFIA:Person={name:'Sofia',ru:'София',src:resolvePartnerPortrait('partner_sofia')};
 const LUCAS:Person={name:'Lucas',ru:'Лукас',src:resolvePartnerPortrait('partner_lucas')};
 const MATEO:Person={name:'Mateo',ru:'Матео',src:resolvePartnerPortrait('partner_mateo')};
-const NORA:Person={name:'Nora',ru:'Нора',src:'/assets/max-art/nora.webp'};
+const NORA:Person={name:'Nora',ru:'Нора',src:faceArt('Nora','/assets/max-art/nora.webp')};
 const PEOPLE:readonly Person[][]=[
   [ELENA], [NORA,...pair('Mia & Leo')], [SOFIA], [LUCAS,ELENA],
   pair('Helena & Marco'), [...pair('Helena & Marco'),ELENA], [MATEO,SOFIA],
