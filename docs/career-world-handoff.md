@@ -472,10 +472,15 @@ Settings for text size, motion, touch and the left hand, and two more imitated p
 The owner played the start on a phone and could not follow it. Chapters 1-3 (first screen to the first title) are written anew for somebody who knows
 nothing: where I am, what I get, who this is, what I want, what to do now. One thought a line; a name appears with the words that say who it is
 (`storyBeats.test.ts` checks this). The old photo with the empty square moved from chapter 1 to chapter 2, the archivist is gone (Sofia brings the
-invitation), and the last scene of chapter 12 repeats Elena's new first words. Chapters 4-7 keep the approved words; `livingStory/storyModel.ts` is untouched.
+invitation), and the last scene of chapter 12 repeats Elena's new first words. `livingStory/storyModel.ts` is untouched.
 - `NameBoard` (`Story.tsx`): the real pairs of the hometown club, with the player nowhere, at the bottom, at the top.
 - `pageToTell` (`storyline.ts`): chapters 2 and 3 open by themselves once, when the result is closed on Home or Match. "Play next set" on a result goes
   through the scene to the Match screen instead of starting the set over it. A career that never watched the story is not interrupted.
+
+**Chapters 4-12** were reread the same way (Antigravity's review, branch `antigravity/story-review`, checked against the game and taken in part). The plot
+is the same; the approved words of chapters 4-7 are no longer kept line by line. Every chapter says what was won and what comes next; Lucas, Sam, Helena
+and the Maestro are introduced; the two finals are told apart (Elena's own, and the older one of the lost pair); Rosa says plainly that she held the
+racket. The number of marks in a line follows the painted racket (`props/duck-1..3`: one, three, four). `storyBeats.test.ts` checks clue before use.
 
 ## Calm screens and closed cases (wave 3 of the phone screens)
 
