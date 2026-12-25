@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { venueName, type T } from '../waveX2/waveX2Model';
 import type { eligibleClubRevisitPairs } from './clubRevisit';
 import './clubRevisit.css';
@@ -5,8 +6,9 @@ import './clubRevisit.css';
 type Pair = ReturnType<typeof eligibleClubRevisitPairs>[number] & {completed?:boolean};
 
 /** Detour from the normal Arena programme, never a persisted club or Quick choice. */
-export function ClubRevisitPicker({pairs, open, disabled, onSelect, ru, t}: {
+export function ClubRevisitPicker({pairs, open, disabled, onSelect, mark, ru, t}: {
   pairs: readonly Pair[]; open?:boolean; disabled: boolean;
+  /** What the career still keeps about a pair, drawn on its button. */ mark?:(rival:string)=>ReactNode;
   onSelect:(club:number,rival:string)=>void; ru:boolean; t:T;
 }) {
   const clubs=[...new Set(pairs.map(pair=>pair.club))];
@@ -27,6 +29,7 @@ export function ClubRevisitPicker({pairs, open, disabled, onSelect, ru, t}: {
         {pairs.filter(p=>p.club===club).map(pair=><button key={pair.rival} type="button"
           disabled={disabled} data-testid={`road8-rival-${pair.rival}`}
           onClick={()=>onSelect(club,pair.rival)}>{pair.rival}
+            {mark?.(pair.rival)}
             {pair.completed && <small className="road8-revisit-won">{t('Won','Победа')}</small>}
           </button>)}
       </div>

@@ -25,7 +25,12 @@ try {
   await page.goto(origin + '/');
   await id('wx-tab-home').waitFor();
   assert.equal(page.url(), `${origin}/?lang=${lang}`);
-  // A new career opens on the raffle, once. It can be left at any line, and the racket then hangs at home.
+  // A new career begins with the player: one choice of hair is made, and the button goes on.
+  await id('hero-intro').waitFor();
+  await id('hl-hair-blond').tap();
+  await check('your-player');
+  await id('hero-intro-go').tap();
+  // Then the raffle, once. It can be left at any line, and the racket then hangs at home.
   await id('cw-scene').waitFor();
   await check('raffle');
   await id('cw-scene-close').tap();

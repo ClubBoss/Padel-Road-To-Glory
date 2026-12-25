@@ -100,6 +100,8 @@ export interface PresentationActorState {
   /** Cosmetic only. The earned equipment and authored motion bank do not change. */
   readonly customizedHeroName?: true;
   readonly heroKitColor?: Exclude<HeroKitColor, 'original'>;
+  /** Cosmetic only: the player's own hair and skin. */
+  readonly heroLook?: import('../heroLook/heroLook').HeroLook;
   readonly displayName: string;
   readonly team: 'near' | 'far';
   readonly handedness: 'right';
