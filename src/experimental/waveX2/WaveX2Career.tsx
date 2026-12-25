@@ -51,6 +51,7 @@ import { PartnershipPursuit, type PartnershipPursuitControls } from '../livingWo
 import { SeasonCard } from '../livingWorld7/SeasonCard';
 import { ClubBoard } from '../livingWorld7/ClubBoard';
 import { livingWorldEnabled } from '../livingWorld7/worldModel';
+import { careerWorldPage } from '../careerWorld/flag';
 import { ARENA_NAMES, currentObjective, livingArenaAvailable, rematchSelection, sportingGoal, stageLabel, styleTail, titleProgress, venueName, type MatchChoice, type NextMatch, type T } from './waveX2Model';
 import { AthleteCareerCard, LegacyPaths } from '../livingCareer8/CareerLife';
 import { careerLifeEnabled } from '../livingCareer8/lifeModel';
@@ -395,7 +396,7 @@ export function WaveX2Career({
       </section>}
 
       <CareerDisclosure enabled={compactCareer&&!state.tour?.active} id="arena" label={t('Arena cups','Кубки арены')}><section className="x2-card" data-testid="wx-arena-medals">
-        <span className="x2-eyebrow">{t('Arena cups', 'Кубки арены')}{onOpenArenaCup && t(' · Quick Result', ' · Быстрый результат')}</span>
+        <span className="x2-eyebrow">{t('Arena cups', 'Кубки арены')}{onOpenArenaCup && !careerWorldPage() && t(' · Quick Result', ' · Быстрый результат')}</span>
         <div className="x2-medals">
           {DELTA_ARENA_EVENTS.map(ev => {
             const won = Boolean(state.arenaMedals?.includes(ev));

@@ -28,6 +28,9 @@ Not weak, left alone: the partner. Mateo, Sofia and Lucas change rallies (8, 12 
 - **Quick is the court set played by Auto out of sight** (`settleOnCourt`), saved, verified and paid by the same path as a set on court that is
   finished by Auto. A preparation without a court set (a trial partner) keeps the classic Quick.
 
+- **A cup is played on court** (owner, 25 Dec 2026): Auto or by hand, no Quick and no "Finish automatically". Only a cup without a court set, for
+  example with a trial partner, keeps Quick, so that nobody is stuck (`cupNeedsCourt`). Ordinary sets keep Quick.
+
 ## Before and after
 Two careers, 20 sets a cell, sets won (share of points):
 

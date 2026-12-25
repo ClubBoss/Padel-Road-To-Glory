@@ -101,6 +101,10 @@ export function neededCup(state: DeltaState): DeltaArenaEvent {
     DELTA_ARENA_EVENTS.find(e => !state.arenaMastery?.includes(e)) ?? DELTA_ARENA_EVENTS[state.titles % DELTA_ARENA_EVENTS.length]!;
 }
 
+/** Career World: a cup is played on court, by Auto or by hand, with no instant result (owner, 25 Dec 2026). A cup that has no court
+ * set, for example with a trial partner, keeps Quick, so that nobody is stuck. */
+export const cupNeedsCourt = (next: Pick<NextMatch, 'arenaEvent' | 'lateLive'> | null | undefined): boolean => Boolean(next?.arenaEvent && next.lateLive);
+
 /** A read-only playtest projection. Never silently substitutes an invalid explicit choice. */
 export function matchIntent(state: DeltaState, choice?: MatchChoice, postCrownLive = false): NextMatch | null {
   const { draft } = state;

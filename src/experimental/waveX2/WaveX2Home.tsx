@@ -57,7 +57,7 @@ import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
 import { DUET_CLUB_EMBLEMS } from '../duetVisualExcellence/careerArt';
 import { PairArt } from './PairArt';
 import { HOUSING_TITLES, resolveX2RoomPlate } from './waveX2Assets';
-import { ARENA_NAMES, AXIS, activePartner, currentObjective, firstWinCaseGoal, nextMatch, pairStyle, sportingGoal, styleTail, titleProgress, trainingClock, venueName, type NextMatch, type T } from './waveX2Model';
+import { cupNeedsCourt, ARENA_NAMES, AXIS, activePartner, currentObjective, firstWinCaseGoal, nextMatch, pairStyle, sportingGoal, styleTail, titleProgress, trainingClock, venueName, type NextMatch, type T } from './waveX2Model';
 
 /**
  * Home is the living room itself (no framed card) plus one match ticket that carries
@@ -242,7 +242,7 @@ export function WaveX2Home({
   const ticketVenue = arenaWinGoal ? livingDestination(state, ru, t, next).title : road.venue;
   const savedSetLabel = clubhouse && savedSet ? savedSetCopy(savedSet, t).label : undefined;
   const goal = draftOpen ? savedSetLabel ? t('Saved set', 'Сохранённый сет') : t('Match in progress', 'Матч начат') : next === null ? t('Choose an available opponent', 'Выберите доступного соперника')
-    : quickOnly ? `${next?.arenaEvent ? ARENA_NAMES[ru ? 'ru' : 'en'][next.arenaEvent] : t('Selected match', 'Выбранный матч')} · ${t('Quick result', 'Быстрый результат')}`
+    : quickOnly ? `${next?.arenaEvent ? ARENA_NAMES[ru ? 'ru' : 'en'][next.arenaEvent] : t('Selected match', 'Выбранный матч')}${cupNeedsCourt(next) ? '' : ` · ${t('Quick result', 'Быстрый результат')}`}`
     : road.goal;
   // Read-only orientation: an XP Raise is affordable now (the same check the Training button uses).
   const raiseReady = !experience && playtest && !active && !draftOpen && DELTA_AXES.some(a => state.athlete.axes[a] < 30 && state.xp >= axisCost(state, a));

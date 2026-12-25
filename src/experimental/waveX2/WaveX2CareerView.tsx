@@ -168,7 +168,7 @@ import { WaveX2Career } from './WaveX2Career';
 import { blockedRecordedSet, blockedRecordedSetCopy, savedSetPhase } from './savedSetPresentation';
 import { WaveX2Home } from './WaveX2Home';
 import { livingArenaAvailable, WaveX2Matchday } from './WaveX2Matchday';
-import { earnedCaseForLastSet, matchIntent, nextMatch, rematchSelection, venueName, type MatchChoice, type MatchSelection, type T } from './waveX2Model';
+import { cupNeedsCourt, earnedCaseForLastSet, matchIntent, nextMatch, rematchSelection, venueName, type MatchChoice, type MatchSelection, type T } from './waveX2Model';
 import { confirmReceiptPreparation, equipFromReceipt, receiptAction } from './resultReceipt';
 import './waveX2.css';
 import './betaResult.css';
@@ -982,6 +982,13 @@ export function WaveX2CareerView({
     if (!prepared?.draft) setPendingPlay(false);
   };
   const quick = async (sel: MatchSelection, fromReceipt = false) => {
+    if (sel.arenaEvent && !state.draft && cupNeedsCourt(matchIntent(state, { kind: 'cup', event: sel.arenaEvent }, postCrownLive))) {
+      // A rematch from the result opens the cup's page; there the only way in is the court.
+      if (fromReceipt) onDismissReward();
+      setChoice({ kind: 'cup', event: sel.arenaEvent });
+      goFromControl('matchday', false);
+      return;
+    }
     if (competitionActive || matchdayKitWrite.current || quickBusy.current || (convergence && state.cleared < 4 && !sel.arenaEvent)) return;
     quickBusy.current = true;
     setQuickRunning(true);

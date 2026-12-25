@@ -84,7 +84,7 @@ import './livingMatchday.css';
 import './premiumPilotMatchday.css';
 import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
 import { premiumSport4Enabled } from '../longTerm/flag';
-import { activePartner, ARENA_NAMES, firstWinCaseGoal, livingArenaAvailable, pairStyle, titleProgress, styleTail, venueName, type MatchChoice, type MatchSelection, type NextMatch, type T } from './waveX2Model';
+import { activePartner, cupNeedsCourt, ARENA_NAMES, firstWinCaseGoal, livingArenaAvailable, pairStyle, titleProgress, styleTail, venueName, type MatchChoice, type MatchSelection, type NextMatch, type T } from './waveX2Model';
 
 const PLAN_HINT: Record<'en' | 'ru', Record<MatchPlan, string>> = {
   en: { balanced: 'Steady rallies, no big risks.', net_pressure: 'Take the net early and finish volleys.', patient_defense: 'Use the glass, wait for the error.' },
@@ -1362,12 +1362,12 @@ export function WaveX2Matchday({
                 </>}
               </button>
             ) : lateLive ? (
-              <button type="button" className="x2-cta is-block" data-testid="wx-late-live" ref={nextPlay}
+              <button type="button" className="x2-cta is-block" data-testid="wx-late-live" ref={nextPlay} aria-describedby={cupNeedsCourt(intent) && arenaBrief ? 'wx-arena-objective' : undefined}
                 disabled={disabled || pending || invalid} onClick={() => onPlay(selection, undefined, undefined, true)}>
                 <Play size={18} aria-hidden="true" /> {pending ? t('Heading to court…', 'Выходим на корт…') : t('Play on court', 'Играть на корте')}
               </button>
             ) : null}
-            {!live && (
+            {!live && !(lateLive && cupNeedsCourt(intent)) && (
               <button type="button" className={crownLiveChoice || lateLive ? 'x2-btn is-quiet' : 'x2-cta is-block'}
                 data-testid="wx-play-event" ref={crownLiveChoice || lateLive ? undefined : nextPlay}
                 style={crownLiveChoice || lateLive ? { minHeight:44 } : undefined}
