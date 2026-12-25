@@ -5,6 +5,7 @@ import { renderSettledCourtGlyph } from './settledCourtGlyph';
 import type { RehearsalAimRisk } from '../livePractice/simulation';
 import type { A633ReachVisual } from '../livePractice/a633Presentation';
 import { shuffleSprite } from './shuffleSprite';
+import { PoseBlend, turnedForStroke, type BlendedPose } from './poseBlend';
 import { drawStepping, type SteppingFeet } from './steppingSprite';
 import { inBodyScreenEnvelope } from './bodyScreenEnvelope';
 import { splitFlightAtNet } from './flightDepth';
@@ -229,6 +230,8 @@ interface AthleteLayout {
   readonly foot: ProjectedPoint;
   /** Where each foot stands apart from its painted place, for a player who steps. */
   readonly feet?: SteppingFeet;
+  /** The painted pose this one comes from, still partly seen. */
+  readonly blend?: BlendedPose;
   readonly ground: ProjectedPoint;
   /** Camera-relative depth of the body; larger is closer to the camera. */
   readonly depth: number;
@@ -286,6 +289,7 @@ function normalizeAngleDelta(delta: number): number {
  */
 export class PadelMatchRenderer {
   public lastContactTelemetry: RenderedContactTelemetry | null = null;
+  private readonly poseBlend = new PoseBlend();
   private readonly shuffleSprites = new WeakMap<ProcessedSprite, Map<number, HTMLCanvasElement>>();
   private readonly heroTintedBodies = new WeakMap<HTMLCanvasElement, ProcessedSprite>();
   private readonly castTintSprites = new WeakMap<ProcessedSprite, Map<string, HTMLCanvasElement>>();
@@ -976,7 +980,9 @@ export class PadelMatchRenderer {
       }
     }
 
-    const sprite: ProcessedSprite = sequence.frames[frameIdx]!;
+    const pose = actor.kinematics?.pose;
+    if (pose === 'contact') frameIdx = Math.min(sequence.frames.length - 1, Math.floor(sequence.contactProgress * sequence.frames.length));
+    const sprite: ProcessedSprite = pose === 'turned' && !regionalBank ? turnedForStroke(bank.glass_watch.frames[0]!, bank.ready.frames[0]!, actor.isHero) : pose === 'rest' ? bank.ready.frames[0]! : sequence.frames[frameIdx]!;
     const recordedFoot = this.projectActorFoot(actor, stage, framing);
     const heightPxAt = (scale: number) =>
       stage.height * cal.crop.athleteHeightRatio * scale * sprite.heightScale;
@@ -1166,8 +1172,11 @@ export class PadelMatchRenderer {
     const drawH = sprite.height * drawScale * readyHeight;
     const localDrawX = localDrawX0 * k;
     const localDrawY = localDrawY0 * k;
-    const localHandX = localHandX0 * k;
-    const localHandY = localHandY0 * k;
+    let localHandX = localHandX0 * k;
+    let localHandY = localHandY0 * k;
+    // Career World: the body and the racket travel between two painted poses. At contact nothing is blended.
+    const blend = actor.kinematics?.legs && !options.reducedMotion ? this.poseBlend.begin(actor.id, sprite, options.elapsedSec, 1 - reachWeight) : undefined;
+    if (blend) { localHandX += (blend.handX * foot.scale - localHandX) * blend.weight; localHandY += (blend.handY * foot.scale - localHandY) * blend.weight; }
     const cosL = Math.cos(leanRad);
     const sinL = Math.sin(leanRad);
     const handScreenX = foot.x + localHandX * cosL - localHandY * sinL;
@@ -1185,6 +1194,9 @@ export class PadelMatchRenderer {
       const diff = normalizeAngleDelta(wanted - racketRotation);
       racketRotation += Math.max(-reachTarget.bound, Math.min(reachTarget.bound, diff)) * reachTarget.weight;
     }
+
+    if (blend) racketRotation += normalizeAngleDelta(blend.rotation - racketRotation) * blend.weight;
+    if (actor.kinematics?.legs) this.poseBlend.end(actor.id, localHandX / foot.scale, localHandY / foot.scale, racketRotation);
 
     const impact = frame.contact?.actorId === actor.id ? frame.contact.kernelContact : undefined;
     const overheadWindow = authoredSmash && frame.source === 'live-practice';
@@ -1276,12 +1288,13 @@ export class PadelMatchRenderer {
       const p = at.mode === 'world-3d' ? projectCourtToStage(at.x + step.x, at.jumpY + step.lift, at.z + step.z, stage, framing) : recordedFoot;
       return { x: p.x - recordedFoot.x, y: p.y - recordedFoot.y + strideBob * readyHeight };
     };
-    const feet = legs && !options.reducedMotion && actor.action === 'ready' ? { left: place(legs.left), right: place(legs.right) } : undefined;
+    const feet = legs && !options.reducedMotion ? { left: place(legs.left), right: place(legs.right) } : undefined;
 
     return {
       actor,
       foot,
       ...(feet ? { feet } : {}),
+      ...(blend ? { blend } : {}),
       ground,
       depth,
       racketDepth,
@@ -1585,19 +1598,28 @@ export class PadelMatchRenderer {
       ctx.imageSmoothingEnabled = false;
       const step = actor.kinematics?.shuffleStep;
       const heroTint = heroKitTint(actor);
-      let baseSprite = l.castProfile ? { ...sprite, canvas: getCastTintedSprite(this.castTintSprites, sprite, l.castProfile) } : sprite;
-      if (heroTint) {
-        const canvas = getCastTintedSprite(this.castTintSprites, sprite, heroTint);
-        if (canvas !== sprite.canvas) {
-          // Reuse the same tinted sprite identity so the existing shuffle cache stays hot.
-          baseSprite = this.heroTintedBodies.get(canvas) ?? { ...sprite, canvas };
-          this.heroTintedBodies.set(canvas, baseSprite);
+      const dressed = (from: ProcessedSprite): ProcessedSprite => {
+        let base = l.castProfile ? { ...from, canvas: getCastTintedSprite(this.castTintSprites, from, l.castProfile) } : from;
+        if (heroTint) {
+          const canvas = getCastTintedSprite(this.castTintSprites, from, heroTint);
+          if (canvas !== from.canvas) {
+            // Reuse the same tinted sprite identity so the existing shuffle cache stays hot.
+            base = this.heroTintedBodies.get(canvas) ?? { ...from, canvas };
+            this.heroTintedBodies.set(canvas, base);
+          }
         }
-      }
+        return base;
+      };
+      const baseSprite = dressed(sprite);
       const body = actor.action === 'ready' && step && !options.reducedMotion
         ? shuffleSprite(this.shuffleSprites, baseSprite, step) : baseSprite.canvas;
       if (l.feet) drawStepping(ctx, baseSprite, l.localDrawX, l.localDrawY, l.drawW, l.drawH, l.feet);
       else ctx.drawImage(body, l.localDrawX, l.localDrawY, l.drawW, l.drawH);
+      if (l.blend?.ghost && l.feet) {
+        const from = l.blend.sprite, size = (l.drawH / sprite.height) / sprite.heightScale * sprite.height * from.heightScale / from.height;
+        ctx.globalAlpha *= l.blend.ghost;
+        drawStepping(ctx, dressed(from), -from.anchorX * size, l.localDrawY + l.drawH - from.height * size, from.width * size, from.height * size, l.feet);
+      }
       ctx.restore();
     };
 

@@ -111,6 +111,8 @@ export interface PresentationActorState {
     readonly shuffleStep?: -2 | -1 | 1 | 2; // negative lifts the screen-left shoe
     /** Career World: each foot's place relative to the stance. The body stays where it is. */
     readonly legs?: ActorLegs;
+    /** Career World: the body turns before the stroke, meets the ball and turns back. Changes the drawn pose only. */
+    readonly pose?: 'turned' | 'contact' | 'rest';
     readonly readyCompression?: number; // fraction of body height loaded around the foot pivot
     readonly crouchPx: number; // grounded knee-bend dip during split-step/plant (0..3.5px)
     readonly isPlanted: boolean;

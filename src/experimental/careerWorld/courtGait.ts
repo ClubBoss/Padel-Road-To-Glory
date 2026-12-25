@@ -1,4 +1,4 @@
-import type { ActorLegs, PresentationActorState } from '../integratedMatch/contract';
+import type { ActorLegs, FootOffset, PresentationActorState } from '../integratedMatch/contract';
 
 /**
  * Steps for players who travel in the ready stance. A foot stays on its spot until the body has moved away from it,
@@ -16,6 +16,17 @@ const TELEPORT = .8;
 interface Foot { x: number; z: number; fromX: number; fromZ: number; toX: number; toZ: number; air: number; down: number }
 interface Walk { x: number; z: number; at: number; vx: number; vz: number; still: number; left: Foot; right: Foot }
 const planted = (x: number, z: number): Foot => ({ x, z, fromX: x, fromZ: z, toX: x, toZ: z, air: -1, down: 1e9 });
+
+/**
+ * The painted pose at `ticks` before (or, negative, after) contact: turned, contact, back through the turn. Three calm poses
+ * instead of five that change every 30 ms. Serves and overheads keep their own painted finish.
+ */
+export function strokePose(action: PresentationActorState['action'], team: PresentationActorState['team'], ticks: number): 'turned' | 'contact' | 'rest' | undefined {
+  if (action === 'serve') return undefined;
+  if (ticks > 0) return ticks > 2 && team === 'near' ? 'turned' : 'contact';
+  if (action === 'smash' || action === 'bandeja') return undefined;
+  return ticks > -8 ? 'contact' : team === 'near' ? 'turned' : 'rest';
+}
 
 export class CourtGait {
   private readonly walks = new Map<string, Walk>();
@@ -67,13 +78,20 @@ export class CourtGait {
    * left they run backwards. The ready stance with real steps works in every direction. The body turns
    * only in a stroke, where the turn is painted.
    */
-  dress(actors: readonly PresentationActorState[], now: number): readonly PresentationActorState[] {
+  dress(actors: readonly PresentationActorState[], now: number, turned: (id: string) => boolean = () => false): readonly PresentationActorState[] {
     return actors.map(a => {
       if (a.position.mode !== 'world-3d') return a;
       const legs = this.step(a.id, a.position.x, a.position.z, now);
-      if (a.action !== 'ready' && a.action !== 'run_left' && a.action !== 'run_right') return a;
       const kinematics = a.kinematics ?? { leanRad: 0, crouchPx: 0, isPlanted: true };
-      return { ...a, action: 'ready' as const, kinematics: { ...kinematics, shuffleStep: undefined, shufflePx: 0, legs } };
+      if (a.strike) {
+        // The feet come under the painted stroke by contact and step out of it again at the end of the follow-through.
+        const t = a.strike.ticksToImpact, pose = strokePose(a.action, a.team, t);
+        const k = t > 0 ? Math.min(1, t / 5) : pose ? Math.max(0, Math.min(1, (-t - 8) / 6)) : 0;
+        const ease = (f: FootOffset) => ({ x: f.x * k, z: f.z * k, lift: f.lift * k });
+        return { ...a, kinematics: { ...kinematics, legs: { left: ease(legs.left), right: ease(legs.right) }, ...(pose ? { pose } : {}) } };
+      }
+      if (a.action !== 'ready' && a.action !== 'run_left' && a.action !== 'run_right') return a;
+      return { ...a, action: 'ready' as const, kinematics: { ...kinematics, shuffleStep: undefined, shufflePx: 0, legs, ...(a.team === 'near' && turned(a.id) ? { pose: 'turned' as const } : {}) } };
     });
   }
 }

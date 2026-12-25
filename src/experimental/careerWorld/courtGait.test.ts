@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PracticePoint, SCENARIOS } from '../livePractice/simulation';
 import type { PresentationActorState } from '../integratedMatch/contract';
-import { CourtGait, REACH } from './courtGait';
+import { CourtGait, REACH, strokePose } from './courtGait';
 
 const MS = 1000 / 60;
 const actor = (action: string, x: number) => ({ id: 'alex', action, position: { mode: 'world-3d', x, z: 5, jumpY: 0 }, kinematics: { leanRad: .02, crouchPx: 0, isPlanted: false, shuffleStep: 2 } }) as unknown as PresentationActorState;
@@ -47,6 +47,22 @@ describe('steps on the Career World court', () => {
     for (let i = 31; i < 140; i++) gait.step('a', 1.8, 0, i * MS);
     for (const side of SIDES) expect(Math.abs(gait.step('a', 1.8, 0, 140 * MS)[side].x)).toBeLessThan(.1);
     expect(gait.step('a', -3, 5, 141 * MS)).toEqual({ left: { x: 0, z: 0, lift: 0 }, right: { x: 0, z: 0, lift: 0 } });
+  });
+
+  it('goes through the turned stance into a stroke and out of it, and leaves serves and overhead finishes as painted', () => {
+    const poses = (action: 'forehand' | 'smash' | 'serve', team: 'near' | 'far') => [5, 3, 2, 1, 0, -7, -8, -14].map(t => strokePose(action, team, t));
+    expect(poses('forehand', 'near')).toEqual(['turned', 'turned', 'contact', 'contact', 'contact', 'contact', 'turned', 'turned']);
+    expect(poses('forehand', 'far')).toEqual(['contact', 'contact', 'contact', 'contact', 'contact', 'contact', 'rest', 'rest']);
+    expect(poses('smash', 'near')).toEqual(['turned', 'turned', 'contact', 'contact', undefined, undefined, undefined, undefined]);
+    expect(new Set(poses('serve', 'near'))).toEqual(new Set([undefined]));
+  });
+
+  it('stands on the painted feet at contact', () => {
+    const gait = new CourtGait();
+    let shown = actor('ready', 0);
+    for (let i = 0; i < 40; i++) shown = gait.dress([{ ...actor('forehand', i * .06), team: 'near', strike: { x: 0, y: 1, z: 5, ticksToImpact: 39 - i, madeContact: i === 39 } } as PresentationActorState], i * MS)[0]!;
+    const { left, right } = shown.kinematics!.legs!;
+    for (const f of [left, right]) expect(Math.hypot(f.x, f.z, f.lift)).toBe(0);
   });
 
   it('shows no pose that runs the wrong way, and leaves strokes as painted', () => {

@@ -1236,6 +1236,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             }
           }
           if (!point.ready) spectacle?.feet(point.athletes, calm());
+          spectacle?.prepare(point);
           if (visualModeRef.current) tracker.recordBall(point, 11);
           if (continuousCourt) {
             for (const athlete of point.athletes) tracker.resolve(athlete, point.tick);
