@@ -72,5 +72,6 @@ if __name__ == '__main__':
     plain = icon(False)
     for side in (192, 512):
         plain.resize((side, side), Image.LANCZOS).save(f'{OUT}icon-{side}.png', optimize=True)
+    plain.resize((224, 224), Image.LANCZOS).save(f'{OUT}boot.webp', quality=80, method=6)  # the first picture: light enough to arrive at once
     icon(True).resize((512, 512), Image.LANCZOS).save(f'{OUT}icon-maskable.png', optimize=True)
     share().save(f'{OUT}share.jpg', quality=84, optimize=True)

@@ -35,7 +35,7 @@ export const releaseManifest = () => ({
     .concat({ src: '/assets/release/icon-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }),
 });
 /** Shown with the page itself, before any game code: React replaces it with the first screen. */
-const SPLASH = `<div class="boot" role="status"><img src="/assets/release/icon-192.png" alt="" width="112" height="112" /><b>Padel: Road to Glory</b><i></i></div>`;
+const SPLASH = `<div class="boot" role="status"><img src="/assets/release/boot.webp" fetchpriority="high" alt="" width="112" height="112" /><b>Padel: Road to Glory</b><i></i></div>`;
 const SPLASH_CSS = `.boot{min-height:100vh;min-height:100dvh;display:grid;place-content:center;justify-items:center;gap:18px;background:radial-gradient(circle at 50% 42%,#134a52,#0b1c26 62%);color:#f5efe6;font:700 20px/1.2 system-ui,sans-serif}
 .boot img{border-radius:26px;box-shadow:0 10px 30px #0008}.boot i{width:132px;height:4px;border-radius:4px;overflow:hidden;background:#ffffff24;position:relative}
 .boot i:after{content:"";position:absolute;inset:0 60% 0 0;border-radius:4px;background:#ffd84a;animation:boot 1.1s ease-in-out infinite alternate}@keyframes boot{to{transform:translateX(150%)}}

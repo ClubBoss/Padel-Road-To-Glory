@@ -78,7 +78,7 @@ const importCourt = () => import('../livePractice/LivePractice').then(m => m.Liv
 /** `vite build --mode release`. */
 const RELEASE = import.meta.env.MODE === 'release';
 /** The release page's own first picture (scripts/release-page.mjs), kept until the career is on screen. */
-const Boot = () => <div className="boot" role="status"><img src="/assets/release/icon-192.png" alt="" width={112} height={112} /><b>Padel: Road to Glory</b><i /></div>;
+const Boot = () => <div className="boot" role="status"><img src="/assets/release/boot.webp" alt="" width={112} height={112} /><b>Padel: Road to Glory</b><i /></div>;
 export const UNIFIED_CAREER_DB = 'padel_wave9_unified_career_v1';
 const scale = PHYSICAL_POWER_V1_SCALE;
 const button = 'min-h-[44px] rounded-lg px-3 py-2 text-sm font-semibold padel-control';

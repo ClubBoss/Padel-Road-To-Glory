@@ -45,5 +45,5 @@ test('the page shows the game before its code and speaks of today\'s game', () =
   expect(html).toContain('/src/release.tsx');
   expect(html).not.toMatch(/pixel-art|hero-portrait|main\.tsx/);
   for (const { src } of releaseManifest().icons) expect(existsSync('public' + src), src).toBe(true);
-  expect(existsSync('public/assets/release/share.jpg')).toBe(true);
+  for (const file of ['share.jpg', 'boot.webp']) expect(existsSync('public/assets/release/' + file), file).toBe(true);
 });
