@@ -288,6 +288,9 @@ screens hid training, investments, goals and the story step for all that time, a
   `respec-v2` takes an optional `place`; the save, the 25 set wait and the price of skipping it are the same.
 - Seen on the way: with a strong late kit the court scale is full, so three points of Power added nothing to Drive. The board shows it honestly.
 
+- **Aim and elements on court (25 Dec, after depth law 1):** see `docs/aim-and-elements.md`. Drawing and a read-only forecast only.
+
+
 ## Phone screens (25 Dec, on top of PR #121)
 
 Measured, not judged by eye: `scripts/qa/phone-careers.ts` plays careers of 1, 4, 30, 110 and 320 sets, `scripts/qa/phone-audit.mjs` opens every screen of each in the
@@ -337,6 +340,8 @@ earlier clubs can be revisited, but nothing asked for it.
   Three new awards (12, 24 and 40 stars) pay nothing, like the others on that shelf.
 - During an Arena tour no other match can be arranged, so the book says so. That rule is unchanged.
 - **Check on people:** whether the four signs are understood without words and whether anybody goes back for a star.
+
+- **Place law 1 (25 Dec):** a hand-aimed drive past both rivals reaches them late, one at a body comes back sooner. Mark `placeLawV1`, numbers in `docs/place-law-1.md`.
 
 ## Fame you can see (25 Dec, wave 5 after the Crown)
 
