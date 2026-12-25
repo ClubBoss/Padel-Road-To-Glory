@@ -44,6 +44,7 @@ import { bestPlan, formValue, lessonsDone, pathGames, settledFact, trainingTrans
 import { momentOf, type Moment } from './moments';
 import { CUP_CHAIN, seasonEvents, type SeasonEvent, type SeasonEventId, type SeasonSources } from './season';
 import { queueSlots } from './queue';
+import { CareerRoad, type RoadProps } from './CareerRoad';
 import { Deck, type DeckCard } from './Deck';
 import { AXIS_NAME, chronicle, drillGain, factText, PLAN_NAME, rankOf, rivalGap, rivalStory, ruCount, setDate, setLabel, spendPlan, titleName, tourPlan, type Entry } from './view';
 import './careerWorld.css';
@@ -563,7 +564,7 @@ export function TitleLog({ inc, owned, album, t, ru }: { inc: IncState | undefin
 }
 
 /** The career's own chapter list on the Career tab. */
-export function CareerWorldPanel({ extra = [], onResume, rpg, state, inc, act, disabled, t, ru, next, onNext, onCompete, onPrepare, career, season, record, onAlbum, story, strip, mentor, mentorsOpen = true }: {
+export function CareerWorldPanel({ extra = [], onResume, rpg, state, inc, act, disabled, t, ru, next, onNext, onCompete, onPrepare, career, season, record, onAlbum, story, life, strip, mentor, mentorsOpen = true }: { /** The road of the career above the goal. */ life?: Omit<RoadProps, 'state' | 'inc'> & { unwatched?: boolean };
   /** Sections the Career tab adds: ranked events, pairs, records. */ extra?: readonly DeckCard[]; /** A started set or a running tour: the way back to it. */ onResume?: (keyboard: boolean) => void; /** The mentor the current chapter asks a lesson of. */ mentor?: number;
   /** The chapters of the story, what opens next and whether the mentors have been met. */ story?: ReactNode; strip?: ReactNode; mentorsOpen?: boolean;
   season?: SeasonSources; /** The last settled Live set, for its own replay. */ record?: LiveMatchRecord; onAlbum?: (goal: HorizonGoal, keyboard: boolean) => void;
@@ -573,10 +574,10 @@ export function CareerWorldPanel({ extra = [], onResume, rpg, state, inc, act, d
 }) {
   const long = useLongTerm();
   if (!inc?.world || !careerView(state, inc)) return null;
-  return <><CareerGoal onResume={onResume} state={state} inc={inc} act={act} career={career} disabled={disabled} next={next} onNext={disabled ? undefined : onNext} t={t} ru={ru} />
+  return <>{life && <CareerRoad {...life} state={state} inc={inc} />}<div className={life && 'cw-road-goal'}><CareerGoal onResume={onResume} state={state} inc={inc} act={act} career={career} disabled={disabled} next={next} onNext={disabled ? undefined : onNext} t={t} ru={ru} /></div>
     {strip}
     <Deck sheet id="cw-career-deck" label={t('Career', 'Карьера')} cards={[
-      { id: 'story', label: t('Story', 'Сюжет'), icon: BookOpen, off: !story, panel: story },
+      { id: 'story', label: t('Story', 'Сюжет'), icon: BookOpen, off: !story, mark: life?.unwatched, panel: story },
       { id: 'mentors', label: t('Mentors', 'Уроки'), icon: GraduationCap, off: !mentorsOpen, panel: <MentorBoard first={mentor} state={state} inc={inc} act={act} disabled={disabled} onPrepare={onPrepare} t={t} ru={ru} /> },
       { id: 'season', label: t('Season', 'Сезон'), icon: CalendarDays, off: state.cleared < FRONTIERS.length || !long?.actualCompetitionWorld,
         panel: <TourBoard state={state} inc={inc} act={act} season={season} disabled={disabled} t={t} ru={ru} onCompete={onCompete} /> },
