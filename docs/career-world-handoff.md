@@ -300,4 +300,6 @@ screens hid training, investments, goals and the story step for all that time, a
   (`winPrize.test.tsx` settles every case). A repeat against a beaten pair shows a quieter, approximate sum.
 - **Contracts.** Fact: an Arena tour takes one win with each plan, so "win 3 to 5 sets with one plan" in 9 to 13 sets was kept 15, 1 and 0 times of 100 by a player who wins 55% and tries.
   Now these contracts last 14, 20 and 26 sets (about 75 of 100), and "in a row" 12, 19 and 26. Pay per contract is unchanged.
+  Whole careers (2 a habit, 400 sets, `--court=on`), before and after: contracts kept 24.5 of 48 and 22.5 of 36 (active), 20 of 45.5 and 26.5 of 38 (returning);
+  all income of the career -1% and +2%, so nothing else had to be rebalanced. The simulated player does not always bend its plan to the contract.
 - `career:pace` takes `--court=on` (every set by the court rules, as Quick plays it) and `--from=`.
