@@ -9,6 +9,7 @@ import { playCareer } from '../../../scripts/economy-pilot/playable';
 import { BASE_SEED } from '../../../scripts/economy-pilot/trace';
 import { deedGoal } from '../careerReputation/ReputationCard';
 import { nextDeeds, careerView } from '../careerReputation/model';
+import { BuildShape, shapePoint } from './BuildShape';
 import { MovePoints, movedPoints } from './MovePoints';
 
 let save: IncSave;
@@ -50,4 +51,17 @@ it('keeps goals, training and investments open while an Arena tour runs in Caree
   // A goal about tours leads to the tour that is already running.
   const view = careerView(save.delta, save.inc!)!, step = nextDeeds(save.delta, save.inc!).find(s => s.deed.family === 'tours');
   if (step) { let went = ''; followGoal(deedGoal(save.delta, step, view), { match: () => { went = 'match'; }, career: () => { went = 'career'; } }, false); expect(went).toBe('match'); }
+});
+it('draws the character that points make, also when the kit fills every court bar', () => {
+  const at = (power: number, agility: number, control: number) => shapePoint({ power, agility, control });
+  expect(at(0, 0, 0)).toEqual([100, 86]);
+  expect(at(3, 3, 3)).toEqual([100, 86]);
+  expect(at(9, 0, 0)).toEqual([100, 14]);
+  expect(at(0, 9, 0)).toEqual([28, 122]);
+  expect(at(0, 0, 9)).toEqual([172, 122]);
+  expect(at(1, 0, 0)[1]).toBeGreaterThan(at(4, 0, 0)[1]);
+  const now = { power: 1, agility: 4, control: 1, endurance: 0 }, html = renderToStaticMarkup(<BuildShape now={now} then={{ ...now, agility: 0, control: 5 }} />);
+  expect(html).toContain('data-lead="control"');
+  expect(html).toContain('mp-shape-way');
+  expect(renderToStaticMarkup(<BuildShape now={now} />)).not.toContain('mp-shape-way');
 });

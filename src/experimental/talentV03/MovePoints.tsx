@@ -5,6 +5,7 @@ import { formatCashCents } from '../../core/economy/ledger';
 import { availableSp, axes, techniqueAccessV1, techniqueLearnedV1, type Axis, type AxisRanks, type RpgState } from '../../lib/legacies/progression';
 import { placeRanks, rebuildReviewKey, respecPriceCents, respecRanks, respecSetsLeft, RESPEC_COOLDOWN_SETS } from '../../lib/legacies/specializationRebuild';
 import { techniqueCatalogue, type TechniqueIdV1 } from '../athleteMastery9/techniqueRegistryV1';
+import { BuildShape } from './BuildShape';
 import { CourtBars } from '../careerWorld/CourtEffect';
 import { formOf, ordinaryAthlete } from '../careerWorld/courtNumbers';
 import type { CandidateAction } from '../liveSettlement/candidateCareer';
@@ -26,6 +27,8 @@ export function MovePoints({ rpg, delta, blocked, ru, act }: { rpg: RpgState; de
   const key = rebuildReviewKey(rpg, delta.athlete.createdAtMs, delta.matchSeq), want = plan?.at === key ? plan.want : rpg.ranks;
   const left = respecSetsLeft(rpg), price = respecPriceCents(rpg), poor = left > 0 && delta.athlete.economy.cashCents < price, done = rpg.rebuildReceiptV1?.seq === rpg.sets;
   const step = movedPoints(rpg, want, left ? price : 0), free = step ? availableSp(step.next) : availableSp(rpg), shut = blocked || done || poor;
+  // A bar that is already full says nothing about a move, so only the bars that move are drawn; the character below always answers.
+  const before = formOf(ordinaryAthlete(delta, rpg)), after = step && formOf(ordinaryAthlete(delta, step.next)), rows = after ? (['shot', 'run', 'spread', 'saved'] as const).filter(k => Math.abs(after[k] - before[k]) > 1e-9) : [];
   const set = (a: Axis, by: number) => setPlan({ at: key, want: { ...want, [a]: want[a] + by } });
   const why = done ? 'After your next set' : delta.tour?.active ? 'After the Arena tour' : delta.development?.home || delta.development?.coach || delta.training ? 'After training' : blocked ? 'After this event' : poor ? formatCashCents(price) : undefined;
   const techniques = step ? techniqueCatalogue(rpg).filter(id => techniqueAccessV1(rpg, id) !== techniqueAccessV1(step.next, id)) : [];
@@ -39,7 +42,8 @@ export function MovePoints({ rpg, delta, blocked, ru, act }: { rpg: RpgState; de
           <button type="button" data-testid={`respec-${a}-less`} aria-label={`Take a point from ${name}`} disabled={shut || now < 1} onClick={() => set(a, -1)}><Minus size={18} aria-hidden="true" /></button>
           <b className="x2-num" data-testid={`respec-${a}`} data-dir={now > was ? 'up' : now < was ? 'down' : undefined}>{now}</b>
           <button type="button" data-testid={`respec-${a}-more`} aria-label={`Put a point into ${name}`} disabled={shut || !step || free < 1} onClick={() => set(a, 1)}><Plus size={18} aria-hidden="true" /></button></li>; })}</ul>
-      {step && <div data-testid="respec-preview"><CourtBars now={formOf(ordinaryAthlete(delta, rpg))} then={formOf(ordinaryAthlete(delta, step.next))} rows={['shot', 'run', 'spread', 'saved']} ru={ru} label="On court before and after" />
+      <BuildShape now={rpg.ranks} then={step?.next.ranks} />
+      {step && <div data-testid="respec-preview">{rows.length > 0 && <CourtBars now={before} then={after!} rows={rows} ru={ru} label="On court before and after" />}
         {techniques.length > 0 && <ul className="mp-techniques" data-testid="respec-knowledge">{techniques.map(id => { const opens = techniqueAccessV1(step.next, id), known = techniqueLearnedV1(rpg, id), Icon = opens ? Check : known ? Moon : Lock;
           return <li key={id} data-opens={opens || undefined}><Icon size={14} aria-hidden="true" />{TECHNIQUE[id]}<span className="cw-sr">{opens ? ' becomes ready' : known ? ' rests until its ranks return' : ' closes'}</span></li>; })}</ul>}</div>}
       {why ? <p className="mp-why" data-testid={done ? 'respec-done' : 'respec-wait'}><Lock size={16} aria-hidden="true" />{why}</p>
