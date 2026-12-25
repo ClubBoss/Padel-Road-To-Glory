@@ -1,4 +1,5 @@
 import { CHARGE_TICKS, chargeMobility, chargePace } from './chargeLaw';
+import { brakeGrip, followMobility, STROKE_MOBILITY } from './stepLaw';
 import { passingRoom, placeBite } from './placeLaw';
 import { missChance, shotRow, smashNerve, type ShotId } from './shotSkill';
 import { validTechniqueLoadoutV1, type TechniqueIdV1, type TechniqueLoadoutV1 } from '../athleteMastery9/techniqueRegistryV1';
@@ -192,7 +193,7 @@ export type Gesture = 'pressure' | 'finesse' | 'placed';
 /** Match axes on the kernel scale (1-10, 5 neutral). `sync` is the partner's pair chemistry (0-100), read only for the second athlete of a pair. */
 /** Integrated RPG v3 only. Tier 1 is absent; each tier is frozen at preparation from permanent ranks. */
 export type RpgMasteryV3 = { readonly angle?: 2 | 3; readonly rush?: 2 | 3 };
-export interface Build { /** Where a hand-aimed drive goes decides how late the rivals reach it (placeLaw.ts). */ place?: 1; /** Depth law 1: `read` counts in parts of a tick. */ fine?: 1; /** Depth law 1: learned techniques look for their moment on more balls. */ wide?: 1; /** Share of a hard shot's surprise this player sees coming. */ read?: number; /** Shots follow the common difficulty table (shotSkill.ts). */ shotSkill?: 1; /** A held stroke charges slowly and costs speed from the start (chargeLaw.ts). */ charge?: 1; /** Shots this player does better than their stats say (playerFormula.ts). */ perk?: Readonly<Partial<Record<ShotId, number>>>; /** Partner only: whose shots they choose, instead of the pair's plan. */ manner?: Style; techniqueLoadoutV1?: TechniqueLoadoutV1; racketProfileV2?: 'power' | 'control'; courtSideV1?: 'left' | 'right'; progression?: { endurance:number; angle:boolean; tendency?: HeroTendency; mastery?: RpgMasteryV3; flatDrive?: 1 | 2 | 3 }; power: number; agility: number; control: number; sync?: number; contextual?: ContextualBuild }
+export interface Build { /** Step law 1: only the thumb moves the player while it is down (stepLaw.ts). */ step?: 1; /** Where a hand-aimed drive goes decides how late the rivals reach it (placeLaw.ts). */ place?: 1; /** Depth law 1: `read` counts in parts of a tick. */ fine?: 1; /** Depth law 1: learned techniques look for their moment on more balls. */ wide?: 1; /** Share of a hard shot's surprise this player sees coming. */ read?: number; /** Shots follow the common difficulty table (shotSkill.ts). */ shotSkill?: 1; /** A held stroke charges slowly and costs speed from the start (chargeLaw.ts). */ charge?: 1; /** Shots this player does better than their stats say (playerFormula.ts). */ perk?: Readonly<Partial<Record<ShotId, number>>>; /** Partner only: whose shots they choose, instead of the pair's plan. */ manner?: Style; techniqueLoadoutV1?: TechniqueLoadoutV1; racketProfileV2?: 'power' | 'control'; courtSideV1?: 'left' | 'right'; progression?: { endurance:number; angle:boolean; tendency?: HeroTendency; mastery?: RpgMasteryV3; flatDrive?: 1 | 2 | 3 }; power: number; agility: number; control: number; sync?: number; contextual?: ContextualBuild }
 export const NEUTRAL_BUILD: Build = { power: 5, agility: 5, control: 5 };
 export const BUILD_PRESETS = {
   balanced: { power: 5, agility: 5, control: 5 },
@@ -379,13 +380,14 @@ function bounds(team: Team, target: Direction): Direction {
     z: sideSign(team) * clamp(sideSign(team) * target.z, MIN_Z, MAX_Z) };
 }
 
-function moveAthlete(actor: Athlete, direction: Direction, ball: Ball): void {
+function moveAthlete(actor: Athlete, direction: Direction, ball: Ball, strokeMobility = STROKE_MOBILITY, led = false): void {
   const magnitude = Math.max(1, Math.hypot(direction.x, direction.z));
   const mobility = actor.preparationMobility ?? 1;
-  const speed = speedOf(actor) * (actor.stroke ? 0.47 : mobility);
+  const speed = speedOf(actor) * (actor.stroke ? strokeMobility : mobility);
   const dx = direction.x * speed / magnitude - actor.vx;
   const dz = direction.z * speed / magnitude - actor.vz;
-  const fraction = Math.min(1, accelOf(actor) * (actor.stroke ? 1 : mobility) * STEP / Math.max(1e-9, Math.hypot(dx, dz)));
+  const grip = led && (!actor.stroke || actor.stroke.madeContact) ? brakeGrip(direction.x * actor.vx + direction.z * actor.vz) : 1;
+  const fraction = Math.min(1, grip * accelOf(actor) * (actor.stroke ? 1 : mobility) * STEP / Math.max(1e-9, Math.hypot(dx, dz)));
   actor.vx += dx * fraction;
   actor.vz += dz * fraction;
   const x = actor.x + actor.vx * STEP;
@@ -437,7 +439,7 @@ function chooseStroke(actor: Athlete, ball: Ball, lobDepth: number, rivalsAtNet:
 /** Meters of extra reach slack the partner must have before the chaser role changes hands (coordination v1). */
 const ROLE_HYSTERESIS = 0.1;
 interface Intercept { ball: Ball; chaser: Athlete }
-function stance(team: Team, ball: Ball): Direction {
+export function stance(team: Team, ball: Ball): Direction {
   return bounds(team, { x: ball.x, z: ball.z + sideSign(team) * (ball.offGlass ? -0.48 : 0.52) });
 }
 
@@ -747,8 +749,13 @@ export class PracticePoint {
       const { x, z, vx, vz } = alex;
       this.events.push({ kind: 'authority', tick: this.tick, authority, x, z, vx, vz });
     }
-    if (this.tick <= READY_TICKS) return;
-    if (this.serveState && this.serveState.phase !== 'flight') { this.serveStep(); return; }
+    // Step law 1: whoever does not serve may choose a place before the serve.
+    const early = alex.build.step === 1 && this.serveState?.spec.server !== 'alex' ? input : null;
+    if (this.tick <= READY_TICKS) {
+      if (early || alex.build.step === 1 && (alex.vx || alex.vz)) moveAthlete(alex, early ?? IDLE, this.ball, undefined, true);
+      return;
+    }
+    if (this.serveState && this.serveState.phase !== 'flight') { this.serveStep(early); return; }
 
     const receiving = otherTeam(this.ball.hitter);
     const pair = this.athletes.filter(a => a.team === receiving);
@@ -805,7 +812,8 @@ export class PracticePoint {
         actor.preparationMobility = charging ? chargeMobility(actor.preparation) : (this.racketVersion === RACKET_PREP_C || isCapability(this.racketVersion)) ? preparationMobility(actor.preparation) : 1;
         actor.preparationAction = wants ? this.intentStroke(actor, plan?.ball ?? this.ball, userOwns ? aim : null) : undefined;
       }
-      moveAthlete(actor, actor.intent, this.ball);
+      const led = actor === alex && input !== null && actor.build.step === 1;
+      moveAthlete(actor, actor.intent, this.ball, led && actor.stroke?.madeContact ? followMobility(this.tick - actor.stroke.impact, FOLLOW_THROUGH) : undefined, led);
     }
 
     let first: Contact | undefined;
@@ -943,13 +951,13 @@ export class PracticePoint {
     return !ball.bounced && Math.abs(actor.z) < 4 ? (right ? 'volley_fh' : 'volley_bh') : (right ? 'forehand' : 'backhand');
   }
 
-  /** Ball drop, bounce and the underhand strike. Nothing else moves while the server prepares. */
-  private serveStep(): void {
+  /** Ball drop, bounce and the underhand strike. Nobody else moves meanwhile, except a player led by the thumb (`early`, step law 1). */
+  private serveStep(early: Direction | null = null): void {
     const st = this.serveState!;
     const server = this.athletes.find(a => a.id === st.spec.server)!;
     for (const a of this.athletes) {
       if (a.stroke && this.tick >= a.stroke.end) a.stroke = null;
-      moveAthlete(a, IDLE, this.ball);
+      moveAthlete(a, a.id === 'alex' && early || IDLE, this.ball, undefined, a.id === 'alex' && early !== null);
     }
     const drop = (b: Ball, state: { bounced: boolean }) => {
       b.vy -= 9.81 * STEP;

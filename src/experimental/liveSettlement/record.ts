@@ -1,4 +1,5 @@
 import { hasChargeLawMark } from '../livePractice/chargeLaw';
+import { hasStepLawMark } from '../livePractice/stepLaw';
 import { hasPlaceLawMark } from '../livePractice/placeLaw';
 import { hasWholeCourtMark, isWholeCourt } from '../livePractice/wholeCourt';
 import { hasShotSkillMark } from '../livePractice/shotSkill';
@@ -406,6 +407,7 @@ export function checkRecordShape(raw: unknown): VerifyResult | LiveMatchRecord {
   if (hasShotSkillMark(r) || hasShotSkillMark(r.setup) && (r.setup.shotSkillV1 !== 1 || !hasCourtLawMark(r.setup))) return reject('unsupported_version',undefined,true);
   if (hasChargeLawMark(r) || hasChargeLawMark(r.setup) && (r.setup.chargeLawV1 !== 1 || !hasShotSkillMark(r.setup))) return reject('unsupported_version',undefined,true);
   if (hasPlaceLawMark(r) || hasPlaceLawMark(r.setup) && (r.setup.placeLawV1 !== 1 || !hasChargeLawMark(r.setup))) return reject('unsupported_version',undefined,true);
+  if (hasStepLawMark(r) || hasStepLawMark(r.setup) && (r.setup.stepLawV1 !== 1 || !hasPlaceLawMark(r.setup))) return reject('unsupported_version',undefined,true);
   if (hasWholeCourtMark(r) || hasWholeCourtMark(r.setup) && (!isWholeCourt(r.setup) || !hasPlaceLawMark(r.setup))) return reject('unsupported_version',undefined,true);
   if (hasKitLawMark(r) || hasKitLawMark(r.setup) && (!validKitLaw(r.setup.kitLawV1) || !hasShotSkillMark(r.setup))) return reject('unsupported_version',undefined,true);
   if (hasDepthLawMark(r) || hasDepthLawMark(r.setup) && (!validDepthLaw(r.setup.depthLawV1) || !hasKitLawMark(r.setup))) return reject('unsupported_version',undefined,true);

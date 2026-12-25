@@ -1,4 +1,5 @@
 import { hasChargeLawMark } from '../livePractice/chargeLaw';
+import { hasStepLawMark } from '../livePractice/stepLaw';
 import { hasPlaceLawMark } from '../livePractice/placeLaw';
 import { hasWholeCourtMark, isEventSet, isWholeCourt, onCurrentCourt } from '../livePractice/wholeCourt';
 import { hasShotSkillMark } from '../livePractice/shotSkill';
@@ -199,6 +200,7 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
       if(hasShotSkillMark(d)&&(d.shotSkillV1!==1||!hasCourtLawMark(d)))return null;
       if(hasChargeLawMark(d)&&(d.chargeLawV1!==1||!hasShotSkillMark(d)))return null;
       if(hasPlaceLawMark(d)&&(d.placeLawV1!==1||!hasChargeLawMark(d)))return null;
+      if(hasStepLawMark(d)&&(d.stepLawV1!==1||!hasPlaceLawMark(d)))return null;
       if(hasDepthLawMark(d)&&(d.depthLawV1!==1||!hasKitLawMark(d)))return null;
       if(hasKitLawMark(d)&&(d.kitLawV1!==1||!hasShotSkillMark(d)||s.archive?.rarityOverlapV1!==1))return null;
       if(hasPartnerMannerMark(d)&&(d.partnerMannerV1!==1||!hasCourtLawMark(d)))return null;
