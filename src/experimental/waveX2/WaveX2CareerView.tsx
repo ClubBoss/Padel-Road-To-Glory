@@ -1655,7 +1655,8 @@ export function WaveX2CareerView({
   // A brand-new career begins with the raffle: once, before anything was played, and it can be skipped at any line.
   const raffle = tab === 'home' && !modal && !worldBlocked && !state.draft && state.matchSeq === 0 && worldChapter?.id === 0 && storySeen === 0;
   useEffect(() => { if (raffle) setWorldScene(at => at ?? 0); }, [raffle]);
-  useEffect(() => { bringDucks(storySeen >= 8); return () => bringDucks(false); }, [storySeen]);
+  // No clean-up: the career leaves the screen while a set is played, and that is when the stands are drawn.
+  useEffect(() => { bringDucks(storySeen >= 8); }, [storySeen]);
   const closeScene = (id: SceneId) => {
     const person = personScene(id), mark = person && sceneMark(...person);
     if (typeof id === 'number') { if (id + 1 > storySeen) rememberStory(id + 1); }
