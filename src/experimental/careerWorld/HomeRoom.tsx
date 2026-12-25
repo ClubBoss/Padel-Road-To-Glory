@@ -1,4 +1,5 @@
 import { paintedArt } from './paintedArt';
+import { showDeckCard } from './Deck';
 import { Coins, Crosshair, Dumbbell, Footprints, Moon, Shirt, Video } from 'lucide-react';
 import type { CSSProperties, ReactNode } from 'react';
 import { formatCashCents } from '../../core/economy/ledger';
@@ -66,6 +67,7 @@ const clock = (ms: number) => `${Math.floor(Math.ceil(ms / 1000) / 60)}:${String
 
 /** Opens every fold around a card, so a control elsewhere can bring the player to it. */
 export function unfold(card: HTMLElement) {
+  showDeckCard(card);
   for (let p = card.parentElement; p; p = p.parentElement) if (p instanceof HTMLDetailsElement) p.open = true;
 }
 
@@ -86,7 +88,7 @@ export function openCabinet(from: HTMLElement, keyboard: boolean) {
   unfold(cabinet);
   cabinet.open = true;
   cabinet.scrollIntoView({ block: 'start', behavior: 'instant' });
-  if (keyboard) cabinet.querySelector('summary')?.focus({ preventScroll: true });
+  if (keyboard) cabinet.querySelector<HTMLElement>('.cw-cabinet')?.focus({ preventScroll: true });
 }
 
 /**
