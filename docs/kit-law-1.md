@@ -26,7 +26,27 @@ adds and the partner's distance. A set without the mark replays as before; no sa
   for every set, so a pair cannot drift apart. The partner tab shows it as a bar: just below you, your level, just above you.
 
 ## Before and after
-RESULTS
+Sets to the Crown on court, Auto, plans in turn, the same four careers (`career:court`); in brackets the longest losing run:
+
+| Habit | Before | After |
+|---|---|---|
+| Opens everything, wears the best | 24, 22, 21, 23 (2-3) | 21, 23, 22, 23 (3-4) |
+| Wears the first item of each slot | 24, 25, 28, 20 (3-7) | 25, 22, 21, 25 (3-5) |
+| Wears nothing | 24, 36, 34, 23 (3-13) | 25, 45, 39, 40 (4-12) |
+
+The same with 60 simulated careers (`gear:value`), new rule, median: best 25, free cases only 26, first 30, nothing 39 sets. The Crown stays
+reachable for everybody, so the free career is whole. Partner against Alex there: -80 to +40.
+
+After the Crown (4 careers, `--late`), what opened bought cases add over the free ones, in rating points:
+
+| Set | 50 | 100 | 200 | 300 |
+|---|---|---|---|---|
+| Before | +18 | +10 | +2 | +2 |
+| After | +54 | +51 | +45 | +86 |
+
+So before the Crown the difference is made by wearing and changing gear; bought cases pull ahead later.
+
+Tried and dropped: a title-set rival kit of 3.5 in the fourth club. Fully dressed careers took 25-29 sets and lost up to nine finals in a row; now 2.7.
 
 One item in an empty slot: from +12 (common wristband, series 1) to +155 rating points (legendary racket, series 4) at level I.
 
