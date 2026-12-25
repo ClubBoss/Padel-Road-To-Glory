@@ -1,4 +1,5 @@
 import { courtLawAxis, LAW_LOW, LAW_PACE, LAW_SPAN, paidFor, TYPES, type PlayerType } from './playerFormula';
+import { dressedCourt, mateCourt, rivalKit, type KitLawMark } from './kitLaw';
 import { PARTNER_TYPE, typeOfPair } from './playerTypes';
 import type { ShotSkillMark } from './shotSkill';
 import type { PrimaryAxes } from '../../core/types';
@@ -89,7 +90,7 @@ export type PartnerMannerMark = { readonly partnerMannerV1?: 1 };
 export const hasPartnerMannerMark = (v: unknown): boolean => Boolean(v && typeof v === 'object' && Object.hasOwn(v, 'partnerMannerV1'));
 export const PARTNER_MANNER: Readonly<Record<string, Style>> = { partner_mateo: 'attacking', partner_sofia: 'defensive', partner_lucas: 'balanced' };
 
-type LawSetup = CourtLawMark & PartnerMannerMark & ShotSkillMark & Readonly<{ partnerId?: string; rivalName?: string; frontierIndex: number; champion: boolean; chemistry: number; styles: Readonly<{ near: Style; far: Style }>;
+type LawSetup = CourtLawMark & KitLawMark & PartnerMannerMark & ShotSkillMark & Readonly<{ partnerId?: string; rivalName?: string; frontierIndex: number; champion: boolean; chemistry: number; styles: Readonly<{ near: Style; far: Style }>;
   athletes: readonly Readonly<{ effective: Readonly<PrimaryAxes> }>[] }>;
 const AXES = ['power', 'agility', 'control'] as const;
 export const rivalEase = (frontier: number, champion: boolean): number => RIVAL_EASE[frontier]?.[champion ? 1 : 0] ?? 0;
@@ -102,8 +103,11 @@ export const ARENA_PACE = 6;
 export function courtLawBuilds(setup: LawSetup): Builds {
   const [hero, partner, a, b] = setup.athletes.map(x => x.effective) as [PrimaryAxes, PrimaryAxes, PrimaryAxes, PrimaryAxes];
   const edge = (setup.shotSkillV1 === 1 ? PLAN_EDGE_SKILL : PLAN_EDGE)[setup.styles.far][setup.styles.near], ease = rivalEase(setup.frontierIndex, setup.champion), pace = setup.courtLawV1 === 2 && setup.shotSkillV1 !== 1 ? ARENA_PACE : 0; // With the shot table points end by themselves.
-  const near = (e: PrimaryAxes, sync?: number): Build => ({ power: courtLawAxis(e.power), agility: courtLawAxis(e.agility) + edge - pace,
-    control: courtLawAxis(e.control) + edge - pace, ...(sync === undefined ? {} : { sync }) });
+  // Kit law 1: equipment counts after the growth curve, the partner stands near the athlete, and the rivals' own equipment is weighed against ours.
+  const law = setup.kitLawV1, court = (e: PrimaryAxes): PrimaryAxes => ({ power: courtLawAxis(e.power), agility: courtLawAxis(e.agility), control: courtLawAxis(e.control) });
+  const alex = law ? dressedCourt(law.bare, law.points) : court(hero), mate = law ? mateCourt(partner, alex, law.mate) : court(partnerOnCourt(partner, hero));
+  const worn = law ? rivalKit(setup.frontierIndex, setup.champion) : 0;
+  const near = (e: PrimaryAxes, sync?: number): Build => ({ power: e.power - worn, agility: e.agility - worn + edge - pace, control: e.control - worn + edge - pace, ...(sync === undefined ? {} : { sync }) });
   const far = (e: PrimaryAxes): Build => ({ power: courtLawAxis(e.power - ease), agility: courtLawAxis(e.agility - ease) - pace, control: courtLawAxis(e.control - ease) - pace });
   const manner = setup.partnerMannerV1 === 1 && setup.partnerId ? PARTNER_MANNER[setup.partnerId] : undefined;
   const skill = setup.shotSkillV1 === 1 ? { shotSkill: 1 as const } : {};
@@ -113,6 +117,6 @@ export function courtLawBuilds(setup: LawSetup): Builds {
     const { perk, read } = TYPES[type];
     return { ...build, ...skill, perk, ...(read ? { read } : {}), ...paidFor(type, build) };
   };
-  const foe = typeOfPair(setup.rivalName ?? '', setup.styles.far), mate = manner && setup.partnerId ? PARTNER_TYPE[setup.partnerId] : undefined;
-  return { alex: { ...near(hero), ...skill }, mateo: { ...typed(near(partnerOnCourt(partner, hero), setup.chemistry), mate), ...(manner ? { manner } : {}) }, mia: typed(far(a), foe), leo: typed(far(b), foe) };
+  const foe = typeOfPair(setup.rivalName ?? '', setup.styles.far), type = manner && setup.partnerId ? PARTNER_TYPE[setup.partnerId] : undefined;
+  return { alex: { ...near(alex), ...skill }, mateo: { ...typed(near(mate, setup.chemistry), type), ...(manner ? { manner } : {}) }, mia: typed(far(a), foe), leo: typed(far(b), foe) };
 }

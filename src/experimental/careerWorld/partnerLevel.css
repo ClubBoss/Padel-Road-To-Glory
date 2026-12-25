@@ -1,0 +1,6 @@
+.cw-mate-level { display: flex; align-items: center; gap: 8px; margin-block: 4px; font-size: 13px; }
+.cw-mate-level i { position: relative; flex: 0 0 72px; height: 6px; border-radius: 3px; background: color-mix(in srgb, currentColor 22%, transparent); }
+.cw-mate-level i::before { content: ''; position: absolute; left: 50%; top: -3px; width: 2px; height: 12px; margin-left: -1px; background: currentColor; opacity: .6; }
+.cw-mate-level i::after { content: ''; position: absolute; left: calc(var(--at) * 100%); top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: #e9b577; }
+.cw-mate-level[data-zone='even'] i::after { background: #8cc8d8; }
+.cw-mate-level[data-zone='above'] i::after { background: #9ac4a1; }

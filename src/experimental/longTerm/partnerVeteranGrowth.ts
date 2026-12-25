@@ -3,6 +3,7 @@ import { pairRecord } from '../../core/world/pairHistory';
 import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
 import type { PrimaryAxes } from '../../core/types';
 import type { DeltaState } from '../w19/deltaEngine';
+import { MATE_STEP, MATE_VETERAN } from '../livePractice/kitLaw';
 import { canonicalJson } from '../liveSettlement/digest';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 
@@ -37,6 +38,11 @@ export function veteranPartnerGrowth(s:DeltaState,partnerId:string):PartnerGrowt
   if(old.rank!==4)return;
   const profile=project(partnerId,old.played,old.wins,old.chemistry);
   return profile&&canonicalJson(profile.baseAxes)===canonicalJson(old.effectiveAxes)?profile:undefined;
+}
+/** Rating points between a partner and the athlete: the rank of the pair, then the shared years after the Crown. */
+export function mateStep(s: DeltaState, partnerId: string): number {
+  const years = veteranPartnerGrowth(s, partnerId), sum = (x: PrimaryAxes) => x.power + x.agility + x.control;
+  return MATE_STEP[getPartnerGrowth(s.athlete, partnerId).rank] + (years ? Math.round(MATE_VETERAN * (sum(years.axes) - sum(years.baseAxes)) / PARTNER_VETERAN_CAP) : 0);
 }
 export function hasPartnerGrowthMark(value:unknown):boolean{
   return !!value&&typeof value==='object'&&Object.hasOwn(value,'partnerGrowthV1');

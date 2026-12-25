@@ -22,6 +22,7 @@ import { canPlayChampion, prepareDeltaMatch, type DeltaArenaEvent, type DeltaSta
 import { CONTEXTUAL_SCALE, contextualBuild } from './contextualV1';
 import { physicalBuildsV1, physicalBuildsV2 } from './physicalV1';
 import { isCourtLaw, courtLawBuilds, LAW_STYLES } from './courtLaw';
+import type { KitLawV1 } from './kitLaw';
 import { hasOpponentPolicyMark, readOpponentPolicyV1, type OpponentPolicyV1 } from './opponentPolicyV1';
 import { hasHeroMasteryMark, INTEGRATED_RPG_V1, INTEGRATED_RPG_V2, INTEGRATED_RPG_V3, INTEGRATED_RPG_V4, INTEGRATED_RPG_V5, isMasteredRpgMark, isCombinedRpgMark, isIntegratedRpgMark, type HeroMasteryV1 } from './heroMasteryV1';
 import { isHeroTendency } from './d23RivalAdapter';
@@ -71,7 +72,7 @@ export interface SportingSetup {
   readonly clubRevisitV1?:ClubRevisitV1;
   readonly premiumJourneyV1?:1|2|3;
   readonly manualServiceCareerV1?:1|2|3|4|5|6;
-  /** Career World TEST court law: attribute strength, plan fit and match length. */ readonly courtLawV1?:1|2; /** The partner plays their own shots. */ readonly partnerMannerV1?:1; /** Every shot has its own chance to miss. */ readonly shotSkillV1?:1;
+  /** Career World TEST court law: attribute strength, plan fit and match length. */ readonly courtLawV1?:1|2; /** The partner plays their own shots. */ readonly partnerMannerV1?:1; /** Every shot has its own chance to miss. */ readonly shotSkillV1?:1; /** Equipment after the growth curve and a partner of the athlete's level. */ readonly kitLawV1?:KitLawV1;
   /** Frozen, earned XP form; versioned separately from existing athlete rank contract. */
   readonly primeSportV1?:1|2|3;
   readonly primeRecoveryV1?:number;

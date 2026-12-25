@@ -1,4 +1,7 @@
-import { eligiblePartnerGrowthDraft, hasPartnerGrowthMark, validEarnedPartnerGrowth } from '../longTerm/partnerVeteranGrowth';
+import type { PrimaryAxes } from '../../core/types';
+import { kitItems, kitPoints } from '../bplus/kitPoints';
+import type { KitLawV1 } from '../livePractice/kitLaw';
+import { eligiblePartnerGrowthDraft, hasPartnerGrowthMark, mateStep, validEarnedPartnerGrowth } from '../longTerm/partnerVeteranGrowth';
 import {primeRecoveryPermille} from '../longTerm/primeEndurance';
 import { primeProjection } from '../longTerm/athletePrime';
 import { TECHNIQUE_PROFILE_V1, TECHNIQUE_PROFILE_V2, TECHNIQUE_IDS_V1, techniqueTierV1, type TechniqueLoadoutV1 } from '../athleteMastery9/techniqueRegistryV1';
@@ -129,7 +132,18 @@ function basePreparedLiveSetup(s: DeltaState, rpg?: RpgState):SportingSetup|null
     athletes:[{...hero,effective:{power:axis('power'),agility:axis('agility'),control:axis('control')}}, ...others]};
 }
 
+/** Kit law 1: the attributes without equipment, the worn items and the partner's distance, frozen with the set. */
+export function kitLawOf(s: DeltaState, rpg: RpgState | undefined, kit: ArchiveLoadout | undefined, partnerId: string): KitLawV1 {
+  const archive = s.archive!, axes = effectiveAxes({ ...s, archive: { ...archive, equipped: {} } });
+  const rank = (axis: keyof PrimaryAxes) => axes[axis] + (rpg ? permanentRank(rpg, axis) : 0);
+  return { v: 1, bare: { power: rank('power'), agility: rank('agility'), control: rank('control') }, points: kitPoints(kitItems(archive, kit)), mate: mateStep(s, partnerId) };
+}
+
 export function preparedLiveSetup(s: DeltaState,rpg?: RpgState): SportingSetup|null {
+  const setup = eventLiveSetup(s, rpg), draft = s.draft;
+  return setup && draft?.kitLawV1 === 1 && setup.shotSkillV1 === 1 ? { ...setup, kitLawV1: kitLawOf(s, rpg, draft.archiveLoadout, draft.partnerId) } : setup;
+}
+function eventLiveSetup(s: DeltaState,rpg?: RpgState): SportingSetup|null {
   const setup=basePreparedLiveSetup(s,rpg);
   if(!s.draft?.primeSportV1)return hasPartnerGrowthMark(s.draft)?null:setup;
   if(!setup||!rpg||setup.premiumJourneyV1!==3||setup.a633CareerV1!==2||setup.unifiedAlphaV1!==1)return null;
