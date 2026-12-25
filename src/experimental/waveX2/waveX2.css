@@ -867,7 +867,8 @@
 @keyframes x2-rise { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes x2-pop { from { transform: scale(0.82); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes x2-fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-.x2-enter { animation: x2-fade 200ms ease both; }
+/* The fade makes a layer of its own; with reduced motion there is no fade, and parts of a screen used to lie over an open sheet. */
+.x2-enter { animation: x2-fade 200ms ease both; isolation: isolate; }
 
 @media (prefers-reduced-motion: reduce) {
   .x2 *,

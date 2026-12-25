@@ -1,16 +1,16 @@
 /** The release build as a player gets it: a public host name, the short address, a whole first match, its result and a reload.
- * npm run build:release && OUT=<folder> [PADEL_BROWSER_ROOT=<folder with playwright>] [LANG_CODE=ru] [SIZE=390x844] node scripts/smoke-release.mjs */
+ * npm run build:release && OUT=<folder> [PADEL_BROWSER_ROOT=<folder with playwright>] [LANG_CODE=en] [SIZE=390x844] node scripts/smoke-release.mjs */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { chromium, OUT, serve } from './qa/browser-helpers.mjs';
 
-const lang = process.env.LANG_CODE ?? 'ru', [width, height] = (process.env.SIZE ?? '390x844').split('x').map(Number);
+const lang = process.env.LANG_CODE ?? 'en', [width, height] = (process.env.SIZE ?? '390x844').split('x').map(Number);
 const { server, url } = await serve(process.env.DIST ?? 'dist-release');
 const origin = url.replace('127.0.0.1', 'game.padel.example');
 const browser = await chromium.launch({ args: ['--host-resolver-rules=MAP game.padel.example 127.0.0.1', '--unsafely-treat-insecure-origin-as-secure=' + origin] });
 const problems = [];
 try {
-  const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, locale: lang === 'ru' ? 'ru-RU' : 'en-US' });
+  const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, locale: 'ru-RU' });
   const page = await context.newPage(), id = name => page.getByTestId(name).first();
   page.setDefaultTimeout(20_000);
   page.on('pageerror', error => problems.push(String(error)));
@@ -22,7 +22,7 @@ try {
     assert.ok(seen.wide <= 0, `${name}: ${seen.wide}px sideways`);
     await shot(name);
   };
-  await page.goto(origin + '/');
+  await page.goto(origin + (lang === 'en' ? '/' : `/?lang=${lang}`));
   await id('wx-tab-home').waitFor();
   assert.equal(page.url(), `${origin}/?lang=${lang}`);
   // A new career begins with the player: one choice of hair is made, and the button goes on.

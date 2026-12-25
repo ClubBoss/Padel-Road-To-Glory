@@ -26,12 +26,12 @@ test('the player address opens the whole Career World profile', () => {
   expect(unifiedAlphaEnabled(page.pathname, page.hostname, marks)).toBe(true);
   expect(page.href).toBe('https://game.example/');
 });
-test('language: the link, then the last choice, then the phone', () => {
+test('language: the link, then the last choice, then English whatever the phone speaks', () => {
   const lang = result => new URLSearchParams(result.page.search).getAll('lang');
   expect(lang(open('https://game.example/?lang=ru'))).toEqual(['ru']);
   expect(open('https://game.example/?lang=ru').kept).toBe('ru');
   expect(lang(open('https://game.example/', { stored: 'en', language: 'ru-RU' }))).toEqual(['en']);
-  expect(lang(open('https://game.example/', { language: 'ru-RU' }))).toEqual(['ru']);
+  expect(lang(open('https://game.example/', { language: 'ru-RU' }))).toEqual(['en']);
   expect(lang(open('https://game.example/', { language: 'de-DE', storageFails: true }))).toEqual(['en']);
 });
 test('a link cannot switch rules or open another profile', () => {

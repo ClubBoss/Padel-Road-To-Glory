@@ -109,6 +109,7 @@ import { generatedPremium4ControlCourt, premium4ControlEnabled } from './premium
 import './livePractice.css';
 import { AimDial, cornerLegend, towardCorner, forgivingAim } from '../careerWorld/aimGuide';
 import { careerWorldPage } from '../careerWorld/flag';
+import { canBuzz, readComfort } from '../careerWorld/comfort';
 import { CourtSpectacle, crowdReaction, type PointEnd } from '../careerWorld/courtSpectacle';
 import { FirstTouch, useFirstTouch } from '../careerWorld/firstTouch';
 import { pointWords } from '../careerWorld/pointWords';
@@ -559,8 +560,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const [audioMode, setAudioMode] = useState<CourtAudioMode>('synth');
   const [volume, setVolume] = useState(100);
   const [muted, setMuted] = useState(() => params().get('fx') === '0');
-  const [haptics, setHaptics] = useState(false);
-  const hapticsRef = useRef(false);
+  // Career World: the player's own switch (careerWorld/comfort.ts), felt only while the set runs at its real pace.
+  const [haptics, setHaptics] = useState(() => careerWorldPage() && canBuzz() && readComfort().buzz);
+  const hapticsRef = useRef(haptics);
   const audioSession = useRef<CourtSound | null>(null);
   useEffect(() => {
     if (!clubExhibition && !personalWarmup) return;
@@ -1395,7 +1397,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
                 if (impact) audio.play(undefined, impact);
               } else audio.play(tone, impact);
             }
-            if (hapticsRef.current) {
+            if (hapticsRef.current && playback.speed === 1) {
               const pattern = racketHaptic(event);
               if (pattern) vibrate(pattern);
             }
