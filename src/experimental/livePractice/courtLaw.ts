@@ -4,6 +4,7 @@ import { readTogether, rivalRead, talentLean, talentPerk, talentRead, type Depth
 import { PARTNER_TYPE, typeOfPair } from './playerTypes';
 import type { ChargeLawMark } from './chargeLaw';
 import type { StepLawMark } from './stepLaw';
+import { titleEase, type TitleEaseMark } from './titleEase';
 import type { PlaceLawMark } from './placeLaw';
 import type { ShotSkillMark } from './shotSkill';
 import type { PrimaryAxes } from '../../core/types';
@@ -94,7 +95,7 @@ export type PartnerMannerMark = { readonly partnerMannerV1?: 1 };
 export const hasPartnerMannerMark = (v: unknown): boolean => Boolean(v && typeof v === 'object' && Object.hasOwn(v, 'partnerMannerV1'));
 export const PARTNER_MANNER: Readonly<Record<string, Style>> = { partner_mateo: 'attacking', partner_sofia: 'defensive', partner_lucas: 'balanced' };
 
-type LawSetup = CourtLawMark & KitLawMark & DepthLawMark & PartnerMannerMark & ShotSkillMark & ChargeLawMark & PlaceLawMark & StepLawMark & Readonly<{ partnerId?: string; rivalName?: string; frontierIndex: number; champion: boolean; chemistry: number; styles: Readonly<{ near: Style; far: Style }>;
+type LawSetup = CourtLawMark & KitLawMark & DepthLawMark & PartnerMannerMark & ShotSkillMark & ChargeLawMark & PlaceLawMark & StepLawMark & TitleEaseMark & Readonly<{ partnerId?: string; rivalName?: string; frontierIndex: number; champion: boolean; chemistry: number; styles: Readonly<{ near: Style; far: Style }>;
   athletes: readonly Readonly<{ effective: Readonly<PrimaryAxes> }>[] }>;
 const AXES = ['power', 'agility', 'control'] as const;
 export const rivalEase = (frontier: number, champion: boolean): number => RIVAL_EASE[frontier]?.[champion ? 1 : 0] ?? 0;
@@ -106,7 +107,7 @@ export const ARENA_PACE = 6;
 
 export function courtLawBuilds(setup: LawSetup): Builds {
   const [hero, partner, a, b] = setup.athletes.map(x => x.effective) as [PrimaryAxes, PrimaryAxes, PrimaryAxes, PrimaryAxes];
-  const edge = (setup.shotSkillV1 === 1 ? PLAN_EDGE_SKILL : PLAN_EDGE)[setup.styles.far][setup.styles.near], ease = rivalEase(setup.frontierIndex, setup.champion), pace = setup.courtLawV1 === 2 && setup.shotSkillV1 !== 1 ? ARENA_PACE : 0; // With the shot table points end by themselves.
+  const edge = (setup.shotSkillV1 === 1 ? PLAN_EDGE_SKILL : PLAN_EDGE)[setup.styles.far][setup.styles.near], ease = rivalEase(setup.frontierIndex, setup.champion) + titleEase(setup), pace = setup.courtLawV1 === 2 && setup.shotSkillV1 !== 1 ? ARENA_PACE : 0; // With the shot table points end by themselves.
   // Kit law 1: equipment counts after the growth curve, the partner stands near the athlete, and the rivals' own equipment is weighed against ours.
   const law = setup.kitLawV1, court = (e: PrimaryAxes): PrimaryAxes => ({ power: courtLawAxis(e.power), agility: courtLawAxis(e.agility), control: courtLawAxis(e.control) });
   const alex = law ? dressedCourt(law.bare, law.points) : court(hero), mate = law ? mateCourt(partner, alex, law.mate) : court(partnerOnCourt(partner, hero));
