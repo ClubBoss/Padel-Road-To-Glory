@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { archiveModelsFor } from '../bplus/archive';
-import { FACE_ART, GEAR_ART, gearArt, pairFaces } from './careerArt';
+import { AWARD_SHELVES, awardArt, chapterPlace, FACE_ART, GIRL_FACE, GEAR_ART, gearArt, pairFaces } from './careerArt';
 
 it('finds an item by model, then by family, and a pair only when both faces exist', () => {
   const gear = { '3:racket:epic:drive': 'exact', '3:racket:drive': 'family', '2:jersey': 'shirt' };
@@ -13,7 +13,7 @@ it('names only real items and files that exist', () => {
   const ids = archiveModelsFor({ racketRolesV1: 1 } as Parameters<typeof archiveModelsFor>[0]).map(m => m.id);
   const known = new Set([...ids, ...ids.map(id => { const [tier, slot, , role] = id.split(':'); return [tier, slot, role].filter(Boolean).join(':'); })]);
   for (const id of Object.keys(GEAR_ART)) expect(known.has(id), id).toBe(true);
-  for (const src of [...Object.values(GEAR_ART), ...Object.values(FACE_ART)]) expect(existsSync('public' + src), src).toBe(true);
+  for (const src of [...Object.values(GEAR_ART), ...Object.values(FACE_ART), GIRL_FACE, ...AWARD_SHELVES.map(awardArt), ...[7, 8, 9, 10, 11].map(id => chapterPlace(id)!)]) expect(existsSync('public' + src), src).toBe(true);
 });
 it('draws every item a player can own', () => {
   for (const { id } of archiveModelsFor({ racketRolesV1: 1 } as Parameters<typeof archiveModelsFor>[0])) expect(gearArt(id), id).toBeTruthy();

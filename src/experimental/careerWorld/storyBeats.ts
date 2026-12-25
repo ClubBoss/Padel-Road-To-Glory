@@ -4,14 +4,15 @@ import type { Pair } from './lessons';
  * The seven approved chapters of “Unfinished Final”, cut into one line at a time. Every word is the approved chapter text;
  * storyBeats.test.ts joins the lines back together and compares them with it.
  */
-export type Who = 'elena' | 'nora' | 'mia' | 'leo' | 'sofia' | 'lucas' | 'marco' | 'helena' | 'mateo';
-/** An object the line is about: the noticeboard with the photo, its blank score, or the invitation as far as it is signed. */
-export type Prop = 'board' | 'score' | 'invitation' | 'signed';
+export type Who = 'elena' | 'nora' | 'mia' | 'leo' | 'sofia' | 'lucas' | 'marco' | 'helena' | 'mateo' | 'sam' | 'girl';
+/** An object the line is about: the noticeboard with the photo, its blank score, the invitation as far as it is
+ * signed, the page with the player's own titles, the score that was filled in at last, or a newcomer's first card. */
+export type Prop = 'board' | 'score' | 'invitation' | 'signed' | 'page' | 'filled' | 'newcomer';
 export type Beat = Readonly<{ who: readonly Who[]; prop?: Prop; text: Pair }>;
-export const NAMES: Readonly<Record<Who, Pair>> = { elena: ['Elena', 'Елена'], nora: ['Nora', 'Нора'], mia: ['Mia', 'Миа'], leo: ['Leo', 'Лео'], sofia: ['Sofia', 'София'], lucas: ['Lucas', 'Лукас'], marco: ['Marco', 'Марко'], helena: ['Helena', 'Хелена'], mateo: ['Mateo', 'Матео'] };
+export const NAMES: Readonly<Record<Who, Pair>> = { elena: ['Elena', 'Елена'], nora: ['Nora', 'Нора'], mia: ['Mia', 'Миа'], leo: ['Leo', 'Лео'], sofia: ['Sofia', 'София'], lucas: ['Lucas', 'Лукас'], marco: ['Marco', 'Марко'], helena: ['Helena', 'Хелена'], mateo: ['Mateo', 'Матео'], sam: ['Sam', 'Сэм'], girl: ['Newcomer', 'Новенькая'] };
 /** Which club each chapter stands in, and who greets the player on its card. */
-export const CHAPTER_CLUB = [0, 0, 1, 2, 3, 3, 3] as const;
-export const CHAPTER_FACE: readonly Who[] = ['elena', 'nora', 'sofia', 'lucas', 'marco', 'elena', 'mateo'];
+export const CHAPTER_CLUB = [0, 0, 1, 2, 3, 3, 3, 0, 1, 2, 0, 0] as const;
+export const CHAPTER_FACE: readonly Who[] = ['elena', 'nora', 'sofia', 'lucas', 'marco', 'elena', 'mateo', 'nora', 'lucas', 'sofia', 'elena', 'elena'];
 
 export const BEATS: readonly (readonly Beat[])[] = [
   [
@@ -46,4 +47,84 @@ export const BEATS: readonly (readonly Beat[])[] = [
     { who: ['mateo', 'sofia'], text: ['Mateo suggests a smash contest; Sofia says the winner buys tea.', 'Матео предлагает конкурс смэшей, София говорит: «Победитель покупает чай».'] },
     { who: ['sofia'], text: ['The next tour is yours to choose.', 'Какой тур сыграть дальше, решаешь ты.'] },
   ],
+  // Book two. Added on 25 Dec 2026 at the owner's request: the approved chapters above keep every word.
+  [
+    { who: [], prop: 'page', text: ['Your first World League win. Elena writes it on the blank page in very small letters. “Leave room,” she says.', 'Первая победа в Мировой лиге. Елена записывает её на чистой странице очень мелко: «Оставим место».'] },
+    { who: ['nora', 'sam'], text: ['Nora reads the list of world pairs aloud. “I know four names here. One of them is yours.”', 'Нора читает вслух список пар мира: «Знаю здесь четыре имени. Одно из них твоё».'] },
+    { who: ['marco'], prop: 'score', text: ['Marco stops at the old photo. “We still owe each other a set.” Elena pretends not to hear.', 'Марко останавливается у старого фото: «Мы всё ещё должны друг другу сет». Елена делает вид, что не слышит.'] },
+  ],
+  [
+    { who: ['mateo'], prop: 'page', text: ['“Open means anyone can come,” says Mateo. “Everyone came. The cup is yours.”', '«Открытый — значит, прийти может каждый, — говорит Матео. — Все и пришли. А кубок у тебя».'] },
+    { who: ['elena'], text: ['After closing time Elena is on court again. Alone, softly, off the glass. The wrist holds.', 'После закрытия Елена снова на корте. Одна, тихо, от стекла. Запястье держит.'] },
+    { who: ['lucas'], text: ['Lucas starts a new notebook. The first page has one rule: “Ask first.”', 'Лукас заводит новую тетрадь. На первой странице одно правило: «Сначала спросить».'] },
+  ],
+  [
+    { who: ['sofia'], prop: 'page', text: ['The Regional Cup is home. Sofia fills it with tea before anyone can stop her.', 'Региональный кубок дома. София наливает в него чай раньше, чем её успевают остановить.'] },
+    { who: ['marco', 'elena'], text: ['“How is the wrist?” asks Marco. That question took him years. “Good for one set,” says Elena.', '«Как запястье?» — спрашивает Марко. На этот вопрос ушли годы. «На один сет хватит», — отвечает Елена.'] },
+    { who: ['helena'], text: ['Helena has already booked the court. “Somebody had to.”', 'Хелена уже забронировала корт: «Кто-то же должен был».'] },
+  ],
+  [
+    { who: ['nora', 'sam'], text: ['The National Cup stands by the net, but everyone is watching the court. Elena and Marco are a pair again, against Nora and Sam.', 'Национальный кубок стоит у сетки, но все смотрят на корт. Елена и Марко снова в паре — против Норы и Сэма.'] },
+    { who: ['elena', 'marco'], text: ['They talk before every second ball. They are late for some of them. They don’t seem to mind.', 'Перед каждым вторым мячом они договариваются. К некоторым опаздывают. Кажется, их это не волнует.'] },
+    { who: ['elena'], prop: 'filled', text: ['4:6. Elena writes it into the empty square herself. “We lost,” she says. “At last.”', '4:6. Елена сама вписывает счёт в пустую клетку. «Проиграли, — говорит она. — Наконец-то».'] },
+  ],
+  [
+    { who: ['elena'], prop: 'page', text: ['World champions. There is no higher board, so Elena hangs your page where it all began.', 'Чемпионы мира. Доски выше не бывает, и Елена вешает твою страницу там, где всё началось.'] },
+    { who: ['girl'], text: ['A girl from the junior group stands at the door with a borrowed racket and can’t decide to come in.', 'У двери стоит девочка из детской группы с чужой ракеткой и не решается войти.'] },
+    { who: ['elena'], text: ['Elena hands you the pin. “Your turn. You know what to say.”', 'Елена протягивает тебе кнопку: «Теперь твоя очередь. Что сказать, ты знаешь».'] },
+    { who: [], prop: 'newcomer', text: ['You pin up her name and point at the empty square. “Not a printing error. Let’s get you through a set first.”', 'Ты прикрепляешь её имя и показываешь на пустую клетку: «Не опечатка. Сначала сыграем сет».'] },
+  ],
 ];
+export const BOOK_TWO_TITLES: readonly Pair[] = [['Unfamiliar names', 'Незнакомые имена'], ['Ask first', 'Сначала спросить'], ['Good for one set', 'На один сет хватит'], ['The final, played', 'Сыгранный финал'], ['Room on the board', 'Место на доске']];
+
+/** Three short scenes for each of six people. When each opens is decided in storyline.ts, and every line fits that fact. */
+export const PEOPLE_BEATS: Readonly<Record<'mateo' | 'nora' | 'elena' | 'sofia' | 'lucas' | 'marco', readonly (readonly Beat[])[]>> = {
+  mateo: [
+    [{ who: ['mateo'], text: ['Mateo counts his smashes aloud. The misses he counts in a whisper.', 'Матео считает свои смэши вслух. Промахи — шёпотом.'] },
+      { who: ['mateo'], text: ['“Ten sets together,” he says, “and you still stand where I land.”', '«Десять сетов вместе, — говорит он, — а ты всё ещё стоишь там, куда я приземляюсь».'] }],
+    [{ who: ['mateo'], text: ['Mateo is at the court before you. For the first time. “Couldn’t sleep,” he says, and warms up twice.', 'Матео на корте раньше тебя. Впервые. «Не спалось», — говорит он и разминается дважды.'] },
+      { who: ['mateo'], text: ['“I used to hit so they would notice me. Now I hit so you have room at the net.”', '«Раньше я бил, чтобы заметили меня. Теперь — чтобы у сетки было место тебе».'] }],
+    [{ who: ['mateo'], text: ['Mateo gives you a ball with two signatures. Both of them are his.', 'Матео дарит тебе мяч с двумя подписями. Обе — его.'] },
+      { who: ['mateo'], text: ['“The second one is temporary. I was keeping your place.”', '«Вторая временная. Я держал тебе место».'] }],
+  ],
+  nora: [
+    [{ who: ['nora'], text: ['Nora shakes your hand at the net. “Sam says it was luck. Sam says that every time.”', 'Нора жмёт тебе руку у сетки: «Сэм говорит, это везение. Он каждый раз так говорит».'] },
+      { who: ['sam'], text: ['“And every time it is,” says Sam.', '«И каждый раз это везение», — кивает Сэм.'] }],
+    [{ who: ['nora'], text: ['Nora hangs a sheet with the score of your meetings by the board. Her column is drawn wider.', 'Нора вешает у доски листок со счётом ваших встреч. Свой столбик она рисует шире.'] },
+      { who: ['nora', 'sam'], text: ['“It looks fairer that way,” she says. Sam brings a thicker pen.', '«Так выглядит честнее», — говорит она. Сэм приносит фломастер потолще.'] }],
+    [{ who: ['nora'], text: ['Nora brings two beginners to the court. “This is who we lose to. Watch closely.”', 'Нора приводит к корту двух новичков: «Вот кому мы проигрываем. Смотрите внимательно».'] },
+      { who: ['sam'], text: ['“Fifteen times,” adds Sam. “I still say luck.”', '«Пятнадцать раз, — добавляет Сэм. — И всё равно везение».'] }],
+  ],
+  elena: [
+    [{ who: ['elena'], text: ['Elena draws the court with her left hand. “The right one is resting,” she says. “It has been for a while.”', 'Елена рисует корт левой рукой. «Правая отдыхает, — говорит она. — Уже давно».'] },
+      { who: ['elena'], text: ['“If something hurts, say so. I used to say ‘fine’.”', '«Если что-то болит, говори. Я тогда отвечала: „Нормально“».'] }],
+    [{ who: ['elena'], text: ['An old racket has been standing by the court since morning. Nobody asks whose it is.', 'С утра у корта стоит старая ракетка. Никто не спрашивает чья.'] },
+      { who: ['elena'], text: ['“Mine,” says Elena. “Leave it there. I may need it.”', '«Моя, — говорит Елена. — Пусть стоит. Вдруг пригодится».'] }],
+    [{ who: ['elena'], text: ['“There is no seventh lesson,” says Elena. “From here on you tell me.”', '«Седьмого урока нет, — говорит Елена. — Дальше рассказываешь ты».'] },
+      { who: ['elena'], text: ['She adds your name to the list of mentors. In pencil. “So it doesn’t go to your head.”', 'Она вписывает твоё имя в список наставников. Карандашом: «Чтобы не зазнаваться».'] }],
+  ],
+  sofia: [
+    [{ who: ['sofia'], text: ['Sofia returns the ball, the towel and somebody’s bottle. There is no lunchbox among them.', 'София возвращает мяч, полотенце и чью-то бутылку. Контейнера с обедом среди них нет.'] },
+      { who: ['sofia'], text: ['“I remember,” she says. “It is safe. It is at my place.”', '«Я помню, — говорит она. — Он в безопасности. У меня дома».'] }],
+    [{ who: ['sofia'], text: ['Sofia covers your corner without a word, and just as quietly expects you to cover hers.', 'София молча закрывает твой угол и так же молча ждёт, что ты закроешь её.'] },
+      { who: ['sofia'], prop: 'board', text: ['“This is what they were missing,” she says, and nods at the old photo.', '«Вот этого им и не хватало», — говорит она и кивает на старое фото.'] }],
+    [{ who: ['sofia'], text: ['A lunchbox is waiting on the bench. Washed. Inside is a note: “Thanks for fifty sets.”', 'На скамейке ждёт контейнер для обеда. Вымытый. Внутри записка: «Спасибо за пятьдесят сетов».'] },
+      { who: ['sofia'], text: ['“I return everything,” says Sofia. “Just not at once.”', '«Я возвращаю всё, — говорит София. — Просто не сразу».'] }],
+  ],
+  lucas: [
+    [{ who: ['lucas'], text: ['After the set Lucas fills half a page. Two lines are about the rivals. The rest is about you.', 'После сета Лукас исписывает полстраницы. Две строки про соперников, остальное про тебя.'] },
+      { who: ['lucas'], text: ['“It is not criticism,” he says. “It is just small handwriting.”', '«Это не критика, — говорит он. — Просто мелкий почерк».'] }],
+    [{ who: ['lucas'], text: ['Lucas shows you a drawing: two circles and a line between them. There are no rivals on it.', 'Лукас показывает схему: два круга и линия между ними. Соперников на ней нет.'] },
+      { who: ['lucas'], text: ['“I used to draw where to hit. Now I draw where you are.”', '«Раньше я рисовал, куда бить. Теперь — где ты».'] }],
+    [{ who: ['lucas'], text: ['Fifty sets. One page is left in the notebook, and Lucas leaves it empty.', 'Пятьдесят сетов. В тетради остался один лист, и Лукас его не заполняет.'] },
+      { who: ['lucas'], text: ['“We remember this one ourselves,” he says, and closes it.', '«Это мы и так помним», — говорит он и закрывает тетрадь.'] }],
+  ],
+  marco: [
+    [{ who: ['marco'], text: ['“I called for attacks that whole season,” says Marco. “Loudly. I thought it helped.”', '«Весь тот сезон я звал в атаку, — говорит Марко. — Громко. Думал, это помогает».'] },
+      { who: ['helena'], text: ['“Now he whispers,” says Helena. “It is worse.”', '«Теперь он шепчет, — говорит Хелена. — Это хуже».'] }],
+    [{ who: ['marco'], text: ['Marco keeps a tile from the old court. “I stood on it when I decided not to play.”', 'Марко хранит плитку со старого корта: «На ней я стоял, когда решил не выходить».'] },
+      { who: ['marco'], text: ['“The decision was right. Saying nothing was not.”', '«Решение было верным. Промолчать — нет».'] }],
+    [{ who: ['marco'], text: ['“I taught you to hold your ground,” says Marco. “You taught me to finish a sentence.”', '«Я учил тебя стоять на своём, — говорит Марко. — А ты меня — договаривать».'] },
+      { who: ['helena'], text: ['“Write down the date,” says Helena.', '«Запишите дату», — говорит Хелена.'] }],
+  ],
+};

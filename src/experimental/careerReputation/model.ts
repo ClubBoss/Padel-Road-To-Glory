@@ -108,7 +108,7 @@ const seriesDone = (owned: readonly ModelId[]) => { const has = new Set(owned.ma
 const toursDone = (d: DeltaState) => { const t = d.tour; return t ? t.completed.styles + t.completed.mastery + (t.eliteCompleted?.styles ?? 0) + (t.eliteCompleted?.mastery ?? 0) : 0; };
 
 /** Current progress of every deed counter, from persisted records only. All of them only ever grow. */
-function progress(d: DeltaState, inc: CareerHost, cups: CupTitles = {}) {
+export function progress(d: DeltaState, inc: CareerHost, cups: CupTitles = {}) {
   const owned = d.archive?.owned ?? [];
   const merged = d.archive ? [...masteryCopies(d.archive.cases).values()].filter(n => masteryLevel(n) >= 5).length : 0;
   const series = seriesDone(owned), tours = toursDone(d);

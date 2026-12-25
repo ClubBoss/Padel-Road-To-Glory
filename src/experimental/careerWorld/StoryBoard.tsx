@@ -1,0 +1,90 @@
+import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import { Check, ChevronLeft, ChevronRight, GraduationCap, Lock, Play, Star, Trophy, Users, type LucideIcon } from 'lucide-react';
+import type { CupProgress } from '../careerReputation/model';
+import type { IncState } from '../incrementalV02/state';
+import type { DeltaState } from '../w19/deltaEngine';
+import type { HorizonGoal } from '../waveX2/careerHorizonPlan';
+import { achievements, tally, type Feat, type Shelf, type ShelfId } from './achievements';
+import { awardArt } from './careerArt';
+import { DeedArt } from './CareerWorld';
+import { lessonById, type Pair } from './lessons';
+import type { Chapter } from './quests';
+import { FACE, KIND, part, stage } from './Story';
+import { CHAPTER_CLUB, CHAPTER_FACE, NAMES, type Who } from './storyBeats';
+import { CHAPTER_COUNT, chapterTitle, peopleOf, PEOPLE, sceneMark, storyCount, unwatched, type Person, type SceneId } from './storyline';
+import { setLabel } from './view';
+
+/** The club noticeboard: chapters, people and achievements of one career in one place. */
+export type BoardTab = 'chapters' | 'people' | 'feats';
+type Go = (goal: HorizonGoal, keyboard: boolean) => void;
+const AHEAD: readonly Pair[] = [['Start', 'Начало'], ['First win', 'Первая победа'], ['Club title', 'Титул клуба'], ['Regional title', 'Титул региона'], ['Masters title', 'Титул мастеров'], ['Arena title', 'Титул Арены'], ['Three Arena cups', 'Три кубка Арены'],
+  ['World League win', 'Победа в Мировой лиге'], ['Open Cup', 'Открытый кубок'], ['Regional Cup', 'Региональный кубок'], ['National Cup', 'Национальный кубок'], ['World Cup', 'Кубок мира']];
+const NEED: Readonly<Record<Person['by'], readonly [LucideIcon, string, string]>> = { sets: [Users, 'Sets together', 'Сеты вместе'], lessons: [GraduationCap, 'Lessons', 'Уроки'], wins: [Trophy, 'Wins', 'Победы'] };
+const MENTOR: readonly Who[] = ['elena', 'sofia', 'lucas', 'marco'];
+
+function Chapters({ inc, count, chapter, seen, onScene, onGo, ru }: { inc: IncState | undefined; count: number; chapter?: Chapter; seen: number; onScene: (scene: SceneId) => void; onGo?: Go; ru: boolean }) {
+  const list = useRef<HTMLOListElement>(null), l = (p: Pair) => p[ru ? 1 : 0], left = chapter?.left.filter(q => !q.wait).slice(0, 3) ?? [];
+  // Start at the newest chapter, so a long career does not open on its first page.
+  useLayoutEffect(() => { const box = list.current, card = box?.children[count - 1] as HTMLElement | undefined; if (box && card) box.scrollLeft = Math.max(0, card.offsetLeft - 48); }, [count]);
+  return <><ol className="cw-chapters" ref={list}>{AHEAD.map((ahead, id) => <li key={id}>
+    {id < count ? <button type="button" data-testid={`cw-chapter-${id}`} data-unread={id >= seen || undefined} data-sealed={chapter?.sealed.includes(id) || undefined} style={stage(CHAPTER_CLUB[id]!, inc?.career?.projects ?? 0)} onClick={() => onScene(id)}>
+      {chapter?.sealed.includes(id) && <i className="cw-seal" role="img" aria-label={ru ? 'Все шаги главы сделаны' : 'Every step of the chapter is done'}><Star size={16} fill="currentColor" aria-hidden="true" /></i>}
+      <img src={FACE[CHAPTER_FACE[id]!]()} alt="" width={56} height={56} decoding="async" loading="lazy" /><strong>{l(chapterTitle(id))}</strong></button>
+      : <span className="cw-chapter-ahead"><Lock size={20} aria-hidden="true" /><strong>{l(ahead)}</strong></span>}</li>)}</ol>
+    {left.length > 0 && <ul className="cw-left" data-testid="cw-left" aria-label={ru ? 'Осталось из прошлых глав' : 'Left from earlier chapters'}>{left.map(q => { const Icon = KIND[q.kind]; return <li key={q.id}><button type="button" data-testid={`cw-left-${q.id}`} disabled={!onGo} onClick={e => onGo?.(q.goal, e.detail === 0)}><Icon size={20} aria-hidden="true" /><strong>{l(q.name)}</strong><span className="x2-num">{q.have}/{q.need}</span><ChevronRight size={18} aria-hidden="true" /></button></li>; })}</ul>}</>;
+}
+
+function People({ state, inc, onScene, ru }: { state: DeltaState; inc: IncState; onScene: (scene: SceneId) => void; ru: boolean }) {
+  const seen = inc.world!.guide?.seen ?? [], l = (p: Pair) => p[ru ? 1 : 0];
+  return <ul className="cw-people">{peopleOf(state, inc.world!).map(({ person, open, have, need, met }) => { const [Icon, en, rus] = NEED[person.by], name = l(NAMES[person.id]); return <li key={person.id} data-testid={`cw-person-${person.id}`} data-met={met || undefined}>
+    <img src={FACE[person.id]()} alt="" width={56} height={56} decoding="async" loading="lazy" />
+    <div><strong>{name}</strong>{open < 3 && <span className="cw-person-need" role="img" aria-label={`${ru ? rus : en}: ${have}/${need}`}><Icon size={15} aria-hidden="true" /><span className="cw-bar" style={part(have / need)}><i /></span><b className="x2-num">{have}/{need}</b></span>}</div>
+    <span className="cw-person-scenes">{([1, 2, 3] as const).map(n => open >= n ? <button key={n} type="button" data-testid={`cw-person-${person.id}-${n}`} data-unread={!seen.includes(sceneMark(person.id, n)) || undefined} aria-label={ru ? `${name}: сцена ${n}` : `${name}: scene ${n}`} onClick={() => onScene(`${person.id}-${n}`)}><Play size={15} fill="currentColor" aria-hidden="true" /></button>
+      : <i key={n} aria-hidden="true"><Lock size={13} /></i>)}</span></li>; })}</ul>;
+}
+
+/** The picture of one achievement: a person, a trophy, a rival pair or the sign of its shelf. */
+function FeatArt({ id, shelf }: { id: string; shelf: ShelfId }) {
+  const who = shelf === 'lessons' ? MENTOR[lessonById(id)?.mentor ?? 0] : undefined;
+  if (who) return <img className="cw-face" src={FACE[who]()} alt="" loading="lazy" decoding="async" />;
+  return shelf === 'character' || shelf === 'tactics' || shelf === 'team' ? <img src={awardArt(shelf)} alt="" decoding="async" /> : <DeedArt id={id} count={false} />;
+}
+function FeatRow({ feat, shelf, inc, onGo, ru }: { feat: Feat; shelf: ShelfId; inc: IncState; onGo?: Go; ru: boolean }) {
+  const body = <><span className="cw-feat-art"><FeatArt id={feat.id} shelf={shelf} /></span><span className="cw-feat-text"><strong>{feat.title[ru ? 1 : 0]}</strong>
+    {feat.done ? feat.seq ? <small>{setLabel(inc.world!, feat.seq, ru)}</small> : null : feat.need > 1 && <span className="cw-person-need"><span className="cw-bar" style={part(feat.have / feat.need)}><i /></span><b className="x2-num">{feat.have}/{feat.need}</b></span>}</span></>;
+  return <li data-done={feat.done || undefined}>{!feat.done && feat.goal && onGo ? <button type="button" data-testid={`cw-feat-${feat.id}`} onClick={e => onGo(feat.goal!, e.detail === 0)}>{body}<ChevronRight size={18} aria-hidden="true" /></button>
+    : <div>{body}{feat.done ? <Check size={18} strokeWidth={3} aria-label={ru ? 'Сделано' : 'Done'} /> : <Lock size={15} aria-hidden="true" />}</div>}</li>;
+}
+function Feats({ shelves, inc, onGo, ru }: { shelves: readonly Shelf[]; inc: IncState; onGo?: Go; ru: boolean }) {
+  const [picked, pick] = useState<ShelfId>(), shown = shelves.find(s => s.id === picked), back = useRef<HTMLButtonElement>(null), l = (p: Pair) => p[ru ? 1 : 0], from = useRef<ShelfId>(undefined), grid = useRef<HTMLUListElement>(null);
+  useLayoutEffect(() => {
+    if (picked) { from.current = picked; back.current?.focus({ preventScroll: true }); }
+    else if (from.current) { grid.current?.querySelector<HTMLElement>(`[data-testid="cw-shelf-${from.current}"]`)?.focus({ preventScroll: true }); from.current = undefined; }
+  }, [picked]);
+  if (shown) return <div className="cw-feats-open" data-testid="cw-feats-open"><button ref={back} type="button" className="cw-feats-back" data-testid="cw-feats-back" onClick={() => pick(undefined)}><ChevronLeft size={20} aria-hidden="true" /><strong>{l(shown.name)}</strong><span className="x2-num">{shown.done}/{shown.total}</span></button>
+    <ul className="cw-feat-list">{[...shown.next, ...shown.latest].map(f => <FeatRow key={f.id} feat={f} shelf={shown.id} inc={inc} onGo={onGo} ru={ru} />)}</ul></div>;
+  return <ul className="cw-medals" ref={grid}>{shelves.map(s => <li key={s.id}><button type="button" data-testid={`cw-shelf-${s.id}`} data-metal={s.metal} style={part(s.done / s.total) as CSSProperties} onClick={() => pick(s.id)}>
+    <i><img src={awardArt(s.id)} alt="" width={42} height={42} decoding="async" /></i><strong>{l(s.name)}</strong><span className="x2-num">{s.done}/{s.total}</span></button></li>)}</ul>;
+}
+
+export function StoryBoard({ state, inc, cups, chapter, seen, tab, onTab, onScene, onGo, ru }: { state: DeltaState; inc: IncState | undefined; cups?: CupProgress; chapter?: Chapter; seen: number; tab: BoardTab; onTab: (tab: BoardTab) => void; onScene: (scene: SceneId) => void; onGo?: Go; ru: boolean }) {
+  const tabs = useRef<HTMLDivElement>(null);
+  if (!inc?.world) return null;
+  const count = storyCount(state, cups), people = peopleOf(state, inc.world), shelves = achievements(state, inc, cups), total = tally(shelves);
+  const TABS: readonly (readonly [BoardTab, Pair, string, boolean])[] = [
+    ['chapters', ['Chapters', 'Главы'], `${count}/${CHAPTER_COUNT}`, seen < count],
+    ['people', ['People', 'Люди'], `${people.reduce((n, p) => n + p.open, 0)}/${PEOPLE.length * 3}`, unwatched(people, inc.world.guide?.seen).length > 0],
+    ['feats', ['Awards', 'Награды'], `${total.done}/${total.total}`, false]];
+  const move = (e: KeyboardEvent) => {
+    const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!step) return;
+    e.preventDefault(); const next = TABS[(TABS.findIndex(x => x[0] === tab) + step + TABS.length) % TABS.length]![0];
+    onTab(next); tabs.current?.querySelector<HTMLElement>(`[data-testid="cw-board-${next}"]`)?.focus();
+  };
+  const page: Readonly<Record<BoardTab, ReactNode>> = {
+    chapters: <Chapters inc={inc} count={count} chapter={chapter} seen={seen} onScene={onScene} onGo={onGo} ru={ru} />,
+    people: <People state={state} inc={inc} onScene={onScene} ru={ru} />, feats: <Feats shelves={shelves} inc={inc} onGo={onGo} ru={ru} /> };
+  return <section className="x2-card cw-club-board" data-testid="cw-story-shelf" aria-label={ru ? 'Доска клуба' : 'Club board'}>
+    <div className="cw-tabs" role="tablist" aria-label={ru ? 'Доска клуба' : 'Club board'} ref={tabs} onKeyDown={move}>{TABS.map(([id, name, n, fresh]) => <button key={id} type="button" role="tab" id={`cw-tab-${id}`} aria-controls="cw-board-page" aria-selected={tab === id} tabIndex={tab === id ? 0 : -1} data-testid={`cw-board-${id}`} data-fresh={fresh || undefined} onClick={() => onTab(id)}><strong>{name[ru ? 1 : 0]}</strong><span className="x2-num">{n}</span></button>)}</div>
+    <div role="tabpanel" id="cw-board-page" aria-labelledby={`cw-tab-${tab}`}>{page[tab]}</div>
+  </section>;
+}
