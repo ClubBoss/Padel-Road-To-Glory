@@ -1725,6 +1725,9 @@
   border-color:#e8ca84; background:#32362b;
 }
 .live-practice-result .live-frozen-cast-art { display:flex; flex:none; align-items:center; }
+/* The generic result rule makes every span a block; the cast keeps its own rows. */
+.live-practice[data-playtest] .live-practice-result .live-frozen-cast { display:grid; }
+.live-practice[data-playtest] .live-practice-result :is(.live-frozen-cast-side, .live-frozen-cast-art) { display:flex; }
 .live-practice-result .live-frozen-cast-art img {
   display:block; width:25px; height:25px; object-fit:cover; border-radius:5px;
   border:1px solid #aec9bc6b; box-sizing:border-box;

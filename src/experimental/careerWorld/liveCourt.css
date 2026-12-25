@@ -77,3 +77,14 @@
 .cw-lesson-dots u[data-on] { border-color: #ffd447; background: #ffd447; } [data-kind='limit'] .cw-lesson-dots u[data-on] { border-color: #ff8d78; background: #ff8d78; }
 .cw-lesson-bar { position: relative; flex: none; width: 76px; height: 10px; border-radius: 5px; background: rgba(255, 255, 255, .22); } .cw-lesson-bar u { display: block; height: 100%; border-radius: 5px; background: #ffd447; } [data-met] .cw-lesson-bar u { background: #6fe39a; }
 .cw-lesson-bar s { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #fff; }
+/* Break and pause: two bars instead of a line of fractions. */
+.live-practice[data-career-world] .cw-net-bars { display: grid; gap: 6px; width: 100%; margin: 0; padding: 8px 10px; box-sizing: border-box; border-radius: 10px; background: rgba(255, 255, 255, .06); color: #eef6f2; font-size: 13px; text-align: start; }
+.live-practice[data-career-world] .cw-net-bars figcaption { font-weight: 700; }
+.live-practice[data-career-world] .cw-net-bars > div { display: grid; grid-template-columns: 38px minmax(0, 1fr) max-content; align-items: center; gap: 8px; }
+.live-practice[data-career-world] .cw-net-bars i { position: relative; height: 10px; border-radius: 99px; background: linear-gradient(90deg, #5fe0c3 var(--part), rgba(255, 255, 255, .14) 0); }
+.live-practice[data-career-world] .cw-net-bars [data-side='far'] i { background: linear-gradient(90deg, #ef8464 var(--part), rgba(255, 255, 255, .14) 0); }
+.live-practice[data-career-world] .cw-net-bars i[data-was]::after { content: ''; position: absolute; inset-block: -3px; inset-inline-start: var(--was); width: 3px; margin-inline-start: -1px; border-radius: 2px; background: #fff; }
+.live-practice[data-career-world] .cw-net-bars em { font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; } .live-practice[data-career-world] .cw-net-bars em small { font-weight: 500; font-size: 12px; opacity: .8; }
+.live-practice[data-career-world] .live-changeover .live-frozen-cast-side { padding: 6px; }
+.live-practice[data-career-world] .live-changeover .live-frozen-cast-art img { width: 40px; height: 40px; }
+.live-practice[data-career-world] .clubhouse-court-heading .cw-net-bars { grid-column: 1 / -1; }

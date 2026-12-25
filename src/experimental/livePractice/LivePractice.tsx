@@ -54,6 +54,8 @@ import { liveServeHandoff } from './liveServeHandoff';
 import { partnerReturnedAfterMiss } from './manualPartnerReturn';
 import { courtBackAction } from './courtLeave';
 import { ClubhouseSoundSwitch } from './ClubhouseSoundSwitch';
+import { NetBars, netShift } from '../careerWorld/NetBars';
+import { NetTimer, type NetTime } from '../careerWorld/netTime';
 import { frozenCourtBrief, frozenCourtPartner } from './frozenCourtBrief';
 import { FrozenCourtPausePortrait } from './FrozenCourtPausePortrait';
 import { premiumSport4Enabled } from '../longTerm/flag';
@@ -233,6 +235,9 @@ interface PracticeHud {
   agencyAfter?: ReturnType<typeof phaseContactEvidence>;
   agencyAfterReply?: ReturnType<typeof firstPlayedPairReply>;
   agencyBefore?: ReturnType<typeof phaseContactEvidence>;
+  /** Time at the net in game 1 and since the plan was changed. */
+  netFirst?: NetTime;
+  netSince?: NetTime;
   agencyScout?: ReturnType<typeof scoutPressure>;
   agencyPartner?: ReturnType<typeof pairContribution>;
   academyResult?: 'demo' | 'manual' | 'no-command' | 'missed' | 'not-saved';
@@ -784,6 +789,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     let display = INITIAL_HUD;
     let contacts: ContactEvent[] = [];
     let gameOnePoints: { events: PracticeEvent[] }[] | undefined;
+    let netTimer = new NetTimer();
+    const netPhase = (rec: LiveMatchRecorder) => rec.changeover ? 'since' : rec.set.games.near + rec.set.games.far === 0 ? 'first' : undefined;
     const changeoverView = (activeStyle:Style): NonNullable<PracticeHud['changeover']> => ({
       activeStyle,
       readout: gameOnePoints?.length ? summarizeLivePoints(gameOnePoints) : undefined,
@@ -1023,11 +1030,14 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         const saved = disposable?.checkpoint;
         const scale = physicalCareer ? (disposable?.physicalScale ?? PHYSICAL_COORDINATION_SCALE) : undefined;
         const recovered: { events: PracticeEvent[] }[] = [];
+        netTimer = new NetTimer();
         let recoveredAfter:ReturnType<typeof phaseContactEvidence>|undefined;
         let recoveredReply:ReturnType<typeof firstPlayedPairReply>;
         const restored = !clubExhibition && careerEntryRef.current && setup && saved
           ? restoreCheckpoint(saved, setup, scale, unifiedAgency ? {
             observeFirstGamePoint: point => recovered.push({events:[...point.events]}),
+            observeTick: point => { if (!point.ready) netTimer.tick(point.athletes); },
+            observeRally: rec => netTimer.end(netPhase(rec)),
             observeFirstChangedContact: point => {recoveredAfter=phaseContactEvidence([point]);recoveredReply=firstPlayedPairReply(point.events);},
           } : undefined,club4ChangeoverTest) : null;
         recorder = !clubExhibition && careerEntryRef.current && setup ? restored || new LiveMatchRecorder(setup, scale,undefined,club4ChangeoverTest) : null;
@@ -1035,7 +1045,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         gameOnePoints = unifiedAgency ? (restored ? recovered : []) : allowChangeover && !saved?.attempts.length ? [] : undefined;
         if (audit) delete audit.dataset.record;
         begin('reach', { match: false, keepScore: false, set: true });
-        if(unifiedAgency) update({agencyScout:scoutPressure(gameOnePoints??[]), agencyPartner:pairContribution(gameOnePoints??[]), agencyBefore:precedingContactRally(gameOnePoints??[]), agencyAfter:restored?recoveredAfter:undefined,agencyAfterReply:restored?recoveredReply:undefined});
+        if(unifiedAgency) update({agencyScout:scoutPressure(gameOnePoints??[]), agencyPartner:pairContribution(gameOnePoints??[]), agencyBefore:precedingContactRally(gameOnePoints??[]), agencyAfter:restored?recoveredAfter:undefined,agencyAfterReply:restored?recoveredReply:undefined,
+          netFirst:netTimer.read('first'),netSince:netTimer.read('since')});
         if (recorder && atOptionalBreak(allowChangeover,unifiedAgency,recorder.changeoverAvailable,willReviewPlanRef.current))
           update({changeover:changeoverView(recorder.setup.styles.near)});
         if (unifiedAgency && recorder?.changeover) update({changeoverPlan:recorder.changeover.plan});
@@ -1142,6 +1153,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     function begin(scenario: SportingWarmupFeed, opts: { match: boolean; keepScore: boolean; set?: boolean; academyRun?: AcademyMode }) {
       {
         if (!pack) return;
+        netTimer.end(); // An unfinished rally is played again from its serve.
         const same = opts.keepScore;
         assist.resetRally();delete court.dataset.handoffPulse;
         joystick.release();
@@ -1255,6 +1267,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               practiceApproachSpeed = Math.max(practiceApproachSpeed, Math.hypot(alex.vx, alex.vz));
             }
           }
+          if (!point.ready) netTimer.tick(point.athletes);
           if (!point.ready) spectacle?.feet(point.athletes, calm());
           spectacle?.prepare(point);
           if (visualModeRef.current) tracker.recordBall(point, 11);
@@ -1490,6 +1503,10 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             if (liveSet.games.near + liveSet.games.far === 0 && point.result.reason !== 'service_fault') {
               gameOnePoints?.push({ events: [...point.events] });
               if(unifiedAgency) update({agencyScout:scoutPressure(gameOnePoints??[]),agencyPartner:pairContribution(gameOnePoints??[]),agencyBefore:precedingContactRally(gameOnePoints??[])});
+            }
+            if (unifiedAgency && recorder) {
+              netTimer.end(netPhase(recorder));
+              update({ netFirst: netTimer.read('first'), netSince: netTimer.read('since') });
             }
             const observed = unifiedAgency && recorder?.changeover && !display.agencyAfter && point.result.reason!=='service_fault'
               ? phaseContactEvidence([{events:point.events}]) : undefined;
@@ -1918,7 +1935,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     result: Boolean(hud.result), finishedSet: Boolean(hud.set?.winner), phase: hud.phase,
     menu: menuOpen, finishing: Boolean(finishing) });
   const pauseBrief = hud.phase === 'paused' && !menuOpen && !finishing && hud.set && !hud.set.winner
-    ? frozenCourtBrief(clubhouseHud && Boolean(disposable?.onFinish), loadedSetup, translated) : undefined;
+    ? frozenCourtBrief(clubhouseHud && Boolean(disposable?.onFinish), loadedSetup, translated, hud.changeoverPlan) : undefined;
   const pausePartner = frozenCourtPartner(Boolean(pauseBrief), loadedSetup);
   const ordinaryRecordedCourt = clubhouseHud && checkpointExit && Boolean(disposable?.unified) && !clubExhibition;
   const announceSettledScore = competitionReadout || (ordinaryRecordedCourt && disposable?.loaded.setup.champion === false &&
@@ -2143,11 +2160,12 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         )}
         </div>
         <div className="live-bottom-annotations">
-          {hud.changeoverPlan && <small className="live-changeover-current" data-testid="live-changeover-current" data-plan={hud.changeoverPlan}>
+          {hud.changeoverPlan && !(careerWorldPage() && (hud.phase === 'ended' || hud.phase === 'paused')) && <small className="live-changeover-current" data-testid="live-changeover-current" data-plan={hud.changeoverPlan}>
             {careerWorldPage() ? translated('Plan: ','План: ') + planWord(hud.changeoverPlan, translated, '') : hud.changeoverPlan === 'balanced' ? translated('Plan: Balanced','План: Баланс')
               : hud.changeoverPlan === 'net_pressure' ? translated('Plan: Net pressure','План: Давление у сетки')
               : translated('Plan: Defend','План: Оборона')}
-          {unifiedAgency && hud.agencyAfter && <span data-testid="live-agency-observed">
+          {careerWorldPage() ? netShift(hud.netFirst, hud.netSince, translated) && <span data-testid="live-net-shift">{' · '}{netShift(hud.netFirst, hud.netSince, translated)}</span>
+            : unifiedAgency && hud.agencyAfter && <span data-testid="live-agency-observed">
             {' · '}{hud.agencyBefore ? translated(`Net contacts, prior rally → first later rally: ${hud.agencyBefore.netContacts}/${hud.agencyBefore.contacts} → ${hud.agencyAfter.netContacts}/${hud.agencyAfter.contacts}`,
               `Удары у сетки, розыгрыш до → после: ${hud.agencyBefore.netContacts}/${hud.agencyBefore.contacts} → ${hud.agencyAfter.netContacts}/${hud.agencyAfter.contacts}`) : translated(`Observed rally: ${hud.agencyAfter.netContacts}/${hud.agencyAfter.contacts} pair contacts within 3 m of net`,
               `Сыгранный розыгрыш: ${hud.agencyAfter.netContacts}/${hud.agencyAfter.contacts} ударов пары в 3 м от сетки`)}
@@ -2359,6 +2377,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
                 translated('No clear reason to change. Keep your position or try another.',
                   'Нет явной причины менять тактику. Можно сохранить позицию или попробовать другую.')}
             </p>}
+            {careerWorldPage() && <NetBars first={hud.netFirst} t={translated} />}
             <div className="live-changeover-actions">
               {premiumVisualStamina && <button type="button" data-testid="live-changeover-keep" disabled={hud.changeover.pending}
                 onClick={() => controls.current?.chooseChangeover()}>
@@ -2470,6 +2489,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
                   </span>
                 </div>
               )}
+              {careerWorldPage() && hud.changeoverPlan && <NetBars first={hud.netFirst} since={hud.netSince} t={translated} />}
               {outcomeSurface === 'pause' && feedbackLine &&
                 <p className="clubhouse-paused-point" data-game-beat={hud.gameBeat}
                   data-point-fault={hud.set?.fault === 'fault' ? 'true' : undefined}>
