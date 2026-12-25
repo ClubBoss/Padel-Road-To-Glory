@@ -351,3 +351,19 @@ Fact: a champion of all four clubs was still called "Unknown name" at set 60 (25
 - `careerWorld/courtFame.ts`: picture only, the same pattern as `duckFans.ts`. `fameLevel` = club titles (0-4) + renown rank (0-7). It adds spectators (never fewer than the club has, 14 a row at most) and one to three banners with the player's own name, each in its own pane of glass; a name wider than a pane hangs once. Banners are lifted for a point won and stand still in calm motion.
 - The set that wins a club title shows the banner on the result (`cw-result-fans`), next to the higher sponsor rate that was already there.
 - The flag stays set while the court is open, because the career view is unmounted there.
+
+## Imitated players, first pass (25 Dec)
+
+Two AI agents played the release build as ordinary people, seeing only the phone screen: a novice with no interest in sport (393x660) and
+someone who plays in two-minute bursts (375x553). Each played a new career for 12-16 minutes, then a later one (30 and 150 sets) for 9 minutes.
+This finds what is unclear or broken. It does not prove interest or return: **check on people**.
+
+- **Broken, fixed:** the result of a won Arena cup was cut off. The sheet had `overflow: hidden`, so focus could scroll it (226 px in the same
+  match before, 0 after) and a finger could not bring it back. The sheet is `clip` now; only the receipt body scrolls.
+- **Both players:** "+" on an attribute seemed dead, because the Invest button opened under the tab bar. It now comes into view.
+- Invest on Home opens the gym at the purchase that was tapped (`HorizonRoutes.buy`), not at its first line. Before a move is possible it stops at
+  "Fund all trainers". It buys nothing by itself.
+- After a defeat the advice (`ResultWorld`) stands before the replay and the course of the set.
+- The case button says "Finish the saved set first" when a paused set is what blocks it. "Cases · 3 PP" read as a price; it is now "3/12 PP".
+- Not a fault: a won item that is worse in one attribute offers Compare, not Wear now.
+- Passed to the owners of those parts: finger hints and the scoring change (court), the welcome card above Play (screens), pets earlier (career).

@@ -38,3 +38,4 @@
 
 /* The base athlete retains its current disclosure order and spacing. */
 .legacy-athlete-help { display: contents; }
+.legacy-point-actions button{scroll-margin-block:88px calc(var(--x2-dock-h,64px) + env(safe-area-inset-bottom,0px) + 16px)}

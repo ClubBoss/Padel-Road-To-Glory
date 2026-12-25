@@ -51,6 +51,16 @@ it('explains the random draw and duplicate compensation before the purchase in b
     expect(html.split('data-testid="wx-buy-case"')[0]).toContain(ru ? 'один случайный предмет. За дубликат получите Cash' : 'one random item. A duplicate pays Cash');
   }
 });
+it('names the paused set, not the price, when that is what blocks an affordable case', () => {
+  const render = (pp: number, draft: boolean) => renderToStaticMarkup(<WaveX2Athlete truthUi gearTiles playtest disabled={false} ru={false} tab="equipment"
+    state={{ ...delta, archive: { ...delta.archive!, ppHalf: pp * 2 }, draft: draft ? { rivalName: 'Mia & Leo' } as never : null }}
+    curve={incCurve(configOf(inc),inc)} t={t}
+    onTab={noop} onEquip={noop} onBuyCase={noop} onTrainAxis={noop} onToggleHomeProgram={noop} onCancelHomeProgram={noop}
+    onStartCoach={noop} onImproveAxis={noop} onSelectSide={noop} onInviteTrial={noop} onSwitchPartner={noop} onChoosePerk={noop}/>);
+  expect(render(500, true)).toContain('Finish the saved set first');
+  expect(render(500, false)).not.toContain('Finish the saved set first');
+  expect(render(0, true)).toMatch(/Sport case · \d+ PP/);
+});
 it('shows actual trainer increments and the resulting rank or remaining effort, never a legacy upgrade quote', () => {
   const bought = act({ inc, delta }, { op: 'buy', track: 'power', count: 1 })!;
   const curve = incCurve(configOf(bought.inc), bought.inc);
