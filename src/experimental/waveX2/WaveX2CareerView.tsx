@@ -236,6 +236,7 @@ import { crownRivalPreparation } from '../livingWorld7/crownRivalPreparation';
 import { athleteHorizon } from './athleteHorizon';
 import { TrophyShelf } from './TrophyShelf';
 import { followGoal } from './CareerHorizonCard';
+import { readControl } from '../careerWorld/controlMode';
 import { ComfortSheet } from '../careerWorld/ComfortSheet';
 import { HomeShop, RoomThings } from '../careerWorld/OffCourt';
 import { thingsOpen } from '../careerWorld/life';
@@ -1012,6 +1013,11 @@ export function WaveX2CareerView({
       setChoice({ kind: 'cup', event: sel.arenaEvent });
       goFromControl('matchday', false);
       return;
+    }
+    // Manual control: a rematch opens the match page wherever the set can be played on court.
+    if (fromReceipt && !state.draft && sel.ordinaryName && careerWorldPage() && readControl() === 'manual') {
+      const pick = { kind: 'ordinary' as const, name: sel.ordinaryName }, again = matchIntent(state, pick, postCrownLive);
+      if (again?.lateLive || again?.postCrownOrdinaryLive) { onDismissReward(); setChoice(pick); goFromControl('matchday', false); return; }
     }
     if (competitionActive || matchdayKitWrite.current || quickBusy.current || (convergence && state.cleared < 4 && !sel.arenaEvent)) return;
     quickBusy.current = true;
