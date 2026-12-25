@@ -25,7 +25,7 @@ test('the offline copy holds the reachable game and leaves the older screens out
   expect(Object.keys(core)).toEqual(expect.arrayContaining(['/', '/assets/l.js', '/assets/w.css', '/assets/core-AAAAAAAA.webp']));
   expect(rest).toHaveProperty(['/assets/clay-BBBBBBBB.webp']);
   expect(rest).toHaveProperty(['/assets/career-art/faces/nora.webp']);
-  expect(Object.keys({ ...core, ...rest }).join()).not.toMatch(/old|canonical-home|premium-equipment/);
+  expect(Object.keys({ ...core, ...rest }).join()).not.toMatch(/\/old[.-]|canonical-home|premium-equipment/);
   expect(reach(bundle, ['assets/e.js'], true)).not.toContain('assets/old.js');
 });
 

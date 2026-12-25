@@ -46,7 +46,7 @@ Today's nine spectators are drawn by `scripts/career-art-crowd.py`. New art repl
 - Files: `public/assets/career-art/crowd/1.webp` ... `9.webp`, one person each. WebP, transparent, 576 x 272, under 30 KB.
 - Three poses side by side, 192 x 272 each, same person and scale: **watching** (arms down), **clapping** (hands at the chest), **cheering**
   (both arms up, mouth open). Facing the viewer, feet or thighs on the bottom edge, body centred in its third, nothing crossing into the next.
-- The head stays inside the top 40% (112 px) in the first two poses: the court moves that part to follow the ball.
+- The head stays inside the top 40% (128 px of 272), with the top of the head about 40 px down in the first two poses: the court moves that part to follow the ball.
 - Style of the players on court: painted pixel art with a dark outline, light from the upper left. Must read at 22 x 30 px.
 - Nine different people (age, build, hair, skin). Muted clothes: no yellow (ball), no teal or orange (the two pairs). No text or logos.
 

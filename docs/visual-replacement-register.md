@@ -26,9 +26,9 @@ Exact names, sizes, weights and descriptions: `scripts/antigravity/set.json`. Pr
 | Bag, camera, weights | Home room | 3 | `career-art/icons/home-*` 256×256 | done |
 | Club views | Career, home, gear and training backdrop | 4 | `career-art/stages/stage-club-*` 960×480 | done |
 | Funded projects | On top of the club views | 7 | `career-art/projects/project-*` 960×480, transparent | done |
-| Matchday backdrops | Matchday, road, journal | 4 | `career-art/matchday/<club>` 720×1280 | ordered |
-| Homes 5 to 8 | Home | 4, plus 4 thumbnails made by the script | `career-homes/<name>` 900×900 | ordered |
-| Story chapters 8 to 12 | Story | 5 | `career-art/scenes/chapter-*` 720×1280 | ordered |
+| Matchday backdrops | Matchday, road, journal | 4 | `career-art/matchday/<club>` 720×1280 | done |
+| Homes 5 to 8 | Home | 4, plus 4 thumbnails made by the script | `career-homes/<name>` 900×900 | accepted; goes in together with new places for things in `HomeRoom.tsx` (Home thread) |
+| Story chapters 8 to 12 | Story | 5 | `career-art/scenes/chapter-*` 720×1280 | 8 done, 9 to 12 ordered |
 
 ## Order 2: 7 sheets, 41 cells, same prompt and script
 Runs after the last sheet of order 1. All places are wired: the keepsakes and the starting kit appear as whole families after `cut-art.py list`, the rest replaces files of the same name.
@@ -49,11 +49,15 @@ Runs after the last sheet of order 1. All places are wired: the keepsakes and th
 | Sofia from behind, 8 poses | `sofia-body` | `career-art/motion/sofia-rear` 2560×400 |
 | Victory, 2 poses, four rivals | `victory` | `career-art/motion/<name>-victory` 640×400 |
 
+Alex and Mateo get three backswing frames instead of a ready and a recovery frame: fist at the waist, at the shoulder, above it (PR 141 lifts the hand with the charge).
+A redrawn court frame needs a new line in `src/experimental/integratedMatch/grips.ts`; the court thread writes it, so tell it when frames arrive.
+
 The last three rows are raw material: the court does not read them yet. They are checked and wired in code before they reach the game.
 
 ## Waves
 `make-pack.py` holds the order (`WAVES`). Both windows so far ended after 11 pictures, so the scarce thing is the number of image calls. On 25 Dec the open sheets were packed
 tighter: 26 left instead of 31. 0 and 1: done (22 sheets). 2: home things, sponsors, matchday, spectators, homes 5 to 8 (11). 3: story, world faces, first court frames (10).
+Wave 2 and chapter 8 arrived on 26 Dec: 34 of 48 sheets are done, 14 are left.
 4: other court players (5), only if Alex's frames hold together. Results come on `antigravity/career-art-3`.
 `emblem-club-0` came with strung tennis rackets; their faces were repainted as padel faces with holes in code, so do not copy that file again from the Antigravity branch.
 
@@ -61,7 +65,7 @@ tighter: 26 left instead of 31. 0 and 1: done (22 sheets). 2: home things, spons
 
 | What | Where | Need | State |
 |---|---|---|---|
-| Spectators, 9 people | Court, behind the far glass, about 22×30 px, up to 1.4 times larger | `career-art/crowd/1.webp` to `9.webp`: 576×272, transparent, under 30 KB, three 192×272 frames: watching, clapping, cheering. Style of the players on court (`src/assets/integrated-match`, `mia_leo_full_motion_sheet`, `alex_front_hero`). Front view, body centred, feet or thighs on the bottom edge, head in the top 112 px. No yellow, teal or orange clothes, no text. Same name replaces. Leave free space above the heads: PR 115 puts rubber ducks there. Full brief: `docs/court-spectacle.md` | ordered, order 2 |
+| Spectators, 9 people | Court, behind the far glass, about 22×30 px, up to 1.4 times larger | `career-art/crowd/1.webp` to `9.webp`: 576×272, transparent, under 30 KB, three 192×272 frames: watching, clapping, cheering. Style of the players on court (`src/assets/integrated-match`, `mia_leo_full_motion_sheet`, `alex_front_hero`). Front view, body centred, feet or thighs on the bottom edge, top of the head about 40 px down, head inside the top 128 px. No yellow, teal or orange clothes, no text. Same name replaces. Leave free space above the heads: PR 115 puts rubber ducks there. Full brief: `docs/court-spectacle.md` | done |
 | A woman's body for the near side: Sofia | Court. Hair, skin and shirt already follow her portrait; the body is Mateo's | One rear sheet with the same poses as `mateo_full_motion_sheet`, ponytail | ordered, order 3; needs work in code after it arrives |
 | Smoother players: forehand and backhand (first) | Court; Alex and Mateo from behind, Mia, Leo, Nora, Sam from the front | 5 to 6 frames each: ready, backswing, contact, follow-through, recovery. The body turns gradually out of the ready stance and back; no two neighbouring frames jump | ordered, order 3; needs work in code after it arrives |
 | Smoother players: side step | Same six | 4 frames right and 4 left: feet together, lead foot out, wide, trailing foot in. The body keeps exactly the ready stance, only the legs change (the owner disliked turning on the move) | proposed: not ordered, the legs already move in code and the owner likes the softer steps |
@@ -72,7 +76,7 @@ tighter: 26 left instead of 31. 0 and 1: done (22 sheets). 2: home things, spons
 | Story keepsakes: racket, ticket | Story, home wall | Order 2 | done |
 | Old photo of the lost pair | Story; drawn in code in `Keepsake.tsx` | Sixth cell of `keepsakes`; the paper, the line and the score stay in code | done |
 | Starting kit: racket, shirt, grip, wristband, shorts, shoes | Athlete, gear at 44 to 69 px | 6 painted items 256×256, same hand as the 28 collection items; today pixel art beside painted items | done |
-| Things for the home, 22, and logos of 5 invented sponsors | Home room at 40 to 60 px, home sheet, Sponsors card; drawn in code in `ThingArt.tsx` | 27 painted pictures 256×256, transparent, standing on the lower edge; same line and light as homes 5 to 8. Ids in `life.ts` | ordered, order 3 |
+| Things for the home, 22, and logos of 5 invented sponsors | Home room at 40 to 60 px, home sheet, Sponsors card; drawn in code in `ThingArt.tsx` | 27 painted pictures 256×256, transparent, standing on the lower edge; same line and light as homes 5 to 8. Ids in `life.ts` | done |
 | *Rules for all court player frames* | | Same person, kit colours and scale as `mia_leo_full_motion_sheet`, `mateo_full_motion_sheet`, `alex_rear_actions`; one foot line; right-handed, right hand closed as on a grip, NO racket drawn; no shadow; plain background; frames do not touch. Until then PR 111 moves the painted legs in code | |
 | Share picture | Link preview of the release | `scripts/release-art.py`; its background is the painted arena view | done, on the painted arena |
 | Alex in the shirts of four series | Home and Athlete | Recoloured by `scripts/career-art-gear.py`; good enough, own drawings optional | keep |
@@ -96,6 +100,6 @@ Alex's racket already follows the equipped model. Rivals show no racket on their
 
 ## Entry for the Atlas (for the Strategic Manager)
 > **Visual replacement register.** All temporary art of Career World is listed in `docs/visual-replacement-register.md`, one list for all threads.
-> 22 of 48 sheets are painted and in the game (25 Dec 2026): rivals, partners, awards, medals, trophies, chests, emblems, clubs with projects, starting kit, story people, bakery and
-> keepsakes. 26 sheets are left: home things, sponsor signs, matchday, spectators, homes 5 to 8, story chapters, world faces and new frames for the players on court. The wiring is ready; a picture replaces its placeholder without changes to rules, layout or saves. Definition of done: no row left in
+> 34 of 48 sheets are painted (26 Dec 2026): rivals, partners, awards, medals, trophies, chests, emblems, clubs with projects, starting kit, story people, bakery,
+> keepsakes, home things, sponsor signs, matchday, spectators, homes 5 to 8. 14 sheets are left: story chapters 9 to 12, world faces and new frames for the players on court. The wiring is ready; a picture replaces its placeholder without changes to rules, layout or saves. Definition of done: no row left in
 > `ordered`, `next` or `after`.

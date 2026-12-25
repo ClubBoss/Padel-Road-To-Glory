@@ -63,6 +63,8 @@ export class CourtJoystick {
   /** Career World only: may a lifted thumb leave its aim behind now? */
   keeps?: () => boolean;
   private kept: { aim: Aim; ticks: number } | null = null;
+  /** Career World only: manual control, so a lifted movement thumb leaves the athlete standing. */
+  alone?: () => boolean;
   private waiting: Pick<PointerEvent, 'pointerId' | 'timeStamp' | 'clientX' | 'clientY'> | null = null;
   private readonly listeners = new AbortController();
 
@@ -291,7 +293,7 @@ export class CourtJoystick {
     }
     this.releasePending = false;
     this.sampledManual = intent !== null;
-    return intent;
+    return intent ?? (this.alone?.() ? { x: 0, z: 0 } : null);
   }
 
   release(): void {

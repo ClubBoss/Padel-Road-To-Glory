@@ -32,6 +32,13 @@ describe('Career World thumb', () => {
     send('pointerdown', 80, 300); expect(input.sample()).toEqual({ x: 0, z: 0 });
     send('pointerup', 80, 300); input.sample(); expect(input.sample()).toBeNull();
   });
+  it('leaves the athlete standing without a thumb when the player always plays alone, and never holds a stroke for it', () => {
+    const { input, send } = rig('move'); let alone = true; input.alone = () => alone;
+    expect(input.sample()).toEqual({ x: 0, z: 0 }); expect(input.engaged()).toBe(false);
+    send('pointerdown', 80, 300); send('pointermove', 108, 300); expect(input.sample()!.x).toBe(1);
+    send('pointerup', 108, 300); input.sample(); expect(input.sample()).toEqual({ x: 0, z: 0 });
+    alone = false; input.sample(); expect(input.sample()).toBeNull();
+  });
   it('keeps a movement thumb from one point to the next, also one that moved in between', () => {
     const { input, send, state } = rig('move');
     send('pointerdown', 80, 300); send('pointermove', 110, 300); expect(input.sample()!.x).toBe(1);

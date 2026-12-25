@@ -4,7 +4,7 @@
  * where the thumb goes, and sometimes not at all. It says whether playing by hand is a way to win a title. It says nothing about
  * comfort, joy or how fast a real person learns.
  *
- *   node --import tsx --import ./scripts/collection-mastery/ignore-assets.mjs scripts/title-hands.ts [--from=0] [--careers=2] [--sets=40]
+ *   node --import tsx --import ./scripts/collection-mastery/ignore-assets.mjs scripts/title-hands.ts [--from=0] [--careers=2] [--sets=40] [--club=2]
  */
 import { newGame } from './economy-pilot/playable';
 import { BASE_SEED } from './economy-pilot/trace';
@@ -27,6 +27,7 @@ const AXES = ['power', 'agility', 'control'] as const, MINUTE = 60_000;
 
 /** `late`: ticks from the rivals' stroke to the thumb. `sees`: metres of error in where the rivals stand. `aims`: error of the thumb, 1 is a full drag. `uses`: share of own strokes aimed at all. */
 type Hand = Readonly<{ late: number; sees: number; aims: number; uses: number; /** Looks for the open side; otherwise the side is a guess. */ looks: boolean }>;
+const CLUB = Number(arg('club', '0'));
 const HANDS: Readonly<Record<string, Hand | undefined>> = {
   Auto: undefined,
   'first evening': { late: 33, sees: 1.2, aims: .35, uses: .5, looks: false },
@@ -115,7 +116,7 @@ async function career(seed: number, sets: number) {
     const before = save().delta, title = canPlayChampion(before), club = before.cleared;
     await act({ type: 'prepare', args: [title, 'balanced'], courtSideV1: 'right' } as CandidateAction, true);
     const setup = preparedLiveSetup(save().delta, save().rpg!)!, reservation = save().reservation!;
-    if (title && !met.has(club)) { met.add(club); compareHands(seed, setup, sets); }
+    if (title && !met.has(club) && (!CLUB || CLUB === club + 1)) { met.add(club); compareHands(seed, setup, sets); if (CLUB) return; }
     const recorder = play(setup, undefined);
     const record = recorder.build();
     await act({ type: 'checkpoint', checkpoint: recorder.checkpoint(), finished: record }, true);

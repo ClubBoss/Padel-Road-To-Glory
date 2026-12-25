@@ -1,5 +1,6 @@
 import { ordinaryKitBonus } from './gearCompare';
 import { careerWorldPage } from '../careerWorld/flag';
+import { useControl } from '../careerWorld/controlMode';
 import { SideCourt } from '../careerWorld/MiniCourt';
 import { WORLD_PLAN_HINT } from '../careerWorld/planNames';
 import { FORMAT_NAME, nextFormat } from '../careerWorld/scouting';
@@ -366,6 +367,8 @@ export function WaveX2Matchday({
   const partner = activePartner(state, playtest ? isTitle : undefined);
   const tourPlans = playtest && arenaEvent && state.tour?.active
     ? deltaTourAllowedPlans(state.tour, arenaEvent) : undefined;
+  /** Manual control: Quick stays only where there is no court set, so that nobody is stuck. */
+  const alone = useControl() === 'manual' && careerWorldPage();
   const live = intent?.live ?? (!arenaEvent && !allCleared && !state.tour?.active);
   const crownLiveChoice = integratedSporting && clubhouse && matchProgram && allCleared &&
     intent?.postCrownOrdinaryLive === true && !live && !draft && !invalid && !isTitle && !arenaEvent &&
@@ -399,13 +402,13 @@ export function WaveX2Matchday({
     FRONTIERS[state.cleared]?.champion.name === rivalName);
   const titleFinalDraft = Boolean(draft?.champion && !draft.arenaEvent && canPlayLive && !allCleared && !tour &&
     FRONTIERS[draft.frontierIndex]?.champion.name === draft.rivalName);
-  const showTitleLiveNote = Boolean((liveOnly || integratedSporting) && clubhouse && matchProgram && titleFinalLive && !draft && !invalid && !disabled && !pending &&
+  const showTitleLiveNote = Boolean(!alone && (liveOnly || integratedSporting) && clubhouse && matchProgram && titleFinalLive && !draft && !invalid && !disabled && !pending &&
     state.archive?.mode === 'sport-stable' && state.development);
   const paceScope = sessionPace && showSessionNote && state.cleared < FRONTIERS.length - 1
     ? JSON.stringify([state.athlete.createdAtMs, state.matchSeq, state.cleared, rivalName, partner.id, receivingSide, plan]) : undefined;
   const [pace, setPace] = useState<{ scope?: string; faster: boolean }>({ faster:false });
   if (pace.scope !== paceScope) setPace({ scope:paceScope, faster:false });
-  const quicker = Boolean(paceScope && pace.scope === paceScope && pace.faster);
+  const quicker = Boolean(!alone && paceScope && pace.scope === paceScope && pace.faster);
   const playLabel = pending ? t('Heading to court…', 'Выходим на корт…')
     : isTitle ? careerWorldPage() ? t('Play for the title', 'Играть за титул') : t('Play title set', 'Играть за титул') : careerWorldPage() ? t('Play match', 'Играть матч') : t('Play set', 'Играть сет');
   const style = styleTail(pairStyle(rivalName), ru);
@@ -750,7 +753,7 @@ export function WaveX2Matchday({
       ));
   const sideRow = sideDoor && formation && (live || crownLiveChoice) && !draft && !invalid && <button type="button" className="cw-side-row" data-testid="cw-side-door" disabled={disabled || pending} onClick={e => sideDoor.go(e.detail === 0)}>
     {formation.side && <SideCourt side={formation.side} />}<span><small>{sideDoor.other ? 'For this set' : 'Your side'}</small><strong>{formation.side === 'left' ? 'Left' : formation.side === 'right' ? 'Right' : 'Choose left or right'}</strong></span><ChevronRight size={20} aria-hidden="true" /></button>;
-  const paceSetup = (paceScope && <div className="x2-pace-choice" role="group"
+  const paceSetup = (paceScope && !alone && <div className="x2-pace-choice" role="group"
               aria-label={t('Set pace', 'Темп сета')}>
               <button type="button" className="x2-btn is-quiet" data-testid="wx-pace-1" aria-pressed={!quicker}
                 onClick={() => setPace({scope:paceScope,faster:false})}>{t('Standard · 1×', 'Обычный · 1×')}</button>
@@ -1240,7 +1243,7 @@ export function WaveX2Matchday({
         </Sheet> : premiumOrdinary ? <details className="pv-panel pv-disclosure pv-match-prepare" data-testid="pv-match-prepare">
           <summary>{t('Preparation', 'Подготовка')}<span className="pv-prep-rivals">{t('Rivals, lineup & kit', 'Соперники, состав и комплект')}</span><ChevronDown size={16} aria-hidden="true" /></summary>
           <div className="pv-match-prepare-body">
-            <p className="x2-small pv-prep-note">{crownLiveChoice || !liveOnly ? t('Court or Quick result. Choose below without changing your plan.', 'Корт или быстрый результат. Выбор ниже не меняет ваш план.') : t('Court set. You can switch between Auto and Manual on court.', 'Сет на корте. Авто и ручное управление переключаются во время игры.')}</p>
+            <p className="x2-small pv-prep-note">{!alone && (crownLiveChoice || !liveOnly) ? t('Court or Quick result. Choose below without changing your plan.', 'Корт или быстрый результат. Выбор ниже не меняет ваш план.') : alone ? 'Court set, played by you.' : t('Court set. You can switch between Auto and Manual on court.', 'Сет на корте. Авто и ручное управление переключаются во время игры.')}</p>
             {programStakes}{firstLiveGuide}{sessionNote}
             {opponentPreparation}{longerPrepCues}
             {partnerReview}{receiveSetup}{paceSetup}
@@ -1396,7 +1399,7 @@ export function WaveX2Matchday({
                 <Play size={18} aria-hidden="true" /> {pending ? t('Heading to court…', 'Выходим на корт…') : t('Play on court', 'Играть на корте')}
               </button>
             ) : null}
-            {!live && !(lateLive && cupNeedsCourt(intent)) && (
+            {!live && !(lateLive && cupNeedsCourt(intent)) && !(alone && (crownLiveChoice || lateLive)) && (
               <button type="button" className={crownLiveChoice || lateLive ? 'x2-btn is-quiet' : 'x2-cta is-block'}
                 data-testid="wx-play-event" ref={crownLiveChoice || lateLive ? undefined : nextPlay}
                 style={crownLiveChoice || lateLive ? { minHeight:44 } : undefined}
@@ -1412,7 +1415,7 @@ export function WaveX2Matchday({
               {t('Played live in Auto (1×–3×) or Manual. Pause and leave anytime to resume from the saved score.',
                 'Финал проходит на корте в Авто (1×–3×) или вручную. Пауза сохраняет счёт для продолжения.')}
             </p>}
-            {live && !liveOnly && !(integratedSporting && titleFinalLive) && (
+            {live && !alone && !liveOnly && !(integratedSporting && titleFinalLive) && (
               <button type="button" className="x2-btn is-quiet" data-testid="wx-quick-result" disabled={disabled || pending || invalid} onClick={() => onQuick(selection)}>
                 <FastForward size={15} aria-hidden="true" />
                 {t('Quick result', 'Быстрый результат')}
@@ -1436,7 +1439,7 @@ export function WaveX2Matchday({
               </button>
             ) : (
               <div className="x2-row">
-                {!revisitDraft && draft.lateLiveV1 !== 1 && ((!liveOnly && !(integratedSporting && titleFinalDraft)) || !canPlayLive) && <button type="button" className={canPlayLive ? 'x2-btn is-quiet' : 'x2-cta is-block'} data-testid="wx-canonical-result" aria-describedby={arenaBrief ? "wx-arena-objective" : undefined} disabled={disabled} onClick={onCanonical}>
+                {!revisitDraft && !(alone && canPlayLive) && draft.lateLiveV1 !== 1 && ((!liveOnly && !(integratedSporting && titleFinalDraft)) || !canPlayLive) && <button type="button" className={canPlayLive ? 'x2-btn is-quiet' : 'x2-cta is-block'} data-testid="wx-canonical-result" aria-describedby={arenaBrief ? "wx-arena-objective" : undefined} disabled={disabled} onClick={onCanonical}>
                   <FastForward size={15} aria-hidden="true" />
                   {t('Quick result', 'Быстрый результат')}
                 </button>}
