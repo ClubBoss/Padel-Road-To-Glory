@@ -191,14 +191,18 @@ def players():
     steps = lambda stroke: (f'{stroke}, 1 of 5: ready stance, knees bent, both hands in front', f'{stroke}, 2 of 5: backswing, shoulders turned, playing hand back',
                             f'{stroke}, 3 of 5: contact, playing arm reaching out at hip height, weight on the front foot', f'{stroke}, 4 of 5: follow-through, playing hand across the body at shoulder height',
                             f'{stroke}, 5 of 5: recovery, almost back in the ready stance')
+    # The charge of a stroke lifts the fist in three steps, so the near players need those three in one light and one shirt tone.
+    charge = ('forehand, 1 of 5: turned side-on, playing fist drawn back at waist height', 'forehand, 2 of 5: same stance, playing fist drawn back at shoulder height',
+              'forehand, 3 of 5: same stance, playing fist drawn back above the shoulder, elbow high', 'forehand, 4 of 5: contact, playing arm reaching out at hip height, weight on the front foot',
+              'forehand, 5 of 5: follow-through, playing hand across the body at shoulder height')
     for who, text, back, board in (('alex', 'man with tousled brown hair, teal shirt, navy shorts', True, 'alex'), ('mateo', 'man with short black hair, teal shirt, navy shorts', True, 'mateo'),
                                    ('mia', 'woman with a brown ponytail, orange shirt, navy shorts', False, 'board'), ('leo', 'man with black hair, orange shirt, navy shorts', False, 'board'),
                                    ('nora', 'woman with a blond bun, cream shirt with green shoulders, dark shorts', False, 'nora-sam'), ('sam', 'man with a black buzz cut, grey-green shirt, dark shorts', False, 'nora-sam')):
         side = 'right' if back else 'left'
         view = 'from behind, facing away from the viewer' if back else 'from the front, facing the viewer'
-        sheet(f'motion-{who}', 6, 5, 2, [frame(who, act, t) for act in ('forehand', 'backhand') for t in steps(act)],
+        sheet(f'motion-{who}', 6, 5, 2, [frame(who, act, t) for act in ('forehand', 'backhand') for t in (charge if back and act == 'forehand' else steps(act))],
               grid(5, 2, 'the same padel player, whole body, seen ' + view) + f'The player is the {text}. Right-handed: the playing hand is the one on the {side} side of the picture; a forehand is hit on the {side} side of the body, '
-              f'a backhand on the other side. Every row is one stroke in five even steps, read from left to right; the body turns gradually, no two neighbours jump. ' + rule, aspect='16:9', style=COURT, board=f'court-{board}.webp', strip=5, still=True)
+              f'a backhand on the other side. Every row is one stroke in five even steps, read from left to right; the body turns gradually, no two neighbours jump. Exactly the same shirt tone and light in all ten. ' + rule, aspect='16:9', style=COURT, board=f'court-{board}.webp', strip=5, still=True)
     poses = ('ready stance, knees bent', 'running to the right, first step', 'running to the right, second step', 'arms spread before a stroke', 'forehand contact, arm out to the right', 'backhand contact, arm across to the left',
              'smash, right arm straight up, on the toes', 'landing after the smash, right arm still high')
     sheet('sofia-body', 6, 4, 2, [frame('sofia', 'rear', t) for t in poses], grid(4, 2, 'the same woman, whole body, seen from behind, facing away from the viewer')
