@@ -154,7 +154,7 @@ export function WaveX2Matchday({
   sessionPace,
   onQuick,
   liveOnly = false,
-  formation,
+  formation, sideDoor,
   livePairRpg,
   latestSetCredit,
   lastLiveScouting,
@@ -224,6 +224,7 @@ export function WaveX2Matchday({
   sessionPace?: boolean;
   liveOnly?: boolean;
   formation?: {side?: 'left' | 'right'; select: (side: 'left' | 'right' | undefined) => void};
+  /** Career World: the side is chosen on the partner page. `other`: this set is prepared on the other side, for a lesson. */ sideDoor?: { other: boolean; go: (keyboard: boolean) => void };
   livePairRpg?: RpgState;
   latestSetCredit?: string;
   lastLiveScouting?: LiveMatchRecord;
@@ -750,6 +751,8 @@ export function WaveX2Matchday({
           </p>
         </section>
       ));
+  const sideRow = sideDoor && formation && (live || crownLiveChoice) && !draft && !invalid && <button type="button" className="cw-side-row" data-testid="cw-side-door" disabled={disabled || pending} onClick={e => sideDoor.go(e.detail === 0)}>
+    {formation.side && <SideCourt side={formation.side} />}<span><small>{sideDoor.other ? 'For this set' : 'Your side'}</small><strong>{formation.side === 'left' ? 'Left' : formation.side === 'right' ? 'Right' : 'Choose left or right'}</strong></span><ChevronRight size={20} aria-hidden="true" /></button>;
   const paceSetup = (paceScope && !alone && <div className="x2-pace-choice" role="group"
               aria-label={t('Set pace', 'Темп сета')}>
               <button type="button" className="x2-btn is-quiet" data-testid="wx-pace-1" aria-pressed={!quicker}
@@ -1119,7 +1122,7 @@ export function WaveX2Matchday({
           onSelect={selectedVeteran.onPlan} locked={blocked} t={t}/>
         <p className="x2-small">{LIVE_PLAN_HINT[lang][selectedVeteran.plan]}</p>
       </section>
-      {formation && <section className="matchday-receive">
+      {formation && !(rivalMemory && sideDoor) && <section className="matchday-receive">
         <span className="x2-eyebrow">{rivalMemory ? t('Your side on return', 'Ваша сторона на приёме') : t('Receive & recover · next Live set','Приём и возврат · следующий сет Live')}</span>
         <div className="x2-seg" role="group" aria-label={t('Court side','Сторона корта')}>
           {(['left','right'] as const).map(side=><button key={side} type="button" className="x2-side-choice"
@@ -1225,7 +1228,8 @@ export function WaveX2Matchday({
             : displayPlan === 'patient_defense' ? t('Stay deeper and work the rally.', 'Оставайтесь глубже и держите мяч в игре.')
             : t('Split time between net and baseline.', 'Чередуйте игру у сетки и задней линии.')}
         </p>}
-        {planFirst && <>{!premiumOrdinary && receiveSetup}{!calm && scouting}</>}
+        {planFirst && !calm && <>{!premiumOrdinary && receiveSetup}{scouting}</>}
+        {calm && sideDoor?.other && sideRow}
         {calm && (scouting || prepared) && <div className="cw-match-more">
           {scouting && <button type="button" data-testid="cw-rival-open" aria-haspopup="dialog" onClick={() => openSheet(rivalSheet.current)}><BarChart3 size={18} aria-hidden="true" />You and them</button>}
           {prepared && <button type="button" data-testid="cw-prepare-open" aria-haspopup="dialog" onClick={() => openSheet(prepareSheet.current)}><Users size={18} aria-hidden="true" />Opponents and kit</button>}
@@ -1234,7 +1238,7 @@ export function WaveX2Matchday({
         {calm && prepared ? <Sheet ref={prepareSheet} id={premiumOrdinary ? 'pv-match-prepare' : 'pv-title-prepare'} title="Opponents and kit">
           {!premiumTitlePrep && <>{programStakes}{firstLiveGuide}{sessionNote}</>}
           {opponentPreparation}
-          {!premiumTitlePrep && <>{longerPrepCues}{partnerReview}{receiveSetup}{paceSetup}</>}
+          {!premiumTitlePrep && <>{longerPrepCues}{partnerReview}{paceSetup}</>}{!sideDoor?.other && sideRow}
           {preparationDetails}{liveBuild}
         </Sheet> : premiumOrdinary ? <details className="pv-panel pv-disclosure pv-match-prepare" data-testid="pv-match-prepare">
           <summary>{t('Preparation', 'Подготовка')}<span className="pv-prep-rivals">{t('Rivals, lineup & kit', 'Соперники, состав и комплект')}</span><ChevronDown size={16} aria-hidden="true" /></summary>

@@ -30,13 +30,13 @@ const SPOTS: readonly Spot[] = [
   { feet: [49, 79], tall: 27, ledge: [18.5, 41, 32.5, 34.6], places: 3 },
   { feet: [57, 79], tall: 27, ledge: [20, 35.5, 37.2, 27.6], places: 4 },
   { feet: [50, 80], tall: 27, ledge: [13.2, 43.2, 24.8, 37.6], places: 4 },
-  { feet: [49, 76], tall: 27, ledge: [6, 54.6, 37, 39.8], places: 5 },
-  { feet: [50, 75], tall: 27, ledge: [6, 54.6, 37, 39.8], places: 5 },
-  { feet: [60, 80], tall: 27, ledge: [6, 54.6, 37, 39.8], places: 5 },
-  { feet: [46, 77], tall: 27, ledge: [6, 54.6, 37, 39.8], places: 5 },
+  { feet: [49, 76], tall: 27, ledge: [6, 55.5, 37, 42], places: 5 },
+  { feet: [50, 75], tall: 27, ledge: [6, 55.5, 37, 42], places: 5 },
+  { feet: [52, 76], tall: 27, ledge: [6, 55.5, 37, 42], places: 5 },
+  { feet: [46, 77], tall: 27, ledge: [14.5, 46.8, 31.5, 39], places: 5 },
 ];
 /** A free piece of wall in each home for the raffle racket. */
-const NAIL: readonly (readonly [x: number, y: number])[] = [[17, 38], [8.5, 40], [9, 38], [36.8, 34], [37, 27], [37, 27], [37, 27], [37, 28]];
+const NAIL: readonly (readonly [x: number, y: number])[] = [[17, 38], [8.5, 40], [9, 38], [36.8, 34], [36.5, 30], [36.5, 30], [36.5, 30], [7.8, 46]];
 export const homeSpot = (tier: number) => SPOTS[Math.max(0, Math.min(SPOTS.length - 1, tier))]!;
 
 type Thing = Readonly<{ does: 'gear' | 'train' | 'clips'; /** Centre and size in % of the plate. */ x: number; y: number; w: number; h: number; /** Drawn over plates that lack such an object; feet stand at the bottom of the box. */ art?: 'bag' | 'weights' | 'camera' }>;
@@ -49,9 +49,9 @@ const THINGS: readonly (readonly Thing[])[] = [
   [{ does: 'gear', x: 44, y: 36, w: 14, h: 34 }, { does: 'clips', x: 77, y: 53, w: 24, h: 16 }, weights(72, 83)],
   [bag(31, 82), { does: 'clips', x: 45, y: 40, w: 20, h: 16 }, weights(76, 80)],
   [bag(28, 80), { does: 'clips', x: 80, y: 56, w: 22, h: 16 }, weights(74, 80)],
-  [{ does: 'gear', x: 22, y: 33.5, w: 19, h: 11 }, weights(31, 84), camera(63, 90)],
-  [bag(28, 86), { does: 'train', x: 75, y: 67, w: 24, h: 18 }, camera(62, 67)],
-  [{ does: 'gear', x: 75, y: 50, w: 28, h: 18 }, { does: 'train', x: 74, y: 68, w: 14, h: 18 }, { does: 'clips', x: 22, y: 34, w: 20, h: 14 }],
+  [{ does: 'gear', x: 22, y: 36, w: 20, h: 16 }, weights(31, 84), camera(63, 90)],
+  [bag(28, 86), { does: 'train', x: 75, y: 67, w: 24, h: 18 }, camera(58, 61)],
+  [{ does: 'gear', x: 76, y: 53, w: 30, h: 18 }, weights(70, 85), { does: 'clips', x: 22, y: 38, w: 21, h: 18 }],
   [bag(25, 82), weights(70, 86), camera(37, 89)],
 ];
 const JOB = { gear: [Shirt, 'Gear', 'Снаряжение'], train: [Dumbbell, 'Training', 'Тренировка'], clips: [Video, 'Record clips', 'Съёмка роликов'] } as const;
