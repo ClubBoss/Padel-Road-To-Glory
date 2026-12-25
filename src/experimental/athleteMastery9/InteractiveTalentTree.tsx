@@ -86,6 +86,7 @@ export function InteractiveTalentTree({
   rpg,
   ru,
   locked,
+  lockedUntil,
   act,
   showcase,
   sportingChoice=false,
@@ -93,6 +94,7 @@ export function InteractiveTalentTree({
   rpg: RpgState;
   ru: boolean;
   locked: boolean;
+  /** What has to end before techniques open again. Said on the button itself. */ lockedUntil?: string;
   act: (action: CandidateAction) => void;
   showcase?: ReactNode;
   sportingChoice?:boolean;
@@ -232,7 +234,7 @@ export function InteractiveTalentTree({
         if (visualPilot) setSelectedId(info.id);
         act(action);
       }}
-    >{info.actionLabel}</button>;
+    >{locked && lockedUntil ? lockedUntil : info.actionLabel}</button>;
   }
 
   const renderNodeCard = (info: ReturnType<typeof evaluateTechnique>, isSpotlight: boolean) => {
@@ -551,7 +553,7 @@ export function InteractiveTalentTree({
         </div>
       </div>
 
-      {locked && (
+      {locked && !lockedUntil && (
         <p className="am9-locked-note">
           {t('Techniques can be changed between sets when the career is ready.', 'Приёмы можно менять между сетами, когда карьера готова к следующей игре.')}
         </p>

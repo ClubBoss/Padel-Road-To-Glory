@@ -34,6 +34,7 @@ import type { RpgState } from '../../lib/legacies/progression';
 import { ResultDeal, ResultVoice } from './OffCourt';
 import { RivalStars } from './RivalBook';
 import { freshStars } from './rivalStars';
+import { netShareOf, type NetShare } from './netShare';
 import { albumPage, pairPage } from './albumPage';
 import { ambitionChoices, chosen, type CareerGoals } from './ambition';
 import { lessonNeeds, lessonStart, readLoss, type Fix, type LossRead, type Need, type Setup } from './coach';
@@ -423,6 +424,18 @@ function LossCoach({ read, onFix, busy, ru }: { read: LossRead; onFix?: (fix: re
     {read.lesson && <p className="cw-loss-lesson" data-testid="cw-loss-lesson">{face?.src && <img className="cw-face" src={face.src} alt="" width={36} height={36} />}<span><strong>{l(read.lesson.lesson.title)}</strong><small>{l(read.lesson.note)}</small></span></p>}
   </div>;
 }
+const share = ([net, all]: readonly [number, number]) => Math.round(net / all * 100);
+/** Result: did the plan change the set? Who met the ball at the net, and how each plan has done against this very pair. It recommends nothing. */
+function PlanRead({ net, plan, plans, ru }: { net?: NetShare; plan?: MatchPlan; plans?: WorldBlock['rivals'][string]['plans']; ru: boolean }) {
+  const l = (p: Pair) => p[ru ? 1 : 0], tried = (['balanced', 'net_pressure', 'patient_defense'] as const).filter(p => plans?.[p]);
+  const rows = net && [['You', share(net.ours)], ['They', share(net.theirs)]] as const;
+  return <div className="cw-plan-read" data-testid="cw-plan-read">
+    {rows && <figure aria-label={`Balls met at the net. ${rows.map(([who, n]) => `${who} ${n}%`).join(', ')}`}><figcaption>Balls met at the net</figcaption>
+      {rows.map(([who, n]) => <div key={who} data-who={who} aria-hidden="true"><span>{who}</span><i style={part(n / 100)} /><b className="x2-num">{n}%</b></div>)}</figure>}
+    {tried.length > 0 && <ul aria-label="Your plans against this pair, won and lost">{tried.map(p => { const Icon = PLAN_ICON[p], [won, lost] = plans![p]!;
+      return <li key={p} data-now={p === plan || undefined}><Icon size={18} aria-hidden="true" /><span>{l(PLAN_NAME[p])}</span><b className="x2-num">{won}–{lost}</b></li>; })}</ul>}
+  </div>;
+}
 /** Result: the lesson this set moved, the rivalry it turned and what training changed on court. Nothing when nothing did. */
 export function ResultWorld({ state, inc, record, direction, onFix, busy, you, ru }: { /** Name on the fans' banners. */ you?: string; state: DeltaState; inc: IncState | undefined; record?: LiveMatchRecord; direction?: readonly PrimaryAxisId[]; onFix?: (fix: readonly Fix[], keyboard: boolean) => void; busy?: boolean; ru: boolean }) {
   const world = inc?.world;
@@ -443,14 +456,16 @@ export function ResultWorld({ state, inc, record, direction, onFix, busy, you, r
   const moments = (world.moments ?? []).filter(row => row[1] === seq).map(momentOf);
   const fact = settledFact({ delta: state, result: live ? { source: 'live', record: record! } : null }), stars = freshStars(world, fact);
   const lost = fact && !fact.won && Object.hasOwn(world.rivals, fact.rival) ? world.rivals[fact.rival] : undefined;
+  const net = live ? netShareOf(record) : undefined, plans = fact && Object.hasOwn(world.rivals, fact.rival) ? world.rivals[fact.rival]!.plans : undefined, tried = Object.keys(plans ?? {}).length > 1;
   const deal = world.deals?.now && world.deals.now.from < seq, voice = world.said?.[0] === seq;
-  if (!stars.length && !deal && !voice && !path && !lost && !moments.length && !lesson && !counted && !turned && !shown && !loss && !club && !signed) return null;
+  if (!stars.length && !deal && !voice && !path && !lost && !moments.length && !lesson && !counted && !turned && !shown && !loss && !club && !signed && !net && !tried) return null;
   const top = shown ? Math.max(shown.before, shown.after) * 1.15 : 1;
   return <div className="cw-result" data-testid="cw-result">
     {/* A defeat asks "what now": the advice first, the course of the set after it. */}
     {loss && <LossCoach read={loss} onFix={onFix} busy={busy} ru={ru} />}
     {path && <SetFlow path={path} ru={ru} />}
     {lost && <ClosestSet memory={lost} fresh={lost.near?.[0] === seq} />}
+    {(net || tried) && <PlanRead net={net} plan={fact?.plan} plans={tried ? plans : undefined} ru={ru} />}
     {fact && stars.length > 0 && <p data-testid="cw-result-stars"><strong>{fact.rival}</strong><RivalStars memory={world.rivals[fact.rival]} fresh={stars} /></p>}
     {voice && <ResultVoice state={state} world={world} partner={live ? record!.setup.partnerId : undefined} />}
     {deal && <ResultDeal world={world} />}
