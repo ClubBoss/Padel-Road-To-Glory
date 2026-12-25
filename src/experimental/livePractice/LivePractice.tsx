@@ -890,7 +890,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       if (slowed && rememberOrdinarySpeed) writeOrdinarySpeed(1);
       // Assess the sampled authority BEFORE the newly accepted touch. The
       // other finger and queued gestures cannot start a second handoff.
-      if (assistedManualTest && !reduced.matches &&
+      // On a phone at 1x the first touch of a rally must not slow time: the first step would come late.
+      if (assistedManualTest && !reduced.matches && (!phoneCourt || slowed) &&
           assist.start(performance.now(),display.phase==='live' && !point.ready && !point.result &&
             !previouslyEngaged && !otherEngaged && point.authority==='auto' && !point.manualCommitment,slowed)) {
         court.dataset.handoffPulse='active';
@@ -933,6 +934,11 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         showPacing();
       }
     },{signal:abort.signal});
+    // Safari: a thumb that rests or starts at the edge must not open the text loupe or swipe the page back, both cancel the touch.
+    if (phoneCourt) court.addEventListener('touchstart', event => {
+      if (event.cancelable && display.phase !== 'paused' && !display.changeover &&
+          !(event.target as Element | null)?.closest?.('button, a, input, select, textarea, summary, label')) event.preventDefault();
+    }, { passive: false, signal: abort.signal });
     const observer = new ResizeObserver(resize);
     observer.observe(court);
     resize();
@@ -1166,7 +1172,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         netTimer.end(); // An unfinished rally is played again from its serve.
         const same = opts.keepScore;
         assist.resetRally();delete court.dataset.handoffPulse;
-        joystick.release();
+        joystick.carry();
         aimer.release();
         closure = null;
         pausedClosureAt = undefined;
@@ -1492,7 +1498,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         contacts = contacts.filter(contact => point.tick - contact.tick < 24);
         if (point.result) {
           cancelAssist(now);
-          joystick.release();
+          joystick.carry();
           aimer.release();
           const near = display.near + Number(!rehearsal && point.result.winner === 'near');
           const far = display.far + Number(!rehearsal && point.result.winner === 'far');
