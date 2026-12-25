@@ -79,6 +79,8 @@ const importCourt = () => import('../livePractice/LivePractice').then(m => m.Liv
 const RELEASE = import.meta.env.MODE === 'release';
 /** The release page's own first picture (scripts/release-page.mjs), kept until the career is on screen. */
 const Boot = () => <div className="boot" role="status"><img src="/assets/release/boot.webp" alt="" width={112} height={112} /><b>Padel: Road to Glory</b><i /></div>;
+/** The set is saved; the browser may remember the failed download, so the page itself is opened again. */
+const reopenCourtPage = () => void reachable(location.href).then(ok => { if (ok) location.reload(); });
 export const UNIFIED_CAREER_DB = 'padel_wave9_unified_career_v1';
 const scale = PHYSICAL_POWER_V1_SCALE;
 const button = 'min-h-[44px] rounded-lg px-3 py-2 text-sm font-semibold padel-control';
@@ -265,6 +267,11 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
   // Drain completed serve attempts before reopening preparation or showing a reward.
   const queue = useRef(Promise.resolve());
   const [problem, setProblem] = useState<Problem>();
+  useEffect(() => {
+    if (problem !== 'court-load') return;
+    window.addEventListener('online', reopenCourtPage);
+    return () => window.removeEventListener('online', reopenCourtPage);
+  }, [problem]);
   const [busy, setBusy] = useState(true);
   const locked = useRef(true);
   // Presentation only. A case receipt omits PP paid on an eight-set boundary.
@@ -575,7 +582,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
           ? t('Your saved set will be available if you go back.', 'Если вернуться, сохранённый сет останется доступен.')
           : t('Your saved set is unchanged. Check the connection and reopen it.', 'Сохранённый сет не изменился. Проверьте связь и откройте его заново.')}</p>
         <button type="button" className={button + ' sunny-primary'} autoFocus
-          onClick={openingCourt ? abandonCourtOpening : () => void reachable(location.href).then(ok => { if (ok) location.reload(); })}>
+          onClick={openingCourt ? abandonCourtOpening : reopenCourtPage}>
           {openingCourt ? t('Back to saved set', 'К сохранённому сету') : t('Reopen saved set', 'Открыть сохранённый сет заново')}
         </button>
       </section>

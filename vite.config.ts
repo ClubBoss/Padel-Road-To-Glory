@@ -5,6 +5,7 @@ import {execFileSync} from 'node:child_process';
 import path from 'path';
 import {defineConfig} from 'vite';
 import {releaseDefine, releasePlugin} from './scripts/release-page.mjs';
+import {releaseOfflinePlugin} from './scripts/release-offline.mjs';
 
 const rootDir = import.meta.dirname;
 
@@ -32,6 +33,7 @@ export default defineConfig(({command, mode}) => {
       react(),
       tailwindcss(),
       release && releasePlugin(),
+      release && releaseOfflinePlugin(),
       // Keep reference attachments and superseded unverified art out of the build.
       {
         name: 'exclude-reference-and-unverified-art',
