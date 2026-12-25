@@ -1,6 +1,6 @@
 import { hasChargeLawMark } from '../livePractice/chargeLaw';
 import { hasPlaceLawMark } from '../livePractice/placeLaw';
-import { hasWholeCourtMark, isEventSet, isWholeCourt } from '../livePractice/wholeCourt';
+import { hasWholeCourtMark, isEventSet, isWholeCourt, onCurrentCourt } from '../livePractice/wholeCourt';
 import { hasShotSkillMark } from '../livePractice/shotSkill';
 import { hasKitLawMark } from '../livePractice/kitLaw';
 import { hasDepthLawMark } from '../livePractice/depthLaw';
@@ -204,7 +204,7 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
       if(hasPartnerMannerMark(d)&&(d.partnerMannerV1!==1||!hasCourtLawMark(d)))return null;
       if(hasCourtLawMark(d)&&(!allowD23Live||d.courtLawV1!==(d.arenaEvent?2:1)||d.primeQuickV1||d.arenaEvent&&d.lateLiveV1!==1))return null;
       if(hasLateLiveMark(d)&&(!allowD23Live||(d.arenaEvent?!isArenaLiveDraft(s):!isPostCrownOrdinaryLiveDraft(s))))return null;
-      if(Object.hasOwn(d,'manualServiceCareerV1')&&(!allowD23Live||(d.manualServiceCareerV1!==1&&d.manualServiceCareerV1!==2&&d.manualServiceCareerV1!==3&&d.manualServiceCareerV1!==4&&d.manualServiceCareerV1!==5&&d.manualServiceCareerV1!==6)||d.manualServiceCareerV1===6&&s.archive?.racketRolesV1!==1||d.premiumJourneyV1!==3||d.a633CareerV1!==2||d.staminaCareerV1!==1||d.champion||d.arenaEvent||d.arenaElite||tourBlocksLive(s)||s.trialPartner||isEventSet(d)&&!isWholeCourt(d)||d.primeQuickV1))return null;
+      if(Object.hasOwn(d,'manualServiceCareerV1')&&(!allowD23Live||(d.manualServiceCareerV1!==1&&d.manualServiceCareerV1!==2&&d.manualServiceCareerV1!==3&&d.manualServiceCareerV1!==4&&d.manualServiceCareerV1!==5&&d.manualServiceCareerV1!==6)||d.manualServiceCareerV1===6&&s.archive?.racketRolesV1!==1||d.premiumJourneyV1!==3||d.a633CareerV1!==2||d.staminaCareerV1!==1||!onCurrentCourt(d)||tourBlocksLive(s)||s.trialPartner||isEventSet(d)&&!isWholeCourt(d)||d.primeQuickV1))return null;
       if(hasWholeCourtMark(d)&&(!isWholeCourt(d)||!hasPlaceLawMark(d)))return null;
       if(Object.hasOwn(d,'primeQuickV1')&&(!allowD23Live||!validPrimeQuickForm(d.primeQuickV1)||!postCrownOrdinaryLivePair(s,d.rivalName)||d.champion||d.arenaEvent||d.arenaElite||hasClubRevisitMark(d)||hasHeroMasteryMark(d)||hasOpponentPolicyMark(d)||hasStaminaCareerMark(d)||Object.hasOwn(d,'primeSportV1')||d.courtSideV1!==undefined))return null;
       if(hasPartnerGrowthMark(d)&&(!allowD23Live||!eligiblePartnerGrowthDraft(s)||!validEarnedPartnerGrowth(s,d.partnerGrowthV1,d.partnerId)))return null;
@@ -212,23 +212,23 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
       if(hasRankedEventMark(d)&&(!allowD23Live||!validRankedMatchShape(d)||d.arenaEvent||d.arenaElite||d.primeQuickV1))return null;
       if(hasWorldCourtMark(d)&&(!allowD23Live||!admittedWorldCourtPair(d,String(s.athlete.createdAtMs))||d.primeQuickV1))return null;
       if(Object.hasOwn(d,'primeRecoveryV1'))return null;
-      if(Object.hasOwn(d,'primeSportV1')&&((d.primeSportV1!==1&&d.primeSportV1!==2&&d.primeSportV1!==3)||d.premiumJourneyV1!==3||d.a633CareerV1!==2||d.champion||d.arenaEvent))return null;
+      if(Object.hasOwn(d,'primeSportV1')&&((d.primeSportV1!==1&&d.primeSportV1!==2&&d.primeSportV1!==3)||d.premiumJourneyV1!==3||d.a633CareerV1!==2||!onCurrentCourt(d)))return null;
       if(hasPremiumJourneyMark(d)&&(s.archive?.economyPilotV1!==1||(d.premiumJourneyV1===3?Object.hasOwn(s.archive??{},"cashCommissionV1")||Object.hasOwn(s.archive??{},"duplicateFocusV1")||Object.hasOwn(s.archive??{},"equipmentJourneyV1"):s.archive?.cashCommissionV1!==1)||!(d.premiumJourneyV1===1&&hasClubRevisitMark(d)&&!hasA633CareerMark(d)||(d.premiumJourneyV1===2||d.premiumJourneyV1===3)&&d.a633CareerV1===2)))return null;
       if(hasClubRevisitMark(d)&&Boolean(s.archive?.economyPilotV1)!==hasPremiumJourneyMark(d))return null;
       if(hasClubRevisitMark(d)&&(!allowD23Live||!readClubRevisitMark(d.clubRevisitV1)||!canPrepareClubRevisit({...s,draft:null},d.clubRevisitV1!.club,d.rivalName)||!validClubRevisitAxes(d,d.rivalAxes)||d.staminaCareerV1!==1||d.a633CareerV1&&d.premiumJourneyV1!==2&&d.premiumJourneyV1!==3||d.arenaEvent||d.arenaElite||d.heroMasteryV1!==INTEGRATED_RPG_V5))return null;
-      if (hasA633CareerMark(d) && ((d.a633CareerV1 !== 1 && d.a633CareerV1 !== 2) || !hasStaminaCareerMark(d) || d.champion || d.arenaEvent || d.arenaElite)) return null;
-      if (hasStaminaCareerMark(d) && (!allowD23Live || d.staminaCareerV1 !== 1 || d.heroMasteryV1 !== INTEGRATED_RPG_V5 || d.arenaElite || !hasOpponentPolicyMark(d))) return null;
+      if (hasA633CareerMark(d) && ((d.a633CareerV1 !== 1 && d.a633CareerV1 !== 2) || !hasStaminaCareerMark(d) || !onCurrentCourt(d))) return null;
+      if (hasStaminaCareerMark(d) && (!allowD23Live || d.staminaCareerV1 !== 1 || d.heroMasteryV1 !== INTEGRATED_RPG_V5 || !onCurrentCourt(d) || !hasOpponentPolicyMark(d))) return null;
       // D23 marks belong only to eligible, singly versioned Live preparations.
       if (hasOpponentPolicyMark(d) && (!allowD23Live || !readOpponentPolicyV1(d.opponentPolicyV1) ||
-          (hasHeroMasteryMark(d) && !isIntegratedRpgMark(d.heroMasteryV1)) || !d.selected || d.champion || d.arenaEvent || tourBlocksLive(s) ||
+          (hasHeroMasteryMark(d) && !isIntegratedRpgMark(d.heroMasteryV1)) || !d.selected || !onCurrentCourt(d) || tourBlocksLive(s) ||
           s.trialPartner || d.partnerId !== s.athlete.selectedPartnerId || s.athlete.economy.ledgerVersion !== 2 ||
           !s.development || s.archive?.mode !== 'sport-stable' || !admittedSportingPair(d))) return null;
       if (hasHeroMasteryMark(d) && (!allowD23Live || !isHeroMasteryValue(d.heroMasteryV1) || (isCombinedRpgMark(d.heroMasteryV1) && !readOpponentPolicyV1(d.opponentPolicyV1)) || !d.selected ||
-          d.champion || d.arenaEvent || tourBlocksLive(s) || s.trialPartner || d.partnerId !== s.athlete.selectedPartnerId ||
+          !onCurrentCourt(d) || tourBlocksLive(s) || s.trialPartner || d.partnerId !== s.athlete.selectedPartnerId ||
           s.athlete.economy.ledgerVersion !== 2 || !s.development || s.archive?.mode !== 'sport-stable' ||
           !admittedSportingPair(d))) return null;
       if (s.cleared >= FRONTIERS.length && (d.courtSideV1 !== undefined || hasHeroMasteryMark(d) || hasOpponentPolicyMark(d)) &&
-          !isPostCrownOrdinaryLiveDraft(s)) return null;
+          !isPostCrownOrdinaryLiveDraft(s) && !(isWholeCourt(d) && isArenaLiveDraft(s))) return null;
       if (d.courtSideV1 !== undefined && ((d.courtSideV1 !== 'left' && d.courtSideV1 !== 'right') ||
           !d.selected || s.athlete.economy.ledgerVersion !== 2 || !s.development || s.archive?.mode !== 'sport-stable' || d.arenaEvent || tourBlocksLive(s))) return null;
       if (d.arenaEvent !== undefined && (s.cleared !== 4 || !d.champion || d.opening !== 'club' ||

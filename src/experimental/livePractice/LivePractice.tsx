@@ -111,7 +111,7 @@ import { FirstTouch, useFirstTouch } from '../careerWorld/firstTouch';
 import { pointWords } from '../careerWorld/pointWords';
 import { aimSpread } from '../careerWorld/aimForecast';
 import { leadingElement } from '../careerWorld/courtElements';
-import { isWholeCourt } from './wholeCourt';
+import { isWholeCourt, onCurrentCourt } from './wholeCourt';
 import { AIM_AGAIN, aimAdvice, COURT_CUES, DECIDING, DECIDING_SHORT, gameCount } from '../careerWorld/courtWords';
 import { courtSharpness, KEY_RUSH, keyPoint, readKeyPoints, screenKeeper, writeKeyPoints } from '../careerWorld/phoneCourt';
 import '../careerWorld/liveCourt.css';
@@ -498,7 +498,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   // practices, historical profiles and interrupted resumes keep their existing behavior.
   const rememberOrdinarySpeed = Boolean(fastForward && allowCourtContrast && premiumSport4Enabled(params()) &&
     params().getAll('collectionMastery1').length === 1 && params().get('collectionMastery1') === '2' &&
-    !disposable?.checkpoint && !disposable?.loaded.setup.clubRevisitV1 &&
+    !disposable?.checkpoint && !disposable?.loaded.setup.champion && !disposable?.loaded.setup.clubRevisitV1 &&
     !disposable?.loaded.setup.rankedEventV1 && !disposable?.loaded.setup.rankedCupEventV1);
   const activeVenue = courtVenue ?? titleFinalVenue;
   const rankedCourt=rankedCourtPresentation(Boolean(premiumSport4Enabled(params())&&clubhouseHud&&continuousPresentation&&!disposable?.kind&&disposable?.onAttempt&&!changeoverPilot&&disposable?.onFinish&&disposable.loaded.source==='career'),disposable?.loaded.setup,
@@ -524,7 +524,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     Object.is(disposable.loaded.setup.premiumJourneyV1,3));
   const assistedManualTest=Boolean(disposable?.assistedManual && disposable.unified && disposable.onFinish &&
     !disposable.kind && disposable.returnSurface!=='cup' && (courtVenue||generatedControlCourt) && disposable.loaded.setup.unifiedAlphaV1===1 &&
-    (!disposable.loaded.setup.a633CareerV1 || disposable.controlJourney && (disposable.loaded.setup.premiumJourneyV1===2 || acceleratedHandoff) && disposable.loaded.setup.a633CareerV1===2) && !disposable.loaded.setup.champion && !disposable.loaded.setup.bo3Leg);
+    (!disposable.loaded.setup.a633CareerV1 || disposable.controlJourney && (disposable.loaded.setup.premiumJourneyV1===2 || acceleratedHandoff) && disposable.loaded.setup.a633CareerV1===2) && onCurrentCourt(disposable.loaded.setup) && !disposable.loaded.setup.bo3Leg);
   const preserveShortMovement=assistedManualTest&&acceleratedHandoff&&premium4Control;
   const [athleteIdentity] = useState(() => renderedVenue ? disposable?.athleteIdentity : undefined);
   const ordinaryPauseOwner = Boolean((courtVenue||generatedControlCourt) && disposable?.onFinish);

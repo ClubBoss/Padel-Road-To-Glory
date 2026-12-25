@@ -52,6 +52,9 @@ describe('late tour and Arena on court', () => {
     expect(back.save.interrupted!.checkpoint.attempts).toHaveLength(r.attempts.length);
     while (!r.finished) auto(r);
     const record = r.build();
+    // The cup carries the whole-court marks, so it is paid only after its finished record is saved.
+    expect((await career.settle(record, back.save.reservation!)).status).toBe('orphaned');
+    expect(await career.write(back, { type: 'checkpoint', checkpoint: r.checkpoint(), finished: record })).toBe('applied');
     expect((await career.settle(record, back.save.reservation!)).status).toBe('applied');
     expect((await career.settle(record, back.save.reservation!)).status).toBe('duplicate');
 

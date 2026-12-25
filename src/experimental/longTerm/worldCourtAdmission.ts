@@ -1,3 +1,5 @@
+import {isWholeCourt} from '../livePractice/wholeCourt';
+import {DELTA_ARENA_RIVALS} from '../w19/deltaEngine';
 import {FRONTIERS} from '../w181/idleBattlerEngine';
 import {admittedClubOrdinaryPair} from '../road8/clubRevisit';
 import {validWorldCourtProfile,worldCourtPolicy,type WorldCourtProfileV1} from './worldCourtProfile';
@@ -5,7 +7,7 @@ import type {PrimaryAxes} from '../../core/types';
 import {npcPopulation} from './npcWorld';
 
 export const hasWorldCourtMark=(v:unknown):boolean=>Boolean(v&&typeof v==='object'&&Object.hasOwn(v,'worldCourtV1'));
-type Target={frontierIndex:number;rivalName:string;champion?:boolean;bo3Leg?:unknown;clubRevisitV1?:unknown;arenaEvent?:unknown;arenaElite?:unknown;
+type Target={wholeCourtV1?:1;manualServiceCareerV1?:unknown;frontierIndex:number;rivalName:string;champion?:boolean;bo3Leg?:unknown;clubRevisitV1?:unknown;arenaEvent?:unknown;arenaElite?:unknown;
  worldCourtV1?:WorldCourtProfileV1;rankedCupEventV1?:{format:string;ordinal:number;leg:0|1;rivalId:string};premiumJourneyV1?:number;
  a633CareerV1?:number;staminaCareerV1?:number;opponentPolicyV1?:{version:number;far:readonly string[]};seq?:number;seed?:string;
  rivalAxes?:PrimaryAxes;rivalStyleKind?:string;athletes?:readonly {id:string;name:string;permanent:PrimaryAxes;effective:PrimaryAxes}[]};
@@ -31,7 +33,11 @@ export function admittedWorldCourtPair(t:Target,identity?:string):boolean{
  }
  return true;
 }
+/** A title final of its own club, or a cup pair after the Crown, on the whole court only. */
+const wholeChampion=(t:Target):boolean=>isWholeCourt(t)&&(FRONTIERS[t.frontierIndex]?.champion.name===t.rivalName||
+ t.frontierIndex===FRONTIERS.length-1&&Object.values(DELTA_ARENA_RIVALS).some(p=>p.name===t.rivalName));
 export function admittedSportingPair(t:Target):boolean{
+ if(t.champion===true)return wholeChampion(t);
  return hasWorldCourtMark(t)?admittedWorldCourtPair(t):admittedClubOrdinaryPair(t as Parameters<typeof admittedClubOrdinaryPair>[0]);
 }
 export type WorldCourtHistoryV1=Readonly<Record<string,Readonly<{played:number;won:number}>>>;

@@ -27,7 +27,7 @@ import type { DepthLawV1 } from './depthLaw';
 import { hasOpponentPolicyMark, readOpponentPolicyV1, type OpponentPolicyV1 } from './opponentPolicyV1';
 import { hasHeroMasteryMark, INTEGRATED_RPG_V1, INTEGRATED_RPG_V2, INTEGRATED_RPG_V3, INTEGRATED_RPG_V4, INTEGRATED_RPG_V5, isMasteredRpgMark, isCombinedRpgMark, isIntegratedRpgMark, type HeroMasteryV1 } from './heroMasteryV1';
 import { isHeroTendency } from './d23RivalAdapter';
-import { hasWholeCourtMark, isEventSet, isWholeCourt } from './wholeCourt';
+import { hasWholeCourtMark, isEventSet, isWholeCourt, onCurrentCourt } from './wholeCourt';
 import { matchesLegacyTechniqueBindings, RACKET_MANUAL_SERVICE_CAREER_V1, RACKET_SERVICE_FENCE_CAREER_V2, RACKET_SPORTING_CHOICE_CAREER_V1, RACKET_MANUAL_CATALOGUE_CAREER_V1, RACKET_MANUAL_GLASS_CAREER_V1, RACKET_SERVICE_RULES_CAREER_V3, RACKET_D23_STAMINA_A633_TECHNIQUES_V2, RACKET_D23_STAMINA_A633_TECHNIQUES, RACKET_D23_STAMINA_A633_CAREER, RACKET_D23_STAMINA_FLAT_DRIVE, RACKET_D23_STAMINA_TECHNIQUES, RACKET_D23_STAMINA_CAREER, RACKET_D23_RPG_V5, RACKET_D23_RPG_V4, RACKET_D23_RPG_V3, RACKET_D23_RPG_V2, RACKET_D23_RPG_V1, RACKET_D23_RIVAL_PLACEMENT_V1, RACKET_D23_HERO_SOFT_ANGLE_V1, RACKET_CONVERGENCE_V1, RACKET_COORDINATION_V1, RACKET_POWER_V1, type Build, type Builds, type Style, type Styles } from './simulation';
 
 /**
@@ -125,7 +125,7 @@ export function validHeroMasterySetup(setup: SportingSetup, scale: ScaleId): boo
   // Mastery tiers exist only on v3 and later, only above tier 1, and only for an equipped technique.
   const mastery = setup.progression?.mastery;
   if (mastery !== undefined && (!isMasteredRpgMark(setup.heroMasteryV1) || !validMasteryV3(mastery, setup.progression))) return false;
-  const common = scale === CONVERGENCE_SCALE && setup.champion === false && setup.bo3Leg === undefined &&
+  const common = scale === CONVERGENCE_SCALE && onCurrentCourt(setup) && setup.bo3Leg === undefined &&
     admittedSportingPair(setup);
   if (setup.heroMasteryV1 === 1) return common && setup.progression?.angle === true && tendency === undefined;
   // Integrated RPG v1: every admitted ordinary Live set, with or without a learned option equipped.
@@ -149,7 +149,7 @@ export function validOpponentPolicySetup(setup: SportingSetup, scale: ScaleId): 
   if (!hasOpponentPolicyMark(setup)) return true;
   return Boolean(readOpponentPolicyV1(setup.opponentPolicyV1) && (!hasHeroMasteryMark(setup) || isIntegratedRpgSetup(setup)) &&
     scale === CONVERGENCE_SCALE && typeof setup.progression?.angle === 'boolean' &&
-    Number.isSafeInteger(setup.progression.endurance) && setup.progression.endurance >= 0 && setup.champion === false && setup.bo3Leg === undefined);
+    Number.isSafeInteger(setup.progression.endurance) && setup.progression.endurance >= 0 && onCurrentCourt(setup) && setup.bo3Leg === undefined);
 }
 
 /** Additional equipment identity; execution still uses the recorded effective axes and normal kernel. */
@@ -210,7 +210,7 @@ export function validTechniqueCareerSetup(setup: SportingSetup, scale: ScaleId):
   const { techniqueLoadoutV1: loadout, progression } = setup;
   if (!validTechniqueLoadoutV1(loadout) || !progression || setup.staminaCareerV1 !== 1 ||
       (hasA633CareerMark(setup) && setup.unifiedAlphaV1!==1) || hasFlatDrivePilotMark(setup) || setup.heroMasteryV1 !== INTEGRATED_RPG_V5 ||
-      scale !== CONVERGENCE_SCALE || setup.champion !== false || setup.bo3Leg !== undefined ||
+      scale !== CONVERGENCE_SCALE || !onCurrentCourt(setup) || setup.bo3Leg !== undefined ||
       !readOpponentPolicyV1(setup.opponentPolicyV1) || !admittedSportingPair(setup)) return false;
   return matchesLegacyTechniqueBindings(progression,loadout);
 }
@@ -223,7 +223,7 @@ const validFrozenPartnerGrowth=(setup:SportingSetup)=>!hasPartnerGrowthMark(setu
   canonicalJson(setup.athletes[1].effective)===canonicalJson(setup.partnerGrowthV1!.axes));
 export const isManualServiceCareerSetup=(setup:Pick<SportingSetup,'racketRolesV1'|'manualServiceCareerV1'|'premiumJourneyV1'|'a633CareerV1'|'staminaCareerV1'|'champion'|'bo3Leg'|'rankedEventV1'|'rankedCupEventV1'|'clubRevisitV1'|'worldCourtV1'|'wholeCourtV1'>):boolean =>
   (setup.manualServiceCareerV1===1 || setup.manualServiceCareerV1===2 || setup.manualServiceCareerV1===3 || setup.manualServiceCareerV1===4 || setup.manualServiceCareerV1===5 || setup.manualServiceCareerV1===6 && setup.racketRolesV1===1) && setup.premiumJourneyV1===3 && setup.a633CareerV1===2 &&
-  setup.staminaCareerV1===1 && setup.champion===false && setup.bo3Leg===undefined &&
+  setup.staminaCareerV1===1 && onCurrentCourt(setup) && setup.bo3Leg===undefined &&
   (hasWholeCourtMark(setup) ? isWholeCourt(setup) : !isEventSet(setup));
 export const validStaminaCareerSetup = (setup: SportingSetup, scale: ScaleId): boolean =>
   (!Object.hasOwn(setup,'manualServiceCareerV1') || isManualServiceCareerSetup(setup) && setup.unifiedAlphaV1===1 && hasTechniqueLoadoutV1(setup) && scale===CONVERGENCE_SCALE) &&
@@ -237,7 +237,7 @@ export const validStaminaCareerSetup = (setup: SportingSetup, scale: ScaleId): b
   validFlatDrivePilotSetup(setup, scale) &&
   (!hasA633CareerMark(setup) || ((setup.a633CareerV1 === 1 || setup.a633CareerV1 === 2 && setup.unifiedAlphaV1===1 && (!Object.hasOwn(setup,'economyPilotV1')||setup.premiumJourneyV1===2||setup.premiumJourneyV1===3) && hasTechniqueLoadoutV1(setup)) && setup.staminaCareerV1 === 1)) &&
   (!hasStaminaCareerMark(setup) || (setup.staminaCareerV1 === 1 && scale === CONVERGENCE_SCALE &&
-    setup.heroMasteryV1 === INTEGRATED_RPG_V5 && setup.champion === false && setup.bo3Leg === undefined &&
+    setup.heroMasteryV1 === INTEGRATED_RPG_V5 && onCurrentCourt(setup) && setup.bo3Leg === undefined &&
     Boolean(readOpponentPolicyV1(setup.opponentPolicyV1)) && Boolean(setup.progression) &&
     admittedSportingPair(setup)));
 

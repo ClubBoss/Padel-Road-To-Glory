@@ -1,4 +1,5 @@
 import { beforeAll, expect, it } from 'vitest';
+import { ordinaryCourtVenue } from './ordinaryCourtVenue';
 import { careerAt } from '../../../scripts/match-depth';
 import { newGame } from '../../../scripts/economy-pilot/playable';
 import { BASE_SEED } from '../../../scripts/economy-pilot/trace';
@@ -79,7 +80,43 @@ it.each(['national', 'world'] as const)('admits a %s cup pair', async tier => {
   const names = p.name.split(' & ');
   const setup = { ...base, wholeCourtV1: 1, rivalName: p.name, worldCourtV1: p, rankedCupEventV1: { format: `cup-${tier}-v1`, ordinal: 1, leg: 0, rivalId: p.pairId }, rivalStyleKind: worldCourtStyleKind(p), opponentPolicyV1: worldCourtPolicy(p),
     athletes: base.athletes.map((x, i) => i < 2 ? x : { ...x, name: names[i - 2]!, permanent: p.axes, effective: p.axes }) } as unknown as SportingSetup;
+  expect(ordinaryCourtVenue(true, setup)).toBeDefined();
   const record = played(setup).build();
   expect(record.kernelVersion).toBe(D23_SPORTING_CHOICE_CAREER_KERNEL);
   expect(verifyLiveRecord(record).ok).toBe(true);
+}, 60_000);
+
+it('plays a title final on the whole court and settles it as a title', async () => {
+  const early = (await careerAt(BASE_SEED, [3]))[0]!, a = new MemoryAuthority(); await a.adopt(CANDIDATE_SLOT, encodeCandidate(early));
+  const c = newGame(a, 'rpg3', false, false, 2, true, true, true, true), born = early.delta.athlete.createdAtMs;
+  expect((await c.writeSnapshot(await c.open(born), { type: 'prepare', args: [true, 'balanced', undefined, false] })).status).toBe('applied');
+  const snap = await newGame(a, 'rpg3', false, false, 2, true, true, true, true).open(born), setup = preparedLiveSetup(snap.save.delta, snap.save.rpg)!;
+  expect(setup).toMatchObject({ champion: true, wholeCourtV1: 1, manualServiceCareerV1: 6, staminaCareerV1: 1 });
+  expect(setup.techniqueLoadoutV1).toBeDefined();
+  // The screen follows the mark: the cues and settings of an ordinary set. Without it the old champion screen stays.
+  expect(ordinaryCourtVenue(true, setup)).toEqual({ frontierIndex: setup.frontierIndex });
+  expect(ordinaryCourtVenue(true, { ...setup, wholeCourtV1: undefined })).toBeUndefined();
+  const r = played(setup), record = r.build();
+  expect(record.kernelVersion).toBe(D23_SPORTING_CHOICE_CAREER_KERNEL);
+  expect(verifyLiveRecord(record).ok).toBe(true);
+  const stored = await c.writeSnapshot(snap, { type: 'checkpoint', checkpoint: r.checkpoint(), finished: record });
+  expect(stored.status).toBe('applied');
+  if (stored.status !== 'applied') return;
+  expect((await c.settle(record, stored.snapshot.save.reservation!)).status).toBe('applied');
+  const after = (await c.open(born)).save.delta;
+  expect(after.matchSeq).toBe(early.delta.matchSeq + 1);
+  expect(after.cleared).toBe(Number(record.outcome.winner === 'near'));
+}, 60_000);
+
+it('plays an Arena cup on the whole court with a pair in its own manner, and refuses a stranger as a champion', async () => {
+  const styles = new Set<string>();
+  for (const event of ['glass', 'overhead', 'precision'] as const) {
+    const { setup } = await open({ type: 'prepare', args: [true, 'balanced', event, false], lateLive: true });
+    expect(setup).toMatchObject({ champion: true, courtLawV1: 2, wholeCourtV1: 1, manualServiceCareerV1: 6 });
+    styles.add(setup.opponentPolicyV1!.far.join());
+    expect(verifyLiveRecord(played(setup).build()).ok).toBe(true);
+    expect(validStaminaCareerSetup({ ...setup, rivalName: 'Mia & Leo' }, CONVERGENCE_SCALE)).toBe(false);
+    expect(validStaminaCareerSetup({ ...setup, wholeCourtV1: undefined }, CONVERGENCE_SCALE)).toBe(false);
+  }
+  expect(styles.size).toBe(3);
 }, 60_000);

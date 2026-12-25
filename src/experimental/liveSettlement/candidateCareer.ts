@@ -21,7 +21,7 @@ import { chooseRacketV1, hasLiveRacketVariantV1, type RacketModelChoiceV1, type 
 import { canPrepareClubRevisit, hasClubRevisitMark } from '../road8/clubRevisit';
 import { decodeClockCandidate,rawBindsClubRevisit,hasRawVisionLongTerm } from './candidateSave';
 import { hasHeroMasteryMark, INTEGRATED_RPG_V4, INTEGRATED_RPG_V5, isCombinedRpgMark, isNamedOrdinaryPair, matchesHeroMasteryMark } from '../livePractice/heroMasteryV1';
-import { d23RivalPolicyForOrdinaryLive } from '../livePractice/d23RivalAdapter';
+import { d23RivalPolicyForOrdinaryLive, rivalPolicyForChampion } from '../livePractice/d23RivalAdapter';
 import { hasOpponentPolicyMark, matchesOpponentPolicyMark } from '../livePractice/opponentPolicyV1';
 import { appliedTrialClaim, signVerifiedTrial, type VerifiedTrialPartner } from './verifiedTrialPartner';
 import { earnedCrownDisciplines } from '../livingWorld7/crownDisciplines';
@@ -763,10 +763,12 @@ export class CandidateCareer {
     if(this.outcomes.unifiedCareerWorldV1===1&&!before.delta.draft&&save.delta.draft&&!save.delta.draft.primeQuickV1&&(!save.delta.draft.arenaEvent||save.delta.draft.lateLiveV1===1)){
       const delta={...save.delta,draft:{...save.delta.draft,courtLawV1:save.delta.draft.arenaEvent?2 as const:1 as const,partnerMannerV1:1 as const,shotSkillV1:1 as const,chargeLawV1:1 as const,placeLawV1:1 as const,...(save.delta.archive?.rarityOverlapV1===1?{kitLawV1:1 as const,depthLawV1:1 as const}:{})}};
       if(preparedLiveSetup(delta,save.rpg))save={...save,delta};
-      // Whole court 1: a league, cup or club set takes the same hand controls as an ordinary one.
-      const event=save.delta.draft!;
-      if(this.outcomes.manualServiceCareer===6&&event.placeLawV1===1&&isEventSet(event)&&event.premiumJourneyV1===3&&event.a633CareerV1===2&&event.staminaCareerV1===1){
-        const whole={...save.delta,draft:{...event,manualServiceCareerV1:6 as const,wholeCourtV1:1 as const}};
+      // Whole court 1: a league, cup or club set, a title final and an Arena cup take the same hand controls as an ordinary one.
+      const event=save.delta.draft!,rivals=event.champion?rivalPolicyForChampion(event.rivalName):undefined;
+      if(this.outcomes.manualServiceCareer===6&&this.outcomes.visionLongTerm===7&&event.placeLawV1===1&&(rivals?save.premiumJourneyV1===3&&!save.delta.trialPartner&&!save.crownSeries?.active&&event.partnerId===save.delta.athlete.selectedPartnerId
+        :isEventSet(event)&&event.premiumJourneyV1===3&&event.a633CareerV1===2&&event.staminaCareerV1===1)){
+        const whole={...save.delta,draft:{...event,...(rivals?{premiumJourneyV1:3 as const,heroMasteryV1:INTEGRATED_RPG_V5,opponentPolicyV1:rivals,primeSportV1:3 as const,staminaCareerV1:1 as const,a633CareerV1:2 as const}:{}),
+          manualServiceCareerV1:6 as const,wholeCourtV1:1 as const}};
         if(preparedLiveSetup(whole,save.rpg))save={...save,delta:whole};
       }
     }
