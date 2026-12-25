@@ -99,6 +99,18 @@ so no price is broken. A higher lifetime value cannot be shown by simulation: it
 
 Proposed scores: C4 8 to 8.5, D3 7.5 (own drawings still needed), F4 6.5 to 7 (first picture), F5 8.5 to 8.8, F6 stays.
 
+### Phones, 25 Dec (own branch, release build; everything below is emulation, no real phone)
+| Fact | Change | Evidence |
+|---|---|---|
+| A reload without a connection opened nothing; the first match did not start if the line dropped right after opening; pictures were missing offline | the phone keeps its own copy of the game, `release-build.md` | Chromium: reload, four tabs, a match and its result with the host switched off; WebKitGTK 2.52: reload with the host off |
+| "Court did not load" stayed on screen after the line came back | the page opens the saved set by itself on reconnect | Chromium: court file blocked, then the line restored: saved set is back and opens |
+| First screen's code came in three steps, one after another | asked for at once | time to Home, 1.6 Mbit/s and 6x slowed processor: 6.8, 7.4, 7.6 s to 6.0, 6.0, 6.1 s; 9 Mbit/s and 4x: 2.3-2.9 s to 2.2-2.4 s |
+
+Checked, nothing broken, nothing changed: WebKit plays the first match to its result with no errors; hiding the page and turning the phone
+pause the match; no visible button under the notch or the home bar (59 and 34 px); an idle Home takes about 5% of a 4x slowed processor; five matches in a row
+keep the heap at 17-21 MB. Match smoothness cannot be judged here: this machine draws the court without a graphics chip
+(59 frames a second at full speed, 24 at 4x slowed), so it stays on the list for a real phone.
+
 ### Wave 5, 25 Dec: story, quests and awards as one line
 
 | Fact (before) | Change | Evidence |

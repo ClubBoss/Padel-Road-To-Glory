@@ -11,7 +11,13 @@
 - **First picture.** The page draws the icon and name before any code; React replaces them with the career. If a screen's file cannot
   load, `release.tsx` offers "Try again" instead of an empty page. Icons and the share picture: `scripts/release-art.py`. The home-screen
   manifest is written at build time. `og:image` is a root path; some networks want the full address, so set it once the host is known.
+- **Without a connection.** `scripts/release-offline.mjs` lists the files of the build and writes `sw.js` (source: `release-worker.js`). Five seconds
+  after opening, the phone starts keeping the page, all code and the ordinary court; twenty seconds after opening, the remaining art (skipped when the phone saves data).
+  Large spare art is left out. A new build is fetched beside the old one, only changed files, and starts at the next opening unless another
+  tab still plays the old one. Saves are not part of this copy. To switch it off, publish an `sw.js` that calls `registration.unregister()`.
+- **First load.** The page asks for the first screen's code and styles at once instead of step by step (`preloadTags`).
 - **Host.** Any static host over HTTPS with `index.html` at the root. No server, account or key.
+  `_headers` (Cloudflare Pages, Netlify) lets browsers keep content-named files; elsewhere set the same rule by hand.
 
 ## Check
 `bun run build:release && node scripts/smoke-release.mjs` opens the build on a made-up public host, visits all four tabs,
