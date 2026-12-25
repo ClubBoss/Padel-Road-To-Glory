@@ -1,10 +1,12 @@
-import type { CupProgress } from '../careerReputation/model';
+import { careerView, type CupProgress } from '../careerReputation/model';
 import { ReputationCard } from '../careerReputation/ReputationCard';
 import { cabinetTitleIds } from '../careerWorld/cabinet';
-import { DrillQueueCard, HomeGoals, SpendCard, TitleLog } from '../careerWorld/CareerWorld';
+import { bigBuyReady, DrillQueueCard, drillsOpen, HomeGoals, SpendCard, TitleLog } from '../careerWorld/CareerWorld';
 import type { SeasonSources } from '../careerWorld/season';
 import type { LiveMatchRecord } from '../liveSettlement/record';
 import { DealCard } from '../careerWorld/OffCourt';
+import { Deck } from '../careerWorld/Deck';
+import { dealsOpen } from '../careerWorld/life';
 import { HomeMoment } from '../careerWorld/HomeMoment';
 import { careerGoals, chosen } from '../careerWorld/ambition';
 import { AXIS_NAME } from '../careerWorld/view';
@@ -15,8 +17,9 @@ import { useCollectionMastery } from '../collectionMastery/context';
 import { configOf } from '../incrementalV02/state';
 import { useLongTerm } from '../longTerm/context';
 import type { ClubRevisitProgress, ClubRevisitWin } from '../road8/clubRevisit';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import type { RpgState } from '../../lib/legacies/progression';
+import { Coins, Dumbbell, Handshake, Target, Trophy } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { availableSp, type RpgState } from '../../lib/legacies/progression';
 import { collectable, type IncOp, type IncState } from '../incrementalV02/state';
 import type { DeltaState } from '../w19/deltaEngine';
 import { CareerHorizonCard, followGoal, type HorizonRoutes } from './CareerHorizonCard';
@@ -92,9 +95,10 @@ export function HomeReturnSummary({ cups, state, rpg, inc, act, returning, route
 }
 
 /** Trophy shelf and career horizon: success shown at home, and goals for this season and the long term. */
-export function HomeLifeSection({ open = () => true, onAwards, season, record, cups, state, rpg, inc, act, routes, t, ru, disabled, veteranProgress, veteranWins, rival, direction, activeArena = false, clubhouse = false }: {
+export function HomeLifeSection({ open = () => true, athlete, gym, onAwards, season, record, cups, state, rpg, inc, act, routes, t, ru, disabled, veteranProgress, veteranWins, rival, direction, activeArena = false, clubhouse = false }: {
   /** Career World TEST: sections this career has met. */ open?: (section: 'goals' | 'invest') => boolean; /** Career World TEST: opens the awards of this career. */ onAwards?: (keyboard: boolean) => void;
   /** Career World TEST: the ranked season and the last Live set, for the album. */ season?: SeasonSources; record?: LiveMatchRecord;
+  /** Career World TEST: the athlete's own next step, and the home gym; each lives in the section it belongs to. */ athlete?: ReactNode; gym?: ReactNode;
   /** Career World TEST: attributes of the chosen build. */ direction?: readonly PrimaryAxisId[];
   /** Career World TEST: the pair of the next set, for the training hint. */ rival?: string;
   state: DeltaState; rpg?: RpgState; inc?: IncState; act?: (op: IncOp) => unknown; veteranProgress?: ClubRevisitProgress; veteranWins?: readonly ClubRevisitWin[]; routes: HorizonRoutes; t: T; ru: boolean; disabled: boolean; activeArena?: boolean; clubhouse?: boolean; cups?: CupProgress;
@@ -104,14 +108,22 @@ export function HomeLifeSection({ open = () => true, onAwards, season, record, c
   const caseLed = Boolean(useLongTerm());
   const career = useMemo(() => careerGoals(state, rpg, inc, veteranProgress, caseLed, cups), [state, rpg, inc, veteranProgress, caseLed, cups]), goals = career.goals;
   // Career World TEST: play, train, one goal, one place for money and one cabinet. Milestones wait in the fold below.
+  const titles = inc?.world ? cabinetTitleIds(state, cups?.titles, inc.world.titles) : [];
   if (inc?.world) return <>
     <HomeMoment inc={inc} t={t} ru={ru} />
-    {!activeArena && <DrillQueueCard state={state} inc={inc} act={act} disabled={disabled} rival={rival} direction={direction} t={t} ru={ru} />}
-    {open('goals') && <DealCard state={state} inc={inc} act={act} disabled={disabled} />}
-    {open('goals') && <HomeGoals career={career} state={state} inc={inc} routes={activeArena ? {} : routes} t={t} ru={ru} disabled={disabled || activeArena} />}
-    {!activeArena && open('invest') && <SpendCard direction={direction} focus={chosen(inc)} act={act} disabled={disabled} state={state} inc={inc} t={t} ru={ru} routes={disabled ? {} : routes} />}
-    {open('goals') && <ReputationCard onAwards={onAwards} state={state} inc={inc} act={act} disabled={disabled} t={t} ru={ru} />}
-    <TitleLog owned={cabinetTitleIds(state,cups?.titles,inc.world.titles)} inc={inc} album={{ state, season, record, onNext: disabled || activeArena ? undefined : (goal, keyboard) => followGoal(goal, routes, keyboard) }} t={t} ru={ru} />
+    <Deck id="cw-home-deck" label={t('Home', 'Дом')} cards={[
+      { id: 'train', label: t('Train', 'Тренировка'), icon: Dumbbell, off: activeArena || !drillsOpen(state) && !athlete, mark: Boolean(rpg && availableSp(rpg) > 0),
+        panel: <>{!activeArena && <DrillQueueCard state={state} inc={inc} act={act} disabled={disabled} rival={rival} direction={direction} t={t} ru={ru} />}{athlete}</> },
+      { id: 'goals', label: t('Goals', 'Цели'), icon: Target, off: !open('goals'), mark: Boolean(careerView(state, inc)?.choice),
+        panel: <><HomeGoals career={career} state={state} inc={inc} routes={activeArena ? {} : routes} t={t} ru={ru} disabled={disabled || activeArena} />
+          <ReputationCard onAwards={onAwards} state={state} inc={inc} act={act} disabled={disabled} t={t} ru={ru} /></> },
+      { id: 'invest', label: t('Invest', 'Вложить'), icon: Coins, off: !gym && !open('invest'), mark: !activeArena && bigBuyReady(state, inc, direction, chosen(inc)),
+        panel: <>{!activeArena && open('invest') && <SpendCard direction={direction} focus={chosen(inc)} act={act} disabled={disabled} state={state} inc={inc} t={t} ru={ru} routes={disabled ? {} : routes} />}{gym}</> },
+      { id: 'deals', label: 'Sponsors', icon: Handshake, off: !open('goals') || !dealsOpen(state), mark: !inc.world.deals?.now || Boolean(inc.world.deals.now.end),
+        panel: <DealCard state={state} inc={inc} act={act} disabled={disabled} /> },
+      { id: 'titles', label: t('Titles', 'Титулы'), icon: Trophy, off: titles.length === 0,
+        panel: <TitleLog owned={titles} inc={inc} album={{ state, season, record, onNext: disabled || activeArena ? undefined : (goal, keyboard) => followGoal(goal, routes, keyboard) }} t={t} ru={ru} /> },
+    ]} />
     {activeArena && <p className="x2-small" data-testid="arena-home-goals-readonly">{t('Goals reopen after the Arena tour.','Цели снова откроются после тура Арены.')}</p>}
   </>;
   return <>

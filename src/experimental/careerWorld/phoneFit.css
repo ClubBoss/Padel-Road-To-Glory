@@ -1,0 +1,72 @@
+/* The phone wave: what a player comes for is on the first screen, above the tab bar. Measured by scripts/qa/phone-audit.mjs. */
+
+/* Match: both pairs side by side in one row, so the plan and the side fit under them. */
+.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] [data-testid='wx-match-program'] { min-height: 0; padding: 6px 12px; }
+.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] [data-testid='wx-match-program'] > div { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; }
+.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] [data-testid='wx-match-program'] :is(.x2-title, .cw-format, p) { margin: 0; }
+.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] [data-testid='wx-match-program'] .club-venue-eyebrow { flex: 1 1 100%; }
+.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] [data-testid='wx-vs-stage'] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto; }
+.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] [data-testid='wx-vs-stage'] > .x2-side { grid-row: 1; height: 92px; min-height: 92px; overflow: hidden; }
+.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] [data-testid='wx-vs-stage'] > .x2-side.is-ally { grid-column: 1; }
+.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] [data-testid='wx-vs-stage'] > .x2-side.is-rival { grid-column: 2; }
+
+/* Home: the room gives way on a short screen until the play button is seen. */
+.x2.x2.x2[data-premium-visual-pilot][data-ux-direction='clubhouse'] .pv-home[data-world] .premium-home-stage { width: min(100%, 460px, max(176px, calc(100svh - 342px))); }
+
+/* Gear: other items for the slot are one row under the figure; a swipe shows the rest. */
+.x2.x2.x2[data-career-world] [data-testid='wx-paperdoll'] > :is([data-testid='mega-athlete-compact-stats'], .x2-small, .rx-athlete-outfit-status.is-mixed) { display: none; }
+.x2.x2.x2[data-career-world] .cw-gear { display: flex; align-items: flex-start; gap: 8px; margin-inline: -10px; padding: 2px 10px 6px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: 10px; scrollbar-width: none; }
+.x2.x2.x2[data-career-world] .cw-gear > .x2-card { flex: 0 0 98px; scroll-snap-align: start; }
+.x2.x2.x2[data-career-world] .cw-gear > .x2-card[data-open] { flex-basis: 100%; }
+
+/* Match, continued: the VS mark sits on the seam, and nothing but the tab bar is left under the last card. */
+.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] [data-testid='wx-vs-stage'] > .x2-vs-mark { inset-block-start: calc(100% - 17px); margin: 0; }
+.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] { padding-bottom: calc(var(--x2-dock-h) + env(safe-area-inset-bottom) + 12px); }
+
+/* Cards of a deck keep the same edges as the cards around it. */
+.x2.x2[data-career-world] .pv-home > .cw-deck { margin-inline: 10px; }
+.x2.x2.x2.x2[data-career-world] .cw-deck-panels > div > * { margin: 0; }
+
+/* Career during a tour: the running event is one line. */
+.x2.x2.x2[data-career-world] .cw-now.cw-now { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; }
+.x2.x2.x2[data-career-world] .cw-now.cw-now > strong { flex: 1 1 0; min-width: 0; } .x2.x2.x2[data-career-world] .cw-now.cw-now > button { flex: 0 0 auto; width: auto; margin: 0; white-space: nowrap; }
+
+/* Gear, continued: what the kit gives is shown by its bars, not twice. */
+.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-paperdoll'] > p[data-testid='pv-worn-ordinary-bonus'] { display: none !important; }
+.x2.x2.x2[data-career-world] .cw-gear .cw-gear-tile { gap: 4px; padding: 6px 4px; } .x2.x2.x2[data-career-world] .cw-gear .cw-gear-tile > small { display: none; }
+
+/* Partner: the current pair takes a third less, so the first other partner is seen whole. */
+.x2.x2.x2.x2[data-career-world] .x7-duo { grid-template-columns: 112px minmax(0, 1fr); } .x2.x2.x2.x2[data-career-world] .x7-duo > .x3-duo-stack { max-width: 112px; }
+.x2.x2.x2.x2[data-career-world] .x7-duo .club-current-pair { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding-block: 4px; }
+.x2.x2.x2.x2[data-career-world] .x7-duo .club-current-pair > .x2-eyebrow { display: none; }
+.x2.x2.x2.x2[data-career-world] .x7-duo .club-current-pair > h3 { flex: 1 1 100%; margin: 0; }
+.x2.x2.x2.x2[data-career-world] .x7-duo .club-current-pair > * { margin: 0; }
+.x2.x2.x2[data-career-world] .pv-pair-path .x2-partner { gap: 6px 14px; padding: 10px 12px; }
+
+/* Result: "Other options" stands beside the main button, so more of the result is seen. */
+.x2.x2.x2[data-career-world] .living-result-actions { display: flex; flex-wrap: wrap; gap: 6px 8px; padding-block: 6px 8px; }
+.x2.x2.x2[data-career-world] .living-result-actions > * { flex: 1 1 100%; min-width: 0; margin: 0; }
+.x2.x2.x2[data-career-world] .living-result-actions > .x2-cta.is-block { flex: 1 1 58%; width: auto; }
+.x2.x2.x2[data-career-world] .living-result-actions > .living-result-pilot-options:not([open]) { flex: 0 0 auto; width: auto; }
+.x2.x2.x2[data-career-world] .living-result-actions > .living-result-pilot-options:not([open]) > summary { width: auto; min-height: 46px; padding-inline: 10px; }
+.x2.x2.x2[data-career-world] .living-result-actions .club-result-road small { font-size: 12px; } .x2.x2.x2[data-career-world] .living-result-actions .club-result-road > div > small:first-child { display: none; }
+
+/* Short screens: a phone browser with its own bars open. */
+@media (max-height: 600px) {
+  .x2.x2.x2[data-premium-visual-pilot][data-ux-direction='clubhouse'] .pv-home[data-world] .x2-room { position: relative; }
+  .x2.x2.x2[data-career-world] .pv-home[data-world] .cw-room-heading { position: absolute; inset: 0 0 auto; z-index: 110; background: none; pointer-events: none; }
+  .x2.x2.x2[data-career-world] .pv-home[data-world] .cw-room-heading button { pointer-events: auto; }
+  .x2.x2.x2[data-premium-visual-pilot][data-ux-direction='clubhouse'] .pv-home[data-world] .premium-home-stage { width: min(100%, max(160px, calc(100svh - 306px))); }
+  .x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] [data-testid='wx-match-program'] :is(.club-venue-eyebrow, .pv-match-record, .x2-small) { display: none; }
+  .x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] [data-testid='wx-vs-stage'] > .x2-side { height: 68px; min-height: 68px; }
+  .x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] [data-testid='wx-vs-stage'] > .x2-side .x2-side-art { height: 68px; }
+  .x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] .matchday-game-plan > .x2-eyebrow { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] .living-plans > button { min-height: 78px; padding-block: 5px; gap: 3px; }
+  .x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] .living-plans .cw-court { max-width: 48px; }
+}
+
+/* Comparing an item: "Equip" comes right after the court bars, the table of base numbers under it. */
+.x2.x2.x2[data-career-world] .cw-gear .em2-compare { display: flex; flex-direction: column; gap: 8px; } .x2.x2.x2[data-career-world] .cw-gear .em2-compare > * { margin: 0; } .x2.x2.x2[data-career-world] .cw-gear .em2-compare > details { order: 1; }
+@media (max-height: 600px) { .x2.x2.x2[data-premium-visual-pilot][data-ux-direction='clubhouse'] .pv-home[data-world] .cw-room-heading .x2-room-plaque { backdrop-filter: none; text-shadow: 0 1px 4px #07131f; } }
+/* A second offer after a win shares its row with "Other options" as well. */
+.x2.x2.x2[data-career-world] .living-result-actions > .living-result-visible-next-choice { flex: 1 1 50%; }

@@ -41,7 +41,7 @@ import { TrainingMatchHandoff, type DrillContinuation, type TrainingMatchTarget 
 import { savedSetCopy, type SavedSetPhase } from './savedSetPresentation';
 import { HOME_MS } from '../v10c/development';
 import { MoreFold } from '../careerWorld/CareerWorld';
-import { HomeRoom, openCabinet, unfold, type HomeRoomLife } from '../careerWorld/HomeRoom';
+import { HomeRoom, unfold, type HomeRoomLife } from '../careerWorld/HomeRoom';
 import { angleAccess, availableSp, effortRank, netRushAccess, nextTierRank, permanentRank, techniqueAxis, techniqueTier, remainingSp, type RpgState, type TechniqueId } from '../../lib/legacies/progression';
 import { SavedAthleteCadence } from './AthletePlayingProfile';
 import type { DrillReceipt } from './drillProgress';
@@ -163,7 +163,7 @@ export function WaveX2Home({
   onUpgradeHome: () => void;
   onCollect: () => void;
   /** V0.2 incremental slice (flag-gated): its home tier drives the room art, and its panel replaces the cosmetic move and sponsor chip. */
-  incremental?: { tier: number; tiers: number; signature?: boolean; legacyWings?: number; panel: ReactNode; /** Career World TEST */ world?: HomeRoomLife };
+  incremental?: { tier: number; tiers: number; signature?: boolean; legacyWings?: number; /** Career World TEST places the athlete's next step inside the panel. */ panel: ReactNode | ((athlete: ReactNode) => ReactNode); /** Career World TEST */ world?: HomeRoomLife };
   clubGoalLine?: string;
   crownSeriesResume?: { round:1 | 2; rival:string; open:(keyboard:boolean)=>void };
 }) {
@@ -398,9 +398,7 @@ export function WaveX2Home({
   const reviewMove = (event: MouseEvent<HTMLButtonElement>) => {
     const row = event.currentTarget.closest('.x2-home')?.querySelector<HTMLElement>('[data-testid="inc2-move-row"]');
     if (!row) return;
-    for (let parent = row.parentElement; parent; parent = parent.parentElement) {
-      if (parent instanceof HTMLDetailsElement) parent.open = true;
-    }
+    unfold(row);
     row.scrollIntoView({ block: 'center' });
     const target = row.querySelector<HTMLElement>('button:not(:disabled)') ?? row;
     if (target === row) row.tabIndex = -1;
@@ -552,6 +550,60 @@ export function WaveX2Home({
         </p>}
       </details>}
   </>;
+  const development = clubhouse && athleteDevelopment && (() => {
+        const { rpg, showMastery, elementTraining } = athleteDevelopment;
+        const freeSp = availableSp(rpg);
+        const angleReady = !state.draft && angleAccess(athleteDevelopment.rpg) && !athleteDevelopment.rpg.learnedAngle;
+        const reviewSoftAngle = angleReady && !disabled && !busyPlay && athleteDevelopment.reviewSoftAngle;
+        const canReview = !state.draft && !state.tour?.active && !disabled && !busyPlay;
+        const reviewNetRush = showMastery && canReview && !angleReady && netRushAccess(rpg) && !rpg.learnedNetRush && athleteDevelopment.reviewNetRush;
+        // Select one reachable mastery step; existing XP, drills and point actions remain authoritative.
+        const nextMastery = showMastery && canReview && !angleReady && !reviewNetRush
+          ? (['angle', 'rush'] as const).flatMap((technique: TechniqueId) => {
+            const learned = technique === 'angle' ? rpg.learnedAngle && angleAccess(rpg) : rpg.learnedNetRush && netRushAccess(rpg);
+            const axis = techniqueAxis[technique];
+            const rank = nextTierRank(rpg, technique);
+            const permanent = permanentRank(rpg, axis);
+            // Base drills improve base attributes, not these permanent technique ranks.
+            // Reserve future training ranks only in the opt-in profile that can actually earn them.
+            const trainingRanks = elementTraining ? Math.max(0, 2 - effortRank(rpg, axis)) : 0;
+            const potential = permanent + Math.max(0, freeSp) + remainingSp(rpg) + trainingRanks;
+            return learned && rank !== undefined && rank <= potential
+              ? [{ technique, rank, missing: rank - permanent, tier: techniqueTier(rpg, technique) + 1 }] : [];
+          }).sort((a, b) => a.missing - b.missing)[0] : undefined;
+        return <div className="x2-card x2-row" data-testid="home-athlete-development">
+          <div className="clubhouse-home-dev-copy">
+            <SavedAthleteCadence rpg={athleteDevelopment.rpg} t={t} state={state} />
+            {reviewSoftAngle ? <button type="button" className="x2-btn is-small is-quiet" style={{ minHeight: 44 }}
+              data-testid="home-review-soft-angle" onClick={reviewSoftAngle}>
+              {t('Review Soft Angle · free to learn', 'К «Мягкому углу» · изучение бесплатно')}
+            </button> : angleReady && <small className="clubhouse-home-angle-ready" data-testid="home-soft-angle-ready">
+              {t('Soft Angle ready to learn · free', '«Мягкий угол» доступен бесплатно')}
+            </small>}
+            {reviewNetRush && <button type="button" className="x2-btn is-small is-quiet" style={{ minHeight: 44 }}
+              data-testid="home-review-net-rush" onClick={reviewNetRush}>
+              {t('Review Net Rush · free to learn', 'К атаке у сетки · изучение бесплатно')}
+            </button>}
+            {nextMastery && <small className="clubhouse-home-angle-ready" data-testid="home-next-mastery">
+              {nextMastery.technique === 'angle'
+                ? t(`Soft Angle mastery ${nextMastery.tier} · Water rank ${nextMastery.rank}`, `«Мягкий угол», мастерство ${nextMastery.tier} · ранг Воды ${nextMastery.rank}`)
+                : t(`Net Rush mastery ${nextMastery.tier} · Air rank ${nextMastery.rank}`, `Атака у сетки, мастерство ${nextMastery.tier} · ранг Воздуха ${nextMastery.rank}`)}
+            </small>}
+          </div>
+          {freeSp > 0
+            ? <button type="button" className="x2-btn is-small" style={{minHeight:44}}
+                data-testid="home-review-points"
+                onClick={event => athleteDevelopment.open(event.detail === 0)}>
+                {freeSp === 1
+                  ? t('Review 1 development point', world ? 'Распределить очко' : 'К 1 очку развития')
+                  : t(`Review ${freeSp} development points`, `К очкам развития (${freeSp})`)}
+              </button>
+            : !reviewSoftAngle && !reviewNetRush && !active && !earth && !showTrainingMatch && <button type="button" className="x2-btn is-small" style={{minHeight:44}}
+                onClick={event => athleteDevelopment.open(event.detail === 0)}>
+                {t('Choose a drill', 'Выбрать тренировку')}
+              </button>}
+        </div>;
+      })();
   return (
     <div data-world={world ? '' : undefined} className={'x2-home x2-enter' + (playtest ? ' x7-home' : '') + (room ? ' lh-home' : '') + (experience ? ' freeze-home' : '') + (premiumHome ? ' premium-home-reflow' : '') + (complete ? ' completion-home' : '') + (clubhouse ? ' clubhouse-home' : '') + (visualPilot ? ' pv-home' : '')} data-testid="wx-home-screen">
       <section className="x2-room" data-testid="wx-living-room" data-housing-tier={evolution?.tier ?? tier} data-home-appearance={evolution?.appearance} aria-label={roomName}>
@@ -648,72 +700,17 @@ export function WaveX2Home({
       {visualPilot && (firstGear || (!activeTour && onOpenCases && collectionMastery && caseReadiness(state))) &&
         <div className="pv-home-reward-action" data-testid="pv-home-reward-action">{rewardActions}</div>}
       {world?.story}
-      {visualPilot && world?.open?.('goals') !== false && <nav className="pv-home-rail" aria-label={t('Clubhouse shortcuts','Быстрый доступ')}>
+      {visualPilot && !world && <nav className="pv-home-rail" aria-label={t('Clubhouse shortcuts','Быстрый доступ')}>
         {roomActions}
-        {!world && gymAnchor}
-        {world ? world.titles.length > 0 && <button type="button" className="x2-hotspot" data-testid="cw-rail-trophies" onClick={event => openCabinet(event.currentTarget, event.detail === 0)}>
-          <i><Trophy size={15} aria-hidden="true" /></i><span className="x2-hotspot-label">{t('Titles', 'Титулы')} · {world.titles.length}</span></button>
-          : <RoomTrophyShelf state={state} ru={ru} t={t} />}
+        {gymAnchor}
+        <RoomTrophyShelf state={state} ru={ru} t={t} />
       </nav>}
       {!world && notes}
       {!visualPilot && activeCompetition && !worldFirst && gymAnchor}
       {!activeCompetition && showTrainingMatch && <TrainingMatchHandoff receipt={drillReceipt} target={trainingMatch} continuation={continuation || undefined} ru={ru} t={t} />}
-      {clubhouse && athleteDevelopment && (() => {
-        const { rpg, showMastery, elementTraining } = athleteDevelopment;
-        const freeSp = availableSp(rpg);
-        const angleReady = !state.draft && angleAccess(athleteDevelopment.rpg) && !athleteDevelopment.rpg.learnedAngle;
-        const reviewSoftAngle = angleReady && !disabled && !busyPlay && athleteDevelopment.reviewSoftAngle;
-        const canReview = !state.draft && !state.tour?.active && !disabled && !busyPlay;
-        const reviewNetRush = showMastery && canReview && !angleReady && netRushAccess(rpg) && !rpg.learnedNetRush && athleteDevelopment.reviewNetRush;
-        // Select one reachable mastery step; existing XP, drills and point actions remain authoritative.
-        const nextMastery = showMastery && canReview && !angleReady && !reviewNetRush
-          ? (['angle', 'rush'] as const).flatMap((technique: TechniqueId) => {
-            const learned = technique === 'angle' ? rpg.learnedAngle && angleAccess(rpg) : rpg.learnedNetRush && netRushAccess(rpg);
-            const axis = techniqueAxis[technique];
-            const rank = nextTierRank(rpg, technique);
-            const permanent = permanentRank(rpg, axis);
-            // Base drills improve base attributes, not these permanent technique ranks.
-            // Reserve future training ranks only in the opt-in profile that can actually earn them.
-            const trainingRanks = elementTraining ? Math.max(0, 2 - effortRank(rpg, axis)) : 0;
-            const potential = permanent + Math.max(0, freeSp) + remainingSp(rpg) + trainingRanks;
-            return learned && rank !== undefined && rank <= potential
-              ? [{ technique, rank, missing: rank - permanent, tier: techniqueTier(rpg, technique) + 1 }] : [];
-          }).sort((a, b) => a.missing - b.missing)[0] : undefined;
-        return <div className="x2-card x2-row" data-testid="home-athlete-development">
-          <div className="clubhouse-home-dev-copy">
-            <SavedAthleteCadence rpg={athleteDevelopment.rpg} t={t} state={state} />
-            {reviewSoftAngle ? <button type="button" className="x2-btn is-small is-quiet" style={{ minHeight: 44 }}
-              data-testid="home-review-soft-angle" onClick={reviewSoftAngle}>
-              {t('Review Soft Angle · free to learn', 'К «Мягкому углу» · изучение бесплатно')}
-            </button> : angleReady && <small className="clubhouse-home-angle-ready" data-testid="home-soft-angle-ready">
-              {t('Soft Angle ready to learn · free', '«Мягкий угол» доступен бесплатно')}
-            </small>}
-            {reviewNetRush && <button type="button" className="x2-btn is-small is-quiet" style={{ minHeight: 44 }}
-              data-testid="home-review-net-rush" onClick={reviewNetRush}>
-              {t('Review Net Rush · free to learn', 'К атаке у сетки · изучение бесплатно')}
-            </button>}
-            {nextMastery && <small className="clubhouse-home-angle-ready" data-testid="home-next-mastery">
-              {nextMastery.technique === 'angle'
-                ? t(`Soft Angle mastery ${nextMastery.tier} · Water rank ${nextMastery.rank}`, `«Мягкий угол», мастерство ${nextMastery.tier} · ранг Воды ${nextMastery.rank}`)
-                : t(`Net Rush mastery ${nextMastery.tier} · Air rank ${nextMastery.rank}`, `Атака у сетки, мастерство ${nextMastery.tier} · ранг Воздуха ${nextMastery.rank}`)}
-            </small>}
-          </div>
-          {freeSp > 0
-            ? <button type="button" className="x2-btn is-small" style={{minHeight:44}}
-                data-testid="home-review-points"
-                onClick={event => athleteDevelopment.open(event.detail === 0)}>
-                {freeSp === 1
-                  ? t('Review 1 development point', world ? 'Распределить очко' : 'К 1 очку развития')
-                  : t(`Review ${freeSp} development points`, `К очкам развития (${freeSp})`)}
-              </button>
-            : !reviewSoftAngle && !reviewNetRush && !active && !earth && !showTrainingMatch && <button type="button" className="x2-btn is-small" style={{minHeight:44}}
-                onClick={event => athleteDevelopment.open(event.detail === 0)}>
-                {t('Choose a drill', 'Выбрать тренировку')}
-              </button>}
-        </div>;
-      })()}
+      {!world && development}
       {cupRunway && <ClubRunway state={state} ru={ru} t={t} />}
-      {incremental?.panel}
+      {typeof incremental?.panel === 'function' ? incremental.panel(world && development) : incremental?.panel}
       {world && world.open?.('invest') !== false && <MoreFold id="cw-home-more" title={t('More at home', 'Ещё дома')} icon={<Layers size={20} aria-hidden="true" />}>{world.more}{notes}</MoreFold>}
     </div>
   );

@@ -341,6 +341,8 @@ export function WaveX2Athlete({
   useLayoutEffect(() => {
     if (!compareId) return;
     const directReview = collectionReview === compareId || (gearMatch?.focusComparison && gearMatch.model === compareId);
+    const strip = comparePanel.current?.closest<HTMLElement>('.cw-gear'), card = comparePanel.current?.closest<HTMLElement>('.x2-card');
+    if (strip && card) strip.scrollLeft += card.getBoundingClientRect().left - strip.getBoundingClientRect().left;
     if (premiumAthlete || directReview) comparePanel.current?.scrollIntoView({block:'center', behavior:'instant'});
     if (directReview && comparePanel.current !== document.activeElement &&
       !comparePanel.current?.contains(document.activeElement)) comparePanel.current?.focus({ preventScroll: true });
@@ -623,6 +625,42 @@ export function WaveX2Athlete({
       {training && clubhouse && playingRpg?.techniqueProfileV1 === 'ordinary-techniques-v1' &&
         <AthleteSpecializationCard rpg={playingRpg} delta={state} ru={ru} t={t} /> }</>;
 
+  /** What is worn in the chosen slot. Career World shows the other choices first: the worn item is already on the figure above. */
+  const wornItem = <>
+            {experience && kit ? <EquippedKitSpotlight slot={slot} id={equippedId} ru={ru} t={t}
+              mode={coverage.find(report => report.channel === slot)?.renderMode} /> : <div className="club-worn-item">
+              <span className="x2-eyebrow">{SLOT[lang][slot]} · {t('equipped', 'надето')}</span>
+              <h3 className="x2-h3 x2-rarity" style={{ marginTop: 4 }}>
+                {equippedId ? archiveModelName(t, equippedId, true) : t('Starter kit', 'Стартовый комплект')}
+              </h3>
+              <p className="x2-small" style={{ marginTop: 4 }} data-testid="wx-slot-honesty">
+                {experience ? (visible(slot) ? t('Changes court appearance','Виден на корте') : t('Stats only','Только характеристики')) : <>
+
+                {visible(slot)
+                  ? t(`On court: ${onCourt(slot) ?? 'starter look'}.`, `На корте: ${onCourt(slot) ?? 'стартовый вид'}.`)
+                  : t('Stats only: this slot is not drawn on court yet.', 'Только характеристики: на корте этот слот пока не рисуется.')}
+                {' '}
+                {kit && equippedId && <b className="x6-bonus">{DELTA_AXES.filter(a => archiveModel(equippedId).bonus[a] > 0)
+                  .map(a => `+${gearValue(archiveModel(equippedId).bonus[a])} ${AXIS_SHORT[lang][a]}`).join(' · ')}</b>}
+                {kit ? (!slotArt(slot, equippedId).pilotPixelArt && t('Slot icon', 'Значок слота')) : slotArt(slot, equippedId).pilotPixelArt
+                  ? t('Card art matches this item.', 'Картинка соответствует предмету.')
+                  : t('Card art shows the slot type.', 'Картинка показывает тип слота.') }</>}
+              </p>
+            </div>}
+
+            {premiumWardrobe && kit && equippedId && copies && (() => {
+              const count=copies.get(equippedId)??0, level=masteryLevel(count), next=level === 5 ? undefined : EQUIPMENT_MASTERY_THRESHOLDS[level];
+              return <p className="pv-wardrobe-merge" data-testid="pv-wardrobe-merge">
+                <strong>{careerWorldPage() ? t('Merge', 'Слияние') : 'Merge'} {MASTERY_ROMAN[level-1]}</strong>
+                <span>{next === undefined ? t('Maximum level','Максимальный уровень') :
+                  t(`${count}/${next} copies to ${MASTERY_ROMAN[Math.min(level,4)]}`, `${count}/${next} копий до ${MASTERY_ROMAN[Math.min(level,4)]}`)}</span>
+              </p>;
+            })()}
+            {equippedId && canOpenTarget(equippedId) && <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}}
+              data-testid="wx-gear-upgrade-target" data-model={equippedId} onClick={()=>openUpgradeTarget(equippedId)}>
+              {t('Upgrade this item','Улучшить этот предмет')}
+            </button>}
+  </>;
   return (
     <div ref={athleteView} className={pairing ? 'x2-enter x6 x7-pairing' : training || kit ? 'x2-enter x6' : 'x2-enter'} style={{ display: 'flex', flexDirection: 'column', gap: panelSpacing }} data-testid="wx-equipment-view" data-athlete-tab={tab} data-premium-wardrobe={premiumWardrobe && tab === 'equipment' ? 'true' : undefined} data-premium-athlete={premiumWardrobe || undefined} lang={lang}>
       {!premiumWardrobe && athleteProfileCard}
@@ -756,42 +794,8 @@ export function WaveX2Athlete({
             </p>}
           </section>
 
-          {gearTiles && wornBonus && DELTA_AXES.some(key => wornBonus[key]) && <KitEffect state={state} rpg={playingRpg} ru={ru} t={t} />}
-
           <section className={`x2-card ${equippedId ? `x2-r-${archiveModel(equippedId).grade}` : ''}`} data-testid="wx-slot-detail" data-club-kit={experience && kit ? (alternatives > 0 ? 'alternatives' : 'worn') : undefined} ref={detailRef} key={kit ? slot : undefined}>
-            {experience && kit ? <EquippedKitSpotlight slot={slot} id={equippedId} ru={ru} t={t}
-              mode={coverage.find(report => report.channel === slot)?.renderMode} /> : <div className="club-worn-item">
-              <span className="x2-eyebrow">{SLOT[lang][slot]} · {t('equipped', 'надето')}</span>
-              <h3 className="x2-h3 x2-rarity" style={{ marginTop: 4 }}>
-                {equippedId ? archiveModelName(t, equippedId, true) : t('Starter kit', 'Стартовый комплект')}
-              </h3>
-              <p className="x2-small" style={{ marginTop: 4 }} data-testid="wx-slot-honesty">
-                {experience ? (visible(slot) ? t('Changes court appearance','Виден на корте') : t('Stats only','Только характеристики')) : <>
-
-                {visible(slot)
-                  ? t(`On court: ${onCourt(slot) ?? 'starter look'}.`, `На корте: ${onCourt(slot) ?? 'стартовый вид'}.`)
-                  : t('Stats only: this slot is not drawn on court yet.', 'Только характеристики: на корте этот слот пока не рисуется.')}
-                {' '}
-                {kit && equippedId && <b className="x6-bonus">{DELTA_AXES.filter(a => archiveModel(equippedId).bonus[a] > 0)
-                  .map(a => `+${gearValue(archiveModel(equippedId).bonus[a])} ${AXIS_SHORT[lang][a]}`).join(' · ')}</b>}
-                {kit ? (!slotArt(slot, equippedId).pilotPixelArt && t('Slot icon', 'Значок слота')) : slotArt(slot, equippedId).pilotPixelArt
-                  ? t('Card art matches this item.', 'Картинка соответствует предмету.')
-                  : t('Card art shows the slot type.', 'Картинка показывает тип слота.') }</>}
-              </p>
-            </div>}
-
-            {premiumWardrobe && kit && equippedId && copies && (() => {
-              const count=copies.get(equippedId)??0, level=masteryLevel(count), next=level === 5 ? undefined : EQUIPMENT_MASTERY_THRESHOLDS[level];
-              return <p className="pv-wardrobe-merge" data-testid="pv-wardrobe-merge">
-                <strong>{careerWorldPage() ? t('Merge', 'Слияние') : 'Merge'} {MASTERY_ROMAN[level-1]}</strong>
-                <span>{next === undefined ? t('Maximum level','Максимальный уровень') :
-                  t(`${count}/${next} copies to ${MASTERY_ROMAN[Math.min(level,4)]}`, `${count}/${next} копий до ${MASTERY_ROMAN[Math.min(level,4)]}`)}</span>
-              </p>;
-            })()}
-            {equippedId && canOpenTarget(equippedId) && <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}}
-              data-testid="wx-gear-upgrade-target" data-model={equippedId} onClick={()=>openUpgradeTarget(equippedId)}>
-              {t('Upgrade this item','Улучшить этот предмет')}
-            </button>}
+            {!gearTiles && wornItem}
             {convergence && slotItems.length > 0 && <p className="x2-eyebrow club-owned-list-title" data-testid="wx-owned-list-title">
               <span className="club-owned-total">{t('Owned options', 'В коллекции')} · {slotItems.length}</span>
               {experience && kit && alternatives > 0 && <span className="club-other-kit">
@@ -966,9 +970,11 @@ export function WaveX2Athlete({
                 {gearReturn.mode === 'quick' ? t('Quick set setup', 'Подготовка к быстрому сету') : t('Match setup', 'Подготовка к матчу')}
               </button>
             </div>}
+            {gearTiles && wornItem}
           </section>
           {premiumWardrobe && !caseReturn && athleteMatchCard}
 
+          {gearTiles && wornBonus && DELTA_AXES.some(key => wornBonus[key]) && <KitEffect state={state} rpg={playingRpg} ru={ru} t={t} />}
           <div className={gearTiles ? 'cw-gear-tools' : undefined} style={gearTiles ? undefined : { display: 'contents' }}>
           {kit && clubhouse && convergence && onConfirmKitFitting && !gearReturn && wardrobeDisclosure(gearTiles ? t('Fit kit', 'Подбор') : t('Fit equipment', 'Подбор экипировки'),
             <KitFittingPanel state={state} disabled={disabled || equipAttempt?.phase === 'saving'} ru={ru} t={t}
