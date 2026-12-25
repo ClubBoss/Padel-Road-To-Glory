@@ -1,3 +1,4 @@
+import { ordinaryKitBonus } from './gearCompare';
 import { careerWorldPage } from '../careerWorld/flag';
 import { SideCourt } from '../careerWorld/MiniCourt';
 import { WORLD_PLAN_HINT } from '../careerWorld/planNames';
@@ -547,7 +548,7 @@ export function WaveX2Matchday({
   // outfit contributions. Prime is a separate kernel form, not an item bonus.
   const projectedHero = sporting?.setup.primeSportV1===3 ? sporting.setup.athletes[0] : undefined;
   const projectedKit = projectedHero && {
-    worn: {power:projectedHero.effective.power-projectedHero.permanent.power,agility:projectedHero.effective.agility-projectedHero.permanent.agility,control:projectedHero.effective.control-projectedHero.permanent.control},
+    worn: careerWorldPage() ? ordinaryKitBonus(state.archive,state.archive?.equipped ?? {}) : {power:projectedHero.effective.power-projectedHero.permanent.power,agility:projectedHero.effective.agility-projectedHero.permanent.agility,control:projectedHero.effective.control-projectedHero.permanent.control},
     developed: {power:projectedHero.permanent.power-state.athlete.axes.power,agility:projectedHero.permanent.agility-state.athlete.axes.agility,control:projectedHero.permanent.control-state.athlete.axes.control},
     oneSet:kitBuild?.oneSet,
   };

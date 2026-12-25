@@ -50,6 +50,8 @@ import { careerPartnerEligible } from '../v10d/career';
 import { axisCost, DELTA_AXES, deltaTechniqueRank, effectiveAxes, PERK_NAMES, type DeltaState } from '../w19/deltaEngine';
 import { WaveXAthleteHero } from '../waveX/WaveXAthleteHero';
 import { resolveEquipmentSlotArt } from '../waveX/waveXAssets';
+import { partnerForm } from '../careerWorld/courtNumbers';
+import { PartnerLevel } from '../careerWorld/PartnerLevel';
 import { DrillEffect, KitEffect } from '../careerWorld/CourtEffect';
 import { GearTile } from '../careerWorld/GearTile';
 import { MergeShelf } from '../careerWorld/MergeShelf';
@@ -866,7 +868,7 @@ export function WaveX2Athlete({
                           {DELTA_AXES.map(a=><div key={a}><dt>{AXIS[lang][a]}</dt><dd>{gearValue(ordinaryTotals[0]![a])} → <b>{gearValue(ordinaryTotals[1]![a])}</b></dd></div>)}
                         </dl>
                       </div>}
-                      {ordinaryComparison ? <details className="pv-wardrobe-disclosure"><summary>{t('Base bonuses · Quick and protected sets','Базовые бонусы · быстрые и защищённые сеты')}</summary>
+                      {ordinaryComparison ? <details className="pv-wardrobe-disclosure"><summary>{gearTiles ? t('Base bonuses · Quick sets','Базовые бонусы · быстрые сеты') : t('Base bonuses · Quick and protected sets','Базовые бонусы · быстрые и защищённые сеты')}</summary>
                       <p className="x2-small">{gearDeltaText(comparison,ru)}</p></details> : null}
                       {!ordinaryComparison && showWholeKit && <p className="x2-small" data-testid="wx-compare-kit-label">{state.archive?.equipmentMastery
                         ? t('Base gear comparison before Merge. Worn Merge is counted in ordinary Live setup.', 'Сравнение базовой экипировки до улучшений. Бонус улучшений учтён в подготовке обычного Live.')
@@ -1435,10 +1437,11 @@ export function WaveX2Athlete({
                   const trial = state.trialPartner === p.id;
                   const played = Boolean(state.athlete.story.pairHistory?.[p.id]?.played);
                   const growth = truthUi ? getPartnerGrowth(state.athlete, p.id) : undefined;
-                  const axes = growth?.effectiveAxes ?? p.axes;
-                  const veteranForm=selected&&typeof location!=='undefined'&&premiumSport4Enabled(new URLSearchParams(location.search))?(state.draft?state.draft.partnerGrowthV1:veteranPartnerGrowth(state,p.id)):undefined;
+                  const form = gearTiles && state.archive ? partnerForm(state, playingRpg, p.id) : undefined; // Career World: the partner at the level the court gives them.
+                  const axes = form?.axes ?? growth?.effectiveAxes ?? p.axes, nowAxes = form ? partnerForm(state, playingRpg, state.athlete.selectedPartnerId).axes : partnerNow?.effectiveAxes ?? axes;
+                  const veteranForm=!form&&selected&&typeof location!=='undefined'&&premiumSport4Enabled(new URLSearchParams(location.search))?(state.draft?state.draft.partnerGrowthV1:veteranPartnerGrowth(state,p.id)):undefined;
                   const chem = growth?.chemistry ?? state.athlete.partnerChemistry[p.id] ?? p.baseChemistry;
-                  const axisBreakdown = growth && <details className="x2-axis-more" data-testid={`wx-partner-breakdown-${p.id}`} style={{gridColumn:'1 / -1',padding:'0 8px 4px'}}>
+                  const axisBreakdown = growth && !form && <details className="x2-axis-more" data-testid={`wx-partner-breakdown-${p.id}`} style={{gridColumn:'1 / -1',padding:'0 8px 4px'}}>
                     <summary>{t('Base + earned growth', 'База + рост')}</summary>
                     <p className="x2-small x2-num">{DELTA_AXES.map(a =>
                       `${AXIS_SHORT[lang][a]} ${growth.baseAxes[a]} + ${growth.bonusAxes[a]} = ${axes[a]}`
@@ -1464,6 +1467,7 @@ export function WaveX2Athlete({
                         <span className="x2-eyebrow"><UserCheck size={14} aria-hidden="true" /> {t('Current pair', 'В паре')}</span>
                         <h3 className="x2-h3">{displayName ?? state.athlete.athleteName} &amp; {p.name}</h3>
                         {partnerRanks?.[p.id] && <PartnerRank rank={partnerRanks[p.id]!} t={t} />}
+                        {form && <PartnerLevel step={form.step} ru={ru} />}
                         {pairStory?.(p.id)}
                         <strong>{t('Chemistry', 'Сыгранность')} {chem}</strong>
                         {clubhouse && growth && <div className="x2-small" data-testid="wx-current-partner-growth">
@@ -1497,12 +1501,13 @@ export function WaveX2Athlete({
                         <strong>{featuredTrial === p.id ? `${displayName ?? state.athlete.athleteName} & ${p.name}` : p.name}</strong>
                         {playtest && !state.cleared && <span className="x2-small"> · {t('Locked', 'Закрыто')}</span>}
                         {partnerRanks?.[p.id] && <PartnerRank rank={partnerRanks[p.id]!} t={t} />}
+                        {form && state.cleared > 0 && <PartnerLevel step={form.step} ru={ru} />}
                         {pairStory?.(p.id)}
                         {compactComparison && partnerNow && currentPartner ? <>
                           <div className="pv-pair-tradeoff" data-testid={`inc2-compare-${p.id}`}>
                             <small>{played ? t('Switch vs','Замена вместо') : t('Trial vs','Проба вместо')} {currentPartner.name}</small>
                             <div>{DELTA_AXES.map(key => <span key={key} data-testid={`pv-partner-tradeoff-${key}`}>
-                              {AXIS_SHORT[lang][key]} {signedGear(axes[key] - partnerNow.effectiveAxes[key])}
+                              {AXIS_SHORT[lang][key]} {signedGear(axes[key] - nowAxes[key])}
                             </span>)}
                               <span>{t('Chemistry','Сыгранность')} {gearTiles ? `${chem}/100` : signedGear(chem - partnerNow.chemistry)}</span>
                             </div>
@@ -1516,7 +1521,7 @@ export function WaveX2Athlete({
                           <p className="x2-small x2-num" data-testid={`inc2-compare-${p.id}`}>{clubhouse && currentPartner
                             ? (played ? t('Switch vs', 'Замена вместо') : t('Trial vs', 'Проба вместо')) + ' ' + currentPartner.name
                             : t(...choiceCopy.versus)} · {DELTA_AXES.map(key => {
-                            const diff = axes[key] - partnerNow.effectiveAxes[key];
+                            const diff = axes[key] - nowAxes[key];
                             return `${AXIS_SHORT[lang][key]} ${diff > 0 ? '+' : ''}${diff}`;
                           }).join(' · ')}{clubhouse && <> · {t('Chemistry', 'Сыгранность')} {signedGear(chem - partnerNow.chemistry)}</>}</p>
                         )}

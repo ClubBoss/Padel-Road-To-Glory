@@ -14,13 +14,16 @@ import { archiveModel } from '../src/experimental/bplus/archive';
 import { configOf } from '../src/experimental/incrementalV02/state';
 import { TRACKS, globalOrdinal, movePrice, price, tierCap } from '../src/experimental/incrementalV02/economy';
 import type { IncSave } from '../src/experimental/incrementalV02/extension';
+import { courtLawBuilds, PLAN_EDGE_SKILL } from '../src/experimental/livePractice/courtLaw';
+import { ratingOf, strengthOf, strengthOfCourt } from '../src/experimental/livePractice/playerFormula';
+import type { PrimaryAxes } from '../src/core/types';
 import { CONVERGENCE_SCALE, type SportingSetup } from '../src/experimental/livePractice/sportingSetup';
 import { MemoryAuthority } from '../src/experimental/liveSettlement/authority';
 import type { CandidateAction } from '../src/experimental/liveSettlement/candidateCareer';
 import { preparedLiveSetup } from '../src/experimental/liveSettlement/deltaAdapter';
 import { LiveMatchRecorder } from '../src/experimental/liveSettlement/record';
 import { FRONTIERS } from '../src/experimental/w181/idleBattlerEngine';
-import { canPlayChampion, improveDeltaAxis } from '../src/experimental/w19/deltaEngine';
+import { canPlayChampion, effectiveAxes, improveDeltaAxis } from '../src/experimental/w19/deltaEngine';
 import { availableSp } from '../src/lib/legacies/progression';
 
 const arg = (name: string, fallback: string) => process.argv.find(a => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? fallback;
@@ -51,7 +54,9 @@ function comparePlans(setup: SportingSetup, sets: number) {
   console.log(`club ${setup.frontierIndex + 1}${setup.champion ? ' title' : ''} ${setup.rivalName} (${setup.styles.far}): ${row.join(' | ')}`);
 }
 
-async function career(seed: number, plan: string, cap: number, compare = 0) {
+/** `best`: buys every case and wears the strongest. `first`: buys none and keeps the first item of each slot. `none`: buys and wears nothing. */
+type Gear = 'best' | 'first' | 'none';
+async function career(seed: number, plan: string, cap: number, compare = 0, gear: Gear = 'best') {
   const met = new Set<string>();
   const authority = new MemoryAuthority(), game = () => newGame(authority, 'rpg3', false, false, 2, true, true, true, true), g = game();
   let s = await game().open(seed);
@@ -62,7 +67,7 @@ async function career(seed: number, plan: string, cap: number, compare = 0) {
     if (result === 'applied') s = await game().open(seed);
     return result === 'applied';
   };
-  const clubs = FRONTIERS.map(() => ({ sets: 0, wins: 0, titleSets: 0 })), history: string[] = [];
+  const clubs = FRONTIERS.map(() => ({ sets: 0, wins: 0, titleSets: 0 })), history: string[] = [], ratings: string[] = [];
   let lost = 0, longest = 0;
   for (let n = 1; n <= cap && save().delta.cleared < FRONTIERS.length; n++) {
     await act({ type: 'advance', now: save().delta.clockMs + 5 * MINUTE + (n % 12 === 0 ? 480 * MINUTE : 0) });
@@ -82,16 +87,20 @@ async function career(seed: number, plan: string, cap: number, compare = 0) {
       if (improveDeltaAxis(save().delta, axis) !== save().delta) await act({ type: 'develop', change: state => improveDeltaAxis(state, axis) });
     }
     if (availableSp(save().rpg!) > 0) await act({ type: 'allocate', axis: AXES[n % 3]! });
-    while (await act({ type: 'buy' }));
-    for (const id of save().delta.archive?.owned ?? []) {
+    if (gear === 'best') while (await act({ type: 'buy' }));
+    if (gear !== 'none') for (const id of save().delta.archive?.owned ?? []) {
       const worth = (model: typeof id) => Object.values(archiveModel(model).bonus).reduce((a, b) => a + b, 0);
       const worn = save().delta.archive!.equipped[archiveModel(id).slot];
-      if (!worn || worth(id) > worth(worn)) await act({ type: 'equip', model: id });
+      if (!worn || gear === 'best' && worth(id) > worth(worn)) await act({ type: 'equip', model: id });
     }
     const before = save().delta, title = canPlayChampion(before), club = before.cleared;
     await act({ type: 'prepare', args: [title, (plan === 'rotate' ? PLANS[n % 3]! : plan) as MatchPlan], courtSideV1: 'right' } as CandidateAction, true);
     const setup = preparedLiveSetup(save().delta, save().rpg!)!, reservation = save().reservation!;
     if (compare && !met.has(setup.rivalName)) { met.add(setup.rivalName); comparePlans(setup, compare); }
+    // Hidden ratings as the court sees them: Alex, Alex undressed, the partner, one rival. The plan is left out.
+    const { alex, mateo, mia } = courtLawBuilds({ ...setup, styles: { near: 'balanced', far: 'attacking' } }), off = PLAN_EDGE_SKILL.attacking.balanced;
+    const elo = (b: PrimaryAxes, plan = 0) => ratingOf(strengthOfCourt({ power: b.power, agility: b.agility - plan, control: b.control - plan }));
+    ratings.push([elo(alex!, off), ratingOf(strengthOf(setup.kitLawV1?.bare ?? save().delta.athlete.axes)), elo(mateo!, off), elo(mia!)].join('/'));
     const { recorder } = play(setup);
     const record = recorder.build();
     await act({ type: 'checkpoint', checkpoint: recorder.checkpoint(), finished: record }, true);
@@ -104,12 +113,12 @@ async function career(seed: number, plan: string, cap: number, compare = 0) {
     history.push((title ? 'T' : '') + (won ? 'w' : 'l'));
   }
   const end = save();
-  console.log(JSON.stringify({ seed: seed - BASE_SEED, plan, crown: end.delta.cleared === FRONTIERS.length, sets: end.delta.matchSeq, wins: end.delta.wins, longest,
-    clubs: clubs.map(c => `${c.wins}/${c.sets} (title sets ${c.titleSets})`), home: end.inc!.tier + 1, cash: Math.round(end.delta.athlete.economy.cashCents / 100), items: end.delta.archive?.owned.length, history: history.join(' ') }));
+  console.log(JSON.stringify({ seed: seed - BASE_SEED, plan, gear, crown: end.delta.cleared === FRONTIERS.length, axes: end.delta.athlete.axes, court: effectiveAxes(end.delta), sets: end.delta.matchSeq, wins: end.delta.wins, longest,
+    clubs: clubs.map(c => `${c.wins}/${c.sets} (title sets ${c.titleSets})`), home: end.inc!.tier + 1, cash: Math.round(end.delta.athlete.economy.cashCents / 100), items: end.delta.archive?.owned.length, history: history.join(' '), 'alex/undressed/partner/rival': ratings.join(' ') }));
 }
 async function main() {
   const from = Number(arg('from', '0')), plan = arg('plan', 'balanced');
   if (plan !== 'rotate' && !PLANS.includes(plan as MatchPlan)) throw new Error(`--plan=${PLANS.join('|')}|rotate`);
-  for (let i = from; i < from + Number(arg('careers', '2')); i++) await career(BASE_SEED + i, plan, Number(arg('cap', '60')), process.argv.includes('--plans') ? Number(arg('sets', '20')) : 0);
+  for (let i = from; i < from + Number(arg('careers', '2')); i++) await career(BASE_SEED + i, plan, Number(arg('cap', '60')), process.argv.includes('--plans') ? Number(arg('sets', '20')) : 0, arg('gear', 'best') as Gear);
 }
 void main();

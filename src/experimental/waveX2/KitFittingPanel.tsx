@@ -1,3 +1,4 @@
+import type { SportingSetup } from '../livePractice/sportingSetup';
 import { OrdinaryKitComparison } from './OrdinaryKitComparison';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import './sportChoiceCards.css';
@@ -15,6 +16,8 @@ import { OwnWarmupDialog } from './OwnWarmupDialog';
 import { compareSportingKitContacts, type kitWarmup, type sportingKitWarmup } from './kitWarmup';
 
 /** Only the guarded ordinary Matchday mount offers a one-slot fitting. */
+/** Attribute plus worn equipment, as the frozen set holds them. */
+const startingAxis = (setup: SportingSetup, axis: typeof DELTA_AXES[number]) => (setup.kitLawV1 ? setup.kitLawV1.bare[axis] + setup.kitLawV1.points[axis] : setup.athletes[0].effective[axis]).toFixed(2);
 export const MatchdayKitFittingScope = createContext<{
   warmup?: { key: string; project: (fitting: KitFitting) => ReturnType<typeof kitWarmup> | ReturnType<typeof sportingKitWarmup> };
 } | undefined>(undefined);
@@ -211,7 +214,7 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
             <p className="x2-small">{t('Actual starting match attributes, including Merge and outfit effects.','Фактические стартовые характеристики матча с усилением вещей и бонусом комплекта.')}</p>
             <dl data-testid="wx-kit-match-effective" className="x2-small" style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:4}}>
               {DELTA_AXES.map(axis=><div key={axis}><dt>{AXIS[lang][axis]}</dt><dd>
-                {sportingCompare.worn.setup.athletes[0].effective[axis].toFixed(2)} → {sportingCompare.proposed.setup.athletes[0].effective[axis].toFixed(2)}
+                {startingAxis(sportingCompare.worn.setup, axis)} → {startingAxis(sportingCompare.proposed.setup, axis)}
               </dd></div>)}
             </dl>
             {matchedRead?.key===warmupKey&&<p className="x2-small">{t('Same feed, full stamina, same athletes and plan.','Тот же мяч, полная выносливость, те же игроки и план.')}<br/>
