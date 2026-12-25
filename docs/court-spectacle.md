@@ -32,6 +32,14 @@ events. Ticks, input, results, records and saves do not depend on it, and other 
 - Better than this needs art: gradual stroke frames for all six players, and a side step of 4 to 6 frames for each player, facing the play, in both directions.
 - Not proven here: how applause sounds on a phone speaker, and whether people find a match more exciting.
 
+## A new title
+
+A win that brings a title the cabinet does not have yet (a club, an Arena medal, the first ranked cup of a tier) is celebrated on court in
+full, at any pace of the match: the trophy comes down over the pair, gold paper falls for six seconds, the whole hall roars, the melody is
+its own (`title_win`) and the card says "Title won". Repeats and title defences keep the ordinary applause, so the moment stays rare.
+`titleStake.ts` knows before the set which title is at stake; the career brings what is owned (`bringTitles`), the court reads it. Picture
+and sound only: the title is still settled from the saved record. With reduced motion the trophy simply stands there.
+
 ## Spectator pictures (placeholders, to be painted)
 Today's nine spectators are drawn by `scripts/career-art-crowd.py`. New art replaces the files, no code changes.
 

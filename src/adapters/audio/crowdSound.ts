@@ -1,11 +1,12 @@
 /** Original project audio: a small audience clapping behind the glass, synthesized. No sampled recordings. */
 export const CROWD_SAMPLE_RATE = 24_000;
-export type CrowdReaction = 'polite' | 'warm' | 'big';
+export type CrowdReaction = 'polite' | 'warm' | 'big' | /** Only a new title. */ 'roar';
 
 const SHAPE: Readonly<Record<CrowdReaction, { people: number; seconds: number }>> = {
   polite: { people: 5, seconds: 1.1 },
   warm: { people: 14, seconds: 1.8 },
   big: { people: 30, seconds: 2.8 },
+  roar: { people: 54, seconds: 5.2 },
 };
 
 /** Every listener claps at an own steady pace that slackens; the hands of each sound a little different. */
@@ -29,9 +30,31 @@ export function buildApplause(kind: CrowdReaction): Float32Array<ArrayBuffer> {
       }
     }
   }
+  if (kind === 'roar') cheer(out, seconds, random);
   let peak = 1e-6;
   for (const v of out) peak = Math.max(peak, Math.abs(v));
   const release = CROWD_SAMPLE_RATE * 0.2;
   for (let i = 0; i < out.length; i++) out[i] = out[i]! / peak * Math.min(1, (out.length - 1 - i) / release);
   return out;
+}
+
+/** Many voices at once: noise through the two resonances of an open "ah", swelling twice. It lies under the hands. */
+function cheer(out: Float32Array, seconds: number, random: () => number): void {
+  let clap = 1e-6;
+  for (const v of out) clap = Math.max(clap, Math.abs(v));
+  const voice = new Float32Array(out.length);
+  let loud = 1e-6;
+  for (const [centre, share] of [[760, 1], [1240, .8], [2500, .25]] as const) {
+    const r = .985, a1 = 2 * r * Math.cos(2 * Math.PI * centre / CROWD_SAMPLE_RATE);
+    let y1 = 0, y2 = 0;
+    for (let i = 0; i < voice.length; i++) {
+      const y = (random() * 2 - 1) * (1 - r) + a1 * y1 - r * r * y2;
+      y2 = y1; y1 = y; voice[i]! += y * share;
+    }
+  }
+  for (let i = 0; i < voice.length; i++) {
+    const t = i / CROWD_SAMPLE_RATE, swell = Math.min(1, t / .35) * Math.max(0, 1 - t / seconds) ** .7 * (.72 + .28 * Math.cos((t - .5) * 2.6));
+    voice[i]! *= swell; loud = Math.max(loud, Math.abs(voice[i]!));
+  }
+  for (let i = 0; i < out.length; i++) out[i]! += voice[i]! / loud * clap * .7;
 }

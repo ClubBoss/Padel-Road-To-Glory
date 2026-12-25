@@ -22,18 +22,18 @@ export const BRANDS: readonly Brand[] = [
 ];
 export const brandOf = (id: unknown): Brand | undefined => BRANDS.find(b => b.id === id);
 /** `need` marks within `sets` sets, and `more` sets for each mark that a well-known sponsor adds. An Arena tour takes one win with each plan,
- * so a contract for one plan has the length of its tours: a player who wins 11 sets of 20 and follows it keeps about three of four. */
+ * so a contract for one plan has the length of its tours. Lengths fit a player who wins about half of the late sets on the whole court. */
 type Task = Readonly<{ need: number; sets: number; more: number; say: (n: number) => string; /** The mark a set leaves; `false` starts the count again. */ mark: (f: SetFact) => string | false | undefined }>;
 const once = (f: SetFact, ok: boolean) => f.won && ok ? String(f.seq) : undefined;
 export const TASKS: Readonly<Record<TaskId, Task>> = {
-  attack: { need: 3, sets: 14, more: 6, say: n => `Win ${n} sets with ${WORLD_PLAN.net_pressure[0]}`, mark: f => once(f, f.plan === 'net_pressure') },
-  defend: { need: 3, sets: 14, more: 6, say: n => `Win ${n} sets with ${WORLD_PLAN.patient_defense[0]}`, mark: f => once(f, f.plan === 'patient_defense') },
-  steady: { need: 3, sets: 14, more: 6, say: n => `Win ${n} sets with ${WORLD_PLAN.balanced[0]}`, mark: f => once(f, f.plan === 'balanced') },
-  clean: { need: 2, sets: 9, more: 4, say: n => `Win ${n} sets, losing one game at most`, mark: f => once(f, f.gamesAgainst <= 1) },
-  row: { need: 3, sets: 12, more: 7, say: n => `Win ${n} sets in a row`, mark: f => f.won ? String(f.seq) : false },
-  pairs: { need: 3, sets: 9, more: 3, say: n => `Beat ${n} different pairs`, mark: f => f.won ? f.rival : undefined },
-  live: { need: 2, sets: 8, more: 2, say: n => `Win ${n} sets on court`, mark: f => once(f, f.live) },
-  duo: { need: 2, sets: 8, more: 2, say: n => `Win beside ${n} different partners`, mark: f => f.won ? f.partner : undefined },
+  attack: { need: 3, sets: 18, more: 8, say: n => `Win ${n} sets with ${WORLD_PLAN.net_pressure[0]}`, mark: f => once(f, f.plan === 'net_pressure') },
+  defend: { need: 3, sets: 18, more: 8, say: n => `Win ${n} sets with ${WORLD_PLAN.patient_defense[0]}`, mark: f => once(f, f.plan === 'patient_defense') },
+  steady: { need: 3, sets: 18, more: 8, say: n => `Win ${n} sets with ${WORLD_PLAN.balanced[0]}`, mark: f => once(f, f.plan === 'balanced') },
+  clean: { need: 2, sets: 12, more: 5, say: n => `Win ${n} sets, losing one game at most`, mark: f => once(f, f.gamesAgainst <= 1) },
+  row: { need: 3, sets: 16, more: 9, say: n => `Win ${n} sets in a row`, mark: f => f.won ? String(f.seq) : false },
+  pairs: { need: 3, sets: 12, more: 4, say: n => `Beat ${n} different pairs`, mark: f => f.won ? f.rival : undefined },
+  live: { need: 2, sets: 10, more: 3, say: n => `Win ${n} sets on court`, mark: f => once(f, f.live) },
+  duo: { need: 2, sets: 10, more: 3, say: n => `Win beside ${n} different partners`, mark: f => f.won ? f.partner : undefined },
 };
 
 export type Deal = Readonly<{ brand: BrandId; task: TaskId; need: number; /** The set after which it was signed, and the last set that counts. */ from: number; by: number; cents: number; marks: readonly string[]; /** Kept, and waiting for its money; or out of sets. */ end?: 'kept' | 'missed' }>;

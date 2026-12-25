@@ -405,3 +405,17 @@ The third agent played as a club padel player who likes builds and tactics (new 
 - "Learn for free" and "Move your points · Free" stayed bright while an Arena tour kept them shut, and did nothing. Both now say until when
   (`closedUntil.ts`). The rule itself is unchanged.
 - Not a fault: the record under each plan on Match is the whole career's. The record against one pair is on the result.
+
+## Sponsor contracts on the whole court (25 Dec, wave 8 after the Crown)
+
+Measured with `career:pace --court=on`, three careers, sets 101-200, Auto. Before is the build of wave 3, so the change holds everything done to the court on 25 Dec, not one PR.
+
+| | before | today's court | with new lengths |
+|---|---|---|---|
+| Sets won | 198 of 300 | 144 of 300 | 144 of 300 |
+| Contracts kept | 30 of 34 | 13 of 28 | 20 of 25 |
+| Earned | $204k | $193k | $195k |
+
+Only the number of sets a contract gives changed (`TASKS` in `life.ts`), never its pay. A contract already signed keeps its own length.
+
+The second club's champion, Camila & Diego, is a wall only on one plan: 60 Auto sets a plan gave Standard 16 wins, Aggression 19, Defence 27. The pair was left as it is.

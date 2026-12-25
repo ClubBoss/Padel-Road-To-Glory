@@ -18,7 +18,7 @@ const PHONE_LEVEL: typeof PEAK_LEVEL = {
 };
 
 /** Applause stays under the rackets: it answers a point, it never covers one. */
-const CROWD_LEVEL: Readonly<Record<CrowdReaction, number>> = { polite: 0.03, warm: 0.06, big: 0.085 };
+const CROWD_LEVEL: Readonly<Record<CrowdReaction, number>> = { polite: 0.03, warm: 0.06, big: 0.085, roar: 0.13 };
 
 /** Live exhibition comparison owns a gain bus and a fixed-size sample bank. */
 export class CourtSound {

@@ -24,6 +24,8 @@ import { careerGoals, chosen } from '../careerWorld/ambition';
 import type { Fix } from '../careerWorld/coach';
 import { unfold } from '../careerWorld/HomeRoom';
 import { GIVEN_AWAY, PEEL_CHAPTER, peelAfter } from '../careerWorld/Keepsake';
+import { usesTitleSeries } from '../v10d/career';
+import { bringTitles } from '../careerWorld/titleStake';
 import { bringDucks } from '../careerWorld/duckFans';
 import { bringFans, fameLevel } from '../careerWorld/courtFame';
 import { rankOf } from '../careerWorld/view';
@@ -1717,6 +1719,9 @@ export function WaveX2CareerView({
   const fameName = athleteName.value || state.athlete.athleteName;
   // Kept while the court is open, where this view is gone; the next career sets its own.
   useEffect(() => { bringFans(fame ? { name: fameName, level: fame } : undefined); }, [fame, fameName]);
+  const ownTitles = incremental?.inc.world && cabinetTitleIds(state, reputationCups?.titles, incremental.inc.world.titles).join(), lastTitleSet = !usesTitleSeries(state) || state.world?.series.won === 1;
+  // Which wins would bring a new title: the hall celebrates it on court, before the result is opened.
+  useEffect(() => { bringTitles(ownTitles === undefined ? undefined : { cleared: state.cleared, ids: ownTitles.split(','), last: lastTitleSet }); }, [ownTitles, state.cleared, lastTitleSet]);
   const closeScene = (id: SceneId) => {
     const person = personScene(id), mark = person && sceneMark(...person);
     if (typeof id === 'number') { if (id + 1 > storySeen) rememberStory(id + 1); }

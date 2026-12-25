@@ -437,6 +437,7 @@
 .live-practice[data-playtest] .live-practice-result button { pointer-events: auto; width: 100%; justify-content: center; }
 .live-practice[data-playtest] .live-practice-result span { display: block; color: #deebf5; }
 .live-practice[data-playtest] .playtest-final { font-size: clamp(24px, 7vw, 32px); line-height: 1.1; color: white; }
+.live-practice[data-playtest][data-premium2] .live-practice-result[data-final] .playtest-final[data-title] { color: #ffd447; }
 @media (max-width: 359px) {
   .live-practice[data-playtest] .live-practice-score { font-size: 16px; gap: 3px; padding-inline: 5px; }
   .live-practice[data-playtest] .live-practice-own-score { display: grid; gap: 1px; }

@@ -2,7 +2,7 @@
  * Lightweight, zero-asset Web Audio synth for warm sports & UI feedback.
  * Strictly respects user mute setting and browser autoplay policies.
  */
-export type CourtCadenceKind = 'fault' | 'game_win' | 'game_loss' | 'set_win' | 'set_loss' | 'pressure_win' | 'pressure_loss';
+export type CourtCadenceKind = 'fault' | 'game_win' | 'game_loss' | 'set_win' | 'set_loss' | 'title_win' | 'pressure_win' | 'pressure_loss';
 
 export type SoundKind =
   | 'tap'
@@ -34,6 +34,9 @@ export const PHONE_CUES: Readonly<Record<PhoneCue, readonly Note[]>> = {
   game_win: [[784, 0, .08, .036], [988, .08, .08, .04], [1175, .16, .2, .046]],
   game_loss: [[784, 0, .08, .03], [698, .08, .08, .03], [587, .16, .2, .034]],
   set_win: [[784, 0, .1, .042], [988, .1, .1, .044], [1175, .2, .1, .046], [1568, .32, .16, .05], [1175, .5, .08, .04], [1568, .6, .42, .052]],
+  // A new title: the call of a set won, then a rise that a set never has, and a held chord.
+  title_win: [[784, 0, .12, .044], [784, .14, .07, .04], [784, .23, .07, .04], [1047, .33, .3, .05], [988, .66, .12, .046], [1047, .8, .12, .046], [1175, .94, .3, .05],
+    [1319, 1.28, .12, .05], [1568, 1.42, .95, .054], [1047, 1.42, .95, .034], [1319, 1.42, .95, .034]],
   set_loss: [[784, 0, .12, .034], [659, .14, .12, .034], [587, .28, .12, .032], [523, .44, .34, .034]],
   fault: [[622, 0, .05, .03], [554, .08, .08, .028]],
 };
@@ -166,6 +169,9 @@ class SoundFxService {
         this.playNote(ctx, output, 'sine', 659.25, 659.25, 0.075, 0.10, 0.046);
         this.playNote(ctx, output, 'sine', 783.99, 783.99, 0.15, 0.12, 0.048);
         this.playNote(ctx, output, 'sine', 1046.5, 1046.5, 0.23, 0.24, 0.052);
+        break;
+      case 'title_win':
+        this.playPhoneCue('title_win', output);
         break;
       case 'set_loss':
         this.playNote(ctx, output, 'triangle', 392.0, 392.0, 0, 0.09, 0.034);
