@@ -2666,6 +2666,10 @@ export function WaveX2CareerView({
           onAllocate={!careerBuildBusy ? axis => convergence.act({ type: 'allocate', axis }) : undefined}
           onEarth={careerBuildDrillOpen && completeRpg ? () => convergence.act({ type: 'train-earth' }) : undefined}
           onOpen={keyboard => goFromControl('athlete', keyboard, 'training')} />;
+  const liveBuild = tab === 'matchday' && !competitionActive && !currentVeteranPick() && integratedRpg && convergence && !problemText && !onReopen && !state.tour?.active && !state.trialPartner &&
+          matchdayIntent?.live && !matchdayIntent.champion && !matchdayIntent.arenaEvent && (!staminaCareer || staminaMatchday) && sectionOpen('talents') &&
+          <IntegratedLiveBuild racketInKit={Boolean(ordinaryRacketTuning)} staminaCareer={staminaMatchday} rpg={convergence.rpg} racket={state.archive?.equipped.racket === BASE_RACKET_V1 && !isRacketModelV2(state.archive?.racketChoiceV1?.selected)
+            ? state.archive?.racketChoiceV1?.selected : undefined} t={t} rivalName={matchdayIntent.rivalName}/>;
   return (<>
     {exhibitionActive && <Suspense fallback={<ExhibitionCourtWait t={t} onBack={returnFromExhibition}/>}>
     <ExhibitionCourt t={t} disposable={{
@@ -3232,7 +3236,7 @@ export function WaveX2CareerView({
           {competitionCards()}
         </>}
         {tab === 'matchday' && !competitionActive && (
-          <WaveX2Matchday quickRunning={quickRunning}
+          <WaveX2Matchday quickRunning={quickRunning} liveBuild={incremental?.inc.world ? liveBuild : undefined}
             planRecords={incremental?.inc.world && planRecord(incremental.inc.world)}
             rivalStars={rivalStars}
             rivalMemory={incremental?.inc.world ? name => { const pick = currentVeteranPick(), title = !pick && Boolean(matchdayIntent?.champion); return <>{(pick || !matchdayIntent?.arenaEvent && (!title || matchdayIntent?.live)) && <CourtDuel state={state} you={athleteName.value} rpg={convergence?.rpg} rival={name} plan={pick?.plan ?? plan} title={title} club={pick?.club}
@@ -3362,10 +3366,7 @@ export function WaveX2CareerView({
             onCancelTour={() => void onDevelop(cancelDeltaTour)}
           />
         )}
-        {tab === 'matchday' && !competitionActive && !currentVeteranPick() && integratedRpg && convergence && !problemText && !onReopen && !state.tour?.active && !state.trialPartner &&
-          matchdayIntent?.live && !matchdayIntent.champion && !matchdayIntent.arenaEvent && (!staminaCareer || staminaMatchday) && sectionOpen('talents') &&
-          <IntegratedLiveBuild racketInKit={Boolean(ordinaryRacketTuning)} staminaCareer={staminaMatchday} rpg={convergence.rpg} racket={state.archive?.equipped.racket === BASE_RACKET_V1 && !isRacketModelV2(state.archive?.racketChoiceV1?.selected)
-            ? state.archive?.racketChoiceV1?.selected : undefined} t={t} rivalName={matchdayIntent.rivalName}/>}
+        {!incremental?.inc.world && liveBuild}
         {tab === 'career' && clubhouse && !convergence?.cup && !onReopen && !problemText &&
           new URLSearchParams(location.search).get('cupRoad5') === '1' &&
           <CupEntryBlocked reason={cupBlocked} t={t} />}

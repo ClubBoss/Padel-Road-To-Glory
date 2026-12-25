@@ -351,3 +351,12 @@ Fact: a champion of all four clubs was still called "Unknown name" at set 60 (25
 - `careerWorld/courtFame.ts`: picture only, the same pattern as `duckFans.ts`. `fameLevel` = club titles (0-4) + renown rank (0-7). It adds spectators (never fewer than the club has, 14 a row at most) and one to three banners with the player's own name, each in its own pane of glass; a name wider than a pane hangs once. Banners are lifted for a point won and stand still in calm motion.
 - The set that wins a club title shows the banner on the result (`cw-result-fans`), next to the higher sponsor rate that was already there.
 - The flag stays set while the court is open, because the career view is unmounted there.
+
+## Phone screens, second wave (25 Dec, on top of PR #122 and #125)
+
+- Talents: the chosen technique is a short card, the tree stands right under it (four elements in one row on screens under 740 px), attributes move below unless there are points to invest.
+- Partner: a short current pair, the available partners in one swipe row (`cw-partner-row`). Training: four attributes in one row. Career: "Go" and the own goal share a row, rivals stand two in a row, awards four.
+- Back after a break (`ReturnSummaryCard` with `onPlay`): one line of income, drills and fans, then Play; the income button of the room collects, so the card has no second one.
+- Match: the page ends at the tab bar, the build on court (`liveBuild`) is above the play button, the record with a pair says won and lost. Home: income and pet buttons stand at the edges of the screen.
+- 375x553, before and after, 30 sets: Talents 2.6 to 2.1 screens, Partner 2.5 to 1.7, Career 2.4 to 2.2; Play on the return card 652 to 419 px from the top (the tab bar starts at 489).
+- `phone-audit.mjs` RESULT=1 now also finds the "View reward" button, which mid-career title sets use. Without a graphics card a full set takes many minutes.

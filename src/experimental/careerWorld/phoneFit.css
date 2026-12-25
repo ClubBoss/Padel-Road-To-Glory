@@ -140,3 +140,18 @@
   .x2.x2.x2.x2[data-career-world] > .x2-main { padding-top: 6px; }
   .x2.x2.x2.x2[data-career-world] [data-testid='wx-equipment-view'] > .cw-opened { min-height: 44px; padding-block: 1px; }
 }
+
+/* Back after a break: what happened in one line, then Play. The rest is below. */
+.x2 .cw-return { display: grid; gap: 8px; padding: 6px 10px 10px; }
+.cw-return header { display: flex; align-items: center; gap: 4px 14px; min-width: 0; } .cw-return header > button { margin-left: auto; }
+.cw-return header :is(p, span) { display: inline-flex; align-items: center; gap: 5px; margin: 0; font-size: 14px; white-space: nowrap; } .cw-return header svg { flex: none; color: #ffd447; } .cw-return header b { font-size: 17px; }
+.x2 .cw-return .x2-btn { min-width: 44px; min-height: 44px; } .x2 .cw-return > .x2-btn { justify-content: center; width: 100%; white-space: normal; }
+
+/* Home: income and the pet stand at the edges of the screen, beside the room and not over its things. */
+.x2.x2[data-career-world] .cw-room-bank { right: max(-56px, calc((100% - min(100vw, 480px)) / 2 + 8px)); bottom: 20px; }
+.x2.x2[data-career-world] .cw-room-shop { left: max(-56px, calc((100% - min(100vw, 480px)) / 2 + 8px)); bottom: 20px; }
+
+/* Match: the page ends at the tab bar, and the record with a pair says what its numbers are. */
+.x2.x2.x2[data-career-world] > .x2-main.is-bleed:has(> [data-testid='wx-matchday-view']) { padding-bottom: 0; }
+.x2.x2.x2.x2[data-career-world] > .x2-main.is-bleed > [data-testid='wx-matchday-view'] { padding-bottom: calc(var(--x2-dock-h) + env(safe-area-inset-bottom)); }
+.cw-rival .cw-score small { align-self: end; margin-inline: -3px 2px; font-size: 12px; opacity: .8; }
