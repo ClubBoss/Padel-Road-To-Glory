@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Takes hair, skin and shirt colours from finished portraits and writes them where the court reads them, so a player on court
-always looks like the drawing, even when the artist chose another shade.
+always looks like the drawing, even when the artist chose another colour (a gap above 50).
 
   python3 scripts/antigravity/read-looks.py nora sam ...   these people
   python3 scripts/antigravity/read-looks.py --check nora   only shows the difference
@@ -51,7 +51,8 @@ def main():
                     continue
                 gap = round(sum((a - b) ** 2 for a, b in zip(colour, person[part])) ** .5)
                 print(f'{who}: {part} {person[part]} -> {colour}  difference {gap}')
-                if '--check' not in sys.argv:
+                # Smaller gaps are the shading of the drawing, not another colour.
+                if '--check' not in sys.argv and gap > 50:
                     row = next(i for i, line in enumerate(lines) if line.strip().startswith(f'"{who}"'))
                     lines[row] = lines[row].replace(f'"{part}": {json.dumps(person[part])}', f'"{part}": {json.dumps(colour)}')
         if '--check' not in sys.argv:
