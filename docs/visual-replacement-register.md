@@ -35,10 +35,13 @@ Exact names, sizes, weights and descriptions: `scripts/antigravity/set.json`. Pr
 | What | Where | Need | State |
 |---|---|---|---|
 | Spectators, 9 people | Court, behind the far glass, about 22×30 px, up to 1.4 times larger | `career-art/crowd/1.webp` to `9.webp`: 576×272, transparent, under 30 KB, three 192×272 frames: watching, clapping, cheering. Style of the players on court (`src/assets/integrated-match`, `mia_leo_full_motion_sheet`, `alex_front_hero`). Front view, body centred, feet or thighs on the bottom edge, head in the top 112 px. No yellow, teal or orange clothes, no text. Same name replaces. Full brief: `docs/court-spectacle.md` | next |
-| Side step of the players | Court; PR 111 moves the legs of the ready stance in code until then | 4 to 6 frames per player, facing the play, left and right drawn separately, same scale and foot line as the ready pose, racket hand empty | proposed, with code; owner has not decided |
-| Forehand and backhand in-between frames | Court; rivals reuse one pose twice | More frames per stroke, same sheet rules | proposed, with code; owner has not decided |
-| Victory pose of the rivals | Court, after a point; the camera now shows it closer | A stroke frame stands in (`approximate` in `spriteAtlas.ts`). Needs a drawn pose and code | next, with code |
+| A woman's body for the near side: Sofia | Court. Hair, skin and shirt already follow her portrait; the body is Mateo's | One rear sheet with the same poses as `mateo_full_motion_sheet`, ponytail | next, with code |
+| Smoother players: turn | Court; each of Alex and Mateo (from behind), Mia, Leo, Nora, Sam (from the front) | 3 ready frames: turned left, straight, turned right | next, with code |
+| Smoother players: side step | Same six | 4 frames right and 4 left: feet together, lead foot out, wide, trailing foot in; body to the net, slightly turned to the travel | next, with code |
+| Smoother players: forehand and backhand | Mia, Leo, Nora, Sam | 5 different frames each: ready, backswing, contact, follow-through, recovery | next, with code |
+| Smoother players: victory pose | Mia, Leo, Nora, Sam | 2 frames each | next, with code |
 | Starting kit: racket, shirt, grip, wristband, shorts, shoes | Athlete, gear at 44 to 69 px | 6 painted items 256×256, same hand as the 28 collection items; today pixel art beside painted items | next |
+| *Rules for all court player frames* | | Same person, kit colours and scale as `mia_leo_full_motion_sheet`, `mateo_full_motion_sheet`, `alex_rear_actions`; one foot line; right-handed, right hand closed as on a grip, NO racket drawn; no shadow; plain background; frames do not touch. Until then PR 111 moves the painted legs in code | |
 | Share picture | Link preview of the release | `scripts/release-art.py`; its background is the old arena view | after `stage-club-3` |
 | Alex in the shirts of four series | Home and Athlete | Recoloured by `scripts/career-art-gear.py`; good enough, own drawings optional | keep |
 | 28 collection items | Gear, cases, collection | Painted | keep |
@@ -49,11 +52,18 @@ Exact names, sizes, weights and descriptions: `scripts/antigravity/set.json`. Pr
 1. Files with an unchanged name (rivals, homes, awards, story) work at once.
 2. For the rest run `python3 scripts/antigravity/cut-art.py list`. It writes `src/experimental/careerWorld/painted.json`, whole families only, so one screen never
    mixes two styles. `paintedArt.ts` then swaps them in Career World; other profiles keep the older art.
-3. Run `npx vitest run src/experimental/careerWorld/paintedArt.test.ts`, look at the screens at 390 px, then set `done` here.
+3. Run `npx vitest run src/experimental/careerWorld/paintedArt.test.ts`, look at the screens at 390 px, run `read-looks.py` for new faces, then set `done` here.
 4. New temporary art gets a row here in the same change that adds it.
+
+## Portrait and court are one person
+One table decides how a player looks: `people.json` (28 rivals) and `worldPeople.json` (40 names of the world ranking), both in `src/experimental/careerWorld/`.
+The art order is written from it and `courtLook.ts` colours the court sprites from it: hair, skin, shirt, and a woman's or a man's body. No new sprites are needed
+per person. When portraits arrive, `python3 scripts/antigravity/read-looks.py <name ...>` reads the colours back from the drawing (`world` for all 40). First four
+accepted portraits: largest difference 26 of 441. Not matched on court: headbands, beards, earrings and single hairstyles, which would need drawn heads.
+Alex's racket already follows the equipped model. Rivals show no racket on their portraits, so there is nothing to match yet.
 
 ## Entry for the Atlas (for the Strategic Manager)
 > **Visual replacement register.** All temporary art of Career World is listed in `docs/visual-replacement-register.md`, one list for all threads.
-> Order 1 (Antigravity, 34 sheets, 137 pictures) is running: 4 rival faces accepted on 25 Dec 2026. Next order: 9 court spectators and a rivals' victory pose in
-> the players' pixel style, and the 6 starting kit items. The wiring is ready; a picture replaces its placeholder without changes to rules, layout or saves. Definition of done: no row left in
+> Order 1 (Antigravity, 34 sheets, 137 pictures) is running: 4 rival faces accepted on 25 Dec 2026. Next order: 9 court spectators, frames for
+> smoother players (turn, side step, strokes, victory) and Sofia's own body in the players' pixel style, and the 6 starting kit items. The wiring is ready; a picture replaces its placeholder without changes to rules, layout or saves. Definition of done: no row left in
 > `ordered`, `next` or `after`.

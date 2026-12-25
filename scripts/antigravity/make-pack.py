@@ -179,24 +179,12 @@ def main():
         sheet(f'matchday-{n}', 3, 1, 1, [(f'career-art/matchday/{club}.webp', 720, 1280, 130, 'cover', None if n == 0 else f'duet-visual-excellence/matchday/matchday-{club}.webp', text)],
               'Tall background behind match text on a phone: a padel court seen from behind the near baseline, the place in the upper half, calm dark court below, low contrast, no people. ', aspect='9:16', clear=False)
 
-    world = ('Ana Carla Facu Gala Irene Jon Kira Lucas Marta Nico Olga Pablo Rita Sergio Tania Unai|Vera Wes Ximena Yago Zoe Cris Dario Eva Fede Gema Ivo Julia|Lara Nerea Oscar Paula Raul Sofia Teo Lia Mateus Noor Omar Pia').split('|')
-    men = set('Facu Jon Lucas Nico Pablo Sergio Unai Wes Yago Cris Dario Fede Ivo Oscar Raul Teo Mateus Omar'.split())
-    hair = ('black curls', 'blonde braid', 'red wavy hair', 'dark bob', 'grey short hair', 'brown ponytail', 'shaved head', 'black undercut', 'auburn bun', 'sandy fringe', 'long black hair')
-    skin = ('light', 'olive', 'brown', 'dark brown', 'tan')
-    shirt = ('teal', 'terracotta', 'gold', 'navy', 'burgundy', 'olive green', 'cream')
-    n = 0
-    for k, group in enumerate(world):
-        items = []
-        for name in group.split():
-            style = hair[n * 7 % len(hair)]
-            if name in men:
-                style = {'blonde braid': 'blonde short hair', 'dark bob': 'dark wavy hair', 'brown ponytail': 'brown side parting and stubble', 'auburn bun': 'auburn beard and short hair', 'long black hair': 'long black hair tied back'}.get(style, style)
-            elif style in ('shaved head', 'black undercut'):
-                style = 'very short black hair'
-            items.append((f'career-art/world/{name.lower()}.webp', 256, 256, 16, 'bust', None, f'{"man" if name in men else "woman"}, {style}, {skin[n * 3 % 5]} skin, {shirt[n * 5 % 7]} polo'))
-            n += 1
+    # The court reads the same table, so a player looks alike in the list and in the match.
+    world = json.load(open('src/experimental/careerWorld/worldPeople.json', encoding='utf-8'))
+    for k in range(1, 4):
+        items = [(f'career-art/world/{name}.webp', 256, 256, 16, 'bust', None, f'{p["sex"]}, {p["words"]}') for name, p in world.items() if p['sheet'] == k]
         rows = len(items) // 4
-        sheet(f'world-{k + 1}', 3, 4, rows, items, grid(4, rows, 'one head-and-shoulders portrait of a padel player, three-quarter view, same head size in every cell') + 'Every person has a different face and age. ',
+        sheet(f'world-{k}', 3, 4, rows, items, grid(4, rows, 'one head-and-shoulders portrait of a padel player, three-quarter view, same head size in every cell') + 'Every person has a different face and age. ',
               aspect='1:1' if rows == 4 else '4:3')
     json.dump(SHEETS, open(HERE + 'set.json', 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
     print(len(SHEETS), 'sheets,', sum(len(s['cells']) for s in SHEETS), 'pictures;', {g: sum(s['group'] == g for s in SHEETS) for g in (1, 2, 3)})

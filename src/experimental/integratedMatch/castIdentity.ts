@@ -1,5 +1,5 @@
 import type { AthleteIdentityId, HeroKitColor, PresentationActorState } from './contract';
-import { applyCourtLook, type CourtLook } from './courtLook';
+import { applyCourtLook, withCourtLook, worldBank, type CourtLook } from './courtLook';
 import type { PadelSpritePack, ProcessedSprite } from './spriteAtlas';
 
 export interface CastVisualProfile {
@@ -273,9 +273,12 @@ export function castBankFromPack(pack: PadelSpritePack, baseBank: CastVisualProf
 
 /** Three already-authored garment tints, with distinct slot silhouettes. This
  * describes an anonymous fictional player's sporting style, not named likeness. */
-export function resolveGeneratedCastVisualProfile(style:'power'|'agility'|'control',slotId:string):CastVisualProfile {
+export function resolveGeneratedCastVisualProfile(style:'power'|'agility'|'control',slotId:string,displayName?:string):CastVisualProfile {
   const source=style==='power'?CAST_PROFILES.rafa!:style==='agility'?CAST_PROFILES.lina!:CAST_PROFILES.sofia!;
-  return {...source,key:`generated-${style}-${slotId==='mia'?'a':'b'}`,baseBank:slotId==='mia'?'mia':'leo'};
+  const plain:CastVisualProfile={...source,key:`generated-${style}-${slotId==='mia'?'a':'b'}`,baseBank:slotId==='mia'?'mia':'leo'};
+  // Career World shows this pair in the ranking with portraits, so the court follows the names.
+  const bank=worldBank(displayName,slotId);
+  return bank?withCourtLook({...plain,baseBank:bank},displayName):plain;
 }
 export function castNameplateAccent(actor: Pick<PresentationActorState, 'displayName' | 'team' | 'id' | 'isHero'|'generatedCast'>): string {
   if (actor.isHero) return 'rgba(244, 200, 122, 0.92)';
@@ -333,7 +336,7 @@ export function getCastTintedSprite(
   try {
     const img = ctx.getImageData(0, 0, w, h);
     const data = img.data;
-    if (profile.look && profile.baseBank && profile.baseBank !== 'mateo') {
+    if (profile.look && profile.baseBank) {
       applyCourtLook(data, h, profile.baseBank, profile.look);
       ctx.putImageData(img, 0, 0);
       byKey.set(profile.key, out);

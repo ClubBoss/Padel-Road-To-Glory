@@ -7,7 +7,7 @@ import { careerWorldPage } from './flag';
 
 /** One rival, by first name: '/assets/career-art/faces/nora.webp'. Used once both players of a pair have one. */
 export const FACE_ART: Readonly<Record<string, string>> = Object.fromEntries((
-  'Nora Sam Inez Dani Lina Hugo Rafa Bea Camila Diego Marcos Elena Nadia Victor Valeria Tomas Jules Ren Yara Noa Bruno Alba ' +
+  'Mia Leo Nora Sam Inez Dani Lina Hugo Rafa Bea Camila Diego Marcos Elena Nadia Victor Valeria Tomas Jules Ren Yara Noa Bruno Alba ' +
   'Santi Clara Helena Marco Aya Emil').split(' ').map(name => [name, `/assets/career-art/faces/${name.toLowerCase()}.webp`]));
 /** One item, by model id ('3:racket:epic:drive', '2:jersey:rare') or by family without rarity ('3:racket:drive', '2:jersey'). */
 export const GEAR_ART: Readonly<Record<string, string>> = Object.fromEntries([1, 2, 3, 4].flatMap(series =>
