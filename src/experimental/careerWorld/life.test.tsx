@@ -32,6 +32,12 @@ describe('sponsor contracts', () => {
       expect(offers(save.delta, { round, kept: {} }, 5_000)).toEqual(list);
     }
   });
+  it('gives a contract for one plan the length of the tours that allow that plan once each', () => {
+    for (const kept of [0, 3, 15]) for (let round = 0; round < 10; round++) for (const o of offers(save.delta, { round, kept: { rayo: kept, muro: kept, globo: kept } }, 5_000)) {
+      // Three wins make a tour, one of them with the plan. At even strength that is about five and a half sets for a mark.
+      if (['attack', 'defend', 'steady'].includes(o.task)) expect(o.sets).toBeGreaterThanOrEqual(Math.floor((o.need - 1) * 5.5 + 2));
+    }
+  });
   it('counts only sets after signing, starts a run again after a loss and ends on time', () => {
     const signed = signDeal(save.delta, NO_DEALS, 5_000, 'rayo')!, at = save.delta.matchSeq;
     expect(settleDeal(signed, at, fact(at))).toBe(signed);

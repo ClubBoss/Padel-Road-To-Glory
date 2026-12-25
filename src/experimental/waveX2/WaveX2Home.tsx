@@ -32,7 +32,7 @@ import './freezeExperience.css';
 import { ClubRunway } from '../convergenceCup/ClubRunway';
 import { StoryLink } from '../livingCareerV05/LivingCareerExtras';
 import { rivalChapter } from '../livingCareerV05/livingV05';
-import { Layers, ArrowUpRight, BookOpen, Coins, Dumbbell, History, Play, Shirt, Swords, Trophy } from 'lucide-react';
+import { Layers, Pencil, ArrowUpRight, BookOpen, Coins, Dumbbell, History, Play, Shirt, Swords, Trophy } from 'lucide-react';
 import { livingHomeState, type RecentHomeSet } from './livingHomeModel';
 import './livingHome.css';
 import './premiumHome.css';
@@ -108,7 +108,7 @@ export function WaveX2Home({
   incremental,
   clubGoalLine,
   crownSeriesResume,
-  displayName, athleteKitColor,
+  displayName, athleteKitColor, onEditPlayer,
   returnPanel, activeCompetition, competitionEntry, onChooseOpponent,
 }: {
   /** Opens Matchday with this lawful opponent preselected; it never starts the match. */
@@ -119,6 +119,8 @@ export function WaveX2Home({
   activeCompetition?: ReactNode;
   competitionEntry?: ReactNode;
   displayName?: string;
+  /** Opens the screen with the name, hair and skin of the player. */
+  onEditPlayer?: () => void;
   athleteKitColor?: AthleteKitColor;
   isX3?: boolean;
   playtest?: boolean;
@@ -410,7 +412,7 @@ export function WaveX2Home({
     <div className="x2-room-plaque">
           <div>
             {clubhouse ? <div className="clubhouse-home-byline">
-              <span className="clubhouse-home-resident" data-testid="clubhouse-resident">{displayName ?? state.athlete.athleteName}</span>
+              <span className="clubhouse-home-resident" data-testid="clubhouse-resident">{onEditPlayer ? <button type="button" className="hl-resident" data-testid="hero-edit" aria-label={`${displayName ?? state.athlete.athleteName}. Change name and look`} onClick={onEditPlayer}>{displayName ?? state.athlete.athleteName}<Pencil size={12} aria-hidden="true" /></button> : displayName ?? state.athlete.athleteName}</span>
               <AthleteKitAccent color={athleteKitColor} t={t} />
               <span className="x2-eyebrow">{t('Home', 'Дом')} · {incremental ? `${incremental.tier + 1}/${incremental.tiers}` : `${tier + 1}/4`}</span>
             </div> : <span className="x2-eyebrow">{t('Home', 'Дом')} · {incremental ? `${incremental.tier + 1}/${incremental.tiers}` : `${tier + 1}/4`}</span>}

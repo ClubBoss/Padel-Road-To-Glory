@@ -43,7 +43,7 @@ import { nextOrdinaryRacketTuning } from '../liveSettlement/deltaAdapter';
 import { firstResultGlassPreparation } from './firstResultGlassPractice';
 import { AthleteDisplayName, useAthleteDisplayName, useAthleteKitColor } from './AthleteDisplayNameEditor';
 import { athleteDisplayNameKey, athleteKitColorKey } from './athleteDisplayName';
-import { heroLookKey } from '../heroLook/heroLook';
+import { heroLookKey, PAINTED } from '../heroLook/heroLook';
 import { useHeroLookChoice } from '../heroLook/HeroFace';
 import { HeroIntro } from '../heroLook/HeroLookPicker';
 import { BASE_RACKET_V1, CONTROL_RACKET_V1, isRacketModelV2, type RacketModelChoiceV1 } from '../bplus/racketChoiceV1';
@@ -1682,6 +1682,7 @@ export function WaveX2CareerView({
   // A brand-new career begins with the raffle: once, before anything was played, and it can be skipped at any line.
   const raffle = tab === 'home' && !modal && !worldBlocked && !state.draft && state.matchSeq === 0 && worldChapter?.id === 0 && storySeen === 0;
   /** Before the first line of the story the player says who they are. A career that has been played keeps its look and can change it in the profile. */
+  const [heroEdit, setHeroEdit] = useState(false);
   const heroIntro = raffle && Boolean(displayNameScope) && !heroLook.chosen;
   useEffect(() => { if (raffle && !heroIntro) setWorldScene(at => at ?? 0); }, [raffle, heroIntro]);
   // No clean-up: the career leaves the screen while a set is played, and that is when the stands are drawn.
@@ -2775,9 +2776,9 @@ export function WaveX2CareerView({
         <HomeStorySheet {...(clubhouse ? earnedJournal : {})} currentOrdinaryRival={careerLifeEnabled(location) ? journalOrdinaryRival : undefined} honestGoal={honestJournalGoal} preciseRead={preciseJournalRead} premiumStory={premium2} state={state} ru={ru} seen={storySeen} onSeen={rememberStory} onDismiss={() => setHomeStory(false)} />
       )}
       {homeShop && !modal && tab === 'home' && incremental?.inc.world && <HomeShop state={state} inc={incremental.inc} act={incremental.act} disabled={disabled} onClose={() => setHomeShop(false)} />}
-      {heroIntro && <HeroIntro name={athleteName.value ?? state.athlete.athleteName} place={worldStage(0, 0)} onDone={(look, name) => {
-        if (name && name !== state.athlete.athleteName) void athleteName.save(athleteName.value, name);
-        heroLook.choose(look);
+      {(heroIntro || heroEdit && tab === 'home' && !modal) && <HeroIntro name={athleteName.value ?? state.athlete.athleteName} look={heroIntro ? undefined : heroLook.chosen ?? PAINTED} place={worldStage(0, 0)} onDone={(look, name) => {
+        if (name && name !== (athleteName.value ?? state.athlete.athleteName)) void athleteName.save(athleteName.value, name === state.athlete.athleteName ? '' : name);
+        heroLook.choose(look); setHeroEdit(false);
       }} />}
       {worldScene !== undefined && !modal && incremental?.inc.world && <StoryScene key={worldScene} inc={incremental.inc} scene={worldScene} ru={ru} onClose={() => closeScene(worldScene)} />}
       <main inert={modal || undefined} ref={routeContent}
@@ -2793,6 +2794,7 @@ export function WaveX2CareerView({
             competitionEntry={visualPilot ? rankedHomeEntry : undefined}
             onChooseOpponent={visualPilot ? homeLifeRoutes.choose : undefined}
             displayName={athleteName.value} athleteKitColor={athleteKit.value}
+            onEditPlayer={displayNameScope && incremental?.inc.world && !disabled && !pendingPlay && !onReopen && !problemText && !state.draft ? () => setHeroEdit(true) : undefined}
             activeCompetition={competitionActive?competitionCards():undefined}
             returnPanel={homeLife && incremental && !state.draft && !tourShut ? <HomeReturnSummary cups={reputationCups} state={state} rpg={convergence?.rpg}
               inc={incremental.inc} act={incremental.act} returning={returning} routes={homeLifeRoutes} veteranProgress={homeVeteranProgress} t={t} ru={ru}
@@ -3221,7 +3223,7 @@ export function WaveX2CareerView({
         {tab === 'matchday' && !competitionActive && (
           <WaveX2Matchday quickRunning={quickRunning}
             planRecords={incremental?.inc.world && planRecord(incremental.inc.world)}
-            rivalMemory={incremental?.inc.world ? name => { const pick = currentVeteranPick(), title = !pick && Boolean(matchdayIntent?.champion); return <>{(pick || !matchdayIntent?.arenaEvent && (!title || matchdayIntent?.live)) && <CourtDuel state={state} rpg={convergence?.rpg} rival={name} plan={pick?.plan ?? plan} title={title} club={pick?.club}
+            rivalMemory={incremental?.inc.world ? name => { const pick = currentVeteranPick(), title = !pick && Boolean(matchdayIntent?.champion); return <>{(pick || !matchdayIntent?.arenaEvent && (!title || matchdayIntent?.live)) && <CourtDuel state={state} you={athleteName.value} rpg={convergence?.rpg} rival={name} plan={pick?.plan ?? plan} title={title} club={pick?.club}
               onDrill={(axis, keyboard) => applyWorldFix({ do: 'drill', axis }, keyboard)} disabled={worldBlocked || Boolean(state.draft)} ru={ru} t={t} />}<RivalMemoryCard state={state} inc={incremental.inc} rival={name} record={liveRecord} onFix={applyWorldFix} disabled={worldBlocked || Boolean(state.draft)} t={t} ru={ru}
               setup={{ plan: pick?.plan ?? plan, side: courtSideEnabled ? pick?.side ?? courtSide : undefined, rival: name, partner: state.athlete.selectedPartnerId, veteran: Boolean(pick), live: Boolean(pick || matchdayIntent?.live), stage: !pick && Boolean(matchdayIntent?.champion || matchdayIntent?.arenaEvent) }} /></>; } : undefined}
             combinedSportingWarmup={combinedSportingWarmup}

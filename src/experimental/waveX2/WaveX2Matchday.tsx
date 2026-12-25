@@ -73,6 +73,8 @@ import { ALEX_PORTRAIT, WAVE_X_BACKDROPS } from '../waveX/waveXAssets';
 import { useDuetMatchdayBackdrop } from '../duetVisualExcellence/matchdayArt';
 import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
 import { DUET_CLUB_EMBLEMS } from '../duetVisualExcellence/careerArt';
+import { WinPrize } from '../careerWorld/WinPrize';
+import { winPrize } from '../w19/deltaEngine';
 import { HeroFace } from '../heroLook/HeroFace';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { PairArt } from './PairArt';
@@ -657,6 +659,10 @@ export function WaveX2Matchday({
   const premiumTitlePrep = premiumScene && isTitle && !arenaEvent && !draft && !tour && !invalid;
 
   const worldFormat = careerWorldPage() && showMatch && !selectedVeteran && !arenaEvent && (draft ? canPlayLive : live) ? nextFormat(state.matchSeq + 1, state.cleared, isTitle, draft ?? undefined) : undefined;
+  /** What a win pays in this match, and what it would pay against another pair. An opened draft pays by its own terms. */
+  const prizeOf = (champion: boolean, name: string) => careerWorldPage() ? winPrize(state, { champion, rivalName: name, ...(champion && arenaEvent ? { arenaEvent, ...(selection.elite ? { arenaElite: true as const } : {}) } : {}) },
+    displayPlan, champion && arenaEvent ? 'set' : nextFormat(state.matchSeq + 1, state.cleared, champion)) : undefined;
+  const prize = showMatch && !draft && !selectedVeteran && rivalName ? prizeOf(isTitle || Boolean(arenaEvent), rivalName) : undefined;
   const formatTitle = selectedVeteran ? t('Veteran club Live','Ветеранский сет Live') : !showMatch ? t('No match selected', 'Матч не выбран') : arenaEvent
     ? ARENA_NAMES[lang][arenaEvent]
     : isTitle ? titleLabel : worldFormat && worldFormat !== 'set' ? t('Club match', 'Клубный матч') : living ? t('Club set', 'Клубный сет') : t('Club doubles', 'Клубная пара');
@@ -779,6 +785,7 @@ export function WaveX2Matchday({
                 {record && <span className="x2-pick-record x2-num" data-testid="wx-rival-h2h-pill"
                   aria-label={t(`Recorded sets: ${record.won} won, ${record.lost} lost`,
                     `Учтённые сеты: ${record.won} побед, ${record.lost} поражений`)}>{record.won}–{record.lost}</span>}
+                <WinPrize prize={prizeOf(false, r.name)} />
               </button>
             );
           })}
@@ -824,7 +831,7 @@ export function WaveX2Matchday({
             <span>{premiumScene && arenaEvent ? t('Arena', 'Арена') : displayedVenue ? venueName(displayedVenue.name, ru) : t('Saved match', 'Сохранённый матч')}{!venueProgram && !premiumScene && ` · ${t('Matchday', 'Матч')}`}</span>
           </span>
           <h2 className="x2-title" data-testid="wx-format-title">{formatTitle}</h2>
-          {worldFormat && <p className="cw-format" data-testid="cw-match-format" data-format={worldFormat}>{FORMAT_NAME[worldFormat][ru ? 1 : 0]}</p>}
+          {(worldFormat || prize) && <div className="cw-match-tags">{worldFormat && <p className="cw-format" data-testid="cw-match-format" data-format={worldFormat}>{FORMAT_NAME[worldFormat][ru ? 1 : 0]}</p>}<WinPrize prize={prize} /></div>}
           {premiumOrdinary && compactClubStakes && <p className="pv-match-purpose" data-testid="pv-match-purpose">{compactClubStakes}</p>}
           {premiumScene && !arenaEvent && !invalid && !selectedVeteran && (() => { const line = ticketRecord(state, intent?.rivalName ?? draft?.rivalName, ru);
             return line && <p className="pv-match-record" data-testid="pv-match-record" data-tone={line.tone}>{line.text}</p>; })()}

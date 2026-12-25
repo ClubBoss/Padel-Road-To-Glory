@@ -730,12 +730,12 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
   const continuous = !!presentationQuery && continuousCourtPresentationEnabled(true, presentationQuery);
   const scorePair = (clubhouse || continuous) ? /^(\d+)–(\d+)$/.exec(reward.scoreLabel) : null;
   const accessibleSummary = continuous && presentationQuery?.get('next') === '1';
-  // Name the played pair only from the verified record, never today's roster.
+  // Name the played pair only from the verified record, never today's roster. The one hero goes by the name the player gave.
   const playedHero = playedSetup?.athletes[0];
   const playedPartner = playedSetup?.athletes[1];
   const pairLabel = playedHero?.id === 'hero' && playedPartner?.id === 'partner' &&
     playedHero.name.trim() && playedPartner.name.trim()
-    ? `${playedHero.name} & ${playedPartner.name}` : t('Your pair', 'Ваша пара');
+    ? `${athleteDisplayName ?? playedHero.name} & ${playedPartner.name}` : t('Your pair', 'Ваша пара');
   // Alex is the single career athlete. Do not infer the partner from the current
   // lineup: an archived score may predate a partner change.
   const playerBust = <HeroFace className="club-result-alex" alt="" width={52} height={52} decoding="async" />;
