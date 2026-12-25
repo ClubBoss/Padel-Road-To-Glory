@@ -1,3 +1,4 @@
+import { paintedArt } from '../careerWorld/paintedArt';
 import { useEffect, useState } from 'react';
 
 /** Matchday backdrop per frontier index (FRONTIERS order). Null keeps the existing Wave X hall backdrop. */
@@ -9,8 +10,9 @@ const DUET_MATCHDAY_BACKDROPS: readonly (string | null)[] = [
 ];
 
 export function duetMatchdayBackdrop(frontierIndex: number, clubhouse = false): string | null {
-  if (clubhouse && frontierIndex === 0) return '/assets/duet-visual-excellence/matchday/municipal-club-original-study.svg';
-  return DUET_MATCHDAY_BACKDROPS[frontierIndex] ?? null;
+  if (clubhouse && frontierIndex === 0) return paintedArt('/assets/duet-visual-excellence/matchday/municipal-club-original-study.svg');
+  const older = DUET_MATCHDAY_BACKDROPS[frontierIndex];
+  return older ? paintedArt(older) : null;
 }
 
 /** The club backdrop, or `fallback` if its file cannot load (offline gap, missing asset). */

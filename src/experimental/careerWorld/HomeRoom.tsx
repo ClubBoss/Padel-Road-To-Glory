@@ -1,3 +1,4 @@
+import { paintedArt } from './paintedArt';
 import { Coins, Crosshair, Dumbbell, Footprints, Shirt, Video } from 'lucide-react';
 import type { CSSProperties, ReactNode } from 'react';
 import { formatCashCents } from '../../core/economy/ledger';
@@ -97,7 +98,7 @@ export function HomeRoom({ tier, plate, details, hero, kitColor, life, disabled,
       return <button key={does} type="button" className="cw-thing" data-testid={`cw-room-${does}`} data-art={art} disabled={disabled} aria-label={t(en, ru)}
         style={{ left: `${x}%`, top: `${y}%`, width: `${w}%`, height: `${h}%`, zIndex: art ? Math.round(y + h / 2) : undefined }}
         onClick={e => does === 'gear' ? onGear(e.detail === 0) : does === 'train' ? onTrain() : openClips(e.currentTarget, e.detail === 0)}>
-        {art && <img src={`/assets/visual-world/home/${art}.webp`} alt="" draggable={false} decoding="async" />}<i><Icon size={13} aria-hidden="true" /></i></button>; })}
+        {art && <img src={paintedArt(`/assets/visual-world/home/${art}.webp`)} alt="" draggable={false} decoding="async" />}<i><Icon size={13} aria-hidden="true" /></i></button>; })}
     {shown.length > 0 && <button type="button" className="cw-ledge" data-testid="cw-room-trophies" onClick={e => openCabinet(e.currentTarget, e.detail === 0)}
       aria-label={t(`Trophy cabinet: ${life.titles.length}`, `Витрина титулов: ${life.titles.length}`)}
       style={{ left: `${x0 - 3}%`, right: `${100 - x1 - 3}%`, top: `${y1 - 9}%`, bottom: `${100 - y0 - 2}%` }} />}

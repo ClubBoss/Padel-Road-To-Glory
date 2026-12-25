@@ -4,6 +4,7 @@
   python3 scripts/antigravity/cut-art.py next [sheet]  the next (or named) sheet to draw: prompt file, attachments, aspect, where to save
   python3 scripts/antigravity/cut-art.py faces-1       cuts art-raw/faces-1.(png|jpg|webp), writes the files and one preview
   python3 scripts/antigravity/cut-art.py status        what is ready, what is missing; also draws art-raw/preview/all.webp
+  python3 scripts/antigravity/cut-art.py list          (for the game) names the finished families in painted.json
 
 Needs Pillow only (python3 -m pip install pillow). Prints OK or one line per problem.
 """
@@ -176,10 +177,30 @@ def upcoming(ids=()):
     print('ALL SHEETS DRAWN')
 
 
+def family(slot):
+    folder, name = slot.split('/')
+    if folder == 'faces':
+        return slot if name in ('mateo', 'sofia', 'lucas') else None
+    return {'icons': name.split('-')[0], 'stages': 'club', 'projects': 'club', 'world': 'world', 'matchday': 'matchday'}.get(folder)
+
+
+def list_painted():
+    """Only whole families are named, so no screen mixes a painted picture with an older one. Other art uses fixed file names."""
+    slots = [c['path'][len('career-art/'):-len('.webp')] for s in SHEETS for c in s['cells'] if c['path'].startswith('career-art/')]
+    slots = [s for s in slots if family(s)]
+    missing = {family(s) for s in slots if not os.path.exists(f'{ART}career-art/{s}.webp')}
+    ready = sorted(s for s in slots if family(s) not in missing)
+    with open('src/experimental/careerWorld/painted.json', 'w', encoding='utf-8') as out:
+        out.write(json.dumps(ready, indent=1) + '\n')
+    print(f'{len(ready)} painted pictures in use; still older: ' + (', '.join(sorted(missing)) or 'none'))
+
+
 if __name__ == '__main__':
     what = sys.argv[1:] or ['next']
     if what[0] == 'next':
         upcoming(what[1:])
+    elif what == ['list']:
+        list_painted()
     elif what == ['status']:
         status()
     else:

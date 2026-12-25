@@ -1,6 +1,8 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { ArrowRight, Coins, HeartHandshake, Hourglass, Star, Trophy, Unlock, Users, Zap, type LucideIcon } from 'lucide-react';
 import { completePortraitsEnabled } from '../waveX2/completePortraits';
+import { FACE_ART } from './careerArt';
+import { worldFace } from './paintedArt';
 import { unifiedAlphaVisualWorldEnabled } from '../visualWorld/visualWorldAssets';
 import { resolveX3PairArt } from '../waveX3/waveX3Assets';
 import type { Pair } from './lessons';
@@ -29,7 +31,7 @@ export function Versus({ won, lost, label }: { won: number; lost: number; label:
 export function PersonArt({ pair, side, name, src }: { pair: string; side: 0 | 1; name: string; src?: string }) {
   const flags = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search);
   const art = src ? undefined : resolveX3PairArt(pair, completePortraitsEnabled(), flags?.get('grand') === '1', flags?.get('floors') === '1', unifiedAlphaVisualWorldEnabled());
-  const image = src ?? (art?.kind === 'busts' ? side ? art.b : art.a : undefined);
+  const image = src ?? (art?.kind === 'busts' ? side ? art.b : art.a : worldFace(name) ?? (worldFace('Ana') ? FACE_ART[name] : undefined));
   return image ? <img className="cw-person" src={image} alt="" width={40} height={40} loading="lazy" decoding="async" /> : <span className="cw-person" aria-hidden="true">{name.charAt(0)}</span>;
 }
 /** The last cup run as a bracket: semi-final, final and the trophy at the end. */
