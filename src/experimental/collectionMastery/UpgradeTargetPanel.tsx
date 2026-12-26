@@ -10,6 +10,8 @@ import { AdjacentRarityLine } from '../waveX2/CollectionItemIdentity';
 import { KitIcon } from '../waveX2/PlaytestKit';
 import { nextLevelGain, drawOdds } from './rules';
 import type { T } from '../waveX2/waveX2Model';
+import { careerWorldPage } from '../careerWorld/flag';
+import { ItemPick } from '../careerWorld/ItemPick';
 
 const GRADE_ORDER = { legendary: 0, epic: 1, rare: 2, common: 3 } as const;
 
@@ -41,6 +43,13 @@ export function UpgradeTargetPanel({ state, t, disabled, buy, picked: selected, 
   const request = { kind: 'sport' as const, upgradeTarget: target };
   const price = archivePrice(model.tier, request), can = archivePurchaseAllowed(state, model.tier, request, p.revision);
   const pity = p.upgradeTargetV1 === 2 ? UPGRADE_PITY[model.grade] : undefined, since = active?.target === target ? active.sinceCopy : 0;
+  const world = careerWorldPage(), roman = (id: ModelId) => MASTERY_ROMAN[masteryLevel(copies.get(id) ?? 0) - 1];
+  const rule = <p className="x2-small" style={{ margin: 0 }}>
+      {t(`In a targeted Sport case, an unprotected non-Legendary duplicate of the same rarity (${model.grade}) becomes a copy of this item. New items and Legendary draws stay as they are.`,
+        `В целевом спорт-кейсе незащищённый нелегендарный дубликат той же редкости становится копией этой вещи. Новые вещи и легендарные выпадения не меняются.`)}
+      {pity && <span data-testid="upgrade-target-pity">{t(` Protection: after ${pity} targeted cases without a copy, the next eligible non-Legendary duplicate becomes a target copy, which may change its effective rarity (${since}/${pity}).`,
+        ` Защита: после ${pity} целевых кейсов без копии следующий подходящий нелегендарный дубликат станет копией цели, что может изменить итоговую редкость (${since}/${pity}).`)}</span>}
+    </p>;
   return <section className="x2-card collection-upgrade-target" data-testid="upgrade-target" data-target={target} data-level={level}>
     <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
       <span style={{ width: 44, height: 44, display: 'grid', placeItems: 'center', flex: 'none' }} data-testid="upgrade-target-art"><KitIcon slot={model.slot} id={target} /></span>
@@ -49,6 +58,8 @@ export function UpgradeTargetPanel({ state, t, disabled, buy, picked: selected, 
     {active ? <p style={{ margin: 0 }} data-testid="upgrade-target-locked">
       <strong>{archiveModelName(t, target, true)}</strong>{worn.has(target) ? t(' · worn', ' · надета') : t(' · in the collection', ' · в коллекции')}
       <br /><small className="x2-small">{t('Locked until it reaches the next item level.', 'Закреплена, пока не получит следующий уровень.')}</small></p>
+      : world ? <ItemPick label="Item to upgrade" testId="upgrade-target-pick" picked={target} disabled={disabled} onPick={onPick ?? setPicked} t={t}
+          items={eligible.map(id => ({ id, note: `${worn.has(id) ? 'Worn' : 'Spare'} · ${roman(id)}` }))} />
       : <label className="x2-small collection-upgrade-target-picker">{t('Choose an owned item, worn or not', 'Выберите свою вещь, надетую или нет')}
         <select value={target} disabled={disabled} onChange={e => (onPick??setPicked)(e.target.value as ModelId)} data-testid="upgrade-target-select">
           {eligible.map(id => <option key={id} value={id}>{id === suggested ? '★ ' : ''}{archiveModelName(t, id, true)} · {MASTERY_ROMAN[masteryLevel(copies.get(id) ?? 0) - 1]}{worn.has(id) ? t(' · worn', ' · надета') : ''}</option>)}
@@ -69,7 +80,7 @@ export function UpgradeTargetPanel({ state, t, disabled, buy, picked: selected, 
     </p>
     {(() => { const g = nextLevelGain(target, c, p,copies); return g && <p className="x2-small" style={{ margin: 0 }} data-testid="upgrade-target-gain">
       <strong>{t('Next level', 'Следующий уровень')}</strong>: {g.length ? g.map(([axis, v]) => `${v>0?'+':''}${v.toFixed(2)} ${t(axis[0], axis[1])}`).join(' · ') : t('No rounded stat change in this kit','В этом комплекте характеристики после округления не изменятся')} {t('in ordinary Live', 'в обычном Live')}</p>; })()}
-    <AdjacentRarityLine archive={p} id={target} copies={c} t={t} />
+    {!world && <AdjacentRarityLine archive={p} id={target} copies={c} t={t} />}
     <details className="x2-small" data-testid="upgrade-target-rules"><summary style={{ minHeight: 44, display: 'flex', alignItems: 'center' }}>{t('How copies arrive', 'Как приходят копии')}</summary>
       <ul style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 2 }}>
         <li>{t(`Natural Tier ${model.tier} roll: ${drawOdds(model.tier)}.`, `Базовый бросок тира ${model.tier}: ${drawOdds(model.tier, true)}.`)}</li>
@@ -77,13 +88,8 @@ export function UpgradeTargetPanel({ state, t, disabled, buy, picked: selected, 
         <li>{t('Only a duplicate can turn into a copy of the target; copies you already have are never used up.', 'Копией цели может стать только дубликат; уже полученные копии не тратятся.')}</li>
         <li>{t('The target stays locked until it gains a level; changing what you wear does not affect it.', 'Цель закреплена до следующего уровня; смена экипировки на неё не влияет.')}</li>
         <li>{t(`Item level V is the cap: +${displayMasteryRate(masteryItemRate(p,target,10))}% to the item’s own bonuses.`, `Уровень V — предел: +${displayMasteryRate(masteryItemRate(p,target,10),true)}% к бонусам вещи.`)}</li>
-      </ul></details>
-    <p className="x2-small" style={{ margin: 0 }}>
-      {t(`In a targeted Sport case, an unprotected non-Legendary duplicate of the same rarity (${model.grade}) becomes a copy of this item. New items and Legendary draws stay as they are.`,
-        `В целевом спорт-кейсе незащищённый нелегендарный дубликат той же редкости становится копией этой вещи. Новые вещи и легендарные выпадения не меняются.`)}
-      {pity && <span data-testid="upgrade-target-pity">{t(` Protection: after ${pity} targeted cases without a copy, the next eligible non-Legendary duplicate becomes a target copy, which may change its effective rarity (${since}/${pity}).`,
-        ` Защита: после ${pity} целевых кейсов без копии следующий подходящий нелегендарный дубликат станет копией цели, что может изменить итоговую редкость (${since}/${pity}).`)}</span>}
-    </p>
+      </ul>{world && <><AdjacentRarityLine archive={p} id={target} copies={c} t={t} />{rule}</>}</details>
+    {world ? <p className="x2-small" style={{ margin: 0 }}>A case opened for this item turns duplicates of the same rarity into its copies.</p> : rule}
     <button type="button" className="x2-btn" data-testid="upgrade-target-buy" disabled={disabled || !can} onClick={() => buy(target)}>
       {p.ppHalf < price * 2 ? t(`Save PP · ${p.ppHalf / 2}/${price}`, `Накопите PP · ${p.ppHalf / 2}/${price}`) : t(`Open targeted Sport case · ${price} PP`, `Открыть целевой спорт-кейс · ${price} PP`)}
     </button>

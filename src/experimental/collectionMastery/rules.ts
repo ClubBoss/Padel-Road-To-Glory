@@ -7,6 +7,9 @@ export function drawOdds(tier: ArchiveTier, ru = false): string {
   const [c, r, e, l] = ru ? ['обычная', 'редкая', 'эпическая', 'легендарная'] : ['common', 'rare', 'epic', 'Legendary'];
   return tier < 3 ? `80% ${c}, 19% ${r}, 1% ${e}` : `79% ${c}, 19% ${r}, 1% ${e}, 1% ${l}`;
 }
+/** The same odds as numbers. */
+export const drawShare = (tier: ArchiveTier): readonly (readonly [grade: 'common' | 'rare' | 'epic' | 'legendary', percent: number])[] =>
+  tier < 3 ? [['common', 80], ['rare', 19], ['epic', 1]] : [['common', 79], ['rare', 19], ['epic', 1], ['legendary', 1]];
 const AXES = [['power', ['PWR', 'СИЛ']], ['agility', ['AGI', 'ЛОВ']], ['control', ['CTL', 'КОН']]] as const;
 /** What the item's next level adds to its own bonuses, per attribute (attribute points). */
 export function nextLevelGain(id: ModelId, copies: number, p?: ArchiveProgress, knownCounts?:ReadonlyMap<ModelId,number>): [readonly [string, string], number][] | undefined {

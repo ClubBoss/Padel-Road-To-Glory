@@ -140,7 +140,7 @@ function TierJourney({history,accesses,t}:{history:NonNullable<Props['history']>
     })}</ul>
   </div>;
 }
-function RelationshipFacts({state,rival,t}:{state:NonNullable<Props['careerState']>;rival:string;t:T}){
+export function RelationshipFacts({state,rival,t}:{state:NonNullable<Props['careerState']>;rival:string;t:T}){
   const record=state.world?.rivals[rival],partner=PARTNERS_CATALOG[state.athlete.selectedPartnerId],shared=partner&&state.athlete.story.pairHistory?.[partner.id];
   if(!record?.played&&!shared?.played)return null;
   return <div className="ranked-cup-relationships" data-testid="ranked-cup-relationships">
