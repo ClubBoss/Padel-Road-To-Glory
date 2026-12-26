@@ -1,3 +1,4 @@
+import { arenaStep, winsToGo } from '../careerWorld/arenaStep';
 import { recordedSets } from '../livingWorld7/worldModel';
 import { Versus } from '../careerWorld/Visual';
 import { homeBenefitText } from '../careerReputation/model';
@@ -250,6 +251,8 @@ export function WaveX2Home({
   const room = living && playtest ? livingHomeState(state, recentSet) : undefined;
   const journal = room && !draftOpen ? onOpenStory : undefined;
   const last = room?.recentSet;
+  /** Career World: the same set is called the same on Home, Match, Result and Career. */
+  const arena = incremental?.world && !draftOpen ? arenaStep(state) : undefined;
   const play = draftOpen ? (
     <button type="button" className="x2-cta is-block" data-testid="wx-home-play" onClick={event => onOpenMatchday(event.detail === 0)}>
       <Swords size={18} aria-hidden="true" />
@@ -258,13 +261,13 @@ export function WaveX2Home({
   ) : preparedDevelopment ? (
     <button type="button" className="x2-cta is-block" data-testid="wx-home-play" disabled={disabled || busyPlay}
       onClick={event => onOpenMatchday(event.detail === 0)}>
-      <Swords size={18} aria-hidden="true" />
-      {t('Continue match setup', 'Продолжить подготовку к матчу')}
+      {incremental?.world ? <><Play size={18} aria-hidden="true" />{next?.champion && !next.arenaEvent ? t('Play title set', 'Играть за титул') : t('Next set', 'Следующий сет')}</>
+        : <><Swords size={18} aria-hidden="true" />{t('Continue match setup', 'Продолжить подготовку к матчу')}</>}
     </button>
   ) : activeTour ? (
     <button type="button" className="x2-cta is-block" data-testid="wx-home-play" onClick={event => onOpenActiveTour?.(event.detail === 0)}>
       <Trophy size={18} aria-hidden="true" />
-      {incremental?.world ? t('Next cup', 'Следующий кубок') : t('Review active Arena tour', 'Открыть текущий тур Арены')}
+      {incremental?.world ? arena && !arena.winsLeft ? `Play ${arena.cup}` : t('Next set', 'Следующий сет') : t('Review active Arena tour', 'Открыть текущий тур Арены')}
     </button>
   ) : next?.live ? (
     <button type="button" className="x2-cta is-block" data-testid="wx-home-play" disabled={disabled || busyPlay} onClick={onPlay}>
@@ -275,8 +278,8 @@ export function WaveX2Home({
     </button>
   ) : (
     <button type="button" className="x2-cta is-block" data-testid="wx-home-play" onClick={event => onOpenMatchday(event.detail === 0)}>
-      <Swords size={18} aria-hidden="true" />
-      {next === null ? t('Choose opponent', 'Выбрать соперника') : next?.postCrownOrdinaryLive ? t('Choose Live or Quick', 'Выбрать Live или быстрый сет')
+      {arena && next ? <Play size={18} aria-hidden="true" /> : <Swords size={18} aria-hidden="true" />}
+      {arena && next && !quickOnly ? next.arenaEvent ? `Play ${ARENA_NAMES.en[next.arenaEvent]}` : t('Next set', 'Следующий сет') : next === null ? t('Choose opponent', 'Выбрать соперника') : next?.postCrownOrdinaryLive ? t('Choose Live or Quick', 'Выбрать Live или быстрый сет')
         : arenaWinGoal ? t('Open Arena match setup', 'Открыть подготовку к матчу Арены') : quickOnly ? t('Matchday', 'К матчу') : t('Choose event', 'Выбрать турнир')}
     </button>
   );
@@ -633,10 +636,10 @@ export function WaveX2Home({
           <X3PairArt name={rival} style={styleTail(pairStyle(rival), ru)} variant="chip" eager className="is-rival" />
           <strong>{rival}</strong>
         </div>}
-        {visualPilot ? <><p className="pv-home-objective">{tourGoal ?? arenaWinGoal ??
+        {visualPilot ? <><p className="pv-home-objective">{arena && next && !quickOnly && (tourGoal || arenaWinGoal || next.arenaEvent) ? `${arena.tour ? `${arena.tour.name} · ` : ''}${arena.winsLeft ? arena.line : `${arena.cup} · ${next.rivalName}`}` : tourGoal ?? arenaWinGoal ??
           (firstWinGoal ? t('Win your first set', 'Выиграйте первый сет')
             : !draftOpen && !eventChoice ? next?.champion ? t('Win the club title','Выиграть титул клуба')
-              : t(`Title set · ${progress.wins}/${progress.needed}`, `Титульный сет · ${progress.wins}/${progress.needed}`) : goal)}</p>
+              : world ? `${winsToGo(Math.max(1, progress.needed - progress.wins))} to the title set` : t(`Title set · ${progress.wins}/${progress.needed}`, `Титульный сет · ${progress.wins}/${progress.needed}`) : goal)}</p>
           {world && ticketLine && ticketSets ? <div className="cw-ticket-versus" data-testid="pv-home-record" data-tone={ticketLine.tone}><Versus won={ticketSets.won} lost={ticketSets.lost} label={ticketLine.text} /></div> : ticketLine && <p className="pv-home-record" data-testid="pv-home-record" data-tone={ticketLine.tone}>{ticketLine.text}</p>}</> : <div className="x2-ticket-head">
           {playtest ? (
             <div>

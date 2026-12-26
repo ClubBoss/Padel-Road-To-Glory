@@ -12,11 +12,12 @@ beforeAll(async () => {
   await playCareer(BASE_SEED, 'returning', 'rpg3', 150, 'mixed', (s, n) => { if (n === 4 || n === 150) saves.set(n, s); }, [4, 150], .6, 'top', undefined, false, 2, true, false,
     { reputation: true, projects: true, clips: true, world: true, unified: true });
 }, 90_000);
-const goals = (n: number, cups?: CupProgress, ambition?: string) => { const s = saves.get(n)!; return careerGoals(s.delta, s.rpg, { ...s.inc!, world: { ...s.inc!.world!, ...(ambition ? { ambition } : {}) } }, undefined, true, cups); };
+/** After the last club: no open tour and all three Arena medals, which come before the World League (`oneGame.test.tsx`). */
+const goals = (n: number, cups?: CupProgress, ambition?: string) => { const s = saves.get(n)!, delta = n === 150 ? { ...s.delta, draft: null, tour: undefined, arenaMedals: ['glass', 'overhead', 'precision'] } as unknown as typeof s.delta : s.delta; return careerGoals(delta, s.rpg, { ...s.inc!, world: { ...s.inc!.world!, ...(ambition ? { ambition } : {}) } }, undefined, true, cups); };
 const show = (n: number, cups?: CupProgress) => { const s = saves.get(n)!, career = goals(n, cups), idle = { ...s.delta, draft: null, tour: undefined } as unknown as typeof s.delta;
   return renderToStaticMarkup(<CareerGoal state={idle} inc={s.inc} career={career} next={career.goals[0]} onNext={() => {}} t={t} ru={false} />); };
 
-it('puts the road to the World Cup first after the last club, one lawful step at a time', () => {
+it('puts the road to the World Cup first after the Arena medals, one lawful step at a time', () => {
   expect(goals(150, { titles: {}, open: [], league: true }).goals[0]).toMatchObject({ route: 'cup', tier: 'league', title: ['Win a set in the World League', expect.any(String)], have: 0, need: 4 });
   expect(goals(150, { titles: {}, open: ['open'] }).goals[0]).toMatchObject({ tier: 'open', have: 0 });
   expect(goals(150, { titles: { open: 1, regional: 2 }, open: ['open', 'regional', 'national'] }).goals[0]).toMatchObject({ tier: 'national', have: 2, need: 4 });

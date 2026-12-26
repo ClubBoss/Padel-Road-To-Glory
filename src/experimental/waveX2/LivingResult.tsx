@@ -705,7 +705,9 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
   const displayedCash = firstTitleDuplicate || sealed ? setCash : totalCash;
   const seriesFollowup = importedLeg && shownNext?.live && shownNext.champion && shownNext.rivalName === seriesTitle
     ? seriesTitle : undefined;
-  const primaryLabel = rankedEvent ? (rankedEvent.active?(rankedEvent.format==='cup'?t('Prepare cup final','Подготовить финал кубка'):t('Next league set','Следующий сет лиги')):(rankedEvent.format==='cup'?t('View cup bracket','Сетка кубка'):t('View league standings','Таблица лиги'))) : primaryVeteranRematch ? t('Review veteran rematch setup','К подготовке ветеранского реванша') : onReturnClubRevisit ? t('Back to Arena','Назад на Арену') : arenaReview ? arenaReview.kind==='qualifier'?t('Review qualifying set','К отборочному сету'):arenaReview.retry ? t('Review cup rematch setup','К настройкам реванша в кубке') : t('Review next cup setup','К настройкам следующего кубка') : seriesFollowup ? oldSeries?.lost === 1 ? t('See deciding set', 'К решающему сету')
+  const primaryLabel = rankedEvent ? (rankedEvent.active?(rankedEvent.format==='cup'?t('Prepare cup final','Подготовить финал кубка'):t('Next league set','Следующий сет лиги')):(rankedEvent.format==='cup'?t('View cup bracket','Сетка кубка'):t('View league standings','Таблица лиги'))) : primaryVeteranRematch ? t('Review veteran rematch setup','К подготовке ветеранского реванша') : onReturnClubRevisit ? t('Back to Arena','Назад на Арену') 
+    : arenaReview && careerInc?.world ? arenaReview.kind === 'qualifier' ? t('Play next set', 'Следующий сет') : arenaReview.retry ? t('Rematch', 'Реванш') : `Next: ${ARENA_NAMES.en[arenaReview.event]}`
+    : arenaReview ? arenaReview.kind==='qualifier'?t('Review qualifying set','К отборочному сету'):arenaReview.retry ? t('Review cup rematch setup','К настройкам реванша в кубке') : t('Review next cup setup','К настройкам следующего кубка') : seriesFollowup ? oldSeries?.lost === 1 ? t('See deciding set', 'К решающему сету')
     : t('See next title set', 'К следующему титульному сету')
     : titleObjective ? t(`Next: ${titleObjective.title}`, `Далее: ${titleObjective.title}`)
     : tone === 'milestone' || importedLeg ? t('See your road', 'Ваш путь') : reward.won
@@ -1024,7 +1026,7 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
       </div>;
   const shownPp = sealed ? Math.max(0, pp - casePP) : pp;
   const gains = <div className="x2-gains" data-no-pp={premiumVisualResult && shownPp === 0 || undefined} aria-label={t('Set rewards', 'Награды за сет')}>
-      <div className="x2-gain" data-zero={displayedCash === 0 ? 'true' : undefined}><span><Coins size={13} aria-hidden="true" />{showPurse && (duplicateCash === 0 || firstTitleDuplicate) ? t('Match Cash', 'Деньги за сет') : t('Cash', 'Деньги')}</span><strong>+{formatResultCash(displayedCash, ru)}</strong></div>
+      <div className="x2-gain" data-zero={displayedCash === 0 ? 'true' : undefined}><span><Coins size={13} aria-hidden="true" />{!careerInc?.world && showPurse && (duplicateCash === 0 || firstTitleDuplicate) ? t('Match Cash', 'Деньги за сет') : t('Cash', 'Деньги')}</span><strong>+{formatResultCash(displayedCash, ru)}</strong></div>
       <div className="x2-gain" data-zero={(rpgGain ?? reward.xp) === 0 ? 'true' : undefined}><span><Zap size={13} aria-hidden="true" />{rpgGain === undefined ? "XP" : t("Athlete XP","Опыт атлета")}</span><strong data-testid="wx-athlete-xp">+{rpgGain ?? reward.xp}</strong></div>
       {(!premiumVisualResult || shownPp > 0) && <div className="x2-gain" data-zero={shownPp === 0 ? 'true' : undefined}><span><Sparkles size={13} aria-hidden="true" />PP</span><strong>+{shownPp}</strong></div>}
       {!calm && athleteCadence}

@@ -404,7 +404,7 @@ The third agent played as a club padel player who likes builds and tactics (new 
   It recommends nothing. Point events are not in the save, so after a reload only the records remain.
 - "Learn for free" and "Move your points · Free" stayed bright while an Arena tour kept them shut, and did nothing. Both now say until when
   (`closedUntil.ts`). The rule itself is unchanged.
-- Not a fault: the record under each plan on Match is the whole career's. The record against one pair is on the result.
+- The record under each plan on Match was the whole career's; since the walk-through of 26 Dec it is against the shown pair.
 
 ## Imitated players, fifth pass (25 Dec, main 6817733)
 
@@ -584,3 +584,17 @@ Settings, last section: Save a copy, Restore. Code: `liveSettlement/careerFile.t
 - After the Crown sets, tours, ranked cups and evenings at earlier clubs are played at four clubs with four bounces: mark `groundV1`, numbers, calendar and measurements in `docs/ground-1.md`.
 - `RivalMemory.at` (optional) counts wins over a pair by club. The Match screen shows them as four small courts (`careerWorld/GroundStrip.tsx`), the result names a first win at a club.
 - "Revisit earlier clubs" now stands under the Play button, so the strip does not push Play down.
+
+## One game, not twenty waves (walk-through of main after PR 141-165)
+
+The whole game was walked as one player: a new career set by set, a third-club title, the weeks after the Crown and a career of 320 sets. The seams were in words and order, not in rules. No price, chance, reward, mode or story event changed.
+
+- **After the Crown one set had four names**: "Next cup" (Home), "Club set" (Match), "Win a set in the World League" (Career), "Review qualifying set" (Result). `careerWorld/arenaStep.ts` is now the one place that says what the next set is for; all four read it. A new screen that names the next set after the Crown must read it too.
+- **Career's first goal after the Crown** (no goal of the player's own): the open tour, then the three Arena medals (chapter 6), then the World League and its cups. Before, it named the League first, which an open tour forbids and which the story asks for only in chapter 7.
+- **The record under each plan on Match is against the shown pair** (`planRecord(world, rival)`), like the total on Home. The whole career's balance stood there without saying so: 6-4 beside a 0-7 record. This replaces the note in the fifth pass of the imitated players.
+- **"Set" everywhere.** Match said "Club match / Play match", the rest "set". A short format now ends with "You won" / "You lost", a full one with "Set won" / "Set lost".
+- **Home button** no longer turns into "Continue match setup" after a look at Match.
+- **Home shows one piece of news** above the story: a closed case, else a new section, else "Next time". A new section is not announced when the story step below leads to the same place. "Next time: a new skill point" is silent while a point is waiting.
+- **The story row** names the chapter when its step is the set the button above already offers.
+- "Now open: Mentors" is not repeated on every Athlete tab; only sections that live there are announced there.
+- Career road: the label of the current stop no longer covers the goal in chapter 3.
