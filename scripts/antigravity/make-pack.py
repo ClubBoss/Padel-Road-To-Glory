@@ -130,7 +130,7 @@ WAVES = (
     'starting-kit story-people bakery keepsakes trophies chests emblems stage-1 stage-2 stage-3 projects',
     'things-1 things-2 things-3 matchday-1 matchday-2 crowd-1 crowd-2 home-5 home-6 home-7 home-8',
     'chapter-8 chapter-9 chapter-10 chapter-11 chapter-12 world-1 world-2 sofia-body victory motion-alex',
-    'motion-mateo motion-mia motion-leo motion-nora motion-sam',
+    'case-common case-rare case-epic case-legendary',
 )
 
 
@@ -195,9 +195,8 @@ def players():
     charge = ('forehand, 1 of 5: turned side-on, playing fist drawn back at waist height', 'forehand, 2 of 5: same stance, playing fist drawn back at shoulder height',
               'forehand, 3 of 5: same stance, playing fist drawn back above the shoulder, elbow high', 'forehand, 4 of 5: contact, playing arm reaching out at hip height, weight on the front foot',
               'forehand, 5 of 5: follow-through, playing hand across the body at shoulder height')
-    for who, text, back, board in (('alex', 'man with tousled brown hair, teal shirt, navy shorts', True, 'alex'), ('mateo', 'man with short black hair, teal shirt, navy shorts', True, 'mateo'),
-                                   ('mia', 'woman with a brown ponytail, orange shirt, navy shorts', False, 'board'), ('leo', 'man with black hair, orange shirt, navy shorts', False, 'board'),
-                                   ('nora', 'woman with a blond bun, cream shirt with green shoulders, dark shorts', False, 'nora-sam'), ('sam', 'man with a black buzz cut, grey-green shirt, dark shorts', False, 'nora-sam')):
+    # Only Alex was drawn: hands and sides changed from frame to frame, so the other five were dropped on 26 Dec.
+    for who, text, back, board in (('alex', 'man with tousled brown hair, teal shirt, navy shorts', True, 'alex'),):
         side = 'right' if back else 'left'
         view = 'from behind, facing away from the viewer' if back else 'from the front, facing the viewer'
         sheet(f'motion-{who}', 6, 5, 2, [frame(who, act, t) for act in ('forehand', 'backhand') for t in (charge if back and act == 'forehand' else steps(act))],
@@ -265,6 +264,12 @@ def main():
     tint = {'common': 'teal and copper', 'rare': 'blue and silver', 'epic': 'violet and silver', 'legendary': 'gold and deep navy with a laurel lock'}
     sheet('chests', 1, 4, 2, [icon(f'icons/chest-{g}-{s}', f'{s} sports chest, {tint[g]}' + (', warm light rising from inside' if s == 'open' else ''), f'{R}chest-{g}-{s}.webp') for g, s in chests],
           grid(4, 2, obj) + 'The same sports equipment chest in four ranks: closed in the top row, open in the bottom row, one size and one angle. The second attached picture shows today\'s placeholders in the same order. ', aspect='16:9')
+    # Large cases for the opening scene: the painted small ones are the pattern, one sheet per rank keeps the detail.
+    says = (('closed', 'closed, lid down and locked'), ('ajar', 'lid lifted by a hand\'s width, a bright line of golden light in the gap, the inside not visible'), ('open', 'lid fully open, soft golden light inside, nothing else in it'))
+    for g in tint:
+        sheet(f'case-{g}', 1, 2, 2, [(f'career-art/cases/{g}-{s}.webp', 768, 768, 90, 'object', None if s == 'ajar' else f'career-art/icons/chest-{g}-{"open" if s == "open" else "closed"}.webp', text) for s, text in says],
+              grid(2, 2, 'the same sports equipment chest') + f'Rank colours: {tint[g]}. Redraw the chest of the second attached picture large and rich in detail: wood and leather grain, worn metal edges, rivets, stitched straps. '
+              'It is one chest at three moments: exactly the same body, size, angle and place in every cell, only the lid moves. The last cell stays empty. No rays outside the chest, no glow behind it, no ground. ')
     E = 'duet-visual-excellence/career/emblem-'
     sheet('emblems', 1, 3, 3, [
         icon('icons/emblem-club-0', 'gold-edged shield of a brick hometown club: crossed rackets and a ball', 'wave-x8/career/emblem-municipal-club.webp'),

@@ -5,7 +5,7 @@ Every picture must look as if one artist painted it in one week: beautiful, warm
 
 WAVES
 The script gives the sheets in the right order. A wave is about one quota window.
-0 and 1 are finished (22 sheets). 2: home things, sponsors, matchday, spectators, homes 5 to 8 (11). 3: story, world faces, first court frames (10). 4: the other court players (5).
+0 to 3 are finished (43 sheets). 4: large cases for the opening scene (4).
 
 ONE SHEET = THESE STEPS
 1. python3 scripts/antigravity/cut-art.py next
@@ -28,8 +28,8 @@ SAVE QUOTA
 - One image call at a time. Never generate variants, and never one cell separately.
 - Do not open the raw image as well as the preview. Do not reprint prompts or describe pictures at length: one line per sheet.
 - A server error (503) is not a try: wait a minute and call again. When quota runs out (429): commit, push, say when it resets and stop. "continue" then means step 1 again.
-- Budget: 26 calls plus at most 5 repeats.
-- The motion sheets are hard to keep consistent. If motion-alex is weak, do not repeat it and do not draw wave 4; say so and stop.
+- Budget: 4 calls plus at most 2 repeats.
+- A case sheet is good when the three chests are the same object in the same place and only the lid moves. That matters more than extra detail.
 
 LIMITS
 Change only files the script writes. No game code, no other art, no edits to scripts/antigravity. Do not install the project, start the game or run its tests. Do not copy other games, characters, brands or real people. Do not merge anything into main and do not push to main.
