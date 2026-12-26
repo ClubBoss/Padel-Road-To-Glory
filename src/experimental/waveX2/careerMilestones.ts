@@ -124,7 +124,7 @@ export function careerMilestones(state: DeltaState, rpg: RpgState | undefined, i
     title: [`Legacy Wing ${w} built`, `Крыло наследия ${w} построено`], detail: [`Peak Mastery up to tier ${8 + w === 9 ? 'IX' : 'X'}`, `мастерство пика до уровня ${8 + w === 9 ? 'IX' : 'X'}`] });
   if (pm?.identity) list.push({ id: `identity-${pm.identity}`, title: PEAK_IDENTITY[pm.identity],
     detail: ['named by your most mastered attribute', 'по самой освоенной характеристике'] });
-  if (careerPhase(state, rpg) === 'legendary') list.push({ id: 'legend', title: ['Every development point earned', 'Все очки развития получены'] });
+  if (careerPhase(state, rpg) === 'legendary') list.push({ id: 'legend', title: ['Every skill point earned', 'Все очки развития получены'] });
   return list;
 }
 
@@ -133,7 +133,7 @@ const PHASES: readonly CareerPhase[] = ['early', 'intermediate', 'champion', 'le
 
 /**
  * The four existing career phases as a path, with what the existing careerPhase rule needs for the next one.
- * Nothing here unlocks a phase: phases follow titles, Arena medals and development points.
+ * Nothing here unlocks a phase: phases follow titles, Arena medals and skill points.
  */
 export function careerPath(state: DeltaState, rpg: RpgState | undefined) {
   const phase = careerPhase(state, rpg), at = PHASES.indexOf(phase);
@@ -144,7 +144,7 @@ export function careerPath(state: DeltaState, rpg: RpgState | undefined) {
   const next: Pair | undefined = phase === 'early' ? ['Next stage: win your first club title', 'Следующий этап: первый титул клуба']
     : phase === 'intermediate' ? [`Next stage: the Crown, ${state.cleared}/${FRONTIERS.length} club titles`, `Следующий этап: Корона, титулов ${state.cleared}/${FRONTIERS.length}`]
     : phase === 'champion' ? [
-      `Next stage: all three Arena medals (${medals}/3) and every development point${rpg && hasLongAthlete(rpg) && left !== undefined ? ` (${left} left)` : ''}`,
+      `Next stage: all three Arena medals (${medals}/3) and every skill point${rpg && hasLongAthlete(rpg) && left !== undefined ? ` (${left} left)` : ''}`,
       `Следующий этап: все три медали Арены (${medals}/3) и все очки развития${rpg && hasLongAthlete(rpg) && left !== undefined ? ` (осталось ${left})` : ''}`]
     : undefined;
   return { phase, stages, next };

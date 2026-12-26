@@ -960,7 +960,7 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
   const ResultOptions = compactOptions && !(worldResult && premiumVisualResult) ? 'details' : Fragment;
   const directAllocation = canAllocate && !waitingPoints && !(newPoint && unifiedAlphaVisualWorldEnabled()) && <button type="button" className={quickTrainingFirst ? 'x2-btn is-quiet' : 'x2-btn'}
         data-testid="result-development" aria-describedby={savedWinHint ? "result-banked-win-development" : undefined} disabled={busy} onClick={onDevelopment}>
-        {savedWinAllocation ? t('Use saved development points', 'Вложить сохранённые очки')
+        {savedWinAllocation ? t('Use saved skill points', 'Вложить сохранённые очки')
           : quickTrainingFirst ? t('Live development', 'Развитие для Live') :
             newPoint && athleteRpg?.athleteDevelopmentV1===3 ? t('Use earned point','Вложить заработанное очко') : t('Develop athlete', 'Развить атлета')}
       </button>;
@@ -1031,7 +1031,7 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
     </div>;
   const pointCard = pointWaits && <section className="living-result-earned-development" data-testid="result-new-point">
       <span className="living-result-point-emblem" aria-hidden="true"><Award size={26} /></span>
-      <div><strong>{waitingPoints > 1 ? `${waitingPoints} development points to use` : !newPoint ? '1 development point to use' : t('New development point earned', 'Заработано очко развития')}</strong>
+      <div><strong>{waitingPoints > 1 ? `${waitingPoints} skill points to use` : !newPoint ? '1 skill point to use' : t('New skill point earned', 'Заработано очко развития')}</strong>
         {(!premiumVisualResult || !canAllocate && !waitingPoints) && <small>{t('Keep growing your permanent athlete build.', 'Продолжайте развивать специализацию атлета.')}</small>}</div>
       {(canAllocate || waitingPoints > 0) && <button type="button" className="x2-btn" disabled={busy} onClick={onDevelopment}
         data-testid="result-development">{waitingPoints > 1 ? 'Use them now' : t('Use earned point', 'Вложить очко')}</button>}
@@ -1420,7 +1420,7 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
           {!calm && receipts}
           {problemText && <p role="alert" className="living-result-note">{problemText}</p>}
           {equipFailed && <p role="alert" className="living-result-note">{t('Could not equip. Try again or keep playing.', 'Не удалось надеть. Повторите или продолжите игру.')}</p>}
-          {newPoint && !unifiedAlphaVisualWorldEnabled() && <p className="living-result-note" data-testid="result-new-point">{t('New development point earned', 'Заработано очко развития')}</p>}
+          {newPoint && !unifiedAlphaVisualWorldEnabled() && <p className="living-result-note" data-testid="result-new-point">{t('New skill point earned', 'Заработано очко развития')}</p>}
           {!calm && after}
         </div>
         {adaptiveReceipt && moreBelow && (
@@ -1449,7 +1449,7 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
           {veteranContinuation && veteranOutcomeProgress}
           {!calm && road}
           {rankedEvent&&<section className="x2-inset" data-testid="ranked-event-receipt">
-            <strong>{rankedEvent.format==='cup'?(rankedEvent.tier==='world'?t('World Championship · TEST','Мировой чемпионат · TEST'):rankedEvent.tier==='national'?t('National Cup','Национальный кубок'):rankedEvent.tier==='regional'?t('Regional Cup','Региональный кубок'):t('Open Cup','Открытый кубок')):t('World League','Мировая лига')} · {t(`Event ${rankedEvent.ordinal}`,`Событие ${rankedEvent.ordinal}`)}</strong>
+            <strong>{rankedEvent.format==='cup'?(rankedEvent.tier==='world'?t('World Cup · TEST','Мировой чемпионат · TEST'):rankedEvent.tier==='national'?t('National Cup','Национальный кубок'):rankedEvent.tier==='regional'?t('Regional Cup','Региональный кубок'):t('Open Cup','Открытый кубок')):t('World League','Мировая лига')} · {t(`Event ${rankedEvent.ordinal}`,`Событие ${rankedEvent.ordinal}`)}</strong>
             {!rankedHeadline && <p className="x2-small">{rankedEvent.active?t(`Set counted. Next: ${rankedEvent.nextRival??''}`,`Сет засчитан. Далее: ${rankedEvent.nextRival??''}`):
               rankedEvent.format==='cup'?rankedEvent.placement==='champion'?t('Real final won · Cup champion','Настоящий финал выигран · чемпион кубка'):rankedEvent.placement==='runner-up'?t('Final played · Runner-up','Финал сыгран · финалист'):t('Semifinal completed · eliminated','Полуфинал сыгран · выбывание'):rankedEvent.place!==undefined?t(`Both real sets completed · place ${rankedEvent.place}`,`Оба реальных сета сыграны · место ${rankedEvent.place}`):t('Event completed.','Событие завершено.')}</p>}
             {careerInc?.world&&!rankedEvent.active?<RankGain state={state} inc={careerInc} ru={ru}/>:<small>{t('Ordinary match rewards only.','Только обычные награды матча.')}</small>}

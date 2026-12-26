@@ -17,7 +17,7 @@ export function MergeShelf({ archive, t, ru }: { archive: ArchiveProgress; t: T;
   const sets = ARCHIVE_TIERS.flatMap(tier => ARCHIVE_GRADES.map(grade => ({ key: `${tier}:${grade}`, name: archiveSeriesName(t, tier), grade,
     count: ARCHIVE_SLOTS.filter(slot => archive.owned.some(id => archiveFamilyId(id) === `${tier}:${slot}:${grade}`)).length }))).filter(set => set.count > 0);
   return <div className="cw-merge" data-testid="equipment-mastery">
-    <p>{t('An exact duplicate from a case raises the item. Works on worn items in Live.', 'Точный дубликат из кейса поднимает уровень вещи. Действует на надетые вещи в Live.')}</p>
+    <p>{t('An exact duplicate from a case levels up your item. The bonus works on court while you wear it.', 'Точный дубликат из кейса поднимает уровень вещи. Действует на надетые вещи в Live.')}</p>
     <ul className="cw-merge-items">{items.map(({ id, copies, level, next, worn }) => {
       const [series, kind] = archiveShortName(t, id), rate = level > 1 ? displayMasteryRate(masteryItemRate(archive, id, copies), ru) : undefined;
       const state = next === undefined ? t('top level', 'предел') : t(`${copies} of ${next} copies to ${LEVEL[level]}`, `${copies} из ${next} копий до ${LEVEL[level]}`);

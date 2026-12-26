@@ -39,7 +39,7 @@ describe('career build surfaces', () => {
     expect(home).toContain('data-step="review"');
     expect(home).not.toContain('data-testid="wx-home-build-point"');
     const result = renderToStaticMarkup(<ResultBuildStep {...props} onOpen={noop}/>);
-    expect(result).toContain('review the development point or Soft Angle');
+    expect(result).toContain('review the skill point or Soft Angle');
     const noAuthority = renderToStaticMarkup(<CareerBuildCard {...props} onAllocate={noop} onChoose={noop}/>);
     expect(noAuthority).not.toContain('data-testid="wx-career-build-point"');
     expect(noAuthority).not.toContain('data-testid="wx-career-build-review-point"');

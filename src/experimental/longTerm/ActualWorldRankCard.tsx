@@ -18,7 +18,7 @@ const PLAYER='you';
 type Props=Readonly<{view?:ActualWorldRankView;you:string;t:T;kit?:KitView;sharedNote?:boolean;onGear?:(keyboard:boolean)=>void;/** Career World TEST: every player has their own points and place. */personal?:PersonalRanking}>;
 
 function placementLabel(format:'mini'|'cup',placement:string,t:T,tier?:'open'|'regional'|'national'|'world'):string{
-  if(format==='cup'&&tier==='world')return placement==='champion'?t('World Championship winner · TEST','Победитель мирового чемпионата · TEST'):placement==='runner-up'?t('World Championship finalist','Финалист мирового чемпионата'):t('World Championship semifinal','Полуфинал мирового чемпионата');
+  if(format==='cup'&&tier==='world')return placement==='champion'?t('World Cup winner · TEST','Победитель мирового чемпионата · TEST'):placement==='runner-up'?t('World Cup finalist','Финалист мирового чемпионата'):t('World Cup semifinal','Полуфинал мирового чемпионата');
   if(format==='cup'&&tier==='national')return placement==='champion'?t('National Cup champion','Чемпион национального кубка'):placement==='runner-up'?t('National Cup finalist','Финалист национального кубка'):t('National Cup semifinal','Полуфинал национального кубка');
   if(format==='cup'&&tier==='regional')return placement==='champion'?t('Regional Cup champion','Чемпион регионального кубка'):placement==='runner-up'?t('Regional Cup finalist','Финалист регионального кубка'):t('Regional Cup semifinal','Полуфинал регионального кубка');
   if(format==='cup'){

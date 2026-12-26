@@ -697,7 +697,7 @@ it('names the pair that actually played on the exact Live scoreboard, not the cu
   }
 });
 
-it('offers saved development points after an exact ordinary Live win when the next opponent is preserved', () => {
+it('offers saved skill points after an exact ordinary Live win when the next opponent is preserved', () => {
   const base = playLiveSet(stageSetup('advanced').setup, PHYSICAL_POWER_V1_SCALE, 'idle');
   const state = {...createArchiveCareer(1000,'sport-stable'), matchSeq:1, localWins:1};
   const rival = 'Mia & Leo';
@@ -709,7 +709,7 @@ it('offers saved development points after an exact ordinary Live win when the ne
     {...actions} state={state} reward={reward} liveRecord={liveRecord} clubhouse explainRewardSource
     preserveLossTraining canSpendDevelopmentPoint onDevelopment={()=>{}} nextLive nextIntent={next}
     bankedWinDevelopmentRival={next.rivalName} {...props}/>);
-  expect(render()).toContain('Use saved development points');
+  expect(render()).toContain('Use saved skill points');
   expect(render()).toContain('After development: Nora &amp; Sam');
   expect(render()).not.toContain('result-new-point');
   expect(render()).toContain('wx-reward-next');
@@ -1236,7 +1236,7 @@ it('detects hidden rewards or gear below the Result fold and clears near bottom'
   expect(hasResultOverflowBelow({ scrollHeight: 326, clientHeight: 320, scrollTop: 0 })).toBe(false);
 });
 
-it('gives a genuinely earned development point one immediate action on the unified result, not on a non-award', () => {
+it('gives a genuinely earned skill point one immediate action on the unified result, not on a non-award', () => {
   const url=localCareerUrl({profile:'full',unifiedAlpha:true});
   vi.stubGlobal('window',{location:url});
   try {

@@ -20,7 +20,7 @@ describe('A permanent point has an explicit, truthful, optional review', () => {
     expect(JSON.stringify(earned)).toBe(before);
     const html=renderToStaticMarkup(<PointAllocationReview choice={p} onInvest={noop} onKeep={noop} t={text} />);
     expect(html).toContain('Control: development rank 0 → 1');
-    expect(html).toContain('0 development points left');
+    expect(html).toContain('0 skill points left');
     expect(html).toContain('Learn Soft Angle for free');
     expect(html).toContain('Equipping still needs a free point');
     expect(html).toContain('Keep point');
@@ -30,7 +30,7 @@ describe('A permanent point has an explicit, truthful, optional review', () => {
     const before = JSON.stringify(earned);
     const review = (rpg: typeof earned) => renderToStaticMarkup(<PointAllocationReview choice={pointAllocationPreview(rpg,delta,'agility')!}
       netRush onInvest={noop} onKeep={noop} t={text} />);
-    expect(review(earned)).toContain('Learn Net Rush for free after investing. Equipping still needs another development point.');
+    expect(review(earned)).toContain('Learn Net Rush for free after investing. Equipping still needs another skill point.');
     const second = creditSet(earned, {id:'second-finished-set',won:false});
     expect(review(second)).toContain('One more free point equips it for Live.');
     expect(review({...earned,xp:160,ranks:{...earned.ranks,power:7}})).toContain('can learn Net Rush but cannot equip it');

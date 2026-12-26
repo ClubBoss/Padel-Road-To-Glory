@@ -77,11 +77,11 @@ function verifiedPlacement(last:RankedCupView['last']){
   if(last.placement==='champion'&&final.won&&last.winnerId==='you')return 'champion';
 }
 function cupName(tier:CupTier|undefined,t:T){
-  switch(tier){case 'regional':return t('Regional Cup','Региональный кубок');case 'national':return t('National Cup','Национальный кубок');case 'world':return t('World Championship','Мировой чемпионат');default:return t('Open Cup','Открытый кубок');}
+  switch(tier){case 'regional':return t('Regional Cup','Региональный кубок');case 'national':return t('National Cup','Национальный кубок');case 'world':return t('World Cup','Мировой чемпионат');default:return t('Open Cup','Открытый кубок');}
 }
 function tierEvent(tier:CupTier|undefined,ordinal:number,t:T){return tier&&tier!=='open'?`${cupName(tier,t)} ${ordinal}`:t(`Cup ${ordinal}`,`Кубок ${ordinal}`);}
 function placementLabel(placement:ReturnType<typeof verifiedPlacement>,t:T,tier?:CupTier){
-  if(tier==='world')return placement==='champion'?t('World Championship winner · TEST','Победитель мирового чемпионата · TEST'):placement==='runner-up'?t('World Championship finalist','Финалист мирового чемпионата'):t('World Championship semifinal','Полуфинал мирового чемпионата');
+  if(tier==='world')return placement==='champion'?t('World Cup winner · TEST','Победитель мирового чемпионата · TEST'):placement==='runner-up'?t('World Cup finalist','Финалист мирового чемпионата'):t('World Cup semifinal','Полуфинал мирового чемпионата');
   if(tier==='national')return placement==='champion'?t('National Cup champion','Чемпион национального кубка'):placement==='runner-up'?t('National Cup runner-up','Финалист национального кубка'):t('National Cup semifinal','Полуфинал национального кубка');
   if(tier==='regional')return placement==='champion'?t('Regional Cup champion','Чемпион регионального кубка'):placement==='runner-up'?t('Regional Cup runner-up','Финалист регионального кубка'):t('Regional Cup semifinal','Полуфинал регионального кубка');
   return placement==='champion'?t('Cup champion','Чемпион кубка'):placement==='runner-up'?t('Runner-up','Финалист'):t('Semifinal finish','Выход в полуфинал');
@@ -100,7 +100,7 @@ function HigherCupEntry({tier,access,canStart,disabled,onStart,t}:{tier:'nationa
       <ul>{access.roster.map(pair=><li key={pair.id}><strong>{pair.name}</strong>{pair.worldProfile&&<small>{opponentLevel(pair.worldProfile,t)} · {opponentStyle(pair.worldProfile,t)}</small>}</li>)}</ul>
     </details>}
     <button type="button" className="x2-btn is-quiet ranked-league-primary" data-testid={`ranked-${tier}-start`} disabled={disabled||!canStart||!access.ready} onClick={event=>onStart(event.detail===0)}>
-      {tier==='national'?t('Enter National Cup','Вступить в национальный кубок'):t('Enter World Championship','Вступить в мировой чемпионат')}
+      {tier==='national'?t('Enter National Cup','Вступить в национальный кубок'):t('Enter World Cup','Вступить в мировой чемпионат')}
     </button>
   </div>;
 }

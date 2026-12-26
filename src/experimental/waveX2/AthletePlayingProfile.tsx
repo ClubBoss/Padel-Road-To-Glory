@@ -28,9 +28,9 @@ export function SavedAthleteCadence({ rpg, t, state }: { rpg: RpgState; t: T; st
       <AthleteCadenceMeter xp={rpg.xp} target={target}
         label={hasLongAthlete(rpg)?t('XP toward next level','Опыт до следующего уровня'):t('XP toward next point', 'Опыт до следующего очка')} />
     </> : <>
-      {/* The career can continue, but more set XP cannot mint another development point. */}
-      <span>{t(`Athlete Lv ${athleteLevel(rpg)} · all development points earned`, `Ур. атлета ${athleteLevel(rpg)} · все очки развития получены`)}</span>
-      <small> · {t('More match XP does not earn another development point.',
+      {/* The career can continue, but more set XP cannot mint another skill point. */}
+      <span>{t(`Athlete Lv ${athleteLevel(rpg)} · all skill points earned`, `Ур. атлета ${athleteLevel(rpg)} · все очки развития получены`)}</span>
+      <small> · {t('More match XP does not earn another skill point.',
         'Дальнейший опыт за матчи не даёт новых очков развития.')}</small>
     </>}
   </div>;
@@ -104,7 +104,7 @@ export function AthletePlayingProfile({state, ranks, rpg, ru, t, openTraining, o
         <p>{catalogue
           ? <>{t('Ordinary Live techniques','Приёмы обычного Live')}: <strong>{catalogue.join(' · ') || t('None equipped','Не выбраны')}</strong></>
           : <>{t('Live · Soft Angle','Live · «Мягкий угол»')}: <strong>{technique}</strong></>}.{' '}
-          {t(`Development points available: ${points}`, `Свободных очков развития: ${points}`)}.</p>
+          {t(`Skill points available: ${points}`, `Свободных очков развития: ${points}`)}.</p>
         {!catalogue && angleNext && <p data-testid="wx-playing-profile-angle-next">{angleNext}</p>}
         {!state.draft && <div className="x2-split">
           {Boolean(points) && openAttributes && <button type="button" className="x2-btn" style={{minHeight:44}} onClick={openAttributes}>

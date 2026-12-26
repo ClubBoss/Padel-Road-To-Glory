@@ -38,7 +38,7 @@ export function LiveSpecializations({rpg, fluency, ru, disabled, onApply}: {
           </small> : option.status === 'learning-required' ? <small>{t('Learn this technique below first.','Сначала изучите приём ниже.')}</small>
           : option.status === 'fluency-required' ? <small>{t('Match proof still needed: use the equipped technique on a scoring point in Crown Mastery.',
               'Нужно подтверждение в матче: примените оснащённый приём в выигранном розыгрыше «Мастерства после короны».')}</small>
-          : option.status === 'point-required' ? <small>{t('Needs one free development point.', 'Нужно одно свободное очко развития.')}</small>
+          : option.status === 'point-required' ? <small>{t('Needs one free skill point.', 'Нужно одно свободное очко развития.')}</small>
           : <>
             <small>{t('Tier', 'Уровень')} {option.tier}/3: {tierReach(technique, option.tier, t)}.
               {option.releasesOther && t(' Applying this removes the other active technique but keeps it learned.',

@@ -476,14 +476,14 @@ export function IncHomePanelContent({ prop, state, ru, t, disabled, earthActive,
       {inline && ' · '}{t(`Athlete Lv ${level}`, `Ур. атлета ${level}`)}
       {next !== undefined && <> <span className="x2-num">{longAthlete.xp}/{next} XP</span></>}
       {remainingSp(longAthlete) > 0 && pointLevel !== undefined
-        ? <> · {t(`next development point at Lv ${pointLevel}`, `следующее очко развития на ур. ${pointLevel}`)}</>
+        ? <> · {t(`next skill point at Lv ${pointLevel}`, `следующее очко развития на ур. ${pointLevel}`)}</>
         : <PrimeOrDone rpg={longAthlete} atCap={next === undefined} t={t} />}
     </small>;
   })() : lvl !== null && xp !== undefined && (
     <small className={inline ? undefined : 'clubhouse-home-level'} data-testid="inc2-career-level">
       {inline && ' · '}{lvl >= LEGACY_XP_THRESHOLDS.length
-        // Development points stop at the last legacy threshold; higher display levels granted nothing.
-        ? t(`Athlete Lv ${LEGACY_XP_THRESHOLDS.length} · all development points earned`,
+        // Skill points stop at the last legacy threshold; higher display levels granted nothing.
+        ? t(`Athlete Lv ${LEGACY_XP_THRESHOLDS.length} · all skill points earned`,
             `Ур. атлета ${LEGACY_XP_THRESHOLDS.length} · все очки развития получены`)
         : <>{t(`Athlete Lv ${lvl}`, `Ур. атлета ${lvl}`)} <span className="x2-num">{xp}/{careerXpThreshold(c, lvl + 1)} XP</span></>}
     </small>

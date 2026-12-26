@@ -188,7 +188,7 @@ export function ResultBuildStep({ state, rpg, build, onOpen, ru, t }: {
 }) {
   const steps = buildSteps(state, rpg, build);
   const next = steps.pointNeedsTechniqueReview
-    ? rpg && angleAccess(rpg) ? t('review the development point or Soft Angle', 'выбрать вложение очка или «Мягкий угол»')
+    ? rpg && angleAccess(rpg) ? t('review the skill point or Soft Angle', 'выбрать вложение очка или «Мягкий угол»')
       : t('review what investing unlocks', 'посмотреть, что откроет вложение очка')
     : steps.angleReview === 'equip' ? t('review Soft Angle for Live', 'посмотреть «Мягкий угол» для Live')
     : steps.pointAxis ? t(`place a point in ${axisLabel(steps.pointAxis, false)}`, `вложить очко в «${axisLabel(steps.pointAxis, true)}»`)

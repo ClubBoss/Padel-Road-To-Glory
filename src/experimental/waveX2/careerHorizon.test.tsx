@@ -37,7 +37,7 @@ describe('career horizon (read-only goals from saved records)', () => {
     expect(title.brings?.[0]).toBe('sponsor $12/h → $24/h · fame ×2 → ×3, wider clip reach · opens Coastal Masters');
     const point = goals.find(goal => goal.id === 'athlete-point')!;
     expect(point).toMatchObject({ term: 'career', route: 'athlete', need: LONG_ATHLETE_THRESHOLDS[11], from: 160 });
-    expect(point.title[0]).toBe('Athlete level 12: +1 development point (Lv 8 now)');
+    expect(point.title[0]).toBe('Athlete level 12: +1 skill point (Lv 8 now)');
     expect(goals.find(goal => goal.id === 'next-home')!.title[0]).toBe('Move to Shared Flat: all five trainers to Lv 25 (0/5 ready)');
   });
 
@@ -139,7 +139,7 @@ describe('return summary (presentation memory only)', () => {
     const before = returnSnapshot('1', 0, d, rpg, inc(d));
     const after = returnSnapshot('1', 1, { ...d, matchSeq: d.matchSeq + 3, wins: d.wins + 2, cleared: d.cleared + 1 }, longRpg(180), { ...inc(d), fans: inc(d).fans + 40 });
     expect(returnLines(before, after).map(line => line.en)).toEqual([
-      '+1 club title', '3 sets played, 2 won', 'Athlete rank now: Club regular', 'Athlete level 7 → 9', '+1 development point', '+40 fans',
+      '+1 club title', '3 sets played, 2 won', 'Athlete rank now: Club regular', 'Athlete level 7 → 9', '+1 skill point', '+40 fans',
     ]);
     const store = memory();
     store.setItem(returnSnapshotKey('1'), JSON.stringify({ ...before, fans: -1 }));

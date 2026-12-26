@@ -6,7 +6,7 @@ import type {RankedEntryTier} from './rankedEntryPreparation';
 
 type Tier=RankedEntryTier;
 type Entry=Readonly<{tier:Tier;available:boolean;start: (keyboard:boolean)=>void}>;
-const labels:Record<Tier,readonly [string,string]>={league:['World League','Мировая лига'],open:['Open Cup','Открытый кубок'],regional:['Regional Cup','Региональный кубок'],national:['National Cup','Национальный кубок'],world:['World Championship','Мировой чемпионат']};
+const labels:Record<Tier,readonly [string,string]>={league:['World League','Мировая лига'],open:['Open Cup','Открытый кубок'],regional:['Regional Cup','Региональный кубок'],national:['National Cup','Национальный кубок'],world:['World Cup','Мировой чемпионат']};
 /** Existing admission callbacks only. Home stays a development hub, with the
  * highest currently playable event directly accessible and full standings on Career. */
 export function RankedHomeEntry({view,entries,disabled,onBrowse,onReviewGear,t,place}:{/** Career World TEST: the player's own place. */place?:number;view?:ActualWorldRankView;entries:readonly Entry[];disabled:boolean;onBrowse:(keyboard:boolean)=>void;onReviewGear?:(tier:Tier,keyboard:boolean)=>void;t:T}){

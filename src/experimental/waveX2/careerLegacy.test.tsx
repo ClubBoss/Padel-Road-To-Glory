@@ -67,7 +67,7 @@ describe('career phases and the long horizon (200–1000 sets)', () => {
     }
   });
 
-  it('keeps meaningful goals after the last development point and after level 100', () => {
+  it('keeps meaningful goals after the last skill point and after level 100', () => {
     // After the last title (or Arena reset), the next playable goal is
     // qualification, not an event that is not selectable. Once qualified,
     // the same future mastery and tour goals must still be present.

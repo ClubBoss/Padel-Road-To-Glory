@@ -1,12 +1,20 @@
 import { nextTierRank, permanentRank, techniqueAxis, techniqueTier, type RpgState, type TechniqueId } from '../../lib/legacies/progression';
+import { careerWorldPage } from '../careerWorld/flag';
 import type { T } from './waveX2Model';
 
 /** Integrated RPG v3 technique mastery copy. Read-only: each line mirrors what applyRpg freezes into the
  * next ordinary Live preparation (tier from permanent rank; Earth window from permanent Endurance). */
-// The element rank (development points plus training ranks), not the attribute total shown on the athlete card.
+// The element rank (skill points plus training ranks), not the attribute total shown on the athlete card.
 const axisName = (t: T, technique: TechniqueId) => technique === 'angle' ? t('Water rank', 'ранг Воды') : t('Air rank', 'ранг Воздуха');
 
+/** Career World courts play the wide technique law (simulation.ts: 5, 6, 7 m for the angle; a longer stretch per tier). English only for now. */
+const WORLD_REACH: Record<TechniqueId, readonly [string, string, string]> = {
+  angle: ['soft angles up to 5 m from the net', 'also from 6 m, and at a longer stretch', 'also from 7 m, and at nearly full stretch'],
+  rush: ['comfortable balls, deep into the open corner', 'also balls at a longer stretch', 'also balls at nearly full stretch'],
+};
+
 export function tierReach(technique: TechniqueId, tier: 1 | 2 | 3, t: T): string {
+  if (careerWorldPage()) return WORLD_REACH[technique][tier - 1]!;
   if (technique === 'angle') return tier === 1 ? t('short volleys close to the net', 'короткие удары с лёта у самой сетки')
     : tier === 2 ? t('also volleys aimed deep, angled to land within 4 m', 'также удары с лёта в глубину, переведённые в угол не дальше 4 м')
     : t('also faster balls, wider stretches and a step further from the net', 'также быстрые мячи, широкий вынос и шаг дальше от сетки');
@@ -32,8 +40,8 @@ export function TechniqueMastery({ rpg, technique, t }: { rpg: RpgState; techniq
     style={{ display: 'grid', gap: 4, marginTop: 8 }}>
     <small>{masteryLine(rpg, technique, t)}</small>
     <small>{technique === 'angle'
-      ? t('Water rank counts development points in Control plus Control training ranks.', 'Ранг Воды — очки развития в Контроле плюс ранги тренировки Контроля.')
-      : t('Air rank counts development points in Agility plus Agility training ranks.', 'Ранг Воздуха — очки развития в Ловкости плюс ранги тренировки Ловкости.')}</small>
+      ? t('Water rank counts skill points in Control plus Control training ranks.', 'Ранг Воды — очки развития в Контроле плюс ранги тренировки Контроля.')
+      : t('Air rank counts skill points in Agility plus Agility training ranks.', 'Ранг Воздуха — очки развития в Ловкости плюс ранги тренировки Ловкости.')}</small>
     <small>{t('Every tier still plays the ordinary shot unless the court read says the return gets harder. Technique mastery never overrides your Manual shot choice.',
       'На любом уровне остаётся обычный удар, если по расположению ответ не станет труднее. Мастерство приёма не меняет выбранный вами удар в ручном режиме.')}</small>
   </div>;

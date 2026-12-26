@@ -29,7 +29,7 @@ describe('reachable next mastery, not merely a nonzero point budget',()=>{
    objective.act?.(true);
    expect(train).toHaveBeenCalledWith('endurance',true);expect(talents).not.toHaveBeenCalled();
    const html=renderToStaticMarkup(<ul><PostCrownAthleteGoals goals={goals} routes={{train,talents}} t={t}/></ul>);
-   expect(html).toContain('Ranks still needed: 2. Development points free now: 1.');
+   expect(html).toContain('Ranks still needed: 2. Skill points free now: 1.');
    expect(html).not.toContain('lw-after-athlete-technique-angle');
    const more=creditSet(r,{id:'next',won:false});
    expect(availableSp(more)).toBe(2);expect(angle(more)).toMatchObject({route:'talents'});

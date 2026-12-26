@@ -89,9 +89,9 @@ describe('two permanent-technique choices, one existing live budget', () => {
     expect(html).not.toContain('data-testid="career-mastery-technique-angle-train-control"');
     expect(markup(rookie, {...mode, ru:true})).toContain('Вложение в Ловкость');
     const noSp = markup(allocate(rookie, 'power'), mode);
-    expect(noSp).toContain('Earn a development point through career sets');
+    expect(noSp).toContain('Earn a skill point through career sets');
     expect(noSp).not.toContain('career-mastery-technique-rush-review-agility');
-    expect(markup({...rookie,xp:160,ranks:{...rookie.ranks,power:8}}, mode)).toContain('has invested all its development points');
+    expect(markup({...rookie,xp:160,ranks:{...rookie.ranks,power:8}}, mode)).toContain('has invested all its skill points');
     expect(markup({...rookie,xp:20,ranks:{...rookie.ranks,control:1},learnedAngle:true,activeAngle:true}, mode))
       .toContain('Unequip Soft Angle to free a point');
     for (const h of [
@@ -123,7 +123,7 @@ describe('two permanent-technique choices, one existing live budget', () => {
     const mode = { careerMastery:true, staminaCareer:true, train:true };
     const empty = allocate({...freshRpg(),xp:12,sets:1},'power');
     const noPoint = markup(empty, mode);
-    expect(noPoint).toContain('Earn a development point through career sets to invest in Control.');
+    expect(noPoint).toContain('Earn a skill point through career sets to invest in Control.');
     expect(noPoint).not.toMatch(/career-mastery-technique-angle-review-control|career-mastery-technique-angle-train-control/);
     const capped = {...empty,xp:160,ranks:{...empty.ranks,power:8}};
     expect(markup(capped, mode)).toContain('The points in this build are already invested. You can still play without Soft Angle.');

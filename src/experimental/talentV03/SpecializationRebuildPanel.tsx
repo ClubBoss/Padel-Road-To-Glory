@@ -30,7 +30,7 @@ export function SpecializationRebuildPanel({rpg,delta,blocked,ru,act}:{rpg:RpgSt
  </fieldset>
  {next&&<div data-testid="rebuild-preview">
  <p>{t('Permanent ranks after rebuild','Постоянные ранги после перестройки')}: {axes.map(a=>labels[a][ru?1:0]+' '+permanentRank(rpg,a)+' → '+permanentRank(next,a)).join(' · ')}</p>
- <p>{t('Free development points','Свободные очки развития')}: {availableSp(rpg)} → {availableSp(next)}</p>
+ <p>{t('Free skill points','Свободные очки развития')}: {availableSp(rpg)} → {availableSp(next)}</p>
  <ul>{techniqueCatalogue(rpg).filter(id=>techniqueAccessV1(rpg,id)&&!techniqueAccessV1(next,id)).map(id=><li key={id}>{names[id][ru?1:0]}: {techniqueEquippedV1(rpg,id)?t('unequipped; point returned','снимается; очко возвращено'):t('rank requirement no longer met','требование ранга больше не выполнено')}</li>)}</ul>
  {!review?<button className="x2-btn" disabled={blocked} onClick={()=>setReview(rebuildReviewKey(rpg,delta.athlete.createdAtMs,delta.matchSeq))}>{t('Review one-time rebuild','Проверить одноразовую перестройку')}</button>:
  <div className="x2-split"><button data-testid="rebuild-confirm" className="x2-btn" disabled={blocked||review!==rebuildReviewKey(rpg,delta.athlete.createdAtMs,delta.matchSeq)} onClick={()=>act({type:'specialization-rebuild-v1',after:selection!,reviewed:review})}>{t('Confirm once','Подтвердить один раз')}</button><button className="x2-btn is-quiet" onClick={()=>{setReview(undefined);setSelection(undefined)}}>{t('Keep build','Сохранить сборку')}</button></div>}
