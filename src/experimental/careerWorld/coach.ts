@@ -1,4 +1,6 @@
 import { FRONTIERS } from '../w181/idleBattlerEngine';
+import { LAW_STYLES, planFit, type PlanFit } from '../livePractice/courtLaw';
+import type { Style } from '../livePractice/simulation';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { PrimaryAxisId } from '../../core/types';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
@@ -119,6 +121,14 @@ export function weakestFact(world: WorldBlock, seq: number): Readonly<{ axis: Pr
 }
 export type Advice = Readonly<{ id: 'plan'; plan: MatchPlan; why: Pair; choice?: MatchChoice } | { id: 'drill'; axis: PrimaryAxisId; why: Pair }>;
 export type LossRead = Readonly<{ facts: readonly Pair[]; advice: readonly Advice[]; lesson?: Readonly<{ lesson: Lesson; note: Pair }> }>;
+const STYLE_OF: Readonly<Record<MatchPlan, Style>> = { balanced: 'balanced', [N]: 'attacking', [D]: 'defensive' };
+const ANSWER: Readonly<Record<Style, Pair>> = { attacking: ['They rush the net: stay deep and lob', 'Против них ещё не пробовали'], defensive: ['They sit deep: take the net early', 'Против них ещё не пробовали'], balanced: ['They hold the middle: play it even', 'Против них ещё не пробовали'] };
+/** The next plan to try against a pair: the one that answers its style first, and never one its style beats. A pair without a known style keeps the usual order. */
+export function planToTry(rival: string, used: MatchPlan, tried: Readonly<Partial<Record<MatchPlan, unknown>>> | undefined): { plan: MatchPlan; why: Pair } | undefined {
+  const far = Object.hasOwn(LAW_STYLES, rival) ? LAW_STYLES[rival] : undefined, fit = (p: MatchPlan): PlanFit => far ? planFit(STYLE_OF[p], far) : 0;
+  const plan = PLANS.filter(p => p !== used && !tried?.[p] && fit(p) >= 0).sort((a, b) => fit(b) - fit(a))[0];
+  return plan && { plan, why: far && fit(plan) > 0 ? ANSWER[far] : ['Not tried against them yet', 'Против них ещё не пробовали'] };
+}
 /** A lost set, read from its own record: up to two facts, up to two things to change, and where the chosen lesson stands. */
 export function readLoss(d: DeltaState, world: WorldBlock, fact: SetFact, direction: readonly PrimaryAxisId[] = []): LossRead | undefined {
   if (fact.won || world.seq !== fact.seq) return undefined;
@@ -127,11 +137,11 @@ export function readLoss(d: DeltaState, world: WorldBlock, fact: SetFact, direct
   if (slip) facts.push(slip);
   if (weak) { const now = factText(weak.axis, weak.now), was = factText(weak.axis, weak.usual); facts.push([`${cap(now[0])} (your usual: ${number(was[0])})`, `${cap(now[1])} (обычно ${number(was[1])})`]); }
   // Another plan: the one that worked, or the one this pair has not seen after two losses on the same one.
-  const best = bestPlan(memory), used = fact.plan, [, lost = 0] = used ? memory?.plans[used] ?? [] : [], untried = PLANS.find(p => p !== used && !memory?.plans[p]);
+  const best = bestPlan(memory), used = fact.plan, [, lost = 0] = used ? memory?.plans[used] ?? [] : [], untried = used && lost >= 2 ? planToTry(fact.rival, used, memory?.plans) : undefined;
   const title: MatchChoice = { kind: 'title' }, ordinary: MatchChoice = { kind: 'ordinary', name: fact.rival };
   const choice = selectable(d, ordinary) ? ordinary : fact.champion && !fact.event && selectable(d, title) && matchIntent(d, title)?.rivalName === fact.rival ? title : undefined;
   if (best && best.plan !== used) advice.push({ id: 'plan', plan: best.plan, why: [`${best.won}–${best.lost} against them on this plan`, `С этим планом против них ${best.won}–${best.lost}`], ...(choice ? { choice } : {}) });
-  else if (used && lost >= 2 && untried) advice.push({ id: 'plan', plan: untried, why: ['Not tried against them yet', 'Против них ещё не пробовали'], ...(choice ? { choice } : {}) });
+  else if (untried) advice.push({ id: 'plan', ...untried, ...(choice ? { choice } : {}) });
   // A drill for the fact that fell, else for the attribute where the pair is ahead; the chosen direction wins a tie.
   if (!d.development?.home && !d.training && !d.development?.coach) {
     const gap = rivalGap(d, fact.rival), own = AXES.find(a => direction.includes(a) && d.athlete.axes[a] < 30 && gap && gap.theirs - gap.yours <= 1);

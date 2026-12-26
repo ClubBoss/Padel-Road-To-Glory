@@ -52,6 +52,10 @@
 .cw-voice blockquote::before { content: ''; position: absolute; left: -7px; top: 18px; border: 7px solid transparent; border-width: 6px 8px 6px 0; border-right-color: #fff4d6; }
 .cw-voice figcaption { padding-left: 14px; font-size: 12px; opacity: .8; }
 
+/* The nearest thing worth coming back for: one quiet line, not a button. */
+.x2 .cw-next-time { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; margin: 0; padding: 2px 28px; line-height: 1.3; }
+.cw-next-time svg { color: #ffd98a; } .cw-next-time strong, .cw-next-time small { display: block; } .cw-next-time strong { font-size: 15px; } .cw-next-time small { font-size: 13px; opacity: .85; }
+
 /* The sheet with things for the home. */
 .x2-sheet.cw-shop { gap: 10px; padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); max-height: 88dvh; overflow: hidden; }
 .cw-shop header { display: flex; align-items: center; gap: 12px; } .cw-shop h2 { flex: 1; margin: 0; font-size: 20px; } .cw-shop header b { color: #ffd98a; font-size: 18px; }

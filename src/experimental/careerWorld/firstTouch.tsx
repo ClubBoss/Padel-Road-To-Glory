@@ -44,7 +44,7 @@ export function useFirstTouch(active: boolean, made: Touch | undefined): Readonl
 
 const WORDS: Readonly<Record<Touch, readonly [title: string, note: string]>> = {
   run: ['Drag to run', 'Let go: your player plays on'],
-  aim: ['Hold and drag to aim', 'Up: hard. Down: high lob'],
+  aim: ['Hold and drag to aim', 'Toward a corner. Up: hard. Down: high lob'],
 };
 export function FirstTouch({ show, done, aimOnLeft }: { show?: Touch; done?: Touch; aimOnLeft: boolean }) {
   const touch = done ?? show;
