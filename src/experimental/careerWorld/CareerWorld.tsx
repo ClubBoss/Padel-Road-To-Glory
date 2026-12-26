@@ -455,7 +455,7 @@ function PlanRead({ net, plan, plans, ru }: { net?: NetTime; plan?: MatchPlan; p
   </div>;
 }
 /** Result: the lesson this set moved, the rivalry it turned and what training changed on court. Nothing when nothing did. */
-export function ResultWorld({ part: piece, state, inc, record, direction, onFix, busy, you, ru }: { /** `advice`: only what to do after a defeat. `rest`: everything but that. */ part?: 'advice' | 'rest'; /** Name on the fans' banners. */ you?: string; state: DeltaState; inc: IncState | undefined; record?: LiveMatchRecord; direction?: readonly PrimaryAxisId[]; onFix?: (fix: readonly Fix[], keyboard: boolean) => void; busy?: boolean; ru: boolean }) {
+export function ResultWorld({ part: piece, state, inc, record, direction, onFix, busy, you, ru }: { /** `advice`: the one line of the first screen, what to do after a defeat or a first win at a club. `rest`: everything but that. */ part?: 'advice' | 'rest'; /** Name on the fans' banners. */ you?: string; state: DeltaState; inc: IncState | undefined; record?: LiveMatchRecord; direction?: readonly PrimaryAxisId[]; onFix?: (fix: readonly Fix[], keyboard: boolean) => void; busy?: boolean; ru: boolean }) {
   const world = inc?.world;
   if (!world || world.seq !== state.matchSeq) return null;
   const l = (p: Pair) => p[ru ? 1 : 0], seq = state.matchSeq;
@@ -478,7 +478,9 @@ export function ResultWorld({ part: piece, state, inc, record, direction, onFix,
   const net = live ? netTimeOf(record?.matchId) : undefined, plans = fact && Object.hasOwn(world.rivals, fact.rival) ? world.rivals[fact.rival]!.plans : undefined, tried = Object.keys(plans ?? {}).length > 1;
   const deal = world.deals?.now && world.deals.now.from < seq, voice = world.said?.[0] === seq;
   if (!stars.length && here === undefined && !deal && !voice && !path && !lost && !moments.length && !lesson && !counted && !turned && !shown && !loss && !club && !signed && !net && !tried) return null;
-  if (piece === 'advice') return loss?.advice.length ? <div className="cw-result"><LossCoach read={loss} part="advice" onFix={onFix} busy={busy} ru={ru} /></div> : null;
+  // The first screen of the result holds one line: what to do after a defeat, or the club where this pair was beaten for the first time.
+  const clubLine = fact && here !== undefined && <p data-testid="cw-result-ground"><strong>First win at {GROUND_NAME[here]}</strong><ClubsWon rival={fact.rival} memory={world.rivals[fact.rival]} here={here} /></p>;
+  if (piece === 'advice') return loss?.advice.length ? <div className="cw-result"><LossCoach read={loss} part="advice" onFix={onFix} busy={busy} ru={ru} /></div> : clubLine ? <div className="cw-result">{clubLine}</div> : null;
   const top = shown ? Math.max(shown.before, shown.after) * 1.15 : 1;
   return <div className="cw-result" data-testid="cw-result">
     {/* A defeat asks "what now": the advice first, the course of the set after it. */}
@@ -487,7 +489,7 @@ export function ResultWorld({ part: piece, state, inc, record, direction, onFix,
     {lost && <ClosestSet memory={lost} fresh={lost.near?.[0] === seq} />}
     {(net || tried) && <PlanRead net={net} plan={fact?.plan} plans={tried ? plans : undefined} ru={ru} />}
     {fact && stars.length > 0 && <p data-testid="cw-result-stars"><strong>{fact.rival}</strong><RivalStars memory={world.rivals[fact.rival]} fresh={stars} /></p>}
-    {fact && here !== undefined && <p data-testid="cw-result-ground"><strong>First win over them at {GROUND_NAME[here]}</strong><ClubsWon rival={fact.rival} memory={world.rivals[fact.rival]} here={here} /></p>}
+    {piece !== 'rest' && clubLine}
     {voice && <ResultVoice state={state} world={world} partner={live ? record!.setup.partnerId : undefined} />}
     {deal && <ResultDeal world={world} />}
     {lesson && <div className="cw-earned" data-testid="cw-result-lesson" style={{ backgroundImage: `linear-gradient(90deg, rgba(10, 20, 32, .35), rgba(10, 20, 32, .9) 45%), ${clubLayers(lesson.mentor, inc?.career?.projects ?? 0)}` }}><img className="cw-face" src={mentor?.face.src} alt="" width={72} height={72} />

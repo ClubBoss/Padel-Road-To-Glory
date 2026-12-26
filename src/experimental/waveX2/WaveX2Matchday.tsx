@@ -1284,7 +1284,7 @@ export function WaveX2Matchday({
               {playtest && !allCleared
                 ? t('Cups open after all four stages.', 'Кубки откроются после четырёх этапов.')
                 : championReady
-                  ? t('Cups use a quick result for their event goals.', 'Кубки считаются быстрым результатом по целям турнира.')
+                  ? groundCard && !state.trialPartner ? 'Each cup of a tour has its own club court.' : t('Cups use a quick result for their event goals.', 'Кубки считаются быстрым результатом по целям турнира.')
                   : t('Cups open when your title set is ready.', 'Кубки открываются, когда доступен титульный сет.')}
             </p>
             <div className="x2-row">
@@ -1298,7 +1298,7 @@ export function WaveX2Matchday({
                   disabled={disabled || !cupReady}
                   onClick={() => choose({ kind: 'cup', event: ev })}
                 >
-                  {ARENA_NAMES[lang][ev]}{groundCard && allCleared && <small className="cw-cup-home">{GROUND_NAME[groundOf(state, { event: ev })!]}</small>}
+                  {ARENA_NAMES[lang][ev]}{groundCard && allCleared && !state.trialPartner && <small className="cw-cup-home">{GROUND_NAME[groundOf(state, { event: ev })!]}</small>}
                 </button>
               ))}
             </div>

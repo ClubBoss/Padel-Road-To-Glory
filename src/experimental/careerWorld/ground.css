@@ -6,3 +6,4 @@
 .cw-ground-won i[data-won] { filter: none; box-shadow: 0 0 0 1.5px #ffd447; } .cw-ground-won i[data-here]:not([data-won]) { box-shadow: 0 0 0 1.5px rgba(230, 240, 245, .8); }
 .cw-result .cw-ground-won { grid-template-columns: repeat(4, 24px); }
 .x2 .cw-cup-home { display: block; font-size: 12px; font-weight: 500; opacity: .85; }
+@media (max-width: 350px) { .x2 .cw-ground { grid-template-columns: 52px minmax(0, 1fr) auto; gap: 8px; padding: 4px 8px; } .cw-ground .cw-bounce { width: 52px; } .cw-ground-text small { font-size: 12px; } }

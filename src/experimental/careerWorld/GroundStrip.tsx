@@ -6,7 +6,7 @@ import type { RivalMemory } from './model';
 export const GROUNDS: readonly Ground[] = [0, 1, 2, 3];
 export const GROUND_NAME: Readonly<Record<Ground, string>> = { 0: 'Municipal Club', 1: 'Clay Circuit', 2: 'Coastal Masters', 3: 'Champions Arena' };
 /** What was measured on each court, docs/ground-1.md. It says how the ball behaves and never which plan to take. */
-export const GROUND_PLAY: Readonly<Record<Ground, string>> = { 0: 'Low bounce, more errors', 1: 'High bounce, long rallies', 2: 'Lively glass, quick points', 3: 'Even bounce' };
+export const GROUND_PLAY: Readonly<Record<Ground, string>> = { 0: 'Low bounce, more errors', 1: 'High bounce, long rallies', 2: 'Fast glass, short points', 3: 'Even bounce' };
 
 /** The flight drawn from the same numbers the court uses: one bounce on the turf and one off the glass. */
 export function BounceMark({ ground }: { ground: Ground }) {
