@@ -228,7 +228,8 @@ export function WaveX2Home({
   const firstWinGoal = clubhouse && playtest && living && experience && !disabled && !busyPlay && firstWinCaseGoal(state, next);
   const firstGear = clubhouse && playtest && living && experience && onReviewEarnedGear && !disabled && !busyPlay && firstEarnedHomeGear(state);
   const hideLineup = omitUncommittedLineup && busyPlay && !draftOpen;
-  const activeTour = clubhouse && onOpenActiveTour && !draftOpen && !preparedDevelopment && !disabled && !busyPlay
+  // A pair that has come is played before the next set of the tour, and Home names the set that Match will open.
+  const activeTour = clubhouse && onOpenActiveTour && !next?.call && !draftOpen && !preparedDevelopment && !disabled && !busyPlay
     ? state.tour?.active : undefined;
   const tourGoal = activeTour ? (activeTour.format === 'styles' ? t('Styles tour', 'Тур стилей') : t('Mastery tour', 'Тур мастерства'))
     + ` · ${activeTour.rounds.length}/${DELTA_ARENA_EVENTS.length}` : undefined;
@@ -636,7 +637,7 @@ export function WaveX2Home({
           <X3PairArt name={rival} style={styleTail(pairStyle(rival), ru)} variant="chip" eager className="is-rival" />
           <strong>{rival}</strong>
         </div>}
-        {visualPilot ? <><p className="pv-home-objective">{next?.call && !activeTour && !draftOpen ? next.guest ? `${next.rivalName} have come to see you` : `${next.rivalName} ${next.crownTaken ? 'hold' : 'want'} your Crown` : arena && next && !quickOnly && (tourGoal || arenaWinGoal || next.arenaEvent) ? `${arena.tour ? `${arena.tour.name} · ` : ''}${arena.winsLeft ? arena.line : `${arena.cup} · ${next.call ? DELTA_ARENA_RIVALS[arena.event].name : next.rivalName}`}` : tourGoal ?? arenaWinGoal ??
+        {visualPilot ? <><p className="pv-home-objective">{next?.call && !draftOpen ? next.guest ? `${next.rivalName} have come to see you` : `${next.rivalName} ${next.crownTaken ? 'hold' : 'want'} your Crown` : arena && next && !quickOnly && (tourGoal || arenaWinGoal || next.arenaEvent) ? `${arena.tour ? `${arena.tour.name} · ` : ''}${arena.winsLeft ? arena.line : `${arena.cup} · ${next.call ? DELTA_ARENA_RIVALS[arena.event].name : next.rivalName}`}` : tourGoal ?? arenaWinGoal ??
           (firstWinGoal ? t('Win your first set', 'Выиграйте первый сет')
             : !draftOpen && !eventChoice ? next?.champion ? t('Win the club title','Выиграть титул клуба')
               : world ? `${winsToGo(Math.max(1, progress.needed - progress.wins))} to the title set` : t(`Title set · ${progress.wins}/${progress.needed}`, `Титульный сет · ${progress.wins}/${progress.needed}`) : goal)}</p>

@@ -94,7 +94,7 @@ function cupGoal(tier: (typeof CUP_CHAIN)[number], { cups }: Sources): HorizonGo
 function leagueGoal({ cups }: Sources): HorizonGoal | undefined {
   const at = cups?.division;
   if (!at?.open || !at.div) return undefined;
-  const title = `World League, Division ${DIVISION_ROMAN[at.div]}: win sets`, brings = at.div === 1 ? 'the top of the world' : `then Division ${DIVISION_ROMAN[at.div === 3 ? 2 : 1]}`;
+  const title = `World League ${DIVISION_ROMAN[at.div]}: win sets (${at.have}/${at.need})`, brings = at.div === 1 ? 'the top of the world' : `then Division ${DIVISION_ROMAN[at.div === 3 ? 2 : 1]}`;
   return { id: `league-${at.div}`, term: 'season', route: 'cup', tier: 'league', have: at.have, need: at.need, title: [title, title], brings: [brings, brings] };
 }
 

@@ -1,0 +1,50 @@
+# The road after the Crown
+
+What the career is about between the last club title and its end. Elmar asked for a very long road of many small steps, "almost impossible to finish quickly" (26 Dec 2026), and said yes to a stronger and better paid World League; no other price or odds changed.
+
+Code: `longTerm/rankedCup.ts` (`CUP_GATE`), `longTerm/rankedWorld.ts` (divisions), `careerWorld/guests.ts` and `guestStories.ts` (old friends), `careerWorld/worldPlace.ts` (the place in the world), `careerWorld/season.ts` (what the Season card says). Tests: `careerWorld/afterCrown.test.tsx`, `worldRoad.test.tsx`, `season` parts of `oneGame.test.tsx`.
+
+## Why
+
+The World League was the entrance: one won set in it opened all four cups, and the World Cup could be taken 14 to 33 sets after the Crown. Nothing came after it. The League itself was endless evenings against the two Arena regulars, for no more than an ordinary set.
+
+## The stages
+
+1. Three Arena medals, as before.
+2. **Four cups, opened by sets won for the Crown**: Open 3, Regional 10, National 22, World 40. Any call counts, whoever holds the Crown, and the number never falls, so a defeat costs time and not progress. Each cup still needs the title of the one before.
+3. **The World League, last.** It opens with the World Cup. Division III, II and I need 8, 10 and 12 won sets. Wins add up over events, a defeat takes none away, and an event that was left keeps the sets won in it. Winning Division I is the end of the road.
+
+| | Pairs, by place in the world | `TOUR_GAP` | Cash, won / lost | Ranking points for a win |
+|---|---|---|---|---|
+| Division III | 17-32 | 60 | $150 / $45 | as a national event |
+| Division II | 9-16 | 110 | $200 / $60 | as an event of the world tour |
+| Division I | 1-8 | 140 | $300 / $90 | as a major |
+
+An ordinary set pays what it paid. The pairs of an event are drawn from the career and the number of the event (`divisionPairs`), so leaving and coming back does not change them. They play their own game through the same mark as a call (`callV1`), together with `rankedEventV1.div`.
+
+## Careers that were already there
+
+- A career that has won a League set keeps every cup open as before.
+- A career that has ever entered the League may enter it again at any time; its next event is in Division III.
+- Events without `div` are the old League and are read, replayed and paid as before. Nothing is rewritten in a save.
+- Profiles outside Career World keep the old order.
+
+## Old friends
+
+After every second call the pair that comes is not a rival for the Crown but one of ten pairs the player beat on the way: the regulars and champions of the first clubs and the Arena champion. Each has a story of five evenings with its own words before the set, after a win and after a defeat. No more than three stories are open at a time, so a pair comes back while it is remembered. The set has the strength and the pay of a call. The Crown is not at stake, and the story goes on after a defeat. They do not come while somebody else holds the Crown or an Arena cup is ready.
+
+State: `inc.world.guests`, `{id: [evenings, sets won, calls played by then]}`, checked by `validGuests`. Careers without it are read as before.
+
+## The place in the world
+
+The list is shown from the day of the Crown: the result of the last club title says "You enter the world list", the Career tab has one line ("#161 in the world, about #155 with the Open Cup"), the Season has the ladder. Before the first event the player has no points and stands last. The place after a title is an estimate: the other pairs go on playing.
+
+## Smaller things
+
+- A closed event names the open Arena tour ("Finish the Mastery tour (2/3) or leave it") and has the button to leave it.
+- A mentor's lesson about a plan that an open Styles tour has already used says that it waits; a run of three with Defence that breaks says that it starts again.
+- Mateo says "five each" only when the meetings are near even.
+- When a pair has come during an Arena tour, Home names that pair, because Match opens that set.
+
+## Measured
+

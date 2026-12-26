@@ -20,7 +20,7 @@ const show = (n: number, cups?: CupProgress) => { const s = saves.get(n)!, caree
 it('puts the road to the World Cup first after the Arena medals, one lawful step at a time', () => {
   const road = { begun: false, defended: 1, division: { div: 3 as const, have: 0, need: 4, open: false } };
   expect(goals(150, { ...road, titles: {}, open: [], gate: { tier: 'open', need: 3 } }).goals[0]).toMatchObject({ route: 'match', id: 'crown-open', have: 1, need: 3 });
-  expect(goals(150, { ...road, titles: { open: 1, regional: 1, national: 1, world: 1 }, open: [], division: { div: 2, have: 3, need: 5, open: true } }).goals[0]).toMatchObject({ route: 'cup', tier: 'league', have: 3, need: 5, title: ['World League, Division II: win sets', expect.any(String)] });
+  expect(goals(150, { ...road, titles: { open: 1, regional: 1, national: 1, world: 1 }, open: [], division: { div: 2, have: 3, need: 5, open: true } }).goals[0]).toMatchObject({ route: 'cup', tier: 'league', have: 3, need: 5, title: ['World League II: win sets (3/5)', expect.any(String)] });
   expect(goals(150, { titles: {}, open: [], league: true }).goals[0]).toMatchObject({ route: 'cup', tier: 'league', title: ['Win a set in the World League', expect.any(String)], have: 0, need: 4 });
   expect(goals(150, { titles: {}, open: ['open'] }).goals[0]).toMatchObject({ tier: 'open', have: 0 });
   expect(goals(150, { titles: { open: 1, regional: 2 }, open: ['open', 'regional', 'national'] }).goals[0]).toMatchObject({ tier: 'national', have: 2, need: 4 });

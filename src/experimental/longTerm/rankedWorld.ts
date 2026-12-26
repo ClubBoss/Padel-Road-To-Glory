@@ -29,7 +29,7 @@ export type RankedPlayerLeg=Readonly<{
  */
 export type LeagueDivision=1|2|3;
 /** Set wins that carry the player out of a division. They add up over events and a defeat takes none away. */
-export const DIVISION_WINS:Readonly<Record<LeagueDivision,number>>={3:4,2:5,1:6};
+export const DIVISION_WINS:Readonly<Record<LeagueDivision,number>>={3:8,2:10,1:12};
 /** Places in the world, by strength, from which each division draws its two pairs. */
 const DIVISION_BAND:Readonly<Record<LeagueDivision,readonly [number,number]>>={3:[16,32],2:[8,16],1:[0,8]};
 export const isDivision=(x:unknown):x is LeagueDivision=>x===1||x===2||x===3;

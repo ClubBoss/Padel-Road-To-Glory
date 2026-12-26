@@ -194,8 +194,8 @@ function AmbitionArt({ id, goal, state, inc, ru }: { id: AmbitionId; goal: Horiz
 }
 /** The trophy a sporting goal is played for. */
 function goalTitle(goal: HorizonGoal, state: DeltaState): string {
-  const event = goal.choice && 'event' in goal.choice ? String(goal.choice.event) : /(glass|overhead|precision)/.exec(goal.id)?.[1], cup = /cup-(open|regional|national|world)/.exec(goal.id)?.[1];
-  return event ? `medal-${event}` : cup ? `cup-${cup}` : state.cleared < FRONTIERS.length ? `club-${state.cleared}` : 'cup-open';
+  const event = goal.choice && 'event' in goal.choice ? String(goal.choice.event) : /(glass|overhead|precision)/.exec(goal.id)?.[1], cup = /(?:cup|crown)-(open|regional|national|world)/.exec(goal.id)?.[1];
+  return /^league-[123]$/.test(goal.id) ? goal.id : event ? `medal-${event}` : cup ? `cup-${cup}` : state.cleared < FRONTIERS.length ? `club-${state.cleared}` : 'cup-open';
 }
 const amount = (goal: HorizonGoal) => { const from = goal.from ?? 0; return (goal.have - from) / Math.max(1, goal.need - from); };
 /** Choose what this career is for. Every tile is a goal that is open today; changing it costs nothing. */
@@ -304,8 +304,8 @@ export function TourBoard({ state, inc, act, season, disabled = false, t, ru, on
   const view = long.actualRank, plan = tourPlan(view, season?.road?.division?.div), at = 20 - plan.seasonLeft;
   const rank = listOf(long, state, inc, ru), list = rank ? around(rank) : [], best = Math.max(1, ...list.map(p => p.points));
   const events = season ? seasonEvents(season) : [], mine = chosen(inc), prizeArt = (id: SeasonEventId) => id === 'league' && season?.road?.division ? `league-${season.road.division.div || 1}` : id;
-  // The event being played, the player's own cup, then the highest one that is open.
-  const at0 = events.find(e => e.id === picked) ?? events.find(e => e.state === 'playing') ?? events.find(e => mine === `cup:${e.id}`) ?? [...events].reverse().find(e => e.state === 'open') ?? events[0];
+  // The event being played, the player's own cup, then the next stage of the road, open or not.
+  const at0 = events.find(e => e.id === picked) ?? events.find(e => e.state === 'playing') ?? events.find(e => mine === `cup:${e.id}`) ?? events.find(e => !e.titles) ?? events[0];
   return <Fold id="cw-tour" open icon={<CalendarDays size={20} aria-hidden="true" />} title={t(`Season ${view?.season ?? 1}`, `Сезон ${view?.season ?? 1}`)} aside={rank ? `#${rank.you.place}` : undefined}>
     <div><ol className="cw-track" aria-label={t(`${plan.seasonLeft} events left in the season`, `До конца сезона: ${ruCount(plan.seasonLeft, 'турнир', 'турнира', 'турниров')}`)}>{Array.from({ length: 20 }, (_, i) => <li key={i} data-state={i < at ? 'done' : i === at ? 'now' : undefined} data-major={i % 5 === 4 || undefined}>{i % 5 === 4 && <Trophy size={15} aria-hidden="true" />}</li>)}</ol>
       <p className="cw-caption"><Trophy size={14} aria-hidden="true" />{l(EVENT[plan.major.name]!)} · {plan.major.events === 1 ? t('next event', 'следующий турнир') : t(`in ${plan.major.events} events`, `через ${ruCount(plan.major.events, 'турнир', 'турнира', 'турниров')}`)}</p></div>

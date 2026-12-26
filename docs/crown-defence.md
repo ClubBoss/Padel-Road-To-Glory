@@ -14,7 +14,8 @@ After the Crown a career met the same two Arena pairs in turn. In three simulate
 - **A second loss in a row**: another pair takes the Crown from them and comes two sets later. Nobody is stuck against one pair.
 - **Every third call** a beaten pair comes back with another game: the one that gives least to the plan it was beaten with (`ANSWER`, from the plan and style table in `courtLaw.ts`). They come back at the earliest three calls later.
 - A pair always plays at the same club of the four (`docs/ground-1.md`), so its court is part of who it is.
-- During an Arena tour the call waits on Match; Home keeps pointing at the tour.
+- During an Arena tour the call is played before the next set of the tour, and Home names it.
+- After every second call an old friend comes first, and won calls open the cups: `docs/world-road.md`.
 - The call is offered first on Match. Any other pair can still be chosen, and an unplayed call never expires.
 
 What does **not** change: the club title stays won, a call pays what a repeated Arena set pays, it has the length of an Arena set, it counts as a club win toward the next cup, and it has no Quick because the Crown is played on court.

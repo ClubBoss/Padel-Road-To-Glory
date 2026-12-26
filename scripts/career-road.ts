@@ -21,7 +21,7 @@ async function career(i: number) {
   if (kept) first.steps -= kept.steps;
   let begun = -1;
   const note = (s: IncSave, n: number) => {
-    const at = (id: string) => { if (!reached.has(id)) reached.set(id, `${n} (${((courtClock.steps - first.steps) * STEP / 3600).toFixed(1)} h of rallies)`); };
+    const at = (id: string) => { if (!reached.has(id)) { reached.set(id, `${n} (${((courtClock.steps - first.steps) * STEP / 3600).toFixed(1)} h of rallies)`); console.log(`career ${i}: ${id} at set ${reached.get(id)}`); } };
     if (begun < 0) begun = n - 1;
     if (s.delta.cleared === 4) at('Crown');
     if (file && !kept && s.delta.cleared === 4 && last?.delta.cleared !== 4) { mkdirSync(keep!, { recursive: true }); writeFileSync(file, JSON.stringify({ payload: encodeCandidate(s), steps: courtClock.steps - first.steps })); }
@@ -31,13 +31,12 @@ async function career(i: number) {
     for (const t of s.inc!.world!.titles) if (/league/.test(t[0])) at(t[0]);
     const kind = last?.rankedCupV1?.completed.length !== s.rankedCupV1?.completed.length || s.rankedCupV1?.active ? `cup ${(s.rankedCupV1!.active ?? s.rankedCupV1!.completed.at(-1)!).tier ?? 'open'}`
       : s.rankedWorldV1 && JSON.stringify(last?.rankedWorldV1) !== JSON.stringify(s.rankedWorldV1) ? 'league' : (s.inc!.world!.crown?.n ?? 0) > (last?.inc!.world!.crown?.n ?? 0) ? 'call' : 'other';
-    const row = tries.get(kind) ?? [0, 0]; row[0]! += Number(s.delta.wins > (last?.delta.wins ?? 0)); row[1]!++; tries.set(kind, row); last = s;
+    const row = tries.get(kind) ?? [0, 0, 0, 0], won = s.delta.wins > (last?.delta.wins ?? 0); row[0]! += Number(won); row[1]!++; row[2] = won ? 0 : row[2]! + 1; row[3] = Math.max(row[3]!, row[2]!); tries.set(kind, row); last = s;
   };
   await playCareer(BASE_SEED + i, 'returning', 'rpg3', sets, 'mixed', note, Array.from({ length: sets }, (_, k) => k + 1), .9, 'collector', undefined, false, 2, true, false,
     { reputation: true, projects: true, clips: true, world: true, unified: true, life: true, court: true, crown: true, road: true, tours: process.argv.includes('--tours'), start: kept?.payload });
   const points = courtClock.points - first.points, met = last!.inc!.world!.crown;
-  console.log(`career ${i}: ${[...reached].map(([k, v]) => `${k} ${v}`).join(' | ')}`);
-  console.log(`career ${i}: won/played ${[...tries].map(([k, [w, t]]) => `${k} ${w}/${t}`).join(', ')} | ${(points / (sets - begun)).toFixed(1)} points a set, ${((courtClock.steps - first.steps) * STEP / points).toFixed(1)} s a point | calls won ${Object.values(met?.met ?? {}).reduce((a, m) => a + m[0], 0)}`);
+  console.log(`career ${i}: won/played ${[...tries].map(([k, [w, t, , lost]]) => `${k} ${w}/${t} (longest run of defeats ${lost})`).join(', ')} | ${(points / (sets - begun)).toFixed(1)} points a set, ${((courtClock.steps - first.steps) * STEP / points).toFixed(1)} s a point | calls won ${Object.values(met?.met ?? {}).reduce((a, m) => a + m[0], 0)}`);
 }
 async function main() { for (let i = from; i < from + careers; i++) await career(i); }
 void main();

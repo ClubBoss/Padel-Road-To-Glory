@@ -49,7 +49,7 @@ export function selectRankedCupRoster(eligible:readonly {club:number;rival:strin
 /** Career World: how many sets for the Crown are won. With it the Crown itself opens the cups, one after another (docs/world-road.md). */
 export type CupRoad=Readonly<{defended:number}>;
 /** Crown sets won that open each cup. The number only grows, so a cup once open stays open. */
-export const CUP_GATE:Readonly<Record<RankedCupTier,number>>={open:3,regional:10,national:20,world:32};
+export const CUP_GATE:Readonly<Record<RankedCupTier,number>>={open:3,regional:10,national:22,world:40};
 /** The League win of an older career opens every cup as before, `0` stands for the Crown. */
 function entry(tier:RankedCupTier,mini:RankedWorldV1|undefined,identity:string,currentSeq:number,road:CupRoad|undefined):number|'mini-win-required'|'defences-required'{
   const league=qualifyingMini(mini,identity,currentSeq);

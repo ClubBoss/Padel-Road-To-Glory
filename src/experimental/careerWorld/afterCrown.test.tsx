@@ -94,9 +94,10 @@ describe('the road from the Crown to the World League', () => {
     expect(leagueRoad(league([{ won: 2 }, { won: 2 }]))).toEqual({ div: 3, have: 0, need: DIVISION_WINS[3] });
   });
   it('adds up the wins of a division over events and takes none away', () => {
-    expect(leagueRoad(league([{ div: 3, won: 1 }, { div: 3, won: 0 }, { div: 3, won: 2 }]))).toEqual({ div: 3, have: 3, need: 4 });
-    expect(leagueRoad(league([{ div: 3, won: 2 }, { div: 3, won: 2 }, { div: 2, won: 1 }]))).toEqual({ div: 2, have: 1, need: 5 });
-    const all = ([3, 2, 1] as const).flatMap(div => Array.from({ length: Math.ceil(DIVISION_WINS[div] / 2) }, () => ({ div, won: 2 })));
+    expect(leagueRoad(league([{ div: 3, won: 1 }, { div: 3, won: 0 }, { div: 3, won: 2 }]))).toEqual({ div: 3, have: 3, need: DIVISION_WINS[3] });
+    const through = (...divs: (1 | 2 | 3)[]) => divs.flatMap(div => Array.from({ length: Math.ceil(DIVISION_WINS[div] / 2) }, () => ({ div, won: 2 })));
+    expect(leagueRoad(league([...through(3), { div: 2, won: 1 }]))).toEqual({ div: 2, have: 1, need: DIVISION_WINS[2] });
+    const all = through(3, 2, 1);
     expect(leagueRoad(league(all)).div).toBe(0);
   });
   it('gives each division other pairs, the same ones every time', () => {
@@ -112,7 +113,7 @@ describe('the road from the Crown to the World League', () => {
     const { won, draft, open } = await play({ g, open: begun.snapshot }, { type: 'prepare-ranked-world', ordinal: 2, leg: 0, plan: 'balanced' });
     expect(draft).toMatchObject({ rivalName: pair.name, callV1: pair, rankedEventV1: { ordinal: 2, leg: 0, div: 3 } });
     const save = open.save as IncSave; expect(save.rankedWorldV1!.active).toMatchObject({ ordinal: 2, div: 3, legs: [{ won, rivalId: pair.id }] });
-    expect(leagueRoad(save.rankedWorldV1)).toEqual({ div: 3, have: Number(won), need: 4 });
+    expect(leagueRoad(save.rankedWorldV1)).toEqual({ div: 3, have: Number(won), need: DIVISION_WINS[3] });
     expect(LEAGUE_PURSE[3][0]).toBeGreaterThan(FRONTIERS.at(-1)!.ordinaryWinCents); expect(LEAGUE_PURSE[1][0]).toBeGreaterThan(LEAGUE_PURSE[2][0]);
     // The Crown is another story: a set of the League does not count for it.
     expect(save.inc!.world!.crown).toEqual(s.inc!.world!.crown);

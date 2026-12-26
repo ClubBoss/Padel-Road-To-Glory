@@ -43,7 +43,7 @@ export const talentRead = (ranks: Readonly<PrimaryAxes>): number => Math.round(M
 export const tourRating = (sets: number): number => 2180 - 831 * Math.exp(-Math.max(0, sets) / 128);
 /** How far from the tour each kind of set after the Crown stands. */
 export type TourKind = 'regular' | 'veteran' | 'league' | 'cup' | 'arena' | 'elite' | 'world' | 'league3' | 'league2' | 'league1';
-export const TOUR_GAP: Readonly<Record<TourKind, number>> = { regular: 0, veteran: 0, league: 0, cup: 60, arena: 110, elite: 200, world: 100, /** The divisions of the World League, see docs/world-road.md. */ league3: 60, league2: 110, league1: 160 };
+export const TOUR_GAP: Readonly<Record<TourKind, number>> = { regular: 0, veteran: 0, league: 0, cup: 60, arena: 110, elite: 200, world: 100, /** The divisions of the World League, see docs/world-road.md. */ league3: 60, league2: 110, league1: 140 };
 /** Corrects two styles a rating does not describe: strikers win more than their rating says, defenders less. Bruno & Alba stay the hard evening. */
 export const PAIR_GAP: Readonly<Partial<Record<string, number>>> = { 'Bruno & Alba': -90, 'Santi & Clara': 50 };
 /** The same for the pairs of the world by what they do best, so that a call is as hard as an evening with the two regulars. */
