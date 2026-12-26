@@ -60,7 +60,7 @@ const THINGS: readonly (readonly Thing[])[] = [
   [bag(25, 82), weights(70, 86), camera(37, 89)],
 ];
 /** Living Home TEST: the training mat stands on free floor in front of the athlete, clear of what the picture already has. */
-const MATS: readonly (readonly [x: number, foot: number])[] = [[66, 84], [68, 88], [72, 86], [72, 86], [44, 93], [50, 92], [64, 90], [66, 92]];
+const MATS: readonly (readonly [x: number, foot: number])[] = [[66, 84], [68, 88], [72, 86], [72, 86], [48, 93], [50, 92], [64, 90], [66, 92]];
 const JOB = { gear: [Shirt, 'Gear', 'Снаряжение'], train: [Dumbbell, 'Training', 'Тренировка'], clips: [Video, 'Record clips', 'Съёмка роликов'] } as const;
 
 const WORTH = ['league-1', 'league-2', 'cup-world', 'league-3', 'club-3', 'cup-national', 'club-2', 'cup-regional', 'club-1', 'cup-open', 'club-0'];

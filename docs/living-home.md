@@ -37,6 +37,6 @@ Second and third level of a technique need 15 and 20 in its attributes. Every mi
 
 ## Stand-ins and open points
 
-Equipment, the lying figure and the exercise movements are drawn from what exists. The art is not ordered. Equipment changes its look at trainer levels 10, 50 and 100. The road after the Crown was not played through with these demands. Not seen on a real phone.
+The exercise movements are still the standing athlete moved in code; painted frames are on the way, see [art-5-handover.md](art-5-handover.md). Equipment is painted (`public/assets/career-art/gym`) and changes its look at trainer levels 10, 50 and 100. The road after the Crown was not played through with these demands. Not seen on a real phone.
 
 Phone check: `LIVING=1 npx tsx scripts/qa/phone-careers.ts <folder>`, then `LIVING=1 CAREERS=<folder> node scripts/qa/phone-audit.mjs`.
