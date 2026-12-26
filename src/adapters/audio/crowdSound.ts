@@ -58,3 +58,25 @@ function cheer(out: Float32Array, seconds: number, random: () => number): void {
   }
   for (let i = 0; i < out.length; i++) out[i]! += voice[i]! / loud * clap * .7;
 }
+
+/** Three seconds of a hall that whispers, made to loop: breath through two open vowels, no word in it. */
+export function buildHush(): Float32Array<ArrayBuffer> {
+  const length = CROWD_SAMPLE_RATE * 3, fade = CROWD_SAMPLE_RATE / 2, raw = new Float32Array(length + fade);
+  let state = 4441;
+  const random = () => (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 0x100000000;
+  for (const [centre, share, pace] of [[620, 1, 2.1], [1150, .7, 3.3], [2100, .22, 4.7]] as const) {
+    const r = .97, a1 = 2 * r * Math.cos(2 * Math.PI * centre / CROWD_SAMPLE_RATE);
+    let y1 = 0, y2 = 0;
+    for (let i = 0; i < raw.length; i++) {
+      const y = (random() * 2 - 1) * (1 - r) + a1 * y1 - r * r * y2;
+      y2 = y1; y1 = y; raw[i]! += y * share * (.75 + .25 * Math.sin(2 * Math.PI * pace * i / CROWD_SAMPLE_RATE + centre));
+    }
+  }
+  const out = raw.slice(0, length);
+  // The tail beyond the loop is laid over its beginning, so the loop has no seam.
+  for (let i = 0; i < fade; i++) { const t = i / fade; out[i] = raw[i]! * Math.sqrt(t) + raw[length + i]! * Math.sqrt(1 - t); }
+  let peak = 1e-6;
+  for (const v of out) peak = Math.max(peak, Math.abs(v));
+  for (let i = 0; i < length; i++) out[i] = out[i]! / peak;
+  return out;
+}

@@ -28,6 +28,8 @@ import { PEAK_ROMAN, peakMastery } from '../peakMastery/peakMastery';
 import type { LiveMatchRecord } from '../liveSettlement/record';
 import { clubLayers, clubStyle, PROJECT_PLACE, projectArt } from './clubs';
 import { partnerPortrait } from '../waveX2/PlaytestKit';
+import { mentorNotice } from './mentorEye';
+import { peopleOf } from './storyline';
 import { Bracket, Chips, chipsOf, PersonArt } from './Visual';
 import { AlbumPage } from './Album';
 import { CareerNumbers, NUMBERS_FROM } from './Numbers';
@@ -35,6 +37,7 @@ import type { RpgState } from '../../lib/legacies/progression';
 import { ResultDeal, ResultVoice } from './OffCourt';
 import { RivalStars } from './RivalBook';
 import { freshStars } from './rivalStars';
+import { ClubsWon, GROUND_NAME } from './GroundStrip';
 import { netTimeOf, type NetTime } from './netTime';
 import { albumPage, pairPage } from './albumPage';
 import { ambitionChoices, chosen, type CareerGoals } from './ambition';
@@ -104,13 +107,14 @@ export function MentorBoard({ first, state, inc, act, disabled, onPrepare, t, ru
   if (!world) return null;
   const shown = picked ?? active?.mentor ?? (first !== undefined && next.some(n => n.lesson.mentor === first && !n.lock) ? first : undefined) ?? next.find(n => !n.lock)?.lesson.mentor ?? 0;
   const l = (p: Pair) => p[ru ? 1 : 0], busy = disabled || !act || Boolean(state.draft), row = next.find(n => n.lesson.mentor === shown), mine = Boolean(row && active?.id === row.lesson.id);
-  const Icon = row ? LESSON_ICON[row.lesson.id]! : Check;
+  const Icon = row ? LESSON_ICON[row.lesson.id]! : Check, notice = mentorNotice(world, shown);
   const needs = mine && row && !row.lock ? lessonNeeds(row.lesson.id, state, world) : [], start = lessonStart(needs);
   return <Fold id="cw-mentors" open icon={<GraduationCap size={20} aria-hidden="true" />} title={t('Mentors', 'Наставники')} aside={`${world.lessons.length}/${LESSONS.length}`}>
     <div className="cw-mentors">{[0, 1, 2, 3].map(m => { const mentor = clubMentor(m, ru)!, closed = m > state.cleared, done = lessonsDone(world, m); return <button key={m} type="button" data-testid={`cw-mentor-${m}`} data-active={active?.mentor === m || undefined} aria-pressed={shown === m} disabled={closed}
       style={{ backgroundImage: `linear-gradient(180deg, rgba(8, 18, 30, .1), rgba(8, 18, 30, .88)), ${clubLayers(m, funded)}` }} onClick={() => pick(m)}>
       {closed ? <Lock size={26} aria-label={l(LOCK.club)} /> : <img className="cw-face" src={mentor.face.src} alt="" width={72} height={72} decoding="async" />}
       <strong>{mentor.face.name}</strong><Pips have={done} need={6} label={t('Lessons', 'Уроки')} /></button>; })}</div>
+    {notice && <blockquote className="cw-mentor-eye" data-testid="cw-mentor-eye">{notice}</blockquote>}
     <div className="cw-lesson" data-testid="cw-lesson" data-active={mine || undefined}>
       <Icon size={30} strokeWidth={1.6} aria-hidden="true" />
       <div><strong>{row ? l(row.lesson.title) : t('All six lessons done', 'Все шесть уроков пройдены')}</strong>{row && <p>{l(row.lesson.task)}</p>}
@@ -344,8 +348,9 @@ const MANNER: Readonly<Record<string, readonly [LucideIcon, string, string]>> = 
 /** How this partner plays on court and, on tap, what the pair has been through together. */
 export function PairStory({ id, inc, state, ru }: { id: string; inc: IncState; state: DeltaState; ru: boolean }) {
   const [open, setOpen] = useState(false), world = inc.world, page = world && pairPage(id, { state, world }), manner = MANNER[id], Icon = manner?.[0];
-  const face = partnerPortrait(id, true);
+  const face = partnerPortrait(id, true), tale = world && peopleOf(state, world).find(p => p.person.key === id && p.open < 3);
   return <span className="cw-pair-story">{manner && Icon && <span className="cw-pair-manner" data-testid={`cw-manner-${id}`}><Icon size={14} aria-hidden="true" />{manner[ru ? 2 : 1]}</span>}
+    {tale && <span className="cw-pair-tale" data-testid={`cw-tale-${id}`}><BookOpen size={14} aria-hidden="true" />Next story<b className="x2-num">{tale.have}/{tale.need} sets</b></span>}
     {page && <button type="button" className="cw-pair-open" aria-haspopup="dialog" data-testid={`cw-pair-${id}`} onClick={() => setOpen(true)}><HeartHandshake size={16} aria-hidden="true" />{ru ? 'Наша история' : 'Our story'}</button>}
     {open && page && world && <AlbumPage page={page} art={face ? <img className="cw-face" src={face} alt="" /> : null} titleArt={x => <TitleArt id={x} />} state={state} world={world} onClose={() => setOpen(false)} ru={ru} />}</span>;
 }
@@ -450,7 +455,7 @@ function PlanRead({ net, plan, plans, ru }: { net?: NetTime; plan?: MatchPlan; p
   </div>;
 }
 /** Result: the lesson this set moved, the rivalry it turned and what training changed on court. Nothing when nothing did. */
-export function ResultWorld({ part: piece, state, inc, record, direction, onFix, busy, you, ru }: { /** `advice`: only what to do after a defeat. `rest`: everything but that. */ part?: 'advice' | 'rest'; /** Name on the fans' banners. */ you?: string; state: DeltaState; inc: IncState | undefined; record?: LiveMatchRecord; direction?: readonly PrimaryAxisId[]; onFix?: (fix: readonly Fix[], keyboard: boolean) => void; busy?: boolean; ru: boolean }) {
+export function ResultWorld({ part: piece, state, inc, record, direction, onFix, busy, you, ru }: { /** `advice`: the one line of the first screen, what to do after a defeat or a first win at a club. `rest`: everything but that. */ part?: 'advice' | 'rest'; /** Name on the fans' banners. */ you?: string; state: DeltaState; inc: IncState | undefined; record?: LiveMatchRecord; direction?: readonly PrimaryAxisId[]; onFix?: (fix: readonly Fix[], keyboard: boolean) => void; busy?: boolean; ru: boolean }) {
   const world = inc?.world;
   if (!world || world.seq !== state.matchSeq) return null;
   const l = (p: Pair) => p[ru ? 1 : 0], seq = state.matchSeq;
@@ -468,11 +473,14 @@ export function ResultWorld({ part: piece, state, inc, record, direction, onFix,
   const signed = state.wins === 1 && !state.cleared && wonNow ? sponsorCentsH(state) : 0;
   const moments = (world.moments ?? []).filter(row => row[1] === seq).map(momentOf);
   const fact = settledFact({ delta: state, result: live ? { source: 'live', record: record! } : null }), stars = freshStars(world, fact);
+  const here = fact?.won && fact.ground !== undefined && Object.hasOwn(world.rivals, fact.rival) && world.rivals[fact.rival]!.last[0] === fact.seq && world.rivals[fact.rival]!.at?.[fact.ground] === 1 ? fact.ground : undefined;
   const lost = fact && !fact.won && Object.hasOwn(world.rivals, fact.rival) ? world.rivals[fact.rival] : undefined;
   const net = live ? netTimeOf(record?.matchId) : undefined, plans = fact && Object.hasOwn(world.rivals, fact.rival) ? world.rivals[fact.rival]!.plans : undefined, tried = Object.keys(plans ?? {}).length > 1;
   const deal = world.deals?.now && world.deals.now.from < seq, voice = world.said?.[0] === seq;
-  if (!stars.length && !deal && !voice && !path && !lost && !moments.length && !lesson && !counted && !turned && !shown && !loss && !club && !signed && !net && !tried) return null;
-  if (piece === 'advice') return loss?.advice.length ? <div className="cw-result"><LossCoach read={loss} part="advice" onFix={onFix} busy={busy} ru={ru} /></div> : null;
+  if (!stars.length && here === undefined && !deal && !voice && !path && !lost && !moments.length && !lesson && !counted && !turned && !shown && !loss && !club && !signed && !net && !tried) return null;
+  // The first screen of the result holds one line: what to do after a defeat, or the club where this pair was beaten for the first time.
+  const clubLine = fact && here !== undefined && <p data-testid="cw-result-ground"><strong>First win at {GROUND_NAME[here]}</strong><ClubsWon rival={fact.rival} memory={world.rivals[fact.rival]} here={here} /></p>;
+  if (piece === 'advice') return loss?.advice.length ? <div className="cw-result"><LossCoach read={loss} part="advice" onFix={onFix} busy={busy} ru={ru} /></div> : clubLine ? <div className="cw-result">{clubLine}</div> : null;
   const top = shown ? Math.max(shown.before, shown.after) * 1.15 : 1;
   return <div className="cw-result" data-testid="cw-result">
     {/* A defeat asks "what now": the advice first, the course of the set after it. */}
@@ -481,6 +489,7 @@ export function ResultWorld({ part: piece, state, inc, record, direction, onFix,
     {lost && <ClosestSet memory={lost} fresh={lost.near?.[0] === seq} />}
     {(net || tried) && <PlanRead net={net} plan={fact?.plan} plans={tried ? plans : undefined} ru={ru} />}
     {fact && stars.length > 0 && <p data-testid="cw-result-stars"><strong>{fact.rival}</strong><RivalStars memory={world.rivals[fact.rival]} fresh={stars} /></p>}
+    {piece !== 'rest' && clubLine}
     {voice && <ResultVoice state={state} world={world} partner={live ? record!.setup.partnerId : undefined} />}
     {deal && <ResultDeal world={world} />}
     {lesson && <div className="cw-earned" data-testid="cw-result-lesson" style={{ backgroundImage: `linear-gradient(90deg, rgba(10, 20, 32, .35), rgba(10, 20, 32, .9) 45%), ${clubLayers(lesson.mentor, inc?.career?.projects ?? 0)}` }}><img className="cw-face" src={mentor?.face.src} alt="" width={72} height={72} />

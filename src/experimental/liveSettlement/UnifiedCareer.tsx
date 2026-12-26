@@ -30,6 +30,7 @@ import { openingPace, sessionPaceEnabled } from '../waveX2/sessionPace';
 import { changeoverPilotEnabled } from './liveChangeover';
 import { completedTourJournalEnabled } from '../w19/tourJournal';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { isLivingV05 } from '../livingCareerV05/livingV05';
 import { earnedSp } from '../../lib/legacies/progression';
 import { formatCashCents } from '../../core/economy/ledger';
@@ -53,8 +54,10 @@ import { settledLiveChangeover, settledLiveCup, verifiedFirstGlassLesson, verifi
 import { preparedLiveSetup } from './deltaAdapter';
 import { samePreparedCourt } from './currentCourt';
 import { readCourtReturn, type CourtReturnOwner } from './courtReturn';
-import { openTabCareer, rememberTabCareer, reopenKnownCareer, type KnownCareer } from './reopenKnownCareer';
+import { openTabCareer, rememberRestored, rememberTabCareer, reopenKnownCareer, type KnownCareer } from './reopenKnownCareer';
 import { CareerRecoverySupport } from './CareerRecoverySupport';
+import { CareerFile } from '../careerWorld/CareerFile';
+import { careerFiles } from './careerFile';
 import { checkpointScale, finishCareer } from './finishCareer';
 import { restoreCheckpoint } from './isolation';
 import { AutoFinisher } from './finishAuto';
@@ -79,6 +82,7 @@ const importCourt = () => import('../livePractice/LivePractice').then(m => m.Liv
 
 
 /** `vite build --mode release`. */
+declare const __PADEL_BUILD_ID__: string;
 const RELEASE = import.meta.env.MODE === 'release';
 /** The release page's own first picture (scripts/release-page.mjs), kept until the career is on screen. */
 const Boot = () => <div className="boot" role="status"><img src="/assets/release/boot.webp" alt="" width={112} height={112} /><b>Padel: Road to Glory</b><i /></div>;
@@ -389,6 +393,28 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
     }
   }
 
+  // Career World only: its save has one profile, so a file made here opens on every phone with the game.
+  const [files] = useState(() => {
+    if (!unifiedCareerWorldV1) return;
+    const made = careerFiles(career, db, typeof __PADEL_BUILD_ID__ === 'string' ? __PADEL_BUILD_ID__ : '', (known, applyNotes) => {
+      latest.current = undefined;
+      rememberRestored(db, known);
+      try { sessionStorage.removeItem(receiptKey); } catch { /* Then a mismatching receipt is ignored at start. */ }
+      // The screens leave first, so none of them writes its notes of the replaced career over the restored ones.
+      flushSync(() => setSnapshot(undefined));
+      applyNotes();
+      location.reload();
+    });
+    return { ...made, restore: async (found: Parameters<typeof made.restore>[0]) => {
+      if (locked.current) return false;
+      locked.current = true;
+      await queue.current;
+      if (await made.restore(found)) return true;
+      locked.current = false;
+      return false;
+    } };
+  });
+
   const hasSnapshot = Boolean(snapshot);
   const hasDraft = Boolean(snapshot?.save.delta.draft);
   useEffect(() => {
@@ -620,6 +646,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
   if (!state && staminaCareer && (problem === 'stale' || problem === 'unavailable')) return <main className={frame}>
     <CareerRecoverySupport t={t} problem={problem} profile={a633Career ? 'a633' : crownMastery ? 'career-mastery' : 'stamina'}
       onReopen={() => void reopen()} />
+    {files && problem === 'unavailable' && <CareerFile files={files} recovery />}
   </main>;
   if (!state && RELEASE && !problemText) return <Boot />;
   if (!state) return <main className={frame}>
@@ -900,6 +927,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
         t={t}
         disabled={disabled}
         languageHref={languageHref}
+        careerFiles={files}
         canPlayLive={Boolean(setup)}
         checkpoint={checkpoint}
         finished={finished}

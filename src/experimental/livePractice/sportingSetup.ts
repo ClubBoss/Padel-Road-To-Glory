@@ -67,6 +67,7 @@ export interface SetupAthlete {
   /** Permanent plus additive gear, one triple. Never add slot bonuses again. */
   readonly effective: Readonly<PrimaryAxes>;
 }
+import { isGround, type Ground } from './ground';
 import { hasEconomyPilotMark } from "../economyPilot/profileMarker";
 
 export interface SportingSetup {
@@ -74,7 +75,7 @@ export interface SportingSetup {
   readonly clubRevisitV1?:ClubRevisitV1;
   readonly premiumJourneyV1?:1|2|3;
   readonly manualServiceCareerV1?:1|2|3|4|5|6;
-  /** Career World TEST court law: attribute strength, plan fit and match length. */ readonly courtLawV1?:1|2; /** League, cup and club sets with every hand control, see wholeCourt.ts. */ readonly wholeCourtV1?:1; /** The partner plays their own shots. */ readonly partnerMannerV1?:1; /** Every shot has its own chance to miss. */ readonly shotSkillV1?:1; /** A held stroke charges slowly: stronger and slower as it fills. */ readonly chargeLawV1?:1; /** A drive aimed by hand past the rivals reaches them late. */ readonly placeLawV1?:1; /** Only the thumb moves the player while it is down, see stepLaw.ts. */ readonly stepLawV1?:1; /** The second club's title pair plays a little below its card, see titleEase.ts. */ readonly titleEaseV1?:1; /** Equipment after the growth curve and a partner of the athlete's level. */ readonly kitLawV1?:KitLawV1; /** Talent points shape the athlete, techniques look for their moment, the tour develops. */ readonly depthLawV1?:DepthLawV1;
+  /** Career World TEST court law: attribute strength, plan fit and match length. */ readonly courtLawV1?:1|2; /** League, cup and club sets with every hand control, see wholeCourt.ts. */ readonly wholeCourtV1?:1; /** The partner plays their own shots. */ readonly partnerMannerV1?:1; /** Every shot has its own chance to miss. */ readonly shotSkillV1?:1; /** A held stroke charges slowly: stronger and slower as it fills. */ readonly chargeLawV1?:1; /** A drive aimed by hand past the rivals reaches them late. */ readonly placeLawV1?:1; /** Only the thumb moves the player while it is down, see stepLaw.ts. */ readonly stepLawV1?:1; /** The second club's title pair plays a little below its card, see titleEase.ts. */ readonly titleEaseV1?:1; /** After the Crown: the club court the set is played on, see ground.ts. */ readonly groundV1?:Ground; /** Equipment after the growth curve and a partner of the athlete's level. */ readonly kitLawV1?:KitLawV1; /** Talent points shape the athlete, techniques look for their moment, the tour develops. */ readonly depthLawV1?:DepthLawV1;
   /** Frozen, earned XP form; versioned separately from existing athlete rank contract. */
   readonly primeSportV1?:1|2|3;
   readonly primeRecoveryV1?:number;
@@ -363,7 +364,7 @@ export function sportingSetupFromCareer(career: DeltaState, plan: MatchPlan = 'b
     ...(generated?{worldCourtV1:generated,rankedCupEventV1:draft.rankedCupEventV1}:{}),
     ...(hasClubRevisitMark(draft)?{clubRevisitV1:draft.clubRevisitV1}:{}),
     ...(hasPremiumJourneyMark(draft)?{premiumJourneyV1:draft.premiumJourneyV1}:{}),
-    ...(isCourtLaw(draft.courtLawV1)?{courtLawV1:draft.courtLawV1}:{}),...(isCourtLaw(draft.courtLawV1)&&draft.partnerMannerV1===1?{partnerMannerV1:1 as const}:{}),...(isCourtLaw(draft.courtLawV1)&&draft.shotSkillV1===1?{shotSkillV1:1 as const,...(draft.chargeLawV1===1?{chargeLawV1:1 as const,...(draft.placeLawV1===1?{placeLawV1:1 as const,...(draft.stepLawV1===1?{stepLawV1:1 as const,...(draft.titleEaseV1===1?{titleEaseV1:1 as const}:{})}:{})}:{})}:{})}:{}),
+    ...(isCourtLaw(draft.courtLawV1)?{courtLawV1:draft.courtLawV1}:{}),...(isCourtLaw(draft.courtLawV1)&&draft.partnerMannerV1===1?{partnerMannerV1:1 as const}:{}),...(isCourtLaw(draft.courtLawV1)&&draft.shotSkillV1===1?{shotSkillV1:1 as const,...(draft.chargeLawV1===1?{chargeLawV1:1 as const,...(draft.placeLawV1===1?{placeLawV1:1 as const,...(draft.stepLawV1===1?{stepLawV1:1 as const,...(draft.titleEaseV1===1?{titleEaseV1:1 as const}:{}),...(isGround(draft.groundV1)?{groundV1:draft.groundV1}:{})}:{})}:{})}:{})}:{}),
     ...(Object.hasOwn(draft,'manualServiceCareerV1')?{manualServiceCareerV1:draft.manualServiceCareerV1}:{}),...(draft.wholeCourtV1===1?{wholeCourtV1:1 as const}:{}),
     rivalStyleKind: rivalStyle,
     partnerId: partner.id,

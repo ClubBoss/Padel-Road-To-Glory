@@ -1,3 +1,4 @@
+import { BOUNCE, type Ground } from './ground';
 import { COURT_WORLD } from '../integratedMatch/courtProjection';
 import { netTopHeightAtX } from '../integratedMatch/trajectoryModel';
 
@@ -13,6 +14,7 @@ export interface Ball extends Position {
   hitter: Team;
   bounced: boolean;
   offGlass: boolean;
+  /** The club court this ball bounces on (ground.ts). Absent on the usual one. */ ground?: Ground;
 }
 export interface Contact extends Position {
   surface: Surface;
@@ -98,9 +100,10 @@ export function advanceBall(ball: Ball, dt: number, emit?: (contact: Contact) =>
       if (ball.bounced) return { winner: ball.hitter, reason: 'second_bounce' };
       if (ownSide) return { winner: otherTeam(ball.hitter), reason: 'own_floor' };
       ball.bounced = true;
-      ball.vy *= -TURF_RESTITUTION;
-      ball.vx *= TURF_DRAG;
-      ball.vz *= TURF_DRAG;
+      const turf = ball.ground === undefined ? undefined : BOUNCE[ball.ground], drag = turf ? TURF_DRAG * turf.grip : TURF_DRAG;
+      ball.vy *= -(turf ? TURF_RESTITUTION * turf.lift : TURF_RESTITUTION);
+      ball.vx *= drag;
+      ball.vz *= drag;
       continue;
     }
     if (impact.axis === 'net') {
@@ -133,7 +136,7 @@ export function advanceBall(ball: Ball, dt: number, emit?: (contact: Contact) =>
     }
     if (!ball.bounced && !ownSide) return { winner: team, reason: 'direct_wall' };
     if (!ball.bounced && surface === 'mesh') return { winner: otherTeam(team), reason: 'own_mesh' };
-    const restitution = surface === 'glass' ? GLASS_RESTITUTION : MESH_RESTITUTION;
+    const restitution = surface === 'glass' ? GLASS_RESTITUTION * (ball.ground === undefined ? 1 : BOUNCE[ball.ground].glass) : MESH_RESTITUTION;
     if (axis === 'x') {
       ball.vx *= -restitution;
       ball.vz *= WALL_DRAG;

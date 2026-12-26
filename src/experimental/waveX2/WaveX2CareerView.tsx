@@ -15,10 +15,13 @@ import { chapterQuests } from '../careerWorld/quests';
 import { CaseHero, CaseOpening, CaseRow } from '../careerWorld/CaseOpening';
 import '../careerWorld/calm.css';
 import { closeSheets } from '../careerWorld/Sheet';
+import { bringTool } from '../careerWorld/Tool';
 import { useSealedCases, veiled } from '../careerWorld/sealedCases';
 import { keepOwnSide, readOwnSide } from '../careerWorld/ownSide';
 import { OpeningStrip, QuestCard, ResultSteps, stage as worldStage, StoryScene } from '../careerWorld/Story';
 import { RivalStars } from '../careerWorld/RivalBook';
+import { GroundStrip } from '../careerWorld/GroundStrip';
+import type { Ground } from '../livePractice/ground';
 import { StoryBoard, type BoardTab } from '../careerWorld/StoryBoard';
 import { pageToTell, peopleOf, personScene, sceneMark, unwatched, type SceneId } from '../careerWorld/storyline';
 import { fetchPieces, piece } from './piece';
@@ -35,6 +38,7 @@ import { bringTitles } from '../careerWorld/titleStake';
 import { bringDucks } from '../careerWorld/duckFans';
 import { bringFans, fameLevel } from '../careerWorld/courtFame';
 import { rankOf } from '../careerWorld/view';
+import { bringMates } from '../careerWorld/courtMate';
 import { bringLesson } from '../careerWorld/courtLesson';
 import { clubMentor } from '../livingWorld7/boardModel';
 import { lessonById } from '../careerWorld/lessons';
@@ -123,6 +127,7 @@ import { ElementTraining } from './ElementTraining';
 import type { AthleteTrainerBudgetControls } from '../incrementalV02/AthleteTrainerBudget';
 import { angleAccess, availableSp, canTrainElementAtCap, elementSessionAxis, flatDriveAccess, athleteLevel, netRushAccess, permanentRank, type Axis, type RpgState, type TechniqueId } from '../../lib/legacies/progression';
 import type { CandidateAction } from '../liveSettlement/candidateCareer';
+import type { CareerFiles } from '../liveSettlement/careerFile';
 import { tideSoftAngleDecision } from './LegacyPier';
 import { LegacyAthlete } from './LegacyAthlete';
 import { LEGACIES_DB } from "./livingSession";
@@ -241,6 +246,7 @@ import { readControl } from '../careerWorld/controlMode';
 import { ComfortSheet } from '../careerWorld/ComfortSheet';
 import { HomeShop, RoomThings } from '../careerWorld/OffCourt';
 import { thingsOpen } from '../careerWorld/life';
+import { NextTimeLine } from '../careerWorld/nextTime';
 import { HomeLifeSection, HomeReturnSummary, useReturnSummary } from './HomeLifeSection';
 import type { HorizonRoutes } from './CareerHorizonCard';
 import { UNIFIED_A633_FLAG, unifiedAlphaEnabled } from '../athleteMastery9/techniqueMasteryFlag';
@@ -332,6 +338,7 @@ export function WaveX2CareerView({
   t,
   disabled,
   languageHref,
+  careerFiles,
   canPlayLive,
   checkpoint,
   finished,
@@ -417,6 +424,7 @@ export function WaveX2CareerView({
   clubRevisitWins?: readonly ClubRevisitWin[];
   disabled: boolean;
   languageHref: string;
+  careerFiles?: CareerFiles;
   canPlayLive: boolean;
   checkpoint?: RecorderCheckpoint;
   finished?: LiveMatchRecord;
@@ -503,6 +511,7 @@ export function WaveX2CareerView({
     if (request.keyboard) section?.focus({ preventScroll: true });
   }, [tab, athleteTab]);
   function chooseAthleteSubtab(next: X2AthleteTab) {
+    closeSheets();
     if (next !== 'talents') { setUniversePrep(undefined); setPointPlanDetour(undefined); }
     if (next !== 'equipment') crownCollectionRequest.current = undefined;
     setAthleteTab(next);
@@ -1724,7 +1733,7 @@ export function WaveX2CareerView({
   const worldNext = worldCareer?.goals[0];
   // Career World: which sections this career has met, the chapter it is living and the scene being watched.
   const worldOpening = opening(state, incremental?.inc, convergence?.rpg), sectionOpen = (id: Feature) => worldOpening.has(id) || visitedSections.includes(id);
-  const worldChapter = incremental?.inc.world && worldCareer?.sources ? chapterQuests({ ...worldCareer.sources, ...(reputationCups ? { cups: reputationCups } : {}) }) : undefined;
+  const worldChapter = incremental?.inc.world && worldCareer?.sources ? chapterQuests({ ...worldCareer.sources, seen: known, ...(reputationCups ? { cups: reputationCups } : {}) }) : undefined;
   /** Scenes not watched yet. Home offers any of them; Result only what this very set has opened. */
   const worldPeople = incremental?.inc.world ? peopleOf(state, incremental.inc.world) : [], waiting = unwatched(worldPeople, incremental?.inc.world?.guide?.seen);
   const newChapter = worldChapter && storySeen <= worldChapter.id ? worldChapter.id : undefined;
@@ -1744,6 +1753,8 @@ export function WaveX2CareerView({
   const lessonOn = incremental?.inc.world?.active, lessonMarks = lessonOn?.marks.length ?? 0, lessonId = lessonOn?.id;
   useEffect(() => { const row = lessonById(lessonId);
     bringLesson(row && { id: row.id, title: row.title[0], face: clubMentor(row.mentor, false)?.face.src, marks: lessonMarks, need: row.need }); }, [lessonId, lessonMarks]);
+  const mateWorld = incremental?.inc.world, pairSets = state.athlete.story.pairHistory;
+  useEffect(() => { bringMates(mateWorld && { world: mateWorld, together: Object.fromEntries(Object.entries(pairSets ?? {}).map(([id, p]) => [id, p?.played ?? 0]))}); }, [mateWorld, pairSets]);
   const fameName = athleteName.value || state.athlete.athleteName;
   // Kept while the court is open, where this view is gone; the next career sets its own.
   useEffect(() => { bringFans(fame ? { name: fameName, level: fame } : undefined); }, [fame, fameName]);
@@ -1771,11 +1782,15 @@ export function WaveX2CareerView({
   };
   /** A step of the chapter opens the place it is done in; a lesson opens its own mentor. */
   const starWorld = incremental?.inc.world, rivalStars = starWorld && ((rival: string) => <RivalStars memory={Object.hasOwn(starWorld.rivals, rival) ? starWorld.rivals[rival] : undefined} />);
+  const groundCard = starWorld && ((rival: string, ground: Ground) => <GroundStrip ground={ground} rival={rival} memory={Object.hasOwn(starWorld.rivals, rival) ? starWorld.rivals[rival] : undefined} />);
   const followStep = (goal: HorizonGoal, keyboard: boolean) => goal.id.startsWith('quest-lesson') ? lookAtSection('mentors', keyboard) : followGoal(goal, homeLifeRoutes, keyboard);
   const stepMentor = Number([...(worldChapter?.quests ?? []), ...(worldChapter?.left ?? [])].find(q => q.kind === 'lesson' && !q.done && !q.wait)?.id.split('-')[1] ?? NaN);
   const openEverything = incremental?.act ? () => { void incremental.act({ op: 'world-guide', note: { all: true } }); } : undefined;
   const worldStrip = incremental?.inc.world && !state.draft
     ? <OpeningStrip opening={worldOpening} onLook={worldBlocked ? undefined : lookAtSection} onAll={worldBlocked ? undefined : openEverything} t={t} ru={ru} /> : undefined;
+  // Home says one new thing at a time: a closed case, else a new section unless the story step below asks for the same, else the line for next time.
+  const freshSection = worldOpening.fresh[0]?.id, storyAsks = { gear: 'gear', lesson: 'mentors', partner: 'partner' }[worldChapter?.now?.kind as string];
+  const homeNews = freshSection && !['invest', 'goals', storyAsks].includes(freshSection) ? worldStrip : undefined;
   const academyQuery = new URLSearchParams(location.search);
   const academyPractice = clubhouseV2 && academyQuery.getAll('academy1').length === 1 && academyQuery.get('academy1') === '1';
   const academyOnline = academyPractice && premium2 && courtSideEnabled && Boolean(convergence?.rpg) && !academyQuery.has('offline') && !academyQuery.has('localoffline') && !(completeRpg && convergence?.earth);
@@ -2374,7 +2389,7 @@ export function WaveX2CareerView({
   const developmentMatch = nextTrainingUx && incremental?.inc.version === INC_VERSION_V2 && trainingMode && trainingTarget
     && !disabled && !onReopen && !problemText && !pendingPlay && !state.draft && !state.training
     && !state.development?.home && !state.development?.coach && convergence?.earth === undefined
-    ? { rival: trainingTarget.rivalName, mode: trainingMode, open: (keyboard: boolean) => openDevelopmentMatchday(trainingTarget, trainingMode, keyboard) }
+    ? { rival: trainingTarget.rivalName, mode: trainingMode, chosen: trainingTarget !== next, open: (keyboard: boolean) => openDevelopmentMatchday(trainingTarget, trainingMode, keyboard) }
     : undefined;
   const crownTrainingTarget = tab === 'career' && playtest && living && mayNavigateJournal &&
     developmentPreparationEnabled && preparationNamespace && developmentMatch?.mode === 'quick'
@@ -2849,7 +2864,7 @@ export function WaveX2CareerView({
       {experience && living && homeStory && tab === 'home' && !state.draft && !modal && !onReopen && (
         <HomeStorySheet {...(clubhouse ? earnedJournal : {})} currentOrdinaryRival={careerLifeEnabled(location) ? journalOrdinaryRival : undefined} honestGoal={honestJournalGoal} preciseRead={preciseJournalRead} premiumStory={premium2} state={state} ru={ru} seen={storySeen} onSeen={rememberStory} onDismiss={() => setHomeStory(false)} />
       )}
-      {comfort && !modal && <ComfortSheet muted={muted} onSound={toggleMute} onClose={() => setComfort(false)}
+      {comfort && !modal && <ComfortSheet muted={muted} files={careerFiles} onSound={toggleMute} onClose={() => setComfort(false)}
         language={<a href={languageHref} lang={ru ? 'en' : 'ru'} data-testid="cw-comfort-language" onClick={changeLanguage}>{ru ? 'English' : 'Русский (unfinished)'}</a>} />}
       {unboxed && <CaseOpening receipt={unboxed} state={state} disabled={worldBlocked} onClose={() => setUnboxed(undefined)}
         onWear={id => onDevelop(s => s.archive ? equipArchiveModel(s, id, s.archive.revision) : s)} />}
@@ -2964,7 +2979,7 @@ export function WaveX2CareerView({
             incremental={incremental ? { tier: incremental.inc.tier, tiers: configOf(incremental.inc).maxTiers, signature: incremental.inc.career !== undefined, legacyWings:incremental.inc.legacyWings,
               ...(incremental.inc.world ? { world: { open: sectionOpen,
                 lived: <RoomThings tier={incremental.inc.tier} world={incremental.inc.world} disabled={disabled} onShop={thingsOpen(state) ? () => setHomeShop(true) : undefined} />,
-                story: <>{caseRow ?? (worldOpening.fresh.length > 0 && !['invest', 'goals'].includes(worldOpening.fresh[0]!.id) && worldStrip)}{worldChapter && <QuestCard inc={incremental.inc} chapter={worldChapter} unread={newChapter !== undefined} person={waiting[0]} onScene={setWorldScene}
+                story: <>{caseRow ?? homeNews}{!caseRow && !homeNews && !ru && !state.draft && !returning.summary && <NextTimeLine state={state} rpg={convergence?.rpg} inc={incremental.inc} rival={next?.rivalName} />}{worldChapter && <QuestCard inc={incremental.inc} chapter={worldChapter} unread={newChapter !== undefined} person={waiting[0]} onScene={setWorldScene}
                   onGo={worldBlocked || state.draft ? undefined : followStep} ru={ru} />}</>, ...(storySeen > 0 ? { keepsake: { peel: peelAfter(storySeen), given: storySeen >= GIVEN_AWAY, onOpen: () => setWorldScene(storySeen >= GIVEN_AWAY ? GIVEN_AWAY - 1 : PEEL_CHAPTER[peelAfter(storySeen)]) } } : {}),
                 titles: cabinetTitleIds(state,reputationCups?.titles,incremental.inc.world.titles), bankCents: collectable(incremental.inc, state), hourCents: sponsorCentsH(state) + audienceCentsH(incremental.inc), full: { cents: passiveCapacity(incremental.inc, state), hours: bankHours(incremental.inc) }, onCollect: () => { void incremental.act({ op: 'collect' }); },
                 ...(state.development?.home ? { drill: { axis: state.development.home.axis, part: 1 - state.development.home.remainingMs / state.development.home.durationMs, leftMs: state.development.home.remainingMs } } : {}),
@@ -3015,7 +3030,7 @@ export function WaveX2CareerView({
             choose={model=>chooseRacket?.(model)}/>}
         {tab === 'athlete' && (
           <WaveX2Athlete
-            gearTiles={Boolean(incremental?.inc.world)} {...(incremental?.inc.world ? { sectionOpen, openingStrip: <>{athleteTab === 'equipment' && caseRow}{worldStrip}</>, pairStory: (id: string) => <PairStory id={id} inc={incremental!.inc} state={state} ru={t('en','ru') === 'ru'} /> } : {})} partnerRanks={personalRank&&Object.fromEntries(personalRank.people.filter(p=>p.partner).map(p=>[p.partner!,p]))}
+            gearTiles={Boolean(incremental?.inc.world)} {...(incremental?.inc.world ? { sectionOpen, openingStrip: <>{athleteTab === 'equipment' && caseRow}{(!freshSection || ['gear', 'talents', 'partner'].includes(freshSection)) && worldStrip}</>, pairStory: (id: string) => <PairStory id={id} inc={incremental!.inc} state={state} ru={t('en','ru') === 'ru'} /> } : {})} partnerRanks={personalRank&&Object.fromEntries(personalRank.people.filter(p=>p.partner).map(p=>[p.partner!,p]))}
             equipmentMasteryPanel={equipmentMasteryPanel}
             displayName={athleteName.value} athleteKitColor={athleteKit.value}
             displayNameEditor={displayNameScope && !disabled && !pendingPlay && !onReopen && !problemText && !state.draft && !tourShut
@@ -3057,6 +3072,7 @@ export function WaveX2CareerView({
             earthActive={completeRpg && convergence?.earth !== undefined}
             progressionPanel={premiumAthlete && convergence ? <details className="em2-progression" ref={node => {
               if (node && openAllocationFromResult.current) {
+                bringTool(node);
                 node.open = true;
                 openAllocationFromResult.current = false;
               }
@@ -3304,8 +3320,9 @@ export function WaveX2CareerView({
         </>}
         {tab === 'matchday' && !competitionActive && (
           <WaveX2Matchday quickRunning={quickRunning} liveBuild={incremental?.inc.world ? liveBuild : undefined}
-            planRecords={incremental?.inc.world && planRecord(incremental.inc.world)}
+            planRecords={incremental?.inc.world ? rival => planRecord(incremental.inc.world!, rival) : undefined}
             rivalStars={rivalStars}
+            groundCard={groundCard}
             rivalMemory={incremental?.inc.world ? name => { const pick = currentVeteranPick(), title = !pick && Boolean(matchdayIntent?.champion); return <>{(pick || (matchdayIntent?.arenaEvent ? matchdayIntent.lateLive : !title || matchdayIntent?.live)) && <CourtDuel state={state} you={athleteName.value} rpg={convergence?.rpg} rival={name} plan={pick?.plan ?? plan} title={title} club={pick?.club} cup={pick ? undefined : matchdayIntent?.arenaEvent} elite={matchdayIntent?.elite}
               onDrill={(axis, keyboard) => applyWorldFix({ do: 'drill', axis }, keyboard)} disabled={worldBlocked || Boolean(state.draft)} ru={ru} t={t} />}<RivalMemoryCard state={state} inc={incremental.inc} rival={name} record={liveRecord} onFix={applyWorldFix} disabled={worldBlocked || Boolean(state.draft)} t={t} ru={ru}
               setup={{ plan: pick?.plan ?? plan, side: courtSideEnabled ? pick?.side ?? courtSide : undefined, rival: name, partner: state.athlete.selectedPartnerId, veteran: Boolean(pick), live: Boolean(pick || matchdayIntent?.live), stage: !pick && Boolean(matchdayIntent?.champion || matchdayIntent?.arenaEvent) }} /></>; } : undefined}

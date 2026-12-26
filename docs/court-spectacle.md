@@ -61,3 +61,32 @@ Today's nine spectators are drawn by `scripts/career-art-crowd.py`. New art repl
   was hidden for up to two seconds whenever a line of text was shown and at any pace but 1x.
 - **Energy** is a thin scale in the name plate under each player; the four scales at the top are left to screen readers.
 - **Kept aim**: `docs/kept-aim.md`.
+
+## Sofia's body and the rivals' winning poses (26 Dec 2026)
+- `integratedMatch/motionArt.ts`, pictures in `public/assets/career-art/motion/`, made by `python3 scripts/career-art-motion.py FOLDER` from the
+  delivered strips. A new strip needs its row of numbers there (box, feet, fist, racket angle), not in `grips.ts`.
+- **Sofia** plays in her own painted body instead of Mateo's recoloured one. A stroke on her other side is the mirrored frame.
+- **Rivals**: a clenched fist after a point they win, both arms up after a game. Colours still come from the portrait.
+- Compared on 56 recorded points: 128 of 128 of the partner's strokes on the racket before and after, mean step to the ball .54 and .53 m.
+- The match never waits for these pictures: until they load, or without them, the older look stays.
+
+## Depth of the ball (26 Dec 2026)
+A player said that the depth of a shot was hard to read: the ball was drawn with the same radius (4.6 px) on the whole court, because its
+smallest size was larger than any size the perspective gave it. In Career World (`frame.ballDepth`, `integratedMatch/ballDepth.ts`):
+- the ball is about 2.9 px at the far glass, 3.9 at the net and 5.5 near the player, and a little larger when it is high;
+- its shadow has the size of that part of the court, dark under a low ball, wide and pale under a high one;
+- the trail is as wide as the ball was there, so it narrows into the distance;
+- a bounce leaves a flat ring and a spot for .75 s; with reduced motion the ring does not open.
+
+Drawing only: flight, contact and landing points are the same.
+
+## Every hit has a weight (26 Dec 2026)
+Before, only hits above 24 m/s looked different, a smash looked like a fast drive, glass and floor sounded the same under a lob and a smash,
+and the net did not move. `careerWorld/hitWeight.ts` reads the recorded speed and gives one of four steps to the eye and the ear:
+- **soft, plain, strong, smash** (below 14, to 24, above 24, an overhead above 27 m/s): width of the trail, a ring at the racket, the knock of the
+  picture. A smash alone has a white core with a wide ring, a longer breath (115 ms), a second ring where it lands and its own sound.
+- **Glass, wire and floor** answer the speed the ball has left. **The net** gives way where the ball ran into it and swings back.
+- **Sound**: in Career World the step from a touch to a full hit is wider, and no two strokes in a row have the same pitch.
+- **Long rally**: the hall murmurs from the 12th stroke, louder at the 18th and 24th, and a spectator takes a picture now and then. A point won
+  after 24 strokes gets the big applause and the closer camera.
+- Reduced motion and faster pace keep the sound and drop the rings, the knock, the swing and the flashes. Other routes are unchanged.

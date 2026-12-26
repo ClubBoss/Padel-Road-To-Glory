@@ -33,12 +33,16 @@ export const useControl = (): ControlMode => useSyncExternalStore(listen, () => 
 /** Remembers the pace chosen for Auto and says when to go back to it after a touch. */
 export class HandBack<Pace> {
   private pace: Pace | undefined;
-  private touched = -Infinity;
+  /** Undefined: the wait starts with the next frame. */
+  private touched: number | undefined = -Infinity;
   /** The player chose a pace, or 1x (undefined), on purpose. */
   choose(pace: Pace | undefined): void { this.pace = pace; }
+  /** After a pause the wait starts over, so the player is not met by a fast court. */
+  resumed(): void { this.touched = undefined; }
   /** Once a frame. Returns the pace to go back to, once. */
   frame(now: number, busy: boolean, slowed: boolean): Pace | undefined {
     if (busy || !slowed) { this.touched = now; return undefined; }
+    this.touched ??= now;
     return this.pace !== undefined && now - this.touched >= HAND_BACK_MS ? this.pace : undefined;
   }
 }

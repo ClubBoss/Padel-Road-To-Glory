@@ -76,7 +76,11 @@ export interface CareerAuthority {
   commit(careerId: string, expectedRev: number, payload: string): Promise<CommitResult>;
   settle(args: SettleArgs): Promise<AtomicResult>;
   claim(slot: string): Promise<ClaimRow | undefined>;
+  /** The player's own replacement of the whole career, in one transaction. The settlement ledger belongs to the replaced career
+   * (the restored one plays the same set numbers again), so it is cleared with it. `keep` holds what was replaced. */
+  restore(args: RestoreArgs): Promise<CommitResult>;
 }
+export interface RestoreArgs { careerId: string; /** null: there was no row. */ expectedRev: number | null; payload: string; keep?: { careerId: string; payload: string } }
 
 function active(row: StoredCareer | undefined): CareerRow | undefined {
   return row?.retired ? undefined : row;
@@ -87,6 +91,12 @@ function resetDecision(old: StoredCareer | undefined, target: StoredCareer | und
   if (old.rev !== expectedRev) return { result: 'stale' };
   if (target) return { result: 'generation_conflict' };
   return { result: 'reset', rows: [{ ...old, retired: true }, { careerId: nextId, rev: 1, payload }] };
+}
+
+function restoreDecision(cur: StoredCareer | undefined, a: RestoreArgs): { rows?: CareerRow[]; result: CommitResult } {
+  if ((cur?.rev ?? null) !== a.expectedRev) return { result: { ok: false, reason: 'stale', currentRev: cur?.rev ?? null } };
+  const rev = (cur?.rev ?? 0) + 1;
+  return { rows: [{ careerId: a.careerId, rev, payload: a.payload }, ...(a.keep ? [{ careerId: a.keep.careerId, rev: 1, payload: a.keep.payload }] : [])], result: { ok: true, rev } };
 }
 
 export class MemoryAuthority implements CareerAuthority {
@@ -112,6 +122,11 @@ export class MemoryAuthority implements CareerAuthority {
     return result;
   }
   async claim(slot: string) { return this.claims.get(slot); }
+  async restore(a: RestoreArgs) {
+    const { rows, result } = restoreDecision(this.careers.get(a.careerId), a);
+    if (rows) { this.claims.clear(); for (const row of rows) this.careers.set(row.careerId, row); }
+    return result;
+  }
   async resetCareer(id: string, rev: number, nextId: string, payload: string): Promise<ResetResult> {
     const decision = resetDecision(this.careers.get(id), this.careers.get(nextId), rev, nextId, payload);
     for (const row of decision.rows ?? []) this.careers.set(row.careerId, row);
@@ -220,6 +235,13 @@ export class IdbAuthority implements CareerAuthority {
   }
   claim(slot: string) {
     return this.txn<ClaimRow | undefined>(['claims'], (s, done) => this.get<ClaimRow>(s.claims, slot, done), 'readonly');
+  }
+  restore(a: RestoreArgs) {
+    return this.txn<CommitResult>(['career', 'claims'], (s, done) => this.get<StoredCareer>(s.career, a.careerId, cur => {
+      const { rows, result } = restoreDecision(cur, a);
+      if (rows) { s.claims.clear(); for (const row of rows) s.career.put(row); }
+      done(result);
+    }));
   }
   async resetCareer(id: string, rev: number, nextId: string, payload: string): Promise<ResetResult | { error: AuthorityIssue }> {
     try {

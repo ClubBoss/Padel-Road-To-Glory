@@ -69,6 +69,18 @@ describe('Chapter steps', () => {
   it('never sends the player to a step that cannot be finished today', () => {
     for (const n of MARKS) { const c = chapter(saves.get(n)!); if (!c.now!.main) expect(c.now!.wait).not.toBe(true); }
   });
+  it('ask to wear a prize only once its case has been opened', () => {
+    const s = saves.get(1)!, d = s.delta, own = (owned: string[]) => ({ ...d, wins: 1, cleared: 0, archive: { ...d.archive!, equipped: {}, owned } }) as typeof d;
+    const wear = (seen?: typeof d) => chapterQuests({ state: own(['1:jersey:common']), inc: s.inc!, goals: [], ...(seen ? { seen } : {}) })!.quests.find(q => q.id === 'wear-1')!;
+    expect(wear(own([])).wait).toBe(true);
+    expect(wear(own(['1:jersey:common'])).wait).toBe(false); expect(wear().wait).toBe(false);
+  });
+  it('count a set with Sofia only when Sofia played it', () => {
+    const s = saves.get(1)!, d = s.delta, mate = { played: 1, wins: 1, sessions: 0 };
+    const step = (pairHistory: object) => chapterQuests({ state: { ...d, wins: 1, cleared: 1, athlete: { ...d.athlete, story: { ...d.athlete.story, pairHistory } } } as typeof d, inc: s.inc!, goals: [] })!.quests.find(q => q.id === 'partner')!;
+    expect(step({ partner_mateo: mate, partner_lucas: mate }).done).toBe(false);
+    expect(step({ partner_mateo: mate, partner_sofia: mate }).done).toBe(true);
+  });
   it('are the same facts whether or not they are looked at: nothing is saved or paid', () => {
     const s = saves.get(12)!, before = JSON.stringify(s); chapter(s); at(s); expect(JSON.stringify(s)).toBe(before);
   });

@@ -22,7 +22,7 @@ export const FORMAT_NAME: Readonly<Record<MatchFormat, Pair>> = {
 /** The length of the match a career would play next in this club; a prepared one says its own. */
 export const nextFormat = (seq: number, frontierIndex: number, champion: boolean, draft?: FormatSource): MatchFormat =>
   matchFormat(draft ?? { courtLawV1: 1, seq, frontierIndex, champion });
-/** "Set won" is wrong for a match of one game. */
+/** "Set won" is wrong for one game or three points, and "Match" is a word no other screen uses, so a short one just says who won. */
 export const outcomeWord = (won: boolean, format: MatchFormat | undefined, t: (en: string, ru: string) => string): string =>
   !format || format === 'set' ? won ? t('Set won', 'Сет выигран') : t('Set lost', 'Сет проигран')
-    : won ? t('Match won', 'Матч выигран') : t('Match lost', 'Матч проигран');
+    : won ? t('You won', 'Матч выигран') : t('You lost', 'Матч проигран');

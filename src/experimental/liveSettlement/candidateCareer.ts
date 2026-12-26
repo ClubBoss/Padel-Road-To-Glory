@@ -1,3 +1,4 @@
+import { groundOfDraft } from '../careerWorld/grounds';
 import { isEventSet } from '../livePractice/wholeCourt';
 import {exchangeKnownTechnique} from '../athleteMastery9/techniqueExchange';
 import { eligiblePartnerGrowthDraft, veteranPartnerGrowth, validPartnerMatchHistoryAdvance } from '../longTerm/partnerVeteranGrowth';
@@ -594,6 +595,20 @@ export class CandidateCareer {
     return row ? this.decodeRow(row) : undefined;
   }
 
+  /** The row as it is stored, readable or not. A copy in a file must be the save itself, not a re-encoded one. */
+  readStored(careerId = CANDIDATE_SLOT): Promise<CareerRow | undefined> { return this.authority.read(careerId); }
+
+  /** The same strict reading as at start, for a save that did not come from this phone's storage. */
+  readForeign(payload: string): CandidateSave | null {
+    try { return this.decodeRow({ careerId: CANDIDATE_SLOT, rev: 1, payload }).save; } catch { return null; }
+  }
+
+  /** Only for a payload that `readForeign` accepted, after the player confirmed the replacement. */
+  restore(expectedRev: number | null, payload: string, keep?: { careerId: string; payload: string }) {
+    this.replayCursor = undefined;
+    return this.authority.restore({ careerId: CANDIDATE_SLOT, expectedRev, payload, keep });
+  }
+
   private allowsChangeover(mark: unknown) {
     return Boolean(this.outcomes.liveChangeover || (this.outcomes.integratedRpgV1 && isCombinedRpgMark(mark)));
   }
@@ -761,7 +776,8 @@ export class CandidateCareer {
     }
     // Career World TEST: every set prepared for the court is frozen under court law 1, an Arena cup under law 2. Quick preparations never carry it.
     if(this.outcomes.unifiedCareerWorldV1===1&&!before.delta.draft&&save.delta.draft&&!save.delta.draft.primeQuickV1&&(!save.delta.draft.arenaEvent||save.delta.draft.lateLiveV1===1)){
-      const delta={...save.delta,draft:{...save.delta.draft,courtLawV1:save.delta.draft.arenaEvent?2 as const:1 as const,partnerMannerV1:1 as const,shotSkillV1:1 as const,chargeLawV1:1 as const,placeLawV1:1 as const,stepLawV1:1 as const,titleEaseV1:1 as const,...(save.delta.archive?.rarityOverlapV1===1?{kitLawV1:1 as const,depthLawV1:1 as const}:{})}};
+      const ground=groundOfDraft(save.delta,save.delta.draft);
+      const delta={...save.delta,draft:{...save.delta.draft,courtLawV1:save.delta.draft.arenaEvent?2 as const:1 as const,partnerMannerV1:1 as const,shotSkillV1:1 as const,chargeLawV1:1 as const,placeLawV1:1 as const,stepLawV1:1 as const,titleEaseV1:1 as const,...(ground===undefined?{}:{groundV1:ground}),...(save.delta.archive?.rarityOverlapV1===1?{kitLawV1:1 as const,depthLawV1:1 as const}:{})}};
       if(preparedLiveSetup(delta,save.rpg))save={...save,delta};
       // Whole court 1: a league, cup or club set, a title final and an Arena cup take the same hand controls as an ordinary one.
       const event=save.delta.draft!,rivals=event.champion?rivalPolicyForChampion(event.rivalName):undefined;

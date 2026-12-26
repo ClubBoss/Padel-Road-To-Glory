@@ -75,7 +75,7 @@
 .x2.x2.x2.x2.x2[data-career-world] .x7-duo { grid-template-columns: 84px minmax(0, 1fr); }
 .x2.x2.x2.x2.x2[data-career-world] .x7-duo > .x3-duo-stack { max-width: 84px; height: 84px; }
 .x2.x2.x2.x2.x2[data-career-world] .x7-duo .club-current-pair { gap: 3px 10px; }
-.x2.x2.x2.x2.x2[data-career-world] .x7-duo .cw-pair-story { display: contents; } .x2.x2.x2.x2.x2[data-career-world] .x7-duo :is(.cw-pair-manner, .cw-mate-level) { flex: 1 1 100%; }
+.x2.x2.x2.x2.x2[data-career-world] .x7-duo .cw-pair-story { display: contents; } .x2.x2.x2.x2.x2[data-career-world] .x7-duo :is(.cw-pair-manner, .cw-pair-tale, .cw-mate-level) { flex: 1 1 100%; }
 .x2.x2.x2.x2.x2[data-career-world] .x7-duo .club-current-pair :is(.cw-pair-open, .living5-link, [data-testid='wx-current-partner-growth'] > details) { order: 1; }
 .x2.x2.x2.x2.x2[data-career-world] .x7-duo [data-testid='wx-current-partner-growth'] { display: contents; }
 .x2.x2.x2.x2.x2[data-career-world] .x7-duo [data-testid='wx-current-partner-growth'] > details[open] { flex: 1 1 100%; }

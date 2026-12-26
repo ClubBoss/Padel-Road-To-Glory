@@ -404,7 +404,7 @@ The third agent played as a club padel player who likes builds and tactics (new 
   It recommends nothing. Point events are not in the save, so after a reload only the records remain.
 - "Learn for free" and "Move your points · Free" stayed bright while an Arena tour kept them shut, and did nothing. Both now say until when
   (`closedUntil.ts`). The rule itself is unchanged.
-- Not a fault: the record under each plan on Match is the whole career's. The record against one pair is on the result.
+- The record under each plan on Match was the whole career's; since the walk-through of 26 Dec it is against the shown pair.
 
 ## Imitated players, fifth pass (25 Dec, main 6817733)
 
@@ -506,7 +506,6 @@ Elmar: the screens are overloaded, the win panel scrolls, a case must be opened 
 - Closed cases: `sealedCases.ts` keeps a presentation-only note in localStorage. The reward is settled and saved as before (odds, prices and contents untouched); only the display hides it until the case is opened. A case left closed survives a reload and waits on Home and in Gear.
 - Do not key `CaseOpening` by its place in the archive: the state is rebuilt by the save and the scene would start again.
 - A story page never opens over the case scene (`told` waits for `!unboxed`).
-- Not done yet: Gear, Training, Talents, Partner keep the old look until Elmar has seen this one.
 
 ## Festive case, Home one picture at a time, the side chosen once (Elmar's answer to wave 3)
 
@@ -522,3 +521,80 @@ Review: branch `antigravity/copy-review`, `docs/copy-review.md`. English only. O
 - **skill point** (was development point; SP is its short form), **World Cup** (was World Championship), **Padel Points (PP)**, spelled out on an opened case and in its help, **on court** (never "Live"), **shots** (was strokes), **Album** for the career history.
 - Net Rush in Career World goes deep into the open corner while the rivals are off the net (the wide technique law). `techniqueMastery.tsx` and `matchupRead.ts` say so there; older profiles play another law and keep their words.
 - Not taken: "case points" for PP, "Power / Control" for the Drive and Precision rackets (those are their names), "Arena title" for the Crown (Arena cups are something else), partner bios in `gameCatalog.ts` (not shown in the release).
+
+## Changes from the market review (26 Dec)
+
+Three small ones from `docs/market-review.md` on branch `antigravity/market-review`, checked against the code first.
+
+- **First aim lesson** (`firstTouch.tsx`): it said "Up: hard. Down: high lob" while the legend and `forgivingAim` are about corners. It now says "Toward a corner" first. The moving finger already drew diagonals.
+- **Coach after two losses on one plan** (`planToTry`, `coach.ts`): it offered the first untried plan of a fixed list, so after Standard against Camila & Diego it named
+  Aggression, the weakest of the three. It now names the plan that answers the pair's style (`LAW_STYLES`, `planFit`), with the reason, and never one the style beats.
+  Pairs without a known style keep the old order. Before a match the game still names no plan. No odds changed. Auto at the title, sets won of 40 a career, after title ease 1:
+
+| Pair | Careers | Standard | Aggression | Defence |
+|---|---|---|---|---|
+| Camila & Diego | 4 | 80 of 160 | 63 of 160 | 94 of 160 |
+| Valeria & Tomas | 2 | 30 of 80 | 55 of 80 | 13 of 80 |
+
+- **A line for next time** (`nextTime.tsx`): after three sets in one sitting Home names one near thing: a move a full bank can pay for, a set lost by one game to the
+  next pair, a skill point about two sets away, or the money left to the next home. Silent otherwise. No button, no timer, nothing saved. English only.
+- The owner then chose both remaining ideas: the career file (section "Career copy in a file") and the practice rally (its own thread).
+
+## Gear, Training, Talents and Partner in the calm look (wave 6 of the phone screens)
+
+- `careerWorld/Tool.tsx`: a round picture in a `cw-launch-row` that opens a sheet. Its content stays mounted; `bringTool(node)` opens the sheet that holds `node` and closes any other, so every link into a section goes through it. A new secondary card on these pages belongs in a `Tool`, not in the column.
+- Gear: figure with six slots, the other items of the slot, the worn one in two rows. Cases, Collection, Upgrade (target and Merge), Fit kit and Stats are pictures; the rim of Cases fills with PP, the rim of Collection with the album. A bought case shows its receipt in the Cases sheet.
+- Training: attribute, one drill, one button. Focus and coach, Elements, Attributes, Goals, Profile are sheets. At rank 30 the attribute has nothing left to train, so its element drill takes the place of the dead button.
+- Talents: the chosen technique and the tree. A tap on an element opens its techniques. The Athlete's own pictures join the tree's row through `MoreTools`.
+- The rival row with Match setup shows only when the player picked a rival other than the next one (`TrainingMatchTarget.chosen`); otherwise Match in the bottom bar leads to the same place.
+- Only Career World (`gearTiles`) changes. Older profiles keep their folds.
+
+## Career copy in a file (26 Dec)
+
+Settings, last section: Save a copy, Restore. Code: `liveSettlement/careerFile.ts` (file, notes, actions), `careerWorld/CareerFile.tsx` (screen), `restore` in `authority.ts`.
+
+- **The file** (`padel-career-<date>.json`, about 300 KB at 30 sets) holds the stored save byte for byte and the notes that belong to that career only: name, look, kit colour, builds,
+  unopened cases, cards met, side. Phone settings are not in it. No save format changed.
+- **Reading** uses the game's own strict decoder. Three answers: not a career copy; damaged (cut or changed, the checksum fails); another version of the game (whole, but the rules here do not accept it).
+  A copy from an older build opens exactly when that build's save opens after an update. A new career-bound note must be added to `noteOf`, or it stays behind.
+- **Replacing** always shows both careers first. One IndexedDB transaction writes the new row, clears the settlement ledger (the restored career plays the same set numbers again) and keeps the replaced career under
+  `before-restore`; Settings then offers it back. A career without a set is not kept, so it cannot push out a real one. Any failure leaves everything as it was.
+- Tabs opened before the restore are refused their next write as before; Reopen now leads them to the restored career (`rememberRestored`). A change the player did not make is still reported as a mismatch.
+- The recovery screen (career cannot be read) offers Restore too.
+- Time between the copy and the restore counts as time away, within the usual cap. A player can go back to an older copy to replay a lost set; there is no one else to be unfair to.
+- Safari and the home-screen icon keep separate careers on an iPhone; the file is the way to move one.
+- Check again: `node scripts/qa/career-file.mjs <release build> <careers folder> <shots folder> [<older careers folder>]`.
+- **Only a real iPhone can tell**, from Safari and from the home-screen icon: that Save a copy opens the share sheet with "Save to Files"; that Restore opens the file picker and the saved copy can be chosen, not greyed out.
+
+## Partners who talk, mentors who notice
+
+- Before: the partner was silent on court and spoke once on the result, about the set in general. Nobody spoke of a title won together or of the sets behind the pair, and no mentor noticed progress.
+- **On court** (`careerWorld/courtMate.tsx`): face and one line in the panel under a finished point, where the lesson note stands. Three a set at most, three points apart, each kind once a set, never beside a
+  lesson note, a repeated serve or the end of the set. After the first point: what the save knows of this pair (last defeat, a title or first set together, a one-game win, a run, a new pair, a round set number).
+  Later: the partner's own miss or winner, the player's winner, the player's second miss, a won rally of 14+ shots, two games down, level again. At a quicker pace only the first word is said.
+- The next serve waits 1.4 s longer after a remark (`MATE_READ_MS`), about 2.5 s on the screen in all. Nothing in the rally, record or reward knows about it. No plan is ever named.
+- **After a set** (`voices.ts`): new voices `crown` (a new title) and `round` (10, then every 25 sets together), both the partner's.
+- **Partner card**: "Next story 5/10 sets", from the scenes in `storyline.ts`. Pays nothing.
+- **Mentors** (`mentorEye.ts`): one line on the board when the last five sets on court are clearly better than the first five still in memory (40 sets). Elena counts misses, Sofia late balls, Marco the speed of
+  the ball, Lucas whichever moved most. Silent otherwise; real numbers only.
+- Not known: whether people grow fond of them. That is for the closed test.
+
+## Every club has its own court
+
+- After the Crown sets, tours, ranked cups and evenings at earlier clubs are played at four clubs with four bounces: mark `groundV1`, numbers, calendar and measurements in `docs/ground-1.md`.
+- `RivalMemory.at` (optional) counts wins over a pair by club. The Match screen shows them as four small courts (`careerWorld/GroundStrip.tsx`), the result names a first win at a club.
+- "Revisit earlier clubs" now stands under the Play button, so the strip does not push Play down.
+
+## One game, not twenty waves (walk-through of main after PR 141-165)
+
+The whole game was walked as one player: a new career set by set, a third-club title, the weeks after the Crown and a career of 320 sets. The seams were in words and order, not in rules. No price, chance, reward, mode or story event changed.
+
+- **After the Crown one set had four names**: "Next cup" (Home), "Club set" (Match), "Win a set in the World League" (Career), "Review qualifying set" (Result). `careerWorld/arenaStep.ts` is now the one place that says what the next set is for; all four read it. A new screen that names the next set after the Crown must read it too.
+- **Career's first goal after the Crown** (no goal of the player's own): the open tour, then the three Arena medals (chapter 6), then the World League and its cups. Before, it named the League first, which an open tour forbids and which the story asks for only in chapter 7.
+- **The record under each plan on Match is against the shown pair** (`planRecord(world, rival)`), like the total on Home. The whole career's balance stood there without saying so: 6-4 beside a 0-7 record. This replaces the note in the fifth pass of the imitated players.
+- **"Set" everywhere.** Match said "Club match / Play match", the rest "set". A short format now ends with "You won" / "You lost", a full one with "Set won" / "Set lost".
+- **Home button** no longer turns into "Continue match setup" after a look at Match.
+- **Home shows one piece of news** above the story: a closed case, else a new section, else "Next time". A new section is not announced when the story step below leads to the same place. "Next time: a new skill point" is silent while a point is waiting.
+- **The story row** names the chapter when its step is the set the button above already offers.
+- "Now open: Mentors" is not repeated on every Athlete tab; only sections that live there are announced there.
+- Career road: the label of the current stop no longer covers the goal in chapter 3.

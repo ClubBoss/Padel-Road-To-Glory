@@ -3,7 +3,7 @@ import { playCareer } from '../../../scripts/economy-pilot/playable';
 import { BASE_SEED } from '../../../scripts/economy-pilot/trace';
 import type { IncSave } from '../incrementalV02/extension';
 import { cancelHomeProgram, startHomeProgram } from '../v10c/development';
-import { lessonNeeds, lessonStart, lessonWaits, readLoss, slipped, weakestFact, type Setup } from './coach';
+import { lessonNeeds, lessonStart, lessonWaits, planToTry, readLoss, slipped, weakestFact, type Setup } from './coach';
 import { LESSONS, type LessonId } from './lessons';
 import type { FormRow, SetFact, WorldBlock } from './model';
 import { spendPlan } from './view';
@@ -68,6 +68,13 @@ describe('A lost set', () => {
     expect(readLoss(d, mem({ balanced: [0, 2], net_pressure: [2, 0] }), lost(world))!.advice[0]).toMatchObject({ id: 'plan', plan: 'net_pressure' });
     expect(readLoss(d, mem({ balanced: [0, 2] }), lost(world))!.advice[0]).toMatchObject({ id: 'plan', plan: 'net_pressure' });
     expect(readLoss(d, mem({ balanced: [0, 1] }), lost(world))?.advice.some(a => a.id === 'plan')).toBe(false);
+  });
+  it('tries the plan that answers the pair first and never one the pair is made to beat', () => {
+    expect(planToTry('Camila & Diego', 'balanced', { balanced: [0, 2] })).toMatchObject({ plan: 'patient_defense', why: ['They rush the net: stay deep and lob', expect.any(String)] });
+    expect(planToTry('Camila & Diego', 'balanced', { balanced: [0, 2], patient_defense: [0, 1] })).toBeUndefined();
+    expect(planToTry('Valeria & Tomas', 'balanced', { balanced: [0, 2] })?.plan).toBe('net_pressure');
+    expect(planToTry('Valeria & Tomas', 'net_pressure', { net_pressure: [0, 2] })?.plan).toBe('balanced');
+    expect(planToTry('Nobody & Nowhere', 'balanced', undefined)).toMatchObject({ plan: 'net_pressure', why: ['Not tried against them yet', expect.any(String)] });
   });
   it('is read only for a real, current defeat and leaves the lesson open', () => {
     const { d, world } = at(4), w = active(world, 'tide-1'), before = JSON.stringify(w);

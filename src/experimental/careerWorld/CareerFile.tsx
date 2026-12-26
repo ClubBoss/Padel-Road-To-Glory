@@ -1,0 +1,94 @@
+import { useEffect, useRef, useState } from 'react';
+import { Download, FolderOpen, Undo2 } from 'lucide-react';
+import { formatCashCents } from '../../core/economy/ledger';
+import { FILE_LIMIT, type CareerFileProblem, type CareerFiles, type CareerGlance, type FoundCareer } from '../liveSettlement/careerFile';
+import './careerFile.css';
+
+const TROUBLE: Record<CareerFileProblem, string> = {
+  foreign: 'This file is not a career copy. Look for one named padel-career.',
+  damaged: 'This copy is damaged and cannot be opened. Try another one.',
+  version: 'This copy comes from another version of the game. Update the game, then try again.',
+};
+const many = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
+export const glanceLine = (it: CareerGlance): string => `${many(it.sets, 'set')}, ${many(it.titles, 'title')}, ${formatCashCents(it.cashCents)}`;
+const day = (at: number) => at > 0 ? new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+
+/** The share sheet is the one way to Files from an iPhone home-screen icon; elsewhere a plain download is what people expect. */
+const byShareSheet = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.userAgent.includes('Macintosh') && navigator.maxTouchPoints > 1;
+type Sent = 'shared' | 'downloaded' | 'cancelled' | 'again';
+export async function deliver({ name, text }: { name: string; text: string }, share = byShareSheet()): Promise<Sent> {
+  const file = new File([text], name, { type: 'application/json' });
+  if (share && navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); return 'shared'; }
+    catch (error) {
+      const why = error instanceof DOMException ? error.name : '';
+      if (why === 'AbortError') return 'cancelled';
+      // The tap was "used up" while the career was being read; the next tap has the file at hand.
+      if (why === 'NotAllowedError') return 'again';
+    }
+  }
+  const url = URL.createObjectURL(file), link = document.createElement('a');
+  link.href = url; link.download = name; document.body.append(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  return 'downloaded';
+}
+const SENT: Record<Sent, string> = { shared: 'Copy made. Keep it where you will find it.', downloaded: 'Copy saved. Look in Downloads.', cancelled: '', again: 'The copy is ready. Tap Save a copy once more.' };
+
+/** Save the career to a file and bring it back. English only for now, like all new text. */
+export function CareerFile({ files, recovery = false }: { files: CareerFiles; /** The career on this phone does not open: only the way back is offered. */ recovery?: boolean }) {
+  const [busy, setBusy] = useState(false), [note, setNote] = useState<{ text: string; bad?: true }>();
+  const [asked, setAsked] = useState<{ found: FoundCareer; now?: CareerGlance }>(), [before, setBefore] = useState<FoundCareer>();
+  const ready = useRef<{ name: string; text: string } | undefined>(undefined), picker = useRef<HTMLInputElement>(null), question = useRef<HTMLDivElement>(null), said = useRef<HTMLParagraphElement>(null);
+  useEffect(() => { let on = true; void files.before().then(it => { if (on) setBefore(it); }).catch(() => {}); return () => { on = false; }; }, [files]);
+  useEffect(() => { if (asked) { question.current?.scrollIntoView({ block: 'nearest' }); question.current?.focus({ preventScroll: true }); } }, [asked]);
+
+  // The answer appears under the buttons, which may be the last thing on a small screen.
+  useEffect(() => { if (note) said.current?.scrollIntoView({ block: 'nearest' }); }, [note]);
+
+  const run = async (work: () => Promise<void>, failed: string) => {
+    if (busy) return;
+    setBusy(true); setNote(undefined);
+    try { await work(); } catch { setNote({ text: failed, bad: true }); } finally { setBusy(false); }
+  };
+  const save = () => run(async () => {
+    const copy = ready.current ?? await files.save(); ready.current = undefined;
+    const sent = await deliver(copy);
+    if (sent === 'again') ready.current = copy;
+    if (SENT[sent]) setNote({ text: SENT[sent] });
+  }, 'The copy could not be made. Try again.');
+  const ask = async (found: FoundCareer) => setAsked({ found, now: await files.now().catch(() => undefined) });
+  const pick = (file: File | undefined) => file && run(async () => {
+    setAsked(undefined);
+    const found = file.size > FILE_LIMIT ? { problem: 'foreign' as const } : files.read(await file.text());
+    if ('problem' in found) setNote({ text: TROUBLE[found.problem], bad: true }); else await ask(found);
+  }, 'This file could not be read. Try again.');
+  const restore = (found: FoundCareer) => run(async () => {
+    if (!await files.restore(found)) { setAsked(undefined); setNote({ text: 'The career could not be restored. Nothing was changed.', bad: true }); }
+  }, 'The career could not be restored. Nothing was changed.');
+
+  const replaces = asked?.now && asked.now.sets > 0 ? asked.now : undefined;
+  return <section className="cw-file" data-testid="cw-file" aria-label="Career copy" aria-busy={busy}>
+    <h3>Career copy</h3>
+    <p>{recovery ? 'Have a copy of your career in a file? Bring it back here.' : 'Keep your career in a file, or move it to another phone.'}</p>
+    <div className="cw-file-row">
+      {!recovery && <button type="button" data-testid="cw-file-save" disabled={busy} onClick={() => void save()}><Download size={20} aria-hidden="true" />Save a copy</button>}
+      <button type="button" data-testid="cw-file-open" disabled={busy} onClick={() => picker.current?.click()}><FolderOpen size={20} aria-hidden="true" />Restore</button>
+    </div>
+    <input ref={picker} type="file" hidden data-testid="cw-file-input" accept="application/json,.json,text/plain,.txt" onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; void pick(file); }} />
+    <p role="status" ref={said} className={note?.bad ? 'is-bad' : undefined} hidden={!note}>{note?.text}</p>
+    {asked && <div className="cw-file-ask" role="group" aria-labelledby="cw-file-question" tabIndex={-1} ref={question} data-testid="cw-file-ask">
+      <strong id="cw-file-question">{replaces ? 'Replace your career?' : 'Restore this career?'}</strong>
+      <dl>
+        <div><dt>From the copy</dt><dd><b>{asked.found.glance.name}</b>{glanceLine(asked.found.glance)}{day(asked.found.glance.savedAt) && <small>Saved {day(asked.found.glance.savedAt)}</small>}</dd></div>
+        {replaces && <div><dt>On this phone</dt><dd><b>{replaces.name}</b>{glanceLine(replaces)}<small>You can bring it back here later.</small></dd></div>}
+      </dl>
+      <div className="cw-file-row">
+        <button type="button" disabled={busy} onClick={() => setAsked(undefined)}>Cancel</button>
+        <button type="button" className="is-main" data-testid="cw-file-confirm" disabled={busy} onClick={() => void restore(asked.found)}>{replaces ? 'Replace' : 'Restore'}</button>
+      </div>
+    </div>}
+    {before && !asked && <button type="button" className="cw-file-before" data-testid="cw-file-before" disabled={busy} onClick={() => void run(() => ask(before), 'Try again.')}>
+      <Undo2 size={20} aria-hidden="true" /><span>Bring back the replaced career<small>{glanceLine(before.glance)}</small></span>
+    </button>}
+  </section>;
+}

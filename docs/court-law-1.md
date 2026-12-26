@@ -38,7 +38,7 @@ Growth against a fixed rival, sets won at Alex level 4 / 6 / 8 / 12 / 16 / 24: b
   Standard 24 (11), always the wrong plan 27 (5). Small samples.
 - The game never names the right plan before a match. Matchday shows counted habits (share of time at the net, lobs, smashes; `HABITS`)
   and each plan says what it is made for. The court hint says that the partner keeps the plan. The changeover hint "Option to try" is off in Career World. After repeated defeats the
-  coach still points to a plan not yet tried or one with a better own record.
+  coach points to a plan with a better own record or to an untried one, the plan that answers the pair's style first (26 Dec 2026).
 
 ## Aim (82 sets each, up to 5 points standard error)
 

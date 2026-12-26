@@ -22,10 +22,10 @@ export function rankedCourtPresentation(enabled:boolean,setup:SportingSetup|unde
   const generated=tier==='national'||tier==='world';
   if(generated?!admittedWorldCourtPair(setup):!admittedClubOrdinaryPair(setup))return;
   return {tier,ordinal:cup.ordinal,leg:cup.leg,final:cup.leg===1,generated,
-    venue:{frontierIndex:setup.clubRevisitV1?.club??setup.frontierIndex,...(generated||localCeremony?{rankedStage:tier}:{})}};
+    venue:{frontierIndex:setup.groundV1??setup.clubRevisitV1?.club??setup.frontierIndex,...(generated||localCeremony?{rankedStage:tier}:{})}};
  }
  if(!mini||!validRankedMatchShape(setup)||!admittedClubOrdinaryPair(setup))return;
- return {tier:'league',ordinal:mini.ordinal,leg:mini.leg,final:false,generated:false,venue:{frontierIndex:setup.frontierIndex,...(localCeremony?{rankedStage:'league' as const}:{})}};
+ return {tier:'league',ordinal:mini.ordinal,leg:mini.leg,final:false,generated:false,venue:{frontierIndex:setup.groundV1??setup.frontierIndex,...(localCeremony?{rankedStage:'league' as const}:{})}};
 }
 
 export function rankedCourtLabel(court:RankedCourtPresentation,t:T){
