@@ -1,6 +1,6 @@
 import { nextClubRevisit, type ClubRevisitProgress } from '../road8/clubRevisit';
 import { nextCollectionAccomplishment, type TierPlan } from '../bplus/collectionPlan';
-import type { ArchiveTier } from '../bplus/archive';
+import type { ArchiveSlot, ArchiveTier } from '../bplus/archive';
 import { archiveFamilyId, ARCHIVE_MODELS, archiveTier, commissionOptions, commissionPrice, LEGENDARY_GUARANTEE, legendaryDryCases } from '../bplus/archive';
 import { activeAlphaOutfitStyle, describeAlphaOutfitStyles } from '../bplus/alphaOutfits';
 import { famePermille, globalOrdinal, movePrice, price, tierCap, tierStart } from '../incrementalV02/economy';
@@ -40,6 +40,8 @@ export type HorizonGoal = Readonly<{
   veteran?: {club:number; rival:string};
   /** Career World TEST: the exact Home card the step is done in, and whether the player chose this goal. */
   panel?: 'drill' | 'spend'; mine?: true;
+  /** Presentation-only route to an existing Arena selector or exact owned-kit comparison. */
+  arena?: 'choose' | 'resume'; gearSlot?: ArchiveSlot;
   /** Career World TEST: the exact ranked event a cup goal is about. */ tier?: 'league' | 'open' | 'regional' | 'national' | 'world';
 }>;
 
