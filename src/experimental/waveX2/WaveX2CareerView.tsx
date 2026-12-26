@@ -1877,20 +1877,18 @@ export function WaveX2CareerView({
   const livingReady = living2 ? clubReadiness(state) ?? (livingStage && readiness(state, stageAsk(livingStage))) : undefined;
   const livingBusy = Boolean(state.draft || state.tour?.active || competitionActive), livingWins = state.cleared < FRONTIERS.length ? { have: Math.min(2, state.localWins), need: 2 } : undefined;
   const livingGear = livingReady && !livingBusy ? gearGuidance(known,livingReady.ask.gear,plan,sealed.length) : undefined;
+  // Living Home's new directions are English-only, including names in the hints.
   const gearHint = livingGear?.kind==='waiting'
-    ? t(`${livingGear.count} earned case${livingGear.count===1?'':'s'} ready. Reveal before comparing gear.`,
-      `Заработанные кейсы: ${livingGear.count}. Откройте перед сравнением снаряжения.`)
+    ? `${livingGear.count} earned case${livingGear.count===1?'':'s'} ready. Reveal before comparing gear.`
     : livingGear?.kind==='compare'
-    ? t(`Compare ${archiveModelName(t,livingGear.model)} (+${livingGear.gain} kit points; strength ${livingGear.after}).`,
-      `Сравнить: ${archiveModelName(t,livingGear.model)} (+${livingGear.gain} к комплекту; сила ${livingGear.after}).`)
-    : livingGear?.kind==='case' ? t(
-      `${archiveSeriesName(t,livingGear.tier)} case: ${livingGear.balance}/${livingGear.price} PP.${livingGear.balance<livingGear.price?` Need ${livingGear.price-livingGear.balance} more PP.`:''}`,
-      `Кейс «${archiveSeriesName(t,livingGear.tier)}»: ${livingGear.balance}/${livingGear.price} PP.${livingGear.balance<livingGear.price?` Нужно ещё ${livingGear.price-livingGear.balance} PP.`:''}`) : undefined;
+    ? `Compare ${archiveModelName(en=>en,livingGear.model)} (+${livingGear.gain} kit points; strength ${livingGear.after}).`
+    : livingGear?.kind==='case'
+    ? `${archiveSeriesName(en=>en,livingGear.tier)} case: ${livingGear.balance}/${livingGear.price} PP.${livingGear.balance<livingGear.price?` Need ${livingGear.price-livingGear.balance} more PP.`:''}` : undefined;
   const earnRoute=livingGear?.kind==='case'?livingGear.route:undefined;
   const livingEarn=earnRoute && !disabled && !pendingPlay && !problemText && !onReopen ? (
-    earnRoute.kind==='tour' ? {label:t('Earn PP · Arena tours','Заработать PP · туры Арены'),open:openArenaDrawer}
-      : earnRoute.kind==='medal' ? {label:t('Play for a new Arena medal and case','Сыграть за новую медаль Арены и кейс'),open:(keyboard:boolean)=>homeLifeRoutes.choose?.({kind:'cup',event:earnRoute.event},keyboard)}
-      : {label:earnRoute.caseOnWin?t(`Win a case · ${earnRoute.name}`,`Выиграть кейс · ${earnRoute.name}`):t(`Earn PP · ${earnRoute.name}`,`Заработать PP · ${earnRoute.name}`),open:(keyboard:boolean)=>homeLifeRoutes.choose?.({kind:'ordinary',name:earnRoute.name},keyboard)}
+    earnRoute.kind==='tour' ? {label:'Earn PP · Arena tours',open:openArenaDrawer}
+      : earnRoute.kind==='medal' ? {label:'Play for a new Arena medal and case',open:(keyboard:boolean)=>homeLifeRoutes.choose?.({kind:'cup',event:earnRoute.event},keyboard)}
+      : {label:earnRoute.caseOnWin?`Win a case · ${earnRoute.name}`:`Earn PP · ${earnRoute.name}`,open:(keyboard:boolean)=>homeLifeRoutes.choose?.({kind:'ordinary',name:earnRoute.name},keyboard)}
   ):undefined;
   const readyCard = livingReady && !livingReady.ready && !livingBusy ? <ReadyCard title={livingStage ? STAGE_NAME(livingStage) : `Title of ${FRONTIERS[state.cleared]!.name.split(' · ').pop()}`} ready={livingReady} {...(livingWins ? { wins: livingWins } : {})} onTrain={openLivingTraining}
     gearHelp={gearHint} earn={livingEarn}
