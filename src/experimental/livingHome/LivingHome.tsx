@@ -4,6 +4,7 @@ import { effortProgress } from '../v10c/development';
 import { configOf, incCurve, trackLevel, type IncOp, type IncState } from '../incrementalV02/state';
 import type { DeltaState } from '../w19/deltaEngine';
 import type { HorizonGoal } from '../waveX2/careerHorizonPlan';
+import { useHeroFace } from '../heroLook/HeroFace';
 import { AXIS_WORD } from './body';
 import { timesOf } from './hook';
 import { drillOf, ENERGY_MS, HOME_DRILLS, LIVING_AXES, LIVING_CAP, livingLevel, perMinute, REST_MS, type HomeDrill, type LivingAxis, type TrainingNote } from './rules';
@@ -78,8 +79,10 @@ export function ReadyCard({ title, ready, wins, onTrain, onGear, onPlay, onGoals
   </section>;
 }
 
-/** Where the athlete lies down in each home: the bed, later the sofa. Centre in % of the plate, and the side the head is on: -1 left, 1 right. */
-export const REST_SPOTS: readonly (readonly [x: number, y: number, head: -1 | 1])[] = [[29.1, 62, -1], [28.2, 55, 1], [31.6, 61.2, -1], [29.6, 60.4, -1], [34, 60.4, 1], [39.2, 55.3, 1], [35, 57.4, 1], [35.4, 59.2, 1]];
+/** Where the athlete curls up in each home: the bed, later the sofa. Centre in % of the plate, and the side the head is on: -1 left, 1 right. */
+export const REST_SPOTS: readonly (readonly [x: number, y: number, head: -1 | 1])[] = [[25.6, 62.6, -1], [28.5, 54.5, 1], [29, 60, -1], [28, 59.8, -1], [34, 59.5, 1], [40, 55, 1], [36, 57, 1], [36, 58, 1]];
+/** The athlete asleep: its own drawing in the player's hair and skin, never the standing figure laid down. */
+export const Asleep = () => <img src={useHeroFace('/assets/wave-x3/alex/alex-home-asleep.webp')} alt="" draggable={false} />;
 /** The look of a trainer follows its level. Everything drawn here is a stand-in until the art of the trial is ordered. */
 export const equipmentStage = (level: number) => level >= 100 ? 3 : level >= 50 ? 2 : level >= 10 ? 1 : 0;
 const METAL = [['#8b7a63', '#5f5140'], ['#7f95a6', '#4d6070'], ['#5fb3c9', '#2d6d80'], ['#f0c04a', '#a8741a']] as const;
