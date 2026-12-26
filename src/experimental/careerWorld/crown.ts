@@ -1,8 +1,9 @@
 import type { MatchPlan } from '../../core/match/rallyTrace';
-import { worldPairs, type CallPairV1 } from '../longTerm/callPair';
+import { isGuestId, worldPairs, type CallPairV1 } from '../longTerm/callPair';
 import { hash, type NpcStyle } from '../longTerm/npcWorld';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import type { DeltaState } from '../w19/deltaEngine';
+import { guestVisit, type GuestVisit } from './guests';
 import type { SetFact, WorldBlock } from './model';
 
 /**
@@ -42,15 +43,19 @@ export function callerOf(identity: string, crown: Crown): CallPairV1 {
   }
   return as((fresh[0] ?? pairs[0]!).id, (fresh[0] ?? pairs[0]!).style);
 }
-export type CrownCall = Readonly<{ pair: CallPairV1; /** Sets until the pair is here, 0 when it can be played. */ wait: number; /** They hold the Crown. */ taken: boolean; back: boolean; changed: boolean; home: string; crown: Crown }>;
-export function crownCall(d: Pick<DeltaState, 'cleared' | 'matchSeq' | 'athlete'>, world: WorldBlock | undefined): CrownCall | undefined {
+/** Sets won for the Crown, against anybody and at any time. It never falls, and it opens the cups of the world road one after another. */
+export const defended = (world: WorldBlock | undefined): number => Object.values(world?.crown?.met ?? {}).reduce((n, m) => n + m[0], 0);
+export type CrownCall = Readonly<{ pair: CallPairV1; /** Sets until the pair is here, 0 when it can be played. */ wait: number; /** They hold the Crown. */ taken: boolean; back: boolean; changed: boolean; home: string; crown: Crown; /** An old friend is here instead: the Crown is not at stake. */ guest?: GuestVisit }>;
+export function crownCall(d: DeltaState, world: WorldBlock | undefined): CrownCall | undefined {
   const crown = d.cleared >= FRONTIERS.length ? crownOf(world) : undefined;
   if (!crown) return undefined;
   const id = String(d.athlete.createdAtMs), pair = callerOf(id, crown), met = Object.hasOwn(crown.met, pair.id) ? crown.met[pair.id] : undefined;
+  const guest = guestVisit(d, world, crown);
+  if (guest) return { pair: { v: 1, ...guest.pair }, wait: 0, taken: false, back: false, changed: false, home: '', crown, guest };
   return { pair, wait: Math.max(0, crown.from - d.matchSeq), taken: Boolean(crown.holder), back: Boolean(met) && !crown.holder, changed: Boolean(met && met[3] !== pair.style), home: worldPairs(id).find(p => p.id === pair.id)!.home, crown };
 }
 export function settleCrown(world: WorldBlock, f: SetFact, identity: string): Crown | undefined {
-  if (!f.call) return world.crown;
+  if (!f.call || isGuestId(f.call.id)) return world.crown;
   const was = crownOf(world)!, pair = f.call, old = Object.hasOwn(was.met, pair.id) ? was.met[pair.id] : undefined;
   const met = { ...was.met, [pair.id]: [(old?.[0] ?? 0) + Number(f.won), (old?.[1] ?? 0) + Number(!f.won), was.n, pair.style, f.won ? f.plan ?? '' : old?.[4] ?? ''] as const };
   const run = f.won ? was.run + 1 : 0, lost = f.won ? 0 : (was.holder ? was.lost ?? 0 : 0) + 1, on = f.won || lost >= HOLD_TRIES;

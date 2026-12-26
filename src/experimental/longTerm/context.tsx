@@ -6,10 +6,10 @@ export { worldEvidence } from './worldLedger';
 import {premiumSport4Enabled} from './flag';
 import {kitView,type KitView} from './kitView';
 import { teamRating } from './playerRating';
-import {actualWorldRanking,type ActualWorldRanking} from './actualWorldRanking';
+import {actualWorldRanking,worldStart,type ActualWorldRanking} from './actualWorldRanking';
 import { recordWorld, simulateWorld, WEEK_SETS, type WorldJournal, type WorldState } from './worldAscent';
 
-export type LongTermView = Readonly<{ active: true; durableWorld?:true; rankedCompetition?:true; actualCompetitionWorld?:true; actualRank?:ActualWorldRanking; kit?:KitView; world?: WorldState; worldUnavailable?: true; rating: number; crowned: boolean; weekSets: number; effort?: Readonly<Record<string, number>> }>;
+export type LongTermView = Readonly<{ active: true; durableWorld?:true; rankedCompetition?:true; actualCompetitionWorld?:true; actualRank?:ActualWorldRanking;/** The world list before the first event of a crowned player. */startRank?:Pick<ActualWorldRanking,'ranking'>; kit?:KitView; world?: WorldState; worldUnavailable?: true; rating: number; crowned: boolean; weekSets: number; effort?: Readonly<Record<string, number>> }>;
 const Ctx = createContext<LongTermView | undefined>(undefined);
 export const LongTermProvider = Ctx.Provider;
 export const useLongTerm = () => useContext(Ctx);
@@ -37,9 +37,11 @@ export function useLongTermWorld(enabled: boolean, db: string, save: CandidateSa
   const miniCount=mini?.completed.length??0,cupCount=cup?.completed.length??0;
   const miniLast=mini?.completed.at(-1)?.legs.at(-1)?.matchId,cupLast=cup?.completed.at(-1)?.legs.at(-1)?.matchId;
   const actualRank=useMemo(()=>actualCompetitionWorld&&id?actualWorldRanking(mini,cup,id):undefined,[actualCompetitionWorld,id,miniCount,cupCount,miniLast,cupLast]);
+  const entering=actualCompetitionWorld&&crowned&&!actualRank;
+  const startRank=useMemo(()=>entering&&id?worldStart(id):undefined,[entering,id]);
   const weekSets=durable?(save?.worldJournalV1?.ordinary.length??0)%WEEK_SETS:legacy&&d?(d.matchSeq-legacy.startSeq)%WEEK_SETS:0;
   const premium4=typeof location!=='undefined'&&premiumSport4Enabled(new URLSearchParams(location.search));
   const kit=useMemo(()=>premium4&&save?.visionLongTermV1===7&&crowned?kitView(d?.archive):undefined,[premium4,save?.visionLongTermV1,crowned,d?.archive]);
-  return enabled?{active:true,...(kit?{kit}:{}),...((save?.visionLongTermV1===5||save?.visionLongTermV1===6||save?.visionLongTermV1===7)?{rankedCompetition:true as const}:{}),...(durable?{durableWorld:true as const}:{}),...(actualCompetitionWorld?{actualCompetitionWorld:true as const,...(actualRank?{actualRank}:{})}:{}),rating,...(inc?.bonusEffort?{effort:inc.bonusEffort}:{}),crowned,
+  return enabled?{active:true,...(kit?{kit}:{}),...((save?.visionLongTermV1===5||save?.visionLongTermV1===6||save?.visionLongTermV1===7)?{rankedCompetition:true as const}:{}),...(durable?{durableWorld:true as const}:{}),...(actualCompetitionWorld?{actualCompetitionWorld:true as const,...(actualRank?{actualRank}:startRank?{startRank}:{})}:{}),rating,...(inc?.bonusEffort?{effort:inc.bonusEffort}:{}),crowned,
     ...(!actualCompetitionWorld&&crowned&&!journal?{worldUnavailable:true as const}:{}),weekSets,...(world?{world}:{})}:undefined;
 }

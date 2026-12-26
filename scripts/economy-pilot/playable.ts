@@ -8,7 +8,7 @@ import { crownCall } from '../../src/experimental/careerWorld/crown';
 import { bestCollectionTier } from '../../src/experimental/bplus/collectionPlan';
 import { wingQuote } from '../../src/experimental/incrementalV02/state';
 import { peakMastery } from '../../src/experimental/peakMastery/peakMastery';
-import { nextProject,openChoice } from '../../src/experimental/careerReputation/model';
+import { cupTitles,nextProject,openChoice } from '../../src/experimental/careerReputation/model';
 import assert from 'node:assert/strict';
 import { mkdirSync,writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -17,7 +17,7 @@ import { incExtension,type IncSave } from '../../src/experimental/incrementalV02
 import { audienceCentsH,configOf,hourCents,passiveCapacity,sponsorCentsH,validInc,trackLevel } from '../../src/experimental/incrementalV02/state';
 import { TRACKS,globalOrdinal,price,tierCap,movePrice } from '../../src/experimental/incrementalV02/economy';
 import { MemoryAuthority } from '../../src/experimental/liveSettlement/authority';
-import { CandidateCareer,advanceCandidate } from '../../src/experimental/liveSettlement/candidateCareer';
+import { CandidateCareer,advanceCandidate,canStartRankedCup,canStartRankedWorld } from '../../src/experimental/liveSettlement/candidateCareer';
 import { preparedLiveSetup } from '../../src/experimental/liveSettlement/deltaAdapter';
 import { LiveMatchRecorder } from '../../src/experimental/liveSettlement/record';
 import { CONVERGENCE_SCALE } from '../../src/experimental/livePractice/sportingSetup';
@@ -33,6 +33,9 @@ import { FRONTIERS } from '../../src/experimental/w181/idleBattlerEngine';
 import { pilotLateEntitledPP,pilotEliteEntitledPP,pilotSponsorBonusCentsH,pilotQualifiedXp,pilotRewardForSet } from '../../src/experimental/economyPilot/rewards';
 import { BASE_SEED,CHECKPOINTS,type Habit,type TourPolicy } from './trace';
 import { dealsOpen,HOME_THINGS,offers,thingOwned } from '../../src/experimental/careerWorld/life';
+import { CUP_CHAIN } from '../../src/experimental/careerWorld/season';
+import { rankedCupAccess,rankedCupBinding } from '../../src/experimental/longTerm/rankedCup';
+import { rankedEventBinding } from '../../src/experimental/longTerm/rankedWorld';
 import { queueSlots } from '../../src/experimental/careerWorld/queue';
 import type { EconomyProfile } from '../../src/experimental/economyPilot/profileMarker';
 
@@ -45,6 +48,16 @@ export const newGame=(authority:MemoryAuthority,pilot:Profile,duplicateFocus=fal
 const AXES=['power','agility','control'] as const;
 const PLANS=['balanced','net_pressure','patient_defense'] as const;
 const total=(v:Record<string,number>)=>Object.values(v).reduce((a,b)=>a+b,0);
+/** Kernel steps played on court so far, for the length of a career in hours. */
+export const courtClock={steps:0,points:0};
+/** The ranked event the road leads to now, when it can be played in the next set. */
+function roadEvent(s:IncSave):'league'|(typeof CUP_CHAIN)[number]|undefined{
+ if(s.rankedCupV1?.active)return s.rankedCupV1.active.tier??'open';
+ if(s.rankedWorldV1?.active)return 'league';
+ const titles=cupTitles(s.rankedCupV1),next=CUP_CHAIN.find(t=>!titles[t]);
+ if(next&&canStartRankedCup(s,next))return next;
+ return (!next||rankedCupAccess(s.delta,s.rankedWorldV1).ready===false&&!s.rankedWorldV1?.completed.some(e=>e.legs.some(l=>l.won)))&&canStartRankedWorld(s)?'league':undefined;
+}
 export type SnapshotCallback=(save:IncSave,n:number,authority:MemoryAuthority)=>Promise<void>|void;
 
 export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=300,policy:TourPolicy='mixed',callback?:SnapshotCallback,marks:readonly number[]=[],share=.6,cases:'top'|'collector'|'commission'='top',fixedFocus?:'control'|'test',commissionControl=false,upgrade:0|1|2=0,premiumB=false,deferCases=false,
@@ -52,26 +65,33 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
  life:{reputation?:boolean;pick?:0|1;projects?:boolean;clips?:boolean;
   /** Career World TEST; `queue` fills every earned drill place on each drill visit. */ world?:boolean;queue?:boolean;/** Signs a sponsor contract whenever one is offered and buys things for the home from idle Cash. */ life?:boolean;
   /** The fresh single-drill Unified Premium Career World; needs `premiumB`, `reputation` and `world`. */ unified?:boolean;
-  /** Quick as Career World plays it: the prepared court set by Auto, settled and paid by the Live path. */ court?:boolean;/** Plays a call for the Crown as soon as the pair is here; needs `court`. */ crown?:boolean}={}){
+  /** Quick as Career World plays it: the prepared court set by Auto, settled and paid by the Live path. */ court?:boolean;/** Plays a call for the Crown as soon as the pair is here; needs `court`. */ crown?:boolean;
+  /** Walks the road after the Crown as fast as it opens: medals, ranked cups and the World League, without tours; needs `court` and `crown`. */ road?:boolean;/** With `road`: plays Arena tours while no event of the road is open, as a person does. */ tours?:boolean;
+  /** A saved career to go on from instead of a new one. */ start?:string}={}){
  let preferred:ModelId|undefined;
  const reputation=Boolean(life.reputation),world=Boolean(life.world),unified=Boolean(life.unified),ext=unified?incExtension('phase2-200',2,pilot,true,true,true):incExtension('phase2-200',2,pilot,reputation,world);
  let save=(await newGame(new MemoryAuthority(),pilot,fixedFocus==='test',(cases==='commission'||commissionControl),upgrade,premiumB,reputation,world,unified).open(seed)).save as IncSave;
- let dealCents=0,attemptsInTour=0,tourStarts=0,drills=0,maxBank=0,passiveCollected=0,eligibleRpgXp=0;
+ if(life.start){const authority=new MemoryAuthority();await authority.adopt(CANDIDATE_SLOT,life.start);save=(await newGame(authority,pilot,fixedFocus==='test',(cases==='commission'||commissionControl),upgrade,premiumB,reputation,world,unified).open(seed)).save as IncSave;}
+ const first=save.delta.matchSeq+1;
+ let dealCents=0,attemptsInTour=0,tourStarts=0,drills=0,maxBank=0,passiveCollected=0,eligibleRpgXp=life.start?pilotQualifiedXp(save.delta):0;
  const rows=[];
  const advance=(s:IncSave,ms:number):IncSave=>{
    const next=advanceCandidate(s,s.delta.clockMs+ms,ext.progression?.(s));
    return ext.reconcile(ext.advanced(s,next)) as IncSave;
  };
- const onCourt=async(s:IncSave,champion:boolean,plan:MatchPlan,event?:DeltaArenaEvent,call?:string):Promise<IncSave>=>{
+ const onCourt=async(s:IncSave,champion:boolean,plan:MatchPlan,event?:DeltaArenaEvent,call?:string,road?:ReturnType<typeof roadEvent>):Promise<IncSave>=>{
    const d=s.delta,authority=new MemoryAuthority();await authority.adopt(CANDIDATE_SLOT,encodeCandidate(s));
-   const career=newGame(authority,pilot,fixedFocus==='test',(cases==='commission'||commissionControl),upgrade,premiumB,reputation,world,unified),start=await career.open(seed);
+   const career=newGame(authority,pilot,fixedFocus==='test',(cases==='commission'||commissionControl),upgrade,premiumB,reputation,world,unified);let start=await career.open(seed);
+   const go=async(action:Parameters<typeof career.writeSnapshot>[1])=>{const x=await career.writeSnapshot(start,action);assert(x.status==='applied',`${JSON.stringify(action)}: ${x.status}`);start=x.snapshot;};
+   if(road&&!s.rankedCupV1?.active&&!s.rankedWorldV1?.active)await go(road==='league'?{type:'ranked-world-start'}:{type:'ranked-cup-start',tier:road});
+   const bound=road?rankedEventBinding(start.save.rankedWorldV1)??rankedCupBinding(start.save.rankedCupV1):undefined;
    const late=d.cleared===FRONTIERS.length,elite=Boolean(event&&d.tour?.active?.elite),name=prepareDeltaMatch(d,champion,plan,event,elite).draft?.rivalName;
-   const ready=await career.writeSnapshot(start,event?{type:'prepare',args:[true,plan,event,elite,undefined],lateLive:true}
+   const ready=await career.writeSnapshot(start,bound?{type:road==='league'?'prepare-ranked-world':'prepare-ranked-cup',ordinal:bound.ordinal,leg:bound.leg,plan}:event?{type:'prepare',args:[true,plan,event,elite,undefined],lateLive:true}
      :late?{type:'prepare',...(call?{crownCall:true as const}:{}),args:[false,plan,undefined,false,call??name],postCrownLive:true,...(d.tour?.active?{lateLive:true as const}:{})}:{type:'prepare',args:[champion,plan,undefined,false]});
    assert(ready.status==='applied',`court set ${d.matchSeq+1} ${champion} ${event} ${name}: ${ready.status}`);
    const setup=preparedLiveSetup(ready.snapshot.save.delta,ready.snapshot.save.rpg);assert(setup,'no court set');
    const set=new LiveMatchRecorder(setup,CONVERGENCE_SCALE);
-   while(!set.finished){const p=set.newPoint();while(!p.result&&set.withinBudget(p))p.step(null,null);set.complete(p);}
+   while(!set.finished){const p=set.newPoint();while(!p.result&&set.withinBudget(p)){p.step(null,null);courtClock.steps++;}courtClock.points++;set.complete(p);}
    const record=set.build(),reservation=ready.snapshot.save.reservation!;
    assert.equal(await career.write(ready.snapshot,{type:'checkpoint',checkpoint:set.checkpoint(),finished:record}),'applied');
    const done=await career.settle(record,reservation);assert(done.status==='applied',`court settle ${done.status}`);
@@ -105,10 +125,12 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
    assert(x.delta.athlete.economy.cashCents>=0);
    return x;
  };
- for(let n=1;n<=horizon;n++){
+ for(let n=first;n<=horizon;n++){
+   // Between the matches of a ranked event the athlete, the gear and the home stay as they entered it.
+   const entered=Boolean(save.rankedCupV1?.active||save.rankedWorldV1?.active);
    const elapsed=5*60_000+Number(habit==='returning'&&n>1&&(n-1)%12===0)*8*3600_000;
    // Start a lawful short drill on every sixth visit; same opportunity both profiles.
-   if(n%6===0){
+   if(n%6===0&&!entered){
      const axis=AXES[(n/6-1)%3]!,next=startHomeProgram(save.delta,axis);
      if(next!==save.delta){drills++;save={...save,delta:next};}
      const slots=life.queue?queueSlots(save.inc!.tier):0;
@@ -129,10 +151,10 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
    }
    // A gift is bought only from Cash the home budget leaves idle.
    const gift=life.projects?nextProject(save.delta,save.inc!.career):undefined;
-   if(gift?.open&&gift.cents<=save.delta.athlete.economy.cashCents*.8){
+   if(!entered&&gift?.open&&gift.cents<=save.delta.athlete.economy.cashCents*.8){
      const next=ext.act(save,{op:'career-project',number:gift.number}) as IncSave|null;assert(next,'open club project rejected');save=ext.reconcile(next) as IncSave;
    }
-   if(life.life&&dealsOpen(save.delta)){
+   if(!entered&&life.life&&dealsOpen(save.delta)){
      // The bot plays its plans in turn and never bends them to a contract, so a player who does keeps more of them.
      if(save.inc!.world!.deals?.now?.end){const next=ext.act(save,{op:'world-deal',brand:null}) as IncSave|null;assert(next,'ended contract rejected');dealCents+=next.delta.athlete.economy.cashCents-save.delta.athlete.economy.cashCents;save=ext.reconcile(next) as IncSave;assert.equal(ext.act(save,{op:'world-deal',brand:null}),null,'double contract pay');}
      const pick=offers(save.delta,save.inc!.world!.deals,hourCents(save.inc!,save.delta))[n%3];
@@ -140,13 +162,13 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
      const thing=HOME_THINGS.filter(t=>!t.from&&!thingOwned(t,save.inc!.world!.things,save.inc!.world!.deals)).sort((a,b)=>a.cents-b.cents)[0];
      if(thing&&thing.cents<=save.delta.athlete.economy.cashCents*.4){const next=ext.act(save,{op:'world-thing',id:thing.id}) as IncSave|null;assert(next,'open thing rejected');save=ext.reconcile(next) as IncSave;}
    }
-   save=invest(save);
+   if(!entered)save=invest(save);
    let d=save.delta,rpg=save.rpg!;
    const axis=AXES[(n-1)%AXES.length]!;
-   for(const a of [axis,...AXES.filter(x=>x!==axis)]) d=improveDeltaAxis(d,a);
-   if(availableSp(rpg)>0)rpg=allocate(rpg,axis);
+   if(!entered)for(const a of [axis,...AXES.filter(x=>x!==axis)]) d=improveDeltaAxis(d,a);
+   if(!entered&&availableSp(rpg)>0)rpg=allocate(rpg,axis);
    if(d.tour?.active&&attemptsInTour>=16&&policy==='mixed'){d=cancelDeltaTour(d);attemptsInTour=0;}
-   if(d.cleared===FRONTIERS.length&&deltaTourUnlocked(d)&&!d.tour?.active){
+   if((!life.road||life.tours&&!entered&&!roadEvent({...save,delta:d,rpg}))&&d.cleared===FRONTIERS.length&&deltaTourUnlocked(d)&&!d.tour?.active){
      const format=policy==='mixed'&&tourStarts%2===1?'mastery':'styles';
      d=startDeltaTour(d,format,deltaEliteUnlocked(d));if(d.tour?.active){tourStarts++;attemptsInTour=0;}
    }
@@ -158,10 +180,11 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
        DELTA_ARENA_EVENTS.find(e=>!d.arenaMedals?.includes(e))??DELTA_ARENA_EVENTS[(n-1)%DELTA_ARENA_EVENTS.length];
      if(active&&event)plan=active.format==='mastery'?(event==='glass'?'patient_defense':event==='overhead'?'net_pressure':'balanced'):deltaTourAllowedPlans(d.tour!,event)[0]??plan;
    }
-   const call=life.crown?crownCall(d,save.inc!.world):undefined,due=call?.wait===0?call.pair.name:undefined;
-   if(due)event=undefined;
+   const road=life.road&&d.cleared===FRONTIERS.length?roadEvent({...save,delta:d,rpg}):undefined;
+   const call=life.crown&&!road?crownCall(d,save.inc!.world):undefined,due=call?.wait===0?call.pair.name:undefined;
+   if(due||road)event=undefined;
    let settled:typeof d;
-   if(life.court){save=await onCourt({...save,delta:d,rpg},champion&&!due,plan,event,due);settled=save.delta;rpg=save.rpg!;}else{
+   if(life.court){save=await onCourt({...save,delta:d,rpg},champion&&!due&&!road,plan,event,due,road);settled=save.delta;rpg=save.rpg!;}else{
    const prep=lockDeltaTactic(prepareDeltaMatch(d,champion,plan,event,Boolean(event&&d.tour?.active?.elite)),plan);
    assert(prep.draft);
    settled=settleDeltaMatch(prep,plan,true);
@@ -181,11 +204,12 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
    const strength=(id:ModelId)=>Object.values(archiveModel(id).bonus).reduce((a,b)=>a+b,0);
    const aim=upgrade?(upgradeTargetState(d.archive!)?.target??Object.values(d.archive!.equipped).filter(id=>upgradeTargetEligible(d.archive!,id,tier)).sort((a,b)=>strength(b)-strength(a))[0]):undefined;
    const req={kind:'sport' as const,...(fixedFocus==='test'&&preferred&&duplicateFocusEligible(d.archive!,preferred,tier)?{mergeTarget:preferred}:{}),...(aim&&upgradeTargetEligible(d.archive!,aim,tier)?{upgradeTarget:aim}:{})};
-   if(!deferCases&&archivePurchaseAllowed(d,tier,req,d.archive!.revision))d=buyArchiveCase(d,tier,req,d.archive!.revision);
-   if(cases==='commission'){const id=commissionOptions(d)[0];if(id&&d.athlete.economy.cashCents>=2*commissionPrice(id))d=commissionArchiveModel(d,id,d.archive!.revision);}
+   const inside=Boolean(save.rankedCupV1?.active||save.rankedWorldV1?.active);
+   if(!inside&&!deferCases&&archivePurchaseAllowed(d,tier,req,d.archive!.revision))d=buyArchiveCase(d,tier,req,d.archive!.revision);
+   if(!inside&&cases==='commission'){const id=commissionOptions(d)[0];if(id&&d.athlete.economy.cashCents>=2*commissionPrice(id))d=commissionArchiveModel(d,id,d.archive!.revision);}
    const value=(id:Parameters<typeof archiveModel>[0])=>Object.values(archiveModel(id).bonus).reduce((a,b)=>a+b,0);
-   for(const id of d.archive!.owned){const worn=d.archive!.equipped[archiveModel(id).slot];if((!preferred||archiveModel(id).slot!==archiveModel(preferred).slot)&&(!worn||value(id)>value(worn)))d=equipArchiveModel(d,id,d.archive!.revision);}
-   if(preferred)d=equipArchiveModel(d,preferred,d.archive!.revision);
+   if(!inside)for(const id of d.archive!.owned){const worn=d.archive!.equipped[archiveModel(id).slot];if((!preferred||archiveModel(id).slot!==archiveModel(preferred).slot)&&(!worn||value(id)>value(worn)))d=equipArchiveModel(d,id,d.archive!.revision);}
+   if(!inside&&preferred)d=equipArchiveModel(d,preferred,d.archive!.revision);
    save=ext.reconcile({...save,delta:d,rpg,...(life.court?{}:{result:{source:'canonical' as const}})}) as IncSave;
    assert.equal(save.rpg!.sets,n);
    assert(earnedSp(rpg)<=11,'no new SP');

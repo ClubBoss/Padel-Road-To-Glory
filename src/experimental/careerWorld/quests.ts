@@ -5,6 +5,7 @@ import { careerView, deedById, nextDeeds, nextProject, progress, type CupProgres
 import { collectable, type IncState } from '../incrementalV02/state';
 import type { DeltaState } from '../w19/deltaEngine';
 import type { HorizonGoal } from '../waveX2/careerHorizonPlan';
+import type { RankedCupTier } from '../longTerm/rankedCup';
 import { wornItems } from './opening';
 import { mostPlansOnOnePair } from './feats';
 import { lessonsDone } from './model';
@@ -25,6 +26,8 @@ export type Chapter = Readonly<{ id: number; quests: readonly Quest[]; now?: Que
 type Src = Readonly<{ state: DeltaState; /** The wardrobe as the player sees it: without what is still inside a closed case. */ seen?: DeltaState; inc: IncState; rpg?: RpgState; cups?: CupProgress; goals: readonly HorizonGoal[] }>;
 
 const ownedSlots = (state: DeltaState) => new Set((state.archive?.owned ?? []).filter(id => id !== BASE_RACKET_V1).map(id => id.split(':')[1])).size;
+/** The Crown opens the cups: how the step is called while a cup still waits for it. */
+export const CROWN_STEP: Readonly<Record<RankedCupTier, string>> = { open: 'Win sets for your Crown: Open Cup', regional: 'Win sets for your Crown: Regional Cup', national: 'Win sets for your Crown: National Cup', world: 'Win sets for your Crown: World Cup' };
 const go = (route: HorizonGoal['route'], extra: Partial<HorizonGoal> = {}) => ({ route, ...extra });
 type Row = Readonly<{ id: string; kind: QuestKind; name: Pair; have: number; need?: number; go: ReturnType<typeof go>; who?: Who; main?: true; /** Cannot be finished today, so it is never offered as the next step. */ wait?: boolean }>;
 
@@ -48,7 +51,10 @@ function rows(x: Src, chapter: number): readonly Row[] {
   const wear = (n: number, name: Pair): Row => ({ id: `wear-${n}`, kind: 'gear', name, have: worn, need: n, go: go('gear'), wait: ownedSlots(x.seen ?? state) < n });
   const home = (n: number, name: Pair): Row => ({ id: `home-${n}`, kind: 'home', name, have: inc.tier, need: n, go: go('home', { panel: 'spend' }), wait: !moveReady });
   const project = (n: number, name: Pair): Row => ({ id: `project-${n}`, kind: 'club', name, have: inc.career?.projects ?? 0, need: n, go: go('home', { panel: 'spend' }), wait: !project1?.open || project1.cents > cash });
-  const cup = (tier: 'open' | 'regional' | 'national' | 'world', name: Pair, main?: true): Row => ({ id: `cup-${tier}`, kind: 'cup', name, have: Number(Boolean(cups?.titles[tier])), go: go('cup', { tier: cups?.league ? 'league' : tier }), ...(main ? { main } : {}) });
+  const gate = cups?.gate;
+  /** What opens the next cup: sets won for the Crown. */
+  const crown = (tier: string): Partial<Row> => gate?.tier === tier ? { name: [CROWN_STEP[gate.tier], CROWN_STEP[gate.tier]], have: cups?.defended ?? 0, need: gate.need, go: go('match') } : {};
+  const cup = (tier: 'open' | 'regional' | 'national' | 'world', name: Pair, main?: true): Row => ({ id: `cup-${tier}`, kind: 'cup', name, have: Number(Boolean(cups?.titles[tier])), go: go('cup', { tier: cups?.league ? 'league' : tier }), ...(main ? { main } : {}), ...crown(tier) });
   const together = (id: 'partner_sofia' | 'partner_lucas', n: number, name: Pair): Row => ({ id: `${id.slice(8)}-${n}`, kind: 'partner', name, have: state.athlete.story.pairHistory?.[id]?.played ?? 0, need: n, go: go('partner'), who: id === 'partner_sofia' ? 'sofia' : 'lucas' });
   /** A step that an achievement already counts. */
   const deed = (id: string, kind: QuestKind, name: Pair, wait?: boolean): Row => { const d = deedById(id)!; return { id, kind, name, have: progress(state, inc, cups?.titles)(d), need: d.need, go: go(kind === 'gear' ? 'gear' : kind === 'tour' && !state.tour?.active ? 'career' : 'match'), ...(wait ? { wait } : {}) }; };
@@ -77,7 +83,8 @@ function rows(x: Src, chapter: number): readonly Row[] {
       { id: 'lesson-each', kind: 'lesson', name: ['A lesson from every mentor', 'Урок у каждого наставника'], have: [0, 1, 2, 3].filter(m => lessonsDone(world, m) > 0).length, need: 4, go: go('career') }];
     case 6: return [
       deed('tour-1', 'tour', ['Finish an Arena tour', 'Пройти тур Арены']), lessons(0, 3, ['Three lessons with Elena', 'Три урока Елены']), together('partner_lucas', 3, ['Three sets with Lucas', 'Три сета с Лукасом']),
-      { id: 'league', kind: 'cup', name: ['Win a set in the World League', 'Выиграть сет в Мировой лиге'], have: Number(storyCount(state, cups) > BOOK_ONE), go: go('cup', { tier: 'league' }), main: true }];
+      { id: 'league', kind: 'cup', name: cups?.defended === undefined ? ['Win a set in the World League', 'Выиграть сет в Мировой лиге'] : ['Win a set in the Open Cup', 'Win a set in the Open Cup'], have: Number(storyCount(state, cups) > BOOK_ONE),
+        go: go('cup', { tier: cups?.defended === undefined ? 'league' : 'open' }), main: true, ...crown('open') }];
     case 7: return [
       deed('defence-5', 'defence', ['Defend titles five times', 'Пять защит титула']), lessons(1, 3, ['Three lessons with Sofia', 'Три урока Софии']), { id: 'three-ways', kind: 'match', name: ['Beat one pair with all three plans', 'Обыграть одну пару тремя планами'], have: mostPlansOnOnePair(world), need: 3, go: go('match'), who: 'lucas' }, cup('open', ['Win the Open Cup', 'Открытый кубок'], true)];
     case 8: return [

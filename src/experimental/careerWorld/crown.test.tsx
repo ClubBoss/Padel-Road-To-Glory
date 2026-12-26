@@ -101,7 +101,7 @@ describe('a call on the court', () => {
 });
 
 describe('what the player is told', () => {
-  const at = (results: string) => { const { crown, seq, met } = story(results), state = { cleared: LAST, matchSeq: seq, athlete: { createdAtMs: Number(ID) } } as Parameters<typeof crownCall>[0]; return { crown, state, world: { crown, titles: [], seq } as unknown as WorldBlock, last: met.at(-1)!.pair }; };
+  const at = (results: string) => { const { crown, seq, met } = story(results), state = { cleared: LAST, matchSeq: seq, athlete: { createdAtMs: Number(ID) } } as Parameters<typeof crownCall>[0]; return { crown, state, world: { crown, titles: [], seq, rivals: {} } as unknown as WorldBlock, last: met.at(-1)!.pair }; };
   const band = (results: string) => { const s = at(results); return renderToStaticMarkup(<CrownBand call={crownCall(s.state, s.world)!} />); };
   const result = (results: string) => { const s = at(results); return renderToStaticMarkup(<>{CrownResult({ state: s.state as never, world: s.world, fact: fact(s.state.matchSeq, s.last, results.endsWith('w')) })}</>); };
   it('says who holds the Crown and never which plan to take', () => {

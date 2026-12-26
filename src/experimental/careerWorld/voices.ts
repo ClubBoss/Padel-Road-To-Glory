@@ -47,7 +47,7 @@ export const VOICES: Readonly<Record<VoiceId, Readonly<{ by: Speaker; lines: Lin
     partner_lucas: [n => `Ahead by ${n}, and then we were not. I saw it happen slowly.`, () => 'We started protecting it. That is when it left.'] } },
   zero: { by: 'mentor', lines: [() => 'Nothing on the board. So nothing to protect next time. Go and play.', () => 'I lost like that once. I remember it better than my titles.', () => 'A clean zero. At least it is easy to improve.'] },
   inches: { by: 'partner', lines: {
-    partner_mateo: [() => 'One game. That is a ball on the tape, no more.', () => 'If we play them ten times, that is five each. I am sure.'],
+    partner_mateo: [() => 'One game. That is a ball on the tape, no more.', n => n ? 'They win too often, but never by much. That can change.' : 'If we play them ten times, that is five each. I am sure.'],
     partner_sofia: [() => 'One game short. I want them again.', () => 'That close? I will not sleep. Good.'],
     partner_lucas: [() => 'One game apart. They know it as well.', () => 'We lost that by the width of a line.'] } },
 };
@@ -70,6 +70,8 @@ const round = (n: number) => [5, 10, 15, 25].includes(n) || n > 0 && n % 50 === 
 /** What the set deserves to hear, strongest first. `gap` is the deficit that was closed, `lead` the lead that was lost. */
 export function voiceFor(f: SetFact, before: Before, facts: Readonly<{ met: number; gap: number; lead: number; /** A new title. */ crown?: boolean; /** Sets with this partner, this one included. */ together?: number }>): readonly [VoiceId, number] | undefined {
   const run = before.rival?.run ?? 0, tight = Math.abs(f.gamesFor - f.gamesAgainst) === 1;
+  // Mateo counts the meetings: far behind, a close defeat is not "five each".
+  const [won, lost] = Object.values(before.rival?.plans ?? {}).reduce((n, [w, l]) => [n[0] + w, n[1] + l], [0, 1]), behind = lost - won > 2 && won / (won + lost) < .4;
   const pairSets = facts.together ?? 0, shared = (pairSets === 10 || pairSets > 0 && pairSets % 25 === 0);
   const all: readonly (readonly [boolean, VoiceId, number])[] = f.won ? [
     [Boolean(facts.crown), 'crown', 0], [shared, 'round', pairSets],
@@ -79,10 +81,10 @@ export function voiceFor(f: SetFact, before: Before, facts: Readonly<{ met: numb
   ] : [
     [shared, 'round', pairSets],
     [before.run >= 5, 'stopped', before.run], [[3, 5].includes(before.slump + 1), 'slump', before.slump + 1], [[7, 10, 15].includes(before.slump + 1), 'hold', before.slump + 1],
-    [run <= -2, 'tease', 1 - run], [facts.lead >= 2, 'slipped', facts.lead], [f.gamesFor === 0, 'zero', 0], [tight, 'inches', 0],
+    [run <= -2, 'tease', 1 - run], [facts.lead >= 2, 'slipped', facts.lead], [f.gamesFor === 0, 'zero', 0], [tight, 'inches', Number(behind)],
   ];
   // The same person never makes the same remark after two sets in a row, unless its number is the news.
-  const hit = all.find(([ok, id, n]) => ok && !(n === 0 && before.said?.[0] === f.seq - 1 && before.said[1] === id));
+  const hit = all.find(([ok, id, n]) => ok && !((n === 0 || id === 'inches') && before.said?.[0] === f.seq - 1 && before.said[1] === id));
   return hit && [hit[1], hit[2]];
 }
 export const remember = (seq: number, voice: readonly [VoiceId, number]): Said => [seq, voice[0], voice[1], seq % 12];

@@ -143,7 +143,7 @@ export function kitLawOf(s: DeltaState, rpg: RpgState | undefined, kit: ArchiveL
 }
 
 /** Which place on the tour this prepared set has. Only the career after the Crown meets a tour that develops. */
-export const tourKind = (d: DeltaMatchDraft): TourKind => d.arenaEvent ? d.arenaElite ? 'elite' : 'arena' : d.worldCourtV1 ? 'world' : d.rankedCupEventV1 ? 'cup' : d.rankedEventV1 ? 'league' : d.clubRevisitV1 ? 'veteran' : 'regular';
+export const tourKind = (d: DeltaMatchDraft): TourKind => d.arenaEvent ? d.arenaElite ? 'elite' : 'arena' : d.worldCourtV1 ? 'world' : d.rankedCupEventV1 ? 'cup' : d.rankedEventV1 ? d.rankedEventV1.div ? `league${d.rankedEventV1.div}` as const : 'league' : d.clubRevisitV1 ? 'veteran' : 'regular';
 export function depthLawOf(s: DeltaState, rpg: RpgState | undefined, draft: DeltaMatchDraft): DepthLawV1 {
   const rank = (axis: keyof PrimaryAxes) => rpg ? permanentRank(rpg, axis) : 0;
   return { v: 1, rise: s.cleared < FRONTIERS.length ? 0 : rivalRise(tourKind(draft), draft.rivalName, draft.rivalAxes, draft.seq, draft.callV1?.style), ranks: { power: rank('power'), agility: rank('agility'), control: rank('control') } };

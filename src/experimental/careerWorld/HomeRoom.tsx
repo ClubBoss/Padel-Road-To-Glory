@@ -57,7 +57,7 @@ const THINGS: readonly (readonly Thing[])[] = [
 ];
 const JOB = { gear: [Shirt, 'Gear', 'Снаряжение'], train: [Dumbbell, 'Training', 'Тренировка'], clips: [Video, 'Record clips', 'Съёмка роликов'] } as const;
 
-const WORTH = ['cup-world', 'club-3', 'cup-national', 'club-2', 'cup-regional', 'club-1', 'cup-open', 'club-0'];
+const WORTH = ['league-1', 'league-2', 'cup-world', 'league-3', 'club-3', 'cup-national', 'club-2', 'cup-regional', 'club-1', 'cup-open', 'club-0'];
 /** The proudest trophies the room has places for, standing in the order they were won. */
 export function onLedge(titles: readonly string[], places: number): readonly string[] {
   const rank = (id: string) => { const i = WORTH.indexOf(id); return i < 0 ? WORTH.length : i; };

@@ -7,10 +7,11 @@ import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { previouslyMetVeterans } from '../road8/clubRevisit';
 import { careerPartnerEligible } from '../v10d/career';
 import { AXES } from '../v10c/development';
-import { DELTA_ARENA_EVENTS, type DeltaState } from '../w19/deltaEngine';
+import { DELTA_ARENA_EVENTS, deltaTourAllowedPlans, type DeltaState } from '../w19/deltaEngine';
 import { selectable } from '../waveX2/careerLegacy';
 import { matchIntent, type MatchChoice } from '../waveX2/waveX2Model';
 import { lessonById, type Lesson, type LessonId, type Pair } from './lessons';
+import { isGuestId } from '../longTerm/callPair';
 import { bestPlan, formValue, pathGames, type FormRow, type SetFact, type WorldBlock } from './model';
 import { AXIS_NAME, factText, PLAN_NAME, rivalGap, ruCount } from './view';
 
@@ -95,6 +96,16 @@ export function lessonNeeds(id: LessonId, d: DeltaState, world: WorldBlock, setu
  * player does it. Lessons about big sets stay, and after the last club, where cups are everyday sets, so do all of them. */
 export const lessonWaits = (id: LessonId, d: DeltaState, setup: Setup | undefined): boolean =>
   Boolean(setup?.stage && d.cleared < FRONTIERS.length && !ASKS[id].stage && (ASKS[id].plan || ASKS[id].side || ASKS[id].partner));
+/** A Styles tour takes every plan once. When the lesson's plan is used up there, the lesson waits for the end of the tour, and the card says so. */
+export const tourHoldsLesson = (id: LessonId, d: DeltaState): boolean => {
+  const want = ASKS[id].plan, active = d.tour?.active;
+  return Boolean(active?.format === 'styles' && want && want !== 'new' && !DELTA_ARENA_EVENTS.some(e => !active.rounds.some(r => r.event === e) && deltaTourAllowedPlans(d.tour!, e).includes(want)));
+};
+/** A lesson that counts sets in a row lost its run in this set. */
+export const runLost = (world: WorldBlock, fact: SetFact | undefined): boolean => {
+  const active = world.active, lesson = active && lessonById(active.id);
+  return Boolean(fact && !fact.won && lesson?.id === 'tide-5' && !active!.marks.length && ASKS[lesson.id].plan === fact.plan);
+};
 /** The first thing to do from the mentor's card: finish the drill first, otherwise go and set the match up. */
 export function lessonStart(needs: readonly Need[]): Readonly<{ kind: 'drill'; axis: PrimaryAxisId } | { kind: 'wait' } | { kind: 'match' }> {
   const drill = needs.find(n => n.id === 'drill' && !n.ok);
@@ -148,7 +159,7 @@ export function readLoss(d: DeltaState, world: WorldBlock, fact: SetFact, direct
   // Another plan: the one that worked, or the one this pair has not seen after two losses on the same one.
   const best = bestPlan(memory), used = fact.plan, [, lost = 0] = used ? memory?.plans[used] ?? [] : [], untried = used && lost >= 2 ? planToTry(fact.rival, used, memory?.plans) : undefined;
   const title: MatchChoice = { kind: 'title' }, ordinary: MatchChoice = { kind: 'ordinary', name: fact.rival };
-  const choice: MatchChoice | undefined = fact.call ? { kind: 'call' } : selectable(d, ordinary) ? ordinary : fact.champion && !fact.event && selectable(d, title) && matchIntent(d, title)?.rivalName === fact.rival ? title : undefined;
+  const choice: MatchChoice | undefined = fact.call ? isGuestId(fact.call.id) ? undefined : { kind: 'call' } : selectable(d, ordinary) ? ordinary : fact.champion && !fact.event && selectable(d, title) && matchIntent(d, title)?.rivalName === fact.rival ? title : undefined;
   if (best && best.plan !== used) advice.push({ id: 'plan', plan: best.plan, why: [`${best.won}–${best.lost} against them on this plan`, `С этим планом против них ${best.won}–${best.lost}`], ...(choice ? { choice } : {}) });
   else if (untried) advice.push({ id: 'plan', ...untried, ...(choice ? { choice } : {}) });
   // A drill for the fact that fell, else for the attribute where the pair is ahead; the chosen direction wins a tie.

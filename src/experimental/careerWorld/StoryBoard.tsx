@@ -21,7 +21,7 @@ import { setLabel } from './view';
 export type BoardTab = 'chapters' | 'people' | 'rivals' | 'feats';
 type Go = (goal: HorizonGoal, keyboard: boolean) => void;
 export const AHEAD: readonly Pair[] = [['Start', 'Начало'], ['First win', 'Первая победа'], ['Club title', 'Титул клуба'], ['Regional title', 'Титул региона'], ['Masters title', 'Титул мастеров'], ['Arena title', 'Титул Арены'], ['Three Arena cups', 'Три кубка Арены'],
-  ['World League win', 'Победа в Мировой лиге'], ['Open Cup', 'Открытый кубок'], ['Regional Cup', 'Региональный кубок'], ['National Cup', 'Национальный кубок'], ['World Cup', 'Кубок мира']];
+  ['First cup set', 'First cup set'], ['Open Cup', 'Открытый кубок'], ['Regional Cup', 'Региональный кубок'], ['National Cup', 'Национальный кубок'], ['World Cup', 'Кубок мира']];
 const NEED: Readonly<Record<Person['by'], readonly [LucideIcon, string, string]>> = { sets: [Users, 'Sets together', 'Сеты вместе'], lessons: [GraduationCap, 'Lessons', 'Уроки'], wins: [Trophy, 'Wins', 'Победы'], career: [CalendarDays, 'Sets played', 'Сыграно сетов'] };
 const MENTOR: readonly Who[] = ['elena', 'sofia', 'lucas', 'marco'];
 

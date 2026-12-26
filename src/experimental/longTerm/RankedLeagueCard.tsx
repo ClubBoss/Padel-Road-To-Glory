@@ -12,6 +12,7 @@ type Pair = Readonly<{id:string;name:string}>;
 export type RankedLeagueStanding = Readonly<{id:string;name:string;played:number;wins:number;losses:number;gamesFor:number;gamesAgainst:number;rank:number}>;
 export type RankedLeagueLeg = Readonly<{eventOrdinal:number;legIndex:number;seq:number;matchId:string;rivalId:string;won:boolean;gamesFor:number;gamesAgainst:number;setupDigest:string}>;
 export type RankedLeagueView = Readonly<{
+  /** Career World: the division that is played now and the wins in it. */ road?:Readonly<{div:0|1|2|3;have:number;need:number}>;/** The two pairs of its next event. */ field?:readonly string[];
   active?: Readonly<{ordinal:number;played:number;next:Pair}>;
   last?: Readonly<{ordinal:number;playerLegs:readonly RankedLeagueLeg[];
     npc:Readonly<{a:Pair;b:Pair;gamesA:number;gamesB:number;winnerId:string;simulated:true}>;

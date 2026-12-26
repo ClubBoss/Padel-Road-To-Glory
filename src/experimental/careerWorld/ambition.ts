@@ -15,7 +15,8 @@ import { matchIntent, venueName, type MatchChoice } from '../waveX2/waveX2Model'
 import { arenaStep } from './arenaStep';
 import { CUP_CHAIN, cupStep } from './season';
 import { isAmbitionId, type AmbitionId, type WorldBlock } from './model';
-import { AXIS_NAME, withLesson } from './view';
+import { CUP_TITLE } from './worldPlace';
+import { AXIS_NAME, DIVISION_ROMAN, withLesson } from './view';
 
 /**
  * The one thing the player wants from this career. It is only a saved preference: it reorders goals the career already
@@ -78,14 +79,23 @@ function sportGoal(x: Sources): HorizonGoal | undefined {
 }
 const CUP: Readonly<Record<string, Pair>> = { open: ['Win the Open Cup', 'Выиграть Открытый кубок'], regional: ['Win the Regional Cup', 'Выиграть Региональный кубок'], national: ['Win the National Cup', 'Выиграть Национальный кубок'], world: ['Win the World Cup', 'Выиграть Кубок мира'] };
 
-/** A chosen cup, one lawful step at a time: the League win, then each cup that opens the next. */
+/** A chosen cup, one lawful step at a time: sets won for the Crown, then each cup that opens the next. Older test careers begin with a League win. */
 function cupGoal(tier: (typeof CUP_CHAIN)[number], { cups }: Sources): HorizonGoal | undefined {
   const step = cups && cupStep(tier, cups.titles, cups.open);
   if (!cups || !step) return undefined;
   const at = CUP_CHAIN.indexOf(tier), won = CUP_CHAIN.slice(0, at + 1).filter(x => cups.titles[x]).length;
   const row = { id: `cup-${step}`, term: 'season' as const, route: 'cup' as const, have: won, need: at + 1, tier: cups.league ? 'league' as const : step };
+  if (cups.gate?.tier === step) return { ...row, id: `crown-${step}`, route: 'match', have: Math.min(cups.defended ?? 0, cups.gate.need), need: cups.gate.need, title: ['Win sets for your Crown', 'Win sets for your Crown'], brings: [`opens the ${CUP_TITLE[step]}`, `opens the ${CUP_TITLE[step]}`] };
   if (cups.league) return { ...row, title: ['Win a set in the World League', 'Выиграть сет в Мировой лиге'], brings: ['opens the Open Cup', 'откроет Открытый кубок'] };
   return { ...row, title: CUP[step]!, brings: step === tier ? ['permanent ranking points', 'очки постоянного рейтинга'] : [`on the way to: ${CUP[tier]![0]}`, `по пути к цели: ${CUP[tier]![1]}`] };
+}
+
+/** The last stage of the career: the divisions of the World League, one after another. */
+function leagueGoal({ cups }: Sources): HorizonGoal | undefined {
+  const at = cups?.division;
+  if (!at?.open || !at.div) return undefined;
+  const title = `World League, Division ${DIVISION_ROMAN[at.div]}: win sets`, brings = at.div === 1 ? 'the top of the world' : `then Division ${DIVISION_ROMAN[at.div === 3 ? 2 : 1]}`;
+  return { id: `league-${at.div}`, term: 'season', route: 'cup', tier: 'league', have: at.have, need: at.need, title: [title, title], brings: [brings, brings] };
 }
 
 export function ambition(id: AmbitionId, x: Sources): Ambition {
@@ -118,7 +128,7 @@ function homeStep(goal: HorizonGoal, inc: IncState): HorizonGoal {
   return { ...goal, panel, title: [`Next home: ${name(false)}`, `Новый дом: ${name(true)}`], brings: [`Home ${inc.tier + 2} of ${max}`, `Дом ${inc.tier + 2} из ${max}`] };
 }
 
-/** An open tour, then the three Arena medals of the sixth chapter, come before the World League: the same order as Home and the story. */
+/** An open tour, then the three Arena medals of the sixth chapter, come before the cups: the same order as Home and the story. */
 function arenaGoal(state: DeltaState, goals: readonly HorizonGoal[]): HorizonGoal | undefined {
   const step = arenaStep(state);
   if (!step || !step.tour && (state.arenaMedals?.length ?? 0) >= DELTA_ARENA_EVENTS.length) return undefined;
@@ -132,8 +142,8 @@ export function careerGoals(state: DeltaState, rpg: RpgState | undefined, inc: I
   if (!inc?.world) return { goals: rest };
   const sources: Sources = { state, ...(rpg ? { rpg } : {}), inc, ...(cups ? { cups } : {}), goals: base }, id = chosen(inc), mine = id && ambition(id, sources), goal = mine?.goal;
   if (!goal) {
-    // After the last club the career has one road left, and it leads to the World Cup. Counters and small awards stand behind it.
-    const road = state.cleared >= FRONTIERS.length ? arenaGoal(state, base) ?? cupGoal('world', sources) : undefined;
+    // After the last club the career has one road left: the cups, the World Cup and the World League. Counters and small awards stand behind it.
+    const road = state.cleared >= FRONTIERS.length ? arenaGoal(state, base) ?? cupGoal('world', sources) ?? leagueGoal(sources) : undefined;
     return { goals: road ? [road, ...rest.filter(g => g.id !== road.id && !(road.route === 'match' && g.id.startsWith('arena-')) && g.title[0] !== road.title[0])] : rest, sources, ...(mine ? { mine } : {}) };
   }
   const same = (g: HorizonGoal) => g.id === goal.id || g.title[0] === goal.title[0] || Boolean(goal.choice && g.choice && JSON.stringify(g.choice) === JSON.stringify(goal.choice));

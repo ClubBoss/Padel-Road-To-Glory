@@ -1,8 +1,13 @@
 import './crown.css';
 import { Crown as CrownIcon } from 'lucide-react';
-import { crownCall, type CrownCall } from './crown';
+import type { CupProgress } from '../careerReputation/model';
+import { CUP_GATE } from '../longTerm/rankedCup';
+import { crownCall, defended, type CrownCall } from './crown';
+import { CUP_TITLE } from './worldPlace';
 import { pairFace } from './pairFace';
-import { worldPairs } from '../longTerm/callPair';
+import { GUESTS, worldPairs } from '../longTerm/callPair';
+import { guestWords } from './guests';
+import { EVENINGS } from './guestStories';
 import type { DeltaState } from '../w19/deltaEngine';
 import type { SetFact, WorldBlock } from './model';
 
@@ -19,30 +24,45 @@ export function crownWords(call: CrownCall): readonly [title: string, note: stri
   if (call.back) return ['They want a rematch', call.changed ? 'Back with a new game' : `You beat them ${times(met?.[0] ?? 1)}`];
   return ['They came for your Crown', `From ${call.home}`];
 }
+/** Match: an old friend, which evening of their story this is and what they come with. */
+function GuestBand({ guest }: { guest: NonNullable<CrownCall['guest']> }) {
+  return <section className="cw-crown cw-guest" data-testid="cw-guest"><span className="cw-crown-text"><strong>Old friends</strong><small>{guest.come}</small></span><Evenings have={guest.evening - 1} /></section>;
+}
+const Evenings = ({ have }: { have: number }) => <span className="cw-evenings" role="img" aria-label={`${have} of ${EVENINGS} evenings of their story`}>{Array.from({ length: EVENINGS }, (_, i) => <i key={i} data-on={i < have || undefined} />)}</span>;
 /** Match: what is at stake in this set. */
 export function CrownBand({ call }: { call: CrownCall }) {
+  if (call.guest) return <GuestBand guest={call.guest} />;
   const [title, note] = crownWords(call), run = call.crown.run;
   return <section className="cw-crown" data-testid="cw-crown" data-taken={call.taken || undefined}>
     <CrownIcon size={26} strokeWidth={2.2} aria-hidden="true" /><span className="cw-crown-text"><strong>{title}</strong><small>{note}</small></span>
     {run > 0 && <span className="cw-crown-run" role="img" aria-label={`Crown defended ${run} in a row`}><b className="x2-num">{run}</b><small>in a row</small></span>}</section>;
 }
+/** What the wins for the Crown open: how many are left to the next cup, or that it has just opened. */
+function roadWords(world: WorldBlock, road: Pick<CupProgress, 'gate' | 'open'> | undefined): string | undefined {
+  const won = defended(world), opened = road?.open.find(tier => CUP_GATE[tier] === won), left = road?.gate && road.gate.need - won;
+  return opened ? `The ${CUP_TITLE[opened]} is open` : left && left > 0 ? `${left} more win${left === 1 ? '' : 's'} open${left === 1 ? 's' : ''} the ${CUP_TITLE[road!.gate!.tier]}` : undefined;
+}
 /** Result: the Crown was kept, lost or taken back, or the next pair has arrived. One line, on the first screen. */
-export function CrownResult({ state, world, fact }: { state: DeltaState; world: WorldBlock; fact: SetFact | undefined }) {
-  const crown = world.crown;
+export function CrownResult({ state, world, fact, road }: { state: DeltaState; world: WorldBlock; fact: SetFact | undefined; road?: Pick<CupProgress, 'gate' | 'open'> }) {
+  const crown = world.crown, evening = guestWords(world, fact);
+  if (evening) return <p className="cw-crown-line" data-testid="cw-result-guest"><PairFaces name={evening.pair.name} /><span><strong>{evening.pair.name}</strong><small>{evening.text}</small><Evenings have={evening.evening} /></span></p>;
   if (fact?.call && crown) {
     const back = crown.run === 1 && crown.n > 1, moved = crown.holder && crown.holder.id !== fact.call.id ? crown.holder.name : undefined;
     const [title, note] = !fact.won ? moved ? ['The Crown has moved on', `${moved} took it from them`] : ['They have your Crown', 'Beat them to take it back'] : back ? ['The Crown is yours again', undefined] : ['Crown defended', crown.run > 1 ? `${crown.run} in a row${crown.run === crown.best && crown.n > crown.run ? ', your best' : ''}` : undefined];
-    return <p className="cw-crown-line" data-testid="cw-result-crown" data-lost={!fact.won || undefined}><CrownIcon size={22} aria-hidden="true" /><span><strong>{title}</strong>{note && <small>{note}</small>}</span></p>;
+    const way = fact.won ? roadWords(world, road) : undefined;
+    return <p className="cw-crown-line" data-testid="cw-result-crown" data-lost={!fact.won || undefined}><CrownIcon size={22} aria-hidden="true" /><span><strong>{title}</strong>{note && <small>{note}</small>}{way && <small data-testid="cw-crown-road">{way}</small>}</span></p>;
   }
   const next = crownCall(state, world);
-  return next && next.wait === 0 && !next.taken && next.crown.from === state.matchSeq
-    ? <p className="cw-crown-line" data-testid="cw-result-caller"><PairFaces name={next.pair.name} /><span><strong>{next.pair.name}</strong><small>{crownWords(next)[0]}</small></span></p> : null;
+  return next && next.wait === 0 && !next.taken && (next.guest || next.crown.from === state.matchSeq)
+    ? <p className="cw-crown-line" data-testid="cw-result-caller"><PairFaces name={next.pair.name} /><span><strong>{next.pair.name}</strong><small>{next.guest ? 'They have come to see you' : crownWords(next)[0]}</small></span></p> : null;
 }
 /** Rivals' book: the Crown and the last pairs that came for it. */
 export function CrownShelf({ state, world }: { state: DeltaState; world: WorldBlock }) {
   const call = crownCall(state, world);
   if (!call || !call.crown.n) return null;
-  const { met, best } = call.crown, last = Object.entries(met).sort((a, b) => b[1][2] - a[1][2]).slice(0, 4), names = new Map(worldPairs(String(state.athlete.createdAtMs)).map(p => [p.id, p.name]));
-  return <section className="cw-crown-shelf" data-testid="cw-crown-shelf"><p><CrownIcon size={20} aria-hidden="true" /><strong>{call.taken ? `${call.pair.name} hold your Crown` : 'The Crown is yours'}</strong>{best > 0 && <small>Best run <b className="x2-num">{best}</b></small>}</p>
-    <ul>{last.map(([id, [won, lost]]) => <li key={id}><PairFaces name={names.get(id) ?? ''} /><span>{names.get(id)}</span><b className="x2-num" role="img" aria-label={`${won} won, ${lost} lost`}>{won}–{lost}</b></li>)}</ul></section>;
+  const friends = GUESTS.filter(g => world.guests?.[g.id]).sort((a, b) => world.guests![b.id]![2] - world.guests![a.id]![2]);
+  const { met, best, holder } = call.crown, last = Object.entries(met).sort((a, b) => b[1][2] - a[1][2]).slice(0, 4), names = new Map(worldPairs(String(state.athlete.createdAtMs)).map(p => [p.id, p.name]));
+  return <section className="cw-crown-shelf" data-testid="cw-crown-shelf"><p><CrownIcon size={20} aria-hidden="true" /><strong>{holder ? `${holder.name} hold your Crown` : 'The Crown is yours'}</strong>{best > 0 && <small>Best run <b className="x2-num">{best}</b></small>}</p>
+    <ul>{last.map(([id, [won, lost]]) => <li key={id}><PairFaces name={names.get(id) ?? ''} /><span>{names.get(id)}</span><b className="x2-num" role="img" aria-label={`${won} won, ${lost} lost`}>{won}–{lost}</b></li>)}</ul>
+    {friends.length > 0 && <><p><strong>Old friends</strong></p><ul data-testid="cw-guest-shelf">{friends.map(g => <li key={g.id}><PairFaces name={g.name} /><span>{g.name}</span><Evenings have={world.guests![g.id]![0]} /></li>)}</ul></>}</section>;
 }

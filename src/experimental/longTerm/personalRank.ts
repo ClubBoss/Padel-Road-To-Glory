@@ -54,7 +54,7 @@ function people(rows: readonly Row[], events: readonly ActualRankedCycle[], log:
 }
 
 export function personalRanking(view: View | undefined, log: DuoLog, you: string, mate: string | undefined, nameOf: (id: string) => string): PersonalRanking | undefined {
-  if (!view?.events?.length) return undefined;
+  if (!view?.events) return undefined;
   const list = people(view.ranking, view.events.slice(-RANK_WEEKS), log, you, mate, nameOf, view.events.at(-1)), own = list.find(p => p.you);
   if (!own) return undefined;
   const with_ = list.find(p => p.partner === mate && mate !== undefined);

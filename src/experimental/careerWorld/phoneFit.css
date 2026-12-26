@@ -155,13 +155,13 @@
 .x2.x2.x2[data-career-world] > .x2-main.is-bleed:has(> [data-testid='wx-matchday-view']) { padding-bottom: 0; }
 .x2.x2.x2.x2[data-career-world] > .x2-main.is-bleed > [data-testid='wx-matchday-view'] { padding-bottom: calc(var(--x2-dock-h) + env(safe-area-inset-bottom)); }
 .cw-rival .cw-score small { align-self: end; margin-inline: -3px 2px; font-size: 12px; opacity: .8; }
-/* After the Crown the road leads to the World Cup: six stops, the last one larger. */
-.x2.x2.x2[data-career-world] .cw-goal .cw-road-world { grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(0, 1.35fr); align-items: center; }
-.x2.x2.x2[data-career-world] .cw-goal .cw-road-world :is(button, li > span) { position: relative; display: grid; place-items: center; width: 42px; height: 42px; border: 2px solid rgba(255, 255, 255, .35); border-radius: 50%; background: #0c1d33; }
+/* After the Crown the road leads to the top of the World League: four cups and three divisions, the last one larger. */
+.x2.x2.x2[data-career-world] .cw-goal .cw-road-world { grid-template-columns: repeat(6, minmax(0, 1fr)) minmax(0, 1.2fr); align-items: center; }
+.x2.x2.x2[data-career-world] .cw-goal .cw-road-world :is(button, li > span) { position: relative; display: grid; place-items: center; width: 38px; height: 38px; border: 2px solid rgba(255, 255, 255, .35); border-radius: 50%; background: #0c1d33; }
 .x2.x2.x2[data-career-world] .cw-goal .cw-road-world img { width: 28px; height: 28px; object-fit: contain; }
 .cw-road-world li:not([data-state]) img { filter: grayscale(1) brightness(.75); }
 .x2.x2.x2[data-career-world] .cw-goal .cw-road-world [data-state] > :is(button, span) { border-color: var(--x2-gold, #e8b84a); }
 .x2.x2.x2[data-career-world] .cw-goal .cw-road-world [data-state='now'] > span { box-shadow: 0 0 0 4px rgba(255, 212, 71, .28); }
-.x2.x2.x2[data-career-world] .cw-goal .cw-road-world [data-last] > span { width: 56px; height: 56px; } .x2.x2.x2[data-career-world] .cw-goal .cw-road-world [data-last] img { width: 40px; height: 40px; filter: none; }
-.x2.x2.x2[data-career-world] .cw-goal .cw-road-world li + li::before { top: calc(50% - 1px); right: calc(50% + 22px); left: calc(-50% + 22px); }
+.x2.x2.x2[data-career-world] .cw-goal .cw-road-world [data-last] > span { width: 50px; height: 50px; } .x2.x2.x2[data-career-world] .cw-goal .cw-road-world [data-last] img { width: 38px; height: 38px; filter: none; }
+.x2.x2.x2[data-career-world] .cw-goal .cw-road-world li + li::before { top: calc(50% - 1px); right: calc(50% + 20px); left: calc(-50% + 20px); }
 .cw-road-world span > svg:last-child:not(:first-child) { position: absolute; right: -4px; bottom: -2px; padding: 2px; width: 17px; height: 17px; border-radius: 50%; background: var(--x2-gold, #e8b84a); color: #221503; }

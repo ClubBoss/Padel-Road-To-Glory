@@ -8,6 +8,7 @@ import { PEAK_HOME_TIERS, PEAK_ROMAN } from '../peakMastery/peakMastery';
 import { globalOrdinal, LEGACY_WING_CENTS, movePrice, price, tierCap, TRACKS, trainingBonus, type Track } from '../incrementalV02/economy';
 import { configOf, quote, trackYield, type IncState } from '../incrementalV02/state';
 import type { ActualWorldRankView } from '../longTerm/ActualWorldRankCard';
+import { LEAGUE_POINTS } from '../longTerm/actualWorldRanking';
 import { MAJOR_EVERY, MAJORS, PLAYER, POINTS, SEASON_WEEKS, WARMUP_WEEKS } from '../longTerm/worldAscent';
 import { AXES, homeEffort } from '../v10c/development';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
@@ -58,8 +59,11 @@ export function rivalStory(name: string, m: RivalMemory | undefined, played: num
 
 const CUP: Readonly<Record<string, Pair>> = { open: ['Open Cup', 'Открытый кубок'], regional: ['Regional Cup', 'Региональный кубок'], national: ['National Cup', 'Национальный кубок'], world: ['World Cup', 'Мировой чемпионат'],
   glass: ['Glass Cup medal', 'Арена: медаль Кубка стекла'], overhead: ['Overhead Cup medal', 'Арена: медаль Кубка ударов над головой'], precision: ['Precision Cup medal', 'Арена: медаль Кубка точности'] };
+/** Divisions of the World League are written as on the board: III is the first, I the last. */
+export const DIVISION_ROMAN = { 1: 'I', 2: 'II', 3: 'III' } as const;
 export function titleName(id: string): Pair {
   const [kind, which = ''] = id.split('-');
+  if (kind === 'league') { const name = `World League: Division ${DIVISION_ROMAN[Number(which) as 1 | 2 | 3]}`; return [name, name]; }
   const club = kind === 'club' ? FRONTIERS[Number(which)] : undefined;
   return club ? [`${venueName(club.name, false)}: club title`, `${venueName(club.name, true)}: титул клуба`] : CUP[which] ?? [id, id];
 }
@@ -93,7 +97,7 @@ export type Tour = Readonly<{
   worth: readonly { id: 'league' | 'open' | 'regional' | 'national' | 'world'; points: number }[];
 }>;
 /** The living ranking as a plan: who is next, who is close behind, what the coming weeks hold and what a win is worth. */
-export function tourPlan(view: ActualWorldRankView | undefined): Tour {
+export function tourPlan(view: ActualWorldRankView | undefined, /** The division of the World League that is played now, 0 once all are won. */ div?: 0 | 1 | 2 | 3): Tour {
   const cycles = view?.cycles ?? 0, at = view?.ranking.findIndex(r => r.id === PLAYER) ?? -1, own = view?.ranking[at];
   // Events until the next Major, counting the coming one as zero.
   const wait = (MAJOR_EVERY - 1 - (WARMUP_WEEKS + cycles) % MAJOR_EVERY + MAJOR_EVERY) % MAJOR_EVERY;
@@ -101,7 +105,7 @@ export function tourPlan(view: ActualWorldRankView | undefined): Tour {
   const above = at > 0 ? near(at - 1) : undefined, below = at >= 0 ? near(at + 1) : undefined;
   return { ...(above ? { above } : {}), ...(below ? { below } : {}),
     major: { name: MAJORS[Math.floor((WARMUP_WEEKS + cycles + wait) / MAJOR_EVERY) % MAJORS.length]!, events: wait + 1 }, seasonLeft: SEASON_WEEKS - cycles % SEASON_WEEKS,
-    worth: [{ id: 'league', points: POINTS.club[4]! }, { id: 'open', points: POINTS.open[4]! }, { id: 'regional', points: POINTS.regional[4]! }, { id: 'national', points: POINTS.national[4]! }, { id: 'world', points: POINTS.tour[4]! }] };
+    worth: [{ id: 'open', points: POINTS.open[4]! }, { id: 'regional', points: POINTS.regional[4]! }, { id: 'national', points: POINTS.national[4]! }, { id: 'world', points: POINTS.tour[4]! }, { id: 'league', points: div === undefined ? POINTS.club[4]! : POINTS[LEAGUE_POINTS[div || 1]][4]! }] };
 }
 
 /** What a short home drill credits now. */

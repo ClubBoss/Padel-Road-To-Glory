@@ -7,8 +7,10 @@ import { rankedCupResult, type RankedCupV1 } from './rankedCup';
  * independent NPC circuit uses its own simulated draws. No seeded player entrant, fabricated title, stat,
  * reward or admission token. Higher actual competition tiers must be admitted separately. */
 export type ActualRankedCycle=Readonly<{
-  format:'mini'|'cup';ordinal:number;seq:number;placement:string;points:number;tier?:'regional'|'national'|'world';
+  format:'mini'|'cup';ordinal:number;seq:number;placement:string;points:number;tier?:'regional'|'national'|'world';/** The division of the World League. */div?:1|2|3;
 }>;
+/** A division is worth what an event of the world tour of that size is worth. */
+export const LEAGUE_POINTS={3:'national',2:'tour',1:'major'} as const;
 export type ActualStanding=Readonly<{id:string;name:string;points:number;npcSimulated:boolean;authored?:boolean}>;
 export type ActualWorldRanking=Readonly<{
   test:true;npcSimulated:true;cycles:number;rank:number;points:number;bestRank:number;cyclesAtOne:number;
@@ -29,11 +31,11 @@ export function actualRankedCycles(mini:RankedWorldV1|undefined,cup:RankedCupV1|
     const shared=result.table.filter(row=>row.rank===player.rank).length>1;
     const stage=player.rank===1?4:player.rank===2?3:2;
     records.push({cycle:{format:'mini',ordinal:event.ordinal,seq:event.legs[1].seq,
-      placement:`place-${player.rank}${shared?'-shared':''}`,points:POINTS.club[stage]!},startSeq:event.startedSeq,legs:event.legs});
+      placement:`place-${player.rank}${shared?'-shared':''}`,points:POINTS[event.div?LEAGUE_POINTS[event.div]:'club'][stage]!,...(event.div?{div:event.div}:{})},startSeq:event.startedSeq,legs:event.legs});
   }
   for(const [index,event] of (cup?.completed??[]).entries()){
     const qualification=mini?.completed.find(m=>m.ordinal===event.qualifiedBy);
-    if(!qualification||!qualification.legs.some(l=>l.won)||qualification.legs[1].seq>event.startedSeq)return;
+    if(event.qualifiedBy!==0&&(!qualification||!qualification.legs.some(l=>l.won)||qualification.legs[1].seq>event.startedSeq))return;
     if(event.legs.length===1?event.legs[0]?.won!==false:event.legs.length!==2||event.legs[0]?.won!==true)return;
     if(event.tier==='regional'){
       const open=cup?.completed.slice(0,index).find(e=>e.ordinal===event.qualifiedOpenBy&&e.tier===undefined&&e.legs.length===2&&e.legs.every(l=>l.won));
@@ -68,7 +70,14 @@ export function actualRankedCycles(mini:RankedWorldV1|undefined,cup:RankedCupV1|
  * points to the rolling NPC points without ever inserting the player into an NPC bracket. */
 export function actualWorldRanking(mini:RankedWorldV1|undefined,cup:RankedCupV1|undefined,identity:string):ActualWorldRanking|undefined{
   const cycles=actualRankedCycles(mini,cup,identity);
-  if(!cycles?.length)return;
+  return cycles?.length?project(cycles,identity):undefined;
+}
+/** The list the player enters with the Crown, before any event of their own: no points and the last place. */
+export function worldStart(identity:string):Pick<ActualWorldRanking,'ranking'>|undefined{
+  const list=project([],identity);
+  return list&&{ranking:list.ranking};
+}
+function project(cycles:readonly ActualRankedCycle[],identity:string):ActualWorldRanking|undefined{
   const pairs=npcPopulation(identity),byId=new Map(pairs.map(p=>[p.id,p]));
   const npcIds=pairs.map(p=>p.id),ids=[...npcIds,RANKED_PLAYER];
   if(byId.size!==pairs.length||byId.has(RANKED_PLAYER)||pairs.length<80)return;

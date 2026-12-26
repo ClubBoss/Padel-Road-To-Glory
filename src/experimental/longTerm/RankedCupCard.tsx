@@ -23,7 +23,7 @@ type CupPair = Readonly<{id:string;name:string;club:number;role:'ordinary'|'vete
 type CupLeg = Readonly<{rivalId:string;won:boolean;gamesFor:number;gamesAgainst:number}>;
 type CupTotals = Readonly<{events:number;championships:number;finals:number;actualWins:number;actualLosses:number}>;
 export type RankedCupAccess = Readonly<{ready:true;roster:readonly CupPair[];qualifiedBy:unknown;qualifiedOpenBy?:unknown;rotatingDraw?:1;qualifiedTierBy?:unknown;worldWeek?:number}
-  |{ready:false;reason:'mini-win-required'|'ordinary-unavailable'|'veteran-unavailable'|'open-champion-required'|'veteran-roster-required'|'regional-champion-required'|'national-champion-required'|'world-roster-required'}>;
+  |{ready:false;reason:'mini-win-required'|'defences-required'|'ordinary-unavailable'|'veteran-unavailable'|'open-champion-required'|'veteran-roster-required'|'regional-champion-required'|'national-champion-required'|'world-roster-required'}>;
 export type RankedCupView = Readonly<{
   active?: Readonly<{ordinal:number;tier?:CupTier;roster:readonly CupPair[];playerLegs:readonly CupLeg[];
     next:Readonly<{rivalId:string;rivalName:string;revisitClub?:number;worldProfile?:CupOpponentProfile}>;
@@ -47,6 +47,7 @@ function accessReason(access:RankedCupAccess,t:T){
   if(access.ready)return undefined;
   switch(access.reason){
     case 'mini-win-required': return t('Complete a World League event with at least one real Live win.','Завершите событие Мировой лиги хотя бы с одной реальной победой Live.');
+    case 'defences-required': return t('Win more sets for your Crown to enter.','Win more sets for your Crown to enter.');
     case 'ordinary-unavailable': return t('Finish the current career activity before entering.','Перед вступлением завершите текущее занятие карьеры.');
     case 'open-champion-required': return t('Win a completed Open Cup on court to qualify.','Выиграйте завершённый Open Cup на корте для квалификации.');
     case 'veteran-roster-required': return t('Three eligible veteran pairs are required for this Regional Cup.','Для этого регионального кубка нужны три доступные пары ветеранов.');
@@ -193,7 +194,7 @@ export function RankedCupCard({view,playLabel,access,t,you,veteranReturn,canStar
   </> : null;
   const qualification = (<div className="ranked-cup-qualification" data-testid="ranked-cup-qualification">
         <strong>{access.ready?t('Qualified through a real league win','Квалификация за реальную победу в лиге'):t('Qualification required','Требуется квалификация')}</strong>
-        <span>{access.ready?(typeof access.qualifiedBy==='number'?t(`League event ${access.qualifiedBy} earned your entry.`,`Допуск заработан в событии лиги ${access.qualifiedBy}.`):t('Your completed league result earned entry.','Допуск заработан результатом завершённой лиги.')):accessReason(access,t)}</span>
+        <span>{access.ready?(typeof access.qualifiedBy==='number'?access.qualifiedBy===0?t('Your Crown earned your entry.','Your Crown earned your entry.'):t(`League event ${access.qualifiedBy} earned your entry.`,`Допуск заработан в событии лиги ${access.qualifiedBy}.`):t('Your completed league result earned entry.','Допуск заработан результатом завершённой лиги.')):accessReason(access,t)}</span>
         {leagueCompleted!==undefined&&<small>{t(`Completed league events: ${leagueCompleted}`,`Завершено событий лиги: ${leagueCompleted}`)}</small>}
       </div>);
   const openEntry = <>{regionalAccess&&<small className="x2-eyebrow ranked-cup-open-label">{cupName(undefined,t)}</small>}

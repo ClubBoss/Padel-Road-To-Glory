@@ -3,7 +3,7 @@ import { matchFormat } from '../livePractice/courtLaw';
 import { planWord } from '../careerWorld/planNames';
 import type { CareerGoals } from '../careerWorld/ambition';
 import type { HorizonGoal } from './careerHorizonPlan';
-import { RankGain, ResultAmbition, ResultWorld } from '../careerWorld/CareerWorld';
+import { DivisionLine, RankGain, ResultAmbition, ResultWorld } from '../careerWorld/CareerWorld';
 import type { PrimaryAxisId } from '../../core/types';
 import type { Fix } from '../careerWorld/coach';
 import { ResultReputation } from '../careerReputation/ReputationCard';
@@ -1039,7 +1039,7 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
         data-testid="result-development">{waitingPoints > 1 ? 'Use them now' : t('Use earned point', 'Вложить очко')}</button>}
     </section>;
   const earnedPayoff = <>{gains}{(!calm || news === 'point') && pointCard}</>;
-  const worldFacts = { you: athleteDisplayName, state, inc: careerInc, record: liveRecord, direction: worldDirection, onFix: onWorldFix, busy, ru };
+  const worldFacts = { you: athleteDisplayName, state, inc: careerInc, record: liveRecord, direction: worldDirection, onFix: onWorldFix, busy, ru, road: worldCareer?.sources?.cups };
   const spotlight = spotlightId && <button type="button" className="x2-btn is-quiet living-result-item-spotlight"
               data-testid="result-earned-spotlight" data-model={spotlightId}
               data-outcome={spotlightDraw?.duplicate ? spotlightMerge?.kind ?? 'duplicate' : 'new'}
@@ -1454,6 +1454,7 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
             <strong>{rankedEvent.format==='cup'?(rankedEvent.tier==='world'?t('World Cup · TEST','Мировой чемпионат · TEST'):rankedEvent.tier==='national'?t('National Cup','Национальный кубок'):rankedEvent.tier==='regional'?t('Regional Cup','Региональный кубок'):t('Open Cup','Открытый кубок')):t('World League','Мировая лига')} · {t(`Event ${rankedEvent.ordinal}`,`Событие ${rankedEvent.ordinal}`)}</strong>
             {!rankedHeadline && <p className="x2-small">{rankedEvent.active?t(`Set counted. Next: ${rankedEvent.nextRival??''}`,`Сет засчитан. Далее: ${rankedEvent.nextRival??''}`):
               rankedEvent.format==='cup'?rankedEvent.placement==='champion'?t('Real final won · Cup champion','Настоящий финал выигран · чемпион кубка'):rankedEvent.placement==='runner-up'?t('Final played · Runner-up','Финал сыгран · финалист'):t('Semifinal completed · eliminated','Полуфинал сыгран · выбывание'):rankedEvent.place!==undefined?t(`Both real sets completed · place ${rankedEvent.place}`,`Оба реальных сета сыграны · место ${rankedEvent.place}`):t('Event completed.','Событие завершено.')}</p>}
+            {careerInc?.world&&<DivisionLine div={liveRecord?.setup.rankedEventV1?.div} road={worldCareer?.sources?.cups?.division}/>}
             {careerInc?.world?!rankedEvent.active&&<RankGain state={state} inc={careerInc} ru={ru}/>:<small>{t('Ordinary match rewards only.','Только обычные награды матча.')}</small>}
           </section>}
           {rankedEvent?.followup&&!rankedEvent.active&&!busy&&!problemText&&<section className="x2-inset" data-testid="ranked-result-followup">
