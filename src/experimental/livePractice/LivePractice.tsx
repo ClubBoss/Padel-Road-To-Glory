@@ -102,6 +102,7 @@ import { decisiveRallyContact, terminalErrorContact, isDecisiveGlassReturn, poin
 import type { Finish, PointResult } from './ball';
 import { ballOnsetContrastEnabled, continuousCourtPresentationEnabled, courtFeel, courtFeelEnabled, courtTone, wave1CourtReadabilityEnabled } from './courtFeel';
 import { baselineTone, courtImpact, FootstepTracker, placeCourtSound, racketHaptic, spatialCourtImpact } from './sportingFeedback';
+import { rallyRise, weighImpact } from '../careerWorld/hitWeight';
 import { MatchPlayback, slowAutoBetweenPoints, type PlaybackSpeed } from './playbackSpeed';
 import { readOrdinarySpeed, writeOrdinarySpeed } from './ordinarySpeedPref';
 import { AssistedManualTransition } from './assistedManualTransition';
@@ -1255,6 +1256,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         update({ ...INITIAL_HUD, cue: undefined, ...(freeRally ? { practiceOver: false, practiceMade: undefined } : {}), ...(reachPrepTest ? { reachPrep: undefined, reachHeld: false, reachAim: undefined, reachLevel: undefined, a633MoveSlowed: false, a633Cancelled:false, preparedOverhead: undefined, rehearsalAimRisk: undefined } : {}), result: undefined, decisiveContact:undefined,errorContact:undefined, matchWinner: undefined, phase: 'ready', scenario, changeover:undefined, changeoverOffer:false, changeoverPlan:recorder?.changeover?.plan, academyRun: opts.academyRun, academyResult: undefined, serveHandoff, gameBeat: undefined, criticalBeat: undefined, rehearsalContact: undefined, sportingPracticeSummary:undefined, sportingPracticeRally:sportingPractice && loaded.current ? sportingWarmupRally(loaded.current,scenario,practiceOrdinal) : undefined, wornRacketResult: undefined, rushPracticeApplied: undefined, pairReply: undefined, practiceBuildResult: undefined,
           ...readyHudScore(display, same, set?.games),
           ...(set && liveSet ? { set, firstPoint: !liveSet.history.length, manualServeWindow: manualServiceCareer && careerManualServiceWindow(point), manualShot: false, aimLabel: undefined, ...(activeVenue ? { aimHolding: false } : {}) } : {}) });
+        audio?.playHush(0);
         spectacle?.begin(Boolean(opts.set && keyPoint(display.set)));
         if (opts.set) paceKeyPoints();
       }
@@ -1454,7 +1456,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             const skipFloor = ordinarySignalClarity && suppressRedundantFloorAudio(point.events, drainStartIndex, event, pointEndedInDrain);
             if (!skipFloor) {
               const tone = experience ? courtTone(event, point.serve?.attempt) : baselineTone(event, point.serve?.attempt);
-              const impact = clubhouseHud ? spatialCourtImpact(event, point.events[eventIndex - 1], continuousCourt, clubhousePresentation, premiumVisualStamina) : courtImpact(event);
+              const heard = clubhouseHud ? spatialCourtImpact(event, point.events[eventIndex - 1], continuousCourt, clubhousePresentation, premiumVisualStamina) : courtImpact(event);
+              const impact = spectacle ? weighImpact(heard, point.events, eventIndex) : heard;
+              if (spectacle && event.kind === 'stroke' && playback.speed === 1 && rallyRise(point.hits)) audio.playHush(rallyRise(point.hits));
               if (tone || impact) foregroundSound = true;
               if (scoreCadence && event.kind === 'point' && (tone === 'point_win' || tone === 'point_loss')) {
                 // Keep material contacts immediate; defer only the point tone to the settled score.
@@ -1657,6 +1661,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               ...(stake && display.set?.winner === 'near' ? { title: titleArt(stake) } : {}) };
             spectacle.end(end, calm());
             const applause = playback.rushing && !end.title ? undefined : crowdReaction(end);
+            audio?.playHush(0);
             if (applause) audio?.playCrowd(applause);
           }
           // Natural closure: the point is scored and frozen; the ball and athletes settle on their own.

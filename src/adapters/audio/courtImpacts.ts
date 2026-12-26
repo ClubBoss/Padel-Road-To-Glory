@@ -1,5 +1,5 @@
 /** Original project audio, synthesized from short material responses. No sampled recordings. */
-export type CourtImpactKind = 'racket' | 'hard_racket' | 'soft_racket' | 'glass' | 'mesh' | 'turf' | 'net' | 'step';
+export type CourtImpactKind = 'racket' | 'hard_racket' | 'smash' | 'soft_racket' | 'glass' | 'mesh' | 'turf' | 'net' | 'step';
 
 export interface CourtImpact {
   readonly kind: CourtImpactKind;
@@ -8,6 +8,8 @@ export interface CourtImpact {
   readonly pan?: number;
   /** Optional listener distance gain, independent of contact strength and pitch. */
   readonly distanceGain?: number;
+  /** Career World: a wide step from a touch to a full hit, and no two strokes in a row quite the same. */
+  readonly dynamic?: boolean;
 }
 
 export const IMPACT_SAMPLE_RATE = 24_000;
@@ -26,6 +28,7 @@ interface ImpactProfile {
 const PROFILES: Readonly<Record<CourtImpactKind, ImpactProfile>> = {
   racket: { ms: 74, decay: 118, noise: 0.62, cutoff: 3900, modes: [[245, 0.45, 100], [515, 0.32, 133], [908, 0.16, 181]] },
   hard_racket: { ms: 91, decay: 107, noise: 0.91, cutoff: 6400, modes: [[188, 0.64, 67], [420, 0.27, 116], [1068, 0.34, 169]] },
+  smash: { ms: 168, decay: 52, noise: 1, cutoff: 6800, modes: [[122, 0.8, 30], [204, 0.6, 38], [470, 0.3, 80], [1180, 0.36, 120]] },
   soft_racket: { ms: 61, decay: 139, noise: 0.34, cutoff: 2400, modes: [[303, 0.34, 113], [690, 0.19, 190]] },
   glass: { ms: 158, decay: 145, noise: 0.36, cutoff: 4950, modes: [[669, 0.30, 42], [975, 0.30, 38], [1748, 0.23, 54], [2519, 0.11, 62]] },
   // Small dry wire rattle: much shorter than a glass ring, brighter than net fabric.
@@ -40,6 +43,8 @@ const PROFILES: Readonly<Record<CourtImpactKind, ImpactProfile>> = {
 const PHONE_PROFILES: typeof PROFILES = {
   racket: { ms: 74, decay: 104, noise: 0.5, cutoff: 4200, modes: [[640, 0.5, 92], [980, 0.42, 104], [1420, 0.16, 150]] },
   hard_racket: { ms: 112, decay: 74, noise: 1, cutoff: 8200, modes: [[560, 0.5, 60], [1240, 0.3, 82], [2350, 0.4, 88]] },
+  // The crack of a full hit with a body under it, low for a phone but still in its band.
+  smash: { ms: 210, decay: 46, noise: 0.9, cutoff: 6200, modes: [[540, 0.85, 21], [690, 0.5, 27], [1320, 0.3, 62], [2500, 0.3, 90]] },
   soft_racket: { ms: 52, decay: 190, noise: 0.12, cutoff: 2600, modes: [[720, 0.6, 128], [1080, 0.12, 190]] },
   glass: { ms: 240, decay: 170, noise: 0.24, cutoff: 7000, modes: [[1180, 0.24, 30], [1905, 0.34, 24], [3120, 0.3, 27], [4380, 0.14, 40]] },
   mesh: { ms: 120, decay: 34, noise: 0.95, cutoff: 9000, modes: [[2650, 0.12, 60], [3900, 0.16, 52], [5200, 0.12, 60]] },
@@ -51,7 +56,7 @@ const PHONE_PROFILES: typeof PROFILES = {
 export function buildCourtImpulses(indoor = false, phone = false): ReadonlyMap<CourtImpactKind, Float32Array<ArrayBuffer>> {
   return new Map(Object.entries(phone ? PHONE_PROFILES : PROFILES).map(([kind, profile]) => {
     const dry = buildImpulse(profile);
-    return [kind as CourtImpactKind, indoor && (kind === 'glass' || kind.endsWith('racket'))
+    return [kind as CourtImpactKind, indoor && (kind === 'glass' || kind === 'smash' || kind.endsWith('racket'))
       ? indoorReflections(dry) : dry];
   }));
 }

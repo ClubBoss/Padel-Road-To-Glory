@@ -106,7 +106,7 @@ describe('sporting audio comparison', () => {
     expect(tracker.step({ ...moving, x: 2 })).toBeUndefined();
   });
 
-  it('builds a deterministic, zero-edge impulse bank within 64 KB of mono PCM', () => {
+  it('builds a deterministic, zero-edge impulse bank within 96 KB of mono PCM', () => {
     const first = buildCourtImpulses();
     const second = buildCourtImpulses();
     let bytes = 0;
@@ -117,7 +117,8 @@ describe('sporting audio comparison', () => {
       expect(pcm.every(sample => Number.isFinite(sample) && Math.abs(sample) <= 1)).toBe(true);
       expect(pcm).toEqual(second.get(kind));
     }
-    expect(bytes).toBeLessThan(64 * 1024);
+    // 64 KB before the smash got a sound of its own (26 Dec 2026).
+    expect(bytes).toBeLessThan(96 * 1024);
   });
 });
 
