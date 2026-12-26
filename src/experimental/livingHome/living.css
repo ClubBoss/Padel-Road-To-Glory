@@ -41,7 +41,8 @@
 
 /* The room */
 .x2.x2.x2[data-career-world] .cw-thing[data-testid="cw-room-train"]:has(.lh-kit) > i { top: 4px; right: 8%; }
-.lh-kit { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.lh-kit { position: absolute; inset: 0; pointer-events: none; }
+.x2 .lh-kit img { position: absolute; height: auto; max-width: none; filter: drop-shadow(0 1px 1px rgba(12, 5, 4, .5)); }
 .x2 .lh-hero { position: absolute; z-index: 90; translate: -50% -50%; min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 16px; background: none; cursor: pointer; }
 .x2.x2[data-career-world] .lh-deals { position: absolute; z-index: 101; right: max(-56px, calc((100% - min(100vw, 480px)) / 2 + 8px)); bottom: 76px; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 0; border-radius: 50%; background: rgba(10, 20, 32, .82); color: #ffe3a0; box-shadow: 0 0 0 1px rgba(255, 233, 189, .4); cursor: pointer; }
 /* The sleeper is drawn with the head to the right; a bed with its pillow on the left shows it mirrored. */
