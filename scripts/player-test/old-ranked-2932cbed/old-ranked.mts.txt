@@ -1,0 +1,48 @@
+/** Карьеры с турами и Мировой лигой, сыгранные кодом прежнего архива. Кладётся в scripts/ копии репозитория на том коммите.
+ * npx tsx --import ./scripts/collection-mastery/ignore-assets.mjs scripts/old-ranked.mts <карьера> <сетов до туров> <папка>
+ * Пишет строки сохранения: league-half, league-done, cup-half, cups, league-left. Кубки берутся только честной победой. */
+import assert from 'node:assert/strict';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { newGame, playCareer } from './economy-pilot/playable';
+import { BASE_SEED } from './economy-pilot/trace';
+import type { IncSave } from '../src/experimental/incrementalV02/extension';
+import { CONVERGENCE_SCALE } from '../src/experimental/livePractice/sportingSetup';
+import { MemoryAuthority } from '../src/experimental/liveSettlement/authority';
+import type { CandidateAction } from '../src/experimental/liveSettlement/candidateCareer';
+import { CANDIDATE_SLOT, encodeCandidate } from '../src/experimental/liveSettlement/candidateSave';
+import { preparedLiveSetup } from '../src/experimental/liveSettlement/deltaAdapter';
+import { LiveMatchRecorder } from '../src/experimental/liveSettlement/record';
+import { rankedCupBinding, type RankedCupTier } from '../src/experimental/longTerm/rankedCup';
+import { rankedEventBinding } from '../src/experimental/longTerm/rankedWorld';
+const [off, start, out] = process.argv.slice(2) as [string, string, string]; mkdirSync(out, { recursive: true });
+let source: IncSave | undefined;
+await playCareer(BASE_SEED + Number(off), 'returning', 'rpg3', Number(start), 'mixed', s => { source = s; }, [Number(start)], .9, 'collector', undefined, false, 2, true, false, { reputation: true, projects: true, clips: true, world: true, unified: true, life: true } as never);
+const a = new MemoryAuthority(), game = () => newGame(a, 'rpg3', false, false, 2, true, true, true, true), g = game();
+await a.adopt(CANDIDATE_SLOT, encodeCandidate(source!));
+let s = await game().open();
+const can = async (action: CandidateAction) => { const r = await g.write(s, action); if (r === 'applied') s = await game().open(); return r === 'applied'; };
+const act = async (action: CandidateAction) => assert.ok(await can(action), JSON.stringify(action));
+if (s.save.delta.development?.home) await act({ type: 'advance', now: s.save.delta.clockMs + 1_200_000 });
+if (s.save.delta.tour?.active) await act({ type: 'cancelTour' });
+const live = async (action: CandidateAction) => { await act(action);
+  const rec = new LiveMatchRecorder(preparedLiveSetup(s.save.delta, s.save.rpg!)!, CONVERGENCE_SCALE), reservation = s.save.reservation!;
+  while (!rec.finished) { const p = rec.newPoint(); while (!p.result && rec.withinBudget(p)) p.step(null, null); rec.complete(p); }
+  const record = rec.build(); await act({ type: 'checkpoint', checkpoint: rec.checkpoint(), finished: record });
+  assert.equal((await g.settle(record, reservation)).status, 'applied'); s = await game().open(); };
+const leagueLeg = () => { const b = rankedEventBinding(s.save.rankedWorldV1)!; return live({ type: 'prepare-ranked-world', ordinal: b.ordinal, leg: b.leg, plan: 'balanced', courtSideV1: 'right' }); };
+const cupLeg = () => { const b = rankedCupBinding(s.save.rankedCupV1)!; return live({ type: 'prepare-ranked-cup', ordinal: b.ordinal, leg: b.leg, plan: 'balanced', courtSideV1: 'right' }); };
+const say = () => ({ sets: s.save.delta.matchSeq, league: s.save.rankedWorldV1 && { done: s.save.rankedWorldV1.completed.length, left: s.save.rankedWorldV1.cancelled.length, wins: s.save.rankedWorldV1.completed.flatMap(e => e.legs).filter(l => l.won).length, active: s.save.rankedWorldV1.active?.legs.length }, cup: s.save.rankedCupV1 && { done: s.save.rankedCupV1.completed.map(e => `${e.tier ?? 'open'}${e.legs.length}${e.legs.every(l => l.won) ? '+' : '-'}`).join(' '), active: s.save.rankedCupV1.active?.legs.length } });
+const keep = async (name: string) => { writeFileSync(join(out, `${name}.json`), JSON.stringify(await a.read(CANDIDATE_SLOT))); console.log(off, name, JSON.stringify(say())); };
+for (const rival of ['Bruno & Alba', 'Santi & Clara']) await live({ type: 'prepare', args: [false, 'balanced', undefined, false, rival], postCrownLive: true, courtSideV1: 'right' });
+await act({ type: 'ranked-world-start' }); await leagueLeg(); await keep('league-half');
+while (s.save.rankedWorldV1!.active) await leagueLeg();
+for (let i = 0; i < 6 && !s.save.rankedWorldV1!.completed.some(e => e.legs.some(l => l.won)); i++) { await act({ type: 'ranked-world-start' }); while (s.save.rankedWorldV1!.active) await leagueLeg(); }
+await keep('league-done');
+let half = false;
+const won = new Set<string>();
+for (let i = 0; i < 40 && won.size < 4; i++) { const tier = (['open', 'regional', 'national', 'world'] as RankedCupTier[]).find(t => !won.has(t))!;
+  if (!await can({ type: 'ranked-cup-start', tier })) { console.log(off, 'не открыт', tier); break; }
+  while (s.save.rankedCupV1!.active) { await cupLeg(); if (!half && s.save.rankedCupV1!.active) { half = true; await keep('cup-half'); } }
+  const e = s.save.rankedCupV1!.completed.at(-1)!; if ((e.tier ?? 'open') === tier && e.legs.every(l => l.won) && e.legs.length >= 2) won.add(tier); }
+await keep('cups');

@@ -1,0 +1,47 @@
+// Условия теста: телефон с русским языком открывает короткий адрес, играет сет, закрывает игру и открывает её снова, в том числе без сети.
+import assert from 'node:assert/strict';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { chromium, OUT, serve } from './qa/browser-helpers.mjs';
+const { server, url } = await serve('dist-release');
+const dir = mkdtempSync(join(tmpdir(), 'padel-')), outside = new Set(), errors = [];
+const open = async () => {
+  const context = await chromium.launchPersistentContext(dir, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, locale: 'ru-RU' });
+  context.on('request', r => { if (!r.url().startsWith(url) && /^https?:/.test(r.url())) outside.add(new URL(r.url()).host); });
+  const page = await context.newPage(); page.setDefaultTimeout(30_000); page.on('pageerror', e => errors.push(String(e)));
+  await page.goto(url + '/');
+  return { context, page, id: name => page.getByTestId(name).first() };
+};
+const text = page => page.evaluate(() => document.body.innerText);
+const record = async id => {
+  await id('wx-tab-career').tap();
+  await id('cw-career-deck-archive').tap();
+  const life = id('lc-career-details'); await life.locator('summary').first().tap();
+  return (await life.innerText()).replace(/\s+/g, ' ');
+};
+let { context, page, id } = await open();
+await id('hero-intro').waitFor(); assert.match(page.url(), /\?lang=en$/);
+assert.ok(!/[А-Яа-яЁё]/.test(await text(page)), 'английский с первого экрана');
+await id('hero-intro-go').tap(); await id('cw-scene').waitFor(); await id('cw-scene-close').tap(); await id('wx-tab-matchday').tap();
+await page.getByRole('button', { name: /^play/i }).last().tap();
+await id('match-speed').tap();
+await id('live-set-open-result').waitFor({ timeout: 100_000 }); await id('live-set-open-result').tap();
+await page.waitForTimeout(3000);
+await page.evaluate(() => navigator.serviceWorker.ready); await page.waitForTimeout(27_000);
+await context.close();
+({ context, page, id } = await open());
+await id('wx-tab-career').waitFor();
+// После первой победы сама открывается вторая глава, один раз. Первая глава и выбор героя значили бы, что карьера пропала.
+await page.waitForTimeout(3000); assert.equal(await id('hero-intro').count(), 0, 'героя не спрашивают заново');
+if (OUT) await page.screenshot({ path: join(OUT, 'reopened.jpg'), type: 'jpeg', quality: 85 });
+const told = await id('cw-scene').count(); if (told) { assert.equal(await id('cw-scene').getAttribute('data-chapter'), '1', 'карьера на месте после закрытия'); await id('cw-scene-close').tap(); await page.waitForTimeout(3000); }
+const before = await record(id); assert.match(before, /YOUR ATHLETE · (1–0|0–1)/i, 'сыгранный сет записан'); assert.equal(told > 0, /YOUR ATHLETE · 1–0/i.test(before), 'вторая глава открывается после победы'); console.log('После перезапуска:', before.slice(0, 260));
+if (OUT) await page.screenshot({ path: join(OUT, 'records.jpg'), type: 'jpeg', quality: 85 });
+await context.setOffline(true); server.close(); server.closeAllConnections();
+await page.reload(); await id('wx-tab-career').waitFor(); await page.waitForTimeout(1500);
+assert.equal(await id('cw-scene').count(), 0, 'просмотренная глава не открывается снова');
+assert.equal(await record(id), before, 'без сети та же карьера');
+await context.close();
+assert.deepEqual([...outside], [], 'никаких запросов на чужие адреса'); assert.deepEqual(errors, []);
+console.log('Проверка условий теста: пройдена');
