@@ -123,8 +123,9 @@ it('turns every missing demand into a button that names the need', async () => {
   expect(html).toContain(`${ready.body} of 30. Train it`); expect(html).toContain('to 30'); expect(html).not.toContain('disabled=""');
 });
 
-it('shows a sleeping athlete at rest in every home, never the standing one laid down', () => {
-  const room = (tier: number, pose: 'idle' | 'rest') => renderToStaticMarkup(<HomeRoom tier={tier} plate={null} hero={<b>standing</b>} disabled={false} onGear={() => undefined} onTrain={() => undefined} t={en => en}
+it('tucks the same athlete under a blanket in every home at rest', () => {
+  const room = (tier: number, pose: 'idle' | 'rest') => renderToStaticMarkup(<HomeRoom tier={tier} plate={null} hero={<b>athlete</b>} disabled={false} onGear={() => undefined} onTrain={() => undefined} t={en => en}
     life={{ titles: [], bankCents: 0, living: { pose, part: 0, says: '', kit: null } }} />);
-  REST_SPOTS.forEach((_, tier) => { expect(room(tier, 'rest')).toContain('alex-home-asleep'); expect(room(tier, 'rest')).not.toContain('standing'); expect(room(tier, 'idle')).toContain('standing'); });
+  const wool = REST_SPOTS.map((_, tier) => { expect(room(tier, 'rest')).toContain('<b>athlete</b>'); expect(room(tier, 'idle')).not.toContain('lh-tucked'); return /lh-tucked.*?--wool:(#\w+)/.exec(room(tier, 'rest'))?.[1]; });
+  expect(new Set(wool).size).toBe(8);
 });

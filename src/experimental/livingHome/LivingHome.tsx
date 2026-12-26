@@ -1,10 +1,9 @@
 import { BedDouble, Check, ChevronRight, Crosshair, Dumbbell, Footprints, HeartPulse, Lock, Shirt, Square, Swords, Trophy } from 'lucide-react';
-import { useState, type CSSProperties } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { effortProgress } from '../v10c/development';
 import { configOf, incCurve, trackLevel, type IncOp, type IncState } from '../incrementalV02/state';
 import type { DeltaState } from '../w19/deltaEngine';
 import type { HorizonGoal } from '../waveX2/careerHorizonPlan';
-import { useHeroFace } from '../heroLook/HeroFace';
 import { AXIS_WORD } from './body';
 import { timesOf } from './hook';
 import { drillOf, ENERGY_MS, HOME_DRILLS, LIVING_AXES, LIVING_CAP, livingLevel, perMinute, REST_MS, type HomeDrill, type LivingAxis, type TrainingNote } from './rules';
@@ -79,10 +78,33 @@ export function ReadyCard({ title, ready, wins, onTrain, onGear, onPlay, onGoals
   </section>;
 }
 
-/** Where the athlete curls up in each home: the bed, later the sofa. Centre in % of the plate, and the side the head is on: -1 left, 1 right. */
-export const REST_SPOTS: readonly (readonly [x: number, y: number, head: -1 | 1])[] = [[25.6, 62.6, -1], [28.5, 54.5, 1], [29, 60, -1], [28, 59.8, -1], [34, 59.5, 1], [40, 55, 1], [36, 57, 1], [36, 58, 1]];
-/** The athlete asleep: its own drawing in the player's hair and skin, never the standing figure laid down. */
-export const Asleep = () => <img src={useHeroFace('/assets/wave-x3/alex/alex-home-asleep.webp')} alt="" draggable={false} />;
+/** Where the athlete sleeps in each home: the bed, later the sofa. Centre in % of the plate, and the side the head is on: -1 left, 1 right. */
+export const REST_SPOTS: readonly (readonly [x: number, y: number, head: -1 | 1])[] = [[27.2, 63.2, -1], [28.5, 54.5, 1], [29, 60, -1], [28, 59.8, -1], [33, 59.8, 1], [40, 55, 1], [36, 57, 1], [35, 58.4, 1]];
+/** Blanket, its stripes and its turned-down edge: the bed's own colours, later a throw on the sofa and a towel in the spa. */
+const BLANKETS = [['#59638a', '#a9b0cc', '#efe2cf'], ['#34466b', '#e0946a', '#e9d9c4'], ['#22645f', '#d9b36a', '#f2e6cf'], ['#1f5753', '#d8b25c', '#f2e6cf'], ['#b9573a', '#f0d3a0', '#f0d3a0'], ['#e6dccb', '#d68b4a', '#fff8ea'], ['#33568c', '#f0c95a', '#dfe8f4'], ['#d9c08c', '#8c5a33', '#f6ead0']] as const;
+/** The athlete of the rooms in bed: the same head and shirt with closed eyes, and a blanket over the rest. Drawn with the head to the right. */
+export function Tucked({ tier, children }: { tier: number; children: ReactNode }) {
+  const [wool, stripe, lining] = BLANKETS[tier]!;
+  return <div className="lh-tucked"><div>{children}</div><svg viewBox="0 0 200 150" aria-hidden="true" style={{ '--wool': wool, '--stripe': stripe, '--lining': lining } as CSSProperties}>
+    <defs>
+      <clipPath id="lh-wool"><path d={WOOL} /></clipPath>
+      <linearGradient id="lh-shade" gradientUnits="userSpaceOnUse" x1="62" y1="40" x2="88" y2="108"><stop offset="0" stopColor="#fff" stopOpacity=".26" /><stop offset=".34" stopColor="#fff" stopOpacity="0" /><stop offset=".62" stopColor="#1a0d1e" stopOpacity=".12" /><stop offset="1" stopColor="#1a0d1e" stopOpacity=".52" /></linearGradient>
+    </defs>
+    <g clipPath="url(#lh-wool)">
+      <path d={WOOL} fill="var(--wool)" />
+      <g fill="none" stroke="var(--stripe)">{([[0, 4], [7, 1.6], [58, 4], [65, 1.6]] as const).map(([x, w]) => <path key={x} strokeWidth={w} d={`M${90 - x} ${30 + x * .5}C${98 - x} ${32 + x * .5} ${106 - x} ${50 + x * .5} ${111 - x} ${68 + x * .5}S${119 - x} ${90 + x * .5} ${128 - x} ${98 + x * .5}`} />)}</g>
+      <path d={WOOL} fill="url(#lh-shade)" />
+      <g fill="#1a0d1e" opacity=".26"><path d="M112 58C98 66 86 68 70 82 84 74 98 72 113 63Z" /><path d="M72 52C66 64 58 70 52 86 62 74 70 66 76 53Z" /><path d="M124 84C112 80 100 84 90 92 102 87 112 86 124 88Z" /><path d="M42 72C36 82 36 92 32 106 40 96 42 84 47 72Z" /><path d="M78 92C70 92 62 98 56 108 64 101 72 97 80 96Z" /></g>
+      <g fill="#fff" opacity=".16"><path d="M110 52C96 60 84 62 68 76 82 70 98 66 111 57Z" /><path d="M64 50C58 60 50 66 45 80 54 70 62 62 69 51Z" /><path d="M36 68C28 74 24 84 22 96 28 88 32 78 41 69Z" /></g>
+      <path d="M30 113C40 118 44 111 54 110S70 103 80 102 98 93 108 92 132 82 150 78" fill="none" stroke="var(--stripe)" strokeWidth="1.6" opacity=".7" />
+    </g>
+    <path d={WOOL} fill="none" stroke="#2a1713" strokeWidth="1.5" strokeLinejoin="round" />
+    <path d={LINING} fill="var(--lining)" stroke="#2a1713" strokeWidth="1.4" strokeLinejoin="round" />
+    <path d="M154 83C141 74 132 62 126 49 121 39 114 35 104 34L105 31C116 32 124 37 129 47 135 60 144 71 157 79Z" fill="#6b4a3c" opacity=".3" />
+  </svg></div>;
+}
+const WOOL = 'M108 27C96 26 88 35 74 41S52 50 42 61C31 66 20 74 16 83 13 91 18 98 23 101 23 108 24 112 28 118 34 122 40 115 48 115S62 108 72 107 86 98 96 98 110 91 120 90 134 84 142 84L157 79C146 66 138 54 132 41 126 30 118 26 108 27Z';
+const LINING = 'M108 27C119 23 128 28 134 39 141 52 149 61 161 71 160 76 158 80 154 83 141 74 132 62 126 49 121 39 114 35 104 34 104 31 106 28 108 27Z';
 /** The look of a trainer follows its level. Everything drawn here is a stand-in until the art of the trial is ordered. */
 export const equipmentStage = (level: number) => level >= 100 ? 3 : level >= 50 ? 2 : level >= 10 ? 1 : 0;
 const METAL = [['#8b7a63', '#5f5140'], ['#7f95a6', '#4d6070'], ['#5fb3c9', '#2d6d80'], ['#f0c04a', '#a8741a']] as const;

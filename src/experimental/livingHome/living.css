@@ -45,7 +45,11 @@
 .x2 .lh-hero { position: absolute; z-index: 90; translate: -50% -50%; min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 16px; background: none; cursor: pointer; }
 .x2.x2[data-career-world] .lh-deals { position: absolute; z-index: 101; right: max(-56px, calc((100% - min(100vw, 480px)) / 2 + 8px)); bottom: 76px; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 0; border-radius: 50%; background: rgba(10, 20, 32, .82); color: #ffe3a0; box-shadow: 0 0 0 1px rgba(255, 233, 189, .4); cursor: pointer; }
 /* The sleeper is drawn with the head to the right; a bed with its pillow on the left shows it mirrored. */
-.x2[data-premium-visual-pilot][data-ux-direction='clubhouse'] .pv-home[data-world] .cw-room .cw-room-hero[data-pose='rest'] { bottom: auto; width: 14%; height: auto; aspect-ratio: 78 / 74; transform: translate(-50%, -50%) scaleX(var(--head)) rotate(12deg); transform-origin: 50% 50%; filter: drop-shadow(0 0 .6px #20120c) drop-shadow(0 2px 1.5px rgba(12, 5, 4, .55)); }
+.x2[data-premium-visual-pilot][data-ux-direction='clubhouse'] .pv-home[data-world] .cw-room .cw-room-hero[data-pose='rest'] { bottom: auto; width: 22%; height: auto; aspect-ratio: 200 / 150; transform: translate(-50%, -50%) scaleX(var(--head)); transform-origin: 50% 50%; filter: drop-shadow(0 0 .6px #20120c) drop-shadow(0 2px 1.5px rgba(12, 5, 4, .55)); }
+.lh-tucked { position: relative; }
+.lh-tucked > div { position: absolute; left: 56%; top: 10.7%; width: 46%; height: 158.7%; rotate: 62deg; transform-origin: 50% 9.25%; clip-path: inset(0 0 78.5% 0); }
+.x2 .lh-tucked canvas { image-rendering: auto; }
+.lh-tucked svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .cw-room .cw-room-hero[data-pose='rest'] > * { animation-duration: 5s; }
 @media (prefers-reduced-motion: no-preference) {
   .x2[data-premium-visual-pilot][data-ux-direction='clubhouse'] .pv-home[data-world] .cw-room .cw-room-hero[data-pose='pushups'] > * { animation: lh-push 1.6s ease-in-out infinite; }
