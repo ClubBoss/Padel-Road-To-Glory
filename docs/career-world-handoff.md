@@ -506,7 +506,6 @@ Elmar: the screens are overloaded, the win panel scrolls, a case must be opened 
 - Closed cases: `sealedCases.ts` keeps a presentation-only note in localStorage. The reward is settled and saved as before (odds, prices and contents untouched); only the display hides it until the case is opened. A case left closed survives a reload and waits on Home and in Gear.
 - Do not key `CaseOpening` by its place in the archive: the state is rebuilt by the save and the scene would start again.
 - A story page never opens over the case scene (`told` waits for `!unboxed`).
-- Not done yet: Gear, Training, Talents, Partner keep the old look until Elmar has seen this one.
 
 ## Festive case, Home one picture at a time, the side chosen once (Elmar's answer to wave 3)
 
@@ -522,3 +521,12 @@ Review: branch `antigravity/copy-review`, `docs/copy-review.md`. English only. O
 - **skill point** (was development point; SP is its short form), **World Cup** (was World Championship), **Padel Points (PP)**, spelled out on an opened case and in its help, **on court** (never "Live"), **shots** (was strokes), **Album** for the career history.
 - Net Rush in Career World goes deep into the open corner while the rivals are off the net (the wide technique law). `techniqueMastery.tsx` and `matchupRead.ts` say so there; older profiles play another law and keep their words.
 - Not taken: "case points" for PP, "Power / Control" for the Drive and Precision rackets (those are their names), "Arena title" for the Crown (Arena cups are something else), partner bios in `gameCatalog.ts` (not shown in the release).
+
+## Gear, Training, Talents and Partner in the calm look (wave 6 of the phone screens)
+
+- `careerWorld/Tool.tsx`: a round picture in a `cw-launch-row` that opens a sheet. Its content stays mounted; `bringTool(node)` opens the sheet that holds `node` and closes any other, so every link into a section goes through it. A new secondary card on these pages belongs in a `Tool`, not in the column.
+- Gear: figure with six slots, the other items of the slot, the worn one in two rows. Cases, Collection, Upgrade (target and Merge), Fit kit and Stats are pictures; the rim of Cases fills with PP, the rim of Collection with the album. A bought case shows its receipt in the Cases sheet.
+- Training: attribute, one drill, one button. Focus and coach, Elements, Attributes, Goals, Profile are sheets. At rank 30 the attribute has nothing left to train, so its element drill takes the place of the dead button.
+- Talents: the chosen technique and the tree. A tap on an element opens its techniques. The Athlete's own pictures join the tree's row through `MoreTools`.
+- The rival row with Match setup shows only when the player picked a rival other than the next one (`TrainingMatchTarget.chosen`); otherwise Match in the bottom bar leads to the same place.
+- Only Career World (`gearTiles`) changes. Older profiles keep their folds.
