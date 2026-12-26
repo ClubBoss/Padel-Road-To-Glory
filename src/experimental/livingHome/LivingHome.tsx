@@ -78,8 +78,8 @@ export function ReadyCard({ title, ready, wins, onTrain, onGear, onPlay, onGoals
   </section>;
 }
 
-/** Where the athlete lies down in each home: the bed, later the sofa. Centre in % of the plate and the turn of the lying figure. */
-export const REST_SPOTS: readonly (readonly [x: number, y: number, turn: number])[] = [[32, 63, -62], [26, 54, 62], [36, 56, -62], [33, 56, -62], [31, 62, 62], [39, 57, 62], [31, 58, 62], [34, 59, 62]];
+/** Where the athlete lies down in each home: the bed, later the sofa. Centre in % of the plate, and the side the head is on: -1 left, 1 right. */
+export const REST_SPOTS: readonly (readonly [x: number, y: number, head: -1 | 1])[] = [[29.1, 62, -1], [28.2, 55, 1], [31.6, 61.2, -1], [29.6, 60.4, -1], [34, 60.4, 1], [39.2, 55.3, 1], [35, 57.4, 1], [35.4, 59.2, 1]];
 /** The look of a trainer follows its level. Everything drawn here is a stand-in until the art of the trial is ordered. */
 export const equipmentStage = (level: number) => level >= 100 ? 3 : level >= 50 ? 2 : level >= 10 ? 1 : 0;
 const METAL = [['#8b7a63', '#5f5140'], ['#7f95a6', '#4d6070'], ['#5fb3c9', '#2d6d80'], ['#f0c04a', '#a8741a']] as const;

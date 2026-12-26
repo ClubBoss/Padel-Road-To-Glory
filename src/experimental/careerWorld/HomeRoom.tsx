@@ -109,7 +109,7 @@ export function HomeRoom({ tier, plate, details, hero, kitColor, life, disabled,
 }) {
   const spot = homeSpot(tier), shown = onLedge(life.titles, spot.places), [x0, y0, x1, y1] = spot.ledge;
   const Drill = life.drill && AXIS_ICON[life.drill.axis], living = life.living, plateTier = Math.max(0, Math.min(THINGS.length - 1, tier));
-  const [bedX, bedY, turn] = REST_SPOTS[plateTier]!, lying = living?.pose === 'rest';
+  const [bedX, bedY, head] = REST_SPOTS[plateTier]!, lying = living?.pose === 'rest';
   const things: readonly Thing[] = living ? [...THINGS[plateTier]!.filter(x => x.does !== 'train'), { does: 'train', x: MATS[plateTier]![0], y: MATS[plateTier]![1] - 9, w: 34, h: 18 }] : THINGS[plateTier]!;
   const nail = NAIL[Math.max(0, Math.min(NAIL.length - 1, tier))]!;
   return <div className="cw-room" data-tier={tier} data-light={dayLight(new Date().getHours())}>
@@ -129,7 +129,7 @@ export function HomeRoom({ tier, plate, details, hero, kitColor, life, disabled,
       return <span key={id} className="cw-on-ledge" data-title={id} style={{ left: `${x0 + (x1 - x0) * at}%`, top: `${y0 + (y1 - y0) * at}%` }}><TitleArt id={id} /></span>; })}
     {!lying && <span className="cw-room-shadow" aria-hidden="true" style={{ left: `${spot.feet[0]}%`, top: `${spot.feet[1]}%` }} />}
     <div className="x2-room-athlete cw-room-hero" data-athlete-kit-color={kitColor} aria-hidden="true" data-busy={life.drill ? '' : undefined} data-pose={living?.pose}
-      style={lying ? { left: `${bedX}%`, bottom: `${100 - bedY - spot.tall / 2}%`, height: `${spot.tall}%`, zIndex: 3, '--turn': `${turn}deg` } as CSSProperties : { left: `${spot.feet[0]}%`, bottom: `${100 - spot.feet[1]}%`, height: `${spot.tall}%`, zIndex: Math.round(spot.feet[1]) }}>{hero}</div>
+      style={lying ? { left: `${bedX}%`, bottom: `${100 - bedY - spot.tall / 2}%`, height: `${spot.tall}%`, zIndex: 3, '--head': head } as CSSProperties : { left: `${spot.feet[0]}%`, bottom: `${100 - spot.feet[1]}%`, height: `${spot.tall}%`, zIndex: Math.round(spot.feet[1]) }}>{hero}</div>
     {life.drill && Drill && <span className="cw-room-drill" data-testid="cw-room-drill" role="img" aria-label={t(`Training, ${clock(life.drill.leftMs)} left`, `Тренировка, осталось ${clock(life.drill.leftMs)}`)}
       style={{ left: `${spot.feet[0]}%`, top: `${spot.feet[1] - spot.tall - 2}%`, '--part': `${Math.round(life.drill.part * 100)}%` } as CSSProperties}>
       <span className="cw-ring"><Drill size={16} aria-hidden="true" /></span><b className="x2-num">{clock(life.drill.leftMs)}</b></span>}

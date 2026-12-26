@@ -44,7 +44,8 @@
 .lh-kit { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .x2 .lh-hero { position: absolute; z-index: 90; translate: -50% -50%; min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 16px; background: none; cursor: pointer; }
 .x2.x2[data-career-world] .lh-deals { position: absolute; z-index: 101; right: max(-56px, calc((100% - min(100vw, 480px)) / 2 + 8px)); bottom: 76px; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 0; border-radius: 50%; background: rgba(10, 20, 32, .82); color: #ffe3a0; box-shadow: 0 0 0 1px rgba(255, 233, 189, .4); cursor: pointer; }
-.x2[data-premium-visual-pilot][data-ux-direction='clubhouse'] .pv-home[data-world] .cw-room .cw-room-hero[data-pose='rest'] { rotate: var(--turn); transform-origin: 50% 50%; }
+/* The figure lies in the perspective of the room: its height runs along the bed, its width across it. */
+.x2[data-premium-visual-pilot][data-ux-direction='clubhouse'] .pv-home[data-world] .cw-room .cw-room-hero[data-pose='rest'] { transform: translateX(-50%) matrix(.748, calc(.381 * var(--head)), calc(-.802 * var(--head)), .409, 0, 0); transform-origin: 50% 50%; }
 .cw-room .cw-room-hero[data-pose='rest'] > * { animation-duration: 5s; }
 @media (prefers-reduced-motion: no-preference) {
   .x2[data-premium-visual-pilot][data-ux-direction='clubhouse'] .pv-home[data-world] .cw-room .cw-room-hero[data-pose='pushups'] > * { animation: lh-push 1.6s ease-in-out infinite; }
