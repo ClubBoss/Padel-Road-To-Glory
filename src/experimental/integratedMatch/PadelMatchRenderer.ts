@@ -20,6 +20,7 @@ import { castBankFromPack, castNameplateAccent, compactHeroNameplate, getCastTin
 import { careerWorldPage } from '../careerWorld/flag';
 import { withCourtLook } from './courtLook';
 import { courtFingers, courtHeroSprite } from '../heroLook/courtHero';
+import { ballRadius, ballRim, ballShadow } from './ballDepth';
 import { sofiaOnCourt, victoryOf } from './motionArt';
 import { resolveRegionalIdentity } from './regionalSprites';
 import { resolveTournamentPortraits, type TournamentPennant } from './tournamentIdentity';
@@ -81,6 +82,8 @@ export type MatchRenderFrame = Omit<IntegratedMatchFrame, 'source' | 'diagnostic
   /** Private playtest: improve far-side ball contrast without moving its center. */
   readonly clearBall?: boolean;
   readonly readingDepth?: boolean;
+  /** Career World: the ball, its shadow, its trail and its bounce are sized by their place on the court. */
+  readonly ballDepth?: boolean;
   readonly wave1Readability?: boolean;
   readonly continuousPresentation?: boolean;
   readonly depthSortedFlight?: boolean;
@@ -144,11 +147,12 @@ function ordinaryContactStriker(frame: MatchRenderFrame): string | undefined {
 
 /** Keep occlusion, racket-face ghost and paint in sync (CSS px only). */
 function ballRadiusPx(frame: MatchRenderFrame, stage: StageRect, position: ProjectedPoint) {
+  if (frame.ballDepth && frame.ball.position.mode === 'world-3d') return ballRadius(stage, position.scale, frame.ball.position.y);
   return Math.max(frame.wave1Readability ? 4.6 : frame.readingDepth ? 4.15 : frame.clearBall ? 3.6 : 2.6, Math.min(5, stage.width * 0.0102 * position.scale));
 }
 
-function ballRimWidth(frame: MatchRenderFrame, contrast: boolean): number {
-  const rim = frame.wave1Readability ? 1.65 : frame.clearBall ? 1.3 : 0.95;
+function ballRimWidth(frame: MatchRenderFrame, contrast: boolean, radius: number): number {
+  const rim = frame.ballDepth ? ballRim(radius) : frame.wave1Readability ? 1.65 : frame.clearBall ? 1.3 : 0.95;
   return rim + (contrast ? 0.45 : 0);
 }
 
@@ -499,20 +503,21 @@ export class PadelMatchRenderer {
     const protectOrdinaryContact = Boolean(protectedStriker);
     let ballOutline: BallOutline | undefined;
     if ((observed?.kind === 'contact' && (ballGapLive || groundOnsetContrast || protectOrdinaryContact)) ||
+      (frame.ballDepth && frame.ball.visible) ||
       (visibleFlight && options.ballNameplateCutout) || regionalPlateClear || ordinaryPlateClear || protectSurfaceRebound) {
-      const radius = ballRadiusPx(frame, stage, ballScreen) + ballRimWidth(frame, ballGapLive);
+      const core = ballRadiusPx(frame, stage, ballScreen), radius = core + ballRimWidth(frame, ballGapLive, core);
       const squash = options.reducedMotion ? 1 : (frame.ball.squash || 1);
       ballOutline = { x: ballScreen.x, y: ballScreen.y, rx: radius * (2 - squash) + 0.25, ry: radius * squash + 0.25 };
     }
     if (frame.secondaryCourtMark && frame.secondaryCourtMark.kind !== 'bounce') {
       this.renderObservedCourtMark(ctx, frame.secondaryCourtMark, stage, framing, options.reducedMotion, Boolean(frame.continuousPresentation),
-        ballGapLive || groundOnsetContrast || protectSurfaceRebound || protectOrdinaryContact ? ballOutline : undefined);
+        frame.ballDepth || ballGapLive || groundOnsetContrast || protectSurfaceRebound || protectOrdinaryContact ? ballOutline : undefined, frame.ballDepth);
     }
     if (observed && observed.kind !== 'bounce') this.renderObservedCourtMark(ctx, observed, stage, framing, options.reducedMotion, Boolean(frame.continuousPresentation),
-      ballGapLive || groundOnsetContrast || protectSurfaceRebound || protectOrdinaryContact ? ballOutline : undefined);
+      frame.ballDepth || ballGapLive || groundOnsetContrast || protectSurfaceRebound || protectOrdinaryContact ? ballOutline : undefined, frame.ballDepth);
 
     if (frame.isHoldingPoint && frame.settledCourtMark) {
-      const radius=ballRadiusPx(frame,stage,ballScreen)+ballRimWidth(frame,false);
+      const core=ballRadiusPx(frame,stage,ballScreen),radius=core+ballRimWidth(frame,false,core);
       const squash=options.reducedMotion?1:frame.ball.squash||1;
       renderSettledCourtGlyph(ctx,frame.settledCourtMark,stage,framing,frame.ball.visible&&(frame.ball.opacity??1)>0.02
         ? {x:ballScreen.x,y:ballScreen.y,rx:radius*(2-squash)+.5,ry:radius*squash+.5}
@@ -718,7 +723,7 @@ export class PadelMatchRenderer {
     const observed = frame.observedCourtMark;
     if (frame.ordinaryContactReadability && observed?.kind === 'glass' && frame.secondaryCourtMark?.kind === 'bounce')
       this.renderObservedCourtMark(ctx, frame.secondaryCourtMark, stage, framing, options.reducedMotion, Boolean(frame.continuousPresentation));
-    if (observed?.kind === 'bounce') this.renderObservedCourtMark(ctx, observed, stage, framing, options.reducedMotion, Boolean(frame.continuousPresentation));
+    if (observed?.kind === 'bounce' && !frame.ballDepth) this.renderObservedCourtMark(ctx, observed, stage, framing, options.reducedMotion, Boolean(frame.continuousPresentation));
 
     // Pre-serve FIP diagonal target service box highlight (read-only from point.serve; disappears once ball is served).
     if (frame.ordinaryCourtFx && frame.readyServeBox && (frame.readyServeBox.manualCareer || !frame.ball.visible) && !frame.isHoldingPoint) {
@@ -839,7 +844,8 @@ export class PadelMatchRenderer {
         const ballGround = projectCourtToStage(pos.x, 0, pos.z, stage, framing);
         if (frame.visualMode) {
           const hFactor = Math.max(0.36, 1 - pos.y * 0.14);
-          const brx = Math.max(2.3, stage.width * 0.011 * ballGround.scale * hFactor);
+          const place = frame.ballDepth ? ballShadow(stage, ballGround.scale, pos.y) : undefined;
+          const brx = place?.rx ?? Math.max(2.3, stage.width * 0.011 * ballGround.scale * hFactor);
           ctx.save();
           // High-lob elevation guide: subtle vertical drop-line + loft ring when the ball rises above 2.35 m.
           if (frame.ordinaryCourtFx && frame.visualMode === 'premium-v1' && pos.y > 2.35 && !frame.isHoldingPoint) {
@@ -863,7 +869,7 @@ export class PadelMatchRenderer {
           ctx.beginPath();
           ctx.ellipse(ballGround.x, ballGround.y, brx * 1.45, brx * 0.62, 0, 0, Math.PI * 2);
           ctx.fill();
-          ctx.fillStyle = `rgba(4, 10, 20, ${0.58 * hFactor * ballAlpha})`;
+          ctx.fillStyle = `rgba(4, 10, 20, ${(place?.alpha ?? 0.58 * hFactor) * ballAlpha})`;
           ctx.beginPath();
           ctx.ellipse(ballGround.x, ballGround.y, brx, brx * 0.44, 0, 0, Math.PI * 2);
           ctx.fill();
@@ -1619,7 +1625,7 @@ export class PadelMatchRenderer {
       ctx.globalAlpha = 0.92 * ballAlpha;
       ctx.fillStyle = '#151c27';
       ctx.beginPath();
-      ctx.arc(bp.x, bp.y, radius + ballRimWidth(frame, false), 0, Math.PI * 2);
+      ctx.arc(bp.x, bp.y, radius + ballRimWidth(frame, false, radius), 0, Math.PI * 2);
       ctx.fill();
       ctx.globalAlpha = 0.96 * ballAlpha;
       ctx.fillStyle = '#e6f43c';
@@ -2427,9 +2433,12 @@ export class PadelMatchRenderer {
     reducedMotion: boolean,
     continuousPresentation: boolean,
     ballOutline?: BallOutline,
+    aroundBall = false,
   ): void {
     const p = projectCourtToStage(mark.x, mark.y, mark.z, stage, framing);
-    const baseRadius = Math.min(10, Math.max(6.8, p.scale * 8));
+    const usual = Math.min(10, Math.max(6.8, p.scale * 8));
+    // A near ball is larger than the usual mark, so the mark goes round it instead of over it.
+    const baseRadius = aroundBall && mark.kind === 'contact' && ballOutline ? Math.max(usual, Math.max(ballOutline.rx, ballOutline.ry) * 1.35) : usual;
     const protectedRadius = mark.kind === 'contact' && ballOutline ? contactBallGapRadius(baseRadius, {
       dx: ballOutline.x - p.x, dy: ballOutline.y - p.y, rx: ballOutline.rx, ry: ballOutline.ry,
     }) : undefined;
@@ -2627,7 +2636,8 @@ export class PadelMatchRenderer {
     const enhanced = Boolean(frame.visualMode);
     const alpha = (frame.ball.opacity ?? 1) * fraction;
     const weight = frame.projectedFlightGuide ? 1 : frame.trailWeight ?? 1;
-    const width = Math.max(1, (enhanced ? 4.1 : 3.8) * scale * fraction) * weight;
+    // A trail as wide as the ball was there: it narrows into the distance and towards its end.
+    const width = frame.ballDepth ? Math.max(1, ballRadius({ width: 390 }, scale, 0) * 1.15 * fraction) * Math.min(1.5, weight) : Math.max(1, (enhanced ? 4.1 : 3.8) * scale * fraction) * weight;
     ctx.save();
     ctx.lineCap = frame.projectedFlightGuide ? 'butt' : 'round';
     if (frame.projectedFlightGuide) {
@@ -2697,7 +2707,7 @@ export class PadelMatchRenderer {
       // Subtle luminous halo improves optic-yellow ball tracking over dark net mesh & brick walls.
       ctx.fillStyle = 'rgba(238, 250, 92, 0.26)';
       ctx.beginPath();
-      ctx.arc(0, 0, radius + 2.4, 0, Math.PI * 2);
+      ctx.arc(0, 0, radius + (frame.ballDepth ? radius * .5 : 2.4), 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -2705,7 +2715,7 @@ export class PadelMatchRenderer {
     ctx.beginPath();
     // A narrow opaque edge against tape and bright kit, not a larger lime
     // ball or a second head. Keep original position, silhouette and depth.
-    ctx.arc(0, 0, radius + ballRimWidth(frame, ballContrast) + (options.highContrastCourt ? 0.85 : 0), 0, Math.PI * 2);
+    ctx.arc(0, 0, radius + ballRimWidth(frame, ballContrast, radius) + (options.highContrastCourt ? 0.85 : 0), 0, Math.PI * 2);
     ctx.fill();
 
     if (groundOnsetContrast || options.highContrastCourt) {
@@ -2713,7 +2723,7 @@ export class PadelMatchRenderer {
       // silhouette, above-sprite redraw, impact halo or predicted center.
       ctx.fillStyle = options.highContrastCourt ? '#ffffff' : '#efff6e';
       ctx.beginPath();
-      ctx.arc(0, 0, radius + Math.min(options.highContrastCourt ? 0.85 : 0.75, ballRimWidth(frame, ballContrast) * (options.highContrastCourt ? 0.52 : 0.48)), 0, Math.PI * 2);
+      ctx.arc(0, 0, radius + Math.min(options.highContrastCourt ? 0.85 : 0.75, ballRimWidth(frame, ballContrast, radius) * (options.highContrastCourt ? 0.52 : 0.48)), 0, Math.PI * 2);
       ctx.fill();
     }
 
