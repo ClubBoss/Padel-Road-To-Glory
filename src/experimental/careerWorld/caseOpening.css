@@ -13,7 +13,7 @@
 .x2 dialog.cw-case { position: fixed; inset: 0; box-sizing: border-box; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); border: 0; background: radial-gradient(70% 45% at 50% 38%, var(--plate-glow, rgb(255 230 160 / .3)), transparent), #0c1a24; color: #f6f8f9; overflow-y: auto; }
 .x2 dialog.cw-case[open] { display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 9px; color: #fff; }
 .x2 dialog.cw-case:not([data-open]) { cursor: pointer; } .x2 dialog.cw-case:is([data-step='0'], [data-step='1']) { background: #0c1a24; }
-.cw-case-scene { position: relative; display: grid; place-items: center; width: min(230px, 38svh); height: min(230px, 38svh); }
+.cw-case-scene { position: relative; pointer-events: none; display: grid; place-items: center; width: min(230px, 38svh); height: min(230px, 38svh); }
 .cw-case-chest { position: relative; width: 100%; height: 100%; transform-origin: 50% 92%; }
 .cw-case-chest > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; visibility: hidden; } .cw-case-chest > img[data-shown] { visibility: visible; }
 /* Light that stands over the open case. */
@@ -71,7 +71,7 @@
 .cw-case-extra { display: flex; justify-content: center; gap: 8px; width: 100%; max-width: 360px; margin: 0; color: #ffe08a; }
 .cw-case-extra > span { display: grid; align-items: center; grid-template-columns: auto auto; justify-content: center; column-gap: 6px; min-width: 0; flex: 1 1 auto; padding: 8px 6px; background: #ffffff0c; border: 1px solid #ffffff1c; border-radius: 12px; font-size: 13px; }
 .cw-case-extra > span > small { grid-column: 2; color: #d0dee6; font-size: 11px; }
-.x2 .cw-case > footer { display: grid; gap: 5px; width: 100%; max-width: 360px; margin-top: 2px; }
+.x2 .cw-case > footer { position: relative; z-index: 1; display: grid; gap: 5px; width: 100%; max-width: 360px; margin-top: 2px; }
 .x2 .cw-case > footer button { min-height: 44px; }
 .x2 .cw-case-later { min-height: 44px; border: 0; background: none; color: #e2ecef; font: 700 15px/1 var(--x2-body, inherit); cursor: pointer; }
 .x2 .cw-case :is(button, progress):focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
