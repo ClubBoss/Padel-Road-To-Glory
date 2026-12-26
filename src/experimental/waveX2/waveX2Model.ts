@@ -1,4 +1,7 @@
 import { careerWorldPage } from '../careerWorld/flag';
+import type { CrownCall } from '../careerWorld/crown';
+import type { CallPairV1 } from '../longTerm/callPair';
+import type { NpcStyle } from '../longTerm/npcWorld';
 import type { PrimaryAxisId } from '../../core/types';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import type { ArchiveCase } from '../bplus/archive';
@@ -41,6 +44,8 @@ export function stageLabel(index: number, t: T): string {
 }
 
 /** Style line for any named pair the engine can field. */
+/** What a pair of the world is known for, in the words of the pairs of the clubs. */
+export const CALL_STYLE_NAME: Readonly<Record<NpcStyle, string>> = { power: 'Power Finishers', agility: 'Glass Retrievers', control: 'Lob Tacticians' };
 export function pairStyle(name: string): string | undefined {
   for (const f of FRONTIERS) {
     if (f.champion.name === name) return f.champion.style;
@@ -68,6 +73,10 @@ export interface NextMatch extends MatchSelection {
   readonly postCrownOrdinaryLive?: true;
   /** Career World TEST: this Arena cup, or this ordinary set during a tour, may also be played on court. Quick stays. */
   readonly lateLive?: true;
+  /** Career World TEST: the pair that came for the Crown. Played on court only. */
+  readonly call?: CallPairV1;
+  /** They hold the Crown now. */
+  readonly crownTaken?: true;
 }
 
 /** The set one tap on Play will prepare. Mirrors the engine defaults; never invents an opponent. */
@@ -92,6 +101,8 @@ export function nextMatch(state: DeltaState, postCrownLive = false): NextMatch {
 
 export type MatchChoice = { readonly kind: 'ordinary'; readonly name: string }
   | { readonly kind: 'title' }
+  /** The pair that came for the Crown. */
+  | { readonly kind: 'call' }
   | { readonly kind: 'cup'; readonly event: DeltaArenaEvent };
 
 /** The cup a ready final is worth most for: the round the open tour still needs, then a missing medal, then a missing mastery. */
@@ -103,7 +114,14 @@ export function neededCup(state: DeltaState): DeltaArenaEvent {
 
 /** Career World: a cup is played on court, by Auto or by hand, with no instant result (owner, 25 Dec 2026). A cup that has no court
  * set, for example with a trial partner, keeps Quick, so that nobody is stuck. */
-export const cupNeedsCourt = (next: Pick<NextMatch, 'arenaEvent' | 'lateLive'> | null | undefined): boolean => Boolean(next?.arenaEvent && next.lateLive);
+export const cupNeedsCourt = (next: Pick<NextMatch, 'arenaEvent' | 'lateLive' | 'call'> | null | undefined): boolean => Boolean(next?.call || next?.arenaEvent && next.lateLive);
+
+/** The set against the pair that came for the Crown, when it can be played now. It is offered first, and any other pair can still be chosen. */
+export function callIntent(state: DeltaState, call: CrownCall | undefined, postCrownLive: boolean): NextMatch | undefined {
+  const tour = Boolean(state.tour?.active), regular = FRONTIERS.at(-1)!.ordinaryRivals[0]!.name;
+  if (!call || call.wait > 0 || !postCrownLive || state.draft || !postCrownOrdinaryLivePair(tour ? besideTour(state) : state, regular)) return undefined;
+  return { champion: false, rivalName: call.pair.name, rivalStyle: CALL_STYLE_NAME[call.pair.style], ordinaryName: call.pair.name, live: false, call: call.pair, ...(call.taken ? { crownTaken: true as const } : {}), ...(tour ? { lateLive: true as const } : { postCrownOrdinaryLive: true as const }) };
+}
 
 /** A read-only playtest projection. Never silently substitutes an invalid explicit choice. */
 export function matchIntent(state: DeltaState, choice?: MatchChoice, postCrownLive = false): NextMatch | null {
@@ -129,7 +147,7 @@ export function matchIntent(state: DeltaState, choice?: MatchChoice, postCrownLi
     return { champion: false, rivalName: rival.name, rivalStyle: rival.style, ordinaryName: rival.name, live, ...(tourSet(rival.name) ? { lateLive: true as const } : {}),
       ...(postCrownLive && postCrownOrdinaryLivePair(state, rival.name) ? { postCrownOrdinaryLive: true as const } : {}) };
   }
-  if (!canPlayChampion(state)) return null;
+  if (choice.kind === 'call' || !canPlayChampion(state)) return null;
   if (choice.kind === 'title') {
     const rival = deltaRival(state, true);
     return { champion: true, rivalName: rival.name, rivalStyle: pairStyle(rival.name), live };

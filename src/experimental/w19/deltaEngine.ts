@@ -31,6 +31,7 @@ import { simulatePracticeMatch, type PracticeMatch } from '../../core/match/prac
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { AthleteState, BackgroundId, CourtSide, PrimaryAxes, PrimaryAxisId } from '../../core/types';
 import { recordPairProgress } from '../../core/world/pairHistory';
+import { admittedCallPair, callAxes, hasCallMark, type CallPairV1 } from '../longTerm/callPair';
 import { canPrepareClubRevisit, hasClubRevisitMark, veteranRevisitRival, validClubRevisitAxes, type ClubRevisitV1 } from '../road8/clubRevisit';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { INTEGRATED_RPG_V4, INTEGRATED_RPG_V5, type HeroMasteryV1 } from '../livePractice/heroMasteryV1';
@@ -260,7 +261,7 @@ export interface DeltaReceipt {
 interface DeltaEncounter {
   readonly worldCourtV1?:WorldCourtProfileV1;
   readonly primeQuickV1?:PrimaryAxes;
-  readonly clubRevisitV1?:ClubRevisitV1;
+  readonly clubRevisitV1?:ClubRevisitV1; /** Career World TEST: a pair of the world that came for the Crown. */ readonly callV1?:CallPairV1;
   readonly premiumJourneyV1?:1|2|3;
   readonly manualServiceCareerV1?:1|2|3|4|5|6;
   readonly courtLawV1?:1|2; readonly partnerMannerV1?:1; readonly shotSkillV1?:1; readonly chargeLawV1?:1; readonly placeLawV1?:1; readonly stepLawV1?:1; readonly titleEaseV1?:1; readonly groundV1?:Ground; readonly wholeCourtV1?:1; readonly kitLawV1?:1; readonly depthLawV1?:1;
@@ -383,11 +384,12 @@ export function isPostCrownOrdinaryLiveDraft(career: DeltaState): boolean {
   return Boolean(d && d.champion === false && !d.arenaEvent && !d.arenaElite && d.selected && (!hasLateLiveMark(d) || Boolean(career.tour?.active) && !hasWorldCourtMark(d) && !hasClubRevisitMark(d)) &&
     d.frontierIndex === deltaFrontier(s).index && d.partnerId === s.athlete.selectedPartnerId &&
     (d.heroMasteryV1 === INTEGRATED_RPG_V4 || d.heroMasteryV1 === INTEGRATED_RPG_V5) && readOpponentPolicyV1(d.opponentPolicyV1) &&
-    (hasWorldCourtMark(d)?admittedWorldCourtPair(d,String(s.athlete.createdAtMs)):hasClubRevisitMark(d)?Boolean(d.clubRevisitV1&&canPrepareClubRevisit({...s,draft:null},d.clubRevisitV1.club,d.rivalName)&&validClubRevisitAxes(d,d.rivalAxes)):postCrownOrdinaryLivePair(s, d.rivalName)));
+    (hasWorldCourtMark(d)?admittedWorldCourtPair(d,String(s.athlete.createdAtMs)):hasCallMark(d)?postCrownOrdinaryLivePair(s,deltaFrontier(s).ordinaryRivals[0].name)&&admittedCallPair(d,String(s.athlete.createdAtMs)):hasClubRevisitMark(d)?Boolean(d.clubRevisitV1&&canPrepareClubRevisit({...s,draft:null},d.clubRevisitV1.club,d.rivalName)&&validClubRevisitAxes(d,d.rivalAxes)):postCrownOrdinaryLivePair(s, d.rivalName)));
 }
 
-export function deltaRival(s: DeltaState, champion: boolean, opening: DeltaOpening = 'club', arenaEvent?: DeltaArenaEvent, elite = false, ordinaryName?: string, revisitClub?:number,worldCourtV1?:WorldCourtProfileV1) {
+export function deltaRival(s: DeltaState, champion: boolean, opening: DeltaOpening = 'club', arenaEvent?: DeltaArenaEvent, elite = false, ordinaryName?: string, revisitClub?:number,worldCourtV1?:WorldCourtProfileV1,call?:CallPairV1) {
   const f = deltaFrontier(s);
+  if(call&&!champion)return {name:call.name,style:call.style,axes:callAxes(call.style)};
   if(worldCourtV1&&!champion)return {name:worldCourtV1.name,style:worldCourtV1.style,axes:worldCourtV1.axes};
   const choice = !champion&&s.world?.functional&&ordinaryName ? f.ordinaryRivals.findIndex(r=>r.name===ordinaryName) : -1;
   const slot = choice>=0?choice:s.matchSeq % f.ordinaryRivals.length;
@@ -754,9 +756,9 @@ export function canPlayChampion(s: DeltaState): boolean {
   return s.localWins >= 2 || (s.sportResearch === 'durable-arena' && s.cleared === FRONTIERS.length);
 }
 /** Build a frozen, disposable match projection. No XP or cash is granted here. */
-function encounterSnapshot(s: DeltaState, champion: boolean, mode: DeltaModifierMode, opening: DeltaOpening, arenaEvent?: DeltaArenaEvent, elite = false, ordinaryName?: string, revisitClub?:number,primeQuickV1?:PrimaryAxes,worldCourtV1?:WorldCourtProfileV1) {
+function encounterSnapshot(s: DeltaState, champion: boolean, mode: DeltaModifierMode, opening: DeltaOpening, arenaEvent?: DeltaArenaEvent, elite = false, ordinaryName?: string, revisitClub?:number,primeQuickV1?:PrimaryAxes,worldCourtV1?:WorldCourtProfileV1,call?:CallPairV1) {
   const f = deltaFrontier(s);
-  const rival = deltaRival(s, champion, opening, arenaEvent, elite, ordinaryName,revisitClub,worldCourtV1);
+  const rival = deltaRival(s, champion, opening, arenaEvent, elite, ordinaryName,revisitClub,worldCourtV1,call);
   const axes = withPrimeQuick(effectiveAxes(s, mode),primeQuickV1);
   const perk = s.equipped ? DELTA_PERKS[s.equipped] : undefined;
   const baselineMastery = { ...s.athlete.perkMastery };
@@ -772,7 +774,7 @@ function encounterSnapshot(s: DeltaState, champion: boolean, mode: DeltaModifier
     loadout: perk ? { ...s.athlete.loadout, equippedPerkIds: [perk] } : s.rpg?{...s.athlete.loadout,equippedPerkIds:[]}:s.athlete.loadout,
     perkMastery: perk ? { ...s.athlete.perkMastery, [perk]: deltaTechniqueRank(s, s.equipped!) } : baselineMastery };
   const encounter: DeltaEncounter = {
-    seq: s.matchSeq + 1, frontierIndex: f.index, champion,...(worldCourtV1?{worldCourtV1}:{}),...(primeQuickV1?{primeQuickV1}:{}),
+    seq: s.matchSeq + 1, frontierIndex: f.index, champion,...(worldCourtV1?{worldCourtV1}:{}),...(call?{callV1:call}:{}),...(primeQuickV1?{primeQuickV1}:{}),
     ...(revisitClub===undefined?{}:{clubRevisitV1:{version:1 as const,club:revisitClub}}),
     ...(s.equipment ? { equipmentFrame: s.equipment.equipped } : {}),
     ...(s.athleteKit?{kitLoadout:{...s.athleteKit.active}}:{}),
@@ -787,7 +789,7 @@ function encounterSnapshot(s: DeltaState, champion: boolean, mode: DeltaModifier
  * A played but irrelevant repeat remains useful practice; a scoreless loss retains
  * consolation. Never changes opponent strength, match outcome, or earned entitlements. */
 type SportingScore = Pick<PracticeMatch, 'winner' | 'finalScore'>;
-type RewardedSet = Pick<DeltaEncounter, 'champion' | 'rivalName' | 'arenaEvent' | 'arenaElite' | 'clubRevisitV1' | 'worldCourtV1'> & Parameters<typeof matchFormat>[0];
+type RewardedSet = Pick<DeltaEncounter, 'champion' | 'rivalName' | 'arenaEvent' | 'arenaElite' | 'clubRevisitV1' | 'worldCourtV1' | 'callV1'> & Parameters<typeof matchFormat>[0];
 
 function archiveSportReward(s: DeltaState, e: RewardedSet, score: SportingScore, match?: PracticeMatch, arena?: ArenaSet, length?: MatchFormat) {
   const f = deltaFrontier(s);
@@ -800,6 +802,7 @@ function archiveSportReward(s: DeltaState, e: RewardedSet, score: SportingScore,
   const newMastery = Boolean(event && arena && !s.arenaMastery?.includes(event) && arena.achieved());
   const relevant = e.champion
     ? s.cleared < FRONTIERS.length || Boolean(event && !s.arenaMedals?.includes(event)) || tourAttempt || newMastery
+    : e.callV1?false // Pays what any repeated Arena set pays: the Crown is the stake, not the purse.
     : e.worldCourtV1?!s.worldCourtHistoryV1?.[e.worldCourtV1.pairId]?.won:(!e.clubRevisitV1 && !canPlayChampion(s)) || !s.world?.rivals[e.rivalName]?.won;
   const gp = score.finalScore.gamesPlayer, go = score.finalScore.gamesOpponent;
   const lossCash = e.champion ? f.championLossCents : f.ordinaryLossCents;
@@ -828,7 +831,7 @@ function bringsItem(s: DeltaState, set: Pick<DeltaEncounter, 'champion' | 'arena
 }
 /** What a win in this set would pay, by the same rule that settles it. `gear` says that it also brings an item.
  * A repeat against a beaten pair pays by how close the score was, so its sum is only `about`: it is counted for one game lost in three. */
-export function winPrize(s: DeltaState, set: Pick<DeltaEncounter, 'champion' | 'rivalName' | 'arenaEvent' | 'arenaElite' | 'clubRevisitV1'>, plan: MatchPlan, length: MatchFormat): { cents: number; about: boolean; gear: boolean } | undefined {
+export function winPrize(s: DeltaState, set: Pick<DeltaEncounter, 'champion' | 'rivalName' | 'arenaEvent' | 'arenaElite' | 'clubRevisitV1' | 'callV1'>, plan: MatchPlan, length: MatchFormat): { cents: number; about: boolean; gear: boolean } | undefined {
   if (s.archive?.mode !== 'sport-stable' || (set.champion && !canPlayChampion(s))) return;
   const score = { winner: 'player_pair' as const, finalScore: { gamesPlayer: 3, gamesOpponent: 1 } } as SportingScore;
   const reward = archiveSportReward(s, { ...set, seq: s.matchSeq + 1, frontierIndex: deltaFrontier(s).index }, score, undefined,
@@ -898,15 +901,17 @@ function settleEncounter(s: DeltaState, e: DeltaEncounter, score: SportingScore,
   return attachEquipmentReward(s, settled);
 }
 /** The owner opens a deliberate set; the three canonical continuations share a frozen opening. */
-export function prepareDeltaMatch(s: DeltaState, champion: boolean, plan: MatchPlan, arenaEvent?: DeltaArenaEvent, elite = false, ordinaryName?: string,revisitClub?:number,primeQuickV1?:PrimaryAxes,worldCourtV1?:WorldCourtProfileV1): DeltaState {
+export function prepareDeltaMatch(s: DeltaState, champion: boolean, plan: MatchPlan, arenaEvent?: DeltaArenaEvent, elite = false, ordinaryName?: string,revisitClub?:number,primeQuickV1?:PrimaryAxes,worldCourtV1?:WorldCourtProfileV1,call?:CallPairV1): DeltaState {
+  if(call&&(ordinaryName!==call.name||revisitClub!==undefined||primeQuickV1||worldCourtV1||arenaEvent||elite||!postCrownOrdinaryLivePair(besideTour(s),deltaFrontier(s).ordinaryRivals[0].name)||
+    !admittedCallPair({callV1:call,rivalName:call.name,frontierIndex:deltaFrontier(s).index,champion},String(s.athlete.createdAtMs))))return s;
   if(worldCourtV1&&(!validWorldCourtProfile(worldCourtV1,String(s.athlete.createdAtMs))||ordinaryName!==worldCourtV1.name||s.cleared!==FRONTIERS.length||s.titles<FRONTIERS.length||!s.world?.functional||!s.development||s.archive?.mode!=='sport-stable'||s.athlete.economy.ledgerVersion!==2||champion||arenaEvent||elite||revisitClub!==undefined||primeQuickV1||s.tour?.active||s.trialPartner||s.sportResearch))return s;
   if(primeQuickV1&&(!validPrimeQuickForm(primeQuickV1)||champion||arenaEvent||elite||revisitClub!==undefined||!postCrownOrdinaryLivePair(s,ordinaryName)))return s;
   if(revisitClub!==undefined&&(champion||arenaEvent||elite||!canPrepareClubRevisit(s,revisitClub,ordinaryName)))return s;
-  if (!worldCourtV1&&revisitClub===undefined&&ordinaryName!==undefined&&(champion||!s.world?.functional||!deltaFrontier(s).ordinaryRivals.some(r=>r.name===ordinaryName)))return s;
+  if (!worldCourtV1&&!call&&revisitClub===undefined&&ordinaryName!==undefined&&(champion||!s.world?.functional||!deltaFrontier(s).ordinaryRivals.some(r=>r.name===ordinaryName)))return s;
   if (s.draft || (champion && !canPlayChampion(s)) ||
       (arenaEvent !== undefined && (!champion || s.cleared !== FRONTIERS.length || !DELTA_ARENA_EVENTS.includes(arenaEvent))) ||
       (elite && (!arenaEvent || !s.tour?.active?.elite || !deltaEliteUnlocked(s)))) return s;
-  const { athlete, rival, encounter, seed } = encounterSnapshot(s, champion, 'additive', 'club', arenaEvent, elite, ordinaryName,revisitClub,primeQuickV1,worldCourtV1);
+  const { athlete, rival, encounter, seed } = encounterSnapshot(s, champion, 'additive', 'club', arenaEvent, elite, ordinaryName,revisitClub,primeQuickV1,worldCourtV1,call);
   const choices = {
     balanced: simulatePracticeMatch(athlete, seed, rival, plan, 'balanced', true, s.development && s.equipped ? {perkId:DELTA_PERKS[s.equipped],baseAxis:s.athlete.axes[s.equipped]} : undefined, Boolean(s.world && (!s.world.integrated || s.world.finishImportedSeries)), s.sportingEngine,undefined,rpgMatchInput(s)),
     net_pressure: simulatePracticeMatch(athlete, seed, rival, plan, 'net_pressure', true, s.development && s.equipped ? {perkId:DELTA_PERKS[s.equipped],baseAxis:s.athlete.axes[s.equipped]} : undefined, Boolean(s.world && (!s.world.integrated || s.world.finishImportedSeries)), s.sportingEngine,undefined,rpgMatchInput(s)),

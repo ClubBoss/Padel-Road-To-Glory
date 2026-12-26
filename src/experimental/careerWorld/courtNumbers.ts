@@ -9,6 +9,7 @@ import { dressedCourt, mateCourt, rivalKit } from '../livePractice/kitLaw';
 import { talentLean } from '../livePractice/depthLaw';
 import { depthLawOf } from '../liveSettlement/deltaAdapter';
 import { earnedAxis, paidFor, type PlayerType } from '../livePractice/playerFormula';
+import { CALL_FAR, type CallPairV1 } from '../longTerm/callPair';
 import { typeOfPair } from '../livePractice/playerTypes';
 import { advanceStamina } from '../livePractice/unifiedStamina';
 import { primeProjection } from '../longTerm/athletePrime';
@@ -67,13 +68,13 @@ export function partnerForm(d: DeltaState, rpg: RpgState | undefined, id: string
 
 export type Duel = Readonly<{ me: CourtForm; them: CourtForm; /** Attribute where they lead most, if they lead anywhere. */ gap?: PrimaryAxisId }>;
 /** Both sides of the next set, or undefined when it is not played as a Live set by these rules. */
-export function courtDuel(d: DeltaState, rpg: RpgState | undefined, set: Readonly<{ rival: string; plan: MatchPlan; title: boolean; /** Earlier club this pair is revisited in. */ club?: number; /** Arena cup this pair is met in. */ cup?: DeltaArenaEvent; elite?: boolean }>): Duel | undefined {
+export function courtDuel(d: DeltaState, rpg: RpgState | undefined, set: Readonly<{ rival: string; plan: MatchPlan; title: boolean; /** Earlier club this pair is revisited in. */ club?: number; /** Arena cup this pair is met in. */ cup?: DeltaArenaEvent; /** The pair that came for the Crown. */ call?: CallPairV1; elite?: boolean }>): Duel | undefined {
   if (d.draft) return undefined;
-  const draft = prepareDeltaMatch(d, set.title, set.plan, set.cup, set.elite, set.title ? undefined : set.rival, set.club).draft;
+  const draft = prepareDeltaMatch(d, set.title, set.plan, set.cup, set.elite, set.title ? undefined : set.rival, set.club, undefined, undefined, set.call).draft;
   if (!draft || draft.rivalName !== set.rival) return undefined;
   // The kit counts in full in every set; only the late form stays out of title sets.
   const { form, ...bare } = ordinaryAthlete(d, rpg), me = formOf(set.title || !form ? bare : { ...bare, form }), ease = rivalEase(draft.frontierIndex, draft.champion) + titleEase({ titleEaseV1: 1, ...draft }),
-    them = courtForm(Object.fromEntries(AXES.map(a => [a, draft.rivalAxes[a] - ease])) as unknown as PrimaryAxes, 0, undefined, typeOfPair(draft.rivalName), undefined, rivalKit(draft.frontierIndex, draft.champion), depthLawOf(d, rpg, draft).rise);
+    them = courtForm(Object.fromEntries(AXES.map(a => [a, draft.rivalAxes[a] - ease])) as unknown as PrimaryAxes, 0, undefined, typeOfPair(draft.rivalName, draft.callV1 && CALL_FAR[draft.callV1.style]), undefined, rivalKit(draft.frontierIndex, draft.champion), depthLawOf(d, rpg, draft).rise);
   const lead: Record<PrimaryAxisId, number> = { power: them.shot / me.shot - 1, agility: them.run / me.run - 1, control: 1 - them.spread / me.spread };
   const gap = [...AXES].sort((a, b) => lead[b] - lead[a])[0]!;
   return { me, them, ...(lead[gap] > .004 ? { gap } : {}) };

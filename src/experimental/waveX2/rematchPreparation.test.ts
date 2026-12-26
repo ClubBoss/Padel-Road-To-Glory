@@ -310,7 +310,7 @@ it('carries the verified opening on the optional Home Training and decline path,
   const training=host.slice(host.indexOf('onTrain={() => {'),host.indexOf('veteranProgress={resultVeteranProgress}'));
   expect(training).toMatch(/if\(rankedResult\)\{[\s\S]*?setPracticeReturn\(undefined\);[\s\S]*?openTraining\(\);\s*return;/);
   expect(training).toMatch(/const target = prepareFromResult\(true, contextualDrill\);[\s\S]*?setPracticeReturn\(contextualDrill && target\?\.development === 'live' && !target\.champion \? target : undefined\)/);
-  expect(host).toMatch(/onRematch=\{rankedResult \? undefined : titleRematchReview \? keyboard => \{[\s\S]*?goFromControl\(\'matchday\',keyboard\);\s*\} : crownLiveLoss \? crownLiveRematch \? reviewCrownLiveRematch : undefined : rematch \? \(\) => \{[\s\S]*?void \(!\(matchIntent\(state\)\?\.live\) \? quick\(rematch, clubhouse\) : play\(rematch, clubhouse\)\);/);
+  expect(host).toMatch(/onRematch=\{rankedResult \? undefined : titleRematchReview \? keyboard => \{[\s\S]*?goFromControl\(\'matchday\',keyboard\);\s*\} : crownLost \? keyboard => \{ setChoice\(\{ kind: 'call' \}\); onDismissReward\(\); goFromControl\('matchday', keyboard\); \} : crownLiveLoss \? crownLiveRematch \? reviewCrownLiveRematch : undefined : rematch \? \(\) => \{[\s\S]*?void \(!\(matchIntent\(state\)\?\.live\) \? quick\(rematch, clubhouse\) : play\(rematch, clubhouse\)\);/);
   expect(host).toMatch(/reviewOpening && !optedInToLocalSetup\.current && !choice && !preparedIntent && plan === 'balanced' && courtSide === ownSide/);
 
   // Controlled settled-fact fixture, not a newly earned game, browser journey or replay result.

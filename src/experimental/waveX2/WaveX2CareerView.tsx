@@ -20,6 +20,7 @@ import { useSealedCases, veiled } from '../careerWorld/sealedCases';
 import { keepOwnSide, readOwnSide } from '../careerWorld/ownSide';
 import { OpeningStrip, QuestCard, ResultSteps, stage as worldStage, StoryScene } from '../careerWorld/Story';
 import { RivalStars } from '../careerWorld/RivalBook';
+import { crownCall } from '../careerWorld/crown';
 import { GroundStrip } from '../careerWorld/GroundStrip';
 import type { Ground } from '../livePractice/ground';
 import { StoryBoard, type BoardTab } from '../careerWorld/StoryBoard';
@@ -192,7 +193,7 @@ import { WaveX2Career } from './WaveX2Career';
 import { blockedRecordedSet, blockedRecordedSetCopy, savedSetPhase } from './savedSetPresentation';
 import { WaveX2Home } from './WaveX2Home';
 import { livingArenaAvailable, WaveX2Matchday } from './WaveX2Matchday';
-import { cupNeedsCourt, earnedCaseForLastSet, matchIntent, nextMatch, rematchSelection, venueName, type MatchChoice, type MatchSelection, type T } from './waveX2Model';
+import { cupNeedsCourt, earnedCaseForLastSet, callIntent, matchIntent, nextMatch, rematchSelection, venueName, type MatchChoice, type MatchSelection, type T } from './waveX2Model';
 import { confirmReceiptPreparation, equipFromReceipt, receiptAction } from './resultReceipt';
 import './waveX2.css';
 import './betaResult.css';
@@ -461,7 +462,7 @@ export function WaveX2CareerView({
     prepare:(ordinal:number,leg:0|1,plan:MatchPlan,side?:'left'|'right')=>Promise<DeltaState|undefined>;
     abandon:(ordinal:number)=>Promise<DeltaState|undefined>;
   };
-  onPrepare: (champion: boolean, plan: MatchPlan, arenaEvent?: DeltaArenaEvent, elite?: boolean, ordinaryName?: string, courtSideV1?: 'left' | 'right', postCrownLive?: true, revisitClub?:number, lateLive?: true) => Promise<DeltaState | undefined>;
+  onPrepare: (champion: boolean, plan: MatchPlan, arenaEvent?: DeltaArenaEvent, elite?: boolean, ordinaryName?: string, courtSideV1?: 'left' | 'right', postCrownLive?: true, revisitClub?:number, lateLive?: true, crownCall?: true) => Promise<DeltaState | undefined>;
   onStartLive: (preparedPace?: DeltaState) => void;
   sessionPace?: boolean;
   onCanonical: () => Promise<unknown>;
@@ -604,7 +605,10 @@ export function WaveX2CareerView({
     ?? ((preserveRematchPlan || preparation?.development) && preparedChoice ? preparation?.plan : undefined)
     // A court match unmounts this screen: the next set starts from the plan and side last played, not silently from Standard.
     ?? playedSetup?.plan ?? 'balanced');
-  const intent = integrity ? matchIntent(state, choice, postCrownLive) : undefined;
+  /** The pair that came for the Crown is offered first; the player can still choose anybody else. */
+  const crownDue = incremental?.inc.world ? crownCall(state, incremental.inc.world) : undefined;
+  const calledIntent = integrity && !crownSeries?.book?.active ? callIntent(state, crownDue, Boolean(postCrownLive)) : undefined;
+  const intent = !integrity ? undefined : calledIntent && (!choice || choice.kind === 'call') ? calledIntent : matchIntent(state, choice?.kind === 'call' ? undefined : choice, postCrownLive);
   // Carry is only a default for Matchday and the explicitly relabeled Home action.
   // Explicit opponent choices always win; no other entry changes its behavior.
   const preparedIntent = !choice && preparedChoice ? matchIntent(state, preparedChoice, postCrownLive) : undefined;
@@ -864,7 +868,9 @@ export function WaveX2CareerView({
       return;
     }
     setPendingPlay(true);
-    const write = lateLive
+    const write = matchdayIntent?.call && sel.ordinaryName === matchdayIntent.call.name
+      ? onPrepare(false, plan, undefined, false, sel.ordinaryName, courtSideEnabled ? courtSide : undefined, true, undefined, lateLive, true)
+      : lateLive
       ? onPrepare(sel.champion, plan, sel.arenaEvent, sel.elite, sel.ordinaryName, sel.arenaEvent || !courtSideEnabled ? undefined : courtSide, sel.arenaEvent ? undefined : true, undefined, true)
       : crownLiveRequested
       ? onPrepare(sel.champion, plan, sel.arenaEvent, sel.elite, sel.ordinaryName, courtSideEnabled ? courtSide : undefined, true)
@@ -1160,6 +1166,8 @@ export function WaveX2CareerView({
   },[tab,modal]);
   const blockedReceipt = integrity && modal && Boolean(onReopen);
   const rematch = rewardInfo && rematchSelection(state, rewardInfo, playtest);
+  /** The Crown was just lost to this pair: the next match with them is ready. */
+  const crownLost = Boolean(rewardInfo && !rewardInfo.won && calledIntent && crownDue?.taken && crownDue.pair.name === rewardInfo.rival);
   // An ordinary Live loss must never make the next explicitly dual-mode set a
   // hidden Quick settlement. An unverifiable old/modal state fails closed.
   const crownLiveLoss = state.cleared === FRONTIERS.length && rewardInfo?.source === 'live' &&
@@ -3341,11 +3349,11 @@ export function WaveX2CareerView({
           {competitionCards()}
         </>}
         {tab === 'matchday' && !competitionActive && (
-          <WaveX2Matchday quickRunning={quickRunning} liveBuild={incremental?.inc.world ? liveBuild : undefined}
+          <WaveX2Matchday crownDue={calledIntent && crownDue} quickRunning={quickRunning} liveBuild={incremental?.inc.world ? liveBuild : undefined}
             planRecords={incremental?.inc.world ? rival => planRecord(incremental.inc.world!, rival) : undefined}
             rivalStars={rivalStars}
             groundCard={groundCard}
-            rivalMemory={incremental?.inc.world ? name => { const pick = currentVeteranPick(), title = !pick && Boolean(matchdayIntent?.champion); return <>{(pick || (matchdayIntent?.arenaEvent ? matchdayIntent.lateLive : !title || matchdayIntent?.live)) && <CourtDuel state={state} you={athleteName.value} rpg={convergence?.rpg} rival={name} plan={pick?.plan ?? plan} title={title} club={pick?.club} cup={pick ? undefined : matchdayIntent?.arenaEvent} elite={matchdayIntent?.elite}
+            rivalMemory={incremental?.inc.world ? name => { const pick = currentVeteranPick(), title = !pick && Boolean(matchdayIntent?.champion); return <>{(pick || (matchdayIntent?.arenaEvent ? matchdayIntent.lateLive : !title || matchdayIntent?.live)) && <CourtDuel state={state} you={athleteName.value} rpg={convergence?.rpg} rival={name} plan={pick?.plan ?? plan} title={title} club={pick?.club} cup={pick ? undefined : matchdayIntent?.arenaEvent} elite={matchdayIntent?.elite} call={pick ? undefined : matchdayIntent?.call}
               onDrill={(axis, keyboard) => applyWorldFix({ do: 'drill', axis }, keyboard)} disabled={worldBlocked || Boolean(state.draft)} ru={ru} t={t} />}<RivalMemoryCard state={state} inc={incremental.inc} rival={name} record={liveRecord} onFix={applyWorldFix} disabled={worldBlocked || Boolean(state.draft)} t={t} ru={ru}
               setup={{ plan: pick?.plan ?? plan, side: courtSideEnabled ? pick?.side ?? courtSide : undefined, rival: name, partner: state.athlete.selectedPartnerId, veteran: Boolean(pick), live: Boolean(pick || matchdayIntent?.live), stage: !pick && Boolean(matchdayIntent?.champion || matchdayIntent?.arenaEvent) }} /></>; } : undefined}
             combinedSportingWarmup={combinedSportingWarmup}
@@ -3923,7 +3931,7 @@ export function WaveX2CareerView({
             rememberPreparation(titleRematchReview);
             onDismissReward();
             goFromControl('matchday',keyboard);
-          } : crownLiveLoss ? crownLiveRematch ? reviewCrownLiveRematch : undefined : rematch ? () => {
+          } : crownLost ? keyboard => { setChoice({ kind: 'call' }); onDismissReward(); goFromControl('matchday', keyboard); } : crownLiveLoss ? crownLiveRematch ? reviewCrownLiveRematch : undefined : rematch ? () => {
             if (!clubhouse) onDismissReward();
             void (!(matchIntent(state)?.live) ? quick(rematch, clubhouse) : play(rematch, clubhouse));
           } : undefined}

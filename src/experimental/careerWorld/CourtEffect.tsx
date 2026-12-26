@@ -4,12 +4,13 @@ import { ArrowRight, ChevronsUp, Crosshair, Dumbbell, Footprints, Grid3x3, Heart
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { PrimaryAxisId } from '../../core/types';
 import type { RpgState } from '../../lib/legacies/progression';
+import type { CallPairV1 } from '../longTerm/callPair';
 import type { TechniqueIdV1 } from '../athleteMastery9/techniqueRegistryV1';
 import type { ArchiveLoadout } from '../bplus/archive';
 import type { DeltaArenaEvent, DeltaState } from '../w19/deltaEngine';
 import type { T } from '../waveX2/waveX2Model';
 import { courtDuel, courtForm, formOf, ordinaryAthlete, type CourtForm, type Duel } from './courtNumbers';
-import { HABITS } from './scouting';
+import { CALL_HABITS, HABITS } from './scouting';
 import { AXIS_NAME } from './view';
 
 type Row = 'shot' | 'run' | 'spread' | 'saved';
@@ -63,23 +64,23 @@ export function KitEffect({ state, rpg, kit, ru, t }: { state: DeltaState; rpg?:
   </section>;
 }
 /** How this pair plays, in three counted habits. No advice: which plan answers them is the player's call. */
-export function RivalHabits({ rival, ru }: { rival: string; ru: boolean }) {
-  const habits = Object.hasOwn(HABITS, rival) ? HABITS[rival] : undefined;
+export function RivalHabits({ rival, call, ru }: { rival: string; call?: CallPairV1; ru: boolean }) {
+  const habits = call ? CALL_HABITS[call.style] : Object.hasOwn(HABITS, rival) ? HABITS[rival] : undefined;
   if (!habits) return null;
   const rows = [[Grid3x3, 'At the net', 'У сетки'], [Undo2, 'Lobs', 'Свечи'], [ChevronsUp, 'Smashes', 'Смэши']] as const;
   return <dl className="cw-habits" data-testid="cw-rival-habits" aria-label={ru ? `Как играют ${rival}` : `How ${rival} play`}>{rows.map(([Icon, en, name], i) =>
     <div key={en}><dt><Icon size={15} aria-hidden="true" />{ru ? name : en}</dt><dd className="x2-num">≈{habits[i]}%<i aria-hidden="true"><em style={{ width: `${habits[i]! * 2}%` }} /></i></dd></div>)}</dl>;
 }
 /** Matchday: both sides on one scale and, where they lead, the one drill that answers it. */
-export function CourtDuel({ state, you = state.athlete.athleteName, rpg, rival, plan, title, club, cup, elite, onDrill, disabled, ru, t }: { state: DeltaState; /** The player's own name. */ you?: string; rpg?: RpgState; rival: string; plan: MatchPlan; title: boolean; club?: number; cup?: DeltaArenaEvent; elite?: boolean;
+export function CourtDuel({ state, you = state.athlete.athleteName, rpg, rival, plan, title, club, cup, elite, call, onDrill, disabled, ru, t }: { /** The pair that came for the Crown. */ call?: CallPairV1; state: DeltaState; /** The player's own name. */ you?: string; rpg?: RpgState; rival: string; plan: MatchPlan; title: boolean; club?: number; cup?: DeltaArenaEvent; elite?: boolean;
   onDrill?: (axis: PrimaryAxisId, keyboard: boolean) => void; disabled?: boolean; ru: boolean; t: T }) {
-  const duel: Duel | undefined = courtDuel(state, rpg, { rival, plan, title, ...(club === undefined ? {} : { club }), ...(cup ? { cup, elite: Boolean(elite) } : {}) });
+  const duel: Duel | undefined = courtDuel(state, rpg, { rival, plan, title, ...(club === undefined ? {} : { club }), ...(cup ? { cup, elite: Boolean(elite) } : {}), ...(call ? { call } : {}) });
   if (!duel) return null;
   const busy = Boolean(state.development?.home || state.development?.coach || state.training);
   return <section className="cw-court-effect" data-testid="cw-court-duel">
     <h3><b>{you}</b><span>{rival}</span></h3>
     <CourtBars now={duel.me} them={duel.them} ru={ru} label={t(`${you} and ${rival} on court`, `${you} и ${rival} на корте`)} />
-    <RivalHabits rival={rival} ru={ru} />
+    <RivalHabits rival={rival} call={call} ru={ru} />
     {duel.gap && onDrill && !busy && <button type="button" className="x2-btn is-small is-quiet" data-testid="cw-duel-drill" data-axis={duel.gap} disabled={disabled} onClick={e => onDrill(duel.gap!, e.detail === 0)}>
       <Dumbbell size={16} aria-hidden="true" />{t(`Train ${AXIS_NAME[duel.gap][0]} · 1 min`, `Тренировать: ${AXIS_NAME[duel.gap][1]} · 1 мин`)}</button>}
   </section>;

@@ -1,4 +1,5 @@
 import { admittedClubOrdinaryPair } from '../road8/clubRevisit';
+import { callPolicy, hasCallMark, readCallPair, type CallMark } from '../longTerm/callPair';
 import { readOpponentPolicyV1, type OpponentPolicyV1, type OpponentProfileId } from './opponentPolicyV1';
 import type { ActorId } from './simulation';
 import type { SportingSetup } from './sportingSetup';
@@ -68,13 +69,14 @@ export function rivalPolicyForChampion(rivalName: string): OpponentPolicyV1 | un
   return far && readOpponentPolicyV1({ version: 1, far });
 }
 
-type RivalSetup = Pick<SportingSetup, 'champion' | 'bo3Leg' | 'frontierIndex' | 'rivalName' | 'clubRevisitV1'>;
+type RivalSetup = Pick<SportingSetup, 'champion' | 'bo3Leg' | 'frontierIndex' | 'rivalName' | 'clubRevisitV1'> & CallMark;
 
 /** Only the caller can affirm existing ordinary Live admission at new match preparation.
  * Never consult the roster again while replaying a frozen policy. */
 export function d23RivalPolicyForOrdinaryLive(
   setup: RivalSetup | undefined, admittedOrdinaryLive: boolean,
 ): OpponentPolicyV1 | undefined {
+  if (admittedOrdinaryLive === true && setup && hasCallMark(setup)) return admittedClubOrdinaryPair(setup) ? callPolicy(readCallPair(setup.callV1)!.style) : undefined;
   if (admittedOrdinaryLive !== true || !setup || setup.champion !== false || setup.bo3Leg !== undefined ||
       !Number.isSafeInteger(setup.frontierIndex) || !Object.hasOwn(roster, setup.rivalName)) return;
   if (!admittedClubOrdinaryPair(setup)) return;
