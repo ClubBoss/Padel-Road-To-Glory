@@ -61,3 +61,11 @@ Today's nine spectators are drawn by `scripts/career-art-crowd.py`. New art repl
   was hidden for up to two seconds whenever a line of text was shown and at any pace but 1x.
 - **Energy** is a thin scale in the name plate under each player; the four scales at the top are left to screen readers.
 - **Kept aim**: `docs/kept-aim.md`.
+
+## Sofia's body and the rivals' winning poses (26 Dec 2026)
+- `integratedMatch/motionArt.ts`, pictures in `public/assets/career-art/motion/`, made by `python3 scripts/career-art-motion.py FOLDER` from the
+  delivered strips. A new strip needs its row of numbers there (box, feet, fist, racket angle), not in `grips.ts`.
+- **Sofia** plays in her own painted body instead of Mateo's recoloured one. A stroke on her other side is the mirrored frame.
+- **Rivals**: a clenched fist after a point they win, both arms up after a game. Colours still come from the portrait.
+- Compared on 56 recorded points: 128 of 128 of the partner's strokes on the racket before and after, mean step to the ball .54 and .53 m.
+- The match never waits for these pictures: until they load, or without them, the older look stays.

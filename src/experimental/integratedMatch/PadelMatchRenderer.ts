@@ -20,6 +20,7 @@ import { castBankFromPack, castNameplateAccent, compactHeroNameplate, getCastTin
 import { careerWorldPage } from '../careerWorld/flag';
 import { withCourtLook } from './courtLook';
 import { courtFingers, courtHeroSprite } from '../heroLook/courtHero';
+import { sofiaOnCourt, victoryOf } from './motionArt';
 import { resolveRegionalIdentity } from './regionalSprites';
 import { resolveTournamentPortraits, type TournamentPennant } from './tournamentIdentity';
 import {
@@ -998,11 +999,14 @@ export class PadelMatchRenderer {
     const regionalBank = regionalId ? pack.regional?.[regionalId] : undefined;
     // Career World shows the people of the portraits in every match, cups and arena included.
     const people = frame.ordinaryCourtFx || careerWorldPage();
-    const castProfile = !regionalBank && people && !actor.isHero && actor.identity === 'unknown'
+    const castPerson = !regionalBank && people && !actor.isHero && actor.identity === 'unknown'
       ? (actor.generatedCast&&actor.team==='far'?resolveGeneratedCastVisualProfile(actor.generatedCast.style,actor.id,actor.displayName):withCourtLook(resolveCastVisualProfile(actor.displayName, actor.team, actor.id),actor.displayName))
       : undefined;
-    const resolvedBank = regionalBank
-      ? { bank: regionalBank, supportedIdentity: true }
+    // Career World: Sofia has a painted body of her own, so nothing is recoloured.
+    const ownBank = options.spectacle && castPerson?.key === 'look-sofia' ? sofiaOnCourt() : undefined;
+    const castProfile = ownBank && castPerson ? { ...castPerson, look: undefined } : castPerson;
+    const resolvedBank = regionalBank || ownBank
+      ? { bank: (regionalBank ?? ownBank)!, supportedIdentity: true }
       : castProfile
         ? { bank: castBankFromPack(pack, castProfile.baseBank), supportedIdentity: false }
         : resolveIdentityActionBank(
@@ -1014,11 +1018,11 @@ export class PadelMatchRenderer {
           );
     const { supportedIdentity } = resolvedBank;
     // Career World: the racket lies in the painted fist in every pose.
-    const bank = options.spectacle && !regionalBank ? heldBank(resolvedBank.bank, actor.identity !== 'unknown' ? actor.identity : castProfile?.baseBank ?? (actor.team === 'near' ? 'mateo' : 'leo')) : resolvedBank.bank;
+    const bank = options.spectacle && !regionalBank && !ownBank ? heldBank(resolvedBank.bank, actor.identity !== 'unknown' ? actor.identity : castProfile?.baseBank ?? (actor.team === 'near' ? 'mateo' : 'leo')) : resolvedBank.bank;
 
     const authoredSequence = this.withLowContact(bank, actor, frame);
     const poseStatus: PoseCoverageStatus =
-      (regionalBank || actor.identitySupported) && supportedIdentity ? authoredSequence.status : 'unsupported';
+      (regionalBank || ownBank || actor.identitySupported) && supportedIdentity ? authoredSequence.status : 'unsupported';
     // Ordinary settled points already assign the winning/losing pair from the
     // recorded result. Show the actual authored final celebration, not Alex's
     // glass-scoop lead-in. A borrowed stroke labelled as an approximate reaction
@@ -1046,6 +1050,10 @@ export class PadelMatchRenderer {
       }
     }
 
+    // The rivals' winning poses are asked for from the first frame, so they are here by the end of a point.
+    const victory = options.spectacle && !regionalBank && actor.team === 'far' ? victoryOf(actor.identity !== 'unknown' ? actor.identity : castProfile?.baseBank ?? 'leo') : undefined;
+    const won = settledReaction && actor.action === 'celebrate' ? victory?.[frame.earnedCourtGame?.side === 'far' ? 1 : 0] : undefined;
+
     let pose = actor.kinematics?.pose;
     if (pose === 'contact') frameIdx = Math.min(sequence.frames.length - 1, Math.floor(sequence.contactProgress * sequence.frames.length));
     const meeting = actor.kinematics?.legs && (actor.strike ? actor.action !== 'serve' : actor.kinematics.coming) ? this.meet(actor, bank, frame, pack, stage, framing, options) : undefined;
@@ -1054,9 +1062,9 @@ export class PadelMatchRenderer {
     const side = meeting ? racketSide(meeting.sprite) : actor.kinematics?.side ?? 1;
     const charge = pose === 'turned' && actor.isHero ? actor.kinematics?.raise ?? 0 : 0;
     const swing = charge > RAISE_FROM ? backswing(bank.glass_watch.frames[0]!, raisedFist(bank), charge) : undefined;
-    const sprite: ProcessedSprite = pose === 'turned' && !regionalBank ? turnedForStroke(swing?.sprite ?? bank.glass_watch.frames[0]!, side)
+    const sprite: ProcessedSprite = won ?? (pose === 'turned' && !regionalBank ? turnedForStroke(swing?.sprite ?? bank.glass_watch.frames[0]!, side)
       : pose === 'contact' && meeting ? meeting.sprite : pose === 'rest' ? bank.ready.frames[0]!
-        : meeting?.mirrored && actor.strike ? mirrored(sequence.frames[frameIdx]!) : sequence.frames[frameIdx]!;
+        : meeting?.mirrored && actor.strike ? mirrored(sequence.frames[frameIdx]!) : sequence.frames[frameIdx]!);
     this.racketSides.set(actor.id, racketSide(sprite));
     const recordedFoot = this.projectActorFoot(actor, stage, framing);
     const heightPxAt = (scale: number) =>
@@ -1126,7 +1134,7 @@ export class PadelMatchRenderer {
 
     let leanRad = baseLean;
     let racketRotation = (swing ? side * swing.angle : sprite.racketAngle) + wristDelta + baseLean;
-    if (settledReaction && !registeredReaction && actor.action === 'celebrate' && frame.earnedCourtGame?.side === actor.team) {
+    if (settledReaction && !registeredReaction && !won && actor.action === 'celebrate' && frame.earnedCourtGame?.side === actor.team) {
       racketRotation = winningPairGesture(sprite.racketAngle + baseLean, frame.earnedCourtGame.age, options.reducedMotion);
     }
     let foot = recordedFoot;
