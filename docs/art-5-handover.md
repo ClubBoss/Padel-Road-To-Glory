@@ -6,7 +6,8 @@ Written for whoever continues. Order and names: `docs/visual-replacement-registe
 - Done: painted equipment and mats (`Equipment` in `src/experimental/livingHome/LivingHome.tsx`), three World League prizes, the bag.
 - Rooms with a narrow bed: `public/assets/career-homes/single-2.webp` to `single-4.webp` on the art branch, accepted. They replace the plates of homes 2 to 4 together with their thumbnails, `REST_SPOTS`, the points in `scripts/bed-covers.py` (then run it) and a look at the buttons, ledge and mat in `HomeRoom.tsx`. Check on GitHub first: a separate pull request for this was in work.
 - Push-ups: `public/assets/career-art/home/pushups.webp` on the art branch, accepted. The man is ours and the motion holds together; only the hair at the right edge is cut.
-- Five more exercises are being drawn: `rope`, `footwork`, `wall`, `throws`, `overheads`, in `public/assets/career-art/home/`.
+- Skipping rope: `public/assets/career-art/home/rope.webp` on the art branch, from commit `248c8abf`, accepted: one man, same arms, nothing cut. The rope itself is drawn in code.
+- Still to be drawn: `footwork`, `wall`, `throws`, `overheads`. Antigravity's image quota ran out and returns about 1 January 2027, 07:05 UTC. Then the owner writes "continue" in the same Antigravity chat; the script goes on with `home-footwork`. Wire push-ups and rope without waiting for them.
 
 ## Take the exercise frames
 1. `git fetch origin antigravity/career-art-5`, then `git checkout origin/antigravity/career-art-5 -- public/assets/career-art/home`. They arrive already cut: 1280x320, four frames of 320x320, feet on the lower edge. No cutting is needed. The raw sheets are only on the owner's Mac in `art-raw/`; there `python3 scripts/antigravity/cut-art.py <sheet>` cuts one again.
