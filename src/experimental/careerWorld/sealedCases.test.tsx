@@ -1,8 +1,9 @@
+import { existsSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { ArchiveCase } from '../bplus/archive';
 import type { DeltaState } from '../w19/deltaEngine';
-import { CaseOpening, CaseRow } from './CaseOpening';
+import { CaseHero, CaseOpening, CaseRow } from './CaseOpening';
 import { openCase, readNote, sealedIn, veiled } from './sealedCases';
 
 const shirt = '1:jersey:common', shoes = '1:shoes:rare';
@@ -34,6 +35,13 @@ describe('a won case stays closed until it is opened', () => {
   it('does not say what is inside before the opening', () => {
     expect(renderToStaticMarkup(<CaseRow count={2} onOpen={() => {}} />)).toMatch(/2 are waiting.*2 cases/);
     expect(renderToStaticMarkup(<CaseRow count={1} onOpen={() => {}} />)).not.toMatch(/Jersey|Common/);
+  });
+  it('shows the plain case until it opens, whatever is inside', () => {
+    expect(renderToStaticMarkup(<CaseHero onOpen={() => {}} />).match(/cases\/\w+-\w+/g)!.filter(name => !name.startsWith('cases/common'))).toEqual([]);
+    const html = renderToStaticMarkup(<CaseOpening receipt={won(shoes)} state={career([won(shoes)], [shoes])} onWear={() => {}} onClose={() => {}} />);
+    const shown = html.match(/<img[^>]*data-shown[^>]*>/g)!;
+    expect(shown).toHaveLength(1); expect(shown[0]).toContain('cases/rare-open');
+    for (const rank of ['common', 'rare', 'epic', 'legendary']) for (const lid of ['closed', 'ajar', 'open']) expect(existsSync(`public/assets/career-art/cases/${rank}-${lid}.webp`)).toBe(true);
   });
   it('gives the item, the points and one button to wear it', () => {
     const box = won(shirt), html = renderToStaticMarkup(<CaseOpening receipt={box} state={career([box], [shirt])} onWear={() => {}} onClose={() => {}} />);
