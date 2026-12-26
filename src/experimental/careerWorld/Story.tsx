@@ -49,7 +49,7 @@ function BoardPage({ inc, chapter, ru }: { inc: IncState | undefined; chapter: n
   const cup = PAGE_CUP[chapter], rows = pageRows(inc?.world, cup, chapter === BOOK_ONE), missing = cup && rows.at(-1)?.[0] !== cup;
   return <div className="cw-page"><ol>{(missing ? rows.slice(-3) : rows).map(row => <li key={row[0]}><TitleArt id={row[0]} /><strong>{titleName(row[0])[ru ? 1 : 0].split(': ').at(row[0].startsWith('club') ? 0 : -1)}</strong><b className="x2-num">{row[3]}:{row[4]}</b></li>)}
     {missing && <li><TitleArt id={cup} /><strong>{titleName(cup)[ru ? 1 : 0].split(': ').at(-1)}</strong></li>}
-    {chapter === BOOK_ONE && <li data-small=""><Swords aria-hidden="true" /><strong>{ru ? 'Мировая лига' : 'World League'}</strong><Check size={18} strokeWidth={4} aria-hidden="true" /></li>}
+    {chapter === BOOK_ONE && <li data-small=""><Swords aria-hidden="true" /><strong>First cup set won</strong><Check size={18} strokeWidth={4} aria-hidden="true" /></li>}
     <li data-blank="" aria-hidden="true" /></ol></div>;
 }
 function PropArt({ prop, inc, chapter, ru }: { prop: Prop; inc: IncState | undefined; chapter: number; ru: boolean }) {

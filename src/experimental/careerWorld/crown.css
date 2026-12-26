@@ -11,3 +11,11 @@
 /* A phone browser on a small screen: one line each, so that the plans stay above the play button. */
 @media (max-height: 540px) { .x2 .cw-crown, .x2 .cw-crown + .cw-ground { min-height: 32px; margin-top: 4px; padding-block: 1px; } .cw-crown-text small, .cw-crown-run small, .cw-crown + .cw-ground small { display: none; } .x2 .cw-crown > svg { width: 20px; height: 20px; }
   .cw-crown + .cw-ground .cw-bounce { height: 28px; } .cw-crown + .cw-ground .cw-ground-won { grid-template-columns: repeat(4, 20px); } .cw-crown + .cw-ground .cw-ground-won i { width: 20px; height: 15px; } }
+.x2 .cw-guest { grid-template-columns: minmax(0, 1fr) auto; } .x2 .cw-guest .cw-crown-text small { font-size: 14px; line-height: 1.3; color: #f2f7fa; }
+.cw-evenings { display: inline-flex; gap: 4px; } .cw-evenings i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid #ffd447; } .cw-evenings i[data-on] { background: #ffd447; } .cw-crown-line .cw-evenings { margin-top: 5px; }
+/* The place in the world: one line under the road, and a card on the day the last club is won. */
+.x2 .cw-place { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 8px; margin: 0; font-size: 15px; } .cw-place b { font-size: 18px; } .cw-place svg { flex: none; } .cw-place svg ~ b { color: var(--x2-gold, #e8b84a); }
+.x2 .cw-entry { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 12px; padding: 12px; border: 1.5px solid rgba(255, 212, 71, .6); border-radius: 14px; background: linear-gradient(90deg, rgba(255, 212, 71, .16), rgba(255, 212, 71, .04)); text-align: left; }
+.cw-entry > b { font-size: 30px; line-height: 1; color: #ffd447; } .cw-entry > div { display: grid; min-width: 0; } .cw-entry > div strong { font-size: 17px; } .cw-entry > div span { font-size: 14px; }
+.x2 .cw-entry > p { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; margin: 0; font-size: 15px; } .cw-entry p img { flex: none; width: 36px; height: 36px; object-fit: contain; } .cw-entry p b { color: #ffd447; }
+.x2 .cw-event-way { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; width: 100%; margin: 0; font-size: 15px; text-align: left; } .cw-event-way .cw-bar { grid-column: 1 / -1; width: 100%; }

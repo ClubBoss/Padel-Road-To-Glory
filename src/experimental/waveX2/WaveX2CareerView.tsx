@@ -22,7 +22,7 @@ import { useSealedCases, veiled } from '../careerWorld/sealedCases';
 import { keepOwnSide, readOwnSide } from '../careerWorld/ownSide';
 import { OpeningStrip, QuestCard, ResultSteps, stage as worldStage, StoryScene } from '../careerWorld/Story';
 import { RivalStars } from '../careerWorld/RivalBook';
-import { crownCall } from '../careerWorld/crown';
+import { crownCall, defended } from '../careerWorld/crown';
 import { GroundStrip } from '../careerWorld/GroundStrip';
 import type { Ground } from '../livePractice/ground';
 import { StoryBoard, type BoardTab } from '../careerWorld/StoryBoard';
@@ -40,7 +40,7 @@ import { careerPartnerEligible, usesTitleSeries } from '../v10d/career';
 import { bringTitles } from '../careerWorld/titleStake';
 import { bringDucks } from '../careerWorld/duckFans';
 import { bringFans, fameLevel } from '../careerWorld/courtFame';
-import { rankOf } from '../careerWorld/view';
+import { DIVISION_ROMAN, rankOf } from '../careerWorld/view';
 import { bringMates } from '../careerWorld/courtMate';
 import { bringGrown } from '../careerWorld/growthShot';
 import { bringLesson } from '../careerWorld/courtLesson';
@@ -48,7 +48,8 @@ import { clubMentor } from '../livingWorld7/boardModel';
 import { lessonById } from '../careerWorld/lessons';
 import { cabinetTitleIds } from '../careerWorld/cabinet';
 import type { SeasonSources } from '../careerWorld/season';
-import type { RankedCupEvent, RankedCupTier } from '../longTerm/rankedCup';
+import { CUP_GATE, type RankedCupEvent, type RankedCupTier } from '../longTerm/rankedCup';
+import { arenaStep } from '../careerWorld/arenaStep';
 import {RankedHomeEntry} from '../longTerm/RankedHomeEntry';
 import {premiumSport4Enabled} from '../longTerm/flag';
 import { veteranRematchScoutingRecord, veteranRematchPlan, titleRematchPreparationTarget, titleOpeningPlan } from './RematchScouting';
@@ -449,7 +450,7 @@ export function WaveX2CareerView({
   applyMatchRecipe?: (recipe: MatchRecipe, rival: string) => Promise<boolean>;
   startPreparedEarth?: () => Promise<string | undefined>;
   rankedCompetition?: {
-    view:RankedLeagueView;canStart:boolean;canAbandon:boolean;resume:boolean;recoveryPending:boolean;
+    view:RankedLeagueView;/** The road has reached the League. */open?:boolean;canStart:boolean;canAbandon:boolean;resume:boolean;recoveryPending:boolean;
     activeLegs:readonly {rival:string;gamesFor:number;gamesAgainst:number;won:boolean}[];
     start:()=>Promise<DeltaState|undefined>;
     prepare:(ordinal:number,leg:0|1,plan:MatchPlan,side?:'left'|'right')=>Promise<DeltaState|undefined>;
@@ -922,16 +923,21 @@ export function WaveX2CareerView({
   // Career Reputation names a cup as the next goal only while the player may really enter it.
   const cupKeys=rankedCup?.titles?(['open','regional','national','world'] as const).filter(rankedEntryAvailable).join():undefined;
   const cupLeague=rankedCup?.access.ready===false&&rankedCup.access.reason==='mini-win-required';
+  const crownGate=rankedCup?([['open',rankedCup.access],['regional',rankedCup.regionalAccess],['national',rankedCup.nationalAccess],['world',rankedCup.worldAccess]] as const).find(([,a])=>a?.ready===false&&a.reason==='defences-required')?.[0]:undefined;
+  const leagueStage=rankedCompetition?.view.road,worldRoadKey=incremental?.inc.world&&rankedCup?.titles?JSON.stringify({defended:defended(incremental.inc.world),
+    begun:Boolean(rankedCup.history?.some(e=>e.legs.some(l=>l.won))||cupActive?.playerLegs.some(l=>l.won)||rankedCompetition?.view.careerTable.some(r=>r.id==='you'&&r.wins>0)),
+    ...(crownGate?{gate:{tier:crownGate,need:CUP_GATE[crownGate]}}:{}),...(leagueStage?{division:{...leagueStage,open:Boolean(rankedCompetition?.open)}}:{})}):undefined;
   const cupTitleKey=rankedCup?.titles&&JSON.stringify(rankedCup.titles);
-  const reputationCups=useMemo<CupProgress|undefined>(()=>cupKeys===undefined||!cupTitleKey?undefined:{titles:JSON.parse(cupTitleKey) as CupTitles,open:cupKeys?cupKeys.split(',') as RankedCupTier[]:[],...(cupLeague?{league:true as const}:{})},[cupKeys,cupTitleKey,cupLeague]);
+  const reputationCups=useMemo<CupProgress|undefined>(()=>cupKeys===undefined||!cupTitleKey?undefined:{titles:JSON.parse(cupTitleKey) as CupTitles,open:cupKeys?cupKeys.split(',') as RankedCupTier[]:[],...(cupLeague?{league:true as const}:{}),...(worldRoadKey?JSON.parse(worldRoadKey) as Pick<CupProgress,'begun'|'defended'|'gate'|'division'>:{})},[cupKeys,cupTitleKey,cupLeague,worldRoadKey]);
   /** Career World reads the ranked layer's own decisions; it never admits or draws an event itself. */
-  const worldSeason:SeasonSources|undefined=rankedCup?.titles&&incremental?.inc.world?{titles:rankedCup.titles,history:rankedCup.history??[],
+  const openTour=state.tour?.active?arenaStep(state)?.tour:undefined;
+  const worldSeason:SeasonSources|undefined=rankedCup?.titles&&incremental?.inc.world?{...(reputationCups?.defended!==undefined?{road:reputationCups}:{}),...(rankedCompetition?.view.field?{league:rankedCompetition.view.field}:{}),...(openTour?{tour:openTour}:{}),titles:rankedCup.titles,history:rankedCup.history??[],
     access:{open:rankedCup.access,regional:rankedCup.regionalAccess,...(rankedCup.nationalAccess?{national:rankedCup.nationalAccess}:{}),...(rankedCup.worldAccess?{world:rankedCup.worldAccess}:{})},
     can:(['league','open','regional','national','world'] as const).filter(rankedEntryAvailable),
     ...(cupActive?{active:{id:cupActive.tier??'open',leg:cupActive.playerLegs.length?1 as const:0 as const,next:cupActive.next.rivalName}}:rankedActive?{active:{id:'league' as const,leg:rankedActive.played?1 as const:0 as const,next:rankedActive.next.name}}:{})}:undefined;
   const rankedReviewBlocked=Boolean(!visualPilot||competitionActive||state.draft||state.tour?.active||state.trialPartner||competitionDisabled);
   const currentRankedReview=validRankedEntryReview(rankedEntryReview,state.athlete.createdAtMs,state.matchSeq,rankedReviewBlocked,rankedEntryAvailable);
-  const rankedReviewOpponent=currentRankedReview?rankedEntryOpponent(currentRankedReview.tier,rankedEntryAvailable('league'),{
+  const rankedReviewOpponent=currentRankedReview?rankedEntryOpponent(currentRankedReview.tier,rankedCompetition?.view.field,{
     open:rankedCup?.access,regional:rankedCup?.regionalAccess,national:rankedCup?.nationalAccess,world:rankedCup?.worldAccess,
   }):undefined;
   const reviewRankedEntry=(tier:RankedEntryTier,keyboard:boolean,section:RankedEntrySection='equipment',priorPoint?:RankedPriorPoint)=>{
@@ -1002,7 +1008,7 @@ export function WaveX2CareerView({
   /** Career World: the event that is being played, for its own Home line and Match screen. */
   const eventNow:EventNow|undefined=!incremental?.inc.world?undefined:cupActive?{id:cupActive.tier??'open',name:rankedEntryLabel(cupActive.tier??'open',t),next:cupActive.next.rivalName,leg:cupActive.playerLegs.length,of:2,
     played:cupActive.playerLegs.map(leg=>({rival:cupActive.roster.find(pair=>pair.id===leg.rivalId)?.name??'',won:leg.won,gamesFor:leg.gamesFor,gamesAgainst:leg.gamesAgainst}))}:
-    rankedActive?{id:'league',name:rankedEntryLabel('league',t),next:rankedActive.next.name,leg:rankedActive.played,of:2,played:rankedCompetition?.activeLegs??[]}:undefined;
+    rankedActive?{id:'league',...(rankedActive.div?{division:rankedActive.div}:{}),name:`${rankedEntryLabel('league',t)}${rankedActive.div?` ${DIVISION_ROMAN[rankedActive.div]}`:''}`,next:rankedActive.next.name,leg:rankedActive.played,of:2,played:rankedCompetition?.activeLegs??[]}:undefined;
   const rankedCupResult=Boolean(rankedCup&&liveRecord?.setup.rankedCupEventV1&&liveRecord.setup.seq===state.matchSeq);
   const rankedMiniResult=Boolean(rankedCompetition&&liveRecord?.setup.rankedEventV1&&liveRecord.setup.seq===state.matchSeq);
   const rankedResult=rankedCupResult||rankedMiniResult;
@@ -1793,8 +1799,9 @@ export function WaveX2CareerView({
   // Kept while the court is open, where this view is gone; the next career sets its own.
   useEffect(() => { bringFans(fame ? { name: fameName, level: fame } : undefined); }, [fame, fameName]);
   const ownTitles = incremental?.inc.world && cabinetTitleIds(state, reputationCups?.titles, incremental.inc.world.titles).join(), lastTitleSet = !usesTitleSeries(state) || state.world?.series.won === 1;
+  const division = reputationCups?.division, lastDivisionSet = division?.div && division.need - division.have === 1 ? division.div : undefined;
   // Which wins would bring a new title: the hall celebrates it on court, before the result is opened.
-  useEffect(() => { bringTitles(ownTitles === undefined ? undefined : { cleared: state.cleared, ids: ownTitles.split(','), last: lastTitleSet }); }, [ownTitles, state.cleared, lastTitleSet]);
+  useEffect(() => { bringTitles(ownTitles === undefined ? undefined : { cleared: state.cleared, ids: ownTitles.split(','), last: lastTitleSet, ...(lastDivisionSet ? { league: lastDivisionSet } : {}) }); }, [ownTitles, state.cleared, lastTitleSet, lastDivisionSet]);
   const closeScene = (id: SceneId) => {
     const person = personScene(id), mark = person && sceneMark(...person);
     if (typeof id === 'number') { if (id + 1 > storySeen) rememberStory(id + 1); }
@@ -3534,7 +3541,7 @@ export function WaveX2CareerView({
             pairsOpen={!incremental?.inc.world || sectionOpen('pairs')}
             worldPanel={incremental?.inc.world ? extra => <CareerWorldPanel extra={extra} onResume={state.draft || state.tour?.active ? keyboard => goFromControl('matchday', keyboard) : undefined} rpg={convergence?.rpg} mentorsOpen={sectionOpen('mentors')} mentor={Number.isNaN(stepMentor) ? undefined : stepMentor} strip={worldStrip} life={{ cups: reputationCups, chapter: worldChapter, seen: storySeen, onScene: setWorldScene, onRivals: keyboard => openBoard('rivals', keyboard), unwatched: waiting.length > 0 }} story={<StoryBoard state={state} inc={incremental.inc} cups={reputationCups} chapter={worldChapter} seen={storySeen} tab={boardTab} onTab={setBoardTab} onScene={setWorldScene} onGo={worldBlocked || state.draft ? undefined : followStep} ru={ru} />} career={worldCareer} state={state} inc={incremental.inc} act={incremental.act} t={t} ru={ru}
               disabled={disabled || Boolean(onReopen) || pendingPlay || Boolean(problemText)} next={worldNext}
-              onNext={worldNext ? keyboard => followGoal(worldNext, homeLifeRoutes, keyboard) : undefined} onCompete={enterEvent} onEventGear={rankedReviewBlocked ? undefined : (tier, keyboard) => reviewRankedEntry(tier, keyboard)} season={worldSeason} record={liveRecord} onAlbum={(goal, keyboard) => followGoal(goal, homeLifeRoutes, keyboard)}
+              onNext={worldNext ? keyboard => followGoal(worldNext, homeLifeRoutes, keyboard) : undefined} onCompete={enterEvent} onEventGear={rankedReviewBlocked ? undefined : (tier, keyboard) => reviewRankedEntry(tier, keyboard)} onLeaveTour={state.draft?undefined:()=>{ void onDevelop(cancelDeltaTour); }} season={worldSeason} record={liveRecord} onAlbum={(goal, keyboard) => followGoal(goal, homeLifeRoutes, keyboard)}
               onPrepare={(needs, keyboard) => prepareWorldSet(needs.flatMap(n => n.fix && !n.ok ? [n.fix] : []), keyboard)} /> : undefined}
             clubhouse={clubhouse}
             athleteName={athleteName.value}

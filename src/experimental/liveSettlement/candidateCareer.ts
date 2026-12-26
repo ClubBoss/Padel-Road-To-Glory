@@ -3,12 +3,13 @@ import { isEventSet } from '../livePractice/wholeCourt';
 import {exchangeKnownTechnique} from '../athleteMastery9/techniqueExchange';
 import { eligiblePartnerGrowthDraft, veteranPartnerGrowth, validPartnerMatchHistoryAdvance } from '../longTerm/partnerVeteranGrowth';
 import {worldCourtPolicy} from '../longTerm/worldCourtProfile';
-import { crownCall } from '../careerWorld/crown';
+import { crownCall, defended } from '../careerWorld/crown';
 import type { WorldBlock } from '../careerWorld/model';
 import {admittedWorldCourtPair} from '../longTerm/worldCourtAdmission';
-import {rankedCupAccess,rankedRegionalCupAccess,rankedNationalCupAccess,rankedWorldCupAccess,startRankedCup,type RankedCupTier,cancelRankedCup,rankedCupBinding} from '../longTerm/rankedCup';
+import {rankedCupAccess,rankedRegionalCupAccess,rankedNationalCupAccess,rankedWorldCupAccess,startRankedCup,type CupRoad,type RankedCupTier,cancelRankedCup,rankedCupBinding} from '../longTerm/rankedCup';
 import {hasRankedCupMark,rankedCupMatchesBinding} from '../longTerm/rankedCupMark';
-import {startRankedEvent,cancelRankedEvent,rankedEventBinding} from '../longTerm/rankedWorld';
+import type {CallPairV1} from '../longTerm/callPair';
+import {startRankedEvent,cancelRankedEvent,rankedEventBinding,leagueRoad} from '../longTerm/rankedWorld';
 import {hasRankedEventMark,rankedEventMatchesBinding} from '../longTerm/rankedEventMark';
 import {worldEvidence} from '../longTerm/worldLedger';
 import {primeQuickForm} from '../longTerm/primeQuick';
@@ -152,10 +153,17 @@ function techniqueWriteLocked(save:CandidateSave):boolean {
   return Boolean(s.draft || save.reservation!==null || save.interrupted ||
     s.tour?.active || s.trialPartner || s.sportResearch || save.crownSeries?.active);
 }
+/** Career World opens the cups by sets won for the Crown and the World League by the World Cup. Every other profile keeps the League first. */
+export function cupRoad(save:CandidateSave):CupRoad|undefined{
+ const world=(save as {inc?:{world?:WorldBlock}}).inc?.world;
+ return world?{defended:defended(world)}:undefined;
+}
+/** The World League is the last stage of the road. A career that has entered it before may always come back. */
+export const leagueOpen=(save:CandidateSave):boolean=>!cupRoad(save)||Boolean(save.rankedWorldV1)||Boolean(save.rankedCupV1?.completed.some(e=>e.tier==='world'&&e.legs.length===2&&e.legs.every(l=>l.won)));
 /** Same exact predicate used for voluntary UI entry and durable authority. */
 export function canStartRankedWorld(save:CandidateSave):boolean {
  const s=save.delta;
- return Boolean((save.visionLongTermV1===5||save.visionLongTermV1===6||save.visionLongTermV1===7)&&save.rpg&&!save.rankedWorldV1?.active&&!save.rankedCupV1?.active&&worldEvidence(save)&&s.titles>=FRONTIERS.length&&
+ return Boolean((save.visionLongTermV1===5||save.visionLongTermV1===6||save.visionLongTermV1===7)&&save.rpg&&!save.rankedWorldV1?.active&&!save.rankedCupV1?.active&&worldEvidence(save)&&s.titles>=FRONTIERS.length&&leagueOpen(save)&&
    !techniqueWriteLocked(save)&&!save.earth&&!s.training&&!s.development?.home&&!s.development?.coach&&
    ['Bruno & Alba','Santi & Clara'].every(name=>postCrownOrdinaryLivePair(s,name)));
 }
@@ -168,14 +176,14 @@ export function canStartRankedCup(save:CandidateSave,tier:RankedCupTier='open',r
  const s=save.delta,generatedPolicy=save.worldDrawV1===1?3:rosterPolicy;
  return Boolean((save.visionLongTermV1===6||save.visionLongTermV1===7)&&save.rpg&&!save.rankedWorldV1?.active&&!save.rankedCupV1?.active&&
    worldEvidence(save)&&s.titles>=FRONTIERS.length&&!techniqueWriteLocked(save)&&!save.earth&&!s.training&&!s.development?.home&&!s.development?.coach&&
-   (tier==='open'?rankedCupAccess(s,save.rankedWorldV1).ready:tier==='regional'?rankedRegionalCupAccess(s,save.rankedWorldV1,save.rankedCupV1,save.regionalRotationV1).ready:save.visionLongTermV1===7&&(tier==='national'?rankedNationalCupAccess(s,save.rankedWorldV1,save.rankedCupV1,generatedPolicy).ready:tier==='world'&&rankedWorldCupAccess(s,save.rankedWorldV1,save.rankedCupV1,generatedPolicy).ready)));
+   (tier==='open'?rankedCupAccess(s,save.rankedWorldV1,cupRoad(save)).ready:tier==='regional'?rankedRegionalCupAccess(s,save.rankedWorldV1,save.rankedCupV1,save.regionalRotationV1,cupRoad(save)).ready:save.visionLongTermV1===7&&(tier==='national'?rankedNationalCupAccess(s,save.rankedWorldV1,save.rankedCupV1,generatedPolicy,cupRoad(save)).ready:tier==='world'&&rankedWorldCupAccess(s,save.rankedWorldV1,save.rankedCupV1,generatedPolicy,cupRoad(save)).ready)));
 }
 export function canCancelRankedCup(save:CandidateSave):boolean{
  const binding=rankedCupBinding(save.rankedCupV1);
  return Boolean((save.visionLongTermV1===6||save.visionLongTermV1===7)&&binding&&!save.interrupted?.finished&&
    (!save.delta.draft||rankedCupMatchesBinding(save.delta.draft.rankedCupEventV1,binding,save.delta.draft,save.rankedCupV1?.active?.tier??'open')));
 }
-function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: number, heroMasteryEnabled = false, rivalPlacementEnabled = false, integratedRpg = false, integratedDepthPilot = false, staminaCareer = false, a633Career: boolean|2 = false, elementTraining = false, development = false, rosterPolicy?:2): CandidateSave | null {
+function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: number, heroMasteryEnabled = false, rivalPlacementEnabled = false, integratedRpg = false, integratedDepthPilot = false, staminaCareer = false, a633Career: boolean|2 = false, elementTraining = false, development = false, rosterPolicy?:2, /** The pair a division of the World League has drawn. Only the League itself passes it. */ drawn?:CallPairV1): CandidateSave | null {
   const s = save.delta;
   const integratedMark = integratedDepthPilot ? INTEGRATED_RPG_V5 : INTEGRATED_RPG_V4;
   let delta = s;
@@ -184,7 +192,7 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
     case 'ranked-cup-start': {
       const tier=action.tier??'open';
       if(!canStartRankedCup(save,tier,rosterPolicy))return null;
-      const cup=startRankedCup(save.rankedCupV1,save.identity,s,save.rankedWorldV1,tier,(tier==='national'||tier==='world')?(save.worldDrawV1===1?3:rosterPolicy):undefined,tier==='regional'?save.regionalRotationV1:undefined);
+      const cup=startRankedCup(save.rankedCupV1,save.identity,s,save.rankedWorldV1,tier,(tier==='national'||tier==='world')?(save.worldDrawV1===1?3:rosterPolicy):undefined,tier==='regional'?save.regionalRotationV1:undefined,cupRoad(save));
       return cup?{...save,rankedCupV1:cup}:null;
     }
     case 'prepare-ranked-cup': {
@@ -221,7 +229,7 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
     }
     case 'ranked-world-start': {
       if(!canStartRankedWorld(save))return null;
-      const ranked=startRankedEvent(save.rankedWorldV1,save.identity,s.matchSeq);
+      const ranked=startRankedEvent(save.rankedWorldV1,save.identity,s.matchSeq,cupRoad(save)?leagueRoad(save.rankedWorldV1).div||1:undefined);
       return ranked?{...save,rankedWorldV1:ranked}:null;
     }
     case 'prepare-ranked-world': {
@@ -230,9 +238,9 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
         binding.expectedSeq!==s.matchSeq+1||techniqueWriteLocked(save)||!DELTA_PLANS.includes(action.plan))return null;
       const next=nextSave(save,{type:'prepare',args:[false,action.plan,undefined,false,binding.rivalName],
         postCrownLive:true,courtSideV1:action.courtSideV1},nextRevision,heroMasteryEnabled,rivalPlacementEnabled,integratedRpg,
-        integratedDepthPilot,staminaCareer,a633Career,elementTraining,development);
+        integratedDepthPilot,staminaCareer,a633Career,elementTraining,development,undefined,binding.call);
       if(!next?.delta.draft)return null;
-      const rankedEventV1={ordinal:binding.ordinal,leg:binding.leg,rivalId:binding.rivalId};
+      const rankedEventV1={ordinal:binding.ordinal,leg:binding.leg,rivalId:binding.rivalId,...(binding.div?{div:binding.div}:{})};
       const delta={...next.delta,draft:{...next.delta.draft,rankedEventV1}};
       return rankedEventMatchesBinding(rankedEventV1,binding,delta.draft)&&preparedLiveSetup(delta,save.rpg)?{...next,delta}:null;
     }
@@ -332,8 +340,8 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
         const delta = {...cup, draft: {...cup.draft, lateLiveV1: 1 as const}};
         return preparedLiveSetup(delta, save.rpg) ? {...save, delta, reservation: nextRevision} : null;
       }
-      const call = action.crownCall ? crownCall(s, (save as { inc?: { world?: WorldBlock } }).inc?.world) : undefined;
-      if (action.crownCall && (!action.postCrownLive || revisit !== undefined || !call || call.wait > 0 || action.args[4] !== call.pair.name)) return null;
+      const call = drawn ? { pair: drawn, wait: 0 } : action.crownCall ? crownCall(s, (save as { inc?: { world?: WorldBlock } }).inc?.world) : undefined;
+      if (!drawn && action.crownCall && (!action.postCrownLive || revisit !== undefined || !call || call.wait > 0 || action.args[4] !== call.pair.name)) return null;
       const late = action.lateLive === true, asked = late ? besideTour(s) : s;
       if (action.postCrownLive && (!integratedRpg || !save.rpg || save.crownSeries?.active || save.interrupted ||
           action.args[0] !== false || action.args[2] !== undefined || action.args[3] ||

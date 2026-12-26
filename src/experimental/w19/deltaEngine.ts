@@ -262,6 +262,7 @@ interface DeltaEncounter {
   readonly worldCourtV1?:WorldCourtProfileV1;
   readonly primeQuickV1?:PrimaryAxes;
   readonly clubRevisitV1?:ClubRevisitV1; /** Career World TEST: a pair of the world that came for the Crown. */ readonly callV1?:CallPairV1;
+  readonly rankedEventV1?:import("../longTerm/rankedEventMark").RankedEventMark;
   readonly premiumJourneyV1?:1|2|3;
   readonly manualServiceCareerV1?:1|2|3|4|5|6;
   readonly courtLawV1?:1|2; readonly partnerMannerV1?:1; readonly shotSkillV1?:1; readonly chargeLawV1?:1; readonly placeLawV1?:1; readonly stepLawV1?:1; readonly titleEaseV1?:1; readonly groundV1?:Ground; readonly wholeCourtV1?:1; readonly kitLawV1?:1; readonly depthLawV1?:1;
@@ -283,7 +284,6 @@ interface DeltaEncounter {
 }
 export interface DeltaMatchDraft extends DeltaEncounter {
   readonly partnerGrowthV1?:import("../longTerm/partnerVeteranGrowth").PartnerGrowthV1;
-  readonly rankedEventV1?:import("../longTerm/rankedEventMark").RankedEventMark;
   readonly rankedCupEventV1?:import("../longTerm/rankedCupMark").RankedCupMark;
   /** Live-only formation, never the canonical side-fit input. Omitted from legacy drafts. */
   readonly courtSideV1?: 'left' | 'right';
@@ -789,7 +789,9 @@ function encounterSnapshot(s: DeltaState, champion: boolean, mode: DeltaModifier
  * A played but irrelevant repeat remains useful practice; a scoreless loss retains
  * consolation. Never changes opponent strength, match outcome, or earned entitlements. */
 type SportingScore = Pick<PracticeMatch, 'winner' | 'finalScore'>;
-type RewardedSet = Pick<DeltaEncounter, 'champion' | 'rivalName' | 'arenaEvent' | 'arenaElite' | 'clubRevisitV1' | 'worldCourtV1' | 'callV1'> & Parameters<typeof matchFormat>[0];
+/** Cash of one set in each division of the World League, won and lost. The last title set of the Arena pays 240 and 60. */
+export const LEAGUE_PURSE: Readonly<Record<1 | 2 | 3, readonly [won: number, lost: number]>> = { 3: [15000, 4500], 2: [20000, 6000], 1: [30000, 9000] };
+type RewardedSet = Pick<DeltaEncounter, 'champion' | 'rivalName' | 'arenaEvent' | 'arenaElite' | 'clubRevisitV1' | 'worldCourtV1' | 'callV1' | 'rankedEventV1'> & Parameters<typeof matchFormat>[0];
 
 function archiveSportReward(s: DeltaState, e: RewardedSet, score: SportingScore, match?: PracticeMatch, arena?: ArenaSet, length?: MatchFormat) {
   const f = deltaFrontier(s);
@@ -800,20 +802,21 @@ function archiveSportReward(s: DeltaState, e: RewardedSet, score: SportingScore,
   const tourAttempt = Boolean(event && active && Boolean(active.elite) === Boolean(e.arenaElite) &&
     deltaTourAllowedPlans(s.tour!, event).includes(tactic));
   const newMastery = Boolean(event && arena && !s.arenaMastery?.includes(event) && arena.achieved());
-  const relevant = e.champion
+  const league = e.rankedEventV1?.div;
+  const relevant = league ? true : e.champion
     ? s.cleared < FRONTIERS.length || Boolean(event && !s.arenaMedals?.includes(event)) || tourAttempt || newMastery
     : e.callV1?false // Pays what any repeated Arena set pays: the Crown is the stake, not the purse.
     : e.worldCourtV1?!s.worldCourtHistoryV1?.[e.worldCourtV1.pairId]?.won:(!e.clubRevisitV1 && !canPlayChampion(s)) || !s.world?.rivals[e.rivalName]?.won;
   const gp = score.finalScore.gamesPlayer, go = score.finalScore.gamesOpponent;
-  const lossCash = e.champion ? f.championLossCents : f.ordinaryLossCents;
-  const lossXP = e.champion ? 20 : 12;
+  const lossCash = league ? LEAGUE_PURSE[league][1] : e.champion ? f.championLossCents : f.ordinaryLossCents;
+  const lossXP = e.champion || league ? 20 : 12;
   // Court law 1: only a set verified on court has the short format; Cash follows its length, experience stays per match.
   // An Arena cup pays the same on court as in Quick, whatever its length.
   const format = length ?? (match || event ? 'set' as const : matchFormat(e));
   // A short match can be lost without a game and still be a real one.
   const eligible = relevant && (won || gp > 0 || format !== 'set');
-  if (eligible) return { kind: 'career' as const, purse: formatPurse(won ? (e.champion ? f.championWinCents : f.ordinaryWinCents) : lossCash, format),
-    xp: won ? (e.champion ? 45 : 24) : lossXP };
+  if (eligible) return { kind: 'career' as const, purse: formatPurse(won ? league ? LEAGUE_PURSE[league][0] : (e.champion ? f.championWinCents : f.ordinaryWinCents) : lossCash, format),
+    xp: won ? (e.champion || league ? 45 : 24) : lossXP };
   // Scale consolation by the number of games actually contested, with a positive floor.
   // No real-time delay, daily cap, or reward penalty for using See result.
   const fraction = (Math.min(gp, go) + 1) / (Math.max(gp, go) + 1);

@@ -11,10 +11,13 @@ import type { LivePoint } from '../livePractice/liveObjectives';
 import { hasRankedCupMark } from '../longTerm/rankedCupMark';
 import type { RankedCupV1 } from '../longTerm/rankedCup';
 import { hasRankedEventMark } from '../longTerm/rankedEventMark';
+import { DIVISION_WINS, divisionWins, type RankedWorldV1 } from '../longTerm/rankedWorld';
 import type { LiveMatchRecord } from '../liveSettlement/record';
 import { isGround, type Ground } from '../livePractice/ground';
 import type { CallPairV1 } from '../longTerm/callPair';
 import { settleCrown, validCrown, type Crown } from './crown';
+import { settleGuest, validGuests, type Guests } from './guests';
+import { isGuestId } from '../longTerm/callPair';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { DELTA_ARENA_EVENTS, DELTA_ARENA_RIVALS, type DeltaArenaEvent, type DeltaState } from '../w19/deltaEngine';
 import { settleDeal, validDeals, validThings, type Deals, type Things } from './life';
@@ -88,6 +91,8 @@ export type WorldBlock = {
   things?: Things;
   /** Who came for the Crown and who holds it, see crown.ts. Absent until the first call is played. */
   crown?: Crown;
+  /** Evenings with old friends after the Crown, see guests.ts. */
+  guests?: Guests;
   /** Losses in a row over all pairs, counted from the first set with this field. */
   slump?: number;
   /** What somebody said about the last set, see voices.ts. */
@@ -111,7 +116,7 @@ export type SetFact = Readonly<{
   plan?: MatchPlan; side?: 'left' | 'right'; partner?: string; /** The club court of the set, after the Crown. */ ground?: Ground; /** A pair of the world that came for the Crown. */ call?: CallPairV1;
 }>;
 export type SettledResult = { source: string; record?: LiveMatchRecord };
-type Host = Readonly<{ delta: DeltaState; rankedCupV1?: RankedCupV1; result?: SettledResult | null }>;
+type Host = Readonly<{ delta: DeltaState; rankedCupV1?: RankedCupV1; rankedWorldV1?: RankedWorldV1; result?: SettledResult | null }>;
 const PLAN_OF = { attacking: 'net_pressure', defensive: 'patient_defense', balanced: 'balanced' } as const;
 const games = (a: number, b: number, won: boolean) => Number.isSafeInteger(a) && Number.isSafeInteger(b) && a >= 0 && b >= 0 && a <= 99 && b <= 99 && (won ? a > b : b > a);
 
@@ -125,7 +130,7 @@ export function settledFact(h: Host): SetFact | undefined {
     return { seq: setup.seq, live: true, rival: setup.rivalName, won, gamesFor: a, gamesAgainst: b, champion: setup.champion,
       ranked: hasRankedCupMark(setup) || hasRankedEventMark(setup), veteran: Boolean(setup.clubRevisitV1), partner: setup.partnerId,
       ...(cup && setup.champion && setup.frontierIndex === 3 ? { event: cup } : {}),
-      ...(record.changeover ? {} : { plan: PLAN_OF[setup.styles.near] }), ...(setup.courtSideV1 ? { side: setup.courtSideV1 } : {}), ...(isGround(setup.groundV1) ? { ground: setup.groundV1 } : {}), ...(setup.callV1 ? { call: setup.callV1 } : {}) };
+      ...(record.changeover ? {} : { plan: PLAN_OF[setup.styles.near] }), ...(setup.courtSideV1 ? { side: setup.courtSideV1 } : {}), ...(isGround(setup.groundV1) ? { ground: setup.groundV1 } : {}), ...(setup.callV1 && !setup.rankedEventV1 ? { call: setup.callV1 } : {}) };
   }
   if (result?.source === 'live') return undefined; // Never substitute a Quick receipt for an unbound Live result.
   const last = delta.last;
@@ -202,6 +207,10 @@ function firstTitleHere(h: Host, f: SetFact, prior?: PriorCounters): string | un
       (record ? record.setup.frontierIndex === prior.cleared : d.last?.advanced === true)) return `club-${prior.cleared}`;
   if (f.event && f.champion && prior.medals !== undefined && d.arenaMedals?.length === prior.medals + 1 &&
       d.arenaMedals.at(-1) === f.event) return `medal-${f.event}`;
+  const div = record?.setup.rankedEventV1?.div;
+  // The set that carries the pair out of a division of the World League.
+  if (record && div) { const event = h.rankedWorldV1 && [h.rankedWorldV1.active, h.rankedWorldV1.completed.at(-1)].find(e => e?.legs.at(-1)?.matchId === record.matchId);
+    return event && divisionWins(h.rankedWorldV1, div) === DIVISION_WINS[div] ? `league-${div}` : undefined; }
   const mark = record?.setup.rankedCupEventV1, completed = h.rankedCupV1?.completed;
   if (!record || mark?.leg !== 1 || !completed) return;
   const event = completed.at(-1), final = event?.legs[1];
@@ -227,11 +236,14 @@ export function settleWorld(h: Host, world: WorldBlock, renownRank: number, prio
   next = { ...next, rivals: { ...world.rivals, [fact.rival]: rememberRival(before, fact) } };
   const crown = settleCrown(world, fact, String(d.athlete.createdAtMs));
   if (crown) next = { ...next, crown };
+  const guests = settleGuest(world, fact);
+  if (guests) next = { ...next, guests };
   const form = h.result?.record ? forms.get(h.result.record) : undefined;
   next = { ...next, ...rememberMoments(world, fact, d, path?.[1], form) };
   const met = d.world?.rivals && Object.hasOwn(d.world.rivals, fact.rival) ? d.world.rivals[fact.rival]!.played : 0;
   const title = firstTitleHere(h, fact, prior);
-  const voice = voiceFor(fact, { rival: before, slump: world.slump ?? 0, run: world.streak?.[0] ?? 0, ...(said ? { said } : {}) }, { met, gap: path && fact.won ? closedGap(path[1]) : 0, lead: path && !fact.won ? lostLead(path[1]) : 0,
+  // An old friend has the last word of the evening.
+  const voice = fact.call && isGuestId(fact.call.id) ? undefined : voiceFor(fact, { rival: before, slump: world.slump ?? 0, run: world.streak?.[0] ?? 0, ...(said ? { said } : {}) }, { met, gap: path && fact.won ? closedGap(path[1]) : 0, lead: path && !fact.won ? lostLead(path[1]) : 0,
     crown: Boolean(title && !world.titles.some(t => t[0] === title) && fact.partner), together: fact.partner ? d.athlete.story.pairHistory?.[fact.partner]?.played ?? 0 : 0 });
   next = { ...next, slump: slumpAfter(world, fact.won), ...(voice ? { said: remember(fact.seq, voice) } : {}) };
   if (title && !world.titles.some(t => t[0] === title))
@@ -293,7 +305,7 @@ const validGuide = (g: unknown) => obj(g) && (g.story === undefined || int(g.sto
 
 const int = (n: unknown, lo = 0, hi = Number.MAX_SAFE_INTEGER): n is number => Number.isSafeInteger(n) && Number(n) >= lo && Number(n) <= hi;
 const AXES: readonly string[] = ['power', 'agility', 'control'], PLANS: readonly string[] = ['balanced', 'net_pressure', 'patient_defense'];
-const TITLE_ID = /^(club-[0-3]|medal-(glass|overhead|precision)|cup-(open|regional|national|world))$/;
+const TITLE_ID = /^(club-[0-3]|medal-(glass|overhead|precision)|cup-(open|regional|national|world)|league-[1-3])$/;
 const obj = (x: unknown): x is Record<string, unknown> => Boolean(x) && typeof x === 'object' && !Array.isArray(x);
 const name = (x: unknown): x is string => typeof x === 'string' && x.length > 0 && x.length <= 60;
 export const isDrillChoice = (x: unknown): x is DrillChoice => Array.isArray(x) && x.length === 2 && AXES.includes(x[0] as string) && (x[1] === 0 || x[1] === 1);
@@ -321,7 +333,7 @@ export function validWorld(raw: unknown, matchSeq = Number.MAX_SAFE_INTEGER): ra
     new Set(w.titles.map(t => t[0])).size !== w.titles.length || !rising(w.titles, 1, false)) return false;
   if (!w.lessons.every(l => Array.isArray(l) && l.length === 2 && lessonById(l[0]) && seqOk(l[1])) || new Set(w.lessons.map(l => l[0])).size !== w.lessons.length || !rising(w.lessons, 1, true)) return false;
   if (w.ambition !== undefined && (typeof w.ambition !== 'string' || w.ambition.length > 80)) return false;
-  if (!validMoments(w) || w.crown !== undefined && !validCrown(w.crown, w.seq)) return false;
+  if (!validMoments(w) || w.crown !== undefined && !validCrown(w.crown, w.seq) || w.guests !== undefined && !validGuests(w.guests, w.crown?.n ?? 0)) return false;
   if ((w.deals !== undefined && !validDeals(w.deals, w.seq)) || (w.things !== undefined && !validThings(w.things, w.deals))) return false;
   if ((w.slump !== undefined && !int(w.slump, 0, w.seq)) || (w.said !== undefined && !validSaid(w.said, w.seq))) return false;
   if (w.grown !== undefined && !validGrown(w.grown, w.seq)) return false;

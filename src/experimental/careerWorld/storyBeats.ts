@@ -74,14 +74,14 @@ export const BEATS: readonly (readonly Beat[])[] = [
   [
     add(['elena'], 'All three Arena cups are yours. Elena takes down her old photo and puts up a blank page for your next matches.'),
     { who: ['mateo', 'sofia'], text: ['Mateo suggests a smash contest; Sofia says the winner buys tea.', 'Матео предлагает конкурс смэшей, София говорит: «Победитель покупает чай».'] },
-    add(['sofia'], '“You have beaten every club,” says Sofia. “Next comes the World League.”'),
+    add(['sofia'], '“You have beaten every club,” says Sofia. “Next comes the Open Cup.”'),
     add([], 'That evening the duck sticker comes off in your hand. Under it are all four marks.', { prop: 'duck3' }),
     add([], 'They are the marks from Lucas’s notebook. The racket of the lost pair has been on your wall from the start.', { prop: 'duck3' }),
   ],
   // Book two: the lost pair. Rewritten on 25 Dec 2026 with the raffle racket; lines kept from the first version still have both languages.
   [
     add([], 'You stick the duck back on, a little crooked. Somebody takes a photo. By Friday the whole world has seen it.', { prop: 'duck3' }),
-    add([], 'You win your first set in the World League. There are rubber ducks in the stands.'),
+    add([], 'You win your first set in a cup. There are rubber ducks in the stands.'),
     add(['nora', 'sam'], '“I only came for the padel,” says Nora. She is holding two ducks.'),
     add(['elena'], 'Elena does not laugh. “Could you turn that racket to the wall?” she asks. “At least on Sundays.”'),
     add(['elena'], '“You know whose racket it is,” you say. “I know whose it was,” says Elena. That is all she says.'),

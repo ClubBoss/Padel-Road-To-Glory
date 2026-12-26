@@ -14,14 +14,14 @@ import { openSheet, Sheet } from './Sheet';
 
 /** A ranked event that is being played, read from the ranked layer. Nothing here admits, draws or settles a set. English only for now. */
 export type EventNow = Readonly<{
-  id: SeasonEventId; name: string; next: string; /** Index of the next set and how many sets the event can have. */ leg: number; of: number;
+  id: SeasonEventId; /** The division of the League that is played, for its shield. */ division?: 1 | 2 | 3; name: string; next: string; /** Index of the next set and how many sets the event can have. */ leg: number; of: number;
   played: readonly Readonly<{ rival: string; won: boolean; gamesFor: number; gamesAgainst: number }>[];
 }>;
 /** A cup is won in two steps; a league has sets of equal weight. */
 export const stageName = (e: Pick<EventNow, 'id' | 'leg' | 'of'>, leg = e.leg) => e.id === 'league' ? `Set ${leg + 1} of ${e.of}` : leg + 1 === e.of ? 'Final' : 'Semi-final';
 
-function EventArt({ id, size }: { id: SeasonEventId; size: number }) {
-  const cup = tourCupArt(id);
+function EventArt({ event: { id, division }, size }: { event: Pick<EventNow, 'id' | 'division'>; size: number }) {
+  const cup = tourCupArt(division ? `league-${division}` : id);
   return cup ? <img className="cw-event-art" src={cup} alt="" width={size} height={size} decoding="async" /> : <Medal className="cw-event-art" size={size * .8} strokeWidth={1.6} aria-hidden="true" />;
 }
 /** The way through the event: what has been played, what is next and the prize at the end. */
@@ -30,7 +30,7 @@ function EventRoad({ event }: { event: EventNow }) {
     {Array.from({ length: event.of }, (_, i) => { const done = event.played[i];
       return <li key={i} data-state={done ? done.won ? 'won' : 'lost' : i === event.leg ? 'now' : 'later'}>
         <small>{event.id === 'league' ? `Set ${i + 1}` : stageName(event, i)}</small>{done ? <b className="x2-num" aria-label={`${done.won ? 'Won' : 'Lost'} ${done.gamesFor} to ${done.gamesAgainst} against ${done.rival}`}>{done.gamesFor}–{done.gamesAgainst}</b> : <b>{i === event.leg ? 'Next' : '–'}</b>}</li>; })}
-    <li data-state="prize" aria-hidden="true"><EventArt id={event.id} size={40} /></li>
+    <li data-state="prize" aria-hidden="true"><EventArt event={event} size={40} /></li>
   </ol>;
 }
 
@@ -51,7 +51,7 @@ export function EventSet({ event, you, partner, plan, records, onPlan, about, gr
 }) {
   const sheet = useRef<HTMLDialogElement>(null), [leaving, setLeaving] = useState(false), mate = PARTNERS_CATALOG[partner]?.name.split(' ')[0];
   return <section className="cw-event-set" data-testid="cw-event-set" data-event={event.id}>
-    <header><EventArt id={event.id} size={36} /><h2>{event.name}</h2><strong>{stageName(event)}</strong></header>
+    <header><EventArt event={event} size={36} /><h2>{event.name}</h2><strong>{stageName(event)}</strong></header>
     <div className="cw-event-pairs" data-testid="cw-event-pairs">
       <div data-own=""><span className="cw-event-faces"><HeroFace full decoding="async" /><img src={partnerPortrait(partner, true)} alt="" decoding="async" /></span><strong>{you}{mate && <small>with {mate}</small>}</strong></div>
       <b aria-hidden="true">VS</b>

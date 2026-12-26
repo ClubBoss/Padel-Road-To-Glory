@@ -61,7 +61,7 @@ it.skipIf(!process.env.PADEL_REGIONAL_ROTATION_B79)('rotates after one actually 
    await play({type:'prepare-ranked-cup',ordinal:b.ordinal,leg:b.leg,plan:'balanced',courtSideV1:'right'});
  }while(s.save.rankedCupV1?.active);
  const after=access(1);if(!after.ready)throw Error('expected second edition');
- const next=rankedEntryOpponent('regional',false,{regional:after});
+ const next=rankedEntryOpponent('regional',undefined,{regional:after});
  expect(next).not.toBe(first.roster[0].name);
  const finished=s.save.rankedCupV1!.completed, cycles=actualRankedCycles(s.save.rankedWorldV1,s.save.rankedCupV1,s.save.identity);
  if(process.env.PADEL_REGIONAL_ROTATION_OUTPUT)writeFileSync(process.env.PADEL_REGIONAL_ROTATION_OUTPUT,JSON.stringify({row:s.row,claims,qaOnly:'QA-only memory clone, genuinely completed Regional; no user migration.'}));

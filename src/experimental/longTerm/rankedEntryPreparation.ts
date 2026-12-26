@@ -1,4 +1,3 @@
-import {rankedRoster} from './rankedWorld';
 import type {RankedPriorPoint} from './rankedCupFollowup';
 export type RankedEntrySection='equipment'|'talents'|'partner';
 export type RankedEntryTier='league'|'open'|'regional'|'national'|'world';
@@ -19,8 +18,8 @@ export function validRankedEntryReview(target:RankedEntryReview|undefined,career
  * cup admission freezes the first pair as your semifinal. Missing/locked
  * admission must never fall back to the unrelated ordinary rival. */
 type EntryAccess=Readonly<{ready:true;roster:readonly {name:string}[]}|{ready:false}>;
-export function rankedEntryOpponent(tier:RankedEntryTier,leagueReady:boolean,accesses:Readonly<Partial<Record<Exclude<RankedEntryTier,'league'>,EntryAccess>>>):string|undefined{
- if(tier==='league')return leagueReady?rankedRoster()[0].name:undefined;
+export function rankedEntryOpponent(tier:RankedEntryTier,league:readonly string[]|undefined,accesses:Readonly<Partial<Record<Exclude<RankedEntryTier,'league'>,EntryAccess>>>):string|undefined{
+ if(tier==='league')return league?.[0];
  const access=accesses[tier];
  return access?.ready?access.roster[0]?.name:undefined;
 }

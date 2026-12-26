@@ -75,6 +75,7 @@ export interface NextMatch extends MatchSelection {
   readonly lateLive?: true;
   /** Career World TEST: the pair that came for the Crown. Played on court only. */
   readonly call?: CallPairV1;
+  /** The caller is an old friend, and the Crown is not at stake. */ readonly guest?: true;
   /** They hold the Crown now. */
   readonly crownTaken?: true;
 }
@@ -120,7 +121,7 @@ export const cupNeedsCourt = (next: Pick<NextMatch, 'arenaEvent' | 'lateLive' | 
 export function callIntent(state: DeltaState, call: CrownCall | undefined, postCrownLive: boolean): NextMatch | undefined {
   const tour = Boolean(state.tour?.active), regular = FRONTIERS.at(-1)!.ordinaryRivals[0]!.name;
   if (!call || call.wait > 0 || !postCrownLive || state.draft || !postCrownOrdinaryLivePair(tour ? besideTour(state) : state, regular)) return undefined;
-  return { champion: false, rivalName: call.pair.name, rivalStyle: CALL_STYLE_NAME[call.pair.style], ordinaryName: call.pair.name, live: false, call: call.pair, ...(call.taken ? { crownTaken: true as const } : {}), ...(tour ? { lateLive: true as const } : { postCrownOrdinaryLive: true as const }) };
+  return { champion: false, rivalName: call.pair.name, rivalStyle: CALL_STYLE_NAME[call.pair.style], ordinaryName: call.pair.name, live: false, call: call.pair, ...(call.guest ? { guest: true as const } : {}), ...(call.taken ? { crownTaken: true as const } : {}), ...(tour ? { lateLive: true as const } : { postCrownOrdinaryLive: true as const }) };
 }
 
 /** A read-only playtest projection. Never silently substitutes an invalid explicit choice. */

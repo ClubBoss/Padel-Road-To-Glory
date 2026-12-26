@@ -3,7 +3,7 @@ import { matchFormat } from '../livePractice/courtLaw';
 import { planWord } from '../careerWorld/planNames';
 import type { CareerGoals } from '../careerWorld/ambition';
 import type { HorizonGoal } from './careerHorizonPlan';
-import { RankGain, TitleArt, ResultAmbition, ResultWorld } from '../careerWorld/CareerWorld';
+import { DivisionLine, RankGain, TitleArt, ResultAmbition, ResultWorld } from '../careerWorld/CareerWorld';
 import type { PrimaryAxisId } from '../../core/types';
 import type { Fix } from '../careerWorld/coach';
 import { ResultReputation } from '../careerReputation/ReputationCard';
@@ -708,7 +708,7 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
   const cupWon = Boolean(careerInc?.world && rankedEvent?.placement === 'champion' && !rankedEvent.active);
   // Career World: after a cup the button names the cup it opens; the Season card there has the pairs, the bracket and the gear.
   const cupNext = careerInc?.world && rankedEvent?.format === 'cup' && !rankedEvent.active ? rankedEvent.followup : undefined;
-  const primaryLabel = rankedEvent ? cupNext ? rankedEvent.placement === 'champion' && cupNext.tier !== rankedEvent.tier ? `Next: ${rankedEntryLabel(cupNext.tier, t)}` : `${rankedEntryLabel(cupNext.tier, t)} again` : (rankedEvent.active?(rankedEvent.format==='cup'?t('Prepare cup final','Подготовить финал кубка'):t('Next league set','Следующий сет лиги')):(rankedEvent.format==='cup'?t('View cup bracket','Сетка кубка'):t('View league standings','Таблица лиги'))) : primaryVeteranRematch ? t('Review veteran rematch setup','К подготовке ветеранского реванша') : onReturnClubRevisit ? t('Back to Arena','Назад на Арену') 
+  const primaryLabel = rankedEvent ? cupNext ? rankedEvent.placement === 'champion' && cupNext.tier !== rankedEvent.tier ? `Next: ${rankedEntryLabel(cupNext.tier, t)}` : `${rankedEntryLabel(cupNext.tier, t)} again` : (rankedEvent.active?(rankedEvent.format==='cup'?t('Prepare cup final','Подготовить финал кубка'):t('Next league set','Следующий сет лиги')):careerInc?.world?'To the season':(rankedEvent.format==='cup'?t('View cup bracket','Сетка кубка'):t('View league standings','Таблица лиги'))) : primaryVeteranRematch ? t('Review veteran rematch setup','К подготовке ветеранского реванша') : onReturnClubRevisit ? t('Back to Arena','Назад на Арену') 
     : arenaReview && careerInc?.world ? arenaReview.kind === 'qualifier' ? t('Play next set', 'Следующий сет') : arenaReview.retry ? t('Rematch', 'Реванш') : `Next: ${ARENA_NAMES.en[arenaReview.event]}`
     : arenaReview ? arenaReview.kind==='qualifier'?t('Review qualifying set','К отборочному сету'):arenaReview.retry ? t('Review cup rematch setup','К настройкам реванша в кубке') : t('Review next cup setup','К настройкам следующего кубка') : seriesFollowup ? oldSeries?.lost === 1 ? t('See deciding set', 'К решающему сету')
     : t('See next title set', 'К следующему титульному сету')
@@ -1042,7 +1042,7 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
         data-testid="result-development">{waitingPoints > 1 ? 'Use them now' : t('Use earned point', 'Вложить очко')}</button>}
     </section>;
   const earnedPayoff = <>{gains}{(!calm || news === 'point') && pointCard}</>;
-  const worldFacts = { you: athleteDisplayName, state, inc: careerInc, record: liveRecord, direction: worldDirection, onFix: onWorldFix, busy, ru };
+  const worldFacts = { you: athleteDisplayName, state, inc: careerInc, record: liveRecord, direction: worldDirection, onFix: onWorldFix, busy, ru, road: worldCareer?.sources?.cups };
   const spotlight = spotlightId && <button type="button" className="x2-btn is-quiet living-result-item-spotlight"
               data-testid="result-earned-spotlight" data-model={spotlightId}
               data-outcome={spotlightDraw?.duplicate ? spotlightMerge?.kind ?? 'duplicate' : 'new'}
@@ -1458,6 +1458,7 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
             <strong>{rankedEvent.format==='cup'?(rankedEvent.tier==='world'?t('World Cup · TEST','Мировой чемпионат · TEST'):rankedEvent.tier==='national'?t('National Cup','Национальный кубок'):rankedEvent.tier==='regional'?t('Regional Cup','Региональный кубок'):t('Open Cup','Открытый кубок')):t('World League','Мировая лига')} · {t(`Event ${rankedEvent.ordinal}`,`Событие ${rankedEvent.ordinal}`)}</strong>
             {!rankedHeadline && <p className="x2-small">{rankedEvent.active?t(`Set counted. Next: ${rankedEvent.nextRival??''}`,`Сет засчитан. Далее: ${rankedEvent.nextRival??''}`):
               rankedEvent.format==='cup'?rankedEvent.placement==='champion'?t('Real final won · Cup champion','Настоящий финал выигран · чемпион кубка'):rankedEvent.placement==='runner-up'?t('Final played · Runner-up','Финал сыгран · финалист'):t('Semifinal completed · eliminated','Полуфинал сыгран · выбывание'):rankedEvent.place!==undefined?t(`Both real sets completed · place ${rankedEvent.place}`,`Оба реальных сета сыграны · место ${rankedEvent.place}`):t('Event completed.','Событие завершено.')}</p>}
+            {careerInc?.world&&<DivisionLine div={liveRecord?.setup.rankedEventV1?.div} road={worldCareer?.sources?.cups?.division}/>}
             {careerInc?.world?!rankedEvent.active&&<RankGain state={state} inc={careerInc} ru={ru}/>:<small>{t('Ordinary match rewards only.','Только обычные награды матча.')}</small>}
           </section>}
           {rankedEvent?.followup&&!careerInc?.world&&!rankedEvent.active&&!busy&&!problemText&&<section className="x2-inset" data-testid="ranked-result-followup">

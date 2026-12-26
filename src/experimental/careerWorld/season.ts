@@ -1,6 +1,6 @@
-import type { CupTitles } from '../careerReputation/model';
 import type { RankedCupEvent, RankedCupTier } from '../longTerm/rankedCup';
-import { rankedRoster } from '../longTerm/rankedWorld';
+import type { CupProgress, CupTitles } from '../careerReputation/model';
+import { DIVISION_ROMAN } from './view';
 import type { Pair } from './lessons';
 
 export type SeasonEventId = 'league' | RankedCupTier;
@@ -10,11 +10,15 @@ type Access = Readonly<{ ready: true; roster: readonly { name: string }[] } | { 
 export type SeasonSources = Readonly<{
   titles: CupTitles; history: readonly RankedCupEvent[]; access: Readonly<Partial<Record<RankedCupTier, Access>>>; can: readonly SeasonEventId[];
   /** The bracket or league that is being played now. */ active?: Readonly<{ id: SeasonEventId; leg: 0 | 1; next: string }>;
+  /** Sets won for the Crown and the stage of the World League. */ road?: Pick<CupProgress, 'defended' | 'gate' | 'division'>;
+  /** The two pairs of the next League event. */ league?: readonly string[];
+  /** An open Arena tour keeps every event closed until it is finished or left. */ tour?: Readonly<{ name: string; won: number; of: number }>;
 }>;
 export type SeasonEvent = Readonly<{
   id: SeasonEventId; state: 'playing' | 'open' | 'locked'; titles: number;
   /** The pairs already drawn for the next edition. */ field: readonly string[];
-  /** The one thing that opens it. */ need?: Pair; now?: Pair;
+  /** The one thing that opens it. */ need?: Pair; /** The open tour is that thing, and leaving it opens the event. */ tour?: true; now?: Pair;
+  /** Sets won on the way: for the Crown before a cup, in the division for the League. */ way?: Readonly<{ have: number; need: number }>; /** The division that is played now. */ division?: string;
   last?: Readonly<{ place: Pair; rival: string; score: string; won: boolean }>;
   /** The last run, set by set. */ run?: readonly Readonly<{ rival: string; score: string; won: boolean }>[];
 }>;
@@ -23,17 +27,23 @@ const NEED: Readonly<Record<string, Pair>> = {
   'regional-champion-required': ['Win the Regional Cup', 'Выиграть Региональный кубок'], 'national-champion-required': ['Win the National Cup', 'Выиграть Национальный кубок'],
   'veteran-roster-required': ['Meet three pairs from earlier clubs', 'Встретиться с тремя парами прежних клубов'], 'veteran-unavailable': ['Meet a pair from an earlier club', 'Встретиться с парой прежнего клуба'],
 };
+const crownNeed = (left: number): Pair => { const text = `Win ${left} more set${left === 1 ? '' : 's'} for your Crown`; return [text, text]; };
+const tourNeed = (tour: NonNullable<SeasonSources['tour']>): Pair => { const text = `Finish the ${tour.name} (${tour.won}/${tour.of}) or leave it`; return [text, text]; };
 const BUSY: Pair = ['Finish your current event', 'Доиграть текущий турнир'];
 
 export function seasonEvents(x: SeasonSources): readonly SeasonEvent[] {
-  return (['league', ...CUP_CHAIN] as const).map((id): SeasonEvent => {
+  const at = x.road?.division, gate = x.road?.gate, division = at && `Division ${DIVISION_ROMAN[at.div || 1]}`;
+  return ([...CUP_CHAIN, 'league'] as const).map((id): SeasonEvent => {
     const playing = x.active?.id === id ? x.active : undefined, access = id === 'league' ? undefined : x.access[id], open = x.can.includes(id);
     const runs = id === 'league' ? [] : x.history.filter(e => (e.tier ?? 'open') === id), run = runs.at(-1), leg = run?.legs.at(-1);
     const rival = leg && run!.roster.find(p => p.id === leg.rivalId)?.name;
+    const reason = id === 'league' ? at && !at.open ? ['Win the World Cup', 'Win the World Cup'] as Pair : undefined : access && !access.ready ? gate && access.reason === 'defences-required' ? crownNeed(gate.need - (x.road?.defended ?? 0)) : NEED[access.reason] : undefined;
+    const tour = !reason && !playing && !open && x.tour, way = id === 'league' ? at?.open && at.div ? { have: at.have, need: at.need } : undefined : gate?.tier === id ? { have: x.road?.defended ?? 0, need: gate.need } : undefined;
     return { id, state: playing ? 'playing' : open ? 'open' : 'locked', titles: id === 'league' ? 0 : x.titles[id] ?? 0,
-      field: playing ? [playing.next] : id === 'league' ? open ? rankedRoster().map(p => p.name) : [] : access?.ready ? access.roster.map(p => p.name) : [],
-      ...(playing ? { now: id === 'league' ? [`Match ${playing.leg + 1} of 2`, `Матч ${playing.leg + 1} из 2`] as Pair : (playing.leg ? ['The final', 'Финал'] : ['Semi-final', 'Полуфинал']) as Pair } : {}),
-      ...(!playing && !open ? { need: access && !access.ready && NEED[access.reason] || BUSY } : {}),
+      field: playing ? [playing.next] : id === 'league' ? open ? x.league ?? [] : [] : access?.ready ? access.roster.map(p => p.name) : [],
+      ...(playing ? { now: id === 'league' ? [`${division ? `${division} · match` : 'Match'} ${playing.leg + 1} of 2`, `Матч ${playing.leg + 1} из 2`] as Pair : (playing.leg ? ['The final', 'Финал'] : ['Semi-final', 'Полуфинал']) as Pair } : {}),
+      ...(!playing && !open ? { need: reason ?? (tour ? tourNeed(tour) : BUSY), ...(tour ? { tour: true as const } : {}) } : {}),
+      ...(way ? { way } : {}), ...(id === 'league' && division && at?.open ? { division } : {}),
       ...(leg && rival ? { last: { place: leg.won ? ['Champions', 'Титул'] : run!.legs.length === 2 ? ['Lost the final', 'Поражение в финале'] : ['Out in the semi-final', 'Вылет в полуфинале'], rival, score: `${leg.gamesFor}:${leg.gamesAgainst}`, won: leg.won },
         run: run!.legs.map(x => ({ rival: run!.roster.find(p => p.id === x.rivalId)?.name ?? '', score: `${x.gamesFor}:${x.gamesAgainst}`, won: x.won })) } : {}) };
   });

@@ -14,9 +14,9 @@ it('preserves reviewed exact tier across lawful build revisions, never across an
 
 it('reads the real first opponent in the eligible field and never borrows another tier or ordinary rival',()=>{
  const ready={ready:true as const,roster:[{name:'Mia & Leo'},{name:'Rafa & Bea'},{name:'Lina & Hugo'}]};
- expect(rankedEntryOpponent('regional',true,{regional:ready})).toBe('Mia & Leo');
- expect(rankedEntryOpponent('regional',true,{regional:{ready:false},open:ready})).toBeUndefined();
- expect(rankedEntryOpponent('world',true,{regional:ready})).toBeUndefined();
- expect(rankedEntryOpponent('league',true,{})).toBe('Bruno & Alba');
- expect(rankedEntryOpponent('league',false,{})).toBeUndefined();
+ expect(rankedEntryOpponent('regional',undefined,{regional:ready})).toBe('Mia & Leo');
+ expect(rankedEntryOpponent('regional',undefined,{regional:{ready:false},open:ready})).toBeUndefined();
+ expect(rankedEntryOpponent('world',undefined,{regional:ready})).toBeUndefined();
+ expect(rankedEntryOpponent('league',['Bruno & Alba','Santi & Clara'],{})).toBe('Bruno & Alba');
+ expect(rankedEntryOpponent('league',undefined,{})).toBeUndefined();
 });

@@ -5,6 +5,7 @@ import { GROUND_NAME } from '../careerWorld/GroundStrip';
 import type { Ground } from '../livePractice/ground';
 import { CrownBand } from '../careerWorld/CrownCard';
 import type { CrownCall } from '../careerWorld/crown';
+import { isGuestId } from '../longTerm/callPair';
 import { practiceRally } from '../careerWorld/practiceRally';
 import { useControl } from '../careerWorld/controlMode';
 import { SideCourt } from '../careerWorld/MiniCourt';
@@ -692,7 +693,7 @@ export function WaveX2Matchday({
   /** What this set is for after the last club: the way to the next cup, or the tour it belongs to. */
   const step = careerWorldPage() && showMatch && !selectedVeteran ? arenaStep(state) : undefined;
   const arenaTag = !step || !arenaEvent && !step.winsLeft ? undefined : arenaEvent ? step.tour && `${step.tour.name} ${step.tour.won}/${step.tour.of}` : `${winsToGo(step.winsLeft)} to the cup`;
-  const formatTitle = selectedVeteran ? t('Veteran club Live','Ветеранский сет Live') : !showMatch ? t('No match selected', 'Матч не выбран') : call || calledDraft ? 'Crown set' : arenaEvent
+  const formatTitle = selectedVeteran ? t('Veteran club Live','Ветеранский сет Live') : !showMatch ? t('No match selected', 'Матч не выбран') : call || calledDraft ? isGuestId((call ?? calledDraft)!.id) ? 'Old friends' : 'Crown set' : arenaEvent
     ? ARENA_NAMES[lang][arenaEvent]
     : isTitle ? titleLabel : arenaTag && step?.tour ? step.tour.name : living ? t('Club set', 'Клубный сет') : t('Club doubles', 'Клубная пара');
 
@@ -801,7 +802,7 @@ export function WaveX2Matchday({
           {crownDue && <button type="button" data-testid="wx-rival-call" aria-pressed={Boolean(call)} disabled={livePreparationBusy} onClick={() => choose({ kind: 'call' })}>
             <span className="wf-rival-art" aria-hidden="true"><X3PairArt name={crownDue.pair.name} variant="chip" eager /></span>
             <span className="wf-rival-name">{crownDue.pair.name}</span>
-            <small className="wf-rival-style"><Crown size={12} aria-hidden="true" /> Crown set</small>
+            <small className="wf-rival-style">{crownDue.guest ? 'Old friends' : <><Crown size={12} aria-hidden="true" /> Crown set</>}</small>
             <WinPrize prize={prizeOf(false, crownDue.pair.name)} />
           </button>}
           {(playtest || !allCleared) && ordinary.map(r => {

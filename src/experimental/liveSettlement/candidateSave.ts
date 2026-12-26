@@ -730,7 +730,7 @@ function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>,
     const cupMarked=Object.hasOwn(save,'rankedCupV1'),cup=save.rankedCupV1;
     if(cupMarked){
       const evidence=worldEvidence(save);
-      if(allowVisionLongTerm!==6&&allowVisionLongTerm!==7||!cup||!ranked||!evidence||!save.rpg||!validRankedCup(cup,{
+      if(allowVisionLongTerm!==6&&allowVisionLongTerm!==7||!cup||!evidence||!save.rpg||!validRankedCup(cup,{
         identity:save.identity,matchSeq:delta.matchSeq,wins:evidence.wins,earnedSets:save.rpg.earnedSets},ranked,allowRegionalRotation===1?previouslyMetVeterans(delta):undefined,allowWorldDraw))return null;
     }
     const cupBinding=rankedCupBinding(cup),cupDraft=hasRankedCupMark(delta.draft);

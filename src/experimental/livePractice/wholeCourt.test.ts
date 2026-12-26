@@ -23,13 +23,15 @@ beforeAll(async () => {
   save = { ...save, delta: { ...s, localWins: 2, tour: s.tour ? { ...s.tour, active: undefined } : s.tour } } as IncSave;
 });
 const LATE = { postCrownLive: true, courtSideV1: 'right' } as const;
-async function open(...actions: CandidateAction[]) {
-  const a = new MemoryAuthority(); await a.adopt(CANDIDATE_SLOT, encodeCandidate(save));
+async function open(...actions: CandidateAction[]) { return openSave(save, ...actions); }
+async function openSave(from: IncSave, ...actions: CandidateAction[]) {
+  const a = new MemoryAuthority(); await a.adopt(CANDIDATE_SLOT, encodeCandidate(from));
   const c = newGame(a, 'rpg3', false, false, 2, true, true, true, true); let snap = await c.open(save.delta.athlete.createdAtMs);
   for (const action of actions) { const r = await c.writeSnapshot(snap, action); if (r.status !== 'applied') throw new Error(`${action.type} ${r.status}`); snap = r.snapshot; }
   return { a, c, snap, setup: preparedLiveSetup(snap.save.delta, snap.save.rpg)! };
 }
-const league = () => open({ type: 'ranked-world-start' }, { type: 'prepare-ranked-world', ordinal: 1, leg: 0, plan: 'balanced', courtSideV1: 'right' });
+/** A career that entered the first World League, before it had divisions, and has its event still open. */
+const league = () => openSave({ ...save, rankedWorldV1: { v: 1, identity: save.identity, nextOrdinal: 2, completed: [], cancelled: [], active: { ordinal: 1, startedSeq: save.delta.matchSeq, legs: [] } } } as IncSave, { type: 'prepare-ranked-world', ordinal: 1, leg: 0, plan: 'balanced', courtSideV1: 'right' });
 function played(setup: SportingSetup) {
   const r = new LiveMatchRecorder(setup, CONVERGENCE_SCALE);
   while (!r.finished) { const p = r.newPoint(); while (!p.result && r.withinBudget(p)) p.step(null, null); r.complete(p); }
@@ -38,7 +40,7 @@ function played(setup: SportingSetup) {
 
 it('gives a league set the same court as an ordinary one, and it survives saving and settling', async () => {
   const { a, c, setup } = await league();
-  expect(setup).toMatchObject({ wholeCourtV1: 1, manualServiceCareerV1: 6, placeLawV1: 1, rankedEventV1: { ordinal: 1, leg: 0 } });
+  expect(setup).toMatchObject({ wholeCourtV1: 1, manualServiceCareerV1: 6, placeLawV1: 1, rankedEventV1: { ordinal: 1, leg: 0 } }); expect(setup.callV1).toBeUndefined();
   expect(executionForSetup(setup, CONVERGENCE_SCALE)).toBe(RACKET_SPORTING_CHOICE_CAREER_V1);
   const again = newGame(a, 'rpg3', false, false, 2, true, true, true, true), snap = await again.open(save.delta.athlete.createdAtMs);
   expect(preparedLiveSetup(snap.save.delta, snap.save.rpg)).toEqual(setup);

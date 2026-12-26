@@ -7,7 +7,7 @@ import {veteranPartnerGrowth} from '../longTerm/partnerVeteranGrowth';
 import { LONG_TERM_DB_SUFFIX, LONG_TERM_FLAG, longTermEnabled, premiumSport4Enabled } from "../longTerm/flag";
 import { CollectionMasteryProvider, earnedRecord } from '../collectionMastery/context';
 import { LongTermProvider, useLongTermWorld } from "../longTerm/context";
-import { rankedWorldView, rankedRoster } from "../longTerm/rankedWorld";
+import { divisionPairs, rankedWorldView, rankedRoster } from "../longTerm/rankedWorld";
 import { rankedCupView, rankedCupAccess, rankedRegionalCupAccess, rankedNationalCupAccess, rankedWorldCupAccess } from "../longTerm/rankedCup";
 import { INCREMENTAL3_DB_SUFFIX, INCREMENTAL3_FLAG, ECONOMY_CHALLENGER_DB_SUFFIX, ECONOMY_CHALLENGER_FLAG, ECONOMY_PILOT_FLAG, LEGACY_ECONOMY_PILOT_FLAG, ECONOMY_PILOT_DB_SUFFIX } from "../economyPilot/profileMarker";
 import { cashCommissionEnabled, CASH_COMMISSION_FLAG, CASH_COMMISSION_DB_SUFFIX, duplicateFocusEnabled, DUPLICATE_FOCUS_FLAG, DUPLICATE_FOCUS_DB_SUFFIX, assistedManualTransitionEnabled, ASSISTED_MANUAL_FLAG, ASSISTED_MANUAL_DB_SUFFIX, economyProfileEnabled, techniqueMasteryEnabled, TECHNIQUE_MASTERY_DB_SUFFIX, unifiedAlphaEnabled, CLUB_REVISIT_FLAG, CLUB_REVISIT_DB_SUFFIX, PREMIUM_JOURNEY_FLAG, PREMIUM_JOURNEY_DB_SUFFIX, EQUIPMENT_JOURNEY_FLAG, EQUIPMENT_JOURNEY_DB_SUFFIX, UNIFIED_A633_FLAG, UNIFIED_A633_V2_FLAG, UNIFIED_A633_V2_DB_SUFFIX, UNIFIED_ALPHA_FLAG, UNIFIED_ALPHA_DB_SUFFIX } from '../athleteMastery9/techniqueMasteryFlag';
@@ -49,7 +49,7 @@ import { isExperienceQuickWins, isPremiumExperience, isMaximumCompletion, isGran
 import { cupPresentationCarry, cupReturnToCareer } from '../convergenceCup/presentationCarry';
 import { withPinnedRelease } from '../offlineRoute';
 import { cupEntryBlock } from '../convergenceCup/legaciesCup';
-import { CandidateCareer, deviceFull, canStartRankedWorld, canCancelRankedWorld, canStartRankedCup, canCancelRankedCup, type CandidateAction, type CandidateSnapshot } from './candidateCareer';
+import { CandidateCareer, deviceFull, canStartRankedWorld, cupRoad, leagueOpen, canCancelRankedWorld, canStartRankedCup, canCancelRankedCup, type CandidateAction, type CandidateSnapshot } from './candidateCareer';
 import { settledLiveChangeover, settledLiveCup, verifiedFirstGlassLesson, verifiedLivePpBlock, verifiedRearGlassSetback } from './candidateSave';
 import { preparedLiveSetup } from './deltaAdapter';
 import { samePreparedCourt } from './currentCourt';
@@ -960,18 +960,18 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
         combinedSportingWarmup={save.premiumJourneyV1===3?3:save.premiumJourneyV1===2}
         specializationRebuild={(specializationRebuild||visionLongTerm)?{blocked:Boolean(save.delta.draft||save.reservation!==null||save.interrupted||save.delta.tour?.active||save.delta.trialPartner||save.delta.sportResearch||save.crownSeries?.active||save.earth||save.delta.training||save.delta.development?.home||save.delta.development?.coach)}:undefined}
         rankedCompetition={(visionLongTerm===5||visionLongTerm===6||visionLongTerm===7)&&state.cleared>=FRONTIERS.length?{
-          view:rankedWorldView(save.rankedWorldV1,save.identity),
+          view:rankedWorldView(save.rankedWorldV1,save.identity,Boolean(cupRoad(save))),open:leagueOpen(save),
           canStart:canStartRankedWorld(save),canAbandon:canCancelRankedWorld(save),
           resume:Boolean(state.draft?.rankedEventV1),recoveryPending:Boolean(state.draft?.rankedEventV1&&finished),
-          activeLegs:(save.rankedWorldV1?.active?.legs??[]).map(leg=>({rival:rankedRoster().find(p=>p.id===leg.rivalId)?.name??leg.rivalId,gamesFor:leg.gamesFor,gamesAgainst:leg.gamesAgainst,won:leg.won})),
+          activeLegs:(save.rankedWorldV1?.active?.legs??[]).map(leg=>({rival:(save.rankedWorldV1!.active!.div?divisionPairs(save.identity,save.rankedWorldV1!.active!.ordinal,save.rankedWorldV1!.active!.div):rankedRoster()).find(p=>p.id===leg.rivalId)?.name??leg.rivalId,gamesFor:leg.gamesFor,gamesAgainst:leg.gamesAgainst,won:leg.won})),
           start:()=>change({type:'ranked-world-start'}),
           prepare:(ordinal,leg,plan,courtSideV1)=>change({type:'prepare-ranked-world',ordinal,leg,plan,courtSideV1}),
           abandon:ordinal=>change({type:'ranked-world-cancel',ordinal}),
         }:undefined}
         rankedCup={(visionLongTerm===6||visionLongTerm===7)&&state.cleared>=FRONTIERS.length?{
-          ...(careerReputation?{titles:cupTitles(save.rankedCupV1)}:{}),view:rankedCupView(save.rankedCupV1,save.identity),access:rankedCupAccess(state,save.rankedWorldV1),regionalAccess:rankedRegionalCupAccess(state,save.rankedWorldV1,save.rankedCupV1,save.regionalRotationV1),
+          ...(careerReputation?{titles:cupTitles(save.rankedCupV1)}:{}),view:rankedCupView(save.rankedCupV1,save.identity),access:rankedCupAccess(state,save.rankedWorldV1,cupRoad(save)),regionalAccess:rankedRegionalCupAccess(state,save.rankedWorldV1,save.rankedCupV1,save.regionalRotationV1,cupRoad(save)),
           canStart:canStartRankedCup(save),canStartRegional:canStartRankedCup(save,'regional'),canAbandon:canCancelRankedCup(save),
-          ...(visionLongTerm===7?{nationalAccess:rankedNationalCupAccess(state,save.rankedWorldV1,save.rankedCupV1,save.worldDrawV1===1?3:premiumSport4?2:undefined),worldAccess:rankedWorldCupAccess(state,save.rankedWorldV1,save.rankedCupV1,save.worldDrawV1===1?3:premiumSport4?2:undefined),canStartNational:canStartRankedCup(save,'national',premiumSport4?2:undefined),canStartWorld:canStartRankedCup(save,'world',premiumSport4?2:undefined),startNational:()=>change({type:'ranked-cup-start',tier:'national'}),startWorld:()=>change({type:'ranked-cup-start',tier:'world'}),history:save.rankedCupV1?.completed,careerState:state,partnerForm:premiumSport4?(state.draft?state.draft.partnerGrowthV1:veteranPartnerGrowth(state,state.athlete.selectedPartnerId)):undefined}:{}),
+          ...(visionLongTerm===7?{nationalAccess:rankedNationalCupAccess(state,save.rankedWorldV1,save.rankedCupV1,save.worldDrawV1===1?3:premiumSport4?2:undefined,cupRoad(save)),worldAccess:rankedWorldCupAccess(state,save.rankedWorldV1,save.rankedCupV1,save.worldDrawV1===1?3:premiumSport4?2:undefined,cupRoad(save)),canStartNational:canStartRankedCup(save,'national',premiumSport4?2:undefined),canStartWorld:canStartRankedCup(save,'world',premiumSport4?2:undefined),startNational:()=>change({type:'ranked-cup-start',tier:'national'}),startWorld:()=>change({type:'ranked-cup-start',tier:'world'}),history:save.rankedCupV1?.completed,careerState:state,partnerForm:premiumSport4?(state.draft?state.draft.partnerGrowthV1:veteranPartnerGrowth(state,state.athlete.selectedPartnerId)):undefined}:{}),
           resume:Boolean(state.draft?.rankedCupEventV1),recoveryPending:Boolean(state.draft?.rankedCupEventV1&&finished),
           start:()=>change({type:'ranked-cup-start'}),startRegional:()=>change({type:'ranked-cup-start',tier:'regional'}),
           prepare:(ordinal,leg,plan,courtSideV1)=>change({type:'prepare-ranked-cup',ordinal,leg,plan,courtSideV1}),

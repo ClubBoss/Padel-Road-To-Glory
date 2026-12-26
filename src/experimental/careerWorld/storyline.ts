@@ -8,14 +8,15 @@ import { BOOK_TWO_TITLES, FIRST_TITLE } from './storyBeats';
 
 /**
  * How far the story has been lived. The first seven chapters turn as before; the second book follows the ranked road,
- * from the first World League win to the World Cup. Everything is read from saved facts: nothing here is stored or paid.
+ * from the first set won in a cup to the World Cup. Everything is read from saved facts: nothing here is stored or paid.
  */
 export const BOOK_ONE = CHAPTERS.length, CHAPTER_COUNT = BOOK_ONE + BOOK_TWO_TITLES.length;
 const ROAD = ['open', 'regional', 'national', 'world'] as const;
 
 export function storyCount(state: DeltaState, cups?: CupProgress): number {
   const first = deltaChapterCount(state);
-  if (first < BOOK_ONE || !cups || (cups.league && !ROAD.some(tier => cups.titles[tier]))) return first;
+  // On the road of the Crown the second book opens with the first set won in a cup, in older careers with one won in the League.
+  if (first < BOOK_ONE || !cups || ((cups.defended === undefined ? cups.league : !cups.begun) && !ROAD.some(tier => cups.titles[tier]))) return first;
   // The cups open one another, so the first one not won yet is where the book lies open.
   const next = ROAD.findIndex(tier => !cups.titles[tier]);
   return BOOK_ONE + 1 + (next < 0 ? ROAD.length : next);
