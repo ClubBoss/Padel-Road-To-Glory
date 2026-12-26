@@ -969,8 +969,8 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
           abandon:ordinal=>change({type:'ranked-cup-cancel',ordinal}),
         }:undefined}
         clubRevisitWins={clubRevisit?save.clubRevisitWins:undefined}
-        onPrepare={(champion, plan, arenaEvent, elite, ordinaryName, courtSideV1, postCrownLive, revisitClub, lateLive) =>
-          change({ type: 'prepare', args: [champion, plan, arenaEvent, elite, ordinaryName], courtSideV1, postCrownLive, revisitClub, lateLive })}
+        onPrepare={(champion, plan, arenaEvent, elite, ordinaryName, courtSideV1, postCrownLive, revisitClub, lateLive, crownCall) =>
+          change({ type: 'prepare', args: [champion, plan, arenaEvent, elite, ordinaryName], courtSideV1, postCrownLive, revisitClub, lateLive, ...(crownCall ? { crownCall } : {}) })}
         onStartLive={start}
         sessionPace={sessionPace}
         crownSeries={clubSeries ? {

@@ -3,6 +3,8 @@ import { isEventSet } from '../livePractice/wholeCourt';
 import {exchangeKnownTechnique} from '../athleteMastery9/techniqueExchange';
 import { eligiblePartnerGrowthDraft, veteranPartnerGrowth, validPartnerMatchHistoryAdvance } from '../longTerm/partnerVeteranGrowth';
 import {worldCourtPolicy} from '../longTerm/worldCourtProfile';
+import { crownCall } from '../careerWorld/crown';
+import type { WorldBlock } from '../careerWorld/model';
 import {admittedWorldCourtPair} from '../longTerm/worldCourtAdmission';
 import {rankedCupAccess,rankedRegionalCupAccess,rankedNationalCupAccess,rankedWorldCupAccess,startRankedCup,type RankedCupTier,cancelRankedCup,rankedCupBinding} from '../longTerm/rankedCup';
 import {hasRankedCupMark,rankedCupMatchesBinding} from '../longTerm/rankedCupMark';
@@ -83,7 +85,7 @@ export type CandidateAction =
   | {type:'crown-series-start'; first:string}
   | {type:'crown-series-round'; id:number; rival:string; plan:MatchPlan}
   | {type:'crown-series-cancel'; id:number}
-  | { type: 'prepare'; courtSideV1?: 'left' | 'right'; postCrownLive?: true; /** Career World TEST: an Arena cup, or an ordinary set while a tour is open, on court. */ lateLive?: true; revisitClub?:number; args: Parameters<typeof prepareDeltaMatch> extends [unknown, ...infer Args] ? Args : never }
+  | { type: 'prepare'; courtSideV1?: 'left' | 'right'; postCrownLive?: true; /** Career World TEST: an Arena cup, or an ordinary set while a tour is open, on court. */ lateLive?: true; revisitClub?:number; /** Career World TEST: the pair that came for the Crown. The save itself says who it is. */ crownCall?: true; args: Parameters<typeof prepareDeltaMatch> extends [unknown, ...infer Args] ? Args : never }
   | { type: 'canonical'; captureTour?: true }
   | { type: 'develop'; change: (state: DeltaState) => DeltaState }
   | { type: 'buy' }
@@ -330,12 +332,14 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
         const delta = {...cup, draft: {...cup.draft, lateLiveV1: 1 as const}};
         return preparedLiveSetup(delta, save.rpg) ? {...save, delta, reservation: nextRevision} : null;
       }
+      const call = action.crownCall ? crownCall(s, (save as { inc?: { world?: WorldBlock } }).inc?.world) : undefined;
+      if (action.crownCall && (!action.postCrownLive || revisit !== undefined || !call || call.wait > 0 || action.args[4] !== call.pair.name)) return null;
       const late = action.lateLive === true, asked = late ? besideTour(s) : s;
       if (action.postCrownLive && (!integratedRpg || !save.rpg || save.crownSeries?.active || save.interrupted ||
           action.args[0] !== false || action.args[2] !== undefined || action.args[3] ||
-          !(revisit!==undefined?canPrepareClubRevisit(s,revisit,action.args[4]):postCrownOrdinaryLivePair(asked, action.args[4])))) return null;
+          !(revisit!==undefined?canPrepareClubRevisit(s,revisit,action.args[4]):postCrownOrdinaryLivePair(asked, call ? FRONTIERS.at(-1)!.ordinaryRivals[0].name : action.args[4])))) return null;
       const quickPrime=(save.visionLongTermV1===3||save.visionLongTermV1===4||save.visionLongTermV1===5||save.visionLongTermV1===6||save.visionLongTermV1===7)&&save.rpg&&!action.postCrownLive&&action.courtSideV1===undefined&&!action.args[0]&&!action.args[2]&&!action.args[3]&&revisit===undefined&&!save.crownSeries?.active&&postCrownOrdinaryLivePair(s,action.args[4])?primeQuickForm(save.rpg,s.athlete.axes):undefined;
-      const prepared = prepareDeltaMatch(s, action.args[0],action.args[1],action.args[2],action.args[3],action.args[4],revisit,quickPrime&&Object.values(quickPrime).some(x=>x>0)?quickPrime:undefined);
+      const prepared = prepareDeltaMatch(s, action.args[0],action.args[1],action.args[2],action.args[3],action.args[4],revisit,quickPrime&&Object.values(quickPrime).some(x=>x>0)?quickPrime:undefined,undefined,call?.pair);
       if (prepared === s) return null;
       const locked = lockDeltaTactic(prepared, action.args[1]);
       const side = action.courtSideV1;

@@ -1,0 +1,10 @@
+.x2 .cw-crown { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 48px; margin: 6px 0 0; padding: 4px 12px; border: 1.5px solid rgba(255, 212, 71, .75); border-radius: 14px; background: linear-gradient(90deg, rgba(255, 212, 71, .2), rgba(255, 212, 71, .05)); }
+.x2 .cw-crown > svg { color: #ffd447; } .x2 .cw-crown[data-taken] { border-color: rgba(255, 142, 120, .75); background: linear-gradient(90deg, rgba(255, 112, 88, .2), rgba(255, 112, 88, .05)); } .x2 .cw-crown[data-taken] > svg { color: #ff9f8a; }
+.cw-crown-text { display: grid; min-width: 0; } .cw-crown-text strong { font-size: 15px; line-height: 1.2; } .cw-crown-text small { font-size: 13px; line-height: 1.25; color: #d5e4ea; }
+.cw-crown-run { display: grid; justify-items: center; line-height: 1; } .cw-crown-run b { font-size: 20px; color: #ffd447; } .cw-crown-run small { font-size: 12px; color: #d5e4ea; }
+.cw-crown-faces { display: inline-flex; flex: none; } .cw-crown-faces img { width: 36px; height: 36px; border-radius: 50%; background: #173044; object-fit: cover; object-position: top; } .cw-crown-faces img + img { margin-left: -12px; }
+.cw-result .cw-crown-line { display: flex; align-items: center; gap: 10px; } .cw-crown-line > svg { flex: none; color: #ffd447; } .cw-crown-line[data-lost] > svg { color: #ff9f8a; }
+.cw-crown-line > span:last-child { display: grid; min-width: 0; text-align: left; } .cw-crown-line small { font-size: 13px; }
+.cw-club-board .cw-crown-shelf { display: grid; gap: 6px; padding: 8px 10px; border: 1px solid rgba(255, 212, 71, .45); border-radius: 12px; background: rgba(255, 212, 71, .07); }
+.x2 .cw-crown-shelf p { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; } .cw-crown-shelf p svg { flex: none; color: #ffd447; } .cw-crown-shelf p small { margin-left: auto; font-size: 13px; white-space: nowrap; }
+.cw-club-board .cw-crown-shelf ul { display: grid; gap: 4px; } .cw-crown-shelf li { display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; align-items: center; gap: 8px; font-size: 14px; }

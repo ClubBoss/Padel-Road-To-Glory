@@ -11,6 +11,8 @@ import type { RankedCupV1 } from '../longTerm/rankedCup';
 import { hasRankedEventMark } from '../longTerm/rankedEventMark';
 import type { LiveMatchRecord } from '../liveSettlement/record';
 import { isGround, type Ground } from '../livePractice/ground';
+import type { CallPairV1 } from '../longTerm/callPair';
+import { settleCrown, validCrown, type Crown } from './crown';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { DELTA_ARENA_EVENTS, DELTA_ARENA_RIVALS, type DeltaArenaEvent, type DeltaState } from '../w19/deltaEngine';
 import { settleDeal, validDeals, validThings, type Deals, type Things } from './life';
@@ -82,6 +84,8 @@ export type WorldBlock = {
   /** Sponsor contracts and things for the home, see life.ts. Absent until the first one is taken. */
   deals?: Deals;
   things?: Things;
+  /** Who came for the Crown and who holds it, see crown.ts. Absent until the first call is played. */
+  crown?: Crown;
   /** Losses in a row over all pairs, counted from the first set with this field. */
   slump?: number;
   /** What somebody said about the last set, see voices.ts. */
@@ -100,7 +104,7 @@ export const freshWorldBlock = (d?: DeltaState): WorldBlock =>
 export type SetFact = Readonly<{
   seq: number; live: boolean; rival: string; won: boolean; gamesFor: number; gamesAgainst: number;
   champion: boolean; event?: DeltaArenaEvent; ranked: boolean; veteran: boolean;
-  plan?: MatchPlan; side?: 'left' | 'right'; partner?: string; /** The club court of the set, after the Crown. */ ground?: Ground;
+  plan?: MatchPlan; side?: 'left' | 'right'; partner?: string; /** The club court of the set, after the Crown. */ ground?: Ground; /** A pair of the world that came for the Crown. */ call?: CallPairV1;
 }>;
 export type SettledResult = { source: string; record?: LiveMatchRecord };
 type Host = Readonly<{ delta: DeltaState; rankedCupV1?: RankedCupV1; result?: SettledResult | null }>;
@@ -117,7 +121,7 @@ export function settledFact(h: Host): SetFact | undefined {
     return { seq: setup.seq, live: true, rival: setup.rivalName, won, gamesFor: a, gamesAgainst: b, champion: setup.champion,
       ranked: hasRankedCupMark(setup) || hasRankedEventMark(setup), veteran: Boolean(setup.clubRevisitV1), partner: setup.partnerId,
       ...(cup && setup.champion && setup.frontierIndex === 3 ? { event: cup } : {}),
-      ...(record.changeover ? {} : { plan: PLAN_OF[setup.styles.near] }), ...(setup.courtSideV1 ? { side: setup.courtSideV1 } : {}), ...(isGround(setup.groundV1) ? { ground: setup.groundV1 } : {}) };
+      ...(record.changeover ? {} : { plan: PLAN_OF[setup.styles.near] }), ...(setup.courtSideV1 ? { side: setup.courtSideV1 } : {}), ...(isGround(setup.groundV1) ? { ground: setup.groundV1 } : {}), ...(setup.callV1 ? { call: setup.callV1 } : {}) };
   }
   if (result?.source === 'live') return undefined; // Never substitute a Quick receipt for an unbound Live result.
   const last = delta.last;
@@ -216,6 +220,8 @@ export function settleWorld(h: Host, world: WorldBlock, renownRank: number, prio
   if (!fact) return next;
   const before = Object.hasOwn(world.rivals, fact.rival) ? world.rivals[fact.rival] : undefined;
   next = { ...next, rivals: { ...world.rivals, [fact.rival]: rememberRival(before, fact) } };
+  const crown = settleCrown(world, fact);
+  if (crown) next = { ...next, crown };
   const form = h.result?.record ? forms.get(h.result.record) : undefined;
   next = { ...next, ...rememberMoments(world, fact, d, path?.[1], form) };
   const met = d.world?.rivals && Object.hasOwn(d.world.rivals, fact.rival) ? d.world.rivals[fact.rival]!.played : 0;
@@ -308,7 +314,7 @@ export function validWorld(raw: unknown, matchSeq = Number.MAX_SAFE_INTEGER): ra
     new Set(w.titles.map(t => t[0])).size !== w.titles.length || !rising(w.titles, 1, false)) return false;
   if (!w.lessons.every(l => Array.isArray(l) && l.length === 2 && lessonById(l[0]) && seqOk(l[1])) || new Set(w.lessons.map(l => l[0])).size !== w.lessons.length || !rising(w.lessons, 1, true)) return false;
   if (w.ambition !== undefined && (typeof w.ambition !== 'string' || w.ambition.length > 80)) return false;
-  if (!validMoments(w)) return false;
+  if (!validMoments(w) || w.crown !== undefined && !validCrown(w.crown, w.seq)) return false;
   if ((w.deals !== undefined && !validDeals(w.deals, w.seq)) || (w.things !== undefined && !validThings(w.things, w.deals))) return false;
   if ((w.slump !== undefined && !int(w.slump, 0, w.seq)) || (w.said !== undefined && !validSaid(w.said, w.seq))) return false;
   if (w.guide !== undefined && !validGuide(w.guide)) return false;

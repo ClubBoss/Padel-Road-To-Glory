@@ -2,6 +2,7 @@ import type { MatchPlan } from '../../core/match/rallyTrace';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import type { DeltaState } from '../w19/deltaEngine';
 import type { PrimaryAxes } from '../../core/types';
+import { admittedCallPair, hasCallMark } from '../longTerm/callPair';
 
 export type ClubRevisitV1 = Readonly<{version:1;club:number}>;
 export const CLUB_REVISIT_FLAG='clubRevisit1';
@@ -56,6 +57,7 @@ export function validVeteranPreparation(s:DeltaState,pick:VeteranPreparationPick
 }
 /** Never broadens the legacy identity helper. A separate frozen marker is mandatory. */
 export function admittedClubOrdinaryPair(value:{frontierIndex:number;rivalName:string;clubRevisitV1?:ClubRevisitV1;champion?:boolean;bo3Leg?:unknown}) {
+  if(hasCallMark(value))return admittedCallPair(value);
   if(!hasClubRevisitMark(value))return Number.isInteger(value.frontierIndex)&&
     Boolean(FRONTIERS[value.frontierIndex]?.ordinaryRivals.some(p=>p.name===value.rivalName));
   const mark=readClubRevisitMark(value.clubRevisitV1);

@@ -139,7 +139,7 @@ export function readLoss(d: DeltaState, world: WorldBlock, fact: SetFact, direct
   // Another plan: the one that worked, or the one this pair has not seen after two losses on the same one.
   const best = bestPlan(memory), used = fact.plan, [, lost = 0] = used ? memory?.plans[used] ?? [] : [], untried = used && lost >= 2 ? planToTry(fact.rival, used, memory?.plans) : undefined;
   const title: MatchChoice = { kind: 'title' }, ordinary: MatchChoice = { kind: 'ordinary', name: fact.rival };
-  const choice = selectable(d, ordinary) ? ordinary : fact.champion && !fact.event && selectable(d, title) && matchIntent(d, title)?.rivalName === fact.rival ? title : undefined;
+  const choice: MatchChoice | undefined = fact.call ? { kind: 'call' } : selectable(d, ordinary) ? ordinary : fact.champion && !fact.event && selectable(d, title) && matchIntent(d, title)?.rivalName === fact.rival ? title : undefined;
   if (best && best.plan !== used) advice.push({ id: 'plan', plan: best.plan, why: [`${best.won}–${best.lost} against them on this plan`, `С этим планом против них ${best.won}–${best.lost}`], ...(choice ? { choice } : {}) });
   else if (untried) advice.push({ id: 'plan', ...untried, ...(choice ? { choice } : {}) });
   // A drill for the fact that fell, else for the attribute where the pair is ahead; the chosen direction wins a tie.
