@@ -608,6 +608,15 @@ The whole game was walked as one player: a new career set by set, a third-club t
 - **On court** "Ask about tactics after Game 1" is offered only between points.
 - "First win at Champions Arena" was per pair but did not say so: now "First win over them at ...".
 
+## Imitated players, sixth pass (26 Dec, main cda284a)
+
+A novice who has never held a racket (two evenings, 25 minutes, 7 sets) and a veteran after the Crown (29 minutes, 4 sets). They show what is unclear or broken, not comfort, enjoyment or return. They aim blindly, so their losses say nothing about difficulty.
+
+- **Lock-up, fixed.** During a World League event or a ranked cup, taking the bank was refused, and the note about it kept Play and every other button shut until the game was reopened. The bank can now be taken between the sets of an event (only `collect`, only without a prepared set), and in Career World a refused action's note goes away after 3.5 s. During an event it says "Finish or leave your event first."
+- **The same pair four times running.** The novice would have quit at the second loss to Lina & Hugo; the busy person of the fifth pass lost to them five times. After two losses in a row to an ordinary pair, the result and Home now offer the club pair with the best record (`otherPair` in `coach.ts`). Its win already counted for the title set; nothing said so. The rematch stays the main button; rivals and odds did not change.
+- **"Welcome back / Still prepared" and "Saved plan no longer applies"** are not shown in Career World. The match ticket shows the next set anyway.
+- Seams between screens went to the thread that works on them, late-career findings to the late-career thread.
+
 ## Growth you can see in one stroke
 
 - Before: training, talents and gear made the pair win more, and nothing on court said so. A result could even show "Power 9 → 10, average shot 56 km/h → 56 km/h".
