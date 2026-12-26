@@ -16,11 +16,11 @@ K = 3  # drawn larger, then reduced
 BEDS = [
     dict(room='wave-x2/room-0-warm.webp', neck=(23.2, 60.6), feet=(37.2, 66.8), across=(-.886, .463), wide=4.3, high=2.7,
          cover=[(28.6, 58.3), (30.6, 58.4), (32.4, 59.6), (43.9, 65.4), (43.4, 66.2), (35.4, 70.2), (33.4, 70), (33.2, 75.2), (31.5, 74.2), (20.6, 69), (18.2, 67.6), (18.1, 65), (19.6, 63.1)]),
-    dict(room='unified-career/room-1.webp', neck=(32.6, 52), feet=(17.8, 59), across=(.79, .61), wide=4.3, high=2.7,
+    dict(room='unified-career/room-1.webp', neck=(31, 53.4), feet=(16.8, 60), across=(.84, .54), wide=4.1, high=2.4,
          cover=[(24.4, 50.2), (27.5, 50.8), (33.2, 54.4), (34.9, 56.2), (35.2, 60.9), (33.4, 61.5), (20.4, 66.4), (19.6, 65.8), (19, 62), (18, 60.4), (16.4, 58.2), (13, 56.9), (12.6, 56)]),
     dict(room='unified-career/room-2.webp', neck=(24.6, 58.1), feet=(39, 65.4), across=(-.873, .488), wide=4.5, high=2.7,
          cover=[(37.4, 52.3), (39, 52.7), (52, 59.4), (52, 64), (36.8, 72.9), (19.9, 65.2), (19.9, 62.4), (21, 61.2)]),
-    dict(room='unified-career/room-3.webp', neck=(24.6, 58.1), feet=(39, 65.4), across=(-.873, .488), wide=4.5, high=2.7,
+    dict(room='unified-career/room-3.webp', neck=(24.2, 59.3), feet=(38.6, 66.4), across=(-.873, .488), wide=4.3, high=2.4,
          cover=[(37.2, 52.6), (38.6, 52.7), (51.8, 59.6), (51.8, 63), (34.6, 71.2), (32.4, 72.3), (20.4, 66.2), (20.7, 62.2), (22, 60.8)]),
 ]
 # Height of a body lying on its back, from the neck to the soles: chest, waist, hips, knees, shins, toes.
