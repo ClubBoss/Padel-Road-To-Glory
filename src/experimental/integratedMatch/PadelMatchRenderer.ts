@@ -1077,7 +1077,7 @@ export class PadelMatchRenderer {
     const inGuard = !regionalBank && options.spectacle && frame.source === 'live-practice' && !frame.isHoldingPoint && !actor.strike &&
       (!pose || pose === 'rest') && (actor.action === 'ready' || actor.action === 'split_step');
     const body = ownBank ? 'sofia' : actor.identity !== 'unknown' ? actor.identity : castProfile?.baseBank ?? (actor.team === 'near' ? 'mateo' : 'leo');
-    const sprite = inGuard ? readyGrip(painted, body) : painted;
+    const sprite = inGuard ? readyGrip(painted, body, body === 'mateo' ? bank.run_right.frames.find(f => f.width === 216 && f.height === 339) : undefined) : painted;
     this.racketSides.set(actor.id, racketSide(painted));
     const recordedFoot = this.projectActorFoot(actor, stage, framing);
     const heightPxAt = (scale: number) =>
