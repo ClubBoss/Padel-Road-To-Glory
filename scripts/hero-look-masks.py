@@ -80,6 +80,23 @@ def hero(path, s):
     return hair, patches(skin, 60)
 
 
+def asleep(hair, skin):
+    """The hero of the rooms with closed eyes, pixel for pixel the same man otherwise."""
+    picture = Image.open(ASSETS / FACES['home'][0]).convert('RGBA')
+    lids, lash = (226, 146, 98, 255), (74, 26, 20, 255)
+    skin = skin.copy()
+    for left, right in ((54, 60), (66, 70)):
+        for x in range(left, right + 1):
+            for y in (30, 31, 32):
+                picture.putpixel((x, y), lids)
+                skin[y, x], hair[y, x] = True, False
+            low = x not in (left, right)
+            picture.putpixel((x, 32 if low else 31), lash)
+            skin[32 if low else 31, x] = False
+    picture.save(ASSETS / 'wave-x3/alex/alex-home-asleep.webp', lossless=True, quality=100, method=6)
+    return hair, skin
+
+
 def save(name, hair, skin):
     mask = np.zeros((*hair.shape, 3), np.uint8)
     mask[..., 0] = hair * 255
@@ -92,5 +109,6 @@ def save(name, hair, skin):
 if __name__ == '__main__':
     for name, (path, spec) in FACES.items():
         save(name, *hero(path, spec))
+    save('home-asleep', *asleep(*hero(*FACES['home'])))
     a, light, _, warm, skin_hue = read(HAND)  # The cream grip beside the fingers is paler than skin.
     save('showcase-hand', np.zeros(light.shape, bool), patches(warm & (light > 58) & skin_hue & (a[..., 0] - a[..., 2] > 62), 60))

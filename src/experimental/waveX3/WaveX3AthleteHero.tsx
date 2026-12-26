@@ -212,8 +212,11 @@ export function WaveX3AthleteHero({
   className = '',
   testId = 'wx-hero-athlete',
   onRenderedWorn,
+  asleep = false,
 }: {
   equipped?: ArchiveLoadout;
+  /** The home pose with closed eyes. */
+  asleep?: boolean;
   pose?: 'showcase' | 'home';
   className?: string;
   testId?: string;
@@ -222,7 +225,7 @@ export function WaveX3AthleteHero({
   const model=showcaseRoleModel(equipped,pose,testId);
   if(model && equipped)return <RoleHeroToggle key={JSON.stringify(equipped)} {...{equipped,className,testId,onRenderedWorn}} />;
   const spec = pose === 'showcase' ? resolveShowcaseLayerUrls(equipped) : resolveHomeLayerUrls(equipped);
-  const urlsKey = spec.urls.join('|');
+  const urlsKey = (asleep && pose === 'home' ? ['/assets/wave-x3/alex/alex-home-asleep.webp', ...spec.urls.slice(1)] : spec.urls).join('|');
   // A kit change must retire the old canvas even if the replacement cannot load.
   return <HeroLayers key={urlsKey} {...{ spec, pose, urlsKey, className, testId, onRenderedWorn }} />;
 }

@@ -4,6 +4,7 @@ import { HAIR, SKIN, isPainted, lookId, paintLook, type HeroLook } from './heroL
 const MASK: Readonly<Record<string, string>> = {
   '/assets/career-art/faces/alex.webp': '/assets/career-art/look/alex-face.webp',
   '/assets/wave-x3/alex/alex-home-base.webp': '/assets/career-art/look/alex-home.webp',
+  '/assets/wave-x3/alex/alex-home-asleep.webp': '/assets/career-art/look/alex-home-asleep.webp',
   '/assets/wave-x3/alex/alex-showcase-base.webp': '/assets/career-art/look/alex-showcase.webp',
   '/assets/wave-x3/alex/alex-showcase-hand-front.webp': '/assets/career-art/look/alex-showcase-hand.webp',
 };

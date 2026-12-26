@@ -355,7 +355,7 @@ export function WaveX2Home({
   const plateDetails = evolution && <HomeEvolutionDetails tier={evolution.tier} authored={evolution.authored} legacyWings={peakDrillsAllowed(state.archive) ? incremental?.legacyWings : undefined}/>;
   const stage = world ? <HomeRoom tier={evolution!.tier} plate={plateImage} details={plateDetails} kitColor={athleteKitColor} life={world} disabled={disabled || busyPlay} t={t}
     onGear={onOpenWardrobe} onTrain={onOpenTraining}
-    hero={<WaveX3AthleteHero equipped={state.archive?.equipped} pose="home" className="" testId="wx-room-athlete" />} /> : (
+    hero={<WaveX3AthleteHero equipped={state.archive?.equipped} pose="home" asleep={world.living?.pose === 'rest'} className="" testId="wx-room-athlete" />} /> : (
     <div className="x2-room-plate-wrap">
           <img
             src={plate.src}

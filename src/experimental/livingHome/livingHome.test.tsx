@@ -10,7 +10,8 @@ import { techniqueStand } from './body';
 import { clubReadiness, nextStage, readiness, stageAsk, stageReady } from './demands';
 import { livingHomeFlag } from './flag';
 import { livingAct, timesOf } from './hook';
-import { ReadyCard, TrainingSheet } from './LivingHome';
+import { HomeRoom } from '../careerWorld/HomeRoom';
+import { ReadyCard, REST_SPOTS, TrainingSheet } from './LivingHome';
 import { advanceLiving, drillOf, ENERGY_MS, HOME_DRILLS, LIVING_AXES, livingLevel, perMinute, REST_MS, validLiving } from './rules';
 
 type Save = Parameters<NonNullable<Parameters<typeof playCareer>[5]>>[0];
@@ -120,4 +121,11 @@ it('turns every missing demand into a button that names the need', async () => {
   const html = renderToStaticMarkup(<ReadyCard title="Open Cup" ready={ready} onTrain={go} onGear={go} />);
   expect(ready.body).toBe(Math.min(...LIVING_AXES.map(a => livingLevel(d, a))));
   expect(html).toContain(`${ready.body} of 30. Train it`); expect(html).toContain('to 30'); expect(html).not.toContain('disabled=""');
+});
+
+it('tucks the same athlete under a blanket in every home at rest', () => {
+  const room = (tier: number, pose: 'idle' | 'rest') => renderToStaticMarkup(<HomeRoom tier={tier} plate={null} hero={<b>athlete</b>} disabled={false} onGear={() => undefined} onTrain={() => undefined} t={en => en}
+    life={{ titles: [], bankCents: 0, living: { pose, part: 0, says: '', kit: null } }} />);
+  const wool = REST_SPOTS.map((_, tier) => { expect(room(tier, 'rest')).toContain('<b>athlete</b>'); expect(room(tier, 'idle')).not.toContain('lh-tucked'); return /lh-tucked.*?--wool:(#\w+)/.exec(room(tier, 'rest'))?.[1]; });
+  expect(new Set(wool).size).toBe(8);
 });
