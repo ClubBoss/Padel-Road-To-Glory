@@ -92,8 +92,15 @@ export function clubRevisitResultProgress(s:DeltaState,wins:readonly ClubRevisit
     reward.won!==(record.outcome.winner==='near'))return;
   return clubRevisitProgress(s,wins);
 }
+/** The court rules of a career that serves by hand carry their own name, one per version. */
+const SERVICE_KERNEL:Readonly<Record<number,string>>={1:'live-kernel-d23-vision-manual-service-career-1',2:'live-kernel-d23-vision-service-fence-career-2',
+  3:'live-kernel-d23-vision-service-rules-career-3',4:'live-kernel-d23-vision-manual-glass-1',5:'live-kernel-d23-vision-manual-catalogue-1',6:'live-kernel-d23-vision-sporting-choice-1'};
+const servedByHand=({setup,kernelVersion}:Pick<import('../liveSettlement/record').LiveMatchRecord,'setup'|'kernelVersion'>)=>
+  setup.primeSportV1===3&&setup.manualServiceCareerV1!==undefined&&SERVICE_KERNEL[setup.manualServiceCareerV1]===kernelVersion;
 export function validClubRevisitWins(raw:unknown,s:DeltaState,earnedSets:readonly string[]|undefined,latest?:import('../liveSettlement/record').LiveMatchRecord):boolean {
-  if(raw===undefined)return !(latest?.setup.clubRevisitV1&&latest.outcome.winner==='near');
+  // Careers that serve by hand did not write these wins down at first. Such a save is whole and must open; its next win is written down.
+  const unwritten=Boolean(latest&&servedByHand(latest));
+  if(raw===undefined)return !(latest?.setup.clubRevisitV1&&latest.outcome.winner==='near')||unwritten;
   if(!Array.isArray(raw)||raw.length<1||raw.length>final*2||s.cleared!==FRONTIERS.length||!s.world?.functional||!earnedSets)return false;
   const unique=new Set<string>();
   let last=s.world.importedSets;
@@ -110,7 +117,7 @@ export function validClubRevisitWins(raw:unknown,s:DeltaState,earnedSets:readonl
     unique.add(w.rival);last=w.seq;
   }
   // No silent omission on the latest authentic marked victory, even on reload.
-  return !(latest?.setup.clubRevisitV1&&latest.outcome.winner==='near'&&!unique.has(latest.setup.rivalName));
+  return !(latest?.setup.clubRevisitV1&&latest.outcome.winner==='near'&&!unique.has(latest.setup.rivalName))||unwritten;
 }
 export function appendClubRevisitWin(
   wins:readonly ClubRevisitWin[]|undefined,before:DeltaState,after:DeltaState,
@@ -125,11 +132,11 @@ export function appendClubRevisitWin(
   const plainPrime=primeShape&&!Object.hasOwn(setup,'rankedEventV1')&&!Object.hasOwn(setup,'rankedCupEventV1')&&
     (record.kernelVersion==='live-kernel-d23-vision-prime-xp-1'&&setup.primeSportV1===1||
      record.kernelVersion==='live-kernel-d23-vision-prime-physical-1'&&setup.primeSportV1===2||
-     record.kernelVersion==='live-kernel-d23-vision-prime-endurance-1'&&setup.primeSportV1===3);
+     record.kernelVersion==='live-kernel-d23-vision-prime-endurance-1'&&setup.primeSportV1===3||servedByHand(record));
   const cup=setup.rankedCupEventV1;
   const cupFinal=primeShape&&setup.primeSportV1===3&&!!m&&!!cup&&Object.keys(cup).length===4&&
-    (record.kernelVersion==='live-kernel-d23-vision-ranked-cup-1'&&cup.format==='cup-v1'&&cup.leg===1||
-     record.kernelVersion==='live-kernel-d23-vision-ranked-regional-1'&&cup.format==='cup-regional-v1'&&(cup.leg===0||cup.leg===1))&&Number.isSafeInteger(cup.ordinal)&&cup.ordinal>0&&
+    ((record.kernelVersion==='live-kernel-d23-vision-ranked-cup-1'||servedByHand(record))&&cup.format==='cup-v1'&&cup.leg===1||
+     (record.kernelVersion==='live-kernel-d23-vision-ranked-regional-1'||servedByHand(record))&&cup.format==='cup-regional-v1'&&(cup.leg===0||cup.leg===1))&&Number.isSafeInteger(cup.ordinal)&&cup.ordinal>0&&
     cup.rivalId==='club:'+FRONTIERS[m.club]!.id+':pair:'+setup.rivalName.toLowerCase().replace(' & ','-')&&!Object.hasOwn(setup,'rankedEventV1');
   if(!m||!(record.kernelVersion==='live-kernel-d23-club-revisit-1'||record.kernelVersion==='live-kernel-d23-premium-journey-revisit-1'||record.kernelVersion==='live-kernel-d23-premium-sporting-journey-1'||record.kernelVersion==='live-kernel-d23-premium-mastery-journey-1'||record.kernelVersion==='live-kernel-d23-vision-journey-1'||plainPrime||cupFinal)||record.outcome.winner!==winner||winner!=='near'||setup.seq!==before.matchSeq+1||after.matchSeq!==setup.seq||
     wins?.some(w=>w.rival===setup.rivalName)||!admittedClubOrdinaryPair(setup))return wins;
