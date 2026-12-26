@@ -1,5 +1,5 @@
 import { Moon } from 'lucide-react';
-import { nextAthletePointXp, type RpgState } from '../../lib/legacies/progression';
+import { availableSp, nextAthletePointXp, type RpgState } from '../../lib/legacies/progression';
 import { HOME_NAMES } from '../incrementalV02/IncHomePanel';
 import { bankHours, configOf, passiveCapacity, type IncState } from '../incrementalV02/state';
 import type { DeltaState } from '../w19/deltaEngine';
@@ -36,7 +36,7 @@ const store = () => { try { return typeof localStorage === 'undefined' ? undefin
 export function NextTimeLine({ state, rpg, inc, rival }: { state: DeltaState; rpg?: RpgState; inc: IncState; rival?: string }) {
   const began = readReturnSnapshot(store(), String(state.athlete.createdAtMs), 'session'), met = rival ? inc.world?.rivals[rival] : undefined;
   if (!began) return null;
-  const last = inc.tier + 1 >= configOf(inc).maxTiers, xp = rpg && nextAthletePointXp(rpg);
+  const last = inc.tier + 1 >= configOf(inc).maxTiers, xp = rpg && availableSp(rpg) < 1 ? nextAthletePointXp(rpg) : undefined; // A point already waiting comes first.
   const line = nextTime({ sets: state.matchSeq - began.sets, gain: passiveCapacity(inc, state), hours: bankHours(inc),
     ...(last ? {} : { home: { name: HOME_NAMES.en[inc.tier + 1]!, short: nextHomePlan(state, inc).short } }),
     ...(rival ? { rival } : {}), ...(met && met.run < 0 && met.near ? { near: met.near } : {}), ...(xp === undefined ? {} : { point: Math.ceil((xp - rpg!.xp) / XP_PER_SET) }) });

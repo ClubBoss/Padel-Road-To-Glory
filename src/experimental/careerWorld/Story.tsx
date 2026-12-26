@@ -110,9 +110,11 @@ export function QuestCard({ inc, chapter, unread, person, onScene, onGo, disable
     {who && person !== undefined && !unread && <button type="button" className="cw-visit" data-testid="cw-visit" onClick={() => onScene(person)}><img src={FACE[who]()} alt="" width={36} height={36} decoding="async" /><strong>{l(NAMES[who])}</strong><Play size={16} fill="currentColor" aria-hidden="true" /><span className="cw-sr">{ru ? 'Новая сцена' : 'New scene'}</span></button>}
   </section>;
   const news = unread || person !== undefined, next = chapter.now;
+  // The match button right above already names the next set, so the row keeps to the story.
+  const said = next && (next.kind === 'title' || next.id === 'first-set' || next.id.startsWith('medal-'));
   return <>
     <button type="button" className="cw-story-row" data-testid="cw-story-row" aria-haspopup="dialog" data-mark={news || undefined} onClick={() => openSheet(sheet.current)}>
-      <img src={news && who ? FACE[who]() : face} alt="" width={44} height={44} decoding="async" /><span><small>{l(chapterTitle(chapter.id))}</small><strong>{l((next ?? shown)?.name ?? chapterTitle(chapter.id))}</strong></span>
+      <img src={news && who ? FACE[who]() : face} alt="" width={44} height={44} decoding="async" /><span><small>{said ? (ru ? `Глава ${chapter.id + 1}` : `Chapter ${chapter.id + 1}`) : l(chapterTitle(chapter.id))}</small><strong>{l(said ? chapterTitle(chapter.id) : (next ?? shown)?.name ?? chapterTitle(chapter.id))}</strong></span>
       {news && <span className="cw-sr">{ru ? 'Новая сцена' : 'New scene'}</span>}<ChevronRight size={20} aria-hidden="true" /></button>
     <Sheet ref={sheet} id="cw-story-sheet" title={ru ? `Глава ${chapter.id + 1}` : `Chapter ${chapter.id + 1}`}>{card}</Sheet>
   </>;

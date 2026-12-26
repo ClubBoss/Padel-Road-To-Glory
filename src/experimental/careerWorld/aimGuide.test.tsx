@@ -18,9 +18,9 @@ describe('Career World aim guide', () => {
 });
 describe('balance by plan', () => {
   const world = (rivals: unknown) => ({ rivals }) as WorldBlock;
-  it('adds saved sets over all pairs, keeps an untried plan empty and waits for five sets', () => {
-    expect(planRecord(world({ A: { plans: { balanced: [2, 2] } } }))).toBeUndefined();
-    expect(planRecord(world({ A: { plans: { balanced: [1, 2] } }, B: { plans: { balanced: [0, 1], net_pressure: [2, 0] } } })))
-      .toEqual([{ plan: 'balanced', won: 1, lost: 3 }, { plan: 'net_pressure', won: 2, lost: 0 }, { plan: 'patient_defense', won: 0, lost: 0 }]);
+  it('counts only the shown pair, keeps an untried plan empty and is silent about a pair never met', () => {
+    const met = world({ A: { plans: { balanced: [1, 2] } }, B: { plans: { balanced: [0, 1], net_pressure: [2, 0] } } });
+    expect(planRecord(met, 'C')).toBeUndefined();
+    expect(planRecord(met, 'B')).toEqual([{ plan: 'balanced', won: 0, lost: 1 }, { plan: 'net_pressure', won: 2, lost: 0 }, { plan: 'patient_defense', won: 0, lost: 0 }]);
   });
 });
