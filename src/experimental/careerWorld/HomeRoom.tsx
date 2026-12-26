@@ -19,6 +19,7 @@ export type HomeRoomLife = Readonly<{
   more?: ReactNode;
   /** Things the player bought for the home and the way to choose them. */ lived?: ReactNode;
   /** The raffle racket of the story, or the ticket that stays when the racket is given away. Opens the chapter it belongs to. */ keepsake?: Readonly<{ peel: Peel; given: boolean; onOpen?: () => void }>;
+  /** What the career is saving for, under the name of the home. */ saving?: ReactNode;
   /** The current chapter and its steps, right under the next match. */ story?: ReactNode;
   /** Which sections this career has met; an object of a closed one is only furniture. */ open?: (section: 'gear' | 'clips' | 'invest' | 'goals') => boolean;
 }>;

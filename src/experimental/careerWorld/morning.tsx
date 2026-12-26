@@ -10,12 +10,17 @@ import type { WorldBlock } from './model';
  */
 export const HOURS_FOR_A_WORD = 4;
 const HOUR = 3_600_000;
-export type MorningId = 'days' | 'title' | 'near' | 'closer' | 'debt' | 'run' | 'lost' | 'won';
+export type MorningId = 'keys' | 'days' | 'title' | 'near' | 'closer' | 'debt' | 'run' | 'lost' | 'won';
 export type Morning = Readonly<{ id: MorningId; who: string; n: number; score: string; /** The first score of a losing run, when the last one is better. */ first?: string }>;
 type Line = (m: Morning) => string;
 type Mate = 'partner_mateo' | 'partner_sofia' | 'partner_lucas';
 
 export const MORNING: Readonly<Record<MorningId, Readonly<Record<Mate, readonly Line[]>>>> = {
+  // The bank finished paying for the next home in these hours; `who` is the home.
+  keys: {
+    partner_mateo: [m => `The bank did it while you were out: ${m.who} is paid for. Go and see!`, m => `${m.who} is yours if you want it. I already picked my chair.`],
+    partner_sofia: [m => `You rested, the bank worked. ${m.who} is paid for.`, m => `The money for ${m.who} is there. Pack.`],
+    partner_lucas: [m => `I did the sums twice. There is enough for ${m.who}.`, m => `Enough money for ${m.who}. I have boxes, and tape, naturally.`] },
   days: {
     partner_mateo: [m => `${m.n} days! I kept your place on the bench. ${m.who} are waiting.`, m => `${m.n} days without padel. How did you survive? Come, ${m.who} are free.`],
     partner_sofia: [m => `${m.n} days. ${m.who} did not get any easier while you rested.`, m => `There you are. ${m.n} days is enough holiday for anyone.`],
@@ -51,10 +56,11 @@ export const MORNING: Readonly<Record<MorningId, Readonly<Record<Mate, readonly 
 };
 
 /** Where the career stopped, as one fact. `rival` is the pair of the next set. */
-export function morningOf(world: Pick<WorldBlock, 'seq' | 'rivals' | 'titles' | 'streak'> | undefined, rival: string | undefined, awayMs: number): Morning | undefined {
+export function morningOf(world: Pick<WorldBlock, 'seq' | 'rivals' | 'titles' | 'streak'> | undefined, rival: string | undefined, awayMs: number, /** The home the bank finished paying for meanwhile. */ home?: string): Morning | undefined {
   if (!world || !world.seq || !rival || awayMs < HOURS_FOR_A_WORD * HOUR) return undefined;
   const say = (id: MorningId, n = 0, score = ''): Morning => ({ id, who: rival, n, score });
   const days = Math.floor(awayMs / (24 * HOUR)), met = world.rivals[rival], run = world.streak?.[0] ?? 0;
+  if (home) return { ...say('keys'), who: home };
   if (days >= 3) return say('days', days);
   if (world.titles.at(-1)?.[1] === world.seq) return say('title');
   // A long losing run: whether it is getting closer comes first, and the closest set takes turns with the size of the debt.
@@ -71,8 +77,8 @@ const mateOf = (partner: string): Mate => Object.hasOwn(MORNING.won, partner) ? 
 /** The same words for the whole absence, other ones after the next set. */
 export const morningWords = (m: Morning, partner: string, seq: number) => { const lines = MORNING[m.id][mateOf(partner)]; return lines[(m.id === 'closer' ? seq >> 1 : seq) % lines.length]!(m); };
 
-export function MorningWord({ state, world, rival, awayMs }: { state: DeltaState; world: WorldBlock | undefined; rival?: string; awayMs: number }) {
-  const m = morningOf(world, rival, awayMs), partner = state.athlete.selectedPartnerId;
+export function MorningWord({ state, world, rival, awayMs, home }: { home?: string; state: DeltaState; world: WorldBlock | undefined; rival?: string; awayMs: number }) {
+  const m = morningOf(world, rival, awayMs, home), partner = state.athlete.selectedPartnerId;
   if (!m) return null;
   return <figure className="cw-voice" data-testid="cw-morning" data-fact={m.id}><img className="cw-face" src={partnerPortrait(partner, true)} alt="" width={52} height={52} decoding="async" />
     <blockquote>{morningWords(m, partner, world!.seq)}</blockquote><figcaption>{PARTNERS_CATALOG[partner]?.name.split(' ')[0]}</figcaption></figure>;
