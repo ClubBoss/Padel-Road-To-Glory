@@ -5,6 +5,7 @@ import { PEAK_HOME_TIERS, PEAK_ROMAN } from '../peakMastery/peakMastery';
 import { homeEvolution } from '../waveX2/HomeEvolution';
 import { venueName, type T } from '../waveX2/waveX2Model';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
+import { closeSheets } from './Sheet';
 import { PROJECT_PLACE, clubStyle, projectArt } from './clubs';
 
 export type Moment = Readonly<{ kind: 'move'; tier: number } | { kind: 'wing'; wing: number } | { kind: 'project'; number: number }>;
@@ -43,7 +44,8 @@ export function HomeMoment({ inc, t, ru }: { inc: IncState; t: T; ru: boolean })
   useEffect(() => {
     const next = { tier, wings, projects }, found = momentBetween(seen.current, next);
     seen.current = next;
-    if (found) setMoment(found);
+    // A purchase is made in the Invest sheet, which lies over the whole page: it steps aside, or the new home stays hidden behind it.
+    if (found) { closeSheets(); setMoment(found); }
   }, [tier, wings, projects]);
   const close = () => {
     const room = moment?.kind !== 'project'; setMoment(undefined);

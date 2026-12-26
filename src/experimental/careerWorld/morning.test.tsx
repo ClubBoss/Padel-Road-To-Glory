@@ -26,6 +26,11 @@ describe('the first words after hours away', () => {
     expect(morningOf(world({ rivals: { X: met(1, won) } }), RIVAL, 9 * H)?.id).toBe('won');
     expect(morningOf(world({ rivals: { X: met(-1, lost) } }), RIVAL, 9 * H)?.id).toBe('lost');
   });
+  it('begin with the home the bank finished paying for', () => {
+    const x = world({ titles: [['club-0', 9, 'Inez & Dani', 2, 0]], rivals: { [RIVAL]: met(1, won) } });
+    expect(morningOf(x, RIVAL, 9 * H, 'Shared Flat')).toMatchObject({ id: 'keys', who: 'Shared Flat' });
+    expect(morningOf(x, RIVAL, 3 * H, 'Shared Flat')).toBeUndefined();
+  });
   it('do not repeat one closest score through a long losing run, and say when it gets closer', () => {
     const long: RivalMemory = { ...met(-5, [9, 0, 2, 3], [8, 0, 2, 3]), first: [2, 0, 0, 3] }, at = (seq: number, m = long) => morningOf(world({ seq, rivals: { [RIVAL]: m } }), RIVAL, 9 * H);
     expect(at(9)).toMatchObject({ id: 'closer', n: 5, first: '0:3', score: '2:3' });

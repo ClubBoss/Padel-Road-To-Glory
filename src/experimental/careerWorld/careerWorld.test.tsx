@@ -287,7 +287,7 @@ describe('Career World views', () => {
     expect(awayLines(a, a)).toEqual([]);
     const open = { awayMs: HOUR, lines: [], seen: a, at: HOUR }, now = returnSnapshot('x', 1, later.delta, later.rpg, later.inc);
     expect(settleAway(open, 0, now)).toBe(open); // The saved career has not caught up yet.
-    expect(settleAway(open, HOUR, now)).toEqual({ awayMs: HOUR, lines: awayLines(a, now) });
+    expect(settleAway(open, HOUR, now)).toEqual({ awayMs: HOUR, earned: 5000, lines: awayLines(a, now) });
     expect(returnSnapshot('x', 0, s.delta, s.rpg, at(60, false).inc).bank).toBeUndefined();
   });
   it('renders in both languages and stays silent without the block', () => {

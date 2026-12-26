@@ -248,7 +248,8 @@ import { readControl } from '../careerWorld/controlMode';
 import { ComfortSheet } from '../careerWorld/ComfortSheet';
 import { HomeShop, RoomThings } from '../careerWorld/OffCourt';
 import { thingsOpen } from '../careerWorld/life';
-import { NextTimeLine } from '../careerWorld/nextTime';
+import { NextTimeLine, nextTimeOf } from '../careerWorld/nextTime';
+import { SavingChip, savingFor } from '../careerWorld/saving';
 import { HomeLifeSection, HomeReturnSummary, useReturnSummary } from './HomeLifeSection';
 import type { HorizonRoutes } from './CareerHorizonCard';
 import { UNIFIED_A633_FLAG, unifiedAlphaEnabled } from '../athleteMastery9/techniqueMasteryFlag';
@@ -1748,7 +1749,10 @@ export function WaveX2CareerView({
   const worldCareer = incremental?.inc.world ? careerGoals(state, convergence?.rpg, incremental.inc, homeVeteranProgress, Boolean(rankedWorldContext), reputationCups, false) : undefined;
   const worldNext = worldCareer?.goals[0];
   // Career World: which sections this career has met, the chapter it is living and the scene being watched.
-  const worldOpening = opening(state, incremental?.inc, convergence?.rpg), sectionOpen = (id: Feature) => worldOpening.has(id) || visitedSections.includes(id);
+  // A section that opened with the last set is told first; one the player has passed by for a while may wait.
+  const openNow = opening(state, incremental?.inc, convergence?.rpg), openBefore = opening({ ...state, matchSeq: state.matchSeq - 1 }, incremental?.inc, convergence?.rpg);
+  const justOpened = openNow.fresh.filter(f => !openBefore.has(f.id)), worldOpening = justOpened.length ? { ...openNow, fresh: [...justOpened, ...openNow.fresh.filter(f => !justOpened.includes(f))] } : openNow;
+  const sectionOpen = (id: Feature) => worldOpening.has(id) || visitedSections.includes(id);
   const worldChapter = incremental?.inc.world && worldCareer?.sources ? chapterQuests({ ...worldCareer.sources, seen: known, ...(reputationCups ? { cups: reputationCups } : {}) }) : undefined;
   /** Scenes not watched yet. Home offers any of them; Result only what this very set has opened. */
   const worldPeople = incremental?.inc.world ? peopleOf(state, incremental.inc.world) : [], waiting = unwatched(worldPeople, incremental?.inc.world?.guide?.seen);
@@ -1818,7 +1822,12 @@ export function WaveX2CareerView({
   const freshSection = worldOpening.fresh[0]?.id, storyAsks = { gear: 'gear', lesson: 'mentors', partner: 'partner' }[worldChapter?.now?.kind as string];
   const beaten = !ru && !state.draft && !state.tour?.active ? otherPair(state, incremental?.inc.world, next?.rivalName) : undefined;
   const homePair = beaten && <div className="cw-loss cw-other"><OtherPairRow pair={beaten} disabled={worldBlocked} onFix={prepareWorldSet} /></div>;
-  const homeNews = freshSection && !['invest', 'goals', storyAsks].includes(freshSection) ? worldStrip : undefined;
+  // After a few sets in one sitting the line about tomorrow may lead: a home the bank finishes, or a set lost by one game, is worth more than a new section,
+  // and any line is worth more than a section that has been standing here for sets.
+  const nextLine = !ru && !state.draft && !returning.summary && incremental?.inc.world ? nextTimeOf({ state, rpg: convergence?.rpg, inc: incremental.inc, rival: homeRival, focus: chosen(incremental.inc) }) : undefined;
+  const nextFirst = nextLine && (nextLine.id === 'move' || nextLine.id === 'near' || !justOpened.length);
+  const saving = incremental?.inc.world && sectionOpen('invest') ? savingFor(state, incremental.inc, chosen(incremental.inc)) : undefined;
+  const homeNews = !nextFirst && freshSection && !['invest', 'goals', storyAsks].includes(freshSection) ? worldStrip : undefined;
   const academyQuery = new URLSearchParams(location.search);
   const academyPractice = clubhouseV2 && academyQuery.getAll('academy1').length === 1 && academyQuery.get('academy1') === '1';
   const academyOnline = academyPractice && premium2 && courtSideEnabled && Boolean(convergence?.rpg) && !academyQuery.has('offline') && !academyQuery.has('localoffline') && !(completeRpg && convergence?.earth);
@@ -3008,8 +3017,10 @@ export function WaveX2CareerView({
             incremental={incremental ? { tier: incremental.inc.tier, tiers: configOf(incremental.inc).maxTiers, signature: incremental.inc.career !== undefined, legacyWings:incremental.inc.legacyWings,
               ...(incremental.inc.world ? { world: { open: sectionOpen,
                 lived: <RoomThings tier={incremental.inc.tier} world={incremental.inc.world} disabled={disabled} onShop={thingsOpen(state) ? () => setHomeShop(true) : undefined} />,
-                story: <>{caseRow ?? homePair ?? homeNews}{!caseRow && !homePair && !homeNews && !ru && !state.draft && !returning.summary && <NextTimeLine state={state} rpg={convergence?.rpg} inc={incremental.inc} rival={homeRival} />}{worldChapter && <QuestCard inc={incremental.inc} chapter={worldChapter} unread={newChapter !== undefined} person={waiting[0]} onScene={setWorldScene}
+                story: <>{caseRow ?? homePair ?? homeNews}{!caseRow && !homePair && !homeNews && nextLine && <NextTimeLine line={nextLine} />}{worldChapter && <QuestCard inc={incremental.inc} chapter={worldChapter} unread={newChapter !== undefined} person={waiting[0]} onScene={setWorldScene}
                   onGo={worldBlocked || state.draft ? undefined : followStep} ru={ru} />}</>, ...(storySeen > 0 ? { keepsake: { peel: peelAfter(storySeen), given: storySeen >= GIVEN_AWAY, onOpen: () => setWorldScene(storySeen >= GIVEN_AWAY ? GIVEN_AWAY - 1 : PEEL_CHAPTER[peelAfter(storySeen)]) } } : {}),
+                saving: saving && <SavingChip saving={saving} disabled={worldBlocked} onOpen={state.draft ? undefined : keyboard => { if (saving.short === 0 && saving.cash < saving.left) void incremental.act({ op: 'collect' });
+                  else if (saving.short > 0 || saving.kind === 'project') homeLifeRoutes.panel?.('spend', keyboard); else homeLifeRoutes.buy?.(saving.kind as 'home' | 'wing', undefined, keyboard); }} />,
                 titles: cabinetTitleIds(state,reputationCups?.titles,incremental.inc.world.titles), bankCents: collectable(incremental.inc, state), hourCents: sponsorCentsH(state) + audienceCentsH(incremental.inc), full: { cents: passiveCapacity(incremental.inc, state), hours: bankHours(incremental.inc) }, onCollect: () => { void incremental.act({ op: 'collect' }); },
                 ...(state.development?.home ? { drill: { axis: state.development.home.axis, part: 1 - state.development.home.remainingMs / state.development.home.durationMs, leftMs: state.development.home.remainingMs } } : {}),
                 more: <>{homeLife && !state.draft && <TrophyShelf mantel state={state} rpg={convergence?.rpg} inc={incremental.inc} veteranWins={clubRevisitWins} t={t} ru={ru} />}{buildStrip}</> } } : {}),

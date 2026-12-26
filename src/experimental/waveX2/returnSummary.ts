@@ -156,10 +156,11 @@ export function awayLines(seen: ReturnSnapshot, now: ReturnSnapshot): ReturnLine
 }
 
 /** `seen` waits for the career clock to catch up with the return; only then is the absence settled and countable. */
-export type ReturnSummary = Readonly<{ awayMs: number; lines: ReturnLine[]; seen?: ReturnSnapshot; at?: number }>;
+export type ReturnSummary = Readonly<{ awayMs: number; lines: ReturnLine[]; seen?: ReturnSnapshot; at?: number; /** Cents the bank earned meanwhile. */ earned?: number }>;
 export function settleAway(summary: ReturnSummary, clockMs: number, now: ReturnSnapshot): ReturnSummary {
   if (!summary.seen || summary.at === undefined || clockMs < summary.at - 5_000) return summary;
-  return { awayMs: summary.awayMs, lines: [...awayLines(summary.seen, now), ...summary.lines] };
+  const earned = now.sets === summary.seen.sets ? Math.max(0, (now.bank ?? 0) - (summary.seen.bank ?? 0)) : 0;
+  return { awayMs: summary.awayMs, ...(earned ? { earned } : {}), lines: [...awayLines(summary.seen, now), ...summary.lines] };
 }
 /**
  * Start a new session after a long absence: report everything since the previous session began, then

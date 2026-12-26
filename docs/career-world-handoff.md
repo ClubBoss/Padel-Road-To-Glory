@@ -638,3 +638,15 @@ A novice who has never held a racket (two evenings, 25 minutes, 7 sets) and a ve
 - `callIntent` in `waveX2Model.ts` names the call as the next set; `NextMatch.call` carries it to Home, Match and Result. The way to the cup still comes from `arenaStep.ts`: a call counts as a club win.
 - No new window: a gold line on Match, one line on the first screen of the result, a shelf in the rivals' book.
 - Any pair with two painted faces now shows them wherever a pair is drawn (`worldFaces` in `paintedArt.ts`, used by `resolveX3PairArt`).
+
+## What tomorrow is for
+
+- **A small picture in the room** under the name of the home (`careerWorld/saving.tsx`): what the career saves for, how much of it is paid, and in the pale part of the bar what one more full bank adds. It is the next home with its
+  trainers; a Legacy Wing after the last home; a club project when the player chose to build up the clubs. Prices are those of the Invest card. It adds no row to Home. The word under it is the step that is really next: "$348 to go", "Collect!"
+  (the bank covers the rest, a tap takes it), "Move in!". It appears with the Invest section, after 3 sets.
+- **"Next time"** (`nextTime.tsx`) had nothing to say on most evenings. Now, in this order: a home the bank finishes by itself, a set lost by one game, a section that opens within three sets, a contract one mark short, a skill point, and otherwise how much
+  the bank brings closer. The hour is said as people say it ("by tomorrow morning"). If money waits in the bank, the line says to collect it first: a full bank earns nothing more.
+- **It no longer waits behind an old "Now open".** A section leads on Home only right after the set that opened it; a newly opened one goes before one the player has passed by. After three sets in a sitting the line may take its place.
+- **The promise is kept aloud.** When the money of the absence was what the next home still missed, the partner's first words say so (`keys` in `morning.tsx`).
+- **The new home is seen at last.** The "Welcome home" picture opened behind the Invest sheet, so a move left the player among trainers. The sheet now closes for it (`HomeMoment.tsx`).
+- No price, income, chance or reward changed; nothing new is saved. Whether anybody comes back for it is a question for the closed test.
