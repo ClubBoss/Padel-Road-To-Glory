@@ -15,6 +15,7 @@ import { chapterQuests } from '../careerWorld/quests';
 import { CaseHero, CaseOpening, CaseRow } from '../careerWorld/CaseOpening';
 import '../careerWorld/calm.css';
 import { closeSheets } from '../careerWorld/Sheet';
+import { bringTool } from '../careerWorld/Tool';
 import { useSealedCases, veiled } from '../careerWorld/sealedCases';
 import { keepOwnSide, readOwnSide } from '../careerWorld/ownSide';
 import { OpeningStrip, QuestCard, ResultSteps, stage as worldStage, StoryScene } from '../careerWorld/Story';
@@ -504,6 +505,7 @@ export function WaveX2CareerView({
     if (request.keyboard) section?.focus({ preventScroll: true });
   }, [tab, athleteTab]);
   function chooseAthleteSubtab(next: X2AthleteTab) {
+    closeSheets();
     if (next !== 'talents') { setUniversePrep(undefined); setPointPlanDetour(undefined); }
     if (next !== 'equipment') crownCollectionRequest.current = undefined;
     setAthleteTab(next);
@@ -2375,7 +2377,7 @@ export function WaveX2CareerView({
   const developmentMatch = nextTrainingUx && incremental?.inc.version === INC_VERSION_V2 && trainingMode && trainingTarget
     && !disabled && !onReopen && !problemText && !pendingPlay && !state.draft && !state.training
     && !state.development?.home && !state.development?.coach && convergence?.earth === undefined
-    ? { rival: trainingTarget.rivalName, mode: trainingMode, open: (keyboard: boolean) => openDevelopmentMatchday(trainingTarget, trainingMode, keyboard) }
+    ? { rival: trainingTarget.rivalName, mode: trainingMode, chosen: trainingTarget !== next, open: (keyboard: boolean) => openDevelopmentMatchday(trainingTarget, trainingMode, keyboard) }
     : undefined;
   const crownTrainingTarget = tab === 'career' && playtest && living && mayNavigateJournal &&
     developmentPreparationEnabled && preparationNamespace && developmentMatch?.mode === 'quick'
@@ -3058,6 +3060,7 @@ export function WaveX2CareerView({
             earthActive={completeRpg && convergence?.earth !== undefined}
             progressionPanel={premiumAthlete && convergence ? <details className="em2-progression" ref={node => {
               if (node && openAllocationFromResult.current) {
+                bringTool(node);
                 node.open = true;
                 openAllocationFromResult.current = false;
               }
