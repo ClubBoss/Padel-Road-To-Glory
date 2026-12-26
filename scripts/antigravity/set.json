@@ -2739,5 +2739,564 @@
    }
   ],
   "wave": 4
+ },
+ {
+  "id": "home-pushups",
+  "aspect": "1:1",
+  "cols": 2,
+  "rows": 2,
+  "transparent": true,
+  "refs": [
+   "home-alex.webp"
+  ],
+  "strip": 4,
+  "still": true,
+  "cells": [
+   {
+    "path": "career-art/home/pushups.webp",
+    "w": 320,
+    "h": 320,
+    "kb": 60,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/home/pushups.webp",
+    "w": 320,
+    "h": 320,
+    "kb": 60,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/home/pushups.webp",
+    "w": 320,
+    "h": 320,
+    "kb": 60,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/home/pushups.webp",
+    "w": 320,
+    "h": 320,
+    "kb": 60,
+    "fit": "strip"
+   }
+  ],
+  "wave": 5
+ },
+ {
+  "id": "home-gear-1",
+  "aspect": "1:1",
+  "cols": 3,
+  "rows": 3,
+  "transparent": true,
+  "refs": [
+   "style-board.webp"
+  ],
+  "cells": [
+   {
+    "path": "career-art/gym/power-0.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 24,
+    "fit": "box",
+    "box": [
+     6,
+     6,
+     250,
+     250
+    ]
+   },
+   {
+    "path": "career-art/gym/power-1.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 24,
+    "fit": "box",
+    "box": [
+     6,
+     6,
+     250,
+     250
+    ]
+   },
+   {
+    "path": "career-art/gym/power-2.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 24,
+    "fit": "box",
+    "box": [
+     6,
+     6,
+     250,
+     250
+    ]
+   },
+   {
+    "path": "career-art/gym/power-3.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 24,
+    "fit": "box",
+    "box": [
+     6,
+     6,
+     250,
+     250
+    ]
+   },
+   {
+    "path": "career-art/gym/agility-0.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 24,
+    "fit": "box",
+    "box": [
+     6,
+     6,
+     250,
+     250
+    ]
+   },
+   {
+    "path": "career-art/gym/agility-1.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 24,
+    "fit": "box",
+    "box": [
+     6,
+     6,
+     250,
+     250
+    ]
+   },
+   {
+    "path": "career-art/gym/agility-2.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 24,
+    "fit": "box",
+    "box": [
+     6,
+     6,
+     250,
+     250
+    ]
+   },
+   {
+    "path": "career-art/gym/agility-3.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 24,
+    "fit": "box",
+    "box": [
+     6,
+     6,
+     250,
+     250
+    ]
+   },
+   {
+    "path": "career-art/gym/mat-0.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 24,
+    "fit": "box",
+    "box": [
+     6,
+     6,
+     250,
+     250
+    ]
+   }
+  ],
+  "wave": 5
+ },
+ {
+  "id": "home-gear-2",
+  "aspect": "1:1",
+  "cols": 3,
+  "rows": 3,
+  "transparent": true,
+  "refs": [
+   "style-board.webp"
+  ],
+  "cells": [
+   {
+    "path": "career-art/gym/control-0.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 24,
+    "fit": "box",
+    "box": [
+     6,
+     6,
+     250,
+     250
+    ]
+   },
+   {
+    "path": "career-art/gym/control-1.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 24,
+    "fit": "box",
+    "box": [
+     6,
+     6,
+     250,
+     250
+    ]
+   },
+   {
+    "path": "career-art/gym/control-2.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 24,
+    "fit": "box",
+    "box": [
+     6,
+     6,
+     250,
+     250
+    ]
+   },
+   {
+    "path": "career-art/gym/control-3.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 24,
+    "fit": "box",
+    "box": [
+     6,
+     6,
+     250,
+     250
+    ]
+   },
+   {
+    "path": "career-art/gym/endurance-0.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 24,
+    "fit": "box",
+    "box": [
+     6,
+     6,
+     250,
+     250
+    ]
+   },
+   {
+    "path": "career-art/gym/endurance-1.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 24,
+    "fit": "box",
+    "box": [
+     6,
+     6,
+     250,
+     250
+    ]
+   },
+   {
+    "path": "career-art/gym/endurance-2.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 24,
+    "fit": "box",
+    "box": [
+     6,
+     6,
+     250,
+     250
+    ]
+   },
+   {
+    "path": "career-art/gym/endurance-3.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 24,
+    "fit": "box",
+    "box": [
+     6,
+     6,
+     250,
+     250
+    ]
+   },
+   {
+    "path": "career-art/gym/mat-1.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 24,
+    "fit": "box",
+    "box": [
+     6,
+     6,
+     250,
+     250
+    ]
+   }
+  ],
+  "wave": 5
+ },
+ {
+  "id": "home-rope",
+  "aspect": "1:1",
+  "cols": 2,
+  "rows": 2,
+  "transparent": true,
+  "refs": [
+   "home-alex.webp"
+  ],
+  "strip": 4,
+  "still": true,
+  "cells": [
+   {
+    "path": "career-art/home/rope.webp",
+    "w": 320,
+    "h": 320,
+    "kb": 60,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/home/rope.webp",
+    "w": 320,
+    "h": 320,
+    "kb": 60,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/home/rope.webp",
+    "w": 320,
+    "h": 320,
+    "kb": 60,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/home/rope.webp",
+    "w": 320,
+    "h": 320,
+    "kb": 60,
+    "fit": "strip"
+   }
+  ],
+  "wave": 5
+ },
+ {
+  "id": "home-footwork",
+  "aspect": "1:1",
+  "cols": 2,
+  "rows": 2,
+  "transparent": true,
+  "refs": [
+   "home-alex.webp"
+  ],
+  "strip": 4,
+  "still": true,
+  "cells": [
+   {
+    "path": "career-art/home/footwork.webp",
+    "w": 320,
+    "h": 320,
+    "kb": 60,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/home/footwork.webp",
+    "w": 320,
+    "h": 320,
+    "kb": 60,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/home/footwork.webp",
+    "w": 320,
+    "h": 320,
+    "kb": 60,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/home/footwork.webp",
+    "w": 320,
+    "h": 320,
+    "kb": 60,
+    "fit": "strip"
+   }
+  ],
+  "wave": 5
+ },
+ {
+  "id": "home-wall",
+  "aspect": "1:1",
+  "cols": 2,
+  "rows": 2,
+  "transparent": true,
+  "refs": [
+   "home-alex.webp"
+  ],
+  "strip": 4,
+  "still": true,
+  "cells": [
+   {
+    "path": "career-art/home/wall.webp",
+    "w": 320,
+    "h": 320,
+    "kb": 60,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/home/wall.webp",
+    "w": 320,
+    "h": 320,
+    "kb": 60,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/home/wall.webp",
+    "w": 320,
+    "h": 320,
+    "kb": 60,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/home/wall.webp",
+    "w": 320,
+    "h": 320,
+    "kb": 60,
+    "fit": "strip"
+   }
+  ],
+  "wave": 5
+ },
+ {
+  "id": "home-throws",
+  "aspect": "1:1",
+  "cols": 2,
+  "rows": 2,
+  "transparent": true,
+  "refs": [
+   "home-alex.webp"
+  ],
+  "strip": 4,
+  "still": true,
+  "cells": [
+   {
+    "path": "career-art/home/throws.webp",
+    "w": 320,
+    "h": 320,
+    "kb": 60,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/home/throws.webp",
+    "w": 320,
+    "h": 320,
+    "kb": 60,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/home/throws.webp",
+    "w": 320,
+    "h": 320,
+    "kb": 60,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/home/throws.webp",
+    "w": 320,
+    "h": 320,
+    "kb": 60,
+    "fit": "strip"
+   }
+  ],
+  "wave": 5
+ },
+ {
+  "id": "home-overheads",
+  "aspect": "1:1",
+  "cols": 2,
+  "rows": 2,
+  "transparent": true,
+  "refs": [
+   "home-alex.webp"
+  ],
+  "strip": 4,
+  "still": true,
+  "cells": [
+   {
+    "path": "career-art/home/overheads.webp",
+    "w": 320,
+    "h": 320,
+    "kb": 60,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/home/overheads.webp",
+    "w": 320,
+    "h": 320,
+    "kb": 60,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/home/overheads.webp",
+    "w": 320,
+    "h": 320,
+    "kb": 60,
+    "fit": "strip"
+   },
+   {
+    "path": "career-art/home/overheads.webp",
+    "w": 320,
+    "h": 320,
+    "kb": 60,
+    "fit": "strip"
+   }
+  ],
+  "wave": 5
+ },
+ {
+  "id": "league",
+  "aspect": "1:1",
+  "cols": 2,
+  "rows": 2,
+  "transparent": true,
+  "refs": [
+   "style-board.webp"
+  ],
+  "cells": [
+   {
+    "path": "career-art/icons/league-3.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 24,
+    "fit": "object"
+   },
+   {
+    "path": "career-art/icons/league-2.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 24,
+    "fit": "object"
+   },
+   {
+    "path": "career-art/icons/league-1.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 24,
+    "fit": "object"
+   },
+   {
+    "path": "career-art/icons/home-bag.webp",
+    "w": 256,
+    "h": 256,
+    "kb": 24,
+    "fit": "object"
+   }
+  ],
+  "wave": 5
  }
 ]
