@@ -2,6 +2,8 @@ import { computeChecksum } from '../../adapters/storage/saveStorage';
 import { heroLookKey } from '../heroLook/heroLook';
 import { athleteDisplayNameKey, athleteKitColorKey, readAthleteDisplayName } from '../waveX2/athleteDisplayName';
 import { returnSnapshotKey } from '../waveX2/returnSummary';
+import { careerNoteKey } from '../careerWorld/careerChoice';
+import { LIVING_HOME_DB_SUFFIX } from '../livingHome/flag';
 import type { CareerRow } from './authority';
 import type { CandidateCareer } from './candidateCareer';
 import { CANDIDATE_SLOT, type CandidateSave } from './candidateSave';
@@ -16,18 +18,21 @@ type Notes = Readonly<Record<string, string>>;
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'>;
 
 export type CareerCopy = Readonly<{ career: string; notes: Notes; savedAt: number; build: string }>;
-export type CareerFileProblem = 'foreign' | 'damaged' | 'version';
+export type CareerFileProblem = 'foreign' | 'damaged' | 'version' | /** A whole copy, but of the other career on this phone. */ 'main' | 'living';
 /** What the player sees before anything is replaced. */
 export type CareerGlance = Readonly<{ name: string; sets: number; titles: number; cashCents: number; savedAt: number }>;
 export type FoundCareer = Readonly<{ copy: CareerCopy; id: number; glance: CareerGlance }>;
 
 const record = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 
+/** The two careers of one phone never take each other's copies. */
+const isTrial = (db: string) => db.endsWith(LIVING_HOME_DB_SUFFIX);
+export const MAIN_FILE = 'padel-career', TRIAL_FILE = 'padel-living-home';
 const OWN_NOTES = ['sealed_cases', 'home_cards', 'side'].map(name => `padel_rtg_career_world_${name}_v1`);
 /** Notes that belong to one career: its name, look and kit colour, builds, unopened cases, cards met, side. Settings of the phone stay with the phone. */
 function noteOf(db: string, id: number, key: string, value: string): boolean {
   if ([athleteDisplayNameKey(db, id), athleteKitColorKey(db, id), heroLookKey(db, id), `${db}:career-build-v1:${id}`, `${db}:match-builds-v1:${id}`, `padel.cm.mantel-seen.v2.${id}`].includes(key)) return true;
-  if (!OWN_NOTES.includes(key)) return false;
+  if (!OWN_NOTES.some(name => key === careerNoteKey(name, isTrial(db)))) return false;
   try { return String((JSON.parse(value) as { id?: unknown } | null)?.id) === String(id); } catch { return false; }
 }
 export function readNotes(db: string, id: number, store: Store): Notes {
@@ -49,9 +54,9 @@ export function writeNotes(db: string, id: number, notes: Notes, store: Store): 
 }
 
 export const fileText = (copy: CareerCopy): string => JSON.stringify({ kind: KIND, v: 1, ...copy });
-export function fileName(at: number): string {
+export function fileName(at: number, trial = false): string {
   const d = new Date(at), two = (n: number) => String(n).padStart(2, '0');
-  return `padel-career-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}.json`;
+  return `${trial ? TRIAL_FILE : MAIN_FILE}-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}.json`;
 }
 
 /** `decode` is the running game's own strict reader, so a file can bring in nothing that a save could not. */
@@ -62,6 +67,9 @@ export function readCareerFile(db: string, text: string, decode: (career: string
   if (!record(file) || file.kind !== KIND) return { problem: 'foreign' };
   if (file.v !== 1) return { problem: 'version' };
   if (typeof file.career !== 'string' || !whole(file.career)) return { problem: 'damaged' };
+  // Only a trial career carries this block, and it is readable through every layer of the save.
+  const living = file.career.includes('livingV1');
+  if (living !== isTrial(db)) return { problem: living ? 'living' : 'main' };
   const save = decode(file.career);
   if (!save) return { problem: 'version' };
   const { athlete, matchSeq, cleared } = save.delta, id = athlete.createdAtMs;
@@ -81,6 +89,8 @@ function whole(career: string): boolean {
 
 /** What Settings and the recovery screen can do with the career. Nothing here writes until `restore`. */
 export interface CareerFiles {
+  /** These are the files of the Living Home trial. */
+  readonly trial: boolean;
   /** The career as it is saved now. */
   save(): Promise<{ name: string; text: string }>;
   read(text: string): FoundCareer | { problem: CareerFileProblem };
@@ -105,11 +115,11 @@ export function careerFiles(career: Career, db: string, build: string, onRestore
   };
   const found = (text: string | undefined) => { const it = text === undefined ? undefined : read(text); return it && !('problem' in it) ? it : undefined; };
   return {
-    read,
+    read, trial: isTrial(db),
     async save() {
       const row = await career.readStored(), at = Date.now();
       if (!row) throw new Error('no career');
-      return { name: fileName(at), text: pack(row, at) };
+      return { name: fileName(at, isTrial(db)), text: pack(row, at) };
     },
     async now() { const row = await career.readStored(); return row && found(pack(row, Date.now()))?.glance; },
     async before() { return found((await career.readStored(KEPT_CAREER))?.payload); },

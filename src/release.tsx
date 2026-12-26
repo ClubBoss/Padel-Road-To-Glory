@@ -1,5 +1,6 @@
 import { Component, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { onTrial, openCareer } from './experimental/careerWorld/careerChoice';
 import { applyComfort } from './experimental/careerWorld/comfort';
 import './index.css';
 
@@ -11,6 +12,8 @@ function Failed({ title }: { title: readonly [string, string] }) {
     <h1 className="text-xl font-bold">{title[ru() ? 1 : 0]}</h1>
     <p role="alert">{ru() ? 'Проверьте связь. Карьера сохранена.' : 'Check the connection. Your career is saved.'}</p>
     <button type="button" className="min-h-12 rounded-xl bg-amber-300 px-6 font-bold text-slate-950" onClick={() => window.location.reload()}>{ru() ? 'Ещё раз' : 'Try again'}</button>
+    {/* The icon opens the trial again, so there has to be a way out of it here too. */}
+    {onTrial() && <button type="button" className="min-h-12 px-4 underline" onClick={() => openCareer(false)}>Back to your main career</button>}
   </main>;
 }
 /** A screen that cannot load or draw (lost connection, an old tab after an update) offers a way back instead of an empty page. */

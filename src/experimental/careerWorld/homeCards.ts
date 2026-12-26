@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { IncState } from '../incrementalV02/state';
 import type { DeltaState } from '../w19/deltaEngine';
+import { careerNoteKey } from './careerChoice';
 
 /** Home opens one picture at a time. The rules of a section stay its own; this only spreads out the ones a first title would bring all at once. */
 export type HomeCard = 'train' | 'goals' | 'invest' | 'deals' | 'titles' | 'more';
@@ -22,9 +23,9 @@ export function readHomeNote(raw: string | null | undefined, id: string, matchSe
 /** `available`: what the career has opened by its own rules. Returns what Home shows and what of it has not been looked at yet. */
 export function useHomeCards(state: DeltaState, inc: IncState | undefined, available: readonly HomeCard[]) {
   const id = String(state.athlete.createdAtMs);
-  const [kept, setNote] = useState<Note>(() => { let raw: string | null = null; try { raw = localStorage.getItem(KEY); } catch { /* Private mode. */ } return readHomeNote(raw, id, state.matchSeq, available); });
+  const [kept, setNote] = useState<Note>(() => { let raw: string | null = null; try { raw = localStorage.getItem(careerNoteKey(KEY)); } catch { /* Private mode. */ } return readHomeNote(raw, id, state.matchSeq, available); });
   const note = kept.id === id ? kept : readHomeNote(null, id, state.matchSeq, available);
-  useEffect(() => { if (!inc?.world) return; if (note !== kept) setNote(note); try { localStorage.setItem(KEY, JSON.stringify(note)); } catch { /* The mark comes back next time. */ } }, [Boolean(inc?.world), kept, note.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!inc?.world) return; if (note !== kept) setNote(note); try { localStorage.setItem(careerNoteKey(KEY), JSON.stringify(note)); } catch { /* The mark comes back next time. */ } }, [Boolean(inc?.world), kept, note.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const shown = available.filter(card => note.known.includes(card) || inc && homeCardDue(state, inc, card));
   const look = useCallback((card: string) => setNote(n => n.id !== id || n.known.includes(card) ? n : { id, known: [...n.known, card] }), [id]);
   return { shown, fresh: shown.filter(card => !note.known.includes(card)), look };

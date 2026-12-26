@@ -3,16 +3,17 @@ import { runInNewContext } from 'node:vm';
 import { careerWorldFlag } from '../src/experimental/careerWorld/flag.ts';
 import { careerReputationFlag } from '../src/experimental/careerReputation/flag.ts';
 import { unifiedAlphaEnabled } from '../src/experimental/athleteMastery9/techniqueMasteryFlag.ts';
+import { OPEN_CAREER_KEY, TRIAL_ADDRESS } from '../src/experimental/careerWorld/careerChoice.ts';
 import { existsSync, readFileSync } from 'node:fs';
 import { PAGE, releaseHtml, releaseManifest, releasePageScript } from './release-page.mjs';
 
-function open(address, { stored = null, language = 'en-US', storageFails = false } = {}) {
+function open(address, { stored = null, career = null, language = 'en-US', storageFails = false } = {}) {
   const url = new URL(address), kept = { value: stored }, seen = [];
   const window = { location: url };
   runInNewContext(releasePageScript(), {
     window, URLSearchParams, navigator: { language }, document: { documentElement: {} },
     history: { state: null, replaceState: (_s, _t, to) => seen.push(to) },
-    localStorage: { getItem: () => { if (storageFails) throw new Error('blocked'); return kept.value; }, setItem: (_k, v) => { if (storageFails) throw new Error('blocked'); kept.value = v; } },
+    localStorage: { getItem: k => { if (storageFails) throw new Error('blocked'); return k === OPEN_CAREER_KEY ? career : kept.value; }, setItem: (_k, v) => { if (storageFails) throw new Error('blocked'); kept.value = v; } },
   });
   return { page: window[PAGE], kept: kept.value, shown: seen.at(-1) };
 }
@@ -33,6 +34,13 @@ test('language: the link, then the last choice, then English whatever the phone 
   expect(lang(open('https://game.example/', { stored: 'en', language: 'ru-RU' }))).toEqual(['en']);
   expect(lang(open('https://game.example/', { language: 'ru-RU' }))).toEqual(['en']);
   expect(lang(open('https://game.example/', { language: 'de-DE', storageFails: true }))).toEqual(['en']);
+});
+test('the career chosen in Settings opens from the icon, which only knows the plain address', () => {
+  const trial = result => new URLSearchParams(result.page.search).get('livingHomeV1') === '1';
+  const icon = open('https://game.example/', { career: 'living' });
+  expect([trial(icon), icon.shown]).toEqual([true, '/?career=living&lang=en']);
+  expect(trial(open('https://game.example' + TRIAL_ADDRESS))).toBe(true);
+  for (const it of [{}, { career: 'x' }, { career: 'living', storageFails: true }]) expect(trial(open('https://game.example/', it))).toBe(false);
 });
 test('a link cannot switch rules or open another profile', () => {
   const { page, shown } = open('https://game.example/practice/live?lang=ru&careerWorld1=0&unifiedAlpha1=1');

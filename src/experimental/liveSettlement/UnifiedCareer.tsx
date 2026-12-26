@@ -58,6 +58,7 @@ import { readCourtReturn, type CourtReturnOwner } from './courtReturn';
 import { openTabCareer, rememberRestored, rememberTabCareer, reopenKnownCareer, type KnownCareer } from './reopenKnownCareer';
 import { CareerRecoverySupport } from './CareerRecoverySupport';
 import { CareerFile } from '../careerWorld/CareerFile';
+import { CareerSwitch } from '../careerWorld/CareerSwitch';
 import { careerFiles } from './careerFile';
 import { checkpointScale, finishCareer } from './finishCareer';
 import { restoreCheckpoint } from './isolation';
@@ -661,6 +662,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
     <CareerRecoverySupport t={t} problem={problem} profile={a633Career ? 'a633' : crownMastery ? 'career-mastery' : 'stamina'}
       onReopen={() => void reopen()} />
     {files && problem === 'unavailable' && <CareerFile files={files} recovery />}
+    {RELEASE && livingHome && <CareerSwitch trial />}
   </main>;
   if (!state && RELEASE && !problemText) return <Boot />;
   if (!state) return <main className={frame}>
@@ -823,7 +825,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
   if (unifiedAlpha) for (const flag of [UNIFIED_ALPHA_FLAG,UNIFIED_A633_FLAG,'longAthlete1','techniqueMastery1','outfitStyles1','outfitPacing2'])
     normalRoute.delete(flag);
   const normalCareerHref = location.pathname + (normalRoute.size ? '?' + normalRoute : '');
-  const languageHref = RELEASE ? `/?lang=${ru ? 'en' : 'ru'}` : location.pathname + (query.size ? '?' + query : '');
+  const languageHref = RELEASE ? `/?${livingHome ? 'career=living&' : ''}lang=${ru ? 'en' : 'ru'}` : location.pathname + (query.size ? '?' + query : '');
   const view: UnifiedCareerView = {
     state, disabled, preparation, result, languageHref, showReward: reward && Boolean(result),
     returnHome: () => setReward(false),
@@ -942,6 +944,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
         disabled={disabled}
         languageHref={languageHref}
         careerFiles={files}
+        trial={RELEASE && unifiedCareerWorldV1 ? livingHome : undefined}
         canPlayLive={Boolean(setup)}
         checkpoint={checkpoint}
         finished={finished}

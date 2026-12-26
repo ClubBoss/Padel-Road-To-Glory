@@ -351,6 +351,7 @@ export function WaveX2CareerView({
   disabled,
   languageHref,
   careerFiles,
+  trial,
   canPlayLive,
   checkpoint,
   finished,
@@ -437,6 +438,8 @@ export function WaveX2CareerView({
   disabled: boolean;
   languageHref: string;
   careerFiles?: CareerFiles;
+  /** Release build: which of the two careers on this phone is open. */
+  trial?: boolean;
   canPlayLive: boolean;
   checkpoint?: RecorderCheckpoint;
   finished?: LiveMatchRecord;
@@ -2885,6 +2888,7 @@ export function WaveX2CareerView({
           <span className="x2-coin x2-coin-pp" data-testid="wx-pp"><b>PP</b>{pp % 1 === 0 ? pp : pp.toFixed(1)}</span>
           {!incremental?.inc.world && <span className="x2-coin x2-coin-xp"><b>{convergence ? t('Career XP', 'XP карьеры') : 'XP'}</b>{state.xp}</span>}
         </div>
+        {living2 && <span className="cw-trial-tag" data-testid="cw-trial-tag"><span className="sr-only">Living home </span>Trial</span>}
         <div className="x2-top-actions">
           {/* Career World keeps the sound in Settings. */}
           {incremental?.inc.world ? null : clubhouse && living ? <ClubhouseSoundSwitch compact className="x2-icon-btn" testId="wx-audio-toggle"
@@ -2949,7 +2953,7 @@ export function WaveX2CareerView({
         <HomeStorySheet {...(clubhouse ? earnedJournal : {})} currentOrdinaryRival={careerLifeEnabled(location) ? journalOrdinaryRival : undefined} honestGoal={honestJournalGoal} preciseRead={preciseJournalRead} premiumStory={premium2} state={state} ru={ru} seen={storySeen} onSeen={rememberStory} onDismiss={() => setHomeStory(false)} />
       )}
       {livingSheet && <Sheet id="living-training" title="Training">{livingSheet}</Sheet>}
-      {comfort && !modal && <ComfortSheet muted={muted} files={careerFiles} onSound={toggleMute} onClose={() => setComfort(false)}
+      {comfort && !modal && <ComfortSheet muted={muted} files={careerFiles} trial={trial} onSound={toggleMute} onClose={() => setComfort(false)}
         {...(living2 ? { onMore: () => { setComfort(false); go('home'); window.setTimeout(() => openDeck('cw-home-deck', 'more'), 80); } } : {})}
         language={<a href={languageHref} lang={ru ? 'en' : 'ru'} data-testid="cw-comfort-language" onClick={changeLanguage}>{ru ? 'English' : 'Русский (unfinished)'}</a>} />}
       {unboxed && <CaseOpening receipt={unboxed} state={state} disabled={worldBlocked} onClose={() => setUnboxed(undefined)}

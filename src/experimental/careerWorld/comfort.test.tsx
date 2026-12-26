@@ -34,3 +34,11 @@ test('the sheet names every switch and says whether it is on; what the phone can
   expect(html).toMatch(/role="radio" aria-checked="true" aria-label="Assisted\./);
   expect(html).not.toContain('Feel your shots'); // An iPhone has no vibration for web pages.
 });
+test('the door to the other career is at the top of the sheet and names the career that is open', () => {
+  vi.stubGlobal('localStorage', kept(null)); vi.stubGlobal('window', { localStorage: kept(null), screen: { width: 390, height: 844 } }); vi.stubGlobal('navigator', { maxTouchPoints: 5 });
+  const sheet = (trial?: boolean) => renderToStaticMarkup(<ComfortSheet muted trial={trial} onSound={() => {}} language={null} onClose={() => {}} />);
+  expect(sheet()).not.toContain('cw-career-switch');
+  expect(sheet(false)).toContain('<strong>Living home trial</strong>');
+  expect(sheet(true)).toContain('<strong>Back to your main career</strong>');
+  expect(sheet(true)).toContain('You are in the Living home trial');
+});
