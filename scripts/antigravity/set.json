@@ -2601,426 +2601,141 @@
   "wave": 3
  },
  {
-  "id": "motion-mateo",
-  "aspect": "16:9",
-  "cols": 5,
+  "id": "case-common",
+  "aspect": "1:1",
+  "cols": 2,
   "rows": 2,
   "transparent": true,
   "refs": [
-   "court-mateo.webp"
+   "style-board.webp",
+   "case-common.webp"
   ],
-  "strip": 5,
-  "still": true,
   "cells": [
    {
-    "path": "career-art/motion/mateo-forehand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
+    "path": "career-art/cases/common-closed.webp",
+    "w": 768,
+    "h": 768,
+    "kb": 90,
+    "fit": "object"
    },
    {
-    "path": "career-art/motion/mateo-forehand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
+    "path": "career-art/cases/common-ajar.webp",
+    "w": 768,
+    "h": 768,
+    "kb": 90,
+    "fit": "object"
    },
    {
-    "path": "career-art/motion/mateo-forehand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
-   },
-   {
-    "path": "career-art/motion/mateo-forehand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
-   },
-   {
-    "path": "career-art/motion/mateo-forehand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
-   },
-   {
-    "path": "career-art/motion/mateo-backhand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
-   },
-   {
-    "path": "career-art/motion/mateo-backhand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
-   },
-   {
-    "path": "career-art/motion/mateo-backhand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
-   },
-   {
-    "path": "career-art/motion/mateo-backhand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
-   },
-   {
-    "path": "career-art/motion/mateo-backhand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
+    "path": "career-art/cases/common-open.webp",
+    "w": 768,
+    "h": 768,
+    "kb": 90,
+    "fit": "object"
    }
   ],
   "wave": 4
  },
  {
-  "id": "motion-mia",
-  "aspect": "16:9",
-  "cols": 5,
+  "id": "case-rare",
+  "aspect": "1:1",
+  "cols": 2,
   "rows": 2,
   "transparent": true,
   "refs": [
-   "court-board.webp"
+   "style-board.webp",
+   "case-rare.webp"
   ],
-  "strip": 5,
-  "still": true,
   "cells": [
    {
-    "path": "career-art/motion/mia-forehand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
+    "path": "career-art/cases/rare-closed.webp",
+    "w": 768,
+    "h": 768,
+    "kb": 90,
+    "fit": "object"
    },
    {
-    "path": "career-art/motion/mia-forehand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
+    "path": "career-art/cases/rare-ajar.webp",
+    "w": 768,
+    "h": 768,
+    "kb": 90,
+    "fit": "object"
    },
    {
-    "path": "career-art/motion/mia-forehand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
-   },
-   {
-    "path": "career-art/motion/mia-forehand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
-   },
-   {
-    "path": "career-art/motion/mia-forehand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
-   },
-   {
-    "path": "career-art/motion/mia-backhand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
-   },
-   {
-    "path": "career-art/motion/mia-backhand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
-   },
-   {
-    "path": "career-art/motion/mia-backhand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
-   },
-   {
-    "path": "career-art/motion/mia-backhand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
-   },
-   {
-    "path": "career-art/motion/mia-backhand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
+    "path": "career-art/cases/rare-open.webp",
+    "w": 768,
+    "h": 768,
+    "kb": 90,
+    "fit": "object"
    }
   ],
   "wave": 4
  },
  {
-  "id": "motion-leo",
-  "aspect": "16:9",
-  "cols": 5,
+  "id": "case-epic",
+  "aspect": "1:1",
+  "cols": 2,
   "rows": 2,
   "transparent": true,
   "refs": [
-   "court-board.webp"
+   "style-board.webp",
+   "case-epic.webp"
   ],
-  "strip": 5,
-  "still": true,
   "cells": [
    {
-    "path": "career-art/motion/leo-forehand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
+    "path": "career-art/cases/epic-closed.webp",
+    "w": 768,
+    "h": 768,
+    "kb": 90,
+    "fit": "object"
    },
    {
-    "path": "career-art/motion/leo-forehand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
+    "path": "career-art/cases/epic-ajar.webp",
+    "w": 768,
+    "h": 768,
+    "kb": 90,
+    "fit": "object"
    },
    {
-    "path": "career-art/motion/leo-forehand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
-   },
-   {
-    "path": "career-art/motion/leo-forehand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
-   },
-   {
-    "path": "career-art/motion/leo-forehand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
-   },
-   {
-    "path": "career-art/motion/leo-backhand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
-   },
-   {
-    "path": "career-art/motion/leo-backhand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
-   },
-   {
-    "path": "career-art/motion/leo-backhand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
-   },
-   {
-    "path": "career-art/motion/leo-backhand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
-   },
-   {
-    "path": "career-art/motion/leo-backhand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
+    "path": "career-art/cases/epic-open.webp",
+    "w": 768,
+    "h": 768,
+    "kb": 90,
+    "fit": "object"
    }
   ],
   "wave": 4
  },
  {
-  "id": "motion-nora",
-  "aspect": "16:9",
-  "cols": 5,
+  "id": "case-legendary",
+  "aspect": "1:1",
+  "cols": 2,
   "rows": 2,
   "transparent": true,
   "refs": [
-   "court-nora-sam.webp"
+   "style-board.webp",
+   "case-legendary.webp"
   ],
-  "strip": 5,
-  "still": true,
   "cells": [
    {
-    "path": "career-art/motion/nora-forehand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
+    "path": "career-art/cases/legendary-closed.webp",
+    "w": 768,
+    "h": 768,
+    "kb": 90,
+    "fit": "object"
    },
    {
-    "path": "career-art/motion/nora-forehand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
+    "path": "career-art/cases/legendary-ajar.webp",
+    "w": 768,
+    "h": 768,
+    "kb": 90,
+    "fit": "object"
    },
    {
-    "path": "career-art/motion/nora-forehand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
-   },
-   {
-    "path": "career-art/motion/nora-forehand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
-   },
-   {
-    "path": "career-art/motion/nora-forehand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
-   },
-   {
-    "path": "career-art/motion/nora-backhand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
-   },
-   {
-    "path": "career-art/motion/nora-backhand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
-   },
-   {
-    "path": "career-art/motion/nora-backhand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
-   },
-   {
-    "path": "career-art/motion/nora-backhand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
-   },
-   {
-    "path": "career-art/motion/nora-backhand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
-   }
-  ],
-  "wave": 4
- },
- {
-  "id": "motion-sam",
-  "aspect": "16:9",
-  "cols": 5,
-  "rows": 2,
-  "transparent": true,
-  "refs": [
-   "court-nora-sam.webp"
-  ],
-  "strip": 5,
-  "still": true,
-  "cells": [
-   {
-    "path": "career-art/motion/sam-forehand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
-   },
-   {
-    "path": "career-art/motion/sam-forehand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
-   },
-   {
-    "path": "career-art/motion/sam-forehand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
-   },
-   {
-    "path": "career-art/motion/sam-forehand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
-   },
-   {
-    "path": "career-art/motion/sam-forehand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
-   },
-   {
-    "path": "career-art/motion/sam-backhand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
-   },
-   {
-    "path": "career-art/motion/sam-backhand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
-   },
-   {
-    "path": "career-art/motion/sam-backhand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
-   },
-   {
-    "path": "career-art/motion/sam-backhand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
-   },
-   {
-    "path": "career-art/motion/sam-backhand.webp",
-    "w": 320,
-    "h": 400,
-    "kb": 110,
-    "fit": "strip"
+    "path": "career-art/cases/legendary-open.webp",
+    "w": 768,
+    "h": 768,
+    "kb": 90,
+    "fit": "object"
    }
   ],
   "wave": 4
