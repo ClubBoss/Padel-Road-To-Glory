@@ -81,3 +81,17 @@
 .cw-return .cw-voice { gap: 2px 12px; } .cw-return .cw-voice .cw-face { grid-row: 1; width: 44px; height: 44px; }
 .cw-return .cw-voice figcaption { grid-area: 2 / 1; padding: 0; text-align: center; line-height: 1; } .cw-return .cw-voice blockquote { grid-area: 1 / 2 / 3; padding: 8px 12px; }
 .cw-return:has(.cw-voice) > header { order: 1; } .cw-return:has(.cw-voice) > :not(.cw-voice, .x2-cta, header) { order: 2; } .x2 .cw-return:has(.cw-voice) { padding-top: 10px; }
+
+/* What the career saves for: a small picture of it under the name of the home, with the way already paid. The pale part is what one more full bank adds. */
+.x2.x2 .cw-room-heading .cw-saving { position: absolute; left: 16px; top: calc(100% - 2px); display: grid; gap: 4px; justify-items: start; width: 68px; min-height: 44px; padding: 0; border: 0; background: none; color: #fff4d6; font: inherit; text-align: left; cursor: pointer; }
+.cw-saving-art { width: 68px; height: 50px; border: 2px solid rgba(255, 244, 214, .55); border-radius: 12px; background: #1b1512 center / cover; box-shadow: 0 3px 10px rgba(0, 0, 0, .55); }
+.cw-saving-bar { display: flex; width: 68px; height: 7px; overflow: hidden; border-radius: 9px; background: rgba(6, 14, 22, .85); box-shadow: 0 0 0 1px rgba(255, 244, 214, .28); }
+.cw-saving-bar i { display: block; height: 100%; background: #ffd447; transition: width .9s ease-out; } .cw-saving-bar i + i { background: rgba(255, 212, 71, .38); }
+.x2 .cw-saving b { font-size: 13px; line-height: 1.1; white-space: nowrap; }
+.cw-saving:focus-visible { outline: 3px solid #ffd447; outline-offset: 3px; border-radius: 12px; }
+.cw-saving[data-ready] .cw-saving-art { border-color: #ffd447; box-shadow: 0 0 0 3px rgba(255, 212, 71, .28), 0 3px 10px rgba(0, 0, 0, .55); } .cw-saving[data-ready] b { color: #ffd447; }
+@media (max-height: 600px) { .cw-saving, .x2.x2 .cw-room-heading .cw-saving { gap: 3px; width: 56px; } .cw-saving-art { width: 56px; height: 38px; border-radius: 10px; } .cw-saving-bar { width: 56px; height: 6px; } .x2 .cw-saving b { font-size: 12px; } }
+@media (prefers-reduced-motion: no-preference) { .cw-saving[data-ready] .cw-saving-art { animation: cw-saving-ready 2.4s ease-in-out infinite; } }
+@keyframes cw-saving-ready { 50% { box-shadow: 0 0 0 6px rgba(255, 212, 71, .14), 0 3px 14px rgba(255, 212, 71, .35); } }
+/* A window over the page covers the name and the picture too; they stand above the room only while nothing lies on it. */
+.x2.x2.x2.x2.x2.x2[data-career-world] .pv-home[data-world]:has(.x2-sheet-backdrop) .cw-room-heading { z-index: 1; }

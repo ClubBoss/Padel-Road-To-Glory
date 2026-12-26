@@ -9,6 +9,7 @@ import { Deck, type DeckCard } from '../careerWorld/Deck';
 import { useHomeCards, type HomeCard } from '../careerWorld/homeCards';
 import { dealsOpen } from '../careerWorld/life';
 import { MorningWord, morningOf } from '../careerWorld/morning';
+import { savingFor } from '../careerWorld/saving';
 import { HomeMoment } from '../careerWorld/HomeMoment';
 import { careerGoals, chosen } from '../careerWorld/ambition';
 import { AXIS_NAME } from '../careerWorld/view';
@@ -90,7 +91,9 @@ export function HomeReturnSummary({ cups, state, rpg, inc, act, returning, route
   const last = inc?.world?.lastDrill, d = state.development;
   const repeat = last && act && d && !d.home && !d.coach && !state.training && (state.athlete.axes[last[0]] < 30 || peakDrillsAllowed(state.archive))
     ? { label: `${AXIS_NAME[last[0]][ru ? 1 : 0]} · ${last[1] ? t('5 min', '5 мин') : t('1 min', '1 мин')}`, run: () => { void act(inc.world?.singleDrillOnly ? { op: 'world-drill', drill: last } : { op: 'world-queue', queue: [last] }); } } : undefined;
-  const word = !ru && inc?.world && morningOf(inc.world, rival, summary.awayMs) ? <MorningWord state={state} world={inc.world} rival={rival} awayMs={summary.awayMs} /> : undefined;
+  // The promise of the last evening kept: without the money of these hours the next home was still out of reach.
+  const saving = inc?.world && summary.earned ? savingFor(state, inc, chosen(inc)) : undefined, home = saving?.kind === 'home' && saving.short === 0 && saving.cash + saving.bank - summary.earned! < saving.left ? saving.name : undefined;
+  const word = !ru && inc?.world && morningOf(inc.world, rival, summary.awayMs, home) ? <MorningWord state={state} world={inc.world} rival={rival} awayMs={summary.awayMs} home={home} /> : undefined;
   return <ReturnSummaryCard word={word} awayMs={summary.awayMs} lines={summary.lines}
     collectable={bank} onCollect={act ? () => { void act({ op: 'collect' }); } : undefined}
     next={next} onNext={next ? keyboard => { returning.close(); followGoal(next, routes, keyboard); } : undefined}

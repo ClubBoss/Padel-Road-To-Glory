@@ -611,7 +611,7 @@ export function WaveX2Home({
   return (
     <div data-world={world ? '' : undefined} className={'x2-home x2-enter' + (playtest ? ' x7-home' : '') + (room ? ' lh-home' : '') + (experience ? ' freeze-home' : '') + (premiumHome ? ' premium-home-reflow' : '') + (complete ? ' completion-home' : '') + (clubhouse ? ' clubhouse-home' : '') + (visualPilot ? ' pv-home' : '')} data-testid="wx-home-screen">
       <section className="x2-room" data-testid="wx-living-room" data-housing-tier={evolution?.tier ?? tier} data-home-appearance={evolution?.appearance} aria-label={roomName}>
-        {world ? <div className="cw-room-heading">{plaque}</div> : premiumHome && plaque}
+        {world ? <div className="cw-room-heading">{plaque}{world.saving}</div> : premiumHome && plaque}
         {premiumHome ? <div className="premium-home-stage">{stage}</div> : stage}
         {!premiumHome && !world && plaque}
         {!world && nextMove}
