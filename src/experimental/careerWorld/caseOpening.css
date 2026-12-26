@@ -22,6 +22,7 @@
 /* At reveal the item, not the box, takes centre stage. The chest images stay
    preloaded for the transition and do not occupy a second hero-sized block. */
 .cw-case[data-open] > .cw-case-scene { position: absolute; width: 96px; height: 96px; top: 0; left: 50%; transform: translateX(-50%); opacity: 0; pointer-events: none; overflow: hidden; }
+.cw-case-preload { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; pointer-events: none; }
 .cw-reveal-heading { position: relative; z-index: 1; display: grid; justify-items: center; gap: 6px; }
 .cw-reveal-heading small { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: .1em; color: #d8e3e8; }
 .x2 .cw-case-skip { min-height: 44px; padding: 0 15px; border-radius: 24px; border: 1px solid #9cb3c0; color: #fff; background: #142630; font-size: 14px; cursor: pointer; }

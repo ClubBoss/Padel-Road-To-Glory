@@ -71,6 +71,9 @@ export function CaseOpening({ receipt, state, onWear, onClose, onNext, remaining
   useEffect(() => { const node = box.current; if (node && !node.open) if (node.showModal) node.showModal(); else node.open = true; }, []);
   useEffect(() => { if (open) return; const timer = window.setTimeout(() => setStep(i => Math.min(i + 1, STEPS.length)), STEPS[step]); return () => window.clearTimeout(timer); }, [open, step]);
   useEffect(() => { if (open) (summary ? done.current : next.current)?.focus({ preventScroll: true }); }, [open, summary]);
+  // Only after the player starts opening: warm the actual receipt art while
+  // the chest animates, without blocking the first tap or fetching other cases.
+  useEffect(() => { box.current?.querySelectorAll<HTMLImageElement>('.cw-case-preload img').forEach(img => { void img.decode?.().catch(() => {}); }); }, []);
   const rows = receipt.draws.map((draw, i) => {
     const model = models[i]!, base = draw.duplicate ? undefined : compareToEquipped(archive?.equipped ?? {}, draw.id);
     const real = base && archive?.equipmentMastery === 1 ? compareToEquipped(archive.equipped, draw.id, archive) : base;
@@ -94,6 +97,7 @@ export function CaseOpening({ receipt, state, onWear, onClose, onNext, remaining
         {summary && rows.length > 1 && fit === 'equip' && <button type="button" className="x2-btn is-small" disabled={disabled} aria-label={`Wear it: ${archiveModelName(en, draw.id, true)}`} onClick={() => onWear(draw.id)}>Wear it</button>}
       </li>;
   return <dialog ref={box} className={`cw-case x2-r-${rank}`} data-testid="cw-case" data-open={open || undefined} data-step={step} data-page={open ? page.kind : 'opening'} aria-label={open ? 'Case rewards' : 'Opening the case'} onCancel={e => { e.preventDefault(); onClose(); }} onClick={advance}>
+    <div className="cw-case-preload" aria-hidden="true">{receipt.draws.map((draw, index) => <CollectionItemArt key={index} id={draw.id} />)}</div>
     <header className="cw-reveal-heading">
       <small>{!open ? 'Earned case' : summary ? 'Case rewards' : `Reward ${pageIndex + 1} of ${pages.length - 1}`}</small>
       {!summary && <button type="button" className="cw-case-skip" data-testid="cw-case-skip" onClick={event => { event.stopPropagation(); skip(); }}>Skip to summary</button>}
