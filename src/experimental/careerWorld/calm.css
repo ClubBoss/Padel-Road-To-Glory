@@ -115,6 +115,9 @@
 .cw-match-more { display: flex; justify-content: center; gap: 4px; }
 .x2 .cw-match-more > button { display: inline-flex; flex: 1 1 0; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 4px; border: 0; background: none; color: #d5e1e6; font: 600 15px/1.15 var(--x2-body, inherit); cursor: pointer; }
 .x2 .cw-match-more > button:focus-visible { outline: 3px solid #fff; border-radius: 12px; }
+.x2 .cw-practice-open { display: flex; flex: none; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 46px; padding: 0 10px; border: 0; background: none; color: #d5e1e6; font: 600 15px/1.15 var(--x2-body, inherit); cursor: pointer; }
+.x2 .cw-practice-open small { font-size: 13px; font-weight: 500; opacity: .85; }
+.x2 .cw-practice-open:focus-visible { outline: 3px solid #fff; border-radius: 12px; }
 .x2.x2.x2.x2.x2.x2[data-career-world] .cw-sheet .cw-court-effect { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
 .x2.x2.x2.x2.x2.x2[data-career-world] .x2-main { background: none; }
 .x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] .matchday-receive { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }

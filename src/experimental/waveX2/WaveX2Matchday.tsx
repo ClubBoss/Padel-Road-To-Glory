@@ -1,5 +1,6 @@
 import { ordinaryKitBonus } from './gearCompare';
 import { careerWorldPage } from '../careerWorld/flag';
+import { practiceRally } from '../careerWorld/practiceRally';
 import { useControl } from '../careerWorld/controlMode';
 import { SideCourt } from '../careerWorld/MiniCourt';
 import { WORLD_PLAN_HINT } from '../careerWorld/planNames';
@@ -592,6 +593,10 @@ export function WaveX2Matchday({
   useEffect(() => {
     if (pairWarmupSession && pairWarmupSession.key !== pairWarmupKey) setPairWarmupSession(undefined);
   },[pairWarmupKey,pairWarmupSession]);
+  /** Career World: half a minute on court without a score. Prepared only when asked for. */
+  const [practice, setPractice] = useState<NonNullable<ReturnType<typeof practiceRally>>>();
+  const practiceButton = useRef<HTMLButtonElement>(null);
+  const openPractice = () => setPractice(livePairRpg && practiceRally(state, livePairRpg, displayPlan, receivingSide, manualServiceCareerV1));
   const closePairWarmup = () => {
     setPairWarmupSession(undefined);
     requestAnimationFrame(() => pairWarmupOpener.current?.focus({preventScroll:true}));
@@ -1461,6 +1466,9 @@ export function WaveX2Matchday({
           </>
         )}
       </div>
+      {careerWorldPage() && !quickRunning && !finished && livePairRpg && <button type="button" className="cw-practice-open" data-testid="cw-practice-open" ref={practiceButton} disabled={disabled || pending} onClick={openPractice}>
+        <Target size={18} aria-hidden="true" />Practice <small>30 s · no score</small></button>}
+      {practice && <OwnWarmupDialog loaded={practice} locale={lang} notice="" close={() => { setPractice(undefined); requestAnimationFrame(() => practiceButton.current?.focus({ preventScroll: true })); }} />}
       {draft && !finished && needsDiscardConfirmation && (
         <dialog ref={discardDialog} className="living-discard-set" data-testid="wx-discard-dialog"
           aria-labelledby="living-discard-title" aria-describedby="living-discard-note">
