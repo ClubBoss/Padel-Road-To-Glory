@@ -17,33 +17,30 @@
     },
     {
       "path": "room-1.webp",
-      "source": "public/assets/career-stage1-proof/padel_home_tier1_upgrade_1254.png",
-      "sourceSha256": "a6d39de8dc7c3a27d2e33352072e3b8de1b472859caa20d9a8e6c43b5c7dea01",
+      "source": "branch antigravity/career-art-5: career-homes/single-2.webp (Antigravity, narrow bed; repaint of the earlier plate)",
       "stage": 1,
-      "sha256": "00d18d2c0a8c475de2ff753cf0eb459b557af9abdf88f9629910478a65e2e02b",
+      "sha256": "02cebe6ca39639d5a8be8e2fde31ecf76792fe31eba65488574c1e0388cf0b18",
       "width": 900,
       "height": 900,
-      "bytes": 154662
+      "bytes": 149888
     },
     {
       "path": "room-2.webp",
-      "source": "public/assets/career-stage2-proof/housing/padel_home_tier2_competitive_1254.png",
-      "sourceSha256": "1344cbf663ea4d428b31b2d924beabd19c9384b7a6bee662c60ee489fd867048",
+      "source": "branch antigravity/career-art-5: career-homes/single-3.webp (Antigravity, narrow bed; repaint of the earlier plate)",
       "stage": 2,
-      "sha256": "5ff33b77801b4368840c0ba01acb25dc3fdf62d186df38d638d21556f7a81939",
+      "sha256": "1235626a1576622a39f2a5dc2648ac71fa630a2ccbeed52b028b9faf99248f81",
       "width": 900,
       "height": 900,
-      "bytes": 130056
+      "bytes": 132600
     },
     {
       "path": "room-3.webp",
-      "source": "public/assets/career-stage2-proof/housing/padel_home_tier3_champion_1254.png",
-      "sourceSha256": "66bd29babccbe5cba2778cfef1fbfabdef0c05d9c6a529a60e0ead715bbc142d",
+      "source": "branch antigravity/career-art-5: career-homes/single-4.webp (Antigravity, narrow bed; repaint of the earlier plate)",
       "stage": 2,
-      "sha256": "d14deff0371abb73cda4763e5ff5048b1d968ad9c2718f7fec25e31734d7e981",
+      "sha256": "e8cc03b7e039e7976586fe9449eb8dfd1a91bad568d0ca25b5f62b9edcb35d7a",
       "width": 900,
       "height": 900,
-      "bytes": 143858
+      "bytes": 146942
     },
     {
       "path": "alex-home.webp",
