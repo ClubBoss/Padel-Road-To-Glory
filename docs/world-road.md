@@ -61,7 +61,16 @@ Three simulated careers, every set on court by Auto, always the next step of the
 | Division II | | | 226-265 | 23.9-28.6 |
 | Division I, the end | | | 259-291 | 27.5-31.6 |
 
-That is the fastest road. When a pair that has come is played before the next event, as the button on Home has it, Division I was won at sets 288-385.
+That is the fastest road. When a pair that has come is played before the next event, as the button on Home has it, Division I was won at sets 288-385 (measured before old friends also came in the League years, so now a little later).
+
+Sets that bring nothing new (`npm run career:news`, the same three careers):
+
+| Sets | Before | Now |
+|---|---|---|
+| 101-200 | 43-47%, mean 45% | 30-53%, mean 40% |
+| 201-300 | 53-57%, mean 55% | 21-36%, mean 30% |
+
+Longest run without anything new after set 60: 3 sets before, 3-4 now. What is still empty is mostly repeated Arena tours, which one career spent half of the sets 101-200 on.
 
 ## Before changing a number
 
