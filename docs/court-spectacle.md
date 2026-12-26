@@ -79,3 +79,14 @@ smallest size was larger than any size the perspective gave it. In Career World 
 - a bounce leaves a flat ring and a spot for .75 s; with reduced motion the ring does not open.
 
 Drawing only: flight, contact and landing points are the same.
+
+## Every hit has a weight (26 Dec 2026)
+Before, only hits above 24 m/s looked different, a smash looked like a fast drive, glass and floor sounded the same under a lob and a smash,
+and the net did not move. `careerWorld/hitWeight.ts` reads the recorded speed and gives one of four steps to the eye and the ear:
+- **soft, plain, strong, smash** (below 14, to 24, above 24, an overhead above 27 m/s): width of the trail, a ring at the racket, the knock of the
+  picture. A smash alone has a white core with a wide ring, a longer breath (115 ms), a second ring where it lands and its own sound.
+- **Glass, wire and floor** answer the speed the ball has left. **The net** gives way where the ball ran into it and swings back.
+- **Sound**: in Career World the step from a touch to a full hit is wider, and no two strokes in a row have the same pitch.
+- **Long rally**: the hall murmurs from the 12th stroke, louder at the 18th and 24th, and a spectator takes a picture now and then. A point won
+  after 24 strokes gets the big applause and the closer camera.
+- Reduced motion and faster pace keep the sound and drop the rings, the knock, the swing and the flashes. Other routes are unchanged.

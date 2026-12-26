@@ -6,6 +6,7 @@ import { CourtGait } from './courtGait';
 import { CourtWindup } from './courtWindup';
 import type { Team } from '../livePractice/ball';
 import { ballRadius } from '../integratedMatch/ballDepth';
+import { force, SMASH, STRONG, TRAIL, weightOf, type Weight } from './hitWeight';
 import { ducksInStands } from './duckFans';
 import { ELEMENT_LOOK, strokeElement, type CourtElement } from './courtElements';
 import { BANNER_HIGH, bannerCloth, bannerSpots, bannerWidth, courtFame, seatsFor } from './courtFame';
@@ -15,11 +16,11 @@ import { BANNER_HIGH, bannerCloth, bannerSpots, bannerWidth, courtFame, seatsFor
  * that won, hits that look as hard as they were. Drawing and scheduling only: it reads recorded events, and neither the
  * ticks of a point nor its input or result ever depend on it.
  */
-export const POWER_SPEED = 24, SPEED_TAG = 27;
+export const POWER_SPEED = STRONG, SPEED_TAG = SMASH;
 /** A long rally, about one point in four of a mature career. */
-export const LONG_RALLY = 12;
+export const LONG_RALLY = 12, EPIC_RALLY = 24;
 const FRAMING = 'Cplus';
-const STOP_MS = 85, PUNCH_MS = 260, TAG_MS = 950, EASE_IN_MS = 420, EASE_OUT_MS = 380, MAX_BITS = 90, MARK_MS = 620, BOUNCE_MS = 750;
+const STOP_MS = 85, SMASH_STOP_MS = 115, PUNCH_MS = 260, TAP_MS = 190, NET_MS = 620, FLASH_MS = 430, TAG_MS = 950, EASE_IN_MS = 420, EASE_OUT_MS = 380, MAX_BITS = 90, MARK_MS = 620, BOUNCE_MS = 750;
 /** A new title: how long paper falls, how soon the trophy comes down, its height in the picture of a 390 px phone. */
 const TITLE_MS = 6000, TITLE_BITS = 190, TROPHY_AT = 420, TROPHY_IN = 760, TROPHY_SIZE = 74;
 
@@ -32,10 +33,10 @@ export function crowdReaction(end: PointEnd): CrowdReaction | undefined {
   if (end.fault) return undefined;
   if (end.winner === 'far') return end.set || end.hits >= LONG_RALLY ? 'warm' : 'polite';
   if (end.title) return 'roar';
-  return end.set || (end.key && end.game) ? 'big' : end.key || end.game || end.hits >= LONG_RALLY ? 'warm' : 'polite';
+  return end.set || (end.key && end.game) || end.hits >= EPIC_RALLY ? 'big' : end.key || end.game || end.hits >= LONG_RALLY ? 'warm' : 'polite';
 }
 /** How close the camera goes after a point. 1 is the ordinary view of the whole court. */
-export const endZoom = (end: PointEnd): number => end.fault ? 1 : end.set ? 1.42 : end.key || end.game ? 1.32 : 1.2;
+export const endZoom = (end: PointEnd): number => end.fault ? 1 : end.set ? 1.42 : end.key || end.game || end.hits >= EPIC_RALLY ? 1.32 : 1.2;
 
 export interface Camera { readonly zoom: number; readonly x: number; readonly y: number }
 const STILL: Camera = { zoom: 1, x: 0, y: 0 };
@@ -47,10 +48,12 @@ export function frameOn(focus: { x: number; y: number }, zoom: number, width: nu
 
 const ease = (t: number) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c); };
 interface Bit { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; life: number; size: number; color: string; ground: boolean; paper: boolean; /** Pull of the ground, 1 when absent. */ fall?: number }
-interface Hit { x: number; y: number; z: number; age: number; power: number; kmh?: number}
+interface Hit { x: number; y: number; z: number; age: number; power: number; kmh?: number; smash?: boolean }
+/** A light touch of the racket on any returned ball, larger with its speed. */
+interface Tap { x: number; y: number; z: number; age: number; power: number }
 /** Where a ball with an element left the racket or came down. */
 interface Mark { x: number; y: number; z: number; age: number; element: CourtElement; floor: boolean }
-interface Ripple { x: number; y: number; z: number; age: number; side: boolean }
+interface Ripple { x: number; y: number; z: number; age: number; side: boolean; power: number }
 
 // Spectators are pictures: public/assets/career-art/crowd/1.webp ... 9.webp, one person each in three poses side by side. A new
 // picture under the same name replaces a person and nothing here changes. Brief: docs/court-spectacle.md.
@@ -108,14 +111,18 @@ export class CourtSpectacle {
   private look = 0;
   private tension?: number;
   private server?: { x: number; y: number };
-  private flight = 0;
+  private flight = 0; private landed = 0;
   private trophy?: HTMLImageElement; private paperDue = 0; private papers = false;
   private readonly gait = new CourtGait();
   private readonly windup = new CourtWindup();
   private readonly steps = new Map<string, { x: number; z: number }>();
 
   /** Where the ball touched the floor: the depth of a shot stays readable for a moment. */
-  private bounces: { x: number; z: number; age: number }[] = [];
+  private bounces: { x: number; z: number; age: number; power: number }[] = [];
+  private taps: Tap[] = [];
+  /** The net where the ball ran into it, still swinging. */
+  private netHit?: { x: number; age: number; power: number };
+  private rally = 0; private heavy: Weight = 'plain'; private kept = 1;
 
   constructor(private readonly club: number, private readonly own?: CourtElement) {}
 
@@ -123,6 +130,7 @@ export class CourtSpectacle {
   begin(key = false): void {
     this.trophy = undefined; this.papers = false; this.aimed = undefined;
     this.ended = undefined; this.tension = key ? 0 : undefined; this.stop = 0; this.flight = 0; this.charged = undefined;
+    this.rally = 0; this.heavy = 'plain'; this.netHit = undefined; this.taps = [];
     this.from = this.camera; this.away = 0;
     this.speeds.clear(); this.gait.reset(); this.windup.reset(); this.steps.clear(); this.server = undefined;
   }
@@ -137,29 +145,35 @@ export class CourtSpectacle {
     if (e.kind === 'serve' && this.tension !== undefined) { this.tension = undefined; this.from = this.camera; this.away = 0; }
     if (e.kind === 'stroke') {
       this.flight = e.incoming > 0 ? e.speed : 0;
+      this.rally++; this.kept = 1; this.heavy = e.incoming > 0 ? weightOf(e.speed, e.action) : 'plain';
+      if (!calm && e.incoming > 0) this.taps = [{ x: e.x, y: e.y, z: e.z, age: 0, power: force(e.speed) }];
       this.aimed = e.actor === 'alex' && e.target && e.resolved && e.resolved !== 'auto' ? { x: e.target.x, z: e.target.z } : undefined;
       const played = strokeElement(e), element = played ?? (e.actor === 'alex' && e.incoming > 0 ? this.own : undefined);
       this.charged = element && { element, full: Boolean(played), due: 0 };
       if (played && !calm) this.mark(e, played, false);
       if (calm || e.incoming <= 0 || e.speed <= POWER_SPEED) return;
       const power = Math.min(1, (e.speed - POWER_SPEED) / 9);
-      this.hits.push({ x: e.x, y: e.y, z: e.z, age: 0, power, ...(e.speed > SPEED_TAG ? { kmh: Math.round(e.speed * 3.6) } : {}) });
+      const smash = this.heavy === 'smash';
+      this.hits.push({ x: e.x, y: e.y, z: e.z, age: 0, power, ...(smash ? { smash } : {}), ...(e.speed > SPEED_TAG ? { kmh: Math.round(e.speed * 3.6) } : {}) });
       if (this.hits.length > 2) this.hits.shift();
-      this.stop = e.speed > SPEED_TAG ? STOP_MS : 0;
-      this.punch = 0; this.punchPower = 0.45 + 0.55 * power;
+      this.stop = smash ? SMASH_STOP_MS : e.speed > SPEED_TAG ? STOP_MS : 0;
+      this.punch = 0; this.punchPower = smash ? .8 + .5 * power : 0.4 + 0.4 * power;
       this.throwBits(7 + Math.round(power * 6), () => { const a = this.random() * Math.PI * 2, v = 2.4 + this.random() * 4;
         return { x: e.x, y: e.y, z: e.z, vx: Math.cos(a) * v, vy: Math.sin(a) * v + 1, vz: 0, life: 260 + this.random() * 180, size: 1.6, color: this.pick(element ? ELEMENT_LOOK[element].bits : ['#ffd9a0', '#ff9957']), ground: false, paper: false }; });
-    } else if (e.kind === 'surface' && e.surface === 'floor') { this.aimed = undefined; this.bounces.push({ x: e.x, z: e.z, age: 0 }); if (this.bounces.length > 2) this.bounces.shift(); }
+    } else if (e.kind === 'surface' && e.surface === 'floor') { this.aimed = undefined; this.bounces.push({ x: e.x, z: e.z, age: 0, power: force(this.flight * this.kept) }); if (this.bounces.length > 2) this.bounces.shift(); }
+    if (e.kind === 'surface') { this.landed = this.flight * this.kept; this.kept *= .72; }
     if (e.kind === 'surface' && !calm) {
       if (e.surface === 'floor') {
         if (this.charged?.full) { this.mark(e, this.charged.element, true); this.charged.full = false; }
-        const hard = this.flight > POWER_SPEED;
+        const hard = this.landed > POWER_SPEED;
         this.throwBits(hard ? 12 : 4, () => { const a = this.random() * Math.PI * 2, v = (hard ? 1.6 : .7) * (.5 + this.random());
           return { x: e.x, y: .03, z: e.z, vx: Math.cos(a) * v, vy: (hard ? 2.6 : 1.3) * (.4 + this.random() * .6), vz: Math.sin(a) * v, life: hard ? 520 : 340, size: hard ? 2 : 1.4, color: this.random() < .6 ? '#8fd0e4' : '#d9cfae', ground: true, paper: false }; });
       } else if (e.surface === 'glass') {
-        this.ripples.push({ x: e.x, y: e.y, z: e.z, age: 0, side: e.wall === 'side_left' || e.wall === 'side_right' });
+        this.ripples.push({ x: e.x, y: e.y, z: e.z, age: 0, side: e.wall === 'side_left' || e.wall === 'side_right', power: force(this.landed) });
         if (this.ripples.length > 3) this.ripples.shift();
-      }
+        // A smash into the glass shakes the picture a little, less than the hit itself.
+        if (this.landed > 20 && this.punch >= PUNCH_MS) { this.punch = 0; this.punchPower = .5; }
+      } else if (e.surface === 'net') this.netHit = { x: e.x, age: 0, power: .45 + .55 * force(this.landed) };
     }
   }
 
@@ -213,8 +227,10 @@ export class CourtSpectacle {
       if (b.y < .01 && (b.ground || b.paper)) { b.y = .01; b.vx = b.vy = b.vz = 0; }
     }
     this.bits = this.bits.filter(b => b.age < b.life);
-    for (const list of [this.hits, this.ripples, this.marks, this.bounces]) for (const h of list) h.age += ms;
+    for (const list of [this.hits, this.ripples, this.marks, this.bounces, this.taps]) for (const h of list) h.age += ms;
     this.hits = this.hits.filter(h => h.age < TAG_MS);
+    this.taps = this.taps.filter(t => t.age < TAP_MS);
+    if (this.netHit && (this.netHit.age += ms) > NET_MS) this.netHit = undefined;
     this.ripples = this.ripples.filter(r => r.age < 420);
     this.marks = this.marks.filter(m => m.age < MARK_MS);
     this.bounces = this.bounces.filter(b => b.age < BOUNCE_MS);
@@ -254,7 +270,7 @@ export class CourtSpectacle {
 
   /** The frame with a wider trail for a hard hit, real steps and winners who jump for joy. */
   dress(frame: MatchRenderFrame, calm: boolean): MatchRenderFrame {
-    const trailWeight = this.flight > POWER_SPEED ? 1.9 : 1.3, joy = this.ended && !this.ended.fault ? this.ended : undefined;
+    const trailWeight = TRAIL[this.heavy], joy = this.ended && !this.ended.fault ? this.ended : undefined;
     const hop = (index: number) => {
       if (calm || !joy || joy.age < 240) return 0;
       const jumps = joy.title ? 14 : joy.set ? 6 : joy.key || joy.game ? 4 : 2, at = (joy.age - 240 - index * 90) / 330;
@@ -273,7 +289,7 @@ export class CourtSpectacle {
     return {
       backdrop: (ctx, stage, court) => this.drawCrowd(ctx, stage, court, frame, calm),
       ground: (ctx, stage) => { this.drawBounces(ctx, stage, calm); this.drawAimed(ctx, stage); this.drawMarks(ctx, stage, true); this.drawBits(ctx, stage, true); },
-      air: (ctx, stage) => { this.drawRipples(ctx, stage, calm); this.drawMarks(ctx, stage, false); this.drawBits(ctx, stage, false); this.drawHits(ctx, stage); this.drawTrophy(ctx, stage, frame, calm); },
+      air: (ctx, stage) => { this.drawNet(ctx, stage); this.drawTaps(ctx, stage); this.drawRipples(ctx, stage, calm); this.drawMarks(ctx, stage, false); this.drawBits(ctx, stage, false); this.drawHits(ctx, stage); this.drawTrophy(ctx, stage, frame, calm); },
       stepped: (id, x, z) => { this.steps.set(id, { x, z }); },
     };
   }
@@ -310,6 +326,17 @@ export class CourtSpectacle {
         if (ducks && n % 3 === 1) for (const [x, y, dw, dh, color] of DUCK_CELLS) { ctx.fillStyle = color; ctx.fillRect(X(at + turn * +(pose !== 2) + (x - 4) * CELL), Y(top + (y + HEADROOM - 5) * CELL), dw * CELL * kx + .3, dh * CELL * ky + .3); }
       }
     }
+    if (!calm && !end && this.rally >= LONG_RALLY) {
+      // A long rally: somebody in the front row takes a picture now and then.
+      const turn = Math.floor(this.clock / FLASH_MS), age = this.clock % FLASH_MS, i = (turn * 7 + 3) % front;
+      if (age < 130) {
+        const size = 10 * (1 - age / 130) + 3, cx = X(GLASS.left + (i + .5) * (GLASS.right - GLASS.left) / front), cy = Y(GLASS.floor - ROWS * CELL * .5);
+        ctx.globalAlpha = 1 - age / 160; ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        for (let a = 0; a < 8; a++) { const r = a % 2 ? size * .22 : size, w = a * Math.PI / 4; ctx.lineTo(cx + Math.cos(w) * r * kx * 1.6, cy + Math.sin(w) * r * kx * 1.6); }
+        ctx.fill();
+      }
+    }
     ctx.restore();
     ctx.imageSmoothingEnabled = false;
     for (const post of POSTS) ctx.drawImage(court, post - 5, GLASS.top, 10, GLASS.floor - GLASS.top, X(post - 5), Y(GLASS.top), 10 * kx, (GLASS.floor - GLASS.top) * ky);
@@ -330,7 +357,12 @@ export class CourtSpectacle {
       ctx.fillStyle = ctx.strokeStyle = '#f4fbe0';
       ctx.globalAlpha = .5 * (1 - t); ctx.beginPath(); ctx.arc(0, 0, r * 1.1, 0, Math.PI * 2); ctx.fill();
       ctx.globalAlpha = .85 * (1 - t) ** 1.5; ctx.lineWidth = r * .42 * (1 - .5 * t);
-      ctx.beginPath(); ctx.arc(0, 0, r * (1.2 + 2 * open), 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, r * (1.2 + (1.2 + 2.4 * b.power) * open), 0, Math.PI * 2); ctx.stroke();
+      if (!calm && b.power > .55 && b.age < 380) {
+        // A smash comes down hard: a second, wider ring.
+        const k = b.age / 380; ctx.globalAlpha = (1 - k) * .7; ctx.lineWidth = r * .3 * (1 - k) + .4;
+        ctx.beginPath(); ctx.arc(0, 0, r * (2 + 6.5 * ease(k)), 0, Math.PI * 2); ctx.stroke();
+      }
       ctx.restore();
     }
   }
@@ -401,18 +433,50 @@ export class CourtSpectacle {
     }
   }
 
+  /** A short ring where the racket met the ball: hardly there for a touch, clear for a drive. */
+  private drawTaps(ctx: CanvasRenderingContext2D, stage: StageRect): void {
+    for (const h of this.taps) {
+      const p = projectCourtToStage(h.x, h.y, h.z, stage, FRAMING), t = h.age / TAP_MS, unit = stage.width / 390 * p.scale;
+      ctx.save();
+      ctx.strokeStyle = '#fff6d8'; ctx.globalAlpha = (1 - t) * (.25 + .6 * h.power); ctx.lineWidth = (.8 + 2.4 * h.power) * (1 - t * .7) * unit;
+      ctx.beginPath(); ctx.arc(p.x, p.y, (8 + (6 + 16 * h.power) * ease(t)) * unit, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  /** The tape gives way where the ball ran into the net and swings back; the threads below swing with it. */
+  private drawNet(ctx: CanvasRenderingContext2D, stage: StageRect): void {
+    const n = this.netHit;
+    if (!n) return;
+    const t = n.age / NET_MS, swing = Math.cos(t * Math.PI * 5) * (1 - t) ** 1.6 * n.power * stage.width * .03;
+    const left = projectCourtToStage(n.x - 1.8, .9, 0, stage, FRAMING).x, right = projectCourtToStage(n.x + 1.8, .9, 0, stage, FRAMING).x, shade = ctx.createLinearGradient(left, 0, right, 0);
+    for (const [at, alpha] of [[0, 0], [.25, .9], [.75, .9], [1, 0]] as const) shade.addColorStop(at, `rgba(251, 248, 238, ${alpha})`);
+    ctx.save();
+    ctx.lineCap = 'round'; ctx.strokeStyle = shade;
+    for (const [height, alpha, wide] of [[.9, 1, 2.6], [.66, .5, 1], [.45, .36, 1], [.24, .22, 1]] as const) {
+      ctx.globalAlpha = alpha * (1 - t); ctx.lineWidth = wide * stage.width / 390;
+      ctx.beginPath();
+      for (let i = -12; i <= 12; i++) {
+        const x = Math.max(-5, Math.min(5, n.x + i * .15)), p = projectCourtToStage(x, height, 0, stage, FRAMING), sag = Math.cos(i / 12 * Math.PI / 2) ** 2;
+        if (i === -12) ctx.moveTo(p.x, p.y + swing * sag * height); else ctx.lineTo(p.x, p.y + swing * sag * height);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   private drawRipples(ctx: CanvasRenderingContext2D, stage: StageRect, calm: boolean): void {
     if (calm) return;
     for (const r of this.ripples) {
-      const p = projectCourtToStage(r.x, r.y, r.z, stage, FRAMING), t = r.age / 420, size = stage.width * .085 * p.scale;
+      const p = projectCourtToStage(r.x, r.y, r.z, stage, FRAMING), t = r.age / 420, size = stage.width * (.045 + .085 * r.power) * p.scale;
       ctx.save();
       ctx.translate(p.x, p.y);
       ctx.strokeStyle = '#d6f6ff';
       for (const lag of [0, .28]) {
         const k = t - lag;
         if (k <= 0) continue;
-        ctx.globalAlpha = Math.max(0, 1 - k * 1.25) * .75;
-        ctx.lineWidth = 2.2 * (1 - k) + .4;
+        ctx.globalAlpha = Math.max(0, 1 - k * 1.25) * (.45 + .5 * r.power);
+        ctx.lineWidth = (1.2 + 2.2 * r.power) * (1 - k) + .4;
         ctx.beginPath(); ctx.ellipse(0, 0, size * k * (r.side ? .42 : 1), size * k, 0, 0, Math.PI * 2); ctx.stroke();
       }
       ctx.restore();
@@ -459,6 +523,14 @@ export class CourtSpectacle {
         ctx.beginPath();
         for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + .3, c = Math.cos(a), s = Math.sin(a); ctx.moveTo(p.x + c * inner, p.y + s * inner); ctx.lineTo(p.x + c * outer, p.y + s * outer); }
         ctx.stroke();
+      }
+      if (h.smash && h.age < 300) {
+        // A smash alone: a white core that bursts into one wide ring.
+        const t = h.age / 300;
+        ctx.globalAlpha = Math.max(0, 1 - h.age / 130) * .6; ctx.fillStyle = '#fffdf0';
+        ctx.beginPath(); ctx.arc(p.x, p.y, 15 * unit, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1 - t; ctx.strokeStyle = '#ffd9a0'; ctx.lineWidth = (5 * (1 - t) + .6) * unit;
+        ctx.beginPath(); ctx.arc(p.x, p.y, (12 + 44 * ease(t)) * unit, 0, Math.PI * 2); ctx.stroke();
       }
       if (h.kmh) {
         const t = h.age / TAG_MS, text = String(h.kmh), grow = 1 + .5 * (1 - Math.min(1, h.age / 130)), size = 21 * unit * grow;
