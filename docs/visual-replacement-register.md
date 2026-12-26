@@ -54,16 +54,18 @@ A redrawn court frame needs a new line in `src/experimental/integratedMatch/grip
 
 The last three rows are raw material: the court does not read them yet. They are checked and wired in code before they reach the game.
 
-## Order 5: 9 sheets, Living Home trial and World League (26 Dec)
+## Order 5: 12 sheets, Living Home trial and World League (26 Dec)
 State: ordered. Results come on `antigravity/career-art-5`. The prizes and the bag are wired; for the rest the art lead wires each family when it arrives, the drawn stand-ins stay until then.
 
 | What | Sheet | File, size |
 |---|---|---|
+| Homes 2 to 4 with a narrow bed placed like the one of home 1 (asked for by the owner) | `room-2` to `room-4` | `career-homes/single-<n>` 900x900 |
 | Six exercises, four frames each | `home-pushups` (the test), `home-rope`, `home-footwork`, `home-wall`, `home-throws`, `home-overheads` | `career-art/home/<drill>` 1280x320, the athlete of the rooms in his own shirt colours |
 | Equipment, four kinds at trainer levels 1, 10, 50, 100, and two mats | `home-gear-1`, `home-gear-2` | `career-art/gym/<axis>-<0 to 3>`, `mat-0`, `mat-1` 256x256 |
 | World League prizes (shields today), sports bag without tennis strings | `league` | `career-art/icons/league-1` to `league-3`, `home-bag` 256x256 |
 
 Made in code: the skipping rope, flying balls, sleep under the blanket, the shirt of the worn series, hair and skin (masks by `scripts/hero-look-masks.py`), `ladder` (the frames of `footwork`).
+When a room is accepted it replaces `unified-career/room-<n-1>` in Career World together with its thumbnail, `REST_SPOTS`, the points of `scripts/bed-covers.py` and a look at gear, clips, ledge and mat (`HomeRoom.tsx`); the older plate stays until then.
 If the push-ups fail twice, the other motions are not drawn and the exercises keep their movement in code.
 
 ## Waves

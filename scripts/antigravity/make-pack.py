@@ -132,7 +132,7 @@ WAVES = (
     'chapter-8 chapter-9 chapter-10 chapter-11 chapter-12 world-1 world-2 sofia-body victory motion-alex',
     'case-common case-rare case-epic case-legendary',
     # The first motion is the test: if it fails twice the agent skips the other motions (see PROMPT.md).
-    'home-pushups home-gear-1 home-gear-2 home-rope home-footwork home-wall home-throws home-overheads league',
+    'room-2 room-3 room-4 home-pushups home-gear-1 home-gear-2 home-rope home-footwork home-wall home-throws home-overheads league',
 )
 
 
@@ -250,6 +250,20 @@ def living():
     motion('overheads', front, (
         'ready: racket raised beside the head, empty hand pointing up', 'racket dropped behind the head, elbow high', 'racket arm straight up at full stretch, on the toes', 'follow-through: racket low in front of the body'),
         racket + 'Leave enough empty room above him for the raised racket. ')
+
+    # Homes 2 to 4 with the narrow bed of home 1, standing the same way: one sleeping figure fits everywhere and the floor stays free for the training mat.
+    first = Image.open(ART + 'wave-x2/room-0-warm.webp').convert('RGB')
+    first.crop((60, 400, 460, 720)).resize((1000, 800), Image.LANCZOS).save(HERE + 'refs/room-bed.webp', quality=88, method=6)
+    rooms = {2: ('a warm shared flat', 'a simple honey-coloured wooden frame, one navy pillow with cream stripes, navy blanket with cream and terracotta stripes', 'the shelf, the desk with the laptop, the lamp and its bedside table, the rug, the plants, the window'),
+             3: ('a club studio', 'a dark walnut frame, one cream pillow, cream blanket with a broad deep green band', 'the empty wall shelf, the wall cabinet, the desk with the computer and its chair, the globe lamp on its bedside table, the rug, the open balcony doors'),
+             4: ('a court loft', 'a dark walnut frame with a thin gold line, one deep green pillow with gold edges, cream blanket with a deep green band', 'the lit wall niche with its three blocks, the desk with the screens and its chair, the lamp on its marble bedside table, the rug, the tree in the corner, the balcony doors')}
+    for n, (name, bed, stay) in rooms.items():
+        Image.open(f'{ART}unified-career/room-{n - 1}.webp').convert('RGB').save(f'{HERE}refs/room-{n}.webp', quality=92, method=6)
+        sheet(f'room-{n}', 7, 1, 1, [(f'career-homes/single-{n}.webp', 900, 900, 160, 'cover', None, f'The new bed: {bed}; the blanket is turned down a little below the pillow and reaches over the long side towards the viewer; nobody in it, nothing on it')],
+              f'Edit the first attached picture, {name} as an isometric cutaway room. Change ONLY the bed. Replace it with a narrow single bed for one person that stands exactly like the bed of the second attached picture: headboard against the left wall, '
+              'pillow at the left, foot end towards the lower right, about two thirds as wide as a double bed. Its headboard stands where the bed stood at the left wall. Where the old bed was wider, paint the same floor and wall as around it, empty. '
+              f'Everything else stays where it is, same size and colours: {stay}. If the bedside table is in the way, move only it next to the pillow. Same camera, room outline, dark surroundings and light. No people, no new objects. ',
+              clear=False, board=f'room-{n}.webp', refs=('room-bed.webp',), style='STYLE: exactly the brush, outline, shading and colours of the first attached picture, so that the new bed cannot be told from the old furniture. No text, letters, logos or watermark.')
 
     thing = lambda id, text: (f'career-art/gym/{id}.webp', 256, 256, 24, 'box', None, text, {'box': (6, 6, 250, 250)})
     obj = grid(3, 3, 'one piece of home training equipment, simple strong silhouette, readable at 44 px, seen from the front right and clearly from above like furniture in an isometric room, resting shadow not drawn')

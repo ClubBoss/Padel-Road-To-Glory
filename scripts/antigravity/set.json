@@ -2741,6 +2741,69 @@
   "wave": 4
  },
  {
+  "id": "room-2",
+  "aspect": "1:1",
+  "cols": 1,
+  "rows": 1,
+  "transparent": false,
+  "refs": [
+   "room-2.webp",
+   "room-bed.webp"
+  ],
+  "cells": [
+   {
+    "path": "career-homes/single-2.webp",
+    "w": 900,
+    "h": 900,
+    "kb": 160,
+    "fit": "cover"
+   }
+  ],
+  "wave": 5
+ },
+ {
+  "id": "room-3",
+  "aspect": "1:1",
+  "cols": 1,
+  "rows": 1,
+  "transparent": false,
+  "refs": [
+   "room-3.webp",
+   "room-bed.webp"
+  ],
+  "cells": [
+   {
+    "path": "career-homes/single-3.webp",
+    "w": 900,
+    "h": 900,
+    "kb": 160,
+    "fit": "cover"
+   }
+  ],
+  "wave": 5
+ },
+ {
+  "id": "room-4",
+  "aspect": "1:1",
+  "cols": 1,
+  "rows": 1,
+  "transparent": false,
+  "refs": [
+   "room-4.webp",
+   "room-bed.webp"
+  ],
+  "cells": [
+   {
+    "path": "career-homes/single-4.webp",
+    "w": 900,
+    "h": 900,
+    "kb": 160,
+    "fit": "cover"
+   }
+  ],
+  "wave": 5
+ },
+ {
   "id": "home-pushups",
   "aspect": "1:1",
   "cols": 2,
