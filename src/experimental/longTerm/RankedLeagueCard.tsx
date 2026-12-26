@@ -129,7 +129,7 @@ export function RankedLeagueCard({view,you,t,canStart,disabled,resume=false,canA
       <h4>{t(`Event ${last.ordinal} standings`,`Таблица события ${last.ordinal}`)}</h4>
       <LeagueTable rows={last.table} you={you} t={t}/>
       <div className="ranked-league-npc" data-testid="ranked-league-npc">
-        <span>{t('NPC-only simulated fixture','Модельный матч двух пар NPC')}</span>
+        <span>{t('The other two pairs','Модельный матч двух пар NPC')}</span>
         <strong>{last.npc.a.name} {last.npc.gamesA}–{last.npc.gamesB} {last.npc.b.name}</strong>
         <small>{t('Not a match you played.','Это не сыгранный вами матч.')}</small>
       </div>

@@ -38,7 +38,7 @@ it('distinguishes the two authenticated player results from the one simulated NP
      npc:{a:bruno,b:santi,gamesA:5,gamesB:3,winnerId:bruno.id,simulated:true},table}};
  const html=renderToStaticMarkup(<RankedLeagueCard {...props} view={view}/>);
  expect(html).toContain('Place 2 of 3');expect(html).toContain('1/2 Live wins');expect(html).toContain('Alex');
- expect(html).toContain('NPC-only simulated fixture');expect(html).toContain('Not a match you played.');
+ expect(html).toContain('The other two pairs');expect(html).toContain('Not a match you played.');
  expect(html).toContain('Bruno &amp; Alba 5–3 Santi &amp; Clara');expect(html).toContain('Enter next event');
  expect(html).not.toContain('champions');expect(html).not.toContain('trophy-club');
  const translated=renderToStaticMarkup(<RankedLeagueCard {...props} t={ru} view={view}/>);
