@@ -1,0 +1,15 @@
+/* Career copy: the last part of Settings, and the way back on the recovery screen. */
+.cw-file { display: grid; gap: 8px; color: #fff4d6; }
+.cw-file h3 { margin: 8px 0 0; font-size: 14px; opacity: .85; }
+.cw-file p { margin: 0; font-size: 14px; line-height: 1.35; } .cw-file p[hidden] { display: none; }
+.cw-file p[role='status'] { padding: 9px 12px; border-left: 4px solid #9be0a8; border-radius: 6px; background: rgba(255, 255, 255, .07); } .cw-file p.is-bad { border-color: #ffb08a; }
+.cw-file-row { display: flex; gap: 8px; }
+.cw-file.cw-file button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 6px 12px; border: 2px solid #b9c6cf; border-radius: 12px; background: none; box-shadow: none; color: inherit; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.cw-file.cw-file button:disabled { opacity: .55; } .cw-file-row > button { flex: 1; min-width: 0; }
+.cw-file.cw-file button.is-main { border-color: #ffd447; background: #ffd447; color: #14202c; }
+.cw-file.cw-file .cw-file-before { justify-content: flex-start; border: 0; background: rgba(255, 255, 255, .07); text-align: left; } .cw-file-before svg { flex: none; color: #ffd98a; }
+.cw-file small { display: block; font-size: 13px; font-weight: 400; line-height: 1.35; opacity: .85; }
+.cw-file-ask { display: grid; gap: 10px; padding: 12px; border-radius: 14px; background: rgba(255, 255, 255, .07); outline: none; } .cw-file-ask > strong { font-size: 17px; }
+.cw-file-ask dl { display: grid; gap: 8px; margin: 0; } .cw-file-ask dt { font-size: 13px; opacity: .85; } .cw-file-ask dd { margin: 0; font-size: 15px; line-height: 1.35; } .cw-file-ask b { display: block; font-size: 16px; }
+.cw-file button:focus-visible { outline: 3px solid #fff4d6; outline-offset: 2px; }
+@media (max-width: 359px) { .cw-file.cw-file .cw-file-row > button { gap: 6px; padding-inline: 6px; } }

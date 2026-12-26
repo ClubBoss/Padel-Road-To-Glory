@@ -94,7 +94,7 @@ describe('shared career-write authority', () => {
     const seen: number[] = [];
     // Another writer commits between this writer's read and its commit, once.
     let interfered = false;
-    const racing: CareerAuthority = { ...au, read: (c: string) => au.read(c), adopt: au.adopt.bind(au), settle: au.settle.bind(au), claim: au.claim.bind(au),
+    const racing: CareerAuthority = { ...au, read: (c: string) => au.read(c), adopt: au.adopt.bind(au), settle: au.settle.bind(au), claim: au.claim.bind(au), restore: au.restore.bind(au),
       commit: async (c, rev, payload) => {
         if (!interfered) { interfered = true; const cur = (await au.read(c))!; await au.commit(c, cur.rev, JSON.stringify({ ...JSON.parse(cur.payload), counter: 10 })); }
         return au.commit(c, rev, payload);

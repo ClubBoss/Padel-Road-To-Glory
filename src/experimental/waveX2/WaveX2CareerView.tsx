@@ -124,6 +124,7 @@ import { ElementTraining } from './ElementTraining';
 import type { AthleteTrainerBudgetControls } from '../incrementalV02/AthleteTrainerBudget';
 import { angleAccess, availableSp, canTrainElementAtCap, elementSessionAxis, flatDriveAccess, athleteLevel, netRushAccess, permanentRank, type Axis, type RpgState, type TechniqueId } from '../../lib/legacies/progression';
 import type { CandidateAction } from '../liveSettlement/candidateCareer';
+import type { CareerFiles } from '../liveSettlement/careerFile';
 import { tideSoftAngleDecision } from './LegacyPier';
 import { LegacyAthlete } from './LegacyAthlete';
 import { LEGACIES_DB } from "./livingSession";
@@ -334,6 +335,7 @@ export function WaveX2CareerView({
   t,
   disabled,
   languageHref,
+  careerFiles,
   canPlayLive,
   checkpoint,
   finished,
@@ -419,6 +421,7 @@ export function WaveX2CareerView({
   clubRevisitWins?: readonly ClubRevisitWin[];
   disabled: boolean;
   languageHref: string;
+  careerFiles?: CareerFiles;
   canPlayLive: boolean;
   checkpoint?: RecorderCheckpoint;
   finished?: LiveMatchRecord;
@@ -2852,7 +2855,7 @@ export function WaveX2CareerView({
       {experience && living && homeStory && tab === 'home' && !state.draft && !modal && !onReopen && (
         <HomeStorySheet {...(clubhouse ? earnedJournal : {})} currentOrdinaryRival={careerLifeEnabled(location) ? journalOrdinaryRival : undefined} honestGoal={honestJournalGoal} preciseRead={preciseJournalRead} premiumStory={premium2} state={state} ru={ru} seen={storySeen} onSeen={rememberStory} onDismiss={() => setHomeStory(false)} />
       )}
-      {comfort && !modal && <ComfortSheet muted={muted} onSound={toggleMute} onClose={() => setComfort(false)}
+      {comfort && !modal && <ComfortSheet muted={muted} files={careerFiles} onSound={toggleMute} onClose={() => setComfort(false)}
         language={<a href={languageHref} lang={ru ? 'en' : 'ru'} data-testid="cw-comfort-language" onClick={changeLanguage}>{ru ? 'English' : 'Русский (unfinished)'}</a>} />}
       {unboxed && <CaseOpening receipt={unboxed} state={state} disabled={worldBlocked} onClose={() => setUnboxed(undefined)}
         onWear={id => onDevelop(s => s.archive ? equipArchiveModel(s, id, s.archive.revision) : s)} />}

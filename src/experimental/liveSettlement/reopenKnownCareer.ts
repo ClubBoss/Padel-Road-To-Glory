@@ -15,9 +15,9 @@ export function rememberTabCareer(db:string, known:KnownCareer, storage=browserT
   catch { /* Storage may be blocked; the current mount still has its in-memory guard. */ }
 }
 
-function tabMarker(db:string, storage:TabStorage): TabMarker | 'invalid' | undefined {
+function tabMarker(key:string, storage:TabStorage): TabMarker | 'invalid' | undefined {
   let raw: string | null;
-  try { raw=storage().getItem(tabCareerKey(db)); }
+  try { raw=storage().getItem(key); }
   catch { return undefined; }
   if (raw === null) return;
   if (raw.length > 128) return 'invalid';
@@ -27,6 +27,15 @@ function tabMarker(db:string, storage:TabStorage): TabMarker | 'invalid' | undef
         Number.isSafeInteger(value[1]) && value[1]>0) return {identity:value[0],revision:value[1]};
   } catch { /* Do not treat an unreadable present marker as a new tab. */ }
   return 'invalid';
+}
+
+/** Written when the player restores a career from a file. The other open tabs
+ * then follow to that career instead of reporting a mismatch forever. */
+const restoredKey = (db:string) => db + ':restored-career:v1';
+export function rememberRestored(db:string, known:KnownCareer, tab=browserTabStorage, shared:TabStorage=() => localStorage): void {
+  rememberTabCareer(db,known,tab);
+  try { shared().setItem(restoredKey(db), JSON.stringify([known.save.identity,known.row.rev])); }
+  catch { /* The other tabs keep their mismatch; this one has its marker. */ }
 }
 
 async function readBoundCareer(career:Pick<CandidateCareer,'readExisting'>, marker:TabMarker, row?:CareerRow): Promise<ReopenedCareer> {
@@ -49,9 +58,12 @@ export function reopenKnownCareer(career:Pick<CandidateCareer,'readExisting'>, k
 /** Used only by the Stamina profile. A same-tab reload must not create a
  * replacement for an observed career. This is not backup or cross-tab recovery. */
 export async function openTabCareer(career:Pick<CandidateCareer,'open' | 'readExisting'>, db:string,
-  known?:KnownCareer, storage=browserTabStorage): Promise<ReopenedCareer> {
-  if (known) return reopenKnownCareer(career,known);
-  const marker = tabMarker(db,storage);
+  known?:KnownCareer, storage=browserTabStorage, shared:TabStorage=() => localStorage): Promise<ReopenedCareer> {
+  const marker = known ? undefined : tabMarker(tabCareerKey(db),storage);
   if (marker === 'invalid') return {problem:'unavailable'};
-  return marker ? readBoundCareer(career,marker) : {current:await career.open()};
+  if (!known && !marker) return {current:await career.open()};
+  const opened = known ? await reopenKnownCareer(career,known) : await readBoundCareer(career,marker!);
+  if (!('problem' in opened) || opened.problem !== 'stale') return opened;
+  const restored = tabMarker(restoredKey(db),shared);
+  return restored && restored !== 'invalid' ? readBoundCareer(career,restored) : opened;
 }
