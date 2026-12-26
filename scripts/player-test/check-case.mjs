@@ -15,7 +15,14 @@ for (let sets = 1; ; sets++) { assert.ok(sets <= 6, 'за шесть попыт�
   if (!await id('cw-case-open').count()) { await context.close(); continue; }
   assert.equal(await page.locator('[aria-labelledby="x2-result-title"]').count(), 1, 'кейс стоит на экране итога'); await shot('1-result');
   const box = await id('cw-case-open').boundingBox(); assert.ok(box.x >= 0 && box.x + box.width <= width && box.y + box.height <= height, 'кейс целиком на первом экране');
-  await id('cw-case-open').tap(); await id('cw-case').waitFor(); await page.waitForTimeout(700); await shot('2-shake'); await id('cw-case-item').waitFor(); await page.waitForTimeout(1500); await shot('3-open');
+  await id('cw-case-open').tap(); await id('cw-case').waitFor(); await page.waitForTimeout(700); await shot('2-shake'); await id('cw-case-item').waitFor(); await shot('3-open');
+  const sequence = [];
+  for (let reveals = 0; await id('cw-case-advance').count(); reveals++) {
+    assert.ok(reveals < 12, 'the receipt must terminate in its summary');
+    sequence.push(await id('cw-case').getAttribute('data-page'));
+    await id('cw-case-advance').tap();
+  }
+  assert.equal(sequence[0], 'item'); assert.equal(await id('cw-case').getAttribute('data-page'), 'summary'); await shot('3-summary');
   const broken = await id('cw-case').evaluate(e => [...e.querySelectorAll('img')].filter(i => i.complete && !i.naturalWidth).map(i => i.src)); assert.deepEqual(broken, []);
   const foot = await id('cw-case-done').boundingBox(); assert.ok(foot.y + foot.height <= height, 'кнопка видна без прокрутки');
   told.push((await id('cw-case-item').innerText()).replace(/\s+/g, ' '));

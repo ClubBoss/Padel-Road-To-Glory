@@ -15,7 +15,7 @@ import { unifiedPremiumSignature } from '../careerReputation/flag';
 import type { HorizonGoal } from './careerHorizonPlan';
 import { opening, type Feature } from '../careerWorld/opening';
 import { chapterQuests, stepPartner } from '../careerWorld/quests';
-import { CaseHero, CaseOpening, CaseRow } from '../careerWorld/CaseOpening';
+import { CaseHero, CaseOpening, CaseRow, CaseSaved } from '../careerWorld/CaseOpening';
 import '../careerWorld/calm.css';
 import { closeSheets, openSheet, Sheet } from '../careerWorld/Sheet';
 import { openDeck } from '../careerWorld/Deck';
@@ -1777,6 +1777,11 @@ export function WaveX2CareerView({
   const known = useMemo(() => veiled(state, sealed), [state, sealed]);
   const lastCase = showReward ? earnedCaseForLastSet(state) : undefined, wonNow = lastCase && sealed.includes(lastCase) ? lastCase : undefined;
   const openOne = (one: ArchiveCase) => { unseal(one); setUnboxed(one); };
+  // Opening is an optional presentation of an already-settled case. Keep the
+  // exact receipt across an equip update that may replace the saved object.
+  const unboxedReceipt = unboxed?.kind === 'earned'
+    ? state.archive?.cases.find(c => c.kind === 'earned' && c.seq === unboxed.seq && c.milestone === unboxed.milestone)
+    : undefined;
   const caseRow = !showReward && sealed.length > 0 && !state.draft ? <CaseRow count={sealed.length} disabled={worldBlocked} onOpen={() => openOne(sealed[0]!)} /> : undefined;
   const worldCareer = incremental?.inc.world ? careerGoals(state, convergence?.rpg, incremental.inc, homeVeteranProgress, Boolean(rankedWorldContext), reputationCups, false) : undefined;
   const worldNext = worldCareer?.goals[0];
@@ -2971,7 +2976,8 @@ export function WaveX2CareerView({
       {comfort && !modal && <ComfortSheet muted={muted} files={careerFiles} trial={trial} onSound={toggleMute} onClose={() => setComfort(false)}
         {...(living2 ? { onMore: () => { setComfort(false); go('home'); window.setTimeout(() => openDeck('cw-home-deck', 'more'), 80); } } : {})}
         language={<a href={languageHref} lang={ru ? 'en' : 'ru'} data-testid="cw-comfort-language" onClick={changeLanguage}>{ru ? 'English' : 'Русский (unfinished)'}</a>} />}
-      {unboxed && <CaseOpening receipt={unboxed} state={state} disabled={worldBlocked} onClose={() => setUnboxed(undefined)}
+      {unboxedReceipt && <CaseOpening key={unboxedReceipt.seq} receipt={unboxedReceipt} state={state} disabled={worldBlocked} onClose={() => setUnboxed(undefined)}
+        remaining={!showReward ? sealed.length : 0} onNext={!showReward && sealed.length > 0 ? () => openOne(sealed[0]!) : undefined}
         onWear={id => onDevelop(s => s.archive ? equipArchiveModel(s, id, s.archive.revision) : s)} />}
       {homeShop && !modal && tab === 'home' && incremental?.inc.world && <HomeShop state={state} inc={incremental.inc} act={incremental.act} disabled={disabled} onClose={() => setHomeShop(false)} />}
       {(heroIntro || heroEdit && tab === 'home' && !modal) && <HeroIntro name={athleteName.value ?? state.athlete.athleteName} look={heroIntro ? undefined : heroLook.chosen ?? PAINTED} place={worldStage(0, 0)} onDone={(look, name) => {
@@ -3926,7 +3932,7 @@ export function WaveX2CareerView({
       )}
       {living && resultB && !blockedReceipt && showReward && rewardInfo && (
         <Suspense fallback={<div className="x2-sheet-backdrop"><section className="x2-sheet" role="status" aria-live="polite">{t('Opening your result…','Открываем результат…')}</section></div>}>
-        <LivingResult caseRow={wonNow && <CaseHero disabled={resultBusy} onOpen={() => openOne(wonNow)} />} worldSteps={worldChapter ? <ResultSteps chapter={worldChapter} scene={resultScene} onScene={id => { onDismissReward(); setWorldScene(id); }} busy={worldBlocked || resultBusy} onGo={rankedResult ? undefined : (goal, keyboard) => { onDismissReward(); followStep(goal, keyboard); }} ru={ru} /> : undefined} worldCareer={worldCareer} onWorldGoal={worldBlocked || resultBusy ? undefined : (goal, keyboard) => { onDismissReward(); followGoal(goal, homeLifeRoutes, keyboard); }} careerInc={incremental?.inc} worldDirection={worldDirection} onWorldFix={incremental?.inc.world && !worldBlocked && !resultBusy ? (fixes, keyboard) => {
+        <LivingResult caseRow={wonNow?.kind === 'earned' && (wonNow.milestone === 'milestone:first-win' ? <CaseHero disabled={resultBusy} onOpen={() => openOne(wonNow)} /> : <CaseSaved count={sealed.length} />)} worldSteps={worldChapter ? <ResultSteps chapter={worldChapter} scene={resultScene} onScene={id => { onDismissReward(); setWorldScene(id); }} busy={worldBlocked || resultBusy} onGo={rankedResult ? undefined : (goal, keyboard) => { onDismissReward(); followStep(goal, keyboard); }} ru={ru} /> : undefined} worldCareer={worldCareer} onWorldGoal={worldBlocked || resultBusy ? undefined : (goal, keyboard) => { onDismissReward(); followGoal(goal, homeLifeRoutes, keyboard); }} careerInc={incremental?.inc} worldDirection={worldDirection} onWorldFix={incremental?.inc.world && !worldBlocked && !resultBusy ? (fixes, keyboard) => {
             onDismissReward();
             const drill = fixes.find(f => f.do === 'drill');
             if (drill) { applyWorldFix(drill, keyboard); goFromControl('home', keyboard); } else prepareWorldSet(fixes, keyboard);

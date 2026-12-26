@@ -137,11 +137,11 @@
   .x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] { gap: 8px; padding-top: 0; }
   .x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-match-program'] { padding-top: 0; }
 }
-/* A win is a feast: gold on top, the case in the middle. While the case is closed it is the one bright button. */
+/* A win is a feast: gold on top, a first case in the middle. Only that optional first opening gets the bright button. */
 .x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm][data-news='case'] { background: radial-gradient(90% 46% at 50% 62%, rgba(255, 205, 90, .28), transparent 75%), radial-gradient(120% 55% at 50% 0, #2c6a6a, transparent 72%), #101f2c; }
 .x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm][data-news='case'][data-outcome='milestone'] { background: radial-gradient(90% 46% at 50% 62%, rgba(255, 205, 90, .34), transparent 75%), radial-gradient(130% 60% at 50% 0, #a4741d, transparent 72%), #17202a; }
 .x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm][data-news='case'] .living-result-heading h2 { font-size: clamp(28px, 6svh, 40px); color: #ffe9ad; text-shadow: 0 2px 0 #7a4c0c, 0 6px 22px rgba(0, 0, 0, .5); }
-.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm][data-news='case'] .living-result-actions > .x2-cta.is-block { min-height: 48px; border: 0; background: rgba(255, 255, 255, .1); box-shadow: none; color: #f3f7f8; text-shadow: none; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm][data-news='case']:has(.cw-case-hero) .living-result-actions > .x2-cta.is-block { min-height: 48px; border: 0; background: rgba(255, 255, 255, .1); box-shadow: none; color: #f3f7f8; text-shadow: none; }
 .x2.x2.x2.x2.x2.x2[data-career-world] .cw-side-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 6px 12px; border: 0; border-radius: 16px; background: rgba(255, 255, 255, .08); color: #f3f7f8; font: inherit; text-align: left; cursor: pointer; }
 .cw-side-row > span { flex: 1; display: grid; } .cw-side-row small { font-size: 13px; color: #c6d4da; } .cw-side-row strong { font-size: 16px; }
 .x2.x2.x2.x2.x2.x2[data-career-world] .cw-own-side { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

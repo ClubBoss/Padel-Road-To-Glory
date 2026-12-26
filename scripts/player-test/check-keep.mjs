@@ -22,7 +22,7 @@ for (let won = false; !won;) { assert.ok(++sets <= 8, 'за восемь сет�
   await again(); if (await id('cw-scene-close').count()) await id('cw-scene-close').tap(); }
 await id('cw-case-open').waitFor(); await shot(page, 'waiting');
 await again(); assert.equal(await id('cw-case-open').count(), 1, 'кейс ждёт и после второго закрытия');
-await id('cw-case-open').tap(); await id('cw-case-item').waitFor(); await shot(page, 'opened');
+await id('cw-case-open').tap(); await id('cw-case-skip').tap(); await id('cw-case-item').waitFor(); await shot(page, 'opened');
 const item = (await id('cw-case-item').innerText()).replace(/\s+/g, ' '); await id('cw-case-done').tap();
 await again(); assert.equal(await id('cw-case-open').count(), 0, 'открытый кейс не предлагается снова');
 // Режим управления.
