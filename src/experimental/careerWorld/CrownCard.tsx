@@ -31,7 +31,7 @@ export function CrownResult({ state, world, fact }: { state: DeltaState; world: 
   const crown = world.crown;
   if (fact?.call && crown) {
     const back = crown.run === 1 && crown.n > 1, moved = crown.holder && crown.holder.id !== fact.call.id ? crown.holder.name : undefined;
-    const [title, note] = !fact.won ? moved ? ['The Crown has moved on', `${moved} took it from them`] : ['They have your Crown', 'Win it back in the next match'] : back ? ['The Crown is yours again', undefined] : ['Crown defended', crown.run > 1 ? `${crown.run} in a row${crown.run === crown.best && crown.n > crown.run ? ', your best' : ''}` : undefined];
+    const [title, note] = !fact.won ? moved ? ['The Crown has moved on', `${moved} took it from them`] : ['They have your Crown', 'Beat them to take it back'] : back ? ['The Crown is yours again', undefined] : ['Crown defended', crown.run > 1 ? `${crown.run} in a row${crown.run === crown.best && crown.n > crown.run ? ', your best' : ''}` : undefined];
     return <p className="cw-crown-line" data-testid="cw-result-crown" data-lost={!fact.won || undefined}><CrownIcon size={22} aria-hidden="true" /><span><strong>{title}</strong>{note && <small>{note}</small>}</span></p>;
   }
   const next = crownCall(state, world);

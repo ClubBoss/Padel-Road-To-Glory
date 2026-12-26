@@ -279,7 +279,7 @@ export function WaveX2Home({
   ) : (
     <button type="button" className="x2-cta is-block" data-testid="wx-home-play" onClick={event => onOpenMatchday(event.detail === 0)}>
       {next && (arena || next.call) ? <Play size={18} aria-hidden="true" /> : <Swords size={18} aria-hidden="true" />}
-      {next?.call ? 'Play Crown match' : arena && next && !quickOnly ? next.arenaEvent ? `Play ${ARENA_NAMES.en[next.arenaEvent]}` : t('Next set', 'Следующий сет') : next === null ? t('Choose opponent', 'Выбрать соперника') : next?.postCrownOrdinaryLive ? t('Choose Live or Quick', 'Выбрать Live или быстрый сет')
+      {next?.call ? 'Play Crown set' : arena && next && !quickOnly ? next.arenaEvent ? `Play ${ARENA_NAMES.en[next.arenaEvent]}` : t('Next set', 'Следующий сет') : next === null ? t('Choose opponent', 'Выбрать соперника') : next?.postCrownOrdinaryLive ? t('Choose Live or Quick', 'Выбрать Live или быстрый сет')
         : arenaWinGoal ? t('Open Arena match setup', 'Открыть подготовку к матчу Арены') : quickOnly ? t('Matchday', 'К матчу') : t('Choose event', 'Выбрать турнир')}
     </button>
   );

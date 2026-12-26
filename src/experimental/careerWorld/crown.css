@@ -8,3 +8,6 @@
 .cw-club-board .cw-crown-shelf { display: grid; gap: 6px; padding: 8px 10px; border: 1px solid rgba(255, 212, 71, .45); border-radius: 12px; background: rgba(255, 212, 71, .07); }
 .x2 .cw-crown-shelf p { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; } .cw-crown-shelf p svg { flex: none; color: #ffd447; } .cw-crown-shelf p small { margin-left: auto; font-size: 13px; white-space: nowrap; }
 .cw-club-board .cw-crown-shelf ul { display: grid; gap: 4px; } .cw-crown-shelf li { display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; align-items: center; gap: 8px; font-size: 14px; }
+/* A phone browser on a small screen: one line each, so that the plans stay above the play button. */
+@media (max-height: 540px) { .x2 .cw-crown, .x2 .cw-crown + .cw-ground { min-height: 32px; margin-top: 4px; padding-block: 1px; } .cw-crown-text small, .cw-crown-run small, .cw-crown + .cw-ground small { display: none; } .x2 .cw-crown > svg { width: 20px; height: 20px; }
+  .cw-crown + .cw-ground .cw-bounce { height: 28px; } .cw-crown + .cw-ground .cw-ground-won { grid-template-columns: repeat(4, 20px); } .cw-crown + .cw-ground .cw-ground-won i { width: 20px; height: 15px; } }
