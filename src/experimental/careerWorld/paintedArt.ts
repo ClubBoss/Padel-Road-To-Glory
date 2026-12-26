@@ -1,4 +1,5 @@
 import painted from './painted.json';
+import { FACE_ART } from './careerArt';
 import { careerWorldPage } from './flag';
 
 /**
@@ -40,6 +41,11 @@ export function paintedArt(older: string, set: ReadonlySet<string> = ready, on =
 export function worldFace(name: string, set: ReadonlySet<string> = ready, on = careerWorldPage()): string | undefined {
   const slot = `world/${name.toLowerCase()}`;
   return on && set.has(slot) ? `${ROOT}${slot}.webp` : undefined;
+}
+/** Both faces of a pair of the world, when each has one. */
+export function worldFaces(pair: string): readonly [string, string] | undefined {
+  const [a, b] = pair.split(' & ').map(name => worldFace(name) ?? (careerWorldPage() ? FACE_ART[name] : undefined));
+  return a && b ? [a, b] : undefined;
 }
 /** A keepsake of the story, drawn in code until its picture exists. */
 export function paintedProp(name: string, set: ReadonlySet<string> = ready, on = careerWorldPage()): string | undefined {

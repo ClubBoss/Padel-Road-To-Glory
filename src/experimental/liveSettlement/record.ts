@@ -9,6 +9,7 @@ import { hasKitLawMark, validKitLaw } from '../livePractice/kitLaw';
 import { hasDepthLawMark, validDepthLaw } from '../livePractice/depthLaw';
 import { isCourtLaw, firstServer, hasCourtLawMark, hasPartnerMannerMark, matchFormat } from '../livePractice/courtLaw';
 import {hasPartnerGrowthMark} from '../longTerm/partnerVeteranGrowth';
+import {admittedCallPair,hasCallMark} from '../longTerm/callPair';
 import {hasWorldCourtMark} from '../longTerm/worldCourtAdmission';
 import {hasRankedCupMark} from '../longTerm/rankedCupMark';
 import {hasRankedEventMark} from '../longTerm/rankedEventMark';
@@ -412,6 +413,7 @@ export function checkRecordShape(raw: unknown): VerifyResult | LiveMatchRecord {
   if (hasPlaceLawMark(r) || hasPlaceLawMark(r.setup) && (r.setup.placeLawV1 !== 1 || !hasChargeLawMark(r.setup))) return reject('unsupported_version',undefined,true);
   if (hasStepLawMark(r) || hasStepLawMark(r.setup) && (r.setup.stepLawV1 !== 1 || !hasPlaceLawMark(r.setup))) return reject('unsupported_version',undefined,true);
   if (hasTitleEaseMark(r) || hasTitleEaseMark(r.setup) && (r.setup.titleEaseV1 !== 1 || !hasStepLawMark(r.setup))) return reject('unsupported_version',undefined,true);
+  if (hasCallMark(r) || hasCallMark(r.setup) && !admittedCallPair(r.setup)) return reject('unsupported_version',undefined,true);
   if (hasGroundMark(r) || hasGroundMark(r.setup) && (!isGround(r.setup.groundV1) || !hasStepLawMark(r.setup))) return reject('unsupported_version',undefined,true);
   if (hasWholeCourtMark(r) || hasWholeCourtMark(r.setup) && (!isWholeCourt(r.setup) || !hasPlaceLawMark(r.setup))) return reject('unsupported_version',undefined,true);
   if (hasKitLawMark(r) || hasKitLawMark(r.setup) && (!validKitLaw(r.setup.kitLawV1) || !hasShotSkillMark(r.setup))) return reject('unsupported_version',undefined,true);

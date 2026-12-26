@@ -3,6 +3,8 @@ import { careerWorldPage } from '../careerWorld/flag';
 import { groundOf } from '../careerWorld/grounds';
 import { GROUND_NAME } from '../careerWorld/GroundStrip';
 import type { Ground } from '../livePractice/ground';
+import { CrownBand } from '../careerWorld/CrownCard';
+import type { CrownCall } from '../careerWorld/crown';
 import { practiceRally } from '../careerWorld/practiceRally';
 import { useControl } from '../careerWorld/controlMode';
 import { SideCourt } from '../careerWorld/MiniCourt';
@@ -53,7 +55,7 @@ import { angleAccess } from '../../lib/legacies/progression';
 import { MatchdayTrainingCommitment } from './MatchdayTrainingCommitment';
 import { revealFocusedMatchdayControl } from './matchdayFocus';
 import { partnerPortrait } from './PlaytestKit';
-import { BarChart3, ChevronDown, ChevronRight, Users, Dumbbell, FastForward, Play, RotateCcw, Shield, Sparkles, Swords, Target, Trophy, X } from 'lucide-react';
+import { BarChart3, ChevronDown, Crown, ChevronRight, Users, Dumbbell, FastForward, Play, RotateCcw, Shield, Sparkles, Swords, Target, Trophy, X } from 'lucide-react';
 import { meeting, recordedSets } from '../livingWorld7/worldModel';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { MatchPlan } from '../../core/match/rallyTrace';
@@ -94,7 +96,7 @@ import './livingMatchday.css';
 import './premiumPilotMatchday.css';
 import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
 import { premiumSport4Enabled } from '../longTerm/flag';
-import { activePartner, cupNeedsCourt, ARENA_NAMES, firstWinCaseGoal, livingArenaAvailable, pairStyle, titleProgress, styleTail, venueName, type MatchChoice, type MatchSelection, type NextMatch, type T } from './waveX2Model';
+import { activePartner, cupNeedsCourt, ARENA_NAMES, firstWinCaseGoal, livingArenaAvailable, CALL_STYLE_NAME, pairStyle, titleProgress, styleTail, venueName, type MatchChoice, type MatchSelection, type NextMatch, type T } from './waveX2Model';
 
 const PLAN_HINT: Record<'en' | 'ru', Record<MatchPlan, string>> = {
   en: { balanced: 'Steady rallies, no big risks.', net_pressure: 'Take the net early and finish volleys.', patient_defense: 'Use the glass, wait for the error.' },
@@ -118,6 +120,7 @@ export function WaveX2Matchday({
   rivalMemory, rivalStars, groundCard,
   planRecords,
   clubRevisitSelection,
+  crownDue,
   combinedSportingWarmup = false,
   manualServiceCareerV1,
   mirroredServiceCareer = false,
@@ -181,6 +184,8 @@ export function WaveX2Matchday({
   clubRevisitPicker?: ReactNode;
   /** Career World TEST: what the shown pair means to the career. */ rivalMemory?: (rival: string) => ReactNode; /** How that pair has been beaten so far. */ rivalStars?: (rival: string) => ReactNode; /** The club court of a set after the Crown. */ groundCard?: (rival: string, ground: Ground) => ReactNode;
   /** Career World: own sets on each plan against the shown pair. */ planRecords?: (rival: string) => Parameters<typeof LivingPlans>[0]['records'];
+  /** Career World TEST: the pair that came for the Crown and can be played now. */
+  crownDue?: CrownCall;
   clubRevisitSelection?: {club:number;rival:string;fixedReview?:LiveMatchRecord;plan:MatchPlan;side?:'left'|'right';
     onPlan:(plan:MatchPlan)=>void;onSide:(side:'left'|'right'|undefined)=>void;onBack:()=>void;onPlay:()=>void;
     onReviewGear?:(keyboard:boolean)=>void;onReviewTechniques?:(keyboard:boolean)=>void};
@@ -332,7 +337,7 @@ export function WaveX2Matchday({
   const choose = (choice: MatchChoice) => {
     if (onChoose) { onChoose(choice); return; }
     if (choice.kind === 'ordinary') { setMode('ordinary'); setPicked(choice.name); }
-    else setMode(choice.kind === 'title' ? 'champion' : choice.event);
+    else setMode(choice.kind === 'title' ? 'champion' : choice.kind === 'cup' ? choice.event : 'ordinary');
   };
   const invalid = !selectedVeteran && intent === null;
   const arena = mode === 'glass' || mode === 'overhead' || mode === 'precision';
@@ -378,7 +383,8 @@ export function WaveX2Matchday({
   const crownLiveChoice = integratedSporting && clubhouse && matchProgram && allCleared &&
     intent?.postCrownOrdinaryLive === true && !live && !draft && !invalid && !isTitle && !arenaEvent &&
     !tour && !state.trialPartner && !selection.elite &&
-    intent.ordinaryName === rivalName && ordinary.some(pair => pair.name === rivalName);
+    intent.ordinaryName === rivalName && (Boolean(intent.call) || ordinary.some(pair => pair.name === rivalName));
+  const call = !selectedVeteran && !draft ? intent?.call : undefined, calledDraft = draft?.callV1;
   /** Career World TEST: an Arena cup, or a set during a tour, can be played on court as well as settled by Quick. */
   const lateLive = Boolean(intent?.lateLive && !live && !draft && !invalid && !selectedVeteran && intent.rivalName === rivalName);
   const premiumOrdinary = premiumVisual && clubhouse && matchProgram && !draft && !invalid &&
@@ -416,7 +422,7 @@ export function WaveX2Matchday({
   const quicker = Boolean(!alone && paceScope && pace.scope === paceScope && pace.faster);
   const playLabel = pending ? t('Heading to court…', 'Выходим на корт…')
     : isTitle ? careerWorldPage() ? t('Play for the title', 'Играть за титул') : t('Play title set', 'Играть за титул') : t('Play set', 'Играть сет');
-  const style = styleTail(pairStyle(rivalName), ru);
+  const style = styleTail(call || calledDraft ? CALL_STYLE_NAME[(call ?? calledDraft)!.style] : pairStyle(rivalName), ru);
   const pairPlan = playtest && living && liveOnly && formation && livePairRpg && !pending && !disabled &&
     (draft ? canPlayLive : live && !invalid)
     ? livePairPlan(state, livePairRpg, selection, rivalName, formation.side) : undefined;
@@ -677,16 +683,16 @@ export function WaveX2Matchday({
 
   const worldFormat = careerWorldPage() && showMatch && !selectedVeteran && !arenaEvent && (draft ? canPlayLive : live) ? nextFormat(state.matchSeq + 1, state.cleared, isTitle, draft ?? undefined) : undefined;
   /** What a win pays in this match, and what it would pay against another pair. An opened draft pays by its own terms. */
-  const prizeOf = (champion: boolean, name: string) => careerWorldPage() ? winPrize(state, { champion, rivalName: name, ...(champion && arenaEvent ? { arenaEvent, ...(selection.elite ? { arenaElite: true as const } : {}) } : {}) },
+  const prizeOf = (champion: boolean, name: string) => careerWorldPage() ? winPrize(state, { champion, rivalName: name, ...(!champion && name === crownDue?.pair.name ? { callV1: crownDue.pair } : {}), ...(champion && arenaEvent ? { arenaEvent, ...(selection.elite ? { arenaElite: true as const } : {}) } : {}) },
     displayPlan, champion && arenaEvent ? 'set' : nextFormat(state.matchSeq + 1, state.cleared, champion)) : undefined;
   const prize = showMatch && !draft && !selectedVeteran && rivalName ? prizeOf(isTitle || Boolean(arenaEvent), rivalName) : undefined;
   /** An opened set says itself where it is played; the next one follows the calendar of the clubs. */
   const ground = !groundCard || !showMatch ? undefined : draft ? draft.groundV1 : state.trialPartner ? undefined
-    : groundOf(state, { rival: rivalName, ...(selectedVeteran ? { revisit: selectedVeteran.club } : {}), ...(arenaEvent ? { event: arenaEvent } : {}) });
+    : groundOf(state, { rival: rivalName, ...(call ? { call: call.id } : {}), ...(selectedVeteran ? { revisit: selectedVeteran.club } : {}), ...(arenaEvent ? { event: arenaEvent } : {}) });
   /** What this set is for after the last club: the way to the next cup, or the tour it belongs to. */
   const step = careerWorldPage() && showMatch && !selectedVeteran ? arenaStep(state) : undefined;
   const arenaTag = !step || !arenaEvent && !step.winsLeft ? undefined : arenaEvent ? step.tour && `${step.tour.name} ${step.tour.won}/${step.tour.of}` : `${winsToGo(step.winsLeft)} to the cup`;
-  const formatTitle = selectedVeteran ? t('Veteran club Live','Ветеранский сет Live') : !showMatch ? t('No match selected', 'Матч не выбран') : arenaEvent
+  const formatTitle = selectedVeteran ? t('Veteran club Live','Ветеранский сет Live') : !showMatch ? t('No match selected', 'Матч не выбран') : call || calledDraft ? 'Crown set' : arenaEvent
     ? ARENA_NAMES[lang][arenaEvent]
     : isTitle ? titleLabel : arenaTag && step?.tour ? step.tour.name : living ? t('Club set', 'Клубный сет') : t('Club doubles', 'Клубная пара');
 
@@ -792,6 +798,12 @@ export function WaveX2Matchday({
     {!draft && !careerWorldPage() && clubRevisitPicker}
       {!draft && (
         <div className={`x2-pick${worldFirst ? " wf-rival-selector" : ""}`} role="group" aria-label={t('Opponent', 'Соперник')} data-testid="wx-opponent-selector">
+          {crownDue && <button type="button" data-testid="wx-rival-call" aria-pressed={Boolean(call)} disabled={livePreparationBusy} onClick={() => choose({ kind: 'call' })}>
+            <span className="wf-rival-art" aria-hidden="true"><X3PairArt name={crownDue.pair.name} variant="chip" eager /></span>
+            <span className="wf-rival-name">{crownDue.pair.name}</span>
+            <small className="wf-rival-style"><Crown size={12} aria-hidden="true" /> Crown set</small>
+            <WinPrize prize={prizeOf(false, crownDue.pair.name)} />
+          </button>}
           {(playtest || !allCleared) && ordinary.map(r => {
             const record = ordinaryRivalHistory ? recordedSets(state, r.name) : undefined;
             return (
@@ -800,7 +812,7 @@ export function WaveX2Matchday({
                 type="button"
                 data-testid={`wx-rival-${r.name}`}
                 data-h2h-pill={Boolean(record) || undefined}
-                aria-pressed={mode === 'ordinary' && pickedName === r.name}
+                aria-pressed={mode === 'ordinary' && !call && pickedName === r.name}
                 disabled={livePreparationBusy}
                 onClick={() => choose({ kind: 'ordinary', name: r.name })}
               >
@@ -912,10 +924,11 @@ export function WaveX2Matchday({
         </div>
         {!premiumOrdinary && partnerReview}
       </section>}
+      {call && crownDue && <CrownBand call={crownDue} />}
       {ground !== undefined && groundCard?.(rivalName, ground)}
   </>;
   // Career World: the one choice of this screen comes first, what is known about the rivals right under it.
-  const planFirst = careerWorldPage(), prepared = premiumOrdinary || premiumTitlePrep, calm = planFirst && Boolean(rivalMemory), scouting = !invalid && !draft && rivalName && rivalMemory?.(rivalName);
+  const planFirst = careerWorldPage(), calm = planFirst && Boolean(rivalMemory), called = Boolean(call) && calm, prepared = premiumOrdinary || premiumTitlePrep || called, scouting = !invalid && !draft && rivalName && rivalMemory?.(rivalName);
   const preparationDetails = <>
         {compactScouting ? <div className="alpha-matchup" data-testid="wx-tactic-hint">
           <p className="x2-small" id="living-plan-hint" aria-live="polite">
@@ -1205,10 +1218,10 @@ export function WaveX2Matchday({
       </div> : matchupProgram}
 
       {!showMatch && <p role="status" className="x2-small">{t('That match is no longer available. Choose another opponent.', 'Этот матч больше недоступен. Выберите другого соперника.')}</p>}
-      {!premiumOrdinary && !premiumTitlePrep && opponentPreparation}
+      {!premiumOrdinary && !premiumTitlePrep && !called && opponentPreparation}
 
       <section className="x2-card is-flat matchday-game-plan" style={{ padding: 0, border: 0 }}>
-        {!premiumOrdinary && longerPrepCues}
+        {!premiumOrdinary && !called && longerPrepCues}
         {!planFirst && scouting}
         <span className={premiumOrdinary ? "x2-eyebrow pv-match-plan-label" : "x2-eyebrow"}>{frozenLivePreparation ? t('Saved for this set', 'План закреплён на этот сет') : t('Game plan', 'План на игру')}</span>
         {frozenLivePreparation ? <div className="matchday-frozen-card" data-testid="wx-frozen-live-preparation">
@@ -1415,7 +1428,7 @@ export function WaveX2Matchday({
                 <Play size={18} aria-hidden="true" /> {pending ? t('Heading to court…', 'Выходим на корт…') : t('Play on court', 'Играть на корте')}
               </button>
             ) : null}
-            {!live && !(lateLive && cupNeedsCourt(intent)) && !(alone && (crownLiveChoice || lateLive)) && (
+            {!live && !(lateLive && cupNeedsCourt(intent)) && !call && !(alone && (crownLiveChoice || lateLive)) && (
               <button type="button" className={crownLiveChoice || lateLive ? 'x2-btn is-quiet' : 'x2-cta is-block'}
                 data-testid="wx-play-event" ref={crownLiveChoice || lateLive ? undefined : nextPlay}
                 style={crownLiveChoice || lateLive ? { minHeight:44 } : undefined}

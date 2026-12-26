@@ -2,6 +2,7 @@ import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { hasPartnerGrowthMark, validPartnerGrowthProfile, type PartnerGrowthV1 } from '../longTerm/partnerVeteranGrowth';
 import { canonicalJson } from '../liveSettlement/digest';
 import {hasWorldCourtMark,admittedSportingPair,worldCourtStyleKind} from '../longTerm/worldCourtAdmission';
+import {callKind,type CallPairV1} from '../longTerm/callPair';
 import type {WorldCourtProfileV1} from '../longTerm/worldCourtProfile';
 import {validRankedCupShape,type RankedCupMark} from '../longTerm/rankedCupMark';
 import {validRankedMatchShape,type RankedEventMark} from '../longTerm/rankedEventMark';
@@ -81,7 +82,7 @@ export interface SportingSetup {
   readonly primeRecoveryV1?:number;
   readonly rankedEventV1?:RankedEventMark;
   readonly rankedCupEventV1?:RankedCupMark;
-  readonly worldCourtV1?:WorldCourtProfileV1;
+  readonly worldCourtV1?:WorldCourtProfileV1; /** A pair of the world that came for the Crown. */ readonly callV1?:CallPairV1;
   readonly primeFormV1?:Readonly<PrimaryAxes>;
   readonly economyPilotV1?: 1;
   readonly equipmentJourneyV1?:1;
@@ -352,7 +353,8 @@ export function sportingSetupFromCareer(career: DeltaState, plan: MatchPlan = 'b
   const eligible = rpg ? AXES.filter(a => rpg.permanent[a] >= 5) : [];
   const active = rpg ? AXES.filter(a => (rpg.activeMask & (1 << AXES.indexOf(a))) !== 0) : [];
   const generated=draft.worldCourtV1;
-  const rivalStyle = generated?worldCourtStyleKind(generated):rival.styleKind;
+  const call=draft.callV1, far=generated??call;
+  const rivalStyle = call?callKind(call.style):generated?worldCourtStyleKind(generated):rival.styleKind;
   return {
     version: SPORTING_SETUP_VERSION,
     seq: draft.seq,
@@ -361,7 +363,7 @@ export function sportingSetupFromCareer(career: DeltaState, plan: MatchPlan = 'b
     champion: draft.champion,
     frontierIndex: draft.frontierIndex,
     rivalName: draft.rivalName,
-    ...(generated?{worldCourtV1:generated,rankedCupEventV1:draft.rankedCupEventV1}:{}),
+    ...(generated?{worldCourtV1:generated,rankedCupEventV1:draft.rankedCupEventV1}:{}),...(call?{callV1:call}:{}),
     ...(hasClubRevisitMark(draft)?{clubRevisitV1:draft.clubRevisitV1}:{}),
     ...(hasPremiumJourneyMark(draft)?{premiumJourneyV1:draft.premiumJourneyV1}:{}),
     ...(isCourtLaw(draft.courtLawV1)?{courtLawV1:draft.courtLawV1}:{}),...(isCourtLaw(draft.courtLawV1)&&draft.partnerMannerV1===1?{partnerMannerV1:1 as const}:{}),...(isCourtLaw(draft.courtLawV1)&&draft.shotSkillV1===1?{shotSkillV1:1 as const,...(draft.chargeLawV1===1?{chargeLawV1:1 as const,...(draft.placeLawV1===1?{placeLawV1:1 as const,...(draft.stepLawV1===1?{stepLawV1:1 as const,...(draft.titleEaseV1===1?{titleEaseV1:1 as const}:{}),...(isGround(draft.groundV1)?{groundV1:draft.groundV1}:{})}:{})}:{})}:{})}:{}),
@@ -378,8 +380,8 @@ export function sportingSetupFromCareer(career: DeltaState, plan: MatchPlan = 'b
     athletes: [
       { id: 'hero', name: career.athlete.athleteName, permanent: { ...permanent }, effective: { ...draft.athleteAxes } },
       { id: 'partner', name: partner.name, permanent: { ...partnerAxes }, effective: { ...partnerAxes } },
-      { id: 'rival_a', name: generated?generated.name.split(' & ')[0]!:draft.rivalName, permanent: { ...draft.rivalAxes }, effective: { ...draft.rivalAxes } },
-      { id: 'rival_b', name: generated?generated.name.split(' & ')[1]!:draft.rivalName, permanent: { ...draft.rivalAxes }, effective: { ...draft.rivalAxes } },
+      { id: 'rival_a', name: far?far.name.split(' & ')[0]!:draft.rivalName, permanent: { ...draft.rivalAxes }, effective: { ...draft.rivalAxes } },
+      { id: 'rival_b', name: far?far.name.split(' & ')[1]!:draft.rivalName, permanent: { ...draft.rivalAxes }, effective: { ...draft.rivalAxes } },
     ],
     styles: { near: styleForPlan(draft.selected ?? draft.plan), far: (isCourtLaw(draft.courtLawV1) && !generated ? LAW_STYLES[draft.rivalName] : undefined) ?? styleForRival(rivalStyle) },
     talents: { eligible, active, ...(rpg?.signature ? { signature: rpg.signature } : {}), kernelEffect: 'none' },

@@ -622,3 +622,10 @@ A novice who has never held a racket (two evenings, 25 minutes, 7 sets) and a ve
 - The kernel only hands over the draw it already made (`lastOwnLuck`): the order of draws, records, digests, rewards and all numbers are the same.
 - Measured by Auto, three careers of 14 sets: first such strokes in set 4 or 5, then 1 to 13 a set, a point won with one in 20 of 29 sets from the fifth on. At set 100 and 200 about 1.5 a set, thanks to the 25th sets.
 - Not known: whether people notice and believe it. That is for the closed test.
+
+## The Crown is defended
+
+- After the last club title pairs of the world come for the Crown one at a time: `careerWorld/crown.ts`, rules and measurements in `docs/crown-defence.md`. Mark `callV1`, state `WorldBlock.crown` (optional).
+- `callIntent` in `waveX2Model.ts` names the call as the next set; `NextMatch.call` carries it to Home, Match and Result. The way to the cup still comes from `arenaStep.ts`: a call counts as a club win.
+- No new window: a gold line on Match, one line on the first screen of the result, a shelf in the rivals' book.
+- Any pair with two painted faces now shows them wherever a pair is drawn (`worldFaces` in `paintedArt.ts`, used by `resolveX3PairArt`).

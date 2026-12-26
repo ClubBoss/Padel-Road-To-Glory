@@ -1,4 +1,5 @@
 import { matchFormat, type FormatSource, type MatchFormat } from '../livePractice/courtLaw';
+import type { NpcStyle } from '../longTerm/npcWorld';
 import type { Pair } from './lessons';
 
 /**
@@ -14,6 +15,9 @@ export const HABITS: Readonly<Partial<Record<string, Habits>>> = {
   'Bruno & Alba': [50, 5, 20], 'Santi & Clara': [40, 25, 5], 'Helena & Marco': [40, 25, 10],
   'Yara & Noa': [35, 25, 5], 'Jules & Ren': [50, 5, 20], 'Aya & Emil': [40, 25, 5],
 };
+
+/** The same count for the pairs that come for the Crown, by the game they bring (docs/crown-defence.md). */
+export const CALL_HABITS: Readonly<Record<NpcStyle, Habits>> = { power: [50, 5, 20], agility: [35, 25, 5], control: [40, 20, 15] };
 
 export const FORMAT_NAME: Readonly<Record<MatchFormat, Pair>> = {
   points3: ['First to 3 points', 'До 3 очков'], games1: ['One game', 'Один гейм'], games2: ['First to 2 games', 'До 2 геймов'],

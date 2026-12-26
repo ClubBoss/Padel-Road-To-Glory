@@ -677,7 +677,7 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
     liveLossSetupReview?.rival === reward.rival ? liveLossSetupReview : undefined;
   const qualification = premium2 && experience && exactSource && nextLive
     ? qualifyingNext(state, reward, liveRecord, earned, nextIntent) : undefined;
-  const authorityNext = matchIntent(state, nextIntent?.ordinaryName ? {kind:'ordinary', name:nextIntent.ordinaryName} : undefined);
+  const authorityNext = nextIntent?.call ? nextIntent : matchIntent(state, nextIntent?.ordinaryName ? {kind:'ordinary', name:nextIntent.ordinaryName} : undefined);
   const shownNext = nextIntent && authorityNext?.rivalName === nextIntent.rivalName &&
     authorityNext.live === nextIntent.live && authorityNext.champion === nextIntent.champion &&
     authorityNext.arenaEvent === nextIntent.arenaEvent && !nextIntent.elite ? authorityNext : null;

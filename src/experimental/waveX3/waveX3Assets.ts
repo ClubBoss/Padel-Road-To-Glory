@@ -1,5 +1,6 @@
 import { careerWorldPage } from '../careerWorld/flag';
 import { pairFaces } from '../careerWorld/careerArt';
+import { worldFaces } from '../careerWorld/paintedArt';
 import type { ArchiveLoadout, ArchiveSlot } from '../bplus/archive';
 import { mapNativeArchiveToEquipmentLoadout } from '../integratedMatch/contract';
 import { resolveEquipmentSlotArt } from '../waveX/waveXAssets';
@@ -90,6 +91,11 @@ export function resolveX3PairArt(pairName: string, completePortraits = false, gr
   const busts = BOUND_X3_PAIR_BUSTS[pairName] ?? (completePortraits ? COMPLETE_X3_PAIR_BUSTS[pairName] ?? (grandPortraits ? GRAND_PAIR_BUSTS[pairName] ?? (floorsPortraits ? FLOORS_PAIR_BUSTS[pairName] ?? (arenaPortraits ? VISUAL_WORLD_ARENA_PAIR_BUSTS[pairName] : undefined) : undefined) : undefined) : undefined);
   if (busts && busts.a && busts.b) {
     return { kind: 'busts', ...busts };
+  }
+  const met = careerWorldPage() ? worldFaces(pairName) : undefined;
+  if (met) {
+    const [nameA, nameB] = pairName.split(' & ') as [string, string];
+    return { kind: 'busts', a: met[0], b: met[1], thumbA: met[0], thumbB: met[1], nameA, nameB, mirrorSafe: false };
   }
   const initials = pairName
     .split('&')

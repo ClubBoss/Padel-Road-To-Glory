@@ -4,6 +4,7 @@
  * Unlike the offline shadow, actual purchased trainers, gear and redeemed PP
  * feed back into the next matched-policy sporting encounter.
  */
+import { crownCall } from '../../src/experimental/careerWorld/crown';
 import { bestCollectionTier } from '../../src/experimental/bplus/collectionPlan';
 import { wingQuote } from '../../src/experimental/incrementalV02/state';
 import { peakMastery } from '../../src/experimental/peakMastery/peakMastery';
@@ -51,7 +52,7 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
  life:{reputation?:boolean;pick?:0|1;projects?:boolean;clips?:boolean;
   /** Career World TEST; `queue` fills every earned drill place on each drill visit. */ world?:boolean;queue?:boolean;/** Signs a sponsor contract whenever one is offered and buys things for the home from idle Cash. */ life?:boolean;
   /** The fresh single-drill Unified Premium Career World; needs `premiumB`, `reputation` and `world`. */ unified?:boolean;
-  /** Quick as Career World plays it: the prepared court set by Auto, settled and paid by the Live path. */ court?:boolean}={}){
+  /** Quick as Career World plays it: the prepared court set by Auto, settled and paid by the Live path. */ court?:boolean;/** Plays a call for the Crown as soon as the pair is here; needs `court`. */ crown?:boolean}={}){
  let preferred:ModelId|undefined;
  const reputation=Boolean(life.reputation),world=Boolean(life.world),unified=Boolean(life.unified),ext=unified?incExtension('phase2-200',2,pilot,true,true,true):incExtension('phase2-200',2,pilot,reputation,world);
  let save=(await newGame(new MemoryAuthority(),pilot,fixedFocus==='test',(cases==='commission'||commissionControl),upgrade,premiumB,reputation,world,unified).open(seed)).save as IncSave;
@@ -61,12 +62,12 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
    const next=advanceCandidate(s,s.delta.clockMs+ms,ext.progression?.(s));
    return ext.reconcile(ext.advanced(s,next)) as IncSave;
  };
- const onCourt=async(s:IncSave,champion:boolean,plan:MatchPlan,event?:DeltaArenaEvent):Promise<IncSave>=>{
+ const onCourt=async(s:IncSave,champion:boolean,plan:MatchPlan,event?:DeltaArenaEvent,call?:string):Promise<IncSave>=>{
    const d=s.delta,authority=new MemoryAuthority();await authority.adopt(CANDIDATE_SLOT,encodeCandidate(s));
    const career=newGame(authority,pilot,fixedFocus==='test',(cases==='commission'||commissionControl),upgrade,premiumB,reputation,world,unified),start=await career.open(seed);
    const late=d.cleared===FRONTIERS.length,elite=Boolean(event&&d.tour?.active?.elite),name=prepareDeltaMatch(d,champion,plan,event,elite).draft?.rivalName;
    const ready=await career.writeSnapshot(start,event?{type:'prepare',args:[true,plan,event,elite,undefined],lateLive:true}
-     :late?{type:'prepare',args:[false,plan,undefined,false,name],postCrownLive:true,...(d.tour?.active?{lateLive:true as const}:{})}:{type:'prepare',args:[champion,plan,undefined,false]});
+     :late?{type:'prepare',...(call?{crownCall:true as const}:{}),args:[false,plan,undefined,false,call??name],postCrownLive:true,...(d.tour?.active?{lateLive:true as const}:{})}:{type:'prepare',args:[champion,plan,undefined,false]});
    assert(ready.status==='applied',`court set ${d.matchSeq+1} ${champion} ${event} ${name}: ${ready.status}`);
    const setup=preparedLiveSetup(ready.snapshot.save.delta,ready.snapshot.save.rpg);assert(setup,'no court set');
    const set=new LiveMatchRecorder(setup,CONVERGENCE_SCALE);
@@ -157,8 +158,10 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
        DELTA_ARENA_EVENTS.find(e=>!d.arenaMedals?.includes(e))??DELTA_ARENA_EVENTS[(n-1)%DELTA_ARENA_EVENTS.length];
      if(active&&event)plan=active.format==='mastery'?(event==='glass'?'patient_defense':event==='overhead'?'net_pressure':'balanced'):deltaTourAllowedPlans(d.tour!,event)[0]??plan;
    }
+   const call=life.crown?crownCall(d,save.inc!.world):undefined,due=call?.wait===0?call.pair.name:undefined;
+   if(due)event=undefined;
    let settled:typeof d;
-   if(life.court){save=await onCourt({...save,delta:d,rpg},champion,plan,event);settled=save.delta;rpg=save.rpg!;}else{
+   if(life.court){save=await onCourt({...save,delta:d,rpg},champion&&!due,plan,event,due);settled=save.delta;rpg=save.rpg!;}else{
    const prep=lockDeltaTactic(prepareDeltaMatch(d,champion,plan,event,Boolean(event&&d.tour?.active?.elite)),plan);
    assert(prep.draft);
    settled=settleDeltaMatch(prep,plan,true);
@@ -166,7 +169,7 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
    }
    assert.equal(settled.matchSeq,n);
    const won=settled.wins>d.wins;
-   if(d.tour?.active)attemptsInTour++;
+   if(d.tour?.active&&!due)attemptsInTour++;
    if(settled.archive!.eligibleSets!>d.archive!.eligibleSets!)eligibleRpgXp+=won?12:10;
    if(!life.court){rpg=creditSet(rpg,{id:'quick:'+n,won});assert.equal(creditSet(rpg,{id:'quick:'+n,won}),rpg);}
    d=settled;

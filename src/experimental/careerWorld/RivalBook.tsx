@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ChevronRight, ChevronsUp, Equal, Lock, Shield, Sparkles, type LucideIcon } from 'lucide-react';
 import type { DeltaState } from '../w19/deltaEngine';
 import type { HorizonGoal } from '../waveX2/careerHorizonPlan';
+import { CrownShelf } from './CrownCard';
 import { pairFace } from './pairFace';
 import { WORLD_PLAN } from './planNames';
 import { rivalBook, STARS, starsOf, type StarId } from './rivalStars';
@@ -21,6 +22,7 @@ export function RivalBook({ state, world, onGo }: { state: DeltaState; world: Wo
   // Pairs with something left come first; a finished pair moves to the end. Six fit a phone, the rest open on a tap.
   const sorted = book.map((p, i) => ({ p, i })).sort((a, b) => Number(a.p.stars.length === STARS.length) - Number(b.p.stars.length === STARS.length) || Number(!a.p.go) - Number(!b.p.go) || a.i - b.i).map(x => x.p), shown = open ? sorted : sorted.slice(0, 6);
   return <div className="cw-book" data-testid="cw-rival-book">
+    <CrownShelf state={state} world={world} />
     <ul className="cw-book-key">{STARS.map(s => { const [Icon, name] = MARK[s]; return <li key={s}><Icon size={15} strokeWidth={3} aria-hidden="true" />{name}</li>; })}</ul>
     {tour && <p className="cw-book-wait"><Lock size={14} aria-hidden="true" />New matches after the Arena tour</p>}
     <ul className="cw-book-pairs">{shown.map(({ name, met, stars, go }) => {

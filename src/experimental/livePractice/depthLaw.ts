@@ -46,10 +46,12 @@ export type TourKind = 'regular' | 'veteran' | 'league' | 'cup' | 'arena' | 'eli
 export const TOUR_GAP: Readonly<Record<TourKind, number>> = { regular: 0, veteran: 0, league: 0, cup: 60, arena: 110, elite: 200, world: 100 };
 /** Corrects two styles a rating does not describe: strikers win more than their rating says, defenders less. Bruno & Alba stay the hard evening. */
 export const PAIR_GAP: Readonly<Partial<Record<string, number>>> = { 'Bruno & Alba': -90, 'Santi & Clara': 50 };
+/** The same for the pairs of the world by what they do best, so that a call is as hard as an evening with the two regulars. */
+export const CALL_GAP: Readonly<PrimaryAxes> = { power: -150, agility: -70, control: 260 };
 const UNIT = 100 / LAW_SPAN * ELO_PER_X;
 /** Court units a rival with this card gained by this set of the career. Never negative: nobody forgets how to play. */
-export function rivalRise(kind: TourKind, name: string, card: Readonly<PrimaryAxes>, sets: number): number {
-  const wanted = tourRating(sets) + TOUR_GAP[kind] + (PAIR_GAP[name] ?? 0);
+export function rivalRise(kind: TourKind, name: string, card: Readonly<PrimaryAxes>, sets: number, /** Of a pair that came for the Crown. */ call?: keyof PrimaryAxes): number {
+  const wanted = tourRating(sets) + TOUR_GAP[kind] + (call ? CALL_GAP[call] : PAIR_GAP[name] ?? 0);
   return Math.round(Math.max(0, wanted - ratingOf(strengthOf(card))) / UNIT * 1000) / 1000;
 }
 /** Above this strength better strokes no longer show in a rally, so what a rival gained beyond it goes into reading the game. */
