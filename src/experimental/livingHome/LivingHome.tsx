@@ -32,17 +32,31 @@ export function trainingLine(note: TrainingNote): string {
   return `${drill.name}, ${spell(note.ms)}. ${up.length ? up.join(', ') : 'Effort saved'}`;
 }
 
+/** Never treat a fulfilled but rejected save, a Stop or a Switch as a fresh Start. */
+export function trainingStartCommitted(previouslyTraining: boolean, op: IncOp, saved: unknown): boolean {
+  return !previouslyTraining && op.op === 'home-train' && Boolean(saved && typeof saved === 'object' &&
+    (saved as Partial<DeltaState>).livingV1?.now?.drill === op.drill);
+}
+
 /** The one training sheet of the career. Home, Athlete, a lesson and a closed title all open it. */
 export function TrainingSheet({ state, inc, act, disabled }: { state: DeltaState; inc: IncState; act?: (op: IncOp) => unknown; disabled: boolean }) {
   const [busy, setBusy] = useState(false), living = state.livingV1;
   if (!living) return null;
-  const run = async (op: IncOp) => { if (!act || busy) return; setBusy(true); try { await act(op); } finally { setBusy(false); } };
+  const run = async (op: IncOp, sheet?: HTMLDialogElement | null) => {
+    if (!act || busy) return;
+    setBusy(true);
+    try {
+      const saved = await act(op);
+      // UnifiedCareer returns the delta of the applied durable snapshot only.
+      if (sheet?.open && trainingStartCommitted(Boolean(living.now), op, saved)) sheet.close();
+    } finally { setBusy(false); }
+  };
   const times = timesOf(inc), off = disabled || busy || !act || Boolean(state.draft), now = drillOf(living.now?.drill), ready = !off && !living.tired;
   const row = (drill: HomeDrill) => {
     const locked = drill.home > inc.tier, on = now?.id === drill.id, full = drill.axes.every(a => livingLevel(state, a) >= LIVING_CAP), Icon = LIVING_ICON[drill.axes[0]!];
     const next = drill.axes.map(a => ({ a, ...standing(state, inc, a) })), soon = next.filter(n => n.level < LIVING_CAP).map(n => ({ a: n.a, to: n.level + 1, ms: n.left / perMinute(drill, n.a, times) * 60_000 })).sort((x, y) => x.ms - y.ms)[0];
     return <li key={drill.id}><button type="button" className="lh-drill" data-testid={`lh-drill-${drill.id}`} data-on={on || undefined} disabled={locked || full || !on && !ready || on && off}
-      aria-pressed={on} onClick={() => void run(on ? { op: 'home-stop' } : { op: 'home-train', drill: drill.id })}>
+      aria-pressed={on} onClick={e => void run(on ? { op: 'home-stop' } : { op: 'home-train', drill: drill.id }, e.currentTarget.closest<HTMLDialogElement>('dialog[data-testid="living-training"]'))}>
       <i style={share(next[0]!.part)}>{locked ? <Lock size={20} aria-hidden="true" /> : <Icon size={22} aria-hidden="true" />}</i>
       <span><strong>{drill.name}</strong>
         <small>{locked ? `Opens in home ${drill.home + 1}` : next.map(n => `${AXIS_WORD[n.a]} ${n.level}`).join(' · ')}</small>
