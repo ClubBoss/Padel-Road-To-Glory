@@ -119,7 +119,7 @@ export function weakestFact(world: WorldBlock, seq: number): Readonly<{ axis: Pr
   return AXES.flatMap(axis => { const now = formValue([row], axis), usual = formValue(before, axis); return now === undefined || !usual ? [] : [{ axis, now, usual, drop: (usual - now) / usual }]; })
     .filter(x => x.drop >= .05).sort((a, b) => b.drop - a.drop).map(({ axis, now, usual }) => ({ axis, now, usual }))[0];
 }
-export type Advice = Readonly<{ id: 'plan'; plan: MatchPlan; why: Pair; choice?: MatchChoice } | { id: 'drill'; axis: PrimaryAxisId; why: Pair }>;
+export type Advice = Readonly<{ id: 'plan'; plan: MatchPlan; why: Pair; choice?: MatchChoice } | { id: 'pair'; rival: string; why: Pair; choice: MatchChoice } | { id: 'drill'; axis: PrimaryAxisId; why: Pair }>;
 export type LossRead = Readonly<{ facts: readonly Pair[]; advice: readonly Advice[]; lesson?: Readonly<{ lesson: Lesson; note: Pair }> }>;
 const STYLE_OF: Readonly<Record<MatchPlan, Style>> = { balanced: 'balanced', [N]: 'attacking', [D]: 'defensive' };
 const ANSWER: Readonly<Record<Style, Pair>> = { attacking: ['They rush the net: stay deep and lob', 'Против них ещё не пробовали'], defensive: ['They sit deep: take the net early', 'Против них ещё не пробовали'], balanced: ['They hold the middle: play it even', 'Против них ещё не пробовали'] };
@@ -128,6 +128,15 @@ export function planToTry(rival: string, used: MatchPlan, tried: Readonly<Partia
   const far = Object.hasOwn(LAW_STYLES, rival) ? LAW_STYLES[rival] : undefined, fit = (p: MatchPlan): PlanFit => far ? planFit(STYLE_OF[p], far) : 0;
   const plan = PLANS.filter(p => p !== used && !tried?.[p] && fit(p) >= 0).sort((a, b) => fit(b) - fit(a))[0];
   return plan && { plan, why: far && fit(plan) > 0 ? ANSWER[far] : ['Not tried against them yet', 'Против них ещё не пробовали'] };
+}
+/** From this many losses in a row to an ordinary pair, another pair of the club is offered beside the rematch. */
+export const OTHER_PAIR_RUN = 2;
+/** The pair of the same club the player does best against, once one pair has beaten them several times in a row: any win counts for the title set. */
+export function otherPair(d: DeltaState, world: WorldBlock | undefined, rival: string | undefined): Extract<Advice, { id: 'pair' }> | undefined {
+  const pairs = FRONTIERS[d.cleared]?.ordinaryRivals.map(p => p.name) ?? [], runOf = (name: string) => world && Object.hasOwn(world.rivals, name) ? world.rivals[name]!.run : 0;
+  if (!rival || !pairs.includes(rival) || runOf(rival) > -OTHER_PAIR_RUN) return undefined;
+  const name = pairs.filter(p => p !== rival && runOf(p) > runOf(rival) && selectable(d, { kind: 'ordinary', name: p })).sort((a, b) => runOf(b) - runOf(a))[0];
+  return name ? { id: 'pair', rival: name, choice: { kind: 'ordinary', name }, why: ['A win here counts for the title set too', 'Победа здесь тоже засчитывается'] } : undefined;
 }
 /** A lost set, read from its own record: up to two facts, up to two things to change, and where the chosen lesson stands. */
 export function readLoss(d: DeltaState, world: WorldBlock, fact: SetFact, direction: readonly PrimaryAxisId[] = []): LossRead | undefined {
@@ -148,6 +157,8 @@ export function readLoss(d: DeltaState, world: WorldBlock, fact: SetFact, direct
     const axis = weak?.axis ?? own ?? gap?.axis;
     if (axis && d.athlete.axes[axis] < 30) advice.push({ id: 'drill', axis, why: weak ? ['This is what fell in the set', 'Именно это просело в сете'] : axis === own ? ['Your chosen direction', 'Ваше направление'] : ['They have trained this more than you', 'Они тренировали это больше'] });
   }
+  const other = otherPair(d, world, fact.champion || fact.event ? undefined : fact.rival);
+  if (other) advice.push(other);
   const active = world.active && lessonById(world.active.id);
   const kept = world.active?.marks.length ?? 0;
   const note: Pair | undefined = !active ? undefined : RUNS.includes(active.id) ? ['The run starts again from the next win', 'Серия начнётся заново со следующей победы'] : kept ? [`Lesson continues: ${kept} of ${active.need} stays counted`, `Урок продолжается: зачтено ${kept} из ${active.need}`]

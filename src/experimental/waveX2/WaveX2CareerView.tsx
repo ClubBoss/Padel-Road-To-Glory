@@ -29,9 +29,9 @@ import { fetchPieces, piece } from './piece';
 import { verifiedSetExperience } from '../clubhouseTalk/setExperience';
 import { CourtDuel } from '../careerWorld/CourtEffect';
 import { keepCareer } from '../careerWorld/phoneCourt';
-import { CareerWorldPanel, personalOf, MoreFold, PairStory, RivalMemoryCard } from '../careerWorld/CareerWorld';
+import { CareerWorldPanel, OtherPairRow, personalOf, MoreFold, PairStory, RivalMemoryCard } from '../careerWorld/CareerWorld';
 import { careerGoals, chosen } from '../careerWorld/ambition';
-import type { Fix } from '../careerWorld/coach';
+import { otherPair, type Fix } from '../careerWorld/coach';
 import { unfold } from '../careerWorld/HomeRoom';
 import { GIVEN_AWAY, PEEL_CHAPTER, peelAfter } from '../careerWorld/Keepsake';
 import { usesTitleSeries } from '../v10d/career';
@@ -1800,6 +1800,8 @@ export function WaveX2CareerView({
     ? <OpeningStrip opening={worldOpening} onLook={worldBlocked ? undefined : lookAtSection} onAll={worldBlocked ? undefined : openEverything} t={t} ru={ru} /> : undefined;
   // Home says one new thing at a time: a closed case, else a new section unless the story step below asks for the same, else the line for next time.
   const freshSection = worldOpening.fresh[0]?.id, storyAsks = { gear: 'gear', lesson: 'mentors', partner: 'partner' }[worldChapter?.now?.kind as string];
+  const beaten = !ru && !state.draft && !state.tour?.active ? otherPair(state, incremental?.inc.world, next?.rivalName) : undefined;
+  const homePair = beaten && <div className="cw-loss cw-other"><OtherPairRow pair={beaten} disabled={worldBlocked} onFix={prepareWorldSet} /></div>;
   const homeNews = freshSection && !['invest', 'goals', storyAsks].includes(freshSection) ? worldStrip : undefined;
   const academyQuery = new URLSearchParams(location.search);
   const academyPractice = clubhouseV2 && academyQuery.getAll('academy1').length === 1 && academyQuery.get('academy1') === '1';
@@ -2889,7 +2891,8 @@ export function WaveX2CareerView({
         tabIndex={keyboardRouteFocus || returnFromCup ? -1 : undefined}
         data-testid={keyboardRouteFocus ? 'wx-route-content' : undefined}
         className={`x2-main ${tab === 'home' || tab === 'matchday' ? 'is-bleed' : ''}`}>
-        {tab === 'home' && carryNotice && !state.draft && !onReopen && !problemText &&
+        {/* Career World says nothing here: the match ticket below already shows the next set. */}
+        {tab === 'home' && !incremental?.inc.world && carryNotice && !state.draft && !onReopen && !problemText &&
           <ReturnCarryNotice notice={carryNotice} ru={ru} t={t} onDismiss={() => setCarryNotice(undefined)} />}
         {!visualPilot && rankedHomeEntry}
         {tab === 'home' && (
@@ -2989,7 +2992,7 @@ export function WaveX2CareerView({
             incremental={incremental ? { tier: incremental.inc.tier, tiers: configOf(incremental.inc).maxTiers, signature: incremental.inc.career !== undefined, legacyWings:incremental.inc.legacyWings,
               ...(incremental.inc.world ? { world: { open: sectionOpen,
                 lived: <RoomThings tier={incremental.inc.tier} world={incremental.inc.world} disabled={disabled} onShop={thingsOpen(state) ? () => setHomeShop(true) : undefined} />,
-                story: <>{caseRow ?? homeNews}{!caseRow && !homeNews && !ru && !state.draft && !returning.summary && <NextTimeLine state={state} rpg={convergence?.rpg} inc={incremental.inc} rival={next?.rivalName} />}{worldChapter && <QuestCard inc={incremental.inc} chapter={worldChapter} unread={newChapter !== undefined} person={waiting[0]} onScene={setWorldScene}
+                story: <>{caseRow ?? homePair ?? homeNews}{!caseRow && !homePair && !homeNews && !ru && !state.draft && !returning.summary && <NextTimeLine state={state} rpg={convergence?.rpg} inc={incremental.inc} rival={next?.rivalName} />}{worldChapter && <QuestCard inc={incremental.inc} chapter={worldChapter} unread={newChapter !== undefined} person={waiting[0]} onScene={setWorldScene}
                   onGo={worldBlocked || state.draft ? undefined : followStep} ru={ru} />}</>, ...(storySeen > 0 ? { keepsake: { peel: peelAfter(storySeen), given: storySeen >= GIVEN_AWAY, onOpen: () => setWorldScene(storySeen >= GIVEN_AWAY ? GIVEN_AWAY - 1 : PEEL_CHAPTER[peelAfter(storySeen)]) } } : {}),
                 titles: cabinetTitleIds(state,reputationCups?.titles,incremental.inc.world.titles), bankCents: collectable(incremental.inc, state), hourCents: sponsorCentsH(state) + audienceCentsH(incremental.inc), full: { cents: passiveCapacity(incremental.inc, state), hours: bankHours(incremental.inc) }, onCollect: () => { void incremental.act({ op: 'collect' }); },
                 ...(state.development?.home ? { drill: { axis: state.development.home.axis, part: 1 - state.development.home.remainingMs / state.development.home.durationMs, leftMs: state.development.home.remainingMs } } : {}),
