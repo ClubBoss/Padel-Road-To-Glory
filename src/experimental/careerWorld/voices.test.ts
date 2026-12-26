@@ -1,4 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { playCareer } from '../../../scripts/economy-pilot/playable';
+import { BASE_SEED } from '../../../scripts/economy-pilot/trace';
+import { incExtension, type IncSave } from '../incrementalV02/extension';
+import { validInc } from '../incrementalV02/state';
 import type { RivalMemory, SetFact } from './model';
 import { lostLead, remember, speak, validSaid, voiceFor, voiceIds, type Before } from './voices';
 
@@ -46,4 +50,22 @@ describe('one voice after a set', () => {
     expect(validSaid([4, 'edge', 0, 1], 4)).toBe(true);
     for (const bad of [[5, 'edge', 0, 1], [4, 'song', 0, 1], [4, 'edge', -1, 1], [4, 'edge', 0, 12], [4, 'edge', 0]]) expect(validSaid(bad, 4)).toBe(false);
   });
+  it('keeps a lead in games larger than the number of the set', () => {
+    for (const said of [[1, 'slipped', 2, 1], [1, 'comeback', 5, 1], [2, 'slipped', 4, 2]] as const) expect(validSaid(said, said[0])).toBe(true);
+    for (const bad of [[1, 'slipped', 100, 1], [1, 'comeback', -1, 1], [1, 'streak', 2, 1]]) expect(validSaid(bad, 1)).toBe(false);
+  });
+  it('leaves Home open after a first set lost from a lead', async () => {
+    const ext = incExtension('phase2-200', 2, 'rpg3', true, true, true);
+    let slipped = 0;
+    // Real careers in which such a word falls after set 1 or 2. Every mark also saves the career and opens it again.
+    for (const seed of [5, 15, 16, 19, 31]) await playCareer(BASE_SEED + seed, 'returning', 'rpg3', 2, 'mixed', (s, n) => {
+      const said = s.inc!.world!.said;
+      if (!said || said[0] !== n || said[2] <= n) return;
+      slipped++;
+      expect(validInc(s.inc, s.delta, 2)).toBe(true);
+      expect(ext.act!(s, { op: 'world-drill', drill: ['power', 0] })).not.toBeNull();
+      expect((ext.reconcile(s) as IncSave).inc!.world).toEqual(s.inc!.world);
+    }, [1, 2], .6, 'collector', undefined, false, 2, true, false, { reputation: true, world: true, unified: true });
+    expect(slipped).toBeGreaterThan(0);
+  }, 60_000);
 });

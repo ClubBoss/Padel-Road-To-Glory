@@ -86,6 +86,9 @@ export function voiceFor(f: SetFact, before: Before, facts: Readonly<{ met: numb
   return hit && [hit[1], hit[2]];
 }
 export const remember = (seq: number, voice: readonly [VoiceId, number]): Said => [seq, voice[0], voice[1], seq % 12];
-export const validSaid = (x: unknown, seq: number): x is Said => Array.isArray(x) && x.length === 4 && Number.isSafeInteger(x[0]) && x[0] >= 1 && x[0] <= seq && voiceIds.includes(x[1]) && Number.isSafeInteger(x[2]) && x[2] >= 0 && x[2] <= seq && Number.isSafeInteger(x[3]) && x[3] >= 0 && x[3] < 12;
+/** These two count games of one set, so the very first sets can have a number above their own. Every other number counts sets. */
+const IN_GAMES: readonly VoiceId[] = ['slipped', 'comeback'];
+export const validSaid = (x: unknown, seq: number): x is Said => Array.isArray(x) && x.length === 4 && Number.isSafeInteger(x[0]) && x[0] >= 1 && x[0] <= seq && voiceIds.includes(x[1]) &&
+  Number.isSafeInteger(x[2]) && x[2] >= 0 && x[2] <= (IN_GAMES.includes(x[1]) ? 99 : seq) && Number.isSafeInteger(x[3]) && x[3] >= 0 && x[3] < 12;
 /** Losses in a row over all pairs. */
 export const slumpAfter = (world: Pick<WorldBlock, 'slump'>, won: boolean) => won ? 0 : (world.slump ?? 0) + 1;
