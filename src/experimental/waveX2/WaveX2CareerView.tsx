@@ -38,6 +38,7 @@ import { bringTitles } from '../careerWorld/titleStake';
 import { bringDucks } from '../careerWorld/duckFans';
 import { bringFans, fameLevel } from '../careerWorld/courtFame';
 import { rankOf } from '../careerWorld/view';
+import { bringMates } from '../careerWorld/courtMate';
 import { bringLesson } from '../careerWorld/courtLesson';
 import { clubMentor } from '../livingWorld7/boardModel';
 import { lessonById } from '../careerWorld/lessons';
@@ -1752,6 +1753,8 @@ export function WaveX2CareerView({
   const lessonOn = incremental?.inc.world?.active, lessonMarks = lessonOn?.marks.length ?? 0, lessonId = lessonOn?.id;
   useEffect(() => { const row = lessonById(lessonId);
     bringLesson(row && { id: row.id, title: row.title[0], face: clubMentor(row.mentor, false)?.face.src, marks: lessonMarks, need: row.need }); }, [lessonId, lessonMarks]);
+  const mateWorld = incremental?.inc.world, pairSets = state.athlete.story.pairHistory;
+  useEffect(() => { bringMates(mateWorld && { world: mateWorld, together: Object.fromEntries(Object.entries(pairSets ?? {}).map(([id, p]) => [id, p?.played ?? 0]))}); }, [mateWorld, pairSets]);
   const fameName = athleteName.value || state.athlete.athleteName;
   // Kept while the court is open, where this view is gone; the next career sets its own.
   useEffect(() => { bringFans(fame ? { name: fameName, level: fame } : undefined); }, [fame, fameName]);

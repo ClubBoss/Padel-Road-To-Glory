@@ -2637,7 +2637,7 @@ export class PadelMatchRenderer {
     const alpha = (frame.ball.opacity ?? 1) * fraction;
     const weight = frame.projectedFlightGuide ? 1 : frame.trailWeight ?? 1;
     // A trail as wide as the ball was there: it narrows into the distance and towards its end.
-    const width = frame.ballDepth ? Math.max(1, ballRadius({ width: 390 }, scale, 0) * 1.15 * fraction) * Math.min(1.5, weight) : Math.max(1, (enhanced ? 4.1 : 3.8) * scale * fraction) * weight;
+    const width = frame.ballDepth ? Math.max(1, ballRadius({ width: 390 }, scale, 0) * 1.15 * fraction) * Math.min(2, weight) : Math.max(1, (enhanced ? 4.1 : 3.8) * scale * fraction) * weight;
     ctx.save();
     ctx.lineCap = frame.projectedFlightGuide ? 'butt' : 'round';
     if (frame.projectedFlightGuide) {

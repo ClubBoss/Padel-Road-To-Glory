@@ -71,6 +71,7 @@
 /* The mentor's note under the point: courtLesson.tsx. */
 .live-practice[data-career-world] .live-practice-result .cw-court-lesson { display: inline-flex; flex-flow: row nowrap; width: auto; justify-self: center; align-self: center; align-items: center; justify-content: center; gap: 8px; max-width: 100%; margin-top: 4px; padding: 3px 12px 3px 3px; border-radius: 999px; background: rgba(8, 18, 30, .72); color: #fff; font-size: 14px; line-height: 1.2; }
 .cw-court-lesson img { flex: none; width: 34px; height: 34px; border-radius: 50%; image-rendering: pixelated; background: #20334a; }
+.cw-court-mate q { min-width: 0; font-weight: 600; text-align: left; text-wrap: balance; }
 .cw-court-lesson b { min-width: 0; font-weight: 700; } .cw-court-lesson svg { flex: none; }
 .cw-court-lesson[data-met] svg { color: #6fe39a; } .cw-court-lesson[data-lost] svg { color: #ff8d78; }
 .cw-lesson-dots { display: inline-flex; flex: none; gap: 5px; } .cw-lesson-dots u { width: 11px; height: 11px; border: 2px solid rgba(255, 255, 255, .7); border-radius: 50%; }

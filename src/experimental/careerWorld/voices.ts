@@ -5,13 +5,21 @@ import type { RivalMemory, SetFact, WorldBlock } from './model';
  * Only a fact worth a word is spoken of (a long run, a revenge, a comeback, a slump), with its own number. Most sets
  * pass in silence. Nobody ever names a plan to play: finding it stays the player's own work. English only for now.
  */
-export type VoiceId = 'revenge' | 'comeback' | 'relief' | 'perfect' | 'streak' | 'again' | 'edge' | 'meet' | 'stopped' | 'slump' | 'hold' | 'tease' | 'slipped' | 'zero' | 'inches';
+export type VoiceId = 'revenge' | 'comeback' | 'relief' | 'perfect' | 'streak' | 'again' | 'edge' | 'meet' | 'stopped' | 'slump' | 'hold' | 'tease' | 'slipped' | 'zero' | 'inches' | 'crown' | 'round';
 export type Said = readonly [seq: number, id: VoiceId, count: number, variant: number];
 export type Speaker = 'rival' | 'partner' | 'mentor';
 type Line = (n: number) => string;
 const PARTNER = ['partner_mateo', 'partner_sofia', 'partner_lucas'] as const;
 type Lines = readonly Line[] | Readonly<Record<(typeof PARTNER)[number], readonly Line[]>>;
 export const VOICES: Readonly<Record<VoiceId, Readonly<{ by: Speaker; lines: Lines }>>> = {
+  crown: { by: 'partner', lines: {
+    partner_mateo: [() => 'A title! I hugged the umpire. Was that wrong?', () => 'We did it, you and me. I am calling my mother.', () => 'Put my name small on that trophy. But put it.'],
+    partner_sofia: [() => 'I said nothing before, so I say it now: I knew.', () => 'Ours. Hold it for a minute before anyone takes a photo.', () => 'I am not crying. It is the lights.'],
+    partner_lucas: [() => 'I wrote one word today: us.', () => 'I left this page empty for a long time.', () => 'I have the score, the date and no more words.'] } },
+  round: { by: 'partner', lines: {
+    partner_mateo: [n => `${n} sets together. I would do every one again. Even the bad ones.`, n => `That was number ${n} for the two of us. Who brings the cake?`],
+    partner_sofia: [n => `${n} sets together. You may keep me.`, n => `Number ${n} together. I stopped looking at other partners.`],
+    partner_lucas: [n => `${n} sets together. My longest list.`, n => `Number ${n} together. I had to buy a new notebook.`] } },
   revenge: { by: 'rival', lines: [n => `We beat you ${n} times in a row. You came back anyway.`, n => `${n} in a row were ours. This one is all yours.`, () => 'We were already used to winning this. Annoying. Well played.', n => `It took ${n} defeats to teach you that? Worth it.`] },
   comeback: { by: 'partner', lines: {
     partner_mateo: [n => `${n} games down and nobody left early. Good people here.`, () => 'I had my speech for losing ready. Now I need another one.'],
@@ -60,13 +68,16 @@ export type Before = Readonly<{ rival: RivalMemory | undefined; /** Losses in a 
 /** Runs worth a word: the first ones, then only the ones people would write down. */
 const round = (n: number) => [5, 10, 15, 25].includes(n) || n > 0 && n % 50 === 0;
 /** What the set deserves to hear, strongest first. `gap` is the deficit that was closed, `lead` the lead that was lost. */
-export function voiceFor(f: SetFact, before: Before, facts: Readonly<{ met: number; gap: number; lead: number }>): readonly [VoiceId, number] | undefined {
+export function voiceFor(f: SetFact, before: Before, facts: Readonly<{ met: number; gap: number; lead: number; /** A new title. */ crown?: boolean; /** Sets with this partner, this one included. */ together?: number }>): readonly [VoiceId, number] | undefined {
   const run = before.rival?.run ?? 0, tight = Math.abs(f.gamesFor - f.gamesAgainst) === 1;
+  const pairSets = facts.together ?? 0, shared = (pairSets === 10 || pairSets > 0 && pairSets % 25 === 0);
   const all: readonly (readonly [boolean, VoiceId, number])[] = f.won ? [
+    [Boolean(facts.crown), 'crown', 0], [shared, 'round', pairSets],
     [run <= -2, 'revenge', -run], [before.slump >= 3, 'relief', before.slump], [facts.gap >= 2, 'comeback', facts.gap],
     [round(before.run + 1), 'streak', before.run + 1], [f.gamesAgainst === 0 && before.rival?.best?.[3] !== 0, 'perfect', 0],
     [facts.met >= 10 && (facts.met === 10 || facts.met % 25 === 0), 'meet', facts.met], [[4, 8, 15, 30, 60].includes(run + 1), 'again', run + 1], [tight, 'edge', 0],
   ] : [
+    [shared, 'round', pairSets],
     [before.run >= 5, 'stopped', before.run], [[3, 5].includes(before.slump + 1), 'slump', before.slump + 1], [[7, 10, 15].includes(before.slump + 1), 'hold', before.slump + 1],
     [run <= -2, 'tease', 1 - run], [facts.lead >= 2, 'slipped', facts.lead], [f.gamesFor === 0, 'zero', 0], [tight, 'inches', 0],
   ];

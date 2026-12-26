@@ -1,5 +1,5 @@
 import { buildCourtImpulses, IMPACT_SAMPLE_RATE, type CourtImpact, type CourtImpactKind } from './courtImpacts';
-import { buildApplause, CROWD_SAMPLE_RATE, type CrowdReaction } from './crowdSound';
+import { buildApplause, buildHush, CROWD_SAMPLE_RATE, type CrowdReaction } from './crowdSound';
 import { soundFx, type SoundKind, type CourtCadenceKind } from './soundFx';
 
 export type CourtAudioMode = 'synth' | 'court';
@@ -7,18 +7,29 @@ export type { CourtCadenceKind } from './soundFx';
 const MAX_VOICES = 5;
 
 const PEAK_LEVEL: Readonly<Record<CourtImpactKind, number>> = {
-  racket: 0.075, hard_racket: 0.102, soft_racket: 0.051,
+  racket: 0.075, hard_racket: 0.102, smash: 0.128, soft_racket: 0.051,
   glass: 0.057, mesh: 0.049, turf: 0.04, net: 0.04, step: 0.018,
 };
 
 /** Levels for the phone palette: the same order of importance, evened out for what a small speaker plays. */
 const PHONE_LEVEL: typeof PEAK_LEVEL = {
-  racket: 0.085, hard_racket: 0.115, soft_racket: 0.068,
+  racket: 0.085, hard_racket: 0.115, smash: 0.145, soft_racket: 0.068,
   glass: 0.066, mesh: 0.05, turf: 0.05, net: 0.06, step: 0.014,
 };
 
 /** Applause stays under the rackets: it answers a point, it never covers one. */
 const CROWD_LEVEL: Readonly<Record<CrowdReaction, number>> = { polite: 0.03, warm: 0.06, big: 0.085, roar: 0.13 };
+
+/** The hall during a long rally, under everything else. */
+const HUSH_LEVEL = [0, 0.018, 0.027, 0.036] as const;
+
+/** Small steps of pitch, so that ten drives in a row are ten drives. */
+const TAKES = [0, .035, -.03, .015, -.045, .028] as const;
+/** Pitch and level of one contact. */
+export function impactVoice(court: CourtImpact, phone: boolean, take = 0): { readonly rate: number; readonly gain: number } {
+  const s = court.strength, level = (phone ? PHONE_LEVEL : PEAK_LEVEL)[court.kind] * (court.distanceGain ?? 1);
+  return court.dynamic ? { rate: (.9 + s * .18) * (1 + TAKES[take % TAKES.length]!), gain: level * (.38 + .72 * s) } : { rate: 0.88 + s * 0.22, gain: level * (0.55 + s * 0.45) };
+}
 
 /** Live exhibition comparison owns a gain bus and a fixed-size sample bank. */
 export class CourtSound {
@@ -29,6 +40,9 @@ export class CourtSound {
   private quietStep?: AudioBufferSourceNode;
   private readonly applause = new Map<CrowdReaction, AudioBuffer>();
   private crowd?: AudioBufferSourceNode;
+  private hush?: { readonly source: AudioBufferSourceNode; readonly level: GainNode };
+  private hushBuffer?: AudioBuffer;
+  private take = 0;
   private mode: CourtAudioMode = 'synth';
   private volume = 1;
 
@@ -85,8 +99,9 @@ export class CourtSound {
       const source = this.ctx.createBufferSource();
       const level = this.ctx.createGain();
       source.buffer = this.buffers.get(court.kind)!;
-      source.playbackRate.value = 0.88 + court.strength * 0.22;
-      level.gain.value = (this.phone ? PHONE_LEVEL : PEAK_LEVEL)[court.kind] * (0.55 + court.strength * 0.45) * (court.distanceGain ?? 1);
+      const voice = impactVoice(court, this.phone, this.take++);
+      source.playbackRate.value = voice.rate;
+      level.gain.value = voice.gain;
       source.connect(level);
       let panner: StereoPannerNode | undefined;
       if (court.pan && Number.isFinite(court.pan)) {
@@ -133,6 +148,36 @@ export class CourtSound {
     }
   }
 
+  /** A murmur that swells while a long rally goes on (1 to 3) and lets go when it ends (0). One quiet voice of its own. */
+  playHush(rise: number): void {
+    if (!rise) {
+      const last = this.hush;
+      this.hush = undefined;
+      if (!last || !this.ctx) return;
+      try { last.level.gain.setTargetAtTime(0, this.ctx.currentTime, .16); last.source.stop(this.ctx.currentTime + .8); } catch { /* The output is gone already. */ }
+      return;
+    }
+    if (this.mode !== 'court' || this.volume === 0 || !this.ctx || this.ctx.state !== 'running' || document.hidden || !this.bus) return;
+    try {
+      if (!this.hush) {
+        if (!this.hushBuffer) {
+          const pcm = buildHush();
+          this.hushBuffer = this.ctx.createBuffer(1, pcm.length, CROWD_SAMPLE_RATE);
+          this.hushBuffer.copyToChannel(pcm, 0);
+        }
+        const source = this.ctx.createBufferSource(), level = this.ctx.createGain();
+        source.buffer = this.hushBuffer; source.loop = true; level.gain.value = 0;
+        source.connect(level); level.connect(this.bus);
+        source.onended = () => { source.disconnect(); level.disconnect(); };
+        source.start();
+        this.hush = { source, level };
+      }
+      this.hush.level.gain.setTargetAtTime(HUSH_LEVEL[Math.min(3, rise)]!, this.ctx.currentTime, .7);
+    } catch {
+      // The output device can disappear between check and playback.
+    }
+  }
+
   /** The audience has its own single voice, so it never takes one from a ball contact. */
   playCrowd(kind: CrowdReaction): void {
     if (this.mode !== 'court' || this.volume === 0 || !this.ctx || this.ctx.state !== 'running' || document.hidden) return;
@@ -168,6 +213,8 @@ export class CourtSound {
   }
 
   stop(): void {
+    this.hush?.source.stop();
+    this.hush = undefined;
     this.crowd?.stop();
     this.crowd = undefined;
     for (const voice of this.voices) voice.stop();
