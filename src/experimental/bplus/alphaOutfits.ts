@@ -62,11 +62,13 @@ export type AlphaOutfitStyle = {
   bonus: OutfitStyleBonus;
 };
 
+/** Built when first asked for: this file and the archive import each other. */
+function once<T>(make: () => T): () => T { let made: T | undefined; return () => made ??= make(); }
 const STYLE_IDS = ['movement', 'precision'] as const;
 const styleGrade = (id: OutfitStyleId, slot: OutfitSlot) =>
   (id === 'movement' ? slot === 'shoes' || slot === 'shorts' : slot === 'wristband' || slot === 'jersey')
     ? 'rare' : 'common';
-const outfitStyleCatalog = ARCHIVE_TIERS.flatMap(tier => STYLE_IDS.flatMap(id => {
+const outfitStyleCatalog = once(() => ARCHIVE_TIERS.flatMap(tier => STYLE_IDS.flatMap(id => {
   const pieces = ALPHA_OUTFIT_SLOTS.flatMap(slot => {
     const model = ARCHIVE_MODELS.find(candidate => candidate.tier === tier &&
       candidate.slot === slot && candidate.grade === styleGrade(id, slot));
@@ -74,7 +76,7 @@ const outfitStyleCatalog = ARCHIVE_TIERS.flatMap(tier => STYLE_IDS.flatMap(id =>
   });
   // If the catalog changes, do not represent incomplete recipes as valid.
   return pieces.length === ALPHA_OUTFIT_SLOTS.length ? [{ id, tier, pieces }] : [];
-}));
+})));
 
 /**
  * Two curated fits per discovered clothing series. Both use 2 common + 2 rare;
@@ -85,7 +87,7 @@ export function describeAlphaOutfitStyles(archive?: OutfitArchive): AlphaOutfitS
   if (!archive || !Array.isArray(archive.owned)) return [];
   const discovered = new Set(describeAlphaOutfits(archive).map(outfit => outfit.tier));
   const owned = new Set(archive.owned);
-  return outfitStyleCatalog.filter(style => discovered.has(style.tier)).map(style => {
+  return outfitStyleCatalog().filter(style => discovered.has(style.tier)).map(style => {
     const pieces = style.pieces.map(piece => ({
       ...piece,
       owned: owned.has(piece.id),
@@ -128,7 +130,7 @@ export type AlphaRarityOutfit = {
   fullyWorn: boolean;
 };
 
-const rarityOutfitCatalog = ARCHIVE_TIERS.flatMap(tier => ARCHIVE_GRADES.flatMap(rarity => {
+const rarityOutfitCatalog = once(() => ARCHIVE_TIERS.flatMap(tier => ARCHIVE_GRADES.flatMap(rarity => {
   const pieces = ALPHA_OUTFIT_SLOTS.flatMap(slot => {
     const model = ARCHIVE_MODELS.find(candidate => candidate.tier === tier &&
       candidate.slot === slot && candidate.grade === rarity);
@@ -136,7 +138,7 @@ const rarityOutfitCatalog = ARCHIVE_TIERS.flatMap(tier => ARCHIVE_GRADES.flatMap
   });
   const id = `${tier}:${rarity}` as const;
   return pieces.length === ALPHA_OUTFIT_SLOTS.length ? [{ id, tier, rarity, pieces }] : [];
-}));
+})));
 
 /**
  * Cosmetic recognition for matching four actually collected clothes from a
@@ -148,7 +150,7 @@ export function describeAlphaRarityOutfits(archive?: OutfitArchive): AlphaRarity
   if (!archive || !Array.isArray(archive.owned)) return [];
   const discovered = new Set(describeAlphaOutfits(archive).map(outfit => outfit.tier));
   const owned = new Set(archive.owned);
-  return rarityOutfitCatalog.filter(outfit => discovered.has(outfit.tier)).map(outfit => {
+  return rarityOutfitCatalog().filter(outfit => discovered.has(outfit.tier)).map(outfit => {
     const pieces = outfit.pieces.map(piece => ({
       ...piece,
       owned: owned.has(piece.id),

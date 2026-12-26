@@ -18,6 +18,8 @@ import { peakDrillsAllowed } from '../economyPilot/profileMarker';
 import { HomeMantel } from '../collectionMastery/HomeMantel';
 import { useCollectionMastery } from '../collectionMastery/context';
 import { configOf } from '../incrementalV02/state';
+import { trainingLine } from '../livingHome/LivingHome';
+import { drillOf, ENERGY_MS, LIVING_CAP, livingLevel } from '../livingHome/rules';
 import { useLongTerm } from '../longTerm/context';
 import type { ClubRevisitProgress, ClubRevisitWin } from '../road8/clubRevisit';
 import { Coins, Dumbbell, Layers, Handshake, Target, Trophy } from 'lucide-react';
@@ -88,13 +90,15 @@ export function HomeReturnSummary({ cups, state, rpg, inc, act, returning, route
   const next: HorizonGoal | undefined = useMemo(() => careerGoals(state, rpg, inc, veteranProgress, caseLed, cups).goals[0], [state, rpg, inc, veteranProgress, caseLed, cups]);
   const bank = inc ? collectable(inc, state) : 0;
   if (!summary || (!summary.lines.length && bank < 100)) return null;
-  const last = inc?.world?.lastDrill, d = state.development;
+  const last = state.livingV1 ? undefined : inc?.world?.lastDrill, d = state.development, trained = state.livingV1?.last, again = trained && !state.livingV1!.now && !state.livingV1!.tired ? drillOf(trained.drill) : undefined;
   const repeat = last && act && d && !d.home && !d.coach && !state.training && (state.athlete.axes[last[0]] < 30 || peakDrillsAllowed(state.archive))
-    ? { label: `${AXIS_NAME[last[0]][ru ? 1 : 0]} · ${last[1] ? t('5 min', '5 мин') : t('1 min', '1 мин')}`, run: () => { void act(inc.world?.singleDrillOnly ? { op: 'world-drill', drill: last } : { op: 'world-queue', queue: [last] }); } } : undefined;
+    ? { label: `${AXIS_NAME[last[0]][ru ? 1 : 0]} · ${last[1] ? t('5 min', '5 мин') : t('1 min', '1 мин')}`, run: () => { void act(inc?.world?.singleDrillOnly ? { op: 'world-drill', drill: last } : { op: 'world-queue', queue: [last] }); } } : again && act && again.axes.some(a => livingLevel(state, a) < LIVING_CAP) ? { label: again.name, run: () => { void act({ op: 'home-train', drill: again.id }); } } : undefined;
   // The promise of the last evening kept: without the money of these hours the next home was still out of reach.
   const saving = inc?.world && summary.earned ? savingFor(state, inc, chosen(inc)) : undefined, home = saving?.kind === 'home' && saving.short === 0 && saving.cash + saving.bank - summary.earned! < saving.left ? saving.name : undefined;
   const word = !ru && inc?.world && morningOf(inc.world, rival, summary.awayMs, home) ? <MorningWord state={state} world={inc.world} rival={rival} awayMs={summary.awayMs} home={home} /> : undefined;
-  return <ReturnSummaryCard word={word} awayMs={summary.awayMs} lines={summary.lines}
+  // A training that ended while nobody was looking says in one line what it gave.
+  const lines = trained?.end === 'tired' && trained.ms <= summary.awayMs + ENERGY_MS ? [{ id: 'training', en: trainingLine(trained), ru: trainingLine(trained) }, ...summary.lines.filter(l => l.id !== 'drills' && !/^(axis|rank)-/.test(l.id))] : summary.lines;
+  return <ReturnSummaryCard word={word} awayMs={summary.awayMs} lines={lines}
     collectable={bank} onCollect={act ? () => { void act({ op: 'collect' }); } : undefined}
     next={next} onNext={next ? keyboard => { returning.close(); followGoal(next, routes, keyboard); } : undefined}
     {...(inc?.world && routes.match ? { onPlay: (keyboard: boolean) => { returning.close(); routes.match!(keyboard); } } : {})} {...(repeat ? { onRepeat: repeat } : {})}
@@ -117,8 +121,9 @@ export function HomeLifeSection({ onLook, open = () => true, athlete, gym, more,
   const career = useMemo(() => careerGoals(state, rpg, inc, veteranProgress, caseLed, cups), [state, rpg, inc, veteranProgress, caseLed, cups]), goals = career.goals;
   // Career World TEST: play, train, one goal, one place for money and one cabinet. Milestones wait in the fold below.
   const titles = inc?.world ? cabinetTitleIds(state, cups?.titles, inc.world.titles) : [];
+  const living = Boolean(state.livingV1);
   const sections: readonly (DeckCard & { id: HomeCard })[] = inc?.world ? [
-      { id: 'train', label: t('Train', 'Тренировка'), icon: Dumbbell, off: activeArena || !drillsOpen(state) && !athlete, mark: Boolean(rpg && availableSp(rpg) > 0),
+      { id: 'train', label: t('Train', 'Тренировка'), icon: Dumbbell, off: living || activeArena || !drillsOpen(state) && !athlete, mark: Boolean(rpg && availableSp(rpg) > 0),
         panel: <>{!activeArena && <DrillQueueCard own={rpg && { power: permanentRank(rpg, 'power'), agility: permanentRank(rpg, 'agility'), control: permanentRank(rpg, 'control') }} state={state} inc={inc} act={act} disabled={disabled} rival={rival} direction={direction} t={t} ru={ru} />}{athlete}</> },
       { id: 'goals', label: t('Goals', 'Цели'), icon: Target, off: !open('goals'), mark: Boolean(careerView(state, inc)?.choice),
         panel: <><HomeGoals career={career} state={state} inc={inc} routes={activeArena ? {} : routes} t={t} ru={ru} disabled={disabled || activeArena} />
@@ -129,13 +134,13 @@ export function HomeLifeSection({ onLook, open = () => true, athlete, gym, more,
         panel: <DealCard state={state} inc={inc} act={act} disabled={disabled} /> },
       { id: 'titles', label: t('Titles', 'Титулы'), icon: Trophy, off: titles.length === 0,
         panel: <TitleLog owned={titles} inc={inc} album={{ state, season, record, onNext: disabled || activeArena ? undefined : (goal, keyboard) => followGoal(goal, routes, keyboard) }} t={t} ru={ru} /> },
-      { id: 'more', label: t('More', 'Ещё'), icon: Layers, off: !more, panel: more },
+      { id: 'more', label: t('More', 'Ещё'), icon: Layers, off: !more, panel: living ? <>{athlete}{more}</> : more },
   ] : [];
   const { shown, fresh, look } = useHomeCards(state, inc, sections.filter(c => !c.off).map(c => c.id));
   if (inc?.world) return <>
     <HomeMoment inc={inc} t={t} ru={ru} />
-    <Deck sheet id="cw-home-deck" label={t('Home', 'Дом')} onLook={id => { look(id); onLook?.(id); }}
-      cards={sections.map(c => ({ ...c, off: !shown.includes(c.id), fresh: fresh.includes(c.id) }))} />
+    <Deck sheet bare={living} id="cw-home-deck" label={t('Home', 'Дом')} onLook={id => { look(id); onLook?.(id); }}
+      cards={sections.map(c => ({ ...c, off: living ? c.off : !shown.includes(c.id), fresh: fresh.includes(c.id) }))} />
     {activeArena && <p className="x2-small" data-testid="arena-home-goals-readonly">{t('Goals reopen after the Arena tour.','Цели снова откроются после тура Арены.')}</p>}
   </>;
   return <>

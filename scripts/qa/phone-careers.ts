@@ -1,4 +1,4 @@
-/** Real simulated careers written as save rows for phone-audit.mjs: tsx phone-careers.ts <folder> [sets, comma separated]. */
+/** Real simulated careers written as save rows for phone-audit.mjs: tsx phone-careers.ts <folder> [sets, comma separated]. LIVING=1 plays the Living Home trial. */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CANDIDATE_SLOT } from '../../src/experimental/liveSettlement/candidateSave';
@@ -12,6 +12,6 @@ async function main() {
     if (!marks.includes(n)) return;
     writeFileSync(join(out, `${n}.json`), JSON.stringify(await authority.read(CANDIDATE_SLOT)));
     console.log(`${n} sets: ${save.delta.cleared} clubs, home ${save.inc!.tier + 1}, tour ${save.delta.tour?.active ? 'open' : 'none'}`);
-  }, marks, .9, 'collector', undefined, false, 2, true, false, { reputation: true, projects: true, clips: true, world: true, unified: true, life: true });
+  }, marks, .9, 'collector', undefined, false, 2, true, false, { reputation: true, projects: true, clips: true, world: true, unified: true, life: true, ...(process.env.LIVING === '1' ? { living: {} } : {}) });
 }
 void main();

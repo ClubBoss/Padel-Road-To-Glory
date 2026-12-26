@@ -31,6 +31,7 @@ export function techniqueAdmittedV1(id: unknown, athlete?: TechniqueCatalogue): 
 }
 
 /** No bonuses, item rarity, match mode or UI values may qualify a permanent rank. */
+export const techniqueAxes=(id:TechniqueIdV1)=>Object.keys(TECHNIQUE_REQUIREMENTS_V1[id]) as TechniqueRankAxisV1[];
 export function techniqueTierV1(id: TechniqueIdV1, rankLookup:(axis:TechniqueRankAxisV1)=>number): TechniqueTierV1|undefined {
   const requirements=Object.entries(TECHNIQUE_REQUIREMENTS_V1[id]) as [TechniqueRankAxisV1,number][];
   const ranks=requirements.map(([axis])=>rankLookup(axis));

@@ -1,3 +1,4 @@
+import { ropeMinute } from '../livingHome/rules';
 import { availableSp, type RpgState } from '../../lib/legacies/progression';
 import { BASE_RACKET_V1 } from '../bplus/racketChoiceV1';
 import { deedGoal } from '../careerReputation/ReputationCard';
@@ -38,7 +39,7 @@ const FAMILY_KIND: Readonly<Record<DeedFamily, QuestKind>> = { clubs: 'title', r
 
 function rows(x: Src, chapter: number): readonly Row[] {
   const { state, inc, rpg, cups } = x, world = inc.world!;
-  const drills = world.drills.power + world.drills.agility + world.drills.control, worn = wornItems(state);
+  const drills = world.drills.power + world.drills.agility + world.drills.control + Number(ropeMinute(state)), worn = wornItems(state);
   const points = rpg ? Object.values(rpg.ranks).reduce((n, r) => n + r, 0) : 0;
   const cash = state.athlete.economy.cashCents + collectable(inc, state), project1 = nextProject(state, inc.career);
   const move = x.goals.find(g => g.id === 'next-home'), moveReady = Boolean(move && move.have >= move.need);

@@ -1,3 +1,4 @@
+import { stageReady } from '../livingHome/demands';
 import { groundOfDraft } from '../careerWorld/grounds';
 import { isEventSet } from '../livePractice/wholeCourt';
 import {exchangeKnownTechnique} from '../athleteMastery9/techniqueExchange';
@@ -163,6 +164,7 @@ export const leagueOpen=(save:CandidateSave):boolean=>!cupRoad(save)||Boolean(sa
 /** Same exact predicate used for voluntary UI entry and durable authority. */
 export function canStartRankedWorld(save:CandidateSave):boolean {
  const s=save.delta;
+ if(!stageReady(s,leagueRoad(save.rankedWorldV1).div||1))return false;
  return Boolean((save.visionLongTermV1===5||save.visionLongTermV1===6||save.visionLongTermV1===7)&&save.rpg&&!save.rankedWorldV1?.active&&!save.rankedCupV1?.active&&worldEvidence(save)&&s.titles>=FRONTIERS.length&&leagueOpen(save)&&
    !techniqueWriteLocked(save)&&!save.earth&&!s.training&&!s.development?.home&&!s.development?.coach&&
    ['Bruno & Alba','Santi & Clara'].every(name=>postCrownOrdinaryLivePair(s,name)));
@@ -174,6 +176,7 @@ export function canCancelRankedWorld(save:CandidateSave):boolean{
 }
 export function canStartRankedCup(save:CandidateSave,tier:RankedCupTier='open',rosterPolicy?:2):boolean {
  const s=save.delta,generatedPolicy=save.worldDrawV1===1?3:rosterPolicy;
+ if(!stageReady(s,tier))return false;
  return Boolean((save.visionLongTermV1===6||save.visionLongTermV1===7)&&save.rpg&&!save.rankedWorldV1?.active&&!save.rankedCupV1?.active&&
    worldEvidence(save)&&s.titles>=FRONTIERS.length&&!techniqueWriteLocked(save)&&!save.earth&&!s.training&&!s.development?.home&&!s.development?.coach&&
    (tier==='open'?rankedCupAccess(s,save.rankedWorldV1,cupRoad(save)).ready:tier==='regional'?rankedRegionalCupAccess(s,save.rankedWorldV1,save.rankedCupV1,save.regionalRotationV1,cupRoad(save)).ready:save.visionLongTermV1===7&&(tier==='national'?rankedNationalCupAccess(s,save.rankedWorldV1,save.rankedCupV1,generatedPolicy,cupRoad(save)).ready:tier==='world'&&rankedWorldCupAccess(s,save.rankedWorldV1,save.rankedCupV1,generatedPolicy,cupRoad(save)).ready)));
@@ -323,7 +326,7 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
       return {...save,earth:{remaining:60_000,id:`${save.identity}:earth:${nextRevision}:${action.axis}`}};
     }
     case 'train-earth':
-      return save.rpg && !save.earth && !s.draft && !s.development?.home && !s.development?.coach && !s.training
+      return save.rpg && !s.livingV1 && !save.earth && !s.draft && !s.development?.home && !s.development?.coach && !s.training
         ? { ...save, earth: { remaining: 60000, id: save.identity + ':earth:' + nextRevision } } : null;
     case 'cancel-earth':
       return save.earth && !s.draft ? { ...save, earth: undefined } : null;

@@ -5,16 +5,16 @@ export const PAGE = '__PADEL_PAGE__';
 
 /**
  * The game reads its rules profile from the page address. A player's address stays short (`/?lang=ru`), so the release
- * page answers those questions itself. Runs before the game, in the page head.
+ * page answers those questions itself. `/?career=living` opens the Living Home trial, a career of its own (docs/living-home.md). Runs before the game, in the page head.
  */
 export function releasePageScript(marks = careerWorldMarks()) {
   return `(function(){
-var real=window.location,key='padel_rtg_language',ask=new URLSearchParams(real.search).getAll('lang'),lang=ask.length===1&&(ask[0]==='ru'||ask[0]==='en')?ask[0]:'';
+var real=window.location,key='padel_rtg_language',asked=new URLSearchParams(real.search),ask=asked.getAll('lang'),trial=asked.get('career')==='living'?'career=living&':'',lang=ask.length===1&&(ask[0]==='ru'||ask[0]==='en')?ask[0]:'';
 try{if(lang)localStorage.setItem(key,lang);else lang=localStorage.getItem(key)}catch(e){}
 if(lang!=='ru'&&lang!=='en')lang='en';
-if(real.pathname!=='/'||real.search!=='?lang='+lang)history.replaceState(history.state,'','/?lang='+lang);
+if(real.pathname!=='/'||real.search!=='?'+trial+'lang='+lang)history.replaceState(history.state,'','/?'+trial+'lang='+lang);
 document.documentElement.lang=lang;
-window.${PAGE}={search:${JSON.stringify('?' + marks + '&lang=')}+lang,pathname:'/playtest',hostname:'localhost',
+window.${PAGE}={search:${JSON.stringify('?' + marks)}+(trial?'&livingHomeV1=1':'')+'&lang='+lang,pathname:'/playtest',hostname:'localhost',
 get href(){return real.href},get origin(){return real.origin},get protocol(){return real.protocol},get host(){return real.host},get port(){return real.port},get hash(){return real.hash},
 reload:function(){real.reload()},assign:function(to){real.assign(to)},replace:function(to){real.replace(to)},toString:function(){return real.href}};
 })();`;

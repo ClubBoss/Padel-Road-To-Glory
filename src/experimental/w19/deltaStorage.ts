@@ -36,6 +36,7 @@ import { ledgerCapFor, validIncRefundAuthority, validLegacyProvenance } from '..
 import { validRecordedMatch } from '../../core/match/recordedMatchValidation';
 import { hasLateLiveMark, isArenaLiveDraft, tourBlocksLive, DELTA_ARENA_EVENTS, deltaArenaRival, DELTA_AXES, DELTA_EDITIONS, DELTA_PERKS, DELTA_PLANS, DELTA_TIER_MAX, DELTA_REVIEW_BATCH, DELTA_TOUR_FORMATS, canPlayChampion, deltaChapterCount, deltaCupObjective, deltaEliteUnlocked, deltaFrontier, deltaRival, effectiveAxes, deltaTourFeatured, deltaTourUnlocked, isPostCrownOrdinaryLiveDraft, postCrownOrdinaryLivePair, prepareDeltaMatch, gearCost, gearLimit, incomeCapacity, type DeltaState } from './deltaEngine';
 import { readTourJournal } from './tourJournal';
+import { validLiving } from '../livingHome/rules';
 export const DELTA_SAVE_KEY = 'padel_road_to_glory_experiment_delta_v1';
 export function serializeDelta(state: DeltaState): string {
   let payload = JSON.stringify(state);
@@ -268,6 +269,7 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
     if(s.last&&!validKitSnapshot(s,s.last.kitLoadout,s.matchSeq,false))return null;
     if(s.draft&&(!validKitSnapshot(s,s.draft.kitLoadout,s.matchSeq+1,true)||s.athleteKit&&DELTA_AXES.some(a=>s.draft!.athleteAxes[a]!==withPrimeQuick(effectiveAxes(s),s.draft!.primeQuickV1)[a])))return null;
     if (s.eliteCalibration !== undefined && (s.eliteCalibration !== 'sport-first-v1' || !s.world?.functional || s.equipment?.architecture?.kind !== 'fixed')) return null;
+    if (s.livingV1 !== undefined && !validLiving(s.livingV1)) return null;
     if (s.sportResearch !== undefined && (s.sportResearch !== 'durable-arena' || !s.world?.functional)) return null;
     if(!validRpg(s))return null;
     if(s.sportingEngine!==undefined&&((s.sportingEngine!=='causal_v1'&&s.sportingEngine!=='causal_v2'&&s.sportingEngine!=='causal_p0'&&s.sportingEngine!=='causal_v3'&&s.sportingEngine!=='causal_v4')||!s.athleteKit))return null;
