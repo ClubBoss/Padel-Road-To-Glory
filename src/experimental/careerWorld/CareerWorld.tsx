@@ -45,7 +45,7 @@ import { lessonNeeds, lessonStart, lessonWaits, readLoss, type Fix, type LossRea
 import { lessonById, LESSONS, nextLessons, type LessonLock, type Pair } from './lessons';
 import { GrowthLine } from './GrowthNote';
 import { growthOfSet } from './growthShot';
-import { bestPlan, formValue, lessonsDone, pathGames, settledFact, trainingTransfer, type AmbitionId, type DrillChoice, type WorldBlock , type RivalMemory } from './model';
+import { bestPlan, formValue, lessonsDone, pathGames, settledFact, trainingTransfer, type Transfer, type AmbitionId, type DrillChoice, type WorldBlock , type RivalMemory } from './model';
 import { momentOf, type Moment } from './moments';
 import { CUP_CHAIN, seasonEvents, type SeasonEvent, type SeasonEventId, type SeasonSources } from './season';
 import { queueSlots } from './queue';
@@ -456,6 +456,8 @@ function PlanRead({ net, plan, plans, ru }: { net?: NetTime; plan?: MatchPlan; p
       return <li key={p} data-now={p === plan || undefined}><Icon size={18} aria-hidden="true" /><span>{l(PLAN_NAME[p])}</span><b className="x2-num">{won}–{lost}</b></li>; })}</ul>}
   </div>;
 }
+/** A few sets against a stronger pair can read lower after training. That is the pair, not the training, so only a clear gain is shown. */
+const paidOff = (m: Transfer) => Math.round(m.after) > Math.round(m.before);
 /** Result: the lesson this set moved, the rivalry it turned and what training changed on court. Nothing when nothing did. */
 export function ResultWorld({ part: piece, state, inc, record, direction, onFix, busy, you, ru }: { /** `advice`: the one line of the first screen, what to do after a defeat or a first win at a club. `rest`: everything but that. */ part?: 'advice' | 'rest'; /** Name on the fans' banners. */ you?: string; state: DeltaState; inc: IncState | undefined; record?: LiveMatchRecord; direction?: readonly PrimaryAxisId[]; onFix?: (fix: readonly Fix[], keyboard: boolean) => void; busy?: boolean; ru: boolean }) {
   const world = inc?.world;
@@ -464,7 +466,7 @@ export function ResultWorld({ part: piece, state, inc, record, direction, onFix,
   const done = world.lessons.find(row => row[1] === seq), lesson = done && lessonById(done[0]), mentor = lesson && clubMentor(lesson.mentor, ru);
   const active = world.active && lessonById(world.active.id), counted = active && active.need > 1 && world.active!.marks.length > 0, coach = active && clubMentor(active.mentor, ru);
   const turned = Object.entries(world.rivals).find(([, m]) => m.broke?.[0] === seq);
-  const move = trainingTransfer(world), shown = move && world.form.at(-1)?.[0] === seq && move.setsAfter <= 3 && factText(move.axis, move.before)[0] !== factText(move.axis, move.after)[0] ? move : undefined, Axis = shown && AXIS_ICON[shown.axis];
+  const move = trainingTransfer(world), shown = move && world.form.at(-1)?.[0] === seq && move.setsAfter <= 3 && paidOff(move) ? move : undefined, Axis = shown && AXIS_ICON[shown.axis];
   const path = world.path?.[0] === seq ? world.path[1] : undefined;
   const loss = lossOf(state, inc, record, direction)?.read;
   // A first club title is the only sponsor milestone a set can reach; both rates come from the same rule the bank uses.
@@ -521,7 +523,7 @@ export function DrillQueueCard({ state, inc, act, disabled, rival, direction = [
   const single = world.singleDrillOnly === true;
   const full = Boolean(home) && (single || world.queue.length >= slots), gap = rivalGap(state, rival), last = world.lastDrill, recent = world.form.slice(-5);
   const Now = home && AXIS_ICON[home.axis], Last = last && AXIS_ICON[last[0]], peakOpen = peakDrillsAllowed(state.archive), peak = peakMastery(state, inc);
-  const grown = [...direction, ...AXES.filter(a => !direction.includes(a))].map(a => trainingTransfer(world, a)).find(Boolean);
+  const grown = [...direction, ...AXES.filter(a => !direction.includes(a))].map(a => trainingTransfer(world, a)).find(m => m && paidOff(m));
   return <section className="x2-card cw-drills" data-testid="cw-drills" aria-label={t('Training', 'Тренировка')}>
     <div className="cw-head"><strong>{t('Training', 'Тренировка')}</strong>
       <div className="cw-length" role="group" aria-label={t('Drill length', 'Длительность')}>{([0, 1] as const).map(v => <button key={v} type="button" aria-pressed={long === v} onClick={() => setLong(v)}>{length(v)}</button>)}</div></div>
