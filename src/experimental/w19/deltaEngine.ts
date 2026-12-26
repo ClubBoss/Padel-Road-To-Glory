@@ -831,7 +831,7 @@ function bringsItem(s: DeltaState, set: Pick<DeltaEncounter, 'champion' | 'arena
 }
 /** What a win in this set would pay, by the same rule that settles it. `gear` says that it also brings an item.
  * A repeat against a beaten pair pays by how close the score was, so its sum is only `about`: it is counted for one game lost in three. */
-export function winPrize(s: DeltaState, set: Pick<DeltaEncounter, 'champion' | 'rivalName' | 'arenaEvent' | 'arenaElite' | 'clubRevisitV1'>, plan: MatchPlan, length: MatchFormat): { cents: number; about: boolean; gear: boolean } | undefined {
+export function winPrize(s: DeltaState, set: Pick<DeltaEncounter, 'champion' | 'rivalName' | 'arenaEvent' | 'arenaElite' | 'clubRevisitV1' | 'callV1'>, plan: MatchPlan, length: MatchFormat): { cents: number; about: boolean; gear: boolean } | undefined {
   if (s.archive?.mode !== 'sport-stable' || (set.champion && !canPlayChampion(s))) return;
   const score = { winner: 'player_pair' as const, finalScore: { gamesPlayer: 3, gamesOpponent: 1 } } as SportingScore;
   const reward = archiveSportReward(s, { ...set, seq: s.matchSeq + 1, frontierIndex: deltaFrontier(s).index }, score, undefined,

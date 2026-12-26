@@ -8,7 +8,8 @@ import type { SetFact, WorldBlock } from './model';
 /**
  * Career World TEST: the Crown is defended. After the last club title pairs of the world come for it, one at a time.
  * - A win keeps the Crown, and the next pair needs two sets to arrive.
- * - A loss gives the Crown to that pair. They keep it until they are beaten, and they can be played again at once.
+ * - A loss gives the Crown to that pair, and the rematch can be played at once. If it is lost too, another pair of the world takes the Crown
+ *   from them and has to be beaten instead: nobody is stuck against one pair.
  * - Every third call a beaten pair comes back with another game: the one that answers the plan it was beaten with.
  * Strength, pay and rewards are those of an ordinary Arena set, and the club title itself is never lost.
  */
@@ -17,10 +18,11 @@ export type Crown = Readonly<{
   /** Calls played. */ n: number;
   /** The set count from which the next pair is here. */ from: number;
   /** The pair that took the Crown, until it is won back. */ holder?: CallPairV1;
+  /** Calls lost to the holder, and the name of the pair the holder took the Crown from. */ lost?: number; past?: string;
   /** Calls won in a row while holding it, and the best such run. */ run: number; best: number;
   /** Every pair that has come, by id. */ met: Readonly<Record<string, Met>>;
 }>;
-export const CALL_REST = 2, RETURN_EVERY = 3, RETURN_AFTER = 3;
+export const CALL_REST = 2, HOLD_TRIES = 2, RETURN_EVERY = 3, RETURN_AFTER = 3;
 /** The game that gives the plan of the last defeat the least, by the fit of plans and styles on court (courtLaw.ts). */
 const ANSWER: Readonly<Record<MatchPlan, NpcStyle>> = { net_pressure: 'power', patient_defense: 'control', balanced: 'agility' };
 const OTHER: Readonly<Record<NpcStyle, NpcStyle>> = { power: 'control', control: 'agility', agility: 'power' };
@@ -47,23 +49,25 @@ export function crownCall(d: Pick<DeltaState, 'cleared' | 'matchSeq' | 'athlete'
   const id = String(d.athlete.createdAtMs), pair = callerOf(id, crown), met = Object.hasOwn(crown.met, pair.id) ? crown.met[pair.id] : undefined;
   return { pair, wait: Math.max(0, crown.from - d.matchSeq), taken: Boolean(crown.holder), back: Boolean(met) && !crown.holder, changed: Boolean(met && met[3] !== pair.style), home: worldPairs(id).find(p => p.id === pair.id)!.home, crown };
 }
-export function settleCrown(world: WorldBlock, f: SetFact): Crown | undefined {
+export function settleCrown(world: WorldBlock, f: SetFact, identity: string): Crown | undefined {
   if (!f.call) return world.crown;
   const was = crownOf(world)!, pair = f.call, old = Object.hasOwn(was.met, pair.id) ? was.met[pair.id] : undefined;
   const met = { ...was.met, [pair.id]: [(old?.[0] ?? 0) + Number(f.won), (old?.[1] ?? 0) + Number(!f.won), was.n, pair.style, f.won ? f.plan ?? '' : old?.[4] ?? ''] as const };
-  const run = f.won ? was.run + 1 : 0;
-  return { n: was.n + 1, from: f.won ? f.seq + CALL_REST : f.seq, ...(f.won ? {} : { holder: pair }), run, best: Math.max(was.best, run), met };
+  const run = f.won ? was.run + 1 : 0, lost = f.won ? 0 : (was.holder ? was.lost ?? 0 : 0) + 1, on = f.won || lost >= HOLD_TRIES;
+  const next: Crown = { n: was.n + 1, from: on ? f.seq + CALL_REST : f.seq, run, best: Math.max(was.best, run), met };
+  return f.won ? next : on ? { ...next, holder: callerOf(identity, next), lost: 0, past: pair.name } : { ...next, holder: pair, lost, ...(was.holder && was.past ? { past: was.past } : {}) };
 }
 const int = (n: unknown, hi: number): n is number => Number.isSafeInteger(n) && Number(n) >= 0 && Number(n) <= hi;
 const STYLES: readonly string[] = ['power', 'agility', 'control'], PLANS: readonly string[] = ['', 'balanced', 'net_pressure', 'patient_defense'];
 const ID = /^n\d{1,3}$/;
 export function validCrown(raw: unknown, seq: number): raw is Crown {
   const c = raw as Crown;
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw) || Object.keys(raw).some(k => !['n', 'from', 'holder', 'run', 'best', 'met'].includes(k))) return false;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw) || Object.keys(raw).some(k => !['n', 'from', 'holder', 'lost', 'past', 'run', 'best', 'met'].includes(k))) return false;
   if (!int(c.n, seq) || !int(c.from, seq + CALL_REST) || !int(c.run, c.n) || !int(c.best, c.n) || c.best < c.run || !c.met || typeof c.met !== 'object' || Array.isArray(c.met)) return false;
   const rows = Object.entries(c.met);
   if (rows.length > 96 || !rows.every(([id, m]) => ID.test(id) && Array.isArray(m) && m.length === 5 && int(m[0], c.n) && int(m[1], c.n) && m[0] + m[1] > 0 && int(m[2], c.n - 1) && STYLES.includes(m[3]) && PLANS.includes(m[4]))) return false;
   if (rows.reduce((k, [, m]) => k + m[0] + m[1], 0) !== c.n) return false;
   const h = c.holder;
-  return h === undefined || c.run === 0 && typeof h === 'object' && h !== null && Object.keys(h).length === 4 && h.v === 1 && typeof h.name === 'string' && h.name.length <= 60 && STYLES.includes(h.style) && Object.hasOwn(c.met, h.id) && c.met[h.id]![1] > 0;
+  if (c.lost !== undefined && !int(c.lost, HOLD_TRIES - 1) || c.past !== undefined && (typeof c.past !== 'string' || c.past.length > 60) || (h === undefined) !== (c.lost === undefined) || h === undefined && c.past !== undefined) return false;
+  return h === undefined || c.run === 0 && c.n > 0 && typeof h === 'object' && h !== null && Object.keys(h).length === 4 && h.v === 1 && typeof h.name === 'string' && h.name.length <= 60 && STYLES.includes(h.style) && ID.test(h.id) && (c.lost === 0 || (c.met[h.id]?.[1] ?? 0) > 0);
 }

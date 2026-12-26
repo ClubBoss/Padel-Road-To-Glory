@@ -220,7 +220,7 @@ export function settleWorld(h: Host, world: WorldBlock, renownRank: number, prio
   if (!fact) return next;
   const before = Object.hasOwn(world.rivals, fact.rival) ? world.rivals[fact.rival] : undefined;
   next = { ...next, rivals: { ...world.rivals, [fact.rival]: rememberRival(before, fact) } };
-  const crown = settleCrown(world, fact);
+  const crown = settleCrown(world, fact, String(d.athlete.createdAtMs));
   if (crown) next = { ...next, crown };
   const form = h.result?.record ? forms.get(h.result.record) : undefined;
   next = { ...next, ...rememberMoments(world, fact, d, path?.[1], form) };
@@ -342,13 +342,10 @@ export const lessonsDone = (world: WorldBlock, mentor: number) => LESSONS.filter
 /** Average Cash earned per set over the last recorded sets, home income included. */
 export const cashPerSet = (world: WorldBlock) => world.earned.length < 4 ? undefined : Math.round((world.earned.at(-1)! - world.earned[0]!) / (world.earned.length - 1));
 
-/** Sets needed before the athlete's own balance by plan says anything. */
-export const PLAN_RECORD_FROM = 5;
-/** The athlete's saved balance on each plan against every pair met: a record, not a forecast. */
-export function planRecord(world: WorldBlock): readonly { plan: MatchPlan; won: number; lost: number }[] | undefined {
-  const rows = (PLANS as readonly MatchPlan[]).map(plan => Object.values(world.rivals).reduce((sum, m) => {
-    const [won, lost] = m.plans[plan] ?? [0, 0]; return { plan, won: sum.won + won, lost: sum.lost + lost }; }, { plan, won: 0, lost: 0 }));
-  return rows.reduce((n, r) => n + r.won + r.lost, 0) >= PLAN_RECORD_FROM ? rows : undefined;
+/** The athlete's saved balance on each plan against one pair: a record, not a forecast. Home shows the same sets as one total. */
+export function planRecord(world: WorldBlock, rival: string): readonly { plan: MatchPlan; won: number; lost: number }[] | undefined {
+  const plans = Object.hasOwn(world.rivals, rival) ? world.rivals[rival]!.plans : undefined;
+  return plans && (PLANS as readonly MatchPlan[]).map(plan => { const [won, lost] = plans[plan] ?? [0, 0]; return { plan, won, lost }; });
 }
 
 /** The plan that has worked best against this pair, once there is a real difference to speak of. */

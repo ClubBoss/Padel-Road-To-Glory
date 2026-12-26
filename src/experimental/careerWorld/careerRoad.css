@@ -18,6 +18,7 @@
 @media (prefers-reduced-motion: no-preference) { .cw-stop[data-now]::before { content: ''; position: absolute; inset: -7px; border-radius: 50%; background: rgba(255, 212, 71, .55); animation: cw-stop-here 2.2s ease-out infinite; } @keyframes cw-stop-here { from { opacity: .9; } to { transform: scale(1.35); opacity: 0; } } }
 /* Early on the road the space below is taken by the neighbours. */
 .cw-stop[data-now]:nth-child(2) > strong { top: auto; bottom: calc(100% + 9px); left: -14px; transform: none; } .cw-stop[data-ahead]:nth-child(3) > strong { bottom: auto; top: calc(100% + 5px); }
+.cw-stop[data-now]:nth-child(3) > strong { top: 50%; left: calc(100% + 13px); max-width: 128px; border-radius: 16px; transform: translateY(-50%); }
 /* The goal under the road stands on the page itself; its own club row would repeat the road. */
 .cw-road-goal { display: contents; }
 .x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-road-goal .cw-goal.cw-goal { gap: 10px 8px; margin-top: -26px; padding: 0 4px; background: none; }

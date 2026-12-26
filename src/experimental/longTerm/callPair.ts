@@ -20,6 +20,8 @@ const POLICY: Readonly<Record<NpcStyle, OpponentPolicyV1['far']>> = {
   power: ['power_finisher', 'net_attacker'], agility: ['defensive_retriever', 'all_rounder'], control: ['control_player', 'net_attacker'],
 };
 const KIND: Readonly<Record<NpcStyle, string>> = { power: 'net_crushers', agility: 'glass_retrievers', control: 'all_round' };
+/** Where they stand on court, as the match reads the kind above. */
+export const CALL_FAR = { power: 'attacking', agility: 'defensive', control: 'balanced' } as const satisfies Record<NpcStyle, string>;
 export const callAxes = (style: NpcStyle): PrimaryAxes => ({ ...CARD[style] });
 export const callPolicy = (style: NpcStyle): OpponentPolicyV1 => readOpponentPolicyV1({ version: 1, far: POLICY[style] })!;
 export const callKind = (style: NpcStyle): string => KIND[style];

@@ -1,4 +1,5 @@
 import { matchFormat, type FormatSource, type MatchFormat } from '../livePractice/courtLaw';
+import type { NpcStyle } from '../longTerm/npcWorld';
 import type { Pair } from './lessons';
 
 /**
@@ -15,6 +16,9 @@ export const HABITS: Readonly<Partial<Record<string, Habits>>> = {
   'Yara & Noa': [35, 25, 5], 'Jules & Ren': [50, 5, 20], 'Aya & Emil': [40, 25, 5],
 };
 
+/** The same count for the pairs that come for the Crown, by the game they bring (docs/crown-defence.md). */
+export const CALL_HABITS: Readonly<Record<NpcStyle, Habits>> = { power: [50, 5, 20], agility: [35, 25, 5], control: [40, 20, 15] };
+
 export const FORMAT_NAME: Readonly<Record<MatchFormat, Pair>> = {
   points3: ['First to 3 points', 'До 3 очков'], games1: ['One game', 'Один гейм'], games2: ['First to 2 games', 'До 2 геймов'],
   games3: ['First to 3 games', 'До 3 геймов'], set: ['Full set', 'Полный сет'],
@@ -22,7 +26,7 @@ export const FORMAT_NAME: Readonly<Record<MatchFormat, Pair>> = {
 /** The length of the match a career would play next in this club; a prepared one says its own. */
 export const nextFormat = (seq: number, frontierIndex: number, champion: boolean, draft?: FormatSource): MatchFormat =>
   matchFormat(draft ?? { courtLawV1: 1, seq, frontierIndex, champion });
-/** "Set won" is wrong for a match of one game. */
+/** "Set won" is wrong for one game or three points, and "Match" is a word no other screen uses, so a short one just says who won. */
 export const outcomeWord = (won: boolean, format: MatchFormat | undefined, t: (en: string, ru: string) => string): string =>
   !format || format === 'set' ? won ? t('Set won', 'Сет выигран') : t('Set lost', 'Сет проигран')
-    : won ? t('Match won', 'Матч выигран') : t('Match lost', 'Матч проигран');
+    : won ? t('You won', 'Матч выигран') : t('You lost', 'Матч проигран');

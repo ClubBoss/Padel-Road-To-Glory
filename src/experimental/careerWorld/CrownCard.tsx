@@ -15,7 +15,7 @@ const times = (n: number) => n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`
 /** Why this pair is here, in one line, and what they remember. Every word is read from the saved calls. */
 export function crownWords(call: CrownCall): readonly [title: string, note: string] {
   const met = Object.hasOwn(call.crown.met, call.pair.id) ? call.crown.met[call.pair.id] : undefined;
-  if (call.taken) return ['They hold your Crown', 'Win to take it back'];
+  if (call.taken) return ['They hold your Crown', call.crown.past && call.crown.lost === 0 ? `Taken from ${call.crown.past}` : 'Win to take it back'];
   if (call.back) return ['They want a rematch', call.changed ? 'Back with a new game' : `You beat them ${times(met?.[0] ?? 1)}`];
   return ['They came for your Crown', `From ${call.home}`];
 }
@@ -30,8 +30,8 @@ export function CrownBand({ call }: { call: CrownCall }) {
 export function CrownResult({ state, world, fact }: { state: DeltaState; world: WorldBlock; fact: SetFact | undefined }) {
   const crown = world.crown;
   if (fact?.call && crown) {
-    const back = fact.won && crown.run === 1 && (crown.met[fact.call.id]?.[1] ?? 0) > 0;
-    const [title, note] = !fact.won ? ['They have your Crown', 'Win it back in the next match'] : back ? ['The Crown is yours again', undefined] : ['Crown defended', crown.run > 1 ? `${crown.run} in a row${crown.run === crown.best && crown.n > crown.run ? ', your best' : ''}` : undefined];
+    const back = crown.run === 1 && crown.n > 1, moved = crown.holder && crown.holder.id !== fact.call.id ? crown.holder.name : undefined;
+    const [title, note] = !fact.won ? moved ? ['The Crown has moved on', `${moved} took it from them`] : ['They have your Crown', 'Win it back in the next match'] : back ? ['The Crown is yours again', undefined] : ['Crown defended', crown.run > 1 ? `${crown.run} in a row${crown.run === crown.best && crown.n > crown.run ? ', your best' : ''}` : undefined];
     return <p className="cw-crown-line" data-testid="cw-result-crown" data-lost={!fact.won || undefined}><CrownIcon size={22} aria-hidden="true" /><span><strong>{title}</strong>{note && <small>{note}</small>}</span></p>;
   }
   const next = crownCall(state, world);

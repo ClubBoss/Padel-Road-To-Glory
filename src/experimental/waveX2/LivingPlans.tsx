@@ -24,7 +24,7 @@ export function LivingPlans({ plan, labels, onSelect, locked, t, label, describe
   label?: string;
   describedBy?: string;
   testIdPrefix?: string;
-  /** Career World TEST: own sets won and lost on each plan. */
+  /** Career World: own sets won and lost on each plan against this pair. */
   records?: readonly { plan: MatchPlan; won: number; lost: number }[];
 }) {
   const handleKey = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
@@ -45,7 +45,7 @@ export function LivingPlans({ plan, labels, onSelect, locked, t, label, describe
             data-testid={`${testIdPrefix}-${choice}`} disabled={locked} onKeyDown={event => handleKey(event, index)} onClick={() => onSelect(choice)}>
             {careerWorldPage() ? <PlanCourt plan={choice} /> : <Icon size={15} aria-hidden="true"/>}
             <span>{labels[choice]}</span>
-            {own && all > 0 && <span className="cw-plan-own" role="img" aria-label={t(`Your sets: ${own.won} won, ${own.lost} lost`, `Ваши сеты: побед ${own.won}, поражений ${own.lost}`)}>
+            {own && all > 0 && <span className="cw-plan-own" role="img" aria-label={t(`Against this pair: ${own.won} won, ${own.lost} lost`, `Against this pair: ${own.won} won, ${own.lost} lost`)}>
               <i><em style={{ width: `${own.won / all * 100}%` }} /></i><b className="x2-num">{own.won}–{own.lost}</b></span>}
           </button>
         );

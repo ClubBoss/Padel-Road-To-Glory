@@ -8,10 +8,11 @@ import type { RpgState } from '../../lib/legacies/progression';
 import { PEAK_IDENTITY, PEAK_ROMAN, peakMastery } from '../peakMastery/peakMastery';
 import { previouslyMetVeterans, type ClubRevisitProgress } from '../road8/clubRevisit';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
-import type { DeltaState } from '../w19/deltaEngine';
+import { DELTA_ARENA_EVENTS, type DeltaState } from '../w19/deltaEngine';
 import { homeEvolution } from '../waveX2/HomeEvolution';
 import { careerHorizon, type HorizonGoal } from '../waveX2/careerHorizonPlan';
 import { matchIntent, venueName, type MatchChoice } from '../waveX2/waveX2Model';
+import { arenaStep } from './arenaStep';
 import { CUP_CHAIN, cupStep } from './season';
 import { isAmbitionId, type AmbitionId, type WorldBlock } from './model';
 import { AXIS_NAME, withLesson } from './view';
@@ -117,14 +118,23 @@ function homeStep(goal: HorizonGoal, inc: IncState): HorizonGoal {
   return { ...goal, panel, title: [`Next home: ${name(false)}`, `Новый дом: ${name(true)}`], brings: [`Home ${inc.tier + 2} of ${max}`, `Дом ${inc.tier + 2} из ${max}`] };
 }
 
+/** An open tour, then the three Arena medals of the sixth chapter, come before the World League: the same order as Home and the story. */
+function arenaGoal(state: DeltaState, goals: readonly HorizonGoal[]): HorizonGoal | undefined {
+  const step = arenaStep(state);
+  if (!step || !step.tour && (state.arenaMedals?.length ?? 0) >= DELTA_ARENA_EVENTS.length) return undefined;
+  const first = step.tour ? `${step.tour.name}: win the ${step.cup}` : `Win the ${step.cup}`, have = step.tour ? step.tour.won : state.arenaMedals?.length ?? 0;
+  const title = `${step.winsLeft ? `${step.tour ? `${step.tour.name}: ` : ''}${step.line}` : first} (${have}/${DELTA_ARENA_EVENTS.length})`, own = goals.find(g => g.id.startsWith('arena-'));
+  return { id: `${step.tour ? 'tour' : 'arena-medal'}-${step.event}`, term: 'season', route: 'match', have, need: DELTA_ARENA_EVENTS.length, title: [title, title], ...(own?.brings && !step.tour ? { brings: own.brings } : {}), ...(own?.choice && !step.tour ? { choice: own.choice } : {}) };
+}
+
 export function careerGoals(state: DeltaState, rpg: RpgState | undefined, inc: IncState | undefined, veteran?: ClubRevisitProgress, caseLed = false, cups?: CupProgress, lesson = true): CareerGoals {
   const plain = careerHorizon(state, rpg, inc, veteran, caseLed), base = inc?.world ? plain.map(g => homeStep(g, inc)) : plain, usual = withDeeds(base, state, inc, cups), rest = lesson ? withLesson(usual, state, inc) : usual;
   if (!inc?.world) return { goals: rest };
   const sources: Sources = { state, ...(rpg ? { rpg } : {}), inc, ...(cups ? { cups } : {}), goals: base }, id = chosen(inc), mine = id && ambition(id, sources), goal = mine?.goal;
   if (!goal) {
     // After the last club the career has one road left, and it leads to the World Cup. Counters and small awards stand behind it.
-    const road = state.cleared >= FRONTIERS.length ? cupGoal('world', sources) : undefined;
-    return { goals: road ? [road, ...rest.filter(g => g.id !== road.id && g.title[0] !== road.title[0])] : rest, sources, ...(mine ? { mine } : {}) };
+    const road = state.cleared >= FRONTIERS.length ? arenaGoal(state, base) ?? cupGoal('world', sources) : undefined;
+    return { goals: road ? [road, ...rest.filter(g => g.id !== road.id && !(road.route === 'match' && g.id.startsWith('arena-')) && g.title[0] !== road.title[0])] : rest, sources, ...(mine ? { mine } : {}) };
   }
   const same = (g: HorizonGoal) => g.id === goal.id || g.title[0] === goal.title[0] || Boolean(goal.choice && g.choice && JSON.stringify(g.choice) === JSON.stringify(goal.choice));
   return { goals: [{ ...goal, term: 'season', mine: true }, ...rest.filter(g => !same(g))], mine, sources };
