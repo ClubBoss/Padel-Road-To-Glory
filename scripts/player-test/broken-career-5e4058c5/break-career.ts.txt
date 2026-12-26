@@ -1,0 +1,36 @@
+/** Настоящая карьера, сломанная победой над парой прежнего клуба: tsx break-career.ts <файл>. Запускать на коде 5e4058c5. */
+import { writeFileSync } from 'node:fs';
+import { newGame, playCareer } from './economy-pilot/playable';
+import { BASE_SEED } from './economy-pilot/trace';
+import type { IncSave } from '../src/experimental/incrementalV02/extension';
+import { MemoryAuthority } from '../src/experimental/liveSettlement/authority';
+import { CANDIDATE_SLOT, encodeCandidate } from '../src/experimental/liveSettlement/candidateSave';
+import { preparedLiveSetup } from '../src/experimental/liveSettlement/deltaAdapter';
+import { LiveMatchRecorder } from '../src/experimental/liveSettlement/record';
+import { CONVERGENCE_SCALE } from '../src/experimental/livePractice/sportingSetup';
+import { cancelDeltaTour } from '../src/experimental/w19/deltaEngine';
+import { eligibleClubRevisitPairs } from '../src/experimental/road8/clubRevisit';
+async function main() {
+  let start!: IncSave;
+  await playCareer(BASE_SEED, 'returning', 'rpg3', 90, 'mixed', s => { start = s; }, [], .6, 'top', undefined, false, 2, true, false, { reputation: true, projects: true, world: true, unified: true });
+  const authority = new MemoryAuthority(), game = () => newGame(authority, 'rpg3', false, false, 2, true, true, true, true);
+  await authority.adopt(CANDIDATE_SLOT, encodeCandidate({ ...start, delta: cancelDeltaTour(start.delta) }));
+  let snapshot = await game().open(BASE_SEED);
+  const pair = eligibleClubRevisitPairs(snapshot.save.delta)[0]!;
+  for (let n = 0; n < 12; n++) {
+    const ready = await game().writeSnapshot(snapshot, { type: 'prepare', args: [false, 'balanced', undefined, false, pair.rival], postCrownLive: true, revisitClub: pair.club });
+    if (ready.status !== 'applied') throw new Error(ready.status);
+    const set = new LiveMatchRecorder(preparedLiveSetup(ready.snapshot.save.delta, ready.snapshot.save.rpg)!, CONVERGENCE_SCALE);
+    while (!set.finished) { const p = set.newPoint(); while (!p.result && set.withinBudget(p)) p.step(null); set.complete(p); }
+    const record = set.build();
+    console.log('checkpoint', await game().write(ready.snapshot, { type: 'checkpoint', checkpoint: set.checkpoint(), finished: record }));
+    console.log('settle', (await game().settle(record, ready.snapshot.save.reservation!)).status, record.outcome.winner, record.kernelVersion);
+    if (record.outcome.winner === 'near') {
+      writeFileSync(process.argv[2]!, JSON.stringify(await authority.read(CANDIDATE_SLOT)));
+      await game().open(BASE_SEED).then(() => console.log('ОТКРЫЛАСЬ, не сломана'), e => console.log('не открывается:', String(e)));
+      return;
+    }
+    snapshot = await game().open(BASE_SEED);
+  }
+}
+void main();

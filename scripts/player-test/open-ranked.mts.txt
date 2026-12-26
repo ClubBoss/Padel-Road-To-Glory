@@ -1,0 +1,41 @@
+/** Карьеры прежних архивов с турами и лигой открываются новым кодом, ничего не теряют и играются дальше.
+ * Кладётся в scripts/ копии репозитория: npx tsx --import ./scripts/collection-mastery/ignore-assets.mjs scripts/open-ranked.mts <строка.json> */
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { basename } from 'node:path';
+import { newGame } from './economy-pilot/playable';
+import { CONVERGENCE_SCALE } from '../src/experimental/livePractice/sportingSetup';
+import { MemoryAuthority } from '../src/experimental/liveSettlement/authority';
+import { canStartRankedCup, canStartRankedWorld, type CandidateAction } from '../src/experimental/liveSettlement/candidateCareer';
+import { CANDIDATE_SLOT } from '../src/experimental/liveSettlement/candidateSave';
+import { preparedLiveSetup } from '../src/experimental/liveSettlement/deltaAdapter';
+import { LiveMatchRecorder } from '../src/experimental/liveSettlement/record';
+import { rankedCupBinding, type RankedCupTier } from '../src/experimental/longTerm/rankedCup';
+import { leagueRoad, rankedEventBinding } from '../src/experimental/longTerm/rankedWorld';
+const file = process.argv[2]!, row = JSON.parse(readFileSync(file, 'utf8')) as { payload: string }, a = new MemoryAuthority();
+const old = JSON.parse(JSON.parse(row.payload).payload), was = JSON.parse(JSON.parse(old.delta).payload);
+await a.adopt(CANDIDATE_SLOT, row.payload);
+const game = () => newGame(a, 'rpg3', false, false, 2, true, true, true, true), g = game();
+let s = await game().open(); const v = () => s.save as any;
+const same = (what: string, x: unknown, y: unknown) => assert.deepEqual(JSON.parse(JSON.stringify(x ?? null)), JSON.parse(JSON.stringify(y ?? null)), what);
+same('сеты', v().delta.matchSeq, was.matchSeq); same('победы', v().delta.wins, was.wins); same('деньги', v().delta.athlete.economy, was.athlete.economy); same('вещи', v().delta.archive, was.archive); same('клубы', v().delta.cleared, was.cleared);
+same('лига', v().rankedWorldV1, old.rankedWorldV1); same('туры', v().rankedCupV1, old.rankedCupV1); same('титулы', v().inc.world.titles.filter((t: any) => (JSON.parse(JSON.stringify(old.inc.world?.titles ?? []))).some((o: any) => o[0] === t[0])), old.inc.world?.titles ?? []);
+const act = async (action: CandidateAction) => { assert.equal(await g.write(s, action), 'applied', JSON.stringify(action)); s = await game().open(); };
+const leg = async (kind: 'world' | 'cup') => { const b = (kind === 'world' ? rankedEventBinding(s.save.rankedWorldV1) : rankedCupBinding(s.save.rankedCupV1))!;
+  await act({ type: `prepare-ranked-${kind}`, ordinal: b.ordinal, leg: b.leg, plan: 'balanced', courtSideV1: 'right' } as CandidateAction);
+  const rec = new LiveMatchRecorder(preparedLiveSetup(s.save.delta, s.save.rpg!)!, CONVERGENCE_SCALE), r = s.save.reservation!;
+  while (!rec.finished) { const p = rec.newPoint(); while (!p.result && rec.withinBudget(p)) p.step(null, null); rec.complete(p); }
+  const record = rec.build(); await act({ type: 'checkpoint', checkpoint: rec.checkpoint(), finished: record }); assert.equal((await g.settle(record, r)).status, 'applied'); s = await game().open(); };
+const did: string[] = [];
+if (s.save.rankedWorldV1?.active) { while (s.save.rankedWorldV1!.active) await leg('world'); did.push('начатое событие лиги доиграно'); }
+if (s.save.rankedCupV1?.active) { while (s.save.rankedCupV1!.active) await leg('cup'); did.push('начатый кубок доигран'); }
+const tiers = ['open', 'regional', 'national', 'world'] as RankedCupTier[], open = tiers.filter(t => canStartRankedCup(s.save, t));
+const leagueWon = s.save.rankedWorldV1?.completed.some(e => e.legs.some(l => l.won));
+if (leagueWon) assert.ok(open.includes('open'), 'Open Cup остаётся открыт');
+const e = (t: string) => s.save.rankedCupV1?.completed.some(c => (c.tier ?? 'open') === t && c.legs.length === 2 && c.legs.every(l => l.won));
+if (leagueWon) tiers.slice(1).forEach((t, i) => { if (e(tiers[i]!)) assert.ok(open.includes(t), `${t} остаётся открыт`); });
+assert.ok(canStartRankedWorld(s.save), 'в лигу можно вернуться');
+await act({ type: 'ranked-world-start' }); const div = s.save.rankedWorldV1!.active!.div; assert.equal(div, 3, 'следующее событие в третьем дивизионе');
+await leg('world'); await leg('world'); const road = leagueRoad(s.save.rankedWorldV1);
+if (open.length) { const t = open.at(-1)!; await act({ type: 'ranked-cup-start', tier: t }); while (s.save.rankedCupV1!.active) await leg('cup'); did.push(`сыгран ещё один кубок ${t}`); }
+console.log(`ok ${basename(file)}: сетов ${was.matchSeq}, открыты ${open.join(' ') || 'нет'}; событие дивизиона III сыграно (${road.have}/${road.need}); ${did.join('; ')}`);

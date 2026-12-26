@@ -1,0 +1,22 @@
+// Practice перед матчем: полминуты на корте без счёта. Открывается, кончается, возвращает к матчу и ничего не меняет в карьере.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { chromium, OUT, serve } from './qa/browser-helpers.mjs';
+const { server, url } = await serve(process.env.DIST ?? 'dist-release'), browser = await chromium.launch(), errors = [];
+const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+await context.addInitScript(() => { for (const c of [window.WebGLRenderingContext, window.WebGL2RenderingContext]) for (const f of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced']) if (c && f in c.prototype) c.prototype[f] = () => {}; });
+const page = await context.newPage(), id = n => page.getByTestId(n).first(); page.setDefaultTimeout(30_000); page.on('pageerror', e => errors.push(String(e)));
+const put = r => new Promise(done => { indexedDB.databases().then(([{ name }]) => { const open = indexedDB.open(name); open.onsuccess = () => { const db = open.result, tx = db.transaction(['career'], 'readwrite'); tx.objectStore('career').put(r); tx.oncomplete = () => { db.close(); sessionStorage.clear(); done(); }; }; }); });
+const facts = () => page.evaluate(async () => { const [{ name }] = await indexedDB.databases(); return new Promise(done => { const open = indexedDB.open(name); open.onsuccess = () => { const db = open.result, all = db.transaction('career').objectStore('career').getAll(); all.onsuccess = () => { db.close(); const s = JSON.parse(JSON.parse(JSON.parse(JSON.parse(all.result[0].payload).payload).delta).payload); done({ sets: s.matchSeq, cash: document.body.innerText.match(/\$[\d.,]+[KM]?/)?.[0] }); }; }; }); });
+await page.goto(url + '/?lang=en'); await page.waitForTimeout(1500);
+await page.evaluate(put, JSON.parse(readFileSync(join(process.env.CAREERS, '8.json'), 'utf8'))); await page.reload(); await id('wx-tab-matchday').waitFor(); await page.waitForTimeout(1200);
+if (await id('cw-scene-close').isVisible()) await id('cw-scene-close').tap();
+await id('wx-tab-matchday').tap(); await id('cw-practice-open').waitFor(); const was = await facts();
+await id('cw-practice-open').tap(); await id('cw-practice-hint').waitFor(); await page.waitForTimeout(3000); const hint = await id('cw-practice-hint').innerText();
+if (OUT) await page.screenshot({ path: join(OUT, 'practice.jpg'), type: 'jpeg', quality: 85 });
+const began = Date.now(); await id('cw-practice-end').waitFor({ timeout: 80_000 }); const took = Math.round((Date.now() - began) / 1000) + 3;
+await id('cw-practice-back').tap(); await id('wx-own-warmup-dialog').waitFor({ state: 'detached' }); await page.waitForTimeout(800);
+assert.deepEqual(await facts(), was, 'карьера после Practice та же'); await page.reload(); await id('wx-tab-matchday').waitFor(); await id('wx-tab-matchday').tap(); await page.waitForTimeout(800); assert.deepEqual(await facts(), was);
+await browser.close(); server.close(); assert.deepEqual(errors, []);
+console.log(`Practice: пройдена. «${hint}», ${took} с, сетов ${was.sets} и ${was.cash} как были`);
