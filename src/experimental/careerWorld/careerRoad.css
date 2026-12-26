@@ -1,0 +1,31 @@
+/* The career road: one picture from edge to edge, the goal and its button right under it. */
+.cw-map { position: relative; height: clamp(214px, calc(100svh - 338px), 420px); margin: -12px -12px 0; background: linear-gradient(rgba(7, 16, 25, .25), transparent 25%, transparent 60%, #0b1a27 98%), var(--stage) center / cover; }
+.cw-map > ol { list-style: none; margin: 0; padding: 0; }
+.cw-map > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cw-map > svg path { fill: none; stroke: rgba(255, 255, 255, .55); stroke-width: 7; stroke-linecap: round; stroke-dasharray: 2 12; vector-effect: non-scaling-stroke; } .cw-map > svg path.is-done { stroke: #ffd447; stroke-dasharray: none; }
+.cw-stop { position: absolute; width: 50px; height: 50px; margin: -25px; }
+.x2 .cw-stop > button { position: relative; display: block; width: 100%; height: 100%; padding: 0; border: 3px solid #ffd447; border-radius: 50%; background: #0c1d33; color: #fff; cursor: pointer; }
+.cw-stop > button > img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; object-position: top; }
+.cw-stop > button > i { position: absolute; right: -7px; bottom: -5px; display: grid; place-items: center; width: 21px; height: 21px; border-radius: 50%; background: #ffd447; color: #221503; }
+.cw-stop > button[data-unread]::after { content: ''; position: absolute; top: -1px; right: 1px; width: 14px; height: 14px; border: 3px solid #0b1c30; border-radius: 50%; background: #ff7d5c; }
+.cw-stop[data-now] { z-index: 2; width: 78px; height: 78px; margin: -39px; } .x2 .cw-stop[data-now] > button { box-shadow: 0 0 0 7px rgba(255, 212, 71, .35), 0 10px 20px rgba(0, 0, 0, .5); }
+.cw-stop[data-ahead] { display: grid; place-items: center; box-sizing: border-box; width: 40px; height: 40px; margin: -20px; border: 3px solid rgba(255, 255, 255, .5); border-radius: 50%; background: #0c1d33; color: #fff; }
+.cw-stop > strong { position: absolute; left: 50%; width: max-content; max-width: 180px; padding: 4px 10px; border-radius: 99px; background: rgba(7, 16, 25, .88); color: #fff; font-size: 14px; line-height: 1.15; text-align: center; transform: translateX(-50%); }
+.cw-stop[data-now] > strong { top: calc(100% + 8px); } .cw-stop[data-ahead] > strong { bottom: calc(100% + 5px); font-size: 13px; }
+.x2 .cw-map-rival { position: absolute; width: 82px; height: 58px; margin: -29px -41px; padding: 0; border: 0; background: none; cursor: pointer; }
+.x2 .cw-map-rival .x2-pair { width: 82px; height: 58px; min-height: 0; margin: 0; border: 2px solid #ff9f85; border-radius: 16px; overflow: hidden; }
+.x2 :is(.cw-stop > button, .cw-map-rival):focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) { .cw-stop[data-now]::before { content: ''; position: absolute; inset: -7px; border-radius: 50%; background: rgba(255, 212, 71, .55); animation: cw-stop-here 2.2s ease-out infinite; } @keyframes cw-stop-here { from { opacity: .9; } to { transform: scale(1.35); opacity: 0; } } }
+/* Early on the road the space below is taken by the neighbours. */
+.cw-stop[data-now]:nth-child(2) > strong { top: auto; bottom: calc(100% + 9px); left: -14px; transform: none; } .cw-stop[data-ahead]:nth-child(3) > strong { bottom: auto; top: calc(100% + 5px); }
+/* The goal under the road stands on the page itself; its own club row would repeat the road. */
+.cw-road-goal { display: contents; }
+.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-road-goal .cw-goal.cw-goal { gap: 10px 8px; margin-top: -26px; padding: 0 4px; background: none; }
+.cw-road-goal .cw-road { display: none !important; }
+.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-road-goal .cw-goal.cw-goal > .cw-wide { min-height: 44px; margin-block: -6px; }
+.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-road-goal .cw-goal.cw-goal > .x2-cta.lc-play { min-height: 52px; }
+.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-road-goal .cw-goal-now { grid-template-columns: 84px minmax(0, 1fr); } .x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-road-goal .cw-goal-art > :not(em) { width: 80px; height: 80px; }
+.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-road-goal .cw-goal-now strong { font-size: 18px; }
+@media (max-width: 350px) { .cw-stop[data-now] { width: 64px; height: 64px; margin: -32px; } .cw-stop { width: 44px; height: 44px; margin: -22px; } .cw-stop > strong { max-width: 140px; font-size: 13px; } .x2 :is(.cw-map-rival, .cw-map-rival .x2-pair) { width: 66px; height: 48px; } .x2 .cw-map-rival { margin: -24px -33px; } }
+@media (max-height: 520px) { .cw-map { height: 138px; } .cw-map-rival, .cw-stop > strong { display: none; } .cw-stop, .cw-stop[data-ahead] { width: 34px; height: 34px; margin: -17px; } .cw-stop[data-now] { width: 54px; height: 54px; margin: -27px; }
+  .x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-road-goal .cw-goal-now { grid-template-columns: 64px minmax(0, 1fr); } .x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-road-goal .cw-goal-art > :not(em) { width: 60px; height: 60px; } .x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-road-goal .cw-goal-now strong { font-size: 16px; } }
