@@ -23,6 +23,7 @@ describe('the first touches', () => {
     const side = (show: 'run' | 'aim', aimOnLeft: boolean) => /data-side="(\w+)"/.exec(renderToStaticMarkup(<FirstTouch show={show} aimOnLeft={aimOnLeft} />))![1];
     expect([side('run', false), side('aim', false), side('run', true), side('aim', true)]).toEqual(['left', 'right', 'right', 'left']);
     expect(renderToStaticMarkup(<FirstTouch aimOnLeft={false} />)).toBe('');
+    expect(renderToStaticMarkup(<FirstTouch show="aim" aimOnLeft={false} />)).toContain('Toward a corner');
   });
 });
 

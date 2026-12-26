@@ -522,3 +522,21 @@ Review: branch `antigravity/copy-review`, `docs/copy-review.md`. English only. O
 - **skill point** (was development point; SP is its short form), **World Cup** (was World Championship), **Padel Points (PP)**, spelled out on an opened case and in its help, **on court** (never "Live"), **shots** (was strokes), **Album** for the career history.
 - Net Rush in Career World goes deep into the open corner while the rivals are off the net (the wide technique law). `techniqueMastery.tsx` and `matchupRead.ts` say so there; older profiles play another law and keep their words.
 - Not taken: "case points" for PP, "Power / Control" for the Drive and Precision rackets (those are their names), "Arena title" for the Crown (Arena cups are something else), partner bios in `gameCatalog.ts` (not shown in the release).
+
+## Changes from the market review (26 Dec)
+
+Three small ones from `docs/market-review.md` on branch `antigravity/market-review`, checked against the code first.
+
+- **First aim lesson** (`firstTouch.tsx`): it said "Up: hard. Down: high lob" while the legend and `forgivingAim` are about corners. It now says "Toward a corner" first. The moving finger already drew diagonals.
+- **Coach after two losses on one plan** (`planToTry`, `coach.ts`): it offered the first untried plan of a fixed list, so after Standard against Camila & Diego it named
+  Aggression, the weakest of the three. It now names the plan that answers the pair's style (`LAW_STYLES`, `planFit`), with the reason, and never one the style beats.
+  Pairs without a known style keep the old order. Before a match the game still names no plan. No odds changed. Auto at the title, sets won of 40 a career, after title ease 1:
+
+| Pair | Careers | Standard | Aggression | Defence |
+|---|---|---|---|---|
+| Camila & Diego | 4 | 80 of 160 | 63 of 160 | 94 of 160 |
+| Valeria & Tomas | 2 | 30 of 80 | 55 of 80 | 13 of 80 |
+
+- **A line for next time** (`nextTime.tsx`): after three sets in one sitting Home names one near thing: a move a full bank can pay for, a set lost by one game to the
+  next pair, a skill point about two sets away, or the money left to the next home. Silent otherwise. No button, no timer, nothing saved. English only.
+- Not done: a career file to save and restore, and a practice rally. Both wait for the owner.
